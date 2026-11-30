@@ -13,10 +13,12 @@
   - **(1) medido** (`notas/medicao-especiais.md`, script `packages/sim/scripts/medir-especiais.ts`): o J é a especial que mais decide (+2 J
     nos 6 primeiros Equipar → ~70% de vitória; +3 → ~82%; o primeiro Ataque Absoluto → ~86%). Falta levar a ele e perguntar quais variantes
     medir (recomendação: J 6→4 e no máximo 1 J por Equipar, cada uma como chave do `RulesConfig` com o padrão de hoje, só o script a liga).
-  - **(2) a (4):** spec `docs/superpowers/specs/2026-11-30-ajustes-pos-testes-design.md` (revisada pelo advisor). **Próximo passo:** as fotos
-    das direções (B: figuras das jogadas; C: alvos a/b/c; Pôr N K com e sem número; Selvagem no Sacrifício com o disco) e a varredura de
-    quebra de linha 1024 → 1600 px (§5), num `fotos.mjs` em `docs/superpowers/specs/2026-11-30-ajustes-direcoes/` (fora do git). Nada de
-    código antes de ele escolher.
+  - **(2) a (4):** spec `docs/superpowers/specs/2026-11-30-ajustes-pos-testes-design.md` (revisada pelo advisor). Fotos das direções
+    prontas em `docs/superpowers/specs/2026-11-30-ajustes-direcoes/` (fora do git; `fotos.mjs` as refaz com o `pnpm dev:web` no ar):
+    jogadas direção 1 (mandíbulas, adaga, mão) e 2 (laço, lâminas, gancho); alvos a (mira), b (golpe), c (riscado); Selvagem com a estrela,
+    Sacrifício do Selvagem com o disco, Pôr N K com o número. **Medido:** hoje a linha do Equipar no PC não quebra entre 1024 e 1600 px; com
+    o Desfazer e o Recomeçar em 72 px, quebra de 1024 a 1136 px (o `gap-3` do PC já é o `--botao-vao`). **Próximo passo:** as escolhas dele
+    (direções, a quebra, as variantes da medição); nada de código antes.
 - **PR #22 mesclado** (`afca408`, squash): a regra 8 e o cadeado, mais o menu que fecha ao tocar fora.
 - **O que a regra 8 é** (`decisoes.md` 2026-11-30 (1) a (4); spec `docs/superpowers/specs/2026-11-30-carta-fica-design.md`; o diário
   2026-11-30):

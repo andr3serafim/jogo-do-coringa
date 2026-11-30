@@ -5,6 +5,21 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 
 ---
 
+## 2026-11-30 (tarde): as tarefas depois dos testes, medição e direções (`decisoes.md` 2026-11-30 (5))
+
+- **Feito (branch `feat/ajustes-2026-11-30`):** as quatro tarefas registradas com as escolhas dele; o monte conferido no motor (um só, dos
+  dois); a medição das especiais (`packages/sim/scripts/medir-especiais.ts`, `notas/medicao-especiais.md`, `packages/sim/reports/especiais.md`):
+  o J é a especial que mais decide. A spec `2026-11-30-ajustes-pos-testes-design.md`, revisada pelo advisor (achados: Pôr N K e o Sacrifício
+  do Selvagem ficariam iguais no toque sem número/disco, viram pergunta; a direção "zona partida" saiu por parecer a letra partida reprovada;
+  medir a quebra de linha em vez de só fotografar). Fotos das direções no `fotos.mjs` (fora do git).
+- **Ruling:** o Sacrifício não alcança o K (J abate J, Q abate Q): o quadro dele tem só J, Q e Selvagem.
+- **Medido:** a linha do Equipar no PC, hoje, não quebra entre 1024 e 1600 px (o "abaixo de 1280 quebra" dos limites conhecidos não se
+  reproduziu no treino `e2e2631-1`); com o quadrado de 72 px, quebra de 1024 a 1136 px.
+- **Armadilha:** no tom de tinta (as jogadas especiais), as figuras de forma cheia de tinta (a torre, o escudo) viram só contorno de papel.
+- **Ficou:** as escolhas dele; depois, o código (A, B, C), testes de UI, fotos do implementado, `pnpm check`, E2E pela CI, PR.
+
+---
+
 ## 2026-11-30: a carta que fica (regra 8), o motor (`decisoes.md` 2026-11-30 (1) e (2))
 
 - **Feito (branch `feat/carta-fica`):** spec `docs/superpowers/specs/2026-11-30-carta-fica-design.md`, revisada pelo advisor. No motor, o
