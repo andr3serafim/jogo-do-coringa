@@ -1,15 +1,21 @@
 # Estado do projeto
 
-> Sobrescrito a cada atualização. **Última: 2026-11-29.** Só o presente: o histórico dos blocos está no `diario.md` (e no
+> Sobrescrito a cada atualização. **Última: 2026-11-30.** Só o presente: o histórico dos blocos está no `diario.md` (e no
 > `arquivo/`), e o estado longo de antes desta limpeza em `arquivo/estado-ate-2026-11-23.md`. Antes de seguir, confira se não há versão
 > mais nova em outra branch (regra 1 da seção "Memória compartilhada" do `CLAUDE.md`).
 
 ## Agora
 
-- **Nada em curso.** Os botões de jogada só com ícone, as fileiras alinhadas e o menos texto na mesa (`decisoes.md` 2026-11-28 (1) a (10) e
+- **Em curso (branch `feat/carta-fica`, conta desta sessão, 2026-11-30):** regra nova (a carta da frente do Ataque fica quando a Defesa de
+  quem defende está vazia) e o aviso visual dela e do caso "do oposto" (Ataque vazio → a frente da Defesa do oponente fica). Decisão:
+  `decisoes.md` 2026-11-30 (1). Spec em **rascunho**: `docs/superpowers/specs/2026-11-30-carta-fica-design.md` (nada aprovado).
+- **Próximo passo:** fechar os pontos do advisor na spec (o teto de decisão e o aviso; a prévia da web que diz qual carta sai; o filtro de
+  eventos do servidor) e levar P1 a P4 ao autor numa rodada só. Implementação só depois do "aprovo".
+- **Antes desta branch:** nada em curso. A `main` tem o PR #20 (`9e1cd54`); merge só com o "sim" dele.
+- **Do bloco anterior:** Os botões de jogada só com ícone, as fileiras alinhadas e o menos texto na mesa (`decisoes.md` 2026-11-28 (1) a (10) e
   2026-11-29 (1); o diário 2026-11-28 / 29) estão na `main` pelo PR #20 (`9e1cd54`), por squash, com `check` e `e2e` verdes. O merge foi pedido e
   autorizado por ele (2026-11-29 (1)); **a regra de sempre vale de novo: merge só com o "sim" dele.**
-- **Próximo passo:** ele testa no treino e diz o que ajustar. Ficam com ele: a lista "Jogadas" da carta (segue em texto); a prévia do Atacar e o
+- **Pendente do bloco anterior:** ele testa no treino e diz o que ajustar. Ficam com ele: a lista "Jogadas" da carta (segue em texto); a prévia do Atacar e o
   detalhe das especiais (só no leitor de tela e na dica do mouse, no toque não aparecem); os alvos que quebram uma especial (em texto, sem arte:
   a arte foi reprovada); o Atacar e o Passar não têm selos, então "fixo" só vale no Equipar.
 - **Limites conhecidos, para ele olhar no playtest:** abaixo de 1280 px o Confirmar entre os selos quebra a linha (o Desfazer em cima, o
