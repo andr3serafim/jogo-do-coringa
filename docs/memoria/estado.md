@@ -25,7 +25,9 @@
   (greedy × greedy: mediana 12 → 13 rodadas de Ataque, p90 24 → 23, nenhuma no teto). A dica do Equipar no tutorial corrigida (`15f6bae`).
 - **E2E local:** 137 + as 2 consertadas (`training.spec` com os valores da regra 8 e o cadeado; `looks.spec` com semente própria, por um
   achado da espada da iniciativa, no diário 2026-11-30).
-- **Próximo passo:** o PR (`feat/carta-fica` → `main`), `check` e `e2e` verdes na CI. **Merge só com o "sim" dele.** Levar a ele: o cadeado
+- **PR #22 aberto**; ele testou ("ok, tudo certo") e pediu o menu da partida fechando ao tocar fora (`decisoes.md` 2026-11-30 (4), feito:
+  `closeOnBackdrop` no `Modal`, só no `GameMenu`), com o **merge autorizado** depois disso.
+- **Próximo passo:** CI verde (`check` e `e2e`) → merge por squash → a memória na `main`. Levar a ele: o cadeado
   fica à vista todo o Equipar quando a carta fica no último turno da rodada; é o mesmo desenho do cadeado da mão; contra quem nunca ataca
   ele volta a cada turno (e o histórico ganha uma linha por turno); os números do portão e da calibração; o achado da espada.
 - **Antes desta branch:** nada em curso. A `main` tem o PR #20 (`9e1cd54`); merge só com o "sim" dele.

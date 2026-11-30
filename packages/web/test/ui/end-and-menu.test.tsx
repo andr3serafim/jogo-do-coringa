@@ -635,6 +635,23 @@ describe('menu da partida', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('o clique no fundo, fora da moldura, fecha o menu, como a gaveta do histórico (decisoes.md 2026-11-30 (4)); dentro dela, não', async () => {
+    const m = mount({ status: 'PLAYING' });
+    await m.user.click(menuButton());
+    const dialog = menuDialog();
+    vi.spyOn(dialog, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ x: 100, y: 100, width: 300, height: 400 }));
+    // O respiro de papel da moldura é do próprio <dialog>: o clique ali não fecha.
+    fireEvent.click(dialog, { clientX: 110, clientY: 110 });
+    expect(screen.queryByRole('dialog', { name: 'Menu da partida' })).toBeInTheDocument();
+    // O conteúdo também não.
+    fireEvent.click(within(dialog).getByRole('heading', { name: 'Menu da partida' }), { clientX: 5, clientY: 5 });
+    expect(screen.queryByRole('dialog', { name: 'Menu da partida' })).toBeInTheDocument();
+    // O fundo escuro (o ::backdrop entrega o clique ao <dialog>, fora da caixa dele) fecha e devolve o foco ao botão.
+    fireEvent.click(dialog, { clientX: 20, clientY: 20 });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(menuButton()).toHaveFocus();
+  });
+
   describe('treino', () => {
     it('com onExit, o menu ganha "Sair do treino", que chama onExit; sem ele, o item não existe', async () => {
       const onExit = vi.fn();

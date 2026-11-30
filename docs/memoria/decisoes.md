@@ -6,6 +6,19 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-11-30 (4): o menu da partida fecha ao tocar fora; o sim para o merge do PR #22
+
+Depois de testar, ele escreveu: "ok, tudo certo. antes do merge só faça um ajuste simples e rápido. no jogo, quando o menu é aberto, quero
+que seja possível fechar o modal de menu clicando fora, assim como é feito com o menu do histórico, não limitando apenas a clicar no botão
+fechar. após isso está aprovado e autorizado merge e encerramento da sessão." E pediu a memória consolidada para a próxima sessão.
+
+**Leitura:** o menu da partida (`GameMenu`, um `<dialog>` modal) fecha com o clique ou toque no fundo escuro, fora da moldura, como a gaveta
+do histórico; o botão Fechar e o Esc seguem valendo. **[I]** Só o menu: os outros diálogos (as regras, a confirmação de desistir, o fim de
+partida) ficam como estão. O merge do PR #22 (a regra 8, o cadeado e este ajuste) está autorizado por ele, com `check` e `e2e` verdes, por
+squash. O deploy segue só dele.
+
+---
+
 ## 2026-11-30 (3): o aviso é um cadeado pequeno no canto da carta
 
 Diante das fotos das direções (a: carimbo "FICA"; b: cadeado grande no meio; c: a carta que tenta sair e volta), ele escreveu: "um cadeado
