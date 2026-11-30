@@ -9,9 +9,14 @@
 - **Bloco em curso (2026-11-30, branch `feat/ajustes-2026-11-30`): as quatro tarefas depois dos testes** (`decisoes.md` 2026-11-30 (5)).
   (1) medir no simulador as especiais seguidas (sobretudo J) antes de mudar regra; o monte já é um só, compartilhado (fato, dito a ele);
   (2) Desfazer e Recomeçar viram o quadrado de papel do mesmo tamanho; (3) a lista "Jogadas" vira quadrados só com arte; (4) os alvos da
-  Armadilha e do Sacrifício ganham arte nova (2 a 3 direções em fotos, só a escolhida vira código). **Próximo passo:** a spec
-  `docs/superpowers/specs/2026-11-30-ajustes-pos-testes-design.md` (revisada pelo advisor) e as fotos das direções de (3) e (4); a medição de
-  (1) em paralelo. Nada de código antes de ele escolher as direções.
+  Armadilha e do Sacrifício ganham arte nova (2 a 3 direções em fotos, só a escolhida vira código).
+  - **(1) medido** (`notas/medicao-especiais.md`, script `packages/sim/scripts/medir-especiais.ts`): o J é a especial que mais decide (+2 J
+    nos 6 primeiros Equipar → ~70% de vitória; +3 → ~82%; o primeiro Ataque Absoluto → ~86%). Falta levar a ele e perguntar quais variantes
+    medir (recomendação: J 6→4 e no máximo 1 J por Equipar, cada uma como chave do `RulesConfig` com o padrão de hoje, só o script a liga).
+  - **(2) a (4):** spec `docs/superpowers/specs/2026-11-30-ajustes-pos-testes-design.md` (revisada pelo advisor). **Próximo passo:** as fotos
+    das direções (B: figuras das jogadas; C: alvos a/b/c; Pôr N K com e sem número; Selvagem no Sacrifício com o disco) e a varredura de
+    quebra de linha 1024 → 1600 px (§5), num `fotos.mjs` em `docs/superpowers/specs/2026-11-30-ajustes-direcoes/` (fora do git). Nada de
+    código antes de ele escolher.
 - **PR #22 mesclado** (`afca408`, squash): a regra 8 e o cadeado, mais o menu que fecha ao tocar fora.
 - **O que a regra 8 é** (`decisoes.md` 2026-11-30 (1) a (4); spec `docs/superpowers/specs/2026-11-30-carta-fica-design.md`; o diário
   2026-11-30):
