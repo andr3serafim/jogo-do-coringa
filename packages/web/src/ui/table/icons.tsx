@@ -331,25 +331,22 @@ export function DiscardIcon({ className }: ArtProps) {
   );
 }
 
-/** Os dentes de um lado das mandíbulas: triângulos de papel com contorno de tinta, a ponta para dentro. */
-const TRAP_TEETH = 'M4.6 15.4l2.9-.6-2.2-2ZM5 11.2l2.9.2-2-2.4ZM6.6 7.4l2.6.9-1.2-2.8Z';
+/** Uma mandíbula (a da esquerda): a peça de ferro curva, com a serrilha grande do lado de dentro. A da direita é o espelho. */
+const TRAP_JAW = 'M3.4 19.2C1.6 13.4 3.4 7.6 10.2 3.6l1 2.6-2.8.6.9 2.6-2.9.7.8 2.7-2.8.8 1.1 2.8-2.4.6 1.6 2.6Z';
 
 /**
- * A Armadilha (decisoes.md 2026-11-30 (6)): as mandíbulas de ferro vistas de lado, abertas para o alto, com os dentes de papel virados para
- * dentro, as dobradiças de ouro e o prato no meio da base.
+ * A Armadilha (decisoes.md 2026-11-30 (6)): as mandíbulas de ferro vistas de lado, abertas para o alto, de prata com a serrilha virada para
+ * dentro, sobre a base de tinta com as dobradiças de ouro e o prato no meio.
  */
 export function TrapIcon({ className }: ArtProps) {
-  const jaws = 'M4 18.6C2.4 13.2 4.2 7.2 10.4 4.2M20 18.6C21.6 13.2 19.8 7.2 13.6 4.2';
   return (
     <Art name="armadilha" className={className}>
-      <path d={jaws} stroke="var(--color-papel)" strokeWidth="4.6" strokeLinecap="round" />
-      <path d={jaws} stroke="var(--color-tinta)" strokeWidth="2.6" strokeLinecap="round" />
-      <path d={TRAP_TEETH} fill="var(--color-papel)" stroke="var(--color-tinta)" strokeWidth="0.9" strokeLinejoin="round" />
-      <path d={TRAP_TEETH} transform="matrix(-1 0 0 1 24 0)" fill="var(--color-papel)" stroke="var(--color-tinta)" strokeWidth="0.9" strokeLinejoin="round" />
-      <rect x="2" y="18.6" width="20" height="3.2" rx="0.8" fill="var(--color-tinta)" stroke="var(--color-papel)" strokeWidth="1.2" />
-      <rect x="8.6" y="16.6" width="6.8" height="2" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="0.9" />
-      <circle cx="4" cy="18.6" r="1.5" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="0.9" />
-      <circle cx="20" cy="18.6" r="1.5" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="0.9" />
+      <path d={TRAP_JAW} fill="var(--color-prata)" stroke="var(--color-tinta)" strokeWidth="1.2" strokeLinejoin="round" />
+      <path d={TRAP_JAW} transform="matrix(-1 0 0 1 24 0)" fill="var(--color-prata)" stroke="var(--color-tinta)" strokeWidth="1.2" strokeLinejoin="round" />
+      <rect x="2" y="18.6" width="20" height="3.4" rx="0.8" fill="var(--color-tinta)" stroke="var(--color-papel)" strokeWidth="1.2" />
+      <rect x="8.4" y="16.4" width="7.2" height="2.2" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="0.9" />
+      <circle cx="4" cy="19" r="1.6" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="0.9" />
+      <circle cx="20" cy="19" r="1.6" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="0.9" />
     </Art>
   );
 }
