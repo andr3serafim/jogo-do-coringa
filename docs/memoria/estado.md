@@ -19,9 +19,11 @@
 - **Escolhido** (`decisoes.md` 2026-11-30 (3)): cadeado pequeno no canto superior direito da carta, até o fim do turno seguinte, dica curta.
   Spec §3 reescrita e revisada pelo advisor (o `resync` zera os cadeados; o botão no vértice do canto; conferir que a batida `move()` não
   entra no relógio).
-- **Em curso:** `pnpm sim:dificil --recomecar` e depois `pnpm sim:calibrate` em background (saída em `packages/sim/reports/`); a web do cadeado
-  (`model/kept-locks.ts`, `KeptLock.tsx`) por TDD.
-- **Próximo passo:** terminar a web do cadeado; fotos do implementado para o autor; `CLAUDE.md` (lista do `data-sem-pulo`); `pnpm e2e`; PR.
+- **Feito:** a web do cadeado (`7126994`), o `CLAUDE.md` (lista do `data-sem-pulo`), as fotos do implementado
+  (`2026-11-30-carta-fica-direcoes/implementado-*.png`, fora do git; `fotos-implementado.mjs`).
+- **Em curso:** `pnpm sim:dificil --recomecar` e `pnpm sim:calibrate` em background (saída em `packages/sim/reports/`).
+- **Próximo passo:** o resultado do portão e da calibração (reprovou → levar o relatório ao autor, sem afrouxar); `pnpm e2e`; o PR. Merge
+  só com o "sim" dele.
 - **Antes desta branch:** nada em curso. A `main` tem o PR #20 (`9e1cd54`); merge só com o "sim" dele.
 - **Do bloco anterior:** Os botões de jogada só com ícone, as fileiras alinhadas e o menos texto na mesa (`decisoes.md` 2026-11-28 (1) a (10) e
   2026-11-29 (1); o diário 2026-11-28 / 29) estão na `main` pelo PR #20 (`9e1cd54`), por squash, com `check` e `e2e` verdes. O merge foi pedido e
@@ -100,6 +102,8 @@
 - **Níveis do treino (2026-11-25 (3)):** o nome acessível segue "nível + linha"; o medalhão é `aria-hidden`, com `data-humor` (feliz, sério,
   bravo); a cor sai do `data-nivel` no `menu.css` (`--nivel-cor`, `--nivel-claro`).
 - O JavaScript inicial ≤ 200 KB (o smoke).
+- **Regra 8 (2026-11-30):** a chave `keepAttackOnEmptyDefense` no `DEFAULT_CONFIG` (sem ela, a regra de antes: as fixtures do E2E e os replays
+  velhos dependem disso); o `NO_ATTACK` sai sempre; o cadeado (`KeptLock`) fora do botão da carta, com `data-sem-pulo`, e zerado no `resync`.
 
 ## Para ver sem esperar no treino
 

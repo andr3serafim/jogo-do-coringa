@@ -21,8 +21,17 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
   como a `e2e-quadra-36` antes; achada pelo `findResurrectionSeed(120)`), o teste do K do jogador no `LocalRoom` (`treino-2`) e o digest do
   roteiro do sim (`node packages/sim/scripts/roteiro-digest.ts`: 91 passos).
 - **Armadilha:** um comentário entre dois `case` reprova no `no-fallthrough` do ESLint; ponha o comentário acima da lista.
-- **Falta:** `pnpm check` inteiro; o portão do Difícil (`pnpm sim:dificil --recomecar`) e a calibração; o E2E inteiro; **as fotos das
-  direções do aviso** (a, b, c da spec §3), com uma partida na regra 8 que tenha o `EMPTY_DEFENSE` (nenhuma fixture tem).
+- **O cadeado** (`decisoes.md` 2026-11-30 (3); `7126994`): `model/kept-locks.ts` (liga no `RowCardKept`, sai quando o turno seguinte acaba:
+  `TurnStarted` com o cadeado já começado, ou `InitiativeDecided`; o `GameOver`; a carta fora da fileira dele), na sessão e no replay;
+  `KeptLock.tsx` no `<li>` da carta (o `LockIcon` de 16/18 px, área de 24 px metade fora da carta, `data-sem-pulo`, dica do `useMarkTip`).
+- **Ruling:** o `RowCardKept` virou batida `move()` (antes `quiet`): o cadeado aparece a partir dela (`keptShown`). Conferido que o relógio
+  não muda: o `stepAllowanceMs` só conta cenas, momentos e cura (`local-room.test`, `timeline.test` iguais).
+- **Ruling:** o `resync` zera os cadeados (achado do advisor): ao contrário da desolação, o cadeado não se deduz da `view`, e os
+  `TurnStarted` perdidos não chegam; sem isso, um cadeado velho ficaria até dois turnos a mais.
+- **Medido nas fotos** (`implementado-*.png`, fora do git): no celular (390 px) a carta tem 33 px; a área de toque de 24 px passa 8 px sobre a
+  vizinha, mas a figura de 16 px não cobre o número dela.
+- **O mesmo desenho** (`LockIcon`) é o cadeado da carta da mão sem jogada; aqui fica no canto da carta da mesa, com a dica.
+- **Falta:** o portão do Difícil e a calibração (rodando); o `pnpm e2e` inteiro; o PR.
 
 ## 2026-11-28 / 29: botões de jogada só com ícone, fileiras alinhadas, menos texto (`decisoes.md` 2026-11-28 (1) a (10) e 2026-11-29 (1))
 
