@@ -46,7 +46,9 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
   `pnpm dev:server` na 8787), testou ("ok, tudo certo") e pediu, antes do merge, o menu da partida fechando com o clique fora
   (`decisoes.md` 2026-11-30 (4)): `closeOnBackdrop` no `Modal`, só no `GameMenu` (`9dcee12`). **Ruling:** o `::backdrop` entrega o clique ao
   próprio `<dialog>`, e o respiro de papel da moldura também é dele, então só fecha o clique com o alvo no `<dialog>` e fora da caixa dele
-  (conferido no navegador: o fundo fecha e devolve o foco ao botão do menu; a borda interna e o texto não fecham).
+  (conferido no navegador: o fundo fecha e devolve o foco ao botão do menu; a borda interna e o texto não fecham). Achado do advisor: o
+  clique que desce num item e sobe no fundo (arrastar para desistir, selecionar texto) também caía no `<dialog>` e fechava; agora o toque tem
+  de **começar** no fundo (`onPointerDown` guarda), com teste e conferido no navegador.
 - **Memória consolidada:** as entradas do diário de 2026-11-14 a 2026-11-19 foram para `arquivo/diario-2026-11-14-a-2026-11-19.md` (o
   diário tinha 108 KB); o `estado.md` reescrito para o fim do bloco; o `CLAUDE.md` lista o arquivo novo.
 - **Merge autorizado** por ele (2026-11-30 (4)): squash, com `check` e `e2e` verdes na CI.

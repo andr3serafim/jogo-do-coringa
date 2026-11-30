@@ -5,7 +5,7 @@
 // árvore de acessibilidade e os testes não verem diálogo fechado. O Esc também é tratado aqui (`preventDefault` + `onClose`),
 // para valer igual onde o diálogo nativo não fecha sozinho, e marca o evento como tratado para o Esc da escolha da mão não
 // agir junto. Vários diálogos empilhados (menu → regras) são irmãos na árvore, nunca filhos: o Esc de um não chega ao outro.
-import { useEffect, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useRef, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 
 export interface ModalProps {
   open: boolean;
@@ -21,7 +21,8 @@ export interface ModalProps {
   /**
    * O clique ou toque no fundo escuro, fora da moldura, fecha (o menu da partida, decisoes.md 2026-11-30 (4), como a gaveta do histórico).
    * O `::backdrop` entrega o clique ao próprio `<dialog>`; o respiro de papel da moldura também é dele, então só conta o clique fora da
-   * caixa. O clique do teclado (Enter, espaço) cai num botão de dentro, nunca no `<dialog>`.
+   * caixa. O clique do teclado (Enter, espaço) cai num botão de dentro, nunca no `<dialog>`. O toque também tem de **começar** no fundo:
+   * o clique que desce num item e sobe no fundo (arrastar para desistir, selecionar texto) cai no `<dialog>` e não fecha.
    */
   closeOnBackdrop?: boolean;
   children: ReactNode;
@@ -90,11 +91,20 @@ export function Modal({
     onClose();
   };
 
-  const onClick = (event: MouseEvent<HTMLDialogElement>) => {
-    if (!closeOnBackdrop || event.target !== event.currentTarget) return;
+  /** O toque começou no fundo, fora da moldura. */
+  const downOnBackdrop = useRef(false);
+  const onBackdrop = (event: MouseEvent<HTMLDialogElement>): boolean => {
+    if (event.target !== event.currentTarget) return false;
     const box = event.currentTarget.getBoundingClientRect();
-    const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
-    if (!inside) onClose();
+    return !(event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom);
+  };
+  const onPointerDown = (event: PointerEvent<HTMLDialogElement>) => {
+    downOnBackdrop.current = onBackdrop(event);
+  };
+  const onClick = (event: MouseEvent<HTMLDialogElement>) => {
+    const started = downOnBackdrop.current;
+    downOnBackdrop.current = false;
+    if (started && onBackdrop(event)) onClose();
   };
 
   return (
@@ -104,6 +114,7 @@ export function Modal({
       aria-describedby={describedBy}
       onClose={onNativeClose}
       onKeyDown={onKeyDown}
+      onPointerDown={closeOnBackdrop ? onPointerDown : undefined}
       onClick={closeOnBackdrop ? onClick : undefined}
       className={`${BASE} ${framed ? FRAME : 'border-0 bg-transparent p-0'} ${className}`}
     >

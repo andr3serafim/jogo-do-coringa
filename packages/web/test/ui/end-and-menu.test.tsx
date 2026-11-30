@@ -646,7 +646,12 @@ describe('menu da partida', () => {
     // O conteúdo também não.
     fireEvent.click(within(dialog).getByRole('heading', { name: 'Menu da partida' }), { clientX: 5, clientY: 5 });
     expect(screen.queryByRole('dialog', { name: 'Menu da partida' })).toBeInTheDocument();
-    // O fundo escuro (o ::backdrop entrega o clique ao <dialog>, fora da caixa dele) fecha e devolve o foco ao botão.
+    // O gesto que começa dentro do menu e solta no fundo (arrastar para desistir, selecionar texto) não fecha: o clique cai no <dialog>.
+    fireEvent.pointerDown(within(dialog).getByRole('heading', { name: 'Menu da partida' }), { clientX: 150, clientY: 150 });
+    fireEvent.click(dialog, { clientX: 20, clientY: 20 });
+    expect(screen.queryByRole('dialog', { name: 'Menu da partida' })).toBeInTheDocument();
+    // O fundo escuro (o ::backdrop entrega o toque ao <dialog>, fora da caixa dele) fecha e devolve o foco ao botão.
+    fireEvent.pointerDown(dialog, { clientX: 20, clientY: 20 });
     fireEvent.click(dialog, { clientX: 20, clientY: 20 });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(menuButton()).toHaveFocus();
