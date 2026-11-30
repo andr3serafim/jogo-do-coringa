@@ -40,11 +40,12 @@
   `<main>` preso na borda antiga dela quando a janela passa do PC para 360 px (nada rola: o `<main>` corta). O `looks.spec` ganhou semente
   própria por isso (o diário 2026-11-30). Conserto possível: `overflow-x: clip` no placar.
 - **Do bloco de 2026-11-28 / 29** (botões só com ícone, PR #20 na `main`, `9e1cd54`; `decisoes.md` 2026-11-28 (1) a 2026-11-29 (1)), ainda com
-  ele: a lista "Jogadas" da carta (segue em texto); a prévia do Atacar e o
-  detalhe das especiais (só no leitor de tela e na dica do mouse, no toque não aparecem); os alvos que quebram uma especial (em texto, sem arte:
-  a arte foi reprovada); o Atacar e o Passar não têm selos, então "fixo" só vale no Equipar.
-- **Limites conhecidos, para ele olhar no playtest:** abaixo de 1280 px o Confirmar entre os selos quebra a linha (o Desfazer em cima, o
-  Recomeçar embaixo); na coluna dos botões (30%) as especiais ficam acima do Atacar (lado a lado não cabem); no celular e no tablet as especiais
+  ele: a prévia do Atacar e o detalhe das especiais (só no leitor de tela e na dica do mouse, no toque não aparecem); o Atacar e o Passar não
+  têm selos, então "fixo" só vale no Equipar. (A lista "Jogadas" e os alvos que quebram uma especial ganharam arte em 2026-11-30 (5) a (8).)
+  Achado antigo, para ele: duas dicas do tutorial ("O botão mostra a conta", no primeiro ataque e no Roubo) falam da prévia que desde
+  2026-11-28 só está no leitor de tela e no mouse.
+- **Limites conhecidos, para ele olhar no playtest:** no PC, entre 1024 e 1136 px, a linha do Equipar quebra (o Desfazer em cima, o
+  Recomeçar embaixo; medido em 2026-11-30 com os quadrados de 72 px, aceito por ele; no celular cabe a partir de 360 px); na coluna dos botões (30%) as especiais ficam acima do Atacar (lado a lado não cabem); no celular e no tablet as especiais
   em retângulo ocupam mais altura (o título com 20 px no celular); a 1024 px com 4 especiais a mão sobrepõe as cartas; a moldura encolhe nas
   telas mais estreitas e some a 1280 ou menos; a faixa da dica no PC tem 2 a 3 linhas de texto, não 1.
 - **Do plano anterior:** o plano `docs/superpowers/plans/2026-11-26-equipar-abertura-niveis.md` terminou (`decisoes.md` 2026-11-25 (1) a
@@ -118,6 +119,9 @@
 - O JavaScript inicial ≤ 200 KB (o smoke).
 - **Regra 8 (2026-11-30):** a chave `keepAttackOnEmptyDefense` no `DEFAULT_CONFIG` (sem ela, a regra de antes: as fixtures do E2E e os replays
   velhos dependem disso); o `NO_ATTACK` sai sempre; o cadeado (`KeptLock`) fora do botão da carta, com `data-sem-pulo`, e zerado no `resync`.
+- **Jogadas e alvos só com arte (2026-11-30 (5) a (8)):** a lista "Jogadas", os alvos (Roubo, Armadilha, Sacrifício), o Desfazer e o Recomeçar
+  são `TileButton` sem texto à vista, com o mesmo nome acessível de antes; sem a estrela no Selvagem; o número de K e o disco do Sacrifício do
+  Selvagem ficam (sem eles, botões diferentes seriam iguais no toque). A chave `initiativeFaceCap` fica fora do `DEFAULT_CONFIG`.
 
 ## Para ver sem esperar no treino
 
