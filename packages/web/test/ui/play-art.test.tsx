@@ -1,4 +1,4 @@
-// A figura de cada jogada da carta tocada (decisoes.md 2026-11-30 (5) a (10)): a figura pela chave (o Sacrifício pela carta que abate, J ou Q)
+// A figura de cada jogada da carta tocada (decisoes.md 2026-11-30 (5) a (11)): a figura pela chave (o Sacrifício pela carta que abate, J ou Q)
 // e o número de K só quando há mais de uma opção de K (sem ele, as torres seriam iguais no toque).
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -12,9 +12,9 @@ const art = (key: string, kingCount: number | null = null) =>
 
 describe('PlayArt', () => {
   it.each([
-    ['PLAY_J', 'buff-ataque'],
-    ['PLAY_Q', 'buff-defesa'],
-    ['PLAY_K:1', 'guarda'],
+    ['PLAY_J', 'letra-J'],
+    ['PLAY_Q', 'letra-Q'],
+    ['PLAY_K:1', 'letra-K'],
     ['TRAP', 'armadilha'],
     ['SACRIFICE:J', 'sacrificio-j'],
     ['SACRIFICE:Q', 'sacrificio-q'],
@@ -24,7 +24,8 @@ describe('PlayArt', () => {
     const el = art(key);
     expect(el).toHaveAttribute('aria-hidden', 'true');
     expect(el.querySelector(`[data-arte="${figure}"]`)).not.toBeNull();
-    expect(el.textContent).toBe('');
+    // A letra (J, Q, K, A) é desenho dentro do SVG; fora dele, nenhum texto.
+    for (const node of el.querySelectorAll('span')) expect(node.textContent).toBe('');
   });
 
   it('uma figura só, sem marca do Selvagem nem disco', () => {

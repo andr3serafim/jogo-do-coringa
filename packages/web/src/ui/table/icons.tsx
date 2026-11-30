@@ -331,68 +331,89 @@ export function DiscardIcon({ className }: ArtProps) {
   );
 }
 
-/** Os dentes de uma mandíbula (a da esquerda), regulares, virados para dentro. A da direita é o espelho. */
-const TRAP_TEETH = 'M3.51 12.97L7.92 13.45L4.47 16.23ZM4.09 8.50L7.78 10.97L3.43 11.84ZM6.98 4.83L8.88 8.84L4.70 7.35Z';
-const TRAP_JAW = 'M5 18.6C1.6 14 1.6 7.4 7.4 3.6';
+/**
+ * A letra da carta (decisoes.md 2026-11-30 (11)): J, Q, K ou A na fonte das cartas (`--font-madeira`), com o contorno em volta (`paint-order`).
+ * É desenho, não texto: a figura toda é `aria-hidden`. `y` é a linha de base; o tamanho é o da caixa de 24.
+ */
+function Letter({ ch, x = 12, y, size, fill, stroke }: { ch: string; x?: number; y: number; size: number; fill: string; stroke: string }) {
+  return (
+    <text
+      x={x}
+      y={y}
+      textAnchor="middle"
+      fontSize={size}
+      fill={fill}
+      stroke={stroke}
+      strokeWidth={size * 0.16}
+      strokeLinejoin="round"
+      paintOrder="stroke"
+      style={{ fontFamily: 'var(--font-madeira)' }}
+    >
+      {ch}
+    </text>
+  );
+}
 
 /**
- * A Armadilha (decisoes.md 2026-11-30 (6) e (10)): a armadilha de ferro de perfil, armada: as duas mandíbulas finas de prata abertas para o
- * alto, com os dentes regulares virados para dentro, presas à base de tinta pelas dobradiças de ouro; as molas de prata dos dois lados e o
- * prato de ouro no meio.
+ * A jogada de um J, de uma Q ou de K (a lista "Jogadas", decisoes.md 2026-11-30 (11)): a letra de ouro; nos bônus (J, Q), com o "+" vermelho
+ * no canto. Só nos botões novos: as zonas da mesa seguem com a espada, o escudo e a torre.
+ */
+export function CardLetterIcon({ className, letter, plus = false }: ArtProps & { letter: 'J' | 'Q' | 'K'; plus?: boolean }) {
+  return (
+    <Art name={`letra-${letter}`} className={className}>
+      <Letter ch={letter} x={plus ? 10.4 : 12} y={20.4} size={21} fill="var(--color-ouro)" stroke="var(--color-tinta)" />
+      {plus ? <Plus /> : null}
+    </Art>
+  );
+}
+
+/** A armadilha de frente (decisoes.md 2026-11-30 (11)): os dentes de trás, menores, e os da frente, maiores, todos em pé. */
+const TRAP_BACK_TEETH =
+  'M4.1 14.27L5.4 10.67L6.7 14.27ZM7.3 13.3L8.6 9.7L9.9 13.3ZM10.7 13L12 9.4L13.3 13ZM14.1 13.3L15.4 9.7L16.7 13.3ZM17.3 14.27L18.6 10.67L19.9 14.27Z';
+const TRAP_FRONT_TEETH = 'M3 19.11L4.6 14.51L6.2 19.11ZM6.4 20.38L8 15.78L9.6 20.38ZM14.4 20.38L16 15.78L17.6 20.38ZM17.8 19.11L19.4 14.51L21 19.11Z';
+
+/**
+ * A Armadilha (decisoes.md 2026-11-30 (11), pela referência que ele mandou, em desenho próprio): a armadilha de urso de prata vista de frente,
+ * aberta, com os dentes em pé, o prato de ouro no meio e o pino na frente; acima, o A de ouro (o Ás).
  */
 export function TrapIcon({ className }: ArtProps) {
-  const mirror = 'matrix(-1 0 0 1 24 0)';
   return (
     <Art name="armadilha" className={className}>
-      <rect x="1" y="18.4" width="22" height="2.6" rx="1.3" fill="var(--color-prata)" stroke="var(--color-tinta)" strokeWidth="1" />
-      <path d={TRAP_JAW} stroke="var(--color-papel)" strokeWidth="3.6" strokeLinecap="round" />
-      <path d={TRAP_JAW} transform={mirror} stroke="var(--color-papel)" strokeWidth="3.6" strokeLinecap="round" />
-      <path d={TRAP_JAW} stroke="var(--color-prata)" strokeWidth="2" strokeLinecap="round" />
-      <path d={TRAP_JAW} transform={mirror} stroke="var(--color-prata)" strokeWidth="2" strokeLinecap="round" />
-      <path d={TRAP_TEETH} fill="var(--color-prata)" stroke="var(--color-tinta)" strokeWidth="0.8" strokeLinejoin="round" />
-      <path d={TRAP_TEETH} transform={mirror} fill="var(--color-prata)" stroke="var(--color-tinta)" strokeWidth="0.8" strokeLinejoin="round" />
-      <rect x="7" y="17.4" width="10" height="4.4" rx="0.6" fill="var(--color-tinta)" stroke="var(--color-papel)" strokeWidth="1" />
-      <ellipse cx="12" cy="17.2" rx="3.4" ry="1.2" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="0.9" />
-      <circle cx="5" cy="18.6" r="1.4" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="0.8" />
-      <circle cx="19" cy="18.6" r="1.4" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="0.8" />
+      <Letter ch="A" y={8.6} size={9.6} fill="var(--color-ouro)" stroke="var(--color-tinta)" />
+      <path d="M2.6 17A9.4 4.4 0 0 1 21.4 17" stroke="var(--color-tinta)" strokeWidth="3" />
+      <path d="M2.6 17A9.4 4.4 0 0 1 21.4 17" stroke="var(--color-prata)" strokeWidth="1.6" />
+      <path d={TRAP_BACK_TEETH} fill="var(--color-prata)" stroke="var(--color-tinta)" strokeWidth="0.8" strokeLinejoin="round" />
+      <ellipse cx="12" cy="17" rx="3.2" ry="1.3" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="0.9" />
+      <path d={TRAP_FRONT_TEETH} fill="var(--color-prata)" stroke="var(--color-tinta)" strokeWidth="0.8" strokeLinejoin="round" />
+      <path d="M2.6 17A9.4 4.4 0 0 0 21.4 17" stroke="var(--color-tinta)" strokeWidth="3.8" />
+      <path d="M2.6 17A9.4 4.4 0 0 0 21.4 17" stroke="var(--color-prata)" strokeWidth="2.2" />
+      <circle cx="12" cy="21.4" r="1.7" fill="var(--color-prata)" stroke="var(--color-tinta)" strokeWidth="1" />
     </Art>
   );
 }
 
-/** A chama do Sacrifício: vermelha por fora, ouro por dentro, com o contorno de tinta. */
-const FLAME = 'M12 1.4c1.2 3.4 5.2 5.4 5.2 10.2a5.2 5.2 0 0 1-10.4 0c0-2.2 1.1-3.8 2.2-4.8.2 1.6 1 2.6 2 3-.6-3 .2-6 1-8.4Z';
-const FLAME_CORE = 'M12 7.6c.6 1.8 2.6 2.8 2.6 5.2a2.6 2.6 0 0 1-5.2 0c0-1.2.6-2 1.2-2.6.2.8.6 1.2 1 1.4-.2-1.6.1-2.8.4-4Z';
+/** O pentagrama: a estrela de cinco pontas de um traço só, dentro do círculo. */
+const PENTAGRAM = 'M12 2.6L17.53 19.6L3.06 9.1L20.94 9.1L6.47 19.6Z';
 
 /**
- * O Sacrifício (decisoes.md 2026-11-30 (10)), pela carta que ele abate: um J, a espada de pé com a chama subindo pela lâmina; uma Q, o escudo
- * com a chama no lugar da cruz. Vale também para o Selvagem ("como J", "como Q"). Desenho original.
+ * O Sacrifício (decisoes.md 2026-11-30 (11)): o pentagrama vermelho, com a letra da carta que ele abate na frente, em ouro: o J (abater um J)
+ * ou a Q (abater uma Q). Vale também para o Selvagem ("como J", "como Q"). O vermelho leva o contorno de papel, para valer na face de tinta.
  */
 export function SacrificeIcon({ className, target }: ArtProps & { target: 'J' | 'Q' }) {
-  if (target === 'J') {
-    return (
-      <Art name="sacrificio-j" className={className}>
-        <g transform="translate(12 12) scale(1.45 1.08) translate(-12 -12.6)">
-          <path d={FLAME} fill="var(--color-vermelho)" stroke="var(--color-tinta)" strokeWidth="1.1" strokeLinejoin="round" />
-          <path d={FLAME_CORE} fill="var(--color-ouro)" />
-        </g>
-        <Sword />
-      </Art>
-    );
-  }
   return (
-    <Art name="sacrificio-q" className={className}>
-      <path d={SHIELD} fill="var(--color-tinta)" stroke="var(--color-papel)" strokeWidth="1.6" />
-      <g transform="translate(5.6 4.4) scale(0.54)">
-        <path d={FLAME} fill="var(--color-vermelho)" stroke="var(--color-papel)" strokeWidth="1.6" strokeLinejoin="round" />
-        <path d={FLAME_CORE} fill="var(--color-ouro)" />
-      </g>
+    <Art name={target === 'J' ? 'sacrificio-j' : 'sacrificio-q'} className={className}>
+      <circle cx="12" cy="12" r="10.4" stroke="var(--color-papel)" strokeWidth="2.8" />
+      <path d={PENTAGRAM} stroke="var(--color-papel)" strokeWidth="2.6" strokeLinejoin="round" />
+      <circle cx="12" cy="12" r="10.4" stroke="var(--color-vermelho)" strokeWidth="1.4" />
+      <path d={PENTAGRAM} stroke="var(--color-vermelho)" strokeWidth="1.4" strokeLinejoin="round" />
+      <Letter ch={target} y={17.2} size={14} fill="var(--color-ouro)" stroke="var(--color-tinta)" />
     </Art>
   );
 }
 
 /**
- * O Roubo (decisoes.md 2026-11-30 (7)): a máscara de ladrão, a faixa de tinta com os olhos vazados, e embaixo a fileira para onde a carta vai:
- * a espada deitada (o seu Ataque) ou o escudo (a sua Defesa).
+ * O Roubo (decisoes.md 2026-11-30 (7) e (11)): a máscara de ladrão, a faixa de tinta com os olhos vazados, e embaixo a letra da fileira para onde
+ * a carta vai: o J (o seu Ataque) ou a Q (a sua Defesa).
  */
 export function StealIcon({ className, row }: ArtProps & { row: 'ATK' | 'DEF' }) {
   return (
@@ -408,23 +429,16 @@ export function StealIcon({ className, row }: ArtProps & { row: 'ATK' | 'DEF' })
       />
       <ellipse cx="7.4" cy="7.2" rx="2.1" ry="1.3" fill="var(--color-papel)" />
       <ellipse cx="16.6" cy="7.2" rx="2.1" ry="1.3" fill="var(--color-papel)" />
-      {row === 'ATK' ? (
-        <g transform="translate(20.6 8.6) rotate(90) scale(0.74)">
-          <Sword />
-        </g>
-      ) : (
-        <g transform="translate(7.2 12.2) scale(0.42)">
-          <path d={SHIELD} fill="var(--color-tinta)" stroke="var(--color-papel)" strokeWidth="2.6" />
-          <path d="M12 5.2v14M7 10.4h10" stroke="var(--color-ouro)" strokeWidth="3.4" />
-        </g>
-      )}
+      <Letter ch={row === 'ATK' ? 'J' : 'Q'} y={22.4} size={11} fill="var(--color-ouro)" stroke="var(--color-tinta)" />
     </Art>
   );
 }
 
+const ZONE_LETTER = { attackBuffs: 'J', defenseBuffs: 'Q', guard: 'K' } as const;
+
 /**
- * O alvo que se quebra (a Armadilha, o Sacrifício; decisoes.md 2026-11-30 (6)): a mira vermelha com só a figura da zona dentro, limpa: a
- * espada (um J), o escudo (uma Q), a torre (um K). O Selvagem não se distingue: vale a zona em que ele está.
+ * O alvo que se quebra (a Armadilha, o Sacrifício; decisoes.md 2026-11-30 (6) e (11)): a mira vermelha com só a letra da carta da zona dentro,
+ * limpa: o J, a Q ou o K, em tinta. O Selvagem não se distingue: vale a zona em que ele está.
  */
 export function AimIcon({ className, zone }: ArtProps & { zone: 'attackBuffs' | 'defenseBuffs' | 'guard' }) {
   return (
@@ -433,26 +447,7 @@ export function AimIcon({ className, zone }: ArtProps & { zone: 'attackBuffs' | 
       <circle cx="12" cy="12" r="10" stroke="var(--color-vermelho)" strokeWidth="2" />
       <path d="M12 .4v4.2M12 19.4v4.2M.4 12h4.2M19.4 12h4.2" stroke="var(--color-papel)" strokeWidth="3.6" />
       <path d="M12 .4v4.2M12 19.4v4.2M.4 12h4.2M19.4 12h4.2" stroke="var(--color-vermelho)" strokeWidth="2" />
-      <g transform="translate(4.8 4.8) scale(0.6)">
-        {zone === 'attackBuffs' ? (
-          <Sword />
-        ) : zone === 'defenseBuffs' ? (
-          <>
-            <path d={SHIELD} fill="var(--color-tinta)" stroke="var(--color-papel)" strokeWidth="1.8" />
-            <path d="M12 5.2v14M7 10.4h10" stroke="var(--color-ouro)" strokeWidth="2.4" />
-          </>
-        ) : (
-          <>
-            <path
-              d="M5 22.2V9h-.9V2.8h3.4v2.6h2.3V2.8h4.4v2.6h2.3V2.8h3.4V9H19v13.2Z"
-              fill="var(--color-tinta)"
-              stroke="var(--color-papel)"
-              strokeWidth="1.4"
-            />
-            <path d="M9.6 22.2v-4.4a2.4 2.4 0 0 1 4.8 0v4.4Z" fill="var(--color-ouro)" />
-          </>
-        )}
-      </g>
+      <Letter ch={ZONE_LETTER[zone]} y={16.6} size={12.6} fill="var(--color-tinta)" stroke="var(--color-papel)" />
     </Art>
   );
 }

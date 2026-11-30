@@ -76,6 +76,12 @@ ele decide se o vão (`gap-4` no celular, `gap-3` no PC) cai para o `--botao-vao
 - A quebra da linha do Equipar entre 1024 e 1136 px é aceita.
 - Nenhuma legenda à vista (as das fotos eram só da foto); o nome no leitor de tela e na dica do mouse.
 
+## 5c. Refeito em 2026-11-30 (11)
+
+Nos botões novos, a espada, o escudo e a torre viram as letras J, Q e K (bônus com o "+"; a mira dos alvos com a letra; a máscara do Roubo
+com J ou Q). A Armadilha é a armadilha de urso de frente com o A acima; o Sacrifício, o pentagrama com o J ou a Q. Substitui o que §5b diz
+dessas figuras.
+
 ## 6. Ordem
 
 1. Fotos das direções de B e C, desenhadas sobre a mesa de verdade (dev server, Playwright), no celular e no PC. Ele escolhe.

@@ -131,9 +131,9 @@ describe('barra de ação: tocar uma carta lista as jogadas (spec §3.4)', () =>
     expect(handCard('A')).toHaveAttribute('aria-pressed', 'false');
     await m.user.click(handCard('A'));
     expect(handCard('A')).toHaveAttribute('aria-pressed', 'true');
-    expect(inBar().getAllByRole('button').map((b) => b.textContent)).toContain('Armadilha');
+    expect(inBar().getAllByRole('button').map((b) => b.getAttribute('title'))).toContain('Armadilha');
     // A Armadilha e os dois destinos do Roubo (E3).
-    expect([...inBar().getByRole('list', { name: 'Jogadas' }).querySelectorAll('button')].map((x) => x.textContent)).toEqual([
+    expect([...inBar().getByRole('list', { name: 'Jogadas' }).querySelectorAll('button')].map((x) => x.getAttribute('title'))).toEqual([
       'Armadilha',
       'Roubar para o seu Ataque',
       'Roubar para a sua Defesa',
@@ -147,7 +147,7 @@ describe('barra de ação: tocar uma carta lista as jogadas (spec §3.4)', () =>
 
     await m.user.click(handCard('Q'));
     const plays = within(inBar().getByRole('list', { name: 'Jogadas' })).getAllByRole('button');
-    expect(plays.map((b) => b.textContent)).toEqual(['Bônus de defesa', 'Sacrifício']);
+    expect(plays.map((b) => b.getAttribute('title'))).toEqual(['Bônus de defesa', 'Sacrifício']);
     expect(acts(m)).toEqual([]);
   });
 
@@ -204,7 +204,7 @@ describe('barra de ação: tocar uma carta lista as jogadas (spec §3.4)', () =>
     const m = mount(withHand(['K', 'WILD']));
     await m.user.click(handCard('WILD'));
     const plays = within(inBar().getByRole('list', { name: 'Jogadas' })).getAllByRole('button');
-    expect(plays.map((b) => b.textContent)).toEqual(
+    expect(plays.map((b) => b.getAttribute('title'))).toEqual(
       expect.arrayContaining(['como J: Bônus de ataque', 'como Q: Bônus de defesa', 'como A: Armadilha']),
     );
     await m.user.click(inBar().getByRole('button', { name: 'como J: Bônus de ataque' }));
