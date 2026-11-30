@@ -21,9 +21,11 @@
   entra no relógio).
 - **Feito:** a web do cadeado (`7126994`), o `CLAUDE.md` (lista do `data-sem-pulo`), as fotos do implementado
   (`2026-11-30-carta-fica-direcoes/implementado-*.png`, fora do git; `fotos-implementado.mjs`).
-- **Em curso:** `pnpm sim:dificil --recomecar` e `pnpm sim:calibrate` em background (saída em `packages/sim/reports/`).
-- **Próximo passo:** o resultado do portão e da calibração (reprovou → levar o relatório ao autor, sem afrouxar); `pnpm e2e`; o PR. Merge
-  só com o "sim" dele.
+- **Portão do Difícil aprovado** (`1f1994b`: a 67,5%, b 71,5%, p95 256 ms, que subiu de 134 com a calibração rodando junto). **Calibração**
+  (greedy × greedy: mediana 12 → 13 rodadas de Ataque, p90 24 → 23, nenhuma no teto). A dica do Equipar no tutorial corrigida (`15f6bae`).
+- **Em curso:** `CI=true pnpm e2e` em background.
+- **Próximo passo:** o E2E verde (falha por causa do cadeado ou da batida a mais: restringir o seletor às cartas, nunca tirar o cadeado);
+  o PR. Merge só com o "sim" dele.
 - **Antes desta branch:** nada em curso. A `main` tem o PR #20 (`9e1cd54`); merge só com o "sim" dele.
 - **Do bloco anterior:** Os botões de jogada só com ícone, as fileiras alinhadas e o menos texto na mesa (`decisoes.md` 2026-11-28 (1) a (10) e
   2026-11-29 (1); o diário 2026-11-28 / 29) estão na `main` pelo PR #20 (`9e1cd54`), por squash, com `check` e `e2e` verdes. O merge foi pedido e
