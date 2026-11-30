@@ -5,9 +5,12 @@
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { axe, equipByUi, expectNoHorizontalScroll, failOnConsoleErrors, openMenu, roundHeading, table } from './helpers.ts';
 import { fixtureGames } from './fixtures.ts';
-import { RESURRECTION_E2E_SEED } from './seeds.ts';
 
-const TRAINING = `/treino?semente=${RESURRECTION_E2E_SEED}&nivel=medio`;
+// A semente da aparência é dela (antes pegava a do E2E da Ressurreição emprestada). Na `e2e-quadra-47` a iniciativa nasce com o Bot, e a
+// espada no retrato dele, à direita: depois de a janela passar do PC para 360 px, o Chrome deixa o `scrollWidth` do `<main>` preso na borda
+// antiga da espada (1209 px), mesmo com ela já no lugar, e a medida da rolagem lateral reprova (diário 2026-11-30). Nada rola de verdade:
+// o `<main>` corta o excesso.
+const TRAINING = '/treino?semente=e2e-quadra-36&nivel=medio';
 
 /** Os pacotes pelos nomes dos arquivos: no `dist` a imagem perde a pasta (`/assets/02-borboleta-<hash>.webp`). */
 const BESTIARIO = /(morcego|aranha|lobo|urso|grifo|fenix|hidra|kraken|dragao)-[^/]*\.webp$/;

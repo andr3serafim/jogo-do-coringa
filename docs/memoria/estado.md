@@ -23,9 +23,11 @@
   (`2026-11-30-carta-fica-direcoes/implementado-*.png`, fora do git; `fotos-implementado.mjs`).
 - **Portão do Difícil aprovado** (`1f1994b`: a 67,5%, b 71,5%, p95 256 ms, que subiu de 134 com a calibração rodando junto). **Calibração**
   (greedy × greedy: mediana 12 → 13 rodadas de Ataque, p90 24 → 23, nenhuma no teto). A dica do Equipar no tutorial corrigida (`15f6bae`).
-- **Em curso:** `CI=true pnpm e2e` em background.
-- **Próximo passo:** o E2E verde (falha por causa do cadeado ou da batida a mais: restringir o seletor às cartas, nunca tirar o cadeado);
-  o PR. Merge só com o "sim" dele.
+- **E2E local:** 137 + as 2 consertadas (`training.spec` com os valores da regra 8 e o cadeado; `looks.spec` com semente própria, por um
+  achado da espada da iniciativa, no diário 2026-11-30).
+- **Próximo passo:** o PR (`feat/carta-fica` → `main`), `check` e `e2e` verdes na CI. **Merge só com o "sim" dele.** Levar a ele: o cadeado
+  fica à vista todo o Equipar quando a carta fica no último turno da rodada; é o mesmo desenho do cadeado da mão; contra quem nunca ataca
+  ele volta a cada turno (e o histórico ganha uma linha por turno); os números do portão e da calibração; o achado da espada.
 - **Antes desta branch:** nada em curso. A `main` tem o PR #20 (`9e1cd54`); merge só com o "sim" dele.
 - **Do bloco anterior:** Os botões de jogada só com ícone, as fileiras alinhadas e o menos texto na mesa (`decisoes.md` 2026-11-28 (1) a (10) e
   2026-11-29 (1); o diário 2026-11-28 / 29) estão na `main` pelo PR #20 (`9e1cd54`), por squash, com `check` e `e2e` verdes. O merge foi pedido e

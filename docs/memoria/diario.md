@@ -31,7 +31,18 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 - **Medido nas fotos** (`implementado-*.png`, fora do git): no celular (390 px) a carta tem 33 px; a área de toque de 24 px passa 8 px sobre a
   vizinha, mas a figura de 16 px não cobre o número dela.
 - **O mesmo desenho** (`LockIcon`) é o cadeado da carta da mão sem jogada; aqui fica no canto da carta da mesa, com a dica.
-- **Falta:** o portão do Difícil e a calibração (rodando); o `pnpm e2e` inteiro; o PR.
+- **Portão do Difícil** (`1f1994b`, `--recomecar`): aprovado, (a) 65,5% → 67,5%, (b) 74% → 71,5%, p95 134 → 256 ms (a calibração rodava
+  junto, disputando CPU; segue abaixo de 300). **Calibração** (`3066e34`): greedy × greedy, mediana 12 → 13 rodadas de Ataque, p90 24 → 23,
+  nenhuma no teto. A dica do Equipar no tutorial ganhou "(contra a Defesa vazia, ela fica)" (`15f6bae`).
+- **E2E local** (`CI=true pnpm e2e`): 137 passaram, 2 falharam, os dois por causa da regra:
+  - `training.spec` (a partida `e2e2631-1` mudou: o 7♠ e o 10♥ ficam; o Bot dá 34, não 50; vidas 449 e 480). Valores refeitos, e o teste
+    agora confere o cadeado do 10♥ do Bot no Equipar da rodada 4 (ficou no último turno da rodada 3) e o nome acessível dele.
+  - `looks.spec` (aparência na mesa do treino): usava a semente da Ressurreição, que virou `e2e-quadra-47`; nela a iniciativa nasce com o
+    Bot, e a espada fica no retrato dele, à direita. **Achado (não consertado, para o autor):** depois de a janela passar do PC para 360 px,
+    o Chrome deixa o `scrollWidth` do `<main>` preso na borda antiga da espada (1209 px), mesmo com ela já no lugar (nenhum elemento passa da
+    borda); o `<main>` corta o excesso, então nada rola de verdade. Esperar quadros não resolve. **Ruling:** a spec ganhou semente própria
+    (`e2e-quadra-36`, a de antes), sem mexer no critério. Um conserto possível seria `overflow-x: clip` no placar; fica com ele.
+- **Falta:** o PR (o E2E inteiro roda na CI).
 
 ## 2026-11-28 / 29: botões de jogada só com ícone, fileiras alinhadas, menos texto (`decisoes.md` 2026-11-28 (1) a (10) e 2026-11-29 (1))
 
