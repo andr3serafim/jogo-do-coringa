@@ -6,19 +6,19 @@
 
 ## Agora
 
-- **Bloco em curso (2026-11-30, branch `feat/ajustes-2026-11-30`): as quatro tarefas depois dos testes** (`decisoes.md` 2026-11-30 (5)).
-  (1) medir no simulador as especiais seguidas (sobretudo J) antes de mudar regra; o monte já é um só, compartilhado (fato, dito a ele);
-  (2) Desfazer e Recomeçar viram o quadrado de papel do mesmo tamanho; (3) a lista "Jogadas" vira quadrados só com arte; (4) os alvos da
-  Armadilha e do Sacrifício ganham arte nova (2 a 3 direções em fotos, só a escolhida vira código).
-  - **(1) medido** (`notas/medicao-especiais.md`, script `packages/sim/scripts/medir-especiais.ts`): o J é a especial que mais decide (+2 J
-    nos 6 primeiros Equipar → ~70% de vitória; +3 → ~82%; o primeiro Ataque Absoluto → ~86%). Falta levar a ele e perguntar quais variantes
-    medir (recomendação: J 6→4 e no máximo 1 J por Equipar, cada uma como chave do `RulesConfig` com o padrão de hoje, só o script a liga).
-  - **(2) a (4):** spec `docs/superpowers/specs/2026-11-30-ajustes-pos-testes-design.md` (revisada pelo advisor). Fotos das direções
-    prontas em `docs/superpowers/specs/2026-11-30-ajustes-direcoes/` (fora do git; `fotos.mjs` as refaz com o `pnpm dev:web` no ar):
-    jogadas direção 1 (mandíbulas, adaga, mão) e 2 (laço, lâminas, gancho); alvos a (mira), b (golpe), c (riscado); Selvagem com a estrela,
-    Sacrifício do Selvagem com o disco, Pôr N K com o número. **Medido:** hoje a linha do Equipar no PC não quebra entre 1024 e 1600 px; com
-    o Desfazer e o Recomeçar em 72 px, quebra de 1024 a 1136 px (o `gap-3` do PC já é o `--botao-vao`). **Próximo passo:** as escolhas dele
-    (direções, a quebra, as variantes da medição); nada de código antes.
+- **Bloco em curso (2026-11-30, branch `feat/ajustes-2026-11-30`, no GitHub): as quatro tarefas depois dos testes** (`decisoes.md`
+  2026-11-30 (5) a (7); spec `docs/superpowers/specs/2026-11-30-ajustes-pos-testes-design.md`).
+  - **(1) as especiais:** o monte já é um só, compartilhado (fato, dito a ele). Medido (`notas/medicao-especiais.md`): o J é a especial que
+    mais decide (+2 J nos 6 primeiros Equipar → ~70% de vitória; +3 → ~82%; o primeiro Absoluto → ~86%). A variante dele (no máximo 1 J e
+    1 Q por Equipar para quem tem a iniciativa; chave `initiativeFaceCap`, fora do `DEFAULT_CONFIG`, nenhuma partida muda) **quase não
+    mexe** no peso do J: a sorte vem de acumular J em várias rodadas, não de dois J juntos. **Com ele:** escolher outra variante a medir
+    (ou nenhuma).
+  - **(2) a (4) feitos** (`d226b35`, `79d06b8`): Desfazer e Recomeçar no quadrado de papel; a lista "Jogadas" em quadrados de tinta com a
+    figura (bônus e Guarda de sempre; Armadilha = mandíbulas de prata de perfil; Sacrifício = cálice com a gota; Roubo = máscara de ladrão
+    com a espada ou o escudo); estrela do Selvagem, número de K ("Pôr N K") e disco da zona no Sacrifício do Selvagem; alvos da Armadilha e
+    do Sacrifício = a mira com a espada, o escudo ou a torre. Fotos do implementado em `docs/superpowers/specs/2026-11-30-ajustes-direcoes/`
+    (`implementado-*`, fora do git; a "vitrine" renderiza os componentes reais na barra). A quebra da linha do Equipar entre 1024 e 1136 px
+    foi aceita. **Próximo passo:** `pnpm check`, push, PR, E2E pela CI; ele testa no jogo. Merge só com o "sim" dele.
 - **PR #22 mesclado** (`afca408`, squash): a regra 8 e o cadeado, mais o menu que fecha ao tocar fora.
 - **O que a regra 8 é** (`decisoes.md` 2026-11-30 (1) a (4); spec `docs/superpowers/specs/2026-11-30-carta-fica-design.md`; o diário
   2026-11-30):
