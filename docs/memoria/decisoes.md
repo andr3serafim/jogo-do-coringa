@@ -6,6 +6,22 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-11-30 (3): o aviso é um cadeado pequeno no canto da carta
+
+Diante das fotos das direções (a: carimbo "FICA"; b: cadeado grande no meio; c: a carta que tenta sair e volta), ele escreveu: "um cadeado
+discreto e pequeno canto superior direito da carta. um hover do mouse explica o significado."
+
+**Leitura:** a direção b, mas pequena e discreta, no canto superior direito da carta que fica (nos dois casos, `EMPTY_DEFENSE` e `NO_ATTACK`);
+a dica abre ao passar o mouse e explica. **[I]** Como as outras figuras com dica da mesa (`MarkFigure`, `useMarkTip`), ela abre também no
+foco do teclado e no toque (no celular não há mouse).
+
+Às perguntas seguintes: quanto tempo fica, "Até o fim do turno seguinte (Recomendado)"; o texto da dica, "Mais curto" (só o motivo: "Defesa
+vazia: a carta fica." e "Sem ataque: a carta fica.").
+
+**Leitura:** o cadeado aparece quando a carta fica e some quando o turno seguinte acaba (se ficar de novo, volta). A dica é só o motivo.
+
+---
+
 ## 2026-11-30 (2): as perguntas da spec da carta que fica
 
 Às perguntas da spec `2026-11-30-carta-fica-design.md`: P4 (o J do Ataque Absoluto contra a Defesa vazia) "J sai como sempre (Recomendado)";

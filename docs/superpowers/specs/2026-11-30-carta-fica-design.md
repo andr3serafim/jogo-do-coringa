@@ -52,27 +52,33 @@ Ataque Absoluto contra Defesa vazia → a numérica fica e o J sai; Encerrar tur
 a Defesa dele vazia → nenhum evento; o `TIMEOUT` igual ao Encerrar; Reflect × Reflect → nenhum `RowCardKept`. As propriedades sorteadas e o
 `previewBetween` = efeito seguem verdes.
 
-## 3. A web (`packages/web`): o aviso
+## 3. A web (`packages/web`): o cadeado
 
-- **Uma marca que vive além da batida, como o carimbo da cura** (escolha técnica). Depois de um ataque ou de um fim de turno quase sempre há
-  uma decisão esperando, e o teto (`DECISION_CAP_MS`, 1 s) encolhe todas as batidas na mesma proporção (`timeline.ts`, passo 2): uma batida
-  de 400 a 700 ms sairia espremida e o aviso poderia nem aparecer. Por isso:
-  - o `RowCardKept` vira uma batida curta comum (`move`, dentro do teto), que só **liga** a marca na carta;
-  - a marca tem a duração própria da direção escolhida (por volta de 1 s) e cai antes com uma cena, o fim da partida, o pulo, o `resync`
-    (no replay: voltar, "Início", a rodada) ou a desmontagem, como o carimbo da cura (`ui/anim/Heal.tsx`);
-  - **sem folga nova no relógio** do servidor (`core/timing.ts`) nem do treino (`model/local-room.ts`), e nada no protocolo além do evento.
-  - A outra saída (batida fora do teto, com a folga no relógio, como o `HEAL_MS`) custa mais e não é preciso.
-- **O desenho:** decidido por **fotos de 2 a 3 direções** no jogo de verdade (resposta do autor); só a escolhida vira código. As que levo:
-  - **(a) Carimbo "FICA"** batido sobre a carta que fica, no instante em que a outra sairia, e some.
-  - **(b) Cadeado** (figura, sem texto) que fecha sobre a carta e some.
-  - **(c) A carta "tenta sair e volta":** dá um passo na direção do cemitério e volta ao lugar, com um selo pequeno do motivo (o escudo
-    vazio, para `EMPTY_DEFENSE`; a espada vazia, para `NO_ATTACK`).
-  - Todas animam só `translate`, `scale` e `opacity` (sem `filter` nem sombra com desfoque) e, com movimento reduzido, só aparecem e somem.
-    Nenhuma inverte a tela (fotossensibilidade).
-- **Leitor de tela:** uma frase `sr-only` do que aconteceu ("O seu 7 fica: a Defesa do Bot estava vazia" / "O 9 do Bot fica: você não
-  atacou"). **[I]** O texto exato vai junto com as fotos.
-- **Histórico:** **[I]** uma linha para cada caso (mesmas frases), no histórico da mesa e no `sim/play/text.ts`. (**P3**)
-- **Som:** nenhum novo. **[I]**
+Escolhido pelo autor (`decisoes.md` 2026-11-30 (3)): **um cadeado pequeno e discreto no canto superior direito da carta que fica**, nos
+dois casos; a dica explica. As fotos das direções estão em `2026-11-30-carta-fica-direcoes/` (fora do git).
+
+- **Quanto fica:** aparece quando a carta fica e some quando o **turno seguinte acaba**; se ela ficar de novo, volta.
+- **A dica** (só o motivo): "Defesa vazia: a carta fica." (`EMPTY_DEFENSE`) e "Sem ataque: a carta fica." (`NO_ATTACK`). Abre no mouse, no
+  foco do teclado e no toque, como as outras figuras com dica (`useMarkTip`, `MarkTipCard`); o mesmo texto é o nome acessível do botão.
+- **O modelo** (`model/kept-locks.ts`, puro, como o `desolation.ts`): `keptLocksAfter(antes, events, view)` devolve os cadeados por id de
+  carta (`{ cardId, player, row, reason, started }`), lendo os eventos em ordem:
+  - `RowCardKept` liga o cadeado da carta (`started: false`);
+  - `TurnStarted`: o cadeado ainda não começado passa a `started` (é o turno seguinte que começa); o começado sai (o turno seguinte
+    acabou e outro começou);
+  - `InitiativeDecided`: sai o começado (o turno seguinte foi o último da rodada); `GameOver`: saem todos;
+  - depois dos eventos, sai o cadeado cuja carta não está mais na fileira dele na `view` (Roubo, Devastação, a frente que saiu). Um
+    `resync` (sem eventos) só faz esse corte.
+  - Todo turno começa com `TurnStarted` (`startTurn`), e o `RowCardKept` sai antes do `endTurn` do turno em que a carta fica.
+- **Onde mora:** na sessão (`session.ts`, ao lado do `#desolated`: a cada `state`, zerado na partida nova) e no replay (`replaySnapshot`,
+  dobrando os quadros até o atual, como a desolação). A mesa o recebe pelo `TableUi` (`kept`).
+- **Na batida certa:** o `RowCardKept` vira uma batida `move()` sem cartas (dentro do teto de decisão: sem folga nova no relógio do servidor
+  nem do treino). Enquanto a linha do tempo toca, o cadeado novo só aparece a partir da batida dele (`keptShown`, no `effects.ts`, como o
+  `desolationShown`), pelo contexto das animações (`anim.kept`). O que sai some quando o `state` chega (no máximo a duração das batidas antes).
+- **O desenho** (`ui/table/KeptLock.tsx`): um botão no `<li>` da carta (irmão do `TableCard`, nunca dentro dele), no canto superior direito,
+  por cima da borda; a figura do cadeado em tinta com a alça de ouro, num disco de papel com contorno de tinta, 16 px no celular e 18 no PC,
+  com a área de toque de 24 px (WCAG 2.5.8). Chega com um sopro (`scale`, `opacity`); com movimento reduzido, parado. Leva `data-sem-pulo` (o
+  toque abre a dica e não pula a cena), e o `CLAUDE.md` passa a citá-lo na lista.
+- **Som:** nenhum. **Histórico:** a linha do `sim/play/text.ts` (já feita).
 - Quem mais lê evento na web e precisa do caso novo: `model/table-motion.ts`, `model/sound.ts` (silêncio), `model/effects.ts`,
   `model/marks.ts`. O `never` de cada `switch` mostra onde.
 - **`model/marks.ts` (`ownSpentIds`):** hoje o J que o seu Ataque Absoluto gasta só é reconhecido como "seu" depois do
