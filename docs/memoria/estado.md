@@ -16,8 +16,12 @@
 - **`pnpm check` verde** em `6120cb7`. **Fotos das direções** do aviso (a: carimbo "FICA"; b: cadeado; c: a carta dá um passo para o
   cemitério e volta, com o selo do motivo, espada riscada ou escudo riscado) em `docs/superpowers/specs/2026-11-30-carta-fica-direcoes/`
   (fora do git, como as outras fotos; `fotos.mjs` as refaz com o `pnpm dev:web`; a partida é o golden `greedy-3`, `fixture.json`).
-- **Próximo passo:** **o autor escolhe a direção** (a, b ou c). Depois: a web do aviso (marca além da batida, spec §3), o `sr-only`, testes e
-  E2E; o portão do Difícil (`pnpm sim:dificil --recomecar`) e a calibração; o PR.
+- **Escolhido** (`decisoes.md` 2026-11-30 (3)): cadeado pequeno no canto superior direito da carta, até o fim do turno seguinte, dica curta.
+  Spec §3 reescrita e revisada pelo advisor (o `resync` zera os cadeados; o botão no vértice do canto; conferir que a batida `move()` não
+  entra no relógio).
+- **Em curso:** `pnpm sim:dificil --recomecar` e depois `pnpm sim:calibrate` em background (saída em `packages/sim/reports/`); a web do cadeado
+  (`model/kept-locks.ts`, `KeptLock.tsx`) por TDD.
+- **Próximo passo:** terminar a web do cadeado; fotos do implementado para o autor; `CLAUDE.md` (lista do `data-sem-pulo`); `pnpm e2e`; PR.
 - **Antes desta branch:** nada em curso. A `main` tem o PR #20 (`9e1cd54`); merge só com o "sim" dele.
 - **Do bloco anterior:** Os botões de jogada só com ícone, as fileiras alinhadas e o menos texto na mesa (`decisoes.md` 2026-11-28 (1) a (10) e
   2026-11-29 (1); o diário 2026-11-28 / 29) estão na `main` pelo PR #20 (`9e1cd54`), por squash, com `check` e `e2e` verdes. O merge foi pedido e
