@@ -6,35 +6,31 @@
 
 ## Agora
 
-- **Em curso (branch `feat/carta-fica`, conta desta sessão, 2026-11-30):** regra nova (a carta da frente do Ataque fica quando a Defesa de
-  quem defende está vazia) e o aviso visual dela e do caso "do oposto" (Ataque vazio → a frente da Defesa do oponente fica). Decisão:
-  `decisoes.md` 2026-11-30 (1) e (2) (P1 a P4 respondidas, todas as recomendadas). Spec: `docs/superpowers/specs/2026-11-30-carta-fica-design.md`.
-- **Feito:** o motor (`RowCardKept`, `resolveAttack`, `endTurnWithoutAttack` no Encerrar e no `TIMEOUT`), testes, golden regravado,
-  `RULES_VERSION` 8, `STATE_SCHEMA` 8, `PROTOCOL_VERSION` 3, a linha do histórico (`sim/play/text.ts`). Na web o evento é `quiet` por ora
-  (sem aviso visual até a escolha das fotos). Chave `keepAttackOnEmptyDefense` no `RulesConfig` (as fixtures do E2E e os replays velhos
-  reproduzem). `marks.ts`, regras escritas e ajuda feitos. Diário 2026-11-30.
-- **`pnpm check` verde** em `6120cb7`. **Fotos das direções** do aviso (a: carimbo "FICA"; b: cadeado; c: a carta dá um passo para o
-  cemitério e volta, com o selo do motivo, espada riscada ou escudo riscado) em `docs/superpowers/specs/2026-11-30-carta-fica-direcoes/`
-  (fora do git, como as outras fotos; `fotos.mjs` as refaz com o `pnpm dev:web`; a partida é o golden `greedy-3`, `fixture.json`).
-- **Escolhido** (`decisoes.md` 2026-11-30 (3)): cadeado pequeno no canto superior direito da carta, até o fim do turno seguinte, dica curta.
-  Spec §3 reescrita e revisada pelo advisor (o `resync` zera os cadeados; o botão no vértice do canto; conferir que a batida `move()` não
-  entra no relógio).
-- **Feito:** a web do cadeado (`7126994`), o `CLAUDE.md` (lista do `data-sem-pulo`), as fotos do implementado
-  (`2026-11-30-carta-fica-direcoes/implementado-*.png`, fora do git; `fotos-implementado.mjs`).
-- **Portão do Difícil aprovado** (`1f1994b`: a 67,5%, b 71,5%, p95 256 ms, que subiu de 134 com a calibração rodando junto). **Calibração**
-  (greedy × greedy: mediana 12 → 13 rodadas de Ataque, p90 24 → 23, nenhuma no teto). A dica do Equipar no tutorial corrigida (`15f6bae`).
-- **E2E local:** 137 + as 2 consertadas (`training.spec` com os valores da regra 8 e o cadeado; `looks.spec` com semente própria, por um
-  achado da espada da iniciativa, no diário 2026-11-30).
-- **PR #22 aberto**; ele testou ("ok, tudo certo") e pediu o menu da partida fechando ao tocar fora (`decisoes.md` 2026-11-30 (4), feito:
-  `closeOnBackdrop` no `Modal`, só no `GameMenu`), com o **merge autorizado** depois disso.
-- **Próximo passo:** CI verde (`check` e `e2e`) → merge por squash → a memória na `main`. Levar a ele: o cadeado
-  fica à vista todo o Equipar quando a carta fica no último turno da rodada; é o mesmo desenho do cadeado da mão; contra quem nunca ataca
-  ele volta a cada turno (e o histórico ganha uma linha por turno); os números do portão e da calibração; o achado da espada.
-- **Antes desta branch:** nada em curso. A `main` tem o PR #20 (`9e1cd54`); merge só com o "sim" dele.
-- **Do bloco anterior:** Os botões de jogada só com ícone, as fileiras alinhadas e o menos texto na mesa (`decisoes.md` 2026-11-28 (1) a (10) e
-  2026-11-29 (1); o diário 2026-11-28 / 29) estão na `main` pelo PR #20 (`9e1cd54`), por squash, com `check` e `e2e` verdes. O merge foi pedido e
-  autorizado por ele (2026-11-29 (1)); **a regra de sempre vale de novo: merge só com o "sim" dele.**
-- **Pendente do bloco anterior:** ele testa no treino e diz o que ajustar. Ficam com ele: a lista "Jogadas" da carta (segue em texto); a prévia do Atacar e o
+- **Bloco fechado (2026-11-30): a regra 8 e o cadeado, PR #22** (`feat/carta-fica` → `main`). Ele testou ("ok, tudo certo"), pediu o menu
+  da partida fechando ao tocar fora e **autorizou o merge e o encerramento da sessão** (`decisoes.md` 2026-11-30 (4)). O merge é por squash,
+  só com `check` e `e2e` verdes na CI. **Quem assumir:** `gh pr view 22 --json state,mergeCommit`. Se ainda estiver aberto, a CI verde basta
+  para mesclar (o "sim" dele já foi dado para este PR); depois, só a regra de sempre: **merge só com o "sim" dele.**
+- **O que a regra 8 é** (`decisoes.md` 2026-11-30 (1) a (4); spec `docs/superpowers/specs/2026-11-30-carta-fica-design.md`; o diário
+  2026-11-30):
+  - Contra a Fileira de Defesa vazia (também no Reflect), a carta da frente do Ataque de quem atacou **fica**; o J gasto do Ataque Absoluto
+    sai como sempre. O caso "do oposto" (Ataque vazio → a frente da Defesa do oponente fica) já existia e só ganhou o aviso. O Reflect
+    contra Reflect não avisa.
+  - O aviso: **um cadeado pequeno no canto superior direito da carta**, até o fim do turno seguinte, com a dica curta ("Defesa vazia: a
+    carta fica." / "Sem ataque: a carta fica.") no mouse, no foco e no toque; e uma linha no histórico.
+  - Motor: evento `RowCardKept`; chave `keepAttackOnEmptyDefense` no `RulesConfig` (sem ela, a regra de antes). `RULES_VERSION` 8,
+    `STATE_SCHEMA` 8 (salas abertas encerradas no deploy), `PROTOCOL_VERSION` 3 (a aba velha recarrega).
+  - Portão do Difícil aprovado (a 67,5%, b 71,5%, p95 256 ms); calibração greedy × greedy: mediana 12 → 13 rodadas de Ataque, nenhuma no
+    teto.
+- **Junto no PR #22:** o menu da partida fecha com o clique no fundo, fora da moldura (`closeOnBackdrop` no `Modal`, só o `GameMenu` liga).
+- **Próximo passo:** nenhum trabalho pedido em aberto. Ele testa a regra 8 no jogo e diz o que ajustar; o deploy é dele.
+- **Para ele, sem pergunta (dito no fim do bloco):** o cadeado fica à vista o Equipar inteiro quando a carta fica no último turno da rodada;
+  é o mesmo desenho do cadeado da carta da mão sem jogada; contra quem nunca ataca, ele volta a cada turno e o histórico ganha uma linha por
+  turno.
+- **Achado, não consertado (decide ele):** a espada da iniciativa no retrato do oponente (à direita) faz o Chrome deixar o `scrollWidth` do
+  `<main>` preso na borda antiga dela quando a janela passa do PC para 360 px (nada rola: o `<main>` corta). O `looks.spec` ganhou semente
+  própria por isso (o diário 2026-11-30). Conserto possível: `overflow-x: clip` no placar.
+- **Do bloco de 2026-11-28 / 29** (botões só com ícone, PR #20 na `main`, `9e1cd54`; `decisoes.md` 2026-11-28 (1) a 2026-11-29 (1)), ainda com
+  ele: a lista "Jogadas" da carta (segue em texto); a prévia do Atacar e o
   detalhe das especiais (só no leitor de tela e na dica do mouse, no toque não aparecem); os alvos que quebram uma especial (em texto, sem arte:
   a arte foi reprovada); o Atacar e o Passar não têm selos, então "fixo" só vale no Equipar.
 - **Limites conhecidos, para ele olhar no playtest:** abaixo de 1280 px o Confirmar entre os selos quebra a linha (o Desfazer em cima, o
@@ -49,11 +45,12 @@
 - **Aberta com o autor (tarefa 3):** retomar o treino depois de recarregar (a queda foi no iPhone, com deck de arte, no meio de uma partida
   longa contra o Difícil). Medido no Chromium (não reproduz o iOS): sem vazamento claro; o deck de arte soma ~70 a 80 MB ao processo da aba
   (o diário 2026-11-26 (1)). Sem resposta até aqui.
-- **O que espera o autor:** o deploy (`pnpm deploy:server`, só ele): o site está em `9ba36c1`, sem os PRs #14, #15, #16, #18 e #20. Apagar as
+- **O que espera o autor:** o deploy (`pnpm deploy:server`, só ele): o site está em `9ba36c1`, sem os PRs #14, #15, #16, #18, #20 e #22 (a regra 8: o deploy encerra as salas abertas e recarrega as abas velhas). Apagar as
   branches mescladas (`feat/cura-historico-visitantes`, `feat/ci-salvos`, `feat/regras-4q-reflect`, `feat/sem-cordel-escuro`,
   `feat/fim-faixa`, `feat/ajustes-2026-11-25`, `feat/abertura-sem-titulo`, `feat/niveis-identidade`, `feat/ajustes-2026-11-26`,
-  `docs/memoria-2026-11-27`, `feat/botoes-so-icone`, `docs/memoria-2026-11-29`) e, se quiser, as pastas de fotos
-  soltas `docs/superpowers/specs/2026-11-25-*` e `2026-11-26-*` (não versionadas).
+  `docs/memoria-2026-11-27`, `feat/botoes-so-icone`, `docs/memoria-2026-11-29`, `feat/carta-fica` depois do merge) e, se quiser, as pastas de fotos
+  soltas `docs/superpowers/specs/2026-11-25-*`, `2026-11-26-*` e `2026-11-30-carta-fica-direcoes/` (não versionadas; a de 2026-11-30 tem
+  os scripts `fotos.mjs` e `fotos-implementado.mjs` e a partida `fixture.json`, a golden `greedy-3` na regra 8).
 - **Menores adiados do plano** (o diário 2026-11-26 (1)): a dica do tutorial com dois parênteses seguidos ("…o escudo (Defesa) (ou
   arraste…)"); o motivo da jogada recusada lido duas vezes pelo leitor de tela.
 - **Do bloco anterior, ainda com o autor:** confirmar se a carta presa era o que ele viu; o arquivamento do `decisoes.md`.
@@ -62,7 +59,8 @@
 
 - **No ar** em `https://jogodocoringa.com.br`: `9ba36c1` (o `/api/health` em 2026-11-25): a regra 7, o `STATE_SCHEMA` 7 e o
   `PROTOCOL_VERSION` 2.
-- **Na `main` e ainda não no ar:** os PRs #14, #15, #16, #18 (`c1c1798`) e #20 (`9e1cd54`).
+- **Na `main` e ainda não no ar:** os PRs #14, #15, #16, #18 (`c1c1798`), #20 (`9e1cd54`) e #22 (a regra 8; o hash do squash no `git log`).
+  O que entra no ar com o #22: `RULES_VERSION` 8, `STATE_SCHEMA` 8 e `PROTOCOL_VERSION` 3.
 
 ## Pendências abertas (fora deste bloco)
 
@@ -73,7 +71,7 @@
 - **Achado de 2026-11-23, não mexido:** a carta de rascunho do Equipar nas fileiras mostra `opacity: 1` inline (o `layoutId` do Motion),
   e o `opacity-70` dela não vale.
 - **Não visto no navegador:** a sala de espera (Lobby) com a roupa do Folheto (precisa do `wrangler dev`); os E2E online passam por ela.
-- **Menores adiados** (nenhum quebra o jogo): bloco D no `diario.md` 2026-11-14 (2); bloco C no `arquivo/` (2026-11-08 (1)); blocos A e B
+- **Menores adiados** (nenhum quebra o jogo): bloco D no `arquivo/diario-2026-11-14-a-2026-11-19.md` (2026-11-14 (2)); bloco C no `arquivo/` (2026-11-08 (1)); blocos A e B
   também no `arquivo/`. O resto do que olhar no playtest e o que só ele pode fazer (proteção da `main`, `wrangler login`, branches remotas
   velhas): `notas/playtest.md`.
 - **Fora da fila, a pedido:** a arte pintada dos decks, quando ele pedir (a bíblia de arte, `docs/superpowers/specs/2026-11-11-biblia-de-arte.md`).
@@ -123,8 +121,16 @@ toque "Próximo passo" a partir do passo (com `looks` na partida, ela abre com a
 | `exodia-devastacao` | 27 (7): a sua Ressurreição · 107 (23) e 182 (37): as do Bot · 210: a Devastação · 236→237 (47–48): a troca de mão depois de 10 rodadas (e o fim do seu escudo) · 331→332: o seu Reflect · 618 (125): os 3 K do Bot · 627→628 (127): a Exódia do Bot |
 | `reflect` | 175 e 176 (37): o espelho e o cometa (21 de dano volta, regra 7) · 176: a linha da zona do Reflect · 358 (73): a Devastação refletida · 372→373: a sua derrota |
 
+A regra 8 (a carta que fica e o cadeado) não está em nenhuma dessas fixtures (são partidas sem a chave `keepAttackOnEmptyDefense`). Para
+vê-la: o treino `/treino?semente=e2e2631-1&nivel=medio` (rodada 3: o seu 7♠ e o 10♥ do Bot ficam; o cadeado do 10♥ segue no Equipar da
+rodada 4; é o `training.spec`), ou o replay da partida `fixture.json` de `docs/superpowers/specs/2026-11-30-carta-fica-direcoes/` (fora do
+git; passos 11 e 21).
+
 ## Para quem assumir
 
+- **O que ele pede a cada bloco** (2026-11-30, colado junto do pedido): evitar regressões; **perguntar em vez de inferir** (o que for
+  regra de jogo ou gosto vai como pergunta, com a recomendação na primeira opção); nada de complexidade desnecessária; **o advisor (quando a
+  sessão o tiver) revisa o desenho, as specs, os planos e a implementação**, antes de escrever e antes de dar por feito.
 - Um `wrangler dev` do autor pode estar na 8787: o Playwright o reaproveita e o E2E falha. Com ele aberto, rode o E2E pela CI ou troque a
   porta (`MEDIR_PORTA` no `medir-cena.ts`; para o E2E inteiro, a receita está no `arquivo/diario-ate-2026-11-02.md`, 2026-11-02 (8)).
 - Não edite nada enquanto o pre-push roda.
