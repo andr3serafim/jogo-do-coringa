@@ -6,6 +6,44 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-11-30 (5): as tarefas depois dos testes (especiais, selos, jogadas, alvos)
+
+Ele colou quatro tarefas:
+
+> [ ] Revisar quantidade de cartas especiais para melhor balanceamento e equilíbrio em caso de player muito "sortudo", ganhando várias
+> cartas especiais seguidas, principalmente J. certificar que os 2 montes de baralho é para os dois players compartilhado, não cada player
+> tem direito a dois montes (4 decks ao todo);
+> [ ] botões de ação desfazer e recomeçar devem seguir a identidade e padrão visual dos outros botões, quadrado. apenas arte sem texto.
+> [ ] botões de explicação de efeito de cartas especiais (armadilha, roubo, buff, etc) devem ser exibidos seguindo a identidade e padrão
+> visual dos outros botões. sem texto, apenas com arte explicativa e coerente com o que a ação representa. fazer uma checagem integral de
+> outras cartas para se certificar de que não há outras ocorrências.
+> [ ] botões de ação da armadilha (destruir cartas K, j ou Q) devem ser representadas por artes, não por textos.
+
+E as regras do bloco: "1. Evite regressões; 2. Evite inferências, me pergunte o que for necessário; 3. Evite Complexidades desnecessárias;
+4. Advisor deve sempre revisar design, specs, planos e implementações;"
+
+Perguntado, ele escolheu: (1) "Medir primeiro"; (2) "Mesmo tamanho"; (3) "Lista Jogadas"; (4) "Fotos novas, os dois".
+
+**Leitura:**
+- (1) **Fato, conferido no motor** (`create-game.ts`, `deck.ts`, `state.ts`): é **um monte só**, de 100 cartas (os 2 baralhos juntos),
+  compartilhado pelos dois jogadores; quando acaba, o cemitério (também um só) é embaralhado e vira o monte novo. Não há 4 montes. São 28
+  especiais: 6 J, 6 Q, 6 K, 8 A e 2 Selvagens. Antes de mudar a regra, **medir** no simulador com que frequência um jogador compra vários J
+  (e especiais) seguidos e quanto isso pesa na vitória; os números vão a ele, e só então ele escolhe a regra (mudar exige `RULES_VERSION`,
+  partidas de referência, portão do Difícil e calibração).
+- (2) O Desfazer e o Recomeçar (hoje selos redondos de 44 px, já sem texto) viram o quadrado de papel dos botões de jogada, do mesmo tamanho
+  (64 px no celular, 72 no PC). Fotos em 390, 1024 e 1280 px antes de fechar (a linha do Equipar cresce).
+- (3) A lista "Jogadas" da especial tocada (Bônus de ataque, Bônus de defesa, Pôr na Guarda / Pôr N K, Armadilha, Sacrifício, Roubar para o
+  seu Ataque / a sua Defesa, e as do Selvagem "como J/Q/A: …") vira quadrados só com arte, sem texto à vista; o nome segue no leitor de tela e
+  na dica do mouse. **Substitui 2026-11-28 (7)** no ponto em que a lista "Jogadas" ficava em texto. A escolha da fileira na Ressurreição
+  (cemitério) e os menus e diálogos ficam como estão (ele não os marcou). O que é informação (o "2" de "Pôr 2 K") fica só no leitor de tela
+  e no mouse, como no Atacar (aceito na pergunta).
+- (4) Os alvos da Armadilha **e do Sacrifício** (quebrar um K, J ou Q do oponente) voltam a ter arte. **Substitui 2026-11-29 (1)(a).** As
+  duas artes reprovadas (a miniatura com o disco da zona, de 2026-11-28 (7), e a letra rachada, de 2026-11-28 (10)) não voltam: 2 a 3
+  direções novas em fotos do jogo, e só a escolhida vira código.
+- (2) a (4) vão na branch `feat/ajustes-2026-11-30`; a medição de (1) não muda regra e vai junto (só script e nota).
+
+---
+
 ## 2026-11-30 (4): o menu da partida fecha ao tocar fora; o sim para o merge do PR #22
 
 Depois de testar, ele escreveu: "ok, tudo certo. antes do merge só faça um ajuste simples e rápido. no jogo, quando o menu é aberto, quero

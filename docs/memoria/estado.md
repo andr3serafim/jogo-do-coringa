@@ -1,15 +1,18 @@
 # Estado do projeto
 
-> Sobrescrito a cada atualização. **Última: 2026-11-30.** Só o presente: o histórico dos blocos está no `diario.md` (e no
+> Sobrescrito a cada atualização. **Última: 2026-11-30 (tarde).** Só o presente: o histórico dos blocos está no `diario.md` (e no
 > `arquivo/`), e o estado longo de antes desta limpeza em `arquivo/estado-ate-2026-11-23.md`. Antes de seguir, confira se não há versão
 > mais nova em outra branch (regra 1 da seção "Memória compartilhada" do `CLAUDE.md`).
 
 ## Agora
 
-- **Bloco fechado (2026-11-30): a regra 8 e o cadeado, PR #22** (`feat/carta-fica` → `main`). Ele testou ("ok, tudo certo"), pediu o menu
-  da partida fechando ao tocar fora e **autorizou o merge e o encerramento da sessão** (`decisoes.md` 2026-11-30 (4)). O merge é por squash,
-  só com `check` e `e2e` verdes na CI. **Quem assumir:** `gh pr view 22 --json state,mergeCommit`. Se ainda estiver aberto, a CI verde basta
-  para mesclar (o "sim" dele já foi dado para este PR); depois, só a regra de sempre: **merge só com o "sim" dele.**
+- **Bloco em curso (2026-11-30, branch `feat/ajustes-2026-11-30`): as quatro tarefas depois dos testes** (`decisoes.md` 2026-11-30 (5)).
+  (1) medir no simulador as especiais seguidas (sobretudo J) antes de mudar regra; o monte já é um só, compartilhado (fato, dito a ele);
+  (2) Desfazer e Recomeçar viram o quadrado de papel do mesmo tamanho; (3) a lista "Jogadas" vira quadrados só com arte; (4) os alvos da
+  Armadilha e do Sacrifício ganham arte nova (2 a 3 direções em fotos, só a escolhida vira código). **Próximo passo:** a spec
+  `docs/superpowers/specs/2026-11-30-ajustes-pos-testes-design.md` (revisada pelo advisor) e as fotos das direções de (3) e (4); a medição de
+  (1) em paralelo. Nada de código antes de ele escolher as direções.
+- **PR #22 mesclado** (`afca408`, squash): a regra 8 e o cadeado, mais o menu que fecha ao tocar fora.
 - **O que a regra 8 é** (`decisoes.md` 2026-11-30 (1) a (4); spec `docs/superpowers/specs/2026-11-30-carta-fica-design.md`; o diário
   2026-11-30):
   - Contra a Fileira de Defesa vazia (também no Reflect), a carta da frente do Ataque de quem atacou **fica**; o J gasto do Ataque Absoluto
@@ -59,7 +62,7 @@
 
 - **No ar** em `https://jogodocoringa.com.br`: `9ba36c1` (o `/api/health` em 2026-11-25): a regra 7, o `STATE_SCHEMA` 7 e o
   `PROTOCOL_VERSION` 2.
-- **Na `main` e ainda não no ar:** os PRs #14, #15, #16, #18 (`c1c1798`), #20 (`9e1cd54`) e #22 (a regra 8; o hash do squash no `git log`).
+- **Na `main` e ainda não no ar:** os PRs #14, #15, #16, #18 (`c1c1798`), #20 (`9e1cd54`) e #22 (`afca408`, a regra 8).
   O que entra no ar com o #22: `RULES_VERSION` 8, `STATE_SCHEMA` 8 e `PROTOCOL_VERSION` 3.
 
 ## Pendências abertas (fora deste bloco)
