@@ -6,6 +6,15 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-11-30 (9): nenhuma variante das especiais por ora
+
+Diante da medição da variante dele (quase não mexe no peso do J) e da pergunta sobre qual medir agora, ele escolheu "Nenhuma por ora".
+
+**Leitura:** a regra das especiais fica como é; nada mais a medir até ele pedir. Segue em aberto, com ele: se a chave `initiativeFaceCap`
+(fora do `DEFAULT_CONFIG`) fica no motor para repetir a medição ou sai.
+
+---
+
 ## 2026-11-30 (8): sem a estrela do Selvagem
 
 Vendo as fotos do implementado, ele escreveu: "não quero essa estrela vermelha nas artes das cartas".

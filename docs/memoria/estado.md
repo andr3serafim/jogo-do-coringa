@@ -11,8 +11,7 @@
   - **(1) as especiais:** o monte já é um só, compartilhado (fato, dito a ele). Medido (`notas/medicao-especiais.md`): o J é a especial que
     mais decide (+2 J nos 6 primeiros Equipar → ~70% de vitória; +3 → ~82%; o primeiro Absoluto → ~86%). A variante dele (no máximo 1 J e
     1 Q por Equipar para quem tem a iniciativa; chave `initiativeFaceCap`, fora do `DEFAULT_CONFIG`, nenhuma partida muda) **quase não
-    mexe** no peso do J: a sorte vem de acumular J em várias rodadas, não de dois J juntos. **Com ele:** escolher outra variante a medir
-    (ou nenhuma).
+    mexe** no peso do J: a sorte vem de acumular J em várias rodadas, não de dois J juntos. **Ele escolheu não medir outra por ora** (2026-11-30 (9)); com ele: se a chave fica ou sai.
   - **(2) a (4) feitos** (`d226b35`, `79d06b8`): Desfazer e Recomeçar no quadrado de papel; a lista "Jogadas" em quadrados de tinta com a
     figura (bônus e Guarda de sempre; Armadilha = mandíbulas de prata de perfil; Sacrifício = cálice com a gota; Roubo = máscara de ladrão
     com a espada ou o escudo); sem estrela no Selvagem (2026-11-30 (8)); número de K ("Pôr N K") e disco da zona no Sacrifício do Selvagem; alvos da Armadilha e
