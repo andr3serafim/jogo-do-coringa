@@ -1,11 +1,12 @@
 # Especiais seguidas (medição, 2026-11-30)
 
 2000 partidas greedy × greedy, monte de hoje (100 cartas, um só para os dois: 6 J, 6 Q, 6 K, 8 A, 2 Selvagens).
-Terminadas: 2000. Tempo: 48 s. "J" abaixo inclui o Selvagem (que pode fazer de J), salvo onde diz "só J".
+Terminadas: 2000. Tempo: 66 s. "J" abaixo inclui o Selvagem (que pode fazer de J), salvo onde diz "só J"; conta o que ficou com o jogador.
+Rodadas de Ataque por partida (média): 14.6.
 
 ## Por rodada de Equipar (4 cartas para cada jogador)
 
-| Quantos na mão de 4 | só J (medido) | só J (conta exata) | J + Selvagem | todas as especiais |
+| Quantos na mão de 4 | só J (medido) | só J (conta exata, sem variante) | J + Selvagem | todas as especiais |
 | --- | --- | --- | --- | --- |
 | 0 | 76.8% | 77.8% | 69.5% | 24.3% |
 | 1 | 21.2% | 20.5% | 26.8% | 42.1% |
@@ -32,7 +33,7 @@ Especiais queimadas pelo limite da mão: 295 (0.07 por jogador por partida).
 
 Para comparar: quem começa com a iniciativa vence 50.6%. Quem faz o primeiro Ataque Absoluto (4 J) vence 85.8% (houve Absoluto em 19.3% das partidas).
 
-| Quem recebeu mais J (+ Selvagem) | Diferença | Partidas | Vitórias de quem recebeu mais |
+| Quem ficou com mais J (+ Selvagem) | Diferença | Partidas | Vitórias de quem ficou com mais |
 | --- | --- | --- | --- |
 | 6 primeiros Equipar | 1 | 729 | 60.1% |
 | 6 primeiros Equipar | 2 | 492 | 69.7% |

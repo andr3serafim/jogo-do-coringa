@@ -35,6 +35,25 @@ jogadores** (6 J, 6 Q, 6 K, 8 A, 2 Selvagens). Regra 8, `DEFAULT_CONFIG`. 2000 p
 | K | 47,4% (797) | 43,8% (496) | 42,1% (259) |
 | todas as especiais | 61,6% (458) | 65,0% (417) | 78,3% (831) |
 
+## A variante dele: no máximo 1 J e 1 Q por Equipar para quem tem a iniciativa (`decisoes.md` 2026-11-30 (7))
+
+Chave `initiativeFaceCap` (fora do `DEFAULT_CONFIG`), mesmas sementes, 2000 partidas (relatório do greedy em
+`packages/sim/reports/especiais-variante.md`).
+
+| | hoje (greedy) | variante (greedy) | variante (Fácil) |
+| --- | --- | --- | --- |
+| J e Q que vão ao cemitério pela variante | — | 0,50 por partida | 0,61 por partida |
+| Partidas com Ataque Absoluto | 19,3% | 15,6% | 15,7% |
+| Quem faz o primeiro Absoluto vence | 85,8% | 80,4% | 86,3% |
+| +2 J nos 6 primeiros Equipar → vence | 69,7% | 70,2% | 66,0% |
+| +3 J → vence | 81,9% | 80,7% | 74,7% |
+| Quem começa com a iniciativa vence | 50,6% | 50,1% | 48,0% |
+| Rodadas de Ataque por partida (média) | 14,6 | 15,3 | 18,2 |
+
+**Leitura:** a variante quase não mexe no peso do J. Ela só corta o 2º J de uma mesma rodada (o que acontece em ~2% das rodadas, e só para
+um dos dois), e a sorte nos J vem de **acumular ao longo de várias rodadas**, não de dois J juntos. O Absoluto fica um pouco mais raro (19 →
+16% das partidas), mas quem o faz segue vencendo ~80 a 86%.
+
 ## Leitura
 
 - O J é a especial que mais decide: +2 J no começo já dá ~70% de vitória, e o Absoluto quase fecha a partida. O Q e o A pesam bem menos;
