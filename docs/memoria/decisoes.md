@@ -6,6 +6,19 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-11-30 (10): o Sacrifício refeito por alvo; a Armadilha mais realista
+
+Vendo as fotos do implementado, ele escreveu: "artes de sacrifício reprovadas. Botão sacrificio: Chama com espada cruzada. Botão sacrificio J:
+fazer uma espada com uma. Botão sacrifício Q: um escudo com uma chama. Aprimorar arte de armadilha. está estranha. deixar mais realista."
+Perguntado, a figura vai "Por alvo", e a "chama com espada cruzada" é "Chama + 2 espadas".
+
+**Leitura:** (a) Sacrificar um J (com um J ou com o Selvagem) = a espada com uma chama; sacrificar uma Q (com uma Q ou com o Selvagem) = o
+escudo com uma chama. Substitui o cálice de (7)(a) e o disco do Sacrifício do Selvagem de (6)/(8) (a espada e o escudo já separam "como J" de
+"como Q"). **[I]** "espada com uma" = "espada com uma chama". **[I]** Com a figura por alvo, a "chama com duas espadas cruzadas" não tem botão
+onde entrar: levado a ele. (b) A Armadilha: as mandíbulas de perfil, mais realistas (o desenho de agora ficou estranho); nova foto.
+
+---
+
 ## 2026-11-30 (9): nenhuma variante das especiais por ora
 
 Diante da medição da variante dele (quase não mexe no peso do J) e da pergunta sobre qual medir agora, ele escolheu "Nenhuma por ora".
