@@ -13,8 +13,11 @@
   `RULES_VERSION` 8, `STATE_SCHEMA` 8, `PROTOCOL_VERSION` 3, a linha do histórico (`sim/play/text.ts`). Na web o evento é `quiet` por ora
   (sem aviso visual até a escolha das fotos). Chave `keepAttackOnEmptyDefense` no `RulesConfig` (as fixtures do E2E e os replays velhos
   reproduzem). `marks.ts`, regras escritas e ajuda feitos. Diário 2026-11-30.
-- **Próximo passo:** `pnpm check` inteiro; o portão do Difícil (`pnpm sim:dificil --recomecar`) e a calibração; **as fotos das direções
-  (a), (b), (c) do aviso para o autor** (precisa de uma partida na regra 8 com o `EMPTY_DEFENSE`); depois a web do aviso e o E2E.
+- **`pnpm check` verde** em `6120cb7`. **Fotos das direções** do aviso (a: carimbo "FICA"; b: cadeado; c: a carta dá um passo para o
+  cemitério e volta, com o selo do motivo, espada riscada ou escudo riscado) em `docs/superpowers/specs/2026-11-30-carta-fica-direcoes/`
+  (fora do git, como as outras fotos; `fotos.mjs` as refaz com o `pnpm dev:web`; a partida é o golden `greedy-3`, `fixture.json`).
+- **Próximo passo:** **o autor escolhe a direção** (a, b ou c). Depois: a web do aviso (marca além da batida, spec §3), o `sr-only`, testes e
+  E2E; o portão do Difícil (`pnpm sim:dificil --recomecar`) e a calibração; o PR.
 - **Antes desta branch:** nada em curso. A `main` tem o PR #20 (`9e1cd54`); merge só com o "sim" dele.
 - **Do bloco anterior:** Os botões de jogada só com ícone, as fileiras alinhadas e o menos texto na mesa (`decisoes.md` 2026-11-28 (1) a (10) e
   2026-11-29 (1); o diário 2026-11-28 / 29) estão na `main` pelo PR #20 (`9e1cd54`), por squash, com `check` e `e2e` verdes. O merge foi pedido e
