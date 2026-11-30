@@ -291,12 +291,17 @@ describe('barra de ação: Armadilha e alvos (spec §3.2, §3.4)', () => {
     expect(buttons[2]).toHaveAccessibleName(startsWith(`${cardText(q1)} dos Bônus de Defesa de Duda`));
     expect(buttons[3]).toHaveAccessibleName(startsWith(`${cardText(q2)} dos Bônus de Defesa de Duda`));
     expect(buttons[4]).toHaveAccessibleName(startsWith(`${cardText(k)} da Guarda de Duda`));
-    // Alvo de toque ≥ 44 px (`min-h-11`).
-    for (const button of buttons) expect(button.className).toContain('min-h-11');
+    // Quebrar uma especial é botão de texto, sem arte (decisoes.md 2026-11-28 (11)); alvo de toque ≥ 44 px (`min-h-11`).
+    for (const button of buttons) {
+      expect(button.className).toContain('min-h-11');
+      expect(button).not.toHaveClass('carimbo-botao');
+      expect(button.querySelector('[data-arte-alvo]')).toBeNull();
+    }
     // Na mesa, as mesmas cinco cartas ganham o destaque.
     const highlighted = [...document.querySelectorAll('[data-alvo="true"]')].map((el) => el.getAttribute('data-card-id'));
     expect(new Set(highlighted)).toEqual(new Set([j1.id, j2.id, q1.id, q2.id, k.id]));
-    expect(inBar().getByText(`Armadilha (${cardText(handCards(m.view, 'A')[0]!)}): escolha o alvo de Duda`)).toBeInTheDocument();
+    // O texto da instrução só para o leitor de tela.
+    expect(inBar().getByText(`Armadilha (${cardText(handCards(m.view, 'A')[0]!)}): escolha o alvo de Duda`)).toHaveClass('sr-only');
   });
 
   it('tocar a carta destacada na mesa também manda a jogada', async () => {
@@ -417,7 +422,9 @@ describe('barra de ação: prévias e o botão principal (spec §3.4)', () => {
     const attack = inBar().getByRole('button', { name: ATTACK_BUTTON });
     expect(attack).toHaveAccessibleName('Atacar 152 × 42 · dano 110 · derruba Duda');
     expect(attack.textContent).toBe('Atacar 152 × 42 · dano 110 · derruba Duda');
-    expect(inBar().getByText('152 × 42 · dano 110 · derruba Duda').className).toContain('tabular-nums');
+    // Sem texto à vista (decisoes.md 2026-11-28 (5)): a prévia fica em `sr-only` e na dica do mouse.
+    expect(inBar().getByText('152 × 42 · dano 110 · derruba Duda').className).toContain('sr-only');
+    expect(attack).toHaveAttribute('title', 'Atacar 152 × 42 · dano 110 · derruba Duda');
     await lethal.user.click(attack);
     expect(sentAction(lethal)).toEqual({ type: 'DECLARE_ATTACK' });
     lethal.unmount();
@@ -476,9 +483,9 @@ describe('barra de ação: prévias e o botão principal (spec §3.4)', () => {
     }
   });
 
-  it('o botão principal tem altura de alvo de toque', () => {
+  it('o botão principal é o quadrado de todos os botões de jogada (64 px no celular, 72 no PC: alvo de toque)', () => {
     mount();
-    expect(inBar().getByRole('button', { name: ATTACK_BUTTON })).toHaveClass('min-h-[68px]', 'pc:min-h-[72px]', 'pc:min-w-[260px]');
+    expect(inBar().getByRole('button', { name: ATTACK_BUTTON })).toHaveClass('carimbo-botao');
   });
 
   it('no PC os botões ficam na coluna deles, e o Cancelar entra à esquerda do Atacar (decisoes.md 2026-11-27 (2))', async () => {
@@ -541,19 +548,23 @@ describe('barra de ação: botões próprios (spec §3.4)', () => {
     expect(inBar().getByRole('button', { name: startsWith('Ressuscitar') })).toBeInTheDocument();
   });
 
-  it('os botões próprios têm altura de alvo de toque', () => {
-    mount(withHand(['K', 'J', 'Q'], { phase: 'ATTACK' }));
-    expect(inBar().getByRole('button', { name: startsWith('Lançar Reflect') })).toHaveClass('min-h-[68px]', 'pc:min-h-[72px]');
-  });
-
-  it('as especiais são o retângulo de tinta do Atacar, no grupo dos principais (decisoes.md 2026-11-26 (8), item 4)', () => {
+  it('os botões próprios são o mesmo quadrado dos outros, sem esticar', () => {
     mount(withHand(['K', 'J', 'Q'], { phase: 'ATTACK' }));
     const reflect = inBar().getByRole('button', { name: startsWith('Lançar Reflect') });
-    expect(reflect).toHaveClass('carimbo', 'carimbo-grande', 'carimbo-tinta');
+    expect(reflect).toHaveClass('carimbo-botao');
+    expect(reflect).not.toHaveClass('w-full', 'pc:w-auto', 'min-h-[68px]');
+  });
+
+  it('as especiais são o quadrado de tinta só com a figura, no grupo dos principais (decisoes.md 2026-11-28 (5))', () => {
+    mount(withHand(['K', 'J', 'Q'], { phase: 'ATTACK' }));
+    const reflect = inBar().getByRole('button', { name: startsWith('Lançar Reflect') });
+    expect(reflect).toHaveClass('carimbo', 'carimbo-grande', 'carimbo-botao', 'carimbo-tinta');
     expect(reflect).not.toHaveClass('carimbo-papel');
     expect(reflect.querySelector('svg[data-arte="reflect"]')).toHaveAttribute('aria-hidden', 'true');
-    expect(reflect.querySelector('[data-tira]')).toHaveClass('carimbo-tira');
-    expect(within(reflect).getByText('Lançar Reflect')).toHaveClass('font-madeira', 'text-ouro');
+    // Sem texto à vista: o título e o detalhe ficam em `sr-only` (e na dica do mouse).
+    expect(reflect.querySelector('[data-tira]')).toBeNull();
+    expect(within(reflect).getByText('Lançar Reflect')).toHaveClass('sr-only');
+    expect(reflect).toHaveAttribute('title', expect.stringMatching(/^Lançar Reflect sai /));
     // No grupo dos botões principais (no PC, à esquerda do Passar ou do Atacar; no celular, acima), e não na área de informação.
     const group = reflect.closest('[data-botoes-principais]') as HTMLElement;
     expect(group).not.toBeNull();
@@ -693,7 +704,8 @@ describe('barra de ação: cancelar e o teclado (spec §3.4, §7)', () => {
     expect(inBar().queryByRole('button', { name: 'Cancelar' })).not.toBeInTheDocument();
     await m.user.click(handCard('A'));
     const cancel = inBar().getByRole('button', { name: 'Cancelar' });
-    expect(cancel.className).toContain('min-h-11');
+    expect(cancel).toHaveClass('carimbo-botao');
+    expect(cancel.querySelector('svg[data-arte="cancelar"]')).not.toBeNull();
     await m.user.click(cancel);
     expect(handCard('A')).toHaveAttribute('aria-pressed', 'false');
     expect(inBar().queryByRole('button', { name: 'Cancelar' })).not.toBeInTheDocument();

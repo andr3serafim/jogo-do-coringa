@@ -2196,18 +2196,15 @@ describe('CardsDealt e Reflect (spec §4.2)', () => {
     expect(zone()).toHaveAttribute('data-nivel', '4');
   });
 
-  it('a conta da fileira acompanha o total mostrado: não mostra o multiplicador novo com o total velho', () => {
+  it('o total da fileira espera a batida do dano para cair', () => {
     const m = mount(THEIRS);
     const row = () => screen.getByRole('group', { name: 'Sua fileira de defesa' });
     expect(row().querySelector('[data-total]')).toHaveTextContent('46');
-    expect(row().querySelector('[data-conta]')).toHaveTextContent('23 × 2');
-    // O Q dos bônus de defesa some: o total do motor cai para 23 (23 × 1), mas só na batida do dano.
+    // O Q dos bônus de defesa some: o total do motor cai para 23, mas só na batida do dano.
     emit(m, { ...THEIRS, self: { ...THEIRS.self, defenseBuffs: [] } }, [TURN, ATTACK, HIT]);
     expect(row().querySelector('[data-total]')).toHaveTextContent('46');
-    expect(row().querySelector('[data-conta]')).toHaveTextContent('23 × 2');
     advance(1_300);
     expect(row().querySelector('[data-total]')).toHaveTextContent('23');
-    expect(row().querySelector('[data-conta]')).toHaveTextContent('23 × 1');
   });
 
   it('o balão do motivo (fora da sua vez) fica o tempo de leitura e some sozinho (B2)', async () => {
@@ -2222,22 +2219,16 @@ describe('CardsDealt e Reflect (spec §4.2)', () => {
     expect(note()).toBeNull();
   });
 
-  it('a carta da frente que sai no ataque não inventa multiplicador: base e multiplicador esperam juntos (B1)', () => {
-    // Defesa 9 + 3 + 6 + 5 = 23 com 1 Q: 46 (23 × 2). O golpe tira o 9 da frente: 14 × 2 = 28. Dividir o total velho pela base nova
-    // dava "14 × 3", um Q que não está na mesa.
+  it('a carta da frente que sai no ataque só baixa o total na batida do dano', () => {
+    // Defesa 9 + 3 + 6 + 5 = 23 com 1 Q: 46. O golpe tira o 9 da frente: 14 × 2 = 28.
     const spec: ViewSpec = { ...THEIRS, self: { ...THEIRS.self, defenseRow: [9, 3, 6, 5] } };
     const m = mount(spec);
     const row = () => screen.getByRole('group', { name: 'Sua fileira de defesa' });
-    expect(row().querySelector('[data-conta]')).toHaveTextContent('23 × 2');
+    expect(row().querySelector('[data-total]')).toHaveTextContent('46');
     emit(m, { ...spec, self: { ...spec.self, defenseRow: [3, 6, 5] } }, [TURN, ATTACK, HIT]);
     expect(row().querySelector('[data-total]')).toHaveTextContent('46');
-    expect(row().querySelector('[data-conta]')).toHaveTextContent('23 × 2');
-    for (let elapsed = 0; elapsed < 1_300; elapsed += 50) {
-      advance(50);
-      expect(row().querySelector('[data-conta]')?.textContent).toMatch(/^(23|14) × 2$/);
-    }
+    advance(1_300);
     expect(row().querySelector('[data-total]')).toHaveTextContent('28');
-    expect(row().querySelector('[data-conta]')).toHaveTextContent('14 × 2');
   });
 });
 

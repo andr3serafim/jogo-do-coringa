@@ -1,14 +1,12 @@
 # Estado do projeto
 
-> Sobrescrito a cada atualização. **Última: 2026-11-27.** Só o presente: o histórico dos blocos está no `diario.md` (e no
+> Sobrescrito a cada atualização. **Última: 2026-11-29.** Só o presente: o histórico dos blocos está no `diario.md` (e no
 > `arquivo/`), e o estado longo de antes desta limpeza em `arquivo/estado-ate-2026-11-23.md`. Antes de seguir, confira se não há versão
 > mais nova em outra branch (regra 1 da seção "Memória compartilhada" do `CLAUDE.md`).
 
 ## Agora
 
-- **Nada em curso.** Os ajustes depois dos testes (`decisoes.md` 2026-11-26 (7) e (8), 2026-11-27 (1) a (5); o diário 2026-11-26 (4) e (5)
-  e 2026-11-27 (1) a (4)) estão na `main` pelo PR #18 (`c1c1798`), com os jobs `check` e `e2e` verdes e o E2E local inteiro (139). O merge
-  foi meu, com a aprovação dele para esta sessão (2026-11-27 (4)); **a próxima sessão volta à regra de sempre: merge só com o "sim" dele.**
+- **Em curso:** o merge da branch `feat/botoes-so-icone` (botões de jogada só com ícone, fileiras alinhadas, menos texto; `decisoes.md` 2026-11-28 (1) a (10) e 2026-11-29 (1); o diário 2026-11-28 / 29), pedido por ele (`decisoes.md` 2026-11-29 (1)), por squash com `check` e `e2e` verdes. **Próximo passo:** ele testa no treino e diz o que ajustar; a lista "Jogadas" da carta (texto) e a prévia do Atacar no toque ficam com ele. O deploy é só dele. Antes disso, **o merge foi dele (2026-11-29 (1)); a regra de sempre vale de novo: merge só com o "sim" dele.** O PR #18 (`c1c1798`) estava na `main` desde 2026-11-27.
 - **Limites conhecidos, para ele olhar no playtest:** abaixo de 1280 px o Confirmar entre os selos quebra a linha (o Desfazer em cima, o
   Recomeçar embaixo); na coluna dos botões (30%) as especiais ficam acima do Atacar (lado a lado não cabem); no celular e no tablet as especiais
   em retângulo ocupam mais altura (o título com 20 px no celular); a 1024 px com 4 especiais a mão sobrepõe as cartas; a moldura encolhe nas

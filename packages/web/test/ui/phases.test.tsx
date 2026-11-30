@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { applyAction, attackPower, defensePower, type SpecialCard } from '@coringa/engine';
 import type { Deadline, PlayerAction, RoomMessage, StateMessage } from '@coringa/protocol';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -171,8 +171,9 @@ describe('Equipar (spec §3.5; livre desde a E2 do sub-projeto 5)', () => {
     expect(cards.map((c) => c.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false']);
     expect(cards[0]).toHaveAccessibleName(new RegExp(`^7 de ${m.view.self.pending[0]!.suit}`));
     const buttons = within(inEquip().getByRole('list', { name: 'Destinos' })).getAllByRole('button');
-    // O nome é a palavra à vista (WCAG 2.5.3); o nome do terminal fica na dica do mouse (decisoes.md 2026-11-27 (2)).
-    expect(buttons.map((b) => b.textContent)).toEqual(['Equipar ataque', 'Equipar defesa']);
+    // Sem palavra à vista (decisoes.md 2026-11-28 (5)): o nome está no `aria-label` e o do terminal, na dica do mouse.
+    expect(buttons.map((b) => b.textContent)).toEqual(['', '']);
+    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Equipar ataque', 'Equipar defesa']);
     expect(buttons.map((b) => b.getAttribute('title'))).toEqual(['Fileira de Ataque', 'Fileira de Defesa']);
   });
 
@@ -184,14 +185,15 @@ describe('Equipar (spec §3.5; livre desde a E2 do sub-projeto 5)', () => {
     expect(inEquip().getByRole('list', { name: 'Sua montagem' })).toHaveClass('sr-only');
   });
 
-  it('o Confirmar é o retângulo de ouro do tamanho do Atacar, com o visto e a palavra (decisoes.md 2026-11-26 (7), ponto 2)', async () => {
+  it('o Confirmar é o quadrado de ouro só com o visto, do mesmo tamanho dos outros (decisoes.md 2026-11-28 (5))', async () => {
     const m = mount(EQUIP);
     await choose(m, 'Equipar ataque', 'Equipar ataque', 'Equipar defesa');
     const confirm = inEquip().getByRole('button', { name: 'Confirmar' });
-    expect(confirm).toHaveClass('carimbo', 'carimbo-ouro', 'carimbo-grande', 'min-h-[68px]', 'pc:min-h-[72px]', 'pc:min-w-[260px]');
-    expect(confirm).not.toHaveClass('carimbo-destino');
+    expect(confirm).toHaveClass('carimbo', 'carimbo-ouro', 'carimbo-grande', 'carimbo-botao');
+    expect(confirm).not.toHaveClass('carimbo-destino', 'flex-1', 'min-h-[68px]', 'pc:min-w-[260px]');
     expect(confirm.querySelector('[data-arte="confirmar"]')).not.toBeNull();
-    expect(confirm).toHaveTextContent('Confirmar');
+    // A palavra só para o leitor de tela.
+    expect(within(confirm).getByText('Confirmar')).toHaveClass('sr-only');
   });
 
   it('no celular sempre duas linhas; no PC, as colunas das numéricas e dos botões (decisoes.md 2026-11-27 (2)), com 3 cartas e com 1', async () => {
@@ -223,13 +225,15 @@ describe('Equipar (spec §3.5; livre desde a E2 do sub-projeto 5)', () => {
     expect(items().map((li) => li.classList.contains('z-[15]'))).toEqual(items().map((_, i) => i === 1));
   });
 
-  it('os destinos de fileira têm o desenho e a palavra (decisoes.md 2026-11-27 (2)); o nome do terminal na dica', () => {
+  it('os destinos de fileira têm só o desenho (decisoes.md 2026-11-28 (5)); o nome no aria-label e o do terminal na dica', () => {
     mount(EQUIP);
     const buttons = within(inEquip().getByRole('list', { name: 'Destinos' })).getAllByRole('button');
-    expect(buttons.map((b) => b.textContent)).toEqual(['Equipar ataque', 'Equipar defesa']);
+    expect(buttons.map((b) => b.textContent)).toEqual(['', '']);
     expect(buttons.map((b) => b.getAttribute('data-destino'))).toEqual(['ATK', 'DEF']);
+    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Equipar ataque', 'Equipar defesa']);
     expect(buttons.map((b) => b.getAttribute('title'))).toEqual(['Fileira de Ataque', 'Fileira de Defesa']);
-    for (const b of buttons) expect(b).toHaveClass('carimbo-destino', 'carimbo-destino-palavra');
+    for (const b of buttons) expect(b).toHaveClass('carimbo-destino');
+    for (const b of buttons) expect(b.className).not.toContain('destino-palavra');
   });
 
   it('os destinos de fileira trazem a figura dela (espadas, escudo), escondida do leitor de tela', () => {
@@ -238,8 +242,8 @@ describe('Equipar (spec §3.5; livre desde a E2 do sub-projeto 5)', () => {
     expect(buttons.map((b) => b.querySelector('svg[data-arte]')?.getAttribute('data-arte'))).toEqual(['ataque', 'defesa']);
     expect(buttons.map((b) => b.querySelector('svg')?.getAttribute('aria-hidden'))).toEqual(['true', 'true']);
     expect(buttons[0]).toHaveAccessibleName('Equipar ataque');
-    // A cor marcada só no desenho: a lâmina vermelha, o escudo azul.
-    expect(buttons[0]!.querySelector('svg[data-arte="ataque"] path')).toHaveAttribute('fill', 'var(--color-vermelho)');
+    // A cor marcada só no desenho: a lâmina de prata, o escudo azul.
+    expect(buttons[0]!.querySelector('svg[data-arte="ataque"] path')).toHaveAttribute('fill', 'var(--color-prata)');
     expect(buttons[1]!.querySelector('svg[data-arte="defesa"] path')).toHaveAttribute('fill', 'var(--color-azul)');
   });
 
@@ -325,8 +329,20 @@ describe('Equipar (spec §3.5; livre desde a E2 do sub-projeto 5)', () => {
     mount({ ...EQUIP, self: { ...EQUIP.self, attackRow: [8, 4, 10, 7, 9, 2, 6] } });
     const labels = within(inEquip().getByRole('list', { name: 'Destinos' }))
       .getAllByRole('button')
-      .map((b) => b.textContent);
+      .map((b) => b.getAttribute('aria-label'));
     expect(labels).toEqual(['Equipar defesa']);
+  });
+
+  it('com um destino só, ele preenche o vão inteiro entre os selos; com dois, cada um é um quadrado (decisoes.md 2026-11-28 (9))', () => {
+    mount({ ...EQUIP, self: { ...EQUIP.self, attackRow: [8, 4, 10, 7, 9, 2, 6] } });
+    const alone = within(inEquip().getByRole('list', { name: 'Destinos' })).getAllByRole('button');
+    expect(alone).toHaveLength(1);
+    expect(alone[0]).toHaveClass('carimbo-destino', 'carimbo-botao-largo');
+    cleanup();
+    mount(EQUIP);
+    for (const b of within(inEquip().getByRole('list', { name: 'Destinos' })).getAllByRole('button')) {
+      expect(b).not.toHaveClass('carimbo-botao-largo');
+    }
   });
 
   it('o rascunho aparece translúcido na fileira, e o total acompanha o motor', async () => {
@@ -706,16 +722,16 @@ describe('janela de reação (spec §3.7)', () => {
     expect(inBar().getByRole('button', { name: 'Passar' })).toBeInTheDocument();
   });
 
-  it('o Passar é o retângulo de papel do tamanho do Atacar, com as setas de pular e a palavra (decisoes.md 2026-11-26 (7), ponto 2)', () => {
+  it('o Passar é o quadrado de papel só com as setas de pular, do mesmo tamanho dos outros (decisoes.md 2026-11-28 (5))', () => {
     mount(
       { ...DRAFT, self: { ...DRAFT.self, hand: ['K', 'J', 'Q'] }, phase: 'REFLECT_PLAYED', opponent: { ...DRAFT.opponent, reflect: true } },
       { state: withClock },
     );
     const pass = inBar().getByRole('button', { name: 'Passar' });
-    expect(pass).toHaveClass('carimbo', 'carimbo-papel', 'carimbo-grande', 'min-h-[68px]', 'pc:min-h-[72px]', 'pc:min-w-[260px]');
-    expect(pass).not.toHaveClass('carimbo-destino');
+    expect(pass).toHaveClass('carimbo', 'carimbo-papel', 'carimbo-grande', 'carimbo-botao');
+    expect(pass).not.toHaveClass('carimbo-destino', 'flex-1', 'min-h-[68px]', 'pc:min-w-[260px]');
     expect(pass.querySelector('[data-arte="passar"]')).not.toBeNull();
-    expect(pass).toHaveTextContent('Passar');
+    expect(within(pass).getByText('Passar')).toHaveClass('sr-only');
   });
 
   it('o gatilho da Devastação diz qual fileira você perde (F3)', () => {
@@ -1170,9 +1186,9 @@ describe('avisos (spec §3.9, §6.2)', () => {
 // ---------------------------------------------------------------------------------------------
 
 describe('correções da revisão da Tarefa 20', () => {
-  it('tabular-nums na linha da prévia do Atacar, na do efeito por alvo e no detalhe das fileiras do cemitério', async () => {
+  it('a prévia do Atacar saiu da vista; o efeito por alvo (de texto) e o detalhe das fileiras do cemitério seguem com tabular-nums', async () => {
     const m = mount({ ...DRAFT, self: { ...DRAFT.self, resurrections: [{ row: 'ATK', value: 7 }] }, graveyard: [7, 3] });
-    expect(inBar().getByText('152 × 42 · o K de Duda absorve, dano 0').className).toContain('tabular-nums');
+    expect(inBar().getByText('152 × 42 · o K de Duda absorve, dano 0').className).toContain('sr-only');
     await m.user.click(handList().getByRole('button', { name: /^A, Armadilha, de / }));
     await m.user.click(inBar().getByRole('button', { name: 'Armadilha' }));
     expect(inBar().getByText('quebrando o K: 110 de dano').className).toContain('tabular-nums');

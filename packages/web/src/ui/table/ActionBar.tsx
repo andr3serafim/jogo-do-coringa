@@ -17,7 +17,6 @@ import { noPlayReason, stealPreview, type GameEvent, type NumCard, type PlayerVi
 import type { PlayerAction } from '@coringa/protocol';
 import { useId, useMemo, type ReactNode, type RefObject } from 'react';
 import {
-  ABSOLUTE_ATTACK_TAG,
   ATTACK_LABEL,
   attackPreviewText,
   brokenEffectText,
@@ -47,11 +46,12 @@ import { previewsOf, previewsWithout, type Previews } from '../../model/preview.
 import type { CardPlay, Target, TablePlays } from '../../model/plays.ts';
 import type { Notice } from '../../model/session.ts';
 import { useAnim } from '../anim/context.ts';
-import { ATTACK, ATTACK_TITLE, MAIN_ICON, PAPER_BIG, PRIMARY_TITLE, SECONDARY, SPECIAL, SPECIAL_TITLE, STRIP, TwoLine } from './controls.tsx';
-import { AttackIcon, CancelReflectIcon, DevastateIcon, ReflectIcon } from './icons.tsx';
+import { MAIN_ICON, SECONDARY, TileButton, TwoLine } from './controls.tsx';
+import { AttackIcon, CancelIcon, CancelReflectIcon, DefenseIcon, DevastateIcon, EndTurnIcon, ReflectIcon } from './icons.tsx';
 import { resurrectDetailText, type TableNames } from './labels.ts';
 import { PassButton, ReactionNotice } from './ReactionPanel.tsx';
 import { ResurrectIcon } from './ResurrectIcon.tsx';
+import { TargetArt } from './TargetArt.tsx';
 
 export interface ActionBarProps {
   view: PlayerView;
@@ -186,55 +186,48 @@ export function ActionBar(props: ActionBarProps) {
         // dele; as jogadas especiais, acima, quando não cabem na linha (decisoes.md 2026-11-26 (8)). No celular as especiais ficam acima do Atacar.
         <div
           data-botoes-principais
-          className="flex flex-col gap-2 empty:hidden pc:col-start-2 pc:min-w-0 pc:flex-row pc:flex-wrap pc:items-center pc:justify-center pc:justify-self-center"
+          className="flex flex-row flex-wrap items-center justify-center gap-2 empty:hidden pc:col-start-2 pc:min-w-0 pc:justify-self-center"
         >
           {/* Com uma carta escolhida a conversa é sobre ela: as jogadas próprias (que não usam a escolha) voltam com o Cancelar. */}
           {card === null ? <OwnPlays {...props} /> : null}
           {plays.finish || canPass || card ? (
-            <div className="flex gap-2 pc:flex-none">
+            <div className="flex flex-none gap-2">
               {canPass ? <PassButton disabled={disabled} onPass={() => props.onSend({ type: 'PASS' })} /> : null}
               {plays.finish && attacking ? (
-                // O Atacar é o maior e o único vermelho, com a espada e a prévia numa tira lisa de papel. A etiqueta e a faísca do Absoluto são
-                // irmãs do botão, só desenho: o nome dele já diz "Ataque Absoluto" na prévia (WCAG 2.5.3, rótulo no nome).
-                <div className="relative flex flex-1 pc:flex-none">
-                  <TwoLine
-                    title={ATTACK_LABEL}
+                // O Atacar é o único vermelho, só com a espada. A borda de ouro e a faísca do Absoluto são do botão e da irmã dele, só desenho: o
+                // "Ataque Absoluto" segue na prévia, que é parte do nome (WCAG 2.5.3, rótulo no nome).
+                <div className="relative flex flex-none">
+                  <TileButton
+                    tone="ataque"
+                    wide
+                    label={ATTACK_LABEL}
                     detail={attackPreviewText(previews.mine, opponent, previews.lives)}
-                    titleClass={ATTACK_TITLE}
-                    detailClass={STRIP}
-                    strip
-                    icon={<AttackIcon className="size-9 pc:size-10" />}
+                    icon={<AttackIcon className={MAIN_ICON} />}
                     data-absoluto={armed ? '' : undefined}
                     disabled={disabled}
                     onClick={() => props.onSend(plays.finish!)}
-                    className={`${ATTACK} w-full`}
                   />
-                  {armed ? (
-                    <span aria-hidden="true" data-etiqueta-absoluto className="carimbo-etiqueta">
-                      {ABSOLUTE_ATTACK_TAG}
-                    </span>
-                  ) : null}
                   {armed && !reduced && !disabled ? <span aria-hidden="true" data-faisca className="carimbo-faisca" /> : null}
                 </div>
               ) : plays.finish ? (
-                <TwoLine
-                  title={END_TURN_LABEL}
+                <TileButton
+                  tone="papel"
+                  wide
+                  label={END_TURN_LABEL}
                   detail={EMPTY_ATTACK_TEXT}
-                  titleClass={PRIMARY_TITLE}
-                  detailClass="text-xs font-semibold pc:text-[13px]"
+                  icon={<EndTurnIcon className={MAIN_ICON} />}
                   disabled={disabled}
                   onClick={() => props.onSend(plays.finish!)}
-                  className={`${PAPER_BIG} flex-1 pc:flex-none`}
                 />
               ) : null}
               {card ? (
-                <button
-                  type="button"
+                <TileButton
+                  tone="papel"
+                  label={CANCEL_LABEL}
+                  icon={<CancelIcon className={MAIN_ICON} />}
                   onClick={props.onCancel}
-                  className={`${SECONDARY} pc:order-first ${plays.finish || canPass ? 'min-h-14 pc:min-h-12' : ''}`}
-                >
-                  {CANCEL_LABEL}
-                </button>
+                  className="pc:order-first"
+                />
               ) : null}
             </div>
           ) : null}
@@ -293,9 +286,11 @@ function Status({ view, names, acting, pending, card, play, cardPlays, notice, p
       </p>
     );
   }
+  // Daqui para baixo o texto é só para o leitor de tela (decisoes.md 2026-11-28 (7)): o que se vê é a mesa e os botões de figura. Ficam à
+  // vista só o que é aviso de algo que deu errado ou aconteceu sozinho (o passe automático, a jogada recusada) e o "Enviando…".
   if (passed) {
     return (
-      <p role="status" className="text-sm font-bold leading-snug">
+      <p role="status" className="sr-only">
         {PASSED_TEXT}
       </p>
     );
@@ -315,7 +310,7 @@ function Status({ view, names, acting, pending, card, play, cardPlays, notice, p
         ? chooseCardText(card)
         : noPlaysText(card, noPlayReason(view, card), names.opponent, view.config.buffLimit);
   }
-  return text === null ? null : <p className="text-sm leading-snug">{text}</p>;
+  return text === null ? null : <p className="sr-only">{text}</p>;
 }
 
 interface TargetListProps {
@@ -333,7 +328,7 @@ interface TargetListProps {
 }
 
 /**
- * Os alvos válidos como botões grandes, cada um com o efeito (do motor): quebrar a especial (a `view` sem a carta) ou roubar a
+ * Os alvos válidos como botões grandes, cada um com o efeito (do motor): quebrar a especial (a `view` sem a carta, em texto) ou roubar a
  * numérica (`stealPreview`: o dano e a cura).
  */
 function TargetList({ view, names, targets, before, disabled, marked, described, onSeen, onPoint, onTarget }: TargetListProps) {
@@ -359,12 +354,19 @@ function TargetList({ view, names, targets, before, disabled, marked, described,
     [view, targets, before, opponent],
   );
 
+  // Quebrar uma especial do oponente (a Armadilha) é botão de texto, sem arte (decisoes.md 2026-11-28 (11)); roubar uma numérica (o A) é o quadrado
+  // com a carta e o disco da fileira. Uma jogada tem alvos de um tipo só.
+  const stealing = targets.some((t) => isRowZone(t.zone));
   return (
     <ul
       role="list"
       aria-label="Alvos"
       data-step="targets"
-      className="flex max-h-[34dvh] list-none flex-col gap-2 overflow-y-auto p-1.5 pc:grid pc:max-h-[8.5rem] pc:grid-cols-2 pc:gap-1.5"
+      className={
+        stealing
+          ? 'flex max-h-[34dvh] list-none flex-row flex-wrap justify-center gap-2 overflow-y-auto p-1.5 pc:max-h-[10rem]'
+          : 'flex max-h-[34dvh] list-none flex-col gap-2 overflow-y-auto p-1.5 pc:grid pc:max-h-[8.5rem] pc:grid-cols-2 pc:gap-1.5'
+      }
     >
       {targets.map((target) => {
         const targetCard = cards.get(target.id);
@@ -374,22 +376,31 @@ function TargetList({ view, names, targets, before, disabled, marked, described,
           onPoint(target.id);
           seen?.();
         };
-        return (
+        const pointer = {
+          disabled,
+          'aria-describedby': described?.id === target.id ? described.by : undefined,
+          onClick: () => onTarget(target.id),
+          onPointerEnter: point,
+          onPointerDown: seen,
+          onFocus: point,
+          onPointerLeave: () => onPoint(null),
+          onBlur: () => onPoint(null),
+        };
+        const label = targetButtonText(targetCard, target.zone, opponent);
+        const detail = effects.get(target.id) ?? '';
+        return isRowZone(target.zone) ? (
+          <li key={target.id} className="flex-none">
+            <TileButton tone="papel" label={label} detail={detail} icon={<TargetArt card={targetCard} zone={target.zone} />} {...pointer} />
+          </li>
+        ) : (
           <li key={target.id} className="min-w-0">
             <TwoLine
-              title={targetButtonText(targetCard, target.zone, opponent)}
-              detail={effects.get(target.id) ?? ''}
+              title={label}
+              detail={detail}
               titleClass="text-[15px] font-bold leading-tight pc:text-sm"
               detailClass="text-xs font-normal leading-tight tabular-nums pc:text-[11px]"
-              disabled={disabled}
-              aria-describedby={described?.id === target.id ? described.by : undefined}
-              onClick={() => onTarget(target.id)}
-              onPointerEnter={point}
-              onPointerDown={seen}
-              onFocus={point}
-              onPointerLeave={() => onPoint(null)}
-              onBlur={() => onPoint(null)}
               className={`${SECONDARY} w-full gap-0.5 pc:px-2.5 pc:py-1`}
+              {...pointer}
             />
           </li>
         );
@@ -408,19 +419,7 @@ function OwnPlays({ view, plays, disabled, onSend, onResurrect }: ActionBarProps
   const items: ReactNode[] = [];
   const add = (key: string, title: string, detail: string, onClick: () => void, icon: ReactNode) =>
     items.push(
-      <TwoLine
-        key={key}
-        title={title}
-        detail={detail}
-        titleClass={SPECIAL_TITLE}
-        detailClass={STRIP}
-        strip
-        disabled={disabled}
-        onClick={onClick}
-        icon={icon}
-        data-especial={key}
-        className={`${SPECIAL} w-full pc:w-auto`}
-      />,
+      <TileButton key={key} tone="especial" label={title} detail={detail} icon={icon} disabled={disabled} onClick={onClick} data-especial={key} />,
     );
 
   const { reflect, cancelReflect } = plays;
@@ -437,7 +436,15 @@ function OwnPlays({ view, plays, disabled, onSend, onResurrect }: ActionBarProps
     if (devastate.type !== 'DEVASTATE') continue;
     const cards = pickCards(own, [devastate.kId, devastate.aId, devastate.xId]);
     if (cards) {
-      add(`devastate-${devastate.row}`, devastateLabel(devastate.row), leavesText(cards, 'hand'), () => onSend(devastate), <DevastateIcon className={MAIN_ICON} />);
+      // As duas Devastações têm o mesmo desenho: sem o texto, a fileira vai no disco do canto (a espada ou o escudo).
+      const row = devastate.row === 'ATK' ? <AttackIcon className="size-5" /> : <DefenseIcon className="size-5" />;
+      const icon = (
+        <span className="relative">
+          <DevastateIcon className={MAIN_ICON} />
+          <span className="absolute -bottom-1.5 -right-2 grid place-items-center rounded-full bg-papel p-px ring-2 ring-tinta">{row}</span>
+        </span>
+      );
+      add(`devastate-${devastate.row}`, devastateLabel(devastate.row), leavesText(cards, 'hand'), () => onSend(devastate), icon);
     }
   }
   // Com as duas fileiras protegidas pela quadra (ponto 16) não há jogada, mas o botão fica: o cemitério diz por quê.
@@ -448,7 +455,7 @@ function OwnPlays({ view, plays, disabled, onSend, onResurrect }: ActionBarProps
   }
   if (items.length === 0) return null;
   return (
-    <div role="group" aria-label="Outras jogadas" className="flex flex-col gap-2 pc:max-w-full pc:flex-row pc:flex-wrap pc:justify-center">
+    <div role="group" aria-label="Outras jogadas" className="flex flex-row flex-wrap justify-center gap-2 pc:max-w-full">
       {items}
     </div>
   );

@@ -6,6 +6,125 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-11-29 (1): desfazer a arte de "quebrar" e fazer o merge
+
+Ele escreveu: "desfaça as artes criadas para "Quebrar" cartas especiais do oponente. e faça o merge de todas as alterações anteriores desta
+sessão."
+
+**Leitura:** (a) os alvos que quebram uma especial do oponente (a Armadilha) saem da arte (a carta partida ao meio de 2026-11-28 (10), e a primeira
+versão, com o disco da zona, de (7)) e voltam a ser botões de texto de duas linhas, com o nome e o efeito, como antes de (7). Fica a arte dos alvos
+do Roubo (a numérica só com o valor e o disco da fileira), que ele não reprovou. Substitui (10)(a) e (7)(c) para as especiais. (b) O merge desta
+sessão (2026-11-28 (1) a (10) e esta) é pedido dele, com o "sim" dele: branch própria, PR, `check` e `e2e` verdes e squash. O deploy segue só dele.
+
+---
+
+## 2026-11-28 (10): a arte de quebrar uma especial, sem naipes; e a ação única preenche o vão
+
+Sobre os botões de alvo de 2026-11-28 (7), ele mandou a foto de três alvos (o Selvagem, o J♥ e o Q♦, cada um com uma espada ou escudo no canto) e
+escreveu: "artes usadas para "quebrar" cartas especiais do oponente não foram aprovadas. deve ser algo mais coerente com a ação. ignorar naipes."
+E, numa foto do Equipar com um destino só: "quando tiver apenas uma ação, o botão deve ocupar o espaço todo entre os botões. manter o padrão."
+
+**Leitura:** (a) o alvo que se quebra (a Armadilha) é a carta com a letra grande do papel dela (K, J ou Q) **partida ao meio** por uma rachadura,
+as metades afastadas e tortas, sem o disco da zona nem o naipe; o Selvagem leva uma estrela vermelha no canto e a letra do papel que faz na
+zona. **[I]** "Ignorar naipes" vale também para o alvo que se rouba (o A): a numérica sai só com o valor (sem naipe, sempre em tinta), com o disco
+da fileira. (b) Com um destino só, ele é largo (`carimbo-botao-largo`) e preenche o vão entre o Desfazer e o Recomeçar, como o Confirmar; com dois,
+cada um é um quadrado; com três (as duas fileiras cheias) o vão cresce (`min-width`).
+
+---
+
+## 2026-11-28 (8): sem o retângulo amarelo em volta do painel de baixo
+
+Ele mandou a foto do Equipar com um retângulo amarelo em volta do painel e escreveu: "remover esse retângulo amarelo toda vez que abro o treino",
+e depois: "esses retângulos amarelos vivem aparecendo em vários momentos. não quero que isso ocorra".
+
+**Leitura:** o retângulo era o contorno de foco global (`:focus-visible`, ouro com borda de tinta) no painel de baixo, que a mesa foca por código
+quando a rodada ou a vez chega (`moveFocus`). O painel (`[data-painel]`: a barra de ação, o Equipar, a ordem e a Ressurreição) fica sem contorno e
+sem a sombra de foco; **[I]** o foco continua indo a ele (teclado e leitor de tela seguem dali), e os botões e as cartas de dentro mantêm o contorno
+de sempre, para quem navega por Tab (WCAG 2.4.7).
+
+---
+
+## 2026-11-28 (7): menos texto na faixa do meio e na barra; os alvos só com arte
+
+Primeiro pedido, numa foto da faixa do meio com três textos riscados de vermelho ("Ataque · sua vez", o "vazio" do cemitério e "Treino · Médio,
+sem relógio"): "remover excesso de textos". Depois, numa foto da escolha do alvo da Armadilha (a ameaça do Bot, a instrução e os botões de alvo
+com texto): "remova esses montes de textos. deixe os botões com artes representativas."
+
+**Leitura:** (a) na faixa do meio, os três textos riscados ficam só para o leitor de tela (`sr-only`); o "Revendo a partida" do replay segue à
+vista (não foi riscado). **[I]** (b) Na barra, ficam só para o leitor de tela o gatilho da reação ("Bot declarou ataque: 144 contra sua Defesa 13 →
+dano 131"), a instrução ("Armadilha (A♣): escolha o alvo de Bot", "Esperando Bot jogar…", "Bot pode reagir…", o motivo de uma carta sem jogada) e o
+"Você passou"; seguem à vista só o que avisa de algo que deu errado ou aconteceu sozinho (a jogada recusada, o passe automático) e o "Enviando…".
+(c) Cada alvo é um botão quadrado do mesmo tamanho dos outros (`TileButton`), com a carta do oponente em miniatura (valor ou letra, e o naipe) e o
+disco da zona dela no canto (a torre da Guarda, a espada ou o escudo com o "+" dos bônus, as fileiras): `TargetArt`. O nome e o efeito ("quebrando o
+K: 25 de dano") ficam no nome acessível e na dica do mouse; no toque, o efeito só aparece ao apontar (a dica flutuante "Quebrando o K antes" segue).
+**[I]** As opções de jogada da carta (a lista "Jogadas", como "Armadilha") continuam em texto: não estavam na foto, e cada uma pediria uma figura.
+
+---
+
+## 2026-11-28 (6): o botão principal preenche o vão dos dois destinos, e os selos ficam fixos
+
+Ele mandou duas fotos (os destinos de ataque e defesa entre o Desfazer e o Recomeçar; o Confirmar sozinho no mesmo lugar) e escreveu: "o botão de
+confirmar deve ser caber e preencher esse espaço entre o botão desfazer e recomeçar de quando tem ataque e defesa. esses botões devem ser fixos.
+o mesmo para passar e atacar".
+
+**Leitura:** o Confirmar tem a altura dos quadrados e a largura dos dois destinos juntos (com o espaço entre eles), e o Desfazer e o Recomeçar
+não saem do lugar ao passar dos destinos ao Confirmar. **[I]** O mesmo vale para o Atacar, o Passar e o Encerrar turno (o que faz o papel do
+Atacar quando o Ataque está vazio): todos "largos" (`--botao-largo`: 2 × 64 + 12 = 140 px no celular, 2 × 72 + 12 = 156 no PC). **[I]** "Fixos"
+= os selos do Equipar; no ataque, o Atacar e o Passar não têm selos, então só a largura é a mesma. Com um destino só (o outro fica de fora pelas
+regras), o vão se mantém (`.carimbo-vao`). Corrige 2026-11-28 (5) neste ponto: os botões de jogada são quadrados, **menos** estes quatro.
+
+---
+
+## 2026-11-28 (5): os botões de jogada só com ícone, todos do mesmo tamanho
+
+Ele mandou uma foto do Ressuscitar empilhado com o Atacar e escreveu: "botões quando empilhados devem ser representados apenas por ícones e
+TODOS com o mesmo tamanho. remover todos os textos. empilhados ou não."
+
+**Leitura:** no grupo `data-botoes-principais` de cada painel (a barra de jogadas, o Equipar, a ordem, a Ressurreição e a reação), todo botão
+vira um quadrado só com a figura, do mesmo tamanho, sem texto à vista, empilhado ou não. O nome segue para o leitor de tela (o mesmo nome de
+antes, "Atacar 27 × 3 · dano 24") e na dica do mouse. **[I]** Fora do pedido: os alvos e as opções de jogada da carta (o texto delas é a
+escolha) e os selos redondos Desfazer e Recomeçar (já eram só ícone). **[I]** A prévia do Atacar e o detalhe de cada especial (o dano, o que
+sai da mão, as ressurreições) deixam de aparecer na tela: no toque não há dica do mouse. Substitui as partes de botão de 2026-11-26 (7) e (8) e
+de 2026-11-27 (2) (o retângulo com título, a tira de papel e as palavras "Equipar ataque/defesa").
+
+---
+
+## 2026-11-28 (4): a espada do "Equipar ataque" de prata
+
+Ele marcou na foto do botão: "mudar cor para prata".
+
+**Leitura:** as lâminas do destino "Equipar ataque" passam de vermelho a prata (`--color-prata`, `#b7bfc9`, só no desenho, com o contorno de
+tinta); o punho vermelho e a guarda de ouro ficam. Substitui "a espada vermelha" de 2026-11-27 (2).
+
+---
+
+## 2026-11-28 (3): o medalhão do líder longe do número
+
+Ele mandou a foto do total com o medalhão de ouro e escreveu: "a arte está muito colada com o texto numeral".
+
+**Leitura:** o medalhão sai 4 px para fora da figura; o espaço da figura até o total passa de 2 para 8 px no celular e de 6 para 12 px no PC.
+
+---
+
+## 2026-11-28 (2): a conta da fileira sai
+
+Ele marcou com setas vermelhas as contas "4 × 1", "49 × 1" e "34 × 1" do placar e escreveu: "remove os textos indicados pelas setas vermelhas".
+
+**Leitura:** a conta (base × multiplicador) deixa de aparecer na fileira; o total fica. A conta segue no nome do botão Atacar ("27 × 3 · dano
+24"), que 2026-11-28 (5) tira da vista. Substitui o desenho da conta de 2026-11-02 e as contas do `Row`.
+
+---
+
+## 2026-11-28 (1): as artes das fileiras na mesma vertical
+
+Ele marcou na foto do placar uma linha vertical amarela e escreveu: "alinhar artes".
+
+**Leitura:** a coluna do total é alinhada à esquerda e a figura tem tamanho fixo, então a figura do Ataque e a da Defesa, as suas e as do
+oponente, partem do mesmo x, qualquer que seja o número de dígitos do total. **[I]** O medalhão do líder fica de fora do alinhamento (a figura é
+que alinha).
+
+---
+
 ## 2026-11-27 (5): a moldura limitada pela coluna dos botões (aprovada pelo advisor, sob 2026-11-27 (4))
 
 Medido: com a moldura de 7% (2026-11-27 (3)), a coluna dos botões ficava estreita demais; o Confirmar entre os selos quebrava a linha até a

@@ -1,8 +1,8 @@
-// Os botões de carimbo (bloco D dos pontos do playtest, ponto 5; spec do playtest §6.1): o Atacar vermelho com a espada e a prévia numa
-// tira lisa, o Ataque Absoluto armado (a borda de ouro, a etiqueta e a faísca), o Passar e o Encerrar turno de papel, o Confirmar de ouro,
-// os selos do Desfazer e do Recomeçar, os pingos do toque e as formas paradas do movimento reduzido.
+// Os botões de carimbo (bloco D dos pontos do playtest, ponto 5; spec do playtest §6.1), desde 2026-11-28 (5) quadrados só com a figura e do
+// mesmo tamanho: o Atacar vermelho com a espada, o Ataque Absoluto armado (a borda de ouro e a faísca), o Passar e o Encerrar turno de papel,
+// o Confirmar de ouro, os selos do Desfazer e do Recomeçar, os pingos do toque e as formas paradas do movimento reduzido.
 import { previewAttack } from '@coringa/engine';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEFAULT_PREFS, type Prefs } from '../../src/model/storage.ts';
 import { Session } from '../../src/model/session.ts';
@@ -58,43 +58,51 @@ const inBar = () => within(screen.getByRole('region', { name: 'Ações' }));
 const inEquip = () => within(screen.getByRole('region', { name: 'Equipar' }));
 const classes = (el: Element) => el.className.split(/\s+/);
 
+/**
+ * O botão de jogada (decisoes.md 2026-11-28 (5)): o quadrado `carimbo-botao` só com a figura, sem texto à vista (o nome e o detalhe ficam em
+ * `span` `sr-only` e na dica do mouse), e sem as classes que esticavam o retângulo antigo.
+ */
+function expectTile(el: Element, tone: string) {
+  expect(classes(el)).toEqual(expect.arrayContaining(['carimbo', 'carimbo-grande', 'carimbo-botao', tone]));
+  for (const stretched of ['flex-1', 'w-full', 'pc:w-auto', 'pc:min-w-[260px]', 'min-h-[68px]', 'min-h-11']) expect(classes(el)).not.toContain(stretched);
+  expect(el.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+  const spans = [...el.querySelectorAll('span')];
+  expect(spans.length).toBeGreaterThan(0);
+  for (const span of spans) expect(span.className, `texto à vista: ${span.textContent}`).toContain('sr-only');
+  expect(el).toHaveAttribute('title');
+}
+
 describe('carimbos: o Atacar', () => {
-  it('é o carimbo vermelho, com a espada, o título em tipo de madeira e a prévia numa tira lisa de papel', () => {
+  it('é o botão quadrado vermelho, só com a espada; a prévia fica no nome e na dica, não à vista', () => {
     mount();
     const attack = inBar().getByRole('button', { name: ATTACK_BUTTON });
-    expect(classes(attack)).toEqual(expect.arrayContaining(['carimbo', 'carimbo-atacar', 'min-h-[68px]', 'pc:min-h-[72px]', 'pc:min-w-[260px]']));
-    expect(attack.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
-    const strip = attack.querySelector('[data-tira]')!;
-    expect(strip.textContent).toMatch(/dano \d+/);
-    // A prévia é número de jogo: fonte de texto, algarismos tabulares, sem o grão (spec §10.7).
-    expect(classes(strip)).toEqual(expect.arrayContaining(['carimbo-tira', 'tabular-nums', 'font-texto']));
-    expect(strip.className).not.toMatch(/grao|textura/);
-    // Sem o Absoluto armado, nem etiqueta nem faísca.
+    expectTile(attack, 'carimbo-atacar');
+    expect(attack.getAttribute('title')).toMatch(/^Atacar .*dano \d+/);
+    // A prévia segue no nome acessível, mas fora da vista.
+    expect(attack.querySelector('[data-tira]')).toBeNull();
+    expect(attack).toHaveAccessibleName(/dano \d+/);
+    // Sem o Absoluto armado, sem borda nem faísca.
     expect(attack).not.toHaveAttribute('data-absoluto');
     expect(document.querySelector('[data-etiqueta-absoluto]')).toBeNull();
     expect(document.querySelector('[data-faisca]')).toBeNull();
   });
 
-  it('com o Ataque Absoluto armado: a borda de ouro, a etiqueta fora do botão (só desenho) e a faísca que corre a borda', () => {
+  it('com o Ataque Absoluto armado: a borda de ouro e a faísca que corre a borda (sem etiqueta de texto)', () => {
     const { view } = mount(ARMED);
     expect(previewAttack(view, 'self').absolute).toBe(true);
     const attack = inBar().getByRole('button', { name: ATTACK_BUTTON });
     expect(attack).toHaveAttribute('data-absoluto');
-    const tag = document.querySelector('[data-etiqueta-absoluto]')!;
-    expect(tag).toHaveTextContent('Ataque Absoluto');
-    expect(tag).toHaveAttribute('aria-hidden', 'true');
-    // Rótulo no nome (WCAG 2.5.3): a etiqueta é irmã do botão, e o nome já diz o Absoluto pela prévia.
-    expect(attack.contains(tag)).toBe(false);
+    expect(document.querySelector('[data-etiqueta-absoluto]')).toBeNull();
+    // O nome diz o Absoluto pela prévia (WCAG 2.5.3); a faísca é irmã do botão, só desenho.
     expect(attack).toHaveAccessibleName(/Ataque Absoluto, dano \d+/);
     const spark = document.querySelector('[data-faisca]')!;
     expect(spark).toHaveAttribute('aria-hidden', 'true');
     expect(attack.contains(spark)).toBe(false);
   });
 
-  it('com movimento reduzido, o Absoluto armado fica parado: a borda e a etiqueta, sem a faísca', () => {
+  it('com movimento reduzido, o Absoluto armado fica parado: a borda, sem a faísca', () => {
     mount(ARMED, { reduceMotion: true });
     expect(inBar().getByRole('button', { name: ATTACK_BUTTON })).toHaveAttribute('data-absoluto');
-    expect(document.querySelector('[data-etiqueta-absoluto]')).not.toBeNull();
     expect(document.querySelector('[data-faisca]')).toBeNull();
     expect(document.querySelector('[data-palco]')).toHaveAttribute('data-movimento-reduzido');
   });
@@ -109,17 +117,48 @@ describe('carimbos: os outros', () => {
   it('Encerrar turno é de papel (o Atacar é o único vermelho)', () => {
     mount({ ...DRAFT, self: { ...DRAFT.self, attackRow: [] } });
     const end = inBar().getByRole('button', { name: END_TURN_BUTTON });
-    expect(classes(end)).toEqual(expect.arrayContaining(['carimbo', 'carimbo-papel', 'carimbo-grande', 'min-h-[68px]', 'pc:min-h-[72px]', 'pc:min-w-[260px]']));
+    expectTile(end, 'carimbo-papel');
     expect(classes(end)).not.toContain('carimbo-atacar');
   });
 
-  it('Passar é de papel, e as respostas da janela são carimbos pequenos', () => {
+  it('os botões principais (Atacar, Encerrar turno, Passar, Confirmar) preenchem o vão dos dois destinos (decisoes.md 2026-11-28 (6))', () => {
+    mount();
+    expect(inBar().getByRole('button', { name: ATTACK_BUTTON })).toHaveClass('carimbo-botao', 'carimbo-botao-largo');
+    cleanup();
+    mount({ ...DRAFT, self: { ...DRAFT.self, attackRow: [] } });
+    expect(inBar().getByRole('button', { name: END_TURN_BUTTON })).toHaveClass('carimbo-botao-largo');
+    cleanup();
+    mount({ ...DRAFT, phase: 'ATTACK' });
+    expect(inBar().getByRole('button', { name: 'Passar' })).toHaveClass('carimbo-botao-largo');
+    cleanup();
+    mount(EQUIP);
+    // Os destinos moram no vão fixo; o Confirmar o preenche, e os selos ficam onde estavam (a mesma linha, o mesmo `gap`).
+    const slot = inEquip().getByRole('list', { name: 'Destinos' });
+    expect(slot).toHaveClass('carimbo-vao');
+    const line = slot.closest('[data-botoes-principais]')!;
+    const lineClass = line.className;
+    fireEvent.click(within(slot).getAllByRole('button')[0]!);
+    expect(inEquip().getByRole('button', { name: 'Confirmar' })).toHaveClass('carimbo-botao-largo');
+    expect(inEquip().getByRole('button', { name: 'Confirmar' }).closest('[data-botoes-principais]')!.className).toBe(lineClass);
+  });
+
+  it('Passar é o quadrado de papel, do mesmo tamanho do Atacar', () => {
     mount({ ...DRAFT, phase: 'ATTACK' });
     const pass = inBar().getByRole('button', { name: 'Passar' });
-    // O retângulo do Atacar, do mesmo tamanho (decisoes.md 2026-11-26 (7), ponto 2), de papel.
-    expect(classes(pass)).toEqual(expect.arrayContaining(['carimbo', 'carimbo-papel', 'carimbo-grande', 'min-h-[68px]', 'pc:min-h-[72px]', 'pc:min-w-[260px]']));
+    expectTile(pass, 'carimbo-papel');
     expect(classes(pass)).not.toContain('carimbo-destino');
     expect(classes(pass)).not.toContain('carimbo-ouro');
+  });
+
+  it('o Cancelar, o Passar, o Atacar e o Encerrar turno são o mesmo quadrado', () => {
+    mount();
+    fireEvent.click(within(screen.getByRole('list', { name: 'Sua mão' })).getByRole('button', { name: /^Q, Bônus de defesa/ }));
+    const cancel = inBar().getByRole('button', { name: 'Cancelar' });
+    const attack = inBar().getByRole('button', { name: ATTACK_BUTTON });
+    expectTile(cancel, 'carimbo-papel');
+    expectTile(attack, 'carimbo-atacar');
+    // O mesmo `carimbo-botao`: o CSS dá o mesmo lado a todos (`--botao`, 64 px no celular e 72 no PC).
+    expect(classes(cancel).filter((c) => /^(w|h|size|min-w|min-h)-/.test(c))).toEqual(classes(attack).filter((c) => /^(w|h|size|min-w|min-h)-/.test(c)));
   });
 
   it('as jogadas da carta tocada são carimbos pequenos de papel, sem o grão (levam prévias)', () => {
@@ -147,8 +186,8 @@ describe('carimbos: os outros', () => {
     }
     fireEvent.click(within(inEquip().getByRole('list', { name: 'Destinos' })).getAllByRole('button')[0]!);
     const confirm = inEquip().getByRole('button', { name: 'Confirmar' });
-    // O retângulo do Atacar, do mesmo tamanho, com o visto e a palavra (decisoes.md 2026-11-26 (7), ponto 2).
-    expect(classes(confirm)).toEqual(expect.arrayContaining(['carimbo', 'carimbo-ouro', 'carimbo-grande', 'min-h-[68px]', 'pc:min-h-[72px]', 'pc:min-w-[260px]']));
+    // O quadrado de ouro com o visto, do mesmo tamanho de todos (decisoes.md 2026-11-28 (5)).
+    expectTile(confirm, 'carimbo-ouro');
     expect(classes(confirm)).not.toContain('carimbo-destino');
     expect(inEquip().getByRole('button', { name: 'Desfazer' })).toBeEnabled();
   });

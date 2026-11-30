@@ -61,10 +61,16 @@ describe('a janela da Ressurreição (ponto 16)', () => {
     expect(panel()).toHaveFocus();
   });
 
-  it('o Ressuscitar é o retângulo de tinta das especiais, e o Guardar segue o pequeno de papel (decisoes.md 2026-11-27 (1))', () => {
+  it('o Ressuscitar é o quadrado de tinta das especiais, e o Guardar o de papel, do mesmo tamanho (decisoes.md 2026-11-28 (5))', () => {
     mount(WINDOW);
-    expect(within(panel()).getByRole('button', { name: /Ressuscitar/ })).toHaveClass('carimbo-tinta', 'carimbo-grande', 'min-h-[68px]');
-    expect(within(panel()).getByRole('button', { name: 'Guardar' })).toHaveClass('carimbo-papel');
+    const resurrect = within(panel()).getByRole('button', { name: /Ressuscitar/ });
+    const keep = within(panel()).getByRole('button', { name: 'Guardar' });
+    expect(resurrect).toHaveClass('carimbo-tinta', 'carimbo-grande', 'carimbo-botao');
+    expect(keep).toHaveClass('carimbo-papel', 'carimbo-grande', 'carimbo-botao');
+    // Só a figura: a palavra fica em `sr-only`.
+    expect(resurrect.querySelector('svg[data-arte="ressurreicao"]')).not.toBeNull();
+    expect(keep.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    expect(within(keep).getByText('Guardar')).toHaveClass('sr-only');
     expect(panel().querySelector('[data-botoes-principais]')).toHaveClass('pc:col-start-2');
   });
 

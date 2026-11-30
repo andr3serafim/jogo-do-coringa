@@ -51,7 +51,8 @@ export function CenterBand({ view, names, face, live, training, replay, tutorial
       className="grid flex-none grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 trilho-madeira px-3 py-1.5 text-papel pc:gap-x-7 pc:px-6 pc:py-1"
     >
       <div className="flex min-w-0 flex-col">
-        <p className="text-xs font-semibold leading-tight text-ouro [overflow-wrap:anywhere] pc:text-sm">{turnText(view, names)}</p>
+        {/* A fase e a vez só para o leitor de tela (decisoes.md 2026-11-28 (7)): a mesa já mostra de quem é a vez (o relógio, a barra, o placar). */}
+        <p className="sr-only">{turnText(view, names)}</p>
         {note ? (
           <p data-numero className="font-texto text-[11px] font-bold leading-tight tabular-nums">
             {note}
@@ -71,13 +72,14 @@ export function CenterBand({ view, names, face, live, training, replay, tutorial
         <Graveyard view={view} onOpen={onOpenGraveyard} />
       </div>
 
-      {/* A coluna da direita existe sempre, para o centro ficar no centro. Sem relógio, ela diz por quê (não é região viva: o anúncio é
-          o da vez, acima). */}
+      {/* A coluna da direita existe sempre, para o centro ficar no centro. Na mesa do replay ela diz "Revendo a partida"; no treino e no
+          tutorial o "Treino · Médio, sem relógio" ficou só para o leitor de tela (decisoes.md 2026-11-28 (7)). Não é região viva: o anúncio é
+          o da vez, acima. */}
       <div className="flex min-w-0 justify-end text-right">
         {face ? null : replay ? (
           <p className={side}>{REPLAY_BAND_TEXT}</p>
         ) : training !== undefined ? (
-          <p className={side}>{tutorial ? TUTORIAL_BAND_TEXT : trainingBandText(training)}</p>
+          <p className="sr-only">{tutorial ? TUTORIAL_BAND_TEXT : trainingBandText(training)}</p>
         ) : null}
       </div>
     </section>
@@ -147,7 +149,8 @@ function Graveyard({ view, onOpen }: { view: PlayerView; onOpen: (() => void) | 
             {count}
           </span>
         ) : (
-          <span className="text-xs">vazio</span>
+          // O "vazio" só para o leitor de tela (decisoes.md 2026-11-28 (7)): a lápide sem carta já diz que está vazia.
+          <span className="sr-only">vazio</span>
         )}
         {news.length > 0 ? (
           <>

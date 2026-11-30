@@ -5,6 +5,27 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 
 ---
 
+## 2026-11-28 / 29: botões de jogada só com ícone, fileiras alinhadas, menos texto (`decisoes.md` 2026-11-28 (1) a (10) e 2026-11-29 (1))
+
+- **Feito (branch `feat/botoes-so-icone`):** as artes das fileiras na mesma vertical e a conta "× N" fora (`Row.tsx`); o medalhão do líder longe do
+  número; as lâminas do "Equipar ataque" de prata (`--color-prata`); todo botão de jogada vira o quadrado só com a figura (`TileButton`,
+  `.carimbo-botao`, 64/72 px), com o nome em `sr-only` e na dica do mouse; o botão principal (Confirmar, Atacar, Encerrar turno, Passar) é largo e
+  preenche o vão dos dois destinos (`--botao-largo`, `.carimbo-vao`), e o destino único também; ícones novos (Encerrar turno, Cancelar); o
+  texto de status, o gatilho da reação e os três textos da faixa do meio só para o leitor de tela; o contorno de foco dos painéis de baixo
+  (`[data-painel]`) fora; os alvos do Roubo em quadrado com a numérica e o disco da fileira (`TargetArt`).
+- **Desfeito a pedido:** a arte de "quebrar" uma especial do oponente (as duas versões); esses alvos voltam a ser botões de texto (`TwoLine`,
+  restaurado no `controls.tsx`). `decisoes.md` 2026-11-29 (1).
+- **Ruling (escolhas técnicas):** o `--botao` mora no `:root` (o `.carimbo-vao` o lê); o vão usa `min-width`, não `width`, porque com as duas
+  fileiras cheias há três destinos; o foco por código nos painéis fica, só o contorno sai; `ABSOLUTE_ATTACK_TAG` e as classes `carimbo-tira`,
+  `carimbo-etiqueta`, `carimbo-atacar-titulo` e `carimbo-destino-palavra` saíram (sem uso).
+- **Testes:** os testes de UI que descreviam o retângulo, a tira e a palavra foram reescritos para o quadrado; dois E2E de toque do celular
+  (`drag.spec`) agora rodam a 390 × 640 (a 390 × 844 os campos cabem e não rolam mais: a barra encolheu); o `training.spec` espera o gatilho da
+  reação só em `sr-only`.
+- **Armadilhas:** o foco do painel era o `:focus-visible` global (não um estilo do painel); o seletor `:scope > span` de um teste pega o próprio
+  desenho do botão; o vão fixo estoura com 3 destinos se for `width`; texto com crases dentro de aspas no shell vira comando (use o Edit).
+- **Fica com ele:** a prévia do Atacar e o detalhe das especiais só aparecem agora no leitor de tela e na dica do mouse (no toque, não); a lista
+  "Jogadas" da carta segue em texto; o Atacar e o Passar não têm selos, então "fixo" só vale no Equipar.
+
 ## 2026-11-27 (4): o PR #18 mesclado
 
 - **Merge** por squash (`c1c1798`), com os quatro jobs verdes na ponta `1d4dd66` e o E2E local inteiro (139 passaram, 4 pulados),

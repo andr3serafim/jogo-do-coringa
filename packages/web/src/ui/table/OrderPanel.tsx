@@ -7,7 +7,8 @@ import { actionText } from '@coringa/sim/text';
 import type { RefObject } from 'react';
 import { ORDER_QUESTION, orderWaitingText } from '../../model/copy.ts';
 import type { Notice } from '../../model/session.ts';
-import { NoticeLine, PRIMARY, PRIMARY_TITLE, SECONDARY, TwoLine } from './controls.tsx';
+import { MAIN_ICON, NoticeLine, TileButton } from './controls.tsx';
+import { AttackIcon, DefenseIcon } from './icons.tsx';
 import { orderReasonText, type TableNames } from './labels.ts';
 
 export interface OrderPanelProps {
@@ -47,17 +48,22 @@ export function OrderPanel({ view, names, choosing, disabled, notice, onChoose, 
       </div>
       {/* No PC, o texto centrado na coluna do meio e os botões na dos botões (decisoes.md 2026-11-27 (2)); o aviso fica sob o texto. */}
       <div data-botoes-principais className="flex flex-wrap gap-2 pc:col-start-2 pc:row-start-1 pc:justify-center pc:justify-self-center">
-        <TwoLine
-          title={actionText({ type: 'CHOOSE_ORDER', first: true }, view)}
-          titleClass={PRIMARY_TITLE}
+        {/* Só a figura (decisoes.md 2026-11-28 (5)): a espada, atacar primeiro (a pré-selecionada, em ouro); o escudo, esperar o ataque. */}
+        <TileButton
+          tone="ouro"
+          label={actionText({ type: 'CHOOSE_ORDER', first: true }, view)}
+          icon={<AttackIcon className={MAIN_ICON} />}
           data-preselecionada=""
           disabled={disabled}
           onClick={() => onChoose(true)}
-          className={`${PRIMARY} flex-1 pc:min-w-[220px] pc:flex-none`}
         />
-        <button type="button" disabled={disabled} onClick={() => onChoose(false)} className={`${SECONDARY} min-h-14 pc:min-h-12`}>
-          {actionText({ type: 'CHOOSE_ORDER', first: false }, view)}
-        </button>
+        <TileButton
+          tone="papel"
+          label={actionText({ type: 'CHOOSE_ORDER', first: false }, view)}
+          icon={<DefenseIcon className={MAIN_ICON} />}
+          disabled={disabled}
+          onClick={() => onChoose(false)}
+        />
       </div>
       <NoticeLine notice={notice} />
     </section>

@@ -317,11 +317,12 @@ for (const size of [
       await expectWhollyInView(page, { ...top, 'a mão': hand, 'o botão Atacar': attack });
       await attack.click();
 
-      // A janela de reação ao ataque do Bot: o gatilho com a prévia e o Passar.
-      await expect(page.locator('[data-gatilho]')).toBeVisible();
+      // A janela de reação ao ataque do Bot: o gatilho com a prévia (só para o leitor de tela, decisoes.md 2026-11-28 (7)) e o Passar.
+      await expect(page.locator('[data-gatilho]')).toHaveClass(/sr-only/);
+      await expect(page.locator('[data-gatilho]')).toContainText(/Bot declarou ataque/);
       const pass = actionBar(page).getByRole('button', { name: 'Passar', exact: true });
       await expect(pass).toBeEnabled();
-      await expectWhollyInView(page, { ...top, 'a mão': hand, 'o gatilho da reação': page.locator('[data-gatilho]'), 'o Passar': pass });
+      await expectWhollyInView(page, { ...top, 'a mão': hand, 'o Passar': pass });
       await axe(page);
       guard.expectClean();
     });

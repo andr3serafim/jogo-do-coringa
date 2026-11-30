@@ -130,7 +130,7 @@ describe('mesa: as quatro fileiras (spec §3.1)', () => {
     expect(group('Sua fileira de defesa').querySelectorAll('[data-vaga]')).toHaveLength(4);
   });
 
-  it('uma fileira vazia mostra só vagas e total 0, sem conta', () => {
+  it('uma fileira vazia mostra só vagas e total 0', () => {
     mount({ ...DRAFT, self: { ...DRAFT.self, attackRow: [] } });
     const row = group('Sua fileira de ataque');
     expect(within(row).queryAllByRole('img')).toHaveLength(0);
@@ -139,18 +139,16 @@ describe('mesa: as quatro fileiras (spec §3.1)', () => {
     expect(row.querySelector('[data-conta]')).toBeNull();
   });
 
-  it('cada fileira mostra o total e a conta do motor (114 = 38 × 3 no rascunho)', () => {
+  it('cada fileira mostra o total do motor, sem a conta (114 no rascunho)', () => {
     const { view } = mount();
     const total = (name: string) => group(name).querySelector('[data-total]')?.textContent;
-    const conta = (name: string) => group(name).querySelector('[data-conta]')?.textContent;
     expect(total('Sua fileira de ataque')).toBe('114');
-    expect(conta('Sua fileira de ataque')).toBe('38 × 3');
     expect(total('Sua fileira de defesa')).toBe('46');
-    expect(conta('Sua fileira de defesa')).toBe('23 × 2');
     expect(total('Fileira de ataque de Duda')).toBe('56');
-    expect(conta('Fileira de ataque de Duda')).toBe('28 × 2');
     expect(total('Fileira de defesa de Duda')).toBe('42');
-    expect(conta('Fileira de defesa de Duda')).toBe('14 × 3');
+    for (const name of ['Sua fileira de ataque', 'Sua fileira de defesa', 'Fileira de ataque de Duda', 'Fileira de defesa de Duda']) {
+      expect(group(name).querySelector('[data-conta]')).toBeNull();
+    }
     // Os números exibidos são os do motor.
     expect(Number(total('Sua fileira de ataque'))).toBe(attackPower(view.self));
     expect(Number(total('Sua fileira de defesa'))).toBe(defensePower(view.self));
@@ -1285,11 +1283,10 @@ describe('mesa: histórico (spec §3.1, §7, §10.5)', () => {
 describe('mesa: números de jogo sem textura (spec §10.7)', () => {
   const textured = (el: Element) => el.closest('.textura') !== null || (el as HTMLElement).style.filter !== '';
 
-  it('vida, totais, conta, relógio, rodadas sem dano, monte, cemitério e placar ficam fora da textura', () => {
+  it('vida, totais, relógio, rodadas sem dano, monte, cemitério e placar ficam fora da textura', () => {
     const { container } = mount(DRAFT, { state: { deadline: { kind: 'TURN', at: 21_000, players: ['p1'] } } });
     const numbers: Element[] = [
       ...container.querySelectorAll('[data-total]'),
-      ...container.querySelectorAll('[data-conta]'),
       ...container.querySelectorAll('[data-hp]'),
       ...container.querySelectorAll('[data-numero]'),
       screen.getByRole('timer'),
