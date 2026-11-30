@@ -605,6 +605,27 @@ describe('mesa: o tremor do golpe (sub-projeto 6 §5)', () => {
   });
 });
 
+describe('mesa: o cadeado da carta que fica (regra 8, decisoes.md 2026-11-30 (3))', () => {
+  const front = scenarioAt(DRAFT).view.opponent.attackRow[0]!.id;
+  const lock = { cardId: front, player: 'p2', row: 'ATK', reason: 'EMPTY_DEFENSE', started: true } as const;
+
+  it('o cadeado fica no <li> da carta da sessão, fora do botão da carta', () => {
+    const { container } = mount(DRAFT, { snapshot: { kept: new Map([[front, lock]]) } });
+    const locks = container.querySelectorAll('[data-cadeado-fica]');
+    expect(locks).toHaveLength(1);
+    const li = locks[0]!.closest('li')!;
+    expect(li.querySelector(`[data-card-id="${front}"]`)).not.toBeNull();
+    expect(locks[0]!.closest('[data-card-id]')).toBeNull();
+    expect(li.closest('[data-fileira="p2:ATK"]')).not.toBeNull();
+  });
+
+  it('o cadeado de outra fileira ou de outro dono não aparece nesta carta; sem cadeado, nada', () => {
+    const elsewhere = { ...lock, row: 'DEF' } as const;
+    expect(mount(DRAFT, { snapshot: { kept: new Map([[front, elsewhere]]) } }).container.querySelector('[data-cadeado-fica]')).toBeNull();
+    expect(mount().container.querySelector('[data-cadeado-fica]')).toBeNull();
+  });
+});
+
 describe('mesa: o campo desolado (sub-projeto 6 §7.4)', () => {
   const EMPTY_DEF: ViewSpec = { ...DRAFT, opponent: { ...DRAFT.opponent, defenseRow: [] } };
 

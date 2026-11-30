@@ -23,6 +23,7 @@ import { shouldAutoPass } from './automation.ts';
 import { AUTO_PASS_NOTICE, RATE_NOTICE } from './copy.ts';
 import { completeDraft, equipAction, EQUIP_AUTO_SEND_MS, nextDestinations, remainingCards, shouldAutoSendEquip, type EquipPick } from './equip.ts';
 import { desolationAfter } from './desolation.ts';
+import { keptLocksAfter, NO_KEPT, type KeptLocks } from './kept-locks.ts';
 import { appendHistory, appendNote, EMPTY_HISTORY, forGame, returnNote, roomNames, type HistoryState } from './history.ts';
 import { computeMarks, NO_MARKS, ownSpentIds, type Marks } from './marks.ts';
 import { legalFor } from './plays.ts';
@@ -74,6 +75,8 @@ export interface SessionSnapshot {
   history: HistoryState;
   /** As fileiras desoladas (`rowKey`), da Devastação até uma carta voltar (sub-projeto 6 §7.4). Some se a página recarregar. */
   desolated: ReadonlySet<string>;
+  /** Os cadeados das cartas que ficaram (regra 8, decisoes.md 2026-11-30 (3)), até o fim do turno seguinte. Some se a página recarregar. */
+  kept: KeptLocks;
   /**
    * O `seq` do `state` desta partida que trouxe a primeira cura passiva (`Healed` da Defesa que curou algo), de qualquer lado: a faixa
    * que explica a regra toca nele (bloco A dos pontos do playtest, ponto 9; decisoes.md 2026-11-03 (5), A7). Some se a página recarregar.
@@ -84,7 +87,7 @@ export interface SessionSnapshot {
 }
 
 /** Campos que a sessão deriva do que guarda por dentro: nunca entram num `patch`. */
-type Derived = 'equipDraft' | 'equipConfirmed' | 'marks' | 'marksBaseSeq' | 'history' | 'desolated' | 'firstHealSeq' | 'prefs';
+type Derived = 'equipDraft' | 'equipConfirmed' | 'marks' | 'marksBaseSeq' | 'history' | 'desolated' | 'kept' | 'firstHealSeq' | 'prefs';
 
 export interface SessionDeps {
   now(): number;
@@ -183,6 +186,7 @@ export class Session {
   // Histórico: as linhas de todo `state` que chegou (a sessão vê todos, ao contrário de um componente).
   #history: HistoryState = EMPTY_HISTORY;
   #desolated: ReadonlySet<string> = new Set();
+  #kept: KeptLocks = NO_KEPT;
   #firstHealSeq: number | null = null;
   #marksCache: {
     view: PlayerView | null;
@@ -203,6 +207,7 @@ export class Session {
     if (state) {
       this.#history = appendHistory(this.#history, state, this.#names(state, connection.room));
       this.#desolated = desolationAfter(this.#desolated, state.events, state.view);
+      this.#kept = keptLocksAfter(this.#kept, state);
       this.#noteHeal(state);
     }
     this.#snapshot = this.#derive({
@@ -390,6 +395,7 @@ export class Session {
         this.#deps.onSeq?.(state.seq);
         this.#history = appendHistory(this.#history, state, this.#names(state, this.#snapshot.room));
         this.#desolated = desolationAfter(this.#desolated, state.events, state.view);
+        this.#kept = keptLocksAfter(this.#kept, state);
         this.#noteHeal(state);
         const spent = ownSpentIds(state.events, state.view.me);
         if (spent.length > 0) this.#spent = new Set([...this.#spent, ...spent]);
@@ -430,6 +436,7 @@ export class Session {
     this.#seen = new Set();
     this.#spent = new Set();
     this.#desolated = new Set();
+    this.#kept = NO_KEPT;
     this.#firstHealSeq = null;
   }
 
@@ -582,6 +589,7 @@ export class Session {
       marksBaseSeq: this.#baseSeq,
       history: this.#history,
       desolated: this.#desolated,
+      kept: this.#kept,
       firstHealSeq: this.#firstHealSeq,
       prefs: this.#prefs,
     };

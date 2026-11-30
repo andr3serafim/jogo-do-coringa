@@ -19,6 +19,7 @@ import { useCountedNumber } from '../anim/useCountedNumber.ts';
 import { AttackIcon, DefenseIcon } from './icons.tsx';
 import { useTableUi } from './context.ts';
 import { RowDesolation, useDesolationClosing } from './RowDesolation.tsx';
+import { KeptLock } from './KeptLock.tsx';
 import { TableCard } from './TableCard.tsx';
 import { useLandingHold, withoutCards } from './landing-hold.ts';
 import { useLead, useReportTotal } from './lead-store.ts';
@@ -145,7 +146,7 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
   const totalRef = useTrend(total, shownTotal, hold.landed, anim.busy, anim.reduced);
   const key = rowKey(side.id, kind);
   const lit = anim.fx.rows.has(key);
-  const { desolated: desolatedRows } = useTableUi();
+  const { desolated: desolatedRows, kept } = useTableUi();
   const desolated = anim.desolated(key, desolatedRows.has(key));
   const closing = useDesolationClosing(desolated, anim.reduced);
 
@@ -166,17 +167,23 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
         style={{ gridTemplateColumns: `repeat(${limit}, minmax(0, var(--card-w)))` }}
       >
         {desolated || closing ? <RowDesolation closing={closing} /> : null}
-        {cards.map((card, index) => (
-          <li
-            key={card.id}
-            data-soltar={
-              droppable && index === cards.length - 1 ? ROW_DROP[kind].last : targets ? cardDropKey(card.id) : undefined
-            }
-            className="relative min-w-0 [--soltar-folga:-4px]"
-          >
-            <TableCard card={card} size="field" front={index === 0} quad={quads.includes(card.value)} />
-          </li>
-        ))}
+        {cards.map((card, index) => {
+          // O cadeado da carta que ficou (regra 8): só na fileira e no dono dele, e a partir da batida dele (`anim.kept`).
+          const lock = kept?.get(card.id);
+          const locked = lock !== undefined && lock.player === side.id && lock.row === kind && anim.kept(card.id, true);
+          return (
+            <li
+              key={card.id}
+              data-soltar={
+                droppable && index === cards.length - 1 ? ROW_DROP[kind].last : targets ? cardDropKey(card.id) : undefined
+              }
+              className="relative min-w-0 [--soltar-folga:-4px]"
+            >
+              <TableCard card={card} size="field" front={index === 0} quad={quads.includes(card.value)} />
+              {locked ? <KeptLock lock={lock} /> : null}
+            </li>
+          );
+        })}
         {Array.from({ length: vacancies }, (_, index) => (
           <li
             key={`vaga-${index}`}

@@ -18,6 +18,7 @@ import {
 import type { RoomMessage, StateMessage } from '@coringa/protocol';
 import type { Names } from '@coringa/sim/text';
 import { desolationAfter } from './desolation.ts';
+import { keptLocksAfter, NO_KEPT, type KeptLocks } from './kept-locks.ts';
 import { appendHistory, EMPTY_HISTORY, forGame, type HistoryState } from './history.ts';
 import { NO_MARKS } from './marks.ts';
 import type { SessionSnapshot } from './session.ts';
@@ -169,6 +170,8 @@ export function replaySnapshot(track: ReplayTrack, message: StateMessage, frame:
     desolated: track.frames
       .slice(0, frame + 1)
       .reduce<ReadonlySet<string>>((rows, { state }) => desolationAfter(rows, state.events, state.view), new Set()),
+    // Os cadeados da carta que fica (regra 8), também dos passos até o quadro (os quadros da trilha trazem os eventos, nunca o `resync`).
+    kept: track.frames.slice(0, frame + 1).reduce<KeptLocks>((locks, { state }) => keptLocksAfter(locks, state), NO_KEPT),
     // A faixa que ensina a cura passiva é da partida ao vivo (bloco A dos pontos do playtest, ponto 9): o replay não a toca.
     firstHealSeq: null,
     prefs,

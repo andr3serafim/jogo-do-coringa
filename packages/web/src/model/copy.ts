@@ -605,6 +605,9 @@ export interface OutcomeNames {
 
 /** O nome da Fortaleza para o leitor de tela, na zona dos Q (os 4 Q depois do escudo; decisoes.md 2026-11-24 (10) e (11)). */
 export const FORTRESS_TEXT = 'Fortaleza: a Defesa não perde a carta da frente';
+
+/** A dica do cadeado da carta que fica (regra 8, decisoes.md 2026-11-30 (3)): só o motivo. */
+export const KEPT_TEXT = { EMPTY_DEFENSE: 'Defesa vazia: a carta fica.', NO_ATTACK: 'Sem ataque: a carta fica.' } as const;
 export const END_EYEBROW = 'Fim da partida';
 /** O nome da faixa em que o painel de fim se recolhe. */
 export const END_RESULT_LABEL = 'Resultado da partida';

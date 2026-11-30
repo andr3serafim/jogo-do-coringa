@@ -2,6 +2,7 @@
 // de mão em mão pelas fileiras e zonas.
 import { createContext, useContext } from 'react';
 import type { DropKey } from '../../model/drag.ts';
+import type { KeptLocks } from '../../model/kept-locks.ts';
 import type { MarkZone } from '../../model/marks.ts';
 import type { HintZone } from '../../model/tutorial.ts';
 
@@ -45,6 +46,8 @@ export interface TableUi {
   hintZone: HintZone | null;
   /** As fileiras desoladas (`rowKey`), da sessão (sub-projeto 6 §7.4). */
   desolated: ReadonlySet<string>;
+  /** Os cadeados das cartas que ficaram (regra 8), da sessão. */
+  kept?: KeptLocks;
 }
 
 export const TableUiContext = createContext<TableUi>({

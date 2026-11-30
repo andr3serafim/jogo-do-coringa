@@ -829,6 +829,24 @@ describe('a desolação na sessão (sub-projeto 6 §7.4)', () => {
   });
 });
 
+describe('o cadeado da carta que fica na sessão (regra 8, decisoes.md 2026-11-30 (3))', () => {
+  const rows = { self: { attackRow: [], defenseRow: [] }, opponent: { attackRow: [5 as const], defenseRow: [] } };
+  const front = 'x-p2-ATK-0';
+  const kept: GameEvent = { type: 'RowCardKept', player: 'p2', row: 'ATK', card: { id: front, kind: 'NUM', value: 5, suit: 'copas' }, reason: 'EMPTY_DEFENSE' };
+
+  it('o state com o RowCardKept liga o cadeado; o resync zera; a partida nova também', () => {
+    const { connection, session } = setup({ playerId: 'p1', room: roomOf(1) });
+    expect(session.snapshot().kept.size).toBe(0);
+    connection.emitState(stateMessage(viewAt(rows), { seq: 1, events: [kept] }));
+    expect([...session.snapshot().kept.keys()]).toEqual([front]);
+    connection.emitState(stateMessage(viewAt(rows), { seq: 2, events: [], resync: true }));
+    expect(session.snapshot().kept.size).toBe(0);
+    connection.emitState(stateMessage(viewAt(rows), { seq: 3, events: [kept] }));
+    connection.emitRoom(roomOf(2));
+    expect(session.snapshot().kept.size).toBe(0);
+  });
+});
+
 describe('a primeira cura passiva da partida (bloco A do playtest, ponto 9)', () => {
   const six = { id: 'n6', kind: 'NUM', value: 6, suit: 'copas' } as const;
   const healed = (player: 'p1' | 'p2', amount: number): GameEvent => ({ type: 'Healed', player, amount, source: 'DEFENSE', card: six });
