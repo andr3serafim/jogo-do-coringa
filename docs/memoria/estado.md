@@ -6,7 +6,12 @@
 
 ## Agora
 
-- **Em curso:** o merge da branch `feat/botoes-so-icone` (botões de jogada só com ícone, fileiras alinhadas, menos texto; `decisoes.md` 2026-11-28 (1) a (10) e 2026-11-29 (1); o diário 2026-11-28 / 29), pedido por ele (`decisoes.md` 2026-11-29 (1)), por squash com `check` e `e2e` verdes. **Próximo passo:** ele testa no treino e diz o que ajustar; a lista "Jogadas" da carta (texto) e a prévia do Atacar no toque ficam com ele. O deploy é só dele. Antes disso, **o merge foi dele (2026-11-29 (1)); a regra de sempre vale de novo: merge só com o "sim" dele.** O PR #18 (`c1c1798`) estava na `main` desde 2026-11-27.
+- **Nada em curso.** Os botões de jogada só com ícone, as fileiras alinhadas e o menos texto na mesa (`decisoes.md` 2026-11-28 (1) a (10) e
+  2026-11-29 (1); o diário 2026-11-28 / 29) estão na `main` pelo PR #20 (`9e1cd54`), por squash, com `check` e `e2e` verdes. O merge foi pedido e
+  autorizado por ele (2026-11-29 (1)); **a regra de sempre vale de novo: merge só com o "sim" dele.**
+- **Próximo passo:** ele testa no treino e diz o que ajustar. Ficam com ele: a lista "Jogadas" da carta (segue em texto); a prévia do Atacar e o
+  detalhe das especiais (só no leitor de tela e na dica do mouse, no toque não aparecem); os alvos que quebram uma especial (em texto, sem arte:
+  a arte foi reprovada); o Atacar e o Passar não têm selos, então "fixo" só vale no Equipar.
 - **Limites conhecidos, para ele olhar no playtest:** abaixo de 1280 px o Confirmar entre os selos quebra a linha (o Desfazer em cima, o
   Recomeçar embaixo); na coluna dos botões (30%) as especiais ficam acima do Atacar (lado a lado não cabem); no celular e no tablet as especiais
   em retângulo ocupam mais altura (o título com 20 px no celular); a 1024 px com 4 especiais a mão sobrepõe as cartas; a moldura encolhe nas
@@ -19,10 +24,10 @@
 - **Aberta com o autor (tarefa 3):** retomar o treino depois de recarregar (a queda foi no iPhone, com deck de arte, no meio de uma partida
   longa contra o Difícil). Medido no Chromium (não reproduz o iOS): sem vazamento claro; o deck de arte soma ~70 a 80 MB ao processo da aba
   (o diário 2026-11-26 (1)). Sem resposta até aqui.
-- **O que espera o autor:** o deploy (`pnpm deploy:server`, só ele): o site está em `9ba36c1`, sem os PRs #14, #15, #16 e #18. Apagar as
+- **O que espera o autor:** o deploy (`pnpm deploy:server`, só ele): o site está em `9ba36c1`, sem os PRs #14, #15, #16, #18 e #20. Apagar as
   branches mescladas (`feat/cura-historico-visitantes`, `feat/ci-salvos`, `feat/regras-4q-reflect`, `feat/sem-cordel-escuro`,
   `feat/fim-faixa`, `feat/ajustes-2026-11-25`, `feat/abertura-sem-titulo`, `feat/niveis-identidade`, `feat/ajustes-2026-11-26`,
-  `docs/memoria-2026-11-27`) e, se quiser, as pastas de fotos
+  `docs/memoria-2026-11-27`, `feat/botoes-so-icone`, `docs/memoria-2026-11-29`) e, se quiser, as pastas de fotos
   soltas `docs/superpowers/specs/2026-11-25-*` e `2026-11-26-*` (não versionadas).
 - **Menores adiados do plano** (o diário 2026-11-26 (1)): a dica do tutorial com dois parênteses seguidos ("…o escudo (Defesa) (ou
   arraste…)"); o motivo da jogada recusada lido duas vezes pelo leitor de tela.
@@ -32,7 +37,7 @@
 
 - **No ar** em `https://jogodocoringa.com.br`: `9ba36c1` (o `/api/health` em 2026-11-25): a regra 7, o `STATE_SCHEMA` 7 e o
   `PROTOCOL_VERSION` 2.
-- **Na `main` e ainda não no ar:** os PRs #14, #15, #16 e #18 (`c1c1798`).
+- **Na `main` e ainda não no ar:** os PRs #14, #15, #16, #18 (`c1c1798`) e #20 (`9e1cd54`).
 
 ## Pendências abertas (fora deste bloco)
 
