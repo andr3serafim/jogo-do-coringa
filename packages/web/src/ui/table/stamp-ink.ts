@@ -20,7 +20,7 @@ export function stampInk(event: { target: EventTarget | null; currentTarget: Eve
   const host = event.currentTarget;
   const from = event.target;
   if (!(host instanceof HTMLElement) || !(from instanceof Element)) return;
-  const stamp = from.closest('.carimbo, .carimbo-selo');
+  const stamp = from.closest('.carimbo');
   if (stamp === null || !host.contains(stamp) || stamp.matches(':disabled')) return;
   const box = stamp.getBoundingClientRect();
   const face = faceOf(stamp);

@@ -352,3 +352,12 @@ export function tablePlays(view: PlayerView, legal: PlayerAction[]): TablePlays 
     pass: has('PASS'),
   };
 }
+
+/**
+ * O número no canto do "Pôr N K" (decisoes.md 2026-11-30 (6)): sem texto à vista, as opções de quantos K pôr seriam torres iguais. Só com
+ * mais de uma opção de K; com uma só, `null`.
+ */
+export function kingCountOf(play: CardPlay, plays: CardPlay[]): number | null {
+  if (!play.key.startsWith('PLAY_K:')) return null;
+  return plays.filter((p) => p.key.startsWith('PLAY_K:')).length > 1 ? Number(play.key.slice('PLAY_K:'.length)) : null;
+}

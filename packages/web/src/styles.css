@@ -1561,62 +1561,6 @@ li[data-joga]::after {
     animation: faisca-carimbo 2.8s linear infinite;
   }
 
-  /* Os selos redondos (Desfazer, Recomeçar): o disco afunda e o desenho gira no toque; sem legenda (o nome no `aria-label`). */
-  .carimbo-selo {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    border: 0;
-    background: transparent;
-    padding: 0 2px;
-    color: var(--color-papel);
-  }
-
-  .carimbo-selo > [data-selo] {
-    display: grid;
-    place-items: center;
-    width: 34px;
-    height: 34px;
-    border: 3px solid var(--color-tinta);
-    border-radius: 50%;
-    background: var(--grao-carimbo) 0 0 / 180px 180px, var(--color-papel);
-    box-shadow: 2px 2px 0 var(--color-madeira);
-    color: var(--color-tinta);
-    transition:
-      translate 120ms ease-out,
-      box-shadow 120ms ease-out;
-  }
-
-  .carimbo-selo > [data-selo] > svg {
-    width: 18px;
-    height: 18px;
-    transition: rotate 250ms cubic-bezier(0.3, 1.6, 0.5, 1);
-  }
-
-  .carimbo-selo:active:not(:disabled) > [data-selo] {
-    translate: 2px 2px;
-    box-shadow: 0 0 0 var(--color-madeira);
-    transition-duration: 50ms;
-  }
-
-  .carimbo-selo:active:not(:disabled) > [data-selo] > svg {
-    rotate: -60deg;
-  }
-
-  @media (width >= theme(--breakpoint-pc)) {
-    .carimbo-selo > [data-selo] {
-      width: 40px;
-      height: 40px;
-    }
-
-    .carimbo-selo > [data-selo] > svg {
-      width: 22px;
-      height: 22px;
-    }
-  }
-
   /* Os pingos do toque (`stamp-ink.ts`): da cor da face, fora do fluxo e da rolagem. */
   .carimbo-pingo {
     position: fixed;
@@ -1634,10 +1578,8 @@ li[data-joga]::after {
     background: var(--color-ouro);
   }
 
-  /* Movimento reduzido: o afundar vira só a troca de cor, e o desenho do selo não gira. */
-  [data-movimento-reduzido] .carimbo,
-  [data-movimento-reduzido] .carimbo-selo > [data-selo],
-  [data-movimento-reduzido] .carimbo-selo > [data-selo] > svg {
+  /* Movimento reduzido: o afundar vira só a troca de cor. */
+  [data-movimento-reduzido] .carimbo {
     transition: none;
   }
 
@@ -1648,20 +1590,8 @@ li[data-joga]::after {
     filter: brightness(0.8);
   }
 
-  [data-movimento-reduzido] .carimbo-selo:active:not(:disabled) > [data-selo] {
-    translate: none;
-    box-shadow: 2px 2px 0 var(--color-madeira);
-    background-color: color-mix(in oklab, var(--color-papel) 78%, var(--color-tinta));
-  }
-
-  [data-movimento-reduzido] .carimbo-selo:active:not(:disabled) > [data-selo] > svg {
-    rotate: none;
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    .carimbo,
-    .carimbo-selo > [data-selo],
-    .carimbo-selo > [data-selo] > svg {
+    .carimbo {
       transition: none;
     }
 
@@ -1669,16 +1599,6 @@ li[data-joga]::after {
       translate: none;
       box-shadow: var(--carimbo-sombra) var(--carimbo-sombra) 0 var(--color-madeira);
       filter: brightness(0.8);
-    }
-
-    .carimbo-selo:active:not(:disabled) > [data-selo] {
-      translate: none;
-      box-shadow: 2px 2px 0 var(--color-madeira);
-      background-color: color-mix(in oklab, var(--color-papel) 78%, var(--color-tinta));
-    }
-
-    .carimbo-selo:active:not(:disabled) > [data-selo] > svg {
-      rotate: none;
     }
   }
 }

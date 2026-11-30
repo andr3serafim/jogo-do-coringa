@@ -222,10 +222,10 @@ describe('barra de ação: tocar uma carta lista as jogadas (spec §3.4)', () =>
     const m = mount(withHand(['K', 'K', 'Q']));
     const [first, second] = handCards(m.view, 'K') as [SpecialCard, SpecialCard];
     await m.user.click(handCard('K', 1));
-    expect(within(inBar().getByRole('list', { name: 'Jogadas' })).getAllByRole('button').map((b) => b.textContent)).toEqual([
-      'Pôr 1 K',
-      'Pôr 2 K',
-    ]);
+    // Sem texto à vista: o nome na dica do mouse, e o número de K no selo do canto (decisoes.md 2026-11-30 (6)).
+    const plays = within(inBar().getByRole('list', { name: 'Jogadas' })).getAllByRole('button');
+    expect(plays.map((b) => b.getAttribute('title'))).toEqual(['Pôr 1 K', 'Pôr 2 K']);
+    expect(plays.map((b) => b.querySelector('[data-conta-k]')?.textContent)).toEqual(['1', '2']);
     await m.user.click(inBar().getByRole('button', { name: 'Pôr 2 K' }));
     expect(sentAction(m)).toEqual({ type: 'PLAY_K', cardIds: [second.id, first.id] });
   });
@@ -291,12 +291,14 @@ describe('barra de ação: Armadilha e alvos (spec §3.2, §3.4)', () => {
     expect(buttons[2]).toHaveAccessibleName(startsWith(`${cardText(q1)} dos Bônus de Defesa de Duda`));
     expect(buttons[3]).toHaveAccessibleName(startsWith(`${cardText(q2)} dos Bônus de Defesa de Duda`));
     expect(buttons[4]).toHaveAccessibleName(startsWith(`${cardText(k)} da Guarda de Duda`));
-    // Quebrar uma especial é botão de texto, sem arte (decisoes.md 2026-11-28 (11)); alvo de toque ≥ 44 px (`min-h-11`).
-    for (const button of buttons) {
-      expect(button.className).toContain('min-h-11');
-      expect(button).not.toHaveClass('carimbo-botao');
-      expect(button.querySelector('[data-arte-alvo]')).toBeNull();
-    }
+    // Quebrar uma especial é o quadrado de papel com a mira e a figura da zona (decisoes.md 2026-11-30 (6)), sem texto à vista.
+    const zones = ['attackBuffs', 'attackBuffs', 'defenseBuffs', 'defenseBuffs', 'guard'];
+    buttons.forEach((button, i) => {
+      expect(button).toHaveClass('carimbo-botao', 'carimbo-papel');
+      expect(button.querySelector('[data-arte-alvo]')).toHaveAttribute('data-arte-alvo', zones[i]);
+      expect(button.querySelector(`[data-arte="mira-${zones[i]}"]`)).not.toBeNull();
+      for (const span of button.querySelectorAll('span[id]')) expect(span).toHaveClass('sr-only');
+    });
     // Na mesa, as mesmas cinco cartas ganham o destaque.
     const highlighted = [...document.querySelectorAll('[data-alvo="true"]')].map((el) => el.getAttribute('data-card-id'));
     expect(new Set(highlighted)).toEqual(new Set([j1.id, j2.id, q1.id, q2.id, k.id]));

@@ -221,7 +221,7 @@ describe('arrastar da mão: a fase principal', () => {
     expect(acts(m)).toEqual([]);
     expect(handCard('K', 1)).toHaveAttribute('aria-pressed', 'true');
     const plays = within(inBar().getByRole('list', { name: 'Jogadas' })).getAllByRole('button');
-    expect(plays.map((b) => b.textContent)).toEqual(['Pôr 1 K', 'Pôr 2 K']);
+    expect(plays.map((b) => b.getAttribute('title'))).toEqual(['Pôr 1 K', 'Pôr 2 K']);
     await m.user.click(inBar().getByRole('button', { name: 'Pôr 2 K' }));
     expect(sentAction(m)).toEqual({ type: 'PLAY_K', cardIds: [second.id, first.id] });
   });

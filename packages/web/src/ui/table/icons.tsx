@@ -330,3 +330,106 @@ export function DiscardIcon({ className }: ArtProps) {
     </Art>
   );
 }
+
+/** Os dentes de um lado das mandíbulas: triângulos de papel com contorno de tinta, a ponta para dentro. */
+const TRAP_TEETH = 'M4.6 15.4l2.9-.6-2.2-2ZM5 11.2l2.9.2-2-2.4ZM6.6 7.4l2.6.9-1.2-2.8Z';
+
+/**
+ * A Armadilha (decisoes.md 2026-11-30 (6)): as mandíbulas de ferro vistas de lado, abertas para o alto, com os dentes de papel virados para
+ * dentro, as dobradiças de ouro e o prato no meio da base.
+ */
+export function TrapIcon({ className }: ArtProps) {
+  const jaws = 'M4 18.6C2.4 13.2 4.2 7.2 10.4 4.2M20 18.6C21.6 13.2 19.8 7.2 13.6 4.2';
+  return (
+    <Art name="armadilha" className={className}>
+      <path d={jaws} stroke="var(--color-papel)" strokeWidth="4.6" strokeLinecap="round" />
+      <path d={jaws} stroke="var(--color-tinta)" strokeWidth="2.6" strokeLinecap="round" />
+      <path d={TRAP_TEETH} fill="var(--color-papel)" stroke="var(--color-tinta)" strokeWidth="0.9" strokeLinejoin="round" />
+      <path d={TRAP_TEETH} transform="matrix(-1 0 0 1 24 0)" fill="var(--color-papel)" stroke="var(--color-tinta)" strokeWidth="0.9" strokeLinejoin="round" />
+      <rect x="2" y="18.6" width="20" height="3.2" rx="0.8" fill="var(--color-tinta)" stroke="var(--color-papel)" strokeWidth="1.2" />
+      <rect x="8.6" y="16.6" width="6.8" height="2" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="0.9" />
+      <circle cx="4" cy="18.6" r="1.5" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="0.9" />
+      <circle cx="20" cy="18.6" r="1.5" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="0.9" />
+    </Art>
+  );
+}
+
+/** O Sacrifício (decisoes.md 2026-11-30 (7)): o cálice de ouro e uma gota vermelha pequena caindo nele. Desenho original. */
+export function SacrificeIcon({ className }: ArtProps) {
+  return (
+    <Art name="sacrificio" className={className}>
+      <path d="M6.2 7.2h11.6c0 4.8-2.5 7.8-5.8 8.3-3.3-.5-5.8-3.5-5.8-8.3Z" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="1.4" />
+      <path d="M11 15.4h2v3.8h-2Z" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="1.1" />
+      <path d="M7.4 22.4c0-1.9 2-3.2 4.6-3.2s4.6 1.3 4.6 3.2Z" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="1.3" />
+      <path d="M8.2 9.4c.4 1.8 1.4 3 2.6 3.6" stroke="var(--color-papel)" strokeWidth="1" />
+      <path d="M12 1.2c-.9 1.3-1.4 2-1.4 2.7a1.4 1.4 0 0 0 2.8 0c0-.7-.5-1.4-1.4-2.7Z" fill="var(--color-vermelho)" stroke="var(--color-tinta)" strokeWidth="0.7" />
+    </Art>
+  );
+}
+
+/**
+ * O Roubo (decisoes.md 2026-11-30 (7)): a máscara de ladrão, a faixa de tinta com os olhos vazados, e embaixo a fileira para onde a carta vai:
+ * a espada deitada (o seu Ataque) ou o escudo (a sua Defesa).
+ */
+export function StealIcon({ className, row }: ArtProps & { row: 'ATK' | 'DEF' }) {
+  return (
+    <Art name={row === 'ATK' ? 'roubo-ataque' : 'roubo-defesa'} className={className}>
+      <path d="M1.4 5.4 3.2 7M1 9.2l2.4-.4" stroke="var(--color-papel)" strokeWidth="3" />
+      <path d="M1.4 5.4 3.2 7M1 9.2l2.4-.4" stroke="var(--color-tinta)" strokeWidth="1.6" />
+      <path
+        d="M2.6 5.4C5.4 4.2 8.6 3.8 12 3.8s6.6.4 9.4 1.6v4c-2.4 1.4-5 1.8-7 1.2L12 9l-2.4 1.6c-2 .6-4.6.2-7-1.2Z"
+        fill="var(--color-tinta)"
+        stroke="var(--color-papel)"
+        strokeWidth="1.3"
+        strokeLinejoin="round"
+      />
+      <ellipse cx="7.4" cy="7.2" rx="2.1" ry="1.3" fill="var(--color-papel)" />
+      <ellipse cx="16.6" cy="7.2" rx="2.1" ry="1.3" fill="var(--color-papel)" />
+      {row === 'ATK' ? (
+        <g transform="translate(20.6 8.6) rotate(90) scale(0.74)">
+          <Sword />
+        </g>
+      ) : (
+        <g transform="translate(7.2 12.2) scale(0.42)">
+          <path d={SHIELD} fill="var(--color-tinta)" stroke="var(--color-papel)" strokeWidth="2.6" />
+          <path d="M12 5.2v14M7 10.4h10" stroke="var(--color-ouro)" strokeWidth="3.4" />
+        </g>
+      )}
+    </Art>
+  );
+}
+
+/**
+ * O alvo que se quebra (a Armadilha, o Sacrifício; decisoes.md 2026-11-30 (6)): a mira vermelha com só a figura da zona dentro, limpa: a
+ * espada (um J), o escudo (uma Q), a torre (um K). O Selvagem não se distingue: vale a zona em que ele está.
+ */
+export function AimIcon({ className, zone }: ArtProps & { zone: 'attackBuffs' | 'defenseBuffs' | 'guard' }) {
+  return (
+    <Art name={`mira-${zone}`} className={className}>
+      <circle cx="12" cy="12" r="10" stroke="var(--color-papel)" strokeWidth="3.8" />
+      <circle cx="12" cy="12" r="10" stroke="var(--color-vermelho)" strokeWidth="2" />
+      <path d="M12 .4v4.2M12 19.4v4.2M.4 12h4.2M19.4 12h4.2" stroke="var(--color-papel)" strokeWidth="3.6" />
+      <path d="M12 .4v4.2M12 19.4v4.2M.4 12h4.2M19.4 12h4.2" stroke="var(--color-vermelho)" strokeWidth="2" />
+      <g transform="translate(4.8 4.8) scale(0.6)">
+        {zone === 'attackBuffs' ? (
+          <Sword />
+        ) : zone === 'defenseBuffs' ? (
+          <>
+            <path d={SHIELD} fill="var(--color-tinta)" stroke="var(--color-papel)" strokeWidth="1.8" />
+            <path d="M12 5.2v14M7 10.4h10" stroke="var(--color-ouro)" strokeWidth="2.4" />
+          </>
+        ) : (
+          <>
+            <path
+              d="M5 22.2V9h-.9V2.8h3.4v2.6h2.3V2.8h4.4v2.6h2.3V2.8h3.4V9H19v13.2Z"
+              fill="var(--color-tinta)"
+              stroke="var(--color-papel)"
+              strokeWidth="1.4"
+            />
+            <path d="M9.6 22.2v-4.4a2.4 2.4 0 0 1 4.8 0v4.4Z" fill="var(--color-ouro)" />
+          </>
+        )}
+      </g>
+    </Art>
+  );
+}

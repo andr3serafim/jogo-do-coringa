@@ -42,7 +42,7 @@ import type { Notice, SessionSnapshot } from '../../model/session.ts';
 import { useAnim } from '../anim/context.ts';
 import { useDealIn } from '../anim/useDealIn.ts';
 import { Card } from '../cards/Card.tsx';
-import { MAIN_ICON, ResetIcon, Seal, TileButton, UndoIcon } from './controls.tsx';
+import { MAIN_ICON, ResetIcon, TileButton, UndoIcon } from './controls.tsx';
 import { DragGhost } from './DragGhost.tsx';
 import { ConfirmedArt, MiniCard, NoCardsArt, QuadBadge, RejectedNotice, SendingDots } from './EquipArt.tsx';
 import { SELECTED_FRONT } from './Hand.tsx';
@@ -338,7 +338,13 @@ function Choosing({ view, legal, draft, pending, notice, disabled, onChoose, onU
           data-botoes-principais
           className="flex flex-none items-center justify-center gap-4 pc:col-start-2 pc:w-auto pc:flex-wrap pc:justify-self-center pc:gap-3"
         >
-          <Seal label={UNDO_LABEL} icon={<UndoIcon />} disabled={disabled || draft.length === 0} onClick={onUndo} />
+          <TileButton
+            tone="papel"
+            icon={<UndoIcon className={MAIN_ICON} />}
+            label={UNDO_LABEL}
+            disabled={disabled || draft.length === 0}
+            onClick={onUndo}
+          />
           {complete ? (
             <TileButton
               tone="ouro"
@@ -371,7 +377,13 @@ function Choosing({ view, legal, draft, pending, notice, disabled, onChoose, onU
               ))}
             </ul>
           )}
-          <Seal label={RESET_LABEL} icon={<ResetIcon />} disabled={disabled || draft.length === 0} onClick={onReset} />
+          <TileButton
+            tone="papel"
+            icon={<ResetIcon className={MAIN_ICON} />}
+            label={RESET_LABEL}
+            disabled={disabled || draft.length === 0}
+            onClick={onReset}
+          />
         </div>
 
         {/* O que flutua, sem empurrar nada: a quadra que o rascunho forma (região viva), acima do painel, fora das cartas (no canto dele, a

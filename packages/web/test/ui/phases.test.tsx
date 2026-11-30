@@ -1186,12 +1186,13 @@ describe('avisos (spec §3.9, §6.2)', () => {
 // ---------------------------------------------------------------------------------------------
 
 describe('correções da revisão da Tarefa 20', () => {
-  it('a prévia do Atacar saiu da vista; o efeito por alvo (de texto) e o detalhe das fileiras do cemitério seguem com tabular-nums', async () => {
+  it('a prévia do Atacar e o efeito por alvo saíram da vista; o detalhe das fileiras do cemitério segue com tabular-nums', async () => {
     const m = mount({ ...DRAFT, self: { ...DRAFT.self, resurrections: [{ row: 'ATK', value: 7 }] }, graveyard: [7, 3] });
     expect(inBar().getByText('152 × 42 · o K de Duda absorve, dano 0').className).toContain('sr-only');
     await m.user.click(handList().getByRole('button', { name: /^A, Armadilha, de / }));
     await m.user.click(inBar().getByRole('button', { name: 'Armadilha' }));
-    expect(inBar().getByText('quebrando o K: 110 de dano').className).toContain('tabular-nums');
+    // O alvo é o quadrado só com a arte (decisoes.md 2026-11-30 (6)): o efeito segue no nome, para o leitor de tela e a dica do mouse.
+    expect(inBar().getByText('quebrando o K: 110 de dano').className).toContain('sr-only');
     await m.user.keyboard('{Escape}');
     await m.user.click(inBar().getByRole('button', { name: startsWith('Ressuscitar') }));
     const dialog = screen.getByRole('dialog', { name: 'Ressuscitar' });

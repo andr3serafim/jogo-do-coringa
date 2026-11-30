@@ -68,7 +68,8 @@ function expectTile(el: Element, tone: string) {
   expect(el.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
   const spans = [...el.querySelectorAll('span')];
   expect(spans.length).toBeGreaterThan(0);
-  for (const span of spans) expect(span.className, `texto à vista: ${span.textContent}`).toContain('sr-only');
+  // O desenho (`aria-hidden`, como a arte da jogada) não é texto; todo o resto só para o leitor de tela.
+  for (const span of spans) if (!span.closest('[aria-hidden="true"]')) expect(span.className, `texto à vista: ${span.textContent}`).toContain('sr-only');
   expect(el).toHaveAttribute('title');
 }
 
@@ -161,28 +162,27 @@ describe('carimbos: os outros', () => {
     expect(classes(cancel).filter((c) => /^(w|h|size|min-w|min-h)-/.test(c))).toEqual(classes(attack).filter((c) => /^(w|h|size|min-w|min-h)-/.test(c)));
   });
 
-  it('as jogadas da carta tocada são carimbos pequenos de papel, sem o grão (levam prévias)', () => {
+  it('as jogadas da carta tocada são o quadrado de tinta só com a figura (decisoes.md 2026-11-30 (5) a (7))', () => {
     mount();
     fireEvent.click(within(screen.getByRole('list', { name: 'Sua mão' })).getByRole('button', { name: /^Q, Bônus de defesa/ }));
     const plays = within(inBar().getByRole('list', { name: 'Jogadas' })).getAllByRole('button');
     expect(plays.length).toBeGreaterThan(0);
     for (const play of plays) {
-      expect(classes(play)).toEqual(expect.arrayContaining(['carimbo', 'carimbo-papel', 'min-h-11']));
-      expect(classes(play)).not.toContain('carimbo-grande');
+      expectTile(play, 'carimbo-tinta');
+      expect(play.querySelector('[data-arte-jogada]')).not.toBeNull();
     }
   });
 
-  it('no Equipar: o Confirmar é de ouro, e o Desfazer e o Recomeçar são selos redondos só com o desenho', () => {
+  it('no Equipar: o Confirmar é de ouro, e o Desfazer e o Recomeçar são o quadrado de papel só com o desenho', () => {
     mount(EQUIP);
     for (const name of ['Desfazer', 'Recomeçar']) {
-      const seal = inEquip().getByRole('button', { name });
-      expect(classes(seal)).toEqual(expect.arrayContaining(['carimbo-selo', 'min-h-11', 'min-w-11']));
-      // Sem legenda (decisoes.md 2026-11-25 (3)): o nome fica no `aria-label` e na dica do mouse; o desenho é só desenho.
-      expect(seal.textContent).toBe('');
-      expect(seal).toHaveAttribute('title', name);
-      expect(seal.querySelector('.carimbo-selo-legenda')).toBeNull();
-      expect(seal.querySelector('[data-selo] svg[aria-hidden="true"]')).not.toBeNull();
-      expect(seal).toBeDisabled();
+      const tile = inEquip().getByRole('button', { name });
+      // O quadrado dos botões de jogada (decisoes.md 2026-11-30 (5), item 2): o lado vem do `carimbo-botao` (`--botao`); o nome no leitor
+      // de tela e na dica do mouse.
+      expectTile(tile, 'carimbo-papel');
+      expect(classes(tile)).not.toContain('carimbo-botao-largo');
+      expect(tile).toHaveAttribute('title', name);
+      expect(tile).toBeDisabled();
     }
     fireEvent.click(within(inEquip().getByRole('list', { name: 'Destinos' })).getAllByRole('button')[0]!);
     const confirm = inEquip().getByRole('button', { name: 'Confirmar' });
