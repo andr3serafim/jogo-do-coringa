@@ -19,6 +19,8 @@ describe('config', () => {
       specialLimit: { max: 4, penalty: 'BURN' },
       resurrectOnQuad: true,
       stealBuffed: true,
+      // A regra 8 vale em toda partida nova (servidor, treino, tutorial e simulador partem daqui).
+      keepAttackOnEmptyDefense: true,
     });
   });
 

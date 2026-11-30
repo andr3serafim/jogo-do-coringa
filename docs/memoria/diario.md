@@ -5,6 +5,25 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 
 ---
 
+## 2026-11-30: a carta que fica (regra 8), o motor (`decisoes.md` 2026-11-30 (1) e (2))
+
+- **Feito (branch `feat/carta-fica`):** spec `docs/superpowers/specs/2026-11-30-carta-fica-design.md`, revisada pelo advisor. No motor, o
+  evento `RowCardKept` (`EMPTY_DEFENSE`: a frente do Ataque fica contra a Defesa vazia, também no Reflect; `NO_ATTACK`: a frente da Defesa do
+  oponente quando o turno acaba com o Ataque vazio, no Encerrar turno e no `TIMEOUT`, pelo `endTurnWithoutAttack`). O J do Absoluto sai como
+  sempre (P4); o Reflect contra Reflect não avisa (P1). `RULES_VERSION` 8, `STATE_SCHEMA` 8, `PROTOCOL_VERSION` 3. A linha do histórico no
+  `sim/play/text.ts` (a web usa o `eventText`). `marks.ts`: o `RowCardKept` do seu Ataque liga o J gasto do Absoluto. Regras escritas (6.4,
+  7.4 passo 5, 10.1 item 4) e a ajuda (`copy.ts`). Na web o evento é `quiet` (sem batida) até o autor escolher o aviso pelas fotos.
+- **Ruling:** chave `keepAttackOnEmptyDefense` no `RulesConfig` (`true` no padrão; sem ela, a regra de antes). Sem chave, as quatro fixtures
+  do E2E divergiam nos passos 36 a 102 (uns 7 specs apontam passos depois) e a legada da Ressurreição no 102; com ela, todas reproduzem até o
+  fim com o mesmo resultado, e as partidas guardadas no navegador também. Só o ramo `EMPTY_DEFENSE` lê a chave. As fixtures só sobem o
+  `rulesVersion` para 8 (a faixa "outra versão" não aparece nos E2E).
+- **Ruling:** sementes que mudaram por serem partidas com o `DEFAULT_CONFIG`: o E2E da Ressurreição `e2e-quadra-47` (a janela na rodada 4,
+  como a `e2e-quadra-36` antes; achada pelo `findResurrectionSeed(120)`), o teste do K do jogador no `LocalRoom` (`treino-2`) e o digest do
+  roteiro do sim (`node packages/sim/scripts/roteiro-digest.ts`: 91 passos).
+- **Armadilha:** um comentário entre dois `case` reprova no `no-fallthrough` do ESLint; ponha o comentário acima da lista.
+- **Falta:** `pnpm check` inteiro; o portão do Difícil (`pnpm sim:dificil --recomecar`) e a calibração; o E2E inteiro; **as fotos das
+  direções do aviso** (a, b, c da spec §3), com uma partida na regra 8 que tenha o `EMPTY_DEFENSE` (nenhuma fixture tem).
+
 ## 2026-11-28 / 29: botões de jogada só com ícone, fileiras alinhadas, menos texto (`decisoes.md` 2026-11-28 (1) a (10) e 2026-11-29 (1))
 
 - **Feito (branch `feat/botoes-so-icone`):** as artes das fileiras na mesma vertical e a conta "× N" fora (`Row.tsx`); o medalhão do líder longe do

@@ -135,8 +135,9 @@ export function resolveAttack(s: GameState, attackerId: PlayerId, ev: GameEvent[
   }
   if (isGameOver(s)) return;
 
-  // Contra a Defesa vazia (também a de quem refletiu), a frente do Ataque fica (decisoes.md 2026-11-30 (1)).
-  const keptAtk = defender.defenseRow.length === 0 ? attacker.attackRow[0] : undefined;
+  // Contra a Defesa vazia (também a de quem refletiu), a frente do Ataque fica (decisoes.md 2026-11-30 (1)); sem a chave (replays de
+  // antes da regra 8), sai como antes.
+  const keptAtk = s.config.keepAttackOnEmptyDefense === true && defender.defenseRow.length === 0 ? attacker.attackRow[0] : undefined;
   if (keptAtk) {
     ev.push({ type: 'RowCardKept', player: attacker.id, row: 'ATK', card: keptAtk, reason: 'EMPTY_DEFENSE' });
   } else {

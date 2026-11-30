@@ -11,9 +11,10 @@
   `decisoes.md` 2026-11-30 (1) e (2) (P1 a P4 respondidas, todas as recomendadas). Spec: `docs/superpowers/specs/2026-11-30-carta-fica-design.md`.
 - **Feito:** o motor (`RowCardKept`, `resolveAttack`, `endTurnWithoutAttack` no Encerrar e no `TIMEOUT`), testes, golden regravado,
   `RULES_VERSION` 8, `STATE_SCHEMA` 8, `PROTOCOL_VERSION` 3, a linha do histórico (`sim/play/text.ts`). Na web o evento é `quiet` por ora
-  (sem aviso visual até a escolha das fotos). A fixture legada `legacy-no-resurrect-key.json` cortada em 102 passos (diverge no 102).
-- **Próximo passo:** `pnpm check` inteiro; `marks.ts` (o J do Absoluto contra a Defesa vazia); as fixtures do E2E no motor novo; o portão do
-  Difícil (`pnpm sim:dificil --recomecar`) e a calibração; as regras escritas e a ajuda; **as fotos das direções (a), (b), (c) para o autor**.
+  (sem aviso visual até a escolha das fotos). Chave `keepAttackOnEmptyDefense` no `RulesConfig` (as fixtures do E2E e os replays velhos
+  reproduzem). `marks.ts`, regras escritas e ajuda feitos. Diário 2026-11-30.
+- **Próximo passo:** `pnpm check` inteiro; o portão do Difícil (`pnpm sim:dificil --recomecar`) e a calibração; **as fotos das direções
+  (a), (b), (c) do aviso para o autor** (precisa de uma partida na regra 8 com o `EMPTY_DEFENSE`); depois a web do aviso e o E2E.
 - **Antes desta branch:** nada em curso. A `main` tem o PR #20 (`9e1cd54`); merge só com o "sim" dele.
 - **Do bloco anterior:** Os botões de jogada só com ícone, as fileiras alinhadas e o menos texto na mesa (`decisoes.md` 2026-11-28 (1) a (10) e
   2026-11-29 (1); o diário 2026-11-28 / 29) estão na `main` pelo PR #20 (`9e1cd54`), por squash, com `check` e `e2e` verdes. O merge foi pedido e

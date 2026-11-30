@@ -34,7 +34,11 @@ oponente fica. A regra não muda; só ganha o aviso (§3).
   - `NO_ATTACK`: num ajudante chamado pelos dois fins de turno sem ataque com o Ataque vazio (`endTurnAction` em `actions/main.ts` e o
     `TIMEOUT` de `ATTACK_MAIN` em `apply-action.ts`), antes do `endTurn`, quando o oponente tem carta na Defesa. `player` = o oponente,
     `row` = `'DEF'`, `card` = a frente da Defesa dele. O `cancelReflect` não chama o ajudante (§1.2, P1).
-- **[I]** Sem chave nova no `RulesConfig` (como a regra 7): as partidas guardadas pela versão 7 abrem com o aviso de sempre.
+- **Chave nova no `RulesConfig`: `keepAttackOnEmptyDefense`** (`true` no `DEFAULT_CONFIG`; sem ela, a regra de antes), como `stealBuffed` e
+  `resurrectOnQuad`. Primeiro foi pensado sem chave (como a regra 7), mas as quatro fixtures do E2E divergiam nos passos 36 a 102 e uns 7
+  specs apontam passos depois disso; com a chave, elas e as partidas guardadas no navegador reproduzem como foram jogadas. Só o ramo
+  `EMPTY_DEFENSE` lê a chave: o `NO_ATTACK` sai sempre (não muda o estado, e a regra 6.4 sempre existiu). Todos os caminhos que criam partida
+  ao vivo (servidor, treino, tutorial, simulador) partem do `DEFAULT_CONFIG`/`makeConfig` (o `config.test.ts` confere a chave).
 - `RULES_VERSION` 7 → 8 e o digest novo em `RULES_DIGESTS`. Golden: `pnpm --filter @coringa/sim record-golden`, `-u` dos snapshots só depois
   de ler o diff; o commit diz qual regra mudou.
 - `STATE_SCHEMA` 7 → 8 (aprovado): as salas abertas no deploy são encerradas.
@@ -87,9 +91,9 @@ a Defesa dele vazia → nenhum evento; o `TIMEOUT` igual ao Encerrar; Reflect ×
 
 ## 5. Fixtures do E2E e "ver sem esperar"
 
-O replay re-simula no motor de agora. Rodo cada fixture (`especiais`, `absolutos`, `exodia-devastacao`, `reflect`) no motor novo: a que ainda
-chega à cena que o E2E procura fica (só o `rulesVersion` sobe); a que não chega é regravada (busca de semente com os mesmos bots), e os
-passos da tabela do `estado.md` são refeitos. O treino `e2e2631-1` e o tutorial (`TUTORIAL_SEED`) rodam inteiros (`pnpm e2e`); se o tutorial
+As quatro fixtures (`especiais`, `absolutos`, `exodia-devastacao`, `reflect`) não têm a chave, então reproduzem até o fim com o mesmo
+resultado e as mesmas rodadas (conferido): ficam, só o `rulesVersion` sobe para 8. A tabela do `estado.md` não muda. Nenhuma delas mostra o
+`EMPTY_DEFENSE`: as fotos e o E2E do aviso usam uma partida na regra 8 (semente de treino ou fixture nova do sim com o `DEFAULT_CONFIG`). O treino `e2e2631-1` e o tutorial (`TUTORIAL_SEED`) rodam inteiros (`pnpm e2e`); se o tutorial
 passar por um ataque contra Defesa vazia, a dica daquele passo é conferida.
 
 ## 6. Regras escritas

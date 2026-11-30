@@ -69,6 +69,13 @@ describe('resolveAttack', () => {
     expect(s.graveyard).toHaveLength(0);
   });
 
+  it('sem a chave keepAttackOnEmptyDefense (replays de antes da regra 8), a frente do Ataque sai contra a Defesa vazia', () => {
+    const s = setup({ config: { keepAttackOnEmptyDefense: undefined }, p1: { attack: [6, 3] } });
+    const ev = attackP1(s);
+    expect(values(player(s, P1).attackRow)).toEqual([3]);
+    expect(ev.filter((e) => e.type === 'RowCardKept')).toHaveLength(0);
+  });
+
   it('com 1 carta na Defesa as duas frentes saem, como sempre, e não há RowCardKept', () => {
     const s = setup({ p1: { attack: [6, 3] }, p2: { defense: [2] } });
     const ev = attackP1(s);

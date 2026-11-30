@@ -21,7 +21,8 @@
     "penalty": "BURN"
    },
    "resurrectOnQuad": true,
-   "stealBuffed": true
+   "stealBuffed": true,
+   "keepAttackOnEmptyDefense": true
   },
   "seed": "ouro-g0",
   "players": [
@@ -3219,7 +3220,8 @@
     "penalty": "BURN"
    },
    "resurrectOnQuad": true,
-   "stealBuffed": true
+   "stealBuffed": true,
+   "keepAttackOnEmptyDefense": true
   },
   "seed": "ouro-g1",
   "players": [
@@ -4382,7 +4384,8 @@
     "penalty": "BURN"
    },
    "resurrectOnQuad": true,
-   "stealBuffed": true
+   "stealBuffed": true,
+   "keepAttackOnEmptyDefense": true
   },
   "seed": "ouro-g2",
   "players": [
@@ -4972,7 +4975,8 @@
     "penalty": "BURN"
    },
    "resurrectOnQuad": true,
-   "stealBuffed": true
+   "stealBuffed": true,
+   "keepAttackOnEmptyDefense": true
   },
   "seed": "ouro-g3",
   "players": [
@@ -6307,7 +6311,8 @@
     "penalty": "BURN"
    },
    "resurrectOnQuad": true,
-   "stealBuffed": true
+   "stealBuffed": true,
+   "keepAttackOnEmptyDefense": true
   },
   "seed": "ouro-t0",
   "players": [
@@ -8270,7 +8275,8 @@
     "penalty": "BURN"
    },
    "resurrectOnQuad": true,
-   "stealBuffed": true
+   "stealBuffed": true,
+   "keepAttackOnEmptyDefense": true
   },
   "seed": "ouro-t1",
   "players": [
@@ -10000,7 +10006,8 @@
     "penalty": "BURN"
    },
    "resurrectOnQuad": true,
-   "stealBuffed": true
+   "stealBuffed": true,
+   "keepAttackOnEmptyDefense": true
   },
   "seed": "ouro-r0",
   "players": [
@@ -11572,7 +11579,8 @@
     "penalty": "BURN"
    },
    "resurrectOnQuad": true,
-   "stealBuffed": true
+   "stealBuffed": true,
+   "keepAttackOnEmptyDefense": true
   },
   "seed": "ouro-r1",
   "players": [
@@ -12471,7 +12479,8 @@
     "penalty": "BURN"
    },
    "resurrectOnQuad": true,
-   "stealBuffed": true
+   "stealBuffed": true,
+   "keepAttackOnEmptyDefense": true
   },
   "seed": "ouro-e",
   "players": [
@@ -13181,7 +13190,8 @@
     "penalty": "BURN"
    },
    "resurrectOnQuad": true,
-   "stealBuffed": true
+   "stealBuffed": true,
+   "keepAttackOnEmptyDefense": true
   },
   "seed": "ouro-s",
   "players": [
@@ -14282,7 +14292,8 @@
     "penalty": "BURN"
    },
    "resurrectOnQuad": true,
-   "stealBuffed": true
+   "stealBuffed": true,
+   "keepAttackOnEmptyDefense": true
   },
   "seed": "ouro-x",
   "players": [
