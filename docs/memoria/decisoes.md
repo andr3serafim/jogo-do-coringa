@@ -6,6 +6,29 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-11-30 (12): a Armadilha em 5 direções; pentagrama, letras menores, o "^" verde e o Roubo em texto
+
+Vendo as fotos de (11), ele escreveu:
+
+> arte armadilha reprovada: criar 5 direções no claude /design.
+> Pentagramas não devem ter bordas brancas interna em tudo apenas na borda externa e letras J e Q deve ser papel
+> Botões K devem ser menores e mais finos, cor papel. a mesma tipografia da carta do jogo. está tudo muito grande, tanto o K quanto o circulo
+> com o número.
+> Cartas com mira estão aprovadas.
+> Cartas de roubo: substituir máscara de ladrão por texto: Roubar e logo abaixo o J ou Q em texto branco como está.
+> J+ e Q+ do selvagam estão com o mesmo problema do K, grandes e desproporcionais. no lugar do + deve ser um ^ verde.
+
+**Leitura:** (a) A Armadilha de (11) sai; 5 direções novas num artifact do Claude Design (o tipo Design), para ele escolher; até lá, o botão
+fica com a figura de (11). (b) Sacrifício: o contorno de papel só por fora do círculo; o pentagrama e o lado de dentro do círculo sem contorno
+branco; o J e a Q em papel. (c) "Pôr na Guarda" / "Pôr N K": o K menor e mais fino, em papel, na fonte das cartas (`--font-madeira`, a do
+valor da carta); o selo com o número também menor. **[I]** "Mais fino" = o contorno de tinta em volta da letra mais fino. (d) Os alvos com a
+mira estão aprovados (2026-11-30 (6) e (11)). (e) Roubo: no lugar da máscara, a palavra "Roubar" e, logo abaixo, o J (para o seu Ataque) ou a Q
+(para a sua Defesa), em papel. **[I]** É texto à vista por pedido dele, uma exceção à regra de 2026-11-28 (5) só neste botão; o nome acessível
+segue o mesmo. (f) Os bônus J+ e Q+ (do J, da Q e do Selvagem): menores, na proporção do K novo, e no lugar do "+" vermelho um "^" verde
+(`--color-cura`). **[I]** "Do selvagem" vale para todo botão de bônus, que é o mesmo desenho com o J, a Q ou o Selvagem.
+
+---
+
 ## 2026-11-30 (11): a Armadilha pela referência, o Sacrifício com o pentagrama, e as letras J, Q e K
 
 Ele mandou uma imagem de referência (uma armadilha de urso roxa, vista de frente, com fumaça e um símbolo acima) e escreveu: "Não gostei da arte
