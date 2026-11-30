@@ -331,35 +331,61 @@ export function DiscardIcon({ className }: ArtProps) {
   );
 }
 
-/** Uma mandíbula (a da esquerda): a peça de ferro curva, com a serrilha grande do lado de dentro. A da direita é o espelho. */
-const TRAP_JAW = 'M3.4 19.2C1.6 13.4 3.4 7.6 10.2 3.6l1 2.6-2.8.6.9 2.6-2.9.7.8 2.7-2.8.8 1.1 2.8-2.4.6 1.6 2.6Z';
+/** Os dentes de uma mandíbula (a da esquerda), regulares, virados para dentro. A da direita é o espelho. */
+const TRAP_TEETH = 'M3.51 12.97L7.92 13.45L4.47 16.23ZM4.09 8.50L7.78 10.97L3.43 11.84ZM6.98 4.83L8.88 8.84L4.70 7.35Z';
+const TRAP_JAW = 'M5 18.6C1.6 14 1.6 7.4 7.4 3.6';
 
 /**
- * A Armadilha (decisoes.md 2026-11-30 (6)): as mandíbulas de ferro vistas de lado, abertas para o alto, de prata com a serrilha virada para
- * dentro, sobre a base de tinta com as dobradiças de ouro e o prato no meio.
+ * A Armadilha (decisoes.md 2026-11-30 (6) e (10)): a armadilha de ferro de perfil, armada: as duas mandíbulas finas de prata abertas para o
+ * alto, com os dentes regulares virados para dentro, presas à base de tinta pelas dobradiças de ouro; as molas de prata dos dois lados e o
+ * prato de ouro no meio.
  */
 export function TrapIcon({ className }: ArtProps) {
+  const mirror = 'matrix(-1 0 0 1 24 0)';
   return (
     <Art name="armadilha" className={className}>
-      <path d={TRAP_JAW} fill="var(--color-prata)" stroke="var(--color-tinta)" strokeWidth="1.2" strokeLinejoin="round" />
-      <path d={TRAP_JAW} transform="matrix(-1 0 0 1 24 0)" fill="var(--color-prata)" stroke="var(--color-tinta)" strokeWidth="1.2" strokeLinejoin="round" />
-      <rect x="2" y="18.6" width="20" height="3.4" rx="0.8" fill="var(--color-tinta)" stroke="var(--color-papel)" strokeWidth="1.2" />
-      <rect x="8.4" y="16.4" width="7.2" height="2.2" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="0.9" />
-      <circle cx="4" cy="19" r="1.6" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="0.9" />
-      <circle cx="20" cy="19" r="1.6" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="0.9" />
+      <rect x="1" y="18.4" width="22" height="2.6" rx="1.3" fill="var(--color-prata)" stroke="var(--color-tinta)" strokeWidth="1" />
+      <path d={TRAP_JAW} stroke="var(--color-papel)" strokeWidth="3.6" strokeLinecap="round" />
+      <path d={TRAP_JAW} transform={mirror} stroke="var(--color-papel)" strokeWidth="3.6" strokeLinecap="round" />
+      <path d={TRAP_JAW} stroke="var(--color-prata)" strokeWidth="2" strokeLinecap="round" />
+      <path d={TRAP_JAW} transform={mirror} stroke="var(--color-prata)" strokeWidth="2" strokeLinecap="round" />
+      <path d={TRAP_TEETH} fill="var(--color-prata)" stroke="var(--color-tinta)" strokeWidth="0.8" strokeLinejoin="round" />
+      <path d={TRAP_TEETH} transform={mirror} fill="var(--color-prata)" stroke="var(--color-tinta)" strokeWidth="0.8" strokeLinejoin="round" />
+      <rect x="7" y="17.4" width="10" height="4.4" rx="0.6" fill="var(--color-tinta)" stroke="var(--color-papel)" strokeWidth="1" />
+      <ellipse cx="12" cy="17.2" rx="3.4" ry="1.2" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="0.9" />
+      <circle cx="5" cy="18.6" r="1.4" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="0.8" />
+      <circle cx="19" cy="18.6" r="1.4" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="0.8" />
     </Art>
   );
 }
 
-/** O Sacrifício (decisoes.md 2026-11-30 (7)): o cálice de ouro e uma gota vermelha pequena caindo nele. Desenho original. */
-export function SacrificeIcon({ className }: ArtProps) {
+/** A chama do Sacrifício: vermelha por fora, ouro por dentro, com o contorno de tinta. */
+const FLAME = 'M12 1.4c1.2 3.4 5.2 5.4 5.2 10.2a5.2 5.2 0 0 1-10.4 0c0-2.2 1.1-3.8 2.2-4.8.2 1.6 1 2.6 2 3-.6-3 .2-6 1-8.4Z';
+const FLAME_CORE = 'M12 7.6c.6 1.8 2.6 2.8 2.6 5.2a2.6 2.6 0 0 1-5.2 0c0-1.2.6-2 1.2-2.6.2.8.6 1.2 1 1.4-.2-1.6.1-2.8.4-4Z';
+
+/**
+ * O Sacrifício (decisoes.md 2026-11-30 (10)), pela carta que ele abate: um J, a espada de pé com a chama subindo pela lâmina; uma Q, o escudo
+ * com a chama no lugar da cruz. Vale também para o Selvagem ("como J", "como Q"). Desenho original.
+ */
+export function SacrificeIcon({ className, target }: ArtProps & { target: 'J' | 'Q' }) {
+  if (target === 'J') {
+    return (
+      <Art name="sacrificio-j" className={className}>
+        <g transform="translate(12 12) scale(1.45 1.08) translate(-12 -12.6)">
+          <path d={FLAME} fill="var(--color-vermelho)" stroke="var(--color-tinta)" strokeWidth="1.1" strokeLinejoin="round" />
+          <path d={FLAME_CORE} fill="var(--color-ouro)" />
+        </g>
+        <Sword />
+      </Art>
+    );
+  }
   return (
-    <Art name="sacrificio" className={className}>
-      <path d="M6.2 7.2h11.6c0 4.8-2.5 7.8-5.8 8.3-3.3-.5-5.8-3.5-5.8-8.3Z" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="1.4" />
-      <path d="M11 15.4h2v3.8h-2Z" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="1.1" />
-      <path d="M7.4 22.4c0-1.9 2-3.2 4.6-3.2s4.6 1.3 4.6 3.2Z" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="1.3" />
-      <path d="M8.2 9.4c.4 1.8 1.4 3 2.6 3.6" stroke="var(--color-papel)" strokeWidth="1" />
-      <path d="M12 1.2c-.9 1.3-1.4 2-1.4 2.7a1.4 1.4 0 0 0 2.8 0c0-.7-.5-1.4-1.4-2.7Z" fill="var(--color-vermelho)" stroke="var(--color-tinta)" strokeWidth="0.7" />
+    <Art name="sacrificio-q" className={className}>
+      <path d={SHIELD} fill="var(--color-tinta)" stroke="var(--color-papel)" strokeWidth="1.6" />
+      <g transform="translate(5.6 4.4) scale(0.54)">
+        <path d={FLAME} fill="var(--color-vermelho)" stroke="var(--color-papel)" strokeWidth="1.6" strokeLinejoin="round" />
+        <path d={FLAME_CORE} fill="var(--color-ouro)" />
+      </g>
     </Art>
   );
 }

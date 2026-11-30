@@ -13,8 +13,8 @@
     1 Q por Equipar para quem tem a iniciativa; chave `initiativeFaceCap`, fora do `DEFAULT_CONFIG`, nenhuma partida muda) **quase não
     mexe** no peso do J: a sorte vem de acumular J em várias rodadas, não de dois J juntos. **Ele escolheu não medir outra por ora** (2026-11-30 (9)); com ele: se a chave fica ou sai.
   - **(2) a (4) feitos** (`d226b35`, `79d06b8`): Desfazer e Recomeçar no quadrado de papel; a lista "Jogadas" em quadrados de tinta com a
-    figura (bônus e Guarda de sempre; Armadilha = mandíbulas de prata de perfil; Sacrifício = cálice com a gota; Roubo = máscara de ladrão
-    com a espada ou o escudo); sem estrela no Selvagem (2026-11-30 (8)); número de K ("Pôr N K") e disco da zona no Sacrifício do Selvagem; alvos da Armadilha e
+    figura (bônus e Guarda de sempre; Armadilha = armadilha de ferro de perfil, dentes grandes; Sacrifício = espada em chamas (J) ou escudo com a chama (Q), 2026-11-30 (10); Roubo = máscara de ladrão
+    com a espada ou o escudo); sem estrela no Selvagem (2026-11-30 (8)); número de K ("Pôr N K"); alvos da Armadilha e
     do Sacrifício = a mira com a espada, o escudo ou a torre. Fotos do implementado em `docs/superpowers/specs/2026-11-30-ajustes-direcoes/`
     (`implementado-*`, fora do git; a "vitrine" renderiza os componentes reais na barra). A quebra da linha do Equipar entre 1024 e 1136 px
     foi aceita. **Próximo passo:** `pnpm check`, push, PR, E2E pela CI; ele testa no jogo. Merge só com o "sim" dele.
@@ -119,8 +119,8 @@
 - **Regra 8 (2026-11-30):** a chave `keepAttackOnEmptyDefense` no `DEFAULT_CONFIG` (sem ela, a regra de antes: as fixtures do E2E e os replays
   velhos dependem disso); o `NO_ATTACK` sai sempre; o cadeado (`KeptLock`) fora do botão da carta, com `data-sem-pulo`, e zerado no `resync`.
 - **Jogadas e alvos só com arte (2026-11-30 (5) a (8)):** a lista "Jogadas", os alvos (Roubo, Armadilha, Sacrifício), o Desfazer e o Recomeçar
-  são `TileButton` sem texto à vista, com o mesmo nome acessível de antes; sem a estrela no Selvagem; o número de K e o disco do Sacrifício do
-  Selvagem ficam (sem eles, botões diferentes seriam iguais no toque). A chave `initiativeFaceCap` fica fora do `DEFAULT_CONFIG`.
+  são `TileButton` sem texto à vista, com o mesmo nome acessível de antes; sem a estrela no Selvagem; o número de K fica (sem ele, as torres seriam
+  iguais no toque); o Sacrifício é pela carta que abate (espada / escudo com chama). A chave `initiativeFaceCap` fica fora do `DEFAULT_CONFIG`.
 
 ## Para ver sem esperar no treino
 

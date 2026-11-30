@@ -69,10 +69,10 @@ ele decide se o vão (`gap-4` no celular, `gap-3` no PC) cai para o `--botao-vao
 
 ## 5b. O escolhido (`decisoes.md` 2026-11-30 (6) e (7))
 
-- Armadilha: as mandíbulas **de perfil** (de lado). Sacrifício: o **cálice** de ouro com uma gota vermelha pequena. Roubo: a **máscara de
+- Armadilha: as mandíbulas **de perfil** (de lado). Sacrifício (2026-11-30 (10)): pela carta que abate, a **espada em chamas** (J) ou o **escudo com a chama** (Q); a Armadilha refeita mais realista, com dentes grandes. Roubo: a **máscara de
   ladrão** com a espada (para o Ataque) ou o escudo (para a Defesa) embaixo.
 - Alvos: a **mira** vermelha com só a figura dentro: a espada (J), o escudo (Q), a torre (K); sem o "+" e sem a estrela do Selvagem.
-- Selvagem nas jogadas: sem marca própria (a estrela saiu, 2026-11-30 (8)). Pôr N K com o número no selo; o Sacrifício do Selvagem com o disco da zona que atinge.
+- Selvagem nas jogadas: sem marca própria (a estrela saiu, 2026-11-30 (8)). Pôr N K com o número no selo; o Sacrifício do Selvagem sem disco (a espada e o escudo já o separam).
 - A quebra da linha do Equipar entre 1024 e 1136 px é aceita.
 - Nenhuma legenda à vista (as das fotos eram só da foto); o nome no leitor de tela e na dica do mouse.
 

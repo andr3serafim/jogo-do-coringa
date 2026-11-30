@@ -94,13 +94,13 @@ for (const { name, viewport } of [
     const play = (key) => ({ key, label: key, targets: null, make: () => ({ type: 'PASS' }) });
     const h = React.createElement;
     const tiles = [
-      ['especial', 'Armadilha', h(PlayArt, { play: play('TRAP'), wild: false, kingCount: null })],
-      ['especial', 'Sacrifício', h(PlayArt, { play: play('SACRIFICE:J'), wild: false, kingCount: null })],
-      ['especial', 'como J: Sacrifício', h(PlayArt, { play: play('SACRIFICE:J'), wild: true, kingCount: null })],
-      ['especial', 'como Q: Sacrifício', h(PlayArt, { play: play('SACRIFICE:Q'), wild: true, kingCount: null })],
-      ['especial', 'como A: Armadilha', h(PlayArt, { play: play('TRAP'), wild: true, kingCount: null })],
-      ['especial', 'Pôr 1 K', h(PlayArt, { play: play('PLAY_K:1'), wild: false, kingCount: 1 })],
-      ['especial', 'Pôr 2 K', h(PlayArt, { play: play('PLAY_K:2'), wild: false, kingCount: 2 })],
+      ['especial', 'Armadilha', h(PlayArt, { play: play('TRAP'), kingCount: null })],
+      ['especial', 'Sacrifício (J)', h(PlayArt, { play: play('SACRIFICE:J'), kingCount: null })],
+      ['especial', 'Sacrifício (Q)', h(PlayArt, { play: play('SACRIFICE:Q'), kingCount: null })],
+      ['especial', 'Roubar → Ataque', h(PlayArt, { play: play('STEAL:ATK'), kingCount: null })],
+      ['especial', 'Roubar → Defesa', h(PlayArt, { play: play('STEAL:DEF'), kingCount: null })],
+      ['especial', 'Pôr 1 K', h(PlayArt, { play: play('PLAY_K:1'), kingCount: 1 })],
+      ['especial', 'Pôr 2 K', h(PlayArt, { play: play('PLAY_K:2'), kingCount: 2 })],
       ['papel', 'alvo J', h(TargetArt, { card: { kind: 'J' }, zone: 'attackBuffs' })],
       ['papel', 'alvo Q', h(TargetArt, { card: { kind: 'Q' }, zone: 'defenseBuffs' })],
       ['papel', 'alvo K', h(TargetArt, { card: { kind: 'K' }, zone: 'guard' })],

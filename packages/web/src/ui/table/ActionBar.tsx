@@ -159,7 +159,7 @@ export function ActionBar(props: ActionBarProps) {
               <TileButton
                 tone="especial"
                 label={option.label}
-                icon={<PlayArt play={option} wild={card.kind === 'WILD'} kingCount={kingCountOf(option, cardPlays)} />}
+                icon={<PlayArt play={option} kingCount={kingCountOf(option, cardPlays)} />}
                 disabled={disabled}
                 onClick={() => props.onPlay(option)}
               />

@@ -1,8 +1,8 @@
-// A figura de cada jogada da carta tocada (a lista "Jogadas", decisoes.md 2026-11-30 (5) a (7)): o quadrado de tinta só com o desenho, sem
+// A figura de cada jogada da carta tocada (a lista "Jogadas", decisoes.md 2026-11-30 (5) a (10)): o quadrado de tinta só com o desenho, sem
 // texto à vista; o nome (o `label`, com o "como J: …" do Selvagem) fica no leitor de tela e na dica do mouse. As figuras dos bônus e da Guarda
-// são as mesmas das zonas da mesa. Os botões que ficariam iguais no toque ganham um sinal no canto: o número de K de "Pôr N K" (só quando há
-// mais de uma opção de K) e, no Sacrifício do Selvagem, o disco da zona que ele atinge (a espada com "+" ou o escudo com "+"). O Selvagem não
-// leva marca própria (decisoes.md 2026-11-30 (8)). Só desenho (`aria-hidden`).
+// são as mesmas das zonas da mesa; o Sacrifício é pela carta que ele abate (a espada com a chama, o escudo com a chama), o que já separa o
+// "como J" do "como Q" do Selvagem. O Selvagem não leva marca própria (2026-11-30 (8)). O "Pôr N K" leva o número de K no canto (só quando há
+// mais de uma opção de K: sem ele, as torres seriam iguais no toque). Só desenho (`aria-hidden`).
 import type { ReactNode } from 'react';
 import type { CardPlay } from '../../model/plays.ts';
 import { AttackBuffIcon, DefenseBuffIcon, GuardIcon, SacrificeIcon, StealIcon, TrapIcon } from './icons.tsx';
@@ -20,7 +20,7 @@ function mainIcon(key: string): ReactNode {
     case 'TRAP':
       return <TrapIcon className={MAIN_ICON} />;
     case 'SACRIFICE':
-      return <SacrificeIcon className={MAIN_ICON} />;
+      return <SacrificeIcon target={key === 'SACRIFICE:Q' ? 'Q' : 'J'} className={MAIN_ICON} />;
     case 'STEAL':
       return <StealIcon row={key === 'STEAL:DEF' ? 'DEF' : 'ATK'} className={MAIN_ICON} />;
     default:
@@ -28,16 +28,10 @@ function mainIcon(key: string): ReactNode {
   }
 }
 
-export function PlayArt({ play, wild, kingCount }: { play: CardPlay; wild: boolean; kingCount: number | null }) {
-  const sacrificeZone = wild && play.key.startsWith('SACRIFICE:') ? (play.key === 'SACRIFICE:Q' ? 'Q' : 'J') : null;
+export function PlayArt({ play, kingCount }: { play: CardPlay; kingCount: number | null }) {
   return (
     <span aria-hidden="true" data-arte-jogada={play.key} className="relative grid size-full place-items-center">
       {mainIcon(play.key)}
-      {sacrificeZone ? (
-        <span data-disco-zona="" className="absolute bottom-0 right-0 grid size-6 place-items-center rounded-full bg-papel ring-2 ring-tinta pc:size-7">
-          {sacrificeZone === 'Q' ? <DefenseBuffIcon className="size-5 pc:size-6" /> : <AttackBuffIcon className="size-5 pc:size-6" />}
-        </span>
-      ) : null}
       {kingCount !== null ? (
         <span
           data-conta-k=""
