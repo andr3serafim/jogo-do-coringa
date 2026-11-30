@@ -6,6 +6,23 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-11-30 (11): a Armadilha pela referência, o Sacrifício com o pentagrama, e as letras J, Q e K
+
+Ele mandou uma imagem de referência (uma armadilha de urso roxa, vista de frente, com fumaça e um símbolo acima) e escreveu: "Não gostei da arte
+armadilha. Nova arte: Armadilha: anexo com Às visível acima. Artes de sacrifício não estão transmitindo a mensagem do que a carta representa -
+reprovadas. talvez um pentagrama com um J na frente para ataque o Q para defesa. Substituir todas as imagens de espada por J e defesa por Q e
+torre por K". Perguntado: a troca vale "Só nos botões novos"; no Roubo, "Trocar por J / Q"; as cores, "Paleta do jogo".
+
+**Leitura:** (a) Armadilha: a armadilha de urso vista de frente, aberta, com os dentes em pé, como na referência, e a letra A (o Ás) acima, no
+lugar da fumaça; desenho original no traço do jogo (prata, tinta, A em ouro), sem copiar a imagem. Substitui (10)(b). (b) Sacrifício: o
+pentagrama vermelho com o J (abater um J) ou a Q (abater uma Q) em ouro na frente. Substitui (10)(a). (c) Nos botões novos (a lista "Jogadas" e
+os alvos), a espada vira a letra J, o escudo vira a Q e a torre vira o K: Bônus de ataque = J, Bônus de defesa = Q, Pôr na Guarda = K; a mira
+dos alvos com J, Q ou K dentro (substitui (6)(c)); a máscara do Roubo com J (para o seu Ataque) ou Q (para a sua Defesa). **[I]** Os bônus
+mantêm o "+" vermelho no canto (é o sinal de bônus, não a espada). O resto da mesa (zonas, fileiras, Atacar, destinos do Equipar) fica como
+está.
+
+---
+
 ## 2026-11-30 (10): o Sacrifício refeito por alvo; a Armadilha mais realista
 
 Vendo as fotos do implementado, ele escreveu: "artes de sacrifício reprovadas. Botão sacrificio: Chama com espada cruzada. Botão sacrificio J:
