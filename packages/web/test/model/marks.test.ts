@@ -166,6 +166,15 @@ describe('ownSpentIds: o que saiu do seu campo por jogada ou efeito seu', () => 
     expect(ownSpentIds(events, 'p1')).toEqual(['a', 'j1']);
   });
 
+  it('contra a Defesa vazia a frente do Ataque fica (regra 8), e o J gasto conta do mesmo jeito', () => {
+    const events: GameEvent[] = [
+      { type: 'AbsoluteAttack', player: 'p1' },
+      { type: 'RowCardKept', player: 'p1', row: 'ATK', card: { id: 'a', kind: 'NUM', value: 5, suit: 'copas' }, reason: 'EMPTY_DEFENSE' },
+      { type: 'BuffRemoved', player: 'p1', cards: [jack('j1')] },
+    ];
+    expect(ownSpentIds(events, 'p1')).toEqual(['j1']);
+  });
+
   it('contra um Reflect, o J gasto conta e as Q que o Reflect quebra não (a ordem do motor: o Absoluto vem antes de tudo)', () => {
     const queen: SpecialCard = { id: 'q1', kind: 'Q', suit: 'paus' };
     const events: GameEvent[] = [

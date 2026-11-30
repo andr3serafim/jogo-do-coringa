@@ -32,8 +32,8 @@ function fieldCards(player: PublicPlayer): Card[] {
 /**
  * Os ids das cartas que saíram do SEU campo por jogada ou efeito seu, nos `events` de um `state`:
  * - a carta da frente do seu Ataque (`CardsRemovedFromRow` com `row: 'ATK'`);
- * - o J que o seu Ataque Absoluto gasta: o primeiro `BuffRemoved` seu depois daquela carta, num ataque com `AbsoluteAttack`
- *   seu. O motor anuncia o Absoluto antes de tudo;
+ * - o J que o seu Ataque Absoluto gasta: o primeiro `BuffRemoved` seu depois daquela carta (ou do `RowCardKept` dela, contra a Defesa
+ *   vazia), num ataque com `AbsoluteAttack` seu. O motor anuncia o Absoluto antes de tudo;
  * - a carta da sua fileira que o seu próprio Equipar trocou (o `replaced` do seu `CardsPlaced`);
  * - a última da sua Defesa que a sua Ressurreição trocou (ponto 16: o seu `CardsRemovedFromRow` logo antes do seu `Resurrected`).
  *
@@ -56,6 +56,9 @@ export function ownSpentIds(events: readonly GameEvent[], me: PlayerId): string[
     if (event.type === 'CardsRemovedFromRow' && event.player === me && event.row === 'DEF') defenseOut = event.cards.map((card) => card.id);
     if (event.type === 'CardsRemovedFromRow' && event.player === me && event.row === 'ATK') {
       ids.push(...event.cards.map((card) => card.id));
+      frontGone = absolute;
+    } else if (event.type === 'RowCardKept' && event.player === me && event.row === 'ATK') {
+      // Contra a Defesa vazia a frente fica (regra 8, decisoes.md 2026-11-30 (1)): o J gasto do Absoluto vem depois dela do mesmo jeito.
       frontGone = absolute;
     } else if (event.type === 'AbsoluteAttack' && event.player === me) {
       absolute = true;

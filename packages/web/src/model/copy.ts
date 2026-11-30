@@ -821,7 +821,7 @@ export const RULES_SECTIONS: readonly RulesSection[] = [
     items: [
       'ATK = (soma da fileira de Ataque + bônus de quadra) × (1 + número de J).',
       'DEF = (soma da fileira de Defesa + bônus de quadra) × (1 + número de Q).',
-      'O dano é ATK menos DEF, no mínimo 0. Depois, a primeira carta da fileira de Ataque de quem atacou e a primeira da fileira de Defesa de quem defendeu vão para o cemitério.',
+      'O dano é ATK menos DEF, no mínimo 0. Depois, a primeira carta da fileira de Ataque de quem atacou e a primeira da fileira de Defesa de quem defendeu vão para o cemitério. Contra a fileira de Defesa vazia, a do Ataque fica; e quem encerra o turno sem atacar (Ataque vazio) não tira a da Defesa do oponente.',
       'Se o ataque causaria dano e o alvo tem K na Guarda, 1 K absorve todo o dano e quebra.',
     ],
   },

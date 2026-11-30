@@ -1,7 +1,7 @@
 # Jogo do Coringa 4.0: as regras
 
 > **Escrito em 2026-11-14 a partir do que o motor faz hoje
-> (`packages/engine`, `RULES_VERSION` 5, `main` em `8368eb1`; o Roubo atualizado para o `RULES_VERSION` 6 em 2026-11-16) e do resumo de regras da mesa (`RULES_SECTIONS`, em
+> (`packages/engine`, `RULES_VERSION` 5, `main` em `8368eb1`; o Roubo atualizado para o `RULES_VERSION` 6 em 2026-11-16; a carta do Ataque que fica contra a Defesa vazia, `RULES_VERSION` 8, em 2026-11-30) e do resumo de regras da mesa (`RULES_SECTIONS`, em
 > `packages/web/src/model/copy.ts`). Substitui os textos antigos (`JOGO DO CORINGA.txt`, `2.0`, `3.0`), que ficaram para trás.
 > Se este texto e o motor discordarem, quem manda é o motor, e o texto é corrigido.
 >
@@ -89,7 +89,7 @@ muda de mão.
 (J, Q, K, Armadilha, Roubo, Sacrifício, Ressurreição, Devastação).
 
 6.4. O turno termina com o **ataque**, que é **obrigatório** se a sua Fileira de Ataque tiver cartas. Com ela vazia, o turno
-termina sem ataque. É um ataque por turno.
+termina sem ataque, e a carta da frente da Defesa do oponente **fica** (a mesa avisa). É um ataque por turno.
 
 ## 7. A conta do ataque
 
@@ -106,7 +106,8 @@ termina sem ataque. É um ataque por turno.
 3. **Guarda:** se o dano for maior que 0 e o defensor tiver K na Guarda, **1 K** (o mais antigo) quebra e absorve **todo** o
    dano. Com dano 0, a Guarda fica intacta. O Ataque Absoluto muda isso (11.2).
 4. O dano sai da vida. Vida em 0 ou menos **perde na hora**, e o resto do ataque não acontece.
-5. A carta da **frente** da Fileira de Ataque de quem atacou vai para o cemitério.
+5. A carta da **frente** da Fileira de Ataque de quem atacou vai para o cemitério, a não ser que a Fileira de Defesa de quem
+   defendeu esteja **vazia**: aí ela **fica** (a mesa avisa). O J do passo 7 sai do mesmo jeito.
 6. A carta da **frente** da Fileira de Defesa de quem defendeu vai para o cemitério, a não ser que ele tenha os 4 Q (11.1). Se
    ele tiver a cura passiva (11.3), ela cura.
 7. Se foi um Ataque Absoluto, 1 J de quem atacou vai para o cemitério.
@@ -173,8 +174,8 @@ fileira depois do ataque.
 3. **O ataque refletido:** quem atacou leva de volta **ATK − DEF base dele**, no mínimo 0. A DEF base é a soma da Fileira de
    Defesa dele mais o bônus de quadra, **sem** o multiplicador dos Q. Ele também perde **todos** os K da Guarda (e leva o dano
    mesmo assim); os Q dele **ficam**. Quem refletiu não leva nada, e esse dano conta para a iniciativa dele.
-4. Depois disso o ataque termina como os outros (7.4, passos 5 a 9). A carta da frente do Ataque de quem atacou sai, e também a
-   da frente da Defesa de quem refletiu (salvo se ele tiver os 4 Q). Se era um Ataque Absoluto, 1 J sai.
+4. Depois disso o ataque termina como os outros (7.4, passos 5 a 9). A carta da frente do Ataque de quem atacou sai (salvo se a Defesa de
+   quem refletiu estiver vazia), e também a da frente da Defesa de quem refletiu (salvo se ele tiver os 4 Q). Se era um Ataque Absoluto, 1 J sai.
 5. Se quem atacou está no **escudo da Defesa Absoluta**, o Reflect só segura o golpe: ninguém leva dano e nada quebra.
 6. Os Ás que você usou na mesma janela, antes do Reflect, valem.
 
