@@ -1,0 +1,5 @@
+Confirmar largo, com o quadrado: quebra em 1024…1136 px (maior largura que quebra: 1136)
+Destinos, hoje (selos de 44 px): quebra em nenhuma largura entre 1024 e 1600
+Destinos, com o quadrado: quebra em 1024…1136 px (maior largura que quebra: 1136)
+Confirmar largo, com o quadrado (2): quebra em 1024…1136 px (maior largura que quebra: 1136)
+Confirmar largo, hoje: quebra em nenhuma largura entre 1024 e 1600

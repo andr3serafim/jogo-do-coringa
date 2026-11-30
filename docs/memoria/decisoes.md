@@ -6,6 +6,41 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-11-30 (7): o Sacrifício, o Roubo e a variante das especiais a medir
+
+Avisado de que o símbolo do Berserk é arte de obra existente e não entra (spec §10.6), ele escolheu "Cálice com gota" para o Sacrifício. Para o
+Roubo: "ícone de máscara de ladrão espada ou escudo abaixo dele." Para a medição: "Máx. 1 J e Q por Equipar se estiver com a iniciativa. O
+segundo J ou Q da mesma rodada vai ao cemitério de quem estiver com a iniciativa." Perguntado, o limite é "Separado" e o Selvagem "Não conta".
+
+**Leitura:** (a) Sacrifício: o cálice de ouro com uma gota vermelha pequena e discreta (substitui o pedido do Berserk de (6)). (b) Roubo: a
+máscara de ladrão (a faixa nos olhos), com a espada (Roubar para o seu Ataque) ou o escudo (para a sua Defesa) embaixo dela. (c) A variante
+(só medida; nada muda no jogo até ele escolher): para o jogador que tem a iniciativa na rodada de Equipar, no máximo 1 J e no máximo 1 Q das 4
+cartas recebidas; o segundo J (ou a segunda Q) da mesma rodada vai ao cemitério (que é um só). O Selvagem não conta. **[I]** Entra como chave
+do `RulesConfig` com o padrão de hoje (desligada), ligada só pelo script de medição, sem `RULES_VERSION`; mede-se a vitória de quem tem a
+iniciativa e o peso dos J, contra a regra de hoje, com as mesmas sementes.
+
+---
+
+## 2026-11-30 (6): as figuras das jogadas e dos alvos, pelas fotos
+
+Diante das fotos (`docs/superpowers/specs/2026-11-30-ajustes-direcoes/`), ele escreveu:
+
+- Jogadas: "Armadilha: Mandíbulas de armadilha sendo vista de lado, não de cima. Sacrifício: O símbolo de sacrifício do anime berserker,
+  com gotas de sangue mínima e discreta. * não exibir textos abaixo dos botões, manter tooltip no hover."
+- Alvos: "Mira com ajustes: Dentro da mira deve haver apenas o ícone de espada, escudo ou torre. limpa, intuitiva e discreta. não precisa
+  diferenciar quando for selvage no J (espada) ou selvagem no Q (escudo). * não exibir textos abaixo dos botões, manter tooltip no hover."
+- Botões iguais no toque: "Número e disco" (a torre com o número de K; o Sacrifício do Selvagem com o disco da zona).
+- A quebra da linha do Equipar entre 1024 e 1136 px: "Aceitar a quebra".
+
+**Leitura:** (a) Armadilha: as mandíbulas de perfil (de lado), não vistas de cima. (b) As legendas embaixo dos botões eram só da foto: no jogo
+não há texto, só o nome no leitor de tela e a dica do mouse (`title`), como já é. (c) Alvos: a mira vermelha com só a figura dentro.
+**[I]** "Apenas o ícone de espada, escudo ou torre": a espada sozinha (J), o escudo (Q) e a torre (K), sem o "+" dos bônus e sem a
+estrela do Selvagem. (d) O Roubo (mão ou gancho) ficou sem resposta: pergunta. (e) O Sacrifício "do anime berserker" é o símbolo de uma obra
+existente, com autor e direitos; a regra de arte original do projeto (spec §10.6, `CLAUDE.md`) não deixa copiá-lo: levado a ele, com uma
+figura original no lugar (pergunta).
+
+---
+
 ## 2026-11-30 (5): as tarefas depois dos testes (especiais, selos, jogadas, alvos)
 
 Ele colou quatro tarefas:

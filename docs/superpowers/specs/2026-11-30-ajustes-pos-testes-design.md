@@ -67,6 +67,15 @@ cabe. O script das fotos varre 1024 → 1600 px e acha a largura em que o Desfaz
 hoje e com os quadrados, nos dois estados (destinos e Confirmar largo). A ele vai "quebrava abaixo de X, passa a quebrar abaixo de Y", e
 ele decide se o vão (`gap-4` no celular, `gap-3` no PC) cai para o `--botao-vao`.
 
+## 5b. O escolhido (`decisoes.md` 2026-11-30 (6) e (7))
+
+- Armadilha: as mandíbulas **de perfil** (de lado). Sacrifício: o **cálice** de ouro com uma gota vermelha pequena. Roubo: a **máscara de
+  ladrão** com a espada (para o Ataque) ou o escudo (para a Defesa) embaixo.
+- Alvos: a **mira** vermelha com só a figura dentro: a espada (J), o escudo (Q), a torre (K); sem o "+" e sem a estrela do Selvagem.
+- Selvagem nas jogadas: a estrela no canto. Pôr N K com o número no selo; o Sacrifício do Selvagem com o disco da zona que atinge.
+- A quebra da linha do Equipar entre 1024 e 1136 px é aceita.
+- Nenhuma legenda à vista (as das fotos eram só da foto); o nome no leitor de tela e na dica do mouse.
+
 ## 6. Ordem
 
 1. Fotos das direções de B e C, desenhadas sobre a mesa de verdade (dev server, Playwright), no celular e no PC. Ele escolhe.
