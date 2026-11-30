@@ -605,6 +605,9 @@ export interface OutcomeNames {
 
 /** O nome da Fortaleza para o leitor de tela, na zona dos Q (os 4 Q depois do escudo; decisoes.md 2026-11-24 (10) e (11)). */
 export const FORTRESS_TEXT = 'Fortaleza: a Defesa não perde a carta da frente';
+
+/** A dica do cadeado da carta que fica (regra 8, decisoes.md 2026-11-30 (3)): só o motivo. */
+export const KEPT_TEXT = { EMPTY_DEFENSE: 'Defesa vazia: a carta fica.', NO_ATTACK: 'Sem ataque: a carta fica.' } as const;
 export const END_EYEBROW = 'Fim da partida';
 /** O nome da faixa em que o painel de fim se recolhe. */
 export const END_RESULT_LABEL = 'Resultado da partida';
@@ -821,7 +824,7 @@ export const RULES_SECTIONS: readonly RulesSection[] = [
     items: [
       'ATK = (soma da fileira de Ataque + bônus de quadra) × (1 + número de J).',
       'DEF = (soma da fileira de Defesa + bônus de quadra) × (1 + número de Q).',
-      'O dano é ATK menos DEF, no mínimo 0. Depois, a primeira carta da fileira de Ataque de quem atacou e a primeira da fileira de Defesa de quem defendeu vão para o cemitério.',
+      'O dano é ATK menos DEF, no mínimo 0. Depois, a primeira carta da fileira de Ataque de quem atacou e a primeira da fileira de Defesa de quem defendeu vão para o cemitério. Contra a fileira de Defesa vazia, a do Ataque fica; e quem encerra o turno sem atacar (Ataque vazio) não tira a da Defesa do oponente.',
       'Se o ataque causaria dano e o alvo tem K na Guarda, 1 K absorve todo o dano e quebra.',
     ],
   },

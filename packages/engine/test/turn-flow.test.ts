@@ -78,7 +78,19 @@ describe('ataque e janela de reação', () => {
     expect(r.events.map((e) => e.type)).not.toContain('CardsRemovedFromRow');
     expect(values(player(r.state, P2).defenseRow)).toEqual([5, 8]);
     expect(values(player(r.state, P1).defenseRow)).toEqual([9, 9, 9]);
+    // O aviso da carta que fica (decisoes.md 2026-11-30 (1)): a frente da Defesa do oponente.
+    expect(r.events).toContainEqual({ type: 'RowCardKept', player: P2, row: 'DEF', card: expect.objectContaining({ value: 5 }), reason: 'NO_ATTACK' });
     expect(player(r.state, P2).hp).toBe(player(s, P2).hp);
+  });
+
+  it('Encerrar turno com a Defesa do oponente vazia: nenhum RowCardKept', () => {
+    const r = act(setup({ p2: { attack: [4] } }), P1, { type: 'END_TURN' });
+    expect(r.events.map((e) => e.type)).not.toContain('RowCardKept');
+  });
+
+  it('tempo esgotado com o Ataque vazio: o mesmo aviso do Encerrar turno', () => {
+    const r = act(setup({ p2: { defense: [7] } }), 'system', { type: 'TIMEOUT' });
+    expect(r.events).toContainEqual(expect.objectContaining({ type: 'RowCardKept', player: P2, row: 'DEF', reason: 'NO_ATTACK' }));
   });
 });
 

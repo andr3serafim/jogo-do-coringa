@@ -5,35 +5,34 @@
     "winner": "p1",
     "reason": "HP"
   },
-  "rounds": 25,
+  "rounds": 23,
   "finalHp": {
-    "p1": 197,
-    "p2": -110
+    "p1": 344,
+    "p2": -37
   },
   "events": {
     "AbsoluteAttack": 1,
-    "AttackDeclared": 23,
+    "AttackDeclared": 22,
     "BuffPlayed": 8,
-    "BuffRemoved": 1,
-    "CardsDealt": 24,
-    "CardsPlaced": 26,
-    "CardsRemovedFromRow": 44,
+    "CardsDealt": 22,
+    "CardsPlaced": 24,
+    "CardsRemovedFromRow": 40,
     "CardStolen": 9,
-    "DamageDealt": 23,
-    "DeckReshuffled": 1,
-    "EquipSubmitted": 26,
+    "DamageDealt": 22,
+    "EquipSubmitted": 24,
     "GameOver": 1,
     "GuardBroken": 5,
     "GuardPlayed": 6,
     "Healed": 12,
-    "InitiativeDecided": 11,
-    "OrderChosen": 12,
-    "ReactionWindowClosed": 29,
-    "ReactionWindowOpened": 29,
-    "RoundStarted": 24,
+    "InitiativeDecided": 10,
+    "OrderChosen": 11,
+    "ReactionWindowClosed": 28,
+    "ReactionWindowOpened": 28,
+    "RoundStarted": 22,
+    "RowCardKept": 1,
     "Sacrificed": 4,
     "StealDamage": 9,
     "TrapUsed": 1,
-    "TurnStarted": 23
+    "TurnStarted": 22
   }
 }

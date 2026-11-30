@@ -26,6 +26,9 @@ const RULES_DIGESTS: Record<number, string> = {
   // quadra), e o K não o anula; os bots avaliam o Roubo pela conta nova. Os commits seguintes da mesma branch trocam só este digest.
   6: '33a8ef357f7400f64d052697c20d13b0752dacb9eca51134251ef3dcbb680faa',
   7: '96b8a308f7188e993b4e5140dc2c82c34cc607caf770305651e03d36dbf4654f',
+  // 8 (decisoes.md 2026-11-30 (1) e (2)): a carta da frente do Ataque fica contra a Defesa vazia (também no Reflect), e o evento
+  // `RowCardKept` avisa as duas cartas que ficam. Os commits seguintes da mesma branch trocam só este digest.
+  8: 'a5cf12cf8a28d0f743964ee708434bc76156ac8e6678dde8eb6e651ffb726a73',
 };
 
 const GOLDEN_DIR = new URL('./__snapshots__/golden/', import.meta.url);

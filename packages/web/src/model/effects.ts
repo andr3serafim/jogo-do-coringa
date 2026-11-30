@@ -171,6 +171,16 @@ export function desolationShown(beats: readonly Beat[], index: number, key: stri
 }
 
 /**
+ * O cadeado da carta que fica (regra 8, decisoes.md 2026-11-30 (3)) na batida `index`: sem cadeado guardado, nada; com a batida do
+ * `RowCardKept` dela nesta linha do tempo, só a partir dela; sem, já estava (o de antes).
+ */
+export function keptShown(beats: readonly Beat[], index: number, cardId: string, stored: boolean): boolean {
+  if (!stored) return false;
+  const kept = beats.findLastIndex((beat) => beat.event.type === 'RowCardKept' && beat.event.card.id === cardId);
+  return kept < 0 || index >= kept;
+}
+
+/**
  * O retrato do perdedor rachado na batida `index` (`decisoes.md` 2026-11-07 (3), B2: toda derrota pela vida racha, como a Exódia). A
  * batida fatal é a da Exódia ou a do golpe final: antes dela, inteiro; nela, a partir do instante dela (`cracked`: o `crackAt` da Exódia,
  * o impacto do golpe final; no `catchUp`, sem cena, na hora); depois dela, rachado. Sem batida fatal (o Ataque Absoluto e o Reflect que

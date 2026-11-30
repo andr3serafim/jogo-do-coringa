@@ -365,7 +365,8 @@ describe('LocalRoom', () => {
   });
 
   it('o K do jogador abre a janela do Bot, que responde sem esperar momento: o jogador não vê o momento das próprias jogadas', async () => {
-    const { room, timers, events } = setup('treino-1');
+    // Semente trocada na regra 8 (2026-11-30): na treino-1 a situação deixou de acontecer.
+    const { room, timers, events } = setup('treino-2');
     room.connect();
     let checked = 0;
     for (let i = 0; i < 4000 && room.room?.status !== 'FINISHED'; i++) {

@@ -427,7 +427,7 @@ A união `GameEvent` de `types.ts`, base para animações e histórico. Cada aç
 - **Janela de reação:** `ReactionWindowOpened`, `ReactionWindowClosed`, `ReflectPlayed` (com o golpe que responde, `against`), `ReflectCanceled` (Reflect contra Reflect).
 - **Roubo e cura (E3):** `CardStolen` (a carta, as duas fileiras e o Ás gasto), `StealDamage` (o valor seco, o dano que saiu e se um K anulou), `Healed` (quanto entrou, de onde e a carta que curou).
 - **Devastação (F3):** `DevastationCast` (as 3 cartas, a fileira e o alvo), `RowDevastated` (quem perdeu a fileira, as cartas e se foi refletida), `DevastationCanceled` (Reflect contra Reflect, ou o Reflect contra quem está sob Defesa Absoluta).
-- **Ataque:** `AttackDeclared`, `AbsoluteAttack` (antes de tudo, também contra um Reflect), `ReflectTriggered`, `DamageDealt`, `GuardBroken`, `BuffRemoved`, `CardsRemovedFromRow`, `QuadFormed`, `QuadBroken`.
+- **Ataque:** `AttackDeclared`, `AbsoluteAttack` (antes de tudo, também contra um Reflect), `ReflectTriggered`, `DamageDealt`, `GuardBroken`, `BuffRemoved`, `CardsRemovedFromRow`, `QuadFormed`, `QuadBroken`. `RowCardKept` (regra 8, decisoes.md 2026-11-30 (1)): a frente do Ataque que fica contra a Defesa vazia (`EMPTY_DEFENSE`) e, no fim do turno com o Ataque vazio (Encerrar turno ou tempo esgotado), a frente da Defesa do oponente que fica (`NO_ATTACK`); só aviso, o estado não muda.
 - **Estado da mesa:** `AbsoluteDefenseStarted`, `AbsoluteDefenseEnded`, `InitiativeDecided` (no fim de toda rodada de Ataque: com quem a iniciativa ficou, se mudou de mão e o dano de cada um na rodada).
 - **Fim:** `Exodia`, `GameOver`.
 

@@ -3,6 +3,7 @@ import {
   declareAttack,
   devastate,
   endTurnAction,
+  endTurnWithoutAttack,
   playJ,
   playK,
   playQ,
@@ -16,7 +17,6 @@ import { chooseOrder, handleChooseOrder } from './actions/order.ts';
 import { cancelReflect, closeReaction, pass, reactReflect, reactTrap } from './actions/reaction.ts';
 import { advanceResurrection, passResurrection, resurrectInWindow } from './actions/resurrection.ts';
 import { fail, RuleViolation } from './errors.ts';
-import { endTurn } from './flow.ts';
 import { finishGame, getPlayer, opponentOf } from './state.ts';
 import type { Action, ActionResult, GameEvent, GameState, PlayerId } from './types.ts';
 
@@ -65,7 +65,7 @@ function applySystem(s: GameState, action: Action, ev: GameEvent[]): void {
     case 'ATTACK_MAIN': {
       const p = getPlayer(s, phase.player);
       if (p.attackRow.length > 0) return declareAttack(s, p, ev);
-      return endTurn(s, ev, false);
+      return endTurnWithoutAttack(s, p, ev);
     }
     case 'REACTION':
       return closeReaction(s, ev);

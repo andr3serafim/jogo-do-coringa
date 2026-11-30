@@ -62,11 +62,20 @@ test('treino: três rodadas determinísticas pela interface, sem relógio', asyn
   await axe(page);
   await playUntil(page, async (p) => (await roundNumber(p).catch(() => 0)) >= 4);
   await expect(history(page)).toContainText('Ataque de você: 37 contra 0 → 37 de dano');
+  // A Defesa do Bot estava vazia: o seu 7♠ fica no Ataque (regra 8, decisoes.md 2026-11-30 (1)).
+  await expect(history(page)).toContainText('Defesa vazia: 7♠ de você fica no Ataque');
   // Na vez dele o Bot rouba duas numéricas suas com os A (o dano e a cura do Roubo, E3) e ataca com J e Q.
   await expect(history(page)).toContainText('Bot roubou 9♦ da fileira de Ataque de você com A♠');
-  await expect(history(page)).toContainText('Ataque de Bot: 50 contra 0 → 50 de dano');
-  await expect(history(page)).toContainText('Bot causou mais dano (50 × 37) e segue com a iniciativa');
-  await expect.poll(() => lives(page)).toEqual([433, 480]);
+  await expect(history(page)).toContainText('Ataque de Bot: 34 contra 0 → 34 de dano');
+  await expect(history(page)).toContainText('Defesa vazia: 10♥ de Bot fica no Ataque');
+  await expect(history(page)).toContainText('Você causou mais dano (37 × 34) e ficou com a iniciativa');
+  await expect.poll(() => lives(page)).toEqual([449, 480]);
+  // O cadeado (decisoes.md 2026-11-30 (3)): o 10♥ do Bot ficou no último turno da rodada, então o cadeado segue no Equipar da rodada 4 (até
+  // o fim do turno seguinte); o seu 7♠ ficou no primeiro turno, e o dele já saiu com o fim da rodada.
+  const locks = page.locator('[data-cadeado-fica]');
+  await expect(locks).toHaveCount(1);
+  await expect(locks.first()).toHaveAccessibleName('Defesa vazia: a carta fica.');
+  await expect(page.locator('[data-fileira="p2:ATK"] [data-cadeado-fica="EMPTY_DEFENSE"]')).toHaveCount(1);
 
   guard.expectClean();
 });

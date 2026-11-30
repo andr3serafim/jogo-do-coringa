@@ -164,7 +164,7 @@ export function GameMenu({
 
   return (
     <>
-      <Modal open={open} onClose={onClose} labelledBy={titleId}>
+      <Modal open={open} onClose={onClose} labelledBy={titleId} closeOnBackdrop>
         <div className="flex flex-col gap-3">
           <h2 id={titleId} className="textura font-madeira text-2xl uppercase leading-tight">
             {MENU_LABEL}

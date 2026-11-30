@@ -23,8 +23,10 @@ export const TIMERS = {
  * 4: o Reflect deixou de ficar armado (F2): `reflect` só existe na resposta a ele, e a reação `REFLECT_PLAYED` mudou de dono.
  * 5: a fase `RESURRECTION` e a troca da Ressurreição (ponto 16).
  * 6: a decisão da iniciativa (`lastInitiative`) ganhou a sequência (`streak`; bloco C dos pontos do playtest, ponto 11).
+ * 7: a Defesa Absoluta em duas fases e o Reflect novo (regra 7).
+ * 8: a carta do Ataque que fica contra a Defesa vazia (regra 8, decisoes.md 2026-11-30 (1)): salas abertas no deploy são encerradas.
  */
-export const STATE_SCHEMA = 7;
+export const STATE_SCHEMA = 8;
 
 /** Limites por sala (spec §4, §8). */
 export const ROOM_LIMITS = {

@@ -103,6 +103,8 @@ export interface Anim {
    * só quando a poeira assenta (`settleAt`), e no pulo, na hora.
    */
   desolated(key: string, stored: boolean): boolean;
+  /** O cadeado da carta `cardId` aparece (regra 8). `stored` é o da sessão: parado, vale ele; com a batida dele tocando, a partir dela. */
+  kept(cardId: string, stored: boolean): boolean;
 }
 
 export const IDLE_ANIM: Anim = {
@@ -129,6 +131,7 @@ export const IDLE_ANIM: Anim = {
   defeated: (_player, lost) => lost,
   drained: (_player, lost) => lost,
   desolated: (_key, stored) => stored,
+  kept: (_cardId, stored) => stored,
 };
 
 export const AnimContext = createContext<Anim>(IDLE_ANIM);

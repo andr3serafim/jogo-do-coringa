@@ -6,6 +6,62 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-11-30 (4): o menu da partida fecha ao tocar fora; o sim para o merge do PR #22
+
+Depois de testar, ele escreveu: "ok, tudo certo. antes do merge só faça um ajuste simples e rápido. no jogo, quando o menu é aberto, quero
+que seja possível fechar o modal de menu clicando fora, assim como é feito com o menu do histórico, não limitando apenas a clicar no botão
+fechar. após isso está aprovado e autorizado merge e encerramento da sessão." E pediu a memória consolidada para a próxima sessão.
+
+**Leitura:** o menu da partida (`GameMenu`, um `<dialog>` modal) fecha com o clique ou toque no fundo escuro, fora da moldura, como a gaveta
+do histórico; o botão Fechar e o Esc seguem valendo. **[I]** Só o menu: os outros diálogos (as regras, a confirmação de desistir, o fim de
+partida) ficam como estão. O merge do PR #22 (a regra 8, o cadeado e este ajuste) está autorizado por ele, com `check` e `e2e` verdes, por
+squash. O deploy segue só dele.
+
+---
+
+## 2026-11-30 (3): o aviso é um cadeado pequeno no canto da carta
+
+Diante das fotos das direções (a: carimbo "FICA"; b: cadeado grande no meio; c: a carta que tenta sair e volta), ele escreveu: "um cadeado
+discreto e pequeno canto superior direito da carta. um hover do mouse explica o significado."
+
+**Leitura:** a direção b, mas pequena e discreta, no canto superior direito da carta que fica (nos dois casos, `EMPTY_DEFENSE` e `NO_ATTACK`);
+a dica abre ao passar o mouse e explica. **[I]** Como as outras figuras com dica da mesa (`MarkFigure`, `useMarkTip`), ela abre também no
+foco do teclado e no toque (no celular não há mouse).
+
+Às perguntas seguintes: quanto tempo fica, "Até o fim do turno seguinte (Recomendado)"; o texto da dica, "Mais curto" (só o motivo: "Defesa
+vazia: a carta fica." e "Sem ataque: a carta fica.").
+
+**Leitura:** o cadeado aparece quando a carta fica e some quando o turno seguinte acaba (se ficar de novo, volta). A dica é só o motivo.
+
+---
+
+## 2026-11-30 (2): as perguntas da spec da carta que fica
+
+Às perguntas da spec `2026-11-30-carta-fica-design.md`: P4 (o J do Ataque Absoluto contra a Defesa vazia) "J sai como sempre (Recomendado)";
+P1 (Reflect contra Reflect) "Sem aviso (Recomendado)"; P2 (`PROTOCOL_VERSION` 3) "Sim, subir (Recomendado)"; P3 (linha no histórico) "Sim,
+linha no histórico (Recomendado)".
+
+**Leitura:** contra a Defesa vazia só a numérica fica, e o J gasto do Absoluto sai (11.2 não muda); o choque de Reflects não ganha aviso;
+`PROTOCOL_VERSION` 2 → 3; os dois casos têm linha no histórico. O desenho do aviso segue aberto (fotos de 2 a 3 direções).
+
+---
+
+## 2026-11-30 (1): a carta do Ataque fica contra a Defesa vazia; aviso visual nos dois casos
+
+Ele escreveu: "NOVA REGRA: se fila de defesa estiver sem cartas, a carta da fileira de ataque do oponente não vai pro cemitério após o
+ataque. elemento visual indicando acontecimento. a mesma coisa pra regra já existente do oposto." À pergunta de qual é a regra "do oposto":
+"me refiro a regra que se o player não equipar nenhuma carta no ataque, a carta de defesa do oponente não vai para o cemitério ao término da
+rodada." Com a Defesa vazia e um Reflect: "Fica (Recomendado)". O visual: "Fotos de 2-3 direções (Recomendado)". As salas abertas no deploy:
+"Sim, encerrar (Recomendado)".
+
+**Leitura:** (a) Regra nova (7.4, passo 5): se a Fileira de Defesa de quem defende está vazia quando o ataque se resolve, a carta da frente
+do Ataque de quem atacou **fica**. Vale também no ataque refletido (quem refletiu com a Defesa vazia). (b) O caso "do oposto" já existe (6.4):
+com o Ataque vazio o turno acaba sem ataque, e a carta da frente da Defesa do oponente fica; hoje nada na mesa o diz. (c) Os dois casos ganham
+o mesmo aviso visual na carta que fica; a direção sai de fotos do jogo (2 a 3), e só a escolhida vira código. (d) `RULES_VERSION` 8 e
+`STATE_SCHEMA` 8 (as salas abertas no deploy são encerradas). Spec: `docs/superpowers/specs/2026-11-30-carta-fica-design.md`.
+
+---
+
 ## 2026-11-29 (1): desfazer a arte de "quebrar" e fazer o merge
 
 Ele escreveu: "desfaça as artes criadas para "Quebrar" cartas especiais do oponente. e faça o merge de todas as alterações anteriores desta

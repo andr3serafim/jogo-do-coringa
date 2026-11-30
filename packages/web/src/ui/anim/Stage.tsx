@@ -23,7 +23,7 @@ import { LazyMotion, MotionConfig } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import type { Ribbon } from '../../model/copy.ts';
 import { healRibbon } from '../../model/copy.ts';
-import { bannerRibbon, defeatShown, desolationShown, effectsOf, fieldTarget, finalBlowInfo, insigniaShown, lifeChange, NO_EFFECTS, resurrectionInfo, ribbonText } from '../../model/effects.ts';
+import { bannerRibbon, defeatShown, desolationShown, effectsOf, keptShown, fieldTarget, finalBlowInfo, insigniaShown, lifeChange, NO_EFFECTS, resurrectionInfo, ribbonText } from '../../model/effects.ts';
 import { HEAL_MOTION } from '../../model/heal-motion.ts';
 import { roomNames } from '../../model/history.ts';
 import type { SessionSnapshot } from '../../model/session.ts';
@@ -204,6 +204,10 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, chil
     (key: string, stored: boolean): boolean => (busy && index >= 0 ? desolationShown(run.beats, index, key, stored, settled) : stored),
     [busy, index, run, settled],
   );
+  const kept = useCallback(
+    (cardId: string, stored: boolean): boolean => (busy && index >= 0 ? keptShown(run.beats, index, cardId, stored) : stored),
+    [busy, index, run],
+  );
   // As cartas da fileira devastada vão ao cemitério na hora: quem cai é a cópia da cena (sub-projeto 6 §7.4).
   const fallen = useMemo(
     () => new Set(run.beats.flatMap((b) => (b.event.type === 'RowDevastated' ? b.event.cards.map((card) => card.id) : []))),
@@ -294,6 +298,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, chil
       defeated,
       drained,
       desolated,
+      kept,
     }),
     [
       busy,
@@ -313,6 +318,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, chil
       defeated,
       drained,
       desolated,
+      kept,
       hitLanded,
       drawnScene,
       fallen,

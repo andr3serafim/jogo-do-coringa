@@ -7,15 +7,15 @@
   },
   "rounds": 15,
   "finalHp": {
-    "p1": 335,
-    "p2": -45
+    "p1": 331,
+    "p2": -25
   },
   "events": {
     "AttackDeclared": 14,
     "BuffPlayed": 8,
     "CardsDealt": 14,
     "CardsPlaced": 16,
-    "CardsRemovedFromRow": 24,
+    "CardsRemovedFromRow": 22,
     "CardStolen": 3,
     "DamageDealt": 14,
     "EquipSubmitted": 16,
@@ -28,6 +28,7 @@
     "ReactionWindowClosed": 18,
     "ReactionWindowOpened": 18,
     "RoundStarted": 14,
+    "RowCardKept": 2,
     "Sacrificed": 1,
     "StealDamage": 3,
     "TrapUsed": 2,

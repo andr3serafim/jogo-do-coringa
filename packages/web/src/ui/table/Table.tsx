@@ -191,6 +191,7 @@ function TableView({
     onSeen,
     hintZone,
     desolated: snapshot.desolated,
+    kept: snapshot.kept,
   };
 
   const theirs = room?.seats.find((seat) => seat.playerId !== me);

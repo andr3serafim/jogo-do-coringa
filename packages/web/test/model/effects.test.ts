@@ -10,6 +10,7 @@ import {
   delaysOf,
   desolationShown,
   effectsOf,
+  keptShown,
   fieldTarget,
   finalBlowInfo,
   insigniaShown,
@@ -99,6 +100,30 @@ describe('onde a cena de campo acontece (sub-projeto 6 §7.4)', () => {
   it('sem a Devastação em curso (a cancelada não diz a fileira), ou em outro evento, nada', () => {
     expect(fieldTarget({ type: 'DevastationCanceled', player: 'p1', reason: 'REFLECT_CLASH' }, null, 'p1', 'p2')).toBeNull();
     expect(fieldTarget({ type: 'Exodia', player: 'p1' }, cast, 'p1', 'p2')).toBeNull();
+  });
+});
+
+describe('o cadeado da carta que fica na linha do tempo (regra 8, decisoes.md 2026-11-30 (3))', () => {
+  const kept: GameEvent = { type: 'RowCardKept', player: 'p2', row: 'ATK', card: num('k1'), reason: 'EMPTY_DEFENSE' };
+  const turn: GameEvent = { type: 'TurnStarted', player: 'p1' };
+
+  it('fora da sessão, nada', () => {
+    expect(keptShown(beatsOf(kept), 0, 'k1', false)).toBe(false);
+  });
+
+  it('o cadeado de antes desta linha do tempo: aparece', () => {
+    expect(keptShown(beatsOf(turn), 0, 'k1', true)).toBe(true);
+  });
+
+  it('a batida dele está nesta linha do tempo: aparece nela e depois, nunca antes', () => {
+    const beats = beatsOf(turn, kept, turn);
+    expect(keptShown(beats, 0, 'k1', true)).toBe(false);
+    expect(keptShown(beats, 1, 'k1', true)).toBe(true);
+    expect(keptShown(beats, 2, 'k1', true)).toBe(true);
+  });
+
+  it('o de outra carta não o segura', () => {
+    expect(keptShown(beatsOf(kept, turn), 0, 'outra', true)).toBe(true);
   });
 });
 

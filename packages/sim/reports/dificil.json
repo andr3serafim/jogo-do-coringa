@@ -19,7 +19,8 @@
       "penalty": "BURN"
     },
     "resurrectOnQuad": true,
-    "stealBuffed": true
+    "stealBuffed": true,
+    "keepAttackOnEmptyDefense": true
   },
   "seedPrefix": "dificil",
   "seeds": 100,
@@ -44,46 +45,46 @@
       "easyBlunder": 0.7,
       "hardVsGreedy": {
         "games": 200,
-        "rate": 0.655,
-        "se": 0.033613613313656115,
-        "wins": 131,
-        "losses": 69,
+        "rate": 0.675,
+        "se": 0.03311910324872942,
+        "wins": 135,
+        "losses": 65,
         "unfinished": 0,
         "withInitiative": {
           "games": 100,
-          "rate": 0.68
+          "rate": 0.73
         },
         "withoutInitiative": {
           "games": 100,
-          "rate": 0.63
+          "rate": 0.62
         }
       },
       "greedyVsEasy": {
         "games": 200,
-        "rate": 0.74,
-        "se": 0.031016124838541645,
-        "wins": 148,
-        "losses": 52,
+        "rate": 0.715,
+        "se": 0.03191982142807193,
+        "wins": 143,
+        "losses": 57,
         "unfinished": 0,
         "withInitiative": {
           "games": 100,
-          "rate": 0.8
+          "rate": 0.77
         },
         "withoutInitiative": {
           "games": 100,
-          "rate": 0.68
+          "rate": 0.66
         }
       },
       "timing": {
-        "decisions": 8605,
-        "p50Ms": 75.09100000000035,
-        "p95Ms": 133.54109999997308,
-        "maxMs": 204.27439999999478,
+        "decisions": 8925,
+        "p50Ms": 117.51450000004843,
+        "p95Ms": 255.63430000000517,
+        "maxMs": 550.2175000000279,
         "searching": {
-          "decisions": 6525,
-          "p50Ms": 86.66200000001118,
-          "p95Ms": 138.25339999998687,
-          "maxMs": 204.27439999999478
+          "decisions": 6809,
+          "p50Ms": 143.26900000008754,
+          "p95Ms": 269.28060000005644,
+          "maxMs": 550.2175000000279
         }
       },
       "passes": {
@@ -92,7 +93,7 @@
         "p95": true
       },
       "approved": true,
-      "seconds": 569.8954703
+      "seconds": 1029.91775
     }
   ]
 }

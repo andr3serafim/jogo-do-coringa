@@ -7,7 +7,7 @@ risca aqui e diz no `diario.md`.
 
 - **Playtest online:** um no celular e um no PC, pelo link publicado; cair e voltar; revanche. Incluir Firefox e iOS Safari: a
   CI só tem Chromium, e o `pointerdown` que pula as batidas e o arrasto com o dedo não são cobertos lá.
-- ~~**Primeiro deploy**~~ feito: no ar em `https://jogodocoringa.com.br` desde 2026-11-17 (`diario.md` 2026-11-17 (1)). O plano
+- ~~**Primeiro deploy**~~ feito: no ar em `https://jogodocoringa.com.br` desde 2026-11-17 (`arquivo/diario-2026-11-14-a-2026-11-19.md`, 2026-11-17 (1)). O plano
   Free aceitou o binding `ratelimits`. A conta precisou do subdomínio `workers.dev` (sem ele, o erro 10063).
 - **GitHub (opcional):** proteção da `main`. As branches remotas que sobraram ficam (o autor: "não precisa, ignore-as",
   `decisoes.md` 2026-11-16 (1), item 11).
