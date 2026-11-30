@@ -36,7 +36,7 @@ export function PlayArt({ play, kingCount }: { play: CardPlay; kingCount: number
       {kingCount !== null ? (
         <span
           data-conta-k=""
-          className="absolute bottom-0 right-0 grid size-6 place-items-center rounded-full bg-ouro font-texto text-sm font-extrabold leading-none tabular-nums text-tinta ring-2 ring-tinta pc:size-7 pc:text-base"
+          className="absolute bottom-0.5 right-0.5 grid size-4 place-items-center rounded-full bg-papel font-texto text-[10px] font-bold leading-none tabular-nums text-tinta pc:size-[18px] pc:text-[11px]"
         >
           {kingCount}
         </span>

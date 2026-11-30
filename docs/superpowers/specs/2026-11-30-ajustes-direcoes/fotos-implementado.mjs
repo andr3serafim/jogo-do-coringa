@@ -99,6 +99,8 @@ for (const { name, viewport } of [
       ['especial', 'Sacrifício (Q)', h(PlayArt, { play: play('SACRIFICE:Q'), kingCount: null })],
       ['especial', 'Roubar → Ataque', h(PlayArt, { play: play('STEAL:ATK'), kingCount: null })],
       ['especial', 'Roubar → Defesa', h(PlayArt, { play: play('STEAL:DEF'), kingCount: null })],
+      ['especial', 'Bônus de ataque', h(PlayArt, { play: play('PLAY_J'), kingCount: null })],
+      ['especial', 'Bônus de defesa', h(PlayArt, { play: play('PLAY_Q'), kingCount: null })],
       ['especial', 'Pôr 1 K', h(PlayArt, { play: play('PLAY_K:1'), kingCount: 1 })],
       ['especial', 'Pôr 2 K', h(PlayArt, { play: play('PLAY_K:2'), kingCount: 2 })],
       ['papel', 'alvo J', h(TargetArt, { card: { kind: 'J' }, zone: 'attackBuffs' })],

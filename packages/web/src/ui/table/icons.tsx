@@ -335,7 +335,26 @@ export function DiscardIcon({ className }: ArtProps) {
  * A letra da carta (decisoes.md 2026-11-30 (11)): J, Q, K ou A na fonte das cartas (`--font-madeira`), com o contorno em volta (`paint-order`).
  * É desenho, não texto: a figura toda é `aria-hidden`. `y` é a linha de base; o tamanho é o da caixa de 24.
  */
-function Letter({ ch, x = 12, y, size, fill, stroke }: { ch: string; x?: number; y: number; size: number; fill: string; stroke: string }) {
+function Letter({
+  ch,
+  x = 12,
+  y,
+  size,
+  fill,
+  stroke = 'none',
+  weight = 0.16,
+  font = 'var(--font-madeira)',
+}: {
+  ch: string;
+  x?: number;
+  y: number;
+  size: number;
+  fill: string;
+  stroke?: string;
+  /** A espessura do contorno, em fração do tamanho (0: sem contorno). */
+  weight?: number;
+  font?: string;
+}) {
   return (
     <text
       x={x}
@@ -343,11 +362,11 @@ function Letter({ ch, x = 12, y, size, fill, stroke }: { ch: string; x?: number;
       textAnchor="middle"
       fontSize={size}
       fill={fill}
-      stroke={stroke}
-      strokeWidth={size * 0.16}
+      stroke={weight > 0 ? stroke : 'none'}
+      strokeWidth={size * weight}
       strokeLinejoin="round"
       paintOrder="stroke"
-      style={{ fontFamily: 'var(--font-madeira)' }}
+      style={{ fontFamily: font }}
     >
       {ch}
     </text>
@@ -355,14 +374,14 @@ function Letter({ ch, x = 12, y, size, fill, stroke }: { ch: string; x?: number;
 }
 
 /**
- * A jogada de um J, de uma Q ou de K (a lista "Jogadas", decisoes.md 2026-11-30 (11)): a letra de ouro; nos bônus (J, Q), com o "+" vermelho
- * no canto. Só nos botões novos: as zonas da mesa seguem com a espada, o escudo e a torre.
+ * A jogada de um J, de uma Q ou de K (a lista "Jogadas", decisoes.md 2026-11-30 (11) e (12)): a letra de papel, pequena, na fonte das cartas;
+ * nos bônus (J, Q), com o "^" verde no canto (o que sobe). Só nos botões novos: as zonas da mesa seguem com a espada, o escudo e a torre.
  */
 export function CardLetterIcon({ className, letter, plus = false }: ArtProps & { letter: 'J' | 'Q' | 'K'; plus?: boolean }) {
   return (
     <Art name={`letra-${letter}`} className={className}>
-      <Letter ch={letter} x={plus ? 10.4 : 12} y={20.4} size={21} fill="var(--color-ouro)" stroke="var(--color-tinta)" />
-      {plus ? <Plus /> : null}
+      <Letter ch={letter} x={plus ? 9.8 : 12} y={17} size={14} fill="var(--color-papel)" weight={0} />
+      {plus ? <path data-sobe="" d="M15.4 9.4 18.6 6l3.2 3.4" stroke="var(--color-cura)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /> : null}
     </Art>
   );
 }
@@ -397,39 +416,29 @@ const PENTAGRAM = 'M12 2.6L17.53 19.6L3.06 9.1L20.94 9.1L6.47 19.6Z';
 
 /**
  * O Sacrifício (decisoes.md 2026-11-30 (11)): o pentagrama vermelho, com a letra da carta que ele abate na frente, em ouro: o J (abater um J)
- * ou a Q (abater uma Q). Vale também para o Selvagem ("como J", "como Q"). O vermelho leva o contorno de papel, para valer na face de tinta.
+ * ou a Q (abater uma Q), em papel. Vale também para o Selvagem ("como J", "como Q"). Só o círculo leva o contorno de papel, por fora
+ * (decisoes.md 2026-11-30 (12)); o pentagrama e o lado de dentro, não.
  */
 export function SacrificeIcon({ className, target }: ArtProps & { target: 'J' | 'Q' }) {
   return (
     <Art name={target === 'J' ? 'sacrificio-j' : 'sacrificio-q'} className={className}>
-      <circle cx="12" cy="12" r="10.4" stroke="var(--color-papel)" strokeWidth="2.8" />
-      <path d={PENTAGRAM} stroke="var(--color-papel)" strokeWidth="2.6" strokeLinejoin="round" />
-      <circle cx="12" cy="12" r="10.4" stroke="var(--color-vermelho)" strokeWidth="1.4" />
+      <circle cx="12" cy="12" r="11.2" stroke="var(--color-papel)" strokeWidth="1" />
+      <circle cx="12" cy="12" r="10.2" stroke="var(--color-vermelho)" strokeWidth="1.4" />
       <path d={PENTAGRAM} stroke="var(--color-vermelho)" strokeWidth="1.4" strokeLinejoin="round" />
-      <Letter ch={target} y={17.2} size={14} fill="var(--color-ouro)" stroke="var(--color-tinta)" />
+      <Letter ch={target} y={16.4} size={12} fill="var(--color-papel)" stroke="var(--color-tinta)" weight={0.2} />
     </Art>
   );
 }
 
 /**
- * O Roubo (decisoes.md 2026-11-30 (7) e (11)): a máscara de ladrão, a faixa de tinta com os olhos vazados, e embaixo a letra da fileira para onde
- * a carta vai: o J (o seu Ataque) ou a Q (a sua Defesa).
+ * O Roubo (decisoes.md 2026-11-30 (12)): a palavra "Roubar" e, logo abaixo, a letra da fileira para onde a carta vai, o J (o seu Ataque) ou a Q
+ * (a sua Defesa), em papel. É texto à vista por pedido dele, só neste botão; dentro da figura (`aria-hidden`), o nome acessível segue o mesmo.
  */
 export function StealIcon({ className, row }: ArtProps & { row: 'ATK' | 'DEF' }) {
   return (
     <Art name={row === 'ATK' ? 'roubo-ataque' : 'roubo-defesa'} className={className}>
-      <path d="M1.4 5.4 3.2 7M1 9.2l2.4-.4" stroke="var(--color-papel)" strokeWidth="3" />
-      <path d="M1.4 5.4 3.2 7M1 9.2l2.4-.4" stroke="var(--color-tinta)" strokeWidth="1.6" />
-      <path
-        d="M2.6 5.4C5.4 4.2 8.6 3.8 12 3.8s6.6.4 9.4 1.6v4c-2.4 1.4-5 1.8-7 1.2L12 9l-2.4 1.6c-2 .6-4.6.2-7-1.2Z"
-        fill="var(--color-tinta)"
-        stroke="var(--color-papel)"
-        strokeWidth="1.3"
-        strokeLinejoin="round"
-      />
-      <ellipse cx="7.4" cy="7.2" rx="2.1" ry="1.3" fill="var(--color-papel)" />
-      <ellipse cx="16.6" cy="7.2" rx="2.1" ry="1.3" fill="var(--color-papel)" />
-      <Letter ch={row === 'ATK' ? 'J' : 'Q'} y={22.4} size={11} fill="var(--color-ouro)" stroke="var(--color-tinta)" />
+      <Letter ch="Roubar" y={8.4} size={6.6} fill="var(--color-papel)" weight={0} font="var(--font-texto)" />
+      <Letter ch={row === 'ATK' ? 'J' : 'Q'} y={21} size={12} fill="var(--color-papel)" weight={0} />
     </Art>
   );
 }
