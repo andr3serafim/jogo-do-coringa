@@ -12,8 +12,9 @@ de Ataque de quem atacou **não vai para o cemitério**: fica na frente.
   fica (resposta do autor).
 - **[I]** "Vazia" é contada no passo 5, depois da janela de reação. Nada na janela tira numérica da Defesa (o Ás só mira J, Q e K), então é o
   mesmo que "vazia quando o ataque foi declarado".
-- **[I]** O resto do ataque não muda: o dano, a Guarda, o Reflect, o Ataque Absoluto. **Com 4 J contra a Defesa vazia, o J mais antigo sai
-  do mesmo jeito** (passo 7); só a numérica fica.
+- **[I]** O resto do ataque não muda: o dano, a Guarda, o Reflect.
+- **Com 4 J (Ataque Absoluto) contra a Defesa vazia, o J mais antigo sai?** É regra de jogo: vai ao autor (**P4**). Recomendo **sai**
+  (o passo 7 é outra regra; a nova só fala da numérica).
 - **[I]** Se o golpe acaba a partida (passo 4), nada muda: o resto do ataque já não acontece.
 
 **1.2. A que já existe, "do oposto" (6.4).** Com a Fileira de Ataque vazia, o turno termina sem ataque, e a carta da frente da Defesa do
@@ -49,8 +50,14 @@ a Defesa dele vazia → nenhum evento; o `TIMEOUT` igual ao Encerrar; Reflect ×
 
 ## 3. A web (`packages/web`): o aviso
 
-- **Batida nova** no `classify` (`model/timeline.ts`) para o `RowCardKept`: dentro do teto de decisão (como `move` e `damage`), então
-  **sem folga nova no relógio** do servidor nem do treino. A duração sai da direção escolhida (entre 400 e 700 ms).
+- **Uma marca que vive além da batida, como o carimbo da cura** (escolha técnica). Depois de um ataque ou de um fim de turno quase sempre há
+  uma decisão esperando, e o teto (`DECISION_CAP_MS`, 1 s) encolhe todas as batidas na mesma proporção (`timeline.ts`, passo 2): uma batida
+  de 400 a 700 ms sairia espremida e o aviso poderia nem aparecer. Por isso:
+  - o `RowCardKept` vira uma batida curta comum (`move`, dentro do teto), que só **liga** a marca na carta;
+  - a marca tem a duração própria da direção escolhida (por volta de 1 s) e cai antes com uma cena, o fim da partida, o pulo, o `resync`
+    (no replay: voltar, "Início", a rodada) ou a desmontagem, como o carimbo da cura (`ui/anim/Heal.tsx`);
+  - **sem folga nova no relógio** do servidor (`core/timing.ts`) nem do treino (`model/local-room.ts`), e nada no protocolo além do evento.
+  - A outra saída (batida fora do teto, com a folga no relógio, como o `HEAL_MS`) custa mais e não é preciso.
 - **O desenho:** decidido por **fotos de 2 a 3 direções** no jogo de verdade (resposta do autor); só a escolhida vira código. As que levo:
   - **(a) Carimbo "FICA"** batido sobre a carta que fica, no instante em que a outra sairia, e some.
   - **(b) Cadeado** (figura, sem texto) que fecha sobre a carta e some.
@@ -64,6 +71,12 @@ a Defesa dele vazia → nenhum evento; o `TIMEOUT` igual ao Encerrar; Reflect ×
 - **Som:** nenhum novo. **[I]**
 - Quem mais lê evento na web e precisa do caso novo: `model/table-motion.ts`, `model/sound.ts` (silêncio), `model/effects.ts`,
   `model/marks.ts`. O `never` de cada `switch` mostra onde.
+- **`model/marks.ts` (`ownSpentIds`):** hoje o J que o seu Ataque Absoluto gasta só é reconhecido como "seu" depois do
+  `CardsRemovedFromRow` do seu Ataque (`frontGone`). Contra a Defesa vazia esse evento não sai: o `RowCardKept` `EMPTY_DEFENSE` seu faz o
+  mesmo papel (senão o J gasto acende como "destruído pelo oponente"). Teste junto. (Só se a P4 for "sai".)
+- **Conferido, sem mudança:** o servidor só esconde o `CardsDealt` do oponente (`viewEvents` em `engine/src/view.ts`); o relógio
+  (`core/timing.ts`) só lê o `TurnStarted`. Nenhuma tela da web diz antes do ataque qual carta vai sair (a dica da carta da frente, "a
+  primeira a sair", segue verdadeira).
 
 ## 4. Bots e simulador (`packages/sim`)
 
@@ -90,6 +103,7 @@ tocar). A ajuda do jogo (`model/copy.ts`) onde fala da carta que sai depois do a
   com aviso nas cartas que ficaram?
 - **P2.** `PROTOCOL_VERSION` 3 (a aba velha recarrega uma vez no deploy): **sim** (recomendo) ou não?
 - **P3.** Linha no histórico para os dois casos: **sim** (recomendo) ou só o aviso na mesa?
+- **P4.** Ataque Absoluto (4 J) contra a Defesa vazia: a numérica fica; o J mais antigo **sai como sempre** (recomendo) ou **fica também**?
 - **Depois da spec:** as fotos das direções (a), (b) e (c).
 
 ## 8. Ordem do trabalho
