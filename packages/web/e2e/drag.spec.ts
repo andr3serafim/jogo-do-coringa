@@ -351,8 +351,14 @@ test.describe('celular: o dedo (eventos de toque pelo CDP)', () => {
     }
   }
 
+  // Com os botões de jogada quadrados (decisoes.md 2026-11-28 (5)) a barra de baixo encolheu, e a 390 × 844 os campos cabem inteiros e não rolam.
+  // O que estes dois testes provam (a rolagem dos campos com o dedo fora das cartas, e o arrasto sem rolar) precisa de campos que rolam: um
+  // celular mais baixo, como o dos que têm barra de endereço.
+  const SHORT_PHONE = { width: 390, height: 640 } as const;
+
   test('a carta arrastável tem touch-action: none e o resto da mesa, auto; o dedo fora das cartas rola os campos', async ({ page }) => {
     const guard = failOnConsoleErrors(page);
+    await page.setViewportSize(SHORT_PHONE);
     await toMainPhase(page);
     expect(await css(handCard(page, K), 'touchAction')).toBe('none');
     expect(await page.locator('[data-campos]').evaluate((fields) => getComputedStyle(fields).touchAction)).toBe('auto');
@@ -374,6 +380,7 @@ test.describe('celular: o dedo (eventos de toque pelo CDP)', () => {
 
   test('arrastar o K com o dedo até a Guarda: a página e os campos não rolam durante o arrasto, e a jogada sai', async ({ page }) => {
     const guard = failOnConsoleErrors(page);
+    await page.setViewportSize(SHORT_PHONE);
     await toMainPhase(page);
     const cdp = await touchSession(page);
     // A Guarda fica sob a mão: o dedo fora das cartas rola os campos até ela (o que o jogador faria).

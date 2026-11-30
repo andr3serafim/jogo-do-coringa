@@ -1,81 +1,66 @@
 // Peças de controle que a barra de ação e os painéis das fases (Equipar, ordem, reação) dividem. Desde o bloco D dos pontos do playtest
 // (ponto 5, spec do playtest §6.1) são carimbos de madeira (`.carimbo`, no `styles.css`): borda grossa de tinta, sombra dura da cor da
-// madeira (a barra é de tinta) e, no toque, o carimbo afunda. O pequeno é de papel; os grandes levam o título em tipo de madeira e o grão:
-// ouro (Confirmar e a escolha principal), papel (Passar, Encerrar turno) e vermelho, só o Atacar. Alvo de toque ≥ 44 px (spec §3.2).
+// madeira (a barra é de tinta) e, no toque, o carimbo afunda. O pequeno é de papel, com texto (alvos e opções de jogada); os botões de jogada
+// são quadrados só com a figura, todos do mesmo tamanho (`TileButton`, decisoes.md 2026-11-28 (5)). Alvo de toque ≥ 44 px (spec §3.2).
 import { useId, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import type { Notice } from '../../model/session.ts';
 
 const OFF = 'disabled:cursor-wait disabled:opacity-60';
 
-/** O carimbo pequeno, de papel: jogadas, alvos, destinos, Cancelar. Sem o grão: leva prévias e contas (spec §10.7). */
+/** O carimbo pequeno, de papel: as opções de jogada e os alvos. Sem o grão: leva prévias e contas (spec §10.7). */
 export const SECONDARY = `carimbo carimbo-papel min-h-11 px-3.5 py-1.5 text-left text-[15px] font-bold ${OFF}`;
 
-/** A face do carimbo grande, sem a altura: o grão, o respiro e o título à esquerda. */
-const FACE = `carimbo carimbo-grande justify-center px-3.5 py-1.5 text-left ${OFF}`;
-
-const BIG = `${FACE} min-h-14 pc:min-h-12`;
-
-/** O carimbo principal da fase: ouro, com o título em tipo de madeira. Mais alto que o pequeno e longe da mão. */
-export const PRIMARY = `${BIG} carimbo-ouro`;
-
 /**
- * O tamanho dos botões principais (decisoes.md 2026-11-26 (7), ponto 2): o Atacar, o Encerrar turno, o Confirmar e o Passar, iguais. A altura
- * é a do Atacar com a tira; no PC a largura mínima também. Só o Atacar cresce além dela, quando a prévia é longa.
+ * O botão de jogada (decisoes.md 2026-11-28 (5)): um quadrado só com a figura, sempre do mesmo tamanho (`.carimbo-botao`), empilhado ou em
+ * linha. A cor da face é o que distingue os botões: vermelho (Atacar), tinta (as jogadas especiais), ouro (Confirmar e a escolha principal) e
+ * papel (o resto). O texto não aparece: o nome (e o detalhe, se houver: a prévia do Atacar, o que sai da mão) fica em `span` `sr-only`, que dão
+ * o nome acessível pelo `aria-labelledby` (WCAG 2.5.3: o nome é o mesmo de quando o texto era visível), e na dica do mouse (`title`).
  */
-export const MAIN_SIZE = 'min-h-[68px] pc:min-h-[72px] pc:min-w-[260px]';
+const TILE = `carimbo carimbo-grande carimbo-botao ${OFF}`;
+const TILE_TONE = { ataque: 'carimbo-atacar', especial: 'carimbo-tinta', ouro: 'carimbo-ouro', papel: 'carimbo-papel' } as const;
+export type TileTone = keyof typeof TILE_TONE;
 
-/** O carimbo grande de papel, no tamanho dos principais: Encerrar turno e Passar. */
-export const PAPER_BIG = `${FACE} carimbo-papel ${MAIN_SIZE}`;
+/** O desenho dentro do botão quadrado (cabe nos 58 px de dentro do carimbo do celular e nos 66 px do PC). */
+export const MAIN_ICON = 'size-10 pc:size-11 flex-none';
 
-/** O Atacar: o único vermelho. */
-export const ATTACK = `${FACE} carimbo-atacar ${MAIN_SIZE}`;
-
-/**
- * As jogadas especiais (Devastar, Reflect, Anular o Reflect, Ressuscitar; decisoes.md 2026-11-26 (8), item 4): o retângulo do Atacar, em
- * tinta, com o título em ouro e o detalhe na tira de papel. Só a largura mínima cede: numa linha apertada o título quebra.
- */
-export const SPECIAL = `${FACE} carimbo-tinta min-h-[68px] pc:min-h-[72px]`;
-
-/** O título das jogadas especiais: o tipo de madeira do Atacar, em ouro. */
-// No celular, 20 px: o título cabe numa linha a 360 px ("DEVASTAR O ATAQUE" a 24 px quebrava em duas, e duas especiais empilhadas
-// tiravam da janela dos campos a dica do tutorial num celular de 640 px de altura).
-export const SPECIAL_TITLE = 'font-madeira text-xl uppercase leading-none text-ouro pc:text-[26px]';
-
-export const PRIMARY_TITLE = 'font-madeira text-[19px] uppercase leading-tight pc:text-[22px]';
-
-export const ATTACK_TITLE = 'carimbo-atacar-titulo font-madeira text-2xl uppercase leading-none pc:text-[26px]';
-
-/** A prévia do Atacar numa tira lisa de papel: número de jogo, na fonte de texto e sem o grão (spec §10.7). */
-export const STRIP = 'carimbo-tira font-texto text-xs font-extrabold tabular-nums pc:text-[13px]';
-
-/**
- * O título dos botões principais sem a tira (o Confirmar e o Passar): o tipo de madeira do Atacar. No celular, 2 px menor: a 360 px o Confirmar
- * divide a linha com os dois selos e, com 24 px, empurrava o Recomeçar para fora da tela.
- */
-export const MAIN_TITLE = 'whitespace-nowrap font-madeira text-[22px] uppercase leading-none pc:text-[26px]';
-
-/** O desenho dos botões principais, à esquerda da palavra (o tamanho da espada do Atacar). */
-export const MAIN_ICON = 'size-9 flex-none pc:size-10';
-
-/**
- * O Confirmar e o Passar no retângulo do Atacar (decisoes.md 2026-11-26 (7), ponto 2): o desenho à esquerda e a palavra em tipo de madeira;
- * o Confirmar em ouro, o Passar em papel. O nome acessível é a palavra (o desenho é `aria-hidden`).
- */
-export function MainButton({
+export function TileButton({
   tone,
   icon,
   label,
+  detail,
+  wide = false,
   className = '',
   ...rest
-}: Omit<ComponentPropsWithoutRef<'button'>, 'children'> & { tone: 'ouro' | 'papel'; icon: ReactNode; label: string }) {
+}: Omit<ComponentPropsWithoutRef<'button'>, 'children' | 'title'> & {
+  tone: TileTone;
+  icon: ReactNode;
+  label: string;
+  detail?: string;
+  /** O botão principal da fase: a mesma altura, a largura do vão dos dois destinos do Equipar (decisoes.md 2026-11-28 (6)). */
+  wide?: boolean;
+}) {
+  const labelId = useId();
+  const detailId = useId();
   return (
     <button
       type="button"
-      className={`${tone === 'ouro' ? `${FACE} carimbo-ouro ${MAIN_SIZE}` : PAPER_BIG} flex flex-row items-center gap-2.5 ${className}`}
+      aria-labelledby={detail ? `${labelId} ${detailId}` : labelId}
+      title={detail ? `${label} ${detail}` : label}
+      className={`${TILE} ${TILE_TONE[tone]} ${wide ? 'carimbo-botao-largo' : ''} ${className}`}
       {...rest}
     >
       {icon}
-      <span className={MAIN_TITLE}>{label}</span>
+      <span id={labelId} className="sr-only">
+        {label}
+      </span>
+      {detail ? (
+        <>
+          {' '}
+          <span id={detailId} className="sr-only">
+            {detail}
+          </span>
+        </>
+      ) : null}
     </button>
   );
 }
@@ -125,50 +110,35 @@ interface TwoLineProps extends Omit<ComponentPropsWithoutRef<'button'>, 'childre
   detail?: string;
   titleClass?: string;
   detailClass?: string;
-  /** Um desenho à esquerda das duas linhas (escondido do leitor de tela: o nome é o texto). */
-  icon?: ReactNode;
-  /** A segunda linha é a tira de papel do Atacar (`data-tira`). */
-  strip?: boolean;
 }
 
 /**
- * Botão de duas linhas. O nome é o título e a segunda linha, juntos (`aria-labelledby` nos dois): o axe (WCAG 2.5.3, rótulo no
- * nome) exige que o texto visível do botão seja trecho contínuo do nome, e o texto visível é o das duas linhas. O espaço entre
- * os dois `span` separa as palavras do texto visível ("Atacar 27 × 3 · dano 24", e não "Atacar27 × 3 · dano 24").
+ * Botão de duas linhas (os alvos que quebram uma especial do oponente: sem arte, decisoes.md 2026-11-28 (11)). O nome é o título e a segunda
+ * linha, juntos (`aria-labelledby` nos dois): o axe (WCAG 2.5.3, rótulo no nome) exige que o texto visível do botão seja trecho contínuo do
+ * nome, e o texto visível é o das duas linhas. O espaço entre os dois `span` separa as palavras do texto visível ("Quebrar o K Duda, antes
+ * 27 × 3", e não "…K Duda, antes27 × 3").
  */
-export function TwoLine({ title, detail, titleClass = '', detailClass = '', className = '', icon, strip, ...rest }: TwoLineProps) {
+export function TwoLine({ title, detail, titleClass = '', detailClass = '', className = '', ...rest }: TwoLineProps) {
   const titleId = useId();
   const detailId = useId();
-  const lines = (
-    <>
+  return (
+    <button
+      type="button"
+      aria-labelledby={detail ? `${titleId} ${detailId}` : titleId}
+      className={`flex flex-col items-start ${className}`}
+      {...rest}
+    >
       <span id={titleId} className={titleClass}>
         {title}
       </span>
       {detail ? (
         <>
           {' '}
-          <span id={detailId} data-tira={strip ? '' : undefined} className={detailClass}>
+          <span id={detailId} className={detailClass}>
             {detail}
           </span>
         </>
       ) : null}
-    </>
-  );
-  return (
-    <button
-      type="button"
-      aria-labelledby={detail ? `${titleId} ${detailId}` : titleId}
-      className={`flex ${icon ? 'flex-row items-center gap-2.5' : 'flex-col items-start'} ${className}`}
-      {...rest}
-    >
-      {icon ? (
-        <>
-          {icon}
-          <span className="flex flex-col items-start">{lines}</span>
-        </>
-      ) : (
-        lines
-      )}
     </button>
   );
 }

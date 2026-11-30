@@ -18,6 +18,8 @@
   --color-cura: #2a7339;
   /* O azul do escudo no destino "Equipar defesa" (decisoes.md 2026-11-27 (2)): só no desenho, nunca em texto. */
   --color-azul: #2f5fb0;
+  /* A prata das lâminas no destino "Equipar ataque" (pedido do autor, 2026-11-28): só no desenho, sempre com o contorno de tinta. */
+  --color-prata: #b7bfc9;
   /* A madeira do carimbo (bloco D do playtest, ponto 5): a sombra dura dos botões, que são de tinta por cima da barra de tinta. */
   --color-madeira: #8a5a2b;
   /*
@@ -79,6 +81,16 @@
     outline: 3px solid var(--color-ouro);
     outline-offset: 0;
     box-shadow: 0 0 0 6px var(--color-tinta);
+  }
+
+  /*
+   * Os painéis de baixo (a barra de ação, o Equipar, a ordem e a Ressurreição) recebem o foco por código quando a vez ou a rodada chega, para o
+   * teclado e o leitor de tela seguirem dali, e não estão na ordem do Tab. Sem o retângulo amarelo em volta do painel inteiro (decisoes.md
+   * 2026-11-28 (8)): os botões e as cartas de dentro seguem com o contorno de sempre.
+   */
+  [data-painel]:focus-visible {
+    outline: none;
+    box-shadow: none;
   }
 
   a {
@@ -1413,67 +1425,55 @@ li[data-joga]::after {
   }
 
   /*
-   * O destino do Equipar (decisoes.md 2026-11-23 (1) e 2026-11-25 (4)): um carimbo quadrado de tamanho fixo, só com a figura. O tamanho não
-   * muda com quantas cartas faltam pôr; o nome inteiro fica no `aria-label`. O Confirmar e o Passar levam a palavra embaixo da figura
-   * (`.carimbo-icone-palavra`): a mesma altura, a largura da palavra.
+   * O botão de jogada (decisoes.md 2026-11-28 (5), que substitui o retângulo com título de 2026-11-26 (7) e (8)): um carimbo quadrado, só com a
+   * figura e sempre do mesmo tamanho, o do destino do Equipar (decisoes.md 2026-11-23 (1) e 2026-11-25 (4)): Atacar, Encerrar turno, Confirmar,
+   * Passar, Cancelar, as especiais e os destinos. O tamanho não muda com o conteúdo nem com o grupo ser empilhado ou em linha; o nome inteiro fica
+   * no `aria-label` (ou no `aria-labelledby`) e na dica do mouse. A cor da face é o que os distingue: vermelho (Atacar), tinta (as especiais),
+   * ouro (Confirmar) e papel (o resto).
+   *
+   * O vão do meio é fixo (decisoes.md 2026-11-28 (6)): a largura dos dois destinos do Equipar e do espaço entre eles (`--botao-largo`). O botão
+   * principal da fase (Confirmar, Atacar, Encerrar turno, Passar: `.carimbo-botao-largo`) preenche esse vão inteiro, com a mesma altura dos
+   * quadrados; e o `.carimbo-vao` guarda esse vão mesmo com um destino só. Assim o Desfazer e o Recomeçar não saem do lugar quando o Equipar
+   * passa dos destinos ao Confirmar.
    */
+  :root {
+    --botao: 64px;
+    --botao-vao: 12px;
+    --botao-largo: calc(var(--botao) * 2 + var(--botao-vao));
+  }
+
+  @media (width >= theme(--breakpoint-pc)) {
+    :root {
+      --botao: 72px;
+    }
+  }
+
+  .carimbo-botao,
   .carimbo-destino {
     display: inline-flex;
+    flex: none;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 1px;
-    width: 56px;
-    height: 56px;
+    width: var(--botao);
+    height: var(--botao);
     padding: 2px;
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    line-height: 1;
-    text-transform: uppercase;
-    white-space: nowrap;
   }
 
-  @media (width >= theme(--breakpoint-pc)) {
-    .carimbo-destino {
-      width: 64px;
-      height: 64px;
-      font-size: 11px;
-    }
+  .carimbo-botao.carimbo-botao-largo,
+  .carimbo-destino.carimbo-botao-largo {
+    width: var(--botao-largo);
   }
 
-  .carimbo-destino.carimbo-icone-palavra {
-    width: auto;
-    min-width: 56px;
-    padding-inline: 10px;
-  }
-
-  @media (width >= theme(--breakpoint-pc)) {
-    .carimbo-destino.carimbo-icone-palavra {
-      min-width: 64px;
-    }
-  }
-
-  /*
-   * Os destinos de fileira com a palavra (decisoes.md 2026-11-27 (2)): o desenho e, embaixo, "Equipar ataque" ou "Equipar defesa" em duas
-   * linhas; a altura cresce com o texto, a largura fica estreita (o grupo dos quatro botões cabe na coluna dos botões).
-   */
-  .carimbo-destino.carimbo-destino-palavra {
-    width: 72px;
-    height: auto;
-    min-height: 56px;
-    padding: 5px 4px 4px;
-    gap: 3px;
-    white-space: normal;
-    text-align: center;
-    line-height: 1.05;
-  }
-
-  @media (width >= theme(--breakpoint-pc)) {
-    .carimbo-destino.carimbo-destino-palavra {
-      width: 76px;
-      min-height: 64px;
-    }
+  /* O vão guarda a largura dos dois destinos; com três (as duas fileiras cheias: trocar o Ataque, trocar a Defesa, descartar) ele cresce. */
+  .carimbo-vao {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: var(--botao-vao);
+    min-width: var(--botao-largo);
   }
 
   /* Enviando (o Equipar): os três pontos pulsam um depois do outro; parados com movimento reduzido. */
@@ -1522,22 +1522,7 @@ li[data-joga]::after {
     box-shadow: 0 0 0 6px var(--color-tinta);
   }
 
-  .carimbo-atacar-titulo {
-    text-shadow: 2px 2px 0 var(--color-tinta);
-    letter-spacing: 0.03em;
-  }
-
-  /* A prévia do Atacar: a tira de papel lisa, por cima do grão. */
-  .carimbo-tira {
-    margin-top: 4px;
-    border: 2px solid var(--color-tinta);
-    background: var(--color-papel);
-    padding: 1px 6px;
-    color: var(--color-tinta);
-    line-height: 1.25;
-  }
-
-  /* O Ataque Absoluto armado: a borda de ouro por dentro (um `::before`: o `outline` e a sombra são do foco), a etiqueta e a faísca. */
+  /* O Ataque Absoluto armado: a borda de ouro por dentro (um `::before`: o `outline` e a sombra são do foco) e a faísca. */
   .carimbo-atacar[data-absoluto] {
     background-image: var(--grao-carimbo), linear-gradient(180deg, var(--color-vermelho), #8e1b13);
     background-size:
@@ -1550,25 +1535,6 @@ li[data-joga]::after {
     position: absolute;
     inset: 2px;
     border: 2px solid var(--color-ouro);
-    pointer-events: none;
-  }
-
-  .carimbo-etiqueta {
-    position: absolute;
-    top: -11px;
-    right: -5px;
-    z-index: 1;
-    border: 2px solid var(--color-tinta);
-    background: var(--color-ouro);
-    padding: 1px 6px;
-    color: var(--color-tinta);
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    line-height: 1.3;
-    text-transform: uppercase;
-    white-space: nowrap;
-    rotate: 5deg;
     pointer-events: none;
   }
 

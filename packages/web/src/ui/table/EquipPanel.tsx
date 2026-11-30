@@ -7,8 +7,9 @@
 // Recomeçar volta ao início, e Confirmar só aparece com todas as cartas posicionadas.
 //
 // Sem texto à vista (decisoes.md 2026-11-25 (3) a (6); spec 2026-11-25-equipar-abertura-niveis §3): os botões são figuras (o nome no
-// `aria-label`), o que era texto é arte (`EquipArt.tsx`) e o texto segue para o leitor de tela (`sr-only`). Os destinos de fileira voltam a
-// ter a palavra ("Equipar ataque", "Equipar defesa") sob o desenho, com a espada vermelha e o escudo azul (decisoes.md 2026-11-27 (2)). No
+// `aria-label`), o que era texto é arte (`EquipArt.tsx`) e o texto segue para o leitor de tela (`sr-only`). Os destinos de fileira tiveram a
+// palavra ("Equipar ataque", "Equipar defesa") sob o desenho (decisoes.md 2026-11-27 (2)) e a perderam de novo (2026-11-28 (5)): seguem a
+// espada de prata e o escudo azul, do mesmo tamanho de todos os botões de jogada (o Confirmar, o Atacar, as especiais). No
 // celular, sempre duas linhas (as cartas em cima, os botões embaixo). No PC, as duas últimas das três colunas da faixa de baixo (35 | 35 | 30):
 // as cartas centradas na do meio, os botões (Desfazer, os destinos, Recomeçar, colados) centrados na dos botões, parados quando as cartas saem.
 //
@@ -41,7 +42,7 @@ import type { Notice, SessionSnapshot } from '../../model/session.ts';
 import { useAnim } from '../anim/context.ts';
 import { useDealIn } from '../anim/useDealIn.ts';
 import { Card } from '../cards/Card.tsx';
-import { MAIN_ICON, MainButton, ResetIcon, Seal, UndoIcon } from './controls.tsx';
+import { MAIN_ICON, ResetIcon, Seal, TileButton, UndoIcon } from './controls.tsx';
 import { DragGhost } from './DragGhost.tsx';
 import { ConfirmedArt, MiniCard, NoCardsArt, QuadBadge, RejectedNotice, SendingDots } from './EquipArt.tsx';
 import { SELECTED_FRONT } from './Hand.tsx';
@@ -72,10 +73,11 @@ export interface EquipPanelProps {
 }
 
 /** A figura do destino (decisoes.md 2026-11-01 (1) e 2026-11-23 (1)): a fileira; na troca, a fileira com o disco da troca; o descarte, a lápide. */
-function DestinationIcon({ destination }: { destination: Destination }) {
-  const figure = 'size-8 pc:size-9';
+function DestinationIcon({ destination, compact }: { destination: Destination; compact: boolean }) {
+  // Com a carta que sai embaixo (a troca), a figura encolhe para as duas caberem no quadrado (decisoes.md 2026-11-28 (5)).
+  const figure = compact ? 'size-8 pc:size-9' : MAIN_ICON;
   if (destination === 'DISCARD') return <DiscardIcon className={figure} />;
-  // Nos destinos com a palavra, o desenho leva a cor marcada: a espada vermelha, o escudo azul (decisoes.md 2026-11-27 (2)).
+  // Nos destinos de fileira, o desenho leva a cor marcada: a espada de prata, o escudo azul (decisoes.md 2026-11-27 (2); a prata, 2026-11-28).
   if (destination === 'ATK') return <AttackIcon className={figure} marked />;
   if (destination === 'DEF') return <DefenseIcon className={figure} marked />;
   const row = destination === 'REPLACE_LAST_ATK' ? <AttackIcon className={figure} /> : <DefenseIcon className={figure} />;
@@ -94,19 +96,20 @@ function leavingCard(view: PlayerView, chosen: EquipPick[], destination: Destina
   return (destination === 'REPLACE_LAST_ATK' ? board.attackRow : board.defenseRow).at(-1);
 }
 
-/** A palavra dos destinos de fileira (decisoes.md 2026-11-27 (2)); a troca e o descarte seguem só com a figura. */
+/** O nome dos destinos de fileira (decisoes.md 2026-11-27 (2)): só para o leitor de tela, a palavra saiu da vista (2026-11-28 (5)). */
 const DESTINATION_WORD: Partial<Record<Destination, string>> = { ATK: EQUIP_ATTACK_LABEL, DEF: EQUIP_DEFENSE_LABEL };
 
 /**
  * Um destino do Equipar (decisoes.md 2026-11-23 (1) e 2026-11-25 (4)): um carimbo de papel com a figura (na troca, a carta que sai, pequena, no
- * canto). Os de fileira levam a palavra embaixo, e ela é o nome do botão (WCAG 2.5.3); os outros, só a figura, com o nome inteiro no
- * `aria-label`. O nome do terminal (com a carta que sai) fica sempre na dica do mouse.
+ * canto), do tamanho de todos os botões de jogada. Sem texto à vista; o nome fica no `aria-label` e o do terminal (com a carta que sai), na
+ * dica do mouse.
  */
 function DestinationStamp({
   view,
   draft,
   destination,
   first,
+  alone,
   disabled,
   onClick,
 }: {
@@ -114,6 +117,8 @@ function DestinationStamp({
   draft: EquipPick[];
   destination: Destination;
   first: boolean;
+  /** É o único destino: ele preenche o vão inteiro entre o Desfazer e o Recomeçar, como o Confirmar (decisoes.md 2026-11-28 (9)). */
+  alone: boolean;
   disabled: boolean;
   onClick: () => void;
 }) {
@@ -125,14 +130,13 @@ function DestinationStamp({
       type="button"
       data-foco={first ? '' : undefined}
       data-destino={destination}
-      aria-label={word ? undefined : label}
+      aria-label={word ?? label}
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className={`carimbo carimbo-papel carimbo-destino ${word ? 'carimbo-destino-palavra' : ''} disabled:cursor-wait disabled:opacity-60`}
+      className={`carimbo carimbo-papel carimbo-destino ${alone ? 'carimbo-botao-largo' : ''} disabled:cursor-wait disabled:opacity-60`}
     >
-      <DestinationIcon destination={destination} />
-      {word ? <span>{word}</span> : null}
+      <DestinationIcon destination={destination} compact={leaving !== undefined} />
       {leaving ? <MiniCard card={leaving} /> : null}
     </button>
   );
@@ -328,29 +332,29 @@ function Choosing({ view, legal, draft, pending, notice, disabled, onChoose, onU
             ))}
           </ul>
         )}
-        {/* No celular, com o Confirmar, a linha toma a largura (o Confirmar se estica entre os selos, como o Atacar). No PC, colados e centrados
-            na coluna dos botões; numa tela estreita demais para o Confirmar entre os selos, a linha quebra. */}
+        {/* O Desfazer e o Recomeçar não saem do lugar (decisoes.md 2026-11-28 (6)): entre eles fica sempre o vão dos dois destinos (`.carimbo-vao`),
+            e o Confirmar o preenche inteiro (`wide`), com a mesma altura. No PC, centrados na coluna dos botões; numa tela estreita demais, a linha quebra. */}
         <div
           data-botoes-principais
-          className={`flex flex-none items-center justify-center pc:col-start-2 pc:w-auto pc:flex-wrap pc:justify-self-center ${complete ? 'w-full gap-1.5 pc:gap-1' : 'gap-4 pc:gap-3'}`}
+          className="flex flex-none items-center justify-center gap-4 pc:col-start-2 pc:w-auto pc:flex-wrap pc:justify-self-center pc:gap-3"
         >
           <Seal label={UNDO_LABEL} icon={<UndoIcon />} disabled={disabled || draft.length === 0} onClick={onUndo} />
           {complete ? (
-            <MainButton
+            <TileButton
               tone="ouro"
+              wide
               icon={<ConfirmIcon className={MAIN_ICON} />}
               label={CONFIRM_LABEL}
               data-foco=""
               disabled={disabled}
               onClick={onConfirm}
-              className="flex-1 pc:flex-none"
             />
           ) : (
             <ul
               role="list"
               aria-label="Destinos"
               data-step="destinos"
-              className="flex flex-none list-none items-center justify-center gap-3 p-0"
+              className="carimbo-vao list-none p-0"
             >
               {options.map((destination, i) => (
                 <li key={destination} className="flex-none">
@@ -359,6 +363,7 @@ function Choosing({ view, legal, draft, pending, notice, disabled, onChoose, onU
                     draft={draft}
                     destination={destination}
                     first={i === 0}
+                    alone={options.length === 1}
                     disabled={disabled}
                     onClick={() => onChoose(destination, selected?.id)}
                   />

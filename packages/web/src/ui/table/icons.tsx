@@ -17,7 +17,7 @@ function Art({ name, className = 'size-4', children }: ArtProps & { name: string
   );
 }
 
-/** Uma espada de pé, com a ponta no alto: lâmina de papel (ou vermelha, no destino), guarda e pomo de ouro, punho vermelho. */
+/** Uma espada de pé, com a ponta no alto: lâmina de papel (ou de prata, no destino), guarda e pomo de ouro, punho vermelho. */
 function Sword({ blade = 'var(--color-papel)' }: { blade?: string }) {
   return (
     <>
@@ -36,9 +36,9 @@ function Plus() {
   return <path d="M19 2.5v7M15.5 6h7" stroke="var(--color-vermelho)" strokeWidth="2.4" />;
 }
 
-/** O Ataque: duas espadas cruzadas. Com `marked` (o destino "Equipar ataque", decisoes.md 2026-11-27 (2)), as lâminas são vermelhas. */
+/** O Ataque: duas espadas cruzadas. Com `marked` (o destino "Equipar ataque", decisoes.md 2026-11-27 (2)), as lâminas são de prata (2026-11-28). */
 export function AttackIcon({ className, marked = false }: ArtProps & { marked?: boolean }) {
-  const blade = marked ? 'var(--color-vermelho)' : undefined;
+  const blade = marked ? 'var(--color-prata)' : undefined;
   return (
     <Art name="ataque" className={className}>
       {/* As lâminas se cruzam no terço de cima, longe das guardas; o par desce até o meio da caixa. */}
@@ -220,6 +220,33 @@ export function ConfirmIcon({ className }: ArtProps) {
     <Art name="confirmar" className={className}>
       <path d="M3.6 12.6 9.4 18.4 20.6 5.8" stroke="var(--color-papel)" strokeWidth="6.4" strokeLinejoin="round" />
       <path d="M3.6 12.6 9.4 18.4 20.6 5.8" stroke="var(--color-tinta)" strokeWidth="3.6" strokeLinejoin="round" />
+    </Art>
+  );
+}
+
+/** O Encerrar turno (decisoes.md 2026-11-28 (5)): a ampulheta de tinta com contorno de papel e a areia de ouro, o tempo que acaba. */
+export function EndTurnIcon({ className }: ArtProps) {
+  return (
+    <Art name="encerrar-turno" className={className}>
+      <path
+        d="M6.4 3v3.6c0 3 3.7 4.2 5.6 5.4-1.9 1.2-5.6 2.4-5.6 5.4V21h11.2v-3.6c0-3-3.7-4.2-5.6-5.4 1.9-1.2 5.6-2.4 5.6-5.4V3Z"
+        fill="var(--color-tinta)"
+        stroke="var(--color-papel)"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+      <path d="M4.2 2.8h15.6M4.2 21.2h15.6" stroke="var(--color-tinta)" strokeWidth="2.6" />
+      <path d="M8.6 19.6c1-2 2.2-2.8 3.4-3.4 1.2.6 2.4 1.4 3.4 3.4Z" fill="var(--color-ouro)" />
+    </Art>
+  );
+}
+
+/** O Cancelar (decisoes.md 2026-11-28 (5)): o X de tinta, grosso, com contorno de papel, como o visto do Confirmar. */
+export function CancelIcon({ className }: ArtProps) {
+  return (
+    <Art name="cancelar" className={className}>
+      <path d="M5 5l14 14M19 5 5 19" stroke="var(--color-papel)" strokeWidth="6.4" strokeLinecap="square" />
+      <path d="M5 5l14 14M19 5 5 19" stroke="var(--color-tinta)" strokeWidth="3.6" strokeLinecap="square" />
     </Art>
   );
 }

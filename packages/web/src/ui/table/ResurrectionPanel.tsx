@@ -10,7 +10,8 @@ import {
   resurrectionWaitingText,
 } from '../../model/resurrection-copy.ts';
 import type { Notice } from '../../model/session.ts';
-import { MAIN_ICON, NoticeLine, SECONDARY, SPECIAL, SPECIAL_TITLE, TwoLine } from './controls.tsx';
+import { MAIN_ICON, NoticeLine, TileButton } from './controls.tsx';
+import { PassSkipIcon } from './icons.tsx';
 import type { TableNames } from './labels.ts';
 import { ResurrectIcon } from './ResurrectIcon.tsx';
 
@@ -53,18 +54,9 @@ export function ResurrectionPanel({ names, deciding, disabled, notice, onResurre
       </div>
       {/* No PC, o texto centrado na coluna do meio e os botões na dos botões (decisoes.md 2026-11-27 (2)); o aviso fica sob o texto. */}
       <div data-botoes-principais className="flex flex-wrap gap-2 pc:col-start-2 pc:row-start-1 pc:justify-center pc:justify-self-center">
-        <TwoLine
-          title={RESURRECT_LABEL}
-          titleClass={SPECIAL_TITLE}
-          icon={<ResurrectIcon className={MAIN_ICON} />}
-          disabled={disabled}
-          onClick={onResurrect}
-          // A tinta das jogadas especiais (decisoes.md 2026-11-27 (1)); o Guardar segue o pequeno de papel.
-          className={`${SPECIAL} flex-1 pc:flex-none`}
-        />
-        <button type="button" disabled={disabled} onClick={onKeep} className={`${SECONDARY} min-h-14 pc:min-h-12`}>
-          {KEEP_RESURRECTION_LABEL}
-        </button>
+        {/* Só a figura (decisoes.md 2026-11-28 (5)): a lápide em tinta das jogadas especiais; o Guardar, o pular de papel. */}
+        <TileButton tone="especial" label={RESURRECT_LABEL} icon={<ResurrectIcon className={MAIN_ICON} />} disabled={disabled} onClick={onResurrect} />
+        <TileButton tone="papel" label={KEEP_RESURRECTION_LABEL} icon={<PassSkipIcon className={MAIN_ICON} />} disabled={disabled} onClick={onKeep} />
       </div>
       <NoticeLine notice={notice} />
     </section>

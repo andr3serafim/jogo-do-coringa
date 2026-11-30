@@ -5,7 +5,7 @@
 import type { AttackPreview, GameEvent, PlayerView } from '@coringa/engine';
 import { attackDeclaredText, devastationCastText, guardPlayedText, PASS_LABEL, reflectPlayedText } from '../../model/copy.ts';
 import { livesOf } from '../../model/preview.ts';
-import { MAIN_ICON, MainButton } from './controls.tsx';
+import { MAIN_ICON, TileButton } from './controls.tsx';
 import { PassSkipIcon } from './icons.tsx';
 import type { TableNames } from './labels.ts';
 
@@ -41,25 +41,17 @@ export function ReactionNotice({ view, names, threat, events }: ReactionNoticePr
           ? devastationCastText(opponent, phase.devastation.row)
           : reflectPlayedText(opponent);
   return (
-    <p data-gatilho data-numero className="border-l-4 border-ouro pl-2 font-texto text-sm font-bold leading-snug tabular-nums">
+    // Só para o leitor de tela (decisoes.md 2026-11-28 (7)): "Duda declarou ataque: 84 contra sua Defesa 46 → seu K absorve" saiu da vista.
+    <p data-gatilho data-numero className="sr-only font-texto tabular-nums">
       {text}
     </p>
   );
 }
 
 /**
- * O Passar da janela: o retângulo de papel do tamanho do Atacar (decisoes.md 2026-11-26 (7), ponto 2), com as setas de pular
- * (2026-11-25 (5)) e a palavra. Fica com os botões principais, presos à direita no PC.
+ * O Passar da janela: o quadrado de papel só com as setas de pular (2026-11-25 (5)), do tamanho de todos os botões de jogada (decisoes.md
+ * 2026-11-28 (5)). Fica com os botões principais, presos à direita no PC.
  */
 export function PassButton({ disabled, onPass }: { disabled: boolean; onPass: () => void }) {
-  return (
-    <MainButton
-      tone="papel"
-      icon={<PassSkipIcon className={MAIN_ICON} />}
-      label={PASS_LABEL}
-      disabled={disabled}
-      onClick={onPass}
-      className="flex-1 pc:flex-none"
-    />
-  );
+  return <TileButton tone="papel" wide icon={<PassSkipIcon className={MAIN_ICON} />} label={PASS_LABEL} disabled={disabled} onClick={onPass} />;
 }

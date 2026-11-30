@@ -1,10 +1,6 @@
 // Uma fileira de até `limit` cartas (spec §3.1): as cartas na ordem (a da frente sai primeiro), as vagas vazias
-// desenhadas até o limite e, ao lado, o total e a conta. Os números vêm do motor: o total de `attackPower` /
-// `defensePower`, a base de `attackBase` / `defenseBase` e as quadras de `quadValues`. A conta "38 × 4" é a base
-// vezes o multiplicador, que sai da divisão do total pela base (nenhuma regra repetida aqui). A divisão é sempre entre
-// números do mesmo quadro: enquanto o total espera e conta na batida do dano, a conta fica a de antes, e só troca quando a
-// contagem acaba. Dividir o total velho pela base nova (o golpe já tirou a carta da frente) inventava um J ou um Q que não
-// estava na mesa (B1).
+// desenhadas até o limite e, ao lado, o total. Os números vêm do motor: o total de `attackPower` / `defensePower` e as
+// quadras de `quadValues`. A conta "38 × 4" (base vezes multiplicador) saiu da interface (pedido do autor, 2026-11-28).
 //
 // A grade usa `minmax(0, var(--card-w))` por coluna: com `limit` cartas a fileira cabe em qualquer largura de
 // celular sem rolar de lado, e as cartas só encolhem se faltar espaço. Nada aqui corta com `overflow: hidden`,
@@ -13,16 +9,8 @@
 // Na sua fileira (`droppable`), o arrasto do Equipar (fatia 5) solta a carta na fileira inteira (um lugar vago) ou na última carta
 // dela (a troca): `data-soltar`, com as chaves de `model/drag.ts`. A zona de dentro só vale quando o motor deixa trocar; sem isso o
 // gesto sobe até a fileira. Na do oponente (`targets`), cada carta é uma zona `carta:<id>`: o A solta ali para roubá-la (E3).
-import {
-  attackBase,
-  attackPower,
-  defenseBase,
-  defensePower,
-  quadValues,
-  type NumCard,
-  type PublicPlayer,
-} from '@coringa/engine';
-import { useEffect, useRef, useState } from 'react';
+import { attackPower, defensePower, quadValues, type NumCard, type PublicPlayer } from '@coringa/engine';
+import { useEffect, useRef } from 'react';
 import { cardDropKey, ROW_DROP } from '../../model/drag.ts';
 import { rowKey } from '../../model/effects.ts';
 import { useAnim } from '../anim/context.ts';
@@ -87,11 +75,6 @@ function LeadFigure({ kind, leading, reduced }: { kind: keyof typeof FIGURE; lea
   );
 }
 
-interface Conta {
-  base: number;
-  multiplier: number;
-}
-
 /**
  * O total que muda: cresce quando sobe no pouso de uma carta (decisoes.md 2026-11-02 (9), ponto 12) e encolhe quando desce. Na subida ele
  * fica em ouro, com contorno de tinta, até `holdMs` depois da última mudança; a descida fica na cor de sempre (2026-11-03 (1) e (2), ponto 18).
@@ -144,15 +127,6 @@ function useTrend(total: number, shown: number, landed: number, busy: boolean, r
   return ref;
 }
 
-/** A conta do mesmo quadro do total mostrado: a de antes enquanto o total espera ou conta, a de agora com a mesa parada. */
-function useShownConta(base: number, total: number): Conta {
-  const { count } = useAnim();
-  const now: Conta = { base, multiplier: base > 0 ? total / base : 0 };
-  const [before, setBefore] = useState(now);
-  if (count === 'idle' && (before.base !== now.base || before.multiplier !== now.multiplier)) setBefore(now);
-  return count === 'idle' ? now : before;
-}
-
 export function Row({ label, kind, side, limit, aim, droppable = false, targets = false }: RowProps) {
   const anim = useAnim();
   const cards: NumCard[] = kind === 'ATK' ? side.attackRow : side.defenseRow;
@@ -161,7 +135,6 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
   const hold = useLandingHold([...cards, ...buffs].map((card) => card.id));
   const counted = hold.pending.size === 0 ? side : withoutCards(side, hold.pending);
   const total = kind === 'ATK' ? attackPower(counted) : defensePower(counted);
-  const base = kind === 'ATK' ? attackBase(counted) : defenseBase(counted);
   const quads = quadValues(kind === 'ATK' ? counted.attackRow : counted.defenseRow);
   const vacancies = Math.max(0, limit - cards.length);
   // O total mostrado espera a batida do dano e conta até o valor do motor.
@@ -170,7 +143,6 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
   useReportTotal(side.id, kind, shownTotal);
   const leading = useLead(side.id, kind);
   const totalRef = useTrend(total, shownTotal, hold.landed, anim.busy, anim.reduced);
-  const conta = useShownConta(base, total);
   const key = rowKey(side.id, kind);
   const lit = anim.fx.rows.has(key);
   const { desolated: desolatedRows } = useTableUi();
@@ -214,8 +186,10 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
           />
         ))}
       </ul>
-      <div className="flex w-[58px] shrink-0 flex-col items-end text-right pc:w-24">
-        <span className="flex items-center gap-0.5 pc:gap-1.5">
+      {/* Tudo alinhado à esquerda: a figura e a quadra partem da mesma vertical em todas as fileiras (a figura tem tamanho fixo), em vez de andar com os dígitos do total. */}
+      <div className="flex w-[58px] shrink-0 flex-col items-start text-left pc:w-24">
+        {/* O medalhão do líder sai 4 px para fora da figura (`-inset-1`): o espaço até o total é maior que isso, para o ouro não encostar no número. */}
+        <span className="flex items-center gap-2 pc:gap-3">
           <LeadFigure kind={kind} leading={leading} reduced={anim.reduced} />
           <span className="sr-only">{CAPTION[kind]}</span>
           <span
@@ -226,11 +200,6 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
             {shownTotal}
           </span>
         </span>
-        {conta.base > 0 ? (
-          <span data-conta className="font-texto text-[11px] font-semibold tabular-nums pc:text-[13px]">
-            {conta.base} × {conta.multiplier}
-          </span>
-        ) : null}
         {quads.length > 0 ? (
           <span
             data-quadra
