@@ -72,7 +72,7 @@ ele decide se o vão (`gap-4` no celular, `gap-3` no PC) cai para o `--botao-vao
 - Armadilha: as mandíbulas **de perfil** (de lado). Sacrifício: o **cálice** de ouro com uma gota vermelha pequena. Roubo: a **máscara de
   ladrão** com a espada (para o Ataque) ou o escudo (para a Defesa) embaixo.
 - Alvos: a **mira** vermelha com só a figura dentro: a espada (J), o escudo (Q), a torre (K); sem o "+" e sem a estrela do Selvagem.
-- Selvagem nas jogadas: a estrela no canto. Pôr N K com o número no selo; o Sacrifício do Selvagem com o disco da zona que atinge.
+- Selvagem nas jogadas: sem marca própria (a estrela saiu, 2026-11-30 (8)). Pôr N K com o número no selo; o Sacrifício do Selvagem com o disco da zona que atinge.
 - A quebra da linha do Equipar entre 1024 e 1136 px é aceita.
 - Nenhuma legenda à vista (as das fotos eram só da foto); o nome no leitor de tela e na dica do mouse.
 

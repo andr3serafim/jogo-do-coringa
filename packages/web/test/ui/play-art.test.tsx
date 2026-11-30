@@ -1,4 +1,4 @@
-// A figura de cada jogada da carta tocada (decisoes.md 2026-11-30 (5) a (7)): a figura pela chave, a estrela do Selvagem, o disco da zona no
+// A figura de cada jogada da carta tocada (decisoes.md 2026-11-30 (5) a (8)): a figura pela chave, sem estrela no Selvagem, o disco da zona no
 // Sacrifício do Selvagem e o número de K só quando há mais de uma opção de K (sem eles, botões diferentes seriam iguais no toque).
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -26,9 +26,9 @@ describe('PlayArt', () => {
     expect(el.textContent).toBe('');
   });
 
-  it('o Selvagem leva a estrela; no Sacrifício, também o disco da zona que atinge', () => {
-    expect(art('PLAY_J', true).querySelector('[data-selvagem]')).not.toBeNull();
-    expect(art('PLAY_J', false).querySelector('[data-selvagem]')).toBeNull();
+  it('o Selvagem não leva estrela; no Sacrifício, leva o disco da zona que atinge', () => {
+    expect(art('PLAY_J', true).querySelector('[data-selvagem]')).toBeNull();
+    expect(art('PLAY_J', true).querySelectorAll('svg')).toHaveLength(1);
     expect(art('SACRIFICE:J', true).querySelector('[data-disco-zona] [data-arte="buff-ataque"]')).not.toBeNull();
     expect(art('SACRIFICE:Q', true).querySelector('[data-disco-zona] [data-arte="buff-defesa"]')).not.toBeNull();
     expect(art('SACRIFICE:Q', false).querySelector('[data-disco-zona]')).toBeNull();

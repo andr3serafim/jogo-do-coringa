@@ -6,6 +6,16 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-11-30 (8): sem a estrela do Selvagem
+
+Vendo as fotos do implementado, ele escreveu: "não quero essa estrela vermelha nas artes das cartas".
+
+**Leitura:** a estrela vermelha do Selvagem sai das figuras das jogadas (substitui 2026-11-30 (6)/(7) neste ponto). **[I]** O disco da zona no
+Sacrifício do Selvagem fica: é ele que separa "como J: Sacrifício" de "como Q: Sacrifício" no toque (escolha "Número e disco" de (6)), e não é
+estrela. Os alvos já não tinham a estrela.
+
+---
+
 ## 2026-11-30 (7): o Sacrifício, o Roubo e a variante das especiais a medir
 
 Avisado de que o símbolo do Berserk é arte de obra existente e não entra (spec §10.6), ele escolheu "Cálice com gota" para o Sacrifício. Para o

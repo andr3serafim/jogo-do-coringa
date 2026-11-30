@@ -15,7 +15,7 @@
     (ou nenhuma).
   - **(2) a (4) feitos** (`d226b35`, `79d06b8`): Desfazer e Recomeçar no quadrado de papel; a lista "Jogadas" em quadrados de tinta com a
     figura (bônus e Guarda de sempre; Armadilha = mandíbulas de prata de perfil; Sacrifício = cálice com a gota; Roubo = máscara de ladrão
-    com a espada ou o escudo); estrela do Selvagem, número de K ("Pôr N K") e disco da zona no Sacrifício do Selvagem; alvos da Armadilha e
+    com a espada ou o escudo); sem estrela no Selvagem (2026-11-30 (8)); número de K ("Pôr N K") e disco da zona no Sacrifício do Selvagem; alvos da Armadilha e
     do Sacrifício = a mira com a espada, o escudo ou a torre. Fotos do implementado em `docs/superpowers/specs/2026-11-30-ajustes-direcoes/`
     (`implementado-*`, fora do git; a "vitrine" renderiza os componentes reais na barra). A quebra da linha do Equipar entre 1024 e 1136 px
     foi aceita. **Próximo passo:** `pnpm check`, push, PR, E2E pela CI; ele testa no jogo. Merge só com o "sim" dele.
