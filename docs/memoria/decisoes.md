@@ -6,6 +6,15 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-11-30 (13): a Armadilha é a Coroa de dentes
+
+Diante do canvas das 5 direções, ele escreveu: "Coroa de dentes só que com a base um pouco menos grossa e os dentes mais afiados."
+
+**Leitura:** o botão da Armadilha é a direção 4: o A grande em ouro e, embaixo, a fileira de dentes de prata sobre a base curva; a base mais fina e os
+dentes mais estreitos e mais altos (pontudos). Substitui a armadilha de frente de (11) e fecha (12)(a).
+
+---
+
 ## 2026-11-30 (12): a Armadilha em 5 direções; pentagrama, letras menores, o "^" verde e o Roubo em texto
 
 Vendo as fotos de (11), ele escreveu:

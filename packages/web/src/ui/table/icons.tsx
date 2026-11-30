@@ -386,27 +386,20 @@ export function CardLetterIcon({ className, letter, plus = false }: ArtProps & {
   );
 }
 
-/** A armadilha de frente (decisoes.md 2026-11-30 (11)): os dentes de trás, menores, e os da frente, maiores, todos em pé. */
-const TRAP_BACK_TEETH =
-  'M4.1 14.27L5.4 10.67L6.7 14.27ZM7.3 13.3L8.6 9.7L9.9 13.3ZM10.7 13L12 9.4L13.3 13ZM14.1 13.3L15.4 9.7L16.7 13.3ZM17.3 14.27L18.6 10.67L19.9 14.27Z';
-const TRAP_FRONT_TEETH = 'M3 19.11L4.6 14.51L6.2 19.11ZM6.4 20.38L8 15.78L9.6 20.38ZM14.4 20.38L16 15.78L17.6 20.38ZM17.8 19.11L19.4 14.51L21 19.11Z';
+/** Os dentes da armadilha: estreitos e altos (afiados), em pé sobre a base curva. */
+const TRAP_TEETH =
+  'M3.35 20.41L4.5 13.21L5.65 20.41ZM6.35 20.85L7.5 13.65L8.65 20.85ZM9.35 21.07L10.5 13.87L11.65 21.07ZM12.35 21.07L13.5 13.87L14.65 21.07ZM15.35 20.85L16.5 13.65L17.65 20.85ZM18.35 20.41L19.5 13.21L20.65 20.41Z';
 
 /**
- * A Armadilha (decisoes.md 2026-11-30 (11), pela referência que ele mandou, em desenho próprio): a armadilha de urso de prata vista de frente,
- * aberta, com os dentes em pé, o prato de ouro no meio e o pino na frente; acima, o A de ouro (o Ás).
+ * A Armadilha (decisoes.md 2026-11-30 (13), a direção "Coroa de dentes"): o A grande em ouro (o Ás) e, embaixo, a fileira de dentes de prata
+ * sobre a base curva e fina da mandíbula.
  */
 export function TrapIcon({ className }: ArtProps) {
   return (
     <Art name="armadilha" className={className}>
-      <Letter ch="A" y={8.6} size={9.6} fill="var(--color-ouro)" stroke="var(--color-tinta)" />
-      <path d="M2.6 17A9.4 4.4 0 0 1 21.4 17" stroke="var(--color-tinta)" strokeWidth="3" />
-      <path d="M2.6 17A9.4 4.4 0 0 1 21.4 17" stroke="var(--color-prata)" strokeWidth="1.6" />
-      <path d={TRAP_BACK_TEETH} fill="var(--color-prata)" stroke="var(--color-tinta)" strokeWidth="0.8" strokeLinejoin="round" />
-      <ellipse cx="12" cy="17" rx="3.2" ry="1.3" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="0.9" />
-      <path d={TRAP_FRONT_TEETH} fill="var(--color-prata)" stroke="var(--color-tinta)" strokeWidth="0.8" strokeLinejoin="round" />
-      <path d="M2.6 17A9.4 4.4 0 0 0 21.4 17" stroke="var(--color-tinta)" strokeWidth="3.8" />
-      <path d="M2.6 17A9.4 4.4 0 0 0 21.4 17" stroke="var(--color-prata)" strokeWidth="2.2" />
-      <circle cx="12" cy="21.4" r="1.7" fill="var(--color-prata)" stroke="var(--color-tinta)" strokeWidth="1" />
+      <Letter ch="A" y={11.6} size={11.6} fill="var(--color-ouro)" stroke="var(--color-tinta)" weight={0.12} />
+      <path d={TRAP_TEETH} fill="var(--color-prata)" stroke="var(--color-tinta)" strokeWidth="0.4" strokeLinejoin="round" />
+      <path d="M3 20.2Q12 22.2 21 20.2" stroke="var(--color-prata)" strokeWidth="1.6" strokeLinecap="round" />
     </Art>
   );
 }
