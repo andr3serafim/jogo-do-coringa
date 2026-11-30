@@ -6,6 +6,17 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-11-30 (2): as perguntas da spec da carta que fica
+
+Às perguntas da spec `2026-11-30-carta-fica-design.md`: P4 (o J do Ataque Absoluto contra a Defesa vazia) "J sai como sempre (Recomendado)";
+P1 (Reflect contra Reflect) "Sem aviso (Recomendado)"; P2 (`PROTOCOL_VERSION` 3) "Sim, subir (Recomendado)"; P3 (linha no histórico) "Sim,
+linha no histórico (Recomendado)".
+
+**Leitura:** contra a Defesa vazia só a numérica fica, e o J gasto do Absoluto sai (11.2 não muda); o choque de Reflects não ganha aviso;
+`PROTOCOL_VERSION` 2 → 3; os dois casos têm linha no histórico. O desenho do aviso segue aberto (fotos de 2 a 3 direções).
+
+---
+
 ## 2026-11-30 (1): a carta do Ataque fica contra a Defesa vazia; aviso visual nos dois casos
 
 Ele escreveu: "NOVA REGRA: se fila de defesa estiver sem cartas, a carta da fileira de ataque do oponente não vai pro cemitério após o

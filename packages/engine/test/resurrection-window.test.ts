@@ -116,12 +116,13 @@ describe('a janela da Ressurreição (ponto 16)', () => {
     expect(r.state.phase).toEqual({ kind: 'ORDER_CHOICE', player: P1 });
   });
 
-  // Os 200 primeiros passos da fixture `exodia-devastacao` do E2E gravada na regra 6, sem a chave (copiados para cá em 2026-11-24: a
-  // partida inteira diverge na regra 7, no passo 272, e a fixture do E2E foi regravada). Têm as quadras na revelação e 5 Ressurreições.
+  // Os 102 primeiros passos da fixture `exodia-devastacao` do E2E gravada na regra 6, sem a chave (copiados para cá em 2026-11-24: a
+  // partida inteira diverge na regra 7, no passo 272; eram 200 passos, e na regra 8, a carta do Ataque que fica contra a Defesa vazia,
+  // ela diverge no 102). Têm 2 quadras na revelação (passos 25 e 86) e 2 Ressurreições.
   it('o replay guardado sem a chave (com quadras na revelação) reproduz, com as Ressurreições dele', () => {
     const replay = JSON.parse(readFileSync(new URL('./fixtures/legacy-no-resurrect-key.json', import.meta.url), 'utf8')) as Replay;
     expect(replay.config.resurrectOnQuad).toBeUndefined();
     const { events } = runReplay(replay);
-    expect(events.filter((event) => event.type === 'Resurrected')).toHaveLength(5);
+    expect(events.filter((event) => event.type === 'Resurrected')).toHaveLength(2);
   });
 });

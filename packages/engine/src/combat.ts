@@ -135,9 +135,15 @@ export function resolveAttack(s: GameState, attackerId: PlayerId, ev: GameEvent[
   }
   if (isGameOver(s)) return;
 
-  const removedAtk = attacker.attackRow.splice(0, 1);
-  toGraveyard(s, removedAtk);
-  ev.push({ type: 'CardsRemovedFromRow', player: attacker.id, row: 'ATK', cards: removedAtk });
+  // Contra a Defesa vazia (também a de quem refletiu), a frente do Ataque fica (decisoes.md 2026-11-30 (1)).
+  const keptAtk = defender.defenseRow.length === 0 ? attacker.attackRow[0] : undefined;
+  if (keptAtk) {
+    ev.push({ type: 'RowCardKept', player: attacker.id, row: 'ATK', card: keptAtk, reason: 'EMPTY_DEFENSE' });
+  } else {
+    const removedAtk = attacker.attackRow.splice(0, 1);
+    toGraveyard(s, removedAtk);
+    ev.push({ type: 'CardsRemovedFromRow', player: attacker.id, row: 'ATK', cards: removedAtk });
+  }
   // Com os 4 Q (no escudo ou depois dele), a frente da Defesa de quem foi atacado, ou de quem refletiu, fica.
   if (!fullDefense(defender, s.config) && defender.defenseRow.length > 0) {
     const removedDef = defender.defenseRow.splice(0, 1);

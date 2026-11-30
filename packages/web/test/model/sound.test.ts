@@ -57,6 +57,7 @@ const SAMPLES: { [T in GameEvent['type']]: Extract<GameEvent, { type: T }> } = {
   GuardBroken: { type: 'GuardBroken', player: 'p2', cards: [face('k1')] },
   BuffRemoved: { type: 'BuffRemoved', player: 'p2', cards: [face('j1', 'J')] },
   CardsRemovedFromRow: { type: 'CardsRemovedFromRow', player: 'p2', row: 'DEF', cards: [num('n9')] },
+  RowCardKept: { type: 'RowCardKept', player: 'p1', row: 'ATK', card: num('n1'), reason: 'EMPTY_DEFENSE' },
   QuadFormed: { type: 'QuadFormed', player: 'p1', quad: { row: 'ATK', value: 7 } },
   QuadBroken: { type: 'QuadBroken', player: 'p1', quad: { row: 'ATK', value: 7 } },
   Resurrected: { type: 'Resurrected', player: 'p1', card: num('n4'), row: 'ATK' },
@@ -102,8 +103,8 @@ describe('o golpe que a cena do Ataque Absoluto absorve (sub-projeto 6 fatia 2)'
 });
 
 describe('cueOf: o mapa batida → pista dos sons', () => {
-  it('a amostra cobre todos os 37 tipos de evento do motor', () => {
-    expect(Object.keys(SAMPLES)).toHaveLength(37);
+  it('a amostra cobre todos os 38 tipos de evento do motor', () => {
+    expect(Object.keys(SAMPLES)).toHaveLength(38);
   });
 
   describe('carta, pouso e compra (sub-projeto 6 §8, fatia 5)', () => {
@@ -281,8 +282,8 @@ describe('cueOf: o mapa batida → pista dos sons', () => {
     ]);
     const silent = (Object.keys(SAMPLES) as GameEvent['type'][]).filter((type) => !SOUNDING.has(type));
 
-    it('a lista dos mudos tem os 13 tipos restantes', () => {
-      expect(silent).toHaveLength(37 - SOUNDING.size);
+    it('a lista dos mudos tem os 14 tipos restantes (a carta que fica, regra 8, é muda)', () => {
+      expect(silent).toHaveLength(38 - SOUNDING.size);
     });
 
     it.each(silent)('%s', (type) => {

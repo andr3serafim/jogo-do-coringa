@@ -1,7 +1,7 @@
 # A carta que fica: Ataque contra Defesa vazia, e o aviso na mesa
 
-> Origem: `docs/memoria/decisoes.md` 2026-11-30 (1). **Rascunho para o autor** (nada aprovado ainda). **[I]** marca leitura minha, que ele
-> não disse com essas palavras.
+> Origem: `docs/memoria/decisoes.md` 2026-11-30 (1); as respostas às perguntas P1 a P4 em 2026-11-30 (2) (todas as recomendadas). O desenho
+> do aviso segue aberto (fotos). **[I]** marca leitura minha, que ele não disse com essas palavras.
 
 ## 1. As regras
 

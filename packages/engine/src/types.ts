@@ -286,6 +286,11 @@ export type GameEvent =
   | { type: 'GuardBroken'; player: PlayerId; cards: SpecialCard[] }
   | { type: 'BuffRemoved'; player: PlayerId; cards: SpecialCard[] }
   | { type: 'CardsRemovedFromRow'; player: PlayerId; row: RowName; cards: NumCard[] }
+  /**
+   * A carta da frente que fica (decisoes.md 2026-11-30 (1)): `EMPTY_DEFENSE`, a do Ataque de quem atacou a Defesa vazia; `NO_ATTACK`, a
+   * da Defesa do oponente quando o turno acaba com o Ataque vazio. Só o aviso: o estado não muda.
+   */
+  | { type: 'RowCardKept'; player: PlayerId; row: RowName; card: NumCard; reason: 'EMPTY_DEFENSE' | 'NO_ATTACK' }
   | { type: 'QuadFormed'; player: PlayerId; quad: Quad }
   | { type: 'QuadBroken'; player: PlayerId; quad: Quad }
   | { type: 'Resurrected'; player: PlayerId; card: NumCard; row: RowName }

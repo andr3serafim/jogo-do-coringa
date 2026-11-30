@@ -202,8 +202,11 @@ function classify(event: GameEvent): Classified {
     case 'QuadBroken':
     case 'GameOver':
       return plain('banner');
+    // A carta que fica (`RowCardKept`, regra 8): sem batida por ora; o aviso na mesa espera a direção escolhida pelo autor (decisoes.md
+    // 2026-11-30 (1)).
     case 'EquipSubmitted':
     case 'ReactionWindowClosed':
+    case 'RowCardKept':
       return plain('quiet');
     case 'DamageDealt':
       return plain('damage');

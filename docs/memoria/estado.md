@@ -8,9 +8,12 @@
 
 - **Em curso (branch `feat/carta-fica`, conta desta sessão, 2026-11-30):** regra nova (a carta da frente do Ataque fica quando a Defesa de
   quem defende está vazia) e o aviso visual dela e do caso "do oposto" (Ataque vazio → a frente da Defesa do oponente fica). Decisão:
-  `decisoes.md` 2026-11-30 (1). Spec em **rascunho**: `docs/superpowers/specs/2026-11-30-carta-fica-design.md` (nada aprovado).
-- **Próximo passo:** fechar os pontos do advisor na spec (o teto de decisão e o aviso; a prévia da web que diz qual carta sai; o filtro de
-  eventos do servidor) e levar P1 a P4 ao autor numa rodada só. Implementação só depois do "aprovo".
+  `decisoes.md` 2026-11-30 (1) e (2) (P1 a P4 respondidas, todas as recomendadas). Spec: `docs/superpowers/specs/2026-11-30-carta-fica-design.md`.
+- **Feito:** o motor (`RowCardKept`, `resolveAttack`, `endTurnWithoutAttack` no Encerrar e no `TIMEOUT`), testes, golden regravado,
+  `RULES_VERSION` 8, `STATE_SCHEMA` 8, `PROTOCOL_VERSION` 3, a linha do histórico (`sim/play/text.ts`). Na web o evento é `quiet` por ora
+  (sem aviso visual até a escolha das fotos). A fixture legada `legacy-no-resurrect-key.json` cortada em 102 passos (diverge no 102).
+- **Próximo passo:** `pnpm check` inteiro; `marks.ts` (o J do Absoluto contra a Defesa vazia); as fixtures do E2E no motor novo; o portão do
+  Difícil (`pnpm sim:dificil --recomecar`) e a calibração; as regras escritas e a ajuda; **as fotos das direções (a), (b), (c) para o autor**.
 - **Antes desta branch:** nada em curso. A `main` tem o PR #20 (`9e1cd54`); merge só com o "sim" dele.
 - **Do bloco anterior:** Os botões de jogada só com ícone, as fileiras alinhadas e o menos texto na mesa (`decisoes.md` 2026-11-28 (1) a (10) e
   2026-11-29 (1); o diário 2026-11-28 / 29) estão na `main` pelo PR #20 (`9e1cd54`), por squash, com `check` e `e2e` verdes. O merge foi pedido e

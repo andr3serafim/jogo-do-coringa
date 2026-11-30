@@ -37,6 +37,7 @@
     "ReflectTriggered": 1,
     "Resurrected": 10,
     "RoundStarted": 50,
+    "RowCardKept": 4,
     "Sacrificed": 4,
     "StealDamage": 18,
     "TrapUsed": 9,

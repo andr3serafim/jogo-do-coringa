@@ -148,6 +148,8 @@ describe('Reflect contra Reflect (F2)', () => {
     expect(r.events).toContainEqual({ type: 'ReflectCanceled', player: P2, owner: P1 });
     expect(r.events.map((e) => e.type)).not.toContain('ReflectTriggered');
     expect(r.events.map((e) => e.type)).not.toContain('DamageDealt');
+    // Sem o aviso da carta que fica (decisoes.md 2026-11-30 (2), P1): a cena do choque já explica.
+    expect(r.events.map((e) => e.type)).not.toContain('RowCardKept');
     expect(r.state.graveyard).toHaveLength(6);
     expect(player(r.state, P1).reflect).toBeNull();
     expect([player(r.state, P1).hp, player(r.state, P2).hp]).toEqual([100, 100]);

@@ -39,6 +39,17 @@ export function declareAttack(s: GameState, p: PlayerState, ev: GameEvent[]): vo
 
 export function endTurnAction(s: GameState, p: PlayerState, ev: GameEvent[]): void {
   if (p.attackRow.length > 0) fail('ATTACK_ROW_NOT_EMPTY', 'com cartas no Ataque, o turno termina declarando o ataque');
+  endTurnWithoutAttack(s, p, ev);
+}
+
+/**
+ * O turno que acaba com o Ataque vazio (o Encerrar turno e o tempo esgotado): sem ataque, a frente da Defesa do oponente fica, e o
+ * motor avisa (decisoes.md 2026-11-30 (1)). O Reflect contra Reflect não passa por aqui (2026-11-30 (2), P1).
+ */
+export function endTurnWithoutAttack(s: GameState, p: PlayerState, ev: GameEvent[]): void {
+  const opponent = opponentOf(s, p.id);
+  const front = opponent.defenseRow[0];
+  if (front) ev.push({ type: 'RowCardKept', player: opponent.id, row: 'DEF', card: front, reason: 'NO_ATTACK' });
   endTurn(s, ev, false);
 }
 

@@ -59,11 +59,39 @@ describe('resolveAttack', () => {
     expect(graveSummary(s)).toEqual(['K', 10, 10]);
   });
 
-  it('com a Defesa vazia o dano entra cheio e nada sai dela', () => {
-    const s = setup({ p1: { attack: [6] } });
+  it('com a Defesa vazia o dano entra cheio, nada sai dela e a frente do Ataque fica (decisoes.md 2026-11-30 (1))', () => {
+    const s = setup({ p1: { attack: [6, 3] } });
     const ev = attackP1(s);
-    expect(player(s, P2).hp).toBe(94);
-    expect(ev.filter((e) => e.type === 'CardsRemovedFromRow')).toHaveLength(1);
+    expect(player(s, P2).hp).toBe(91);
+    expect(ev.filter((e) => e.type === 'CardsRemovedFromRow')).toHaveLength(0);
+    expect(ev).toContainEqual({ type: 'RowCardKept', player: P1, row: 'ATK', card: expect.objectContaining({ value: 6 }), reason: 'EMPTY_DEFENSE' });
+    expect(values(player(s, P1).attackRow)).toEqual([6, 3]);
+    expect(s.graveyard).toHaveLength(0);
+  });
+
+  it('com 1 carta na Defesa as duas frentes saem, como sempre, e não há RowCardKept', () => {
+    const s = setup({ p1: { attack: [6, 3] }, p2: { defense: [2] } });
+    const ev = attackP1(s);
+    expect(ev.filter((e) => e.type === 'RowCardKept')).toHaveLength(0);
+    expect(values(player(s, P1).attackRow)).toEqual([3]);
+    expect(player(s, P2).defenseRow).toHaveLength(0);
+  });
+
+  it('Ataque Absoluto contra a Defesa vazia: a numérica fica e o J mais antigo sai (decisoes.md 2026-11-30 (2), P4)', () => {
+    const s = setup({ p1: { attack: [5], attackBuffs: ['J', 'J', 'J', 'J'] } });
+    const ev = attackP1(s);
+    expect(values(player(s, P1).attackRow)).toEqual([5]);
+    expect(player(s, P1).attackBuffs).toHaveLength(3);
+    expect(ev).toContainEqual(expect.objectContaining({ type: 'RowCardKept', player: P1, row: 'ATK', reason: 'EMPTY_DEFENSE' }));
+    expect(ev).toContainEqual(expect.objectContaining({ type: 'BuffRemoved', player: P1 }));
+  });
+
+  it('Reflect com a Defesa de quem reflete vazia: a frente do Ataque de quem atacou fica (decisoes.md 2026-11-30 (1))', () => {
+    const s = setup({ p1: { attack: [6, 8], defense: [4] }, p2: { reflect: true } });
+    const ev = attackP1(s);
+    expect(ev).toContainEqual(expect.objectContaining({ type: 'ReflectTriggered', owner: P2, attacker: P1 }));
+    expect(values(player(s, P1).attackRow)).toEqual([6, 8]);
+    expect(ev).toContainEqual(expect.objectContaining({ type: 'RowCardKept', player: P1, row: 'ATK', reason: 'EMPTY_DEFENSE' }));
   });
 
   it('Ataque Absoluto quebra todos os K e consome 1 J', () => {

@@ -196,6 +196,9 @@ export function eventText(e: GameEvent, names: Names): string | null {
       return `${who(e.player)} perdeu ${cardsText(e.cards)} dos bônus`;
     case 'CardsRemovedFromRow':
       return e.cards.length === 0 ? null : `Saiu ${cardsText(e.cards)} ${FROM_ROW[e.row]} ${de(e.player)}`;
+    case 'RowCardKept':
+      // Regra 8 (decisoes.md 2026-11-30 (1) e (2), P3): a carta da frente que fica, com o motivo.
+      return `${e.reason === 'EMPTY_DEFENSE' ? 'Defesa vazia' : 'Sem ataque'}: ${cardText(e.card)} ${de(e.player)} fica ${IN_ROW[e.row]}`;
     case 'QuadFormed':
       return `${who(e.player)} formou uma quadra de ${e.quad.value} ${IN_ROW[e.quad.row]}: +${e.quad.value} e 1 Ressurreição`;
     case 'QuadBroken':
