@@ -77,6 +77,10 @@ export function validateConfig(c: RulesConfig): ConfigError | null {
       c.keepAttackOnEmptyDefense === undefined || typeof c.keepAttackOnEmptyDefense === 'boolean',
       'keepAttackOnEmptyDefense deve ser verdadeiro ou falso',
     ],
+    [
+      c.initiativeFaceCap === undefined || typeof c.initiativeFaceCap === 'boolean',
+      'initiativeFaceCap deve ser verdadeiro ou falso',
+    ],
   ];
   for (const [ok, message] of checks) {
     if (!ok) return { code: 'INVALID_CONFIG', message };
