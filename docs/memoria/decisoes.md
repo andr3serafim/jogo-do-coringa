@@ -6,6 +6,17 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-01 (22): o relevo das cartas de arte sem cortar o número
+
+Com o print de um 7 do Bestiário, ele escreveu: "o efeito na carta de bestiário e celestial comprometeu o numeral, a linha branca do topo.
+deixe o numeral com uma leve compra para não sumir na parte branca ou reduza a linha branca. o efeito no deck cordel está perfeito, não mexa."
+
+**Leitura:** só nas cartas de arte (as que têm o anel da arte), o fio branco do relevo de (19) fica fino e fraco (1 px a 35% em cima, 1 px a
+20% à esquerda), e o número e o naipe passam para a frente do relevo (nada do fio corre sobre eles). O Cordel segue exatamente como estava.
+**[I]** "leve compra" lido como "leve sombra": o número da arte já tinha o contorno e o halo de tinta, e o que o cobria era o fio.
+
+---
+
 ## 2026-12-01 (21): o teto do JavaScript inicial sobe para 205 KB
 
 Com o emblema de (17), o JavaScript inicial passou 208 bytes do teto de 200 KB (com o PR do Roubo junto, uns 240). À pergunta, com as opções

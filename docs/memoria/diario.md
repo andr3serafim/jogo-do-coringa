@@ -50,6 +50,9 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
   `.lider-total` com os dois fios por dentro; `span:has(> [data-total]) > span > svg` com o `drop-shadow` duro; o `text-shadow: 0 2px 0` no
   `.total-fileira` e nas contas `[data-monte] [data-numero]` e `[data-lapide] [data-numero]`) e o `BUTTON` do `GraveyardDialog.tsx` como
   `carimbo carimbo-papel`. Fotos (fora do git): `mesa-monte-totais-relevo.jpg`, `cemiterio-aberto-relevo.jpg`.
+- **As cartas de arte (`decisoes.md` 2026-12-01 (22)):** `[data-card-id]:has([data-anel-arte])::after` com os fios fracos, e o `[data-valor]`
+  e o `[data-valor] ~ svg` (o naipe) com `z-index: 1` (o `::after` pintava por cima deles). Conferido com o Bestiário na mão; o Cordel com o
+  fio de antes. Foto (fora do git): `cartas-arte-relevo.jpg`.
 - **O teto (`decisoes.md` 2026-12-01 (21)):** o push de `7d75aab` foi barrado pelo smoke: o emblema de (17) levou o inicial a 205 008 bytes
   gzip (208 acima de 200 KB). O teto subiu para 205 KB (`BUDGET_BYTES` no `scripts/smoke.ts`, o `CLAUDE.md` e dois comentários que citavam
   os 200). Folga agora: ~5 KB.
