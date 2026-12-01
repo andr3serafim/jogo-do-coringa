@@ -35,9 +35,11 @@ import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { Modal } from './Modal.tsx';
 import { RulesDialog } from './RulesDialog.tsx';
 
-const BASE = 'min-h-11 border-2 px-4 py-1.5 text-left font-bold disabled:opacity-60';
-const ITEM = `${BASE} border-tinta bg-papel text-tinta`;
-const DANGER = `${BASE} border-vermelho bg-papel text-vermelho`;
+// As ações do menu são o carimbo em relevo de papel, como os botões da mesa (decisoes.md 2026-12-01 (13)); o Desistir, com a borda e o texto
+// vermelhos.
+const BASE = 'carimbo carimbo-papel min-h-11 px-4 py-1.5 text-left font-bold disabled:opacity-60';
+const ITEM = BASE;
+const DANGER = `${BASE} border-vermelho text-vermelho`;
 
 export interface MenuButtonProps {
   onClick: () => void;

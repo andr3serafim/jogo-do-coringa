@@ -6,6 +6,21 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-01 (13): o relevo em todos os botões da partida
+
+Visto o relevo nos botões de tinta, ele escreveu: "visão padronizar e evitar bagunça visual, aplicar efeito de relevo em todos os botões in
+game mantendo a paleta de cores."
+
+**Leitura:** o relevo de (12) sai da tinta e vai para a base de todo carimbo (`.carimbo`): a face clareia em cima, escurece um pouco no pé, com
+o fio de luz por dentro da borda de cima e uma sombra fina na de baixo, e a sombra de madeira de sempre; cada botão segue na sua cor (papel,
+ouro, vermelho, tinta). Vale para os botões da barra e dos painéis (as jogadas, o Atacar, o Confirmar, os destinos do Equipar, o Desfazer, o
+Recomeçar, o Cancelar, o Passar), para os do menu da partida (Resumo das regras, Desistir, Sair, Fechar) e para o `Button` de fora do menu
+(o fim da partida, a dica do tutorial). **[I]** Como o menu do Início usa o mesmo carimbo, ele também ganha o relevo (separar daria dois
+desenhos para o mesmo botão). Ficaram de fora, por serem outro tipo de controle: os ícones do alto do campo (o histórico e o menu), as
+escolhas de deck e de Coringa e as chaves (Som, Reduzir animações) do menu, e o botão do cemitério.
+
+---
+
 ## 2026-12-01 (12): os botões de tinta em relevo
 
 Com o print do J na mão e o botão de tinta "J ^^" na barra, ele escreveu: "Revisar visual dos botões. Impressão que está causando é que ele já

@@ -1390,14 +1390,28 @@ li[data-joga]::after {
 }
 
 @layer components {
+  /*
+   * O relevo (decisoes.md 2026-12-01 (12) e (13)): todo carimbo é uma peça saltada, na cor da variante. A face clareia em cima (`--carimbo-luz`)
+   * e escurece um pouco no pé (`--carimbo-fundo`); um fio de luz corre a borda de cima, por dentro (`--carimbo-brilho`), e uma sombra fina
+   * fecha a de baixo. Sem isso a tinta sumia na barra escura e parecia afundada. No toque o relevo some junto com a sombra de madeira (o
+   * carimbo afunda), e o foco troca a sombra inteira pelo anel de ouro.
+   */
   .carimbo {
     --carimbo-face: var(--color-papel);
     --carimbo-sombra: 3px;
+    --carimbo-luz: color-mix(in oklab, var(--carimbo-face) 78%, white);
+    --carimbo-fundo: color-mix(in oklab, var(--carimbo-face) 88%, var(--color-tinta));
+    --carimbo-brilho: color-mix(in oklab, white 50%, transparent);
+    --carimbo-relevo: linear-gradient(180deg, var(--carimbo-luz), var(--carimbo-face) 75%, var(--carimbo-fundo));
     position: relative;
     border: 3px solid var(--color-tinta);
     background-color: var(--carimbo-face);
+    background-image: var(--carimbo-relevo);
     color: var(--color-tinta);
-    box-shadow: var(--carimbo-sombra) var(--carimbo-sombra) 0 var(--color-madeira);
+    box-shadow:
+      inset 0 2px 0 var(--carimbo-brilho),
+      inset 0 -2px 0 color-mix(in oklab, var(--color-tinta) 20%, transparent),
+      var(--carimbo-sombra) var(--carimbo-sombra) 0 var(--color-madeira);
     transition:
       translate 120ms ease-out,
       box-shadow 120ms ease-out;
@@ -1412,33 +1426,24 @@ li[data-joga]::after {
     color: var(--color-papel);
   }
 
-  /* As jogadas especiais (decisoes.md 2026-11-26 (8), item 4): a família de tinta, com o título em ouro (o vermelho segue só do Atacar). */
+  /*
+   * As jogadas especiais (decisoes.md 2026-11-26 (8), item 4): a família de tinta, com o título em ouro (o vermelho segue só do Atacar). A luz
+   * da tinta vem do papel (a escolhida em 2026-12-01 (12)): o branco a deixaria cinza.
+   */
   .carimbo-tinta {
     --carimbo-face: var(--color-tinta);
+    --carimbo-luz: color-mix(in oklab, var(--color-tinta) 72%, var(--color-papel));
+    --carimbo-brilho: color-mix(in oklab, var(--color-papel) 30%, transparent);
     color: var(--color-papel);
   }
 
+  /* O grão de papel por cima do relevo. */
   .carimbo-grande {
     --carimbo-sombra: 4px;
-    background-image: var(--grao-carimbo);
-    background-size: 180px 180px;
-  }
-
-  /*
-   * A tinta em relevo (decisoes.md 2026-12-01 (12)): a face e a borda de tinta somem na barra escura, e só a sombra de madeira ficava à vista,
-   * lida como a beira de um buraco (o botão parecia afundado). A face clareia em cima e um fio de luz corre a borda de cima, por dentro: a peça
-   * salta. Depois do `.carimbo-grande` (o grão por cima do degradê) e antes do toque e do foco, que trocam a sombra inteira.
-   */
-  .carimbo.carimbo-tinta {
-    background-image:
-      var(--grao-carimbo),
-      linear-gradient(180deg, color-mix(in oklab, var(--color-tinta) 72%, var(--color-papel)), var(--color-tinta) 75%);
+    background-image: var(--grao-carimbo), var(--carimbo-relevo);
     background-size:
       180px 180px,
       auto;
-    box-shadow:
-      inset 0 2px 0 color-mix(in oklab, var(--color-papel) 30%, transparent),
-      var(--carimbo-sombra) var(--carimbo-sombra) 0 var(--color-madeira);
   }
 
   /*

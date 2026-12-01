@@ -16,6 +16,14 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
   `:active` (especificidade maior: no toque o relevo some com a sombra) e do `:focus-visible` (mesma especificidade, depois: o anel de foco
   vale). As variantes foram comparadas no navegador com CSS injetado (fotos fora do git em
   `docs/superpowers/specs/2026-12-01-ajustes-icones-fotos/`: `botoes-tinta-variantes.jpg` e `botoes-tinta-relevo-mesa.jpg`).
+- **Depois, o relevo em todos (`decisoes.md` 2026-12-01 (13)):** a regra da tinta virou a base do `.carimbo`, com variáveis
+  (`--carimbo-luz`: a face com 22% de branco; `--carimbo-fundo`: a face com 12% de tinta; `--carimbo-brilho`: o fio de luz;
+  `--carimbo-relevo`: o degradê luz → face a 75% → fundo) e uma sombra fina por dentro da borda de baixo. A tinta troca a luz e o brilho pelo
+  papel (a variante B aprovada). O `.carimbo-grande` põe o grão por cima do `--carimbo-relevo`. O `Button` de `ui/parts.tsx` fora do menu
+  (o fim da partida, a dica do tutorial) e as ações do `GameMenu` passaram a ser carimbo (a cor pelo tom, nunca por `bg-*`, que o degradê
+  cobriria; o perigo com `border-vermelho text-vermelho`). O menu do Início usa o mesmo carimbo e ganha o relevo junto. De fora: os ícones do
+  alto do campo, as escolhas e as chaves do menu, o botão do cemitério. Fotos no navegador: a barra da mesa (tinta, papel, vermelho), o
+  Equipar (papel e ouro) e o menu da partida. UI: 1710 verdes.
 - **Conferido:** no treino `flick` (rodada 3, o A escolhido), os dois ROUBAR com o `box-shadow` e o degradê novos, ao lado do Cancelar e do
   Atacar. Só CSS: nada no JavaScript inicial.
 
