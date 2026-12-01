@@ -40,6 +40,11 @@ export interface CardProps {
   selected?: boolean;
   /** Alvo possível da jogada em andamento. */
   target?: boolean;
+  /**
+   * O efeito de escolher a carta como alvo (a prévia do Roubo: o dano e a cura, do motor), quando o alvo é escolhido só na mesa: vai no nome
+   * acessível, depois de "alvo possível", e no `title` (decisoes.md 2026-12-01 (11)).
+   */
+  targetNote?: string;
   /** Faz parte de uma quadra. */
   quad?: boolean;
   /** No cemitério a carta perde a cor. */
@@ -207,6 +212,7 @@ export function Card({
   marked = false,
   selected,
   target = false,
+  targetNote,
   quad = false,
   grave = false,
   draft = false,
@@ -255,6 +261,7 @@ export function Card({
   if (front) name.push('sai primeiro');
   if (quad) name.push('quadra');
   if (target) name.push('alvo possível');
+  if (target && targetNote) name.push(targetNote);
   if (marked) name.push('novo');
   if (draft) name.push('rascunho');
   if (idle) name.push('sem jogada agora');
@@ -281,7 +288,7 @@ export function Card({
   const common = {
     className: classes.filter(Boolean).join(' '),
     'aria-label': name.join(', '),
-    title: hint ?? cardHint(card, as),
+    title: (target && targetNote ? targetNote : undefined) ?? hint ?? cardHint(card, as),
     'data-card-id': ghost ? undefined : card.id,
     'aria-hidden': ghost ? true : undefined,
     'data-novo': marked ? 'true' : undefined,

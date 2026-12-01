@@ -13,7 +13,7 @@
 //
 // A prévia do alvo apontado ("Quebrando o K antes") flutua acima da barra, fora do fluxo: apontar não muda a altura de nada. Uma
 // linha a mais nas prévias empurrava, no PC, o botão para fora do ponteiro; a linha sumia, o botão voltava, e a barra tremia sem fim.
-import { noPlayReason, stealPreview, type GameEvent, type NumCard, type PlayerView, type SpecialCard } from '@coringa/engine';
+import { noPlayReason, type GameEvent, type PlayerView, type SpecialCard } from '@coringa/engine';
 import type { PlayerAction } from '@coringa/protocol';
 import { useId, useMemo, type ReactNode, type RefObject } from 'react';
 import {
@@ -36,7 +36,6 @@ import {
   REFLECT_LABEL,
   RESURRECT_LABEL,
   SENDING_TEXT,
-  stealEffectText,
   targetButtonText,
   targetEffectText,
   targetRole,
@@ -112,7 +111,9 @@ export function ActionBar(props: ActionBarProps) {
   const previews = useMemo(() => previewsOf(view), [view]);
   const cardPlays = card ? (plays.byCard.get(card.id) ?? []) : [];
   const targets = play?.targets ?? null;
-  // A prévia "quebrando antes" é das especiais; a do Roubo já vai no botão do alvo.
+  // O Roubo escolhe o alvo só na mesa (decisoes.md 2026-12-01 (11)): a lista da barra é só a das especiais (a Armadilha, o Sacrifício).
+  const listed = targets?.some((t) => isRowZone(t.zone)) === false ? targets : null;
+  // A prévia "quebrando antes" é das especiais; a do Roubo vai no nome e na dica da carta da mesa.
   const pointed = targets?.find((t) => t.id === pointedId && !isRowZone(t.zone)) ?? null;
   const reacting = view.phase.kind === 'REACTION';
   // Depois do passe, manual ou automático, só resta esperar a janela fechar (a `PlayTable` já conta os dois).
@@ -168,11 +169,11 @@ export function ActionBar(props: ActionBarProps) {
         </ul>
       ) : null}
 
-      {open && targets ? (
+      {open && listed ? (
         <TargetList
           view={view}
           names={names}
-          targets={targets}
+          targets={listed}
           before={previews}
           disabled={disabled}
           marked={props.marked}
@@ -334,34 +335,28 @@ interface TargetListProps {
 }
 
 /**
- * Os alvos válidos como botões grandes, cada um com o efeito (do motor): quebrar a especial (a `view` sem a carta, em texto) ou roubar a
- * numérica (`stealPreview`: o dano e a cura).
+ * Os alvos válidos que quebram uma especial do oponente (a Armadilha, o Sacrifício) como botões grandes, cada um com o efeito (do motor: a
+ * `view` sem a carta, em texto). Os do Roubo não passam por aqui: escolhem-se na mesa (decisoes.md 2026-12-01 (11)).
  */
 function TargetList({ view, names, targets, before, disabled, marked, described, onSeen, onPoint, onTarget }: TargetListProps) {
   const opponent = names.opponent;
   const cards = useMemo(() => {
-    const { attackBuffs, defenseBuffs, guard, attackRow, defenseRow } = view.opponent;
-    return new Map<string, SpecialCard | NumCard>(
-      [...attackBuffs, ...defenseBuffs, ...guard, ...attackRow, ...defenseRow].map((c) => [c.id, c]),
-    );
+    const { attackBuffs, defenseBuffs, guard } = view.opponent;
+    return new Map<string, SpecialCard>([...attackBuffs, ...defenseBuffs, ...guard].map((c) => [c.id, c]));
   }, [view]);
   const effects = useMemo(
     () =>
       new Map(
-        targets.map((t) => {
-          if (isRowZone(t.zone)) {
-            const outcome = stealPreview(view, t.id);
-            return [t.id, outcome ? stealEffectText(outcome, opponent) : ''] as const;
-          }
+        targets.flatMap((t) => {
+          if (isRowZone(t.zone)) return [];
           const broken = brokenEffectText(before, previewsWithout(view, t.id), opponent, 'short');
-          return [t.id, targetEffectText(targetRole(t.zone), broken)] as const;
+          return [[t.id, targetEffectText(targetRole(t.zone), broken)] as const];
         }),
       ),
     [view, targets, before, opponent],
   );
 
-  // Todo alvo é o quadrado de papel só com a arte (decisoes.md 2026-11-30 (6)): roubar uma numérica (o A) mostra a carta e o disco da fileira;
-  // quebrar uma especial (a Armadilha, o Sacrifício) mostra a mira com a figura da zona.
+  // Todo alvo é o quadrado de papel só com a arte (decisoes.md 2026-11-30 (6)): a mira com a figura da zona.
   return (
     <ul
       role="list"
@@ -371,7 +366,8 @@ function TargetList({ view, names, targets, before, disabled, marked, described,
     >
       {targets.map((target) => {
         const targetCard = cards.get(target.id);
-        if (!targetCard) return null;
+        if (!targetCard || isRowZone(target.zone)) return null;
+        const zone = target.zone;
         const seen = marked.has(target.id) ? () => onSeen(target.id) : undefined;
         const point = () => {
           onPoint(target.id);
@@ -391,7 +387,7 @@ function TargetList({ view, names, targets, before, disabled, marked, described,
         const detail = effects.get(target.id) ?? '';
         return (
           <li key={target.id} className="flex-none">
-            <TileButton tone="papel" label={label} detail={detail} icon={<TargetArt card={targetCard} zone={target.zone} />} {...pointer} />
+            <TileButton tone="papel" label={label} detail={detail} icon={<TargetArt zone={zone} />} {...pointer} />
           </li>
         );
       })}

@@ -24,11 +24,11 @@
 // Fora da sua vez (Equipar, escolha da ordem, vez do oponente), tocar uma carta da mão não escolhe nada: o balão sobre a mão diz por
 // que ela não tem jogada agora (B2, o motivo é do motor: `noPlayReason`) e some sozinho depois do tempo de leitura, ou com outro toque
 // na mesma carta. Depois do passe, e no fim da partida, a mão fica só de vista.
-import { noPlayReason, type SpecialCard } from '@coringa/engine';
+import { noPlayReason, stealPreview, type SpecialCard } from '@coringa/engine';
 import { DEFAULT_LOOK, type Deadline, type PlayerAction, type StateMessage } from '@coringa/protocol';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { navigate } from '../../app/router.ts';
-import { LOOK_ROOM_FIXED, noPlaysText } from '../../model/copy.ts';
+import { isRowZone, LOOK_ROOM_FIXED, noPlaysText, stealEffectText } from '../../model/copy.ts';
 import { playDropZones, resolvePlayDrop, type DropKey } from '../../model/drag.ts';
 import { rowKey } from '../../model/effects.ts';
 import type { TrainingLevel } from '../../model/local-room.ts';
@@ -236,6 +236,8 @@ function PlayTableView({
   const cardId = card?.id ?? null;
   const playKey = play?.key ?? null;
   const hasTargets = play?.targets != null;
+  // O Roubo escolhe o alvo só na mesa (decisoes.md 2026-12-01 (11)): as numéricas das fileiras do oponente, sem lista na barra.
+  const tableOnly = play?.targets?.some((t) => isRowZone(t.zone)) === true;
   // Depois do passe (manual, ou o automático) o servidor recusa o resto da janela: a mão não escolhe mais.
   const passed = phase === 'REACTION' && (passedEpoch === state.epoch || snapshot.notice?.kind === 'autoPass');
   // A mão que diz o que joga agora (bloco A dos pontos do playtest, ponto 2): da lista legal, não do `locked` das batidas. Depois do passe
@@ -389,12 +391,17 @@ function PlayTableView({
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [cardId, clear, focusCard]);
 
-  // Escolher a carta leva o foco à primeira jogada; escolher uma jogada com alvo, ao primeiro alvo.
+  // Escolher a carta leva o foco à primeira jogada; escolher uma jogada com alvo, ao primeiro alvo: o da lista da barra ou, no Roubo, a
+  // primeira numérica-alvo na mesa (o foco também a traz à vista nos campos que rolam).
   useEffect(() => {
     if (cardId === null) return;
+    if (tableOnly) {
+      moveFocus(document.querySelector<HTMLElement>('[data-campos] button[data-alvo="true"]'));
+      return;
+    }
     const step = hasTargets ? 'targets' : 'plays';
     moveFocus(barRef.current?.querySelector<HTMLElement>(`[data-step="${step}"] button:not(:disabled)`) ?? null);
-  }, [cardId, playKey, hasTargets, moveFocus]);
+  }, [cardId, playKey, hasTargets, tableOnly, moveFocus]);
 
   // Chegou a sua vez de jogar (época nova): o foco vai para o painel, sem roubar de quem digita ou de um diálogo. Na revanche
   // o `state` novo pode chegar antes de o painel de fim sair: quando ele sai (`showEnd`), a vez conta de novo.
@@ -455,6 +462,16 @@ function PlayTableView({
   }, [graveyard, focusBar]);
 
   const targetIds = useMemo(() => new Set(play?.targets?.map((t) => t.id) ?? []), [play]);
+  // A prévia de cada alvo do Roubo (o dano e a cura, do motor), que vai no nome e na dica da carta da mesa.
+  const tableTargets = useMemo(() => {
+    if (!tableOnly || !play?.targets) return undefined;
+    return new Map(
+      play.targets.map((t) => {
+        const outcome = stealPreview(view, t.id);
+        return [t.id, outcome ? stealEffectText(outcome, names.opponent) : ''] as const;
+      }),
+    );
+  }, [tableOnly, play, view, names.opponent]);
 
   /** O menu troca as preferências: vão para o armazenamento (se há), para o som e para a sessão, que as aplica já. */
   const changePrefs = useCallback(
@@ -561,6 +578,7 @@ function PlayTableView({
         liveCards={liveCards}
         selectedCardId={cardId}
         targetIds={targetIds}
+        tableTargets={tableTargets}
         onSelectCard={acting && !passed ? selectCard : undefined}
         onExplainCard={explaining ? explainCard : undefined}
         handNote={explaining ? handNote : null}

@@ -6,6 +6,23 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-01 (11): o alvo do Roubo é a carta da mesa, sem os quadrados na barra
+
+Com o print da barra no passo do alvo do Roubo (a Armadilha e o K na mão; na barra, os quadrados 9, 7, 4 e 2 com o disco da fileira), ele
+escreveu: "roubo de cartas deve ocorrer clicando nas cartas da mesa do oponente, não deve exibir essas cartas. Player clica no Ás -> escolhe
+a ação ROUBAR p/ ataque ou defesa -> player clica numa carta numérica da mesa para roubar."
+
+Perguntado se os alvos que quebram uma especial (a Armadilha e o Sacrifício, a mira com J, Q ou K) também saíam da barra, ele respondeu: "Só o
+Roubo".
+
+**Leitura:** no Roubo, depois do ROUBAR (para o Ataque ou para a Defesa), a barra não lista mais os alvos (substitui, para o Roubo, os
+quadrados de 2026-11-28 (7) e (10)); o alvo é a numérica tocada na fileira do oponente, que já era botão e já tinha o anel de ouro. A
+Armadilha e o Sacrifício seguem com os quadrados da mira (2026-11-30 (6) e (11)). **[I]** O teclado e o leitor de tela, que usavam a lista
+da barra, passam às cartas da mesa: elas entram na ordem do Tab e o foco vai à primeira; a prévia do Roubo (o dano e a cura) sai do
+quadrado para o nome acessível e a dica do mouse da carta. O Cancelar e o Esc seguem.
+
+---
+
 ## 2026-12-01 (10): o merge sem esperar o `e2e` e o deploy
 
 Com o PR #27 parado à espera de um `e2e` rodado de novo, ele escreveu: "faça o merge. quero finalizar esta sessão para iniciar outra task numa
