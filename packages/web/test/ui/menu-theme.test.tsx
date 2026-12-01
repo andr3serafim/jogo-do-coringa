@@ -9,18 +9,18 @@ import { memoryStore } from './support.tsx';
 function Probe() {
   const { theme, setTheme } = useMenuTheme();
   return (
-    <button type="button" data-testid="tema" onClick={() => setTheme('green')}>
+    <button type="button" data-testid="tema" onClick={() => setTheme('pink')}>
       {theme}
     </button>
   );
 }
 
 describe('o tema do menu', () => {
-  it('fora do provedor, rosa (e trocar não faz nada)', () => {
+  it('fora do provedor, verde (e trocar não faz nada)', () => {
     render(<Probe />);
-    expect(screen.getByTestId('tema')).toHaveTextContent('pink');
+    expect(screen.getByTestId('tema')).toHaveTextContent('green');
     fireEvent.click(screen.getByTestId('tema'));
-    expect(screen.getByTestId('tema')).toHaveTextContent('pink');
+    expect(screen.getByTestId('tema')).toHaveTextContent('green');
   });
 
   it('no provedor: começa no guardado, troca na hora e grava sem perder as outras preferências', () => {
@@ -31,20 +31,20 @@ describe('o tema do menu', () => {
         <Probe />
       </MenuThemeProvider>,
     );
-    expect(screen.getByTestId('tema')).toHaveTextContent('pink');
-    fireEvent.click(screen.getByTestId('tema'));
     expect(screen.getByTestId('tema')).toHaveTextContent('green');
-    expect(loadPrefs(store)).toEqual({ ...DEFAULT_PREFS, sound: false, look: { deck: 'bestiario', race: 'egipcio' }, menuTheme: 'green' });
+    fireEvent.click(screen.getByTestId('tema'));
+    expect(screen.getByTestId('tema')).toHaveTextContent('pink');
+    expect(loadPrefs(store)).toEqual({ ...DEFAULT_PREFS, sound: false, look: { deck: 'bestiario', race: 'egipcio' }, menuTheme: 'pink' });
   });
 
-  it('o verde guardado abre verde', () => {
+  it('o rosa guardado abre rosa', () => {
     const store = memoryStore();
-    savePrefs(store, { ...DEFAULT_PREFS, menuTheme: 'green' });
+    savePrefs(store, { ...DEFAULT_PREFS, menuTheme: 'pink' });
     render(
       <MenuThemeProvider store={store}>
         <Probe />
       </MenuThemeProvider>,
     );
-    expect(screen.getByTestId('tema')).toHaveTextContent('green');
+    expect(screen.getByTestId('tema')).toHaveTextContent('pink');
   });
 });

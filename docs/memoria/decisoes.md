@@ -6,6 +6,18 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-01 (24): o tema verde passa a ser o padrão e o rosa fica mais claro
+
+Com o print do Início rosa, ele escreveu: "deixe o tema verde padrão. deixe os menus do tema rosa mais claros e visualmente mais coerente."
+Depois de ver o resultado: "o botão do tema rosa ficou muito claro".
+
+**Leitura:** `menuThemeOf` e o contexto sem provedor dão o verde (antes, o rosa); quem já guardou `menuTheme` mantém a escolha. No rosa, o
+fundo clareia (do `#fcd3df` ao `#e594ab`) e as placas do Início deixam o preto: a luz branca em cima fica em 20% e desce para um rosa-vinho
+translúcido, com o pé e a sombra no mesmo tom (variáveis `--menu-placa`, `--menu-pe` e `--menu-sombra` no `menu.css`; o verde não muda).
+**[I]** "menus" lido como as placas do Início (o print); o tom exato do rosa segue aberto para ele ajustar.
+
+---
+
 ## 2026-12-01 (23): o merge dos PRs #29, #30 e #31 e o deploy
 
 Ele escreveu: "faça o merge dos PRs" e, em seguida, "faça o deploy depois do merge".

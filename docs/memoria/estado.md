@@ -6,6 +6,8 @@
 
 ## Agora
 
+- **Commitado (2026-12-01), em `feat/botao-tinta-relevo`: o tema verde como padrão e as placas do rosa mais claras** (`decisoes.md`
+  2026-12-01 (24)). Não foi visto no navegador; **para ele:** conferir o tom do rosa. Sem deploy.
 - **Em curso (2026-12-01): o merge dos PRs e o deploy, pedidos por ele ("faça o merge dos PRs", "faça o deploy depois do merge").**
   O #29 (`fix/scroll-marcas`, a barra de rolagem que piscava no PC; o diário 2026-12-01 (3)) entrou na `main` em `1d23521`. O #30
   (`feat/roubo-na-mesa`: o alvo do Roubo tocado na mesa; `decisoes.md` 2026-12-01 (11), o diário (4)) está com o merge automático ligado, à

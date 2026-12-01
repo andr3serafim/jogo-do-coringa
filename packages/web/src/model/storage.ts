@@ -151,17 +151,17 @@ export interface Prefs {
   look?: Look;
   /**
    * O fundo das telas fora da mesa (decisoes.md 2026-11-18 (5)): opcional, como o `look`, e ausente até a pessoa trocar. Quem lê usa
-   * `menuThemeOf(prefs)`, que dá o rosa, o padrão.
+   * `menuThemeOf(prefs)`, que dá o verde, o padrão (decisoes.md 2026-12-01).
    */
   menuTheme?: MenuTheme;
 }
 
-/** Os dois fundos do menu: rosa (a capa da mesa, o padrão) e verde (a mesa de baralho). */
+/** Os dois fundos do menu: verde (a mesa de baralho, o padrão) e rosa (a capa da mesa). */
 export type MenuTheme = 'pink' | 'green';
 
 export const DEFAULT_PREFS: Prefs = { autoPass: true, reduceMotion: false, sound: true };
 
-export const menuThemeOf = (prefs: Prefs): MenuTheme => prefs.menuTheme ?? 'pink';
+export const menuThemeOf = (prefs: Prefs): MenuTheme => prefs.menuTheme ?? 'green';
 
 const PREFS_KEY = 'coringa:prefs';
 const NICKNAME_KEY = 'coringa:apelido';

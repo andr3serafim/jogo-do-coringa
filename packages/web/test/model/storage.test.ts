@@ -296,16 +296,16 @@ describe('preferências', () => {
   it('o tema do menu (decisoes.md 2026-11-18 (5)): ausente até a pessoa escolher, e então rosa; verde e rosa voltam; outro valor some', () => {
     const store = fresh();
     expect(loadPrefs(store)).not.toHaveProperty('menuTheme');
-    expect(menuThemeOf(loadPrefs(store))).toBe('pink');
-    store.set('coringa:prefs', JSON.stringify({ menuTheme: 'green' }));
-    expect(loadPrefs(store).menuTheme).toBe('green');
     expect(menuThemeOf(loadPrefs(store))).toBe('green');
     store.set('coringa:prefs', JSON.stringify({ menuTheme: 'pink' }));
+    expect(loadPrefs(store).menuTheme).toBe('pink');
     expect(menuThemeOf(loadPrefs(store))).toBe('pink');
+    store.set('coringa:prefs', JSON.stringify({ menuTheme: 'green' }));
+    expect(menuThemeOf(loadPrefs(store))).toBe('green');
     for (const menuTheme of ['azul', 1, null, {}, []]) {
       store.set('coringa:prefs', JSON.stringify({ menuTheme }));
       expect(loadPrefs(store)).not.toHaveProperty('menuTheme');
-      expect(menuThemeOf(loadPrefs(store))).toBe('pink');
+      expect(menuThemeOf(loadPrefs(store))).toBe('green');
     }
   });
 

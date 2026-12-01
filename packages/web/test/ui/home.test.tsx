@@ -79,33 +79,33 @@ describe('início: o menu', () => {
   });
 });
 
-describe('início: o tema (rosa por padrão, verde por escolha)', () => {
-  it('abre rosa, sem gravar nada só por abrir', () => {
+describe('início: o tema (verde por padrão, rosa por escolha)', () => {
+  it('abre verde, sem gravar nada só por abrir', () => {
     const { store } = setup();
-    expect(screen.getByRole('main')).toHaveAttribute('data-tema', 'pink');
+    expect(screen.getByRole('main')).toHaveAttribute('data-tema', 'green');
     expect(store.get('coringa:prefs')).toBeNull();
   });
 
-  it('o controle discreto troca para o verde e volta, gravando sem perder as outras preferências', async () => {
+  it('o controle discreto troca para o rosa e volta, gravando sem perder as outras preferências', async () => {
     const store = memoryStore();
     savePrefs(store, { ...DEFAULT_PREFS, sound: false });
     const { user } = setup(store);
     const toggle = screen.getByRole('button', { name: 'Fundo verde' });
-    expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    await user.click(toggle);
-    expect(screen.getByRole('main')).toHaveAttribute('data-tema', 'green');
     expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    expect(loadPrefs(store)).toEqual({ ...DEFAULT_PREFS, sound: false, menuTheme: 'green' });
     await user.click(toggle);
     expect(screen.getByRole('main')).toHaveAttribute('data-tema', 'pink');
-    expect(loadPrefs(store).menuTheme).toBe('pink');
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(loadPrefs(store)).toEqual({ ...DEFAULT_PREFS, sound: false, menuTheme: 'pink' });
+    await user.click(toggle);
+    expect(screen.getByRole('main')).toHaveAttribute('data-tema', 'green');
+    expect(loadPrefs(store).menuTheme).toBe('green');
   });
 
-  it('o verde guardado abre verde', () => {
+  it('o rosa guardado abre rosa', () => {
     const store = memoryStore();
-    savePrefs(store, { ...DEFAULT_PREFS, menuTheme: 'green' });
+    savePrefs(store, { ...DEFAULT_PREFS, menuTheme: 'pink' });
     setup(store);
-    expect(screen.getByRole('main')).toHaveAttribute('data-tema', 'green');
-    expect(screen.getByRole('button', { name: 'Fundo verde' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('main')).toHaveAttribute('data-tema', 'pink');
+    expect(screen.getByRole('button', { name: 'Fundo verde' })).toHaveAttribute('aria-pressed', 'false');
   });
 });
