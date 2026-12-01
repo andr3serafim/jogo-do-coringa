@@ -4,6 +4,7 @@
 // valer no campo colorido, no papel das marcas e na tinta da barra. É desenho: fica escondida do leitor de tela, e o texto ao
 // lado (ou o nome do grupo) diz o que é.
 import type { ReactNode } from 'react';
+import { FlatMirror } from './MirrorMark.tsx';
 
 interface ArtProps {
   className?: string;
@@ -37,19 +38,35 @@ function Plus() {
 }
 
 /** O Ataque: duas espadas cruzadas. Com `marked` (o destino "Equipar ataque", decisoes.md 2026-11-27 (2)), as lâminas são de prata (2026-11-28). */
+/** O par de espadas cruzadas, na caixa de 24 (o Ataque e o Roubo para o Ataque). */
+function CrossedSwords({ blade }: { blade?: string | undefined }) {
+  return (
+    // As lâminas se cruzam no terço de cima, longe das guardas; o par desce até o meio da caixa.
+    <g transform="translate(0 2.4)">
+      <g transform="rotate(-42 12 9.5)">
+        <Sword blade={blade} />
+      </g>
+      <g transform="rotate(42 12 9.5)">
+        <Sword blade={blade} />
+      </g>
+    </g>
+  );
+}
+
+/** O escudo com a cruz de ouro, na caixa de 24 (a Defesa e o Roubo para a Defesa). */
+function ShieldFace({ fill }: { fill: string }) {
+  return (
+    <>
+      <path d={SHIELD} fill={fill} stroke="var(--color-papel)" strokeWidth="1.6" />
+      <path d="M12 5.2v14M7 10.4h10" stroke="var(--color-ouro)" strokeWidth="2.2" />
+    </>
+  );
+}
+
 export function AttackIcon({ className, marked = false }: ArtProps & { marked?: boolean }) {
-  const blade = marked ? 'var(--color-prata)' : undefined;
   return (
     <Art name="ataque" className={className}>
-      {/* As lâminas se cruzam no terço de cima, longe das guardas; o par desce até o meio da caixa. */}
-      <g transform="translate(0 2.4)">
-        <g transform="rotate(-42 12 9.5)">
-          <Sword blade={blade} />
-        </g>
-        <g transform="rotate(42 12 9.5)">
-          <Sword blade={blade} />
-        </g>
-      </g>
+      <CrossedSwords blade={marked ? 'var(--color-prata)' : undefined} />
     </Art>
   );
 }
@@ -58,8 +75,7 @@ export function AttackIcon({ className, marked = false }: ArtProps & { marked?: 
 export function DefenseIcon({ className, marked = false }: ArtProps & { marked?: boolean }) {
   return (
     <Art name="defesa" className={className}>
-      <path d={SHIELD} fill={marked ? 'var(--color-azul)' : 'var(--color-tinta)'} stroke="var(--color-papel)" strokeWidth="1.6" />
-      <path d="M12 5.2v14M7 10.4h10" stroke="var(--color-ouro)" strokeWidth="2.2" />
+      <ShieldFace fill={marked ? 'var(--color-azul)' : 'var(--color-tinta)'} />
     </Art>
   );
 }
@@ -143,25 +159,32 @@ export function DefenseBuffIcon({ className }: ArtProps) {
   );
 }
 
-/** O Reflect: o espelho de mão, moldura de ouro e vidro de papel com o brilho riscado. */
+/**
+ * O espelho triangular da cena do Reflect (decisoes.md 2026-12-01 (8)): o mesmo desenho do espelho pequeno da zona (`FlatMirror`), do quadro
+ * de -100 a 100 encolhido à caixa de 24.
+ */
+function Mirror() {
+  return (
+    <g transform="translate(12 14.5) scale(.125)">
+      <FlatMirror />
+    </g>
+  );
+}
+
+/** O Reflect: o espelho triangular de moldura de ouro (a cena do Reflect, decisoes.md 2026-12-01 (8)). */
 export function ReflectIcon({ className }: ArtProps) {
   return (
     <Art name="reflect" className={className}>
-      <path d="M10.6 16.6h2.8v6.2h-2.8Z" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="1.2" />
-      <ellipse cx="12" cy="9.2" rx="7" ry="7.8" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="1.4" />
-      <ellipse cx="12" cy="9.2" rx="4.7" ry="5.5" fill="var(--color-papel)" stroke="var(--color-tinta)" strokeWidth="1.1" />
-      <path d="M9.5 9.6l3.4-3.8M10.6 12.3l3.7-4.1" stroke="var(--color-tinta)" strokeWidth="1.1" />
+      <Mirror />
     </Art>
   );
 }
 
-/** O Anular o Reflect: o espelho com o risco vermelho por cima (decisoes.md 2026-11-26 (8), item 4). */
+/** O Anular o Reflect: o espelho triangular com o risco vermelho por cima (decisoes.md 2026-11-26 (8), item 4; 2026-12-01 (8)). */
 export function CancelReflectIcon({ className }: ArtProps) {
   return (
     <Art name="anular-reflect" className={className}>
-      <path d="M10.6 16.6h2.8v6.2h-2.8Z" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="1.2" />
-      <ellipse cx="12" cy="9.2" rx="7" ry="7.8" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="1.4" />
-      <ellipse cx="12" cy="9.2" rx="4.7" ry="5.5" fill="var(--color-papel)" stroke="var(--color-tinta)" strokeWidth="1.1" />
+      <Mirror />
       <path d="M3.4 20.6 20.6 2.6" stroke="var(--color-papel)" strokeWidth="5" />
       <path d="M3.4 20.6 20.6 2.6" stroke="var(--color-vermelho)" strokeWidth="2.8" />
     </Art>
@@ -374,8 +397,9 @@ function Letter({
 }
 
 /**
- * A jogada de um J, de uma Q ou de K (a lista "Jogadas", decisoes.md 2026-11-30 (11) e (12)): a letra de papel, pequena, na fonte das cartas;
- * nos bônus (J, Q), com o "^" verde no canto (o que sobe). Só nos botões novos: as zonas da mesa seguem com a espada, o escudo e a torre.
+ * A jogada de um J, de uma Q ou de K (a lista "Jogadas", decisoes.md 2026-11-30 (11) e (12), 2026-12-01 (8)): a letra de papel, pequena, na
+ * fonte das cartas; nos bônus (J, Q), com o "^^" verde no canto (o que sobe); na Guarda (K), com o "+" vermelho. Só nos botões novos: as zonas
+ * da mesa seguem com a espada, o escudo e a torre.
  */
 /** A cor da bolinha do "Pôr N K" pela quantidade (decisoes.md 2026-11-30 (14)): 1 papel, 2 verde, 3 vermelho, 4 ouro; e a do número nela. */
 const KING_COUNT_COLOR: Record<number, [string, string]> = {
@@ -385,21 +409,28 @@ const KING_COUNT_COLOR: Record<number, [string, string]> = {
   4: ['var(--color-ouro)', 'var(--color-tinta)'],
 };
 
+/** O K da Guarda sempre leva o "+" (`mark="plus"`), então a bolinha do número sempre vai com a letra puxada para a esquerda. */
 export function CardLetterIcon({
   className,
   letter,
-  plus = false,
+  mark = null,
   count = null,
-}: ArtProps & { letter: 'J' | 'Q' | 'K'; plus?: boolean; count?: number | null }) {
+}: ArtProps & { letter: 'J' | 'Q' | 'K'; mark?: 'up' | 'plus' | null; count?: number | null }) {
   const [disc, digit] = count === null ? ['', ''] : (KING_COUNT_COLOR[Math.min(count, 4)] ?? KING_COUNT_COLOR[1]!);
   return (
     <Art name={`letra-${letter}`} className={className}>
-      <Letter ch={letter} x={plus ? 9.8 : 12} y={17} size={14} fill="var(--color-papel)" weight={0} />
-      {plus ? <path data-sobe="" d="M15.4 9.4 18.6 6l3.2 3.4" stroke="var(--color-cura)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /> : null}
+      {/* Com a marca no canto, a letra anda para a esquerda. */}
+      <Letter ch={letter} x={mark ? 9.8 : 12} y={17} size={14} fill="var(--color-papel)" weight={0} />
+      {mark === 'up' ? (
+        // Os bônus (decisoes.md 2026-12-01 (8)): o chevron duplo verde, fino e de ponta aguda (a junta padrão do SVG já é em quina).
+        <path data-sobe="" d="M16.2 8.8l2.4-3.6 2.4 3.6m-4.8 3.8 2.4-3.6 2.4 3.6" stroke="var(--color-cura)" strokeWidth="1.5" />
+      ) : null}
+      {mark === 'plus' ? <Plus /> : null}
       {count !== null ? (
+        // Colada à perna do K (decisoes.md 2026-11-30 (14)).
         <g data-conta-k="">
-          <circle cx="19.4" cy="16.2" r="2.9" fill={disc} />
-          <text x="19.4" y="17.8" textAnchor="middle" fontSize="4.6" fontWeight="700" fill={digit} style={{ fontFamily: 'var(--font-texto)' }}>
+          <circle cx="17.2" cy="16.2" r="2.9" fill={disc} />
+          <text x="17.2" y="17.8"textAnchor="middle" fontSize="4.6" fontWeight="700" fill={digit} style={{ fontFamily: 'var(--font-texto)' }}>
             {count}
           </text>
         </g>
@@ -408,9 +439,11 @@ export function CardLetterIcon({
   );
 }
 
-/** Os dentes da armadilha: estreitos e altos (afiados), em pé sobre a base curva. */
-const TRAP_TEETH =
-  'M3.35 20.41L4.5 13.21L5.65 20.41ZM6.35 20.85L7.5 13.65L8.65 20.85ZM9.35 21.07L10.5 13.87L11.65 21.07ZM12.35 21.07L13.5 13.87L14.65 21.07ZM15.35 20.85L16.5 13.65L17.65 20.85ZM18.35 20.41L19.5 13.21L20.65 20.41Z';
+/**
+ * Os dentes da armadilha: estreitos e altos (afiados), em pé sobre a base curva. Em coordenadas relativas (o mesmo dente repetido, de 3 em 3,
+ * acompanhando a curva da base), que comprime melhor: o JavaScript inicial está no limite do orçamento.
+ */
+const TRAP_TEETH = 'M3.35 20.41l1.15-7.2 1.15 7.2zm3 .44l1.15-7.2 1.15 7.2zm3 .22l1.15-7.2 1.15 7.2zm3 0l1.15-7.2 1.15 7.2zm3-.22l1.15-7.2 1.15 7.2zm3-.44l1.15-7.2 1.15 7.2z';
 
 /**
  * A Armadilha (decisoes.md 2026-11-30 (13), a direção "Coroa de dentes"): o A grande em ouro (o Ás) e, embaixo, a fileira de dentes de prata
@@ -444,14 +477,18 @@ export function SacrificeIcon({ className, target }: ArtProps & { target: 'J' | 
 }
 
 /**
- * O Roubo (decisoes.md 2026-11-30 (12)): a palavra "Roubar" e, logo abaixo, a letra da fileira para onde a carta vai, o J (o seu Ataque) ou a Q
- * (a sua Defesa), em papel. É texto à vista por pedido dele, só neste botão; dentro da figura (`aria-hidden`), o nome acessível segue o mesmo.
+ * O Roubo (decisoes.md 2026-11-30 (12), 2026-12-01 (8)): a palavra "ROUBAR" e, logo abaixo, a figura da fileira para onde a carta vai, a mesma
+ * dos destinos do Equipar: as espadas de prata cruzadas (o seu Ataque) ou o escudo azul (a sua Defesa). O "ROUBAR" é texto à vista por pedido
+ * dele, só neste botão; dentro da figura (`aria-hidden`), o nome acessível segue o mesmo.
  */
 export function StealIcon({ className, row }: ArtProps & { row: 'ATK' | 'DEF' }) {
   return (
     <Art name={row === 'ATK' ? 'roubo-ataque' : 'roubo-defesa'} className={className}>
       <Letter ch="ROUBAR" y={8.4} size={5.8} fill="var(--color-papel)" weight={0} font="var(--font-texto)" />
-      <Letter ch={row === 'ATK' ? 'J' : 'Q'} y={21} size={12} fill="var(--color-papel)" weight={0} />
+      {/* As espadas são finas: entram maiores que o escudo, para pesarem o mesmo no botão. */}
+      <g transform={row === 'ATK' ? 'translate(3.6 8.4) scale(.7)' : 'translate(4.8 9.6) scale(.6)'}>
+        {row === 'ATK' ? <CrossedSwords blade="var(--color-prata)" /> : <ShieldFace fill="var(--color-azul)" />}
+      </g>
     </Art>
   );
 }

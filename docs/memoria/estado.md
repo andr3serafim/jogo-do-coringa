@@ -6,19 +6,20 @@
 
 ## Agora
 
-- **Bloco fechado (2026-11-30): PR #23 na `main` (`3913259`, squash, `check` e `e2e` verdes, merge pedido por ele).** As jogadas, os alvos,
-  o Desfazer e o Recomeçar só com arte (`decisoes.md` 2026-11-30 (5) a (14)); a medição das especiais (`notas/medicao-especiais.md`; a chave
-  `initiativeFaceCap` então fora do `DEFAULT_CONFIG`; virou a regra 9 em 2026-12-01). **Próximo passo:** nenhum trabalho pedido em aberto;
-  ele testa no jogo. **No ar desde 2026-11-30** (o deploy feito nesta sessão, a pedido dele, `decisoes.md` 2026-11-30 (15)). **Decidido em 2026-12-01:** o limite
-  `initiativeFaceCap` vira regra do jogo (`decisoes.md` 2026-12-01 (3)); a mesa mostra o corte igual ao limite da mão (2026-12-01 (4)). **Em curso:**
-  a branch `feat/limite-iniciativa` (saiu da `main` em `f15f168`) tem só a spec `docs/superpowers/specs/2026-12-01-limite-iniciativa-design.md`,
-  revisada pelo advisor. A spec foi aprovada (2026-12-01 (5)). O plano (`docs/superpowers/plans/2026-12-01-limite-iniciativa.md`) foi aprovado,
-  com execução nativa. **As Tarefas 1 a 4 estão no commit único** (o motor, as partidas de referência, `RULES_VERSION` 9, `STATE_SCHEMA` 9,
-  `PROTOCOL_VERSION` 4, o sim e a web). As Tarefas 5 (`42b88f4`, a dica) e 6 (o 5.3 das regras, o diário) também. A Tarefa 7 também: E2E verde, portão do Difícil aprovado do zero, calibração
-  gravada, revisão final feita e os dois achados importantes corrigidos (o corte da rodada 1 agora aparece; a linha nas Regras do jogo).
-  **Próximo passo:** o PR da `feat/limite-iniciativa` mesclado por squash com `check` e `e2e` verdes (decisão do advisor, `decisoes.md` 2026-12-01 (7)).
-  **Espera o autor:** o deploy (`pnpm deploy:server`, só ele): encerra as salas abertas e recarrega as abas velhas (`STATE_SCHEMA` 9,
-  `PROTOCOL_VERSION` 4). O autor delegou ao advisor as decisões até o fim desta sessão (`decisoes.md` 2026-12-01 (6)). As branches mescladas ficam; o auto-merge do repositório está ligado e a `main` exige `check` e `e2e` verdes (2026-12-01 (1) e (2)).
+- **Em curso (2026-12-01): a branch `feat/ajustes-icones-2026-12-01`** (saiu da `main` em `7cd95f7`): os ajustes pontuais das figuras
+  (`decisoes.md` 2026-12-01 (8)): o "+" vermelho no K da Guarda, o "^^" verde fino nos bônus, o ROUBAR com as espadas de prata e o escudo azul,
+  e o espelho triangular da cena no Reflect (botão, marca, zona e Anular). Tudo em `ui/table/icons.tsx` e `PlayArt.tsx`; os nomes acessíveis não
+  mudam. Fotos conferidas numa página de rascunho (as figuras com as cores e fontes do jogo). Commits `a8b9c40` e `aecdabb` (este põe o
+  JavaScript inicial de volta no orçamento: 36 bytes de folga; o diário 2026-12-01 (2)); `pnpm check` verde. **PR #27 aberto** (nenhum E2E procura as figuras
+  antigas), **com o "sim" dele para o merge** (`decisoes.md` 2026-12-01 (9)): o auto-merge por squash ligado, entra quando o `check` e o `e2e`
+  ficarem verdes. **Próximo passo:** conferir que o PR #27 entrou na `main` (se a CI reprovar, consertar a causa e subir de novo); depois, nada
+  pedido em aberto. Fotos (página de rascunho, não a mesa) em `docs/superpowers/specs/2026-12-01-ajustes-icones-fotos/`
+  (fora do git). **Para ele:** a folga do JavaScript inicial é de 36 bytes (a próxima mudança no pacote inicial bate no teto); a zona "Reflect
+  ativo" mostra dois triângulos (o do título e o espelho pequeno do `MirrorMark`).
+- **Bloco fechado (2026-12-01): a regra 9 na `main`** (PR #26, `7cd95f7`, squash): quem tem a iniciativa fica com 1 J e 1 Q por Equipar
+  (`decisoes.md` 2026-12-01 (3) a (7)); `RULES_VERSION` 9, `STATE_SCHEMA` 9, `PROTOCOL_VERSION` 4. **Espera o autor:** o deploy
+  (`pnpm deploy:server`, só ele): encerra as salas abertas e recarrega as abas velhas. O ar ainda está no PR #23 (`3913259`). As branches
+  mescladas ficam; o auto-merge do repositório está ligado e a `main` exige `check` e `e2e` verdes (2026-12-01 (1) e (2)).
 - **PR #22 mesclado** (`afca408`, squash): a regra 8 e o cadeado, mais o menu que fecha ao tocar fora.
 - **O que a regra 8 é** (`decisoes.md` 2026-11-30 (1) a (4); spec `docs/superpowers/specs/2026-11-30-carta-fica-design.md`; o diário
   2026-11-30):
@@ -65,7 +66,8 @@
 ## No ar e na `main`
 
 - **No ar** em `https://jogodocoringa.com.br`: `3913259` (o `/api/health` em 2026-11-30, depois do deploy): tudo até o PR #23, com a regra 8,
-  o `RULES_VERSION` 8, o `STATE_SCHEMA` 8 e o `PROTOCOL_VERSION` 3. A `main` e o ar estão iguais (fora a memória).
+  o `RULES_VERSION` 8, o `STATE_SCHEMA` 8 e o `PROTOCOL_VERSION` 3. **A `main` está à frente do ar:** tem a regra 9 (PR #26, `7cd95f7`;
+  `RULES_VERSION` 9, `STATE_SCHEMA` 9, `PROTOCOL_VERSION` 4), à espera do deploy dele.
 
 ## Pendências abertas (fora deste bloco)
 

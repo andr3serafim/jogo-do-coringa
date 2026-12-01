@@ -5,6 +5,29 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 
 ---
 
+## 2026-12-01 (2): ajustes pontuais nas figuras (o "+" do K, o "^^", o ROUBAR, o espelho triangular)
+
+- **Pedido e decisão:** `decisoes.md` 2026-12-01 (8). Duas perguntas (o Roubo com os destinos do Equipar; o triângulo nos quatro lugares do
+  Reflect), as duas na recomendação. Branch `feat/ajustes-icones-2026-12-01`, saída da `main` em `7cd95f7`.
+- **Feito** (`a8b9c40`, `aecdabb`), tudo em `ui/table/icons.tsx`, `PlayArt.tsx` e `MirrorMark.tsx`:
+  - `CardLetterIcon` troca o `plus` (que já desenhava o "^") por `mark: 'up' | 'plus'`: os bônus com o chevron duplo verde (traço 1,5, a
+    junta padrão em quina), a Guarda com o `Plus()` vermelho de antes; com a marca, a letra anda para x 9,8 e a bolinha do "Pôr N K" vai junto
+    (cx 17,2, colada à perna).
+  - `StealIcon`: o "ROUBAR" e, embaixo, as `CrossedSwords` de prata (escala 0,7, maiores porque são finas) ou o `ShieldFace` azul (0,6); os
+    dois saíram do `AttackIcon` e do `DefenseIcon`, que agora os usam.
+  - `ReflectIcon` e `CancelReflectIcon`: o `FlatMirror` (exportado do `MirrorMark`, o mesmo desenho do espelho pequeno da zona) encolhido à
+    caixa de 24; o Anular com o risco vermelho de antes. Vale no botão, na `MarkFigure`, no título da zona e no Anular.
+  - Testes: a marca do canto e o Roubo no `play-art.test.tsx`; o `MIRROR_PATH` no Reflect e no Anular no `action-bar.test.tsx`.
+- **Armadilha (orçamento):** o primeiro commit passou 80 bytes gzip do teto de 200 KB do JavaScript inicial (a `main` tinha só 26 de folga;
+  as figuras novas custaram ~105). O segundo commit enxuga sem mudar desenho: o espelho compartilhado, o chevron e os dentes da Armadilha em
+  coordenadas relativas (a mesma geometria), sem atributos que já são o padrão do SVG. Folga agora: 36 bytes. **Quem mexer no pacote inicial
+  vai bater no teto:** para medir em bytes (o smoke arredonda a 0,1 KB), some o gzip dos scripts e `modulepreload` do `dist/index.html`.
+- **Fotos:** uma página de rascunho (as figuras renderizadas com `renderToStaticMarkup`, com as cores e as fontes do jogo, servida por um
+  servidor estático fora do git), não o jogo: as figuras não dependem do layout da mesa.
+- **Ficou:** push, PR e o merge (espera o "sim" dele).
+
+---
+
 ## 2026-12-01: a proteção da `main` e a regra 9 (o limite de 1 J e 1 Q da iniciativa)
 
 - **Repositório:** auto-merge ligado; ruleset "main: check e e2e verdes" (exige os dois checks, barra force-push e apagar a `main`). Sem
