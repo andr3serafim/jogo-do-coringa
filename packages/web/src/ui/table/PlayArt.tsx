@@ -10,14 +10,14 @@ import { CardLetterIcon, SacrificeIcon, StealIcon, TrapIcon } from './icons.tsx'
 import { MAIN_ICON } from './controls.tsx';
 
 /** A figura pela chave da jogada (`PLAY_J`, `PLAY_K:2`, `TRAP`, `SACRIFICE:Q`, `STEAL:ATK`). */
-function mainIcon(key: string): ReactNode {
+function mainIcon(key: string, kingCount: number | null): ReactNode {
   switch (key.split(':')[0]) {
     case 'PLAY_J':
       return <CardLetterIcon letter="J" plus className={MAIN_ICON} />;
     case 'PLAY_Q':
       return <CardLetterIcon letter="Q" plus className={MAIN_ICON} />;
     case 'PLAY_K':
-      return <CardLetterIcon letter="K" className={MAIN_ICON} />;
+      return <CardLetterIcon letter="K" count={kingCount} className={MAIN_ICON} />;
     case 'TRAP':
       return <TrapIcon className={MAIN_ICON} />;
     case 'SACRIFICE':
@@ -32,15 +32,7 @@ function mainIcon(key: string): ReactNode {
 export function PlayArt({ play, kingCount }: { play: CardPlay; kingCount: number | null }) {
   return (
     <span aria-hidden="true" data-arte-jogada={play.key} className="relative grid size-full place-items-center">
-      {mainIcon(play.key)}
-      {kingCount !== null ? (
-        <span
-          data-conta-k=""
-          className="absolute bottom-0.5 right-0.5 grid size-4 place-items-center rounded-full bg-papel font-texto text-[10px] font-bold leading-none tabular-nums text-tinta pc:size-[18px] pc:text-[11px]"
-        >
-          {kingCount}
-        </span>
-      ) : null}
+      {mainIcon(play.key, kingCount)}
     </span>
   );
 }

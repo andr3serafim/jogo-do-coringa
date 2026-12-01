@@ -6,6 +6,18 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-11-30 (14): ajustes finos (pentagrama, A, ROUBAR, a bolinha do K)
+
+Ele escreveu: "tire a borda branca do pentagrama. aumente o tamanho A, deixe-a do tamanho dos K. texto "Roubar" deve estar em caixa auta. a
+bolinha do K deve ficar mais próximo da perna do K. e a quantidade de K devem ser representadas por cores. por exemplo: 1 K= círculo de cor
+branca, 2 k = circulo de cor verde, 3 k circulo de cor vermelho, 4k = dourado. faça esses ajustes rapidos sem bateria de testes."
+
+**Leitura:** o pentagrama sem o contorno de papel; o A da Armadilha do tamanho do K; "ROUBAR" em caixa alta; a bolinha do "Pôr N K" colada à
+perna do K, com a cor pela quantidade (1 papel, 2 verde, 3 vermelho, 4 ouro). **[I]** O número segue dentro da bolinha (a cor soma, não troca).
+Sem a bateria de testes à parte, a pedido: só o que os ganchos do git rodam.
+
+---
+
 ## 2026-11-30 (13): a Armadilha é a Coroa de dentes
 
 Diante do canvas das 5 direções, ele escreveu: "Coroa de dentes só que com a base um pouco menos grossa e os dentes mais afiados."

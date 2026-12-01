@@ -377,11 +377,33 @@ function Letter({
  * A jogada de um J, de uma Q ou de K (a lista "Jogadas", decisoes.md 2026-11-30 (11) e (12)): a letra de papel, pequena, na fonte das cartas;
  * nos bônus (J, Q), com o "^" verde no canto (o que sobe). Só nos botões novos: as zonas da mesa seguem com a espada, o escudo e a torre.
  */
-export function CardLetterIcon({ className, letter, plus = false }: ArtProps & { letter: 'J' | 'Q' | 'K'; plus?: boolean }) {
+/** A cor da bolinha do "Pôr N K" pela quantidade (decisoes.md 2026-11-30 (14)): 1 papel, 2 verde, 3 vermelho, 4 ouro; e a do número nela. */
+const KING_COUNT_COLOR: Record<number, [string, string]> = {
+  1: ['var(--color-papel)', 'var(--color-tinta)'],
+  2: ['var(--color-cura)', 'var(--color-papel)'],
+  3: ['var(--color-vermelho)', 'var(--color-papel)'],
+  4: ['var(--color-ouro)', 'var(--color-tinta)'],
+};
+
+export function CardLetterIcon({
+  className,
+  letter,
+  plus = false,
+  count = null,
+}: ArtProps & { letter: 'J' | 'Q' | 'K'; plus?: boolean; count?: number | null }) {
+  const [disc, digit] = count === null ? ['', ''] : (KING_COUNT_COLOR[Math.min(count, 4)] ?? KING_COUNT_COLOR[1]!);
   return (
     <Art name={`letra-${letter}`} className={className}>
       <Letter ch={letter} x={plus ? 9.8 : 12} y={17} size={14} fill="var(--color-papel)" weight={0} />
       {plus ? <path data-sobe="" d="M15.4 9.4 18.6 6l3.2 3.4" stroke="var(--color-cura)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /> : null}
+      {count !== null ? (
+        <g data-conta-k="">
+          <circle cx="19.4" cy="16.2" r="2.9" fill={disc} />
+          <text x="19.4" y="17.8" textAnchor="middle" fontSize="4.6" fontWeight="700" fill={digit} style={{ fontFamily: 'var(--font-texto)' }}>
+            {count}
+          </text>
+        </g>
+      ) : null}
     </Art>
   );
 }
@@ -397,7 +419,7 @@ const TRAP_TEETH =
 export function TrapIcon({ className }: ArtProps) {
   return (
     <Art name="armadilha" className={className}>
-      <Letter ch="A" y={11.6} size={11.6} fill="var(--color-ouro)" stroke="var(--color-tinta)" weight={0.12} />
+      <Letter ch="A" y={12.4} size={14} fill="var(--color-ouro)" weight={0} />
       <path d={TRAP_TEETH} fill="var(--color-prata)" stroke="var(--color-tinta)" strokeWidth="0.4" strokeLinejoin="round" />
       <path d="M3 20.2Q12 22.2 21 20.2" stroke="var(--color-prata)" strokeWidth="1.6" strokeLinecap="round" />
     </Art>
@@ -409,13 +431,11 @@ const PENTAGRAM = 'M12 2.6L17.53 19.6L3.06 9.1L20.94 9.1L6.47 19.6Z';
 
 /**
  * O Sacrifício (decisoes.md 2026-11-30 (11)): o pentagrama vermelho, com a letra da carta que ele abate na frente, em ouro: o J (abater um J)
- * ou a Q (abater uma Q), em papel. Vale também para o Selvagem ("como J", "como Q"). Só o círculo leva o contorno de papel, por fora
- * (decisoes.md 2026-11-30 (12)); o pentagrama e o lado de dentro, não.
+ * ou a Q (abater uma Q), em papel. Vale também para o Selvagem ("como J", "como Q"). Sem contorno de papel (decisoes.md 2026-11-30 (14)).
  */
 export function SacrificeIcon({ className, target }: ArtProps & { target: 'J' | 'Q' }) {
   return (
     <Art name={target === 'J' ? 'sacrificio-j' : 'sacrificio-q'} className={className}>
-      <circle cx="12" cy="12" r="11.2" stroke="var(--color-papel)" strokeWidth="1" />
       <circle cx="12" cy="12" r="10.2" stroke="var(--color-vermelho)" strokeWidth="1.4" />
       <path d={PENTAGRAM} stroke="var(--color-vermelho)" strokeWidth="1.4" strokeLinejoin="round" />
       <Letter ch={target} y={16.4} size={12} fill="var(--color-papel)" stroke="var(--color-tinta)" weight={0.2} />
@@ -430,7 +450,7 @@ export function SacrificeIcon({ className, target }: ArtProps & { target: 'J' | 
 export function StealIcon({ className, row }: ArtProps & { row: 'ATK' | 'DEF' }) {
   return (
     <Art name={row === 'ATK' ? 'roubo-ataque' : 'roubo-defesa'} className={className}>
-      <Letter ch="Roubar" y={8.4} size={6.6} fill="var(--color-papel)" weight={0} font="var(--font-texto)" />
+      <Letter ch="ROUBAR" y={8.4} size={5.8} fill="var(--color-papel)" weight={0} font="var(--font-texto)" />
       <Letter ch={row === 'ATK' ? 'J' : 'Q'} y={21} size={12} fill="var(--color-papel)" weight={0} />
     </Art>
   );
