@@ -6,6 +6,15 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-01 (9): o PR #27 mesclado
+
+À pergunta "Mesclo o PR #27 quando a CI ficar verde?", ele respondeu: "Sim, mesclar".
+
+**Leitura:** o PR #27 (as figuras de (8)) entra na `main` por squash, pelo auto-merge, que espera o `check` e o `e2e` verdes (o ruleset de
+2026-12-01 (2)). Vale só para este PR. O deploy segue com ele.
+
+---
+
 ## 2026-12-01 (8): ajustes pontuais nas figuras das jogadas e no Reflect
 
 Com as fotos do K, do J com o "^", dos dois ROUBAR e do espelho redondo do Reflect, ele escreveu:

@@ -10,9 +10,10 @@
   (`decisoes.md` 2026-12-01 (8)): o "+" vermelho no K da Guarda, o "^^" verde fino nos bônus, o ROUBAR com as espadas de prata e o escudo azul,
   e o espelho triangular da cena no Reflect (botão, marca, zona e Anular). Tudo em `ui/table/icons.tsx` e `PlayArt.tsx`; os nomes acessíveis não
   mudam. Fotos conferidas numa página de rascunho (as figuras com as cores e fontes do jogo). Commits `a8b9c40` e `aecdabb` (este põe o
-  JavaScript inicial de volta no orçamento: 36 bytes de folga; o diário 2026-12-01 (2)); `pnpm check` verde. **PR #27 aberto** (a CI rodando; nenhum E2E
-  procura as figuras antigas). **Próximo passo:** o merge por squash, com `check` e `e2e` verdes, **só com o "sim" dele** (a delegação ao advisor
-  de 2026-12-01 (6) valeu só para aquela sessão). Fotos (página de rascunho, não a mesa) em `docs/superpowers/specs/2026-12-01-ajustes-icones-fotos/`
+  JavaScript inicial de volta no orçamento: 36 bytes de folga; o diário 2026-12-01 (2)); `pnpm check` verde. **PR #27 aberto** (nenhum E2E procura as figuras
+  antigas), **com o "sim" dele para o merge** (`decisoes.md` 2026-12-01 (9)): o auto-merge por squash ligado, entra quando o `check` e o `e2e`
+  ficarem verdes. **Próximo passo:** conferir que o PR #27 entrou na `main` (se a CI reprovar, consertar a causa e subir de novo); depois, nada
+  pedido em aberto. Fotos (página de rascunho, não a mesa) em `docs/superpowers/specs/2026-12-01-ajustes-icones-fotos/`
   (fora do git). **Para ele:** a folga do JavaScript inicial é de 36 bytes (a próxima mudança no pacote inicial bate no teto); a zona "Reflect
   ativo" mostra dois triângulos (o do título e o espelho pequeno do `MirrorMark`).
 - **Bloco fechado (2026-12-01): a regra 9 na `main`** (PR #26, `7cd95f7`, squash): quem tem a iniciativa fica com 1 J e 1 Q por Equipar
