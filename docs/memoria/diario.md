@@ -5,6 +5,24 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 
 ---
 
+## 2026-12-01: a proteção da `main` e a regra 9 (o limite de 1 J e 1 Q da iniciativa)
+
+- **Repositório:** auto-merge ligado; ruleset "main: check e e2e verdes" (exige os dois checks, barra force-push e apagar a `main`). Sem
+  ele, o PR #24 tinha entrado antes da CI. O PR #25 (memória) já entrou esperando a CI.
+- **Regra 9** (`decisoes.md` 2026-12-01 (3) a (5); spec `2026-12-01-limite-iniciativa-design.md`; plano `plans/2026-12-01-limite-iniciativa.md`,
+  execução nativa, branch `feat/limite-iniciativa`): `9fc1b64` (motor, partidas de referência, versões, sim e web, num commit só, porque o
+  typecheck do pre-commit é do repositório inteiro) e `42b88f4` (a dica do tutorial).
+- **Ruling:** o replay antigo é testado apagando a chave da config do `setup` (é o que um replay gravado sem ela tem).
+- **Ruling:** a faixa usa o `eventText` do sim (a mesma frase do histórico, como pede a spec); o texto do sim separa as cartas com "e".
+- **Ruling:** o corte é mudo, como a queimada do limite da mão (que já era muda): "o mesmo som" é nenhum.
+- **Ruling:** o teste da previsão do tutorial ampliou o teste que já existia da BURN (conta o corte também) em vez de um segundo teste.
+- **Medido:** mudaram só as 5 partidas de referência previstas, cada uma com um corte; a `TUTORIAL_SEED` segue `tutorial-381`.
+- **Armadilhas:** o `makeConfig` faz spread, então `{ initiativeFaceCap: undefined }` explícito desliga o corte (é assim que os replays antigos
+  ficam sem ele; não mude). O pre-commit faz o typecheck da árvore: um tipo novo na união `GameEvent` obriga a commitar os consumidores juntos.
+- **O autor delegou ao advisor** as decisões até o fim da sessão (`decisoes.md` 2026-12-01 (6)).
+
+---
+
 ## 2026-11-30 (noite): PR #23 mesclado
 
 - Rodadas de arte com ele (`decisoes.md` 2026-11-30 (10) a (14)): Sacrifício = pentagrama com o J ou a Q em papel; letras J, Q e K pequenas de papel
