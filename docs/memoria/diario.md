@@ -24,7 +24,9 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
   vai bater no teto:** para medir em bytes (o smoke arredonda a 0,1 KB), some o gzip dos scripts e `modulepreload` do `dist/index.html`.
 - **Fotos:** uma página de rascunho (as figuras renderizadas com `renderToStaticMarkup`, com as cores e as fontes do jogo, servida por um
   servidor estático fora do git), não o jogo: as figuras não dependem do layout da mesa.
-- **Ficou:** push, PR e o merge (espera o "sim" dele).
+- **Fechamento:** PR #27 mesclado por squash (`99da6d1`) com o "sim" dele (2026-12-01 (9)); o `e2e` da CI caiu duas vezes ao instalar o
+  Chromium (os servidores do Ubuntu sem resposta, antes de qualquer teste): rodar o job de novo resolveu. Deploy a pedido dele (2026-12-01 (10)):
+  no ar `99da6d1`, com a regra 9 junto.
 
 ---
 
