@@ -584,6 +584,13 @@ describe('bannerText: a faixa de cada evento', () => {
     expect(bannerText({ type: 'HandLimitPenalty', player: 'p2', penalty: 'BURN', cards: [face('k1'), face('q1', 'Q')], fewer: 0 }, names)).toBe(
       'A mão de Duda já tem 4 especiais: K♦ e Q♦ foram para o cemitério',
     );
+    // O corte da iniciativa (regra 9): a mesma frase do histórico.
+    expect(bannerText({ type: 'InitiativeCapPenalty', player: 'p1', cards: [face('j1', 'J')] }, names)).toBe(
+      'Com a iniciativa, só 1 J e 1 Q por Equipar: J♦ foi para o cemitério',
+    );
+    expect(bannerText({ type: 'InitiativeCapPenalty', player: 'p2', cards: [face('j1', 'J'), face('q1', 'Q')] }, names)).toBe(
+      'Duda tem a iniciativa: só 1 J e 1 Q por Equipar; J♦ e Q♦ foram para o cemitério',
+    );
     expect(bannerText({ type: 'RowDevastated', player: 'p2', row: 'ATK', cards: [nine], reflected: false }, names)).toBe(
       'O Ataque de Duda foi devastado',
     );

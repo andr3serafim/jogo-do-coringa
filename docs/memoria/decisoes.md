@@ -6,7 +6,18 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
-## 2026-12-01 (5): a spec do limite da iniciativa aprovada
+## 2026-12-01 (6): o advisor decide até o fim desta sessão
+
+No meio da execução do plano da regra 9, ele escreveu: "irei me ausentar, o advisor irá reponder por mim até o termino total desta sessão.
+dou permissão e autoridade suprema para ele tomar todas as decisões dessa sessão e encerrar tudo para que eu possa começar uma nova sessão
+com outras tasks."
+
+**Leitura:** até o fim desta sessão, as decisões que seriam dele (o merge do PR da regra 9, o deploy, o que fazer se o portão do Difícil
+reprovar) vão ao advisor, e cada uma é registrada aqui com a resposta do advisor. "Encerrar tudo": a sessão termina com o trabalho na `main`
+(ou parado com o motivo escrito), a memória em dia e o próximo passo claro para a sessão nova. **[I]** Vale só para esta sessão; a regra de
+sempre (merge e deploy só com o "sim" dele) volta na próxima.
+
+: a spec do limite da iniciativa aprovada
 
 Diante da spec `docs/superpowers/specs/2026-12-01-limite-iniciativa-design.md` e da pergunta "Aprova a spec, com a dica nova no tutorial?"
 (com a opção "Aprovo, sem a dica"), ele respondeu: "Aprovo".

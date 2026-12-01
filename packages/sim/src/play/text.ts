@@ -167,6 +167,15 @@ export function eventText(e: GameEvent, names: Names): string | null {
       return e.penalty === 'FEWER'
         ? `${who(e.player)} comprou ${e.fewer} carta${e.fewer === 1 ? '' : 's'} a menos (limite de especiais na mão)`
         : `${e.penalty === 'BURN' ? 'Passou do limite de especiais' : 'Descarte do limite de especiais'}: ${cardsText(e.cards)} ${de(e.player)} ao cemitério`;
+    case 'InitiativeCapPenalty': {
+      // A mesma frase na faixa e no histórico da web (spec 2026-12-01-limite-iniciativa §"Como a mesa mostra").
+      const cards = e.cards.map(cardText);
+      const list = cards.length <= 1 ? cards.join('') : `${cards.slice(0, -1).join(', ')} e ${cards[cards.length - 1]}`;
+      const gone = `${list} ${plural(cards.length, 'foi', 'foram')} para o cemitério`;
+      return e.player === names.me
+        ? `Com a iniciativa, só 1 J e 1 Q por Equipar: ${gone}`
+        : `${who(e.player)} tem a iniciativa: só 1 J e 1 Q por Equipar; ${gone}`;
+    }
     case 'CardStolen':
       return `${who(e.player)} roubou ${cardText(e.card)} da fileira de ${ROW_NAME[e.fromRow]} ${de(e.from)} com ${cardText(e.ace)}${e.as ? ` (como ${e.as})` : ''} e a pôs na fileira de ${ROW_NAME[e.toRow]}`;
     case 'StealDamage':

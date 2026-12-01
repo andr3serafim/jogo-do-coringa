@@ -92,6 +92,7 @@ const SAMPLES: { event: GameEvent; kind: Beat['kind']; scene?: SceneKind; cards?
     cards: [],
   },
   { event: { type: 'HandLimitPenalty', player: 'p1', penalty: 'BURN', cards: [face('k1')], fewer: 0 }, kind: 'banner', cards: ['k1'] },
+  { event: { type: 'InitiativeCapPenalty', player: 'p1', cards: [face('j1', 'J'), face('q1', 'Q')] }, kind: 'banner', cards: ['j1', 'q1'] },
   {
     event: { type: 'CardStolen', player: 'p1', from: 'p2', card: num('n1'), fromRow: 'ATK', toRow: 'DEF', ace: face('a1', 'A') },
     kind: 'banner',
@@ -188,7 +189,7 @@ function expectPhotosafe(beats: Beat[], reducedMotion: boolean): void {
 
 describe('mapeamento evento → batida (spec §4.2)', () => {
   it('cobre todos os tipos de evento do motor', () => {
-    expect(new Set(SAMPLES.map((s) => s.event.type)).size).toBe(37);
+    expect(new Set(SAMPLES.map((s) => s.event.type)).size).toBe(38);
   });
 
   for (const { event, kind, scene, cards } of SAMPLES) {

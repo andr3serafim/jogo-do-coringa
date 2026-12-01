@@ -1,8 +1,9 @@
 // Medição pedida pelo autor (decisoes.md 2026-11-30 (5), item 1, e (7)): com que frequência um jogador recebe várias especiais seguidas,
-// sobretudo J, e quanto isso pesa na vitória. Com `variante`, liga a chave `initiativeFaceCap` (quem tem a iniciativa fica com no máximo
-// 1 J e 1 Q por Equipar; o resto vai ao cemitério) e mede o mesmo, com as mesmas sementes. Nada disso muda o jogo.
-// Uso: `node packages/sim/scripts/medir-especiais.ts [partidas=2000] [bot=greedy] [variante]`. Grava `packages/sim/reports/especiais.md`
-// (ou `especiais-variante.md`).
+// sobretudo J, e quanto isso pesa na vitória. Mede com a regra de hoje, que tem o limite da iniciativa (regra 9: quem tem a iniciativa fica
+// com no máximo 1 J e 1 Q por Equipar; o resto vai ao cemitério). Com `sem-limite`, desliga a chave `initiativeFaceCap` e mede o mesmo, com
+// as mesmas sementes (a regra de antes da 9). Nada disso muda o jogo.
+// Uso: `node packages/sim/scripts/medir-especiais.ts [partidas=2000] [bot=greedy] [sem-limite]`. Grava `packages/sim/reports/especiais.md`
+// (ou `especiais-sem-limite.md`).
 import { writeFileSync } from 'node:fs';
 import { makeConfig, type Card, type GameEvent, type PlayerId } from '@coringa/engine';
 import { BOTS, type BotName } from '../src/bots/index.ts';
@@ -10,10 +11,10 @@ import { runGame } from '../src/match.ts';
 
 const games = Number(process.argv[2] ?? 2000);
 const botName = (process.argv[3] ?? 'greedy') as BotName;
-const variant = process.argv[4] === 'variante';
+const capped = process.argv[4] !== 'sem-limite';
 const bot = BOTS[botName];
 if (!bot) throw new Error(`bot desconhecido: ${botName}`);
-const config = makeConfig(variant ? { initiativeFaceCap: true } : {});
+const config = makeConfig(capped ? {} : { initiativeFaceCap: false });
 
 const isJ = (c: Card): boolean => c.kind === 'J';
 const isJLike = (c: Card): boolean => c.kind === 'J' || c.kind === 'WILD';
@@ -27,7 +28,10 @@ const KINDS = {
 } as const;
 type KindName = keyof typeof KINDS;
 
-/** O que fica com o jogador de uma compra: com a variante, quem tem a iniciativa perde o segundo J e a segunda Q (como no motor). */
+/**
+ * O que fica com o jogador de uma compra: com o limite, quem tem a iniciativa perde o segundo J e a segunda Q (como no motor: o contador
+ * corre sobre tudo o que chega, também a J ou a Q que a queimada do limite da mão leva).
+ */
 function keptOf(cards: Card[], capped: boolean): Card[] {
   if (!capped) return cards;
   const seen = { J: 0, Q: 0 };
@@ -100,7 +104,7 @@ for (let i = 0; i < games; i++) {
       for (const e of events) {
         if (e.type === 'CardsDealt' && e.cards) {
           const s = seats[e.player];
-          const kept = keptOf(e.cards, variant && firstDeal);
+          const kept = keptOf(e.cards, capped && firstDeal);
           firstDeal = false;
           s.capSpent += e.cards.length - kept.length;
           s.jPerDeal.push(kept.filter(isJ).length);
@@ -166,16 +170,20 @@ const choose = (n: number, k: number): number => {
 const hyper = (good: number, k: number): number => (choose(good, k) * choose(100 - good, 4 - k)) / choose(100, 4);
 
 const lines: string[] = [];
-lines.push(`# Especiais seguidas${variant ? ', com a variante' : ''} (medição, ${new Date().toISOString().slice(0, 10)})`);
+lines.push(`# Especiais seguidas${capped ? '' : ', sem o limite da iniciativa'} (medição, ${new Date().toISOString().slice(0, 10)})`);
 lines.push('');
 lines.push(`${games} partidas ${botName} × ${botName}, monte de hoje (100 cartas, um só para os dois: 6 J, 6 Q, 6 K, 8 A, 2 Selvagens).`);
-if (variant) lines.push('Variante `initiativeFaceCap`: quem tem a iniciativa fica com no máximo 1 J e 1 Q por Equipar (o Selvagem não conta).');
+lines.push(
+  capped
+    ? 'Com o limite da iniciativa (regra 9): quem tem a iniciativa fica com no máximo 1 J e 1 Q por Equipar (o Selvagem não conta).'
+    : 'Sem o limite da iniciativa (`initiativeFaceCap: false`): a regra de antes da 9.',
+);
 lines.push(`Terminadas: ${finished}. Tempo: ${seconds} s. "J" abaixo inclui o Selvagem (que pode fazer de J), salvo onde diz "só J"; conta o que ficou com o jogador.`);
 lines.push(`Rodadas de Ataque por partida (média): ${(attackRounds / Math.max(1, finished)).toFixed(1)}.`);
 lines.push('');
 lines.push('## Por rodada de Equipar (4 cartas para cada jogador)');
 lines.push('');
-lines.push('| Quantos na mão de 4 | só J (medido) | só J (conta exata, sem variante) | J + Selvagem | todas as especiais |');
+lines.push('| Quantos na mão de 4 | só J (medido) | só J (conta exata, sem limite) | J + Selvagem | todas as especiais |');
 lines.push('| --- | --- | --- | --- | --- |');
 for (let k = 0; k <= 4; k++) {
   lines.push(`| ${k} | ${pct(jPerDealHist[k], deals)} | ${(100 * hyper(6, k)).toFixed(1)}% | ${pct(jLikePerDealHist[k], deals)} | ${pct(specialsPerDealHist[k], deals)} |`);
@@ -183,7 +191,7 @@ for (let k = 0; k <= 4; k++) {
 lines.push('');
 lines.push(`Rodadas de Equipar contadas: ${deals}. Duas rodadas seguidas com 2+ J para o mesmo jogador: ${multiJDealsStreak} vezes (${pct(multiJDealsStreak, deals)} das rodadas).`);
 lines.push(`Especiais queimadas pelo limite da mão: ${burnedTotal} (${(burnedTotal / (2 * games)).toFixed(2)} por jogador por partida).`);
-if (variant) lines.push(`J e Q que a variante mandou ao cemitério: ${capSpentTotal} (${(capSpentTotal / games).toFixed(2)} por partida).`);
+if (capped) lines.push(`J e Q que o limite da iniciativa mandou ao cemitério: ${capSpentTotal} (${(capSpentTotal / games).toFixed(2)} por partida).`);
 lines.push('');
 lines.push('## Maior sequência de rodadas de Equipar seguidas com pelo menos 1 J (por jogador por partida)');
 lines.push('');
@@ -220,6 +228,6 @@ for (const k of Object.keys(KINDS) as KindName[]) {
 lines.push('');
 const markdown = lines.join('\n');
 console.log(markdown);
-const out = new URL(variant ? '../reports/especiais-variante.md' : '../reports/especiais.md', import.meta.url);
+const out = new URL(capped ? '../reports/especiais.md' : '../reports/especiais-sem-limite.md', import.meta.url);
 writeFileSync(out, `${markdown}\n`);
 console.log(`Gravado: ${out.pathname}`);

@@ -422,7 +422,7 @@ legalActions(view: PlayerView): Action[]
 
 A união `GameEvent` de `types.ts`, base para animações e histórico. Cada ação devolve os seus, em ordem. Um teste do motor (`test/spec-events.test.ts`) confere que esta lista e a união têm os mesmos nomes.
 
-- **Rodada e Equipar:** `RoundStarted`, `DeckReshuffled`, `CardsDealt`, `HandLimitPenalty` (o limite de especiais, E3), `EquipSubmitted`, `CardsPlaced` (a carta que troca a última da fileira leva o `replaced`), `OrderChosen`, `TurnStarted`.
+- **Rodada e Equipar:** `RoundStarted`, `DeckReshuffled`, `CardsDealt`, `HandLimitPenalty` (o limite de especiais, E3), `InitiativeCapPenalty` (o limite de 1 J e 1 Q da iniciativa, regra 9), `EquipSubmitted`, `CardsPlaced` (a carta que troca a última da fileira leva o `replaced`), `OrderChosen`, `TurnStarted`.
 - **Fase principal:** `BuffPlayed` (com o papel, `as`), `GuardPlayed`, `TrapUsed` e `Sacrificed` (com `as` quando a carta é um Selvagem), `Resurrected`. A Ressurreição com troca (§1.8, ponto 16) sai como no Roubo: `CardsRemovedFromRow` (a última, que vai ao cemitério), o `Healed` dela se curar, e então `Resurrected`. A janela da Ressurreição não tem evento próprio: é a fase.
 - **Janela de reação:** `ReactionWindowOpened`, `ReactionWindowClosed`, `ReflectPlayed` (com o golpe que responde, `against`), `ReflectCanceled` (Reflect contra Reflect).
 - **Roubo e cura (E3):** `CardStolen` (a carta, as duas fileiras e o Ás gasto), `StealDamage` (o valor seco, o dano que saiu e se um K anulou), `Healed` (quanto entrou, de onde e a carta que curou).

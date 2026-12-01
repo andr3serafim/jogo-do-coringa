@@ -144,6 +144,7 @@ export function leavingOf(beats: readonly Beat[]): ReadonlyMap<string, Leaving> 
       case 'CardsRemovedFromRow':
       case 'BuffRemoved':
       case 'HandLimitPenalty':
+      case 'InitiativeCapPenalty':
         add(event.cards, false);
         break;
       case 'CardsPlaced':
@@ -212,6 +213,7 @@ function vacated(event: GameEvent): { player: PlayerId; zones: Zone[] }[] {
       }
       break;
     case 'HandLimitPenalty':
+    case 'InitiativeCapPenalty':
       places.push({ player: event.player, zones: ['hand'] });
       break;
     default:

@@ -19,6 +19,8 @@ export const DEFAULT_CONFIG: RulesConfig = {
   stealBuffed: true,
   // A carta do Ataque fica contra a Defesa vazia (regra 8, decisoes.md 2026-11-30 (1)).
   keepAttackOnEmptyDefense: true,
+  // Quem tem a iniciativa fica com 1 J e 1 Q por Equipar (regra 9, decisoes.md 2026-12-01 (3)).
+  initiativeFaceCap: true,
 };
 
 export type ConfigOverrides = Partial<Omit<RulesConfig, 'deck'>> & {

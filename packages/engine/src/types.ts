@@ -74,9 +74,9 @@ export interface RulesConfig {
    */
   keepAttackOnEmptyDefense?: boolean;
   /**
-   * Só para a medição (decisoes.md 2026-11-30 (7)), fora do `DEFAULT_CONFIG`: quem tem a iniciativa fica com no máximo 1 J e 1 Q das cartas
-   * de cada Equipar, e o segundo J (ou a segunda Q) da mesma rodada vai direto ao cemitério; o Selvagem não conta. Sem evento próprio: se o
-   * autor a escolher como regra, ganha evento, aviso na mesa e `RULES_VERSION`.
+   * O limite da iniciativa (regra 9, decisoes.md 2026-12-01 (3)): quem tem a iniciativa fica com no máximo 1 J e 1 Q das cartas de cada
+   * Equipar, e o segundo J (ou a segunda Q) da mesma rodada vai direto ao cemitério, com o evento `InitiativeCapPenalty`; o Selvagem não
+   * conta. Ligada no `DEFAULT_CONFIG`; as configs gravadas sem a chave (os replays de antes da regra 9) rodam sem o corte.
    */
   initiativeFaceCap?: boolean;
 }
@@ -290,6 +290,8 @@ export type GameEvent =
   | { type: 'Healed'; player: PlayerId; amount: number; source: 'STEAL' | 'DEFENSE'; card: NumCard }
   /** Penalidade do limite de especiais (E3): `cards` foram ao cemitério (BURN, CHOOSE); `fewer`, as cartas a menos na compra (FEWER). */
   | { type: 'HandLimitPenalty'; player: PlayerId; penalty: 'BURN' | 'CHOOSE' | 'FEWER'; cards: SpecialCard[]; fewer: number }
+  /** O limite da iniciativa (regra 9): o segundo J ou a segunda Q que `player` recebeu no Equipar foram ao cemitério. Público. */
+  | { type: 'InitiativeCapPenalty'; player: PlayerId; cards: SpecialCard[] }
   | { type: 'ReactionWindowOpened'; responder: PlayerId; trigger: ReactionTrigger }
   | { type: 'ReactionWindowClosed'; responder: PlayerId; trigger: ReactionTrigger }
   | { type: 'AttackDeclared'; player: PlayerId }
