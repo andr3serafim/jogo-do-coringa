@@ -398,6 +398,7 @@ export function bannerText(event: GameEvent, names: Names): string | null {
     case 'ReflectPlayed':
     case 'ReflectTriggered':
     case 'Resurrected':
+    case 'InitiativeCapPenalty': // o corte da iniciativa (regra 9): a mesma frase do histórico
       return eventText(event, names);
     default:
       return null;

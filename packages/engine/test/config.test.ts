@@ -21,6 +21,8 @@ describe('config', () => {
       stealBuffed: true,
       // A regra 8 vale em toda partida nova (servidor, treino, tutorial e simulador partem daqui).
       keepAttackOnEmptyDefense: true,
+      // A regra 9: quem tem a iniciativa fica com 1 J e 1 Q por Equipar.
+      initiativeFaceCap: true,
     });
   });
 

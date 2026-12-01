@@ -1,6 +1,7 @@
 import {
   applyAction,
   createGame,
+  makeConfig,
   viewEvents,
   viewFor,
   type Action,
@@ -75,6 +76,16 @@ const TRACK = buildTrack(REPLAY, 'p1', names);
 
 /** Um índice de passo que traz eventos (a trilha de verdade tem muitos). */
 const EVENTFUL = TRACK.frames.findIndex((frame, i) => i > 0 && frame.state.events.length > 0);
+
+describe('buildTrack: o corte da iniciativa da rodada 1 (regra 9)', () => {
+  it('entra no quadro 0, sem passo novo, e o histórico já tem a linha', () => {
+    const track = buildTrack({ ...REPLAY, config: makeConfig(), seed: 'corte-1', steps: [] }, 'p1', names);
+    expect(track.frames).toHaveLength(1);
+    const first = track.frames[0]!;
+    expect(first.state.events.map((e) => e.type)).toEqual(['InitiativeCapPenalty']);
+    expect(first.history.lines.some((line) => line.text.includes('tem a iniciativa: só 1 J e 1 Q por Equipar'))).toBe(true);
+  });
+});
 
 describe('buildTrack: os quadros', () => {
   it('a partida de teste é de verdade: tem muitos passos e termina', () => {

@@ -46,6 +46,17 @@ describe('resumo das regras: a Iniciativa', () => {
   });
 });
 
+describe('resumo das regras: o limite da iniciativa (regra 9)', () => {
+  it('vem na seção Rodadas, logo antes do limite da mão', () => {
+    const rounds = RULES_SECTIONS.find((section) => section.title === 'Rodadas')!.items;
+    const hand = rounds.findIndex((item) => item.startsWith('A mão guarda no máximo 4 especiais'));
+    expect(hand).toBeGreaterThan(0);
+    expect(rounds[hand - 1]).toBe(
+      'Quem tem a iniciativa fica com no máximo 1 J e 1 Q das cartas recebidas no Equipar: o J ou a Q a mais vai direto para o cemitério. O Selvagem não conta.',
+    );
+  });
+});
+
 describe('resumo das regras: o bloco E3 + F2 + F3 (o motor de 2026-10-31)', () => {
   it('a BURN do limite de especiais é a forma padrão', () => {
     expect(specialLimit).toEqual({ max: 4, penalty: 'BURN' });

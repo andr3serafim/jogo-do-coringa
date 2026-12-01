@@ -814,6 +814,7 @@ export const RULES_SECTIONS: readonly RulesSection[] = [
     items: [
       'O ciclo é Equipar, Equipar, Ataque, Equipar, Ataque, e assim por diante.',
       'Equipar: cada jogador recebe 4 cartas. As especiais (J, Q, K, A e Coringa Selvagem) vão para a mão. As numéricas vão para o campo: você vê todas de uma vez e você escolhe a fileira e a ordem de cada uma, Ataque ou Defesa (8 cartas no máximo em cada); a primeira que você põe numa fileira fica na frente da fila. Com as duas cheias, a nova carta substitui a última de uma fileira (a antiga vai para o cemitério) ou é descartada. Os dois montam ao mesmo tempo, em segredo.',
+      'Quem tem a iniciativa fica com no máximo 1 J e 1 Q das cartas recebidas no Equipar: o J ou a Q a mais vai direto para o cemitério. O Selvagem não conta.',
       'A mão guarda no máximo 4 especiais: a que passaria disso vai direto para o cemitério.',
       'Ataque: quem tem a iniciativa escolhe atacar primeiro ou em segundo. Cada jogador tem um turno: joga as especiais que quiser e declara o ataque, que é obrigatório se a fileira de Ataque tiver cartas.',
       'Iniciativa: começa sorteada. No fim de cada rodada de Ataque, fica com quem causou mais dano nela (o dano devolvido por um Reflect conta para quem o lançou; o do Roubo, não). No empate, inclusive 0 a 0, não muda. Durante o Ataque, a faixa do centro mostra o dano de cada um na rodada.',

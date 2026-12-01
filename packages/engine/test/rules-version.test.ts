@@ -29,6 +29,9 @@ const RULES_DIGESTS: Record<number, string> = {
   // 8 (decisoes.md 2026-11-30 (1) e (2)): a carta da frente do Ataque fica contra a Defesa vazia (também no Reflect), e o evento
   // `RowCardKept` avisa as duas cartas que ficam. Os commits seguintes da mesma branch trocam só este digest.
   8: 'a5cf12cf8a28d0f743964ee708434bc76156ac8e6678dde8eb6e651ffb726a73',
+  // 9 (decisoes.md 2026-12-01 (3) a (5)): quem tem a iniciativa fica com 1 J e 1 Q por Equipar; o segundo vai ao cemitério com o evento
+  // `InitiativeCapPenalty`. Os commits seguintes da mesma branch trocam só este digest.
+  9: 'feeb1ac62c49f1cb83ab0db751ec50564f56acf7bc2cfc9c158b8c3283ce8cd7',
 };
 
 const GOLDEN_DIR = new URL('./__snapshots__/golden/', import.meta.url);

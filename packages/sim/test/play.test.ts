@@ -61,6 +61,18 @@ describe('textos em pt-BR', () => {
     expect(e({ type: 'GameOver', result: { kind: 'WIN', winner: P2, reason: 'EXODIA' } })).toBe('Fim de jogo: Bot venceu (Exódia)');
   });
 
+  it('o corte da iniciativa (regra 9) diz quem tem a iniciativa e o que foi ao cemitério', () => {
+    const e = (event: GameEvent) => eventText(event, names);
+    const jack = { id: 'j', kind: 'J', suit: 'espadas' } as const;
+    const queen = { id: 'q', kind: 'Q', suit: 'copas' } as const;
+    expect(e({ type: 'InitiativeCapPenalty', player: P2, cards: [jack] })).toBe(
+      'Bot tem a iniciativa: só 1 J e 1 Q por Equipar; J♠ foi para o cemitério',
+    );
+    expect(e({ type: 'InitiativeCapPenalty', player: P1, cards: [jack, queen] })).toBe(
+      'Com a iniciativa, só 1 J e 1 Q por Equipar: J♠ e Q♥ foram para o cemitério',
+    );
+  });
+
   it('a fileira leva o artigo certo: do Ataque, da Defesa, no Ataque, na Defesa', () => {
     const e = (event: GameEvent) => eventText(event, names);
     const seven = { id: 's', kind: 'NUM', value: 7, suit: 'ouros' } as const;

@@ -70,7 +70,8 @@ export function startGame(record: RoomRecord, deps: CoreDeps, now: number): Stat
     state: created.state,
     startedAt: now,
     steps: [],
-    recent: [{ seq: record.seq, events: [] }],
+    // O corte da iniciativa na rodada 1 (regra 9) é o único evento da criação; os outros passos chegam pelo `commitStep`.
+    recent: [{ seq: record.seq, events: created.events }],
     phaseStartedAt: now,
     phaseDeadlineAt: null,
     pausedTurnMs: null,
@@ -79,14 +80,14 @@ export function startGame(record: RoomRecord, deps: CoreDeps, now: number): Stat
     acks: { p1: [], p2: [] },
     cause: null,
   };
-  schedulePhase(record, { key: '', phase: created.state.phase, deadlineAt: null }, [], now);
+  schedulePhase(record, { key: '', phase: created.state.phase, deadlineAt: null }, created.events, now);
   // A varredura de presença existe só em PLAYING (spec §7.1); `finishGame` a tira.
   record.agenda = withItem(record.agenda, {
     kind: 'presenceSweep',
     at: now + TIMERS.presenceSweepMs,
     gameNo: record.gameNo,
   });
-  return makeStep(record, [], now);
+  return makeStep(record, created.events, now);
 }
 
 /**

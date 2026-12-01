@@ -38,6 +38,7 @@ const ALL: readonly HintId[] = [
   'wild',
   'devastation',
   'reflect',
+  'initiativeCap',
   'limit',
   'end',
 ];
@@ -180,6 +181,13 @@ describe('tutorialHint: cada dica na sua situação', () => {
     const state = setup({ p1: { hand: ['K', 'A', 'J'] }, p2: { attack: [5] } });
     expect(hintFor(state, { seen: ['buffs', 'steal'] })).toEqual({ id: 'devastation', zone: 'actionBar' });
     expect(hintFor(setup({ p1: { hand: ['K', 'A', 'J'] } }), { seen: ['buffs'] })).toBeNull();
+  });
+
+  it('initiativeCap: um J ou uma Q seus cortados pelo limite da iniciativa (regra 9); os do oponente não', () => {
+    const cut = (player: PlayerId): GameEvent[] => [{ type: 'InitiativeCapPenalty', player, cards: [{ id: 'j9', kind: 'J', suit: 'copas' }] }];
+    const state = equipRound({ p1: { pending: [3] } });
+    expect(hintFor(state, { events: cut(P1), seen: ['equip'] })).toEqual({ id: 'initiativeCap', zone: 'hand' });
+    expect(hintFor(state, { events: cut(P2), seen: ['equip'] })).toBeNull();
   });
 
   it('limit: uma especial sua queimada pela BURN (o evento é seu); a do oponente não', () => {

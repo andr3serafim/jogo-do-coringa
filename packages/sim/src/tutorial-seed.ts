@@ -33,7 +33,7 @@ export interface TutorialDeal {
   firstEquipWithSpecial: Record<SpecialKind, number | null>;
   /** K + J + Q, com o Selvagem no lugar do J, do Q ou dos dois (como o motor aceita). */
   reflectByEquip: number | null;
-  /** Quantas especiais de `p1` a BURN queima até o 2º Equipar. */
+  /** Quantas especiais de `p1` vão ao cemitério até o 2º Equipar: pela BURN (o limite da mão) ou pelo corte da iniciativa (regra 9). */
   burnedByEquip2: number;
   /** Quantas numéricas `p1` recebe no 1º Equipar: sem nenhuma, o Equipar dele sai sozinho e a dica 1 não aparece. */
   numericsInEquip1: number;
@@ -58,6 +58,8 @@ export function tutorialSeedAt(index: number): string {
 /** O monte e a iniciativa da partida de treino (rodada 1 já distribuída). */
 function startOfGame(seed: string): {
   equip1: SpecialKind[];
+  /** As especiais de `p1` cortadas no 1º Equipar (regra 9): só com a iniciativa dele; a mão começa vazia, então não há queimada. */
+  cut1: number;
   numerics1: number;
   deck: readonly Card[];
   initiative: PlayerId;
@@ -70,6 +72,7 @@ function startOfGame(seed: string): {
   if (!me) throw new Error('o jogador p1 não está na partida');
   return {
     equip1: me.hand.map((card) => card.kind),
+    cut1: state.initiative === ME ? state.graveyard.length : 0,
     numerics1: me.pending.length,
     deck: state.deck,
     initiative: state.initiative,
@@ -85,28 +88,48 @@ export function tutorialHand(seed: string, equip: EquipNo, equip3Holder: PlayerI
   return dealt(seed, equip, equip3Holder).hand;
 }
 
-/** A mão de `tutorialHand` e quantas especiais a BURN queimou no caminho. */
+/**
+ * Uma distribuição de `p1`, como o motor (`startEquipRound`): `block` são as especiais que ele recebe, na ordem. Com `capped` (ele tem a
+ * iniciativa e vale a regra 9), o segundo J e a segunda Q vão ao cemitério; o contador sobe também para a J ou a Q que a queimada leva. Com
+ * `max`, a especial que chegaria com a mão já tendo `max` vai ao cemitério (a BURN). `burned` soma os dois.
+ */
+export function keepFromBlock(
+  hand: readonly SpecialKind[],
+  block: readonly SpecialKind[],
+  capped: boolean,
+  max: number | null,
+): { hand: SpecialKind[]; burned: number } {
+  const kept: SpecialKind[] = [...hand];
+  const seen = { J: 0, Q: 0 };
+  let burned = 0;
+  for (const kind of block) {
+    if (capped && (kind === 'J' || kind === 'Q') && seen[kind]++ >= 1) burned += 1;
+    else if (max !== null && kept.length >= max) burned += 1;
+    else kept.push(kind);
+  }
+  return { hand: kept, burned };
+}
+
+/** A mão de `tutorialHand` e quantas especiais foram ao cemitério no caminho (a BURN e o corte da iniciativa). */
 function dealt(seed: string, equip: EquipNo, equip3Holder: PlayerId): { hand: SpecialKind[]; burned: number } {
-  const { equip1, deck, initiative, perEquip } = startOfGame(seed);
+  const { equip1, cut1, deck, initiative, perEquip } = startOfGame(seed);
   const limit = DEFAULT_CONFIG.specialLimit;
   // A previsão conhece só a BURN, a forma do padrão: as outras mudam a compra (FEWER) ou o que fica na mão (CHOOSE).
   if (limit && limit.penalty !== 'BURN') throw new Error(`a previsão da mão do tutorial não conhece a penalidade ${limit.penalty}`);
-  const hand: SpecialKind[] = [...equip1];
-  let burned = 0;
+  let hand: SpecialKind[] = [...equip1];
+  let burned = cut1;
   for (let n = 2; n <= equip; n += 1) {
     const holder = n >= 3 ? equip3Holder : initiative;
     // Quem tem a iniciativa compra primeiro: as posições pares do bloco são dela, as ímpares do outro.
     const mine = holder === ME ? 0 : 1;
-    const block = deck.slice((n - 2) * 2 * perEquip, (n - 1) * 2 * perEquip);
-    block.forEach((card, i) => {
-      if (i % 2 !== mine || card.kind === 'NUM') return;
-      // Com a BURN (o limite de especiais da E3), a especial que passaria do limite vai ao cemitério.
-      if (limit && hand.length >= limit.max) {
-        burned += 1;
-        return;
-      }
-      hand.push(card.kind as SpecialKind);
-    });
+    const block = deck
+      .slice((n - 2) * 2 * perEquip, (n - 1) * 2 * perEquip)
+      .filter((card, i) => i % 2 === mine && card.kind !== 'NUM')
+      .map((card) => card.kind as SpecialKind);
+    const capped = holder === ME && DEFAULT_CONFIG.initiativeFaceCap === true;
+    const next = keepFromBlock(hand, block, capped, limit ? limit.max : null);
+    hand = next.hand;
+    burned += next.burned;
   }
   return { hand: hand.sort(), burned };
 }

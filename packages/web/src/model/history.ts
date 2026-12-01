@@ -3,8 +3,8 @@
 // que vê todo `state` (um componente que acumulasse por render perderia os `state`s agrupados num só desenho).
 //
 // Quando a partida recomeça: pelo número da partida da sala (`forGame`). O gatilho "`RoundStarted` da rodada 1" não
-// serve: o primeiro `state` de uma partida (servidor e treino) vem sem eventos. Por isso o histórico vazio abre
-// com a rodada em que a partida está (vinda da `view`), com o mesmo texto do evento.
+// serve: o primeiro `state` de uma partida (servidor e treino) não traz o `RoundStarted` (só o corte da iniciativa da rodada 1, regra 9,
+// quando houver). Por isso o histórico vazio abre com a rodada em que a partida está (vinda da `view`), com o mesmo texto do evento.
 import type { PlayerId } from '@coringa/engine';
 import type { RoomMessage, SeatInfo, StateMessage } from '@coringa/protocol';
 import { eventText, type Names } from '@coringa/sim/text';

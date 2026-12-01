@@ -6,10 +6,53 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-01 (7): o advisor decide o fechamento (pela delegação de (6))
+
+Perguntado sobre o achado da revisão final (o corte da rodada 1 saía mudo) e sobre o fechamento, o advisor respondeu (resumo fiel): corrigir antes
+do merge, com o `createGame` devolvendo só os cortes da rodada 1 e o primeiro `state` (servidor, treino, replay) levando-os; "Merge: sim, por squash,
+quando check e e2e estiverem verdes e o portão aprovado. Se o portão reprovar, não mescle"; "Deploy: não. O CLAUDE.md diz que o deploy é só do
+autor; ele encerra as salas abertas de jogadores reais; o autor não o pediu desta vez".
+
+**Leitura:** o PR da regra 9 é mesclado nesta sessão com a CI verde (o portão do Difícil já passou: 69,0% e 72,5%, p95 134 ms). O deploy fica com
+o autor, com o aviso de que encerra as salas abertas e recarrega as abas velhas (`STATE_SCHEMA` 9, `PROTOCOL_VERSION` 4).
+
+---
+
+## 2026-12-01 (6): o advisor decide até o fim desta sessão
+
+No meio da execução do plano da regra 9, ele escreveu: "irei me ausentar, o advisor irá reponder por mim até o termino total desta sessão.
+dou permissão e autoridade suprema para ele tomar todas as decisões dessa sessão e encerrar tudo para que eu possa começar uma nova sessão
+com outras tasks."
+
+**Leitura:** até o fim desta sessão, as decisões que seriam dele (o merge do PR da regra 9, o deploy, o que fazer se o portão do Difícil
+reprovar) vão ao advisor, e cada uma é registrada aqui com a resposta do advisor. "Encerrar tudo": a sessão termina com o trabalho na `main`
+(ou parado com o motivo escrito), a memória em dia e o próximo passo claro para a sessão nova. **[I]** Vale só para esta sessão; a regra de
+sempre (merge e deploy só com o "sim" dele) volta na próxima.
+
+: a spec do limite da iniciativa aprovada
+
+Diante da spec `docs/superpowers/specs/2026-12-01-limite-iniciativa-design.md` e da pergunta "Aprova a spec, com a dica nova no tutorial?"
+(com a opção "Aprovo, sem a dica"), ele respondeu: "Aprovo".
+
+**Leitura:** aprovadas a spec inteira e as três escolhas dela: o limite da iniciativa antes do limite da mão; o evento próprio
+(`InitiativeCapPenalty`); a dica nova do tutorial. Fecha o **[I]** de (4).
+
+---
+
+## 2026-12-01 (4): o corte da iniciativa aparece igual ao limite da mão
+
+Perguntado como a mesa mostra o J ou a Q cortados (com a opção "só no histórico"), ele respondeu: "Igual ao limite da mão".
+
+**Leitura:** o mesmo tratamento da queimada do limite da mão (5.3): a faixa com a frase, a carta saindo da mão para o cemitério, o mesmo
+som e a linha no histórico. **[I]** Evento próprio (não o `HandLimitPenalty`), a ordem (o limite da iniciativa antes do da mão) e a dica do
+tutorial são escolhas da spec `docs/superpowers/specs/2026-12-01-limite-iniciativa-design.md`, à espera da aprovação dele.
+
+---
+
 ## 2026-12-01 (3): o limite de 1 J e 1 Q da iniciativa vira regra do jogo
 
 Diante da recomendação de tirar a chave `initiativeFaceCap` do código, ele escreveu "aprovado initiativeFaceCap" e, perguntado se era tirar a
-chave ou virar regra, respondeu: "initiativeFaceCap deve virar regra do jogo."
+chave ou virar regra, respondeu: "initiativeFaceCap deve virar regra do jogo." Em seguida, reforçou: "aprovo a variante como regra do jogo".
 
 **Leitura:** o limite medido em 2026-11-30 (9) passa a valer em toda partida: no Equipar, quem tem a iniciativa fica com no máximo 1 J e no
 máximo 1 Q das cartas que recebe na rodada (o limite é por tipo; o Selvagem não conta); o J ou a Q a mais vai ao cemitério. O outro jogador não

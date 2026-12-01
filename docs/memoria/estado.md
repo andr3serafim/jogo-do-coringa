@@ -1,6 +1,6 @@
 # Estado do projeto
 
-> Sobrescrito a cada atualização. **Última: 2026-11-30 (tarde).** Só o presente: o histórico dos blocos está no `diario.md` (e no
+> Sobrescrito a cada atualização. **Última: 2026-12-01.** Só o presente: o histórico dos blocos está no `diario.md` (e no
 > `arquivo/`), e o estado longo de antes desta limpeza em `arquivo/estado-ate-2026-11-23.md`. Antes de seguir, confira se não há versão
 > mais nova em outra branch (regra 1 da seção "Memória compartilhada" do `CLAUDE.md`).
 
@@ -8,10 +8,17 @@
 
 - **Bloco fechado (2026-11-30): PR #23 na `main` (`3913259`, squash, `check` e `e2e` verdes, merge pedido por ele).** As jogadas, os alvos,
   o Desfazer e o Recomeçar só com arte (`decisoes.md` 2026-11-30 (5) a (14)); a medição das especiais (`notas/medicao-especiais.md`; a chave
-  `initiativeFaceCap` fora do `DEFAULT_CONFIG`, nenhuma variante escolhida, 2026-11-30 (9)). **Próximo passo:** nenhum trabalho pedido em aberto;
+  `initiativeFaceCap` então fora do `DEFAULT_CONFIG`; virou a regra 9 em 2026-12-01). **Próximo passo:** nenhum trabalho pedido em aberto;
   ele testa no jogo. **No ar desde 2026-11-30** (o deploy feito nesta sessão, a pedido dele, `decisoes.md` 2026-11-30 (15)). **Decidido em 2026-12-01:** o limite
-  `initiativeFaceCap` vira regra do jogo (`decisoes.md` 2026-12-01 (3)); o desenho (a mesa, as regras, o tutorial) está em pergunta com ele, nada
-  de código ainda. As branches mescladas ficam; o auto-merge do repositório está ligado e a `main` exige `check` e `e2e` verdes (2026-12-01 (1) e (2)).
+  `initiativeFaceCap` vira regra do jogo (`decisoes.md` 2026-12-01 (3)); a mesa mostra o corte igual ao limite da mão (2026-12-01 (4)). **Em curso:**
+  a branch `feat/limite-iniciativa` (saiu da `main` em `f15f168`) tem só a spec `docs/superpowers/specs/2026-12-01-limite-iniciativa-design.md`,
+  revisada pelo advisor. A spec foi aprovada (2026-12-01 (5)). O plano (`docs/superpowers/plans/2026-12-01-limite-iniciativa.md`) foi aprovado,
+  com execução nativa. **As Tarefas 1 a 4 estão no commit único** (o motor, as partidas de referência, `RULES_VERSION` 9, `STATE_SCHEMA` 9,
+  `PROTOCOL_VERSION` 4, o sim e a web). As Tarefas 5 (`42b88f4`, a dica) e 6 (o 5.3 das regras, o diário) também. A Tarefa 7 também: E2E verde, portão do Difícil aprovado do zero, calibração
+  gravada, revisão final feita e os dois achados importantes corrigidos (o corte da rodada 1 agora aparece; a linha nas Regras do jogo).
+  **Próximo passo:** o PR da `feat/limite-iniciativa` mesclado por squash com `check` e `e2e` verdes (decisão do advisor, `decisoes.md` 2026-12-01 (7)).
+  **Espera o autor:** o deploy (`pnpm deploy:server`, só ele): encerra as salas abertas e recarrega as abas velhas (`STATE_SCHEMA` 9,
+  `PROTOCOL_VERSION` 4). O autor delegou ao advisor as decisões até o fim desta sessão (`decisoes.md` 2026-12-01 (6)). As branches mescladas ficam; o auto-merge do repositório está ligado e a `main` exige `check` e `e2e` verdes (2026-12-01 (1) e (2)).
 - **PR #22 mesclado** (`afca408`, squash): a regra 8 e o cadeado, mais o menu que fecha ao tocar fora.
 - **O que a regra 8 é** (`decisoes.md` 2026-11-30 (1) a (4); spec `docs/superpowers/specs/2026-11-30-carta-fica-design.md`; o diário
   2026-11-30):
@@ -108,7 +115,7 @@
   velhos dependem disso); o `NO_ATTACK` sai sempre; o cadeado (`KeptLock`) fora do botão da carta, com `data-sem-pulo`, e zerado no `resync`.
 - **Jogadas e alvos só com arte (2026-11-30 (5) a (8)):** a lista "Jogadas", os alvos (Roubo, Armadilha, Sacrifício), o Desfazer e o Recomeçar
   são `TileButton` sem texto à vista, com o mesmo nome acessível de antes; sem a estrela no Selvagem; o número de K fica (sem ele, as torres seriam
-  iguais no toque); o Sacrifício é pela carta que abate (espada / escudo com chama). A chave `initiativeFaceCap` fica fora do `DEFAULT_CONFIG`.
+  iguais no toque); o Sacrifício é pela carta que abate (espada / escudo com chama). A chave `initiativeFaceCap` está no `DEFAULT_CONFIG` desde a regra 9 (2026-12-01).
 
 ## Para ver sem esperar no treino
 

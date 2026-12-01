@@ -34,7 +34,8 @@ function startEquipRound(s: GameState, ev: GameEvent[]): void {
   }
   order.forEach((p, idx) => {
     const burned: SpecialCard[] = [];
-    // A variante medida (`initiativeFaceCap`): para quem tem a iniciativa (o primeiro da ordem), o segundo J ou a segunda Q da rodada.
+    // O limite da iniciativa (regra 9, `initiativeFaceCap`): para quem tem a iniciativa (o primeiro da ordem), o segundo J ou a segunda Q
+    // da rodada vai ao cemitério. O contador sobe também para a J ou a Q que a queimada leva (a mão cheia recebendo J, J: um de cada).
     const capped = idx === 0 && s.config.initiativeFaceCap === true;
     const kept = { J: 0, Q: 0 };
     const capSpent: SpecialCard[] = [];
@@ -45,7 +46,10 @@ function startEquipRound(s: GameState, ev: GameEvent[]): void {
       else p.hand.push(card);
     }
     ev.push({ type: 'CardsDealt', player: p.id, count: dealt[idx].length, cards: dealt[idx] });
-    if (capSpent.length > 0) toGraveyard(s, capSpent);
+    if (capSpent.length > 0) {
+      toGraveyard(s, capSpent);
+      ev.push({ type: 'InitiativeCapPenalty', player: p.id, cards: capSpent });
+    }
     if (burned.length > 0) {
       toGraveyard(s, burned);
       ev.push({ type: 'HandLimitPenalty', player: p.id, penalty: 'BURN', cards: burned, fewer: 0 });

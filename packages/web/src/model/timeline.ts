@@ -242,6 +242,7 @@ function classify(event: GameEvent): Classified {
     case 'CardStolen':
       return bannerMoving([event.card.id, event.ace.id]);
     case 'HandLimitPenalty':
+    case 'InitiativeCapPenalty':
       return bannerMoving(event.cards.map((c) => c.id));
     case 'DevastationCast':
       // Só abre a janela de reação do alvo: a cena é a da fileira que cai (`RowDevastated`) ou a cancelada.

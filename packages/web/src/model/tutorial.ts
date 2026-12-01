@@ -16,6 +16,7 @@ export type HintId =
   | 'wild'
   | 'devastation'
   | 'reflect'
+  | 'initiativeCap'
   | 'limit'
   | 'end';
 
@@ -94,6 +95,12 @@ const HINTS: ReadonlyArray<Hint & { holds: (situation: Situation) => boolean }> 
     zone: 'hand',
     holds: ({ view, events, legal }) =>
       canDo(legal, 'REFLECT') || events.some((event) => event.type === 'ReflectPlayed' && event.player !== view.me),
+  },
+  // O limite da iniciativa (regra 9): um J ou uma Q seus acabaram de ir ao cemitério.
+  {
+    id: 'initiativeCap',
+    zone: 'hand',
+    holds: ({ view, events }) => events.some((event) => event.type === 'InitiativeCapPenalty' && event.player === view.me),
   },
   // O limite de 4 especiais (E3, BURN): uma especial sua acabou de ir direto ao cemitério.
   {

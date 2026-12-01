@@ -49,6 +49,12 @@ describe('hintParagraphs', () => {
     expect(steal).toContain('você cura o mesmo valor');
   });
 
+  it('a dica do limite da iniciativa diz 1 J e 1 Q e o cemitério (regra 9)', () => {
+    expect(hintParagraphs('initiativeCap')).toEqual([
+      'Quem tem a iniciativa fica com só 1 J e 1 Q das cartas recebidas no Equipar; o J ou a Q a mais vai para o cemitério.',
+    ]);
+  });
+
   it('a dica do limite diz os 4 especiais e a queimada', () => {
     expect(hintParagraphs('limit')).toEqual([
       'Sua mão guarda no máximo 4 especiais: a que passaria disso vai direto para o cemitério. Jogue as especiais para abrir espaço.',

@@ -176,6 +176,19 @@ describe('gameSeed', () => {
 });
 
 describe('LocalRoom', () => {
+  it('o corte da iniciativa da rodada 1 (regra 9) vem no primeiro state (a partida corte-1: o Bot perde uma Q)', () => {
+    const { room, events } = setup('corte-1');
+    room.connect();
+    const [first] = states(events);
+    expect(first!.events).toEqual([expect.objectContaining({ type: 'InitiativeCapPenalty', player: 'p2' })]);
+  });
+
+  it('sem corte na rodada 1, o primeiro state vem sem eventos', () => {
+    const { room, events } = setup('semente-1');
+    room.connect();
+    expect(states(events)[0]!.events).toEqual([]);
+  });
+
   it('antes do connect não tem room nem state; o primeiro connect abre e entrega os dois', () => {
     const { room, events } = setup('semente-1');
     expect(LOCAL_ME).toBe('p1');

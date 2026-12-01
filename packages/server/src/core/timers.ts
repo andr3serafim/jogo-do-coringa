@@ -26,7 +26,7 @@ export const TIMERS = {
  * 7: a Defesa Absoluta em duas fases e o Reflect novo (regra 7).
  * 8: a carta do Ataque que fica contra a Defesa vazia (regra 8, decisoes.md 2026-11-30 (1)): salas abertas no deploy são encerradas.
  */
-export const STATE_SCHEMA = 8;
+export const STATE_SCHEMA = 9;
 
 /** Limites por sala (spec §4, §8). */
 export const ROOM_LIMITS = {

@@ -1,6 +1,7 @@
 import { applyAction, createGame, DEFAULT_CONFIG, type GameState, type SpecialKind } from '@coringa/engine';
 import { describe, expect, it } from 'vitest';
 import {
+  keepFromBlock,
   meetsTutorialCriterion,
   TUTORIAL_SEED,
   tutorialDeal,
@@ -23,20 +24,32 @@ function deal(overrides: Partial<TutorialDeal['firstEquipWithSpecial']> = {}, re
 }
 
 /** Joga a partida só com o TIMEOUT do sistema (Equipar automático, ordem, ataque e janelas fechadas) até o 3º Equipar. */
-function playUntilThirdEquip(seed: string): { afterEquip1: GameState; afterEquip2: GameState; afterEquip3: GameState } {
+function playUntilThirdEquip(seed: string): {
+  afterEquip1: GameState;
+  afterEquip2: GameState;
+  afterEquip3: GameState;
+  /** Quantas especiais de p1 o corte da iniciativa levou até o 3º Equipar. */
+  cutsP1: number;
+} {
   const created = createGame(DEFAULT_CONFIG, seed, ['p1', 'p2']);
   if (!created.ok) throw new Error(created.error.message);
   const afterEquip1 = created.state;
+  // No 1º Equipar a mão começa vazia: o cemitério só tem o que o corte levou, e só de quem tem a iniciativa.
+  const cut1 = afterEquip1.initiative === 'p1' ? afterEquip1.graveyard.length : 0;
+  let cutsP1 = cut1;
   let state = afterEquip1;
   const timeout = (): void => {
     const result = applyAction(state, 'system', { type: 'TIMEOUT' });
     if (!result.ok) throw new Error(result.error.message);
+    for (const event of result.events) {
+      if (event.type === 'InitiativeCapPenalty' && event.player === 'p1') cutsP1 += event.cards.length;
+    }
     state = result.state;
   };
   timeout();
   const afterEquip2 = state;
   while (state.round < 4 && state.phase.kind !== 'GAME_OVER') timeout();
-  return { afterEquip1, afterEquip2, afterEquip3: state };
+  return { afterEquip1, afterEquip2, afterEquip3: state, cutsP1 };
 }
 
 const handKinds = (state: GameState): SpecialKind[] => state.players.find((p) => p.id === 'p1')!.hand.map((c) => c.kind).sort();
@@ -98,8 +111,10 @@ describe('tutorialDeal e o motor', () => {
   it('a mão de p1 bate com a do motor em cada Equipar, com a iniciativa que o 3º Equipar realmente teve', () => {
     const holders = new Set<string>();
     let flips = 0;
+    let cuts = 0;
     for (const seed of seeds) {
-      const { afterEquip1, afterEquip2, afterEquip3 } = playUntilThirdEquip(seed);
+      const { afterEquip1, afterEquip2, afterEquip3, cutsP1 } = playUntilThirdEquip(seed);
+      cuts += cutsP1;
       expect(afterEquip3.round, seed).toBe(4);
       expect(afterEquip3.roundKind, seed).toBe('EQUIP');
       // As rodadas 1 e 2 não têm ataque no meio: a iniciativa é a da criação e só depende da semente.
@@ -113,6 +128,16 @@ describe('tutorialDeal e o motor', () => {
     // O ataque da rodada 3 troca a iniciativa de verdade: sem os dois casos, o teste não provaria o ramo do 3º Equipar.
     expect([...holders].sort()).toEqual(['p1', 'p2']);
     expect(flips).toBeGreaterThan(0);
+    // O corte da iniciativa (regra 9) acontece em alguma das sementes: sem isso, o teste não provaria a previsão dele.
+    expect(cuts).toBeGreaterThan(0);
+  });
+
+  it('o corte da iniciativa vem antes do limite da mão, e o contador sobe também para a carta queimada (a mão cheia recebendo J, J)', () => {
+    expect(keepFromBlock(['K', 'K', 'A', 'A'], ['J', 'J'], true, 4)).toEqual({ hand: ['K', 'K', 'A', 'A'], burned: 2 });
+    expect(keepFromBlock(['K', 'K', 'A'], ['J', 'J', 'Q'], true, 4)).toEqual({ hand: ['K', 'K', 'A', 'J'], burned: 2 });
+    expect(keepFromBlock([], ['J', 'Q', 'J', 'Q'], true, 4)).toEqual({ hand: ['J', 'Q'], burned: 2 });
+    expect(keepFromBlock([], ['J', 'WILD', 'WILD', 'J'], true, 4)).toEqual({ hand: ['J', 'WILD', 'WILD'], burned: 1 });
+    expect(keepFromBlock([], ['J', 'Q', 'J', 'Q'], false, 4)).toEqual({ hand: ['J', 'Q', 'J', 'Q'], burned: 0 });
   });
 
   it('o 3º Equipar só conta o especial que vale com qualquer das duas iniciativas', () => {
@@ -150,7 +175,7 @@ describe('tutorialDeal e o motor', () => {
     expect(withWild).toBeGreaterThan(0);
   });
 
-  it('a queimada até o 2º Equipar bate com a BURN do motor (sem jogada no meio, a conta é exata)', () => {
+  it('o que vai ao cemitério até o 2º Equipar bate com o motor: a BURN e o corte da iniciativa (sem jogada no meio, a conta é exata)', () => {
     let burnedSome = 0;
     for (const seed of seeds) {
       const created = createGame(DEFAULT_CONFIG, seed, ['p1', 'p2']);
@@ -158,7 +183,14 @@ describe('tutorialDeal e o motor', () => {
       const result = applyAction(created.state, 'system', { type: 'TIMEOUT' });
       if (!result.ok) throw new Error(result.error.message);
       expect(result.state.round, seed).toBe(2);
-      const burned = result.events.reduce((n, e) => (e.type === 'HandLimitPenalty' && e.player === 'p1' ? n + e.cards.length : n), 0);
+      // No 1º Equipar a mão começa vazia: o cemitério da criação só tem o que o corte levou, e só de quem tem a iniciativa.
+      const cut1 = created.state.initiative === 'p1' ? created.state.graveyard.length : 0;
+      const burned =
+        cut1 +
+        result.events.reduce(
+          (n, e) => ((e.type === 'HandLimitPenalty' || e.type === 'InitiativeCapPenalty') && e.player === 'p1' ? n + e.cards.length : n),
+          0,
+        );
       expect(tutorialDeal(seed).burnedByEquip2, seed).toBe(burned);
       if (burned > 0) burnedSome += 1;
     }

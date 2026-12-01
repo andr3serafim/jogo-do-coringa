@@ -43,6 +43,7 @@ const SAMPLES: { [T in GameEvent['type']]: Extract<GameEvent, { type: T }> } = {
   ReflectCanceled: { type: 'ReflectCanceled', player: 'p2', owner: 'p1' },
   ReflectTriggered: { type: 'ReflectTriggered', owner: 'p1', attacker: 'p2', damage: 4 },
   HandLimitPenalty: { type: 'HandLimitPenalty', player: 'p1', penalty: 'BURN', cards: [face('k1')], fewer: 0 },
+  InitiativeCapPenalty: { type: 'InitiativeCapPenalty', player: 'p1', cards: [face('j1', 'J')] },
   CardStolen: { type: 'CardStolen', player: 'p1', from: 'p2', card: num('n1'), fromRow: 'ATK', toRow: 'DEF', ace: face('a1', 'A') },
   StealDamage: { type: 'StealDamage', player: 'p1', victim: 'p2', value: 7, damage: 7, blocked: false },
   Healed: { type: 'Healed', player: 'p1', amount: 5, source: 'STEAL', card: num('n1') },
@@ -103,8 +104,15 @@ describe('o golpe que a cena do Ataque Absoluto absorve (sub-projeto 6 fatia 2)'
 });
 
 describe('cueOf: o mapa batida → pista dos sons', () => {
-  it('a amostra cobre todos os 38 tipos de evento do motor', () => {
-    expect(Object.keys(SAMPLES)).toHaveLength(38);
+  it('a amostra cobre todos os 39 tipos de evento do motor', () => {
+    expect(Object.keys(SAMPLES)).toHaveLength(39);
+  });
+
+  it('o corte da iniciativa (regra 9) soa como a queimada do limite da mão, dos dois lados', () => {
+    for (const player of ['p1', 'p2'] as const) {
+      const burn = { ...SAMPLES.HandLimitPenalty, player, cards: [face('j1', 'J')] };
+      expect(cueFor({ ...SAMPLES.InitiativeCapPenalty, player })).toBe(cueFor(burn));
+    }
   });
 
   describe('carta, pouso e compra (sub-projeto 6 §8, fatia 5)', () => {
@@ -282,8 +290,8 @@ describe('cueOf: o mapa batida → pista dos sons', () => {
     ]);
     const silent = (Object.keys(SAMPLES) as GameEvent['type'][]).filter((type) => !SOUNDING.has(type));
 
-    it('a lista dos mudos tem os 14 tipos restantes (a carta que fica, regra 8, é muda)', () => {
-      expect(silent).toHaveLength(38 - SOUNDING.size);
+    it('a lista dos mudos tem os 15 tipos restantes (a carta que fica, regra 8, e o corte da iniciativa, regra 9, são mudos)', () => {
+      expect(silent).toHaveLength(39 - SOUNDING.size);
     });
 
     it.each(silent)('%s', (type) => {

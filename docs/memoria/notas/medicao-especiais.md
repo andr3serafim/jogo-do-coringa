@@ -1,7 +1,7 @@
 # Especiais seguidas: quanto a sorte nos J pesa (2026-11-30)
 
 Pedido do autor (`decisoes.md` 2026-11-30 (5), item 1): medir antes de mudar a regra. Script: `node packages/sim/scripts/medir-especiais.ts
-[partidas] [bot]` (relatório completo do greedy em `packages/sim/reports/especiais.md`). Monte de hoje: **um só, de 100 cartas, dos dois
+[partidas] [bot]` (relatório completo do greedy em `packages/sim/reports/especiais-sem-limite.md`; o nome mudou quando o limite virou a regra 9). Monte de hoje: **um só, de 100 cartas, dos dois
 jogadores** (6 J, 6 Q, 6 K, 8 A, 2 Selvagens). Regra 8, `DEFAULT_CONFIG`. 2000 partidas por bot, todas terminadas.
 
 ## Quanto chega
@@ -37,8 +37,8 @@ jogadores** (6 J, 6 Q, 6 K, 8 A, 2 Selvagens). Regra 8, `DEFAULT_CONFIG`. 2000 p
 
 ## A variante dele: no máximo 1 J e 1 Q por Equipar para quem tem a iniciativa (`decisoes.md` 2026-11-30 (7))
 
-Chave `initiativeFaceCap` (fora do `DEFAULT_CONFIG`), mesmas sementes, 2000 partidas (relatório do greedy em
-`packages/sim/reports/especiais-variante.md`).
+Chave `initiativeFaceCap` (fora do `DEFAULT_CONFIG` na época; hoje é a regra 9, ligada no padrão), mesmas sementes, 2000 partidas (relatório do greedy em
+`packages/sim/reports/especiais.md`, antes `especiais-variante.md`).
 
 | | hoje (greedy) | variante (greedy) | variante (Fácil) |
 | --- | --- | --- | --- |

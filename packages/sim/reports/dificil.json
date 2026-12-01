@@ -20,7 +20,8 @@
     },
     "resurrectOnQuad": true,
     "stealBuffed": true,
-    "keepAttackOnEmptyDefense": true
+    "keepAttackOnEmptyDefense": true,
+    "initiativeFaceCap": true
   },
   "seedPrefix": "dificil",
   "seeds": 100,
@@ -45,46 +46,46 @@
       "easyBlunder": 0.7,
       "hardVsGreedy": {
         "games": 200,
-        "rate": 0.675,
-        "se": 0.03311910324872942,
-        "wins": 135,
-        "losses": 65,
+        "rate": 0.69,
+        "se": 0.032703210851535665,
+        "wins": 138,
+        "losses": 62,
         "unfinished": 0,
         "withInitiative": {
           "games": 100,
-          "rate": 0.73
+          "rate": 0.71
         },
         "withoutInitiative": {
           "games": 100,
-          "rate": 0.62
+          "rate": 0.67
         }
       },
       "greedyVsEasy": {
         "games": 200,
-        "rate": 0.715,
-        "se": 0.03191982142807193,
-        "wins": 143,
-        "losses": 57,
+        "rate": 0.725,
+        "se": 0.031573327350787724,
+        "wins": 145,
+        "losses": 55,
         "unfinished": 0,
         "withInitiative": {
           "games": 100,
-          "rate": 0.77
+          "rate": 0.75
         },
         "withoutInitiative": {
           "games": 100,
-          "rate": 0.66
+          "rate": 0.7
         }
       },
       "timing": {
-        "decisions": 8925,
-        "p50Ms": 117.51450000004843,
-        "p95Ms": 255.63430000000517,
-        "maxMs": 550.2175000000279,
+        "decisions": 9574,
+        "p50Ms": 74.31530000000203,
+        "p95Ms": 134.43289999995613,
+        "maxMs": 286.58220000000074,
         "searching": {
-          "decisions": 6809,
-          "p50Ms": 143.26900000008754,
-          "p95Ms": 269.28060000005644,
-          "maxMs": 550.2175000000279
+          "decisions": 7176,
+          "p50Ms": 86.39849999995204,
+          "p95Ms": 139.16230000002543,
+          "maxMs": 286.58220000000074
         }
       },
       "passes": {
@@ -93,7 +94,7 @@
         "p95": true
       },
       "approved": true,
-      "seconds": 1029.91775
+      "seconds": 630.6870209
     }
   ]
 }
