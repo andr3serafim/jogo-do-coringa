@@ -6,6 +6,18 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-01 (10): o merge sem esperar o `e2e` e o deploy
+
+Com o PR #27 parado à espera de um `e2e` rodado de novo, ele escreveu: "faça o merge. quero finalizar esta sessão para iniciar outra task numa
+sessão nova" e, em seguida, "eu autorizo o merge sem e2e verde e após isso o deploy".
+
+**Leitura:** a autorização para contornar o `e2e` não foi usada: quando ela chegou, o `e2e` já tinha passado e o auto-merge tinha mesclado o
+PR #27 (`99da6d1`), sem mexer no ruleset da `main`. O deploy (`pnpm deploy:server`) foi feito nesta sessão, a pedido dele, da `main` em
+`99da6d1`: o `/api/health` responde `99da6d1`. Leva a regra 9 junto (`STATE_SCHEMA` 9: as salas abertas foram encerradas). **[I]** Vale só
+para esta sessão; a regra de sempre (merge e deploy só com o "sim" dele) segue.
+
+---
+
 ## 2026-12-01 (9): o PR #27 mesclado
 
 À pergunta "Mesclo o PR #27 quando a CI ficar verde?", ele respondeu: "Sim, mesclar".

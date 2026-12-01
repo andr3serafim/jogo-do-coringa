@@ -6,20 +6,17 @@
 
 ## Agora
 
-- **Em curso (2026-12-01): a branch `feat/ajustes-icones-2026-12-01`** (saiu da `main` em `7cd95f7`): os ajustes pontuais das figuras
-  (`decisoes.md` 2026-12-01 (8)): o "+" vermelho no K da Guarda, o "^^" verde fino nos bônus, o ROUBAR com as espadas de prata e o escudo azul,
-  e o espelho triangular da cena no Reflect (botão, marca, zona e Anular). Tudo em `ui/table/icons.tsx` e `PlayArt.tsx`; os nomes acessíveis não
-  mudam. Fotos conferidas numa página de rascunho (as figuras com as cores e fontes do jogo). Commits `a8b9c40` e `aecdabb` (este põe o
-  JavaScript inicial de volta no orçamento: 36 bytes de folga; o diário 2026-12-01 (2)); `pnpm check` verde. **PR #27 aberto** (nenhum E2E procura as figuras
-  antigas), **com o "sim" dele para o merge** (`decisoes.md` 2026-12-01 (9)): o auto-merge por squash ligado, entra quando o `check` e o `e2e`
-  ficarem verdes. **Próximo passo:** conferir que o PR #27 entrou na `main` (se a CI reprovar, consertar a causa e subir de novo); depois, nada
-  pedido em aberto. Fotos (página de rascunho, não a mesa) em `docs/superpowers/specs/2026-12-01-ajustes-icones-fotos/`
-  (fora do git). **Para ele:** a folga do JavaScript inicial é de 36 bytes (a próxima mudança no pacote inicial bate no teto); a zona "Reflect
-  ativo" mostra dois triângulos (o do título e o espelho pequeno do `MirrorMark`).
-- **Bloco fechado (2026-12-01): a regra 9 na `main`** (PR #26, `7cd95f7`, squash): quem tem a iniciativa fica com 1 J e 1 Q por Equipar
-  (`decisoes.md` 2026-12-01 (3) a (7)); `RULES_VERSION` 9, `STATE_SCHEMA` 9, `PROTOCOL_VERSION` 4. **Espera o autor:** o deploy
-  (`pnpm deploy:server`, só ele): encerra as salas abertas e recarrega as abas velhas. O ar ainda está no PR #23 (`3913259`). As branches
-  mescladas ficam; o auto-merge do repositório está ligado e a `main` exige `check` e `e2e` verdes (2026-12-01 (1) e (2)).
+- **Bloco fechado (2026-12-01): as figuras na `main` e no ar.** O PR #27 (`99da6d1`, squash, `check` e `e2e` verdes, merge pedido por ele,
+  `decisoes.md` 2026-12-01 (9)): o "+" vermelho no K da Guarda, o "^^" verde fino nos bônus, o ROUBAR com as espadas de prata e o escudo azul,
+  e o espelho triangular da cena no Reflect (botão, marca, zona e Anular) (`decisoes.md` 2026-12-01 (8); o diário 2026-12-01 (2)). **Deploy
+  feito nesta sessão, a pedido dele** (`decisoes.md` 2026-12-01 (10)): no ar `99da6d1`, com a regra 9 junto (as salas abertas foram encerradas
+  e as abas velhas recarregam). **Próximo passo:** nenhum trabalho pedido em aberto; ele começa outra task numa sessão nova. Fotos (página de
+  rascunho, não a mesa) em `docs/superpowers/specs/2026-12-01-ajustes-icones-fotos/` (fora do git). **Para ele:** a folga do JavaScript
+  inicial é de 36 bytes (a próxima mudança no pacote inicial bate no teto); a zona "Reflect ativo" mostra dois triângulos (o do título e o
+  espelho pequeno do `MirrorMark`). As branches mescladas ficam; o auto-merge do repositório está ligado e a `main` exige `check` e `e2e`
+  verdes (2026-12-01 (1) e (2)); o `e2e` da CI às vezes cai ao instalar o Chromium (servidores do Ubuntu sem resposta): rodar o job de novo.
+- **Regra 9 na `main` e no ar** (PR #26, `7cd95f7`): quem tem a iniciativa fica com 1 J e 1 Q por Equipar (`decisoes.md` 2026-12-01 (3) a
+  (7)); `RULES_VERSION` 9, `STATE_SCHEMA` 9, `PROTOCOL_VERSION` 4.
 - **PR #22 mesclado** (`afca408`, squash): a regra 8 e o cadeado, mais o menu que fecha ao tocar fora.
 - **O que a regra 8 é** (`decisoes.md` 2026-11-30 (1) a (4); spec `docs/superpowers/specs/2026-11-30-carta-fica-design.md`; o diário
   2026-11-30):
@@ -65,9 +62,9 @@
 
 ## No ar e na `main`
 
-- **No ar** em `https://jogodocoringa.com.br`: `3913259` (o `/api/health` em 2026-11-30, depois do deploy): tudo até o PR #23, com a regra 8,
-  o `RULES_VERSION` 8, o `STATE_SCHEMA` 8 e o `PROTOCOL_VERSION` 3. **A `main` está à frente do ar:** tem a regra 9 (PR #26, `7cd95f7`;
-  `RULES_VERSION` 9, `STATE_SCHEMA` 9, `PROTOCOL_VERSION` 4), à espera do deploy dele.
+- **No ar** em `https://jogodocoringa.com.br`: `99da6d1` (o `/api/health` em 2026-12-01, depois do deploy; versão do Worker
+  `401804ce-b51a-4ad5-9f56-897c97c85d68`): tudo até o PR #27, com a regra 9, o `RULES_VERSION` 9, o `STATE_SCHEMA` 9 e o `PROTOCOL_VERSION` 4.
+  A `main` e o ar estão iguais (fora a memória).
 
 ## Pendências abertas (fora deste bloco)
 
