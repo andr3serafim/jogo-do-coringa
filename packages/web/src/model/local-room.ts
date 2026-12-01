@@ -148,6 +148,8 @@ export class LocalRoom implements RoomConnection {
   #outcome: Outcome | undefined;
   /** Quando a partida em curso começou (pelo `now` injetado): o painel de fim mostra a duração. */
   #startedAt = 0;
+  /** Os eventos da criação da partida em curso: só o corte da iniciativa da rodada 1 (regra 9), quando há. Vão no primeiro `state`. */
+  #startEvents: GameEvent[] = [];
 
   constructor(options: LocalRoomOptions) {
     this.#options = options;
@@ -282,16 +284,20 @@ export class LocalRoom implements RoomConnection {
     this.#steps = [];
     const created = createGame(makeConfig({ hp: this.#options.hp ?? DEFAULT_CONFIG.hp }), seed, [LOCAL_ME, BOT_SEAT]);
     if (!created.ok) throw new Error(`configuração inválida: ${created.error.message}`);
+    this.#startEvents = created.events;
     return { game: created.state, botSeed: `${seed}/bot` };
   }
 
-  /** Começo de partida (a primeira ou a revanche): `seq` e `epoch` só sobem, e o primeiro `state` vem sem eventos. */
+  /**
+   * Começo de partida (a primeira ou a revanche): `seq` e `epoch` só sobem, e o primeiro `state` traz só o corte da iniciativa da rodada 1
+   * (regra 9), quando há.
+   */
   #publishStart(): void {
     this.#startedAt = this.#options.now();
     this.#seq += 1;
     this.#epoch += 1;
     this.#publishRoom('PLAYING');
-    this.#publishState([]);
+    this.#publishState(this.#startEvents);
     this.#scheduleAutoEquip();
     this.#scheduleBot();
   }

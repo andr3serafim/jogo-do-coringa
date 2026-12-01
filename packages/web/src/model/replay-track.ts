@@ -97,7 +97,8 @@ export function buildTrack(replay: Replay, me: PlayerId, names: Names): ReplayTr
     const created = createGame(replay.config, replay.seed, replay.players);
     if (!created.ok) return stop(0, created.error.message);
     state = created.state;
-    frames.push(makeFrame(state, [], 0, EMPTY_HISTORY, me, names));
+    // O corte da iniciativa na rodada 1 (regra 9) entra no quadro 0, sem passo novo (a contagem de passos do replay não muda).
+    frames.push(makeFrame(state, created.events, 0, EMPTY_HISTORY, me, names));
   } catch {
     return stop(0, MALFORMED_REPLAY);
   }

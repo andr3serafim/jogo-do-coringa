@@ -2,7 +2,7 @@ import { validateConfig } from './config.ts';
 import { buildDeck } from './deck.ts';
 import { startRound } from './flow.ts';
 import { nextFloat, seedRng, shuffle } from './rng.ts';
-import type { CreateGameResult, GameState, PlayerId, PlayerState, RulesConfig } from './types.ts';
+import type { CreateGameResult, GameEvent, GameState, PlayerId, PlayerState, RulesConfig } from './types.ts';
 
 function newPlayer(id: PlayerId, hp: number): PlayerState {
   return {
@@ -56,6 +56,8 @@ export function createGame(config: RulesConfig, seed: string, players: [PlayerId
     turnIndex: 0,
     phase: { kind: 'EQUIP' },
   };
-  startRound(state, []);
-  return { ok: true, state };
+  const events: GameEvent[] = [];
+  startRound(state, events);
+  // Só o corte da iniciativa (regra 9) sai daqui: a distribuição inicial não é animada, e a carta que foi ao cemitério precisa de aviso.
+  return { ok: true, state, events: events.filter((event) => event.type === 'InitiativeCapPenalty') };
 }

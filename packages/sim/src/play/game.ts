@@ -111,6 +111,11 @@ export async function playGame(options: PlayOptions): Promise<PlayOutcome> {
   for (const p of state.players) {
     if (p.id === HUMAN) io.print(`Você recebeu: ${[...p.hand, ...p.pending].map(cardText).join(' ')}`);
   }
+  // O corte da iniciativa na rodada 1 (regra 9), o único evento da criação.
+  for (const e of viewEvents(created.events, HUMAN)) {
+    const line = eventText(e, names);
+    if (line !== null) io.print(line);
+  }
   try {
     while (state.phase.kind !== 'GAME_OVER') {
       const actor = actingPlayers(state)[0];

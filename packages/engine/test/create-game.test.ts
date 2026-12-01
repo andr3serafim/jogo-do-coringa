@@ -7,6 +7,23 @@ import { draw } from '../src/state.ts';
 import type { GameEvent } from '../src/types.ts';
 import { P1, P2, allCards, setup } from './helpers.ts';
 
+describe('createGame: o corte da iniciativa na rodada 1 (regra 9)', () => {
+  it('devolve o corte como evento, com as cartas que foram ao cemitério (a semente corte-1: o p2 tem a iniciativa e recebe duas Q)', () => {
+    const created = createGame(DEFAULT_CONFIG, 'corte-1', [P1, P2]);
+    if (!created.ok) throw new Error(created.error.message);
+    expect(created.state.initiative).toBe(P2);
+    expect(created.events).toEqual([{ type: 'InitiativeCapPenalty', player: P2, cards: created.state.graveyard }]);
+    expect(created.state.graveyard.map((c) => c.kind)).toEqual(['Q']);
+  });
+
+  it('sem corte, nenhum evento: a distribuição inicial não vira batida', () => {
+    const created = createGame(DEFAULT_CONFIG, 'seed-teste', [P1, P2]);
+    if (!created.ok) throw new Error(created.error.message);
+    expect(created.state.graveyard).toEqual([]);
+    expect(created.events).toEqual([]);
+  });
+});
+
 describe('createGame', () => {
   it('rejeita config inválida e jogadores repetidos', () => {
     expect(createGame(makeConfig({ hp: 0 }), 's', [P1, P2]).ok).toBe(false);

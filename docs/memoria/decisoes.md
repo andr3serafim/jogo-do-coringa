@@ -6,6 +6,18 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-01 (7): o advisor decide o fechamento (pela delegação de (6))
+
+Perguntado sobre o achado da revisão final (o corte da rodada 1 saía mudo) e sobre o fechamento, o advisor respondeu (resumo fiel): corrigir antes
+do merge, com o `createGame` devolvendo só os cortes da rodada 1 e o primeiro `state` (servidor, treino, replay) levando-os; "Merge: sim, por squash,
+quando check e e2e estiverem verdes e o portão aprovado. Se o portão reprovar, não mescle"; "Deploy: não. O CLAUDE.md diz que o deploy é só do
+autor; ele encerra as salas abertas de jogadores reais; o autor não o pediu desta vez".
+
+**Leitura:** o PR da regra 9 é mesclado nesta sessão com a CI verde (o portão do Difícil já passou: 69,0% e 72,5%, p95 134 ms). O deploy fica com
+o autor, com o aviso de que encerra as salas abertas e recarrega as abas velhas (`STATE_SCHEMA` 9, `PROTOCOL_VERSION` 4).
+
+---
+
 ## 2026-12-01 (6): o advisor decide até o fim desta sessão
 
 No meio da execução do plano da regra 9, ele escreveu: "irei me ausentar, o advisor irá reponder por mim até o termino total desta sessão.

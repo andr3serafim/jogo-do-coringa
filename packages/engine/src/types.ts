@@ -353,7 +353,11 @@ export type ActionResult =
   | { ok: true; state: GameState; events: GameEvent[] }
   | { ok: false; error: RuleError };
 
-export type CreateGameResult = { ok: true; state: GameState } | { ok: false; error: ConfigError };
+/**
+ * `events`: só o que a distribuição da rodada 1 precisa mostrar, o corte da iniciativa (`InitiativeCapPenalty`, regra 9). A distribuição em
+ * si não vira batida (a partida abre com as cartas já na mão), mas a carta cortada vai ao cemitério e precisa de explicação.
+ */
+export type CreateGameResult = { ok: true; state: GameState; events: GameEvent[] } | { ok: false; error: ConfigError };
 
 export interface PublicPlayer {
   id: PlayerId;

@@ -163,6 +163,12 @@ function absorbs(machine: Machine, state: StateMessage | null): boolean {
   return state.epoch === playing.epoch && quietOnly(state.events);
 }
 
+/** O `state` de abertura que toca: ao vivo (nem `resync` nem `catchUp`) e só com o corte da iniciativa da rodada 1 (regra 9). */
+function opensWithCut(state: StateMessage | null): state is StateMessage {
+  if (state === null || state.resync || state.catchUp || state.events.length === 0) return false;
+  return state.events.every((event) => event.type === 'InitiativeCapPenalty');
+}
+
 /** O relógio da trava de flash: monotônico, em ms. */
 const clock = (): number => performance.now();
 
@@ -228,8 +234,17 @@ export function useBeatPlayer(
   { reducedMotion, decisionPending, bannerReadMs = NO_READING, draftShown = false, holdOwnMoments = false, teachHeal = false }: BeatPlayerOptions,
   onSettled?: () => void,
 ): BeatPlayer {
-  // O `state` com que a mesa abre (recarregar a página, entrar na partida) já está feito: não há de onde animar.
-  const [machine, setMachine] = useState(() => makeMachine(state, null));
+  // O `state` com que a mesa abre (recarregar a página, entrar na partida) já está feito: não há de onde animar. A exceção é o primeiro
+  // `state` da partida com o corte da iniciativa da rodada 1 (regra 9): ele só traz o corte, e a faixa explica a carta no cemitério.
+  const [machine, setMachine] = useState(() =>
+    makeMachine(
+      state,
+      opensWithCut(state)
+        ? { mode: 'live', reducedMotion, decisionPending, viewer: state.view.me, momentsBefore: 0, holdOwnMoments, ownMomentsBefore: 0, teachHeal }
+        : null,
+      draftShown,
+    ),
+  );
   const [released, setReleased] = useState(NO_RELEASE);
   let current = machine;
   if (machine.run.state !== state && machine.absorbed !== state) {

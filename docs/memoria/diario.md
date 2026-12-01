@@ -19,7 +19,20 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 - **Medido:** mudaram só as 5 partidas de referência previstas, cada uma com um corte; a `TUTORIAL_SEED` segue `tutorial-381`.
 - **Armadilhas:** o `makeConfig` faz spread, então `{ initiativeFaceCap: undefined }` explícito desliga o corte (é assim que os replays antigos
   ficam sem ele; não mude). O pre-commit faz o typecheck da árvore: um tipo novo na união `GameEvent` obriga a commitar os consumidores juntos.
-- **O autor delegou ao advisor** as decisões até o fim da sessão (`decisoes.md` 2026-12-01 (6)).
+- **O autor delegou ao advisor** as decisões até o fim da sessão (`decisoes.md` 2026-12-01 (6)); o fechamento é a (7).
+- **Verificação:** `pnpm e2e` verde (139, 4 pulados); portão do Difícil **aprovado** do zero (69,0% · 72,5% · p95 134 ms); calibração quase igual
+  (greedy: a iniciativa vence 50,0%, Exódia 1,0%, no limite da meta; o "Fallen is Back" já reprovava antes).
+- **Revisão final** (revisor novo sobre a branch inteira): nenhum crítico; dois importantes, corrigidos:
+  1. **O corte da rodada 1 saía mudo:** o `createGame` jogava fora os eventos da criação. Agora devolve só os `InitiativeCapPenalty` (`events` no
+     `CreateGameResult`), que vão no primeiro `state` do servidor (o `recent` e o `makeStep`), do treino e no quadro 0 do replay (sem passo novo),
+     e no terminal do sim. A mesa abria com o primeiro `state` dado como assentado (`useBeatPlayer`): a exceção estreita `opensWithCut` toca as
+     batidas do `state` de abertura só quando ele é ao vivo e só traz o corte. Testes: motor, servidor, treino, replay e a tela (`training.test`,
+     semente `corte-1`: o Bot perde uma Q), todos vistos falhando sem a correção; conferido no navegador (faixa e histórico).
+  2. **O resumo de regras do jogo** (`RULES_SECTIONS`, `copy.ts`) ganhou a linha da regra 9, antes da do limite da mão.
+- **Minors adiados:** o `expect(cuts > 0)` do `tutorial-seed.test` soma o corte da rodada 1 (que a previsão lê do mesmo cemitério); o `keptOf` do
+  `medir-especiais.ts` recalcula o corte em vez de ler o evento (hoje coincidem); o `runGame` do sim não vê a distribuição da rodada 1, então a
+  medição das especiais deixa a rodada 1 de fora. **Ruling:** recarregar a página do treino na rodada 1 repete a faixa do corte (o treino recomeça a
+  partida); sem efeito no online, onde a reconexão vem como `resync`/`catchUp`.
 
 ---
 
