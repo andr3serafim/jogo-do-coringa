@@ -5,6 +5,62 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 
 ---
 
+## 2026-12-01 (5): os botões de tinta em relevo
+
+- **Pedido e decisão:** `decisoes.md` 2026-12-01 (12) ("Impressão que está causando é que ele já está pressionado"; escolheu a variante B).
+  Branch `feat/botao-tinta-relevo`, saída da `main` em `8d298de` (a (3) está no PR #29 e a (4) no PR #30, cada uma na sua branch).
+- **Causa:** a face de tinta com a borda de tinta, sobre a barra escura: o botão perdia o contorno, e só a sombra de madeira (embaixo e à
+  direita) ficava à vista, lida como a beira de um buraco.
+- **Feito:** `styles.css`, a regra `.carimbo.carimbo-tinta` logo depois do `.carimbo-grande`: o grão por cima de um degradê (a tinta com 28% de
+  papel no alto, a tinta pura a partir de 75%) e o fio de luz de 2 px por dentro da borda de cima, junto da sombra de madeira. Fica antes do
+  `:active` (especificidade maior: no toque o relevo some com a sombra) e do `:focus-visible` (mesma especificidade, depois: o anel de foco
+  vale). As variantes foram comparadas no navegador com CSS injetado (fotos fora do git em
+  `docs/superpowers/specs/2026-12-01-ajustes-icones-fotos/`: `botoes-tinta-variantes.jpg` e `botoes-tinta-relevo-mesa.jpg`).
+- **Depois, o relevo em todos (`decisoes.md` 2026-12-01 (13)):** a regra da tinta virou a base do `.carimbo`, com variáveis
+  (`--carimbo-luz`: a face com 22% de branco; `--carimbo-fundo`: a face com 12% de tinta; `--carimbo-brilho`: o fio de luz;
+  `--carimbo-relevo`: o degradê luz → face a 75% → fundo) e uma sombra fina por dentro da borda de baixo. A tinta troca a luz e o brilho pelo
+  papel (a variante B aprovada). O `.carimbo-grande` põe o grão por cima do `--carimbo-relevo`. O `Button` de `ui/parts.tsx` fora do menu
+  (o fim da partida, a dica do tutorial) e as ações do `GameMenu` passaram a ser carimbo (a cor pelo tom, nunca por `bg-*`, que o degradê
+  cobriria; o perigo com `border-vermelho text-vermelho`). O menu do Início usa o mesmo carimbo e ganha o relevo junto. De fora: os ícones do
+  alto do campo, as escolhas e as chaves do menu, o botão do cemitério. Fotos no navegador: a barra da mesa (tinta, papel, vermelho), o
+  Equipar (papel e ouro) e o menu da partida. UI: 1710 verdes.
+- **Por fim, os controles que tinham ficado de fora (`decisoes.md` 2026-12-01 (14)):** `.carimbo[data-marcada]` no `styles.css` (a opção
+  marcada afundada: a tinta, deslocada pela sombra, o degradê escuro em cima e a sombra por dentro); `LookChoice` e `HpChoice` fora do Início
+  com `carimbo carimbo-papel` e o `data-marcada` em toda opção marcada (antes só no Início); a `Switch` de `ui/parts.tsx` como carimbo de
+  papel; o `MenuButton` (tinta → `carimbo-papel`, papel → `carimbo-tinta`), o `HistoryButton` e o "Fechar" do histórico como `carimbo-tinta`;
+  a `.lapide` com o fio de luz; a `.menu-opcao` do `menu.css` com o relevo e a marcada afundada. Fotos (fora do git):
+  `menu-partida-relevo.jpg` e `mesa-icones-relevo.jpg`. UI: 1710 verdes.
+- **E o Início (`decisoes.md` 2026-12-01 (15)):** `.menu-item` no `menu.css` com a placa (`--menu-placa`: o degradê branco 12% → preto 22%
+  em transparência), a borda de tinta de 3 px, os dois fios por dentro e a sombra de madeira de 4 px; `.menu-lista` com `gap: 12px`; o realce
+  do hover e do foco vai por cima da placa; o `:active` afunda (com `data-movimento-reduzido`, só o `brightness`). Fotos (fora do git):
+  `inicio-menu-variantes.jpg`, `inicio-placa-verde.jpg` e `inicio-placa-rosa.jpg`.
+- **Depois, no Início (`decisoes.md` 2026-12-01 (16) e (17)):** a `.menu-item` sem borda e com a sombra `0 3px 0` preto 20% (o `:active`
+  desce 3 px e tira a sombra); o `Emblem.tsx` com três degradês de ids fixos (`emblema-face`, `emblema-luz`, `emblema-brilho`; o emblema só
+  aparece no Início), o disco de espessura (cy 158) e os brilhos; a `.menu-relevo` nova no `menu.css` (entre o grão e a vinheta, no
+  `MenuScreen.tsx`): dois SVG embutidos (`feTurbulence` 0,16 / 3 oitavas / `surfaceScale` 1,1 em 200 px; 0,01 / 2 / 5 em 640 px), luz a
+  235° e 30° de elevação (o plano fica em cinza médio, neutro no `soft-light`), opacidade 0,6. **Reprovada por ele e desfeita** (`decisoes.md` 2026-12-01 (18)): a `.menu-relevo` saiu do `menu.css` e do
+  `MenuScreen.tsx`, o fundo voltou ao de antes. Fotos (fora do git): `inicio-relevo-verde.jpg`,
+  `inicio-relevo-rosa.jpg`, `emblema-profundidade.jpg`.
+- **E as cartas (`decisoes.md` 2026-12-01 (19)):** `[data-card-id]::after` no `styles.css` (só CSS, nada no JavaScript inicial): o degradê
+  transparente → preto 12% no último quarto e três fios por dentro (branco 90% em cima, branco 50% à esquerda, preto 20% embaixo). Fica fora
+  do `box-shadow` da carta (o `anel-ouro` e o foco) e do filtro da mão. Conferido no navegador com o Cordel e com o Bestiário (a fileira de
+  arte) e na mão; o fantasma do arrasto não tem `data-card-id` e fica sem. Foto (fora do git): `cartas-relevo-borda.jpg`.
+- **O monte, o cemitério e os totais (`decisoes.md` 2026-12-01 (20)):** só CSS no `styles.css` (o `[data-monte-verso]` com o degradê
+  por cima das listras, o fio de luz e a sombra `0 2px 0`; a `.lapide` com o pé escuro e o `:has(> button:active)` que afunda; o
+  `.lider-total` com os dois fios por dentro; `span:has(> [data-total]) > span > svg` com o `drop-shadow` duro; o `text-shadow: 0 2px 0` no
+  `.total-fileira` e nas contas `[data-monte] [data-numero]` e `[data-lapide] [data-numero]`) e o `BUTTON` do `GraveyardDialog.tsx` como
+  `carimbo carimbo-papel`. Fotos (fora do git): `mesa-monte-totais-relevo.jpg`, `cemiterio-aberto-relevo.jpg`.
+- **As cartas de arte (`decisoes.md` 2026-12-01 (22)):** `[data-card-id]:has([data-anel-arte])::after` com os fios fracos, e o `[data-valor]`
+  e o `[data-valor] ~ svg` (o naipe) com `z-index: 1` (o `::after` pintava por cima deles). Conferido com o Bestiário na mão; o Cordel com o
+  fio de antes. Foto (fora do git): `cartas-arte-relevo.jpg`.
+- **O teto (`decisoes.md` 2026-12-01 (21)):** o push de `7d75aab` foi barrado pelo smoke: o emblema de (17) levou o inicial a 205 008 bytes
+  gzip (208 acima de 200 KB). O teto subiu para 205 KB (`BUDGET_BYTES` no `scripts/smoke.ts`, o `CLAUDE.md` e dois comentários que citavam
+  os 200). Folga agora: ~5 KB.
+- **Conferido:** no treino `flick` (rodada 3, o A escolhido), os dois ROUBAR com o `box-shadow` e o degradê novos, ao lado do Cancelar e do
+  Atacar. Só CSS: nada no JavaScript inicial.
+
+---
+
 ## 2026-12-01 (4): o alvo do Roubo é a carta da mesa
 
 - **Pedido e decisão:** `decisoes.md` 2026-12-01 (11) (o print da barra com os quadrados 9, 7, 4 e 2; perguntado, "Só o Roubo"). Branch

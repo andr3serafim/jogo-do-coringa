@@ -26,7 +26,7 @@ interface MotionSource {
   setReduceMotion: (on: boolean) => void;
 }
 
-const MenuThemeContext = createContext<MenuThemeValue>({ theme: 'pink', setTheme: () => undefined });
+const MenuThemeContext = createContext<MenuThemeValue>({ theme: 'green', setTheme: () => undefined });
 const MenuMotionContext = createContext<MotionSource>({ store: null, version: 0, setReduceMotion: () => undefined });
 
 export const useMenuTheme = (): MenuThemeValue => useContext(MenuThemeContext);

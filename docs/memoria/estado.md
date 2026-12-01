@@ -6,18 +6,21 @@
 
 ## Agora
 
-- **Em curso (2026-12-01): o merge dos PRs, pedido por ele ("faça o merge dos PRs").** O #29 (`fix/scroll-marcas`, a barra de rolagem
-  que piscava no PC; o diário 2026-12-01 (3)) entrou na `main` em `1d23521`. Esta branch, `feat/roubo-na-mesa` (PR #30: o alvo do Roubo
-  tocado na mesa; `decisoes.md` 2026-12-01 (11), o diário 2026-12-01 (4)), foi atualizada com a `main` e entra em seguida; depois o #31
-  (`feat/botao-tinta-relevo`). **Próximo passo:** CI verde e merge do #30, depois atualizar e mesclar o #31. **Armadilha:** os PRs escrevem
-  no topo do `estado.md`, do `diario.md` e do `decisoes.md`; quem entra depois junta as entradas.
+- **Commitado (2026-12-01), em `feat/botao-tinta-relevo`: o tema verde como padrão e as placas do rosa mais claras** (`decisoes.md`
+  2026-12-01 (24)). Não foi visto no navegador; **para ele:** conferir o tom do rosa. Sem deploy.
+- **Em curso (2026-12-01): o merge dos PRs e o deploy, pedidos por ele ("faça o merge dos PRs", "faça o deploy depois do merge").**
+  O #29 (`fix/scroll-marcas`, a barra de rolagem que piscava no PC; o diário 2026-12-01 (3)) entrou na `main` em `1d23521`. O #30
+  (`feat/roubo-na-mesa`: o alvo do Roubo tocado na mesa; `decisoes.md` 2026-12-01 (11), o diário (4)) entrou na `main`. Esta branch, `feat/botao-tinta-relevo` (PR #31: o relevo nos botões, nos controles, no Início, nas cartas, no monte, no
+  cemitério e nos totais, e o teto do JS inicial em 205 KB; `decisoes.md` 2026-12-01 (12) a (22), o diário (5)), já tem o #30 e a `main`
+  juntos. **Próximo passo:** o #30 na `main`, o #31 em seguida (CI verde), e o deploy da `main` (`pnpm deploy:server`), conferindo o
+  `/api/health`.
 - **Bloco fechado (2026-12-01): as figuras na `main` e no ar.** O PR #27 (`99da6d1`, squash, `check` e `e2e` verdes, merge pedido por ele,
   `decisoes.md` 2026-12-01 (9)): o "+" vermelho no K da Guarda, o "^^" verde fino nos bônus, o ROUBAR com as espadas de prata e o escudo azul,
   e o espelho triangular da cena no Reflect (botão, marca, zona e Anular) (`decisoes.md` 2026-12-01 (8); o diário 2026-12-01 (2)). **Deploy
   feito nesta sessão, a pedido dele** (`decisoes.md` 2026-12-01 (10)): no ar `99da6d1`, com a regra 9 junto (as salas abertas foram encerradas
   e as abas velhas recarregam). **Próximo passo:** nenhum trabalho pedido em aberto; ele começa outra task numa sessão nova. Fotos (página de
-  rascunho, não a mesa) em `docs/superpowers/specs/2026-12-01-ajustes-icones-fotos/` (fora do git). **Para ele:** a folga do JavaScript
-  inicial é de 36 bytes (a próxima mudança no pacote inicial bate no teto); a zona "Reflect ativo" mostra dois triângulos (o do título e o
+  rascunho, não a mesa) em `docs/superpowers/specs/2026-12-01-ajustes-icones-fotos/` (fora do git). **Para ele:** o teto do JavaScript
+  inicial subiu para 205 KB (`decisoes.md` 2026-12-01 (21), no PR #31); a zona "Reflect ativo" mostra dois triângulos (o do título e o
   espelho pequeno do `MirrorMark`). As branches mescladas ficam; o auto-merge do repositório está ligado e a `main` exige `check` e `e2e`
   verdes (2026-12-01 (1) e (2)); o `e2e` da CI às vezes cai ao instalar o Chromium (servidores do Ubuntu sem resposta): rodar o job de novo.
 - **Regra 9 na `main` e no ar** (PR #26, `7cd95f7`): quem tem a iniciativa fica com 1 J e 1 Q por Equipar (`decisoes.md` 2026-12-01 (3) a
@@ -114,7 +117,7 @@
   dica do tutorial é a faixa sobre o placar (nos campos, corta a sua Defesa); a escolhida na frente (`SELECTED_FRONT`).
 - **Níveis do treino (2026-11-25 (3)):** o nome acessível segue "nível + linha"; o medalhão é `aria-hidden`, com `data-humor` (feliz, sério,
   bravo); a cor sai do `data-nivel` no `menu.css` (`--nivel-cor`, `--nivel-claro`).
-- O JavaScript inicial ≤ 200 KB (o smoke).
+- O JavaScript inicial ≤ 205 KB (o smoke; eram 200 até `decisoes.md` 2026-12-01 (21)).
 - **Regra 8 (2026-11-30):** a chave `keepAttackOnEmptyDefense` no `DEFAULT_CONFIG` (sem ela, a regra de antes: as fixtures do E2E e os replays
   velhos dependem disso); o `NO_ATTACK` sai sempre; o cadeado (`KeptLock`) fora do botão da carta, com `data-sem-pulo`, e zerado no `resync`.
 - **Jogadas e alvos só com arte (2026-11-30 (5) a (8)):** a lista "Jogadas", os alvos (Roubo, Armadilha, Sacrifício), o Desfazer e o Recomeçar
