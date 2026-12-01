@@ -6,6 +6,16 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-01 (5): a spec do limite da iniciativa aprovada
+
+Diante da spec `docs/superpowers/specs/2026-12-01-limite-iniciativa-design.md` e da pergunta "Aprova a spec, com a dica nova no tutorial?"
+(com a opção "Aprovo, sem a dica"), ele respondeu: "Aprovo".
+
+**Leitura:** aprovadas a spec inteira e as três escolhas dela: o limite da iniciativa antes do limite da mão; o evento próprio
+(`InitiativeCapPenalty`); a dica nova do tutorial. Fecha o **[I]** de (4).
+
+---
+
 ## 2026-12-01 (4): o corte da iniciativa aparece igual ao limite da mão
 
 Perguntado como a mesa mostra o J ou a Q cortados (com a opção "só no histórico"), ele respondeu: "Igual ao limite da mão".
