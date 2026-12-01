@@ -30,6 +30,10 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
   papel; o `MenuButton` (tinta → `carimbo-papel`, papel → `carimbo-tinta`), o `HistoryButton` e o "Fechar" do histórico como `carimbo-tinta`;
   a `.lapide` com o fio de luz; a `.menu-opcao` do `menu.css` com o relevo e a marcada afundada. Fotos (fora do git):
   `menu-partida-relevo.jpg` e `mesa-icones-relevo.jpg`. UI: 1710 verdes.
+- **E o Início (`decisoes.md` 2026-12-01 (15)):** `.menu-item` no `menu.css` com a placa (`--menu-placa`: o degradê branco 12% → preto 22%
+  em transparência), a borda de tinta de 3 px, os dois fios por dentro e a sombra de madeira de 4 px; `.menu-lista` com `gap: 12px`; o realce
+  do hover e do foco vai por cima da placa; o `:active` afunda (com `data-movimento-reduzido`, só o `brightness`). Fotos (fora do git):
+  `inicio-menu-variantes.jpg`, `inicio-placa-verde.jpg` e `inicio-placa-rosa.jpg`.
 - **Conferido:** no treino `flick` (rodada 3, o A escolhido), os dois ROUBAR com o `box-shadow` e o degradê novos, ao lado do Cancelar e do
   Atacar. Só CSS: nada no JavaScript inicial.
 

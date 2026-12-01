@@ -6,6 +6,19 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-01 (15): os itens do menu do Início como placas em relevo
+
+Com o print do Início (o emblema e a lista Jogar online, Treinar, Partidas anteriores, Opções), ele perguntou: "da pra fazer algo em relação
+aos menus da home?". Mostradas a lista de hoje e três versões com o relevo (A, a placa do feltro; B, o carimbo de papel; C, o carimbo de
+tinta; foto `inicio-menu-variantes.jpg`, fora do git), ele escolheu "A · placa do feltro (Recomendado)".
+
+**Leitura:** cada item da lista do Início (`.menu-item`) vira uma placa: a borda de tinta, a luz em cima e o pé escuro em transparência (a
+placa toma a cor do fundo, verde ou rosa), o fio de luz por dentro e a sombra de madeira dos carimbos, com 12 px entre as placas no lugar do
+traço que separava as linhas. O realce do mouse e do foco fica por cima da placa; no toque ela afunda como os carimbos (com movimento
+reduzido, só escurece). As mini cartas, o selo do Treinar e a seta seguem iguais.
+
+---
+
 ## 2026-12-01 (14): o relevo também nos controles que tinham ficado de fora
 
 À pergunta "Ponho relevo também nos ícones do alto, nas escolhas e chaves do menu e no cemitério?", ele respondeu: "sim, em todos. em anexo

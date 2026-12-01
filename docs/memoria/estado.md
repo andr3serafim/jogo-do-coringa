@@ -8,7 +8,7 @@
 
 - **Em curso (2026-12-01), três PRs abertos, cada um na sua branch saída da `main`:** o #29 (`fix/scroll-marcas`, a barra de rolagem que
   piscava no PC), o #30 (`feat/roubo-na-mesa`, o alvo do Roubo tocado na mesa; `decisoes.md` 2026-12-01 (11)) e
-  `feat/botao-tinta-relevo` (o relevo em todos os botões e controles da partida; `decisoes.md` 2026-12-01 (12) a (14), o diário 2026-12-01 (5)).
+  `feat/botao-tinta-relevo` (o relevo em todos os botões e controles da partida e as placas do Início; `decisoes.md` 2026-12-01 (12) a (15), o diário 2026-12-01 (5)).
   **Próximo passo:** o PR do relevo; os três esperam o "sim" dele para o merge. **Armadilha:** os três escrevem no topo do `estado.md`, do `diario.md` e do
   `decisoes.md`; quem entra depois resolve o conflito juntando as entradas (as decisões (11) e (12) e as entradas (3), (4) e (5) do diário).
 - **Bloco fechado (2026-12-01): as figuras na `main` e no ar.** O PR #27 (`99da6d1`, squash, `check` e `e2e` verdes, merge pedido por ele,
