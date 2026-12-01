@@ -6,13 +6,11 @@
 
 ## Agora
 
-- **Em curso (2026-12-01), dois PRs abertos, cada um na sua branch saída da `main`:**
-  - **PR #29, `fix/scroll-marcas`:** a barra de rolagem que piscava no PC com as marcas à vista (`pc:pb-2` na faixa de baixo do `Table.tsx`,
-    teste no `e2e/layout.spec.ts`; o diário 2026-12-01 (3) mora naquela branch). Espera o "sim" dele para o merge.
-  - **`feat/roubo-na-mesa`:** o alvo do Roubo é a numérica tocada na mesa do oponente, sem os quadrados na barra (`decisoes.md`
-    2026-12-01 (11); o diário 2026-12-01 (4)). A Armadilha e o Sacrifício seguem com os quadrados da mira (ele: "Só o Roubo").
-    **Próximo passo:** o push (o pre-push roda o `pnpm check`), o PR, a CI verde; o merge só com o "sim" dele. **Armadilha:** os dois PRs
-    escrevem no topo do `estado.md` e do `diario.md`; o segundo a entrar resolve o conflito juntando as duas entradas.
+- **Em curso (2026-12-01): o merge dos PRs, pedido por ele ("faça o merge dos PRs").** O #29 (`fix/scroll-marcas`, a barra de rolagem
+  que piscava no PC; o diário 2026-12-01 (3)) entrou na `main` em `1d23521`. Esta branch, `feat/roubo-na-mesa` (PR #30: o alvo do Roubo
+  tocado na mesa; `decisoes.md` 2026-12-01 (11), o diário 2026-12-01 (4)), foi atualizada com a `main` e entra em seguida; depois o #31
+  (`feat/botao-tinta-relevo`). **Próximo passo:** CI verde e merge do #30, depois atualizar e mesclar o #31. **Armadilha:** os PRs escrevem
+  no topo do `estado.md`, do `diario.md` e do `decisoes.md`; quem entra depois junta as entradas.
 - **Bloco fechado (2026-12-01): as figuras na `main` e no ar.** O PR #27 (`99da6d1`, squash, `check` e `e2e` verdes, merge pedido por ele,
   `decisoes.md` 2026-12-01 (9)): o "+" vermelho no K da Guarda, o "^^" verde fino nos bônus, o ROUBAR com as espadas de prata e o escudo azul,
   e o espelho triangular da cena no Reflect (botão, marca, zona e Anular) (`decisoes.md` 2026-12-01 (8); o diário 2026-12-01 (2)). **Deploy

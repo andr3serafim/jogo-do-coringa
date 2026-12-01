@@ -126,3 +126,32 @@ for (const viewport of [
     guard.expectClean();
   });
 }
+
+// A faixa de baixo no PC (a mão e os botões) fica no mínimo, colada no pé da tela, quando os campos rolam por dentro (tela baixa, ou as
+// marcas de estado e as zonas crescendo a coluna dos especiais). O que desce além da caixa (a carta sem jogada, 8 px; o fio de ouro da que
+// joga, 4 px, que respira; a faísca do Atacar armado) contava como rolagem do `<main>`, e a barra aparecia, fixa ou piscando no ritmo da
+// respiração das cartas. No treino da semente dos E2E, a 1366 × 657, o primeiro Equipar tem o J sem jogada na mão e os campos rolando.
+test('a mesa no PC de 1366 × 657, com os campos rolando: a página não ganha barra de rolagem', async ({ page }) => {
+  const guard = failOnConsoleErrors(page);
+  await page.setViewportSize({ width: 1366, height: 657 });
+  await page.goto('/treino?semente=e2e2631-1&nivel=medio');
+  const main = page.getByRole('main', { name: 'Mesa' });
+  await expect(main.locator('li[data-sem-jogada]')).toHaveCount(1);
+  const fieldsScroll = await page.evaluate(() => {
+    const fields = document.querySelector('[data-campos]');
+    return fields ? fields.scrollHeight - fields.clientHeight : 0;
+  });
+  expect(fieldsScroll, 'os campos rolam por dentro (a faixa de baixo no mínimo)').toBeGreaterThan(0);
+  // Um ciclo inteiro da respiração das cartas (3,6 s): a barra não pode aparecer em nenhum instante.
+  const samples = await page.evaluate(async () => {
+    const el = document.querySelector('main');
+    const out: Array<{ over: number; bar: number }> = [];
+    for (let i = 0; i < 40 && el; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      out.push({ over: el.scrollHeight - el.clientHeight, bar: el.offsetWidth - el.clientWidth });
+    }
+    return out;
+  });
+  expect(samples.filter(({ over, bar }) => over > 0 || bar > 0), 'instantes com a página rolando').toEqual([]);
+  guard.expectClean();
+});
