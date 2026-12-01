@@ -253,18 +253,30 @@ describe('barra de ação: Armadilha e alvos (spec §3.2, §3.4)', () => {
     });
   });
 
-  it('A → Roubar para o seu Ataque: os alvos são as numéricas de Duda, com a prévia do motor, e o toque manda STEAL', async () => {
+  // O alvo do Roubo é a numérica tocada na mesa do oponente, sem os quadrados na barra (decisoes.md 2026-12-01 (11)).
+  const tableTarget = (id: string): HTMLElement => {
+    const el = document.querySelector<HTMLElement>(`button[data-card-id="${id}"]`);
+    if (!el) throw new Error(`carta ${id} não é botão na mesa`);
+    return el;
+  };
+
+  it('A → Roubar para o seu Ataque: a barra não lista alvos; as numéricas de Duda na mesa são os alvos, com a prévia, e o toque manda STEAL', async () => {
     const m = mount();
     await m.user.click(handCard('A'));
     await m.user.click(inBar().getByRole('button', { name: 'Roubar para o seu Ataque' }));
     const { opponent } = m.view;
-    const buttons = within(inBar().getByRole('list', { name: 'Alvos' })).getAllByRole('button');
-    expect(buttons).toHaveLength(opponent.attackRow.length + opponent.defenseRow.length);
+    expect(inBar().queryByRole('list', { name: 'Alvos' })).not.toBeInTheDocument();
+    const rows = [...opponent.attackRow, ...opponent.defenseRow];
+    const targets = [...document.querySelectorAll<HTMLElement>('[data-alvo="true"]')];
+    expect(new Set(targets.map((el) => el.dataset.cardId))).toEqual(new Set(rows.map((c) => c.id)));
+    // O teclado chega às cartas da mesa (o Tab) e o foco vai à primeira (na ordem do DOM: no campo do oponente a Defesa vem em cima).
+    for (const el of targets) expect(el).not.toHaveAttribute('tabindex', '-1');
+    expect(targets[0]).toHaveFocus();
     const nine = opponent.attackRow[1]!;
     // Duda tem 2 J no Ataque: o 9 vale 27 (o K na Guarda dele não anula), e a cura (você tem 187 de 500) vem cheia.
-    expect(buttons[1]).toHaveAccessibleName(`${cardText(nine)} do Ataque de Duda −27 para Duda · +27 para você`);
-    expect(buttons[4]).toHaveAccessibleName(startsWith(`${cardText(opponent.defenseRow[0]!)} da Defesa de Duda`));
-    await m.user.click(buttons[1]!);
+    expect(tableTarget(nine.id)).toHaveAccessibleName(expect.stringContaining('alvo possível, −27 para Duda · +27 para você'));
+    expect(tableTarget(nine.id)).toHaveAttribute('title', '−27 para Duda · +27 para você');
+    await m.user.click(tableTarget(nine.id));
     expect(sentAction(m)).toEqual({ type: 'STEAL', cardId: handCards(m.view, 'A')[0]!.id, targetId: nine.id, row: 'ATK' });
   });
 
@@ -273,8 +285,17 @@ describe('barra de ação: Armadilha e alvos (spec §3.2, §3.4)', () => {
     await m.user.click(handCard('A'));
     await m.user.click(inBar().getByRole('button', { name: 'Roubar para a sua Defesa' }));
     const ten = m.view.opponent.attackRow[3]!;
-    const button = within(inBar().getByRole('list', { name: 'Alvos' })).getAllByRole('button')[3]!;
-    expect(button).toHaveAccessibleName(`${cardText(ten)} do Ataque de Duda −30 para Duda · +30 para você`);
+    expect(tableTarget(ten.id)).toHaveAccessibleName(expect.stringContaining('alvo possível, −30 para Duda · +30 para você'));
+  });
+
+  it('a Armadilha segue com os alvos na barra; na mesa, as especiais ficam fora do Tab (o teclado usa a lista)', async () => {
+    const m = mount();
+    await m.user.click(handCard('A'));
+    await m.user.click(inBar().getByRole('button', { name: 'Armadilha' }));
+    expect(inBar().getByRole('list', { name: 'Alvos' })).toBeInTheDocument();
+    const k = m.view.opponent.guard[0]!;
+    expect(tableTarget(k.id)).toHaveAttribute('tabindex', '-1');
+    expect(tableTarget(k.id).getAttribute('title') ?? '').not.toContain('para você');
   });
 
   it('a barra lista os alvos como botões grandes, e a mesa destaca os mesmos', async () => {

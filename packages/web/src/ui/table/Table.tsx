@@ -59,6 +59,8 @@ export interface TableProps {
   selectedCardId?: string | null;
   /** Ids das cartas que são alvo possível da jogada em andamento. */
   targetIds?: ReadonlySet<string>;
+  /** Os alvos que se escolhem só na mesa, com a prévia (`TableUi.tableTargets`). */
+  tableTargets?: ReadonlyMap<string, string>;
   onSelectCard?: (id: string) => void;
   /** Fora da sua vez, o toque na carta da mão explica por que ela não tem jogada (`handNote`). */
   onExplainCard?: (id: string) => void;
@@ -108,6 +110,7 @@ function TableView({
   liveCards = null,
   selectedCardId = null,
   targetIds = NO_TARGETS,
+  tableTargets,
   onSelectCard,
   onExplainCard,
   handNote = null,
@@ -179,6 +182,7 @@ function TableView({
     marked: marks.cards,
     zones: marks.zones,
     targetIds,
+    tableTargets,
     locked,
     liveCards,
     selectedCardId,
