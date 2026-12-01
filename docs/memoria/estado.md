@@ -10,8 +10,11 @@
   (`decisoes.md` 2026-12-01 (8)): o "+" vermelho no K da Guarda, o "^^" verde fino nos bônus, o ROUBAR com as espadas de prata e o escudo azul,
   e o espelho triangular da cena no Reflect (botão, marca, zona e Anular). Tudo em `ui/table/icons.tsx` e `PlayArt.tsx`; os nomes acessíveis não
   mudam. Fotos conferidas numa página de rascunho (as figuras com as cores e fontes do jogo). Commits `a8b9c40` e `aecdabb` (este põe o
-  JavaScript inicial de volta no orçamento: 36 bytes de folga; o diário 2026-12-01 (2)); `pnpm check` verde. **Próximo passo:** push e PR;
-  **o merge espera o "sim" dele** (a delegação ao advisor de 2026-12-01 (6) valeu só para aquela sessão).
+  JavaScript inicial de volta no orçamento: 36 bytes de folga; o diário 2026-12-01 (2)); `pnpm check` verde. **PR #27 aberto** (a CI rodando; nenhum E2E
+  procura as figuras antigas). **Próximo passo:** o merge por squash, com `check` e `e2e` verdes, **só com o "sim" dele** (a delegação ao advisor
+  de 2026-12-01 (6) valeu só para aquela sessão). Fotos (página de rascunho, não a mesa) em `docs/superpowers/specs/2026-12-01-ajustes-icones-fotos/`
+  (fora do git). **Para ele:** a folga do JavaScript inicial é de 36 bytes (a próxima mudança no pacote inicial bate no teto); a zona "Reflect
+  ativo" mostra dois triângulos (o do título e o espelho pequeno do `MirrorMark`).
 - **Bloco fechado (2026-12-01): a regra 9 na `main`** (PR #26, `7cd95f7`, squash): quem tem a iniciativa fica com 1 J e 1 Q por Equipar
   (`decisoes.md` 2026-12-01 (3) a (7)); `RULES_VERSION` 9, `STATE_SCHEMA` 9, `PROTOCOL_VERSION` 4. **Espera o autor:** o deploy
   (`pnpm deploy:server`, só ele): encerra as salas abertas e recarrega as abas velhas. O ar ainda está no PR #23 (`3913259`). As branches
@@ -62,7 +65,8 @@
 ## No ar e na `main`
 
 - **No ar** em `https://jogodocoringa.com.br`: `3913259` (o `/api/health` em 2026-11-30, depois do deploy): tudo até o PR #23, com a regra 8,
-  o `RULES_VERSION` 8, o `STATE_SCHEMA` 8 e o `PROTOCOL_VERSION` 3. A `main` e o ar estão iguais (fora a memória).
+  o `RULES_VERSION` 8, o `STATE_SCHEMA` 8 e o `PROTOCOL_VERSION` 3. **A `main` está à frente do ar:** tem a regra 9 (PR #26, `7cd95f7`;
+  `RULES_VERSION` 9, `STATE_SCHEMA` 9, `PROTOCOL_VERSION` 4), à espera do deploy dele.
 
 ## Pendências abertas (fora deste bloco)
 
