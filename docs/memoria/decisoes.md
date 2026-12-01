@@ -6,6 +6,28 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-01 (8): ajustes pontuais nas figuras das jogadas e no Reflect
+
+Com as fotos do K, do J com o "^", dos dois ROUBAR e do espelho redondo do Reflect, ele escreveu:
+
+> * Carta "Por na guarda" deve ter um + vermelho também.
+> * Carta "Bônus de ataque" deve ter chevron duplo, não apenas um. e com ponta mais acentuada, está muito grossa.
+> * O mesmo para Bônus de defesa.
+> * Botões roubar J e Q deve manter o ROUBAR e substituir J por espada e Q por escudo.
+> * Botão de reflect deve seguir a identidade e referência da cinematic. Espelho em formato de triangulo.
+
+Perguntado, a espada e o escudo do Roubo são "Os do Equipar" (as espadas de prata cruzadas e o escudo azul dos destinos), e o espelho
+triangular vale "Em todos" (o botão Reflect, a marca "Reflect ativo", o título da zona e o Anular, este com o risco vermelho por cima).
+
+**Leitura:** (a) "Pôr na Guarda" e "Pôr N K": o K de papel com o "+" vermelho no alto, à direita (o sinal dos bônus de antes); a bolinha do número
+fica. (b) Os bônus J e Q (e os do Selvagem): no lugar do "^" verde simples, dois "^" verdes empilhados, mais finos e com a ponta mais aguda.
+Substitui 2026-11-30 (12)(f) neste ponto. (c) O Roubo: segue o "ROUBAR" em caixa alta; embaixo, no lugar do J, as espadas de prata cruzadas (para
+o seu Ataque) e, no lugar da Q, o escudo azul (para a sua Defesa). Substitui 2026-11-30 (11)(c) e (12)(e) neste ponto. (d) O Reflect: o espelho
+triangular de moldura de ouro da cena (o `MIRROR_PATH`), no traço plano do espelho pequeno da zona, nos quatro lugares; o Anular é o mesmo
+triângulo com o risco vermelho. **[I]** O nome acessível de cada botão não muda.
+
+---
+
 ## 2026-12-01 (7): o advisor decide o fechamento (pela delegação de (6))
 
 Perguntado sobre o achado da revisão final (o corte da rodada 1 saía mudo) e sobre o fechamento, o advisor respondeu (resumo fiel): corrigir antes

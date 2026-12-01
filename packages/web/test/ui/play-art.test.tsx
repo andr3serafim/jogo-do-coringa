@@ -35,6 +35,30 @@ describe('PlayArt', () => {
     }
   });
 
+  it('a marca do canto (decisoes.md 2026-12-01 (8)): o "^^" verde nos bônus, o "+" vermelho na Guarda', () => {
+    for (const key of ['PLAY_J', 'PLAY_Q']) {
+      const up = art(key).querySelector('[data-sobe]');
+      expect(up).toHaveAttribute('stroke', 'var(--color-cura)');
+      // Dois "^": dois trechos no mesmo caminho.
+      expect(up?.getAttribute('d')?.match(/M/g)).toHaveLength(2);
+      expect(art(key).querySelector('[data-mais]')).toBeNull();
+    }
+    for (const [key, count] of [['PLAY_K:1', null], ['PLAY_K:2', 2]] as const) {
+      expect(art(key, count).querySelector('[data-mais] path')).toHaveAttribute('stroke', 'var(--color-vermelho)');
+      expect(art(key, count).querySelector('[data-sobe]')).toBeNull();
+    }
+  });
+
+  it('o Roubo: o "ROUBAR" com as espadas de prata (Ataque) ou o escudo azul (Defesa), sem a letra', () => {
+    const atk = art('STEAL:ATK');
+    expect(atk.querySelector('text')).toHaveTextContent('ROUBAR');
+    expect(atk.querySelectorAll('text')).toHaveLength(1);
+    expect(atk.querySelector('path[fill="var(--color-prata)"]')).not.toBeNull();
+    const def = art('STEAL:DEF');
+    expect(def.querySelectorAll('text')).toHaveLength(1);
+    expect(def.querySelector('path[fill="var(--color-azul)"]')).not.toBeNull();
+  });
+
   it('o número de K: só com mais de uma opção de K', () => {
     expect(art('PLAY_K:2', 2).querySelector('[data-conta-k]')).toHaveTextContent('2');
     expect(kingCountOf(play('PLAY_K:1'), [play('PLAY_K:1')])).toBeNull();
