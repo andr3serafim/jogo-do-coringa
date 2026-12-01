@@ -10,8 +10,7 @@
   2026-12-01 (24)). Não foi visto no navegador; **para ele:** conferir o tom do rosa. Sem deploy.
 - **Em curso (2026-12-01): o merge dos PRs e o deploy, pedidos por ele ("faça o merge dos PRs", "faça o deploy depois do merge").**
   O #29 (`fix/scroll-marcas`, a barra de rolagem que piscava no PC; o diário 2026-12-01 (3)) entrou na `main` em `1d23521`. O #30
-  (`feat/roubo-na-mesa`: o alvo do Roubo tocado na mesa; `decisoes.md` 2026-12-01 (11), o diário (4)) está com o merge automático ligado, à
-  espera da CI. Esta branch, `feat/botao-tinta-relevo` (PR #31: o relevo nos botões, nos controles, no Início, nas cartas, no monte, no
+  (`feat/roubo-na-mesa`: o alvo do Roubo tocado na mesa; `decisoes.md` 2026-12-01 (11), o diário (4)) entrou na `main`. Esta branch, `feat/botao-tinta-relevo` (PR #31: o relevo nos botões, nos controles, no Início, nas cartas, no monte, no
   cemitério e nos totais, e o teto do JS inicial em 205 KB; `decisoes.md` 2026-12-01 (12) a (22), o diário (5)), já tem o #30 e a `main`
   juntos. **Próximo passo:** o #30 na `main`, o #31 em seguida (CI verde), e o deploy da `main` (`pnpm deploy:server`), conferindo o
   `/api/health`.
