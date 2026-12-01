@@ -9,8 +9,9 @@
 - **Em curso (2026-12-01): a branch `feat/ajustes-icones-2026-12-01`** (saiu da `main` em `7cd95f7`): os ajustes pontuais das figuras
   (`decisoes.md` 2026-12-01 (8)): o "+" vermelho no K da Guarda, o "^^" verde fino nos bônus, o ROUBAR com as espadas de prata e o escudo azul,
   e o espelho triangular da cena no Reflect (botão, marca, zona e Anular). Tudo em `ui/table/icons.tsx` e `PlayArt.tsx`; os nomes acessíveis não
-  mudam. Fotos conferidas numa página de rascunho (as figuras com as cores e fontes do jogo). **Próximo passo:** `pnpm check`, commit, diário,
-  push e PR. **O merge espera o "sim" dele** (a delegação ao advisor de 2026-12-01 (6) valeu só para aquela sessão).
+  mudam. Fotos conferidas numa página de rascunho (as figuras com as cores e fontes do jogo). Commits `a8b9c40` e `aecdabb` (este põe o
+  JavaScript inicial de volta no orçamento: 36 bytes de folga; o diário 2026-12-01 (2)); `pnpm check` verde. **Próximo passo:** push e PR;
+  **o merge espera o "sim" dele** (a delegação ao advisor de 2026-12-01 (6) valeu só para aquela sessão).
 - **Bloco fechado (2026-12-01): a regra 9 na `main`** (PR #26, `7cd95f7`, squash): quem tem a iniciativa fica com 1 J e 1 Q por Equipar
   (`decisoes.md` 2026-12-01 (3) a (7)); `RULES_VERSION` 9, `STATE_SCHEMA` 9, `PROTOCOL_VERSION` 4. **Espera o autor:** o deploy
   (`pnpm deploy:server`, só ele): encerra as salas abertas e recarrega as abas velhas. O ar ainda está no PR #23 (`3913259`). As branches
