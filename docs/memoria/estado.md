@@ -12,8 +12,10 @@
   ele testa no jogo. **No ar desde 2026-11-30** (o deploy feito nesta sessão, a pedido dele, `decisoes.md` 2026-11-30 (15)). **Decidido em 2026-12-01:** o limite
   `initiativeFaceCap` vira regra do jogo (`decisoes.md` 2026-12-01 (3)); a mesa mostra o corte igual ao limite da mão (2026-12-01 (4)). **Em curso:**
   a branch `feat/limite-iniciativa` (saiu da `main` em `f15f168`) tem só a spec `docs/superpowers/specs/2026-12-01-limite-iniciativa-design.md`,
-  revisada pelo advisor. A spec foi aprovada (2026-12-01 (5)). **Próximo passo:** o plano em
-  `docs/superpowers/plans/2026-12-01-limite-iniciativa.md`, revisado pelo advisor, e depois o código, tarefa a tarefa. As branches mescladas ficam; o auto-merge do repositório está ligado e a `main` exige `check` e `e2e` verdes (2026-12-01 (1) e (2)).
+  revisada pelo advisor. A spec foi aprovada (2026-12-01 (5)). O plano (`docs/superpowers/plans/2026-12-01-limite-iniciativa.md`) foi aprovado,
+  com execução nativa. **Em curso: as Tarefas 1 a 4 do plano, num commit único** (o hook faz o typecheck da árvore, então não há commit
+  intermediário). Se a sessão cair, o código sem commit está na árvore deste checkout (`git status`); **próximo passo:** terminar a Tarefa 4,
+  rodar o `pnpm check` e commitar; depois as Tarefas 5 a 7. As branches mescladas ficam; o auto-merge do repositório está ligado e a `main` exige `check` e `e2e` verdes (2026-12-01 (1) e (2)).
 - **PR #22 mesclado** (`afca408`, squash): a regra 8 e o cadeado, mais o menu que fecha ao tocar fora.
 - **O que a regra 8 é** (`decisoes.md` 2026-11-30 (1) a (4); spec `docs/superpowers/specs/2026-11-30-carta-fica-design.md`; o diário
   2026-11-30):
