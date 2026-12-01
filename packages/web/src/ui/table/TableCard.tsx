@@ -15,6 +15,7 @@ export function TableCard({ card, inHand = false, idle = false, ...rest }: Table
   const ui = useTableUi();
   const marked = ui.marked.has(card.id);
   const target = ui.targetIds.has(card.id);
+  const targetNote = ui.tableTargets?.get(card.id);
   const draft = ui.draftIds.has(card.id);
   const { onSelectCard, onExplainCard, onSelectTarget, onSeen } = ui;
   let onSelect: (() => void) | undefined;
@@ -30,13 +31,15 @@ export function TableCard({ card, inHand = false, idle = false, ...rest }: Table
       card={card}
       marked={marked}
       target={target}
+      targetNote={targetNote}
       draft={draft}
       idle={idle}
       onSelect={onSelect}
       disabled={ui.locked}
-      // O alvo na mesa é pequeno e fica antes da mão na ordem do DOM: o teclado usa a lista de alvos da barra
-      // (mão → alvos → barra, spec §3.4), e o clique do mouse e o toque continuam valendo aqui.
-      tabIndex={!inHand && onSelect ? -1 : undefined}
+      // O alvo da Armadilha e do Sacrifício na mesa é pequeno e fica antes da mão na ordem do DOM: o teclado usa a lista de alvos da barra
+      // (mão → alvos → barra, spec §3.4), e o clique do mouse e o toque continuam valendo aqui. O do Roubo só se escolhe na mesa
+      // (`tableTargets`, decisoes.md 2026-12-01 (11)): entra no Tab, e o foco vem a ele.
+      tabIndex={!inHand && onSelect && targetNote === undefined ? -1 : undefined}
       onSeen={onSeen ? () => onSeen(card.id) : undefined}
     />
   );

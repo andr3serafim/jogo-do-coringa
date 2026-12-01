@@ -6,6 +6,16 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-01 (23): o merge dos PRs #29, #30 e #31 e o deploy
+
+Ele escreveu: "faça o merge dos PRs" e, em seguida, "faça o deploy depois do merge".
+
+**Leitura:** os três PRs abertos entram na `main` por squash, cada um com o `check` e o `e2e` verdes (o #29, depois o #30, depois o #31, que
+leva os dois juntos), e depois a `main` vai ao ar com o `pnpm deploy:server`. Vale só para estes PRs e este deploy; a regra de sempre (merge
+e deploy só com o "sim" dele) segue.
+
+---
+
 ## 2026-12-01 (22): o relevo das cartas de arte sem cortar o número
 
 Com o print de um 7 do Bestiário, ele escreveu: "o efeito na carta de bestiário e celestial comprometeu o numeral, a linha branca do topo.
@@ -140,6 +150,23 @@ Mostradas as quatro versões lado a lado (a atual; A, a borda de ouro; B, o rele
 clareia em cima (a tinta com 28% de papel no alto, a tinta pura a partir de 75% da altura) e um fio de luz de 2 px na borda de cima, por
 dentro; a sombra de madeira fica. A cor da família segue (a tinta, decisoes.md 2026-11-28 (5)); o ouro segue só do Confirmar e da escolha.
 **[I]** No toque, o relevo some junto com a sombra (o carimbo afunda), e o foco segue com o contorno de ouro de sempre.
+
+---
+
+## 2026-12-01 (11): o alvo do Roubo é a carta da mesa, sem os quadrados na barra
+
+Com o print da barra no passo do alvo do Roubo (a Armadilha e o K na mão; na barra, os quadrados 9, 7, 4 e 2 com o disco da fileira), ele
+escreveu: "roubo de cartas deve ocorrer clicando nas cartas da mesa do oponente, não deve exibir essas cartas. Player clica no Ás -> escolhe
+a ação ROUBAR p/ ataque ou defesa -> player clica numa carta numérica da mesa para roubar."
+
+Perguntado se os alvos que quebram uma especial (a Armadilha e o Sacrifício, a mira com J, Q ou K) também saíam da barra, ele respondeu: "Só o
+Roubo".
+
+**Leitura:** no Roubo, depois do ROUBAR (para o Ataque ou para a Defesa), a barra não lista mais os alvos (substitui, para o Roubo, os
+quadrados de 2026-11-28 (7) e (10)); o alvo é a numérica tocada na fileira do oponente, que já era botão e já tinha o anel de ouro. A
+Armadilha e o Sacrifício seguem com os quadrados da mira (2026-11-30 (6) e (11)). **[I]** O teclado e o leitor de tela, que usavam a lista
+da barra, passam às cartas da mesa: elas entram na ordem do Tab e o foco vai à primeira; a prévia do Roubo (o dano e a cura) sai do
+quadrado para o nome acessível e a dica do mouse da carta. O Cancelar e o Esc seguem.
 
 ---
 

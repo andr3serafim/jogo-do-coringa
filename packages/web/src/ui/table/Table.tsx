@@ -59,6 +59,8 @@ export interface TableProps {
   selectedCardId?: string | null;
   /** Ids das cartas que são alvo possível da jogada em andamento. */
   targetIds?: ReadonlySet<string>;
+  /** Os alvos que se escolhem só na mesa, com a prévia (`TableUi.tableTargets`). */
+  tableTargets?: ReadonlyMap<string, string>;
   onSelectCard?: (id: string) => void;
   /** Fora da sua vez, o toque na carta da mão explica por que ela não tem jogada (`handNote`). */
   onExplainCard?: (id: string) => void;
@@ -108,6 +110,7 @@ function TableView({
   liveCards = null,
   selectedCardId = null,
   targetIds = NO_TARGETS,
+  tableTargets,
   onSelectCard,
   onExplainCard,
   handNote = null,
@@ -179,6 +182,7 @@ function TableView({
     marked: marks.cards,
     zones: marks.zones,
     targetIds,
+    tableTargets,
     locked,
     liveCards,
     selectedCardId,
@@ -293,8 +297,11 @@ function TableView({
             </LeadProvider>
           </m.div>
           {/* No PC, três colunas (decisoes.md 2026-11-27 (2)): 35% a mão de especiais; os outros 65% são da barra ou do painel da fase, que se
-              dividem em 35 | 30 (as numéricas ou o que informa, e os botões). Cada conteúdo centrado na sua coluna. */}
-          <div className="flex flex-none flex-col pb-[env(safe-area-inset-bottom)] pc:grid pc:flex-1 pc:grid-cols-[35fr_65fr] pc:content-center pc:items-center pc:px-6 pc:pb-0 pc:text-papel">
+              dividem em 35 | 30 (as numéricas ou o que informa, e os botões). Cada conteúdo centrado na sua coluna. Os 8 px embaixo (`pc:pb-2`)
+              são a folga do que desce além da caixa: a carta sem jogada (8 px), o fio de ouro da que joga (4 px, e ele respira), a faísca do
+              Atacar armado e o afundar do carimbo. Quando os campos rolam por dentro, esta faixa fica no mínimo, colada no pé da tela; sem a
+              folga, esse movimento contava como rolagem do `<main>`, e a barra de rolagem piscava no ritmo da respiração das cartas. */}
+          <div className="flex flex-none flex-col pb-[env(safe-area-inset-bottom)] pc:grid pc:flex-1 pc:grid-cols-[35fr_65fr] pc:content-center pc:items-center pc:px-6 pc:pb-2 pc:text-papel">
             <Hand cards={view.self.hand} />
             {actionBar ? (
               <div

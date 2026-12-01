@@ -20,6 +20,11 @@ export interface TableUi {
   /** Zonas (a vida) com a marca "novo". */
   zones: ReadonlySet<MarkZone>;
   targetIds: ReadonlySet<string>;
+  /**
+   * Os alvos que se escolhem só na mesa (o Roubo, decisoes.md 2026-12-01 (11)), cada um com a prévia do efeito: a barra não os lista, e a
+   * carta entra na ordem do Tab. Os outros alvos (a Armadilha, o Sacrifício) seguem na lista da barra, e a carta da mesa fica fora do Tab.
+   */
+  tableTargets?: ReadonlyMap<string, string>;
   /** Controles travados: as cartas que são botão ficam apagadas (`aria-disabled`), sem tirar o foco. */
   locked: boolean;
   /**

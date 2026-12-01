@@ -6,11 +6,13 @@
 
 ## Agora
 
-- **Em curso (2026-12-01), três PRs abertos, cada um na sua branch saída da `main`:** o #29 (`fix/scroll-marcas`, a barra de rolagem que
-  piscava no PC), o #30 (`feat/roubo-na-mesa`, o alvo do Roubo tocado na mesa; `decisoes.md` 2026-12-01 (11)) e
-  `feat/botao-tinta-relevo` (o relevo em todos os botões e controles da partida , o Início com as placas e o emblema em relevo (o fundo como antes) as cartas com o relevo na borda, o monte, o cemitério e os totais em relevo, e o teto do JS inicial em 205 KB; `decisoes.md` 2026-12-01 (12) a (22), o diário 2026-12-01 (5)).
-  **Próximo passo:** o PR do relevo; os três esperam o "sim" dele para o merge. **Armadilha:** os três escrevem no topo do `estado.md`, do `diario.md` e do
-  `decisoes.md`; quem entra depois resolve o conflito juntando as entradas (as decisões (11) e (12) e as entradas (3), (4) e (5) do diário).
+- **Em curso (2026-12-01): o merge dos PRs e o deploy, pedidos por ele ("faça o merge dos PRs", "faça o deploy depois do merge").**
+  O #29 (`fix/scroll-marcas`, a barra de rolagem que piscava no PC; o diário 2026-12-01 (3)) entrou na `main` em `1d23521`. O #30
+  (`feat/roubo-na-mesa`: o alvo do Roubo tocado na mesa; `decisoes.md` 2026-12-01 (11), o diário (4)) está com o merge automático ligado, à
+  espera da CI. Esta branch, `feat/botao-tinta-relevo` (PR #31: o relevo nos botões, nos controles, no Início, nas cartas, no monte, no
+  cemitério e nos totais, e o teto do JS inicial em 205 KB; `decisoes.md` 2026-12-01 (12) a (22), o diário (5)), já tem o #30 e a `main`
+  juntos. **Próximo passo:** o #30 na `main`, o #31 em seguida (CI verde), e o deploy da `main` (`pnpm deploy:server`), conferindo o
+  `/api/health`.
 - **Bloco fechado (2026-12-01): as figuras na `main` e no ar.** O PR #27 (`99da6d1`, squash, `check` e `e2e` verdes, merge pedido por ele,
   `decisoes.md` 2026-12-01 (9)): o "+" vermelho no K da Guarda, o "^^" verde fino nos bônus, o ROUBAR com as espadas de prata e o escudo azul,
   e o espelho triangular da cena no Reflect (botão, marca, zona e Anular) (`decisoes.md` 2026-12-01 (8); o diário 2026-12-01 (2)). **Deploy
