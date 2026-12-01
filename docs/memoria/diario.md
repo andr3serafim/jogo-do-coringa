@@ -5,6 +5,28 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 
 ---
 
+## 2026-12-01 (3): a barra de rolagem que pisca no PC
+
+- **Pedido:** um print dele, no PC: com a cura passiva (ou outra marca) à vista, a barra de rolagem da página aparece e some sozinha. Branch
+  `fix/scroll-marcas`, saída da `main` em `8d298de`.
+- **Causa (medida no navegador, sem palpite):** no PC a faixa de baixo do `Table.tsx` (a mão e os botões) é `pc:flex-1` com base 0 e
+  `pc:pb-0`; os campos (`[data-campos]`, `pc:flex-initial min-h-0`) encolhem e rolam por dentro quando não cabem. Aí a faixa fica no mínimo,
+  colada no pé do `<main>` (`h-dvh overflow-y-auto`), e o que desce além da caixa entra na rolagem do `<main>`: a carta sem jogada
+  (`li[data-sem-jogada]`, `translate: 0 8px`) dá 8 px fixos (barra parada); o fio de ouro da que joga (`li[data-joga]::after`, 4 px abaixo)
+  sobe e desce com a respiração (`respira`, 3,6 s), e o excesso oscila 4 → 1 → 4 px, o que pisca a barra quando a conta passa por zero. As
+  marcas são só um jeito de chegar lá (crescem a coluna dos especiais); uma tela de PC baixa chega sem marca nenhuma (1400 × 700 e 1366 × 657
+  já tinham a barra parada no primeiro Equipar).
+- **Feito** (`b4b96f5`): `pc:pb-2` na faixa (8 px, o maior desses deslocamentos; a faísca do Atacar armado sai ~5,5 px e o afundar do
+  carimbo 3 a 4 px; a inclinação da carta no mouse, ~2 px). Teste novo no fim do `e2e/layout.spec.ts`: treino `e2e2631-1` a 1366 × 657, os
+  campos rolando, o J sem jogada na mão, 40 amostras em 4 s sem `scrollHeight > clientHeight` nem barra no `<main>` (sem a folga: 8 px e a
+  barra de 15 px; conferido no navegador tirando a folga à mão). O jsdom não vê isso; só o E2E.
+- **Medido com a folga:** zero excesso a 1400 × 915 (com marcas injetadas e as cartas respirando), 1400 × 700, 1366 × 657 e 1024 × 768.
+  **Custo:** com sobra na faixa, a mão e os botões sobem 4 px; com os campos rolando, eles têm 8 px a menos. A carta sem jogada, que antes
+  ficava cortada 8 px no pé da tela nessa situação, agora aparece inteira.
+- **Não mexido:** o achado antigo da espada da iniciativa (`scrollWidth` do `<main>` ao passar do PC para 360 px), da mesma família;
+  `scrollbar-gutter` ou `overflow: clip` no `<main>` só escondiam o sintoma (o primeiro deixa a barra piscar; o segundo corta a rolagem de
+  reserva).
+
 ## 2026-12-01 (2): ajustes pontuais nas figuras (o "+" do K, o "^^", o ROUBAR, o espelho triangular)
 
 - **Pedido e decisão:** `decisoes.md` 2026-12-01 (8). Duas perguntas (o Roubo com os destinos do Equipar; o triângulo nos quatro lugares do
