@@ -128,8 +128,9 @@ describe('tutorialDeal e o motor', () => {
     // O ataque da rodada 3 troca a iniciativa de verdade: sem os dois casos, o teste não provaria o ramo do 3º Equipar.
     expect([...holders].sort()).toEqual(['p1', 'p2']);
     expect(flips).toBeGreaterThan(0);
-    // O corte da iniciativa (regra 9) acontece em alguma das sementes: sem isso, o teste não provaria a previsão dele.
-    expect(cuts).toBeGreaterThan(0);
+    // O corte ao receber (regra 9) saiu do padrão com a regra 10: o motor não corta, e a previsão também não (o ramo dele segue
+    // provado pelo `keepFromBlock` abaixo, para quem rodar o tutorial com a chave antiga).
+    expect(cuts).toBe(0);
   });
 
   it('o corte da iniciativa vem antes do limite da mão, e o contador sobe também para a carta queimada (a mão cheia recebendo J, J)', () => {

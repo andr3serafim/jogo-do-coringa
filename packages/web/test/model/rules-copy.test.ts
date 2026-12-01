@@ -46,14 +46,15 @@ describe('resumo das regras: a Iniciativa', () => {
   });
 });
 
-describe('resumo das regras: o limite da iniciativa (regra 9)', () => {
-  it('vem na seção Rodadas, logo antes do limite da mão', () => {
+describe('resumo das regras: o limite da iniciativa (regra 10)', () => {
+  it('vem na seção Rodadas, logo depois da Iniciativa; o corte ao receber (regra 9) saiu', () => {
     const rounds = RULES_SECTIONS.find((section) => section.title === 'Rodadas')!.items;
-    const hand = rounds.findIndex((item) => item.startsWith('A mão guarda no máximo 4 especiais'));
-    expect(hand).toBeGreaterThan(0);
-    expect(rounds[hand - 1]).toBe(
-      'Quem tem a iniciativa fica com no máximo 1 J e 1 Q das cartas recebidas no Equipar: o J ou a Q a mais vai direto para o cemitério. O Selvagem não conta.',
+    const initiative = rounds.findIndex((item) => item.startsWith('Iniciativa: começa sorteada.'));
+    expect(initiative).toBeGreaterThan(0);
+    expect(rounds[initiative + 1]).toBe(
+      'Com a iniciativa, no seu turno você põe nos Bônus no máximo 1 J e 1 Q (o Coringa Selvagem conta pelo papel: como J ou como Q); o outro espera na mão o próximo turno. Quem não tem a iniciativa não tem esse limite.',
     );
+    expect(rounds.some((item) => item.includes('das cartas recebidas no Equipar'))).toBe(false);
   });
 });
 

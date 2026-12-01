@@ -77,9 +77,10 @@ const TRACK = buildTrack(REPLAY, 'p1', names);
 /** Um índice de passo que traz eventos (a trilha de verdade tem muitos). */
 const EVENTFUL = TRACK.frames.findIndex((frame, i) => i > 0 && frame.state.events.length > 0);
 
-describe('buildTrack: o corte da iniciativa da rodada 1 (regra 9)', () => {
+describe('buildTrack: o corte da iniciativa da rodada 1 (regra 9, nos replays dela)', () => {
   it('entra no quadro 0, sem passo novo, e o histórico já tem a linha', () => {
-    const track = buildTrack({ ...REPLAY, config: makeConfig(), seed: 'corte-1', steps: [] }, 'p1', names);
+    // A config da regra 9 (o corte ao receber ligado): os replays gravados nela seguem com o corte no quadro 0.
+    const track = buildTrack({ ...REPLAY, config: makeConfig({ initiativeFaceCap: true, initiativeBuffCap: undefined }), seed: 'corte-1', steps: [] }, 'p1', names);
     expect(track.frames).toHaveLength(1);
     const first = track.frames[0]!;
     expect(first.state.events.map((e) => e.type)).toEqual(['InitiativeCapPenalty']);

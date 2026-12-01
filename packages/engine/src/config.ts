@@ -1,4 +1,4 @@
-import type { ConfigError, RulesConfig } from './types.ts';
+import type { ConfigError, PlayerId, RulesConfig, TurnBuffs } from './types.ts';
 
 export const DEFAULT_CONFIG: RulesConfig = {
   hp: 500,
@@ -19,8 +19,9 @@ export const DEFAULT_CONFIG: RulesConfig = {
   stealBuffed: true,
   // A carta do Ataque fica contra a Defesa vazia (regra 8, decisoes.md 2026-11-30 (1)).
   keepAttackOnEmptyDefense: true,
-  // Quem tem a iniciativa fica com 1 J e 1 Q por Equipar (regra 9, decisoes.md 2026-12-01 (3)).
-  initiativeFaceCap: true,
+  // Quem tem a iniciativa põe 1 J e 1 Q por turno nos Bônus (regra 10, decisoes.md 2026-12-01 (12)). Substitui no padrão o corte ao
+  // receber da regra 9 (`initiativeFaceCap`), que fica no motor só para os replays gravados nela.
+  initiativeBuffCap: true,
 };
 
 export type ConfigOverrides = Partial<Omit<RulesConfig, 'deck'>> & {
@@ -46,6 +47,18 @@ const isInt = (n: number, min: number, max = Number.MAX_SAFE_INTEGER): boolean =
 export function discardsOwed(config: Pick<RulesConfig, 'specialLimit'>, handCount: number): number {
   const limit = config.specialLimit;
   return limit?.penalty === 'CHOOSE' ? Math.max(0, handCount - limit.max) : 0;
+}
+
+/**
+ * O limite da iniciativa ao pôr nos Bônus (regra 10) barra o papel `role` para `player`: a chave ligada, `player` com a iniciativa e o papel
+ * já posto neste turno. Serve ao `legalActions` (pela visão) e ao `playJ`/`playQ` (pelo estado).
+ */
+export function initiativeBlocks(
+  source: { config: Pick<RulesConfig, 'initiativeBuffCap'>; initiative: PlayerId; turnBuffs: TurnBuffs },
+  player: PlayerId,
+  role: 'J' | 'Q',
+): boolean {
+  return source.config.initiativeBuffCap === true && source.initiative === player && source.turnBuffs[role];
 }
 
 export function validateConfig(c: RulesConfig): ConfigError | null {
@@ -82,6 +95,10 @@ export function validateConfig(c: RulesConfig): ConfigError | null {
     [
       c.initiativeFaceCap === undefined || typeof c.initiativeFaceCap === 'boolean',
       'initiativeFaceCap deve ser verdadeiro ou falso',
+    ],
+    [
+      c.initiativeBuffCap === undefined || typeof c.initiativeBuffCap === 'boolean',
+      'initiativeBuffCap deve ser verdadeiro ou falso',
     ],
   ];
   for (const [ok, message] of checks) {

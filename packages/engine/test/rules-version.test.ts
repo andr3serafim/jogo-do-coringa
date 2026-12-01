@@ -32,6 +32,9 @@ const RULES_DIGESTS: Record<number, string> = {
   // 9 (decisoes.md 2026-12-01 (3) a (5)): quem tem a iniciativa fica com 1 J e 1 Q por Equipar; o segundo vai ao cemitério com o evento
   // `InitiativeCapPenalty`. Os commits seguintes da mesma branch trocam só este digest.
   9: 'feeb1ac62c49f1cb83ab0db751ec50564f56acf7bc2cfc9c158b8c3283ce8cd7',
+  // 10 (decisoes.md 2026-12-01 (12)): quem tem a iniciativa põe 1 J e 1 Q por turno nos Bônus (o Selvagem conta pelo papel); o corte
+  // ao receber da regra 9 sai do padrão. Os commits seguintes da mesma branch trocam só este digest.
+  10: '4d68eed29387163f9f3e4f9189e080d2ba46b728ef7df136f6950fb331da902b',
 };
 
 const GOLDEN_DIR = new URL('./__snapshots__/golden/', import.meta.url);
