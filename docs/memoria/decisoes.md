@@ -6,6 +6,19 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-01 (19): as cartas com o relevo só na borda
+
+Ele pediu: "me mostre como fica uma carta com esse efeito de relevo dos botões para eu ver como fica". Mostradas as cartas de hoje, com o
+relevo cheio dos botões (a luz por cima da face desbotava o número e o naipe) e com o relevo só na borda (foto `carta-relevo-previa.jpg`,
+fora do git), ele escolheu "Só na borda".
+
+**Leitura:** toda carta do jogo (a mão, as fileiras, as zonas, o cemitério, a amostra do seletor de aparência; de papel ou de arte) ganha o
+fio de luz no alto e à esquerda, o pé que escurece um pouco e um fio escuro embaixo, por dentro da borda, sem mudar a cor da face. **[I]** A
+sombra de fora fica como estava: a da mão (o filtro) segue, e as da mesa não ganham sombra nova (o `box-shadow` da carta é do anel de ouro e
+do foco). As mini cartas do menu do Início não são cartas do jogo e ficam como estão.
+
+---
+
 ## 2026-12-01 (18): o fundo texturizado reprovado
 
 Vistas as fotos de (17), ele escreveu: "background texturizado reprovado. desfaça e deixe como estava antes".

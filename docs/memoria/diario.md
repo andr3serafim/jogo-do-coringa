@@ -41,6 +41,10 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
   235° e 30° de elevação (o plano fica em cinza médio, neutro no `soft-light`), opacidade 0,6. **Reprovada por ele e desfeita** (`decisoes.md` 2026-12-01 (18)): a `.menu-relevo` saiu do `menu.css` e do
   `MenuScreen.tsx`, o fundo voltou ao de antes. Fotos (fora do git): `inicio-relevo-verde.jpg`,
   `inicio-relevo-rosa.jpg`, `emblema-profundidade.jpg`.
+- **E as cartas (`decisoes.md` 2026-12-01 (19)):** `[data-card-id]::after` no `styles.css` (só CSS, nada no JavaScript inicial): o degradê
+  transparente → preto 12% no último quarto e três fios por dentro (branco 90% em cima, branco 50% à esquerda, preto 20% embaixo). Fica fora
+  do `box-shadow` da carta (o `anel-ouro` e o foco) e do filtro da mão. Conferido no navegador com o Cordel e com o Bestiário (a fileira de
+  arte) e na mão; o fantasma do arrasto não tem `data-card-id` e fica sem. Foto (fora do git): `cartas-relevo-borda.jpg`.
 - **Conferido:** no treino `flick` (rodada 3, o A escolhido), os dois ROUBAR com o `box-shadow` e o degradê novos, ao lado do Cancelar e do
   Atacar. Só CSS: nada no JavaScript inicial.
 
