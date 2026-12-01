@@ -5,6 +5,22 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 
 ---
 
+## 2026-12-01 (5): os botões de tinta em relevo
+
+- **Pedido e decisão:** `decisoes.md` 2026-12-01 (12) ("Impressão que está causando é que ele já está pressionado"; escolheu a variante B).
+  Branch `feat/botao-tinta-relevo`, saída da `main` em `8d298de` (a (3) está no PR #29 e a (4) no PR #30, cada uma na sua branch).
+- **Causa:** a face de tinta com a borda de tinta, sobre a barra escura: o botão perdia o contorno, e só a sombra de madeira (embaixo e à
+  direita) ficava à vista, lida como a beira de um buraco.
+- **Feito:** `styles.css`, a regra `.carimbo.carimbo-tinta` logo depois do `.carimbo-grande`: o grão por cima de um degradê (a tinta com 28% de
+  papel no alto, a tinta pura a partir de 75%) e o fio de luz de 2 px por dentro da borda de cima, junto da sombra de madeira. Fica antes do
+  `:active` (especificidade maior: no toque o relevo some com a sombra) e do `:focus-visible` (mesma especificidade, depois: o anel de foco
+  vale). As variantes foram comparadas no navegador com CSS injetado (fotos fora do git em
+  `docs/superpowers/specs/2026-12-01-ajustes-icones-fotos/`: `botoes-tinta-variantes.jpg` e `botoes-tinta-relevo-mesa.jpg`).
+- **Conferido:** no treino `flick` (rodada 3, o A escolhido), os dois ROUBAR com o `box-shadow` e o degradê novos, ao lado do Cancelar e do
+  Atacar. Só CSS: nada no JavaScript inicial.
+
+---
+
 ## 2026-12-01 (2): ajustes pontuais nas figuras (o "+" do K, o "^^", o ROUBAR, o espelho triangular)
 
 - **Pedido e decisão:** `decisoes.md` 2026-12-01 (8). Duas perguntas (o Roubo com os destinos do Equipar; o triângulo nos quatro lugares do

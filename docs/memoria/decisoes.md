@@ -6,6 +6,21 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-01 (12): os botões de tinta em relevo
+
+Com o print do J na mão e o botão de tinta "J ^^" na barra, ele escreveu: "Revisar visual dos botões. Impressão que está causando é que ele já
+está pressionado."
+
+Mostradas as quatro versões lado a lado (a atual; A, a borda de ouro; B, o relevo com a luz em cima; C, o contorno de papel; foto em
+`docs/superpowers/specs/2026-12-01-ajustes-icones-fotos/botoes-tinta-variantes.jpg`, fora do git), ele escolheu "B · relevo (Recomendado)".
+
+**Leitura:** todo botão de tinta (`.carimbo-tinta`: as jogadas da carta, o Reflect, o Anular, a Devastação, o Ressuscitar) ganha a face que
+clareia em cima (a tinta com 28% de papel no alto, a tinta pura a partir de 75% da altura) e um fio de luz de 2 px na borda de cima, por
+dentro; a sombra de madeira fica. A cor da família segue (a tinta, decisoes.md 2026-11-28 (5)); o ouro segue só do Confirmar e da escolha.
+**[I]** No toque, o relevo some junto com a sombra (o carimbo afunda), e o foco segue com o contorno de ouro de sempre.
+
+---
+
 ## 2026-12-01 (10): o merge sem esperar o `e2e` e o deploy
 
 Com o PR #27 parado à espera de um `e2e` rodado de novo, ele escreveu: "faça o merge. quero finalizar esta sessão para iniciar outra task numa
