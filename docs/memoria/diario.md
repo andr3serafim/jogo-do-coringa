@@ -5,6 +5,15 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 
 ---
 
+## 2026-11-30 (noite): PR #23 mesclado
+
+- Rodadas de arte com ele (`decisoes.md` 2026-11-30 (10) a (14)): Sacrifício = pentagrama com o J ou a Q em papel; letras J, Q e K pequenas de papel
+  nos botões novos, J e Q com o "^" verde; Roubo em texto ("ROUBAR" + J/Q); a bolinha do "Pôr N K" colorida pela quantidade; a Armadilha = a
+  Coroa de dentes, escolhida num canvas do Claude Design com 5 direções. Merge por squash (`3913259`), com `check` e `e2e` verdes.
+- **Armadilha:** o repositório não permite merge automático (`Auto merge is not allowed`); o autor pode ligar em Settings › General.
+
+---
+
 ## 2026-11-30 (tarde): as tarefas depois dos testes, medição e direções (`decisoes.md` 2026-11-30 (5))
 
 - **Feito (branch `feat/ajustes-2026-11-30`):** as quatro tarefas registradas com as escolhas dele; o monte conferido no motor (um só, dos
