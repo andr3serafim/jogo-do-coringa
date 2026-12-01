@@ -10,8 +10,9 @@
   o Desfazer e o Recomeçar só com arte (`decisoes.md` 2026-11-30 (5) a (14)); a medição das especiais (`notas/medicao-especiais.md`; a chave
   `initiativeFaceCap` fora do `DEFAULT_CONFIG`, nenhuma variante escolhida, 2026-11-30 (9)). **Próximo passo:** nenhum trabalho pedido em aberto;
   ele testa no jogo. **No ar desde 2026-11-30** (o deploy feito nesta sessão, a pedido dele, `decisoes.md` 2026-11-30 (15)). **Decidido em 2026-12-01:** o limite
-  `initiativeFaceCap` vira regra do jogo (`decisoes.md` 2026-12-01 (3)); o desenho (a mesa, as regras, o tutorial) está em pergunta com ele, nada
-  de código ainda. As branches mescladas ficam; o auto-merge do repositório está ligado e a `main` exige `check` e `e2e` verdes (2026-12-01 (1) e (2)).
+  `initiativeFaceCap` vira regra do jogo (`decisoes.md` 2026-12-01 (3)); a mesa mostra o corte igual ao limite da mão (2026-12-01 (4)). **Em curso:**
+  a branch `feat/limite-iniciativa` (saiu da `main` em `f15f168`) tem só a spec `docs/superpowers/specs/2026-12-01-limite-iniciativa-design.md`,
+  revisada pelo advisor. **Próximo passo:** o autor aprova a spec; depois o plano (`writing-plans`) e o código. Nada de código antes do "sim". As branches mescladas ficam; o auto-merge do repositório está ligado e a `main` exige `check` e `e2e` verdes (2026-12-01 (1) e (2)).
 - **PR #22 mesclado** (`afca408`, squash): a regra 8 e o cadeado, mais o menu que fecha ao tocar fora.
 - **O que a regra 8 é** (`decisoes.md` 2026-11-30 (1) a (4); spec `docs/superpowers/specs/2026-11-30-carta-fica-design.md`; o diário
   2026-11-30):
