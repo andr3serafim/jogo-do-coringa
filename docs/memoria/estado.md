@@ -10,7 +10,8 @@
   `fix/iniciativa-no-bonus` (saiu da `main` `88258ec`; a `main` `84a93cc`, com os PRs #29 a #32, foi mesclada nela). Quem tem a iniciativa põe no máximo 1 J e 1 Q por turno de Ataque (o Selvagem
   conta); o 2º fica na mão; o corte ao receber (5.3a, regra 9) sai. Spec `docs/superpowers/specs/2026-12-01-iniciativa-no-bonus-design.md`
   (revisada pelo advisor); código no commit `11a6cbf` (motor, versões 10/10/5, partidas de referência, servidor, web, tutorial, regras),
-  diário 2026-12-01 (7). **Próximo passo:** `pnpm check` completo; `pnpm sim:dificil --recomecar` (se reprovar, **parar e perguntar a
+  diário 2026-12-01 (7). `pnpm check` verde depois do merge da `main` (JS inicial 200,5 de 205 KB); conferido no treino (semente
+  `rj40-1`: o 2º J e a Q travados depois do J e do Selvagem como Q). **Próximo passo:** `pnpm sim:dificil --recomecar` (se reprovar, **parar e perguntar a
   ele**) e `pnpm sim:calibrate`; revisão final do advisor; push e PR (o merge e o deploy pedem o "sim" dele). **Armadilha:** a `main` já usou as decisões
   (12) a (24) de 2026-12-01; a desta regra é a (25).
 - **Bloco fechado (2026-12-01): os PRs #29, #30 e #31 na `main` e no ar** (pedidos por ele, `decisoes.md` 2026-12-01 (23)). Todos por squash,
