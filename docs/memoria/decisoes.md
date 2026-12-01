@@ -6,10 +6,20 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-01 (4): o corte da iniciativa aparece igual ao limite da mão
+
+Perguntado como a mesa mostra o J ou a Q cortados (com a opção "só no histórico"), ele respondeu: "Igual ao limite da mão".
+
+**Leitura:** o mesmo tratamento da queimada do limite da mão (5.3): a faixa com a frase, a carta saindo da mão para o cemitério, o mesmo
+som e a linha no histórico. **[I]** Evento próprio (não o `HandLimitPenalty`), a ordem (o limite da iniciativa antes do da mão) e a dica do
+tutorial são escolhas da spec `docs/superpowers/specs/2026-12-01-limite-iniciativa-design.md`, à espera da aprovação dele.
+
+---
+
 ## 2026-12-01 (3): o limite de 1 J e 1 Q da iniciativa vira regra do jogo
 
 Diante da recomendação de tirar a chave `initiativeFaceCap` do código, ele escreveu "aprovado initiativeFaceCap" e, perguntado se era tirar a
-chave ou virar regra, respondeu: "initiativeFaceCap deve virar regra do jogo."
+chave ou virar regra, respondeu: "initiativeFaceCap deve virar regra do jogo." Em seguida, reforçou: "aprovo a variante como regra do jogo".
 
 **Leitura:** o limite medido em 2026-11-30 (9) passa a valer em toda partida: no Equipar, quem tem a iniciativa fica com no máximo 1 J e no
 máximo 1 Q das cartas que recebe na rodada (o limite é por tipo; o Selvagem não conta); o J ou a Q a mais vai ao cemitério. O outro jogador não
