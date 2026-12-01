@@ -237,7 +237,7 @@ function PlayTableView({
   const playKey = play?.key ?? null;
   const hasTargets = play?.targets != null;
   // O Roubo escolhe o alvo só na mesa (decisoes.md 2026-12-01 (11)): as numéricas das fileiras do oponente, sem lista na barra.
-  const tableOnly = play?.targets?.some((t) => isRowZone(t.zone)) === true;
+  const tableOnly = !!play?.targets?.some((t) => isRowZone(t.zone));
   // Depois do passe (manual, ou o automático) o servidor recusa o resto da janela: a mão não escolhe mais.
   const passed = phase === 'REACTION' && (passedEpoch === state.epoch || snapshot.notice?.kind === 'autoPass');
   // A mão que diz o que joga agora (bloco A dos pontos do playtest, ponto 2): da lista legal, não do `locked` das batidas. Depois do passe
@@ -396,7 +396,7 @@ function PlayTableView({
   useEffect(() => {
     if (cardId === null) return;
     if (tableOnly) {
-      moveFocus(document.querySelector<HTMLElement>('[data-campos] button[data-alvo="true"]'));
+      moveFocus(document.querySelector<HTMLElement>('[data-campos] [data-alvo]'));
       return;
     }
     const step = hasTargets ? 'targets' : 'plays';
@@ -463,15 +463,18 @@ function PlayTableView({
 
   const targetIds = useMemo(() => new Set(play?.targets?.map((t) => t.id) ?? []), [play]);
   // A prévia de cada alvo do Roubo (o dano e a cura, do motor), que vai no nome e na dica da carta da mesa.
-  const tableTargets = useMemo(() => {
-    if (!tableOnly || !play?.targets) return undefined;
-    return new Map(
-      play.targets.map((t) => {
-        const outcome = stealPreview(view, t.id);
-        return [t.id, outcome ? stealEffectText(outcome, names.opponent) : ''] as const;
-      }),
-    );
-  }, [tableOnly, play, view, names.opponent]);
+  const tableTargets = useMemo(
+    () =>
+      tableOnly
+        ? new Map(
+            play?.targets?.map((t) => {
+              const outcome = stealPreview(view, t.id);
+              return [t.id, outcome ? stealEffectText(outcome, names.opponent) : ''] as const;
+            }),
+          )
+        : undefined,
+    [tableOnly, play, view, names.opponent],
+  );
 
   /** O menu troca as preferências: vão para o armazenamento (se há), para o som e para a sessão, que as aplica já. */
   const changePrefs = useCallback(

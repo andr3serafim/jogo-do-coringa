@@ -15,7 +15,7 @@ export function TableCard({ card, inHand = false, idle = false, ...rest }: Table
   const ui = useTableUi();
   const marked = ui.marked.has(card.id);
   const target = ui.targetIds.has(card.id);
-  const targetNote = target ? ui.tableTargets?.get(card.id) : undefined;
+  const targetNote = ui.tableTargets?.get(card.id);
   const draft = ui.draftIds.has(card.id);
   const { onSelectCard, onExplainCard, onSelectTarget, onSeen } = ui;
   let onSelect: (() => void) | undefined;

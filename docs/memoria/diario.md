@@ -26,6 +26,10 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
     no nome e no `title`); um novo confere que a Armadilha segue com a lista e a especial da mesa fora do Tab. UI: 1711 verdes.
 - **Conferido no navegador** (treino `flick`, rodada 3, a 1280 × 760): a barra sem quadrados, as 6 numéricas do Bot com o anel de ouro, o foco
   na primeira com a prévia no nome; o toque no 8♥ roubou para o Ataque (30 → 38) e o A foi ao cemitério.
+- **O teto do JavaScript inicial:** o primeiro push foi barrado pelo smoke por 1 byte (204 801 de 204 800 gzip). Enxugado no código novo
+  (o `tableOnly` e o mapa da prévia num `useMemo` só, o seletor do foco `[data-campos] [data-alvo]`, o `targetNote` sem repetir o
+  `target`): folga de 6 bytes. A próxima mudança no pacote inicial vai bater no teto: decidir com ele (subir o orçamento ou tirar algo do
+  inicial).
 - **Para ele:** a prévia do Roubo (o dano e a cura) agora só aparece na dica do mouse e no leitor de tela; no toque do celular, não há onde
   vê-la antes de roubar (antes estava no `title` do quadrado, também invisível no toque).
 
