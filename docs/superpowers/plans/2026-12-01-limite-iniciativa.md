@@ -30,7 +30,15 @@ mostra igual à queimada do limite da mão, e o tutorial ganha uma dica.
   - Para o oponente: `${nome} tem a iniciativa: só 1 J e 1 Q por Equipar; ${lista} ${foi|foram} para o cemitério`.
   - A dica do tutorial: `Quem tem a iniciativa fica com só 1 J e 1 Q das cartas recebidas no Equipar; o J ou a Q a mais vai para o cemitério.`
 - Os replays guardados antes (config sem a chave) continuam sem o corte: a chave segue opcional no `RulesConfig`, e só o
-  `DEFAULT_CONFIG` a liga.
+  `DEFAULT_CONFIG` a liga. **O `makeConfig` faz spread:** `{ initiativeFaceCap: undefined }` explícito desliga o corte. Não mude o
+  `makeConfig`: é isso que mantém os replays antigos.
+- **O contador do corte sobe para toda J ou Q recebida por quem tem a iniciativa, também a que a queimada leva** (no motor,
+  `kept[card.kind]++` vem antes do ramo da queimada). A previsão do tutorial e o `keptOf` do `medir-especiais.ts` seguem a mesma conta.
+- **Commits:** o typecheck do pre-commit é do repositório inteiro, e os `switch` exaustivos e o `Record<GameEvent['type'], …>` do
+  `sound.test` acusam o tipo novo. Por isso, **as Tarefas 1 a 4 saem num commit único** (o motor, os golden, as versões, o sim e a web).
+  O hook faz o typecheck da **árvore de trabalho**, então nem um commit só do `estado.md` passa no meio delas. Para cumprir a regra 2,
+  **antes da Tarefa 1** sai um commit do `estado.md` dizendo "Tarefas 1 a 4 em curso, commit único; se a sessão cair, o código sem
+  commit está na árvore do worktree, e o próximo passo é terminar a Tarefa 4 e commitar". As Tarefas 5 e 6 têm commits próprios.
 
 ## Foco da revisão
 
@@ -58,9 +66,12 @@ mostra igual à queimada do limite da mão, e o tutorial ganha uma dica.
 - Produz: `GameEvent` com `{ type: 'InitiativeCapPenalty'; player: PlayerId; cards: SpecialCard[] }`.
 
 - [ ] **Passo 1: ajustar e acrescentar os testes** em `initiative-face-cap.test.ts`:
+  - O `dealing` passa a **omitir** a chave quando `cap` é `undefined`: `config: cap === undefined ? {} : { initiativeFaceCap: cap }`.
   - O caso "sem a chave" vira **"com `initiativeFaceCap: false`, tudo vai à mão"**, e o `dealing` passa `false` explicitamente.
-  - Novo, **"sem a chave, a regra vale (padrão)"**: `dealing(undefined, { p1: ['J','Q','J','Q'], p2: [2,3,4,5] })` → a mão de P1 é
-    `['J','Q']`.
+  - Novo, **"a regra vale no padrão"**: `dealing(undefined, { p1: ['J','Q','J','Q'], p2: [2,3,4,5] })` → a mão de P1 é `['J','Q']`.
+  - Novo, **"um replay gravado sem a chave roda sem o corte"**: monte a config como um replay antigo, `const { initiativeFaceCap: _,
+    ...old } = makeConfig({ hp: 100, rowLimit: 7 })`, use-a no lugar da do `setup` (com o mesmo deal) e confira que a mão de P1 é
+    `['J','Q','J','Q']`.
   - Novo, **"o corte emite o evento, depois do CardsDealt"**: o mesmo deal. O índice do `InitiativeCapPenalty` é maior que o do
     `CardsDealt` de P1, e o evento é `{ type: 'InitiativeCapPenalty', player: P1, cards: [<o 2º J>, <a 2ª Q>] }`, comparando os `kind`:
     `['J','Q']`.
@@ -88,8 +99,7 @@ mostra igual à queimada do limite da mão, e o tutorial ganha uma dica.
     - cenários que distribuem 2 J ou 2 Q a quem tem a iniciativa.
   - Para cada cenário desses: se o teste não é sobre o limite, fixe `config: { initiativeFaceCap: false }` no `setup` dele, com um
     comentário curto; se for sobre a distribuição, ajuste o esperado à regra 9.
-- [ ] **Passo 5: commit** (`feat(engine): o limite de 1 J e 1 Q da iniciativa vira regra (evento InitiativeCapPenalty)`). Se o
-  `rules-version` ou os golden barrarem o hook, junte esta tarefa e a Tarefa 2 num commit só.
+- [ ] **Passo 5:** sem commit (ver "Commits" nas restrições).
 
 ### Tarefa 2: as partidas de referência e as versões
 
@@ -115,11 +125,7 @@ mostra igual à queimada do limite da mão, e o tutorial ganha uma dica.
   - Subir as três versões.
   - Rodar o `rules-version.test.ts`, copiar o digest que a mensagem imprime para a linha `9` e rodar de novo.
   - Esperado: PASS.
-- [ ] **Passo 4:** `pnpm check`.
-  - Esperado: verde, exceto o que a Tarefa 3 a 5 cobrem: as uniões exaustivas da web e do sim acusam o tipo novo no typecheck.
-  - Se o typecheck barrar, faça as Tarefas 3 e 4 antes de commitar.
-- [ ] **Passo 5: commit** (`feat: regra 9 nas partidas de referência; RULES_VERSION 9, STATE_SCHEMA 9, PROTOCOL_VERSION 4`), com o
-  `estado.md` atualizado (a regra 2 do CLAUDE.md).
+- [ ] **Passo 4:** sem commit (ver "Commits" nas restrições).
 
 ### Tarefa 3: o simulador e a semente do tutorial
 
@@ -129,8 +135,11 @@ mostra igual à queimada do limite da mão, e o tutorial ganha uma dica.
     cemitério`;
   - `packages/sim/src/metrics.ts`: `'InitiativeCapPenalty'` no `MECHANICS`, logo depois de `'HandLimitPenalty'`;
   - `packages/sim/scripts/medir-especiais.ts`: o argumento `variante` vira `sem-limite`, que passa `initiativeFaceCap: false`; o relatório
-    padrão (`especiais.md`) já é com a regra, e o outro vira `especiais-sem-limite.md`; o cabeçalho e os textos dizem "sem o limite da
-    iniciativa";
+    padrão (`especiais.md`) passa a ser com a regra, e o outro, `especiais-sem-limite.md`; o cabeçalho e os textos dizem "sem o limite
+    da iniciativa";
+  - `packages/sim/reports/`: os dois relatórios trocam de nome para não mentir (`git mv especiais.md especiais-sem-limite.md` e
+    `git mv especiais-variante.md especiais.md`, nessa ordem); os títulos dentro deles seguem os nomes; as referências em
+    `docs/memoria/notas/medicao-especiais.md` acompanham;
   - `packages/sim/src/tutorial-seed.ts`: a previsão conhece o corte.
 - Testes: `packages/sim/test/tutorial-seed.test.ts` e o teste de texto do sim, se houver um que liste os eventos.
 
@@ -154,12 +163,16 @@ mostra igual à queimada do limite da mão, e o tutorial ganha uma dica.
     `initiative === ME`.
   - Em cada Equipar seguinte em que `p1` tem a iniciativa, conte J e Q do bloco de `p1`. A partir do 2º do mesmo tipo, `burned += 1` e
     a carta não entra na mão.
-  - O corte vem antes do teste do limite da mão, como no motor.
+  - O corte vem antes do teste do limite da mão, como no motor, e **o contador sobe também para a J ou a Q que a queimada leva**.
+  - Acrescente um teste unitário à mão para isso, sem depender das 400 sementes: monte o caso da mão cheia recebendo J, J.
+    - Se `dealt()` não aceitar um deck montado, extraia a conta de um bloco para uma função pura exportada:
+      `keepFromBlock(hand: SpecialKind[], block: SpecialKind[], capped: boolean, max: number): { hand: SpecialKind[]; burned: number }`.
+    - Teste nela: a mão `['K','K','A','A']`, o bloco `['J','J']` e `capped` dão `burned: 2` e a mesma mão.
 - [ ] **Passo 4: rodar**
   - `pnpm --filter @coringa/sim exec vitest run`.
   - Esperado: PASS, com o `TUTORIAL_SEED` ainda `tutorial-381` (a medição da spec: sem corte nos dois primeiros Equipar).
   - Se o teste "é a de menor índice" falhar, pare e relate: o tutorial do autor mudaria.
-- [ ] **Passo 5: commit** (`feat(sim): o corte da iniciativa no texto, nas métricas, na medição e na previsão do tutorial`).
+- [ ] **Passo 5:** sem commit (ver "Commits" nas restrições).
 
 ### Tarefa 4: a web (faixa, histórico, voo e som)
 
@@ -182,7 +195,9 @@ mostra igual à queimada do limite da mão, e o tutorial ganha uma dica.
 - [ ] **Passo 2: ver falhar:** `pnpm --filter @coringa/web exec vitest run test/model`.
 - [ ] **Passo 3: implementar** os três cases.
 - [ ] **Passo 4:** `pnpm --filter @coringa/web exec vitest run` e `pnpm --filter @coringa/web typecheck`. Esperado: PASS.
-- [ ] **Passo 5: commit** (`feat(web): o corte da iniciativa na faixa, no histórico, no voo e no som`).
+- [ ] **Passo 5: o commit único das Tarefas 1 a 4.** Antes, rode `pnpm check` (verde). Mensagem: `feat: regra 9, o limite de 1 J e 1 Q
+  da iniciativa (evento InitiativeCapPenalty)`; o corpo diz qual regra mudou e quais partidas de referência mudaram (exigência do
+  CLAUDE.md), e que sobem `RULES_VERSION` 9, `STATE_SCHEMA` 9 e `PROTOCOL_VERSION` 4. Inclua o `estado.md`.
 
 ### Tarefa 5: a dica do tutorial
 
@@ -222,10 +237,13 @@ mostra igual à queimada do limite da mão, e o tutorial ganha uma dica.
 - [ ] **Passo 1:** commitar o `estado.md` com "rodando o check e o E2E" (regra 2 do CLAUDE.md, antes de job longo).
 - [ ] **Passo 2: `pnpm check`.** Esperado: verde.
 - [ ] **Passo 3: `pnpm e2e`.**
-  - Os E2E que andam além do 2º Equipar na semente `e2e2631-1` podem ver a partida mudar: o `fluidez` (rodada 5), o `power` (J de nível
-    3) e o `replay` (o número de passos).
+  - Os E2E que andam além do 2º Equipar podem ver a partida mudar: o `fluidez` (rodada 5), o `power` (J de nível 3) e o `replay` (o
+    número de passos).
+  - Só a semente `e2e2631-1` foi medida. Vários E2E abrem `/treino?semente=e2e2631`, sem o `-1`, e o servidor de teste usa
+    `E2E_SEED=e2e2631`: nada foi conferido para eles.
   - Ajuste cada um à partida nova, conferindo pela tela que o que ele testa continua acontecendo. Nunca afrouxe uma asserção para passar.
-- [ ] **Passo 4:** `pnpm sim:dificil --recomecar` (a regra mudou) e `pnpm sim:calibrate`, em segundo plano.
+- [ ] **Passo 4:** commitar o `estado.md` de novo, com "rodando o portão do Difícil e a calibração". Depois, `pnpm sim:dificil
+  --recomecar` (a regra mudou) e `pnpm sim:calibrate`, em segundo plano.
   - Grave os relatórios.
   - Se o portão do Difícil reprovar, pare e relate ao autor.
 - [ ] **Passo 5:** abrir o PR para a `main`, com o resumo e o que muda no deploy (salas encerradas, abas recarregadas). **Sem
