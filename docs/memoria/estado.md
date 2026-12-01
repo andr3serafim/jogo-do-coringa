@@ -6,17 +6,10 @@
 
 ## Agora
 
-- **Bloco em curso (2026-11-30, branch `feat/ajustes-2026-11-30`, no GitHub): as quatro tarefas depois dos testes** (`decisoes.md`
-  2026-11-30 (5) a (7); spec `docs/superpowers/specs/2026-11-30-ajustes-pos-testes-design.md`).
-  - **(1) as especiais:** o monte já é um só, compartilhado (fato, dito a ele). Medido (`notas/medicao-especiais.md`): o J é a especial que
-    mais decide (+2 J nos 6 primeiros Equipar → ~70% de vitória; +3 → ~82%; o primeiro Absoluto → ~86%). A variante dele (no máximo 1 J e
-    1 Q por Equipar para quem tem a iniciativa; chave `initiativeFaceCap`, fora do `DEFAULT_CONFIG`, nenhuma partida muda) **quase não
-    mexe** no peso do J: a sorte vem de acumular J em várias rodadas, não de dois J juntos. **Ele escolheu não medir outra por ora** (2026-11-30 (9)); com ele: se a chave fica ou sai.
-  - **(2) a (4) feitos** (`d226b35`, `79d06b8`): Desfazer e Recomeçar no quadrado de papel; a lista "Jogadas" em quadrados de tinta com a
-    figura (bônus e Guarda de sempre; bônus e Guarda = as letras J, Q e K pequenas de papel (J e Q com o "^" verde); Armadilha = Coroa de dentes (o A em ouro sobre os dentes afiados, base fina; 2026-11-30 (13)); Sacrifício = pentagrama com o J ou a Q (2026-11-30 (11)); Roubo = "Roubar" com o J ou a Q embaixo, em texto); sem estrela no Selvagem (2026-11-30 (8)); número de K ("Pôr N K"); alvos da Armadilha e
-    do Sacrifício = a mira com o J, a Q ou o K. Fotos do implementado em `docs/superpowers/specs/2026-11-30-ajustes-direcoes/`
-    (`implementado-*`, fora do git; a "vitrine" renderiza os componentes reais na barra). A quebra da linha do Equipar entre 1024 e 1136 px
-    foi aceita. PR #23 aberto. A Armadilha escolhida (a Coroa de dentes do canvas do Claude Design, 2026-11-30 (13)) já é o `TrapIcon`. **Próximo passo:** E2E pela CI; ele testa no jogo; merge só com o "sim" dele.
+- **Bloco fechado (2026-11-30): PR #23 na `main` (`3913259`, squash, `check` e `e2e` verdes, merge pedido por ele).** As jogadas, os alvos,
+  o Desfazer e o Recomeçar só com arte (`decisoes.md` 2026-11-30 (5) a (14)); a medição das especiais (`notas/medicao-especiais.md`; a chave
+  `initiativeFaceCap` fora do `DEFAULT_CONFIG`, nenhuma variante escolhida, 2026-11-30 (9)). **Próximo passo:** nenhum trabalho pedido em aberto;
+  ele testa no jogo; o deploy é dele. **Com ele:** se a chave `initiativeFaceCap` fica ou sai; a branch `feat/ajustes-2026-11-30` pode ser apagada.
 - **PR #22 mesclado** (`afca408`, squash): a regra 8 e o cadeado, mais o menu que fecha ao tocar fora.
 - **O que a regra 8 é** (`decisoes.md` 2026-11-30 (1) a (4); spec `docs/superpowers/specs/2026-11-30-carta-fica-design.md`; o diário
   2026-11-30):
@@ -68,7 +61,7 @@
 
 - **No ar** em `https://jogodocoringa.com.br`: `9ba36c1` (o `/api/health` em 2026-11-25): a regra 7, o `STATE_SCHEMA` 7 e o
   `PROTOCOL_VERSION` 2.
-- **Na `main` e ainda não no ar:** os PRs #14, #15, #16, #18 (`c1c1798`), #20 (`9e1cd54`) e #22 (`afca408`, a regra 8).
+- **Na `main` e ainda não no ar:** os PRs #14, #15, #16, #18 (`c1c1798`), #20 (`9e1cd54`), #22 (`afca408`, a regra 8) e #23 (`3913259`).
   O que entra no ar com o #22: `RULES_VERSION` 8, `STATE_SCHEMA` 8 e `PROTOCOL_VERSION` 3.
 
 ## Pendências abertas (fora deste bloco)
