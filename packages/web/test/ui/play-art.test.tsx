@@ -40,11 +40,11 @@ describe('PlayArt', () => {
       const up = art(key).querySelector('[data-sobe]');
       expect(up).toHaveAttribute('stroke', 'var(--color-cura)');
       // Dois "^": dois trechos no mesmo caminho.
-      expect(up?.getAttribute('d')?.match(/M/g)).toHaveLength(2);
-      expect(art(key).querySelector('[data-mais]')).toBeNull();
+      expect(up?.getAttribute('d')?.match(/m/gi)).toHaveLength(2);
+      expect(art(key).querySelector('[stroke="var(--color-vermelho)"]')).toBeNull();
     }
     for (const [key, count] of [['PLAY_K:1', null], ['PLAY_K:2', 2]] as const) {
-      expect(art(key, count).querySelector('[data-mais] path')).toHaveAttribute('stroke', 'var(--color-vermelho)');
+      expect(art(key, count).querySelector('path[stroke="var(--color-vermelho)"]')).not.toBeNull();
       expect(art(key, count).querySelector('[data-sobe]')).toBeNull();
     }
   });

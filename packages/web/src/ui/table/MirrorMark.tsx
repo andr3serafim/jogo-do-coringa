@@ -3,11 +3,28 @@
 // dos pontos do playtest (ponto 6), um brilho passa por ele a cada ~3 s (`data-gesto="espelho"`, no `styles.css`); com movimento
 // reduzido, não.
 import type { PlayerId } from '@coringa/engine';
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useAnim } from '../anim/context.ts';
 
 /** O triângulo do espelho, no quadro de -100 a 100 (o desenho do protótipo aprovado). */
 export const MIRROR_PATH = 'M0 -84 L74 44 L-74 44 Z';
+
+/**
+ * O espelho plano, no quadro de -100 a 100: o vidro de papel com o reflexo riscado, a moldura de ouro e o fio de tinta. É o desenho desta marca
+ * e também o da figura do Reflect nos botões (`ReflectIcon`, decisoes.md 2026-12-01 (8)). O que vai sobre o vidro (o brilho) entra entre o
+ * vidro e a moldura.
+ */
+export function FlatMirror({ children }: { children?: ReactNode }) {
+  return (
+    <>
+      <path d={MIRROR_PATH} fill="var(--color-papel)" />
+      <path d="M-46 36 L-6 -46 L4 -46 L-34 36 Z" fill="var(--color-tinta)" opacity="0.14" />
+      {children}
+      <path d={MIRROR_PATH} fill="none" stroke="var(--color-ouro)" strokeWidth="14" strokeLinejoin="round" />
+      <path d={MIRROR_PATH} fill="none" stroke="var(--color-tinta)" strokeWidth="4" strokeLinejoin="round" />
+    </>
+  );
+}
 
 export function MirrorMark({ owner }: { owner: PlayerId }) {
   const { reduced } = useAnim();
@@ -25,13 +42,11 @@ export function MirrorMark({ owner }: { owner: PlayerId }) {
           <path d={MIRROR_PATH} />
         </clipPath>
       </defs>
-      <path d={MIRROR_PATH} fill="var(--color-papel)" />
-      <path d="M-46 36 L-6 -46 L4 -46 L-34 36 Z" fill="var(--color-tinta)" opacity="0.14" />
-      <g clipPath={`url(#${clip})`}>
-        <rect data-brilho x="-12" y="-96" width="20" height="152" fill="#ffffff" opacity="0" transform="skewX(-22)" />
-      </g>
-      <path d={MIRROR_PATH} fill="none" stroke="var(--color-ouro)" strokeWidth="14" strokeLinejoin="round" />
-      <path d={MIRROR_PATH} fill="none" stroke="var(--color-tinta)" strokeWidth="4" strokeLinejoin="round" />
+      <FlatMirror>
+        <g clipPath={`url(#${clip})`}>
+          <rect data-brilho x="-12" y="-96" width="20" height="152" fill="#ffffff" opacity="0" transform="skewX(-22)" />
+        </g>
+      </FlatMirror>
     </svg>
   );
 }

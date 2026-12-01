@@ -4,7 +4,7 @@
 // valer no campo colorido, no papel das marcas e na tinta da barra. É desenho: fica escondida do leitor de tela, e o texto ao
 // lado (ou o nome do grupo) diz o que é.
 import type { ReactNode } from 'react';
-import { MIRROR_PATH } from './MirrorMark.tsx';
+import { FlatMirror } from './MirrorMark.tsx';
 
 interface ArtProps {
   className?: string;
@@ -160,16 +160,13 @@ export function DefenseBuffIcon({ className }: ArtProps) {
 }
 
 /**
- * O espelho triangular da cena do Reflect (decisoes.md 2026-12-01 (8)), no traço plano do espelho pequeno da zona (`MirrorMark`): o vidro de
- * papel com o reflexo riscado, a moldura de ouro e o fio de tinta. O `MIRROR_PATH` está no quadro de -100 a 100; aqui, encolhido à caixa de 24.
+ * O espelho triangular da cena do Reflect (decisoes.md 2026-12-01 (8)): o mesmo desenho do espelho pequeno da zona (`FlatMirror`), do quadro
+ * de -100 a 100 encolhido à caixa de 24.
  */
 function Mirror() {
   return (
-    <g transform="translate(12 14.5) scale(0.125)">
-      <path d={MIRROR_PATH} fill="var(--color-papel)" />
-      <path d="M-46 36 L-6 -46 L4 -46 L-34 36 Z" fill="var(--color-tinta)" opacity="0.14" />
-      <path d={MIRROR_PATH} stroke="var(--color-ouro)" strokeWidth="14" strokeLinejoin="round" />
-      <path d={MIRROR_PATH} stroke="var(--color-tinta)" strokeWidth="4" strokeLinejoin="round" />
+    <g transform="translate(12 14.5) scale(.125)">
+      <FlatMirror />
     </g>
   );
 }
@@ -412,9 +409,7 @@ const KING_COUNT_COLOR: Record<number, [string, string]> = {
   4: ['var(--color-ouro)', 'var(--color-tinta)'],
 };
 
-/** O quanto a letra anda para a esquerda quando leva a marca no canto (o "^^" dos bônus, o "+" da Guarda). */
-const MARK_SHIFT = 2.2;
-
+/** O K da Guarda sempre leva o "+" (`mark="plus"`), então a bolinha do número sempre vai com a letra puxada para a esquerda. */
 export function CardLetterIcon({
   className,
   letter,
@@ -422,31 +417,20 @@ export function CardLetterIcon({
   count = null,
 }: ArtProps & { letter: 'J' | 'Q' | 'K'; mark?: 'up' | 'plus' | null; count?: number | null }) {
   const [disc, digit] = count === null ? ['', ''] : (KING_COUNT_COLOR[Math.min(count, 4)] ?? KING_COUNT_COLOR[1]!);
-  const x = mark ? 12 - MARK_SHIFT : 12;
   return (
     <Art name={`letra-${letter}`} className={className}>
-      <Letter ch={letter} x={x} y={17} size={14} fill="var(--color-papel)" weight={0} />
+      {/* Com a marca no canto, a letra anda para a esquerda. */}
+      <Letter ch={letter} x={mark ? 9.8 : 12} y={17} size={14} fill="var(--color-papel)" weight={0} />
       {mark === 'up' ? (
-        // Os bônus (decisoes.md 2026-12-01 (8)): o chevron duplo verde, fino e de ponta aguda (a junta em quina).
-        <path
-          data-sobe=""
-          d="M16.2 8.8 18.6 5.2 21 8.8M16.2 12.6 18.6 9 21 12.6"
-          stroke="var(--color-cura)"
-          strokeWidth="1.5"
-          strokeLinejoin="miter"
-          strokeMiterlimit="8"
-        />
+        // Os bônus (decisoes.md 2026-12-01 (8)): o chevron duplo verde, fino e de ponta aguda (a junta padrão do SVG já é em quina).
+        <path data-sobe="" d="M16.2 8.8l2.4-3.6 2.4 3.6m-4.8 3.8 2.4-3.6 2.4 3.6" stroke="var(--color-cura)" strokeWidth="1.5" />
       ) : null}
-      {mark === 'plus' ? (
-        <g data-mais="">
-          <Plus />
-        </g>
-      ) : null}
+      {mark === 'plus' ? <Plus /> : null}
       {count !== null ? (
-        // Colada à perna do K (decisoes.md 2026-11-30 (14)): anda junto com a letra.
+        // Colada à perna do K (decisoes.md 2026-11-30 (14)).
         <g data-conta-k="">
-          <circle cx={x + 7.4} cy="16.2" r="2.9" fill={disc} />
-          <text x={x + 7.4} y="17.8" textAnchor="middle" fontSize="4.6" fontWeight="700" fill={digit} style={{ fontFamily: 'var(--font-texto)' }}>
+          <circle cx="17.2" cy="16.2" r="2.9" fill={disc} />
+          <text x="17.2" y="17.8"textAnchor="middle" fontSize="4.6" fontWeight="700" fill={digit} style={{ fontFamily: 'var(--font-texto)' }}>
             {count}
           </text>
         </g>
@@ -455,9 +439,11 @@ export function CardLetterIcon({
   );
 }
 
-/** Os dentes da armadilha: estreitos e altos (afiados), em pé sobre a base curva. */
-const TRAP_TEETH =
-  'M3.35 20.41L4.5 13.21L5.65 20.41ZM6.35 20.85L7.5 13.65L8.65 20.85ZM9.35 21.07L10.5 13.87L11.65 21.07ZM12.35 21.07L13.5 13.87L14.65 21.07ZM15.35 20.85L16.5 13.65L17.65 20.85ZM18.35 20.41L19.5 13.21L20.65 20.41Z';
+/**
+ * Os dentes da armadilha: estreitos e altos (afiados), em pé sobre a base curva. Em coordenadas relativas (o mesmo dente repetido, de 3 em 3,
+ * acompanhando a curva da base), que comprime melhor: o JavaScript inicial está no limite do orçamento.
+ */
+const TRAP_TEETH = 'M3.35 20.41l1.15-7.2 1.15 7.2zm3 .44l1.15-7.2 1.15 7.2zm3 .22l1.15-7.2 1.15 7.2zm3 0l1.15-7.2 1.15 7.2zm3-.22l1.15-7.2 1.15 7.2zm3-.44l1.15-7.2 1.15 7.2z';
 
 /**
  * A Armadilha (decisoes.md 2026-11-30 (13), a direção "Coroa de dentes"): o A grande em ouro (o Ás) e, embaixo, a fileira de dentes de prata
@@ -500,15 +486,9 @@ export function StealIcon({ className, row }: ArtProps & { row: 'ATK' | 'DEF' })
     <Art name={row === 'ATK' ? 'roubo-ataque' : 'roubo-defesa'} className={className}>
       <Letter ch="ROUBAR" y={8.4} size={5.8} fill="var(--color-papel)" weight={0} font="var(--font-texto)" />
       {/* As espadas são finas: entram maiores que o escudo, para pesarem o mesmo no botão. */}
-      {row === 'ATK' ? (
-        <g transform="translate(3.6 8.4) scale(0.7)">
-          <CrossedSwords blade="var(--color-prata)" />
-        </g>
-      ) : (
-        <g transform="translate(4.8 9.6) scale(0.6)">
-          <ShieldFace fill="var(--color-azul)" />
-        </g>
-      )}
+      <g transform={row === 'ATK' ? 'translate(3.6 8.4) scale(.7)' : 'translate(4.8 9.6) scale(.6)'}>
+        {row === 'ATK' ? <CrossedSwords blade="var(--color-prata)" /> : <ShieldFace fill="var(--color-azul)" />}
+      </g>
     </Art>
   );
 }
