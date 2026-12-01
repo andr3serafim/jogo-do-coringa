@@ -51,14 +51,15 @@ export interface MenuButtonProps {
 
 /** O botão que abre o menu (alvo de toque de 44 px). */
 export function MenuButton({ onClick, tone = 'tinta', className = '' }: MenuButtonProps) {
-  const color = tone === 'tinta' ? 'border-tinta text-tinta' : 'border-papel/60 text-papel';
+  // O carimbo em relevo (decisoes.md 2026-12-01 (14)): no fundo claro, o de papel com o ícone de tinta; no escuro (o campo), o de tinta.
+  const color = tone === 'tinta' ? 'carimbo-papel' : 'carimbo-tinta';
   return (
     <button
       type="button"
       aria-label={MENU_LABEL}
       aria-haspopup="dialog"
       onClick={onClick}
-      className={`grid size-11 place-items-center border-2 bg-transparent ${color} ${className}`}
+      className={`carimbo grid size-11 place-items-center ${color} ${className}`}
     >
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="size-5" fill="currentColor">
         <circle cx="12" cy="5" r="2.2" />

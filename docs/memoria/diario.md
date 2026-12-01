@@ -24,6 +24,12 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
   cobriria; o perigo com `border-vermelho text-vermelho`). O menu do Início usa o mesmo carimbo e ganha o relevo junto. De fora: os ícones do
   alto do campo, as escolhas e as chaves do menu, o botão do cemitério. Fotos no navegador: a barra da mesa (tinta, papel, vermelho), o
   Equipar (papel e ouro) e o menu da partida. UI: 1710 verdes.
+- **Por fim, os controles que tinham ficado de fora (`decisoes.md` 2026-12-01 (14)):** `.carimbo[data-marcada]` no `styles.css` (a opção
+  marcada afundada: a tinta, deslocada pela sombra, o degradê escuro em cima e a sombra por dentro); `LookChoice` e `HpChoice` fora do Início
+  com `carimbo carimbo-papel` e o `data-marcada` em toda opção marcada (antes só no Início); a `Switch` de `ui/parts.tsx` como carimbo de
+  papel; o `MenuButton` (tinta → `carimbo-papel`, papel → `carimbo-tinta`), o `HistoryButton` e o "Fechar" do histórico como `carimbo-tinta`;
+  a `.lapide` com o fio de luz; a `.menu-opcao` do `menu.css` com o relevo e a marcada afundada. Fotos (fora do git):
+  `menu-partida-relevo.jpg` e `mesa-icones-relevo.jpg`. UI: 1710 verdes.
 - **Conferido:** no treino `flick` (rodada 3, o A escolhido), os dois ROUBAR com o `box-shadow` e o degradê novos, ao lado do Cancelar e do
   Atacar. Só CSS: nada no JavaScript inicial.
 

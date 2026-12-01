@@ -18,8 +18,10 @@ const SAMPLE: EngineCard[] = [
   { id: 'amostra-k', kind: 'K', suit: 'paus' },
 ];
 
+// Na mesa (o menu da partida), cada opção é o carimbo de papel em relevo, e a marcada afunda em tinta (`.carimbo[data-marcada]`,
+// decisoes.md 2026-12-01 (14)), como as do Início (`.menu-opcao`).
 const OPTION =
-  'flex min-h-11 flex-1 cursor-pointer items-center justify-center border-4 border-tinta px-3 py-1.5 text-center font-bold has-[:focus-visible]:outline has-[:focus-visible]:outline-4 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ouro has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50';
+  'carimbo carimbo-papel flex min-h-11 flex-1 cursor-pointer items-center justify-center px-3 py-1.5 text-center font-bold has-[:focus-visible]:outline has-[:focus-visible]:outline-4 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ouro has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50';
 
 interface GroupProps<T extends string> {
   legend: string;
@@ -42,8 +44,8 @@ function Group<T extends string>({ legend, ids, labels, value, describedBy, disa
         {ids.map((id) => (
           <label
             key={id}
-            data-marcada={menu && value === id ? '' : undefined}
-            className={menu ? 'menu-opcao' : `${OPTION} ${value === id ? 'bg-tinta text-papel' : 'bg-papel text-tinta'}`}
+            data-marcada={value === id ? '' : undefined}
+            className={menu ? 'menu-opcao' : OPTION}
           >
             <input
               type="radio"

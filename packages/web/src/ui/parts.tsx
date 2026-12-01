@@ -168,7 +168,7 @@ export function Switch({ label, checked, onChange, disabled = false, hint }: Swi
   const hintId = useId();
   if (inMenu) return <MenuSwitch label={label} checked={checked} onChange={onChange} disabled={disabled} hint={hint} />;
   return (
-    <label className="flex min-h-11 items-center justify-between gap-3 border-2 border-tinta px-3 py-1.5 font-bold">
+    <label className="carimbo carimbo-papel flex min-h-11 items-center justify-between gap-3 px-3 py-1.5 font-bold">
       <span className="flex min-w-0 flex-col">
         <span id={labelId}>{label}</span>
         {hint ? (

@@ -1269,7 +1269,9 @@ li[data-joga]::after {
     border: 2px solid #0b0908;
     border-radius: 22px 22px 4px 4px;
     background: linear-gradient(180deg, #5d544c, #3b342e);
+    /* O fio de luz por dentro da borda de cima, como o relevo dos carimbos (decisoes.md 2026-12-01 (14)). */
     box-shadow:
+      inset 0 2px 0 color-mix(in oklab, white 22%, transparent),
       inset 0 0 0 2px #6e655c,
       3px 3px 0 #000;
   }
@@ -1435,6 +1437,18 @@ li[data-joga]::after {
     --carimbo-luz: color-mix(in oklab, var(--color-tinta) 72%, var(--color-papel));
     --carimbo-brilho: color-mix(in oklab, var(--color-papel) 30%, transparent);
     color: var(--color-papel);
+  }
+
+  /*
+   * A opção marcada de um grupo (o deck, o Coringa, a vida; decisoes.md 2026-12-01 (14)): o carimbo afundado em tinta, como o do toque, com a
+   * sombra por dentro da borda de cima (a luz vem de cima e não chega ao fundo).
+   */
+  .carimbo[data-marcada] {
+    --carimbo-face: var(--color-tinta);
+    color: var(--color-papel);
+    translate: var(--carimbo-sombra) var(--carimbo-sombra);
+    background-image: linear-gradient(180deg, color-mix(in oklab, var(--color-tinta) 80%, black), var(--color-tinta) 45%);
+    box-shadow: inset 0 3px 0 color-mix(in oklab, black 45%, transparent);
   }
 
   /* O grão de papel por cima do relevo. */

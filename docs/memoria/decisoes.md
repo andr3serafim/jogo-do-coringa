@@ -6,6 +6,20 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-01 (14): o relevo também nos controles que tinham ficado de fora
+
+À pergunta "Ponho relevo também nos ícones do alto, nas escolhas e chaves do menu e no cemitério?", ele respondeu: "sim, em todos. em anexo
+segue botões que não foram aplicados." (os prints: as escolhas de Deck e de Coringa do menu da partida e o "Fechar" do histórico).
+
+**Leitura:** o relevo de (13) vale também para: as escolhas de deck, de Coringa e da vida inicial (`LookChoice`, `HpChoice`), cada opção o
+carimbo de papel, e a marcada **afundada em tinta** (deslocada pela sombra, com a sombra por dentro da borda de cima); as chaves do menu (Som,
+Reduzir animações), a linha inteira como carimbo de papel; os ícones do alto do campo (o histórico e o menu) e o "Fechar" do histórico, o
+carimbo de tinta com o ícone em papel (estão no fundo escuro); a lápide do cemitério, que já era uma laje em degradê, ganha o fio de luz por
+dentro da borda de cima. **[I]** As opções do Início (`.menu-opcao`) ganham o mesmo relevo e a mesma marcada afundada, para o mesmo controle
+não ter dois desenhos.
+
+---
+
 ## 2026-12-01 (13): o relevo em todos os botões da partida
 
 Visto o relevo nos botões de tinta, ele escreveu: "visão padronizar e evitar bagunça visual, aplicar efeito de relevo em todos os botões in
