@@ -1,5 +1,8 @@
 # O limite de 1 J e 1 Q da iniciativa (regra 9): design curto
 
+> **Substituída** pela regra 10 (`2026-12-01-iniciativa-no-bonus-design.md`, `decisoes.md` 2026-12-01 (12)): o limite vale ao pôr o J ou a Q nos
+> Bônus, 1 de cada por turno. O corte ao receber descrito aqui só roda nos replays gravados na regra 9.
+
 Origem: `docs/memoria/decisoes.md` 2026-12-01 (3) (a regra) e (4) (como a mesa mostra: "Igual ao limite da mão"). A medição que a
 precede está em `docs/memoria/notas/medicao-especiais.md` (2026-11-30 (9)).
 
