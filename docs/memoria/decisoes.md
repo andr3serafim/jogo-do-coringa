@@ -6,6 +6,16 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-11-30 (15): merges e deploy autorizados
+
+Depois do merge do PR #23, ele escreveu: "autorizado todas as mesclagens e merges. por fim faça o deploy para encerrar esta sessão."
+
+**Leitura:** o PR #24 (só memória) pode ser mesclado com a CI verde, e o deploy (`pnpm deploy:server`, que roda o `pnpm check`, constrói a web
+e publica) é feito nesta sessão, a pedido dele, com o `wrangler` já logado na máquina dele. **[I]** Vale para esta sessão; a regra de sempre
+(merge e deploy só com o "sim" dele) segue para as próximas.
+
+---
+
 ## 2026-11-30 (14): ajustes finos (pentagrama, A, ROUBAR, a bolinha do K)
 
 Ele escreveu: "tire a borda branca do pentagrama. aumente o tamanho A, deixe-a do tamanho dos K. texto "Roubar" deve estar em caixa auta. a
