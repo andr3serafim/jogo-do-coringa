@@ -6,6 +6,14 @@
 
 ## Agora
 
+- **Em curso (2026-12-01): a barra de rolagem que pisca no PC.** Branch `fix/scroll-marcas` (de `origin/main`). Ele mandou um print: com a
+  cura passiva (ou outra marca) à vista, a barra de rolagem da página aparece e some sozinha. **Causa medida:** no PC, quando os campos rolam
+  por dentro (as marcas crescem a coluna dos especiais, ou a tela é baixa), a faixa de baixo (`Table.tsx`, `pc:flex-1`) fica no mínimo,
+  colada no pé do `<main>` (`pc:pb-0`), e o que desce além da caixa conta como rolagem do `<main>`: a carta sem jogada (8 px, barra fixa) e o
+  fio de ouro da que joga (4 px, que respira: o excesso oscila 4 → 1 → 4 px a cada 3,6 s, e a barra pisca). **Conserto:** `pc:pb-2` na faixa
+  (8 px de folga) e o teste novo no fim do `e2e/layout.spec.ts` (treino `e2e2631-1` a 1366 × 657: sem a folga, 8 px e a barra de 15 px; com
+  ela, zero). Medido no navegador a 1400 × 915 com marcas, 1400 × 700, 1366 × 657 e 1024 × 768. Custo: com folga na faixa, a mão e os
+  botões sobem 4 px; com os campos rolando, eles perdem 8 px. **Próximo passo:** `pnpm check`, o `layout.spec` no E2E, diário, PR.
 - **Bloco fechado (2026-12-01): as figuras na `main` e no ar.** O PR #27 (`99da6d1`, squash, `check` e `e2e` verdes, merge pedido por ele,
   `decisoes.md` 2026-12-01 (9)): o "+" vermelho no K da Guarda, o "^^" verde fino nos bônus, o ROUBAR com as espadas de prata e o escudo azul,
   e o espelho triangular da cena no Reflect (botão, marca, zona e Anular) (`decisoes.md` 2026-12-01 (8); o diário 2026-12-01 (2)). **Deploy
