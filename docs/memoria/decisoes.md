@@ -6,6 +6,34 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-01 (12): a regra da iniciativa vale ao pôr o J ou a Q nos Bônus, 1 de cada por turno
+
+Ele relatou: "Player com iniciativa conseguiu equipar 2+ J ou Q e a carta excedida não foi para o cemitério ao fim da rodada, ou seja, a regra
+initiativeFaceCap não entrou em vigor". E: "Essa regra deve valer para o jogo inteiro, do começo ao fim. A regra aplica no ato de equipar a
+especial na mesa, independente de quantas cartas especiais tem na mão ou de quais rodadas ela conseguiu e acumulou. a regra aplica quando o
+player agir e equipar. Equipar 2 Q J ou mais seguidas com iniciativa não pode ocorrer. O player sortudo fica com muita vantagem e isso
+desequilibra o jogo."
+
+A causa: a regra 9 (2026-12-01 (3)) foi lida com "Equipar" como o nome da rodada (o corte ao receber as cartas); o motor não limitava pôr o J
+ou a Q nos Bônus no turno de Ataque. Perguntado (com exemplos de mesa), ele respondeu:
+
+- A janela: "Esta regra DEVE valer da primeira até a ultima rodada que durar a partida! O player com iniciativa NÃO pode equipar cartas
+  especiais J /Q repetidas (2 ou + J. 2 ou + Q ). Se exceder equipando mais de 1 J/Q estando com a iniciativa, e irei ajustar a regra: agora
+  NÃO é possível mais exceder e no fim do turno ir para o cemitério. Player sem iniciativa -> pode equipar quantos J e Q quiser. Player com
+  iniciativa -> pode equipar apenas 1 j e 1 q por turno." E: "Advisor, revisar integralmente e tornar essa regra funcional".
+- O 2º J ou a 2ª Q: "Bloqueia, fica na mão" (a jogada não é permitida; a carta segue na mão).
+- O corte ao receber (5.3a): "Sai, troca pela nova".
+- O que conta: só "Selvagem como J/Q" (o Selvagem posto nos Bônus como J ou como Q conta); o J ou a Q gastos no Sacrifício, na Devastação, no
+  Reflect ou no Anular não contam (ele não marcou essa opção).
+
+**Leitura:** substitui a regra de 2026-12-01 (3) e o como a mesa mostra de (4) e (5) (a faixa, o voo e a dica do corte ao receber saem com o
+corte). Quem tem a iniciativa põe nos Bônus, em cada turno de Ataque, no máximo 1 J e no máximo 1 Q (o Selvagem como J conta como J, como Q
+conta como Q); o segundo do mesmo tipo não é jogada permitida e fica na mão. Vale em todas as rodadas. O outro jogador não tem limite. O K, o A
+e os combos não mudam. **[I]** "Advisor, revisar integralmente e tornar essa regra funcional": o advisor revisa a spec, o plano e o código
+desta mudança; o merge e o deploy seguem pedindo o "sim" dele.
+
+---
+
 ## 2026-12-01 (11): o alvo do Roubo é a carta da mesa, sem os quadrados na barra
 
 Com o print da barra no passo do alvo do Roubo (a Armadilha e o K na mão; na barra, os quadrados 9, 7, 4 e 2 com o disco da fileira), ele

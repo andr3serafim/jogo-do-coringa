@@ -6,6 +6,11 @@
 
 ## Agora
 
+- **Em curso (2026-12-01): a regra da iniciativa ao pôr o J ou a Q nos Bônus** (`decisoes.md` 2026-12-01 (12)), na branch
+  `fix/iniciativa-no-bonus` (saiu da `main` `88258ec`). Quem tem a iniciativa põe no máximo 1 J e 1 Q por turno de Ataque (o Selvagem
+  conta); o 2º fica na mão; o corte ao receber (5.3a, regra 9) sai. **Próximo passo:** a spec
+  (`docs/superpowers/specs/2026-12-01-limite-iniciativa-design.md`, reescrita), a revisão do advisor, o plano e o código com TDD. O PR #31
+  (`feat/botao-tinta-relevo`) segue à parte.
 - **Em curso (2026-12-01): o merge dos PRs, pedido por ele ("faça o merge dos PRs").** O #29 (`fix/scroll-marcas`, a barra de rolagem
   que piscava no PC; o diário 2026-12-01 (3)) entrou na `main` em `1d23521`. Esta branch, `feat/roubo-na-mesa` (PR #30: o alvo do Roubo
   tocado na mesa; `decisoes.md` 2026-12-01 (11), o diário 2026-12-01 (4)), foi atualizada com a `main` e entra em seguida; depois o #31
