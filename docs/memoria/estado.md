@@ -1,15 +1,23 @@
 # Estado do projeto
 
-> Sobrescrito a cada atualização. **Última: 2026-11-30.** Só o presente: o histórico dos blocos está no `diario.md` (e no
+> Sobrescrito a cada atualização. **Última: 2026-11-30 (tarde).** Só o presente: o histórico dos blocos está no `diario.md` (e no
 > `arquivo/`), e o estado longo de antes desta limpeza em `arquivo/estado-ate-2026-11-23.md`. Antes de seguir, confira se não há versão
 > mais nova em outra branch (regra 1 da seção "Memória compartilhada" do `CLAUDE.md`).
 
 ## Agora
 
-- **Bloco fechado (2026-11-30): a regra 8 e o cadeado, PR #22** (`feat/carta-fica` → `main`). Ele testou ("ok, tudo certo"), pediu o menu
-  da partida fechando ao tocar fora e **autorizou o merge e o encerramento da sessão** (`decisoes.md` 2026-11-30 (4)). O merge é por squash,
-  só com `check` e `e2e` verdes na CI. **Quem assumir:** `gh pr view 22 --json state,mergeCommit`. Se ainda estiver aberto, a CI verde basta
-  para mesclar (o "sim" dele já foi dado para este PR); depois, só a regra de sempre: **merge só com o "sim" dele.**
+- **Bloco em curso (2026-11-30, branch `feat/ajustes-2026-11-30`, no GitHub): as quatro tarefas depois dos testes** (`decisoes.md`
+  2026-11-30 (5) a (7); spec `docs/superpowers/specs/2026-11-30-ajustes-pos-testes-design.md`).
+  - **(1) as especiais:** o monte já é um só, compartilhado (fato, dito a ele). Medido (`notas/medicao-especiais.md`): o J é a especial que
+    mais decide (+2 J nos 6 primeiros Equipar → ~70% de vitória; +3 → ~82%; o primeiro Absoluto → ~86%). A variante dele (no máximo 1 J e
+    1 Q por Equipar para quem tem a iniciativa; chave `initiativeFaceCap`, fora do `DEFAULT_CONFIG`, nenhuma partida muda) **quase não
+    mexe** no peso do J: a sorte vem de acumular J em várias rodadas, não de dois J juntos. **Ele escolheu não medir outra por ora** (2026-11-30 (9)); com ele: se a chave fica ou sai.
+  - **(2) a (4) feitos** (`d226b35`, `79d06b8`): Desfazer e Recomeçar no quadrado de papel; a lista "Jogadas" em quadrados de tinta com a
+    figura (bônus e Guarda de sempre; bônus e Guarda = as letras J, Q e K pequenas de papel (J e Q com o "^" verde); Armadilha = Coroa de dentes (o A em ouro sobre os dentes afiados, base fina; 2026-11-30 (13)); Sacrifício = pentagrama com o J ou a Q (2026-11-30 (11)); Roubo = "Roubar" com o J ou a Q embaixo, em texto); sem estrela no Selvagem (2026-11-30 (8)); número de K ("Pôr N K"); alvos da Armadilha e
+    do Sacrifício = a mira com o J, a Q ou o K. Fotos do implementado em `docs/superpowers/specs/2026-11-30-ajustes-direcoes/`
+    (`implementado-*`, fora do git; a "vitrine" renderiza os componentes reais na barra). A quebra da linha do Equipar entre 1024 e 1136 px
+    foi aceita. PR #23 aberto. A Armadilha escolhida (a Coroa de dentes do canvas do Claude Design, 2026-11-30 (13)) já é o `TrapIcon`. **Próximo passo:** E2E pela CI; ele testa no jogo; merge só com o "sim" dele.
+- **PR #22 mesclado** (`afca408`, squash): a regra 8 e o cadeado, mais o menu que fecha ao tocar fora.
 - **O que a regra 8 é** (`decisoes.md` 2026-11-30 (1) a (4); spec `docs/superpowers/specs/2026-11-30-carta-fica-design.md`; o diário
   2026-11-30):
   - Contra a Fileira de Defesa vazia (também no Reflect), a carta da frente do Ataque de quem atacou **fica**; o J gasto do Ataque Absoluto
@@ -30,11 +38,12 @@
   `<main>` preso na borda antiga dela quando a janela passa do PC para 360 px (nada rola: o `<main>` corta). O `looks.spec` ganhou semente
   própria por isso (o diário 2026-11-30). Conserto possível: `overflow-x: clip` no placar.
 - **Do bloco de 2026-11-28 / 29** (botões só com ícone, PR #20 na `main`, `9e1cd54`; `decisoes.md` 2026-11-28 (1) a 2026-11-29 (1)), ainda com
-  ele: a lista "Jogadas" da carta (segue em texto); a prévia do Atacar e o
-  detalhe das especiais (só no leitor de tela e na dica do mouse, no toque não aparecem); os alvos que quebram uma especial (em texto, sem arte:
-  a arte foi reprovada); o Atacar e o Passar não têm selos, então "fixo" só vale no Equipar.
-- **Limites conhecidos, para ele olhar no playtest:** abaixo de 1280 px o Confirmar entre os selos quebra a linha (o Desfazer em cima, o
-  Recomeçar embaixo); na coluna dos botões (30%) as especiais ficam acima do Atacar (lado a lado não cabem); no celular e no tablet as especiais
+  ele: a prévia do Atacar e o detalhe das especiais (só no leitor de tela e na dica do mouse, no toque não aparecem); o Atacar e o Passar não
+  têm selos, então "fixo" só vale no Equipar. (A lista "Jogadas" e os alvos que quebram uma especial ganharam arte em 2026-11-30 (5) a (8).)
+  Achado antigo, para ele: duas dicas do tutorial ("O botão mostra a conta", no primeiro ataque e no Roubo) falam da prévia que desde
+  2026-11-28 só está no leitor de tela e no mouse.
+- **Limites conhecidos, para ele olhar no playtest:** no PC, entre 1024 e 1136 px, a linha do Equipar quebra (o Desfazer em cima, o
+  Recomeçar embaixo; medido em 2026-11-30 com os quadrados de 72 px, aceito por ele; no celular cabe a partir de 360 px); na coluna dos botões (30%) as especiais ficam acima do Atacar (lado a lado não cabem); no celular e no tablet as especiais
   em retângulo ocupam mais altura (o título com 20 px no celular); a 1024 px com 4 especiais a mão sobrepõe as cartas; a moldura encolhe nas
   telas mais estreitas e some a 1280 ou menos; a faixa da dica no PC tem 2 a 3 linhas de texto, não 1.
 - **Do plano anterior:** o plano `docs/superpowers/plans/2026-11-26-equipar-abertura-niveis.md` terminou (`decisoes.md` 2026-11-25 (1) a
@@ -59,7 +68,7 @@
 
 - **No ar** em `https://jogodocoringa.com.br`: `9ba36c1` (o `/api/health` em 2026-11-25): a regra 7, o `STATE_SCHEMA` 7 e o
   `PROTOCOL_VERSION` 2.
-- **Na `main` e ainda não no ar:** os PRs #14, #15, #16, #18 (`c1c1798`), #20 (`9e1cd54`) e #22 (a regra 8; o hash do squash no `git log`).
+- **Na `main` e ainda não no ar:** os PRs #14, #15, #16, #18 (`c1c1798`), #20 (`9e1cd54`) e #22 (`afca408`, a regra 8).
   O que entra no ar com o #22: `RULES_VERSION` 8, `STATE_SCHEMA` 8 e `PROTOCOL_VERSION` 3.
 
 ## Pendências abertas (fora deste bloco)
@@ -108,6 +117,9 @@
 - O JavaScript inicial ≤ 200 KB (o smoke).
 - **Regra 8 (2026-11-30):** a chave `keepAttackOnEmptyDefense` no `DEFAULT_CONFIG` (sem ela, a regra de antes: as fixtures do E2E e os replays
   velhos dependem disso); o `NO_ATTACK` sai sempre; o cadeado (`KeptLock`) fora do botão da carta, com `data-sem-pulo`, e zerado no `resync`.
+- **Jogadas e alvos só com arte (2026-11-30 (5) a (8)):** a lista "Jogadas", os alvos (Roubo, Armadilha, Sacrifício), o Desfazer e o Recomeçar
+  são `TileButton` sem texto à vista, com o mesmo nome acessível de antes; sem a estrela no Selvagem; o número de K fica (sem ele, as torres seriam
+  iguais no toque); o Sacrifício é pela carta que abate (espada / escudo com chama). A chave `initiativeFaceCap` fica fora do `DEFAULT_CONFIG`.
 
 ## Para ver sem esperar no treino
 

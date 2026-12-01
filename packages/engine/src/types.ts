@@ -73,6 +73,12 @@ export interface RulesConfig {
    * sai sempre.
    */
   keepAttackOnEmptyDefense?: boolean;
+  /**
+   * Só para a medição (decisoes.md 2026-11-30 (7)), fora do `DEFAULT_CONFIG`: quem tem a iniciativa fica com no máximo 1 J e 1 Q das cartas
+   * de cada Equipar, e o segundo J (ou a segunda Q) da mesma rodada vai direto ao cemitério; o Selvagem não conta. Sem evento próprio: se o
+   * autor a escolher como regra, ganha evento, aviso na mesa e `RULES_VERSION`.
+   */
+  initiativeFaceCap?: boolean;
 }
 
 export type Destination = 'ATK' | 'DEF' | 'REPLACE_LAST_ATK' | 'REPLACE_LAST_DEF' | 'DISCARD';

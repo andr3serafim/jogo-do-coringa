@@ -34,12 +34,18 @@ function startEquipRound(s: GameState, ev: GameEvent[]): void {
   }
   order.forEach((p, idx) => {
     const burned: SpecialCard[] = [];
+    // A variante medida (`initiativeFaceCap`): para quem tem a iniciativa (o primeiro da ordem), o segundo J ou a segunda Q da rodada.
+    const capped = idx === 0 && s.config.initiativeFaceCap === true;
+    const kept = { J: 0, Q: 0 };
+    const capSpent: SpecialCard[] = [];
     for (const card of dealt[idx]) {
-      if (card.kind === 'NUM') p.pending.push(card);
+      if (capped && (card.kind === 'J' || card.kind === 'Q') && kept[card.kind]++ >= 1) capSpent.push(card);
+      else if (card.kind === 'NUM') p.pending.push(card);
       else if (limit?.penalty === 'BURN' && p.hand.length >= limit.max) burned.push(card);
       else p.hand.push(card);
     }
     ev.push({ type: 'CardsDealt', player: p.id, count: dealt[idx].length, cards: dealt[idx] });
+    if (capSpent.length > 0) toGraveyard(s, capSpent);
     if (burned.length > 0) {
       toGraveyard(s, burned);
       ev.push({ type: 'HandLimitPenalty', player: p.id, penalty: 'BURN', cards: burned, fewer: 0 });

@@ -5,6 +5,34 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 
 ---
 
+## 2026-11-30 (tarde): as tarefas depois dos testes, medição e direções (`decisoes.md` 2026-11-30 (5))
+
+- **Feito (branch `feat/ajustes-2026-11-30`):** as quatro tarefas registradas com as escolhas dele; o monte conferido no motor (um só, dos
+  dois); a medição das especiais (`packages/sim/scripts/medir-especiais.ts`, `notas/medicao-especiais.md`, `packages/sim/reports/especiais.md`):
+  o J é a especial que mais decide. A spec `2026-11-30-ajustes-pos-testes-design.md`, revisada pelo advisor (achados: Pôr N K e o Sacrifício
+  do Selvagem ficariam iguais no toque sem número/disco, viram pergunta; a direção "zona partida" saiu por parecer a letra partida reprovada;
+  medir a quebra de linha em vez de só fotografar). Fotos das direções no `fotos.mjs` (fora do git).
+- **Ruling:** o Sacrifício não alcança o K (J abate J, Q abate Q): o quadro dele tem só J, Q e Selvagem.
+- **Medido:** a linha do Equipar no PC, hoje, não quebra entre 1024 e 1600 px (o "abaixo de 1280 quebra" dos limites conhecidos não se
+  reproduziu no treino `e2e2631-1`); com o quadrado de 72 px, quebra de 1024 a 1136 px.
+- **Armadilha:** no tom de tinta (as jogadas especiais), as figuras de forma cheia de tinta (a torre, o escudo) viram só contorno de papel.
+- **Depois das escolhas dele** (`decisoes.md` 2026-11-30 (6) a (8)): o código (`6269365` a variante no motor; `d226b35`, `79d06b8`, `ee7cd80` a web)
+  e a variante medida (`14d87a8`: quase não mexe no peso do J).
+- **Ruling:** a variante `initiativeFaceCap` não emite evento (só a medição a liga; se virar regra, ganha evento, aviso e `RULES_VERSION`). O
+  script conta o que ficou com o jogador: o primeiro `CardsDealt` de um passo é de quem tem a iniciativa.
+- **Ruling:** `TwoLine`, `SECONDARY`, `Seal` e as regras `.carimbo-selo` saíram (sem uso); o `stamp-ink.ts` só procura `.carimbo`. O
+  `kingCountOf` mora no `model/plays.ts` (o lint barra componente escolhido no render e export que não é componente no `.tsx`). O
+  `expectTile` do `stamp-buttons.test` ignora os `span` dentro de `aria-hidden` (a arte da jogada é um `span` sem texto).
+- **Ruling:** as figuras na face de tinta: o que é cheio de tinta vira contorno de papel; a Armadilha de traço sumia, e as mandíbulas viraram
+  peças cheias de prata com a serrilha grande.
+- **Medido:** a linha do Equipar no celular (360, 375, 390 px) tem 300 px e não quebra; no PC quebra de 1024 a 1136 px (aceito).
+- **Fotos:** `fotos-implementado.mjs` (fora do git) toca a mão pelo teclado (o clique do Playwright espera a carta parar, e a mão da vez
+  balança); a "vitrine" importa os módulos do Vite (`/src/ui/table/PlayArt.tsx`, o React de `/node_modules/.vite/deps/`) e monta os
+  quadrados reais na barra, para o que a partida não mostrou (o Bot não tinha especial em campo: a mira não apareceu em jogo).
+- **Ficou:** o E2E pela CI no PR; a escolha dele sobre a próxima variante (e se a chave `initiativeFaceCap` fica).
+
+---
+
 ## 2026-11-30: a carta que fica (regra 8), o motor (`decisoes.md` 2026-11-30 (1) e (2))
 
 - **Feito (branch `feat/carta-fica`):** spec `docs/superpowers/specs/2026-11-30-carta-fica-design.md`, revisada pelo advisor. No motor, o

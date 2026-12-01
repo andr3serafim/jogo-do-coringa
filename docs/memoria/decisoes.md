@@ -6,6 +6,172 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-11-30 (14): ajustes finos (pentagrama, A, ROUBAR, a bolinha do K)
+
+Ele escreveu: "tire a borda branca do pentagrama. aumente o tamanho A, deixe-a do tamanho dos K. texto "Roubar" deve estar em caixa auta. a
+bolinha do K deve ficar mais próximo da perna do K. e a quantidade de K devem ser representadas por cores. por exemplo: 1 K= círculo de cor
+branca, 2 k = circulo de cor verde, 3 k circulo de cor vermelho, 4k = dourado. faça esses ajustes rapidos sem bateria de testes."
+
+**Leitura:** o pentagrama sem o contorno de papel; o A da Armadilha do tamanho do K; "ROUBAR" em caixa alta; a bolinha do "Pôr N K" colada à
+perna do K, com a cor pela quantidade (1 papel, 2 verde, 3 vermelho, 4 ouro). **[I]** O número segue dentro da bolinha (a cor soma, não troca).
+Sem a bateria de testes à parte, a pedido: só o que os ganchos do git rodam.
+
+---
+
+## 2026-11-30 (13): a Armadilha é a Coroa de dentes
+
+Diante do canvas das 5 direções, ele escreveu: "Coroa de dentes só que com a base um pouco menos grossa e os dentes mais afiados."
+
+**Leitura:** o botão da Armadilha é a direção 4: o A grande em ouro e, embaixo, a fileira de dentes de prata sobre a base curva; a base mais fina e os
+dentes mais estreitos e mais altos (pontudos). Substitui a armadilha de frente de (11) e fecha (12)(a).
+
+---
+
+## 2026-11-30 (12): a Armadilha em 5 direções; pentagrama, letras menores, o "^" verde e o Roubo em texto
+
+Vendo as fotos de (11), ele escreveu:
+
+> arte armadilha reprovada: criar 5 direções no claude /design.
+> Pentagramas não devem ter bordas brancas interna em tudo apenas na borda externa e letras J e Q deve ser papel
+> Botões K devem ser menores e mais finos, cor papel. a mesma tipografia da carta do jogo. está tudo muito grande, tanto o K quanto o circulo
+> com o número.
+> Cartas com mira estão aprovadas.
+> Cartas de roubo: substituir máscara de ladrão por texto: Roubar e logo abaixo o J ou Q em texto branco como está.
+> J+ e Q+ do selvagam estão com o mesmo problema do K, grandes e desproporcionais. no lugar do + deve ser um ^ verde.
+
+**Leitura:** (a) A Armadilha de (11) sai; 5 direções novas num artifact do Claude Design (o tipo Design), para ele escolher; até lá, o botão
+fica com a figura de (11). (b) Sacrifício: o contorno de papel só por fora do círculo; o pentagrama e o lado de dentro do círculo sem contorno
+branco; o J e a Q em papel. (c) "Pôr na Guarda" / "Pôr N K": o K menor e mais fino, em papel, na fonte das cartas (`--font-madeira`, a do
+valor da carta); o selo com o número também menor. **[I]** "Mais fino" = o contorno de tinta em volta da letra mais fino. (d) Os alvos com a
+mira estão aprovados (2026-11-30 (6) e (11)). (e) Roubo: no lugar da máscara, a palavra "Roubar" e, logo abaixo, o J (para o seu Ataque) ou a Q
+(para a sua Defesa), em papel. **[I]** É texto à vista por pedido dele, uma exceção à regra de 2026-11-28 (5) só neste botão; o nome acessível
+segue o mesmo. (f) Os bônus J+ e Q+ (do J, da Q e do Selvagem): menores, na proporção do K novo, e no lugar do "+" vermelho um "^" verde
+(`--color-cura`). **[I]** "Do selvagem" vale para todo botão de bônus, que é o mesmo desenho com o J, a Q ou o Selvagem.
+
+---
+
+## 2026-11-30 (11): a Armadilha pela referência, o Sacrifício com o pentagrama, e as letras J, Q e K
+
+Ele mandou uma imagem de referência (uma armadilha de urso roxa, vista de frente, com fumaça e um símbolo acima) e escreveu: "Não gostei da arte
+armadilha. Nova arte: Armadilha: anexo com Às visível acima. Artes de sacrifício não estão transmitindo a mensagem do que a carta representa -
+reprovadas. talvez um pentagrama com um J na frente para ataque o Q para defesa. Substituir todas as imagens de espada por J e defesa por Q e
+torre por K". Perguntado: a troca vale "Só nos botões novos"; no Roubo, "Trocar por J / Q"; as cores, "Paleta do jogo".
+
+**Leitura:** (a) Armadilha: a armadilha de urso vista de frente, aberta, com os dentes em pé, como na referência, e a letra A (o Ás) acima, no
+lugar da fumaça; desenho original no traço do jogo (prata, tinta, A em ouro), sem copiar a imagem. Substitui (10)(b). (b) Sacrifício: o
+pentagrama vermelho com o J (abater um J) ou a Q (abater uma Q) em ouro na frente. Substitui (10)(a). (c) Nos botões novos (a lista "Jogadas" e
+os alvos), a espada vira a letra J, o escudo vira a Q e a torre vira o K: Bônus de ataque = J, Bônus de defesa = Q, Pôr na Guarda = K; a mira
+dos alvos com J, Q ou K dentro (substitui (6)(c)); a máscara do Roubo com J (para o seu Ataque) ou Q (para a sua Defesa). **[I]** Os bônus
+mantêm o "+" vermelho no canto (é o sinal de bônus, não a espada). O resto da mesa (zonas, fileiras, Atacar, destinos do Equipar) fica como
+está.
+
+---
+
+## 2026-11-30 (10): o Sacrifício refeito por alvo; a Armadilha mais realista
+
+Vendo as fotos do implementado, ele escreveu: "artes de sacrifício reprovadas. Botão sacrificio: Chama com espada cruzada. Botão sacrificio J:
+fazer uma espada com uma. Botão sacrifício Q: um escudo com uma chama. Aprimorar arte de armadilha. está estranha. deixar mais realista."
+Perguntado, a figura vai "Por alvo", e a "chama com espada cruzada" é "Chama + 2 espadas".
+
+**Leitura:** (a) Sacrificar um J (com um J ou com o Selvagem) = a espada com uma chama; sacrificar uma Q (com uma Q ou com o Selvagem) = o
+escudo com uma chama. Substitui o cálice de (7)(a) e o disco do Sacrifício do Selvagem de (6)/(8) (a espada e o escudo já separam "como J" de
+"como Q"). **[I]** "espada com uma" = "espada com uma chama". **[I]** Com a figura por alvo, a "chama com duas espadas cruzadas" não tem botão
+onde entrar: levado a ele. (b) A Armadilha: as mandíbulas de perfil, mais realistas (o desenho de agora ficou estranho); nova foto.
+
+---
+
+## 2026-11-30 (9): nenhuma variante das especiais por ora
+
+Diante da medição da variante dele (quase não mexe no peso do J) e da pergunta sobre qual medir agora, ele escolheu "Nenhuma por ora".
+
+**Leitura:** a regra das especiais fica como é; nada mais a medir até ele pedir. Segue em aberto, com ele: se a chave `initiativeFaceCap`
+(fora do `DEFAULT_CONFIG`) fica no motor para repetir a medição ou sai.
+
+---
+
+## 2026-11-30 (8): sem a estrela do Selvagem
+
+Vendo as fotos do implementado, ele escreveu: "não quero essa estrela vermelha nas artes das cartas".
+
+**Leitura:** a estrela vermelha do Selvagem sai das figuras das jogadas (substitui 2026-11-30 (6)/(7) neste ponto). **[I]** O disco da zona no
+Sacrifício do Selvagem fica: é ele que separa "como J: Sacrifício" de "como Q: Sacrifício" no toque (escolha "Número e disco" de (6)), e não é
+estrela. Os alvos já não tinham a estrela.
+
+---
+
+## 2026-11-30 (7): o Sacrifício, o Roubo e a variante das especiais a medir
+
+Avisado de que o símbolo do Berserk é arte de obra existente e não entra (spec §10.6), ele escolheu "Cálice com gota" para o Sacrifício. Para o
+Roubo: "ícone de máscara de ladrão espada ou escudo abaixo dele." Para a medição: "Máx. 1 J e Q por Equipar se estiver com a iniciativa. O
+segundo J ou Q da mesma rodada vai ao cemitério de quem estiver com a iniciativa." Perguntado, o limite é "Separado" e o Selvagem "Não conta".
+
+**Leitura:** (a) Sacrifício: o cálice de ouro com uma gota vermelha pequena e discreta (substitui o pedido do Berserk de (6)). (b) Roubo: a
+máscara de ladrão (a faixa nos olhos), com a espada (Roubar para o seu Ataque) ou o escudo (para a sua Defesa) embaixo dela. (c) A variante
+(só medida; nada muda no jogo até ele escolher): para o jogador que tem a iniciativa na rodada de Equipar, no máximo 1 J e no máximo 1 Q das 4
+cartas recebidas; o segundo J (ou a segunda Q) da mesma rodada vai ao cemitério (que é um só). O Selvagem não conta. **[I]** Entra como chave
+do `RulesConfig` com o padrão de hoje (desligada), ligada só pelo script de medição, sem `RULES_VERSION`; mede-se a vitória de quem tem a
+iniciativa e o peso dos J, contra a regra de hoje, com as mesmas sementes.
+
+---
+
+## 2026-11-30 (6): as figuras das jogadas e dos alvos, pelas fotos
+
+Diante das fotos (`docs/superpowers/specs/2026-11-30-ajustes-direcoes/`), ele escreveu:
+
+- Jogadas: "Armadilha: Mandíbulas de armadilha sendo vista de lado, não de cima. Sacrifício: O símbolo de sacrifício do anime berserker,
+  com gotas de sangue mínima e discreta. * não exibir textos abaixo dos botões, manter tooltip no hover."
+- Alvos: "Mira com ajustes: Dentro da mira deve haver apenas o ícone de espada, escudo ou torre. limpa, intuitiva e discreta. não precisa
+  diferenciar quando for selvage no J (espada) ou selvagem no Q (escudo). * não exibir textos abaixo dos botões, manter tooltip no hover."
+- Botões iguais no toque: "Número e disco" (a torre com o número de K; o Sacrifício do Selvagem com o disco da zona).
+- A quebra da linha do Equipar entre 1024 e 1136 px: "Aceitar a quebra".
+
+**Leitura:** (a) Armadilha: as mandíbulas de perfil (de lado), não vistas de cima. (b) As legendas embaixo dos botões eram só da foto: no jogo
+não há texto, só o nome no leitor de tela e a dica do mouse (`title`), como já é. (c) Alvos: a mira vermelha com só a figura dentro.
+**[I]** "Apenas o ícone de espada, escudo ou torre": a espada sozinha (J), o escudo (Q) e a torre (K), sem o "+" dos bônus e sem a
+estrela do Selvagem. (d) O Roubo (mão ou gancho) ficou sem resposta: pergunta. (e) O Sacrifício "do anime berserker" é o símbolo de uma obra
+existente, com autor e direitos; a regra de arte original do projeto (spec §10.6, `CLAUDE.md`) não deixa copiá-lo: levado a ele, com uma
+figura original no lugar (pergunta).
+
+---
+
+## 2026-11-30 (5): as tarefas depois dos testes (especiais, selos, jogadas, alvos)
+
+Ele colou quatro tarefas:
+
+> [ ] Revisar quantidade de cartas especiais para melhor balanceamento e equilíbrio em caso de player muito "sortudo", ganhando várias
+> cartas especiais seguidas, principalmente J. certificar que os 2 montes de baralho é para os dois players compartilhado, não cada player
+> tem direito a dois montes (4 decks ao todo);
+> [ ] botões de ação desfazer e recomeçar devem seguir a identidade e padrão visual dos outros botões, quadrado. apenas arte sem texto.
+> [ ] botões de explicação de efeito de cartas especiais (armadilha, roubo, buff, etc) devem ser exibidos seguindo a identidade e padrão
+> visual dos outros botões. sem texto, apenas com arte explicativa e coerente com o que a ação representa. fazer uma checagem integral de
+> outras cartas para se certificar de que não há outras ocorrências.
+> [ ] botões de ação da armadilha (destruir cartas K, j ou Q) devem ser representadas por artes, não por textos.
+
+E as regras do bloco: "1. Evite regressões; 2. Evite inferências, me pergunte o que for necessário; 3. Evite Complexidades desnecessárias;
+4. Advisor deve sempre revisar design, specs, planos e implementações;"
+
+Perguntado, ele escolheu: (1) "Medir primeiro"; (2) "Mesmo tamanho"; (3) "Lista Jogadas"; (4) "Fotos novas, os dois".
+
+**Leitura:**
+- (1) **Fato, conferido no motor** (`create-game.ts`, `deck.ts`, `state.ts`): é **um monte só**, de 100 cartas (os 2 baralhos juntos),
+  compartilhado pelos dois jogadores; quando acaba, o cemitério (também um só) é embaralhado e vira o monte novo. Não há 4 montes. São 28
+  especiais: 6 J, 6 Q, 6 K, 8 A e 2 Selvagens. Antes de mudar a regra, **medir** no simulador com que frequência um jogador compra vários J
+  (e especiais) seguidos e quanto isso pesa na vitória; os números vão a ele, e só então ele escolhe a regra (mudar exige `RULES_VERSION`,
+  partidas de referência, portão do Difícil e calibração).
+- (2) O Desfazer e o Recomeçar (hoje selos redondos de 44 px, já sem texto) viram o quadrado de papel dos botões de jogada, do mesmo tamanho
+  (64 px no celular, 72 no PC). Fotos em 390, 1024 e 1280 px antes de fechar (a linha do Equipar cresce).
+- (3) A lista "Jogadas" da especial tocada (Bônus de ataque, Bônus de defesa, Pôr na Guarda / Pôr N K, Armadilha, Sacrifício, Roubar para o
+  seu Ataque / a sua Defesa, e as do Selvagem "como J/Q/A: …") vira quadrados só com arte, sem texto à vista; o nome segue no leitor de tela e
+  na dica do mouse. **Substitui 2026-11-28 (7)** no ponto em que a lista "Jogadas" ficava em texto. A escolha da fileira na Ressurreição
+  (cemitério) e os menus e diálogos ficam como estão (ele não os marcou). O que é informação (o "2" de "Pôr 2 K") fica só no leitor de tela
+  e no mouse, como no Atacar (aceito na pergunta).
+- (4) Os alvos da Armadilha **e do Sacrifício** (quebrar um K, J ou Q do oponente) voltam a ter arte. **Substitui 2026-11-29 (1)(a).** As
+  duas artes reprovadas (a miniatura com o disco da zona, de 2026-11-28 (7), e a letra rachada, de 2026-11-28 (10)) não voltam: 2 a 3
+  direções novas em fotos do jogo, e só a escolhida vira código.
+- (2) a (4) vão na branch `feat/ajustes-2026-11-30`; a medição de (1) não muda regra e vai junto (só script e nota).
+
+---
+
 ## 2026-11-30 (4): o menu da partida fecha ao tocar fora; o sim para o merge do PR #22
 
 Depois de testar, ele escreveu: "ok, tudo certo. antes do merge só faça um ajuste simples e rápido. no jogo, quando o menu é aberto, quero

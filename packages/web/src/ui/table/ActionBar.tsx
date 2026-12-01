@@ -4,8 +4,8 @@
 // prévia, ou Encerrar turno com o Ataque vazio. É só vista: a escolha e o envio ficam na `PlayTable`.
 //
 // Alvo de toque ≥ 44 px (spec §3.2): as cartas da mesa são menores, então os alvos válidos também são listados aqui como
-// botões grandes. O nome dos botões de duas linhas é o título e a segunda linha juntos (`aria-labelledby` nos dois, ver `TwoLine`):
-// o axe (WCAG 2.5.3) exige que o texto visível do botão seja trecho contínuo do nome.
+// botões grandes. Jogadas e alvos são o quadrado só com a arte (`TileButton`, decisoes.md 2026-11-30 (5) a (7)): o nome fica no leitor de
+// tela e na dica do mouse.
 //
 // Na janela de reação (spec §3.7) a barra ganha o gatilho com a prévia no alto e o botão Passar no lugar do principal. Depois
 // de um passe (manual ou automático) o servidor recusa qualquer outra jogada da janela, então as respostas saem da barra.
@@ -43,12 +43,13 @@ import {
   waitingText,
 } from '../../model/copy.ts';
 import { previewsOf, previewsWithout, type Previews } from '../../model/preview.ts';
-import type { CardPlay, Target, TablePlays } from '../../model/plays.ts';
+import { kingCountOf, type CardPlay, type Target, type TablePlays } from '../../model/plays.ts';
 import type { Notice } from '../../model/session.ts';
 import { useAnim } from '../anim/context.ts';
-import { MAIN_ICON, SECONDARY, TileButton, TwoLine } from './controls.tsx';
+import { MAIN_ICON, TileButton } from './controls.tsx';
 import { AttackIcon, CancelIcon, CancelReflectIcon, DefenseIcon, DevastateIcon, EndTurnIcon, ReflectIcon } from './icons.tsx';
 import { resurrectDetailText, type TableNames } from './labels.ts';
+import { PlayArt } from './PlayArt.tsx';
 import { PassButton, ReactionNotice } from './ReactionPanel.tsx';
 import { ResurrectIcon } from './ResurrectIcon.tsx';
 import { TargetArt } from './TargetArt.tsx';
@@ -151,12 +152,17 @@ export function ActionBar(props: ActionBarProps) {
       <Status {...{ view, names, acting, pending, card, play, cardPlays, notice, passed }} />
 
       {open && card && play === null && cardPlays.length > 0 ? (
-        <ul role="list" aria-label="Jogadas" data-step="plays" className="flex list-none flex-wrap gap-2 p-1.5">
+        // Cada jogada é o quadrado de tinta só com a figura (decisoes.md 2026-11-30 (5) a (7)); o nome no leitor de tela e na dica do mouse.
+        <ul role="list" aria-label="Jogadas" data-step="plays" className="flex list-none flex-wrap justify-center gap-2 p-1.5">
           {cardPlays.map((option) => (
-            <li key={option.key}>
-              <button type="button" disabled={disabled} onClick={() => props.onPlay(option)} className={SECONDARY}>
-                {option.label}
-              </button>
+            <li key={option.key} className="flex-none">
+              <TileButton
+                tone="especial"
+                label={option.label}
+                icon={<PlayArt play={option} kingCount={kingCountOf(option, cardPlays)} />}
+                disabled={disabled}
+                onClick={() => props.onPlay(option)}
+              />
             </li>
           ))}
         </ul>
@@ -354,19 +360,14 @@ function TargetList({ view, names, targets, before, disabled, marked, described,
     [view, targets, before, opponent],
   );
 
-  // Quebrar uma especial do oponente (a Armadilha) é botão de texto, sem arte (decisoes.md 2026-11-28 (11)); roubar uma numérica (o A) é o quadrado
-  // com a carta e o disco da fileira. Uma jogada tem alvos de um tipo só.
-  const stealing = targets.some((t) => isRowZone(t.zone));
+  // Todo alvo é o quadrado de papel só com a arte (decisoes.md 2026-11-30 (6)): roubar uma numérica (o A) mostra a carta e o disco da fileira;
+  // quebrar uma especial (a Armadilha, o Sacrifício) mostra a mira com a figura da zona.
   return (
     <ul
       role="list"
       aria-label="Alvos"
       data-step="targets"
-      className={
-        stealing
-          ? 'flex max-h-[34dvh] list-none flex-row flex-wrap justify-center gap-2 overflow-y-auto p-1.5 pc:max-h-[10rem]'
-          : 'flex max-h-[34dvh] list-none flex-col gap-2 overflow-y-auto p-1.5 pc:grid pc:max-h-[8.5rem] pc:grid-cols-2 pc:gap-1.5'
-      }
+      className="flex max-h-[34dvh] list-none flex-row flex-wrap justify-center gap-2 overflow-y-auto p-1.5 pc:max-h-[10rem]"
     >
       {targets.map((target) => {
         const targetCard = cards.get(target.id);
@@ -388,20 +389,9 @@ function TargetList({ view, names, targets, before, disabled, marked, described,
         };
         const label = targetButtonText(targetCard, target.zone, opponent);
         const detail = effects.get(target.id) ?? '';
-        return isRowZone(target.zone) ? (
+        return (
           <li key={target.id} className="flex-none">
             <TileButton tone="papel" label={label} detail={detail} icon={<TargetArt card={targetCard} zone={target.zone} />} {...pointer} />
-          </li>
-        ) : (
-          <li key={target.id} className="min-w-0">
-            <TwoLine
-              title={label}
-              detail={detail}
-              titleClass="text-[15px] font-bold leading-tight pc:text-sm"
-              detailClass="text-xs font-normal leading-tight tabular-nums pc:text-[11px]"
-              className={`${SECONDARY} w-full gap-0.5 pc:px-2.5 pc:py-1`}
-              {...pointer}
-            />
           </li>
         );
       })}

@@ -330,3 +330,146 @@ export function DiscardIcon({ className }: ArtProps) {
     </Art>
   );
 }
+
+/**
+ * A letra da carta (decisoes.md 2026-11-30 (11)): J, Q, K ou A na fonte das cartas (`--font-madeira`), com o contorno em volta (`paint-order`).
+ * É desenho, não texto: a figura toda é `aria-hidden`. `y` é a linha de base; o tamanho é o da caixa de 24.
+ */
+function Letter({
+  ch,
+  x = 12,
+  y,
+  size,
+  fill,
+  stroke = 'none',
+  weight = 0.16,
+  font = 'var(--font-madeira)',
+}: {
+  ch: string;
+  x?: number;
+  y: number;
+  size: number;
+  fill: string;
+  stroke?: string;
+  /** A espessura do contorno, em fração do tamanho (0: sem contorno). */
+  weight?: number;
+  font?: string;
+}) {
+  return (
+    <text
+      x={x}
+      y={y}
+      textAnchor="middle"
+      fontSize={size}
+      fill={fill}
+      stroke={weight > 0 ? stroke : 'none'}
+      strokeWidth={size * weight}
+      strokeLinejoin="round"
+      paintOrder="stroke"
+      style={{ fontFamily: font }}
+    >
+      {ch}
+    </text>
+  );
+}
+
+/**
+ * A jogada de um J, de uma Q ou de K (a lista "Jogadas", decisoes.md 2026-11-30 (11) e (12)): a letra de papel, pequena, na fonte das cartas;
+ * nos bônus (J, Q), com o "^" verde no canto (o que sobe). Só nos botões novos: as zonas da mesa seguem com a espada, o escudo e a torre.
+ */
+/** A cor da bolinha do "Pôr N K" pela quantidade (decisoes.md 2026-11-30 (14)): 1 papel, 2 verde, 3 vermelho, 4 ouro; e a do número nela. */
+const KING_COUNT_COLOR: Record<number, [string, string]> = {
+  1: ['var(--color-papel)', 'var(--color-tinta)'],
+  2: ['var(--color-cura)', 'var(--color-papel)'],
+  3: ['var(--color-vermelho)', 'var(--color-papel)'],
+  4: ['var(--color-ouro)', 'var(--color-tinta)'],
+};
+
+export function CardLetterIcon({
+  className,
+  letter,
+  plus = false,
+  count = null,
+}: ArtProps & { letter: 'J' | 'Q' | 'K'; plus?: boolean; count?: number | null }) {
+  const [disc, digit] = count === null ? ['', ''] : (KING_COUNT_COLOR[Math.min(count, 4)] ?? KING_COUNT_COLOR[1]!);
+  return (
+    <Art name={`letra-${letter}`} className={className}>
+      <Letter ch={letter} x={plus ? 9.8 : 12} y={17} size={14} fill="var(--color-papel)" weight={0} />
+      {plus ? <path data-sobe="" d="M15.4 9.4 18.6 6l3.2 3.4" stroke="var(--color-cura)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /> : null}
+      {count !== null ? (
+        <g data-conta-k="">
+          <circle cx="19.4" cy="16.2" r="2.9" fill={disc} />
+          <text x="19.4" y="17.8" textAnchor="middle" fontSize="4.6" fontWeight="700" fill={digit} style={{ fontFamily: 'var(--font-texto)' }}>
+            {count}
+          </text>
+        </g>
+      ) : null}
+    </Art>
+  );
+}
+
+/** Os dentes da armadilha: estreitos e altos (afiados), em pé sobre a base curva. */
+const TRAP_TEETH =
+  'M3.35 20.41L4.5 13.21L5.65 20.41ZM6.35 20.85L7.5 13.65L8.65 20.85ZM9.35 21.07L10.5 13.87L11.65 21.07ZM12.35 21.07L13.5 13.87L14.65 21.07ZM15.35 20.85L16.5 13.65L17.65 20.85ZM18.35 20.41L19.5 13.21L20.65 20.41Z';
+
+/**
+ * A Armadilha (decisoes.md 2026-11-30 (13), a direção "Coroa de dentes"): o A grande em ouro (o Ás) e, embaixo, a fileira de dentes de prata
+ * sobre a base curva e fina da mandíbula.
+ */
+export function TrapIcon({ className }: ArtProps) {
+  return (
+    <Art name="armadilha" className={className}>
+      <Letter ch="A" y={12.4} size={14} fill="var(--color-ouro)" weight={0} />
+      <path d={TRAP_TEETH} fill="var(--color-prata)" stroke="var(--color-tinta)" strokeWidth="0.4" strokeLinejoin="round" />
+      <path d="M3 20.2Q12 22.2 21 20.2" stroke="var(--color-prata)" strokeWidth="1.6" strokeLinecap="round" />
+    </Art>
+  );
+}
+
+/** O pentagrama: a estrela de cinco pontas de um traço só, dentro do círculo. */
+const PENTAGRAM = 'M12 2.6L17.53 19.6L3.06 9.1L20.94 9.1L6.47 19.6Z';
+
+/**
+ * O Sacrifício (decisoes.md 2026-11-30 (11)): o pentagrama vermelho, com a letra da carta que ele abate na frente, em ouro: o J (abater um J)
+ * ou a Q (abater uma Q), em papel. Vale também para o Selvagem ("como J", "como Q"). Sem contorno de papel (decisoes.md 2026-11-30 (14)).
+ */
+export function SacrificeIcon({ className, target }: ArtProps & { target: 'J' | 'Q' }) {
+  return (
+    <Art name={target === 'J' ? 'sacrificio-j' : 'sacrificio-q'} className={className}>
+      <circle cx="12" cy="12" r="10.2" stroke="var(--color-vermelho)" strokeWidth="1.4" />
+      <path d={PENTAGRAM} stroke="var(--color-vermelho)" strokeWidth="1.4" strokeLinejoin="round" />
+      <Letter ch={target} y={16.4} size={12} fill="var(--color-papel)" stroke="var(--color-tinta)" weight={0.2} />
+    </Art>
+  );
+}
+
+/**
+ * O Roubo (decisoes.md 2026-11-30 (12)): a palavra "Roubar" e, logo abaixo, a letra da fileira para onde a carta vai, o J (o seu Ataque) ou a Q
+ * (a sua Defesa), em papel. É texto à vista por pedido dele, só neste botão; dentro da figura (`aria-hidden`), o nome acessível segue o mesmo.
+ */
+export function StealIcon({ className, row }: ArtProps & { row: 'ATK' | 'DEF' }) {
+  return (
+    <Art name={row === 'ATK' ? 'roubo-ataque' : 'roubo-defesa'} className={className}>
+      <Letter ch="ROUBAR" y={8.4} size={5.8} fill="var(--color-papel)" weight={0} font="var(--font-texto)" />
+      <Letter ch={row === 'ATK' ? 'J' : 'Q'} y={21} size={12} fill="var(--color-papel)" weight={0} />
+    </Art>
+  );
+}
+
+const ZONE_LETTER = { attackBuffs: 'J', defenseBuffs: 'Q', guard: 'K' } as const;
+
+/**
+ * O alvo que se quebra (a Armadilha, o Sacrifício; decisoes.md 2026-11-30 (6) e (11)): a mira vermelha com só a letra da carta da zona dentro,
+ * limpa: o J, a Q ou o K, em tinta. O Selvagem não se distingue: vale a zona em que ele está.
+ */
+export function AimIcon({ className, zone }: ArtProps & { zone: 'attackBuffs' | 'defenseBuffs' | 'guard' }) {
+  return (
+    <Art name={`mira-${zone}`} className={className}>
+      <circle cx="12" cy="12" r="10" stroke="var(--color-papel)" strokeWidth="3.8" />
+      <circle cx="12" cy="12" r="10" stroke="var(--color-vermelho)" strokeWidth="2" />
+      <path d="M12 .4v4.2M12 19.4v4.2M.4 12h4.2M19.4 12h4.2" stroke="var(--color-papel)" strokeWidth="3.6" />
+      <path d="M12 .4v4.2M12 19.4v4.2M.4 12h4.2M19.4 12h4.2" stroke="var(--color-vermelho)" strokeWidth="2" />
+      <Letter ch={ZONE_LETTER[zone]} y={16.6} size={12.6} fill="var(--color-tinta)" stroke="var(--color-papel)" />
+    </Art>
+  );
+}
