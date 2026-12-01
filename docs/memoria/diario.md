@@ -45,6 +45,14 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
   transparente → preto 12% no último quarto e três fios por dentro (branco 90% em cima, branco 50% à esquerda, preto 20% embaixo). Fica fora
   do `box-shadow` da carta (o `anel-ouro` e o foco) e do filtro da mão. Conferido no navegador com o Cordel e com o Bestiário (a fileira de
   arte) e na mão; o fantasma do arrasto não tem `data-card-id` e fica sem. Foto (fora do git): `cartas-relevo-borda.jpg`.
+- **O monte, o cemitério e os totais (`decisoes.md` 2026-12-01 (20)):** só CSS no `styles.css` (o `[data-monte-verso]` com o degradê
+  por cima das listras, o fio de luz e a sombra `0 2px 0`; a `.lapide` com o pé escuro e o `:has(> button:active)` que afunda; o
+  `.lider-total` com os dois fios por dentro; `span:has(> [data-total]) > span > svg` com o `drop-shadow` duro; o `text-shadow: 0 2px 0` no
+  `.total-fileira` e nas contas `[data-monte] [data-numero]` e `[data-lapide] [data-numero]`) e o `BUTTON` do `GraveyardDialog.tsx` como
+  `carimbo carimbo-papel`. Fotos (fora do git): `mesa-monte-totais-relevo.jpg`, `cemiterio-aberto-relevo.jpg`.
+- **O teto (`decisoes.md` 2026-12-01 (21)):** o push de `7d75aab` foi barrado pelo smoke: o emblema de (17) levou o inicial a 205 008 bytes
+  gzip (208 acima de 200 KB). O teto subiu para 205 KB (`BUDGET_BYTES` no `scripts/smoke.ts`, o `CLAUDE.md` e dois comentários que citavam
+  os 200). Folga agora: ~5 KB.
 - **Conferido:** no treino `flick` (rodada 3, o A escolhido), os dois ROUBAR com o `box-shadow` e o degradê novos, ao lado do Cancelar e do
   Atacar. Só CSS: nada no JavaScript inicial.
 

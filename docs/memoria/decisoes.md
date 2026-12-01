@@ -6,6 +6,28 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-01 (21): o teto do JavaScript inicial sobe para 205 KB
+
+Com o emblema de (17), o JavaScript inicial passou 208 bytes do teto de 200 KB (com o PR do Roubo junto, uns 240). À pergunta, com as opções
+de subir o teto, de pôr o emblema num pedaço à parte ou de tirar a profundidade dele, ele escolheu "Subir o teto para 205 KB (Recomendado)".
+
+**Leitura:** o orçamento do JavaScript inicial (gzip), conferido pelo smoke da web no `pnpm check`, passa de 200 para 205 KB
+(`scripts/smoke.ts`, o `CLAUDE.md`). O resto segue: o bot, as cenas, a abertura, as telas preguiçosas e a arte dos decks fora do inicial.
+
+---
+
+## 2026-12-01 (20): o relevo no monte, no cemitério e nos totais das fileiras
+
+Com os prints do monte e da lápide, dos totais (o disco de ouro com as espadas e o 12; o escudo e o 0) e do cemitério aberto, ele escreveu:
+"aplique os efeitos no monte, cemitério, cemitério aberto, ícone de ataque e defesa, valores de ataque e defesa também."
+
+**Leitura:** os versos do monte ganham a luz em cima, o pé escuro, o fio de luz e uma sombra curta; a lápide do cemitério, o pé escuro por
+dentro e o afundar no toque (com movimento reduzido, só escurece); o diálogo do cemitério aberto, os botões em carimbo de papel; os ícones
+do total (a espada e o escudo), uma sombra dura embaixo, e o disco de ouro de quem lidera, os fios de luz por dentro; os totais e as contas
+do monte e do cemitério, uma sombra dura embaixo. **[I]** Nos números, só a sombra: nada de textura (spec da web §10.7).
+
+---
+
 ## 2026-12-01 (19): as cartas com o relevo só na borda
 
 Ele pediu: "me mostre como fica uma carta com esse efeito de relevo dos botões para eu ver como fica". Mostradas as cartas de hoje, com o

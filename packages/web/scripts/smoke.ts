@@ -1,7 +1,7 @@
 /// <reference types="node" />
 /**
  * Smoke da web, depois do `vite build` (spec §9.1 e §12). Roda no Node puro e confere o `dist`:
- * - o JavaScript inicial (o que o `index.html` carrega e pré-carrega) cabe em 200 KB comprimido (gzip);
+ * - o JavaScript inicial (o que o `index.html` carrega e pré-carrega) cabe em 205 KB comprimido (gzip; eram 200 até decisoes.md 2026-12-01 (21));
  * - nenhum `.js` do `dist` contém o Zod (`ZodError`): os esquemas ficam só no servidor (`@coringa/protocol/schemas`);
  * - o bot do treino (`@coringa/sim/bots`) fica fora do JavaScript inicial: ele entra por `import()` dinâmico (spec §12) e
  *   tem que estar num chunk à parte. Sem essa segunda metade a checagem seria vazia: o minificador renomeia `greedyBot`,
@@ -23,7 +23,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-const BUDGET_BYTES = 200 * 1024;
+const BUDGET_BYTES = 205 * 1024;
 const ZOD_MARK = 'ZodError';
 /**
  * Marcas do bot do treino. `greedyBot` é o nome do bot, que o minificador renomeia (nenhum `.js` o guarda hoje); a segunda é o
