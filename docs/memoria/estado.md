@@ -6,14 +6,16 @@
 
 ## Agora
 
-- **Commitado (2026-12-01), em `feat/botao-tinta-relevo`: o tema verde como padrão e as placas do rosa mais claras** (`decisoes.md`
-  2026-12-01 (24)). Não foi visto no navegador; **para ele:** conferir o tom do rosa. Sem deploy.
-- **Em curso (2026-12-01): o merge dos PRs e o deploy, pedidos por ele ("faça o merge dos PRs", "faça o deploy depois do merge").**
-  O #29 (`fix/scroll-marcas`, a barra de rolagem que piscava no PC; o diário 2026-12-01 (3)) entrou na `main` em `1d23521`. O #30
-  (`feat/roubo-na-mesa`: o alvo do Roubo tocado na mesa; `decisoes.md` 2026-12-01 (11), o diário (4)) entrou na `main`. Esta branch, `feat/botao-tinta-relevo` (PR #31: o relevo nos botões, nos controles, no Início, nas cartas, no monte, no
-  cemitério e nos totais, e o teto do JS inicial em 205 KB; `decisoes.md` 2026-12-01 (12) a (22), o diário (5)), já tem o #30 e a `main`
-  juntos. **Próximo passo:** o #30 na `main`, o #31 em seguida (CI verde), e o deploy da `main` (`pnpm deploy:server`), conferindo o
-  `/api/health`.
+- **Bloco fechado (2026-12-01): os PRs #29, #30 e #31 na `main` e no ar** (pedidos por ele, `decisoes.md` 2026-12-01 (23)). Todos por squash,
+  com `check` e `e2e` verdes: o #29 (`1d23521`, a barra de rolagem que piscava no PC), o #30 (o alvo do Roubo tocado na mesa;
+  `decisoes.md` (11)) e o #31 (`698ee01`: o relevo nos botões, nos controles, no Início, nas cartas, no monte, no cemitério e nos totais,
+  o emblema com profundidade, o teto do JS inicial em 205 KB; `decisoes.md` (12) a (22); **e, junto, o commit de outra sessão na mesma
+  branch: o tema verde como padrão do menu e o rosa mais claro, `decisoes.md` (24), que ele ainda não viu no navegador**). Deploy feito
+  nesta sessão, a pedido dele, de um worktree à parte (`D:/andr3/jc-deploy`, a `main` em `698ee01`): o `/api/health` responde `698ee01`.
+  Sem mudança de `RULES_VERSION`, `STATE_SCHEMA` nem `PROTOCOL_VERSION`. **Em curso noutra sessão:** a regra 10 (`fix/iniciativa-no-bonus`,
+  em `D:/andr3/jogo-coringa`, com specs editadas e sem commit); não mexer lá. **Para ele:** confirmar no PC que a barra não pisca mais num
+  combate de verdade (o #29 foi provado com o estado forçado); conferir o tom do rosa (a (24)). O worktree `D:/andr3/jc-deploy` pode ser
+  apagado (`git worktree remove D:/andr3/jc-deploy`) depois que esta memória entrar.
 - **Bloco fechado (2026-12-01): as figuras na `main` e no ar.** O PR #27 (`99da6d1`, squash, `check` e `e2e` verdes, merge pedido por ele,
   `decisoes.md` 2026-12-01 (9)): o "+" vermelho no K da Guarda, o "^^" verde fino nos bônus, o ROUBAR com as espadas de prata e o escudo azul,
   e o espelho triangular da cena no Reflect (botão, marca, zona e Anular) (`decisoes.md` 2026-12-01 (8); o diário 2026-12-01 (2)). **Deploy
@@ -70,8 +72,8 @@
 
 ## No ar e na `main`
 
-- **No ar** em `https://jogodocoringa.com.br`: `99da6d1` (o `/api/health` em 2026-12-01, depois do deploy; versão do Worker
-  `401804ce-b51a-4ad5-9f56-897c97c85d68`): tudo até o PR #27, com a regra 9, o `RULES_VERSION` 9, o `STATE_SCHEMA` 9 e o `PROTOCOL_VERSION` 4.
+- **No ar** em `https://jogodocoringa.com.br`: `698ee01` (o `/api/health` em 2026-12-01, depois do deploy; versão do Worker
+  `53262e38-410a-48c6-a063-967bbf04b0f5`): tudo até o PR #31, com a regra 9, o `RULES_VERSION` 9, o `STATE_SCHEMA` 9 e o `PROTOCOL_VERSION` 4.
   A `main` e o ar estão iguais (fora a memória).
 
 ## Pendências abertas (fora deste bloco)

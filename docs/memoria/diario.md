@@ -5,6 +5,20 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 
 ---
 
+## 2026-12-01 (6): o merge dos PRs #29, #30 e #31 e o deploy
+
+- **Pedido:** `decisoes.md` 2026-12-01 (23).
+- **Feito:** o #29 por squash (`1d23521`); o #30 atualizado com a `main` (conflito só na memória, juntando as entradas (3) e (4)), merge
+  automático; o #31 com a branch do #30 juntada antes (conflitos na memória) e, depois do squash do #30, de novo com a `main` (a versão do
+  #31 dos três arquivos de memória já continha tudo: `--ours`), merge automático em `698ee01`. Deploy (`pnpm deploy:server`) de um worktree
+  novo em `D:/andr3/jc-deploy` (`pnpm install --frozen-lockfile`, 6 s): o `/api/health` responde `698ee01`, versão do Worker
+  `53262e38-410a-48c6-a063-967bbf04b0f5`.
+- **Armadilhas:** (1) **outra sessão trabalhava na mesma pasta** (`D:/andr3/jogo-coringa`): trocou o branch para `fix/iniciativa-no-bonus`
+  (a regra 10) e deixou specs editadas sem commit; o `git switch main` foi barrado por elas. Nada foi guardado nem descartado; o deploy e esta
+  memória saíram do worktree à parte. (2) A outra sessão também commitou na `feat/botao-tinta-relevo` (`0d39d9d`: o tema verde como padrão e
+  o rosa mais claro, `decisoes.md` (24)), e o commit foi ao ar junto com o #31. (3) O `gh pr merge --auto` não avisa: a espera foi com um
+  laço do `gh pr view` a cada 90 s.
+
 ## 2026-12-01 (5): os botões de tinta em relevo
 
 - **Pedido e decisão:** `decisoes.md` 2026-12-01 (12) ("Impressão que está causando é que ele já está pressionado"; escolheu a variante B).
