@@ -1,6 +1,6 @@
 # O limite de 1 J e 1 Q da iniciativa (regra 9): design curto
 
-Origem: `docs/memoria/decisoes.md` 2026-12-01 (3) (a regra) e a resposta "Igual ao limite da mão" (como a mesa mostra). A medição que a
+Origem: `docs/memoria/decisoes.md` 2026-12-01 (3) (a regra) e (4) (como a mesa mostra: "Igual ao limite da mão"). A medição que a
 precede está em `docs/memoria/notas/medicao-especiais.md` (2026-11-30 (9)).
 
 ## Intenção
@@ -18,6 +18,9 @@ A medição mostrou que o efeito é pequeno: o corte acontece em cerca de 2% das
 3. O Selvagem, o K e o A não contam. O outro jogador não tem limite.
 4. **O limite da iniciativa vem antes do limite da mão (5.3)** (escolha minha). O J ou a Q cortados não ocupam vaga entre as 4
    especiais da mão. Uma carta que passa pelo limite da iniciativa ainda pode ser queimada pelo limite da mão.
+5. **A mão cheia** (é o que o código de medição já faz): com a mão já tendo 4 especiais, você recebe J, J. O 1º J conta para o limite da
+   iniciativa e é queimado pelo limite da mão; o 2º J é cortado pelo limite da iniciativa. Os dois vão ao cemitério, mas por motivos
+   diferentes: a faixa da queimada e a do corte aparecem, uma depois da outra. Nesse caso, nenhum J "fica".
 
 Exemplo: com a iniciativa, você recebe J, Q, J e 7, nessa ordem. O primeiro J e a Q vão para a mão; o segundo J vai ao cemitério; o 7
 espera o destino.
@@ -41,7 +44,9 @@ O mesmo tratamento do limite da mão (`HandLimitPenalty` com `BURN`):
   - Com duas cartas: "o J♠ e a Q♥ foram".
 - **Voo:** a carta sai da mão para o cemitério, como a queimada.
 - **Som:** o mesmo som da queimada.
-- **O que o oponente vê:** os dois veem a carta cortada, porque o cemitério é público, como na queimada.
+- **O que o oponente vê:** os dois veem a carta cortada, porque o cemitério é público, como na queimada. **Isso revela um pouco da sua
+  mão:** se o 2º J foi cortado, o oponente fica sabendo que você ficou com um J nesta rodada (na distribuição comum, ele só vê quantas
+  cartas você recebeu). É inerente à regra; a queimada do limite da mão já revela o mesmo tipo de coisa.
 
 ## Como fica no código
 
@@ -54,18 +59,35 @@ O mesmo tratamento do limite da mão (`HandLimitPenalty` com `BURN`):
 - **Versões:**
   - `RULES_VERSION` 9, com o digest novo em `RULES_DIGESTS`; as partidas de referência mudam e são revisadas antes do `-u`.
   - `STATE_SCHEMA` 9: um estado salvo da regra 8 não serve.
-  - `PROTOCOL_VERSION` 4: o cliente velho não conhece o evento, então a aba velha recarrega.
+  - `PROTOCOL_VERSION` 4, por segurança: não conferi como a web velha trata um evento que não conhece, e o `STATE_SCHEMA` já sobe
+    junto. A aba velha recarrega.
   - O deploy encerra as salas abertas e recarrega as abas velhas.
 - **Web:** `effects.ts` (o texto), `timeline.ts` (a faixa com voo), `table-motion.ts` (a saída da mão) e `sound.ts`.
-- **Tutorial (escolha minha):** uma dica nova, `iniciativa`, que aparece quando o corte é seu: "Quem tem a iniciativa fica com só 1 J e
-  1 Q das cartas recebidas no Equipar; o J ou a Q a mais vai para o cemitério."
-  - Se a semente do tutorial (`tutorial-381`) deixar de cumprir o critério com a regra nova, a procura escolhe outra, e o teste diz qual.
+- **Relógio:** nada muda. A folga do relógio (`stepAllowanceMs`) conta as cenas, os momentos e a cura, não as faixas; a queimada também
+  não ganha folga.
+- **Tutorial (escolha minha, opcional):** uma dica nova, `iniciativa`, que aparece quando o corte é seu: "Quem tem a iniciativa fica com
+  só 1 J e 1 Q das cartas recebidas no Equipar; o J ou a Q a mais vai para o cemitério." Ela soma um pouco de código; sem ela, a
+  faixa e o histórico já explicam o corte.
+  - A previsão da mão do tutorial (`tutorial-seed.ts`) passa a conhecer o corte, e o critério conta o corte como conta a queimada
+    (nenhum até o 2º Equipar).
 - **Simulador:**
   - O texto do evento em `play/text.ts` e a lista de `metrics.ts`.
   - O `medir-especiais.ts` troca a variante: em vez de "com o limite", passa a medir "sem o limite".
 - **Depois do código:**
   - `pnpm sim:dificil --recomecar` (a regra mudou) e `pnpm sim:calibrate`, os dois fora do `pnpm check`.
   - `CLAUDE.md` e a memória atualizados.
+
+## Impacto medido (antes do código)
+
+Medi rodando o motor com o limite ligado e desligado:
+
+- **Partidas de referência:** 5 das 11 mudam (`greedy-0`, `greedy-3`, `turtle-0`, `sem-escolha`, `sem-selvagens`). Na `greedy-3`, o
+  vencedor muda (de p1 para p2). Elas são regravadas com `record-golden`, e o `RULES_VERSION` 9 ganha o digest novo.
+- **Tutorial (`tutorial-381`):** o corte não acontece no 1º nem no 2º Equipar (você recebe A, K e depois J, Selvagem). A semente continua
+  a mesma; o tutorial que você conhece não muda no começo.
+- **E2E (`e2e2631-1`):** o corte não acontece no 1º nem no 2º Equipar. Os E2E que andam mais longe na partida (a rodada 5 do
+  `fluidez`, o J de nível 3 do `power`, os passos do `replay`) só se confirmam rodando o `pnpm e2e`; se um mudar, ele é ajustado à
+  partida nova.
 
 ## Fora do escopo
 
