@@ -6,7 +6,18 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
-## 2026-11-30 (15): merges e deploy autorizados
+## 2026-12-01 (1): branches mescladas ficam; auto-merge ligado; a chave `initiativeFaceCap` em aberto
+
+Ele escreveu: "eu tenho que decidir initiativeFaceCap mas não sei do que se trata. pode deixar as branches já mescladas. sim, ative o merge
+automático"
+
+**Leitura:** as branches já mescladas não são apagadas (sai da lista do que espera o autor). O auto-merge foi ligado no repositório
+(`allow_auto_merge`): um PR com auto-merge pedido entra sozinho quando o `check` e o `e2e` ficam verdes. **[I]** Isso não muda quem decide o
+merge: ligar o auto-merge num PR continua pedindo o "sim" dele (a regra de sempre; o 2026-11-30 (15) valeu só para aquela sessão). A chave
+`initiativeFaceCap` segue em aberto: foi explicada a ele nesta data (o que ela é: o limite de 1 J e 1 Q por Equipar para quem tem a
+iniciativa, só para medir, desligada, sem efeito em partida nenhuma), e a escolha (manter ou tirar do código) é dele.
+
+: merges e deploy autorizados
 
 Depois do merge do PR #23, ele escreveu: "autorizado todas as mesclagens e merges. por fim faça o deploy para encerrar esta sessão."
 

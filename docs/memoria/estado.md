@@ -10,7 +10,8 @@
   o Desfazer e o Recomeçar só com arte (`decisoes.md` 2026-11-30 (5) a (14)); a medição das especiais (`notas/medicao-especiais.md`; a chave
   `initiativeFaceCap` fora do `DEFAULT_CONFIG`, nenhuma variante escolhida, 2026-11-30 (9)). **Próximo passo:** nenhum trabalho pedido em aberto;
   ele testa no jogo. **No ar desde 2026-11-30** (o deploy feito nesta sessão, a pedido dele, `decisoes.md` 2026-11-30 (15)). **Com ele:** se a chave
-  `initiativeFaceCap` fica ou sai; a branch `feat/ajustes-2026-11-30` pode ser apagada.
+  `initiativeFaceCap` fica ou sai (explicada em 2026-12-01). As branches mescladas ficam; o auto-merge do repositório está ligado
+  (`decisoes.md` 2026-12-01 (1)).
 - **PR #22 mesclado** (`afca408`, squash): a regra 8 e o cadeado, mais o menu que fecha ao tocar fora.
 - **O que a regra 8 é** (`decisoes.md` 2026-11-30 (1) a (4); spec `docs/superpowers/specs/2026-11-30-carta-fica-design.md`; o diário
   2026-11-30):
@@ -47,10 +48,7 @@
 - **Aberta com o autor (tarefa 3):** retomar o treino depois de recarregar (a queda foi no iPhone, com deck de arte, no meio de uma partida
   longa contra o Difícil). Medido no Chromium (não reproduz o iOS): sem vazamento claro; o deck de arte soma ~70 a 80 MB ao processo da aba
   (o diário 2026-11-26 (1)). Sem resposta até aqui.
-- **O que espera o autor:** apagar as
-  branches mescladas (`feat/cura-historico-visitantes`, `feat/ci-salvos`, `feat/regras-4q-reflect`, `feat/sem-cordel-escuro`,
-  `feat/fim-faixa`, `feat/ajustes-2026-11-25`, `feat/abertura-sem-titulo`, `feat/niveis-identidade`, `feat/ajustes-2026-11-26`,
-  `docs/memoria-2026-11-27`, `feat/botoes-so-icone`, `docs/memoria-2026-11-29`, `feat/carta-fica` depois do merge) e, se quiser, as pastas de fotos
+- **O que espera o autor:** se quiser, apagar as pastas de fotos
   soltas `docs/superpowers/specs/2026-11-25-*`, `2026-11-26-*` e `2026-11-30-carta-fica-direcoes/` (não versionadas; a de 2026-11-30 tem
   os scripts `fotos.mjs` e `fotos-implementado.mjs` e a partida `fixture.json`, a golden `greedy-3` na regra 8).
 - **Menores adiados do plano** (o diário 2026-11-26 (1)): a dica do tutorial com dois parênteses seguidos ("…o escudo (Defesa) (ou
