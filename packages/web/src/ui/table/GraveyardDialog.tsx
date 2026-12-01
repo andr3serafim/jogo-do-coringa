@@ -51,7 +51,8 @@ export interface GraveyardDialogProps {
   onClose: () => void;
 }
 
-const BUTTON = 'min-h-11 border-2 border-tinta bg-papel px-4 py-1.5 text-left font-bold text-tinta';
+// O carimbo de papel em relevo, como os botões da mesa (decisoes.md 2026-12-01 (20)).
+const BUTTON = 'carimbo carimbo-papel min-h-11 px-4 py-1.5 text-left font-bold';
 
 export function GraveyardDialog({ mode, graveyard, options, blocked, rowCounts, rowLimit, onPick, onClose }: GraveyardDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);

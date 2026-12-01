@@ -6,7 +6,7 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
-## 2026-12-01 (12): a regra da iniciativa vale ao pôr o J ou a Q nos Bônus, 1 de cada por turno
+## 2026-12-01 (25): a regra da iniciativa vale ao pôr o J ou a Q nos Bônus, 1 de cada por turno
 
 Ele relatou: "Player com iniciativa conseguiu equipar 2+ J ou Q e a carta excedida não foi para o cemitério ao fim da rodada, ou seja, a regra
 initiativeFaceCap não entrou em vigor". E: "Essa regra deve valer para o jogo inteiro, do começo ao fim. A regra aplica no ato de equipar a
@@ -31,6 +31,162 @@ corte). Quem tem a iniciativa põe nos Bônus, em cada turno de Ataque, no máxi
 conta como Q); o segundo do mesmo tipo não é jogada permitida e fica na mão. Vale em todas as rodadas. O outro jogador não tem limite. O K, o A
 e os combos não mudam. **[I]** "Advisor, revisar integralmente e tornar essa regra funcional": o advisor revisa a spec, o plano e o código
 desta mudança; o merge e o deploy seguem pedindo o "sim" dele.
+## 2026-12-01 (24): o tema verde passa a ser o padrão e o rosa fica mais claro
+
+Com o print do Início rosa, ele escreveu: "deixe o tema verde padrão. deixe os menus do tema rosa mais claros e visualmente mais coerente."
+Depois de ver o resultado: "o botão do tema rosa ficou muito claro".
+
+**Leitura:** `menuThemeOf` e o contexto sem provedor dão o verde (antes, o rosa); quem já guardou `menuTheme` mantém a escolha. No rosa, o
+fundo clareia (do `#fcd3df` ao `#e594ab`) e as placas do Início deixam o preto: a luz branca em cima fica em 20% e desce para um rosa-vinho
+translúcido, com o pé e a sombra no mesmo tom (variáveis `--menu-placa`, `--menu-pe` e `--menu-sombra` no `menu.css`; o verde não muda).
+**[I]** "menus" lido como as placas do Início (o print); o tom exato do rosa segue aberto para ele ajustar.
+
+---
+
+## 2026-12-01 (23): o merge dos PRs #29, #30 e #31 e o deploy
+
+Ele escreveu: "faça o merge dos PRs" e, em seguida, "faça o deploy depois do merge".
+
+**Leitura:** os três PRs abertos entram na `main` por squash, cada um com o `check` e o `e2e` verdes (o #29, depois o #30, depois o #31, que
+leva os dois juntos), e depois a `main` vai ao ar com o `pnpm deploy:server`. Vale só para estes PRs e este deploy; a regra de sempre (merge
+e deploy só com o "sim" dele) segue.
+
+---
+
+## 2026-12-01 (22): o relevo das cartas de arte sem cortar o número
+
+Com o print de um 7 do Bestiário, ele escreveu: "o efeito na carta de bestiário e celestial comprometeu o numeral, a linha branca do topo.
+deixe o numeral com uma leve compra para não sumir na parte branca ou reduza a linha branca. o efeito no deck cordel está perfeito, não mexa."
+
+**Leitura:** só nas cartas de arte (as que têm o anel da arte), o fio branco do relevo de (19) fica fino e fraco (1 px a 35% em cima, 1 px a
+20% à esquerda), e o número e o naipe passam para a frente do relevo (nada do fio corre sobre eles). O Cordel segue exatamente como estava.
+**[I]** "leve compra" lido como "leve sombra": o número da arte já tinha o contorno e o halo de tinta, e o que o cobria era o fio.
+
+---
+
+## 2026-12-01 (21): o teto do JavaScript inicial sobe para 205 KB
+
+Com o emblema de (17), o JavaScript inicial passou 208 bytes do teto de 200 KB (com o PR do Roubo junto, uns 240). À pergunta, com as opções
+de subir o teto, de pôr o emblema num pedaço à parte ou de tirar a profundidade dele, ele escolheu "Subir o teto para 205 KB (Recomendado)".
+
+**Leitura:** o orçamento do JavaScript inicial (gzip), conferido pelo smoke da web no `pnpm check`, passa de 200 para 205 KB
+(`scripts/smoke.ts`, o `CLAUDE.md`). O resto segue: o bot, as cenas, a abertura, as telas preguiçosas e a arte dos decks fora do inicial.
+
+---
+
+## 2026-12-01 (20): o relevo no monte, no cemitério e nos totais das fileiras
+
+Com os prints do monte e da lápide, dos totais (o disco de ouro com as espadas e o 12; o escudo e o 0) e do cemitério aberto, ele escreveu:
+"aplique os efeitos no monte, cemitério, cemitério aberto, ícone de ataque e defesa, valores de ataque e defesa também."
+
+**Leitura:** os versos do monte ganham a luz em cima, o pé escuro, o fio de luz e uma sombra curta; a lápide do cemitério, o pé escuro por
+dentro e o afundar no toque (com movimento reduzido, só escurece); o diálogo do cemitério aberto, os botões em carimbo de papel; os ícones
+do total (a espada e o escudo), uma sombra dura embaixo, e o disco de ouro de quem lidera, os fios de luz por dentro; os totais e as contas
+do monte e do cemitério, uma sombra dura embaixo. **[I]** Nos números, só a sombra: nada de textura (spec da web §10.7).
+
+---
+
+## 2026-12-01 (19): as cartas com o relevo só na borda
+
+Ele pediu: "me mostre como fica uma carta com esse efeito de relevo dos botões para eu ver como fica". Mostradas as cartas de hoje, com o
+relevo cheio dos botões (a luz por cima da face desbotava o número e o naipe) e com o relevo só na borda (foto `carta-relevo-previa.jpg`,
+fora do git), ele escolheu "Só na borda".
+
+**Leitura:** toda carta do jogo (a mão, as fileiras, as zonas, o cemitério, a amostra do seletor de aparência; de papel ou de arte) ganha o
+fio de luz no alto e à esquerda, o pé que escurece um pouco e um fio escuro embaixo, por dentro da borda, sem mudar a cor da face. **[I]** A
+sombra de fora fica como estava: a da mão (o filtro) segue, e as da mesa não ganham sombra nova (o `box-shadow` da carta é do anel de ouro e
+do foco). As mini cartas do menu do Início não são cartas do jogo e ficam como estão.
+
+---
+
+## 2026-12-01 (18): o fundo texturizado reprovado
+
+Vistas as fotos de (17), ele escreveu: "background texturizado reprovado. desfaça e deixe como estava antes".
+
+**Leitura:** substitui a parte do fundo de (17): a camada do feltro em relevo (`.menu-relevo`) saiu, e o fundo do menu volta ao de antes (o
+degradê do tema, o grão, a vinheta e a moldura ou o trilho). O emblema com profundidade e as placas de (16) ficam.
+
+---
+
+## 2026-12-01 (17): o emblema e o fundo do Início com profundidade
+
+Vistas as placas sem borda, ele escreveu: "ok, pode aplicar. deixe a arte do coringa também com um aspecto de profundidade para ficar
+coerente. o background deixar mais texturizado com efeito 3d".
+
+**Leitura:** o emblema do Coringa (`Emblem.tsx`) ganha profundidade com a luz do alto, como os botões: o disco vira uma moeda (a espessura de
+tinta por baixo, deslocada 8 unidades), a face de papel clareia em cima e escurece na borda, com um fio de luz no alto; o chapéu e a gola
+levam a luz em cima e o pé escuro por cima da cor; os guizos e o rosto, um brilho. Os traçados do Coringa não mudam. O fundo do menu ganha o
+feltro em relevo: duas texturas geradas em SVG (a fibra fina e a ondulação larga, `feTurbulence` iluminado por `feDiffuseLighting`), em
+`soft-light` sobre a cor do tema, parado. Vale nos dois fundos (verde e rosa) e em todas as telas do menu. **[I]** A intensidade foi
+escolhida no navegador (a primeira, mais forte, parecia reboco e clareava o verde); a foto foi mostrada a ele depois de aplicada.
+
+---
+
+## 2026-12-01 (16): as placas do Início sem a borda de tinta nem a sombra de madeira
+
+Vistas as placas de (15), ele escreveu: "olhando melhor achei estranho essa borda marrom e preta". Mostradas três versões (1, o fio claro e a
+sombra escura; 2, sem borda e a sombra embaixo; 3, a borda e a sombra do feltro; foto `inicio-borda-variantes.png`), ele escolheu "2 - sem
+borda, sombra embaixo. efeito de sombra um pouco mais reduzido abaixo do botão para deixar mais discreto".
+
+**Leitura:** substitui a borda e a sombra de (15): a placa fica sem contorno, com a luz em cima, o pé escuro e os dois fios por dentro, e
+uma sombra curta (3 px) e discreta embaixo, em preto 20% (nada de tinta nem de madeira). No toque ela desce até a sombra.
+
+---
+
+## 2026-12-01 (15): os itens do menu do Início como placas em relevo
+
+Com o print do Início (o emblema e a lista Jogar online, Treinar, Partidas anteriores, Opções), ele perguntou: "da pra fazer algo em relação
+aos menus da home?". Mostradas a lista de hoje e três versões com o relevo (A, a placa do feltro; B, o carimbo de papel; C, o carimbo de
+tinta; foto `inicio-menu-variantes.jpg`, fora do git), ele escolheu "A · placa do feltro (Recomendado)".
+
+**Leitura:** cada item da lista do Início (`.menu-item`) vira uma placa: a borda de tinta, a luz em cima e o pé escuro em transparência (a
+placa toma a cor do fundo, verde ou rosa), o fio de luz por dentro e a sombra de madeira dos carimbos, com 12 px entre as placas no lugar do
+traço que separava as linhas. O realce do mouse e do foco fica por cima da placa; no toque ela afunda como os carimbos (com movimento
+reduzido, só escurece). As mini cartas, o selo do Treinar e a seta seguem iguais.
+
+---
+
+## 2026-12-01 (14): o relevo também nos controles que tinham ficado de fora
+
+À pergunta "Ponho relevo também nos ícones do alto, nas escolhas e chaves do menu e no cemitério?", ele respondeu: "sim, em todos. em anexo
+segue botões que não foram aplicados." (os prints: as escolhas de Deck e de Coringa do menu da partida e o "Fechar" do histórico).
+
+**Leitura:** o relevo de (13) vale também para: as escolhas de deck, de Coringa e da vida inicial (`LookChoice`, `HpChoice`), cada opção o
+carimbo de papel, e a marcada **afundada em tinta** (deslocada pela sombra, com a sombra por dentro da borda de cima); as chaves do menu (Som,
+Reduzir animações), a linha inteira como carimbo de papel; os ícones do alto do campo (o histórico e o menu) e o "Fechar" do histórico, o
+carimbo de tinta com o ícone em papel (estão no fundo escuro); a lápide do cemitério, que já era uma laje em degradê, ganha o fio de luz por
+dentro da borda de cima. **[I]** As opções do Início (`.menu-opcao`) ganham o mesmo relevo e a mesma marcada afundada, para o mesmo controle
+não ter dois desenhos.
+
+---
+
+## 2026-12-01 (13): o relevo em todos os botões da partida
+
+Visto o relevo nos botões de tinta, ele escreveu: "visão padronizar e evitar bagunça visual, aplicar efeito de relevo em todos os botões in
+game mantendo a paleta de cores."
+
+**Leitura:** o relevo de (12) sai da tinta e vai para a base de todo carimbo (`.carimbo`): a face clareia em cima, escurece um pouco no pé, com
+o fio de luz por dentro da borda de cima e uma sombra fina na de baixo, e a sombra de madeira de sempre; cada botão segue na sua cor (papel,
+ouro, vermelho, tinta). Vale para os botões da barra e dos painéis (as jogadas, o Atacar, o Confirmar, os destinos do Equipar, o Desfazer, o
+Recomeçar, o Cancelar, o Passar), para os do menu da partida (Resumo das regras, Desistir, Sair, Fechar) e para o `Button` de fora do menu
+(o fim da partida, a dica do tutorial). **[I]** Como o menu do Início usa o mesmo carimbo, ele também ganha o relevo (separar daria dois
+desenhos para o mesmo botão). Ficaram de fora, por serem outro tipo de controle: os ícones do alto do campo (o histórico e o menu), as
+escolhas de deck e de Coringa e as chaves (Som, Reduzir animações) do menu, e o botão do cemitério.
+
+---
+
+## 2026-12-01 (12): os botões de tinta em relevo
+
+Com o print do J na mão e o botão de tinta "J ^^" na barra, ele escreveu: "Revisar visual dos botões. Impressão que está causando é que ele já
+está pressionado."
+
+Mostradas as quatro versões lado a lado (a atual; A, a borda de ouro; B, o relevo com a luz em cima; C, o contorno de papel; foto em
+`docs/superpowers/specs/2026-12-01-ajustes-icones-fotos/botoes-tinta-variantes.jpg`, fora do git), ele escolheu "B · relevo (Recomendado)".
+
+**Leitura:** todo botão de tinta (`.carimbo-tinta`: as jogadas da carta, o Reflect, o Anular, a Devastação, o Ressuscitar) ganha a face que
+clareia em cima (a tinta com 28% de papel no alto, a tinta pura a partir de 75% da altura) e um fio de luz de 2 px na borda de cima, por
+dentro; a sombra de madeira fica. A cor da família segue (a tinta, decisoes.md 2026-11-28 (5)); o ouro segue só do Confirmar e da escolha.
+**[I]** No toque, o relevo some junto com a sombra (o carimbo afunda), e o foco segue com o contorno de ouro de sempre.
 
 ---
 

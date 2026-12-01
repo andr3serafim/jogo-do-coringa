@@ -26,7 +26,7 @@ export function HistoryButton({ panelId, open, count, onToggle, buttonRef }: His
       aria-controls={panelId}
       aria-label={historyButtonName(count)}
       onClick={onToggle}
-      className="relative grid size-11 place-items-center border-2 border-papel/60 bg-transparent"
+      className="carimbo carimbo-tinta grid size-11 place-items-center"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="size-5">
         <path d="M4 7h16M4 12h16M4 17h10" className="stroke-papel" strokeWidth="2.4" strokeLinecap="round" fill="none" />
@@ -129,7 +129,7 @@ export function HistoryPanel({ id, open, onClose, lines, baseSeq, footer }: Hist
             aria-label="Fechar o histórico"
             tabIndex={open ? 0 : -1}
             onClick={onClose}
-            className="min-h-11 border-2 border-papel/60 bg-transparent px-4 font-bold text-papel"
+            className="carimbo carimbo-tinta min-h-11 px-4 font-bold"
           >
             Fechar
           </button>

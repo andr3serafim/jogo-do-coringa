@@ -19,7 +19,7 @@ export const DEFAULT_CONFIG: RulesConfig = {
   stealBuffed: true,
   // A carta do Ataque fica contra a Defesa vazia (regra 8, decisoes.md 2026-11-30 (1)).
   keepAttackOnEmptyDefense: true,
-  // Quem tem a iniciativa põe 1 J e 1 Q por turno nos Bônus (regra 10, decisoes.md 2026-12-01 (12)). Substitui no padrão o corte ao
+  // Quem tem a iniciativa põe 1 J e 1 Q por turno nos Bônus (regra 10, decisoes.md 2026-12-01 (25)). Substitui no padrão o corte ao
   // receber da regra 9 (`initiativeFaceCap`), que fica no motor só para os replays gravados nela.
   initiativeBuffCap: true,
 };

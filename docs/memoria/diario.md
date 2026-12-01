@@ -5,9 +5,9 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 
 ---
 
-## 2026-12-01 (5): regra 10, a iniciativa põe 1 J e 1 Q por turno nos Bônus
+## 2026-12-01 (7): regra 10, a iniciativa põe 1 J e 1 Q por turno nos Bônus
 
-- **Pedido e decisão:** `decisoes.md` 2026-12-01 (12). Branch `fix/iniciativa-no-bonus`, saída da `main` em `88258ec`.
+- **Pedido e decisão:** `decisoes.md` 2026-12-01 (25). Branch `fix/iniciativa-no-bonus`, saída da `main` em `88258ec`.
 - **Causa:** a regra 9 cortava o 2º J/Q **ao receber** no Equipar; nada limitava pôr o J ou a Q nos Bônus no turno (`mainOptions` só olhava
   o `buffLimit`). Um J guardado de rodadas anteriores entrava junto com outro. Nas partidas de referência da regra 9 havia 2 turnos com 2 J/Q
   da iniciativa; nas regravadas, nenhum (conferido rodando os replays).
@@ -29,6 +29,73 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 - **Ruling:** o caso "J destruído no mesmo turno" não acontece (contra K jogado, a Armadilha só mira a Guarda; contra o ataque, o turno fecha).
 - **Para ele:** o Sacrifício com um 2º J segue permitido depois de pôr um J (combo não conta); o Selvagem que sobrou depois do J ainda entra
   como Q ou como A.
+## 2026-12-01 (6): o merge dos PRs #29, #30 e #31 e o deploy
+
+- **Pedido:** `decisoes.md` 2026-12-01 (23).
+- **Feito:** o #29 por squash (`1d23521`); o #30 atualizado com a `main` (conflito só na memória, juntando as entradas (3) e (4)), merge
+  automático; o #31 com a branch do #30 juntada antes (conflitos na memória) e, depois do squash do #30, de novo com a `main` (a versão do
+  #31 dos três arquivos de memória já continha tudo: `--ours`), merge automático em `698ee01`. Deploy (`pnpm deploy:server`) de um worktree
+  novo em `D:/andr3/jc-deploy` (`pnpm install --frozen-lockfile`, 6 s): o `/api/health` responde `698ee01`, versão do Worker
+  `53262e38-410a-48c6-a063-967bbf04b0f5`.
+- **Armadilhas:** (1) **outra sessão trabalhava na mesma pasta** (`D:/andr3/jogo-coringa`): trocou o branch para `fix/iniciativa-no-bonus`
+  (a regra 10) e deixou specs editadas sem commit; o `git switch main` foi barrado por elas. Nada foi guardado nem descartado; o deploy e esta
+  memória saíram do worktree à parte. (2) A outra sessão também commitou na `feat/botao-tinta-relevo` (`0d39d9d`: o tema verde como padrão e
+  o rosa mais claro, `decisoes.md` (24)), e o commit foi ao ar junto com o #31. (3) O `gh pr merge --auto` não avisa: a espera foi com um
+  laço do `gh pr view` a cada 90 s.
+
+## 2026-12-01 (5): os botões de tinta em relevo
+
+- **Pedido e decisão:** `decisoes.md` 2026-12-01 (12) ("Impressão que está causando é que ele já está pressionado"; escolheu a variante B).
+  Branch `feat/botao-tinta-relevo`, saída da `main` em `8d298de` (a (3) está no PR #29 e a (4) no PR #30, cada uma na sua branch).
+- **Causa:** a face de tinta com a borda de tinta, sobre a barra escura: o botão perdia o contorno, e só a sombra de madeira (embaixo e à
+  direita) ficava à vista, lida como a beira de um buraco.
+- **Feito:** `styles.css`, a regra `.carimbo.carimbo-tinta` logo depois do `.carimbo-grande`: o grão por cima de um degradê (a tinta com 28% de
+  papel no alto, a tinta pura a partir de 75%) e o fio de luz de 2 px por dentro da borda de cima, junto da sombra de madeira. Fica antes do
+  `:active` (especificidade maior: no toque o relevo some com a sombra) e do `:focus-visible` (mesma especificidade, depois: o anel de foco
+  vale). As variantes foram comparadas no navegador com CSS injetado (fotos fora do git em
+  `docs/superpowers/specs/2026-12-01-ajustes-icones-fotos/`: `botoes-tinta-variantes.jpg` e `botoes-tinta-relevo-mesa.jpg`).
+- **Depois, o relevo em todos (`decisoes.md` 2026-12-01 (13)):** a regra da tinta virou a base do `.carimbo`, com variáveis
+  (`--carimbo-luz`: a face com 22% de branco; `--carimbo-fundo`: a face com 12% de tinta; `--carimbo-brilho`: o fio de luz;
+  `--carimbo-relevo`: o degradê luz → face a 75% → fundo) e uma sombra fina por dentro da borda de baixo. A tinta troca a luz e o brilho pelo
+  papel (a variante B aprovada). O `.carimbo-grande` põe o grão por cima do `--carimbo-relevo`. O `Button` de `ui/parts.tsx` fora do menu
+  (o fim da partida, a dica do tutorial) e as ações do `GameMenu` passaram a ser carimbo (a cor pelo tom, nunca por `bg-*`, que o degradê
+  cobriria; o perigo com `border-vermelho text-vermelho`). O menu do Início usa o mesmo carimbo e ganha o relevo junto. De fora: os ícones do
+  alto do campo, as escolhas e as chaves do menu, o botão do cemitério. Fotos no navegador: a barra da mesa (tinta, papel, vermelho), o
+  Equipar (papel e ouro) e o menu da partida. UI: 1710 verdes.
+- **Por fim, os controles que tinham ficado de fora (`decisoes.md` 2026-12-01 (14)):** `.carimbo[data-marcada]` no `styles.css` (a opção
+  marcada afundada: a tinta, deslocada pela sombra, o degradê escuro em cima e a sombra por dentro); `LookChoice` e `HpChoice` fora do Início
+  com `carimbo carimbo-papel` e o `data-marcada` em toda opção marcada (antes só no Início); a `Switch` de `ui/parts.tsx` como carimbo de
+  papel; o `MenuButton` (tinta → `carimbo-papel`, papel → `carimbo-tinta`), o `HistoryButton` e o "Fechar" do histórico como `carimbo-tinta`;
+  a `.lapide` com o fio de luz; a `.menu-opcao` do `menu.css` com o relevo e a marcada afundada. Fotos (fora do git):
+  `menu-partida-relevo.jpg` e `mesa-icones-relevo.jpg`. UI: 1710 verdes.
+- **E o Início (`decisoes.md` 2026-12-01 (15)):** `.menu-item` no `menu.css` com a placa (`--menu-placa`: o degradê branco 12% → preto 22%
+  em transparência), a borda de tinta de 3 px, os dois fios por dentro e a sombra de madeira de 4 px; `.menu-lista` com `gap: 12px`; o realce
+  do hover e do foco vai por cima da placa; o `:active` afunda (com `data-movimento-reduzido`, só o `brightness`). Fotos (fora do git):
+  `inicio-menu-variantes.jpg`, `inicio-placa-verde.jpg` e `inicio-placa-rosa.jpg`.
+- **Depois, no Início (`decisoes.md` 2026-12-01 (16) e (17)):** a `.menu-item` sem borda e com a sombra `0 3px 0` preto 20% (o `:active`
+  desce 3 px e tira a sombra); o `Emblem.tsx` com três degradês de ids fixos (`emblema-face`, `emblema-luz`, `emblema-brilho`; o emblema só
+  aparece no Início), o disco de espessura (cy 158) e os brilhos; a `.menu-relevo` nova no `menu.css` (entre o grão e a vinheta, no
+  `MenuScreen.tsx`): dois SVG embutidos (`feTurbulence` 0,16 / 3 oitavas / `surfaceScale` 1,1 em 200 px; 0,01 / 2 / 5 em 640 px), luz a
+  235° e 30° de elevação (o plano fica em cinza médio, neutro no `soft-light`), opacidade 0,6. **Reprovada por ele e desfeita** (`decisoes.md` 2026-12-01 (18)): a `.menu-relevo` saiu do `menu.css` e do
+  `MenuScreen.tsx`, o fundo voltou ao de antes. Fotos (fora do git): `inicio-relevo-verde.jpg`,
+  `inicio-relevo-rosa.jpg`, `emblema-profundidade.jpg`.
+- **E as cartas (`decisoes.md` 2026-12-01 (19)):** `[data-card-id]::after` no `styles.css` (só CSS, nada no JavaScript inicial): o degradê
+  transparente → preto 12% no último quarto e três fios por dentro (branco 90% em cima, branco 50% à esquerda, preto 20% embaixo). Fica fora
+  do `box-shadow` da carta (o `anel-ouro` e o foco) e do filtro da mão. Conferido no navegador com o Cordel e com o Bestiário (a fileira de
+  arte) e na mão; o fantasma do arrasto não tem `data-card-id` e fica sem. Foto (fora do git): `cartas-relevo-borda.jpg`.
+- **O monte, o cemitério e os totais (`decisoes.md` 2026-12-01 (20)):** só CSS no `styles.css` (o `[data-monte-verso]` com o degradê
+  por cima das listras, o fio de luz e a sombra `0 2px 0`; a `.lapide` com o pé escuro e o `:has(> button:active)` que afunda; o
+  `.lider-total` com os dois fios por dentro; `span:has(> [data-total]) > span > svg` com o `drop-shadow` duro; o `text-shadow: 0 2px 0` no
+  `.total-fileira` e nas contas `[data-monte] [data-numero]` e `[data-lapide] [data-numero]`) e o `BUTTON` do `GraveyardDialog.tsx` como
+  `carimbo carimbo-papel`. Fotos (fora do git): `mesa-monte-totais-relevo.jpg`, `cemiterio-aberto-relevo.jpg`.
+- **As cartas de arte (`decisoes.md` 2026-12-01 (22)):** `[data-card-id]:has([data-anel-arte])::after` com os fios fracos, e o `[data-valor]`
+  e o `[data-valor] ~ svg` (o naipe) com `z-index: 1` (o `::after` pintava por cima deles). Conferido com o Bestiário na mão; o Cordel com o
+  fio de antes. Foto (fora do git): `cartas-arte-relevo.jpg`.
+- **O teto (`decisoes.md` 2026-12-01 (21)):** o push de `7d75aab` foi barrado pelo smoke: o emblema de (17) levou o inicial a 205 008 bytes
+  gzip (208 acima de 200 KB). O teto subiu para 205 KB (`BUDGET_BYTES` no `scripts/smoke.ts`, o `CLAUDE.md` e dois comentários que citavam
+  os 200). Folga agora: ~5 KB.
+- **Conferido:** no treino `flick` (rodada 3, o A escolhido), os dois ROUBAR com o `box-shadow` e o degradê novos, ao lado do Cancelar e do
+  Atacar. Só CSS: nada no JavaScript inicial.
 
 ---
 

@@ -1,6 +1,6 @@
 // O limite da iniciativa (regra 9, decisoes.md 2026-12-01 (3) a (5)): quem tem a iniciativa fica com no máximo 1 J e 1 Q das cartas de
 // cada Equipar; o segundo J (ou a segunda Q) da mesma rodada vai ao cemitério, com o evento `InitiativeCapPenalty`. O Selvagem não conta.
-// A chave `initiativeFaceCap` saiu do `DEFAULT_CONFIG` com a regra 10 (decisoes.md 2026-12-01 (12)) e só roda nos replays gravados na regra 9.
+// A chave `initiativeFaceCap` saiu do `DEFAULT_CONFIG` com a regra 10 (decisoes.md 2026-12-01 (25)) e só roda nos replays gravados na regra 9.
 import { describe, expect, it } from 'vitest';
 import type { Card, GameEvent, GameState, PlayerId } from '../src/types.ts';
 import { viewEvents } from '../src/view.ts';

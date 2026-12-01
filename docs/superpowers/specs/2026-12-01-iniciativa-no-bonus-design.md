@@ -1,6 +1,6 @@
 # A iniciativa põe 1 J e 1 Q por turno nos Bônus (regra 10): design curto
 
-Origem: `docs/memoria/decisoes.md` 2026-12-01 (12). Substitui a regra 9 (`2026-12-01-limite-iniciativa-design.md`: o corte ao receber as
+Origem: `docs/memoria/decisoes.md` 2026-12-01 (25). Substitui a regra 9 (`2026-12-01-limite-iniciativa-design.md`: o corte ao receber as
 cartas no Equipar), que leu "Equipar" como o nome da rodada. O autor quis o ato de pôr o J ou a Q na mesa.
 
 ## A regra (o que o jogo faz)

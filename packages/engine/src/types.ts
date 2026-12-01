@@ -80,7 +80,7 @@ export interface RulesConfig {
    */
   initiativeFaceCap?: boolean;
   /**
-   * O limite da iniciativa ao pôr nos Bônus (regra 10, decisoes.md 2026-12-01 (12), que substitui a regra 9 no padrão): no turno de Ataque,
+   * O limite da iniciativa ao pôr nos Bônus (regra 10, decisoes.md 2026-12-01 (25), que substitui a regra 9 no padrão): no turno de Ataque,
    * quem tem a iniciativa põe nos Bônus no máximo 1 J e 1 Q (o Selvagem conta pelo papel); o segundo do mesmo papel não é jogada
    * (`INITIATIVE_LIMIT`) e fica na mão. Os combos não contam. Ligada no `DEFAULT_CONFIG`; sem a chave (replays de antes), sem o limite.
    */

@@ -6,28 +6,33 @@
 
 ## Agora
 
-- **Em curso (2026-12-01): a regra da iniciativa ao pôr o J ou a Q nos Bônus** (`decisoes.md` 2026-12-01 (12)), na branch
-  `fix/iniciativa-no-bonus` (saiu da `main` `88258ec`). Quem tem a iniciativa põe no máximo 1 J e 1 Q por turno de Ataque (o Selvagem
+- **Em curso (2026-12-01): a regra da iniciativa ao pôr o J ou a Q nos Bônus** (`decisoes.md` 2026-12-01 (25)), na branch
+  `fix/iniciativa-no-bonus` (saiu da `main` `88258ec`; a `main` `84a93cc`, com os PRs #29 a #32, foi mesclada nela). Quem tem a iniciativa põe no máximo 1 J e 1 Q por turno de Ataque (o Selvagem
   conta); o 2º fica na mão; o corte ao receber (5.3a, regra 9) sai. Spec `docs/superpowers/specs/2026-12-01-iniciativa-no-bonus-design.md`
   (revisada pelo advisor); código no commit `11a6cbf` (motor, versões 10/10/5, partidas de referência, servidor, web, tutorial, regras),
-  diário 2026-12-01 (5). **Próximo passo:** `pnpm check` completo; `pnpm sim:dificil --recomecar` (se reprovar, **parar e perguntar a
-  ele**) e `pnpm sim:calibrate`; revisão final do advisor; push e PR (o merge e o deploy pedem o "sim" dele). O PR #31
-  (`feat/botao-tinta-relevo`) segue à parte.
-- **Em curso (2026-12-01): o merge dos PRs, pedido por ele ("faça o merge dos PRs").** O #29 (`fix/scroll-marcas`, a barra de rolagem
-  que piscava no PC; o diário 2026-12-01 (3)) entrou na `main` em `1d23521`. Esta branch, `feat/roubo-na-mesa` (PR #30: o alvo do Roubo
-  tocado na mesa; `decisoes.md` 2026-12-01 (11), o diário 2026-12-01 (4)), foi atualizada com a `main` e entra em seguida; depois o #31
-  (`feat/botao-tinta-relevo`). **Próximo passo:** CI verde e merge do #30, depois atualizar e mesclar o #31. **Armadilha:** os PRs escrevem
-  no topo do `estado.md`, do `diario.md` e do `decisoes.md`; quem entra depois junta as entradas.
+  diário 2026-12-01 (7). **Próximo passo:** `pnpm check` completo; `pnpm sim:dificil --recomecar` (se reprovar, **parar e perguntar a
+  ele**) e `pnpm sim:calibrate`; revisão final do advisor; push e PR (o merge e o deploy pedem o "sim" dele). **Armadilha:** a `main` já usou as decisões
+  (12) a (24) de 2026-12-01; a desta regra é a (25).
+- **Bloco fechado (2026-12-01): os PRs #29, #30 e #31 na `main` e no ar** (pedidos por ele, `decisoes.md` 2026-12-01 (23)). Todos por squash,
+  com `check` e `e2e` verdes: o #29 (`1d23521`, a barra de rolagem que piscava no PC), o #30 (o alvo do Roubo tocado na mesa;
+  `decisoes.md` (11)) e o #31 (`698ee01`: o relevo nos botões, nos controles, no Início, nas cartas, no monte, no cemitério e nos totais,
+  o emblema com profundidade, o teto do JS inicial em 205 KB; `decisoes.md` (12) a (22); **e, junto, o commit de outra sessão na mesma
+  branch: o tema verde como padrão do menu e o rosa mais claro, `decisoes.md` (24), que ele ainda não viu no navegador**). Deploy feito
+  nesta sessão, a pedido dele, de um worktree à parte (`D:/andr3/jc-deploy`, a `main` em `698ee01`): o `/api/health` responde `698ee01`.
+  Sem mudança de `RULES_VERSION`, `STATE_SCHEMA` nem `PROTOCOL_VERSION`. **Em curso noutra sessão:** a regra 10 (`fix/iniciativa-no-bonus`,
+  em `D:/andr3/jogo-coringa`, com specs editadas e sem commit); não mexer lá. **Para ele:** confirmar no PC que a barra não pisca mais num
+  combate de verdade (o #29 foi provado com o estado forçado); conferir o tom do rosa (a (24)). O worktree `D:/andr3/jc-deploy` pode ser
+  apagado (`git worktree remove D:/andr3/jc-deploy`) depois que esta memória entrar.
 - **Bloco fechado (2026-12-01): as figuras na `main` e no ar.** O PR #27 (`99da6d1`, squash, `check` e `e2e` verdes, merge pedido por ele,
   `decisoes.md` 2026-12-01 (9)): o "+" vermelho no K da Guarda, o "^^" verde fino nos bônus, o ROUBAR com as espadas de prata e o escudo azul,
   e o espelho triangular da cena no Reflect (botão, marca, zona e Anular) (`decisoes.md` 2026-12-01 (8); o diário 2026-12-01 (2)). **Deploy
   feito nesta sessão, a pedido dele** (`decisoes.md` 2026-12-01 (10)): no ar `99da6d1`, com a regra 9 junto (as salas abertas foram encerradas
   e as abas velhas recarregam). **Próximo passo:** nenhum trabalho pedido em aberto; ele começa outra task numa sessão nova. Fotos (página de
-  rascunho, não a mesa) em `docs/superpowers/specs/2026-12-01-ajustes-icones-fotos/` (fora do git). **Para ele:** a folga do JavaScript
-  inicial é de 36 bytes (a próxima mudança no pacote inicial bate no teto); a zona "Reflect ativo" mostra dois triângulos (o do título e o
+  rascunho, não a mesa) em `docs/superpowers/specs/2026-12-01-ajustes-icones-fotos/` (fora do git). **Para ele:** o teto do JavaScript
+  inicial subiu para 205 KB (`decisoes.md` 2026-12-01 (21), no PR #31); a zona "Reflect ativo" mostra dois triângulos (o do título e o
   espelho pequeno do `MirrorMark`). As branches mescladas ficam; o auto-merge do repositório está ligado e a `main` exige `check` e `e2e`
   verdes (2026-12-01 (1) e (2)); o `e2e` da CI às vezes cai ao instalar o Chromium (servidores do Ubuntu sem resposta): rodar o job de novo.
-- **Regra 9 na `main` e no ar** (PR #26, `7cd95f7`): quem tem a iniciativa fica com 1 J e 1 Q por Equipar (`decisoes.md` 2026-12-01 (3) a
+- **Regra 9 na `main` e no ar, substituída pela regra 10 nesta branch** (PR #26, `7cd95f7`): quem tem a iniciativa fica com 1 J e 1 Q por Equipar (`decisoes.md` 2026-12-01 (3) a
   (7)); `RULES_VERSION` 9, `STATE_SCHEMA` 9, `PROTOCOL_VERSION` 4.
 - **PR #22 mesclado** (`afca408`, squash): a regra 8 e o cadeado, mais o menu que fecha ao tocar fora.
 - **O que a regra 8 é** (`decisoes.md` 2026-11-30 (1) a (4); spec `docs/superpowers/specs/2026-11-30-carta-fica-design.md`; o diário
@@ -74,8 +79,8 @@
 
 ## No ar e na `main`
 
-- **No ar** em `https://jogodocoringa.com.br`: `99da6d1` (o `/api/health` em 2026-12-01, depois do deploy; versão do Worker
-  `401804ce-b51a-4ad5-9f56-897c97c85d68`): tudo até o PR #27, com a regra 9, o `RULES_VERSION` 9, o `STATE_SCHEMA` 9 e o `PROTOCOL_VERSION` 4.
+- **No ar** em `https://jogodocoringa.com.br`: `698ee01` (o `/api/health` em 2026-12-01, depois do deploy; versão do Worker
+  `53262e38-410a-48c6-a063-967bbf04b0f5`): tudo até o PR #31, com a regra 9, o `RULES_VERSION` 9, o `STATE_SCHEMA` 9 e o `PROTOCOL_VERSION` 4.
   A `main` e o ar estão iguais (fora a memória).
 
 ## Pendências abertas (fora deste bloco)
@@ -121,7 +126,7 @@
   dica do tutorial é a faixa sobre o placar (nos campos, corta a sua Defesa); a escolhida na frente (`SELECTED_FRONT`).
 - **Níveis do treino (2026-11-25 (3)):** o nome acessível segue "nível + linha"; o medalhão é `aria-hidden`, com `data-humor` (feliz, sério,
   bravo); a cor sai do `data-nivel` no `menu.css` (`--nivel-cor`, `--nivel-claro`).
-- O JavaScript inicial ≤ 200 KB (o smoke).
+- O JavaScript inicial ≤ 205 KB (o smoke; eram 200 até `decisoes.md` 2026-12-01 (21)).
 - **Regra 8 (2026-11-30):** a chave `keepAttackOnEmptyDefense` no `DEFAULT_CONFIG` (sem ela, a regra de antes: as fixtures do E2E e os replays
   velhos dependem disso); o `NO_ATTACK` sai sempre; o cadeado (`KeptLock`) fora do botão da carta, com `data-sem-pulo`, e zerado no `resync`.
 - **Jogadas e alvos só com arte (2026-11-30 (5) a (8)):** a lista "Jogadas", os alvos (Roubo, Armadilha, Sacrifício), o Desfazer e o Recomeçar

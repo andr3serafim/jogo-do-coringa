@@ -71,13 +71,15 @@ export function Panel({ children, label }: { children: ReactNode; label?: string
   );
 }
 
+// Fora do menu (o menu da partida, o fim, a dica do tutorial) o botão também é o carimbo em relevo, como os da mesa (decisoes.md 2026-12-01
+// (13)): a cor vem do tom do carimbo (`--carimbo-face`), nunca de um `bg-*`, que o degradê do relevo cobriria.
 const BUTTON_BASE =
-  'min-h-11 border-4 px-5 py-2 font-madeira text-lg uppercase tracking-wide disabled:cursor-wait disabled:opacity-60';
+  'carimbo carimbo-grande min-h-11 px-5 py-2 font-madeira text-lg uppercase tracking-wide disabled:cursor-wait disabled:opacity-60';
 /** `danger`: a ação sem volta (apagar partidas), no vermelho do Desistir do menu. */
 const BUTTON_TONES = {
-  primary: 'border-tinta bg-ouro text-tinta',
-  secondary: 'border-tinta bg-papel text-tinta',
-  danger: 'border-vermelho bg-papel text-vermelho',
+  primary: 'carimbo-ouro',
+  secondary: 'carimbo-papel',
+  danger: 'carimbo-papel border-vermelho text-vermelho',
 } as const;
 
 export function Button({
@@ -166,7 +168,7 @@ export function Switch({ label, checked, onChange, disabled = false, hint }: Swi
   const hintId = useId();
   if (inMenu) return <MenuSwitch label={label} checked={checked} onChange={onChange} disabled={disabled} hint={hint} />;
   return (
-    <label className="flex min-h-11 items-center justify-between gap-3 border-2 border-tinta px-3 py-1.5 font-bold">
+    <label className="carimbo carimbo-papel flex min-h-11 items-center justify-between gap-3 px-3 py-1.5 font-bold">
       <span className="flex min-w-0 flex-col">
         <span id={labelId}>{label}</span>
         {hint ? (

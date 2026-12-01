@@ -1,4 +1,4 @@
-// O limite da iniciativa ao pôr nos Bônus (regra 10, decisoes.md 2026-12-01 (12)): no turno de Ataque, quem tem a iniciativa põe no máximo
+// O limite da iniciativa ao pôr nos Bônus (regra 10, decisoes.md 2026-12-01 (25)): no turno de Ataque, quem tem a iniciativa põe no máximo
 // 1 J e 1 Q nos Bônus (o Selvagem conta pelo papel); o segundo do mesmo papel não é jogada e fica na mão. Quem não tem a iniciativa não tem
 // limite; os combos não contam. A chave `initiativeBuffCap` está no `DEFAULT_CONFIG`; uma config gravada sem ela roda sem o limite.
 import { describe, expect, it } from 'vitest';

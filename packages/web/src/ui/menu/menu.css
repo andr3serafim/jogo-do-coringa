@@ -9,6 +9,9 @@
   --menu-texto-2: color-mix(in oklab, var(--color-papel) 80%, transparent);
   --menu-linha: color-mix(in oklab, var(--color-papel) 20%, transparent);
   --menu-realce: color-mix(in oklab, white 7%, transparent);
+  --menu-placa: linear-gradient(180deg, color-mix(in oklab, white 12%, transparent), color-mix(in oklab, black 22%, transparent));
+  --menu-pe: color-mix(in oklab, black 22%, transparent);
+  --menu-sombra: color-mix(in oklab, black 20%, transparent);
   position: relative;
   isolation: isolate;
   min-height: 100dvh;
@@ -21,12 +24,17 @@
   --menu-texto: var(--color-tinta);
   --menu-texto-2: color-mix(in oklab, var(--color-tinta) 76%, transparent);
   --menu-linha: color-mix(in oklab, var(--color-tinta) 20%, transparent);
-  --menu-realce: color-mix(in oklab, white 28%, transparent);
-  background-color: var(--color-capa-voce);
+  --menu-realce: color-mix(in oklab, white 22%, transparent);
+  /* As placas do rosa são de papel claro sobre o fundo (nada de preto por cima, que turvava o rosa): a luz em cima, o pé num rosa-vinho
+     translúcido e a sombra no mesmo tom. */
+  --menu-placa: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(140 40 75 / 0.14));
+  --menu-pe: rgb(140 40 75 / 0.24);
+  --menu-sombra: rgb(140 40 75 / 0.26);
+  background-color: #eda4b9;
 }
 
 .menu[data-tema='pink'] .menu-fundo {
-  background: radial-gradient(110% 70% at 50% 28%, #f6b6c8 0%, var(--color-capa-voce) 48%, #d9849e 100%);
+  background: radial-gradient(110% 70% at 50% 28%, #fcd3df 0%, #f0abbf 50%, #e594ab 100%);
 }
 
 .menu[data-tema='green'] {
@@ -59,7 +67,7 @@
 }
 
 .menu[data-tema='pink'] .menu-vinheta {
-  background: radial-gradient(120% 85% at 50% 40%, transparent 62%, rgb(110 30 55 / 0.18) 100%);
+  background: radial-gradient(120% 85% at 50% 40%, transparent 66%, rgb(140 40 75 / 0.12) 100%);
 }
 
 /* Rosa: a moldura dupla da capa de folheto, com os losangos nos cantos. */
@@ -206,10 +214,13 @@
 }
 
 /* A lista do Início: a linha inteira é o link; a mini carta respira, sobe e inclina (o ponteiro escreve a inclinação no
-   `[data-inclina]`, como a mão do jogo). */
+   `[data-inclina]`, como a mão do jogo). Cada item é a placa do feltro em relevo (decisoes.md 2026-12-01 (15) e (16)): sem contorno, a luz
+   em cima e o pé escuro em transparência (a placa toma a cor do fundo, verde ou rosa), o fio de luz por dentro e uma sombra curta e discreta
+   embaixo, também em transparência (nada de tinta nem de madeira); no toque ela desce até a sombra. */
 .menu-lista {
   display: flex;
   flex-direction: column;
+  gap: 12px;
 }
 
 .menu-item {
@@ -220,21 +231,38 @@
   min-height: 96px;
   padding: 6px 10px 6px 8px;
   border-radius: 4px;
-  border-bottom: 1.5px solid var(--menu-linha);
+  background: var(--menu-placa);
+  box-shadow:
+    inset 0 2px 0 color-mix(in oklab, white 28%, transparent),
+    inset 0 -2px 0 var(--menu-pe),
+    0 3px 0 var(--menu-sombra);
   color: var(--menu-texto);
   text-decoration: none;
-  transition: background-color 0.2s;
+  transition:
+    translate 120ms ease-out,
+    box-shadow 120ms ease-out;
   animation: menu-sobe 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.1) backwards;
   animation-delay: calc(0.3s + var(--i, 0) * 0.07s);
 }
 
-.menu-item:last-child {
-  border-bottom: 0;
-}
-
 .menu-item:hover,
 .menu-item:focus-visible {
-  background: var(--menu-realce);
+  background:
+    linear-gradient(var(--menu-realce), var(--menu-realce)),
+    var(--menu-placa);
+}
+
+.menu-item:active {
+  translate: 0 3px;
+  box-shadow:
+    inset 0 2px 0 color-mix(in oklab, white 28%, transparent),
+    inset 0 -2px 0 var(--menu-pe);
+  transition-duration: 50ms;
+}
+
+.menu[data-movimento-reduzido] .menu-item:active {
+  translate: none;
+  filter: brightness(0.85);
 }
 
 .menu-inclina {
@@ -620,9 +648,13 @@
   padding: 4px 6px;
   border: 3px solid var(--color-tinta);
   border-radius: 2px;
-  background: #fbfaf6;
+  /* O relevo dos carimbos (decisoes.md 2026-12-01 (13) e (14)): a luz em cima, o pé mais escuro, o fio de luz e a sombra fina por dentro. */
+  background: linear-gradient(180deg, white, #fbfaf6 75%, color-mix(in oklab, #fbfaf6 88%, var(--color-tinta)));
   color: var(--color-tinta);
-  box-shadow: 3px 3px 0 var(--color-madeira);
+  box-shadow:
+    inset 0 2px 0 color-mix(in oklab, white 50%, transparent),
+    inset 0 -2px 0 color-mix(in oklab, var(--color-tinta) 20%, transparent),
+    3px 3px 0 var(--color-madeira);
   font-weight: 750;
   text-align: center;
   line-height: 1.15;
@@ -633,10 +665,10 @@
 }
 
 .menu-opcao[data-marcada] {
-  background: var(--color-tinta);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--color-tinta) 80%, black), var(--color-tinta) 45%);
   color: var(--color-papel);
   translate: 3px 3px;
-  box-shadow: 0 0 0 var(--color-madeira);
+  box-shadow: inset 0 3px 0 color-mix(in oklab, black 45%, transparent);
 }
 
 .menu-opcao:has(:focus-visible) {

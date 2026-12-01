@@ -6,8 +6,9 @@ import { HP_CHOICES } from '@coringa/protocol';
 import { useId } from 'react';
 import { HP_CHOICE_LABEL, hpChoiceText } from '../model/copy.ts';
 
+// Fora do Início, o carimbo de papel em relevo; a marcada afunda em tinta (`.carimbo[data-marcada]`, decisoes.md 2026-12-01 (14)).
 const OPTION =
-  'flex min-h-11 flex-1 cursor-pointer items-center justify-center border-4 border-tinta px-3 py-1.5 text-center font-bold has-[:focus-visible]:outline has-[:focus-visible]:outline-4 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ouro';
+  'carimbo carimbo-papel flex min-h-11 flex-1 cursor-pointer items-center justify-center px-3 py-1.5 text-center font-bold has-[:focus-visible]:outline has-[:focus-visible]:outline-4 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ouro';
 
 export function HpChoice({ value, onChange, skin }: { value: number; onChange: (hp: number) => void; skin?: 'menu' }) {
   const name = useId();
@@ -19,8 +20,8 @@ export function HpChoice({ value, onChange, skin }: { value: number; onChange: (
         {HP_CHOICES.map((hp) => (
           <label
             key={hp}
-            data-marcada={menu && value === hp ? '' : undefined}
-            className={menu ? 'menu-opcao' : `${OPTION} ${value === hp ? 'bg-tinta text-papel' : 'bg-papel text-tinta'}`}
+            data-marcada={value === hp ? '' : undefined}
+            className={menu ? 'menu-opcao' : OPTION}
           >
             <input type="radio" name={name} value={hp} checked={value === hp} onChange={() => onChange(hp)} className="sr-only" />
             <span className="font-texto tabular-nums">{hpChoiceText(hp, hp === DEFAULT_CONFIG.hp)}</span>
