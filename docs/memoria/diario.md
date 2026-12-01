@@ -34,6 +34,13 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
   em transparência), a borda de tinta de 3 px, os dois fios por dentro e a sombra de madeira de 4 px; `.menu-lista` com `gap: 12px`; o realce
   do hover e do foco vai por cima da placa; o `:active` afunda (com `data-movimento-reduzido`, só o `brightness`). Fotos (fora do git):
   `inicio-menu-variantes.jpg`, `inicio-placa-verde.jpg` e `inicio-placa-rosa.jpg`.
+- **Depois, no Início (`decisoes.md` 2026-12-01 (16) e (17)):** a `.menu-item` sem borda e com a sombra `0 3px 0` preto 20% (o `:active`
+  desce 3 px e tira a sombra); o `Emblem.tsx` com três degradês de ids fixos (`emblema-face`, `emblema-luz`, `emblema-brilho`; o emblema só
+  aparece no Início), o disco de espessura (cy 158) e os brilhos; a `.menu-relevo` nova no `menu.css` (entre o grão e a vinheta, no
+  `MenuScreen.tsx`): dois SVG embutidos (`feTurbulence` 0,16 / 3 oitavas / `surfaceScale` 1,1 em 200 px; 0,01 / 2 / 5 em 640 px), luz a
+  235° e 30° de elevação (o plano fica em cinza médio, neutro no `soft-light`), opacidade 0,6. **Reprovada por ele e desfeita** (`decisoes.md` 2026-12-01 (18)): a `.menu-relevo` saiu do `menu.css` e do
+  `MenuScreen.tsx`, o fundo voltou ao de antes. Fotos (fora do git): `inicio-relevo-verde.jpg`,
+  `inicio-relevo-rosa.jpg`, `emblema-profundidade.jpg`.
 - **Conferido:** no treino `flick` (rodada 3, o A escolhido), os dois ROUBAR com o `box-shadow` e o degradê novos, ao lado do Cancelar e do
   Atacar. Só CSS: nada no JavaScript inicial.
 

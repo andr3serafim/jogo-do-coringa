@@ -6,6 +6,40 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-01 (18): o fundo texturizado reprovado
+
+Vistas as fotos de (17), ele escreveu: "background texturizado reprovado. desfaça e deixe como estava antes".
+
+**Leitura:** substitui a parte do fundo de (17): a camada do feltro em relevo (`.menu-relevo`) saiu, e o fundo do menu volta ao de antes (o
+degradê do tema, o grão, a vinheta e a moldura ou o trilho). O emblema com profundidade e as placas de (16) ficam.
+
+---
+
+## 2026-12-01 (17): o emblema e o fundo do Início com profundidade
+
+Vistas as placas sem borda, ele escreveu: "ok, pode aplicar. deixe a arte do coringa também com um aspecto de profundidade para ficar
+coerente. o background deixar mais texturizado com efeito 3d".
+
+**Leitura:** o emblema do Coringa (`Emblem.tsx`) ganha profundidade com a luz do alto, como os botões: o disco vira uma moeda (a espessura de
+tinta por baixo, deslocada 8 unidades), a face de papel clareia em cima e escurece na borda, com um fio de luz no alto; o chapéu e a gola
+levam a luz em cima e o pé escuro por cima da cor; os guizos e o rosto, um brilho. Os traçados do Coringa não mudam. O fundo do menu ganha o
+feltro em relevo: duas texturas geradas em SVG (a fibra fina e a ondulação larga, `feTurbulence` iluminado por `feDiffuseLighting`), em
+`soft-light` sobre a cor do tema, parado. Vale nos dois fundos (verde e rosa) e em todas as telas do menu. **[I]** A intensidade foi
+escolhida no navegador (a primeira, mais forte, parecia reboco e clareava o verde); a foto foi mostrada a ele depois de aplicada.
+
+---
+
+## 2026-12-01 (16): as placas do Início sem a borda de tinta nem a sombra de madeira
+
+Vistas as placas de (15), ele escreveu: "olhando melhor achei estranho essa borda marrom e preta". Mostradas três versões (1, o fio claro e a
+sombra escura; 2, sem borda e a sombra embaixo; 3, a borda e a sombra do feltro; foto `inicio-borda-variantes.png`), ele escolheu "2 - sem
+borda, sombra embaixo. efeito de sombra um pouco mais reduzido abaixo do botão para deixar mais discreto".
+
+**Leitura:** substitui a borda e a sombra de (15): a placa fica sem contorno, com a luz em cima, o pé escuro e os dois fios por dentro, e
+uma sombra curta (3 px) e discreta embaixo, em preto 20% (nada de tinta nem de madeira). No toque ela desce até a sombra.
+
+---
+
 ## 2026-12-01 (15): os itens do menu do Início como placas em relevo
 
 Com o print do Início (o emblema e a lista Jogar online, Treinar, Partidas anteriores, Opções), ele perguntou: "da pra fazer algo em relação
