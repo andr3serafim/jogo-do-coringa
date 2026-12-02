@@ -6,6 +6,18 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-02 (2): o J e a Q ganham o "+" do K no lugar do "^^"
+
+Com o print dos botões "J ^^" e "Q ^^" da lista de jogadas, ele escreveu: "troque por sinal de + como está no K. crie uma wordtree
+separada".
+
+**Leitura:** o "^^" verde dos bônus (2026-12-01 (8)) sai; J, Q e K levam o mesmo "+" vermelho no canto (`CardLetterIcon`, sem o parâmetro
+`mark`). **[I]** "como está no K" lido como o mesmo "+" vermelho, não um "+" verde; "wordtree" lido como worktree: o trabalho vai numa
+branch e num worktree à parte (`fix/icones-jq-mais`, em `D:/jc-jq`, saída da `main`), sem tocar o checkout da regra 10. Só arte: sem
+mudança de regra, de `RULES_VERSION` nem de protocolo. Os números (1) e (25) de 2026-12-02 e 2026-12-01 são do PR #33.
+
+---
+
 ## 2026-12-01 (24): o tema verde passa a ser o padrão e o rosa fica mais claro
 
 Com o print do Início rosa, ele escreveu: "deixe o tema verde padrão. deixe os menus do tema rosa mais claros e visualmente mais coerente."

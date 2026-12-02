@@ -6,6 +6,10 @@
 
 ## Agora
 
+- **Em curso (2026-12-02), worktree à parte `D:/jc-jq`, branch `fix/icones-jq-mais`** (da `main` `84a93cc`): o J e a Q da lista de
+  jogadas trocam o "^^" verde pelo "+" vermelho do K (`decisoes.md` 2026-12-02 (2)). Só arte. **Próximo passo:** `pnpm check` no
+  worktree, subir a branch e abrir o PR; ele confere o botão no navegador. Não mexer no checkout `D:/andr3/jogo-coringa` (regra 10, PR #33).
+
 - **Bloco fechado (2026-12-01): os PRs #29, #30 e #31 na `main` e no ar** (pedidos por ele, `decisoes.md` 2026-12-01 (23)). Todos por squash,
   com `check` e `e2e` verdes: o #29 (`1d23521`, a barra de rolagem que piscava no PC), o #30 (o alvo do Roubo tocado na mesa;
   `decisoes.md` (11)) e o #31 (`698ee01`: o relevo nos botões, nos controles, no Início, nas cartas, no monte, no cemitério e nos totais,

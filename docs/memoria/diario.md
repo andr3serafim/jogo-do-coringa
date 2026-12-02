@@ -5,6 +5,18 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 
 ---
 
+## 2026-12-02 (2): o "+" do K no J e na Q
+
+- **Pedido:** `decisoes.md` 2026-12-02 (2).
+- **Feito:** `CardLetterIcon` (`ui/table/icons.tsx`) perde o parâmetro `mark` e desenha sempre o `Plus` vermelho e a letra puxada para a
+  esquerda; `PlayArt.tsx` deixa de passar `mark`; o teste de `play-art.test.tsx` agora confere o "+" vermelho no J, na Q e no K e nenhum
+  traço verde (`--color-cura`). Worktree à parte: `D:/jc-jq`, branch `fix/icones-jq-mais` (da `main` `84a93cc`).
+- **Falta:** ele ver no navegador; `pnpm check` e o PR.
+- **Armadilha:** com o mesmo "+", J, Q e K só se distinguem pela letra (o K com mais de uma opção ainda leva a bolinha do número). A
+  memória deste commit pode conflitar com a do PR #33 no topo de `decisoes.md`, `diario.md` e `estado.md`: juntar as duas entradas.
+
+---
+
 ## 2026-12-01 (6): o merge dos PRs #29, #30 e #31 e o deploy
 
 - **Pedido:** `decisoes.md` 2026-12-01 (23).
