@@ -11,8 +11,7 @@
   (`decisoes.md` 2026-12-02 (33), diário 2026-12-02 (14)). **Regra nova:** o deploy é manual, dele (o Claude não roda), e todo worktree é
   apagado logo depois do merge do seu PR. **Próximo passo:** nenhum pedido em aberto. **Para ele:** o deploy do #35 (a `main` está à frente
   do ar só por ele); conferir no PC e no celular a mesa com profundidade e os textos novos da regra 10 (motivo do cadeado, Selvagem sem
-  papel, resumo de regras, 6.3, dica do tutorial); apagar à mão as pastas vazias que sobraram dos worktrees (diário 2026-12-02 (14)); dizer
-  o que fazer com a `feat/intro-dragao-frente`; a pasta de fotos `2026-12-01-ajustes-icones-fotos` subiu por engano no histórico da
+  papel, resumo de regras, 6.3, dica do tutorial); apagar à mão as pastas vazias que sobraram dos worktrees (diário 2026-12-02 (14)); a pasta de fotos `2026-12-01-ajustes-icones-fotos` subiu por engano no histórico da
   `fix/iniciativa-no-bonus` no GitHub (não está na `main`; reescrever só com o "sim" dele).
 - **Bloco fechado (2026-12-01): os PRs #29, #30 e #31 na `main` e no ar** (pedidos por ele, `decisoes.md` 2026-12-01 (23)). Todos por squash,
   com `check` e `e2e` verdes: o #29 (`1d23521`, a barra de rolagem que piscava no PC), o #30 (o alvo do Roubo tocado na mesa;

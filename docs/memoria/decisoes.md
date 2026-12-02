@@ -6,6 +6,20 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-02 (34): a branch do dragão apagada
+
+Ele escreveu: "pode apagar a branch do dragão e worktrees finalizadas".
+
+**Leitura:** a `feat/intro-dragao-frente` (último commit `bc199c0`; a ideia perdeu o objeto em 2026-11-19 (6)) apagada no PC e no GitHub.
+**[I]** Antes, as decisões 2026-11-19 (1) e (2) e as duas entradas do diário dela, que só existiam lá, foram copiadas para
+`arquivo/decisoes-e-diario-2026-11-19-dragao.md` (a nota de medição do vídeo e o protótipo HyperFrames foram junto com a branch). "Worktrees
+finalizadas" lido como as pastas que sobraram no disco (os worktrees já estavam removidos do git): a trava de segurança do Claude não as
+apaga, então ficam com ele.
+
+Depois, com o PR #38 (esta memória) aberto, ele escreveu: "Sim, mescle". **Leitura:** merge por squash com `check` e `e2e` verdes.
+
+---
+
 ## 2026-12-02 (33): o deploy é manual, dele; worktree apagado depois do merge
 
 Ele escreveu:

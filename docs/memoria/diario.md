@@ -5,6 +5,15 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 
 ---
 
+## 2026-12-02 (15): a branch do dragão apagada
+
+- **Pedido:** `decisoes.md` 2026-12-02 (34).
+- **Feito:** as entradas só da branch copiadas para `arquivo/decisoes-e-diario-2026-11-19-dragao.md`; a `feat/intro-dragao-frente` apagada no
+  PC e no GitHub. Não sobra branch local além da `main`.
+- **Ficou com ele:** as pastas vazias `D:/jc-deploy`, `D:/jc-inicio`, `D:/jc-jq`, `D:/jc-prof` e `D:/andr3/jc-deploy` (a trava barrou de novo).
+
+---
+
 ## 2026-12-02 (14): tudo na main e os worktrees apagados
 
 - **Pedido:** `decisoes.md` 2026-12-02 (33).
