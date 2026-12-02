@@ -6,6 +6,17 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-02 (32): o deploy da `main` depois do PR #34
+
+Com o PR #33 (a regra 10) já mesclado e o #34 esperando a CI, ele escreveu: "faça o deploy assim que o merge do pr 34 concluir".
+
+**Leitura:** deploy pedido por ele, da `main` com os PRs #33 e #34 (`b570d69`), nada além (o PR #35, mesclado depois em `d0e2f9a`, não entra). Feito de um
+worktree à parte (`D:/jc-deploy`) com `pnpm deploy:server` (`pnpm check` verde antes). O número (32) segue o (31) do PR #35, que chegou à `main` depois.
+
+Depois, com o PR #36 (esta memória) aberto, ele escreveu: "Sim, mescle". **Leitura:** merge por squash com `check` e `e2e` verdes.
+
+---
+
 ## 2026-12-02 (31): o merge do PR #35
 
 Com o PR #35 aberto (o "+" do K no J e na Q) e a pergunta "Mesclo o PR #35 por squash quando a CI ficar verde?", ele respondeu: "Sim,

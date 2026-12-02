@@ -96,9 +96,10 @@
 
 ## No ar e na `main`
 
-- **No ar** em `https://jogodocoringa.com.br`: `698ee01` (o `/api/health` em 2026-12-01, depois do deploy; versão do Worker
-  `53262e38-410a-48c6-a063-967bbf04b0f5`): tudo até o PR #31, com a regra 9, o `RULES_VERSION` 9, o `STATE_SCHEMA` 9 e o `PROTOCOL_VERSION` 4.
-  A `main` e o ar estão iguais (fora a memória).
+- **No ar** em `https://jogodocoringa.com.br`: `b570d69` (o `/api/health` em 2026-12-02, depois do deploy pedido por ele, `decisoes.md`
+  2026-12-02 (32); versão do Worker `50bfb3fc-d02e-4a8e-8b2b-342d5a750093`): tudo até o PR #34, com a regra 10, o `RULES_VERSION` 10, o
+  `STATE_SCHEMA` 10 e o `PROTOCOL_VERSION` 5 (as salas abertas foram encerradas e as abas velhas recarregam). A `main` está à frente do ar
+  só pelo PR #35 (`d0e2f9a`, o "+" do K no J e na Q, só arte): ele espera outro deploy dele.
 
 ## Pendências abertas (fora deste bloco)
 

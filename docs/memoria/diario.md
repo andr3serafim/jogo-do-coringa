@@ -5,6 +5,17 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 
 ---
 
+## 2026-12-02 (13): o deploy da regra 10 e do PR #34
+
+- **Pedido:** `decisoes.md` 2026-12-02 (32).
+- **Feito:** worktree `D:/jc-deploy` na `main` `b570d69`, `pnpm install` e `pnpm deploy:server` (`pnpm check` verde, `vite build`, `wrangler
+  deploy`). O `/api/health` responde `b570d69`; versão do Worker `50bfb3fc-d02e-4a8e-8b2b-342d5a750093`.
+- **Armadilha:** a primeira tentativa morreu no meio dos testes da web porque a sessão acabou (o log parou sem erro, a tarefa saiu como
+  interrompida); não era falha do check. Rodar de novo bastou.
+- **Ficou:** apagar o worktree (`git worktree remove D:/jc-deploy`) depois que esta memória entrar; o PR #35 (na `main` em `d0e2f9a`, depois do deploy) fica para outro deploy dele.
+
+---
+
 ## 2026-12-02 (12): o merge do PR #35
 
 - **Pedido:** `decisoes.md` 2026-12-02 (31).
