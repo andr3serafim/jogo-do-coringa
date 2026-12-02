@@ -22,7 +22,8 @@
 - JavaScript inicial ≤ 205 KB gzip (o smoke confere).
 - Imports relativos terminam em `.ts`/`.tsx`; sem `enum`; `import type` para tipo; identificadores em inglês, textos em pt-BR.
 - Branch `feat/botao-barrado-balao` no checkout principal (sem worktree). `.claude/` e `docs/superpowers/specs/2026-12-02-botao-barrado-direcoes/` ficam fora do git.
-- Cada tarefa fecha com `pnpm check`, entrada no `docs/memoria/diario.md` (com os `Ruling:`), `estado.md` atualizado, commit e push. Nunca `--no-verify`; nada é editado enquanto o pre-push roda.
+- Regras do repositório de 2026-12-02 (PR #39, ainda aberto; substituem o parágrafo final da spec §8): `pnpm check`, `pnpm e2e`, o rótulo `testar` e o disparo manual da CI **só com o aval do autor**. Cada tarefa fecha com os testes pontuais do que mudou (`vitest run`) e um commit; não se escreve mais em `docs/memoria/{estado,diario,decisoes}.md`, e decisão técnica nova vai na mensagem do commit. Nunca `--no-verify` nem `SKIP_SIMPLE_GIT_HOOKS`; nada é editado enquanto um hook roda.
+- Antes da Tarefa 1: se o PR #39 já estiver na `main`, a branch incorpora a `main`. Esta branch editou arquivos de `docs/memoria` que o #39 apaga: o conflito modify/delete se resolve com `git rm` (o texto fica no histórico).
 - Um teste existente só muda onde o desenho aprovado muda o comportamento, sem afrouxar o que ele cobra.
 
 ## Review Focus
@@ -89,9 +90,9 @@ Mais três casos, com asserções:
 
 - [ ] **Step 5: Prova de que as partidas não mudaram.**
   Run: `pnpm --filter @coringa/sim record-golden`, depois `git diff --exit-code packages/engine/test/fixtures packages/engine/test/__snapshots__`
-  Expected: saída vazia, código 0. Com isso o `sim:dificil` **não** é remedido: escreva o motivo no diário ("refator equivalente, replays e resumos idênticos") e diga ao autor no fim. Se houver diff, pare: a lista mudou.
+  Expected: saída vazia, código 0. O motor mudou: no fim, proponha ao autor **não** remedir o `sim:dificil`, porque replays e resumos saíram idênticos (a decisão é dele). Se houver diff, pare: a lista mudou.
 
-- [ ] **Step 6:** `pnpm check`; commit `feat(engine): lista as jogadas barradas por regra (buffBlock, blockedActions)`; diário, estado, push.
+- [ ] **Step 6:** Commit `feat(engine): lista as jogadas barradas por regra (buffBlock, blockedActions)`.
 
 ---
 
@@ -150,7 +151,7 @@ expect(card()).toBeNull();
 
 - [ ] **Step 6: Migrar os quatro.** Marcas, cadeado da carta que fica e recusa: `<TipCard anchor kind={kind} …/>`. Balão da mão: o `<p role="status" data-motivo={cardId}>` fica, com o texto, agora `sr-only`; o desenho é um `TipCard kind="balao" prefer="acima"` renderizado pela `HandCard` tocada, ancorado no `li`. O estado continua **só** no `explained` do `PlayTable` (com o tempo de leitura, o segundo toque e a época de hoje): o balão da mão **não** entra na loja `openTip` (seriam duas fontes de verdade, e o toque seguinte falharia). Para fechar como os outros (spec §6.2: toque fora, Esc, rolagem, redimensionar), a `HandCard` tocada usa `useDismiss(open, liRef, close)` com um `close` que zera o `explained` (prop `onCloseNote` no contexto da mesa).
 
-- [ ] **Step 7:** `pnpm --filter @coringa/web exec vitest run` — verde, sem mudar asserção de `mark-figure`, `kept-lock`, `equip-art`, `heal`, `action-bar`, `phases` e `animation`. `pnpm check`; commit `feat(web): um cartão só de dica e balão, com a gelatina`; diário, estado, push.
+- [ ] **Step 7:** `pnpm --filter @coringa/web exec vitest run` — verde, sem mudar asserção de `mark-figure`, `kept-lock`, `equip-art`, `heal`, `action-bar`, `phases` e `animation`. Commit `feat(web): um cartão só de dica e balão, com a gelatina`.
 
 ---
 
@@ -204,7 +205,7 @@ expect(m.connection.sent).toHaveLength(0);
 
 - [ ] **Step 5: CSS do visual A** (`.carimbo[data-barrado]`, depois das regras de `.carimbo:active`): face `#6f6a62`, sem sombra, `translate: 0 2px`, inclusive em `:active`; os filhos que não são o selo nem `sr-only` com `filter: grayscale(1)` parado e `opacity: 0.45`. `BlockedSeal`: disco de papel com borda de tinta, 22 px, `top`/`right` de −7 px, o `LockIcon` dentro, `aria-hidden`, `data-selo-barrado`; o botão fica `relative`.
 
-- [ ] **Step 6:** `pnpm check`; commit `feat(web): botão barrado por regra aparece apagado e explica`; diário, estado, push.
+- [ ] **Step 6:** `pnpm --filter @coringa/web exec vitest run`: verde; commit `feat(web): botão barrado por regra aparece apagado e explica`.
 
 ---
 
@@ -229,7 +230,7 @@ expect(m.connection.sent).toHaveLength(0);
 
 - [ ] **Step 3: Implementar.** `PlayTable`: `barredCards` = chaves de `plays.blockedByCard` (vazio depois do passe, como o `liveCards`; vazio no fim); `selectCard` de carta que não está em `liveCards` nem em `barredCards` chama `explainCard` e não mexe na escolha; `handNote` passa a valer também na sua vez (continua nulo depois do passe e no fim) e leva `balloon: cardBalloonText(…)`. `HandCard`: `barred = !live && barredCards.has(id)`; `idle` exclui a barrada; a barrada não respira (spec §3), `data-barrada`; carta com cadeado não recebe `selected`. CSS: `li[data-barrada]` sem deslocamento, filtro nem fio.
 
-- [ ] **Step 4:** Atualizar `table.test.tsx:478-498` e `hand-live.test.tsx` para os três estados, sem tirar asserção das cartas que jogam e das de cadeado. `pnpm check`; commit `feat(web): a mão ganha o estado barrada e explica a carta com cadeado`; diário, estado, push.
+- [ ] **Step 4:** Atualizar `table.test.tsx:478-498` e `hand-live.test.tsx` para os três estados, sem tirar asserção das cartas que jogam e das de cadeado. `pnpm --filter @coringa/web exec vitest run`: verde; commit `feat(web): a mão ganha o estado barrada e explica a carta com cadeado`.
 
 ---
 
@@ -258,17 +259,17 @@ expect(m.connection.sent).toHaveLength(0);
   - `Modal.onKeyDown`: `if (event.key !== 'Escape' || event.defaultPrevented) return;` (o cartão já tratou o Esc).
   - CSS: a face do visual A em `.menu-opcao[data-barrado]` e `.menu-chave[data-barrado]`, no lugar do hachurado e do esmaecido de `:has(:disabled)`; o texto em papel, legível (a opacidade de 45% é só do desenho).
 
-- [ ] **Step 4:** `phases.test.tsx:449` passa a cobrar `aria-disabled`. `pnpm check`; commit `feat(web): os outros botões apagados explicam o motivo`; diário, estado, push.
+- [ ] **Step 4:** `phases.test.tsx:449` passa a cobrar `aria-disabled`. `pnpm --filter @coringa/web exec vitest run`: verde; commit `feat(web): os outros botões apagados explicam o motivo`.
 
 ---
 
 ### Task 6: Fechamento
 
-**Files:** `CLAUDE.md` (um item em "Interface web": botão barrado, `TipCard`, os três estados da carta, o seletor de foco), `docs/memoria/*`, E2E em `packages/web/e2e/`
+**Files:** `packages/web/CLAUDE.md` (um item em "Interface": botão barrado, `TipCard`, os três estados da carta, o seletor de foco; se o #39 ainda não tiver entrado, o item vai no `CLAUDE.md` da raiz), E2E em `packages/web/e2e/`
 
 - [ ] **Step 1: Varredura.** Grep em `packages/web/test` e `packages/web/e2e` por `data-motivo`, `data-dica-marca`, `li[data-sem-jogada]`, e `toBeDisabled` de Desfazer/Recomeçar; grep em `copy.ts`, `tutorial-copy.ts` e `RULES_SECTIONS` por `cadeado`, `não aparece`, `some`. Grep em `src/ui` por `disabled=`: botão apagado fora da tabela da spec §4 entra nela e vai dito ao autor.
-- [ ] **Step 2: E2E do Esc dentro do menu** (`packages/web/e2e/blocked.spec.ts`; o jsdom não simula o `cancel` nativo do `<dialog>`). Com `page.emulateMedia({ reducedMotion: 'reduce' })`, num treino: abre o menu; clica no `label` de "Reduzir movimento" (o balão aparece dentro do `dialog`); `Escape` → o balão some e o menu continua visível; `Escape` → o menu fecha. Se o menu fechar já no 1º Esc, o conserto é um `onCancel` no `Modal` que chama `preventDefault()` enquanto houver dica aberta (`currentTip() !== null`).
-- [ ] **Step 3:** `pnpm e2e`. Expected: verde. `layout.spec.ts:139` e `moment.spec.ts:108` contam cartas com cadeado **no Equipar**, onde `blockedActions` é `[]`: se ficarem verdes, não mexa; se quebrarem, é regressão a consertar no código, não ajuste de contagem.
-- [ ] **Step 4: Fotos para o autor** (dev server): botão barrado na barra (360 × 640 e PC), o Selvagem com 7 botões a 360 px, o balão sobre a carta com cadeado, Replay, raça travada e movimento reduzido. Enviar com `SendUserFile`.
-- [ ] **Step 5:** `advisor` sobre o código inteiro da branch; corrigir; `pnpm check`.
-- [ ] **Step 6:** `CLAUDE.md`, diário, estado; commit, push, PR para a `main`; `check` e `e2e` verdes. **Merge só com o "sim" do autor** (squash). Deploy é dele.
+- [ ] **Step 2: E2E do Esc dentro do menu** (`packages/web/e2e/blocked.spec.ts`; o jsdom não simula o `cancel` nativo do `<dialog>`). Com `page.emulateMedia({ reducedMotion: 'reduce' })`, num treino: abre o menu; clica no `label` de "Reduzir movimento" (o balão aparece dentro do `dialog`); `Escape` → o balão some e o menu continua visível; `Escape` → o menu fecha. Se o menu fechar já no 1º Esc, o conserto é um `onCancel` no `Modal` que chama `preventDefault()` enquanto houver dica aberta (`currentTip() !== null`). Aqui só se escreve; rodar é no Step 5, com o aval.
+- [ ] **Step 3: Fotos para o autor** (dev server): botão barrado na barra (360 × 640 e PC), o Selvagem com 7 botões a 360 px, o balão sobre a carta com cadeado, Replay, raça travada e movimento reduzido. Enviar com `SendUserFile`.
+- [ ] **Step 4:** `advisor` sobre o código inteiro da branch; corrigir; `vitest run` dos pacotes mexidos.
+- [ ] **Step 5: Pedir o aval do autor** para `pnpm check`, `pnpm e2e` e o rótulo `testar` no PR. Com o aval, rodar; esperado: verde. `layout.spec.ts:139` e `moment.spec.ts:108` contam cartas com cadeado **no Equipar**, onde `blockedActions` é `[]`: se ficarem verdes, não mexa; se quebrarem, é regressão a consertar no código, não ajuste de contagem. Sem o aval, o PR fica com `check` e `e2e` pulados, e dizer a ele que isso **não** conta como testado.
+- [ ] **Step 6:** o item no `CLAUDE.md`; commit, push, PR para a `main`. **Merge só com o "sim" do autor** (squash). Deploy é dele.
