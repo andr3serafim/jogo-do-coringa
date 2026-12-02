@@ -6,6 +6,18 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-02 (37): a spec do botão barrado aprovada; o plano
+
+À pergunta "Aprova a spec do botão barrado para eu escrever o plano?", ele respondeu: "o advisor revisa a spec e escreva o plano, por mim
+está ok."
+
+**Leitura:** a spec `2026-12-02-botao-barrado-balao-design.md` está aprovada, com os textos dos balões (§4 e §4.1) e as escolhas de quem
+escreveu que foram ditas a ele (a carta barrada parada; tocar a carta com cadeado abre o balão sem escolher; a Ressuscitar barrada não abre
+o cemitério). Ele pediu a revisão do advisor antes do plano. **[I]** Os remendos que a revisão trouxe (marcados na spec como escolha de quem
+escreveu) não mudam o que ele aprovou na mesa e vão ditos a ele com o plano. O código ainda espera ele ver o plano e escolher como executar.
+
+---
+
 ## 2026-12-02 (36): o visual do botão barrado, do balão e da gelatina
 
 Vistas as fotos (`comparativo-pc.png`, `comparativo-celular.png`) e a página `gelatina.html` de

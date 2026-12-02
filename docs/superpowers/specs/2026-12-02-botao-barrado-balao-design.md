@@ -1,7 +1,10 @@
 # O botão barrado aparece apagado e explica (dica e balão)
 
-Origem: `docs/memoria/decisoes.md` 2026-12-02 (35) e (36). Estado deste documento: o visual está escolhido; o texto **aguarda a
-aprovação do autor**. Nada de código antes disso.
+Origem: `docs/memoria/decisoes.md` 2026-12-02 (35) a (37). **Aprovada pelo autor** (37). Os itens marcados "(revisão)" são escolha de
+quem escreveu, vinda da revisão do advisor depois do "ok", e vão ditos a ele com o plano.
+
+Substitui, no que a tabela da §4 mostra, o item 3 de `2026-12-01-iniciativa-no-bonus-design.md` ("o botão não aparece, a carta fica na
+mão com o cadeado e o motivo"): a regra 10 é a mesma; muda o que a mesa mostra.
 
 ## 1. Por quê
 
@@ -36,8 +39,9 @@ A carta da mão passa a ter três estados:
 
 - Parada (sem respirar) na barrada é escolha de quem escreveu: respirar quer dizer "joga".
 - Fora da sua vez, no Equipar e depois do passe, nada muda no estado das cartas.
-- Numa janela de reação em que você só teria jogadas barradas, o passe automático continua (a lista legal não muda), e não há o
-  que mostrar. Com outra resposta (o Reflect), o A aparece com a Armadilha apagada.
+- As barradas valem em toda janela de reação sua. Online, se você só teria barradas, o passe automático continua (a lista legal
+  não muda) e a janela fecha sozinha. No treino não há passe automático: o A sob o escudo aparece com a Armadilha apagada, ao lado
+  do Passar. (revisão)
 
 ## 4. Todos os botões apagados do jogo
 
@@ -117,20 +121,24 @@ continua só para o leitor de tela.
   "jogada barrada por regra" (a de cadeado segue "sem jogada agora").
 - O nome acessível do botão barrado é o nome de hoje mais o motivo.
 - Dica e balão fecham como as marcas de hoje (toque fora, Esc, rolagem, redimensionar, novo toque) e somem com o `state` novo.
+- Com a dica do mouse aberta, o clique a troca pelo balão, que abre com a gelatina uma vez. O cartão fica acima ou abaixo do
+  botão, como o de hoje; o bico e a origem da escala acompanham o lado. (revisão)
 - A Ressuscitar barrada não abre mais o cemitério: o ramo "as duas fileiras protegidas" do diálogo
   (`RESURRECT_ALL_PROTECTED_TEXT`) fica sem caminho e sai, com o texto virando o do balão (escolha de quem escreveu; as cartas
   protegidas seguem à vista na mesa). O `resurrection-window.test.tsx:118` passa a cobrar o balão.
-- A raça travada e o "Reduzir movimento" são `input` com `disabled` nativo, que não recebe toque: passam a `aria-disabled` (ou
-  ganham um invólucro que pega o toque), sem mudar de valor, nas duas roupas (a comum e a do `useInMenu`).
+- A raça travada e o "Reduzir movimento" são `input` com `disabled` nativo e **continuam assim** (com `aria-disabled`, a seta do
+  teclado entraria no rádio travado e trocaria a raça): a dica e o balão vão no `<label>`, que recebe o toque (o `input` travado
+  ganha `pointer-events: none`), nas duas roupas (a comum e a do `useInMenu`). No teclado e no leitor de tela, o caminho é a linha
+  que já está à vista. (revisão)
 - **Testes que mudam por causa do desenho, sem afrouxar:** `table.test.tsx:478` (os estados da carta),
   `action-bar.test.tsx:183` (o J com 4 J passa a ser barrada, não "sem jogada"), `resurrection-window.test.tsx:118`, os do
   Desfazer e do Recomeçar que pedem `toBeDisabled` com o rascunho vazio, e os E2E que contam `li[data-sem-jogada]`
   (`layout.spec`, `moment.spec`). A busca completa é parte da tarefa 3.
-- As barradas vêm **depois** das acesas, e o foco automático nunca para nelas nem abre balão; sem jogada acesa, ele vai ao
-  Cancelar.
+- As barradas vêm **depois** das acesas, e o foco automático nunca para nelas nem abre balão (o seletor passa a
+  `button:not(:disabled):not([aria-disabled])`: o de hoje pegaria o barrado); sem jogada acesa, ele vai ao Cancelar. (revisão)
 - O Desfazer e o Recomeçar separam hoje `disabled || draft.length === 0`: a trava curta num, o rascunho vazio no balão.
 - **Um componente** de dica e balão no lugar do `MarkTipCard`, do balão sobre a mão, da dica do `KeptLock` e da recusa do
-  Equipar. Cada um guarda o comportamento de hoje (o balão da mão some sozinho no tempo de leitura; as marcas, a recusa e o
+  Equipar. Cada um guarda o comportamento de hoje (o balão da mão segue região viva, `role="status"`, e some sozinho no tempo de leitura; as marcas, a recusa e o
   cadeado da carta que fica continuam com `data-sem-pulo`). A barra de ações e a mão **não** ganham `data-sem-pulo`.
 - Gelatina: só `transform` e `opacity` (a escala passa um pouco e volta, a partir do lado do botão); a sombra é dura e parada.
   Com movimento reduzido (sistema ou menu), só um esmaecimento.

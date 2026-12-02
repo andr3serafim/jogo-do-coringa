@@ -6,14 +6,12 @@
 
 ## Agora
 
-- **Em curso (2026-12-02): o botão barrado aparece apagado e explica** (`decisoes.md` 2026-12-02 (35)). Branch
+- **Em curso (2026-12-02): o botão barrado aparece apagado e explica** (`decisoes.md` 2026-12-02 (35) a (37)). Branch
   `feat/botao-barrado-balao`, no checkout principal (sem worktree, a pedido dele). Spec
-  `docs/superpowers/specs/2026-12-02-botao-barrado-balao-design.md`, revisada pelo advisor, **o texto não aprovado**; nenhum código. O
-  visual ele já escolheu (`decisoes.md` 2026-12-02 (36): carimbo apagado, balão de papel, gelatina 2; spec §7), e confirmou o "ataque
-  absoluto". Fotos em `docs/superpowers/specs/2026-12-02-botao-barrado-direcoes/` (fora do git). **Próximo passo:** com o "sim" dele à spec,
-  o plano (`superpowers:writing-plans`) e as 4 tarefas da spec §8. **Para ele:** aprovar a spec, com os textos dos balões (§4 e §4.1) e as
-  escolhas de quem escreveu (carta barrada parada; tocar a carta com cadeado abre o balão sem escolher; a Ressuscitar barrada não abre o
-  cemitério).
+  `docs/superpowers/specs/2026-12-02-botao-barrado-balao-design.md` **aprovada** (37), com os itens "(revisão)" a dizer a ele. Plano
+  `docs/superpowers/plans/2026-12-02-botao-barrado-balao.md` (6 tarefas), escrito e **ainda não visto por ele**; nenhum código. Fotos do
+  visual em `docs/superpowers/specs/2026-12-02-botao-barrado-direcoes/` (fora do git). **Próximo passo:** ele revisar o plano e escolher como
+  executar (recomendação: nesta sessão, tarefa a tarefa, com o advisor); depois a Tarefa 1 (motor).
 - **Nada em curso (2026-12-02).** Os PRs #33 (regra 10), #34 (o Início sem rolagem, a mesa com profundidade), #35 (o "+" do K no J e na
   Q) e #36 (a memória do deploy) estão na `main`; não há PR aberto. Os worktrees foram apagados e o checkout principal está na `main`
   (`decisoes.md` 2026-12-02 (33), diário 2026-12-02 (14)). **Regra nova:** o deploy é manual, dele (o Claude não roda), e todo worktree é
