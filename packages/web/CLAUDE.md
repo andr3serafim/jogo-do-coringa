@@ -1,0 +1,40 @@
+# packages/web
+
+Único pacote com bundler (Vite, React, Tailwind).
+
+## Limites
+
+- Nunca importe `@coringa/protocol/schemas` (Zod é só do servidor) nem `node:*` em `src`. Não empurre para outros pacotes nada que só funcione com bundler.
+- Sem regra de jogo na interface: totais, prévia, quadras e jogadas vêm do motor e do simulador (`attackPower`, `previewAttack`, `quadValues`, `legalActions`, `autoDestinations`). A web só envia intenções.
+- JavaScript inicial ≤ 205 KB gzip (smoke). Bot, cenas, intro, partidas, replay, tutorial e pacotes de aparência entram por `import()`/`React.lazy`.
+
+## Comandos
+
+- `pnpm dev:web` (5173) com `pnpm dev:server` (8787) em outro terminal. Treino sem servidor: `/treino?semente=<texto>&nivel=<facil|medio|dificil>`.
+- `pnpm e2e` (Playwright; fora do `check` e dos hooks). 1ª vez: `pnpm --filter @coringa/web exec playwright install chromium`. Limite de 10 salas/min: repita a execução inteira, nunca `--repeat-each`.
+- Fotos e fps de uma cena: `e2e/medir-cena.ts` (uso no começo do arquivo).
+
+## Aparências (`src/looks/`)
+
+- Imagens entram por `import.meta.glob('./*.webp', { query: '?url' })`, nunca `import x from './a.webp'`; só chegam pelo `loadPack`.
+- O que já chegou mora em `ready.ts`, lido com `useSyncExternalStore`: não troque por estado local. Nos testes, `resetPacks()` no `beforeEach`.
+- Um provedor só, em volta do `Stage`; `LookZone` troca a aparência por lugar sem criar nó no DOM.
+- `useTableLooks` é memoizado pelos textos de deck e raça, nunca por `seats`.
+- Online, vale a aparência do assento. Id desconhecido vira o padrão (`normalizeLook`). Com a aparência padrão (Cordel) nada muda.
+
+## Interface
+
+- Botão de jogada novo: `TileButton`, quadrado só com figura (o principal da fase usa `wide`). Nome e detalhe ficam `sr-only` ligados por `aria-labelledby` (testes acham o botão por eles) e no `title`.
+- Cor da face: vermelho só no Atacar, tinta nas especiais, ouro no Confirmar e na escolha principal, papel no resto.
+- Texto à vista na mesa só para erro (jogada recusada) ou algo automático (passe); o resto é arte + `sr-only`.
+- O `Stage` engole o clique que termina uma batida; `data-sem-pulo` é a exceção, nunca na barra de jogadas nem na mão.
+- Arrastar é só um caminho a mais: toque e teclado continuam iguais, e o gesto (`useCardDrag`) não sabe regra. Nos testes, durante o arrasto `[data-card-id]` acha duas cartas (o fantasma é um clone).
+- Mudou a duração da cura: mude no protocolo (`HEAL_MS`, `healsMs` em `stepAllowanceMs`, que servidor e treino leem), nunca só na web. Instantes em `model/heal-motion.ts`; os da intro em `model/intro.ts`, nunca no CSS.
+- Animação só com `translate`/`scale`/`opacity` na cura; sem `filter` nem sombra com desfoque.
+
+## Invioláveis
+
+- Fotossensibilidade: no máximo 1 inversão de tela por cena, mantida ≥ 300 ms; nunca mais de 3 transições claro ↔ escuro em 1 s; com movimento reduzido, nenhuma. Não afrouxe os testes.
+- Arte só original: nada de copiar ou traçar obra existente. Fonte nova só SIL OFL ou equivalente, listada em `LICENSES.md`.
+- Números de jogo (vida, ATK/DEF, relógio, placar) em fonte de texto com `tabular-nums`, sem textura.
+- Arte: `art/LEIAME.md`; logo LUSACAN: `src/assets/lusacan/LEIAME.md`.

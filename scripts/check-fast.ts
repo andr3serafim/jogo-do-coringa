@@ -1,10 +1,10 @@
-// Pre-commit rápido (regra de evolução do CLAUDE.md: o `pnpm check` passou de ~45 s).
-// Roda lint e typecheck do repositório inteiro e, de testes, só os relacionados aos arquivos em stage:
-// `vitest related --run` em cada pacote que teve arquivo alterado. Fica de fora o projeto workerd do servidor
-// (`vitest.worker.config.ts`): o `vitest related` usa só a configuração do Node. O pre-push roda o `pnpm check`
-// completo, que cobre o que este atalho deixa passar (workerd, cobertura, smoke, testes de outros pacotes que
-// dependem do arquivo alterado).
+// Pre-commit rápido. Só documentação em stage não roda nada (`check-level.ts`). Com código, roda lint e typecheck do
+// repositório inteiro e, de testes, só os relacionados aos arquivos em stage: `vitest related --run` em cada pacote
+// que teve arquivo alterado. Fica de fora o projeto workerd do servidor (`vitest.worker.config.ts`): o
+// `vitest related` usa só a configuração do Node. O pre-push (`check-push.ts`) e a CI cobrem o que este atalho deixa
+// passar (workerd, cobertura, smoke, testes de outros pacotes que dependem do arquivo alterado).
 import { spawnSync } from 'node:child_process';
+import { levelFor } from './check-level.ts';
 
 export interface PackageFiles {
   /** Pasta do pacote, relativa à raiz do repositório (`packages/sim`). */
@@ -50,17 +50,24 @@ export function fastCommands(stagedFiles: string[]): string[][] {
   ];
 }
 
-function stagedFiles(): string[] {
-  // ACMR: sem os apagados, que o vitest não consegue abrir.
-  const out = spawnSync('git', ['diff', '--cached', '--name-only', '--diff-filter=ACMR'], { encoding: 'utf8' });
+/**
+ * Os comandos do pre-commit. `staged` é tudo o que está em stage, apagados inclusive, e decide se há o que checar;
+ * `present` são os que ainda existem, para o `vitest related`.
+ */
+export function preCommitCommands(staged: string[], present: string[]): string[][] {
+  return levelFor(staged) === 'nenhum' ? [] : fastCommands(present);
+}
+
+function stagedFiles(...filter: string[]): string[] {
+  const out = spawnSync('git', ['diff', '--cached', '--name-only', '--no-renames', ...filter], { encoding: 'utf8' });
   if (out.status !== 0) throw new Error(`git diff --cached falhou: ${out.stderr.trim()}`);
   return out.stdout.split('\n').filter(Boolean);
 }
 
-/** Roda os comandos até o primeiro que falhar e devolve o código de saída. */
-export function runFast(): number {
+/** Roda os comandos do pnpm até o primeiro que falhar e devolve o código de saída. */
+export function runPnpm(commands: string[][], hook: string): number {
   const win = process.platform === 'win32';
-  for (const args of fastCommands(stagedFiles())) {
+  for (const args of commands) {
     console.log(`\n> pnpm ${args.join(' ')}`);
     // No Windows o pnpm é um .cmd, que o spawnSync só abre pelo shell: um comando único, com os caminhos entre aspas
     // (passar args com `shell: true` é obsoleto no Node).
@@ -68,11 +75,14 @@ export function runFast(): number {
       ? spawnSync(`pnpm ${args.map((a) => `"${a}"`).join(' ')}`, { stdio: 'inherit', shell: true })
       : spawnSync('pnpm', args, { stdio: 'inherit' });
     if (run.status !== 0) {
-      console.error(`\npre-commit rápido falhou em: pnpm ${args.join(' ')}`);
+      console.error(`\n${hook} falhou em: pnpm ${args.join(' ')}`);
       return run.status ?? 1;
     }
   }
   return 0;
 }
 
-if (import.meta.main) process.exitCode = runFast();
+// `ACMR`: sem os apagados, que o vitest não consegue abrir.
+if (import.meta.main) {
+  process.exitCode = runPnpm(preCommitCommands(stagedFiles(), stagedFiles('--diff-filter=ACMR')), 'pre-commit');
+}
