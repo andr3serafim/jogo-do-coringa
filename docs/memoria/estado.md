@@ -6,6 +6,12 @@
 
 ## Agora
 
+- **Em curso (2026-12-02): o botão barrado aparece apagado e explica** (`decisoes.md` 2026-12-02 (35)). Branch
+  `feat/botao-barrado-balao`, no checkout principal (sem worktree, a pedido dele). Spec
+  `docs/superpowers/specs/2026-12-02-botao-barrado-balao-design.md`, **não aprovada**; nenhum código. **Próximo passo:** o advisor revisar
+  a spec; as fotos de 2 a 3 direções (o botão apagado, a dica e o balão, a carta barrada) em
+  `docs/superpowers/specs/2026-12-02-botao-barrado-direcoes/`; a aprovação dele; depois o plano (`superpowers:writing-plans`).
+  **Para ele:** aprovar a spec e os textos dos balões (§4) e escolher o visual.
 - **Nada em curso (2026-12-02).** Os PRs #33 (regra 10), #34 (o Início sem rolagem, a mesa com profundidade), #35 (o "+" do K no J e na
   Q) e #36 (a memória do deploy) estão na `main`; não há PR aberto. Os worktrees foram apagados e o checkout principal está na `main`
   (`decisoes.md` 2026-12-02 (33), diário 2026-12-02 (14)). **Regra nova:** o deploy é manual, dele (o Claude não roda), e todo worktree é

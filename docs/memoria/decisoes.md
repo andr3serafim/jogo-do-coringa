@@ -6,6 +6,37 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-02 (35): o botão barrado aparece apagado e explica; dica no mouse e balão no toque em todo botão apagado
+
+Com dois prints (a mesa na vez dele, com a iniciativa; a Q tocada só com o botão do Sacrifício), ele escreveu:
+
+> Contexto: Player com iniciativa se enquadra na regra em que não se pode equipar 2+ J ou Q numa rodada. Só que essa regra não fica explícita e entendível quando por exemplo, o Q tem mais de uma opção, como o sacrifício (anexo). O player (novo) não sabe o que está acontecendo.
+>
+> A regra atual de bloquear carta com cadeado quando só há opção de equipar fica muito agressiva, remova-a. Quando exceder 4 equips de especial também não deve bloquear a carta com cadeado, botão de equipar deve ficar disabled ou outra proposta que vc achar melhor.
+> Minha proposta, exibir botão de equipar mas com efeito de disabled explicando a regra.
+
+E colou: "Evite regressões; Evite inferências, me pergunte o que for necessário; Evite Complexidades desnecessárias; Advisor deve sempre revisar design, specs, planos e implementações".
+
+As respostas (pergunta → o que ele escolheu ou escreveu):
+
+- A carta J ou Q cuja única jogada está barrada, como fica na mão: "Normal, sem fio de ouro".
+- Como a regra é explicada: "Dica + Balão. Hover do mouse exibir dica e balão para clique. Balão deve ser um popover intuitivo com abertura suave nom efeito de gelly explicando o motivo. sem texto excessivo. Cobrir isso para todos os botões do jogo. cobrir de forma integral sem deixar nada passar."
+- O Selvagem com um papel barrado: "Sim, mesma regra".
+- Quais botões entram: "Todo botão apagado" (hover = dica, clique ou toque = balão com o motivo; o botão ativo fica como hoje).
+- Quais jogadas que hoje somem passam a aparecer apagadas: "Só barradas por regra: Limite de iniciativa, 4/4, defesa absoluta e ataque absoluto. Falta de alvo comum continua sumindo. (e o A sem alvo mantém o cadeado)."
+- As travas curtas (animação, envio, reconexão, prazo esgotado) ganham balão: "Não".
+- Os balões que já existem (carta fora da vez, jogada recusada, marcas do Coringa, cadeado da carta que fica) trocam para o estilo novo: "Sim, tudo igual".
+- Perguntado sobre os Absolutos com as leituras A e B, ele escreveu: "Não entendi, me explique melhor para que eu possa contribuir com uma resposta mais assertiva." Explicado com exemplo de mesa, à pergunta "O Bot está com o escudo, é a sua vez e você toca no seu A. O que você quer ver?" ele escolheu "Botões apagados" (o A sem cadeado, a Armadilha e o Roubo apagados; o balão diz que o Bot está com o escudo).
+- A Ressuscitar com as duas fileiras protegidas pela quadra: "Sim, apagado + balão".
+
+**Leitura:**
+- O botão barrado por regra aparece apagado: o Bônus do J ou da Q (e do Selvagem em cada papel) pelo limite da iniciativa ou pelo 4/4; contra o escudo da Defesa Absoluta do oponente, a Armadilha, o Sacrifício, o Roubo e a Devastação que existiriam sem o escudo; a Ressuscitar com as duas fileiras protegidas. **[I]** "ataque absoluto" lido como o 5º J barrado (no motor o Ataque Absoluto não barra mais nada); foi dito a ele assim no exemplo de mesa, e ele não contestou.
+- O cadeado da carta da mão sai quando a carta tem jogada barrada por regra; fica fora da vez, no Equipar, na reação sem resposta e na carta sem alvo. O cadeado da carta que fica (regra 8) não muda.
+- Nenhuma regra do jogo muda: só o que a mesa mostra.
+- **[I]** "Advisor deve sempre revisar design, specs, planos e implementações" vale como nas outras vezes.
+
+---
+
 ## 2026-12-02 (34): a branch do dragão apagada
 
 Ele escreveu: "pode apagar a branch do dragão e worktrees finalizadas".
