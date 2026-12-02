@@ -1,7 +1,7 @@
 # O botão barrado aparece apagado e explica (dica e balão)
 
-Origem: `docs/memoria/decisoes.md` 2026-12-02 (35). Estado deste documento: **aguardando a aprovação do autor** (e a escolha do
-visual nas fotos). Nada de código antes disso.
+Origem: `docs/memoria/decisoes.md` 2026-12-02 (35) e (36). Estado deste documento: o visual está escolhido; o texto **aguarda a
+aprovação do autor**. Nada de código antes disso.
 
 ## 1. Por quê
 
@@ -137,10 +137,22 @@ continua só para o leitor de tela.
 - O texto do balão é também o nome ou a descrição que o leitor de tela já recebe; nada fica só no desenho.
 - O JavaScript inicial segue ≤ 205 KB (a aparência e as chaves moram no menu, que é inicial).
 
-## 7. Visual (o autor escolhe nas fotos, antes do código)
+## 7. Visual (escolhido, decisoes.md 2026-12-02 (36))
 
-Em aberto, com 2 a 3 direções: o quadrado apagado; a dica do mouse e o balão (se são o mesmo cartão ou dois desenhos); a carta
-barrada na mão. As fotos ficam em `docs/superpowers/specs/2026-12-02-botao-barrado-direcoes/` (fora do git).
+Fotos em `docs/superpowers/specs/2026-12-02-botao-barrado-direcoes/` (fora do git; `procurar.mjs` e `fotos.mjs` as refazem com o
+dev server).
+
+- **Botão barrado (A, carimbo apagado):** a face cinza `#6f6a62`, sem a sombra, afundado 2 px; o desenho sem cor e a 45% de
+  opacidade; um disco de papel com a borda de tinta e o cadeado, 22 px, no canto superior direito, passando 7 px da borda. Vale no
+  quadrado de tinta e no de papel; o largo e os controles fora da mesa seguem a mesma linguagem na medida deles.
+- **Balão (papel):** cartão de papel, borda de tinta de 2 px, sombra dura de tinta de 3 px, cantos de 4 px, texto em negrito de
+  14 px, centrado, com o bico apontando o botão; largura até 230 px.
+- **Dica do mouse:** o mesmo cartão menor (12 px), sem bico e sem pulo.
+- **Abertura (2, gelatina):** 500 ms, `ease-out`, só `transform` e `opacity`, a partir da ponta do bico: escala 0,5 (opaco 0) →
+  1,18 × 0,84 aos 30% (opaco 1) → 0,90 × 1,12 aos 50% → 1,07 × 0,95 aos 68% → 0,98 × 1,02 aos 84% → 1. Com movimento reduzido,
+  só esmaece em 120 ms.
+- **Carta barrada na mão:** cor cheia, sem cadeado, sem o fio de ouro, parada.
+- No celular o balão cobre parte da mão enquanto aberto.
 
 ## 8. Tarefas
 

@@ -6,6 +6,21 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-02 (36): o visual do botão barrado, do balão e da gelatina
+
+Vistas as fotos (`comparativo-pc.png`, `comparativo-celular.png`) e a página `gelatina.html` de
+`docs/superpowers/specs/2026-12-02-botao-barrado-direcoes/`, ele escolheu (pergunta → opção):
+
+- O botão barrado: "A: carimbo apagado" (cinza, afundado, o disco com o cadeado no canto).
+- O balão e a dica: "Papel, o da A" (o balão do toque com bico; a dica do mouse menor, sem bico).
+- A abertura: "2: gelatina" (achata e estica, 500 ms; com movimento reduzido, só esmaece).
+- "Confirma 'ataque absoluto'? [com o exemplo do 5º J, o botão do Bônus apagado]": "Sim, é isso".
+
+**Leitura:** fecha o **[I]** em aberto de (35) sobre o Ataque Absoluto: ele é o 5º J barrado, e nada mais. **[I]** O disco com o cadeado no
+botão é aceito junto com a direção A; o que ele achou agressivo foi o cadeado que trava a carta.
+
+---
+
 ## 2026-12-02 (35): o botão barrado aparece apagado e explica; dica no mouse e balão no toque em todo botão apagado
 
 Com dois prints (a mesa na vez dele, com a iniciativa; a Q tocada só com o botão do Sacrifício), ele escreveu:
