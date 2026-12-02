@@ -6,7 +6,14 @@
 
 ## Agora
 
-- **PR #33 aberto (2026-12-02): a regra da iniciativa ao pôr o J ou a Q nos Bônus** (`decisoes.md` 2026-12-01 (25)), na branch
+- **PR #34 mesclado por squash (2026-12-02): o Início sem rolagem, o hover do Coringa, a mesa sem o filete marrom e com profundidade** (`decisoes.md`
+  2026-12-01 (26) e 2026-12-02 (27) a (30); diário 2026-12-01 (8) e 2026-12-02 (9) a (11)), branch `fix/inicio-sem-scroll` (saiu da `main` `84a93cc`; a
+  `main` `a678e20`, com a regra 10, foi mesclada nela, só com conflito na memória). Só interface (`menu.css`, `useMenuTilt`, `Emblem`, `styles.css`,
+  `Table.tsx`); sem mudança de `RULES_VERSION`, `STATE_SCHEMA` nem `PROTOCOL_VERSION`. `check` e `e2e` verdes; merge pedido por ele (`decisoes.md`
+  2026-12-02 (30)). **Próximo passo:** conferir o #34 na `main`; o deploy é só dele (junto com o da regra 10, que encerra as salas abertas e
+  recarrega as abas velhas). **Para ele:** conferir no PC e no celular depois do deploy; a profundidade só vale no PC, o celular segue liso. O
+  worktree `D:/jc-inicio` pode ser apagado (`git worktree remove D:/jc-inicio`) depois que esta memória entrar.
+- **PR #33 mesclado na `main` (`a678e20`, 2026-12-02): a regra da iniciativa ao pôr o J ou a Q nos Bônus** (`decisoes.md` 2026-12-01 (25)), na branch
   `fix/iniciativa-no-bonus` (saiu da `main` `88258ec`; a `main` `84a93cc`, com os PRs #29 a #32, foi mesclada nela). Quem tem a iniciativa põe no máximo 1 J e 1 Q por turno de Ataque (o Selvagem
   conta); o 2º fica na mão; o corte ao receber (5.3a, regra 9) sai. Spec `docs/superpowers/specs/2026-12-01-iniciativa-no-bonus-design.md`
   (revisada pelo advisor); código no commit `11a6cbf` (motor, versões 10/10/5, partidas de referência, servidor, web, tutorial, regras),
