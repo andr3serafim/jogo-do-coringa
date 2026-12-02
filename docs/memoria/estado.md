@@ -6,6 +6,10 @@
 
 ## Agora
 
+- **PR #35 (2026-12-02): o J e a Q da lista de jogadas com o "+" vermelho do K** no lugar do "^^" verde (`decisoes.md` 2026-12-02 (2)),
+  branch `fix/icones-jq-mais`, worktree `D:/jc-jq`. Só arte; ele conferiu no navegador; merge por squash pedido por ele (`decisoes.md`
+  2026-12-02 (31)), esperando a CI deste commit de memória. **Próximo passo:** conferir o #35 na `main`; o deploy é só dele. O worktree
+  `D:/jc-jq` pode ser apagado depois (`git worktree remove D:/jc-jq`).
 - **PR #34 mesclado por squash (2026-12-02): o Início sem rolagem, o hover do Coringa, a mesa sem o filete marrom e com profundidade** (`decisoes.md`
   2026-12-01 (26) e 2026-12-02 (27) a (30); diário 2026-12-01 (8) e 2026-12-02 (9) a (11)), branch `fix/inicio-sem-scroll` (saiu da `main` `84a93cc`; a
   `main` `a678e20`, com a regra 10, foi mesclada nela, só com conflito na memória). Só interface (`menu.css`, `useMenuTilt`, `Emblem`, `styles.css`,

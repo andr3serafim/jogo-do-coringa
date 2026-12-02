@@ -6,6 +6,24 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-02 (31): o merge do PR #35
+
+Com o PR #35 aberto (o "+" do K no J e na Q) e a pergunta "Mesclo o PR #35 por squash quando a CI ficar verde?", ele respondeu: "Sim,
+mesclar".
+
+**Leitura:** merge por squash, com `check` e `e2e` verdes. Vale só para este PR; o deploy segue só dele.
+
+---
+
+## 2026-12-02 (2): o J e a Q ganham o "+" do K no lugar do "^^"
+
+Com o print dos botões "J ^^" e "Q ^^" da lista de jogadas, ele escreveu: "troque por sinal de + como está no K. crie uma wordtree
+separada".
+
+**Leitura:** o "^^" verde dos bônus (2026-12-01 (8)) sai; J, Q e K levam o mesmo "+" vermelho no canto (`CardLetterIcon`, sem o parâmetro
+`mark`). **[I]** "como está no K" lido como o mesmo "+" vermelho, não um "+" verde; "wordtree" lido como worktree: o trabalho vai numa
+branch e num worktree à parte (`fix/icones-jq-mais`, em `D:/jc-jq`, saída da `main`), sem tocar o checkout da regra 10. Só arte: sem
+mudança de regra, de `RULES_VERSION` nem de protocolo. Os números (1) e (25) de 2026-12-02 e 2026-12-01 são do PR #33.
 ## 2026-12-02 (30): o merge do PR #34
 
 Com o PR #34 aberto (o Início sem rolagem, o hover do Coringa, a mesa sem o filete marrom e com a profundidade) e a CI verde, ele escreveu:
@@ -63,6 +81,9 @@ corte é escolha de quem registrou, que ele não viu.
 
 ---
 
+
+---
+
 ## 2026-12-02 (1): o merge do PR #33 (regra 10)
 
 À pergunta "Mesclo o PR #33 quando check e e2e ficarem verdes?", ele respondeu: "Sim, mescle".
@@ -97,6 +118,9 @@ corte). Quem tem a iniciativa põe nos Bônus, em cada turno de Ataque, no máxi
 conta como Q); o segundo do mesmo tipo não é jogada permitida e fica na mão. Vale em todas as rodadas. O outro jogador não tem limite. O K, o A
 e os combos não mudam. **[I]** "Advisor, revisar integralmente e tornar essa regra funcional": o advisor revisa a spec, o plano e o código
 desta mudança; o merge e o deploy seguem pedindo o "sim" dele.
+
+---
+
 ## 2026-12-01 (24): o tema verde passa a ser o padrão e o rosa fica mais claro
 
 Com o print do Início rosa, ele escreveu: "deixe o tema verde padrão. deixe os menus do tema rosa mais claros e visualmente mais coerente."
