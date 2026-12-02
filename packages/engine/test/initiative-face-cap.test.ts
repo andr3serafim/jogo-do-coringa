@@ -1,6 +1,6 @@
 // O limite da iniciativa (regra 9, decisoes.md 2026-12-01 (3) a (5)): quem tem a iniciativa fica com no máximo 1 J e 1 Q das cartas de
 // cada Equipar; o segundo J (ou a segunda Q) da mesma rodada vai ao cemitério, com o evento `InitiativeCapPenalty`. O Selvagem não conta.
-// A chave `initiativeFaceCap` está no `DEFAULT_CONFIG`; uma config gravada sem ela (os replays de antes da regra 9) roda sem o corte.
+// A chave `initiativeFaceCap` saiu do `DEFAULT_CONFIG` com a regra 10 (decisoes.md 2026-12-01 (25)) e só roda nos replays gravados na regra 9.
 import { describe, expect, it } from 'vitest';
 import type { Card, GameEvent, GameState, PlayerId } from '../src/types.ts';
 import { viewEvents } from '../src/view.ts';
@@ -41,15 +41,15 @@ const ofType = <T extends GameEvent['type']>(events: GameEvent[], type: T) =>
   events.filter((e): e is Extract<GameEvent, { type: T }> => e.type === type);
 
 describe('o limite da iniciativa (regra 9)', () => {
-  it('a regra vale no padrão: quem tem a iniciativa fica com 1 J e 1 Q; o segundo de cada vai ao cemitério', () => {
-    const r = dealing({ deal: { p1: ['J', 'Q', 'J', 'Q'], p2: [2, 3, 4, 5] } });
+  it('com a chave (replays da regra 9): quem tem a iniciativa fica com 1 J e 1 Q; o segundo de cada vai ao cemitério', () => {
+    const r = dealing({ cap: true, deal: { p1: ['J', 'Q', 'J', 'Q'], p2: [2, 3, 4, 5] } });
     expect(r.state.initiative).toBe(P1);
     expect(kinds(r.state, P1)).toEqual(['J', 'Q']);
     expect(r.state.graveyard.map((c) => c.kind)).toEqual(['J', 'Q']);
   });
 
   it('o corte emite o evento, depois do CardsDealt de quem tem a iniciativa', () => {
-    const r = dealing({ deal: { p1: ['J', 'Q', 'J', 'Q'], p2: [2, 3, 4, 5] } });
+    const r = dealing({ cap: true, deal: { p1: ['J', 'Q', 'J', 'Q'], p2: [2, 3, 4, 5] } });
     const dealt = r.events.findIndex((e) => e.type === 'CardsDealt' && e.player === P1);
     const cut = r.events.findIndex((e) => e.type === 'InitiativeCapPenalty');
     expect(dealt).toBeGreaterThanOrEqual(0);
@@ -69,7 +69,7 @@ describe('o limite da iniciativa (regra 9)', () => {
   });
 
   it('a mão cheia recebendo J, J: o 1º é queimado pelo limite da mão, o 2º é cortado pelo da iniciativa', () => {
-    const r = dealing({ p1: { hand: ['K', 'K', 'A', 'A'] }, deal: { p1: ['J', 'J', 6, 7], p2: [2, 3, 4, 5] } });
+    const r = dealing({ cap: true, p1: { hand: ['K', 'K', 'A', 'A'] }, deal: { p1: ['J', 'J', 6, 7], p2: [2, 3, 4, 5] } });
     expect(kinds(r.state, P1)).toEqual(['K', 'K', 'A', 'A']);
     expect(r.state.graveyard.map((c) => c.kind)).toEqual(['J', 'J']);
     const cut = r.events.findIndex((e) => e.type === 'InitiativeCapPenalty');
@@ -86,7 +86,7 @@ describe('o limite da iniciativa (regra 9)', () => {
   });
 
   it('o oponente vê o corte (o cemitério é público)', () => {
-    const r = dealing({ deal: { p1: ['J', 'Q', 'J', 5], p2: [2, 3, 4, 6] } });
+    const r = dealing({ cap: true, deal: { p1: ['J', 'Q', 'J', 5], p2: [2, 3, 4, 6] } });
     const seen = ofType(viewEvents(r.events, P2), 'InitiativeCapPenalty');
     expect(seen).toHaveLength(1);
     expect(seen[0]?.player).toBe(P1);

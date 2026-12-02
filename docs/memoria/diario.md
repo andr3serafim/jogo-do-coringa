@@ -11,9 +11,41 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 - **Feito:** `CardLetterIcon` (`ui/table/icons.tsx`) perde o parâmetro `mark` e desenha sempre o `Plus` vermelho e a letra puxada para a
   esquerda; `PlayArt.tsx` deixa de passar `mark`; o teste de `play-art.test.tsx` agora confere o "+" vermelho no J, na Q e no K e nenhum
   traço verde (`--color-cura`). Worktree à parte: `D:/jc-jq`, branch `fix/icones-jq-mais` (da `main` `84a93cc`).
-- **Falta:** ele ver no navegador; `pnpm check` e o PR.
+- **Conferido:** ele viu no navegador (treino, semente `rj40-1`) e mandou subir; `pnpm check` verde. PR #35.
 - **Armadilha:** com o mesmo "+", J, Q e K só se distinguem pela letra (o K com mais de uma opção ainda leva a bolinha do número). A
-  memória deste commit pode conflitar com a do PR #33 no topo de `decisoes.md`, `diario.md` e `estado.md`: juntar as duas entradas.
+  memória conflitou com a do PR #33 (já na `main`) no topo de `decisoes.md`, `diario.md` e `estado.md`: juntei as duas entradas.
+
+---
+
+## 2026-12-01 (7): regra 10, a iniciativa põe 1 J e 1 Q por turno nos Bônus
+
+- **Pedido e decisão:** `decisoes.md` 2026-12-01 (25). Branch `fix/iniciativa-no-bonus`, saída da `main` em `88258ec`.
+- **Causa:** a regra 9 cortava o 2º J/Q **ao receber** no Equipar; nada limitava pôr o J ou a Q nos Bônus no turno (`mainOptions` só olhava
+  o `buffLimit`). Um J guardado de rodadas anteriores entrava junto com outro. Nas partidas de referência da regra 9 havia 2 turnos com 2 J/Q
+  da iniciativa; nas regravadas, nenhum (conferido rodando os replays).
+- **Feito (spec `2026-12-01-iniciativa-no-bonus-design.md`):**
+  - Motor: chave `initiativeBuffCap` (padrão ligado); `turnBuffs` no `GameState` e no `PlayerView`, zerado só no `startTurn` (as janelas de
+    reação voltam ao mesmo turno com atribuição direta da fase: conferido em `reaction.ts`); `initiativeBlocks` (em `config.ts`, exportado)
+    usado por `legalActions`, `playJ`/`playQ` (erro `INITIATIVE_LIMIT`, depois de conferir a carta: no clique duplo segue
+    `CARD_NOT_IN_HAND`) e `noPlayReason` (`INITIATIVE_LIMIT`, depois do `BUFF_LIMIT`). A `initiativeFaceCap` saiu do padrão e o corte fica
+    só para os replays da regra 9 (eles levam a config na gravação).
+  - Versões: `RULES_VERSION` 10, `STATE_SCHEMA` 10, `PROTOCOL_VERSION` 5. Partidas de referência regravadas (`record-golden`): mudaram 7
+    de 11; a `turtle-0` passou de vitória do p2 por vida a vitória do p1 por Exódia.
+  - Web: o texto do motivo novo e o do Selvagem sem papel; a linha do resumo de regras (depois da Iniciativa); a dica `initiativeCap` do
+    tutorial com gatilho novo (na sua vez, com a iniciativa, o papel já usado e outro do mesmo na mão) e texto novo (escolha minha, revisada
+    pelo advisor; ele não viu).
+  - Regras: o 5.3 volta a ser só o limite da mão; o 6.3 ganha a exceção.
+  - Testes: `initiative-buff-cap.test.ts` (14 casos, inclusive "J, K, o oponente passa, o 2º J barrado" e o Sacrifício depois do J); os
+    testes que punham 2 J com a iniciativa usam quem não a tem; os da regra 9 pedem a chave antiga; a tela do replay mostra o corte de um
+    replay da regra 9.
+- **Ruling:** o caso "J destruído no mesmo turno" não acontece (contra K jogado, a Armadilha só mira a Guarda; contra o ataque, o turno fecha).
+- **Para ele:** o Sacrifício com um 2º J segue permitido depois de pôr um J (combo não conta); o Selvagem que sobrou depois do J ainda entra
+  como Q ou como A.
+- **Fechamento (2026-12-02, "sim, prossiga"):** a `main` `84a93cc` mesclada (conflitos só na memória; a decisão renumerada de (12) para
+  (25)); `pnpm check` verde (o teto de 205 KB veio do PR #31); portão do Difícil do zero aprovado (a 67,0%, b 74,5%, p95 139 ms);
+  calibração sem mudança de perfil; revisão final do advisor (o protocolo não lista os campos da visão, então o `turnBuffs` chega ao
+  navegador; nenhum E2E põe 2 J num turno). PR #33 aberto. **Armadilha:** a pasta de fotos não versionada entrou no commit de merge por
+  um `git add docs/superpowers/specs`; tirada no commit seguinte.
 
 ---
 

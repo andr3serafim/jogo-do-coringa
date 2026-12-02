@@ -49,9 +49,9 @@ describe('hintParagraphs', () => {
     expect(steal).toContain('você cura o mesmo valor');
   });
 
-  it('a dica do limite da iniciativa diz 1 J e 1 Q e o cemitério (regra 9)', () => {
+  it('a dica do limite da iniciativa diz 1 J e 1 Q por turno e que o outro espera na mão (regra 10)', () => {
     expect(hintParagraphs('initiativeCap')).toEqual([
-      'Quem tem a iniciativa fica com só 1 J e 1 Q das cartas recebidas no Equipar; o J ou a Q a mais vai para o cemitério.',
+      'Com a iniciativa, você põe só 1 J e 1 Q por turno nos Bônus; o outro espera na mão o próximo turno.',
     ]);
   });
 
