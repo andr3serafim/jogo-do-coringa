@@ -27,8 +27,8 @@
     "sim:replay": "node packages/sim/src/cli/replay.ts"
   },
   "simple-git-hooks": {
-    "pre-commit": "if [ -f scripts/check-fast.ts ]; then node scripts/check-fast.ts; else pnpm check; fi",
-    "pre-push": "if [ -f scripts/check-push.ts ]; then node scripts/check-push.ts; else pnpm check; fi"
+    "pre-commit": "if [ -f scripts/check-fast.ts ]; then node scripts/check-fast.ts; else pnpm lint && pnpm typecheck; fi",
+    "pre-push": "if [ -f scripts/check-push.ts ]; then node scripts/check-push.ts; else pnpm lint && pnpm typecheck; fi"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

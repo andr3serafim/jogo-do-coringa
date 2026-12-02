@@ -1,10 +1,10 @@
-// Pre-push proporcional (`check-level.ts`): só documentação não roda nada; só a interface visual da web roda lint e
-// typecheck (os testes relacionados já rodaram no pre-commit); o resto roda o `pnpm check`. A CI roda tudo, sempre.
+// Pre-push leve: só documentação não roda nada; o resto roda lint e typecheck (os testes relacionados já rodaram no
+// pre-commit). O `pnpm check` completo não roda aqui: só quando o autor pede.
 // O git entrega no stdin uma linha por ref: `<ref local> <sha local> <ref remota> <sha remoto>`.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { runPnpm } from './check-fast.ts';
-import { levelFor } from './check-level.ts';
+import { onlyDocs } from './check-level.ts';
 
 /** Roda um comando do git e devolve a saída, ou `null` se ele falhar. */
 export type Git = (args: string[]) => string | null;
@@ -30,11 +30,9 @@ export function pushedFiles(stdin: string, git: Git): string[] | null {
   return [...files];
 }
 
-/** Os comandos do pre-push para os arquivos do push. */
+/** Os comandos do pre-push para os arquivos do push; sem saber quais são (`null`), trata como código. */
 export function pushCommands(files: string[] | null): string[][] {
-  const level = files === null ? 'completo' : levelFor(files);
-  if (level === 'nenhum') return [];
-  return level === 'rapido' ? [['lint'], ['typecheck']] : [['check']];
+  return files !== null && onlyDocs(files) ? [] : [['lint'], ['typecheck']];
 }
 
 const runGit: Git = (args) => {

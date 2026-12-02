@@ -1,8 +1,8 @@
-// O rigor dos hooks é proporcional ao que mudou (`scripts/check-level.ts` e `scripts/check-push.ts`, na raiz). Como o do
-// pre-commit, o teste mora no `packages/sim`, que roda no Node puro e já tem o Vitest.
+// Os hooks leves (`scripts/check-level.ts` e `scripts/check-push.ts`, na raiz). Como o do pre-commit, o teste mora no
+// `packages/sim`, que roda no Node puro e já tem o Vitest.
 import { describe, expect, it } from 'vitest';
 import { preCommitCommands } from '../../../scripts/check-fast.ts';
-import { levelFor } from '../../../scripts/check-level.ts';
+import { onlyDocs } from '../../../scripts/check-level.ts';
 import { pushCommands, pushedFiles, type Git } from '../../../scripts/check-push.ts';
 
 const ZEROS = '0'.repeat(40);
@@ -14,54 +14,17 @@ const fakeGit =
   (args) =>
     answers[args.join(' ')] ?? null;
 
-describe('o nível do check pelos arquivos', () => {
-  it('só documentação não roda nada', () => {
-    expect(levelFor(['CLAUDE.md', 'packages/web/CLAUDE.md', 'docs/memoria/notas/x.md', 'docs/superpowers/specs/a/b.webp'])).toBe(
-      'nenhum',
-    );
+describe('o que conta como documentação', () => {
+  it('Markdown em qualquer lugar e o que mora em docs/', () => {
+    expect(onlyDocs(['CLAUDE.md', 'packages/web/CLAUDE.md', 'docs/superpowers/specs/a/b.webp'])).toBe(true);
   });
 
-  it('a spec do motor, que um teste lê, roda o completo', () => {
-    expect(levelFor(['docs/superpowers/specs/2026-10-15-jogo-coringa-regras-motor-design.md'])).toBe('completo');
-  });
-
-  it('só interface visual da web roda o rápido', () => {
-    expect(
-      levelFor([
-        'packages/web/src/ui/table/PlayArt.tsx',
-        'packages/web/src/styles.css',
-        'packages/web/src/looks/egipcio/index.ts',
-        'packages/web/src/ui/menu/menu.css',
-        'packages/web/test/ui/play-art.test.tsx',
-        'packages/web/e2e/drag.spec.ts',
-        'README.md',
-      ]),
-    ).toBe('rapido');
-  });
-
-  it.each([
-    'packages/engine/src/combat.ts',
-    'packages/protocol/src/looks.ts',
-    'packages/sim/src/match.ts',
-    'packages/server/src/core/game.ts',
-    'packages/web/src/model/timeline.ts',
-    'packages/web/src/app/router.ts',
-    'packages/web/src/looks/load.ts',
-    'packages/web/src/ui/useSession.ts',
-    'packages/web/src/ui/table/useTableLooks.ts',
-    'packages/web/src/ui/anim/Stage.tsx',
-    'packages/web/src/ui/screens/RoomGate.tsx',
-    'packages/web/src/assets/lusacan/lusacan-logo-fundo-claro.svg',
-    'packages/web/src/main.tsx',
-    'packages/web/vite.config.ts',
-    'packages/web/package.json',
-    'package.json',
-    'pnpm-lock.yaml',
-    'scripts/check-push.ts',
-    '.github/workflows/check.yml',
-  ])('regra, lógica ou configuração roda o completo: %s', (file) => {
-    expect(levelFor(['README.md', 'packages/web/src/ui/parts.tsx', file])).toBe('completo');
-  });
+  it.each(['packages/engine/src/combat.ts', 'packages/web/src/styles.css', 'package.json', '.github/workflows/check.yml'])(
+    'um arquivo de código ou configuração basta para não ser: %s',
+    (file) => {
+      expect(onlyDocs(['README.md', file])).toBe(false);
+    },
+  );
 });
 
 describe('os arquivos que o push leva', () => {
@@ -88,11 +51,10 @@ describe('os arquivos que o push leva', () => {
 });
 
 describe('os comandos de cada hook', () => {
-  it('pre-push: nada para documentação, lint e typecheck para a interface, check para o resto e na dúvida', () => {
+  it('pre-push: nada para documentação; para código ou na dúvida, só lint e typecheck, nunca o check completo', () => {
     expect(pushCommands(['README.md'])).toEqual([]);
-    expect(pushCommands(['packages/web/src/ui/parts.tsx'])).toEqual([['lint'], ['typecheck']]);
-    expect(pushCommands(['packages/engine/src/combat.ts'])).toEqual([['check']]);
-    expect(pushCommands(null)).toEqual([['check']]);
+    expect(pushCommands(['packages/engine/src/combat.ts'])).toEqual([['lint'], ['typecheck']]);
+    expect(pushCommands(null)).toEqual([['lint'], ['typecheck']]);
   });
 
   it('pre-commit: só documentação não roda nada', () => {

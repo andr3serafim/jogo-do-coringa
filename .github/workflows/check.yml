@@ -1,13 +1,23 @@
 name: check
 
+# Os dois jobs só rodam com o aval do autor: PR com o rótulo `testar`, ou disparo manual na aba Actions. Sem isso saem
+# pulados pelo `if`, e um job obrigatório pulado conta como sucesso: o merge na `main` libera sem testes. Não troque o
+# `if` por filtro de `paths` ou de branch no `on`: o workflow pulado deixa o check pendente e trava o merge.
 on:
   push:
-    # feat/**: sem PR, o fast-forward na main só entra depois dos dois jobs verdes na branch.
+    # No push o `if` é sempre falso: os jobs saem pulados, e o fast-forward sem PR continua possível.
     branches: [main, 'feat/**']
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  workflow_dispatch:
 
 jobs:
   check:
+    # Pôr outro rótulo num PR que já tem `testar` não roda tudo de novo.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (contains(github.event.pull_request.labels.*.name, 'testar') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'testar'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -22,6 +32,10 @@ jobs:
 
   # Em paralelo ao `check`. Constrói a web, sobe o `wrangler dev` (sem login, telemetria desligada) e roda o Playwright em Chromium.
   e2e:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (contains(github.event.pull_request.labels.*.name, 'testar') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'testar'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

@@ -11,7 +11,7 @@
 ## Comandos
 
 - `pnpm dev:web` (5173) com `pnpm dev:server` (8787) em outro terminal. Treino sem servidor: `/treino?semente=<texto>&nivel=<facil|medio|dificil>`.
-- `pnpm e2e` (Playwright; fora do `check` e dos hooks). 1ª vez: `pnpm --filter @coringa/web exec playwright install chromium`. Limite de 10 salas/min: repita a execução inteira, nunca `--repeat-each`.
+- `pnpm e2e` (Playwright; **só com aval do autor**). 1ª vez: `pnpm --filter @coringa/web exec playwright install chromium`. Limite de 10 salas/min: repita a execução inteira, nunca `--repeat-each`.
 - Fotos e fps de uma cena: `e2e/medir-cena.ts` (uso no começo do arquivo).
 
 ## Aparências (`src/looks/`)

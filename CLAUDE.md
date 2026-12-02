@@ -6,11 +6,12 @@ O repositório é público: nada de dado pessoal, e-mail, token ou segredo.
 
 ## Portão de testes
 
-- O rigor é proporcional (`scripts/check-level.ts`): só documentação não roda nada; só componentes, estilos e arte da web passam pelos hooks (lint, typecheck, testes relacionados), **sem** `pnpm check` à mão; regra, lógica, fluxo, servidor ou configuração pede `pnpm check` (o pre-push o roda). A CI roda tudo, sempre.
-- **Nunca** `--no-verify` nem `SKIP_SIMPLE_GIT_HOOKS=1`. Se falhar, corrija a causa.
-- Branch própria com PR para a `main`; merge (squash ou fast-forward) só com os jobs `check` e `e2e` verdes na CI.
+- **Só com aval do autor:** `pnpm check`, `pnpm e2e`, o rótulo `testar` num PR e o disparo manual da CI. Sem pedido dele, não rode nem sugira como passo obrigatório; testes pontuais do que mudou podem.
+- Hooks: só documentação não roda nada; com código, o pre-commit roda lint, typecheck e testes relacionados, e o pre-push lint e typecheck. **Nunca** os pule (`--no-verify`, `SKIP_SIMPLE_GIT_HOOKS=1`) sem pedido dele; se falharem, corrija a causa.
+- CI: `check` e `e2e` só rodam com o rótulo `testar` ou disparo manual; sem isso saem pulados e o merge libera. Verde não significa testado.
+- Branch própria com PR para a `main`.
 - Mesclado o PR, apague o worktree na mesma sessão (`git worktree remove`, `prune`, branch local, pastas que sobrarem). Antes: `git status` limpo, sem stash, PR mesclado com a ponta igual à da branch (com squash, confira pelo PR).
-- `pnpm sim:calibrate` e `pnpm sim:dificil` são jobs à parte. Mudou bot, `eval` ou motor: remeça com `sim:dificil --ajuste "<o que mudou>"`; mudou regra: `--recomecar`.
+- `pnpm sim:calibrate` e `pnpm sim:dificil` são jobs longos, à parte. Mudou bot, `eval` ou motor: proponha remedir (`sim:dificil --ajuste "<o que mudou>"`; mudou regra: `--recomecar`).
 
 ## Node puro, sem bundler
 

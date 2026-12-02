@@ -1,10 +1,10 @@
 // Pre-commit rápido. Só documentação em stage não roda nada (`check-level.ts`). Com código, roda lint e typecheck do
 // repositório inteiro e, de testes, só os relacionados aos arquivos em stage: `vitest related --run` em cada pacote
 // que teve arquivo alterado. Fica de fora o projeto workerd do servidor (`vitest.worker.config.ts`): o
-// `vitest related` usa só a configuração do Node. O pre-push (`check-push.ts`) e a CI cobrem o que este atalho deixa
-// passar (workerd, cobertura, smoke, testes de outros pacotes que dependem do arquivo alterado).
+// `vitest related` usa só a configuração do Node. O que este atalho deixa passar (workerd, cobertura, smoke, testes de
+// outros pacotes que dependem do arquivo alterado) só o `pnpm check` e o E2E pegam, e eles rodam quando o autor pede.
 import { spawnSync } from 'node:child_process';
-import { levelFor } from './check-level.ts';
+import { onlyDocs } from './check-level.ts';
 
 export interface PackageFiles {
   /** Pasta do pacote, relativa à raiz do repositório (`packages/sim`). */
@@ -55,7 +55,7 @@ export function fastCommands(stagedFiles: string[]): string[][] {
  * `present` são os que ainda existem, para o `vitest related`.
  */
 export function preCommitCommands(staged: string[], present: string[]): string[][] {
-  return levelFor(staged) === 'nenhum' ? [] : fastCommands(present);
+  return onlyDocs(staged) ? [] : fastCommands(present);
 }
 
 function stagedFiles(...filter: string[]): string[] {
