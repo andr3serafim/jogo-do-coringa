@@ -6,6 +6,26 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-02 (33): o deploy é manual, dele; worktree apagado depois do merge
+
+Ele escreveu:
+
+> o deploy eu faço manual. Estou vendo que existem várias worktrees. quero que certifique-se de que todas estejam mergeadas na main para que eu possa fazer o deploy. worktrees sempre devem ser apagadas após finalizadas as suas respectivas implementações e merges feitos. isso deve ser regra global. não quero ficar repetindo isso. estou com a sensãção de que há pendências, pois abri várias sessões e não sei se tudo foi pra devidamente para main.
+
+**Leitura:**
+- **Deploy:** ele faz à mão (`pnpm deploy:server`). **[I]** O Claude não roda o deploy; isso substitui o "ou a pedido explícito" de
+  2026-11-19 (2) e os deploys feitos a pedido (2026-12-01 (10) e (23), 2026-12-02 (32)).
+- **Worktree:** apagado assim que o PR da branch dele entra na `main`, na mesma sessão: `git worktree remove`, `git worktree prune`, a branch
+  local apagada e nenhuma pasta sobrando no disco. Antes de apagar: `git status` limpo, sem stash, e o PR mesclado com a ponta igual à da
+  branch (com squash, "estar na main" se confere pelo PR, não pela árvore). **[I]** "Regra global" lido como as duas casas: o
+  `~/.claude/CLAUDE.md` (todos os projetos neste PC) e o `CLAUDE.md` do repositório (a outra conta lê só o repositório).
+- **Conferido nesta data:** nenhum PR aberto; os worktrees `D:/jc-deploy`, `D:/jc-inicio` e `D:/jc-jq` estavam limpos e mesclados (#36, #34,
+  #35) e foram removidos; o checkout principal voltou à `main`; as 66 branches locais mescladas foram apagadas (as remotas ficam no GitHub).
+  **[I]** Fica, até ele dizer: a `feat/intro-dragao-frente` (sem PR; o vídeo do dragão, que perdeu o objeto em 2026-11-19 (6)), a única branch
+  com conteúdo fora da `main`.
+
+---
+
 ## 2026-12-02 (32): o deploy da `main` depois do PR #34
 
 Com o PR #33 (a regra 10) já mesclado e o #34 esperando a CI, ele escreveu: "faça o deploy assim que o merge do pr 34 concluir".
