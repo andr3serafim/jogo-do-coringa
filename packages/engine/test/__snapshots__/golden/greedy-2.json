@@ -7,8 +7,8 @@
   },
   "rounds": 15,
   "finalHp": {
-    "p1": 331,
-    "p2": -25
+    "p1": 344,
+    "p2": -34
   },
   "events": {
     "AttackDeclared": 14,

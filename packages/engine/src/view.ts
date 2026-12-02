@@ -34,6 +34,7 @@ export function viewFor(s: GameState, playerId: PlayerId): PlayerView {
     lastInitiative: s.lastInitiative,
     turnOrder: s.turnOrder,
     turnIndex: s.turnIndex,
+    turnBuffs: { ...s.turnBuffs },
     phase: s.phase,
     deckCount: s.deck.length,
     graveyard: s.graveyard,

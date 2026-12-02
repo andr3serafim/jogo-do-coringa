@@ -54,6 +54,7 @@ export function createGame(config: RulesConfig, seed: string, players: [PlayerId
     lastInitiative: null,
     turnOrder: [a, b],
     turnIndex: 0,
+    turnBuffs: { J: false, Q: false },
     phase: { kind: 'EQUIP' },
   };
   const events: GameEvent[] = [];

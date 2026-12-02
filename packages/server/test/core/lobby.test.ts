@@ -451,16 +451,16 @@ describe('onClose', () => {
 });
 
 describe('game: startGame, makeStep e stateFor', () => {
-  it('o corte da iniciativa da rodada 1 (regra 9) vai no primeiro passo e no anel de recentes, para os dois assentos', async () => {
+  it('a rodada 1 não corta mais nada (regra 10; o corte da regra 9 saiu do padrão): o primeiro passo vai sem eventos, para os dois assentos', async () => {
     const { h } = await Harness.lobby();
     const record = h.core.record!;
+    // A semente corte-1 cortava uma Q do p2 na regra 9.
     const step = startGame(record, { ...Harness.deps(), newSeed: () => 'corte-1' }, 10);
-    const cut = step.events.filter((e) => e.type === 'InitiativeCapPenalty');
-    expect(cut).toHaveLength(1);
-    expect(record.game!.recent).toEqual([{ seq: step.seq, events: step.events }]);
+    expect(step.events).toEqual([]);
+    expect(record.game!.state.graveyard).toEqual([]);
     for (const seat of ['p1', 'p2'] as const) {
       const message = step.messages![seat] as { events: Array<{ type: string }> };
-      expect(message.events.map((e) => e.type), seat).toEqual(['InitiativeCapPenalty']);
+      expect(message.events, seat).toEqual([]);
     }
   });
 

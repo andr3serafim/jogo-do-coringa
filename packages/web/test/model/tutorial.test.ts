@@ -183,11 +183,20 @@ describe('tutorialHint: cada dica na sua situação', () => {
     expect(hintFor(setup({ p1: { hand: ['K', 'A', 'J'] } }), { seen: ['buffs'] })).toBeNull();
   });
 
-  it('initiativeCap: um J ou uma Q seus cortados pelo limite da iniciativa (regra 9); os do oponente não', () => {
-    const cut = (player: PlayerId): GameEvent[] => [{ type: 'InitiativeCapPenalty', player, cards: [{ id: 'j9', kind: 'J', suit: 'copas' }] }];
-    const state = equipRound({ p1: { pending: [3] } });
-    expect(hintFor(state, { events: cut(P1), seen: ['equip'] })).toEqual({ id: 'initiativeCap', zone: 'hand' });
-    expect(hintFor(state, { events: cut(P2), seen: ['equip'] })).toBeNull();
+  it('initiativeCap (regra 10): na sua vez, com a iniciativa, o J do turno já posto e outro J na mão; sem a iniciativa, não', () => {
+    const placed = (initiative: PlayerId): GameState => {
+      const s = setup({ initiative, p1: { hand: ['J', 'J'] } });
+      s.turnBuffs = { J: true, Q: false };
+      return s;
+    };
+    // As outras dicas já vistas: só esta pode aparecer.
+    const seen = ALL.filter((id) => id !== 'initiativeCap');
+    expect(hintFor(placed(P1), { seen })).toEqual({ id: 'initiativeCap', zone: 'hand' });
+    expect(hintFor(placed(P2), { seen })?.id).not.toBe('initiativeCap');
+    // A Q do turno já posta e uma Q na mão também.
+    const q = setup({ p1: { hand: ['Q', 'Q'] } });
+    q.turnBuffs = { J: false, Q: true };
+    expect(hintFor(q, { seen })).toEqual({ id: 'initiativeCap', zone: 'hand' });
   });
 
   it('limit: uma especial sua queimada pela BURN (o evento é seu); a do oponente não', () => {

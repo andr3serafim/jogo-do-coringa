@@ -1,3 +1,4 @@
+import { initiativeBlocks } from './config.ts';
 import { legalActions } from './legal-actions.ts';
 import type { Action, PlayerView, SpecialCard, SpecialKind } from './types.ts';
 
@@ -11,6 +12,7 @@ import type { Action, PlayerView, SpecialCard, SpecialKind } from './types.ts';
  * - `REACTION_REFLECT`: na resposta a um Reflect, só outro Reflect (K + J + Q da mão).
  * - `REACTION_DEVASTATION`: contra uma Devastação, só o Reflect (K + J + Q da mão).
  * - `BUFF_LIMIT`: os buffs daquele papel já estão no limite, e o Sacrifício não tem alvo.
+ * - `INITIATIVE_LIMIT`: com a iniciativa, o J (ou a Q) deste turno já foi posto nos Bônus (regra 10), e o Sacrifício não tem alvo.
  * - `NO_TARGET`: o A não tem J, Q ou K do oponente para mirar (as cartas de um Reflect não contam) nem numérica para roubar.
  * - `NO_GUARD_TARGET`: contra K jogado, o A só mira a Guarda, e ela está vazia.
  * - `TARGET_PROTECTED`: o oponente está sob Defesa Absoluta (imune a Armadilha e a Sacrifício).
@@ -25,6 +27,7 @@ export type NoPlayReason =
   | 'REACTION_REFLECT'
   | 'REACTION_DEVASTATION'
   | 'BUFF_LIMIT'
+  | 'INITIATIVE_LIMIT'
   | 'NO_TARGET'
   | 'NO_GUARD_TARGET'
   | 'TARGET_PROTECTED'
@@ -67,7 +70,11 @@ export function noPlayReason(view: PlayerView, card: SpecialCard): NoPlayReason 
       return 'ORDER_CHOICE';
     case 'ATTACK_MAIN':
       if (phase.player !== view.me) return 'OPPONENT_TURN';
-      if (card.kind === 'J' || card.kind === 'Q') return 'BUFF_LIMIT';
+      if (card.kind === 'J' || card.kind === 'Q') {
+        // Os Bônus cheios vêm antes: com eles cheios, o próximo turno também não abre a vaga.
+        const full = (card.kind === 'J' ? view.self.attackBuffs : view.self.defenseBuffs).length >= view.config.buffLimit;
+        return !full && initiativeBlocks(view, view.me, card.kind) ? 'INITIATIVE_LIMIT' : 'BUFF_LIMIT';
+      }
       if (card.kind === 'WILD') return 'NO_ROLE';
       return opponent.absoluteDefense ? 'TARGET_PROTECTED' : 'NO_TARGET';
     case 'REACTION':

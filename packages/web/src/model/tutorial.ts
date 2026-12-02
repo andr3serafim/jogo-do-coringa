@@ -1,7 +1,7 @@
 // As dicas do tutorial (plano da fatia 4). Puro: escolhe qual dica a tela mostra agora; quem guarda as vistas e escreve os
 // textos é a tela. Nenhuma regra aqui: a situação de cada dica sai da `view`, dos eventos da mensagem `state` e das ações
 // legais do motor (`legalActions`).
-import { legalActions, type Action, type GameEvent, type PlayerView } from '@coringa/engine';
+import { initiativeBlocks, legalActions, type Action, type GameEvent, type PlayerView } from '@coringa/engine';
 
 /** As dicas, na ordem de prioridade: com duas valendo ao mesmo tempo, a primeira da lista sai e a outra espera. */
 export type HintId =
@@ -96,11 +96,15 @@ const HINTS: ReadonlyArray<Hint & { holds: (situation: Situation) => boolean }> 
     holds: ({ view, events, legal }) =>
       canDo(legal, 'REFLECT') || events.some((event) => event.type === 'ReflectPlayed' && event.player !== view.me),
   },
-  // O limite da iniciativa (regra 9): um J ou uma Q seus acabaram de ir ao cemitério.
+  // O limite da iniciativa (regra 10): na sua vez, com a iniciativa, você já pôs o J (ou a Q) do turno e tem outro na mão, sem o Bônus.
   {
     id: 'initiativeCap',
     zone: 'hand',
-    holds: ({ view, events }) => events.some((event) => event.type === 'InitiativeCapPenalty' && event.player === view.me),
+    holds: (situation) =>
+      inMyTurn(situation) &&
+      (['J', 'Q'] as const).some(
+        (role) => initiativeBlocks(situation.view, situation.view.me, role) && situation.view.self.hand.some((card) => card.kind === role),
+      ),
   },
   // O limite de 4 especiais (E3, BURN): uma especial sua acabou de ir direto ao cemitério.
   {

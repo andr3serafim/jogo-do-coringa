@@ -6,6 +6,19 @@
 
 ## Agora
 
+- **PR #33 aberto (2026-12-02): a regra da iniciativa ao pôr o J ou a Q nos Bônus** (`decisoes.md` 2026-12-01 (25)), na branch
+  `fix/iniciativa-no-bonus` (saiu da `main` `88258ec`; a `main` `84a93cc`, com os PRs #29 a #32, foi mesclada nela). Quem tem a iniciativa põe no máximo 1 J e 1 Q por turno de Ataque (o Selvagem
+  conta); o 2º fica na mão; o corte ao receber (5.3a, regra 9) sai. Spec `docs/superpowers/specs/2026-12-01-iniciativa-no-bonus-design.md`
+  (revisada pelo advisor); código no commit `11a6cbf` (motor, versões 10/10/5, partidas de referência, servidor, web, tutorial, regras),
+  diário 2026-12-01 (7). `pnpm check` verde depois do merge da `main` (JS inicial 200,5 de 205 KB); conferido no treino (semente
+  `rj40-1`: o 2º J e a Q travados depois do J e do Selvagem como Q). Portão do Difícil medido do zero e **aprovado** (a 67,0%, b 74,5%, p95 139 ms;
+  calibração greedy × greedy: mediana 13, iniciativa 49,5%). Revisão final do advisor feita. PR #33: `check` e `e2e` verdes;
+  merge pedido por ele (`decisoes.md` 2026-12-02 (1)), por squash com o auto-merge esperando a CI deste commit de memória. **Próximo
+  passo:** conferir o PR #33 mesclado na `main`; o deploy é só dele (encerra as salas abertas e recarrega as abas velhas). **Para ele:** os textos novos à vista (motivo do cadeado, Selvagem sem papel, resumo de regras, 6.3, dica
+  do tutorial); o commit de merge desta branch (`6b670b9`) levou por engano a pasta de fotos `2026-12-01-ajustes-icones-fotos` ao
+  GitHub (tirada em `02158a0`; o squash não a leva à `main`, mas ela fica no histórico da branch: reescrever só com o "sim" dele);
+  outra sessão mexe neste checkout (`packages/web/src/ui/menu/menu.css` alterado, sem commit, não é desta regra: não mexer).
+  **Armadilha:** a `main` já usou as decisões (12) a (24) de 2026-12-01; a desta regra é a (25).
 - **Bloco fechado (2026-12-01): os PRs #29, #30 e #31 na `main` e no ar** (pedidos por ele, `decisoes.md` 2026-12-01 (23)). Todos por squash,
   com `check` e `e2e` verdes: o #29 (`1d23521`, a barra de rolagem que piscava no PC), o #30 (o alvo do Roubo tocado na mesa;
   `decisoes.md` (11)) e o #31 (`698ee01`: o relevo nos botões, nos controles, no Início, nas cartas, no monte, no cemitério e nos totais,
@@ -25,7 +38,7 @@
   inicial subiu para 205 KB (`decisoes.md` 2026-12-01 (21), no PR #31); a zona "Reflect ativo" mostra dois triângulos (o do título e o
   espelho pequeno do `MirrorMark`). As branches mescladas ficam; o auto-merge do repositório está ligado e a `main` exige `check` e `e2e`
   verdes (2026-12-01 (1) e (2)); o `e2e` da CI às vezes cai ao instalar o Chromium (servidores do Ubuntu sem resposta): rodar o job de novo.
-- **Regra 9 na `main` e no ar** (PR #26, `7cd95f7`): quem tem a iniciativa fica com 1 J e 1 Q por Equipar (`decisoes.md` 2026-12-01 (3) a
+- **Regra 9 na `main` e no ar, substituída pela regra 10 nesta branch** (PR #26, `7cd95f7`): quem tem a iniciativa fica com 1 J e 1 Q por Equipar (`decisoes.md` 2026-12-01 (3) a
   (7)); `RULES_VERSION` 9, `STATE_SCHEMA` 9, `PROTOCOL_VERSION` 4.
 - **PR #22 mesclado** (`afca408`, squash): a regra 8 e o cadeado, mais o menu que fecha ao tocar fora.
 - **O que a regra 8 é** (`decisoes.md` 2026-11-30 (1) a (4); spec `docs/superpowers/specs/2026-11-30-carta-fica-design.md`; o diário

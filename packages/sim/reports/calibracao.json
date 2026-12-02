@@ -25,48 +25,48 @@
         "attackRounds": {
           "median": 13,
           "p10": 7,
-          "p90": 25,
-          "p95": 29,
-          "max": 60
+          "p90": 24,
+          "p95": 28,
+          "max": 65
         },
-        "initiativeWin": 0.5,
+        "initiativeWin": 0.495,
         "endReasons": {
-          "HP": 0.9900000000000008,
-          "EXODIA": 0.010000000000000002,
+          "HP": 0.9880000000000008,
+          "EXODIA": 0.012000000000000004,
           "FORFEIT": 0,
           "UNFINISHED": 0
         },
         "capped": 0,
         "cappedWithAbsoluteDefense": 0,
-        "quads": 0.781,
-        "orderFirst": 0.32366955237903494,
+        "quads": 0.761,
+        "orderFirst": 0.32441076270597236,
         "perGame": {
-          "BuffPlayed": 10.513,
-          "GuardPlayed": 6.689,
-          "TrapUsed": 3.938,
-          "Sacrificed": 2.854,
-          "ReflectPlayed": 0.11,
-          "ReflectTriggered": 0.11,
+          "BuffPlayed": 10.522,
+          "GuardPlayed": 6.401,
+          "TrapUsed": 3.788,
+          "Sacrificed": 2.791,
+          "ReflectPlayed": 0.119,
+          "ReflectTriggered": 0.119,
           "ReflectCanceled": 0,
-          "Resurrected": 2.224,
-          "HandLimitPenalty": 0.092,
-          "InitiativeCapPenalty": 0.503,
-          "CardStolen": 9.816,
-          "StealDamage": 9.816,
-          "Healed": 10.575,
-          "DevastationCast": 0.434,
-          "RowDevastated": 0.434,
+          "Resurrected": 2.078,
+          "HandLimitPenalty": 0.123,
+          "InitiativeCapPenalty": 0,
+          "CardStolen": 9.452,
+          "StealDamage": 9.452,
+          "Healed": 10.279,
+          "DevastationCast": 0.413,
+          "RowDevastated": 0.413,
           "DevastationCanceled": 0,
-          "QuadFormed": 2.263,
-          "AbsoluteAttack": 0.205,
-          "AbsoluteDefenseStarted": 0.281,
-          "GuardBroken": 5.369
+          "QuadFormed": 2.121,
+          "AbsoluteAttack": 0.267,
+          "AbsoluteDefenseStarted": 0.308,
+          "GuardBroken": 5.101
         },
         "resurrections": {
-          "mean": 2.224,
+          "mean": 2.078,
           "p90": 5,
           "max": 15,
-          "atLeast3": 0.324
+          "atLeast3": 0.298
         }
       },
       "targets": [
@@ -78,19 +78,19 @@
         },
         {
           "metric": "Vitória de quem começa com a iniciativa",
-          "value": 0.5,
+          "value": 0.495,
           "target": "45–55%",
           "ok": true
         },
         {
           "metric": "Exódia",
-          "value": 0.010000000000000002,
+          "value": 0.012000000000000004,
           "target": "1–3%",
           "ok": true
         },
         {
           "metric": "Fallen is Back",
-          "value": 0.781,
+          "value": 0.761,
           "target": "10–25%",
           "ok": false
         }
@@ -107,74 +107,74 @@
         "games": 1000,
         "terminated": 1,
         "attackRounds": {
-          "median": 21,
-          "p10": 11,
+          "median": 20,
+          "p10": 12,
           "p90": 38,
-          "p95": 43,
-          "max": 75
+          "p95": 44,
+          "max": 70
         },
-        "initiativeWin": 0.473,
+        "initiativeWin": 0.482,
         "endReasons": {
-          "HP": 0.8670000000000007,
-          "EXODIA": 0.1330000000000001,
+          "HP": 0.8800000000000007,
+          "EXODIA": 0.12000000000000009,
           "FORFEIT": 0,
           "UNFINISHED": 0
         },
         "capped": 0,
         "cappedWithAbsoluteDefense": 0,
-        "quads": 0.625,
-        "orderFirst": 0.49465428095697134,
+        "quads": 0.627,
+        "orderFirst": 0.4927390429533724,
         "perGame": {
-          "BuffPlayed": 14.384,
-          "GuardPlayed": 9.157,
-          "TrapUsed": 8.127,
-          "Sacrificed": 5.193,
-          "ReflectPlayed": 0.624,
-          "ReflectTriggered": 0.62,
-          "ReflectCanceled": 0.003,
-          "Resurrected": 1.276,
-          "HandLimitPenalty": 1.174,
-          "InitiativeCapPenalty": 0.77,
-          "CardStolen": 13.524,
-          "StealDamage": 13.524,
-          "Healed": 18.14,
-          "DevastationCast": 0.149,
-          "RowDevastated": 0.149,
+          "BuffPlayed": 14.544,
+          "GuardPlayed": 9.062,
+          "TrapUsed": 7.968,
+          "Sacrificed": 5.356,
+          "ReflectPlayed": 0.671,
+          "ReflectTriggered": 0.667,
+          "ReflectCanceled": 0.002,
+          "Resurrected": 1.377,
+          "HandLimitPenalty": 1.438,
+          "InitiativeCapPenalty": 0,
+          "CardStolen": 13.599,
+          "StealDamage": 13.599,
+          "Healed": 18.022,
+          "DevastationCast": 0.141,
+          "RowDevastated": 0.141,
           "DevastationCanceled": 0,
-          "QuadFormed": 1.296,
+          "QuadFormed": 1.397,
           "AbsoluteAttack": 0.243,
-          "AbsoluteDefenseStarted": 0.307,
-          "GuardBroken": 6.016
+          "AbsoluteDefenseStarted": 0.365,
+          "GuardBroken": 6.051
         },
         "resurrections": {
-          "mean": 1.276,
+          "mean": 1.377,
           "p90": 3,
           "max": 10,
-          "atLeast3": 0.175
+          "atLeast3": 0.196
         }
       },
       "targets": [
         {
           "metric": "Duração (mediana de rodadas de Ataque)",
-          "value": 21,
+          "value": 20,
           "target": "8–14",
           "ok": false
         },
         {
           "metric": "Vitória de quem começa com a iniciativa",
-          "value": 0.473,
+          "value": 0.482,
           "target": "45–55%",
           "ok": true
         },
         {
           "metric": "Exódia",
-          "value": 0.1330000000000001,
+          "value": 0.12000000000000009,
           "target": "1–3%",
           "ok": false
         },
         {
           "metric": "Fallen is Back",
-          "value": 0.625,
+          "value": 0.627,
           "target": "10–25%",
           "ok": false
         }
@@ -191,74 +191,74 @@
         "games": 1000,
         "terminated": 1,
         "attackRounds": {
-          "median": 20,
+          "median": 19,
           "p10": 9,
           "p90": 42,
           "p95": 51,
-          "max": 109
+          "max": 135
         },
-        "initiativeWin": 0.498,
+        "initiativeWin": 0.487,
         "endReasons": {
-          "HP": 0.9370000000000007,
-          "EXODIA": 0.06300000000000004,
+          "HP": 0.9430000000000007,
+          "EXODIA": 0.057000000000000044,
           "FORFEIT": 0,
           "UNFINISHED": 0
         },
         "capped": 0,
         "cappedWithAbsoluteDefense": 0,
-        "quads": 0.851,
-        "orderFirst": 0.34642841875774805,
+        "quads": 0.849,
+        "orderFirst": 0.34291253769926755,
         "perGame": {
-          "BuffPlayed": 14.621,
-          "GuardPlayed": 10.554,
-          "TrapUsed": 7.253,
-          "Sacrificed": 4.187,
-          "ReflectPlayed": 0.243,
-          "ReflectTriggered": 0.24,
+          "BuffPlayed": 14.599,
+          "GuardPlayed": 10.418,
+          "TrapUsed": 7.163,
+          "Sacrificed": 4.195,
+          "ReflectPlayed": 0.252,
+          "ReflectTriggered": 0.247,
           "ReflectCanceled": 0,
-          "Resurrected": 3.618,
-          "HandLimitPenalty": 0.902,
-          "InitiativeCapPenalty": 0.679,
-          "CardStolen": 14.807,
-          "StealDamage": 14.807,
-          "Healed": 17.847,
-          "DevastationCast": 0.57,
-          "RowDevastated": 0.57,
+          "Resurrected": 3.558,
+          "HandLimitPenalty": 1.064,
+          "InitiativeCapPenalty": 0,
+          "CardStolen": 14.778,
+          "StealDamage": 14.778,
+          "Healed": 17.991,
+          "DevastationCast": 0.563,
+          "RowDevastated": 0.563,
           "DevastationCanceled": 0,
-          "QuadFormed": 3.71,
-          "AbsoluteAttack": 0.436,
-          "AbsoluteDefenseStarted": 0.598,
-          "GuardBroken": 7.279
+          "QuadFormed": 3.646,
+          "AbsoluteAttack": 0.48,
+          "AbsoluteDefenseStarted": 0.643,
+          "GuardBroken": 7.085
         },
         "resurrections": {
-          "mean": 3.618,
+          "mean": 3.558,
           "p90": 8,
           "max": 23,
-          "atLeast3": 0.511
+          "atLeast3": 0.502
         }
       },
       "targets": [
         {
           "metric": "Duração (mediana de rodadas de Ataque)",
-          "value": 20,
+          "value": 19,
           "target": "8–14",
           "ok": false
         },
         {
           "metric": "Vitória de quem começa com a iniciativa",
-          "value": 0.498,
+          "value": 0.487,
           "target": "45–55%",
           "ok": true
         },
         {
           "metric": "Exódia",
-          "value": 0.06300000000000004,
+          "value": 0.057000000000000044,
           "target": "1–3%",
           "ok": false
         },
         {
           "metric": "Fallen is Back",
-          "value": 0.851,
+          "value": 0.849,
           "target": "10–25%",
           "ok": false
         }
@@ -279,48 +279,48 @@
         "attackRounds": {
           "median": 13,
           "p10": 7,
-          "p90": 25,
-          "p95": 29,
-          "max": 60
+          "p90": 24,
+          "p95": 28,
+          "max": 65
         },
-        "initiativeWin": 0.5,
+        "initiativeWin": 0.495,
         "endReasons": {
-          "HP": 0.9900000000000008,
-          "EXODIA": 0.010000000000000002,
+          "HP": 0.9880000000000008,
+          "EXODIA": 0.012000000000000004,
           "FORFEIT": 0,
           "UNFINISHED": 0
         },
         "capped": 0,
         "cappedWithAbsoluteDefense": 0,
-        "quads": 0.781,
-        "orderFirst": 0.32366955237903494,
+        "quads": 0.761,
+        "orderFirst": 0.32441076270597236,
         "perGame": {
-          "BuffPlayed": 10.513,
-          "GuardPlayed": 6.689,
-          "TrapUsed": 3.938,
-          "Sacrificed": 2.854,
-          "ReflectPlayed": 0.11,
-          "ReflectTriggered": 0.11,
+          "BuffPlayed": 10.522,
+          "GuardPlayed": 6.401,
+          "TrapUsed": 3.788,
+          "Sacrificed": 2.791,
+          "ReflectPlayed": 0.119,
+          "ReflectTriggered": 0.119,
           "ReflectCanceled": 0,
-          "Resurrected": 2.224,
-          "HandLimitPenalty": 0.092,
-          "InitiativeCapPenalty": 0.503,
-          "CardStolen": 9.816,
-          "StealDamage": 9.816,
-          "Healed": 10.575,
-          "DevastationCast": 0.434,
-          "RowDevastated": 0.434,
+          "Resurrected": 2.078,
+          "HandLimitPenalty": 0.123,
+          "InitiativeCapPenalty": 0,
+          "CardStolen": 9.452,
+          "StealDamage": 9.452,
+          "Healed": 10.279,
+          "DevastationCast": 0.413,
+          "RowDevastated": 0.413,
           "DevastationCanceled": 0,
-          "QuadFormed": 2.263,
-          "AbsoluteAttack": 0.205,
-          "AbsoluteDefenseStarted": 0.281,
-          "GuardBroken": 5.369
+          "QuadFormed": 2.121,
+          "AbsoluteAttack": 0.267,
+          "AbsoluteDefenseStarted": 0.308,
+          "GuardBroken": 5.101
         },
         "resurrections": {
-          "mean": 2.224,
+          "mean": 2.078,
           "p90": 5,
           "max": 15,
-          "atLeast3": 0.324
+          "atLeast3": 0.298
         }
       },
       "targets": [
@@ -332,19 +332,19 @@
         },
         {
           "metric": "Vitória de quem começa com a iniciativa",
-          "value": 0.5,
+          "value": 0.495,
           "target": "45–55%",
           "ok": true
         },
         {
           "metric": "Exódia",
-          "value": 0.010000000000000002,
+          "value": 0.012000000000000004,
           "target": "1–3%",
           "ok": true
         },
         {
           "metric": "Fallen is Back",
-          "value": 0.781,
+          "value": 0.761,
           "target": "10–25%",
           "ok": false
         }
@@ -365,48 +365,48 @@
         "attackRounds": {
           "median": 13,
           "p10": 7,
-          "p90": 26,
-          "p95": 31,
-          "max": 68
+          "p90": 25,
+          "p95": 30,
+          "max": 55
         },
-        "initiativeWin": 0.472,
+        "initiativeWin": 0.482,
         "endReasons": {
-          "HP": 0.9810000000000008,
-          "EXODIA": 0.01900000000000001,
+          "HP": 0.9870000000000008,
+          "EXODIA": 0.013000000000000005,
           "FORFEIT": 0,
           "UNFINISHED": 0
         },
         "capped": 0,
         "cappedWithAbsoluteDefense": 0,
-        "quads": 0.775,
+        "quads": 0.76,
         "orderFirst": null,
         "perGame": {
-          "BuffPlayed": 10.903,
-          "GuardPlayed": 6.792,
-          "TrapUsed": 4.927,
-          "Sacrificed": 2.682,
-          "ReflectPlayed": 0.147,
-          "ReflectTriggered": 0.146,
+          "BuffPlayed": 10.869,
+          "GuardPlayed": 6.461,
+          "TrapUsed": 4.641,
+          "Sacrificed": 2.641,
+          "ReflectPlayed": 0.148,
+          "ReflectTriggered": 0.147,
           "ReflectCanceled": 0,
-          "Resurrected": 2.283,
-          "HandLimitPenalty": 0.097,
-          "InitiativeCapPenalty": 0.53,
-          "CardStolen": 9.272,
-          "StealDamage": 9.272,
-          "Healed": 10.388,
-          "DevastationCast": 0.387,
-          "RowDevastated": 0.387,
+          "Resurrected": 2.145,
+          "HandLimitPenalty": 0.117,
+          "InitiativeCapPenalty": 0,
+          "CardStolen": 8.885,
+          "StealDamage": 8.885,
+          "Healed": 9.925,
+          "DevastationCast": 0.407,
+          "RowDevastated": 0.407,
           "DevastationCanceled": 0,
-          "QuadFormed": 2.323,
-          "AbsoluteAttack": 0.136,
-          "AbsoluteDefenseStarted": 0.3,
-          "GuardBroken": 5.215
+          "QuadFormed": 2.182,
+          "AbsoluteAttack": 0.176,
+          "AbsoluteDefenseStarted": 0.319,
+          "GuardBroken": 4.968
         },
         "resurrections": {
-          "mean": 2.283,
+          "mean": 2.145,
           "p90": 5,
-          "max": 19,
-          "atLeast3": 0.348
+          "max": 13,
+          "atLeast3": 0.321
         }
       },
       "targets": [
@@ -418,19 +418,19 @@
         },
         {
           "metric": "Vitória de quem começa com a iniciativa",
-          "value": 0.472,
+          "value": 0.482,
           "target": "45–55%",
           "ok": true
         },
         {
           "metric": "Exódia",
-          "value": 0.01900000000000001,
+          "value": 0.013000000000000005,
           "target": "1–3%",
           "ok": true
         },
         {
           "metric": "Fallen is Back",
-          "value": 0.775,
+          "value": 0.76,
           "target": "10–25%",
           "ok": false
         }
@@ -453,45 +453,45 @@
           "p10": 7,
           "p90": 24,
           "p95": 29,
-          "max": 47
+          "max": 66
         },
-        "initiativeWin": 0.495,
+        "initiativeWin": 0.496,
         "endReasons": {
-          "HP": 0.9680000000000007,
-          "EXODIA": 0.03200000000000002,
+          "HP": 0.9740000000000008,
+          "EXODIA": 0.026000000000000016,
           "FORFEIT": 0,
           "UNFINISHED": 0
         },
         "capped": 0,
         "cappedWithAbsoluteDefense": 0,
-        "quads": 0.759,
-        "orderFirst": 0.30537334263782273,
+        "quads": 0.755,
+        "orderFirst": 0.3029764864672871,
         "perGame": {
-          "BuffPlayed": 10.279,
-          "GuardPlayed": 6.649,
-          "TrapUsed": 3.326,
-          "Sacrificed": 3.022,
-          "ReflectPlayed": 0.057,
-          "ReflectTriggered": 0.057,
+          "BuffPlayed": 10.346,
+          "GuardPlayed": 6.556,
+          "TrapUsed": 3.21,
+          "Sacrificed": 3.005,
+          "ReflectPlayed": 0.061,
+          "ReflectTriggered": 0.06,
           "ReflectCanceled": 0,
-          "Resurrected": 2.119,
-          "HandLimitPenalty": 0.072,
-          "InitiativeCapPenalty": 0.515,
-          "CardStolen": 7.727,
-          "StealDamage": 7.727,
-          "Healed": 8.749,
-          "DevastationCast": 0.289,
-          "RowDevastated": 0.289,
+          "Resurrected": 2.056,
+          "HandLimitPenalty": 0.1,
+          "InitiativeCapPenalty": 0,
+          "CardStolen": 7.659,
+          "StealDamage": 7.659,
+          "Healed": 8.737,
+          "DevastationCast": 0.285,
+          "RowDevastated": 0.285,
           "DevastationCanceled": 0,
-          "QuadFormed": 2.17,
-          "AbsoluteAttack": 0.172,
-          "AbsoluteDefenseStarted": 0.26,
-          "GuardBroken": 5.348
+          "QuadFormed": 2.104,
+          "AbsoluteAttack": 0.228,
+          "AbsoluteDefenseStarted": 0.279,
+          "GuardBroken": 5.178
         },
         "resurrections": {
-          "mean": 2.119,
+          "mean": 2.056,
           "p90": 5,
-          "max": 13,
+          "max": 14,
           "atLeast3": 0.322
         }
       },
@@ -504,19 +504,19 @@
         },
         {
           "metric": "Vitória de quem começa com a iniciativa",
-          "value": 0.495,
+          "value": 0.496,
           "target": "45–55%",
           "ok": true
         },
         {
           "metric": "Exódia",
-          "value": 0.03200000000000002,
+          "value": 0.026000000000000016,
           "target": "1–3%",
-          "ok": false
+          "ok": true
         },
         {
           "metric": "Fallen is Back",
-          "value": 0.759,
+          "value": 0.755,
           "target": "10–25%",
           "ok": false
         }
@@ -537,48 +537,48 @@
         "attackRounds": {
           "median": 13,
           "p10": 7,
-          "p90": 25,
+          "p90": 24,
           "p95": 29,
-          "max": 67
+          "max": 60
         },
-        "initiativeWin": 0.506,
+        "initiativeWin": 0.51,
         "endReasons": {
-          "HP": 0.9880000000000008,
-          "EXODIA": 0.012000000000000004,
+          "HP": 0.9860000000000008,
+          "EXODIA": 0.014000000000000005,
           "FORFEIT": 0,
           "UNFINISHED": 0
         },
         "capped": 0,
         "cappedWithAbsoluteDefense": 0,
-        "quads": 0.781,
-        "orderFirst": 0.32592791462514265,
+        "quads": 0.761,
+        "orderFirst": 0.32639955325980735,
         "perGame": {
-          "BuffPlayed": 10.536,
-          "GuardPlayed": 6.675,
-          "TrapUsed": 3.898,
-          "Sacrificed": 2.832,
-          "ReflectPlayed": 0.107,
-          "ReflectTriggered": 0.107,
+          "BuffPlayed": 10.478,
+          "GuardPlayed": 6.382,
+          "TrapUsed": 3.74,
+          "Sacrificed": 2.782,
+          "ReflectPlayed": 0.109,
+          "ReflectTriggered": 0.109,
           "ReflectCanceled": 0,
-          "Resurrected": 1.713,
-          "HandLimitPenalty": 0.089,
-          "InitiativeCapPenalty": 0.496,
-          "CardStolen": 9.897,
-          "StealDamage": 9.897,
-          "Healed": 10.652,
-          "DevastationCast": 0.43,
-          "RowDevastated": 0.43,
+          "Resurrected": 1.606,
+          "HandLimitPenalty": 0.119,
+          "InitiativeCapPenalty": 0,
+          "CardStolen": 9.533,
+          "StealDamage": 9.533,
+          "Healed": 10.344,
+          "DevastationCast": 0.394,
+          "RowDevastated": 0.394,
           "DevastationCanceled": 0,
-          "QuadFormed": 2.244,
-          "AbsoluteAttack": 0.213,
-          "AbsoluteDefenseStarted": 0.274,
-          "GuardBroken": 5.384
+          "QuadFormed": 2.1,
+          "AbsoluteAttack": 0.258,
+          "AbsoluteDefenseStarted": 0.3,
+          "GuardBroken": 5.057
         },
         "resurrections": {
-          "mean": 1.713,
+          "mean": 1.606,
           "p90": 4,
-          "max": 10,
-          "atLeast3": 0.255
+          "max": 11,
+          "atLeast3": 0.235
         }
       },
       "targets": [
@@ -590,19 +590,19 @@
         },
         {
           "metric": "Vitória de quem começa com a iniciativa",
-          "value": 0.506,
+          "value": 0.51,
           "target": "45–55%",
           "ok": true
         },
         {
           "metric": "Exódia",
-          "value": 0.012000000000000004,
+          "value": 0.014000000000000005,
           "target": "1–3%",
           "ok": true
         },
         {
           "metric": "Fallen is Back",
-          "value": 0.781,
+          "value": 0.761,
           "target": "10–25%",
           "ok": false
         }
@@ -614,112 +614,112 @@
       "lead": 10,
       "games": 1000,
       "branches": 999,
-      "turtle": 0.35035035035035034,
-      "greedy": 0.5505505505505506,
-      "difference": -0.20020020020020024,
+      "turtle": 0.36536536536536535,
+      "greedy": 0.5795795795795796,
+      "difference": -0.21421421421421427,
       "turtleEnds": {
-        "LOSS": 649,
-        "HP": 306,
-        "EXODIA": 44
+        "HP": 322,
+        "LOSS": 634,
+        "EXODIA": 43
       }
     },
     {
       "lead": 20,
       "games": 1000,
       "branches": 999,
-      "turtle": 0.37537537537537535,
-      "greedy": 0.5645645645645646,
-      "difference": -0.18918918918918926,
+      "turtle": 0.3793793793793794,
+      "greedy": 0.5785785785785785,
+      "difference": -0.19919919919919915,
       "turtleEnds": {
-        "LOSS": 624,
-        "HP": 322,
-        "EXODIA": 53
+        "HP": 333,
+        "LOSS": 620,
+        "EXODIA": 46
       }
     }
   ],
   "order": {
     "points": 200,
-    "firstBetter": 0.4,
-    "decisive": 0.05,
-    "meanDifference": -0.016875,
-    "meanDecisiveSize": 0.31875,
-    "greedyFirst": 0.3,
+    "firstBetter": 0.6666666666666666,
+    "decisive": 0.06,
+    "meanDifference": 0,
+    "meanDecisiveSize": 0.3229166666666667,
+    "greedyFirst": 0.285,
     "detail": [
       {
         "seed": "ordem-0",
         "round": 7,
-        "difference": 0.25,
-        "stderr": 0.14433756729740643,
+        "difference": 0.0625,
+        "stderr": 0.11063265039459795,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-1",
-        "round": 11,
-        "difference": -0.25,
-        "stderr": 0.1707825127659933,
-        "verdict": "TIE"
-      },
-      {
-        "seed": "ordem-2",
         "round": 13,
-        "difference": 0.0625,
-        "stderr": 0.0625,
-        "verdict": "TIE"
-      },
-      {
-        "seed": "ordem-3",
-        "round": 35,
-        "difference": -0.3125,
-        "stderr": 0.1505199322349037,
-        "verdict": "SECOND"
-      },
-      {
-        "seed": "ordem-4",
-        "round": 23,
-        "difference": -0.125,
-        "stderr": 0.08539125638299665,
-        "verdict": "TIE"
-      },
-      {
-        "seed": "ordem-5",
-        "round": 15,
         "difference": -0.0625,
         "stderr": 0.0625,
         "verdict": "TIE"
       },
       {
-        "seed": "ordem-6",
-        "round": 7,
+        "seed": "ordem-2",
+        "round": 13,
+        "difference": 0,
+        "stderr": 0.09128709291752768,
+        "verdict": "TIE"
+      },
+      {
+        "seed": "ordem-3",
+        "round": 23,
+        "difference": 0,
+        "stderr": 0.15811388300841897,
+        "verdict": "TIE"
+      },
+      {
+        "seed": "ordem-4",
+        "round": 23,
+        "difference": -0.0625,
+        "stderr": 0.0625,
+        "verdict": "TIE"
+      },
+      {
+        "seed": "ordem-5",
+        "round": 17,
         "difference": 0.0625,
-        "stderr": 0.17001838135919303,
+        "stderr": 0.0625,
+        "verdict": "TIE"
+      },
+      {
+        "seed": "ordem-6",
+        "round": 9,
+        "difference": 0,
+        "stderr": 0.09128709291752768,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-7",
         "round": 19,
-        "difference": -0.125,
-        "stderr": 0.125,
+        "difference": -0.0625,
+        "stderr": 0.14343262065048754,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-8",
-        "round": 19,
-        "difference": -0.1875,
-        "stderr": 0.13597640726733934,
+        "round": 9,
+        "difference": -0.0625,
+        "stderr": 0.14343262065048754,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-9",
         "round": 3,
-        "difference": 0.3125,
-        "stderr": 0.1505199322349037,
-        "verdict": "FIRST"
+        "difference": 0.125,
+        "stderr": 0.17969882210706523,
+        "verdict": "TIE"
       },
       {
         "seed": "ordem-10",
-        "round": 17,
+        "round": 11,
         "difference": 0.0625,
-        "stderr": 0.0625,
+        "stderr": 0.17001838135919303,
         "verdict": "TIE"
       },
       {
@@ -752,9 +752,9 @@
       },
       {
         "seed": "ordem-15",
-        "round": 11,
-        "difference": 0.125,
-        "stderr": 0.125,
+        "round": 7,
+        "difference": 0,
+        "stderr": 0.09128709291752768,
         "verdict": "TIE"
       },
       {
@@ -766,7 +766,7 @@
       },
       {
         "seed": "ordem-17",
-        "round": 33,
+        "round": 43,
         "difference": -0.0625,
         "stderr": 0.0625,
         "verdict": "TIE"
@@ -774,36 +774,36 @@
       {
         "seed": "ordem-18",
         "round": 3,
-        "difference": 0.0625,
-        "stderr": 0.19297560294849017,
+        "difference": 0.125,
+        "stderr": 0.17969882210706523,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-19",
-        "round": 7,
-        "difference": -0.1875,
-        "stderr": 0.10077822185373188,
-        "verdict": "TIE"
-      },
-      {
-        "seed": "ordem-20",
-        "round": 15,
-        "difference": -0.0625,
-        "stderr": 0.14343262065048754,
-        "verdict": "TIE"
-      },
-      {
-        "seed": "ordem-21",
         "round": 7,
         "difference": 0.0625,
         "stderr": 0.11063265039459795,
         "verdict": "TIE"
       },
       {
+        "seed": "ordem-20",
+        "round": 13,
+        "difference": 0.4375,
+        "stderr": 0.15728821740147395,
+        "verdict": "FIRST"
+      },
+      {
+        "seed": "ordem-21",
+        "round": 7,
+        "difference": 0.125,
+        "stderr": 0.08539125638299665,
+        "verdict": "TIE"
+      },
+      {
         "seed": "ordem-22",
-        "round": 23,
-        "difference": 0.0625,
-        "stderr": 0.0625,
+        "round": 21,
+        "difference": 0,
+        "stderr": 0.12909944487358055,
         "verdict": "TIE"
       },
       {
@@ -830,36 +830,36 @@
       {
         "seed": "ordem-26",
         "round": 23,
-        "difference": -0.125,
-        "stderr": 0.08539125638299665,
+        "difference": -0.1875,
+        "stderr": 0.10077822185373188,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-27",
         "round": 19,
-        "difference": 0.0625,
-        "stderr": 0.0625,
+        "difference": -0.0625,
+        "stderr": 0.19297560294849017,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-28",
         "round": 5,
-        "difference": -0.125,
-        "stderr": 0.125,
+        "difference": -0.0625,
+        "stderr": 0.11063265039459795,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-29",
         "round": 13,
-        "difference": 0.1875,
-        "stderr": 0.10077822185373188,
+        "difference": 0.0625,
+        "stderr": 0.14343262065048754,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-30",
         "round": 7,
-        "difference": -0.0625,
-        "stderr": 0.11063265039459795,
+        "difference": -0.125,
+        "stderr": 0.125,
         "verdict": "TIE"
       },
       {
@@ -886,8 +886,8 @@
       {
         "seed": "ordem-34",
         "round": 9,
-        "difference": -0.125,
-        "stderr": 0.15478479684172258,
+        "difference": -0.0625,
+        "stderr": 0.14343262065048754,
         "verdict": "TIE"
       },
       {
@@ -900,64 +900,64 @@
       {
         "seed": "ordem-36",
         "round": 3,
-        "difference": -0.3125,
-        "stderr": 0.17603858478564674,
-        "verdict": "TIE"
+        "difference": -0.375,
+        "stderr": 0.15478479684172258,
+        "verdict": "SECOND"
       },
       {
         "seed": "ordem-37",
         "round": 25,
-        "difference": -0.0625,
-        "stderr": 0.14343262065048754,
+        "difference": -0.1875,
+        "stderr": 0.10077822185373188,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-38",
+        "round": 11,
+        "difference": -0.0625,
+        "stderr": 0.11063265039459795,
+        "verdict": "TIE"
+      },
+      {
+        "seed": "ordem-39",
+        "round": 23,
+        "difference": 0,
+        "stderr": 0.12909944487358055,
+        "verdict": "TIE"
+      },
+      {
+        "seed": "ordem-40",
+        "round": 9,
+        "difference": 0.1875,
+        "stderr": 0.10077822185373188,
+        "verdict": "TIE"
+      },
+      {
+        "seed": "ordem-41",
+        "round": 17,
+        "difference": 0.25,
+        "stderr": 0.11180339887498948,
+        "verdict": "FIRST"
+      },
+      {
+        "seed": "ordem-42",
         "round": 11,
         "difference": -0.125,
         "stderr": 0.125,
         "verdict": "TIE"
       },
       {
-        "seed": "ordem-39",
-        "round": 23,
-        "difference": 0.125,
-        "stderr": 0.125,
-        "verdict": "TIE"
-      },
-      {
-        "seed": "ordem-40",
-        "round": 15,
-        "difference": -0.125,
-        "stderr": 0.08539125638299665,
-        "verdict": "TIE"
-      },
-      {
-        "seed": "ordem-41",
-        "round": 23,
-        "difference": -0.3125,
-        "stderr": 0.11967838846954226,
-        "verdict": "SECOND"
-      },
-      {
-        "seed": "ordem-42",
-        "round": 13,
-        "difference": 0.0625,
-        "stderr": 0.0625,
-        "verdict": "TIE"
-      },
-      {
         "seed": "ordem-43",
         "round": 45,
-        "difference": 0,
-        "stderr": 0.09128709291752768,
+        "difference": -0.0625,
+        "stderr": 0.11063265039459795,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-44",
         "round": 15,
-        "difference": -0.125,
-        "stderr": 0.15478479684172258,
+        "difference": -0.0625,
+        "stderr": 0.14343262065048754,
         "verdict": "TIE"
       },
       {
@@ -984,22 +984,22 @@
       {
         "seed": "ordem-48",
         "round": 13,
-        "difference": -0.25,
-        "stderr": 0.1707825127659933,
+        "difference": -0.0625,
+        "stderr": 0.19297560294849017,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-49",
         "round": 7,
-        "difference": -0.25,
-        "stderr": 0.11180339887498948,
-        "verdict": "SECOND"
+        "difference": 0,
+        "stderr": 0.12909944487358055,
+        "verdict": "TIE"
       },
       {
         "seed": "ordem-50",
-        "round": 11,
-        "difference": 0,
-        "stderr": 0,
+        "round": 9,
+        "difference": 0.125,
+        "stderr": 0.08539125638299665,
         "verdict": "TIE"
       },
       {
@@ -1019,48 +1019,48 @@
       {
         "seed": "ordem-53",
         "round": 9,
+        "difference": -0.0625,
+        "stderr": 0.11063265039459795,
+        "verdict": "TIE"
+      },
+      {
+        "seed": "ordem-54",
+        "round": 27,
         "difference": 0,
         "stderr": 0.09128709291752768,
         "verdict": "TIE"
       },
       {
-        "seed": "ordem-54",
-        "round": 39,
-        "difference": -0.1875,
-        "stderr": 0.10077822185373188,
-        "verdict": "TIE"
-      },
-      {
         "seed": "ordem-55",
         "round": 7,
-        "difference": 0.3125,
-        "stderr": 0.11967838846954226,
-        "verdict": "FIRST"
+        "difference": 0.0625,
+        "stderr": 0.14343262065048754,
+        "verdict": "TIE"
       },
       {
         "seed": "ordem-56",
         "round": 3,
-        "difference": -0.3125,
-        "stderr": 0.17603858478564674,
-        "verdict": "TIE"
-      },
-      {
-        "seed": "ordem-57",
-        "round": 27,
         "difference": -0.1875,
         "stderr": 0.16377703339194621,
         "verdict": "TIE"
       },
       {
-        "seed": "ordem-58",
-        "round": 3,
-        "difference": -0.125,
-        "stderr": 0.15478479684172258,
+        "seed": "ordem-57",
+        "round": 23,
+        "difference": -0.25,
+        "stderr": 0.1707825127659933,
         "verdict": "TIE"
       },
       {
+        "seed": "ordem-58",
+        "round": 3,
+        "difference": -0.25,
+        "stderr": 0.11180339887498948,
+        "verdict": "SECOND"
+      },
+      {
         "seed": "ordem-59",
-        "round": 13,
+        "round": 31,
         "difference": 0,
         "stderr": 0,
         "verdict": "TIE"
@@ -1068,22 +1068,22 @@
       {
         "seed": "ordem-60",
         "round": 5,
-        "difference": 0,
-        "stderr": 0.09128709291752768,
+        "difference": 0.0625,
+        "stderr": 0.11063265039459795,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-61",
-        "round": 13,
+        "round": 15,
         "difference": 0,
         "stderr": 0,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-62",
-        "round": 13,
-        "difference": 0.0625,
-        "stderr": 0.14343262065048754,
+        "round": 11,
+        "difference": 0.1875,
+        "stderr": 0.13597640726733934,
         "verdict": "TIE"
       },
       {
@@ -1095,23 +1095,23 @@
       },
       {
         "seed": "ordem-64",
-        "round": 55,
+        "round": 39,
         "difference": 0.125,
         "stderr": 0.15478479684172258,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-65",
-        "round": 15,
+        "round": 13,
         "difference": -0.125,
-        "stderr": 0.17969882210706523,
+        "stderr": 0.15478479684172258,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-66",
         "round": 15,
-        "difference": 0,
-        "stderr": 0.15811388300841897,
+        "difference": 0.0625,
+        "stderr": 0.17001838135919303,
         "verdict": "TIE"
       },
       {
@@ -1123,16 +1123,16 @@
       },
       {
         "seed": "ordem-68",
-        "round": 59,
-        "difference": 0,
-        "stderr": 0,
+        "round": 51,
+        "difference": -0.0625,
+        "stderr": 0.14343262065048754,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-69",
-        "round": 11,
-        "difference": 0,
-        "stderr": 0.09128709291752768,
+        "round": 13,
+        "difference": -0.0625,
+        "stderr": 0.17001838135919303,
         "verdict": "TIE"
       },
       {
@@ -1145,22 +1145,22 @@
       {
         "seed": "ordem-71",
         "round": 9,
-        "difference": -0.1875,
-        "stderr": 0.16377703339194621,
+        "difference": -0.125,
+        "stderr": 0.15478479684172258,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-72",
         "round": 21,
-        "difference": 0,
-        "stderr": 0.12909944487358055,
+        "difference": -0.125,
+        "stderr": 0.15478479684172258,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-73",
         "round": 31,
-        "difference": 0,
-        "stderr": 0.15811388300841897,
+        "difference": -0.125,
+        "stderr": 0.125,
         "verdict": "TIE"
       },
       {
@@ -1172,16 +1172,16 @@
       },
       {
         "seed": "ordem-75",
-        "round": 17,
-        "difference": -0.125,
-        "stderr": 0.125,
+        "round": 11,
+        "difference": -0.1875,
+        "stderr": 0.10077822185373188,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-76",
         "round": 7,
-        "difference": -0.125,
-        "stderr": 0.08539125638299665,
+        "difference": -0.0625,
+        "stderr": 0.0625,
         "verdict": "TIE"
       },
       {
@@ -1193,17 +1193,17 @@
       },
       {
         "seed": "ordem-78",
-        "round": 29,
-        "difference": -0.0625,
-        "stderr": 0.11063265039459795,
+        "round": 13,
+        "difference": 0,
+        "stderr": 0,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-79",
         "round": 11,
-        "difference": 0.3125,
-        "stderr": 0.17603858478564674,
-        "verdict": "TIE"
+        "difference": 0.4375,
+        "stderr": 0.15728821740147395,
+        "verdict": "FIRST"
       },
       {
         "seed": "ordem-80",
@@ -1221,16 +1221,16 @@
       },
       {
         "seed": "ordem-82",
-        "round": 19,
-        "difference": 0.0625,
-        "stderr": 0.14343262065048754,
+        "round": 17,
+        "difference": 0,
+        "stderr": 0.18257418583505536,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-83",
         "round": 11,
-        "difference": -0.0625,
-        "stderr": 0.17001838135919303,
+        "difference": 0,
+        "stderr": 0.18257418583505536,
         "verdict": "TIE"
       },
       {
@@ -1242,65 +1242,65 @@
       },
       {
         "seed": "ordem-85",
-        "round": 25,
-        "difference": -0.375,
-        "stderr": 0.15478479684172258,
-        "verdict": "SECOND"
-      },
-      {
-        "seed": "ordem-86",
-        "round": 15,
-        "difference": 0.25,
-        "stderr": 0.1707825127659933,
-        "verdict": "TIE"
-      },
-      {
-        "seed": "ordem-87",
-        "round": 13,
-        "difference": 0,
-        "stderr": 0.15811388300841897,
-        "verdict": "TIE"
-      },
-      {
-        "seed": "ordem-88",
-        "round": 11,
-        "difference": 0.1875,
-        "stderr": 0.1875,
-        "verdict": "TIE"
-      },
-      {
-        "seed": "ordem-89",
-        "round": 3,
+        "round": 39,
         "difference": 0.0625,
         "stderr": 0.0625,
         "verdict": "TIE"
       },
       {
+        "seed": "ordem-86",
+        "round": 13,
+        "difference": 0.0625,
+        "stderr": 0.19297560294849017,
+        "verdict": "TIE"
+      },
+      {
+        "seed": "ordem-87",
+        "round": 19,
+        "difference": 0.125,
+        "stderr": 0.20155644370746376,
+        "verdict": "TIE"
+      },
+      {
+        "seed": "ordem-88",
+        "round": 11,
+        "difference": 0.0625,
+        "stderr": 0.17001838135919303,
+        "verdict": "TIE"
+      },
+      {
+        "seed": "ordem-89",
+        "round": 3,
+        "difference": 0.125,
+        "stderr": 0.08539125638299665,
+        "verdict": "TIE"
+      },
+      {
         "seed": "ordem-90",
-        "round": 33,
-        "difference": -0.125,
-        "stderr": 0.15478479684172258,
+        "round": 39,
+        "difference": 0,
+        "stderr": 0,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-91",
         "round": 9,
-        "difference": 0.0625,
+        "difference": -0.0625,
         "stderr": 0.11063265039459795,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-92",
         "round": 11,
-        "difference": 0.1875,
-        "stderr": 0.10077822185373188,
+        "difference": 0.0625,
+        "stderr": 0.0625,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-93",
         "round": 17,
-        "difference": 0,
-        "stderr": 0.09128709291752768,
+        "difference": -0.0625,
+        "stderr": 0.11063265039459795,
         "verdict": "TIE"
       },
       {
@@ -1314,7 +1314,7 @@
         "seed": "ordem-95",
         "round": 11,
         "difference": -0.0625,
-        "stderr": 0.17001838135919303,
+        "stderr": 0.11063265039459795,
         "verdict": "TIE"
       },
       {
@@ -1327,8 +1327,8 @@
       {
         "seed": "ordem-97",
         "round": 7,
-        "difference": -0.125,
-        "stderr": 0.125,
+        "difference": -0.0625,
+        "stderr": 0.14343262065048754,
         "verdict": "TIE"
       },
       {
@@ -1341,15 +1341,15 @@
       {
         "seed": "ordem-99",
         "round": 13,
-        "difference": -0.125,
-        "stderr": 0.125,
+        "difference": 0,
+        "stderr": 0.09128709291752768,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-100",
         "round": 11,
-        "difference": 0.125,
-        "stderr": 0.15478479684172258,
+        "difference": 0.25,
+        "stderr": 0.14433756729740643,
         "verdict": "TIE"
       },
       {
@@ -1362,8 +1362,8 @@
       {
         "seed": "ordem-102",
         "round": 31,
-        "difference": -0.125,
-        "stderr": 0.08539125638299665,
+        "difference": -0.0625,
+        "stderr": 0.0625,
         "verdict": "TIE"
       },
       {
@@ -1376,30 +1376,30 @@
       {
         "seed": "ordem-104",
         "round": 3,
-        "difference": -0.1875,
-        "stderr": 0.10077822185373188,
+        "difference": -0.125,
+        "stderr": 0.125,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-105",
         "round": 3,
         "difference": -0.25,
-        "stderr": 0.19364916731037085,
+        "stderr": 0.1707825127659933,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-106",
         "round": 9,
-        "difference": -0.25,
-        "stderr": 0.19364916731037085,
+        "difference": -0.3125,
+        "stderr": 0.17603858478564674,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-107",
-        "round": 7,
-        "difference": 0,
-        "stderr": 0.15811388300841897,
-        "verdict": "TIE"
+        "round": 9,
+        "difference": 0.25,
+        "stderr": 0.11180339887498948,
+        "verdict": "FIRST"
       },
       {
         "seed": "ordem-108",
@@ -1411,37 +1411,37 @@
       {
         "seed": "ordem-109",
         "round": 13,
-        "difference": 0.1875,
-        "stderr": 0.13597640726733934,
-        "verdict": "TIE"
-      },
-      {
-        "seed": "ordem-110",
-        "round": 7,
-        "difference": 0,
-        "stderr": 0.15811388300841897,
-        "verdict": "TIE"
-      },
-      {
-        "seed": "ordem-111",
-        "round": 25,
         "difference": 0.0625,
         "stderr": 0.0625,
         "verdict": "TIE"
       },
       {
+        "seed": "ordem-110",
+        "round": 7,
+        "difference": -0.1875,
+        "stderr": 0.13597640726733934,
+        "verdict": "TIE"
+      },
+      {
+        "seed": "ordem-111",
+        "round": 25,
+        "difference": 0,
+        "stderr": 0.09128709291752768,
+        "verdict": "TIE"
+      },
+      {
         "seed": "ordem-112",
         "round": 5,
-        "difference": -0.125,
-        "stderr": 0.125,
+        "difference": -0.1875,
+        "stderr": 0.13597640726733934,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-113",
         "round": 3,
-        "difference": -0.1875,
-        "stderr": 0.16377703339194621,
-        "verdict": "TIE"
+        "difference": -0.3125,
+        "stderr": 0.1505199322349037,
+        "verdict": "SECOND"
       },
       {
         "seed": "ordem-114",
@@ -1453,36 +1453,36 @@
       {
         "seed": "ordem-115",
         "round": 5,
-        "difference": 0.1875,
-        "stderr": 0.10077822185373188,
-        "verdict": "TIE"
+        "difference": 0.25,
+        "stderr": 0.11180339887498948,
+        "verdict": "FIRST"
       },
       {
         "seed": "ordem-116",
-        "round": 63,
-        "difference": 0,
-        "stderr": 0,
+        "round": 11,
+        "difference": 0.0625,
+        "stderr": 0.0625,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-117",
-        "round": 25,
-        "difference": -0.0625,
-        "stderr": 0.11063265039459795,
+        "round": 15,
+        "difference": -0.1875,
+        "stderr": 0.13597640726733934,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-118",
-        "round": 19,
-        "difference": -0.125,
-        "stderr": 0.20155644370746376,
-        "verdict": "TIE"
+        "round": 25,
+        "difference": 0.3125,
+        "stderr": 0.1505199322349037,
+        "verdict": "FIRST"
       },
       {
         "seed": "ordem-119",
         "round": 9,
-        "difference": -0.0625,
-        "stderr": 0.11063265039459795,
+        "difference": 0.125,
+        "stderr": 0.15478479684172258,
         "verdict": "TIE"
       },
       {
@@ -1494,30 +1494,30 @@
       },
       {
         "seed": "ordem-121",
-        "round": 5,
-        "difference": 0,
-        "stderr": 0.09128709291752768,
+        "round": 7,
+        "difference": 0.125,
+        "stderr": 0.08539125638299665,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-122",
-        "round": 45,
-        "difference": 0,
-        "stderr": 0,
+        "round": 19,
+        "difference": 0.0625,
+        "stderr": 0.0625,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-123",
         "round": 3,
         "difference": 0,
-        "stderr": 0.18257418583505536,
+        "stderr": 0.2041241452319315,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-124",
         "round": 5,
-        "difference": 0.125,
-        "stderr": 0.08539125638299665,
+        "difference": 0,
+        "stderr": 0.09128709291752768,
         "verdict": "TIE"
       },
       {
@@ -1529,9 +1529,9 @@
       },
       {
         "seed": "ordem-126",
-        "round": 19,
-        "difference": 0.25,
-        "stderr": 0.14433756729740643,
+        "round": 25,
+        "difference": -0.125,
+        "stderr": 0.125,
         "verdict": "TIE"
       },
       {
@@ -1544,7 +1544,7 @@
       {
         "seed": "ordem-128",
         "round": 11,
-        "difference": 0.0625,
+        "difference": -0.0625,
         "stderr": 0.17001838135919303,
         "verdict": "TIE"
       },
@@ -1558,13 +1558,13 @@
       {
         "seed": "ordem-130",
         "round": 7,
-        "difference": 0,
-        "stderr": 0.09128709291752768,
+        "difference": -0.0625,
+        "stderr": 0.14343262065048754,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-131",
-        "round": 57,
+        "round": 25,
         "difference": 0,
         "stderr": 0,
         "verdict": "TIE"
@@ -1578,21 +1578,21 @@
       },
       {
         "seed": "ordem-133",
-        "round": 11,
-        "difference": 0.125,
-        "stderr": 0.125,
+        "round": 19,
+        "difference": 0.0625,
+        "stderr": 0.0625,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-134",
         "round": 7,
-        "difference": -0.25,
-        "stderr": 0.11180339887498948,
-        "verdict": "SECOND"
+        "difference": -0.125,
+        "stderr": 0.08539125638299665,
+        "verdict": "TIE"
       },
       {
         "seed": "ordem-135",
-        "round": 11,
+        "round": 13,
         "difference": 0,
         "stderr": 0,
         "verdict": "TIE"
@@ -1607,15 +1607,15 @@
       {
         "seed": "ordem-137",
         "round": 9,
-        "difference": 0,
-        "stderr": 0.12909944487358055,
+        "difference": 0.0625,
+        "stderr": 0.11063265039459795,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-138",
-        "round": 5,
-        "difference": -0.0625,
-        "stderr": 0.14343262065048754,
+        "round": 11,
+        "difference": 0.1875,
+        "stderr": 0.13597640726733934,
         "verdict": "TIE"
       },
       {
@@ -1628,36 +1628,36 @@
       {
         "seed": "ordem-140",
         "round": 5,
-        "difference": 0.0625,
-        "stderr": 0.17001838135919303,
+        "difference": 0.1875,
+        "stderr": 0.16377703339194621,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-141",
         "round": 33,
-        "difference": -0.125,
-        "stderr": 0.17969882210706523,
+        "difference": -0.0625,
+        "stderr": 0.14343262065048754,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-142",
         "round": 19,
-        "difference": 0,
-        "stderr": 0.12909944487358055,
+        "difference": 0.0625,
+        "stderr": 0.11063265039459795,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-143",
-        "round": 9,
-        "difference": 0,
-        "stderr": 0.15811388300841897,
+        "round": 5,
+        "difference": 0.0625,
+        "stderr": 0.11063265039459795,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-144",
-        "round": 9,
-        "difference": 0,
-        "stderr": 0,
+        "round": 13,
+        "difference": -0.125,
+        "stderr": 0.125,
         "verdict": "TIE"
       },
       {
@@ -1676,16 +1676,16 @@
       },
       {
         "seed": "ordem-147",
-        "round": 23,
-        "difference": -0.125,
-        "stderr": 0.2212653007891959,
+        "round": 17,
+        "difference": -0.1875,
+        "stderr": 0.16377703339194621,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-148",
         "round": 7,
-        "difference": 0,
-        "stderr": 0.12909944487358055,
+        "difference": 0.125,
+        "stderr": 0.15478479684172258,
         "verdict": "TIE"
       },
       {
@@ -1705,29 +1705,29 @@
       {
         "seed": "ordem-151",
         "round": 27,
-        "difference": 0.3125,
-        "stderr": 0.1505199322349037,
-        "verdict": "FIRST"
+        "difference": 0.1875,
+        "stderr": 0.10077822185373188,
+        "verdict": "TIE"
       },
       {
         "seed": "ordem-152",
         "round": 19,
         "difference": 0.0625,
-        "stderr": 0.14343262065048754,
+        "stderr": 0.11063265039459795,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-153",
         "round": 7,
-        "difference": -0.0625,
-        "stderr": 0.19297560294849017,
+        "difference": 0.125,
+        "stderr": 0.17969882210706523,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-154",
         "round": 13,
-        "difference": 0,
-        "stderr": 0.09128709291752768,
+        "difference": -0.0625,
+        "stderr": 0.11063265039459795,
         "verdict": "TIE"
       },
       {
@@ -1739,28 +1739,28 @@
       },
       {
         "seed": "ordem-156",
-        "round": 51,
-        "difference": -0.0625,
-        "stderr": 0.0625,
+        "round": 45,
+        "difference": 0,
+        "stderr": 0,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-157",
-        "round": 9,
-        "difference": 0.1875,
-        "stderr": 0.16377703339194621,
-        "verdict": "TIE"
+        "round": 11,
+        "difference": 0.25,
+        "stderr": 0.11180339887498948,
+        "verdict": "FIRST"
       },
       {
         "seed": "ordem-158",
-        "round": 23,
+        "round": 27,
         "difference": 0.0625,
         "stderr": 0.0625,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-159",
-        "round": 29,
+        "round": 17,
         "difference": 0.0625,
         "stderr": 0.0625,
         "verdict": "TIE"
@@ -1774,9 +1774,9 @@
       },
       {
         "seed": "ordem-161",
-        "round": 7,
-        "difference": 0.1875,
-        "stderr": 0.16377703339194621,
+        "round": 5,
+        "difference": -0.25,
+        "stderr": 0.1707825127659933,
         "verdict": "TIE"
       },
       {
@@ -1796,8 +1796,8 @@
       {
         "seed": "ordem-164",
         "round": 3,
-        "difference": -0.1875,
-        "stderr": 0.16377703339194621,
+        "difference": 0.125,
+        "stderr": 0.20155644370746376,
         "verdict": "TIE"
       },
       {
@@ -1810,8 +1810,8 @@
       {
         "seed": "ordem-166",
         "round": 5,
-        "difference": -0.0625,
-        "stderr": 0.11063265039459795,
+        "difference": -0.125,
+        "stderr": 0.15478479684172258,
         "verdict": "TIE"
       },
       {
@@ -1824,22 +1824,22 @@
       {
         "seed": "ordem-168",
         "round": 9,
-        "difference": 0,
-        "stderr": 0.09128709291752768,
+        "difference": 0.0625,
+        "stderr": 0.11063265039459795,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-169",
         "round": 9,
-        "difference": 0.125,
-        "stderr": 0.125,
+        "difference": 0.0625,
+        "stderr": 0.14343262065048754,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-170",
         "round": 13,
-        "difference": -0.0625,
-        "stderr": 0.0625,
+        "difference": 0.0625,
+        "stderr": 0.11063265039459795,
         "verdict": "TIE"
       },
       {
@@ -1851,28 +1851,28 @@
       },
       {
         "seed": "ordem-172",
-        "round": 13,
-        "difference": 0.125,
-        "stderr": 0.17969882210706523,
+        "round": 11,
+        "difference": 0,
+        "stderr": 0.12909944487358055,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-173",
-        "round": 27,
+        "round": 23,
         "difference": 0,
         "stderr": 0,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-174",
-        "round": 19,
-        "difference": -0.25,
-        "stderr": 0.1707825127659933,
+        "round": 15,
+        "difference": 0.1875,
+        "stderr": 0.10077822185373188,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-175",
-        "round": 41,
+        "round": 53,
         "difference": 0.0625,
         "stderr": 0.0625,
         "verdict": "TIE"
@@ -1880,43 +1880,43 @@
       {
         "seed": "ordem-176",
         "round": 3,
-        "difference": 0.0625,
-        "stderr": 0.19297560294849017,
+        "difference": 0.1875,
+        "stderr": 0.20854156260403664,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-177",
-        "round": 17,
-        "difference": 0,
-        "stderr": 0.12909944487358055,
+        "round": 15,
+        "difference": -0.0625,
+        "stderr": 0.11063265039459795,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-178",
         "round": 27,
-        "difference": 0,
-        "stderr": 0.09128709291752768,
+        "difference": -0.0625,
+        "stderr": 0.0625,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-179",
         "round": 3,
-        "difference": 0,
-        "stderr": 0.12909944487358055,
+        "difference": 0.125,
+        "stderr": 0.08539125638299665,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-180",
         "round": 13,
-        "difference": -0.0625,
-        "stderr": 0.19297560294849017,
+        "difference": 0,
+        "stderr": 0.18257418583505536,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-181",
         "round": 37,
-        "difference": 0.125,
-        "stderr": 0.125,
+        "difference": 0,
+        "stderr": 0.09128709291752768,
         "verdict": "TIE"
       },
       {
@@ -1928,9 +1928,9 @@
       },
       {
         "seed": "ordem-183",
-        "round": 33,
-        "difference": 0,
-        "stderr": 0,
+        "round": 35,
+        "difference": 0.0625,
+        "stderr": 0.11063265039459795,
         "verdict": "TIE"
       },
       {
@@ -1943,15 +1943,15 @@
       {
         "seed": "ordem-185",
         "round": 3,
-        "difference": 0,
-        "stderr": 0.18257418583505536,
+        "difference": 0.0625,
+        "stderr": 0.17001838135919303,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-186",
         "round": 19,
-        "difference": 0.125,
-        "stderr": 0.08539125638299665,
+        "difference": 0.0625,
+        "stderr": 0.11063265039459795,
         "verdict": "TIE"
       },
       {
@@ -1978,15 +1978,15 @@
       {
         "seed": "ordem-190",
         "round": 13,
-        "difference": -0.0625,
+        "difference": 0.0625,
         "stderr": 0.0625,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-191",
         "round": 3,
-        "difference": -0.0625,
-        "stderr": 0.17001838135919303,
+        "difference": 0.0625,
+        "stderr": 0.14343262065048754,
         "verdict": "TIE"
       },
       {
@@ -2013,29 +2013,29 @@
       {
         "seed": "ordem-195",
         "round": 27,
-        "difference": -0.125,
-        "stderr": 0.08539125638299665,
+        "difference": -0.0625,
+        "stderr": 0.11063265039459795,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-196",
-        "round": 23,
-        "difference": 0.0625,
-        "stderr": 0.0625,
+        "round": 43,
+        "difference": 0,
+        "stderr": 0.09128709291752768,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-197",
         "round": 31,
-        "difference": -0.0625,
-        "stderr": 0.17001838135919303,
+        "difference": 0,
+        "stderr": 0.15811388300841897,
         "verdict": "TIE"
       },
       {
         "seed": "ordem-198",
         "round": 9,
-        "difference": 0.125,
-        "stderr": 0.17969882210706523,
+        "difference": 0,
+        "stderr": 0.12909944487358055,
         "verdict": "TIE"
       },
       {
@@ -2065,46 +2065,46 @@
           "p10": 4,
           "p90": 16,
           "p95": 19,
-          "max": 41
+          "max": 53
         },
-        "initiativeWin": 0.486,
+        "initiativeWin": 0.499,
         "endReasons": {
-          "HP": 0.9950000000000008,
-          "EXODIA": 0.005,
+          "HP": 0.9940000000000008,
+          "EXODIA": 0.006,
           "FORFEIT": 0,
           "UNFINISHED": 0
         },
         "capped": 0,
         "cappedWithAbsoluteDefense": 0,
-        "quads": 0.532,
-        "orderFirst": 0.337061894108874,
+        "quads": 0.505,
+        "orderFirst": 0.3358852706491266,
         "perGame": {
-          "BuffPlayed": 7.197,
-          "GuardPlayed": 4.051,
-          "TrapUsed": 2.235,
-          "Sacrificed": 1.705,
-          "ReflectPlayed": 0.091,
-          "ReflectTriggered": 0.091,
+          "BuffPlayed": 7.332,
+          "GuardPlayed": 4.031,
+          "TrapUsed": 2.205,
+          "Sacrificed": 1.706,
+          "ReflectPlayed": 0.096,
+          "ReflectTriggered": 0.096,
           "ReflectCanceled": 0,
-          "Resurrected": 1.031,
-          "HandLimitPenalty": 0.08,
-          "InitiativeCapPenalty": 0.338,
-          "CardStolen": 6.066,
-          "StealDamage": 6.066,
-          "Healed": 6.343,
-          "DevastationCast": 0.239,
-          "RowDevastated": 0.239,
+          "Resurrected": 0.973,
+          "HandLimitPenalty": 0.111,
+          "InitiativeCapPenalty": 0,
+          "CardStolen": 5.998,
+          "StealDamage": 5.998,
+          "Healed": 6.311,
+          "DevastationCast": 0.243,
+          "RowDevastated": 0.243,
           "DevastationCanceled": 0,
-          "QuadFormed": 1.048,
-          "AbsoluteAttack": 0.057,
-          "AbsoluteDefenseStarted": 0.147,
-          "GuardBroken": 3.374
+          "QuadFormed": 0.99,
+          "AbsoluteAttack": 0.088,
+          "AbsoluteDefenseStarted": 0.172,
+          "GuardBroken": 3.319
         },
         "resurrections": {
-          "mean": 1.031,
+          "mean": 0.973,
           "p90": 3,
           "max": 12,
-          "atLeast3": 0.107
+          "atLeast3": 0.106
         }
       },
       "targets": [
@@ -2116,19 +2116,19 @@
         },
         {
           "metric": "Vitória de quem começa com a iniciativa",
-          "value": 0.486,
+          "value": 0.499,
           "target": "45–55%",
           "ok": true
         },
         {
           "metric": "Exódia",
-          "value": 0.005,
+          "value": 0.006,
           "target": "1–3%",
           "ok": false
         },
         {
           "metric": "Fallen is Back",
-          "value": 0.532,
+          "value": 0.505,
           "target": "10–25%",
           "ok": false
         }
@@ -2149,48 +2149,48 @@
         "attackRounds": {
           "median": 10,
           "p10": 6,
-          "p90": 21,
-          "p95": 24,
-          "max": 49
+          "p90": 20,
+          "p95": 25,
+          "max": 54
         },
-        "initiativeWin": 0.498,
+        "initiativeWin": 0.495,
         "endReasons": {
-          "HP": 0.9960000000000008,
-          "EXODIA": 0.004,
+          "HP": 0.9920000000000008,
+          "EXODIA": 0.008,
           "FORFEIT": 0,
           "UNFINISHED": 0
         },
         "capped": 0,
         "cappedWithAbsoluteDefense": 0,
-        "quads": 0.666,
-        "orderFirst": 0.33119130004943154,
+        "quads": 0.639,
+        "orderFirst": 0.33350087961799446,
         "perGame": {
-          "BuffPlayed": 8.88,
-          "GuardPlayed": 5.332,
-          "TrapUsed": 3.081,
-          "Sacrificed": 2.27,
-          "ReflectPlayed": 0.099,
-          "ReflectTriggered": 0.099,
+          "BuffPlayed": 9.047,
+          "GuardPlayed": 5.243,
+          "TrapUsed": 3.025,
+          "Sacrificed": 2.293,
+          "ReflectPlayed": 0.104,
+          "ReflectTriggered": 0.104,
           "ReflectCanceled": 0,
-          "Resurrected": 1.594,
-          "HandLimitPenalty": 0.088,
-          "InitiativeCapPenalty": 0.43,
-          "CardStolen": 7.952,
-          "StealDamage": 7.952,
-          "Healed": 8.446,
+          "Resurrected": 1.488,
+          "HandLimitPenalty": 0.118,
+          "InitiativeCapPenalty": 0,
+          "CardStolen": 7.815,
+          "StealDamage": 7.815,
+          "Healed": 8.369,
           "DevastationCast": 0.311,
           "RowDevastated": 0.311,
           "DevastationCanceled": 0,
-          "QuadFormed": 1.627,
-          "AbsoluteAttack": 0.119,
-          "AbsoluteDefenseStarted": 0.221,
-          "GuardBroken": 4.363
+          "QuadFormed": 1.525,
+          "AbsoluteAttack": 0.158,
+          "AbsoluteDefenseStarted": 0.251,
+          "GuardBroken": 4.249
         },
         "resurrections": {
-          "mean": 1.594,
+          "mean": 1.488,
           "p90": 4,
-          "max": 18,
-          "atLeast3": 0.222
+          "max": 13,
+          "atLeast3": 0.203
         }
       },
       "targets": [
@@ -2202,19 +2202,19 @@
         },
         {
           "metric": "Vitória de quem começa com a iniciativa",
-          "value": 0.498,
+          "value": 0.495,
           "target": "45–55%",
           "ok": true
         },
         {
           "metric": "Exódia",
-          "value": 0.004,
+          "value": 0.008,
           "target": "1–3%",
           "ok": false
         },
         {
           "metric": "Fallen is Back",
-          "value": 0.666,
+          "value": 0.639,
           "target": "10–25%",
           "ok": false
         }
@@ -2235,48 +2235,48 @@
         "attackRounds": {
           "median": 15,
           "p10": 8,
-          "p90": 29,
-          "p95": 33,
-          "max": 60
+          "p90": 27,
+          "p95": 31,
+          "max": 54
         },
-        "initiativeWin": 0.492,
+        "initiativeWin": 0.489,
         "endReasons": {
-          "HP": 0.9840000000000008,
-          "EXODIA": 0.016000000000000007,
+          "HP": 0.9820000000000008,
+          "EXODIA": 0.01800000000000001,
           "FORFEIT": 0,
           "UNFINISHED": 0
         },
         "capped": 0,
         "cappedWithAbsoluteDefense": 0,
-        "quads": 0.84,
-        "orderFirst": 0.31556440747466463,
+        "quads": 0.825,
+        "orderFirst": 0.3154350088777322,
         "perGame": {
-          "BuffPlayed": 11.769,
-          "GuardPlayed": 7.791,
-          "TrapUsed": 4.583,
-          "Sacrificed": 3.274,
-          "ReflectPlayed": 0.128,
-          "ReflectTriggered": 0.127,
+          "BuffPlayed": 11.68,
+          "GuardPlayed": 7.397,
+          "TrapUsed": 4.313,
+          "Sacrificed": 3.182,
+          "ReflectPlayed": 0.127,
+          "ReflectTriggered": 0.126,
           "ReflectCanceled": 0,
-          "Resurrected": 2.786,
-          "HandLimitPenalty": 0.098,
-          "InitiativeCapPenalty": 0.56,
-          "CardStolen": 11.471,
-          "StealDamage": 11.471,
-          "Healed": 12.456,
-          "DevastationCast": 0.51,
-          "RowDevastated": 0.51,
+          "Resurrected": 2.587,
+          "HandLimitPenalty": 0.133,
+          "InitiativeCapPenalty": 0,
+          "CardStolen": 10.936,
+          "StealDamage": 10.936,
+          "Healed": 11.957,
+          "DevastationCast": 0.482,
+          "RowDevastated": 0.482,
           "DevastationCanceled": 0,
-          "QuadFormed": 2.83,
-          "AbsoluteAttack": 0.285,
-          "AbsoluteDefenseStarted": 0.33,
-          "GuardBroken": 6.175
+          "QuadFormed": 2.639,
+          "AbsoluteAttack": 0.364,
+          "AbsoluteDefenseStarted": 0.363,
+          "GuardBroken": 5.818
         },
         "resurrections": {
-          "mean": 2.786,
+          "mean": 2.587,
           "p90": 6,
           "max": 17,
-          "atLeast3": 0.427
+          "atLeast3": 0.395
         }
       },
       "targets": [
@@ -2288,19 +2288,19 @@
         },
         {
           "metric": "Vitória de quem começa com a iniciativa",
-          "value": 0.492,
+          "value": 0.489,
           "target": "45–55%",
           "ok": true
         },
         {
           "metric": "Exódia",
-          "value": 0.016000000000000007,
+          "value": 0.01800000000000001,
           "target": "1–3%",
           "ok": true
         },
         {
           "metric": "Fallen is Back",
-          "value": 0.84,
+          "value": 0.825,
           "target": "10–25%",
           "ok": false
         }
@@ -2319,74 +2319,74 @@
         "games": 1000,
         "terminated": 1,
         "attackRounds": {
-          "median": 20,
+          "median": 19,
           "p10": 10,
-          "p90": 36,
+          "p90": 34,
           "p95": 41,
-          "max": 94
+          "max": 84
         },
-        "initiativeWin": 0.497,
+        "initiativeWin": 0.488,
         "endReasons": {
-          "HP": 0.9770000000000008,
-          "EXODIA": 0.023000000000000013,
+          "HP": 0.9760000000000008,
+          "EXODIA": 0.024000000000000014,
           "FORFEIT": 0,
           "UNFINISHED": 0
         },
         "capped": 0,
         "cappedWithAbsoluteDefense": 0,
-        "quads": 0.908,
-        "orderFirst": 0.3066420664206642,
+        "quads": 0.903,
+        "orderFirst": 0.3026188166828322,
         "perGame": {
-          "BuffPlayed": 14.088,
-          "GuardPlayed": 10.064,
-          "TrapUsed": 6.157,
-          "Sacrificed": 4.168,
-          "ReflectPlayed": 0.144,
-          "ReflectTriggered": 0.144,
+          "BuffPlayed": 13.883,
+          "GuardPlayed": 9.538,
+          "TrapUsed": 5.728,
+          "Sacrificed": 3.945,
+          "ReflectPlayed": 0.148,
+          "ReflectTriggered": 0.147,
           "ReflectCanceled": 0,
-          "Resurrected": 3.901,
-          "HandLimitPenalty": 0.113,
-          "InitiativeCapPenalty": 0.67,
-          "CardStolen": 14.941,
-          "StealDamage": 14.941,
-          "Healed": 16.647,
-          "DevastationCast": 0.681,
-          "RowDevastated": 0.681,
+          "Resurrected": 3.67,
+          "HandLimitPenalty": 0.153,
+          "InitiativeCapPenalty": 0,
+          "CardStolen": 14.203,
+          "StealDamage": 14.203,
+          "Healed": 15.867,
+          "DevastationCast": 0.642,
+          "RowDevastated": 0.642,
           "DevastationCanceled": 0,
-          "QuadFormed": 3.948,
-          "AbsoluteAttack": 0.501,
-          "AbsoluteDefenseStarted": 0.44,
-          "GuardBroken": 7.774
+          "QuadFormed": 3.726,
+          "AbsoluteAttack": 0.629,
+          "AbsoluteDefenseStarted": 0.477,
+          "GuardBroken": 7.331
         },
         "resurrections": {
-          "mean": 3.901,
+          "mean": 3.67,
           "p90": 8,
-          "max": 21,
-          "atLeast3": 0.608
+          "max": 22,
+          "atLeast3": 0.566
         }
       },
       "targets": [
         {
           "metric": "Duração (mediana de rodadas de Ataque)",
-          "value": 20,
+          "value": 19,
           "target": "8–14",
           "ok": false
         },
         {
           "metric": "Vitória de quem começa com a iniciativa",
-          "value": 0.497,
+          "value": 0.488,
           "target": "45–55%",
           "ok": true
         },
         {
           "metric": "Exódia",
-          "value": 0.023000000000000013,
+          "value": 0.024000000000000014,
           "target": "1–3%",
           "ok": true
         },
         {
           "metric": "Fallen is Back",
-          "value": 0.908,
+          "value": 0.903,
           "target": "10–25%",
           "ok": false
         }
@@ -2409,46 +2409,46 @@
           "p10": 9,
           "p90": 29,
           "p95": 34,
-          "max": 65
+          "max": 99
         },
-        "initiativeWin": 0.514,
+        "initiativeWin": 0.515,
         "endReasons": {
-          "HP": 0.9710000000000008,
-          "EXODIA": 0.02900000000000002,
+          "HP": 0.9760000000000008,
+          "EXODIA": 0.024000000000000014,
           "FORFEIT": 0,
           "UNFINISHED": 0
         },
         "capped": 0,
         "cappedWithAbsoluteDefense": 0,
-        "quads": 0.658,
-        "orderFirst": 0.3099649757089594,
+        "quads": 0.659,
+        "orderFirst": 0.3117324877486307,
         "perGame": {
-          "BuffPlayed": 11.602,
-          "GuardPlayed": 7.868,
-          "TrapUsed": 3.844,
-          "Sacrificed": 3.329,
-          "ReflectPlayed": 0.115,
-          "ReflectTriggered": 0.115,
+          "BuffPlayed": 11.801,
+          "GuardPlayed": 7.65,
+          "TrapUsed": 3.809,
+          "Sacrificed": 3.25,
+          "ReflectPlayed": 0.12,
+          "ReflectTriggered": 0.119,
           "ReflectCanceled": 0,
-          "Resurrected": 1.531,
-          "HandLimitPenalty": 0.093,
-          "InitiativeCapPenalty": 0.553,
-          "CardStolen": 12.287,
-          "StealDamage": 12.287,
-          "Healed": 13.689,
-          "DevastationCast": 0.466,
-          "RowDevastated": 0.466,
+          "Resurrected": 1.509,
+          "HandLimitPenalty": 0.127,
+          "InitiativeCapPenalty": 0,
+          "CardStolen": 11.935,
+          "StealDamage": 11.935,
+          "Healed": 13.341,
+          "DevastationCast": 0.471,
+          "RowDevastated": 0.471,
           "DevastationCanceled": 0,
-          "QuadFormed": 1.547,
-          "AbsoluteAttack": 0.305,
-          "AbsoluteDefenseStarted": 0.33,
-          "GuardBroken": 6.277
+          "QuadFormed": 1.525,
+          "AbsoluteAttack": 0.42,
+          "AbsoluteDefenseStarted": 0.395,
+          "GuardBroken": 6.078
         },
         "resurrections": {
-          "mean": 1.531,
+          "mean": 1.509,
           "p90": 4,
           "max": 10,
-          "atLeast3": 0.225
+          "atLeast3": 0.222
         }
       },
       "targets": [
@@ -2460,19 +2460,19 @@
         },
         {
           "metric": "Vitória de quem começa com a iniciativa",
-          "value": 0.514,
+          "value": 0.515,
           "target": "45–55%",
           "ok": true
         },
         {
           "metric": "Exódia",
-          "value": 0.02900000000000002,
+          "value": 0.024000000000000014,
           "target": "1–3%",
           "ok": true
         },
         {
           "metric": "Fallen is Back",
-          "value": 0.658,
+          "value": 0.659,
           "target": "10–25%",
           "ok": false
         }
@@ -2492,12 +2492,12 @@
         "terminated": 1,
         "attackRounds": {
           "median": 14,
-          "p10": 8,
+          "p10": 7,
           "p90": 26,
           "p95": 31,
           "max": 77
         },
-        "initiativeWin": 0.525,
+        "initiativeWin": 0.528,
         "endReasons": {
           "HP": 0.9750000000000008,
           "EXODIA": 0.025000000000000015,
@@ -2506,35 +2506,35 @@
         },
         "capped": 0,
         "cappedWithAbsoluteDefense": 0,
-        "quads": 0.741,
-        "orderFirst": 0.3141990137817676,
+        "quads": 0.714,
+        "orderFirst": 0.3147922152996339,
         "perGame": {
-          "BuffPlayed": 10.863,
-          "GuardPlayed": 7.025,
-          "TrapUsed": 3.769,
-          "Sacrificed": 3.02,
-          "ReflectPlayed": 0.101,
-          "ReflectTriggered": 0.101,
+          "BuffPlayed": 10.987,
+          "GuardPlayed": 6.929,
+          "TrapUsed": 3.702,
+          "Sacrificed": 3.014,
+          "ReflectPlayed": 0.111,
+          "ReflectTriggered": 0.11,
           "ReflectCanceled": 0,
-          "Resurrected": 1.908,
-          "HandLimitPenalty": 0.086,
-          "InitiativeCapPenalty": 0.52,
-          "CardStolen": 10.719,
-          "StealDamage": 10.719,
-          "Healed": 11.783,
-          "DevastationCast": 0.444,
-          "RowDevastated": 0.444,
+          "Resurrected": 1.813,
+          "HandLimitPenalty": 0.118,
+          "InitiativeCapPenalty": 0,
+          "CardStolen": 10.564,
+          "StealDamage": 10.564,
+          "Healed": 11.665,
+          "DevastationCast": 0.43,
+          "RowDevastated": 0.43,
           "DevastationCanceled": 0,
-          "QuadFormed": 1.95,
-          "AbsoluteAttack": 0.244,
-          "AbsoluteDefenseStarted": 0.276,
-          "GuardBroken": 5.563
+          "QuadFormed": 1.849,
+          "AbsoluteAttack": 0.304,
+          "AbsoluteDefenseStarted": 0.307,
+          "GuardBroken": 5.435
         },
         "resurrections": {
-          "mean": 1.908,
+          "mean": 1.813,
           "p90": 4,
-          "max": 15,
-          "atLeast3": 0.287
+          "max": 12,
+          "atLeast3": 0.274
         }
       },
       "targets": [
@@ -2546,7 +2546,7 @@
         },
         {
           "metric": "Vitória de quem começa com a iniciativa",
-          "value": 0.525,
+          "value": 0.528,
           "target": "45–55%",
           "ok": true
         },
@@ -2558,7 +2558,7 @@
         },
         {
           "metric": "Fallen is Back",
-          "value": 0.741,
+          "value": 0.714,
           "target": "10–25%",
           "ok": false
         }
@@ -2577,74 +2577,74 @@
         "games": 1000,
         "terminated": 1,
         "attackRounds": {
-          "median": 12,
+          "median": 11,
           "p10": 6,
-          "p90": 24,
+          "p90": 23,
           "p95": 28,
           "max": 54
         },
-        "initiativeWin": 0.504,
+        "initiativeWin": 0.516,
         "endReasons": {
-          "HP": 0.9900000000000008,
-          "EXODIA": 0.010000000000000002,
+          "HP": 0.9840000000000008,
+          "EXODIA": 0.016000000000000007,
           "FORFEIT": 0,
           "UNFINISHED": 0
         },
         "capped": 0,
         "cappedWithAbsoluteDefense": 0,
-        "quads": 0.769,
-        "orderFirst": 0.33863586838091086,
+        "quads": 0.754,
+        "orderFirst": 0.3400640786826615,
         "perGame": {
-          "BuffPlayed": 9.919,
-          "GuardPlayed": 6.107,
-          "TrapUsed": 3.784,
-          "Sacrificed": 2.637,
-          "ReflectPlayed": 0.11,
-          "ReflectTriggered": 0.11,
+          "BuffPlayed": 9.992,
+          "GuardPlayed": 5.942,
+          "TrapUsed": 3.696,
+          "Sacrificed": 2.565,
+          "ReflectPlayed": 0.113,
+          "ReflectTriggered": 0.112,
           "ReflectCanceled": 0,
-          "Resurrected": 2.384,
-          "HandLimitPenalty": 0.1,
-          "InitiativeCapPenalty": 0.474,
-          "CardStolen": 8.989,
-          "StealDamage": 8.989,
-          "Healed": 9.622,
-          "DevastationCast": 0.423,
-          "RowDevastated": 0.423,
+          "Resurrected": 2.282,
+          "HandLimitPenalty": 0.145,
+          "InitiativeCapPenalty": 0,
+          "CardStolen": 8.77,
+          "StealDamage": 8.77,
+          "Healed": 9.396,
+          "DevastationCast": 0.393,
+          "RowDevastated": 0.393,
           "DevastationCanceled": 0,
-          "QuadFormed": 2.44,
-          "AbsoluteAttack": 0.152,
-          "AbsoluteDefenseStarted": 0.254,
-          "GuardBroken": 4.907
+          "QuadFormed": 2.333,
+          "AbsoluteAttack": 0.192,
+          "AbsoluteDefenseStarted": 0.291,
+          "GuardBroken": 4.732
         },
         "resurrections": {
-          "mean": 2.384,
-          "p90": 6,
-          "max": 15,
-          "atLeast3": 0.356
+          "mean": 2.282,
+          "p90": 5,
+          "max": 18,
+          "atLeast3": 0.344
         }
       },
       "targets": [
         {
           "metric": "Duração (mediana de rodadas de Ataque)",
-          "value": 12,
+          "value": 11,
           "target": "8–14",
           "ok": true
         },
         {
           "metric": "Vitória de quem começa com a iniciativa",
-          "value": 0.504,
+          "value": 0.516,
           "target": "45–55%",
           "ok": true
         },
         {
           "metric": "Exódia",
-          "value": 0.010000000000000002,
+          "value": 0.016000000000000007,
           "target": "1–3%",
           "ok": true
         },
         {
           "metric": "Fallen is Back",
-          "value": 0.769,
+          "value": 0.754,
           "target": "10–25%",
           "ok": false
         }
@@ -2666,47 +2666,47 @@
           "median": 11,
           "p10": 6,
           "p90": 23,
-          "p95": 27,
-          "max": 53
+          "p95": 26,
+          "max": 45
         },
-        "initiativeWin": 0.498,
+        "initiativeWin": 0.508,
         "endReasons": {
-          "HP": 0.9890000000000008,
-          "EXODIA": 0.011000000000000003,
+          "HP": 0.9870000000000008,
+          "EXODIA": 0.013000000000000005,
           "FORFEIT": 0,
           "UNFINISHED": 0
         },
         "capped": 0,
         "cappedWithAbsoluteDefense": 0,
-        "quads": 0.774,
-        "orderFirst": 0.3464684599653925,
+        "quads": 0.758,
+        "orderFirst": 0.3441160066926938,
         "perGame": {
-          "BuffPlayed": 9.438,
-          "GuardPlayed": 5.631,
-          "TrapUsed": 3.775,
-          "Sacrificed": 2.37,
-          "ReflectPlayed": 0.118,
-          "ReflectTriggered": 0.118,
+          "BuffPlayed": 9.535,
+          "GuardPlayed": 5.547,
+          "TrapUsed": 3.671,
+          "Sacrificed": 2.417,
+          "ReflectPlayed": 0.132,
+          "ReflectTriggered": 0.131,
           "ReflectCanceled": 0,
-          "Resurrected": 2.386,
-          "HandLimitPenalty": 0.097,
-          "InitiativeCapPenalty": 0.457,
-          "CardStolen": 8.032,
-          "StealDamage": 8.032,
-          "Healed": 8.504,
-          "DevastationCast": 0.374,
-          "RowDevastated": 0.374,
+          "Resurrected": 2.402,
+          "HandLimitPenalty": 0.145,
+          "InitiativeCapPenalty": 0,
+          "CardStolen": 7.983,
+          "StealDamage": 7.983,
+          "Healed": 8.461,
+          "DevastationCast": 0.351,
+          "RowDevastated": 0.351,
           "DevastationCanceled": 0,
-          "QuadFormed": 2.435,
-          "AbsoluteAttack": 0.138,
-          "AbsoluteDefenseStarted": 0.234,
-          "GuardBroken": 4.6
+          "QuadFormed": 2.446,
+          "AbsoluteAttack": 0.164,
+          "AbsoluteDefenseStarted": 0.262,
+          "GuardBroken": 4.506
         },
         "resurrections": {
-          "mean": 2.386,
+          "mean": 2.402,
           "p90": 6,
-          "max": 13,
-          "atLeast3": 0.357
+          "max": 23,
+          "atLeast3": 0.358
         }
       },
       "targets": [
@@ -2718,19 +2718,19 @@
         },
         {
           "metric": "Vitória de quem começa com a iniciativa",
-          "value": 0.498,
+          "value": 0.508,
           "target": "45–55%",
           "ok": true
         },
         {
           "metric": "Exódia",
-          "value": 0.011000000000000003,
+          "value": 0.013000000000000005,
           "target": "1–3%",
           "ok": true
         },
         {
           "metric": "Fallen is Back",
-          "value": 0.774,
+          "value": 0.758,
           "target": "10–25%",
           "ok": false
         }
@@ -2754,47 +2754,47 @@
           "median": 12,
           "p10": 7,
           "p90": 24,
-          "p95": 29,
-          "max": 47
+          "p95": 28,
+          "max": 66
         },
-        "initiativeWin": 0.488,
+        "initiativeWin": 0.491,
         "endReasons": {
-          "HP": 0.9730000000000008,
-          "EXODIA": 0.027000000000000017,
+          "HP": 0.9770000000000008,
+          "EXODIA": 0.023000000000000013,
           "FORFEIT": 0,
           "UNFINISHED": 0
         },
         "capped": 0,
         "cappedWithAbsoluteDefense": 0,
-        "quads": 0.759,
-        "orderFirst": 0.3081752133737744,
+        "quads": 0.756,
+        "orderFirst": 0.3065442020665901,
         "perGame": {
-          "BuffPlayed": 10.216,
-          "GuardPlayed": 6.486,
-          "TrapUsed": 3.173,
-          "Sacrificed": 2.967,
-          "ReflectPlayed": 0.111,
-          "ReflectTriggered": 0.111,
+          "BuffPlayed": 10.276,
+          "GuardPlayed": 6.384,
+          "TrapUsed": 3.07,
+          "Sacrificed": 2.968,
+          "ReflectPlayed": 0.114,
+          "ReflectTriggered": 0.113,
           "ReflectCanceled": 0,
-          "Resurrected": 2.101,
-          "HandLimitPenalty": 0.071,
-          "InitiativeCapPenalty": 0.504,
-          "CardStolen": 7.522,
-          "StealDamage": 7.522,
-          "Healed": 8.433,
-          "DevastationCast": 0.336,
-          "RowDevastated": 0.336,
+          "Resurrected": 2.032,
+          "HandLimitPenalty": 0.104,
+          "InitiativeCapPenalty": 0,
+          "CardStolen": 7.453,
+          "StealDamage": 7.453,
+          "Healed": 8.463,
+          "DevastationCast": 0.326,
+          "RowDevastated": 0.326,
           "DevastationCanceled": 0,
-          "QuadFormed": 2.155,
-          "AbsoluteAttack": 0.179,
-          "AbsoluteDefenseStarted": 0.263,
-          "GuardBroken": 5.259
+          "QuadFormed": 2.088,
+          "AbsoluteAttack": 0.237,
+          "AbsoluteDefenseStarted": 0.28,
+          "GuardBroken": 5.076
         },
         "resurrections": {
-          "mean": 2.101,
+          "mean": 2.032,
           "p90": 5,
-          "max": 13,
-          "atLeast3": 0.321
+          "max": 14,
+          "atLeast3": 0.322
         }
       },
       "targets": [
@@ -2806,19 +2806,19 @@
         },
         {
           "metric": "Vitória de quem começa com a iniciativa",
-          "value": 0.488,
+          "value": 0.491,
           "target": "45–55%",
           "ok": true
         },
         {
           "metric": "Exódia",
-          "value": 0.027000000000000017,
+          "value": 0.023000000000000013,
           "target": "1–3%",
           "ok": true
         },
         {
           "metric": "Fallen is Back",
-          "value": 0.759,
+          "value": 0.756,
           "target": "10–25%",
           "ok": false
         }
@@ -2841,48 +2841,48 @@
         "attackRounds": {
           "median": 14,
           "p10": 7,
-          "p90": 27,
-          "p95": 31,
+          "p90": 26,
+          "p95": 30,
           "max": 60
         },
-        "initiativeWin": 0.507,
+        "initiativeWin": 0.512,
         "endReasons": {
-          "HP": 0.9950000000000008,
-          "EXODIA": 0.005,
+          "HP": 0.9960000000000008,
+          "EXODIA": 0.004,
           "FORFEIT": 0,
           "UNFINISHED": 0
         },
         "capped": 0,
         "cappedWithAbsoluteDefense": 0,
-        "quads": 0.853,
-        "orderFirst": 0.3342222222222222,
+        "quads": 0.849,
+        "orderFirst": 0.3309235378403022,
         "perGame": {
-          "BuffPlayed": 8.634,
-          "GuardPlayed": 5.317,
-          "TrapUsed": 4.046,
-          "Sacrificed": 1.47,
-          "ReflectPlayed": 0.044,
-          "ReflectTriggered": 0.044,
+          "BuffPlayed": 8.576,
+          "GuardPlayed": 5.2,
+          "TrapUsed": 3.882,
+          "Sacrificed": 1.463,
+          "ReflectPlayed": 0.046,
+          "ReflectTriggered": 0.046,
           "ReflectCanceled": 0,
-          "Resurrected": 3.127,
-          "HandLimitPenalty": 0.035,
-          "InitiativeCapPenalty": 0.263,
-          "CardStolen": 12.204,
-          "StealDamage": 12.204,
-          "Healed": 12.878,
-          "DevastationCast": 0.26,
-          "RowDevastated": 0.26,
+          "Resurrected": 3.066,
+          "HandLimitPenalty": 0.04,
+          "InitiativeCapPenalty": 0,
+          "CardStolen": 11.898,
+          "StealDamage": 11.898,
+          "Healed": 12.585,
+          "DevastationCast": 0.259,
+          "RowDevastated": 0.259,
           "DevastationCanceled": 0,
-          "QuadFormed": 3.192,
-          "AbsoluteAttack": 0.044,
-          "AbsoluteDefenseStarted": 0.147,
-          "GuardBroken": 4.114
+          "QuadFormed": 3.131,
+          "AbsoluteAttack": 0.053,
+          "AbsoluteDefenseStarted": 0.159,
+          "GuardBroken": 3.999
         },
         "resurrections": {
-          "mean": 3.127,
+          "mean": 3.066,
           "p90": 7,
           "max": 18,
-          "atLeast3": 0.473
+          "atLeast3": 0.465
         }
       },
       "targets": [
@@ -2894,19 +2894,19 @@
         },
         {
           "metric": "Vitória de quem começa com a iniciativa",
-          "value": 0.507,
+          "value": 0.512,
           "target": "45–55%",
           "ok": true
         },
         {
           "metric": "Exódia",
-          "value": 0.005,
+          "value": 0.004,
           "target": "1–3%",
           "ok": false
         },
         {
           "metric": "Fallen is Back",
-          "value": 0.853,
+          "value": 0.849,
           "target": "10–25%",
           "ok": false
         }
@@ -2927,74 +2927,74 @@
         "games": 1000,
         "terminated": 1,
         "attackRounds": {
-          "median": 13,
+          "median": 12,
           "p10": 7,
           "p90": 23,
-          "p95": 26,
-          "max": 52
+          "p95": 27,
+          "max": 50
         },
-        "initiativeWin": 0.473,
+        "initiativeWin": 0.499,
         "endReasons": {
-          "HP": 0.9600000000000007,
-          "EXODIA": 0.04000000000000003,
+          "HP": 0.9540000000000007,
+          "EXODIA": 0.046000000000000034,
           "FORFEIT": 0,
           "UNFINISHED": 0
         },
         "capped": 0,
         "cappedWithAbsoluteDefense": 0,
-        "quads": 0.696,
-        "orderFirst": 0.326517661989706,
+        "quads": 0.699,
+        "orderFirst": 0.3269606778188138,
         "perGame": {
-          "BuffPlayed": 11.769,
-          "GuardPlayed": 7.542,
-          "TrapUsed": 3.536,
-          "Sacrificed": 3.973,
-          "ReflectPlayed": 0.206,
-          "ReflectTriggered": 0.196,
+          "BuffPlayed": 11.995,
+          "GuardPlayed": 7.342,
+          "TrapUsed": 3.421,
+          "Sacrificed": 3.98,
+          "ReflectPlayed": 0.211,
+          "ReflectTriggered": 0.203,
           "ReflectCanceled": 0,
-          "Resurrected": 1.644,
-          "HandLimitPenalty": 0.226,
-          "InitiativeCapPenalty": 0.792,
-          "CardStolen": 8.172,
-          "StealDamage": 8.172,
-          "Healed": 9.152,
-          "DevastationCast": 0.533,
-          "RowDevastated": 0.533,
+          "Resurrected": 1.595,
+          "HandLimitPenalty": 0.33,
+          "InitiativeCapPenalty": 0,
+          "CardStolen": 7.954,
+          "StealDamage": 7.954,
+          "Healed": 8.861,
+          "DevastationCast": 0.517,
+          "RowDevastated": 0.517,
           "DevastationCanceled": 0,
-          "QuadFormed": 1.671,
-          "AbsoluteAttack": 0.335,
-          "AbsoluteDefenseStarted": 0.426,
-          "GuardBroken": 6.13
+          "QuadFormed": 1.632,
+          "AbsoluteAttack": 0.442,
+          "AbsoluteDefenseStarted": 0.45,
+          "GuardBroken": 6.001
         },
         "resurrections": {
-          "mean": 1.644,
+          "mean": 1.595,
           "p90": 4,
-          "max": 16,
-          "atLeast3": 0.239
+          "max": 11,
+          "atLeast3": 0.226
         }
       },
       "targets": [
         {
           "metric": "Duração (mediana de rodadas de Ataque)",
-          "value": 13,
+          "value": 12,
           "target": "8–14",
           "ok": true
         },
         {
           "metric": "Vitória de quem começa com a iniciativa",
-          "value": 0.473,
+          "value": 0.499,
           "target": "45–55%",
           "ok": true
         },
         {
           "metric": "Exódia",
-          "value": 0.04000000000000003,
+          "value": 0.046000000000000034,
           "target": "1–3%",
           "ok": false
         },
         {
           "metric": "Fallen is Back",
-          "value": 0.696,
+          "value": 0.699,
           "target": "10–25%",
           "ok": false
         }
@@ -3017,48 +3017,48 @@
         "attackRounds": {
           "median": 13,
           "p10": 7,
-          "p90": 24,
-          "p95": 29,
-          "max": 76
+          "p90": 23,
+          "p95": 27,
+          "max": 45
         },
-        "initiativeWin": 0.445,
+        "initiativeWin": 0.479,
         "endReasons": {
-          "HP": 0.9860000000000008,
-          "EXODIA": 0.014000000000000005,
+          "HP": 0.9880000000000008,
+          "EXODIA": 0.012000000000000004,
           "FORFEIT": 0,
           "UNFINISHED": 0
         },
         "capped": 0,
         "cappedWithAbsoluteDefense": 0,
-        "quads": 0.633,
-        "orderFirst": 0.33665751957700285,
+        "quads": 0.603,
+        "orderFirst": 0.33827474234081606,
         "perGame": {
-          "BuffPlayed": 11.999,
-          "GuardPlayed": 7.948,
-          "TrapUsed": 4.847,
-          "Sacrificed": 3.481,
-          "ReflectPlayed": 0.227,
-          "ReflectTriggered": 0.219,
+          "BuffPlayed": 11.824,
+          "GuardPlayed": 7.462,
+          "TrapUsed": 4.471,
+          "Sacrificed": 3.433,
+          "ReflectPlayed": 0.222,
+          "ReflectTriggered": 0.214,
           "ReflectCanceled": 0,
-          "Resurrected": 1.378,
-          "HandLimitPenalty": 0.231,
-          "InitiativeCapPenalty": 0.711,
-          "CardStolen": 12.503,
-          "StealDamage": 12.503,
-          "Healed": 13.123,
-          "DevastationCast": 0.749,
-          "RowDevastated": 0.749,
+          "Resurrected": 1.305,
+          "HandLimitPenalty": 0.289,
+          "InitiativeCapPenalty": 0,
+          "CardStolen": 11.817,
+          "StealDamage": 11.817,
+          "Healed": 12.35,
+          "DevastationCast": 0.711,
+          "RowDevastated": 0.711,
           "DevastationCanceled": 0,
-          "QuadFormed": 1.395,
-          "AbsoluteAttack": 0.319,
-          "AbsoluteDefenseStarted": 0.358,
-          "GuardBroken": 6.425
+          "QuadFormed": 1.329,
+          "AbsoluteAttack": 0.352,
+          "AbsoluteDefenseStarted": 0.363,
+          "GuardBroken": 6.049
         },
         "resurrections": {
-          "mean": 1.378,
-          "p90": 4,
+          "mean": 1.305,
+          "p90": 3,
           "max": 10,
-          "atLeast3": 0.2
+          "atLeast3": 0.189
         }
       },
       "targets": [
@@ -3070,19 +3070,19 @@
         },
         {
           "metric": "Vitória de quem começa com a iniciativa",
-          "value": 0.445,
+          "value": 0.479,
           "target": "45–55%",
-          "ok": false
+          "ok": true
         },
         {
           "metric": "Exódia",
-          "value": 0.014000000000000005,
+          "value": 0.012000000000000004,
           "target": "1–3%",
           "ok": true
         },
         {
           "metric": "Fallen is Back",
-          "value": 0.633,
+          "value": 0.603,
           "target": "10–25%",
           "ok": false
         }
@@ -3105,48 +3105,48 @@
         "attackRounds": {
           "median": 13,
           "p10": 7,
-          "p90": 25,
-          "p95": 30,
-          "max": 51
+          "p90": 24,
+          "p95": 28,
+          "max": 47
         },
-        "initiativeWin": 0.498,
+        "initiativeWin": 0.514,
         "endReasons": {
-          "HP": 0.9830000000000008,
-          "EXODIA": 0.017000000000000008,
+          "HP": 0.9860000000000008,
+          "EXODIA": 0.014000000000000005,
           "FORFEIT": 0,
           "UNFINISHED": 0
         },
         "capped": 0,
         "cappedWithAbsoluteDefense": 0,
-        "quads": 0.732,
-        "orderFirst": 0.3401786904920656,
+        "quads": 0.728,
+        "orderFirst": 0.3303154815794972,
         "perGame": {
-          "BuffPlayed": 11.231,
-          "GuardPlayed": 7.337,
-          "TrapUsed": 4.282,
-          "Sacrificed": 3.166,
-          "ReflectPlayed": 0.182,
-          "ReflectTriggered": 0.175,
+          "BuffPlayed": 11.199,
+          "GuardPlayed": 6.935,
+          "TrapUsed": 4.043,
+          "Sacrificed": 3.1,
+          "ReflectPlayed": 0.184,
+          "ReflectTriggered": 0.18,
           "ReflectCanceled": 0,
-          "Resurrected": 1.906,
-          "HandLimitPenalty": 0.145,
-          "InitiativeCapPenalty": 0.572,
-          "CardStolen": 11.307,
-          "StealDamage": 11.307,
-          "Healed": 11.987,
-          "DevastationCast": 0.534,
-          "RowDevastated": 0.534,
+          "Resurrected": 1.805,
+          "HandLimitPenalty": 0.192,
+          "InitiativeCapPenalty": 0,
+          "CardStolen": 10.735,
+          "StealDamage": 10.735,
+          "Healed": 11.379,
+          "DevastationCast": 0.512,
+          "RowDevastated": 0.512,
           "DevastationCanceled": 0,
-          "QuadFormed": 1.939,
-          "AbsoluteAttack": 0.252,
-          "AbsoluteDefenseStarted": 0.305,
-          "GuardBroken": 5.901
+          "QuadFormed": 1.846,
+          "AbsoluteAttack": 0.303,
+          "AbsoluteDefenseStarted": 0.328,
+          "GuardBroken": 5.619
         },
         "resurrections": {
-          "mean": 1.906,
-          "p90": 5,
+          "mean": 1.805,
+          "p90": 4,
           "max": 14,
-          "atLeast3": 0.275
+          "atLeast3": 0.269
         }
       },
       "targets": [
@@ -3158,19 +3158,19 @@
         },
         {
           "metric": "Vitória de quem começa com a iniciativa",
-          "value": 0.498,
+          "value": 0.514,
           "target": "45–55%",
           "ok": true
         },
         {
           "metric": "Exódia",
-          "value": 0.017000000000000008,
+          "value": 0.014000000000000005,
           "target": "1–3%",
           "ok": true
         },
         {
           "metric": "Fallen is Back",
-          "value": 0.732,
+          "value": 0.728,
           "target": "10–25%",
           "ok": false
         }

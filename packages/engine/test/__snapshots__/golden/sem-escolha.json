@@ -7,12 +7,12 @@
   },
   "rounds": 21,
   "finalHp": {
-    "p1": -57,
+    "p1": -47,
     "p2": 445
   },
   "events": {
     "AttackDeclared": 18,
-    "BuffPlayed": 7,
+    "BuffPlayed": 8,
     "CardsDealt": 20,
     "CardsPlaced": 22,
     "CardsRemovedFromRow": 32,
@@ -24,7 +24,6 @@
     "GuardBroken": 4,
     "GuardPlayed": 5,
     "Healed": 6,
-    "InitiativeCapPenalty": 1,
     "InitiativeDecided": 9,
     "ReactionWindowClosed": 24,
     "ReactionWindowOpened": 24,

@@ -1,7 +1,7 @@
 // O visualizador do replay (`/partidas/<id>`, spec do polimento §4.3): a mesa só de vista, os controles, o "Tocar" que espera as
 // batidas, o aviso de versão, a parada no passo que o motor recusa e os casos sem partida ou sem replay. A partida de teste é uma
 // de verdade (greedy × greedy, semente fixa); a cena de Ataque Absoluto em passos seguidos vem de uma trilha montada à mão.
-import { RULES_VERSION, type PlayerId } from '@coringa/engine';
+import { makeConfig, RULES_VERSION, type PlayerId } from '@coringa/engine';
 import { act, cleanup as unmountAll, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -550,6 +550,15 @@ describe('<ReplayScreen />: avisos', () => {
     playUntil(() => counter() === 'Passo 6 de 6', 60_000);
     expect(counter()).toBe('Passo 6 de 6');
     expect(isOff(control('Tocar'))).toBe(true);
+  });
+
+  it('um replay da regra 9 com o corte na rodada 1 (a partida corte-1: Duda perde uma Q) mostra a linha do corte no histórico', async () => {
+    // A config gravada na regra 9: o corte ao receber ligado e sem a chave da regra 10.
+    const config = makeConfig({ initiativeFaceCap: true, initiativeBuffCap: undefined });
+    const { user } = open({ rulesVersion: 9, replay: { ...REPLAY, config, seed: 'corte-1', steps: [] } });
+    const CUT = 'Duda tem a iniciativa: só 1 J e 1 Q por Equipar;';
+    await user.click(screen.getAllByRole('button', { name: 'Histórico' })[0]!);
+    expect(document.body.textContent).toContain(CUT);
   });
 
   it('uma partida que o motor nem cria mostra o motivo, sem mesa, e o caminho de volta', async () => {

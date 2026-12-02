@@ -1,4 +1,4 @@
-import { discardsOwed } from './config.ts';
+import { discardsOwed, initiativeBlocks } from './config.ts';
 import { resurrectionRows } from './quads.ts';
 import type { Action, Destination, PlayerView, ReactionTrigger, SpecialCard, SpecialKind } from './types.ts';
 
@@ -125,10 +125,10 @@ function resurrectOptions(view: PlayerView): Action[] {
 function mainOptions(view: PlayerView): Action[] {
   const { self, opponent, config } = view;
   const actions: Action[] = [];
-  if (self.attackBuffs.length < config.buffLimit) {
+  if (self.attackBuffs.length < config.buffLimit && !initiativeBlocks(view, view.me, 'J')) {
     for (const c of sources(self.hand, 'J')) actions.push({ type: 'PLAY_J', cardId: c.id });
   }
-  if (self.defenseBuffs.length < config.buffLimit) {
+  if (self.defenseBuffs.length < config.buffLimit && !initiativeBlocks(view, view.me, 'Q')) {
     for (const c of sources(self.hand, 'Q')) actions.push({ type: 'PLAY_Q', cardId: c.id });
   }
   const kings = self.hand.filter((c) => c.kind === 'K');

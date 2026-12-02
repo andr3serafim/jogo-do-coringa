@@ -76,6 +76,7 @@ export function setTurnOrder(s: GameState, initiativeFirst: boolean): void {
 
 export function startTurn(s: GameState, index: 0 | 1, ev: GameEvent[]): void {
   s.turnIndex = index;
+  s.turnBuffs = { J: false, Q: false };
   const current = s.turnOrder[index];
   s.phase = { kind: 'ATTACK_MAIN', player: current };
   ev.push({ type: 'TurnStarted', player: current });
