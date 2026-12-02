@@ -6,6 +6,16 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-02 (32): o deploy da `main` depois do PR #34
+
+Com o PR #33 (a regra 10) já mesclado e o #34 esperando a CI, ele escreveu: "faça o deploy assim que o merge do pr 34 concluir".
+
+**Leitura:** deploy pedido por ele, da `main` com os PRs #33 e #34 (`b570d69`), nada além (o PR #35, ainda aberto, não entra). Feito de um
+worktree à parte (`D:/jc-deploy`) com `pnpm deploy:server` (`pnpm check` verde antes). O número (32) pula o (31) do PR #35, aberto em outra
+branch.
+
+---
+
 ## 2026-12-02 (30): o merge do PR #34
 
 Com o PR #34 aberto (o Início sem rolagem, o hover do Coringa, a mesa sem o filete marrom e com a profundidade) e a CI verde, ele escreveu:
