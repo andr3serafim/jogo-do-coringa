@@ -5,6 +5,20 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 
 ---
 
+## 2026-12-02 (16): o botão barrado, spec aprovada e plano escrito
+
+- **Pedido:** `decisoes.md` 2026-12-02 (35) a (37).
+- **Feito:** brainstorming, spec `2026-12-02-botao-barrado-balao-design.md` (visual escolhido em fotos, aprovada por ele) e o plano
+  `docs/superpowers/plans/2026-12-02-botao-barrado-balao.md` (6 tarefas), os dois revisados pelo advisor. Nenhum código. Branch
+  `feat/botao-barrado-balao`.
+- **Ruling:** o motor ganha dois arquivos (`buff-block.ts`, `blocked-actions.ts`) para não haver import em círculo com o `legal-actions`; o
+  cartão da dica entra por portal no `<dialog>` quando o botão está num (no `body` ficaria atrás do menu); o balão da mão **não** entra na
+  loja `openTip` (o estado segue no `explained`; o `useDismiss` só o zera); o `sim:dificil` só é pulado se o `record-golden` não gerar diff.
+- **Falta conferir na execução:** o Esc dentro do menu no navegador de verdade (o jsdom não simula o `cancel` nativo do `<dialog>`).
+- **Ficou com ele:** revisar o plano e escolher como executar; os itens "(revisão)" da spec e o balão da mão passar a fechar com toque fora.
+
+---
+
 ## 2026-12-02 (15): a branch do dragão apagada
 
 - **Pedido:** `decisoes.md` 2026-12-02 (34).
