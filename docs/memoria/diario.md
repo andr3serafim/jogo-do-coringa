@@ -9,7 +9,7 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 
 - **Pedido:** `decisoes.md` 2026-12-02 (29). **Não aprovado:** a branch `exp/mesa-profundidade` existe só para ele ver.
 - **Feito:** `styles.css`: `.feltro` com `box-shadow` interno (`--campo-aro`, por `.feltro-voce` e `.feltro-oponente`), `[data-vaga]` como cavidade, e
-  o utilitário `filete-ouro-baixo` (o placar) com o fio de luz no alto. Depois, a faixa de baixo no PC: `[data-mao]` e o novo `data-faixa-acoes` (um atributo no invólucro da barra, em `Table.tsx`) ganham uma placa afundada (`::before` com `inset: 0 -16px -8px`, por baixo do grupo; só em `width >= pc`). Conferido em 1530 × 850 e 1100 × 700 (com `inset` de -10 px em cima a placa cobria o pé do campo quando a janela é baixa, por isso o topo é 0).
+  o utilitário `filete-ouro-baixo` (o placar) com o fio de luz no alto. Depois, a faixa de baixo no PC: uma bandeja só, de ponta a ponta (`[data-faixa-baixo]`, atributo na faixa de `Table.tsx`; `::before` com `inset: 0`, por baixo do conteúdo; só em `width >= pc`). A 1ª versão eram duas placas (a mão e as ações) e ele pediu uma só: conferido em 1530 × 850 (a faixa e a coluna da mesa com a mesma largura, 107 a 1423 px).
 - **Conferido** no navegador (1530 × 850 e 1100 × 620, treino `rj40-1`): o aro escuro no alto dos dois campos, os encaixes como cavidades, o
   placar com o fio de luz. Sem desfoque nem textura (a regra da mesa). O E2E e as medidas (`layout.spec`) não foram rodados: só `box-shadow` e fundo,
   que não mudam a altura de nada.

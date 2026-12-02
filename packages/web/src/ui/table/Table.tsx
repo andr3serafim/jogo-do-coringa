@@ -302,11 +302,10 @@ function TableView({
               são a folga do que desce além da caixa: a carta sem jogada (8 px), o fio de ouro da que joga (4 px, e ele respira), a faísca do
               Atacar armado e o afundar do carimbo. Quando os campos rolam por dentro, esta faixa fica no mínimo, colada no pé da tela; sem a
               folga, esse movimento contava como rolagem do `<main>`, e a barra de rolagem piscava no ritmo da respiração das cartas. */}
-          <div className="flex flex-none flex-col pb-[env(safe-area-inset-bottom)] pc:grid pc:flex-1 pc:grid-cols-[35fr_65fr] pc:content-center pc:items-center pc:px-6 pc:pb-2 pc:text-papel">
+          <div data-faixa-baixo className="flex flex-none flex-col pb-[env(safe-area-inset-bottom)] pc:grid pc:flex-1 pc:grid-cols-[35fr_65fr] pc:content-center pc:items-center pc:px-6 pc:pb-2 pc:text-papel">
             <Hand cards={view.self.hand} />
             {actionBar ? (
               <div
-                data-faixa-acoes
                 data-dica={BAR_ZONES.has(hintZone) ? hintZone : undefined}
                 // Os pingos do carimbo (bloco D do playtest, ponto 5): um ouvinte só, aqui, para todos os carimbos da barra e dos painéis.
                 onPointerUp={reduced ? undefined : stampInk}

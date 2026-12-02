@@ -444,31 +444,27 @@
   }
 
   /*
-   * A faixa de baixo no PC (a mão de especiais e as ações: a barra, o Equipar, a reação): cada grupo senta numa placa afundada na madeira,
-   * a mesma linguagem do feltro (sombra dura no alto e à esquerda, fio de luz no pé e à direita). A placa é um pseudo-elemento um pouco maior que o
-   * grupo (`inset` negativo nas laterais e embaixo; em cima não passa, para não cobrir o pano), por baixo dele: não muda o tamanho de nada
-   * nem o que recebe o toque. No celular a faixa segue lisa (não há espaço).
+   * A faixa de baixo no PC (a mão de especiais e as ações: a barra, o Equipar, a reação) é uma bandeja só, afundada na madeira de ponta a
+   * ponta da mesa, mais escura que a madeira em volta, com a mesma linguagem do feltro (sombra dura no alto e à esquerda, fio de luz à
+   * direita). A bandeja é um pseudo-elemento da própria faixa (`inset: 0`), por baixo do conteúdo: não muda o tamanho de nada nem o que
+   * recebe o toque. No celular a faixa segue lisa (não há espaço).
    */
   @media (width >= theme(--breakpoint-pc)) {
-    [data-mao],
-    [data-faixa-acoes] {
+    [data-faixa-baixo] {
       position: relative;
       isolation: isolate;
     }
 
-    [data-mao]::before,
-    [data-faixa-acoes]::before {
+    [data-faixa-baixo]::before {
       content: '';
       position: absolute;
-      inset: 0 -16px -8px;
+      inset: 0;
       z-index: -1;
-      border-radius: 10px;
       pointer-events: none;
-      background: rgb(0 0 0 / 0.18);
+      background: rgb(0 0 0 / 0.3);
       box-shadow:
-        inset 0 4px 0 rgb(0 0 0 / 0.36),
-        inset 3px 0 0 rgb(0 0 0 / 0.18),
-        inset 0 -2px 0 rgb(255 255 255 / 0.08),
+        inset 0 5px 0 rgb(0 0 0 / 0.4),
+        inset 3px 0 0 rgb(0 0 0 / 0.2),
         inset -2px 0 0 rgb(255 255 255 / 0.05);
     }
   }
