@@ -6,11 +6,9 @@
 
 ## Agora
 
-- **Experimento aguardando o OK dele (2026-12-02): a mesa com profundidade** (`decisoes.md` 2026-12-02 (29); diário (11)), branch
-  `exp/mesa-profundidade` a partir de `fix/inicio-sem-scroll`, worktree `D:/jc-prof`; `styles.css` e um atributo no `Table.tsx` (feltro, encaixes, placar e a bandeja única da mão e ações). Não vira PR sem o "sim" dele.
-- **Em curso (2026-12-02): o Início sem rolagem** (`decisoes.md` 2026-12-01 (26), 2026-12-02 (27) e (28); diário 2026-12-01 (8), 2026-12-02 (9) e (10)), branch `fix/inicio-sem-scroll`, a partir da
-  `main` `84a93cc`, worktree `D:/jc-inicio` (o `menu.css` e, no 2º commit, o hover do Coringa: `useMenuTilt`, `Emblem`; no 3º, a mesa sem o filete marrom: `Table.tsx`). **Próximo passo:** `pnpm check` no pre-push; PR para a `main` (o merge e o
-  deploy pedem o "sim" dele). Sem mudança de `RULES_VERSION`, `STATE_SCHEMA` nem `PROTOCOL_VERSION`. Em outra branch (`fix/iniciativa-no-bonus`,
+- **Em curso (2026-12-02): o Início sem rolagem** (`decisoes.md` 2026-12-01 (26), 2026-12-02 (27), (28) e (29); diário 2026-12-01 (8), 2026-12-02 (9), (10) e (11)), branch `fix/inicio-sem-scroll`, a partir da
+  `main` `84a93cc`, worktree `D:/jc-inicio` (o `menu.css` e, no 2º commit, o hover do Coringa: `useMenuTilt`, `Emblem`; no 3º, a mesa sem o filete marrom: `Table.tsx`; no 4º a 6º, a profundidade da mesa que ele aprovou: `styles.css`, um atributo no `Table.tsx`). **Próximo passo:** o PR está aberto (CI `check` e `e2e`); o merge e o
+  deploy pedem o "sim" dele. Para ele: a profundidade só vale no PC, o celular segue liso. Sem mudança de `RULES_VERSION`, `STATE_SCHEMA` nem `PROTOCOL_VERSION`. Em outra branch (`fix/iniciativa-no-bonus`,
   em `D:/andr3/jogo-coringa`) segue a regra 10, sem relação com esta.
 - **Bloco fechado (2026-12-01): os PRs #29, #30 e #31 na `main` e no ar** (pedidos por ele, `decisoes.md` 2026-12-01 (23)). Todos por squash,
   com `check` e `e2e` verdes: o #29 (`1d23521`, a barra de rolagem que piscava no PC), o #30 (o alvo do Roubo tocado na mesa;

@@ -5,15 +5,14 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 
 ---
 
-## 2026-12-02 (11): a profundidade na mesa (experimento)
+## 2026-12-02 (11): a profundidade na mesa (aprovada)
 
-- **Pedido:** `decisoes.md` 2026-12-02 (29). **Não aprovado:** a branch `exp/mesa-profundidade` existe só para ele ver.
+- **Pedido:** `decisoes.md` 2026-12-02 (29). **Aprovado por ele ("Aprovo")** depois de ver o experimento; a branch `exp/mesa-profundidade` foi unida à `fix/inicio-sem-scroll` (fast-forward) e apagada.
 - **Feito:** `styles.css`: `.feltro` com `box-shadow` interno (`--campo-aro`, por `.feltro-voce` e `.feltro-oponente`), `[data-vaga]` como cavidade, e
   o utilitário `filete-ouro-baixo` (o placar) com o fio de luz no alto. Depois, a faixa de baixo no PC: uma bandeja só, de ponta a ponta (`[data-faixa-baixo]`, atributo na faixa de `Table.tsx`; `::before` com `inset: 0`, por baixo do conteúdo; só em `width >= pc`). A 1ª versão eram duas placas (a mão e as ações) e ele pediu uma só: conferido em 1530 × 850 (a faixa e a coluna da mesa com a mesma largura, 107 a 1423 px).
 - **Conferido** no navegador (1530 × 850 e 1100 × 620, treino `rj40-1`): o aro escuro no alto dos dois campos, os encaixes como cavidades, o
   placar com o fio de luz. Sem desfoque nem textura (a regra da mesa). O E2E e as medidas (`layout.spec`) não foram rodados: só `box-shadow` e fundo,
   que não mudam a altura de nada.
-- **Se ele aprovar:** subir a branch (o pre-push roda o `pnpm check`) e juntar ao PR do Início, ou abrir outro. **Se não:** apagar a branch e o
   worktree (`git worktree remove D:/jc-prof`).
 
 ---
