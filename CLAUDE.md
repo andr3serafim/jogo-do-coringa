@@ -13,7 +13,7 @@ memória pessoal de uma conta divergir dela, vale a do repositório (e a pessoal
 - `diario.md`: uma entrada por bloco de trabalho, a mais nova em cima (o que foi feito, commits, o que ficou, armadilhas).
 - `notas/`: material de apoio (tabelas de medição, lista do playtest).
 - `arquivo/`: o que saiu do diário e do estado para eles ficarem curtos (as entradas do diário até 2026-11-02, de 2026-11-03 a
-  2026-11-13 e de 2026-11-14 a 2026-11-19; o estado longo de antes de 2026-11-23). Quando o diário passar de ~100 KB, as entradas mais velhas vão para lá.
+  2026-11-13 e de 2026-11-14 a 2026-11-19; o estado longo de antes de 2026-11-23; as entradas do vídeo do dragão, da branch apagada em 2026-12-02). Quando o diário passar de ~100 KB, as entradas mais velhas vão para lá.
 
 Regras:
 
