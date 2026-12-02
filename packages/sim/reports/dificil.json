@@ -21,7 +21,7 @@
     "resurrectOnQuad": true,
     "stealBuffed": true,
     "keepAttackOnEmptyDefense": true,
-    "initiativeFaceCap": true
+    "initiativeBuffCap": true
   },
   "seedPrefix": "dificil",
   "seeds": 100,
@@ -46,30 +46,30 @@
       "easyBlunder": 0.7,
       "hardVsGreedy": {
         "games": 200,
-        "rate": 0.69,
-        "se": 0.032703210851535665,
-        "wins": 138,
-        "losses": 62,
+        "rate": 0.67,
+        "se": 0.0332490601370926,
+        "wins": 134,
+        "losses": 66,
         "unfinished": 0,
         "withInitiative": {
           "games": 100,
-          "rate": 0.71
+          "rate": 0.74
         },
         "withoutInitiative": {
           "games": 100,
-          "rate": 0.67
+          "rate": 0.6
         }
       },
       "greedyVsEasy": {
         "games": 200,
-        "rate": 0.725,
-        "se": 0.031573327350787724,
-        "wins": 145,
-        "losses": 55,
+        "rate": 0.745,
+        "se": 0.030820042180373472,
+        "wins": 149,
+        "losses": 51,
         "unfinished": 0,
         "withInitiative": {
           "games": 100,
-          "rate": 0.75
+          "rate": 0.79
         },
         "withoutInitiative": {
           "games": 100,
@@ -77,15 +77,15 @@
         }
       },
       "timing": {
-        "decisions": 9574,
-        "p50Ms": 74.31530000000203,
-        "p95Ms": 134.43289999995613,
-        "maxMs": 286.58220000000074,
+        "decisions": 9426,
+        "p50Ms": 76.45230000000447,
+        "p95Ms": 139.30749999999534,
+        "maxMs": 623.3991999999998,
         "searching": {
-          "decisions": 7176,
-          "p50Ms": 86.39849999995204,
-          "p95Ms": 139.16230000002543,
-          "maxMs": 286.58220000000074
+          "decisions": 7173,
+          "p50Ms": 87.88330000000133,
+          "p95Ms": 144.47100000001956,
+          "maxMs": 623.3991999999998
         }
       },
       "passes": {
@@ -94,7 +94,7 @@
         "p95": true
       },
       "approved": true,
-      "seconds": 630.6870209
+      "seconds": 648.7553537
     }
   ]
 }

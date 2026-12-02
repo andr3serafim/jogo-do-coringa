@@ -11,8 +11,8 @@
   conta); o 2º fica na mão; o corte ao receber (5.3a, regra 9) sai. Spec `docs/superpowers/specs/2026-12-01-iniciativa-no-bonus-design.md`
   (revisada pelo advisor); código no commit `11a6cbf` (motor, versões 10/10/5, partidas de referência, servidor, web, tutorial, regras),
   diário 2026-12-01 (7). `pnpm check` verde depois do merge da `main` (JS inicial 200,5 de 205 KB); conferido no treino (semente
-  `rj40-1`: o 2º J e a Q travados depois do J e do Selvagem como Q). **Próximo passo:** `pnpm sim:dificil --recomecar` (se reprovar, **parar e perguntar a
-  ele**) e `pnpm sim:calibrate`; revisão final do advisor; push e PR (o merge e o deploy pedem o "sim" dele). **Armadilha:** a `main` já usou as decisões
+  `rj40-1`: o 2º J e a Q travados depois do J e do Selvagem como Q). Portão do Difícil medido do zero e **aprovado** (a 67,0%, b 74,5%, p95 139 ms;
+  relatório sem commit até a calibração). **Próximo passo:** `pnpm sim:calibrate` (em curso); commit dos relatórios; revisão final do advisor; push e PR (o merge e o deploy pedem o "sim" dele). **Armadilha:** a `main` já usou as decisões
   (12) a (24) de 2026-12-01; a desta regra é a (25).
 - **Bloco fechado (2026-12-01): os PRs #29, #30 e #31 na `main` e no ar** (pedidos por ele, `decisoes.md` 2026-12-01 (23)). Todos por squash,
   com `check` e `e2e` verdes: o #29 (`1d23521`, a barra de rolagem que piscava no PC), o #30 (o alvo do Roubo tocado na mesa;
