@@ -15,7 +15,7 @@ paradas, nada de textura de fundo: o feltro texturizado foi reprovado em (18)) l
 `exp/mesa-profundidade` (worktree `D:/jc-prof`), a partir de `fix/inicio-sem-scroll`: (1) o feltro dos dois campos afundado na madeira
 (sombra dura de 5 px no alto, 3 px à esquerda, fio de luz embaixo e à direita, o tom do aro seguindo a cor do pano); (2) os encaixes vazios
 (`[data-vaga]`, as fileiras e as zonas) como cavidades (escurecido leve, sombra dura no alto, fio de luz embaixo); (3) o placar com o fio de
-luz no alto. As cartas na mesa seguem sem sombra nova (2026-12-01 (19)). **Sem aprovação dele ainda:** só vira PR se ele disser que sim.
+luz no alto. As cartas na mesa seguem sem sombra nova (2026-12-01 (19)). Depois, pedido dele: "a sessão que representa a minha mão e ações também". **[I]** Lido como a faixa de baixo no PC: a mão de especiais (`[data-mao]`) e as ações (a barra, o Equipar e a reação, no invólucro `[data-faixa-acoes]` do `Table.tsx`) sentam cada uma numa placa afundada na madeira, com a mesma linguagem do feltro; a placa é um pseudo-elemento, não muda o tamanho de nada e não cobre o pano acima. No celular a faixa segue lisa. **Sem aprovação dele ainda:** só vira PR se ele disser que sim.
 
 ---
 

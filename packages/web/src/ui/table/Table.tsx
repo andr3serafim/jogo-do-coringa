@@ -306,6 +306,7 @@ function TableView({
             <Hand cards={view.self.hand} />
             {actionBar ? (
               <div
+                data-faixa-acoes
                 data-dica={BAR_ZONES.has(hintZone) ? hintZone : undefined}
                 // Os pingos do carimbo (bloco D do playtest, ponto 5): um ouvinte só, aqui, para todos os carimbos da barra e dos painéis.
                 onPointerUp={reduced ? undefined : stampInk}
