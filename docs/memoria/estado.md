@@ -6,8 +6,8 @@
 
 ## Agora
 
-- **Em curso (2026-12-02): o Início sem rolagem** (`decisoes.md` 2026-12-01 (26) e 2026-12-02 (27); diário 2026-12-01 (8) e 2026-12-02 (9)), branch `fix/inicio-sem-scroll`, a partir da
-  `main` `84a93cc`, worktree `D:/jc-inicio` (o `menu.css` e, no 2º commit, o hover do Coringa: `useMenuTilt`, `Emblem`). **Próximo passo:** `pnpm check` no pre-push; PR para a `main` (o merge e o
+- **Em curso (2026-12-02): o Início sem rolagem** (`decisoes.md` 2026-12-01 (26), 2026-12-02 (27) e (28); diário 2026-12-01 (8), 2026-12-02 (9) e (10)), branch `fix/inicio-sem-scroll`, a partir da
+  `main` `84a93cc`, worktree `D:/jc-inicio` (o `menu.css` e, no 2º commit, o hover do Coringa: `useMenuTilt`, `Emblem`; no 3º, a mesa sem o filete marrom: `Table.tsx`). **Próximo passo:** `pnpm check` no pre-push; PR para a `main` (o merge e o
   deploy pedem o "sim" dele). Sem mudança de `RULES_VERSION`, `STATE_SCHEMA` nem `PROTOCOL_VERSION`. Em outra branch (`fix/iniciativa-no-bonus`,
   em `D:/andr3/jogo-coringa`) segue a regra 10, sem relação com esta.
 - **Bloco fechado (2026-12-01): os PRs #29, #30 e #31 na `main` e no ar** (pedidos por ele, `decisoes.md` 2026-12-01 (23)). Todos por squash,

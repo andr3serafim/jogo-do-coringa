@@ -233,8 +233,9 @@ function TableView({
 
         {/* A mesa toma a largura (o histórico é gaveta: decisoes.md 2026-11-26 (8), D1), até 1600 px, dentro da moldura (decisoes.md 2026-11-27
             (3) e (5)): no PC, até 7% da tela de madeira escura de cada lado, e só o que sobra acima de 1280 px (a coluna dos botões, 30%,
-            precisa de ~366 px para o Confirmar entre os selos); e o filete de madeira na borda da mesa. */}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col pc:flex-[0_1_1600px] pc:border-x-[6px] pc:border-madeira pc:shadow-[0_0_0_2px_var(--color-tinta)]">
+            precisa de ~366 px para o Confirmar entre os selos); e só o contorno fino de tinta na borda da mesa (o filete de madeira de 6 px
+            saiu: decisoes.md 2026-12-02 (28)). */}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col pc:flex-[0_1_1600px] pc:shadow-[0_0_0_2px_var(--color-tinta)]">
           <Banners snapshot={snapshot} remainingMs={remainingMs} />
           {/* O placar de luta fica sempre à vista, fora da rolagem dos campos (sub-projeto 6 §3). */}
           <div className="relative flex-none">

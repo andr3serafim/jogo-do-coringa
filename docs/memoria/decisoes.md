@@ -6,6 +6,17 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-02 (28): sai o filete marrom claro da borda da mesa no PC
+
+Com o print da lateral esquerda da mesa (madeira escura, uma faixa marrom clara e depois o campo verde), ele escreveu: "antes de subir, faça
+mais um ajuste da tela in game. remova essa borda marrom claro."
+
+**Leitura:** some o filete de madeira de 6 px (`pc:border-x-[6px] pc:border-madeira`, na coluna da mesa; `decisoes.md` 2026-11-27 (3) e (5)).
+**[I]** Fica o contorno fino de tinta de 2 px (`pc:shadow-[0_0_0_2px_var(--color-tinta)]`), quase preto, que separa o feltro da madeira
+escura; ele não falou dele. A mesa ganha os 12 px que o filete ocupava (a coluna dos botões só folga).
+
+---
+
 ## 2026-12-02 (27): o efeito do hover das mini cartas também no Coringa do Início
 
 Ele perguntou: "Dá pra colocar o efeito que existe no hover das cartas dos menus no coringa?"

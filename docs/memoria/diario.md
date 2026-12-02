@@ -5,6 +5,15 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 
 ---
 
+## 2026-12-02 (10): a mesa sem o filete marrom
+
+- **Pedido:** `decisoes.md` 2026-12-02 (28).
+- **Feito:** `ui/table/Table.tsx`, só a classe da coluna da mesa (tirou `pc:border-x-[6px] pc:border-madeira`) e o comentário acima dela.
+- **Conferido** no navegador (1530 × 737, treino `rj40-1`): borda lateral de 0 px, contorno de tinta de 2 px, a mesa de 1316 px de largura.
+- **Armadilha:** o diário 2026-11-27 (a moldura) e a decisão 2026-11-27 (3) e (5) ainda falam do filete; valem como história, a atual é a (28).
+
+---
+
 ## 2026-12-02 (9): o hover do Coringa
 
 - **Pedido:** `decisoes.md` 2026-12-02 (27).
