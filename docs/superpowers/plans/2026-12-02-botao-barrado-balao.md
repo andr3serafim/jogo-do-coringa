@@ -22,8 +22,8 @@
 - JavaScript inicial ≤ 205 KB gzip (o smoke confere).
 - Imports relativos terminam em `.ts`/`.tsx`; sem `enum`; `import type` para tipo; identificadores em inglês, textos em pt-BR.
 - Branch `feat/botao-barrado-balao` no checkout principal (sem worktree). `.claude/` e `docs/superpowers/specs/2026-12-02-botao-barrado-direcoes/` ficam fora do git.
-- Regras do repositório de 2026-12-02 (PR #39, ainda aberto; substituem o parágrafo final da spec §8): `pnpm check`, `pnpm e2e`, o rótulo `testar` e o disparo manual da CI **só com o aval do autor**. Cada tarefa fecha com os testes pontuais do que mudou (`vitest run`) e um commit; não se escreve mais em `docs/memoria/{estado,diario,decisoes}.md`, e decisão técnica nova vai na mensagem do commit. Nunca `--no-verify` nem `SKIP_SIMPLE_GIT_HOOKS`; nada é editado enquanto um hook roda.
-- Antes da Tarefa 1: se o PR #39 já estiver na `main`, a branch incorpora a `main`. Esta branch editou arquivos de `docs/memoria` que o #39 apaga: o conflito modify/delete se resolve com `git rm` (o texto fica no histórico).
+- Regras do repositório de 2026-12-02 (PR #39, já na `main`; substituem o parágrafo final da spec §8): `pnpm check`, `pnpm e2e`, o rótulo `testar` e o disparo manual da CI **só com o aval do autor**. Cada tarefa fecha com os testes pontuais do que mudou (`vitest run`) e um commit; não se escreve mais em `docs/memoria/{estado,diario,decisoes}.md`, e decisão técnica nova vai na mensagem do commit. Nunca `--no-verify` nem `SKIP_SIMPLE_GIT_HOOKS`; nada é editado enquanto um hook roda.
+- Antes da Tarefa 1: a branch incorpora a `main` (o #39 já entrou). Esta branch editou arquivos de `docs/memoria` que o #39 apaga: o conflito modify/delete se resolve com `git rm` (o texto fica no histórico).
 - Um teste existente só muda onde o desenho aprovado muda o comportamento, sem afrouxar o que ele cobra.
 
 ## Review Focus
@@ -265,7 +265,7 @@ expect(m.connection.sent).toHaveLength(0);
 
 ### Task 6: Fechamento
 
-**Files:** `packages/web/CLAUDE.md` (um item em "Interface": botão barrado, `TipCard`, os três estados da carta, o seletor de foco; se o #39 ainda não tiver entrado, o item vai no `CLAUDE.md` da raiz), E2E em `packages/web/e2e/`
+**Files:** `packages/web/CLAUDE.md` (um item em "Interface": botão barrado, `TipCard`, os três estados da carta, o seletor de foco), E2E em `packages/web/e2e/`
 
 - [ ] **Step 1: Varredura.** Grep em `packages/web/test` e `packages/web/e2e` por `data-motivo`, `data-dica-marca`, `li[data-sem-jogada]`, e `toBeDisabled` de Desfazer/Recomeçar; grep em `copy.ts`, `tutorial-copy.ts` e `RULES_SECTIONS` por `cadeado`, `não aparece`, `some`. Grep em `src/ui` por `disabled=`: botão apagado fora da tabela da spec §4 entra nela e vai dito ao autor.
 - [ ] **Step 2: E2E do Esc dentro do menu** (`packages/web/e2e/blocked.spec.ts`; o jsdom não simula o `cancel` nativo do `<dialog>`). Com `page.emulateMedia({ reducedMotion: 'reduce' })`, num treino: abre o menu; clica no `label` de "Reduzir movimento" (o balão aparece dentro do `dialog`); `Escape` → o balão some e o menu continua visível; `Escape` → o menu fecha. Se o menu fechar já no 1º Esc, o conserto é um `onCancel` no `Modal` que chama `preventDefault()` enquanto houver dica aberta (`currentTip() !== null`). Aqui só se escreve; rodar é no Step 5, com o aval.
