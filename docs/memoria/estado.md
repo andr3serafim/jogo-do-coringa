@@ -1,35 +1,19 @@
 # Estado do projeto
 
-> Sobrescrito a cada atualização. **Última: 2026-12-01.** Só o presente: o histórico dos blocos está no `diario.md` (e no
+> Sobrescrito a cada atualização. **Última: 2026-12-02.** Só o presente: o histórico dos blocos está no `diario.md` (e no
 > `arquivo/`), e o estado longo de antes desta limpeza em `arquivo/estado-ate-2026-11-23.md`. Antes de seguir, confira se não há versão
 > mais nova em outra branch (regra 1 da seção "Memória compartilhada" do `CLAUDE.md`).
 
 ## Agora
 
-- **PR #35 (2026-12-02): o J e a Q da lista de jogadas com o "+" vermelho do K** no lugar do "^^" verde (`decisoes.md` 2026-12-02 (2)),
-  branch `fix/icones-jq-mais`, worktree `D:/jc-jq`. Só arte; ele conferiu no navegador; merge por squash pedido por ele (`decisoes.md`
-  2026-12-02 (31)), esperando a CI deste commit de memória. **Próximo passo:** conferir o #35 na `main`; o deploy é só dele. O worktree
-  `D:/jc-jq` pode ser apagado depois (`git worktree remove D:/jc-jq`).
-- **PR #34 mesclado por squash (2026-12-02): o Início sem rolagem, o hover do Coringa, a mesa sem o filete marrom e com profundidade** (`decisoes.md`
-  2026-12-01 (26) e 2026-12-02 (27) a (30); diário 2026-12-01 (8) e 2026-12-02 (9) a (11)), branch `fix/inicio-sem-scroll` (saiu da `main` `84a93cc`; a
-  `main` `a678e20`, com a regra 10, foi mesclada nela, só com conflito na memória). Só interface (`menu.css`, `useMenuTilt`, `Emblem`, `styles.css`,
-  `Table.tsx`); sem mudança de `RULES_VERSION`, `STATE_SCHEMA` nem `PROTOCOL_VERSION`. `check` e `e2e` verdes; merge pedido por ele (`decisoes.md`
-  2026-12-02 (30)). **Próximo passo:** conferir o #34 na `main`; o deploy é só dele (junto com o da regra 10, que encerra as salas abertas e
-  recarrega as abas velhas). **Para ele:** conferir no PC e no celular depois do deploy; a profundidade só vale no PC, o celular segue liso. O
-  worktree `D:/jc-inicio` pode ser apagado (`git worktree remove D:/jc-inicio`) depois que esta memória entrar.
-- **PR #33 mesclado na `main` (`a678e20`, 2026-12-02): a regra da iniciativa ao pôr o J ou a Q nos Bônus** (`decisoes.md` 2026-12-01 (25)), na branch
-  `fix/iniciativa-no-bonus` (saiu da `main` `88258ec`; a `main` `84a93cc`, com os PRs #29 a #32, foi mesclada nela). Quem tem a iniciativa põe no máximo 1 J e 1 Q por turno de Ataque (o Selvagem
-  conta); o 2º fica na mão; o corte ao receber (5.3a, regra 9) sai. Spec `docs/superpowers/specs/2026-12-01-iniciativa-no-bonus-design.md`
-  (revisada pelo advisor); código no commit `11a6cbf` (motor, versões 10/10/5, partidas de referência, servidor, web, tutorial, regras),
-  diário 2026-12-01 (7). `pnpm check` verde depois do merge da `main` (JS inicial 200,5 de 205 KB); conferido no treino (semente
-  `rj40-1`: o 2º J e a Q travados depois do J e do Selvagem como Q). Portão do Difícil medido do zero e **aprovado** (a 67,0%, b 74,5%, p95 139 ms;
-  calibração greedy × greedy: mediana 13, iniciativa 49,5%). Revisão final do advisor feita. PR #33: `check` e `e2e` verdes;
-  merge pedido por ele (`decisoes.md` 2026-12-02 (1)), por squash com o auto-merge esperando a CI deste commit de memória. **Próximo
-  passo:** conferir o PR #33 mesclado na `main`; o deploy é só dele (encerra as salas abertas e recarrega as abas velhas). **Para ele:** os textos novos à vista (motivo do cadeado, Selvagem sem papel, resumo de regras, 6.3, dica
-  do tutorial); o commit de merge desta branch (`6b670b9`) levou por engano a pasta de fotos `2026-12-01-ajustes-icones-fotos` ao
-  GitHub (tirada em `02158a0`; o squash não a leva à `main`, mas ela fica no histórico da branch: reescrever só com o "sim" dele);
-  outra sessão mexe neste checkout (`packages/web/src/ui/menu/menu.css` alterado, sem commit, não é desta regra: não mexer).
-  **Armadilha:** a `main` já usou as decisões (12) a (24) de 2026-12-01; a desta regra é a (25).
+- **Nada em curso (2026-12-02).** Os PRs #33 (regra 10), #34 (o Início sem rolagem, a mesa com profundidade), #35 (o "+" do K no J e na
+  Q) e #36 (a memória do deploy) estão na `main`; não há PR aberto. Os worktrees foram apagados e o checkout principal está na `main`
+  (`decisoes.md` 2026-12-02 (33), diário 2026-12-02 (14)). **Regra nova:** o deploy é manual, dele (o Claude não roda), e todo worktree é
+  apagado logo depois do merge do seu PR. **Próximo passo:** nenhum pedido em aberto. **Para ele:** o deploy do #35 (a `main` está à frente
+  do ar só por ele); conferir no PC e no celular a mesa com profundidade e os textos novos da regra 10 (motivo do cadeado, Selvagem sem
+  papel, resumo de regras, 6.3, dica do tutorial); apagar à mão as pastas vazias que sobraram dos worktrees (diário 2026-12-02 (14)); dizer
+  o que fazer com a `feat/intro-dragao-frente`; a pasta de fotos `2026-12-01-ajustes-icones-fotos` subiu por engano no histórico da
+  `fix/iniciativa-no-bonus` no GitHub (não está na `main`; reescrever só com o "sim" dele).
 - **Bloco fechado (2026-12-01): os PRs #29, #30 e #31 na `main` e no ar** (pedidos por ele, `decisoes.md` 2026-12-01 (23)). Todos por squash,
   com `check` e `e2e` verdes: o #29 (`1d23521`, a barra de rolagem que piscava no PC), o #30 (o alvo do Roubo tocado na mesa;
   `decisoes.md` (11)) e o #31 (`698ee01`: o relevo nos botões, nos controles, no Início, nas cartas, no monte, no cemitério e nos totais,

@@ -5,6 +5,23 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 
 ---
 
+## 2026-12-02 (14): tudo na main e os worktrees apagados
+
+- **Pedido:** `decisoes.md` 2026-12-02 (33).
+- **Feito:** inventário de worktrees, branches locais e remotas e PRs. O teste "a árvore da branch juntada à `main` é igual à `main`" dá
+  falso alarme com squash (a memória e o código mudaram depois); o confiável é o PR mesclado no GitHub com `headRefOid` igual à ponta da
+  branch, ou a branch ser ancestral da `main`. Todas bateram, fora `feat/intro-dragao-frente` (abandonada). Três casos olhados à mão: a
+  `docs/memoria-2026-12-01` (o commit depois do PR #25 já está na `main`), a `feat/online-equipar-vazio` local (o mesmo conserto entrou como
+  `105b8ba`) e as fatias 4/4b da direção visual (as remotas são ancestrais da `main`). Removidos os worktrees `D:/jc-deploy`, `D:/jc-inicio`
+  e `D:/jc-jq`; o checkout principal na `main`; 66 branches locais apagadas. A regra entrou no `~/.claude/CLAUDE.md` e no `CLAUDE.md`.
+- **Armadilha:** o `git worktree remove` no Windows deixa a pasta com as junções vazias do `node_modules` (do pnpm); a trava de segurança do
+  Claude não apaga pasta na raiz do disco. Sobraram, vazias, `D:/jc-deploy`, `D:/jc-inicio`, `D:/jc-jq`, `D:/jc-prof` e `D:/andr3/jc-deploy`
+  (as duas últimas, de worktrees antigos): ele apaga à mão.
+- **Ficou:** a `feat/intro-dragao-frente`; as pastas soltas no checkout principal, fora do git: `.claude/` (o `launch.json` e protótipos) e
+  `docs/superpowers/specs/2026-12-01-ajustes-icones-fotos/` (as fotos).
+
+---
+
 ## 2026-12-02 (13): o deploy da regra 10 e do PR #34
 
 - **Pedido:** `decisoes.md` 2026-12-02 (32).
