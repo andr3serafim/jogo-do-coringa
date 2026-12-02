@@ -8,10 +8,12 @@
 
 - **Em curso (2026-12-02): o botão barrado aparece apagado e explica** (`decisoes.md` 2026-12-02 (35)). Branch
   `feat/botao-barrado-balao`, no checkout principal (sem worktree, a pedido dele). Spec
-  `docs/superpowers/specs/2026-12-02-botao-barrado-balao-design.md`, **não aprovada**; nenhum código. **Próximo passo:** o advisor revisar
-  a spec; as fotos de 2 a 3 direções (o botão apagado, a dica e o balão, a carta barrada) em
-  `docs/superpowers/specs/2026-12-02-botao-barrado-direcoes/`; a aprovação dele; depois o plano (`superpowers:writing-plans`).
-  **Para ele:** aprovar a spec e os textos dos balões (§4) e escolher o visual.
+  `docs/superpowers/specs/2026-12-02-botao-barrado-balao-design.md`, revisada pelo advisor, **não aprovada**; nenhum código. As fotos de 3
+  direções (A carimbo apagado + balão de papel; B riscado + balão de tinta; C cavidade + balão de ouro) e a página com 3 variações da
+  gelatina (`gelatina.html`) estão em `docs/superpowers/specs/2026-12-02-botao-barrado-direcoes/` (fora do git; `procurar.mjs` e `fotos.mjs`
+  as refazem com o dev server). **Próximo passo:** a aprovação dele e as escolhas; depois o plano (`superpowers:writing-plans`) e as 4
+  tarefas da spec §8. **Para ele:** escolher a direção e a gelatina; aprovar a spec e os textos (§4 e §4.1); confirmar que o "ataque
+  absoluto" dele é o 5º J barrado.
 - **Nada em curso (2026-12-02).** Os PRs #33 (regra 10), #34 (o Início sem rolagem, a mesa com profundidade), #35 (o "+" do K no J e na
   Q) e #36 (a memória do deploy) estão na `main`; não há PR aberto. Os worktrees foram apagados e o checkout principal está na `main`
   (`decisoes.md` 2026-12-02 (33), diário 2026-12-02 (14)). **Regra nova:** o deploy é manual, dele (o Claude não roda), e todo worktree é
