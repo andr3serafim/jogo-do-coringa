@@ -6,14 +6,19 @@
 
 ## Agora
 
-- **Em curso (2026-12-01): a regra da iniciativa ao pôr o J ou a Q nos Bônus** (`decisoes.md` 2026-12-01 (25)), na branch
+- **PR #33 aberto (2026-12-02): a regra da iniciativa ao pôr o J ou a Q nos Bônus** (`decisoes.md` 2026-12-01 (25)), na branch
   `fix/iniciativa-no-bonus` (saiu da `main` `88258ec`; a `main` `84a93cc`, com os PRs #29 a #32, foi mesclada nela). Quem tem a iniciativa põe no máximo 1 J e 1 Q por turno de Ataque (o Selvagem
   conta); o 2º fica na mão; o corte ao receber (5.3a, regra 9) sai. Spec `docs/superpowers/specs/2026-12-01-iniciativa-no-bonus-design.md`
   (revisada pelo advisor); código no commit `11a6cbf` (motor, versões 10/10/5, partidas de referência, servidor, web, tutorial, regras),
   diário 2026-12-01 (7). `pnpm check` verde depois do merge da `main` (JS inicial 200,5 de 205 KB); conferido no treino (semente
   `rj40-1`: o 2º J e a Q travados depois do J e do Selvagem como Q). Portão do Difícil medido do zero e **aprovado** (a 67,0%, b 74,5%, p95 139 ms;
-  relatório sem commit até a calibração). **Próximo passo:** `pnpm sim:calibrate` (em curso); commit dos relatórios; revisão final do advisor; push e PR (o merge e o deploy pedem o "sim" dele). **Armadilha:** a `main` já usou as decisões
-  (12) a (24) de 2026-12-01; a desta regra é a (25).
+  calibração greedy × greedy: mediana 13, iniciativa 49,5%). Revisão final do advisor feita. PR #33 com a CI (`check` e `e2e`) em
+  andamento, sem auto-merge. **Próximo passo:** CI verde; o merge espera o "sim" dele (o "sim, prossiga" dele valeu para os passos até
+  o PR) e o deploy é só dele. **Para ele:** os textos novos à vista (motivo do cadeado, Selvagem sem papel, resumo de regras, 6.3, dica
+  do tutorial); o commit de merge desta branch (`6b670b9`) levou por engano a pasta de fotos `2026-12-01-ajustes-icones-fotos` ao
+  GitHub (tirada em `02158a0`; o squash não a leva à `main`, mas ela fica no histórico da branch: reescrever só com o "sim" dele);
+  outra sessão mexe neste checkout (`packages/web/src/ui/menu/menu.css` alterado, sem commit, não é desta regra: não mexer).
+  **Armadilha:** a `main` já usou as decisões (12) a (24) de 2026-12-01; a desta regra é a (25).
 - **Bloco fechado (2026-12-01): os PRs #29, #30 e #31 na `main` e no ar** (pedidos por ele, `decisoes.md` 2026-12-01 (23)). Todos por squash,
   com `check` e `e2e` verdes: o #29 (`1d23521`, a barra de rolagem que piscava no PC), o #30 (o alvo do Roubo tocado na mesa;
   `decisoes.md` (11)) e o #31 (`698ee01`: o relevo nos botões, nos controles, no Início, nas cartas, no monte, no cemitério e nos totais,

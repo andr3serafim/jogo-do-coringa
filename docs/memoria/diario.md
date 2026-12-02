@@ -29,6 +29,14 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 - **Ruling:** o caso "J destruído no mesmo turno" não acontece (contra K jogado, a Armadilha só mira a Guarda; contra o ataque, o turno fecha).
 - **Para ele:** o Sacrifício com um 2º J segue permitido depois de pôr um J (combo não conta); o Selvagem que sobrou depois do J ainda entra
   como Q ou como A.
+- **Fechamento (2026-12-02, "sim, prossiga"):** a `main` `84a93cc` mesclada (conflitos só na memória; a decisão renumerada de (12) para
+  (25)); `pnpm check` verde (o teto de 205 KB veio do PR #31); portão do Difícil do zero aprovado (a 67,0%, b 74,5%, p95 139 ms);
+  calibração sem mudança de perfil; revisão final do advisor (o protocolo não lista os campos da visão, então o `turnBuffs` chega ao
+  navegador; nenhum E2E põe 2 J num turno). PR #33 aberto. **Armadilha:** a pasta de fotos não versionada entrou no commit de merge por
+  um `git add docs/superpowers/specs`; tirada no commit seguinte.
+
+---
+
 ## 2026-12-01 (6): o merge dos PRs #29, #30 e #31 e o deploy
 
 - **Pedido:** `decisoes.md` 2026-12-01 (23).
