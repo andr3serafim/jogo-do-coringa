@@ -66,6 +66,7 @@ it('com a iniciativa e a Q do turno posta, a 2ª Q é barrada por INITIATIVE_LIM
 
 it('Bônus cheios vêm antes da iniciativa; o J e o Selvagem aparecem os dois', () => {
   const s = setup({ p1: { hand: ['J', 'W'], attackBuffs: ['J', 'J', 'J', 'J'] } });
+  s.turnBuffs.J = true; // a iniciativa também barraria: o motivo tem de ser o dos Bônus cheios
   expect(blocked(s).filter((b) => b.action.type === 'PLAY_J').map((b) => b.reason)).toEqual(['BUFF_LIMIT', 'BUFF_LIMIT']);
 });
 ```
@@ -98,7 +99,7 @@ Mais três casos, com asserções:
 
 **Files:**
 - Create: `packages/web/src/ui/tip/TipCard.tsx`
-- Modify: `ui/table/useMarkTip.ts`, `ui/table/MarkFigure.tsx` (sai o `MarkTipCard`), `ui/table/KeptLock.tsx`, `ui/table/EquipArt.tsx` (`RejectedNotice`), `ui/table/Hand.tsx`, `ui/table/PlayTable.tsx`, `src/styles.css` (caminhos a partir de `packages/web/src`)
+- Modify: `ui/table/useMarkTip.ts`, `ui/table/MarkFigure.tsx` (sai o `MarkTipCard`), `ui/table/KeptLock.tsx`, `ui/table/EquipArt.tsx` (`RejectedNotice`), `ui/table/Hand.tsx`, `ui/table/PlayTable.tsx`, `ui/table/context.ts`, `ui/table/Table.tsx`, `src/styles.css` (caminhos a partir de `packages/web/src`)
 - Test: `packages/web/test/ui/tip-card.test.tsx`
 
 **Interfaces:**
@@ -121,7 +122,7 @@ await user.click(button);
 expect(card()).toBeNull();
 ```
 
-  E: foco pelo teclado dá `dica`, `{Enter}` dá `balao`; dentro de um `<dialog open>`, `card().closest('dialog')` não é nulo; lendo o `styles.css`, o `@keyframes tip-gelatina` só declara `opacity` e `transform`.
+  E: foco pelo teclado dá `dica`, `{Enter}` dá `balao`; dentro de um `<dialog open>`, `card().closest('dialog')` não é nulo; lendo o `styles.css`, o `@keyframes tip-gelatina` só declara `opacity` e `transform`. E o balão da mão (na mesa, no molde do `action-bar.test.tsx`, fora da sua vez): toque na carta abre, `pointerDown` no `document.body` fecha, e **um** toque na mesma carta abre de novo; o mesmo com `{Escape}`.
 
 - [ ] **Step 2:** `pnpm --filter @coringa/web exec vitest run test/ui/tip-card.test.tsx` — falha.
 
@@ -147,7 +148,7 @@ expect(card()).toBeNull();
 @media (prefers-reduced-motion: reduce) { .tip-balao { animation: tip-surge 120ms ease-out both; } }
 ```
 
-- [ ] **Step 6: Migrar os quatro.** Marcas, cadeado da carta que fica e recusa: `<TipCard anchor kind={kind} …/>`. Balão da mão: o `<p role="status" data-motivo={cardId}>` fica, com o texto, agora `sr-only`; o desenho é um `TipCard kind="balao" prefer="acima"` renderizado pela `HandCard` tocada, ancorado no `li`. No `PlayTable`, `explainCard` chama `openTip('carta-<id>')` e o `handNote` só existe enquanto `useOpenTip()` for esse id (um cartão por vez); `useDismiss` na `HandCard` fecha com `openTip(null)`; o tempo de leitura (`readingMs`), o segundo toque e a época seguem como hoje.
+- [ ] **Step 6: Migrar os quatro.** Marcas, cadeado da carta que fica e recusa: `<TipCard anchor kind={kind} …/>`. Balão da mão: o `<p role="status" data-motivo={cardId}>` fica, com o texto, agora `sr-only`; o desenho é um `TipCard kind="balao" prefer="acima"` renderizado pela `HandCard` tocada, ancorado no `li`. O estado continua **só** no `explained` do `PlayTable` (com o tempo de leitura, o segundo toque e a época de hoje): o balão da mão **não** entra na loja `openTip` (seriam duas fontes de verdade, e o toque seguinte falharia). Para fechar como os outros (spec §6.2: toque fora, Esc, rolagem, redimensionar), a `HandCard` tocada usa `useDismiss(open, liRef, close)` com um `close` que zera o `explained` (prop `onCloseNote` no contexto da mesa).
 
 - [ ] **Step 7:** `pnpm --filter @coringa/web exec vitest run` — verde, sem mudar asserção de `mark-figure`, `kept-lock`, `equip-art`, `heal`, `action-bar`, `phases` e `animation`. `pnpm check`; commit `feat(web): um cartão só de dica e balão, com a gelatina`; diário, estado, push.
 
@@ -214,7 +215,7 @@ expect(m.connection.sent).toHaveLength(0);
 - Test: `test/ui/hand-live.test.tsx`, `test/ui/table.test.tsx:478`, `test/model/blocked-copy.test.ts`, `test/ui/blocked-buttons.test.tsx`
 
 **Interfaces:**
-- Consumes: `TablePlays.blockedByCard` (Tarefa 3), `openTip`/`TipCard` (Tarefa 2).
+- Consumes: `TablePlays.blockedByCard` (Tarefa 3), `useDismiss`/`TipCard` e o balão da mão no `explained` (Tarefa 2).
 - Produces: `cardBalloonText(card: SpecialCard, reason: NoPlayReason | null, opponent: string, buffLimit: number): string`; prop `barredCards: ReadonlySet<string>` (contexto da mesa); `Card` ganha `barred?: boolean`; `handNote: { cardId: string; text: string; balloon: string }`.
 
 - [ ] **Step 1: Testes que falham.**
@@ -266,7 +267,8 @@ expect(m.connection.sent).toHaveLength(0);
 **Files:** `CLAUDE.md` (um item em "Interface web": botão barrado, `TipCard`, os três estados da carta, o seletor de foco), `docs/memoria/*`, E2E em `packages/web/e2e/`
 
 - [ ] **Step 1: Varredura.** Grep em `packages/web/test` e `packages/web/e2e` por `data-motivo`, `data-dica-marca`, `li[data-sem-jogada]`, e `toBeDisabled` de Desfazer/Recomeçar; grep em `copy.ts`, `tutorial-copy.ts` e `RULES_SECTIONS` por `cadeado`, `não aparece`, `some`. Grep em `src/ui` por `disabled=`: botão apagado fora da tabela da spec §4 entra nela e vai dito ao autor.
-- [ ] **Step 2:** `pnpm e2e`. `layout.spec.ts:139` e `moment.spec.ts:108` contam cartas com cadeado: ajustar a contagem só com a carta que virou barrada identificada no teste (`li[data-barrada]`), sem trocar contagem exata por "maior que zero". Expected: verde.
-- [ ] **Step 3: Fotos para o autor** (dev server): botão barrado na barra (360 × 640 e PC), o Selvagem com 7 botões a 360 px, o balão sobre a carta com cadeado, Replay, raça travada e movimento reduzido. Enviar com `SendUserFile`.
-- [ ] **Step 4:** `advisor` sobre o código inteiro da branch; corrigir; `pnpm check`.
-- [ ] **Step 5:** `CLAUDE.md`, diário, estado; commit, push, PR para a `main`; `check` e `e2e` verdes. **Merge só com o "sim" do autor** (squash). Deploy é dele.
+- [ ] **Step 2: E2E do Esc dentro do menu** (`packages/web/e2e/blocked.spec.ts`; o jsdom não simula o `cancel` nativo do `<dialog>`). Com `page.emulateMedia({ reducedMotion: 'reduce' })`, num treino: abre o menu; clica no `label` de "Reduzir movimento" (o balão aparece dentro do `dialog`); `Escape` → o balão some e o menu continua visível; `Escape` → o menu fecha. Se o menu fechar já no 1º Esc, o conserto é um `onCancel` no `Modal` que chama `preventDefault()` enquanto houver dica aberta (`currentTip() !== null`).
+- [ ] **Step 3:** `pnpm e2e`. Expected: verde. `layout.spec.ts:139` e `moment.spec.ts:108` contam cartas com cadeado **no Equipar**, onde `blockedActions` é `[]`: se ficarem verdes, não mexa; se quebrarem, é regressão a consertar no código, não ajuste de contagem.
+- [ ] **Step 4: Fotos para o autor** (dev server): botão barrado na barra (360 × 640 e PC), o Selvagem com 7 botões a 360 px, o balão sobre a carta com cadeado, Replay, raça travada e movimento reduzido. Enviar com `SendUserFile`.
+- [ ] **Step 5:** `advisor` sobre o código inteiro da branch; corrigir; `pnpm check`.
+- [ ] **Step 6:** `CLAUDE.md`, diário, estado; commit, push, PR para a `main`; `check` e `e2e` verdes. **Merge só com o "sim" do autor** (squash). Deploy é dele.
