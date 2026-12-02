@@ -35,17 +35,10 @@ describe('PlayArt', () => {
     }
   });
 
-  it('a marca do canto (decisoes.md 2026-12-01 (8)): o "^^" verde nos bônus, o "+" vermelho na Guarda', () => {
-    for (const key of ['PLAY_J', 'PLAY_Q']) {
-      const up = art(key).querySelector('[data-sobe]');
-      expect(up).toHaveAttribute('stroke', 'var(--color-cura)');
-      // Dois "^": dois trechos no mesmo caminho.
-      expect(up?.getAttribute('d')?.match(/m/gi)).toHaveLength(2);
-      expect(art(key).querySelector('[stroke="var(--color-vermelho)"]')).toBeNull();
-    }
-    for (const [key, count] of [['PLAY_K:1', null], ['PLAY_K:2', 2]] as const) {
+  it('a marca do canto (decisoes.md 2026-12-02 (2)): o mesmo "+" vermelho no J, na Q e no K, sem o "^^" verde', () => {
+    for (const [key, count] of [['PLAY_J', null], ['PLAY_Q', null], ['PLAY_K:1', null], ['PLAY_K:2', 2]] as const) {
       expect(art(key, count).querySelector('path[stroke="var(--color-vermelho)"]')).not.toBeNull();
-      expect(art(key, count).querySelector('[data-sobe]')).toBeNull();
+      expect(art(key, count).querySelector('[stroke="var(--color-cura)"]')).toBeNull();
     }
   });
 

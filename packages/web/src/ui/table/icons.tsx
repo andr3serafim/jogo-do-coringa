@@ -398,7 +398,7 @@ function Letter({
 
 /**
  * A jogada de um J, de uma Q ou de K (a lista "Jogadas", decisoes.md 2026-11-30 (11) e (12), 2026-12-01 (8)): a letra de papel, pequena, na
- * fonte das cartas; nos bônus (J, Q), com o "^^" verde no canto (o que sobe); na Guarda (K), com o "+" vermelho. Só nos botões novos: as zonas
+ * fonte das cartas, com o "+" vermelho no canto (nos bônus J e Q e na Guarda K; o "^^" verde dos bônus saiu em 2026-12-02). Só nos botões novos: as zonas
  * da mesa seguem com a espada, o escudo e a torre.
  */
 /** A cor da bolinha do "Pôr N K" pela quantidade (decisoes.md 2026-11-30 (14)): 1 papel, 2 verde, 3 vermelho, 4 ouro; e a do número nela. */
@@ -409,23 +409,18 @@ const KING_COUNT_COLOR: Record<number, [string, string]> = {
   4: ['var(--color-ouro)', 'var(--color-tinta)'],
 };
 
-/** O K da Guarda sempre leva o "+" (`mark="plus"`), então a bolinha do número sempre vai com a letra puxada para a esquerda. */
+/** J, Q e K levam o mesmo "+" vermelho (decisoes.md 2026-12-02 (2)): a letra anda sempre para a esquerda e a bolinha do número do K fica colada à perna dela. */
 export function CardLetterIcon({
   className,
   letter,
-  mark = null,
   count = null,
-}: ArtProps & { letter: 'J' | 'Q' | 'K'; mark?: 'up' | 'plus' | null; count?: number | null }) {
+}: ArtProps & { letter: 'J' | 'Q' | 'K'; count?: number | null }) {
   const [disc, digit] = count === null ? ['', ''] : (KING_COUNT_COLOR[Math.min(count, 4)] ?? KING_COUNT_COLOR[1]!);
   return (
     <Art name={`letra-${letter}`} className={className}>
-      {/* Com a marca no canto, a letra anda para a esquerda. */}
-      <Letter ch={letter} x={mark ? 9.8 : 12} y={17} size={14} fill="var(--color-papel)" weight={0} />
-      {mark === 'up' ? (
-        // Os bônus (decisoes.md 2026-12-01 (8)): o chevron duplo verde, fino e de ponta aguda (a junta padrão do SVG já é em quina).
-        <path data-sobe="" d="M16.2 8.8l2.4-3.6 2.4 3.6m-4.8 3.8 2.4-3.6 2.4 3.6" stroke="var(--color-cura)" strokeWidth="1.5" />
-      ) : null}
-      {mark === 'plus' ? <Plus /> : null}
+      {/* Com o "+" no canto, a letra anda para a esquerda. */}
+      <Letter ch={letter} x={9.8} y={17} size={14} fill="var(--color-papel)" weight={0} />
+      <Plus />
       {count !== null ? (
         // Colada à perna do K (decisoes.md 2026-11-30 (14)).
         <g data-conta-k="">

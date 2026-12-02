@@ -5,14 +5,36 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 
 ---
 
-## 2026-12-02 (12): o deploy da regra 10 e do PR #34
+## 2026-12-02 (13): o deploy da regra 10 e do PR #34
 
 - **Pedido:** `decisoes.md` 2026-12-02 (32).
 - **Feito:** worktree `D:/jc-deploy` na `main` `b570d69`, `pnpm install` e `pnpm deploy:server` (`pnpm check` verde, `vite build`, `wrangler
   deploy`). O `/api/health` responde `b570d69`; versão do Worker `50bfb3fc-d02e-4a8e-8b2b-342d5a750093`.
 - **Armadilha:** a primeira tentativa morreu no meio dos testes da web porque a sessão acabou (o log parou sem erro, a tarefa saiu como
   interrompida); não era falha do check. Rodar de novo bastou.
-- **Ficou:** apagar o worktree (`git worktree remove D:/jc-deploy`) depois que esta memória entrar; o PR #35 fica para outro deploy dele.
+- **Ficou:** apagar o worktree (`git worktree remove D:/jc-deploy`) depois que esta memória entrar; o PR #35 (na `main` em `d0e2f9a`, depois do deploy) fica para outro deploy dele.
+
+---
+
+## 2026-12-02 (12): o merge do PR #35
+
+- **Pedido:** `decisoes.md` 2026-12-02 (31).
+- **Feito:** a `main` (com o #34) juntada na branch, conflito só nos três arquivos de memória; o código juntou limpo. Merge por squash com a CI
+  deste commit.
+
+---
+
+## 2026-12-02 (2): o "+" do K no J e na Q
+
+- **Pedido:** `decisoes.md` 2026-12-02 (2).
+- **Feito:** `CardLetterIcon` (`ui/table/icons.tsx`) perde o parâmetro `mark` e desenha sempre o `Plus` vermelho e a letra puxada para a
+  esquerda; `PlayArt.tsx` deixa de passar `mark`; o teste de `play-art.test.tsx` agora confere o "+" vermelho no J, na Q e no K e nenhum
+  traço verde (`--color-cura`). Worktree à parte: `D:/jc-jq`, branch `fix/icones-jq-mais` (da `main` `84a93cc`).
+- **Conferido:** ele viu no navegador (treino, semente `rj40-1`) e mandou subir; `pnpm check` verde. PR #35.
+- **Armadilha:** com o mesmo "+", J, Q e K só se distinguem pela letra (o K com mais de uma opção ainda leva a bolinha do número). A
+  memória conflitou com a do PR #33 (já na `main`) no topo de `decisoes.md`, `diario.md` e `estado.md`: juntei as duas entradas.
+
+---
 
 ## 2026-12-02 (11): a profundidade na mesa (aprovada)
 
@@ -58,6 +80,9 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 - **Conferido** no navegador (viewport emulado, escala 1,25): sem rolagem e o último item dentro da moldura em 1530 × 737, 1530 × 900,
   1366 × 650, 1366 × 560, 1366 × 450 e 375 × 667; lint e os testes de UI do menu verdes.
 - **Armadilha:** mudou a altura do item do Início? `--item-alto` (e a mini carta, que tem de ser 12 px menor) é o único lugar a mexer.
+
+---
+
 ## 2026-12-01 (7): regra 10, a iniciativa põe 1 J e 1 Q por turno nos Bônus
 
 - **Pedido e decisão:** `decisoes.md` 2026-12-01 (25). Branch `fix/iniciativa-no-bonus`, saída da `main` em `88258ec`.

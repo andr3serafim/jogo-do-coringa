@@ -6,6 +6,10 @@
 
 ## Agora
 
+- **PR #35 (2026-12-02): o J e a Q da lista de jogadas com o "+" vermelho do K** no lugar do "^^" verde (`decisoes.md` 2026-12-02 (2)),
+  branch `fix/icones-jq-mais`, worktree `D:/jc-jq`. Só arte; ele conferiu no navegador; merge por squash pedido por ele (`decisoes.md`
+  2026-12-02 (31)), esperando a CI deste commit de memória. **Próximo passo:** conferir o #35 na `main`; o deploy é só dele. O worktree
+  `D:/jc-jq` pode ser apagado depois (`git worktree remove D:/jc-jq`).
 - **PR #34 mesclado por squash (2026-12-02): o Início sem rolagem, o hover do Coringa, a mesa sem o filete marrom e com profundidade** (`decisoes.md`
   2026-12-01 (26) e 2026-12-02 (27) a (30); diário 2026-12-01 (8) e 2026-12-02 (9) a (11)), branch `fix/inicio-sem-scroll` (saiu da `main` `84a93cc`; a
   `main` `a678e20`, com a regra 10, foi mesclada nela, só com conflito na memória). Só interface (`menu.css`, `useMenuTilt`, `Emblem`, `styles.css`,
@@ -94,8 +98,8 @@
 
 - **No ar** em `https://jogodocoringa.com.br`: `b570d69` (o `/api/health` em 2026-12-02, depois do deploy pedido por ele, `decisoes.md`
   2026-12-02 (32); versão do Worker `50bfb3fc-d02e-4a8e-8b2b-342d5a750093`): tudo até o PR #34, com a regra 10, o `RULES_VERSION` 10, o
-  `STATE_SCHEMA` 10 e o `PROTOCOL_VERSION` 5 (as salas abertas foram encerradas e as abas velhas recarregam). A `main` e o ar estão iguais
-  (fora a memória); o PR #35, ainda aberto, não está no ar.
+  `STATE_SCHEMA` 10 e o `PROTOCOL_VERSION` 5 (as salas abertas foram encerradas e as abas velhas recarregam). A `main` está à frente do ar
+  só pelo PR #35 (`d0e2f9a`, o "+" do K no J e na Q, só arte): ele espera outro deploy dele.
 
 ## Pendências abertas (fora deste bloco)
 
