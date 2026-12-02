@@ -7,12 +7,14 @@
 // escuro, por cima da cor; os guizos e o rosto, um brilho pequeno. A luz vem sempre do alto, como nos carimbos. Só desenho do projeto: os
 // ids dos degradês são fixos porque o emblema só aparece uma vez (no Início).
 import { CORINGA_BELLS, CORINGA_COLLAR, CORINGA_FACE_LINES, CORINGA_HAT, CORINGA_STRIPES } from '../cards/Coringa.tsx';
+import { useMenuTilt } from './useMenuTilt.ts';
 
 const TINTA = 'var(--color-tinta)';
 const PAPEL = 'var(--color-papel)';
 const VERMELHO = 'var(--color-vermelho)';
 
-export function Emblem() {
+/** O desenho. */
+function EmblemArt() {
   return (
     <svg className="menu-emblema" viewBox="0 0 300 264" aria-hidden="true" focusable="false">
       <defs>
@@ -61,5 +63,18 @@ export function Emblem() {
         <path d={CORINGA_COLLAR} fill="none" stroke={TINTA} strokeWidth="0.9" />
       </g>
     </svg>
+  );
+}
+
+/**
+ * O emblema responde ao ponteiro como as mini cartas da lista (`MenuItem`): sob o mouse o desenho sobe (CSS, `.menu-emblema-inclina:hover`)
+ * e o invólucro inclina em 3D (`useMenuTilt`), sem a sombra extra, porque a do emblema já está no desenho.
+ */
+export function Emblem() {
+  const { tilt, handlers } = useMenuTilt<HTMLSpanElement>({ shadow: false });
+  return (
+    <span ref={tilt} data-inclina="" className="menu-emblema-inclina" {...handlers}>
+      <EmblemArt />
+    </span>
   );
 }

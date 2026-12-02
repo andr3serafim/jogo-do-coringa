@@ -236,6 +236,26 @@
   filter: drop-shadow(0 6px 0 rgb(110 30 55 / 0.2)) drop-shadow(0 16px 22px rgb(110 30 55 / 0.22));
 }
 
+/* O emblema responde ao ponteiro como as mini cartas da lista: o invólucro inclina em 3D (o `useMenuTilt` escreve no `[data-inclina]`) e,
+   com o mouse em cima, o desenho sobe 6 px (o mesmo gesto e a mesma curva da mini carta). O invólucro é quem inclina porque o `transform`
+   do desenho é da entrada (`menu-entra`) e da subida. */
+.menu-emblema-inclina {
+  display: block;
+  flex-shrink: 0;
+  align-self: center;
+  transition:
+    transform 0.15s ease-out,
+    filter 0.15s ease-out;
+}
+
+.menu-emblema-inclina .menu-emblema {
+  transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+
+.menu-emblema-inclina:hover .menu-emblema {
+  transform: translateY(-6px);
+}
+
 /* A lista do Início: a linha inteira é o link; a mini carta respira, sobe e inclina (o ponteiro escreve a inclinação no
    `[data-inclina]`, como a mão do jogo). Cada item é a placa do feltro em relevo (decisoes.md 2026-12-01 (15) e (16)): sem contorno, a luz
    em cima e o pé escuro em transparência (a placa toma a cor do fundo, verde ou rosa), o fio de luz por dentro e uma sombra curta e discreta
@@ -859,7 +879,8 @@
 }
 
 .menu[data-movimento-reduzido] .menu-item:hover .menu-mini,
-.menu[data-movimento-reduzido] .menu-item:focus-visible .menu-mini {
+.menu[data-movimento-reduzido] .menu-item:focus-visible .menu-mini,
+.menu[data-movimento-reduzido] .menu-emblema-inclina:hover .menu-emblema {
   transform: none;
 }
 

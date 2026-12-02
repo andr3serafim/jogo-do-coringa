@@ -6,6 +6,16 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-02 (27): o efeito do hover das mini cartas também no Coringa do Início
+
+Ele perguntou: "Dá pra colocar o efeito que existe no hover das cartas dos menus no coringa?"
+
+**Leitura:** o emblema do Início passa a ter o mesmo gesto das mini cartas da lista: sob o mouse, sobe 6 px e inclina em 3D até 13° seguindo o
+ponteiro; no toque, sobe 8 px e inclina para o lado do dedo; com movimento reduzido, nada. **[I]** Sem a sombra de tinta que acompanha a
+inclinação da mini carta, porque o emblema já tem a sombra dele no desenho (duas sombras ficariam sujas).
+
+---
+
 ## 2026-12-01 (26): o Início não rola e o menu cabe dentro da moldura
 
 Com o print do Início aberto num navegador com escala de 125%, ele escreveu: "pagina inicial do jogo não deve ter scroll e menus estão

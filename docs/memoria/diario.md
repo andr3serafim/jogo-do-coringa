@@ -5,6 +5,19 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 
 ---
 
+## 2026-12-02 (9): o hover do Coringa
+
+- **Pedido:** `decisoes.md` 2026-12-02 (27).
+- **Feito:** a conta da inclinação saiu do `MenuItem` para o gancho `useMenuTilt` (`ui/menu/useMenuTilt.ts`), que a mini carta (com sombra) e o
+  emblema (sem) usam; o `Emblem` virou um invólucro `[data-inclina]` (`.menu-emblema-inclina`) em volta do desenho (`EmblemArt`), porque o
+  `transform` do desenho é da entrada (`menu-entra`) e da subida de 6 px no hover (CSS, a mesma curva da mini carta). Os testes da mini carta
+  seguem iguais; três novos para o emblema em `test/ui/menu-parts.test.tsx`.
+- **Conferido** no navegador (Vite do worktree na 5175): com o mouse no emblema, o invólucro vai a `perspective(600px) rotateX(4.8deg) rotateY(8.3deg)`
+  e o desenho a `translateY(-6px)`; lint, typecheck e 134 testes de UI do menu verdes.
+- **Armadilha:** o repositório não usa o prettier (ele reformata os arquivos inteiros); o estilo é o do ESLint.
+
+---
+
 ## 2026-12-01 (8): o Início sem rolagem
 
 - **Pedido:** `decisoes.md` 2026-12-01 (26).
