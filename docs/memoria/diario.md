@@ -5,6 +5,14 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 
 ---
 
+## 2026-12-02 (12): o merge do PR #35
+
+- **Pedido:** `decisoes.md` 2026-12-02 (31).
+- **Feito:** a `main` (com o #34) juntada na branch, conflito só nos três arquivos de memória; o código juntou limpo. Merge por squash com a CI
+  deste commit.
+
+---
+
 ## 2026-12-02 (2): o "+" do K no J e na Q
 
 - **Pedido:** `decisoes.md` 2026-12-02 (2).
@@ -14,6 +22,53 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 - **Conferido:** ele viu no navegador (treino, semente `rj40-1`) e mandou subir; `pnpm check` verde. PR #35.
 - **Armadilha:** com o mesmo "+", J, Q e K só se distinguem pela letra (o K com mais de uma opção ainda leva a bolinha do número). A
   memória conflitou com a do PR #33 (já na `main`) no topo de `decisoes.md`, `diario.md` e `estado.md`: juntei as duas entradas.
+
+---
+
+## 2026-12-02 (11): a profundidade na mesa (aprovada)
+
+- **Pedido:** `decisoes.md` 2026-12-02 (29). **Aprovado por ele ("Aprovo")** depois de ver o experimento; a branch `exp/mesa-profundidade` foi unida à `fix/inicio-sem-scroll` (fast-forward) e apagada.
+- **Feito:** `styles.css`: `.feltro` com `box-shadow` interno (`--campo-aro`, por `.feltro-voce` e `.feltro-oponente`), `[data-vaga]` como cavidade, e
+  o utilitário `filete-ouro-baixo` (o placar) com o fio de luz no alto. Depois, a faixa de baixo no PC: uma bandeja só, de ponta a ponta (`[data-faixa-baixo]`, atributo na faixa de `Table.tsx`; `::before` com `inset: 0`, por baixo do conteúdo; só em `width >= pc`). A 1ª versão eram duas placas (a mão e as ações) e ele pediu uma só: conferido em 1530 × 850 (a faixa e a coluna da mesa com a mesma largura, 107 a 1423 px).
+- **Conferido** no navegador (1530 × 850 e 1100 × 620, treino `rj40-1`): o aro escuro no alto dos dois campos, os encaixes como cavidades, o
+  placar com o fio de luz. Sem desfoque nem textura (a regra da mesa). O E2E e as medidas (`layout.spec`) não foram rodados: só `box-shadow` e fundo,
+  que não mudam a altura de nada.
+  worktree (`git worktree remove D:/jc-prof`).
+
+---
+
+## 2026-12-02 (10): a mesa sem o filete marrom
+
+- **Pedido:** `decisoes.md` 2026-12-02 (28).
+- **Feito:** `ui/table/Table.tsx`, só a classe da coluna da mesa (tirou `pc:border-x-[6px] pc:border-madeira`) e o comentário acima dela.
+- **Conferido** no navegador (1530 × 737, treino `rj40-1`): borda lateral de 0 px, contorno de tinta de 2 px, a mesa de 1316 px de largura.
+- **Armadilha:** o diário 2026-11-27 (a moldura) e a decisão 2026-11-27 (3) e (5) ainda falam do filete; valem como história, a atual é a (28).
+
+---
+
+## 2026-12-02 (9): o hover do Coringa
+
+- **Pedido:** `decisoes.md` 2026-12-02 (27).
+- **Feito:** a conta da inclinação saiu do `MenuItem` para o gancho `useMenuTilt` (`ui/menu/useMenuTilt.ts`), que a mini carta (com sombra) e o
+  emblema (sem) usam; o `Emblem` virou um invólucro `[data-inclina]` (`.menu-emblema-inclina`) em volta do desenho (`EmblemArt`), porque o
+  `transform` do desenho é da entrada (`menu-entra`) e da subida de 6 px no hover (CSS, a mesma curva da mini carta). Os testes da mini carta
+  seguem iguais; três novos para o emblema em `test/ui/menu-parts.test.tsx`.
+- **Conferido** no navegador (Vite do worktree na 5175): com o mouse no emblema, o invólucro vai a `perspective(600px) rotateX(4.8deg) rotateY(8.3deg)`
+  e o desenho a `translateY(-6px)`; lint, typecheck e 134 testes de UI do menu verdes.
+- **Armadilha:** o repositório não usa o prettier (ele reformata os arquivos inteiros); o estilo é o do ESLint.
+
+---
+
+## 2026-12-01 (8): o Início sem rolagem
+
+- **Pedido:** `decisoes.md` 2026-12-01 (26).
+- **Feito:** `packages/web/src/ui/menu/menu.css`. A altura da lista passou a sair de variáveis (`--item-alto`, `--item-vao`, `--lista-alto`)
+  que o `.menu-item` e o `.menu-lista` também leem, no lugar do 404 px solto; `--emblema-alto` usa `--lista-alto`. Abaixo de 640 px de
+  altura: folgas menores, item de 80 px e mini carta de 49 × 68 (`--mini-largura`, `--mini-altura`, `--mini-coluna`); abaixo de 500 px o emblema
+  some. O mínimo da largura do emblema caiu de 200/220 para 110 px.
+- **Conferido** no navegador (viewport emulado, escala 1,25): sem rolagem e o último item dentro da moldura em 1530 × 737, 1530 × 900,
+  1366 × 650, 1366 × 560, 1366 × 450 e 375 × 667; lint e os testes de UI do menu verdes.
+- **Armadilha:** mudou a altura do item do Início? `--item-alto` (e a mini carta, que tem de ser 12 px menor) é o único lugar a mexer.
 
 ---
 

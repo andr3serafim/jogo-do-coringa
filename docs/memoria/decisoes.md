@@ -6,6 +6,15 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-02 (31): o merge do PR #35
+
+Com o PR #35 aberto (o "+" do K no J e na Q) e a pergunta "Mesclo o PR #35 por squash quando a CI ficar verde?", ele respondeu: "Sim,
+mesclar".
+
+**Leitura:** merge por squash, com `check` e `e2e` verdes. Vale só para este PR; o deploy segue só dele.
+
+---
+
 ## 2026-12-02 (2): o J e a Q ganham o "+" do K no lugar do "^^"
 
 Com o print dos botões "J ^^" e "Q ^^" da lista de jogadas, ele escreveu: "troque por sinal de + como está no K. crie uma wordtree
@@ -15,6 +24,63 @@ separada".
 `mark`). **[I]** "como está no K" lido como o mesmo "+" vermelho, não um "+" verde; "wordtree" lido como worktree: o trabalho vai numa
 branch e num worktree à parte (`fix/icones-jq-mais`, em `D:/jc-jq`, saída da `main`), sem tocar o checkout da regra 10. Só arte: sem
 mudança de regra, de `RULES_VERSION` nem de protocolo. Os números (1) e (25) de 2026-12-02 e 2026-12-01 são do PR #33.
+## 2026-12-02 (30): o merge do PR #34
+
+Com o PR #34 aberto (o Início sem rolagem, o hover do Coringa, a mesa sem o filete marrom e com a profundidade) e a CI verde, ele escreveu:
+"pode fazer o merge do PR 34".
+
+**Leitura:** merge por squash (a regra do repositório), com `check` e `e2e` verdes. **[I]** Na hora de mesclar, o GitHub acusou conflito: a `main`
+ganhou o PR #33 (a regra 10) e os três arquivos de memória colidiram; resolvido juntando a `main` na branch e ficando com as duas partes
+(as entradas desta branch em cima, as da regra 10 embaixo). O deploy segue só dele.
+
+---
+
+## 2026-12-02 (29): a mesa inteira com profundidade (visto e aprovado por ele)
+
+Ele pediu: "deixe a mesa inteira com o aspecto de profundidade apenas para eu ver se aprovo."
+
+**Leitura:** **[I]** "aspecto de profundidade" é o relevo de 2026-12-01 (12) a (22) (a luz do alto e da esquerda, o pé escuro, sombras duras e
+paradas, nada de textura de fundo: o feltro texturizado foi reprovado em (18)) levado ao resto da mesa. Feito na branch de experimento
+`exp/mesa-profundidade` (worktree `D:/jc-prof`), a partir de `fix/inicio-sem-scroll`: (1) o feltro dos dois campos afundado na madeira
+(sombra dura de 5 px no alto, 3 px à esquerda, fio de luz embaixo e à direita, o tom do aro seguindo a cor do pano); (2) os encaixes vazios
+(`[data-vaga]`, as fileiras e as zonas) como cavidades (escurecido leve, sombra dura no alto, fio de luz embaixo); (3) o placar com o fio de
+luz no alto. As cartas na mesa seguem sem sombra nova (2026-12-01 (19)). Depois, pedido dele: "a sessão que representa a minha mão e ações também". **[I]** Lido como a faixa de baixo no PC: a mão de especiais (`[data-mao]`) e as ações (a barra, o Equipar e a reação, no invólucro `[data-faixa-acoes]` do `Table.tsx`) sentam numa bandeja afundada na madeira. **Corrigido por ele** ao ver as duas placas (print da faixa): "deixe a pegando a largura inteira, não separado como está. a área de relevo com tonalidade mais escura deve pegar de ponta a ponta"; agora é uma bandeja só, mais escura, de ponta a ponta da mesa (`[data-faixa-baixo]`, a faixa inteira, do pé do campo ao fim da tela), com a mesma linguagem do feltro; é um pseudo-elemento, não muda o tamanho de nada nem cobre o pano acima. No celular a faixa segue lisa. **Aprovado:** ao ver a mesa com o campo, os encaixes, o placar e a bandeja única, ele escreveu "Aprovo". Entra no PR da branch `fix/inicio-sem-scroll`, junto com o Início sem rolagem, o hover do Coringa e a mesa sem o filete.
+
+---
+
+## 2026-12-02 (28): sai o filete marrom claro da borda da mesa no PC
+
+Com o print da lateral esquerda da mesa (madeira escura, uma faixa marrom clara e depois o campo verde), ele escreveu: "antes de subir, faça
+mais um ajuste da tela in game. remova essa borda marrom claro."
+
+**Leitura:** some o filete de madeira de 6 px (`pc:border-x-[6px] pc:border-madeira`, na coluna da mesa; `decisoes.md` 2026-11-27 (3) e (5)).
+**[I]** Fica o contorno fino de tinta de 2 px (`pc:shadow-[0_0_0_2px_var(--color-tinta)]`), quase preto, que separa o feltro da madeira
+escura; ele não falou dele. A mesa ganha os 12 px que o filete ocupava (a coluna dos botões só folga).
+
+---
+
+## 2026-12-02 (27): o efeito do hover das mini cartas também no Coringa do Início
+
+Ele perguntou: "Dá pra colocar o efeito que existe no hover das cartas dos menus no coringa?"
+
+**Leitura:** o emblema do Início passa a ter o mesmo gesto das mini cartas da lista: sob o mouse, sobe 6 px e inclina em 3D até 13° seguindo o
+ponteiro; no toque, sobe 8 px e inclina para o lado do dedo; com movimento reduzido, nada. **[I]** Sem a sombra de tinta que acompanha a
+inclinação da mini carta, porque o emblema já tem a sombra dele no desenho (duas sombras ficariam sujas).
+
+---
+
+## 2026-12-01 (26): o Início não rola e o menu cabe dentro da moldura
+
+Com o print do Início aberto num navegador com escala de 125%, ele escreveu: "pagina inicial do jogo não deve ter scroll e menus estão
+extrapolando a borda do container (tela)".
+
+**Leitura:** o Início tem de caber na altura da janela, dentro da moldura, em qualquer altura razoável. A causa era o cálculo do emblema
+(`--emblema-alto`), que reservava 404 px para a lista quando ela passou a ter 428 px (itens de 98 px, relevo de 2026-12-01 (15) e (16)). **[I]**
+Em tela baixa (< 640 px) o item e a mini carta encolhem; em tela muito baixa (< 500 px) o emblema some, porque nem assim caberia. Esse último
+corte é escolha de quem registrou, que ele não viu.
+
+---
+
 
 ---
 

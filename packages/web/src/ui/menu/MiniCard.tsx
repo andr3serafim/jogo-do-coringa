@@ -2,10 +2,10 @@
 // Início (`MenuItem`) é o link inteiro; a carta dela respira e, sob o mouse, inclina em 3D com a conta da mão do jogo (`Hand.tsx`: até 13°,
 // a sombra acompanhando), escrita direto no estilo do invólucro (sem redesenhar); no toque, sobe 8 px e inclina para o lado do dedo. Com
 // movimento reduzido, nada disso.
-import { useRef, type CSSProperties, type PointerEvent } from 'react';
+import type { CSSProperties } from 'react';
 import { navigate } from '../../app/router.ts';
 import { suitPath } from '../cards/Suit.tsx';
-import { useMenuMotion } from './menu-theme.tsx';
+import { useMenuTilt } from './useMenuTilt.ts';
 
 export type MiniCardKind = 'online' | 'practice' | 'pastGames' | 'options';
 
@@ -86,21 +86,6 @@ export function MiniCard({ kind, seal = false }: { kind: MiniCardKind; seal?: bo
   );
 }
 
-/** Onde o ponteiro está na linha, de -0,5 a 0,5 em cada eixo (o centro sem medida, no jsdom). */
-function pointerSpot(event: PointerEvent<HTMLElement>): { x: number; y: number } {
-  const box = event.currentTarget.getBoundingClientRect();
-  const clamp = (value: number) => Math.max(-0.5, Math.min(0.5, value));
-  return {
-    x: box.width > 0 ? clamp((event.clientX - box.left) / box.width - 0.5) : 0,
-    y: box.height > 0 ? clamp((event.clientY - box.top) / box.height - 0.5) : 0,
-  };
-}
-
-/** A inclinação máxima sob o mouse e, no toque, para o lado do dedo (graus); quanto a carta tocada sobe (px). Os da mão do jogo. */
-const TILT_MOUSE_DEG = 13;
-const TILT_TOUCH_DEG = 6;
-const TOUCH_LIFT_PX = 8;
-
 export interface MenuItemProps {
   to: string;
   kind: MiniCardKind;
@@ -113,32 +98,7 @@ export interface MenuItemProps {
 
 /** Uma linha do menu do Início: um link de verdade (abre em outra aba), que no clique simples navega pelo roteador. */
 export function MenuItem({ to, kind, name, line, seal = false, index }: MenuItemProps) {
-  const tilt = useRef<HTMLSpanElement>(null);
-  const { reduced } = useMenuMotion();
-  const lean = (transform: string, shadow: string) => {
-    if (!tilt.current) return;
-    tilt.current.style.transform = transform;
-    tilt.current.style.filter = shadow;
-  };
-  const onPointerMove = (event: PointerEvent<HTMLAnchorElement>) => {
-    if (reduced || event.pointerType !== 'mouse') return;
-    const { x, y } = pointerSpot(event);
-    lean(
-      `perspective(600px) rotateX(${(-y * 2 * TILT_MOUSE_DEG).toFixed(1)}deg) rotateY(${(x * 2 * TILT_MOUSE_DEG).toFixed(1)}deg)`,
-      `drop-shadow(${(-x * 8).toFixed(1)}px ${(4 - y * 6).toFixed(1)}px 0 color-mix(in oklab, var(--color-tinta) 35%, transparent))`,
-    );
-  };
-  const onPointerDown = (event: PointerEvent<HTMLAnchorElement>) => {
-    if (reduced || event.pointerType !== 'touch') return;
-    const { x } = pointerSpot(event);
-    lean(
-      `translateY(-${TOUCH_LIFT_PX}px) perspective(600px) rotateY(${(x * 2 * TILT_TOUCH_DEG).toFixed(1)}deg)`,
-      'drop-shadow(0 6px 0 color-mix(in oklab, var(--color-tinta) 30%, transparent))',
-    );
-  };
-  const onPointerEnd = (event: PointerEvent<HTMLAnchorElement>) => {
-    if (event.pointerType === 'touch' || event.type === 'pointerleave') lean('', '');
-  };
+  const { tilt, handlers } = useMenuTilt<HTMLAnchorElement>({ shadow: true });
   return (
     <a
       href={to}
@@ -149,11 +109,7 @@ export function MenuItem({ to, kind, name, line, seal = false, index }: MenuItem
         event.preventDefault();
         navigate(to);
       }}
-      onPointerMove={onPointerMove}
-      onPointerLeave={onPointerEnd}
-      onPointerDown={onPointerDown}
-      onPointerUp={onPointerEnd}
-      onPointerCancel={onPointerEnd}
+      {...handlers}
     >
       <span ref={tilt} data-inclina="" className="menu-inclina">
         <MiniCard kind={kind} seal={seal} />
