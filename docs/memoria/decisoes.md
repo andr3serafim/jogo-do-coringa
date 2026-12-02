@@ -14,6 +14,8 @@ Com o PR #33 (a regra 10) já mesclado e o #34 esperando a CI, ele escreveu: "fa
 worktree à parte (`D:/jc-deploy`) com `pnpm deploy:server` (`pnpm check` verde antes). O número (32) pula o (31) do PR #35, aberto em outra
 branch.
 
+Depois, com o PR #36 (esta memória) aberto, ele escreveu: "Sim, mescle". **Leitura:** merge por squash com `check` e `e2e` verdes.
+
 ---
 
 ## 2026-12-02 (30): o merge do PR #34
