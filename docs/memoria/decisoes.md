@@ -24,6 +24,8 @@ Ele escreveu:
   **[I]** Fica, até ele dizer: a `feat/intro-dragao-frente` (sem PR; o vídeo do dragão, que perdeu o objeto em 2026-11-19 (6)), a única branch
   com conteúdo fora da `main`.
 
+Depois, com o PR #37 (esta regra) aberto, ele escreveu: "Sim, mescle". **Leitura:** merge por squash com `check` e `e2e` verdes.
+
 ---
 
 ## 2026-12-02 (32): o deploy da `main` depois do PR #34
