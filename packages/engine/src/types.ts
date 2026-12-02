@@ -79,6 +79,12 @@ export interface RulesConfig {
    * conta. Ligada no `DEFAULT_CONFIG`; as configs gravadas sem a chave (os replays de antes da regra 9) rodam sem o corte.
    */
   initiativeFaceCap?: boolean;
+  /**
+   * O limite da iniciativa ao pôr nos Bônus (regra 10, decisoes.md 2026-12-01 (25), que substitui a regra 9 no padrão): no turno de Ataque,
+   * quem tem a iniciativa põe nos Bônus no máximo 1 J e 1 Q (o Selvagem conta pelo papel); o segundo do mesmo papel não é jogada
+   * (`INITIATIVE_LIMIT`) e fica na mão. Os combos não contam. Ligada no `DEFAULT_CONFIG`; sem a chave (replays de antes), sem o limite.
+   */
+  initiativeBuffCap?: boolean;
 }
 
 export type Destination = 'ATK' | 'DEF' | 'REPLACE_LAST_ATK' | 'REPLACE_LAST_DEF' | 'DISCARD';
@@ -186,7 +192,14 @@ export interface GameState {
   lastInitiative: InitiativeDecision | null;
   turnOrder: [PlayerId, PlayerId];
   turnIndex: 0 | 1;
+  /** O J e a Q já postos nos Bônus no turno de Ataque em curso (regra 10); zerados no começo de cada turno (`startTurn`). */
+  turnBuffs: TurnBuffs;
   phase: Phase;
+}
+
+export interface TurnBuffs {
+  J: boolean;
+  Q: boolean;
 }
 
 /**
@@ -327,6 +340,7 @@ export type RuleErrorCode =
   | 'INVALID_CARD'
   | 'DUPLICATE_CARDS'
   | 'BUFF_LIMIT'
+  | 'INITIATIVE_LIMIT'
   | 'INVALID_TARGET'
   | 'TARGET_PROTECTED'
   | 'NO_REFLECT'
@@ -393,6 +407,7 @@ export interface PlayerView {
   lastInitiative: InitiativeDecision | null;
   turnOrder: [PlayerId, PlayerId];
   turnIndex: 0 | 1;
+  turnBuffs: TurnBuffs;
   phase: Phase;
   deckCount: number;
   graveyard: Card[];

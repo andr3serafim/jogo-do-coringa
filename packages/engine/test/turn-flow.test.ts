@@ -6,7 +6,8 @@ import { P1, P2, act, actErr, handId, player, setup, steps, values, type PlayerS
 
 describe('buffs na fase principal', () => {
   it('J vai para os Buffs de Ataque; Selvagem também serve como J', () => {
-    const s = setup({ p1: { hand: ['J', 'W'] } });
+    // Sem a iniciativa: com ela, o 2º J do turno não entra (regra 10, initiative-buff-cap.test.ts).
+    const s = setup({ initiative: P2, p1: { hand: ['J', 'W'] } });
     const a = act(s, P1, { type: 'PLAY_J', cardId: handId(s, P1, 'J') });
     expect(a.events).toContainEqual(expect.objectContaining({ type: 'BuffPlayed', player: P1, as: 'J' }));
     const b = act(a.state, P1, { type: 'PLAY_J', cardId: handId(s, P1, 'WILD') });

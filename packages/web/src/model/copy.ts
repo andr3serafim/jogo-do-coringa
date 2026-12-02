@@ -129,6 +129,10 @@ export function noPlayReasonText(card: SpecialCard, reason: NoPlayReason | null,
       return card.kind === 'Q'
         ? `seus Bônus de defesa já têm ${buffLimit} Q, o limite`
         : `seus Bônus de ataque já têm ${buffLimit} J, o limite`;
+    case 'INITIATIVE_LIMIT':
+      return card.kind === 'Q'
+        ? 'com a iniciativa, só 1 Q por turno nos Bônus; esta espera o próximo turno'
+        : 'com a iniciativa, só 1 J por turno nos Bônus; este espera o próximo turno';
     case 'NO_TARGET':
       return `${opponent} não tem J, Q nem K para a Armadilha (as cartas do Reflect não contam)`;
     case 'NO_GUARD_TARGET':
@@ -136,7 +140,7 @@ export function noPlayReasonText(card: SpecialCard, reason: NoPlayReason | null,
     case 'TARGET_PROTECTED':
       return `${opponent} está no escudo da Defesa Absoluta: nada de Armadilha nem Sacrifício`;
     case 'NO_ROLE':
-      return `os seus bônus estão no limite e ${opponent} não tem alvo para a Armadilha`;
+      return `agora ele não entra nos seus Bônus e ${opponent} não tem alvo para a Armadilha`;
     case null:
       return 'nenhuma jogada possível agora';
   }
@@ -814,10 +818,10 @@ export const RULES_SECTIONS: readonly RulesSection[] = [
     items: [
       'O ciclo é Equipar, Equipar, Ataque, Equipar, Ataque, e assim por diante.',
       'Equipar: cada jogador recebe 4 cartas. As especiais (J, Q, K, A e Coringa Selvagem) vão para a mão. As numéricas vão para o campo: você vê todas de uma vez e você escolhe a fileira e a ordem de cada uma, Ataque ou Defesa (8 cartas no máximo em cada); a primeira que você põe numa fileira fica na frente da fila. Com as duas cheias, a nova carta substitui a última de uma fileira (a antiga vai para o cemitério) ou é descartada. Os dois montam ao mesmo tempo, em segredo.',
-      'Quem tem a iniciativa fica com no máximo 1 J e 1 Q das cartas recebidas no Equipar: o J ou a Q a mais vai direto para o cemitério. O Selvagem não conta.',
       'A mão guarda no máximo 4 especiais: a que passaria disso vai direto para o cemitério.',
       'Ataque: quem tem a iniciativa escolhe atacar primeiro ou em segundo. Cada jogador tem um turno: joga as especiais que quiser e declara o ataque, que é obrigatório se a fileira de Ataque tiver cartas.',
       'Iniciativa: começa sorteada. No fim de cada rodada de Ataque, fica com quem causou mais dano nela (o dano devolvido por um Reflect conta para quem o lançou; o do Roubo, não). No empate, inclusive 0 a 0, não muda. Durante o Ataque, a faixa do centro mostra o dano de cada um na rodada.',
+      'Com a iniciativa, no seu turno você põe nos Bônus no máximo 1 J e 1 Q (o Coringa Selvagem conta pelo papel: como J ou como Q); o outro espera na mão o próximo turno. Quem não tem a iniciativa não tem esse limite.',
     ],
   },
   {

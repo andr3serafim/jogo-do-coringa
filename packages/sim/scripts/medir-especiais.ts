@@ -1,7 +1,7 @@
 // Medição pedida pelo autor (decisoes.md 2026-11-30 (5), item 1, e (7)): com que frequência um jogador recebe várias especiais seguidas,
-// sobretudo J, e quanto isso pesa na vitória. Mede com a regra de hoje, que tem o limite da iniciativa (regra 9: quem tem a iniciativa fica
-// com no máximo 1 J e 1 Q por Equipar; o resto vai ao cemitério). Com `sem-limite`, desliga a chave `initiativeFaceCap` e mede o mesmo, com
-// as mesmas sementes (a regra de antes da 9). Nada disso muda o jogo.
+// sobretudo J, e quanto isso pesa na vitória. Mede com a regra de hoje, que tem o limite da iniciativa (regra 10: quem tem a iniciativa põe
+// no máximo 1 J e 1 Q por turno nos Bônus). Com `sem-limite`, desliga a chave `initiativeBuffCap` e mede o mesmo, com as mesmas sementes
+// (sem limite nenhum da iniciativa). Nada disso muda o jogo.
 // Uso: `node packages/sim/scripts/medir-especiais.ts [partidas=2000] [bot=greedy] [sem-limite]`. Grava `packages/sim/reports/especiais.md`
 // (ou `especiais-sem-limite.md`).
 import { writeFileSync } from 'node:fs';
@@ -14,7 +14,7 @@ const botName = (process.argv[3] ?? 'greedy') as BotName;
 const capped = process.argv[4] !== 'sem-limite';
 const bot = BOTS[botName];
 if (!bot) throw new Error(`bot desconhecido: ${botName}`);
-const config = makeConfig(capped ? {} : { initiativeFaceCap: false });
+const config = makeConfig(capped ? {} : { initiativeBuffCap: false });
 
 const isJ = (c: Card): boolean => c.kind === 'J';
 const isJLike = (c: Card): boolean => c.kind === 'J' || c.kind === 'WILD';
@@ -175,8 +175,8 @@ lines.push('');
 lines.push(`${games} partidas ${botName} × ${botName}, monte de hoje (100 cartas, um só para os dois: 6 J, 6 Q, 6 K, 8 A, 2 Selvagens).`);
 lines.push(
   capped
-    ? 'Com o limite da iniciativa (regra 9): quem tem a iniciativa fica com no máximo 1 J e 1 Q por Equipar (o Selvagem não conta).'
-    : 'Sem o limite da iniciativa (`initiativeFaceCap: false`): a regra de antes da 9.',
+    ? 'Com o limite da iniciativa (regra 10): quem tem a iniciativa põe no máximo 1 J e 1 Q por turno nos Bônus (o Selvagem conta pelo papel).'
+    : 'Sem o limite da iniciativa (`initiativeBuffCap: false`): nenhum limite da iniciativa.',
 );
 lines.push(`Terminadas: ${finished}. Tempo: ${seconds} s. "J" abaixo inclui o Selvagem (que pode fazer de J), salvo onde diz "só J"; conta o que ficou com o jogador.`);
 lines.push(`Rodadas de Ataque por partida (média): ${(attackRounds / Math.max(1, finished)).toFixed(1)}.`);

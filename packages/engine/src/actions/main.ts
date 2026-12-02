@@ -1,3 +1,4 @@
+import { initiativeBlocks } from '../config.ts';
 import { fail } from '../errors.ts';
 import { endTurn, openReaction } from '../flow.ts';
 import { assertDistinct, getPlayer, opponentOf, removeById, takeFromHand, toGraveyard } from '../state.ts';
@@ -16,14 +17,19 @@ export function requireMain(s: GameState, playerId: PlayerId): PlayerState {
 export function playJ(s: GameState, p: PlayerState, cardId: string, ev: GameEvent[]): void {
   if (p.attackBuffs.length >= s.config.buffLimit) fail('BUFF_LIMIT', 'limite de J atingido');
   const card = takeFromHand(p, cardId, ['J', 'WILD']);
+  // A carta vem antes do limite: no clique duplo, o erro é o da carta que já saiu da mão (o estado é clonado; a recusa não o muda).
+  if (initiativeBlocks(s, p.id, 'J')) fail('INITIATIVE_LIMIT', 'com a iniciativa, só 1 J por turno nos Bônus');
   p.attackBuffs.push(card);
+  s.turnBuffs.J = true;
   ev.push({ type: 'BuffPlayed', player: p.id, card, as: 'J' });
 }
 
 export function playQ(s: GameState, p: PlayerState, cardId: string, ev: GameEvent[]): void {
   if (p.defenseBuffs.length >= s.config.buffLimit) fail('BUFF_LIMIT', 'limite de Q atingido');
   const card = takeFromHand(p, cardId, ['Q', 'WILD']);
+  if (initiativeBlocks(s, p.id, 'Q')) fail('INITIATIVE_LIMIT', 'com a iniciativa, só 1 Q por turno nos Bônus');
   p.defenseBuffs.push(card);
+  s.turnBuffs.Q = true;
   ev.push({ type: 'BuffPlayed', player: p.id, card, as: 'Q' });
   if (p.defenseBuffs.length >= s.config.buffLimit && !p.absoluteDefense) {
     p.absoluteDefense = true;

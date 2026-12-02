@@ -6,6 +6,17 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-02 (30): o merge do PR #34
+
+Com o PR #34 aberto (o Início sem rolagem, o hover do Coringa, a mesa sem o filete marrom e com a profundidade) e a CI verde, ele escreveu:
+"pode fazer o merge do PR 34".
+
+**Leitura:** merge por squash (a regra do repositório), com `check` e `e2e` verdes. **[I]** Na hora de mesclar, o GitHub acusou conflito: a `main`
+ganhou o PR #33 (a regra 10) e os três arquivos de memória colidiram; resolvido juntando a `main` na branch e ficando com as duas partes
+(as entradas desta branch em cima, as da regra 10 embaixo). O deploy segue só dele.
+
+---
+
 ## 2026-12-02 (29): a mesa inteira com profundidade (visto e aprovado por ele)
 
 Ele pediu: "deixe a mesa inteira com o aspecto de profundidade apenas para eu ver se aprovo."
@@ -52,6 +63,40 @@ corte é escolha de quem registrou, que ele não viu.
 
 ---
 
+## 2026-12-02 (1): o merge do PR #33 (regra 10)
+
+À pergunta "Mesclo o PR #33 quando check e e2e ficarem verdes?", ele respondeu: "Sim, mescle".
+
+**Leitura:** o PR #33 é mesclado por squash com `check` e `e2e` verdes (os dois já estavam verdes; o commit desta memória os roda de
+novo, e o auto-merge do PR espera por eles). O deploy segue sendo só dele: não foi pedido.
+
+---
+
+## 2026-12-01 (25): a regra da iniciativa vale ao pôr o J ou a Q nos Bônus, 1 de cada por turno
+
+Ele relatou: "Player com iniciativa conseguiu equipar 2+ J ou Q e a carta excedida não foi para o cemitério ao fim da rodada, ou seja, a regra
+initiativeFaceCap não entrou em vigor". E: "Essa regra deve valer para o jogo inteiro, do começo ao fim. A regra aplica no ato de equipar a
+especial na mesa, independente de quantas cartas especiais tem na mão ou de quais rodadas ela conseguiu e acumulou. a regra aplica quando o
+player agir e equipar. Equipar 2 Q J ou mais seguidas com iniciativa não pode ocorrer. O player sortudo fica com muita vantagem e isso
+desequilibra o jogo."
+
+A causa: a regra 9 (2026-12-01 (3)) foi lida com "Equipar" como o nome da rodada (o corte ao receber as cartas); o motor não limitava pôr o J
+ou a Q nos Bônus no turno de Ataque. Perguntado (com exemplos de mesa), ele respondeu:
+
+- A janela: "Esta regra DEVE valer da primeira até a ultima rodada que durar a partida! O player com iniciativa NÃO pode equipar cartas
+  especiais J /Q repetidas (2 ou + J. 2 ou + Q ). Se exceder equipando mais de 1 J/Q estando com a iniciativa, e irei ajustar a regra: agora
+  NÃO é possível mais exceder e no fim do turno ir para o cemitério. Player sem iniciativa -> pode equipar quantos J e Q quiser. Player com
+  iniciativa -> pode equipar apenas 1 j e 1 q por turno." E: "Advisor, revisar integralmente e tornar essa regra funcional".
+- O 2º J ou a 2ª Q: "Bloqueia, fica na mão" (a jogada não é permitida; a carta segue na mão).
+- O corte ao receber (5.3a): "Sai, troca pela nova".
+- O que conta: só "Selvagem como J/Q" (o Selvagem posto nos Bônus como J ou como Q conta); o J ou a Q gastos no Sacrifício, na Devastação, no
+  Reflect ou no Anular não contam (ele não marcou essa opção).
+
+**Leitura:** substitui a regra de 2026-12-01 (3) e o como a mesa mostra de (4) e (5) (a faixa, o voo e a dica do corte ao receber saem com o
+corte). Quem tem a iniciativa põe nos Bônus, em cada turno de Ataque, no máximo 1 J e no máximo 1 Q (o Selvagem como J conta como J, como Q
+conta como Q); o segundo do mesmo tipo não é jogada permitida e fica na mão. Vale em todas as rodadas. O outro jogador não tem limite. O K, o A
+e os combos não mudam. **[I]** "Advisor, revisar integralmente e tornar essa regra funcional": o advisor revisa a spec, o plano e o código
+desta mudança; o merge e o deploy seguem pedindo o "sim" dele.
 ## 2026-12-01 (24): o tema verde passa a ser o padrão e o rosa fica mais claro
 
 Com o print do Início rosa, ele escreveu: "deixe o tema verde padrão. deixe os menus do tema rosa mais claros e visualmente mais coerente."

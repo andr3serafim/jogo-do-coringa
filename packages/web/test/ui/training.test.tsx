@@ -95,13 +95,13 @@ async function equipByUi(user: ReturnType<typeof fakeClock>['user']) {
 }
 
 describe('/treino', () => {
-  it('o corte da iniciativa na rodada 1 (regra 9) aparece na faixa e no histórico (a partida corte-1: o Bot perde uma Q)', async () => {
+  it('o treino não corta mais na rodada 1 (regra 10; a partida corte-1 cortava uma Q do Bot na regra 9)', async () => {
     const { user } = fakeClock();
     await openTraining('?semente=corte-1&nivel=medio');
-    const CUT = 'Bot tem a iniciativa: só 1 J e 1 Q por Equipar;';
-    expect(document.querySelector('[data-faixa]')?.getAttribute('data-faixa')).toContain(CUT);
+    const CUT = 'só 1 J e 1 Q por Equipar';
+    expect(document.querySelector('[data-faixa]')?.getAttribute('data-faixa') ?? '').not.toContain(CUT);
     await user.click(screen.getAllByRole('button', { name: 'Histórico' })[0]!);
-    expect(document.body.textContent).toContain(CUT);
+    expect(document.body.textContent).not.toContain(CUT);
   });
 
   it('abre com "Preparando o treino…" e logo desenha a mesa contra o Bot, com a faixa "Treino · Médio, sem relógio"', async () => {

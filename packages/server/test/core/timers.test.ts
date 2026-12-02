@@ -762,7 +762,8 @@ describe('folga de cena (sub-projeto 6 §9)', () => {
   });
 
   it('a especial dá a folga do momento a quem decide depois, e a quem a jogou também (bloco A, ponto 1; A9a)', async () => {
-    const state = setup({ p1: { hand: ['J', 'J'] } });
+    // Sem a iniciativa: com ela, o 2º J do turno é recusado pelo limite da regra 10.
+    const state = setup({ initiative: 'p2', p1: { hand: ['J', 'J'] } });
     const { h, p1, p2 } = await armed(state);
     const rec = h.core.record!;
     const before = rec.game!.phaseDeadlineAt!;

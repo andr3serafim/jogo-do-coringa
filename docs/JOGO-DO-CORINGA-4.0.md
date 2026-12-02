@@ -61,10 +61,7 @@ fica na **frente**. É a da frente que sai depois de um ataque (7.4), e as troca
 
 5.2. As especiais vão para a mão. As numéricas ficam esperando o seu destino.
 
-5.3. **Limites ao receber:**
-a) **Iniciativa:** quem tem a iniciativa (6.1) fica com no máximo **1 J e 1 Q** das cartas recebidas na rodada; o J ou a Q a mais vai
-**direto para o cemitério**. O Selvagem não conta.
-b) **Mão:** a especial que chegaria com a mão já tendo 4 vai **direto para o cemitério**.
+5.3. **Limite da mão:** a especial que chegaria com a mão já tendo 4 vai **direto para o cemitério**.
 
 5.4. Você vê todas as numéricas recebidas de uma vez e escolhe, **na ordem que quiser**, a fileira de cada uma: Ataque ou
 Defesa. A que entra primeiro numa fileira fica à frente das que entram depois.
@@ -89,7 +86,10 @@ muda de mão.
 6.2. No começo da rodada de Ataque, quem tem a iniciativa escolhe **atacar primeiro ou em segundo**.
 
 6.3. Cada jogador tem **um turno**. No seu turno você joga as especiais que quiser, quantas quiser e na ordem que quiser
-(J, Q, K, Armadilha, Roubo, Sacrifício, Ressurreição, Devastação).
+(J, Q, K, Armadilha, Roubo, Sacrifício, Ressurreição, Devastação). **Exceção, a iniciativa:** quem tem a iniciativa (6.1) põe nos
+Bônus no máximo **1 J e 1 Q por turno**, em toda a partida. O Selvagem conta pelo papel (como J ou como Q). O segundo J (ou a segunda Q)
+não pode ser jogado: fica na mão para o próximo turno. O J e a Q gastos num combo (Sacrifício, Devastação, Reflect) não contam. Quem
+não tem a iniciativa não tem esse limite.
 
 6.4. O turno termina com o **ataque**, que é **obrigatório** se a sua Fileira de Ataque tiver cartas. Com ela vazia, o turno
 termina sem ataque, e a carta da frente da Defesa do oponente **fica** (a mesa avisa). É um ataque por turno.

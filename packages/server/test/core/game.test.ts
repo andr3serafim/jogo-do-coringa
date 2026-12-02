@@ -129,7 +129,8 @@ describe('act', () => {
   });
 
   it('guarda só os 64 últimos acks de cada jogador', async () => {
-    const { h, p1 } = await Harness.fromState(setup({ p1: { hand: ['J', 'J'] } }));
+    // Sem a iniciativa: com ela, o 2º J do turno é recusado pelo limite da regra 10.
+    const { h, p1 } = await Harness.fromState(setup({ initiative: 'p2', p1: { hand: ['J', 'J'] } }));
     const rec = h.core.record!;
     const state = rec.game!.state;
     const cardId = state.players[0].hand[0]!.id;
