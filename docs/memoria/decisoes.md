@@ -30,7 +30,7 @@ As respostas (pergunta → o que ele escolheu ou escreveu):
 - A Ressuscitar com as duas fileiras protegidas pela quadra: "Sim, apagado + balão".
 
 **Leitura:**
-- O botão barrado por regra aparece apagado: o Bônus do J ou da Q (e do Selvagem em cada papel) pelo limite da iniciativa ou pelo 4/4; contra o escudo da Defesa Absoluta do oponente, a Armadilha, o Sacrifício, o Roubo e a Devastação que existiriam sem o escudo; a Ressuscitar com as duas fileiras protegidas. **[I]** "ataque absoluto" lido como o 5º J barrado (no motor o Ataque Absoluto não barra mais nada); foi dito a ele assim no exemplo de mesa, e ele não contestou.
+- O botão barrado por regra aparece apagado: o Bônus do J ou da Q (e do Selvagem em cada papel) pelo limite da iniciativa ou pelo 4/4; contra o escudo da Defesa Absoluta do oponente, a Armadilha, o Sacrifício, o Roubo e a Devastação que existiriam sem o escudo; a Ressuscitar com as duas fileiras protegidas. **[I]** "ataque absoluto" lido como o 5º J barrado (o 4/4 do J; no motor o Ataque Absoluto não barra mais nada). **Em aberto:** essa leitura aparece só no texto que antecedeu a pergunta que ele disse não entender e na explicação seguinte, sem pergunta própria; vai como item a confirmar com a spec.
 - O cadeado da carta da mão sai quando a carta tem jogada barrada por regra; fica fora da vez, no Equipar, na reação sem resposta e na carta sem alvo. O cadeado da carta que fica (regra 8) não muda.
 - Nenhuma regra do jogo muda: só o que a mesa mostra.
 - **[I]** "Advisor deve sempre revisar design, specs, planos e implementações" vale como nas outras vezes.

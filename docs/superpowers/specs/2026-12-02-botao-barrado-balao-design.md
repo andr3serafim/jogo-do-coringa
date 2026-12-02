@@ -49,7 +49,7 @@ A carta da mão passa a ter três estados:
 | Bônus de defesa | iniciativa, Q do turno já posta | sim (novo) | "Com a iniciativa: só 1 Q por turno." |
 | Armadilha, Sacrifício, Roubo, Devastação | oponente no escudo | sim (novo) | "{oponente} está com o escudo." |
 | Ressuscitar | as duas fileiras protegidas pela quadra (hoje aceso) | sim (novo) | "As quadras protegem as duas fileiras." |
-| Carta da mão com cadeado | os motivos de `noPlayReason` | sim (no seu turno é novo) | os textos de hoje |
+| Carta da mão com cadeado | os motivos de `noPlayReason` | sim (no seu turno é novo) | os curtos de §4.1 |
 | Desfazer (Equipar) | nada posto | sim | "Nada para desfazer ainda." |
 | Recomeçar (Equipar) | nada posto | sim | "Nada para recomeçar ainda." |
 | Replay: Início, Anterior | no primeiro passo | sim | "Você está no início." |
@@ -62,6 +62,24 @@ A carta da mão passa a ter três estados:
 
 O Ataque Absoluto não barra nada no motor além do 5º J. Se a implementação achar outro botão apagado fora desta tabela, ele entra
 nela e o autor é avisado.
+
+### 4.1 O balão da carta com cadeado (texto curto proposto)
+
+Ele pediu "sem texto excessivo"; o balão da carta usa o mesmo tom dos botões, sem o nome da carta na frente. O texto longo de hoje
+continua só para o leitor de tela.
+
+| Motivo | Balão |
+|---|---|
+| Rodada de Equipar | "Especiais só nas rodadas de Ataque." |
+| Escolha da ordem | "Espere a escolha da ordem." |
+| Vez do oponente | "Espere a sua vez." |
+| Reação: carta que não responde | "Na reação, só o A responde." |
+| Reação a Reflect ou a Devastação | "Só o Reflect responde." |
+| A sem alvo | "{oponente} não tem alvo." |
+| Contra K jogado, Guarda vazia | "A Guarda de {oponente} está vazia." |
+| Escudo (na janela de reação sem outra resposta, se aparecer) | "{oponente} está com o escudo." |
+| Selvagem sem papel | "O Selvagem não tem uso agora." |
+| Bônus cheios e iniciativa | os dos botões |
 
 ## 5. Abordagens
 
@@ -80,7 +98,8 @@ nela e o autor é avisado.
   - Bônus: para cada papel barrado, as mesmas fontes do `legalActions` (a carta e o Selvagem).
   - Escudo (`reason: 'TARGET_PROTECTED'`): o `legalActions` da visão com o escudo do oponente desligado, filtrado em Armadilha,
     Sacrifício, Roubo e Devastação. Sem repetir a regra dos alvos; a falta de alvo comum continua de fora sozinha.
-- `mainOptions` e `noPlayReason` passam a ler o `buffBlock`, para não divergirem.
+- `mainOptions` e `noPlayReason` passam a ler o `buffBlock`, para não divergirem. **A lista do `legalActions` não muda nem
+  de conteúdo nem de ordem:** os bots sorteiam nela, e só reordenar já mudaria as partidas de referência.
 - **Prova:** nenhuma ação barrada está em `legalActions`; aplicá-la no estado é recusada com o mesmo código do `reason` (as
   barradas pelo Bônus cheio e pela iniciativa incluídas); as partidas de referência saem idênticas. `RULES_VERSION`,
   `STATE_SCHEMA` e `PROTOCOL_VERSION` não mudam.
@@ -92,6 +111,21 @@ nela e o autor é avisado.
 - `TileButton`: estado novo `blocked` (o motivo): `aria-disabled`, sem `title`, o clique abre o balão em vez de mandar. A trava
   curta continua no `disabled` nativo e ganha quando as duas valem. Os destinos e controles que usam outro botão seguem o mesmo
   par.
+- A lista "Jogadas" hoje só aparece com `cardPlays.length > 0`: a carta só com barradas monta a lista a partir do
+  `blockedByCard`.
+- A mão: o estado "barrada por regra" tem conjunto próprio (o `liveHandIds` não muda) e nome acessível próprio, terminado em
+  "jogada barrada por regra" (a de cadeado segue "sem jogada agora").
+- O nome acessível do botão barrado é o nome de hoje mais o motivo.
+- Dica e balão fecham como as marcas de hoje (toque fora, Esc, rolagem, redimensionar, novo toque) e somem com o `state` novo.
+- A Ressuscitar barrada não abre mais o cemitério: o ramo "as duas fileiras protegidas" do diálogo
+  (`RESURRECT_ALL_PROTECTED_TEXT`) fica sem caminho e sai, com o texto virando o do balão (escolha de quem escreveu; as cartas
+  protegidas seguem à vista na mesa). O `resurrection-window.test.tsx:118` passa a cobrar o balão.
+- A raça travada e o "Reduzir movimento" são `input` com `disabled` nativo, que não recebe toque: passam a `aria-disabled` (ou
+  ganham um invólucro que pega o toque), sem mudar de valor, nas duas roupas (a comum e a do `useInMenu`).
+- **Testes que mudam por causa do desenho, sem afrouxar:** `table.test.tsx:478` (os estados da carta),
+  `action-bar.test.tsx:183` (o J com 4 J passa a ser barrada, não "sem jogada"), `resurrection-window.test.tsx:118`, os do
+  Desfazer e do Recomeçar que pedem `toBeDisabled` com o rascunho vazio, e os E2E que contam `li[data-sem-jogada]`
+  (`layout.spec`, `moment.spec`). A busca completa é parte da tarefa 3.
 - As barradas vêm **depois** das acesas, e o foco automático nunca para nelas nem abre balão; sem jogada acesa, ele vai ao
   Cancelar.
 - O Desfazer e o Recomeçar separam hoje `disabled || draft.length === 0`: a trava curta num, o rascunho vazio no balão.
