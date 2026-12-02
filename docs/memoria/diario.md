@@ -5,6 +5,19 @@ armadilhas. O estado de agora fica em `estado.md`; as decisões do autor, em `de
 
 ---
 
+## 2026-12-01 (8): o Início sem rolagem
+
+- **Pedido:** `decisoes.md` 2026-12-01 (26).
+- **Feito:** `packages/web/src/ui/menu/menu.css`. A altura da lista passou a sair de variáveis (`--item-alto`, `--item-vao`, `--lista-alto`)
+  que o `.menu-item` e o `.menu-lista` também leem, no lugar do 404 px solto; `--emblema-alto` usa `--lista-alto`. Abaixo de 640 px de
+  altura: folgas menores, item de 80 px e mini carta de 49 × 68 (`--mini-largura`, `--mini-altura`, `--mini-coluna`); abaixo de 500 px o emblema
+  some. O mínimo da largura do emblema caiu de 200/220 para 110 px.
+- **Conferido** no navegador (viewport emulado, escala 1,25): sem rolagem e o último item dentro da moldura em 1530 × 737, 1530 × 900,
+  1366 × 650, 1366 × 560, 1366 × 450 e 375 × 667; lint e os testes de UI do menu verdes.
+- **Armadilha:** mudou a altura do item do Início? `--item-alto` (e a mini carta, que tem de ser 12 px menor) é o único lugar a mexer.
+
+---
+
 ## 2026-12-01 (6): o merge dos PRs #29, #30 e #31 e o deploy
 
 - **Pedido:** `decisoes.md` 2026-12-01 (23).

@@ -138,13 +138,18 @@
   padding: 28px 22px 40px;
 }
 
-/* O Início cabe na altura da tela sem rolar: o emblema fica com a altura que sobra das folgas, do vão e da lista (as quatro linhas,
-   ~396 px, mais uma margem), e nunca passa do tamanho de sempre. Em tela baixa (o notebook com a escala do Windows), as folgas
-   apertam antes, para o emblema encolher menos. */
+/* O Início cabe na altura da tela sem rolar: o emblema fica com a altura que sobra das folgas, do vão e da lista (quatro itens e
+   três intervalos; a altura do item vem de `--item-alto`, a mesma que o `.menu-item` usa, nunca um número solto), mais uma margem
+   para a sombra do último item, e nunca passa do tamanho de sempre. Em tela baixa (o notebook com a escala do Windows), as folgas
+   apertam antes, para o emblema encolher menos; abaixo de 640 px a lista também encolhe (o item e a mini carta); e abaixo de
+   500 px o emblema sai, porque nem assim a lista e o emblema caberiam. */
 .menu[data-inicio] .menu-coluna {
   --inicio-folga: 34px;
   --inicio-vao: 18px;
-  --emblema-alto: calc(100dvh - 2 * var(--inicio-folga) - var(--inicio-vao) - 404px);
+  --item-alto: 98px;
+  --item-vao: 12px;
+  --lista-alto: calc(4 * var(--item-alto) + 3 * var(--item-vao) + 6px);
+  --emblema-alto: calc(100dvh - 2 * var(--inicio-folga) - var(--inicio-vao) - var(--lista-alto));
   min-height: 100dvh;
   max-width: 33rem;
   justify-content: center;
@@ -156,6 +161,24 @@
   .menu[data-inicio] .menu-coluna {
     --inicio-folga: 22px;
     --inicio-vao: 10px;
+  }
+}
+
+@media (height < 640px) {
+  .menu[data-inicio] .menu-coluna {
+    --inicio-folga: 20px;
+    --inicio-vao: 8px;
+    --item-alto: 80px;
+    --item-vao: 10px;
+    --mini-largura: 49px;
+    --mini-altura: 68px;
+    --mini-coluna: 52px;
+  }
+}
+
+@media (height < 500px) {
+  .menu[data-inicio] .menu-emblema {
+    display: none;
   }
 }
 
@@ -200,7 +223,7 @@
   display: block;
   flex-shrink: 0;
   align-self: center;
-  width: clamp(200px, calc(var(--emblema-alto) * 300 / 264), min(286px, 76vw));
+  width: clamp(110px, calc(var(--emblema-alto) * 300 / 264), min(286px, 76vw));
   height: auto;
   overflow: visible;
   filter: drop-shadow(0 6px 0 rgb(0 0 0 / 0.2)) drop-shadow(0 16px 22px rgb(0 0 0 / 0.28));
@@ -220,15 +243,15 @@
 .menu-lista {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--item-vao, 12px);
 }
 
 .menu-item {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) 20px;
+  grid-template-columns: var(--mini-coluna, 64px) minmax(0, 1fr) 20px;
   align-items: center;
   gap: 16px;
-  min-height: 96px;
+  min-height: var(--item-alto, 96px);
   padding: 6px 10px 6px 8px;
   border-radius: 4px;
   background: var(--menu-placa);
@@ -276,8 +299,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 62px;
-  height: 86px;
+  width: var(--mini-largura, 62px);
+  height: var(--mini-altura, 86px);
   border-radius: 7px;
   border: 2.5px solid var(--color-tinta);
   background: var(--color-papel);
@@ -823,7 +846,7 @@
 /* PC: o emblema maior, também limitado pela altura que sobra. */
 @media (width >= 1024px) {
   .menu-emblema {
-    width: clamp(220px, calc(var(--emblema-alto) * 300 / 264), 340px);
+    width: clamp(110px, calc(var(--emblema-alto) * 300 / 264), 340px);
   }
 }
 

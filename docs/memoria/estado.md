@@ -6,6 +6,10 @@
 
 ## Agora
 
+- **Em curso (2026-12-02): o Início sem rolagem** (`decisoes.md` 2026-12-01 (26); diário 2026-12-01 (8)), branch `fix/inicio-sem-scroll`, a partir da
+  `main` `84a93cc`, worktree `D:/jc-inicio` (só o `menu.css`). **Próximo passo:** `pnpm check` no pre-push; PR para a `main` (o merge e o
+  deploy pedem o "sim" dele). Sem mudança de `RULES_VERSION`, `STATE_SCHEMA` nem `PROTOCOL_VERSION`. Em outra branch (`fix/iniciativa-no-bonus`,
+  em `D:/andr3/jogo-coringa`) segue a regra 10, sem relação com esta.
 - **Bloco fechado (2026-12-01): os PRs #29, #30 e #31 na `main` e no ar** (pedidos por ele, `decisoes.md` 2026-12-01 (23)). Todos por squash,
   com `check` e `e2e` verdes: o #29 (`1d23521`, a barra de rolagem que piscava no PC), o #30 (o alvo do Roubo tocado na mesa;
   `decisoes.md` (11)) e o #31 (`698ee01`: o relevo nos botões, nos controles, no Início, nas cartas, no monte, no cemitério e nos totais,

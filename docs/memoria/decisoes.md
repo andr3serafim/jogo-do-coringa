@@ -6,6 +6,18 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-01 (26): o Início não rola e o menu cabe dentro da moldura
+
+Com o print do Início aberto num navegador com escala de 125%, ele escreveu: "pagina inicial do jogo não deve ter scroll e menus estão
+extrapolando a borda do container (tela)".
+
+**Leitura:** o Início tem de caber na altura da janela, dentro da moldura, em qualquer altura razoável. A causa era o cálculo do emblema
+(`--emblema-alto`), que reservava 404 px para a lista quando ela passou a ter 428 px (itens de 98 px, relevo de 2026-12-01 (15) e (16)). **[I]**
+Em tela baixa (< 640 px) o item e a mini carta encolhem; em tela muito baixa (< 500 px) o emblema some, porque nem assim caberia. Esse último
+corte é escolha de quem registrou, que ele não viu.
+
+---
+
 ## 2026-12-01 (24): o tema verde passa a ser o padrão e o rosa fica mais claro
 
 Com o print do Início rosa, ele escreveu: "deixe o tema verde padrão. deixe os menus do tema rosa mais claros e visualmente mais coerente."
