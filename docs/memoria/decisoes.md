@@ -6,6 +6,19 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-02 (29): a mesa inteira com profundidade, só para ele ver (experimento, NÃO aprovado)
+
+Ele pediu: "deixe a mesa inteira com o aspecto de profundidade apenas para eu ver se aprovo."
+
+**Leitura:** **[I]** "aspecto de profundidade" é o relevo de 2026-12-01 (12) a (22) (a luz do alto e da esquerda, o pé escuro, sombras duras e
+paradas, nada de textura de fundo: o feltro texturizado foi reprovado em (18)) levado ao resto da mesa. Feito na branch de experimento
+`exp/mesa-profundidade` (worktree `D:/jc-prof`), a partir de `fix/inicio-sem-scroll`: (1) o feltro dos dois campos afundado na madeira
+(sombra dura de 5 px no alto, 3 px à esquerda, fio de luz embaixo e à direita, o tom do aro seguindo a cor do pano); (2) os encaixes vazios
+(`[data-vaga]`, as fileiras e as zonas) como cavidades (escurecido leve, sombra dura no alto, fio de luz embaixo); (3) o placar com o fio de
+luz no alto. As cartas na mesa seguem sem sombra nova (2026-12-01 (19)). **Sem aprovação dele ainda:** só vira PR se ele disser que sim.
+
+---
+
 ## 2026-12-02 (28): sai o filete marrom claro da borda da mesa no PC
 
 Com o print da lateral esquerda da mesa (madeira escura, uma faixa marrom clara e depois o campo verde), ele escreveu: "antes de subir, faça

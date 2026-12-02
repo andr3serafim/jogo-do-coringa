@@ -206,9 +206,12 @@
     linear-gradient(180deg, #2a1a10, var(--color-madeira-escura));
 }
 
-/* O filete de ouro embaixo do placar: uma sombra por dentro, que não muda a altura dele (o E2E mede o placar). */
+/* O filete de ouro embaixo do placar: uma sombra por dentro, que não muda a altura dele (o E2E mede o placar). No experimento de profundidade
+   (decisoes.md 2026-12-02 (29)), a madeira do placar pega o fio de luz do alto, como a borda dos carimbos. */
 @utility filete-ouro-baixo {
-  box-shadow: inset 0 -2px 0 color-mix(in oklab, var(--color-ouro) 40%, transparent);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.08),
+    inset 0 -2px 0 color-mix(in oklab, var(--color-ouro) 40%, transparent);
 }
 
 /*
@@ -406,6 +409,38 @@
     inset: 11px;
     border: 1.5px dashed color-mix(in oklab, var(--color-papel) 16%, transparent);
     border-radius: 17px;
+  }
+
+  /*
+   * A profundidade da mesa (experimento, decisoes.md 2026-12-02 (29)): o pano é um feltro afundado na madeira. A luz vem do alto e da
+   * esquerda, como nas cartas e nos carimbos: o aro de madeira faz sombra dura no alto e à esquerda do pano, e o pé e a direita pegam um
+   * fio de luz. Só sombra interna, dura e parada (nada de desfoque, textura nem filtro).
+   */
+  .feltro {
+    box-shadow:
+      inset 0 5px 0 var(--campo-aro),
+      inset 3px 0 0 color-mix(in oklab, var(--campo-aro) 55%, transparent),
+      inset 0 -2px 0 rgb(255 255 255 / 0.12),
+      inset -2px 0 0 rgb(255 255 255 / 0.07);
+  }
+
+  .feltro-voce {
+    --campo-aro: rgb(58 12 36 / 0.38);
+  }
+
+  .feltro-oponente {
+    --campo-aro: rgb(0 18 10 / 0.4);
+  }
+
+  /*
+   * O encaixe vazio de uma carta (a fileira, a zona de especial) é uma cavidade no pano: um escurecido leve, a sombra dura no alto e o fio
+   * de luz embaixo, com o tracejado de sempre. São os `[data-vaga]` da fileira e da zona.
+   */
+  [data-vaga] {
+    background: rgb(0 0 0 / 0.1);
+    box-shadow:
+      inset 0 2px 0 rgb(0 0 0 / 0.26),
+      inset 0 -1px 0 rgb(255 255 255 / 0.1);
   }
 
   .campo-grade {
