@@ -12,9 +12,9 @@
   (revisada pelo advisor); código no commit `11a6cbf` (motor, versões 10/10/5, partidas de referência, servidor, web, tutorial, regras),
   diário 2026-12-01 (7). `pnpm check` verde depois do merge da `main` (JS inicial 200,5 de 205 KB); conferido no treino (semente
   `rj40-1`: o 2º J e a Q travados depois do J e do Selvagem como Q). Portão do Difícil medido do zero e **aprovado** (a 67,0%, b 74,5%, p95 139 ms;
-  calibração greedy × greedy: mediana 13, iniciativa 49,5%). Revisão final do advisor feita. PR #33 com a CI (`check` e `e2e`) em
-  andamento, sem auto-merge. **Próximo passo:** CI verde; o merge espera o "sim" dele (o "sim, prossiga" dele valeu para os passos até
-  o PR) e o deploy é só dele. **Para ele:** os textos novos à vista (motivo do cadeado, Selvagem sem papel, resumo de regras, 6.3, dica
+  calibração greedy × greedy: mediana 13, iniciativa 49,5%). Revisão final do advisor feita. PR #33: `check` e `e2e` verdes;
+  merge pedido por ele (`decisoes.md` 2026-12-02 (1)), por squash com o auto-merge esperando a CI deste commit de memória. **Próximo
+  passo:** conferir o PR #33 mesclado na `main`; o deploy é só dele (encerra as salas abertas e recarrega as abas velhas). **Para ele:** os textos novos à vista (motivo do cadeado, Selvagem sem papel, resumo de regras, 6.3, dica
   do tutorial); o commit de merge desta branch (`6b670b9`) levou por engano a pasta de fotos `2026-12-01-ajustes-icones-fotos` ao
   GitHub (tirada em `02158a0`; o squash não a leva à `main`, mas ela fica no histórico da branch: reescrever só com o "sim" dele);
   outra sessão mexe neste checkout (`packages/web/src/ui/menu/menu.css` alterado, sem commit, não é desta regra: não mexer).

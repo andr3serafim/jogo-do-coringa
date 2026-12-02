@@ -6,6 +6,15 @@ outra diz qual. As specs (`docs/superpowers/specs/`) guardam a regra já escrita
 
 ---
 
+## 2026-12-02 (1): o merge do PR #33 (regra 10)
+
+À pergunta "Mesclo o PR #33 quando check e e2e ficarem verdes?", ele respondeu: "Sim, mescle".
+
+**Leitura:** o PR #33 é mesclado por squash com `check` e `e2e` verdes (os dois já estavam verdes; o commit desta memória os roda de
+novo, e o auto-merge do PR espera por eles). O deploy segue sendo só dele: não foi pedido.
+
+---
+
 ## 2026-12-01 (25): a regra da iniciativa vale ao pôr o J ou a Q nos Bônus, 1 de cada por turno
 
 Ele relatou: "Player com iniciativa conseguiu equipar 2+ J ou Q e a carta excedida não foi para o cemitério ao fim da rodada, ou seja, a regra
