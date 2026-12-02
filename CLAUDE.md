@@ -6,7 +6,7 @@ O repositório é público: nada de dado pessoal, e-mail, token ou segredo.
 
 ## Portão de testes
 
-- `pnpm check` (lint, typecheck, cobertura, smoke) antes de commitar. Pre-commit roda a versão rápida (`scripts/check-fast.ts`); pre-push e CI rodam o completo.
+- O rigor é proporcional (`scripts/check-level.ts`): só documentação não roda nada; só componentes, estilos e arte da web passam pelos hooks (lint, typecheck, testes relacionados), **sem** `pnpm check` à mão; regra, lógica, fluxo, servidor ou configuração pede `pnpm check` (o pre-push o roda). A CI roda tudo, sempre.
 - **Nunca** `--no-verify` nem `SKIP_SIMPLE_GIT_HOOKS=1`. Se falhar, corrija a causa.
 - Branch própria com PR para a `main`; merge (squash ou fast-forward) só com os jobs `check` e `e2e` verdes na CI.
 - Mesclado o PR, apague o worktree na mesma sessão (`git worktree remove`, `prune`, branch local, pastas que sobrarem). Antes: `git status` limpo, sem stash, PR mesclado com a ponta igual à da branch (com squash, confira pelo PR).
