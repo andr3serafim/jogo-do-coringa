@@ -16,6 +16,8 @@ Ele escreveu: "pode apagar a branch do dragão e worktrees finalizadas".
 finalizadas" lido como as pastas que sobraram no disco (os worktrees já estavam removidos do git): a trava de segurança do Claude não as
 apaga, então ficam com ele.
 
+Depois, com o PR #38 (esta memória) aberto, ele escreveu: "Sim, mescle". **Leitura:** merge por squash com `check` e `e2e` verdes.
+
 ---
 
 ## 2026-12-02 (33): o deploy é manual, dele; worktree apagado depois do merge
