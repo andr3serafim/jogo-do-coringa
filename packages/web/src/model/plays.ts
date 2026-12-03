@@ -6,9 +6,12 @@
 // reaproveita o que a lista legal já diz, trocando a carta canônica pela que o jogador tocou.
 import {
   attackPower,
+  blockedActions,
+  buffBlock,
   defensePower,
   legalActions,
   resurrectionRows,
+  type BlockReason,
   type Card,
   type NumCard,
   type PlayerView,
@@ -34,6 +37,9 @@ export interface CardPlay {
   make(targetId?: string): PlayerAction;
 }
 
+/** Uma jogada que só uma regra barra (`blockedActions`), com o código do motor: aparece apagada e explica, nunca é mandada. */
+export type BlockedPlay = CardPlay & { reason: BlockReason };
+
 /** Uma fileira em que a ressuscitada pode entrar: no fim (`leaving: null`) ou no lugar da última. */
 export interface ResurrectRowOption {
   row: RowName;
@@ -44,10 +50,14 @@ export interface ResurrectRowOption {
 export interface TablePlays {
   /** Id da carta da mão → jogadas com ela. Cartas sem jogada não aparecem. */
   byCard: Map<string, CardPlay[]>;
+  /** As barradas por regra, no mesmo agrupamento de `byCard`; uma carta pode estar nas duas. */
+  blockedByCard: Map<string, BlockedPlay[]>;
   reflect: PlayerAction | null;
   cancelReflect: PlayerAction | null;
   /** A Devastação (F3), uma por fileira do oponente: a de menos Selvagens. */
   devastate: PlayerAction[];
+  /** A Devastação barrada pelo escudo, uma por fileira. */
+  devastateBlocked: PlayerAction[];
   /**
    * Um item por valor no cemitério; `rows` só com as fileiras que aceitam (ponto 16: com as duas cheias, a ressuscitada entra no lugar
    * da última, `leaving`), e o total da fileira na mesa antes e depois (`attackPower`/`defensePower` do motor).
@@ -303,6 +313,26 @@ export function liveHandIds(view: PlayerView, legal: PlayerAction[], plays: Tabl
   return live;
 }
 
+/** Uma Devastação por fileira do oponente: a de menos Selvagens. */
+function devastations(list: PlayerAction[], view: PlayerView): PlayerAction[] {
+  return (['ATK', 'DEF'] as const)
+    .map((row) => fewestWilds(list.filter((a) => a.type === 'DEVASTATE' && a.row === row), view))
+    .filter((a): a is PlayerAction => a !== null);
+}
+
+/** As barradas por carta: o mesmo agrupamento das jogadas, sobre as ações que o motor diz barradas. */
+function blockedPlays(view: PlayerView, refused: PlayerAction[], targets: Map<string, OpponentCard>): Map<string, BlockedPlay[]> {
+  const out = new Map<string, BlockedPlay[]>();
+  for (const card of view.self.hand) {
+    const plays = playsOf(card, view, refused, targets).map((play): BlockedPlay => {
+      const role = play.key === 'PLAY_J' ? 'J' : play.key === 'PLAY_Q' ? 'Q' : null;
+      return { ...play, reason: (role && buffBlock(view, role)) || 'TARGET_PROTECTED' };
+    });
+    if (plays.length > 0) out.set(card.id, plays);
+  }
+  return out;
+}
+
 /** Tudo o que a mesa pode oferecer, a partir da lista legal. */
 export function tablePlays(view: PlayerView, legal: PlayerAction[]): TablePlays {
   const targets = opponentTargets(view);
@@ -311,6 +341,8 @@ export function tablePlays(view: PlayerView, legal: PlayerAction[]): TablePlays 
     const plays = playsOf(card, view, legal, targets);
     if (plays.length > 0) byCard.set(card.id, plays);
   }
+
+  const refused = blockedActions(view).map((blocked) => blocked.action as PlayerAction);
 
   const graveyard = new Map<string, Card>(view.graveyard.map((c) => [c.id, c]));
   const rowsNow = resurrectionRows(view.config, view.self);
@@ -341,11 +373,11 @@ export function tablePlays(view: PlayerView, legal: PlayerAction[]): TablePlays 
   const has = (type: PlayerAction['type']): boolean => legal.some((a) => a.type === type);
   return {
     byCard,
+    blockedByCard: blockedPlays(view, refused, targets),
     reflect: fewestWilds(legal.filter((a) => a.type === 'REFLECT'), view),
     cancelReflect: fewestWilds(legal.filter((a) => a.type === 'CANCEL_REFLECT'), view),
-    devastate: (['ATK', 'DEF'] as const)
-      .map((row) => fewestWilds(legal.filter((a) => a.type === 'DEVASTATE' && a.row === row), view))
-      .filter((a): a is PlayerAction => a !== null),
+    devastate: devastations(legal, view),
+    devastateBlocked: devastations(refused, view),
     resurrect: [...resurrect.values()],
     resurrectBlocked,
     finish: has('DECLARE_ATTACK') ? { type: 'DECLARE_ATTACK' } : has('END_TURN') ? { type: 'END_TURN' } : null,

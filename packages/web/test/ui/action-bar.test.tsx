@@ -181,7 +181,9 @@ describe('barra de ação: tocar uma carta lista as jogadas (spec §3.4)', () =>
     const m = mount(withHand(['J'], { self: { ...DRAFT.self, attackBuffs: ['J', 'J', 'J', 'J'] }, opponent: { ...DRAFT.opponent, attackBuffs: [] } }));
     await m.user.click(handCard('J'));
     expect(inBar().getByText(/: seus Bônus de ataque já têm 4 J, o limite$/)).toBeInTheDocument();
-    expect(inBar().queryByRole('list', { name: 'Jogadas' })).not.toBeInTheDocument();
+    const [barred, ...others] = within(inBar().getByRole('list', { name: 'Jogadas' })).getAllByRole('button');
+    expect(barred).toHaveAttribute('aria-disabled', 'true');
+    expect(others).toHaveLength(0);
     expect(inBar().getByRole('button', { name: ATTACK_BUTTON })).toBeEnabled();
   });
 

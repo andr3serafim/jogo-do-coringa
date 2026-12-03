@@ -1773,6 +1773,32 @@ span:has(> [data-total]) > span > svg {
       filter: brightness(0.8);
     }
   }
+
+  /*
+   * O carimbo apagado, barrado por uma regra (spec `2026-12-02-botao-barrado-balao-design.md` §7): a face cinza e chata, sem a sombra,
+   * afundado 2 px, e o desenho sem cor. Continua tocável (o toque explica), e não se mexe ao toque, nem com movimento reduzido: por isso vem
+   * depois das regras de `:active` e repete a delas. O selo do cadeado fica com a cor cheia.
+   */
+  .carimbo[data-barrado],
+  .carimbo[data-barrado]:active:not(:disabled),
+  [data-movimento-reduzido] .carimbo[data-barrado]:active:not(:disabled) {
+    --carimbo-face: #6f6a62;
+    background-image: none;
+    box-shadow: none;
+    color: var(--color-papel);
+    cursor: help;
+    filter: none;
+    translate: 0 2px;
+  }
+
+  .carimbo[data-barrado]:focus-visible {
+    box-shadow: 0 0 0 6px var(--color-tinta);
+  }
+
+  .carimbo[data-barrado] > :not([data-selo-barrado], .sr-only) {
+    filter: grayscale(1);
+    opacity: 0.45;
+  }
 }
 
 @keyframes faisca-carimbo {

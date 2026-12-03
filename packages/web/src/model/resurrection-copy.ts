@@ -21,6 +21,3 @@ export const resurrectTotalText = (before: number, after: number): string => `to
 /** A fileira que não aceita: a última carta é da quadra. */
 export const resurrectProtectedText = (row: RowName, card: Card): string =>
   `${ROW_NAME[row]}: a última, ${cardText(card)}, é da quadra e não sai`;
-/** Sem opção nenhuma, com as duas fileiras protegidas. */
-export const RESURRECT_ALL_PROTECTED_TEXT =
-  'As duas fileiras estão cheias e a última de cada uma é da quadra: a Ressurreição fica guardada.';

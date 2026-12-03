@@ -50,6 +50,7 @@ import { GameMenu } from './GameMenu.tsx';
 import { GraveyardDialog, type GraveyardMode } from './GraveyardDialog.tsx';
 import { PC_QUERY } from './History.tsx';
 import { tableNames } from './labels.ts';
+import { currentTip, openTip } from './mark-tip.ts';
 import { OrderPanel } from './OrderPanel.tsx';
 import { ResurrectionPanel } from './ResurrectionPanel.tsx';
 import { Table, type TableHint } from './Table.tsx';
@@ -400,8 +401,16 @@ function PlayTableView({
       return;
     }
     const step = hasTargets ? 'targets' : 'plays';
-    moveFocus(barRef.current?.querySelector<HTMLElement>(`[data-step="${step}"] button:not(:disabled)`) ?? null);
+    // O foco não para numa barrada (abriria a explicação sozinho): sem jogada que valha, vai ao Cancelar.
+    const bar = barRef.current;
+    const target = bar?.querySelector<HTMLElement>(`[data-step="${step}"] button:not(:disabled):not([aria-disabled])`);
+    moveFocus(target ?? bar?.querySelector<HTMLElement>('[data-cancelar]') ?? null);
   }, [cardId, playKey, hasTargets, tableOnly, moveFocus]);
+
+  // O `state` de uma época nova fecha a explicação de um botão barrado: o motivo pode já não ser o mesmo.
+  useEffect(() => {
+    if (currentTip()?.startsWith('barrado-')) openTip(null);
+  }, [state.epoch]);
 
   // Chegou a sua vez de jogar (época nova): o foco vai para o painel, sem roubar de quem digita ou de um diálogo. Na revanche
   // o `state` novo pode chegar antes de o painel de fim sair: quando ele sai (`showEnd`), a vez conta de novo.

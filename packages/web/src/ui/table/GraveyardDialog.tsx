@@ -24,7 +24,6 @@ import {
 } from '../../model/copy.ts';
 import type { ResurrectRowOption, TablePlays } from '../../model/plays.ts';
 import {
-  RESURRECT_ALL_PROTECTED_TEXT,
   resurrectProtectedText,
   resurrectReplaceDetail,
   resurrectTotalText,
@@ -141,7 +140,7 @@ export function GraveyardDialog({ mode, graveyard, options, blocked, rowCounts, 
             <div data-step className="flex flex-col gap-3">
               {options.length === 0 ? (
                 <>
-                  <p>{blocked.length === 2 ? RESURRECT_ALL_PROTECTED_TEXT : NO_RESURRECT_TEXT}</p>
+                  <p>{NO_RESURRECT_TEXT}</p>
                   <Protected blocked={blocked} />
                 </>
               ) : (

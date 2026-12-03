@@ -41,8 +41,9 @@ import {
   targetRole,
   waitingText,
 } from '../../model/copy.ts';
+import { blockedText, RESURRECT_BOTH_PROTECTED_TEXT } from '../../model/blocked-copy.ts';
 import { previewsOf, previewsWithout, type Previews } from '../../model/preview.ts';
-import { kingCountOf, type CardPlay, type Target, type TablePlays } from '../../model/plays.ts';
+import { kingCountOf, type BlockedPlay, type CardPlay, type Target, type TablePlays } from '../../model/plays.ts';
 import type { Notice } from '../../model/session.ts';
 import { useAnim } from '../anim/context.ts';
 import { MAIN_ICON, TileButton } from './controls.tsx';
@@ -110,6 +111,7 @@ export function ActionBar(props: ActionBarProps) {
   const opponent = names.opponent;
   const previews = useMemo(() => previewsOf(view), [view]);
   const cardPlays = card ? (plays.byCard.get(card.id) ?? []) : [];
+  const cardBlocked = card ? (plays.blockedByCard.get(card.id) ?? []) : [];
   const targets = play?.targets ?? null;
   // O Roubo escolhe o alvo só na mesa (decisoes.md 2026-12-01 (11)): a lista da barra é só a das especiais (a Armadilha, o Sacrifício).
   const listed = targets?.some((t) => isRowZone(t.zone)) === false ? targets : null;
@@ -152,8 +154,9 @@ export function ActionBar(props: ActionBarProps) {
 
       <Status {...{ view, names, acting, pending, card, play, cardPlays, notice, passed }} />
 
-      {open && card && play === null && cardPlays.length > 0 ? (
+      {open && card && play === null && cardPlays.length + cardBlocked.length > 0 ? (
         // Cada jogada é o quadrado de tinta só com a figura (decisoes.md 2026-11-30 (5) a (7)); o nome no leitor de tela e na dica do mouse.
+        // As barradas por regra vêm depois das que valem, apagadas, e dizem o motivo.
         <ul role="list" aria-label="Jogadas" data-step="plays" className="flex list-none flex-wrap justify-center gap-2 p-1.5">
           {cardPlays.map((option) => (
             <li key={option.key} className="flex-none">
@@ -163,6 +166,17 @@ export function ActionBar(props: ActionBarProps) {
                 icon={<PlayArt play={option} kingCount={kingCountOf(option, cardPlays)} />}
                 disabled={disabled}
                 onClick={() => props.onPlay(option)}
+              />
+            </li>
+          ))}
+          {cardBlocked.map((option) => (
+            <li key={option.key} className="flex-none">
+              <TileButton
+                tone="especial"
+                label={option.label}
+                icon={<PlayArt play={option} kingCount={null} />}
+                disabled={disabled}
+                blocked={blockedText(option.reason, roleOfBlocked(option), opponent, view.config.buffLimit)}
               />
             </li>
           ))}
@@ -231,6 +245,7 @@ export function ActionBar(props: ActionBarProps) {
                 <TileButton
                   tone="papel"
                   label={CANCEL_LABEL}
+                  data-cancelar=""
                   icon={<CancelIcon className={MAIN_ICON} />}
                   onClick={props.onCancel}
                   className="pc:order-first"
@@ -243,6 +258,9 @@ export function ActionBar(props: ActionBarProps) {
     </section>
   );
 }
+
+/** O J ou a Q que a barrada poria nos Bônus; as outras não dependem do papel. */
+const roleOfBlocked = (play: BlockedPlay): 'J' | 'Q' | null => (play.key === 'PLAY_J' ? 'J' : play.key === 'PLAY_Q' ? 'Q' : null);
 
 // ---------------------------------------------------------------------------------------------
 
@@ -400,12 +418,24 @@ function TargetList({ view, names, targets, before, disabled, marked, described,
  * Atacar, com o desenho dela, o título em ouro e o detalhe na tira (decisoes.md 2026-11-26 (8), item 4). No PC, na linha à esquerda do
  * Atacar; sem espaço, quebram em linhas, ainda à esquerda dele.
  */
-function OwnPlays({ view, plays, disabled, onSend, onResurrect }: ActionBarProps) {
+function OwnPlays({ view, names, plays, disabled, onSend, onResurrect }: ActionBarProps) {
   const own = ownCardsById(view);
   const items: ReactNode[] = [];
-  const add = (key: string, title: string, detail: string, onClick: () => void, icon: ReactNode) =>
-    items.push(
-      <TileButton key={key} tone="especial" label={title} detail={detail} icon={icon} disabled={disabled} onClick={onClick} data-especial={key} />,
+  // As barradas por regra vão depois das que valem.
+  const refused: ReactNode[] = [];
+  const add = (key: string, title: string, detail: string, onClick: () => void, icon: ReactNode, blocked?: string) =>
+    (blocked === undefined ? items : refused).push(
+      <TileButton
+        key={key}
+        tone="especial"
+        label={title}
+        detail={detail}
+        icon={icon}
+        disabled={disabled}
+        blocked={blocked}
+        onClick={onClick}
+        data-especial={key}
+      />,
     );
 
   const { reflect, cancelReflect } = plays;
@@ -418,7 +448,8 @@ function OwnPlays({ view, plays, disabled, onSend, onResurrect }: ActionBarProps
     const cards = pickCards(own, [cancelReflect.kId, cancelReflect.jId, cancelReflect.qId]);
     if (cards) add('cancel', CANCEL_REFLECT_LABEL, leavesText(cards, 'hand'), () => onSend(cancelReflect), <CancelReflectIcon className={MAIN_ICON} />);
   }
-  for (const devastate of plays.devastate) {
+  const shield = blockedText('TARGET_PROTECTED', null, names.opponent, view.config.buffLimit);
+  for (const devastate of [...plays.devastate, ...plays.devastateBlocked]) {
     if (devastate.type !== 'DEVASTATE') continue;
     const cards = pickCards(own, [devastate.kId, devastate.aId, devastate.xId]);
     if (cards) {
@@ -430,19 +461,22 @@ function OwnPlays({ view, plays, disabled, onSend, onResurrect }: ActionBarProps
           <span className="absolute -bottom-1.5 -right-2 grid place-items-center rounded-full bg-papel p-px ring-2 ring-tinta">{row}</span>
         </span>
       );
-      add(`devastate-${devastate.row}`, devastateLabel(devastate.row), leavesText(cards, 'hand'), () => onSend(devastate), icon);
+      const blocked = plays.devastateBlocked.includes(devastate) ? shield : undefined;
+      add(`devastate-${devastate.row}`, devastateLabel(devastate.row), leavesText(cards, 'hand'), () => onSend(devastate), icon, blocked);
     }
   }
-  // Com as duas fileiras protegidas pela quadra (ponto 16) não há jogada, mas o botão fica: o cemitério diz por quê.
+  // Com as duas fileiras protegidas pela quadra (ponto 16) não há jogada, mas o botão fica, barrado, e diz por quê.
   if (plays.resurrect.length > 0 || plays.resurrectBlocked.length === 2) {
     // A arte da Ressurreição (U2): a carta que sobe da lápide; a linha de baixo diz de onde ela vem e o que há para trazer.
     const numerics = view.graveyard.filter((card) => card.kind === 'NUM').length;
-    add('resurrect', RESURRECT_LABEL, resurrectDetailText(view.self.resurrectionCount, numerics), onResurrect, <ResurrectIcon className={MAIN_ICON} />);
+    const blocked = plays.resurrect.length === 0 ? RESURRECT_BOTH_PROTECTED_TEXT : undefined;
+    add('resurrect', RESURRECT_LABEL, resurrectDetailText(view.self.resurrectionCount, numerics), onResurrect, <ResurrectIcon className={MAIN_ICON} />, blocked);
   }
-  if (items.length === 0) return null;
+  if (items.length + refused.length === 0) return null;
   return (
     <div role="group" aria-label="Outras jogadas" className="flex flex-row flex-wrap justify-center gap-2 pc:max-w-full">
       {items}
+      {refused}
     </div>
   );
 }
