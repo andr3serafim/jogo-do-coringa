@@ -585,6 +585,7 @@ function PlayTableView({
         onSelectCard={acting && !passed ? selectCard : undefined}
         onExplainCard={explaining ? explainCard : undefined}
         handNote={explaining ? handNote : null}
+        onCloseNote={() => setExplained(null)}
         onSelectTarget={hasTargets ? chooseTarget : undefined}
         handDrag={acting && !passed ? { zones: (id) => new Set(playDropZones(id, plays).keys()), onDrop: dropCard } : undefined}
         // O foco que a própria mesa move (incluindo o que ela devolve depois de um pulo) não apaga marca.

@@ -1811,3 +1811,33 @@ span:has(> [data-total]) > span > svg {
   }
 }
 
+
+/* O balão (`ui/tip/TipCard.tsx`) entra com a gelatina, a partir da ponta do bico: só `opacity` e `transform`, com a sombra parada. Com
+   movimento reduzido (da chave ou do sistema), só esmaece. */
+.tip-balao {
+  animation: tip-gelatina 500ms ease-out both;
+  transform-origin: var(--bico-x, 50%) 0;
+}
+.tip-balao[data-lado='acima'] {
+  transform-origin: var(--bico-x, 50%) 100%;
+}
+@keyframes tip-gelatina {
+  0% { opacity: 0; transform: scale(0.5); }
+  30% { opacity: 1; transform: scale(1.18, 0.84); }
+  50% { transform: scale(0.9, 1.12); }
+  68% { transform: scale(1.07, 0.95); }
+  84% { transform: scale(0.98, 1.02); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes tip-surge {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.tip-balao[data-parado] {
+  animation: tip-surge 120ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tip-balao {
+    animation: tip-surge 120ms ease-out both;
+  }
+}

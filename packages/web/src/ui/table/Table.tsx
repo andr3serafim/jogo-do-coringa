@@ -65,6 +65,7 @@ export interface TableProps {
   /** Fora da sua vez, o toque na carta da mão explica por que ela não tem jogada (`handNote`). */
   onExplainCard?: (id: string) => void;
   handNote?: { cardId: string; text: string } | null;
+  onCloseNote?: () => void;
   onSelectTarget?: (id: string) => void;
   /** Arrastar as cartas da mão até a zona da jogada (um caminho a mais que o toque; sem ele, a mão só toca). */
   handDrag?: HandDrag;
@@ -114,6 +115,7 @@ function TableView({
   onSelectCard,
   onExplainCard,
   handNote = null,
+  onCloseNote,
   onSelectTarget,
   handDrag,
   onSeen,
@@ -190,6 +192,7 @@ function TableView({
     onSelectCard,
     onExplainCard,
     handNote,
+    onCloseNote,
     onSelectTarget,
     handDrag,
     onSeen,

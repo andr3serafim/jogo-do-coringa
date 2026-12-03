@@ -43,6 +43,8 @@ export interface TableUi {
   onExplainCard?: (id: string) => void;
   /** O motivo da última carta tocada fora da sua vez, no balão sobre a mão; `null` sem balão. */
   handNote?: { cardId: string; text: string } | null;
+  /** Fecha o balão da mão (toque fora, Esc, rolagem, redimensionar). */
+  onCloseNote?: () => void;
   onSelectTarget?: (id: string) => void;
   handDrag?: HandDrag;
   /** O jogador viu a carta ou a zona (`zone:<nome>`): a marca apaga. */

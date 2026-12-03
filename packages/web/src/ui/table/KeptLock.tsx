@@ -4,18 +4,17 @@
 // mouse, foco e toque, uma por vez), e o texto da dica, só o motivo, é também o nome acessível. Mora no `<li>` da carta, irmão do
 // `TableCard` (nunca dentro: a carta pode ser um botão). O toque é só dele (`data-sem-pulo`: não pula a cena).
 import { useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import { KEPT_TEXT } from '../../model/copy.ts';
 import type { KeptLock as Lock } from '../../model/kept-locks.ts';
 import { useAnim } from '../anim/context.ts';
+import { TipCard } from '../tip/TipCard.tsx';
 import { LockIcon } from './icons.tsx';
-import { MarkTipCard } from './MarkFigure.tsx';
 import { useMarkTip } from './useMarkTip.ts';
 
 export function KeptLock({ lock }: { lock: Lock }) {
   const { reduced } = useAnim();
   const button = useRef<HTMLButtonElement>(null);
-  const { open, handlers } = useMarkTip(`fica-${lock.cardId}`, button);
+  const { open, kind, handlers } = useMarkTip(`fica-${lock.cardId}`, button);
   const text = KEPT_TEXT[lock.reason];
 
   // Chega com um sopro (só `scale` e `opacity`); com movimento reduzido, parado.
@@ -40,7 +39,7 @@ export function KeptLock({ lock }: { lock: Lock }) {
       {...handlers}
     >
       <LockIcon className="size-4 pc:size-[18px]" />
-      {open ? createPortal(<MarkTipCard anchor={button} does={text} />, document.body) : null}
+      {open ? <TipCard anchor={button} kind={kind} text={text} /> : null}
     </button>
   );
 }
