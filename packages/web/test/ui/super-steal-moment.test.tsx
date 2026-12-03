@@ -67,6 +67,19 @@ describe('a Lâmina, do lado da vítima', () => {
     emit(m, VICTIM_AFTER, [steal('p2')]);
     expect(m.container.querySelector('[data-card-id="as2"]')).toHaveAttribute('data-entra', String((SUPER_STEAL_AT.impactAt + TABLE_MOTION.exitMs) / 1000));
   });
+
+  it('a carta nova do topo do cemitério começa apagada (o `snap`): a lápide não a mostra antes de o Ás fundido chegar', () => {
+    const m = mount(VICTIM_BEFORE, { training: 'medio' });
+    emit(m, VICTIM_AFTER, [steal('p2')]);
+    expect(m.container.querySelector<HTMLElement>('[data-cemiterio] [data-card-id="as2"]')!.style.opacity).toBe('0');
+  });
+
+  it('o mesmo vale para o Ás do Roubo comum do Bot (a lápide reaproveitava a carta de antes)', () => {
+    const n3 = { id: 'n3', kind: 'NUM', value: 6, suit: 'copas' } as const;
+    const m = mount(THEIRS, { training: 'medio' });
+    emit(m, { ...THEIRS, graveyard: [3, 5, 8, AS1] }, [{ type: 'CardStolen', player: 'p2', from: 'p1', card: n3, fromRow: 'ATK', toRow: 'ATK', ace: AS1 }]);
+    expect(m.container.querySelector<HTMLElement>('[data-cemiterio] [data-card-id="as1"]')!.style.opacity).toBe('0');
+  });
 });
 
 describe('a Lâmina, do lado de quem roubou', () => {

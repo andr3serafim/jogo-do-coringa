@@ -133,7 +133,8 @@ function Graveyard({ view, onOpen }: { view: PlayerView; onOpen: (() => void) | 
   // uma carta inclinada mediria maior do que é.
   const card = top ? (
     <span aria-hidden={onOpen ? true : undefined} className="order-2 flex">
-      <Card card={top} size="mini" grave />
+      {/* A `key` remonta a carta quando o topo muda: a que chega escondida (o `snap` do momento) só começa apagada na montagem. */}
+      <Card key={top.id} card={top} size="mini" grave />
     </span>
   ) : (
     <span aria-hidden="true" className="order-2 h-(--mini-h) w-(--mini-w) rounded-[3px] border-[1.5px] border-dashed border-papel/50" />

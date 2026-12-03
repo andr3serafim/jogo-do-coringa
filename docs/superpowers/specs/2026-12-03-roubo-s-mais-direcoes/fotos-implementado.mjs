@@ -3,6 +3,9 @@
 // Bot com A♠ e Selvagem) e `roubo-s-mais-vitima` (golden sem-selvagens, passo 134: o Bot rouba o seu J♥). Em cada uma, o replay para antes
 // do passo e o "Próximo passo" toca a Lâmina (uma vez por foto); as fotos saem nos instantes de `FOTOS` (ms depois do clique), no PC e no celular. Pede o dev
 // server da web (`pnpm dev:web`). Uso: `node fotos-implementado.mjs`.
+//
+// O replay toca a linha do tempo como o treino, mas não mostra a sua mão: do lado de quem rouba, as cópias dos Ases saem do meio da área da
+// mão (por cima dos botões do replay). No treino, saem do lugar dos seus Ases.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire('D:/andr3/jogo-coringa/packages/web/package.json');
