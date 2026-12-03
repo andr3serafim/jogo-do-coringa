@@ -10,6 +10,7 @@ import { LOOK_DECK_LABEL, LOOK_LOCK_NOTE, LOOK_RACE_LABEL } from '../model/copy.
 import { Card } from './cards/Card.tsx';
 import { LooksProvider } from './cards/LooksProvider.tsx';
 import type { LooksValue } from './cards/looks-context.ts';
+import { BlockedSeal, useBlockedTip } from './tip/useBlockedTip.tsx';
 
 /** A amostra (§6): uma numérica baixa, uma alta e uma especial. */
 const SAMPLE: EngineCard[] = [
@@ -21,7 +22,47 @@ const SAMPLE: EngineCard[] = [
 // Na mesa (o menu da partida), cada opção é o carimbo de papel em relevo, e a marcada afunda em tinta (`.carimbo[data-marcada]`,
 // decisoes.md 2026-12-01 (14)), como as do Início (`.menu-opcao`).
 const OPTION =
-  'carimbo carimbo-papel flex min-h-11 flex-1 cursor-pointer items-center justify-center px-3 py-1.5 text-center font-bold has-[:focus-visible]:outline has-[:focus-visible]:outline-4 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ouro has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50';
+  'carimbo carimbo-papel relative flex min-h-11 flex-1 cursor-pointer items-center justify-center px-3 py-1.5 text-center font-bold has-[:focus-visible]:outline has-[:focus-visible]:outline-4 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ouro';
+
+interface OptionProps {
+  name: string;
+  value: string;
+  label: string;
+  checked: boolean;
+  /** Por que a opção está travada; null: livre. */
+  why: string | null;
+  onChange: () => void;
+  menu: boolean;
+}
+
+// A opção travada segue um rádio com disabled nativo (com aria-disabled, a seta entraria nele e trocaria a escolha): o toque cai no
+// rótulo, que explica no balão. No teclado e no leitor de tela, o caminho é a linha à vista.
+function Option({ name, value, label, checked, why, onChange, menu }: OptionProps) {
+  const { anchorRef, handlers, tip } = useBlockedTip<HTMLLabelElement>(why);
+  const locked = why !== null;
+  return (
+    <label
+      ref={anchorRef}
+      data-marcada={checked ? '' : undefined}
+      data-barrado={locked ? '' : undefined}
+      {...handlers}
+      className={menu ? 'menu-opcao' : OPTION}
+    >
+      <input
+        type="radio"
+        name={name}
+        value={value}
+        checked={checked}
+        disabled={locked}
+        onChange={onChange}
+        className={locked ? 'pointer-events-none sr-only' : 'sr-only'}
+      />
+      {label}
+      {locked ? <BlockedSeal /> : null}
+      {tip}
+    </label>
+  );
+}
 
 interface GroupProps<T extends string> {
   legend: string;
@@ -30,34 +71,29 @@ interface GroupProps<T extends string> {
   value: T;
   /** O id do texto que descreve o grupo (`aria-describedby`). */
   describedBy?: string;
-  disabled?: (id: T) => boolean;
+  /** Por que a opção está travada; sem isto, ou com null, ela é livre. */
+  why?: (id: T) => string | null;
   onChange: (id: T) => void;
   menu: boolean;
 }
 
-function Group<T extends string>({ legend, ids, labels, value, describedBy, disabled, onChange, menu }: GroupProps<T>) {
+function Group<T extends string>({ legend, ids, labels, value, describedBy, why, onChange, menu }: GroupProps<T>) {
   const name = useId();
   return (
     <fieldset aria-describedby={describedBy} className="flex flex-col gap-2 border-0 p-0">
       <legend className={menu ? 'menu-legenda' : 'mb-2 font-bold'}>{legend}</legend>
       <div className={menu ? 'menu-opcoes' : 'flex flex-wrap gap-2'}>
         {ids.map((id) => (
-          <label
+          <Option
             key={id}
-            data-marcada={value === id ? '' : undefined}
-            className={menu ? 'menu-opcao' : OPTION}
-          >
-            <input
-              type="radio"
-              name={name}
-              value={id}
-              checked={value === id}
-              disabled={disabled?.(id) ?? false}
-              onChange={() => onChange(id)}
-              className="sr-only"
-            />
-            {labels[id]}
-          </label>
+            name={name}
+            value={id}
+            label={labels[id]}
+            checked={value === id}
+            why={why?.(id) ?? null}
+            onChange={() => onChange(id)}
+            menu={menu}
+          />
         ))}
       </div>
     </fieldset>
@@ -96,7 +132,7 @@ export function LookChoice({ value, onChange, note, packs, skin }: LookChoicePro
         labels={RACE_LABEL}
         value={value.race}
         describedBy={locked ? lockNote : undefined}
-        disabled={(id) => locked && id !== 'bufao'}
+        why={(id) => (locked && id !== 'bufao' ? LOOK_LOCK_NOTE : null)}
         onChange={(id) => change({ race: id })}
         menu={menu}
       />

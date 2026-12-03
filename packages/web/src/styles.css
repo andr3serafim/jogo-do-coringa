@@ -1795,7 +1795,9 @@ span:has(> [data-total]) > span > svg {
     box-shadow: 0 0 0 6px var(--color-tinta);
   }
 
-  .carimbo[data-barrado] > :not([data-selo-barrado], .sr-only) {
+  /* O desenho: os filhos do botão; nas chaves travadas (o rótulo), só a caixa, e o texto segue legível. */
+  button.carimbo[data-barrado] > :not([data-selo-barrado], .sr-only),
+  label.carimbo[data-barrado] input:not(.sr-only) {
     filter: grayscale(1);
     opacity: 0.45;
   }

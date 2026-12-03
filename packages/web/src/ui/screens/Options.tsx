@@ -79,6 +79,7 @@ export function Options({ store }: { store: KeyValueStore }) {
           label={REDUCE_MOTION_LABEL}
           checked={reduceMotion || systemReduced}
           disabled={systemReduced}
+          why={REDUCE_MOTION_SYSTEM_HINT}
           hint={systemReduced ? REDUCE_MOTION_SYSTEM_HINT : undefined}
           onChange={(on) => {
             setReduceMotion(on);

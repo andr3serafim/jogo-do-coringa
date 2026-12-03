@@ -86,7 +86,8 @@ export function Modal({
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape') return;
+    // Já tratado antes de chegar aqui (a dica ou o balão aberto dentro do diálogo): o primeiro Esc fecha só o cartão.
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
     event.preventDefault();
     onClose();
   };

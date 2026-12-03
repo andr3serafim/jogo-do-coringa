@@ -1,4 +1,5 @@
-// Os pingos do carimbo (bloco D dos pontos do playtest, ponto 5; spec do playtest §6.1): quando o toque solta um carimbo ligado, umas
+// Os pingos do carimbo (bloco D dos pontos do playtest, ponto 5; spec do playtest §6.1): quando o toque solta um carimbo ligado (nem
+// desligado, nem barrado por regra), umas
 // gotas escorrem do pé dele. São da cor da face (a barra é de tinta: gota de tinta sobre tinta não se vê). Um ouvinte só, no invólucro da
 // barra (`Table.tsx`), serve todos os carimbos; as gotas moram no invólucro, e não no botão, porque a jogada pode tirar o botão da tela.
 // `position: fixed` (da classe): não entram na conta da rolagem. Só `transform` e `opacity`, uma vez, e somem. Com movimento reduzido a
@@ -21,7 +22,7 @@ export function stampInk(event: { target: EventTarget | null; currentTarget: Eve
   const from = event.target;
   if (!(host instanceof HTMLElement) || !(from instanceof Element)) return;
   const stamp = from.closest('.carimbo');
-  if (stamp === null || !host.contains(stamp) || stamp.matches(':disabled')) return;
+  if (stamp === null || !host.contains(stamp) || stamp.matches(':disabled, [data-barrado]')) return;
   const box = stamp.getBoundingClientRect();
   const face = faceOf(stamp);
   for (let i = 0; i < DROPS; i += 1) {

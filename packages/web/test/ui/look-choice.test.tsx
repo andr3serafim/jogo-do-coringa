@@ -82,6 +82,20 @@ describe('o seletor da aparência', () => {
     expect(screen.getByText(LOOK_LOCK_NOTE)).toBeInTheDocument();
   });
 
+  it('o toque no Egípcio travado abre o balão com o motivo; o rádio segue desligado', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    const label = race().getByRole('radio', { name: 'Egípcio' }).closest('label')!;
+    expect(label).toHaveAttribute('data-barrado');
+    await user.click(label);
+    expect(document.querySelector('[data-dica-marca][data-tipo="balao"]')).toHaveTextContent(LOOK_LOCK_NOTE);
+    expect(race().getByRole('radio', { name: 'Egípcio' })).toBeDisabled();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByText(LOOK_LOCK_NOTE, { selector: 'p' })).toBeInTheDocument();
+    expect(race().getByRole('radio', { name: 'Bufão' }).closest('label')).not.toHaveAttribute('data-barrado');
+  });
+
   it('fora do Cordel, o Egípcio liga e a linha some', () => {
     render(<Harness initial={{ deck: 'celestial', race: 'bufao' }} />);
     expect(race().getByRole('radio', { name: 'Egípcio' })).toBeEnabled();

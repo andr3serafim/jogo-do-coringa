@@ -49,3 +49,9 @@ export function cardBalloonText(card: SpecialCard, reason: NoPlayReason | null, 
       return noPlayReasonText(card, reason, opponent, buffLimit);
   }
 }
+
+/** Os outros apagados (spec §4): o Equipar sem nada posto e as pontas do replay. */
+export const NOTHING_TO_UNDO_TEXT = 'Nada para desfazer ainda.';
+export const NOTHING_TO_RESET_TEXT = 'Nada para recomeçar ainda.';
+export const REPLAY_AT_START_TEXT = 'Você está no início.';
+export const REPLAY_AT_END_TEXT = 'O replay chegou ao fim.';

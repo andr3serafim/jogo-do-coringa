@@ -285,13 +285,25 @@ describe('Equipar (spec §3.5; livre desde a E2 do sub-projeto 5)', () => {
     expect(acts(m)).toEqual([]);
   });
 
-  it('Desfazer e Recomeçar ficam desligados enquanto não há escolha', async () => {
+  it('sem escolha, Desfazer e Recomeçar ficam apagados e explicam; com escolha, voltam', async () => {
     const m = mount(EQUIP);
-    expect(inEquip().getByRole('button', { name: 'Desfazer' })).toBeDisabled();
-    expect(inEquip().getByRole('button', { name: 'Recomeçar' })).toBeDisabled();
+    for (const [name, why] of [
+      ['Desfazer', 'Nada para desfazer ainda.'],
+      ['Recomeçar', 'Nada para recomeçar ainda.'],
+    ] as const) {
+      const button = inEquip().getByRole('button', { name });
+      expect(button).toHaveAttribute('aria-disabled', 'true');
+      expect(button).toHaveAccessibleDescription(why);
+      await m.user.click(button);
+      expect(document.querySelector('[data-tipo="balao"]')).toHaveTextContent(why);
+      expect(m.session.snapshot().equipDraft).toEqual([]);
+    }
     await choose(m, 'Equipar ataque');
-    expect(inEquip().getByRole('button', { name: 'Desfazer' })).toBeEnabled();
-    expect(inEquip().getByRole('button', { name: 'Recomeçar' })).toBeEnabled();
+    for (const name of ['Desfazer', 'Recomeçar']) {
+      const button = inEquip().getByRole('button', { name });
+      expect(button).not.toHaveAttribute('aria-disabled');
+      expect(button).toBeEnabled();
+    }
   });
 
   it('com as fileiras cheias aparecem as três opções de troca, com a carta que sai', async () => {
