@@ -719,12 +719,14 @@
   outline-offset: 2px;
 }
 
-.menu-opcao:has(:disabled) {
-  color: color-mix(in oklab, var(--color-tinta) 45%, transparent);
-  border-color: color-mix(in oklab, var(--color-tinta) 40%, transparent);
+/* A opção e a chave travadas (spec 2026-12-02-botao-barrado-balao-design.md §7): o carimbo apagado, que explica ao toque. */
+.menu-opcao[data-barrado] {
+  position: relative;
+  background: #6f6a62;
+  color: var(--color-papel);
   box-shadow: none;
-  cursor: not-allowed;
-  background: repeating-linear-gradient(-45deg, #fbfaf6 0 5px, color-mix(in oklab, var(--color-tinta) 12%, transparent) 5px 7px);
+  cursor: help;
+  translate: 0 2px;
 }
 
 .menu-legenda {
@@ -858,9 +860,21 @@
   outline-offset: 2px;
 }
 
-.menu-chave:has(:disabled) {
-  cursor: not-allowed;
-  opacity: 0.65;
+.menu-chave[data-barrado] {
+  position: relative;
+  background: #6f6a62;
+  color: var(--color-papel);
+  cursor: help;
+  translate: 0 2px;
+}
+
+.menu-chave[data-barrado] .menu-chave-estado {
+  color: var(--color-papel);
+}
+
+.menu-chave[data-barrado] .menu-trilho-chave {
+  filter: grayscale(1);
+  opacity: 0.45;
 }
 
 /* PC: o emblema maior, também limitado pela altura que sobra. */

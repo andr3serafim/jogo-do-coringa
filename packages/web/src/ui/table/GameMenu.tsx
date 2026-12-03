@@ -198,6 +198,7 @@ export function GameMenu({
             label={REDUCE_MOTION_LABEL}
             checked={prefs.reduceMotion || systemReduced}
             disabled={systemReduced}
+            why={REDUCE_MOTION_SYSTEM_HINT}
             hint={systemReduced ? REDUCE_MOTION_SYSTEM_HINT : undefined}
             onChange={(reduceMotion) => onPrefs({ ...prefs, reduceMotion })}
           />

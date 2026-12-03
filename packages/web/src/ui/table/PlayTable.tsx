@@ -28,6 +28,7 @@ import { noPlayReason, stealPreview, type SpecialCard } from '@coringa/engine';
 import { DEFAULT_LOOK, type Deadline, type PlayerAction, type StateMessage } from '@coringa/protocol';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { navigate } from '../../app/router.ts';
+import { cardBalloonText } from '../../model/blocked-copy.ts';
 import { isRowZone, LOOK_ROOM_FIXED, noPlaysText, stealEffectText } from '../../model/copy.ts';
 import { playDropZones, resolvePlayDrop, type DropKey } from '../../model/drag.ts';
 import { rowKey } from '../../model/effects.ts';
@@ -50,6 +51,7 @@ import { GameMenu } from './GameMenu.tsx';
 import { GraveyardDialog, type GraveyardMode } from './GraveyardDialog.tsx';
 import { PC_QUERY } from './History.tsx';
 import { tableNames } from './labels.ts';
+import { currentTip, openTip } from './mark-tip.ts';
 import { OrderPanel } from './OrderPanel.tsx';
 import { ResurrectionPanel } from './ResurrectionPanel.tsx';
 import { Table, type TableHint } from './Table.tsx';
@@ -319,14 +321,24 @@ function PlayTableView({
     );
   };
 
-  // O balão do motivo (B2): vale na época em que a carta foi tocada, enquanto ela estiver na mão.
+  // As barradas por regra (a lista do motor): depois do passe e no fim, nenhuma, como as que jogam.
+  const barredCards = useMemo<ReadonlySet<string>>(
+    () => (phase === 'GAME_OVER' || passed ? NO_LIVE : new Set(plays.blockedByCard.keys())),
+    [phase, passed, plays],
+  );
+
+  // O balão do motivo (B2): vale na época em que a carta foi tocada, enquanto ela estiver na mão e sem jogada.
   const [explained, setExplained] = useState<{ epoch: number; cardId: string } | null>(null);
   const explainedCard =
-    explained !== null && explained.epoch === state.epoch ? (view.self.hand.find((c) => c.id === explained.cardId) ?? null) : null;
+    explained !== null && explained.epoch === state.epoch
+      ? (view.self.hand.find((c) => c.id === explained.cardId && !liveCards?.has(c.id)) ?? null)
+      : null;
+  const reason = explainedCard ? noPlayReason(view, explainedCard) : null;
   const handNote = explainedCard
     ? {
         cardId: explainedCard.id,
-        text: noPlaysText(explainedCard, noPlayReason(view, explainedCard), names.opponent, view.config.buffLimit),
+        text: noPlaysText(explainedCard, reason, names.opponent, view.config.buffLimit),
+        balloon: cardBalloonText(explainedCard, reason, names.opponent, view.config.buffLimit),
       }
     : null;
   const noteText = handNote?.text ?? null;
@@ -343,6 +355,11 @@ function PlayTableView({
 
   const selectCard = (id: string) => {
     if (locked || passed) return;
+    // A carta parada (nem joga, nem é barrada) não se escolhe: o toque explica, e a escolha de agora fica.
+    if (liveCards !== null && !liveCards.has(id) && !barredCards.has(id)) {
+      explainCard(id);
+      return;
+    }
     setPointedId(null);
     setSelection(cardId === id ? null : { epoch: state.epoch, cardId: id, playKey: null });
   };
@@ -400,8 +417,16 @@ function PlayTableView({
       return;
     }
     const step = hasTargets ? 'targets' : 'plays';
-    moveFocus(barRef.current?.querySelector<HTMLElement>(`[data-step="${step}"] button:not(:disabled)`) ?? null);
+    // O foco não para numa barrada (abriria a explicação sozinho): sem jogada que valha, vai ao Cancelar.
+    const bar = barRef.current;
+    const target = bar?.querySelector<HTMLElement>(`[data-step="${step}"] button:not(:disabled):not([aria-disabled])`);
+    moveFocus(target ?? bar?.querySelector<HTMLElement>('[data-cancelar]') ?? null);
   }, [cardId, playKey, hasTargets, tableOnly, moveFocus]);
+
+  // O `state` de uma época nova fecha a explicação de um botão barrado: o motivo pode já não ser o mesmo.
+  useEffect(() => {
+    if (currentTip()?.startsWith('barrado-')) openTip(null);
+  }, [state.epoch]);
 
   // Chegou a sua vez de jogar (época nova): o foco vai para o painel, sem roubar de quem digita ou de um diálogo. Na revanche
   // o `state` novo pode chegar antes de o painel de fim sair: quando ele sai (`showEnd`), a vez conta de novo.
@@ -579,12 +604,14 @@ function PlayTableView({
         remainingMs={remainingMs}
         locked={locked}
         liveCards={liveCards}
+        barredCards={barredCards}
         selectedCardId={cardId}
         targetIds={targetIds}
         tableTargets={tableTargets}
         onSelectCard={acting && !passed ? selectCard : undefined}
         onExplainCard={explaining ? explainCard : undefined}
-        handNote={explaining ? handNote : null}
+        handNote={!passed && phase !== 'GAME_OVER' ? handNote : null}
+        onCloseNote={() => setExplained(null)}
         onSelectTarget={hasTargets ? chooseTarget : undefined}
         handDrag={acting && !passed ? { zones: (id) => new Set(playDropZones(id, plays).keys()), onDrop: dropCard } : undefined}
         // O foco que a própria mesa move (incluindo o que ela devolve depois de um pulo) não apaga marca.

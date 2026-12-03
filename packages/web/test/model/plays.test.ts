@@ -528,3 +528,26 @@ describe('liveHandIds: as cartas da mão que jogam agora (bloco A do playtest, p
     expect(live({ phase: { kind: 'EQUIP' }, self: { hand: ['K', 'J', 'A'], pending: [5] } }).kinds).toEqual([]);
   });
 });
+
+describe('tablePlays: jogadas barradas por regra', () => {
+  it('o Selvagem com os Bônus cheios e o oponente no escudo: as sete barradas, nenhuma acesa, e a carta não joga', () => {
+    const { view, legal, plays } = setup({
+      self: { hand: ['WILD'], attackBuffs: ['J', 'J', 'J', 'J'], defenseBuffs: ['Q', 'Q', 'Q', 'Q'] },
+      opponent: { absoluteDefense: true, attackBuffs: ['J'], defenseBuffs: ['Q'], attackRow: [5], defenseRow: [6] },
+    });
+    const wild = handCard(view, 'WILD').id;
+    expect(plays.byCard.has(wild)).toBe(false);
+    const blocked = plays.blockedByCard.get(wild)!;
+    expect(blocked.map((p) => p.key).sort()).toEqual(['PLAY_J', 'PLAY_Q', 'SACRIFICE:J', 'SACRIFICE:Q', 'STEAL:ATK', 'STEAL:DEF', 'TRAP']);
+    expect(blocked.find((p) => p.key === 'PLAY_J')!.reason).toBe('BUFF_LIMIT');
+    expect(blocked.find((p) => p.key === 'TRAP')!.reason).toBe('TARGET_PROTECTED');
+    expect(liveHandIds(view, legal, plays).has(wild)).toBe(false);
+  });
+
+  it('a Devastação sob o escudo fica na lista barrada, uma por fileira com carta', () => {
+    const { plays } = setup({ self: { hand: ['K', 'A', 'J'] }, opponent: { absoluteDefense: true, attackRow: [5] } });
+    expect(plays.devastate).toEqual([]);
+    expect(plays.devastateBlocked).toHaveLength(1);
+    expect(plays.devastateBlocked[0]).toMatchObject({ type: 'DEVASTATE', row: 'ATK' });
+  });
+});

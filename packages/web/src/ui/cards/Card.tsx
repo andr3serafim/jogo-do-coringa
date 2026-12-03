@@ -53,6 +53,8 @@ export interface CardProps {
   draft?: boolean;
   /** Carta da mão sem jogada agora (bloco A dos pontos do playtest, ponto 2): o nome acessível termina em "sem jogada agora". */
   idle?: boolean;
+  /** Carta da mão sem jogada agora, barrada por uma regra: o nome acessível termina em "jogada barrada por regra". */
+  barred?: boolean;
   /** Texto do `title` (padrão: o papel e o efeito da carta). */
   hint?: string;
   /**
@@ -217,6 +219,7 @@ export function Card({
   grave = false,
   draft = false,
   idle = false,
+  barred = false,
   hint,
   animated = true,
   disabled = false,
@@ -265,6 +268,7 @@ export function Card({
   if (marked) name.push('novo');
   if (draft) name.push('rascunho');
   if (idle) name.push('sem jogada agora');
+  if (barred) name.push('jogada barrada por regra');
 
   const classes = [
     'relative box-border border-tinta p-0 text-tinta rounded-[3px_5px_4px_6px]',

@@ -14,6 +14,12 @@ export interface HandDrag {
   onDrop: (cardId: string, key: DropKey | null) => void;
 }
 
+export interface HandNote {
+  cardId: string;
+  text: string;
+  balloon: string;
+}
+
 export interface TableUi {
   /** Ids de carta com a marca "novo". */
   marked: ReadonlySet<string>;
@@ -32,6 +38,11 @@ export interface TableUi {
    * (a lista legal), não o `locked` das batidas. `null` não apaga nada (o replay, o fim da partida).
    */
   liveCards?: ReadonlySet<string> | null;
+  /**
+   * As cartas sem jogada agora mas com uma barrada por regra: nem em pé nem apagadas, e o toque as escolhe para a barra mostrar o motivo.
+   * Só vale com `liveCards`.
+   */
+  barredCards?: ReadonlySet<string>;
   selectedCardId: string | null;
   /** Ids das cartas pendentes do Equipar que já estão na fileira como rascunho (spec §3.5). */
   draftIds: ReadonlySet<string>;
@@ -41,8 +52,10 @@ export interface TableUi {
    * jogada agora (B2). Sem `onSelectCard`, é ele que faz da carta um botão.
    */
   onExplainCard?: (id: string) => void;
-  /** O motivo da última carta tocada fora da sua vez, no balão sobre a mão; `null` sem balão. */
-  handNote?: { cardId: string; text: string } | null;
+  /** O motivo da última carta sem jogada tocada: o longo para o leitor de tela (`text`), o curto no balão; `null` sem balão. */
+  handNote?: HandNote | null;
+  /** Fecha o balão da mão (toque fora, Esc, rolagem, redimensionar). */
+  onCloseNote?: () => void;
   onSelectTarget?: (id: string) => void;
   handDrag?: HandDrag;
   /** O jogador viu a carta ou a zona (`zone:<nome>`): a marca apaga. */

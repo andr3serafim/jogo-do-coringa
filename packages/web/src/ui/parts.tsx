@@ -7,6 +7,7 @@ import { navigate } from '../app/router.ts';
 import { SWITCH_OFF, SWITCH_ON } from '../model/copy.ts';
 import { useInMenu } from './menu/menu-theme.tsx';
 import { MenuScreen } from './menu/MenuScreen.tsx';
+import { BlockedSeal, useBlockedTip } from './tip/useBlockedTip.tsx';
 import { MenuField, MenuSwitch, MenuTitle, StampButton } from './menu/parts.tsx';
 
 /** A tela inteira fora da mesa: a do Folheto, no fundo do tema (rosa ou verde). */
@@ -158,17 +159,27 @@ export interface SwitchProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
   disabled?: boolean;
+  /** Por que a chave está travada: com `disabled`, o toque explica no balão. */
+  why?: string;
   hint?: ReactNode;
 }
 
 /** Uma chave: caixa nativa com `role="switch"`. O estado também vem escrito, e não só pela forma. */
-export function Switch({ label, checked, onChange, disabled = false, hint }: SwitchProps) {
+export function Switch({ label, checked, onChange, disabled = false, why, hint }: SwitchProps) {
   const inMenu = useInMenu();
   const labelId = useId();
   const hintId = useId();
-  if (inMenu) return <MenuSwitch label={label} checked={checked} onChange={onChange} disabled={disabled} hint={hint} />;
+  const reason = disabled ? (why ?? null) : null;
+  const { anchorRef, handlers, tip } = useBlockedTip<HTMLLabelElement>(reason);
+  if (inMenu)
+    return <MenuSwitch label={label} checked={checked} onChange={onChange} disabled={disabled} why={why} hint={hint} />;
   return (
-    <label className="carimbo carimbo-papel flex min-h-11 items-center justify-between gap-3 px-3 py-1.5 font-bold">
+    <label
+      ref={anchorRef}
+      data-barrado={reason === null ? undefined : ''}
+      {...handlers}
+      className="carimbo carimbo-papel relative flex min-h-11 items-center justify-between gap-3 px-3 py-1.5 font-bold"
+    >
       <span className="flex min-w-0 flex-col">
         <span id={labelId}>{label}</span>
         {hint ? (
@@ -189,9 +200,11 @@ export function Switch({ label, checked, onChange, disabled = false, hint }: Swi
           aria-labelledby={labelId}
           aria-describedby={hint ? hintId : undefined}
           onChange={(event) => onChange(event.target.checked)}
-          className="size-6 accent-tinta"
+          className={reason === null ? 'size-6 accent-tinta' : 'pointer-events-none size-6 accent-tinta'}
         />
       </span>
+      {reason === null ? null : <BlockedSeal />}
+      {tip}
     </label>
   );
 }

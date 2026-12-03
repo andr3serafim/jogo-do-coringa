@@ -60,9 +60,9 @@ const classes = (el: Element) => el.className.split(/\s+/);
 
 /**
  * O botão de jogada (decisoes.md 2026-11-28 (5)): o quadrado `carimbo-botao` só com a figura, sem texto à vista (o nome e o detalhe ficam em
- * `span` `sr-only` e na dica do mouse), e sem as classes que esticavam o retângulo antigo.
+ * `span` `sr-only` e na dica do mouse), e sem as classes que esticavam o retângulo antigo. O apagado (`titled` falso) não leva `title`.
  */
-function expectTile(el: Element, tone: string) {
+function expectTile(el: Element, tone: string, titled = true) {
   expect(classes(el)).toEqual(expect.arrayContaining(['carimbo', 'carimbo-grande', 'carimbo-botao', tone]));
   for (const stretched of ['flex-1', 'w-full', 'pc:w-auto', 'pc:min-w-[260px]', 'min-h-[68px]', 'min-h-11']) expect(classes(el)).not.toContain(stretched);
   expect(el.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
@@ -70,7 +70,7 @@ function expectTile(el: Element, tone: string) {
   expect(spans.length).toBeGreaterThan(0);
   // O desenho (`aria-hidden`, como a arte da jogada) não é texto; todo o resto só para o leitor de tela.
   for (const span of spans) if (!span.closest('[aria-hidden="true"]')) expect(span.className, `texto à vista: ${span.textContent}`).toContain('sr-only');
-  expect(el).toHaveAttribute('title');
+  expect(el.hasAttribute('title')).toBe(titled);
 }
 
 describe('carimbos: o Atacar', () => {
@@ -178,18 +178,19 @@ describe('carimbos: os outros', () => {
     for (const name of ['Desfazer', 'Recomeçar']) {
       const tile = inEquip().getByRole('button', { name });
       // O quadrado dos botões de jogada (decisoes.md 2026-11-30 (5), item 2): o lado vem do `carimbo-botao` (`--botao`); o nome no leitor
-      // de tela e na dica do mouse.
-      expectTile(tile, 'carimbo-papel');
+      // de tela e na dica do mouse. Sem nada posto ele é o apagado que explica: o cartão toma o lugar do `title`.
+      expectTile(tile, 'carimbo-papel', false);
       expect(classes(tile)).not.toContain('carimbo-botao-largo');
-      expect(tile).toHaveAttribute('title', name);
-      expect(tile).toBeDisabled();
+      expect(tile).toHaveAttribute('aria-disabled', 'true');
     }
     fireEvent.click(within(inEquip().getByRole('list', { name: 'Destinos' })).getAllByRole('button')[0]!);
     const confirm = inEquip().getByRole('button', { name: 'Confirmar' });
     // O quadrado de ouro com o visto, do mesmo tamanho de todos (decisoes.md 2026-11-28 (5)).
     expectTile(confirm, 'carimbo-ouro');
     expect(classes(confirm)).not.toContain('carimbo-destino');
-    expect(inEquip().getByRole('button', { name: 'Desfazer' })).toBeEnabled();
+    const undo = inEquip().getByRole('button', { name: 'Desfazer' });
+    expect(undo).not.toHaveAttribute('aria-disabled');
+    expect(undo).toHaveAttribute('title', 'Desfazer');
   });
 
   it('na escolha da ordem: "Atacar primeiro" é de ouro e "Atacar em segundo" é de papel', () => {

@@ -140,6 +140,8 @@ export interface ViewSpec {
   config?: ConfigOverrides;
   /** Quem tem a iniciativa (padrão: você). */
   initiative?: 'self' | 'opponent';
+  /** O J e a Q que quem está na vez já pôs nos Bônus neste turno (o limite de quem tem a iniciativa). */
+  turnBuffs?: { J?: boolean; Q?: boolean };
   /** Quem ataca primeiro na rodada (padrão: você). */
   firstToAttack?: 'self' | 'opponent';
   /** Rodada (padrão 10). */
@@ -224,6 +226,7 @@ export function scenarioAt(spec: ViewSpec = {}): { state: GameState; view: Playe
     : null;
   state.turnOrder = spec.firstToAttack === 'opponent' ? [other, me] : [me, other];
   state.turnIndex = 0;
+  state.turnBuffs = { J: spec.turnBuffs?.J ?? false, Q: spec.turnBuffs?.Q ?? false };
   state.graveyard = (spec.graveyard ?? []).map((c, i): Card =>
     typeof c === 'number' ? { id: `x-grave-${i}`, kind: 'NUM', value: c, suit: SUITS[i % SUITS.length]! } : c,
   );

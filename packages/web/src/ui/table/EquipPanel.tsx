@@ -36,6 +36,7 @@ import {
   RESET_LABEL,
   UNDO_LABEL,
 } from '../../model/copy.ts';
+import { NOTHING_TO_RESET_TEXT, NOTHING_TO_UNDO_TEXT } from '../../model/blocked-copy.ts';
 import { equipDropZones, type DropKey } from '../../model/drag.ts';
 import { draftBoard, nextDestinations, remainingCards, type EquipPick } from '../../model/equip.ts';
 import type { Notice, SessionSnapshot } from '../../model/session.ts';
@@ -342,7 +343,9 @@ function Choosing({ view, legal, draft, pending, notice, disabled, onChoose, onU
             tone="papel"
             icon={<UndoIcon className={MAIN_ICON} />}
             label={UNDO_LABEL}
-            disabled={disabled || draft.length === 0}
+            disabled={disabled}
+            blocked={draft.length === 0 ? NOTHING_TO_UNDO_TEXT : undefined}
+            blockedIn="descricao"
             onClick={onUndo}
           />
           {complete ? (
@@ -381,7 +384,9 @@ function Choosing({ view, legal, draft, pending, notice, disabled, onChoose, onU
             tone="papel"
             icon={<ResetIcon className={MAIN_ICON} />}
             label={RESET_LABEL}
-            disabled={disabled || draft.length === 0}
+            disabled={disabled}
+            blocked={draft.length === 0 ? NOTHING_TO_RESET_TEXT : undefined}
+            blockedIn="descricao"
             onClick={onReset}
           />
         </div>

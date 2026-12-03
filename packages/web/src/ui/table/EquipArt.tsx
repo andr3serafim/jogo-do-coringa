@@ -3,11 +3,10 @@
 // (`icons.tsx`). O motivo da jogada recusada abre ao tocar no disco, como as marcas do Coringa: o iPhone não mostra a dica do mouse.
 import type { Card } from '@coringa/engine';
 import { useRef } from 'react';
-import { createPortal } from 'react-dom';
 import { equipQuadText, NO_PENDING_TEXT, SENDING_TEXT } from '../../model/copy.ts';
 import { Suit, isRedSuit } from '../cards/Suit.tsx';
+import { TipCard } from '../tip/TipCard.tsx';
 import { ConfirmIcon, NoCardsIcon, RejectedIcon, WaitingIcon } from './icons.tsx';
-import { MarkTipCard } from './MarkFigure.tsx';
 import { ResurrectIcon } from './ResurrectIcon.tsx';
 import { useMarkTip } from './useMarkTip.ts';
 
@@ -68,7 +67,7 @@ export function SendingDots() {
  */
 export function RejectedNotice({ text }: { text: string }) {
   const button = useRef<HTMLButtonElement>(null);
-  const { open, handlers } = useMarkTip('recusa', button);
+  const { open, kind, handlers } = useMarkTip('recusa', button);
   return (
     <span className="flex items-center">
       <span role="status" className="sr-only">
@@ -84,7 +83,7 @@ export function RejectedNotice({ text }: { text: string }) {
         {...handlers}
       >
         <RejectedIcon className="size-7" />
-        {open ? createPortal(<MarkTipCard anchor={button} does={text} />, document.body) : null}
+        {open ? <TipCard anchor={button} kind={kind} text={text} /> : null}
       </button>
     </span>
   );

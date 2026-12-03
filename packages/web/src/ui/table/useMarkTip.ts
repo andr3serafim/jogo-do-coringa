@@ -1,7 +1,9 @@
-// O comportamento da dica das figuras da mesa (as marcas do Coringa, decisoes.md 2026-11-23 (8); o disco da jogada recusada no Equipar,
-// 2026-11-25 (6)): abre ao passar o mouse, ao focar pelo teclado e ao tocar; uma por vez (`mark-tip.ts`); fecha ao tocar fora, no Esc (que
-// ela marca, para não pular a cena nem abrir o menu), ao rolar o que contém a figura e ao redimensionar. Extraído da `MarkFigure`, sem mudar.
-import { useEffect, useRef, type FocusEvent, type PointerEvent, type RefObject } from 'react';
+// O comportamento da dica e do balão das figuras da mesa (as marcas do Coringa, decisoes.md 2026-11-23 (8); o disco da jogada recusada no
+// Equipar, 2026-11-25 (6); os botões barrados): a dica abre ao passar o mouse e ao focar pelo teclado; o balão, ao clicar, tocar ou
+// apertar Enter. Um por vez (`mark-tip.ts`); fecha ao tocar fora, no Esc (que ele marca, para não pular a cena nem abrir o menu), ao rolar
+// o que contém a figura e ao redimensionar (`useDismiss`).
+import { useEffect, useRef, useState, type FocusEvent, type PointerEvent, type RefObject } from 'react';
+import type { TipKind } from '../tip/TipCard.tsx';
 import { currentTip, openTip, useOpenTip } from './mark-tip.ts';
 
 export interface MarkTipHandlers {
@@ -13,15 +15,53 @@ export interface MarkTipHandlers {
   onClick: () => void;
 }
 
-/** A dica da figura `id`, presa ao botão `button`: se está aberta, e os tratadores que o botão leva. */
-export function useMarkTip(id: string, button: RefObject<HTMLElement | null>): { open: boolean; handlers: MarkTipHandlers } {
+/** Fecha o cartão aberto preso a `anchor`: toque fora, Esc (marcado), rolagem do que o contém e redimensionar. */
+export function useDismiss(open: boolean, anchor: RefObject<HTMLElement | null>, close: () => void): void {
+  const latest = useRef(close);
+  useEffect(() => {
+    latest.current = close;
+  });
+
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = () => latest.current();
+    const outside = (event: globalThis.PointerEvent) => {
+      if (!anchor.current?.contains(event.target as Node)) dismiss();
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      dismiss();
+    };
+    // Só o rolar que mexe a figura (a página, ou o campo que a contém) solta o cartão dela; o histórico, que desce sozinho a cada batida,
+    // não o fecha.
+    const scrolled = (event: Event) => {
+      const target = event.target;
+      if (target === document || (target instanceof Node && anchor.current !== null && target.contains(anchor.current))) dismiss();
+    };
+    // Na captura: o Esc chega aqui antes dos ouvintes da mesa (o pulo das batidas, o menu), que ignoram o evento já marcado.
+    document.addEventListener('pointerdown', outside, true);
+    document.addEventListener('keydown', escape, true);
+    document.addEventListener('scroll', scrolled, true);
+    window.addEventListener('resize', dismiss);
+    return () => {
+      document.removeEventListener('pointerdown', outside, true);
+      document.removeEventListener('keydown', escape, true);
+      document.removeEventListener('scroll', scrolled, true);
+      window.removeEventListener('resize', dismiss);
+    };
+  }, [open, anchor]);
+}
+
+/** O cartão da figura `id`, preso ao botão `button`: se está aberto, se é dica ou balão, e os tratadores que o botão leva. */
+export function useMarkTip(id: string, button: RefObject<HTMLElement | null>): { open: boolean; kind: TipKind; handlers: MarkTipHandlers } {
   const open = useOpenTip() === id;
-  /** Como a dica abriu: o mouse que passou a fecha ao sair; o toque e o foco, não. */
-  const how = useRef<'hover' | 'focus' | 'tap' | null>(null);
+  /** Como abriu: a dica do mouse fecha ao sair, a do foco ao perdê-lo; o toque abre o balão, que fica. */
+  const [how, setHow] = useState<'hover' | 'focus' | 'tap'>('tap');
   /** O foco que veio de um toque ou clique (o clique decide sozinho, e o foco não abre de novo). */
   const pressed = useRef(false);
 
-  // A figura que sai com a dica aberta a fecha.
+  // A figura que sai com o cartão aberto o fecha.
   useEffect(
     () => () => {
       if (currentTip() === id) openTip(null);
@@ -29,70 +69,40 @@ export function useMarkTip(id: string, button: RefObject<HTMLElement | null>): {
     [id],
   );
 
-  useEffect(() => {
-    if (!open) return;
-    const outside = (event: globalThis.PointerEvent) => {
-      if (!button.current?.contains(event.target as Node)) openTip(null);
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      openTip(null);
-    };
-    const close = () => openTip(null);
-    // Só o rolar que mexe a figura (a página, ou o campo que a contém) solta a dica dela; o histórico, que desce sozinho a cada batida,
-    // não a fecha.
-    const scrolled = (event: Event) => {
-      const target = event.target;
-      if (target === document || (target instanceof Node && button.current !== null && target.contains(button.current))) openTip(null);
-    };
-    // Na captura: o Esc chega aqui antes dos ouvintes da mesa (o pulo das batidas, o menu), que ignoram o evento já marcado.
-    document.addEventListener('pointerdown', outside, true);
-    document.addEventListener('keydown', escape, true);
-    document.addEventListener('scroll', scrolled, true);
-    window.addEventListener('resize', close);
-    return () => {
-      document.removeEventListener('pointerdown', outside, true);
-      document.removeEventListener('keydown', escape, true);
-      document.removeEventListener('scroll', scrolled, true);
-      window.removeEventListener('resize', close);
-    };
-  }, [open, button]);
+  useDismiss(open, button, () => openTip(null));
 
   const handlers: MarkTipHandlers = {
     onPointerEnter: (event) => {
-      if (event.pointerType !== 'mouse') return;
-      how.current = 'hover';
+      // O mouse que volta ao que já está aberto não rebaixa o balão a dica.
+      if (event.pointerType !== 'mouse' || currentTip() === id) return;
+      setHow('hover');
       openTip(id);
     },
     onPointerLeave: (event) => {
-      if (event.pointerType === 'mouse' && how.current === 'hover' && currentTip() === id) openTip(null);
+      if (event.pointerType === 'mouse' && how === 'hover' && currentTip() === id) openTip(null);
     },
     onPointerDown: () => {
       pressed.current = true;
     },
     onFocus: () => {
-      if (!pressed.current) {
-        how.current = 'focus';
+      if (!pressed.current && currentTip() !== id) {
+        setHow('focus');
         openTip(id);
       }
       pressed.current = false;
     },
     onBlur: () => {
-      if (how.current === 'focus' && currentTip() === id) openTip(null);
+      if (how === 'focus' && currentTip() === id) openTip(null);
     },
     onClick: () => {
-      // A dica que o mouse abriu fica no clique (agora presa); senão, o toque alterna.
-      if (open && how.current === 'hover') {
-        how.current = 'tap';
+      // A dica (do mouse ou do foco) vira balão; o balão aberto fecha; fechado, abre o balão.
+      if (open && how === 'tap') {
+        openTip(null);
         return;
       }
-      if (open) openTip(null);
-      else {
-        how.current = 'tap';
-        openTip(id);
-      }
+      setHow('tap');
+      openTip(id);
     },
   };
-  return { open, handlers };
+  return { open, kind: how === 'tap' ? 'balao' : 'dica', handlers };
 }

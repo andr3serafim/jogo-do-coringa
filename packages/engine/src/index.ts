@@ -7,6 +7,8 @@ export { applyAction } from './apply-action.ts';
 export { viewEvents, viewFor } from './view.ts';
 export { legalActions, nextEquipDestinations } from './legal-actions.ts';
 export { noPlayReason, type NoPlayReason } from './no-play.ts';
+export { buffBlock, type BuffBlock } from './buff-block.ts';
+export { blockedActions, type BlockedAction, type BlockReason } from './blocked-actions.ts';
 export { actingPlayers } from './acting.ts';
 export {
   attackBase,

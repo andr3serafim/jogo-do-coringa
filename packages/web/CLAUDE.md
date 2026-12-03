@@ -25,6 +25,7 @@
 ## Interface
 
 - Botão de jogada novo: `TileButton`, quadrado só com figura (o principal da fase usa `wide`). Nome e detalhe ficam `sr-only` ligados por `aria-labelledby` (testes acham o botão por eles) e no `title`.
+- Botão apagado por regra (não por trava curta) explica: `TileButton blocked`, ou `useBlockedTip` + `BlockedSeal` + `data-barrado`, sem `title`. O `disabled` nativo é a trava curta (envio, batida, reconexão) e ganha quando as duas valem; rádio ou chave travada segue `disabled` e quem explica é o `label`. Dica e balão são sempre o `TipCard`. A carta da mão tem três estados (joga, barrada por regra, cadeado); o foco automático usa `button:not(:disabled):not([aria-disabled])`.
 - Cor da face: vermelho só no Atacar, tinta nas especiais, ouro no Confirmar e na escolha principal, papel no resto.
 - Texto à vista na mesa só para erro (jogada recusada) ou algo automático (passe); o resto é arte + `sr-only`.
 - O `Stage` engole o clique que termina uma batida; `data-sem-pulo` é a exceção, nunca na barra de jogadas nem na mão.

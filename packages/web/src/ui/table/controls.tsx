@@ -4,6 +4,7 @@
 // são quadrados só com a figura, todos do mesmo tamanho (`TileButton`, decisoes.md 2026-11-28 (5)). Alvo de toque ≥ 44 px (spec §3.2).
 import { useId, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import type { Notice } from '../../model/session.ts';
+import { BlockedSeal, useBlockedTip } from '../tip/useBlockedTip.tsx';
 
 const OFF = 'disabled:cursor-wait disabled:opacity-60';
 
@@ -12,6 +13,9 @@ const OFF = 'disabled:cursor-wait disabled:opacity-60';
  * linha. A cor da face é o que distingue os botões: vermelho (Atacar), tinta (as jogadas especiais), ouro (Confirmar e a escolha principal) e
  * papel (o resto). O texto não aparece: o nome (e o detalhe, se houver: a prévia do Atacar, o que sai da mão) fica em `span` `sr-only`, que dão
  * o nome acessível pelo `aria-labelledby` (WCAG 2.5.3: o nome é o mesmo de quando o texto era visível), e na dica do mouse (`title`).
+ *
+ * Barrado por regra (`blocked`, o motivo), ele continua tocável, mas não manda nada: apagado, com o selo do cadeado, diz o motivo no nome
+ * (ou na descrição) e abre a dica ou o balão. A trava curta (`disabled`: batidas, envio, reconexão, prazo) vale por cima.
  */
 const TILE = `carimbo carimbo-grande carimbo-botao ${OFF}`;
 const TILE_TONE = { ataque: 'carimbo-atacar', especial: 'carimbo-tinta', ouro: 'carimbo-ouro', papel: 'carimbo-papel' } as const;
@@ -27,6 +31,8 @@ export function TileButton({
   detail,
   wide = false,
   className = '',
+  blocked,
+  blockedIn = 'nome',
   ...rest
 }: Omit<ComponentPropsWithoutRef<'button'>, 'children' | 'title'> & {
   tone: TileTone;
@@ -35,16 +41,35 @@ export function TileButton({
   detail?: string;
   /** O botão principal da fase: a mesma altura, a largura do vão dos dois destinos do Equipar (decisoes.md 2026-11-28 (6)). */
   wide?: boolean;
+  /** O motivo por que uma regra barra o botão agora. */
+  blocked?: string;
+  /** Onde o motivo entra: no fim do nome (as jogadas) ou na descrição (o nome do botão fica o de sempre). */
+  blockedIn?: 'nome' | 'descricao';
 }) {
   const labelId = useId();
   const detailId = useId();
+  const reasonId = useId();
+  const refusal = blocked !== undefined && !rest.disabled ? blocked : null;
+  const { anchorRef, open, handlers, tip } = useBlockedTip<HTMLButtonElement>(refusal);
+  const named = [labelId, detail ? detailId : null, refusal && blockedIn === 'nome' ? reasonId : null];
+  const described = [rest['aria-describedby'], refusal && blockedIn === 'descricao' ? reasonId : null];
+  // Barrado, os tratadores são os da explicação: o `onClick` de fora não corre.
+  const barred: ComponentPropsWithoutRef<'button'> | null = handlers && {
+    ...handlers,
+    'aria-disabled': true,
+    'aria-expanded': open,
+  };
   return (
     <button
       type="button"
-      aria-labelledby={detail ? `${labelId} ${detailId}` : labelId}
-      title={detail ? `${label} ${detail}` : label}
-      className={`${TILE} ${TILE_TONE[tone]} ${wide ? 'carimbo-botao-largo' : ''} ${className}`}
+      aria-labelledby={named.filter(Boolean).join(' ')}
+      title={refusal ? undefined : detail ? `${label} ${detail}` : label}
+      className={`${TILE} ${TILE_TONE[tone]} ${wide ? 'carimbo-botao-largo' : ''} ${refusal ? 'relative' : ''} ${className}`}
       {...rest}
+      {...barred}
+      ref={anchorRef}
+      data-barrado={refusal ? '' : undefined}
+      aria-describedby={described.filter(Boolean).join(' ') || undefined}
     >
       {icon}
       <span id={labelId} className="sr-only">
@@ -58,6 +83,16 @@ export function TileButton({
           </span>
         </>
       ) : null}
+      {refusal ? (
+        <>
+          {' '}
+          <span id={reasonId} className="sr-only">
+            {refusal}
+          </span>
+          <BlockedSeal />
+        </>
+      ) : null}
+      {tip}
     </button>
   );
 }

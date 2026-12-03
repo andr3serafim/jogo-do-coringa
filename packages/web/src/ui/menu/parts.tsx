@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { navigate } from '../../app/router.ts';
 import { HOME_LABEL, SWITCH_OFF, SWITCH_ON } from '../../model/copy.ts';
+import { BlockedSeal, useBlockedTip } from '../tip/useBlockedTip.tsx';
 import { MiniCard, type MiniCardKind } from './MiniCard.tsx';
 
 /** O clique simples num link do site navega pelo roteador; com Ctrl, Cmd, Shift ou outro botão, fica com o navegador. */
@@ -156,16 +157,20 @@ export interface MenuSwitchProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
   disabled?: boolean;
+  /** Por que a chave está travada: com `disabled`, o toque explica no balão. */
+  why?: string;
   hint?: ReactNode;
   icon?: ReactNode;
 }
 
 /** A chave (a mesma API do `Switch`): caixa nativa com `role="switch"`, o estado também escrito. */
-export function MenuSwitch({ label, checked, onChange, disabled = false, hint, icon }: MenuSwitchProps) {
+export function MenuSwitch({ label, checked, onChange, disabled = false, why, hint, icon }: MenuSwitchProps) {
   const labelId = useId();
   const hintId = useId();
+  const reason = disabled ? (why ?? null) : null;
+  const { anchorRef, handlers, tip } = useBlockedTip<HTMLLabelElement>(reason);
   return (
-    <label className="menu-chave">
+    <label ref={anchorRef} data-barrado={reason === null ? undefined : ''} {...handlers} className="menu-chave">
       <span className="flex min-w-0 items-center gap-2.5">
         {icon}
         <span className="menu-chave-texto">
@@ -189,10 +194,12 @@ export function MenuSwitch({ label, checked, onChange, disabled = false, hint, i
           aria-labelledby={labelId}
           aria-describedby={hint ? hintId : undefined}
           onChange={(event) => onChange(event.target.checked)}
-          className="sr-only"
+          className={reason === null ? 'sr-only' : 'pointer-events-none sr-only'}
         />
         <span aria-hidden="true" className="menu-trilho-chave" />
       </span>
+      {reason === null ? null : <BlockedSeal />}
+      {tip}
     </label>
   );
 }

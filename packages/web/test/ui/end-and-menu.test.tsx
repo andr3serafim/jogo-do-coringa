@@ -784,6 +784,28 @@ describe('menu da partida', () => {
       expect(reduce()).toHaveAccessibleDescription('Ligada porque o seu sistema pede menos movimento.');
     });
 
+    it('a chave travada abre o balão dentro do menu; o Esc fecha só o balão, e o segundo fecha o menu', async () => {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: true,
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }));
+      const m = mount({ status: 'PLAYING' });
+      await m.user.click(menuButton());
+      await m.user.click(reduce().closest('label')!);
+      const balloon = () => document.querySelector('[data-dica-marca][data-tipo="balao"]');
+      expect(balloon()).toHaveTextContent('Ligada porque o seu sistema pede menos movimento.');
+      expect(balloon()!.closest('dialog')).toBe(menuDialog());
+      expect(reduce()).toBeDisabled();
+      within(menuDialog()).getByRole('button', { name: 'Fechar' }).focus();
+      await m.user.keyboard('{Escape}');
+      expect(balloon()).toBeNull();
+      expect(menuDialog()).toBeInTheDocument();
+      await m.user.keyboard('{Escape}');
+      expect(screen.queryByRole('dialog', { name: 'Menu da partida' })).not.toBeInTheDocument();
+    });
+
     it('sem armazenamento (treino sem store), a preferência vale só na sessão', async () => {
       const m = mount({ status: 'PLAYING', props: { store: undefined } });
       await m.user.click(menuButton());

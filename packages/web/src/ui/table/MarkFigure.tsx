@@ -2,12 +2,11 @@
 // da placa com o nome e a linha, o medalhão (36 px; 44 px no PC) com a figura e os gestos lentos de antes (a cruz da cura que bate, a alma
 // da Ressurreição; o selo com o número). Ele é um botão: o nome acessível diz o nome e o que a marca faz ("Cura passiva: a sua Defesa que
 // cai vira vida"; na Ressurreição, o número visível do selo vai no nome, WCAG 2.5.3). A dica (o mesmo texto, num cartão de papel com
-// contorno de tinta e sombra dura) abre ao passar o mouse, ao focar pelo teclado e ao tocar; uma por vez (`mark-tip.ts`); fecha ao tocar
-// fora, no Esc (que ela marca, para não pular a cena nem abrir o menu), ao rolar e ao redimensionar. Ela desenha no `body`, presa à tela
-// (os campos rolam por dentro e cortariam uma dica presa a eles), e fica escondida do leitor de tela: o nome do botão já diz tudo.
-import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { createPortal } from 'react-dom';
+// contorno de tinta e sombra dura) abre ao passar o mouse e ao focar pelo teclado, e vira balão ao clicar ou tocar (`useMarkTip`,
+// `ui/tip/TipCard.tsx`); uma por vez (`mark-tip.ts`). Fica escondida do leitor de tela: o nome do botão já diz tudo.
+import { useRef, type ReactNode } from 'react';
 import { useAnim } from '../anim/context.ts';
+import { TipCard } from '../tip/TipCard.tsx';
 import { useMarkTip } from './useMarkTip.ts';
 
 export type MarkKind = 'cura' | 'res' | 'defesa' | 'ataque' | 'reflect';
@@ -41,7 +40,7 @@ export interface MarkFigureProps {
 export function MarkFigure({ kind, id, name, does, icon, count }: MarkFigureProps) {
   const { reduced } = useAnim();
   const button = useRef<HTMLButtonElement>(null);
-  const { open, handlers } = useMarkTip(id, button);
+  const { open, kind: tip, handlers } = useMarkTip(id, button);
 
   return (
     <button
@@ -73,40 +72,7 @@ export function MarkFigure({ kind, id, name, does, icon, count }: MarkFigureProp
           {count}
         </span>
       ) : null}
-      {open ? createPortal(<MarkTipCard anchor={button} name={name} does={does} />, document.body) : null}
+      {open ? <TipCard anchor={button} kind={tip} name={name} text={does} /> : null}
     </button>
-  );
-}
-
-/** A distância da dica à figura e à borda da tela. */
-const GAP = 8;
-
-/**
- * O cartão da dica, preso à tela pela caixa da figura: embaixo dela, ou em cima perto do pé da tela, sem sair pelos lados. Sem `name`, só a
- * linha (o motivo da jogada recusada no Equipar).
- */
-export function MarkTipCard({ anchor, name, does }: { anchor: RefObject<HTMLElement | null>; name?: string; does: string }) {
-  const card = useRef<HTMLDivElement>(null);
-  const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
-  useLayoutEffect(() => {
-    const at = anchor.current?.getBoundingClientRect();
-    const size = card.current?.getBoundingClientRect();
-    if (!at || !size) return;
-    const below = at.bottom + GAP;
-    const top = below + size.height > window.innerHeight - GAP ? Math.max(GAP, at.top - GAP - size.height) : below;
-    const left = Math.min(Math.max(GAP, at.left + at.width / 2 - size.width / 2), Math.max(GAP, window.innerWidth - GAP - size.width));
-    setPlace({ left, top });
-  }, [anchor]);
-  return (
-    <div
-      ref={card}
-      data-dica-marca=""
-      aria-hidden="true"
-      className="marca-dica pointer-events-none fixed z-50 w-max max-w-[15rem] border-2 border-tinta bg-papel px-2.5 py-1.5 text-tinta shadow-[3px_3px_0_var(--color-tinta)]"
-      style={place ? { left: place.left, top: place.top } : { left: 0, top: 0, visibility: 'hidden' }}
-    >
-      {name ? <span className="block text-xs font-bold uppercase tracking-[0.04em]">{name}</span> : null}
-      <span className={`${name ? 'mt-0.5 ' : ''}block font-texto text-xs leading-snug`}>{does}</span>
-    </div>
   );
 }

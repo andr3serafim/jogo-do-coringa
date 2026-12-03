@@ -7,12 +7,12 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
-  RESURRECT_ALL_PROTECTED_TEXT,
   resurrectProtectedText,
   resurrectReplaceDetail,
   resurrectTotalText,
   RESURRECTION_WINDOW_TEXT,
 } from '../../src/model/resurrection-copy.ts';
+import { RESURRECT_BOTH_PROTECTED_TEXT } from '../../src/model/blocked-copy.ts';
 import { Session } from '../../src/model/session.ts';
 import { DEFAULT_PREFS } from '../../src/model/storage.ts';
 import { PlayTable } from '../../src/ui/table/PlayTable.tsx';
@@ -108,13 +108,14 @@ describe('a janela da Ressurreição (ponto 16)', () => {
     expect(await seriousViolations(container)).toEqual([]);
   });
 
-  it('na fase principal, com as duas últimas da quadra, Ressuscitar abre o cemitério e diz por quê', async () => {
+  it('na fase principal, com as duas últimas da quadra, Ressuscitar fica apagado e o balão diz por quê', async () => {
     const m = mount({
       round: 5,
       self: { attackRow: [2, 3, 4, 7, 7, 7, 7], defenseRow: [2, 3, 9, 9, 9, 6, 9], resurrections: [{ row: 'ATK', value: 7 }] },
       graveyard: [10],
     });
     await m.user.click(screen.getByRole('button', { name: /Ressuscitar/ }));
-    expect(within(screen.getByRole('dialog')).getByText(RESURRECT_ALL_PROTECTED_TEXT)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.querySelector('[data-tipo="balao"]')).toHaveTextContent(RESURRECT_BOTH_PROTECTED_TEXT);
   });
 });

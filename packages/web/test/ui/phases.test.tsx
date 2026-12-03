@@ -285,13 +285,38 @@ describe('Equipar (spec §3.5; livre desde a E2 do sub-projeto 5)', () => {
     expect(acts(m)).toEqual([]);
   });
 
-  it('Desfazer e Recomeçar ficam desligados enquanto não há escolha', async () => {
+  it('com os controles travados, Desfazer e Recomeçar sem escolha ficam só desligados: sem selo e sem cartão', async () => {
     const m = mount(EQUIP);
-    expect(inEquip().getByRole('button', { name: 'Desfazer' })).toBeDisabled();
-    expect(inEquip().getByRole('button', { name: 'Recomeçar' })).toBeDisabled();
+    act(() => m.connection.emitClosed(1006, false));
+    for (const name of ['Desfazer', 'Recomeçar']) {
+      const button = inEquip().getByRole('button', { name });
+      expect(button).toBeDisabled();
+      expect(button).not.toHaveAttribute('data-barrado');
+      expect(button.querySelector('[data-selo-barrado]')).toBeNull();
+      await m.user.click(button);
+      expect(document.querySelector('[data-dica-marca]')).toBeNull();
+    }
+  });
+
+  it('sem escolha, Desfazer e Recomeçar ficam apagados e explicam; com escolha, voltam', async () => {
+    const m = mount(EQUIP);
+    for (const [name, why] of [
+      ['Desfazer', 'Nada para desfazer ainda.'],
+      ['Recomeçar', 'Nada para recomeçar ainda.'],
+    ] as const) {
+      const button = inEquip().getByRole('button', { name });
+      expect(button).toHaveAttribute('aria-disabled', 'true');
+      expect(button).toHaveAccessibleDescription(why);
+      await m.user.click(button);
+      expect(document.querySelector('[data-tipo="balao"]')).toHaveTextContent(why);
+      expect(m.session.snapshot().equipDraft).toEqual([]);
+    }
     await choose(m, 'Equipar ataque');
-    expect(inEquip().getByRole('button', { name: 'Desfazer' })).toBeEnabled();
-    expect(inEquip().getByRole('button', { name: 'Recomeçar' })).toBeEnabled();
+    for (const name of ['Desfazer', 'Recomeçar']) {
+      const button = inEquip().getByRole('button', { name });
+      expect(button).not.toHaveAttribute('aria-disabled');
+      expect(button).toBeEnabled();
+    }
   });
 
   it('com as fileiras cheias aparecem as três opções de troca, com a carta que sai', async () => {
@@ -632,7 +657,10 @@ describe('janela de reação (spec §3.7)', () => {
     const m = mount(REACTION, { state: withClock });
     const king = handList().getAllByRole('button').find((el) => /^K, Guarda/.test(el.getAttribute('aria-label') ?? ''))!;
     await m.user.click(king);
-    expect(inBar().getByText(/: na janela de reação só o A \(ou o Selvagem como A\) responde$/)).toBeInTheDocument();
+    // A carta parada não é escolhida: o texto longo vai ao leitor de tela, o curto ao balão.
+    expect(document.querySelector('[data-motivo]')).toHaveTextContent(/: na janela de reação só o A \(ou o Selvagem como A\) responde$/);
+    expect(document.querySelector('[data-tipo="balao"]')).toHaveTextContent('Na reação, só o A responde.');
+    expect(king).not.toHaveAttribute('aria-pressed');
   });
 
   it('o relógio da reação é grande, e é um só', () => {

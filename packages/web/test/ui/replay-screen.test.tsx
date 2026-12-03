@@ -2,7 +2,7 @@
 // batidas, o aviso de versão, a parada no passo que o motor recusa e os casos sem partida ou sem replay. A partida de teste é uma
 // de verdade (greedy × greedy, semente fixa); a cena de Ataque Absoluto em passos seguidos vem de uma trilha montada à mão.
 import { makeConfig, RULES_VERSION, type PlayerId } from '@coringa/engine';
-import { act, cleanup as unmountAll, render, screen, within } from '@testing-library/react';
+import { act, cleanup as unmountAll, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { urls as bestiarioUrls } from '../../src/looks/bestiario/index.ts';
@@ -136,6 +136,36 @@ describe('a partida de teste', () => {
     expect(beatMs(3)).toBe(0);
     expect(beatMs(7)).toBeGreaterThan(0);
     expect(TRACK.frames[12]!.history.lines.length).toBeGreaterThan(TRACK.frames[3]!.history.lines.length);
+  });
+});
+
+const balloon = () => document.querySelector('[data-dica-marca][data-tipo="balao"]');
+
+describe('<ReplayScreen />: os botões apagados nas pontas explicam', () => {
+  it('no começo, Início e Anterior dizem que é o início; o foco fica no botão', async () => {
+    const m = open();
+    for (const name of ['Início', 'Passo anterior']) {
+      const button = control(name);
+      expect(isOff(button)).toBe(true);
+      expect(button).toHaveAccessibleDescription('Você está no início.');
+      await m.user.click(button);
+      expect(balloon()).toHaveTextContent('Você está no início.');
+      expect(button).toHaveFocus();
+      expect(counter()).toBe(`Passo 0 de ${TOTAL}`);
+    }
+  });
+
+  it('no fim, Próximo e Tocar dizem que acabou; saindo da ponta, o cartão some', async () => {
+    const m = open();
+    await walk(m.user, TOTAL);
+    await m.user.click(next());
+    expect(balloon()).toHaveTextContent('O replay chegou ao fim.');
+    expect(next()).toHaveFocus();
+    await m.user.click(control('Tocar'));
+    expect(balloon()).toHaveTextContent('O replay chegou ao fim.');
+    // Sai da ponta sem tocar fora (o seletor de rodada).
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: String(TRACK.rounds[0]!.round) } });
+    expect(balloon()).toBeNull();
   });
 });
 

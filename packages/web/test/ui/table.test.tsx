@@ -492,6 +492,19 @@ describe('mesa: a mão que diz o que joga agora (bloco A do playtest, ponto 2)',
     }
   });
 
+  it('a barrada por regra fica de cor cheia e parada: sem cadeado, sem fio, e o nome diz', () => {
+    const { view } = scenarioAt(DRAFT);
+    const [first] = view.self.hand;
+    mount(DRAFT, { props: { liveCards: new Set(), barredCards: new Set([first!.id]), onSelectCard: vi.fn() } });
+    const [barred, ...idle] = handItems();
+    expect(barred).toHaveAttribute('data-barrada');
+    for (const mark of ['data-joga', 'data-respira', 'data-sem-jogada']) expect(barred).not.toHaveAttribute(mark);
+    expect(barred!.querySelector('[data-arte="cadeado"]')).toBeNull();
+    expect(barred!.querySelector('button')!.getAttribute('aria-label')).toMatch(/, jogada barrada por regra$/);
+    expect(barred!.querySelector('button')).not.toHaveClass('cursor-grab');
+    for (const li of idle) expect(li).not.toHaveAttribute('data-barrada');
+  });
+
   it('sem `liveCards` (o replay, o fim da partida), nenhuma marca', () => {
     mount(DRAFT);
     for (const li of handItems()) {
