@@ -25,25 +25,26 @@ const superSteal = (player: 'p1' | 'p2', as: 'J' | 'Q' = 'J'): GameEvent => ({
 const TURN: GameEvent = { type: 'TurnStarted', player: 'p1' };
 
 describe('as fases da Lâmina', () => {
-  it('somam o tempo do protocolo: 2,4 s (D11, 2ª rodada: o golpe acelerado, 0,25 s)', () => {
-    const { riseMs, fuseMs, strikeMs, travelMs, landMs } = SUPER_STEAL_MOTION;
+  it('somam o tempo do protocolo: 2,4 s (D11, 3ª rodada: o Carrossel)', () => {
+    const { riseMs, fuseMs, strikeMs, landMs, spinMs, apartMs, collideMs, holdMs, travelMs } = SUPER_STEAL_MOTION;
     expect(riseMs + fuseMs + strikeMs + landMs).toBe(SUPER_STEAL_MS);
     expect(SUPER_STEAL_MS).toBe(2_400);
-    expect({ fuseMs, strikeMs, travelMs }).toEqual({ fuseMs: 800, strikeMs: 250, travelMs: 800 });
+    // Subir não tão lento; girar 2× muito rápido; afastar não tão rápido; colidir rápido; a pausa do selo; o arco; a viagem.
+    expect({ riseMs, spinMs, apartMs, collideMs, holdMs, strikeMs, travelMs }).toEqual({
+      riseMs: 420,
+      spinMs: 360,
+      apartMs: 280,
+      collideMs: 110,
+      holdMs: 120,
+      strikeMs: 250,
+      travelMs: 800,
+    });
+    expect(fuseMs).toBe(spinMs + apartMs + collideMs + holdMs);
   });
 
-  it('a subida acaba no estalo do sopro da carta, e a viagem da carta roubada acaba antes do fim, com a folga de 40 ms', () => {
-    const { riseMs, fuseMs, strikeMs, travelMs } = SUPER_STEAL_MOTION;
-    expect(riseMs).toBe(TABLE_MOTION.recoilMs + TABLE_MOTION.landAfterMs);
-    const impactAt = riseMs + fuseMs + strikeMs;
-    expect(SUPER_STEAL_AT).toEqual({
-      fuseAt: riseMs,
-      lockAt: riseMs + Math.round(fuseMs * 0.68),
-      strikeAt: riseMs + fuseMs,
-      impactAt,
-      arriveAt: impactAt + travelMs,
-    });
-    expect(SUPER_STEAL_MS - SUPER_STEAL_AT.arriveAt).toBe(40);
+  it('os instantes: o giro, o afastar, a colisão (o encaixe), o golpe e a chegada, com a folga de 60 ms no fim', () => {
+    expect(SUPER_STEAL_AT).toEqual({ fuseAt: 420, apartAt: 780, collideAt: 1_060, lockAt: 1_170, strikeAt: 1_290, impactAt: 1_540, arriveAt: 2_340 });
+    expect(SUPER_STEAL_MS - SUPER_STEAL_AT.arriveAt).toBe(60);
   });
 
   it('o som: a fusão desliza até o encaixe (o clarão), e o pouso bate quando a carta roubada chega', () => {

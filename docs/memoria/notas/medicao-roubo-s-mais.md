@@ -51,11 +51,24 @@ tremor das cenas nos campos (`shakeFrames`, 6 px morrendo em 300 ms) e um raio p
 **[I]** Na mesma faixa das anteriores; o pico de partículas cai de 5–6 para 3 (sem os ecos do rastro). O pior intervalo de 183 ms segue o
 padrão da chegada, como nas outras: é o quadro da montagem da camada, não do golpe.
 
+## 4ª versão (D11, 3ª rodada: o Carrossel, 2 400 ms)
+
+O autor reprovou a fusão lenta; das 3 direções do giro (protótipo `prototipo-fusao.html`), escolheu o Carrossel. Os Ases dão 2 voltas
+em 48 quadros (`transform` e `z-index`), afastam e colidem; o tremor passa para a colisão; o raio do golpe ganha o contorno. Uma rodada:
+
+| Lado | Tela | fps | p95 (ms) | Pior intervalo (ms) | Chegada (ms) | Pico |
+| --- | --- | --- | --- | --- | --- | --- |
+| A vítima | 1366 | 58 | 17 | 33 | 200 | 3 |
+| A vítima | 360 | 51 | 17 | 267 | 267 | 3 |
+| Quem rouba | 1366 | 60 | 17 | 17 | 133 | 3 |
+| Quem rouba | 360 | 56 | 17 | 133 | 133 | 3 |
+
+**[I]** O giro não pesa: o p95 segue em 17 ms nos 4 casos. O pior intervalo é a chegada, como nas outras versões (o quadro da montagem da
+camada); a da vítima no celular (267 ms) é a maior das medidas, numa rodada só, e o fps cai junto com ela.
+
 ## A duração
 
-As fases (`model/super-steal-motion.ts`): subir 510 ms (acaba no estalo do sopro `carta`), fundir 800 (o encaixe aos 1 054), golpe 250
-(em arco, acelerando) e a viagem da carta roubada 800, somando, com 40 de folga, o `SUPER_STEAL_MS` de 2 400 ms. O golpe cai em 1 560 ms,
-com o tremor até 1 860 e o raio até ~1 740; a carta roubada chega em 2 360 ms (no navegador, headless e sem a captura das fotos, o voo foi
-de ~1 670 a ~2 400 ms depois do clique, contando a entrada da batida).
-
-As fotos da implementação (PC e celular, os dois lados) estão na pasta das direções, `implementado-*.png`, feitas por `fotos-implementado.mjs`.
+As fases (`model/super-steal-motion.ts`): subir 420 ms, girar 360 (2 voltas), afastar 280, colidir 110 (o encontro aos 1 170: o selo e o
+tremor até 1 470), pausa 120, golpe 250 (em arco, acelerando; o raio aos 1 540) e a viagem da carta roubada 800, somando, com 60 de folga,
+o `SUPER_STEAL_MS` de 2 400 ms. No navegador (headless, sem a captura das fotos), o encontro foi ~1 296 ms depois do clique, contando a
+entrada da batida, e o voo do J de ~1 660 a ~2 400.

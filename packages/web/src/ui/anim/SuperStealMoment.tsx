@@ -2,8 +2,9 @@
 // `SUPER_STEAL_MOTION`; quem a monta é a camada do momento (`MomentLayer`), no começo da batida.
 //
 // 1. Subir: os 2 Ases saem da mão de quem roubou, retos, lado a lado (os do oponente saem dos versos, virando).
-// 2. Fundir: deslizam um para o outro e viram uma carta só, com a borda de ouro e o selo S+ (sem luz).
-// 3. Colidir: a carta fundida voa em arco até o J ou a Q roubados, acelerando, e bate: a mesa treme e um relâmpago estala no ponto do golpe.
+// 2. Fundir (o Carrossel, D11 3ª rodada): dão 2 voltas um em volta do outro, com profundidade (o da frente cresce, o de trás fica atrás),
+//    afastam e colidem: o segundo some no primeiro, que ganha a borda de ouro e o selo S+ (sem luz), e a mesa treme.
+// 3. Golpear: a carta fundida voa em arco até o J ou a Q roubados, acelerando, e bate: um raio estala no ponto do golpe.
 // 4. Viajar: a carta roubada (a de verdade, pelo `layoutId`, no voo próprio de `flightsOf`) atravessa a mesa até os Bônus de quem roubou;
 //    a fundida vai ao cemitério.
 //
@@ -11,8 +12,9 @@
 //   ficam escondidos até a fundida chegar ao cemitério (`landingsOf`, `snap`).
 // - A placa é da vítima (`momentPlate`), do começo ao golpe; quem roubou tem a faixa.
 // - O som: o sopro é o da batida (`cueOf`); a fusão e o pouso, daqui (`superStealCues`). O pulo e a desmontagem os calam.
-// - Com movimento reduzido: nenhuma cópia, nem tremor, nem relâmpago, só a placa; a mesa muda sem voo.
-// - Só `transform`, `translate`, `scale` e `opacity` animam; nada clareia a tela (o relâmpago é pequeno, cor de papel).
+// - Com movimento reduzido: nenhuma cópia, nem giro, nem tremor, nem raio, só a placa; a mesa muda sem voo.
+// - Só `transform`, `translate`, `scale`, `opacity` e a ordem de cima (`z-index`, no carrossel) animam; nada clareia a tela (o raio é fino,
+//   cor de papel com o contorno de tinta).
 import type { PlayerView, SpecialCard } from '@coringa/engine';
 import type { Names } from '@coringa/sim/text';
 import { useEffect, useLayoutEffect, useRef, useState, type Ref } from 'react';
@@ -34,16 +36,28 @@ const PC_MIN_PX = 768;
 const FROM_SCALE = 0.35;
 /** Até onde os Ases sobem: esta fração do caminho da mão de quem roubou até o centro dos campos. */
 const RISE_TOWARD_CENTER = 0.5;
-/** Lado a lado, na subida, e sobrepostos pela metade, no meio da fusão (em larguras de carta, do centro de cada um ao meio). */
+/** Lado a lado, na subida: do centro de cada um ao meio, em larguras de carta. É também o raio do carrossel. */
 const SIDE_BY_SIDE = 0.56;
-const HALF_OVER = 0.25;
+/**
+ * O carrossel: as 2 voltas em quadros (entre eles, linear); a profundidade (o da frente cresce e o de trás encolhe esta fração, e descem ou
+ * sobem esta fração do raio); quanto afastam (em raios); e o soco de escala da colisão.
+ */
+const SPIN_FRAMES = 48;
+const DEPTH = 0.24;
+const DEPTH_Y = 0.12;
+const APART = 1.9;
+const PUNCH = 1.12;
+/** A colisão acelera até o encontro. */
+const EASE_COLLIDE = 'cubic-bezier(0.55, 0, 1, 0.45)';
 /** O arco do golpe: o ponto de controle sobe esta fração da distância (no mínimo `ARC_MIN_PX`) acima do mais alto dos dois pontos. */
 const ARC_LIFT = 0.3;
 const ARC_MIN_PX = 48;
 /** Quantos trechos retos desenham o arco (os quadros-chave do voo). */
 const ARC_STEPS = 8;
-/** O relâmpago do golpe: quanto dura. */
+/** O raio do golpe: quanto dura e o tamanho do desenho, em alturas da carta alvo (os traços saem de fora da borda dela). */
 const BOLT_MS = 180;
+const BOLT_SIZE = 1.8;
+const BOLT_PATH = 'M34 0l7 -4 3 5 9 -4';
 const EASE_OUT = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
 /** O golpe acelera até bater: sai devagar e chega no máximo. */
 const EASE_STRIKE = 'cubic-bezier(0.6, 0, 0.9, 0.3)';
@@ -168,30 +182,43 @@ export function SuperStealMoment({ beat, view, names, reduced, onDone }: SuperSt
     });
   }, [geometry, own, reduced]);
 
-  // 2. A fusão: deslizam até a metade, encaixam no meio, e o segundo some na carta só, que ganha a borda de ouro e o selo S+.
+  // 2. A fusão, o Carrossel: 2 voltas em volta do meio (o da frente cresce e fica por cima), afastam e colidem acelerando. No encontro, o
+  // segundo some no primeiro, que bate (um soco de escala) e ganha a borda de ouro e o selo S+; a mesa treme.
   useEffect(() => {
     if (phase !== 'fuse' || geometry === null || reduced) return;
     const { top, scale, width } = geometry;
-    const ms = SUPER_STEAL_MOTION.fuseMs;
+    const { spinMs, apartMs, collideMs } = SUPER_STEAL_MOTION;
+    const radius = SIDE_BY_SIDE * width * scale;
+    const lock = spinMs + apartMs + collideMs;
     aces.current.forEach((el, i) => {
       const sign = i === 0 ? -1 : 1;
-      play(
-        [
-          { transform: at({ x: top.x + sign * SIDE_BY_SIDE * width * scale, y: top.y }, scale), opacity: 1 },
-          { transform: at({ x: top.x + sign * HALF_OVER * width * scale, y: top.y }, scale), opacity: 1, offset: 0.65 },
-          { transform: at(top, scale), opacity: i === 0 ? 1 : 0 },
-        ],
-        el,
-        ms,
-        'ease-in-out',
-      );
+      // O ângulo acelera e freia de leve (metade linear, metade cosseno), para a subida e o afastar emendarem sem tranco.
+      const spin = Array.from({ length: SPIN_FRAMES + 1 }, (_, n) => {
+        const u = n / SPIN_FRAMES;
+        const angle = 4 * Math.PI * (0.5 * u + 0.25 * (1 - Math.cos(Math.PI * u))) + (i === 0 ? Math.PI : 0);
+        const depth = Math.sin(angle);
+        return { transform: at({ x: top.x + radius * Math.cos(angle), y: top.y + radius * DEPTH_Y * depth }, scale * (1 + DEPTH * depth)), zIndex: depth > 0 ? 3 : 1 };
+      });
+      const beside = { x: top.x + sign * radius, y: top.y };
+      const apart = { x: top.x + sign * radius * APART, y: top.y };
+      play(spin, el, spinMs, 'linear');
+      play([{ transform: at(beside, scale) }, { transform: at(apart, scale) }], el, apartMs, EASE_OUT, spinMs);
+      play([{ transform: at(apart, scale) }, { transform: at(top, scale) }], el, collideMs, EASE_COLLIDE, spinMs + apartMs);
     });
-    play([{ opacity: 0 }, { opacity: 0, offset: 0.65 }, { opacity: 1 }], root.current?.querySelector('[data-lamina-ouro]'), ms, 'ease-out');
-    play([{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(0)', opacity: 0, offset: 0.7 }, { transform: 'scale(1.25)', opacity: 1, offset: 0.88 }, { transform: 'scale(1)', opacity: 1 }], seal.current, ms, 'ease-out');
+    play([{ opacity: 1 }, { opacity: 0 }], aces.current[1], 1, 'linear', lock);
+    play([{ scale: PUNCH }, { scale: 1 }], aces.current[0]?.querySelector('[data-lamina-face]'), 180, EASE_OUT, lock);
+    play([{ opacity: 0 }, { opacity: 1 }], root.current?.querySelector('[data-lamina-ouro]'), 120, 'ease-out', lock);
+    play([{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1.3)', opacity: 1, offset: 0.6 }, { transform: 'scale(1)', opacity: 1 }], seal.current, 220, 'ease-out', lock);
+    // O tremor das cenas, nos campos, morrendo de `shakePx` a zero; sem `fill`, para não prender um `transform` nos campos depois.
+    moves.current.push(
+      palco()
+        ?.querySelector('[data-campos]')
+        ?.animate?.(shakeFrames(SUPER_STEAL_MOTION.shakePx, 0), { duration: SUPER_STEAL_MOTION.shakeMs, delay: lock, easing: 'linear' }),
+    );
   }, [phase, geometry, reduced]);
 
-  // 3. O golpe: a carta fundida voa em arco até a carta roubada (ainda nos Bônus da vítima), acelerando; no impacto, a mesa treme e o
-  // relâmpago estala no ponto do golpe.
+  // 3. O golpe: a carta fundida voa em arco até a carta roubada (ainda nos Bônus da vítima), acelerando; no impacto, o raio estala em volta
+  // da carta (do tamanho dela: os traços saem de fora da borda).
   useEffect(() => {
     if (phase !== 'strike' || geometry === null || reduced) return;
     const stage = palco();
@@ -213,14 +240,13 @@ export function SuperStealMoment({ beat, view, names, reduced, onDone }: SuperSt
       return { transform: at(p, scale + (end - scale) * t) };
     });
     play(path, aces.current[0], ms, EASE_STRIKE);
-    if (bolt.current !== null) {
-      bolt.current.style.translate = `${fmt(hit.x)}px ${fmt(hit.y)}px`;
-      play([{ opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, offset: 0.2 }, { opacity: 1, offset: 0.55 }, { opacity: 0, scale: 1.1 }], bolt.current, BOLT_MS, 'linear', ms);
+    const flash = bolt.current;
+    if (flash !== null) {
+      flash.style.translate = `${fmt(hit.x)}px ${fmt(hit.y)}px`;
+      const drawing = flash.querySelector('svg');
+      if (drawing !== null && box.height > 0) drawing.style.width = drawing.style.height = `${fmt(box.height * BOLT_SIZE)}px`;
+      play([{ opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, offset: 0.2 }, { opacity: 1, offset: 0.55 }, { opacity: 0, scale: 1.1 }], flash, BOLT_MS, 'linear', ms);
     }
-    // O tremor das cenas, nos campos, morrendo de `shakePx` a zero; sem `fill`, para não prender um `transform` nos campos depois.
-    moves.current.push(
-      stage?.querySelector('[data-campos]')?.animate?.(shakeFrames(SUPER_STEAL_MOTION.shakePx, 0), { duration: SUPER_STEAL_MOTION.shakeMs, delay: ms, easing: 'linear' }),
-    );
   }, [phase, geometry, reduced, event.card.id]);
 
   // 4. Depois do golpe: a fundida segue ao cemitério e some (o `translate` se soma ao `transform` do voo, parado no alvo). O caminho parte do
@@ -267,19 +293,15 @@ export function SuperStealMoment({ beat, view, names, reduced, onDone }: SuperSt
             </div>
           ))}
       {reduced ? null : (
-        // O relâmpago do golpe: pequeno, cor de papel, em volta do ponto do impacto (discreto, sem clarear a tela).
+        // O raio do golpe: 3 traços em ziguezague que saem de fora da borda da carta alvo (por dentro, papel sobre papel, ele sumia), cor de
+        // papel com o contorno de tinta. Discreto: fino e curto, sem clarear a tela.
         <div ref={bolt} data-lamina-raio className="absolute left-0 top-0 z-[3] opacity-0">
-          <svg aria-hidden="true" viewBox="-24 -24 48 48" className="absolute size-12 -translate-x-1/2 -translate-y-1/2" fill="none">
-            {[-50, 70, 190].map((angle) => (
-              <path
-                key={angle}
-                d="M5 0l6 -3 2 4 7 -3"
-                transform={`rotate(${angle})`}
-                stroke="var(--color-papel)"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
+          <svg aria-hidden="true" viewBox="-60 -60 120 120" className="absolute size-28 -translate-x-1/2 -translate-y-1/2 overflow-visible" fill="none">
+            {[-40, 75, 200].map((angle) => (
+              <g key={angle} transform={`rotate(${angle})`} strokeLinecap="round" strokeLinejoin="round">
+                <path d={BOLT_PATH} stroke="var(--color-tinta)" strokeWidth="5" />
+                <path d={BOLT_PATH} stroke="var(--color-papel)" strokeWidth="2.2" />
+              </g>
             ))}
           </svg>
         </div>

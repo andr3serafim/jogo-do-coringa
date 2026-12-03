@@ -211,7 +211,7 @@ describe('o véu da Lâmina', () => {
   });
 });
 
-describe('o golpe da Lâmina (2ª rodada do autor: em arco, acelerado, com tremor e relâmpago)', () => {
+describe('a fusão e o golpe da Lâmina (3ª rodada do autor: o Carrossel, a colisão com tremor e o golpe em arco com o raio)', () => {
   interface Call {
     el: HTMLElement;
     frames: Keyframe[];
@@ -244,20 +244,21 @@ describe('o golpe da Lâmina (2ª rodada do autor: em arco, acelerado, com tremo
     expect(SUPER_STEAL_MOTION.strikeMs).toBe(250);
   });
 
-  it('no impacto, a mesa treme com intensidade moderada, e um relâmpago estala no ponto do golpe', () => {
+  it('no golpe, nada treme; o raio estala no ponto do golpe, por fora da borda da carta e com o contorno de tinta', () => {
     const m = mount(VICTIM_BEFORE, { training: 'medio' });
     emit(m, VICTIM_AFTER, [steal('p2')]);
     advance(SUPER_STEAL_AT.strikeAt);
-    // O tremor das cenas (`shakeFrames`, nos campos): começa em `shakePx` e morre até parar no lugar.
-    const fields = m.container.querySelector('[data-campos]');
-    const shake = calls.find((call) => call.el === fields)!;
-    expect(shake.options).toMatchObject({ duration: SUPER_STEAL_MOTION.shakeMs, delay: SUPER_STEAL_MOTION.strikeMs });
-    const offsets = (frame: Keyframe) => [...String(frame.transform).matchAll(/-?[\d.]+(?=px)/g)].map((v) => Math.abs(Number(v[0])));
-    expect(Math.max(...shake.frames.flatMap(offsets))).toBe(SUPER_STEAL_MOTION.shakePx);
-    expect({ shakePx: SUPER_STEAL_MOTION.shakePx, shakeMs: SUPER_STEAL_MOTION.shakeMs }).toEqual({ shakePx: 6, shakeMs: 300 });
-    expect(offsets(shake.frames.at(-1)!)).toEqual([0, 0]);
-    const bolt = calls.find((call) => call.el === m.container.querySelector('[data-lamina-raio]'))!;
+    // O tremor é da colisão dos Ases (3ª rodada), não do golpe.
+    expect(calls.filter((call) => call.el === m.container.querySelector('[data-campos]'))).toHaveLength(0);
+    const raio = m.container.querySelector('[data-lamina-raio]')!;
+    const bolt = calls.find((call) => call.el === raio)!;
     expect(bolt.options.delay).toBe(SUPER_STEAL_MOTION.strikeMs);
+    // Papel sobre papel, dentro da carta, ele sumia: cada traço tem o contorno de tinta por baixo e começa fora da carta (o desenho do raio
+    // tem 1,8 vez a altura dela, e o traço sai a 34 de 60 do centro).
+    const strokes = [...raio.querySelectorAll('path')].map((path) => path.getAttribute('stroke'));
+    expect(strokes.filter((stroke) => stroke === 'var(--color-tinta)')).toHaveLength(3);
+    expect(strokes.filter((stroke) => stroke === 'var(--color-papel)')).toHaveLength(3);
+    expect(raio.querySelector('path')!.getAttribute('d')).toMatch(/^M34 0/);
   });
 
   it('depois do golpe, o Ás fundido vai do ponto do golpe ao cemitério, mesmo que o voo ainda não tenha chegado lá (máquina lenta)', () => {
@@ -282,6 +283,54 @@ describe('o golpe da Lâmina (2ª rodada do autor: em arco, acelerado, com tremo
     } finally {
       Element.prototype.getBoundingClientRect = original;
     }
+  });
+
+  it('o Carrossel: os 2 Ases dão 2 voltas um em volta do outro, com profundidade (o da frente cresce, o de trás fica atrás)', () => {
+    const m = mount(VICTIM_BEFORE, { training: 'medio' });
+    emit(m, VICTIM_AFTER, [steal('p2')]);
+    advance(SUPER_STEAL_AT.fuseAt);
+    const aces = [...m.container.querySelectorAll('[data-lamina-as]')];
+    const spins = aces.map((ace) => calls.find((call) => call.el === ace && call.options.duration === SUPER_STEAL_MOTION.spinMs)!);
+    const scales = (frames: Keyframe[]) => frames.map((frame) => Number(/scale\((-?[\d.]+)\)/.exec(String(frame.transform))![1]));
+    spins.forEach((spin) => {
+      expect(spin.frames.length).toBeGreaterThanOrEqual(40);
+      expect(spin.options.delay ?? 0).toBe(0);
+      const s = scales(spin.frames);
+      expect(Math.max(...s) / Math.min(...s)).toBeGreaterThan(1.4);
+    });
+    // Um na frente e o outro atrás, e eles trocam de lugar (cada um passa pela frente).
+    const front = spins[0]!.frames.map((frame, i) => Math.sign(Number(frame.zIndex) - Number(spins[1]!.frames[i]!.zIndex)));
+    expect(new Set(front.filter((side) => side !== 0))).toEqual(new Set([1, -1]));
+    // O giro termina onde começou: lado a lado, de novo.
+    expect(spins[0]!.frames.at(-1)!.transform).toBe(spins[0]!.frames[0]!.transform);
+  });
+
+  it('depois do giro, afastam sem pressa e colidem acelerando, no mesmo ponto; na colisão, o segundo some no primeiro, o selo entra e a mesa treme', () => {
+    const m = mount(VICTIM_BEFORE, { training: 'medio' });
+    emit(m, VICTIM_AFTER, [steal('p2')]);
+    advance(SUPER_STEAL_AT.fuseAt);
+    const aces = [...m.container.querySelectorAll('[data-lamina-as]')];
+    const { spinMs, apartMs, collideMs } = SUPER_STEAL_MOTION;
+    const lock = SUPER_STEAL_AT.lockAt - SUPER_STEAL_AT.fuseAt;
+    aces.forEach((ace) => {
+      expect(calls.find((call) => call.el === ace && call.options.duration === apartMs)!.options.delay).toBe(spinMs);
+      const hit = calls.find((call) => call.el === ace && call.options.duration === collideMs)!;
+      expect(hit.options).toMatchObject({ delay: spinMs + apartMs, easing: expect.stringMatching(/^cubic-bezier\(0\.5/) });
+    });
+    const ends = aces.map((ace) => calls.find((call) => call.el === ace && call.options.duration === collideMs)!.frames.at(-1)!.transform);
+    expect(ends[0]).toBe(ends[1]);
+    expect(lock).toBe(spinMs + apartMs + collideMs);
+    const gone = calls.find((call) => call.el === aces[1] && call.frames.at(-1)!.opacity === 0)!;
+    expect(gone.options.delay).toBe(lock);
+    const seal = calls.find((call) => call.el === m.container.querySelector('[data-lamina-selo]'))!;
+    expect(seal.options.delay).toBe(lock);
+    // O tremor das cenas (`shakeFrames`, nos campos): começa em `shakePx` e morre até parar no lugar.
+    const shake = calls.find((call) => call.el === m.container.querySelector('[data-campos]'))!;
+    expect(shake.options).toMatchObject({ duration: SUPER_STEAL_MOTION.shakeMs, delay: lock });
+    const offsets = (frame: Keyframe) => [...String(frame.transform).matchAll(/-?[\d.]+(?=px)/g)].map((v) => Math.abs(Number(v[0])));
+    expect(Math.max(...shake.frames.flatMap(offsets))).toBe(SUPER_STEAL_MOTION.shakePx);
+    expect({ shakePx: SUPER_STEAL_MOTION.shakePx, shakeMs: SUPER_STEAL_MOTION.shakeMs }).toEqual({ shakePx: 6, shakeMs: 300 });
+    expect(offsets(shake.frames.at(-1)!)).toEqual([0, 0]);
   });
 
   it('com movimento reduzido nada treme nem estala', () => {

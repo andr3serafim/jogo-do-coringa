@@ -171,7 +171,7 @@ const RECIPES: Record<Cue, (voices: Voices) => void> = {
     tone({ wave: 'triangle', from: 200, to: 120, at: land, length: 0.08, peak: 0.32 });
   },
   // A fusão dos 2 Ases no Roubo S+ (spec 2026-12-03-roubo-s-mais §6.3): duas notas que deslizam uma para a outra e viram uma só, e um
-  // brilho curto de ouro quando encaixam, junto do clarão (`SUPER_STEAL_MOTION.glideMs`: o som começa tanto antes do encaixe).
+  // brilho curto de ouro quando colidem, junto do selo (`SUPER_STEAL_MOTION.glideMs`: o som começa tanto antes da colisão).
   fusao: ({ tone, noise }) => {
     const lock = SUPER_STEAL_MOTION.glideMs / 1000;
     tone({ wave: 'triangle', from: 440, to: 660, attack: 0.05, length: lock, peak: 0.12 });

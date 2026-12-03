@@ -18,10 +18,10 @@ const CASES = [
   { name: 'vitima', fixture: 'roubo-s-mais-vitima', round: 29, step: 134 },
 ];
 /**
- * A fusão, o arco do golpe, o impacto (o tremor e o raio) e a viagem (spec §8.1, na batida: fundir 510–1310, golpe 1310–1560, raio até
- * ~1740, viagem até 2360; o clique vem ~100 ms antes da batida, e a captura em 2× atrasa a foto em ~100 a 300 ms).
+ * O carrossel, o afastar, a colisão (o selo e o tremor) e o golpe (o raio) (spec §8.1, na batida: girar 420–780, afastar até 1060, colidir
+ * até 1170, golpe 1290–1540; o clique vem ~120 ms antes da batida, e a captura em 2× atrasa a foto em ~100 a 300 ms).
  */
-const FOTOS = [1000, 1420, 1600, 1850];
+const FOTOS = [560, 960, 1180, 1360];
 
 const browser = await chromium.launch();
 for (const vp of [

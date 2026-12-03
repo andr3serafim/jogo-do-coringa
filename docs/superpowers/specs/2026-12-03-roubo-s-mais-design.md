@@ -41,11 +41,15 @@ Respostas da conversa de design:
 - **D8. Prévia:** nenhuma ao apontar o alvo (§5).
 - **D9. Salas abertas:** encerradas no deploy (`STATE_SCHEMA` 11, §4).
 - **D10. Visual:** a direção (a) Lâmina (§8).
-- **D11. Ritmo e golpe (o autor, em 2 rodadas de teste local):** na 1ª, achou rápida demais da fusão ao equipar e pediu luz na fusão e
+- **D11. Ritmo e golpe (o autor, em 3 rodadas de teste local):** na 1ª, achou rápida demais da fusão ao equipar e pediu luz na fusão e
   na viagem (2,8 s, com halo, raios, clarão, rastro e pulso dourados). Na 2ª, **reprovou a luz**: a fusão fica **sem luz** (só a borda de
   ouro e o selo, como na 1ª versão); a subida segue no ritmo de agora; a colisão é **acelerada** (0,25 s), num **arco** até a carta alvo
   (não mais reta), com a **mesa tremendo em intensidade moderada** e um **raio discreto** no ponto do golpe; **nenhum dourado** na
-  viagem nem na chegada. Total: **2,4 s** (§8.1).
+  viagem nem na chegada. Na 3ª, reprovou a fusão **lenta** e pediu outra sequência, mais fluida: os Ases **sobem** (não tão lento),
+  **giram entre si 2 vezes** (muito rápido), **afastam** (não tão rápido) e **colidem** (rápido), com o **tremor moderado** na colisão; em
+  seguida, o percurso em arco e o roubo, com **só o raio discreto** no golpe. Das 3 direções do giro, num protótipo animado
+  (`2026-12-03-roubo-s-mais-direcoes/prototipo-fusao.html`: órbita, carrossel e pião), escolheu o **(b) Carrossel**: giram em volta de um
+  eixo de pé, com profundidade. Total: **2,4 s** (§8.1).
 
 Consequências aceitas pelo autor: roubar o 4º J do oponente desarma o Ataque Absoluto dele; roubar o 4º Q dele na Fortaleza desliga a
 Fortaleza. Do lado de quem rouba (apresentadas e não contestadas): quem tem a iniciativa pode ganhar 2 J no mesmo turno (1 da mão e 1
@@ -161,9 +165,9 @@ Roubo S+  →  os J e as Q que podem ser alvo acendem nos Bônus dele  →  toca
 Quando a vítima é você, a placa do momento (título e consequência, §7.3) aparece como nas especiais do oponente hoje. A aparência da
 fusão, da colisão e do ícone fica para as fotos (§8).
 
-**Limites (invioláveis da web):** sem inversão de tela nem clarão; o raio do golpe é um traço pequeno cor de papel em volta do ponto do
-impacto, nunca a tela, e o tremor é deslocamento, não luz (D11, §8.1). Com movimento reduzido, nada voa, treme nem estala: os Ases somem
-da mão e a carta aparece no destino, sem voo.
+**Limites (invioláveis da web):** sem inversão de tela nem clarão; o raio do golpe são traços finos cor de papel com o contorno de tinta,
+em volta da carta alvo, nunca a tela, e o tremor é deslocamento, não luz (D11, §8.1). Com movimento reduzido, nada voa, gira, treme nem
+estala: os Ases somem da mão e a carta aparece no destino, sem voo.
 
 ### 6.2 O relógio
 
@@ -237,7 +241,8 @@ anteriores: `fotos.mjs` e `prancha.mjs` refazem as fotos sobre o golden `random-
 4. **Pousar:** o alvo atravessa a mesa e entra no fim dos Bônus de quem roubou; a carta fundida vai ao cemitério.
 
 - **Ícone do botão:** duas cartas A lado a lado, sobrepostas, com o selo S+ no canto (`icones.png`, (a)).
-- Só `translate`/`scale`/`opacity` e cor de borda; sem inversão de tela. Com movimento reduzido, nada voa, treme nem estala (§6.1).
+- Só `translate`/`scale`/`opacity`, a ordem de cima no carrossel (`z-index`) e cor de borda; sem inversão de tela. Com movimento reduzido,
+  nada voa, gira, treme nem estala (§6.1).
 
 ### 8.1 Ritmo e golpe (D11)
 
@@ -245,14 +250,21 @@ As fases, em ms desde o começo da batida (soma: `SUPER_STEAL_MS` = 2 400):
 
 | Fase | ms | O que se vê |
 | --- | --- | --- |
-| Subir | 510 | Os 2 Ases saem da mão, lado a lado (acaba no estalo do sopro `carta`). |
-| Fundir | 800 | Eles deslizam e viram um, sem luz; no encaixe, a borda de ouro e o selo S+ aparecem. |
-| Golpe | 250 | A carta fundida voa em arco até o alvo, acelerando até bater; no impacto, os campos tremem (6 px, morrendo até parar em 300 ms, o tremor das cenas) e um raio pequeno, cor de papel, estala no ponto do golpe (~180 ms). |
+| Subir | 420 | Os 2 Ases saem da mão, lado a lado (a mola da mesa, `landAfterMs`). |
+| Girar 2× | 360 | O Carrossel: 2 voltas em volta de um eixo de pé; o da frente cresce (+24%) e fica por cima, o de trás encolhe e passa atrás. |
+| Afastar | 280 | Abrem para os lados, freando. |
+| Colidir | 110 | Correm um para o outro, acelerando. No encontro, o segundo some no primeiro, que bate (um soco de escala) e ganha a borda de ouro e o selo S+, sem luz; os campos tremem (6 px, morrendo até parar em 300 ms, o tremor das cenas). |
+| Pausa | 120 | O selo assenta. |
+| Golpe | 250 | A carta fundida voa em arco até o alvo, acelerando até bater; no impacto, o raio estala em volta da carta (~180 ms). Nada treme. |
 | Viagem | 800 | A carta roubada (a de verdade) atravessa a mesa num voo contínuo, sem efeito; o Ás fundido vai ao cemitério. |
-| Folga | 40 | A carta encaixa nos Bônus de quem roubou e o pouso soa. |
+| Folga | 60 | A carta encaixa nos Bônus de quem roubou e o pouso soa. |
 
-- **Fotossensibilidade:** nada clareia; o raio é um traço fino do tamanho de ~meia carta, uma subida e uma descida, nunca a tela.
-  Nem tremor nem raio com movimento reduzido.
+- **Fotossensibilidade:** nada clareia; o raio são 3 traços finos em volta da carta alvo (o desenho tem 1,8 vez a altura dela), uma subida
+  e uma descida, nunca a tela. Nem giro, tremor ou raio com movimento reduzido.
+- **O raio por fora da carta (3ª rodada):** o da 2ª saía de dentro da carta, papel sobre papel, e só aparecia no celular, quando caía no
+  fundo escuro. Agora os traços começam fora da borda e têm o contorno de tinta.
+- **Decisões minhas na 3ª rodada (o autor deu os adjetivos; os números são meus, vistos por ele no protótipo):** subir 420, girar 360,
+  afastar 280, colidir 110, pausa 120; o total segue 2,4 s. A pausa é minha (ele disse "em seguida") e pode ir a zero.
 - **Decisões minhas na 2ª rodada (o autor não respondeu a estas, e pode mudá-las no teste):** o raio é de traços em ziguezague cor de
   papel (não de ouro, que ele reprovou, e não um clarão); a fusão segue com 0,8 s; o tremor é o das cenas (o mesmo `shakeFrames` do
   Reflexo, que começa em 6 px e morre), o que dá a intensidade moderada pedida.
