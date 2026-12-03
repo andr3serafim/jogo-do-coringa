@@ -48,7 +48,12 @@ export const SPECIAL_MOMENT_MS = { first: 1_600, next: 1_100 } as const;
 export const MOMENT_TAIL_MS = 480;
 
 /** As especiais cujo impacto quebra ou leva uma carta (o alvo estoura, o Ás vai ao cemitério, a numérica roubada voa): as que têm cauda. */
-export const MOMENT_TAIL_PLAYS: ReadonlySet<GameEvent['type']> = new Set<GameEvent['type']>(['TrapUsed', 'Sacrificed', 'CardStolen']);
+export const MOMENT_TAIL_PLAYS: ReadonlySet<GameEvent['type']> = new Set<GameEvent['type']>([
+  'TrapUsed',
+  'Sacrificed',
+  'CardStolen',
+  'BuffStolen',
+]);
 
 /** As jogadas especiais que viram momento para quem não jogou. O Reflect, a Devastação e a Ressurreição têm cena própria. */
 export const MOMENT_PLAYS: ReadonlySet<GameEvent['type']> = new Set<GameEvent['type']>([
@@ -57,7 +62,15 @@ export const MOMENT_PLAYS: ReadonlySet<GameEvent['type']> = new Set<GameEvent['t
   'TrapUsed',
   'Sacrificed',
   'CardStolen',
+  'BuffStolen',
 ]);
+
+/**
+ * O Roubo S+ (spec 2026-12-03-roubo-s-mais §6): os 2 Ases sobem, viram um, cortam a carta dele e ela pousa nos Bônus de quem roubou. O
+ * momento tem duração própria, no lugar de `SPECIAL_MOMENT_MS`, e quem roubou também assiste: o relógio dele não corre na animação.
+ * 2,4 s (D11): o autor achou a 1ª versão, de 1,8 s, rápida demais da fusão ao equipar, e na 2ª pediu o golpe acelerado.
+ */
+export const SUPER_STEAL_MS = 2_400;
 
 /** Quem jogou a especial do evento, ou `null` se ele não é uma das `MOMENT_PLAYS`. */
 function momentPlayer(event: GameEvent): PlayerId | null {
@@ -67,6 +80,7 @@ function momentPlayer(event: GameEvent): PlayerId | null {
     case 'TrapUsed':
     case 'Sacrificed':
     case 'CardStolen':
+    case 'BuffStolen':
       return event.player;
     default:
       return null;
@@ -90,7 +104,8 @@ export function momentsMs(events: readonly GameEvent[], viewer: PlayerId | null,
     if (event.type === 'TurnStarted') {
       count = 0;
     } else if (isMomentFor(event, viewer)) {
-      ms += count === 0 ? SPECIAL_MOMENT_MS.first : SPECIAL_MOMENT_MS.next;
+      if (event.type === 'BuffStolen') ms += SUPER_STEAL_MS;
+      else ms += count === 0 ? SPECIAL_MOMENT_MS.first : SPECIAL_MOMENT_MS.next;
       count += 1;
     }
   }
@@ -109,7 +124,14 @@ export function healsMs(events: readonly { type: string }[]): number {
   return events.filter((event) => event.type === 'Healed').length * HEAL_MS;
 }
 
-/** A folga de um passo: as cenas, os momentos que quem vê do lado `viewer` assiste e as curas, até o teto. */
+/** O Roubo S+ de quem vê do lado `viewer`: ele também assiste (com `viewer` `null`, o momento já conta para os dois lados). */
+function ownSuperStealsMs(events: readonly GameEvent[], viewer: PlayerId | null): number {
+  if (viewer === null) return 0;
+  return events.filter((event) => event.type === 'BuffStolen' && event.player === viewer).length * SUPER_STEAL_MS;
+}
+
+/** A folga de um passo: as cenas, os momentos que quem vê do lado `viewer` assiste, o seu Roubo S+ e as curas, até o teto. */
 export function stepAllowanceMs(events: readonly GameEvent[], viewer: PlayerId | null, before = 0): number {
-  return Math.min(SCENE_ALLOWANCE_CAP_MS, sceneAllowanceMs(events) + momentsMs(events, viewer, before).ms + healsMs(events));
+  const moments = momentsMs(events, viewer, before).ms + ownSuperStealsMs(events, viewer);
+  return Math.min(SCENE_ALLOWANCE_CAP_MS, sceneAllowanceMs(events) + moments + healsMs(events));
 }

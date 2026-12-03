@@ -234,6 +234,8 @@ export function Card({
   const anim = useAnim();
   const fx = animated ? anim.fx.cards.get(card.id) : undefined;
   const landing = animated ? anim.landAt(card.id) : null;
+  // A carta roubada do Roubo S+ voa no tempo da viagem (`flightsOf`, spec 2026-12-03-roubo-s-mais §8.1); `data-viagem` a marca.
+  const flight = animated && !anim.instant(card.id) ? anim.flightOf(card.id) : null;
   // Carta que o `CardsDealt` traz, ou que cai no destino por não ter de onde voar (a do Bot, sub-projeto 6 §8): fica apagada e esmaece na
   // batida dela (só opacidade: vale com movimento reduzido).
   const dealt = animated ? anim.enterDelay(card.id) : null;
@@ -301,6 +303,7 @@ export function Card({
     'data-rascunho': draft ? 'true' : undefined,
     'data-fx': fx,
     'data-entra': enter === null ? undefined : String(enter),
+    'data-viagem': flight === null ? undefined : 'true',
     onPointerEnter: marked ? onSeen : undefined,
     onPointerDown: marked ? onSeen : undefined,
     onFocus: marked ? onSeen : undefined,
@@ -316,7 +319,7 @@ export function Card({
           // de aparecer na hora (atraso 0). A carta que nunca entrou não ganha alvo: o `opacity: 1` inline anularia as classes de opacidade.
           animate: entered ? { opacity: 1 } : undefined,
           transition: {
-            layout: layoutTransition(anim.delayOf(card.id), anim.instant(card.id)),
+            layout: layoutTransition(anim.delayOf(card.id), anim.instant(card.id), flight),
             opacity: { delay: enter ?? 0, duration: enterSeconds },
           },
         }

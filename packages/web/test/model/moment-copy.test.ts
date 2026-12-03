@@ -200,3 +200,49 @@ describe('a placa da cura passiva no caso de borda (decisoes.md 2026-11-06 (1)):
     );
   });
 });
+
+describe('a placa do Roubo S+ (spec 2026-12-03-roubo-s-mais §7.3)', () => {
+  const stolen = (card: SpecialCard, as: 'J' | 'Q'): GameEvent => ({
+    type: 'BuffStolen',
+    player: 'p2',
+    from: 'p1',
+    card,
+    as,
+    aces: [face('a1', 'A'), face('a2', 'A')],
+  });
+
+  it('quem roubou não tem placa: ela é da vítima (quem roubou tem a faixa)', () => {
+    const { view } = scenarioAt({ opponent: { attackBuffs: ['J'] } });
+    const mine: GameEvent = { type: 'BuffStolen', player: 'p1', from: 'p2', card: face('j9', 'J'), as: 'J', aces: [face('a1', 'A'), face('a2', 'A')] };
+    expect(momentPlate(mine, view, NAMES)).toBeNull();
+  });
+
+  it('o 4º J: o seu Ataque Absoluto se desfaz', () => {
+    const { view } = scenarioAt({ self: { attackRow: [10], attackBuffs: ['J', 'J', 'J'] } });
+    expect(momentPlate(stolen(face('j9', 'J'), 'J'), view, NAMES)).toEqual({
+      title: 'Bot rouba o seu J♦ com o Roubo S+',
+      consequence: 'o seu Ataque Absoluto se desfaz',
+    });
+  });
+
+  it('um J: o seu Ataque cai para o total de depois', () => {
+    const { view } = scenarioAt({ self: { attackRow: [10], attackBuffs: ['J'] } });
+    expect(momentPlate(stolen(face('j9', 'J'), 'J'), view, NAMES)!.consequence).toBe('o seu Ataque cai para 20');
+  });
+
+  it('a 4ª Q (a Fortaleza): a sua Fortaleza cai', () => {
+    const { view } = scenarioAt({ self: { defenseRow: [6], defenseBuffs: ['Q', 'Q', 'Q'] } });
+    expect(momentPlate(stolen(face('q9', 'Q'), 'Q'), view, NAMES)).toEqual({
+      title: 'Bot rouba a sua Q♦ com o Roubo S+',
+      consequence: 'a sua Fortaleza cai',
+    });
+  });
+
+  it('uma Q: a sua Defesa cai para o total de depois; o Selvagem é "o seu Selvagem"', () => {
+    const { view } = scenarioAt({ self: { defenseRow: [6], defenseBuffs: ['Q'] } });
+    expect(momentPlate(stolen(face('w9', 'WILD'), 'Q'), view, NAMES)).toEqual({
+      title: 'Bot rouba o seu Selvagem com o Roubo S+',
+      consequence: 'a sua Defesa cai para 12',
+    });
+  });
+});

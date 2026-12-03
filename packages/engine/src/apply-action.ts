@@ -11,6 +11,7 @@ import {
   resurrect,
   sacrifice,
   steal,
+  superSteal,
   useTrap,
 } from './actions/main.ts';
 import { chooseOrder, handleChooseOrder } from './actions/order.ts';
@@ -109,6 +110,8 @@ function applyPlayer(s: GameState, player: PlayerId, action: Action, ev: GameEve
       return devastate(s, requireMain(s, player), action.kId, action.aId, action.xId, action.row, ev);
     case 'STEAL':
       return steal(s, requireMain(s, player), action.cardId, action.targetId, action.row, ev);
+    case 'SUPER_STEAL':
+      return superSteal(s, requireMain(s, player), action.aceIds, action.targetId, ev);
     case 'PASS':
       if (s.phase.kind === 'RESURRECTION') return passResurrection(s, player, ev);
       return pass(s, player, ev);

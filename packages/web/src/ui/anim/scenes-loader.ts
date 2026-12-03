@@ -7,6 +7,7 @@ import { useSyncExternalStore, type ComponentType } from 'react';
 import type { FieldTarget, FinalBlowInfo, RisingInfo } from '../../model/effects.ts';
 import type { Beat, SceneKind } from '../../model/timeline.ts';
 import type { SceneBox } from './scene-box.ts';
+import type { SuperStealMomentProps } from './SuperStealMoment.tsx';
 
 /** O que cada cena recebe da sobreposição. */
 export interface SceneProps {
@@ -29,6 +30,11 @@ export interface SceneProps {
 export type SceneModule = Partial<Record<SceneKind, ComponentType<SceneProps>>>;
 
 let loaded: SceneModule | null = null;
+/** Os momentos com desenho próprio, que chegam no mesmo chunk: a Lâmina do Roubo S+ (a camada do momento a desenha quando ela já chegou). */
+export interface MomentDrawings {
+  BuffStolen: ComponentType<SuperStealMomentProps>;
+}
+let drawings: MomentDrawings | null = null;
 let pending: Promise<SceneModule> | null = null;
 const listeners = new Set<() => void>();
 
@@ -37,6 +43,7 @@ export function loadScenes(): Promise<SceneModule> {
   pending ??= import('../scenes/index.ts').then(
     (module) => {
       loaded = module.SCENES;
+      drawings = { BuffStolen: module.SuperStealMoment };
       for (const listener of listeners) listener();
       return module.SCENES;
     },
@@ -58,3 +65,15 @@ const snapshot = () => loaded;
 
 /** As cenas carregadas, ou `null` enquanto o módulo não chegou. */
 export const useScenes = (): SceneModule | null => useSyncExternalStore(subscribe, snapshot, snapshot);
+
+const drawingsSnapshot = () => drawings;
+
+/** Os momentos com desenho próprio, ou `null` enquanto o chunk das cenas não chegou. */
+export const useMomentDrawings = (): MomentDrawings | null => useSyncExternalStore(subscribe, drawingsSnapshot, drawingsSnapshot);
+
+/** Esquece o chunk carregado, como se ele ainda não tivesse chegado. Só para os testes. */
+export function forgetScenes(): void {
+  loaded = null;
+  drawings = null;
+  pending = null;
+}

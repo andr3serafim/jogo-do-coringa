@@ -920,12 +920,13 @@ describe('relógio (spec §3.8, §10.3)', () => {
     // em outro lugar.
     const css = readFileSync(resolve(import.meta.dirname, '../../src/styles.css'), 'utf8');
     const endless = [...css.matchAll(/animation:\s*([\w-]+)[^;]*\binfinite\b/g)].map((match) => match[1]);
-    // Bloco C do playtest, ponto 10: o pulso verde dos K da cura passiva, a brasa dos K da ameaça e a muralha que respira atrás dos Q.
+    // Bloco C do playtest, ponto 10: o pulso verde dos K da cura passiva e a brasa dos K da ameaça (a muralha que respirava atrás dos Q
+    // saiu, 2026-12-03).
     // Ponto 13: o brilho que passa pelo ouro de quem lidera.
     // Bloco D, ponto 5: a faísca que corre a borda do carimbo do Atacar com o Ataque Absoluto armado.
     // 2026-11-25 (4): os três pontos do "Enviando" do Equipar (parados com movimento reduzido).
-    expect(endless.sort()).toEqual(['brasa-k', 'brilho-lider', 'brilho-quadra', 'faisca-carimbo', 'gesto-alma', 'gesto-cura', 'gesto-cura-mais', 'gesto-espelho', 'muralha', 'ponto-enviando', 'pulso-k', 'respira']);
-    expect(css.match(/\binfinite\b/g)).toHaveLength(12);
+    expect(endless.sort()).toEqual(['brasa-k', 'brilho-lider', 'brilho-quadra', 'faisca-carimbo', 'gesto-alma', 'gesto-cura', 'gesto-cura-mais', 'gesto-espelho', 'ponto-enviando', 'pulso-k', 'respira']);
+    expect(css.match(/\binfinite\b/g)).toHaveLength(11);
     expect(css).not.toMatch(/animation-iteration-count/);
   });
 

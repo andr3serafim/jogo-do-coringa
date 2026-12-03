@@ -45,6 +45,7 @@ const SAMPLES: { [T in GameEvent['type']]: Extract<GameEvent, { type: T }> } = {
   HandLimitPenalty: { type: 'HandLimitPenalty', player: 'p1', penalty: 'BURN', cards: [face('k1')], fewer: 0 },
   InitiativeCapPenalty: { type: 'InitiativeCapPenalty', player: 'p1', cards: [face('j1', 'J')] },
   CardStolen: { type: 'CardStolen', player: 'p1', from: 'p2', card: num('n1'), fromRow: 'ATK', toRow: 'DEF', ace: face('a1', 'A') },
+  BuffStolen: { type: 'BuffStolen', player: 'p1', from: 'p2', card: face('j1', 'J'), as: 'J', aces: [face('a1', 'A'), face('a2', 'A')] },
   StealDamage: { type: 'StealDamage', player: 'p1', victim: 'p2', value: 7, damage: 7, blocked: false },
   Healed: { type: 'Healed', player: 'p1', amount: 5, source: 'STEAL', card: num('n1') },
   DevastationCast: { type: 'DevastationCast', player: 'p1', target: 'p2', row: 'ATK', k: face('k1'), a: face('a1', 'A'), x: face('j1', 'J') },
@@ -104,8 +105,8 @@ describe('o golpe que a cena do Ataque Absoluto absorve (sub-projeto 6 fatia 2)'
 });
 
 describe('cueOf: o mapa batida → pista dos sons', () => {
-  it('a amostra cobre todos os 39 tipos de evento do motor', () => {
-    expect(Object.keys(SAMPLES)).toHaveLength(39);
+  it('a amostra cobre todos os 40 tipos de evento do motor', () => {
+    expect(Object.keys(SAMPLES)).toHaveLength(40);
   });
 
   it('o corte da iniciativa (regra 9) soa como a queimada do limite da mão, dos dois lados', () => {
@@ -290,8 +291,8 @@ describe('cueOf: o mapa batida → pista dos sons', () => {
     ]);
     const silent = (Object.keys(SAMPLES) as GameEvent['type'][]).filter((type) => !SOUNDING.has(type));
 
-    it('a lista dos mudos tem os 15 tipos restantes (a carta que fica, regra 8, e o corte da iniciativa, regra 9, são mudos)', () => {
-      expect(silent).toHaveLength(39 - SOUNDING.size);
+    it('a lista dos mudos tem os 16 tipos restantes (a carta que fica, regra 8, e o corte da iniciativa, regra 9, são mudos)', () => {
+      expect(silent).toHaveLength(40 - SOUNDING.size);
     });
 
     it.each(silent)('%s', (type) => {

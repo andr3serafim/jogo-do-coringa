@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { GameResult } from '@coringa/engine';
 import type { GameRecord } from '../src/match.ts';
-import { checkTargets, endReason, summarize } from '../src/metrics.ts';
+import { MECHANICS, checkTargets, endReason, summarize } from '../src/metrics.ts';
 import { markdownTable, pct, textTable, writeReport } from '../src/report.ts';
 
 function rec(result: GameResult | null, attackRounds: number, extra: Partial<GameRecord> = {}): GameRecord {
@@ -98,5 +98,11 @@ describe('relatórios', () => {
     const [json, md] = writeReport('teste', { ok: true }, '# oi\n', dir);
     expect(JSON.parse(readFileSync(json, 'utf8'))).toEqual({ ok: true });
     expect(readFileSync(md, 'utf8')).toBe('# oi\n');
+  });
+});
+
+describe('o Roubo S+ nas métricas', () => {
+  it('BuffStolen está nas mecânicas contadas', () => {
+    expect(MECHANICS).toContain('BuffStolen');
   });
 });

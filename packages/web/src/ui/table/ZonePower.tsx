@@ -1,11 +1,12 @@
 // A camada de poder de uma zona (bloco C dos pontos do playtest, ponto 10; spec §5.1), atrás das cartas, a partir do protótipo aprovado (quadro `p10`):
 // - J nível 2 e 3: raios pequenos entre J vizinhos, pelo agendador único da mesa (≤ 3 por segundo somando tudo);
 // - J nível 3: a aura do Ataque Absoluto (as formas da cena, menores), fervendo pelo relógio único da mesa;
-// - Q nível 2: a muralha, um escudo tracejado de papel que respira atrás dos Q;
+// - Q nível 2: nada atrás dos Q, só o aceso (a muralha, o escudo tracejado que respirava, saiu: o autor, 2026-12-03, porque passava da borda
+//   do campo e fazia a mesa rolar);
 // - Q nível 3: o escudo de ouro, parado;
 // - Q nível 4: a Fortaleza (os 4 Q depois do escudo, decisoes.md 2026-11-24 (11)): um muro de pedra com ameias atrás e abaixo dos Q, parado.
 // O aceso das cartas, o pulso verde dos K e a brasa dos K são camadas desenhadas no CSS (`styles.css`, só `opacity` anima). Tudo para durante as
-// batidas e as cenas, e com movimento reduzido ficam as cores e as formas paradas, sem raio, fervura nem respiração.
+// batidas e as cenas, e com movimento reduzido ficam as cores e as formas paradas, sem raio nem fervura.
 import { useRef } from 'react';
 import type { ZoneKind, ZoneLevel } from '../../model/zone-level.ts';
 import { ATTACK_AURA, auraVariants, BOLT_FADE_MS, BOLT_HOLD_MS } from '../anim/aura.ts';
@@ -84,17 +85,9 @@ export function ZonePower({ kind, level, reduced, busy }: ZonePowerProps) {
           <path d={FORTRESS_JOINTS} stroke="var(--color-tinta)" strokeWidth=".6" opacity=".55" fill="none" />
         </svg>
       ) : null}
-      {kind === 'Q' && (level === 2 || level === 3) ? (
-        <svg
-          viewBox="0 0 24 26"
-          data-muralha-zona={level === 2 && !reduced ? '' : undefined}
-          className="absolute left-1/2 top-1/2 h-[150%] -translate-x-1/2 -translate-y-1/2 overflow-visible"
-        >
-          {level === 3 ? (
-            <path d="M12 1l10 3.5V12c0 6-4.5 10.5-10 12C6.5 22.5 2 18 2 12V4.5z" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth=".7" />
-          ) : (
-            <path d="M12 1l10 3.5V12c0 6-4.5 10.5-10 12C6.5 22.5 2 18 2 12V4.5z" fill="rgba(255,253,246,.28)" stroke="var(--color-papel)" strokeWidth=".6" strokeDasharray="1.2 .6" />
-          )}
+      {kind === 'Q' && level === 3 ? (
+        <svg viewBox="0 0 24 26" className="absolute left-1/2 top-1/2 h-[150%] -translate-x-1/2 -translate-y-1/2 overflow-visible">
+          <path d="M12 1l10 3.5V12c0 6-4.5 10.5-10 12C6.5 22.5 2 18 2 12V4.5z" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth=".7" />
         </svg>
       ) : null}
     </div>

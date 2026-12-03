@@ -16,6 +16,7 @@ export const MECHANICS: GameEvent['type'][] = [
   'HandLimitPenalty',
   'InitiativeCapPenalty',
   'CardStolen',
+  'BuffStolen',
   'StealDamage',
   'Healed',
   'DevastationCast',

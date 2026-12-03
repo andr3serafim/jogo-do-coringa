@@ -367,6 +367,9 @@ export function bannerText(event: GameEvent, names: Names): string | null {
       return event.responder === names.me ? 'Você pode reagir' : `${names.of(event.responder)} pode reagir`;
     case 'DeckReshuffled':
       return 'O cemitério virou o monte';
+    // O Roubo S+: a mesma frase do histórico (spec 2026-12-03-roubo-s-mais §7.2).
+    case 'BuffStolen':
+      return eventText(event, names);
     case 'CardStolen':
       return `${names.of(event.player)} roubou o ${cardText(event.card)} ${rowText(event.fromRow, event.from, names, true)}`;
     case 'HandLimitPenalty': {
@@ -423,7 +426,7 @@ export const ribbonText = (ribbon: Ribbon): string => (ribbon.reason === null ? 
  * na fita (`RIBBON_SCENES`); o `DeckReshuffled` é `move` com faixa.
  */
 function hasBanner(beat: Beat): boolean {
-  return beat.kind === 'banner' || beat.teach || beat.event.type === 'DeckReshuffled' || (beat.scene !== null && RIBBON_SCENES.has(beat.scene));
+  return beat.kind === 'banner' || beat.teach || beat.moment?.own === true || beat.event.type === 'DeckReshuffled' || (beat.scene !== null && RIBBON_SCENES.has(beat.scene));
 }
 
 /**

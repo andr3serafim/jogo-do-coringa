@@ -34,6 +34,7 @@ const ALL: readonly HintId[] = [
   'firstAttack',
   'buffs',
   'steal',
+  'superSteal',
   'trap',
   'wild',
   'devastation',
@@ -604,5 +605,16 @@ describe('advanceHint e acknowledgeHint', () => {
     const ordered = step(state, P1, (actions) => actions.find((a) => a.type === 'CHOOSE_ORDER')!);
     read(ordered.state, ordered.events);
     expect(shown).toEqual(['equip', 'order', 'firstAttack', 'buffs', 'steal', 'wild', 'devastation']);
+  });
+});
+
+describe('a dica do Roubo S+ (spec 2026-12-03-roubo-s-mais §7.5)', () => {
+  it('superSteal: na sua vez, quando o motor lista o Roubo S+', () => {
+    expect(hintFor(setup({ p1: { hand: ['A', 'A'] }, p2: { attackBuffs: ['J'] } }))).toEqual({ id: 'superSteal', zone: 'hand' });
+  });
+
+  it('superSteal: não com um A só, nem na vez dele', () => {
+    expect(hintFor(setup({ p1: { hand: ['A'] }, p2: { attackBuffs: ['J'] } }))).toBeNull();
+    expect(hintFor(quiet({ p1: { hand: ['A', 'A'] }, p2: { attackBuffs: ['J'] } }))).toBeNull();
   });
 });

@@ -36,6 +36,11 @@ export interface Anim {
   /** Atraso (em segundos) da transição de layout do elemento com este `layoutId`: o início da batida que o move. */
   delayOf(id: string): number;
   /**
+   * A duração (em segundos) do voo próprio do elemento com este `layoutId`, no lugar da mola: a carta roubada do Roubo S+ (spec
+   * 2026-12-03-roubo-s-mais §8.1). `null` sem voo próprio, com movimento reduzido e no pulo.
+   */
+  flightOf(id: string): number | null;
+  /**
    * A carta com este id entra na mesa na batida do `CardsDealt` (spec §4.2): fica apagada e esmaece depois de `n` segundos.
    * `null` se nenhuma batida a traz.
    */
@@ -111,6 +116,7 @@ export const IDLE_ANIM: Anim = {
   busy: false,
   reduced: false,
   delayOf: () => 0,
+  flightOf: () => null,
   enterDelay: () => null,
   recoilAt: () => null,
   landAt: () => null,

@@ -258,6 +258,10 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, chil
       busy,
       reduced: reducedMotion,
       delayOf: (id) => (busy && !reducedMotion ? (run.delays.get(id) ?? 0) / 1000 : 0),
+      flightOf: (id) => {
+        const ms = busy && !reducedMotion && !cut ? run.flights.get(id) : undefined;
+        return ms === undefined ? null : ms / 1000;
+      },
       recoilAt: (id) => {
         const startMs = busy && !reducedMotion && !cut ? run.recoils.get(id) : undefined;
         return startMs === undefined ? null : startMs / 1000;

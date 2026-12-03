@@ -31,10 +31,43 @@ export function playQ(s: GameState, p: PlayerState, cardId: string, ev: GameEven
   p.defenseBuffs.push(card);
   s.turnBuffs.Q = true;
   ev.push({ type: 'BuffPlayed', player: p.id, card, as: 'Q' });
+  startShieldIfFull(s, p, ev);
+}
+
+/** Todo quarto Q que entra nos Bônus de Defesa liga o escudo da Defesa Absoluta (11.1): pelo `playQ` e pelo Roubo S+. */
+export function startShieldIfFull(s: GameState, p: PlayerState, ev: GameEvent[]): void {
   if (p.defenseBuffs.length >= s.config.buffLimit && !p.absoluteDefense) {
     p.absoluteDefense = true;
     ev.push({ type: 'AbsoluteDefenseStarted', player: p.id });
   }
+}
+
+/**
+ * Roubo S+ (spec 2026-12-03-roubo-s-mais-design.md), só na fase principal: os 2 Ases da mão (o Selvagem como A) levam o J dos Bônus de
+ * Ataque do oponente para o fim dos seus Bônus de Ataque, ou a Q dos Bônus de Defesa dele para o fim dos seus. Os Ases vão ao cemitério.
+ * Não passa pelo limite da iniciativa (`turnBuffs` não muda), não abre janela de reação e não mexe na vida. A ordem das recusas: o alvo
+ * (é ele que dá o papel), a sua zona cheia, o escudo dele e os Ases; o clique duplo recusa pelo alvo, que já saiu.
+ */
+export function superSteal(s: GameState, p: PlayerState, aceIds: [string, string], targetId: string, ev: GameEvent[]): void {
+  if (s.config.superSteal !== true) fail('INVALID_ACTION', 'o Roubo S+ não existe nesta versão das regras');
+  const victim = opponentOf(s, p.id);
+  const role: 'J' | 'Q' | null = victim.attackBuffs.some((c) => c.id === targetId)
+    ? 'J'
+    : victim.defenseBuffs.some((c) => c.id === targetId)
+      ? 'Q'
+      : null;
+  if (role === null) fail('INVALID_TARGET', 'o Roubo S+ só leva J ou Q dos Bônus do oponente');
+  const zone = role === 'J' ? 'attackBuffs' : 'defenseBuffs';
+  if (p[zone].length >= s.config.buffLimit) fail('BUFF_LIMIT', role === 'J' ? 'seus Bônus de ataque estão cheios' : 'seus Bônus de defesa estão cheios');
+  if (victim.absoluteDefense) fail('TARGET_PROTECTED', 'o oponente está sob Defesa Absoluta');
+  if (!Array.isArray(aceIds) || aceIds.length !== 2) fail('INVALID_CARD', 'o Roubo S+ usa 2 Ases');
+  assertDistinct(aceIds);
+  const aces: [SpecialCard, SpecialCard] = [takeFromHand(p, aceIds[0], ['A', 'WILD']), takeFromHand(p, aceIds[1], ['A', 'WILD'])];
+  toGraveyard(s, aces);
+  const card = removeById(victim[zone], targetId) as SpecialCard;
+  p[zone].push(card);
+  ev.push({ type: 'BuffStolen', player: p.id, from: victim.id, card, as: role, aces });
+  if (role === 'Q') startShieldIfFull(s, p, ev);
 }
 
 export function declareAttack(s: GameState, p: PlayerState, ev: GameEvent[]): void {

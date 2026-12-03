@@ -8,7 +8,7 @@ export type ZoneKind = 'J' | 'Q' | 'K';
 /**
  * O nível da zona `kind` de `player`:
  * - J (Bônus de ataque): 1 o aceso (2 cartas), 2 as faíscas (a uma do limite), 3 o Ataque Absoluto armado;
- * - Q (Bônus de defesa): 1 o aceso, 2 a muralha (a uma do limite), 3 o escudo da Defesa Absoluta, 4 a Fortaleza (os Q do limite depois do
+ * - Q (Bônus de defesa): 1 o aceso, 2 a uma do limite (o mesmo aceso: a muralha saiu, 2026-12-03), 3 o escudo da Defesa Absoluta, 4 a Fortaleza (os Q do limite depois do
  *   escudo, decisoes.md 2026-11-24 (10) e (11): a Defesa não perde a carta da frente). O 4 é um estado à parte, não um degrau acima do 3;
  * - K (Guarda): 1 o pulso verde da cura passiva, 2 a brasa da ameaça (a um da Exódia).
  * Uma carta só nunca acende. Os Selvagens contam (estão nos bônus).

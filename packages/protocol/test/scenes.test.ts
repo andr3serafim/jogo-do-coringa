@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   HEAL_MS,
   MOMENT_PLAYS,
+  MOMENT_TAIL_PLAYS,
+  SUPER_STEAL_MS,
   SCENE_ALLOWANCE_CAP_MS,
   SCENE_MS,
   SPECIAL_MOMENT_MS,
@@ -17,8 +19,8 @@ const face = (id: string, kind: 'J' | 'Q' | 'K' = 'J'): SpecialCard => ({ id, ki
 const buff = (player: 'p1' | 'p2', id = 'j1'): GameEvent => ({ type: 'BuffPlayed', player, card: face(id), as: 'J' });
 
 describe('o momento da especial do oponente (bloco A do playtest, ponto 1)', () => {
-  it('as cinco jogadas especiais, e os tempos do primeiro e dos seguintes', () => {
-    expect([...MOMENT_PLAYS].sort()).toEqual(['BuffPlayed', 'CardStolen', 'GuardPlayed', 'Sacrificed', 'TrapUsed']);
+  it('as seis jogadas especiais, e os tempos do primeiro e dos seguintes', () => {
+    expect([...MOMENT_PLAYS].sort()).toEqual(['BuffPlayed', 'BuffStolen', 'CardStolen', 'GuardPlayed', 'Sacrificed', 'TrapUsed']);
     expect(SPECIAL_MOMENT_MS).toEqual({ first: 1_600, next: 1_100 });
   });
 
@@ -116,5 +118,37 @@ describe('a folga da cura (decisoes.md 2026-11-23 (9) e (10))', () => {
     expect(stepAllowanceMs([{ type: 'Resurrected' } as GameEvent, healed(5)], null)).toBe(SCENE_MS.Resurrected! + HEAL_MS);
     expect(stepAllowanceMs([buff('p2'), healed(5)], 'p1')).toBe(SPECIAL_MOMENT_MS.first + HEAL_MS);
     expect(stepAllowanceMs([{ type: 'Exodia' } as GameEvent, healed(5), healed(5)], null)).toBe(SCENE_ALLOWANCE_CAP_MS);
+  });
+});
+
+describe('o momento do Roubo S+ (spec 2026-12-03-roubo-s-mais §6)', () => {
+  const ace = (id: string): SpecialCard => ({ id, kind: 'A', suit: 'copas' });
+  const stolen = (player: 'p1' | 'p2' = 'p1'): GameEvent => ({
+    type: 'BuffStolen',
+    player,
+    from: player === 'p1' ? 'p2' : 'p1',
+    card: face('j9'),
+    as: 'J',
+    aces: [ace('a1'), ace('a2')],
+  });
+
+  it('é momento e tem cauda, com a duração própria', () => {
+    expect(MOMENT_PLAYS.has('BuffStolen')).toBe(true);
+    expect(MOMENT_TAIL_PLAYS.has('BuffStolen')).toBe(true);
+    expect(SUPER_STEAL_MS).toBe(2_400);
+    expect(isMomentFor(stolen('p1'), 'p2')).toBe(true);
+    expect(isMomentFor(stolen('p1'), 'p1')).toBe(false);
+  });
+
+  it('a folga é SUPER_STEAL_MS para quem sofre, para quem rouba e, uma vez só, com viewer null', () => {
+    const events = [stolen('p1')];
+    expect(stepAllowanceMs(events, 'p2')).toBe(SUPER_STEAL_MS);
+    expect(stepAllowanceMs(events, 'p1')).toBe(SUPER_STEAL_MS);
+    expect(stepAllowanceMs(events, null)).toBe(SUPER_STEAL_MS);
+  });
+
+  it('depois de um momento no mesmo turno ainda dá SUPER_STEAL_MS, e conta como momento do turno', () => {
+    expect(stepAllowanceMs([stolen('p1')], 'p2', 1)).toBe(SUPER_STEAL_MS);
+    expect(momentsMs([stolen('p1'), buff('p1')], 'p2')).toEqual({ ms: SUPER_STEAL_MS + SPECIAL_MOMENT_MS.next, count: 2 });
   });
 });

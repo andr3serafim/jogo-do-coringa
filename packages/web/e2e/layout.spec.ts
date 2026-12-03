@@ -1,5 +1,5 @@
 // E2E do arranjo da coluna dos especiais no PC (sub-projeto 5, F5): no notebook de 1536 × 695 do autor (mesa compacta, altura
-// abaixo de 900 px), a Guarda, os buffs e as marcas de estado ("Ataque Absoluto armado", "1 Ressurreição
+// abaixo de 920 px), a Guarda, os buffs e as marcas de estado ("Ataque Absoluto armado", "1 Ressurreição
 // disponível") não podem encolher, se sobrepor nem sair do campo. É o que o jsdom não prova: a conta de verdade do flex e do grid.
 //
 // A partida vem de `fixtures/especiais.json`, uma entrada de "partidas anteriores" com o replay de uma partida greedy × greedy do
@@ -66,7 +66,7 @@ async function openAtStep(page: Page): Promise<void> {
 for (const viewport of [
   { width: 1536, height: 695 },
   { width: 1366, height: 657 },
-  { width: 1440, height: 900 },
+  { width: 1440, height: 920 },
 ]) {
   test(`especiais no PC de ${viewport.width} × ${viewport.height}: Guarda, buffs e marcas sem encolher nem se sobrepor`, async ({
     page,
@@ -155,3 +155,26 @@ test('a mesa no PC de 1366 × 657, com os campos rolando: a página não ganha b
   expect(samples.filter(({ over, bar }) => over > 0 || bar > 0), 'instantes com a página rolando').toEqual([]);
   guard.expectClean();
 });
+
+// A tela do autor (1915 × 900, 2026-12-03): com o limite da mesa compacta em 900 px, a de 900 px ficava na mesa grande, que pede ~910 px, e
+// os campos rolavam 10 px já no primeiro Equipar (a barra aparecia ao lado deles). Na largura que for, de 900 a 919 px de altura a mesa é a
+// compacta, e a de 920 px já cabe a grande.
+for (const viewport of [
+  { width: 1915, height: 900 },
+  { width: 1366, height: 905 },
+  { width: 1915, height: 920 },
+]) {
+  test(`a mesa no PC de ${viewport.width} × ${viewport.height}, no primeiro Equipar: os campos não rolam`, async ({ page }) => {
+    const guard = failOnConsoleErrors(page);
+    await page.setViewportSize(viewport);
+    await page.goto('/treino?semente=e2e2631-1&nivel=medio');
+    const main = page.getByRole('main', { name: 'Mesa' });
+    await expect(main.locator('li[data-sem-jogada]')).toHaveCount(1);
+    const over = await page.evaluate(() => {
+      const fields = document.querySelector('[data-campos]');
+      return fields ? fields.scrollHeight - fields.clientHeight : -1;
+    });
+    expect(over, 'os campos não rolam').toBe(0);
+    guard.expectClean();
+  });
+}

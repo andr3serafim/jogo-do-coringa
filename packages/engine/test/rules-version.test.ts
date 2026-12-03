@@ -35,6 +35,10 @@ const RULES_DIGESTS: Record<number, string> = {
   // 10 (decisoes.md 2026-12-01 (25)): quem tem a iniciativa põe 1 J e 1 Q por turno nos Bônus (o Selvagem conta pelo papel); o corte
   // ao receber da regra 9 sai do padrão. Os commits seguintes da mesma branch trocam só este digest.
   10: '4d68eed29387163f9f3e4f9189e080d2ba46b728ef7df136f6950fb331da902b',
+  // 11 (spec 2026-12-03-roubo-s-mais): o Roubo S+ — 2 Ases da mão (o Selvagem vale como A) levam um J ou uma Q dos Bônus do oponente
+  // para os seus, sem contar no limite da iniciativa; os bots o jogam. Mudaram greedy-0, greedy-1, greedy-3, turtle-0, random-0 e
+  // sem-selvagens (os vencedores, não).
+  11: 'd7f97cc676c523fd87cf2526a7e655dda902dc4933c0575218f56667d7519ef4',
 };
 
 const GOLDEN_DIR = new URL('./__snapshots__/golden/', import.meta.url);

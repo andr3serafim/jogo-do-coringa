@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { applyAction, createGame, legalActions, makeConfig, viewFor, type GameEvent } from '@coringa/engine';
+import { applyAction, createGame, legalActions, makeConfig, viewFor, type GameEvent, type PlayerId } from '@coringa/engine';
 import { P1, P2, setup } from '@coringa/engine/testing';
 import { renderBoard } from '../src/play/board.ts';
 import { BOT, HUMAN, playGame, REPLAYS_DIR } from '../src/play/game.ts';
@@ -194,5 +194,33 @@ describe('partida no terminal (roteirizada)', () => {
     expect(r.stderr).toBe('');
     expect(r.status).toBe(0);
     expect(r.stdout).toContain('Partida interrompida');
+  });
+});
+
+describe('o Roubo S+ no terminal (spec 2026-12-03-roubo-s-mais §7)', () => {
+  const ace = (id: string) => ({ id, kind: 'A' as const, suit: 'copas' as const });
+  const jack = { id: 'j9', kind: 'J' as const, suit: 'ouros' as const };
+  const queen = { id: 'q9', kind: 'Q' as const, suit: 'copas' as const };
+  const stolen = (player: PlayerId, card: typeof jack | typeof queen): GameEvent => ({
+    type: 'BuffStolen',
+    player,
+    from: player === P1 ? P2 : P1,
+    card,
+    as: card.kind,
+    aces: [ace('a1'), ace('a2')],
+  });
+
+  it('a frase da faixa: quem roubou, o artigo da carta e de quem', () => {
+    expect(eventText(stolen(P1, jack), names)).toBe('Você roubou o J♦ do Bot com o Roubo S+');
+    expect(eventText(stolen(P2, jack), names)).toBe('Bot roubou o seu J♦ com o Roubo S+');
+    expect(eventText(stolen(P2, queen), names)).toBe('Bot roubou a sua Q♥ com o Roubo S+');
+  });
+
+  it('a jogada no menu diz os Ases e o alvo', () => {
+    const s = setup({ p1: { hand: ['A', 'A'] }, p2: { attackBuffs: ['J'] } });
+    const view = viewFor(s, P1);
+    const action = legalActions(view).find((a) => a.type === 'SUPER_STEAL')!;
+    const target = view.opponent.attackBuffs[0]!;
+    expect(actionText(action, view)).toBe(`Roubo S+ (${view.self.hand.map(cardText).join(' + ')}): roubar ${cardText(target)} dos Bônus de Ataque do oponente`);
   });
 });

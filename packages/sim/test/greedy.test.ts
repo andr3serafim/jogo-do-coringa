@@ -3,7 +3,7 @@ import { legalActions, makeConfig, viewFor, type Action, type GameState, type Pl
 // Builder de cenários do motor: monta estados reais sem inventar cartas.
 import { P1, P2, setup, type PlayerSetup } from '@coringa/engine/testing';
 import { GREEDY, greedyBot, prefersFirst } from '../src/bots/greedy.ts';
-import { reflectedDamage, resurrectionGain } from '../src/bots/eval.ts';
+import { reflectedDamage, resurrectionGain, superStealValue } from '../src/bots/eval.ts';
 import { turtleBot } from '../src/bots/turtle.ts';
 import type { Bot } from '../src/bots/types.ts';
 import { runGame } from '../src/match.ts';
@@ -243,5 +243,38 @@ describe('greedy na Ressurreição da quadra (ponto 16)', () => {
     const s = withToken(setup({ phase: window, roundKind: 'EQUIP', p1: { hp: 90, attack: [7, 7, 7, 7] }, p2: { hp: 50 }, graveyard: [10] }));
     const action = decide(turtleBot, s);
     expect(action.type === 'RESURRECT' ? action.row : 'PASS').not.toBe('ATK');
+  });
+});
+
+describe('Roubo S+ (spec 2026-12-03-roubo-s-mais §9)', () => {
+  const superOf = (s: GameState, role: 'J' | 'Q' = 'J') => {
+    const view = viewFor(s, P1);
+    const zone = role === 'J' ? view.opponent.attackBuffs : view.opponent.defenseBuffs;
+    const action = legalActions(view).find((a) => a.type === 'SUPER_STEAL' && zone.some((c) => c.id === a.targetId));
+    if (action?.type !== 'SUPER_STEAL') throw new Error('sem Roubo S+ na lista');
+    return { view, action };
+  };
+
+  it('roubar o 4º J dele (o Ataque Absoluto se desfaz) vale mais que roubar um J com ele em 2', () => {
+    const four = superOf(setup({ p1: { hand: ['A', 'A'], attack: [5] }, p2: { attack: [6], attackBuffs: ['J', 'J', 'J', 'J'] } }));
+    const two = superOf(setup({ p1: { hand: ['A', 'A'], attack: [5] }, p2: { attack: [6], attackBuffs: ['J', 'J'] } }));
+    expect(superStealValue(four.view, four.action)).toBeGreaterThan(superStealValue(two.view, two.action));
+  });
+
+  it('a 4ª Q que liga o seu escudo vale mais que uma Q sem escudo', () => {
+    const shield = superOf(setup({ p1: { hand: ['A', 'A'], defense: [3], defenseBuffs: ['Q', 'Q', 'Q'] }, p2: { attack: [9], attackBuffs: ['J', 'J'], defenseBuffs: ['Q'] } }), 'Q');
+    const plain = superOf(setup({ p1: { hand: ['A', 'A'], defense: [3], defenseBuffs: ['Q'] }, p2: { attack: [9], attackBuffs: ['J', 'J'], defenseBuffs: ['Q'] } }), 'Q');
+    expect(superStealValue(shield.view, shield.action)).toBeGreaterThan(superStealValue(plain.view, plain.action));
+  });
+
+  it(`o greedy joga o Roubo S+ quando ele vale ≥ ${GREEDY.superSteal} e mais que a Armadilha e o Roubo`, () => {
+    expect(GREEDY.superSteal).toBe(24);
+    const s = setup({ p1: { hand: ['A', 'A'], attack: [10, 10] }, p2: { attackBuffs: ['J', 'J', 'J', 'J'] } });
+    expect(decide(greedyBot, s).type).toBe('SUPER_STEAL');
+  });
+
+  it('abaixo do limiar, guarda os Ases', () => {
+    const s = setup({ p1: { hand: ['A', 'A'] }, p2: { attackBuffs: ['J'] } });
+    expect(decide(greedyBot, s).type).not.toBe('SUPER_STEAL');
   });
 });

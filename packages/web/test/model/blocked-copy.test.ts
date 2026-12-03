@@ -1,6 +1,6 @@
 import type { SpecialCard } from '@coringa/engine';
 import { describe, expect, it } from 'vitest';
-import { blockedText, cardBalloonText, RESURRECT_BOTH_PROTECTED_TEXT } from '../../src/model/blocked-copy.ts';
+import { blockedText, cardBalloonText, RESURRECT_BOTH_PROTECTED_TEXT, superStealBlockedText } from '../../src/model/blocked-copy.ts';
 import { noPlayReasonText } from '../../src/model/copy.ts';
 
 describe('blockedText: o texto curto do botão barrado (spec §4)', () => {
@@ -47,5 +47,14 @@ describe('cardBalloonText: o balão curto da carta com cadeado (spec §4.1)', ()
   it('sem motivo próprio (o fim, ou nenhum), o texto longo', () => {
     expect(text('GAME_OVER')).toBe(noPlayReasonText(A, 'GAME_OVER', 'Bot', 4));
     expect(text(null)).toBe(noPlayReasonText(A, null, 'Bot', 4));
+  });
+});
+
+describe('superStealBlockedText: o Roubo S+ barrado (spec 2026-12-03-roubo-s-mais §7.1)', () => {
+  it('a zona cheia diz qual; as duas, as duas; o escudo, o texto de hoje', () => {
+    expect(superStealBlockedText('BUFF_LIMIT', 'J', 'Bot', 4)).toBe('Seus Bônus de ataque já têm 4 J.');
+    expect(superStealBlockedText('BUFF_LIMIT', 'Q', 'Bot', 4)).toBe('Seus Bônus de defesa já têm 4 Q.');
+    expect(superStealBlockedText('BUFF_LIMIT', null, 'Bot', 4)).toBe('Seus Bônus já têm 4 J e 4 Q.');
+    expect(superStealBlockedText('TARGET_PROTECTED', null, 'Bot', 4)).toBe(blockedText('TARGET_PROTECTED', null, 'Bot', 4));
   });
 });

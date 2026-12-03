@@ -23,6 +23,7 @@ import { Card } from '../cards/Card.tsx';
 import { LookZone } from '../cards/LooksProvider.tsx';
 import { useLook } from '../cards/looks-context.ts';
 import { useSound } from '../sound-context.ts';
+import { useMomentDrawings } from './scenes-loader.ts';
 import type { Run } from './useBeatPlayer.ts';
 
 /** A escala da carta grande sobre o tamanho da mão: no PC (a partir de 768 px de mesa) e no celular. */
@@ -104,20 +105,28 @@ export interface MomentLayerProps {
  * batida); o pulo e a linha do tempo que não tem mais a batida o tiram.
  */
 export function MomentLayer({ run, beat, cut, view, names, reduced }: MomentLayerProps) {
+  const drawings = useMomentDrawings();
   // O momento que terminou fica anotado (`done`), em vez de sair: o timer do fim dele e o do fim da batida vencem no mesmo instante, e
   // se o dele chegasse antes, a batida ainda seria o momento e ele voltaria (o achado do E2E do bloco A).
-  const [shown, setShown] = useState<{ beat: Beat; serial: number; done: boolean } | null>(null);
+  // `late`: o desenho próprio do momento (a Lâmina) não tinha chegado quando a batida começou; se chegar no meio dela, não monta, porque os
+  // instantes dele contam da montagem e sairiam do passo da mesa.
+  const [shown, setShown] = useState<{ beat: Beat; serial: number; done: boolean; late: boolean } | null>(null);
   let next = shown;
-  if (beat?.kind === 'moment' && beat.moment !== null && shown?.beat !== beat) next = { beat, serial: (shown?.serial ?? 0) + 1, done: false };
+  if (beat?.kind === 'moment' && beat.moment !== null && shown?.beat !== beat) {
+    next = { beat, serial: (shown?.serial ?? 0) + 1, done: false, late: beat.event.type === 'BuffStolen' && drawings === null };
+  }
   else if (shown !== null && (cut || !run.beats.includes(shown.beat))) next = null;
   if (next !== shown) setShown(next);
-  if (next === null || next.done) return null;
+  if (next === null || next.done || next.late) return null;
   const finished = next.beat;
   const { event } = next.beat;
-  // O momento veste a aparência de quem jogou (decks e raças, fatia 2, G6): a carta grande e o verso que vira.
+  // O momento veste a aparência de quem jogou (decks e raças, fatia 2, G6): a carta grande e o verso que vira. O Roubo S+ tem a Lâmina, dos
+  // dois lados; ela chega no chunk das cenas, que a mesa pré-carrega ao montar: antes dele, a mesa muda sozinha no golpe.
+  const Show = event.type === 'BuffStolen' ? drawings?.BuffStolen : MomentShow;
+  if (Show === undefined) return null;
   return (
     <LookZone owner={'player' in event ? event.player : null}>
-      <MomentShow
+      <Show
         key={next.serial}
         beat={next.beat}
         view={view}
@@ -130,7 +139,7 @@ export function MomentLayer({ run, beat, cut, view, names, reduced }: MomentLaye
 }
 
 /** O verso da carta grande, no deck do lugar (o de quem jogou): o mesmo do verso da mão dele. O Cordel é o de hoje, sem o atributo. */
-function MomentBack() {
+export function MomentBack() {
   const { deck } = useLook();
   return <span aria-hidden="true" data-momento-verso data-verso-deck={deck === 'cordel' ? undefined : deck} className="momento-verso" />;
 }

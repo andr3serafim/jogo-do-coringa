@@ -11,6 +11,20 @@ export function sources(hand: SpecialCard[], kind: 'J' | 'Q' | 'A'): SpecialCard
   return [firstOf(hand, kind), firstOf(hand, 'WILD')].filter(defined);
 }
 
+/** O par canônico de Ases do Roubo S+: o de menos Selvagens (A + A; sem 2 A, A + Selvagem; sem A, Selvagem + Selvagem). */
+export function superStealPair(hand: SpecialCard[]): [string, string] | null {
+  const pool = [...hand.filter((c) => c.kind === 'A'), ...hand.filter((c) => c.kind === 'WILD')];
+  return pool.length >= 2 ? [pool[0]!.id, pool[1]!.id] : null;
+}
+
+/** Os Roubos S+ contra as cartas de uma zona dele, com o par canônico (sem olhar vaga nem escudo). */
+export function superStealsOn(view: PlayerView, role: 'J' | 'Q'): Action[] {
+  const aceIds = superStealPair(view.self.hand);
+  if (view.config.superSteal !== true || !aceIds) return [];
+  const zone = role === 'J' ? view.opponent.attackBuffs : view.opponent.defenseBuffs;
+  return zone.map((t) => ({ type: 'SUPER_STEAL', aceIds, targetId: t.id }));
+}
+
 function reflectCombos(hand: SpecialCard[]): Array<{ k: string; j: string; q: string }> {
   const k = firstOf(hand, 'K');
   if (!k) return [];
@@ -167,6 +181,13 @@ function mainOptions(view: PlayerView): Action[] {
         seen.add(card.value);
         for (const row of ['ATK', 'DEF'] as const) actions.push({ type: 'STEAL', cardId: thief.id, targetId: card.id, row });
       }
+    }
+  }
+  // Roubo S+ (spec 2026-12-03-roubo-s-mais §4): uma ação por J ou Q dele cuja zona sua do mesmo papel tem vaga. O escudo dele barra.
+  if (!opponent.absoluteDefense) {
+    for (const role of ['J', 'Q'] as const) {
+      const mine = role === 'J' ? self.attackBuffs : self.defenseBuffs;
+      if (mine.length < view.config.buffLimit) actions.push(...superStealsOn(view, role));
     }
   }
   actions.push(self.attackRow.length > 0 ? { type: 'DECLARE_ATTACK' } : { type: 'END_TURN' });

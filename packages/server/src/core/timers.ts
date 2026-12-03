@@ -27,8 +27,9 @@ export const TIMERS = {
  * 8: a carta do Ataque que fica contra a Defesa vazia (regra 8, decisoes.md 2026-11-30 (1)): salas abertas no deploy são encerradas.
  * 9: o corte da iniciativa ao receber (regra 9).
  * 10: o J e a Q postos no turno (`turnBuffs`, regra 10, decisoes.md 2026-12-01 (25)).
+ * 11: o Roubo S+ (`superSteal`): salas abertas no deploy são encerradas.
  */
-export const STATE_SCHEMA = 10;
+export const STATE_SCHEMA = 11;
 
 /** Limites por sala (spec §4, §8). */
 export const ROOM_LIMITS = {

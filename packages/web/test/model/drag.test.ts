@@ -239,3 +239,14 @@ describe('as chaves das zonas (o que a mesa põe em data-soltar)', () => {
     for (const key of keys) expect(known.has(key) || targets.includes(key)).toBe(true);
   });
 });
+
+describe('o Roubo S+ no arrastar (spec 2026-12-03-roubo-s-mais §5)', () => {
+  it('soltar o A sobre um J dele, alvo da Armadilha e do Roubo S+, abre a escolha', () => {
+    const { view, plays } = setup({ self: { hand: ['A', 'A'] }, opponent: { attackBuffs: ['J'] } });
+    const zones = zonesOf(view, plays, 'A');
+    expect(zones.get(`carta:${view.opponent.attackBuffs[0]!.id}`)).toEqual(['TRAP', 'SUPER_STEAL']);
+    expect(resolvePlayDrop(playDropZones(handCard(view, 'A').id, plays).get(`carta:${view.opponent.attackBuffs[0]!.id}`))).toEqual({
+      kind: 'choose',
+    });
+  });
+});

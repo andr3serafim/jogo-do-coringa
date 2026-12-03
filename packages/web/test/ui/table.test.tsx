@@ -758,9 +758,14 @@ describe('mesa: o placar de luta (sub-projeto 6 §3)', () => {
     for (const power of ['J', 'Q', 'K']) expect(zone('p1', power)!.querySelector('.zona-titulo')).toHaveClass('relative', 'z-[1]');
   });
 
-  it('a muralha que respira atrás dos 3 Q tem o atributo dela, e a folha não toca na muralha da cena da Defesa Absoluta', () => {
+  it('os 3 Q só acendem, sem nada atrás deles, e a folha não toca na muralha da cena da Defesa Absoluta', () => {
     const { container } = mount({ ...DRAFT, self: { ...DRAFT.self, defenseBuffs: ['Q', 'Q', 'Q'] } });
-    expect(container.querySelector('[data-campo="p1"] [data-poder="Q"] [data-muralha-zona]')).not.toBeNull();
+    const zone = container.querySelector('[data-campo="p1"] [data-poder="Q"]')!;
+    expect(zone).toHaveAttribute('data-nivel', '2');
+    // A muralha (o escudo tracejado que respirava atrás dos 3 Q) saiu (o autor, 2026-12-03): com 150% da altura das cartas, ela passava da
+    // borda do campo e fazia a mesa rolar. Fica o aceso de papel das cartas.
+    expect(zone.querySelector('[data-poder-camada] svg')).toBeNull();
+    expect(zone.querySelector('[data-muralha-zona]')).toBeNull();
     // A cena (`AbsoluteDefense.tsx`) marca a muralha de tijolos com `data-muralha`: uma regra com esse seletor a faria pulsar durante a
     // cena, inclusive com movimento reduzido.
     const css = readFileSync(resolve(import.meta.dirname, '../../src/styles.css'), 'utf8');

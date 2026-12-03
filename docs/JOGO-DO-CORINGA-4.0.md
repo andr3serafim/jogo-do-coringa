@@ -86,9 +86,9 @@ muda de mão.
 6.2. No começo da rodada de Ataque, quem tem a iniciativa escolhe **atacar primeiro ou em segundo**.
 
 6.3. Cada jogador tem **um turno**. No seu turno você joga as especiais que quiser, quantas quiser e na ordem que quiser
-(J, Q, K, Armadilha, Roubo, Sacrifício, Ressurreição, Devastação). **Exceção, a iniciativa:** quem tem a iniciativa (6.1) põe nos
+(J, Q, K, Armadilha, Roubo, Roubo S+, Sacrifício, Ressurreição, Devastação). **Exceção, a iniciativa:** quem tem a iniciativa (6.1) põe nos
 Bônus no máximo **1 J e 1 Q por turno**, em toda a partida. O Selvagem conta pelo papel (como J ou como Q). O segundo J (ou a segunda Q)
-não pode ser jogado: fica na mão para o próximo turno. O J e a Q gastos num combo (Sacrifício, Devastação, Reflect) não contam. Quem
+não pode ser jogado: fica na mão para o próximo turno. O J e a Q gastos num combo (Sacrifício, Devastação, Reflect) não contam. O J ou a Q do Roubo S+ não contam. Quem
 não tem a iniciativa não tem esse limite.
 
 6.4. O turno termina com o **ataque**, que é **obrigatório** se a sua Fileira de Ataque tiver cartas. Com ela vazia, o turno
@@ -157,7 +157,7 @@ na Guarda, e você cura 40. A fileira dele fica com o 4 e os 3 J. O mesmo 10 na 
 8.7. **Coringa Selvagem:** faz o papel de **J, Q ou A**, nunca o de K. O papel sai da jogada: nos Bônus de Ataque ele é J, nos
 de Defesa é Q, como Armadilha ou Roubo é A. Dentro de um combo, ele pode fazer o J, o Q ou o A, um papel por carta.
 
-8.8. Nada da seção 8 alcança quem está no **escudo da Defesa Absoluta**: nem Armadilha, nem Roubo, nem Sacrifício (11.1). Depois
+8.8. Nada da seção 8 alcança quem está no **escudo da Defesa Absoluta**: nem Armadilha, nem Roubo, nem Sacrifício (11.1), nem o Roubo S+ (10.3). Depois
 do escudo, tudo alcança, também os Q.
 
 ## 9. Ordem da fila
@@ -165,7 +165,7 @@ do escudo, tudo alcança, também os Q.
 9.1. Sempre sai **a carta mais antiga** da pilha: a K da Guarda que quebra, o J do Ataque Absoluto e a numérica da frente da
 fileira depois do ataque.
 
-9.2. A carta que entra (pelo Equipar, pela Ressurreição ou pelo Roubo) vai para o **fim** da fileira.
+9.2. A carta que entra (pelo Equipar, pela Ressurreição, pelo Roubo ou pelo Roubo S+) vai para o **fim** (da fileira; no Roubo S+, dos Bônus).
 
 ## 10. Combos da mão
 
@@ -197,15 +197,27 @@ com o **Q**, a **de Defesa**.
 5. Não vale contra **fileira vazia** nem contra quem está no **escudo da Defesa Absoluta**.
 6. O Selvagem faz o A, o J ou o Q, nunca o K.
 
+10.3. **Roubo S+ (A + A da mão, no seu turno):** leve **um J dos Bônus de Ataque** do oponente para o **fim** dos seus Bônus de Ataque, ou
+**uma Q dos Bônus de Defesa** dele para o fim dos seus Bônus de Defesa. Os 2 Ases vão para o cemitério.
+1. Não conta no limite da iniciativa (6.3) e não abre janela de reação. Ninguém perde nem cura vida.
+2. Com 4 J nos seus Bônus de Ataque, você não rouba J; com 4 Q nos de Defesa, não rouba Q. O K não pode ser roubado.
+3. A carta roubada passa a ser sua: soma ao seu multiplicador, a 4ª Q liga o seu escudo (11.1) e o 4º J arma o seu Ataque Absoluto
+   (11.2). Ela pode ser roubada de volta.
+4. O Selvagem faz o A. Um Selvagem roubado continua no mesmo papel.
+5. Não vale contra quem está no **escudo da Defesa Absoluta**.
+
+**Exemplo.** Ele tem 4 J e você tem 2 J. Você joga A + A e rouba um J dele: ele fica com 3 J (o Ataque Absoluto dele se desfaz) e você
+com 3 J, sem gastar o seu J do turno.
+
 ## 11. Estados e combos da mesa
 
 11.1. **Defesa Absoluta (4 Q nos Bônus de Defesa):** tem duas fases.
 - **O escudo.** Começa quando o quarto Q entra. Enquanto dura, o dano dos ataques é **0** (só o Ataque Absoluto fura, 11.2) e você
-  fica **imune** a Armadilha, Sacrifício, Roubo e Devastação. Ele acaba no fim do **primeiro turno do oponente que termina com
+  fica **imune** a Armadilha, Roubo, Roubo S+, Sacrifício e Devastação. Ele acaba no fim do **primeiro turno do oponente que termina com
   ataque**, e **nenhum Q sai**. O turno que termina sem ataque, ou com o ataque anulado por Reflect contra Reflect, não o encerra.
 - **A Fortaleza.** Enquanto você tiver os 4 Q (no escudo ou depois dele), a sua Fileira de Defesa **não perde a carta da frente** depois
   dos ataques, nem contra o Ataque Absoluto. Depois do escudo não há imunidade: a DEF segue × 5, o dano entra, e Armadilha,
-  Sacrifício, Roubo e Devastação valem (o Roubo da Defesa tira de vida o valor × 5). Com 3 Q isso acaba.
+  Roubo, Roubo S+, Sacrifício e Devastação valem (o Roubo da Defesa tira de vida o valor × 5). Com 3 Q isso acaba.
 - Todo quarto Q que entra liga o escudo de novo.
 
 **Exemplo (as duas fases).** Você tem 8 e 6 na Defesa (14) e põe o quarto Q no seu turno: DEF 14 × 5 = 70.

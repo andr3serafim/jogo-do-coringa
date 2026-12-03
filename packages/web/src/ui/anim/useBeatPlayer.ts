@@ -43,7 +43,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { bannerBeatAt, damageBeatIndex, dealsOf, delaysOf, type Deals } from '../../model/effects.ts';
 import { FIELD_SCENES, RIBBON_SCENES } from '../../model/timeline.ts';
 import { FLASH_WINDOW_MS, FlashLock } from '../../model/flash.ts';
-import { landingsOf, leavingOf, recoilsOf, shiftDelaysOf, TABLE_MOTION, type Landing, type Leaving } from '../../model/table-motion.ts';
+import { flightsOf, landingsOf, leavingOf, recoilsOf, shiftDelaysOf, TABLE_MOTION, type Landing, type Leaving } from '../../model/table-motion.ts';
 import { buildTimeline, quietOnly, timelineMs, type Beat, type TimelineOptions } from '../../model/timeline.ts';
 
 /** A cortina fica no ar pelo menos 1 s: a subida e a descida não cabem numa janela de 1 s com a inversão no meio. */
@@ -75,6 +75,8 @@ export interface Run {
   recoils: ReadonlyMap<string, number>;
   landings: ReadonlyMap<string, Landing>;
   leaving: ReadonlyMap<string, Leaving>;
+  /** As cartas que voam num tempo próprio (ms), no lugar da mola: a roubada do Roubo S+ (`flightsOf`), só ao vivo. */
+  flights: ReadonlyMap<string, number>;
 }
 
 const NOTHING = new Map<string, never>();
@@ -152,6 +154,7 @@ function makeMachine(state: StateMessage | null, options: TimelineOptions | null
     recoils,
     landings: live ? landingsOf(beats, me, draftShown) : NOTHING,
     leaving: live ? leavingOf(beats) : NOTHING,
+    flights: live ? flightsOf(beats) : NOTHING,
   };
   return { run, index: beats.findIndex((beat) => beat.durationMs > 0), done: run.totalMs === 0, absorbed: null, moments, ownMoments };
 }
@@ -208,10 +211,11 @@ export interface BeatPlayer {
 
 /**
  * A batida sobe a cortina: toda cena, menos as de campo (a Devastação acontece na mesa, à vista), e o momento da especial do oponente,
- * com o véu leve. O véu também é troca de luminância (spec da web §10.4): passa pela mesma trava, e com movimento reduzido não sobe.
+ * com o véu leve. O véu também é troca de luminância (spec da web §10.4): passa pela mesma trava, e com movimento reduzido não sobe. O seu
+ * Roubo S+ (`moment.own`) não tem véu: a mesa fica à vista e a faixa diz o roubo (spec 2026-12-03-roubo-s-mais §7.2).
  */
 const curtained = (beat: Beat, reduced: boolean): boolean =>
-  (beat.kind === 'scene' && beat.scene !== null && !FIELD_SCENES.has(beat.scene)) || (beat.kind === 'moment' && !reduced);
+  (beat.kind === 'scene' && beat.scene !== null && !FIELD_SCENES.has(beat.scene)) || (beat.kind === 'moment' && !reduced && beat.moment?.own !== true);
 
 export interface BeatPlayerOptions {
   reducedMotion: boolean;

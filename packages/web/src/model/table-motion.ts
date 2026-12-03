@@ -25,6 +25,18 @@ export const TABLE_MOTION = {
   dealFlightMs: 320,
 } as const;
 
+/**
+ * As cartas que voam num tempo próprio (ms), no lugar da mola do layout: a carta roubada do Roubo S+, do golpe à chegada aos Bônus de quem
+ * roubou (a viagem da Lâmina, spec 2026-12-03-roubo-s-mais §8.1). Só com momento: na reconexão ela desliza com a mola de sempre.
+ */
+export function flightsOf(beats: readonly Beat[]): ReadonlyMap<string, number> {
+  const flights = new Map<string, number>();
+  for (const { event, moment } of beats) {
+    if (event.type === 'BuffStolen' && moment?.arriveAtMs !== undefined) flights.set(event.card.id, moment.arriveAtMs - moment.impactAtMs);
+  }
+  return flights;
+}
+
 /** As batidas de cena desenham as próprias cópias: nada daqui vale nelas. */
 const plainBeats = (beats: readonly Beat[]): Beat[] => beats.filter((beat) => beat.scene === null);
 
@@ -46,6 +58,8 @@ function handCards(event: GameEvent): { player: PlayerId; cards: SpecialCard[] }
       return { player: event.player, cards: [event.card] };
     case 'CardStolen':
       return { player: event.player, cards: [event.ace] };
+    case 'BuffStolen':
+      return { player: event.player, cards: event.aces };
     case 'DevastationCast':
       return { player: event.player, cards: [event.k, event.a, event.x] };
     default:
@@ -53,10 +67,14 @@ function handCards(event: GameEvent): { player: PlayerId; cards: SpecialCard[] }
   }
 }
 
-/** As suas cartas que saem da sua mão: id → início da batida. Só as suas: a mão do oponente são versos, sem de onde recuar. */
+/**
+ * As suas cartas que saem da sua mão: id → início da batida. Só as suas: a mão do oponente são versos, sem de onde recuar. No momento (o seu
+ * Roubo S+), não: as cópias da camada saem do lugar delas.
+ */
 export function recoilsOf(beats: readonly Beat[], me: PlayerId): ReadonlyMap<string, number> {
   const recoils = new Map<string, number>();
   for (const beat of plainBeats(beats)) {
+    if (beat.kind === 'moment') continue;
     const from = handCards(beat.event);
     if (from?.player === me) for (const card of from.cards) recoils.set(card.id, beat.startMs);
   }
@@ -112,6 +130,13 @@ export function landingsOf(beats: readonly Beat[], me: PlayerId, draftShown: boo
         here.push([event.card.id, { atMs: touchMs(beat) + landAfterMs, drop: false }]);
         // No momento, o Ás vem da mão do oponente e fica no topo do cemitério (sem numérica deslocada): aparece quando a cópia chega lá.
         if (beat.moment) here.push([event.ace.id, { atMs: beat.moment.impactAtMs + exitMs, drop: false, snap: true }]);
+        break;
+      case 'BuffStolen':
+        // A Lâmina (Roubo S+): a carta roubada atravessa a mesa depois do golpe e assenta no fim da viagem (`arriveAtMs`, o voo próprio de
+        // `flightsOf`). Os 2 Ases ficam escondidos (os seus, na mão, enquanto as cópias sobem) e aparecem no topo do cemitério quando o Ás
+        // fundido chega lá.
+        here.push([event.card.id, { atMs: beat.moment?.arriveAtMs ?? touchMs(beat) + landAfterMs, drop: false }]);
+        if (beat.moment) for (const ace of event.aces) here.push([ace.id, { atMs: beat.moment.impactAtMs + exitMs, drop: false, snap: true }]);
         break;
       default:
         break;
@@ -205,6 +230,9 @@ function vacated(event: GameEvent): { player: PlayerId; zones: Zone[] }[] {
       break;
     case 'CardStolen':
       places.push({ player: event.from, zones: [event.fromRow === 'ATK' ? 'attackRow' : 'defenseRow'] });
+      break;
+    case 'BuffStolen':
+      places.push({ player: event.from, zones: [event.as === 'J' ? 'attackBuffs' : 'defenseBuffs'] });
       break;
     case 'CardsPlaced':
       for (const placement of event.placements) {

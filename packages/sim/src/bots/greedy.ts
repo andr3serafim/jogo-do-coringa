@@ -12,6 +12,7 @@ import {
   reflectedDamage,
   resurrectionGain,
   stealValue,
+  superStealValue,
   wildsUsed,
   without,
 } from './eval.ts';
@@ -25,6 +26,8 @@ export const GREEDY = {
   trapMain: 12,
   /** Valor mínimo de um Roubo (mesa + dano ou cura) para gastar A nele. */
   stealMain: 12,
+  /** Valor mínimo de um Roubo S+ (`superStealValue`) para gastar 2 Ases nele: o dobro do `trapMain`. */
+  superSteal: 24,
   /** Dano evitado mínimo para gastar A na reação a um ataque. */
   trapReaction: 10,
   /** Dano que o oponente levaria do próprio ataque, refletido, a partir do qual vale responder ao ataque com Reflect. */
@@ -136,6 +139,11 @@ function mainPhase(view: PlayerView, legal: Action[], rng: Rng): Action {
   const stolen = steals.length > 0 ? best(steals, (a) => stealValue(view, a) - wildsUsed(a, self.hand) / 2, (ties) => rng.pick(ties)) : null;
   const trapWorth = trap && targetValue(view, trap.targetId) >= GREEDY.trapMain ? targetValue(view, trap.targetId) : -Infinity;
   const stealWorth = stolen && stealValue(view, stolen) >= GREEDY.stealMain ? stealValue(view, stolen) : -Infinity;
+  // O Roubo S+ gasta 2 Ases: entra só se valer o limiar e mais que a Armadilha e o Roubo.
+  const supers = ofType(legal, 'SUPER_STEAL');
+  const superPick = supers.length > 0 ? best(supers, (a) => superStealValue(view, a) - wildsUsed(a, self.hand) / 2, (ties) => rng.pick(ties)) : null;
+  const superWorth = superPick ? superStealValue(view, superPick) : -Infinity;
+  if (superPick && superWorth >= GREEDY.superSteal && superWorth > trapWorth && superWorth > stealWorth) return superPick;
   if (trap && trapWorth >= stealWorth && trapWorth > -Infinity) return trap;
   if (stolen && stealWorth > -Infinity) return stolen;
   // 5. Sacrifício quando o buff do oponente vale mais que o meu.

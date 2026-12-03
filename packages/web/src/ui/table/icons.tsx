@@ -435,6 +435,27 @@ export function CardLetterIcon({
 }
 
 /**
+ * O Roubo S+ (spec 2026-12-03-roubo-s-mais §8, a Lâmina, `icones.png` (a)): duas cartas A de papel lado a lado, a da frente sobre a de trás,
+ * e o selo S+ (disco de tinta, aro e letras de ouro) no canto de cima.
+ */
+export function SuperStealIcon({ className }: ArtProps) {
+  return (
+    <Art name="roubo-s-mais" className={className}>
+      <g transform="rotate(-10 7.8 13)">
+        <rect x="2.1" y="5" width="11.5" height="16" rx="1.2" fill="var(--color-papel)" stroke="var(--color-tinta)" strokeWidth="1.2" />
+        <Letter ch="A" x={7.85} y={15.9} size={10} fill="var(--color-tinta)" weight={0} />
+      </g>
+      <rect x="9.6" y="6.9" width="11.5" height="16" rx="1.2" fill="var(--color-papel)" stroke="var(--color-tinta)" strokeWidth="1.2" />
+      <Letter ch="A" x={15.35} y={17.8} size={10} fill="var(--color-tinta)" weight={0} />
+      <g data-selo-s-mais="">
+        <circle cx="19" cy="5.1" r="4.5" fill="var(--color-tinta)" stroke="var(--color-ouro)" strokeWidth="1.1" />
+        <Letter ch="S+" x={19} y={6.9} size={5} fill="var(--color-ouro)" weight={0} />
+      </g>
+    </Art>
+  );
+}
+
+/**
  * Os dentes da armadilha: estreitos e altos (afiados), em pé sobre a base curva. Em coordenadas relativas (o mesmo dente repetido, de 3 em 3,
  * acompanhando a curva da base), que comprime melhor: o JavaScript inicial está no limite do orçamento.
  */

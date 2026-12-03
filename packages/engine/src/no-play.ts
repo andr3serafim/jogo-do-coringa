@@ -44,6 +44,8 @@ function singleCardIds(action: Action): string[] {
       return [action.cardId];
     case 'PLAY_K':
       return action.cardIds;
+    case 'SUPER_STEAL':
+      return action.aceIds;
     default:
       return [];
   }
