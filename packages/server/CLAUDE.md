@@ -1,0 +1,8 @@
+# packages/server
+
+- `src/core` é puro (roda no Node): nada de `cloudflare:*`, relógio ou sorteio próprio (`now` e `randomBytes` por parâmetro). `src/worker` é fino.
+- `pnpm dev:server` sobe o `wrangler dev`. Deploy (`pnpm deploy:server`) é manual, só do autor: o Claude não faz. **Nunca** `pnpm deploy`.
+- `E2E_SEED` no `wrangler.jsonc` fica vazia; só o Playwright a preenche.
+- Mudou a forma do `GameState` ou o sentido de uma regra a ponto de estado antigo não servir: suba `STATE_SCHEMA` (`src/core/timers.ts`).
+- `worker-configuration.d.ts` é gerado pelo `typecheck`, fora do git.
+- Windows: worktree em caminho curto (o `workerd.exe` precisa caber em 260 caracteres).

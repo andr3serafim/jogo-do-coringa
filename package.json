@@ -28,7 +28,7 @@
   },
   "simple-git-hooks": {
     "pre-commit": "if [ -f scripts/check-fast.ts ]; then node scripts/check-fast.ts; else pnpm check; fi",
-    "pre-push": "pnpm check"
+    "pre-push": "if [ -f scripts/check-push.ts ]; then node scripts/check-push.ts; else pnpm check; fi"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
