@@ -1,4 +1,4 @@
-import { initiativeBlocks } from './config.ts';
+import { buffBlock } from './buff-block.ts';
 import { legalActions } from './legal-actions.ts';
 import type { Action, PlayerView, SpecialCard, SpecialKind } from './types.ts';
 
@@ -70,11 +70,7 @@ export function noPlayReason(view: PlayerView, card: SpecialCard): NoPlayReason 
       return 'ORDER_CHOICE';
     case 'ATTACK_MAIN':
       if (phase.player !== view.me) return 'OPPONENT_TURN';
-      if (card.kind === 'J' || card.kind === 'Q') {
-        // Os Bônus cheios vêm antes: com eles cheios, o próximo turno também não abre a vaga.
-        const full = (card.kind === 'J' ? view.self.attackBuffs : view.self.defenseBuffs).length >= view.config.buffLimit;
-        return !full && initiativeBlocks(view, view.me, card.kind) ? 'INITIATIVE_LIMIT' : 'BUFF_LIMIT';
-      }
+      if (card.kind === 'J' || card.kind === 'Q') return buffBlock(view, card.kind) ?? 'BUFF_LIMIT';
       if (card.kind === 'WILD') return 'NO_ROLE';
       return opponent.absoluteDefense ? 'TARGET_PROTECTED' : 'NO_TARGET';
     case 'REACTION':

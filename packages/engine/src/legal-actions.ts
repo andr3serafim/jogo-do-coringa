@@ -1,4 +1,5 @@
-import { discardsOwed, initiativeBlocks } from './config.ts';
+import { buffBlock } from './buff-block.ts';
+import { discardsOwed } from './config.ts';
 import { resurrectionRows } from './quads.ts';
 import type { Action, Destination, PlayerView, ReactionTrigger, SpecialCard, SpecialKind } from './types.ts';
 
@@ -6,7 +7,7 @@ const firstOf = (cards: SpecialCard[], kind: SpecialKind): SpecialCard | undefin
 const defined = (c: SpecialCard | undefined): c is SpecialCard => c !== undefined;
 
 /** Representantes canônicos para um papel: a primeira carta real do tipo e o primeiro Selvagem. */
-function sources(hand: SpecialCard[], kind: 'J' | 'Q' | 'A'): SpecialCard[] {
+export function sources(hand: SpecialCard[], kind: 'J' | 'Q' | 'A'): SpecialCard[] {
   return [firstOf(hand, kind), firstOf(hand, 'WILD')].filter(defined);
 }
 
@@ -123,12 +124,12 @@ function resurrectOptions(view: PlayerView): Action[] {
 }
 
 function mainOptions(view: PlayerView): Action[] {
-  const { self, opponent, config } = view;
+  const { self, opponent } = view;
   const actions: Action[] = [];
-  if (self.attackBuffs.length < config.buffLimit && !initiativeBlocks(view, view.me, 'J')) {
+  if (buffBlock(view, 'J') === null) {
     for (const c of sources(self.hand, 'J')) actions.push({ type: 'PLAY_J', cardId: c.id });
   }
-  if (self.defenseBuffs.length < config.buffLimit && !initiativeBlocks(view, view.me, 'Q')) {
+  if (buffBlock(view, 'Q') === null) {
     for (const c of sources(self.hand, 'Q')) actions.push({ type: 'PLAY_Q', cardId: c.id });
   }
   const kings = self.hand.filter((c) => c.kind === 'K');
