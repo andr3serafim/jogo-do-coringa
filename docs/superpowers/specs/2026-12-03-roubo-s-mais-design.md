@@ -213,8 +213,8 @@ toque no J ou na Q dele." O tutorial roda com semente fixa; se a jogada não apa
 ## 8. O visual (aberto: fotos de direções)
 
 Como nas pastas `*-direcoes`: 3 direções desenhadas por cima da mesa de hoje, numa partida onde o Roubo S+ cabe, em **PC e celular**,
-cada uma em 3 quadros (subir, fundir, colidir), mais o ícone do botão. Pasta `2026-12-03-roubo-s-mais-direcoes/` (fora do git, como as
-anteriores). Candidatas:
+cada uma em 3 quadros (subir, fundir, colidir), mais o ícone do botão. Pasta `2026-12-03-roubo-s-mais-direcoes/` (no git, como as
+anteriores: `fotos.mjs` e `prancha.mjs` refazem as fotos sobre o golden `random-0`, passo 112). Candidatas:
 
 - **(a) Lâmina:** os 2 Ases deslizam lado a lado, encaixam e viram uma carta só com um selo "S+" de ouro, que voa reto e bate.
 - **(b) Leque que fecha:** os 2 Ases abrem em leque, fecham numa carta só, dão meia volta e disparam.
