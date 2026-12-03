@@ -285,6 +285,19 @@ describe('Equipar (spec §3.5; livre desde a E2 do sub-projeto 5)', () => {
     expect(acts(m)).toEqual([]);
   });
 
+  it('com os controles travados, Desfazer e Recomeçar sem escolha ficam só desligados: sem selo e sem cartão', async () => {
+    const m = mount(EQUIP);
+    act(() => m.connection.emitClosed(1006, false));
+    for (const name of ['Desfazer', 'Recomeçar']) {
+      const button = inEquip().getByRole('button', { name });
+      expect(button).toBeDisabled();
+      expect(button).not.toHaveAttribute('data-barrado');
+      expect(button.querySelector('[data-selo-barrado]')).toBeNull();
+      await m.user.click(button);
+      expect(document.querySelector('[data-dica-marca]')).toBeNull();
+    }
+  });
+
   it('sem escolha, Desfazer e Recomeçar ficam apagados e explicam; com escolha, voltam', async () => {
     const m = mount(EQUIP);
     for (const [name, why] of [
