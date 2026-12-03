@@ -3,6 +3,10 @@
 // iniciativa, não abre janela de reação, não mexe na vida. O escudo da Defesa Absoluta dele bloqueia; a sua zona cheia também.
 import { describe, expect, it } from 'vitest';
 import type { Action, GameState, PlayerId, SpecialKind } from '../src/types.ts';
+import { blockedActions } from '../src/blocked-actions.ts';
+import { legalActions } from '../src/legal-actions.ts';
+import { noPlayReason } from '../src/no-play.ts';
+import { viewFor } from '../src/view.ts';
 import { P1, P2, act, actErr, handId, player, setup } from './helpers.ts';
 
 /** O Roubo S+ de `who` com os Ases `aces` (por tipo, na ordem da mão) sobre a carta `targetId` do oponente. */
@@ -129,5 +133,98 @@ describe('Roubo S+', () => {
       const after = act(s, P1, action).state;
       expect(actErr(after, P1, action)).toBe('INVALID_TARGET');
     });
+  });
+});
+
+describe('Roubo S+ na lista de jogadas', () => {
+  const superSteals = (s: GameState) => legalActions(viewFor(s, P1)).filter((a) => a.type === 'SUPER_STEAL');
+  const kindsOf = (s: GameState, ids: string[]) => ids.map((id) => player(s, P1).hand.find((c) => c.id === id)!.kind);
+
+  it('lista um Roubo S+ por J e Q dele com vaga, com o par de menos Selvagens', () => {
+    const full = setup({ p1: { hand: ['A', 'A', 'W'] }, p2: { attackBuffs: ['J', 'J'], defenseBuffs: ['Q'] } });
+    const list = superSteals(full);
+    expect(list).toHaveLength(3);
+    const targets = [...player(full, P2).attackBuffs, ...player(full, P2).defenseBuffs].map((c) => c.id);
+    expect(list.map((a) => (a.type === 'SUPER_STEAL' ? a.targetId : ''))).toEqual(targets);
+    for (const a of list) if (a.type === 'SUPER_STEAL') expect(kindsOf(full, a.aceIds)).toEqual(['A', 'A']);
+
+    for (const [hand, kinds] of [
+      [['A', 'W'], ['A', 'WILD']],
+      [['W', 'W'], ['WILD', 'WILD']],
+    ] as const) {
+      const s = setup({ p1: { hand: [...hand] }, p2: { attackBuffs: ['J'] } });
+      const [only] = superSteals(s);
+      expect(only?.type === 'SUPER_STEAL' && kindsOf(s, only.aceIds)).toEqual(kinds);
+    }
+    expect(superSteals(setup({ p1: { hand: ['A'] }, p2: { attackBuffs: ['J'] } }))).toEqual([]);
+  });
+
+  it('sem a chave, nada', () => {
+    const s = setup({ p1: { hand: ['A', 'A'] }, p2: { attackBuffs: ['J'] } });
+    delete s.config.superSteal;
+    expect(superSteals(s)).toEqual([]);
+  });
+
+  it('a sua zona J cheia: só as Q dele', () => {
+    const s = setup({ p1: { hand: ['A', 'A'], attackBuffs: ['J', 'J', 'J', 'J'] }, p2: { attackBuffs: ['J'], defenseBuffs: ['Q'] } });
+    expect(superSteals(s).map((a) => (a.type === 'SUPER_STEAL' ? a.targetId : ''))).toEqual([player(s, P2).defenseBuffs[0]!.id]);
+  });
+
+  it('o escudo dele: nada na lista', () => {
+    const s = setup({ p1: { hand: ['A', 'A'] }, p2: { attackBuffs: ['J'], defenseBuffs: ['Q', 'Q', 'Q', 'Q'], absoluteDefense: true } });
+    expect(superSteals(s)).toEqual([]);
+  });
+
+  it('o motor aceita cada jogada que a lista traz', () => {
+    const s = setup({ p1: { hand: ['A', 'W'] }, p2: { attackBuffs: ['J', 'W'], defenseBuffs: ['Q', 'Q'] } });
+    const list = superSteals(s);
+    expect(list).toHaveLength(4);
+    for (const a of list) expect(() => act(s, P1, a)).not.toThrow();
+  });
+});
+
+describe('Roubo S+ nas barradas', () => {
+  const barred = (s: GameState) => blockedActions(viewFor(s, P1)).filter((b) => b.action.type === 'SUPER_STEAL');
+
+  it('a sua zona J cheia e alvo J: BUFF_LIMIT, também com o escudo dele; o motor recusa igual', () => {
+    for (const shield of [false, true]) {
+      const s = setup({
+        p1: { hand: ['A', 'A'], attackBuffs: ['J', 'J', 'J', 'J'] },
+        p2: { attackBuffs: ['J'], ...(shield ? { defenseBuffs: ['Q', 'Q', 'Q', 'Q'] as const, absoluteDefense: true } : {}) },
+      });
+      const list = barred(s).filter((b) => b.reason === 'BUFF_LIMIT');
+      expect(list).toHaveLength(1);
+      expect(list[0]!.action).toMatchObject({ type: 'SUPER_STEAL', targetId: player(s, P2).attackBuffs[0]!.id });
+      expect(actErr(s, P1, list[0]!.action)).toBe('BUFF_LIMIT');
+    }
+  });
+
+  it('com o escudo dele e vaga: TARGET_PROTECTED, sem repetir o papel cheio', () => {
+    const s = setup({
+      p1: { hand: ['A', 'A'], attackBuffs: ['J', 'J', 'J', 'J'] },
+      p2: { attackBuffs: ['J'], defenseBuffs: ['Q', 'Q', 'Q', 'Q'], absoluteDefense: true },
+    });
+    const reasons = barred(s).map((b) => b.reason);
+    expect(reasons.filter((r) => r === 'BUFF_LIMIT')).toHaveLength(1);
+    expect(reasons.filter((r) => r === 'TARGET_PROTECTED')).toHaveLength(4);
+    for (const b of barred(s)) expect(actErr(s, P1, b.action)).toBe(b.reason);
+  });
+
+  it('sem alvo do papel, ou sem 2 Ases, nada', () => {
+    expect(barred(setup({ p1: { hand: ['A', 'A'], attackBuffs: ['J', 'J', 'J', 'J'] }, p2: { defenseBuffs: ['Q'] } })).filter((b) => b.reason === 'BUFF_LIMIT')).toEqual([]);
+    expect(barred(setup({ p1: { hand: ['A'], attackBuffs: ['J', 'J', 'J', 'J'] }, p2: { attackBuffs: ['J'] } }))).toEqual([]);
+  });
+
+  it('fora da sua fase principal, nada', () => {
+    const s = setup({ p1: { hand: ['A', 'A'], attackBuffs: ['J', 'J', 'J', 'J'] }, p2: { attackBuffs: ['J'] }, phase: { kind: 'REACTION', responder: P1, trigger: 'ATTACK' } });
+    expect(barred(s)).toEqual([]);
+  });
+});
+
+describe('Roubo S+ e o motivo da carta sem jogada', () => {
+  it('com o Roubo S+ legal, o A e o Selvagem têm jogada', () => {
+    const s = setup({ p1: { hand: ['A', 'W'] }, p2: { attackBuffs: ['J'] } });
+    const view = viewFor(s, P1);
+    for (const card of view.self.hand) expect(noPlayReason(view, card)).toBeNull();
   });
 });
