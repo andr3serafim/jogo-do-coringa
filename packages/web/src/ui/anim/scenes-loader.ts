@@ -70,3 +70,10 @@ const drawingsSnapshot = () => drawings;
 
 /** Os momentos com desenho próprio, ou `null` enquanto o chunk das cenas não chegou. */
 export const useMomentDrawings = (): MomentDrawings | null => useSyncExternalStore(subscribe, drawingsSnapshot, drawingsSnapshot);
+
+/** Esquece o chunk carregado, como se ele ainda não tivesse chegado. Só para os testes. */
+export function forgetScenes(): void {
+  loaded = null;
+  drawings = null;
+  pending = null;
+}

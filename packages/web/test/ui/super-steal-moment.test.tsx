@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Cue } from '../../src/model/sound.ts';
 import { SUPER_STEAL_AT, SUPER_STEAL_MOTION } from '../../src/model/super-steal-motion.ts';
 import { TABLE_MOTION } from '../../src/model/table-motion.ts';
+import { forgetScenes, loadScenes } from '../../src/ui/anim/scenes-loader.ts';
 import { SoundContext, type SoundApi } from '../../src/ui/sound-context.ts';
 import { PlayTable } from '../../src/ui/table/PlayTable.tsx';
 import type { ViewSpec } from '../fixtures.ts';
@@ -289,5 +290,29 @@ describe('o golpe da Lâmina (2ª rodada do autor: em arco, acelerado, com tremo
     advance(SUPER_STEAL_AT.impactAt + 10);
     expect(calls.filter((call) => call.el === m.container.querySelector('[data-campos]'))).toHaveLength(0);
     expect(m.container.querySelector('[data-lamina-raio]')).toBeNull();
+  });
+});
+
+describe('a Lâmina quando o chunk das cenas chega atrasado', () => {
+  afterEach(async () => {
+    await loadScenes();
+  });
+
+  it('não monta no meio da batida: a mesa muda sozinha no golpe, e a próxima batida já a tem', async () => {
+    forgetScenes();
+    const m = mount(VICTIM_BEFORE, { training: 'medio' });
+    emit(m, VICTIM_AFTER, [steal('p2')]);
+    expect(layer(m.container)).toBeNull();
+    // O chunk chega com a batida já andando: os timers da Lâmina contariam da montagem, fora do passo com as cartas que já se moveram.
+    await act(async () => {
+      await loadScenes();
+    });
+    advance(SUPER_STEAL_AT.fuseAt);
+    expect(layer(m.container)).toBeNull();
+    advance(SUPER_STEAL_MS);
+    cleanup();
+    const next = mount(VICTIM_BEFORE, { training: 'medio' });
+    emit(next, VICTIM_AFTER, [steal('p2')]);
+    expect(layer(next.container)).toHaveAttribute('data-fase', 'rise');
   });
 });
