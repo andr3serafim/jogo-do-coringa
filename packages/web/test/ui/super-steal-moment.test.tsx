@@ -336,7 +336,10 @@ describe('a fusão e o golpe da Lâmina (3ª rodada do autor: o Carrossel, a col
   it('com movimento reduzido nada treme nem estala', () => {
     const m = mount(VICTIM_BEFORE, { training: 'medio', prefs: { reduceMotion: true } });
     emit(m, VICTIM_AFTER, [steal('p2')]);
-    advance(SUPER_STEAL_AT.impactAt + 10);
+    // Em passos, para passar pelas fases da fusão (o tremor) e do golpe: um avanço só as pularia.
+    advance(SUPER_STEAL_AT.fuseAt);
+    advance(SUPER_STEAL_AT.strikeAt - SUPER_STEAL_AT.fuseAt);
+    advance(SUPER_STEAL_AT.impactAt + 10 - SUPER_STEAL_AT.strikeAt);
     expect(calls.filter((call) => call.el === m.container.querySelector('[data-campos]'))).toHaveLength(0);
     expect(m.container.querySelector('[data-lamina-raio]')).toBeNull();
   });
