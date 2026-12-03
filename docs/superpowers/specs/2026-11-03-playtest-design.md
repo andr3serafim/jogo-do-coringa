@@ -166,7 +166,7 @@ A mesma escada nas três zonas, cada uma com a sua cor:
 |---|---|---|---|
 | 1 | nada | nada | nada |
 | 2 | aceso (contorno de ouro) | aceso (brilho de papel) | cura passiva (pulso verde) |
-| 3 | faíscas (raios pequenos entre os J) | muralha (o escudo se ergue atrás) | **ameaça de Exódia** (só a brasa vermelha nas cartas) |
+| 3 | faíscas (raios pequenos entre os J) | ~~muralha (o escudo se ergue atrás)~~ o aceso, como com 2 (2026-12-03) | **ameaça de Exódia** (só a brasa vermelha nas cartas) |
 | 4 | Ataque Absoluto (a aura do Ataque Absoluto em volta) | Defesa Absoluta (o escudo de ouro) | Exódia (a partida acaba) |
 
 - **Cuidado:** os raios são pequenos e no máximo 3 por segundo; a aura usa as formas de `ui/scenes/aura.ts` (as mesmas da cena). Tudo
@@ -214,8 +214,9 @@ escolhas estão no `diario.md` 2026-11-08 (1), e a medição em `docs/memoria/no
   celular, até os títulos).
 - **A liderança** segue o total que a fileira mostra (o contado), e o ouro chega com um sopro quando ela troca, não no primeiro desenho. O
   medalhão tem o mesmo anel no PC e no celular (4 px), para caber na linha do total.
-- **A muralha dos 3 Q** tem o atributo dela (`data-muralha-zona`): a cena da Defesa Absoluta já usava `data-muralha`, e a respiração da zona
-  não pode tocar nela.
+- **A muralha dos 3 Q saiu** (o autor, 2026-12-03, no teste do Roubo S+): o escudo tracejado tinha 150% da altura das cartas, passava da
+  borda do campo e fazia a mesa rolar. Os 3 Q ficam só com o aceso de papel. A folha segue sem regra para `data-muralha` (a muralha de
+  tijolos da cena da Defesa Absoluta).
 - **Medição:** a mesa mais cheia a 50 e 55 quadros/s com a CPU 4× (a `main`, 53 e 55); as formas não precisaram parar (a saída da C4). "A
   mais cheia" foi a do plano, Task 5 (`especiais.json` 173→174: a sequência ≥ 10, 3 K, os Q acesos e os dois ouros), sem os 4 J armados:
   nenhuma partida das fixtures tem os 4 J armados junto com uma sequência ≥ 5 (os 4 J duram no máximo 4 passos), então as duas auras de 3
