@@ -763,7 +763,7 @@ describe('mesa: o placar de luta (sub-projeto 6 §3)', () => {
     const zone = container.querySelector('[data-campo="p1"] [data-poder="Q"]')!;
     expect(zone).toHaveAttribute('data-nivel', '2');
     // A muralha (o escudo tracejado que respirava atrás dos 3 Q) saiu (o autor, 2026-12-03): com 150% da altura das cartas, ela passava da
-    // borda do campo e fazia a mesa rolar. Ficam o aceso de papel das cartas e o som.
+    // borda do campo e fazia a mesa rolar. Fica o aceso de papel das cartas.
     expect(zone.querySelector('[data-poder-camada] svg')).toBeNull();
     expect(zone.querySelector('[data-muralha-zona]')).toBeNull();
     // A cena (`AbsoluteDefense.tsx`) marca a muralha de tijolos com `data-muralha`: uma regra com esse seletor a faria pulsar durante a

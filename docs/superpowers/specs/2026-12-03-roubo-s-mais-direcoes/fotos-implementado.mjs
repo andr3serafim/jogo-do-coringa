@@ -25,7 +25,9 @@ const FOTOS = [560, 960, 1180, 1360];
 
 const browser = await chromium.launch();
 for (const vp of [
-  { width: 1440, height: 900, name: 'pc', touch: false },
+  // A mesa grande do PC (a compacta vale abaixo de 920 px de altura desde 2026-12-03; as fotos de `implementado-pc-*` são de 1440 × 900,
+  // ainda na mesa grande, de antes da mudança do limite).
+  { width: 1440, height: 920, name: 'pc', touch: false },
   { width: 390, height: 844, name: 'celular', touch: true },
 ]) {
   for (const c of CASES) {
