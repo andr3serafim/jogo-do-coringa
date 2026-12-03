@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { applyAction, legalActions, type PlayerView, type SpecialCard } from '@coringa/engine';
 import type { PlayerAction } from '@coringa/protocol';
 import { describe, expect, it } from 'vitest';
-import { isLegal, legalFor, liveHandIds, roleKey, tablePlays, type TablePlays } from '../../src/model/plays.ts';
+import { blockedRole, isLegal, legalFor, liveHandIds, roleKey, tablePlays, type TablePlays } from '../../src/model/plays.ts';
 import { scenarioAt, seededSteps, viewAt, type ViewSpec } from '../fixtures.ts';
 
 function setup(spec: ViewSpec) {
@@ -549,5 +549,94 @@ describe('tablePlays: jogadas barradas por regra', () => {
     expect(plays.devastate).toEqual([]);
     expect(plays.devastateBlocked).toHaveLength(1);
     expect(plays.devastateBlocked[0]).toMatchObject({ type: 'DEVASTATE', row: 'ATK' });
+  });
+});
+
+describe('tablePlays: o Roubo S+ (spec 2026-12-03-roubo-s-mais §5)', () => {
+  const superOf = (plays: TablePlays, cardId: string) => plays.byCard.get(cardId)?.find((p) => p.key === 'SUPER_STEAL');
+
+  it('o A com outro A na mão: uma jogada "Roubo S+" com os J e as Q dele; o alvo manda o A tocado e o outro A', () => {
+    const { state, view, plays } = setup({ self: { hand: ['A', 'A'] }, opponent: { attackBuffs: ['J'], defenseBuffs: ['Q'] } });
+    const [first, second] = [handCard(view, 'A', 0), handCard(view, 'A', 1)];
+    for (const [touched, other] of [[first, second], [second, first]] as const) {
+      const play = superOf(plays, touched.id)!;
+      expect(play.label).toBe('Roubo S+');
+      expect(play.targets!.map((t) => t.id)).toEqual([view.opponent.attackBuffs[0]!.id, view.opponent.defenseBuffs[0]!.id]);
+      const action = play.make(view.opponent.attackBuffs[0]!.id);
+      expect(action).toEqual({ type: 'SUPER_STEAL', aceIds: [touched.id, other.id], targetId: view.opponent.attackBuffs[0]!.id });
+      expect(applyAction(state, view.me, action).ok).toBe(true);
+    }
+  });
+
+  it('com A e Selvagem, o 2º Ás é o Selvagem; no Selvagem, o rótulo "como A: Roubo S+"', () => {
+    const { view, plays } = setup({ self: { hand: ['A', 'WILD'] }, opponent: { attackBuffs: ['J'] } });
+    const [ace, wild] = [handCard(view, 'A'), handCard(view, 'WILD')];
+    const target = view.opponent.attackBuffs[0]!.id;
+    expect(superOf(plays, ace.id)!.make(target)).toEqual({ type: 'SUPER_STEAL', aceIds: [ace.id, wild.id], targetId: target });
+    expect(superOf(plays, wild.id)!.label).toBe('como A: Roubo S+');
+    expect(superOf(plays, wild.id)!.make(target)).toEqual({ type: 'SUPER_STEAL', aceIds: [wild.id, ace.id], targetId: target });
+  });
+
+  it('com dois Selvagens, os dois roubam juntos', () => {
+    const { view, plays } = setup({ self: { hand: ['WILD', 'WILD'] }, opponent: { defenseBuffs: ['Q'] } });
+    const [a, b] = [handCard(view, 'WILD', 0), handCard(view, 'WILD', 1)];
+    expect(superOf(plays, a.id)!.make(view.opponent.defenseBuffs[0]!.id)).toMatchObject({ aceIds: [a.id, b.id] });
+  });
+
+  it('com A, A e Selvagem, o par é A + A: o Selvagem não oferece o Roubo S+', () => {
+    const { view, plays } = setup({ self: { hand: ['A', 'A', 'WILD'] }, opponent: { attackBuffs: ['J'] } });
+    expect(superOf(plays, handCard(view, 'A').id)).toBeDefined();
+    expect(superOf(plays, handCard(view, 'WILD').id)).toBeUndefined();
+  });
+
+  it('roleKey casa A + Selvagem com Selvagem + A; isLegal recusa o mesmo Ás duas vezes', () => {
+    const { view, legal } = setup({ self: { hand: ['A', 'WILD'] }, opponent: { attackBuffs: ['J'] } });
+    const [ace, wild] = [handCard(view, 'A').id, handCard(view, 'WILD').id];
+    const targetId = view.opponent.attackBuffs[0]!.id;
+    expect(roleKey({ type: 'SUPER_STEAL', aceIds: [ace, wild], targetId }, view)).toBe(
+      roleKey({ type: 'SUPER_STEAL', aceIds: [wild, ace], targetId }, view),
+    );
+    expect(isLegal({ type: 'SUPER_STEAL', aceIds: [wild, ace], targetId }, legal, view)).toBe(true);
+    expect(isLegal({ type: 'SUPER_STEAL', aceIds: [ace, ace], targetId }, legal, view)).toBe(false);
+  });
+
+  it('a sua zona J cheia: a jogada vale só com as Q dele, e não há barrada da mesma chave', () => {
+    const { view, plays } = setup({
+      self: { hand: ['A', 'A'], attackBuffs: ['J', 'J', 'J', 'J'] },
+      opponent: { attackBuffs: ['J'], defenseBuffs: ['Q'] },
+    });
+    const ace = handCard(view, 'A').id;
+    expect(superOf(plays, ace)!.targets!.map((t) => t.zone)).toEqual(['defenseBuffs']);
+    expect(plays.blockedByCard.get(ace)?.some((p) => p.key === 'SUPER_STEAL') ?? false).toBe(false);
+  });
+
+  it('as duas zonas cheias: barrada com o motivo do motor (BUFF_LIMIT, também com o escudo dele); com vaga e escudo, TARGET_PROTECTED', () => {
+    const full = { hand: ['A', 'A'] as const, attackBuffs: ['J', 'J', 'J', 'J'] as const, defenseBuffs: ['Q', 'Q', 'Q', 'Q'] as const };
+    for (const absoluteDefense of [false, true]) {
+      const { view, plays } = setup({
+        self: { ...full, hand: [...full.hand], attackBuffs: [...full.attackBuffs], defenseBuffs: [...full.defenseBuffs] },
+        opponent: { absoluteDefense, attackBuffs: ['J'], defenseBuffs: ['Q'] },
+      });
+      const barred = plays.blockedByCard.get(handCard(view, 'A').id)!.find((p) => p.key === 'SUPER_STEAL')!;
+      expect(barred.reason).toBe('BUFF_LIMIT');
+    }
+    const { view, plays } = setup({
+      self: { hand: ['A', 'A'], attackBuffs: ['J', 'J', 'J', 'J'] },
+      opponent: { absoluteDefense: true, attackBuffs: ['J'], defenseBuffs: ['Q', 'Q', 'Q', 'Q'] },
+    });
+    expect(plays.blockedByCard.get(handCard(view, 'A').id)!.find((p) => p.key === 'SUPER_STEAL')!.reason).toBe('TARGET_PROTECTED');
+  });
+});
+
+describe('blockedRole: o papel do botão barrado', () => {
+  it('o J e a Q pelo tipo; o Roubo S+ pela zona dos alvos (as duas: nenhum)', () => {
+    const only = setup({ self: { hand: ['A', 'A'], attackBuffs: ['J', 'J', 'J', 'J'] }, opponent: { attackBuffs: ['J'] } });
+    const onlyJ = only.plays.blockedByCard.get(handCard(only.view, 'A').id)!.find((p) => p.key === 'SUPER_STEAL')!;
+    expect(blockedRole(onlyJ)).toBe('J');
+    const both = setup({
+      self: { hand: ['A', 'A'], attackBuffs: ['J', 'J', 'J', 'J'], defenseBuffs: ['Q', 'Q', 'Q', 'Q'] },
+      opponent: { attackBuffs: ['J'], defenseBuffs: ['Q'] },
+    });
+    expect(blockedRole(both.plays.blockedByCard.get(handCard(both.view, 'A').id)!.find((p) => p.key === 'SUPER_STEAL')!)).toBeNull();
   });
 });

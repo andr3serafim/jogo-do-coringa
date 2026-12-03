@@ -7,10 +7,10 @@
 import {
   attackPower,
   blockedActions,
-  buffBlock,
   defensePower,
   legalActions,
   resurrectionRows,
+  type BlockedAction,
   type BlockReason,
   type Card,
   type NumCard,
@@ -93,6 +93,8 @@ function cardIdsOf(action: PlayerAction): string[] {
     case 'PLAY_K':
     case 'DISCARD':
       return action.cardIds;
+    case 'SUPER_STEAL':
+      return action.aceIds;
     case 'REFLECT':
     case 'CANCEL_REFLECT':
       return [action.kId, action.jId, action.qId];
@@ -265,6 +267,20 @@ function playsOf(card: SpecialCard, view: PlayerView, legal: PlayerAction[], tar
         }
         break;
       }
+      case 'SUPER_STEAL': {
+        // Um botão só (spec 2026-12-03-roubo-s-mais §5): a carta tocada é um dos Ases do par canônico (o de menos Selvagens), e o outro
+        // sai da mão sozinho. Com A, A e Selvagem, o par é A + A e o Selvagem não oferece o Roubo S+.
+        const target = targets.get(entry.targetId);
+        if (!target) break;
+        const pair = entry.aceIds.map((id) => kindInHand.get(id));
+        const mine = pair.indexOf(card.kind);
+        if (mine < 0) break;
+        const partner = view.self.hand.find((c) => c.kind === pair[1 - mine] && c.id !== card.id);
+        if (!partner) break;
+        const build = (targetId?: string): PlayerAction => ({ type: 'SUPER_STEAL', aceIds: [card.id, partner.id], targetId: targetId! });
+        add('SUPER_STEAL', 'A', PLAY_TEXT.SUPER_STEAL, build, target);
+        break;
+      }
       default:
         break;
     }
@@ -322,17 +338,48 @@ function devastations(list: PlayerAction[], view: PlayerView): PlayerAction[] {
     .filter((a): a is PlayerAction => a !== null);
 }
 
-/** As barradas por carta: o mesmo agrupamento das jogadas, sobre as ações que o motor diz barradas. */
-function blockedPlays(view: PlayerView, refused: PlayerAction[], targets: Map<string, OpponentCard>): Map<string, BlockedPlay[]> {
+/**
+ * O motivo de um botão que junta barradas de motivos diferentes (o Roubo S+ com uma zona cheia e o escudo dele): o escudo, se algum alvo
+ * só ele barra; senão, a zona cheia (spec 2026-12-03-roubo-s-mais §5).
+ */
+const REASON_ORDER: readonly BlockReason[] = ['TARGET_PROTECTED', 'BUFF_LIMIT', 'INITIATIVE_LIMIT'];
+
+/**
+ * As barradas por carta: o mesmo agrupamento das jogadas, sobre as ações que o motor diz barradas, com o motivo que o motor dá. Com a
+ * jogada valendo (`byCard`), as barradas da mesma chave não aparecem.
+ */
+function blockedPlays(
+  view: PlayerView,
+  blocked: BlockedAction[],
+  targets: Map<string, OpponentCard>,
+  byCard: Map<string, CardPlay[]>,
+): Map<string, BlockedPlay[]> {
+  const refused = blocked.map((b) => b.action as PlayerAction);
   const out = new Map<string, BlockedPlay[]>();
   for (const card of view.self.hand) {
-    const plays = playsOf(card, view, refused, targets).map((play): BlockedPlay => {
-      const role = play.key === 'PLAY_J' ? 'J' : play.key === 'PLAY_Q' ? 'Q' : null;
-      return { ...play, reason: (role && buffBlock(view, role)) || 'TARGET_PROTECTED' };
-    });
+    const live = new Set((byCard.get(card.id) ?? []).map((play) => play.key));
+    const keysBy = new Map(
+      REASON_ORDER.map((reason) => {
+        const actions = blocked.filter((b) => b.reason === reason).map((b) => b.action as PlayerAction);
+        return [reason, new Set(playsOf(card, view, actions, targets).map((play) => play.key))] as const;
+      }),
+    );
+    const plays = playsOf(card, view, refused, targets)
+      .filter((play) => !live.has(play.key))
+      .map((play): BlockedPlay => ({ ...play, reason: REASON_ORDER.find((reason) => keysBy.get(reason)!.has(play.key))! }));
     if (plays.length > 0) out.set(card.id, plays);
   }
   return out;
+}
+
+/** O J ou a Q que a barrada poria nos Bônus: o J e a Q pelo tipo; o Roubo S+ pela zona dos alvos (com J e Q, nenhum). */
+export function blockedRole(play: BlockedPlay): 'J' | 'Q' | null {
+  if (play.key === 'PLAY_J') return 'J';
+  if (play.key === 'PLAY_Q') return 'Q';
+  if (play.key !== 'SUPER_STEAL' || !play.targets) return null;
+  const zones = new Set(play.targets.map((t) => t.zone));
+  if (zones.size !== 1) return null;
+  return zones.has('attackBuffs') ? 'J' : zones.has('defenseBuffs') ? 'Q' : null;
 }
 
 /** Tudo o que a mesa pode oferecer, a partir da lista legal. */
@@ -344,7 +391,8 @@ export function tablePlays(view: PlayerView, legal: PlayerAction[]): TablePlays 
     if (plays.length > 0) byCard.set(card.id, plays);
   }
 
-  const refused = blockedActions(view).map((blocked) => blocked.action as PlayerAction);
+  const blocked = blockedActions(view);
+  const refused = blocked.map((b) => b.action as PlayerAction);
 
   const graveyard = new Map<string, Card>(view.graveyard.map((c) => [c.id, c]));
   const rowsNow = resurrectionRows(view.config, view.self);
@@ -375,7 +423,7 @@ export function tablePlays(view: PlayerView, legal: PlayerAction[]): TablePlays 
   const has = (type: PlayerAction['type']): boolean => legal.some((a) => a.type === type);
   return {
     byCard,
-    blockedByCard: blockedPlays(view, refused, targets),
+    blockedByCard: blockedPlays(view, blocked, targets, byCard),
     reflect: fewestWilds(legal.filter((a) => a.type === 'REFLECT'), view),
     cancelReflect: fewestWilds(legal.filter((a) => a.type === 'CANCEL_REFLECT'), view),
     devastate: devastations(legal, view),

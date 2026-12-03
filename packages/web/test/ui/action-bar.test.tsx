@@ -1193,3 +1193,28 @@ describe('barra de ação: acessibilidade (axe)', () => {
     expect(await seriousViolations(container)).toEqual([]);
   });
 });
+
+describe('barra de ação: o Roubo S+ (spec 2026-12-03-roubo-s-mais §5)', () => {
+  it('A → Roubo S+ lista os J e as Q de Duda sem prévia, e o alvo manda os 2 Ases', async () => {
+    const m = mount(withHand(['A', 'A', 'K']));
+    await m.user.click(handCard('A'));
+    await m.user.click(inBar().getByRole('button', { name: /^Roubo S\+/ }));
+    const jack = m.view.opponent.attackBuffs[0]!;
+    const jButton = inBar().getByRole('button', { name: startsWith(`${cardText(jack)} dos Bônus de Ataque de Duda`) });
+    expect(jButton.getAttribute('aria-label') ?? jButton.textContent ?? '').not.toMatch(/quebrando/i);
+    await m.user.hover(jButton);
+    expect(inBar().queryByRole('tooltip')).not.toBeInTheDocument();
+    await m.user.click(jButton);
+    const [first, second] = handCards(m.view, 'A');
+    expect(sentAction(m)).toEqual({ type: 'SUPER_STEAL', aceIds: [first!.id, second!.id], targetId: jack.id });
+  });
+
+  it('com as duas zonas cheias, o botão fica apagado e diz que os Bônus já têm 4 J e 4 Q', async () => {
+    const m = mount({
+      ...DRAFT,
+      self: { ...DRAFT.self, hand: ['A', 'A', 'K'], attackBuffs: ['J', 'J', 'J', 'J'], defenseBuffs: ['Q', 'Q', 'Q', 'Q'] },
+    });
+    await m.user.click(handCard('A'));
+    expect(inBar().getByRole('button', { name: /^Roubo S\+.*Seus Bônus já têm 4 J e 4 Q\.$/ })).toBeInTheDocument();
+  });
+});

@@ -52,7 +52,7 @@ describe('resumo das regras: o limite da iniciativa (regra 10)', () => {
     const initiative = rounds.findIndex((item) => item.startsWith('Iniciativa: começa sorteada.'));
     expect(initiative).toBeGreaterThan(0);
     expect(rounds[initiative + 1]).toBe(
-      'Com a iniciativa, no seu turno você põe nos Bônus no máximo 1 J e 1 Q (o Coringa Selvagem conta pelo papel: como J ou como Q); o outro espera na mão o próximo turno. Quem não tem a iniciativa não tem esse limite.',
+      'Com a iniciativa, no seu turno você põe nos Bônus no máximo 1 J e 1 Q (o Coringa Selvagem conta pelo papel: como J ou como Q); o outro espera na mão o próximo turno. O J ou a Q do Roubo S+ não contam. Quem não tem a iniciativa não tem esse limite.',
     );
     expect(rounds.some((item) => item.includes('das cartas recebidas no Equipar'))).toBe(false);
   });
@@ -144,7 +144,7 @@ describe('resumo das regras: o Equipar livre (E2 do sub-projeto 5; motor: `order
 describe('resumo das regras: a Defesa Absoluta e o Reflect da regra 7', () => {
   it('a Defesa Absoluta: o escudo, os 4 Q que seguram a frente e o escudo que volta', () => {
     expect(items).toContain(
-      'Defesa Absoluta (4 Q): o 4º Q liga o escudo. Até o fim do primeiro turno do oponente que termina com ataque, você é imune a dano, a Armadilha, a Sacrifício, a Roubo e a Devastação; só o Ataque Absoluto fura a imunidade a dano (quebra os seus K e causa o dano normal). Depois do escudo vem a Fortaleza: enquanto você tiver os 4 Q, a DEF segue × 5 e a fileira de Defesa não perde a carta da frente depois dos ataques, mas os Q ficam ao alcance de Armadilha e Sacrifício. Todo 4º Q que entra liga o escudo de novo.',
+      'Defesa Absoluta (4 Q): o 4º Q liga o escudo. Até o fim do primeiro turno do oponente que termina com ataque, você é imune a dano, a Armadilha, a Roubo, a Roubo S+, a Sacrifício e a Devastação; só o Ataque Absoluto fura a imunidade a dano (quebra os seus K e causa o dano normal). Depois do escudo vem a Fortaleza: enquanto você tiver os 4 Q, a DEF segue × 5 e a fileira de Defesa não perde a carta da frente depois dos ataques, mas os Q ficam ao alcance de Armadilha, Sacrifício e Roubo S+. Todo 4º Q que entra liga o escudo de novo.',
     );
     expect(text).not.toContain('1 Q vai para o cemitério');
   });
@@ -159,5 +159,13 @@ describe('resumo das regras: a Defesa Absoluta e o Reflect da regra 7', () => {
     expect(text).toContain('Nada disso alcança quem está no escudo da Defesa Absoluta.');
     expect(text).toContain('Não funciona contra o escudo da Defesa Absoluta.');
     expect(text).toContain('Não vale contra fileira vazia nem contra o escudo da Defesa Absoluta.');
+  });
+});
+
+describe('resumo das regras: o Roubo S+ (spec 2026-12-03-roubo-s-mais §2.2)', () => {
+  it('tem o item dele nas especiais, fora do limite da iniciativa e barrado pelo escudo', () => {
+    expect(text).toContain('Roubo S+ (A + A da mão, no seu turno)');
+    expect(text).toContain('O J ou a Q do Roubo S+ não contam.');
+    expect(text).toContain('a Roubo S+, a Sacrifício');
   });
 });

@@ -970,3 +970,13 @@ describe('os efeitos da batida de cura (spec 2026-11-23-cura-placas-historico-de
     expect(effectsOf(buildTimeline([{ type: 'TurnStarted', player: 'p1' }], LIVE)[0]!, withQueens).heal).toBeNull();
   });
 });
+
+describe('bannerText: o Roubo S+ (spec 2026-12-03-roubo-s-mais §7.2)', () => {
+  it('a mesma frase do histórico, dos dois lados', () => {
+    const jack = face('j9', 'J');
+    const aces: [SpecialCard, SpecialCard] = [face('a1', 'A'), face('a2', 'A')];
+    const named = { me: 'p1', of: (id: string) => (id === 'p1' ? 'Você' : 'Bot'), de: (id: string) => (id === 'p1' ? 'de você' : 'de Bot') };
+    expect(bannerText({ type: 'BuffStolen', player: 'p2', from: 'p1', card: jack, as: 'J', aces }, named)).toBe('Bot roubou o seu J♦ com o Roubo S+');
+    expect(bannerText({ type: 'BuffStolen', player: 'p1', from: 'p2', card: jack, as: 'J', aces }, named)).toBe('Você roubou o J♦ de Bot com o Roubo S+');
+  });
+});

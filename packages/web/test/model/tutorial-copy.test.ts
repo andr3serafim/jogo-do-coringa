@@ -67,3 +67,11 @@ describe('hintParagraphs', () => {
     expect(end).toContain('Chame alguém para uma sala.');
   });
 });
+
+describe('a dica do Roubo S+', () => {
+  it('o texto da spec §7.5', () => {
+    expect(hintParagraphs('superSteal')).toEqual([
+      'Roubo S+: com 2 A na mão (o Selvagem vale como A), você rouba um J ou uma Q do oponente, que entra nos seus Bônus sem contar no limite da iniciativa. Toque no A, escolha o Roubo S+ e toque no J ou na Q dele.',
+    ]);
+  });
+});

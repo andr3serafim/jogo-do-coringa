@@ -367,6 +367,9 @@ export function bannerText(event: GameEvent, names: Names): string | null {
       return event.responder === names.me ? 'Você pode reagir' : `${names.of(event.responder)} pode reagir`;
     case 'DeckReshuffled':
       return 'O cemitério virou o monte';
+    // O Roubo S+: a mesma frase do histórico (spec 2026-12-03-roubo-s-mais §7.2).
+    case 'BuffStolen':
+      return eventText(event, names);
     case 'CardStolen':
       return `${names.of(event.player)} roubou o ${cardText(event.card)} ${rowText(event.fromRow, event.from, names, true)}`;
     case 'HandLimitPenalty': {

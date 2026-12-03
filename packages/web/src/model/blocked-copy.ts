@@ -15,6 +15,17 @@ export function blockedText(reason: BlockReason, role: 'J' | 'Q' | null, opponen
   }
 }
 
+/**
+ * O Roubo S+ barrado (spec 2026-12-03-roubo-s-mais §7.1): a zona sua cheia do papel dos alvos (`role`; com J e Q, `null`: as duas), ou
+ * o escudo, com o texto de hoje.
+ */
+export function superStealBlockedText(reason: BlockReason, role: 'J' | 'Q' | null, opponent: string, buffLimit: number): string {
+  if (reason !== 'BUFF_LIMIT') return blockedText(reason, role, opponent, buffLimit);
+  if (role === 'J') return `Seus Bônus de ataque já têm ${buffLimit} J.`;
+  if (role === 'Q') return `Seus Bônus de defesa já têm ${buffLimit} Q.`;
+  return `Seus Bônus já têm ${buffLimit} J e ${buffLimit} Q.`;
+}
+
 /** A Ressurreição sem fileira: as duas cheias, com a última de cada uma na quadra. */
 export const RESURRECT_BOTH_PROTECTED_TEXT = 'As quadras protegem as duas fileiras.';
 

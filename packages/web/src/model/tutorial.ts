@@ -12,6 +12,7 @@ export type HintId =
   | 'firstAttack'
   | 'buffs'
   | 'steal'
+  | 'superSteal'
   | 'trap'
   | 'wild'
   | 'devastation'
@@ -81,6 +82,8 @@ const HINTS: ReadonlyArray<Hint & { holds: (situation: Situation) => boolean }> 
   },
   // O Roubo (E3): o A na sua vez, com uma numérica do oponente para levar.
   { id: 'steal', zone: 'hand', holds: (situation) => inMyTurn(situation) && canDo(situation.legal, 'STEAL') },
+  // O Roubo S+ (spec 2026-12-03-roubo-s-mais §7.5): 2 Ases na sua vez, com um J ou uma Q dele que cabe nos seus Bônus.
+  { id: 'superSteal', zone: 'hand', holds: (situation) => inMyTurn(situation) && canDo(situation.legal, 'SUPER_STEAL') },
   { id: 'trap', zone: 'reaction', holds: ({ view, legal }) => view.phase.kind === 'REACTION' && canDo(legal, 'TRAP') },
   {
     id: 'wild',

@@ -20,6 +20,7 @@ import {
   ATTACK_LABEL,
   attackPreviewText,
   brokenEffectText,
+  SUPER_STEAL_DETAIL,
   brokenLabel,
   CANCEL_LABEL,
   CANCEL_REFLECT_LABEL,
@@ -41,9 +42,9 @@ import {
   targetRole,
   waitingText,
 } from '../../model/copy.ts';
-import { blockedText, RESURRECT_BOTH_PROTECTED_TEXT } from '../../model/blocked-copy.ts';
+import { blockedText, RESURRECT_BOTH_PROTECTED_TEXT, superStealBlockedText } from '../../model/blocked-copy.ts';
 import { previewsOf, previewsWithout, type Previews } from '../../model/preview.ts';
-import { kingCountOf, type BlockedPlay, type CardPlay, type Target, type TablePlays } from '../../model/plays.ts';
+import { blockedRole, kingCountOf, type CardPlay, type Target, type TablePlays } from '../../model/plays.ts';
 import type { Notice } from '../../model/session.ts';
 import { useAnim } from '../anim/context.ts';
 import { MAIN_ICON, TileButton } from './controls.tsx';
@@ -115,8 +116,9 @@ export function ActionBar(props: ActionBarProps) {
   const targets = play?.targets ?? null;
   // O Roubo escolhe o alvo só na mesa (decisoes.md 2026-12-01 (11)): a lista da barra é só a das especiais (a Armadilha, o Sacrifício).
   const listed = targets?.some((t) => isRowZone(t.zone)) === false ? targets : null;
-  // A prévia "quebrando antes" é das especiais; a do Roubo vai no nome e na dica da carta da mesa.
-  const pointed = targets?.find((t) => t.id === pointedId && !isRowZone(t.zone)) ?? null;
+  // A prévia "quebrando antes" é das especiais; a do Roubo vai no nome e na dica da carta da mesa. O Roubo S+ não tem prévia (D8).
+  const preview = play?.key !== 'SUPER_STEAL';
+  const pointed = preview ? (targets?.find((t) => t.id === pointedId && !isRowZone(t.zone)) ?? null) : null;
   const reacting = view.phase.kind === 'REACTION';
   // Depois do passe, manual ou automático, só resta esperar a janela fechar (a `PlayTable` já conta os dois).
   const { passed } = props;
@@ -163,6 +165,7 @@ export function ActionBar(props: ActionBarProps) {
               <TileButton
                 tone="especial"
                 label={option.label}
+                detail={option.key === 'SUPER_STEAL' ? SUPER_STEAL_DETAIL : undefined}
                 icon={<PlayArt play={option} kingCount={kingCountOf(option, cardPlays)} />}
                 disabled={disabled}
                 onClick={() => props.onPlay(option)}
@@ -176,7 +179,12 @@ export function ActionBar(props: ActionBarProps) {
                 label={option.label}
                 icon={<PlayArt play={option} kingCount={null} />}
                 disabled={disabled}
-                blocked={blockedText(option.reason, roleOfBlocked(option), opponent, view.config.buffLimit)}
+                blocked={(option.key === 'SUPER_STEAL' ? superStealBlockedText : blockedText)(
+                  option.reason,
+                  blockedRole(option),
+                  opponent,
+                  view.config.buffLimit,
+                )}
               />
             </li>
           ))}
@@ -188,7 +196,7 @@ export function ActionBar(props: ActionBarProps) {
           view={view}
           names={names}
           targets={listed}
-          before={previews}
+          before={preview ? previews : null}
           disabled={disabled}
           marked={props.marked}
           described={pointed ? { id: pointed.id, by: tipId } : null}
@@ -258,9 +266,6 @@ export function ActionBar(props: ActionBarProps) {
     </section>
   );
 }
-
-/** O J ou a Q que a barrada poria nos Bônus; as outras não dependem do papel. */
-const roleOfBlocked = (play: BlockedPlay): 'J' | 'Q' | null => (play.key === 'PLAY_J' ? 'J' : play.key === 'PLAY_Q' ? 'Q' : null);
 
 // ---------------------------------------------------------------------------------------------
 
@@ -342,7 +347,8 @@ interface TargetListProps {
   view: PlayerView;
   names: TableNames;
   targets: Target[];
-  before: Previews;
+  /** A conta de hoje, para a prévia de cada alvo; `null`: a lista só nomeia a carta (o Roubo S+, D8). */
+  before: Previews | null;
   disabled: boolean;
   marked: ReadonlySet<string>;
   /** O alvo apontado e a dica flutuante que o descreve (`aria-describedby`). */
@@ -366,7 +372,7 @@ function TargetList({ view, names, targets, before, disabled, marked, described,
     () =>
       new Map(
         targets.flatMap((t) => {
-          if (isRowZone(t.zone)) return [];
+          if (isRowZone(t.zone) || before === null) return [];
           const broken = brokenEffectText(before, previewsWithout(view, t.id), opponent, 'short');
           return [[t.id, targetEffectText(targetRole(t.zone), broken)] as const];
         }),

@@ -50,7 +50,11 @@ export const PLAY_TEXT = {
   PLAY_Q: 'Bônus de defesa',
   TRAP: 'Armadilha',
   SACRIFICE: 'Sacrifício',
+  SUPER_STEAL: 'Roubo S+',
 } as const;
+
+/** A dica do botão do Roubo S+ (spec 2026-12-03-roubo-s-mais §7.1, D4). */
+export const SUPER_STEAL_DETAIL = '2 Ases para roubar J ou Q';
 
 /** O Roubo (E3): uma jogada do A por fileira de destino, a do próprio ladrão. */
 export const STEAL_TEXT: Record<RowName, string> = {
@@ -548,6 +552,21 @@ export function momentPlate(event: GameEvent, view: PlayerView, names: Names): M
         consequence: brokenConsequence(event.target, self),
       };
     }
+    case 'BuffStolen': {
+      // A vítima é você (spec 2026-12-03-roubo-s-mais §7.3): a `view` já é a de depois, então "tinha 4" é ter 4 − 1.
+      const yours = event.card.kind === 'Q' ? 'a sua' : 'o seu';
+      const title = `${names.of(event.player)} rouba ${yours} ${cardText(event.card)} com o Roubo S+`;
+      const hadFull = (event.as === 'J' ? self.attackBuffs : self.defenseBuffs).length + 1 >= view.config.buffLimit;
+      const consequence =
+        event.as === 'J'
+          ? hadFull
+            ? 'o seu Ataque Absoluto se desfaz'
+            : `o seu Ataque cai para ${attackPower(self)}`
+          : hadFull
+            ? 'a sua Fortaleza cai'
+            : `a sua Defesa cai para ${defensePower(self)}`;
+      return { title, consequence };
+    }
     case 'CardStolen': {
       const from = event.fromRow === 'ATK' ? 'do Ataque' : 'da Defesa';
       return {
@@ -821,7 +840,7 @@ export const RULES_SECTIONS: readonly RulesSection[] = [
       'A mão guarda no máximo 4 especiais: a que passaria disso vai direto para o cemitério.',
       'Ataque: quem tem a iniciativa escolhe atacar primeiro ou em segundo. Cada jogador tem um turno: joga as especiais que quiser e declara o ataque, que é obrigatório se a fileira de Ataque tiver cartas.',
       'Iniciativa: começa sorteada. No fim de cada rodada de Ataque, fica com quem causou mais dano nela (o dano devolvido por um Reflect conta para quem o lançou; o do Roubo, não). No empate, inclusive 0 a 0, não muda. Durante o Ataque, a faixa do centro mostra o dano de cada um na rodada.',
-      'Com a iniciativa, no seu turno você põe nos Bônus no máximo 1 J e 1 Q (o Coringa Selvagem conta pelo papel: como J ou como Q); o outro espera na mão o próximo turno. Quem não tem a iniciativa não tem esse limite.',
+      'Com a iniciativa, no seu turno você põe nos Bônus no máximo 1 J e 1 Q (o Coringa Selvagem conta pelo papel: como J ou como Q); o outro espera na mão o próximo turno. O J ou a Q do Roubo S+ não contam. Quem não tem a iniciativa não tem esse limite.',
     ],
   },
   {
@@ -844,6 +863,7 @@ export const RULES_SECTIONS: readonly RulesSection[] = [
       'Coringa Selvagem: assume o papel de J, Q ou A, nunca o de K.',
       'Reflect (K + J + Q da mão): só na janela de reação, contra um ataque ou uma Devastação. Contra o ataque, quem atacou perde todos os K e leva de volta o próprio ataque, com o multiplicador, menos a Defesa base dele, sem o multiplicador dos Q (o dano nunca fica abaixo de 0); os Q dele ficam, e você não leva nada. Se ele estiver no escudo da Defesa Absoluta, o Reflect só segura o golpe. Contra a Devastação, ela volta para quem a lançou.',
       'Devastação (K + A + J, ou K + A + Q, da mão, no seu turno): esvazia a fileira de Ataque do oponente (com o J) ou a de Defesa (com o Q). As numéricas dela vão para o cemitério, os bônus ficam. Só o Reflect responde. Não vale contra fileira vazia nem contra o escudo da Defesa Absoluta. O Selvagem faz o A, o J ou o Q, nunca o K.',
+      'Roubo S+ (A + A da mão, no seu turno): leva um J dos Bônus de Ataque do oponente para o fim dos seus Bônus de Ataque, ou uma Q dos Bônus de Defesa dele para o fim dos seus Bônus de Defesa; os 2 Ases vão para o cemitério. Não conta no limite da iniciativa, não abre janela de reação e ninguém perde nem cura vida. Com 4 J nos seus Bônus de Ataque você não rouba J; com 4 Q nos de Defesa, não rouba Q; o K não pode ser roubado. A carta roubada passa a ser sua (a 4ª Q liga o seu escudo, o 4º J arma o seu Ataque Absoluto) e pode ser roubada de volta. O Selvagem faz o A, e um Selvagem roubado continua no mesmo papel. Não vale contra o escudo da Defesa Absoluta.',
     ],
   },
   {
@@ -858,7 +878,7 @@ export const RULES_SECTIONS: readonly RulesSection[] = [
     items: [
       'Quadra: 4 ou mais numéricas do mesmo valor na mesma fileira, seguidas ou não, somam esse valor à fileira e dão 1 Ressurreição. Uma fileira pode ter duas quadras de valores diferentes, e cada uma conta.',
       'Ressurreição: traz 1 numérica do cemitério para o fim de uma fileira. Vale no seu turno e, quando a quadra se forma no Equipar, logo depois da revelação, antes do ataque. Com as duas fileiras cheias, ela entra no lugar da última, que vai ao cemitério; a última que é da quadra não sai. Vale uma vez por quadra e fica disponível enquanto a quadra existir, com garantia de 3 rodadas depois de formada.',
-      'Defesa Absoluta (4 Q): o 4º Q liga o escudo. Até o fim do primeiro turno do oponente que termina com ataque, você é imune a dano, a Armadilha, a Sacrifício, a Roubo e a Devastação; só o Ataque Absoluto fura a imunidade a dano (quebra os seus K e causa o dano normal). Depois do escudo vem a Fortaleza: enquanto você tiver os 4 Q, a DEF segue × 5 e a fileira de Defesa não perde a carta da frente depois dos ataques, mas os Q ficam ao alcance de Armadilha e Sacrifício. Todo 4º Q que entra liga o escudo de novo.',
+      'Defesa Absoluta (4 Q): o 4º Q liga o escudo. Até o fim do primeiro turno do oponente que termina com ataque, você é imune a dano, a Armadilha, a Roubo, a Roubo S+, a Sacrifício e a Devastação; só o Ataque Absoluto fura a imunidade a dano (quebra os seus K e causa o dano normal). Depois do escudo vem a Fortaleza: enquanto você tiver os 4 Q, a DEF segue × 5 e a fileira de Defesa não perde a carta da frente depois dos ataques, mas os Q ficam ao alcance de Armadilha, Sacrifício e Roubo S+. Todo 4º Q que entra liga o escudo de novo.',
       'Ataque Absoluto (4 J): multiplicador 5× e quebra todos os K do alvo. Depois do ataque, 1 J vai para o cemitério.',
       'Exódia (4 K na Guarda): vence na hora, depois da janela de reação.',
     ],
