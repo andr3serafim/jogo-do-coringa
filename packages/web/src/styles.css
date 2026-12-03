@@ -44,11 +44,12 @@
 }
 
 /*
- * PC de pouca altura (spec §3.3): os notebooks comuns têm janelas de 657 a 800 px de altura, e a mesa do PC pede ~850 px nos
- * estados comuns (o Equipar é o mais alto). Abaixo de 900 px ela fica compacta (cartas do tablet, menos respiro), e cabe
- * inteira em 1366 × 657 sem rolar. Quando ainda não cabe, só os campos rolam por dentro, como no celular (`Table.tsx`).
+ * PC de pouca altura (spec §3.3): os notebooks comuns têm janelas de 657 a 800 px de altura, e a mesa do PC pede ~910 px nos
+ * estados comuns (o Equipar é o mais alto). Abaixo de 920 px ela fica compacta (cartas do tablet, menos respiro), e cabe
+ * inteira em 1366 × 657 sem rolar. Quando ainda não cabe, só os campos rolam por dentro, como no celular (`Table.tsx`). O limite era
+ * 900 px, e a tela de 900 px do autor ficava na mesa grande com os campos rolando 10 px (2026-12-03; `e2e/layout.spec.ts`).
  */
-@custom-variant pc-baixo (@media (width >= theme(--breakpoint-pc)) and (height < 900px));
+@custom-variant pc-baixo (@media (width >= theme(--breakpoint-pc)) and (height < 920px));
 
 /* O navegador também fala a língua da Peleja (spec §10.2): seleção, cursor, foco, rolagem e sublinhado. */
 /* As cores do verso de cada deck de arte (decks e raças, fatia 2): o verso da mão (`BACK_CLASS`, no `catalog.ts`) e o da carta do
