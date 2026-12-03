@@ -20,6 +20,7 @@ describe('esquemas do cliente', () => {
       { type: 'RESURRECT', cardId: 'n', row: 'ATK' },
       { type: 'DEVASTATE', kId: 'k', aId: 'a', xId: 'j', row: 'ATK' },
       { type: 'STEAL', cardId: 'a', targetId: 'n', row: 'DEF' },
+      { type: 'SUPER_STEAL', aceIds: ['a1', 'a2'], targetId: 'j' },
       { type: 'DECLARE_ATTACK' },
       { type: 'END_TURN' },
       { type: 'PASS' },
@@ -108,5 +109,15 @@ describe('esquemas do cliente', () => {
 
   it('o esquema da ação e o tipo do motor não divergem', () => {
     expectTypeOf<z.infer<typeof PlayerActionSchema>>().toEqualTypeOf<PlayerAction>();
+  });
+});
+
+describe('o Roubo S+ no esquema', () => {
+  const parse = (action: unknown) => parseClientMessage(JSON.stringify({ t: 'act', id: 'x1', epoch: 3, action }));
+  it('recusa aceIds com 1 ou 3 ids e campo a mais', () => {
+    expect(parse({ type: 'SUPER_STEAL', aceIds: ['a1', 'a2'], targetId: 'j' })).not.toBeNull();
+    expect(parse({ type: 'SUPER_STEAL', aceIds: ['a1'], targetId: 'j' })).toBeNull();
+    expect(parse({ type: 'SUPER_STEAL', aceIds: ['a1', 'a2', 'a3'], targetId: 'j' })).toBeNull();
+    expect(parse({ type: 'SUPER_STEAL', aceIds: ['a1', 'a2'], targetId: 'j', row: 'ATK' })).toBeNull();
   });
 });
