@@ -1,6 +1,6 @@
 # Roubo S+: design
 
-Origem: o pedido do autor e as decisões dele de 2026-12-03 (1) a (10), mais as respostas da conversa de design do mesmo dia (D1 a D9
+Origem: o pedido do autor e as decisões dele de 2026-12-03 (1) a (10), mais as respostas da conversa de design do mesmo dia (D1 a D10
 abaixo). **[R]** marca escolha minha (da revisão), que o autor pode corrigir. O visual da fusão sai das fotos de direções (§8), depois
 desta spec.
 
@@ -40,6 +40,7 @@ Respostas da conversa de design:
 - **D7. Botão:** um botão só na barra; os J e as Q dele acendem juntos (§5).
 - **D8. Prévia:** nenhuma ao apontar o alvo (§5).
 - **D9. Salas abertas:** encerradas no deploy (`STATE_SCHEMA` 11, §4).
+- **D10. Visual:** a direção (a) Lâmina (§8).
 
 Consequências aceitas pelo autor: roubar o 4º J do oponente desarma o Ataque Absoluto dele; roubar o 4º Q dele na Fortaleza desliga a
 Fortaleza. Do lado de quem rouba (apresentadas e não contestadas): quem tem a iniciativa pode ganhar 2 J no mesmo turno (1 da mão e 1
@@ -210,7 +211,7 @@ Id `superSteal`, zona `hand`, quando o motor lista o Roubo S+ no seu turno. **[R
 A), você rouba um J ou uma Q do oponente, que entra nos seus Bônus sem contar no limite da iniciativa. Toque no A, escolha o Roubo S+ e
 toque no J ou na Q dele." O tutorial roda com semente fixa; se a jogada não aparecer nele, a dica só aparece no treino, quando acontecer.
 
-## 8. O visual (aberto: fotos de direções)
+## 8. O visual (escolhido: (a) Lâmina, D10)
 
 Como nas pastas `*-direcoes`: 3 direções desenhadas por cima da mesa de hoje, numa partida onde o Roubo S+ cabe, em **PC e celular**,
 cada uma em 3 quadros (subir, fundir, colidir), mais o ícone do botão. Pasta `2026-12-03-roubo-s-mais-direcoes/` (no git, como as
@@ -220,7 +221,17 @@ anteriores: `fotos.mjs` e `prancha.mjs` refazem as fotos sobre o golden `random-
 - **(b) Leque que fecha:** os 2 Ases abrem em leque, fecham numa carta só, dão meia volta e disparam.
 - **(c) Carimbo:** os 2 Ases empilham, um aro de ouro fecha em volta (a fusão) e a carta cai sobre o alvo como um carimbo.
 
-O autor escolhe; a escolha entra aqui antes do plano de implementação.
+**O autor escolheu a (a) Lâmina** (D10). O que a implementação segue, pelos quadros `pc-a-*` e `celular-a-*`:
+
+1. **Subir:** os 2 Ases saem da mão retos, lado a lado, acima dela; o lugar deles na mão fica vazio.
+2. **Fundir:** eles deslizam um para o outro até se sobreporem pela metade e viram uma carta só, com borda de ouro, e o selo "S+" (disco de
+   tinta, aro e letras de ouro) aparece no canto de cima.
+3. **Colidir:** a carta única, com o selo, voa reta até o alvo, com 3 linhas de velocidade de ouro atrás; no impacto, traços curtos de
+   papel em volta do ponto do golpe, e o alvo dá um tranco na direção do destino.
+4. **Pousar:** o alvo atravessa a mesa e entra no fim dos Bônus de quem roubou; a carta fundida vai ao cemitério.
+
+- **Ícone do botão:** duas cartas A lado a lado, sobrepostas, com o selo S+ no canto (`icones.png`, (a)).
+- Só `translate`/`scale`/`opacity` e cor de borda; sem clarão nem inversão. Com movimento reduzido, nada voa (§6.1).
 
 ## 9. Bots e simulador (`packages/sim`)
 
