@@ -43,7 +43,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { bannerBeatAt, damageBeatIndex, dealsOf, delaysOf, type Deals } from '../../model/effects.ts';
 import { FIELD_SCENES, RIBBON_SCENES } from '../../model/timeline.ts';
 import { FLASH_WINDOW_MS, FlashLock } from '../../model/flash.ts';
-import { landingsOf, leavingOf, recoilsOf, shiftDelaysOf, TABLE_MOTION, type Landing, type Leaving } from '../../model/table-motion.ts';
+import { flightsOf, landingsOf, leavingOf, recoilsOf, shiftDelaysOf, TABLE_MOTION, type Landing, type Leaving } from '../../model/table-motion.ts';
 import { buildTimeline, quietOnly, timelineMs, type Beat, type TimelineOptions } from '../../model/timeline.ts';
 
 /** A cortina fica no ar pelo menos 1 s: a subida e a descida não cabem numa janela de 1 s com a inversão no meio. */
@@ -75,6 +75,8 @@ export interface Run {
   recoils: ReadonlyMap<string, number>;
   landings: ReadonlyMap<string, Landing>;
   leaving: ReadonlyMap<string, Leaving>;
+  /** As cartas que voam num tempo próprio (ms), no lugar da mola: a roubada do Roubo S+ (`flightsOf`), só ao vivo. */
+  flights: ReadonlyMap<string, number>;
 }
 
 const NOTHING = new Map<string, never>();
@@ -152,6 +154,7 @@ function makeMachine(state: StateMessage | null, options: TimelineOptions | null
     recoils,
     landings: live ? landingsOf(beats, me, draftShown) : NOTHING,
     leaving: live ? leavingOf(beats) : NOTHING,
+    flights: live ? flightsOf(beats) : NOTHING,
   };
   return { run, index: beats.findIndex((beat) => beat.durationMs > 0), done: run.totalMs === 0, absorbed: null, moments, ownMoments };
 }

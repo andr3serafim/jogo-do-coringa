@@ -41,6 +41,9 @@ Respostas da conversa de design:
 - **D8. Prévia:** nenhuma ao apontar o alvo (§5).
 - **D9. Salas abertas:** encerradas no deploy (`STATE_SCHEMA` 11, §4).
 - **D10. Visual:** a direção (a) Lâmina (§8).
+- **D11. Ritmo e luz (o autor, depois de testar a 1ª versão, que achou rápida demais da fusão ao equipar):** cerca de **2,8 s** no total;
+  na fusão, **halo dourado com raios** e, no encaixe, um **clarão só em volta da carta**; na viagem da carta roubada até a sua mesa,
+  **rastro dourado** e um **pulso de luz** quando ela encaixa nos Bônus (§8.1).
 
 Consequências aceitas pelo autor: roubar o 4º J do oponente desarma o Ataque Absoluto dele; roubar o 4º Q dele na Fortaleza desliga a
 Fortaleza. Do lado de quem rouba (apresentadas e não contestadas): quem tem a iniciativa pode ganhar 2 J no mesmo turno (1 da mão e 1
@@ -169,7 +172,7 @@ no `MOMENT_TAIL_PLAYS` (ele leva uma carta no impacto). Assim o relógio segue a
 - quem rouba: online, a jogada dele já segura o tempo do momento que o oponente vê (`holdOwnMoments` em `timeline.ts`), e a animação dele
   roda nesse tempo.
 
-O valor sai da animação escolhida (estimativa: 1,6 s a 2 s) e fica no protocolo, nunca só na web.
+O valor sai da animação escolhida e fica no protocolo, nunca só na web: **2 800 ms** (D11; a 1ª versão tinha 1 800).
 
 ### 6.3 O som (D6)
 
@@ -231,7 +234,23 @@ anteriores: `fotos.mjs` e `prancha.mjs` refazem as fotos sobre o golden `random-
 4. **Pousar:** o alvo atravessa a mesa e entra no fim dos Bônus de quem roubou; a carta fundida vai ao cemitério.
 
 - **Ícone do botão:** duas cartas A lado a lado, sobrepostas, com o selo S+ no canto (`icones.png`, (a)).
-- Só `translate`/`scale`/`opacity` e cor de borda; sem clarão nem inversão. Com movimento reduzido, nada voa (§6.1).
+- Só `translate`/`scale`/`opacity` e cor de borda; sem inversão de tela. Com movimento reduzido, nada voa nem brilha (§6.1).
+
+### 8.1 Ritmo e luz (D11)
+
+As fases, em ms desde o começo da batida (soma: `SUPER_STEAL_MS` = 2 800):
+
+| Fase | ms | O que se vê |
+| --- | --- | --- |
+| Subir | 510 | Os 2 Ases saem da mão, lado a lado (acaba no estalo do sopro `carta`). |
+| Fundir | 800 | Um halo dourado cresce atrás deles e raios curtos giram; eles deslizam e viram um; no encaixe, um clarão rápido só em volta da carta, e o selo S+ aparece. |
+| Golpe | 450 | A carta fundida voa reta até o alvo, com as linhas de ouro, e bate (traços de papel). |
+| Viagem | 800 | A carta roubada (a de verdade) atravessa a mesa num voo contínuo, com contorno dourado aceso, deixando um rastro de luz; o Ás fundido vai ao cemitério. |
+| Assentar | 240 | Ao encaixar nos Bônus de quem roubou, um pulso de luz (anel dourado que se abre e some); o pouso soa. |
+
+- **Fotossensibilidade:** o clarão é um brilho radial do tamanho de ~2 cartas, uma subida e uma descida (2 transições), nunca a tela; o
+  pulso é um anel que só se abre e some. Nenhum dos dois com movimento reduzido.
+- Os efeitos de luz são CSS (`@keyframes` disparados por atributo), para não pesar no JavaScript inicial.
 
 ## 9. Bots e simulador (`packages/sim`)
 

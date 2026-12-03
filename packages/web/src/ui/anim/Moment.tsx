@@ -23,7 +23,7 @@ import { Card } from '../cards/Card.tsx';
 import { LookZone } from '../cards/LooksProvider.tsx';
 import { useLook } from '../cards/looks-context.ts';
 import { useSound } from '../sound-context.ts';
-import { SuperStealMoment } from './SuperStealMoment.tsx';
+import { useMomentDrawings } from './scenes-loader.ts';
 import type { Run } from './useBeatPlayer.ts';
 
 /** A escala da carta grande sobre o tamanho da mão: no PC (a partir de 768 px de mesa) e no celular. */
@@ -105,6 +105,7 @@ export interface MomentLayerProps {
  * batida); o pulo e a linha do tempo que não tem mais a batida o tiram.
  */
 export function MomentLayer({ run, beat, cut, view, names, reduced }: MomentLayerProps) {
+  const drawings = useMomentDrawings();
   // O momento que terminou fica anotado (`done`), em vez de sair: o timer do fim dele e o do fim da batida vencem no mesmo instante, e
   // se o dele chegasse antes, a batida ainda seria o momento e ele voltaria (o achado do E2E do bloco A).
   const [shown, setShown] = useState<{ beat: Beat; serial: number; done: boolean } | null>(null);
@@ -116,8 +117,9 @@ export function MomentLayer({ run, beat, cut, view, names, reduced }: MomentLaye
   const finished = next.beat;
   const { event } = next.beat;
   // O momento veste a aparência de quem jogou (decks e raças, fatia 2, G6): a carta grande e o verso que vira. O Roubo S+ tem a Lâmina, dos
-  // dois lados.
-  const Show = event.type === 'BuffStolen' ? SuperStealMoment : MomentShow;
+  // dois lados; ela chega no chunk das cenas, que a mesa pré-carrega ao montar: antes dele, a mesa muda sozinha no golpe.
+  const Show = event.type === 'BuffStolen' ? drawings?.BuffStolen : MomentShow;
+  if (Show === undefined) return null;
   return (
     <LookZone owner={'player' in event ? event.player : null}>
       <Show

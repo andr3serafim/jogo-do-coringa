@@ -5,7 +5,7 @@ import { SUPER_STEAL_MS } from '@coringa/protocol';
 import { act, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Cue } from '../../src/model/sound.ts';
-import { SUPER_STEAL_AT } from '../../src/model/super-steal-motion.ts';
+import { SUPER_STEAL_AT, SUPER_STEAL_MOTION } from '../../src/model/super-steal-motion.ts';
 import { TABLE_MOTION } from '../../src/model/table-motion.ts';
 import { SoundContext, type SoundApi } from '../../src/ui/sound-context.ts';
 import { PlayTable } from '../../src/ui/table/PlayTable.tsx';
@@ -40,7 +40,7 @@ const layer = (root: HTMLElement) => root.querySelector('[data-momento="BuffStol
 const plate = (root: HTMLElement) => root.querySelector('[data-placa-momento]');
 
 describe('a Lâmina, do lado da vítima', () => {
-  it('as fases, a placa até o golpe, e a camada sai quando o Ás fundido chega ao cemitério', () => {
+  it('as fases, a placa até o golpe, e a camada sai quando o pulso da chegada acaba', () => {
     const m = mount(VICTIM_BEFORE, { training: 'medio' });
     emit(m, VICTIM_AFTER, [steal('p2')]);
     expect(layer(m.container)).toHaveAttribute('data-fase', 'rise');
@@ -56,10 +56,37 @@ describe('a Lâmina, do lado da vítima', () => {
     advance(SUPER_STEAL_AT.impactAt - SUPER_STEAL_AT.strikeAt);
     expect(layer(m.container)).toHaveAttribute('data-fase', 'land');
     expect(plate(m.container)).not.toHaveAttribute('data-visivel');
-    advance(TABLE_MOTION.exitMs - 1);
+    advance(SUPER_STEAL_AT.arriveAt - SUPER_STEAL_AT.impactAt);
+    expect(layer(m.container)).toHaveAttribute('data-fase', 'arrive');
+    // A placa não volta na chegada: ela é do começo ao golpe.
+    expect(plate(m.container)).not.toHaveAttribute('data-visivel');
+    advance(SUPER_STEAL_MOTION.pulseMs - 1);
     expect(layer(m.container)).not.toBeNull();
     advance(1);
     expect(layer(m.container)).toBeNull();
+  });
+
+  it('a luz da fusão (halo, raios e o clarão do encaixe) vive na carta fundida, uma de cada', () => {
+    const m = mount(VICTIM_BEFORE, { training: 'medio' });
+    emit(m, VICTIM_AFTER, [steal('p2')]);
+    const fused = m.container.querySelector('[data-lamina-fundida]')!;
+    for (const part of ['halo', 'raios', 'clarao']) expect(fused.querySelectorAll(`[data-lamina-${part}]`)).toHaveLength(1);
+    // O clarão é só em volta da carta: nada da luz fica fora da carta fundida.
+    expect(m.container.querySelectorAll('[data-lamina-clarao]')).toHaveLength(1);
+  });
+
+  it('na viagem, a carta roubada de verdade voa no tempo da viagem, com o contorno de ouro; o rastro e o pulso são da camada', () => {
+    const m = mount(VICTIM_BEFORE, { training: 'medio' });
+    emit(m, VICTIM_AFTER, [steal('p2')]);
+    const stolen = m.container.querySelector<HTMLElement>('[data-card-id="alvo"]')!;
+    expect(stolen).toHaveAttribute('data-viagem', 'true');
+    expect(stolen.style.getPropertyValue('--viagem-ms')).toBe(`${SUPER_STEAL_MOTION.travelMs / 1000}s`);
+    expect(stolen.style.getPropertyValue('--viagem-atraso')).toBe(`${SUPER_STEAL_AT.impactAt / 1000}s`);
+    expect(m.container.querySelectorAll('[data-lamina-rastro] > *')).toHaveLength(8);
+    expect(m.container.querySelectorAll('[data-lamina-pulso]')).toHaveLength(1);
+    // Terminada a batida, a carta não viaja mais.
+    advance(SUPER_STEAL_MS + SUPER_STEAL_MOTION.pulseMs);
+    expect(m.container.querySelector('[data-card-id="alvo"]')).not.toHaveAttribute('data-viagem');
   });
 
   it('o seu J fica no lugar até o golpe; os Ases só aparecem no cemitério quando a cópia chega', () => {
@@ -119,15 +146,16 @@ describe('o som da Lâmina', () => {
     return { ...base, ...rendered, played };
   }
 
-  it('o sopro na saída dos Ases, a fusão quando eles se juntam e o pouso quando a carta roubada assenta', () => {
+  it('o sopro na saída dos Ases, a fusão até o encaixe e o pouso quando a carta roubada chega', () => {
     const m = mountWithSound(VICTIM_BEFORE);
     emit(m, VICTIM_AFTER, [steal('p2')]);
     advance(10);
     expect(m.played).toEqual(['carta']);
-    advance(SUPER_STEAL_AT.fuseAt - 10);
+    const fusao = SUPER_STEAL_AT.lockAt - SUPER_STEAL_MOTION.glideMs;
+    advance(fusao - 10);
     expect(m.played).toEqual(['carta', 'fusao']);
-    const pouso = SUPER_STEAL_AT.impactAt + TABLE_MOTION.landAfterMs - TABLE_MOTION.dropMs;
-    advance(pouso - SUPER_STEAL_AT.fuseAt - 1);
+    const pouso = SUPER_STEAL_AT.arriveAt - TABLE_MOTION.dropMs;
+    advance(pouso - fusao - 1);
     expect(m.played).toEqual(['carta', 'fusao']);
     advance(1);
     expect(m.played).toEqual(['carta', 'fusao', 'pouso']);
@@ -138,7 +166,7 @@ describe('o som da Lâmina', () => {
     emit(m, VICTIM_AFTER, [steal('p2')]);
     // Em dois passos: num `advance` só, o React desmontaria a camada depois de todos os timers e o teste não veria o pouso calado.
     advance(SUPER_STEAL_AT.impactAt + 10);
-    advance(TABLE_MOTION.landAfterMs - TABLE_MOTION.dropMs);
+    advance(SUPER_STEAL_AT.arriveAt - SUPER_STEAL_AT.impactAt - 10 - TABLE_MOTION.dropMs);
     expect(m.played).toEqual(['carta', 'fusao', 'pouso']);
   });
 
@@ -158,6 +186,9 @@ describe('a Lâmina com movimento reduzido e no pulo', () => {
     emit(m, VICTIM_AFTER, [steal('p2')]);
     expect(layer(m.container)).toHaveAttribute('data-reduzido', 'true');
     expect(m.container.querySelector('[data-lamina-as], [data-lamina-fundida], [data-momento-verso]')).toBeNull();
+    // Nem luz: sem halo, raios, clarão, rastro nem pulso; e a carta roubada não viaja (aparece no destino).
+    expect(m.container.querySelector('[data-lamina-halo], [data-lamina-raios], [data-lamina-clarao], [data-lamina-rastro], [data-lamina-pulso]')).toBeNull();
+    expect(m.container.querySelector('[data-card-id="alvo"]')).not.toHaveAttribute('data-viagem');
     expect(plate(m.container)).toHaveAttribute('data-visivel', 'true');
   });
 

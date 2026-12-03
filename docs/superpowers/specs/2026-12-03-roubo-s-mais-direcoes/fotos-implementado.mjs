@@ -1,4 +1,4 @@
-// As fotos da Lâmina implementada (spec 2026-12-03-roubo-s-mais-design.md §8), para comparar com os quadros `pc-a-*` e `celular-a-*`. Duas
+// As fotos da Lâmina implementada (spec 2026-12-03-roubo-s-mais-design.md §8 e §8.1), para comparar com os quadros `pc-a-*` e `celular-a-*`. Duas
 // partidas das fixtures do E2E (`packages/web/e2e/fixtures/`), você é o p1: `roubo-s-mais` (golden greedy-1, passo 110: você rouba o J♦ do
 // Bot com A♠ e Selvagem) e `roubo-s-mais-vitima` (golden sem-selvagens, passo 134: o Bot rouba o seu J♥). Em cada uma, o replay para antes
 // do passo e o "Próximo passo" toca a Lâmina (uma vez por foto); as fotos saem nos instantes de `FOTOS` (ms depois do clique), no PC e no celular. Pede o dev
@@ -17,8 +17,8 @@ const CASES = [
   { name: 'ladrao', fixture: 'roubo-s-mais', round: 23, step: 110 },
   { name: 'vitima', fixture: 'roubo-s-mais-vitima', round: 29, step: 134 },
 ];
-/** Subir, fundir, o golpe e o pouso. */
-const FOTOS = [250, 700, 980, 1350];
+/** A fusão com o halo, o golpe, a viagem com o rastro e o pulso da chegada (spec §8.1: fundir 510–1310, golpe até 1760, viagem até 2560). */
+const FOTOS = [1000, 1550, 2150, 2620];
 
 const browser = await chromium.launch();
 for (const vp of [
@@ -43,11 +43,11 @@ for (const vp of [
     // Uma foto por toque: a captura em 2× leva centenas de ms, e duas no mesmo toque sairiam fora do instante. Entre uma e outra, o passo volta.
     const back = page.getByRole('button', { name: 'Passo anterior' });
     for (const ms of FOTOS) {
-      await page.waitForTimeout(2500);
+      await page.waitForTimeout(3500);
       await next.click();
       await page.waitForTimeout(ms);
       await page.screenshot({ path: `${out}/implementado-${vp.name}-${c.name}-${ms}.png` });
-      await page.waitForTimeout(2500);
+      await page.waitForTimeout(3500);
       await back.click();
     }
     console.log(vp.name, c.name, 'ok');

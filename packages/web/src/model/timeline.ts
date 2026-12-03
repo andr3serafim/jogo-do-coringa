@@ -137,10 +137,10 @@ export interface Beat {
    * No momento da especial do oponente: quando a carta grande começa a voar (`flyAtMs`) e quando chega ao destino ou ao alvo
    * (`impactAtMs`, o fim da batida), absolutos como `startMs`. O pouso, a saída das cartas e os atrasos de layout contam do impacto.
    * No Roubo S+ (a Lâmina, `SUPER_STEAL_AT`), o voo é o da carta fundida e o impacto é o golpe, no meio da batida: a carta roubada
-   * atravessa a mesa depois dele. Ele é momento dos dois lados, e o de quem roubou tem `own` (a faixa fica com ele; a vítima tem a placa).
-   * `null` fora do momento.
+   * atravessa a mesa depois dele, num voo próprio, e chega aos Bônus de quem roubou em `arriveAtMs`. Ele é momento dos dois lados, e o de
+   * quem roubou tem `own` (a faixa fica com ele; a vítima tem a placa). `null` fora do momento.
    */
-  moment: { flyAtMs: number; impactAtMs: number; own?: true } | null;
+  moment: { flyAtMs: number; impactAtMs: number; arriveAtMs?: number; own?: true } | null;
   /**
    * A primeira cura passiva da partida (bloco A dos pontos do playtest, ponto 9): a faixa da batida explica a regra com a conta
    * (`healRibbon`).
@@ -438,7 +438,12 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
     }
     const hit = item.hit && { event: item.hit.event, atMs: startMs + HIT_AT[item.scene!]! };
     const moment: Beat['moment'] = item.superSteal
-      ? { flyAtMs: startMs + SUPER_STEAL_AT.strikeAt, impactAtMs: startMs + SUPER_STEAL_AT.impactAt, ...(item.superSteal.own ? { own: true as const } : {}) }
+      ? {
+          flyAtMs: startMs + SUPER_STEAL_AT.strikeAt,
+          impactAtMs: startMs + SUPER_STEAL_AT.impactAt,
+          arriveAtMs: startMs + SUPER_STEAL_AT.arriveAt,
+          ...(item.superSteal.own ? { own: true as const } : {}),
+        }
       : item.phases && { flyAtMs: startMs + item.phases.flipMs + item.phases.plateMs, impactAtMs: startMs + durationMs };
     beats.push({
       event: item.event,

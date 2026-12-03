@@ -1,11 +1,12 @@
-// O Roubo S+ na mesa (spec 2026-12-03-roubo-s-mais §6 e §8, a Lâmina): as fases, a batida dos dois lados, o pouso, as saídas e o som.
+// O Roubo S+ na mesa (spec 2026-12-03-roubo-s-mais §6 e §8, a Lâmina; §8.1, o ritmo e a luz): as fases, a batida dos dois lados, o pouso,
+// a viagem da carta roubada, as saídas e o som.
 import type { GameEvent, SpecialCard } from '@coringa/engine';
 import { MOMENT_TAIL_MS, SUPER_STEAL_MS } from '@coringa/protocol';
 import { describe, expect, it } from 'vitest';
 import { bannerBeatAt, delaysOf } from '../../src/model/effects.ts';
 import { cueOf } from '../../src/model/sound.ts';
 import { SUPER_STEAL_AT, SUPER_STEAL_MOTION, superStealCues } from '../../src/model/super-steal-motion.ts';
-import { landingsOf, leavingOf, recoilsOf, shiftDelaysOf, TABLE_MOTION } from '../../src/model/table-motion.ts';
+import { flightsOf, landingsOf, leavingOf, recoilsOf, shiftDelaysOf, TABLE_MOTION } from '../../src/model/table-motion.ts';
 import { buildTimeline, type TimelineOptions } from '../../src/model/timeline.ts';
 import { scenarioAt } from '../fixtures.ts';
 
@@ -24,40 +25,51 @@ const superSteal = (player: 'p1' | 'p2', as: 'J' | 'Q' = 'J'): GameEvent => ({
 const TURN: GameEvent = { type: 'TurnStarted', player: 'p1' };
 
 describe('as fases da Lâmina', () => {
-  it('somam o tempo do protocolo', () => {
-    const { riseMs, fuseMs, strikeMs, landMs } = SUPER_STEAL_MOTION;
+  it('somam o tempo do protocolo: 2,8 s (D11, o autor achou a 1ª versão rápida demais)', () => {
+    const { riseMs, fuseMs, strikeMs, travelMs, landMs } = SUPER_STEAL_MOTION;
     expect(riseMs + fuseMs + strikeMs + landMs).toBe(SUPER_STEAL_MS);
+    expect(SUPER_STEAL_MS).toBe(2_800);
+    expect({ fuseMs, strikeMs, travelMs }).toEqual({ fuseMs: 800, strikeMs: 450, travelMs: 800 });
   });
 
-  it('a subida acaba no estalo do sopro da carta, e a carta roubada assenta antes do fim', () => {
-    expect(SUPER_STEAL_MOTION.riseMs).toBe(TABLE_MOTION.recoilMs + TABLE_MOTION.landAfterMs);
-    expect(SUPER_STEAL_MOTION.landMs).toBeGreaterThanOrEqual(TABLE_MOTION.landAfterMs);
+  it('a subida acaba no estalo do sopro da carta, e a viagem da carta roubada acaba antes do fim, com folga para o pulso', () => {
+    const { riseMs, fuseMs, strikeMs, travelMs } = SUPER_STEAL_MOTION;
+    expect(riseMs).toBe(TABLE_MOTION.recoilMs + TABLE_MOTION.landAfterMs);
+    const impactAt = riseMs + fuseMs + strikeMs;
     expect(SUPER_STEAL_AT).toEqual({
-      fuseAt: SUPER_STEAL_MOTION.riseMs,
-      strikeAt: SUPER_STEAL_MOTION.riseMs + SUPER_STEAL_MOTION.fuseMs,
-      impactAt: SUPER_STEAL_MOTION.riseMs + SUPER_STEAL_MOTION.fuseMs + SUPER_STEAL_MOTION.strikeMs,
+      fuseAt: riseMs,
+      lockAt: riseMs + Math.round(fuseMs * 0.68),
+      strikeAt: riseMs + fuseMs,
+      impactAt,
+      arriveAt: impactAt + travelMs,
     });
+    expect(SUPER_STEAL_MS - SUPER_STEAL_AT.arriveAt).toBe(240);
   });
 
-  it('o som: a fusão no começo dela, e o pouso batendo quando a carta roubada assenta', () => {
+  it('o som: a fusão desliza até o encaixe (o clarão), e o pouso bate quando a carta roubada chega', () => {
     expect(superStealCues()).toEqual([
-      { cue: 'fusao', atMs: SUPER_STEAL_AT.fuseAt },
-      { cue: 'pouso', atMs: SUPER_STEAL_AT.impactAt + TABLE_MOTION.landAfterMs - TABLE_MOTION.dropMs },
+      { cue: 'fusao', atMs: SUPER_STEAL_AT.lockAt - SUPER_STEAL_MOTION.glideMs },
+      { cue: 'pouso', atMs: SUPER_STEAL_AT.arriveAt - TABLE_MOTION.dropMs },
     ]);
   });
 });
 
 describe('a batida do Roubo S+', () => {
-  it('quem rouba também assiste, no treino: momento sem teto, com o impacto no fim do golpe', () => {
+  it('quem rouba também assiste, no treino: momento sem teto, com o impacto no fim do golpe e a chegada no fim da viagem', () => {
     const [, beat] = buildTimeline([TURN, superSteal('p1')], ME);
     expect(beat).toMatchObject({ kind: 'moment', durationMs: SUPER_STEAL_MS });
-    expect(beat!.moment).toEqual({ flyAtMs: beat!.startMs + SUPER_STEAL_AT.strikeAt, impactAtMs: beat!.startMs + SUPER_STEAL_AT.impactAt, own: true });
+    expect(beat!.moment).toEqual({
+      flyAtMs: beat!.startMs + SUPER_STEAL_AT.strikeAt,
+      impactAtMs: beat!.startMs + SUPER_STEAL_AT.impactAt,
+      arriveAtMs: beat!.startMs + SUPER_STEAL_AT.arriveAt,
+      own: true,
+    });
   });
 
   it('a vítima vê o mesmo momento, sem a marca de quem roubou', () => {
     const [beat] = buildTimeline([superSteal('p2')], ME);
     expect(beat).toMatchObject({ kind: 'moment', durationMs: SUPER_STEAL_MS });
-    expect(beat!.moment).toEqual({ flyAtMs: SUPER_STEAL_AT.strikeAt, impactAtMs: SUPER_STEAL_AT.impactAt });
+    expect(beat!.moment).toEqual({ flyAtMs: SUPER_STEAL_AT.strikeAt, impactAtMs: SUPER_STEAL_AT.impactAt, arriveAtMs: SUPER_STEAL_AT.arriveAt });
   });
 
   it('online, a de quem roubou segura também a cauda, com as fases no mesmo lugar', () => {
@@ -94,20 +106,29 @@ describe('a batida do Roubo S+', () => {
 
 describe('a mesa no Roubo S+', () => {
   for (const player of ['p1', 'p2'] as const) {
-    it(`a carta roubada pousa nos Bônus de quem roubou depois da mola, e os Ases aparecem no cemitério quando a cópia chega (${player} rouba)`, () => {
+    it(`a carta roubada pousa nos Bônus de quem roubou no fim da viagem, e os Ases aparecem no cemitério quando a cópia chega (${player} rouba)`, () => {
       const beats = buildTimeline([TURN, superSteal(player)], ME);
-      const impact = beats[1]!.moment!.impactAtMs;
+      const { impactAtMs: impact, arriveAtMs: arrive } = beats[1]!.moment!;
       const landings = landingsOf(beats, 'p1', false);
-      expect(landings.get('alvo')).toMatchObject({ atMs: impact + TABLE_MOTION.landAfterMs, drop: false });
+      expect(landings.get('alvo')).toMatchObject({ atMs: arrive, drop: false });
       expect(landings.get('alvo')!.snap).toBeUndefined();
       for (const ace of ['a1', 'a2']) expect(landings.get(ace)).toMatchObject({ atMs: impact + TABLE_MOTION.exitMs, drop: false, snap: true });
-      expect(impact + TABLE_MOTION.landAfterMs).toBeLessThanOrEqual(beats[1]!.startMs + SUPER_STEAL_MS);
+      // A viagem acaba dentro da batida: o fim das batidas remede a mesa e cortaria o voo no meio.
+      expect(arrive).toBeLessThanOrEqual(beats[1]!.startMs + SUPER_STEAL_MS);
+    });
+
+    it(`a carta roubada viaja num voo próprio, do golpe à chegada (${player} rouba)`, () => {
+      expect(flightsOf(buildTimeline([TURN, superSteal(player)], ME))).toEqual(new Map([['alvo', SUPER_STEAL_MOTION.travelMs]]));
     });
 
     it(`nada estoura nem sai em cópia: quem leva o Ás fundido ao cemitério é a camada (${player} rouba)`, () => {
       expect(leavingOf(buildTimeline([superSteal(player)], ME)).size).toBe(0);
     });
   }
+
+  it('sem momento (reconexão), a carta roubada desliza com a mola de sempre', () => {
+    expect(flightsOf(buildTimeline([superSteal('p2')], { ...ME, mode: 'catchUp' })).size).toBe(0);
+  });
 
   it('os seus Ases não recuam: as cópias saem do lugar deles', () => {
     expect(recoilsOf(buildTimeline([superSteal('p1')], ME), 'p1').size).toBe(0);

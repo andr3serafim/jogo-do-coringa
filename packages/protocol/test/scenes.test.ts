@@ -135,7 +135,7 @@ describe('o momento do Roubo S+ (spec 2026-12-03-roubo-s-mais §6)', () => {
   it('é momento e tem cauda, com a duração própria', () => {
     expect(MOMENT_PLAYS.has('BuffStolen')).toBe(true);
     expect(MOMENT_TAIL_PLAYS.has('BuffStolen')).toBe(true);
-    expect(SUPER_STEAL_MS).toBe(1_800);
+    expect(SUPER_STEAL_MS).toBe(2_800);
     expect(isMomentFor(stolen('p1'), 'p2')).toBe(true);
     expect(isMomentFor(stolen('p1'), 'p1')).toBe(false);
   });

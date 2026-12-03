@@ -4,17 +4,21 @@
 // 1. Subir: os 2 Ases saem da mão de quem roubou, retos, lado a lado (os seus, do lugar deles; os do oponente, dos versos, virando).
 // 2. Fundir: deslizam um para o outro e viram uma carta só, com a borda de ouro e o selo S+.
 // 3. Colidir: a carta fundida voa reta até o J ou a Q roubados, com as linhas de ouro atrás, e bate (traços de papel no ponto do golpe).
-// 4. Pousar: a carta roubada (a de verdade, pelo `layoutId`) atravessa a mesa até os Bônus de quem roubou; a fundida vai ao cemitério.
+// 4. Viajar: a carta roubada (a de verdade, pelo `layoutId`, no voo próprio de `flightsOf`) atravessa a mesa até os Bônus de quem
+//    roubou, com o contorno de ouro (`[data-viagem]`) e o rastro de luz daqui; a fundida vai ao cemitério.
+// 5. Chegar: o pulso de luz em volta da carta, nos Bônus de quem roubou.
 //
 // - As cartas daqui são cópias (`Card` com `ghost`). As de verdade esperam: a roubada fica no lugar até o golpe (`delaysOf`) e os Ases
 //   ficam escondidos até a fundida chegar ao cemitério (`landingsOf`, `snap`).
 // - A placa é da vítima (`momentPlate`), do começo ao golpe; quem roubou tem a faixa.
 // - O som: o sopro é o da batida (`cueOf`); a fusão e o pouso, daqui (`superStealCues`). O pulo e a desmontagem os calam.
 // - Com movimento reduzido: nenhuma cópia, só a placa; a mesa muda sem voo.
-// - Só `transform` e `opacity` animam; a borda de ouro e o selo entram por opacidade e escala (sem clarão nem inversão).
+// - A luz (spec §8.1, D11): o halo e os raios na fusão e o clarão no encaixe, o rastro e o pulso; é CSS (`styles.css`, "A luz da Lâmina"),
+//   ligado pelo `data-fase`, menos o rastro, que segue a carta. Só `transform`, `opacity`, `scale` e `rotate` animam; nada cobre a
+//   tela (o clarão é do tamanho de 2 cartas, uma subida e uma descida).
 import type { PlayerView, SpecialCard } from '@coringa/engine';
 import type { Names } from '@coringa/sim/text';
-import { useEffect, useLayoutEffect, useRef, useState, type Ref } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type Ref } from 'react';
 import { momentPlate } from '../../model/copy.ts';
 import { SUPER_STEAL_AT, SUPER_STEAL_MOTION, superStealCues } from '../../model/super-steal-motion.ts';
 import { TABLE_MOTION } from '../../model/table-motion.ts';
@@ -23,7 +27,7 @@ import { Card } from '../cards/Card.tsx';
 import { useSound } from '../sound-context.ts';
 import { MomentBack } from './Moment.tsx';
 
-type Phase = 'rise' | 'fuse' | 'strike' | 'land';
+type Phase = 'rise' | 'fuse' | 'strike' | 'land' | 'arrive';
 
 /** A escala das cartas no ar, sobre o tamanho da mão: no PC (a partir de 768 px de mesa) e no celular. */
 const SCALE = { pc: 1, phone: 1.1 } as const;
@@ -39,6 +43,10 @@ const HALF_OVER = 0.25;
 const STROKES = 6;
 const STROKE_PX = 26;
 const STROKE_MS = 260;
+/** O rastro da viagem: quantos ecos (reusados) e de quantos em quantos quadros sai um, e quanto cada um dura. */
+const TRAIL = 8;
+const TRAIL_EVERY = 2;
+const TRAIL_MS = 320;
 const EASE_OUT = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
 const EASE_IN = 'cubic-bezier(0.5, 0, 0.75, 0)';
 
@@ -78,6 +86,8 @@ export function SuperStealMoment({ beat, view, names, reduced, onDone }: SuperSt
   const seal = useRef<HTMLDivElement>(null);
   const lines = useRef<HTMLDivElement>(null);
   const strokes = useRef<HTMLDivElement>(null);
+  const trail = useRef<HTMLDivElement>(null);
+  const pulse = useRef<HTMLDivElement>(null);
   const moves = useRef<(Animation | undefined)[]>([]);
   const [plate] = useState(() => momentPlate(event, view, names));
   const [phase, setPhase] = useState<Phase>('rise');
@@ -105,12 +115,13 @@ export function SuperStealMoment({ beat, view, names, reduced, onDone }: SuperSt
   }, [onDone, sound]);
   useEffect(() => {
     const cues = superStealCues();
-    // A camada só sai depois do último som: com movimento reduzido o Ás não voa (`exitMs` 0), e sair no golpe calaria o pouso.
-    const endMs = Math.max(SUPER_STEAL_AT.impactAt + exitMs, ...cues.map(({ atMs }) => atMs));
+    // A camada só sai depois do pulso da chegada e do último som (com movimento reduzido não há pulso, mas sair antes calaria o pouso).
+    const endMs = Math.max(SUPER_STEAL_AT.arriveAt + SUPER_STEAL_MOTION.pulseMs, SUPER_STEAL_AT.impactAt + exitMs, ...cues.map(({ atMs }) => atMs));
     const timers = [
       window.setTimeout(() => setPhase('fuse'), SUPER_STEAL_AT.fuseAt),
       window.setTimeout(() => setPhase('strike'), SUPER_STEAL_AT.strikeAt),
       window.setTimeout(() => setPhase('land'), SUPER_STEAL_AT.impactAt),
+      window.setTimeout(() => setPhase('arrive'), SUPER_STEAL_AT.arriveAt),
       ...cues.map(({ cue, atMs }) => window.setTimeout(() => voice.current.play(cue), atMs)),
       window.setTimeout(() => finish.current(), endMs),
     ];
@@ -229,9 +240,50 @@ export function SuperStealMoment({ beat, view, names, reduced, onDone }: SuperSt
     play([{ translate: '0px 0px', opacity: 1 }, { translate: `${fmt(dx)}px ${fmt(dy)}px`, opacity: 0 }], el, exitMs, 'cubic-bezier(0.4, 0, 0.6, 1)');
   }, [phase, reduced, exitMs]);
 
+  // 4. A viagem: o rastro segue a carta roubada de verdade (um retângulo por quadro); de dois em dois quadros, um eco de luz fica no lugar
+  // dela e esmaece.
+  useEffect(() => {
+    const pool = trail.current;
+    if (phase !== 'land' || reduced || pool === null) return;
+    const stolen = palco()?.querySelector(`[data-card-id="${CSS.escape(event.card.id)}"]`);
+    if (!stolen) return;
+    const until = performance.now() + SUPER_STEAL_MOTION.travelMs;
+    let frame = 0;
+    let next = 0;
+    let raf = requestAnimationFrame(function step(now) {
+      if (now > until) return;
+      if (frame++ % TRAIL_EVERY === 0) {
+        const echo = pool.children[next++ % TRAIL] as HTMLElement | undefined;
+        const box = stolen.getBoundingClientRect();
+        const center = local(box);
+        if (echo) {
+          echo.style.width = `${fmt(box.width * 1.3)}px`;
+          echo.style.height = `${fmt(box.height * 1.3)}px`;
+          echo.style.translate = `${fmt(center.x - box.width * 0.65)}px ${fmt(center.y - box.height * 0.65)}px`;
+          play([{ opacity: 0.7, scale: 1 }, { opacity: 0, scale: 0.8 }], echo, TRAIL_MS, 'ease-out');
+        }
+      }
+      raf = requestAnimationFrame(step);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [phase, reduced, event.card.id]);
+
+  // 5. A chegada: o anel de ouro em volta da carta, já nos Bônus de quem roubou (o CSS o abre pelo `data-fase`).
+  useLayoutEffect(() => {
+    const ring = pulse.current;
+    if (phase !== 'arrive' || reduced || ring === null) return;
+    const box = palco()?.querySelector(`[data-card-id="${CSS.escape(event.card.id)}"]`)?.getBoundingClientRect();
+    if (!box) return;
+    const center = local(box);
+    ring.style.width = `${fmt(box.width)}px`;
+    ring.style.height = `${fmt(box.height)}px`;
+    ring.style.translate = `${fmt(center.x - box.width / 2)}px ${fmt(center.y - box.height / 2)}px`;
+  }, [phase, reduced, event.card.id]);
+
   useEffect(() => () => moves.current.forEach((move) => move?.cancel()), []);
 
-  const plateShown = plate !== null && phase !== 'land';
+  // A placa é do começo ao golpe: some no impacto e não volta na chegada.
+  const plateShown = plate !== null && (phase === 'rise' || phase === 'fuse' || phase === 'strike');
   return (
     <div
       ref={root}
@@ -240,6 +292,14 @@ export function SuperStealMoment({ beat, view, names, reduced, onDone }: SuperSt
       data-fase={phase}
       data-reduzido={reduced ? 'true' : undefined}
       className="pointer-events-none absolute inset-0 z-[55] overflow-hidden"
+      style={
+        {
+          '--fusao-ms': `${SUPER_STEAL_MOTION.fuseMs}ms`,
+          '--golpe-ms': `${SUPER_STEAL_MOTION.strikeMs}ms`,
+          '--pulso-ms': `${SUPER_STEAL_MOTION.pulseMs}ms`,
+          '--carta-l': `${geometry?.width ?? 0}px`,
+        } as CSSProperties
+      }
     >
       {reduced
         ? null
@@ -255,18 +315,31 @@ export function SuperStealMoment({ beat, view, names, reduced, onDone }: SuperSt
               style={{ opacity: 0, zIndex: 2 - i, visibility: geometry === null ? 'hidden' : undefined }}
             >
               {i === 0 ? (
-                // As linhas de ouro: atrás da carta fundida, na direção do voo (o `rotate` é fixo; só a opacidade anima).
-                <div ref={lines} data-lamina-linhas className="absolute left-0 top-0 opacity-0">
-                  {[-12, 0, 12].map((dy) => (
-                    <span key={dy} className="absolute right-0 h-[3px] w-20 -translate-y-1/2 rounded-full bg-ouro" style={{ top: `${dy}px` }} />
-                  ))}
-                </div>
+                <>
+                  {/* A luz da fusão, atrás da carta fundida: o halo e os raios (CSS, pelo `data-fase`). */}
+                  <span data-lamina-halo aria-hidden="true" />
+                  <span data-lamina-raios aria-hidden="true" />
+                  {/* As linhas de ouro: atrás da carta fundida, na direção do voo (o `rotate` é fixo; só a opacidade anima). */}
+                  <div ref={lines} data-lamina-linhas className="absolute left-0 top-0 opacity-0">
+                    {[-12, 0, 12].map((dy) => (
+                      <span key={dy} className="absolute right-0 h-[3px] w-20 -translate-y-1/2 rounded-full bg-ouro" style={{ top: `${dy}px` }} />
+                    ))}
+                  </div>
+                </>
               ) : null}
               <AceFace ace={ace} own={own} gold={i === 0} sealRef={i === 0 ? seal : undefined} />
+              {/* O clarão do encaixe, por cima da carta fundida e só em volta dela. */}
+              {i === 0 ? <span data-lamina-clarao aria-hidden="true" /> : null}
             </div>
           ))}
       {reduced ? null : (
         <>
+          <div ref={trail} data-lamina-rastro className="absolute left-0 top-0 z-[1]">
+            {Array.from({ length: TRAIL }, (_, i) => (
+              <span key={i} />
+            ))}
+          </div>
+          <div ref={pulse} data-lamina-pulso aria-hidden="true" />
           <div ref={strokes} data-lamina-tracos className="absolute left-0 top-0 z-[3]">
             {Array.from({ length: STROKES }, (_, i) => (
               <span key={i} className="absolute left-0 top-0 h-[3px] w-4 origin-left -translate-y-1/2 bg-papel opacity-0" style={{ rotate: `${(360 / STROKES) * i + 15}deg` }} />
