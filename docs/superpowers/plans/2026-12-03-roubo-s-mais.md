@@ -70,6 +70,9 @@ ganha a animação da fusão.
   sua zona do papel cheia (`BUFF_LIMIT`) → escudo (`TARGET_PROTECTED`) → `assertDistinct` → `takeFromHand(p, id, ['A','WILD'])` dos dois.
   Depois: Ases ao cemitério, alvo removido da zona dele e `push` na sua, evento, `startShieldIfFull` se for Q. Sem `turnBuffs`.
   `apply-action.ts` despacha `SUPER_STEAL`.
+- [ ] **Step 3b: `pnpm typecheck`** logo depois de pôr os membros novos nas uniões. Os `switch` sem `default` que quebrarem (ao menos
+  `roleKey` em `web/src/model/plays.ts`, `actionText`/`eventText` em `sim/src/play/text.ts`, e o par Zod × `PlayerAction` do protocolo)
+  ganham o caso mínimo **neste commit** (o hook roda o typecheck; `--no-verify` é proibido). Os casos completos vêm nas Tasks 3 a 5.
 - [ ] **Step 4: Rodar e ver passar** (mesmo comando) e a suíte do motor: `pnpm --filter @coringa/engine test` → PASS, com os goldens
   intactos (os replays gravados não têm a chave).
 - [ ] **Step 5: Commit** `feat(motor): Roubo S+ — a regra (SUPER_STEAL, BuffStolen)`.
@@ -111,10 +114,14 @@ ganha a animação da fusão.
   - `SUPER_STEAL_MS = 1_800` (estimativa da spec §6.2; a Task 6 ajusta ao tempo real da animação).
   - `momentPlayer` reconhece `BuffStolen`; `momentsMs` soma `SUPER_STEAL_MS` para ele (no lugar de `SPECIAL_MOMENT_MS.first/next`, e ele
     conta como momento do turno); `MOMENT_TAIL_PLAYS` e `MOMENT_PLAYS` ganham `BuffStolen`.
+  - `stepAllowanceMs(events, viewer)` soma também `SUPER_STEAL_MS` por `BuffStolen` **de quem vê** (`event.player === viewer`), fora da
+    conta dos momentos: o servidor usa `viewer` `null` (os dois lados já contam pelo momento), mas o treino (`local-room.ts`) usa
+    `LOCAL_ME`, e sem isso o relógio de quem rouba correria durante a própria animação (a spec prometeu que não).
   - `PROTOCOL_VERSION = 6`; `STATE_SCHEMA = 11` com a linha "11: o Roubo S+ (`superSteal`): salas abertas no deploy são encerradas."
 
-- [ ] **Step 1: Testes que falham:** o schema aceita a ação e recusa `aceIds` com 1 ou 3 ids e campo a mais; `stepAllowanceMs([BuffStolen], 'p2')`
-  dá `SUPER_STEAL_MS`; para quem roubou (`'p1'`), 0; um `BuffStolen` depois de um momento no mesmo turno ainda dá `SUPER_STEAL_MS`.
+- [ ] **Step 1: Testes que falham:** o schema aceita a ação e recusa `aceIds` com 1 ou 3 ids e campo a mais; com o `BuffStolen` de `p1`,
+  `stepAllowanceMs(events, 'p2')`, `stepAllowanceMs(events, 'p1')` e `stepAllowanceMs(events, null)` dão `SUPER_STEAL_MS` (uma vez só no
+  `null`); um `BuffStolen` depois de um momento no mesmo turno ainda dá `SUPER_STEAL_MS`.
 - [ ] **Step 2: Rodar e ver falhar:** `pnpm --filter @coringa/protocol test`.
 - [ ] **Step 3: Implementar.**
 - [ ] **Step 4: Rodar e ver passar:** `pnpm --filter @coringa/protocol test` e `pnpm --filter @coringa/server test`.
@@ -139,7 +146,10 @@ ganha a animação da fusão.
 - [ ] **Step 3: Implementar.** No `mainPhase` do greedy, o Roubo S+ entra no passo 4 (o A na fase principal): o melhor por `superStealValue`
   disputa com a Armadilha e o Roubo; vale se ≥ `GREEDY.superSteal`.
 - [ ] **Step 4: Rodar e ver passar.**
-- [ ] **Step 5: Portão das partidas fixas (spec §10.1).** `pnpm --filter @coringa/sim record-golden`; listar quais goldens mudam e se o
+- [ ] **Step 5: Portão das partidas fixas (spec §10.1).** Os goldens gravados não têm a chave e só mudam ao regravar: o `record-golden`
+  monta a config com `makeConfig` (o `DEFAULT_CONFIG`, já com `superSteal: true`), e os bots `random` podem jogar o Roubo S+ desde a Task 2.
+  O tutorial e o E2E rodam a config padrão ao vivo, então podem mudar já na Task 2 (rodar `pnpm --filter @coringa/sim test` lá também).
+  `pnpm --filter @coringa/sim record-golden`; listar quais goldens mudam e se o
   vencedor muda; rodar o tutorial (`TUTORIAL_SEED`, `sim/test/tutorial-seed.test.ts`) e o E2E de semente (`e2e2631-1`) no motor novo.
   **Se a abertura do tutorial mudar, parar e perguntar ao autor.** Revisar o diff dos snapshots, aceitar com
   `pnpm --filter @coringa/engine exec vitest run -u`, `RULES_VERSION = 11`, a linha 11 em `RULES_DIGESTS` com o digest novo e o
@@ -163,7 +173,9 @@ ganha a animação da fusão.
 
 - [ ] **Step 1: Testes que falham:**
   - `plays`: A com mão `[A, A]` e alvos J e Q → uma jogada `SUPER_STEAL` com 2 alvos; `make(alvo)` manda `aceIds` com o A tocado e o outro A;
-    com `[A, WILD]` manda o Selvagem; o Selvagem tem o rótulo `como A: Roubo S+`; `roleKey` de `[A, WILD]` = de `[WILD, A]`.
+    com `[A, WILD]` manda o Selvagem; com mão `[A, WILD]` (ou `[WILD, WILD]`) o Selvagem tem o rótulo `como A: Roubo S+` (com `[A, A, WILD]`
+    o par canônico não usa o Selvagem, e ele não oferece o Roubo S+); `roleKey` de `[A, WILD]` = de `[WILD, A]`; `cardIdsOf` devolve os
+    `aceIds` (o `isLegal` recusa Ases repetidos).
   - Zona J cheia com J e Q dele → a jogada vale só com as Q; nenhuma barrada da mesma chave. As duas cheias → barrada com `BUFF_LIMIT` e o
     texto "Seus Bônus já têm 4 J e 4 Q"; só J com alvo e J cheia → "Seus Bônus de ataque já têm 4 J"; escudo → o texto do escudo de hoje.
   - `blockedPlays` usa o `reason` do motor (um `SUPER_STEAL` com `BUFF_LIMIT` não vira `TARGET_PROTECTED`).
