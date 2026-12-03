@@ -64,7 +64,8 @@ em 48 quadros (`transform` e `z-index`), afastam e colidem; o tremor passa para 
 | Quem rouba | 360 | 56 | 17 | 133 | 133 | 3 |
 
 **[I]** O giro não pesa: o p95 segue em 17 ms nos 4 casos. O pior intervalo é a chegada, como nas outras versões (o quadro da montagem da
-camada); a da vítima no celular (267 ms) é a maior das medidas, numa rodada só, e o fps cai junto com ela.
+camada). A da vítima no celular (267 ms) pedia outra conta: remedida 3 vezes depois, deu 200, 183 e 183 ms (fps 54, 54 e 55; no PC, chegada
+de 167 a 183 ms e fps de 55 a 59), como na 3ª versão (183). Os 267 ms eram ruído de uma rodada só.
 
 ## A duração
 
