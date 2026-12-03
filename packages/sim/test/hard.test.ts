@@ -206,3 +206,12 @@ describe('bot Difícil', () => {
     expect(record.result).not.toBeNull();
   });
 });
+
+describe('o Difícil e o Roubo S+', () => {
+  it('numa mesa com Roubo S+ legal, devolve uma ação da lista', () => {
+    const s = setup({ p1: { hand: ['A', 'A'], attack: [10, 10] }, p2: { attack: [7], attackBuffs: ['J', 'J', 'J', 'J'] } });
+    const legal = legalActions(viewFor(s, P1));
+    expect(legal.some((a) => a.type === 'SUPER_STEAL')).toBe(true);
+    expect(legal).toContainEqual(runHard(s, P1, legal, createRng('s+')));
+  });
+});

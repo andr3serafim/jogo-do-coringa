@@ -7,23 +7,24 @@
   },
   "rounds": 29,
   "finalHp": {
-    "p1": -113,
-    "p2": 89
+    "p1": -31,
+    "p2": 25
   },
   "events": {
     "AttackDeclared": 27,
     "BuffPlayed": 9,
+    "BuffStolen": 1,
     "CardsDealt": 28,
     "CardsPlaced": 30,
-    "CardsRemovedFromRow": 54,
-    "CardStolen": 9,
+    "CardsRemovedFromRow": 53,
+    "CardStolen": 7,
     "DamageDealt": 26,
     "DeckReshuffled": 1,
     "EquipSubmitted": 30,
     "GameOver": 1,
     "GuardBroken": 6,
     "GuardPlayed": 7,
-    "Healed": 10,
+    "Healed": 7,
     "InitiativeDecided": 13,
     "OrderChosen": 14,
     "QuadBroken": 3,
@@ -35,7 +36,7 @@
     "Resurrected": 3,
     "RoundStarted": 28,
     "Sacrificed": 3,
-    "StealDamage": 9,
+    "StealDamage": 7,
     "TrapUsed": 1,
     "TurnStarted": 27
   }

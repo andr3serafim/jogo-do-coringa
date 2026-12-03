@@ -143,11 +143,11 @@ describe('askChoice e o jogo offline com AbortSignal', () => {
     // saem de `node packages/sim/scripts/roteiro-digest.ts`. Na fatia 5 do sub-projeto 6 (2026-11-02) só a saída: "Bônus" no lugar de "Buff". Na janela da
     // Ressurreição (ponto 16) mudaram as jogadas e a saída: o Bot ressuscita nela, e a partida fica mais longa. No Roubo com o buff da fileira (2026-11-16) mudaram as jogadas e a saída: o
     // roubo vale mais e o K não o anula. Na regra 7 (2026-11-24: a Defesa Absoluta em duas fases e o Reflect novo) mudaram as jogadas e a saída (o fim do escudo e a mesa com os 4 Q, a Fortaleza). Na regra 8 (2026-11-30: a carta do Ataque
-    // fica contra a Defesa vazia) mudaram as jogadas e a saída (a linha da carta que fica).
+    // fica contra a Defesa vazia) mudaram as jogadas e a saída (a linha da carta que fica). No Roubo S+ (2026-12-03) só a saída: o menu lista o Roubo S+.
     const game = scriptedIo(() => '1');
     const outcome = await playGame({ io: game, seed: 'roteiro', bot: 'greedy', config: makeConfig(), saveDir: null });
     const sha = (text: string) => createHash('sha256').update(text).digest('hex');
-    expect(sha(game.output.join('\n'))).toBe('c8e0d4925c7d53fb3bfa15d5d678eb8d5255577506a960501717d61a2308e05c');
+    expect(sha(game.output.join('\n'))).toBe('eb6e771084e820a327f99c526362e325ca1f1db0d4a3227455f0ebe739d42e21');
     expect(sha(JSON.stringify(outcome.replay.steps))).toBe('bb79df0ca6d90379b063429055618ad64fd850be4644ab91220f7c6956919181');
     expect(outcome.replay.steps).toHaveLength(91);
   });

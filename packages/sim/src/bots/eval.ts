@@ -77,6 +77,26 @@ export function stealValue(view: PlayerView, action: Extract<Action, { type: 'ST
   return boardScore(thief, victim) - boardScore(self, opponent) + damage + heal;
 }
 
+/**
+ * O que um Roubo S+ vale para quem rouba (spec 2026-12-03-roubo-s-mais §9): a mudança na avaliação de mesa com a carta saindo dos Bônus
+ * dele e entrando no fim dos meus; mais 100 se for o 4º J dele (o Ataque Absoluto se desfaz, como em `targetValue`); e, se for a minha 4ª
+ * Q, o dano que ele me daria agora, que o escudo da Defesa Absoluta anula.
+ */
+export function superStealValue(view: PlayerView, action: Extract<Action, { type: 'SUPER_STEAL' }>): number {
+  const { self, opponent, config } = view;
+  const jack = opponent.attackBuffs.find((c) => c.id === action.targetId);
+  const card = jack ?? opponent.defenseBuffs.find((c) => c.id === action.targetId);
+  if (!card) return -Infinity;
+  const victim = without(opponent, card.id);
+  const shieldOn = !jack && !self.absoluteDefense && self.defenseBuffs.length + 1 >= config.buffLimit;
+  const thief = jack
+    ? { ...self, attackBuffs: [...self.attackBuffs, card] }
+    : { ...self, defenseBuffs: [...self.defenseBuffs, card], absoluteDefense: self.absoluteDefense || shieldOn };
+  const broken = jack && opponent.attackBuffs.length >= config.buffLimit ? 100 : 0;
+  const shield = shieldOn ? hpDamage(opponent, self, config.buffLimit) : 0;
+  return boardScore(thief, victim) - boardScore(self, opponent) + broken + shield;
+}
+
 /** O campo depois da Ressurreição de `card` em `row` (ponto 16): no fim da fileira ou, com as duas cheias, no lugar da última. */
 export function resurrectPlace<T extends PublicPlayer>(p: T, card: NumCard, row: RowName, config: RulesConfig): T {
   const cards = row === 'ATK' ? p.attackRow : p.defenseRow;
