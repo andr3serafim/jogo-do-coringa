@@ -72,6 +72,20 @@ describe('Roubo S+', () => {
     }
   });
 
+  it('com uma carta a mais na mão, o par escolhido é o que sai: A + Selvagem de [A, A, W] e Selvagem + Selvagem de [A, W, W]', () => {
+    for (const { hand, aces, left } of [
+      { hand: ['A', 'A', 'W'], aces: ['A', 'WILD'], left: 'A' },
+      { hand: ['A', 'W', 'W'], aces: ['WILD', 'WILD'], left: 'A' },
+    ] as const) {
+      const s = setup({ p1: { hand: [...hand] }, p2: { attackBuffs: ['J'] } });
+      const action = superStealOf(s, player(s, P2).attackBuffs[0]!.id, [...aces]) as Extract<Action, { type: 'SUPER_STEAL' }>;
+      const r = act(s, P1, action);
+      expect(player(r.state, P1).attackBuffs).toHaveLength(1);
+      expect(player(r.state, P1).hand.map((c) => c.kind)).toEqual([left]);
+      expect(r.state.graveyard.map((c) => c.id).sort()).toEqual([...action.aceIds].sort());
+    }
+  });
+
   it('um Selvagem dos Bônus de Defesa dele entra nos seus Bônus de Defesa, no papel de Q', () => {
     const s = setup({ p1: { hand: ['A', 'A'] }, p2: { defenseBuffs: ['W'] } });
     const wild = player(s, P2).defenseBuffs[0]!;

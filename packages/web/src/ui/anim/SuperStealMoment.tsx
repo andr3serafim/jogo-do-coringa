@@ -104,18 +104,20 @@ export function SuperStealMoment({ beat, view, names, reduced, onDone }: SuperSt
     voice.current = sound;
   }, [onDone, sound]);
   useEffect(() => {
+    const cues = superStealCues();
+    // A camada só sai depois do último som: com movimento reduzido o Ás não voa (`exitMs` 0), e sair no golpe calaria o pouso.
+    const endMs = Math.max(SUPER_STEAL_AT.impactAt + exitMs, ...cues.map(({ atMs }) => atMs));
     const timers = [
       window.setTimeout(() => setPhase('fuse'), SUPER_STEAL_AT.fuseAt),
       window.setTimeout(() => setPhase('strike'), SUPER_STEAL_AT.strikeAt),
       window.setTimeout(() => setPhase('land'), SUPER_STEAL_AT.impactAt),
-      window.setTimeout(() => finish.current(), SUPER_STEAL_AT.impactAt + exitMs),
-      ...superStealCues().map(({ cue, atMs }) => window.setTimeout(() => voice.current.play(cue), atMs)),
+      ...cues.map(({ cue, atMs }) => window.setTimeout(() => voice.current.play(cue), atMs)),
+      window.setTimeout(() => finish.current(), endMs),
     ];
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [exitMs]);
 
-  // De onde os Ases saem e até onde sobem, antes do primeiro quadro: os seus, do lugar deles na mão (escondidos, à espera do cemitério);
-  // os do oponente, da mão dele (os versos).
+  // De onde os Ases saem e até onde sobem, antes do primeiro quadro: do meio da mão de quem roubou (os do oponente, como versos).
   useLayoutEffect(() => {
     const layer = root.current;
     if (layer === null) return;
@@ -127,14 +129,9 @@ export function SuperStealMoment({ beat, view, names, reduced, onDone }: SuperSt
     const hand = stage?.querySelector(own ? '[data-mao]' : `[data-campo="${event.player}"] .area-mao`);
     const handBox = hand?.getBoundingClientRect() ?? null;
     const handAt = handBox ? local(handBox) : { x: center.x, y: own ? layer.getBoundingClientRect().height : 0 };
-    // Os seus Ases de verdade ainda estão no lugar deles na mão (o voo do `layoutId` espera o golpe): as cópias saem dali. Se não estiverem
-    // dentro da mão (já no cemitério), saem do meio dela.
-    const inHand = (box: DOMRect): boolean =>
-      handBox !== null && Math.abs(box.left + box.width / 2 - (handBox.left + handBox.width / 2)) <= handBox.width / 2 && Math.abs(box.top + box.height / 2 - (handBox.top + handBox.height / 2)) <= handBox.height / 2;
-    const real = own ? event.aces.map((ace) => stage?.querySelector(`[data-card-id="${CSS.escape(ace.id)}"]`)?.getBoundingClientRect() ?? null) : [];
-    const found = real.length === 2 && real.every((box) => box !== null && box.width > 0 && inHand(box));
-    const from = event.aces.map((_, i) => (found ? local(real[i]!) : handAt)) as [Point, Point];
-    const origin = found ? { x: (from[0].x + from[1].x) / 2, y: (from[0].y + from[1].y) / 2 } : handAt;
+    // As cópias saem do meio da mão: os seus Ases de verdade já estão na lápide, à espera do golpe (o `layoutId` os leva para lá).
+    const origin = handAt;
+    const from: [Point, Point] = [origin, origin];
     const top = { x: origin.x + (center.x - origin.x) * RISE_TOWARD_CENTER, y: origin.y + (center.y - origin.y) * RISE_TOWARD_CENTER };
     const width = (aces.current[0]?.querySelector('[data-lamina-face]')?.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0;
     setGeometry({

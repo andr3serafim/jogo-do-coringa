@@ -107,8 +107,8 @@ describe('a Lâmina, do lado de quem roubou', () => {
 });
 
 describe('o som da Lâmina', () => {
-  function mountWithSound(spec: ViewSpec) {
-    const base = connect(spec);
+  function mountWithSound(spec: ViewSpec, options: Parameters<typeof connect>[1] = {}) {
+    const base = connect(spec, options);
     const played: Cue[] = [];
     const api: SoundApi = { play: (cue) => void played.push(cue), setEnabled: () => {}, cut: () => {} };
     const rendered = render(
@@ -130,6 +130,15 @@ describe('o som da Lâmina', () => {
     advance(pouso - SUPER_STEAL_AT.fuseAt - 1);
     expect(m.played).toEqual(['carta', 'fusao']);
     advance(1);
+    expect(m.played).toEqual(['carta', 'fusao', 'pouso']);
+  });
+
+  it('com movimento reduzido os três sons tocam do mesmo jeito (o pouso também)', () => {
+    const m = mountWithSound(VICTIM_BEFORE, { prefs: { reduceMotion: true } });
+    emit(m, VICTIM_AFTER, [steal('p2')]);
+    // Em dois passos: num `advance` só, o React desmontaria a camada depois de todos os timers e o teste não veria o pouso calado.
+    advance(SUPER_STEAL_AT.impactAt + 10);
+    advance(TABLE_MOTION.landAfterMs - TABLE_MOTION.dropMs);
     expect(m.played).toEqual(['carta', 'fusao', 'pouso']);
   });
 
