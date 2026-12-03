@@ -441,15 +441,15 @@ export function CardLetterIcon({
 export function SuperStealIcon({ className }: ArtProps) {
   return (
     <Art name="roubo-s-mais" className={className}>
-      <g transform="rotate(-10 8 12)">
-        <rect x="3" y="5" width="10" height="14" rx="1" fill="var(--color-papel)" stroke="var(--color-tinta)" strokeWidth="1.2" />
-        <Letter ch="A" x={8} y={14.6} size={8.5} fill="var(--color-tinta)" weight={0} />
+      <g transform="rotate(-10 7.8 13)">
+        <rect x="2.1" y="5" width="11.5" height="16" rx="1.2" fill="var(--color-papel)" stroke="var(--color-tinta)" strokeWidth="1.2" />
+        <Letter ch="A" x={7.85} y={15.9} size={10} fill="var(--color-tinta)" weight={0} />
       </g>
-      <rect x="9.5" y="7" width="10" height="14" rx="1" fill="var(--color-papel)" stroke="var(--color-tinta)" strokeWidth="1.2" />
-      <Letter ch="A" x={14.5} y={16.6} size={8.5} fill="var(--color-tinta)" weight={0} />
+      <rect x="9.6" y="6.9" width="11.5" height="16" rx="1.2" fill="var(--color-papel)" stroke="var(--color-tinta)" strokeWidth="1.2" />
+      <Letter ch="A" x={15.35} y={17.8} size={10} fill="var(--color-tinta)" weight={0} />
       <g data-selo-s-mais="">
-        <circle cx="18.6" cy="5.4" r="4.4" fill="var(--color-tinta)" stroke="var(--color-ouro)" strokeWidth="1.1" />
-        <Letter ch="S+" x={18.6} y={7.1} size={4.8} fill="var(--color-ouro)" weight={0} />
+        <circle cx="19" cy="5.1" r="4.5" fill="var(--color-tinta)" stroke="var(--color-ouro)" strokeWidth="1.1" />
+        <Letter ch="S+" x={19} y={6.9} size={5} fill="var(--color-ouro)" weight={0} />
       </g>
     </Art>
   );
