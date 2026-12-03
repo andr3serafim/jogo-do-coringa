@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roubo S+ — 3 direções da fusão (protótipo)</title>
+<!--
+  Protótipo da 3ª rodada do D11 (spec 2026-12-03-roubo-s-mais-design.md §8.1): as 3 direções do giro dos Ases, com o mesmo ritmo, numa mesa
+  simplificada. Abre direto no navegador, sem servidor; as fontes vêm do node_modules da web (sem elas, cai na serifa do sistema).
+  Só translate, rotate, scale e opacity animam; nada clareia a tela.
+-->
+<style>
+  @font-face { font-family: 'Alfa Slab One'; src: url('../../../../packages/web/node_modules/@fontsource/alfa-slab-one/files/alfa-slab-one-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Archivo'; font-weight: 100 900; src: url('../../../../packages/web/node_modules/@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2') format('woff2'); }
+  :root {
+    --tinta: #17120f; --papel: #f1f0ea; --vermelho: #b8261c; --ouro: #f5c238;
+    --feltro-voce: #a45274; --feltro-oponente: #1d6b47; --madeira-escura: #1d120b; --madeira: #8a5a2b;
+    --madeira-fonte: 'Alfa Slab One', Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--madeira-escura); color: var(--papel); font-family: 'Archivo', system-ui, sans-serif; }
+  header { max-width: 1360px; margin: 0 auto; padding: 24px 20px 8px; }
+  h1 { font-family: var(--madeira-fonte); font-weight: 400; font-size: 28px; margin: 0 0 6px; letter-spacing: .5px; }
+  header p { margin: 4px 0; line-height: 1.45; max-width: 980px; color: #ddd8cc; }
+  .ritmo { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; padding: 0; list-style: none; }
+  .ritmo li { background: #2b1d14; border: 2px solid var(--tinta); padding: 4px 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .ritmo b { font-weight: 700; color: var(--ouro); }
+  .controles { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 14px 0 0; }
+  button, select { font: inherit; }
+  .botao { font-family: var(--madeira-fonte); font-size: 15px; text-transform: uppercase; background: var(--ouro); color: var(--tinta); border: 3px solid var(--tinta); box-shadow: 3px 3px 0 var(--madeira); padding: 7px 14px; cursor: pointer; }
+  .botao.papel { background: var(--papel); }
+  .botao:active { translate: 2px 2px; box-shadow: 1px 1px 0 var(--madeira); }
+  label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+  select { background: var(--papel); color: var(--tinta); border: 2px solid var(--tinta); padding: 4px 6px; }
+
+  main { max-width: 1360px; margin: 0 auto; padding: 16px 20px 40px; display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 24px; justify-items: center; }
+  .direcao { width: 420px; }
+  .direcao h2 { font-family: var(--madeira-fonte); font-weight: 400; font-size: 20px; margin: 0 0 2px; }
+  .direcao h2 span { color: var(--ouro); }
+  .direcao > p { margin: 0 0 10px; font-size: 14px; color: #ddd8cc; min-height: 40px; line-height: 1.4; }
+
+  /* A mesa simplificada: o campo do Bot, a faixa do monte e do cemitério, o seu campo e a sua mão. */
+  .palco { position: relative; width: 420px; height: 520px; overflow: hidden; border: 3px solid var(--tinta); background: var(--madeira-escura); cursor: pointer; }
+  .campos { position: absolute; left: 0; top: 0; width: 420px; height: 446px; }
+  .campo { position: absolute; left: 6px; width: 408px; height: 192px; border-radius: 10px; border: 2px solid rgba(0,0,0,.35); }
+  .campo.bot { top: 4px; background: radial-gradient(ellipse at 50% 40%, #24805a, var(--feltro-oponente) 70%); }
+  .campo.voce { height: 178px; top: 262px; background: radial-gradient(ellipse at 50% 40%, #b8628a, var(--feltro-voce) 70%); }
+  .rotulo { position: absolute; font-size: 10px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--papel); opacity: .9; }
+  .faixa { position: absolute; left: 0; top: 200px; width: 420px; height: 60px; background: linear-gradient(#3a2416, #2a190f); border-top: 2px solid #0e0906; border-bottom: 2px solid #0e0906; }
+  .lapide { position: absolute; left: 196px; top: 6px; width: 120px; height: 46px; background: #3b3836; border: 3px solid var(--tinta); border-radius: 22px 22px 6px 6px; }
+  .lapide .rotulo { left: 12px; top: 8px; }
+  .monte { position: absolute; left: 118px; top: 8px; width: 30px; height: 42px; border: 2px solid var(--tinta); background: repeating-linear-gradient(45deg, var(--tinta) 0 3px, var(--papel) 3px 6px); box-shadow: 3px 3px 0 var(--tinta); }
+  .mao { position: absolute; left: 0; bottom: 0; width: 420px; height: 74px; background: var(--tinta); }
+
+  .carta { position: absolute; width: 46px; height: 66px; background: var(--papel); border: 2px solid var(--tinta); border-radius: 3px 5px 4px 6px; box-shadow: 2px 2px 0 rgba(0,0,0,.45); color: var(--tinta); }
+  .carta b { position: absolute; left: 4px; top: 1px; font-family: var(--madeira-fonte); font-weight: 400; font-size: 19px; line-height: 1.1; }
+  .carta i { position: absolute; right: 4px; bottom: 2px; font-style: normal; font-size: 15px; line-height: 1; }
+  .carta.vermelha { color: var(--vermelho); }
+  .vaga { position: absolute; width: 46px; height: 66px; border: 2px dashed rgba(241,240,234,.45); border-radius: 4px; }
+  .equipada { outline: 2px solid var(--ouro); outline-offset: 1px; }
+
+  /* O que voa: a cópia dos Ases, a borda de ouro e o selo S+ da fundida, e o raio do golpe. */
+  .voo { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
+  .voa { position: absolute; left: 0; top: 0; opacity: 0; }
+  .voa > .carta { position: absolute; left: 0; top: 0; translate: -50% -50%; }
+  .voa .ouro { position: absolute; left: 0; top: 0; width: 46px; height: 66px; translate: -50% -50%; border: 3px solid var(--ouro); border-radius: 3px 5px 4px 6px; opacity: 0; }
+  .voa .selo { position: absolute; left: 13px; top: -44px; width: 24px; height: 24px; border-radius: 50%; border: 2.5px solid var(--ouro); background: var(--tinta); color: var(--ouro); font-family: var(--madeira-fonte); font-size: 10px; display: grid; place-items: center; opacity: 0; scale: 0; }
+  .raio { position: absolute; left: 0; top: 0; opacity: 0; z-index: 4; }
+  .raio svg { position: absolute; width: 120px; height: 120px; translate: -50% -50%; overflow: visible; }
+
+  .linha { position: relative; margin-top: 8px; height: 30px; display: flex; font-size: 10px; text-transform: uppercase; letter-spacing: .5px; font-weight: 700; }
+  .linha div { border: 1px solid var(--tinta); display: grid; place-items: center; overflow: hidden; white-space: nowrap; color: var(--tinta); }
+  .linha .cursor { position: absolute; top: -3px; bottom: -3px; left: 0; width: 3px; background: var(--papel); border: 0; box-shadow: 0 0 0 1px var(--tinta); }
+  .fase { margin-top: 6px; font-size: 13px; color: #ddd8cc; font-variant-numeric: tabular-nums; }
+  footer { max-width: 1360px; margin: 0 auto; padding: 0 20px 32px; font-size: 13px; color: #b9b2a3; line-height: 1.5; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Roubo S+ — 3 direções da fusão</h1>
+  <p>Você rouba o J♦ do Bot com A♠ e A♣. As 3 direções têm <b>o mesmo ritmo</b>; muda só <b>o jeito de os Ases girarem entre si</b>. Depois do giro: afastam,
+    colidem (a mesa treme, moderado; o selo S+ aparece, sem luz), a carta fundida faz o percurso em arco até o J♦ (o raio discreto, cor de papel) e o J♦ vem para os seus Bônus.</p>
+  <ul class="ritmo" aria-label="O ritmo, igual nas 3">
+    <li>Subir <b>420 ms</b></li><li>Girar 2× <b>360 ms</b></li><li>Afastar <b>280 ms</b></li><li>Colidir <b>110 ms</b> + tremor 300 ms</li>
+    <li>Pausa <b>120 ms</b></li><li>Percurso em arco <b>250 ms</b> + raio</li><li>Roubar (viagem) <b>800 ms</b></li><li>Total <b>2,4 s</b></li>
+  </ul>
+  <div class="controles">
+    <button class="botao" id="tocar">Tocar as 3</button>
+    <label>Velocidade
+      <select id="ritmo"><option value="1">1× (a real)</option><option value="0.5">½×</option><option value="0.25">¼×</option></select>
+    </label>
+    <label><input type="checkbox" id="repetir"> Repetir sem parar</label>
+    <span style="font-size:13px;color:#b9b2a3">Clique numa mesa para tocar só ela. Espaço toca as 3.</span>
+  </div>
+</header>
+<main id="direcoes"></main>
+<footer>
+  Protótipo: a mesa é simplificada (sem os números e as fileiras de verdade). A direção escolhida vai para o jogo com os mesmos tempos; o tremor é o das cenas
+  (6 px que morrem até parar, nos campos) e, com movimento reduzido, nada voa, gira nem treme.
+</footer>
+
+<template id="mesa">
+  <div class="palco" role="button" tabindex="0" aria-label="Tocar esta direção">
+    <div class="campos">
+      <div class="campo bot">
+        <span class="rotulo" style="left:12px;top:8px">Bot</span>
+        <span class="rotulo" style="left:244px;top:8px">Bônus de ataque</span>
+        <span class="rotulo" style="left:244px;top:100px">Bônus de defesa</span>
+      </div>
+      <div class="faixa"><div class="monte"></div><div class="lapide"><span class="rotulo">Cemitério</span></div></div>
+      <div class="campo voce">
+        <span class="rotulo" style="left:12px;top:8px">Você</span>
+        <span class="rotulo" style="left:244px;top:8px">Bônus de ataque</span>
+        <span class="rotulo" style="left:244px;top:88px">Bônus de defesa</span>
+      </div>
+    </div>
+    <div class="mao"></div>
+    <div class="voo"></div>
+  </div>
+  <div class="linha"></div>
+  <div class="fase" aria-live="polite">—</div>
+</template>
+
+<script>
+// Os instantes (ms desde o começo da batida), iguais nas 3 direções.
+const T = { rise: 420, spin: 360, apart: 280, hit: 110, hold: 120, arc: 250, bolt: 180, travel: 800, exit: 360, shake: 300, total: 2400 };
+const AT = { spin: 420, apart: 780, hit: 1060, fused: 1170, arc: 1290, strike: 1540, arrive: 2340 };
+const SEGMENTS = [['subir', 420, '#d9c9a3'], ['girar 2×', 360, '#f5c238'], ['afastar', 280, '#e8b26a'], ['colidir', 110, '#b8261c'], ['', 120, '#7a6a55'], ['arco', 250, '#c9a2b6'], ['roubar', 860, '#9fc7a8']];
+const PHASES = [[0, 'subir'], [AT.spin, 'girar 2×'], [AT.apart, 'afastar'], [AT.hit, 'colidir'], [AT.fused, 'tremor e selo S+'], [AT.arc, 'percurso em arco'], [AT.strike, 'golpe (raio) e roubo'], [AT.arrive, 'o J♦ chega aos seus Bônus'], [T.total, 'fim']];
+const S = 1.3; // a escala dos Ases no ar
+const EASE_OUT = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+const EASE_HIT = 'cubic-bezier(0.55, 0, 1, 0.45)';
+const EASE_STRIKE = 'cubic-bezier(0.6, 0, 0.9, 0.3)';
+const EASE_FLIGHT = 'cubic-bezier(0.45, 0, 0.25, 1)';
+
+/**
+ * O giro de cada direção: onde o Ás `i` (0 à esquerda, 1 à direita) está no ângulo `phi` (0 a 4π, duas voltas), em volta do centro `c`,
+ * com raio `R`. Em phi = 0 e phi = 4π, os dois estão lado a lado (c ± R), como a subida os deixa e o afastar os pega.
+ */
+const DIRS = {
+  a: {
+    titulo: 'Órbita', letra: '(a)',
+    texto: 'Um gira em volta do outro, no plano da mesa: os dois correm num círculo, sempre de frente, como um redemoinho.',
+    at(phi, i, c, R) { const a = phi + (i ? 0 : Math.PI); return { x: c.x + R * Math.cos(a), y: c.y + R * 0.8 * Math.sin(a), s: 1, r: 0, z: 2 }; },
+  },
+  b: {
+    titulo: 'Carrossel', letra: '(b)',
+    texto: 'Giram em volta de um eixo de pé, com profundidade: o que passa na frente cresce, o de trás encolhe e some atrás dele.',
+    at(phi, i, c, R) { const a = phi + (i ? 0 : Math.PI); const d = Math.sin(a); return { x: c.x + R * Math.cos(a), y: c.y + R * 0.12 * d, s: 1 + 0.24 * d, r: 0, z: d > 0 ? 3 : 1 }; },
+  },
+  c: {
+    titulo: 'Pião', letra: '(c)',
+    texto: 'Cada um gira no próprio eixo, lado a lado, em sentidos opostos (duas voltas), com um leve salto no meio.',
+    at(phi, i, c, R) { return { x: c.x + (i ? R : -R), y: c.y - 10 * Math.sin(phi / 4), s: 1, r: (i ? -1 : 1) * (phi * 180) / Math.PI, z: 2 }; },
+  },
+};
+
+const card = (rank, suit, red) => {
+  const el = document.createElement('div');
+  el.className = `carta${red ? ' vermelha' : ''}`;
+  el.innerHTML = `<b>${rank}</b><i>${suit}</i>`;
+  return el;
+};
+const place = (parent, el, x, y) => { el.style.left = `${x}px`; el.style.top = `${y}px`; parent.append(el); return el; };
+const fmt = (n) => n.toFixed(1);
+const tf = (p) => `translate(${fmt(p.x)}px, ${fmt(p.y)}px) rotate(${fmt(p.r ?? 0)}deg) scale(${(p.s ?? 1).toFixed(3)})`;
+/** O tremor das cenas do jogo (`shakeFrames(6, 0)`): vai e volta, de 6 px a zero. */
+const shakeFrames = (from, to) => Array.from({ length: 13 }, (_, i) => { const amount = from + ((to - from) * i) / 12; const side = i % 2 ? 1 : -1; return { transform: `translate(${(side * amount).toFixed(1)}px, ${(-side * amount * 0.5).toFixed(1)}px)` }; });
+
+let rate = 1;
+const k = () => 1 / rate;
+
+function build(key) {
+  const dir = DIRS[key];
+  const box = document.createElement('section');
+  box.className = 'direcao';
+  box.innerHTML = `<h2><span>${dir.letra}</span> ${dir.titulo}</h2><p>${dir.texto}</p>`;
+  box.append(document.getElementById('mesa').content.cloneNode(true));
+  const stage = box.querySelector('.palco');
+  const bot = box.querySelector('.campo.bot');
+  const you = box.querySelector('.campo.voce');
+  const hand = box.querySelector('.mao');
+  const lapide = box.querySelector('.lapide');
+  // O campo do Bot: as fileiras (enfeite), os Bônus de ataque (J♠ e o J♦, o alvo) e o de defesa.
+  [[16, 28, '8', '♣'], [66, 28, '5', '♥', 1], [116, 28, '10', '♠'], [16, 112, '3', '♦', 1], [66, 112, '9', '♠']].forEach(([x, y, r, s, red]) => place(bot, card(r, s, red), x, y));
+  place(bot, card('J', '♠'), 244, 26);
+  const target = place(bot, card('J', '♦', 1), 296, 26);
+  target.classList.add('equipada');
+  place(bot, card('Q', '♥', 1), 244, 116);
+  // O seu campo: as fileiras, os Bônus de ataque (a vaga onde o J♦ entra) e o de defesa.
+  [[16, 28, '7', '♦', 1], [66, 28, '4', '♣'], [116, 28, '9', '♥', 1], [16, 102, '6', '♠'], [66, 102, '2', '♥', 1], [116, 102, '8', '♣']].forEach(([x, y, r, s, red]) => place(you, card(r, s, red), x, y));
+  const slot = place(you, Object.assign(document.createElement('div'), { className: 'vaga' }), 244, 26);
+  place(you, card('Q', '♣'), 244, 104);
+  // A sua mão: os 2 Ases saem dela.
+  place(hand, card('K', '♠'), 110, 4);
+  const handAces = [place(hand, card('A', '♠'), 162, 4), place(hand, card('A', '♣'), 214, 4)];
+  place(hand, card('7', '♥', 1), 266, 4);
+  // O topo do cemitério: os Ases chegam ao fim.
+  const graveTop = place(lapide, card('A', '♣'), 76, -12);
+  graveTop.style.scale = '0.62';
+  graveTop.style.opacity = '0';
+  // As cópias que voam, a fundida (a da esquerda) com a borda de ouro e o selo, e o raio.
+  const layer = box.querySelector('.voo');
+  const flyers = ['♠', '♣'].map((suit, i) => {
+    const el = document.createElement('div');
+    el.className = 'voa';
+    el.append(card('A', suit));
+    if (i === 0) el.insertAdjacentHTML('beforeend', '<span class="ouro"></span><div class="selo">S+</div>');
+    layer.append(el);
+    return el;
+  });
+  flyers[0].style.zIndex = '2';
+  const bolt = document.createElement('div');
+  bolt.className = 'raio';
+  // O raio sai da borda da carta para fora (por dentro, papel sobre papel, ele some), em papel com o contorno de tinta.
+  const zigzag = 'M34 0l7 -4 3 5 9 -4';
+  bolt.innerHTML = `<svg viewBox="-60 -60 120 120" fill="none">${[-40, 75, 200].map((a) => `<g transform="rotate(${a})" stroke-linecap="round" stroke-linejoin="round"><path d="${zigzag}" stroke="var(--tinta)" stroke-width="5"/><path d="${zigzag}" stroke="var(--papel)" stroke-width="2.2"/></g>`).join('')}</svg>`;
+  layer.append(bolt);
+  // A linha das fases.
+  const line = box.querySelector('.linha');
+  SEGMENTS.forEach(([name, ms, color]) => { const seg = document.createElement('div'); seg.style.flex = String(ms); seg.style.background = color; seg.textContent = name; line.append(seg); });
+  const cursor = document.createElement('span');
+  cursor.className = 'cursor';
+  line.append(cursor);
+  const phase = box.querySelector('.fase');
+
+  let timers = [];
+  const local = (el) => { const a = el.getBoundingClientRect(); const b = stage.getBoundingClientRect(); return { x: a.left + a.width / 2 - b.left, y: a.top + a.height / 2 - b.top }; };
+  const anim = (el, frames, ms, delay, easing) => el.animate(frames, { duration: ms * k(), delay: delay * k(), easing, fill: 'forwards' });
+
+  function reset() {
+    timers.forEach(clearTimeout);
+    timers = [];
+    stage.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+    line.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+    handAces.forEach((el) => (el.style.opacity = ''));
+    phase.textContent = '—';
+  }
+
+  function play() {
+    reset();
+    const campos = stage.querySelector('.campos');
+    const from = handAces.map(local);
+    handAces.forEach((el) => (el.style.opacity = '0'));
+    const c = { x: 210, y: from[0].y + (230 - from[0].y) * 0.5 };
+    const R = 46 * S * 0.62;
+    // 1. Subir: da mão até o lado a lado, já na escala do ar.
+    flyers.forEach((el, i) => {
+      const end = dir.at(0, i, c, R);
+      anim(el, [{ transform: tf({ ...from[i], s: 1 }), opacity: 1 }, { transform: tf({ ...end, s: S * end.s }), opacity: 1 }], T.rise, 0, EASE_OUT);
+    });
+    // 2. Girar 2×: o caminho da direção, em 48 quadros (o ângulo acelera e freia de leve; entre os quadros, linear).
+    flyers.forEach((el, i) => {
+      const frames = Array.from({ length: 49 }, (_, n) => {
+        const u = n / 48;
+        const eased = 0.5 * u + 0.5 * (0.5 - Math.cos(Math.PI * u) / 2);
+        const p = dir.at(4 * Math.PI * eased, i, c, R);
+        return { transform: tf({ ...p, s: S * p.s }), zIndex: p.z };
+      });
+      anim(el, frames, T.spin, AT.spin, 'linear');
+    });
+    // 3. Afastar, sem pressa; 4. colidir, acelerando até o meio.
+    flyers.forEach((el, i) => {
+      const side = i ? 1 : -1;
+      anim(el, [{ transform: tf({ x: c.x + side * R, y: c.y, s: S }) }, { transform: tf({ x: c.x + side * R * 1.9, y: c.y, s: S }) }], T.apart, AT.apart, EASE_OUT);
+      anim(el, [{ transform: tf({ x: c.x + side * R * 1.9, y: c.y, s: S }) }, { transform: tf({ x: c.x, y: c.y, s: S }) }], T.hit, AT.hit, EASE_HIT);
+    });
+    // No encontro: o da direita some no da esquerda, que bate (um soco de escala), ganha a borda de ouro e o selo; a mesa treme.
+    anim(flyers[1], [{ opacity: 1 }, { opacity: 0 }], 1, AT.fused, 'linear');
+    anim(flyers[0].querySelector('.carta'), [{ scale: '1.12' }, { scale: '1' }], 180, AT.fused, EASE_OUT);
+    anim(flyers[0].querySelector('.ouro'), [{ opacity: 0 }, { opacity: 1 }], 120, AT.fused, 'ease-out');
+    anim(flyers[0].querySelector('.selo'), [{ scale: '0', opacity: 0 }, { scale: '1.3', opacity: 1, offset: 0.6 }, { scale: '1', opacity: 1 }], 220, AT.fused, 'ease-out');
+    campos.animate(shakeFrames(6, 0), { duration: T.shake * k(), delay: AT.fused * k(), easing: 'linear' });
+    // 5. O percurso em arco até o J♦, acelerando; no golpe, o raio.
+    const hit = local(target);
+    const lift = Math.max(48, Math.hypot(hit.x - c.x, hit.y - c.y) * 0.3);
+    const ctrl = { x: (c.x + hit.x) / 2, y: Math.min(c.y, hit.y) - lift };
+    const arc = Array.from({ length: 9 }, (_, n) => {
+      const t = n / 8, u = 1 - t;
+      return { transform: tf({ x: u * u * c.x + 2 * u * t * ctrl.x + t * t * hit.x, y: u * u * c.y + 2 * u * t * ctrl.y + t * t * hit.y, s: S + (1 - S) * t }) };
+    });
+    anim(flyers[0], arc, T.arc, AT.arc, EASE_STRIKE);
+    bolt.style.translate = `${fmt(hit.x)}px ${fmt(hit.y)}px`;
+    anim(bolt, [{ opacity: 0, scale: '0.6' }, { opacity: 1, scale: '1', offset: 0.2 }, { opacity: 1, offset: 0.55 }, { opacity: 0, scale: '1.1' }], T.bolt, AT.strike, 'linear');
+    // 6. A fundida vai ao cemitério; o J♦ (o de verdade) atravessa a mesa até a vaga dos seus Bônus.
+    const grave = local(graveTop);
+    anim(flyers[0], [{ translate: '0px 0px', opacity: 1 }, { translate: `${fmt(grave.x - hit.x)}px ${fmt(grave.y - hit.y)}px`, opacity: 0 }], T.exit, AT.strike, 'cubic-bezier(0.4, 0, 0.6, 1)');
+    anim(graveTop, [{ opacity: 0 }, { opacity: 1 }], 120, AT.strike + T.exit - 60, 'linear');
+    const to = local(slot);
+    target.style.zIndex = '5';
+    anim(target, [{ transform: 'translate(0px, 0px)' }, { transform: `translate(${fmt(to.x - hit.x)}px, ${fmt(to.y - hit.y)}px)` }], T.travel, AT.strike, EASE_FLIGHT);
+    // A linha e o nome da fase.
+    cursor.animate([{ left: '0%' }, { left: 'calc(100% - 3px)' }], { duration: T.total * k(), easing: 'linear', fill: 'forwards' });
+    PHASES.forEach(([at, name]) => timers.push(setTimeout(() => (phase.textContent = `${name} · ${at} ms`), at * k())));
+    return T.total * k();
+  }
+
+  stage.addEventListener('click', play);
+  stage.addEventListener('keydown', (e) => { if (e.key === 'Enter') play(); });
+  return { box, play, reset };
+}
+
+const tables = Object.keys(DIRS).map(build);
+tables.forEach(({ box }) => document.getElementById('direcoes').append(box));
+let loop = null;
+function playAll() {
+  clearTimeout(loop);
+  const ms = Math.max(...tables.map((t) => t.play()));
+  if (document.getElementById('repetir').checked) loop = setTimeout(playAll, ms + 900);
+}
+document.getElementById('tocar').addEventListener('click', playAll);
+document.getElementById('ritmo').addEventListener('change', (e) => { rate = Number(e.target.value); });
+document.getElementById('repetir').addEventListener('change', (e) => { if (e.target.checked) playAll(); else clearTimeout(loop); });
+document.addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); playAll(); } });
+document.fonts.ready.then(() => setTimeout(playAll, 400));
+</script>
+</body>
+</html>
