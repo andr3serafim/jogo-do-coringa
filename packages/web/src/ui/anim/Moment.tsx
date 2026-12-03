@@ -23,6 +23,7 @@ import { Card } from '../cards/Card.tsx';
 import { LookZone } from '../cards/LooksProvider.tsx';
 import { useLook } from '../cards/looks-context.ts';
 import { useSound } from '../sound-context.ts';
+import { SuperStealMoment } from './SuperStealMoment.tsx';
 import type { Run } from './useBeatPlayer.ts';
 
 /** A escala da carta grande sobre o tamanho da mão: no PC (a partir de 768 px de mesa) e no celular. */
@@ -114,10 +115,12 @@ export function MomentLayer({ run, beat, cut, view, names, reduced }: MomentLaye
   if (next === null || next.done) return null;
   const finished = next.beat;
   const { event } = next.beat;
-  // O momento veste a aparência de quem jogou (decks e raças, fatia 2, G6): a carta grande e o verso que vira.
+  // O momento veste a aparência de quem jogou (decks e raças, fatia 2, G6): a carta grande e o verso que vira. O Roubo S+ tem a Lâmina, dos
+  // dois lados.
+  const Show = event.type === 'BuffStolen' ? SuperStealMoment : MomentShow;
   return (
     <LookZone owner={'player' in event ? event.player : null}>
-      <MomentShow
+      <Show
         key={next.serial}
         beat={next.beat}
         view={view}
@@ -130,7 +133,7 @@ export function MomentLayer({ run, beat, cut, view, names, reduced }: MomentLaye
 }
 
 /** O verso da carta grande, no deck do lugar (o de quem jogou): o mesmo do verso da mão dele. O Cordel é o de hoje, sem o atributo. */
-function MomentBack() {
+export function MomentBack() {
   const { deck } = useLook();
   return <span aria-hidden="true" data-momento-verso data-verso-deck={deck === 'cordel' ? undefined : deck} className="momento-verso" />;
 }

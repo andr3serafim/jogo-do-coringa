@@ -20,6 +20,7 @@ describe('PlayArt', () => {
     ['SACRIFICE:Q', 'sacrificio-q'],
     ['STEAL:ATK', 'roubo-ataque'],
     ['STEAL:DEF', 'roubo-defesa'],
+    ['SUPER_STEAL', 'roubo-s-mais'],
   ])('%s → a figura %s, só desenho', (key, figure) => {
     const el = art(key);
     expect(el).toHaveAttribute('aria-hidden', 'true');
@@ -50,6 +51,13 @@ describe('PlayArt', () => {
     const def = art('STEAL:DEF');
     expect(def.querySelectorAll('text')).toHaveLength(1);
     expect(def.querySelector('path[fill="var(--color-azul)"]')).not.toBeNull();
+  });
+
+  it('o Roubo S+ (spec 2026-12-03-roubo-s-mais §8, a Lâmina): duas cartas A sobrepostas e o selo S+ de tinta e ouro no canto', () => {
+    const el = art('SUPER_STEAL');
+    expect([...el.querySelectorAll('text')].map((t) => t.textContent)).toEqual(['A', 'A', 'S+']);
+    expect(el.querySelectorAll('rect[fill="var(--color-papel)"]')).toHaveLength(2);
+    expect(el.querySelector('[data-selo-s-mais] circle[fill="var(--color-tinta)"][stroke="var(--color-ouro)"]')).not.toBeNull();
   });
 
   it('o número de K: só com mais de uma opção de K', () => {

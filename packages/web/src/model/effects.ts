@@ -426,7 +426,7 @@ export const ribbonText = (ribbon: Ribbon): string => (ribbon.reason === null ? 
  * na fita (`RIBBON_SCENES`); o `DeckReshuffled` é `move` com faixa.
  */
 function hasBanner(beat: Beat): boolean {
-  return beat.kind === 'banner' || beat.teach || beat.event.type === 'DeckReshuffled' || (beat.scene !== null && RIBBON_SCENES.has(beat.scene));
+  return beat.kind === 'banner' || beat.teach || beat.moment?.own === true || beat.event.type === 'DeckReshuffled' || (beat.scene !== null && RIBBON_SCENES.has(beat.scene));
 }
 
 /**

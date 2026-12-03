@@ -2,15 +2,15 @@
 // desenho, sem texto à vista; o nome (o `label`, com o "como J: …" do Selvagem) fica no leitor de tela e na dica do mouse. As figuras dos bônus
 // e da Guarda são as letras de papel J, Q e K (as três com o "+" vermelho no canto; o "^^" verde dos bônus saiu em 2026-12-02); a Armadilha é a Coroa de dentes com o A;
 // o Sacrifício é o pentagrama com a letra da carta que ele abate (J ou Q), o que já separa o "como J" do "como Q" do Selvagem; o Roubo é o
-// "ROUBAR" com a figura da fileira de destino (as espadas de prata o Ataque, o escudo azul a Defesa). O Selvagem não leva marca própria
+// "ROUBAR" com a figura da fileira de destino (as espadas de prata o Ataque, o escudo azul a Defesa); o Roubo S+, os dois A com o selo S+. O Selvagem não leva marca própria
 // (2026-11-30 (8)). O "Pôr N K" leva o número de K no canto (só quando há mais de uma opção de K: sem ele, os K seriam iguais no toque). Só
 // desenho (`aria-hidden`).
 import type { ReactNode } from 'react';
 import type { CardPlay } from '../../model/plays.ts';
-import { CardLetterIcon, SacrificeIcon, StealIcon, TrapIcon } from './icons.tsx';
+import { CardLetterIcon, SacrificeIcon, StealIcon, SuperStealIcon, TrapIcon } from './icons.tsx';
 import { MAIN_ICON } from './controls.tsx';
 
-/** A figura pela chave da jogada (`PLAY_J`, `PLAY_K:2`, `TRAP`, `SACRIFICE:Q`, `STEAL:ATK`). */
+/** A figura pela chave da jogada (`PLAY_J`, `PLAY_K:2`, `TRAP`, `SACRIFICE:Q`, `STEAL:ATK`, `SUPER_STEAL`). */
 function mainIcon(key: string, kingCount: number | null): ReactNode {
   switch (key.split(':')[0]) {
     case 'PLAY_J':
@@ -25,6 +25,8 @@ function mainIcon(key: string, kingCount: number | null): ReactNode {
       return <SacrificeIcon target={key === 'SACRIFICE:Q' ? 'Q' : 'J'} className={MAIN_ICON} />;
     case 'STEAL':
       return <StealIcon row={key === 'STEAL:DEF' ? 'DEF' : 'ATK'} className={MAIN_ICON} />;
+    case 'SUPER_STEAL':
+      return <SuperStealIcon className={MAIN_ICON} />;
     default:
       return null;
   }

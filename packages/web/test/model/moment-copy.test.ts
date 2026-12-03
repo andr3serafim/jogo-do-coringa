@@ -211,6 +211,12 @@ describe('a placa do Roubo S+ (spec 2026-12-03-roubo-s-mais §7.3)', () => {
     aces: [face('a1', 'A'), face('a2', 'A')],
   });
 
+  it('quem roubou não tem placa: ela é da vítima (quem roubou tem a faixa)', () => {
+    const { view } = scenarioAt({ opponent: { attackBuffs: ['J'] } });
+    const mine: GameEvent = { type: 'BuffStolen', player: 'p1', from: 'p2', card: face('j9', 'J'), as: 'J', aces: [face('a1', 'A'), face('a2', 'A')] };
+    expect(momentPlate(mine, view, NAMES)).toBeNull();
+  });
+
   it('o 4º J: o seu Ataque Absoluto se desfaz', () => {
     const { view } = scenarioAt({ self: { attackRow: [10], attackBuffs: ['J', 'J', 'J'] } });
     expect(momentPlate(stolen(face('j9', 'J'), 'J'), view, NAMES)).toEqual({

@@ -553,7 +553,9 @@ export function momentPlate(event: GameEvent, view: PlayerView, names: Names): M
       };
     }
     case 'BuffStolen': {
-      // A vítima é você (spec 2026-12-03-roubo-s-mais §7.3): a `view` já é a de depois, então "tinha 4" é ter 4 − 1.
+      // A placa é da vítima (spec 2026-12-03-roubo-s-mais §7.3); quem roubou também assiste à Lâmina, mas com a faixa (§7.2). A `view` já é
+      // a de depois, então "tinha 4" é ter 4 − 1.
+      if (event.from !== view.me) return null;
       const yours = event.card.kind === 'Q' ? 'a sua' : 'o seu';
       const title = `${names.of(event.player)} rouba ${yours} ${cardText(event.card)} com o Roubo S+`;
       const hadFull = (event.as === 'J' ? self.attackBuffs : self.defenseBuffs).length + 1 >= view.config.buffLimit;

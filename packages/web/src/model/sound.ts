@@ -10,6 +10,8 @@ export type Cue =
   | 'carta'
   | 'pouso'
   | 'momento'
+  /** A fusão dos 2 Ases no Roubo S+ (spec 2026-12-03-roubo-s-mais §6.3): quem a toca é a camada da Lâmina, não uma batida. */
+  | 'fusao'
   | 'compra'
   | 'quebra'
   | 'golpe-leve'
@@ -60,6 +62,8 @@ export function cueOf(beat: Beat, me: PlayerId): Cue | null {
   if (beat.scene === 'FINAL_BLOW') return 'golpe-final';
   // O momento da especial do oponente (bloco A dos pontos do playtest, ponto 1): a virada da carta no começo. O impacto (o pouso ou a
   // quebra) soa na camada do momento, no instante em que a carta grande chega.
+  // O Roubo S+, dos dois lados: o sopro quando os Ases saem da mão; a fusão e o pouso soam na camada da Lâmina (`superStealCues`).
+  if (beat.kind === 'moment' && event.type === 'BuffStolen') return 'carta';
   if (beat.kind === 'moment') return 'momento';
   // A cura ao vivo (a batida `heal`), dos dois lados e também com a vida cheia; a da reconexão (o "+N" de antes) é muda.
   if (beat.kind === 'heal') return 'cura';

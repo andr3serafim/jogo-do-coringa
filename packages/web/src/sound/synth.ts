@@ -5,6 +5,7 @@
 import { HEAL_MOTION } from '../model/heal-motion.ts';
 import { INTRO } from '../model/intro.ts';
 import { SCENE_MOMENTS } from '../model/scene-moments.ts';
+import { SUPER_STEAL_MOTION } from '../model/super-steal-motion.ts';
 import { TABLE_MOTION } from '../model/table-motion.ts';
 import type { Cue } from '../model/sound.ts';
 import type { Synth } from './controller.ts';
@@ -168,6 +169,15 @@ const RECIPES: Record<Cue, (voices: Voices) => void> = {
     const land = TABLE_MOTION.dropMs / 1000;
     noise({ filter: 'bandpass', from: 2200, to: 900, q: 0.8, at: land, length: 0.06, peak: 0.4 });
     tone({ wave: 'triangle', from: 200, to: 120, at: land, length: 0.08, peak: 0.32 });
+  },
+  // A fusão dos 2 Ases no Roubo S+ (spec 2026-12-03-roubo-s-mais §6.3): duas notas que deslizam uma para a outra e viram uma só, e um
+  // brilho curto de ouro quando encaixam, no fim da fusão (`SUPER_STEAL_MOTION`).
+  fusao: ({ tone, noise }) => {
+    const lock = SUPER_STEAL_MOTION.fuseMs / 1000;
+    tone({ wave: 'triangle', from: 440, to: 660, attack: 0.05, length: lock, peak: 0.12 });
+    tone({ wave: 'triangle', from: 880, to: 660, attack: 0.05, length: lock, peak: 0.1 });
+    tone({ wave: 'sine', from: 1320, at: lock, length: 0.22, peak: 0.16 });
+    noise({ filter: 'highpass', from: 4200, at: lock, length: 0.05, peak: 0.16 });
   },
   // A carta do oponente vira e cresce no centro da mesa, no momento da especial dele (bloco A dos pontos do playtest): um sopro de papel
   // que sobe e um estalo curto quando ela fica de frente.

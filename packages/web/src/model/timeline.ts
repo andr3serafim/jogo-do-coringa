@@ -5,8 +5,9 @@
 // As batidas são contíguas: `startMs` da batida i+1 = `startMs + durationMs` da batida i. Não há
 // sobreposição; o número de dano, a faixa e a tremida acontecem dentro da duração da própria batida.
 import type { GameEvent, PlayerId } from '@coringa/engine';
-import { HEAL_MS, MOMENT_TAIL_MS, MOMENT_TAIL_PLAYS, SCENE_MS, SPECIAL_MOMENT_MS, momentsMs } from '@coringa/protocol';
+import { HEAL_MS, MOMENT_TAIL_MS, MOMENT_TAIL_PLAYS, SCENE_MS, SPECIAL_MOMENT_MS, SUPER_STEAL_MS, momentsMs } from '@coringa/protocol';
 import { HEAL_MOTION } from './heal-motion.ts';
+import { SUPER_STEAL_AT } from './super-steal-motion.ts';
 import { FINAL_BLOW_MS, SCENE_MOMENTS } from './scene-moments.ts';
 
 /** Duração de uma cena na tabela do protocolo (a mesma que dá a folga do relógio no servidor, sub-projeto 6 §9). */
@@ -135,9 +136,11 @@ export interface Beat {
   /**
    * No momento da especial do oponente: quando a carta grande começa a voar (`flyAtMs`) e quando chega ao destino ou ao alvo
    * (`impactAtMs`, o fim da batida), absolutos como `startMs`. O pouso, a saída das cartas e os atrasos de layout contam do impacto.
+   * No Roubo S+ (a Lâmina, `SUPER_STEAL_AT`), o voo é o da carta fundida e o impacto é o golpe, no meio da batida: a carta roubada
+   * atravessa a mesa depois dele. Ele é momento dos dois lados, e o de quem roubou tem `own` (a faixa fica com ele; a vítima tem a placa).
    * `null` fora do momento.
    */
-  moment: { flyAtMs: number; impactAtMs: number } | null;
+  moment: { flyAtMs: number; impactAtMs: number; own?: true } | null;
   /**
    * A primeira cura passiva da partida (bloco A dos pontos do playtest, ponto 9): a faixa da batida explica a regra com a conta
    * (`healRibbon`).
@@ -304,6 +307,7 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
         hit: null as Beat['hit'],
         absorbed: false,
         phases: null as (typeof MOMENT_MS)[keyof typeof MOMENT_MS] | null,
+        superSteal: null as { own: boolean } | null,
         teach: false,
         stealValue: steal?.type === 'StealDamage' ? steal.value : null,
       };
@@ -324,6 +328,7 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
       hit: null as Beat['hit'],
       absorbed: false,
       phases: null as (typeof MOMENT_MS)[keyof typeof MOMENT_MS] | null,
+      superSteal: null as { own: boolean } | null,
       teach: false,
       stealValue: null as number | null,
     };
@@ -348,6 +353,14 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
         item.baseMs = seen.ms;
         item.uncapped = true;
         item.phases = seen.ms === SPECIAL_MOMENT_MS.first ? MOMENT_MS.first : MOMENT_MS.next;
+      }
+      // O Roubo S+ (spec 2026-12-03-roubo-s-mais §6.1): a Lâmina toca dos dois lados, com as fases dela; quem roubou também assiste.
+      if (item.event.type === 'BuffStolen') {
+        item.kind = 'moment';
+        item.baseMs = SUPER_STEAL_MS;
+        item.uncapped = true;
+        item.phases = null;
+        item.superSteal = { own: item.event.player === viewer };
       }
       if (!options.holdOwnMoments) continue;
       const shown = momentsMs([item.event], other, mine);
@@ -424,7 +437,9 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
       }
     }
     const hit = item.hit && { event: item.hit.event, atMs: startMs + HIT_AT[item.scene!]! };
-    const moment = item.phases && { flyAtMs: startMs + item.phases.flipMs + item.phases.plateMs, impactAtMs: startMs + durationMs };
+    const moment: Beat['moment'] = item.superSteal
+      ? { flyAtMs: startMs + SUPER_STEAL_AT.strikeAt, impactAtMs: startMs + SUPER_STEAL_AT.impactAt, ...(item.superSteal.own ? { own: true as const } : {}) }
+      : item.phases && { flyAtMs: startMs + item.phases.flipMs + item.phases.plateMs, impactAtMs: startMs + durationMs };
     beats.push({
       event: item.event,
       kind: item.kind,

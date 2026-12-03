@@ -46,6 +46,8 @@ function handCards(event: GameEvent): { player: PlayerId; cards: SpecialCard[] }
       return { player: event.player, cards: [event.card] };
     case 'CardStolen':
       return { player: event.player, cards: [event.ace] };
+    case 'BuffStolen':
+      return { player: event.player, cards: event.aces };
     case 'DevastationCast':
       return { player: event.player, cards: [event.k, event.a, event.x] };
     default:
@@ -53,10 +55,14 @@ function handCards(event: GameEvent): { player: PlayerId; cards: SpecialCard[] }
   }
 }
 
-/** As suas cartas que saem da sua mão: id → início da batida. Só as suas: a mão do oponente são versos, sem de onde recuar. */
+/**
+ * As suas cartas que saem da sua mão: id → início da batida. Só as suas: a mão do oponente são versos, sem de onde recuar. No momento (o seu
+ * Roubo S+), não: as cópias da camada saem do lugar delas.
+ */
 export function recoilsOf(beats: readonly Beat[], me: PlayerId): ReadonlyMap<string, number> {
   const recoils = new Map<string, number>();
   for (const beat of plainBeats(beats)) {
+    if (beat.kind === 'moment') continue;
     const from = handCards(beat.event);
     if (from?.player === me) for (const card of from.cards) recoils.set(card.id, beat.startMs);
   }
@@ -112,6 +118,12 @@ export function landingsOf(beats: readonly Beat[], me: PlayerId, draftShown: boo
         here.push([event.card.id, { atMs: touchMs(beat) + landAfterMs, drop: false }]);
         // No momento, o Ás vem da mão do oponente e fica no topo do cemitério (sem numérica deslocada): aparece quando a cópia chega lá.
         if (beat.moment) here.push([event.ace.id, { atMs: beat.moment.impactAtMs + exitMs, drop: false, snap: true }]);
+        break;
+      case 'BuffStolen':
+        // A Lâmina (Roubo S+): a carta roubada atravessa a mesa depois do golpe e assenta depois da mola. Os 2 Ases ficam escondidos (os seus,
+        // na mão, enquanto as cópias sobem) e aparecem no topo do cemitério quando o Ás fundido chega lá.
+        here.push([event.card.id, { atMs: touchMs(beat) + landAfterMs, drop: false }]);
+        if (beat.moment) for (const ace of event.aces) here.push([ace.id, { atMs: beat.moment.impactAtMs + exitMs, drop: false, snap: true }]);
         break;
       default:
         break;
@@ -205,6 +217,9 @@ function vacated(event: GameEvent): { player: PlayerId; zones: Zone[] }[] {
       break;
     case 'CardStolen':
       places.push({ player: event.from, zones: [event.fromRow === 'ATK' ? 'attackRow' : 'defenseRow'] });
+      break;
+    case 'BuffStolen':
+      places.push({ player: event.from, zones: [event.as === 'J' ? 'attackBuffs' : 'defenseBuffs'] });
       break;
     case 'CardsPlaced':
       for (const placement of event.placements) {
