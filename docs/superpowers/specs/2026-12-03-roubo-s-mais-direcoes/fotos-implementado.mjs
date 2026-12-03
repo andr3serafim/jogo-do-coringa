@@ -17,8 +17,11 @@ const CASES = [
   { name: 'ladrao', fixture: 'roubo-s-mais', round: 23, step: 110 },
   { name: 'vitima', fixture: 'roubo-s-mais-vitima', round: 29, step: 134 },
 ];
-/** A fusão com o halo, o golpe, a viagem com o rastro e o pulso da chegada (spec §8.1: fundir 510–1310, golpe até 1760, viagem até 2560). */
-const FOTOS = [1000, 1550, 2150, 2620];
+/**
+ * A fusão, o arco do golpe, o impacto (o tremor e o raio) e a viagem (spec §8.1, na batida: fundir 510–1310, golpe 1310–1560, raio até
+ * ~1740, viagem até 2360; o clique vem ~100 ms antes da batida, e a captura em 2× atrasa a foto em ~100 a 300 ms).
+ */
+const FOTOS = [1000, 1420, 1600, 1850];
 
 const browser = await chromium.launch();
 for (const vp of [

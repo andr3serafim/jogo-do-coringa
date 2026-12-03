@@ -68,9 +68,9 @@ export const MOMENT_PLAYS: ReadonlySet<GameEvent['type']> = new Set<GameEvent['t
 /**
  * O Roubo S+ (spec 2026-12-03-roubo-s-mais §6): os 2 Ases sobem, viram um, cortam a carta dele e ela pousa nos Bônus de quem roubou. O
  * momento tem duração própria, no lugar de `SPECIAL_MOMENT_MS`, e quem roubou também assiste: o relógio dele não corre na animação.
- * 2,8 s (D11): o autor achou a 1ª versão, de 1,8 s, rápida demais da fusão ao equipar.
+ * 2,4 s (D11): o autor achou a 1ª versão, de 1,8 s, rápida demais da fusão ao equipar, e na 2ª pediu o golpe acelerado.
  */
-export const SUPER_STEAL_MS = 2_800;
+export const SUPER_STEAL_MS = 2_400;
 
 /** Quem jogou a especial do evento, ou `null` se ele não é uma das `MOMENT_PLAYS`. */
 function momentPlayer(event: GameEvent): PlayerId | null {

@@ -41,9 +41,11 @@ Respostas da conversa de design:
 - **D8. Prévia:** nenhuma ao apontar o alvo (§5).
 - **D9. Salas abertas:** encerradas no deploy (`STATE_SCHEMA` 11, §4).
 - **D10. Visual:** a direção (a) Lâmina (§8).
-- **D11. Ritmo e luz (o autor, depois de testar a 1ª versão, que achou rápida demais da fusão ao equipar):** cerca de **2,8 s** no total;
-  na fusão, **halo dourado com raios** e, no encaixe, um **clarão só em volta da carta**; na viagem da carta roubada até a sua mesa,
-  **rastro dourado** e um **pulso de luz** quando ela encaixa nos Bônus (§8.1).
+- **D11. Ritmo e golpe (o autor, em 2 rodadas de teste local):** na 1ª, achou rápida demais da fusão ao equipar e pediu luz na fusão e
+  na viagem (2,8 s, com halo, raios, clarão, rastro e pulso dourados). Na 2ª, **reprovou a luz**: a fusão fica **sem luz** (só a borda de
+  ouro e o selo, como na 1ª versão); a subida segue no ritmo de agora; a colisão é **acelerada** (0,25 s), num **arco** até a carta alvo
+  (não mais reta), com a **mesa tremendo em intensidade moderada** e um **raio discreto** no ponto do golpe; **nenhum dourado** na
+  viagem nem na chegada. Total: **2,4 s** (§8.1).
 
 Consequências aceitas pelo autor: roubar o 4º J do oponente desarma o Ataque Absoluto dele; roubar o 4º Q dele na Fortaleza desliga a
 Fortaleza. Do lado de quem rouba (apresentadas e não contestadas): quem tem a iniciativa pode ganhar 2 J no mesmo turno (1 da mão e 1
@@ -159,9 +161,9 @@ Roubo S+  →  os J e as Q que podem ser alvo acendem nos Bônus dele  →  toca
 Quando a vítima é você, a placa do momento (título e consequência, §7.3) aparece como nas especiais do oponente hoje. A aparência da
 fusão, da colisão e do ícone fica para as fotos (§8).
 
-**Limites (invioláveis da web):** sem inversão de tela; a luz da fusão tem um clarão só, local (do tamanho de ~2 cartas, uma subida e
-uma descida: 2 transições, nunca mais de 3 claro ↔ escuro em 1 s), e o pulso da chegada é um anel que se abre e some (D11, §8.1). Com
-movimento reduzido, nada brilha: os Ases somem da mão e a carta aparece no destino, sem voo.
+**Limites (invioláveis da web):** sem inversão de tela nem clarão; o raio do golpe é um traço pequeno cor de papel em volta do ponto do
+impacto, nunca a tela, e o tremor é deslocamento, não luz (D11, §8.1). Com movimento reduzido, nada voa, treme nem estala: os Ases somem
+da mão e a carta aparece no destino, sem voo.
 
 ### 6.2 O relógio
 
@@ -173,7 +175,7 @@ no `MOMENT_TAIL_PLAYS` (ele leva uma carta no impacto). Assim o relógio segue a
 - quem rouba: online, a jogada dele já segura o tempo do momento que o oponente vê (`holdOwnMoments` em `timeline.ts`), e a animação dele
   roda nesse tempo.
 
-O valor sai da animação escolhida e fica no protocolo, nunca só na web: **2 800 ms** (D11; a 1ª versão tinha 1 800).
+O valor sai da animação escolhida e fica no protocolo, nunca só na web: **2 400 ms** (D11; a 1ª versão tinha 1 800 e a 1ª rodada do D11, 2 800).
 
 ### 6.3 O som (D6)
 
@@ -235,23 +237,25 @@ anteriores: `fotos.mjs` e `prancha.mjs` refazem as fotos sobre o golden `random-
 4. **Pousar:** o alvo atravessa a mesa e entra no fim dos Bônus de quem roubou; a carta fundida vai ao cemitério.
 
 - **Ícone do botão:** duas cartas A lado a lado, sobrepostas, com o selo S+ no canto (`icones.png`, (a)).
-- Só `translate`/`scale`/`opacity` e cor de borda; sem inversão de tela. Com movimento reduzido, nada voa nem brilha (§6.1).
+- Só `translate`/`scale`/`opacity` e cor de borda; sem inversão de tela. Com movimento reduzido, nada voa, treme nem estala (§6.1).
 
-### 8.1 Ritmo e luz (D11)
+### 8.1 Ritmo e golpe (D11)
 
-As fases, em ms desde o começo da batida (soma: `SUPER_STEAL_MS` = 2 800):
+As fases, em ms desde o começo da batida (soma: `SUPER_STEAL_MS` = 2 400):
 
 | Fase | ms | O que se vê |
 | --- | --- | --- |
 | Subir | 510 | Os 2 Ases saem da mão, lado a lado (acaba no estalo do sopro `carta`). |
-| Fundir | 800 | Um halo dourado cresce atrás deles e raios curtos giram; eles deslizam e viram um; no encaixe, um clarão rápido só em volta da carta, e o selo S+ aparece. |
-| Golpe | 450 | A carta fundida voa reta até o alvo, com as linhas de ouro, e bate (traços de papel). |
-| Viagem | 800 | A carta roubada (a de verdade) atravessa a mesa num voo contínuo, com contorno dourado aceso, deixando um rastro de luz; o Ás fundido vai ao cemitério. |
-| Assentar | 240 | Ao encaixar nos Bônus de quem roubou, um pulso de luz (anel dourado que se abre e some); o pouso soa. |
+| Fundir | 800 | Eles deslizam e viram um, sem luz; no encaixe, a borda de ouro e o selo S+ aparecem. |
+| Golpe | 250 | A carta fundida voa em arco até o alvo, acelerando até bater; no impacto, os campos tremem (6 px, morrendo até parar em 300 ms, o tremor das cenas) e um raio pequeno, cor de papel, estala no ponto do golpe (~180 ms). |
+| Viagem | 800 | A carta roubada (a de verdade) atravessa a mesa num voo contínuo, sem efeito; o Ás fundido vai ao cemitério. |
+| Folga | 40 | A carta encaixa nos Bônus de quem roubou e o pouso soa. |
 
-- **Fotossensibilidade:** o clarão é um brilho radial do tamanho de ~2 cartas, uma subida e uma descida (2 transições), nunca a tela; o
-  pulso é um anel que só se abre e some. Nenhum dos dois com movimento reduzido.
-- Os efeitos de luz são CSS (`@keyframes` disparados por atributo), para não pesar no JavaScript inicial.
+- **Fotossensibilidade:** nada clareia; o raio é um traço fino do tamanho de ~meia carta, uma subida e uma descida, nunca a tela.
+  Nem tremor nem raio com movimento reduzido.
+- **Decisões minhas na 2ª rodada (o autor não respondeu a estas, e pode mudá-las no teste):** o raio é de traços em ziguezague cor de
+  papel (não de ouro, que ele reprovou, e não um clarão); a fusão segue com 0,8 s; o tremor é o das cenas (o mesmo `shakeFrames` do
+  Reflexo, que começa em 6 px e morre), o que dá a intensidade moderada pedida.
 
 ## 9. Bots e simulador (`packages/sim`)
 

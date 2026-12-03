@@ -8,21 +8,21 @@ import { TABLE_MOTION } from './table-motion.ts';
  * As fases, em ms, na ordem:
  *
  * - `riseMs`: os 2 Ases sobem da mão, lado a lado. Acaba no estalo do sopro da carta (`carta`, depois do recuo e da mola).
- * - `fuseMs`: o halo dourado cresce e os raios giram; os Ases deslizam um para o outro e viram uma carta só, de borda de ouro, com o selo
- *   S+; no encaixe, o clarão em volta da carta.
- * - `strikeMs`: a carta fundida voa reta até o alvo, com as linhas de ouro, e bate. No fim dela, a mesa muda (`impactAtMs` da batida).
- * - `landMs`: a viagem (`travelMs`): a carta roubada atravessa a mesa num voo próprio, com o contorno de ouro e o rastro, até os Bônus de
- *   quem roubou, e o Ás fundido vai ao cemitério; depois, o pulso de luz na chegada (`pulseMs`, que passa do fim da batida).
+ * - `fuseMs`: os Ases deslizam um para o outro e viram uma carta só, de borda de ouro, com o selo S+ (sem luz: a 2ª rodada do autor).
+ * - `strikeMs`: a carta fundida voa em arco até o alvo, acelerando, e bate: a mesa treme (`shakePx`, `shakeMs`) e um relâmpago estala no
+ *   ponto do golpe. No fim dela, a mesa muda (`impactAtMs` da batida).
+ * - `landMs`: a viagem (`travelMs`): a carta roubada atravessa a mesa num voo próprio até os Bônus de quem roubou, e o Ás fundido vai ao
+ *   cemitério.
  */
 const riseMs = TABLE_MOTION.recoilMs + TABLE_MOTION.landAfterMs;
 const fuseMs = 800;
-const strikeMs = 450;
+const strikeMs = 250;
 const travelMs = 800;
-/** O encaixe dos Ases (o clarão e o selo), nesta fração da fusão; o mesmo do `lamina-clarao` no CSS. */
+/** O encaixe dos Ases (o selo aparece), nesta fração da fusão. */
 const LOCK_AT = 0.68;
 /**
- * `glideMs`: o som da fusão desliza tanto antes do encaixe (as 2 notas viram uma), para o brilho dele bater junto do clarão sem passar do teto
- * dos sons. `pulseMs`: o anel de luz da chegada.
+ * `glideMs`: o som da fusão desliza tanto antes do encaixe (as 2 notas viram uma), para o brilho dele bater junto do selo sem passar do teto
+ * dos sons. `shakePx` e `shakeMs`: o tremor moderado da mesa no golpe.
  */
 export const SUPER_STEAL_MOTION = {
   riseMs,
@@ -30,7 +30,8 @@ export const SUPER_STEAL_MOTION = {
   strikeMs,
   travelMs,
   glideMs: 340,
-  pulseMs: 400,
+  shakePx: 6,
+  shakeMs: 300,
   landMs: SUPER_STEAL_MS - riseMs - fuseMs - strikeMs,
 } as const;
 

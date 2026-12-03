@@ -1,6 +1,6 @@
 # Medição da Lâmina, a animação do Roubo S+ (2026-12-03)
 
-A spec: `docs/superpowers/specs/2026-12-03-roubo-s-mais-design.md` §6, §8 e §8.1 (direção (a) Lâmina; ritmo e luz, D11). Medido na branch
+A spec: `docs/superpowers/specs/2026-12-03-roubo-s-mais-design.md` §6, §8 e §8.1 (direção (a) Lâmina; ritmo e golpe, D11). Medido na branch
 `feat/roubo-s-mais`, com `e2e/medir-cena.ts` (CPU 4× mais lenta, build de produção). As fixtures são as do E2E, tiradas dos goldens de
 RULES_VERSION 11:
 
@@ -36,11 +36,26 @@ máquina e na mesma hora, alternando as versões (anterior `e155366`, nova `73df
 **[I]** A nova cabe na mesma faixa da anterior: a luz (CSS) e o rastro (um retângulo por quadro, 8 ecos reusados) não pesam. O pior
 intervalo e a chegada variam de rodada para rodada nas duas versões, do mesmo tamanho: é o ruído da máquina naquele dia.
 
+## 3ª versão (D11, 2ª rodada: 2 400 ms, sem luz, golpe em arco com tremor e raio)
+
+O autor reprovou a luz da 2ª. Sai o CSS da luz (halo, raios, clarão, contorno, pulso) e o rastro (`requestAnimationFrame`); entram o
+tremor das cenas nos campos (`shakeFrames`, 6 px morrendo em 300 ms) e um raio pequeno em SVG. Medida no mesmo dia, uma rodada:
+
+| Lado | Tela | fps | p95 (ms) | Pior intervalo (ms) | Chegada (ms) | Pico |
+| --- | --- | --- | --- | --- | --- | --- |
+| A vítima | 1366 | 60 | 17 | 33 | 150 | 3 |
+| A vítima | 360 | 55 | 17 | 183 | 183 | 3 |
+| Quem rouba | 1366 | 57 | 17 | 117 | 117 | 3 |
+| Quem rouba | 360 | 60 | 17 | 33 | 100 | 3 |
+
+**[I]** Na mesma faixa das anteriores; o pico de partículas cai de 5–6 para 3 (sem os ecos do rastro). O pior intervalo de 183 ms segue o
+padrão da chegada, como nas outras: é o quadro da montagem da camada, não do golpe.
+
 ## A duração
 
-As fases (`model/super-steal-motion.ts`): subir 510 ms (acaba no estalo do sopro `carta`), fundir 800 (o encaixe e o clarão aos 1 054), golpe
-450 e a viagem da carta roubada 800, somando, com 240 de folga para o pulso, o `SUPER_STEAL_MS` de 2 800 ms. O golpe cai em 1 760 ms; a carta
-roubada chega em 2 560 ms (no navegador, o voo foi de ~1 900 a ~2 650 ms depois do clique, contando a entrada da batida); o pulso acaba em
-2 960, depois do fim da batida, como a poeira de toda carta que pousa.
+As fases (`model/super-steal-motion.ts`): subir 510 ms (acaba no estalo do sopro `carta`), fundir 800 (o encaixe aos 1 054), golpe 250
+(em arco, acelerando) e a viagem da carta roubada 800, somando, com 40 de folga, o `SUPER_STEAL_MS` de 2 400 ms. O golpe cai em 1 560 ms,
+com o tremor até 1 860 e o raio até ~1 740; a carta roubada chega em 2 360 ms (no navegador, headless e sem a captura das fotos, o voo foi
+de ~1 670 a ~2 400 ms depois do clique, contando a entrada da batida).
 
 As fotos da implementação (PC e celular, os dois lados) estão na pasta das direções, `implementado-*.png`, feitas por `fotos-implementado.mjs`.
