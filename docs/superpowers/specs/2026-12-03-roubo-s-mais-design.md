@@ -1,6 +1,6 @@
 # Roubo S+: design
 
-Origem: o pedido do autor e as decisões dele de 2026-12-03 (1) a (10), mais as respostas da conversa de design do mesmo dia (D1 a D6
+Origem: o pedido do autor e as decisões dele de 2026-12-03 (1) a (10), mais as respostas da conversa de design do mesmo dia (D1 a D9
 abaixo). **[R]** marca escolha minha (da revisão), que o autor pode corrigir. O visual da fusão sai das fotos de direções (§8), depois
 desta spec.
 
@@ -37,6 +37,9 @@ Respostas da conversa de design:
   propostos (§7).
 - **D5. Tutorial:** ganha dica própria (§7.5).
 - **D6. Som:** como proposto (§6.3).
+- **D7. Botão:** um botão só na barra; os J e as Q dele acendem juntos (§5).
+- **D8. Prévia:** nenhuma ao apontar o alvo (§5).
+- **D9. Salas abertas:** encerradas no deploy (`STATE_SCHEMA` 11, §4).
 
 Consequências aceitas pelo autor: roubar o 4º J do oponente desarma o Ataque Absoluto dele; roubar o 4º Q dele na Fortaleza desliga a
 Fortaleza. Do lado de quem rouba (apresentadas e não contestadas): quem tem a iniciativa pode ganhar 2 J no mesmo turno (1 da mão e 1
@@ -112,8 +115,8 @@ citam as jogadas ganham o nome:
 - **`no-play.ts`:** o A (ou o Selvagem) com o Roubo S+ legal tem jogada. Como a Armadilha já mira todo J e Q dele, nenhum motivo novo é
   esperado; a jogada entra em `singleCardIds` (os 2 Ases) para que a lista confira as duas cartas.
 - **Versões:** `RULES_VERSION` 11 (as partidas de referência são regravadas com os bots novos, revisadas antes do `-u`, e o digest entra em
-  `RULES_DIGESTS`). `STATE_SCHEMA` **não muda**: a forma do estado é a mesma (a config ganha uma chave opcional). `PROTOCOL_VERSION` 6
-  (ação e evento novos).
+  `RULES_DIGESTS`). `PROTOCOL_VERSION` 6 (ação e evento novos). `STATE_SCHEMA` 11 (D9): a forma do estado é a mesma, mas, como nas
+  regras 8 e 9, as salas abertas no deploy são encerradas, para ninguém seguir numa partida sem o Roubo S+ com a ajuda já falando dele.
 
 ## 5. O toque na mesa (`packages/web`)
 
@@ -123,13 +126,20 @@ Jogadas do A:  Armadilha · Roubo → Ataque · Roubo → Defesa · Roubo S+
 Roubo S+  →  os J e as Q que podem ser alvo acendem nos Bônus dele  →  toca o J♦
 ```
 
-- `plays.ts`: o A e o Selvagem ganham as jogadas `SUPER_STEAL:J` e `SUPER_STEAL:Q` (uma por papel do alvo, como `SACRIFICE:J/Q`), com a
-  lista de alvos. O 2º Ás é escolhido sozinho: **primeiro um A de verdade, o Selvagem só se faltar** (`fewestWilds`).
+- **Um botão só (D7):** `plays.ts` dá ao A e ao Selvagem uma jogada `SUPER_STEAL`, com a lista de alvos: os J e as Q dele cujo papel
+  tem vaga nos seus Bônus. O 2º Ás é escolhido sozinho: **primeiro um A de verdade, o Selvagem só se faltar** (`fewestWilds`).
+- Com uma zona sua cheia e a outra com vaga, o botão segue valendo e só os alvos do papel com vaga acendem (os do papel cheio não
+  acendem, sem aviso).
 - `roleKey` do Roubo S+ ordena os papéis dos 2 Ases (como o `DISCARD`), para A + Selvagem e Selvagem + A casarem.
-- **Barrado por regra** (PR #40): `blockedPlays` passa a usar o **motivo que o motor dá** (`BlockedAction.reason`), em vez de deduzir só
-  para `PLAY_J`/`PLAY_Q` (hoje o resto cai em `TARGET_PROTECTED`, o que explicaria a zona cheia como escudo). Com uma zona cheia, só o
-  papel dela fica apagado; o outro segue valendo.
-- O arrastar não muda: os alvos já são zonas `carta:<id>`.
+- **Barrado por regra** (PR #40): o botão fica apagado só quando nenhum papel serve. `blockedPlays` passa a usar o **motivo que o
+  motor dá** (`BlockedAction.reason`), em vez de deduzir só para `PLAY_J`/`PLAY_Q` (hoje o resto cai em `TARGET_PROTECTED`, o que
+  explicaria a zona cheia como escudo); com a jogada valendo, as barradas da mesma chave não aparecem. O motivo do botão apagado:
+  - todo papel com alvo tem a sua zona cheia: `BUFF_LIMIT` (§7.1);
+  - senão, o escudo dele: `TARGET_PROTECTED`.
+  - `roleOfBlocked` (`ActionBar.tsx`) passa a tirar o papel do Roubo S+ da zona do alvo.
+- **Sem prévia (D8):** ao apontar um alvo, a lista só nomeia a carta (`targetText`); a prévia da Armadilha (`brokenEffectText`) não
+  aparece para o Roubo S+.
+- O arrastar não muda: os alvos já são zonas `carta:<id>`. Soltar o A sobre um J dele abre a escolha Armadilha × Roubo S+.
 - O ícone do botão sai das fotos (§8).
 
 ## 6. A animação e o som
@@ -172,7 +182,8 @@ O valor sai da animação escolhida (estimativa: 1,6 s a 2 s) e fica no protocol
 
 - Nome: **"Roubo S+"**. Dica (o `title` e o `sr-only`): **"2 Ases para roubar J ou Q"**. No Selvagem: **"como A: Roubo S+"**.
 - Os alvos na lista: o texto de hoje (`targetText`), "J♦ (Bônus de ataque)".
-- Barrado pela zona cheia: "Seus Bônus de ataque já têm 4 J" / "Seus Bônus de defesa já têm 4 Q". Pelo escudo: o texto de hoje.
+- Barrado pela zona cheia: "Seus Bônus de ataque já têm 4 J" / "Seus Bônus de defesa já têm 4 Q"; ele tem J e Q e as duas zonas estão
+  cheias: "Seus Bônus já têm 4 J e 4 Q". Pelo escudo: o texto de hoje.
 
 ### 7.2 Faixa e histórico
 
@@ -191,7 +202,7 @@ O valor sai da animação escolhida (estimativa: 1,6 s a 2 s) e fica no protocol
 
 ### 7.4 O terminal (`sim/src/play`)
 
-`text.ts` e `board.ts` mostram a jogada e o evento com as mesmas palavras ("Roubo S+").
+`text.ts` mostra a jogada e o evento com as mesmas palavras ("Roubo S+"). O `board.ts` só desenha a mesa e não muda.
 
 ### 7.5 A dica do tutorial (D5)
 
@@ -240,12 +251,13 @@ Os bots novos jogam o Roubo S+, então partidas fixas podem mudar. Antes de qual
 - **Protocolo:** `schemas.ts` (o Zod da ação), `scenes.ts` (`momentPlayer`, `SUPER_STEAL_MS`, `MOMENT_TAIL_PLAYS`), `constants.ts`
   (`PROTOCOL_VERSION`).
 - **Simulador:** `bots/greedy.ts`, `bots/eval.ts`, `bots/hard.ts`, `metrics.ts`, `play/text.ts` (o terminal escolhe numa lista
-  numerada: só o texto da jogada e do evento), `play/board.ts`. `experiments/e3.ts` e `scripts/continuar-fixture.ts` citam o Roubo
+  numerada: só o texto da jogada e do evento). `experiments/e3.ts` e `scripts/continuar-fixture.ts` citam o Roubo
   comum e não mudam.
 - **Web:** `model/plays.ts`, `model/copy.ts` (textos e `RULES_SECTIONS`), `model/blocked-copy.ts`, `model/effects.ts` (faixa e placa),
   `model/timeline.ts`, `model/table-motion.ts` (os 2 Ases saindo, a carta saindo dos Bônus dele e entrando nos seus), `model/sound.ts`,
   `sound/synth.ts` (o som da fusão), `model/tutorial.ts` e `model/tutorial-copy.ts`, `ui/anim/Moment.tsx` (ou uma camada própria da
   fusão), `ui/table/PlayArt.tsx` (o ícone).
+- **Servidor:** `src/core/timers.ts` (`STATE_SCHEMA` 11).
 - **Documento:** `docs/JOGO-DO-CORINGA-4.0.md` (§2.2).
 
 ## 12. Fora do escopo
