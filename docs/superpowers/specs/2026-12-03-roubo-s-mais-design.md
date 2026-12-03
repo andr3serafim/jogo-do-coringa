@@ -159,8 +159,9 @@ Roubo S+  →  os J e as Q que podem ser alvo acendem nos Bônus dele  →  toca
 Quando a vítima é você, a placa do momento (título e consequência, §7.3) aparece como nas especiais do oponente hoje. A aparência da
 fusão, da colisão e do ícone fica para as fotos (§8).
 
-**Limites (invioláveis da web):** sem inversão de tela; o brilho da fusão não pisca (nada de mais de 3 transições claro ↔ escuro em 1 s).
-Com movimento reduzido, os Ases somem da mão e a carta aparece no destino, sem voo.
+**Limites (invioláveis da web):** sem inversão de tela; a luz da fusão tem um clarão só, local (do tamanho de ~2 cartas, uma subida e
+uma descida: 2 transições, nunca mais de 3 claro ↔ escuro em 1 s), e o pulso da chegada é um anel que se abre e some (D11, §8.1). Com
+movimento reduzido, nada brilha: os Ases somem da mão e a carta aparece no destino, sem voo.
 
 ### 6.2 O relógio
 
