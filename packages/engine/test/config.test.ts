@@ -23,6 +23,8 @@ describe('config', () => {
       keepAttackOnEmptyDefense: true,
       // A regra 10: quem tem a iniciativa põe 1 J e 1 Q por turno nos Bônus (o corte da regra 9 saiu do padrão).
       initiativeBuffCap: true,
+      // O Roubo S+ (spec 2026-12-03-roubo-s-mais-design.md).
+      superSteal: true,
     });
   });
 
@@ -74,6 +76,11 @@ describe('cura passiva na config (E3)', () => {
 });
 
 describe('a Ressurreição da quadra na config (ponto 16)', () => {
+  it('superSteal: sem o campo vale (sem o Roubo S+); com ele, verdadeiro ou falso', () => {
+    expect(validateConfig({ ...makeConfig(), superSteal: undefined })).toBeNull();
+    expect(validateConfig({ ...makeConfig(), superSteal: 1 } as unknown as RulesConfig)?.code).toBe('INVALID_CONFIG');
+  });
+
   it('resurrectOnQuad: sem o campo vale (a regra de antes); com ele, verdadeiro ou falso', () => {
     expect(validateConfig(makeConfig({ resurrectOnQuad: undefined }))).toBeNull();
     expect(validateConfig(makeConfig({ resurrectOnQuad: false }))).toBeNull();

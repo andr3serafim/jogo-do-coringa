@@ -241,6 +241,8 @@ function classify(event: GameEvent): Classified {
       return scene('DEVASTATION');
     case 'CardStolen':
       return bannerMoving([event.card.id, event.ace.id]);
+    case 'BuffStolen':
+      return bannerMoving([event.card.id, ...event.aces.map((c) => c.id)]);
     case 'HandLimitPenalty':
     case 'InitiativeCapPenalty':
       return bannerMoving(event.cards.map((c) => c.id));

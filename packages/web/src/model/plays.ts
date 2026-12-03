@@ -138,6 +138,8 @@ export function roleKey(action: PlayerAction, view: PlayerView): string {
       return `RESURRECT|${role(action.cardId)}|${action.row}`;
     case 'STEAL':
       return `STEAL|${role(action.cardId)}|${stolen(action.targetId)}|${action.row}`;
+    case 'SUPER_STEAL':
+      return `SUPER_STEAL|${action.aceIds.map(role).sort().join(',')}|${action.targetId}`;
     case 'DEVASTATE':
       return `DEVASTATE|${role(action.kId)}|${role(action.aId)}|${role(action.xId)}|${action.row}`;
     case 'EQUIP':

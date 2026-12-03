@@ -94,6 +94,8 @@ export function actionText(action: Action, view: PlayerView): string {
     }
     case 'STEAL':
       return `Roubar ${t(action.targetId)} do oponente com ${t(action.cardId)}, para o fim da fileira de ${ROW_NAME[action.row]}`;
+    case 'SUPER_STEAL':
+      return `Roubo S+ (${action.aceIds.map(t).join(' + ')}): roubar ${t(action.targetId)} do oponente para os seus Bônus`;
     case 'DEVASTATE':
       return `Devastação (${t(action.kId)} + ${t(action.aId)} + ${t(action.xId)}): esvaziar a fileira de ${ROW_NAME[action.row]} do oponente`;
     case 'DECLARE_ATTACK':
@@ -178,6 +180,8 @@ export function eventText(e: GameEvent, names: Names): string | null {
     }
     case 'CardStolen':
       return `${who(e.player)} roubou ${cardText(e.card)} da fileira de ${ROW_NAME[e.fromRow]} ${de(e.from)} com ${cardText(e.ace)}${e.as ? ` (como ${e.as})` : ''} e a pôs na fileira de ${ROW_NAME[e.toRow]}`;
+    case 'BuffStolen':
+      return `${who(e.player)} roubou ${cardText(e.card)} ${de(e.from)} com o Roubo S+ e o pôs nos Bônus de ${e.as === 'J' ? 'Ataque' : 'Defesa'}`;
     case 'StealDamage':
       return e.blocked ? `O K ${de(e.victim)} anulou o dano do roubo (${e.value})` : `${who(e.victim)} levou ${e.damage} de dano do roubo`;
     case 'Healed':

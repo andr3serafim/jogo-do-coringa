@@ -1,0 +1,133 @@
+// Roubo S+ (spec 2026-12-03-roubo-s-mais-design.md): 2 Ases da mão (o Selvagem vale como A) levam um J dos Bônus de Ataque do oponente para
+// o fim dos seus Bônus de Ataque, ou uma Q dos Bônus de Defesa dele para o fim dos seus. Os Ases vão ao cemitério. Não conta no limite da
+// iniciativa, não abre janela de reação, não mexe na vida. O escudo da Defesa Absoluta dele bloqueia; a sua zona cheia também.
+import { describe, expect, it } from 'vitest';
+import type { Action, GameState, PlayerId, SpecialKind } from '../src/types.ts';
+import { P1, P2, act, actErr, handId, player, setup } from './helpers.ts';
+
+/** O Roubo S+ de `who` com os Ases `aces` (por tipo, na ordem da mão) sobre a carta `targetId` do oponente. */
+function superStealOf(s: GameState, targetId: string, aces: [SpecialKind, SpecialKind] = ['A', 'A'], who: PlayerId = P1): Action {
+  const first = handId(s, who, aces[0]);
+  const second = handId(s, who, aces[1], aces[0] === aces[1] ? 1 : 0);
+  return { type: 'SUPER_STEAL', aceIds: [first, second], targetId };
+}
+
+describe('Roubo S+', () => {
+  it('leva o J dos Bônus de Ataque dele para o fim dos seus; os 2 Ases vão ao cemitério', () => {
+    const s = setup({ p1: { hand: ['A', 'A'], attackBuffs: ['J'] }, p2: { attackBuffs: ['J', 'J'] } });
+    const target = player(s, P2).attackBuffs[1]!;
+    const r = act(s, P1, superStealOf(s, target.id));
+    expect(player(r.state, P2).attackBuffs).toHaveLength(1);
+    expect(player(r.state, P1).attackBuffs).toHaveLength(2);
+    expect(player(r.state, P1).attackBuffs[1]!.id).toBe(target.id);
+    expect(player(r.state, P1).hand).toHaveLength(0);
+    expect(r.state.graveyard.map((c) => c.kind)).toEqual(['A', 'A']);
+    expect(r.events).toContainEqual(expect.objectContaining({ type: 'BuffStolen', player: P1, from: P2, as: 'J', card: target }));
+    expect(r.state.phase).toEqual({ kind: 'ATTACK_MAIN', player: P1 });
+  });
+
+  it('a Q vai para os seus Bônus de Defesa; a 4ª liga o seu escudo', () => {
+    const s = setup({ p1: { hand: ['A', 'A'], defenseBuffs: ['Q', 'Q', 'Q'] }, p2: { defenseBuffs: ['Q'] } });
+    const target = player(s, P2).defenseBuffs[0]!;
+    const r = act(s, P1, superStealOf(s, target.id));
+    expect(player(r.state, P1).defenseBuffs.map((c) => c.id).at(-1)).toBe(target.id);
+    expect(player(r.state, P1).absoluteDefense).toBe(true);
+    expect(r.events).toContainEqual({ type: 'AbsoluteDefenseStarted', player: P1 });
+    expect(r.events).toContainEqual(expect.objectContaining({ type: 'BuffStolen', as: 'Q' }));
+  });
+
+  it('não conta no limite da iniciativa (regra 10): o J do turno continua valendo, antes ou depois', () => {
+    const before = setup({ p1: { hand: ['A', 'A', 'J'] }, p2: { attackBuffs: ['J'] }, initiative: P1 });
+    const played = act(before, P1, { type: 'PLAY_J', cardId: handId(before, P1, 'J') }).state;
+    const stolen = act(played, P1, superStealOf(played, player(played, P2).attackBuffs[0]!.id)).state;
+    expect(stolen.turnBuffs).toEqual({ J: true, Q: false });
+    expect(player(stolen, P1).attackBuffs).toHaveLength(2);
+
+    const first = act(before, P1, superStealOf(before, player(before, P2).attackBuffs[0]!.id)).state;
+    expect(first.turnBuffs).toEqual({ J: false, Q: false });
+    const then = act(first, P1, { type: 'PLAY_J', cardId: handId(first, P1, 'J') }).state;
+    expect(player(then, P1).attackBuffs).toHaveLength(2);
+  });
+
+  it('não abre janela de reação nem mexe na vida ou no dano da rodada', () => {
+    const s = setup({ p1: { hand: ['A', 'A'], hp: 50 }, p2: { attackBuffs: ['J'], hp: 60 } });
+    const r = act(s, P1, superStealOf(s, player(s, P2).attackBuffs[0]!.id));
+    expect(r.events.some((e) => e.type === 'ReactionWindowOpened')).toBe(false);
+    expect(player(r.state, P1).hp).toBe(50);
+    expect(player(r.state, P2).hp).toBe(60);
+    expect(player(r.state, P1).damageThisRound).toBe(0);
+  });
+
+  it('A + Selvagem e Selvagem + Selvagem também roubam', () => {
+    for (const aces of [['A', 'WILD'], ['WILD', 'WILD']] as const) {
+      const hand = aces.map((k) => (k === 'WILD' ? 'W' : 'A')) as Array<'A' | 'W'>;
+      const s = setup({ p1: { hand }, p2: { attackBuffs: ['J'] } });
+      const r = act(s, P1, superStealOf(s, player(s, P2).attackBuffs[0]!.id, [...aces]));
+      expect(player(r.state, P1).attackBuffs).toHaveLength(1);
+      expect(r.state.graveyard.map((c) => c.kind).sort()).toEqual([...aces].sort());
+    }
+  });
+
+  it('um Selvagem dos Bônus de Defesa dele entra nos seus Bônus de Defesa, no papel de Q', () => {
+    const s = setup({ p1: { hand: ['A', 'A'] }, p2: { defenseBuffs: ['W'] } });
+    const wild = player(s, P2).defenseBuffs[0]!;
+    const r = act(s, P1, superStealOf(s, wild.id));
+    expect(player(r.state, P1).defenseBuffs.map((c) => c.id)).toEqual([wild.id]);
+    expect(r.events).toContainEqual(expect.objectContaining({ type: 'BuffStolen', as: 'Q' }));
+  });
+
+  it('na Fortaleza (4 Q, sem escudo) vale: ele fica com 3 Q', () => {
+    const s = setup({ p1: { hand: ['A', 'A'] }, p2: { defenseBuffs: ['Q', 'Q', 'Q', 'Q'], absoluteDefense: false } });
+    const r = act(s, P1, superStealOf(s, player(s, P2).defenseBuffs[0]!.id));
+    expect(player(r.state, P2).defenseBuffs).toHaveLength(3);
+  });
+
+  describe('recusas', () => {
+    it('a sua zona do papel cheia: BUFF_LIMIT (também com o escudo dele ligado)', () => {
+      const s = setup({ p1: { hand: ['A', 'A'], attackBuffs: ['J', 'J', 'J', 'J'] }, p2: { attackBuffs: ['J'] } });
+      expect(actErr(s, P1, superStealOf(s, player(s, P2).attackBuffs[0]!.id))).toBe('BUFF_LIMIT');
+      const shielded = setup({
+        p1: { hand: ['A', 'A'], attackBuffs: ['J', 'J', 'J', 'J'] },
+        p2: { attackBuffs: ['J'], defenseBuffs: ['Q', 'Q', 'Q', 'Q'], absoluteDefense: true },
+      });
+      expect(actErr(shielded, P1, superStealOf(shielded, player(shielded, P2).attackBuffs[0]!.id))).toBe('BUFF_LIMIT');
+    });
+
+    it('o escudo dele: TARGET_PROTECTED', () => {
+      const s = setup({ p1: { hand: ['A', 'A'] }, p2: { attackBuffs: ['J'], defenseBuffs: ['Q', 'Q', 'Q', 'Q'], absoluteDefense: true } });
+      expect(actErr(s, P1, superStealOf(s, player(s, P2).attackBuffs[0]!.id))).toBe('TARGET_PROTECTED');
+    });
+
+    it('alvo na Guarda ou numérica: INVALID_TARGET', () => {
+      const s = setup({ p1: { hand: ['A', 'A'] }, p2: { guard: 1, attack: [5] } });
+      expect(actErr(s, P1, superStealOf(s, player(s, P2).guard[0]!.id))).toBe('INVALID_TARGET');
+      expect(actErr(s, P1, superStealOf(s, player(s, P2).attackRow[0]!.id))).toBe('INVALID_TARGET');
+    });
+
+    it('o mesmo Ás duas vezes: DUPLICATE_CARDS; carta que não é A nem Selvagem: INVALID_CARD', () => {
+      const s = setup({ p1: { hand: ['A', 'K'] }, p2: { attackBuffs: ['J'] } });
+      const target = player(s, P2).attackBuffs[0]!.id;
+      const ace = handId(s, P1, 'A');
+      expect(actErr(s, P1, { type: 'SUPER_STEAL', aceIds: [ace, ace], targetId: target })).toBe('DUPLICATE_CARDS');
+      expect(actErr(s, P1, { type: 'SUPER_STEAL', aceIds: [ace, handId(s, P1, 'K')], targetId: target })).toBe('INVALID_CARD');
+    });
+
+    it('fora da fase principal: WRONG_PHASE', () => {
+      const s = setup({ p1: { hand: ['A', 'A'] }, p2: { attackBuffs: ['J'] }, phase: { kind: 'REACTION', responder: P1, trigger: 'ATTACK' } });
+      expect(actErr(s, P1, superStealOf(s, player(s, P2).attackBuffs[0]!.id))).toBe('WRONG_PHASE');
+    });
+
+    it('config sem a chave (replays e estados de antes): INVALID_ACTION', () => {
+      const s = setup({ p1: { hand: ['A', 'A'] }, p2: { attackBuffs: ['J'] } });
+      delete s.config.superSteal;
+      expect(actErr(s, P1, superStealOf(s, player(s, P2).attackBuffs[0]!.id))).toBe('INVALID_ACTION');
+    });
+
+    it('clique duplo: o segundo envio recusa com INVALID_TARGET', () => {
+      const s = setup({ p1: { hand: ['A', 'A', 'A', 'A'] }, p2: { attackBuffs: ['J'] } });
+      const action = superStealOf(s, player(s, P2).attackBuffs[0]!.id);
+      const after = act(s, P1, action).state;
+      expect(actErr(after, P1, action)).toBe('INVALID_TARGET');
+    });
+  });
+});

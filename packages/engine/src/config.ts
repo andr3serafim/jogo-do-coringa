@@ -22,6 +22,8 @@ export const DEFAULT_CONFIG: RulesConfig = {
   // Quem tem a iniciativa põe 1 J e 1 Q por turno nos Bônus (regra 10, decisoes.md 2026-12-01 (25)). Substitui no padrão o corte ao
   // receber da regra 9 (`initiativeFaceCap`), que fica no motor só para os replays gravados nela.
   initiativeBuffCap: true,
+  // O Roubo S+: 2 Ases roubam um J ou uma Q dos Bônus do oponente (spec 2026-12-03-roubo-s-mais-design.md).
+  superSteal: true,
 };
 
 export type ConfigOverrides = Partial<Omit<RulesConfig, 'deck'>> & {
@@ -100,6 +102,7 @@ export function validateConfig(c: RulesConfig): ConfigError | null {
       c.initiativeBuffCap === undefined || typeof c.initiativeBuffCap === 'boolean',
       'initiativeBuffCap deve ser verdadeiro ou falso',
     ],
+    [c.superSteal === undefined || typeof c.superSteal === 'boolean', 'superSteal deve ser verdadeiro ou falso'],
   ];
   for (const [ok, message] of checks) {
     if (!ok) return { code: 'INVALID_CONFIG', message };

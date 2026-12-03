@@ -85,6 +85,12 @@ export interface RulesConfig {
    * (`INITIATIVE_LIMIT`) e fica na mão. Os combos não contam. Ligada no `DEFAULT_CONFIG`; sem a chave (replays de antes), sem o limite.
    */
   initiativeBuffCap?: boolean;
+  /**
+   * O Roubo S+ (RULES_VERSION 11, spec 2026-12-03-roubo-s-mais-design.md): 2 Ases da mão (o Selvagem vale como A) levam um J dos Bônus de
+   * Ataque do oponente para o fim dos seus Bônus de Ataque, ou uma Q dos Bônus de Defesa dele para o fim dos seus. Ligada no `DEFAULT_CONFIG`;
+   * sem a chave (replays e estados de antes), a jogada não existe.
+   */
+  superSteal?: boolean;
 }
 
 export type Destination = 'ATK' | 'DEF' | 'REPLACE_LAST_ATK' | 'REPLACE_LAST_DEF' | 'DISCARD';
@@ -243,6 +249,8 @@ export type Action =
   | { type: 'DISCARD'; cardIds: string[] }
   /** Roubo (E3): o Ás (ou o Selvagem como A) leva a numérica `targetId` do oponente para o fim da fileira `row` do ladrão. */
   | { type: 'STEAL'; cardId: string; targetId: string; row: RowName }
+  /** Roubo S+: os 2 Ases (A ou Selvagem como A) levam o J ou a Q `targetId` dos Bônus do oponente para o fim dos mesmos Bônus do ladrão. */
+  | { type: 'SUPER_STEAL'; aceIds: [string, string]; targetId: string }
   | { type: 'DECLARE_ATTACK' }
   | { type: 'END_TURN' }
   | { type: 'PASS' }
@@ -298,6 +306,8 @@ export type GameEvent =
    * O dano do roubo: `value` é o valor do roubo (`stealAmount`); `damage`, o que saiu da vida (no mínimo 1 fica); `blocked`, um K anulou
    * o dano (só sem `stealBuffed`, nos replays de antes).
    */
+  /** Roubo S+: `player` levou `card` (no papel `as`) dos Bônus de `from` para o fim dos próprios, gastando os 2 Ases `aces`. */
+  | { type: 'BuffStolen'; player: PlayerId; from: PlayerId; card: SpecialCard; as: 'J' | 'Q'; aces: [SpecialCard, SpecialCard] }
   | { type: 'StealDamage'; player: PlayerId; victim: PlayerId; value: number; damage: number; blocked: boolean }
   /** Cura (E3): `amount` é o que entrou na vida (nunca passa da inicial); `card`, a carta que curou. */
   | { type: 'Healed'; player: PlayerId; amount: number; source: 'STEAL' | 'DEFENSE'; card: NumCard }
