@@ -98,7 +98,8 @@ describe('o balão da mão', () => {
     await user.click(handCard());
     expect(note()).toHaveAttribute('role', 'status');
     expect(note()).toHaveClass('sr-only');
-    expect(balloon()).toHaveTextContent(note()!.textContent!);
+    expect(note()).toHaveTextContent(/: espere a sua vez \(agora é a de Duda\)$/);
+    expect(balloon()).toHaveTextContent('Espere a sua vez.');
     expect(balloon()).toHaveAttribute('data-lado', 'acima');
   });
 

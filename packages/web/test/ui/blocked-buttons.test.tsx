@@ -1,7 +1,7 @@
 // O botão barrado por regra (spec `2026-12-02-botao-barrado-balao-design.md`): aparece apagado, depois das jogadas acesas, diz o motivo no
 // nome e no balão, e nunca manda jogada. O foco automático não para nele.
 import type { StateMessage } from '@coringa/protocol';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { RESURRECT_BOTH_PROTECTED_TEXT } from '../../src/model/blocked-copy.ts';
@@ -41,6 +41,59 @@ const BOTH_PROTECTED: ViewSpec = {
   self: { attackRow: [2, 3, 4, 7, 7, 7, 7], defenseRow: [2, 3, 9, 9, 9, 6, 9], resurrections: [{ row: 'ATK', value: 7 }] },
   graveyard: [10],
 };
+
+const handList = () => within(screen.getByRole('list', { name: 'Sua mão' }));
+const handItem = () => handList().getAllByRole('listitem')[0]!;
+
+describe('os três estados da carta na sua vez', () => {
+  it('a barrada por regra é escolhida pelo toque e não se arrasta', async () => {
+    const m = mount({ ...INITIATIVE, opponent: {} });
+    expect(handItem()).toHaveAttribute('data-barrada');
+    const card = handCard(/^Q, .*jogada barrada por regra$/);
+    fireEvent.pointerDown(card, { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 10, clientY: 500 });
+    fireEvent.pointerMove(card, { pointerId: 1, pointerType: 'mouse', clientX: 10, clientY: 100 });
+    expect(document.querySelector('[data-soltar-ativo]')).toBeNull();
+    expect(document.querySelector('[data-fantasma]')).toBeNull();
+    fireEvent.pointerUp(card, { pointerId: 1, pointerType: 'mouse', clientX: 10, clientY: 100 });
+    await m.user.click(card);
+    expect(card).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('a carta com cadeado explica no balão curto, sem ser escolhida', async () => {
+    const m = mount({ self: { hand: ['A'] } });
+    const card = handCard(/^A, /);
+    await m.user.click(card);
+    expect(balloon()).toHaveTextContent('Duda não tem alvo.');
+    expect(document.querySelector('[data-motivo]')).toHaveTextContent(/: Duda não tem J, Q nem K para a Armadilha/);
+    expect(card).not.toHaveAttribute('aria-pressed');
+    expect(inBar().queryByRole('list', { name: 'Jogadas' })).not.toBeInTheDocument();
+    await m.user.click(card);
+    expect(balloon()).toBeNull();
+  });
+
+  it('depois do passe, nenhuma carta barrada, e o toque não abre nada', async () => {
+    // Com o Reflect na mão há resposta, e o passe não sai sozinho.
+    const m = mount({ phase: 'ATTACK', self: { hand: ['A', 'K', 'J', 'Q'] }, opponent: { absoluteDefense: true, guard: ['K'], attackRow: [5] } });
+    expect(handItem()).toHaveAttribute('data-barrada');
+    await m.user.click(inBar().getByRole('button', { name: /^Passar/ }));
+    expect(handList().getAllByRole('listitem').filter((li) => li.hasAttribute('data-barrada'))).toHaveLength(0);
+    await m.user.click(handItem());
+    expect(balloon()).toBeNull();
+  });
+
+  it('o Esc tira primeiro o balão e só depois desfaz a escolha', async () => {
+    const m = mount({ ...INITIATIVE, opponent: {} });
+    const card = handCard(/^Q, /);
+    await m.user.click(card);
+    await m.user.click(plays()[0]!);
+    expect(balloon()).not.toBeNull();
+    await m.user.keyboard('{Escape}');
+    expect(balloon()).toBeNull();
+    expect(card).toHaveAttribute('aria-pressed', 'true');
+    await m.user.keyboard('{Escape}');
+    expect(card).toHaveAttribute('aria-pressed', 'false');
+  });
+});
 
 describe('os botões barrados na barra', () => {
   it('a barrada vem depois da acesa, diz o motivo no nome e no balão, e não manda nada', async () => {

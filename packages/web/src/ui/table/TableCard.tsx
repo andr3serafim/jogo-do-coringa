@@ -9,9 +9,11 @@ type TableCardProps = Omit<CardProps, 'marked' | 'target' | 'onSelect' | 'tabInd
   inHand?: boolean;
   /** Carta da mão sem jogada agora (bloco A dos pontos do playtest, ponto 2): o nome acessível diz. */
   idle?: boolean;
+  /** Carta da mão sem jogada agora, barrada por uma regra: o nome acessível diz. */
+  barred?: boolean;
 };
 
-export function TableCard({ card, inHand = false, idle = false, ...rest }: TableCardProps) {
+export function TableCard({ card, inHand = false, idle = false, barred = false, ...rest }: TableCardProps) {
   const ui = useTableUi();
   const marked = ui.marked.has(card.id);
   const target = ui.targetIds.has(card.id);
@@ -34,6 +36,7 @@ export function TableCard({ card, inHand = false, idle = false, ...rest }: Table
       targetNote={targetNote}
       draft={draft}
       idle={idle}
+      barred={barred}
       onSelect={onSelect}
       disabled={ui.locked}
       // O alvo da Armadilha e do Sacrifício na mesa é pequeno e fica antes da mão na ordem do DOM: o teclado usa a lista de alvos da barra

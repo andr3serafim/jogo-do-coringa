@@ -19,7 +19,7 @@ import { loadScenes } from '../anim/scenes-loader.ts';
 import { LookZone } from '../cards/LooksProvider.tsx';
 import { Banners } from './Banners.tsx';
 import { CenterBand } from './CenterBand.tsx';
-import { TableUiContext, type HandDrag, type TableUi } from './context.ts';
+import { TableUiContext, type HandDrag, type TableUi, type HandNote } from './context.ts';
 import { FightHud } from './FightHud.tsx';
 import { MenuButton } from './GameMenu.tsx';
 import { Hand } from './Hand.tsx';
@@ -62,9 +62,11 @@ export interface TableProps {
   /** Os alvos que se escolhem só na mesa, com a prévia (`TableUi.tableTargets`). */
   tableTargets?: ReadonlyMap<string, string>;
   onSelectCard?: (id: string) => void;
+  /** As cartas da mão barradas por regra (`TableUi.barredCards`). */
+  barredCards?: ReadonlySet<string>;
   /** Fora da sua vez, o toque na carta da mão explica por que ela não tem jogada (`handNote`). */
   onExplainCard?: (id: string) => void;
-  handNote?: { cardId: string; text: string } | null;
+  handNote?: HandNote | null;
   onCloseNote?: () => void;
   onSelectTarget?: (id: string) => void;
   /** Arrastar as cartas da mão até a zona da jogada (um caminho a mais que o toque; sem ele, a mão só toca). */
@@ -109,6 +111,7 @@ function TableView({
   remainingMs,
   locked = false,
   liveCards = null,
+  barredCards,
   selectedCardId = null,
   targetIds = NO_TARGETS,
   tableTargets,
@@ -187,6 +190,7 @@ function TableView({
     tableTargets,
     locked,
     liveCards,
+    barredCards,
     selectedCardId,
     draftIds,
     onSelectCard,

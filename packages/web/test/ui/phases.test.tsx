@@ -632,7 +632,10 @@ describe('janela de reação (spec §3.7)', () => {
     const m = mount(REACTION, { state: withClock });
     const king = handList().getAllByRole('button').find((el) => /^K, Guarda/.test(el.getAttribute('aria-label') ?? ''))!;
     await m.user.click(king);
-    expect(inBar().getByText(/: na janela de reação só o A \(ou o Selvagem como A\) responde$/)).toBeInTheDocument();
+    // A carta parada não é escolhida: o texto longo vai ao leitor de tela, o curto ao balão.
+    expect(document.querySelector('[data-motivo]')).toHaveTextContent(/: na janela de reação só o A \(ou o Selvagem como A\) responde$/);
+    expect(document.querySelector('[data-tipo="balao"]')).toHaveTextContent('Na reação, só o A responde.');
+    expect(king).not.toHaveAttribute('aria-pressed');
   });
 
   it('o relógio da reação é grande, e é um só', () => {

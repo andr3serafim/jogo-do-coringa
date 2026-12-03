@@ -113,15 +113,19 @@ interface HandCardProps {
 }
 
 function HandCard({ card, index, count, selected }: HandCardProps) {
-  const { onSelectCard, handDrag, locked, liveCards = null, handNote, onCloseNote } = useTableUi();
+  const { onSelectCard, handDrag, locked, liveCards = null, barredCards, handNote, onCloseNote } = useTableUi();
   const item = useRef<HTMLLIElement>(null);
-  const note = handNote?.cardId === card.id ? handNote.text : null;
+  const note = handNote?.cardId === card.id ? handNote.balloon : null;
   // O balão da mão fecha como os outros; o estado dele mora na mesa (o tempo de leitura, o segundo toque, o `state` novo).
   useDismiss(note !== null, item, () => onCloseNote?.());
   const { reduced, busy } = useAnim();
   const tilt = useRef<HTMLSpanElement>(null);
-  const idle = liveCards !== null && !liveCards.has(card.id);
-  const live = liveCards !== null && !idle;
+  const live = liveCards !== null && liveCards.has(card.id);
+  // Sem jogada agora: barrada por uma regra (a barra mostra o motivo) ou parada de todo (o cadeado).
+  const barred = liveCards !== null && !live && barredCards?.has(card.id) === true;
+  const idle = liveCards !== null && !live && !barred;
+  // Respirar quer dizer "joga": as duas ficam paradas.
+  const quiet = reduced || idle || barred;
   const zones = () => handDrag?.zones(card.id) ?? NO_ZONES;
   // O mesmo `locked` que apaga a carta e o toque; sem zona (nenhuma jogada com ela agora) não há o que arrastar.
   const enabled = handDrag !== undefined && onSelectCard !== undefined && !locked && zones().size > 0;
@@ -136,7 +140,7 @@ function HandCard({ card, index, count, selected }: HandCardProps) {
     style.marginLeft = `clamp(calc(var(--hand-w) * -0.6), calc((100% - ${count} * var(--hand-w)) / ${count - 1}), 10px)`;
   }
   if (dragging) style.opacity = DRAGGED_OPACITY;
-  if (!reduced && !idle) (style as Record<string, string>)['--respira-i'] = String(index);
+  if (!quiet) (style as Record<string, string>)['--respira-i'] = String(index);
 
   const lean = (transform: string, shadow: string) => {
     if (!tilt.current) return;
@@ -177,9 +181,10 @@ function HandCard({ card, index, count, selected }: HandCardProps) {
       ref={item}
       className={`relative flex-none ${selected ? SELECTED_FRONT : ''}`}
       style={style}
-      data-respira={reduced || idle ? undefined : ''}
-      data-respira-pausa={!reduced && !idle && busy ? '' : undefined}
+      data-respira={quiet ? undefined : ''}
+      data-respira-pausa={!quiet && busy ? '' : undefined}
       data-sem-jogada={idle ? '' : undefined}
+      data-barrada={barred ? '' : undefined}
       data-joga={live ? '' : undefined}
       data-parado={reduced ? '' : undefined}
     >
@@ -193,7 +198,18 @@ function HandCard({ card, index, count, selected }: HandCardProps) {
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
       >
-        <TableCard card={card} size="hand" inHand selected={selected} roleText={HAND_ROLE[card.kind]} dragRef={bind} grabbable={enabled} idle={idle} />
+        {/* A carta parada não é escolha: o toque só explica, e ela não é botão de alternar. */}
+        <TableCard
+          card={card}
+          size="hand"
+          inHand
+          selected={idle ? undefined : selected}
+          roleText={HAND_ROLE[card.kind]}
+          dragRef={bind}
+          grabbable={enabled}
+          idle={idle}
+          barred={barred}
+        />
       </span>
       {idle ? <LockIcon className="pointer-events-none absolute right-1 top-1 z-10 size-4 pc:size-5" /> : null}
       <DragGhost ghost={ghost} />

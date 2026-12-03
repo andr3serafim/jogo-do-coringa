@@ -1,5 +1,7 @@
+import type { SpecialCard } from '@coringa/engine';
 import { describe, expect, it } from 'vitest';
-import { blockedText, RESURRECT_BOTH_PROTECTED_TEXT } from '../../src/model/blocked-copy.ts';
+import { blockedText, cardBalloonText, RESURRECT_BOTH_PROTECTED_TEXT } from '../../src/model/blocked-copy.ts';
+import { noPlayReasonText } from '../../src/model/copy.ts';
 
 describe('blockedText: o texto curto do botão barrado (spec §4)', () => {
   it('Bônus cheios: o J é o Ataque Absoluto', () => {
@@ -15,5 +17,35 @@ describe('blockedText: o texto curto do botão barrado (spec §4)', () => {
   it('o escudo e as duas quadras', () => {
     expect(blockedText('TARGET_PROTECTED', null, 'Bot', 4)).toBe('Bot está com o escudo.');
     expect(RESURRECT_BOTH_PROTECTED_TEXT).toBe('As quadras protegem as duas fileiras.');
+  });
+});
+
+describe('cardBalloonText: o balão curto da carta com cadeado (spec §4.1)', () => {
+  const A: SpecialCard = { id: 'a', kind: 'A', suit: 'copas' };
+  const text = (reason: Parameters<typeof cardBalloonText>[1], card: SpecialCard = A) => cardBalloonText(card, reason, 'Bot', 4);
+
+  it('cada motivo', () => {
+    expect(text('EQUIP_ROUND')).toBe('Especiais só nas rodadas de Ataque.');
+    expect(text('ORDER_CHOICE')).toBe('Espere a escolha da ordem.');
+    expect(text('OPPONENT_TURN')).toBe('Espere a sua vez.');
+    expect(text('REACTION_TRAP_ONLY')).toBe('Na reação, só o A responde.');
+    expect(text('REACTION_REFLECT')).toBe('Só o Reflect responde.');
+    expect(text('REACTION_DEVASTATION')).toBe('Só o Reflect responde.');
+    expect(text('NO_TARGET')).toBe('Bot não tem alvo.');
+    expect(text('NO_GUARD_TARGET')).toBe('A Guarda de Bot está vazia.');
+    expect(text('TARGET_PROTECTED')).toBe('Bot está com o escudo.');
+    expect(text('NO_ROLE', { id: 'w', kind: 'WILD' })).toBe('O Selvagem não tem uso agora.');
+  });
+
+  it('os Bônus cheios e a iniciativa repetem o texto do botão', () => {
+    const Q: SpecialCard = { id: 'q', kind: 'Q', suit: 'ouros' };
+    const J: SpecialCard = { id: 'j', kind: 'J', suit: 'paus' };
+    expect(text('BUFF_LIMIT', J)).toBe(blockedText('BUFF_LIMIT', 'J', 'Bot', 4));
+    expect(text('INITIATIVE_LIMIT', Q)).toBe(blockedText('INITIATIVE_LIMIT', 'Q', 'Bot', 4));
+  });
+
+  it('sem motivo próprio (o fim, ou nenhum), o texto longo', () => {
+    expect(text('GAME_OVER')).toBe(noPlayReasonText(A, 'GAME_OVER', 'Bot', 4));
+    expect(text(null)).toBe(noPlayReasonText(A, null, 'Bot', 4));
   });
 });

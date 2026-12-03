@@ -9,7 +9,8 @@ import type { ViewSpec } from '../fixtures.ts';
 afterEach(cleanup);
 
 const items = () => [...screen.getByRole('list', { name: 'Sua mão' }).querySelectorAll<HTMLElement>(':scope > li')];
-const marks = () => items().map((li) => (li.hasAttribute('data-joga') ? 'joga' : li.hasAttribute('data-sem-jogada') ? 'apagada' : '—'));
+const marks = () =>
+  items().map((li) => (li.hasAttribute('data-joga') ? 'joga' : li.hasAttribute('data-sem-jogada') ? 'apagada' : li.hasAttribute('data-barrada') ? 'barrada' : '—'));
 
 describe('a mão na mesa de jogo', () => {
   it('na sua vez, as que jogam ficam em pé; no Equipar e na vez dele, todas apagam', () => {
@@ -48,6 +49,13 @@ describe('a mão na mesa de jogo', () => {
       await m.user.click(screen.getByRole('button', { name: /^Passar/ }));
     });
     expect(marks()).toEqual(['apagada', 'apagada', 'apagada']);
+  });
+
+  it('na sua vez, a carta que só uma regra barra não apaga: o A sob o escudo é barrada', () => {
+    const shielded: ViewSpec = { ...MINE, self: { ...MINE.self, hand: ['K', 'A'] }, opponent: { ...MINE.opponent, absoluteDefense: true, attackRow: [5] } };
+    const mounted = mount(shielded, { training: 'medio' });
+    expect(marks()).toEqual(['joga', 'barrada']);
+    mounted.unmount();
   });
 
   it('fora da sua vez, o toque na carta apagada segue mostrando o motivo', async () => {

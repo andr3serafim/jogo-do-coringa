@@ -28,6 +28,7 @@ import { noPlayReason, stealPreview, type SpecialCard } from '@coringa/engine';
 import { DEFAULT_LOOK, type Deadline, type PlayerAction, type StateMessage } from '@coringa/protocol';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { navigate } from '../../app/router.ts';
+import { cardBalloonText } from '../../model/blocked-copy.ts';
 import { isRowZone, LOOK_ROOM_FIXED, noPlaysText, stealEffectText } from '../../model/copy.ts';
 import { playDropZones, resolvePlayDrop, type DropKey } from '../../model/drag.ts';
 import { rowKey } from '../../model/effects.ts';
@@ -320,14 +321,24 @@ function PlayTableView({
     );
   };
 
-  // O balão do motivo (B2): vale na época em que a carta foi tocada, enquanto ela estiver na mão.
+  // As barradas por regra (a lista do motor): depois do passe e no fim, nenhuma, como as que jogam.
+  const barredCards = useMemo<ReadonlySet<string>>(
+    () => (phase === 'GAME_OVER' || passed ? NO_LIVE : new Set(plays.blockedByCard.keys())),
+    [phase, passed, plays],
+  );
+
+  // O balão do motivo (B2): vale na época em que a carta foi tocada, enquanto ela estiver na mão e sem jogada.
   const [explained, setExplained] = useState<{ epoch: number; cardId: string } | null>(null);
   const explainedCard =
-    explained !== null && explained.epoch === state.epoch ? (view.self.hand.find((c) => c.id === explained.cardId) ?? null) : null;
+    explained !== null && explained.epoch === state.epoch
+      ? (view.self.hand.find((c) => c.id === explained.cardId && !liveCards?.has(c.id)) ?? null)
+      : null;
+  const reason = explainedCard ? noPlayReason(view, explainedCard) : null;
   const handNote = explainedCard
     ? {
         cardId: explainedCard.id,
-        text: noPlaysText(explainedCard, noPlayReason(view, explainedCard), names.opponent, view.config.buffLimit),
+        text: noPlaysText(explainedCard, reason, names.opponent, view.config.buffLimit),
+        balloon: cardBalloonText(explainedCard, reason, names.opponent, view.config.buffLimit),
       }
     : null;
   const noteText = handNote?.text ?? null;
@@ -344,6 +355,11 @@ function PlayTableView({
 
   const selectCard = (id: string) => {
     if (locked || passed) return;
+    // A carta parada (nem joga, nem é barrada) não se escolhe: o toque explica, e a escolha de agora fica.
+    if (liveCards !== null && !liveCards.has(id) && !barredCards.has(id)) {
+      explainCard(id);
+      return;
+    }
     setPointedId(null);
     setSelection(cardId === id ? null : { epoch: state.epoch, cardId: id, playKey: null });
   };
@@ -588,12 +604,13 @@ function PlayTableView({
         remainingMs={remainingMs}
         locked={locked}
         liveCards={liveCards}
+        barredCards={barredCards}
         selectedCardId={cardId}
         targetIds={targetIds}
         tableTargets={tableTargets}
         onSelectCard={acting && !passed ? selectCard : undefined}
         onExplainCard={explaining ? explainCard : undefined}
-        handNote={explaining ? handNote : null}
+        handNote={!passed && phase !== 'GAME_OVER' ? handNote : null}
         onCloseNote={() => setExplained(null)}
         onSelectTarget={hasTargets ? chooseTarget : undefined}
         handDrag={acting && !passed ? { zones: (id) => new Set(playDropZones(id, plays).keys()), onDrop: dropCard } : undefined}
