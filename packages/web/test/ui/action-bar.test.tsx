@@ -127,6 +127,23 @@ const handCards = (view: PlayerView, kind: SpecialCard['kind']) => view.self.han
 const guardTarget = (view: PlayerView) => `${cardText(view.opponent.guard[0]!)} da Guarda de Duda`;
 
 describe('barra de ação: tocar uma carta lista as jogadas (spec §3.4)', () => {
+  it('mostra a figura da coluna livre e cede o espaço às jogadas e aos alvos', async () => {
+    const m = mount();
+    const empty = () => inBar().queryByRole('img', { name: 'Sem cartas numéricas para equipar' });
+    expect(empty()).toBeInTheDocument();
+
+    await m.user.click(handCard('A'));
+    expect(inBar().getByRole('list', { name: 'Jogadas' })).toBeInTheDocument();
+    expect(empty()).not.toBeInTheDocument();
+
+    await m.user.click(inBar().getByRole('button', { name: 'Armadilha' }));
+    expect(inBar().getByRole('list', { name: 'Alvos' })).toBeInTheDocument();
+    expect(empty()).not.toBeInTheDocument();
+
+    await m.user.click(inBar().getByRole('button', { name: 'Cancelar' }));
+    expect(empty()).toBeInTheDocument();
+  });
+
   it('as jogadas de cada carta saem da lista legal, e a carta tocada fica pressionada', async () => {
     const m = mount();
     expect(handCard('A')).toHaveAttribute('aria-pressed', 'false');
@@ -820,6 +837,7 @@ describe('barra de ação: enviando (spec §1.5)', () => {
     expect(screen.queryByText('Enviando…')).not.toBeInTheDocument();
     await m.user.click(inBar().getByRole('button', { name: ATTACK_BUTTON }));
     expect(screen.getByText('Enviando…')).toBeInTheDocument();
+    expect(inBar().queryByRole('img', { name: 'Sem cartas numéricas para equipar' })).not.toBeInTheDocument();
     expect(inBar().getByRole('button', { name: ATTACK_BUTTON })).toBeDisabled();
     expect(inBar().getByRole('button', { name: startsWith('Ressuscitar') })).toBeDisabled();
     // Um segundo toque não manda nada, nem escolhe carta.
@@ -960,6 +978,8 @@ describe('barra de ação: foco e a sessão (spec §7)', () => {
 
   it('quando chega o state da sua vez, o foco vai para a barra', () => {
     const m = mount({ ...DRAFT, phase: 'WAITING' });
+    expect(inBar().getByText('Esperando Duda jogar…')).toHaveClass('sr-only');
+    expect(inBar().getByRole('img', { name: 'Sem cartas numéricas para equipar' })).toBeInTheDocument();
     expect(bar()).not.toHaveFocus();
     act(() => m.connection.emitState(stateMessage(myTurn(), { seq: 2, epoch: 2 })));
     expect(bar()).toHaveFocus();

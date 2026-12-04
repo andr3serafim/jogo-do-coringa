@@ -15,7 +15,7 @@
 // linha a mais nas prévias empurrava, no PC, o botão para fora do ponteiro; a linha sumia, o botão voltava, e a barra tremia sem fim.
 import { noPlayReason, type GameEvent, type PlayerView, type SpecialCard } from '@coringa/engine';
 import type { PlayerAction } from '@coringa/protocol';
-import { useId, useMemo, type ReactNode, type RefObject } from 'react';
+import { useId, useMemo, type ReactElement, type ReactNode, type RefObject } from 'react';
 import {
   ATTACK_LABEL,
   attackPreviewText,
@@ -48,7 +48,7 @@ import { blockedRole, kingCountOf, type CardPlay, type Target, type TablePlays }
 import type { Notice } from '../../model/session.ts';
 import { useAnim } from '../anim/context.ts';
 import { MAIN_ICON, TileButton } from './controls.tsx';
-import { AttackIcon, CancelIcon, CancelReflectIcon, DefenseIcon, DevastateIcon, EndTurnIcon, ReflectIcon } from './icons.tsx';
+import { AttackIcon, CancelIcon, CancelReflectIcon, DefenseIcon, DevastateIcon, EmptyHandIcon, EndTurnIcon, ReflectIcon } from './icons.tsx';
 import { resurrectDetailText, type TableNames } from './labels.ts';
 import { PlayArt } from './PlayArt.tsx';
 import { PassButton, ReactionNotice } from './ReactionPanel.tsx';
@@ -124,6 +124,10 @@ export function ActionBar(props: ActionBarProps) {
   const { passed } = props;
   const open = acting && !passed;
   const canPass = reacting && open && plays.pass;
+  const showPlays = open && card !== null && play === null && cardPlays.length + cardBlocked.length > 0;
+  const showTargets = open && listed !== null;
+  const visibleStatus = visibleActionStatus(pending, notice);
+  const showEmptyNumerics = view.self.pending.length === 0 && visibleStatus === null && !showPlays && !showTargets;
   const tipId = useId();
   // O Ataque Absoluto armado (do motor): a borda de ouro, a etiqueta e, fora do movimento reduzido, a faísca que corre a borda.
   const attacking = plays.finish?.type === 'DECLARE_ATTACK';
@@ -151,12 +155,12 @@ export function ActionBar(props: ActionBarProps) {
       ) : null}
       {/* O que informa e as escolhas da carta: no PC, centrado na coluna do meio da faixa de baixo (35 | 35 | 30, decisoes.md 2026-11-27 (2));
           os botões, na última. Vazio, o bloco some (no celular, o vão da coluna não sobra). */}
-      <div data-barra-info className="flex min-w-0 flex-col gap-2.5 empty:hidden pc:items-center pc:gap-1.5 pc:px-3 pc:text-center">
+      <div data-barra-info className="flex min-w-0 flex-col gap-2.5 empty:hidden pc:items-center pc:col-start-1 pc:row-start-1 pc:gap-1.5 pc:px-3 pc:text-center">
       {reacting && open ? <ReactionNotice view={view} names={names} threat={previews.threat} events={props.events} /> : null}
 
-      <Status {...{ view, names, acting, pending, card, play, cardPlays, notice, passed }} />
+      <Status {...{ view, names, acting, card, play, cardPlays, passed, visibleStatus }} />
 
-      {open && card && play === null && cardPlays.length + cardBlocked.length > 0 ? (
+      {showPlays ? (
         // Cada jogada é o quadrado de tinta só com a figura (decisoes.md 2026-11-30 (5) a (7)); o nome no leitor de tela e na dica do mouse.
         // As barradas por regra vêm depois das que valem, apagadas, e dizem o motivo.
         <ul role="list" aria-label="Jogadas" data-step="plays" className="flex list-none flex-wrap justify-center gap-2 p-1.5">
@@ -191,7 +195,7 @@ export function ActionBar(props: ActionBarProps) {
         </ul>
       ) : null}
 
-      {open && listed ? (
+      {showTargets ? (
         <TargetList
           view={view}
           names={names}
@@ -209,6 +213,16 @@ export function ActionBar(props: ActionBarProps) {
       {/* Sem a ameaça do oponente: quem joga observa a mesa e pensa a estratégia (decisoes.md 2026-11-02 (9), ponto 4). */}
 
       </div>
+
+      {showEmptyNumerics ? (
+        <div
+          role="img"
+          aria-label="Sem cartas numéricas para equipar"
+          className="pointer-events-none hidden text-papel/50 pc:col-start-1 pc:row-start-1 pc:block pc:justify-self-center"
+        >
+          <EmptyHandIcon className="size-16" />
+        </div>
+      ) : null}
 
       {open ? (
         // No PC o grupo fica centrado na coluna dos botões (decisoes.md 2026-11-27 (2)), e o principal é o último: o Cancelar entra à esquerda
@@ -284,17 +298,16 @@ interface StatusProps {
   view: PlayerView;
   names: TableNames;
   acting: boolean;
-  pending: boolean;
   card: SpecialCard | null;
   play: CardPlay | null;
   cardPlays: CardPlay[];
-  notice: Notice | null;
+  visibleStatus: ReactElement | null;
   /** Um passe saiu nesta janela. */
   passed: boolean;
 }
 
-/** A linha de cima: o passe automático, "Enviando…", o aviso de uma jogada recusada, ou o que fazer agora. */
-function Status({ view, names, acting, pending, card, play, cardPlays, notice, passed }: StatusProps) {
+/** O conteúdo de estado que ocupa a coluna central. */
+function visibleActionStatus(pending: boolean, notice: Notice | null) {
   if (notice?.kind === 'autoPass') {
     return (
       <p role="status" className="text-sm font-bold leading-snug">
@@ -316,8 +329,13 @@ function Status({ view, names, acting, pending, card, play, cardPlays, notice, p
       </p>
     );
   }
-  // Daqui para baixo o texto é só para o leitor de tela (decisoes.md 2026-11-28 (7)): o que se vê é a mesa e os botões de figura. Ficam à
-  // vista só o que é aviso de algo que deu errado ou aconteceu sozinho (o passe automático, a jogada recusada) e o "Enviando…".
+  return null;
+}
+
+/** O mesmo nó anuncia a transição do envio para a confirmação do passe. */
+function Status({ view, names, acting, card, play, cardPlays, passed, visibleStatus }: StatusProps) {
+  if (visibleStatus !== null) return visibleStatus;
+
   if (passed) {
     return (
       <p role="status" className="sr-only">
