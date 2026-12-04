@@ -17,6 +17,7 @@ export {
   defenseHealActive,
   defenseHealOf,
   defensePower,
+  fortressKeepsFront,
   fullDefense,
   type AttackSide,
   type DefenseSide,

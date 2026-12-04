@@ -106,7 +106,8 @@ export function endTurn(s: GameState, ev: GameEvent[], attacked: boolean): void 
 
 function expireEffects(s: GameState, owner: PlayerState, attacked: boolean, ev: GameEvent[]): void {
   if (owner.absoluteDefense && attacked) {
-    // Acaba o escudo, e os 4 Q ficam (regra 7, decisoes.md 2026-11-24 (3)): seguem segurando a frente da Defesa (`fullDefense`).
+    // Acaba o escudo, e os 4 Q ficam (regra 7, decisoes.md 2026-11-24 (3)): seguem segurando a frente da Defesa enquanto a
+    // fileira não estiver cheia (`fortressKeepsFront`).
     owner.absoluteDefense = false;
     ev.push({ type: 'AbsoluteDefenseEnded', player: owner.id });
   }

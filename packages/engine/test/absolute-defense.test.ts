@@ -2,7 +2,7 @@
 // o 4º Q liga o escudo (a imunidade de sempre), que acaba no fim do primeiro turno do oponente com ataque **sem tirar Q**; enquanto
 // houver 4 Q, a DEF segue × 5 e a carta da frente da Defesa não sai depois de ataques, mas os Q ficam ao alcance do oponente.
 import { describe, expect, it } from 'vitest';
-import { fullDefense } from '../src/combat.ts';
+import { fortressKeepsFront, fullDefense } from '../src/combat.ts';
 import { legalActions } from '../src/legal-actions.ts';
 import type { GameState } from '../src/types.ts';
 import { viewFor } from '../src/view.ts';
@@ -107,6 +107,42 @@ describe('a fase 2, os 4 Q sem escudo', () => {
   });
 });
 
+describe('a Fortaleza com a fileira de Defesa cheia (decisão do autor em 2026-12-04)', () => {
+  // Nos cenários de teste a fileira tem limite 7, então 7 cartas é fileira cheia.
+  const fullRow: NonNullable<PlayerSetup['defense']> = [8, 6, 5, 4, 3, 2, 10];
+
+  it('com 4 Q e a fileira cheia, a frente sai depois do ataque', () => {
+    const r = attackAndPass(setup({ p1: { attack: [10, 10, 10], attackBuffs: ['J', 'J'] }, p2: { ...wall, defense: fullRow } }));
+    expect(player(r.state, P2).hp).toBe(100);
+    expect(values(player(r.state, P2).defenseRow)).toEqual([6, 5, 4, 3, 2, 10]);
+    expect(r.events).toContainEqual(
+      expect.objectContaining({ type: 'CardsRemovedFromRow', player: P2, row: 'DEF', cards: expect.arrayContaining([expect.objectContaining({ value: 8 })]) }),
+    );
+  });
+
+  it('com 4 Q e a fileira cheia, a frente que sai cura com a cura passiva', () => {
+    const r = attackAndPass(
+      setup({ p1: { attack: [10, 10, 10], attackBuffs: ['J', 'J'] }, p2: { ...wall, defense: fullRow, guard: 3, hp: 50 } }),
+    );
+    expect(player(r.state, P2).guard).toHaveLength(3);
+    expect(values(player(r.state, P2).defenseRow)).toEqual([6, 5, 4, 3, 2, 10]);
+    expect(r.events.some((e) => e.type === 'Healed')).toBe(true);
+    expect(player(r.state, P2).hp).toBe(90);
+  });
+
+  it('com 4 Q e a fileira cheia, a frente sai até no escudo, e o escudo acaba no fim do turno', () => {
+    const r = attackAndPass(setup({ p1: { attack: [10, 10, 10], attackBuffs: ['J', 'J'] }, p2: { ...shield, defense: fullRow } }));
+    expect(values(player(r.state, P2).defenseRow)).toEqual([6, 5, 4, 3, 2, 10]);
+    expect(player(r.state, P2).absoluteDefense).toBe(false);
+    expect(r.events).toContainEqual({ type: 'AbsoluteDefenseEnded', player: P2 });
+  });
+
+  it('com 4 Q e a fileira com menos do que o limite, a frente continua ficando', () => {
+    const r = attackAndPass(setup({ p1: { attack: [10, 10, 10], attackBuffs: ['J', 'J'] }, p2: { ...wall, defense: [8, 6, 5, 4, 3, 2] } }));
+    expect(values(player(r.state, P2).defenseRow)).toEqual([8, 6, 5, 4, 3, 2]);
+  });
+});
+
 describe('fullDefense', () => {
   it('é ter os Q do limite, com ou sem escudo', () => {
     const three = setup({ p1: { defenseBuffs: ['Q', 'Q', 'Q'] } });
@@ -114,5 +150,14 @@ describe('fullDefense', () => {
     // O Selvagem conta, como em todo bônus.
     const four = setup({ p2: { defenseBuffs: ['Q', 'Q', 'Q', 'W'] } });
     expect(fullDefense(player(four, P2), four.config)).toBe(true);
+  });
+
+  it('fortressKeepsFront: a Fortaleza só segura a frente com a fileira não cheia', () => {
+    const fourShort = setup({ p1: { defenseBuffs: ['Q', 'Q', 'Q', 'Q'], defense: [8, 6] } });
+    expect(fortressKeepsFront(player(fourShort, P1), fourShort.config)).toBe(true);
+    const fourFull = setup({ p1: { defenseBuffs: ['Q', 'Q', 'Q', 'Q'], defense: [8, 6, 5, 4, 3, 2, 10] } });
+    expect(fortressKeepsFront(player(fourFull, P1), fourFull.config)).toBe(false);
+    const threeFull = setup({ p1: { defenseBuffs: ['Q', 'Q', 'Q'], defense: [8, 6, 5, 4, 3, 2, 10] } });
+    expect(fortressKeepsFront(player(threeFull, P1), threeFull.config)).toBe(false);
   });
 });

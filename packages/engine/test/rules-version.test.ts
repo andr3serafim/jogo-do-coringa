@@ -39,6 +39,10 @@ const RULES_DIGESTS: Record<number, string> = {
   // para os seus, sem contar no limite da iniciativa; os bots o jogam. Mudaram greedy-0, greedy-1, greedy-3, turtle-0, random-0 e
   // sem-selvagens (os vencedores, não).
   11: 'd7f97cc676c523fd87cf2526a7e655dda902dc4933c0575218f56667d7519ef4',
+  // 12 (decisão do autor em 2026-12-04): a Fortaleza só segura a frente da Defesa enquanto a fileira de Defesa não estiver cheia;
+  // com a fileira cheia (8 cartas), a frente volta a sair depois do ataque. Mudaram turtle-0 (agora vence por vida, não por Exódia)
+  // e turtle-1 (41 rodadas, não 45).
+  12: '254137cd107a66ac500724ea598993f7f1ede1aafe1dccf19109c30672aedbff',
 };
 
 const GOLDEN_DIR = new URL('./__snapshots__/golden/', import.meta.url);

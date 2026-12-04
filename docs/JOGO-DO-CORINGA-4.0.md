@@ -111,8 +111,8 @@ termina sem ataque, e a carta da frente da Defesa do oponente **fica** (a mesa a
 4. O dano sai da vida. Vida em 0 ou menos **perde na hora**, e o resto do ataque não acontece.
 5. A carta da **frente** da Fileira de Ataque de quem atacou vai para o cemitério, a não ser que a Fileira de Defesa de quem
    defendeu esteja **vazia**: aí ela **fica** (a mesa avisa). O J do passo 7 sai do mesmo jeito.
-6. A carta da **frente** da Fileira de Defesa de quem defendeu vai para o cemitério, a não ser que ele tenha os 4 Q (11.1). Se
-   ele tiver a cura passiva (11.3), ela cura.
+6. A carta da **frente** da Fileira de Defesa de quem defendeu vai para o cemitério, a não ser que ele tenha os 4 Q com a
+   Fileira de Defesa **não cheia** (11.1). Se ele tiver a cura passiva (11.3), ela cura.
 7. Se foi um Ataque Absoluto, 1 J de quem atacou vai para o cemitério.
 8. As quadras dos dois são conferidas de novo: as desfeitas somem, e as novas dão Ressurreição.
 9. Fim do turno. Se o defensor estava no escudo da Defesa Absoluta, o escudo acaba, e os Q ficam (11.1).
@@ -216,7 +216,8 @@ com 3 J, sem gastar o seu J do turno.
   fica **imune** a Armadilha, Roubo, Roubo S+, Sacrifício e Devastação. Ele acaba no fim do **primeiro turno do oponente que termina com
   ataque**, e **nenhum Q sai**. O turno que termina sem ataque, ou com o ataque anulado por Reflect contra Reflect, não o encerra.
 - **A Fortaleza.** Enquanto você tiver os 4 Q (no escudo ou depois dele), a sua Fileira de Defesa **não perde a carta da frente** depois
-  dos ataques, nem contra o Ataque Absoluto. Depois do escudo não há imunidade: a DEF segue × 5, o dano entra, e Armadilha,
+  dos ataques, nem contra o Ataque Absoluto, **salvo com a Fileira de Defesa cheia (8 cartas)**: com a fileira cheia, a carta da
+  frente volta a ir para o cemitério depois dos ataques (decisão do autor em 2026-12-04). Depois do escudo não há imunidade: a DEF segue × 5, o dano entra, e Armadilha,
   Roubo, Roubo S+, Sacrifício e Devastação valem (o Roubo da Defesa tira de vida o valor × 5). Com 3 Q isso acaba.
 - Todo quarto Q que entra liga o escudo de novo.
 

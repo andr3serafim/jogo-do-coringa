@@ -779,7 +779,7 @@ describe('mesa: o placar de luta (sub-projeto 6 §3)', () => {
     expect(zone.querySelector('[data-poder-camada="Q4"] [data-fortaleza]')).not.toBeNull();
     // Parado: sem a respiração da muralha.
     expect(zone.querySelector('[data-muralha-zona]')).toBeNull();
-    expect(zone).toHaveTextContent('Fortaleza: a Defesa não perde a carta da frente');
+    expect(zone).toHaveTextContent('Fortaleza: a Defesa não perde a carta da frente, salvo com a fileira cheia');
   });
 
   it('a aura da iniciativa no retrato de quem a segura há 5 rodadas seguidas, com o selo e o texto do leitor de tela (bloco C, ponto 11)', () => {
