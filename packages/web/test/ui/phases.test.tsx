@@ -15,7 +15,7 @@ import { Session } from '../../src/model/session.ts';
 import { DEFAULT_PREFS, type Prefs } from '../../src/model/storage.ts';
 import { PlayTable } from '../../src/ui/table/PlayTable.tsx';
 import { pickCards } from '../../src/ui/table/ActionBar.tsx';
-import { FakeConnection, scenarioAt, stateMessage, type ViewSpec } from '../fixtures.ts';
+import { deferredAck, FakeConnection, scenarioAt, stateMessage, type ViewSpec } from '../fixtures.ts';
 import { ATTACK_BUTTON, roomMessage, seriousViolations, startsWith } from './support.tsx';
 
 const seatOf = (playerId: 'p1' | 'p2', nickname: string, extra: { connected?: boolean; woAt?: number } = {}) => ({
@@ -434,6 +434,7 @@ describe('Equipar (spec §3.5; livre desde a E2 do sub-projeto 5)', () => {
 
   it('sem numéricas: "Você não recebeu numéricas nesta rodada", mesmo que o servidor já tenha confirmado por você', () => {
     const open = mount({ ...EQUIP, self: { ...EQUIP.self, pending: [] } });
+    expect(inEquip().queryByRole('img', { name: 'Sem cartas numéricas para equipar' })).not.toBeInTheDocument();
     expect(inEquip().getByText('Você não recebeu numéricas nesta rodada')).toBeInTheDocument();
     expect(inEquip().queryAllByRole('button')).toHaveLength(0);
     open.unmount();
@@ -759,6 +760,7 @@ describe('janela de reação (spec §3.7)', () => {
     expect(pass).toHaveClass('carimbo', 'carimbo-papel', 'carimbo-grande', 'carimbo-botao');
     expect(pass).not.toHaveClass('carimbo-destino', 'flex-1', 'min-h-[68px]', 'pc:min-w-[260px]');
     expect(pass.querySelector('[data-arte="passar"]')).not.toBeNull();
+    expect(inBar().getByRole('img', { name: 'Sem cartas numéricas para equipar' }).querySelector('[data-arte="mao-vazia"]')).not.toBeNull();
     expect(within(pass).getByText('Passar')).toHaveClass('sr-only');
   });
 
@@ -773,7 +775,16 @@ describe('janela de reação (spec §3.7)', () => {
 
   it('Passar manda PASS, sem auto, e depois a barra diz que você passou (o servidor segura o passe)', async () => {
     const m = mount(REACTION, { state: withClock });
+    const ack = deferredAck();
+    m.connection.acks = [ack.promise];
     await m.user.click(inBar().getByRole('button', { name: 'Passar' }));
+    const status = inBar().getByRole('status');
+    expect(status).toHaveTextContent('Enviando…');
+    await act(async () => {
+      ack.resolve({ ok: true, held: true });
+      await ack.promise;
+    });
+    expect(inBar().getByRole('status')).toBe(status);
     expect(sentAction(m)).toEqual({ type: 'PASS' });
     expect(m.connection.sent[0]).toMatchObject({ options: undefined });
     expect(inBar().queryByRole('button', { name: 'Passar' })).not.toBeInTheDocument();
@@ -788,6 +799,7 @@ describe('janela de reação (spec §3.7)', () => {
     m.connection.acks = [{ ok: false, code: 'RATE_LIMITED', message: 'x' }];
     await m.user.click(inBar().getByRole('button', { name: 'Passar' }));
     expect(await screen.findByText('Devagar: muitas jogadas seguidas.')).toBeInTheDocument();
+    expect(inBar().queryByRole('img', { name: 'Sem cartas numéricas para equipar' })).not.toBeInTheDocument();
     expect(inBar().getByRole('button', { name: 'Passar' })).toBeEnabled();
   });
 
@@ -802,6 +814,7 @@ describe('janela de reação (spec §3.7)', () => {
     expect(m.connection.sent).toHaveLength(1);
     expect(m.connection.sent[0]).toMatchObject({ action: { type: 'PASS' }, options: { auto: true } });
     expect(inBar().getByText('Sem resposta possível; passando')).toBeInTheDocument();
+    expect(inBar().queryByRole('img', { name: 'Sem cartas numéricas para equipar' })).not.toBeInTheDocument();
     expect(inBar().queryByRole('button', { name: 'Passar' })).not.toBeInTheDocument();
     expect(handList().queryAllByRole('button')).toHaveLength(0);
   });
