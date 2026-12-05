@@ -288,21 +288,11 @@ export function PassSkipIcon({ className }: ArtProps) {
 export function EmptyHandIcon({ className }: ArtProps) {
   return (
     <Art name="mao-vazia" className={className}>
-      {[-16, 0, 16].map((angle) => (
-        <rect
-          key={angle}
-          x="8.2"
-          y="4.6"
-          width="7.6"
-          height="11"
-          rx="1"
-          transform={`rotate(${angle} 12 21)`}
-          fill="currentColor"
-          fillOpacity="0.14"
-          stroke="currentColor"
-          strokeWidth="1.3"
-        />
-      ))}
+      <g stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M7.8 6.5 3.9 7.7a1.1 1.1 0 0 0-.7 1.4l2.9 9a1.1 1.1 0 0 0 1.4.7l1-.3" />
+        <path d="m16.2 6.5 3.9 1.2a1.1 1.1 0 0 1 .7 1.4l-2.9 9a1.1 1.1 0 0 1-1.4.7l-1-.3" />
+        <rect x="7.8" y="4.8" width="8.4" height="14.4" rx="1.3" fill="currentColor" fillOpacity="0.08" />
+      </g>
     </Art>
   );
 }
