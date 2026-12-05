@@ -3,12 +3,12 @@
   "result": {
     "kind": "WIN",
     "winner": "p1",
-    "reason": "EXODIA"
+    "reason": "HP"
   },
   "rounds": 41,
   "finalHp": {
-    "p1": 251,
-    "p2": 86
+    "p1": 386,
+    "p2": -52
   },
   "events": {
     "AbsoluteDefenseEnded": 2,
@@ -17,31 +17,30 @@
     "BuffPlayed": 11,
     "CardsDealt": 40,
     "CardsPlaced": 42,
-    "CardsRemovedFromRow": 72,
-    "CardStolen": 17,
+    "CardsRemovedFromRow": 79,
+    "CardStolen": 18,
     "DamageDealt": 34,
     "DeckReshuffled": 2,
     "EquipSubmitted": 42,
-    "Exodia": 1,
     "GameOver": 1,
     "GuardBroken": 8,
     "GuardPlayed": 9,
     "HandLimitPenalty": 1,
-    "Healed": 17,
+    "Healed": 21,
     "InitiativeDecided": 19,
     "OrderChosen": 20,
-    "QuadBroken": 5,
-    "QuadFormed": 5,
+    "QuadBroken": 9,
+    "QuadFormed": 11,
     "ReactionWindowClosed": 45,
     "ReactionWindowOpened": 45,
     "ReflectPlayed": 1,
     "ReflectTriggered": 1,
-    "Resurrected": 5,
+    "Resurrected": 9,
     "RoundStarted": 40,
     "RowCardKept": 4,
     "Sacrificed": 1,
-    "StealDamage": 17,
+    "StealDamage": 18,
     "TrapUsed": 2,
-    "TurnStarted": 40
+    "TurnStarted": 39
   }
 }

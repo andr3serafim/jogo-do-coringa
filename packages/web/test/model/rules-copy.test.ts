@@ -100,7 +100,7 @@ describe('resumo das regras: a Defesa Absoluta dura até o ataque (motor: `endTu
 
   it('diz que o escudo dura até o fim do turno do oponente com ataque, e que nenhum Q sai (regra 7)', () => {
     expect(item).toContain('Até o fim do primeiro turno do oponente que termina com ataque');
-    expect(item).not.toContain('cemitério');
+    expect(item).toContain('Quando o escudo acaba, os 4 Q ficam');
   });
 
   it('não promete mais o fim no próximo turno', () => {
@@ -144,7 +144,7 @@ describe('resumo das regras: o Equipar livre (E2 do sub-projeto 5; motor: `order
 describe('resumo das regras: a Defesa Absoluta e o Reflect da regra 7', () => {
   it('a Defesa Absoluta: o escudo, os 4 Q que seguram a frente e o escudo que volta', () => {
     expect(items).toContain(
-      'Defesa Absoluta (4 Q): o 4º Q liga o escudo. Até o fim do primeiro turno do oponente que termina com ataque, você é imune a dano, a Armadilha, a Roubo, a Roubo S+, a Sacrifício e a Devastação; só o Ataque Absoluto fura a imunidade a dano (quebra os seus K e causa o dano normal). Depois do escudo vem a Fortaleza: enquanto você tiver os 4 Q, a DEF segue × 5 e a fileira de Defesa não perde a carta da frente depois dos ataques, mas os Q ficam ao alcance de Armadilha, Sacrifício e Roubo S+. Todo 4º Q que entra liga o escudo de novo.',
+      'Defesa Absoluta (4 Q): o 4º Q liga o escudo. Até o fim do primeiro turno do oponente que termina com ataque, você é imune a dano, a Armadilha, a Roubo, a Roubo S+, a Sacrifício e a Devastação; só o Ataque Absoluto fura a imunidade a dano (quebra os seus K e causa o dano normal). Enquanto você tiver os 4 Q, a DEF segue × 5. A Fortaleza vale durante o escudo e depois dele. Após um ataque, a carta da frente da Defesa fica se a fileira tiver menos de 8 cartas. Com a fileira cheia, a frente vai para o cemitério. Quando o escudo acaba, os 4 Q ficam e podem ser alvo de Armadilha, Sacrifício e Roubo S+. Todo 4º Q que entra liga o escudo de novo.',
     );
     expect(text).not.toContain('1 Q vai para o cemitério');
   });

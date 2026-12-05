@@ -385,10 +385,10 @@ describe('reconciliação ao acordar', () => {
     expect(effects).toMatchObject({ send: [], close: [], persist: false, deleteAll: false, alarm: null, logs: [] });
   });
 
-  it('schema diferente ao acordar → room.reset e 4000', async () => {
+  it.each([11, STATE_SCHEMA + 1])('schema %i incompatível ao acordar → room.reset e 4000', async (schema) => {
     const { h } = await Harness.playing();
     const record = structuredClone(h.core.record!);
-    record.schema = STATE_SCHEMA + 1;
+    record.schema = schema;
     const core = new RoomCore(record, Harness.deps());
     const effects = core.reconcile([info('a', 'p1'), info('b', 'p2'), info('c', null)], h.now);
     expect(effects.close).toEqual(['a', 'b', 'c'].map((socketId) => ({ socketId, code: 4000, reason: expect.any(String) })));

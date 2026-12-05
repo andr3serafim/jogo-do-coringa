@@ -47,10 +47,10 @@
       "easyBlunder": 0.7,
       "hardVsGreedy": {
         "games": 200,
-        "rate": 0.66,
-        "se": 0.03349626844888845,
-        "wins": 132,
-        "losses": 68,
+        "rate": 0.645,
+        "se": 0.033836001536824645,
+        "wins": 129,
+        "losses": 71,
         "unfinished": 0,
         "withInitiative": {
           "games": 100,
@@ -58,35 +58,35 @@
         },
         "withoutInitiative": {
           "games": 100,
-          "rate": 0.6
+          "rate": 0.57
         }
       },
       "greedyVsEasy": {
         "games": 200,
-        "rate": 0.725,
-        "se": 0.031573327350787724,
-        "wins": 145,
-        "losses": 55,
+        "rate": 0.72,
+        "se": 0.03174901573277509,
+        "wins": 144,
+        "losses": 56,
         "unfinished": 0,
         "withInitiative": {
           "games": 100,
-          "rate": 0.74
+          "rate": 0.75
         },
         "withoutInitiative": {
           "games": 100,
-          "rate": 0.71
+          "rate": 0.69
         }
       },
       "timing": {
-        "decisions": 9289,
-        "p50Ms": 147.80290000000969,
-        "p95Ms": 263.59129999997094,
-        "maxMs": 377.0722000000005,
+        "decisions": 9512,
+        "p50Ms": 116.09210000000894,
+        "p95Ms": 270.6210999999894,
+        "maxMs": 473.86060000001453,
         "searching": {
-          "decisions": 7083,
-          "p50Ms": 170.97320000000764,
-          "p95Ms": 272.06569999991916,
-          "maxMs": 377.0722000000005
+          "decisions": 7278,
+          "p50Ms": 138.4769999999553,
+          "p95Ms": 284.6833999999799,
+          "maxMs": 473.86060000001453
         }
       },
       "passes": {
@@ -95,7 +95,7 @@
         "p95": true
       },
       "approved": true,
-      "seconds": 1224.7278529
+      "seconds": 1110.1375471
     }
   ]
 }

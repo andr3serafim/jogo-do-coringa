@@ -31,11 +31,22 @@ export function attackPower(p: AttackSide): number {
 }
 
 /**
- * Os Q do limite (4) na Defesa, com ou sem o escudo da Defesa Absoluta (decisoes.md 2026-11-24 (3)): enquanto durar, a carta da
- * frente da Defesa não sai depois dos ataques. O escudo (a imunidade) é o `absoluteDefense`, que acaba sem tirar Q.
+ * Os Q do limite (4) na Defesa, com ou sem o escudo da Defesa Absoluta (`absoluteDefense`), que acaba sem tirar Q.
  */
 export function fullDefense(p: { defenseBuffs: readonly unknown[] }, config: Pick<RulesConfig, 'buffLimit'>): boolean {
   return p.defenseBuffs.length >= config.buffLimit;
+}
+
+/**
+ * A Fortaleza segura a frente da Defesa depois dos ataques, mas só enquanto a fileira de Defesa não estiver cheia
+ * (decisão do autor em 2026-12-04): com a fileira cheia (`rowLimit` cartas), a frente volta a sair depois do ataque,
+ * como sem Fortaleza. O escudo (`absoluteDefense`) não muda: a imunidade a dano continua valendo até o fim do turno.
+ */
+export function fortressKeepsFront(
+  p: { defenseBuffs: readonly unknown[]; defenseRow: readonly unknown[] },
+  config: Pick<RulesConfig, 'buffLimit' | 'rowLimit'>,
+): boolean {
+  return fullDefense(p, config) && p.defenseRow.length < config.rowLimit;
 }
 
 /** DEF = (soma + bônus) × (1 + nQ). */
@@ -145,8 +156,9 @@ export function resolveAttack(s: GameState, attackerId: PlayerId, ev: GameEvent[
     toGraveyard(s, removedAtk);
     ev.push({ type: 'CardsRemovedFromRow', player: attacker.id, row: 'ATK', cards: removedAtk });
   }
-  // Com os 4 Q (no escudo ou depois dele), a frente da Defesa de quem foi atacado, ou de quem refletiu, fica.
-  if (!fullDefense(defender, s.config) && defender.defenseRow.length > 0) {
+  // Com os 4 Q (no escudo ou depois dele) e a fileira de Defesa não cheia, a frente da Defesa de quem foi atacado, ou de
+  // quem refletiu, fica. Com a fileira cheia, a Fortaleza não segura mais a frente: ela sai depois do ataque.
+  if (!fortressKeepsFront(defender, s.config) && defender.defenseRow.length > 0) {
     const removedDef = defender.defenseRow.splice(0, 1);
     toGraveyard(s, removedDef);
     ev.push({ type: 'CardsRemovedFromRow', player: defender.id, row: 'DEF', cards: removedDef });

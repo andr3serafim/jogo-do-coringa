@@ -28,8 +28,9 @@ export const TIMERS = {
  * 9: o corte da iniciativa ao receber (regra 9).
  * 10: o J e a Q postos no turno (`turnBuffs`, regra 10, decisoes.md 2026-12-01 (25)).
  * 11: o Roubo S+ (`superSteal`): salas abertas no deploy são encerradas.
+ * 12: a Fortaleza passa a perder a frente com a fileira cheia. Salas abertas no deploy são encerradas.
  */
-export const STATE_SCHEMA = 11;
+export const STATE_SCHEMA = 12;
 
 /** Limites por sala (spec §4, §8). */
 export const ROOM_LIMITS = {

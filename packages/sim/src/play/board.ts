@@ -1,4 +1,4 @@
-import { attackPower, defensePower, fullDefense, type PlayerView, type PublicPlayer, type RulesConfig } from '@coringa/engine';
+import { attackPower, defensePower, fortressKeepsFront, fullDefense, type PlayerView, type PublicPlayer, type RulesConfig } from '@coringa/engine';
 import { cardsText, cardText, type Names } from './text.ts';
 
 const TRIGGER_TEXT = {
@@ -27,10 +27,13 @@ export function phaseText(view: PlayerView): string {
   }
 }
 
-/** O escudo da Defesa Absoluta, ou os 4 Q depois dele, que seguram a frente da Defesa (regra 7). */
+/** O escudo da Defesa Absoluta, ou os 4 Q depois dele, que seguram a frente da Defesa enquanto a fileira não estiver cheia (regra 7, com o ajuste de 2026-12-04). */
 function defenseStatus(p: PublicPlayer, config: RulesConfig): string {
   if (p.absoluteDefense) return 'Defesa Absoluta (escudo)';
-  return fullDefense(p, config) ? `Fortaleza (${config.buffLimit} Q): a Defesa não perde a frente` : '';
+  if (!fullDefense(p, config)) return '';
+  return fortressKeepsFront(p, config)
+    ? `Fortaleza (${config.buffLimit} Q): a Defesa não perde a frente`
+    : `Fortaleza (${config.buffLimit} Q): fileira cheia, a frente sai depois do ataque`;
 }
 
 function playerBlock(label: string, p: PublicPlayer, hand: string, config: RulesConfig): string[] {
