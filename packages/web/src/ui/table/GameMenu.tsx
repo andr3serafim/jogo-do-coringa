@@ -7,7 +7,6 @@
 import type { Look } from '@coringa/protocol';
 import { useEffect, useId, useState } from 'react';
 import {
-  AUTO_PASS_LABEL,
   CLOSE_LABEL,
   CONCEDE_LABEL,
   CONCEDE_TITLE,
@@ -84,8 +83,6 @@ export interface GameMenuProps {
   onExit?: () => void;
   /** O aviso da confirmação de Desistir (padrão: perder por W.O.). O treino não tem W.O. e diz só que a partida se perde. */
   concedeWarning?: string;
-  /** A chave "Passar sozinho" (padrão: aparece). O treino a esconde: lá o passe automático não se aplica (spec §2.6). */
-  showAutoPass?: boolean;
   /** Só no treino: o nível do bot, escrito logo abaixo do título ("Treino · Médio"). */
   trainingLevel?: TrainingLevel;
   /** O tutorial (um treino guiado): o menu diz "Tutorial" no lugar do nível do bot. */
@@ -115,7 +112,6 @@ export function GameMenu({
   loadVersion,
   onExit,
   concedeWarning = CONCEDE_WARNING,
-  showAutoPass = true,
   trainingLevel,
   tutorial,
   look,
@@ -187,13 +183,6 @@ export function GameMenu({
             </>
           )}
 
-          {showAutoPass ? (
-            <Switch
-              label={AUTO_PASS_LABEL}
-              checked={prefs.autoPass}
-              onChange={(autoPass) => onPrefs({ ...prefs, autoPass })}
-            />
-          ) : null}
           <Switch
             label={REDUCE_MOTION_LABEL}
             checked={prefs.reduceMotion || systemReduced}

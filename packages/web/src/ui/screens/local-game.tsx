@@ -37,14 +37,13 @@ export interface LocalGame {
 }
 
 /**
- * Cria a sala local (na semente e no nível dados) e a sessão sobre ela, e a abre. O passe automático não se aplica ao treino (spec
- * §2.6): a sessão não o manda, e as preferências guardadas (que valem para a sala online) ficam como estão, sem ser reescritas.
+ * Cria a sala local e a sessão sobre ela, e a abre. No tutorial, a sequência guiada conduz as reações.
  * A sessão ouve a sala antes de ela abrir: o `open`, o `room` e o primeiro `state` saem dentro do `connect()`. Se algo lançar no meio
  * (a sala conectada já agendou o bot), o que chegou a nascer é solto antes de a exceção seguir: nenhum timer vaza.
  */
 export function openLocalRoom(
   module: LocalRoomModule,
-  options: { seed: string; level: TrainingLevel; store: KeyValueStore; hp?: number },
+  options: { seed: string; level: TrainingLevel; store: KeyValueStore; hp?: number; tutorial?: boolean },
 ): LocalGame {
   const timers = {
     now: () => Date.now(),
@@ -59,7 +58,7 @@ export function openLocalRoom(
     room.close();
   };
   try {
-    session = new Session(room, timers, loadPrefs(store), { autoPass: false });
+    session = new Session(room, timers, loadPrefs(store), { autoPass: !options.tutorial });
     room.connect();
   } catch (error) {
     dispose();

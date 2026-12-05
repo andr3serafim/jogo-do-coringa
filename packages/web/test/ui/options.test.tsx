@@ -54,7 +54,7 @@ describe('opções: a aparência', () => {
 });
 
 describe('opções: as preferências', () => {
-  it('as três chaves, com o estado guardado', () => {
+  it('as duas chaves, com o estado guardado', () => {
     const store = memoryStore();
     savePrefs(store, { ...DEFAULT_PREFS, autoPass: false, reduceMotion: true });
     setup(store);
@@ -62,19 +62,17 @@ describe('opções: as preferências', () => {
     expect(within(panel).getAllByRole('switch').map((s) => s.getAttribute('aria-labelledby') && (s as HTMLInputElement).checked)).toEqual([
       true,
       true,
-      false,
     ]);
     expect(within(panel).getByRole('switch', { name: 'Som' })).toBeChecked();
     expect(within(panel).getByRole('switch', { name: 'Reduzir animações' })).toBeChecked();
-    expect(within(panel).getByRole('switch', { name: 'Passar sozinho quando não tenho resposta' })).not.toBeChecked();
+    expect(within(panel).queryByRole('switch', { name: /Passar sozinho/ })).not.toBeInTheDocument();
   });
 
   it('cada chave grava a sua, sem apagar o tema nem as outras', async () => {
     const store = memoryStore();
-    savePrefs(store, { ...DEFAULT_PREFS, menuTheme: 'green' });
+    savePrefs(store, { ...DEFAULT_PREFS, autoPass: false, menuTheme: 'green' });
     const { user } = setup(store);
     await user.click(screen.getByRole('switch', { name: 'Reduzir animações' }));
-    await user.click(screen.getByRole('switch', { name: 'Passar sozinho quando não tenho resposta' }));
     expect(loadPrefs(store)).toEqual({ autoPass: false, reduceMotion: true, sound: true, menuTheme: 'green' });
     expect(screen.getByRole('switch', { name: 'Reduzir animações' })).toBeChecked();
   });

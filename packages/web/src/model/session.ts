@@ -19,7 +19,7 @@ import {
   type RoomMessage,
   type StateMessage,
 } from '@coringa/protocol';
-import { shouldAutoPass } from './automation.ts';
+import { isPassOnlyReaction } from './automation.ts';
 import { AUTO_PASS_NOTICE, RATE_NOTICE } from './copy.ts';
 import { completeDraft, equipAction, EQUIP_AUTO_SEND_MS, nextDestinations, remainingCards, shouldAutoSendEquip, type EquipPick } from './equip.ts';
 import { desolationAfter } from './desolation.ts';
@@ -98,15 +98,13 @@ export interface SessionDeps {
 }
 
 export interface SessionOptions {
-  /**
-   * `false`: esta sessão nunca manda o passe automático, qualquer que seja a chave do menu (o treino não o tem, spec §2.6).
-   * As preferências ficam como estão: o que não vale aqui é a automação, e não a chave guardada.
-   */
+  /** O tutorial conduz as reações na sequência guiada. */
   autoPass?: boolean;
 }
 
 /** Quanto tempo um aviso fica na tela. */
 export const NOTICE_MS = 4_000;
+const AUTO_PASS_RETRY_MS = 1_000;
 
 const STOP_BY_CODE: Record<number, StopReason> = {
   4000: 'ROOM_GONE',
@@ -176,6 +174,9 @@ export class Session {
 
   // Passe automático
   #autoPassEpoch: number | null = null;
+  #autoPassLost = false;
+  #autoPassRetryEpoch: number | null = null;
+  #autoPassRetryTimer: unknown = null;
 
   // Marcas: `base` é a `view` da última jogada voluntária; `seen`, o que o jogador já viu desde então; `spent`, as cartas
   // suas que saíram do campo por um ataque seu desde a base (o passe do oponente não move a base, e elas não são "novo").
@@ -248,7 +249,7 @@ export class Session {
     return this.#snapshot;
   }
 
-  /** Troca as preferências (a chave do passe automático vale já na janela aberta). */
+  /** Troca as preferências. */
   setPrefs(prefs: Prefs): void {
     this.#prefs = prefs;
     this.#reconcile();
@@ -335,6 +336,7 @@ export class Session {
     this.#listeners.clear();
     this.#clearNoticeTimer();
     this.#clearEquipTimer();
+    this.#clearAutoPassRetry();
   }
 
   async #send(
@@ -361,6 +363,7 @@ export class Session {
     }
     if (this.#disposed) return 'skipped';
     const outcome = ackOutcome(ack);
+    if (notice?.kind === 'autoPass' && !ack.ok && ack.code === 'DISCONNECTED') this.#autoPassLost = true;
     if (voluntary && ack.ok && ack.seq !== undefined && ack.seq > (this.#baseSeq ?? -1)) this.#baseSeq = ack.seq;
     if (outcome === 'rate') this.#update({ pending: false, notice: this.#notice({ kind: 'rate', text: RATE_NOTICE }) });
     else if (outcome === 'rule' && !ack.ok) {
@@ -399,6 +402,11 @@ export class Session {
         this.#noteHeal(state);
         const spent = ownSpentIds(state.events, state.view.me);
         if (spent.length > 0) this.#spent = new Set([...this.#spent, ...spent]);
+        // Só volta a tentar o passe perdido com um estado atualizado da conexão.
+        if (this.#autoPassLost) {
+          this.#autoPassLost = false;
+          this.#autoPassEpoch = null;
+        }
         const newEpoch = state.epoch !== this.#epoch;
         if (newEpoch) this.#startEpoch(state.epoch);
         const notice = this.#snapshot.notice;
@@ -453,6 +461,7 @@ export class Session {
   /** Época nova: o rascunho e os agendamentos da anterior não valem mais. */
   #startEpoch(epoch: number): void {
     this.#epoch = epoch;
+    this.#clearAutoPassRetry();
     if (this.#draft.length > 0) this.#draft = [];
     this.#clearEquipTimer();
   }
@@ -470,14 +479,34 @@ export class Session {
 
   /** Passe automático: sai assim que a janela abre, uma vez por época (spec §3.7). */
   #reconcileAutoPass(): void {
-    const { state, legal, pending } = this.#snapshot;
-    if (this.#disposed || !this.#autoPassAllowed || !state || pending) return;
-    if (!shouldAutoPass(state.view, legal, this.#prefs, this.#autoPassEpoch === state.epoch)) return;
+    const { state, legal, pending, status } = this.#snapshot;
+    if (this.#disposed || !this.#autoPassAllowed || !state || pending || this.#autoPassLost) return;
+    if (status === 'reconnecting' || status === 'stopped') return;
+    if (this.#autoPassEpoch === state.epoch || !isPassOnlyReaction(state.view, legal)) return;
     this.#autoPassEpoch = state.epoch;
     void this.#send(() => this.#connection.act({ type: 'PASS' }, { auto: true }), {
       voluntary: false,
       notice: { kind: 'autoPass', text: AUTO_PASS_NOTICE },
+    }).then((outcome) => {
+      if (outcome === 'rate') this.#retryAutoPassAfterRate(state.epoch);
     }).catch(noop);
+  }
+
+  /** Uma segunda tentativa dá tempo para o servidor repor o limite de mensagens. */
+  #retryAutoPassAfterRate(epoch: number): void {
+    if (this.#disposed || this.#epoch !== epoch || this.#autoPassRetryEpoch === epoch) return;
+    this.#autoPassRetryEpoch = epoch;
+    this.#autoPassRetryTimer = this.#deps.setTimer(() => {
+      this.#autoPassRetryTimer = null;
+      this.#autoPassEpoch = null;
+      this.#reconcileAutoPass();
+    }, AUTO_PASS_RETRY_MS);
+  }
+
+  #clearAutoPassRetry(): void {
+    if (this.#autoPassRetryTimer === null) return;
+    this.#deps.clearTimer(this.#autoPassRetryTimer);
+    this.#autoPassRetryTimer = null;
   }
 
   /** Envio antecipado do Equipar: com ≥ 1 escolha, quando faltam 1500 ms, sem `auto` (spec §3.5). */

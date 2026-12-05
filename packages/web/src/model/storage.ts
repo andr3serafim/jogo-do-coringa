@@ -140,6 +140,7 @@ export function forgetSeat(store: KeyValueStore, code: string): void {
 // --- Preferências e apelido ---
 
 export interface Prefs {
+  /** Campo legado preservado ao gravar as outras preferências. */
   autoPass: boolean;
   reduceMotion: boolean;
   /** Os sons da mesa (Fase C): ligados por padrão; a pessoa desliga no menu da partida ou na tela inicial. */

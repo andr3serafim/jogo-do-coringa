@@ -81,7 +81,7 @@ for (const viewport of [
       guard.expectClean();
     });
 
-    test('a Fortaleza (passo 90): os 4 Q depois do escudo no muro de pedra, dentro do campo e abaixo do título da zona', async ({ page }) => {
+    test('a Fortaleza (passo 90): os 4 Q no muro de pedra e o medalhão explica o efeito', async ({ page }) => {
       const guard = failOnConsoleErrors(page);
       await openAt(page, ESPECIAIS, 19, 90);
       await expect(page.locator(zone('p1', 'Q'))).toHaveAttribute('data-nivel', '4');
@@ -94,6 +94,10 @@ for (const viewport of [
       const box = (await page.locator(wall).boundingBox())!;
       const beside = box.x >= title.x + title.width - 1;
       expect(beside || box.y >= title.y + title.height - 1, 'o muro não cobre o título da zona').toBe(true);
+      const mark = page.locator('[data-campo="p1"]').getByRole('button', { name: /^Fortaleza:/ });
+      await mark.click();
+      await expect(mark).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.locator('[data-dica-marca][data-tipo="balao"]')).toContainText('salvo com a fileira cheia');
       await expectNoSideScroll(page);
       guard.expectClean();
     });

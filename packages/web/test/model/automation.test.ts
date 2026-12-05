@@ -1,7 +1,7 @@
 import { viewFor, type Destination, type GameEvent, type NumCard, type PlayerView, type Rank } from '@coringa/engine';
 import type { Deadline } from '@coringa/protocol';
 import { describe, expect, it } from 'vitest';
-import { shouldAutoPass } from '../../src/model/automation.ts';
+import { isPassOnlyReaction } from '../../src/model/automation.ts';
 import { AUTO_PASS_NOTICE } from '../../src/model/copy.ts';
 import { completeDraft, equipAction, type EquipPick } from '../../src/model/equip.ts';
 import { NO_MARKS, zoneKey } from '../../src/model/marks.ts';
@@ -68,62 +68,83 @@ const orderEvents: GameEvent[] = [
   { type: 'TurnStarted', player: 'p1' },
 ];
 
-describe('shouldAutoPass', () => {
-  it('só PASS, janela de reação, chave ligada e nada enviado', () => {
+describe('isPassOnlyReaction', () => {
+  it('reação com só PASS', () => {
     const view = passOnlyView();
     expect(legalFor(view)).toEqual([PASS]);
-    expect(shouldAutoPass(view, legalFor(view), DEFAULT_PREFS, false)).toBe(true);
-  });
-
-  it('chave desligada', () => {
-    const view = passOnlyView();
-    expect(shouldAutoPass(view, legalFor(view), { ...DEFAULT_PREFS, autoPass: false }, false)).toBe(false);
-  });
-
-  it('já enviado nesta época', () => {
-    const view = passOnlyView();
-    expect(shouldAutoPass(view, legalFor(view), DEFAULT_PREFS, true)).toBe(false);
+    expect(isPassOnlyReaction(view, legalFor(view))).toBe(true);
   });
 
   it('com resposta possível, não', () => {
     const view = trapView();
     expect(legalFor(view).length).toBeGreaterThan(1);
-    expect(shouldAutoPass(view, legalFor(view), DEFAULT_PREFS, false)).toBe(false);
+    expect(isPassOnlyReaction(view, legalFor(view))).toBe(false);
   });
 
   it('fora de uma janela de reação, não', () => {
-    expect(shouldAutoPass(viewAt(), [PASS], DEFAULT_PREFS, false)).toBe(false);
-    expect(shouldAutoPass(passOnlyView(), [], DEFAULT_PREFS, false)).toBe(false);
+    expect(isPassOnlyReaction(viewAt(), [PASS])).toBe(false);
+    expect(isPassOnlyReaction(passOnlyView(), [])).toBe(false);
   });
 });
 
 describe('Session: passe automático (spec §3.7)', () => {
-  it('só PASS legal e a chave ligada: um act com auto, assim que o state chega', () => {
+  it('só PASS legal: um act com auto, assim que o state chega', () => {
     const { connection } = setup();
     connection.emitState(stateMessage(passOnlyView(), { epoch: 3 }));
     expect(connection.sent).toEqual([{ type: 'act', id: 'fake-1', action: PASS, options: { auto: true } }]);
   });
 
-  it('sem o passe automático na sessão (treino, spec §2.6), nada sai com a chave ligada, e o jogador passa à mão', async () => {
+  it('no tutorial, o jogador passa à mão quando a sequência guiada pede', async () => {
     const connection = new FakeConnection();
     const session = new Session(connection, fakeDeps().deps, DEFAULT_PREFS, { autoPass: false });
     connection.emitState(stateMessage(passOnlyView(), { epoch: 3 }));
     expect(connection.sent).toHaveLength(0);
-    // Ligar a chave não muda nada, e as preferências guardadas ficam como estão (a chave só não se aplica).
-    session.setPrefs({ ...DEFAULT_PREFS, autoPass: true });
-    expect(connection.sent).toHaveLength(0);
-    expect(session.snapshot().prefs).toEqual(DEFAULT_PREFS);
     await session.play(PASS);
     expect(connection.sent).toEqual([{ type: 'act', id: 'fake-1', action: PASS, options: undefined }]);
   });
 
-  it('com a chave desligada, nada sai; ligar a chave na janela manda um', () => {
-    const { connection, session } = setup({}, { ...DEFAULT_PREFS, autoPass: false });
+  it('passa mesmo com a antiga preferência desligada', () => {
+    const { connection } = setup({}, { ...DEFAULT_PREFS, autoPass: false });
     connection.emitState(stateMessage(passOnlyView(), { epoch: 3 }));
-    expect(connection.sent).toHaveLength(0);
-    session.setPrefs(DEFAULT_PREFS);
     expect(connection.sent).toHaveLength(1);
     expect(connection.sent[0]).toMatchObject({ action: PASS, options: { auto: true } });
+  });
+
+  it('repete o passe perdido após receber o estado da reconexão na mesma época', async () => {
+    const { connection } = setup();
+    connection.acks.push({ ok: false, code: 'DISCONNECTED', message: 'Sem conexão' });
+    const state = stateMessage(passOnlyView(), { epoch: 3 });
+    connection.emitState(state);
+    await flush();
+    expect(connection.sent).toHaveLength(1);
+    connection.emitState(state);
+    expect(connection.sent).toHaveLength(2);
+  });
+
+  it('tenta mais uma vez após o servidor limitar o envio do passe', async () => {
+    const { connection, clock } = setup();
+    const rate = { ok: false, code: 'RATE_LIMITED', message: 'mensagens demais' } as const;
+    connection.acks.push(rate, rate);
+    connection.emitState(stateMessage(passOnlyView(), { epoch: 3 }));
+    await flush();
+    expect(connection.sent).toHaveLength(1);
+    clock.advance(999);
+    expect(connection.sent).toHaveLength(1);
+    clock.advance(1);
+    expect(connection.sent).toHaveLength(2);
+    await flush();
+    clock.advance(2_000);
+    expect(connection.sent).toHaveLength(2);
+  });
+
+  it('cancela a tentativa adiada ao sair da janela', async () => {
+    const { connection, clock } = setup();
+    connection.acks.push({ ok: false, code: 'RATE_LIMITED', message: 'mensagens demais' });
+    connection.emitState(stateMessage(passOnlyView(), { epoch: 3 }));
+    await flush();
+    connection.emitState(stateMessage(viewAt(), { epoch: 4, seq: 2 }));
+    clock.advance(1_000);
+    expect(connection.sent).toHaveLength(1);
   });
 
   it('com resposta possível, nada sai', () => {
