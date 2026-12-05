@@ -1,6 +1,6 @@
 # Portão do Difícil
 
-**Veredito: APROVADO.** (a) 66.0% (limiar 58.0%), (b) 72.5% (limiar 65.0%), p95 264 ms (limiar 300 ms).
+**Veredito: APROVADO.** (a) 64.5% (limiar 58.0%), (b) 72.0% (limiar 65.0%), p95 271 ms (limiar 300 ms).
 
 ## Como foi medido
 
@@ -15,19 +15,19 @@
 
 | Medida | Valor | EP | Limiar | Margem | Passa |
 | --- | --- | --- | --- | --- | --- |
-| (a) hard × greedy: pontuação do hard | 66.0% | 3.3% | ≥ 58.0% | 2.4 EP | sim |
-| (b) greedy × easy: pontuação do greedy | 72.5% | 3.2% | ≥ 65.0% | 2.4 EP | sim |
-| (c) p95 do tempo por decisão do hard | 264 ms |  | ≤ 300 ms |  | sim |
+| (a) hard × greedy: pontuação do hard | 64.5% | 3.4% | ≥ 58.0% | 1.9 EP | sim |
+| (b) greedy × easy: pontuação do greedy | 72.0% | 3.2% | ≥ 65.0% | 2.2 EP | sim |
+| (c) p95 do tempo por decisão do hard | 271 ms |  | ≤ 300 ms |  | sim |
 
-- (a) hard: vitórias/derrotas/sem fim 132/68/0; com a iniciativa 72.0% (100 partidas), sem ela 60.0% (100).
-- (b) greedy: vitórias/derrotas/sem fim 145/55/0; com a iniciativa 74.0% (100 partidas), sem ela 71.0% (100).
+- (a) hard: vitórias/derrotas/sem fim 129/71/0; com a iniciativa 72.0% (100 partidas), sem ela 57.0% (100).
+- (b) greedy: vitórias/derrotas/sem fim 144/56/0; com a iniciativa 75.0% (100 partidas), sem ela 69.0% (100).
 
 ### Tempo por decisão do hard
 
 | Decisões com 2 ou mais ações | Nº | p50 | p95 | Máx |
 | --- | --- | --- | --- | --- |
-| todas as fases | 9289 | 148 ms | 264 ms | 377 ms |
-| só as fases com busca (EQUIP, ATTACK_MAIN) | 7083 | 171 ms | 272 ms | 377 ms |
+| todas as fases | 9512 | 116 ms | 271 ms | 474 ms |
+| só as fases com busca (EQUIP, ATTACK_MAIN) | 7278 | 138 ms | 285 ms | 474 ms |
 
 ## Por que estes valores
 

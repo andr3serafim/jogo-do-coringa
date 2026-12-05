@@ -31,8 +31,7 @@ export function attackPower(p: AttackSide): number {
 }
 
 /**
- * Os Q do limite (4) na Defesa, com ou sem o escudo da Defesa Absoluta (decisoes.md 2026-11-24 (3)): enquanto durar, a carta da
- * frente da Defesa não sai depois dos ataques. O escudo (a imunidade) é o `absoluteDefense`, que acaba sem tirar Q.
+ * Os Q do limite (4) na Defesa, com ou sem o escudo da Defesa Absoluta (`absoluteDefense`), que acaba sem tirar Q.
  */
 export function fullDefense(p: { defenseBuffs: readonly unknown[] }, config: Pick<RulesConfig, 'buffLimit'>): boolean {
   return p.defenseBuffs.length >= config.buffLimit;

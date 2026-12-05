@@ -178,7 +178,8 @@ fileira depois do ataque.
    Defesa dele mais o bônus de quadra, **sem** o multiplicador dos Q. Ele também perde **todos** os K da Guarda (e leva o dano
    mesmo assim); os Q dele **ficam**. Quem refletiu não leva nada, e esse dano conta para a iniciativa dele.
 4. Depois disso o ataque termina como os outros (7.4, passos 5 a 9). A carta da frente do Ataque de quem atacou sai (salvo se a Defesa de
-   quem refletiu estiver vazia), e também a da frente da Defesa de quem refletiu (salvo se ele tiver os 4 Q). Se era um Ataque Absoluto, 1 J sai.
+   quem refletiu estiver vazia), e também a da frente da Defesa de quem refletiu. A frente da Defesa só fica se quem refletiu tiver
+   os 4 Q e a Fileira de Defesa tiver menos de 8 cartas (11.1). Se era um Ataque Absoluto, 1 J sai.
 5. Se quem atacou está no **escudo da Defesa Absoluta**, o Reflect só segura o golpe: ninguém leva dano e nada quebra.
 6. Os Ás que você usou na mesma janela, antes do Reflect, valem.
 
@@ -239,7 +240,7 @@ DEF 40.
 2. Ele perde 10 de vida.
 3. O seu 10 sai do Ataque, mas a Defesa dele **fica** inteira.
 4. Você perde 1 J (fica com 3).
-5. No fim do seu turno, o escudo dele acaba; ele fica com os 4 Q, e a Defesa dele segue sem perder a carta da frente.
+5. No fim do seu turno, o escudo dele acaba. Os 4 Q ficam e seguem protegendo a frente enquanto houver espaço na fileira.
 
 11.3. **Cura passiva (2 K ou mais na Guarda):** cada numérica da **sua Fileira de Defesa** que vai para o cemitério cura você
 **valor × (1 + número de Q)**, até a vida inicial. Conta quando a carta sai:
@@ -257,7 +258,8 @@ A ordem num ataque (a cura conta os K que **sobram**):
 - Com 2 K: um quebra, sobra 1, e o 6 sai **sem curar**.
 - Com 3 K: um quebra, sobram 2, e o 6 cura 6 × 2 = **12**.
 - Contra o Ataque Absoluto: todos os K quebram, e o 6 não cura.
-- Com 4 Q, o 6 não sai depois do ataque (11.1), então não cura.
+- Com 4 Q e espaço na Fileira de Defesa, o 6 fica depois do ataque (11.1). Se a fileira estiver cheia, o 6 sai e cura se
+  sobrarem pelo menos 2 K.
 
 11.4. **Quadra:** 4 ou mais numéricas do **mesmo valor** na **mesma fileira**, seguidas ou não.
 - Somam esse valor uma vez à fileira (quatro 7 valem 28 + 7 = 35). A quinta carta igual não soma de novo.

@@ -8,7 +8,7 @@
 // `/partidas/absolutos`, e o passo n mostra as batidas da jogada n − 1.
 //
 // A Devastação e a Exódia vêm de `fixtures/exodia-devastacao.json`, turtle × turtle (semente `fatia3-0`, config padrão das regras de
-// 2026-10-31): no passo 211 (rodada 43) a sua Devastação derruba a Defesa do Bot, com 8 cartas; no passo 408 (rodada 83) o Bot fecha a
+// 2026-10-31): no passo 211 (rodada 43) a sua Devastação derruba a Defesa do Bot, com 8 cartas; no passo 628 (rodada 127) o Bot fecha a
 // Exódia, e a partida acaba.
 //
 // O Reflect vem de `fixtures/reflect.json`, greedy × turtle (semente `fatia4-220`, config padrão das regras de 2026-10-31): do passo 175
@@ -18,12 +18,9 @@
 // A Ressurreição vem da mesma `exodia-devastacao.json`: do passo 27 para o 28 (rodada 7) a sua, com a quadra de 9 na fileira de destino; do 182 para o 183
 // (rodada 37) a do Bot, sem quadra na mesa.
 //
-// O golpe final (bloco B dos pontos do playtest, ponto 15) vem das duas que acabam pela vida: na `especiais.json`, do passo 178 para o 179
-// (rodada 37), o seu golpe comum derruba o Bot (195 de dano; ele fica com -118, e o placar mostra 0); na `absolutos.json`, do 99 para o 100
-// (rodada 21), o golpe comum do Bot derruba você (184). Na regra 7 (2026-11-24) as fixtures foram continuadas com os mesmos bots a partir
-// do primeiro passo que muda (`packages/sim/scripts/continuar-fixture.ts`): o seu golpe final na `especiais` vai do 168 para o 169
-// (rodada 35; 114 de dano, ele fica com -47), o do Bot na `absolutos` do 97 para o 98 (rodada 21; 170 de dano), e a Exódia do 627 para o
-// 628 (rodada 127).
+// O golpe final (bloco B dos pontos do playtest, ponto 15) vem de duas partidas que acabam pela vida. Na regra 12, a `especiais.json`
+// foi continuada com greedy × greedy após o passo 130, mantendo o seu golpe final do 168 para o 169 (rodada 35, 114 de dano).
+// A `absolutos.json` passou a terminar do passo 89 para o 90 (rodada 19), quando o golpe comum do Bot causa 132 de dano em você.
 import { expect, test, type Page } from '@playwright/test';
 import { failOnConsoleErrors, placar, replayControl, replayCounter } from './helpers.ts';
 import { fixtureText } from './fixtures.ts';
@@ -129,7 +126,7 @@ function finalBlowTests(): void {
 
   test('o golpe final do Bot: DERROTA, o corte vem até o seu retrato, e o toque pula para o seu retrato rachado e a vida 0', async ({ page }) => {
     const guard = failOnConsoleErrors(page);
-    await openAt(page, 21, 97);
+    await openAt(page, 19, 89);
     await replayControl(page, 'Próximo passo').click();
     await expect(page.locator('[data-cena="FINAL_BLOW"]')).toHaveCount(1);
     await expect(page.locator('[data-corte]')).toHaveAttribute('data-alvo', 'voce');
