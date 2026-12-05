@@ -158,6 +158,8 @@ export interface TimelineOptions {
   reducedMotion: boolean;
   /** Há uma decisão do jogador esperando: tudo cabe em `DECISION_CAP_MS`. */
   decisionPending: boolean;
+  /** A janela local só tem Passar. A mesa ao vivo pula o convite para reagir. */
+  skipForcedReaction?: boolean;
   /** Quem vê esta mesa: a especial do outro vira momento (ao vivo e no replay, do lado de quem gravou). Sem ele, nenhum momento. */
   viewer?: PlayerId | null;
   /** Quantos momentos o turno já teve nos `state`s anteriores (`momentsMs`). */
@@ -292,11 +294,14 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
   const catchUp = options.mode === 'catchUp';
 
   // 1. Tipo e duração base. No `catchUp` as cenas viram faixa e tudo anda em velocidade dobrada.
-  const items = events.map((event, index) => {
+  const visibleEvents = !catchUp && options.skipForcedReaction
+    ? events.filter((event) => event.type !== 'ReactionWindowOpened' || event.responder !== options.viewer)
+    : events;
+  const items = visibleEvents.map((event, index) => {
     // A cura ao vivo (decisoes.md 2026-11-23 (9) e (10)): batida própria, sem teto, também com a vida cheia; a folga dela no relógio é
     // `healsMs` (protocolo), e no Roubo o bruto é o `value` do `StealDamage` de quem curou, mais perto antes dela no passo.
     if (!catchUp && event.type === 'Healed') {
-      const steal = event.source === 'STEAL' ? events.slice(0, index).findLast((before) => before.type === 'StealDamage' && before.player === event.player) : undefined;
+      const steal = event.source === 'STEAL' ? visibleEvents.slice(0, index).findLast((before) => before.type === 'StealDamage' && before.player === event.player) : undefined;
       return {
         event,
         kind: 'heal' as Beat['kind'],

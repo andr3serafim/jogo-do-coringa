@@ -90,6 +90,16 @@ export function AbsoluteDefenseIcon({ className }: ArtProps) {
   );
 }
 
+/** A Fortaleza: um muro de pedra com ameias. */
+export function FortressIcon({ className }: ArtProps) {
+  return (
+    <Art name="fortaleza" className={className}>
+      <path d="M3 6h4v3h3V6h4v3h3V6h4v13H3Z" fill="var(--color-papel)" stroke="var(--color-tinta)" strokeWidth="1.5" />
+      <path d="M3 13h18M7 13v6m5-10v4m5 0v6" fill="none" stroke="var(--color-tinta)" strokeWidth="1.5" />
+    </Art>
+  );
+}
+
 /** O Ataque Absoluto armado: a espada de pé com os raios vermelhos dos dois lados. */
 export function AbsoluteAttackIcon({ className }: ArtProps) {
   return (

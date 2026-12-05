@@ -534,8 +534,8 @@ describe('mesa: as marcas de estado só com a figura (bloco A do playtest, ponto
     });
     expect(line(plate('Seu campo', 'Cura passiva'))).toBe('a sua Defesa que cai vira vida');
     expect(line(plate('Campo de Duda', 'Cura passiva'))).toBe('a Defesa dele que cai vira vida');
-    expect(line(plate('Seu campo', 'Defesa Absoluta'))).toBe('imune até o golpe dele');
-    expect(line(plate('Campo de Duda', 'Defesa Absoluta'))).toBe('imune até o seu golpe');
+    expect(line(plate('Seu campo', 'Defesa Absoluta'))).toBe('Imune a tudo, exceto Ataque Absoluto');
+    expect(line(plate('Campo de Duda', 'Defesa Absoluta'))).toBe('Imune a tudo, exceto Ataque Absoluto');
     first.unmount();
     mount({ ...DRAFT, self: { ...DRAFT.self, attackBuffs: ['J', 'J', 'J', 'J'] }, opponent: { ...DRAFT.opponent, attackBuffs: ['J', 'J', 'J', 'J'] } });
     expect(line(plate('Seu campo', 'Ataque Absoluto armado'))).toBe('o seu próximo ataque quebra todos os K');
@@ -548,8 +548,8 @@ describe('mesa: as marcas de estado só com a figura (bloco A do playtest, ponto
       self: { ...DRAFT.self, absoluteDefense: true, attackBuffs: ['J', 'J', 'J', 'J'] },
       opponent: { ...DRAFT.opponent, absoluteDefense: true, attackBuffs: ['J', 'J', 'J', 'J'] },
     });
-    expect(line(plate('Seu campo', 'Defesa Absoluta'))).toBe('o Ataque Absoluto dele fura a imunidade');
-    expect(line(plate('Campo de Duda', 'Defesa Absoluta'))).toBe('o seu Ataque Absoluto fura a imunidade');
+    expect(line(plate('Seu campo', 'Defesa Absoluta'))).toBe('Imune a tudo, exceto Ataque Absoluto');
+    expect(line(plate('Campo de Duda', 'Defesa Absoluta'))).toBe('Imune a tudo, exceto Ataque Absoluto');
   });
 
   it('a Cura passiva com 2 K e contra o Ataque Absoluto armado do outro (decisoes.md 2026-11-06 (1))', () => {
@@ -772,14 +772,22 @@ describe('mesa: o placar de luta (sub-projeto 6 §3)', () => {
     expect(css).not.toMatch(/\[data-muralha\]/);
   });
 
-  it('a Fortaleza: os 4 Q depois do escudo são o nível 4, com o muro de pedra parado e o nome para o leitor de tela', () => {
-    const { container } = mount({ ...DRAFT, self: { ...DRAFT.self, defenseBuffs: ['Q', 'Q', 'Q', 'Q'], absoluteDefense: false } });
+  it('a Fortaleza com a fileira cheia tem um medalhão que explica a exceção ao toque', async () => {
+    const user = userEvent.setup();
+    const { container } = mount({
+      ...DRAFT,
+      self: { ...DRAFT.self, defenseRow: [2, 3, 4, 5, 6, 7, 8, 9], defenseBuffs: ['Q', 'Q', 'Q', 'Q'], absoluteDefense: false },
+    });
     const zone = container.querySelector('[data-campo="p1"] [data-poder="Q"]')!;
     expect(zone).toHaveAttribute('data-nivel', '4');
     expect(zone.querySelector('[data-poder-camada="Q4"] [data-fortaleza]')).not.toBeNull();
     // Parado: sem a respiração da muralha.
     expect(zone.querySelector('[data-muralha-zona]')).toBeNull();
-    expect(zone).toHaveTextContent('Fortaleza: a Defesa não perde a carta da frente, salvo com a fileira cheia');
+    const text = 'Após um ataque, a Defesa mantém a carta da frente, salvo com a fileira cheia';
+    const mark = screen.getByRole('button', { name: `Fortaleza: ${text}` });
+    await user.click(mark);
+    expect(mark).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(text)).toBeInTheDocument();
   });
 
   it('a aura da iniciativa no retrato de quem a segura há 5 rodadas seguidas, com o selo e o texto do leitor de tela (bloco C, ponto 11)', () => {

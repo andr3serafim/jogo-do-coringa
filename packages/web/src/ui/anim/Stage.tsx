@@ -80,10 +80,11 @@ export interface StageProps {
    * (decisoes.md 2026-11-03 (5), A9a). O treino não precisa (o Bot espera), e o replay não passa.
    */
   online?: boolean;
+  skipForcedReaction?: boolean;
   children: ReactNode;
 }
 
-export function Stage({ snapshot, reducedMotion, onSettled, online = false, children }: StageProps) {
+export function Stage({ snapshot, reducedMotion, onSettled, online = false, skipForcedReaction = false, children }: StageProps) {
   const { state, room } = snapshot;
   // A decisão do jogador espera se há jogada legal para ele neste `state` (spec §4.1: tudo cabe em ~1 s).
   const names = useMemo(() => roomNames(state?.view.me ?? 'p1', room?.seats ?? []), [state, room]);
@@ -109,6 +110,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, chil
     {
       reducedMotion,
       decisionPending: snapshot.legal.length > 0,
+      skipForcedReaction,
       bannerReadMs: readBanner,
       draftShown,
       holdOwnMoments: online,

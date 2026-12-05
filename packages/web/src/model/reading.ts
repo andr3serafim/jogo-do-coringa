@@ -11,10 +11,10 @@ export function readingMs(text: string): number {
 }
 
 /** O piso e o teto da faixa de transição ("Sua vez", "Rodada 7 · Ataque"): texto curto, lido de relance. */
-export const BANNER_READ_MIN_MS = 1_000;
-export const BANNER_READ_MAX_MS = 2_000;
+export const BANNER_READ_MIN_MS = 3_000;
+export const BANNER_READ_MAX_MS = 6_000;
 
-/** Quanto a faixa fica no ar, no mínimo (U1): 600 ms mais 30 ms por caractere, entre 1 s e 2 s. */
+/** Quanto a faixa fica no ar, no mínimo (U1): 2,4 s mais 30 ms por caractere, entre 3 s e 6 s. */
 export function bannerReadMs(text: string): number {
-  return Math.min(BANNER_READ_MAX_MS, Math.max(BANNER_READ_MIN_MS, 600 + 30 * text.length));
+  return Math.min(BANNER_READ_MAX_MS, Math.max(BANNER_READ_MIN_MS, 2_400 + 30 * text.length));
 }
