@@ -122,16 +122,16 @@ describe('as placas de estado no caso de borda (decisoes.md 2026-11-04 (1)): a l
   it('a Defesa Absoluta: só o Ataque Absoluto do outro fura, e o Reflect de quem a tem vem antes', () => {
     const pierced = scenarioAt({ self: { absoluteDefense: true, defenseRow: [8] }, opponent: { attackRow: [10], attackBuffs: ['J', 'J', 'J', 'J'] } }).view;
     expect(previewAttack(pierced, 'opponent').outcome).toBe('DAMAGE');
-    expect(plateLine('defesa', true, pierced)).toBe('o Ataque Absoluto dele fura a imunidade');
+    expect(plateLine('defesa', true, pierced)).toBe('Imune a tudo, exceto Ataque Absoluto');
     const mine = scenarioAt({ self: { attackRow: [10], attackBuffs: ['J', 'J', 'J', 'J'] }, opponent: { absoluteDefense: true } }).view;
     expect(previewAttack(mine, 'self').outcome).toBe('DAMAGE');
-    expect(plateLine('defesa', false, mine)).toBe('o seu Ataque Absoluto fura a imunidade');
+    expect(plateLine('defesa', false, mine)).toBe('Imune a tudo, exceto Ataque Absoluto');
     const reflected = scenarioAt({ self: { absoluteDefense: true, reflect: true }, opponent: { attackRow: [10], attackBuffs: ['J', 'J', 'J', 'J'] } }).view;
     expect(previewAttack(reflected, 'opponent').outcome).toBe('REFLECTED');
-    expect(plateLine('defesa', true, reflected)).toBe('imune até o golpe dele');
+    expect(plateLine('defesa', true, reflected)).toBe('Imune a tudo, exceto Ataque Absoluto');
     const calm = scenarioAt({ self: { absoluteDefense: true }, opponent: { attackRow: [10], attackBuffs: ['J'] } }).view;
     expect(previewAttack(calm, 'opponent').outcome).toBe('ABSOLUTE_DEFENSE');
-    expect(plateLine('defesa', true, calm)).toBe('imune até o golpe dele');
+    expect(plateLine('defesa', true, calm)).toBe('Imune a tudo, exceto Ataque Absoluto');
   });
 
   it('o Ataque Absoluto armado: contra o Reflect do alvo, os K ficam', () => {

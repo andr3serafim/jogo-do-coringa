@@ -423,13 +423,17 @@ export function healRibbon(event: Extract<GameEvent, { type: 'Healed' }>, view: 
 }
 
 /** As placas de estado do Coringa (bloco A dos pontos do playtest, ponto 6) e a zona do Reflect. */
-export type PlateKind = 'cura' | 'res' | 'defesa' | 'ataque' | 'reflect';
+export type PlateKind = 'cura' | 'res' | 'defesa' | 'fortaleza' | 'ataque' | 'reflect';
+
+const ABSOLUTE_DEFENSE_LINE = 'Imune a tudo, exceto Ataque Absoluto';
+const FORTRESS_LINE = 'Após um ataque, a Defesa mantém a carta da frente, salvo com a fileira cheia';
 
 /** O que cada marca faz, numa linha: no seu campo e no do oponente. */
 const PLATE_LINE: Record<PlateKind, readonly [self: string, opponent: string]> = {
   cura: ['a sua Defesa que cai vira vida', 'a Defesa dele que cai vira vida'],
   res: ['traz 1 numérica do cemitério', 'traz 1 numérica do cemitério'],
-  defesa: ['imune até o golpe dele', 'imune até o seu golpe'],
+  defesa: [ABSOLUTE_DEFENSE_LINE, ABSOLUTE_DEFENSE_LINE],
+  fortaleza: [FORTRESS_LINE, FORTRESS_LINE],
   ataque: ['o seu próximo ataque quebra todos os K', 'o próximo ataque dele quebra todos os K'],
   reflect: ['o próximo golpe volta para ele', 'o seu próximo golpe volta para você'],
 };
@@ -437,7 +441,6 @@ const PLATE_LINE: Record<PlateKind, readonly [self: string, opponent: string]> =
 /** A linha do caso de borda, em que o golpe que a marca promete não é o que o motor dá (decisoes.md 2026-11-04 (1) e 2026-11-06 (1)). */
 const PLATE_EDGE: Partial<Record<PlateKind, readonly [self: string, opponent: string]>> = {
   cura: ['o Ataque Absoluto dele quebra os K antes da cura', 'o seu Ataque Absoluto quebra os K antes da cura'],
-  defesa: ['o Ataque Absoluto dele fura a imunidade', 'o seu Ataque Absoluto fura a imunidade'],
   ataque: ['o Reflect dele segura o seu golpe', 'o seu Reflect segura o golpe dele'],
   reflect: ['segura o próximo golpe dele, sem devolver', 'segura o seu próximo golpe, sem devolver'],
 };
@@ -450,7 +453,6 @@ function plateEdge(kind: PlateKind, owner: PlateSide, other: PlateSide, view: Pl
     // O Reflect vem antes da Defesa Absoluta, e só o Ataque Absoluto fura a imunidade. Ele também quebra a Guarda inteira antes de a
     // Defesa cair, e a cura conta os K que sobram (`resolveAttack`).
     case 'cura':
-    case 'defesa':
       return !owner.reflect && absoluteAttackArmed(other, view.config);
     case 'ataque':
       return Boolean(other.reflect);
@@ -628,9 +630,6 @@ export interface OutcomeNames {
   opponent: string;
 }
 
-/** O nome da Fortaleza para o leitor de tela, na zona dos Q (os 4 Q depois do escudo; decisoes.md 2026-11-24 (10) e (11); com a fileira cheia, a frente volta a sair, decisão do autor em 2026-12-04). */
-export const FORTRESS_TEXT = 'Fortaleza: a Defesa não perde a carta da frente, salvo com a fileira cheia';
-
 /** A dica do cadeado da carta que fica (regra 8, decisoes.md 2026-11-30 (3)): só o motivo. */
 export const KEPT_TEXT = { EMPTY_DEFENSE: 'Defesa vazia: a carta fica.', NO_ATTACK: 'Sem ataque: a carta fica.' } as const;
 export const END_EYEBROW = 'Fim da partida';
@@ -731,7 +730,6 @@ export function rematchStatusText(opponent: string, mine: boolean, theirs: boole
 
 export const MENU_LABEL = 'Menu da partida';
 export const COPY_LINK_LABEL = 'Copiar link da sala';
-export const AUTO_PASS_LABEL = 'Passar sozinho quando não tenho resposta';
 export const REDUCE_MOTION_LABEL = 'Reduzir animações';
 export const REDUCE_MOTION_SYSTEM_HINT = 'Ligada porque o seu sistema pede menos movimento.';
 export const SOUND_LABEL = 'Som';

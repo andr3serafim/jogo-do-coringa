@@ -415,27 +415,29 @@ async function playUntilPassOnlyWindow(room: localRoomModule.LocalRoom, advance:
   throw new Error('a partida não abriu uma janela de reação em que só há PASS');
 }
 
-describe('/treino: o que o §2.6 exclui (passe automático e envio antecipado do Equipar)', () => {
-  it('numa janela de reação em que só há PASS, nenhum PASS sai sozinho: o jogador passa à mão', async () => {
-    const { advance, user } = fakeClock();
+describe('/treino: passe automático e Equipar manual', () => {
+  it('mostra o ataque do Bot e passa sozinho quando PASS é a única resposta, mesmo com a antiga preferência desligada', async () => {
+    const { advance } = fakeClock();
     const { rooms, load } = capture();
-    // A chave ligada (padrão) não muda nada: no treino o passe automático não se aplica.
-    render(<Training store={memoryStore()} load={load} />);
+    const store = memoryStore();
+    savePrefs(store, { ...DEFAULT_PREFS, autoPass: false });
+    render(<Training store={store} load={load} />);
     await settle();
     const room = rooms[0]!;
     await playUntilPassOnlyWindow(room, advance);
 
     const seq = room.state!.seq;
-    advance(10_000);
+    expect(room.state!.events.some((event) => event.type === 'AttackDeclared')).toBe(true);
+    expect(screen.getByText('Sem resposta possível; passando')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Passar' })).not.toBeInTheDocument();
+    advance(10);
     expect(room.state!.seq).toBe(seq);
-    expect(room.state!.view.phase).toMatchObject({ kind: 'REACTION', responder: 'p1' });
-    expect(screen.queryByText('Sem resposta possível; passando')).not.toBeInTheDocument();
-
-    await user.click(within(screen.getByRole('region', { name: 'Ações' })).getByRole('button', { name: 'Passar' }));
+    advance(10_000);
     expect(room.state!.seq).toBeGreaterThan(seq);
+    expect(screen.queryByText('Sem resposta possível; passando')).not.toBeInTheDocument();
   });
 
-  it('o menu do treino não tem a chave "Passar sozinho"; a de movimento reduzido continua', async () => {
+  it('o menu do treino oferece a chave de movimento reduzido', async () => {
     const { user } = fakeClock();
     render(<Training store={memoryStore()} load={capture().load} />);
     await settle();
@@ -445,7 +447,7 @@ describe('/treino: o que o §2.6 exclui (passe automático e envio antecipado do
     expect(menu.getByRole('switch', { name: 'Reduzir animações' })).toBeInTheDocument();
   });
 
-  it.each([true, false])('trocar "Reduzir animações" no treino não mexe no passe automático guardado (%s)', async (autoPass) => {
+  it.each([true, false])('trocar "Reduzir animações" no treino preserva o valor antigo do passe (%s)', async (autoPass) => {
     const { user } = fakeClock();
     const store = memoryStore();
     store.set('coringa:prefs', JSON.stringify({ autoPass, reduceMotion: false }));

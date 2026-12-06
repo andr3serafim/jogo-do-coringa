@@ -28,6 +28,7 @@ import { noPlayReason, stealPreview, type SpecialCard } from '@coringa/engine';
 import { DEFAULT_LOOK, type Deadline, type PlayerAction, type StateMessage } from '@coringa/protocol';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { navigate } from '../../app/router.ts';
+import { isPassOnlyReaction } from '../../model/automation.ts';
 import { cardBalloonText } from '../../model/blocked-copy.ts';
 import { isRowZone, LOOK_ROOM_FIXED, noPlaysText, stealEffectText } from '../../model/copy.ts';
 import { playDropZones, resolvePlayDrop, type DropKey } from '../../model/drag.ts';
@@ -111,14 +112,15 @@ export function PlayTable(props: PlayTableProps) {
   const table = useTableLooks(looksMode(props), snapshot.prefs.look ?? DEFAULT_LOOK, snapshot.room?.seats, view?.me, view?.opponent.id);
   // Sem `state` ainda não há o que desenhar.
   if (snapshot.state === null) return null;
+  const forcedReaction = !props.tutorial && isPassOnlyReaction(snapshot.state.view, snapshot.legal);
   return (
     // A aparência das cartas: no treino, a sua no seu lado e no que é seu (a mão, o Equipar, o cemitério), e a do bot no lado dele (fatia
     // 2); online, a de cada assento (fatia 3); o tutorial fica em cordel. Um provedor só, em volta do palco inteiro: o momento da especial
     // e as cópias das cenas ficam no `LookZone` de quem a cena fala.
     <LooksProvider look={table?.mine ?? DEFAULT_LOOK} owners={table?.owners}>
       {/* Online (sem `training`, que o tutorial também passa), a sua especial espera o momento que o oponente vê (decisoes.md 2026-11-03 (5), A9a). */}
-      <Stage snapshot={snapshot} reducedMotion={reducedMotion} online={props.training === undefined}>
-        <PlayTableView {...props} snapshot={snapshot} state={snapshot.state} looks={table?.recorded} />
+      <Stage snapshot={snapshot} reducedMotion={reducedMotion} online={props.training === undefined} skipForcedReaction={forcedReaction}>
+        <PlayTableView {...props} snapshot={snapshot} state={snapshot.state} forcedReaction={forcedReaction} looks={table?.recorded} />
       </Stage>
     </LooksProvider>
   );
@@ -163,6 +165,7 @@ function handButton(id: string | null): HTMLElement | null {
 interface ViewProps extends PlayTableProps {
   snapshot: SessionSnapshot;
   state: StateMessage;
+  forcedReaction: boolean;
   /** As aparências que a partida guardada leva (só o treino fora do tutorial). */
   looks: PastLooks | undefined;
 }
@@ -171,6 +174,7 @@ function PlayTableView({
   session,
   snapshot,
   state,
+  forcedReaction,
   store,
   inviteLink,
   loadVersion,
@@ -202,7 +206,7 @@ function PlayTableView({
 
   // A barra existe nas fases de jogada; o Equipar e a escolha da ordem têm painéis próprios.
   const barPhase = phase === 'ATTACK_MAIN' || phase === 'REACTION';
-  const acting = barPhase && legal.length > 0;
+  const acting = barPhase && legal.length > 0 && !forcedReaction;
   const equipping = phase === 'EQUIP' && snapshot.equipConfirmed === 'none' && legal.some((a) => a.type === 'EQUIP');
   const ordering = phase === 'ORDER_CHOICE' && legal.some((a) => a.type === 'CHOOSE_ORDER');
   // A janela da Ressurreição (ponto 16): é a sua quando a lista legal tem o passe (guardar) e a Ressurreição.
@@ -351,7 +355,7 @@ function PlayTableView({
     if (locked) return;
     setExplained(explainedCard?.id === id ? null : { epoch: state.epoch, cardId: id });
   };
-  const explaining = !acting && !passed && phase !== 'GAME_OVER';
+  const explaining = !acting && !passed && !forcedReaction && phase !== 'GAME_OVER';
 
   const selectCard = (id: string) => {
     if (locked || passed) return;
@@ -648,8 +652,6 @@ function PlayTableView({
         inviteLink={inviteLink}
         loadVersion={loadVersion}
         onExit={onExit}
-        // No treino o passe automático não se aplica (spec §2.6): a sessão não o manda, e o menu não oferece a chave.
-        showAutoPass={training === undefined}
         trainingLevel={training}
         tutorial={tutorial}
         look={

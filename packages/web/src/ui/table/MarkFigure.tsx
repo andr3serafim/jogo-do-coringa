@@ -5,11 +5,12 @@
 // contorno de tinta e sombra dura) abre ao passar o mouse e ao focar pelo teclado, e vira balão ao clicar ou tocar (`useMarkTip`,
 // `ui/tip/TipCard.tsx`); uma por vez (`mark-tip.ts`). Fica escondida do leitor de tela: o nome do botão já diz tudo.
 import { useRef, type ReactNode } from 'react';
+import type { PlateKind } from '../../model/copy.ts';
 import { useAnim } from '../anim/context.ts';
 import { TipCard } from '../tip/TipCard.tsx';
 import { useMarkTip } from './useMarkTip.ts';
 
-export type MarkKind = 'cura' | 'res' | 'defesa' | 'ataque' | 'reflect';
+export type MarkKind = PlateKind;
 
 /**
  * O disco do medalhão, na cor da marca: as fortes (os Absolutos) no ouro. Do tamanho do disco de ouro do ataque de quem lidera
@@ -20,6 +21,7 @@ const DISK: Record<MarkKind, string> = {
   cura: 'marca-cura',
   res: 'bg-tinta',
   defesa: 'bg-ouro',
+  fortaleza: 'bg-tinta',
   ataque: 'bg-ouro',
   reflect: 'bg-tinta',
 };

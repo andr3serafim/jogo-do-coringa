@@ -1605,7 +1605,7 @@ describe('sobreposições sem pisca-pisca (spec §10.4: somando tudo o que estiv
     const trace = watchMany([() => banner(m.container) !== null]);
     emit(m, THEIRS, [TURN, BANNER, TURN, { type: 'RoundStarted', round: 8, kind: 'ATTACK' }]);
     trace.sample();
-    trace.run(3_000);
+    trace.run(4_500);
     // A última faixa começa aos 1200 ms e fica o tempo de leitura dela (U1), além do fim das batidas (1600 ms).
     expect(trace.flips[0]).toEqual([0, 1_200 + bannerReadMs('Rodada 8 · Ataque')]);
     expect(strip(m.container)).toBe(first);
@@ -1655,7 +1655,7 @@ describe('sobreposições sem pisca-pisca (spec §10.4: somando tudo o que estiv
     trace.sample();
     trace.run(200);
     emit(m, THEIRS, [TURN]);
-    trace.run(1_500);
+    trace.run(3_500);
     // A faixa do segundo `state` fica o tempo de leitura dela (U1).
     expect(trace.flips[0]).toEqual([0, 200 + bannerReadMs('Vez de Duda')]);
     expect(strip(m.container)).toBe(first);
@@ -1669,10 +1669,16 @@ describe('sobreposições sem pisca-pisca (spec §10.4: somando tudo o que estiv
     expect(busy(m.container)).toBe(false);
     expect(within(bar()).getByRole('button', { name: ATTACK_BUTTON })).toBeEnabled();
     expect(banner(m.container)).toHaveTextContent('Sua vez');
-    advance(bannerReadMs('Sua vez') - 450 - 50);
+    advance(2_500);
     expect(banner(m.container)).not.toBeNull();
     advance(100);
     expect(banner(m.container)).toBeNull();
+  });
+
+  it('a leitura cresce com o texto e fica entre 3 e 6 segundos', () => {
+    expect(bannerReadMs('Sua vez')).toBe(3_000);
+    expect(bannerReadMs('x'.repeat(40))).toBe(3_600);
+    expect(bannerReadMs('x'.repeat(200))).toBe(6_000);
   });
 
   it('o pulo tira a faixa que ainda estava no tempo de leitura', async () => {
@@ -2189,11 +2195,20 @@ describe('CardsDealt e Reflect (spec §4.2)', () => {
     const shielded: ViewSpec = { ...THEIRS, self: { ...THEIRS.self, defenseBuffs: ['Q', 'Q', 'Q', 'Q'], absoluteDefense: true } };
     const m = mount(shielded);
     const zone = () => m.container.querySelector('[data-campo="p1"] [data-poder="Q"]')!;
+    const mark = () => screen.queryByRole('button', { name: /^Fortaleza:/ });
     expect(zone()).toHaveAttribute('data-nivel', '3');
+    expect(screen.getByRole('button', { name: /^Defesa Absoluta:/ })).toBeInTheDocument();
+    expect(mark()).toBeInTheDocument();
     emit(m, { ...shielded, self: { ...shielded.self, absoluteDefense: false } }, [TURN, { type: 'AbsoluteDefenseEnded', player: 'p1' }]);
     expect(zone()).toHaveAttribute('data-nivel', '3');
+    expect(mark()).toBeInTheDocument();
     advance(5_000);
     expect(zone()).toHaveAttribute('data-nivel', '4');
+    expect(mark()).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Defesa Absoluta:/ })).not.toBeInTheDocument();
+
+    emit(m, { ...shielded, self: { ...shielded.self, defenseBuffs: ['Q', 'Q', 'Q'], absoluteDefense: false } }, []);
+    expect(mark()).not.toBeInTheDocument();
   });
 
   it('o total da fileira espera a batida do dano para cair', () => {

@@ -1,9 +1,8 @@
 // Opções (`/opcoes`; spec 2026-11-18-menus-folheto-design.md §2): a aparência das cartas e as preferências que o jogo guarda — o som, o
-// movimento reduzido e o passe automático, as mesmas chaves do menu da partida, no mesmo `coringa:prefs`. Gravar nunca apaga as outras.
+// movimento reduzido, as mesmas chaves do menu da partida, no mesmo `coringa:prefs`. Gravar nunca apaga as outras.
 import { DEFAULT_LOOK, type Look } from '@coringa/protocol';
 import { useState } from 'react';
 import {
-  AUTO_PASS_LABEL,
   LOOK_ONLINE_NOTE,
   LOOK_PANEL_LABEL,
   OPTIONS_LABEL,
@@ -86,7 +85,6 @@ export function Options({ store }: { store: KeyValueStore }) {
             setPrefs((current) => ({ ...current, reduceMotion: on }));
           }}
         />
-        <MenuSwitch label={AUTO_PASS_LABEL} checked={prefs.autoPass} onChange={(on) => save({ autoPass: on })} />
       </MenuPanel>
     </MenuScreen>
   );

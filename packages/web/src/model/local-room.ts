@@ -207,7 +207,7 @@ export class LocalRoom implements RoomConnection {
       return;
     }
     this.#cancelBot();
-    this.#cancelAutoEquip();
+    this.#cancelAutomaticMove();
     const { game, botSeed } = this.#newGame();
     this.#game = game;
     this.#botSeed = botSeed;
@@ -220,18 +220,21 @@ export class LocalRoom implements RoomConnection {
     if (this.#closed) return;
     this.#closed = true;
     this.#cancelBot();
-    this.#cancelAutoEquip();
+    this.#cancelAutomaticMove();
     if (this.#connected) this.#emit({ type: 'closed', code: 1000, final: true });
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- a assinatura é a da RoomConnection
-  act(action: PlayerAction, _options?: { auto?: boolean }): Promise<AckMessage> {
+  act(action: PlayerAction, options?: { auto?: boolean }): Promise<AckMessage> {
     const id = this.#nextId();
     const early = this.#earlyAck(id);
     if (early) return Promise.resolve(early);
     const result = applyAction(this.#game, LOCAL_ME, action);
     if (!result.ok) {
       return Promise.resolve({ t: 'ack', id, ok: false, code: result.error.code, message: result.error.message });
+    }
+    if (action.type === 'PASS' && options?.auto && this.#game.phase.kind === 'REACTION') {
+      this.#holdAutoPass(action);
+      return Promise.resolve({ t: 'ack', id, ok: true });
     }
     // Quem joga já não está vendo a cena de antes (ela acabou ou foi pulada): o bot não a espera mais, só a desta jogada.
     this.#sceneUntil = 0;
@@ -314,7 +317,10 @@ export class LocalRoom implements RoomConnection {
     const keyBefore = phaseKey(this.#game);
     this.#game = next;
     this.#seq += 1;
-    if (phaseKey(next) !== keyBefore) this.#epoch += 1;
+    if (phaseKey(next) !== keyBefore) {
+      this.#epoch += 1;
+      this.#cancelAutomaticMove();
+    }
     const seq = this.#seq;
     // A folga de cena, como o prazo do servidor (spec do servidor §6.2): duas cenas seguidas somam. Desde o bloco A dos pontos do playtest,
     // o momento da especial do Bot também: o jogador o vê inteiro antes de o Bot jogar de novo. O momento das jogadas do jogador não entra
@@ -326,7 +332,6 @@ export class LocalRoom implements RoomConnection {
     this.#publishState(events);
     if (next.phase.kind === 'GAME_OVER') {
       this.#cancelBot();
-      this.#cancelAutoEquip();
       const result = next.phase.result;
       this.#score[result.winner as 'p1' | 'p2'] += 1;
       this.#outcome = { gameNo: this.#gameNo, result, cause, durationMs: this.#options.now() - this.#startedAt };
@@ -358,10 +363,23 @@ export class LocalRoom implements RoomConnection {
     }, scene + this.#think);
   }
 
-  #cancelAutoEquip(): void {
+  #cancelAutomaticMove(): void {
     if (this.#autoTimer === null) return;
     this.#options.clearTimer(this.#autoTimer);
     this.#autoTimer = null;
+  }
+
+  /** Segura o passe até o jogador ver a jogada do Bot que abriu a reação. */
+  #holdAutoPass(action: Extract<PlayerAction, { type: 'PASS' }>): void {
+    if (this.#autoTimer !== null) return;
+    const epoch = this.#epoch;
+    const delay = Math.max(this.#think, this.#sceneUntil - this.#options.now(), this.#tailUntil - this.#options.now());
+    this.#autoTimer = this.#options.setTimer(() => {
+      this.#autoTimer = null;
+      if (this.#closed || this.#epoch !== epoch) return;
+      const result = applyAction(this.#game, LOCAL_ME, action);
+      if (result.ok) this.#commit({ player: LOCAL_ME, action }, result.state, result.events);
+    }, delay);
   }
 
   /** O jogador está no Equipar sem numéricas e ainda não confirmou. */

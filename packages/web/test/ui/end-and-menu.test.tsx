@@ -595,8 +595,8 @@ describe('na sala (RoomGate): Nova sala, link e versão', () => {
     const { user } = realRoom();
     await user.click(within(endDialog('Você venceu')).getByRole('button', { name: 'Ver a mesa' }));
     await user.click(menuButton());
-    await user.click(within(menuDialog()).getByRole('switch', { name: 'Passar sozinho quando não tenho resposta' }));
-    expect(JSON.parse(window.localStorage.getItem('coringa:prefs')!)).toEqual({ autoPass: false, reduceMotion: false, sound: true });
+    await user.click(within(menuDialog()).getByRole('switch', { name: 'Reduzir animações' }));
+    expect(JSON.parse(window.localStorage.getItem('coringa:prefs')!)).toEqual({ autoPass: true, reduceMotion: true, sound: true });
   });
 });
 
@@ -739,28 +739,15 @@ describe('menu da partida', () => {
   });
 
   describe('as chaves gravam as preferências', () => {
-    const autoPass = () => within(menuDialog()).getByRole('switch', { name: 'Passar sozinho quando não tenho resposta' });
     const reduce = () => within(menuDialog()).getByRole('switch', { name: 'Reduzir animações' });
 
-    it('"Passar sozinho" vem ligada; desligar grava autoPass: false na sessão e no armazenamento', async () => {
-      const m = mount({ status: 'PLAYING' });
-      await m.user.click(menuButton());
-      expect(autoPass()).toBeChecked();
-      await m.user.click(autoPass());
-      expect(autoPass()).not.toBeChecked();
-      expect(m.session.snapshot().prefs).toEqual({ autoPass: false, reduceMotion: false, sound: true });
-      expect(loadPrefs(m.store)).toEqual({ autoPass: false, reduceMotion: false, sound: true });
-    });
-
-    it('ligar de novo grava autoPass: true', async () => {
+    it('o menu online não oferece a antiga chave de passe automático', async () => {
       const m = mount({ status: 'PLAYING', prefs: { autoPass: false } });
       await m.user.click(menuButton());
-      expect(autoPass()).not.toBeChecked();
-      await m.user.click(autoPass());
-      expect(loadPrefs(m.store).autoPass).toBe(true);
+      expect(within(menuDialog()).queryByRole('switch', { name: /Passar sozinho/ })).not.toBeInTheDocument();
     });
 
-    it('"Reduzir animações" grava reduceMotion e mantém o passe automático', async () => {
+    it('"Reduzir animações" grava reduceMotion', async () => {
       const m = mount({ status: 'PLAYING' });
       await m.user.click(menuButton());
       expect(reduce()).not.toBeChecked();
@@ -809,14 +796,14 @@ describe('menu da partida', () => {
     it('sem armazenamento (treino sem store), a preferência vale só na sessão', async () => {
       const m = mount({ status: 'PLAYING', props: { store: undefined } });
       await m.user.click(menuButton());
-      await m.user.click(autoPass());
-      expect(m.session.snapshot().prefs.autoPass).toBe(false);
+      await m.user.click(reduce());
+      expect(m.session.snapshot().prefs.reduceMotion).toBe(true);
     });
 
     it('as chaves têm alvo de toque de 44 px', async () => {
       const m = mount({ status: 'PLAYING' });
       await m.user.click(menuButton());
-      expect(autoPass().closest('label')!.className).toContain('min-h-11');
+      expect(reduce().closest('label')!.className).toContain('min-h-11');
     });
   });
 

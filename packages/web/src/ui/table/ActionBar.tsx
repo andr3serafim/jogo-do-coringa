@@ -346,7 +346,7 @@ function Status({ view, names, acting, card, play, cardPlays, passed, visibleSta
   let text: string | null = null;
   if (!acting) {
     if (view.phase.kind === 'ATTACK_MAIN') text = waitingText(names.opponent);
-    else if (view.phase.kind === 'REACTION') text = reactingText(names.opponent);
+    else if (view.phase.kind === 'REACTION' && view.phase.responder !== view.me) text = reactingText(names.opponent);
   } else if (card === null) {
     // Sem "Toque numa carta da mão…" (decisoes.md 2026-11-26 (7), ponto 3): a carta que joga já se mostra (o fio de ouro, a respiração).
     return null;

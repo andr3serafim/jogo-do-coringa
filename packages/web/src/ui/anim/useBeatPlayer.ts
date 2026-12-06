@@ -221,6 +221,7 @@ export interface BeatPlayerOptions {
   reducedMotion: boolean;
   /** Há uma decisão do jogador esperando (spec §4.1): tudo cabe em 1 s. */
   decisionPending: boolean;
+  skipForcedReaction?: boolean;
   /** O tempo de leitura da faixa de uma batida, em ms (U1): ela fica no ar ao menos isso, contado de quando a batida começa. */
   bannerReadMs?: (beat: Beat) => number;
   /** O rascunho do Equipar estava à vista antes deste `state` (você confirmou nesta página): as suas cartas só assentam, sem cair. */
@@ -235,7 +236,7 @@ const NO_READING = (): number => 0;
 
 export function useBeatPlayer(
   state: StateMessage | null,
-  { reducedMotion, decisionPending, bannerReadMs = NO_READING, draftShown = false, holdOwnMoments = false, teachHeal = false }: BeatPlayerOptions,
+  { reducedMotion, decisionPending, skipForcedReaction = false, bannerReadMs = NO_READING, draftShown = false, holdOwnMoments = false, teachHeal = false }: BeatPlayerOptions,
   onSettled?: () => void,
 ): BeatPlayer {
   // O `state` com que a mesa abre (recarregar a página, entrar na partida) já está feito: não há de onde animar. A exceção é o primeiro
@@ -244,7 +245,7 @@ export function useBeatPlayer(
     makeMachine(
       state,
       opensWithCut(state)
-        ? { mode: 'live', reducedMotion, decisionPending, viewer: state.view.me, momentsBefore: 0, holdOwnMoments, ownMomentsBefore: 0, teachHeal }
+        ? { mode: 'live', reducedMotion, decisionPending, skipForcedReaction, viewer: state.view.me, momentsBefore: 0, holdOwnMoments, ownMomentsBefore: 0, teachHeal }
         : null,
       draftShown,
     ),
@@ -261,6 +262,7 @@ export function useBeatPlayer(
         mode,
         reducedMotion,
         decisionPending,
+        skipForcedReaction,
         viewer: state?.view.me ?? null,
         momentsBefore: machine.moments,
         holdOwnMoments,

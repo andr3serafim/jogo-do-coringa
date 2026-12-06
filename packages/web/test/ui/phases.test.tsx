@@ -819,12 +819,18 @@ describe('janela de reação (spec §3.7)', () => {
     expect(handList().queryAllByRole('button')).toHaveLength(0);
   });
 
-  it('com a chave desligada, o jogador clica em Passar', async () => {
-    const m = mount({ ...REACTION, self: { ...DRAFT.self, hand: ['K', 'Q'] } }, { state: withClock, prefs: { autoPass: false } });
-    expect(m.connection.sent).toHaveLength(0);
-    expect(inBar().queryByText('Sem resposta possível; passando')).not.toBeInTheDocument();
-    await m.user.click(inBar().getByRole('button', { name: 'Passar' }));
-    expect(sentAction(m)).toEqual({ type: 'PASS' });
+  it('com a antiga preferência desligada, passa sem convidar a reagir', () => {
+    const m = mount(DRAFT, { fake: true, prefs: { autoPass: false } });
+    const { view } = scenarioAt({ ...REACTION, self: { ...DRAFT.self, hand: ['K', 'Q'] } });
+    act(() => m.connection.emitState(stateMessage(view, {
+      ...withClock, seq: 2, epoch: 2,
+      events: [{ type: 'ReactionWindowOpened', responder: 'p1', trigger: 'ATTACK' }],
+    })));
+    tick(m, 400);
+    expect(m.connection.sent).toHaveLength(1);
+    expect(inBar().getByText('Sem resposta possível; passando')).toBeInTheDocument();
+    expect(inBar().queryByRole('button', { name: 'Passar' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Você pode reagir')).not.toBeInTheDocument();
   });
 
   it('o aviso do passe automático some quando a época muda', () => {

@@ -2,7 +2,7 @@
 // duas fileiras; no do oponente, a mão dele (o verso das cartas), a presença e o Equipar. O Coringa, o apelido e a vida moram no
 // placar do topo (sub-projeto 6 §3). Em cima o oponente (verde), embaixo você (rosa); os dois se distinguem por posição e por
 // rótulo, nunca só pela cor. O arranjo (celular em coluna, PC em colunas) é de CSS: a árvore é uma só.
-import { absoluteAttackArmed, defenseHealActive, type PlayerView, type PublicPlayer, type SpecialCard } from '@coringa/engine';
+import { absoluteAttackArmed, defenseHealActive, fullDefense, type PlayerView, type PublicPlayer, type SpecialCard } from '@coringa/engine';
 import { useId, type ReactNode } from 'react';
 import { cardDropKey, DROP, type DropKey } from '../../model/drag.ts';
 import { rowKey } from '../../model/effects.ts';
@@ -15,11 +15,12 @@ import {
   AbsoluteDefenseIcon,
   AttackBuffIcon,
   DefenseBuffIcon,
+  FortressIcon,
   GuardIcon,
   HealIcon,
   ReflectIcon,
 } from './icons.tsx';
-import { FORTRESS_TEXT, plateLine } from '../../model/copy.ts';
+import { plateLine } from '../../model/copy.ts';
 import { handCountText, resurrectionsText } from './labels.ts';
 import { MarkFigure, type MarkKind } from './MarkFigure.tsx';
 import { ResurrectIcon } from './ResurrectIcon.tsx';
@@ -183,6 +184,7 @@ function Zones({ player, name, view, self }: { player: PublicPlayer; name: strin
   // os 4 Q seguem na muralha, como antes do escudo.
   const queens = zoneLevel('Q', settled, view.config);
   const queenLevel = queens === 4 && player.absoluteDefense ? 2 : queens;
+  if (fullDefense(landed, view.config)) plates.push(mark('fortaleza', 'Fortaleza', <FortressIcon className={icon} />));
 
   return (
     <div className="campo-zonas">
@@ -297,7 +299,6 @@ function Zone({ label, icon, listLabel, cards, wildAs, count = false, mark, drop
             <span id={labelId} className="text-[10px] font-bold uppercase tracking-[0.12em] pc:text-[11px]">
               {label}
             </span>
-            {power?.kind === 'Q' && level === 4 ? <span className="sr-only">{FORTRESS_TEXT}</span> : null}
             {count && cards.length > 0 ? (
               <span data-numero className="font-texto text-[11px] font-bold tabular-nums">
                 {cards.length}

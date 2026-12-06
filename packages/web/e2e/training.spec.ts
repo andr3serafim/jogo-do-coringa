@@ -55,8 +55,7 @@ test('treino: três rodadas determinísticas pela interface, sem relógio', asyn
   await expect(roundHeading(page)).toHaveText('Rodada 3');
   await expect(history(page)).toContainText('Bot confirmou o Equipar');
 
-  // Rodada 3 (Ataque): o Bot tem a iniciativa e escolhe atacar em segundo; você ataca primeiro. Sem passe automático no treino:
-  // quem joga a reação é o jogador ou o bot, e o treino segue pelos botões que a tela oferece.
+  // Rodada 3 (Ataque): o Bot tem a iniciativa e escolhe atacar em segundo; você ataca primeiro.
   await expect(history(page)).toContainText('Bot escolheu atacar em segundo');
   await expect(actionBar(page).getByRole('button', { name: ATTACK_BUTTON })).toBeEnabled();
   await axe(page);
@@ -126,7 +125,7 @@ test('axe em cada estado da mesa: mão, janela de reação com o Reflect, cemit�
   await axe(page);
   await attack.click();
 
-  // A janela de reação: o Bot declara o ataque dele (sem relógio, sem passe automático) e a barra oferece "Lançar Reflect" (K + J +
+  // A janela de reação: o Bot declara o ataque dele (sem relógio) e a barra oferece "Lançar Reflect" (K + J +
   // Q da mão) e "Passar".
   await expect(page.locator('[data-gatilho]')).toBeVisible();
   const pass = actionBar(page).getByRole('button', { name: 'Passar', exact: true });
