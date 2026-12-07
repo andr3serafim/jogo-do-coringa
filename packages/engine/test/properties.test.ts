@@ -10,10 +10,18 @@ const arbConfig = fc.record({
   initiativeChoice: fc.boolean(),
   wildJokers: fc.boolean(),
   resurrectOnQuad: fc.boolean(),
-});
+  resurrectSameTurn: fc.boolean(),
+}).map((config) => ({ ...config, resurrectSameTurn: config.resurrectOnQuad && config.resurrectSameTurn }));
 const arbChoices = fc.array(fc.nat(), { minLength: 1, maxLength: 64 });
 
 describe('propriedades do motor (spec §5)', () => {
+  it('o Ás recolhido pode usar Roubo que desfaz quadra após a coleta numérica protegida', () => {
+    playout({
+      seed: '', choices: [197144135, 0], timeoutEvery: 2, maxSteps: 5_000,
+      config: { initiativeChoice: true, wildJokers: false, resurrectOnQuad: true, resurrectSameTurn: true },
+      onStep: checkInvariants,
+    });
+  });
   // Sem o anti-travamento (E1 do sub-projeto 5) nada garante o fim: a partida em que ninguém ataca segue para sempre. A
   // invariante "toda partida termina" virou "toda partida que para no teto é contada" (spec §5).
   it('partidas aleatórias respeitam conservação, vida e sigilo; as que não acabam param no teto e são contadas', () => {

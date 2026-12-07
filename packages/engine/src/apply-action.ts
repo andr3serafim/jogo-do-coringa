@@ -8,7 +8,6 @@ import {
   playK,
   playQ,
   requireMain,
-  resurrect,
   sacrifice,
   steal,
   superSteal,
@@ -16,7 +15,7 @@ import {
 } from './actions/main.ts';
 import { chooseOrder, handleChooseOrder } from './actions/order.ts';
 import { cancelReflect, closeReaction, pass, reactReflect, reactTrap } from './actions/reaction.ts';
-import { advanceResurrection, passResurrection, resurrectInWindow } from './actions/resurrection.ts';
+import { advanceResurrection, fuseAces, passResurrection, resurrect, resurrectPlus } from './actions/resurrection.ts';
 import { fail, RuleViolation } from './errors.ts';
 import { finishGame, getPlayer, opponentOf } from './state.ts';
 import type { Action, ActionResult, GameEvent, GameState, PlayerId } from './types.ts';
@@ -104,8 +103,11 @@ function applyPlayer(s: GameState, player: PlayerId, action: Action, ev: GameEve
     case 'CANCEL_REFLECT':
       return cancelReflect(s, player, action.kId, action.jId, action.qId, ev);
     case 'RESURRECT':
-      if (s.phase.kind === 'RESURRECTION') return resurrectInWindow(s, player, action.cardId, action.row, ev);
-      return resurrect(s, requireMain(s, player), action.cardId, action.row, ev);
+      return resurrect(s, player, action.cardId, action.row, ev);
+    case 'RESURRECT_PLUS':
+      return resurrectPlus(s, player, action, ev);
+    case 'FUSE_ACES':
+      return fuseAces(s, requireMain(s, player), action, ev);
     case 'DEVASTATE':
       return devastate(s, requireMain(s, player), action.kId, action.aId, action.xId, action.row, ev);
     case 'STEAL':

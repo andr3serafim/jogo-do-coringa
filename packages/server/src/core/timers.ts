@@ -29,8 +29,9 @@ export const TIMERS = {
  * 10: o J e a Q postos no turno (`turnBuffs`, regra 10, decisoes.md 2026-12-01 (25)).
  * 11: o Roubo S+ (`superSteal`): salas abertas no deploy são encerradas.
  * 12: a Fortaleza passa a perder a frente com a fileira cheia. Salas abertas no deploy são encerradas.
+ * 13: prazo e bloqueio da Ressurreição, posses temporária e permanente do Mausoléu e coleta especial imediata.
  */
-export const STATE_SCHEMA = 12;
+export const STATE_SCHEMA = 13;
 
 /** Limites por sala (spec §4, §8). */
 export const ROOM_LIMITS = {

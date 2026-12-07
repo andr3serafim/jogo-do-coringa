@@ -210,6 +210,8 @@ com o **Q**, a **de Defesa**.
 **Exemplo.** Ele tem 4 J e você tem 2 J. Você joga A + A e rouba um J dele: ele fica com 3 J (o Ataque Absoluto dele se desfaz) e você
 com 3 J, sem gastar o seu J do turno.
 
+10.4. **Fusão de três Ases:** ativa o Mausoléu permanente e concede uma coleta especial imediata (11.5.2). O Selvagem pode fazer o Ás.
+
 ## 11. Estados e combos da mesa
 
 11.1. **Defesa Absoluta (4 Q nos Bônus de Defesa):** tem duas fases.
@@ -266,17 +268,22 @@ A ordem num ataque (a cura conta os K que **sobram**):
 - Uma fileira pode ter duas quadras de valores diferentes, e cada uma conta.
 - Cada quadra **nova** dá **1 Ressurreição**.
 
-11.5. **Ressurreição:** traz **1 numérica do cemitério** para o fim de uma fileira sua.
-- **Quando:** no seu turno, ou logo depois da revelação do Equipar em que a quadra se formou, antes da rodada seguinte (5.8).
-  Passar nessa janela guarda a Ressurreição.
-- **Validade:** vale enquanto a quadra existir e, mesmo que ela se desfaça, por **3 rodadas** depois de formada. Cada
-  Ressurreição se usa uma vez.
-- **Onde entra:** numa fileira com vaga, no fim. Numa fileira cheia com vaga na outra, não entra.
-- **Com as duas fileiras cheias:** ela entra no lugar da **última** carta da fileira, que vai para o cemitério (e cura, se for a
-  Defesa e você tiver a cura passiva). Se a última tiver o valor de uma quadra daquela fileira, ela **não sai**, e a
-  Ressurreição não entra ali.
-- A carta que sai na troca não pode ser a que volta na mesma jogada.
+11.5. **Ressurreição:** cada quadra nova concede uma oportunidade de trazer **1 numérica do cemitério**.
+- Use no mesmo turno em que a quadra se forma, ou na janela logo após a revelação do Equipar (5.8). Passar, deixar o tempo acabar ou estar sem carta elegível perde a chance. O bônus da quadra continua enquanto ela existir.
+- A numérica entra no fim de uma fileira com vaga. Uma fileira cheia só aceita troca quando ambas estão cheias. Nesse caso, sai a última carta, salvo se ela tiver o valor de uma quadra da própria fileira. A troca na Defesa aplica a cura passiva usual.
+- A carta retirada pela troca fica disponível para uma coleta posterior.
+- A coleta bloqueia o cemitério e os Mausoléus para os dois jogadores até o fim das **três rodadas seguintes**, incluindo Equipar e Ataque. Exemplo de coleta na rodada 10, trava até o fim da 13 e liberação no começo da 14. A pilha continua recebendo cartas, pode ser consultada e é reciclada quando o monte acaba.
 
+11.5.1. **Mausoléu temporário:** sua terceira coleta numérica concluída no cemitério ativa um Mausoléu e permite recolher também **1 especial** na mesma oportunidade. Ele dura até terminar a rodada de Ataque completa, depois dos turnos dos dois jogadores. Se nasceu no Equipar, dura até o fim da rodada de Ataque seguinte.
+
+11.5.2. **Mausoléu permanente:** no seu turno de Ataque, funda **3 Ases da mão**. O Selvagem vale como Ás. Os três vão ao cemitério e podem ser escolhidos na coleta imediata de **1 especial** que a fusão concede, inclusive durante uma trava. O permanente dura até o fim da partida, sujeito à fusão mais recente, que transfere a posse. Ele pode coexistir com um Mausoléu temporário.
+
+11.5.3. **Ressurreição S+:** cada dono de Mausoléu pode recolher **até 1 numérica e até 1 especial** por quadra própria. Escolha as duas na mesma resolução se quiser ambas. Quem estiver sem Mausoléu segue com a coleta numérica.
+- A especial deve ser equipada ou usada imediatamente, com o papel normal. J/Q entram nos Bônus sem gastar o limite da iniciativa. A quarta Q ativa a Defesa Absoluta. K vai à Guarda e abre reação, podendo completar Exódia.
+- Ás oferece Armadilha ou Roubo comum com os alvos usuais, inclusive na janela após o Equipar. O Selvagem permite escolher J, Q ou A.
+- Sem espaço para equipar ou sem alvo para usar o Ás, a especial volta ao cemitério. A oportunidade é consumida e aplica a trava mesmo quando nenhuma numérica foi recolhida.
+- Se abrir mão de uma coleta ou deixar a chance passar, ela se perde. O desbloqueio da pilha permite aproveitar uma oportunidade nova de quadra. A fusão concede apenas a especial imediata.
+- Qualquer ativação zera a contagem de coletas numéricas de quem ativou. A contagem só cresce enquanto a pilha é cemitério. Durante qualquer Mausoléu ativo, ela fica parada para ambos.
 11.6. **Iniciativa:** veja 6.1.
 
 11.7. **Exódia (4 K ou mais na Guarda):** você vence na hora, depois que a janela de reação da jogada de K se fecha. Na janela,

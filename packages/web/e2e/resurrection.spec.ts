@@ -8,7 +8,7 @@ import { RESURRECTION_E2E_SEED } from './seeds.ts';
 
 const TRAINING = `/treino?semente=${RESURRECTION_E2E_SEED}&nivel=medio`;
 const windowPanel = (page: Page): Locator => page.getByRole('region', { name: 'Janela da Ressurreição' });
-const keepButton = (page: Page): Locator => windowPanel(page).getByRole('button', { name: 'Guardar', exact: true });
+const keepButton = (page: Page): Locator => windowPanel(page).getByRole('button', { name: 'Dispensar', exact: true });
 
 /** A foto da tela, anexada ao relatório e gravada na pasta do teste (o jsdom não tem layout: o olho confere). */
 async function photo(page: Page, testInfo: TestInfo, name: string): Promise<void> {
@@ -60,13 +60,14 @@ test('a janela da Ressurreição: o painel antes do ataque, com o foco; ressusci
   guard.expectClean();
 });
 
-test('a janela da Ressurreição: Guardar passa, e a Ressurreição continua disponível para o seu turno', async ({ page }) => {
+test('a janela da Ressurreição: dispensar perde a chance e conserva o bônus da quadra', async ({ page }) => {
   const guard = failOnConsoleErrors(page);
   await openWindow(page);
   await keepButton(page).click();
   await expect(windowPanel(page)).toBeHidden();
   await expect.poll(() => roundNumber(page), { timeout: 20_000 }).toBe(5);
   // A marca é só a figura (a `MarkFigure`): o nome mora no nome acessível do botão, "nome: o que faz".
-  await expect(page.getByRole('button', { name: /^1 Ressurreição disponível:/ }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /^1 Ressurreição disponível:/ })).toHaveCount(0);
+  await expect(page.locator('[data-campo="p1"] [data-quadra]')).toHaveCount(1);
   guard.expectClean();
 });

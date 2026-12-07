@@ -23,7 +23,8 @@ import {
   type TimelineOptions,
 } from '../../src/model/timeline.ts';
 import { FINAL_BLOW_MS, SCENE_MOMENTS, TITLE_MS } from '../../src/model/scene-moments.ts';
-import { damageBeatIndex } from '../../src/model/effects.ts';
+import { damageBeatIndex, delaysOf } from '../../src/model/effects.ts';
+import { leavingOf } from '../../src/model/table-motion.ts';
 import { BOTS, type BotName } from '@coringa/sim/bots';
 import { createRng } from '@coringa/sim/rng';
 import { seededSteps } from '../fixtures.ts';
@@ -33,6 +34,54 @@ const face = (id: string, kind: 'J' | 'Q' | 'K' | 'A' = 'K'): SpecialCard => ({ 
 
 const LIVE: TimelineOptions = { mode: 'live', reducedMotion: false, decisionPending: false };
 const MODES: TimelineOptions['mode'][] = ['live', 'catchUp', 'resync'];
+
+describe('Mausoléu', () => {
+  const activated = { type: 'MausoleumActivated', player: 'p1', source: 'FUSION', previousPermanentOwner: null, mausoleum: { permanentOwner: 'p1', temporary: null }, aces: [face('a1', 'A'), face('a2', 'A'), face('a3', 'A')] } as const satisfies GameEvent;
+  const q = face('q', 'Q');
+
+  it('encadeia a fusão e o escudo sem mover a Q também na coleta', () => {
+    const beats = buildTimeline([
+      activated,
+      { type: 'SpecialResurrected', player: 'p1', card: q, role: 'Q', outcome: 'EQUIPPED' },
+      { type: 'BuffPlayed', player: 'p1', card: q, as: 'Q' },
+      { type: 'AbsoluteDefenseStarted', player: 'p1' },
+    ], { ...LIVE, viewer: 'p2', decisionPending: true });
+    expect(beats[0]).toMatchObject({ durationMs: 4060, invert: null });
+    expect(beats[1]).toMatchObject({ durationMs: 0, cards: [] });
+    expect(beats[2]).toMatchObject({ startMs: 4060, cards: ['q'] });
+    expect(beats[3]!.startMs).toBeGreaterThan(4060);
+    expect(beats[3]!.scene).toBe('ABSOLUTE_DEFENSE');
+  });
+
+  it('só revela a fachada na terceira coleta e salta a transformação em movimento reduzido', () => {
+    const third = { ...activated, source: 'COLLECTIONS', aces: undefined, mausoleum: { permanentOwner: null, temporary: { owner: 'p1', expiresAfterAttackRound: 5 } } } as const satisfies GameEvent;
+    expect(buildTimeline([third], LIVE)[0]).toMatchObject({ durationMs: 760, cards: [], invert: null });
+    expect(buildTimeline([activated], { ...LIVE, reducedMotion: true })[0]).toMatchObject({ durationMs: 0, cards: [], invert: null });
+  });
+
+  it('inicia a quebra da Armadilha quando a especial recolhida alcança o alvo', () => {
+    const ace = face('as-da-pilha', 'A');
+    const target = face('guarda');
+    const beats = buildTimeline([
+      { type: 'SpecialResurrected', player: 'p1', card: ace, role: 'A', outcome: 'USED' },
+      { type: 'TrapUsed', player: 'p1', card: ace, target, targetOwner: 'p2' },
+    ], { ...LIVE, viewer: 'p1' });
+    const leaving = leavingOf(beats);
+    expect(leaving.has(ace.id)).toBe(false);
+    expect(leaving.get(target.id)).toEqual({ startMs: 216, shatter: true });
+  });
+
+  it('segura a numérica do Roubo até o Selvagem coletado alcançá-la', () => {
+    const ace = { id: 'selvagem-da-pilha', kind: 'WILD' } as const;
+    const card = num('numérica-roubada');
+    const events = [
+      { type: 'SpecialResurrected', player: 'p1', card: ace, role: 'A', outcome: 'USED' },
+      { type: 'CardStolen', player: 'p1', from: 'p2', card, fromRow: 'DEF', toRow: 'ATK', ace, as: 'A' },
+    ] satisfies GameEvent[];
+    expect(delaysOf(buildTimeline(events, { ...LIVE, viewer: 'p1' })).get(card.id)).toBe(288);
+    expect(delaysOf(buildTimeline(events, { ...LIVE, viewer: 'p1', reducedMotion: true })).get(card.id)).toBe(0);
+  });
+});
 
 /** Um evento de cada tipo do motor, com o tipo de batida esperado (spec §4.2). */
 const SAMPLES: { event: GameEvent; kind: Beat['kind']; scene?: SceneKind; cards?: string[] }[] = [

@@ -7,8 +7,8 @@
   },
   "rounds": 39,
   "finalHp": {
-    "p1": 406,
-    "p2": -79
+    "p1": 392,
+    "p2": -69
   },
   "events": {
     "AttackDeclared": 37,
@@ -23,16 +23,16 @@
     "DevastationCast": 1,
     "EquipSubmitted": 40,
     "GameOver": 1,
-    "GuardBroken": 7,
+    "GuardBroken": 8,
     "GuardPlayed": 10,
-    "Healed": 10,
+    "Healed": 9,
     "InitiativeDecided": 18,
     "OrderChosen": 19,
     "QuadBroken": 6,
     "QuadFormed": 6,
     "ReactionWindowClosed": 48,
     "ReactionWindowOpened": 48,
-    "Resurrected": 6,
+    "Resurrected": 4,
     "RoundStarted": 38,
     "RowDevastated": 1,
     "Sacrificed": 6,

@@ -1,10 +1,11 @@
 // O que o palco (`Stage`) diz ao resto da mesa enquanto toca as batidas (spec §4): se há batida em curso, quando cada
 // carta começa a se mexer, os efeitos da batida de agora e a fase da contagem dos números. Fora de um `Stage` (os
 // testes de vista, a carta solta) vale o `IDLE_ANIM`: sem batida, sem atraso, sem efeito.
-import type { PlayerId } from '@coringa/engine';
+import type { PlayerId, PlayerView } from '@coringa/engine';
 import { createContext, useContext } from 'react';
 import type { Ribbon } from '../../model/copy.ts';
 import { NO_EFFECTS, type BeatEffects } from '../../model/effects.ts';
+import type { MausoleumPose } from '../../model/mausoleum-motion.ts';
 
 /** Fase da contagem dos totais das fileiras: a espera pela batida do dano, a contagem e o valor novo. */
 export type CountPhase = 'idle' | 'hold' | 'count';
@@ -33,6 +34,9 @@ export interface Anim {
   busy: boolean;
   /** Movimento reduzido: sem deslocamento, sem tremida e sem inversão. */
   reduced: boolean;
+  /** Pose da lápide enquanto a ativação ainda está em curso. */
+  mausoleum: MausoleumPose | null;
+  mausoleumBefore: Pick<PlayerView, 'mausoleum' | 'graveyardBlockedThroughRound' | 'graveyard'> | null;
   /** Atraso (em segundos) da transição de layout do elemento com este `layoutId`: o início da batida que o move. */
   delayOf(id: string): number;
   /**
@@ -115,6 +119,8 @@ export interface Anim {
 export const IDLE_ANIM: Anim = {
   busy: false,
   reduced: false,
+  mausoleum: null,
+  mausoleumBefore: null,
   delayOf: () => 0,
   flightOf: () => null,
   enterDelay: () => null,

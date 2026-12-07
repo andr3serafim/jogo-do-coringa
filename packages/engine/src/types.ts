@@ -61,6 +61,8 @@ export interface RulesConfig {
    * fase principal, só em fileira com vaga.
    */
   resurrectOnQuad?: boolean;
+  /** Ressurreição no mesmo turno, trava compartilhada e Mausoléu. Ausente em replays com coleta adiada. */
+  resurrectSameTurn?: boolean;
   /**
    * O Roubo com o buff da fileira (RULES_VERSION 6, decisoes.md 2026-11-16 (1) e (3)): o valor é o da carta × (1 + J) do Ataque ou
    * × (1 + Q) da Defesa, sem a quadra, e o K não anula o dano. Sem o campo (replays de antes), a regra de antes: o valor seco, e um K na
@@ -118,6 +120,28 @@ export interface Resurrection {
   formedAtRound: number;
 }
 
+export interface MausoleumState {
+  permanentOwner: PlayerId | null;
+  temporary: { owner: PlayerId; expiresAfterAttackRound: number } | null;
+}
+
+interface MausoleumActivation {
+  player: PlayerId;
+  source: 'FUSION' | 'COLLECTIONS';
+  mausoleum: MausoleumState;
+  previousPermanentOwner: PlayerId | null;
+  aces?: SpecialCard[];
+}
+
+export type ResurrectionRole = 'J' | 'Q' | 'K' | 'A';
+export type ResurrectionAceAction = { type: 'TRAP'; targetId: string } | { type: 'STEAL'; targetId: string; row: RowName };
+
+export interface SpecialResurrectionChoice {
+  cardId: string;
+  wildAs?: 'J' | 'Q' | 'A';
+  aceAction?: ResurrectionAceAction;
+}
+
 /**
  * Onde a ressuscitada pode entrar numa fileira (spec §1.8, ponto 16): no fim (`APPEND`), no lugar da última (`REPLACE`, a `leaving` vai
  * ao cemitério) ou não entra (`BLOCKED`): `FULL`, a fileira cheia com vaga na outra (ou sem a troca), `QUAD`, a última é da quadra.
@@ -151,6 +175,7 @@ export interface PlayerState {
   absoluteDefense: boolean;
   quads: Quad[];
   resurrections: Resurrection[];
+  numericResurrectionProgress?: number;
   damageThisRound: number;
 }
 
@@ -169,17 +194,22 @@ export interface DevastationState {
 /** Sem anti-travamento (E1 do sub-projeto 5) não há empate: a partida acaba por vida, Exódia ou W.O. */
 export type GameResult = { kind: 'WIN'; winner: PlayerId; reason: 'HP' | 'EXODIA' | 'FORFEIT' };
 
+export interface ResurrectionWindow {
+  player: PlayerId;
+  next: PlayerId | null;
+}
+
 export type Phase =
   | { kind: 'EQUIP' }
   /**
    * A janela da Ressurreição depois da revelação do Equipar (ponto 16, só com `resurrectOnQuad`): decide `player`; `next` é o outro,
    * se também formou quadra na revelação (a vez dele só vem se ele ainda tiver jogada).
    */
-  | { kind: 'RESURRECTION'; player: PlayerId; next: PlayerId | null }
+  | ({ kind: 'RESURRECTION' } & ResurrectionWindow)
   | { kind: 'ORDER_CHOICE'; player: PlayerId }
   | { kind: 'ATTACK_MAIN'; player: PlayerId }
-  /** `devastation`: a Devastação em curso, na janela dela e na resposta ao Reflect que a devolve. */
-  | { kind: 'REACTION'; responder: PlayerId; trigger: ReactionTrigger; devastation?: DevastationState }
+  /** `resurrection` conserva a janela do Equipar suspensa enquanto se reage ao K coletado. */
+  | { kind: 'REACTION'; responder: PlayerId; trigger: ReactionTrigger; devastation?: DevastationState; resurrection?: ResurrectionWindow }
   | { kind: 'GAME_OVER'; result: GameResult };
 
 export type RngState = [number, number, number, number];
@@ -191,6 +221,9 @@ export interface GameState {
   /** Topo do monte = índice 0. */
   deck: Card[];
   graveyard: Card[];
+  /** A coleta fica bloqueada até o fim desta rodada, inclusive. Ausente em partidas históricas. */
+  graveyardBlockedThroughRound?: number;
+  mausoleum?: MausoleumState;
   round: number;
   roundKind: 'EQUIP' | 'ATTACK';
   initiative: PlayerId;
@@ -240,6 +273,8 @@ export type Action =
   /** Reflect contra Reflect: só na resposta a um Reflect, com K + J + Q da mão. */
   | { type: 'CANCEL_REFLECT'; kId: string; jId: string; qId: string }
   | { type: 'RESURRECT'; cardId: string; row: RowName }
+  | { type: 'RESURRECT_PLUS'; numeric?: { cardId: string; row: RowName }; special: SpecialResurrectionChoice }
+  | { type: 'FUSE_ACES'; aceIds: [string, string, string]; special?: SpecialResurrectionChoice }
   /**
    * Devastação (F3): K + A + J esvazia a Fileira de Ataque do oponente, K + A + Q a de Defesa. `row` é a fileira **do oponente**;
    * `xId` é o J (Ataque) ou o Q (Defesa). O Selvagem vale como A, J ou Q.
@@ -331,6 +366,9 @@ export type GameEvent =
   | { type: 'QuadFormed'; player: PlayerId; quad: Quad }
   | { type: 'QuadBroken'; player: PlayerId; quad: Quad }
   | { type: 'Resurrected'; player: PlayerId; card: NumCard; row: RowName }
+  | { type: 'SpecialResurrected'; player: PlayerId; card: SpecialCard; role: ResurrectionRole; outcome: 'EQUIPPED' | 'USED' | 'RETURNED' }
+  | ({ type: 'MausoleumActivated' } & MausoleumActivation)
+  | { type: 'MausoleumExpired'; player: PlayerId; mausoleum: MausoleumState }
   | { type: 'AbsoluteDefenseStarted'; player: PlayerId }
   | { type: 'AbsoluteDefenseEnded'; player: PlayerId }
   | ({ type: 'InitiativeDecided' } & InitiativeDecision)
@@ -395,6 +433,7 @@ export interface PublicPlayer {
   absoluteDefense: boolean;
   quads: Quad[];
   resurrectionCount: number;
+  numericResurrectionProgress?: number;
   handCount: number;
   pendingCount: number;
   equipSubmitted: boolean;
@@ -421,6 +460,8 @@ export interface PlayerView {
   phase: Phase;
   deckCount: number;
   graveyard: Card[];
+  graveyardBlockedThroughRound?: number;
+  mausoleum?: MausoleumState;
   self: SelfView;
   opponent: PublicPlayer;
 }

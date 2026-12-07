@@ -1,3 +1,4 @@
+import { canCollectSpecial } from './mausoleum.ts';
 import type {
   GameEvent,
   GameState,
@@ -38,6 +39,7 @@ const quadKey = (q: Quad): string => `${q.row}:${q.value}`;
 
 /** Compara as quadras atuais com as anteriores: emite eventos e concede Ressurreições a quadras novas. */
 export function reevaluateQuads(s: GameState, p: PlayerState, ev: GameEvent[]): void {
+  const previousResurrectionCount = p.resurrections.length;
   const now = currentQuads(p);
   const before = new Set(p.quads.map(quadKey));
   const after = new Set(now.map(quadKey));
@@ -51,10 +53,14 @@ export function reevaluateQuads(s: GameState, p: PlayerState, ev: GameEvent[]): 
     }
   }
   p.quads = now;
+  if (s.config.resurrectSameTurn === true && p.resurrections.length > previousResurrectionCount && !hasResurrectPlay(s, p)) {
+    p.resurrections.length = previousResurrectionCount;
+  }
 }
 
 /** Vale enquanto a quadra existir, com garantia mínima de `resurrectMinRounds` rodadas (spec §1.8). */
 export function isResurrectionValid(s: GameState, p: PlayerState, r: Resurrection): boolean {
+  if (s.config.resurrectSameTurn === true) return s.phase.kind !== 'GAME_OVER' && s.round === r.formedAtRound;
   const quadPresent = p.quads.some((q) => q.row === r.row && q.value === r.value);
   return quadPresent || s.round <= r.formedAtRound + s.config.resurrectMinRounds;
 }
@@ -87,9 +93,18 @@ export function resurrectionRows(
   return { ATK: of(rows.attackRow), DEF: of(rows.defenseRow) };
 }
 
-/** O jogador pode ressuscitar agora? Uma Ressurreição válida, uma numérica no cemitério e uma fileira que aceite. */
-export function hasResurrectPlay(s: GameState, p: PlayerState): boolean {
-  if (validResurrections(s, p).length === 0 || !s.graveyard.some((c) => c.kind === 'NUM')) return false;
+export function graveyardIsBlocked(source: Pick<GameState, 'config' | 'round' | 'graveyardBlockedThroughRound'>): boolean {
+  return source.config.resurrectSameTurn === true && source.round <= (source.graveyardBlockedThroughRound ?? -1);
+}
+
+function hasNumericResurrectionTarget(s: GameState, p: PlayerState): boolean {
+  if (!s.graveyard.some((c) => c.kind === 'NUM')) return false;
   const rows = resurrectionRows(s.config, p);
   return rows.ATK.kind !== 'BLOCKED' || rows.DEF.kind !== 'BLOCKED';
+}
+
+/** Abre a janela se houver uma coleta possível, inclusive uma especial sem numérica. */
+export function hasResurrectPlay(s: GameState, p: PlayerState): boolean {
+  if (graveyardIsBlocked(s) || validResurrections(s, p).length === 0) return false;
+  return hasNumericResurrectionTarget(s, p) || (canCollectSpecial(s, p, false) && s.graveyard.some((c) => c.kind !== 'NUM'));
 }

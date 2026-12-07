@@ -95,6 +95,9 @@ for (const viewport of [
       const beside = box.x >= title.x + title.width - 1;
       expect(beside || box.y >= title.y + title.height - 1, 'o muro não cobre o título da zona').toBe(true);
       const mark = page.locator('[data-campo="p1"]').getByRole('button', { name: /^Fortaleza:/ });
+      // A rolagem do campo, que o Playwright faria no clique, precisa chegar à mesa antes de abrir o balão.
+      await mark.scrollIntoViewIfNeeded();
+      await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
       await mark.click();
       await expect(mark).toHaveAttribute('aria-expanded', 'true');
       await expect(page.locator('[data-dica-marca][data-tipo="balao"]')).toContainText('salvo com a fileira cheia');

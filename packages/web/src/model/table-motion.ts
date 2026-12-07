@@ -2,6 +2,7 @@
 // (e se estoura em cacos) e quais vizinhas esperam a batida da saída para deslizar. Puro: sem React nem DOM, como `effects.ts`. Nada daqui
 // muda a linha do tempo: os efeitos correm por cima das batidas, presos ao início de cada uma.
 import type { GameEvent, PlayerId, PlayerView, PublicPlayer, SpecialCard } from '@coringa/engine';
+import { GRAVE_ACE_RETURN_MS } from './mausoleum-motion.ts';
 import type { Beat } from './timeline.ts';
 
 /** Os tempos e os tamanhos do movimento (ms e px). `landAfterMs` é o `visualDuration` da `LAYOUT_SPRING`. */
@@ -44,7 +45,11 @@ const plainBeats = (beats: readonly Beat[]): Beat[] => beats.filter((beat) => be
  * Quando a batida mexe na mesa: o início dela, ou, no momento da especial do oponente (bloco A dos pontos do playtest, ponto 1), o impacto,
  * quando a carta grande chega ao destino ou ao alvo.
  */
-export const touchMs = (beat: Beat): number => beat.moment?.impactAtMs ?? beat.startMs;
+export const touchMs = (beat: Beat): number => beat.moment?.impactAtMs ?? beat.graveImpactAtMs ?? beat.startMs;
+
+export function collectedAceTarget(event: GameEvent): string | undefined {
+  return event.type === 'TrapUsed' ? event.target.id : event.type === 'CardStolen' ? event.card.id : undefined;
+}
 
 /** As cartas que saem da mão de quem jogou, neste evento. */
 function handCards(event: GameEvent): { player: PlayerId; cards: SpecialCard[] } | null {
@@ -74,7 +79,7 @@ function handCards(event: GameEvent): { player: PlayerId; cards: SpecialCard[] }
 export function recoilsOf(beats: readonly Beat[], me: PlayerId): ReadonlyMap<string, number> {
   const recoils = new Map<string, number>();
   for (const beat of plainBeats(beats)) {
-    if (beat.kind === 'moment') continue;
+    if (beat.kind === 'moment' || beat.fromGrave) continue;
     const from = handCards(beat.event);
     if (from?.player === me) for (const card of from.cards) recoils.set(card.id, beat.startMs);
   }
@@ -113,12 +118,18 @@ export function landingsOf(beats: readonly Beat[], me: PlayerId, draftShown: boo
     const { event, startMs } = beat;
     const here: [string, Omit<Landing, 'dust'>][] = [];
     switch (event.type) {
+      case 'MausoleumActivated':
+        if (beat.kind === 'mausoleum' && beat.durationMs > 0) {
+          for (const ace of event.aces ?? []) here.push([ace.id, { atMs: startMs + beat.durationMs, drop: false, snap: true }]);
+        }
+        break;
       case 'BuffPlayed':
       case 'GuardPlayed': {
         const cards = event.type === 'BuffPlayed' ? [event.card] : event.cards;
         const mine = event.player === me;
         for (const card of cards) {
           if (beat.moment) here.push([card.id, { atMs: beat.moment.impactAtMs, drop: false, snap: true }]);
+          else if (beat.fromGrave?.id === card.id) here.push([card.id, { atMs: startMs + beat.durationMs, drop: false, snap: true }]);
           else here.push([card.id, mine ? { atMs: startMs + recoilMs + landAfterMs, drop: false } : { atMs: startMs + dropMs, drop: true }]);
         }
         break;
@@ -130,6 +141,9 @@ export function landingsOf(beats: readonly Beat[], me: PlayerId, draftShown: boo
         here.push([event.card.id, { atMs: touchMs(beat) + landAfterMs, drop: false }]);
         // No momento, o Ás vem da mão do oponente e fica no topo do cemitério (sem numérica deslocada): aparece quando a cópia chega lá.
         if (beat.moment) here.push([event.ace.id, { atMs: beat.moment.impactAtMs + exitMs, drop: false, snap: true }]);
+        else if (beat.graveImpactAtMs !== undefined) {
+          here.push([event.ace.id, { atMs: Math.min(startMs + beat.durationMs, beat.graveImpactAtMs + GRAVE_ACE_RETURN_MS), drop: false, snap: true }]);
+        }
         break;
       case 'BuffStolen':
         // A Lâmina (Roubo S+): a carta roubada atravessa a mesa depois do golpe e assenta no fim da viagem (`arriveAtMs`, o voo próprio de
@@ -179,11 +193,11 @@ export function leavingOf(beats: readonly Beat[]): ReadonlyMap<string, Leaving> 
         add([event.k, event.a, event.x], false);
         break;
       case 'CardStolen':
-        if (!opponentHand) add([event.ace], false);
+        if (!opponentHand && !beat.fromGrave) add([event.ace], false);
         break;
       case 'TrapUsed':
       case 'Sacrificed':
-        if (!opponentHand) add([event.card], false);
+        if (!opponentHand && !beat.fromGrave) add([event.card], false);
         add([event.target], true);
         break;
       case 'GuardBroken':
@@ -244,6 +258,9 @@ function vacated(event: GameEvent): { player: PlayerId; zones: Zone[] }[] {
     case 'InitiativeCapPenalty':
       places.push({ player: event.player, zones: ['hand'] });
       break;
+    case 'MausoleumActivated':
+      if (event.aces) places.push({ player: event.player, zones: ['hand'] });
+      break;
     default:
       break;
   }
@@ -265,7 +282,9 @@ export function shiftDelaysOf(beats: readonly Beat[], view: PlayerView): Readonl
   const shifts = new Map<string, number>();
   for (const beat of plainBeats(beats)) {
     for (const { player, zones } of vacated(beat.event)) {
-      for (const zone of zones) for (const card of zoneCards(view, player, zone)) shifts.set(card.id, touchMs(beat));
+      for (const zone of zones) if (zone !== 'hand' || !beat.fromGrave) {
+        for (const card of zoneCards(view, player, zone)) shifts.set(card.id, touchMs(beat));
+      }
     }
   }
   return shifts;

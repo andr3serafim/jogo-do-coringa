@@ -13,6 +13,7 @@ import { Resurrection } from './Resurrection.tsx';
 
 /** A Lâmina do Roubo S+ (spec 2026-12-03-roubo-s-mais §8.1) também mora aqui, fora do JavaScript inicial: a mesa a recebe com as cenas. */
 export { SuperStealMoment } from '../anim/SuperStealMoment.tsx';
+export { CollectedSpecialFlight, MausoleumMoment } from '../anim/MausoleumMoment.tsx';
 
 export const SCENES: SceneModule = {
   ABSOLUTE_ATTACK: AbsoluteAttack,

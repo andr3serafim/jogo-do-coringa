@@ -63,6 +63,9 @@ const SAMPLES: { [T in GameEvent['type']]: Extract<GameEvent, { type: T }> } = {
   QuadFormed: { type: 'QuadFormed', player: 'p1', quad: { row: 'ATK', value: 7 } },
   QuadBroken: { type: 'QuadBroken', player: 'p1', quad: { row: 'ATK', value: 7 } },
   Resurrected: { type: 'Resurrected', player: 'p1', card: num('n4'), row: 'ATK' },
+  SpecialResurrected: { type: 'SpecialResurrected', player: 'p1', card: face('j3', 'J'), role: 'J', outcome: 'EQUIPPED' },
+  MausoleumActivated: { type: 'MausoleumActivated', player: 'p1', source: 'COLLECTIONS', previousPermanentOwner: null, mausoleum: { permanentOwner: null, temporary: { owner: 'p1', expiresAfterAttackRound: 11 } } },
+  MausoleumExpired: { type: 'MausoleumExpired', player: 'p1', mausoleum: { permanentOwner: null, temporary: null } },
   AbsoluteDefenseStarted: { type: 'AbsoluteDefenseStarted', player: 'p2' },
   AbsoluteDefenseEnded: { type: 'AbsoluteDefenseEnded', player: 'p2' },
   InitiativeDecided: { type: 'InitiativeDecided', player: 'p2', changed: true, damage: { p1: 3, p2: 9 }, streak: 1 },
@@ -105,8 +108,8 @@ describe('o golpe que a cena do Ataque Absoluto absorve (sub-projeto 6 fatia 2)'
 });
 
 describe('cueOf: o mapa batida → pista dos sons', () => {
-  it('a amostra cobre todos os 40 tipos de evento do motor', () => {
-    expect(Object.keys(SAMPLES)).toHaveLength(40);
+  it('a amostra cobre todos os 43 tipos de evento do motor', () => {
+    expect(Object.keys(SAMPLES)).toHaveLength(43);
   });
 
   it('o corte da iniciativa (regra 9) soa como a queimada do limite da mão, dos dois lados', () => {
@@ -291,8 +294,8 @@ describe('cueOf: o mapa batida → pista dos sons', () => {
     ]);
     const silent = (Object.keys(SAMPLES) as GameEvent['type'][]).filter((type) => !SOUNDING.has(type));
 
-    it('a lista dos mudos tem os 16 tipos restantes (a carta que fica, regra 8, e o corte da iniciativa, regra 9, são mudos)', () => {
-      expect(silent).toHaveLength(40 - SOUNDING.size);
+    it('a lista dos mudos tem os tipos restantes', () => {
+      expect(silent).toHaveLength(43 - SOUNDING.size);
     });
 
     it.each(silent)('%s', (type) => {

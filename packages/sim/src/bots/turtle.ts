@@ -5,6 +5,10 @@ import type { Bot } from './types.ts';
 
 type Equip = Extract<Action, { type: 'EQUIP' }>;
 const attackPlacements = (a: Equip): number => a.destinations.filter((d) => d === 'ATK' || d === 'REPLACE_LAST_ATK').length;
+const resurrectsAttack = (a: Action): boolean =>
+  (a.type === 'RESURRECT' && a.row === 'ATK') ||
+  (a.type === 'RESURRECT_PLUS' && a.numeric?.row === 'ATK') ||
+  ((a.type === 'RESURRECT_PLUS' || a.type === 'FUSE_ACES') && a.special?.aceAction?.type === 'STEAL' && a.special.aceAction.row === 'ATK');
 
 /**
  * Spec §3: na frente em vida, põe tudo na Defesa, deixa o Ataque vazio e joga todos os K.
@@ -26,13 +30,13 @@ export const turtleBot: Bot = (view, legal, rng) => {
     );
   }
   // Na janela da Ressurreição (ponto 16), como na fase principal: nada no Ataque.
-  if (phase.kind === 'RESURRECTION') return greedyBot(view, legal.filter((a) => !(a.type === 'RESURRECT' && a.row === 'ATK')), rng);
+  if (phase.kind === 'RESURRECTION') return greedyBot(view, legal.filter((a) => !resurrectsAttack(a)), rng);
   if (phase.kind === 'ATTACK_MAIN') {
     const kings = legal.filter((a) => a.type === 'PLAY_K');
     if (kings.length > 0) return kings[kings.length - 1];
     const queen = legal.find((a) => a.type === 'PLAY_Q');
     if (queen) return queen;
-    const allowed = legal.filter((a) => a.type !== 'PLAY_J' && !(a.type === 'RESURRECT' && a.row === 'ATK'));
+    const allowed = legal.filter((a) => a.type !== 'PLAY_J' && !resurrectsAttack(a));
     return greedyBot(view, allowed, rng);
   }
   return greedyBot(view, legal, rng);

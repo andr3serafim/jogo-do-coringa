@@ -19,6 +19,8 @@ import { useTableUi } from './context.ts';
 import { graveyardName, turnText, type TableNames } from './labels.ts';
 import { NovoChip } from './NovoChip.tsx';
 import type { ClockLive } from './useClock.ts';
+import { MausoleumArt } from './MausoleumArt.tsx';
+import { useAnim } from '../anim/context.ts';
 
 export interface CenterBandProps {
   view: PlayerView;
@@ -37,6 +39,9 @@ export interface CenterBandProps {
 }
 
 export function CenterBand({ view, names, face, live, training, replay, tutorial, onOpenGraveyard }: CenterBandProps) {
+  const { mausoleumBefore } = useAnim();
+  const through = (mausoleumBefore ?? view).graveyardBlockedThroughRound;
+  const blockedThrough = through !== undefined && view.round <= through ? through : undefined;
   const note = face?.expired
     ? TIMES_UP_TEXT
     : // O turno de quem espera fica congelado durante a janela de reação do outro.
@@ -67,9 +72,14 @@ export function CenterBand({ view, names, face, live, training, replay, tutorial
 
       {/* O centro da mesa: o monte e o cemitério, lado a lado. As cartas da faixa são menores que as "mini" da mesa (o tamanho "mini" e a
           pilha leem estas duas variáveis): no PC a faixa fica compacta, ~72 px, porque uma mais alta fazia os campos rolarem em 1440 × 900. */}
-      <div className="flex items-end gap-2.5 [--mini-h:36px] [--mini-w:26px] pc:gap-5 pc:[--mini-h:44px] pc:[--mini-w:31px]">
+      <div className="grid grid-cols-[auto_auto] items-end gap-x-2.5 [--mini-h:36px] [--mini-w:26px] pc:gap-x-5 pc:[--mini-h:44px] pc:[--mini-w:31px]">
         <Deck count={view.deckCount} />
-        <Graveyard view={view} onOpen={onOpenGraveyard} />
+        <Graveyard view={view} blockedThrough={blockedThrough} onOpen={onOpenGraveyard} />
+        {view.config.resurrectSameTurn || blockedThrough !== undefined ? (
+          <div className="col-span-2 min-h-3.5 pt-0.5 text-center font-texto text-[10px] font-bold leading-tight text-papel" aria-hidden={onOpenGraveyard ? true : undefined}>
+            {blockedThrough !== undefined ? `Bloqueado até o fim da rodada ${blockedThrough}` : null}
+          </div>
+        ) : null}
       </div>
 
       {/* A coluna da direita existe sempre, para o centro ficar no centro. Na mesa do replay ela diz "Revendo a partida"; no treino e no
@@ -119,34 +129,43 @@ function Cracks() {
   );
 }
 
-function Graveyard({ view, onOpen }: { view: PlayerView; onOpen: (() => void) | undefined }) {
+function Graveyard({ view, onOpen, blockedThrough }: { view: PlayerView; onOpen: (() => void) | undefined; blockedThrough?: number }) {
   const { marked, onSeen } = useTableUi();
+  const { mausoleum: pose, mausoleumBefore } = useAnim();
   const { graveyard } = view;
+  const shown = (mausoleumBefore ?? view).mausoleum;
+  const mausoleum = pose !== 'charging' && Boolean(shown?.permanentOwner || shown?.temporary);
+  const blocked = blockedThrough !== undefined;
   const count = graveyard.length;
   const top = graveyard.at(-1) ?? null;
   const news = graveyard.filter((card) => marked.has(card.id));
   const seen = onSeen && news.length > 0 ? () => news.forEach((card) => onSeen(card.id)) : undefined;
-  const name = graveyardName(count, top === null ? null : cardName(top), news.length > 0);
+  const baseName = mausoleum && !top ? 'Cemitério vazio, 0 cartas' : graveyardName(count, top === null ? null : cardName(top), news.length > 0);
+  const name = `${mausoleum ? baseName.replace('Cemitério', 'Mausoléu') : baseName}${blocked ? `, coleta bloqueada até o fim da rodada ${blockedThrough}` : ''}`;
   // A carta de cima fica fora do botão, para o texto visível dele ser só "Cemitério 3" (e "novo"): o axe (WCAG 2.5.3, rótulo no nome)
   // exige que o texto visível seja trecho contínuo do nome acessível, que já diz a carta de cima. Com o botão, ela é só desenho. É a
   // primeira filha da caixa, e fica à direita, encostada na pedra (`order-2`). Fica em pé: o Motion mede a carta que voa até aqui, e
   // uma carta inclinada mediria maior do que é.
+  const previousTop = pose === 'charging' ? mausoleumBefore?.graveyard.at(-1) : undefined;
+  const hasOldTop = previousTop && previousTop.id !== top?.id;
+  const farEdge = mausoleum || view.config.resurrectSameTurn ? ' ms-auto' : '';
   const card = top ? (
-    <span aria-hidden={onOpen ? true : undefined} className="order-2 flex">
+    <span aria-hidden={onOpen ? true : undefined} className={`order-2 relative flex${farEdge}`}>
       {/* A `key` remonta a carta quando o topo muda: a que chega escondida (o `snap` do momento) só começa apagada na montagem. */}
       <Card key={top.id} card={top} size="mini" grave />
+      {hasOldTop ? <div className="absolute inset-0"><Card card={previousTop} size="mini" animated={false} grave ghost /></div> : null}
     </span>
   ) : (
-    <span aria-hidden="true" className="order-2 h-(--mini-h) w-(--mini-w) rounded-[3px] border-[1.5px] border-dashed border-papel/50" />
+    <span aria-hidden="true" className={`order-2 h-(--mini-h) w-(--mini-w) rounded-[3px] border-[1.5px] border-dashed border-papel/50${farEdge}`} />
   );
   const label = (
     <span className="flex flex-col items-start">
-      <span className="lapide-gravado text-[9px] font-bold uppercase tracking-[0.1em] pc:text-[11px] pc:tracking-[0.12em]">Cemitério</span>
+      <span className={mausoleum ? 'sr-only' : 'lapide-gravado text-[9px] font-bold uppercase tracking-[0.1em] pc:text-[11px] pc:tracking-[0.12em]'}>{mausoleum ? 'Mausoléu' : 'Cemitério'}</span>
       {/* Entre itens de flex o espaço some (o layout não muda), mas separa as palavras do texto visível: "Cemitério vazio", e não "Cemitériovazio". */}{' '}
       {/* A conta e o "novo" na mesma linha: a lápide não cresce quando o selo aparece. */}
       <span className="flex items-center gap-1.5">
-        {top ? (
-          <span data-numero className="font-texto text-[15px] font-bold leading-tight tabular-nums pc:text-xl">
+        {top || mausoleum ? (
+          <span data-numero className="mausoleu-contagem font-texto text-[15px] font-bold leading-tight tabular-nums pc:text-xl">
             {count}
           </span>
         ) : (
@@ -166,11 +185,13 @@ function Graveyard({ view, onOpen }: { view: PlayerView; onOpen: (() => void) | 
   // mesa, e os voos e as cenas procuram as cartas por ele).
   const art = (
     <>
-      <Cracks />
-      {count >= 2 ? <span aria-hidden="true" data-segunda className="lapide-segunda" /> : null}
+      {pose === 'charging' || pose === 'emerging' ? <span className="lapide mausoleu-pedra" aria-hidden="true"><Cracks /></span> : null}
+      {mausoleum ? <MausoleumArt /> : <Cracks />}
+      {!mausoleum && count >= 2 ? <span aria-hidden="true" data-segunda className="lapide-segunda" /> : null}
     </>
   );
   const box = 'lapide relative flex min-h-11 items-end gap-1.5 px-2 pb-1 pt-2.5 pc:gap-2.5 pc:px-3 pc:pb-1 pc:pt-1.5';
+  const styles = { 'data-mausoleu': mausoleum ? '' : undefined, 'data-mausoleu-cena': pose ?? undefined, 'data-mausoleu-regra': view.config.resurrectSameTurn ? '' : undefined, 'data-coleta-bloqueada': blocked ? '' : undefined };
   if (onOpen) {
     // O botão cobre a caixa inteira (`after:inset-0`): o alvo de toque e o clique na carta são os mesmos de antes. O foco aparece na
     // caixa, e não só em volta do texto.
@@ -178,6 +199,7 @@ function Graveyard({ view, onOpen }: { view: PlayerView; onOpen: (() => void) | 
       <div
         data-cemiterio=""
         data-lapide=""
+        {...styles}
         data-soltar={DROP.graveyard}
         className={`${box} has-[:focus-visible]:shadow-[0_0_0_6px_var(--color-tinta)] has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-ouro`}
       >
@@ -198,7 +220,7 @@ function Graveyard({ view, onOpen }: { view: PlayerView; onOpen: (() => void) | 
     );
   }
   return (
-    <div data-cemiterio="" data-lapide="" data-soltar={DROP.graveyard} className={box} onPointerEnter={seen} onPointerDown={seen}>
+    <div data-cemiterio="" data-lapide="" {...styles} data-soltar={DROP.graveyard} className={box} onPointerEnter={seen} onPointerDown={seen}>
       {card}
       <span className="self-center">{label}</span>
       {art}

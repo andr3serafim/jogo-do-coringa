@@ -1,7 +1,8 @@
 import { buffBlock } from './buff-block.ts';
 import { discardsOwed } from './config.ts';
-import { resurrectionRows } from './quads.ts';
-import type { Action, Destination, PlayerView, ReactionTrigger, SpecialCard, SpecialKind } from './types.ts';
+import { canCollectSpecial, specialResurrectionChoices } from './mausoleum.ts';
+import { graveyardIsBlocked, resurrectionRows } from './quads.ts';
+import type { Action, Destination, PlayerView, ReactionTrigger, RowName, SpecialCard, SpecialKind } from './types.ts';
 
 const firstOf = (cards: SpecialCard[], kind: SpecialKind): SpecialCard | undefined => cards.find((c) => c.kind === kind);
 const defined = (c: SpecialCard | undefined): c is SpecialCard => c !== undefined;
@@ -11,10 +12,14 @@ export function sources(hand: SpecialCard[], kind: 'J' | 'Q' | 'A'): SpecialCard
   return [firstOf(hand, kind), firstOf(hand, 'WILD')].filter(defined);
 }
 
+function acePool(hand: SpecialCard[]): SpecialCard[] {
+  return [...hand.filter((card) => card.kind === 'A'), ...hand.filter((card) => card.kind === 'WILD')];
+}
+
 /** O par canônico de Ases do Roubo S+: o de menos Selvagens (A + A; sem 2 A, A + Selvagem; sem A, Selvagem + Selvagem). */
 export function superStealPair(hand: SpecialCard[]): [string, string] | null {
-  const pool = [...hand.filter((c) => c.kind === 'A'), ...hand.filter((c) => c.kind === 'WILD')];
-  return pool.length >= 2 ? [pool[0]!.id, pool[1]!.id] : null;
+  const [a, b] = acePool(hand);
+  return a && b ? [a.id, b.id] : null;
 }
 
 /** Os Roubos S+ contra as cartas de uma zona dele, com o par canônico (sem olhar vaga nem escudo). */
@@ -124,15 +129,41 @@ function equipOptions(view: PlayerView): Destination[][] {
  */
 function resurrectOptions(view: PlayerView): Action[] {
   const { self, config, graveyard } = view;
+  if (graveyardIsBlocked(view)) return [];
   if (self.resurrections.length === 0) return [];
   const rows = resurrectionRows(config, self);
   const open = (['ATK', 'DEF'] as const).filter((row) => rows[row].kind !== 'BLOCKED');
-  const actions: Action[] = [];
+  const numerics: Array<{ cardId: string; row: RowName }> = [];
   const seen = new Set<number>();
   for (const card of graveyard) {
     if (card.kind !== 'NUM' || seen.has(card.value)) continue;
     seen.add(card.value);
-    for (const row of open) actions.push({ type: 'RESURRECT', cardId: card.id, row });
+    for (const row of open) numerics.push({ cardId: card.id, row });
+  }
+  const actions: Action[] = numerics.map((numeric) => ({ type: 'RESURRECT', ...numeric }));
+  if (!canCollectSpecial(view, self, numerics.length > 0)) return actions;
+  const specialOnly = canCollectSpecial(view, self, false);
+  for (const special of specialResurrectionChoices(graveyard, view.opponent)) {
+    if (specialOnly) actions.push({ type: 'RESURRECT_PLUS', special });
+    for (const numeric of numerics) actions.push({ type: 'RESURRECT_PLUS', numeric, special });
+  }
+  return actions;
+}
+
+function fusionOptions(view: PlayerView): Action[] {
+  if (view.config.resurrectSameTurn !== true) return [];
+  const aces = view.self.hand.filter((card) => card.kind === 'A');
+  const wilds = view.self.hand.filter((card) => card.kind === 'WILD');
+  const actions: Action[] = [];
+  // A composição muda as especiais que entram na pilha e ficam disponíveis para coleta.
+  for (let wildCount = 0; wildCount <= 3; wildCount += 1) {
+    const [a, b, c] = [...aces.slice(0, 3 - wildCount), ...wilds.slice(0, wildCount)];
+    if (!a || !b || !c) continue;
+    const aceIds: [string, string, string] = [a.id, b.id, c.id];
+    actions.push({ type: 'FUSE_ACES', aceIds });
+    for (const special of specialResurrectionChoices([...view.graveyard, a, b, c], view.opponent)) {
+      actions.push({ type: 'FUSE_ACES', aceIds, special });
+    }
   }
   return actions;
 }
@@ -163,6 +194,7 @@ function mainOptions(view: PlayerView): Action[] {
     }
   }
   actions.push(...resurrectOptions(view));
+  actions.push(...fusionOptions(view));
   // Devastação (F3), depois da Ressurreição: contra Defesa Absoluta não vale, e só contra fileira com carta.
   if (!opponent.absoluteDefense) {
     for (const [row, x] of [['ATK', 'J'], ['DEF', 'Q']] as const) {

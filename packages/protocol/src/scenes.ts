@@ -24,12 +24,27 @@ export const SCENE_MS: Readonly<Partial<Record<GameEvent['type'], number>>> = {
 
 /** Teto da folga de um passo: duas cenas no mesmo passo somam, até aqui. */
 export const SCENE_ALLOWANCE_CAP_MS = 8_000;
+export const MAUSOLEUM_FUSION_MS = 4_060;
+export const MAUSOLEUM_REVEAL_MS = 760;
+
+/** A fusão e os efeitos da especial recolhida precisam caber integralmente na mesma folga. */
+export function sceneAllowanceCapMs(events: readonly { type: string }[]): number {
+  return events.some((event) => event.type === 'MausoleumActivated' || event.type === 'SpecialResurrected') ? 16_000 : SCENE_ALLOWANCE_CAP_MS;
+}
+
+export function mausoleumActivationMs(event: { source: string }): number {
+  return event.source === 'FUSION' ? MAUSOLEUM_FUSION_MS : MAUSOLEUM_REVEAL_MS;
+}
 
 /** A folga que os eventos de um passo dão ao prazo: a soma das cenas, até o teto. */
-export function sceneAllowanceMs(events: readonly { type: string }[]): number {
+export function sceneAllowanceMs(events: readonly { type: string; source?: string }[]): number {
   let total = 0;
-  for (const event of events) total += SCENE_MS[event.type as GameEvent['type']] ?? 0;
-  return Math.min(total, SCENE_ALLOWANCE_CAP_MS);
+  for (const event of events) {
+    total += event.type === 'MausoleumActivated'
+      ? mausoleumActivationMs({ source: event.source ?? 'FUSION' })
+      : SCENE_MS[event.type as GameEvent['type']] ?? 0;
+  }
+  return Math.min(total, sceneAllowanceCapMs(events));
 }
 
 /**
@@ -133,5 +148,5 @@ function ownSuperStealsMs(events: readonly GameEvent[], viewer: PlayerId | null)
 /** A folga de um passo: as cenas, os momentos que quem vê do lado `viewer` assiste, o seu Roubo S+ e as curas, até o teto. */
 export function stepAllowanceMs(events: readonly GameEvent[], viewer: PlayerId | null, before = 0): number {
   const moments = momentsMs(events, viewer, before).ms + ownSuperStealsMs(events, viewer);
-  return Math.min(SCENE_ALLOWANCE_CAP_MS, sceneAllowanceMs(events) + moments + healsMs(events));
+  return Math.min(sceneAllowanceCapMs(events), sceneAllowanceMs(events) + moments + healsMs(events));
 }

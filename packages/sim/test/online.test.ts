@@ -147,9 +147,10 @@ describe('askChoice e o jogo offline com AbortSignal', () => {
     const game = scriptedIo(() => '1');
     const outcome = await playGame({ io: game, seed: 'roteiro', bot: 'greedy', config: makeConfig(), saveDir: null });
     const sha = (text: string) => createHash('sha256').update(text).digest('hex');
-    expect(sha(game.output.join('\n'))).toBe('eb6e771084e820a327f99c526362e325ca1f1db0d4a3227455f0ebe739d42e21');
-    expect(sha(JSON.stringify(outcome.replay.steps))).toBe('bb79df0ca6d90379b063429055618ad64fd850be4644ab91220f7c6956919181');
-    expect(outcome.replay.steps).toHaveLength(91);
+    // Regra 13: a Ressurreição expira na própria janela, e a coleta usa o Mausoléu quando disponível.
+    expect(sha(game.output.join('\n'))).toBe('bae37364a0dd802a7ee06eb2208bcc92451638f4fa477f71caf07c4e3f90f005');
+    expect(sha(JSON.stringify(outcome.replay.steps))).toBe('b2e904845f050b27fb4ce77aa419403e11f0c6c5d4331acd48839038ab2de06f');
+    expect(outcome.replay.steps).toHaveLength(90);
   });
 
   it('askAction cancela a pergunta do Equipar e do menu pelo sinal', async () => {

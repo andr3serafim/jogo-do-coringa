@@ -145,7 +145,11 @@ export function measureSeries(config: RulesConfig, bots: [Bot, Bot], games: numb
 /** O bot sem as jogadas `types` (só para a medição pareada; nunca vira nível de bot). */
 export function without(bot: Bot, types: Action['type'][]): Bot {
   return (view, legal, rng) => {
-    const kept = legal.filter((a) => !types.includes(a.type));
+    const kept = legal.filter((a) => {
+      if (types.includes(a.type)) return false;
+      const immediate = a.type === 'FUSE_ACES' || a.type === 'RESURRECT_PLUS' ? a.special?.aceAction : undefined;
+      return immediate === undefined || !types.includes(immediate.type);
+    });
     return bot(view, kept.length > 0 ? kept : legal, rng);
   };
 }

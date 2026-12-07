@@ -40,7 +40,7 @@ export function schedulePhase(record: RoomRecord, prev: PhaseSnapshot, events: G
       game.phaseDeadlineAt += allowance;
       game.clockRunsFrom = Math.max(now, game.clockRunsFrom ?? now) + allowance;
       // O Ás do respondente na janela: o atacante vê o momento dele a partir de agora, e o PASS que vier logo depois espera o impacto.
-      if (game.state.phase.kind === 'REACTION') game.passHeldUntil = now + allowance + MOMENT_TAIL_MS;
+      if (game.state.phase.kind === 'REACTION') game.passHeldUntil = Math.max(game.passHeldUntil ?? 0, now + allowance + MOMENT_TAIL_MS);
       armPhaseAlarm(record, game.phaseDeadlineAt);
     }
     return;
@@ -91,6 +91,9 @@ export function schedulePhase(record: RoomRecord, prev: PhaseSnapshot, events: G
   }
   game.phaseDeadlineAt = now + durationMs + allowance;
   game.clockRunsFrom = allowance > 0 ? now + allowance : null;
+  if (phase.kind === 'REACTION' && events.some((event) => event.type === 'MausoleumActivated' || event.type === 'SpecialResurrected')) {
+    game.passHeldUntil = now + allowance + TIMERS.reactionMinMs;
+  }
   armPhaseAlarm(record, game.phaseDeadlineAt);
 }
 

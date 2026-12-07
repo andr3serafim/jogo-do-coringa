@@ -1,4 +1,4 @@
-import type { Action, Card, Destination, GameEvent, GameResult, PlayerId, PlayerView, RowName } from '@coringa/engine';
+import type { Action, Card, Destination, GameEvent, GameResult, PlayerId, PlayerView, RowName, SpecialResurrectionChoice } from '@coringa/engine';
 import { attackPower, defensePower, resurrectionRows } from '@coringa/engine';
 
 const SUIT: Record<string, string> = { copas: '♥', ouros: '♦', espadas: '♠', paus: '♣' };
@@ -59,6 +59,18 @@ function equipCards(action: Extract<Action, { type: 'EQUIP' }>, view: PlayerView
 }
 
 /** Texto de uma ação legal, em pt-BR, como aparece no menu numerado. */
+export function specialChoiceText(choice: SpecialResurrectionChoice, view: PlayerView): string {
+  const card = idText(view, choice.cardId);
+  const role = choice.wildAs ? ` como ${choice.wildAs}` : '';
+  const action = choice.aceAction;
+  if (action?.type === 'TRAP') return `${card}${role}, Armadilha em ${idText(view, action.targetId)}`;
+  if (action?.type === 'STEAL') {
+    const from = view.opponent.attackRow.some((target) => target.id === action.targetId) ? 'Ataque' : 'Defesa';
+    return `${card}${role}, Roubo de ${idText(view, action.targetId)} da fileira de ${from} para ${ROW_NAME[action.row]}`;
+  }
+  return `${card}${role}, equipamento ou devolução imediata`;
+}
+
 export function actionText(action: Action, view: PlayerView): string {
   const t = (id: string) => idText(view, id);
   switch (action.type) {
@@ -94,6 +106,10 @@ export function actionText(action: Action, view: PlayerView): string {
     }
     case 'STEAL':
       return `Roubar ${t(action.targetId)} do oponente com ${t(action.cardId)}, para o fim da fileira de ${ROW_NAME[action.row]}`;
+    case 'RESURRECT_PLUS':
+      return `Ressurreição S+: ${action.numeric ? `${t(action.numeric.cardId)} na fileira de ${ROW_NAME[action.numeric.row]} e ` : ''}${specialChoiceText(action.special, view)}`;
+    case 'FUSE_ACES':
+      return `Mausoléu: fundir ${action.aceIds.map(t).join(' + ')}${action.special ? ` e recolher ${specialChoiceText(action.special, view)}` : ''}`;
     case 'SUPER_STEAL':
       return `Roubo S+ (${action.aceIds.map(t).join(' + ')}): roubar ${t(action.targetId)} dos Bônus de ${
         view.opponent.attackBuffs.some((c) => c.id === action.targetId) ? 'Ataque' : 'Defesa'
@@ -105,7 +121,7 @@ export function actionText(action: Action, view: PlayerView): string {
     case 'END_TURN':
       return 'Encerrar o turno (Ataque vazio, sem ataque)';
     case 'PASS':
-      return view.phase.kind === 'RESURRECTION' ? 'Guardar a Ressurreição' : 'Passar';
+      return view.phase.kind === 'RESURRECTION' ? (view.config.resurrectSameTurn ? 'Dispensar a Ressurreição' : 'Guardar a Ressurreição') : 'Passar';
     case 'TIMEOUT':
       return 'Tempo esgotado';
     case 'FORFEIT':
@@ -240,6 +256,12 @@ export function eventText(e: GameEvent, names: Names): string | null {
     }
     case 'Exodia':
       return `EXÓDIA ${de(e.player)}!`;
+    case 'MausoleumActivated':
+      return `${who(e.player)} ativou o Mausoléu ${e.source === 'FUSION' ? 'permanente pela fusão de três Ases' : 'temporário pela terceira coleta'}`;
+    case 'MausoleumExpired':
+      return `O Mausoléu temporário ${de(e.player)} terminou`;
+    case 'SpecialResurrected':
+      return `${who(e.player)} recolheu ${cardText(e.card)} com Ressurreição S+: ${e.outcome === 'RETURNED' ? 'voltou ao cemitério' : e.outcome === 'USED' ? 'usada imediatamente' : 'equipada'}`;
     case 'GameOver':
       return resultText(e.result, names);
   }

@@ -25,6 +25,7 @@ import type { Ribbon } from '../../model/copy.ts';
 import { healRibbon } from '../../model/copy.ts';
 import { bannerRibbon, defeatShown, desolationShown, effectsOf, keptShown, fieldTarget, finalBlowInfo, insigniaShown, lifeChange, NO_EFFECTS, resurrectionInfo, ribbonText } from '../../model/effects.ts';
 import { HEAL_MOTION } from '../../model/heal-motion.ts';
+import { MAUSOLEUM_AT, type MausoleumPose } from '../../model/mausoleum-motion.ts';
 import { roomNames } from '../../model/history.ts';
 import type { SessionSnapshot } from '../../model/session.ts';
 import type { ImpactForce } from '../../model/impact.ts';
@@ -33,12 +34,14 @@ import { SCENE_MOMENTS } from '../../model/scene-moments.ts';
 import { cueOf } from '../../model/sound.ts';
 import type { Beat } from '../../model/timeline.ts';
 import { useSound } from '../sound-context.ts';
+import { LookZone } from '../cards/LooksProvider.tsx';
 import { AnimContext, IDLE_LIFE, type Anim, type CountPhase, type LifeCount } from './context.ts';
-import { useScenes } from './scenes-loader.ts';
+import { useMomentDrawings, useScenes } from './scenes-loader.ts';
 import { FxLayer } from './FxLayer.tsx';
 import { HealLayer } from './Heal.tsx';
 import { Leaving } from './Leaving.tsx';
 import { MomentLayer } from './Moment.tsx';
+import { MausoleumOrigins, type MausoleumPoses } from './MausoleumOrigins.tsx';
 import { BeatOverlay } from './Scene.tsx';
 import { useBeatPlayer } from './useBeatPlayer.ts';
 
@@ -119,6 +122,24 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
     onSettled,
   );
   const { run, beat, index, busy, inverted, curtain, veil, bannerBeat, banner, released, skip, hitLanded, healArrived, cut } = player;
+
+  const mausoleumPoses = useRef<MausoleumPoses>(new Map());
+  const drawings = useMomentDrawings();
+  const Mausoleum = drawings?.MausoleumActivated;
+  const CollectedFlight = drawings?.CollectedSpecialFlight;
+  const activation = beat?.kind === 'mausoleum' && beat.event.type === 'MausoleumActivated' && !reducedMotion && !cut ? beat.event : null;
+  const [revealed, setRevealed] = useState<Beat | null>(null);
+  useEffect(() => {
+    if (activation?.source !== 'FUSION') return;
+    const timer = window.setTimeout(() => setRevealed(beat), MAUSOLEUM_AT.reveal);
+    return () => window.clearTimeout(timer);
+  }, [activation, beat]);
+  const mausoleum: MausoleumPose | null = activation
+    ? activation.source === 'COLLECTIONS' ? 'revealing' : revealed === beat ? 'emerging' : 'charging'
+    : busy && !reducedMotion && !cut && run.beats.some((next, i) => i > index && next.kind === 'mausoleum' && next.durationMs > 0) ? 'waiting' : null;
+  const mausoleumBefore = mausoleum === 'waiting' || mausoleum === 'charging' ? run.before : null;
+  const fused = useMemo(() => new Set(run.beats.flatMap(({ event }) => event.type === 'MausoleumActivated' ? event.aces?.map((card) => card.id) ?? [] : [])), [run]);
+  const collected = useMemo(() => new Set(run.beats.flatMap(({ fromGrave }) => fromGrave?.id ?? [])), [run]);
 
   const count: CountPhase =
     !busy || reducedMotion || run.damageIndex < 0 || index > run.damageIndex
@@ -232,11 +253,18 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
   const cued = useRef<Beat | null>(null);
   useEffect(() => {
     if (beat === null || beat === cued.current) return;
-    cued.current = beat;
     if (run.catchUp) return;
     const cue = cueOf(beat, me);
-    if (cue !== null) sound.play(cue);
-  }, [beat, run.catchUp, me, sound]);
+    const play = () => {
+      cued.current = beat;
+      if (cue !== null) sound.play(cue);
+    };
+    if (beat.event.type === 'TrapUsed' && beat.graveImpactAtMs !== undefined && !reducedMotion) {
+      const timer = window.setTimeout(play, beat.graveImpactAtMs - beat.startMs);
+      return () => window.clearTimeout(timer);
+    }
+    play();
+  }, [beat, run.catchUp, me, reducedMotion, sound]);
 
   // A cena em curso e a última que passou: a cortina segura o painel da última até descer (e o pulo o apaga já). Só a cortina da cena: o
   // véu do momento do oponente é a mesma cortina, e com ele a última cena (até a de outra partida) remontava e tocava de novo (o bug de
@@ -259,6 +287,8 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
     () => ({
       busy,
       reduced: reducedMotion,
+      mausoleum,
+      mausoleumBefore,
       delayOf: (id) => (busy && !reducedMotion ? (run.delays.get(id) ?? 0) / 1000 : 0),
       flightOf: (id) => {
         const ms = busy && !reducedMotion && !cut ? run.flights.get(id) : undefined;
@@ -292,7 +322,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       markOf: (id) => released.marks.get(id) ?? 0,
       // O `resync` troca a mesa de uma vez: uma carta que está nos dois quadros (o salto do replay, a volta da reconexão) não desliza.
       // A carta que estoura e segue na mesa (o topo do cemitério) chega lá sem voar: quem estoura é a cópia dela, no lugar antigo (fatia 5).
-      instant: (id) => jump || released.instant.has(id) || (busy && (fallen.has(id) || run.leaving.get(id)?.shatter === true)),
+      instant: (id) => jump || fused.has(id) || collected.has(id) || released.instant.has(id) || (busy && (fallen.has(id) || run.leaving.get(id)?.shatter === true)),
       layoutKey: `${seq}:${busy ? 'tocando' : 'parado'}`,
       fx: state ? effectsOf(beat, state.view, hitLanded, drawnScene) : NO_EFFECTS,
       ribbon,
@@ -309,6 +339,8 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
     [
       busy,
       reducedMotion,
+      mausoleum,
+      mausoleumBefore,
       run,
       released,
       remounted,
@@ -328,6 +360,8 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       hitLanded,
       drawnScene,
       fallen,
+      fused,
+      collected,
       cut,
       flies,
     ],
@@ -423,6 +457,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
             <FxLayer reduced={reducedMotion}>
               {children}
               <Leaving run={run} cut={cut} reduced={reducedMotion} />
+              <MausoleumOrigins run={run} poses={mausoleumPoses} />
               {/* A cura que vira vida (spec 2026-11-23-cura-placas-historico-design.md §4.2): a gota, as faíscas e o carimbo. */}
               <HealLayer beat={beat} fx={anim.fx.heal} cut={cut || jump}reduced={reducedMotion} me={state ? me : null} />
             </FxLayer>
@@ -440,6 +475,15 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
             />
             {/* O momento da especial do oponente (bloco A dos pontos do playtest, ponto 1): a carta grande e a placa, por cima do véu. */}
             {state ? <MomentLayer run={run} beat={beat} cut={cut} view={state.view} names={names} reduced={reducedMotion} /> : null}
+            {activation && Mausoleum ? (
+              <LookZone owner={activation.player}>
+                <Mausoleum key={beat?.startMs} event={activation} me={me} poses={mausoleumPoses} />
+              </LookZone>
+            ) : null}
+            {!reducedMotion && !cut && CollectedFlight && beat?.fromGrave && beat.kind !== 'moment' &&
+              (beat.event.type === 'BuffPlayed' || beat.event.type === 'GuardPlayed' || beat.graveImpactAtMs !== undefined) ? (
+                <LookZone owner={me}><CollectedFlight key={beat.startMs} beat={beat} poses={mausoleumPoses} /></LookZone>
+              ) : null}
           </div>
         </AnimContext>
       </MotionConfig>

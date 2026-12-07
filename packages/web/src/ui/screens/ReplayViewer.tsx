@@ -235,6 +235,7 @@ function Playback({ game, track, prefs }: ReplayViewerProps) {
           <GraveyardDialog
             mode={graveyardOpen ? 'view' : null}
             graveyard={view.graveyard}
+            mausoleum={Boolean(view.mausoleum?.permanentOwner || view.mausoleum?.temporary)}
             options={NO_RESURRECT}
             blocked={NO_RESURRECT}
             rowCounts={{ ATK: view.self.attackRow.length, DEF: view.self.defenseRow.length }}

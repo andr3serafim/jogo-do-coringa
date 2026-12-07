@@ -25,6 +25,63 @@ describe('reflectedDamage (regra 7)', () => {
 });
 
 describe('greedy', () => {
+  it('usa a fusão para recuperar o Mausoléu e recolher o K que completa Exódia', () => {
+    const s = setup({ config: { resurrectSameTurn: true }, p1: { hand: ['A', 'A', 'A'], guard: 3 }, graveyard: ['K'] });
+    const action = decide(greedyBot, s);
+    expect(action.type).toBe('FUSE_ACES');
+    expect(action.type === 'FUSE_ACES' && action.special?.cardId).toBe(s.graveyard[0].id);
+  });
+
+  it('a janela do dono recolhe numérica e especial em vez de desperdiçar a S+', () => {
+    const s = setup({
+      config: { resurrectSameTurn: true },
+      phase: { kind: 'RESURRECTION', player: P1, next: null },
+      roundKind: 'EQUIP',
+      graveyard: [8, 'Q'],
+    });
+    s.mausoleum = { permanentOwner: P1, temporary: null };
+    s.players[0].resurrections = [{ row: 'ATK', value: 7, formedAtRound: s.round }];
+    const action = decide(greedyBot, s);
+    expect(action.type).toBe('RESURRECT_PLUS');
+    expect(action.type === 'RESURRECT_PLUS' && action.numeric?.cardId).toBe(s.graveyard[0].id);
+  });
+
+  it('turtle na frente conserva o Ataque vazio ao escolher a coleta dupla', () => {
+    const s = setup({
+      config: { resurrectSameTurn: true },
+      phase: { kind: 'RESURRECTION', player: P1, next: null },
+      roundKind: 'EQUIP',
+      p1: { hp: 90 },
+      p2: { hp: 50 },
+      graveyard: [8, 'Q'],
+    });
+    s.mausoleum = { permanentOwner: P1, temporary: null };
+    s.players[0].resurrections = [{ row: 'ATK', value: 7, formedAtRound: s.round }];
+    for (let i = 0; i < 12; i += 1) {
+      const view = viewFor(s, P1);
+      const action = turtleBot(view, legalActions(view), createRng(`turtle-mausoleu-${i}`));
+      expect(action.type).toBe('RESURRECT_PLUS');
+      expect(action.type === 'RESURRECT_PLUS' && action.numeric?.row).toBe('DEF');
+    }
+  });
+  it('turtle na frente também evita Roubo para Ataque com Ás recolhido', () => {
+    const s = setup({
+      config: { resurrectSameTurn: true },
+      phase: { kind: 'RESURRECTION', player: P1, next: null },
+      roundKind: 'EQUIP',
+      p1: { hp: 90 },
+      p2: { hp: 50, attack: [10] },
+      graveyard: [8, 'A'],
+    });
+    s.mausoleum = { permanentOwner: P1, temporary: null };
+    s.players[0].resurrections = [{ row: 'ATK', value: 7, formedAtRound: s.round }];
+    for (let i = 0; i < 12; i += 1) {
+      const view = viewFor(s, P1);
+      const action = turtleBot(view, legalActions(view), createRng(`turtle-as-coletado-${i}`));
+      expect(action.type).toBe('RESURRECT_PLUS');
+      expect(action.type === 'RESURRECT_PLUS' && action.special.aceAction).toMatchObject({ type: 'STEAL', row: 'DEF' });
+    }
+  });
   it('só joga ações legais e a partida termina (20 partidas)', () => {
     const checked: Bot = (view, legal, rng) => {
       const action = greedyBot(view, legal, rng);

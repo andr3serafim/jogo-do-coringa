@@ -18,6 +18,7 @@ import {
   type Rank,
   type RowName,
   type SpecialCard,
+  type SpecialResurrectionChoice,
 } from '@coringa/engine';
 import type { PlayerAction } from '@coringa/protocol';
 import { asRoleText, guardText, PLAY_TEXT, STEAL_TEXT, targetText, type BuffZone, type RowZone, type TargetZone } from './copy.ts';
@@ -47,6 +48,29 @@ export interface ResurrectRowOption {
   total: { before: number; after: number };
 }
 
+export type NumericCollection = { cardId: string; row: RowName };
+export type FuseAces = Extract<PlayerAction, { type: 'FUSE_ACES' }>;
+export type SpecialCollections = ReadonlyMap<string, readonly SpecialResurrectionChoice[]>;
+export type FusionOption = { action: FuseAces; specials: SpecialCollections };
+
+export const numericCollectionKey = (numeric?: NumericCollection): string => numeric ? `${numeric.row}:${numeric.cardId}` : '';
+
+export const specialCollectionKey = (special?: SpecialResurrectionChoice): string => {
+  if (!special) return '';
+  const { cardId, wildAs, aceAction } = special;
+  return JSON.stringify([cardId, wildAs, aceAction?.type, aceAction?.targetId, aceAction?.type === 'STEAL' ? aceAction.row : undefined]);
+};
+
+export function groupSpecialCollections(choices: Iterable<SpecialResurrectionChoice>): SpecialCollections {
+  const byCard = new Map<string, SpecialResurrectionChoice[]>();
+  for (const choice of choices) {
+    const group = byCard.get(choice.cardId);
+    if (group) group.push(choice);
+    else byCard.set(choice.cardId, [choice]);
+  }
+  return byCard;
+}
+
 export interface TablePlays {
   /** Id da carta da mão → jogadas com ela. Cartas sem jogada não aparecem. */
   byCard: Map<string, CardPlay[]>;
@@ -63,6 +87,10 @@ export interface TablePlays {
    * da última, `leaving`), e o total da fileira na mesa antes e depois (`attackPower`/`defensePower` do motor).
    */
   resurrect: { cardId: string; value: Rank; rows: ResurrectRowOption[] }[];
+  /** Especial por carta para cada seleção numérica legal (chave vazia quando a numérica é dispensável). */
+  resurrectionPlus: ReadonlyMap<string, SpecialCollections>;
+  /** As trincas legais que podem incluir a carta tocada, em ordem de menos Selvagens. */
+  fusion: ReadonlyMap<string, readonly FusionOption[]>;
   /** As fileiras que não aceitam porque a última é da quadra (`resurrectionRows`): a carta que não sai. */
   resurrectBlocked: { row: RowName; last: NumCard }[];
   finish: { type: 'DECLARE_ATTACK' } | { type: 'END_TURN' } | null;
@@ -94,6 +122,7 @@ function cardIdsOf(action: PlayerAction): string[] {
     case 'DISCARD':
       return action.cardIds;
     case 'SUPER_STEAL':
+    case 'FUSE_ACES':
       return action.aceIds;
     case 'REFLECT':
     case 'CANCEL_REFLECT':
@@ -138,6 +167,14 @@ export function roleKey(action: PlayerAction, view: PlayerView): string {
       return `${action.type}|${role(action.kId)}|${role(action.jId)}|${role(action.qId)}`;
     case 'RESURRECT':
       return `RESURRECT|${role(action.cardId)}|${action.row}`;
+    case 'RESURRECT_PLUS':
+      return `RESURRECT_PLUS|${numericCollectionKey(action.numeric)}|${specialCollectionKey(action.special)}`;
+    case 'FUSE_ACES': {
+      const cards = action.aceIds.map(role).sort().join(',');
+      const special = action.special;
+      const fromFusion = special && action.aceIds.includes(special.cardId);
+      return `FUSE_ACES|${cards}|${specialCollectionKey(fromFusion ? { ...special, cardId: `HAND:${role(special.cardId)}` } : special)}`;
+    }
     case 'STEAL':
       return `STEAL|${role(action.cardId)}|${stolen(action.targetId)}|${action.row}`;
     case 'SUPER_STEAL':
@@ -160,7 +197,7 @@ export function isLegal(action: PlayerAction, legal: PlayerAction[], view: Playe
   const ids = cardIdsOf(action);
   if (new Set(ids).size !== ids.length) return false;
   const key = roleKey(action, view);
-  return legal.some((l) => roleKey(l, view) === key);
+  return legal.some((l) => l.type === action.type && roleKey(l, view) === key);
 }
 
 interface Group {
@@ -177,7 +214,7 @@ interface OpponentCard {
 }
 
 /** Cartas do oponente que podem ser alvo, por id: as especiais (Armadilha, Sacrifício) e as numéricas (o Roubo). */
-function opponentTargets(view: PlayerView): Map<string, OpponentCard> {
+export function opponentTargets(view: PlayerView): Map<string, OpponentCard> {
   const out = new Map<string, OpponentCard>();
   const zones: BuffZone[] = ['attackBuffs', 'defenseBuffs', 'guard'];
   for (const zone of zones) for (const card of view.opponent[zone]) out.set(card.id, { id: card.id, card, zone });
@@ -187,6 +224,39 @@ function opponentTargets(view: PlayerView): Map<string, OpponentCard> {
   ];
   for (const [zone, cards] of rows) for (const card of cards) out.set(card.id, { id: card.id, card, zone });
   return out;
+}
+
+function fusions(view: PlayerView, actions: FuseAces[]): TablePlays['fusion'] {
+  const result = new Map<string, FusionOption[]>();
+  const specialsByTrio = new Map<string, Map<string, SpecialResurrectionChoice>>();
+  for (const { aceIds, special } of actions) {
+    if (!special) continue;
+    const key = JSON.stringify([...aceIds].sort());
+    const choices = specialsByTrio.get(key) ?? new Map<string, SpecialResurrectionChoice>();
+    choices.set(specialCollectionKey(special), special);
+    specialsByTrio.set(key, choices);
+  }
+  const hand = new Map(view.self.hand.map((card) => [card.id, card]));
+  const wildCount = ({ aceIds }: FuseAces) => aceIds.filter((id) => hand.get(id)?.kind === 'WILD').length;
+  const bases = actions.filter(({ special }) => !special).sort((a, b) => wildCount(a) - wildCount(b));
+  for (const base of bases) {
+    const kinds = base.aceIds.map((id) => hand.get(id)?.kind);
+    const specials = [...(specialsByTrio.get(JSON.stringify([...base.aceIds].sort()))?.values() ?? [])];
+    for (const card of hand.values()) {
+      const index = kinds.indexOf(card.kind);
+      if (index < 0) continue;
+      const aceIds: FuseAces['aceIds'] = [...base.aceIds];
+      // A carta tocada ocupa uma vaga do seu tipo nesta composição canônica.
+      const replaced = base.aceIds.includes(card.id) ? card.id : aceIds[index]!;
+      if (replaced !== card.id) aceIds[index] = card.id;
+      const choices = specials.map((choice) => choice.cardId === replaced ? { ...choice, cardId: card.id } : choice);
+      const option: FusionOption = { action: { type: 'FUSE_ACES', aceIds }, specials: groupSpecialCollections(choices) };
+      const options = result.get(card.id);
+      if (options) options.push(option);
+      else result.set(card.id, [option]);
+    }
+  }
+  return result;
 }
 
 /** As jogadas da carta `card`: cada jogada legal feita com uma carta do mesmo tipo, trocando pela tocada. */
@@ -385,9 +455,27 @@ export function blockedRole(play: BlockedPlay): 'J' | 'Q' | null {
 /** Tudo o que a mesa pode oferecer, a partir da lista legal. */
 export function tablePlays(view: PlayerView, legal: PlayerAction[]): TablePlays {
   const targets = opponentTargets(view);
+  const standard: PlayerAction[] = [];
+  const fuse: FuseAces[] = [];
+  const plus = new Map<string, SpecialResurrectionChoice[]>();
+  for (const entry of legal) {
+    if (entry.type === 'FUSE_ACES') fuse.push(entry);
+    else if (entry.type === 'RESURRECT_PLUS') {
+      const key = numericCollectionKey(entry.numeric);
+      const group = plus.get(key);
+      if (group) group.push(entry.special);
+      else plus.set(key, [entry.special]);
+    } else standard.push(entry);
+  }
+  const fusion = fusions(view, fuse);
   const byCard = new Map<string, CardPlay[]>();
   for (const card of view.self.hand) {
-    const plays = playsOf(card, view, legal, targets);
+    const plays = playsOf(card, view, standard, targets);
+    const matching = fusion.get(card.id)?.[0];
+    if (matching) {
+      const label = card.kind === 'WILD' ? asRoleText('A', PLAY_TEXT.FUSE_ACES) : PLAY_TEXT.FUSE_ACES;
+      plays.push({ key: 'FUSE_ACES', label, targets: null, make: () => matching.action });
+    }
     if (plays.length > 0) byCard.set(card.id, plays);
   }
 
@@ -399,7 +487,7 @@ export function tablePlays(view: PlayerView, legal: PlayerAction[]): TablePlays 
   const power = (row: RowName, cards: NumCard[]): number =>
     row === 'ATK' ? attackPower({ ...view.self, attackRow: cards }) : defensePower({ ...view.self, defenseRow: cards });
   const resurrect = new Map<string, { cardId: string; value: Rank; rows: ResurrectRowOption[] }>();
-  for (const entry of legal) {
+  for (const entry of standard) {
     if (entry.type !== 'RESURRECT') continue;
     const card = graveyard.get(entry.cardId);
     if (card?.kind !== 'NUM') continue;
@@ -420,7 +508,7 @@ export function tablePlays(view: PlayerView, legal: PlayerAction[]): TablePlays 
           return there.kind === 'BLOCKED' && there.reason === 'QUAD' ? [{ row, last: there.last }] : [];
         });
 
-  const has = (type: PlayerAction['type']): boolean => legal.some((a) => a.type === type);
+  const has = (type: PlayerAction['type']): boolean => standard.some((a) => a.type === type);
   return {
     byCard,
     blockedByCard: blockedPlays(view, blocked, targets, byCard),
@@ -429,6 +517,8 @@ export function tablePlays(view: PlayerView, legal: PlayerAction[]): TablePlays 
     devastate: devastations(legal, view),
     devastateBlocked: devastations(refused, view),
     resurrect: [...resurrect.values()],
+    resurrectionPlus: new Map([...plus].map(([key, choices]) => [key, groupSpecialCollections(choices)])),
+    fusion,
     resurrectBlocked,
     finish: has('DECLARE_ATTACK') ? { type: 'DECLARE_ATTACK' } : has('END_TURN') ? { type: 'END_TURN' } : null,
     pass: has('PASS'),

@@ -2,7 +2,7 @@ import { initiativeBlocks } from '../config.ts';
 import { fail } from '../errors.ts';
 import { endTurn, openReaction } from '../flow.ts';
 import { assertDistinct, getPlayer, opponentOf, removeById, takeFromHand, toGraveyard } from '../state.ts';
-import { reevaluateQuads, resurrectionRows, rowCards, validResurrections } from '../quads.ts';
+import { reevaluateQuads, rowCards } from '../quads.ts';
 import { heal, healFromDefense } from '../combat.ts';
 import { stealAmount, stealOutcome } from '../preview.ts';
 import type { GameEvent, GameState, NumCard, PlayerId, PlayerState, ReflectState, RowName, SpecialCard } from '../types.ts';
@@ -19,19 +19,22 @@ export function playJ(s: GameState, p: PlayerState, cardId: string, ev: GameEven
   const card = takeFromHand(p, cardId, ['J', 'WILD']);
   // A carta vem antes do limite: no clique duplo, o erro é o da carta que já saiu da mão (o estado é clonado; a recusa não o muda).
   if (initiativeBlocks(s, p.id, 'J')) fail('INITIATIVE_LIMIT', 'com a iniciativa, só 1 J por turno nos Bônus');
-  p.attackBuffs.push(card);
   s.turnBuffs.J = true;
-  ev.push({ type: 'BuffPlayed', player: p.id, card, as: 'J' });
+  equipBuff(s, p, card, 'J', ev);
 }
 
 export function playQ(s: GameState, p: PlayerState, cardId: string, ev: GameEvent[]): void {
   if (p.defenseBuffs.length >= s.config.buffLimit) fail('BUFF_LIMIT', 'limite de Q atingido');
   const card = takeFromHand(p, cardId, ['Q', 'WILD']);
   if (initiativeBlocks(s, p.id, 'Q')) fail('INITIATIVE_LIMIT', 'com a iniciativa, só 1 Q por turno nos Bônus');
-  p.defenseBuffs.push(card);
   s.turnBuffs.Q = true;
-  ev.push({ type: 'BuffPlayed', player: p.id, card, as: 'Q' });
-  startShieldIfFull(s, p, ev);
+  equipBuff(s, p, card, 'Q', ev);
+}
+
+export function equipBuff(s: GameState, p: PlayerState, card: SpecialCard, role: 'J' | 'Q', ev: GameEvent[]): void {
+  (role === 'J' ? p.attackBuffs : p.defenseBuffs).push(card);
+  ev.push({ type: 'BuffPlayed', player: p.id, card, as: role });
+  if (role === 'Q') startShieldIfFull(s, p, ev);
 }
 
 /** Todo quarto Q que entra nos Bônus de Defesa liga o escudo da Defesa Absoluta (11.1): pelo `playQ` e pelo Roubo S+. */
@@ -97,7 +100,10 @@ export type TargetZone = 'attackBuffs' | 'defenseBuffs' | 'guard';
 export function playK(s: GameState, p: PlayerState, cardIds: string[], ev: GameEvent[]): void {
   if (!Array.isArray(cardIds) || cardIds.length === 0) fail('INVALID_CARD', 'escolha pelo menos um K');
   assertDistinct(cardIds);
-  const cards = cardIds.map((id) => takeFromHand(p, id, ['K']));
+  equipGuard(s, p, cardIds.map((id) => takeFromHand(p, id, ['K'])), ev);
+}
+
+export function equipGuard(s: GameState, p: PlayerState, cards: SpecialCard[], ev: GameEvent[]): void {
   p.guard.push(...cards);
   ev.push({ type: 'GuardPlayed', player: p.id, cards });
   openReaction(s, opponentOf(s, p.id).id, 'K_PLAYED', ev);
@@ -120,9 +126,20 @@ export function useTrap(
   zones: TargetZone[],
   ev: GameEvent[],
 ): void {
+  trapWithAce(s, p, () => takeFromHand(p, cardId, ['A', 'WILD']), targetId, zones, ev);
+}
+
+export function trapWithAce(
+  s: GameState,
+  p: PlayerState,
+  takeAce: () => SpecialCard,
+  targetId: string,
+  zones: TargetZone[],
+  ev: GameEvent[],
+): void {
   const owner = opponentOf(s, p.id);
   if (owner.absoluteDefense) fail('TARGET_PROTECTED', 'o oponente está sob Defesa Absoluta');
-  const card = takeFromHand(p, cardId, ['A', 'WILD']);
+  const card = takeAce();
   const target = takeTarget(owner, targetId, zones);
   toGraveyard(s, [card, target]);
   ev.push({ type: 'TrapUsed', player: p.id, card, ...(card.kind === 'WILD' ? { as: 'A' as const } : {}), target, targetOwner: owner.id });
@@ -201,6 +218,12 @@ function stealDamage(s: GameState, thief: PlayerState, victim: PlayerState, valu
  * A Defesa Absoluta do oponente bloqueia o roubo inteiro. Não abre janela de reação (confirmado pelo autor, 2026-11-15).
  */
 export function steal(s: GameState, p: PlayerState, cardId: string, targetId: string, row: RowName, ev: GameEvent[]): void {
+  stealWithAce(s, p, () => takeFromHand(p, cardId, ['A', 'WILD']), targetId, row, ev);
+}
+
+export function stealWithAce(
+  s: GameState, p: PlayerState, takeAce: () => SpecialCard, targetId: string, row: RowName, ev: GameEvent[],
+): void {
   if (row !== 'ATK' && row !== 'DEF') fail('INVALID_TARGET', 'fileira inválida');
   const victim = opponentOf(s, p.id);
   if (victim.absoluteDefense) fail('TARGET_PROTECTED', 'o oponente está sob Defesa Absoluta');
@@ -210,7 +233,7 @@ export function steal(s: GameState, p: PlayerState, cardId: string, targetId: st
       ? 'DEF'
       : null;
   if (fromRow === null) fail('INVALID_TARGET', 'o Roubo só leva numéricas das fileiras do oponente');
-  const ace = takeFromHand(p, cardId, ['A', 'WILD']);
+  const ace = takeAce();
   const amount = stealAmount(rowCards(victim, fromRow).find((c) => c.id === targetId) as NumCard, fromRow, victim, s.config);
   const card = removeById(rowCards(victim, fromRow), targetId) as NumCard;
   toGraveyard(s, [ace]);
@@ -228,37 +251,4 @@ export function steal(s: GameState, p: PlayerState, cardId: string, targetId: st
   reevaluateQuads(s, p, ev);
   stealDamage(s, p, victim, amount, ev);
   heal(s, p, amount, 'STEAL', card, ev);
-}
-
-/**
- * Ressurreição (spec §1.8): 1 numérica do cemitério para o fim de uma fileira. Com as duas cheias (ponto 16, `resurrectOnQuad`), ela
- * entra no lugar da última, que vai ao cemitério (e cura, se saiu da Defesa, pela cura passiva), salvo a última da quadra. A
- * ressuscitada sai do cemitério antes da troca: a que sai não volta na mesma jogada.
- */
-export function resurrect(s: GameState, p: PlayerState, cardId: string, row: RowName, ev: GameEvent[]): void {
-  const tokens = validResurrections(s, p);
-  if (tokens.length === 0) fail('NO_RESURRECTION', 'você não tem Ressurreição disponível');
-  if (row !== 'ATK' && row !== 'DEF') fail('INVALID_TARGET', 'fileira inválida');
-  const entry = resurrectionRows(s.config, p)[row];
-  if (entry.kind === 'BLOCKED') {
-    if (entry.reason === 'QUAD') fail('QUAD_PROTECTED', 'a última carta da fileira é da quadra e não sai');
-    fail('ROW_FULL', 'a fileira escolhida está cheia');
-  }
-  const index = s.graveyard.findIndex((c) => c.id === cardId);
-  if (index < 0) fail('CARD_NOT_IN_GRAVEYARD', `a carta ${cardId} não está no cemitério`);
-  const card = s.graveyard[index];
-  if (card.kind !== 'NUM') fail('INVALID_CARD', 'só cartas numéricas podem ser revividas');
-  s.graveyard.splice(index, 1);
-  const target = rowCards(p, row);
-  if (entry.kind === 'REPLACE') {
-    const displaced = target.splice(target.length - 1, 1);
-    toGraveyard(s, displaced);
-    ev.push({ type: 'CardsRemovedFromRow', player: p.id, row, cards: displaced });
-    if (row === 'DEF') healFromDefense(s, p, displaced, ev);
-  }
-  const used = tokens[0];
-  p.resurrections = p.resurrections.filter((r) => r !== used);
-  target.push(card);
-  ev.push({ type: 'Resurrected', player: p.id, card, row });
-  reevaluateQuads(s, p, ev);
 }

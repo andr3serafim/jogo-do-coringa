@@ -6,6 +6,14 @@ import type { ClientMessage } from './messages.ts';
 const cardId = z.string().min(1).max(LIMITS.cardIdLength);
 const destination = z.enum(['ATK', 'DEF', 'REPLACE_LAST_ATK', 'REPLACE_LAST_DEF', 'DISCARD']);
 const row = z.enum(['ATK', 'DEF']);
+const resurrectSpecial = z.strictObject({
+  cardId,
+  wildAs: z.enum(['J', 'Q', 'A']).optional(),
+  aceAction: z.discriminatedUnion('type', [
+    z.strictObject({ type: z.literal('TRAP'), targetId: cardId }),
+    z.strictObject({ type: z.literal('STEAL'), targetId: cardId, row }),
+  ]).optional(),
+});
 
 /** Todas as ações do motor menos `TIMEOUT` e `FORFEIT`, que só o servidor injeta. */
 export const PlayerActionSchema = z.discriminatedUnion('type', [
@@ -24,6 +32,8 @@ export const PlayerActionSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('REFLECT'), kId: cardId, jId: cardId, qId: cardId }),
   z.strictObject({ type: z.literal('CANCEL_REFLECT'), kId: cardId, jId: cardId, qId: cardId }),
   z.strictObject({ type: z.literal('RESURRECT'), cardId, row }),
+  z.strictObject({ type: z.literal('RESURRECT_PLUS'), numeric: z.strictObject({ cardId, row }).optional(), special: resurrectSpecial }),
+  z.strictObject({ type: z.literal('FUSE_ACES'), aceIds: z.tuple([cardId, cardId, cardId]), special: resurrectSpecial.optional() }),
   z.strictObject({ type: z.literal('DEVASTATE'), kId: cardId, aId: cardId, xId: cardId, row }),
   z.strictObject({ type: z.literal('STEAL'), cardId, targetId: cardId, row }),
   z.strictObject({ type: z.literal('SUPER_STEAL'), aceIds: z.tuple([cardId, cardId]), targetId: cardId }),

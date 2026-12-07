@@ -4,8 +4,8 @@
 //
 // As batidas são contíguas: `startMs` da batida i+1 = `startMs + durationMs` da batida i. Não há
 // sobreposição; o número de dano, a faixa e a tremida acontecem dentro da duração da própria batida.
-import type { GameEvent, PlayerId } from '@coringa/engine';
-import { HEAL_MS, MOMENT_TAIL_MS, MOMENT_TAIL_PLAYS, SCENE_MS, SPECIAL_MOMENT_MS, SUPER_STEAL_MS, momentsMs } from '@coringa/protocol';
+import type { GameEvent, PlayerId, SpecialCard } from '@coringa/engine';
+import { HEAL_MS, MOMENT_TAIL_MS, MOMENT_TAIL_PLAYS, SCENE_MS, SPECIAL_MOMENT_MS, SUPER_STEAL_MS, mausoleumActivationMs, momentsMs } from '@coringa/protocol';
 import { HEAL_MOTION } from './heal-motion.ts';
 import { SUPER_STEAL_AT } from './super-steal-motion.ts';
 import { FINAL_BLOW_MS, SCENE_MOMENTS } from './scene-moments.ts';
@@ -115,7 +115,7 @@ const SCENE_INVERT_HOLD_MS = 600;
 
 export interface Beat {
   event: GameEvent;
-  kind: 'move' | 'damage' | 'banner' | 'scene' | 'quiet' | 'moment' | 'heal';
+  kind: 'move' | 'damage' | 'banner' | 'scene' | 'quiet' | 'moment' | 'heal' | 'mausoleum';
   /** Instante de início, em ms desde o começo da linha do tempo. */
   startMs: number;
   durationMs: number;
@@ -151,6 +151,10 @@ export interface Beat {
    * como `startMs`) e, no Roubo, o `value` do `StealDamage` do passo (o bruto, com o bônus da fileira do oponente). `null` nas outras.
    */
   heal: { arriveAtMs: number; stealValue: number | null } | null;
+  /** A carta desta jogada veio do cemitério, identificada no evento de coleta. */
+  fromGrave?: SpecialCard;
+  /** Instante absoluto em que a Armadilha ou o Roubo de quem vê alcança o alvo desde o cemitério. */
+  graveImpactAtMs?: number;
 }
 
 export interface TimelineOptions {
@@ -180,7 +184,7 @@ interface Classified {
    * O momento não sai da tabela: é a especial de quem não é `viewer`, decidida depois (`buildTimeline`). A cura ao vivo também
    * (`heal`): a tabela dá a da reconexão.
    */
-  kind: Exclude<Beat['kind'], 'moment' | 'heal'>;
+  kind: Exclude<Beat['kind'], 'moment' | 'heal' | 'mausoleum'>;
   cards: string[];
   scene: SceneKind | null;
 }
@@ -205,8 +209,13 @@ function classify(event: GameEvent): Classified {
     case 'InitiativeDecided':
     case 'QuadFormed':
     case 'QuadBroken':
+    case 'MausoleumActivated':
+    case 'MausoleumExpired':
     case 'GameOver':
       return plain('banner');
+    case 'SpecialResurrected':
+      // A jogada imediata ou o equipamento já trazem a batida que move a carta.
+      return plain(event.outcome === 'RETURNED' ? 'banner' : 'quiet');
     case 'EquipSubmitted':
     case 'ReactionWindowClosed':
       return plain('quiet');
@@ -322,14 +331,16 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
     const kind: Classified['kind'] = flattened ? 'banner' : classified.kind;
     const scene = flattened ? null : classified.scene;
     const held = !catchUp && event.type === 'InitiativeDecided';
-    const baseMs = held ? INITIATIVE_BANNER_MS : baseDuration(kind, scene) / (catchUp ? 2 : 1);
+    const activation = event.type === 'MausoleumActivated' && !catchUp;
+    const baseMs = activation ? (options.reducedMotion ? 0 : mausoleumActivationMs(event))
+      : held ? INITIATIVE_BANNER_MS : baseDuration(kind, scene) / (catchUp ? 2 : 1);
     return {
       event,
-      kind: kind as Beat['kind'],
+      kind: (activation ? 'mausoleum' : kind) as Beat['kind'],
       cards: classified.cards,
       scene,
       baseMs,
-      uncapped: held || scene !== null,
+      uncapped: activation || held || scene !== null,
       hit: null as Beat['hit'],
       absorbed: false,
       phases: null as (typeof MOMENT_MS)[keyof typeof MOMENT_MS] | null,
@@ -426,6 +437,7 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
   // cede a inversão à cena do Reflect que devolve o golpe, que vem logo depois: o negativo da gravura fica com o desfecho.
   const reflected = items.some((item) => item.scene === 'REFLECT_TRIGGERED');
   const beats: Beat[] = [];
+  const collected = new Map<string, SpecialCard>();
   let startMs = 0;
   let lastInvertEndMs = -Infinity;
   for (const item of items) {
@@ -450,6 +462,15 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
           ...(item.superSteal.own ? { own: true as const } : {}),
         }
       : item.phases && { flyAtMs: startMs + item.phases.flipMs + item.phases.plateMs, impactAtMs: startMs + durationMs };
+    const { event } = item;
+    if (event.type === 'SpecialResurrected' && event.outcome !== 'RETURNED') collected.set(event.card.id, event.card);
+    const playedId = event.type === 'BuffPlayed' || event.type === 'TrapUsed' ? event.card.id
+      : event.type === 'GuardPlayed' ? event.cards[0]?.id
+      : event.type === 'CardStolen' ? event.ace.id : undefined;
+    const fromGrave = playedId && !catchUp ? collected.get(playedId) : undefined;
+    if (fromGrave) collected.delete(fromGrave.id);
+    const graveImpactAtMs = fromGrave && !moment && !options.reducedMotion && (event.type === 'TrapUsed' || event.type === 'CardStolen')
+      ? startMs + Math.min(350, Math.floor(durationMs * 0.72)) : undefined;
     beats.push({
       event: item.event,
       kind: item.kind,
@@ -464,6 +485,8 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
       moment,
       teach: item.teach,
       heal: item.kind === 'heal' ? { arriveAtMs: startMs + HEAL_MOTION.arriveAt, stealValue: item.stealValue } : null,
+      ...(fromGrave ? { fromGrave } : {}),
+      ...(graveImpactAtMs !== undefined ? { graveImpactAtMs } : {}),
     });
     startMs += durationMs;
   }

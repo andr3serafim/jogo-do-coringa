@@ -27,7 +27,7 @@ const HINT_TEXT: Record<HintId, string> = {
     'Suas numéricas vão para o campo na ordem que quiser: toque numa carta e depois no destino, a espada (Ataque) ou o escudo (Defesa) (ou arraste a carta até a fileira). Cada fileira é uma fila: quando você ataca, a primeira carta do seu Ataque vai para o cemitério (contra a Defesa vazia, ela fica); quando defende, a primeira da sua Defesa.',
   quad: 'Quadra: quatro ou mais numéricas do mesmo valor na mesma fileira, seguidas ou não, somam esse valor à fileira e dão uma Ressurreição, que traz uma numérica do cemitério de volta.',
   resurrectionWindow:
-    'Você formou uma quadra: a Ressurreição já vale agora, antes do ataque. Com as fileiras cheias, a carta entra no lugar da última, menos a que é da quadra.',
+    'Você formou uma quadra e pode recolher agora, antes do ataque. Com as duas fileiras cheias, a carta troca com a última da fileira se ela estiver fora da quadra. A terceira numérica recolhida no cemitério ergue o Mausoléu temporário e permite recolher uma especial na mesma jogada.',
   order:
     'Quem tem a iniciativa escolhe atacar primeiro ou em segundo. Depois de cada rodada de Ataque, ela fica com quem causou mais dano; no empate, não muda. Durante o Ataque, a faixa do centro mostra o dano de cada um na rodada.',
   firstAttack:

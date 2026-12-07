@@ -55,7 +55,7 @@ export interface SeededStep {
  * 6 Ás). As partidas com semente fixa (as marcas, o replay de teste) foram escolhidas com ela; a config padrão de agora (500, 8 e
  * 8 Ás) entra pelos testes que a pedem.
  */
-export const REFERENCE_CONFIG: ConfigOverrides = { hp: 300, rowLimit: 7, deck: { numericCopies: 8, faceCopies: 6, aceCopies: 6 } };
+export const REFERENCE_CONFIG: ConfigOverrides = { hp: 300, rowLimit: 7, resurrectSameTurn: undefined, deck: { numericCopies: 8, faceCopies: 6, aceCopies: 6 } };
 
 /**
  * Uma partida bot × bot (greedy × greedy por padrão) com semente fixa, passo a passo. Pode terminar

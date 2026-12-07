@@ -1,0 +1,137 @@
+.mausoleu-camada {
+  position: absolute;
+  inset: 0;
+  z-index: 52;
+  pointer-events: none;
+  overflow: hidden;
+}
+.mausoleu-as { position: absolute; left: 0; top: 0; opacity: 0; transform-style: preserve-3d; }
+.mausoleu-as-face, .mausoleu-as-verso {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--mausoleu-largura);
+  height: calc(var(--mausoleu-largura) * 1.4);
+  translate: -50% -50%;
+  backface-visibility: hidden;
+  --mini-w: var(--mausoleu-largura);
+  --mini-h: calc(var(--mausoleu-largura) * 1.4);
+}
+.mausoleu-as-verso { transform: rotateY(180deg); }
+.mausoleu-as-verso .momento-verso { width: 100%; height: 100%; }
+.mausoleu-fundido, .mausoleu-rastro, .mausoleu-clarao, .mausoleu-feixe, .mausoleu-impacto, .mausoleu-aureola, .mausoleu-faisca {
+  position: absolute;
+  opacity: 0;
+  left: var(--mausoleu-x);
+  top: var(--mausoleu-alto);
+  translate: -50% -50%;
+}
+.mausoleu-rastro {
+  width: calc(var(--mausoleu-largura) * 3.18);
+  height: calc(var(--mausoleu-largura) * 2.15);
+  border-radius: 50%;
+  background: conic-gradient(from 50deg, #a3dfffaa, #4489d82b 21%, transparent 25% 35%, #88cfff9e 41%, #538fe129 57%, transparent 62% 71%, #a2d6ff8c 76%, #639cd72b 90%, transparent 94%);
+  mask-image: radial-gradient(ellipse, transparent 65%, #000 69% 74%, transparent 79%);
+  animation: mausoleu-orbita 1430ms 590ms both;
+}
+.mausoleu-fundido {
+  width: var(--mausoleu-largura);
+  aspect-ratio: 5 / 7;
+  border: 2px solid #89baf5;
+  border-radius: 5px;
+  padding: 1% 1.3%;
+  background: linear-gradient(#fffdf5, #d5e7ff);
+  color: #21396a;
+  box-shadow: 0 0 16px #84ccffab, inset 0 -3px #b8cbe6;
+  font: 900 calc(var(--mausoleu-largura) / 2)/.9 Georgia, serif;
+  animation: mausoleu-fundido 330ms 2045ms both;
+}
+.mausoleu-fundido b { position: absolute; bottom: 8%; right: 10%; font-size: .8em; }
+.mausoleu-clarao {
+  z-index: 4;
+  width: calc(var(--mausoleu-largura) * 3.5);
+  aspect-ratio: 1;
+  background: radial-gradient(circle, #fffefa 0 8%, #f0fbff 13%, #b6eafff5 20%, #4ba5ffbc 32%, #2d89ff70 45%, #2769e420 57%, transparent 70%);
+  animation: mausoleu-clarao 625ms 2145ms both;
+}
+.mausoleu-clarao::after {
+  content: '';
+  position: absolute;
+  inset: 17%;
+  background: linear-gradient(90deg, #69c8ff00, #e6f8ff 47% 53%, #69c8ff00);
+  clip-path: polygon(50% 0,54% 43%,100% 50%,54% 57%,50% 100%,46% 57%,0 50%,46% 43%);
+}
+.mausoleu-feixe {
+  z-index: 3;
+  width: calc(var(--mausoleu-largura) * 3.2);
+  height: max(0px, calc(var(--mausoleu-chao) - var(--mausoleu-alto)));
+  translate: -50% 0;
+  transform-origin: 50% 0;
+  background: linear-gradient(90deg, transparent 6%, #195cff62 23%, #288ef8da 39%, #b9eeff 46%, #fffefa 49% 51%, #acf1ff 54%, #319affdc 62%, #1d65ff60 78%, transparent 94%);
+  clip-path: polygon(48% 0,52% 0,97% 100%,3% 100%);
+  animation: mausoleu-feixe 1070ms 2290ms both;
+}
+.mausoleu-feixe::after {
+  content: '';
+  position: absolute;
+  inset: 0 38%;
+  background: linear-gradient(#eafaffd9, #fffefa);
+  clip-path: polygon(37% 0,63% 0,86% 100%,14% 100%);
+}
+.mausoleu-impacto, .mausoleu-aureola, .mausoleu-faisca { top: var(--mausoleu-chao); }
+.mausoleu-impacto {
+  width: calc(var(--mausoleu-largura) * 4.3);
+  height: calc(var(--mausoleu-largura) * 2.1);
+  background: radial-gradient(ellipse, #aee5ffd1, #489dffa6 23%, #1f70e463 44%, #2462f321 56%, transparent 70%);
+  animation: mausoleu-impacto 1240ms 2410ms both;
+}
+.mausoleu-aureola {
+  top: calc(var(--mausoleu-chao) + 15px);
+  width: calc(var(--mausoleu-largura) * 3.4);
+  height: calc(var(--mausoleu-largura) * .75);
+  border: 1px solid #97d5ffc0;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #63aaff9e, inset 0 0 7px #96d4ff7c;
+  animation: mausoleu-impacto 1150ms 2450ms both;
+}
+.mausoleu-faisca {
+  z-index: 5;
+  width: 3px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #caf1ff;
+  box-shadow: 0 0 6px #79c6ff;
+  animation: mausoleu-faisca 690ms var(--atraso) both;
+}
+.mausoleu-faisca:nth-of-type(3n) { width: 5px; }
+
+@keyframes mausoleu-orbita {
+  0% { opacity: 0; rotate: 0deg; }
+  22% { opacity: .75; rotate: 128deg; }
+  77% { opacity: .68; rotate: 530deg; }
+  100% { opacity: 0; rotate: 695deg; scale: .26; }
+}
+@keyframes mausoleu-fundido { 0%,100% { opacity: 0; } 25%,63% { opacity: 1; } }
+@keyframes mausoleu-clarao {
+  0% { opacity: 0; scale: .45; }
+  22% { opacity: 1; scale: 1.09; }
+  52% { opacity: .76; scale: .86; }
+  100% { opacity: 0; scale: .48; }
+}
+@keyframes mausoleu-feixe {
+  0% { opacity: 0; scale: 1 .08; }
+  14% { opacity: 1; scale: 1; animation-timing-function: ease-out; }
+  67% { opacity: .91; scale: 1; }
+  100% { opacity: 0; scale: 1 .94; }
+}
+@keyframes mausoleu-impacto {
+  0% { opacity: 0; scale: .59; }
+  22% { opacity: .9; scale: 1.12; }
+  64% { opacity: .8; scale: 1.13; }
+  100% { opacity: 0; scale: 1.21; }
+}
+@keyframes mausoleu-faisca {
+  0% { opacity: 0; transform: translate(calc(var(--dx) * .17), calc(var(--dy) * .1)); }
+  31% { opacity: .66; transform: translate(calc(var(--dx) * .7), calc(var(--dy) - 8px)); }
+  100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 10px)); }
+}
