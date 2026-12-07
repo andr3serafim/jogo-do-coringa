@@ -4,7 +4,7 @@ import { applyAction } from '../src/apply-action.ts';
 import { noPlayReason } from '../src/no-play.ts';
 import { viewFor } from '../src/view.ts';
 import type { Action, GameState, PlayerId, SpecialCard, SpecialKind } from '../src/types.ts';
-import { act, handId, P1, P2, setup, type Setup } from './helpers.ts';
+import { act, handId, P1, P2, player, setup, type Setup } from './helpers.ts';
 import { playout } from './playout.ts';
 
 const reasonOf = (s: GameState, who: PlayerId, kind: SpecialKind) => {
@@ -15,6 +15,30 @@ const reasonOf = (s: GameState, who: PlayerId, kind: SpecialKind) => {
 };
 
 const reason = (spec: Setup, kind: SpecialKind, who: PlayerId = P1) => reasonOf(setup(spec), who, kind);
+
+// Os alvos são as cartas dos dois campos (e do Reflect). O motor recusa as do próprio campo.
+function candidates(s: GameState, who: PlayerId, card: SpecialCard): Action[] {
+  const targets = s.players
+    .flatMap((p) => [...p.attackBuffs, ...p.defenseBuffs, ...p.guard, ...(p.reflect ? [p.reflect.k, p.reflect.j, p.reflect.q] : [])])
+    .map((c) => c.id);
+  const actions: Action[] = [
+    { type: 'PLAY_J', cardId: card.id },
+    { type: 'PLAY_Q', cardId: card.id },
+    { type: 'PLAY_K', cardIds: [card.id] },
+    ...targets.map((targetId): Action => ({ type: 'TRAP', cardId: card.id, targetId })),
+    ...targets.map((targetId): Action => ({ type: 'SACRIFICE', cardId: card.id, targetId })),
+    // No Roubo, a fileira de destino não muda se o motor aceita. Cada candidato custa uma cópia do estado.
+    ...s.players
+      .filter((p) => p.id !== who)
+      .flatMap((p) => [...p.attackRow, ...p.defenseRow])
+      .map((c): Action => ({ type: 'STEAL', cardId: card.id, targetId: c.id, row: 'ATK' })),
+  ];
+  if (card.kind === 'A' || card.kind === 'WILD') {
+    const [first, second] = player(s, who).hand.filter((other) => other.id !== card.id && (other.kind === 'A' || other.kind === 'WILD'));
+    if (first && second) actions.push({ type: 'FUSE_ACES', aceIds: [card.id, first.id, second.id] });
+  }
+  return actions;
+}
 
 describe('noPlayReason: por que a carta da mão não tem jogada (B2)', () => {
   it('com jogada, nenhum motivo: J, Q e K na fase principal; A com alvo', () => {
@@ -62,6 +86,36 @@ describe('noPlayReason: por que a carta da mão não tem jogada (B2)', () => {
     expect(reason({ p1: full, p2: { guard: 1 } }, 'WILD')).toBeNull();
   });
 
+  it.each(['A', 'W'] as const)('a fusão sem alvos inclui a carta tocada na trinca A + A + %s', (third) => {
+    const field: Setup['p1'] = {
+      hand: ['A', 'A', third],
+      attackBuffs: ['J', 'J', 'J', 'J'],
+      defenseBuffs: ['Q', 'Q', 'Q', 'Q'],
+      absoluteDefense: true,
+    };
+    const s = setup({ config: { resurrectSameTurn: true }, p1: field });
+    const view = viewFor(s, P1);
+    for (const card of view.self.hand.toReversed()) {
+      const accepted = candidates(s, P1, card).find((action) => applyAction(s, P1, action).ok);
+      expect(noPlayReason(view, card)).toBeNull();
+      expect(accepted).toMatchObject({ type: 'FUSE_ACES', aceIds: expect.arrayContaining([card.id]) });
+    }
+  });
+
+  it('na regra anterior, a mesma trinca deixa os Ases sem alvo e o Selvagem sem papel', () => {
+    const s = setup({ config: { resurrectSameTurn: false }, p1: {
+      hand: ['A', 'A', 'W'],
+      attackBuffs: ['J', 'J', 'J', 'J'],
+      defenseBuffs: ['Q', 'Q', 'Q', 'Q'],
+      absoluteDefense: true,
+    } });
+    const view = viewFor(s, P1);
+    for (const card of view.self.hand) {
+      expect(noPlayReason(view, card)).toBe(card.kind === 'WILD' ? 'NO_ROLE' : 'NO_TARGET');
+      expect(candidates(s, P1, card).some((action) => applyAction(s, P1, action).ok)).toBe(false);
+    }
+  });
+
   it('na janela de reação: só o A responde; contra K jogado ele só mira a Guarda; contra o Reflect, nenhuma carta sozinha', () => {
     const attack = setup({ phase: { kind: 'REACTION', responder: P1, trigger: 'ATTACK' }, p1: { hand: ['J', 'Q', 'K', 'A'] }, p2: { attackBuffs: ['J'] } });
     for (const kind of ['J', 'Q', 'K'] as const) expect(reasonOf(attack, P1, kind)).toBe('REACTION_TRAP_ONLY');
@@ -85,26 +139,7 @@ describe('noPlayReason: por que a carta da mão não tem jogada (B2)', () => {
     for (const kind of ['K', 'J', 'Q', 'A'] as const) expect(reasonOf(cast, P1, kind)).toBe('REACTION_REFLECT');
   });
 
-  it('propriedade: sem motivo ⇔ o motor aceita alguma jogada de uma carta só com ela (independente de `legalActions`)', () => {
-    // Os alvos são as cartas dos dois campos (e do Reflect): o motor é quem recusa as do próprio campo.
-    const candidates = (s: GameState, who: string, card: SpecialCard): Action[] => {
-      const targets = s.players
-        .flatMap((p) => [...p.attackBuffs, ...p.defenseBuffs, ...p.guard, ...(p.reflect ? [p.reflect.k, p.reflect.j, p.reflect.q] : [])])
-        .map((c) => c.id);
-      return [
-        { type: 'PLAY_J', cardId: card.id },
-        { type: 'PLAY_Q', cardId: card.id },
-        { type: 'PLAY_K', cardIds: [card.id] },
-        ...targets.map((targetId): Action => ({ type: 'TRAP', cardId: card.id, targetId })),
-        ...targets.map((targetId): Action => ({ type: 'SACRIFICE', cardId: card.id, targetId })),
-        // O Roubo (E3): as numéricas do oponente (as próprias o motor recusa sempre), para uma fileira só: o destino não muda se o
-        // motor aceita, e cada candidato custa uma cópia do estado.
-        ...s.players
-          .filter((p) => p.id !== who)
-          .flatMap((p) => [...p.attackRow, ...p.defenseRow])
-          .map((c): Action => ({ type: 'STEAL', cardId: card.id, targetId: c.id, row: 'ATK' })),
-      ];
-    };
+  it('propriedade: sem motivo ⇔ o motor aceita alguma jogada aberta pela carta (independente de legalActions)', () => {
     let checked = 0;
     fc.assert(
       fc.property(fc.string(), fc.array(fc.nat(), { minLength: 1, maxLength: 64 }), (seed, choices) => {
