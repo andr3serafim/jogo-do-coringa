@@ -2,7 +2,7 @@
 // duas fileiras; no do oponente, a mão dele (o verso das cartas), a presença e o Equipar. O Coringa, o apelido e a vida moram no
 // placar do topo (sub-projeto 6 §3). Em cima o oponente (verde), embaixo você (rosa); os dois se distinguem por posição e por
 // rótulo, nunca só pela cor. O arranjo (celular em coluna, PC em colunas) é de CSS: a árvore é uma só.
-import { absoluteAttackArmed, defenseHealActive, fullDefense, type PlayerView, type PublicPlayer, type SpecialCard } from '@coringa/engine';
+import { absoluteAttackArmed, defenseHealActive, fullDefense, graveyardIsBlocked, ownsPermanentMausoleum, type PlayerView, type PublicPlayer, type SpecialCard } from '@coringa/engine';
 import { useId, type ReactNode } from 'react';
 import { cardDropKey, DROP, type DropKey } from '../../model/drag.ts';
 import { rowKey } from '../../model/effects.ts';
@@ -168,17 +168,24 @@ function Zones({ player, name, view, self }: { player: PublicPlayer; name: strin
     </li>
   );
   if (player.absoluteDefense) plates.push(mark('defesa', 'Defesa Absoluta', <AbsoluteDefenseIcon className={icon} />));
-  const mausoleumView = anim.mausoleumBefore ?? view;
-  const permanent = mausoleumView.mausoleum?.permanentOwner === player.id;
-  const temporary = mausoleumView.mausoleum?.temporary?.owner === player.id;
+  // A figura do Mausoléu fica no campo do dono, à vista dos dois (como a cura passiva): a pilha do centro só vira Mausoléu para ele.
+  // Durante a carga da fusão, a figura segue a mesa de antes e chega com a revelação; a que vai chegar já ocupa o lugar, invisível,
+  // para a cena do oponente pousar nela.
+  const before = anim.mausoleumBefore;
+  const owner = before ? (before.self.id === player.id ? before.self : before.opponent) : player;
+  const shownPermanent = ownsPermanentMausoleum(before ?? view, player.id);
+  const shownTemporary = owner.temporaryMausoleumThroughRound !== undefined;
+  const arriving = !shownPermanent && !shownTemporary && (ownsPermanentMausoleum(view, player.id) || player.temporaryMausoleumThroughRound !== undefined);
+  const permanent = arriving ? ownsPermanentMausoleum(view, player.id) : shownPermanent;
+  const temporaryThrough = arriving ? player.temporaryMausoleumThroughRound : owner.temporaryMausoleumThroughRound;
+  const temporary = temporaryThrough !== undefined;
   if (permanent || temporary) {
     const mode = permanent && temporary ? 'permanente e temporário' : permanent ? 'permanente' : 'temporário';
-    const blockedThrough = mausoleumView.graveyardBlockedThroughRound;
-    const blocked = blockedThrough !== undefined && view.round <= blockedThrough;
-    const until = blocked ? `; bloqueado até o fim da rodada ${blockedThrough}` : '';
-    const expiry = temporary ? '; o temporário termina após os dois turnos de Ataque da rodada' : '';
+    const blockedThrough = graveyardIsBlocked(view, player) ? player.collectionBlockedThroughRound : undefined;
+    const until = blockedThrough === undefined ? '' : `; coleta bloqueada até o fim da rodada ${blockedThrough}`;
+    const expiry = temporary ? `; o temporário termina ao fim da rodada ${temporaryThrough}` : '';
     plates.push(
-      <li key="mausoleu" data-placa-estado="mausoleu">
+      <li key="mausoleu" data-placa-estado="mausoleu" data-mausoleu-chegando={arriving ? '' : undefined} aria-hidden={arriving || undefined} className={arriving ? 'invisible' : undefined}>
         <MarkFigure
           kind="mausoleu"
           id={`${player.id}-mausoleu`}

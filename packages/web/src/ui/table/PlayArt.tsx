@@ -12,7 +12,7 @@ import { MAIN_ICON } from './controls.tsx';
 import { MausoleumIcon } from './MausoleumIcon.tsx';
 
 /** A figura pela chave da jogada (`PLAY_J`, `PLAY_K:2`, `TRAP`, `SACRIFICE:Q`, `STEAL:ATK`, `SUPER_STEAL`). */
-function mainIcon(key: string, kingCount: number | null): ReactNode {
+function mainIcon(key: string, kingCount: number | null, fusionWildCount: number | null): ReactNode {
   switch (key.split(':')[0]) {
     case 'PLAY_J':
       return <CardLetterIcon letter="J" className={MAIN_ICON} />;
@@ -29,16 +29,21 @@ function mainIcon(key: string, kingCount: number | null): ReactNode {
     case 'SUPER_STEAL':
       return <SuperStealIcon className={MAIN_ICON} />;
     case 'FUSE_ACES':
-      return <MausoleumIcon className={MAIN_ICON} />;
+      return <>
+        <MausoleumIcon className={MAIN_ICON} />
+        {fusionWildCount !== null ? (
+          <span className="absolute bottom-0 right-0 rounded-full bg-papel px-1 text-xs font-bold leading-tight text-tinta">{3 - fusionWildCount}A</span>
+        ) : null}
+      </>;
     default:
       return null;
   }
 }
 
-export function PlayArt({ play, kingCount }: { play: CardPlay; kingCount: number | null }) {
+export function PlayArt({ play, kingCount, fusionWildCount = null }: { play: CardPlay; kingCount: number | null; fusionWildCount?: number | null }) {
   return (
     <span aria-hidden="true" data-arte-jogada={play.key} className="relative grid size-full place-items-center">
-      {mainIcon(play.key, kingCount)}
+      {mainIcon(play.key, kingCount, fusionWildCount)}
     </span>
   );
 }

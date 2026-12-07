@@ -22,6 +22,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DIVERGED_TEXT, myName, opponentName, OTHER_RULES_VERSION_TEXT, replayStoppedText } from '../../model/past-games-copy.ts';
 import type { PastGame } from '../../model/past-games.ts';
 import { diverges, frameMessage, replaySnapshot, type ReplayTrack } from '../../model/replay-track.ts';
+import { pileFor } from '../../model/pile.ts';
 import type { Prefs } from '../../model/storage.ts';
 import { Stage } from '../anim/Stage.tsx';
 import { LooksProvider } from '../cards/LooksProvider.tsx';
@@ -136,6 +137,7 @@ function Playback({ game, track, prefs }: ReplayViewerProps) {
   const last = track.frames.length - 1;
   const [nav, setNav] = useState<Nav>(() => ({ frame: 0, message: track.frames[0]!.state, playing: false }));
   const dispatch = useCallback((action: NavAction) => setNav((prev) => reduce(track, prev, action)), [track]);
+  const { view } = nav.message;
 
   const room = useMemo(() => replayRoom(game), [game]);
   const looks = useMemo(() => replayLooks(game), [game]);
@@ -160,10 +162,15 @@ function Playback({ game, track, prefs }: ReplayViewerProps) {
 
   // O cemitério, só para ver. Abri-lo pausa o "Tocar": a mesa de trás seguiria andando com os controles inertes sob o diálogo.
   const [graveyardOpen, setGraveyardOpen] = useState(false);
+  const pile = pileFor(view);
+  const graveyardBlocked = pile.blockedThrough !== undefined;
+  // A consulta aberta fecha quando a trava chega, ajustada no próprio render.
+  if (graveyardBlocked && graveyardOpen) setGraveyardOpen(false);
   const openGraveyard = useCallback(() => {
+    if (graveyardBlocked) return;
     setGraveyardOpen(true);
     dispatch({ kind: 'pause' });
-  }, [dispatch]);
+  }, [dispatch, graveyardBlocked]);
 
   // --- "Tocar" ---
   const root = useRef<HTMLDivElement>(null);
@@ -211,7 +218,6 @@ function Playback({ game, track, prefs }: ReplayViewerProps) {
     />
   );
 
-  const { view } = nav.message;
   const bar = (
     <div className="flex flex-col gap-3">
       <ReplayEquip view={view} />
@@ -235,7 +241,7 @@ function Playback({ game, track, prefs }: ReplayViewerProps) {
           <GraveyardDialog
             mode={graveyardOpen ? 'view' : null}
             graveyard={view.graveyard}
-            mausoleum={Boolean(view.mausoleum?.permanentOwner || view.mausoleum?.temporary)}
+            mausoleum={pile.mausoleum}
             options={NO_RESURRECT}
             blocked={NO_RESURRECT}
             rowCounts={{ ATK: view.self.attackRow.length, DEF: view.self.defenseRow.length }}

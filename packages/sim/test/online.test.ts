@@ -15,7 +15,7 @@ import type {
   SeatInfo,
   StateMessage,
 } from '@coringa/protocol';
-import { P1, P2, setup } from '@coringa/engine/testing';
+import { act, P1, P2, setup } from '@coringa/engine/testing';
 import { resolveServer, targetArg } from '../src/cli/args.ts';
 import { runBot } from '../src/online/bot.ts';
 import { enterRoom, forgetSession, loadSessions, processAlive, saveSession, type SavedSession } from '../src/online/sessions.ts';
@@ -115,6 +115,12 @@ const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 const wins = (winner: PlayerId): GameResult => ({ kind: 'WIN', winner, reason: 'FORFEIT' });
 
+function fusionWindow(): GameState {
+  const before = setup({ config: { resurrectSameTurn: true }, p1: { hand: ['A', 'A', 'A'] }, graveyard: ['Q'] });
+  const aceIds = before.players[0].hand.map((card) => card.id) as [string, string, string];
+  return act(before, P1, { type: 'FUSE_ACES', aceIds }).state;
+}
+
 describe('askChoice e o jogo offline com AbortSignal', () => {
   it('askChoice aborta com o sinal e o playGame offline continua igual', async () => {
     // Já abortado: nem pergunta (a ordem das respostas não é consumida).
@@ -147,8 +153,9 @@ describe('askChoice e o jogo offline com AbortSignal', () => {
     const game = scriptedIo(() => '1');
     const outcome = await playGame({ io: game, seed: 'roteiro', bot: 'greedy', config: makeConfig(), saveDir: null });
     const sha = (text: string) => createHash('sha256').update(text).digest('hex');
-    // Regra 13: a Ressurreição expira na própria janela, e a coleta usa o Mausoléu quando disponível.
-    expect(sha(game.output.join('\n'))).toBe('bae37364a0dd802a7ee06eb2208bcc92451638f4fa477f71caf07c4e3f90f005');
+    // Regra 13: a Ressurreição expira na própria janela, e a coleta usa o Mausoléu quando disponível. Na 14 só a saída: a mesa
+    // mostra a trava e o temporário de cada jogador.
+    expect(sha(game.output.join('\n'))).toBe('6f52ac4bb02ac5127925f26561fcd903144cf20cf78ae430f9659fc0ff7f01c5');
     expect(sha(JSON.stringify(outcome.replay.steps))).toBe('b2e904845f050b27fb4ce77aa419403e11f0c6c5d4331acd48839038ab2de06f');
     expect(outcome.replay.steps).toHaveLength(90);
   });
@@ -169,6 +176,45 @@ describe('terminal online', () => {
   const names = namesFor(P1, 'Oponente');
   const stateA = setup({ p1: { hand: ['J'] } });
   const stateB = setup({ p1: { hand: ['Q', 'Q'] } });
+
+  it('na reconexão com escolha da fusão recebida não pergunta nem envia; state sem sinal retoma', async () => {
+    const state = fusionWindow();
+    let asked = 0;
+    const io = scriptedIo(() => { asked += 1; return '1'; });
+    const connection = new FakeConnection();
+    connection.state = stateMsg(state, P1, { epoch: 4, resync: true, fusionChoiceReceived: true });
+    const done = playOnline({ io, connection, names });
+    await flush();
+    expect(asked).toBe(0);
+    expect(connection.acts).toEqual([]);
+    connection.emitState(stateMsg(state, P1, { epoch: 4, fusionChoiceReceived: true }));
+    await flush();
+    expect(asked).toBe(0);
+    connection.emitState(stateMsg(stateA, P1, { epoch: 5 }));
+    await flush();
+    expect(asked).toBeGreaterThan(0);
+    expect(connection.acts).toEqual([legalActions(viewFor(stateA, P1))[0]]);
+    connection.emit({ type: 'closed', code: 1000, final: true });
+    await done;
+  });
+
+  it('state com escolha da fusão recebida cancela a pergunta anterior da mesma época', async () => {
+    let asked = 0;
+    const io = scriptedIo(() => { asked += 1; return new Promise<string>(() => {}); });
+    const connection = new FakeConnection();
+    const done = playOnline({ io, connection, names });
+    const state = fusionWindow();
+    connection.emitState(stateMsg(state, P1, { epoch: 4 }));
+    await flush();
+    expect(asked).toBeGreaterThan(0);
+    const before = asked;
+    connection.emitState(stateMsg(state, P1, { epoch: 4, fusionChoiceReceived: true }));
+    await flush();
+    expect(asked).toBe(before);
+    expect(connection.acts).toEqual([]);
+    connection.emit({ type: 'closed', code: 1000, final: true });
+    await done;
+  });
 
   it('pergunta, manda a ação escolhida; state novo no meio cancela a pergunta e redesenha', async () => {
     const legalB = legalActions(viewFor(stateB, P1));
@@ -460,6 +506,46 @@ describe('bot online', () => {
     const timers: Array<{ fn: () => void; ms: number }> = [];
     return { timers, setTimer: (fn: () => void, ms: number) => timers.push({ fn, ms }) - 1 };
   }
+
+  it('na reconexão com escolha da fusão recebida não agenda ação e um state sem sinal retoma', async () => {
+    const { timers, setTimer } = fakeTimers();
+    const state = fusionWindow();
+    const connection = new FakeConnection();
+    connection.state = stateMsg(state, P1, { epoch: 4, resync: true, fusionChoiceReceived: true });
+    const done = runBot({ connection, bot: 'greedy', seed: 'fusao-retida', setTimer });
+    expect(timers).toHaveLength(0);
+    connection.emitState(stateMsg(state, P1, { epoch: 4, fusionChoiceReceived: true }));
+    expect(timers).toHaveLength(0);
+    connection.emitState(stateMsg(stateA, P1, { epoch: 5 }));
+    expect(timers).toHaveLength(1);
+    expect(timers[0]!.ms).toBe(600);
+    timers[0]!.fn();
+    await flush();
+    expect(connection.acts).toHaveLength(1);
+    expect(legalActions(viewFor(stateA, P1))).toContainEqual(connection.acts[0]);
+    connection.emit({ type: 'closed', code: 1000, final: true });
+    await done;
+  });
+
+  it('uma escolha recebida invalida o pensamento pendente e não deixa enviar pela visão reidratada', async () => {
+    const { timers, setTimer } = fakeTimers();
+    const state = fusionWindow();
+    const connection = new FakeConnection();
+    const done = runBot({ connection, bot: 'greedy', seed: 'fusao-pendente', setTimer });
+    connection.emitState(stateMsg(state, P1, { epoch: 4 }));
+    expect(timers).toHaveLength(1);
+    connection.emitState(stateMsg(state, P1, { epoch: 4, fusionChoiceReceived: true }));
+    timers[0]!.fn();
+    await flush();
+    expect(connection.acts).toEqual([]);
+    expect(timers).toHaveLength(1);
+    connection.emitState(stateMsg(stateA, P1, { epoch: 5 }));
+    timers.at(-1)!.fn();
+    await flush();
+    expect(connection.acts).toHaveLength(1);
+    connection.emit({ type: 'closed', code: 1000, final: true });
+    await done;
+  });
 
   it('joga ação legal sobre o state mais recente; descarta se a época mudou na espera', async () => {
     const { timers, setTimer } = fakeTimers();

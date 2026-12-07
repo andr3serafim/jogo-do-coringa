@@ -5,7 +5,7 @@
 import type { GameEvent, GameResult } from '@coringa/engine';
 import type { OutcomeCause, RoomConnection, RoomMessage, StateMessage } from '@coringa/protocol';
 import { askAction } from '../play/game.ts';
-import { playerActions } from './legal.ts';
+import { stateActions } from './legal.ts';
 import { isAbortError, QuitSignal, type Io } from '../play/io.ts';
 import { eventText, resultText, type Names } from '../play/text.ts';
 
@@ -94,7 +94,7 @@ export function playOnline({ io, connection, names }: PlayOnlineOptions): Promis
 
     /** Pergunta e joga; recusas que o próximo `state` explica só esperam, as de regra perguntam de novo. */
     const play = async (state: StateMessage, ownTurn: AbortController): Promise<void> => {
-      const legal = playerActions(state.view);
+      const legal = stateActions(state);
       try {
         await Promise.resolve(); // se outro `state` vier logo atrás, esta pergunta nem começa
         for (;;) {
@@ -132,7 +132,7 @@ export function playOnline({ io, connection, names }: PlayOnlineOptions): Promis
           io.print(`⏱ ${KIND_TEXT[state.deadline.kind]}: ${secondsLeft(state.deadline.at)} s (${who})`);
         }
       }
-      if (!playing || playerActions(state.view).length === 0) {
+      if (!playing || stateActions(state).length === 0) {
         if (playing && !waitingSaid) io.print('Aguardando o oponente…');
         waitingSaid = playing;
         return;

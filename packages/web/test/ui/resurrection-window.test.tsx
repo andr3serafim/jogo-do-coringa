@@ -161,78 +161,145 @@ describe('Ressurreição S+ na mesa', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('permite ativar a fusão durante a trava e recolher o Ás gasto que abriu a jogada', async () => {
-    const m = mount({ config, self: { hand: ['A', 'A', 'A', 'A', 'WILD'] }, opponent: { defenseBuffs: ['Q'] } }, (game) => {
-      game.graveyardBlockedThroughRound = game.round + 3;
-    });
-    const hand = document.querySelector('[data-mao]')!;
+  const fusionConfig = config;
+  const selectHand = (id: string) => document.querySelector<HTMLElement>(`[data-mao] [data-card-id="${id}"]`)!;
+  const update = (m: ReturnType<typeof mount>, game: GameState, seq = 2, epoch = 2) => act(() => {
+    m.connection.emitState(stateMessage(viewFor(game, 'p1'), { seq, epoch, resync: true }));
+  });
+  const openSpecial = async (m: ReturnType<typeof mount>) => {
+    await m.user.click(within(panel()).getByRole('button', { name: 'Recolher especial' }));
+    return within(screen.getByRole('dialog'));
+  };
+
+  it('envia a fusão de imediato e recolhe o Ás gasto pelo painel mesmo com o cemitério bloqueado', async () => {
+    const m = mount({
+      config: fusionConfig, self: { hand: ['A', 'A', 'A', 'A', 'WILD'] },
+      opponent: { defenseBuffs: ['Q'] }, graveyard: [10],
+    }, (game) => { game.players.find((player) => player.id === 'p1')!.collectionBlockedThroughRound = game.round + 3; });
     const chosen = m.view.self.hand[3]!;
-    await m.user.click(hand.querySelector(`[data-card-id="${chosen.id}"] button`) ?? hand.querySelector(`[data-card-id="${chosen.id}"]`)!);
-    await m.user.click(screen.getByRole('button', { name: /Fundir três Ases/ }));
-    const dialog = within(screen.getByRole('dialog'));
-    await m.user.click(dialog.getByRole('button', { name: /A de copas/ }));
+    await m.user.click(selectHand(chosen.id));
+    await m.user.click(screen.getByRole('button', { name: /Fundir três Ases.*3 Ases/ }));
+    const fuse: PlayerAction = { type: 'FUSE_ACES', aceIds: [chosen.id, m.view.self.hand[1]!.id, m.view.self.hand[2]!.id] };
+    expect(acts(m)).toEqual([fuse]);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Recolher especial' })).not.toBeInTheDocument();
+    const applied = applyAction(m.game, 'p1', fuse);
+    if (!applied.ok) throw new Error('Fusão inválida');
+    update(m, applied.state);
+    expect(panel()).toHaveFocus();
+    expect(panel()).not.toHaveTextContent(/quadra|numérica/i);
+    await m.user.click(within(document.querySelector<HTMLElement>('[data-cemiterio]')!).getByRole('button', { name: /Mausoléu/ }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const dialog = await openSpecial(m);
+    expect(dialog.queryByRole('button', { name: /10|Confirmar/ })).not.toBeInTheDocument();
+    await m.user.click(dialog.getByRole('button', { name: 'A de copas' }));
     await m.user.click(dialog.getByRole('button', { name: 'Armadilha' }));
-    await m.user.click(dialog.getByRole('button', { name: /Q.*Defesa/ }));
-    await m.user.click(dialog.getByRole('button', { name: 'Confirmar fusão' }));
-    const sent = acts(m);
-    expect(sent).toEqual([{
-      type: 'FUSE_ACES', aceIds: [chosen.id, m.view.self.hand[1]!.id, m.view.self.hand[2]!.id],
+    expect(dialog.getByRole('button', { name: /Q.*Defesa/ })).toHaveFocus();
+    await m.user.keyboard('{Enter}');
+    const collect: PlayerAction = {
+      type: 'RESURRECT_PLUS',
       special: { cardId: chosen.id, aceAction: { type: 'TRAP', targetId: m.view.opponent.defenseBuffs[0]!.id } },
-    }]);
-    expect(applyAction(m.game, 'p1', sent[0]!).ok).toBe(true);
+    };
+    expect(acts(m)).toEqual([fuse, collect]);
+    expect(applyAction(applied.state, 'p1', collect).ok).toBe(true);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it.each([false, true])('funde o Selvagem com dois dos três Ases e recolhe o Selvagem como Q (ressincroniza: %s)', async (refresh) => {
-    const m = mount({ config, self: { hand: ['A', 'A', 'A', 'WILD'] } });
+  it('funde o Selvagem com dois dos três Ases e mantém a escolha de papel ao reconectar na mesma janela', async () => {
+    const m = mount({ config: fusionConfig, self: { hand: ['A', 'A', 'A', 'WILD'] } });
     const [first, second, , wild] = m.view.self.hand;
     const opener = within(document.querySelector<HTMLElement>('[data-mao]')!).getByRole('button', { name: /Selvagem/ });
     opener.focus();
     await m.user.keyboard('{Enter}');
-    await m.user.click(screen.getByRole('button', { name: /como A: Fundir três Ases/ }));
-    const dialog = within(screen.getByRole('dialog'));
-    await m.user.click(dialog.getByRole('button', { name: /Selvagem/ }));
-    await m.user.click(dialog.getByRole('button', { name: 'Usar como Q' }));
-    expect(dialog.getByRole('button', { name: 'Confirmar fusão' })).toHaveFocus();
-    expect(dialog.queryByText(/volta ao cemitério/)).not.toBeInTheDocument();
-    if (refresh) refreshInSameEpoch(m);
+    const option = screen.getByRole('button', { name: /como A: Fundir três Ases/ });
+    option.focus();
     await m.user.keyboard('{Enter}');
-
-    const sent = acts(m);
-    expect(sent).toEqual([{
-      type: 'FUSE_ACES', aceIds: [first!.id, second!.id, wild!.id],
-      special: { cardId: wild!.id, wildAs: 'Q' },
-    }]);
-    const applied = applyAction(m.game, 'p1', sent[0]!);
+    const fuse: PlayerAction = { type: 'FUSE_ACES', aceIds: [first!.id, second!.id, wild!.id] };
+    expect(acts(m)).toEqual([fuse]);
+    const fused = applyAction(m.game, 'p1', fuse);
+    if (!fused.ok) throw new Error('Fusão inválida');
+    update(m, fused.state);
+    const dialog = await openSpecial(m);
+    await m.user.click(dialog.getByRole('button', { name: /Selvagem/ }));
+    update(m, fused.state, 3, 2);
+    const queen = dialog.getByRole('button', { name: 'Usar como Q' });
+    queen.focus();
+    await m.user.keyboard('{Enter}');
+    const collect: PlayerAction = { type: 'RESURRECT_PLUS', special: { cardId: wild!.id, wildAs: 'Q' } };
+    expect(acts(m)).toEqual([fuse, collect]);
+    const applied = applyAction(fused.state, 'p1', collect);
     expect(applied.ok && viewFor(applied.state, 'p1').self.defenseBuffs.map(({ id }) => id)).toEqual([wild!.id]);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('oferece todas as composições legais para o Ás tocado e atualiza os gastos possíveis', async () => {
-    const m = mount({ config, self: { hand: ['A', 'A', 'A', 'WILD'] }, graveyard: [{ id: 'j-da-pilha', kind: 'J', suit: 'copas' }] });
-    const [, second, chosen, wild] = m.view.self.hand;
-    await m.user.click(document.querySelector(`[data-mao] [data-card-id="${chosen!.id}"]`)!);
-    await m.user.click(screen.getByRole('button', { name: 'Fundir três Ases' }));
-    const dialog = within(screen.getByRole('dialog'));
-    expect(dialog.getByRole('radio', { name: '3 Ases' })).toBeChecked();
-    expect(dialog.queryByRole('button', { name: /Selvagem/ })).not.toBeInTheDocument();
-    await m.user.click(dialog.getByRole('button', { name: 'J de copas' }));
-    expect(dialog.getByRole('button', { name: 'Confirmar fusão' })).toBeEnabled();
-    await m.user.click(dialog.getByRole('radio', { name: '2 Ases e 1 Selvagem' }));
-    expect(dialog.getByRole('button', { name: /Selvagem/ })).toBeInTheDocument();
-    await m.user.click(dialog.getByRole('button', { name: 'Confirmar fusão sem especial' }));
-    expect(acts(m)).toEqual([{ type: 'FUSE_ACES', aceIds: [chosen!.id, second!.id, wild!.id] }]);
+  it('oferece duas composições distintas e mantém a carta tocada na trinca', async () => {
+    const m = mount({ config: fusionConfig, self: { hand: ['A', 'A', 'WILD', 'WILD'] } });
+    const [, second, wild1, wild2] = m.view.self.hand;
+    await m.user.click(selectHand(second!.id));
+    expect(screen.getByRole('button', { name: /Fundir três Ases.*2 Ases e 1 Selvagem/ })).toBeEnabled();
+    await m.user.click(screen.getByRole('button', { name: /Fundir três Ases.*1 Ás e 2 Selvagens/ }));
+    expect(acts(m)).toEqual([{ type: 'FUSE_ACES', aceIds: [second!.id, wild1!.id, wild2!.id] }]);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it.each(['J', 'Q', 'K'] as const)('recolhe %s da pilha no próprio clique', async (kind) => {
+    const special = { id: 'especial-da-pilha', kind, suit: 'copas' } as const;
+    const m = mount({ config: fusionConfig, self: { hand: ['A', 'A', 'A'] }, graveyard: [10, special] });
+    const [one, two, three] = m.view.self.hand;
+    const fused = applyAction(m.game, 'p1', { type: 'FUSE_ACES', aceIds: [one!.id, two!.id, three!.id] });
+    if (!fused.ok) throw new Error('Fusão inválida');
+    update(m, fused.state);
+    const dialog = await openSpecial(m);
+    expect(dialog.queryByRole('button', { name: /10|Confirmar/ })).not.toBeInTheDocument();
+    await m.user.click(dialog.getByRole('button', { name: kind + ' de copas' }));
+    expect(acts(m)).toEqual([{ type: 'RESURRECT_PLUS', special: { cardId: special.id } }]);
+    expect(applyAction(fused.state, 'p1', acts(m)[0]!).ok).toBe(true);
+  });
+
+  it('deixa a decisão enviada travada após o ack retido e na reconexão', async () => {
+    const phase = { kind: 'RESURRECTION', source: 'FUSION', player: 'p1', next: null } as const;
+    const spec: ViewSpec = { config: fusionConfig, phase, graveyard: [{ id: 'j-da-pilha', kind: 'J', suit: 'copas' }] };
+    const m = mount(spec);
+    m.connection.acks.push({ ok: true, held: true });
+    await m.user.click(within(panel()).getByRole('button', { name: 'Dispensar' }));
+    const collect = within(panel()).getByRole('button', { name: 'Recolher especial' });
+    const pass = within(panel()).getByRole('button', { name: 'Dispensar' });
+    expect(collect).toBeDisabled();
+    expect(pass).toBeDisabled();
+    expect(acts(m)).toEqual([{ type: 'PASS' }]);
+    m.unmount();
+
+    const reconnected = mount(spec);
+    act(() => reconnected.connection.emitState(stateMessage(reconnected.view, { seq: 2, resync: true, fusionChoiceReceived: true })));
+    expect(within(panel()).getByRole('button', { name: 'Recolher especial' })).toBeDisabled();
+    expect(within(panel()).getByRole('button', { name: 'Dispensar' })).toBeDisabled();
+    expect(acts(reconnected)).toEqual([]);
   });
 
   it.each([
     { card: { id: 'j-da-pilha', kind: 'J', suit: 'copas' } as const, name: 'J de copas', reason: 'Os Bônus de Ataque estão cheios.' },
     { card: { id: 'a-da-pilha', kind: 'A', suit: 'copas' } as const, name: 'A de copas', reason: 'O Ás está sem alvo para Armadilha ou Roubo.' },
-  ])('explica antes da fusão quando a carta $name retorna à pilha', async ({ card, name, reason }) => {
-    const m = mount({ config: { ...config, buffLimit: 1 }, self: { hand: ['A', 'A', 'A'], attackBuffs: ['J'] }, graveyard: [card] });
-    const first = m.view.self.hand[0]!;
-    await m.user.click(document.querySelector(`[data-mao] [data-card-id="${first.id}"]`)!);
-    await m.user.click(screen.getByRole('button', { name: 'Fundir três Ases' }));
-    const dialog = within(screen.getByRole('dialog'));
-    await m.user.click(dialog.getByRole('button', { name }));
-    expect(dialog.getByRole('button', { name: 'Confirmar fusão' })).toHaveAccessibleDescription(`${reason} A especial volta ao cemitério, consome a oportunidade e inicia a trava.`);
+  ])('avisa antes da coleta quando $name volta à pilha e consome a oportunidade', async ({ card, name, reason }) => {
+    const m = mount({
+      config: { ...fusionConfig, buffLimit: 1 }, self: { attackBuffs: ['J'] }, graveyard: [card],
+      phase: { kind: 'RESURRECTION', source: 'FUSION', player: 'p1', next: null },
+    });
+    const dialog = await openSpecial(m);
+    const option = dialog.getByRole('button', { name });
+    // Na janela da fusão a coleta não inicia a trava.
+    expect(option).toHaveAccessibleDescription(reason + ' A especial volta ao cemitério e consome a oportunidade.');
     expect(acts(m)).toEqual([]);
+    await m.user.click(option);
+    expect(acts(m)).toEqual([{ type: 'RESURRECT_PLUS', special: { cardId: card.id } }]);
+  });
+
+  it('fecha a consulta aberta quando chega a trava e mantém a consulta fechada após destravar', async () => {
+    const m = mount({ config: fusionConfig, graveyard: [10] });
+    await m.user.click(screen.getByRole('button', { name: /Cemitério/ }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    update(m, { ...m.game, players: m.game.players.map((player) => player.id === 'p1' ? { ...player, collectionBlockedThroughRound: m.game.round + 3 } : player) as GameState['players'] });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    update(m, { ...m.game, round: m.game.round + 4 }, 3, 3);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

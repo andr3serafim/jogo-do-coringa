@@ -2,6 +2,8 @@
 
 **Status** — execução autorizada em 2026-12-07. A [spec](../specs/2026-12-06-ressurreicao-s-mais-design.md) incorpora as respostas do autor. As regras da spec estão fechadas pelas respostas do autor.
 
+**Atualização de 2026-12-07 (tarde)** — a seção "Revisão de 2026-12-07 (tarde)" vale sobre o que vem abaixo. Ela torna posse, trava e Mausoléu temporário individuais por jogador e divide a fusão em dois passos. Também retira a compatibilidade com a regra 13 e o `fusionCollectionWindow`, sobe as regras para a versão 14 e traz os portões atuais. Os parágrafos seguintes registram a primeira entrega, nas regras 13.
+
 **Progresso em 2026-12-07** — as cinco tarefas foram implementadas e passaram pela revisão de spec e qualidade do Advisor. A configuração está habilitada no padrão. Fixtures históricas conservam explicitamente a configuração anterior. A interface preserva a Cripta Celestial e a animação aprovadas, com ícone no campo do dono. A revisão independente do diff completo e a revisão focada das correções foram aprovadas. A escolha da especial persiste após reconexão, a configuração anterior continua válida e o Ás coletado parte do cemitério antes do efeito no alvo.
 
 **Verificação** — `pnpm check` completo passou no pre-push, sem bypass: 403 testes do motor, 142 do protocolo, 294 do servidor, 37 do Worker, 219 do simulador e 3.230 da web, além de cobertura e smoke. As partidas de referência foram regravadas e a versão das regras subiu para 13. O Advisor aprovou também a correção do oráculo independente de jogadas: os cenários de três Ases e dois Ases com Selvagem passam, com a regra atual e a histórica, preservando as 12 execuções de até 800 passos.
@@ -23,6 +25,30 @@
 - Um reenvio da fusão ou da coleta, inclusive após reconexão, preserva posse, contagem de cartas e prazo.
 - A coleta imediata retoma o turno de quem fundiu com o prazo aprovado. Reação de K recolhido no Equipar deve retornar à fila correta da Ressurreição. O fluxo do Equipar conserva seu próprio prazo e avança para a rodada seguinte.
 - O replay de uma partida anterior conserva suas regras. A partida nova mostra a mesma posse, trava e sequência visual em treino, terminal e online.
+
+## Revisão solicitada pelo autor — interação direta e pilha bloqueada
+
+**Superada** pela "Revisão de 2026-12-07 (tarde)", acima. O modo `fusionCollectionWindow` e a compatibilidade com a regra 13 saíram. Os itens pendentes abaixo foram resolvidos lá.
+
+1. [x] Revisar com o Advisor a spec atualizada: ação direta, janela posterior exclusiva de especial, saldo do turno, consulta bloqueada e geometria vertical confirmada pelo autor.
+2. [ ] Implementar e testar o modo `fusionCollectionWindow`: `RESURRECTION` com origem `FUSION`, sem numérica, passe/timeout de volta ao Ataque, reação de K e compatibilidade da regra 13. Lista legal nova oferece somente fusão sem coleta embutida; configuração antiga conserva o contrato anterior.
+3. [ ] Preservar no servidor os 18 s restantes de um turno de 30 s após 12 s decorridos, excluindo folga visual pendente. Cobrir fusão + 4.060 ms de cena + 15 s de decisão, dispensa, timeout, K/Armadilha/Exódia e reconexão.
+4. [ ] Remover a confirmação de fusão da web, enviar a ação diretamente e oferecer todas as composições legais na barra quando necessário. O seletor posterior contém só especiais e envia a escolha completa diretamente. Proteger consulta já aberta quando a pilha fica bloqueada.
+5. [ ] Retirar contagem visível do Mausoléu e a linha de bloqueio; centralizar verticalmente ao lado do Monte; abrir somente o balão da trava. Testar clique na arte/carta, Enter, foco, área de descarte, acessibilidade e 390/1.440 px, mantendo a animação aprovada.
+6. [ ] Atualizar regras publicadas, versões 14/8/14, fixtures históricas e partidas de referência. Rodar portões apropriados e Difícil sem concorrência de CPU; submeter cada etapa e o diff final ao Advisor. Atualizar o PR existente, sem worktree.
+
+## Revisão de 2026-12-07 (tarde) — posse por jogador e evolução
+
+1. [x] Motor: posse, trava e temporário passam a ser de cada jogador (`collectionBlockedThroughRound` e `temporaryMausoleumThroughRound` em cada jogador). A contagem fica parada só para o dono. A especial da fusão vem em um segundo passo (`RESURRECT_PLUS` na janela `FUSION`) e não inicia nem renova a trava. A compatibilidade com a regra 13 sai, porque ela nunca chegou à `main`.
+2. [x] Protocolo, servidor e simulador: `FUSE_ACES` leva só `aceIds`. Os bots fundem e escolhem a especial depois. O cliente online não age com a escolha retida (`fusionChoiceReceived`). Os testes de prazo cobrem a fusão, a cena de 4.060 ms e a reação do K recolhido.
+3. [x] Referências: as partidas de referência foram regravadas. Com a trava por jogador, os replays têm mais `Resurrected`. O digest de 14 foi registrado, e a fixture `mausoleu` do E2E está na regra nova, com 95 passos legais e o mesmo resultado.
+4. [x] Web: um seletor só para a pilha (`model/pile.ts`). A pilha é Mausoléu só para o dono e fica cinza, com o selo de cadeado, só quando a coleta de quem vê está travada. A figura do Mausoléu aparece no campo do dono para os dois jogadores. A consulta fecha no próprio render, sem `setState` em efeito. A escolha retida da fusão trava os controles depois do `ack` com `held` e também na reconexão.
+5. [x] Arte, aprovada pelo autor em 2026-12-07 pelos vídeos: a evolução por formas brancas substitui o efeito elástico. Quem não é dono tem cena própria, e quem perde o permanente vê um crossfade. O medalhão passou a SVG, os Ases ficaram menores no celular, a órbita fica entre a fita e a faixa, e o rastro ficou mais forte. O E2E captura os quadros em 390 e 1.440 px.
+6. [x] Portões, rodados sem concorrência:
+   - `pnpm check`: 418 testes do motor, 142 do protocolo, 305 + 37 do servidor, 223 do simulador e 3.249 da web, além de cobertura e smoke.
+   - A primeira rodada de `pnpm check` falhou no teste de propriedades: "janela da Ressurreição sem jogada", na janela `FUSION` sem direito de quadra. O motor já tratava essa janela à parte. Quem estava errado era o invariante do teste, que agora exige na fusão uma coleta especial legal.
+   - `pnpm e2e`: 143 aprovados e 4 pulados por desenho; o teto global de 780 s deixou 6 sem rodar. As 4 falhas do teste novo da pilha travada vinham da espera geral por animações, que nunca termina com o Ataque Absoluto armado. O teste foi corrigido e passa. O projeto `mobile`, rodado à parte, passou com 19 testes.
+   - `pnpm sim:dificil --recomecar`: 61,0% contra o Médio, 72,0% do Médio contra o Fácil e p95 de 217 ms.
 
 ## Tarefa 1 — Ressurreição normal com prazo e trava
 

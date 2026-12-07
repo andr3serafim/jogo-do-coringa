@@ -3,7 +3,9 @@
 // `Leaving`: `leaving.test.tsx`).
 // A estrutura de acessibilidade do cemitério (o nome, o texto visível, o botão que cobre a caixa) segue testada no `table.test.tsx`.
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { AnimContext, IDLE_ANIM } from '../../src/ui/anim/context.ts';
 import { CenterBand, type CenterBandProps } from '../../src/ui/table/CenterBand.tsx';
 import { scenarioAt, type ViewSpec } from '../fixtures.ts';
 
@@ -84,20 +86,97 @@ describe('faixa do centro: o monte', () => {
 });
 
 describe('faixa do centro: a lápide', () => {
-  it('troca a lápide pela Cripta sem inscrição e mantém a consulta durante o bloqueio', () => {
+  it('mostra a fachada do Mausoléu com a contagem apenas no nome acessível', async () => {
     const view = viewOf(DRAFT.graveyard);
-    view.mausoleum = { permanentOwner: view.me, temporary: null };
-    view.graveyardBlockedThroughRound = 9;
+    view.mausoleum = { permanentOwner: view.me };
     const open = vi.fn();
     band({ view, onOpenGraveyard: open });
     expect(grave()).toHaveAttribute('data-mausoleu');
-    expect(grave()).toHaveAttribute('data-coleta-bloqueada');
-    const button = screen.getByRole('button', { name: /Mausoléu.*bloqueada até o fim da rodada 9/i });
-    expect(button).toBeEnabled();
+    const button = screen.getByRole('button', { name: /^Mausoléu 3, a de cima é 8/ });
     expect(grave().querySelector('[data-arte-mausoleu]')).toHaveAttribute('aria-hidden', 'true');
     expect(grave().querySelectorAll('[data-card-id]')).toHaveLength(1);
+    expect(grave().querySelector('[data-numero]')).toBeNull();
+    await userEvent.click(button);
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it('a pilha só é Mausoléu para o dono: o do oponente, permanente ou temporário, deixa o Cemitério de quem vê', () => {
+    const view = viewOf(DRAFT.graveyard);
+    view.config = { ...view.config, resurrectSameTurn: true };
+    view.mausoleum = { permanentOwner: view.opponent.id };
+    view.opponent = { ...view.opponent, temporaryMausoleumThroughRound: view.round, collectionBlockedThroughRound: view.round + 3 };
+    const { unmount } = band({ view, onOpenGraveyard: vi.fn() });
+    expect(grave()).not.toHaveAttribute('data-mausoleu');
+    expect(grave()).not.toHaveAttribute('data-coleta-bloqueada');
+    expect(screen.getByRole('button', { name: /^Cemitério 3/ })).not.toHaveAttribute('aria-disabled');
+    unmount();
+    band({ view: { ...view, mausoleum: { permanentOwner: null }, self: { ...view.self, temporaryMausoleumThroughRound: view.round } }, onOpenGraveyard: vi.fn() });
+    expect(grave()).toHaveAttribute('data-mausoleu');
+  });
+
+  it('a pilha travada mostra o selo do cadeado; a livre, não', () => {
+    const view = viewOf(DRAFT.graveyard);
+    view.config = { ...view.config, resurrectSameTurn: true };
+    const { unmount } = band({ view, onOpenGraveyard: vi.fn() });
+    expect(grave().querySelector('[data-selo-barrado]')).toBeNull();
+    unmount();
+    band({ view: { ...view, self: { ...view.self, collectionBlockedThroughRound: view.round } }, onOpenGraveyard: vi.fn() });
+    expect(grave().querySelector('[data-selo-barrado]')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it.each(['Cemitério', 'Mausoléu'])('explica a trava do %s por clique e Enter e volta a consultar quando libera', async (pileName) => {
+    const user = userEvent.setup();
+    const view = viewOf(DRAFT.graveyard);
+    if (pileName === 'Mausoléu') view.mausoleum = { permanentOwner: view.me };
+    view.config = { ...view.config, resurrectSameTurn: true };
+    view.self = { ...view.self, collectionBlockedThroughRound: 9 };
+    const open = vi.fn();
+    const { props, rerender } = band({ view, onOpenGraveyard: open });
+    const reason = /bloqueada até o fim da rodada 9/i;
+    const button = screen.getByRole('button', { name: new RegExp(`^${pileName} 3.*${reason.source}`, 'i') });
+    expect(grave()).toHaveAttribute('data-coleta-bloqueada');
+    await user.click(button);
+    expect(open).not.toHaveBeenCalled();
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(document.querySelector('[data-tipo="balao"]')).toHaveTextContent(reason);
+    await user.keyboard('{Escape}');
+    expect(document.querySelector('[data-tipo="balao"]')).toBeNull();
+    expect(button).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(document.querySelector('[data-tipo="balao"]')).toHaveTextContent(reason);
+    expect(open).not.toHaveBeenCalled();
+
+    rerender(<CenterBand {...props} view={{ ...view, round: 10 }} />);
+    expect(button).not.toHaveAttribute('aria-disabled');
+    expect(document.querySelector('[data-tipo="balao"]')).toBeNull();
+    await user.click(button);
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it('reserva a explicação da trava para a interação com a pilha', () => {
+    const view = viewOf(DRAFT.graveyard);
+    view.config = { ...view.config, resurrectSameTurn: true };
+    view.self = { ...view.self, collectionBlockedThroughRound: 9 };
+    band({ view, onOpenGraveyard: vi.fn() });
+    expect(screen.queryByText('Bloqueado até o fim da rodada 9')).not.toBeInTheDocument();
     expect(within(grave() as HTMLElement).getByText('3')).toBeInTheDocument();
-    expect(screen.getByText('Bloqueado até o fim da rodada 9')).toBeVisible();
+  });
+
+  it('barra a consulta com o estado novo enquanto a animação ainda mostra a lápide anterior', async () => {
+    const before = scenarioAt({ ...DRAFT, config: { resurrectSameTurn: true } }).view;
+    const view = { ...before, self: { ...before.self, collectionBlockedThroughRound: 9 } };
+    const open = vi.fn();
+    render(
+      <AnimContext.Provider value={{ ...IDLE_ANIM, mausoleum: 'charging', mausoleumBefore: before }}>
+        <CenterBand view={view} names={{ self: 'André', opponent: 'Duda' }} face={null} live={{ id: 0, text: '' }} onOpenGraveyard={open} />
+      </AnimContext.Provider>,
+    );
+    expect(grave()).toHaveAttribute('data-lapide');
+    const button = within(grave() as HTMLElement).getByRole('button', { name: /bloqueada até o fim da rodada 9/ });
+    await userEvent.click(button);
+    expect(open).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-tipo="balao"]')).toHaveTextContent(/bloqueada até o fim da rodada 9/);
   });
   it('o cemitério é a lápide, com as rachas desenhadas e a carta do topo encostada (a primeira filha, só desenho com o botão)', () => {
     const { props } = band({ onOpenGraveyard: vi.fn() });
@@ -133,5 +212,19 @@ describe('faixa do centro: a lápide', () => {
     expect(count.className).toContain('font-texto');
     expect(count.className).toContain('tabular-nums');
     expect(count.className).not.toMatch(/grao|textura/);
+  });
+});
+
+describe('faixa do centro: turno de ataque suspenso pela coleta', () => {
+  it.each([true, false])('mostra o turno pausado ao dono da janela (%s)', (mine) => {
+    const view = viewOf(DRAFT.graveyard);
+    const player = mine ? view.me : view.opponent.id;
+    band({
+      view: { ...view, phase: { kind: 'RESURRECTION', source: 'FUSION', player, next: null } },
+      face: { kind: 'RESURRECTION', mine, seconds: 5, urgent: true, expired: false, pausedTurnSeconds: 18 },
+    });
+    const note = within(region()).queryByText('seu turno: 18 s, pausado');
+    if (mine) expect(note).toBeVisible();
+    else expect(note).not.toBeInTheDocument();
   });
 });

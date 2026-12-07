@@ -45,6 +45,8 @@ const RULES_DIGESTS: Record<number, string> = {
   12: '254137cd107a66ac500724ea598993f7f1ede1aafe1dccf19109c30672aedbff',
   // 13: coleta no mesmo turno, trava de três rodadas e Mausoléu com coleta especial imediata.
   13: '5919421d1a61b2477a431422fb19c40fcd94077f06ac520920344b40126fcb97',
+  // 14: trava e Mausoléu temporário por jogador, contagem parada só para o dono e fusão em dois passos (especial depois, sem trava).
+  14: 'aab29685ace7dc6ff106d7f5e30d24799526dc9a557d45940776915a41ec37c8',
 };
 
 const GOLDEN_DIR = new URL('./__snapshots__/golden/', import.meta.url);

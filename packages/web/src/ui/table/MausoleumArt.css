@@ -1,4 +1,4 @@
-.mausoleu-arte { position:absolute; inset:-3px -3px -2px; container-type:inline-size; pointer-events:none; z-index:-1; }
+.mausoleu-arte { position:absolute; inset:-2.5px -3px; container-type:inline-size; pointer-events:none; z-index:-1; }
 .mausoleu-arte > * { position: absolute; display: block; }
 .mausoleu-parede {
   inset: 7% 0 3%;
@@ -36,33 +36,69 @@
 .mausoleu-medalhao {
   left: 44.5%; top: 10%; width: 11%; aspect-ratio: 1; display: grid;
   place-items: center; background: #493c45; border: .32cqw solid #e2ba77; border-radius: 50%;
-  color: #ffe1a5; font-size: 2.3cqw; line-height: 1;
+  color: #ffe1a5;
 }
-.lapide[data-mausoleu] { background:transparent; border-color:transparent; border-radius:0; box-shadow:none; min-width:108px; }
+.mausoleu-medalhao svg { width: 62%; height: 62%; display: block; }
+.lapide[data-mausoleu] { background:transparent; border-color:transparent; border-radius:0; box-shadow:none; min-width:108px; padding-block:7px; }
 .lapide[data-coleta-bloqueada]:is(:not([data-mausoleu-cena]), [data-mausoleu-cena="waiting"]) { filter:grayscale(1); }
-.lapide[data-mausoleu] .mausoleu-contagem { text-shadow:1px 1px #171210; }
 .lapide[data-mausoleu-regra] { width: 108px; }
 @media (min-width: 1024px) {
+  .lapide[data-mausoleu] { padding-block: 5px; }
   .lapide[data-mausoleu-regra] { width: 132px; }
 }
 .lapide[data-mausoleu-cena="charging"] { background: transparent; border-color: transparent; box-shadow: none; }
 .mausoleu-pedra { position: absolute; inset: -2px; z-index: -1; pointer-events: none; }
-.lapide[data-mausoleu-cena="charging"] > .mausoleu-pedra { animation: mausoleu-pedra-acende 780ms 2440ms ease-out both; }
-.lapide[data-mausoleu-cena="emerging"] > .mausoleu-pedra { animation: mausoleu-pedra-some 250ms ease-out both; }
-.lapide:is([data-mausoleu-cena="emerging"], [data-mausoleu-cena="revealing"]) > .mausoleu-arte {
-  transform-origin: 50% 100%;
-  animation: mausoleu-fachada 760ms ease-out both;
+
+/*
+ * A evolução (resposta de 2026-12-07): o feixe acende a lápide, ela vira uma forma branca, alterna com a forma do Mausoléu em trocas cada
+ * vez mais curtas e, na revelação, o branco esmaece e deixa as cores. Só opacidade e brilho: sem esticar nem quicar. As duas formas são
+ * brancas, então as trocas mudam o contorno e não a luz; a pilha é pequena (bem menos de 25% da tela).
+ * Marcos, a partir do começo da batida: 2.440 acende, 2.720 branca, trocas em 2.800, 2.980 e 3.120, revelação em 3.220 (MAUSOLEUM_AT).
+ */
+.mausoleu-silhueta-lapide, .mausoleu-arte--silhueta {
+  pointer-events: none;
+  opacity: 0;
+  filter: brightness(0) invert(1) drop-shadow(0 0 5px #bfe6ff) drop-shadow(0 0 12px #6abaff);
 }
+/* Por cima da carta e do rótulo: a pilha inteira vira a forma branca. */
+.mausoleu-silhueta-lapide { position: absolute; inset: -2px; z-index: 2; }
+.mausoleu-arte--silhueta { z-index: 2; }
+.lapide[data-mausoleu-cena="charging"] > .mausoleu-pedra { animation: mausoleu-pedra-acende 780ms 2440ms linear both; }
+.lapide[data-mausoleu-cena="charging"] > .mausoleu-silhueta-lapide { animation: mausoleu-forma-lapide 780ms 2440ms linear both; }
+.lapide[data-mausoleu-cena="charging"] > .mausoleu-arte--silhueta { animation: mausoleu-forma-mausoleu 780ms 2440ms linear both; }
+.lapide:is([data-mausoleu-cena="emerging"]) > .mausoleu-arte--silhueta { animation: mausoleu-branco-sai 700ms ease-out both; }
+.lapide:is([data-mausoleu-cena="revealing"]) > .mausoleu-arte--silhueta { animation: mausoleu-branco-vem-e-sai 760ms ease-out both; }
+/* Quem perde o Mausoléu vê a fachada esmaecer sobre a lápide que volta. */
+.mausoleu-arte--saindo { z-index: 1; animation: mausoleu-fachada-sai 600ms ease-out both; }
+
 @keyframes mausoleu-pedra-acende {
-  0% { filter: brightness(1); }
-  20%,100% { filter: brightness(1.48) drop-shadow(0 0 13px #6abaff); }
+  0% { opacity: 1; filter: brightness(1); }
+  33% { opacity: 1; filter: brightness(1.48) drop-shadow(0 0 13px #6abaff); }
+  41%,100% { opacity: 0; filter: brightness(1.48) drop-shadow(0 0 13px #6abaff); }
 }
-@keyframes mausoleu-pedra-some {
-  from { opacity: 1; filter: brightness(1.48) drop-shadow(0 0 13px #6abaff); }
-  to { opacity: 0; filter: brightness(1.26) drop-shadow(0 0 4px #6abaff); }
+@keyframes mausoleu-forma-lapide {
+  0%,10% { opacity: 0; }
+  36%,46% { opacity: 1; }
+  56%,69% { opacity: 0; }
+  79%,87% { opacity: 1; }
+  96%,100% { opacity: 0; }
 }
-@keyframes mausoleu-fachada {
-  0% { opacity: 0; transform: scale(.86,.53); clip-path: inset(65% 0 0); filter: brightness(1.25) drop-shadow(0 0 10px #66b7ff); }
-  63% { opacity: 1; transform: scale(1.03,1); clip-path: inset(0); filter: brightness(1.19) drop-shadow(0 0 8px #66b7ff); }
-  100% { opacity: 1; transform: scale(1); clip-path: inset(0); filter: brightness(1) drop-shadow(0 0 0 #66b7ff00); }
+@keyframes mausoleu-forma-mausoleu {
+  0%,46% { opacity: 0; }
+  56%,69% { opacity: 1; }
+  79%,87% { opacity: 0; }
+  96%,100% { opacity: 1; }
+}
+@keyframes mausoleu-branco-sai {
+  0%,12% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes mausoleu-branco-vem-e-sai {
+  0% { opacity: 0; }
+  20%,32% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes mausoleu-fachada-sai {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }

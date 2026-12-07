@@ -5,10 +5,13 @@ import type { RefObject } from 'react';
 import { RESURRECT_LABEL } from '../../model/copy.ts';
 import {
   DISCARD_RESURRECTION_LABEL,
+  FUSION_COLLECTION_LABEL,
+  FUSION_WINDOW_TEXT,
   KEEP_RESURRECTION_LABEL,
   RESURRECTION_WINDOW_TEXT,
   RESURRECTION_WINDOW_TITLE,
   SAME_TURN_WINDOW_TEXT,
+  fusionWaitingText,
   resurrectionWaitingText,
 } from '../../model/resurrection-copy.ts';
 import type { Notice } from '../../model/session.ts';
@@ -24,6 +27,7 @@ export interface ResurrectionPanelProps {
   /** Controles desligados: jogada em voo, reconexão ou prazo esgotado. */
   disabled: boolean;
   sameTurn?: boolean;
+  fusion?: boolean;
   /** O aviso de uma jogada recusada (devagar, regra do motor). */
   notice: Notice | null;
   /** Abre o cemitério para escolher a carta e a fileira. */
@@ -35,11 +39,11 @@ export interface ResurrectionPanelProps {
 
 const LABEL = 'Janela da Ressurreição';
 
-export function ResurrectionPanel({ names, deciding, disabled, sameTurn, notice, onResurrect, onKeep, panelRef }: ResurrectionPanelProps) {
+export function ResurrectionPanel({ names, deciding, disabled, sameTurn, fusion, notice, onResurrect, onKeep, panelRef }: ResurrectionPanelProps) {
   if (!deciding) {
     return (
       <section aria-label={LABEL} className="flex flex-col gap-2 text-papel">
-        <p className="text-sm leading-snug">{resurrectionWaitingText(names.opponent)}</p>
+        <p className="text-sm leading-snug">{fusion ? fusionWaitingText(names.opponent) : resurrectionWaitingText(names.opponent)}</p>
       </section>
     );
   }
@@ -52,14 +56,14 @@ export function ResurrectionPanel({ names, deciding, disabled, sameTurn, notice,
       className="flex flex-col gap-2.5 text-papel pc:grid pc:grid-cols-[35fr_30fr] pc:items-center pc:gap-0"
     >
       <div className="pc:min-w-0 pc:px-3 pc:text-center">
-        <p className="font-bold leading-snug">{RESURRECTION_WINDOW_TITLE}</p>
-        <p className="text-sm leading-snug">{sameTurn ? SAME_TURN_WINDOW_TEXT : RESURRECTION_WINDOW_TEXT}</p>
+        <p className="font-bold leading-snug">{fusion ? 'Ressurreição S+' : RESURRECTION_WINDOW_TITLE}</p>
+        <p className="text-sm leading-snug">{fusion ? FUSION_WINDOW_TEXT : sameTurn ? SAME_TURN_WINDOW_TEXT : RESURRECTION_WINDOW_TEXT}</p>
       </div>
       {/* No PC, o texto centrado na coluna do meio e os botões na dos botões (decisoes.md 2026-11-27 (2)); o aviso fica sob o texto. */}
       <div data-botoes-principais className="flex flex-wrap gap-2 pc:col-start-2 pc:row-start-1 pc:justify-center pc:justify-self-center">
         {/* Só a figura (decisoes.md 2026-11-28 (5)): a lápide em tinta das jogadas especiais; o Guardar, o pular de papel. */}
-        <TileButton tone="especial" label={RESURRECT_LABEL} icon={<ResurrectIcon className={MAIN_ICON} />} disabled={disabled} onClick={onResurrect} />
-        <TileButton tone="papel" label={sameTurn ? DISCARD_RESURRECTION_LABEL : KEEP_RESURRECTION_LABEL} icon={<PassSkipIcon className={MAIN_ICON} />} disabled={disabled} onClick={onKeep} />
+        <TileButton tone="especial" label={fusion ? FUSION_COLLECTION_LABEL : RESURRECT_LABEL} icon={<ResurrectIcon className={MAIN_ICON} />} disabled={disabled} onClick={onResurrect} />
+        <TileButton tone="papel" label={fusion || sameTurn ? DISCARD_RESURRECTION_LABEL : KEEP_RESURRECTION_LABEL} icon={<PassSkipIcon className={MAIN_ICON} />} disabled={disabled} onClick={onKeep} />
       </div>
       <NoticeLine notice={notice} />
     </section>

@@ -91,6 +91,8 @@ export interface StateMessage {
   events: GameEvent[];
   deadline: Deadline | null;
   pausedTurnMs?: number;
+  /** Só para o dono: sua escolha pós-fusão foi recebida e aguarda o fim da animação. */
+  fusionChoiceReceived?: true;
   serverNow: number;
   catchUp?: true;
   resync?: true;

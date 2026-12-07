@@ -96,7 +96,7 @@ export function openReaction(
     responder,
     trigger,
     ...(devastation ? { devastation } : {}),
-    ...(window ? { resurrection: { player: window.player, next: window.next } } : {}),
+    ...(window ? { resurrection: { player: window.player, next: window.next, ...(window.source ? { source: window.source } : {}) } } : {}),
   };
   ev.push({ type: 'ReactionWindowOpened', responder, trigger });
 }

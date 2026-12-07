@@ -8,7 +8,7 @@ const attackPlacements = (a: Equip): number => a.destinations.filter((d) => d ==
 const resurrectsAttack = (a: Action): boolean =>
   (a.type === 'RESURRECT' && a.row === 'ATK') ||
   (a.type === 'RESURRECT_PLUS' && a.numeric?.row === 'ATK') ||
-  ((a.type === 'RESURRECT_PLUS' || a.type === 'FUSE_ACES') && a.special?.aceAction?.type === 'STEAL' && a.special.aceAction.row === 'ATK');
+  (a.type === 'RESURRECT_PLUS' && a.special.aceAction?.type === 'STEAL' && a.special.aceAction.row === 'ATK');
 
 /**
  * Spec §3: na frente em vida, põe tudo na Defesa, deixa o Ataque vazio e joga todos os K.

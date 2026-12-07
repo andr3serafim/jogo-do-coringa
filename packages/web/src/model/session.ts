@@ -29,6 +29,7 @@ import { computeMarks, NO_MARKS, ownSpentIds, type Marks } from './marks.ts';
 import { legalFor } from './plays.ts';
 import { DEFAULT_PREFS, type Prefs } from './storage.ts';
 
+const isFusionWindow = (state: StateMessage): boolean => state.view.phase.kind === 'RESURRECTION' && state.view.phase.source === 'FUSION';
 export type ConnStatus = 'connecting' | 'open' | 'reconnecting' | 'stopped';
 export type StopReason = 'ROOM_GONE' | 'PROTOCOL' | 'AUTH' | 'OTHER_TAB' | 'LEFT';
 
@@ -56,6 +57,11 @@ export interface SessionSnapshot {
   legal: PlayerAction[];
   /** Uma jogada foi enviada e o `ack` ainda não chegou. */
   pending: boolean;
+  /**
+   * A escolha pós-fusão chegou ao servidor e espera o fim da animação para valer (`ack` com `held`, ou o `fusionChoiceReceived` do
+   * `state` na reconexão): os controles ficam travados até a época mudar.
+   */
+  choiceHeld: boolean;
   notice: Notice | null;
   /** Relógio local (`deps.now`) da chegada do último `state`. */
   receivedAt: number;
@@ -220,6 +226,7 @@ export class Session {
       state,
       replay: null,
       legal: state ? legalFor(state.view) : [],
+      choiceHeld: state !== null && isFusionWindow(state) && state.fusionChoiceReceived === true,
       pending: false,
       notice: null,
       receivedAt: state ? deps.now() : 0,
@@ -343,7 +350,7 @@ export class Session {
     dispatch: () => Promise<AckMessage>,
     { voluntary, notice }: { voluntary: boolean; notice?: Notice },
   ): Promise<Outcome> {
-    if (this.#disposed || this.#snapshot.pending) return 'skipped';
+    if (this.#disposed || this.#snapshot.pending || this.#snapshot.choiceHeld) return 'skipped';
     const current = this.#snapshot.notice;
     const transient = current?.kind === 'rate' || current?.kind === 'rule';
     if (transient) this.#clearNoticeTimer();
@@ -368,9 +375,15 @@ export class Session {
     if (outcome === 'rate') this.#update({ pending: false, notice: this.#notice({ kind: 'rate', text: RATE_NOTICE }) });
     else if (outcome === 'rule' && !ack.ok) {
       this.#update({ pending: false, notice: this.#notice({ kind: 'rule', text: ack.message }) });
-    } else this.#update({ pending: false });
+    } else this.#update({ pending: false, ...(ack.ok && ack.held && this.#inFusionWindow() ? { choiceHeld: true } : {}) });
     this.#reconcileAutoPass();
     return outcome;
+  }
+
+  /** A janela da especial pós-fusão: só nela o `held` é a escolha retida até o fim da animação (na reação, é o passe guardado). */
+  #inFusionWindow(): boolean {
+    const { state } = this.#snapshot;
+    return state !== null && isFusionWindow(state);
   }
 
   #onEvent(event: ConnectionEvent): void {
@@ -413,6 +426,8 @@ export class Session {
         this.#update({
           state,
           legal: legalFor(state.view),
+          // Só dentro da janela da fusão: aplicada a escolha (de volta ao Ataque, com ou sem época nova), os controles voltam.
+          choiceHeld: isFusionWindow(state) && (state.fusionChoiceReceived === true || (this.#snapshot.choiceHeld && !newEpoch)),
           receivedAt: this.#deps.now(),
           ...(newEpoch && notice?.kind === 'autoPass' ? { notice: null } : {}),
         });

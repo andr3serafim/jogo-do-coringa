@@ -5,7 +5,7 @@ import type { PlayerId, PlayerView } from '@coringa/engine';
 import { createContext, useContext } from 'react';
 import type { Ribbon } from '../../model/copy.ts';
 import { NO_EFFECTS, type BeatEffects } from '../../model/effects.ts';
-import type { MausoleumPose } from '../../model/mausoleum-motion.ts';
+import type { MausoleumPile, MausoleumPose } from '../../model/mausoleum-motion.ts';
 
 /** Fase da contagem dos totais das fileiras: a espera pela batida do dano, a contagem e o valor novo. */
 export type CountPhase = 'idle' | 'hold' | 'count';
@@ -36,7 +36,10 @@ export interface Anim {
   reduced: boolean;
   /** Pose da lápide enquanto a ativação ainda está em curso. */
   mausoleum: MausoleumPose | null;
-  mausoleumBefore: Pick<PlayerView, 'mausoleum' | 'graveyardBlockedThroughRound' | 'graveyard'> | null;
+  /** A mesa de antes da ativação, enquanto a pedra ainda carrega: a pilha e as figuras seguem nela até a revelação. */
+  mausoleumBefore: PlayerView | null;
+  /** Se a pilha de quem vê muda nesta cena (`MausoleumPile`). */
+  mausoleumPile: MausoleumPile;
   /** Atraso (em segundos) da transição de layout do elemento com este `layoutId`: o início da batida que o move. */
   delayOf(id: string): number;
   /**
@@ -121,6 +124,7 @@ export const IDLE_ANIM: Anim = {
   reduced: false,
   mausoleum: null,
   mausoleumBefore: null,
+  mausoleumPile: null,
   delayOf: () => 0,
   flightOf: () => null,
   enterDelay: () => null,

@@ -49,9 +49,8 @@ export interface ResurrectRowOption {
 }
 
 export type NumericCollection = { cardId: string; row: RowName };
-export type FuseAces = Extract<PlayerAction, { type: 'FUSE_ACES' }>;
+type FuseAces = Extract<PlayerAction, { type: 'FUSE_ACES' }>;
 export type SpecialCollections = ReadonlyMap<string, readonly SpecialResurrectionChoice[]>;
-export type FusionOption = { action: FuseAces; specials: SpecialCollections };
 
 export const numericCollectionKey = (numeric?: NumericCollection): string => numeric ? `${numeric.row}:${numeric.cardId}` : '';
 
@@ -89,8 +88,6 @@ export interface TablePlays {
   resurrect: { cardId: string; value: Rank; rows: ResurrectRowOption[] }[];
   /** Especial por carta para cada seleção numérica legal (chave vazia quando a numérica é dispensável). */
   resurrectionPlus: ReadonlyMap<string, SpecialCollections>;
-  /** As trincas legais que podem incluir a carta tocada, em ordem de menos Selvagens. */
-  fusion: ReadonlyMap<string, readonly FusionOption[]>;
   /** As fileiras que não aceitam porque a última é da quadra (`resurrectionRows`): a carta que não sai. */
   resurrectBlocked: { row: RowName; last: NumCard }[];
   finish: { type: 'DECLARE_ATTACK' } | { type: 'END_TURN' } | null;
@@ -169,12 +166,8 @@ export function roleKey(action: PlayerAction, view: PlayerView): string {
       return `RESURRECT|${role(action.cardId)}|${action.row}`;
     case 'RESURRECT_PLUS':
       return `RESURRECT_PLUS|${numericCollectionKey(action.numeric)}|${specialCollectionKey(action.special)}`;
-    case 'FUSE_ACES': {
-      const cards = action.aceIds.map(role).sort().join(',');
-      const special = action.special;
-      const fromFusion = special && action.aceIds.includes(special.cardId);
-      return `FUSE_ACES|${cards}|${specialCollectionKey(fromFusion ? { ...special, cardId: `HAND:${role(special.cardId)}` } : special)}`;
-    }
+    case 'FUSE_ACES':
+      return `FUSE_ACES|${action.aceIds.map(role).sort().join(',')}`;
     case 'STEAL':
       return `STEAL|${role(action.cardId)}|${stolen(action.targetId)}|${action.row}`;
     case 'SUPER_STEAL':
@@ -226,37 +219,25 @@ export function opponentTargets(view: PlayerView): Map<string, OpponentCard> {
   return out;
 }
 
-function fusions(view: PlayerView, actions: FuseAces[]): TablePlays['fusion'] {
-  const result = new Map<string, FusionOption[]>();
-  const specialsByTrio = new Map<string, Map<string, SpecialResurrectionChoice>>();
-  for (const { aceIds, special } of actions) {
-    if (!special) continue;
-    const key = JSON.stringify([...aceIds].sort());
-    const choices = specialsByTrio.get(key) ?? new Map<string, SpecialResurrectionChoice>();
-    choices.set(specialCollectionKey(special), special);
-    specialsByTrio.set(key, choices);
-  }
-  const hand = new Map(view.self.hand.map((card) => [card.id, card]));
-  const wildCount = ({ aceIds }: FuseAces) => aceIds.filter((id) => hand.get(id)?.kind === 'WILD').length;
-  const bases = actions.filter(({ special }) => !special).sort((a, b) => wildCount(a) - wildCount(b));
-  for (const base of bases) {
+const FUSION_COMPOSITION = ['3 Ases', '2 Ases e 1 Selvagem', '1 Ás e 2 Selvagens', '3 Selvagens'];
+
+function fusionPlays(card: SpecialCard, hand: ReadonlyMap<string, SpecialCard>, actions: FuseAces[]): CardPlay[] {
+  const options = actions.flatMap((base) => {
     const kinds = base.aceIds.map((id) => hand.get(id)?.kind);
-    const specials = [...(specialsByTrio.get(JSON.stringify([...base.aceIds].sort()))?.values() ?? [])];
-    for (const card of hand.values()) {
-      const index = kinds.indexOf(card.kind);
-      if (index < 0) continue;
-      const aceIds: FuseAces['aceIds'] = [...base.aceIds];
-      // A carta tocada ocupa uma vaga do seu tipo nesta composição canônica.
-      const replaced = base.aceIds.includes(card.id) ? card.id : aceIds[index]!;
-      if (replaced !== card.id) aceIds[index] = card.id;
-      const choices = specials.map((choice) => choice.cardId === replaced ? { ...choice, cardId: card.id } : choice);
-      const option: FusionOption = { action: { type: 'FUSE_ACES', aceIds }, specials: groupSpecialCollections(choices) };
-      const options = result.get(card.id);
-      if (options) options.push(option);
-      else result.set(card.id, [option]);
-    }
-  }
-  return result;
+    const index = kinds.indexOf(card.kind);
+    if (index < 0) return [];
+    const aceIds: FuseAces['aceIds'] = [...base.aceIds];
+    // A carta tocada ocupa uma vaga do seu tipo nesta composição canônica.
+    if (!aceIds.includes(card.id)) aceIds[index] = card.id;
+    return [{ aceIds, wilds: kinds.filter((kind) => kind === 'WILD').length }];
+  }).sort((a, b) => a.wilds - b.wilds);
+  const label = card.kind === 'WILD' ? asRoleText('A', PLAY_TEXT.FUSE_ACES) : PLAY_TEXT.FUSE_ACES;
+  return options.map(({ aceIds, wilds }) => ({
+    key: `FUSE_ACES:${wilds}`,
+    label: options.length === 1 ? label : `${label} (${FUSION_COMPOSITION[wilds]})`,
+    targets: null,
+    make: () => ({ type: 'FUSE_ACES', aceIds }),
+  }));
 }
 
 /** As jogadas da carta `card`: cada jogada legal feita com uma carta do mesmo tipo, trocando pela tocada. */
@@ -467,15 +448,11 @@ export function tablePlays(view: PlayerView, legal: PlayerAction[]): TablePlays 
       else plus.set(key, [entry.special]);
     } else standard.push(entry);
   }
-  const fusion = fusions(view, fuse);
+  const hand = new Map(view.self.hand.map((card) => [card.id, card]));
   const byCard = new Map<string, CardPlay[]>();
   for (const card of view.self.hand) {
     const plays = playsOf(card, view, standard, targets);
-    const matching = fusion.get(card.id)?.[0];
-    if (matching) {
-      const label = card.kind === 'WILD' ? asRoleText('A', PLAY_TEXT.FUSE_ACES) : PLAY_TEXT.FUSE_ACES;
-      plays.push({ key: 'FUSE_ACES', label, targets: null, make: () => matching.action });
-    }
+    plays.push(...fusionPlays(card, hand, fuse));
     if (plays.length > 0) byCard.set(card.id, plays);
   }
 
@@ -518,7 +495,6 @@ export function tablePlays(view: PlayerView, legal: PlayerAction[]): TablePlays 
     devastateBlocked: devastations(refused, view),
     resurrect: [...resurrect.values()],
     resurrectionPlus: new Map([...plus].map(([key, choices]) => [key, groupSpecialCollections(choices)])),
-    fusion,
     resurrectBlocked,
     finish: has('DECLARE_ATTACK') ? { type: 'DECLARE_ATTACK' } : has('END_TURN') ? { type: 'END_TURN' } : null,
     pass: has('PASS'),
@@ -532,4 +508,11 @@ export function tablePlays(view: PlayerView, legal: PlayerAction[]): TablePlays 
 export function kingCountOf(play: CardPlay, plays: CardPlay[]): number | null {
   if (!play.key.startsWith('PLAY_K:')) return null;
   return plays.filter((p) => p.key.startsWith('PLAY_K:')).length > 1 ? Number(play.key.slice('PLAY_K:'.length)) : null;
+}
+
+/** Distingue as composições da fusão quando a mesma carta tem mais de uma opção. */
+export function fusionWildCountOf(play: CardPlay, plays: CardPlay[]): number | null {
+  const prefix = 'FUSE_ACES:';
+  if (!play.key.startsWith(prefix)) return null;
+  return plays.filter((option) => option.key.startsWith(prefix)).length > 1 ? Number(play.key.slice(prefix.length)) : null;
 }

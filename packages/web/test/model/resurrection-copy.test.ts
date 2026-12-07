@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resurrectProtectedText, resurrectReplaceDetail, resurrectTotalText, resurrectionWaitingText } from '../../src/model/resurrection-copy.ts';
+import { resurrectProtectedText, resurrectReplaceDetail, resurrectTotalText, resurrectionWaitingText, specialReturnText } from '../../src/model/resurrection-copy.ts';
 import { phaseShortText, turnText } from '../../src/ui/table/labels.ts';
 import { scenarioAt } from '../fixtures.ts';
 
@@ -20,5 +20,17 @@ describe('os textos da janela da Ressurreição (ponto 16)', () => {
     expect(resurrectReplaceDetail(card)).toBe('no lugar de 7♥, que vai ao cemitério');
     expect(resurrectTotalText(37, 38)).toBe('total 37 → 38');
     expect(resurrectProtectedText('ATK', card)).toBe('Ataque: a última, 7♥, é da quadra e não sai');
+  });
+});
+
+describe('a especial que volta à pilha (spec 2026-12-06-ressurreicao-s-mais §3)', () => {
+  const ace = { id: 'a-da-pilha', kind: 'A', suit: 'copas' } as const;
+  it('na quadra, avisa que a coleta inicia a trava', () => {
+    const view = scenarioAt({ config: { resurrectSameTurn: true }, phase: { kind: 'RESURRECTION', player: 'p1', next: null } }).view;
+    expect(specialReturnText(view, ace, { cardId: ace.id })).toBe('O Ás está sem alvo para Armadilha ou Roubo. A especial volta ao cemitério, consome a oportunidade e inicia a trava.');
+  });
+  it('na fusão, não fala em trava', () => {
+    const view = scenarioAt({ config: { resurrectSameTurn: true }, phase: { kind: 'RESURRECTION', source: 'FUSION', player: 'p1', next: null } }).view;
+    expect(specialReturnText(view, ace, { cardId: ace.id })).toBe('O Ás está sem alvo para Armadilha ou Roubo. A especial volta ao cemitério e consome a oportunidade.');
   });
 });

@@ -18,11 +18,12 @@ export interface PhaseSnapshot {
  * mantém o prazo. Época nova: `phaseStartedAt = now`, o PASS guardado e os itens `phase`/`reactionMin` velhos
  * saem da agenda e o prazo da fase nova entra, junto com a `epoch` em que nasceu.
  *
- * - `EQUIP` 40 s; `RESURRECTION` 15 s (a vez de cada um da fila é época nova); `ORDER_CHOICE` 10 s; `REACTION` 8 s.
+ * - `EQUIP` 40 s; `RESURRECTION` 15 s (fila do Equipar ou especial após fusão); `ORDER_CHOICE` 10 s; `REACTION` 8 s.
  * - `ATTACK_MAIN` com `TurnStarted` começa com 30 s cheios; sem ele, é a volta de uma janela de K ou de Reflect e
  *   o turno retoma o que sobrou (`pausedTurnMs`), sem piso. Sem nenhum dos dois (cenário montado de fora), 30 s.
  * - A janela aberta por K ou Reflect no turno do oponente guarda o que sobrou do turno; a de um ataque, não
  *   (o turno acaba junto com ela).
+ * - A coleta posterior à fusão também guarda o saldo do Ataque, inclusive se o K coletado abrir reação.
  * - `GAME_OVER` não tem prazo.
  *
  * Folga de cena (sub-projeto 6 §9): o passo com cena rara soma a cena ao prazo, e o relógio fica parado até `clockRunsFrom`. Desde o
@@ -59,6 +60,10 @@ export function schedulePhase(record: RoomRecord, prev: PhaseSnapshot, events: G
       break;
     case 'RESURRECTION':
       durationMs = TIMERS.resurrectionMs;
+      if (phase.source === 'FUSION' && prev.phase.kind === 'ATTACK_MAIN') {
+        // A folga de uma cena anterior não vira tempo extra de decisão ao abrir a coleta.
+        game.pausedTurnMs = prev.deadlineAt === null ? null : Math.max(0, prev.deadlineAt - Math.max(now, game.clockRunsFrom ?? now));
+      }
       break;
     case 'ORDER_CHOICE':
       durationMs = TIMERS.orderMs;
@@ -72,7 +77,7 @@ export function schedulePhase(record: RoomRecord, prev: PhaseSnapshot, events: G
     case 'REACTION':
       durationMs = TIMERS.reactionMs;
       // De uma reação para outra (a Devastação respondida com Reflect, F3), o tempo guardado do turno fica para quando ele voltar.
-      if (prev.phase.kind !== 'REACTION') {
+      if (prev.phase.kind !== 'REACTION' && !(prev.phase.kind === 'RESURRECTION' && prev.phase.source === 'FUSION')) {
         game.pausedTurnMs =
           prev.phase.kind === 'ATTACK_MAIN' && phase.trigger !== 'ATTACK' && prev.deadlineAt !== null
             ? Math.max(0, prev.deadlineAt - now)

@@ -70,7 +70,8 @@ const HINTS: ReadonlyArray<Hint & { holds: (situation: Situation) => boolean }> 
   {
     id: 'resurrectionWindow',
     zone: 'actionBar',
-    holds: ({ view, legal }) => view.phase.kind === 'RESURRECTION' && (canDo(legal, 'RESURRECT') || canDo(legal, 'RESURRECT_PLUS')),
+    holds: ({ view, legal }) => view.phase.kind === 'RESURRECTION' && view.phase.source !== 'FUSION'
+      && (canDo(legal, 'RESURRECT') || canDo(legal, 'RESURRECT_PLUS')),
   },
   { id: 'order', zone: 'order', holds: ({ view, legal }) => view.phase.kind === 'ORDER_CHOICE' && canDo(legal, 'CHOOSE_ORDER') },
   { id: 'firstAttack', zone: 'actionBar', holds: (situation) => inMyTurn(situation) && canDo(situation.legal, 'DECLARE_ATTACK') },

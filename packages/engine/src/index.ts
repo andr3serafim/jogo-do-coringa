@@ -25,6 +25,7 @@ export {
 export { nextFloat, nextInt, seedRng, shuffle } from './rng.ts';
 export { autoDestinations } from './actions/equip.ts';
 export { graveyardIsBlocked, quadValues, resurrectionRows } from './quads.ts';
+export { ownsMausoleum, ownsPermanentMausoleum, specialResurrectionChoices } from './mausoleum.ts';
 export {
   absoluteAttackArmed,
   previewAttack,

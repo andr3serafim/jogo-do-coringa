@@ -34,6 +34,8 @@ export function cardBalloonText(card: SpecialCard, reason: NoPlayReason | null, 
   switch (reason) {
     case 'EQUIP_ROUND':
       return 'Especiais só nas rodadas de Ataque.';
+    case 'FUSION_COLLECTION':
+      return 'Escolha a especial do Mausoléu primeiro.';
     case 'ORDER_CHOICE':
       return 'Espere a escolha da ordem.';
     case 'OPPONENT_TURN':

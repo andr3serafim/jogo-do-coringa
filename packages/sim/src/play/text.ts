@@ -109,7 +109,7 @@ export function actionText(action: Action, view: PlayerView): string {
     case 'RESURRECT_PLUS':
       return `Ressurreição S+: ${action.numeric ? `${t(action.numeric.cardId)} na fileira de ${ROW_NAME[action.numeric.row]} e ` : ''}${specialChoiceText(action.special, view)}`;
     case 'FUSE_ACES':
-      return `Mausoléu: fundir ${action.aceIds.map(t).join(' + ')}${action.special ? ` e recolher ${specialChoiceText(action.special, view)}` : ''}`;
+      return `Mausoléu: fundir ${action.aceIds.map(t).join(' + ')} e escolher depois uma especial`;
     case 'SUPER_STEAL':
       return `Roubo S+ (${action.aceIds.map(t).join(' + ')}): roubar ${t(action.targetId)} dos Bônus de ${
         view.opponent.attackBuffs.some((c) => c.id === action.targetId) ? 'Ataque' : 'Defesa'

@@ -30,8 +30,9 @@
   width: calc(var(--mausoleu-largura) * 3.18);
   height: calc(var(--mausoleu-largura) * 2.15);
   border-radius: 50%;
-  background: conic-gradient(from 50deg, #a3dfffaa, #4489d82b 21%, transparent 25% 35%, #88cfff9e 41%, #538fe129 57%, transparent 62% 71%, #a2d6ff8c 76%, #639cd72b 90%, transparent 94%);
-  mask-image: radial-gradient(ellipse, transparent 65%, #000 69% 74%, transparent 79%);
+  /* O rastro mais forte (resposta de 2026-12-07): cores mais densas e um anel mais largo, ainda em azul claro. */
+  background: conic-gradient(from 50deg, #c4ebffee, #5a9fe86b 21%, transparent 26% 34%, #a8dcffe6 41%, #5f9ae866 57%, transparent 63% 70%, #c0e6ffdd 76%, #6fa6df66 90%, transparent 95%);
+  mask-image: radial-gradient(ellipse, transparent 61%, #000 66% 76%, transparent 82%);
   animation: mausoleu-orbita 1430ms 590ms both;
 }
 .mausoleu-fundido {
@@ -46,7 +47,8 @@
   font: 900 calc(var(--mausoleu-largura) / 2)/.9 Georgia, serif;
   animation: mausoleu-fundido 330ms 2045ms both;
 }
-.mausoleu-fundido b { position: absolute; bottom: 8%; right: 10%; font-size: .8em; }
+.mausoleu-fundido b { position: absolute; bottom: 8%; right: 10%; width: .8em; aspect-ratio: 1; }
+.mausoleu-fundido b svg { width: 100%; height: 100%; display: block; }
 .mausoleu-clarao {
   z-index: 4;
   width: calc(var(--mausoleu-largura) * 3.5);
@@ -69,7 +71,8 @@
   transform-origin: 50% 0;
   background: linear-gradient(90deg, transparent 6%, #195cff62 23%, #288ef8da 39%, #b9eeff 46%, #fffefa 49% 51%, #acf1ff 54%, #319affdc 62%, #1d65ff60 78%, transparent 94%);
   clip-path: polygon(48% 0,52% 0,97% 100%,3% 100%);
-  animation: mausoleu-feixe 1070ms 2290ms both;
+  /* O feixe acende a lápide e sai logo: a evolução acontece à vista (resposta de 2026-12-07). */
+  animation: mausoleu-feixe 560ms 2290ms both;
 }
 .mausoleu-feixe::after {
   content: '';
@@ -79,11 +82,16 @@
   clip-path: polygon(37% 0,63% 0,86% 100%,14% 100%);
 }
 .mausoleu-impacto, .mausoleu-aureola, .mausoleu-faisca { top: var(--mausoleu-chao); }
+/* Na fusão do oponente, a cena chega à figura do campo dele: sem feixe até a pilha, o brilho pousa na figura. */
+.mausoleu-camada[data-alvo="campo"] .mausoleu-feixe { display: none; }
+.mausoleu-camada[data-alvo="campo"] :is(.mausoleu-impacto, .mausoleu-aureola, .mausoleu-faisca) { left: var(--mausoleu-alvo-x); top: var(--mausoleu-alvo-y); }
+.mausoleu-camada[data-alvo="campo"] .mausoleu-impacto { width: calc(var(--mausoleu-largura) * 2.6); height: calc(var(--mausoleu-largura) * 1.4); }
+.mausoleu-camada[data-alvo="campo"] .mausoleu-aureola { top: var(--mausoleu-alvo-y); }
 .mausoleu-impacto {
   width: calc(var(--mausoleu-largura) * 4.3);
   height: calc(var(--mausoleu-largura) * 2.1);
   background: radial-gradient(ellipse, #aee5ffd1, #489dffa6 23%, #1f70e463 44%, #2462f321 56%, transparent 70%);
-  animation: mausoleu-impacto 1240ms 2410ms both;
+  animation: mausoleu-impacto 640ms 2410ms both;
 }
 .mausoleu-aureola {
   top: calc(var(--mausoleu-chao) + 15px);
@@ -107,8 +115,8 @@
 
 @keyframes mausoleu-orbita {
   0% { opacity: 0; rotate: 0deg; }
-  22% { opacity: .75; rotate: 128deg; }
-  77% { opacity: .68; rotate: 530deg; }
+  22% { opacity: .95; rotate: 128deg; }
+  77% { opacity: .9; rotate: 530deg; }
   100% { opacity: 0; rotate: 695deg; scale: .26; }
 }
 @keyframes mausoleu-fundido { 0%,100% { opacity: 0; } 25%,63% { opacity: 1; } }

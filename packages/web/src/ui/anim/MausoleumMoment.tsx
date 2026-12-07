@@ -6,6 +6,7 @@ import type { Beat } from '../../model/timeline.ts';
 import { Card } from '../cards/Card.tsx';
 import { MomentBack } from './Moment.tsx';
 import type { MausoleumPoses } from './MausoleumOrigins.tsx';
+import { Sparkle } from '../table/MausoleumArt.tsx';
 import './MausoleumMoment.css';
 
 export interface MausoleumMomentProps {
@@ -61,27 +62,53 @@ export function MausoleumMoment({ event, me, poses }: MausoleumMomentProps) {
     if (fields && (before.top < fields.top || before.bottom > fields.bottom)) grave.scrollIntoView?.({ block: 'nearest' });
 
     const area = layer.getBoundingClientRect();
-    const landing = center(grave.getBoundingClientRect(), area);
-    const width = Math.max(32, Math.min(62, area.width * 0.12));
-    // A órbita fica alinhada à lápide e abaixo do placar, também na mesa baixa do celular.
-    const sky = { x: landing.x, y: Math.max(width, landing.y - Math.min(168, area.height * 0.26)) };
+    const pile = grave.getBoundingClientRect();
+    const landing = center(pile, area);
+    // Ases menores no celular: a órbita cabe entre a fita das faixas e a faixa do centro.
+    const width = Math.max(30, Math.min(62, area.width * (area.width < 768 ? 0.1 : 0.12)));
+    const radiusY = width * 1.25 * 0.62;
+    const ribbon = stage.querySelector('[data-camada-faixa]')?.getBoundingClientRect();
+    const band = grave.closest('section')?.getBoundingClientRect() ?? pile;
+    // A borda de baixo da fita: ela desce do placar com até ~70 px de altura.
+    const ceiling = (ribbon ? ribbon.top - area.top + (area.width < 768 ? 58 : 72) : 0) + radiusY + width * 0.7;
+    const floor = band.top - area.top - radiusY - width * 0.7 - 4;
+    const wanted = landing.y - Math.min(168, area.height * 0.26);
+    const sky = { x: landing.x, y: Math.max(width, Math.min(floor, Math.max(ceiling, wanted))) };
+    // Quem vê a fusão do oponente não ganha Mausoléu na pilha: a cena termina na figura do campo do dono.
+    const owner = own ? null : stage.querySelector(`[data-campo="${event.player}"] [data-placa-estado="mausoleu"]`) ?? stage.querySelector(`[data-campo="${event.player}"] .campo-zonas`);
+    const target = owner ? center(owner.getBoundingClientRect(), area) : landing;
     layer.style.setProperty('--mausoleu-x', `${landing.x}px`);
     layer.style.setProperty('--mausoleu-alto', `${sky.y}px`);
     layer.style.setProperty('--mausoleu-chao', `${landing.y}px`);
+    layer.style.setProperty('--mausoleu-alvo-x', `${target.x}px`);
+    layer.style.setProperty('--mausoleu-alvo-y', `${target.y}px`);
     layer.style.setProperty('--mausoleu-largura', `${width}px`);
     const hand = stage.querySelector(own ? '[data-mao]' : `[data-campo="${event.player}"] .area-mao`);
     const fallback = hand ? center(hand.getBoundingClientRect(), area) : { x: landing.x, y: own ? area.height : 0 };
-    const animations = [...layer.querySelectorAll<HTMLElement>('[data-mausoleu-as]')].map((el, i) => {
+    const animations: Array<Animation | undefined> = [...layer.querySelectorAll<HTMLElement>('[data-mausoleu-as]')].map((el, i) => {
       const pose = poses.current.get(event.aces![i]!.id);
       const origin = pose ? center(pose, area) : { x: fallback.x + (i - 1) * width * 0.52, y: fallback.y };
       const scale = pose?.width ? pose.width / width : own ? 1 : 0.35;
       return el.animate?.(orbitFrames(origin, sky, width, scale, i, own), { duration: MAUSOLEUM_AT.converge, fill: 'both' });
     });
+    // Para o campo do dono, a carta fundida desce até a figura no lugar do feixe.
+    const fused = owner ? layer.querySelector<HTMLElement>('.mausoleu-fundido') : null;
+    const shift = { x: target.x - sky.x, y: target.y - sky.y };
+    const at = (ms: number) => ms / MAUSOLEUM_AT.reveal;
+    animations.push(fused?.animate?.([
+      { offset: 0, opacity: 0, transform: 'none' },
+      { offset: at(MAUSOLEUM_AT.fused), opacity: 0, transform: 'none' },
+      { offset: at(MAUSOLEUM_AT.fused + 80), opacity: 1, transform: 'none', easing: 'cubic-bezier(.45,0,.55,1)' },
+      { offset: at(MAUSOLEUM_AT.beam), opacity: 1, transform: 'none', easing: 'cubic-bezier(.45,0,.55,1)' },
+      { offset: at(MAUSOLEUM_AT.impact), opacity: 1, transform: `translate(${shift.x.toFixed(1)}px, ${shift.y.toFixed(1)}px) scale(.55)` },
+      { offset: at(MAUSOLEUM_AT.impact + 120), opacity: 0, transform: `translate(${shift.x.toFixed(1)}px, ${shift.y.toFixed(1)}px) scale(.4)` },
+      { offset: 1, opacity: 0, transform: `translate(${shift.x.toFixed(1)}px, ${shift.y.toFixed(1)}px) scale(.4)` },
+    ], { duration: MAUSOLEUM_AT.reveal, fill: 'both' }));
     return () => animations.forEach((animation) => animation?.cancel());
   }, [event, own, poses]);
 
   return (
-    <div ref={root} aria-hidden="true" data-fusao-mausoleu={event.source} data-origem={own ? 'mao-propria' : 'mao-oponente'} className="mausoleu-camada">
+    <div ref={root} aria-hidden="true" data-fusao-mausoleu={event.source} data-origem={own ? 'mao-propria' : 'mao-oponente'} data-alvo={own ? 'pilha' : 'campo'} className="mausoleu-camada">
       {event.aces ? <>
         <div className="mausoleu-rastro" />
         {event.aces.map((ace) => (
@@ -90,7 +117,7 @@ export function MausoleumMoment({ event, me, poses }: MausoleumMomentProps) {
             {own ? null : <div className="mausoleu-as-verso"><MomentBack /></div>}
           </div>
         ))}
-        <div className="mausoleu-fundido"><span>A</span><b>✦</b></div>
+        <div className="mausoleu-fundido"><span>A</span><b><Sparkle /></b></div>
         <div className="mausoleu-clarao" />
         <div className="mausoleu-feixe" />
         <div className="mausoleu-impacto" />

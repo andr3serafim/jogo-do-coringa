@@ -25,7 +25,8 @@ import type { Ribbon } from '../../model/copy.ts';
 import { healRibbon } from '../../model/copy.ts';
 import { bannerRibbon, defeatShown, desolationShown, effectsOf, keptShown, fieldTarget, finalBlowInfo, insigniaShown, lifeChange, NO_EFFECTS, resurrectionInfo, ribbonText } from '../../model/effects.ts';
 import { HEAL_MOTION } from '../../model/heal-motion.ts';
-import { MAUSOLEUM_AT, type MausoleumPose } from '../../model/mausoleum-motion.ts';
+import { MAUSOLEUM_AT, type MausoleumPile, type MausoleumPose } from '../../model/mausoleum-motion.ts';
+import { pileFor } from '../../model/pile.ts';
 import { roomNames } from '../../model/history.ts';
 import type { SessionSnapshot } from '../../model/session.ts';
 import type { ImpactForce } from '../../model/impact.ts';
@@ -138,6 +139,14 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
     ? activation.source === 'COLLECTIONS' ? 'revealing' : revealed === beat ? 'emerging' : 'charging'
     : busy && !reducedMotion && !cut && run.beats.some((next, i) => i > index && next.kind === 'mausoleum' && next.durationMs > 0) ? 'waiting' : null;
   const mausoleumBefore = mausoleum === 'waiting' || mausoleum === 'charging' ? run.before : null;
+  // A pilha do centro só muda para quem ganha (a lápide evolui) ou perde o Mausoléu (volta a lápide); para os outros, a cena chega ao
+  // campo do dono e a pilha fica como está (spec 2026-12-06-ressurreicao-s-mais §6).
+  const mausoleumPile = useMemo<MausoleumPile>(() => {
+    if (!view || !run.before || !run.beats.some((next) => next.kind === 'mausoleum')) return null;
+    const was = pileFor(run.before).mausoleum;
+    const is = pileFor(view).mausoleum;
+    return was === is ? null : is ? 'gain' : 'lose';
+  }, [run, view]);
   const fused = useMemo(() => new Set(run.beats.flatMap(({ event }) => event.type === 'MausoleumActivated' ? event.aces?.map((card) => card.id) ?? [] : [])), [run]);
   const collected = useMemo(() => new Set(run.beats.flatMap(({ fromGrave }) => fromGrave?.id ?? [])), [run]);
 
@@ -289,6 +298,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       reduced: reducedMotion,
       mausoleum,
       mausoleumBefore,
+      mausoleumPile,
       delayOf: (id) => (busy && !reducedMotion ? (run.delays.get(id) ?? 0) / 1000 : 0),
       flightOf: (id) => {
         const ms = busy && !reducedMotion && !cut ? run.flights.get(id) : undefined;
@@ -341,6 +351,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       reducedMotion,
       mausoleum,
       mausoleumBefore,
+      mausoleumPile,
       run,
       released,
       remounted,

@@ -12,4 +12,7 @@ export const MAUSOLEUM_AT = {
 
 export type MausoleumPose = 'waiting' | 'charging' | 'emerging' | 'revealing';
 
+/** O que a cena faz com a pilha de quem vê: `gain`, a lápide evolui; `lose`, o Mausoléu volta a lápide; `null`, nada (a cena é no campo do dono). */
+export type MausoleumPile = 'gain' | 'lose' | null;
+
 export const GRAVE_ACE_RETURN_MS = 120;

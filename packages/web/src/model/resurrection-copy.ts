@@ -15,6 +15,9 @@ export const resurrectionWaitingText = (name: string): string => `${name} formou
 export const KEEP_RESURRECTION_LABEL = 'Guardar';
 export const DISCARD_RESURRECTION_LABEL = 'Dispensar';
 export const SAME_TURN_WINDOW_TEXT = 'Você formou quadra na revelação. Recolha agora, antes do ataque, ou dispense esta oportunidade.';
+export const FUSION_COLLECTION_LABEL = 'Recolher especial';
+export const FUSION_WINDOW_TEXT = 'Você ergueu o Mausoléu. Recolha uma especial do Mausoléu ou dispense esta oportunidade.';
+export const fusionWaitingText = (name: string): string => `${name} ergueu o Mausoléu e decide se recolhe uma especial.`;
 
 /** Consequência de uma coleta permitida que devolve a carta à pilha. */
 export function specialReturnText(view: PlayerView, card: Card, choice: SpecialResurrectionChoice): string | undefined {
@@ -22,7 +25,12 @@ export function specialReturnText(view: PlayerView, card: Card, choice: SpecialR
   const reason = role === 'A' && !choice.aceAction ? 'O Ás está sem alvo para Armadilha ou Roubo.'
     : (role === 'J' || role === 'Q') && buffBlock(view, role) === 'BUFF_LIMIT' ? `Os Bônus de ${ROW_NAME[role === 'J' ? 'ATK' : 'DEF']} estão cheios.`
     : undefined;
-  if (reason) return `${reason} A especial volta ao cemitério, consome a oportunidade e inicia a trava.`;
+  if (!reason) return undefined;
+  // A coleta da fusão não inicia a trava (spec §3); a da quadra, sim.
+  const fusion = view.phase.kind === 'RESURRECTION' && view.phase.source === 'FUSION';
+  return fusion
+    ? `${reason} A especial volta ao cemitério e consome a oportunidade.`
+    : `${reason} A especial volta ao cemitério, consome a oportunidade e inicia a trava.`;
 }
 
 /** A linha de baixo da fileira, quando a ressuscitada entra no lugar da última. */
