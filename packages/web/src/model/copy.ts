@@ -428,25 +428,52 @@ export function healRibbon(event: Extract<GameEvent, { type: 'Healed' }>, view: 
 /** As placas de estado do Coringa (bloco A dos pontos do playtest, ponto 6) e a zona do Reflect. */
 export type PlateKind = 'cura' | 'res' | 'defesa' | 'fortaleza' | 'ataque' | 'reflect';
 
-const ABSOLUTE_DEFENSE_LINE = 'Imune a tudo, exceto Ataque Absoluto';
-const FORTRESS_LINE = 'Após um ataque, a Defesa mantém a carta da frente, salvo com a fileira cheia';
-
-/** O que cada marca faz, numa linha: no seu campo e no do oponente. */
-const PLATE_LINE: Record<PlateKind, readonly [self: string, opponent: string]> = {
-  cura: ['a sua Defesa que cai vira vida', 'a Defesa dele que cai vira vida'],
-  res: ['traz 1 numérica do cemitério', 'traz 1 numérica do cemitério'],
-  defesa: [ABSOLUTE_DEFENSE_LINE, ABSOLUTE_DEFENSE_LINE],
-  fortaleza: [FORTRESS_LINE, FORTRESS_LINE],
-  ataque: ['o seu próximo ataque quebra todos os K', 'o próximo ataque dele quebra todos os K'],
-  reflect: ['o próximo golpe volta para ele', 'o seu próximo golpe volta para você'],
+/**
+ * O que cada marca faz, para quem nunca jogou (pedido do autor, 2026-12-07): frases inteiras, sem jargão, com a condição que a liga e,
+ * quando há, o prazo. No seu campo e no do oponente. Os números da regra (os K da cura, os Q e os J) vêm da configuração.
+ */
+const PLATE_LINE: Record<PlateKind, (config: PlayerView['config']) => readonly [self: string, opponent: string]> = {
+  cura: ({ defenseHealGuard: k }) => [
+    `Com ${k} K ou mais na sua Guarda, cada carta da sua Defesa que vai para o cemitério devolve vida a você.`,
+    `Com ${k} K ou mais na Guarda dele, cada carta da Defesa dele que vai para o cemitério devolve vida a ele.`,
+  ],
+  res: () => [
+    'Você pode trazer 1 carta numérica do cemitério de volta para uma fileira sua. Use ainda neste turno, ou a chance se perde.',
+    'Ele pode trazer 1 carta numérica do cemitério de volta para uma fileira dele.',
+  ],
+  defesa: () => [
+    'Ataques não tiram a sua vida, e Armadilha, Roubo, Sacrifício e Devastação não pegam em você. Só o Ataque Absoluto passa. Acaba depois do próximo ataque dele.',
+    'Ataques não tiram a vida dele, e Armadilha, Roubo, Sacrifício e Devastação não pegam nele. Só o Ataque Absoluto passa. Acaba depois do seu próximo ataque.',
+  ],
+  fortaleza: ({ buffLimit: q }) => [
+    `Com ${q} Q, a primeira carta da sua Defesa fica na mesa depois dos ataques. Com a fileira cheia, ela sai como sempre.`,
+    `Com ${q} Q, a primeira carta da Defesa dele fica na mesa depois dos ataques. Com a fileira cheia, ela sai como sempre.`,
+  ],
+  ataque: ({ buffLimit: j }) => [
+    `Com ${j} J, o seu próximo ataque quebra todos os K dele e passa até pela Defesa Absoluta. Depois dele, você perde 1 J.`,
+    `Com ${j} J, o próximo ataque dele quebra todos os seus K e passa até pela Defesa Absoluta.`,
+  ],
+  reflect: () => ['O próximo ataque dele volta contra ele.', 'O seu próximo ataque volta contra você.'],
 };
 
 /** A linha do caso de borda, em que o golpe que a marca promete não é o que o motor dá (decisoes.md 2026-11-04 (1) e 2026-11-06 (1)). */
 const PLATE_EDGE: Partial<Record<PlateKind, readonly [self: string, opponent: string]>> = {
-  cura: ['o Ataque Absoluto dele quebra os K antes da cura', 'o seu Ataque Absoluto quebra os K antes da cura'],
-  ataque: ['o Reflect dele segura o seu golpe', 'o seu Reflect segura o golpe dele'],
-  reflect: ['segura o próximo golpe dele, sem devolver', 'segura o seu próximo golpe, sem devolver'],
+  cura: [
+    'O Ataque Absoluto dele quebra todos os seus K antes, e esse golpe não devolve vida a você.',
+    'O seu Ataque Absoluto quebra todos os K dele antes, e esse golpe não devolve vida a ele.',
+  ],
+  ataque: ['O Reflect dele vai segurar o seu próximo ataque.', 'O seu Reflect vai segurar o próximo ataque dele.'],
+  reflect: [
+    'Como ele está na Defesa Absoluta, o Reflect só segura o próximo ataque dele, sem devolver.',
+    'Como você está na Defesa Absoluta, o Reflect dele só segura o seu próximo ataque, sem devolver.',
+  ],
 };
+
+/** No mínimo da cura, a linha que diz que o golpe que quebra um K a desliga (`healAtMinimum`). */
+const healAtMinimumLine = (self: boolean, k: number): string =>
+  self
+    ? `Cada carta da sua Defesa que vai para o cemitério devolve vida a você, se ainda sobrarem ${k} K na sua Guarda depois do golpe.`
+    : `Cada carta da Defesa dele que vai para o cemitério devolve vida a ele, se ainda sobrarem ${k} K na Guarda dele depois do golpe.`;
 
 type PlateSide = Pick<PublicPlayer, 'attackBuffs' | 'absoluteDefense' | 'reflect'>;
 
@@ -475,9 +502,13 @@ export function plateLine(kind: PlateKind, self: boolean, view: PlayerView): str
   const [owner, other] = self ? [view.self, view.opponent] : [view.opponent, view.self];
   const side = self ? 0 : 1;
   if (plateEdge(kind, owner, other, view)) return PLATE_EDGE[kind]![side];
-  const line = PLATE_LINE[kind][side];
-  return kind === 'cura' && healAtMinimum(owner, view) ? `com ${owner.guard.length} K depois do golpe, ${line}` : line;
+  if (kind === 'cura' && healAtMinimum(owner, view)) return healAtMinimumLine(self, owner.guard.length);
+  return PLATE_LINE[kind](view.config)[side];
 }
+
+/** A cura na placa do momento do K, curta como as outras consequências (a da marca é a frase inteira da dica). */
+const healMomentLine = (self: boolean, guard: number): string =>
+  `com ${guard} K depois do golpe, a ${self ? 'sua Defesa' : 'Defesa dele'} que cai vira vida`;
 
 /** A placa do momento da especial do oponente: o que ela fez e, quando o evento diz, a consequência com os números do motor. */
 export interface MomentPlate {
@@ -541,7 +572,7 @@ export function momentPlate(event: GameEvent, view: PlayerView, names: Names): M
           ? 'o seu Ataque Absoluto quebra todos os K'
           : defenseHealActive(owner, view.config)
             ? healAtMinimum(owner, view)
-              ? plateLine('cura', event.player === view.me, view)
+              ? healMomentLine(event.player === view.me, owner.guard.length)
               : `com ${owner.guard.length} K, a Defesa dele que cai o cura`
             : count === 1
               ? 'o K absorve um golpe inteiro'

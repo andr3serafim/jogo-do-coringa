@@ -49,6 +49,18 @@
    - A primeira rodada de `pnpm check` falhou no teste de propriedades: "janela da Ressurreição sem jogada", na janela `FUSION` sem direito de quadra. O motor já tratava essa janela à parte. Quem estava errado era o invariante do teste, que agora exige na fusão uma coleta especial legal.
    - `pnpm e2e`: 143 aprovados e 4 pulados por desenho; o teto global de 780 s deixou 6 sem rodar. As 4 falhas do teste novo da pilha travada vinham da espera geral por animações, que nunca termina com o Ataque Absoluto armado. O teste foi corrigido e passa. O projeto `mobile`, rodado à parte, passou com 19 testes.
    - `pnpm sim:dificil --recomecar`: 61,0% contra o Médio, 72,0% do Médio contra o Fácil e p95 de 217 ms.
+7. [x] Efeitos ativos no centro do campo, aprovados pelo autor em 2026-12-07:
+   - Os efeitos são a cura passiva, o Mausoléu, a Defesa Absoluta, as Ressurreições, o Ataque Absoluto armado e a Fortaleza. No PC eles saem da coluna dos especiais e vão para o vão entre as vagas das fileiras e os totais.
+   - Ficam centrados na altura das duas fileiras, como no desenho do autor, e só aparecem os que valem.
+   - O medalhão é discreto, sem rótulo à vista: 40 px, e 44 px nos campos largos. A primeira versão, de 44 a 56 px e rente ao topo, foi revista no mesmo dia.
+   - O vão precisa caber três medalhões por linha, para os seis efeitos possíveis caberem em duas linhas dentro das fileiras. Isso vale a partir de um contêiner de 61rem na tela baixa e de 66rem na alta. Abaixo disso, e no celular, nada muda.
+   - As dicas dos efeitos foram reescritas para novos jogadores (`plateLine` em `model/copy.ts` e a do Mausoléu no `PlayerField`). Agora são frases inteiras, que dizem o que liga o efeito, o que ele faz e, quando há, o prazo. A placa do momento do K continua com a frase curta.
+   - Testes: `mark-figure.test.tsx`, `moment-copy.test.ts`, `table.test.tsx`, `mausoleum-field.test.tsx` e `e2e/layout.spec.ts`. Este último confere o vão, as fileiras e o toque em cada efeito.
+   - Cada efeito tem um gesto do sentido dele, e não uma cópia da alma da Ressurreição. Do Mausoléu sobem a numérica e a especial; o escudo se abre em onda; a espada sobe e solta a faísca; a carta assenta na muralha. O Reflect segue animando o espelho da zona. A figura do Mausoléu ficou 35% maior no medalhão.
+8. [x] Contagem rumo ao Mausoléu no placar, aprovada pelo autor em 2026-12-07 (a primeira versão, com a figura da Ressurreição e "1/3" ao lado do número da vida, foi reprovada):
+   - Cada coleta numérica pela Ressurreição põe, na ponta de dentro da barra de vida, um Mausoléu em miniatura numa esfera de ouro, com o acabamento do disco de quem lidera. Aparece nos dois lados, a partir da primeira, e sem número à vista. O número vai no nome acessível e na dica.
+   - O tempo vem de `mausoleumTally` (`model/mausoleum-motion.ts`): a contagem de antes vale até a batida da coleta. Na terceira, as três esferas brilham e somem quando a pilha vira Mausoléu: na hora, na ativação pela contagem, e na revelação da pedra, na fusão. Com movimento reduzido, nada anima.
+   - Testes: `mausoleum-progress.test.tsx` e `mausoleum-tally.test.ts`.
 
 ## Tarefa 1 — Ressurreição normal com prazo e trava
 

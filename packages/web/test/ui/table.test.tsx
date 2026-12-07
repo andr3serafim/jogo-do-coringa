@@ -532,14 +532,14 @@ describe('mesa: as marcas de estado só com a figura (bloco A do playtest, ponto
       self: { ...DRAFT.self, absoluteDefense: true, guard: ['K', 'K', 'K'] },
       opponent: { ...DRAFT.opponent, guard: ['K', 'K', 'K'], absoluteDefense: true },
     });
-    expect(line(plate('Seu campo', 'Cura passiva'))).toBe('a sua Defesa que cai vira vida');
-    expect(line(plate('Campo de Duda', 'Cura passiva'))).toBe('a Defesa dele que cai vira vida');
-    expect(line(plate('Seu campo', 'Defesa Absoluta'))).toBe('Imune a tudo, exceto Ataque Absoluto');
-    expect(line(plate('Campo de Duda', 'Defesa Absoluta'))).toBe('Imune a tudo, exceto Ataque Absoluto');
+    expect(line(plate('Seu campo', 'Cura passiva'))).toBe('Com 2 K ou mais na sua Guarda, cada carta da sua Defesa que vai para o cemitério devolve vida a você.');
+    expect(line(plate('Campo de Duda', 'Cura passiva'))).toBe('Com 2 K ou mais na Guarda dele, cada carta da Defesa dele que vai para o cemitério devolve vida a ele.');
+    expect(line(plate('Seu campo', 'Defesa Absoluta'))).toBe('Ataques não tiram a sua vida, e Armadilha, Roubo, Sacrifício e Devastação não pegam em você. Só o Ataque Absoluto passa. Acaba depois do próximo ataque dele.');
+    expect(line(plate('Campo de Duda', 'Defesa Absoluta'))).toBe('Ataques não tiram a vida dele, e Armadilha, Roubo, Sacrifício e Devastação não pegam nele. Só o Ataque Absoluto passa. Acaba depois do seu próximo ataque.');
     first.unmount();
     mount({ ...DRAFT, self: { ...DRAFT.self, attackBuffs: ['J', 'J', 'J', 'J'] }, opponent: { ...DRAFT.opponent, attackBuffs: ['J', 'J', 'J', 'J'] } });
-    expect(line(plate('Seu campo', 'Ataque Absoluto armado'))).toBe('o seu próximo ataque quebra todos os K');
-    expect(line(plate('Campo de Duda', 'Ataque Absoluto armado'))).toBe('o próximo ataque dele quebra todos os K');
+    expect(line(plate('Seu campo', 'Ataque Absoluto armado'))).toBe('Com 4 J, o seu próximo ataque quebra todos os K dele e passa até pela Defesa Absoluta. Depois dele, você perde 1 J.');
+    expect(line(plate('Campo de Duda', 'Ataque Absoluto armado'))).toBe('Com 4 J, o próximo ataque dele quebra todos os seus K e passa até pela Defesa Absoluta.');
   });
 
   it('as duas Defesas Absolutas com os dois Ataques Absolutos armados: as placas não se contradizem (decisoes.md 2026-11-04 (1))', () => {
@@ -548,22 +548,22 @@ describe('mesa: as marcas de estado só com a figura (bloco A do playtest, ponto
       self: { ...DRAFT.self, absoluteDefense: true, attackBuffs: ['J', 'J', 'J', 'J'] },
       opponent: { ...DRAFT.opponent, absoluteDefense: true, attackBuffs: ['J', 'J', 'J', 'J'] },
     });
-    expect(line(plate('Seu campo', 'Defesa Absoluta'))).toBe('Imune a tudo, exceto Ataque Absoluto');
-    expect(line(plate('Campo de Duda', 'Defesa Absoluta'))).toBe('Imune a tudo, exceto Ataque Absoluto');
+    expect(line(plate('Seu campo', 'Defesa Absoluta'))).toBe('Ataques não tiram a sua vida, e Armadilha, Roubo, Sacrifício e Devastação não pegam em você. Só o Ataque Absoluto passa. Acaba depois do próximo ataque dele.');
+    expect(line(plate('Campo de Duda', 'Defesa Absoluta'))).toBe('Ataques não tiram a vida dele, e Armadilha, Roubo, Sacrifício e Devastação não pegam nele. Só o Ataque Absoluto passa. Acaba depois do seu próximo ataque.');
   });
 
   it('a Cura passiva com 2 K e contra o Ataque Absoluto armado do outro (decisoes.md 2026-11-06 (1))', () => {
     const first = mount({ ...DRAFT, self: { ...DRAFT.self, guard: ['K', 'K'] }, opponent: { ...DRAFT.opponent, guard: ['K', 'K'] } });
-    expect(line(plate('Seu campo', 'Cura passiva'))).toBe('com 2 K depois do golpe, a sua Defesa que cai vira vida');
-    expect(line(plate('Campo de Duda', 'Cura passiva'))).toBe('com 2 K depois do golpe, a Defesa dele que cai vira vida');
+    expect(line(plate('Seu campo', 'Cura passiva'))).toBe('Cada carta da sua Defesa que vai para o cemitério devolve vida a você, se ainda sobrarem 2 K na sua Guarda depois do golpe.');
+    expect(line(plate('Campo de Duda', 'Cura passiva'))).toBe('Cada carta da Defesa dele que vai para o cemitério devolve vida a ele, se ainda sobrarem 2 K na Guarda dele depois do golpe.');
     first.unmount();
     mount({
       ...DRAFT,
       self: { ...DRAFT.self, guard: ['K', 'K', 'K'], attackBuffs: ['J', 'J', 'J', 'J'] },
       opponent: { ...DRAFT.opponent, guard: ['K', 'K'], attackBuffs: ['J', 'J', 'J', 'J'] },
     });
-    expect(line(plate('Seu campo', 'Cura passiva'))).toBe('o Ataque Absoluto dele quebra os K antes da cura');
-    expect(line(plate('Campo de Duda', 'Cura passiva'))).toBe('o seu Ataque Absoluto quebra os K antes da cura');
+    expect(line(plate('Seu campo', 'Cura passiva'))).toBe('O Ataque Absoluto dele quebra todos os seus K antes, e esse golpe não devolve vida a você.');
+    expect(line(plate('Campo de Duda', 'Cura passiva'))).toBe('O seu Ataque Absoluto quebra todos os K dele antes, e esse golpe não devolve vida a ele.');
   });
 
   it('a Ressurreição mostra o número num selo, e o nome acessível leva o número visível (WCAG 2.5.3) e a linha', () => {
@@ -571,19 +571,19 @@ describe('mesa: as marcas de estado só com a figura (bloco A do playtest, ponto
     const item = plate('Seu campo', '2 Ressurreições disponíveis');
     expect(item.querySelector('[data-selo]')).toHaveTextContent('2');
     expect(item.querySelector('[data-selo]')).toHaveAttribute('aria-hidden', 'true');
-    expect(line(item)).toBe('traz 1 numérica do cemitério');
+    expect(line(item)).toBe('Você pode trazer 1 carta numérica do cemitério de volta para uma fileira sua. Use ainda neste turno, ou a chance se perde.');
   });
 
   it('a zona do Reflect: a figura diz o que ele faz, e o espelho tem o brilho lento', () => {
     mount({ ...DRAFT, opponent: { ...DRAFT.opponent, reflect: true } });
-    expect(line(plate('Campo de Duda', 'Reflect ativo'))).toBe('o seu próximo golpe volta para você');
-    expect(region('Campo de Duda').queryByText('o seu próximo golpe volta para você')).not.toBeInTheDocument();
+    expect(line(plate('Campo de Duda', 'Reflect ativo'))).toBe('O seu próximo ataque volta contra você.');
+    expect(region('Campo de Duda').queryByText('O seu próximo ataque volta contra você.')).not.toBeInTheDocument();
     expect(document.querySelector('[data-espelho-zona="p2"]')).toHaveAttribute('data-gesto', 'espelho');
   });
 
   it('o Reflect dele contra a sua Defesa Absoluta: segura o golpe e não devolve (decisoes.md 2026-11-04 (1))', () => {
     mount({ ...DRAFT, self: { ...DRAFT.self, absoluteDefense: true }, opponent: { ...DRAFT.opponent, reflect: true } });
-    expect(line(plate('Campo de Duda', 'Reflect ativo'))).toBe('segura o seu próximo golpe, sem devolver');
+    expect(line(plate('Campo de Duda', 'Reflect ativo'))).toBe('Como você está na Defesa Absoluta, o Reflect dele só segura o seu próximo ataque, sem devolver.');
   });
 
   it('as figuras ficam fora do toque que pula as batidas (data-sem-pulo): a lista das marcas e a do Reflect', () => {
@@ -783,7 +783,7 @@ describe('mesa: o placar de luta (sub-projeto 6 §3)', () => {
     expect(zone.querySelector('[data-poder-camada="Q4"] [data-fortaleza]')).not.toBeNull();
     // Parado: sem a respiração da muralha.
     expect(zone.querySelector('[data-muralha-zona]')).toBeNull();
-    const text = 'Após um ataque, a Defesa mantém a carta da frente, salvo com a fileira cheia';
+    const text = 'Com 4 Q, a primeira carta da sua Defesa fica na mesa depois dos ataques. Com a fileira cheia, ela sai como sempre.';
     const mark = screen.getByRole('button', { name: `Fortaleza: ${text}` });
     await user.click(mark);
     expect(mark).toHaveAttribute('aria-expanded', 'true');

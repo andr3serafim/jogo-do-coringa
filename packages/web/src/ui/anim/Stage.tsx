@@ -25,7 +25,7 @@ import type { Ribbon } from '../../model/copy.ts';
 import { healRibbon } from '../../model/copy.ts';
 import { bannerRibbon, defeatShown, desolationShown, effectsOf, keptShown, fieldTarget, finalBlowInfo, insigniaShown, lifeChange, NO_EFFECTS, resurrectionInfo, ribbonText } from '../../model/effects.ts';
 import { HEAL_MOTION } from '../../model/heal-motion.ts';
-import { MAUSOLEUM_AT, type MausoleumPile, type MausoleumPose } from '../../model/mausoleum-motion.ts';
+import { MAUSOLEUM_AT, mausoleumTally, type MausoleumPile, type MausoleumPose, type MausoleumTally } from '../../model/mausoleum-motion.ts';
 import { pileFor } from '../../model/pile.ts';
 import { roomNames } from '../../model/history.ts';
 import type { SessionSnapshot } from '../../model/session.ts';
@@ -147,6 +147,13 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
     const is = pileFor(view).mausoleum;
     return was === is ? null : is ? 'gain' : 'lose';
   }, [run, view]);
+  const tallyOf = useCallback(
+    (player: PlayerId, after: number): MausoleumTally =>
+      busy && !reducedMotion && !cut && run.before && index >= 0
+        ? mausoleumTally(run.beats, index, run.before, player, after)
+        : { count: after, vanishAtMs: null },
+    [busy, reducedMotion, cut, run, index],
+  );
   const fused = useMemo(() => new Set(run.beats.flatMap(({ event }) => event.type === 'MausoleumActivated' ? event.aces?.map((card) => card.id) ?? [] : [])), [run]);
   const collected = useMemo(() => new Set(run.beats.flatMap(({ fromGrave }) => fromGrave?.id ?? [])), [run]);
 
@@ -299,6 +306,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       mausoleum,
       mausoleumBefore,
       mausoleumPile,
+      mausoleumTally: tallyOf,
       delayOf: (id) => (busy && !reducedMotion ? (run.delays.get(id) ?? 0) / 1000 : 0),
       flightOf: (id) => {
         const ms = busy && !reducedMotion && !cut ? run.flights.get(id) : undefined;
@@ -352,6 +360,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       mausoleum,
       mausoleumBefore,
       mausoleumPile,
+      tallyOf,
       run,
       released,
       remounted,

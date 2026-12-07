@@ -47,6 +47,12 @@ describe('<MarkFigure />', () => {
     expect(cura()).toHaveClass('marca-cura');
   });
 
+  it('um efeito ativo do campo (`large`) toma no PC o tamanho do `.campo-estado` (`--marca`), e sem ele os 32 px de sempre', () => {
+    render(<MarkFigure kind="cura" id="p1-cura" name="Cura passiva" does="a sua Defesa que cai vira vida" icon={<HealIcon />} large />);
+    expect(cura()).toHaveClass('size-6', 'pc:size-(--marca,2rem)');
+    expect(cura()).not.toHaveClass('pc:size-8');
+  });
+
   it('passar o mouse abre a dica com o nome e a linha; sair fecha', () => {
     render(<Two />);
     fireEvent.pointerEnter(cura(), { pointerType: 'mouse' });
@@ -132,6 +138,35 @@ describe('<MarkFigure />', () => {
     const button = screen.getByRole('button', { name: '2 Ressurreições disponíveis: traz 1 numérica do cemitério' });
     expect(button.querySelector('[data-selo]')).toHaveTextContent('2');
     expect(button.querySelector('[data-selo]')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('cada efeito tem o gesto do sentido dele (pedido do autor, 2026-12-07), escondido do leitor de tela', () => {
+    const kinds = ['cura', 'res', 'mausoleu', 'defesa', 'ataque', 'fortaleza', 'reflect'] as const;
+    render(
+      <ul>
+        {kinds.map((kind) => (
+          <li key={kind}>
+            <MarkFigure kind={kind} id={`p1-${kind}`} name={kind} does="faz" icon={<HealIcon />} />
+          </li>
+        ))}
+      </ul>,
+    );
+    const gestures = (kind: string) =>
+      [...screen.getByRole('button', { name: `${kind}: faz` }).querySelectorAll('[data-gesto]')].map((el) => {
+        expect(el).toHaveAttribute('aria-hidden', 'true');
+        return el.getAttribute('data-gesto');
+      });
+    expect(gestures('cura')).toEqual(['cura']);
+    // A alma sobe do túmulo; do Mausoléu sobem a numérica e a especial, o que ele deixa recolher.
+    expect(gestures('res')).toEqual(['alma']);
+    expect(gestures('mausoleu')).toEqual(['alma', 'alma']);
+    expect(screen.getByRole('button', { name: 'mausoleu: faz' }).querySelector('[data-alma="especial"]')).toHaveClass('bg-ouro');
+    // O escudo se abre; a espada sobe e solta a faísca; a carta assenta na muralha.
+    expect(gestures('defesa')).toEqual(['onda']);
+    expect(gestures('ataque')).toEqual(['estocada', 'faisca']);
+    expect(gestures('fortaleza')).toEqual(['pedra']);
+    // O Reflect anima o espelho da zona, não o medalhão.
+    expect(gestures('reflect')).toEqual([]);
   });
 
   it('desmontar a figura com a dica aberta fecha a dica', () => {

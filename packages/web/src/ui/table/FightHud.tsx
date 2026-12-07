@@ -27,6 +27,7 @@ import { InitiativeSword, SWORD_FLIGHT_MS, type SwordMove, type SwordSide } from
 import { initiativeTier } from '../../model/initiative-aura.ts';
 import { initiativeScore, initiativeScoreText, initiativeText, phaseShortText, type TableNames } from './labels.ts';
 import { NovoChip } from './NovoChip.tsx';
+import { MausoleumProgress } from './MausoleumProgress.tsx';
 import { deadlineKey } from './useClock.ts';
 
 export interface FightHudProps {
@@ -266,15 +267,19 @@ function Side({ side, view, player, name, holder, aura }: SideProps) {
           {name}
           {self && name !== 'Você' ? <span className="font-texto text-[10px] font-normal normal-case pc:text-sm"> (você)</span> : null}
         </h2>
-        <HpBar
-          label={marked ? `${hpName}, novo` : hpName}
-          hp={hp}
-          shown={shownHp}
-          target={hpTarget}
-          max={max}
-          reduced={anim.reduced}
-          onSeen={seen}
-        />
+        {/* A contagem rumo ao Mausoléu fica na ponta da barra, do lado de dentro do placar (rumo à placa), nos dois lados. */}
+        <div className="placar-trilho">
+          <HpBar
+            label={marked ? `${hpName}, novo` : hpName}
+            hp={hp}
+            shown={shownHp}
+            target={hpTarget}
+            max={max}
+            reduced={anim.reduced}
+            onSeen={seen}
+          />
+          <MausoleumProgress view={view} player={player} self={self} />
+        </div>
         <p className="flex items-baseline gap-1 leading-none" onPointerEnter={seen} onPointerDown={seen}>
           <span data-hp data-vida-pulsa={rising ? '' : undefined} className="font-texto text-[13px] font-extrabold tabular-nums pc:text-lg">
             {shownHp}

@@ -5,7 +5,7 @@ import type { PlayerId, PlayerView } from '@coringa/engine';
 import { createContext, useContext } from 'react';
 import type { Ribbon } from '../../model/copy.ts';
 import { NO_EFFECTS, type BeatEffects } from '../../model/effects.ts';
-import type { MausoleumPile, MausoleumPose } from '../../model/mausoleum-motion.ts';
+import type { MausoleumPile, MausoleumPose, MausoleumTally } from '../../model/mausoleum-motion.ts';
 
 /** Fase da contagem dos totais das fileiras: a espera pela batida do dano, a contagem e o valor novo. */
 export type CountPhase = 'idle' | 'hold' | 'count';
@@ -40,6 +40,8 @@ export interface Anim {
   mausoleumBefore: PlayerView | null;
   /** Se a pilha de quem vê muda nesta cena (`MausoleumPile`). */
   mausoleumPile: MausoleumPile;
+  /** A contagem rumo ao Mausoléu de `player` na batida de agora (`mausoleumTally`); `after` é a da `view`, que vale parado. */
+  mausoleumTally(player: PlayerId, after: number): MausoleumTally;
   /** Atraso (em segundos) da transição de layout do elemento com este `layoutId`: o início da batida que o move. */
   delayOf(id: string): number;
   /**
@@ -125,6 +127,7 @@ export const IDLE_ANIM: Anim = {
   mausoleum: null,
   mausoleumBefore: null,
   mausoleumPile: null,
+  mausoleumTally: (_player, after) => ({ count: after, vanishAtMs: null }),
   delayOf: () => 0,
   flightOf: () => null,
   enterDelay: () => null,

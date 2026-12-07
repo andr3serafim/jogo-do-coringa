@@ -10,7 +10,8 @@ import type {
   SpecialResurrectionChoice,
 } from './types.ts';
 
-const COLLECTIONS_TO_ACTIVATE = 3;
+/** As coletas numéricas pela Ressurreição que ativam o Mausoléu temporário (regra 11.5.1); a mesa mostra a contagem no placar. */
+export const COLLECTIONS_TO_ACTIVATE = 3;
 
 type MausoleumContext = Pick<GameState, 'config' | 'mausoleum'>;
 type Owner = Pick<PlayerState, 'id' | 'temporaryMausoleumThroughRound'>;

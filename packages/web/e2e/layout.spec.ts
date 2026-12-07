@@ -22,7 +22,10 @@ interface Box {
 interface ColumnBoxes {
   field: Box;
   zones: Array<Box & { label: string; cards: Box[] }>;
-  state: Box | null;
+  /** `touchable`: o centro de cada figura recebe o toque dela (e não a fileira, que no campo do oponente vem depois na árvore). */
+  state: (Box & { left: number; centered: boolean; touchable: boolean }) | null;
+  /** O vão das fileiras: do fim das vagas ao começo dos totais, do alto da primeira fileira ao pé da última. */
+  gap: { left: number; right: number; top: number; bottom: number };
 }
 
 /** As caixas da coluna dos especiais de cada campo (o do oponente primeiro), lidas no navegador. */
@@ -32,6 +35,7 @@ function columnBoxes(page: Page): Promise<ColumnBoxes[]> {
       const r = el.getBoundingClientRect();
       return { top: r.top, bottom: r.bottom, right: r.right };
     };
+    const rect = (el: Element) => el.getBoundingClientRect();
     return [...document.querySelectorAll('.campo')].map((field) => {
       const column = field.querySelector('.campo-zonas');
       const zones = column ? [...column.querySelectorAll(':scope > .campo-zona')] : [];
@@ -43,7 +47,26 @@ function columnBoxes(page: Page): Promise<ColumnBoxes[]> {
           label: zone.querySelector('.zona-titulo')?.textContent ?? '',
           cards: [...zone.querySelectorAll('li')].map(box),
         })),
-        state: state ? box(state) : null,
+        state: state
+          ? {
+              ...box(state),
+              left: rect(state).left,
+              centered: getComputedStyle(state).position === 'absolute',
+              touchable: [...state.querySelectorAll('[data-marca]')].every((mark) => {
+                const r = rect(mark);
+                return mark.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+              }),
+            }
+          : null,
+        gap: (() => {
+          const rows = [...field.querySelectorAll('[data-fileira]')];
+          return {
+            left: Math.max(...rows.map((row) => rect(row.querySelector('ul')!.lastElementChild!).right)),
+            right: Math.min(...rows.map((row) => rect(row.lastElementChild!).left)),
+            top: Math.min(...rows.map((row) => rect(row).top)),
+            bottom: Math.max(...rows.map((row) => rect(row).bottom)),
+          };
+        })(),
       };
     });
   });
@@ -77,7 +100,7 @@ for (const viewport of [
 
     const fields = await columnBoxes(page);
     expect(fields).toHaveLength(2);
-    for (const { field, zones, state } of fields) {
+    for (const { field, zones, state, gap } of fields) {
       let floor = field.top;
       for (const zone of zones) {
         // Uma zona começa depois da anterior e cabe as próprias cartas inteiras.
@@ -91,7 +114,15 @@ for (const viewport of [
         }
         floor = zone.bottom;
       }
-      if (state) {
+      // No PC largo, os efeitos ativos moram no vão entre as vagas e os totais, rente ao topo (pedido do autor, 2026-12-07).
+      if (state?.centered) {
+        expect(state.left, 'os efeitos começam depois das vagas').toBeGreaterThanOrEqual(gap.left - 0.5);
+        expect(state.right, 'os efeitos acabam antes dos totais').toBeLessThanOrEqual(gap.right + 0.5);
+        // No do oponente, o alto do campo é da faixa do turno: os efeitos começam na primeira fileira, nos dois campos.
+        expect(state.top, 'os efeitos começam na primeira fileira').toBeGreaterThanOrEqual(gap.top - 0.5);
+        expect(state.bottom, 'os efeitos não passam das fileiras').toBeLessThanOrEqual(gap.bottom + 0.5);
+        expect(state.touchable, 'cada efeito recebe o próprio toque').toBe(true);
+      } else if (state) {
         expect(state.top, 'as marcas ficam abaixo das zonas').toBeGreaterThanOrEqual(floor - 0.5);
         // Uma ou duas linhas de placa (bloco A do playtest, ponto 6: o medalhão e a linha do que a marca faz), nunca um bloco esticado até
         // o fim da coluna.

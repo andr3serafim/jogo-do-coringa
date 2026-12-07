@@ -11,7 +11,7 @@ describe('ícone de Mausoléu em campo', () => {
     render(<PlayerField side="self" view={view} player={view.self} name="Você" />);
     const mark = screen.getByRole('button', { name: /Mausoléu permanente/ });
     expect(mark).toHaveAttribute('data-marca', 'mausoleu');
-    expect(mark).toHaveAccessibleName(/coleta bloqueada até o fim da rodada 9/i);
+    expect(mark).toHaveAccessibleName(/As suas coletas estão bloqueadas até o fim da rodada 9./);
     fireEvent.focus(mark);
     expect(document.querySelector('[data-dica-marca]')).toHaveTextContent(/numérica.*especial/);
   });
@@ -27,7 +27,7 @@ describe('ícone de Mausoléu em campo', () => {
     const { view } = scenarioAt({ round: 7, config: { resurrectSameTurn: true } });
     view.opponent = { ...view.opponent, temporaryMausoleumThroughRound: 7 };
     const { rerender } = render(<PlayerField side="opponent" view={view} player={view.opponent} name="Duda" />);
-    expect(screen.getByRole('button', { name: /Mausoléu temporário/ })).toHaveAccessibleName(/termina ao fim da rodada 7/);
+    expect(screen.getByRole('button', { name: /Mausoléu temporário/ })).toHaveAccessibleName(/Quando ele forma uma quadra, pode recolher do cemitério 1 carta numérica e 1 especial. Ele acaba no fim da rodada 7./);
     const expired = { ...view.opponent };
     delete expired.temporaryMausoleumThroughRound;
     rerender(<PlayerField side="opponent" view={{ ...view, opponent: expired }} player={expired} name="Duda" />);
