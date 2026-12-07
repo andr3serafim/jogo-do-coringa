@@ -35,6 +35,36 @@ const phaseOf = (h: Harness): GameState['phase'] => h.core.record!.game!.state.p
 const MOMENT = SPECIAL_MOMENT_MS.first;
 
 describe('prazo de cada fase estoura com o efeito da spec (§6.2)', () => {
+  it('uma Armadilha durante a folga do K ressuscitado conserva o piso já concedido à fusão', async () => {
+    const state = setup({ config: { resurrectSameTurn: true }, p1: { hand: ['A', 'A', 'A'] }, p2: { hand: ['A'] }, graveyard: ['K'] });
+    const { h, p1, p2 } = await armed(state);
+    await act(h, p1, 'fusao', {
+      type: 'FUSE_ACES', aceIds: state.players[0].hand.map((card) => card.id) as [string, string, string],
+      special: { cardId: state.graveyard[0].id },
+    });
+    const floor = h.core.record!.game!.passHeldUntil!;
+    await act(h, p2, 'armadilha', { type: 'TRAP', cardId: state.players[1].hand[0].id, targetId: state.graveyard[0].id });
+    expect(h.core.record!.game!.passHeldUntil).toBeGreaterThanOrEqual(floor);
+  });
+  it('o PASS automático após K ressuscitado espera toda a fusão e o piso da reação', async () => {
+    const state = setup({ config: { resurrectSameTurn: true }, p1: { hand: ['A', 'A', 'A'] }, graveyard: ['K'] });
+    const { h, p1, p2 } = await armed(state);
+    h.advance(12_000);
+    await act(h, p1, 'fusao', {
+      type: 'FUSE_ACES',
+      aceIds: state.players[0].hand.map((card) => card.id) as [string, string, string],
+      special: { cardId: state.graveyard[0].id },
+    });
+    const started = h.now;
+    const runsFrom = lastState(h, p2).deadline!.runsFrom!;
+    expect(runsFrom - started).toBeGreaterThanOrEqual(4_060);
+    await h.send(p2, { t: 'act', id: 'auto-passe', epoch: h.core.record!.epoch, action: { type: 'PASS' }, auto: true });
+    h.advance(2_000);
+    expect(phaseOf(h).kind).toBe('REACTION');
+    h.advance(runsFrom - h.now + TIMERS.reactionMinMs);
+    expect(phaseOf(h)).toEqual({ kind: 'ATTACK_MAIN', player: 'p1' });
+    expect(lastState(h, p1).deadline!.at - h.now).toBe(18_000);
+  });
   it('Equipar: 40 s; as numéricas restantes vão para a fileira; conta estouro para quem não confirmou', async () => {
     const { h } = await armed(
       setup({

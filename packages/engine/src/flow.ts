@@ -1,3 +1,4 @@
+import { expireMausoleum } from './mausoleum.ts';
 import { pruneResurrections } from './quads.ts';
 import { draw, getPlayer, opponentOf, toGraveyard } from './state.ts';
 import type { Card, DevastationState, GameEvent, GameState, PlayerId, PlayerState, ReactionTrigger, SpecialCard } from './types.ts';
@@ -89,7 +90,14 @@ export function openReaction(
   ev: GameEvent[],
   devastation?: DevastationState,
 ): void {
-  s.phase = devastation ? { kind: 'REACTION', responder, trigger, devastation } : { kind: 'REACTION', responder, trigger };
+  const window = trigger === 'K_PLAYED' && s.phase.kind === 'RESURRECTION' ? s.phase : undefined;
+  s.phase = {
+    kind: 'REACTION',
+    responder,
+    trigger,
+    ...(devastation ? { devastation } : {}),
+    ...(window ? { resurrection: { player: window.player, next: window.next } } : {}),
+  };
   ev.push({ type: 'ReactionWindowOpened', responder, trigger });
 }
 
@@ -99,6 +107,7 @@ export function openReaction(
  */
 export function endTurn(s: GameState, ev: GameEvent[], attacked: boolean): void {
   const current = s.turnOrder[s.turnIndex];
+  if (s.config.resurrectSameTurn === true) getPlayer(s, current).resurrections = [];
   expireEffects(s, opponentOf(s, current), attacked, ev);
   if (s.turnIndex === 0) startTurn(s, 1, ev);
   else endAttackRound(s, ev);
@@ -128,5 +137,6 @@ function endAttackRound(s: GameState, ev: GameEvent[]): void {
   s.initiative = player;
   s.lastInitiative = decision;
   ev.push({ type: 'InitiativeDecided', ...decision });
+  expireMausoleum(s, ev);
   startRound(s, ev);
 }

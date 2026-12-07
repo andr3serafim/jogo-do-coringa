@@ -420,6 +420,8 @@ legalActions(view: PlayerView): Action[]
 
 ### 2.5 Eventos
 
+- **Mausoléu (2026-12-07)** — `MausoleumActivated` informa a modalidade, a posse e os Ases usados na fusão. `MausoleumExpired` encerra a posse temporária. `SpecialResurrected` informa a especial recolhida, seu papel e se foi equipada, usada imediatamente ou devolvida ao cemitério.
+
 A união `GameEvent` de `types.ts`, base para animações e histórico. Cada ação devolve os seus, em ordem. Um teste do motor (`test/spec-events.test.ts`) confere que esta lista e a união têm os mesmos nomes.
 
 - **Rodada e Equipar:** `RoundStarted`, `DeckReshuffled`, `CardsDealt`, `HandLimitPenalty` (o limite de especiais, E3), `InitiativeCapPenalty` (o corte da regra 9, que só roda nos replays dela; a regra 10 barra a jogada em vez de emitir evento), `EquipSubmitted`, `CardsPlaced` (a carta que troca a última da fileira leva o `replaced`), `OrderChosen`, `TurnStarted`.

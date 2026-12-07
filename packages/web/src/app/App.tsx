@@ -18,8 +18,8 @@ import { NotFound } from '../ui/screens/NotFound.tsx';
 import { Options } from '../ui/screens/Options.tsx';
 import { PlayOnline } from '../ui/screens/PlayOnline.tsx';
 import { Practice } from '../ui/screens/Practice.tsx';
-import { RoomGate } from '../ui/screens/RoomGate.tsx';
-import { Training } from '../ui/screens/Training.tsx';
+import type { RoomGateProps } from '../ui/screens/RoomGate.tsx';
+import type { TrainingProps } from '../ui/screens/Training.tsx';
 import { SoundContext } from '../ui/sound-context.ts';
 import { STORAGE_WARNING } from '../ui/text.ts';
 import { openStore } from './browser-store.ts';
@@ -34,6 +34,9 @@ const PastGames = lazyScreen(() => import('../ui/screens/PastGames.tsx'));
 const ReplayScreen = lazyScreen(() => import('../ui/screens/ReplayScreen.tsx'));
 // O tutorial (o painel das dicas, os textos e a semente) também: um pedaço só dele, fora do JavaScript inicial.
 const Tutorial = lazyScreen(() => import('../ui/screens/Tutorial.tsx'));
+// As rotas de partida dividem a mesa em um pedaço carregado após sair do menu.
+const RoomGate = lazyScreen<RoomGateProps>(async () => ({ default: (await import('../ui/screens/RoomGate.tsx')).RoomGate }));
+const Training = lazyScreen<TrainingProps>(async () => ({ default: (await import('../ui/screens/Training.tsx')).Training }));
 
 export interface AppProps {
   /** Troca o HTTP e a conexão (testes). O padrão fala com o próprio site. */
@@ -142,9 +145,17 @@ function Routes({ api, store }: { api: RoomApi; store: KeyValueStore }) {
     case 'options':
       return <Options store={store} />;
     case 'room':
-      return <RoomGate code={route.code} api={api} store={store} />;
+      return (
+        <LazyRoute key="room" title="Sala">
+          <RoomGate code={route.code} api={api} store={store} />
+        </LazyRoute>
+      );
     case 'training':
-      return <Training store={store} />;
+      return (
+        <LazyRoute key="training" title="Treino">
+          <Training store={store} />
+        </LazyRoute>
+      );
     // Uma chave por rota: a falha de uma das telas não segue para a outra quando o jogador navega entre elas.
     case 'tutorial':
       return (

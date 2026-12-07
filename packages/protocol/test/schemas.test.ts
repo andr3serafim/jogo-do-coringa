@@ -121,3 +121,26 @@ describe('o Roubo S+ no esquema', () => {
     expect(parse({ type: 'SUPER_STEAL', aceIds: ['a1', 'a2'], targetId: 'j', row: 'ATK' })).toBeNull();
   });
 });
+
+describe('coleta dupla e fusão no esquema', () => {
+  const parse = (action: unknown) => parseClientMessage(JSON.stringify({ t: 'act', id: 'm1', epoch: 3, action }));
+
+  it('aceita as escolhas de coleta no mesmo envio e os três Ases da fusão', () => {
+    const choices = [
+      { type: 'RESURRECT_PLUS', numeric: { cardId: 'n', row: 'DEF' }, special: { cardId: 'j' } },
+      { type: 'RESURRECT_PLUS', special: { cardId: 'w', wildAs: 'A', aceAction: { type: 'TRAP', targetId: 'q' } } },
+      { type: 'FUSE_ACES', aceIds: ['a1', 'a2', 'w'], special: { cardId: 'a1', aceAction: { type: 'STEAL', targetId: 'n', row: 'ATK' } } },
+      { type: 'FUSE_ACES', aceIds: ['a1', 'a2', 'a3'] },
+    ];
+    for (const action of choices) expect(parse(action)).toMatchObject({ t: 'act', action });
+  });
+
+  it('recusa forma inválida antes de enviar a escolha ao motor', () => {
+    for (const action of [
+      { type: 'FUSE_ACES', aceIds: ['a1', 'a2'], special: { cardId: 'a1' } },
+      { type: 'RESURRECT_PLUS', special: { cardId: '', wildAs: 'K' } },
+      { type: 'RESURRECT_PLUS', special: { cardId: 'a', aceAction: { type: 'TRAP', targetId: 'q', extra: 1 } } },
+      { type: 'RESURRECT_PLUS', numeric: { cardId: 'n', row: 'HAND' }, special: { cardId: 'k' } },
+    ]) expect(parse(action)).toBeNull();
+  });
+});

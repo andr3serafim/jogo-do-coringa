@@ -116,12 +116,57 @@ function bestResurrection(view: PlayerView, legal: Action[], rng: Rng): Of<'RESU
   return board > 0 || (board === 0 && sum >= 0) ? pick : null;
 }
 
+/** Avalia cada carta e destino uma vez antes de comparar as combinações legais. */
+function bestMausoleum(view: PlayerView, legal: Action[], rng: Rng): Action | null {
+  const options = legal.filter((action) => action.type === 'RESURRECT_PLUS' || action.type === 'FUSE_ACES');
+  if (options.length === 0) return null;
+  const cards = new Map([...view.graveyard, ...view.self.hand].map((card) => [card.id, card]));
+  const numericGains = new Map<string, number>();
+  const specialGains = new Map<string, number>();
+  type Choice = NonNullable<(typeof options)[number]['special']>;
+  const specialGain = (choice: Choice): number => {
+    const key = JSON.stringify(choice);
+    const cached = specialGains.get(key);
+    if (cached !== undefined) return cached;
+    const card = cards.get(choice.cardId);
+    const role = card?.kind === 'WILD' ? choice.wildAs : card?.kind;
+    let gain = 0;
+    if (role === 'K') gain += view.self.guard.length + 1 >= view.config.exodiaGuard ? 100_000 : 35;
+    if (role === 'J' && view.self.attackBuffs.length < view.config.buffLimit) gain += attackBase(view.self) + 10;
+    if (role === 'Q' && view.self.defenseBuffs.length < view.config.buffLimit) gain += defenseBase(view.self) + 10;
+    if (choice.aceAction?.type === 'TRAP') gain += targetValue(view, choice.aceAction.targetId);
+    if (choice.aceAction?.type === 'STEAL') {
+      gain += stealValue(view, { type: 'STEAL', cardId: choice.cardId, targetId: choice.aceAction.targetId, row: choice.aceAction.row });
+    }
+    specialGains.set(key, gain);
+    return gain;
+  };
+  const score = (action: (typeof options)[number]): number => {
+    let gain = action.type === 'FUSE_ACES' ? (view.mausoleum?.permanentOwner === view.me ? -30 : 60) : 0;
+    if (action.special) gain += specialGain(action.special);
+    if (action.type === 'RESURRECT_PLUS' && action.numeric) {
+      const key = action.numeric.cardId + action.numeric.row;
+      let numericGain = numericGains.get(key);
+      if (numericGain === undefined) {
+        const [board, sum] = resurrectionGain(view, { type: 'RESURRECT', ...action.numeric });
+        numericGain = board + sum;
+        numericGains.set(key, numericGain);
+      }
+      gain += numericGain;
+    }
+    return gain;
+  };
+  const chosen = best(options, score, (ties) => rng.pick(ties));
+  return score(chosen) > 0 ? chosen : null;
+}
 function mainPhase(view: PlayerView, legal: Action[], rng: Rng): Action {
   const { self, opponent, config } = view;
   const kings = ofType(legal, 'PLAY_K');
   const allKings = kings.at(-1);
   // 1. Exódia: se os K da mão completam a Guarda, joga todos.
   if (allKings && self.guard.length + allKings.cardIds.length >= config.exodiaGuard) return allKings;
+  const mausoleum = bestMausoleum(view, legal, rng);
+  if (mausoleum) return mausoleum;
   // 2. Ressurreição, no lugar que mais melhora a mesa, se não a piora (no fim de uma fileira, sempre).
   const resurrection = bestResurrection(view, legal, rng);
   if (resurrection) return resurrection;
@@ -210,7 +255,7 @@ export const greedyBot: Bot = (view, legal, rng) => {
       return chooseEquip(view, legal, rng);
     case 'RESURRECTION':
       // A janela da Ressurreição (ponto 16): a mesma escolha da fase principal; sem uma que não piore, guarda.
-      return bestResurrection(view, legal, rng) ?? { type: 'PASS' };
+      return bestMausoleum(view, legal, rng) ?? bestResurrection(view, legal, rng) ?? { type: 'PASS' };
     case 'ORDER_CHOICE':
       return { type: 'CHOOSE_ORDER', first: prefersFirst(view) };
     case 'ATTACK_MAIN':

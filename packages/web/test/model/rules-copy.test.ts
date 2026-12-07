@@ -8,7 +8,7 @@ import { RULES_SECTIONS } from '../../src/model/copy.ts';
 
 const items = RULES_SECTIONS.flatMap((section) => section.items);
 const text = items.join('\n');
-const { hp, rowLimit, buffLimit, cardsPerEquip, exodiaGuard, resurrectMinRounds, specialLimit, defenseHealGuard } = DEFAULT_CONFIG;
+const { hp, rowLimit, buffLimit, cardsPerEquip, exodiaGuard, specialLimit, defenseHealGuard } = DEFAULT_CONFIG;
 
 describe('resumo das regras: os números do texto seguem a config padrão do motor', () => {
   it.each([
@@ -19,9 +19,9 @@ describe('resumo das regras: os números do texto seguem a config padrão do mot
     ['a Defesa Absoluta pede buffLimit Q', `Defesa Absoluta (${buffLimit} Q)`],
     ['o Ataque Absoluto pede buffLimit J', `Ataque Absoluto (${buffLimit} J)`],
     ['os K da Guarda da Exódia (exodiaGuard)', `Exódia (${exodiaGuard} K na Guarda)`],
-    ['a garantia da Ressurreição (resurrectMinRounds)', `garantia de ${resurrectMinRounds} rodadas depois de formada`],
-    ['a Ressurreição no instante da quadra (resurrectOnQuad)', 'quando a quadra se forma no Equipar, logo depois da revelação, antes do ataque'],
-    ['a troca da última carta (resurrectOnQuad)', 'Com as duas fileiras cheias, ela entra no lugar da última, que vai ao cemitério; a última que é da quadra não sai.'],
+    ['a Ressurreição no mesmo turno (resurrectSameTurn)', 'Use no mesmo turno ou, quando a quadra se forma no Equipar, logo depois da revelação, antes do ataque'],
+    ['a troca da última carta (resurrectOnQuad)', 'Com as duas fileiras cheias, ela entra no lugar da última, que vai ao cemitério. A última que faz parte da quadra fica'],
+    ['a trava do cemitério (Ressurreição S+)', 'até o fim das 3 rodadas seguintes, incluindo Equipar e Ataque'],
     ['o limite de especiais na mão (specialLimit, BURN)', `A mão guarda no máximo ${specialLimit!.max} especiais: a que passaria disso vai direto para o cemitério.`],
     ['os K que ligam a cura pela Defesa (defenseHealGuard)', `Com ${defenseHealGuard} K ou mais na Guarda`],
   ])('%s', (_label, phrase) => {

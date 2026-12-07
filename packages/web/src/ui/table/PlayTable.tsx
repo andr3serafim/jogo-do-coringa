@@ -215,7 +215,9 @@ function PlayTableView({
 
   const [selection, setSelection] = useState<Selection | null>(null);
   const [pointedId, setPointedId] = useState<string | null>(null);
-  const [graveyard, setGraveyard] = useState<GraveyardMode | null>(null);
+  const [graveyardChoice, setGraveyardChoice] = useState<{ mode: GraveyardMode; epoch: number } | null>(null);
+  const graveyard = graveyardChoice?.mode === 'view' || graveyardChoice?.epoch === state.epoch ? graveyardChoice.mode : null;
+  const openGraveyard = (mode: GraveyardMode) => setGraveyardChoice({ mode, epoch: state.epoch });
   const [menuOpen, setMenuOpen] = useState(false);
   // O painel de fim chega sozinho (a partida acabou) por cima de um menu que estava aberto: o menu sai, para ficar um diálogo
   // só (o Esc recolheria o painel e deixaria o menu para trás). Só a chegada conta; depois de recolher o painel, o menu abre.
@@ -228,6 +230,7 @@ function PlayTableView({
   const [passedEpoch, setPassedEpoch] = useState<number | null>(null);
   /** O painel de baixo (barra, Equipar ou ordem), para a mesa levar o foco a ele quando chega a sua vez. */
   const barRef = useRef<HTMLElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   /** Foco movido pela própria mesa: não conta como interação do jogador. */
   const programmatic = useRef(false);
   const closedByPick = useRef(false);
@@ -262,7 +265,7 @@ function PlayTableView({
       programmatic.current = false;
     }
   }, []);
-  const focusBar = useCallback(() => moveFocus(barRef.current), [moveFocus]);
+  const focusBar = useCallback(() => moveFocus(barRef.current ?? titleRef.current), [moveFocus]);
   /** Esc e Cancelar: o foco volta à carta da mão que abriu a escolha; se ela já saiu, à barra. */
   const focusCard = useCallback((id: string | null) => moveFocus(handButton(id) ?? barRef.current), [moveFocus]);
 
@@ -385,7 +388,8 @@ function PlayTableView({
 
   const choosePlay = (option: CardPlay) => {
     if (locked || card === null) return;
-    if (option.targets === null) send(option.make());
+    if (option.key === 'FUSE_ACES') openGraveyard('fusion');
+    else if (option.targets === null) send(option.make());
     else setSelection({ epoch: state.epoch, cardId: card.id, playKey: option.key });
   };
 
@@ -490,6 +494,14 @@ function PlayTableView({
     focusBar();
   }, [graveyard, focusBar]);
 
+  const confirmCollection = (action: PlayerAction) => {
+    // A mesa fica inerte até o diálogo fechar. O foco volta na troca de modo.
+    if (locked) return;
+    closedByPick.current = true;
+    setGraveyardChoice(null);
+    send(action, false);
+  };
+
   const targetIds = useMemo(() => new Set(play?.targets?.map((t) => t.id) ?? []), [play]);
   // A prévia de cada alvo do Roubo (o dano e a cura, do motor), que vai no nome e na dica da carta da mesa.
   const tableTargets = useMemo(
@@ -544,7 +556,7 @@ function PlayTableView({
         onPlay={choosePlay}
         onTarget={chooseTarget}
         onSend={send}
-        onResurrect={() => setGraveyard('resurrect')}
+        onResurrect={() => openGraveyard('resurrect')}
         onCancel={cancel}
         barRef={barRef}
       />
@@ -581,8 +593,9 @@ function PlayTableView({
         names={names}
         deciding={resurrecting}
         disabled={locked}
+        sameTurn={view.config.resurrectSameTurn}
         notice={snapshot.notice}
-        onResurrect={() => setGraveyard('resurrect')}
+        onResurrect={() => openGraveyard('resurrect')}
         onKeep={() => send({ type: 'PASS' })}
         panelRef={barRef}
       />
@@ -622,12 +635,13 @@ function PlayTableView({
         onSeen={(key) => {
           if (!programmatic.current) session.markSeen(key);
         }}
-        onOpenGraveyard={() => setGraveyard('view')}
+        onOpenGraveyard={() => openGraveyard('view')}
         onOpenMenu={() => setMenuOpen(true)}
         actionBar={panel}
         training={training}
         tutorial={tutorial}
         hint={hint}
+        titleRef={titleRef}
       />
       <GraveyardDialog
         mode={graveyard}
@@ -636,13 +650,16 @@ function PlayTableView({
         blocked={plays.resurrectBlocked}
         rowCounts={{ ATK: view.self.attackRow.length, DEF: view.self.defenseRow.length }}
         rowLimit={view.config.rowLimit}
-        onPick={(id, row) => {
-          // Com o diálogo ainda aberto o resto da página é inerte: o foco vai para a barra depois que ele fechar.
-          closedByPick.current = true;
-          setGraveyard(null);
-          send({ type: 'RESURRECT', cardId: id, row }, false);
+        mausoleum={Boolean(view.mausoleum?.permanentOwner || view.mausoleum?.temporary)}
+        collection={{
+          view,
+          disabled: locked,
+          plus: plays.resurrectionPlus,
+          fusions: cardId ? plays.fusion.get(cardId) : undefined,
+          onConfirm: confirmCollection,
         }}
-        onClose={() => setGraveyard(null)}
+        onPick={(cardId, row) => confirmCollection({ type: 'RESURRECT', cardId, row })}
+        onClose={() => setGraveyardChoice(null)}
       />
       <GameMenu
         open={menuOpen}

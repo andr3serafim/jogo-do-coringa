@@ -15,7 +15,9 @@ export function phaseText(view: PlayerView): string {
     case 'EQUIP':
       return 'Sua vez: Equipar (as numéricas vão para o campo na ordem de compra)';
     case 'RESURRECTION':
-      return 'Sua vez: Janela da Ressurreição (ressuscitar agora, antes do ataque, ou guardar)';
+      return view.config.resurrectSameTurn
+        ? 'Sua vez: Janela da Ressurreição (ressuscitar agora ou dispensar a oportunidade)'
+        : 'Sua vez: Janela da Ressurreição (ressuscitar agora, antes do ataque, ou guardar)';
     case 'ORDER_CHOICE':
       return 'Sua vez: Escolha da iniciativa';
     case 'ATTACK_MAIN':
@@ -51,10 +53,17 @@ function playerBlock(label: string, p: PublicPlayer, hand: string, config: Rules
 /** A mesa vista por quem joga no terminal: tudo o que a visão pública mostra + a própria mão. */
 export function renderBoard(view: PlayerView, names: Names): string {
   const recent = view.graveyard.slice(-5).map(cardText).join(' ');
+  const mausoleums = [
+    view.mausoleum?.permanentOwner ? `Mausoléu permanente de ${names.of(view.mausoleum.permanentOwner)}` : '',
+    view.mausoleum?.temporary ? `Mausoléu temporário de ${names.of(view.mausoleum.temporary.owner)}` : '',
+  ].filter(Boolean).join(' + ');
+  const lock = view.graveyardBlockedThroughRound !== undefined && view.round <= view.graveyardBlockedThroughRound
+    ? ` · bloqueado até o fim da rodada ${view.graveyardBlockedThroughRound}`
+    : '';
   const header = [
     `Rodada ${view.round} (${view.roundKind === 'EQUIP' ? 'Equipar' : 'Ataque'})`,
     `Monte ${view.deckCount}`,
-    `Cemitério ${view.graveyard.length}${recent ? ` (últimas: ${recent})` : ''}`,
+    `${mausoleums || 'Cemitério'} ${view.graveyard.length}${recent ? ` (últimas: ${recent})` : ''}${lock}`,
     `Iniciativa: ${names.of(view.initiative)}`,
   ].join(' · ');
   return [

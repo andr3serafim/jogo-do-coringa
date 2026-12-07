@@ -7,13 +7,69 @@ import { describe, expect, it } from 'vitest';
 import { applyAction, createGame, legalActions, makeConfig, viewFor, type GameEvent, type PlayerId } from '@coringa/engine';
 import { P1, P2, setup } from '@coringa/engine/testing';
 import { renderBoard } from '../src/play/board.ts';
-import { BOT, HUMAN, playGame, REPLAYS_DIR } from '../src/play/game.ts';
+import { askAction, BOT, HUMAN, playGame, REPLAYS_DIR } from '../src/play/game.ts';
 import { askChoice, QuitSignal, scriptedIo } from '../src/play/io.ts';
 import { actionText, cardText, eventText, namesFor } from '../src/play/text.ts';
 
 const names = namesFor(P1, 'Bot');
 
 describe('textos em pt-BR', () => {
+  it('o terminal afunila as escolhas de fusão antes de listar todas as combinações', async () => {
+    const s = setup({
+      config: { resurrectSameTurn: true }, p1: { hand: ['A', 'A', 'A'] },
+      p2: { attack: [2, 3, 4, 5, 6, 7, 8], defense: [2, 3, 4, 5, 6, 7, 8], attackBuffs: ['J', 'J'], guard: 2 },
+      graveyard: ['W', 'W', 'A', 'J', 'Q', 'K'],
+    });
+    const view = viewFor(s, P1);
+    const choices = legalActions(view).filter((action) => action.type === 'FUSE_ACES');
+    expect(choices.length).toBeGreaterThan(100);
+    const io = scriptedIo(() => '1');
+    const chosen = await askAction(io, view, choices, names);
+    expect(choices).toContainEqual(chosen);
+    expect(io.output.join('\n').split('\n').length).toBeLessThan(80);
+  });
+  it('distingue papéis do Selvagem e os alvos e destinos do Ás coletado', () => {
+    const state = setup({
+      config: { resurrectSameTurn: true }, p1: { hand: ['A', 'A', 'W'] }, p2: { attack: [7], attackBuffs: ['J'] },
+    });
+    const view = viewFor(state, P1);
+    const choices = legalActions(view).filter((action) => action.type === 'FUSE_ACES' && action.special?.cardId === state.players[0].hand[2].id);
+    expect(choices.length).toBeGreaterThanOrEqual(4);
+    const texts = choices.map((action) => actionText(action, view));
+    expect(new Set(texts).size).toBe(texts.length);
+  });
+  it('distingue a fileira de origem quando o Roubo oferece duas numéricas de mesmo valor e naipe', () => {
+    const s = setup({ config: { resurrectSameTurn: true }, p1: { hand: ['A', 'A', 'A'] }, p2: { attack: [10], defense: [10] } });
+    const view = viewFor(s, P1);
+    view.opponent.defenseRow[0].suit = view.opponent.attackRow[0].suit;
+    const aces = view.self.hand.map((card) => card.id) as [string, string, string];
+    const descriptions = [view.opponent.attackRow[0].id, view.opponent.defenseRow[0].id].map((targetId) => actionText({
+      type: 'FUSE_ACES', aceIds: aces,
+      special: { cardId: aces[0], aceAction: { type: 'STEAL', targetId, row: 'ATK' } },
+    }, view));
+    expect(descriptions[0]).not.toBe(descriptions[1]);
+  });
+  it('a mesa do terminal mostra posse e trava e oferece dispensar na regra nova', () => {
+    const s = setup({ config: { resurrectSameTurn: true }, phase: { kind: 'RESURRECTION', player: P1, next: null } });
+    s.mausoleum = { permanentOwner: P1, temporary: null };
+    s.graveyardBlockedThroughRound = 6;
+    const text = renderBoard(viewFor(s, P1), names);
+    expect(text).toMatch(/Mausoléu permanente/);
+    expect(text).toMatch(/bloqueado até o fim da rodada 6/);
+    expect(text).toMatch(/dispensar/);
+  });
+  it('descreve a fusão, a coleta especial e os eventos de posse no terminal', () => {
+    const state = setup({ config: { resurrectSameTurn: true }, p1: { hand: ['A', 'A', 'A'] }, graveyard: ['Q'] });
+    const view = viewFor(state, P1);
+    const action = legalActions(view).find((candidate) => candidate.type === 'FUSE_ACES' && candidate.special?.cardId === state.graveyard[0].id)!;
+    expect(actionText(action, view)).toMatch(/Mausoléu/);
+    const result = applyAction(state, P1, action);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const texts = result.events.filter((event) => event.type === 'MausoleumActivated' || event.type === 'SpecialResurrected').map((event) => eventText(event, names));
+    expect(texts).toHaveLength(2);
+    expect(texts.every((text) => typeof text === 'string' && text.length > 0)).toBe(true);
+  });
   it('cartas com naipe; Selvagem pelo nome', () => {
     expect(cardText({ id: 'x', kind: 'NUM', value: 7, suit: 'copas' })).toBe('7♥');
     expect(cardText({ id: 'y', kind: 'J', suit: 'espadas' })).toBe('J♠');

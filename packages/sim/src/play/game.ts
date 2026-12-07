@@ -23,7 +23,7 @@ import type { Replay } from '../replay.ts';
 import { createRng } from '../rng.ts';
 import { renderBoard } from './board.ts';
 import { askChoice, QuitSignal, type Io } from './io.ts';
-import { actionText, cardText, DESTINATION_TEXT, eventText, namesFor, resultText, type Names } from './text.ts';
+import { actionText, cardText, DESTINATION_TEXT, eventText, namesFor, resultText, specialChoiceText, type Names } from './text.ts';
 
 export const HUMAN: PlayerId = 'voce';
 export const BOT: PlayerId = 'bot';
@@ -73,6 +73,40 @@ export async function askAction<A extends Action>(io: Io, view: PlayerView, lega
   signal?.throwIfAborted();
   io.print(`\n${renderBoard(view, names)}`);
   if (view.phase.kind === 'EQUIP') return askEquip(io, view, legal, signal);
+  if (legal.some((action) => action.type === 'FUSE_ACES' || action.type === 'RESURRECT_PLUS')) {
+    const cards = new Map([
+      ...view.graveyard, ...view.self.hand, ...view.opponent.attackRow, ...view.opponent.defenseRow,
+      ...view.opponent.attackBuffs, ...view.opponent.defenseBuffs, ...view.opponent.guard,
+    ].map((card) => [card.id, card]));
+    const text = (id: string): string => cards.has(id) ? cardText(cards.get(id)!) : id;
+    const dimensions: Array<[string, (action: A) => string]> = [
+      ['Jogada', (a) => a.type === 'FUSE_ACES' ? 'Fusão de três Ases' : a.type === 'RESURRECT_PLUS' ? 'Ressurreição S+' : actionText(a, view)],
+      ['Numérica e destino', (a) => a.type === 'RESURRECT_PLUS' && a.numeric ? `${text(a.numeric.cardId)} → ${a.numeric.row === 'ATK' ? 'Ataque' : 'Defesa'}` : 'Dispensar a numérica'],
+      ['Especial', (a) => (a.type === 'FUSE_ACES' || a.type === 'RESURRECT_PLUS') && a.special ? text(a.special.cardId) : 'Dispensar a especial'],
+      ['Papel', (a) => (a.type === 'FUSE_ACES' || a.type === 'RESURRECT_PLUS') && a.special?.wildAs ? `como ${a.special.wildAs}` : 'Papel da carta'],
+      ['Uso da especial', (a) => {
+        const choice = (a.type === 'FUSE_ACES' || a.type === 'RESURRECT_PLUS') ? a.special : undefined;
+        return choice ? specialChoiceText(choice, view) : 'Dispensar a especial';
+      }],
+    ];
+    let candidates = legal;
+    for (const [label, key] of dimensions) {
+      if (candidates.length === 1) return candidates[0];
+      const groups = new Map<string, A[]>();
+      for (const action of candidates) {
+        const name = key(action);
+        const group = groups.get(name) ?? [];
+        group.push(action);
+        groups.set(name, group);
+      }
+      if (groups.size === 1) continue;
+      const entries = [...groups.entries()];
+      const selected = await askChoice(io, label, entries.map(([name]) => name), signal);
+      candidates = entries[selected][1];
+    }
+    if (candidates.length === 1) return candidates[0];
+    return candidates[await askChoice(io, 'Confirmar a escolha', candidates.map((a) => actionText(a, view)), signal)];
+  }
   return legal[await askChoice(io, 'Ações legais:', legal.map((a) => actionText(a, view)), signal)];
 }
 

@@ -51,6 +51,7 @@ export const PLAY_TEXT = {
   TRAP: 'Armadilha',
   SACRIFICE: 'Sacrifício',
   SUPER_STEAL: 'Roubo S+',
+  FUSE_ACES: 'Fundir três Ases',
 } as const;
 
 /** A dica do botão do Roubo S+ (spec 2026-12-03-roubo-s-mais §7.1, D4). */
@@ -877,7 +878,11 @@ export const RULES_SECTIONS: readonly RulesSection[] = [
     title: 'Combos',
     items: [
       'Quadra: 4 ou mais numéricas do mesmo valor na mesma fileira, seguidas ou não, somam esse valor à fileira e dão 1 Ressurreição. Uma fileira pode ter duas quadras de valores diferentes, e cada uma conta.',
-      'Ressurreição: traz 1 numérica do cemitério para o fim de uma fileira. Vale no seu turno e, quando a quadra se forma no Equipar, logo depois da revelação, antes do ataque. Com as duas fileiras cheias, ela entra no lugar da última, que vai ao cemitério; a última que é da quadra não sai. Vale uma vez por quadra e fica disponível enquanto a quadra existir, com garantia de 3 rodadas depois de formada.',
+      'Ressurreição: cada quadra nova permite recolher 1 numérica do cemitério. Use no mesmo turno ou, quando a quadra se forma no Equipar, logo depois da revelação, antes do ataque. A oportunidade se perde ao dispensar, ficar sem carta elegível ou deixar o tempo acabar. O bônus vale enquanto a quadra existir.',
+      'A numérica entra no fim de uma fileira com vaga. Com as duas fileiras cheias, ela entra no lugar da última, que vai ao cemitério. A última que faz parte da quadra fica, e a troca na Defesa aplica a cura passiva. A coleta bloqueia a pilha para os dois jogadores até o fim das 3 rodadas seguintes, incluindo Equipar e Ataque.',
+      'Mausoléu temporário: a terceira coleta numérica no cemitério também permite recolher 1 especial na mesma oportunidade. O Mausoléu dura até o fim da rodada de Ataque completa. Se nasceu no Equipar, dura até terminar a rodada de Ataque seguinte.',
+      'Mausoléu permanente: funda 3 Ases da mão no seu turno. O Selvagem vale como Ás. Os três vão ao cemitério e podem ser recolhidos na coleta imediata de 1 especial, que vale mesmo durante a trava. A fusão mais recente controla o permanente até o fim da partida. O temporário pode continuar ativo ao mesmo tempo. Cada ativação zera a contagem de quem ativou. A contagem cresce só enquanto a pilha é cemitério.',
+      'Ressurreição S+: cada quadra do dono de um Mausoléu permite recolher até 1 numérica e até 1 especial na mesma jogada. J e Q entram nos Bônus sem gastar o limite da iniciativa. A quarta Q liga o escudo. K vai para a Guarda e abre reação. Ás usa Armadilha ou Roubo comum na hora, e o Selvagem pode ser J, Q ou A. Sem espaço para equipar ou sem alvo para usar o Ás, a especial volta ao cemitério e a coleta aplica a trava.',
       'Defesa Absoluta (4 Q): o 4º Q liga o escudo. Até o fim do primeiro turno do oponente que termina com ataque, você é imune a dano, a Armadilha, a Roubo, a Roubo S+, a Sacrifício e a Devastação; só o Ataque Absoluto fura a imunidade a dano (quebra os seus K e causa o dano normal). Enquanto você tiver os 4 Q, a DEF segue × 5. A Fortaleza vale durante o escudo e depois dele. Após um ataque, a carta da frente da Defesa fica se a fileira tiver menos de 8 cartas. Com a fileira cheia, a frente vai para o cemitério. Quando o escudo acaba, os 4 Q ficam e podem ser alvo de Armadilha, Sacrifício e Roubo S+. Todo 4º Q que entra liga o escudo de novo.',
       'Ataque Absoluto (4 J): multiplicador 5× e quebra todos os K do alvo. Depois do ataque, 1 J vai para o cemitério.',
       'Exódia (4 K na Guarda): vence na hora, depois da janela de reação.',

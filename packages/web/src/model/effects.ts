@@ -4,7 +4,7 @@ import { defenseHealOf, quadValues, type DevastationState, type GameEvent, type 
 import { cardText, eventText, type Names } from '@coringa/sim/text';
 import { finalBlowTitle, healCaption, initiativeRibbon, SCENE_TITLE, type Ribbon } from './copy.ts';
 import { impactForce, type ImpactForce } from './impact.ts';
-import { TABLE_MOTION } from './table-motion.ts';
+import { TABLE_MOTION, touchMs } from './table-motion.ts';
 import { RIBBON_SCENES, type Beat } from './timeline.ts';
 
 /** Chave de uma fileira de um jogador, para o conjunto de fileiras acesas: "p1:ATK". */
@@ -263,7 +263,7 @@ export function fieldTarget(event: GameEvent, cast: Pick<DevastationState, 'row'
 export function delaysOf(beats: readonly Beat[]): ReadonlyMap<string, number> {
   const delays = new Map<string, number>();
   for (const beat of beats) {
-    for (const id of beat.cards) delays.set(id, beat.moment?.impactAtMs ?? beat.startMs);
+    for (const id of beat.cards) delays.set(id, touchMs(beat));
   }
   return delays;
 }
@@ -401,6 +401,9 @@ export function bannerText(event: GameEvent, names: Names): string | null {
     case 'ReflectPlayed':
     case 'ReflectTriggered':
     case 'Resurrected':
+    case 'MausoleumActivated':
+    case 'MausoleumExpired':
+    case 'SpecialResurrected':
     case 'InitiativeCapPenalty': // o corte da iniciativa (regra 9): a mesma frase do histórico
       return eventText(event, names);
     default:

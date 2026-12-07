@@ -53,6 +53,7 @@ const CURTAIN_RETRY_LEFT_MS = 2 * FLASH_WINDOW_MS;
 
 export interface Run {
   state: StateMessage | null;
+  before: StateMessage['view'] | null;
   beats: Beat[];
   /** Os eventos vieram de uma reconexão (`catchUp`): a faixa fica no ar da primeira à última faixa, sem subir e descer a cada batida. */
   catchUp: boolean;
@@ -131,7 +132,7 @@ function release(prev: Released, ended: Run | null, next: Run | null): Released 
   return { marks, instant, serial: prev.serial + 1, batch: new Set(ended.moved) };
 }
 
-function makeMachine(state: StateMessage | null, options: TimelineOptions | null, draftShown = false): Machine {
+function makeMachine(state: StateMessage | null, options: TimelineOptions | null, draftShown = false, before: Run['before'] = null): Machine {
   const beats = state !== null && options !== null ? buildTimeline(state.events, options) : [];
   const viewer = options?.viewer ?? null;
   const counted = state !== null && options !== null && options.mode !== 'resync' && viewer !== null;
@@ -144,6 +145,7 @@ function makeMachine(state: StateMessage | null, options: TimelineOptions | null
   const recoils = live ? recoilsOf(beats, me) : NOTHING;
   const run: Run = {
     state,
+    before,
     beats,
     catchUp: options?.mode === 'catchUp',
     totalMs: timelineMs(beats),
@@ -269,7 +271,7 @@ export function useBeatPlayer(
         ownMomentsBefore: machine.ownMoments,
         teachHeal,
       };
-      current = makeMachine(state, options, draftShown);
+      current = makeMachine(state, options, draftShown, (machine.absorbed ?? machine.run.state)?.view ?? null);
       // Um `state` novo no meio das batidas encerra as transições que a linha velha ainda tinha no ar.
       const ended = machine.done ? null : machine.run;
       setReleased((prev) => release(prev, ended, current.run));

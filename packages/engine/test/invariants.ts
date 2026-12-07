@@ -24,7 +24,16 @@ export function checkInvariants(before: GameState, after: GameState, events: Gam
     throw new Error('janela da Ressurreição sem jogada');
   }
   const resurrected = new Set(events.flatMap((e) => (e.type === 'Resurrected' ? [e.player] : [])));
-  if (events.some((e) => e.type === 'QuadBroken' && resurrected.has(e.player))) throw new Error('a Ressurreição desfez uma quadra');
+  const collected = new Set<string>();
+  const stoleAfterCollection = new Map<string, string>();
+  for (const event of events) {
+    if (event.type === 'Resurrected') collected.add(event.player);
+    // O Ás da coleta dupla usa o Roubo comum depois da numérica. A troca desse Roubo pode desfazer a quadra.
+    if (event.type === 'CardStolen' && collected.has(event.player)) stoleAfterCollection.set(event.player, event.toRow);
+    if (event.type === 'QuadBroken' && resurrected.has(event.player) && stoleAfterCollection.get(event.player) !== event.quad.row) {
+      throw new Error('a Ressurreição desfez uma quadra');
+    }
+  }
   for (const viewer of after.players) {
     const opponent = after.players.find((p) => p.id !== viewer.id);
     if (!opponent) throw new Error('sem oponente');

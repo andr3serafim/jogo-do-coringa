@@ -4,6 +4,7 @@ import { endTurn, openReaction } from '../flow.ts';
 import { finishGame, getPlayer, isGameOver, opponentOf, toGraveyard } from '../state.ts';
 import type { GameEvent, GameState, PlayerId, PlayerState, ReactionTrigger } from '../types.ts';
 import { devastateRow, takeReflectCards, useTrap, type TargetZone } from './main.ts';
+import { advanceResurrection } from './resurrection.ts';
 
 export function requireReaction(
   s: GameState,
@@ -55,6 +56,9 @@ export function closeReaction(s: GameState, ev: GameEvent[]): void {
   } else if (phase.trigger === 'K_PLAYED' && actor.guard.length >= s.config.exodiaGuard) {
     ev.push({ type: 'Exodia', player: actor.id });
     finishGame(s, { kind: 'WIN', winner: actor.id, reason: 'EXODIA' }, ev);
+  } else if (phase.trigger === 'K_PLAYED' && phase.resurrection) {
+    s.phase = { kind: 'RESURRECTION', ...phase.resurrection };
+    advanceResurrection(s, ev);
   } else {
     s.phase = { kind: 'ATTACK_MAIN', player: actor.id };
   }

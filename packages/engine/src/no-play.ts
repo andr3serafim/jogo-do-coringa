@@ -33,7 +33,7 @@ export type NoPlayReason =
   | 'TARGET_PROTECTED'
   | 'NO_ROLE';
 
-/** Os ids de carta da mão que uma jogada de uma carta só usa (as de várias cartas, como o Reflect, têm botão próprio). */
+/** As cartas da mão que abrem a jogada no seletor da carta, incluindo o Roubo S+ e a fusão. O Reflect tem botão próprio. */
 function singleCardIds(action: Action): string[] {
   switch (action.type) {
     case 'PLAY_J':
@@ -45,6 +45,7 @@ function singleCardIds(action: Action): string[] {
     case 'PLAY_K':
       return action.cardIds;
     case 'SUPER_STEAL':
+    case 'FUSE_ACES':
       return action.aceIds;
     default:
       return [];
@@ -52,8 +53,8 @@ function singleCardIds(action: Action): string[] {
 }
 
 /**
- * A carta tem jogada se `legalActions` lista uma jogada de uma carta só com uma carta da mão do mesmo tipo: a lista traz
- * representantes canônicos, e o motor aceita qualquer carta do tipo. Sem jogada, o motivo; com jogada, `null`.
+ * A carta tem jogada se o seletor de uma carta do mesmo tipo abre uma das ações listadas por `legalActions`.
+ * A lista usa representantes canônicos e o motor aceita as cartas equivalentes da mão. `null` indica que há jogada.
  */
 export function noPlayReason(view: PlayerView, card: SpecialCard): NoPlayReason | null {
   const kindOf = new Map<string, SpecialKind>(view.self.hand.map((c) => [c.id, c.kind]));

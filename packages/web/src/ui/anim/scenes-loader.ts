@@ -8,6 +8,7 @@ import type { FieldTarget, FinalBlowInfo, RisingInfo } from '../../model/effects
 import type { Beat, SceneKind } from '../../model/timeline.ts';
 import type { SceneBox } from './scene-box.ts';
 import type { SuperStealMomentProps } from './SuperStealMoment.tsx';
+import type { CollectedSpecialFlightProps, MausoleumMomentProps } from './MausoleumMoment.tsx';
 
 /** O que cada cena recebe da sobreposição. */
 export interface SceneProps {
@@ -33,6 +34,8 @@ let loaded: SceneModule | null = null;
 /** Os momentos com desenho próprio, que chegam no mesmo chunk: a Lâmina do Roubo S+ (a camada do momento a desenha quando ela já chegou). */
 export interface MomentDrawings {
   BuffStolen: ComponentType<SuperStealMomentProps>;
+  MausoleumActivated: ComponentType<MausoleumMomentProps>;
+  CollectedSpecialFlight: ComponentType<CollectedSpecialFlightProps>;
 }
 let drawings: MomentDrawings | null = null;
 let pending: Promise<SceneModule> | null = null;
@@ -43,7 +46,7 @@ export function loadScenes(): Promise<SceneModule> {
   pending ??= import('../scenes/index.ts').then(
     (module) => {
       loaded = module.SCENES;
-      drawings = { BuffStolen: module.SuperStealMoment };
+      drawings = { BuffStolen: module.SuperStealMoment, MausoleumActivated: module.MausoleumMoment, CollectedSpecialFlight: module.CollectedSpecialFlight };
       for (const listener of listeners) listener();
       return module.SCENES;
     },

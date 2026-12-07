@@ -35,7 +35,7 @@ function makePlayer(attack: Rank[], defense: Rank[]): PlayerState {
   };
 }
 
-const stateAt = (round: number): GameState => ({ round, config: makeConfig() }) as unknown as GameState;
+const stateAt = (round: number): GameState => ({ round, config: makeConfig({ resurrectSameTurn: undefined }) }) as unknown as GameState;
 
 describe('quadras', () => {
   it('4 ou mais iguais na mesma fileira formam quadra, sem precisar estar seguidas', () => {

@@ -1,4 +1,6 @@
 import type { GameEvent, SpecialCard } from '@coringa/engine';
+import { applyAction, legalActions, viewFor } from '@coringa/engine';
+import { P1, setup } from '@coringa/engine/testing';
 import { describe, expect, it } from 'vitest';
 import {
   HEAL_MS,
@@ -17,6 +19,37 @@ import {
 
 const face = (id: string, kind: 'J' | 'Q' | 'K' = 'J'): SpecialCard => ({ id, kind, suit: 'ouros' });
 const buff = (player: 'p1' | 'p2', id = 'j1'): GameEvent => ({ type: 'BuffPlayed', player, card: face(id), as: 'J' });
+
+describe('folga da ativação do Mausoléu', () => {
+  it('inclui os eventos reais do equipamento da Q recolhida pela fusão', () => {
+    const state = setup({
+      config: { resurrectSameTurn: true },
+      p1: { hand: ['A', 'A', 'A'], defenseBuffs: ['Q', 'Q', 'Q'] },
+      graveyard: ['Q'],
+    });
+    const action = legalActions(viewFor(state, P1)).find((candidate) => candidate.type === 'FUSE_ACES' && candidate.special?.cardId === state.graveyard[0].id)!;
+    const result = applyAction(state, P1, action);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(stepAllowanceMs(result.events, null)).toBe(10_460);
+    expect(stepAllowanceMs(result.events, 'p2')).toBe(10_460);
+    expect(stepAllowanceMs(result.events, P1)).toBe(8_860);
+  });
+  it('protege a fusão completa e a Defesa Absoluta da quarta Q recolhida', () => {
+    const activation = { type: 'MausoleumActivated', source: 'FUSION' } as GameEvent;
+    expect(stepAllowanceMs([activation, { type: 'AbsoluteDefenseStarted', player: 'p1' }], null)).toBe(8_860);
+  });
+
+  it('a terceira normal usa a revelação curta e conserva o tempo da cura e do escudo', () => {
+    const events = [
+      { type: 'Resurrected' },
+      { type: 'Healed' },
+      { type: 'MausoleumActivated', source: 'COLLECTIONS' },
+      { type: 'AbsoluteDefenseStarted' },
+    ] as GameEvent[];
+    expect(stepAllowanceMs(events, null)).toBe(11_560);
+  });
+});
 
 describe('o momento da especial do oponente (bloco A do playtest, ponto 1)', () => {
   it('as seis jogadas especiais, e os tempos do primeiro e dos seguintes', () => {

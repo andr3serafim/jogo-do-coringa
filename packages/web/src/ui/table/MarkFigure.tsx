@@ -10,7 +10,7 @@ import { useAnim } from '../anim/context.ts';
 import { TipCard } from '../tip/TipCard.tsx';
 import { useMarkTip } from './useMarkTip.ts';
 
-export type MarkKind = PlateKind;
+export type MarkKind = PlateKind | 'mausoleu';
 
 /**
  * O disco do medalhão, na cor da marca: as fortes (os Absolutos) no ouro. Do tamanho do disco de ouro do ataque de quem lidera
@@ -24,6 +24,7 @@ const DISK: Record<MarkKind, string> = {
   fortaleza: 'bg-tinta',
   ataque: 'bg-ouro',
   reflect: 'bg-tinta',
+  mausoleu: 'bg-tinta',
 };
 
 export interface MarkFigureProps {

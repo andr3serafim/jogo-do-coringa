@@ -1,9 +1,9 @@
 // A janela da Ressurreição na mesa (ponto 16, plano do bloco E, Tarefa 6): o painel depois da revelação do Equipar, no lugar da barra,
 // e o passo da fileira no cemitério com a troca da última carta, o total de antes e de depois e a fileira protegida pela quadra. A mesa
 // é a `PlayTable` sobre uma `Session` de verdade, com `FakeConnection`; toda jogada enviada é conferida contra o motor.
-import { applyAction } from '@coringa/engine';
+import { applyAction, viewFor, type GameState } from '@coringa/engine';
 import type { PlayerAction } from '@coringa/protocol';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
@@ -26,8 +26,10 @@ afterEach(() => {
   for (const session of sessions.splice(0)) session.dispose();
 });
 
-function mount(spec: ViewSpec) {
-  const { state: game, view } = scenarioAt(spec);
+function mount(spec: ViewSpec, arrange?: (game: GameState) => void) {
+  const { state: game } = scenarioAt(spec);
+  arrange?.(game);
+  const view = viewFor(game, 'p1');
   const room = roomMessage({ status: 'PLAYING', seats: [seat('p1', 'André'), seat('p2', 'Duda')], score: { p1: 0, p2: 0 } });
   const connection = new FakeConnection({ playerId: 'p1', room, state: stateMessage(view), now: 0 });
   const session = new Session(
@@ -42,6 +44,9 @@ function mount(spec: ViewSpec) {
 
 const acts = (m: ReturnType<typeof mount>): PlayerAction[] => m.connection.sent.flatMap((s) => (s.type === 'act' ? [s.action] : []));
 const panel = () => screen.getByRole('region', { name: 'Janela da Ressurreição' });
+const refreshInSameEpoch = (m: ReturnType<typeof mount>) => act(() => {
+  m.connection.emitState(stateMessage(viewFor(m.game, 'p1'), { seq: 2, epoch: 1, resync: true }));
+});
 
 /** A minha janela: a quadra de 7 no Ataque, as duas fileiras cheias (7 cartas) e um 10 no cemitério. */
 const WINDOW: ViewSpec = {
@@ -117,5 +122,117 @@ describe('a janela da Ressurreição (ponto 16)', () => {
     await m.user.click(screen.getByRole('button', { name: /Ressuscitar/ }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(document.querySelector('[data-tipo="balao"]')).toHaveTextContent(RESURRECT_BOTH_PROTECTED_TEXT);
+  });
+});
+
+describe('Ressurreição S+ na mesa', () => {
+  const config = { resurrectSameTurn: true } as const;
+  const wild = { id: 'selvagem-do-cemiterio', kind: 'WILD' } as const;
+
+  it('dispensa a oportunidade do Equipar', async () => {
+    const m = mount({ ...WINDOW, config });
+    await m.user.click(within(panel()).getByRole('button', { name: 'Dispensar' }));
+    expect(acts(m)).toEqual([{ type: 'PASS' }]);
+  });
+
+  it.each([false, true])('envia a terceira numérica e o Selvagem como Ás com o Roubo selecionado (ressincroniza: %s)', async (refresh) => {
+    const m = mount({ ...WINDOW, config, opponent: { attackRow: [8] }, graveyard: [10, wild] }, (game) => {
+      game.players[0]!.numericResurrectionProgress = 2;
+    });
+    await m.user.click(within(panel()).getByRole('button', { name: 'Ressuscitar' }));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.queryByRole('button', { name: /Selvagem/ })).not.toBeInTheDocument();
+    await m.user.click(dialog.getByRole('button', { name: /10/ }));
+    await m.user.click(within(dialog.getByRole('list', { name: 'Fileiras' })).getByRole('button', { name: /Defesa/ }));
+    await m.user.click(dialog.getByRole('button', { name: /Selvagem/ }));
+    await m.user.click(dialog.getByRole('button', { name: 'Usar como A' }));
+    await m.user.click(dialog.getByRole('button', { name: /Roubo.*Ataque/ }));
+    await m.user.click(dialog.getByRole('button', { name: /8/ }));
+    expect(acts(m)).toEqual([]);
+    if (refresh) refreshInSameEpoch(m);
+    await m.user.click(dialog.getByRole('button', { name: 'Confirmar coleta' }));
+    const sent = acts(m);
+    expect(sent).toEqual([{
+      type: 'RESURRECT_PLUS',
+      numeric: { cardId: m.view.graveyard[0]!.id, row: 'DEF' },
+      special: { cardId: wild.id, wildAs: 'A', aceAction: { type: 'STEAL', targetId: m.view.opponent.attackRow[0]!.id, row: 'ATK' } },
+    }]);
+    expect(applyAction(m.game, 'p1', sent[0]!).ok).toBe(true);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('permite ativar a fusão durante a trava e recolher o Ás gasto que abriu a jogada', async () => {
+    const m = mount({ config, self: { hand: ['A', 'A', 'A', 'A', 'WILD'] }, opponent: { defenseBuffs: ['Q'] } }, (game) => {
+      game.graveyardBlockedThroughRound = game.round + 3;
+    });
+    const hand = document.querySelector('[data-mao]')!;
+    const chosen = m.view.self.hand[3]!;
+    await m.user.click(hand.querySelector(`[data-card-id="${chosen.id}"] button`) ?? hand.querySelector(`[data-card-id="${chosen.id}"]`)!);
+    await m.user.click(screen.getByRole('button', { name: /Fundir três Ases/ }));
+    const dialog = within(screen.getByRole('dialog'));
+    await m.user.click(dialog.getByRole('button', { name: /A de copas/ }));
+    await m.user.click(dialog.getByRole('button', { name: 'Armadilha' }));
+    await m.user.click(dialog.getByRole('button', { name: /Q.*Defesa/ }));
+    await m.user.click(dialog.getByRole('button', { name: 'Confirmar fusão' }));
+    const sent = acts(m);
+    expect(sent).toEqual([{
+      type: 'FUSE_ACES', aceIds: [chosen.id, m.view.self.hand[1]!.id, m.view.self.hand[2]!.id],
+      special: { cardId: chosen.id, aceAction: { type: 'TRAP', targetId: m.view.opponent.defenseBuffs[0]!.id } },
+    }]);
+    expect(applyAction(m.game, 'p1', sent[0]!).ok).toBe(true);
+  });
+
+  it.each([false, true])('funde o Selvagem com dois dos três Ases e recolhe o Selvagem como Q (ressincroniza: %s)', async (refresh) => {
+    const m = mount({ config, self: { hand: ['A', 'A', 'A', 'WILD'] } });
+    const [first, second, , wild] = m.view.self.hand;
+    const opener = within(document.querySelector<HTMLElement>('[data-mao]')!).getByRole('button', { name: /Selvagem/ });
+    opener.focus();
+    await m.user.keyboard('{Enter}');
+    await m.user.click(screen.getByRole('button', { name: /como A: Fundir três Ases/ }));
+    const dialog = within(screen.getByRole('dialog'));
+    await m.user.click(dialog.getByRole('button', { name: /Selvagem/ }));
+    await m.user.click(dialog.getByRole('button', { name: 'Usar como Q' }));
+    expect(dialog.getByRole('button', { name: 'Confirmar fusão' })).toHaveFocus();
+    expect(dialog.queryByText(/volta ao cemitério/)).not.toBeInTheDocument();
+    if (refresh) refreshInSameEpoch(m);
+    await m.user.keyboard('{Enter}');
+
+    const sent = acts(m);
+    expect(sent).toEqual([{
+      type: 'FUSE_ACES', aceIds: [first!.id, second!.id, wild!.id],
+      special: { cardId: wild!.id, wildAs: 'Q' },
+    }]);
+    const applied = applyAction(m.game, 'p1', sent[0]!);
+    expect(applied.ok && viewFor(applied.state, 'p1').self.defenseBuffs.map(({ id }) => id)).toEqual([wild!.id]);
+  });
+
+  it('oferece todas as composições legais para o Ás tocado e atualiza os gastos possíveis', async () => {
+    const m = mount({ config, self: { hand: ['A', 'A', 'A', 'WILD'] }, graveyard: [{ id: 'j-da-pilha', kind: 'J', suit: 'copas' }] });
+    const [, second, chosen, wild] = m.view.self.hand;
+    await m.user.click(document.querySelector(`[data-mao] [data-card-id="${chosen!.id}"]`)!);
+    await m.user.click(screen.getByRole('button', { name: 'Fundir três Ases' }));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByRole('radio', { name: '3 Ases' })).toBeChecked();
+    expect(dialog.queryByRole('button', { name: /Selvagem/ })).not.toBeInTheDocument();
+    await m.user.click(dialog.getByRole('button', { name: 'J de copas' }));
+    expect(dialog.getByRole('button', { name: 'Confirmar fusão' })).toBeEnabled();
+    await m.user.click(dialog.getByRole('radio', { name: '2 Ases e 1 Selvagem' }));
+    expect(dialog.getByRole('button', { name: /Selvagem/ })).toBeInTheDocument();
+    await m.user.click(dialog.getByRole('button', { name: 'Confirmar fusão sem especial' }));
+    expect(acts(m)).toEqual([{ type: 'FUSE_ACES', aceIds: [chosen!.id, second!.id, wild!.id] }]);
+  });
+
+  it.each([
+    { card: { id: 'j-da-pilha', kind: 'J', suit: 'copas' } as const, name: 'J de copas', reason: 'Os Bônus de Ataque estão cheios.' },
+    { card: { id: 'a-da-pilha', kind: 'A', suit: 'copas' } as const, name: 'A de copas', reason: 'O Ás está sem alvo para Armadilha ou Roubo.' },
+  ])('explica antes da fusão quando a carta $name retorna à pilha', async ({ card, name, reason }) => {
+    const m = mount({ config: { ...config, buffLimit: 1 }, self: { hand: ['A', 'A', 'A'], attackBuffs: ['J'] }, graveyard: [card] });
+    const first = m.view.self.hand[0]!;
+    await m.user.click(document.querySelector(`[data-mao] [data-card-id="${first.id}"]`)!);
+    await m.user.click(screen.getByRole('button', { name: 'Fundir três Ases' }));
+    const dialog = within(screen.getByRole('dialog'));
+    await m.user.click(dialog.getByRole('button', { name }));
+    expect(dialog.getByRole('button', { name: 'Confirmar fusão' })).toHaveAccessibleDescription(`${reason} A especial volta ao cemitério, consome a oportunidade e inicia a trava.`);
+    expect(acts(m)).toEqual([]);
   });
 });

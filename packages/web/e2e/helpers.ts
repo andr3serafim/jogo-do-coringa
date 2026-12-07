@@ -262,7 +262,7 @@ async function playOnce(page: Page, options: PlayOptions): Promise<string | null
   const confirm = equip.getByRole('button', { name: 'Confirmar', exact: true });
   const order = orderPanel(page).getByRole('button').first();
   // A janela da Ressurreição (ponto 16): o `playOnce` guarda (passa), como passa a reação.
-  const keep = page.getByRole('region', { name: 'Janela da Ressurreição' }).getByRole('button', { name: 'Guardar', exact: true });
+  const keep = page.getByRole('region', { name: 'Janela da Ressurreição' }).getByRole('button', { name: /^(Guardar|Dispensar)$/ });
   const bar = actionBar(page);
   const pass = bar.getByRole('button', { name: 'Passar', exact: true });
   const attack = bar.getByRole('button', { name: ATTACK_BUTTON });

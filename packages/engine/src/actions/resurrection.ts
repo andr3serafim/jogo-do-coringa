@@ -1,9 +1,20 @@
+import { healFromDefense } from '../combat.ts';
 import { fail } from '../errors.ts';
 import { startRound } from '../flow.ts';
-import { hasResurrectPlay } from '../quads.ts';
-import { getPlayer } from '../state.ts';
-import type { GameEvent, GameState, PlayerId, PlayerState, RowName } from '../types.ts';
-import { resurrect } from './main.ts';
+import { activateMausoleum, canCollectSpecial, recordNumericCollection, resurrectionAceActions } from '../mausoleum.ts';
+import { graveyardIsBlocked, hasResurrectPlay, reevaluateQuads, resurrectionRows, rowCards, validResurrections } from '../quads.ts';
+import { assertDistinct, getPlayer, opponentOf, removeById, takeFromHand, toGraveyard } from '../state.ts';
+import type {
+  Action,
+  Card,
+  GameEvent,
+  GameState,
+  PlayerId,
+  PlayerState,
+  RowName,
+  SpecialResurrectionChoice,
+} from '../types.ts';
+import { equipBuff, equipGuard, requireMain, stealWithAce, trapWithAce } from './main.ts';
 
 /**
  * A janela da Ressurreição (spec §1.8, ponto 16): depois da revelação do Equipar, quem formou quadra nela pode ressuscitar antes da
@@ -27,6 +38,7 @@ export function openResurrectionWindow(s: GameState, formed: PlayerId[], ev: Gam
 export function advanceResurrection(s: GameState, ev: GameEvent[]): void {
   const phase = s.phase;
   if (phase.kind !== 'RESURRECTION') throw new Error('advanceResurrection fora da janela da Ressurreição');
+  if (s.config.resurrectSameTurn === true) getPlayer(s, phase.player).resurrections = [];
   openResurrectionWindow(s, phase.next === null ? [] : [phase.next], ev);
 }
 
@@ -37,15 +49,136 @@ function requireWindow(s: GameState, playerId: PlayerId): PlayerState {
   return getPlayer(s, playerId);
 }
 
-/** A Ressurreição na janela. Em cadeia, quem ainda tem jogada fica; sem jogada, a janela segue para o próximo. */
-export function resurrectInWindow(s: GameState, playerId: PlayerId, cardId: string, row: RowName, ev: GameEvent[]): void {
-  const p = requireWindow(s, playerId);
-  resurrect(s, p, cardId, row, ev);
-  if (!hasResurrectPlay(s, p)) advanceResurrection(s, ev);
-}
-
-/** Passar na janela guarda a Ressurreição, que segue valendo na fase principal. */
+/** Passar encerra a chance atual; as configurações históricas permitem guardá-la. */
 export function passResurrection(s: GameState, playerId: PlayerId, ev: GameEvent[]): void {
   requireWindow(s, playerId);
   advanceResurrection(s, ev);
+}
+
+function requireCollector(s: GameState, playerId: PlayerId): PlayerState {
+  const p = s.phase.kind === 'RESURRECTION' ? requireWindow(s, playerId) : requireMain(s, playerId);
+  if (graveyardIsBlocked(s)) {
+    fail('NO_RESURRECTION', 'o cemitério está bloqueado até o fim da rodada ' + s.graveyardBlockedThroughRound);
+  }
+  if (validResurrections(s, p).length === 0) fail('NO_RESURRECTION', 'você não tem Ressurreição disponível');
+  return p;
+}
+
+function blockGraveyard(s: GameState): void {
+  s.graveyardBlockedThroughRound = s.round + 3;
+  for (const participant of s.players) participant.resurrections = [];
+}
+
+function finishCollection(s: GameState, p: PlayerState, ev: GameEvent[]): void {
+  if (s.phase.kind === 'RESURRECTION' && !hasResurrectPlay(s, p)) advanceResurrection(s, ev);
+}
+
+function takeFromGraveyard(s: GameState, cardId: string): Card {
+  const card = removeById(s.graveyard, cardId);
+  if (!card) fail('CARD_NOT_IN_GRAVEYARD', `a carta ${cardId} não está no cemitério`);
+  return card;
+}
+
+/** Uma numérica entra no fim, ou substitui a última quando a regra permite. */
+function collectNumeric(s: GameState, p: PlayerState, cardId: string, row: RowName, ev: GameEvent[]): void {
+  if (row !== 'ATK' && row !== 'DEF') fail('INVALID_TARGET', 'fileira inválida');
+  const entry = resurrectionRows(s.config, p)[row];
+  if (entry.kind === 'BLOCKED') {
+    if (entry.reason === 'QUAD') fail('QUAD_PROTECTED', 'a última carta da fileira é da quadra e não sai');
+    fail('ROW_FULL', 'a fileira escolhida está cheia');
+  }
+  const card = takeFromGraveyard(s, cardId);
+  if (card.kind !== 'NUM') fail('INVALID_CARD', 'só cartas numéricas cabem nas fileiras');
+  const target = rowCards(p, row);
+  if (entry.kind === 'REPLACE') {
+    const displaced = target.splice(target.length - 1, 1);
+    toGraveyard(s, displaced);
+    ev.push({ type: 'CardsRemovedFromRow', player: p.id, row, cards: displaced });
+    if (row === 'DEF') healFromDefense(s, p, displaced, ev);
+  }
+  const [used] = validResurrections(s, p);
+  p.resurrections = p.resurrections.filter((r) => r !== used);
+  target.push(card);
+  ev.push({ type: 'Resurrected', player: p.id, card, row });
+  recordNumericCollection(s, p, ev);
+}
+
+export function resurrect(s: GameState, playerId: PlayerId, cardId: string, row: RowName, ev: GameEvent[]): void {
+  const p = requireCollector(s, playerId);
+  collectNumeric(s, p, cardId, row, ev);
+  if (s.config.resurrectSameTurn === true) blockGraveyard(s);
+  reevaluateQuads(s, p, ev);
+  finishCollection(s, p, ev);
+}
+
+function collectSpecial(s: GameState, p: PlayerState, choice: SpecialResurrectionChoice, ev: GameEvent[]): void {
+  if (!choice || typeof choice.cardId !== 'string') fail('INVALID_CARD', 'escolha a especial a recolher');
+  const card = takeFromGraveyard(s, choice.cardId);
+  if (card.kind === 'NUM') fail('INVALID_CARD', 'a coleta especial não aceita numéricas');
+  const role = card.kind === 'WILD' ? choice.wildAs : card.kind;
+  if (card.kind === 'WILD' ? (role !== 'J' && role !== 'Q' && role !== 'A') : choice.wildAs !== undefined) {
+    fail('INVALID_CARD', 'só o Selvagem recebe um papel escolhido entre J, Q e A');
+  }
+  if (role === undefined) fail('INVALID_CARD', 'falta o papel do Selvagem');
+  if (role !== 'A' && choice.aceAction !== undefined) fail('INVALID_ACTION', 'só o Ás usa a jogada imediata');
+  const returned = (): void => {
+    ev.push({ type: 'SpecialResurrected', player: p.id, card, role, outcome: 'RETURNED' });
+    toGraveyard(s, [card]);
+  };
+  if (role === 'A') {
+    const action = choice.aceAction;
+    if (action === undefined) {
+      if (resurrectionAceActions(opponentOf(s, p.id)).length > 0) fail('INVALID_TARGET', 'escolha a jogada imediata do Ás');
+      return returned();
+    }
+    ev.push({ type: 'SpecialResurrected', player: p.id, card, role, outcome: 'USED' });
+    if (action?.type === 'TRAP') return trapWithAce(s, p, () => card, action.targetId, ['attackBuffs', 'defenseBuffs', 'guard'], ev);
+    if (action?.type === 'STEAL') return stealWithAce(s, p, () => card, action.targetId, action.row, ev);
+    fail('INVALID_ACTION', 'a jogada imediata do Ás deve ser Armadilha ou Roubo');
+  }
+  if (role !== 'K') {
+    const buffs = role === 'J' ? p.attackBuffs : p.defenseBuffs;
+    if (buffs.length >= s.config.buffLimit) return returned();
+  }
+  ev.push({ type: 'SpecialResurrected', player: p.id, card, role, outcome: 'EQUIPPED' });
+  if (role === 'K') equipGuard(s, p, [card], ev);
+  else equipBuff(s, p, card, role, ev);
+}
+
+export function resurrectPlus(
+  s: GameState,
+  playerId: PlayerId,
+  action: Extract<Action, { type: 'RESURRECT_PLUS' }>,
+  ev: GameEvent[],
+): void {
+  const p = requireCollector(s, playerId);
+  const { numeric, special } = action;
+  if (!canCollectSpecial(s, p, numeric !== undefined)) fail('NO_RESURRECTION', 'você não tem coleta especial disponível');
+  if (numeric !== undefined) {
+    if (!numeric || typeof numeric.cardId !== 'string') fail('INVALID_CARD', 'escolha a numérica a recolher');
+    collectNumeric(s, p, numeric.cardId, numeric.row, ev);
+    reevaluateQuads(s, p, ev);
+  }
+  collectSpecial(s, p, special, ev);
+  blockGraveyard(s);
+  finishCollection(s, p, ev);
+}
+
+export function fuseAces(
+  s: GameState,
+  p: PlayerState,
+  action: Extract<Action, { type: 'FUSE_ACES' }>,
+  ev: GameEvent[],
+): void {
+  if (s.config.resurrectSameTurn !== true) fail('INVALID_ACTION', 'a fusão não existe nesta versão das regras');
+  const { aceIds, special } = action;
+  if (!Array.isArray(aceIds) || aceIds.length !== 3) fail('INVALID_CARD', 'a fusão usa 3 Ases');
+  assertDistinct(aceIds);
+  const aces = aceIds.map((id) => takeFromHand(p, id, ['A', 'WILD']));
+  toGraveyard(s, aces);
+  activateMausoleum(s, p, ev, aces);
+  if (special !== undefined) {
+    collectSpecial(s, p, special, ev);
+    blockGraveyard(s);
+  }
 }

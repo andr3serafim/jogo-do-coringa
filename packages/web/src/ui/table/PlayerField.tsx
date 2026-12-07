@@ -23,6 +23,7 @@ import {
 import { plateLine } from '../../model/copy.ts';
 import { handCountText, resurrectionsText } from './labels.ts';
 import { MarkFigure, type MarkKind } from './MarkFigure.tsx';
+import { MausoleumIcon } from './MausoleumIcon.tsx';
 import { ResurrectIcon } from './ResurrectIcon.tsx';
 import { Row } from './Row.tsx';
 import { useLandingHold, withoutCards } from './landing-hold.ts';
@@ -156,16 +157,38 @@ function Info({ player, name, away, equip, tool }: InfoProps) {
 // Guarda, buffs, Reflect e as marcas de estado
 
 function Zones({ player, name, view, self }: { player: PublicPlayer; name: string; view: PlayerView; self: boolean }) {
+  const anim = useAnim();
   // Cada marca é só a figura (decisoes.md 2026-11-23 (8)): o medalhão com a figura de antes (decisoes.md 2026-11-01 (1)); o nome e a linha do
   // que ela faz, do lado de quem a vê, ficam no nome acessível e na dica (`MarkFigure`).
   const plates: ReactNode[] = [];
   const icon = 'size-4 pc:size-[22px]';
-  const mark = (kind: MarkKind, markName: string, art: ReactNode, count?: number) => (
+  const mark = (kind: Exclude<MarkKind, 'mausoleu'>, markName: string, art: ReactNode, count?: number) => (
     <li key={kind} data-placa-estado={kind}>
       <MarkFigure kind={kind} id={`${player.id}-${kind}`} name={markName} does={plateLine(kind, self, view)} icon={art} count={count} />
     </li>
   );
   if (player.absoluteDefense) plates.push(mark('defesa', 'Defesa Absoluta', <AbsoluteDefenseIcon className={icon} />));
+  const mausoleumView = anim.mausoleumBefore ?? view;
+  const permanent = mausoleumView.mausoleum?.permanentOwner === player.id;
+  const temporary = mausoleumView.mausoleum?.temporary?.owner === player.id;
+  if (permanent || temporary) {
+    const mode = permanent && temporary ? 'permanente e temporário' : permanent ? 'permanente' : 'temporário';
+    const blockedThrough = mausoleumView.graveyardBlockedThroughRound;
+    const blocked = blockedThrough !== undefined && view.round <= blockedThrough;
+    const until = blocked ? `; bloqueado até o fim da rodada ${blockedThrough}` : '';
+    const expiry = temporary ? '; o temporário termina após os dois turnos de Ataque da rodada' : '';
+    plates.push(
+      <li key="mausoleu" data-placa-estado="mausoleu">
+        <MarkFigure
+          kind="mausoleu"
+          id={`${player.id}-mausoleu`}
+          name={`Mausoléu ${mode}`}
+          does={`cada quadra permite recolher uma numérica e uma especial${expiry}${until}`}
+          icon={<MausoleumIcon className={icon} />}
+        />
+      </li>,
+    );
+  }
   // Enquanto houver 2 K ou mais na Guarda (a regra é do motor): as numéricas da Defesa que caem curam o dono.
   if (defenseHealActive(player, view.config)) plates.push(mark('cura', 'Cura passiva', <HealIcon className={icon} />));
   if (player.resurrectionCount > 0) {
@@ -176,7 +199,6 @@ function Zones({ player, name, view, self }: { player: PublicPlayer; name: strin
 
   // Os bônus em escala acompanham a mesa que toca, como o total e o ouro de quem lidera: a carta que ainda voa até a zona só conta no pouso
   // dela, e o escudo de ouro dos Q (a Defesa Absoluta) chega e sai com a insígnia do retrato.
-  const anim = useAnim();
   const hold = useLandingHold([...player.guard, ...player.attackBuffs, ...player.defenseBuffs].map((card) => card.id));
   const landed = hold.pending.size === 0 ? player : withoutCards(player, hold.pending);
   const settled = { ...landed, absoluteDefense: anim.insignia(player.id, player.absoluteDefense) };
@@ -185,9 +207,18 @@ function Zones({ player, name, view, self }: { player: PublicPlayer; name: strin
   const queens = zoneLevel('Q', settled, view.config);
   const queenLevel = queens === 4 && player.absoluteDefense ? 2 : queens;
   if (fullDefense(landed, view.config)) plates.push(mark('fortaleza', 'Fortaleza', <FortressIcon className={icon} />));
+  const marks = plates.length > 0 ? (
+    // O toque numa figura abre a dica dela e preserva a batida do palco.
+    <ul role="list" aria-label={`Estado do Coringa de ${name}`} data-sem-pulo="" className="campo-estado">
+      {plates}
+    </ul>
+  ) : null;
+  // No lado de baixo, o Mausoléu fica junto às fileiras, acima dos Bônus que podem escapar da vista no celular.
+  const nearRows = self && (permanent || temporary);
 
   return (
     <div className="campo-zonas">
+      {nearRows ? marks : null}
       {/* No seu campo, a zona inteira recebe a carta da mão (J, Q, K); no do oponente, cada carta é um alvo possível (A, Selvagem, Sacrifício). */}
       <Zone
         label="Guarda"
@@ -229,12 +260,7 @@ function Zones({ player, name, view, self }: { player: PublicPlayer; name: strin
           wildAs={{ 1: 'J', 2: 'Q' }}
         />
       ) : null}
-      {plates.length > 0 ? (
-        // `data-sem-pulo`: o toque numa figura é só da dica dela, e não termina as batidas da mesa.
-        <ul role="list" aria-label={`Estado do Coringa de ${name}`} data-sem-pulo="" className="campo-estado">
-          {plates}
-        </ul>
-      ) : null}
+      {nearRows ? null : marks}
     </div>
   );
 }

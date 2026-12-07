@@ -213,20 +213,21 @@ function MomentShow({ beat, view, names, reduced, onDone }: MomentShowProps) {
     const el = card.current;
     if (el === null || center === null || reduced || moves.current.length > 0) return;
     const player = 'player' in event ? event.player : null;
-    const hand = player === null ? null : palco()?.querySelector(`[data-campo="${player}"] .area-mao`);
-    const from = hand ? local(hand.getBoundingClientRect()) : { x: center.x, y: 0 };
+    const source = beat.fromGrave ? palco()?.querySelector('[data-cemiterio]')
+      : player === null ? null : palco()?.querySelector(`[data-campo="${player}"] .area-mao`);
+    const from = source ? local(source.getBoundingClientRect()) : { x: center.x, y: 0 };
     const dx = from.x - center.x;
     const dy = from.y - center.y;
     moves.current.push(
       el.animate?.(
         [
-          { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${FROM_SCALE}) rotateY(180deg)`, opacity: 0.5 },
+          { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${FROM_SCALE}) rotateY(${beat.fromGrave ? 0 : 180}deg)`, opacity: beat.fromGrave ? 1 : 0.5 },
           { transform: `translate(0px, 0px) scale(${scale}) rotateY(0deg)`, opacity: 1 },
         ],
         { duration: phases.flipMs, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'forwards' },
       ),
     );
-  }, [center, scale, event, phases, reduced]);
+  }, [center, scale, event, phases, reduced, beat.fromGrave]);
 
   // O voo: o destino é medido agora, com a mesa assentada.
   useEffect(() => {

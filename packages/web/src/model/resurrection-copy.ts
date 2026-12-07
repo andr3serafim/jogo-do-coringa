@@ -1,7 +1,7 @@
 // Os textos da Ressurreição no instante da quadra (ponto 16 do playtest): o painel da janela depois da revelação do Equipar e o passo
 // da fileira no cemitério, com a troca da última carta e a carta da quadra que não sai. Moram aqui, e não no `copy.ts`, para a sessão
 // do bloco A (que mexe no `copy.ts`) e esta não se cruzarem; os rótulos que já existiam ("Ressuscitar", o título do cemitério) ficam lá.
-import type { Card, RowName } from '@coringa/engine';
+import { buffBlock, type Card, type PlayerView, type RowName, type SpecialResurrectionChoice } from '@coringa/engine';
 import { cardText, ROW_NAME } from '@coringa/sim/text';
 
 /** O título do painel da janela. */
@@ -13,6 +13,17 @@ export const RESURRECTION_WINDOW_TEXT =
 export const resurrectionWaitingText = (name: string): string => `${name} formou quadra e decide se ressuscita agora`;
 /** O botão que passa a janela: a Ressurreição fica guardada. */
 export const KEEP_RESURRECTION_LABEL = 'Guardar';
+export const DISCARD_RESURRECTION_LABEL = 'Dispensar';
+export const SAME_TURN_WINDOW_TEXT = 'Você formou quadra na revelação. Recolha agora, antes do ataque, ou dispense esta oportunidade.';
+
+/** Consequência de uma coleta permitida que devolve a carta à pilha. */
+export function specialReturnText(view: PlayerView, card: Card, choice: SpecialResurrectionChoice): string | undefined {
+  const role = choice.wildAs ?? card.kind;
+  const reason = role === 'A' && !choice.aceAction ? 'O Ás está sem alvo para Armadilha ou Roubo.'
+    : (role === 'J' || role === 'Q') && buffBlock(view, role) === 'BUFF_LIMIT' ? `Os Bônus de ${ROW_NAME[role === 'J' ? 'ATK' : 'DEF']} estão cheios.`
+    : undefined;
+  if (reason) return `${reason} A especial volta ao cemitério, consome a oportunidade e inicia a trava.`;
+}
 
 /** A linha de baixo da fileira, quando a ressuscitada entra no lugar da última. */
 export const resurrectReplaceDetail = (card: Card): string => `no lugar de ${cardText(card)}, que vai ao cemitério`;

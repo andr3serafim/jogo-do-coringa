@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG, makeConfig, validateConfig } from '../src/config.ts';
+import { createGame } from '../src/index.ts';
 import type { RulesConfig } from '../src/types.ts';
 
 describe('config', () => {
@@ -18,6 +19,7 @@ describe('config', () => {
       defenseHealGuard: 2,
       specialLimit: { max: 4, penalty: 'BURN' },
       resurrectOnQuad: true,
+      resurrectSameTurn: true,
       stealBuffed: true,
       // A regra 8 vale em toda partida nova (servidor, treino, tutorial e simulador partem daqui).
       keepAttackOnEmptyDefense: true,
@@ -42,6 +44,12 @@ describe('config', () => {
     expect(validateConfig(DEFAULT_CONFIG)).toBeNull();
     expect(validateConfig(makeConfig({ rowLimit: 16 }))).toBeNull();
     expect(validateConfig(makeConfig({ resurrectMinRounds: 0 }))).toBeNull();
+  });
+
+  it('Ressurreição no mesmo turno exige a janela do Equipar para conceder a oportunidade', () => {
+    expect(validateConfig(makeConfig({ resurrectSameTurn: true, resurrectOnQuad: true }))).toBeNull();
+    expect(validateConfig(makeConfig({ resurrectSameTurn: true, resurrectOnQuad: false }))?.code).toBe('INVALID_CONFIG');
+    expect(validateConfig(makeConfig({ resurrectSameTurn: true, resurrectOnQuad: undefined }))?.code).toBe('INVALID_CONFIG');
   });
 
   it('rejeita limite de fileira que quebra a garantia de compra', () => {
@@ -82,8 +90,24 @@ describe('a Ressurreição da quadra na config (ponto 16)', () => {
   });
 
   it('resurrectOnQuad: sem o campo vale (a regra de antes); com ele, verdadeiro ou falso', () => {
-    expect(validateConfig(makeConfig({ resurrectOnQuad: undefined }))).toBeNull();
-    expect(validateConfig(makeConfig({ resurrectOnQuad: false }))).toBeNull();
+    expect(validateConfig(makeConfig({ resurrectOnQuad: undefined, resurrectSameTurn: undefined }))).toBeNull();
+    expect(validateConfig(makeConfig({ resurrectOnQuad: false, resurrectSameTurn: undefined }))).toBeNull();
     expect(validateConfig({ ...makeConfig(), resurrectOnQuad: 1 } as unknown as RulesConfig)?.code).toBe('INVALID_CONFIG');
+  });
+
+  it.each([false, undefined])('cria a partida com a janela desligada via override existente (%s)', (resurrectOnQuad) => {
+    const result = createGame(makeConfig({ resurrectOnQuad }), 'sem-janela', ['p1', 'p2']);
+    expect(result).toMatchObject({ ok: true, state: { config: { resurrectSameTurn: false } } });
+  });
+
+  it('mantém o padrão quando a janela foi omitida nos overrides', () => {
+    expect(makeConfig({ hp: 300 }).resurrectSameTurn).toBe(true);
+  });
+
+  it('preserva a regra de um replay completo anterior ao mesmo turno', () => {
+    const historical = { ...DEFAULT_CONFIG };
+    delete historical.resurrectSameTurn;
+    const result = createGame(historical, 'replay-anterior', ['p1', 'p2']);
+    expect(result.ok && result.state.config.resurrectSameTurn).toBeUndefined();
   });
 });

@@ -490,11 +490,12 @@ function OwnPlays({ view, names, plays, disabled, onSend, onResurrect }: ActionB
     }
   }
   // Com as duas fileiras protegidas pela quadra (ponto 16) não há jogada, mas o botão fica, barrado, e diz por quê.
-  if (plays.resurrect.length > 0 || plays.resurrectBlocked.length === 2) {
+  if (plays.resurrect.length > 0 || plays.resurrectionPlus.size > 0 || plays.resurrectBlocked.length === 2) {
     // A arte da Ressurreição (U2): a carta que sobe da lápide; a linha de baixo diz de onde ela vem e o que há para trazer.
     const numerics = view.graveyard.filter((card) => card.kind === 'NUM').length;
-    const blocked = plays.resurrect.length === 0 ? RESURRECT_BOTH_PROTECTED_TEXT : undefined;
-    add('resurrect', RESURRECT_LABEL, resurrectDetailText(view.self.resurrectionCount, numerics), onResurrect, <ResurrectIcon className={MAIN_ICON} />, blocked);
+    const blocked = plays.resurrect.length === 0 && plays.resurrectionPlus.size === 0 ? RESURRECT_BOTH_PROTECTED_TEXT : undefined;
+    const detail = plays.resurrectionPlus.size > 0 ? 'Recolha uma numérica e uma especial' : resurrectDetailText(view.self.resurrectionCount, numerics);
+    add('resurrect', RESURRECT_LABEL, detail, onResurrect, <ResurrectIcon className={MAIN_ICON} />, blocked);
   }
   if (items.length + refused.length === 0) return null;
   return (

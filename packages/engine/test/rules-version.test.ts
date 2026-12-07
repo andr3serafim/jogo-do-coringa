@@ -43,6 +43,8 @@ const RULES_DIGESTS: Record<number, string> = {
   // com a fileira cheia (8 cartas), a frente volta a sair depois do ataque. Mudaram turtle-0 (agora vence por vida, não por Exódia)
   // e turtle-1 (41 rodadas, não 45).
   12: '254137cd107a66ac500724ea598993f7f1ede1aafe1dccf19109c30672aedbff',
+  // 13: coleta no mesmo turno, trava de três rodadas e Mausoléu com coleta especial imediata.
+  13: '5919421d1a61b2477a431422fb19c40fcd94077f06ac520920344b40126fcb97',
 };
 
 const GOLDEN_DIR = new URL('./__snapshots__/golden/', import.meta.url);

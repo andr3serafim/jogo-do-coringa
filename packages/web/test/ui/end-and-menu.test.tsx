@@ -542,7 +542,7 @@ describe('fim de partida: Ver a mesa e Nova sala', () => {
 // Na sala de verdade (App → RoomGate → PlayTable), com a `RoomApi` de verdade sobre uma conexão falsa
 
 describe('na sala (RoomGate): Nova sala, link e versão', () => {
-  function realRoom(fetchImpl?: typeof fetch) {
+  async function realRoom(fetchImpl?: typeof fetch) {
     window.localStorage.clear();
     window.sessionStorage.clear();
     window.history.replaceState(null, '', `/s/${CODE}`);
@@ -565,11 +565,12 @@ describe('na sala (RoomGate): Nova sala, link e versão', () => {
     });
     const user = userEvent.setup();
     const rendered = render(<App api={api} />);
+    await screen.findByRole('dialog', { name: 'Você venceu' });
     return { made, user, ...rendered };
   }
 
   it('"Nova sala" leva ao formulário de criar (Jogar online), solta a sessão e fecha a conexão', async () => {
-    const { made, user } = realRoom();
+    const { made, user } = await realRoom();
     await user.click(within(endDialog('Você venceu')).getByRole('button', { name: 'Nova sala' }));
     expect(window.location.pathname).toBe('/jogar');
     expect(screen.getByRole('heading', { name: 'Jogar online' })).toBeInTheDocument();
@@ -579,7 +580,7 @@ describe('na sala (RoomGate): Nova sala, link e versão', () => {
 
   it('o menu copia o link da sala e mostra a versão que /api/health devolve', async () => {
     const fetchImpl = vi.fn(() => Promise.resolve(new Response(JSON.stringify({ ok: true, version: '9.9.9' }))));
-    const { user } = realRoom(fetchImpl);
+    const { user } = await realRoom(fetchImpl);
     const writeText = vi.fn(() => Promise.resolve());
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
     await user.click(within(endDialog('Você venceu')).getByRole('button', { name: 'Ver a mesa' }));
@@ -592,7 +593,7 @@ describe('na sala (RoomGate): Nova sala, link e versão', () => {
   });
 
   it('as preferências do menu vão para o coringa:prefs do navegador', async () => {
-    const { user } = realRoom();
+    const { user } = await realRoom();
     await user.click(within(endDialog('Você venceu')).getByRole('button', { name: 'Ver a mesa' }));
     await user.click(menuButton());
     await user.click(within(menuDialog()).getByRole('switch', { name: 'Reduzir animações' }));

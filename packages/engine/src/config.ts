@@ -15,6 +15,8 @@ export const DEFAULT_CONFIG: RulesConfig = {
   specialLimit: { max: 4, penalty: 'BURN' },
   // A Ressurreição no instante da quadra (ponto 16, autor em 2026-11-03).
   resurrectOnQuad: true,
+  // Ressurreição no mesmo turno, bloqueio de três rodadas e Mausoléu (2026-12-07).
+  resurrectSameTurn: true,
   // O Roubo com o buff da fileira, sem o K anular (decisoes.md 2026-11-16 (1) e (3)).
   stealBuffed: true,
   // A carta do Ataque fica contra a Defesa vazia (regra 8, decisoes.md 2026-11-30 (1)).
@@ -32,9 +34,12 @@ export type ConfigOverrides = Partial<Omit<RulesConfig, 'deck'>> & {
 
 /** Monta uma config a partir do padrão. */
 export function makeConfig(overrides: ConfigOverrides = {}): RulesConfig {
+  const disablesQuadWindow = Object.hasOwn(overrides, 'resurrectOnQuad') && overrides.resurrectOnQuad !== true;
+  const inheritSameTurn = !Object.hasOwn(overrides, 'resurrectSameTurn');
   return {
     ...DEFAULT_CONFIG,
     ...overrides,
+    ...(disablesQuadWindow && inheritSameTurn ? { resurrectSameTurn: false } : {}),
     deck: { ...DEFAULT_CONFIG.deck, ...overrides.deck },
   };
 }
@@ -89,6 +94,8 @@ export function validateConfig(c: RulesConfig): ConfigError | null {
       'specialLimit deve ser { max: inteiro ≥ 3, penalty: BURN | CHOOSE | FEWER }',
     ],
     [c.resurrectOnQuad === undefined || typeof c.resurrectOnQuad === 'boolean', 'resurrectOnQuad deve ser verdadeiro ou falso'],
+    [c.resurrectSameTurn === undefined || typeof c.resurrectSameTurn === 'boolean', 'resurrectSameTurn deve ser verdadeiro ou falso'],
+    [c.resurrectSameTurn !== true || c.resurrectOnQuad === true, 'resurrectSameTurn exige resurrectOnQuad'],
     [c.stealBuffed === undefined || typeof c.stealBuffed === 'boolean', 'stealBuffed deve ser verdadeiro ou falso'],
     [
       c.keepAttackOnEmptyDefense === undefined || typeof c.keepAttackOnEmptyDefense === 'boolean',

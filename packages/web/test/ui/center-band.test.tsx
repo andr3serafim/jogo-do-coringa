@@ -84,6 +84,21 @@ describe('faixa do centro: o monte', () => {
 });
 
 describe('faixa do centro: a lápide', () => {
+  it('troca a lápide pela Cripta sem inscrição e mantém a consulta durante o bloqueio', () => {
+    const view = viewOf(DRAFT.graveyard);
+    view.mausoleum = { permanentOwner: view.me, temporary: null };
+    view.graveyardBlockedThroughRound = 9;
+    const open = vi.fn();
+    band({ view, onOpenGraveyard: open });
+    expect(grave()).toHaveAttribute('data-mausoleu');
+    expect(grave()).toHaveAttribute('data-coleta-bloqueada');
+    const button = screen.getByRole('button', { name: /Mausoléu.*bloqueada até o fim da rodada 9/i });
+    expect(button).toBeEnabled();
+    expect(grave().querySelector('[data-arte-mausoleu]')).toHaveAttribute('aria-hidden', 'true');
+    expect(grave().querySelectorAll('[data-card-id]')).toHaveLength(1);
+    expect(within(grave() as HTMLElement).getByText('3')).toBeInTheDocument();
+    expect(screen.getByText('Bloqueado até o fim da rodada 9')).toBeVisible();
+  });
   it('o cemitério é a lápide, com as rachas desenhadas e a carta do topo encostada (a primeira filha, só desenho com o botão)', () => {
     const { props } = band({ onOpenGraveyard: vi.fn() });
     expect(grave()).toHaveAttribute('data-lapide');

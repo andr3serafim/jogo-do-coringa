@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 import type { CardPlay } from '../../model/plays.ts';
 import { CardLetterIcon, SacrificeIcon, StealIcon, SuperStealIcon, TrapIcon } from './icons.tsx';
 import { MAIN_ICON } from './controls.tsx';
+import { MausoleumIcon } from './MausoleumIcon.tsx';
 
 /** A figura pela chave da jogada (`PLAY_J`, `PLAY_K:2`, `TRAP`, `SACRIFICE:Q`, `STEAL:ATK`, `SUPER_STEAL`). */
 function mainIcon(key: string, kingCount: number | null): ReactNode {
@@ -27,6 +28,8 @@ function mainIcon(key: string, kingCount: number | null): ReactNode {
       return <StealIcon row={key === 'STEAL:DEF' ? 'DEF' : 'ATK'} className={MAIN_ICON} />;
     case 'SUPER_STEAL':
       return <SuperStealIcon className={MAIN_ICON} />;
+    case 'FUSE_ACES':
+      return <MausoleumIcon className={MAIN_ICON} />;
     default:
       return null;
   }
