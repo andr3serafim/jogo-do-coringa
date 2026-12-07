@@ -149,14 +149,16 @@ function Graveyard({ view, onOpen, blockedThrough }: { view: PlayerView; onOpen:
   const previousTop = pose === 'charging' ? mausoleumBefore?.graveyard.at(-1) : undefined;
   const hasOldTop = previousTop && previousTop.id !== top?.id;
   const farEdge = mausoleum || view.config.resurrectSameTurn ? ' ms-auto' : '';
+  // A carta pintada sobre a área do botão deixa o toque chegar ao `::after` que cobre a caixa.
+  const cardSlot = `order-2${farEdge}${onOpen ? ' pointer-events-none' : ''}`;
   const card = top ? (
-    <span aria-hidden={onOpen ? true : undefined} className={`order-2 relative flex${farEdge}`}>
+    <span aria-hidden={onOpen ? true : undefined} className={`${cardSlot} relative flex`}>
       {/* A `key` remonta a carta quando o topo muda: a que chega escondida (o `snap` do momento) só começa apagada na montagem. */}
       <Card key={top.id} card={top} size="mini" grave />
       {hasOldTop ? <div className="absolute inset-0"><Card card={previousTop} size="mini" animated={false} grave ghost /></div> : null}
     </span>
   ) : (
-    <span aria-hidden="true" className={`order-2 h-(--mini-h) w-(--mini-w) rounded-[3px] border-[1.5px] border-dashed border-papel/50${farEdge}`} />
+    <span aria-hidden="true" className={`${cardSlot} h-(--mini-h) w-(--mini-w) rounded-[3px] border-[1.5px] border-dashed border-papel/50`} />
   );
   const label = (
     <span className="flex flex-col items-start">
