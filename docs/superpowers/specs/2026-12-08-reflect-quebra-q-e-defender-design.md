@@ -20,8 +20,9 @@ Vale no ataque refletido (o golpe volta para quem atacou), quando quem atacou **
    mesmo quando o dano devolvido dá 0 e mesmo quando um K segura o dano.
 3. Os K de quem atacou deixam de quebrar todos. A Guarda funciona como no ataque normal:
    - sem Ataque Absoluto, com dano devolvido > 0 e pelo menos 1 K: **1 K** segura o dano, vai ao cemitério, e o dano é 0;
-   - com Ataque Absoluto (o próprio ataque refletido estava armado com 4 J): **todos** os K quebram e o dano passa inteiro;
-   - sem K, ou com dano devolvido 0: nenhum K quebra, e o dano (talvez 0) passa.
+   - com Ataque Absoluto (o próprio ataque refletido estava armado com 4 J): **todos** os K quebram e o dano passa inteiro, mesmo
+     quando ele dá 0, como no ataque normal;
+   - sem Ataque Absoluto e sem K, ou com dano devolvido 0: nenhum K quebra, e o dano (talvez 0) passa.
 4. Sob o escudo da Defesa Absoluta de quem atacou: **nada muda** em relação a hoje. O Reflect segura o golpe, ninguém leva dano,
    nenhuma Q e nenhum K quebram.
 5. O resto do ataque segue como hoje: as 3 cartas do Reflect vão ao cemitério, a frente do Ataque e a da Defesa saem (com as exceções de
