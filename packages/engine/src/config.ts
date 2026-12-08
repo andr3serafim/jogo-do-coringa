@@ -115,6 +115,7 @@ export function validateConfig(c: RulesConfig): ConfigError | null {
       c.reflectBreaksDefenseBuffs === undefined || typeof c.reflectBreaksDefenseBuffs === 'boolean',
       'reflectBreaksDefenseBuffs deve ser verdadeiro ou falso',
     ],
+    [c.defendChoice === undefined || typeof c.defendChoice === 'boolean', 'defendChoice deve ser verdadeiro ou falso'],
   ];
   for (const [ok, message] of checks) {
     if (!ok) return { code: 'INVALID_CONFIG', message };

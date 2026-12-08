@@ -526,6 +526,9 @@ describe('bannerText: a faixa de cada evento', () => {
     expect(bannerText({ type: 'OrderChosen', player: 'p2', first: true, turnOrder: ['p2', 'p1'] }, names)).toBe(
       'Duda escolheu atacar primeiro',
     );
+    expect(bannerText({ type: 'OrderChosen', player: 'p2', first: false, defend: true, turnOrder: ['p1', 'p2'] }, names)).toBe(
+      'Duda escolheu defender',
+    );
   });
 
   it('janela de reação, iniciativa e quadra', () => {

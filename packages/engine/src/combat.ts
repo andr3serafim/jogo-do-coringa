@@ -11,10 +11,11 @@ export interface AttackSide {
   attackBuffs: SpecialCard[];
 }
 
-/** Lado que defende: basta a fileira e os buffs. */
+/** Lado que defende: basta a fileira e os buffs; `defending`, quem escolheu Defender na rodada (regras 16). */
 export interface DefenseSide {
   defenseRow: NumCard[];
   defenseBuffs: SpecialCard[];
+  defending?: boolean;
 }
 
 export function attackBase(p: AttackSide): number {
@@ -49,9 +50,12 @@ export function fortressKeepsFront(
   return fullDefense(p, config) && p.defenseRow.length < config.rowLimit;
 }
 
-/** DEF = (soma + bônus) × (1 + nQ). */
+/**
+ * DEF = (soma + bônus) × (1 + nQ). Quem defende (regras 16) tem a base dobrada antes dos Q: 30 com 2 Q dá 30 × 2 × 3 = 180. Só a conta do
+ * ataque passa por aqui: a cura passiva (`defenseHealOf`) e o Roubo (`stealAmount`) não dobram.
+ */
 export function defensePower(p: DefenseSide): number {
-  return defenseBase(p) * (1 + p.defenseBuffs.length);
+  return defenseBase(p) * (p.defending === true ? 2 : 1) * (1 + p.defenseBuffs.length);
 }
 
 export function attackValue(p: PlayerState): number {

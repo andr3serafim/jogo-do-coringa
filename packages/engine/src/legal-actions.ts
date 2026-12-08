@@ -291,12 +291,12 @@ export function legalActions(view: PlayerView): Action[] {
       }
       return [{ type: 'PASS' }, ...resurrectOptions(view)];
     case 'ORDER_CHOICE':
-      return phase.player === view.me
-        ? [
-            { type: 'CHOOSE_ORDER', first: true },
-            { type: 'CHOOSE_ORDER', first: false },
-          ]
-        : [];
+      if (phase.player !== view.me) return [];
+      // Com Defender (regras 16), ele toma o lugar de atacar em segundo.
+      return [
+        { type: 'CHOOSE_ORDER', first: true },
+        view.config.defendChoice === true ? { type: 'DEFEND' } : { type: 'CHOOSE_ORDER', first: false },
+      ];
     case 'ATTACK_MAIN':
       return phase.player === view.me ? mainOptions(view) : [];
     case 'REACTION':

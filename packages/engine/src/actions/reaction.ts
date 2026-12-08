@@ -25,8 +25,18 @@ export function pass(s: GameState, playerId: PlayerId, ev: GameEvent[]): void {
 export function closeReaction(s: GameState, ev: GameEvent[]): void {
   const phase = s.phase;
   if (phase.kind !== 'REACTION') throw new Error('closeReaction chamado fora de REACTION');
-  const actor = opponentOf(s, phase.responder);
   ev.push({ type: 'ReactionWindowClosed', responder: phase.responder, trigger: phase.trigger });
+  continueAfterReaction(s, ev);
+}
+
+/**
+ * O que vem depois de uma janela sem resposta, conforme o gatilho. O `closeReaction` a chama depois do passe; o `openReaction` a chama
+ * direto quando quem responderia está defendendo (regras 16), sem abrir nem fechar janela.
+ */
+export function continueAfterReaction(s: GameState, ev: GameEvent[]): void {
+  const phase = s.phase;
+  if (phase.kind !== 'REACTION') throw new Error('continueAfterReaction chamado fora de REACTION');
+  const actor = opponentOf(s, phase.responder);
   if (phase.trigger === 'ATTACK') {
     resolveAttack(s, actor.id, ev);
     if (!isGameOver(s)) endTurn(s, ev, true);

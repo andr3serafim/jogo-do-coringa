@@ -101,6 +101,12 @@ export interface RulesConfig {
    * e quebra; o Ataque Absoluto quebra todos os K e o dano passa). Sem a chave (replays de antes), a regra 7: todos os K quebram, os Q ficam.
    */
   reflectBreaksDefenseBuffs?: boolean;
+  /**
+   * Defender (regras 16, spec 2026-12-08-reflect-quebra-q-e-defender-design.md): na escolha da ordem, "atacar em segundo" vira `DEFEND`.
+   * Quem defende tem a DEF base dobrada antes dos Q na conta do ataque e não tem turno nem reação na rodada. Sem a chave (replays de
+   * antes), atacar primeiro ou em segundo.
+   */
+  defendChoice?: boolean;
 }
 
 export type Destination = 'ATK' | 'DEF' | 'REPLACE_LAST_ATK' | 'REPLACE_LAST_DEF' | 'DISCARD';
@@ -183,6 +189,8 @@ export interface PlayerState {
    */
   reflect: ReflectState | null;
   absoluteDefense: boolean;
+  /** Escolheu Defender nesta rodada de Ataque (regras 16, `defendChoice`): DEF base dobrada, sem turno e sem reação. Só existe quando verdadeiro. */
+  defending?: boolean;
   quads: Quad[];
   resurrections: Resurrection[];
   numericResurrectionProgress?: number;
@@ -277,6 +285,8 @@ export type Action =
    */
   | { type: 'EQUIP'; destinations: Destination[]; order?: string[] }
   | { type: 'CHOOSE_ORDER'; first: boolean }
+  /** Defender (regras 16, `defendChoice`): no lugar de atacar em segundo, só na escolha da ordem. */
+  | { type: 'DEFEND' }
   | { type: 'PLAY_J'; cardId: string }
   | { type: 'PLAY_Q'; cardId: string }
   | { type: 'PLAY_K'; cardIds: string[] }
@@ -330,7 +340,8 @@ export type GameEvent =
   | { type: 'CardsDealt'; player: PlayerId; count: number; cards?: Card[] }
   | { type: 'EquipSubmitted'; player: PlayerId }
   | { type: 'CardsPlaced'; player: PlayerId; placements: Placement[] }
-  | { type: 'OrderChosen'; player: PlayerId; first: boolean; turnOrder: [PlayerId, PlayerId] }
+  /** `defend`: quem tem a iniciativa escolheu Defender (regras 16); `first` é falso. */
+  | { type: 'OrderChosen'; player: PlayerId; first: boolean; defend?: true; turnOrder: [PlayerId, PlayerId] }
   | { type: 'TurnStarted'; player: PlayerId }
   | { type: 'BuffPlayed'; player: PlayerId; card: SpecialCard; as: 'J' | 'Q' }
   | { type: 'GuardPlayed'; player: PlayerId; cards: SpecialCard[] }
@@ -450,6 +461,8 @@ export interface PublicPlayer {
   guard: SpecialCard[];
   reflect: ReflectState | null;
   absoluteDefense: boolean;
+  /** Defende nesta rodada de Ataque (regras 16). Só existe quando verdadeiro. */
+  defending?: boolean;
   quads: Quad[];
   resurrectionCount: number;
   numericResurrectionProgress?: number;
