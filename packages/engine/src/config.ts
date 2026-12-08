@@ -111,6 +111,10 @@ export function validateConfig(c: RulesConfig): ConfigError | null {
       'initiativeBuffCap deve ser verdadeiro ou falso',
     ],
     [c.superSteal === undefined || typeof c.superSteal === 'boolean', 'superSteal deve ser verdadeiro ou falso'],
+    [
+      c.reflectBreaksDefenseBuffs === undefined || typeof c.reflectBreaksDefenseBuffs === 'boolean',
+      'reflectBreaksDefenseBuffs deve ser verdadeiro ou falso',
+    ],
   ];
   for (const [ok, message] of checks) {
     if (!ok) return { code: 'INVALID_CONFIG', message };

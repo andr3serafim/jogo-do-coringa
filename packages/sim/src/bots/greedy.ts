@@ -228,7 +228,7 @@ function reaction(view: PlayerView, legal: Action[], trigger: ReactionTrigger, r
   }
   if (trigger === 'REFLECT_PLAYED') {
     // Fui refletido: outro Reflect anula os dois quando o golpe que volta doeria (ou a fileira que eu perderia valia).
-    const back = devastation ? rowLoss(devastation.row) : reflectedDamage(self);
+    const back = devastation ? rowLoss(devastation.row) : reflectedDamage(self, config);
     if (back < GREEDY.reflectThreat && back < self.hp) return pass;
     const cancels = ofType(legal, 'CANCEL_REFLECT');
     return cancels.length > 0 ? cheapest(cancels, view, rng) : pass;
@@ -237,7 +237,7 @@ function reaction(view: PlayerView, legal: Action[], trigger: ReactionTrigger, r
   const reflects = ofType(legal, 'REFLECT');
   if (trigger === 'ATTACK' && reflects.length > 0) {
     const lethal = hpDamage(opponent, self, config.buffLimit) >= self.hp;
-    if (reflectedDamage(opponent) >= GREEDY.reflectAttack || lethal) return cheapest(reflects, view, rng);
+    if (reflectedDamage(opponent, config) >= GREEDY.reflectAttack || lethal) return cheapest(reflects, view, rng);
   }
   const traps = ofType(legal, 'TRAP');
   if (traps.length === 0) return pass;

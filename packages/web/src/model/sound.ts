@@ -77,6 +77,7 @@ export function cueOf(beat: Beat, me: PlayerId): Cue | null {
     case 'CardsDealt':
       return event.player === me ? 'compra' : null;
     case 'GuardBroken':
+    case 'DefenseBuffsBroken':
     case 'TrapUsed':
     case 'Sacrificed':
     case 'DevastationCast':

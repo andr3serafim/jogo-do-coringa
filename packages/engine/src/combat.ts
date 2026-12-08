@@ -127,7 +127,13 @@ export function resolveAttack(s: GameState, attackerId: PlayerId, ev: GameEvent[
     const reflect = defender.reflect;
     if (!reflect) throw new Error('prévia de Reflect sem Reflect ativo');
     defender.reflect = null;
-    // Os K de quem atacou quebram todos; os Q ficam (regra 7, decisoes.md 2026-11-24 (4)).
+    // Regras 16 (`reflectBreaksDefenseBuffs`): as Q de quem atacou quebram, e a Guarda segura como no ataque normal. Sem a chave, a regra 7
+    // (decisoes.md 2026-11-24 (4)): os K quebram todos e os Q ficam. Quantos de cada vêm da prévia.
+    const brokenQ = attacker.defenseBuffs.splice(0, result.breaks.attackerDefenseBuffs ?? 0);
+    if (brokenQ.length > 0) {
+      toGraveyard(s, brokenQ);
+      ev.push({ type: 'DefenseBuffsBroken', player: attacker.id, cards: brokenQ });
+    }
     breakGuards(s, attacker, result.breaks.attackerGuard, ev);
     toGraveyard(s, [reflect.k, reflect.j, reflect.q]);
     ev.push({ type: 'ReflectTriggered', owner: defender.id, attacker: attacker.id, damage: result.reflected });

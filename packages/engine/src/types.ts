@@ -95,6 +95,12 @@ export interface RulesConfig {
    * sem a chave (replays e estados de antes), a jogada não existe.
    */
   superSteal?: boolean;
+  /**
+   * O Reflect quebra os Q (regras 16, spec 2026-12-08-reflect-quebra-q-e-defender-design.md): no ataque refletido, fora do escudo da
+   * Defesa Absoluta, todas as Q de quem atacou quebram, sempre, e a Guarda dele funciona como no ataque normal (1 K segura o dano devolvido
+   * e quebra; o Ataque Absoluto quebra todos os K e o dano passa). Sem a chave (replays de antes), a regra 7: todos os K quebram, os Q ficam.
+   */
+  reflectBreaksDefenseBuffs?: boolean;
 }
 
 export type Destination = 'ATK' | 'DEF' | 'REPLACE_LAST_ATK' | 'REPLACE_LAST_DEF' | 'DISCARD';
@@ -367,6 +373,8 @@ export type GameEvent =
   | { type: 'AbsoluteAttack'; player: PlayerId }
   | { type: 'DamageDealt'; attacker: PlayerId; defender: PlayerId; attack: number; defense: number; damage: number }
   | { type: 'GuardBroken'; player: PlayerId; cards: SpecialCard[] }
+  /** As Q (Bônus de Defesa) de `player` quebraram no ataque refletido (regras 16, `reflectBreaksDefenseBuffs`). */
+  | { type: 'DefenseBuffsBroken'; player: PlayerId; cards: SpecialCard[] }
   | { type: 'BuffRemoved'; player: PlayerId; cards: SpecialCard[] }
   | { type: 'CardsRemovedFromRow'; player: PlayerId; row: RowName; cards: NumCard[] }
   /**

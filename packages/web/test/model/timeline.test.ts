@@ -166,6 +166,7 @@ const SAMPLES: { event: GameEvent; kind: Beat['kind']; scene?: SceneKind; cards?
     kind: 'damage',
   },
   { event: { type: 'GuardBroken', player: 'p2', cards: [face('k1')] }, kind: 'move', cards: ['k1'] },
+  { event: { type: 'DefenseBuffsBroken', player: 'p1', cards: [face('q1', 'Q')] }, kind: 'move', cards: ['q1'] },
   { event: { type: 'BuffRemoved', player: 'p2', cards: [face('j1', 'J')] }, kind: 'move', cards: ['j1'] },
   { event: { type: 'CardsRemovedFromRow', player: 'p2', row: 'DEF', cards: [num('n9')] }, kind: 'move', cards: ['n9'] },
   { event: { type: 'QuadFormed', player: 'p1', quad: { row: 'ATK', value: 7 } }, kind: 'banner' },
@@ -241,7 +242,7 @@ function expectPhotosafe(beats: Beat[], reducedMotion: boolean): void {
 
 describe('mapeamento evento → batida (spec §4.2)', () => {
   it('cobre todos os tipos de evento do motor', () => {
-    expect(new Set(SAMPLES.map((s) => s.event.type)).size).toBe(38);
+    expect(new Set(SAMPLES.map((s) => s.event.type)).size).toBe(39);
   });
 
   for (const { event, kind, scene, cards } of SAMPLES) {
@@ -414,6 +415,15 @@ describe('o golpe dentro do Ataque Absoluto (sub-projeto 6 §7.1)', () => {
     expect(beats[0]!.hit).toBeNull();
     expect(beats.some((b) => b.absorbed)).toBe(false);
     expectPhotosafe(beats, false);
+  });
+
+  it('Ataque Absoluto refletido com as Q quebrando (regras 16): também não há golpe para absorver', () => {
+    const triggered: GameEvent = { type: 'ReflectTriggered', owner: 'p2', attacker: 'p1', damage: 40 };
+    const q: GameEvent = { type: 'DefenseBuffsBroken', player: 'p1', cards: [face('q1', 'Q')] };
+    const beats = buildTimeline([ABS_ATTACK, q, { type: 'GuardBroken', player: 'p1', cards: [] }, triggered], LIVE);
+    expect(beats[0]!.hit).toBeNull();
+    expect(beats[1]).toMatchObject({ kind: 'move', cards: ['q1'] });
+    expect(beats.some((b) => b.absorbed)).toBe(false);
   });
 
   it('no catchUp nada é absorvido: a cena vira faixa e o golpe volta a ser batida de dano', () => {

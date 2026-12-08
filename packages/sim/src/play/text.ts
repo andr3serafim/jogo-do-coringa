@@ -230,6 +230,8 @@ export function eventText(e: GameEvent, names: Names): string | null {
       return `Ataque ${de(e.attacker)}: ${e.attack} contra ${e.defense} → ${e.damage} de dano`;
     case 'GuardBroken':
       return `${e.cards.length} ${plural(e.cards.length, 'K quebrou', 'K quebraram')} na Guarda ${de(e.player)}`;
+    case 'DefenseBuffsBroken':
+      return `${e.cards.length} Q ${de(e.player)} ${plural(e.cards.length, 'quebrou', 'quebraram')} no Reflect`;
     case 'BuffRemoved':
       return `${who(e.player)} perdeu ${cardsText(e.cards)} dos bônus`;
     case 'CardsRemovedFromRow':

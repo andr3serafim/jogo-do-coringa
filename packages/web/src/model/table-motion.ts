@@ -204,6 +204,7 @@ export function leavingOf(beats: readonly Beat[]): ReadonlyMap<string, Leaving> 
         add([event.target], true);
         break;
       case 'GuardBroken':
+      case 'DefenseBuffsBroken':
         add(event.cards, true);
         break;
       default:
@@ -240,6 +241,9 @@ function vacated(event: GameEvent): { player: PlayerId; zones: Zone[] }[] {
       break;
     case 'GuardBroken':
       places.push({ player: event.player, zones: ['guard'] });
+      break;
+    case 'DefenseBuffsBroken':
+      places.push({ player: event.player, zones: ['defenseBuffs'] });
       break;
     case 'TrapUsed':
     case 'Sacrificed':
