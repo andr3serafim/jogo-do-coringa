@@ -34,10 +34,14 @@ export function openResurrectionWindow(s: GameState, formed: PlayerId[], ev: Gam
   startRound(s, ev);
 }
 
-/** Quem decide passou (ou o tempo dele acabou): a vez é do próximo da fila, se ele ainda tem jogada; senão a rodada segue. */
+/** Encerra a coleta: na fusão retoma o turno; no Equipar passa a quem ainda tem jogada ou avança a rodada. */
 export function advanceResurrection(s: GameState, ev: GameEvent[]): void {
   const phase = s.phase;
   if (phase.kind !== 'RESURRECTION') throw new Error('advanceResurrection fora da janela da Ressurreição');
+  if (phase.source === 'FUSION') {
+    s.phase = { kind: 'ATTACK_MAIN', player: phase.player };
+    return;
+  }
   if (s.config.resurrectSameTurn === true) getPlayer(s, phase.player).resurrections = [];
   openResurrectionWindow(s, phase.next === null ? [] : [phase.next], ev);
 }
@@ -57,20 +61,24 @@ export function passResurrection(s: GameState, playerId: PlayerId, ev: GameEvent
 
 function requireCollector(s: GameState, playerId: PlayerId): PlayerState {
   const p = s.phase.kind === 'RESURRECTION' ? requireWindow(s, playerId) : requireMain(s, playerId);
-  if (graveyardIsBlocked(s)) {
-    fail('NO_RESURRECTION', 'o cemitério está bloqueado até o fim da rodada ' + s.graveyardBlockedThroughRound);
+  if (inFusionWindow(s)) return p;
+  if (graveyardIsBlocked(s, p)) {
+    fail('NO_RESURRECTION', 'a sua coleta está bloqueada até o fim da rodada ' + p.collectionBlockedThroughRound);
   }
   if (validResurrections(s, p).length === 0) fail('NO_RESURRECTION', 'você não tem Ressurreição disponível');
   return p;
 }
 
-function blockGraveyard(s: GameState): void {
-  s.graveyardBlockedThroughRound = s.round + 3;
-  for (const participant of s.players) participant.resurrections = [];
+/** A trava é só de quem coletou: ela encerra também as outras chances de quadra dele. */
+function blockCollector(s: GameState, p: PlayerState): void {
+  p.collectionBlockedThroughRound = s.round + 3;
+  p.resurrections = [];
 }
 
+const inFusionWindow = (s: GameState): boolean => s.phase.kind === 'RESURRECTION' && s.phase.source === 'FUSION';
+
 function finishCollection(s: GameState, p: PlayerState, ev: GameEvent[]): void {
-  if (s.phase.kind === 'RESURRECTION' && !hasResurrectPlay(s, p)) advanceResurrection(s, ev);
+  if (s.phase.kind === 'RESURRECTION' && (inFusionWindow(s) || !hasResurrectPlay(s, p))) advanceResurrection(s, ev);
 }
 
 function takeFromGraveyard(s: GameState, cardId: string): Card {
@@ -105,8 +113,9 @@ function collectNumeric(s: GameState, p: PlayerState, cardId: string, row: RowNa
 
 export function resurrect(s: GameState, playerId: PlayerId, cardId: string, row: RowName, ev: GameEvent[]): void {
   const p = requireCollector(s, playerId);
+  if (inFusionWindow(s)) fail('INVALID_ACTION', 'a fusão permite recolher apenas uma especial');
   collectNumeric(s, p, cardId, row, ev);
-  if (s.config.resurrectSameTurn === true) blockGraveyard(s);
+  if (s.config.resurrectSameTurn === true) blockCollector(s, p);
   reevaluateQuads(s, p, ev);
   finishCollection(s, p, ev);
 }
@@ -153,6 +162,8 @@ export function resurrectPlus(
 ): void {
   const p = requireCollector(s, playerId);
   const { numeric, special } = action;
+  const fusion = inFusionWindow(s);
+  if (fusion && numeric !== undefined) fail('INVALID_ACTION', 'a fusão permite recolher apenas uma especial');
   if (!canCollectSpecial(s, p, numeric !== undefined)) fail('NO_RESURRECTION', 'você não tem coleta especial disponível');
   if (numeric !== undefined) {
     if (!numeric || typeof numeric.cardId !== 'string') fail('INVALID_CARD', 'escolha a numérica a recolher');
@@ -160,7 +171,8 @@ export function resurrectPlus(
     reevaluateQuads(s, p, ev);
   }
   collectSpecial(s, p, special, ev);
-  blockGraveyard(s);
+  // A especial da fusão não inicia nem renova a trava e preserva os direitos de quadra.
+  if (!fusion) blockCollector(s, p);
   finishCollection(s, p, ev);
 }
 
@@ -171,14 +183,12 @@ export function fuseAces(
   ev: GameEvent[],
 ): void {
   if (s.config.resurrectSameTurn !== true) fail('INVALID_ACTION', 'a fusão não existe nesta versão das regras');
-  const { aceIds, special } = action;
+  const { aceIds } = action;
+  if ('special' in action) fail('INVALID_ACTION', 'a especial é escolhida depois da ativação do Mausoléu');
   if (!Array.isArray(aceIds) || aceIds.length !== 3) fail('INVALID_CARD', 'a fusão usa 3 Ases');
   assertDistinct(aceIds);
   const aces = aceIds.map((id) => takeFromHand(p, id, ['A', 'WILD']));
   toGraveyard(s, aces);
   activateMausoleum(s, p, ev, aces);
-  if (special !== undefined) {
-    collectSpecial(s, p, special, ev);
-    blockGraveyard(s);
-  }
+  s.phase = { kind: 'RESURRECTION', player: p.id, next: null, source: 'FUSION' };
 }

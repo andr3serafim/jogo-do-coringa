@@ -93,8 +93,12 @@ export function resurrectionRows(
   return { ATK: of(rows.attackRow), DEF: of(rows.defenseRow) };
 }
 
-export function graveyardIsBlocked(source: Pick<GameState, 'config' | 'round' | 'graveyardBlockedThroughRound'>): boolean {
-  return source.config.resurrectSameTurn === true && source.round <= (source.graveyardBlockedThroughRound ?? -1);
+/** A trava é de quem coletou: o cemitério e o Mausoléu ficam bloqueados só para ele. */
+export function graveyardIsBlocked(
+  source: Pick<GameState, 'config' | 'round'>,
+  player: Pick<PlayerState, 'collectionBlockedThroughRound'>,
+): boolean {
+  return source.config.resurrectSameTurn === true && source.round <= (player.collectionBlockedThroughRound ?? -1);
 }
 
 function hasNumericResurrectionTarget(s: GameState, p: PlayerState): boolean {
@@ -105,6 +109,6 @@ function hasNumericResurrectionTarget(s: GameState, p: PlayerState): boolean {
 
 /** Abre a janela se houver uma coleta possível, inclusive uma especial sem numérica. */
 export function hasResurrectPlay(s: GameState, p: PlayerState): boolean {
-  if (graveyardIsBlocked(s) || validResurrections(s, p).length === 0) return false;
+  if (graveyardIsBlocked(s, p) || validResurrections(s, p).length === 0) return false;
   return hasNumericResurrectionTarget(s, p) || (canCollectSpecial(s, p, false) && s.graveyard.some((c) => c.kind !== 'NUM'));
 }

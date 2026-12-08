@@ -55,11 +55,12 @@ export function renderBoard(view: PlayerView, names: Names): string {
   const recent = view.graveyard.slice(-5).map(cardText).join(' ');
   const mausoleums = [
     view.mausoleum?.permanentOwner ? `Mausoléu permanente de ${names.of(view.mausoleum.permanentOwner)}` : '',
-    view.mausoleum?.temporary ? `Mausoléu temporário de ${names.of(view.mausoleum.temporary.owner)}` : '',
+    ...[view.self, view.opponent].map((p) => p.temporaryMausoleumThroughRound === undefined ? '' : `Mausoléu temporário de ${names.of(p.id)}`),
   ].filter(Boolean).join(' + ');
-  const lock = view.graveyardBlockedThroughRound !== undefined && view.round <= view.graveyardBlockedThroughRound
-    ? ` · bloqueado até o fim da rodada ${view.graveyardBlockedThroughRound}`
-    : '';
+  const locks = [view.self, view.opponent]
+    .filter((p) => p.collectionBlockedThroughRound !== undefined && view.round <= p.collectionBlockedThroughRound)
+    .map((p) => `coleta de ${names.of(p.id)} bloqueada até o fim da rodada ${p.collectionBlockedThroughRound}`);
+  const lock = locks.length > 0 ? ` · ${locks.join(' · ')}` : '';
   const header = [
     `Rodada ${view.round} (${view.roundKind === 'EQUIP' ? 'Equipar' : 'Ataque'})`,
     `Monte ${view.deckCount}`,

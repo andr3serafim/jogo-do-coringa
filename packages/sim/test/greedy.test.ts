@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { legalActions, makeConfig, viewFor, type Action, type GameState, type PlayerId } from '@coringa/engine';
+import { applyAction, legalActions, makeConfig, viewFor, type Action, type GameState, type PlayerId } from '@coringa/engine';
 // Builder de cenários do motor: monta estados reais sem inventar cartas.
 import { P1, P2, setup, type PlayerSetup } from '@coringa/engine/testing';
 import { GREEDY, greedyBot, prefersFirst } from '../src/bots/greedy.ts';
@@ -25,11 +25,14 @@ describe('reflectedDamage (regra 7)', () => {
 });
 
 describe('greedy', () => {
-  it('usa a fusão para recuperar o Mausoléu e recolher o K que completa Exódia', () => {
+  it('usa a fusão para recuperar o Mausoléu e depois recolher o K que completa Exódia', () => {
     const s = setup({ config: { resurrectSameTurn: true }, p1: { hand: ['A', 'A', 'A'], guard: 3 }, graveyard: ['K'] });
     const action = decide(greedyBot, s);
     expect(action.type).toBe('FUSE_ACES');
-    expect(action.type === 'FUSE_ACES' && action.special?.cardId).toBe(s.graveyard[0].id);
+    const fused = applyAction(s, P1, action);
+    if (!fused.ok) throw new Error(fused.error.message);
+    const collect = decide(greedyBot, fused.state);
+    expect(collect.type === 'RESURRECT_PLUS' && collect.special.cardId).toBe(s.graveyard[0].id);
   });
 
   it('a janela do dono recolhe numérica e especial em vez de desperdiçar a S+', () => {
@@ -39,7 +42,7 @@ describe('greedy', () => {
       roundKind: 'EQUIP',
       graveyard: [8, 'Q'],
     });
-    s.mausoleum = { permanentOwner: P1, temporary: null };
+    s.mausoleum = { permanentOwner: P1 };
     s.players[0].resurrections = [{ row: 'ATK', value: 7, formedAtRound: s.round }];
     const action = decide(greedyBot, s);
     expect(action.type).toBe('RESURRECT_PLUS');
@@ -55,7 +58,7 @@ describe('greedy', () => {
       p2: { hp: 50 },
       graveyard: [8, 'Q'],
     });
-    s.mausoleum = { permanentOwner: P1, temporary: null };
+    s.mausoleum = { permanentOwner: P1 };
     s.players[0].resurrections = [{ row: 'ATK', value: 7, formedAtRound: s.round }];
     for (let i = 0; i < 12; i += 1) {
       const view = viewFor(s, P1);
@@ -73,7 +76,7 @@ describe('greedy', () => {
       p2: { hp: 50, attack: [10] },
       graveyard: [8, 'A'],
     });
-    s.mausoleum = { permanentOwner: P1, temporary: null };
+    s.mausoleum = { permanentOwner: P1 };
     s.players[0].resurrections = [{ row: 'ATK', value: 7, formedAtRound: s.round }];
     for (let i = 0; i < 12; i += 1) {
       const view = viewFor(s, P1);

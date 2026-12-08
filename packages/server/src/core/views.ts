@@ -69,7 +69,7 @@ const DEADLINE_KINDS: Record<string, DeadlineKind> = {
 /**
  * Mensagem `state` de um assento: `viewFor` e `viewEvents` são tudo o que sai do jogo (nada de semente, monte
  * ou mão do oponente). O prazo é o `phaseDeadlineAt` (o instante que a interface mostra; o `TIMEOUT` vem 500 ms
- * depois), com quem age; `pausedTurnMs` acompanha a janela de reação aberta no meio do turno do oponente.
+ * depois), com quem age; `pausedTurnMs` acompanha a reação ou coleta de fusão que suspende o turno de Ataque.
  * `flags` marca a volta à sala (`catchUp`, `resync`).
  */
 export function stateFor(
@@ -96,7 +96,11 @@ export function stateFor(
     serverNow: now,
     ...flags,
   };
-  if (game.state.phase.kind === 'REACTION' && game.pausedTurnMs !== null) message.pausedTurnMs = game.pausedTurnMs;
+  const pausedPhase = game.state.phase.kind === 'REACTION' || (game.state.phase.kind === 'RESURRECTION' && game.state.phase.source === 'FUSION');
+  if (pausedPhase && game.pausedTurnMs !== null) message.pausedTurnMs = game.pausedTurnMs;
+  if (game.state.phase.kind === 'RESURRECTION' && game.state.phase.source === 'FUSION' && game.state.phase.player === seat && game.heldPass?.epoch === record.epoch) {
+    message.fusionChoiceReceived = true;
+  }
   // Folga de cena: o relógio parado só vai enquanto ainda está no futuro (quem volta depois dela recebe o prazo correndo).
   const runsFrom = game.clockRunsFrom ?? null;
   if (deadline && runsFrom !== null && runsFrom > now) deadline.runsFrom = runsFrom;

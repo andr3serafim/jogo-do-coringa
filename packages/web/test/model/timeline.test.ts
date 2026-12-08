@@ -36,7 +36,7 @@ const LIVE: TimelineOptions = { mode: 'live', reducedMotion: false, decisionPend
 const MODES: TimelineOptions['mode'][] = ['live', 'catchUp', 'resync'];
 
 describe('Mausoléu', () => {
-  const activated = { type: 'MausoleumActivated', player: 'p1', source: 'FUSION', previousPermanentOwner: null, mausoleum: { permanentOwner: 'p1', temporary: null }, aces: [face('a1', 'A'), face('a2', 'A'), face('a3', 'A')] } as const satisfies GameEvent;
+  const activated = { type: 'MausoleumActivated', player: 'p1', source: 'FUSION', previousPermanentOwner: null, aces: [face('a1', 'A'), face('a2', 'A'), face('a3', 'A')] } as const satisfies GameEvent;
   const q = face('q', 'Q');
 
   it('encadeia a fusão e o escudo sem mover a Q também na coleta', () => {
@@ -54,7 +54,7 @@ describe('Mausoléu', () => {
   });
 
   it('só revela a fachada na terceira coleta e salta a transformação em movimento reduzido', () => {
-    const third = { ...activated, source: 'COLLECTIONS', aces: undefined, mausoleum: { permanentOwner: null, temporary: { owner: 'p1', expiresAfterAttackRound: 5 } } } as const satisfies GameEvent;
+    const third = { ...activated, source: 'COLLECTIONS', aces: undefined, temporaryThroughRound: 5 } as const satisfies GameEvent;
     expect(buildTimeline([third], LIVE)[0]).toMatchObject({ durationMs: 760, cards: [], invert: null });
     expect(buildTimeline([activated], { ...LIVE, reducedMotion: true })[0]).toMatchObject({ durationMs: 0, cards: [], invert: null });
   });

@@ -16,6 +16,8 @@ function publicPart(s: GameState, p: PlayerState): PublicPlayer {
     quads: p.quads,
     resurrectionCount: validResurrections(s, p).length,
     ...(s.config.resurrectSameTurn === true ? { numericResurrectionProgress: p.numericResurrectionProgress ?? 0 } : {}),
+    ...(p.collectionBlockedThroughRound === undefined ? {} : { collectionBlockedThroughRound: p.collectionBlockedThroughRound }),
+    ...(p.temporaryMausoleumThroughRound === undefined ? {} : { temporaryMausoleumThroughRound: p.temporaryMausoleumThroughRound }),
     handCount: p.hand.length,
     pendingCount: p.pending.length,
     equipSubmitted: p.equipSubmitted,
@@ -39,8 +41,7 @@ export function viewFor(s: GameState, playerId: PlayerId): PlayerView {
     phase: s.phase,
     deckCount: s.deck.length,
     graveyard: s.graveyard,
-    ...(s.graveyardBlockedThroughRound === undefined ? {} : { graveyardBlockedThroughRound: s.graveyardBlockedThroughRound }),
-    ...(s.config.resurrectSameTurn === true ? { mausoleum: s.mausoleum ?? { permanentOwner: null, temporary: null } } : {}),
+    ...(s.config.resurrectSameTurn === true ? { mausoleum: s.mausoleum ?? { permanentOwner: null } } : {}),
     self: { ...publicPart(s, me), hand: me.hand, pending: me.pending, resurrections: validResurrections(s, me) },
     opponent: publicPart(s, opponentOf(s, playerId)),
   };

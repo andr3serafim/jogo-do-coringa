@@ -44,7 +44,7 @@ import {
 } from '../../model/copy.ts';
 import { blockedText, RESURRECT_BOTH_PROTECTED_TEXT, superStealBlockedText } from '../../model/blocked-copy.ts';
 import { previewsOf, previewsWithout, type Previews } from '../../model/preview.ts';
-import { blockedRole, kingCountOf, type CardPlay, type Target, type TablePlays } from '../../model/plays.ts';
+import { blockedRole, fusionWildCountOf, kingCountOf, type CardPlay, type Target, type TablePlays } from '../../model/plays.ts';
 import type { Notice } from '../../model/session.ts';
 import { useAnim } from '../anim/context.ts';
 import { MAIN_ICON, TileButton } from './controls.tsx';
@@ -170,7 +170,7 @@ export function ActionBar(props: ActionBarProps) {
                 tone="especial"
                 label={option.label}
                 detail={option.key === 'SUPER_STEAL' ? SUPER_STEAL_DETAIL : undefined}
-                icon={<PlayArt play={option} kingCount={kingCountOf(option, cardPlays)} />}
+                icon={<PlayArt play={option} kingCount={kingCountOf(option, cardPlays)} fusionWildCount={fusionWildCountOf(option, cardPlays)} />}
                 disabled={disabled}
                 onClick={() => props.onPlay(option)}
               />

@@ -24,18 +24,19 @@ import {
   ROW_NAME,
   PLAY_TEXT,
 } from '../../model/copy.ts';
-import { numericCollectionKey, opponentTargets, specialCollectionKey, type FusionOption, type NumericCollection, type ResurrectRowOption, type SpecialCollections, type TablePlays } from '../../model/plays.ts';
+import { numericCollectionKey, opponentTargets, specialCollectionKey, type NumericCollection, type ResurrectRowOption, type SpecialCollections, type TablePlays } from '../../model/plays.ts';
 import {
   resurrectProtectedText,
   resurrectReplaceDetail,
   resurrectTotalText,
   specialReturnText,
+  FUSION_COLLECTION_LABEL,
 } from '../../model/resurrection-copy.ts';
 import { Card, cardName } from '../cards/Card.tsx';
 import { MausoleumIcon } from './MausoleumIcon.tsx';
 import { ResurrectIcon } from './ResurrectIcon.tsx';
 
-export type GraveyardMode = 'view' | 'resurrect' | 'fusion';
+export type GraveyardMode = 'view' | 'resurrect';
 
 export interface GraveyardDialogProps {
   /** `null`: fechado. */
@@ -54,7 +55,6 @@ export interface GraveyardDialogProps {
     view: PlayerView;
     disabled: boolean;
     plus: TablePlays['resurrectionPlus'];
-    fusions?: readonly FusionOption[];
     onConfirm: (action: PlayerAction) => void;
   };
   mausoleum?: boolean;
@@ -108,9 +108,10 @@ export function GraveyardDialog({ mode, graveyard, options, blocked, rowCounts, 
 
   const item = options.find((option) => option.cardId === picked) ?? null;
   const pickedCard = item ? (graveyard.find((card) => card.id === item.cardId) ?? null) : null;
-  const fusions = mode === 'fusion' ? collection?.fusions : undefined;
+  const phase = collection?.view.phase;
+  const fusion = mode === 'resurrect' && phase?.kind === 'RESURRECTION' && phase.source === 'FUSION';
   const collecting = mode === 'resurrect' && collection && collection.plus.size > 0;
-  const title = mode === 'fusion' ? PLAY_TEXT.FUSE_ACES : mode === 'resurrect' ? collecting ? 'Ressurreição S+' : RESURRECT_TITLE : mausoleum ? 'Mausoléu' : GRAVEYARD_TITLE;
+  const title = mode === 'resurrect' ? fusion || collecting ? 'Ressurreição S+' : RESURRECT_TITLE : mausoleum ? 'Mausoléu' : GRAVEYARD_TITLE;
 
   return (
     <dialog
@@ -123,7 +124,7 @@ export function GraveyardDialog({ mode, graveyard, options, blocked, rowCounts, 
       {mode === null ? null : (
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-2.5">
-            {mode === 'fusion' ? <MausoleumIcon className="size-11" /> : mode === 'resurrect' ? <ResurrectIcon className="size-11" /> : null}
+            {fusion ? <MausoleumIcon className="size-11" /> : mode === 'resurrect' ? <ResurrectIcon className="size-11" /> : null}
             <h2 id={titleId} className="textura font-madeira text-2xl uppercase leading-tight">
               {title}
             </h2>
@@ -131,8 +132,10 @@ export function GraveyardDialog({ mode, graveyard, options, blocked, rowCounts, 
 
           {mode === 'view' ? (
             <ViewBody graveyard={graveyard} />
-          ) : collection && (collecting || fusions?.length) ? (
-            <CollectionBody key={mode} collection={collection} fusions={fusions} options={options} blocked={blocked} rowCounts={rowCounts} rowLimit={rowLimit} />
+          ) : collection && fusion ? (
+            <FusionCollection collection={collection} />
+          ) : collection && collecting ? (
+            <CollectionBody collection={collection} options={options} blocked={blocked} rowCounts={rowCounts} rowLimit={rowLimit} />
           ) : item && pickedCard ? (
             <div data-step className="flex flex-col gap-3">
               <p>{resurrectRowText(pickedCard)}</p>
@@ -194,43 +197,45 @@ export function GraveyardDialog({ mode, graveyard, options, blocked, rowCounts, 
   );
 }
 
-const fusionKey = ({ action }: FusionOption): string => JSON.stringify(action.aceIds);
+function FusionCollection({ collection }: { collection: NonNullable<GraveyardDialogProps['collection']> }) {
+  const { view, disabled, plus, onConfirm } = collection;
+  const cards = new Map(view.graveyard.map((card) => [card.id, card]));
+  const available = plus.get(numericCollectionKey()) ?? NO_SPECIALS;
 
-function fusionComposition(wilds: number): string {
-  const aces = 3 - wilds;
-  return [aces === 1 ? '1 Ás' : aces > 1 ? `${aces} Ases` : '', wilds === 1 ? '1 Selvagem' : wilds > 1 ? `${wilds} Selvagens` : ''].filter(Boolean).join(' e ');
+  return (
+    <fieldset data-step className="flex flex-col gap-2" disabled={disabled}>
+      <legend className="font-bold">{FUSION_COLLECTION_LABEL}</legend>
+      {available.size > 0 ? (
+        <SpecialPicker available={available} cards={cards} view={view} direct choose={(special) => {
+          if (special) onConfirm({ type: 'RESURRECT_PLUS', special });
+        }} />
+      ) : <p>Nenhuma especial disponível.</p>}
+    </fieldset>
+  );
 }
 
-function CollectionBody({ collection, fusions, options, blocked, rowCounts, rowLimit }: Pick<GraveyardDialogProps, 'options' | 'blocked' | 'rowCounts' | 'rowLimit'> & {
+function CollectionBody({ collection, options, blocked, rowCounts, rowLimit }: Pick<GraveyardDialogProps, 'options' | 'blocked' | 'rowCounts' | 'rowLimit'> & {
   collection: NonNullable<GraveyardDialogProps['collection']>;
-  fusions?: readonly FusionOption[];
 }) {
   const { view, disabled, plus, onConfirm } = collection;
   const [numericId, setNumericId] = useState<string | null>(null);
   const [numeric, setNumeric] = useState<NumericCollection>();
   const [special, setSpecial] = useState<SpecialResurrectionChoice>();
-  const [trioKey, setTrioKey] = useState<string>();
-  const trioName = useId();
   const returnId = useId();
   const numericStep = useRef<HTMLDivElement>(null);
   const specialStep = useRef<HTMLFieldSetElement>(null);
   const confirm = useRef<HTMLButtonElement>(null);
   const focusConfirm = useCallback(() => confirm.current?.focus(), []);
   const cards = new Map(view.graveyard.map((card) => [card.id, card]));
-  const fusion = fusions?.find((option) => fusionKey(option) === trioKey) ?? fusions?.[0];
-  const aces = fusion?.action.aceIds.flatMap((id) => view.self.hand.find((card) => card.id === id) ?? []) ?? [];
-  for (const ace of aces) cards.set(ace.id, ace);
   const numericCard = numericId ? cards.get(numericId) : undefined;
   const item = options.find(({ cardId }) => cardId === numericId);
   const pickedNumeric = numeric && item?.rows.some(({ row }) => row === numeric.row) ? numeric : undefined;
-  const available = fusion?.specials ?? plus.get(numericCollectionKey(pickedNumeric)) ?? NO_SPECIALS;
+  const available = plus.get(numericCollectionKey(pickedNumeric)) ?? NO_SPECIALS;
   const pickedSpecialKey = specialCollectionKey(special);
   const pickedSpecial = special && available.get(special.cardId)?.find((choice) => specialCollectionKey(choice) === pickedSpecialKey);
   const pickedCard = pickedSpecial && cards.get(pickedSpecial.cardId);
   const returned = pickedSpecial && pickedCard ? specialReturnText(view, pickedCard, pickedSpecial) : undefined;
-  const result = fusion
-    ? pickedSpecial ? { ...fusion.action, special: pickedSpecial } : fusion.action
-    : pickedSpecial ? { type: 'RESURRECT_PLUS' as const, ...(pickedNumeric ? { numeric: pickedNumeric } : {}), special: pickedSpecial }
+  const result = pickedSpecial ? { type: 'RESURRECT_PLUS' as const, ...(pickedNumeric ? { numeric: pickedNumeric } : {}), special: pickedSpecial }
     : pickedNumeric ? { type: 'RESURRECT' as const, ...pickedNumeric } : null;
 
   useEffect(() => {
@@ -240,29 +245,6 @@ function CollectionBody({ collection, fusions, options, blocked, rowCounts, rowL
 
   return (
     <div data-step className="flex flex-col gap-4">
-      {fusion ? (
-        <div className="flex flex-col gap-2">
-          <p>Os três Ases vão ao cemitério e erguem o Mausoléu permanente. Você pode recolher uma especial, inclusive um dos Ases usados.</p>
-          {fusions && fusions.length > 1 ? (
-            <fieldset disabled={disabled} className="flex flex-wrap gap-2">
-              <legend className="font-bold">Cartas da fusão</legend>
-              {fusions.map((option) => {
-                const key = fusionKey(option);
-                const wilds = option.action.aceIds.filter((id) => view.self.hand.some((card) => card.id === id && card.kind === 'WILD')).length;
-                return (
-                  <label key={key} className={`${BUTTON} flex cursor-pointer items-center gap-2`}>
-                    <input type="radio" name={trioName} checked={key === fusionKey(fusion)} onChange={() => { setTrioKey(key); setSpecial(undefined); }} />
-                    {fusionComposition(wilds)}
-                  </label>
-                );
-              })}
-            </fieldset>
-          ) : null}
-          <ul role="list" aria-label="Ases da fusão" className={CARDS}>
-            {aces.map((card) => <li key={card.id}><Card card={card} size="mini" animated={false} /></li>)}
-          </ul>
-        </div>
-      ) : (
         <fieldset className="flex flex-col gap-2" disabled={disabled}>
           <legend className="font-bold">Numérica</legend>
           {pickedNumeric && numericCard ? (
@@ -283,28 +265,47 @@ function CollectionBody({ collection, fusions, options, blocked, rowCounts, rowL
           ) : <p>Nenhuma numérica disponível.</p>}
           <Protected blocked={blocked} />
         </fieldset>
-      )}
       <fieldset ref={specialStep} className="flex flex-col gap-2" disabled={disabled}>
         <legend className="font-bold">Especial</legend>
-        <SpecialPicker key={fusion ? fusionKey(fusion) : undefined} available={available} cards={cards} view={view} chosen={pickedSpecial} choose={setSpecial} onChosen={focusConfirm} />
-        {available.size === 0 ? <p>{!fusion && !pickedNumeric && plus.size > 0 ? 'Escolha a numérica e a fileira para liberar a especial.' : 'Nenhuma especial disponível.'}</p> : null}
+        <SpecialPicker available={available} cards={cards} view={view} chosen={pickedSpecial} choose={setSpecial} onChosen={focusConfirm} />
+        {available.size === 0 ? <p>{!pickedNumeric && plus.size > 0 ? 'Escolha a numérica e a fileira para liberar a especial.' : 'Nenhuma especial disponível.'}</p> : null}
         {returned ? <p id={returnId} className="text-sm font-bold">{returned}</p> : null}
       </fieldset>
       <button ref={confirm} type="button" aria-describedby={returned ? returnId : undefined} disabled={disabled || result === null} className="carimbo carimbo-tinta min-h-11 self-start px-4 py-1.5 font-bold disabled:opacity-60" onClick={() => { if (result) onConfirm(result); }}>
-        {fusion ? pickedSpecial ? 'Confirmar fusão' : 'Confirmar fusão sem especial' : 'Confirmar coleta'}
+        Confirmar coleta
       </button>
     </div>
   );
 }
 
-function CardChoices({ label, ids, cards, onPick }: { label: string; ids: Iterable<string>; cards: ReadonlyMap<string, EngineCard>; onPick: (id: string) => void }) {
+function CardChoices({ label, ids, cards, onPick, returnText }: {
+  label: string;
+  ids: Iterable<string>;
+  cards: ReadonlyMap<string, EngineCard>;
+  onPick: (id: string) => void;
+  returnText?: (card: EngineCard) => string | undefined;
+}) {
+  const noteId = useId();
+  const notes: string[] = [];
   return (
-    <ul role="list" aria-label={label} className={CARDS}>
-      {[...ids].map((id) => {
-        const card = cards.get(id);
-        return card ? <li key={id}><Card card={card} size="mini" animated={false} onSelect={() => onPick(id)} /></li> : null;
-      })}
-    </ul>
+    <>
+      <ul role="list" aria-label={label} className={CARDS}>
+        {[...ids].map((id) => {
+          const card = cards.get(id);
+          if (!card) return null;
+          const warning = returnText?.(card);
+          if (warning && !notes.includes(warning)) notes.push(warning);
+          const index = warning ? notes.indexOf(warning) : -1;
+          return (
+            <li key={id} className="flex flex-col items-center gap-1">
+              <Card card={card} size="mini" animated={false} descriptionId={index >= 0 ? `${noteId}-${index}` : undefined} onSelect={() => onPick(id)} />
+              {warning ? <span aria-hidden="true" className="text-xs font-bold">Volta à pilha</span> : null}
+            </li>
+          );
+        })}
+      </ul>
+      {notes.map((note, index) => <p key={note} id={`${noteId}-${index}`} className="text-sm font-bold">{note}</p>)}
+    </>
   );
 }
 
@@ -312,27 +313,30 @@ type SpecialKind = 'TRAP' | 'STEAL:ATK' | 'STEAL:DEF';
 const aceKind = (choice: SpecialResurrectionChoice): SpecialKind | undefined => choice.aceAction?.type === 'STEAL' ? `STEAL:${choice.aceAction.row}` : choice.aceAction?.type;
 const SPECIAL_TEXT: Record<SpecialKind, string> = { TRAP: PLAY_TEXT.TRAP, 'STEAL:ATK': 'Roubo para o Ataque', 'STEAL:DEF': 'Roubo para a Defesa' };
 
-function SpecialPicker({ available, cards, view, chosen, choose, onChosen }: {
+function SpecialPicker({ available, cards, view, chosen, choose, onChosen, direct }: {
   available: SpecialCollections;
   cards: ReadonlyMap<string, EngineCard>;
   view: PlayerView;
   chosen?: SpecialResurrectionChoice;
   choose: (choice?: SpecialResurrectionChoice) => void;
-  onChosen: () => void;
+  onChosen?: () => void;
+  direct?: boolean;
 }) {
   const [id, setId] = useState<string>();
   const [role, setRole] = useState<SpecialResurrectionChoice['wildAs']>();
   const [kind, setKind] = useState<SpecialKind>();
   const step = useRef<HTMLDivElement>(null);
+  const roleNoteId = useId();
   const pending = id ? available.get(id) : undefined;
+  const activeCardId = pending ? id : undefined;
   const options = pending?.filter((choice) => choice.wildAs === role) ?? [];
   const actions = new Set(options.flatMap((choice) => aceKind(choice) ?? []));
   const targets = kind ? opponentTargets(view) : null;
 
   useEffect(() => {
-    if (pending && !chosen) step.current?.querySelector('button')?.focus();
-    if (chosen) onChosen();
-  }, [id, role, kind, chosen, onChosen, pending]);
+    if (activeCardId && !chosen) step.current?.querySelector('button')?.focus();
+    if (chosen) onChosen?.();
+  }, [activeCardId, role, kind, chosen, onChosen]);
 
   const finish = (choice: SpecialResurrectionChoice) => {
     setId(undefined);
@@ -340,9 +344,12 @@ function SpecialPicker({ available, cards, view, chosen, choose, onChosen }: {
     setKind(undefined);
     choose(choice);
   };
+  const immediateChoice = (choices: readonly SpecialResurrectionChoice[]) =>
+    choices.length === 1 && !choices[0]?.aceAction ? choices[0] : undefined;
   const start = (cardId: string) => {
     const choices = available.get(cardId) ?? [];
-    if (choices.length === 1 && !choices[0]?.aceAction && cards.get(cardId)?.kind !== 'WILD') finish(choices[0]!);
+    const immediate = immediateChoice(choices);
+    if (immediate && cards.get(cardId)?.kind !== 'WILD') finish(immediate);
     else setId(cardId);
   };
 
@@ -357,24 +364,37 @@ function SpecialPicker({ available, cards, view, chosen, choose, onChosen }: {
       </div>
     );
   }
-  if (!pending || !id) return <CardChoices label="Especiais que podem voltar" ids={available.keys()} cards={cards} onPick={start} />;
+  if (!pending || !id) return (
+    <CardChoices label="Especiais que podem voltar" ids={available.keys()} cards={cards} onPick={start} returnText={direct ? (card) => {
+      const immediate = card.kind !== 'WILD' && immediateChoice(available.get(card.id) ?? []);
+      return immediate ? specialReturnText(view, card, immediate) : undefined;
+    } : undefined} />
+  );
 
   const back = () => {
     if (kind) setKind(undefined);
     else if (role) setRole(undefined);
     else setId(undefined);
   };
+  const card = cards.get(id);
   return (
     <div ref={step} className="flex flex-col gap-2">
-      {cards.get(id)?.kind === 'WILD' && !role ? (
+      {card?.kind === 'WILD' && !role ? (
         <div role="group" aria-label="Papel do Selvagem" className="flex flex-wrap gap-2">
-          {[...new Set(pending.map(({ wildAs }) => wildAs))].map((wildAs) => (
-            <button key={wildAs} type="button" className={BUTTON} onClick={() => {
-              const matching = pending.filter((choice) => choice.wildAs === wildAs);
-              if (matching.length === 1 && !matching[0]?.aceAction) finish(matching[0]!);
-              else setRole(wildAs);
-            }}>Usar como {wildAs}</button>
-          ))}
+          {[...new Set(pending.map(({ wildAs }) => wildAs))].map((wildAs) => {
+            const immediate = immediateChoice(pending.filter((choice) => choice.wildAs === wildAs));
+            const warning = direct && immediate ? specialReturnText(view, card, immediate) : undefined;
+            const descriptionId = `${roleNoteId}-${wildAs}`;
+            return (
+              <div key={wildAs}>
+                <button type="button" className={BUTTON} aria-describedby={warning ? descriptionId : undefined} onClick={() => {
+                  if (immediate) finish(immediate);
+                  else setRole(wildAs);
+                }}>Usar como {wildAs}</button>
+                {warning ? <p id={descriptionId} className="text-sm font-bold">{warning}</p> : null}
+              </div>
+            );
+          })}
         </div>
       ) : kind ? (
         <div role="group" aria-label={`Alvos da jogada ${SPECIAL_TEXT[kind]}`} className="flex flex-wrap gap-2">

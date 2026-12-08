@@ -11,7 +11,10 @@ const arbConfig = fc.record({
   wildJokers: fc.boolean(),
   resurrectOnQuad: fc.boolean(),
   resurrectSameTurn: fc.boolean(),
-}).map((config) => ({ ...config, resurrectSameTurn: config.resurrectOnQuad && config.resurrectSameTurn }));
+}).map((config) => ({
+  ...config,
+  resurrectSameTurn: config.resurrectOnQuad && config.resurrectSameTurn,
+}));
 const arbChoices = fc.array(fc.nat(), { minLength: 1, maxLength: 64 });
 
 describe('propriedades do motor (spec §5)', () => {

@@ -2,6 +2,7 @@ import type {
   Card,
   GameEvent,
   GameState,
+  PlayerId,
   PlayerState,
   PublicPlayer,
   ResurrectionAceAction,
@@ -9,23 +10,35 @@ import type {
   SpecialResurrectionChoice,
 } from './types.ts';
 
-const COLLECTIONS_TO_ACTIVATE = 3;
+/** As coletas numéricas pela Ressurreição que ativam o Mausoléu temporário (regra 11.5.1); a mesa mostra a contagem no placar. */
+export const COLLECTIONS_TO_ACTIVATE = 3;
 
 type MausoleumContext = Pick<GameState, 'config' | 'mausoleum'>;
-type Collector = Pick<PlayerState, 'id' | 'numericResurrectionProgress'>;
+type Owner = Pick<PlayerState, 'id' | 'temporaryMausoleumThroughRound'>;
+type Collector = Owner & Pick<PlayerState, 'numericResurrectionProgress'>;
 
-function hasMausoleum(source: MausoleumContext): boolean {
-  return source.mausoleum?.permanentOwner != null || source.mausoleum?.temporary != null;
+/** O Mausoléu é de cada jogador: o permanente de quem fundiu por último ou o temporário das três coletas. */
+export function ownsMausoleum(source: Pick<GameState, 'mausoleum'>, player: Owner): boolean {
+  return source.mausoleum?.permanentOwner === player.id || player.temporaryMausoleumThroughRound !== undefined;
 }
 
+export function ownsPermanentMausoleum(source: Pick<GameState, 'mausoleum'>, playerId: PlayerId): boolean {
+  return source.mausoleum?.permanentOwner === playerId;
+}
+
+/**
+ * O dono coleta a especial em cada quadra. Quem não é dono só a coleta na terceira numérica, que ativa o temporário. O Mausoléu do
+ * adversário não interfere.
+ */
 export function canCollectSpecial(source: MausoleumContext, player: Collector, collectsNumeric: boolean): boolean {
   if (source.config.resurrectSameTurn !== true) return false;
-  if (source.mausoleum?.permanentOwner === player.id || source.mausoleum?.temporary?.owner === player.id) return true;
-  return collectsNumeric && !hasMausoleum(source) && (player.numericResurrectionProgress ?? 0) + 1 >= COLLECTIONS_TO_ACTIVATE;
+  if (ownsMausoleum(source, player)) return true;
+  return collectsNumeric && (player.numericResurrectionProgress ?? 0) + 1 >= COLLECTIONS_TO_ACTIVATE;
 }
 
+/** A contagem fica parada só para o dono de um Mausoléu. */
 export function recordNumericCollection(s: GameState, p: PlayerState, ev: GameEvent[]): void {
-  if (s.config.resurrectSameTurn !== true || hasMausoleum(s)) return;
+  if (s.config.resurrectSameTurn !== true || ownsMausoleum(s, p)) return;
   if (canCollectSpecial(s, p, true)) {
     activateMausoleum(s, p, ev);
   } else {
@@ -35,33 +48,25 @@ export function recordNumericCollection(s: GameState, p: PlayerState, ev: GameEv
 
 export function activateMausoleum(s: GameState, p: PlayerState, ev: GameEvent[], aces?: SpecialCard[]): void {
   const previousPermanentOwner = s.mausoleum?.permanentOwner ?? null;
-  const mausoleum = aces
-    ? { permanentOwner: p.id, temporary: s.mausoleum?.temporary ?? null }
-    : {
-        permanentOwner: previousPermanentOwner,
-        temporary: {
-          owner: p.id,
-          expiresAfterAttackRound: s.roundKind === 'ATTACK' ? s.round : Math.max(3, s.round + 1),
-        },
-      };
-  s.mausoleum = mausoleum;
   p.numericResurrectionProgress = 0;
-  ev.push({
-    type: 'MausoleumActivated',
-    player: p.id,
-    source: aces ? 'FUSION' : 'COLLECTIONS',
-    mausoleum,
-    previousPermanentOwner,
-    ...(aces ? { aces } : {}),
-  });
+  if (aces) {
+    s.mausoleum = { permanentOwner: p.id };
+    ev.push({ type: 'MausoleumActivated', player: p.id, source: 'FUSION', previousPermanentOwner, aces });
+    return;
+  }
+  // No Equipar, o temporário vale até o fim da rodada de Ataque seguinte (a primeira de Ataque é a 3).
+  const through = s.roundKind === 'ATTACK' ? s.round : Math.max(3, s.round + 1);
+  p.temporaryMausoleumThroughRound = through;
+  ev.push({ type: 'MausoleumActivated', player: p.id, source: 'COLLECTIONS', previousPermanentOwner, temporaryThroughRound: through });
 }
 
+/** Fim da rodada de Ataque: cada temporário vencido sai, sem mexer no permanente nem no do outro jogador. */
 export function expireMausoleum(s: GameState, ev: GameEvent[]): void {
-  const temporary = s.mausoleum?.temporary;
-  if (!temporary || s.round < temporary.expiresAfterAttackRound) return;
-  const mausoleum = { permanentOwner: s.mausoleum?.permanentOwner ?? null, temporary: null };
-  s.mausoleum = mausoleum;
-  ev.push({ type: 'MausoleumExpired', player: temporary.owner, mausoleum });
+  for (const p of s.players) {
+    if (p.temporaryMausoleumThroughRound === undefined || s.round < p.temporaryMausoleumThroughRound) continue;
+    delete p.temporaryMausoleumThroughRound;
+    ev.push({ type: 'MausoleumExpired', player: p.id });
+  }
 }
 
 type AceVictim = Pick<PublicPlayer, 'absoluteDefense' | 'attackBuffs' | 'defenseBuffs' | 'guard' | 'attackRow' | 'defenseRow'>;

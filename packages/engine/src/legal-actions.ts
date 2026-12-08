@@ -129,7 +129,7 @@ function equipOptions(view: PlayerView): Destination[][] {
  */
 function resurrectOptions(view: PlayerView): Action[] {
   const { self, config, graveyard } = view;
-  if (graveyardIsBlocked(view)) return [];
+  if (graveyardIsBlocked(view, self)) return [];
   if (self.resurrections.length === 0) return [];
   const rows = resurrectionRows(config, self);
   const open = (['ATK', 'DEF'] as const).filter((row) => rows[row].kind !== 'BLOCKED');
@@ -155,15 +155,12 @@ function fusionOptions(view: PlayerView): Action[] {
   const aces = view.self.hand.filter((card) => card.kind === 'A');
   const wilds = view.self.hand.filter((card) => card.kind === 'WILD');
   const actions: Action[] = [];
-  // A composição muda as especiais que entram na pilha e ficam disponíveis para coleta.
+  // Uma fusão por composição: a especial é escolhida depois, na janela aberta pela fusão.
   for (let wildCount = 0; wildCount <= 3; wildCount += 1) {
     const [a, b, c] = [...aces.slice(0, 3 - wildCount), ...wilds.slice(0, wildCount)];
     if (!a || !b || !c) continue;
     const aceIds: [string, string, string] = [a.id, b.id, c.id];
     actions.push({ type: 'FUSE_ACES', aceIds });
-    for (const special of specialResurrectionChoices([...view.graveyard, a, b, c], view.opponent)) {
-      actions.push({ type: 'FUSE_ACES', aceIds, special });
-    }
   }
   return actions;
 }
@@ -287,8 +284,12 @@ export function legalActions(view: PlayerView): Action[] {
       return equipOptions(view).map((destinations): Action => ({ type: 'EQUIP', destinations }));
     }
     case 'RESURRECTION':
-      // A janela da Ressurreição (ponto 16): passar (guardar) ou ressuscitar.
-      return phase.player === view.me ? [{ type: 'PASS' }, ...resurrectOptions(view)] : [];
+      // A origem da fusão restringe a coleta à especial; a janela do Equipar conserva as opções da quadra.
+      if (phase.player !== view.me) return [];
+      if (phase.source === 'FUSION') {
+        return [{ type: 'PASS' }, ...specialResurrectionChoices(view.graveyard, view.opponent).map((special): Action => ({ type: 'RESURRECT_PLUS', special }))];
+      }
+      return [{ type: 'PASS' }, ...resurrectOptions(view)];
     case 'ORDER_CHOICE':
       return phase.player === view.me
         ? [

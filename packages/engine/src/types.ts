@@ -120,16 +120,18 @@ export interface Resurrection {
   formedAtRound: number;
 }
 
+/** O permanente é único na mesa; o temporário e a trava são de cada jogador (`PlayerState`). */
 export interface MausoleumState {
   permanentOwner: PlayerId | null;
-  temporary: { owner: PlayerId; expiresAfterAttackRound: number } | null;
 }
 
 interface MausoleumActivation {
   player: PlayerId;
   source: 'FUSION' | 'COLLECTIONS';
-  mausoleum: MausoleumState;
+  /** Dono do permanente antes da fusão; numa ativação por coletas, o permanente que segue na mesa. */
   previousPermanentOwner: PlayerId | null;
+  /** O temporário criado pelas coletas expira ao fim desta rodada de Ataque. */
+  temporaryThroughRound?: number;
   aces?: SpecialCard[];
 }
 
@@ -176,6 +178,10 @@ export interface PlayerState {
   quads: Quad[];
   resurrections: Resurrection[];
   numericResurrectionProgress?: number;
+  /** As coletas deste jogador ficam bloqueadas até o fim desta rodada, inclusive. */
+  collectionBlockedThroughRound?: number;
+  /** O Mausoléu temporário deste jogador expira ao fim desta rodada de Ataque. */
+  temporaryMausoleumThroughRound?: number;
   damageThisRound: number;
 }
 
@@ -197,18 +203,20 @@ export type GameResult = { kind: 'WIN'; winner: PlayerId; reason: 'HP' | 'EXODIA
 export interface ResurrectionWindow {
   player: PlayerId;
   next: PlayerId | null;
+  /** A escolha posterior à fusão retorna ao mesmo turno de Ataque, sem avançar rodada nem reiniciar bônus. */
+  source?: 'FUSION';
 }
 
 export type Phase =
   | { kind: 'EQUIP' }
   /**
-   * A janela da Ressurreição depois da revelação do Equipar (ponto 16, só com `resurrectOnQuad`): decide `player`; `next` é o outro,
-   * se também formou quadra na revelação (a vez dele só vem se ele ainda tiver jogada).
+   * Na revelação do Equipar, decide `player`; `next` é o outro se também formou quadra e ainda tiver jogada.
+   * Com origem `FUSION`, oferece só uma especial e depois retoma o Ataque do mesmo jogador.
    */
   | ({ kind: 'RESURRECTION' } & ResurrectionWindow)
   | { kind: 'ORDER_CHOICE'; player: PlayerId }
   | { kind: 'ATTACK_MAIN'; player: PlayerId }
-  /** `resurrection` conserva a janela do Equipar suspensa enquanto se reage ao K coletado. */
+  /** `resurrection` conserva a janela de coleta suspensa enquanto se reage ao K coletado. */
   | { kind: 'REACTION'; responder: PlayerId; trigger: ReactionTrigger; devastation?: DevastationState; resurrection?: ResurrectionWindow }
   | { kind: 'GAME_OVER'; result: GameResult };
 
@@ -221,8 +229,6 @@ export interface GameState {
   /** Topo do monte = índice 0. */
   deck: Card[];
   graveyard: Card[];
-  /** A coleta fica bloqueada até o fim desta rodada, inclusive. Ausente em partidas históricas. */
-  graveyardBlockedThroughRound?: number;
   mausoleum?: MausoleumState;
   round: number;
   roundKind: 'EQUIP' | 'ATTACK';
@@ -274,7 +280,7 @@ export type Action =
   | { type: 'CANCEL_REFLECT'; kId: string; jId: string; qId: string }
   | { type: 'RESURRECT'; cardId: string; row: RowName }
   | { type: 'RESURRECT_PLUS'; numeric?: { cardId: string; row: RowName }; special: SpecialResurrectionChoice }
-  | { type: 'FUSE_ACES'; aceIds: [string, string, string]; special?: SpecialResurrectionChoice }
+  | { type: 'FUSE_ACES'; aceIds: [string, string, string] }
   /**
    * Devastação (F3): K + A + J esvazia a Fileira de Ataque do oponente, K + A + Q a de Defesa. `row` é a fileira **do oponente**;
    * `xId` é o J (Ataque) ou o Q (Defesa). O Selvagem vale como A, J ou Q.
@@ -368,7 +374,7 @@ export type GameEvent =
   | { type: 'Resurrected'; player: PlayerId; card: NumCard; row: RowName }
   | { type: 'SpecialResurrected'; player: PlayerId; card: SpecialCard; role: ResurrectionRole; outcome: 'EQUIPPED' | 'USED' | 'RETURNED' }
   | ({ type: 'MausoleumActivated' } & MausoleumActivation)
-  | { type: 'MausoleumExpired'; player: PlayerId; mausoleum: MausoleumState }
+  | { type: 'MausoleumExpired'; player: PlayerId }
   | { type: 'AbsoluteDefenseStarted'; player: PlayerId }
   | { type: 'AbsoluteDefenseEnded'; player: PlayerId }
   | ({ type: 'InitiativeDecided' } & InitiativeDecision)
@@ -434,6 +440,8 @@ export interface PublicPlayer {
   quads: Quad[];
   resurrectionCount: number;
   numericResurrectionProgress?: number;
+  collectionBlockedThroughRound?: number;
+  temporaryMausoleumThroughRound?: number;
   handCount: number;
   pendingCount: number;
   equipSubmitted: boolean;
@@ -460,7 +468,6 @@ export interface PlayerView {
   phase: Phase;
   deckCount: number;
   graveyard: Card[];
-  graveyardBlockedThroughRound?: number;
   mausoleum?: MausoleumState;
   self: SelfView;
   opponent: PublicPlayer;

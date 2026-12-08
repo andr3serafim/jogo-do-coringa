@@ -36,6 +36,7 @@ import { rowKey } from '../../model/effects.ts';
 import type { TrainingLevel } from '../../model/local-room.ts';
 import type { PastLooks } from '../../model/past-games.ts';
 import { isLegal, liveHandIds, tablePlays, type CardPlay } from '../../model/plays.ts';
+import { pileFor } from '../../model/pile.ts';
 import { readingMs } from '../../model/reading.ts';
 import type { Session, SessionSnapshot } from '../../model/session.ts';
 import { savePrefs, type KeyValueStore, type Prefs } from '../../model/storage.ts';
@@ -196,7 +197,7 @@ function PlayTableView({
   const remainingMs = useCallback((deadline: Deadline) => session.remainingMs(deadline), [session]);
   const timedOut = useDeadlineExpired(state.deadline, remainingMs);
   const busy = useBoardBusy();
-  const locked = pending || snapshot.status === 'reconnecting' || timedOut || busy;
+  const locked = pending || snapshot.choiceHeld || snapshot.status === 'reconnecting' || timedOut || busy;
   // O painel de fim (spec §2.5) só vem com a sala em FINISHED e a mesa quieta: não cobre o golpe final nem a cena da Exódia.
   const outcome = room?.status === 'FINISHED' ? room.outcome : undefined;
   const showEnd = room !== null && outcome !== undefined && !busy;
@@ -216,8 +217,14 @@ function PlayTableView({
   const [selection, setSelection] = useState<Selection | null>(null);
   const [pointedId, setPointedId] = useState<string | null>(null);
   const [graveyardChoice, setGraveyardChoice] = useState<{ mode: GraveyardMode; epoch: number } | null>(null);
-  const graveyard = graveyardChoice?.mode === 'view' || graveyardChoice?.epoch === state.epoch ? graveyardChoice.mode : null;
-  const openGraveyard = (mode: GraveyardMode) => setGraveyardChoice({ mode, epoch: state.epoch });
+  // A pilha travada não abre para ver (só o balão explica): a consulta aberta fecha quando a trava chega, ajustada no próprio render.
+  const pile = pileFor(view);
+  const graveyardBlocked = pile.blockedThrough !== undefined;
+  if (graveyardBlocked && graveyardChoice?.mode === 'view') setGraveyardChoice(null);
+  const graveyard = graveyardChoice?.mode === 'view' ? 'view' : graveyardChoice?.epoch === state.epoch ? graveyardChoice.mode : null;
+  const openGraveyard = (mode: GraveyardMode) => {
+    if (mode !== 'view' || !graveyardBlocked) setGraveyardChoice({ mode, epoch: state.epoch });
+  };
   const [menuOpen, setMenuOpen] = useState(false);
   // O painel de fim chega sozinho (a partida acabou) por cima de um menu que estava aberto: o menu sai, para ficar um diálogo
   // só (o Esc recolheria o painel e deixaria o menu para trás). Só a chegada conta; depois de recolher o painel, o menu abre.
@@ -388,8 +395,7 @@ function PlayTableView({
 
   const choosePlay = (option: CardPlay) => {
     if (locked || card === null) return;
-    if (option.key === 'FUSE_ACES') openGraveyard('fusion');
-    else if (option.targets === null) send(option.make());
+    if (option.targets === null) send(option.make());
     else setSelection({ epoch: state.epoch, cardId: card.id, playKey: option.key });
   };
 
@@ -594,6 +600,7 @@ function PlayTableView({
         deciding={resurrecting}
         disabled={locked}
         sameTurn={view.config.resurrectSameTurn}
+        fusion={view.phase.kind === 'RESURRECTION' && view.phase.source === 'FUSION'}
         notice={snapshot.notice}
         onResurrect={() => openGraveyard('resurrect')}
         onKeep={() => send({ type: 'PASS' })}
@@ -650,12 +657,11 @@ function PlayTableView({
         blocked={plays.resurrectBlocked}
         rowCounts={{ ATK: view.self.attackRow.length, DEF: view.self.defenseRow.length }}
         rowLimit={view.config.rowLimit}
-        mausoleum={Boolean(view.mausoleum?.permanentOwner || view.mausoleum?.temporary)}
+        mausoleum={pile.mausoleum}
         collection={{
           view,
           disabled: locked,
           plus: plays.resurrectionPlus,
-          fusions: cardId ? plays.fusion.get(cardId) : undefined,
           onConfirm: confirmCollection,
         }}
         onPick={(cardId, row) => confirmCollection({ type: 'RESURRECT', cardId, row })}

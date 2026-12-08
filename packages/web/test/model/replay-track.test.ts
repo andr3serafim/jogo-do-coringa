@@ -384,6 +384,7 @@ describe('replaySnapshot', () => {
       replay: null,
       legal: [],
       pending: false,
+      choiceHeld: false,
       notice: null,
       receivedAt: 0,
       equipDraft: [],

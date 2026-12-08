@@ -120,6 +120,8 @@ export function noPlayReasonText(card: SpecialCard, reason: NoPlayReason | null,
       return 'a partida acabou';
     case 'EQUIP_ROUND':
       return 'no Equipar as especiais esperam na mão; elas se jogam nas rodadas de Ataque, no seu turno';
+    case 'FUSION_COLLECTION':
+      return 'a fusão abriu a coleta de uma especial; escolha no Mausoléu ou dispense, e o turno segue';
     case 'ORDER_CHOICE':
       return 'espere a escolha de quem ataca primeiro';
     case 'OPPONENT_TURN':
@@ -426,25 +428,52 @@ export function healRibbon(event: Extract<GameEvent, { type: 'Healed' }>, view: 
 /** As placas de estado do Coringa (bloco A dos pontos do playtest, ponto 6) e a zona do Reflect. */
 export type PlateKind = 'cura' | 'res' | 'defesa' | 'fortaleza' | 'ataque' | 'reflect';
 
-const ABSOLUTE_DEFENSE_LINE = 'Imune a tudo, exceto Ataque Absoluto';
-const FORTRESS_LINE = 'Após um ataque, a Defesa mantém a carta da frente, salvo com a fileira cheia';
-
-/** O que cada marca faz, numa linha: no seu campo e no do oponente. */
-const PLATE_LINE: Record<PlateKind, readonly [self: string, opponent: string]> = {
-  cura: ['a sua Defesa que cai vira vida', 'a Defesa dele que cai vira vida'],
-  res: ['traz 1 numérica do cemitério', 'traz 1 numérica do cemitério'],
-  defesa: [ABSOLUTE_DEFENSE_LINE, ABSOLUTE_DEFENSE_LINE],
-  fortaleza: [FORTRESS_LINE, FORTRESS_LINE],
-  ataque: ['o seu próximo ataque quebra todos os K', 'o próximo ataque dele quebra todos os K'],
-  reflect: ['o próximo golpe volta para ele', 'o seu próximo golpe volta para você'],
+/**
+ * O que cada marca faz, para quem nunca jogou (pedido do autor, 2026-12-07): frases inteiras, sem jargão, com a condição que a liga e,
+ * quando há, o prazo. No seu campo e no do oponente. Os números da regra (os K da cura, os Q e os J) vêm da configuração.
+ */
+const PLATE_LINE: Record<PlateKind, (config: PlayerView['config']) => readonly [self: string, opponent: string]> = {
+  cura: ({ defenseHealGuard: k }) => [
+    `Com ${k} K ou mais na sua Guarda, cada carta da sua Defesa que vai para o cemitério devolve vida a você.`,
+    `Com ${k} K ou mais na Guarda dele, cada carta da Defesa dele que vai para o cemitério devolve vida a ele.`,
+  ],
+  res: () => [
+    'Você pode trazer 1 carta numérica do cemitério de volta para uma fileira sua. Use ainda neste turno, ou a chance se perde.',
+    'Ele pode trazer 1 carta numérica do cemitério de volta para uma fileira dele.',
+  ],
+  defesa: () => [
+    'Ataques não tiram a sua vida, e Armadilha, Roubo, Sacrifício e Devastação não pegam em você. Só o Ataque Absoluto passa. Acaba depois do próximo ataque dele.',
+    'Ataques não tiram a vida dele, e Armadilha, Roubo, Sacrifício e Devastação não pegam nele. Só o Ataque Absoluto passa. Acaba depois do seu próximo ataque.',
+  ],
+  fortaleza: ({ buffLimit: q }) => [
+    `Com ${q} Q, a primeira carta da sua Defesa fica na mesa depois dos ataques. Com a fileira cheia, ela sai como sempre.`,
+    `Com ${q} Q, a primeira carta da Defesa dele fica na mesa depois dos ataques. Com a fileira cheia, ela sai como sempre.`,
+  ],
+  ataque: ({ buffLimit: j }) => [
+    `Com ${j} J, o seu próximo ataque quebra todos os K dele e passa até pela Defesa Absoluta. Depois dele, você perde 1 J.`,
+    `Com ${j} J, o próximo ataque dele quebra todos os seus K e passa até pela Defesa Absoluta.`,
+  ],
+  reflect: () => ['O próximo ataque dele volta contra ele.', 'O seu próximo ataque volta contra você.'],
 };
 
 /** A linha do caso de borda, em que o golpe que a marca promete não é o que o motor dá (decisoes.md 2026-11-04 (1) e 2026-11-06 (1)). */
 const PLATE_EDGE: Partial<Record<PlateKind, readonly [self: string, opponent: string]>> = {
-  cura: ['o Ataque Absoluto dele quebra os K antes da cura', 'o seu Ataque Absoluto quebra os K antes da cura'],
-  ataque: ['o Reflect dele segura o seu golpe', 'o seu Reflect segura o golpe dele'],
-  reflect: ['segura o próximo golpe dele, sem devolver', 'segura o seu próximo golpe, sem devolver'],
+  cura: [
+    'O Ataque Absoluto dele quebra todos os seus K antes, e esse golpe não devolve vida a você.',
+    'O seu Ataque Absoluto quebra todos os K dele antes, e esse golpe não devolve vida a ele.',
+  ],
+  ataque: ['O Reflect dele vai segurar o seu próximo ataque.', 'O seu Reflect vai segurar o próximo ataque dele.'],
+  reflect: [
+    'Como ele está na Defesa Absoluta, o Reflect só segura o próximo ataque dele, sem devolver.',
+    'Como você está na Defesa Absoluta, o Reflect dele só segura o seu próximo ataque, sem devolver.',
+  ],
 };
+
+/** No mínimo da cura, a linha que diz que o golpe que quebra um K a desliga (`healAtMinimum`). */
+const healAtMinimumLine = (self: boolean, k: number): string =>
+  self
+    ? `Cada carta da sua Defesa que vai para o cemitério devolve vida a você, se ainda sobrarem ${k} K na sua Guarda depois do golpe.`
+    : `Cada carta da Defesa dele que vai para o cemitério devolve vida a ele, se ainda sobrarem ${k} K na Guarda dele depois do golpe.`;
 
 type PlateSide = Pick<PublicPlayer, 'attackBuffs' | 'absoluteDefense' | 'reflect'>;
 
@@ -473,9 +502,13 @@ export function plateLine(kind: PlateKind, self: boolean, view: PlayerView): str
   const [owner, other] = self ? [view.self, view.opponent] : [view.opponent, view.self];
   const side = self ? 0 : 1;
   if (plateEdge(kind, owner, other, view)) return PLATE_EDGE[kind]![side];
-  const line = PLATE_LINE[kind][side];
-  return kind === 'cura' && healAtMinimum(owner, view) ? `com ${owner.guard.length} K depois do golpe, ${line}` : line;
+  if (kind === 'cura' && healAtMinimum(owner, view)) return healAtMinimumLine(self, owner.guard.length);
+  return PLATE_LINE[kind](view.config)[side];
 }
+
+/** A cura na placa do momento do K, curta como as outras consequências (a da marca é a frase inteira da dica). */
+const healMomentLine = (self: boolean, guard: number): string =>
+  `com ${guard} K depois do golpe, a ${self ? 'sua Defesa' : 'Defesa dele'} que cai vira vida`;
 
 /** A placa do momento da especial do oponente: o que ela fez e, quando o evento diz, a consequência com os números do motor. */
 export interface MomentPlate {
@@ -539,7 +572,7 @@ export function momentPlate(event: GameEvent, view: PlayerView, names: Names): M
           ? 'o seu Ataque Absoluto quebra todos os K'
           : defenseHealActive(owner, view.config)
             ? healAtMinimum(owner, view)
-              ? plateLine('cura', event.player === view.me, view)
+              ? healMomentLine(event.player === view.me, owner.guard.length)
               : `com ${owner.guard.length} K, a Defesa dele que cai o cura`
             : count === 1
               ? 'o K absorve um golpe inteiro'
@@ -879,9 +912,9 @@ export const RULES_SECTIONS: readonly RulesSection[] = [
     items: [
       'Quadra: 4 ou mais numéricas do mesmo valor na mesma fileira, seguidas ou não, somam esse valor à fileira e dão 1 Ressurreição. Uma fileira pode ter duas quadras de valores diferentes, e cada uma conta.',
       'Ressurreição: cada quadra nova permite recolher 1 numérica do cemitério. Use no mesmo turno ou, quando a quadra se forma no Equipar, logo depois da revelação, antes do ataque. A oportunidade se perde ao dispensar, ficar sem carta elegível ou deixar o tempo acabar. O bônus vale enquanto a quadra existir.',
-      'A numérica entra no fim de uma fileira com vaga. Com as duas fileiras cheias, ela entra no lugar da última, que vai ao cemitério. A última que faz parte da quadra fica, e a troca na Defesa aplica a cura passiva. A coleta bloqueia a pilha para os dois jogadores até o fim das 3 rodadas seguintes, incluindo Equipar e Ataque.',
-      'Mausoléu temporário: a terceira coleta numérica no cemitério também permite recolher 1 especial na mesma oportunidade. O Mausoléu dura até o fim da rodada de Ataque completa. Se nasceu no Equipar, dura até terminar a rodada de Ataque seguinte.',
-      'Mausoléu permanente: funda 3 Ases da mão no seu turno. O Selvagem vale como Ás. Os três vão ao cemitério e podem ser recolhidos na coleta imediata de 1 especial, que vale mesmo durante a trava. A fusão mais recente controla o permanente até o fim da partida. O temporário pode continuar ativo ao mesmo tempo. Cada ativação zera a contagem de quem ativou. A contagem cresce só enquanto a pilha é cemitério.',
+      'A numérica entra no fim de uma fileira com vaga. Com as duas fileiras cheias, ela entra no lugar da última, que vai ao cemitério. A última que faz parte da quadra fica, e a troca na Defesa aplica a cura passiva. A coleta bloqueia só a coleta de quem a fez, até o fim das 3 rodadas seguintes, incluindo Equipar e Ataque; a pilha dele fica cinza, com um cadeado.',
+      'Mausoléu temporário: a terceira coleta numérica no cemitério também permite recolher 1 especial na mesma oportunidade. O Mausoléu é só de quem o ativou e dura até o fim da rodada de Ataque completa. Se nasceu no Equipar, dura até terminar a rodada de Ataque seguinte.',
+      'Mausoléu permanente: funda 3 Ases da mão no seu turno. O Selvagem vale como Ás. Os três vão ao cemitério e podem ser recolhidos na coleta imediata de 1 especial, que vale mesmo durante a trava e não a inicia. A fusão mais recente controla o permanente até o fim da partida. O temporário pode continuar ativo ao mesmo tempo. Para quem não é dono, a pilha segue Cemitério, e o Mausoléu do outro aparece no campo dele. Cada ativação zera a contagem de quem ativou. A contagem de cada um cresce só enquanto ele não tem Mausoléu.',
       'Ressurreição S+: cada quadra do dono de um Mausoléu permite recolher até 1 numérica e até 1 especial na mesma jogada. J e Q entram nos Bônus sem gastar o limite da iniciativa. A quarta Q liga o escudo. K vai para a Guarda e abre reação. Ás usa Armadilha ou Roubo comum na hora, e o Selvagem pode ser J, Q ou A. Sem espaço para equipar ou sem alvo para usar o Ás, a especial volta ao cemitério e a coleta aplica a trava.',
       'Defesa Absoluta (4 Q): o 4º Q liga o escudo. Até o fim do primeiro turno do oponente que termina com ataque, você é imune a dano, a Armadilha, a Roubo, a Roubo S+, a Sacrifício e a Devastação; só o Ataque Absoluto fura a imunidade a dano (quebra os seus K e causa o dano normal). Enquanto você tiver os 4 Q, a DEF segue × 5. A Fortaleza vale durante o escudo e depois dele. Após um ataque, a carta da frente da Defesa fica se a fileira tiver menos de 8 cartas. Com a fileira cheia, a frente vai para o cemitério. Quando o escudo acaba, os 4 Q ficam e podem ser alvo de Armadilha, Sacrifício e Roubo S+. Todo 4º Q que entra liga o escudo de novo.',
       'Ataque Absoluto (4 J): multiplicador 5× e quebra todos os K do alvo. Depois do ataque, 1 J vai para o cemitério.',

@@ -1,4 +1,5 @@
 import { totalCards } from '../src/deck.ts';
+import { legalActions } from '../src/legal-actions.ts';
 import { hasResurrectPlay } from '../src/quads.ts';
 import { getPlayer } from '../src/state.ts';
 import { viewEvents, viewFor } from '../src/view.ts';
@@ -20,8 +21,13 @@ export function checkInvariants(before: GameState, after: GameState, events: Gam
   for (const p of after.players) {
     if (p.attackRow.length > after.config.rowLimit || p.defenseRow.length > after.config.rowLimit) throw new Error('fileira acima do limite');
   }
-  if (after.phase.kind === 'RESURRECTION' && !hasResurrectPlay(after, getPlayer(after, after.phase.player))) {
-    throw new Error('janela da Ressurreição sem jogada');
+  // A janela da fusão não depende de quadra nem da trava: a jogada dela é a coleta de uma especial (os Ases fundidos já estão na pilha).
+  if (after.phase.kind === 'RESURRECTION') {
+    const { player } = after.phase;
+    const playable = after.phase.source === 'FUSION'
+      ? legalActions(viewFor(after, player)).some((action) => action.type === 'RESURRECT_PLUS')
+      : hasResurrectPlay(after, getPlayer(after, player));
+    if (!playable) throw new Error('janela da Ressurreição sem jogada');
   }
   const resurrected = new Set(events.flatMap((e) => (e.type === 'Resurrected' ? [e.player] : [])));
   const collected = new Set<string>();

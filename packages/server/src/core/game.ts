@@ -252,7 +252,7 @@ export function applyTimeout(record: RoomRecord, now: number): StateStep[] {
 }
 
 /**
- * Aplica o PASS guardado quando o piso da janela de reação vence (spec §6.3), em nome do respondente: é jogada
+ * Aplica a decisão guardada quando vence o piso da reação ou a animação da fusão. É jogada
  * dele, então zera os estouros dele, salvo se chegou com `auto` (passe automático da interface, que não zera;
  * um registro antigo sem `auto` vale como manual). Sem PASS guardado na época atual, não faz nada.
  */
@@ -260,9 +260,11 @@ export function applyHeldPass(record: RoomRecord, now: number): StateStep[] {
   const game = requireGame(record);
   const phase = game.state.phase;
   const held = game.heldPass;
-  if (!held || held.epoch !== record.epoch || phase.kind !== 'REACTION') return [];
+  if (!held || held.epoch !== record.epoch || (phase.kind !== 'REACTION' && !(phase.kind === 'RESURRECTION' && phase.source === 'FUSION'))) return [];
   game.heldPass = null;
-  const step = injectStep(record, phase.responder as SeatId, { type: 'PASS' }, now, { automatic: held.auto === true });
+  const player = phase.kind === 'REACTION' ? phase.responder : phase.player;
+  const action = phase.kind === 'REACTION' ? { type: 'PASS' as const } : held.action ?? { type: 'PASS' as const };
+  const step = injectStep(record, player as SeatId, action, now, { automatic: held.auto === true });
   return [step, ...autoSteps(record, now)];
 }
 
@@ -305,6 +307,23 @@ export function playerAct(
     return { ack: ackFail(msg.id, 'STALE_EPOCH', 'a mesa mudou, decida de novo'), steps: [] };
   }
   const phase = game.state.phase;
+  if (phase.kind === 'RESURRECTION' && phase.source === 'FUSION' && phase.player === seat) {
+    if (game.heldPass) return { ack: ackFail(msg.id, 'ALREADY_PASSED', 'sua escolha já foi recebida; aguarde a animação'), steps: [] };
+    if (now < (game.clockRunsFrom ?? now) && (msg.action.type === 'PASS' || msg.action.type === 'RESURRECT_PLUS')) {
+      const candidate = applyAction(game.state, seat, msg.action);
+      if (!candidate.ok) return { ack: ackFail(msg.id, candidate.error.code, candidate.error.message), steps: [] };
+      game.heldPass = {
+        epoch: record.epoch,
+        id: msg.id,
+        ...(msg.auto === true ? { auto: true as const } : {}),
+        ...(msg.action.type === 'RESURRECT_PLUS' ? { action: structuredClone(msg.action) } : {}),
+      };
+      record.agenda = withItem(record.agenda, { kind: 'reactionMin', at: game.clockRunsFrom!, epoch: record.epoch });
+      const ack: AckMessage = { t: 'ack', id: msg.id, ok: true, held: true };
+      rememberAck(game, seat, ack);
+      return { ack, steps: [], held: true };
+    }
+  }
   if (phase.kind === 'REACTION' && phase.responder === seat) {
     if (game.heldPass) return { ack: ackFail(msg.id, 'ALREADY_PASSED', 'você já passou nesta janela'), steps: [] };
     // Piso da janela (spec §6.3): os 2 s e, depois de um Ás do respondente nela, o momento dele até o fim do impacto (`passHeldUntil`).

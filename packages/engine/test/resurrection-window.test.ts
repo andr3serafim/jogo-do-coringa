@@ -24,11 +24,12 @@ const resurrectFirst = (s: GameState, row: RowName, nth = 0): Action => ({
 });
 
 describe('Ressurreição usada no mesmo turno', () => {
-  it('uma coleta bloqueia ambos os jogadores até terminar a terceira rodada seguinte', () => {
+  it('uma coleta bloqueia quem coletou até terminar a terceira rodada seguinte, sem barrar o oponente', () => {
     const s = setup({ config: { resurrectSameTurn: true }, p1: { defense: [7, 7, 7, 7] }, graveyard: [5, 6] });
     player(s, P1).resurrections = [{ row: 'DEF', value: 7, formedAtRound: 3 }];
     const collected = act(s, P1, resurrectFirst(s, 'DEF'));
-    expect(viewFor(collected.state, P2).graveyardBlockedThroughRound).toBe(6);
+    expect(viewFor(collected.state, P2).opponent.collectionBlockedThroughRound).toBe(6);
+    expect(viewFor(collected.state, P2).self.collectionBlockedThroughRound).toBeUndefined();
     for (const round of [3, 4, 5, 6, 7]) {
       const atRound = structuredClone(collected.state);
       atRound.round = round;
@@ -39,7 +40,7 @@ describe('Ressurreição usada no mesmo turno', () => {
     }
   });
 
-  it('uma coleta encerra as outras oportunidades da mesma janela antes de formar quadra em cadeia', () => {
+  it('uma coleta encerra as outras oportunidades de quem coletou, e o oponente ainda decide a dele', () => {
     const r = reveal({
       config: { resurrectSameTurn: true },
       p1: { attack: [7, 7, 7], pending: [7], defense: [9, 9, 9] },
@@ -47,9 +48,9 @@ describe('Ressurreição usada no mesmo turno', () => {
       graveyard: [9, 5],
     });
     const collected = act(r.state, P1, resurrectFirst(r.state, 'DEF'));
-    expect(collected.state.phase.kind).toBe('ORDER_CHOICE');
+    expect(collected.state.phase).toEqual({ kind: 'RESURRECTION', player: P2, next: null });
     expect(player(collected.state, P1).resurrections).toEqual([]);
-    expect(player(collected.state, P2).resurrections).toEqual([]);
+    expect(player(collected.state, P2).resurrections).toHaveLength(1);
     expect(player(collected.state, P1).quads).toContainEqual({ row: 'DEF', value: 9 });
   });
   it.each(['PASS', 'TIMEOUT'] as const)('perde a oportunidade com %s e conserva o bônus da quadra', (type) => {

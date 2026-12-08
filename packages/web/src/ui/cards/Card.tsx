@@ -57,6 +57,8 @@ export interface CardProps {
   barred?: boolean;
   /** Texto do `title` (padrão: o papel e o efeito da carta). */
   hint?: string;
+  /** Id do texto que descreve a consequência de escolher esta carta. */
+  descriptionId?: string;
   /**
    * A carta é do tabuleiro e muda de lugar de forma animada: `layoutId` = id da carta (spec §4.1). Fora do tabuleiro
    * (o diálogo do cemitério, a carta grande do Equipar) fica desligado, para não disputar o `layoutId` com a da mesa.
@@ -221,6 +223,7 @@ export function Card({
   idle = false,
   barred = false,
   hint,
+  descriptionId,
   animated = true,
   disabled = false,
   onSelect,
@@ -294,6 +297,7 @@ export function Card({
   const common = {
     className: classes.filter(Boolean).join(' '),
     'aria-label': name.join(', '),
+    'aria-describedby': descriptionId,
     title: targetNote || (hint ?? cardHint(card, as)),
     'data-card-id': ghost ? undefined : card.id,
     'aria-hidden': ghost ? true : undefined,

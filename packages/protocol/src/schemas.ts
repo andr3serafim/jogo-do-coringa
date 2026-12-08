@@ -33,7 +33,7 @@ export const PlayerActionSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('CANCEL_REFLECT'), kId: cardId, jId: cardId, qId: cardId }),
   z.strictObject({ type: z.literal('RESURRECT'), cardId, row }),
   z.strictObject({ type: z.literal('RESURRECT_PLUS'), numeric: z.strictObject({ cardId, row }).optional(), special: resurrectSpecial }),
-  z.strictObject({ type: z.literal('FUSE_ACES'), aceIds: z.tuple([cardId, cardId, cardId]), special: resurrectSpecial.optional() }),
+  z.strictObject({ type: z.literal('FUSE_ACES'), aceIds: z.tuple([cardId, cardId, cardId]) }),
   z.strictObject({ type: z.literal('DEVASTATE'), kId: cardId, aId: cardId, xId: cardId, row }),
   z.strictObject({ type: z.literal('STEAL'), cardId, targetId: cardId, row }),
   z.strictObject({ type: z.literal('SUPER_STEAL'), aceIds: z.tuple([cardId, cardId]), targetId: cardId }),

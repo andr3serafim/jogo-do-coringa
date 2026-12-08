@@ -2,8 +2,8 @@
 // duas fileiras; no do oponente, a mão dele (o verso das cartas), a presença e o Equipar. O Coringa, o apelido e a vida moram no
 // placar do topo (sub-projeto 6 §3). Em cima o oponente (verde), embaixo você (rosa); os dois se distinguem por posição e por
 // rótulo, nunca só pela cor. O arranjo (celular em coluna, PC em colunas) é de CSS: a árvore é uma só.
-import { absoluteAttackArmed, defenseHealActive, fullDefense, type PlayerView, type PublicPlayer, type SpecialCard } from '@coringa/engine';
-import { useId, type ReactNode } from 'react';
+import { absoluteAttackArmed, defenseHealActive, fullDefense, graveyardIsBlocked, ownsPermanentMausoleum, type PlayerView, type PublicPlayer, type SpecialCard } from '@coringa/engine';
+import { useId, type CSSProperties, type ReactNode } from 'react';
 import { cardDropKey, DROP, type DropKey } from '../../model/drag.ts';
 import { rowKey } from '../../model/effects.ts';
 import { zoneLevel, type ZoneKind, type ZoneLevel } from '../../model/zone-level.ts';
@@ -81,7 +81,8 @@ export function PlayerField({ side, view, player, name, away = false, equip, too
       className={`campo feltro relative isolate px-3 py-2.5 text-papel pc:min-h-[286px] pc:px-6 pc:py-5 pc-baixo:min-h-0 pc-baixo:py-2.5 ${self ? 'feltro-voce' : 'pc:flex pc:flex-col pc:justify-end feltro-oponente'}`}
     >
       <span aria-hidden="true" data-grao className="grao pointer-events-none absolute inset-0 -z-10 opacity-30 mix-blend-multiply" />
-      <div className={`campo-grade ${self ? 'campo-grade--voce' : 'campo-grade--oponente'}`}>
+      {/* `--limite`: as vagas de uma fileira, para o CSS achar o vão entre elas e os totais (onde ficam os efeitos ativos no PC). */}
+      <div className={`campo-grade ${self ? 'campo-grade--voce' : 'campo-grade--oponente'}`} style={{ '--limite': limit } as CSSProperties}>
         {self ? (
           <>
             {/* As fileiras da dica do tutorial (as do oponente não: a dica fala das suas). */}
@@ -162,40 +163,54 @@ function Zones({ player, name, view, self }: { player: PublicPlayer; name: strin
   // que ela faz, do lado de quem a vê, ficam no nome acessível e na dica (`MarkFigure`).
   const plates: ReactNode[] = [];
   const icon = 'size-4 pc:size-[22px]';
+  // No PC largo, os efeitos ativos ficam no centro do campo, maiores: o tamanho vem do CSS (`--marca-figura`, no `.campo-estado`).
+  const markIcon = 'size-4 pc:size-(--marca-figura,22px)';
+  // O Mausoléu é largo e baixo (a caixa dele é 40 × 36): do tamanho das outras figuras, some no medalhão; com 35% a mais, preenche o disco.
+  const mausoleumIcon = 'size-5 pc:size-[calc(var(--marca-figura,22px)*1.35)]';
   const mark = (kind: Exclude<MarkKind, 'mausoleu'>, markName: string, art: ReactNode, count?: number) => (
     <li key={kind} data-placa-estado={kind}>
-      <MarkFigure kind={kind} id={`${player.id}-${kind}`} name={markName} does={plateLine(kind, self, view)} icon={art} count={count} />
+      <MarkFigure kind={kind} id={`${player.id}-${kind}`} name={markName} does={plateLine(kind, self, view)} icon={art} count={count} large />
     </li>
   );
-  if (player.absoluteDefense) plates.push(mark('defesa', 'Defesa Absoluta', <AbsoluteDefenseIcon className={icon} />));
-  const mausoleumView = anim.mausoleumBefore ?? view;
-  const permanent = mausoleumView.mausoleum?.permanentOwner === player.id;
-  const temporary = mausoleumView.mausoleum?.temporary?.owner === player.id;
+  if (player.absoluteDefense) plates.push(mark('defesa', 'Defesa Absoluta', <AbsoluteDefenseIcon className={markIcon} />));
+  // A figura do Mausoléu fica no campo do dono, à vista dos dois (como a cura passiva): a pilha do centro só vira Mausoléu para ele.
+  // Durante a carga da fusão, a figura segue a mesa de antes e chega com a revelação; a que vai chegar já ocupa o lugar, invisível,
+  // para a cena do oponente pousar nela.
+  const before = anim.mausoleumBefore;
+  const owner = before ? (before.self.id === player.id ? before.self : before.opponent) : player;
+  const shownPermanent = ownsPermanentMausoleum(before ?? view, player.id);
+  const shownTemporary = owner.temporaryMausoleumThroughRound !== undefined;
+  const arriving = !shownPermanent && !shownTemporary && (ownsPermanentMausoleum(view, player.id) || player.temporaryMausoleumThroughRound !== undefined);
+  const permanent = arriving ? ownsPermanentMausoleum(view, player.id) : shownPermanent;
+  const temporaryThrough = arriving ? player.temporaryMausoleumThroughRound : owner.temporaryMausoleumThroughRound;
+  const temporary = temporaryThrough !== undefined;
   if (permanent || temporary) {
     const mode = permanent && temporary ? 'permanente e temporário' : permanent ? 'permanente' : 'temporário';
-    const blockedThrough = mausoleumView.graveyardBlockedThroughRound;
-    const blocked = blockedThrough !== undefined && view.round <= blockedThrough;
-    const until = blocked ? `; bloqueado até o fim da rodada ${blockedThrough}` : '';
-    const expiry = temporary ? '; o temporário termina após os dois turnos de Ataque da rodada' : '';
+    const blockedThrough = graveyardIsBlocked(view, player) ? player.collectionBlockedThroughRound : undefined;
+    // Frases inteiras, como as das outras marcas (`plateLine`): o que ele permite, até quando dura e a trava, se houver.
+    const who = self ? { forms: 'você forma', blocked: 'As suas coletas' } : { forms: 'ele forma', blocked: 'As coletas dele' };
+    const until = blockedThrough === undefined ? '' : ` ${who.blocked} estão bloqueadas até o fim da rodada ${blockedThrough}.`;
+    const expiry = temporary ? ` ${permanent ? 'O temporário' : 'Ele'} acaba no fim da rodada ${temporaryThrough}.` : '';
     plates.push(
-      <li key="mausoleu" data-placa-estado="mausoleu">
+      <li key="mausoleu" data-placa-estado="mausoleu" data-mausoleu-chegando={arriving ? '' : undefined} aria-hidden={arriving || undefined} className={arriving ? 'invisible' : undefined}>
         <MarkFigure
           kind="mausoleu"
           id={`${player.id}-mausoleu`}
           name={`Mausoléu ${mode}`}
-          does={`cada quadra permite recolher uma numérica e uma especial${expiry}${until}`}
-          icon={<MausoleumIcon className={icon} />}
+          does={`Quando ${who.forms} uma quadra, pode recolher do cemitério 1 carta numérica e 1 especial.${expiry}${until}`}
+          icon={<MausoleumIcon className={mausoleumIcon} />}
+          large
         />
       </li>,
     );
   }
   // Enquanto houver 2 K ou mais na Guarda (a regra é do motor): as numéricas da Defesa que caem curam o dono.
-  if (defenseHealActive(player, view.config)) plates.push(mark('cura', 'Cura passiva', <HealIcon className={icon} />));
+  if (defenseHealActive(player, view.config)) plates.push(mark('cura', 'Cura passiva', <HealIcon className={markIcon} />));
   if (player.resurrectionCount > 0) {
     // O número visível do selo vai no nome acessível (WCAG 2.5.3): "2 Ressurreições disponíveis".
-    plates.push(mark('res', resurrectionsText(player.resurrectionCount), <ResurrectIcon className={icon} />, player.resurrectionCount));
+    plates.push(mark('res', resurrectionsText(player.resurrectionCount), <ResurrectIcon className={markIcon} />, player.resurrectionCount));
   }
-  if (absoluteAttackArmed(player, view.config)) plates.push(mark('ataque', 'Ataque Absoluto armado', <AbsoluteAttackIcon className={icon} />));
+  if (absoluteAttackArmed(player, view.config)) plates.push(mark('ataque', 'Ataque Absoluto armado', <AbsoluteAttackIcon className={markIcon} />));
 
   // Os bônus em escala acompanham a mesa que toca, como o total e o ouro de quem lidera: a carta que ainda voa até a zona só conta no pouso
   // dela, e o escudo de ouro dos Q (a Defesa Absoluta) chega e sai com a insígnia do retrato.
@@ -206,7 +221,7 @@ function Zones({ player, name, view, self }: { player: PublicPlayer; name: strin
   // os 4 Q seguem na muralha, como antes do escudo.
   const queens = zoneLevel('Q', settled, view.config);
   const queenLevel = queens === 4 && player.absoluteDefense ? 2 : queens;
-  if (fullDefense(landed, view.config)) plates.push(mark('fortaleza', 'Fortaleza', <FortressIcon className={icon} />));
+  if (fullDefense(landed, view.config)) plates.push(mark('fortaleza', 'Fortaleza', <FortressIcon className={markIcon} />));
   const marks = plates.length > 0 ? (
     // O toque numa figura abre a dica dela e preserva a batida do palco.
     <ul role="list" aria-label={`Estado do Coringa de ${name}`} data-sem-pulo="" className="campo-estado">

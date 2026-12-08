@@ -1,5 +1,5 @@
 /** Bot que joga pela sala (spec §10.2): marca pronto, joga com um bot do simulador e aceita revanche. */
-import { playerActions } from './legal.ts';
+import { stateActions } from './legal.ts';
 import type { PlayerAction, RoomConnection } from '@coringa/protocol';
 import { BOTS, type BotName } from '../bots/index.ts';
 import { actionText } from '../play/text.ts';
@@ -54,12 +54,12 @@ export function runBot(options: RunBotOptions): Promise<void> {
     const onState = (): void => {
       const mine = (generation += 1);
       const state = connection.state;
-      if (!state || playerActions(state.view).length === 0) return;
+      if (!state || stateActions(state).length === 0) return;
       setTimer(() => {
         if (mine !== generation) return;
         const latest = connection.state;
         if (!latest) return;
-        const legal = playerActions(latest.view);
+        const legal = stateActions(latest);
         if (legal.length === 0) return;
         const action = bot(latest.view, legal, rng) as PlayerAction; // o bot escolhe da lista, que só tem jogadas de jogador
         log(`Jogou: ${actionText(action, latest.view)}`);

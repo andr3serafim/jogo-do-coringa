@@ -82,10 +82,10 @@ export async function askAction<A extends Action>(io: Io, view: PlayerView, lega
     const dimensions: Array<[string, (action: A) => string]> = [
       ['Jogada', (a) => a.type === 'FUSE_ACES' ? 'Fusão de três Ases' : a.type === 'RESURRECT_PLUS' ? 'Ressurreição S+' : actionText(a, view)],
       ['Numérica e destino', (a) => a.type === 'RESURRECT_PLUS' && a.numeric ? `${text(a.numeric.cardId)} → ${a.numeric.row === 'ATK' ? 'Ataque' : 'Defesa'}` : 'Dispensar a numérica'],
-      ['Especial', (a) => (a.type === 'FUSE_ACES' || a.type === 'RESURRECT_PLUS') && a.special ? text(a.special.cardId) : 'Dispensar a especial'],
-      ['Papel', (a) => (a.type === 'FUSE_ACES' || a.type === 'RESURRECT_PLUS') && a.special?.wildAs ? `como ${a.special.wildAs}` : 'Papel da carta'],
+      ['Especial', (a) => a.type === 'RESURRECT_PLUS' ? text(a.special.cardId) : 'Dispensar a especial'],
+      ['Papel', (a) => a.type === 'RESURRECT_PLUS' && a.special.wildAs ? `como ${a.special.wildAs}` : 'Papel da carta'],
       ['Uso da especial', (a) => {
-        const choice = (a.type === 'FUSE_ACES' || a.type === 'RESURRECT_PLUS') ? a.special : undefined;
+        const choice = a.type === 'RESURRECT_PLUS' ? a.special : undefined;
         return choice ? specialChoiceText(choice, view) : 'Dispensar a especial';
       }],
     ];

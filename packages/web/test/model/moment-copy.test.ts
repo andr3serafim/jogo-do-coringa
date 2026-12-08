@@ -51,7 +51,8 @@ describe('a placa do momento', () => {
       title: 'Bot pôs 2 K na Guarda',
       consequence: 'com 2 K depois do golpe, a Defesa dele que cai vira vida',
     });
-    expect(momentPlate(two, twoK, NAMES)?.consequence).toBe(plateLine('cura', false, twoK));
+    // A dica da marca diz o mesmo numa frase inteira; a placa do momento fica curta, como as outras consequências.
+    expect(plateLine('cura', false, twoK)).toBe('Cada carta da Defesa dele que vai para o cemitério devolve vida a ele, se ainda sobrarem 2 K na Guarda dele depois do golpe.');
     // Com 3 K, o golpe que um K absorve deixa 2, e a cura vale: a frase de antes é verdadeira.
     const threeK = scenarioAt({ self: { attackRow: [10, 9] }, opponent: { guard: ['K', 'K', 'K'], defenseRow: [3] } }).view;
     expect(defenseHealActive({ guard: threeK.opponent.guard.slice(previewAttack(threeK, 'self').breaks.defenderGuard) }, threeK.config)).toBe(true);
@@ -122,28 +123,28 @@ describe('as placas de estado no caso de borda (decisoes.md 2026-11-04 (1)): a l
   it('a Defesa Absoluta: só o Ataque Absoluto do outro fura, e o Reflect de quem a tem vem antes', () => {
     const pierced = scenarioAt({ self: { absoluteDefense: true, defenseRow: [8] }, opponent: { attackRow: [10], attackBuffs: ['J', 'J', 'J', 'J'] } }).view;
     expect(previewAttack(pierced, 'opponent').outcome).toBe('DAMAGE');
-    expect(plateLine('defesa', true, pierced)).toBe('Imune a tudo, exceto Ataque Absoluto');
+    expect(plateLine('defesa', true, pierced)).toBe('Ataques não tiram a sua vida, e Armadilha, Roubo, Sacrifício e Devastação não pegam em você. Só o Ataque Absoluto passa. Acaba depois do próximo ataque dele.');
     const mine = scenarioAt({ self: { attackRow: [10], attackBuffs: ['J', 'J', 'J', 'J'] }, opponent: { absoluteDefense: true } }).view;
     expect(previewAttack(mine, 'self').outcome).toBe('DAMAGE');
-    expect(plateLine('defesa', false, mine)).toBe('Imune a tudo, exceto Ataque Absoluto');
+    expect(plateLine('defesa', false, mine)).toBe('Ataques não tiram a vida dele, e Armadilha, Roubo, Sacrifício e Devastação não pegam nele. Só o Ataque Absoluto passa. Acaba depois do seu próximo ataque.');
     const reflected = scenarioAt({ self: { absoluteDefense: true, reflect: true }, opponent: { attackRow: [10], attackBuffs: ['J', 'J', 'J', 'J'] } }).view;
     expect(previewAttack(reflected, 'opponent').outcome).toBe('REFLECTED');
-    expect(plateLine('defesa', true, reflected)).toBe('Imune a tudo, exceto Ataque Absoluto');
+    expect(plateLine('defesa', true, reflected)).toBe('Ataques não tiram a sua vida, e Armadilha, Roubo, Sacrifício e Devastação não pegam em você. Só o Ataque Absoluto passa. Acaba depois do próximo ataque dele.');
     const calm = scenarioAt({ self: { absoluteDefense: true }, opponent: { attackRow: [10], attackBuffs: ['J'] } }).view;
     expect(previewAttack(calm, 'opponent').outcome).toBe('ABSOLUTE_DEFENSE');
-    expect(plateLine('defesa', true, calm)).toBe('Imune a tudo, exceto Ataque Absoluto');
+    expect(plateLine('defesa', true, calm)).toBe('Ataques não tiram a sua vida, e Armadilha, Roubo, Sacrifício e Devastação não pegam em você. Só o Ataque Absoluto passa. Acaba depois do próximo ataque dele.');
   });
 
   it('o Ataque Absoluto armado: contra o Reflect do alvo, os K ficam', () => {
     const mirror = scenarioAt({ self: { attackRow: [10], attackBuffs: ['J', 'J', 'J', 'J'] }, opponent: { guard: ['K'], reflect: true } }).view;
     expect(previewAttack(mirror, 'self')).toMatchObject({ outcome: 'REFLECTED', breaks: { defenderGuard: 0 } });
-    expect(plateLine('ataque', true, mirror)).toBe('o Reflect dele segura o seu golpe');
+    expect(plateLine('ataque', true, mirror)).toBe('O Reflect dele vai segurar o seu próximo ataque.');
     const theirs = scenarioAt({ self: { guard: ['K'], reflect: true }, opponent: { attackRow: [10], attackBuffs: ['J', 'J', 'J', 'J'] } }).view;
     expect(previewAttack(theirs, 'opponent').outcome).toBe('REFLECTED');
-    expect(plateLine('ataque', false, theirs)).toBe('o seu Reflect segura o golpe dele');
+    expect(plateLine('ataque', false, theirs)).toBe('O seu Reflect vai segurar o próximo ataque dele.');
     const open = scenarioAt({ self: { attackRow: [10], attackBuffs: ['J', 'J', 'J', 'J'] }, opponent: { guard: ['K', 'K'] } }).view;
     expect(previewAttack(open, 'self').breaks.defenderGuard).toBe(2);
-    expect(plateLine('ataque', true, open)).toBe('o seu próximo ataque quebra todos os K');
+    expect(plateLine('ataque', true, open)).toBe('Com 4 J, o seu próximo ataque quebra todos os K dele e passa até pela Defesa Absoluta. Depois dele, você perde 1 J.');
   });
 
   it('o Reflect: contra quem ataca sob Defesa Absoluta, segura o golpe e não devolve nada', () => {
@@ -151,12 +152,12 @@ describe('as placas de estado no caso de borda (decisoes.md 2026-11-04 (1)): a l
     const preview = previewAttack(held, 'opponent');
     expect(preview).toMatchObject({ outcome: 'REFLECTED', damage: 0, reflected: 0 });
     expect(preview.net).toBeGreaterThan(0);
-    expect(plateLine('reflect', true, held)).toBe('segura o próximo golpe dele, sem devolver');
+    expect(plateLine('reflect', true, held)).toBe('Como ele está na Defesa Absoluta, o Reflect só segura o próximo ataque dele, sem devolver.');
     const mine = scenarioAt({ self: { attackRow: [10, 9], absoluteDefense: true }, opponent: { reflect: true } }).view;
-    expect(plateLine('reflect', false, mine)).toBe('segura o seu próximo golpe, sem devolver');
+    expect(plateLine('reflect', false, mine)).toBe('Como você está na Defesa Absoluta, o Reflect dele só segura o seu próximo ataque, sem devolver.');
     const back = scenarioAt({ self: { reflect: true }, opponent: { attackRow: [10, 9] } }).view;
     expect(previewAttack(back, 'opponent').reflected).toBeGreaterThan(0);
-    expect(plateLine('reflect', true, back)).toBe('o próximo golpe volta para ele');
+    expect(plateLine('reflect', true, back)).toBe('O próximo ataque dele volta contra ele.');
   });
 });
 
@@ -168,35 +169,35 @@ describe('a placa da cura passiva no caso de borda (decisoes.md 2026-11-06 (1)):
   it('contra o Ataque Absoluto armado do outro, os K quebram todos antes da cura', () => {
     const mine = scenarioAt({ self: { guard: ['K', 'K', 'K'], defenseRow: [7] }, opponent: { attackRow: [10], attackBuffs: ['J', 'J', 'J', 'J'] } }).view;
     expect(guardLeft(mine, 'opponent')).toBe(0);
-    expect(plateLine('cura', true, mine)).toBe('o Ataque Absoluto dele quebra os K antes da cura');
+    expect(plateLine('cura', true, mine)).toBe('O Ataque Absoluto dele quebra todos os seus K antes, e esse golpe não devolve vida a você.');
     const theirs = scenarioAt({ self: { attackRow: [10], attackBuffs: ['J', 'J', 'J', 'J'] }, opponent: { guard: ['K', 'K'], defenseRow: [7] } }).view;
     expect(guardLeft(theirs, 'self')).toBe(0);
-    expect(plateLine('cura', false, theirs)).toBe('o seu Ataque Absoluto quebra os K antes da cura');
+    expect(plateLine('cura', false, theirs)).toBe('O seu Ataque Absoluto quebra todos os K dele antes, e esse golpe não devolve vida a ele.');
   });
 
   it('o Reflect de quem tem a Guarda segura o Absoluto com os K inteiros: a linha de sempre', () => {
     const mirror = scenarioAt({ self: { guard: ['K', 'K', 'K'], reflect: true }, opponent: { attackRow: [10], attackBuffs: ['J', 'J', 'J', 'J'] } }).view;
     expect(previewAttack(mirror, 'opponent').outcome).toBe('REFLECTED');
     expect(guardLeft(mirror, 'opponent')).toBe(3);
-    expect(plateLine('cura', true, mirror)).toBe('a sua Defesa que cai vira vida');
+    expect(plateLine('cura', true, mirror)).toBe('Com 2 K ou mais na sua Guarda, cada carta da sua Defesa que vai para o cemitério devolve vida a você.');
   });
 
   it('com 2 K, o golpe que um K absorve deixa 1 e não cura; com 3 K, deixa 2 e cura', () => {
     const two = scenarioAt({ self: { guard: ['K', 'K'], defenseRow: [3] }, opponent: { attackRow: [10, 9] } }).view;
     expect(previewAttack(two, 'opponent').outcome).toBe('GUARD_ABSORBS');
     expect(defenseHealActive({ guard: two.self.guard.slice(0, guardLeft(two, 'opponent')) }, two.config)).toBe(false);
-    expect(plateLine('cura', true, two)).toBe('com 2 K depois do golpe, a sua Defesa que cai vira vida');
+    expect(plateLine('cura', true, two)).toBe('Cada carta da sua Defesa que vai para o cemitério devolve vida a você, se ainda sobrarem 2 K na sua Guarda depois do golpe.');
     const theirs = scenarioAt({ self: { attackRow: [10, 9] }, opponent: { guard: ['K', 'K'], defenseRow: [3] } }).view;
-    expect(plateLine('cura', false, theirs)).toBe('com 2 K depois do golpe, a Defesa dele que cai vira vida');
+    expect(plateLine('cura', false, theirs)).toBe('Cada carta da Defesa dele que vai para o cemitério devolve vida a ele, se ainda sobrarem 2 K na Guarda dele depois do golpe.');
     const three = scenarioAt({ self: { guard: ['K', 'K', 'K'], defenseRow: [3] }, opponent: { attackRow: [10, 9] } }).view;
     expect(defenseHealActive({ guard: three.self.guard.slice(0, guardLeft(three, 'opponent')) }, three.config)).toBe(true);
-    expect(plateLine('cura', true, three)).toBe('a sua Defesa que cai vira vida');
+    expect(plateLine('cura', true, three)).toBe('Com 2 K ou mais na sua Guarda, cada carta da sua Defesa que vai para o cemitério devolve vida a você.');
   });
 
   it('o mínimo da cura é do motor (`config.defenseHealGuard`), não da interface', () => {
     const { view } = scenarioAt({ self: { guard: ['K', 'K', 'K'] } });
     expect(plateLine('cura', true, { ...view, config: { ...view.config, defenseHealGuard: 3 } })).toBe(
-      'com 3 K depois do golpe, a sua Defesa que cai vira vida',
+      'Cada carta da sua Defesa que vai para o cemitério devolve vida a você, se ainda sobrarem 3 K na sua Guarda depois do golpe.',
     );
   });
 });

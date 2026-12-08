@@ -14,14 +14,16 @@ import { actionText, cardText, eventText, namesFor } from '../src/play/text.ts';
 const names = namesFor(P1, 'Bot');
 
 describe('textos em pt-BR', () => {
-  it('o terminal afunila as escolhas de fusão antes de listar todas as combinações', async () => {
+  it('o terminal afunila as escolhas da Ressurreição S+ antes de listar todas as combinações', async () => {
     const s = setup({
-      config: { resurrectSameTurn: true }, p1: { hand: ['A', 'A', 'A'] },
+      config: { resurrectSameTurn: true },
       p2: { attack: [2, 3, 4, 5, 6, 7, 8], defense: [2, 3, 4, 5, 6, 7, 8], attackBuffs: ['J', 'J'], guard: 2 },
-      graveyard: ['W', 'W', 'A', 'J', 'Q', 'K'],
+      graveyard: ['W', 'W', 'A', 'J', 'Q', 'K', 9, 10],
     });
+    s.mausoleum = { permanentOwner: P1 };
+    s.players[0].resurrections = [{ row: 'ATK', value: 7, formedAtRound: s.round }];
     const view = viewFor(s, P1);
-    const choices = legalActions(view).filter((action) => action.type === 'FUSE_ACES');
+    const choices = legalActions(view).filter((action) => action.type === 'RESURRECT_PLUS');
     expect(choices.length).toBeGreaterThan(100);
     const io = scriptedIo(() => '1');
     const chosen = await askAction(io, view, choices, names);
@@ -32,8 +34,11 @@ describe('textos em pt-BR', () => {
     const state = setup({
       config: { resurrectSameTurn: true }, p1: { hand: ['A', 'A', 'W'] }, p2: { attack: [7], attackBuffs: ['J'] },
     });
-    const view = viewFor(state, P1);
-    const choices = legalActions(view).filter((action) => action.type === 'FUSE_ACES' && action.special?.cardId === state.players[0].hand[2].id);
+    const wild = state.players[0].hand[2].id;
+    const fused = applyAction(state, P1, legalActions(viewFor(state, P1)).find((action) => action.type === 'FUSE_ACES')!);
+    if (!fused.ok) throw new Error(fused.error.message);
+    const view = viewFor(fused.state, P1);
+    const choices = legalActions(view).filter((action) => action.type === 'RESURRECT_PLUS' && action.special.cardId === wild);
     expect(choices.length).toBeGreaterThanOrEqual(4);
     const texts = choices.map((action) => actionText(action, view));
     expect(new Set(texts).size).toBe(texts.length);
@@ -44,29 +49,33 @@ describe('textos em pt-BR', () => {
     view.opponent.defenseRow[0].suit = view.opponent.attackRow[0].suit;
     const aces = view.self.hand.map((card) => card.id) as [string, string, string];
     const descriptions = [view.opponent.attackRow[0].id, view.opponent.defenseRow[0].id].map((targetId) => actionText({
-      type: 'FUSE_ACES', aceIds: aces,
+      type: 'RESURRECT_PLUS',
       special: { cardId: aces[0], aceAction: { type: 'STEAL', targetId, row: 'ATK' } },
     }, view));
     expect(descriptions[0]).not.toBe(descriptions[1]);
   });
   it('a mesa do terminal mostra posse e trava e oferece dispensar na regra nova', () => {
     const s = setup({ config: { resurrectSameTurn: true }, phase: { kind: 'RESURRECTION', player: P1, next: null } });
-    s.mausoleum = { permanentOwner: P1, temporary: null };
-    s.graveyardBlockedThroughRound = 6;
+    s.mausoleum = { permanentOwner: P1 };
+    s.players[1].temporaryMausoleumThroughRound = 3;
+    s.players[0].collectionBlockedThroughRound = 6;
     const text = renderBoard(viewFor(s, P1), names);
     expect(text).toMatch(/Mausoléu permanente/);
-    expect(text).toMatch(/bloqueado até o fim da rodada 6/);
+    expect(text).toMatch(/Mausoléu temporário/);
+    expect(text).toMatch(/bloqueada até o fim da rodada 6/);
     expect(text).toMatch(/dispensar/);
   });
   it('descreve a fusão, a coleta especial e os eventos de posse no terminal', () => {
     const state = setup({ config: { resurrectSameTurn: true }, p1: { hand: ['A', 'A', 'A'] }, graveyard: ['Q'] });
     const view = viewFor(state, P1);
-    const action = legalActions(view).find((candidate) => candidate.type === 'FUSE_ACES' && candidate.special?.cardId === state.graveyard[0].id)!;
+    const action = legalActions(view).find((candidate) => candidate.type === 'FUSE_ACES')!;
     expect(actionText(action, view)).toMatch(/Mausoléu/);
-    const result = applyAction(state, P1, action);
+    const fused = applyAction(state, P1, action);
+    if (!fused.ok) throw new Error(fused.error.message);
+    const result = applyAction(fused.state, P1, { type: 'RESURRECT_PLUS', special: { cardId: state.graveyard[0].id } });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    const texts = result.events.filter((event) => event.type === 'MausoleumActivated' || event.type === 'SpecialResurrected').map((event) => eventText(event, names));
+    const texts = [...fused.events, ...result.events].filter((event) => event.type === 'MausoleumActivated' || event.type === 'SpecialResurrected').map((event) => eventText(event, names));
     expect(texts).toHaveLength(2);
     expect(texts.every((text) => typeof text === 'string' && text.length > 0)).toBe(true);
   });

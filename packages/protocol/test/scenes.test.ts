@@ -21,19 +21,19 @@ const face = (id: string, kind: 'J' | 'Q' | 'K' = 'J'): SpecialCard => ({ id, ki
 const buff = (player: 'p1' | 'p2', id = 'j1'): GameEvent => ({ type: 'BuffPlayed', player, card: face(id), as: 'J' });
 
 describe('folga da ativação do Mausoléu', () => {
-  it('inclui os eventos reais do equipamento da Q recolhida pela fusão', () => {
+  it('a fusão e a Q recolhida depois têm folgas próprias, com os eventos reais', () => {
     const state = setup({
       config: { resurrectSameTurn: true },
       p1: { hand: ['A', 'A', 'A'], defenseBuffs: ['Q', 'Q', 'Q'] },
       graveyard: ['Q'],
     });
-    const action = legalActions(viewFor(state, P1)).find((candidate) => candidate.type === 'FUSE_ACES' && candidate.special?.cardId === state.graveyard[0].id)!;
-    const result = applyAction(state, P1, action);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(stepAllowanceMs(result.events, null)).toBe(10_460);
-    expect(stepAllowanceMs(result.events, 'p2')).toBe(10_460);
-    expect(stepAllowanceMs(result.events, P1)).toBe(8_860);
+    const fused = applyAction(state, P1, legalActions(viewFor(state, P1)).find((candidate) => candidate.type === 'FUSE_ACES')!);
+    if (!fused.ok) throw new Error(fused.error.message);
+    expect([null, 'p2', P1].map((viewer) => stepAllowanceMs(fused.events, viewer))).toEqual([4_060, 4_060, 4_060]);
+    const collected = applyAction(fused.state, P1, { type: 'RESURRECT_PLUS', special: { cardId: state.graveyard[0].id } });
+    if (!collected.ok) throw new Error(collected.error.message);
+    expect(collected.events.map((event) => event.type)).toEqual(['SpecialResurrected', 'BuffPlayed', 'AbsoluteDefenseStarted']);
+    expect([null, 'p2', P1].map((viewer) => stepAllowanceMs(collected.events, viewer))).toEqual([6_400, 6_400, 4_800]);
   });
   it('protege a fusão completa e a Defesa Absoluta da quarta Q recolhida', () => {
     const activation = { type: 'MausoleumActivated', source: 'FUSION' } as GameEvent;

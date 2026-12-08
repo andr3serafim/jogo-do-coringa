@@ -147,7 +147,7 @@ export function without(bot: Bot, types: Action['type'][]): Bot {
   return (view, legal, rng) => {
     const kept = legal.filter((a) => {
       if (types.includes(a.type)) return false;
-      const immediate = a.type === 'FUSE_ACES' || a.type === 'RESURRECT_PLUS' ? a.special?.aceAction : undefined;
+      const immediate = a.type === 'RESURRECT_PLUS' ? a.special.aceAction : undefined;
       return immediate === undefined || !types.includes(immediate.type);
     });
     return bot(view, kept.length > 0 ? kept : legal, rng);

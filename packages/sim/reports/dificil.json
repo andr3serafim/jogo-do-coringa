@@ -48,110 +48,46 @@
       "easyBlunder": 0.7,
       "hardVsGreedy": {
         "games": 200,
-        "rate": 0.605,
-        "se": 0.03456696399743547,
-        "wins": 121,
-        "losses": 79,
+        "rate": 0.61,
+        "se": 0.03448912872196107,
+        "wins": 122,
+        "losses": 78,
         "unfinished": 0,
         "withInitiative": {
           "games": 100,
-          "rate": 0.7
+          "rate": 0.68
         },
         "withoutInitiative": {
           "games": 100,
-          "rate": 0.51
+          "rate": 0.54
         }
       },
       "greedyVsEasy": {
         "games": 200,
-        "rate": 0.73,
-        "se": 0.03139267430468452,
-        "wins": 146,
-        "losses": 54,
+        "rate": 0.72,
+        "se": 0.03174901573277509,
+        "wins": 144,
+        "losses": 56,
         "unfinished": 0,
         "withInitiative": {
           "games": 100,
-          "rate": 0.78
+          "rate": 0.74
         },
         "withoutInitiative": {
-          "games": 100,
-          "rate": 0.68
-        }
-      },
-      "timing": {
-        "decisions": 8977,
-        "p50Ms": 105.7271999999939,
-        "p95Ms": 308.8173999999999,
-        "maxMs": 989.8763000000035,
-        "searching": {
-          "decisions": 6847,
-          "p50Ms": 124.60670000000391,
-          "p95Ms": 354.03719999999157,
-          "maxMs": 989.8763000000035
-        }
-      },
-      "passes": {
-        "hardVsGreedy": true,
-        "greedyVsEasy": true,
-        "p95": false
-      },
-      "approved": false,
-      "seconds": 1022.7464375999999
-    },
-    {
-      "label": "Medição isolada sem check ou Playwright concorrendo por CPU; regras e parâmetros do bot preservados",
-      "notes": [],
-      "hard": {
-        "rolloutsPerCandidate": 8,
-        "maxCandidates": 4,
-        "horizon": {
-          "EQUIP": 2,
-          "ATTACK_MAIN": 3
-        }
-      },
-      "easyBlunder": 0.7,
-      "hardVsGreedy": {
-        "games": 200,
-        "rate": 0.605,
-        "se": 0.03456696399743547,
-        "wins": 121,
-        "losses": 79,
-        "unfinished": 0,
-        "withInitiative": {
           "games": 100,
           "rate": 0.7
-        },
-        "withoutInitiative": {
-          "games": 100,
-          "rate": 0.51
-        }
-      },
-      "greedyVsEasy": {
-        "games": 200,
-        "rate": 0.73,
-        "se": 0.03139267430468452,
-        "wins": 146,
-        "losses": 54,
-        "unfinished": 0,
-        "withInitiative": {
-          "games": 100,
-          "rate": 0.78
-        },
-        "withoutInitiative": {
-          "games": 100,
-          "rate": 0.68
         }
       },
       "timing": {
-        "decisions": 8977,
-        "p50Ms": 88.86960000003455,
-        "p95Ms": 156.28370000002906,
-        "maxMs": 246.2905000000028,
+        "decisions": 8877,
+        "p50Ms": 115.87320000003092,
+        "p95Ms": 216.81629999994766,
+        "maxMs": 382.74239999998827,
         "searching": {
-          "decisions": 6847,
-          "p50Ms": 101.58860000000277,
-          "p95Ms": 160.8408000000054,
-          "maxMs": 246.2905000000028
+          "decisions": 6770,
+          "p50Ms": 134.22729999996955,
+          "p95Ms": 224.41439999997965,
+          "maxMs": 382.74239999998827
         }
       },
       "passes": {
@@ -160,7 +96,7 @@
         "p95": true
       },
       "approved": true,
-      "seconds": 703.6294569999999
+      "seconds": 936.0500832
     }
   ]
 }

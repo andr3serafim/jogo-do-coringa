@@ -21,6 +21,8 @@ import { NovoChip } from './NovoChip.tsx';
 import type { ClockLive } from './useClock.ts';
 import { MausoleumArt } from './MausoleumArt.tsx';
 import { useAnim } from '../anim/context.ts';
+import { BlockedSeal, useBlockedTip } from '../tip/useBlockedTip.tsx';
+import { pileFor } from '../../model/pile.ts';
 
 export interface CenterBandProps {
   view: PlayerView;
@@ -39,13 +41,10 @@ export interface CenterBandProps {
 }
 
 export function CenterBand({ view, names, face, live, training, replay, tutorial, onOpenGraveyard }: CenterBandProps) {
-  const { mausoleumBefore } = useAnim();
-  const through = (mausoleumBefore ?? view).graveyardBlockedThroughRound;
-  const blockedThrough = through !== undefined && view.round <= through ? through : undefined;
   const note = face?.expired
     ? TIMES_UP_TEXT
-    : // O turno de quem espera fica congelado durante a janela de reação do outro.
-      face && face.pausedTurnSeconds !== null && !face.mine
+    : // O turno de quem espera fica congelado durante a janela de reação do outro; na coleta da fusão, o Ataque congelado é o do dono da janela.
+      face && face.pausedTurnSeconds !== null && face.mine === (view.phase.kind === 'RESURRECTION' && view.phase.source === 'FUSION')
       ? pausedTurnText(face.pausedTurnSeconds)
       : null;
   // As laterais são estreitas no celular: uma palavra comprida (um apelido) quebra em vez de invadir o centro.
@@ -74,12 +73,7 @@ export function CenterBand({ view, names, face, live, training, replay, tutorial
           pilha leem estas duas variáveis): no PC a faixa fica compacta, ~72 px, porque uma mais alta fazia os campos rolarem em 1440 × 900. */}
       <div className="grid grid-cols-[auto_auto] items-end gap-x-2.5 [--mini-h:36px] [--mini-w:26px] pc:gap-x-5 pc:[--mini-h:44px] pc:[--mini-w:31px]">
         <Deck count={view.deckCount} />
-        <Graveyard view={view} blockedThrough={blockedThrough} onOpen={onOpenGraveyard} />
-        {view.config.resurrectSameTurn || blockedThrough !== undefined ? (
-          <div className="col-span-2 min-h-3.5 pt-0.5 text-center font-texto text-[10px] font-bold leading-tight text-papel" aria-hidden={onOpenGraveyard ? true : undefined}>
-            {blockedThrough !== undefined ? `Bloqueado até o fim da rodada ${blockedThrough}` : null}
-          </div>
-        ) : null}
+        <Graveyard view={view} onOpen={onOpenGraveyard} />
       </div>
 
       {/* A coluna da direita existe sempre, para o centro ficar no centro. Na mesa do replay ela diz "Revendo a partida"; no treino e no
@@ -129,13 +123,19 @@ function Cracks() {
   );
 }
 
-function Graveyard({ view, onOpen, blockedThrough }: { view: PlayerView; onOpen: (() => void) | undefined; blockedThrough?: number }) {
+function Graveyard({ view, onOpen }: { view: PlayerView; onOpen: (() => void) | undefined }) {
   const { marked, onSeen } = useTableUi();
-  const { mausoleum: pose, mausoleumBefore } = useAnim();
+  const { mausoleum: scenePose, mausoleumBefore, mausoleumPile } = useAnim();
+  // A cena só mexe na pilha de quem ganha (a evolução) ou perde o Mausoléu (a fachada esmaece); para os outros, ela chega ao campo do dono.
+  const pose = mausoleumPile === 'gain' ? scenePose : null;
+  const leaving = mausoleumPile === 'lose' && (scenePose === 'emerging' || scenePose === 'revealing');
   const { graveyard } = view;
-  const shown = (mausoleumBefore ?? view).mausoleum;
-  const mausoleum = pose !== 'charging' && Boolean(shown?.permanentOwner || shown?.temporary);
+  // Durante a carga a pilha segue a mesa de antes; a trava é sempre a de agora (a coleta da fusão não a muda).
+  const mausoleum = pose !== 'charging' && pileFor(mausoleumBefore ?? view).mausoleum;
+  const { blockedThrough } = pileFor(view);
   const blocked = blockedThrough !== undefined;
+  const reason = blocked ? `A coleta está bloqueada até o fim da rodada ${blockedThrough}.` : null;
+  const { anchorRef, open, handlers, tip } = useBlockedTip<HTMLButtonElement>(onOpen ? reason : null);
   const count = graveyard.length;
   const top = graveyard.at(-1) ?? null;
   const news = graveyard.filter((card) => marked.has(card.id));
@@ -166,8 +166,8 @@ function Graveyard({ view, onOpen, blockedThrough }: { view: PlayerView; onOpen:
       {/* Entre itens de flex o espaço some (o layout não muda), mas separa as palavras do texto visível: "Cemitério vazio", e não "Cemitériovazio". */}{' '}
       {/* A conta e o "novo" na mesma linha: a lápide não cresce quando o selo aparece. */}
       <span className="flex items-center gap-1.5">
-        {top || mausoleum ? (
-          <span data-numero className="mausoleu-contagem font-texto text-[15px] font-bold leading-tight tabular-nums pc:text-xl">
+        {mausoleum ? null : top ? (
+          <span data-numero className="font-texto text-[15px] font-bold leading-tight tabular-nums pc:text-xl">
             {count}
           </span>
         ) : (
@@ -187,16 +187,19 @@ function Graveyard({ view, onOpen, blockedThrough }: { view: PlayerView; onOpen:
   // mesa, e os voos e as cenas procuram as cartas por ele).
   const art = (
     <>
-      {pose === 'charging' || pose === 'emerging' ? <span className="lapide mausoleu-pedra" aria-hidden="true"><Cracks /></span> : null}
+      {pose === 'charging' ? <span className="lapide mausoleu-pedra" aria-hidden="true"><Cracks /></span> : null}
+      {pose === 'charging' ? <span className="lapide mausoleu-silhueta-lapide" aria-hidden="true" /> : null}
       {mausoleum ? <MausoleumArt /> : <Cracks />}
+      {pose === 'charging' || pose === 'emerging' || pose === 'revealing' ? <MausoleumArt silhouette /> : null}
+      {leaving ? <MausoleumArt leaving /> : null}
       {!mausoleum && count >= 2 ? <span aria-hidden="true" data-segunda className="lapide-segunda" /> : null}
     </>
   );
   const box = 'lapide relative flex min-h-11 items-end gap-1.5 px-2 pb-1 pt-2.5 pc:gap-2.5 pc:px-3 pc:pb-1 pc:pt-1.5';
-  const styles = { 'data-mausoleu': mausoleum ? '' : undefined, 'data-mausoleu-cena': pose ?? undefined, 'data-mausoleu-regra': view.config.resurrectSameTurn ? '' : undefined, 'data-coleta-bloqueada': blocked ? '' : undefined };
+  const styles = { 'data-mausoleu': mausoleum ? '' : undefined, 'data-mausoleu-cena': pose ?? (leaving ? 'perde' : undefined), 'data-mausoleu-regra': view.config.resurrectSameTurn ? '' : undefined, 'data-coleta-bloqueada': blocked ? '' : undefined };
   if (onOpen) {
-    // O botão cobre a caixa inteira (`after:inset-0`): o alvo de toque e o clique na carta são os mesmos de antes. O foco aparece na
-    // caixa, e não só em volta do texto.
+    // Na lápide, o ::after estende o rótulo sobre a caixa. No Mausoléu, o botão inteiro ocupa a caixa e ancora o balão.
+    const buttonPosition = mausoleum ? 'absolute inset-0 flex items-center px-2 pc:px-3' : 'self-center after:absolute after:inset-0';
     return (
       <div
         data-cemiterio=""
@@ -207,17 +210,24 @@ function Graveyard({ view, onOpen, blockedThrough }: { view: PlayerView; onOpen:
       >
         {card}
         <button
+          ref={anchorRef}
           type="button"
           aria-label={name}
-          className="self-center bg-transparent p-0 text-left text-papel after:absolute after:inset-0 focus-visible:shadow-none focus-visible:outline-none"
+          aria-disabled={blocked || undefined}
+          aria-expanded={blocked ? open : undefined}
+          data-barrado={blocked ? '' : undefined}
+          className={`${buttonPosition} bg-transparent p-0 text-left text-papel focus-visible:shadow-none focus-visible:outline-none`}
           onClick={onOpen}
           onPointerEnter={seen}
           onPointerDown={seen}
           onFocus={seen}
+          {...handlers}
         >
           {label}
+          {tip}
         </button>
         {art}
+        {blocked ? <BlockedSeal /> : null}
       </div>
     );
   }
@@ -225,7 +235,9 @@ function Graveyard({ view, onOpen, blockedThrough }: { view: PlayerView; onOpen:
     <div data-cemiterio="" data-lapide="" {...styles} data-soltar={DROP.graveyard} className={box} onPointerEnter={seen} onPointerDown={seen}>
       {card}
       <span className="self-center">{label}</span>
+      {mausoleum || blocked ? <span className="sr-only">{name}</span> : null}
       {art}
+      {blocked ? <BlockedSeal /> : null}
     </div>
   );
 }

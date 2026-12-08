@@ -1,5 +1,5 @@
 import type { GameEvent, GameResult, GameState, PlayerId, Replay, ReplayStep } from '@coringa/engine';
-import type { AckMessage, Look, Outcome, OutcomeCause, RoomStatus, Score, ServerMessage } from '@coringa/protocol';
+import type { AckMessage, Look, Outcome, OutcomeCause, PlayerAction, RoomStatus, Score, ServerMessage } from '@coringa/protocol';
 
 export type SeatId = 'p1' | 'p2';
 
@@ -50,8 +50,8 @@ export interface GameRecord {
   clockRunsFrom?: number | null;
   /** Tempo de turno que sobrou quando K ou Reflect abriram a janela de reação no meio do turno (turno pausado durante a janela). */
   pausedTurnMs: number | null;
-  /** PASS guardado durante a janela de reação mínima; `auto` marca o passe automático, que não zera os estouros. */
-  heldPass: { epoch: number; id: string; auto?: true } | null;
+  /** PASS sob piso de reação, ou decisão pós-fusão sob animação; `auto` não zera os estouros. */
+  heldPass: { epoch: number; id: string; auto?: true; action?: Extract<PlayerAction, { type: 'RESURRECT_PLUS' }> } | null;
   /**
    * Depois de um Ás do respondente na janela, o PASS dele fica guardado até aqui: o momento do Ás que o atacante vê, até o fim do impacto
    * (bloco A dos pontos do playtest, `decisoes.md` 2026-11-03 (5), A9a). Opcional: o registro de antes do campo vale `null`.

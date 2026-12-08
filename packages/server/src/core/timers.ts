@@ -30,8 +30,9 @@ export const TIMERS = {
  * 11: o Roubo S+ (`superSteal`): salas abertas no deploy são encerradas.
  * 12: a Fortaleza passa a perder a frente com a fileira cheia. Salas abertas no deploy são encerradas.
  * 13: prazo e bloqueio da Ressurreição, posses temporária e permanente do Mausoléu e coleta especial imediata.
+ * 14: a fusão direta abre janela posterior exclusiva de especial, com retorno ao turno pausado.
  */
-export const STATE_SCHEMA = 13;
+export const STATE_SCHEMA = 14;
 
 /** Limites por sala (spec §4, §8). */
 export const ROOM_LIMITS = {

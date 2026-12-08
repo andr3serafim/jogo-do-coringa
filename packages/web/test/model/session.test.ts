@@ -876,3 +876,38 @@ describe('a primeira cura passiva da partida (bloco A do playtest, ponto 9)', ()
     expect(session.snapshot().firstHealSeq).toBeNull();
   });
 });
+
+describe('Session: a escolha retida da fusão (choiceHeld)', () => {
+  const fusion = viewAt({ config: { resurrectSameTurn: true }, graveyard: [{ id: 'j-da-pilha', kind: 'J', suit: 'copas' }], phase: { kind: 'RESURRECTION', source: 'FUSION', player: 'p1', next: null } });
+  const attack = viewAt({ config: { resurrectSameTurn: true } });
+
+  it('o ack com held na janela da fusão trava as jogadas, e o Ataque de volta na mesma época as solta', async () => {
+    const { connection, session } = setup();
+    connection.emitState(stateMessage(fusion, { seq: 4, epoch: 7 }));
+    connection.acks.push({ ok: true, held: true });
+    await session.play({ type: 'PASS' });
+    expect(session.snapshot().choiceHeld).toBe(true);
+    await session.play({ type: 'PASS' });
+    expect(connection.sent).toHaveLength(1);
+    connection.emitState(stateMessage(attack, { seq: 5, epoch: 7 }));
+    expect(session.snapshot().choiceHeld).toBe(false);
+    await session.play({ type: 'END_TURN' });
+    expect(connection.sent).toHaveLength(2);
+  });
+
+  it('o held da reação (passe guardado) não trava as jogadas seguintes', async () => {
+    const { connection, session } = setup();
+    connection.emitState(stateMessage(attack, { seq: 4 }));
+    connection.acks.push({ ok: true, held: true });
+    await session.play({ type: 'PASS' });
+    expect(session.snapshot().choiceHeld).toBe(false);
+  });
+
+  it('a reconexão com fusionChoiceReceived chega travada, e só dentro da janela', () => {
+    const { connection, session } = setup();
+    connection.emitState(stateMessage(fusion, { seq: 4, resync: true, fusionChoiceReceived: true }));
+    expect(session.snapshot().choiceHeld).toBe(true);
+    connection.emitState(stateMessage(attack, { seq: 5, resync: true, fusionChoiceReceived: true }));
+    expect(session.snapshot().choiceHeld).toBe(false);
+  });
+});

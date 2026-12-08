@@ -1,4 +1,4 @@
-import type { Action, PlayerView, ReactionTrigger, SpecialCard } from '@coringa/engine';
+import { specialResurrectionChoices, type Action, type PlayerView, type ReactionTrigger, type SpecialCard } from '@coringa/engine';
 import type { Rng } from '../rng.ts';
 import {
   attackBase,
@@ -123,7 +123,7 @@ function bestMausoleum(view: PlayerView, legal: Action[], rng: Rng): Action | nu
   const cards = new Map([...view.graveyard, ...view.self.hand].map((card) => [card.id, card]));
   const numericGains = new Map<string, number>();
   const specialGains = new Map<string, number>();
-  type Choice = NonNullable<(typeof options)[number]['special']>;
+  type Choice = Extract<Action, { type: 'RESURRECT_PLUS' }>['special'];
   const specialGain = (choice: Choice): number => {
     const key = JSON.stringify(choice);
     const cached = specialGains.get(key);
@@ -142,8 +142,13 @@ function bestMausoleum(view: PlayerView, legal: Action[], rng: Rng): Action | nu
     return gain;
   };
   const score = (action: (typeof options)[number]): number => {
-    let gain = action.type === 'FUSE_ACES' ? (view.mausoleum?.permanentOwner === view.me ? -30 : 60) : 0;
-    if (action.special) gain += specialGain(action.special);
+    if (action.type === 'FUSE_ACES') {
+      // A especial vem na janela depois da fusão: vale a melhor que a pilha terá, inclusive um dos Ases gastos.
+      const aces = action.aceIds.flatMap((id) => cards.get(id) ?? []);
+      const later = specialResurrectionChoices([...view.graveyard, ...aces], view.opponent).map(specialGain);
+      return (view.mausoleum?.permanentOwner === view.me ? -30 : 60) + Math.max(0, ...later);
+    }
+    let gain = specialGain(action.special);
     if (action.type === 'RESURRECT_PLUS' && action.numeric) {
       const key = action.numeric.cardId + action.numeric.row;
       let numericGain = numericGains.get(key);

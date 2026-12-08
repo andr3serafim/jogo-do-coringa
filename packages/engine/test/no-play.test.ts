@@ -55,6 +55,15 @@ describe('noPlayReason: por que a carta da mão não tem jogada (B2)', () => {
     expect(reason({ phase: over, p1: hand }, 'K')).toBe('GAME_OVER');
   });
 
+  it('a coleta posterior à fusão explica a janela especial, sem dizer que é rodada de Equipar', () => {
+    const before = setup({ config: { resurrectSameTurn: true }, p1: { hand: ['A', 'A', 'A', 'J'] } });
+    const aceIds = player(before, P1).hand.filter((card) => card.kind === 'A').map((card) => card.id) as [string, string, string];
+    const after = act(before, P1, { type: 'FUSE_ACES', aceIds }).state;
+    expect(after.roundKind).toBe('ATTACK');
+    expect(reasonOf(after, P1, 'J')).toBe('FUSION_COLLECTION');
+    expect(reason({ round: 2, roundKind: 'EQUIP', phase: { kind: 'RESURRECTION', player: P1, next: null }, p1: { hand: ['J'] } }, 'J')).toBe('EQUIP_ROUND');
+  });
+
   it('a vez do oponente: o turno dele e a janela de reação dele', () => {
     expect(reason({ phase: { kind: 'ATTACK_MAIN', player: P2 }, p1: { hand: ['K'] } }, 'K')).toBe('OPPONENT_TURN');
     const s = setup({ p1: { attack: [5], guard: 1 }, p2: { hand: ['A'] } });
