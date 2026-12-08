@@ -30,14 +30,14 @@ describe('Defender (regras 16)', () => {
   });
 
   it('sem a chave, a escolha de hoje: atacar primeiro ou em segundo', () => {
-    expect(legalActions(viewFor(choosing({}, {}, {}), P1))).toEqual([
+    expect(legalActions(viewFor(choosing({}, {}, { defendChoice: false }), P1))).toEqual([
       { type: 'CHOOSE_ORDER', first: true },
       { type: 'CHOOSE_ORDER', first: false },
     ]);
   });
 
   it('recusas: sem a chave, de quem não tem a iniciativa, e o atacar em segundo com a chave', () => {
-    expect(actErr(choosing({}, {}, {}), P1, DEFEND)).toBe('INVALID_ACTION');
+    expect(actErr(choosing({}, {}, { defendChoice: false }), P1, DEFEND)).toBe('INVALID_ACTION');
     expect(actErr(choosing(), P2, DEFEND)).toBe('NOT_YOUR_TURN');
     expect(actErr(choosing(), P1, { type: 'CHOOSE_ORDER', first: false })).toBe('INVALID_ACTION');
   });
@@ -98,6 +98,25 @@ describe('Defender (regras 16)', () => {
     });
     expect(types(r.events)).not.toContain('ReactionWindowOpened');
     expect(r.events.some((e) => e.type === 'RowDevastated' && e.player === P1)).toBe(true);
+    expect(r.state.phase).toEqual({ kind: 'ATTACK_MAIN', player: P2 });
+  });
+
+  it('o K que o oponente coleta pela fusão entra sem janela e devolve o turno dele uma vez só', () => {
+    const s = setup({
+      config: { ...ON, resurrectSameTurn: true },
+      p2: { hand: ['A', 'A', 'A'], attack: [5] },
+      graveyard: ['K'],
+      phase: { kind: 'ORDER_CHOICE', player: P1 },
+      initiative: P1,
+    });
+    const fused = act(act(s, P1, DEFEND).state, P2, {
+      type: 'FUSE_ACES',
+      aceIds: player(s, P2).hand.map((c) => c.id) as [string, string, string],
+    }).state;
+    const k = fused.graveyard.find((card) => card.kind === 'K')!;
+    const r = act(fused, P2, { type: 'RESURRECT_PLUS', special: { cardId: k.id } });
+    expect(types(r.events)).not.toContain('ReactionWindowOpened');
+    expect(player(r.state, P2).guard.map((c) => c.id)).toEqual([k.id]);
     expect(r.state.phase).toEqual({ kind: 'ATTACK_MAIN', player: P2 });
   });
 

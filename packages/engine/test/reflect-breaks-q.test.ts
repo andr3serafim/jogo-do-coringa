@@ -110,7 +110,7 @@ describe('o Reflect quebra os Q (regras 16)', () => {
   });
 
   it('sem a chave, a regra 7: todos os K quebram e as Q ficam', () => {
-    const r = reflected(example(2), {});
+    const r = reflected(example(2), { reflectBreaksDefenseBuffs: false });
     expect(r.events).toContainEqual({ type: 'ReflectTriggered', owner: P1, attacker: P2, damage: 16 });
     expect(player(r.state, P2).guard).toHaveLength(0);
     expect(player(r.state, P2).defenseBuffs).toHaveLength(2);
