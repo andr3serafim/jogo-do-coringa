@@ -184,9 +184,10 @@ export function eventText(e: GameEvent, names: Names): string | null {
     case 'ReflectTriggered':
       return `O Reflect ${de(e.owner)} devolveu ${e.damage} de dano`;
     case 'HandLimitPenalty':
-      return e.penalty === 'FEWER'
-        ? `${who(e.player)} comprou ${e.fewer} carta${e.fewer === 1 ? '' : 's'} a menos (limite de especiais na mão)`
-        : `${e.penalty === 'BURN' ? 'Passou do limite de especiais' : 'Descarte do limite de especiais'}: ${cardsText(e.cards)} ${de(e.player)} ao cemitério`;
+      // A compra reduzida (regra 15) sai como FEWER: cada especial na mão é uma carta a menos.
+      if (e.penalty === 'FEWER') return `${who(e.player)} comprou ${e.fewer} carta${e.fewer === 1 ? '' : 's'} a menos (especiais na mão)`;
+      if (e.penalty === 'RETURN') return `Passou do limite de especiais: ${cardsText(e.cards)} ${de(e.player)} ${e.cards.length === 1 ? 'voltou' : 'voltaram'} ao monte, embaralhado`;
+      return `${e.penalty === 'BURN' ? 'Passou do limite de especiais' : 'Descarte do limite de especiais'}: ${cardsText(e.cards)} ${de(e.player)} ao cemitério`;
     case 'InitiativeCapPenalty': {
       // A mesma frase na faixa e no histórico da web (spec 2026-12-01-limite-iniciativa §"Como a mesa mostra").
       const cards = e.cards.map(cardText);

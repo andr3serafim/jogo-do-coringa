@@ -422,12 +422,13 @@ describe('mesa: as figuras no lugar do texto (decisoes.md 2026-11-01 (1))', () =
 
   it('o título de cada zona do campo tem figura: Guarda, buffs de Ataque e de Defesa, Reflect', () => {
     mount({ ...DRAFT, opponent: { ...DRAFT.opponent, reflect: true } });
-    expect(arts(screen.getByRole('region', { name: 'Seu campo' }), '.zona-titulo')).toEqual(['guarda', 'buff-ataque', 'buff-defesa']);
+    // A ordem espelha as fileiras (2026-12-08): o Bônus de ataque junto do centro, a Guarda (e o Reflect) na ponta de fora.
+    expect(arts(screen.getByRole('region', { name: 'Seu campo' }), '.zona-titulo')).toEqual(['buff-ataque', 'buff-defesa', 'guarda']);
     expect(arts(screen.getByRole('region', { name: 'Campo de Duda' }), '.zona-titulo')).toEqual([
-      'guarda',
-      'buff-ataque',
-      'buff-defesa',
       'reflect',
+      'guarda',
+      'buff-defesa',
+      'buff-ataque',
     ]);
   });
 });

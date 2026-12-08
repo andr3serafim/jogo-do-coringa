@@ -47,10 +47,11 @@ export function OrderPanel({ view, names, choosing, disabled, notice, onChoose, 
         </p>
       </div>
       {/* No PC, o texto centrado na coluna do meio e os botões na dos botões (decisoes.md 2026-11-27 (2)); o aviso fica sob o texto. */}
-      <div data-botoes-principais className="flex flex-wrap gap-2 pc:col-start-2 pc:row-start-1 pc:justify-center pc:justify-self-center">
+      <div data-botoes-principais className="botoes-linha pc:col-start-2 pc:row-start-1 pc:justify-self-center">
         {/* Só a figura (decisoes.md 2026-11-28 (5)): a espada, atacar primeiro (a pré-selecionada, em ouro); o escudo, esperar o ataque. */}
         <TileButton
           tone="ouro"
+          wide
           label={actionText({ type: 'CHOOSE_ORDER', first: true }, view)}
           icon={<AttackIcon className={MAIN_ICON} />}
           data-preselecionada=""
@@ -59,6 +60,7 @@ export function OrderPanel({ view, names, choosing, disabled, notice, onChoose, 
         />
         <TileButton
           tone="papel"
+          wide
           label={actionText({ type: 'CHOOSE_ORDER', first: false }, view)}
           icon={<DefenseIcon className={MAIN_ICON} />}
           disabled={disabled}

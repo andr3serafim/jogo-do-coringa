@@ -22,7 +22,8 @@ describe('resumo das regras: os números do texto seguem a config padrão do mot
     ['a Ressurreição no mesmo turno (resurrectSameTurn)', 'Use no mesmo turno ou, quando a quadra se forma no Equipar, logo depois da revelação, antes do ataque'],
     ['a troca da última carta (resurrectOnQuad)', 'Com as duas fileiras cheias, ela entra no lugar da última, que vai ao cemitério. A última que faz parte da quadra fica'],
     ['a trava do cemitério (Ressurreição S+)', 'até o fim das 3 rodadas seguintes, incluindo Equipar e Ataque'],
-    ['o limite de especiais na mão (specialLimit, BURN)', `A mão guarda no máximo ${specialLimit!.max} especiais: a que passaria disso vai direto para o cemitério.`],
+    ['o limite de especiais na mão (specialLimit, RETURN)', `A mão guarda no máximo ${specialLimit!.max} especiais: a que passaria disso volta ao monte, que é embaralhado.`],
+    ['a compra reduzida pelas especiais na mão (regra 15)', 'uma a menos por especial que já tem na mão'],
     ['os K que ligam a cura pela Defesa (defenseHealGuard)', `Com ${defenseHealGuard} K ou mais na Guarda`],
   ])('%s', (_label, phrase) => {
     expect(text).toContain(phrase);
@@ -59,8 +60,8 @@ describe('resumo das regras: o limite da iniciativa (regra 10)', () => {
 });
 
 describe('resumo das regras: o bloco E3 + F2 + F3 (o motor de 2026-10-31)', () => {
-  it('a BURN do limite de especiais é a forma padrão', () => {
-    expect(specialLimit).toEqual({ max: 4, penalty: 'BURN' });
+  it('a RETURN do limite de especiais é a forma padrão (regra 15)', () => {
+    expect(specialLimit).toEqual({ max: 4, penalty: 'RETURN' });
   });
 
   it('o Roubo: sem naipe, o dano que o K anula e que nunca mata, e a cura do mesmo valor', () => {

@@ -373,10 +373,13 @@ export function bannerText(event: GameEvent, names: Names): string | null {
     case 'CardStolen':
       return `${names.of(event.player)} roubou o ${cardText(event.card)} ${rowText(event.fromRow, event.from, names, true)}`;
     case 'HandLimitPenalty': {
-      if (event.penalty !== 'BURN') return eventText(event, names);
+      // A BURN (replays antigos) e a RETURN (regra 15) passam na faixa; a FEWER, sem carta, passa quieta (`timeline.ts`).
+      if (event.penalty !== 'BURN' && event.penalty !== 'RETURN') return eventText(event, names);
       const cards = event.cards.map(cardText);
       const hand = event.player === names.me ? 'Sua mão' : `A mão de ${names.of(event.player)}`;
-      return `${hand} já tem 4 especiais: ${listText(cards)} ${cards.length === 1 ? 'foi' : 'foram'} para o cemitério`;
+      const one = cards.length === 1;
+      const where = event.penalty === 'BURN' ? `${one ? 'foi' : 'foram'} para o cemitério` : `${one ? 'voltou' : 'voltaram'} ao monte, embaralhado`;
+      return `${hand} já tem 4 especiais: ${listText(cards)} ${where}`;
     }
     case 'RowDevastated':
       return devastatedText(event, names);

@@ -119,6 +119,68 @@ describe('limite de especiais: FEWER', () => {
   });
 });
 
+describe('limite de especiais: RETURN (regra 15, a do padrão)', () => {
+  const dealtCount = (events: GameEvent[], who: PlayerId) => {
+    const dealt = events.find((e) => e.type === 'CardsDealt' && e.player === who);
+    return dealt?.type === 'CardsDealt' ? dealt.count : -1;
+  };
+
+  it('é a forma do padrão', () => {
+    expect(setup().config.specialLimit).toEqual({ max: 4, penalty: 'RETURN' });
+  });
+
+  it.each([
+    [[], 4],
+    [['A'], 3],
+    [['A', 'A'], 2],
+    [['K', 'J', 'Q'], 1],
+    [FOUR, 0],
+    [['K', 'K', 'J', 'Q', 'A'], 0],
+  ] as Array<[SpecialSpec[], number]>)('com %j na mão, compra %i (numéricas também contam)', (hand, count) => {
+    const p1 = ([5, 6, 7, 8] as CardSpec[]).slice(0, count);
+    const r = dealing('RETURN', { hand }, { p1, p2: [2, 3, 4, 9] });
+    expect(dealtCount(r.events, P1)).toBe(count);
+    expect(player(r.state, P1).pending).toHaveLength(count);
+    expect(player(r.state, P1).hand).toHaveLength(hand.length);
+    expect(penalties(r.events)).toEqual(count === 4 ? [] : [expect.objectContaining({ penalty: 'FEWER', fewer: 4 - count, cards: [] })]);
+  });
+
+  it('a roda segue alternando: quem compra menos sai dela, e o outro leva as cartas seguintes do monte', () => {
+    // P1 (2 especiais na mão) compra 2: a ordem do monte é P1, P2, P1, P2, P2, P2.
+    const r = dealing('RETURN', { hand: ['A', 'A'] }, { p1: [5, 'K'], p2: [2, 3, 4, 9] });
+    expect(player(r.state, P1).hand.map((c) => c.kind)).toEqual(['A', 'A', 'K']);
+    expect(player(r.state, P1).pending.map((c) => c.kind === 'NUM' && c.value)).toEqual([5]);
+    expect(player(r.state, P2).pending.map((c) => c.kind === 'NUM' && c.value)).toEqual([2, 3, 4, 9]);
+    expect(dealtCount(r.events, P2)).toBe(4);
+  });
+
+  it('a especial que passaria do limite volta ao monte embaralhado, e não ao cemitério', () => {
+    // Uma configuração que compra mais do que o limite (6 por Equipar): com 2 na mão, compra 4, e só 2 especiais cabem.
+    const s = setup({
+      config: { specialLimit: { max: 4, penalty: 'RETURN' }, cardsPerEquip: 6 },
+      p1: { hand: ['K', 'K'] },
+      turnOrder: [P1, P2],
+      phase: { kind: 'ATTACK_MAIN', player: P2 },
+    });
+    const top: Card[] = [];
+    for (const spec of ['A', 2, 'W', 3, 'J', 4, 'Q', 7, 8, 9] as CardSpec[]) {
+      const index = s.deck.findIndex(kind(spec));
+      top.push(s.deck.splice(index, 1)[0]!);
+    }
+    s.deck.unshift(...top);
+    const total = s.deck.length;
+    const r = act(s, P2, { type: 'END_TURN' });
+    expect(player(r.state, P1).hand.map((c) => c.kind)).toEqual(['K', 'K', 'A', 'WILD']);
+    const back = penalties(r.events).find((e) => e.type === 'HandLimitPenalty' && e.penalty === 'RETURN');
+    const ids = back?.type === 'HandLimitPenalty' ? back.cards.map((c) => c.id) : [];
+    expect(back?.type === 'HandLimitPenalty' ? back.cards.map((c) => c.kind) : []).toEqual(['J', 'Q']);
+    expect(r.state.graveyard).toEqual([]);
+    expect(ids.every((id) => r.state.deck.some((c) => c.id === id))).toBe(true);
+    // Nenhuma carta some nem nasce: o que saiu do monte é o que os dois compraram, menos o que voltou.
+    expect(r.state.deck.length).toBe(total - 4 - 6 + 2);
+  });
+});
+
 describe('sem limite e jogadas de 3 cartas', () => {
   it('sem `specialLimit`, a mão passa de 4', () => {
     const r = dealing(null, { hand: FOUR }, { p1: ['A', 'W', 5, 6], p2: [2, 3, 4, 7] });

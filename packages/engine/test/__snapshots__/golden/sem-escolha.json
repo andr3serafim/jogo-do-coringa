@@ -2,36 +2,40 @@
   "name": "sem-escolha",
   "result": {
     "kind": "WIN",
-    "winner": "p2",
+    "winner": "p1",
     "reason": "HP"
   },
   "rounds": 21,
   "finalHp": {
-    "p1": -47,
-    "p2": 445
+    "p1": 275,
+    "p2": -100
   },
   "events": {
     "AttackDeclared": 18,
-    "BuffPlayed": 8,
+    "BuffPlayed": 7,
     "CardsDealt": 20,
     "CardsPlaced": 22,
-    "CardsRemovedFromRow": 32,
-    "CardStolen": 6,
+    "CardsRemovedFromRow": 29,
+    "CardStolen": 5,
     "DamageDealt": 18,
     "DevastationCast": 1,
     "EquipSubmitted": 22,
     "GameOver": 1,
     "GuardBroken": 4,
-    "GuardPlayed": 5,
-    "Healed": 6,
+    "GuardPlayed": 4,
+    "HandLimitPenalty": 4,
+    "Healed": 5,
     "InitiativeDecided": 9,
-    "ReactionWindowClosed": 24,
-    "ReactionWindowOpened": 24,
+    "QuadFormed": 1,
+    "ReactionWindowClosed": 23,
+    "ReactionWindowOpened": 23,
+    "Resurrected": 1,
     "RoundStarted": 20,
-    "RowCardKept": 2,
+    "RowCardKept": 4,
     "RowDevastated": 1,
-    "Sacrificed": 2,
-    "StealDamage": 6,
+    "Sacrificed": 3,
+    "StealDamage": 5,
+    "TrapUsed": 1,
     "TurnStarted": 19
   }
 }

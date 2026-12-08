@@ -142,7 +142,8 @@ export function ReplayControls({
           </select>
         </div>
       </div>
-      <div className="grid grid-cols-4 gap-2">
+      {/* No celular, dois por linha (metade cada); no PC, os quatro numa linha (pedido do autor, 2026-12-08). */}
+      <div className="grid grid-cols-2 gap-2 pc:grid-cols-4">
         <Control label={REPLAY_START_LABEL} why={startWhy} onClick={onStart} className={SECONDARY} />
         <Control label={REPLAY_PREVIOUS_LABEL} why={startWhy} onClick={onPrevious} className={SECONDARY} />
         <Control label={REPLAY_NEXT_LABEL} why={atEnd ? REPLAY_AT_END_TEXT : null} onClick={onNext} className={SECONDARY} />
@@ -153,7 +154,7 @@ export function ReplayControls({
           className={PRIMARY}
         />
       </div>
-      <AppLink to="/partidas" className="self-start text-papel">
+      <AppLink to="/partidas" look="botao" className="w-full pc:w-auto pc:min-w-60 pc:self-center">
         {BACK_TO_LIST_LABEL}
       </AppLink>
     </section>

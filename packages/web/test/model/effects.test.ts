@@ -584,6 +584,13 @@ describe('bannerText: a faixa de cada evento', () => {
     expect(bannerText({ type: 'HandLimitPenalty', player: 'p2', penalty: 'BURN', cards: [face('k1'), face('q1', 'Q')], fewer: 0 }, names)).toBe(
       'A mão de Duda já tem 4 especiais: K♦ e Q♦ foram para o cemitério',
     );
+    // A RETURN (regra 15): o excesso volta ao monte.
+    expect(bannerText({ type: 'HandLimitPenalty', player: 'p1', penalty: 'RETURN', cards: [face('k1')], fewer: 0 }, names)).toBe(
+      'Sua mão já tem 4 especiais: K♦ voltou ao monte, embaralhado',
+    );
+    expect(bannerText({ type: 'HandLimitPenalty', player: 'p2', penalty: 'RETURN', cards: [face('k1'), face('q1', 'Q')], fewer: 0 }, names)).toBe(
+      'A mão de Duda já tem 4 especiais: K♦ e Q♦ voltaram ao monte, embaralhado',
+    );
     // O corte da iniciativa (regra 9): a mesma frase do histórico.
     expect(bannerText({ type: 'InitiativeCapPenalty', player: 'p1', cards: [face('j1', 'J')] }, names)).toBe(
       'Com a iniciativa, só 1 J e 1 Q por Equipar: J♦ foi para o cemitério',

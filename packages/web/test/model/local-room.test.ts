@@ -301,11 +301,12 @@ describe('LocalRoom', () => {
   });
 
   it('o bot espera a folga das cenas raras antes de pensar: a jogada dele não corta a cena (decisoes.md 2026-11-01 (3))', async () => {
-    // Na semente `cena-74`, com o jogador jogando como o greedy, o Bot joga logo depois de um Ataque Absoluto e de um Reflect.
+    // Na semente `cena-4`, com o jogador jogando como o greedy, o Bot joga logo depois de cenas raras (4 vezes; a `cena-74` deixou de ter
+    // duas com a compra reduzida da regra 15).
     const scheduled: Array<{ delay: number; allowance: number }> = [];
     let published: ConnectionEvent[] = [];
     let base: FakeTimers['setTimer'] = () => undefined;
-    const { room, timers, events } = setup('cena-74', {
+    const { room, timers, events } = setup('cena-4', {
       setTimer: (fn, ms) => {
         const last = states(published).at(-1);
         scheduled.push({ delay: ms, allowance: last ? sceneAllowanceMs(last.events) : 0 });
@@ -315,7 +316,7 @@ describe('LocalRoom', () => {
     published = events;
     base = timers.setTimer;
     room.connect();
-    const rng = createRng('cena-74/me');
+    const rng = createRng('cena-4/me');
     for (let i = 0; i < 6000 && room.room?.status !== 'FINISHED'; i++) {
       const view = room.state!.view;
       if (myTurn(view) && (view.phase.kind !== 'EQUIP' || view.self.pending.length > 0)) {
@@ -439,8 +440,8 @@ describe('LocalRoom', () => {
     it('o EQUIP vazio nunca sai no mesmo instante do passo que deu as cartas: a mesa só desenharia o último `state`, e o golpe que fecha a rodada (com a cena do Ataque Absoluto) sumia (decisoes.md 2026-11-03 (1), ponto 17)', async () => {
       // Sementes em que, com o jogador jogando como o greedy, ele recebe zero numéricas logo depois do último golpe de uma rodada
       // (procuradas de novo no ponto 16, com o greedy na janela da Ressurreição, e no Roubo com o buff da fileira, 2026-11-16: as partidas
-      // mudaram).
-      for (const seed of ['diag-1', 'diag-3', 'diag-20']) {
+      // mudaram; e na compra reduzida da regra 15, quando a `diag-20` saiu e a `diag-99` entrou, a que tem o vazio logo depois de uma cena).
+      for (const seed of ['diag-1', 'diag-3', 'diag-99']) {
         const { room, timers } = setup(seed);
         room.connect();
         const rng = createRng(`${seed}/me`);

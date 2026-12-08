@@ -29,7 +29,9 @@ function reach(name: string, chooser: Chooser, targets: GameEvent['type'][], con
 
 describe('playouts enviesados: caminhos raros sob as invariantes (spec §5)', () => {
   it('Exódia acontece e respeita as invariantes', () => {
-    expect(reach('exodia', exodiaProfile, ['Exodia']).Exodia).toBeGreaterThan(0);
+    // Com a BURN: o perfil só joga K, e com a compra reduzida (regra 15) a mão enche de A, J e Q e ele para de comprar (4 especiais, nenhuma
+    // carta), sem chegar aos 4 K. O caminho raro que o teste vigia é o da Exódia, não o de um perfil que acumula especiais.
+    expect(reach('exodia', exodiaProfile, ['Exodia'], { specialLimit: { max: 4, penalty: 'BURN' } }).Exodia).toBeGreaterThan(0);
   });
 
   it('Ataque Absoluto e Defesa Absoluta acontecem e expiram', () => {

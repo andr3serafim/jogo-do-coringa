@@ -182,9 +182,12 @@ export function leavingOf(beats: readonly Beat[]): ReadonlyMap<string, Leaving> 
     switch (event.type) {
       case 'CardsRemovedFromRow':
       case 'BuffRemoved':
-      case 'HandLimitPenalty':
       case 'InitiativeCapPenalty':
         add(event.cards, false);
+        break;
+      case 'HandLimitPenalty':
+        // Na RETURN (regra 15) o excesso volta ao monte, não ao cemitério: some da mão sem o voo.
+        if (event.penalty !== 'RETURN') add(event.cards, false);
         break;
       case 'CardsPlaced':
         add(event.placements.flatMap((placement) => (placement.replaced ? [placement.replaced] : [])), false);

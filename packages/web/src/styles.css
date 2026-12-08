@@ -620,7 +620,7 @@
    * Os efeitos ativos (pedido do autor, 2026-12-07): no PC, no vão vazio entre as vagas das fileiras e os totais, centrados na altura das
    * duas fileiras (o desenho do autor), só os que valem e discretos: medalhão de 40 px (`--marca`, `--marca-figura`; `MarkFigure large`),
    * 44 px no vão largo. O vão vai do fim das vagas (o recuo de 14 px, `--limite` cartas e os vãos de 6 px) ao começo dos totais (a coluna
-   * dos especiais, o espaço entre as colunas, os 6rem do total e o vão de 0,5rem antes dele). Ele passa dos 148 px (três medalhões por
+   * dos especiais, o espaço entre as colunas, os 7rem do total e o vão de 0,5rem antes dele). Ele passa dos 148 px (três medalhões por
    * linha, com folga: os seis efeitos possíveis em duas linhas, dentro das fileiras) a partir de 61rem com as cartas de 48 px
    * (`pc-baixo`) e de 66rem com as de 56 px. Abaixo disso as marcas seguem na coluna dos especiais; no celular, na linha inteira, junto
    * da Guarda e dos buffs. O `z-index` as põe acima das fileiras: no campo do oponente elas vêm depois na árvore, e a lista de vagas
@@ -630,7 +630,7 @@
     .campo-grade > .campo-zonas > .campo-estado {
       top: calc(var(--filas-h) / 2);
       left: calc(14px + var(--limite, 8) * var(--card-w) + (var(--limite, 8) - 1) * 6px);
-      right: calc(var(--coluna-zonas) + 1.75rem + 6rem + 0.5rem);
+      right: calc(var(--coluna-zonas) + 1.75rem + 7rem + 0.5rem);
       align-content: flex-start;
 
       @variant pc-baixo {
@@ -1032,6 +1032,98 @@ li[data-joga]::after {
 
 .brilho-quadra {
   animation: brilho-quadra 3.2s ease-in-out infinite;
+}
+
+/*
+ * A fileira que luta (pedido do autor, 2026-12-08, no lugar do quadro de ouro e da seta): no ataque, as cartas da fileira de Ataque investem
+ * na direção do Coringa do outro, uma depois da outra (`--ordem`), e voltam; no golpe, as da Defesa que apanha recuam para longe dele,
+ * encolhem como quem apara e assentam. Só com `translate` e `scale`: nada acende a tela. Com movimento reduzido (`data-golpe="realce"`), as
+ * cartas só esmaecem um instante. As vagas vazias não se mexem.
+ *
+ * As durações são fixas e cabem na batida mais curta que acende a fileira (a do ataque declarado, 300 ms; `BEAT_MS`): a de Ataque segue
+ * acesa da declaração ao dano, e uma duração que mudasse no meio faria as cartas pularem. Cada carta volta ao lugar aos 60% da investida,
+ * então mesmo a oitava (7 × 15 ms de atraso) já assentou quando a batida acaba.
+ */
+.fileira-golpe[data-golpe] > ul > li:not([data-vaga]) {
+  animation-delay: calc(var(--ordem, 0) * 15ms);
+  animation-fill-mode: both;
+}
+
+.fileira-golpe[data-rumo='up'] {
+  --rumo: -1;
+}
+
+.fileira-golpe[data-rumo='down'] {
+  --rumo: 1;
+}
+
+.fileira-golpe[data-golpe='investe'] > ul > li:not([data-vaga]) {
+  animation-name: fileira-investe;
+  animation-duration: 260ms;
+  animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+.fileira-golpe[data-golpe='apara'] > ul > li:not([data-vaga]) {
+  animation-name: fileira-apara;
+  animation-duration: 420ms;
+  animation-timing-function: ease-out;
+}
+
+.fileira-golpe[data-golpe='realce'] > ul > li:not([data-vaga]) {
+  animation-name: fileira-realce;
+  animation-duration: 280ms;
+  animation-delay: 0ms;
+}
+
+@keyframes fileira-investe {
+  0% {
+    translate: 0 0;
+    scale: 1;
+  }
+  12% {
+    translate: 0 calc(var(--rumo, -1) * -4px);
+    scale: 0.98;
+  }
+  36% {
+    translate: 0 calc(var(--rumo, -1) * 18px);
+    scale: 1.08;
+  }
+  60%,
+  100% {
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes fileira-apara {
+  0% {
+    translate: 0 0;
+    scale: 1;
+  }
+  20% {
+    translate: 0 calc(var(--rumo, 1) * 10px);
+    scale: 0.92;
+  }
+  45% {
+    translate: 0 calc(var(--rumo, 1) * -3px);
+    scale: 1.02;
+  }
+  65%,
+  100% {
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes fileira-realce {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  30%,
+  60% {
+    opacity: 0.6;
+  }
 }
 
 /*
@@ -1831,7 +1923,8 @@ span:has(> [data-total]) > span > svg {
    * O vão do meio é fixo (decisoes.md 2026-11-28 (6)): a largura dos dois destinos do Equipar e do espaço entre eles (`--botao-largo`). O botão
    * principal da fase (Confirmar, Atacar, Encerrar turno, Passar: `.carimbo-botao-largo`) preenche esse vão inteiro, com a mesma altura dos
    * quadrados; e o `.carimbo-vao` guarda esse vão mesmo com um destino só. Assim o Desfazer e o Recomeçar não saem do lugar quando o Equipar
-   * passa dos destinos ao Confirmar.
+   * passa dos destinos ao Confirmar. Dentro da linha de botões principais (`.botoes-linha`, logo abaixo; 2026-12-08), a altura segue fixa,
+   * mas os principais e os destinos crescem na largura e dividem o espaço que os quadrados deixam.
    */
   :root {
     --botao: 64px;
@@ -1871,6 +1964,50 @@ span:has(> [data-total]) > span > svg {
     justify-content: center;
     gap: var(--botao-vao);
     min-width: var(--botao-largo);
+  }
+
+  /*
+   * A linha dos botões principais (pedido do autor, 2026-12-08): no celular ela ocupa a largura toda; no PC fica centrada na coluna dos
+   * botões, até 26rem. Os quadrados (Desfazer, Recomeçar, Cancelar, as especiais) seguem do tamanho de sempre; os principais (o largo, os
+   * destinos do Equipar, a escolha da ordem) crescem e dividem o resto em partes iguais: dois na mesma linha, metade cada. O `.botoes-cresce`
+   * embrulha um grupo de principais (o vão dos destinos, o Passar com o Atacar): ele cresce junto e reparte a largura entre os filhos.
+   */
+  .botoes-linha {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--botao-vao);
+    width: 100%;
+  }
+
+  @media (width >= theme(--breakpoint-pc)) {
+    .botoes-linha {
+      max-width: 26rem;
+    }
+  }
+
+  .botoes-linha .botoes-cresce {
+    display: flex;
+    flex: 1 1 0;
+    justify-content: center;
+    /* Nunca abaixo dos botões de dentro (três destinos numa tela de 360 px): sem espaço, a linha quebra em vez de sobrepor o Recomeçar. */
+    min-width: min-content;
+    gap: var(--botao-vao);
+  }
+
+  /* Os embrulhos (o item da lista, o do Atacar com a faísca) crescem; um quadrado dentro do grupo (o Cancelar) não. */
+  .botoes-linha .botoes-cresce > :not(.carimbo-botao) {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .botoes-linha .carimbo-botao-largo,
+  .botoes-linha .carimbo-destino {
+    flex: 1 1 0;
+    width: auto;
+    min-width: var(--botao);
   }
 
   /* Enviando (o Equipar): os três pontos pulsam um depois do outro; parados com movimento reduzido. */

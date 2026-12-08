@@ -29,7 +29,7 @@ const TUTORIAL_KEY = 'coringa:tutorial';
 
 /** Os textos das dicas 1, 3 e 4 por inteiro (as mais longas são a 1 e a 4) e o começo das outras: o plano da fatia 4, "Textos finais das dicas". */
 const EQUIP_HINT =
-  'Suas numéricas vão para o campo na ordem que quiser: toque numa carta e depois no destino, a espada (Ataque) ou o escudo (Defesa) (ou arraste a carta até a fileira). Cada fileira é uma fila: quando você ataca, a primeira carta do seu Ataque vai para o cemitério (contra a Defesa vazia, ela fica); quando defende, a primeira da sua Defesa.';
+  'Suas numéricas vão para o campo na ordem que quiser: toque numa carta e depois no destino, a espada (Ataque) ou o escudo (Defesa) (ou arraste a carta até a fileira). Cada fileira é uma fila: quando você ataca, a primeira carta do seu Ataque vai para o cemitério (contra a Defesa vazia, ela fica); quando defende, a primeira da sua Defesa. As especiais ficam na mão, e cada uma é uma carta a menos no próximo Equipar.';
 const ORDER_HINT =
   'Quem tem a iniciativa escolhe atacar primeiro ou em segundo. Depois de cada rodada de Ataque, ela fica com quem causou mais dano; no empate, não muda.';
 const FIRST_ATTACK_HINT =
@@ -62,10 +62,11 @@ async function openTutorial(page: Page): Promise<void> {
   await expect(hintText(page)).toContainText(EQUIP_HINT);
 }
 
-/** Monta as duas rodadas de Equipar pelos destinos oferecidos e chega à escolha da ordem da rodada 3, que é sua. */
+/**
+ * Monta o 1º Equipar pelos destinos oferecidos e chega à escolha da ordem da rodada 3, que é sua. O 2º Equipar vem vazio (com A e K na
+ * mão, a compra reduzida da regra 15 dá só o J e o Selvagem) e sai sozinho.
+ */
 async function equipToOrder(page: Page): Promise<void> {
-  await equipByUi(page);
-  await expect(roundHeading(page)).toHaveText('Rodada 2');
   await equipByUi(page);
   await expect(roundHeading(page)).toHaveText('Rodada 3');
   await expect(orderPanel(page).getByRole('button', { name: 'Atacar primeiro' })).toBeVisible();
@@ -107,18 +108,16 @@ test('tutorial: a dica do Equipar, a seguinte quando a situação muda, e "Pular
   await expect(page.locator('[data-dica="equip"]')).toHaveCount(1);
   await axe(page);
 
-  // Monta a carta do Equipar 1: a dica fica no painel até o "Entendi" (a situação passou, mas ela segue lida na tela). "Entendi" a
-  // fecha, e nenhuma outra vale na rodada 2: o painel esvazia e o contorno some.
-  expect(await equipByUi(page)).toBeGreaterThan(0);
-  await expect(roundHeading(page)).toHaveText('Rodada 2');
-  await expect(hintText(page)).toContainText(EQUIP_HINT);
+  // "Entendi" fecha a dica 1, e nenhuma outra vale no Equipar: o painel esvazia e o contorno some. (A dica que fica depois de a
+  // situação passar está nos testes de unidade: aqui o 2º Equipar, vazio pela compra reduzida da regra 15, passa em menos de 1 s.)
   await gotIt(page).click();
   await expect(hintText(page)).toBeEmpty();
   await expect(gotIt(page)).toHaveCount(0);
   await expect(outlined(page)).toHaveCount(0);
 
-  // A escolha da ordem é sua: a dica seguinte (3) chega sozinha, com o contorno no painel da ordem.
-  await equipByUi(page);
+  // Monta a carta do Equipar 1; o 2º sai sozinho. A escolha da ordem é sua: a dica seguinte (3) chega sozinha, com o contorno no
+  // painel da ordem.
+  expect(await equipByUi(page)).toBeGreaterThan(0);
   await expect(roundHeading(page)).toHaveText('Rodada 3');
   await expect(hintText(page)).toContainText(ORDER_HINT);
   await expect(page.locator('[data-dica="order"]')).toHaveCount(1);

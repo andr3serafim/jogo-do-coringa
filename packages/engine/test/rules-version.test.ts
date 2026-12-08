@@ -47,6 +47,10 @@ const RULES_DIGESTS: Record<number, string> = {
   13: '5919421d1a61b2477a431422fb19c40fcd94077f06ac520920344b40126fcb97',
   // 14: trava e Mausoléu temporário por jogador, contagem parada só para o dono e fusão em dois passos (especial depois, sem trava).
   14: 'aab29685ace7dc6ff106d7f5e30d24799526dc9a557d45940776915a41ec37c8',
+  // 15 (autor em 2026-12-08): a compra reduzida. Cada especial na mão é uma carta a menos no Equipar (2 na mão, compra 2; 4, nenhuma), e a
+  // especial que ainda passasse do limite volta ao monte embaralhado, em vez do cemitério (`specialLimit.penalty` RETURN). Mudaram as 11
+  // partidas; o vencedor trocou em greedy-0, greedy-3, random-0, random-tudo-desligado, sem-escolha, sem-selvagens e turtle-0.
+  15: '1832ad0a4467f8fe1c73447c870dff23ff149cb02bfcc7b3a73a429732745f58',
 };
 
 const GOLDEN_DIR = new URL('./__snapshots__/golden/', import.meta.url);

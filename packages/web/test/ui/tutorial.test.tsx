@@ -25,6 +25,7 @@ const EQUIP_HINT = /^Suas numéricas vão para o campo na ordem que quiser/;
 const ORDER_HINT = /^Quem tem a iniciativa escolhe atacar primeiro ou em segundo/;
 const ATTACK_HINT = /^Sua vez de atacar: o dano é o seu ATK menos a DEF do oponente/;
 const BUFFS_HINT = /^Cada J soma 1 ao multiplicador do seu ataque/;
+const LIMIT_HINT = /^Cada especial na sua mão é uma carta a menos no Equipar/;
 const END_HINT = /^A partida acaba quando um Coringa chega a 0 de vida/;
 
 beforeEach(() => {
@@ -99,11 +100,13 @@ async function equipByUi(user: User) {
   await user.click(equipPanel().getByRole('button', { name: 'Confirmar' }));
 }
 
-/** Os dois Equipares do começo (o bot confirma o dele sozinho), até a escolha da ordem. */
+/**
+ * Os dois Equipares do começo (o bot confirma o dele sozinho), até a escolha da ordem. O 2º vem vazio para o jogador: com A e K na mão,
+ * a compra reduzida (regra 15) dá 2 cartas, o J e o Selvagem, e o Equipar sem numéricas sai sozinho.
+ */
 async function toOrder({ advance, user }: Pick<ReturnType<typeof fakeClock>, 'advance' | 'user'>) {
   await equipByUi(user);
   advance(2_000);
-  await equipByUi(user);
   advance(2_000);
   expect(screen.getByRole('region', { name: 'Escolha da ordem' })).toBeInTheDocument();
 }
@@ -234,7 +237,7 @@ describe('/tutorial: o painel da dica', () => {
     expect(hint().getByText(EQUIP_HINT)).toBeInTheDocument();
     expect(outlined()).toEqual([]);
     clock.advance(2_000);
-    await equipByUi(clock.user);
+    // O 2º Equipar, vazio, sai sozinho (`toOrder`).
     clock.advance(2_000);
     // A escolha da ordem tomou o painel, com o contorno da ordem.
     expect(hint().queryByText(EQUIP_HINT)).not.toBeInTheDocument();
@@ -256,15 +259,19 @@ describe('/tutorial: o painel da dica', () => {
     expect(screen.getByRole('list', { name: 'Sua mão' })).toHaveAttribute('data-dica', 'hand');
   });
 
-  it('uma dica já vista não volta quando a situação se repete', async () => {
+  // A dica vista que não volta numa situação repetida (outro Equipar) fica em `test/model/tutorial.test.ts`: no tutorial, o 2º Equipar
+  // vem vazio pela compra reduzida (regra 15), e o próximo com numéricas é depois do primeiro ataque.
+  it('o 2º Equipar, vazio pela compra reduzida, sai sozinho: a escolha da ordem vem direto, e a dica do Equipar não volta', async () => {
     const clock = await openTutorial();
     await clock.user.click(hint().getByRole('button', { name: 'Entendi' }));
     await equipByUi(clock.user);
     clock.advance(2_000);
-    // O segundo Equipar é a mesma situação da dica já vista: nada no painel.
-    expect(screen.getByRole('region', { name: 'Equipar' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Equipar' })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Escolha da ordem' })).toBeInTheDocument();
+    // A compra reduzida não tem dica própria (quem a diz é a do Equipar): a da ordem é a seguinte.
     expect(hint().queryByText(EQUIP_HINT)).not.toBeInTheDocument();
-    expect(outlined()).toEqual([]);
+    expect(hint().queryByText(LIMIT_HINT)).not.toBeInTheDocument();
+    expect(hint().getByText(ORDER_HINT)).toBeInTheDocument();
   });
 
   it('"Pular o tutorial" esconde o painel e o contorno, grava skipped e a partida segue sem dicas', async () => {
@@ -438,8 +445,7 @@ describe('/tutorial: o painel da dica', () => {
     const clock = await openTutorial();
     await equipByUi(clock.user);
     clock.advance(2_000);
-    await equipByUi(clock.user);
-    // A escolha da ordem chegou, com a cena do começo da rodada ainda em curso.
+    // O 2º Equipar, vazio, sai sozinho (`toOrder`): a escolha da ordem chegou, com a cena do começo da rodada ainda em curso.
     expect(hint().getByText(ORDER_HINT)).toBeInTheDocument();
     const stage = document.querySelector('[data-palco]')!;
     expect(stage).toHaveAttribute('data-ocupado', 'true');

@@ -9,9 +9,10 @@
  * Por isso o 3º Equipar só conta um especial que chega com qualquer das duas iniciativas. Sem reembaralhar (98 cartas, 24
  * compradas até o 3º Equipar), é só o Equipar que compra do monte.
  *
- * Com o limite de 4 especiais na mão (BURN, autor em 2026-10-31), a previsão "sem ter jogado nada" é exata até o 2º Equipar (não
- * há jogada antes do ataque da rodada 3), mas pessimista no 3º: o jogador pode ter aberto espaço na rodada 3. Por isso o critério
- * pede tudo até o 2º Equipar, sem nenhuma queimada.
+ * Com a compra reduzida (regra 15, autor em 2026-12-08: cada especial na mão é uma carta a menos), a roda da compra depende das duas
+ * mãos, e a previsão as acompanha. "Sem ter jogado nada" ela é exata até o 2º Equipar (não há jogada antes do ataque da rodada 3); no
+ * 3º, as especiais que os dois jogarem na rodada 3 mudam quantas cartas cada um compra. Por isso o critério pede tudo até o 2º
+ * Equipar, sem nenhuma queimada (as formas antigas, BURN e o corte da iniciativa, seguem previstas).
  */
 import { type Card, createGame, DEFAULT_CONFIG, type PlayerId, type SpecialKind } from '@coringa/engine';
 
@@ -58,6 +59,8 @@ export function tutorialSeedAt(index: number): string {
 /** O monte e a iniciativa da partida de treino (rodada 1 já distribuída). */
 function startOfGame(seed: string): {
   equip1: SpecialKind[];
+  /** As especiais do bot depois do 1º Equipar: a compra reduzida (regra 15) depende também da mão dele, que reparte o monte. */
+  botEquip1: SpecialKind[];
   /** As especiais de `p1` cortadas no 1º Equipar (regra 9): só com a iniciativa dele; a mão começa vazia, então não há queimada. */
   cut1: number;
   numerics1: number;
@@ -69,9 +72,11 @@ function startOfGame(seed: string): {
   if (!created.ok) throw new Error(`configuração inválida: ${created.error.message}`);
   const state = created.state;
   const me = state.players.find((p) => p.id === ME);
-  if (!me) throw new Error('o jogador p1 não está na partida');
+  const bot = state.players.find((p) => p.id === BOT);
+  if (!me || !bot) throw new Error('os assentos p1 e p2 não estão na partida');
   return {
     equip1: me.hand.map((card) => card.kind),
+    botEquip1: bot.hand.map((card) => card.kind),
     cut1: state.initiative === ME ? state.graveyard.length : 0,
     numerics1: me.pending.length,
     deck: state.deck,
@@ -110,28 +115,51 @@ export function keepFromBlock(
   return { hand: kept, burned };
 }
 
-/** A mão de `tutorialHand` e quantas especiais foram ao cemitério no caminho (a BURN e o corte da iniciativa). */
-function dealt(seed: string, equip: EquipNo, equip3Holder: PlayerId): { hand: SpecialKind[]; burned: number } {
-  const { equip1, cut1, deck, initiative, perEquip } = startOfGame(seed);
+/** Quantas cartas compra quem tem `hand` especiais na mão, como o motor (`drawCount`, em `flow.ts`). */
+function drawCount(handSize: number, perEquip: number): number {
   const limit = DEFAULT_CONFIG.specialLimit;
-  // A previsão conhece só a BURN, a forma do padrão: as outras mudam a compra (FEWER) ou o que fica na mão (CHOOSE).
-  if (limit && limit.penalty !== 'BURN') throw new Error(`a previsão da mão do tutorial não conhece a penalidade ${limit.penalty}`);
-  let hand: SpecialKind[] = [...equip1];
+  if (limit?.penalty === 'FEWER') return Math.max(0, perEquip - Math.max(0, handSize - limit.max));
+  if (limit?.penalty === 'RETURN') return Math.max(0, perEquip - handSize);
+  return perEquip;
+}
+
+/**
+ * A mão de `tutorialHand` e quantas especiais foram ao cemitério no caminho (a BURN e o corte da iniciativa). A roda da compra anda como a do
+ * motor: uma carta por vez, a começar por quem tem a iniciativa, e quem compra menos (a compra reduzida da regra 15) sai dela quando acaba a
+ * parte dele. Por isso as duas mãos são acompanhadas: a do bot decide quantas cartas ele tira do monte, e de onde começa a parte do jogador.
+ * Ninguém joga especial antes do 3º Equipar na previsão: até o 2º é exato; no 3º, as especiais jogadas na rodada 3 (dos dois) mudam a compra.
+ */
+function dealt(seed: string, equip: EquipNo, equip3Holder: PlayerId): { hand: SpecialKind[]; burned: number } {
+  const { equip1, botEquip1, cut1, deck, initiative, perEquip } = startOfGame(seed);
+  const limit = DEFAULT_CONFIG.specialLimit;
+  // A previsão conhece a BURN, a FEWER e a RETURN; a CHOOSE deixa o jogador escolher o que sai da mão.
+  if (limit?.penalty === 'CHOOSE') throw new Error(`a previsão da mão do tutorial não conhece a penalidade ${limit.penalty}`);
+  const hands: Record<PlayerId, SpecialKind[]> = { [ME]: [...equip1], [BOT]: [...botEquip1] };
   let burned = cut1;
+  let next = 0;
   for (let n = 2; n <= equip; n += 1) {
     const holder = n >= 3 ? equip3Holder : initiative;
-    // Quem tem a iniciativa compra primeiro: as posições pares do bloco são dela, as ímpares do outro.
-    const mine = holder === ME ? 0 : 1;
-    const block = deck
-      .slice((n - 2) * 2 * perEquip, (n - 1) * 2 * perEquip)
-      .filter((card, i) => i % 2 === mine && card.kind !== 'NUM')
-      .map((card) => card.kind as SpecialKind);
-    const capped = holder === ME && DEFAULT_CONFIG.initiativeFaceCap === true;
-    const next = keepFromBlock(hand, block, capped, limit ? limit.max : null);
-    hand = next.hand;
-    burned += next.burned;
+    const order: PlayerId[] = holder === ME ? [ME, BOT] : [BOT, ME];
+    const counts = order.map((id) => drawCount(hands[id]!.length, perEquip));
+    const blocks: Record<PlayerId, SpecialKind[]> = { [ME]: [], [BOT]: [] };
+    for (let i = 0; i < perEquip; i += 1) {
+      order.forEach((id, idx) => {
+        if (i >= counts[idx]!) return;
+        const card = deck[next++];
+        if (card === undefined) throw new Error('a previsão da mão do tutorial passou do fim do monte');
+        if (card.kind !== 'NUM') blocks[id]!.push(card.kind);
+      });
+    }
+    for (const id of order) {
+      const capped = id === holder && DEFAULT_CONFIG.initiativeFaceCap === true;
+      const kept = keepFromBlock(hands[id]!, blocks[id]!, capped, limit ? limit.max : null);
+      // A RETURN devolve o excesso ao monte e o embaralha: daí em diante a ordem do monte não é mais a da semente.
+      if (limit?.penalty === 'RETURN' && kept.burned > 0) throw new Error('a previsão da mão do tutorial não acompanha a volta ao monte');
+      hands[id] = kept.hand;
+      if (id === ME) burned += kept.burned;
+    }
   }
-  return { hand: hand.sort(), burned };
+  return { hand: hands[ME]!.sort(), burned };
 }
 
 /** A primeira vez (Equipar) em que `ok` vale em todas as iniciativas possíveis do 3º Equipar; `null` se não vale até lá. */

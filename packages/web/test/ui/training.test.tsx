@@ -485,7 +485,7 @@ describe('/treino: a ordem não sai sozinha (decisoes.md 2026-11-02 (9), ponto 7
     await settle();
     await equipByUi(user);
     advance(2_000);
-    await equipByUi(user);
+    // O 2º Equipar vem vazio (a compra reduzida da regra 15 dá só especiais ao jogador) e sai sozinho.
     advance(2_000);
     const order = screen.getByRole('region', { name: 'Escolha da ordem' });
     expect(order.querySelector('[data-auto-barra]')).toBeNull();

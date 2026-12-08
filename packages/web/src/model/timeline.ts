@@ -258,6 +258,8 @@ function classify(event: GameEvent): Classified {
     case 'BuffStolen':
       return bannerMoving([event.card.id, ...event.aces.map((c) => c.id)]);
     case 'HandLimitPenalty':
+      // A compra reduzida (FEWER, a cada Equipar de quem tem especiais na mão, regra 15) não move carta: passa quieta e fica no histórico.
+      return event.cards.length === 0 ? plain('quiet') : bannerMoving(event.cards.map((c) => c.id));
     case 'InitiativeCapPenalty':
       return bannerMoving(event.cards.map((c) => c.id));
     case 'DevastationCast':

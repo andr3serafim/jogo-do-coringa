@@ -1,5 +1,5 @@
 // Os efeitos de uma batida sobre a mesa (spec §4.2) que não são de carta: o número do dano que é carimbado sob o retrato do
-// Coringa, os respingos de tinta do golpe (sub-projeto 6 §5) e a fileira acesa. Só usam opacidade, escala e deslocamento,
+// Coringa, os respingos de tinta do golpe (sub-projeto 6 §5). A fileira acesa é do CSS (`.fileira-golpe`). Só usam opacidade, escala e deslocamento,
 // acontecem uma vez dentro da batida (sem pisca-pisca), e ficam escondidos do leitor de tela (o histórico registra tudo). Os
 // números de jogo seguem sem textura (spec §10.7).
 import * as m from 'motion/react-m';
@@ -96,26 +96,6 @@ export function InkSplat({ force, ms, reduced }: { force: ImpactForce; ms: numbe
         );
       })}
     </span>
-  );
-}
-
-/** A fileira de Ataque acende e aponta para o Coringa do outro; a de Defesa que apanha só acende. */
-export function LitRow({ aim, ms }: { aim?: 'up' | 'down'; ms: number }) {
-  return (
-    <m.span
-      aria-hidden="true"
-      data-fileira-acesa
-      initial={{ opacity: 0 }}
-      animate={{ opacity: [0, 1, 1, 0] }}
-      transition={{ duration: ms / 1000, times, ease: 'linear' }}
-      className="pointer-events-none absolute -inset-x-1 -inset-y-0.5 z-10 border-4 border-ouro"
-    >
-      {aim ? (
-        <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-ouro px-1 text-[10px] leading-none text-tinta">
-          {aim === 'up' ? '▲' : '▼'}
-        </span>
-      ) : null}
-    </m.span>
   );
 }
 

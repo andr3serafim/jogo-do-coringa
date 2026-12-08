@@ -23,10 +23,10 @@ import {
 
 const TRAINING = '/treino?semente=e2e2631-1&nivel=medio';
 /**
- * A semente da mesa do Equipar à fileira cheia (regras de 2026-10-31): a rodada 3 é sua com o cemitério vazio (você escolhe a ordem), a
- * ordem da rodada 5 também, com 6 cartas no Ataque, e a fileira chega a 8 na rodada 7. Achada simulando o treino como o E2E o joga.
+ * A semente da mesa do Equipar à fileira cheia (compra reduzida da regra 15): a rodada 3 é sua com o cemitério vazio (você escolhe a
+ * ordem), e a ordem da rodada 5 também, já com a fileira de Ataque cheia (8 cartas). Achada simulando o treino como o E2E o joga.
  */
-const FULL_ROW_TRAINING = '/treino?semente=e2e-movel-72&nivel=medio';
+const FULL_ROW_TRAINING = '/treino?semente=e2e-movel-18&nivel=medio';
 const MIN_TARGET = 44;
 
 /** Todo botão que `buttons` encontra tem pelo menos 44 × 44 px (`boundingBox`). Devolve quantos conferiu: zero seria uma conferência vazia. */
@@ -159,15 +159,15 @@ for (const size of [
       await expectNoHorizontalScroll(page);
       await axe(page);
 
-      // Até a rodada 5: a fileira de Ataque tem 6 cartas e a escolha da ordem é sua.
+      // Até a rodada 5: a fileira de Ataque já está cheia (8 cartas) e a escolha da ordem é sua.
       await playUntil(page, async (p) => (await roundNumber(p).catch(() => 0)) >= 5, { order: 'leave' });
       const first = orderPanel(page).getByRole('button', { name: 'Atacar primeiro' });
       await expect(first).toBeVisible();
       await first.focus();
-      await expect(page.getByRole('group', { name: 'Sua fileira de ataque' }).locator('[data-card-id]')).toHaveCount(6);
+      await expect(page.getByRole('group', { name: 'Sua fileira de ataque' }).locator('[data-card-id]')).toHaveCount(8);
       await expectNoHorizontalScroll(page);
       await expectTouchTargets(orderPanel(page).getByRole('button'));
-      await expectGraveyardTarget(page); // com cartas: "Cemitério 3, a de cima é ..."
+      await expectGraveyardTarget(page); // com cartas: "Cemitério 1, a de cima é ..."
       await axe(page);
 
       // A fileira de Ataque cheia (8 cartas, o limite desde o sub-projeto 5): a mesa mais larga, e nada rola de lado.
@@ -228,8 +228,9 @@ test.describe('celular baixo, 360 × 640', () => {
     // O Equipar rola os campos até a carta posta. Antes de confirmar, eles voltam ao topo (como depois de recarregar a página):
     // é a chegada da vez de atacar que tem de trazer as fileiras.
     const panel = equipPanel(page);
-    await expect(panel.getByText('Faltam 2 cartas')).toBeVisible();
-    for (const left of ['Faltam 2 cartas', 'Falta 1 carta']) {
+    // A compra reduzida (regra 15): com o Selvagem na mão, a rodada 2 traz uma numérica só.
+    await expect(panel.getByText('Falta 1 carta')).toBeVisible();
+    for (const left of ['Falta 1 carta']) {
       await expect(panel.getByText(left)).toBeVisible();
       await panel.getByRole('list', { name: 'Destinos' }).getByRole('button').first().click();
     }
