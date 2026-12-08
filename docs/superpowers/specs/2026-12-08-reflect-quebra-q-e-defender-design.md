@@ -47,7 +47,7 @@ dano. Sem o K, ele levaria 16 e perderia as 2 Q.
 
 Com a chave ligada, a escolha da ordem (`ORDER_CHOICE`) oferece **Atacar primeiro** (`CHOOSE_ORDER first:true`, como hoje) e
 **Defender** (ação nova `DEFEND`). "Atacar em segundo" deixa de existir nessa configuração. O tempo esgotado na escolha segue
-escolhendo atacar primeiro.
+escolhendo atacar primeiro (`applySystem` chama `chooseOrder(s, true)`, que não muda).
 
 Quem escolhe Defender, durante aquela rodada de Ataque:
 
@@ -56,7 +56,8 @@ Quem escolhe Defender, durante aquela rodada de Ataque:
    hoje sobre essa DEF.
 2. **O dobro vale só para a conta do ataque.** A cura passiva da Defesa e o valor do Roubo tirado da Defesa seguem `valor × (1 + nQ)`.
 3. **Sem turno:** a rodada de Ataque tem um turno só, o do oponente. Quem defende não tem fase principal, não joga especiais e não
-   ataca. A frente do Ataque dele fica.
+   ataca. A frente do Ataque dele fica. Com `resurrectSameTurn`, a Ressurreição pendente dele expira no fim da rodada, como expiraria
+   no fim do turno que ele não teve.
 4. **Sem reação:** nenhuma janela de reação dele abre na rodada, seja contra ataque, K jogado (o da Ressurreição inclusive) ou
    Devastação. Nem Ás, nem Reflect. Cada uma segue como se ele tivesse passado, inclusive o Exódia do K jogado.
 5. Fim da rodada: a marca acaba, e a iniciativa se decide como hoje. Quem defendeu causou 0 de dano, então ela passa ao oponente se
@@ -67,30 +68,47 @@ Quem escolhe Defender, durante aquela rodada de Ataque:
 
 - `PlayerState.defending: boolean`, opcional nos estados antigos e falso fora da rodada em que vale. Também vai na visão pública
   (`PublicPlayer`, `SelfView`) e no `CombatSide`, para a prévia da mesa fazer a mesma conta do motor.
-- `defensePower` (ou a prévia) dobra a DEF base quando `defending`. `defenseHealOf` e `stealAmount` não mudam.
+- `DefenseSide` ganha `defending?: boolean`, e `defensePower` dobra a DEF base quando ele é verdadeiro. A prévia, a avaliação dos bots
+  (`sim/src/bots/eval.ts`), os textos e o total da fileira na mesa (`Row.tsx`) passam todos por `defensePower` e herdam o dobro sem
+  repetir a conta. `defenseHealOf` e `stealAmount` têm fórmula própria e não mudam.
 - `DEFEND`: só em `ORDER_CHOICE`, só para quem tem a iniciativa e só com `defendChoice`. Marca `defending`, põe o oponente como
-  único a jogar e começa o turno dele. Emite `OrderChosen` com `first: false` e `defend: true`.
-- `endTurn`: quando o turno que acaba é o do oponente de quem defende, a rodada termina (`endAttackRound`), sem o segundo turno.
-  `endAttackRound` limpa `defending` dos dois.
-- `openReaction`: se quem responderia está defendendo, a janela se resolve na hora pelo mesmo caminho do passe (`closeReaction`).
+  único a jogar e começa o turno dele. `turnOrder` fica `[oponente, quem defende]`. Emite `OrderChosen` com `first: false` e
+  `defend: true`.
+- `endTurn`: quando alguém está defendendo, a rodada termina no índice 0 (`endAttackRound`), sem o segundo turno. Os efeitos que
+  expiram no fim de um turno valem como hoje para o turno que houve. `endAttackRound` limpa `defending` dos dois e, com
+  `resurrectSameTurn`, as Ressurreições de quem defendeu.
+- `openReaction`: se quem responderia está defendendo, a janela não abre. Nenhum `ReactionWindowOpened` ou `ReactionWindowClosed` é
+  emitido, e o motor segue na hora pela mesma continuação do passe (a lógica de `closeReaction`, sem o evento de fechamento). Assim,
+  web, servidor (timers) e sim não veem uma janela que não existiu. O ciclo de imports `flow.ts` ↔ `actions/reaction.ts` que isso cria
+  é aceitável: só há chamadas de função, e o lint não tem regra de ciclo. O plano pode mover a continuação para evitá-lo.
 - `legalActions` em `ORDER_CHOICE`: com a chave, `CHOOSE_ORDER first:true` e `DEFEND`; sem ela, as duas `CHOOSE_ORDER` de hoje.
 
 ## Fora do motor
 
-- **Protocolo:** o schema aceita `DEFEND`, e `OrderChosen` ganha `defend` opcional.
-- **Bots:** o greedy escolhe Defender só quando a própria Fileira de Ataque está vazia. Nos outros casos, ataca primeiro. O bot
+- **Protocolo:** o schema de ações (`protocol/src/schemas.ts`) aceita `DEFEND`. Eventos e visão pública não passam por schema, então
+  `OrderChosen.defend`, `DefenseBuffsBroken` e `defending` não exigem mudança ali.
+- **Bots:** o greedy escolhe Defender só quando a própria Fileira de Ataque está vazia ou o ataque dele não causaria dano (`hpDamage` 0
+  contra o oponente). Nos outros casos, ataca primeiro. O bot
   difícil avalia `DEFEND` pela busca que já faz sobre a lista legal.
 - **Sim:** os textos (`play/text.ts`), as contagens de ordem (`match.ts`, `experiments/order.ts`) e o relatório passam a contar
   Defender.
-- **Web:** o botão "Atacar em segundo" do `OrderPanel` vira "Defender", e a pergunta e os textos da ordem mudam. A mesa mostra a DEF
+- **Web:** o botão "Atacar em segundo" do `OrderPanel` vira "Defender", e a pergunta e os textos da ordem mudam (o `labels.ts` mostra
+  "defendendo" no lugar de "atacando em segundo"). A mesa mostra a DEF
   dobrada na zona, no HUD e nas prévias de quem defende, e a marca de quem defende aparece. A animação do Reflect inclui as Q
   quebrando. Os textos do Reflect que dizem "perde os K" passam a dizer o novo efeito. A regra do jogo (`rules-copy`) e o tutorial
   são atualizados.
 - **Regras do jogo:** `docs/JOGO-DO-CORINGA-4.0.md`, §6.2 (ordem), §10.1 (Reflect) e a tabela de prazos.
 
+## Testes
+
+- Os testes atuais do Reflect e do combate fixam `reflectBreaksDefenseBuffs: false`, e os da ordem fixam `defendChoice: false`. Eles
+  garantem os replays antigos e não mudam de expectativa.
+- Testes novos cobrem a regra nova: as Q sempre quebram, 1 K segura e quebra, o Ataque Absoluto fura todos os K, o escudo anula, a DEF
+  dobrada na conta, o turno pulado, as janelas puladas (ataque, K, Devastação, Exódia), a Ressurreição que expira e a iniciativa.
+
 ## Versão e medição
 
-- `RULES_VERSION` 15 → 16. As partidas de referência são regravadas, o diff dos snapshots é revisado e o digest é registrado em
+- `RULES_VERSION` 15 → 16, no mesmo passo a passo do commit das Regras 15 (`7058fb7`). As partidas de referência são regravadas, o diff dos snapshots é revisado e o digest é registrado em
   `RULES_DIGESTS`.
 - Como a regra mudou, a medição recomeça: `pnpm sim:dificil --recomecar`.
 
@@ -107,12 +125,10 @@ Quem escolhe Defender, durante aquela rodada de Ataque:
 - O escudo da Defesa Absoluta continua anulando o Reflect sem quebrar nada.
 - Defender pula o turno inteiro e todas as reações da rodada.
 - O dobro vale só na conta do ataque.
-- O greedy só defende com o Ataque vazio.
+- O greedy só defende com a fileira de Ataque vazia ou sem dano possível. Nos outros casos, ataca primeiro.
 
 ## Calls do builder (sem consulta)
 
 - A ordem dos eventos no Reflect (Q, K, cartas do Reflect, dano).
 - O nome do evento novo (`DefenseBuffsBroken`) e o campo `defend` em `OrderChosen`.
-- Se a janela de reação pulada emite `ReactionWindowOpened` e `ReactionWindowClosed`, ou nenhum dos dois, desde que a web não mostre uma
-  janela que não existe.
 - O visual da marca "defendendo" na mesa, que segue os medalhões e as placas de estado que já existem.
