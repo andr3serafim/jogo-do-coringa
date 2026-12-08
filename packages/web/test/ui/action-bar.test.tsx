@@ -448,8 +448,9 @@ describe('barra de ação: prévias e o botão principal (spec §3.4)', () => {
         text: '152 × 42 · Defesa Absoluta de Duda, dano 0',
       },
       {
+        // Regras 16: o seu K segura o que volta, e você perde a Q e o K.
         spec: { ...DRAFT, opponent: { ...DRAFT.opponent, reflect: true } },
-        text: '152 × 23 · Reflect de Duda: 129 de dano volta para você',
+        text: '152 × 23 · Reflect de Duda: nada volta para você · você perde 1 Q e 1 K',
       },
     ];
     for (const { spec, text } of cases) {
@@ -484,14 +485,15 @@ describe('barra de ação: prévias e o botão principal (spec §3.4)', () => {
   });
 
   it('contra o Reflect de Duda o botão diz "derruba você" quando o que volta alcança a sua vida', () => {
-    const lethal = mount({ ...DRAFT, self: { ...DRAFT.self, hp: 129 }, opponent: { ...DRAFT.opponent, reflect: true } });
+    // Sem o seu K (regras 16: ele seguraria o que volta).
+    const lethal = mount({ ...DRAFT, self: { ...DRAFT.self, guard: [], hp: 129 }, opponent: { ...DRAFT.opponent, reflect: true } });
     expect(inBar().getByRole('button', { name: ATTACK_BUTTON })).toHaveAccessibleName(
-      'Atacar 152 × 23 · Reflect de Duda: 129 de dano volta para você · derruba você',
+      'Atacar 152 × 23 · Reflect de Duda: 129 de dano volta para você · você perde 1 Q · derruba você',
     );
     lethal.unmount();
-    mount({ ...DRAFT, self: { ...DRAFT.self, hp: 130 }, opponent: { ...DRAFT.opponent, reflect: true } });
+    mount({ ...DRAFT, self: { ...DRAFT.self, guard: [], hp: 130 }, opponent: { ...DRAFT.opponent, reflect: true } });
     expect(inBar().getByRole('button', { name: ATTACK_BUTTON })).toHaveAccessibleName(
-      'Atacar 152 × 23 · Reflect de Duda: 129 de dano volta para você',
+      'Atacar 152 × 23 · Reflect de Duda: 129 de dano volta para você · você perde 1 Q',
     );
   });
 

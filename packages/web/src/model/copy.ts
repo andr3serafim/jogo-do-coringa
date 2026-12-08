@@ -244,9 +244,9 @@ export function threatPreviewText(p: AttackPreview, opponent: string, lives: Liv
     case 'REFLECTED':
       return `${p.attack} × ${p.defense} · ${
         p.reflected > 0
-          ? `seu Reflect devolve ${p.reflected} de dano a ${opponent}${threatKnockoutText(p, opponent, lives)}`
-          : 'seu Reflect anula o ataque, dano 0'
-      }${reflectLossText(p, opponent)}`;
+          ? `seu Reflect devolve ${p.reflected} de dano a ${opponent}${reflectLossText(p, opponent)}${threatKnockoutText(p, opponent, lives)}`
+          : `seu Reflect anula o ataque, dano 0${reflectLossText(p, opponent)}`
+      }`;
     case 'GUARD_ABSORBS':
       return `${p.attack} × sua Defesa ${p.defense} · seu K absorve, dano 0`;
     case 'ABSOLUTE_DEFENSE':
@@ -342,9 +342,9 @@ export function attackDeclaredText(p: AttackPreview, opponent: string, lives: Li
     case 'REFLECTED':
       return `${head} ${p.attack} → ${
         p.reflected > 0
-          ? `seu Reflect devolve ${p.reflected} de dano a ${opponent}${threatKnockoutText(p, opponent, lives)}`
-          : 'seu Reflect anula o ataque'
-      }${reflectLossText(p, opponent)}`;
+          ? `seu Reflect devolve ${p.reflected} de dano a ${opponent}${reflectLossText(p, opponent)}${threatKnockoutText(p, opponent, lives)}`
+          : `seu Reflect anula o ataque${reflectLossText(p, opponent)}`
+      }`;
     case 'GUARD_ABSORBS':
       return `${head} ${p.attack} contra sua Defesa ${p.defense} → seu K absorve`;
     case 'ABSOLUTE_DEFENSE':

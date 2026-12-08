@@ -51,6 +51,10 @@ const RULES_DIGESTS: Record<number, string> = {
   // especial que ainda passasse do limite volta ao monte embaralhado, em vez do cemitério (`specialLimit.penalty` RETURN). Mudaram as 11
   // partidas; o vencedor trocou em greedy-0, greedy-3, random-0, random-tudo-desligado, sem-escolha, sem-selvagens e turtle-0.
   15: '1832ad0a4467f8fe1c73447c870dff23ff149cb02bfcc7b3a73a429732745f58',
+  // 16 (autor em 2026-12-08): o Reflect quebra todas as Q de quem atacou e 1 K segura o dano devolvido (o Ataque Absoluto quebra todos e
+  // passa); na escolha da ordem, Defender toma o lugar de atacar em segundo (a DEF base dobra, sem turno nem reação na rodada). Mudaram 9
+  // das 11 partidas (sem-escolha e random-tudo-desligado não têm as chaves); o vencedor trocou em greedy-0, random-1, sem-selvagens, turtle-0 e turtle-1.
+  16: 'a760ba440bc72c531bcfcd399fe1027d45b9871e0dac6690d3fb4f5f6b6361d4',
 };
 
 const GOLDEN_DIR = new URL('./__snapshots__/golden/', import.meta.url);

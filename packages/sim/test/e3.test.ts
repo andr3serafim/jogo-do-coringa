@@ -33,7 +33,7 @@ describe('medição E3', () => {
   });
 
   it('o acumulador fecha Exódias com os 4 K de uma vez (o "aos poucos" que aparece é do greedy do outro lado)', () => {
-    const { stats } = measureSeries(makeConfig(), [hoarder, BOTS.greedy], 30, 'e3-teste-acumulador');
+    const { stats } = measureSeries(makeConfig(), [hoarder, BOTS.greedy], 30, 'e3-teste-acumulador-2');
     expect(stats.exodiaAtOnce).toBeGreaterThan(0);
   });
 

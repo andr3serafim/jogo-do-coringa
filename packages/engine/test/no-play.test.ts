@@ -168,7 +168,9 @@ describe('noPlayReason: por que a carta da mão não tem jogada (B2)', () => {
           },
         });
       }),
-      { numRuns: 12 },
+      // 6 partidas (eram 12): com Defender (regras 16) a partida aleatória ficou ~50% mais longa e a mão maior, e 12 passavam de 60 s com
+      // cobertura. Cada partida segue inteira (o teto de passos é o mesmo).
+      { numRuns: 6 },
     );
     expect(checked).toBeGreaterThan(500);
   });

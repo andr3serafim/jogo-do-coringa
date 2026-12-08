@@ -150,8 +150,8 @@ describe('Equipar livre (E2 do sub-projeto 5)', () => {
 describe('Escolha da iniciativa', () => {
   const orderSetup = () => setup({ phase: { kind: 'ORDER_CHOICE', player: P1 }, initiative: P1 });
 
-  it('quem tem a iniciativa pode atacar em segundo', () => {
-    const r = act(orderSetup(), P1, { type: 'CHOOSE_ORDER', first: false });
+  it('quem tem a iniciativa pode atacar em segundo (antes das regras 16)', () => {
+    const r = act(setup({ config: { defendChoice: false }, phase: { kind: 'ORDER_CHOICE', player: P1 }, initiative: P1 }), P1, { type: 'CHOOSE_ORDER', first: false });
     expect(r.state.turnOrder).toEqual([P2, P1]);
     expect(r.state.phase).toEqual({ kind: 'ATTACK_MAIN', player: P2 });
     expect(r.events).toContainEqual({ type: 'OrderChosen', player: P1, first: false, turnOrder: [P2, P1] });

@@ -579,10 +579,10 @@ describe('escolha da ordem (spec §3.6)', () => {
   it('"Atacar primeiro" vem pré-selecionado, sem barra e sem confirmação automática (decisoes.md 2026-11-02 (9), ponto 7)', () => {
     mount(ORDER, { fake: true });
     // A pergunta saiu da vista e segue para o leitor de tela (decisoes.md 2026-11-26 (7), ponto 6).
-    expect(within(orderPanel()).getByText('Você tem a iniciativa: atacar primeiro ou em segundo?')).toHaveClass('sr-only');
+    expect(within(orderPanel()).getByText('Você tem a iniciativa: atacar primeiro ou defender?')).toHaveClass('sr-only');
     const first = within(orderPanel()).getByRole('button', { name: 'Atacar primeiro' });
     expect(first).toHaveAttribute('data-preselecionada');
-    expect(within(orderPanel()).getByRole('button', { name: 'Atacar em segundo' })).not.toHaveAttribute('data-preselecionada');
+    expect(within(orderPanel()).getByRole('button', { name: 'Defender' })).not.toHaveAttribute('data-preselecionada');
     expect(orderPanel().querySelector('[data-auto-barra]')).toBeNull();
     expect(orderPanel()).toHaveFocus();
   });
@@ -614,23 +614,24 @@ describe('escolha da ordem (spec §3.6)', () => {
     expect(within(orderPanel()).queryByText(/prazo/)).not.toBeInTheDocument();
   });
 
-  it('escolher à mão manda a ordem sem auto: primeiro ou em segundo', async () => {
+  it('escolher à mão manda a ordem sem auto: primeiro ou Defender (regras 16)', async () => {
     const first = mount(ORDER, { fake: true });
     await first.user.click(within(orderPanel()).getByRole('button', { name: 'Atacar primeiro' }));
     expect(first.connection.sent[0]).toMatchObject({ action: { type: 'CHOOSE_ORDER', first: true }, options: undefined });
     first.unmount();
     const second = mount(ORDER, { fake: true });
-    await second.user.click(within(orderPanel()).getByRole('button', { name: 'Atacar em segundo' }));
-    expect(sentAction(second)).toEqual({ type: 'CHOOSE_ORDER', first: false });
+    expect(within(orderPanel()).queryByRole('button', { name: 'Atacar em segundo' })).not.toBeInTheDocument();
+    await second.user.click(within(orderPanel()).getByRole('button', { name: 'Defender' }));
+    expect(sentAction(second)).toEqual({ type: 'DEFEND' });
     expect(second.connection.sent[0]).toMatchObject({ options: undefined });
   });
 
-  it('com Defender (regras 16): a pergunta e o segundo botão mudam, e o clique manda DEFEND', async () => {
-    const m = mount({ ...ORDER, config: { defendChoice: true } }, { fake: true });
-    expect(within(orderPanel()).getByText('Você tem a iniciativa: atacar primeiro ou defender?')).toHaveClass('sr-only');
-    expect(within(orderPanel()).queryByRole('button', { name: 'Atacar em segundo' })).not.toBeInTheDocument();
-    await m.user.click(within(orderPanel()).getByRole('button', { name: 'Defender' }));
-    expect(sentAction(m)).toEqual({ type: 'DEFEND' });
+  it('sem Defender (antes das regras 16): a pergunta e o segundo botão são "em segundo", e o clique manda CHOOSE_ORDER', async () => {
+    const m = mount({ ...ORDER, config: { defendChoice: false } }, { fake: true });
+    expect(within(orderPanel()).getByText('Você tem a iniciativa: atacar primeiro ou em segundo?')).toHaveClass('sr-only');
+    expect(within(orderPanel()).queryByRole('button', { name: 'Defender' })).not.toBeInTheDocument();
+    await m.user.click(within(orderPanel()).getByRole('button', { name: 'Atacar em segundo' }));
+    expect(sentAction(m)).toEqual({ type: 'CHOOSE_ORDER', first: false });
   });
 
   it('o outro jogador vê "Duda está escolhendo a ordem…", sem botões', () => {
@@ -644,7 +645,7 @@ describe('escolha da ordem (spec §3.6)', () => {
     const m = mount(ORDER, { fake: true });
     act(() => m.connection.emitClosed(1006, false));
     expect(within(orderPanel()).getByRole('button', { name: 'Atacar primeiro' })).toBeDisabled();
-    expect(within(orderPanel()).getByRole('button', { name: 'Atacar em segundo' })).toBeDisabled();
+    expect(within(orderPanel()).getByRole('button', { name: 'Defender' })).toBeDisabled();
   });
 });
 
@@ -695,10 +696,15 @@ describe('janela de reação (spec §3.7)', () => {
         spec: { ...REACTION, opponent: { ...DRAFT.opponent, attackBuffs: ['J', 'J', 'J', 'J'] } },
         text: 'Duda declarou ataque: 140 contra sua Defesa 46 → Ataque Absoluto, dano 94',
       },
-      // Com o Reflect a conta não é contra a sua Defesa (é metade da DEF base de quem ataca).
+      // Com o Reflect a conta não é contra a sua Defesa (é a DEF base de quem ataca, sem os Q). Sem K de Duda, que seguraria o que volta
+      // (regras 16); as Q dele quebram.
+      {
+        spec: { ...REACTION, self: { ...DRAFT.self, reflect: true }, opponent: { ...DRAFT.opponent, guard: [] } },
+        text: 'Duda declarou ataque: 84 → seu Reflect devolve 70 de dano a Duda · Duda perde 2 Q',
+      },
       {
         spec: { ...REACTION, self: { ...DRAFT.self, reflect: true } },
-        text: 'Duda declarou ataque: 84 → seu Reflect devolve 70 de dano a Duda',
+        text: 'Duda declarou ataque: 84 → seu Reflect anula o ataque · Duda perde 2 Q e 1 K',
       },
     ];
     for (const { spec, text } of cases) {
@@ -724,8 +730,8 @@ describe('janela de reação (spec §3.7)', () => {
         text: 'Duda declarou ataque: 84 contra sua Defesa 46 → seu K absorve',
       },
       {
-        spec: { ...REACTION, self: { ...DRAFT.self, reflect: true }, opponent: { ...DRAFT.opponent, hp: 70 } },
-        text: 'Duda declarou ataque: 84 → seu Reflect devolve 70 de dano a Duda · derruba Duda',
+        spec: { ...REACTION, self: { ...DRAFT.self, reflect: true }, opponent: { ...DRAFT.opponent, guard: [], hp: 70 } },
+        text: 'Duda declarou ataque: 84 → seu Reflect devolve 70 de dano a Duda · Duda perde 2 Q · derruba Duda',
       },
     ];
     for (const { spec, text } of cases) {

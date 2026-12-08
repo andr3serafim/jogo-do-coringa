@@ -1,10 +1,10 @@
 # Portão do Difícil
 
-**Veredito: APROVADO.** (a) 60.0% (limiar 58.0%), (b) 81.5% (limiar 65.0%), p95 233 ms (limiar 300 ms).
+**Veredito: APROVADO.** (a) 70.0% (limiar 58.0%), (b) 90.0% (limiar 65.0%), p95 127 ms (limiar 300 ms).
 
 ## Como foi medido
 
-- Config: a padrão, `makeConfig()`: `{"hp":500,"rowLimit":8,"buffLimit":4,"cardsPerEquip":4,"exodiaGuard":4,"resurrectMinRounds":3,"deck":{"numericCopies":8,"faceCopies":6,"aceCopies":8},"initiativeChoice":true,"wildJokers":true,"defenseHealGuard":2,"specialLimit":{"max":4,"penalty":"RETURN"},"resurrectOnQuad":true,"resurrectSameTurn":true,"stealBuffed":true,"keepAttackOnEmptyDefense":true,"initiativeBuffCap":true,"superSteal":true}`.
+- Config: a padrão, `makeConfig()`: `{"hp":500,"rowLimit":8,"buffLimit":4,"cardsPerEquip":4,"exodiaGuard":4,"resurrectMinRounds":3,"deck":{"numericCopies":8,"faceCopies":6,"aceCopies":8},"initiativeChoice":true,"wildJokers":true,"defenseHealGuard":2,"specialLimit":{"max":4,"penalty":"RETURN"},"resurrectOnQuad":true,"resurrectSameTurn":true,"stealBuffed":true,"keepAttackOnEmptyDefense":true,"initiativeBuffCap":true,"superSteal":true,"reflectBreaksDefenseBuffs":true,"defendChoice":true}`.
 - Sementes: `dificil-0 … dificil-99` (100 sementes), cada uma jogada duas vezes com os assentos trocados: 200 partidas por medida. O mesmo monte e a mesma iniciativa sorteada em cada par: o bot medido fica com a iniciativa em exatamente uma das duas.
 - Bots da rodada 1 (os `HARD_DEFAULTS` e o `EASY_BLUNDER` de então): Difícil `{"rolloutsPerCandidate":8,"maxCandidates":4,"horizon":{"EQUIP":2,"ATTACK_MAIN":3}}`; Fácil erra com probabilidade `0.7`.
 - Máquina: Node v26.13.0, win32 x64, Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz (12 núcleos). O tempo por decisão depende dela.
@@ -15,19 +15,19 @@
 
 | Medida | Valor | EP | Limiar | Margem | Passa |
 | --- | --- | --- | --- | --- | --- |
-| (a) hard × greedy: pontuação do hard | 60.0% | 3.5% | ≥ 58.0% | 0.6 EP | sim |
-| (b) greedy × easy: pontuação do greedy | 81.5% | 2.7% | ≥ 65.0% | 6.0 EP | sim |
-| (c) p95 do tempo por decisão do hard | 233 ms |  | ≤ 300 ms |  | sim |
+| (a) hard × greedy: pontuação do hard | 70.0% | 3.2% | ≥ 58.0% | 3.7 EP | sim |
+| (b) greedy × easy: pontuação do greedy | 90.0% | 2.1% | ≥ 65.0% | 11.8 EP | sim |
+| (c) p95 do tempo por decisão do hard | 127 ms |  | ≤ 300 ms |  | sim |
 
-- (a) hard: vitórias/derrotas/sem fim 120/80/0; com a iniciativa 58.0% (100 partidas), sem ela 62.0% (100).
-- (b) greedy: vitórias/derrotas/sem fim 163/37/0; com a iniciativa 80.0% (100 partidas), sem ela 83.0% (100).
+- (a) hard: vitórias/derrotas/sem fim 140/60/0; com a iniciativa 70.0% (100 partidas), sem ela 70.0% (100).
+- (b) greedy: vitórias/derrotas/sem fim 180/20/0; com a iniciativa 91.0% (100 partidas), sem ela 89.0% (100).
 
 ### Tempo por decisão do hard
 
 | Decisões com 2 ou mais ações | Nº | p50 | p95 | Máx |
 | --- | --- | --- | --- | --- |
-| todas as fases | 9537 | 124 ms | 233 ms | 828 ms |
-| só as fases com busca (EQUIP, ATTACK_MAIN) | 7286 | 145 ms | 242 ms | 828 ms |
+| todas as fases | 8289 | 62 ms | 127 ms | 407 ms |
+| só as fases com busca (EQUIP, ATTACK_MAIN) | 6092 | 80 ms | 132 ms | 407 ms |
 
 ## Por que estes valores
 

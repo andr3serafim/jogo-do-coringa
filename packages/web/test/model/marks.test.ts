@@ -7,7 +7,8 @@ import { seededSteps, viewAt } from '../fixtures.ts';
 const mine = seededSteps('marks-a', 400)
   .filter((s) => s.actor === 'p1')
   .map((s) => s.view);
-// Outra partida, a de um K seu quebrado (com a compra reduzida da regra 15, a `marks-a` não tem um).
+// Outra partida, a de um K seu quebrado (com a compra reduzida da regra 15, a `marks-a` não tem um). Nas regras 16 (Defender) as duas
+// partidas mudaram: os passos e os ids abaixo são os de agora.
 const other = seededSteps('marks-c', 400)
   .filter((s) => s.actor === 'p1')
   .map((s) => s.view);
@@ -25,25 +26,25 @@ describe('computeMarks', () => {
     expect(marks.zones.size).toBe(0);
   });
 
-  it('o J que o oponente jogou depois da base aparece marcado, e o seu 8 destruído', () => {
-    const marks = computeMarks(mine[8]!, mine[9]!, none);
-    expect([...marks.cards].sort()).toEqual(['b1-copas-J', 'b1-paus-8']);
+  it('o K que o oponente pôs na Guarda depois da base aparece marcado, e o seu 8 destruído', () => {
+    expect(mine[5]!.opponent.guard.map((c) => c.id)).toContain('b1-ouros-K');
+    const marks = computeMarks(mine[4]!, mine[5]!, none);
+    expect([...marks.cards].sort()).toEqual(['b1-copas-8', 'b1-ouros-K']);
   });
 
-  it('cartas novas nas fileiras e o K do oponente também', () => {
+  it('cartas novas nas fileiras', () => {
     expect([...computeMarks(mine[0]!, mine[1]!, none).cards].sort()).toEqual(['b2-copas-4', 'b2-paus-9', 'b1-paus-2'].sort());
-    expect([...computeMarks(mine[2]!, mine[3]!, none).cards]).toEqual(['b1-ouros-K']);
   });
 
   it('o seu K quebrado aparece marcado no cemitério', () => {
-    const marks = computeMarks(other[6]!, other[7]!, none);
-    expect(other[6]!.self.guard.some((c) => c.id === 'b1-espadas-K')).toBe(true);
-    expect(marks.cards.has('b1-espadas-K')).toBe(true);
-    expect(other[7]!.graveyard.some((c) => c.id === 'b1-espadas-K')).toBe(true);
+    const marks = computeMarks(other[8]!, other[9]!, none);
+    expect(other[8]!.self.guard.some((c) => c.id === 'b1-ouros-K')).toBe(true);
+    expect(marks.cards.has('b1-ouros-K')).toBe(true);
+    expect(other[9]!.graveyard.some((c) => c.id === 'b1-ouros-K')).toBe(true);
   });
 
   it('vida do oponente menor: opponentHp', () => {
-    const marks = computeMarks(mine[8]!, mine[9]!, none);
+    const marks = computeMarks(mine[4]!, mine[5]!, none);
     expect([...marks.zones]).toEqual(['opponentHp']);
   });
 
@@ -54,8 +55,8 @@ describe('computeMarks', () => {
   });
 
   it('seen com o id: o id some, os outros ficam', () => {
-    const marks = computeMarks(mine[8]!, mine[9]!, new Set(['b1-copas-J']));
-    expect([...marks.cards].sort()).toEqual(['b1-paus-8']);
+    const marks = computeMarks(mine[4]!, mine[5]!, new Set(['b1-ouros-K']));
+    expect([...marks.cards].sort()).toEqual(['b1-copas-8']);
   });
 
   it('seen com zone:opponentHp: a zona some, as outras ficam', () => {
@@ -66,7 +67,7 @@ describe('computeMarks', () => {
   });
 
   it('tudo visto: volta ao vazio compartilhado', () => {
-    const marks = computeMarks(mine[8]!, mine[9]!, new Set(['b1-copas-J', 'b1-paus-8', 'zone:opponentHp']));
+    const marks = computeMarks(mine[4]!, mine[5]!, new Set(['b1-ouros-K', 'b1-copas-8', 'zone:opponentHp']));
     expect(marks).toBe(NO_MARKS);
   });
 

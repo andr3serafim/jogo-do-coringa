@@ -24,6 +24,7 @@ describe('previewAttack: exemplos da spec 1 §1.13', () => {
 
   it('exemplo 3: Reflect devolve ATK − DEF base e quebra os K do atacante (regra 7)', () => {
     const p = preview({
+      config: { reflectBreaksDefenseBuffs: false },
       p1: { attack: [6, 8, 9], attackBuffs: ['J'], defense: [4, 10], defenseBuffs: ['Q'], guard: 2 },
       p2: { reflect: true },
     });
@@ -134,7 +135,10 @@ describe('preview bate com a resolução', () => {
             pending = { preview: previewAttack(view, 'self') };
             return { type: 'PASS' };
           }
-          return legal[choices[step % choices.length] % legal.length];
+          const chosen = legal[choices[step % choices.length] % legal.length];
+          // Contra quem escolheu Defender (regras 16) não há janela: o golpe resolve no próprio DECLARE_ATTACK.
+          if (chosen?.type === 'DECLARE_ATTACK' && view.opponent.defending === true) pending = { preview: previewAttack(view, 'self') };
+          return chosen;
         },
         onStep: (_before, _after, events: GameEvent[]) => {
           if (!events.some((e) => e.type === 'DamageDealt' || e.type === 'ReflectTriggered')) return;
@@ -153,6 +157,8 @@ describe('preview bate com a resolução', () => {
           }
           const brokenCards = events.reduce((total, e) => total + (e.type === 'GuardBroken' ? e.cards.length : 0), 0);
           expect(brokenCards).toBe(p.breaks.defenderGuard + p.breaks.attackerGuard);
+          const brokenQ = events.reduce((total, e) => total + (e.type === 'DefenseBuffsBroken' ? e.cards.length : 0), 0);
+          expect(brokenQ).toBe(p.breaks.attackerDefenseBuffs ?? 0);
           counts[p.outcome] += 1;
           checked += 1;
         },

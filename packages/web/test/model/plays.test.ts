@@ -451,7 +451,8 @@ describe('propriedade: toda jogada montada pela mesa é aceita pelo motor', () =
       // combinações de várias cartas são a exceção: a mesa mostra uma só (a de menos Selvagens).
       const keys = new Set(actions.map((a) => roleKey(a, item.view)));
       for (const canonical of legal) {
-        if (canonical.type === 'EQUIP' || canonical.type === 'CHOOSE_ORDER') continue;
+        // A ordem (atacar primeiro ou Defender) é do painel da ordem, não da barra.
+        if (canonical.type === 'EQUIP' || canonical.type === 'CHOOSE_ORDER' || canonical.type === 'DEFEND') continue;
         if (canonical.type === 'DEVASTATE') {
           const row = canonical.row;
           expect(plays.devastate.some((a) => a.type === 'DEVASTATE' && a.row === row), JSON.stringify(canonical)).toBe(true);

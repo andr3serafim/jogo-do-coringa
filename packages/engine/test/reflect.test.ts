@@ -15,8 +15,9 @@ const reflectOf = (s: GameState, id: string, j: 'J' | 'WILD' = 'J'): Action => (
 const cancelOf = (s: GameState, id: string, j: 'J' | 'WILD' = 'J'): Action => ({ ...reflectOf(s, id, j), type: 'CANCEL_REFLECT' } as Action);
 
 /** P2 declara o ataque no turno dele: P1 está na janela de reação ao ataque. */
+/** O Reflect da regra 7 (os K quebram, os Q ficam): o das regras 16 está em `reflect-breaks-q.test.ts`. */
 function attacked(p1: PlayerSetup, p2: PlayerSetup): GameState {
-  const s = setup({ p1, p2, turnOrder: [P2, P1], phase: { kind: 'ATTACK_MAIN', player: P2 } });
+  const s = setup({ config: { reflectBreaksDefenseBuffs: false }, p1, p2, turnOrder: [P2, P1], phase: { kind: 'ATTACK_MAIN', player: P2 } });
   return act(s, P2, { type: 'DECLARE_ATTACK' }).state;
 }
 

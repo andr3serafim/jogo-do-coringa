@@ -13,6 +13,8 @@ import { viewAt, type SideSpec, type ViewSpec } from '../fixtures.ts';
  * sub-projeto 5, um J a mais de cada lado mantém as contas: 38 × 4 e 28 × 3.)
  */
 const DRAFT: ViewSpec = {
+  // A frase do Reflect da regra 7 (os K quebram, os Q ficam), que os replays antigos ainda mostram; a das regras 16 tem o bloco dela.
+  config: { reflectBreaksDefenseBuffs: false },
   self: {
     hp: 187,
     hand: ['A'],
