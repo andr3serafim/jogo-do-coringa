@@ -52,9 +52,11 @@ export interface RulesConfig {
   /**
    * Limite de especiais na mão (E3), com a penalidade na compra: `BURN`, a especial que passa do limite vai direto ao cemitério;
    * `CHOOSE`, o jogador descarta o excesso (`DISCARD`) antes de confirmar o Equipar; `FEWER`, quem passou do limite compra menos
-   * no Equipar seguinte. Sem o campo (replays antigos), nada limita. A forma fica com o autor, depois da medição.
+   * no Equipar seguinte. `RETURN` (a do padrão desde a regra 15, autor em 2026-12-08): cada especial na mão é uma carta a menos na compra
+   * (com 4 por Equipar: 2 especiais na mão, 2 cartas; 4, nenhuma), e a especial que ainda passasse do limite volta ao monte, que é
+   * embaralhado. Sem o campo (replays antigos), nada limita.
    */
-  specialLimit?: { max: number; penalty: 'BURN' | 'CHOOSE' | 'FEWER' };
+  specialLimit?: { max: number; penalty: 'BURN' | 'CHOOSE' | 'FEWER' | 'RETURN' };
   /**
    * A Ressurreição no instante da quadra (ponto 16 do playtest, autor em 2026-11-03): a janela depois da revelação do Equipar e, com
    * as duas fileiras cheias, a troca da última carta (a da quadra não sai). Sem o campo (replays de antes), a regra de antes: só na
@@ -352,8 +354,11 @@ export type GameEvent =
   | { type: 'StealDamage'; player: PlayerId; victim: PlayerId; value: number; damage: number; blocked: boolean }
   /** Cura (E3): `amount` é o que entrou na vida (nunca passa da inicial); `card`, a carta que curou. */
   | { type: 'Healed'; player: PlayerId; amount: number; source: 'STEAL' | 'DEFENSE'; card: NumCard }
-  /** Penalidade do limite de especiais (E3): `cards` foram ao cemitério (BURN, CHOOSE); `fewer`, as cartas a menos na compra (FEWER). */
-  | { type: 'HandLimitPenalty'; player: PlayerId; penalty: 'BURN' | 'CHOOSE' | 'FEWER'; cards: SpecialCard[]; fewer: number }
+  /**
+   * Penalidade do limite de especiais (E3): `cards` foram ao cemitério (BURN, CHOOSE) ou voltaram ao monte (RETURN); `fewer`, as cartas a
+   * menos na compra (FEWER, e a compra reduzida da forma RETURN, que sai como FEWER).
+   */
+  | { type: 'HandLimitPenalty'; player: PlayerId; penalty: 'BURN' | 'CHOOSE' | 'FEWER' | 'RETURN'; cards: SpecialCard[]; fewer: number }
   /** O limite da iniciativa (regra 9): o segundo J ou a segunda Q que `player` recebeu no Equipar foram ao cemitério. Público. */
   | { type: 'InitiativeCapPenalty'; player: PlayerId; cards: SpecialCard[] }
   | { type: 'ReactionWindowOpened'; responder: PlayerId; trigger: ReactionTrigger }

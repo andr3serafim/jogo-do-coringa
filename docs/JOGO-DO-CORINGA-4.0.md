@@ -57,11 +57,11 @@ fica na **frente**. É a da frente que sai depois de um ataque (7.4), e as troca
 
 ## 5. A rodada de Equipar
 
-5.1. Cada jogador recebe **4 cartas**, uma de cada vez, alternando, começando por quem tem a iniciativa (6.1).
+5.1. Cada jogador recebe **4 cartas**, menos **1 por especial que já tem na mão** (com 2 especiais, recebe 2; com 4, nenhuma), uma de cada vez, alternando, começando por quem tem a iniciativa (6.1).
 
 5.2. As especiais vão para a mão. As numéricas ficam esperando o seu destino.
 
-5.3. **Limite da mão:** a especial que chegaria com a mão já tendo 4 vai **direto para o cemitério**.
+5.3. **Limite da mão:** a especial que chegaria com a mão já tendo 4 **volta ao monte**, que é embaralhado (regra 15, `RULES_VERSION` 15). Com a compra reduzida de 5.1 isso só acontece se uma sala der mais de 4 cartas por Equipar.
 
 5.4. Você vê todas as numéricas recebidas de uma vez e escolhe, **na ordem que quiser**, a fileira de cada uma: Ataque ou
 Defesa. A que entra primeiro numa fileira fica à frente das que entram depois.

@@ -110,11 +110,14 @@ const HINTS: ReadonlyArray<Hint & { holds: (situation: Situation) => boolean }> 
         (role) => initiativeBlocks(situation.view, situation.view.me, role) && situation.view.self.hand.some((card) => card.kind === role),
       ),
   },
-  // O limite de 4 especiais (E3, BURN): uma especial sua acabou de ir direto ao cemitério.
+  // O limite de 4 especiais (E3): uma especial sua acabou de sair da mão (de volta ao monte na RETURN da regra 15, ao cemitério na BURN). A
+  // compra reduzida (FEWER, sem carta) não conta: no tutorial ela vem no 2º Equipar, vazio, que sai sozinho e a ordem toma o painel logo
+  // depois; quem a explica é a dica do Equipar.
   {
     id: 'limit',
     zone: 'hand',
-    holds: ({ view, events }) => events.some((event) => event.type === 'HandLimitPenalty' && event.player === view.me),
+    holds: ({ view, events }) =>
+      events.some((event) => event.type === 'HandLimitPenalty' && event.player === view.me && event.cards.length > 0),
   },
   { id: 'end', zone: 'end', holds: ({ view }) => view.phase.kind === 'GAME_OVER' },
 ];

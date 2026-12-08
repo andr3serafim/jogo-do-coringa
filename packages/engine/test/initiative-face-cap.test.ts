@@ -19,7 +19,8 @@ interface Dealing {
 /** Fim da rodada de Ataque: o Equipar seguinte dá `deal` (uma carta por vez, a partir de P1, a iniciativa). */
 function dealing({ cap, p1, deal }: Dealing): { state: GameState; events: GameEvent[] } {
   const s = setup({
-    config: typeof cap === 'boolean' ? { initiativeFaceCap: cap } : {},
+    // A regra 9 foi medida com a BURN (o limite da mão de então): a ordem dos dois cortes é dela, não da compra reduzida da regra 15.
+    config: { specialLimit: { max: 4, penalty: 'BURN' }, ...(typeof cap === 'boolean' ? { initiativeFaceCap: cap } : {}) },
     p1,
     turnOrder: [P1, P2],
     phase: { kind: 'ATTACK_MAIN', player: P2 },

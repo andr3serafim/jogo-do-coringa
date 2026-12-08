@@ -1,5 +1,6 @@
 import { expireMausoleum } from './mausoleum.ts';
 import { pruneResurrections } from './quads.ts';
+import { shuffle } from './rng.ts';
 import { draw, getPlayer, opponentOf, toGraveyard } from './state.ts';
 import type { Card, DevastationState, GameEvent, GameState, PlayerId, PlayerState, ReactionTrigger, SpecialCard } from './types.ts';
 
@@ -14,16 +15,29 @@ export function startRound(s: GameState, ev: GameEvent[]): void {
   else startAttackRound(s, ev);
 }
 
+/** Quantas cartas `p` compra no Equipar, com o limite de especiais (E3). */
+function drawCount(p: PlayerState, per: number, limit: GameState['config']['specialLimit']): number {
+  // FEWER: só quem passou do limite compra menos, uma a menos por especial acima dele.
+  if (limit?.penalty === 'FEWER') return Math.max(0, per - Math.max(0, p.hand.length - limit.max));
+  // RETURN (regra 15): cada especial na mão é uma carta a menos na compra (2 na mão, compra 2; 4, nenhuma). Com o padrão (4 por Equipar e
+  // limite 4) a mão nunca passa do limite; numa configuração que compra mais do que o limite, o excesso volta ao monte.
+  if (limit?.penalty === 'RETURN') return Math.max(0, per - p.hand.length);
+  return per;
+}
+
 /**
- * Distribui `cardsPerEquip` cartas, uma a uma, alternando a partir de quem tem a iniciativa (spec §1.4). Com o limite de especiais
- * (E3): na `FEWER`, quem está acima do limite compra menos; na `BURN`, a especial que passaria do limite vai direto ao cemitério.
+ * Distribui `cardsPerEquip` cartas, uma a uma, alternando a partir de quem tem a iniciativa (spec §1.4); quem compra menos sai da roda
+ * quando acaba a parte dele. Com o limite de especiais (E3): na `FEWER` e na `RETURN`, a compra encolhe (`drawCount`); na `BURN`, a
+ * especial que passaria do limite vai direto ao cemitério; na `RETURN`, ela volta ao monte, que é embaralhado (com a compra reduzida e o
+ * padrão, isso não acontece: fica para as configurações que compram mais do que o limite).
  */
 function startEquipRound(s: GameState, ev: GameEvent[]): void {
   const order: PlayerState[] = [getPlayer(s, s.initiative), opponentOf(s, s.initiative)];
   const dealt: Card[][] = [[], []];
   const limit = s.config.specialLimit;
   const per = s.config.cardsPerEquip;
-  const counts = order.map((p) => (limit?.penalty === 'FEWER' ? Math.max(0, per - Math.max(0, p.hand.length - limit.max)) : per));
+  const counts = order.map((p) => drawCount(p, per, limit));
+  const returned: SpecialCard[] = [];
   for (const p of s.players) {
     p.equipSubmitted = false;
     p.submittedDestinations = null;
@@ -35,6 +49,7 @@ function startEquipRound(s: GameState, ev: GameEvent[]): void {
   }
   order.forEach((p, idx) => {
     const burned: SpecialCard[] = [];
+    const back: SpecialCard[] = [];
     // O limite da iniciativa (regra 9, `initiativeFaceCap`): para quem tem a iniciativa (o primeiro da ordem), o segundo J ou a segunda Q
     // da rodada vai ao cemitério. O contador sobe também para a J ou a Q que a queimada leva (a mão cheia recebendo J, J: um de cada).
     const capped = idx === 0 && s.config.initiativeFaceCap === true;
@@ -44,6 +59,7 @@ function startEquipRound(s: GameState, ev: GameEvent[]): void {
       if (capped && (card.kind === 'J' || card.kind === 'Q') && kept[card.kind]++ >= 1) capSpent.push(card);
       else if (card.kind === 'NUM') p.pending.push(card);
       else if (limit?.penalty === 'BURN' && p.hand.length >= limit.max) burned.push(card);
+      else if (limit?.penalty === 'RETURN' && p.hand.length >= limit.max) back.push(card);
       else p.hand.push(card);
     }
     ev.push({ type: 'CardsDealt', player: p.id, count: dealt[idx].length, cards: dealt[idx] });
@@ -55,8 +71,15 @@ function startEquipRound(s: GameState, ev: GameEvent[]): void {
       toGraveyard(s, burned);
       ev.push({ type: 'HandLimitPenalty', player: p.id, penalty: 'BURN', cards: burned, fewer: 0 });
     }
+    if (back.length > 0) {
+      returned.push(...back);
+      ev.push({ type: 'HandLimitPenalty', player: p.id, penalty: 'RETURN', cards: back, fewer: 0 });
+    }
     if (counts[idx] < per) ev.push({ type: 'HandLimitPenalty', player: p.id, penalty: 'FEWER', cards: [], fewer: per - counts[idx] });
   });
+  // O monte só é embaralhado quando alguma especial volta: sem isso, o gerador não anda e a ordem do monte segue a mesma. O aviso é o
+  // próprio `HandLimitPenalty` RETURN (o `DeckReshuffled` diz que o cemitério virou o monte).
+  if (returned.length > 0) s.deck = shuffle(s.rng, [...s.deck, ...returned]);
   s.phase = { kind: 'EQUIP' };
 }
 

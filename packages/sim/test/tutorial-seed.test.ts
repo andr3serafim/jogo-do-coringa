@@ -176,7 +176,7 @@ describe('tutorialDeal e o motor', () => {
     expect(withWild).toBeGreaterThan(0);
   });
 
-  it('o que vai ao cemitério até o 2º Equipar bate com o motor: a BURN e o corte da iniciativa (sem jogada no meio, a conta é exata)', () => {
+  it('o que vai ao cemitério até o 2º Equipar bate com o motor (sem jogada no meio, a conta é exata); com a compra reduzida, nada vai', () => {
     let burnedSome = 0;
     for (const seed of seeds) {
       const created = createGame(DEFAULT_CONFIG, seed, ['p1', 'p2']);
@@ -195,6 +195,8 @@ describe('tutorialDeal e o motor', () => {
       expect(tutorialDeal(seed).burnedByEquip2, seed).toBe(burned);
       if (burned > 0) burnedSome += 1;
     }
-    expect(burnedSome).toBeGreaterThan(0);
+    // Com a compra reduzida (regra 15) a mão nunca passa de 4 e nada vai ao cemitério na compra; a BURN e o corte seguem provados pelo
+    // `keepFromBlock` acima, para quem rodar o tutorial com as formas antigas.
+    expect(burnedSome).toBe(0);
   });
 });

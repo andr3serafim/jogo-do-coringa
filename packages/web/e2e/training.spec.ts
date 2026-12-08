@@ -27,9 +27,9 @@ const TRAINING = '/treino?semente=e2e2631-1&nivel=medio';
 /**
  * A semente do teste do axe por estado (regras de 2026-10-31): com as numéricas da rodada 1 na Defesa, a rodada 3 é sua (você
  * escolhe "Atacar primeiro"), a mão tem J, Q e K (o Reflect na reação ao ataque do Bot) e a Defesa perde carta no ataque dele; a ordem
- * da rodada 5 também é sua. Achada simulando o treino como o E2E o joga.
+ * da rodada 5 também é sua. Achada simulando o treino como o E2E o joga (de novo na compra reduzida da regra 15).
  */
-const AXE_TRAINING = '/treino?semente=e2e-axe-1925&nivel=medio';
+const AXE_TRAINING = '/treino?semente=e2e-axe-1773&nivel=medio';
 
 const history = (page: Page) => page.getByRole('complementary', { name: 'Histórico da partida' });
 const levelGroup = (page: Page) => page.getByRole('group', { name: 'Nível do bot' });
@@ -45,13 +45,14 @@ test('treino: três rodadas determinísticas pela interface, sem relógio', asyn
   // No placar, você à esquerda e o Bot à direita (sub-projeto 6 §3).
   expect(await lives(page), 'a sua vida e a do Bot').toEqual([500, 500]);
 
-  // Rodada 1 e 2 (Equipar): quantas numéricas vêm é da semente.
+  // Rodada 1 e 2 (Equipar): quantas numéricas vêm é da semente. Na 2, com o Selvagem na mão, a compra reduzida (regra 15) dá 3 cartas,
+  // e só uma é numérica.
   await expect(equipPanel(page)).toContainText('Faltam 3 cartas');
   await axe(page);
   expect(await equipByUi(page)).toBe(3);
   await expect(roundHeading(page)).toHaveText('Rodada 2');
-  await expect(equipPanel(page)).toContainText('Faltam 2 cartas');
-  expect(await equipByUi(page)).toBe(2);
+  await expect(equipPanel(page)).toContainText('Falta 1 carta');
+  expect(await equipByUi(page)).toBe(1);
   await expect(roundHeading(page)).toHaveText('Rodada 3');
   await expect(history(page)).toContainText('Bot confirmou o Equipar');
 
@@ -60,15 +61,15 @@ test('treino: três rodadas determinísticas pela interface, sem relógio', asyn
   await expect(actionBar(page).getByRole('button', { name: ATTACK_BUTTON })).toBeEnabled();
   await axe(page);
   await playUntil(page, async (p) => (await roundNumber(p).catch(() => 0)) >= 4);
-  await expect(history(page)).toContainText('Ataque de você: 37 contra 0 → 37 de dano');
+  await expect(history(page)).toContainText('Ataque de você: 31 contra 0 → 31 de dano');
   // A Defesa do Bot estava vazia: o seu 7♠ fica no Ataque (regra 8, decisoes.md 2026-11-30 (1)).
   await expect(history(page)).toContainText('Defesa vazia: 7♠ de você fica no Ataque');
   // Na vez dele o Bot rouba duas numéricas suas com os A (o dano e a cura do Roubo, E3) e ataca com J e Q.
   await expect(history(page)).toContainText('Bot roubou 9♦ da fileira de Ataque de você com A♠');
-  await expect(history(page)).toContainText('Ataque de Bot: 34 contra 0 → 34 de dano');
+  await expect(history(page)).toContainText('Ataque de Bot: 50 contra 0 → 50 de dano');
   await expect(history(page)).toContainText('Defesa vazia: 10♥ de Bot fica no Ataque');
-  await expect(history(page)).toContainText('Você causou mais dano (37 × 34) e ficou com a iniciativa');
-  await expect.poll(() => lives(page)).toEqual([449, 480]);
+  await expect(history(page)).toContainText('Bot causou mais dano (50 × 31) e segue com a iniciativa');
+  await expect.poll(() => lives(page)).toEqual([433, 486]);
   // O cadeado (decisoes.md 2026-11-30 (3)): o 10♥ do Bot ficou no último turno da rodada, então o cadeado segue no Equipar da rodada 4 (até
   // o fim do turno seguinte); o seu 7♠ ficou no primeiro turno, e o dele já saiu com o fim da rodada.
   const locks = page.locator('[data-cadeado-fica]');

@@ -34,6 +34,8 @@ describe('hintParagraphs', () => {
   it('a dica 1 diz que você escolhe a ordem das numéricas (Equipar livre, E2 do sub-projeto 5)', () => {
     const [equip] = hintParagraphs('equip');
     expect(equip).toContain('na ordem que quiser');
+    // A compra reduzida (regra 15) é dita aqui: a dica do limite não a mostra.
+    expect(equip).toContain('cada uma é uma carta a menos no próximo Equipar');
     expect(equip).not.toMatch(/ordem em que saíram/);
   });
 
@@ -55,9 +57,9 @@ describe('hintParagraphs', () => {
     ]);
   });
 
-  it('a dica do limite diz os 4 especiais e a queimada', () => {
+  it('a dica do limite diz os 4 especiais e a volta ao monte (regra 15)', () => {
     expect(hintParagraphs('limit')).toEqual([
-      'Sua mão guarda no máximo 4 especiais: a que passaria disso vai direto para o cemitério. Jogue as especiais para abrir espaço.',
+      'Sua mão guarda no máximo 4 especiais: a que passaria disso volta ao monte, que é embaralhado. Jogue as especiais para abrir espaço.',
     ]);
   });
 

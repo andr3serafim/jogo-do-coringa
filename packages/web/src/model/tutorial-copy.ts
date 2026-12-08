@@ -24,7 +24,7 @@ export const END_HINT =
 /** Os parágrafos de cada dica. */
 const HINT_TEXT: Record<HintId, string> = {
   equip:
-    'Suas numéricas vão para o campo na ordem que quiser: toque numa carta e depois no destino, a espada (Ataque) ou o escudo (Defesa) (ou arraste a carta até a fileira). Cada fileira é uma fila: quando você ataca, a primeira carta do seu Ataque vai para o cemitério (contra a Defesa vazia, ela fica); quando defende, a primeira da sua Defesa.',
+    'Suas numéricas vão para o campo na ordem que quiser: toque numa carta e depois no destino, a espada (Ataque) ou o escudo (Defesa) (ou arraste a carta até a fileira). Cada fileira é uma fila: quando você ataca, a primeira carta do seu Ataque vai para o cemitério (contra a Defesa vazia, ela fica); quando defende, a primeira da sua Defesa. As especiais ficam na mão, e cada uma é uma carta a menos no próximo Equipar.',
   quad: 'Quadra: quatro ou mais numéricas do mesmo valor na mesma fileira, seguidas ou não, somam esse valor à fileira e dão uma Ressurreição, que traz uma numérica do cemitério de volta.',
   resurrectionWindow:
     'Você formou uma quadra e pode recolher agora, antes do ataque. Com as duas fileiras cheias, a carta troca com a última da fileira se ela estiver fora da quadra. A terceira numérica recolhida no cemitério ergue o Mausoléu temporário e permite recolher uma especial na mesma jogada.',
@@ -46,7 +46,7 @@ const HINT_TEXT: Record<HintId, string> = {
     'Reflect é K + J + Q da mão, jogado quando o oponente ataca ou lança uma Devastação. O ataque volta para ele, menos a Defesa base dele; ele perde os K (os Q ficam), e você não leva nada; a Devastação volta para quem a lançou. Se ele responder com outro Reflect, os dois se anulam.',
   initiativeCap: 'Com a iniciativa, você põe só 1 J e 1 Q por turno nos Bônus; o outro espera na mão o próximo turno.',
   limit:
-    'Sua mão guarda no máximo 4 especiais: a que passaria disso vai direto para o cemitério. Jogue as especiais para abrir espaço.',
+    'Sua mão guarda no máximo 4 especiais: a que passaria disso volta ao monte, que é embaralhado. Jogue as especiais para abrir espaço.',
   end: END_HINT,
 };
 

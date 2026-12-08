@@ -154,10 +154,10 @@ describe('askChoice e o jogo offline com AbortSignal', () => {
     const outcome = await playGame({ io: game, seed: 'roteiro', bot: 'greedy', config: makeConfig(), saveDir: null });
     const sha = (text: string) => createHash('sha256').update(text).digest('hex');
     // Regra 13: a Ressurreição expira na própria janela, e a coleta usa o Mausoléu quando disponível. Na 14 só a saída: a mesa
-    // mostra a trava e o temporário de cada jogador.
-    expect(sha(game.output.join('\n'))).toBe('6f52ac4bb02ac5127925f26561fcd903144cf20cf78ae430f9659fc0ff7f01c5');
-    expect(sha(JSON.stringify(outcome.replay.steps))).toBe('b2e904845f050b27fb4ce77aa419403e11f0c6c5d4331acd48839038ab2de06f');
-    expect(outcome.replay.steps).toHaveLength(90);
+    // mostra a trava e o temporário de cada jogador. Na 15 (a compra reduzida) mudaram a compra, as jogadas e a saída.
+    expect(sha(game.output.join('\n'))).toBe('595155a6045337d7a30b46bf01fa021cc446e612a937dd88250fee9d24e5432e');
+    expect(sha(JSON.stringify(outcome.replay.steps))).toBe('6ce159716f733ebdf16407c57807e08f57df4aef765f7b6e2aca835d444d6fec');
+    expect(outcome.replay.steps).toHaveLength(181);
   });
 
   it('askAction cancela a pergunta do Equipar e do menu pelo sinal', async () => {

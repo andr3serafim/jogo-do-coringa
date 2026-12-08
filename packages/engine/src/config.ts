@@ -11,8 +11,9 @@ export const DEFAULT_CONFIG: RulesConfig = {
   initiativeChoice: true,
   wildJokers: true,
   defenseHealGuard: 2,
-  // A forma escolhida pelo autor (2026-10-31): a especial que passaria de 4 na mão vai direto ao cemitério.
-  specialLimit: { max: 4, penalty: 'BURN' },
+  // A compra reduzida (regra 15, autor em 2026-12-08; antes, a BURN de 2026-10-31): cada especial na mão é uma carta a menos no Equipar,
+  // e a especial que ainda passasse de 4 volta ao monte embaralhado, em vez de ir ao cemitério.
+  specialLimit: { max: 4, penalty: 'RETURN' },
   // A Ressurreição no instante da quadra (ponto 16, autor em 2026-11-03).
   resurrectOnQuad: true,
   // Ressurreição no mesmo turno, bloqueio de três rodadas e Mausoléu (2026-12-07).
@@ -90,8 +91,8 @@ export function validateConfig(c: RulesConfig): ConfigError | null {
         (typeof c.specialLimit === 'object' &&
           c.specialLimit !== null &&
           isInt(c.specialLimit.max, 3) &&
-          ['BURN', 'CHOOSE', 'FEWER'].includes(c.specialLimit.penalty)),
-      'specialLimit deve ser { max: inteiro ≥ 3, penalty: BURN | CHOOSE | FEWER }',
+          ['BURN', 'CHOOSE', 'FEWER', 'RETURN'].includes(c.specialLimit.penalty)),
+      'specialLimit deve ser { max: inteiro ≥ 3, penalty: BURN | CHOOSE | FEWER | RETURN }',
     ],
     [c.resurrectOnQuad === undefined || typeof c.resurrectOnQuad === 'boolean', 'resurrectOnQuad deve ser verdadeiro ou falso'],
     [c.resurrectSameTurn === undefined || typeof c.resurrectSameTurn === 'boolean', 'resurrectSameTurn deve ser verdadeiro ou falso'],

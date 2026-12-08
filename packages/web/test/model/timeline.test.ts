@@ -141,6 +141,9 @@ const SAMPLES: { event: GameEvent; kind: Beat['kind']; scene?: SceneKind; cards?
     cards: [],
   },
   { event: { type: 'HandLimitPenalty', player: 'p1', penalty: 'BURN', cards: [face('k1')], fewer: 0 }, kind: 'banner', cards: ['k1'] },
+  { event: { type: 'HandLimitPenalty', player: 'p1', penalty: 'RETURN', cards: [face('k1')], fewer: 0 }, kind: 'banner', cards: ['k1'] },
+  // A compra reduzida (regra 15) não move carta: passa quieta.
+  { event: { type: 'HandLimitPenalty', player: 'p1', penalty: 'FEWER', cards: [], fewer: 2 }, kind: 'quiet' },
   { event: { type: 'InitiativeCapPenalty', player: 'p1', cards: [face('j1', 'J'), face('q1', 'Q')] }, kind: 'banner', cards: ['j1', 'q1'] },
   {
     event: { type: 'CardStolen', player: 'p1', from: 'p2', card: num('n1'), fromRow: 'ATK', toRow: 'DEF', ace: face('a1', 'A') },

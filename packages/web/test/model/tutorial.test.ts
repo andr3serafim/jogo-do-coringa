@@ -207,6 +207,11 @@ describe('tutorialHint: cada dica na sua situação', () => {
     const state = equipRound({ p1: { pending: [3] } });
     expect(hintFor(state, { events: burned(P1), seen: ['equip'] })).toEqual({ id: 'limit', zone: 'hand' });
     expect(hintFor(state, { events: burned(P2), seen: ['equip'] })).toBeNull();
+    // A RETURN (regra 15) também; a compra reduzida (FEWER, sem carta), não: quem a explica é a dica do Equipar.
+    const back: GameEvent[] = [{ type: 'HandLimitPenalty', player: P1, penalty: 'RETURN', cards: [{ id: 'k9', kind: 'K', suit: 'copas' }], fewer: 0 }];
+    expect(hintFor(state, { events: back, seen: ['equip'] })).toEqual({ id: 'limit', zone: 'hand' });
+    const fewer: GameEvent[] = [{ type: 'HandLimitPenalty', player: P1, penalty: 'FEWER', cards: [], fewer: 2 }];
+    expect(hintFor(state, { events: fewer, seen: ['equip'] })).toBeNull();
   });
 
   it('wild: o Coringa Selvagem na mão, na sua vez', () => {
