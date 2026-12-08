@@ -100,7 +100,8 @@ for (const viewport of [
       await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
       await mark.click();
       await expect(mark).toHaveAttribute('aria-expanded', 'true');
-      await expect(page.locator('[data-dica-marca][data-tipo="balao"]')).toContainText('salvo com a fileira cheia');
+      // A dica para quem nunca jogou (pedido do autor, 2026-12-07) diz a exceção da fileira cheia (`fortressKeepsFront`).
+      await expect(page.locator('[data-dica-marca][data-tipo="balao"]')).toContainText('Com a fileira cheia, ela sai como sempre.');
       await expectNoSideScroll(page);
       guard.expectClean();
     });
