@@ -229,17 +229,17 @@ export function ActionBar(props: ActionBarProps) {
         // dele; as jogadas especiais, acima, quando não cabem na linha (decisoes.md 2026-11-26 (8)). No celular as especiais ficam acima do Atacar.
         <div
           data-botoes-principais
-          className="flex flex-row flex-wrap items-center justify-center gap-2 empty:hidden pc:col-start-2 pc:min-w-0 pc:justify-self-center"
+          className="botoes-linha empty:hidden pc:col-start-2 pc:min-w-0 pc:justify-self-center"
         >
           {/* Com uma carta escolhida a conversa é sobre ela: as jogadas próprias (que não usam a escolha) voltam com o Cancelar. */}
           {card === null ? <OwnPlays {...props} /> : null}
           {plays.finish || canPass || card ? (
-            <div className="flex flex-none gap-2">
+            <div className="botoes-cresce">
               {canPass ? <PassButton disabled={disabled} onPass={() => props.onSend({ type: 'PASS' })} /> : null}
               {plays.finish && attacking ? (
                 // O Atacar é o único vermelho, só com a espada. A borda de ouro e a faísca do Absoluto são do botão e da irmã dele, só desenho: o
                 // "Ataque Absoluto" segue na prévia, que é parte do nome (WCAG 2.5.3, rótulo no nome).
-                <div className="relative flex flex-none">
+                <div className="relative flex">
                   <TileButton
                     tone="ataque"
                     wide
@@ -439,8 +439,9 @@ function TargetList({ view, names, targets, before, disabled, marked, described,
 
 /**
  * Reflect, Anular o Reflect, Devastação e Ressuscitar: as jogadas de várias cartas, quando são possíveis. Cada uma é o retângulo de tinta do
- * Atacar, com o desenho dela, o título em ouro e o detalhe na tira (decisoes.md 2026-11-26 (8), item 4). No PC, na linha à esquerda do
- * Atacar; sem espaço, quebram em linhas, ainda à esquerda dele.
+ * Atacar, com o desenho dela, o título em ouro e o detalhe na tira (decisoes.md 2026-11-26 (8), item 4). Quadrados na mesma linha, à
+ * esquerda do Atacar, que cresce e ocupa o resto (2026-12-08); sem espaço, quebram em linhas acima dele. Uma linha só delas tirava ~76 px
+ * dos campos num celular baixo.
  */
 function OwnPlays({ view, names, plays, disabled, onSend, onResurrect }: ActionBarProps) {
   const own = ownCardsById(view);

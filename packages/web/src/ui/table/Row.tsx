@@ -10,13 +10,12 @@
 // dela (a troca): `data-soltar`, com as chaves de `model/drag.ts`. A zona de dentro só vale quando o motor deixa trocar; sem isso o
 // gesto sobe até a fileira. Na do oponente (`targets`), cada carta é uma zona `carta:<id>`: o A solta ali para roubá-la (E3).
 import { attackPower, defensePower, quadValues, type NumCard, type PublicPlayer } from '@coringa/engine';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { cardDropKey, ROW_DROP } from '../../model/drag.ts';
 import { rowKey } from '../../model/effects.ts';
 import { useAnim } from '../anim/context.ts';
-import { LitRow } from '../anim/Effects.tsx';
 import { useCountedNumber } from '../anim/useCountedNumber.ts';
-import { AttackIcon, DefenseIcon } from './icons.tsx';
+import { DefenseIcon, RowAttackIcon } from './icons.tsx';
 import { useTableUi } from './context.ts';
 import { RowDesolation, useDesolationClosing } from './RowDesolation.tsx';
 import { KeptLock } from './KeptLock.tsx';
@@ -30,21 +29,23 @@ export interface RowProps {
   kind: 'ATK' | 'DEF';
   side: PublicPlayer;
   limit: number;
-  /** Para onde a fileira de Ataque aponta quando acende (o Coringa do outro). */
+  /** Para onde o Coringa do outro fica: a fileira de Ataque investe para lá, e a de Defesa recua para o lado contrário quando apanha. */
   aim?: 'up' | 'down';
   /** A fileira é sua: o arrasto do Equipar pode soltar a carta nela. */
   droppable?: boolean;
   /** A fileira é do oponente: cada carta é alvo de arrasto (o Roubo). */
   targets?: boolean;
+  /** O ouro de quem lidera aparece (o momento da luta: o turno de Ataque e a resposta a ele). Sem isso a liderança segue contada, só não aparece. */
+  showLead?: boolean;
 }
 
 const CAPTION = { ATK: 'Ataque', DEF: 'Defesa' } as const;
 /** A figura antes do total (decisoes.md 2026-11-01 (1)): a palavra fica só para o leitor de tela. */
-const FIGURE = { ATK: AttackIcon, DEF: DefenseIcon } as const;
+const FIGURE = { ATK: RowAttackIcon, DEF: DefenseIcon } as const;
 
 /**
  * A figura do total com o ouro de quem lidera (bloco C dos pontos do playtest, ponto 13): o medalhão de ouro fica atrás da figura, sem mudar o
- * espaço da coluna do total (58 px no celular), com o brilho que passa (`data-brilho-lider`, fora do movimento reduzido). Quando passa a liderar
+ * espaço da coluna do total (66 px no celular), com o brilho que passa (`data-brilho-lider`, fora do movimento reduzido). Quando passa a liderar
  * depois de a mesa montar, o ouro chega com um sopro (só `scale` e `opacity`).
  */
 function LeadFigure({ kind, leading, reduced }: { kind: keyof typeof FIGURE; leading: boolean | null; reduced: boolean }) {
@@ -68,10 +69,10 @@ function LeadFigure({ kind, leading, reduced }: { kind: keyof typeof FIGURE; lea
           aria-hidden="true"
           data-lider=""
           data-brilho-lider={reduced ? undefined : ''}
-          className="lider-total absolute -inset-1 rounded-full"
+          className="lider-total absolute -inset-0.5 rounded-full pc:-inset-1"
         />
       ) : null}
-      <Figure className="relative size-3.5 pc:size-6" />
+      <Figure className="relative size-5 pc:size-8" />
     </span>
   );
 }
@@ -128,7 +129,7 @@ function useTrend(total: number, shown: number, landed: number, busy: boolean, r
   return ref;
 }
 
-export function Row({ label, kind, side, limit, aim, droppable = false, targets = false }: RowProps) {
+export function Row({ label, kind, side, limit, aim, droppable = false, targets = false, showLead = true }: RowProps) {
   const anim = useAnim();
   const cards: NumCard[] = kind === 'ATK' ? side.attackRow : side.defenseRow;
   const buffs = kind === 'ATK' ? side.attackBuffs : side.defenseBuffs;
@@ -149,6 +150,9 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
   const { desolated: desolatedRows, kept } = useTableUi();
   const desolated = anim.desolated(key, desolatedRows.has(key));
   const closing = useDesolationClosing(desolated, anim.reduced);
+  // A mesa já pode estar no Equipar seguinte enquanto as batidas do último golpe da rodada tocam: o ouro fica enquanto a batida acende
+  // fileiras ou mostra dano, para não sumir justo no golpe.
+  const fighting = showLead || anim.fx.rows.size > 0 || anim.fx.damage !== null;
 
   return (
     <div
@@ -156,11 +160,14 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
       aria-label={label}
       data-fileira={key}
       data-aceso={lit ? 'true' : undefined}
+      // A fileira acesa (pedido do autor, 2026-12-08: no lugar do quadro de ouro): o Ataque investe na direção do Coringa do outro, a Defesa
+      // que apanha recua e apara; com movimento reduzido, as cartas só esmaecem um instante. O desenho é do CSS (`.fileira-golpe`).
+      data-golpe={lit ? (anim.reduced ? 'realce' : kind === 'ATK' ? 'investe' : 'apara') : undefined}
+      data-rumo={lit && aim ? (kind === 'ATK' ? aim : aim === 'up' ? 'down' : 'up') : undefined}
       data-desolada={desolated ? '' : undefined}
       data-soltar={droppable ? ROW_DROP[kind].row : undefined}
-      className="relative flex items-center gap-2 [--soltar-folga:-2px]"
+      className="fileira-golpe relative flex items-center gap-2 [--soltar-folga:-2px]"
     >
-      {lit ? <LitRow aim={kind === 'ATK' ? aim : undefined} ms={anim.beatMs} /> : null}
       <ul
         role="list"
         className="relative grid min-w-0 flex-1 list-none gap-1 p-0 pl-[10px] pc:gap-1.5 pc:pl-[14px]"
@@ -178,6 +185,7 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
                 droppable && index === cards.length - 1 ? ROW_DROP[kind].last : targets ? cardDropKey(card.id) : undefined
               }
               className="relative min-w-0 [--soltar-folga:-4px]"
+              style={{ '--ordem': index } as CSSProperties}
             >
               <TableCard card={card} size="field" front={index === 0} quad={quads.includes(card.value)} />
               {locked ? <KeptLock lock={lock} /> : null}
@@ -194,10 +202,10 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
         ))}
       </ul>
       {/* Tudo alinhado à esquerda: a figura e a quadra partem da mesma vertical em todas as fileiras (a figura tem tamanho fixo), em vez de andar com os dígitos do total. */}
-      <div className="flex w-[58px] shrink-0 flex-col items-start text-left pc:w-24">
-        {/* O medalhão do líder sai 4 px para fora da figura (`-inset-1`): o espaço até o total é maior que isso, para o ouro não encostar no número. */}
+      <div className="flex w-[66px] shrink-0 flex-col items-start text-left pc:w-28">
+        {/* O medalhão do líder sai 2 px para fora da figura no celular e 4 px no PC (`-inset-0.5`, `-inset-1`; no celular a figura maior encostaria na borda da fileira): o espaço até o total é maior que isso, para o ouro não encostar no número. */}
         <span className="flex items-center gap-2 pc:gap-3">
-          <LeadFigure kind={kind} leading={leading} reduced={anim.reduced} />
+          <LeadFigure kind={kind} leading={fighting ? leading : false} reduced={anim.reduced} />
           <span className="sr-only">{CAPTION[kind]}</span>
           <span
             ref={totalRef}

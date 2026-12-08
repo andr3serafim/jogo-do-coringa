@@ -334,10 +334,11 @@ function Choosing({ view, legal, draft, pending, notice, disabled, onChoose, onU
           </ul>
         )}
         {/* O Desfazer e o Recomeçar não saem do lugar (decisoes.md 2026-11-28 (6)): entre eles fica sempre o vão dos dois destinos (`.carimbo-vao`),
-            e o Confirmar o preenche inteiro (`wide`), com a mesma altura. No PC, centrados na coluna dos botões; numa tela estreita demais, a linha quebra. */}
+            e o Confirmar o preenche inteiro (`wide`), com a mesma altura. A linha (`.botoes-linha`, 2026-12-08) ocupa a largura toda no celular e
+            fica centrada no PC: os dois quadrados nas pontas, e o vão cresce com o espaço que sobra; numa tela estreita demais, a linha quebra. */}
         <div
           data-botoes-principais
-          className="flex flex-none items-center justify-center gap-4 pc:col-start-2 pc:w-auto pc:flex-wrap pc:justify-self-center pc:gap-3"
+          className="botoes-linha pc:col-start-2 pc:justify-self-center"
         >
           <TileButton
             tone="papel"
@@ -363,10 +364,10 @@ function Choosing({ view, legal, draft, pending, notice, disabled, onChoose, onU
               role="list"
               aria-label="Destinos"
               data-step="destinos"
-              className="carimbo-vao list-none p-0"
+              className="carimbo-vao botoes-cresce list-none p-0"
             >
               {options.map((destination, i) => (
-                <li key={destination} className="flex-none">
+                <li key={destination}>
                   <DestinationStamp
                     view={view}
                     draft={draft}

@@ -889,10 +889,15 @@ describe('efeitos da batida (spec §4.2)', () => {
     emit(m, MINE, [ATTACK, HIT]);
     const theirsAtk = screen.getByRole('group', { name: 'Fileira de ataque de Duda' });
     expect(theirsAtk).toHaveAttribute('data-aceso', 'true');
-    expect(theirsAtk.querySelector('[data-fileira-acesa]')).toHaveTextContent('▼');
+    // A fileira de Ataque dele investe para baixo, na direção do seu Coringa (sem o quadro de ouro de antes).
+    expect(theirsAtk).toHaveAttribute('data-golpe', 'investe');
+    expect(theirsAtk).toHaveAttribute('data-rumo', 'down');
     expect(screen.getByRole('group', { name: 'Sua fileira de defesa' })).not.toHaveAttribute('data-aceso');
     advance(300);
     expect(screen.getByRole('group', { name: 'Sua fileira de defesa' })).toHaveAttribute('data-aceso', 'true');
+    // A sua Defesa apara o golpe recuando para baixo, para longe do Coringa dele.
+    expect(screen.getByRole('group', { name: 'Sua fileira de defesa' })).toHaveAttribute('data-golpe', 'apara');
+    expect(screen.getByRole('group', { name: 'Sua fileira de defesa' })).toHaveAttribute('data-rumo', 'down');
     expect(theirsAtk).toHaveAttribute('data-aceso', 'true');
     expect(screen.getByRole('group', { name: 'Sua fileira de ataque' })).not.toHaveAttribute('data-aceso');
     advance(600);
@@ -2096,6 +2101,25 @@ describe('CardsDealt e Reflect (spec §4.2)', () => {
     advance(2_000);
     expect(leads('p1:DEF')).toBe(false);
     expect(leads('p2:DEF')).toBe(true);
+  });
+
+  it('o ouro de quem lidera só aparece na luta: some no Equipar, mas fica enquanto o último golpe da rodada toca (2026-12-08)', () => {
+    const anyLead = (m: ReturnType<typeof mount>) => m.container.querySelector('[data-lider]') !== null;
+    const equip: ViewSpec = { ...THEIRS, phase: { kind: 'EQUIP' } };
+    const calm = mount(equip);
+    expect(anyLead(calm)).toBe(false);
+    calm.unmount();
+
+    // O golpe que fecha a rodada: a view nova já é do Equipar, mas as batidas do ataque e do dano ainda tocam.
+    const m = mount(THEIRS);
+    expect(anyLead(m)).toBe(true);
+    emit(m, equip, [ATTACK, HIT]);
+    expect(anyLead(m)).toBe(true);
+    advance(BEAT_MS.move);
+    expect(m.container.querySelector('[data-fileira="p1:DEF"]')).toHaveAttribute('data-aceso', 'true');
+    expect(anyLead(m)).toBe(true);
+    advance(4_000);
+    expect(anyLead(m)).toBe(false);
   });
 
   it('a aura da iniciativa e a dos 4 J fervem com a mesa parada e param durante as batidas (bloco C, relógio único)', () => {

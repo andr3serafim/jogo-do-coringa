@@ -71,6 +71,20 @@ export function AttackIcon({ className, marked = false }: ArtProps & { marked?: 
   );
 }
 
+/**
+ * O Ataque no total da fileira (pedido do autor, 2026-12-08): uma espada só, inclinada, em vez do par cruzado, para ler de longe ao lado do
+ * número. Os botões (Atacar, os destinos do Equipar) seguem com o par (`AttackIcon`).
+ */
+export function RowAttackIcon({ className }: ArtProps) {
+  return (
+    <Art name="ataque" className={className}>
+      <g transform="rotate(35 12 12)">
+        <Sword />
+      </g>
+    </Art>
+  );
+}
+
 /** A Defesa: o escudo de tinta com a cruz de ouro. Com `marked` (o destino "Equipar defesa", decisoes.md 2026-11-27 (2)), o escudo é azul. */
 export function DefenseIcon({ className, marked = false }: ArtProps & { marked?: boolean }) {
   return (

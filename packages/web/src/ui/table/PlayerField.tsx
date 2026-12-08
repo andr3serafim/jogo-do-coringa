@@ -51,6 +51,9 @@ export function PlayerField({ side, view, player, name, away = false, equip, too
   const anim = useAnim();
   const rowLabel = (kind: 'ataque' | 'defesa') => (self ? `Sua fileira de ${kind}` : `Fileira de ${kind} de ${name}`);
   const limit = view.config.rowLimit;
+  // O ouro de quem lidera só no momento da luta (pedido do autor, 2026-12-08): antes de atacar (o turno de Ataque, de quem for) e enquanto o
+  // ataque é respondido. No Equipar e nas outras escolhas, nenhum.
+  const fight = view.phase.kind === 'ATTACK_MAIN' || view.phase.kind === 'REACTION';
   const attack = (
     <Row
       label={rowLabel('ataque')}
@@ -60,9 +63,21 @@ export function PlayerField({ side, view, player, name, away = false, equip, too
       aim={self ? 'up' : 'down'}
       droppable={self}
       targets={!self}
+      showLead={fight}
     />
   );
-  const defense = <Row label={rowLabel('defesa')} kind="DEF" side={player} limit={limit} droppable={self} targets={!self} />;
+  const defense = (
+    <Row
+      label={rowLabel('defesa')}
+      kind="DEF"
+      side={player}
+      limit={limit}
+      aim={self ? 'up' : 'down'}
+      droppable={self}
+      targets={!self}
+      showLead={fight}
+    />
+  );
   // O campo com uma fileira desolada perde a cor (sub-projeto 6 §7.4).
   const apagado = (['ATK', 'DEF'] as const).some((kind) => {
     const key = rowKey(player.id, kind);
@@ -231,50 +246,67 @@ function Zones({ player, name, view, self }: { player: PublicPlayer; name: strin
   // No lado de baixo, o Mausoléu fica junto às fileiras, acima dos Bônus que podem escapar da vista no celular.
   const nearRows = self && (permanent || temporary);
 
+  // No seu campo, a zona inteira recebe a carta da mão (J, Q, K); no do oponente, cada carta é um alvo possível (A, Selvagem, Sacrifício).
+  const guard = (
+    <Zone
+      key="guarda"
+      label="Guarda"
+      icon={<GuardIcon className={ZONE_ICON} />}
+      cards={player.guard}
+      count
+      drop={self ? DROP.guard : 'targets'}
+      power={{ kind: 'K', level: zoneLevel('K', settled, view.config) }}
+      pending={hold.pending}
+    />
+  );
+  const attackBuffs = (
+    <Zone
+      key="ataque"
+      label="Bônus de ataque"
+      icon={<AttackBuffIcon className={ZONE_ICON} />}
+      cards={player.attackBuffs}
+      wildAs="J"
+      drop={self ? DROP.attackBuffs : 'targets'}
+      power={{ kind: 'J', level: zoneLevel('J', settled, view.config) }}
+      pending={hold.pending}
+    />
+  );
+  const defenseBuffs = (
+    <Zone
+      key="defesa"
+      label="Bônus de defesa"
+      icon={<DefenseBuffIcon className={ZONE_ICON} />}
+      cards={player.defenseBuffs}
+      wildAs="Q"
+      drop={self ? DROP.defenseBuffs : 'targets'}
+      power={{ kind: 'Q', level: queenLevel }}
+      pending={hold.pending}
+    />
+  );
+  // A ordem espelha as fileiras (pedido do autor, 2026-12-08): o Bônus de ataque fica junto da fileira de Ataque, perto do centro da mesa, e a
+  // Guarda na ponta de fora. No seu campo, de cima para baixo: ataque, defesa, Guarda; no do oponente, Guarda, defesa, ataque.
+  const zones = self ? [attackBuffs, defenseBuffs, guard] : [guard, defenseBuffs, attackBuffs];
+  const reflect = player.reflect ? (
+    <Zone
+      label="Reflect ativo"
+      figure={
+        <MarkFigure kind="reflect" id={`${player.id}-reflect`} name="Reflect ativo" does={plateLine('reflect', self, view)} icon={<ReflectIcon className={icon} />} />
+      }
+      icon={<ReflectIcon className={ZONE_ICON} />}
+      listLabel="Cartas do Reflect"
+      mark={<MirrorMark owner={player.id} />}
+      cards={[player.reflect.k, player.reflect.j, player.reflect.q]}
+      wildAs={{ 1: 'J', 2: 'Q' }}
+    />
+  ) : null;
+
   return (
     <div className="campo-zonas">
       {nearRows ? marks : null}
-      {/* No seu campo, a zona inteira recebe a carta da mão (J, Q, K); no do oponente, cada carta é um alvo possível (A, Selvagem, Sacrifício). */}
-      <Zone
-        label="Guarda"
-        icon={<GuardIcon className={ZONE_ICON} />}
-        cards={player.guard}
-        count
-        drop={self ? DROP.guard : 'targets'}
-        power={{ kind: 'K', level: zoneLevel('K', settled, view.config) }}
-        pending={hold.pending}
-      />
-      <Zone
-        label="Bônus de ataque"
-        icon={<AttackBuffIcon className={ZONE_ICON} />}
-        cards={player.attackBuffs}
-        wildAs="J"
-        drop={self ? DROP.attackBuffs : 'targets'}
-        power={{ kind: 'J', level: zoneLevel('J', settled, view.config) }}
-        pending={hold.pending}
-      />
-      <Zone
-        label="Bônus de defesa"
-        icon={<DefenseBuffIcon className={ZONE_ICON} />}
-        cards={player.defenseBuffs}
-        wildAs="Q"
-        drop={self ? DROP.defenseBuffs : 'targets'}
-        power={{ kind: 'Q', level: queenLevel }}
-        pending={hold.pending}
-      />
-      {player.reflect ? (
-        <Zone
-          label="Reflect ativo"
-          figure={
-            <MarkFigure kind="reflect" id={`${player.id}-reflect`} name="Reflect ativo" does={plateLine('reflect', self, view)} icon={<ReflectIcon className={icon} />} />
-          }
-          icon={<ReflectIcon className={ZONE_ICON} />}
-          listLabel="Cartas do Reflect"
-          mark={<MirrorMark owner={player.id} />}
-          cards={[player.reflect.k, player.reflect.j, player.reflect.q]}
-          wildAs={{ 1: 'J', 2: 'Q' }}
-        />
-      ) : null}
+      {/* O Reflect fica na ponta de fora, como a Guarda: o Bônus de ataque segue colado à fileira de Ataque. */}
+      {self ? null : reflect}
+      {zones}
+      {self ? reflect : null}
       {nearRows ? null : marks}
     </div>
   );

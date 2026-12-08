@@ -100,7 +100,12 @@ export function Button({
  * Um link para outra tela do site: um `<a href>` de verdade (abre em outra aba, mostra o destino), que no clique simples
  * navega pelo roteador, sem recarregar a página. O clique com Ctrl, Cmd ou Shift, ou com outro botão do mouse, fica com o navegador.
  */
-export function AppLink({ to, children, className = '' }: { to: string; children: ReactNode; className?: string }) {
+/**
+ * O link da aplicação: navega sem recarregar. Com  ele se veste de carimbo (o Voltar à lista do replay, pedido do autor,
+ * 2026-12-08): segue sendo um link, porque leva a outra tela.
+ */
+export function AppLink({ to, children, className = '', look = 'link' }: { to: string; children: ReactNode; className?: string; look?: 'link' | 'botao' }) {
+  const face = look === 'botao' ? 'carimbo justify-center px-4 py-1.5 text-sm leading-tight' : 'underline';
   return (
     <a
       href={to}
@@ -109,7 +114,7 @@ export function AppLink({ to, children, className = '' }: { to: string; children
         event.preventDefault();
         navigate(to);
       }}
-      className={`inline-flex min-h-11 items-center font-bold underline ${className}`}
+      className={`inline-flex min-h-11 items-center font-bold ${face} ${className}`}
     >
       {children}
     </a>
