@@ -156,6 +156,20 @@ escolhas estão no `diario.md` 2026-11-07 (2), e a medição em `docs/memoria/no
 - **O carimbo da derrota** é de tinta, com letra de papel e sombra vermelha; o da vitória, vermelho com letra de papel.
 - **Não conferido de verdade:** o som (só os instantes), o movimento reduzido no navegador e o online (o deploy é do autor).
 
+### 4.2 Refeito: o golpe comum com congelamento (2026-12-08)
+
+A cena de 4.1 parecia golpe especial (tarjas, corte de ouro, inversão, carimbo). O autor escolheu, entre 3 direções num canvas do Claude Design,
+a **A, congelamento no impacto**, sem o texto: substitui a variante A de cima e as decisões B3 e B4 dela.
+
+- **É o golpe comum:** a fileira de Ataque de quem bate investe (o mesmo CSS da `.fileira-golpe`), e no impacto vêm a Defesa que apara, o
+  tremor forte, os respingos de tinta, a vida que zera e o retrato que racha (B2 segue).
+- **O que marca o fim:** no pico da investida (`contactAt`, 100 ms) a cena congela as cartas e o número do golpe aparece grande e parado sob o
+  retrato atingido; ~220 ms depois (`hitAt`, 320 ms) tudo solta. A cena dura 1,4 s (`endAt`), até o número sumir.
+- **Saem:** as tarjas, o halo carta a carta, o corte, a inversão (`NO_INVERT`), as faíscas, o carimbo GOLPE FINAL!/DERROTA (dos dois lados,
+  para vitória e derrota ficarem iguais; o painel do fim já diz o resultado) e os campos que afundam.
+- **O som:** o estalo seco do contato e o baque do golpe forte, um pouco mais fundo, quando solta.
+- **Fica como estava:** só ao vivo, na mesa sem cortina, sem folga no relógio (B1), e o toque pula.
+
 ## 5. Bloco C: o poder que cresce
 
 ### 5.1 Os bônus em escala (ponto 10)

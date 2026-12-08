@@ -90,17 +90,18 @@ export const SCENE_INVERT_LEAD_MS: Record<SceneKind, number> = {
   DEVASTATION: SCENE_MOMENTS.DEVASTATION.openAt,
   DEVASTATION_CANCELED: 0,
   EXODIA: SCENE_MOMENTS.EXODIA.crownAt,
-  FINAL_BLOW: SCENE_MOMENTS.FINAL_BLOW.hitAt,
+  FINAL_BLOW: 0,
 };
 /**
  * As cenas sem inversão: a Devastação cancelada (a terra ronca e para, sem abismo; sub-projeto 6 §7.4), o espelho que se forma e os
- * dois que trincam (§7.5: o negativo da gravura fica com o cometa que bate) e a Ressurreição (§7).
+ * dois que trincam (§7.5: o negativo da gravura fica com o cometa que bate), a Ressurreição (§7) e o golpe final, que é um golpe comum
+ * com congelamento (a inversão é das cenas raras; canvas de 2026-12-08, direção A).
  */
-export const NO_INVERT: ReadonlySet<SceneKind> = new Set(['DEVASTATION_CANCELED', 'REFLECT_PLAYED', 'REFLECT_CANCELED', 'RESURRECTED']);
+export const NO_INVERT: ReadonlySet<SceneKind> = new Set(['DEVASTATION_CANCELED', 'REFLECT_PLAYED', 'REFLECT_CANCELED', 'RESURRECTED', 'FINAL_BLOW']);
 /**
  * As cenas de campo: acontecem sobre a fileira atingida, sem cortina nem faixa (sub-projeto 6 §7.4; escurecer a mesa esconderia o que
- * cai, como no protótipo). Os dois espelhos que trincam também acontecem na mesa, à vista, e o golpe final também (a fileira que acende
- * precisa aparecer; só as tarjas descem, abaixo do placar).
+ * cai, como no protótipo). Os dois espelhos que trincam também acontecem na mesa, à vista, e o golpe final também (é o golpe comum: a
+ * fileira que investe precisa aparecer).
  */
 export const FIELD_SCENES: ReadonlySet<SceneKind> = new Set(['DEVASTATION', 'DEVASTATION_CANCELED', 'REFLECT_CANCELED', 'FINAL_BLOW']);
 /** As cenas sem nome carimbado: o motivo vai na fita, no ar durante a cena (§7.4, §7.5). */

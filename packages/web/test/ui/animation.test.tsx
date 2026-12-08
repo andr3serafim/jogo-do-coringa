@@ -284,7 +284,7 @@ describe('o retrato de quem perde pela vida (bloco B do playtest, ponto 15; deci
     expect(busy(m.container)).toBe(false);
   });
 
-  it('a cena desenhada acontece na mesa: nenhuma cortina, e a tela inverte uma vez, no impacto', () => {
+  it('a cena desenhada acontece na mesa, como um golpe comum: nenhuma cortina nem inversão (canvas de 2026-12-08, direção A)', () => {
     const m = mount(THEIRS);
     const trace = watchMany([() => curtainUp(m.container), () => inverted(m.container)]);
     emit(m, HP_OVER, [KILL, END]);
@@ -292,7 +292,7 @@ describe('o retrato de quem perde pela vida (bloco B do playtest, ponto 15; deci
     trace.sample();
     trace.run(RARE_SCENE_MS.FINAL_BLOW + 1_000);
     expect(trace.flips[0]).toEqual([]);
-    expect(trace.flips[1]).toHaveLength(2);
+    expect(trace.flips[1]).toEqual([]);
     expectFlashSafe(trace.all);
   });
 

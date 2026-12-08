@@ -22,7 +22,7 @@ import {
   type SceneKind,
   type TimelineOptions,
 } from '../../src/model/timeline.ts';
-import { FINAL_BLOW_MS, SCENE_MOMENTS, TITLE_MS } from '../../src/model/scene-moments.ts';
+import { FINAL_BLOW_MS, SCENE_MOMENTS } from '../../src/model/scene-moments.ts';
 import { damageBeatIndex, delaysOf } from '../../src/model/effects.ts';
 import { leavingOf } from '../../src/model/table-motion.ts';
 import { BOTS, type BotName } from '@coringa/sim/bots';
@@ -285,7 +285,7 @@ describe('as cenas raras (U3 do sub-projeto 5)', () => {
       REFLECT_TRIGGERED: 3_800,
       REFLECT_CANCELED: 1_400,
       RESURRECTED: 4_600,
-      FINAL_BLOW: 2_400,
+      FINAL_BLOW: 1_400,
     });
   });
 
@@ -293,7 +293,7 @@ describe('as cenas raras (U3 do sub-projeto 5)', () => {
     // Depois do GameOver ninguém decide: a cena do golpe final mora só na web (decisoes.md 2026-11-07 (3), B1).
     const { FINAL_BLOW, ...withAllowance } = RARE_SCENE_MS;
     expect(FINAL_BLOW).toBe(FINAL_BLOW_MS);
-    expect(Object.values(SCENE_MS)).not.toContain(FINAL_BLOW_MS);
+    expect(SCENE_MS).not.toHaveProperty('DamageDealt');
     expect(withAllowance).toEqual({
       EXODIA: SCENE_MS.Exodia,
       ABSOLUTE_ATTACK: SCENE_MS.AbsoluteAttack,
@@ -451,20 +451,21 @@ describe('o golpe final (bloco B do playtest, ponto 15)', () => {
   const over = (winner: 'p1' | 'p2', reason: 'HP' | 'EXODIA' | 'FORFEIT' = 'HP'): GameEvent => ({ type: 'GameOver', result: { kind: 'WIN', winner, reason } });
   const closed: GameEvent = { type: 'ReactionWindowClosed', responder: 'p2', trigger: 'ATTACK' };
 
-  it('a duração é a do carimbo comum depois do título (B3): 2,4 s', () => {
-    expect(FINAL_BLOW_MS).toBe(T.titleAt + TITLE_MS);
-    expect(FINAL_BLOW_MS).toBe(2_400);
-    expect(T.hitAt).toBeLessThan(T.titleAt);
+  it('a duração vai até o número do golpe sumir, sem carimbo (canvas de 2026-12-08, direção A): 1,4 s', () => {
+    expect(FINAL_BLOW_MS).toBe(T.endAt);
+    expect(FINAL_BLOW_MS).toBe(1_400);
+    expect(T.contactAt).toBeLessThan(T.hitAt);
+    expect(T.hitAt).toBeLessThan(T.endAt);
   });
 
-  it('o seu golpe comum que leva a vida dele a zero vira a cena, com o golpe nela mesma no impacto e a inversão ali', () => {
+  it('o seu golpe comum que leva a vida dele a zero vira a cena, com o golpe nela mesma quando o congelamento solta, e sem inversão', () => {
     const beats = buildTimeline([mine, over('p1')], LIVE);
     const [scene, end] = beats;
-    expect(scene).toMatchObject({ kind: 'scene', scene: 'FINAL_BLOW', durationMs: 2_400, absorbed: false });
+    expect(scene).toMatchObject({ kind: 'scene', scene: 'FINAL_BLOW', durationMs: 1_400, absorbed: false });
     expect(scene!.hit).toEqual({ event: mine, atMs: scene!.startMs + T.hitAt });
-    expect(scene!.invert).toEqual({ atMs: scene!.startMs + T.hitAt, holdMs: 600 });
+    expect(scene!.invert).toBeNull();
     expect(end).toMatchObject({ kind: 'banner', event: over('p1') });
-    expect(SCENE_INVERT_LEAD_MS.FINAL_BLOW).toBe(T.hitAt);
+    expect(SCENE_INVERT_LEAD_MS.FINAL_BLOW).toBe(0);
     expectPhotosafe(beats, false);
   });
 
@@ -480,7 +481,7 @@ describe('o golpe final (bloco B do playtest, ponto 15)', () => {
 
   it('acontece na mesa, sem cortina', () => {
     expect(FIELD_SCENES.has('FINAL_BLOW')).toBe(true);
-    expect(NO_INVERT.has('FINAL_BLOW')).toBe(false);
+    expect(NO_INVERT.has('FINAL_BLOW')).toBe(true);
   });
 
   it('o golpe que mata dentro do Ataque Absoluto fica com a cena dele', () => {
@@ -521,12 +522,11 @@ describe('o golpe final (bloco B do playtest, ponto 15)', () => {
     expectPhotosafe(reduced, true);
   });
 
-  it('duas trocas de luz no total, e uma inversão a menos de 2 s antes na mesma linha tira a dele', () => {
-    expect(luminanceSwitches(buildTimeline([mine, over('p1')], LIVE))).toHaveLength(2);
+  it('nenhuma troca de luz: nem sozinho, nem logo depois de uma cena que inverte', () => {
+    expect(luminanceSwitches(buildTimeline([mine, over('p1')], LIVE))).toEqual([]);
     const reflect: GameEvent = { type: 'ReflectTriggered', owner: 'p1', attacker: 'p2', damage: 0 };
     const beats = buildTimeline([reflect, mine, over('p1')], LIVE);
-    const gap = beats[1]!.startMs + T.hitAt - (beats[0]!.invert!.atMs + beats[0]!.invert!.holdMs);
-    expect(gap).toBeLessThan(INVERT_COOLDOWN_MS);
+    expect(luminanceSwitches(beats)).toHaveLength(2);
     expect(beats[1]).toMatchObject({ scene: 'FINAL_BLOW', invert: null });
   });
 

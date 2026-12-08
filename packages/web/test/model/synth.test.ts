@@ -339,14 +339,14 @@ describe('os sons das cenas absolutas seguem o pico de cada uma (sub-projeto 6 �
     expect(times.filter((t) => t > m.riseAt / 1000 && t < m.colorAt / 1000).length).toBeGreaterThanOrEqual(3);
   });
 
-  it('o golpe final: o sopro do corte que sobe, o baque grave no impacto e a batida do carimbo', () => {
+  it('o golpe final: o estalo do contato, quando a mesa congela, e o baque grave quando ela solta', () => {
     const { play } = setup();
     const times = startsAt(play('golpe-final'));
     const m = SCENE_MOMENTS.FINAL_BLOW;
-    for (const ms of [m.cutAt, m.hitAt, m.thudAt]) expect(times).toContain(ms / 1000);
+    for (const ms of [m.contactAt, m.hitAt]) expect(times).toContain(ms / 1000);
     // O impacto é de várias vozes juntas (o grave, o corpo e o ruído).
     expect(times.filter((t) => t === m.hitAt / 1000).length).toBeGreaterThanOrEqual(3);
-    expect(times.every((t) => t < 2.4)).toBe(true);
+    expect(times.every((t) => t < m.endAt / 1000)).toBe(true);
   });
 
   it('cut() leva a saída das pistas tocando a zero em 80 ms (o pulo da cena corta o som dela)', () => {
