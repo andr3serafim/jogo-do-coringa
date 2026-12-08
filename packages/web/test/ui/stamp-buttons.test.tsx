@@ -193,11 +193,11 @@ describe('carimbos: os outros', () => {
     expect(undo).toHaveAttribute('title', 'Desfazer');
   });
 
-  it('na escolha da ordem: "Atacar primeiro" é de ouro e "Atacar em segundo" é de papel', () => {
+  it('na escolha da ordem: "Atacar primeiro" é de ouro e "Defender" é de papel', () => {
     mount({ ...DRAFT, phase: { kind: 'ORDER_CHOICE', player: 'p1' } });
     const order = within(screen.getByRole('region', { name: 'Escolha da ordem' }));
     expect(classes(order.getByRole('button', { name: /primeiro/ }))).toEqual(expect.arrayContaining(['carimbo', 'carimbo-ouro']));
-    expect(classes(order.getByRole('button', { name: /segundo/ }))).toEqual(expect.arrayContaining(['carimbo', 'carimbo-papel']));
+    expect(classes(order.getByRole('button', { name: 'Defender' }))).toEqual(expect.arrayContaining(['carimbo', 'carimbo-papel']));
   });
 });
 

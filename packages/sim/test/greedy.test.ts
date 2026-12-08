@@ -18,9 +18,20 @@ describe('reflectedDamage (regra 7)', () => {
   it('ATK − DEF base de quem atacou, sem o ÷ 2; 0 no escudo da Defesa Absoluta', () => {
     // O exemplo da spec: ATK (8 + 6) × 2 = 28; DEF base 5 + 4 + 3 = 12.
     const s = setup({ p1: { attack: [8, 6], attackBuffs: ['J'], defense: [5, 4, 3], defenseBuffs: ['Q', 'Q'] } });
-    expect(reflectedDamage(viewFor(s, P1).self)).toBe(16);
+    expect(reflectedDamage(viewFor(s, P1).self, s.config)).toBe(16);
     const shielded = setup({ p1: { attack: [8, 6], defenseBuffs: ['Q', 'Q', 'Q', 'Q'], absoluteDefense: true } });
-    expect(reflectedDamage(viewFor(shielded, P1).self)).toBe(0);
+    expect(reflectedDamage(viewFor(shielded, P1).self, shielded.config)).toBe(0);
+  });
+
+  it('regras 16: 1 K segura o dano devolvido, salvo no Ataque Absoluto', () => {
+    const config = { reflectBreaksDefenseBuffs: true };
+    const guarded = setup({ config, p1: { attack: [8, 6], attackBuffs: ['J'], defense: [5, 4, 3], guard: 1 } });
+    expect(reflectedDamage(viewFor(guarded, P1).self, guarded.config)).toBe(0);
+    const bare = setup({ config, p1: { attack: [8, 6], attackBuffs: ['J'], defense: [5, 4, 3] } });
+    expect(reflectedDamage(viewFor(bare, P1).self, bare.config)).toBe(16);
+    // ATK (10 + 10) × 5 = 100 contra a DEF base 5: o Absoluto fura o K e volta 95.
+    const absolute = setup({ config, p1: { attack: [10, 10], attackBuffs: ['J', 'J', 'J', 'J'], defense: [5], guard: 1 } });
+    expect(reflectedDamage(viewFor(absolute, P1).self, absolute.config)).toBe(95);
   });
 });
 
@@ -232,6 +243,19 @@ describe('greedy', () => {
     expect(prefersFirst(viewFor(setup({ ...order, p1: { attack: [10, 10] }, p2: { hp: 15 } }), P1))).toBe(true);
     expect(prefersFirst(viewFor(setup({ ...order, p1: { hp: 90, attack: [2] }, p2: { hp: 80 } }), P1))).toBe(false);
     expect(prefersFirst(viewFor(setup({ ...order, p1: { hp: 50, attack: [2] }, p2: { hp: 80 } }), P1))).toBe(true);
+  });
+
+  it('com Defender (regras 16): defende só com o Ataque vazio ou sem dano; senão ataca primeiro', () => {
+    const order = { config: { defendChoice: true }, phase: { kind: 'ORDER_CHOICE', player: P1 } as const, initiative: P1 };
+    // Ataque vazio.
+    expect(decide(greedyBot, setup({ ...order, p2: { defense: [5] } }))).toEqual({ type: 'DEFEND' });
+    // ATK 5 contra DEF 10: não passa.
+    expect(decide(greedyBot, setup({ ...order, p1: { attack: [5] }, p2: { defense: [10] } }))).toEqual({ type: 'DEFEND' });
+    // ATK 10 contra DEF 5, mesmo com K na Guarda do oponente e à frente na vida: ataca primeiro.
+    expect(decide(greedyBot, setup({ ...order, p1: { attack: [10] }, p2: { hp: 50, defense: [5], guard: 1 } }))).toEqual({
+      type: 'CHOOSE_ORDER',
+      first: true,
+    });
   });
 
   it('é determinístico para a mesma semente de bot', () => {

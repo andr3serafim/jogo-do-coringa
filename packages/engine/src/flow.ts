@@ -1,3 +1,4 @@
+import { continueAfterReaction } from './actions/reaction.ts';
 import { expireMausoleum } from './mausoleum.ts';
 import { pruneResurrections } from './quads.ts';
 import { shuffle } from './rng.ts';
@@ -121,6 +122,11 @@ export function openReaction(
     ...(devastation ? { devastation } : {}),
     ...(window ? { resurrection: { player: window.player, next: window.next, ...(window.source ? { source: window.source } : {}) } } : {}),
   };
+  // Quem defende não reage (regras 16): a janela não abre, nem aparece, e o jogo segue como no passe.
+  if (getPlayer(s, responder).defending === true) {
+    continueAfterReaction(s, ev);
+    return;
+  }
   ev.push({ type: 'ReactionWindowOpened', responder, trigger });
 }
 
@@ -132,7 +138,9 @@ export function endTurn(s: GameState, ev: GameEvent[], attacked: boolean): void 
   const current = s.turnOrder[s.turnIndex];
   if (s.config.resurrectSameTurn === true) getPlayer(s, current).resurrections = [];
   expireEffects(s, opponentOf(s, current), attacked, ev);
-  if (s.turnIndex === 0) startTurn(s, 1, ev);
+  // Com alguém defendendo (regras 16), a rodada tem um turno só: o do oponente de quem defende.
+  const defended = s.players.some((p) => p.defending === true);
+  if (s.turnIndex === 0 && !defended) startTurn(s, 1, ev);
   else endAttackRound(s, ev);
 }
 
@@ -160,6 +168,12 @@ function endAttackRound(s: GameState, ev: GameEvent[]): void {
   s.initiative = player;
   s.lastInitiative = decision;
   ev.push({ type: 'InitiativeDecided', ...decision });
+  for (const p of s.players) {
+    if (p.defending !== true) continue;
+    // A marca de Defender (regras 16) acaba com a rodada; a Ressurreição pendente expira como no fim do turno que ele não teve.
+    delete p.defending;
+    if (s.config.resurrectSameTurn === true) p.resurrections = [];
+  }
   expireMausoleum(s, ev);
   startRound(s, ev);
 }

@@ -178,6 +178,7 @@ export function roleKey(action: PlayerAction, view: PlayerView): string {
       return `EQUIP|${action.destinations.join(',')}`;
     case 'CHOOSE_ORDER':
       return `CHOOSE_ORDER|${action.first}`;
+    case 'DEFEND':
     case 'DECLARE_ATTACK':
     case 'END_TURN':
     case 'PASS':

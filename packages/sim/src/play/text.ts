@@ -82,6 +82,8 @@ export function actionText(action: Action, view: PlayerView): string {
       return `Descartar ${action.cardIds.map(t).join(' + ')} (limite de especiais na mão)`;
     case 'CHOOSE_ORDER':
       return action.first ? 'Atacar primeiro' : 'Atacar em segundo';
+    case 'DEFEND':
+      return 'Defender';
     case 'PLAY_J':
       return `Jogar ${t(action.cardId)} como J nos Bônus de Ataque`;
     case 'PLAY_Q':
@@ -164,7 +166,7 @@ export function eventText(e: GameEvent, names: Names): string | null {
       return `${who(e.player)} equipou: ${parts.length === 0 ? 'nada' : parts.join(', ')}`;
     }
     case 'OrderChosen':
-      return `${who(e.player)} escolheu atacar ${e.first ? 'primeiro' : 'em segundo'}`;
+      return e.defend === true ? `${who(e.player)} escolheu defender` : `${who(e.player)} escolheu atacar ${e.first ? 'primeiro' : 'em segundo'}`;
     case 'TurnStarted':
       return `→ Turno de ataque: ${who(e.player)}`;
     case 'BuffPlayed':
@@ -230,6 +232,8 @@ export function eventText(e: GameEvent, names: Names): string | null {
       return `Ataque ${de(e.attacker)}: ${e.attack} contra ${e.defense} → ${e.damage} de dano`;
     case 'GuardBroken':
       return `${e.cards.length} ${plural(e.cards.length, 'K quebrou', 'K quebraram')} na Guarda ${de(e.player)}`;
+    case 'DefenseBuffsBroken':
+      return `${e.cards.length} Q ${de(e.player)} ${plural(e.cards.length, 'quebrou', 'quebraram')} no Reflect`;
     case 'BuffRemoved':
       return `${who(e.player)} perdeu ${cardsText(e.cards)} dos bônus`;
     case 'CardsRemovedFromRow':

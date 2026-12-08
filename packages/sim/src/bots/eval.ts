@@ -30,9 +30,17 @@ export function hpDamage(attacker: PublicPlayer, defender: PublicPlayer, buffLim
   return net(attacker, defender);
 }
 
-/** Dano que o atacante levaria batendo num Reflect: ATK − DEF base dele (regra 7, sem o ÷ 2); 0 no escudo da Defesa Absoluta. */
-export function reflectedDamage(attacker: PublicPlayer): number {
+/**
+ * Dano que o atacante levaria batendo num Reflect: ATK − DEF base dele (regra 7, sem o ÷ 2); 0 no escudo da Defesa Absoluta. Nas regras 16
+ * (`reflectBreaksDefenseBuffs`), 1 K dele segura o dano, salvo no Ataque Absoluto.
+ */
+export function reflectedDamage(
+  attacker: PublicPlayer,
+  config: Pick<RulesConfig, 'buffLimit' | 'reflectBreaksDefenseBuffs'>,
+): number {
   if (attacker.attackRow.length === 0 || attacker.absoluteDefense) return 0;
+  const absolute = attacker.attackBuffs.length >= config.buffLimit;
+  if (config.reflectBreaksDefenseBuffs === true && !absolute && attacker.guard.length > 0) return 0;
   return Math.max(0, attackPower(attacker) - defenseBase(attacker));
 }
 

@@ -137,6 +137,7 @@ describe('resolveAttack', () => {
 
   it('Reflect: quebra os K do atacante, deixa os Q e devolve ATK − DEF base (exemplo 3, regra 7)', () => {
     const s = setup({
+      config: { reflectBreaksDefenseBuffs: false },
       p1: { attack: [6, 8, 9], attackBuffs: ['J'], defense: [4, 10], defenseBuffs: ['Q'], guard: 2 },
       p2: { reflect: true, defense: [2, 3] },
     });

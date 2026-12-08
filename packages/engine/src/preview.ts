@@ -24,8 +24,8 @@ export interface AttackPreview {
   reflected: number;
   /** Ataque Absoluto (nJ ≥ buffLimit). */
   absolute: boolean;
-  /** Quantas cartas quebram em cada pilha. */
-  breaks: { defenderGuard: number; attackerGuard: number };
+  /** Quantas cartas quebram em cada pilha. `attackerDefenseBuffs`: as Q de quem atacou, só no Reflect das regras 16. */
+  breaks: { defenderGuard: number; attackerGuard: number; attackerDefenseBuffs?: number };
 }
 
 /**
@@ -43,9 +43,9 @@ export function absoluteAttackArmed(side: Pick<CombatSide, 'attackBuffs'>, confi
 export function previewBetween(
   attacker: CombatSide,
   defender: CombatSide,
-  config: Pick<RulesConfig, 'buffLimit'>,
+  config: Pick<RulesConfig, 'buffLimit' | 'reflectBreaksDefenseBuffs'>,
 ): AttackPreview {
-  const breaks = { defenderGuard: 0, attackerGuard: 0 };
+  const breaks: AttackPreview['breaks'] = { defenderGuard: 0, attackerGuard: 0 };
   if (attacker.attackRow.length === 0) {
     return { outcome: 'NO_ATTACK', attack: 0, defense: 0, net: 0, damage: 0, reflected: 0, absolute: false, breaks };
   }
@@ -59,6 +59,18 @@ export function previewBetween(
     // Contra um atacante sob Defesa Absoluta o Reflect é anulado: segura o golpe (o dono leva 0), mas não devolve dano nem quebra
     // Q e K (autor, 2026-10-30).
     if (attacker.absoluteDefense) return { outcome: 'REFLECTED', attack, defense, net, damage: 0, reflected: 0, absolute, breaks };
+    if (config.reflectBreaksDefenseBuffs === true) {
+      // Regras 16: as Q de quem atacou quebram sempre; a Guarda dele segura o dano devolvido como no ataque normal (1 K, ou todos os K
+      // e o dano passa contra o Ataque Absoluto, mesmo com dano 0).
+      breaks.attackerDefenseBuffs = attacker.defenseBuffs.length;
+      let reflected = net;
+      if (absolute) breaks.attackerGuard = attacker.guard.length;
+      else if (net > 0 && attacker.guard.length > 0) {
+        breaks.attackerGuard = 1;
+        reflected = 0;
+      }
+      return { outcome: 'REFLECTED', attack, defense, net, damage: 0, reflected, absolute, breaks };
+    }
     breaks.attackerGuard = attacker.guard.length;
     return { outcome: 'REFLECTED', attack, defense, net, damage: 0, reflected: net, absolute, breaks };
   }

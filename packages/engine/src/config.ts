@@ -27,6 +27,10 @@ export const DEFAULT_CONFIG: RulesConfig = {
   initiativeBuffCap: true,
   // O Roubo S+: 2 Ases roubam um J ou uma Q dos Bônus do oponente (spec 2026-12-03-roubo-s-mais-design.md).
   superSteal: true,
+  // Regras 16 (spec 2026-12-08-reflect-quebra-q-e-defender-design.md): o Reflect quebra as Q de quem atacou e 1 K segura o dano devolvido;
+  // na escolha da ordem, Defender toma o lugar de atacar em segundo.
+  reflectBreaksDefenseBuffs: true,
+  defendChoice: true,
 };
 
 export type ConfigOverrides = Partial<Omit<RulesConfig, 'deck'>> & {
@@ -111,6 +115,11 @@ export function validateConfig(c: RulesConfig): ConfigError | null {
       'initiativeBuffCap deve ser verdadeiro ou falso',
     ],
     [c.superSteal === undefined || typeof c.superSteal === 'boolean', 'superSteal deve ser verdadeiro ou falso'],
+    [
+      c.reflectBreaksDefenseBuffs === undefined || typeof c.reflectBreaksDefenseBuffs === 'boolean',
+      'reflectBreaksDefenseBuffs deve ser verdadeiro ou falso',
+    ],
+    [c.defendChoice === undefined || typeof c.defendChoice === 'boolean', 'defendChoice deve ser verdadeiro ou falso'],
   ];
   for (const [ok, message] of checks) {
     if (!ok) return { code: 'INVALID_CONFIG', message };

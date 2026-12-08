@@ -8,6 +8,7 @@ import {
   emptied,
   defenseBase,
   hpDamage,
+  net,
   placeAll,
   reflectedDamage,
   resurrectionGain,
@@ -87,6 +88,15 @@ export function prefersFirst(view: PlayerView): boolean {
   const { self, opponent, config } = view;
   if (hpDamage(self, opponent, config.buffLimit) >= opponent.hp) return true;
   return self.hp < opponent.hp;
+}
+
+/**
+ * Com Defender (regras 16, decisão do autor em 2026-12-08): defende só com o Ataque vazio ou quando o ataque não passaria a DEF do
+ * oponente (o líquido bruto, sem descontar K, Reflect nem escudo); senão, ataca primeiro.
+ */
+export function prefersDefend(view: PlayerView): boolean {
+  const { self, opponent } = view;
+  return self.attackRow.length === 0 || net(self, opponent) === 0;
 }
 
 /** Valor de destruir um J/Q/K do oponente (A na maior ameaça). */
@@ -228,7 +238,7 @@ function reaction(view: PlayerView, legal: Action[], trigger: ReactionTrigger, r
   }
   if (trigger === 'REFLECT_PLAYED') {
     // Fui refletido: outro Reflect anula os dois quando o golpe que volta doeria (ou a fileira que eu perderia valia).
-    const back = devastation ? rowLoss(devastation.row) : reflectedDamage(self);
+    const back = devastation ? rowLoss(devastation.row) : reflectedDamage(self, config);
     if (back < GREEDY.reflectThreat && back < self.hp) return pass;
     const cancels = ofType(legal, 'CANCEL_REFLECT');
     return cancels.length > 0 ? cheapest(cancels, view, rng) : pass;
@@ -237,7 +247,7 @@ function reaction(view: PlayerView, legal: Action[], trigger: ReactionTrigger, r
   const reflects = ofType(legal, 'REFLECT');
   if (trigger === 'ATTACK' && reflects.length > 0) {
     const lethal = hpDamage(opponent, self, config.buffLimit) >= self.hp;
-    if (reflectedDamage(opponent) >= GREEDY.reflectAttack || lethal) return cheapest(reflects, view, rng);
+    if (reflectedDamage(opponent, config) >= GREEDY.reflectAttack || lethal) return cheapest(reflects, view, rng);
   }
   const traps = ofType(legal, 'TRAP');
   if (traps.length === 0) return pass;
@@ -262,6 +272,7 @@ export const greedyBot: Bot = (view, legal, rng) => {
       // A janela da Ressurreição (ponto 16): a mesma escolha da fase principal; sem uma que não piore, guarda.
       return bestMausoleum(view, legal, rng) ?? bestResurrection(view, legal, rng) ?? { type: 'PASS' };
     case 'ORDER_CHOICE':
+      if (legal.some((a) => a.type === 'DEFEND')) return prefersDefend(view) ? { type: 'DEFEND' } : { type: 'CHOOSE_ORDER', first: true };
       return { type: 'CHOOSE_ORDER', first: prefersFirst(view) };
     case 'ATTACK_MAIN':
       return mainPhase(view, legal, rng);

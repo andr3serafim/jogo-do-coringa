@@ -13,7 +13,7 @@ import {
   superSteal,
   useTrap,
 } from './actions/main.ts';
-import { chooseOrder, handleChooseOrder } from './actions/order.ts';
+import { chooseOrder, handleChooseOrder, handleDefend } from './actions/order.ts';
 import { cancelReflect, closeReaction, pass, reactReflect, reactTrap } from './actions/reaction.ts';
 import { advanceResurrection, fuseAces, passResurrection, resurrect, resurrectPlus } from './actions/resurrection.ts';
 import { fail, RuleViolation } from './errors.ts';
@@ -82,6 +82,8 @@ function applyPlayer(s: GameState, player: PlayerId, action: Action, ev: GameEve
       return handleDiscard(s, player, action.cardIds, ev);
     case 'CHOOSE_ORDER':
       return handleChooseOrder(s, player, action.first, ev);
+    case 'DEFEND':
+      return handleDefend(s, player, ev);
     case 'PLAY_J':
       return playJ(s, requireMain(s, player), action.cardId, ev);
     case 'PLAY_Q':

@@ -83,7 +83,14 @@ decide primeiro.
 nela**. O dano devolvido por um Reflect conta para quem o lançou, e o do Roubo não conta. No empate, incluindo 0 a 0, ela não
 muda de mão.
 
-6.2. No começo da rodada de Ataque, quem tem a iniciativa escolhe **atacar primeiro ou em segundo**.
+6.2. No começo da rodada de Ataque, quem tem a iniciativa escolhe **atacar primeiro ou defender**.
+- **Defender:** você abre mão do seu turno (não ataca nem joga especiais) e de **toda** janela de reação da rodada. Em troca, a sua
+  **DEF base dobra** antes do multiplicador dos Q, até o fim da rodada. O oponente faz o turno dele, e a rodada termina.
+- A cura e o Roubo não dobram: o dobro vale só na conta do ataque contra você.
+- A iniciativa segue 6.1: se o oponente causar qualquer dano, ela passa para ele.
+- Uma Ressurreição sua pendente expira no fim da rodada.
+
+**Exemplo.** Sua Defesa soma 30 e você tem 2 Q. Defendendo, a DEF é 30 × 2 × (1 + 2) = **180**.
 
 6.3. Cada jogador tem **um turno**. No seu turno você joga as especiais que quiser, quantas quiser e na ordem que quiser
 (J, Q, K, Armadilha, Roubo, Roubo S+, Sacrifício, Ressurreição, Devastação). **Exceção, a iniciativa:** quem tem a iniciativa (6.1) põe nos
@@ -98,7 +105,8 @@ termina sem ataque, e a carta da frente da Defesa do oponente **fica** (a mesa a
 
 7.1. **ATK** = (soma da Fileira de Ataque + bônus de quadra) × (1 + número de J).
 
-7.2. **DEF** = (soma da Fileira de Defesa + bônus de quadra) × (1 + número de Q).
+7.2. **DEF** = (soma da Fileira de Defesa + bônus de quadra) × (1 + número de Q). Quem escolheu Defender (6.2) tem a DEF base
+dobrada: DEF = (soma + bônus de quadra) × 2 × (1 + número de Q).
 
 7.3. **Dano** = ATK − DEF, no mínimo 0.
 
@@ -175,8 +183,9 @@ fileira depois do ataque.
 2. **Reflect contra Reflect:** os dois se anulam, as 6 cartas vão para o cemitério e o golpe não acontece. Contra um ataque, o
    turno acaba sem ataque (e o escudo da Defesa Absoluta do outro continua). Contra a Devastação, veja 10.2.
 3. **O ataque refletido:** quem atacou leva de volta **ATK − DEF base dele**, no mínimo 0. A DEF base é a soma da Fileira de
-   Defesa dele mais o bônus de quadra, **sem** o multiplicador dos Q. Ele também perde **todos** os K da Guarda (e leva o dano
-   mesmo assim); os Q dele **ficam**. Quem refletiu não leva nada, e esse dano conta para a iniciativa dele.
+   Defesa dele mais o bônus de quadra, **sem** o multiplicador dos Q. Ele perde **todos** os Q dos Bônus de defesa, com ou sem
+   dano. Se o dano for maior que 0 e ele tiver K na Guarda, **1 K** segura o dano devolvido e quebra (os outros ficam). Contra um **Ataque Absoluto** refletido,
+   todos os K dele quebram e o dano passa. Quem refletiu não leva nada, e esse dano conta para a iniciativa dele.
 4. Depois disso o ataque termina como os outros (7.4, passos 5 a 9). A carta da frente do Ataque de quem atacou sai (salvo se a Defesa de
    quem refletiu estiver vazia), e também a da frente da Defesa de quem refletiu. A frente da Defesa só fica se quem refletiu tiver
    os 4 Q e a Fileira de Defesa tiver menos de 8 cartas (11.1). Se era um Ataque Absoluto, 1 J sai.
@@ -184,7 +193,8 @@ fileira depois do ataque.
 6. Os Ás que você usou na mesma janela, antes do Reflect, valem.
 
 **Exemplo.** Ele ataca com 8 e 6 (14) e 1 J: ATK 28. A Defesa dele tem 5, 4 e 3 (12), com 2 Q e 1 K. Você responde com
-Reflect. Ele leva 28 − 12 = **16**, perde o K, fica com os 2 Q, e você não perde vida. Depois saem o 8 dele e a carta da frente da
+Reflect. Volta 28 − 12 = **16**, mas o K dele segura: ele não leva dano, perde o K e os 2 Q, e você não perde vida. Sem o K,
+ele levaria os 16 e perderia os 2 Q do mesmo jeito. Depois saem o 8 dele e a carta da frente da
 sua Defesa.
 
 10.2. **Devastação (K + A + J, ou K + A + Q, da mão, no seu turno):** com o **J**, esvazia a **Fileira de Ataque** do oponente;

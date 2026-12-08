@@ -440,8 +440,9 @@ describe('LocalRoom', () => {
     it('o EQUIP vazio nunca sai no mesmo instante do passo que deu as cartas: a mesa só desenharia o último `state`, e o golpe que fecha a rodada (com a cena do Ataque Absoluto) sumia (decisoes.md 2026-11-03 (1), ponto 17)', async () => {
       // Sementes em que, com o jogador jogando como o greedy, ele recebe zero numéricas logo depois do último golpe de uma rodada
       // (procuradas de novo no ponto 16, com o greedy na janela da Ressurreição, e no Roubo com o buff da fileira, 2026-11-16: as partidas
-      // mudaram; e na compra reduzida da regra 15, quando a `diag-20` saiu e a `diag-99` entrou, a que tem o vazio logo depois de uma cena).
-      for (const seed of ['diag-1', 'diag-3', 'diag-99']) {
+      // mudaram; e na compra reduzida da regra 15, quando a `diag-20` saiu e a `diag-99` entrou, a que tem o vazio logo depois de uma cena;
+      // nas regras 16 (Defender) a `diag-99` deu lugar à `diag-157`, com o mesmo vazio depois de cena).
+      for (const seed of ['diag-1', 'diag-3', 'diag-157']) {
         const { room, timers } = setup(seed);
         room.connect();
         const rng = createRng(`${seed}/me`);

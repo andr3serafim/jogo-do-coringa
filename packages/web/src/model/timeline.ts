@@ -244,6 +244,7 @@ function classify(event: GameEvent): Classified {
       return scene('RESURRECTED', [event.card.id]);
     case 'GuardPlayed':
     case 'GuardBroken':
+    case 'DefenseBuffsBroken':
     case 'BuffRemoved':
       return move(event.cards.map((c) => c.id));
     case 'CardsRemovedFromRow':
@@ -393,14 +394,14 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
   }
   // O golpe do Ataque Absoluto acontece dentro da cena dele (sub-projeto 6 §7.1): o `DamageDealt` do mesmo atacante que vem
   // depois da cena vira o golpe dela. Entre os dois só pode haver a Guarda que o Ataque Absoluto quebra inteira (`GuardBroken`,
-  // que segue como batida própria) e batidas quietas.
+  // que segue como batida própria), as Q que o Reflect quebra (`DefenseBuffsBroken`, regras 16) e batidas quietas.
   items.forEach((item, i) => {
     // O dano devolvido pelo Reflect já é o evento da cena: acende nela, na volta dourada, e não há batida a absorver.
     if (item.scene === 'REFLECT_TRIGGERED' && item.event.type === 'ReflectTriggered' && item.event.damage > 0) item.hit = { event: item.event, atMs: 0 };
     if (item.scene !== 'ABSOLUTE_ATTACK' || item.event.type !== 'AbsoluteAttack') return;
     const attacker = item.event.player;
     for (const next of items.slice(i + 1)) {
-      if (next.kind === 'quiet' || next.event.type === 'GuardBroken') continue;
+      if (next.kind === 'quiet' || next.event.type === 'GuardBroken' || next.event.type === 'DefenseBuffsBroken') continue;
       if (next.event.type === 'DamageDealt' && next.event.attacker === attacker) {
         item.hit = { event: next.event, atMs: 0 };
         next.kind = 'quiet';

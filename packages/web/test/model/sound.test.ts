@@ -57,6 +57,7 @@ const SAMPLES: { [T in GameEvent['type']]: Extract<GameEvent, { type: T }> } = {
   AbsoluteAttack: { type: 'AbsoluteAttack', player: 'p1' },
   DamageDealt: { type: 'DamageDealt', attacker: 'p1', defender: 'p2', attack: 9, defense: 4, damage: 5 },
   GuardBroken: { type: 'GuardBroken', player: 'p2', cards: [face('k1')] },
+  DefenseBuffsBroken: { type: 'DefenseBuffsBroken', player: 'p1', cards: [face('q1', 'Q')] },
   BuffRemoved: { type: 'BuffRemoved', player: 'p2', cards: [face('j1', 'J')] },
   CardsRemovedFromRow: { type: 'CardsRemovedFromRow', player: 'p2', row: 'DEF', cards: [num('n9')] },
   RowCardKept: { type: 'RowCardKept', player: 'p1', row: 'ATK', card: num('n1'), reason: 'EMPTY_DEFENSE' },
@@ -108,8 +109,8 @@ describe('o golpe que a cena do Ataque Absoluto absorve (sub-projeto 6 fatia 2)'
 });
 
 describe('cueOf: o mapa batida → pista dos sons', () => {
-  it('a amostra cobre todos os 43 tipos de evento do motor', () => {
-    expect(Object.keys(SAMPLES)).toHaveLength(43);
+  it('a amostra cobre todos os 44 tipos de evento do motor', () => {
+    expect(Object.keys(SAMPLES)).toHaveLength(44);
   });
 
   it('o corte da iniciativa (regra 9) soa como a queimada do limite da mão, dos dois lados', () => {
@@ -167,7 +168,7 @@ describe('cueOf: o mapa batida → pista dos sons', () => {
   });
 
   describe('quebra', () => {
-    it.each(['GuardBroken', 'TrapUsed', 'Sacrificed', 'DevastationCast'] as const)('%s', (type) => {
+    it.each(['GuardBroken', 'DefenseBuffsBroken', 'TrapUsed', 'Sacrificed', 'DevastationCast'] as const)('%s', (type) => {
       expect(cueFor(SAMPLES[type])).toBe('quebra');
     });
 
@@ -271,6 +272,7 @@ describe('cueOf: o mapa batida → pista dos sons', () => {
       'GuardPlayed',
       'Resurrected',
       'GuardBroken',
+      'DefenseBuffsBroken',
       'TrapUsed',
       'Sacrificed',
       'CardsRemovedFromRow',
@@ -295,7 +297,7 @@ describe('cueOf: o mapa batida → pista dos sons', () => {
     const silent = (Object.keys(SAMPLES) as GameEvent['type'][]).filter((type) => !SOUNDING.has(type));
 
     it('a lista dos mudos tem os tipos restantes', () => {
-      expect(silent).toHaveLength(43 - SOUNDING.size);
+      expect(silent).toHaveLength(44 - SOUNDING.size);
     });
 
     it.each(silent)('%s', (type) => {

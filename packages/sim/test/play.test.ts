@@ -79,6 +79,16 @@ describe('textos em pt-BR', () => {
     expect(texts).toHaveLength(2);
     expect(texts.every((text) => typeof text === 'string' && text.length > 0)).toBe(true);
   });
+  it('Defender e as Q do Reflect (regras 16)', () => {
+    const s = setup({ config: { defendChoice: true }, phase: { kind: 'ORDER_CHOICE', player: P1 }, initiative: P1 });
+    expect(actionText({ type: 'DEFEND' }, viewFor(s, P1))).toBe('Defender');
+    expect(eventText({ type: 'OrderChosen', player: P2, first: false, defend: true, turnOrder: [P1, P2] }, names)).toBe(
+      'Bot escolheu defender',
+    );
+    const q = { id: 'b1-copas-Q', kind: 'Q', suit: 'copas' } as const;
+    expect(eventText({ type: 'DefenseBuffsBroken', player: P2, cards: [q, q] }, names)).toBe('2 Q do Bot quebraram no Reflect');
+  });
+
   it('cartas com naipe; Selvagem pelo nome', () => {
     expect(cardText({ id: 'x', kind: 'NUM', value: 7, suit: 'copas' })).toBe('7♥');
     expect(cardText({ id: 'y', kind: 'J', suit: 'espadas' })).toBe('J♠');

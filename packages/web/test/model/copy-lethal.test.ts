@@ -13,6 +13,8 @@ import { viewAt, type SideSpec, type ViewSpec } from '../fixtures.ts';
  * sub-projeto 5, um J a mais de cada lado mantém as contas: 38 × 4 e 28 × 3.)
  */
 const DRAFT: ViewSpec = {
+  // A frase do Reflect da regra 7 (os K quebram, os Q ficam), que os replays antigos ainda mostram; a das regras 16 tem o bloco dela.
+  config: { reflectBreaksDefenseBuffs: false },
   self: {
     hp: 187,
     hand: ['A'],
@@ -179,6 +181,25 @@ describe('o ataque de Duda contra você: a ameaça', () => {
     const spec = draft({ reflect: true, hp: 1 }, { absoluteDefense: true, hp: 1 });
     expect(previewsOf(viewAt(spec)).threat).toMatchObject({ outcome: 'REFLECTED', reflected: 0 });
     expect(threat(spec)).toBe('84 × 14 · seu Reflect anula o ataque, dano 0');
+  });
+});
+
+describe('o Reflect das regras 16: a prévia diz o que quem atacou perde', () => {
+  const rules16 = (spec: ViewSpec): ViewSpec => ({ ...spec, config: { reflectBreaksDefenseBuffs: true } });
+
+  it('o seu ataque contra o Reflect: o seu K segura, e você perde a Q e o K', () => {
+    expect(mine(rules16(draft({}, { reflect: true })))).toBe('152 × 23 · Reflect de Duda: nada volta para você · você perde 1 Q e 1 K');
+  });
+
+  it('o ataque de Duda contra o seu Reflect: a ameaça e o gatilho dizem o que ele perde', () => {
+    expect(threat(rules16(draft({ reflect: true }, {})))).toBe('84 × 14 · seu Reflect anula o ataque, dano 0 · Duda perde 2 Q e 1 K');
+    expect(declared(rules16(draft({ reflect: true }, {})))).toBe('Duda declarou ataque: 84 → seu Reflect anula o ataque · Duda perde 2 Q e 1 K');
+  });
+
+  it('sem K, o dano volta e só as Q saem', () => {
+    expect(threat(rules16(draft({ reflect: true }, { guard: [], hp: 71 })))).toBe(
+      '84 × 14 · seu Reflect devolve 70 de dano a Duda · Duda perde 2 Q',
+    );
   });
 });
 

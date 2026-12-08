@@ -13,6 +13,7 @@ function publicPart(s: GameState, p: PlayerState): PublicPlayer {
     guard: p.guard,
     reflect: p.reflect,
     absoluteDefense: p.absoluteDefense,
+    ...(p.defending === true ? { defending: true } : {}),
     quads: p.quads,
     resurrectionCount: validResurrections(s, p).length,
     ...(s.config.resurrectSameTurn === true ? { numericResurrectionProgress: p.numericResurrectionProgress ?? 0 } : {}),

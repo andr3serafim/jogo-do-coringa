@@ -14,6 +14,7 @@ import {
   type PlayerView,
   type PublicPlayer,
   type RowName,
+  type RulesConfig,
   type SpecialCard,
   type StealOutcome,
 } from '@coringa/engine';
@@ -202,6 +203,19 @@ const threatKnockoutText = (p: AttackPreview, opponent: string, lives: Lives): s
   knockoutText(p.damage, lives.self, 'você') + knockoutText(p.reflected, lives.opponent, opponent);
 
 /** O que acontece com o seu ataque, depois da conta "ATK × DEF". */
+/**
+ * O que quem atacou perde no Reflect das regras 16 (" · você perde 2 Q e 1 K"), lido dos `breaks` da prévia do motor; vazio na regra 7
+ * (sem `attackerDefenseBuffs`) e quando nada quebra.
+ */
+function reflectLossText(p: AttackPreview, loser: string): string {
+  if (p.breaks.attackerDefenseBuffs === undefined) return '';
+  const parts = [
+    ...(p.breaks.attackerDefenseBuffs > 0 ? [`${p.breaks.attackerDefenseBuffs} Q`] : []),
+    ...(p.breaks.attackerGuard > 0 ? [`${p.breaks.attackerGuard} K`] : []),
+  ];
+  return parts.length === 0 ? '' : ` · ${loser} perde ${parts.join(' e ')}`;
+}
+
 function attackOutcomeText(p: AttackPreview, opponent: string): string {
   switch (p.outcome) {
     case 'NO_ATTACK':
@@ -211,7 +225,7 @@ function attackOutcomeText(p: AttackPreview, opponent: string): string {
     case 'ABSOLUTE_DEFENSE':
       return `Defesa Absoluta de ${opponent}, dano 0`;
     case 'REFLECTED':
-      return `Reflect de ${opponent}: ${p.reflected > 0 ? `${p.reflected} de dano volta para você` : 'nada volta para você'}`;
+      return `Reflect de ${opponent}: ${p.reflected > 0 ? `${p.reflected} de dano volta para você` : 'nada volta para você'}${reflectLossText(p, 'você')}`;
     case 'DAMAGE':
       return `${p.absolute ? 'Ataque Absoluto, ' : ''}dano ${p.damage}`;
   }
@@ -230,8 +244,8 @@ export function threatPreviewText(p: AttackPreview, opponent: string, lives: Liv
     case 'REFLECTED':
       return `${p.attack} × ${p.defense} · ${
         p.reflected > 0
-          ? `seu Reflect devolve ${p.reflected} de dano a ${opponent}${threatKnockoutText(p, opponent, lives)}`
-          : 'seu Reflect anula o ataque, dano 0'
+          ? `seu Reflect devolve ${p.reflected} de dano a ${opponent}${reflectLossText(p, opponent)}${threatKnockoutText(p, opponent, lives)}`
+          : `seu Reflect anula o ataque, dano 0${reflectLossText(p, opponent)}`
       }`;
     case 'GUARD_ABSORBS':
       return `${p.attack} × sua Defesa ${p.defense} · seu K absorve, dano 0`;
@@ -307,9 +321,9 @@ export const placedText = (card: Card, destination: string): string => `${cardTe
 
 // ---------------------------------------------------------------------------------------------
 // Escolha da ordem (spec §3.6)
-
-/** Só para o leitor de tela (decisoes.md 2026-11-26 (7), ponto 6): à vista ficam os dois botões e a linha do porquê. */
-export const ORDER_QUESTION = 'Você tem a iniciativa: atacar primeiro ou em segundo?';
+/** Só para o leitor de tela (decisoes.md 2026-11-26 (7), ponto 6): à vista ficam os dois botões e a linha do porquê. Com Defender (regras 16), a segunda opção é defender. */
+export const orderQuestionText = (config: Pick<RulesConfig, 'defendChoice'>): string =>
+  `Você tem a iniciativa: atacar primeiro ou ${config.defendChoice === true ? 'defender' : 'em segundo'}?`;
 export const orderWaitingText = (opponent: string): string => `${opponent} está escolhendo a ordem…`;
 
 // ---------------------------------------------------------------------------------------------
@@ -328,8 +342,8 @@ export function attackDeclaredText(p: AttackPreview, opponent: string, lives: Li
     case 'REFLECTED':
       return `${head} ${p.attack} → ${
         p.reflected > 0
-          ? `seu Reflect devolve ${p.reflected} de dano a ${opponent}${threatKnockoutText(p, opponent, lives)}`
-          : 'seu Reflect anula o ataque'
+          ? `seu Reflect devolve ${p.reflected} de dano a ${opponent}${reflectLossText(p, opponent)}${threatKnockoutText(p, opponent, lives)}`
+          : `seu Reflect anula o ataque${reflectLossText(p, opponent)}`
       }`;
     case 'GUARD_ABSORBS':
       return `${head} ${p.attack} contra sua Defesa ${p.defense} → seu K absorve`;
@@ -872,7 +886,7 @@ export const RULES_SECTIONS: readonly RulesSection[] = [
       'O ciclo é Equipar, Equipar, Ataque, Equipar, Ataque, e assim por diante.',
       'Equipar: cada jogador recebe 4 cartas, uma a menos por especial que já tem na mão (com 4 especiais, nenhuma). As especiais (J, Q, K, A e Coringa Selvagem) vão para a mão. As numéricas vão para o campo: você vê todas de uma vez e você escolhe a fileira e a ordem de cada uma, Ataque ou Defesa (8 cartas no máximo em cada); a primeira que você põe numa fileira fica na frente da fila. Com as duas cheias, a nova carta substitui a última de uma fileira (a antiga vai para o cemitério) ou é descartada. Os dois montam ao mesmo tempo, em segredo.',
       'A mão guarda no máximo 4 especiais: a que passaria disso volta ao monte, que é embaralhado.',
-      'Ataque: quem tem a iniciativa escolhe atacar primeiro ou em segundo. Cada jogador tem um turno: joga as especiais que quiser e declara o ataque, que é obrigatório se a fileira de Ataque tiver cartas.',
+      'Ataque: quem tem a iniciativa escolhe atacar primeiro ou defender. Cada jogador tem um turno: joga as especiais que quiser e declara o ataque, que é obrigatório se a fileira de Ataque tiver cartas. Quem defende abre mão do turno e das reações da rodada; em troca, a Defesa base dele dobra antes dos Q (30 com 2 Q: 30 × 2 × 3 = 180).',
       'Iniciativa: começa sorteada. No fim de cada rodada de Ataque, fica com quem causou mais dano nela (o dano devolvido por um Reflect conta para quem o lançou; o do Roubo, não). No empate, inclusive 0 a 0, não muda. Durante o Ataque, a faixa do centro mostra o dano de cada um na rodada.',
       'Com a iniciativa, no seu turno você põe nos Bônus no máximo 1 J e 1 Q (o Coringa Selvagem conta pelo papel: como J ou como Q); o outro espera na mão o próximo turno. O J ou a Q do Roubo S+ não contam. Quem não tem a iniciativa não tem esse limite.',
     ],
@@ -895,7 +909,7 @@ export const RULES_SECTIONS: readonly RulesSection[] = [
       'A (Armadilha ou Roubo): como Armadilha, destrói 1 J, Q ou K do campo do oponente, no seu turno ou na janela de reação. Como Roubo, só no seu turno: leva uma numérica de qualquer fileira do oponente para o fim da fileira que você escolher; ele perde de vida o valor dela com o bônus da fileira de onde ela sai (× (1 + J) do Ataque, × (1 + Q) da Defesa, sem a quadra; o K não anula, e o roubo nunca mata) e você cura o mesmo valor, até a vida inicial. Nada disso alcança quem está no escudo da Defesa Absoluta.',
       'Sacrifício: no seu turno, descarte um J da mão para destruir um J do oponente, ou um Q para destruir um Q. Não funciona contra o escudo da Defesa Absoluta.',
       'Coringa Selvagem: assume o papel de J, Q ou A, nunca o de K.',
-      'Reflect (K + J + Q da mão): só na janela de reação, contra um ataque ou uma Devastação. Contra o ataque, quem atacou perde todos os K e leva de volta o próprio ataque, com o multiplicador, menos a Defesa base dele, sem o multiplicador dos Q (o dano nunca fica abaixo de 0); os Q dele ficam, e você não leva nada. Se ele estiver no escudo da Defesa Absoluta, o Reflect só segura o golpe. Contra a Devastação, ela volta para quem a lançou.',
+      'Reflect (K + J + Q da mão): só na janela de reação, contra um ataque ou uma Devastação. Contra o ataque, quem atacou leva de volta o próprio ataque, com o multiplicador, menos a Defesa base dele, sem o multiplicador dos Q (o dano nunca fica abaixo de 0), e perde todos os Q. Se ele tiver K, 1 K segura o dano e quebra; o Ataque Absoluto quebra todos os K e o dano passa; você não leva nada. Se ele estiver no escudo da Defesa Absoluta, o Reflect só segura o golpe. Contra a Devastação, ela volta para quem a lançou.',
       'Devastação (K + A + J, ou K + A + Q, da mão, no seu turno): esvazia a fileira de Ataque do oponente (com o J) ou a de Defesa (com o Q). As numéricas dela vão para o cemitério, os bônus ficam. Só o Reflect responde. Não vale contra fileira vazia nem contra o escudo da Defesa Absoluta. O Selvagem faz o A, o J ou o Q, nunca o K.',
       'Roubo S+ (A + A da mão, no seu turno): leva um J dos Bônus de Ataque do oponente para o fim dos seus Bônus de Ataque, ou uma Q dos Bônus de Defesa dele para o fim dos seus Bônus de Defesa; os 2 Ases vão para o cemitério. Não conta no limite da iniciativa, não abre janela de reação e ninguém perde nem cura vida. Com 4 J nos seus Bônus de Ataque você não rouba J; com 4 Q nos de Defesa, não rouba Q; o K não pode ser roubado. A carta roubada passa a ser sua (a 4ª Q liga o seu escudo, o 4º J arma o seu Ataque Absoluto) e pode ser roubada de volta. O Selvagem faz o A, e um Selvagem roubado continua no mesmo papel. Não vale contra o escudo da Defesa Absoluta.',
     ],

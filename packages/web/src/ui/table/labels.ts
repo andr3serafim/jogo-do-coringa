@@ -63,6 +63,9 @@ export function initiativeText(view: PlayerView, names: TableNames): string {
   const { phase } = view;
   if (phase.kind === 'ORDER_CHOICE') return `${holder}, escolhendo a ordem`;
   if (view.roundKind === 'EQUIP' || phase.kind === 'EQUIP' || phase.kind === 'GAME_OVER') return holder;
+  // Quem tem a iniciativa e escolheu Defender (regras 16) não ataca na rodada.
+  const holderSide = view.initiative === view.me ? view.self : view.opponent;
+  if (holderSide.defending === true) return `${holder}, defendendo`;
   return `${holder}, atacando ${view.turnOrder[0] === view.initiative ? 'primeiro' : 'em segundo'}`;
 }
 

@@ -27,6 +27,9 @@ describe('config', () => {
       initiativeBuffCap: true,
       // O Roubo S+ (spec 2026-12-03-roubo-s-mais-design.md).
       superSteal: true,
+      // Regras 16 (spec 2026-12-08-reflect-quebra-q-e-defender-design.md).
+      reflectBreaksDefenseBuffs: true,
+      defendChoice: true,
     });
   });
 

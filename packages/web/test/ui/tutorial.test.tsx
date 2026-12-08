@@ -22,7 +22,7 @@ import { FakeConnection, scenarioAt, stateMessage } from '../fixtures.ts';
 import { ATTACK_BUTTON, fakeApi, memoryStore, roomMessage, seriousViolations, startsWith } from './support.tsx';
 
 const EQUIP_HINT = /^Suas numéricas vão para o campo na ordem que quiser/;
-const ORDER_HINT = /^Quem tem a iniciativa escolhe atacar primeiro ou em segundo/;
+const ORDER_HINT = /^Quem tem a iniciativa escolhe atacar primeiro ou defender/;
 const ATTACK_HINT = /^Sua vez de atacar: o dano é o seu ATK menos a DEF do oponente/;
 const BUFFS_HINT = /^Cada J soma 1 ao multiplicador do seu ataque/;
 const LIMIT_HINT = /^Cada especial na sua mão é uma carta a menos no Equipar/;

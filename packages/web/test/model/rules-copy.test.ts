@@ -150,9 +150,9 @@ describe('resumo das regras: a Defesa Absoluta e o Reflect da regra 7', () => {
     expect(text).not.toContain('1 Q vai para o cemitério');
   });
 
-  it('o Reflect: ATK menos a Defesa base inteira, os K quebram e os Q ficam', () => {
+  it('o Reflect: ATK menos a Defesa base inteira, os Q quebram e 1 K segura', () => {
     expect(items).toContain(
-      'Reflect (K + J + Q da mão): só na janela de reação, contra um ataque ou uma Devastação. Contra o ataque, quem atacou perde todos os K e leva de volta o próprio ataque, com o multiplicador, menos a Defesa base dele, sem o multiplicador dos Q (o dano nunca fica abaixo de 0); os Q dele ficam, e você não leva nada. Se ele estiver no escudo da Defesa Absoluta, o Reflect só segura o golpe. Contra a Devastação, ela volta para quem a lançou.',
+      'Reflect (K + J + Q da mão): só na janela de reação, contra um ataque ou uma Devastação. Contra o ataque, quem atacou leva de volta o próprio ataque, com o multiplicador, menos a Defesa base dele, sem o multiplicador dos Q (o dano nunca fica abaixo de 0), e perde todos os Q. Se ele tiver K, 1 K segura o dano e quebra; o Ataque Absoluto quebra todos os K e o dano passa; você não leva nada. Se ele estiver no escudo da Defesa Absoluta, o Reflect só segura o golpe. Contra a Devastação, ela volta para quem a lançou.',
     );
   });
 

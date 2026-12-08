@@ -240,6 +240,8 @@ test.describe('celular baixo, 360 × 640', () => {
     await panel.getByRole('button', { name: 'Confirmar', exact: true }).click();
 
     await expect(roundHeading(page)).toHaveText('Rodada 3');
+    // O Bot ataca primeiro (regras 16): você passa a janela de reação, e a vez de atacar chega.
+    await actionBar(page).getByRole('button', { name: 'Passar', exact: true }).click();
     const attack = actionBar(page).getByRole('button', { name: ATTACK_BUTTON });
     await expect(attack).toBeEnabled();
     await expectWhollyInView(page, {

@@ -56,26 +56,29 @@ test('treino: três rodadas determinísticas pela interface, sem relógio', asyn
   await expect(roundHeading(page)).toHaveText('Rodada 3');
   await expect(history(page)).toContainText('Bot confirmou o Equipar');
 
-  // Rodada 3 (Ataque): o Bot tem a iniciativa e escolhe atacar em segundo; você ataca primeiro.
-  await expect(history(page)).toContainText('Bot escolheu atacar em segundo');
-  await expect(actionBar(page).getByRole('button', { name: ATTACK_BUTTON })).toBeEnabled();
-  await axe(page);
-  await playUntil(page, async (p) => (await roundNumber(p).catch(() => 0)) >= 4);
-  await expect(history(page)).toContainText('Ataque de você: 31 contra 0 → 31 de dano');
-  // A Defesa do Bot estava vazia: o seu 7♠ fica no Ataque (regra 8, decisoes.md 2026-11-30 (1)).
-  await expect(history(page)).toContainText('Defesa vazia: 7♠ de você fica no Ataque');
-  // Na vez dele o Bot rouba duas numéricas suas com os A (o dano e a cura do Roubo, E3) e ataca com J e Q.
+  // Rodada 3 (Ataque): o Bot tem a iniciativa e ataca primeiro (regras 16: a outra opção é Defender, e ele tem dano). Na vez dele o
+  // Bot rouba duas numéricas suas com os A (o dano e a cura do Roubo, E3) e ataca com J e Q.
+  await expect(history(page)).toContainText('Bot escolheu atacar primeiro');
   await expect(history(page)).toContainText('Bot roubou 9♦ da fileira de Ataque de você com A♠');
+  // Você passa a janela de reação, o golpe dele resolve, e você ataca depois.
+  await actionBar(page).getByRole('button', { name: 'Passar', exact: true }).click();
   await expect(history(page)).toContainText('Ataque de Bot: 50 contra 0 → 50 de dano');
+  // A sua Defesa estava vazia: o 10♥ do Bot fica no Ataque (regra 8, decisoes.md 2026-11-30 (1)).
   await expect(history(page)).toContainText('Defesa vazia: 10♥ de Bot fica no Ataque');
-  await expect(history(page)).toContainText('Bot causou mais dano (50 × 31) e segue com a iniciativa');
-  await expect.poll(() => lives(page)).toEqual([433, 486]);
-  // O cadeado (decisoes.md 2026-11-30 (3)): o 10♥ do Bot ficou no último turno da rodada, então o cadeado segue no Equipar da rodada 4 (até
-  // o fim do turno seguinte); o seu 7♠ ficou no primeiro turno, e o dele já saiu com o fim da rodada.
+  await expect(actionBar(page).getByRole('button', { name: ATTACK_BUTTON })).toBeEnabled();
+  // O cadeado (decisoes.md 2026-11-30 (3)): o 10♥ ficou no turno do Bot e segue até o fim do turno seguinte, o seu.
   const locks = page.locator('[data-cadeado-fica]');
   await expect(locks).toHaveCount(1);
   await expect(locks.first()).toHaveAccessibleName('Defesa vazia: a carta fica.');
   await expect(page.locator('[data-fileira="p2:ATK"] [data-cadeado-fica="EMPTY_DEFENSE"]')).toHaveCount(1);
+  await axe(page);
+  await playUntil(page, async (p) => (await roundNumber(p).catch(() => 0)) >= 4);
+  // O seu 7♠ e 7♣ (14) contra o 9♦ roubado com a Q do Bot (18): nada passa.
+  await expect(history(page)).toContainText('Ataque de você: 14 contra 18 → 0 de dano');
+  await expect(history(page)).toContainText('Bot causou mais dano (50 × 0) e segue com a iniciativa');
+  await expect.poll(() => lives(page)).toEqual([433, 500]);
+  // O cadeado do 10♥ saiu com o fim do seu turno.
+  await expect(locks).toHaveCount(0);
 
   guard.expectClean();
 });
@@ -319,20 +322,22 @@ for (const size of [
       await expect(menu).toBeHidden();
       await equipByUi(page);
 
-      // Rodada 3, Ataque: a mão e o botão principal, com a prévia.
+      // Rodada 3: o Bot ataca primeiro (regras 16). A janela de reação ao ataque dele: o gatilho com a prévia (só para o leitor de tela,
+      // decisoes.md 2026-11-28 (7)) e o Passar.
       await expect(roundHeading(page)).toHaveText('Rodada 3');
-      const attack = actionBar(page).getByRole('button', { name: ATTACK_BUTTON });
-      await expect(attack).toBeEnabled();
-      await expectWhollyInView(page, { ...top, 'a mão': hand, 'o botão Atacar': attack });
-      await attack.click();
-
-      // A janela de reação ao ataque do Bot: o gatilho com a prévia (só para o leitor de tela, decisoes.md 2026-11-28 (7)) e o Passar.
       await expect(page.locator('[data-gatilho]')).toHaveClass(/sr-only/);
       await expect(page.locator('[data-gatilho]')).toContainText(/Bot declarou ataque/);
       const pass = actionBar(page).getByRole('button', { name: 'Passar', exact: true });
       await expect(pass).toBeEnabled();
       await expectWhollyInView(page, { ...top, 'a mão': hand, 'o Passar': pass });
       await axe(page);
+      await pass.click();
+
+      // A sua vez de atacar: a mão e o botão principal, com a prévia.
+      const attack = actionBar(page).getByRole('button', { name: ATTACK_BUTTON });
+      await expect(attack).toBeEnabled();
+      await expectWhollyInView(page, { ...top, 'a mão': hand, 'o botão Atacar': attack });
+      await attack.click();
       guard.expectClean();
     });
   });

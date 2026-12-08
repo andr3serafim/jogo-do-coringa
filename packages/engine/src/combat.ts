@@ -11,10 +11,11 @@ export interface AttackSide {
   attackBuffs: SpecialCard[];
 }
 
-/** Lado que defende: basta a fileira e os buffs. */
+/** Lado que defende: basta a fileira e os buffs; `defending`, quem escolheu Defender na rodada (regras 16). */
 export interface DefenseSide {
   defenseRow: NumCard[];
   defenseBuffs: SpecialCard[];
+  defending?: boolean;
 }
 
 export function attackBase(p: AttackSide): number {
@@ -49,9 +50,12 @@ export function fortressKeepsFront(
   return fullDefense(p, config) && p.defenseRow.length < config.rowLimit;
 }
 
-/** DEF = (soma + bônus) × (1 + nQ). */
+/**
+ * DEF = (soma + bônus) × (1 + nQ). Quem defende (regras 16) tem a base dobrada antes dos Q: 30 com 2 Q dá 30 × 2 × 3 = 180. Só a conta do
+ * ataque passa por aqui: a cura passiva (`defenseHealOf`) e o Roubo (`stealAmount`) não dobram.
+ */
 export function defensePower(p: DefenseSide): number {
-  return defenseBase(p) * (1 + p.defenseBuffs.length);
+  return defenseBase(p) * (p.defending === true ? 2 : 1) * (1 + p.defenseBuffs.length);
 }
 
 export function attackValue(p: PlayerState): number {
@@ -127,7 +131,13 @@ export function resolveAttack(s: GameState, attackerId: PlayerId, ev: GameEvent[
     const reflect = defender.reflect;
     if (!reflect) throw new Error('prévia de Reflect sem Reflect ativo');
     defender.reflect = null;
-    // Os K de quem atacou quebram todos; os Q ficam (regra 7, decisoes.md 2026-11-24 (4)).
+    // Regras 16 (`reflectBreaksDefenseBuffs`): as Q de quem atacou quebram, e a Guarda segura como no ataque normal. Sem a chave, a regra 7
+    // (decisoes.md 2026-11-24 (4)): os K quebram todos e os Q ficam. Quantos de cada vêm da prévia.
+    const brokenQ = attacker.defenseBuffs.splice(0, result.breaks.attackerDefenseBuffs ?? 0);
+    if (brokenQ.length > 0) {
+      toGraveyard(s, brokenQ);
+      ev.push({ type: 'DefenseBuffsBroken', player: attacker.id, cards: brokenQ });
+    }
     breakGuards(s, attacker, result.breaks.attackerGuard, ev);
     toGraveyard(s, [reflect.k, reflect.j, reflect.q]);
     ev.push({ type: 'ReflectTriggered', owner: defender.id, attacker: attacker.id, damage: result.reflected });
