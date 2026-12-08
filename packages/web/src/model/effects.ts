@@ -118,8 +118,12 @@ export function effectsOf(beat: Beat | null, view: PlayerView, landed = false, s
   if (beat.heal !== null && beat.event.type === 'Healed') return healEffects(beat.event, beat.heal.stealValue, view);
   // Os dois espelhos que trincam já dizem o que o escudo do placar diria.
   if (beat.scene === 'REFLECT_CANCELED' && sceneNumber) return NO_EFFECTS;
-  // O golpe que é o próprio evento da cena (o dano devolvido pelo Reflect) só vale quando acende.
-  const own = beat.hit?.event === beat.event ? {} : effectsOfEvent(beat.event, view);
+  // O golpe que é o próprio evento da cena (o dano devolvido pelo Reflect) só vale quando acende. No golpe final, a fileira de Ataque de
+  // quem bate investe desde o começo, como no golpe comum, e a cena a congela no contato até o golpe acender (canvas de 2026-12-08, direção A).
+  const own =
+    beat.hit?.event !== beat.event ? effectsOfEvent(beat.event, view)
+    : beat.scene === 'FINAL_BLOW' && beat.event.type === 'DamageDealt' ? { rows: new Set([rowKey(beat.event.attacker, 'ATK')]) }
+    : {};
   if (beat.hit === null || !landed) return { ...NO_EFFECTS, ...own };
   const hit = effectsOfEvent(beat.hit.event, view);
   const impact = hit.impact ? { target: hit.impact.target, force: 'forte' as const } : null;
@@ -219,22 +223,17 @@ export function resurrectionInfo(event: GameEvent, view: PlayerView): RisingInfo
   return { landIndex, quad: null };
 }
 
-/** O que a cena do golpe final lê da mesa: quem bate, de que lado está o retrato atingido e quantas cartas acendem na fileira de Ataque. */
+/** O que a cena do golpe final lê da mesa: quem bate e de que lado está o retrato atingido. */
 export interface FinalBlowInfo {
   attacker: PlayerId;
   target: 'voce' | 'oponente';
-  cards: number;
 }
 
-/**
- * Lê da `view` o golpe final (bloco B dos pontos do playtest, ponto 15). O motor acaba a partida antes de tirar as cartas da fileira de
- * Ataque de quem bateu (`resolveAttack`), então a `view` de depois do passo ainda as tem. `null` fora da cena do golpe final.
- */
+/** Lê da `view` o golpe final (bloco B dos pontos do playtest, ponto 15). `null` fora da cena do golpe final. */
 export function finalBlowInfo(beat: Beat, view: PlayerView): FinalBlowInfo | null {
   if (beat.scene !== 'FINAL_BLOW' || beat.event.type !== 'DamageDealt') return null;
   const { attacker } = beat.event;
-  const side = attacker === view.me ? view.self : view.opponent;
-  return { attacker, target: attacker === view.me ? 'oponente' : 'voce', cards: side.attackRow.length };
+  return { attacker, target: attacker === view.me ? 'oponente' : 'voce' };
 }
 
 /** A fileira onde a cena de campo acontece. */

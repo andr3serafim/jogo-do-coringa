@@ -103,35 +103,34 @@ async function tapTable(page: Page): Promise<void> {
 
 /** O golpe final (bloco B dos pontos do playtest, ponto 15), nos dois lados: roda em cada tamanho, inclusive no PC baixo. */
 function finalBlowTests(): void {
-  test('o seu golpe final: as tarjas sem cortina, a fileira acende, o corte vai ao retrato do Bot, a tela inverte, GOLPE FINAL! e o retrato dele racha', async ({ page }) => {
+  test('o seu golpe final é o golpe comum com congelamento: a fileira investe, o número no retrato do Bot, sem tarjas, inversão nem carimbo, e o retrato dele racha', async ({ page }) => {
     const guard = failOnConsoleErrors(page);
     await openAt(page, 35, 168, SPECIALS_GAME);
     const inverted = await watchInversion(page);
     await replayControl(page, 'Próximo passo').click();
     await expect(page.locator('[data-cena="FINAL_BLOW"]')).toHaveCount(1);
-    await expect(page.locator('[data-golpe-final] [data-tarja]')).toHaveCount(2);
+    await expect(page.locator('[data-fileira][data-golpe="investe"]')).toHaveCount(1);
+    await expect(page.locator('[data-golpe-final] [data-alvo]')).toHaveAttribute('data-alvo', 'oponente');
+    await expectInView(page, '[data-golpe-final] [data-dano]');
     await expect(page.locator('[data-cortina][data-ativa]')).toHaveCount(0);
-    await expect(page.locator('[data-acesa]').first()).toBeAttached();
-    await expect(page.locator('[data-corte]')).toHaveAttribute('data-alvo', 'oponente');
-    await expect(page.locator('[data-carimbo="FINAL_BLOW"]')).toHaveText('GOLPE FINAL!');
-    await expectInView(page, '[data-carimbo="FINAL_BLOW"] span');
+    await expect(page.locator('[data-golpe-final] [data-tarja], [data-corte], [data-carimbo]')).toHaveCount(0);
     await expectNoSideScroll(page);
     await expect(placar(page).locator('[data-retrato="oponente"][data-derrotado]')).toHaveCount(1);
     await expect(placar(page).locator('[data-retrato="voce"][data-derrotado]')).toHaveCount(0);
     await expect(page.locator('[data-palco]:not([data-ocupado])')).toHaveCount(1, { timeout: 5_000 });
     await expect(placar(page).locator('[data-lado="oponente"] [data-hp]')).toHaveText('0');
-    expect(await inverted(), 'a tela inverte no impacto').toBe(true);
+    expect(await inverted(), 'a tela não inverte: a inversão é das cenas raras').toBe(false);
     guard.expectClean();
   });
 
-  test('o golpe final do Bot: DERROTA, o corte vem até o seu retrato, e o toque pula para o seu retrato rachado e a vida 0', async ({ page }) => {
+  test('o golpe final do Bot: o número no seu retrato, sem carimbo, e o toque pula para o seu retrato rachado e a vida 0', async ({ page }) => {
     const guard = failOnConsoleErrors(page);
     await openAt(page, 19, 89);
     await replayControl(page, 'Próximo passo').click();
     await expect(page.locator('[data-cena="FINAL_BLOW"]')).toHaveCount(1);
-    await expect(page.locator('[data-corte]')).toHaveAttribute('data-alvo', 'voce');
-    await expect(page.locator('[data-carimbo="FINAL_BLOW"]')).toHaveText('DERROTA');
-    await expectInView(page, '[data-carimbo="FINAL_BLOW"] span');
+    await expect(page.locator('[data-golpe-final] [data-alvo]')).toHaveAttribute('data-alvo', 'voce');
+    await expectInView(page, '[data-golpe-final] [data-dano]');
+    await expect(page.locator('[data-carimbo]')).toHaveCount(0);
     await expectNoSideScroll(page);
     await tapTable(page);
     await expect(page.locator('[data-palco]:not([data-ocupado])')).toHaveCount(1, { timeout: 500 });

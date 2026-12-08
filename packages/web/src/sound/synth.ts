@@ -374,15 +374,14 @@ const RECIPES: Record<Cue, (voices: Voices) => void> = {
     tone({ wave: 'sine', from: 1976, at: arrive, length: 0.35, peak: 0.06 });
     tone({ wave: 'sine', from: 2637, at: arrive + 0.06, length: 0.3, peak: 0.05 });
   },
-  // O golpe final (bloco B dos pontos do playtest, ponto 15): o sopro que sobe com o corte, o baque do impacto (o grave que afunda, o corpo e o
-  // ruído, mais fundo que o golpe forte) e a batida seca do carimbo que assenta.
+  // O golpe final (bloco B dos pontos do playtest, ponto 15): o golpe comum com congelamento. O estalo seco do contato, quando a mesa
+  // congela, e o baque quando ela solta (o do golpe forte, um pouco mais fundo e mais longo).
   'golpe-final': ({ tone, noise }) => {
-    noise({ filter: 'bandpass', from: 600, to: 3200, q: 1.5, at: s(FIN.cutAt), attack: 0.12, length: s(FIN.hitAt - FIN.cutAt) + 0.05, peak: 0.25 });
-    tone({ wave: 'sine', from: 120, to: 34, at: s(FIN.hitAt), length: 0.6, peak: 0.5 });
-    tone({ wave: 'sawtooth', from: 95, to: 40, at: s(FIN.hitAt), length: 0.35, peak: 0.15 });
-    noise({ filter: 'lowpass', from: 2600, to: 220, at: s(FIN.hitAt), length: 0.35, peak: 0.4 });
-    tone({ wave: 'sine', from: 160, to: 70, at: s(FIN.thudAt), length: 0.18, peak: 0.35 });
-    noise({ filter: 'lowpass', from: 900, at: s(FIN.thudAt), length: 0.08, peak: 0.25 });
+    noise({ filter: 'highpass', from: 2400, at: s(FIN.contactAt), length: 0.05, peak: 0.3 });
+    tone({ wave: 'triangle', from: 880, to: 440, at: s(FIN.contactAt), length: 0.06, peak: 0.12 });
+    tone({ wave: 'sine', from: 115, to: 34, at: s(FIN.hitAt), length: 0.5, peak: 0.5 });
+    tone({ wave: 'sawtooth', from: 90, to: 38, at: s(FIN.hitAt), length: 0.32, peak: 0.15 });
+    noise({ filter: 'lowpass', from: 2400, to: 220, at: s(FIN.hitAt), length: 0.3, peak: 0.4 });
   },
   // A chamada da abertura (o nome da pista é de quando havia o título; decisoes.md 2026-11-25 (2) e 2026-11-26 (4)): a subida e, quando o
   // Coringa pousa (junto do pulo dele), o baque e a chamada (quinta e oitava abertas, em Ré, com um brilho que chega um instante depois).
