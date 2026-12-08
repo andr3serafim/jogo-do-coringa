@@ -8,6 +8,7 @@ import {
   emptied,
   defenseBase,
   hpDamage,
+  net,
   placeAll,
   reflectedDamage,
   resurrectionGain,
@@ -87,6 +88,15 @@ export function prefersFirst(view: PlayerView): boolean {
   const { self, opponent, config } = view;
   if (hpDamage(self, opponent, config.buffLimit) >= opponent.hp) return true;
   return self.hp < opponent.hp;
+}
+
+/**
+ * Com Defender (regras 16, decisão do autor em 2026-12-08): defende só com o Ataque vazio ou quando o ataque não passaria a DEF do
+ * oponente (o líquido bruto, sem descontar K, Reflect nem escudo); senão, ataca primeiro.
+ */
+export function prefersDefend(view: PlayerView): boolean {
+  const { self, opponent } = view;
+  return self.attackRow.length === 0 || net(self, opponent) === 0;
 }
 
 /** Valor de destruir um J/Q/K do oponente (A na maior ameaça). */
@@ -262,6 +272,7 @@ export const greedyBot: Bot = (view, legal, rng) => {
       // A janela da Ressurreição (ponto 16): a mesma escolha da fase principal; sem uma que não piore, guarda.
       return bestMausoleum(view, legal, rng) ?? bestResurrection(view, legal, rng) ?? { type: 'PASS' };
     case 'ORDER_CHOICE':
+      if (legal.some((a) => a.type === 'DEFEND')) return prefersDefend(view) ? { type: 'DEFEND' } : { type: 'CHOOSE_ORDER', first: true };
       return { type: 'CHOOSE_ORDER', first: prefersFirst(view) };
     case 'ATTACK_MAIN':
       return mainPhase(view, legal, rng);

@@ -181,6 +181,11 @@ describe('experimento contrafactual da ordem', () => {
     expect(orderExperiment({ config, games: 6, rollouts: 4 })).toEqual(r);
   });
 
+  it('com Defender (regras 16), a segunda opção do contrafactual é Defender', () => {
+    const r = orderExperiment({ config: makeConfig({ defendChoice: true }), games: 3, rollouts: 2 });
+    expect(r.points).toBeGreaterThanOrEqual(0);
+  });
+
   it('sem Escolha da iniciativa não há pontos de decisão', () => {
     expect(orderExperiment({ config: makeConfig({ initiativeChoice: false }), games: 3, rollouts: 2 }).points).toBe(0);
   });

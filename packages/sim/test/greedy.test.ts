@@ -245,6 +245,19 @@ describe('greedy', () => {
     expect(prefersFirst(viewFor(setup({ ...order, p1: { hp: 50, attack: [2] }, p2: { hp: 80 } }), P1))).toBe(true);
   });
 
+  it('com Defender (regras 16): defende só com o Ataque vazio ou sem dano; senão ataca primeiro', () => {
+    const order = { config: { defendChoice: true }, phase: { kind: 'ORDER_CHOICE', player: P1 } as const, initiative: P1 };
+    // Ataque vazio.
+    expect(decide(greedyBot, setup({ ...order, p2: { defense: [5] } }))).toEqual({ type: 'DEFEND' });
+    // ATK 5 contra DEF 10: não passa.
+    expect(decide(greedyBot, setup({ ...order, p1: { attack: [5] }, p2: { defense: [10] } }))).toEqual({ type: 'DEFEND' });
+    // ATK 10 contra DEF 5, mesmo com K na Guarda do oponente e à frente na vida: ataca primeiro.
+    expect(decide(greedyBot, setup({ ...order, p1: { attack: [10] }, p2: { hp: 50, defense: [5], guard: 1 } }))).toEqual({
+      type: 'CHOOSE_ORDER',
+      first: true,
+    });
+  });
+
   it('é determinístico para a mesma semente de bot', () => {
     const a = runGame({ config: makeConfig(), seed: 'det', bots: [greedyBot, greedyBot] });
     const b = runGame({ config: makeConfig(), seed: 'det', bots: [greedyBot, greedyBot] });

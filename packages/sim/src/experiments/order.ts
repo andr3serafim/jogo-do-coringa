@@ -1,5 +1,5 @@
-import { applyAction, viewFor, type GameState, type PlayerId, type RulesConfig } from '@coringa/engine';
-import { prefersFirst } from '../bots/greedy.ts';
+import { applyAction, viewFor, type Action, type GameState, type PlayerId, type RulesConfig } from '@coringa/engine';
+import { prefersDefend, prefersFirst } from '../bots/greedy.ts';
 import { BOTS } from '../bots/index.ts';
 import { runGame } from '../match.ts';
 import { createRng } from '../rng.ts';
@@ -54,7 +54,9 @@ function decisionPoints(config: RulesConfig, seed: string): GameState[] {
 }
 
 function rollout(state: GameState, chooser: PlayerId, first: boolean, seed: string, config: RulesConfig): number {
-  const chosen = applyAction(state, chooser, { type: 'CHOOSE_ORDER', first });
+  // Com Defender (regras 16), a opção que não é atacar primeiro é Defender.
+  const action: Action = !first && config.defendChoice === true ? { type: 'DEFEND' } : { type: 'CHOOSE_ORDER', first };
+  const chosen = applyAction(state, chooser, action);
   if (!chosen.ok) throw new Error(chosen.error.message);
   const result = runGame({ config, seed, initial: chosen.state, bots: [BOTS.greedy, BOTS.greedy], botSeed: `${seed}/bots` }).result;
   return score(result, chooser);
@@ -86,7 +88,9 @@ export function orderExperiment(options: OrderOptions): OrderReport {
     const decisive = stderr === 0 ? difference !== 0 : Math.abs(difference) > 2 * stderr;
     const verdict = !decisive ? 'TIE' : difference > 0 ? 'FIRST' : 'SECOND';
     detail.push({ seed, round: state.round, difference, stderr, verdict });
-    if (prefersFirst(viewFor(state, chooser))) greedyFirst += 1;
+    const view = viewFor(state, chooser);
+    // O que o greedy escolheria: com Defender (regras 16), ataca primeiro quando não defende.
+    if (options.config.defendChoice === true ? !prefersDefend(view) : prefersFirst(view)) greedyFirst += 1;
   }
   const decisivePoints = detail.filter((p) => p.verdict !== 'TIE');
   return {
