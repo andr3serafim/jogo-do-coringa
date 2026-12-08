@@ -127,6 +127,8 @@ export interface SideSpec {
   /** Reflect ativo (K + J + Q). */
   reflect?: boolean;
   absoluteDefense?: boolean;
+  /** Escolheu Defender nesta rodada (regras 16). */
+  defending?: boolean;
   resurrections?: Array<{ row: RowName; value: Rank }>;
   /** O dano causado nesta rodada de Ataque (o placar da iniciativa). */
   damageThisRound?: number;
@@ -212,6 +214,7 @@ export function scenarioAt(spec: ViewSpec = {}): { state: GameState; view: Playe
     p.guard = (side.guard ?? []).map((c) => special(c, owner));
     p.reflect = side.reflect ? { k: special('K', owner), j: special('J', owner), q: special('Q', owner) } : null;
     p.absoluteDefense = side.absoluteDefense ?? false;
+    if (side.defending === true) p.defending = true;
     p.quads = [];
     p.resurrections = (side.resurrections ?? []).map((r) => ({ ...r, formedAtRound: state.round }));
     p.damageThisRound = side.damageThisRound ?? 0;

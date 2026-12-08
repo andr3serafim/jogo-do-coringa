@@ -625,6 +625,14 @@ describe('escolha da ordem (spec §3.6)', () => {
     expect(second.connection.sent[0]).toMatchObject({ options: undefined });
   });
 
+  it('com Defender (regras 16): a pergunta e o segundo botão mudam, e o clique manda DEFEND', async () => {
+    const m = mount({ ...ORDER, config: { defendChoice: true } }, { fake: true });
+    expect(within(orderPanel()).getByText('Você tem a iniciativa: atacar primeiro ou defender?')).toHaveClass('sr-only');
+    expect(within(orderPanel()).queryByRole('button', { name: 'Atacar em segundo' })).not.toBeInTheDocument();
+    await m.user.click(within(orderPanel()).getByRole('button', { name: 'Defender' }));
+    expect(sentAction(m)).toEqual({ type: 'DEFEND' });
+  });
+
   it('o outro jogador vê "Duda está escolhendo a ordem…", sem botões', () => {
     mount({ ...DRAFT, initiative: 'opponent', phase: { kind: 'ORDER_CHOICE', player: 'p2' } });
     expect(screen.getByText('Duda está escolhendo a ordem…')).toBeInTheDocument();

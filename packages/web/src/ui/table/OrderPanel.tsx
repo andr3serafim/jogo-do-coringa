@@ -2,10 +2,10 @@
 // primeiro" pré-selecionado, e escolhe quando quiser: a ordem não sai mais sozinha (decisoes.md 2026-11-02 (9), ponto 7). A pergunta e o
 // "Escolha quando quiser" saíram da vista (decisoes.md 2026-11-26 (7), ponto 6): a pergunta segue para o leitor de tela; online, o prazo
 // é o relógio do placar. O outro jogador vê "Duda está escolhendo a ordem…".
-import type { PlayerView } from '@coringa/engine';
+import type { Action, PlayerView } from '@coringa/engine';
 import { actionText } from '@coringa/sim/text';
 import type { RefObject } from 'react';
-import { ORDER_QUESTION, orderWaitingText } from '../../model/copy.ts';
+import { orderQuestionText, orderWaitingText } from '../../model/copy.ts';
 import type { Notice } from '../../model/session.ts';
 import { MAIN_ICON, NoticeLine, TileButton } from './controls.tsx';
 import { AttackIcon, DefenseIcon } from './icons.tsx';
@@ -20,11 +20,17 @@ export interface OrderPanelProps {
   disabled: boolean;
   /** O aviso de uma jogada recusada (devagar, regra do motor). */
   notice: Notice | null;
-  onChoose: (first: boolean) => void;
+  onChoose: (action: OrderAction) => void;
   panelRef: RefObject<HTMLElement | null>;
 }
 
+export type OrderAction = Extract<Action, { type: 'CHOOSE_ORDER' | 'DEFEND' }>;
+
+const FIRST: OrderAction = { type: 'CHOOSE_ORDER', first: true };
+
 export function OrderPanel({ view, names, choosing, disabled, notice, onChoose, panelRef }: OrderPanelProps) {
+  // Com Defender (regras 16), o escudo é Defender no lugar de atacar em segundo.
+  const other: OrderAction = view.config.defendChoice === true ? { type: 'DEFEND' } : { type: 'CHOOSE_ORDER', first: false };
   if (!choosing) {
     return (
       <section aria-label="Escolha da ordem" className="flex flex-col gap-2 text-papel">
@@ -41,7 +47,7 @@ export function OrderPanel({ view, names, choosing, disabled, notice, onChoose, 
       className="flex flex-col gap-2.5 text-papel pc:grid pc:grid-cols-[35fr_30fr] pc:items-center pc:gap-0"
     >
       <div className="pc:min-w-0 pc:px-3 pc:text-center">
-        <p className="sr-only">{ORDER_QUESTION}</p>
+        <p className="sr-only">{orderQuestionText(view.config)}</p>
         <p data-numero className="font-texto text-xs leading-snug tabular-nums">
           {orderReasonText(view)}
         </p>
@@ -52,19 +58,19 @@ export function OrderPanel({ view, names, choosing, disabled, notice, onChoose, 
         <TileButton
           tone="ouro"
           wide
-          label={actionText({ type: 'CHOOSE_ORDER', first: true }, view)}
+          label={actionText(FIRST, view)}
           icon={<AttackIcon className={MAIN_ICON} />}
           data-preselecionada=""
           disabled={disabled}
-          onClick={() => onChoose(true)}
+          onClick={() => onChoose(FIRST)}
         />
         <TileButton
           tone="papel"
           wide
-          label={actionText({ type: 'CHOOSE_ORDER', first: false }, view)}
+          label={actionText(other, view)}
           icon={<DefenseIcon className={MAIN_ICON} />}
           disabled={disabled}
-          onClick={() => onChoose(false)}
+          onClick={() => onChoose(other)}
         />
       </div>
       <NoticeLine notice={notice} />

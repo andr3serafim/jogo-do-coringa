@@ -29,7 +29,7 @@ const HINT_TEXT: Record<HintId, string> = {
   resurrectionWindow:
     'Você formou uma quadra e pode recolher agora, antes do ataque. Com as duas fileiras cheias, a carta troca com a última da fileira se ela estiver fora da quadra. A terceira numérica recolhida no cemitério ergue o Mausoléu temporário e permite recolher uma especial na mesma jogada.',
   order:
-    'Quem tem a iniciativa escolhe atacar primeiro ou em segundo. Depois de cada rodada de Ataque, ela fica com quem causou mais dano; no empate, não muda. Durante o Ataque, a faixa do centro mostra o dano de cada um na rodada.',
+    'Quem tem a iniciativa escolhe atacar primeiro ou defender (quem defende não ataca nem reage na rodada, mas a Defesa base dele dobra). Depois de cada rodada de Ataque, ela fica com quem causou mais dano; no empate, não muda. Durante o Ataque, a faixa do centro mostra o dano de cada um na rodada.',
   firstAttack:
     'Sua vez de atacar: o dano é o seu ATK menos a DEF do oponente, no mínimo 0. Com cartas no Ataque, atacar é obrigatório. O botão mostra a conta antes de você confirmar.',
   buffs:
@@ -43,7 +43,7 @@ const HINT_TEXT: Record<HintId, string> = {
   devastation:
     'Devastação: K + A + J da mão esvazia a fileira de Ataque do oponente; K + A + Q, a de Defesa. As numéricas dela vão para o cemitério, e os bônus ficam. Ele só pode responder com um Reflect, que devolve a Devastação para você.',
   reflect:
-    'Reflect é K + J + Q da mão, jogado quando o oponente ataca ou lança uma Devastação. O ataque volta para ele, menos a Defesa base dele; ele perde os K (os Q ficam), e você não leva nada; a Devastação volta para quem a lançou. Se ele responder com outro Reflect, os dois se anulam.',
+    'Reflect é K + J + Q da mão, jogado quando o oponente ataca ou lança uma Devastação. O ataque volta para ele, menos a Defesa base dele; ele perde os Q, e 1 K dele segura o dano (o Ataque Absoluto fura todos); você não leva nada; a Devastação volta para quem a lançou. Se ele responder com outro Reflect, os dois se anulam.',
   initiativeCap: 'Com a iniciativa, você põe só 1 J e 1 Q por turno nos Bônus; o outro espera na mão o próximo turno.',
   limit:
     'Sua mão guarda no máximo 4 especiais: a que passaria disso volta ao monte, que é embaralhado. Jogue as especiais para abrir espaço.',

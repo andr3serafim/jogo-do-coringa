@@ -1009,6 +1009,11 @@ describe('mesa: faixa central (spec §3.1)', () => {
     expect(placar().getByText('Iniciativa: Duda, atacando em segundo')).toBeInTheDocument();
   });
 
+  it('quem tem a iniciativa e escolheu Defender aparece defendendo (regras 16)', () => {
+    mount({ ...DRAFT, config: { defendChoice: true }, initiative: 'opponent', firstToAttack: 'self', opponent: { ...DRAFT.opponent, defending: true } });
+    expect(placar().getByText('Iniciativa: Duda, defendendo')).toBeInTheDocument();
+  });
+
   it('antes da escolha da ordem, a iniciativa não promete uma ordem', () => {
     mount({ ...DRAFT, phase: { kind: 'ORDER_CHOICE', player: 'p1' } });
     expect(placar().getByText('Iniciativa: Você, escolhendo a ordem')).toBeInTheDocument();

@@ -615,7 +615,7 @@ function PlayTableView({
         choosing={ordering}
         disabled={locked}
         notice={snapshot.notice}
-        onChoose={(first) => send({ type: 'CHOOSE_ORDER', first })}
+        onChoose={(action) => send(action)}
         panelRef={barRef}
       />
     );

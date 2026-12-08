@@ -182,6 +182,25 @@ describe('o ataque de Duda contra você: a ameaça', () => {
   });
 });
 
+describe('o Reflect das regras 16: a prévia diz o que quem atacou perde', () => {
+  const rules16 = (spec: ViewSpec): ViewSpec => ({ ...spec, config: { reflectBreaksDefenseBuffs: true } });
+
+  it('o seu ataque contra o Reflect: o seu K segura, e você perde a Q e o K', () => {
+    expect(mine(rules16(draft({}, { reflect: true })))).toBe('152 × 23 · Reflect de Duda: nada volta para você · você perde 1 Q e 1 K');
+  });
+
+  it('o ataque de Duda contra o seu Reflect: a ameaça e o gatilho dizem o que ele perde', () => {
+    expect(threat(rules16(draft({ reflect: true }, {})))).toBe('84 × 14 · seu Reflect anula o ataque, dano 0 · Duda perde 2 Q e 1 K');
+    expect(declared(rules16(draft({ reflect: true }, {})))).toBe('Duda declarou ataque: 84 → seu Reflect anula o ataque · Duda perde 2 Q e 1 K');
+  });
+
+  it('sem K, o dano volta e só as Q saem', () => {
+    expect(threat(rules16(draft({ reflect: true }, { guard: [], hp: 71 })))).toBe(
+      '84 × 14 · seu Reflect devolve 70 de dano a Duda · Duda perde 2 Q',
+    );
+  });
+});
+
 describe('o gatilho da janela de reação (o ataque de Duda declarado)', () => {
   it('diz "derruba você" quando o dano alcança a sua vida, e só então', () => {
     expect(declared(draft({ guard: [], hp: 38 }, {}))).toBe('Duda declarou ataque: 84 contra sua Defesa 46 → dano 38 · derruba você');

@@ -25,9 +25,9 @@ describe('hintParagraphs', () => {
     expect(equip).toContain('no destino, a espada (Ataque) ou o escudo (Defesa)');
   });
 
-  it('a dica do Reflect diz a regra 7: volta menos a Defesa base dele, os K quebram e os Q ficam', () => {
+  it('a dica do Reflect diz as regras 16: volta menos a Defesa base dele, os Q quebram e 1 K segura', () => {
     const [reflect] = hintParagraphs('reflect');
-    expect(reflect).toContain('menos a Defesa base dele; ele perde os K (os Q ficam)');
+    expect(reflect).toContain('menos a Defesa base dele; ele perde os Q, e 1 K dele segura o dano (o Ataque Absoluto fura todos)');
     expect(reflect).not.toMatch(/K e Q/);
   });
 

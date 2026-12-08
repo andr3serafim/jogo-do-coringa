@@ -31,7 +31,7 @@ const TUTORIAL_KEY = 'coringa:tutorial';
 const EQUIP_HINT =
   'Suas numéricas vão para o campo na ordem que quiser: toque numa carta e depois no destino, a espada (Ataque) ou o escudo (Defesa) (ou arraste a carta até a fileira). Cada fileira é uma fila: quando você ataca, a primeira carta do seu Ataque vai para o cemitério (contra a Defesa vazia, ela fica); quando defende, a primeira da sua Defesa. As especiais ficam na mão, e cada uma é uma carta a menos no próximo Equipar.';
 const ORDER_HINT =
-  'Quem tem a iniciativa escolhe atacar primeiro ou em segundo. Depois de cada rodada de Ataque, ela fica com quem causou mais dano; no empate, não muda.';
+  'Quem tem a iniciativa escolhe atacar primeiro ou defender (quem defende não ataca nem reage na rodada, mas a Defesa base dele dobra). Depois de cada rodada de Ataque, ela fica com quem causou mais dano; no empate, não muda.';
 const FIRST_ATTACK_HINT =
   'Sua vez de atacar: o dano é o seu ATK menos a DEF do oponente, no mínimo 0. Com cartas no Ataque, atacar é obrigatório. O botão mostra a conta antes de você confirmar.';
 const BUFFS_HINT = /^Dica\s*Cada J soma 1 ao multiplicador do seu ataque, e cada Q ao da sua defesa/;
