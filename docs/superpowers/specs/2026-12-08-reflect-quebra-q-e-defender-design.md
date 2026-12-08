@@ -125,6 +125,8 @@ Quem escolhe Defender, durante aquela rodada de Ataque:
 - O escudo da Defesa Absoluta continua anulando o Reflect sem quebrar nada.
 - Defender pula o turno inteiro e todas as reações da rodada.
 - O dobro vale só na conta do ataque.
+- A iniciativa segue a regra atual: quem defende a perde se o oponente causar qualquer dano.
+- A Ressurreição pendente de quem defende expira no fim da rodada.
 - O greedy só defende com a fileira de Ataque vazia ou sem dano possível. Nos outros casos, ataca primeiro.
 
 ## Calls do builder (sem consulta)
