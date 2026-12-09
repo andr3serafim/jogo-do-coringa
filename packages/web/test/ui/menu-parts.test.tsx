@@ -66,6 +66,22 @@ function emblem(reduceMotion = false) {
 }
 
 describe('o emblema do Coringa', () => {
+  it('as quatro cartas em leque atrás da moeda (A♠, Q♥, J♣, K♦, da esquerda para a direita) e o letreiro "Jogo do Coringa" embaixo', () => {
+    const svg = emblem().querySelector('svg.menu-emblema')!;
+    expect(svg).toHaveAttribute('aria-hidden', 'true');
+    const cards = [...svg.querySelectorAll<SVGGElement>('[data-carta-emblema]')];
+    const byPosition = [...cards].sort((a, b) => Number(a.dataset.angulo) - Number(b.dataset.angulo));
+    expect(byPosition.map((card) => card.dataset.cartaEmblema)).toEqual(['A-espadas', 'Q-copas', 'J-paus', 'K-ouros']);
+    expect(byPosition.map((card) => card.querySelector('text')?.textContent)).toEqual(['A', 'Q', 'J', 'K']);
+    // Atrás: as cartas vêm antes da moeda (a espessura é o primeiro círculo), e o Coringa continua por cima dela.
+    const coin = svg.querySelector('circle[r="92"]')!;
+    for (const card of cards) expect(card.compareDocumentPosition(coin) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(svg.querySelector('g[transform="translate(150 158) scale(3.4) translate(-32 -34)"]')).not.toBeNull();
+    // O letreiro é desenho (o nome da tela continua sendo o `<h1>`): as duas linhas, na ordem.
+    const title = svg.querySelector('[data-letreiro]')!;
+    expect([...title.querySelectorAll('[data-linha]')].map((line) => line.textContent)).toEqual(['JOGO DO', 'CORINGA']);
+  });
+
   it('sob o mouse, inclina em 3D como a mini carta, mas sem a sombra extra; ao sair, volta reto', () => {
     const tilt = emblem();
     fireEvent.pointerMove(tilt, { pointerType: 'mouse', clientX: 10, clientY: 10 });
