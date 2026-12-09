@@ -3,29 +3,31 @@
 - **Faixa:** 3 (ser ancestral, com poder sobrenatural). **Metal do valor e do naipe:** `#ffe9a8` (`src/looks/catalog.ts`).
 - **Arquivos:** `07-leao-alado.svg` (origem em camadas, gerada por `art/gerador/celestial/07-leao-alado.ts`),
   `src/looks/celestial/07-leao-alado.webp` (jogo, 416 × 582).
-- **Camadas do SVG:** `fundo` (`c07-fundo-longe`: o céu da aurora; `c07-fundo-meio`: o chão distante), `criatura` (sombra, corpo com a
-  asa dobrada, detalhe com o rosto, luz), `primeiro-plano` (o rochedo de cristal), `efeitos` (os fios de luz estelar da juba),
-  `moldura`, `guia-valor` (escondida). Ids com o prefixo `c07-`.
+- **Camadas do SVG:** `fundo` (`c07-fundo-longe`: o céu ametista, estrelas e a lua cheia enorme com crateras; `c07-fundo-meio`: o
+  brilho da lua atrás da figura), `criatura` (sombra, corpo com a asa erguida, a juba e o babado da cara, detalhe com o rosto, os dedos
+  e a coxa, luz de recorte de ouro), `primeiro-plano` (o rochedo), `efeitos` (poeira de ouro em volta da lua), `moldura`, `guia-valor`
+  (escondida). Ids com o prefixo `c07-`.
 
 ## A cena
 
-- **Criatura e pose:** um leão alado sentado num rochedo de cristal, de frente, sério e sereno, as asas dobradas; a juba de ouro tem
-  fios de luz estelar com estrelas nas pontas.
-- **Cena:** um alto sob o céu da aurora.
-- **Luz e poder:** faixa 3: a juba brilha como uma constelação; recorte de ouro.
-- **Paleta:** ouro, mel, branco das asas, índigo.
-- **Leitura:** o rosto e a juba no centro. Cantos: índigo em cima; o rochedo em sombra embaixo à direita.
+- **Criatura e pose:** o leão alado de corpo inteiro, sentado de perfil no alto de um rochedo, virado para a esquerda, a cabeça
+  erguida e séria; a asa aberta para o alto; a juba cheia desce em mechas até o peito e escurece para o ametista nas pontas.
+- **Cena:** o alto de um rochedo à noite, diante de uma lua cheia enorme.
+- **Luz e poder:** faixa 3: recorte de ouro. A lua acende o contorno por trás; as penas têm a borda de ouro.
+- **Paleta:** ametista e ouro.
+- **Leitura:** a silhueta sentada contra a lua e a asa erguida. Cantos: ametista escuro em cima; rochedo em sombra embaixo à direita.
 
 ## Pedido para a versão pintada (inglês)
 
 ```
-a winged lion sitting upright on a crystal rock, facing the viewer with a calm and serious expression, golden mane threaded with
-strands of starlight ending in tiny stars, white feathered wings folded at its sides, front paws together, deep indigo night sky with a
-faint aurora, celestial fantasy, regal and serene, low-key subdued lighting, fantasy trading card illustration, painterly, highly
-detailed, realistic lion anatomy, golden rim light, single centered subject with a strong clear silhouette, vertical 5:7 composition,
-dark empty top-left, top-right and bottom-right corners, no text, no numbers, no symbols, no border, no watermark
+a winged lion with a full body, sitting upright in side view on top of a rock, facing left, head raised with a stern regal expression,
+heavy golden mane falling to its chest and darkening to amethyst at the tips, one feathered wing raised high, a huge full moon right
+behind it, amethyst night sky with stars, golden rim light from the moon, celestial fantasy, noble and calm, realistic lion anatomy,
+square muzzle, deep-set eyes, fantasy trading card illustration, painterly, highly detailed, single centered subject with a strong
+clear silhouette, vertical 5:7 composition, dark empty top-left, top-right and bottom-right corners, no text, no numbers, no symbols,
+no border, no watermark
 ```
 
 O que evitar: `text, letters, runes that look like letters, numbers, playing card suit symbols, logo, watermark, signature, frame,
-border, multiple subjects, extra limbs, extra wings, deformed anatomy, blurry, low detail, cartoon, chibi, overexposed,
-heavy bloom, white haze, glare`.
+border, multiple subjects, extra limbs, extra wings, deformed anatomy, blurry, low detail, cartoon, chibi, overexposed, heavy bloom,
+white haze, glare`.

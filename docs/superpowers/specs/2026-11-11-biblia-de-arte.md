@@ -56,9 +56,10 @@ Quem refizer uma carta entrega um arquivo que obedece a isto, e o jogo o aceita 
   provisório alcança, e criaturas **intuitivas**: nada de ser inventado ("muito fantasioso e esquisito até de imaginar" foi o motivo de
   uma carta reprovada).
 - **Bestiário:** sombrio, noturno, luz de lua, de fogo e de relâmpago.
-- **Celestial:** azul, lilás e ouro sobre um céu índigo de crepúsculo, com a luz contida (pedido do autor em 2026-12-09: brilho
-  branco em excesso cansa). Só o 10, o Arcanjo, acende de verdade; a força da luz do céu é um número só, `glow`, em
-  `art/gerador/celestial/ceu.ts`.
+- **Celestial:** a luz do céu, com a luz contida (pedido do autor em 2026-12-09: brilho branco em excesso cansa). Cada carta pinta o
+  próprio céu numa família de cor (cobalto, coral, esmeralda, magenta, safira, ametista, cobre, marinho, ouro) e tem uma fonte de luz
+  forte atrás da figura. Só o 10, o Arcanjo, acende de verdade. A Borboleta (2) é a referência de qualidade: figura icônica, de frente
+  ou de perfil limpo, detalhe em camadas.
 - **Raça Egípcia:** não são personagens, são **artefatos lendários** sobre um pedestal, numa tumba de lápis-lazúli e ouro, com
   hieróglifos apagados ao fundo. As cinco cartas dividem fundo e moldura, para a raça ser reconhecida como conjunto.
 - **A regra dos papéis, para qualquer raça futura:** J é a arma, Q é a proteção, K é a insígnia de realeza, A é o objeto da trapaça, e
@@ -78,7 +79,7 @@ cena inteira, as camadas e o pedido em inglês.
 | `02-morcego` | 2 | 1 | `#d9cdb8` | Morcego de frente, asas abertas, contra a lua, na boca de uma caverna |
 | `03-aranha` | 3 | 1 | `#cfdad6` | Viúva-negra de cabeça para baixo no meio da teia, ampulheta vermelha, luar nos fios e no orvalho |
 | `04-lobo` | 4 | 2 | `#d6e2f2` | Lobo cinzento de corpo inteiro numa rocha nevada, de perfil, uivando para a lua; serra e pinheiros |
-| `05-urso` | 5 | 2 | `#ead9a8` | Urso-pardo em pé no rio, braços erguidos, rugindo; tocha na margem e luar de recorte |
+| `05-urso` | 5 | 2 | `#ead9a8` | O Berserk: urso-pardo de frente no rio, braços abertos com as garras, rugindo, olhos em brasa; tocha na margem e luar de recorte |
 | `06-grifo` | 6 | 3 | `#ffe9b8` | Grifo de perfil na beira de um penhasco na tempestade, asas erguidas, pontas das penas em ouro |
 | `07-fenix` | 7 | 3 | `#ffe2b0` | Fênix subindo de uma pira, de frente, asas arqueadas, penas em línguas de fogo, coluna de chamas |
 | `08-hidra` | 8 | 4 | `#f0e0a0` | Hidra de cinco cabeças em cinco poses num pântano bioluminescente; lanterna e escudo partido |
@@ -89,15 +90,15 @@ cena inteira, as camadas e o pedido em inglês.
 
 | Arquivo | Carta | Faixa | Metal | A cena |
 |---|---|---|---|---|
-| `02-borboleta` | 2 | 1 | `#d6e6ff` | Morfo azul em ¾ sobre uma flor que brilha; orvalho e bokeh |
-| `03-beija-flor` | 3 | 1 | `#d9f2e6` | Beija-flor parado no ar, bico dentro de uma flor-trombeta acesa; garganta rubi e ouro |
-| `04-cervo-branco` | 4 | 2 | `#f0e6b8` | Cervo branco de corpo inteiro na clareira com névoa; a galhada é de luz, com folhas e estrelas |
-| `05-unicornio` | 5 | 2 | `#f2e0ff` | Unicórnio empinando numa colina; um feixe de luz sobe do chifre |
-| `06-pegaso` | 6 | 3 | `#f2f6ff` | Pégaso subindo em diagonal acima das nuvens, rastro de luz, anel de nuvem rompida |
-| `07-leao-alado` | 7 | 3 | `#ffe9a8` | Leão alado sentado num rochedo de cristal, sério; a juba tem fios de luz estelar |
-| `08-aguia-gigante` | 8 | 4 | `#ffe9b8` | Águia gigante mergulhando de frente, asas passando das bordas; montanhas e castelo minúsculos; o céu se curva em volta |
-| `09-baleia-celeste` | 9 | 4 | `#dfe9ff` | Jubarte num arco entre as nuvens, constelação nas costas; a lua à esquerda e um barquinho com lanterna |
-| `10-arcanjo` | 10 | 5 | `#ffe27a` | Arcanjo de figura inteira sobre uma nuvem, armadura branca e ouro, capa azul, espada acesa de ponta para baixo; halo e raios divinos |
+| `02-borboleta` | 2 | 1 | `#d6e6ff` | Morfo azul de frente, asas abertas de ponta a ponta, sobre um lírio aceso num lago à noite |
+| `03-beija-flor` | 3 | 1 | `#d9f2e6` | Beija-flor de perfil, asas em V, bico numa flor-trombeta acesa; garganta rubi; o sol nasce atrás |
+| `04-cervo-branco` | 4 | 2 | `#f0e6b8` | Cervo branco de frente, cabeça e peito; a galhada de luz aberta como asas; sol na névoa da floresta |
+| `05-unicornio` | 5 | 2 | `#f2e0ff` | Unicórnio de perfil, cabeça e pescoço, chifre aceso, crina em fitas sob a aurora boreal |
+| `06-pegaso` | 6 | 3 | `#f2f6ff` | Pégaso de corpo inteiro saltando de perfil, asas em V; o sol nasce atrás do mar de nuvens, céu safira |
+| `07-leao-alado` | 7 | 3 | `#ffe9a8` | Leão alado de corpo inteiro, sentado de perfil num rochedo, asa erguida, diante da lua cheia |
+| `08-aguia-gigante` | 8 | 4 | `#ffe9b8` | Águia gigante de perfil, cabeça e pescoço em escamas de cobre e bronze, encarando o sol do poente |
+| `09-baleia-celeste` | 9 | 4 | `#dfe9ff` | Jubarte nadando pelo céu da noite, estrelas no dorso; Via Láctea atrás, lua à esquerda, mar embaixo |
+| `10-arcanjo` | 10 | 5 | `#ffe27a` | Arcanjo de figura inteira diante de um rasgo de luz nas nuvens, armadura de bronze e ouro, capa azul, espada acesa de ponta para baixo |
 
 ### Raça Egípcia (`egipcio/`), "Tesouro da tumba", metal `#ffd98a` nas cinco
 

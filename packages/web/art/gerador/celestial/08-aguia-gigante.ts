@@ -1,126 +1,122 @@
 /**
- * Celestial 8, a Águia Gigante (faixa 4: o céu inteiro se curva em volta). De frente, mergulhando para quem olha, com a envergadura passando
- * das bordas da carta. A cabeça branca fica abaixo das zonas do valor e do naipe; as primárias abrem em dedos nas pontas. Bem embaixo,
- * minúsculos, montanhas e um castelo; o sol fica no meio para baixo e as faixas de nuvem se curvam em volta da ave.
+ * Celestial 8, a Águia Gigante (faixa 4: recorte de ouro, a moldura de bronze). Retrato de perfil, virada para a esquerda, a cabeça e o
+ * pescoço enchendo a carta: o bico em gancho, o olho âmbar sob a sobrancelha de osso, as penas do pescoço em escamas que vão do ouro
+ * da nuca ao bronze escuro do peito. Ela encara o sol baixo do poente, que acende o bico e a frente do peito por baixo. Família de cor:
+ * cobre e bronze.
  */
-import { between, blurs, f, group, leaf, motes, rng, type CardSpec, type Pt } from '../lib.ts';
-import { AQUA, AURORA, LILAC, PEARL, sky, WHITE_GOLD } from './ceu.ts';
+import { between, blurs, f, group, leaf, motes, rimMaskPieces, rng, smooth, type CardSpec, type Pt } from '../lib.ts';
+import { calmMask } from './ceu.ts';
 
 const P = 'c08';
+const SUN: Pt = [70, 318];
+const GOLD = '#ffcf7a';
 
-interface Edge {
-  S: Pt;
-  W: Pt;
-  T: Pt;
-}
-
-/** As penas de uma asa vista de frente, a partir da borda de ataque (ombro, pulso, ponta); `side` = 1 é a esquerda. */
-function wing(e: Edge, side: number): { coverts: string; secondaries: string; primaries: string; edge: string } {
-  const ang = (deg: number): number => ((side > 0 ? deg : 180 - deg) * Math.PI) / 180;
-  let coverts = '';
-  let secondaries = '';
-  let primaries = '';
-  for (let i = 0; i < 12; i++) {
-    const t = i / 11;
-    const b: Pt = [e.S[0] + (e.W[0] - e.S[0]) * t, e.S[1] + (e.W[1] - e.S[1]) * t];
-    const a = ang(96 + t * 12);
-    secondaries += leaf(b, [b[0] + Math.cos(a) * 52, b[1] + Math.sin(a) * 52], 7.4, 0.25 * side);
-    coverts += leaf([b[0], b[1] - 1], [b[0] + Math.cos(a) * 24, b[1] + Math.sin(a) * 24], 7, 0.2 * side);
-  }
-  for (let i = 0; i < 8; i++) {
-    const t = i / 7;
-    const b: Pt = [e.W[0] + (e.T[0] - e.W[0]) * t * 0.7, e.W[1] + (e.T[1] - e.W[1]) * t * 0.7];
-    const a = ang(112 + t * 64);
-    const len = 64 + t * 8;
-    primaries += leaf(b, [b[0] + Math.cos(a) * len, b[1] + Math.sin(a) * len], 6.4, 0.3 * side);
-  }
-  const edge = `M${e.S[0]} ${e.S[1]}Q${f((e.S[0] + e.W[0]) / 2)} ${f(Math.min(e.S[1], e.W[1]) - 12)} ${e.W[0]} ${e.W[1]}L${e.T[0]} ${e.T[1]}`;
-  return { coverts, secondaries, primaries, edge };
-}
+const HEAD =
+  'M132 140C142 126 160 118 182 116C202 114 220 118 234 128C244 136 250 146 252 156Q258 150 262 158Q256 161 254 166Q265 167 270 174Q265 177 260 180Q271 185 274 194Q268 196 262 198' +
+  'Q272 205 276 214Q270 216 264 218C270 260 280 340 288 430L96 430' +
+  'C108 380 126 330 136 290C142 262 144 236 146 214C138 206 132 190 128 176C126 164 128 150 132 140Z';
+const BEAK = 'M134 142C116 136 96 144 84 160C76 172 72 186 75 198C77 205 82 202 84 195C88 186 96 181 106 179L128 175C136 170 138 156 134 142Z';
+const JAW = 'M106 180C98 184 92 190 90 195C102 195 116 190 130 182Z';
+const CERE = 'M134 142C128 140 122 142 118 148C122 156 128 162 134 164Z';
 
 function draw() {
   const r = rng(808);
-  const s = sky(P, { cx: 120, cy: 334, r: 240, seed: 8, tones: [WHITE_GOLD, AURORA, LILAC] });
-  const L = wing({ S: [134, 204], W: [64, 168], T: [-10, 152] }, 1);
-  const R = wing({ S: [166, 204], W: [236, 168], T: [310, 152] }, -1);
 
+  // ---- as penas do pescoço: fileiras de baixo para cima (as de cima cobrem as de baixo)
+  const rows: { d: string; lit: string; y: number }[] = [];
+  for (let y = 424; y >= 150; y -= 9) {
+    const t = (y - 150) / 274;
+    const left = 146 - t * 52;
+    const right = 266 + t * 22;
+    const size = 6.5 + t * 8;
+    let d = '';
+    let lit = '';
+    const n = Math.ceil((right - left) / (size * 1.1));
+    for (let i = 0; i <= n; i++) {
+      const x = left + (i / n) * (right - left) + (Math.floor((424 - y) / 9) % 2 ? size * 0.55 : 0) + between(r, -1.5, 1.5);
+      const one = leaf([x - 2, y - size * 0.4], [x + size * 0.3 + between(r, -1, 1), y + size * 1.35], size * 0.5, 0.15);
+      if (r() < 0.3) lit += one;
+      else d += one;
+    }
+    rows.push({ d, lit, y });
+  }
+  // As penas da nuca: compridas, levantadas para trás.
+  let hackles = '';
+  for (let i = 0; i < 12; i++) {
+    const t = i / 11;
+    const base: Pt = [226 + t * 26, 132 + t * 70];
+    hackles += leaf(base, [base[0] + 22 - t * 4 + between(r, -3, 3), base[1] + 16 + t * 6], 5.4, 0.3);
+  }
+
+  const pieces = [HEAD, BEAK];
   const defs = `
 ${blurs(P)}
-${s.defs}
-<linearGradient id="${P}-asa" gradientUnits="userSpaceOnUse" x1="0" y1="150" x2="0" y2="270"><stop offset="0" stop-color="#d8aa66"/><stop offset=".55" stop-color="#8a5a34"/><stop offset="1" stop-color="#3a2418"/></linearGradient>
-<linearGradient id="${P}-cobertura" gradientUnits="userSpaceOnUse" x1="0" y1="160" x2="0" y2="230"><stop offset="0" stop-color="#f4d08a"/><stop offset="1" stop-color="#a87440"/></linearGradient>
-<linearGradient id="${P}-peito" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8945a"/><stop offset="1" stop-color="#5a3a22"/></linearGradient>
-<radialGradient id="${P}-cabeca" cx=".45" cy=".35" r=".7"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#efe8f2"/><stop offset="1" stop-color="#b8a8cc"/></radialGradient>
-<linearGradient id="${P}-bico" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset=".7" stop-color="#e0a030"/><stop offset="1" stop-color="#4a3018"/></linearGradient>
-<linearGradient id="${P}-monte" gradientUnits="userSpaceOnUse" x1="60" y1="330" x2="240" y2="420"><stop offset="0" stop-color="#8a80c0"/><stop offset=".55" stop-color="#4a4486"/><stop offset="1" stop-color="#1c1c48"/></linearGradient>
-<radialGradient id="${P}-sol" gradientUnits="userSpaceOnUse" cx="118" cy="338" r="62"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".4" stop-color="${WHITE_GOLD}" stop-opacity=".5"/><stop offset="1" stop-color="${WHITE_GOLD}" stop-opacity="0"/></radialGradient>`;
+${calmMask(`${P}-calmo`)}
+<linearGradient id="${P}-ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12081a"/><stop offset=".3" stop-color="#3a1424"/><stop offset=".55" stop-color="#8a2e22"/><stop offset=".72" stop-color="#d8662a"/><stop offset=".8" stop-color="#ffb05a"/><stop offset="1" stop-color="#2a0e10"/></linearGradient>
+<radialGradient id="${P}-sol-luz" gradientUnits="userSpaceOnUse" cx="${SUN[0]}" cy="${SUN[1]}" r="220"><stop offset="0" stop-color="#fff2c8" stop-opacity=".95"/><stop offset=".15" stop-color="#ffc060" stop-opacity=".7"/><stop offset=".45" stop-color="#e0602a" stop-opacity=".3"/><stop offset="1" stop-color="#e0602a" stop-opacity="0"/></radialGradient>
+<linearGradient id="${P}-pena" gradientUnits="userSpaceOnUse" x1="0" y1="140" x2="0" y2="430"><stop offset="0" stop-color="#f4c070"/><stop offset=".25" stop-color="#c47a3a"/><stop offset=".55" stop-color="#6a3418"/><stop offset=".85" stop-color="#2a120a"/><stop offset="1" stop-color="#120604"/></linearGradient>
+<linearGradient id="${P}-pena-clara" gradientUnits="userSpaceOnUse" x1="0" y1="140" x2="0" y2="430"><stop offset="0" stop-color="#ffd890"/><stop offset=".25" stop-color="#dc9450"/><stop offset=".55" stop-color="#84441e"/><stop offset=".85" stop-color="#3a180c"/><stop offset="1" stop-color="#160806"/></linearGradient>
+<linearGradient id="${P}-cabeca" gradientUnits="userSpaceOnUse" x1="130" y1="110" x2="250" y2="260"><stop offset="0" stop-color="#e8a858"/><stop offset=".5" stop-color="#a05a28"/><stop offset="1" stop-color="#3a1a0c"/></linearGradient>
+<linearGradient id="${P}-bico" gradientUnits="userSpaceOnUse" x1="134" y1="142" x2="76" y2="200"><stop offset="0" stop-color="#ffe08a"/><stop offset=".5" stop-color="#d8a040"/><stop offset=".85" stop-color="#3a2a22"/><stop offset="1" stop-color="#1a1210"/></linearGradient>
+<radialGradient id="${P}-olho" cx=".4" cy=".4" r=".6"><stop offset="0" stop-color="#ffe070"/><stop offset=".7" stop-color="#e88a18"/><stop offset="1" stop-color="#7a3a08"/></radialGradient>
+<linearGradient id="${P}-nuvem" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1018"/><stop offset="1" stop-color="#1a0810"/></linearGradient>
+${rimMaskPieces(`${P}-recorte`, pieces, 2.6, -1.8)}
+<clipPath id="${P}-cabeca-c"><path d="${HEAD}"/></clipPath>`;
 
-  // ---- fundo: o céu, as faixas de nuvem curvas em volta, o sol, as montanhas e o castelo lá embaixo
-  let arcs = '';
-  for (let i = 0; i < 9; i++) {
-    const rx = 110 + i * 22;
-    const ry = 60 + i * 16;
-    const a0 = between(r, 0.15, 0.5);
-    const a1 = between(r, 0.6, 0.9);
-    for (const side of [-1, 1]) {
-      const p0: Pt = [140 + side * rx * Math.cos(Math.PI * a0), 330 - ry * Math.sin(Math.PI * a0)];
-      const p1: Pt = [140 + side * rx * Math.cos(Math.PI * a1), 330 - ry * Math.sin(Math.PI * a1)];
-      arcs += `M${f(p0[0])} ${f(p0[1])}A${rx} ${ry} 0 0 ${side > 0 ? 0 : 1} ${f(p1[0])} ${f(p1[1])}`;
-    }
-  }
-  const mountains =
-    `<path d="M-10 372L20 348L40 358L66 336L90 352L112 340L136 360L160 344L184 362L214 340L240 356L270 342L310 360L310 430L-10 430Z" fill="url(#${P}-monte)" opacity=".75"/>` +
-    `<path d="M-10 392L28 366L56 384L84 362L118 386L150 370L188 392L226 368L262 388L310 374L310 430L-10 430Z" fill="#1c1c48"/>` +
-    // O castelo minúsculo num pico.
-    `<g fill="#14143a"><rect x="80" y="352" width="3" height="10"/><rect x="86" y="348" width="4" height="14"/><rect x="92" y="354" width="3" height="8"/><path d="M79.6 352l1.9-4 1.9 4zM85.6 348l2.4-5 2.4 5zM91.6 354l1.9-4 1.9 4z"/><rect x="82" y="357" width="11" height="6"/></g>` +
-    `<rect x="87.4" y="352" width="1.2" height="1.6" fill="${WHITE_GOLD}"/>` +
-    `<path d="M40 380Q60 376 70 384M180 384Q200 380 216 388" fill="none" stroke="${AQUA}" stroke-opacity=".4" stroke-width=".7"/>`;
+  // ---- fundo: o poente, o sol baixo, faixas de nuvem acesas por baixo, a serra
+  const wisp = (x0: number, x1: number, y: number, h: number): string =>
+    `M${f(x0)} ${f(y)}Q${f(x0 + (x1 - x0) * 0.3)} ${f(y - h)} ${f((x0 + x1) / 2)} ${f(y - h * 0.8)}Q${f(x0 + (x1 - x0) * 0.75)} ${f(y - h * 1.1)} ${f(x1)} ${f(y)}Q${f((x0 + x1) / 2)} ${f(y + h * 0.35)} ${f(x0)} ${f(y)}Z`;
+  const bands = [wisp(-30, 150, 236, 7), wisp(20, 230, 256, 5), wisp(-20, 120, 280, 4), wisp(130, 320, 300, 6), wisp(-30, 70, 302, 3)];
+  const ridge: Pt[] = [];
+  for (let x = -10; x <= 310; x += 20) ridge.push([x, 352 + Math.sin(x / 24) * 6 + between(r, -6, 4) + (x < 120 ? 6 : -4)]);
   const fundoLonge =
-    s.longe +
-    `<g mask="url(#${P}-calmo)"><path d="${arcs}" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="3" stroke-linecap="round" filter="url(#${P}-b2)"/>` +
-    `<path d="${arcs}" fill="none" stroke="${PEARL}" stroke-opacity=".35" stroke-width=".6" stroke-linecap="round"/></g>` +
-    `<rect width="300" height="420" fill="url(#${P}-sol)"/>`;
-  const fundo = group(`${P}-fundo-longe`, fundoLonge) + group(`${P}-fundo-meio`, mountains);
+    `<rect width="300" height="420" fill="url(#${P}-ceu)"/>` +
+    `<rect width="300" height="420" fill="url(#${P}-sol-luz)"/>` +
+    `<circle cx="${SUN[0]}" cy="${SUN[1]}" r="30" fill="#fff6dc"/>` +
+    `<circle cx="${SUN[0]}" cy="${SUN[1]}" r="36" fill="#fff0c0" fill-opacity=".6" filter="url(#${P}-b3)"/>`;
+  const fundoMeio =
+    `<g filter="url(#${P}-b1)">${bands.map((d) => `<path d="${d}" fill="#ffb860" fill-opacity=".7" transform="translate(0 1.6)"/><path d="${d}" fill="#3a1220"/>`).join('')}</g>` +
+    `<path d="${smooth(ridge)}L310 430L-10 430Z" fill="#14060a"/>` +
+    `<path d="${smooth(ridge)}" fill="none" stroke="#ff9a50" stroke-opacity=".5" stroke-width=".8"/>` +
+    `<rect width="300" height="420" fill="#0e060c" fill-opacity=".86" mask="url(#${P}-calmo-zonas)"/>`;
+  const fundo = group(`${P}-fundo-longe`, fundoLonge) + group(`${P}-fundo-meio`, fundoMeio);
 
   // ---- a águia
-  const wingArt = (w: ReturnType<typeof wing>): string =>
-    `<path d="${w.primaries}" fill="url(#${P}-asa)" stroke="#2a180e" stroke-opacity=".5" stroke-width=".4"/>` +
-    `<path d="${w.secondaries}" fill="url(#${P}-asa)" stroke="#2a180e" stroke-opacity=".45" stroke-width=".4"/>` +
-    `<path d="${w.coverts}" fill="url(#${P}-cobertura)" stroke="#5a3a22" stroke-opacity=".45" stroke-width=".35"/>`;
-  const tail = [-16, -8, 0, 8, 16].map((dx) => leaf([150, 250], [150 + dx * 1.6, 290], 6)).join('');
+  const sombra = `<g filter="url(#${P}-b6)"><path d="${HEAD}" fill="#000" fill-opacity=".45" transform="translate(8 4)"/></g>`;
   const corpo =
-    `<path d="${tail}" fill="#f4eef6" stroke="#a898c0" stroke-opacity=".5" stroke-width=".4"/>` +
-    wingArt(L) +
-    wingArt(R) +
-    `<path d="${L.edge}${R.edge}" fill="none" stroke="#f6d690" stroke-width="2" stroke-linecap="round"/>` +
-    `<ellipse cx="150" cy="226" rx="24" ry="32" fill="url(#${P}-peito)"/>` +
-    // As garras recolhidas, amarelas, sob o peito.
-    `<path d="M138 252Q136 262 140 268L146 266Q144 258 146 252ZM162 252Q164 262 160 268L154 266Q156 258 154 252Z" fill="#e8b040"/>` +
-    `<path d="M138 268l-2 4M141 269l-1 4M144 268l0 4M162 268l2 4M159 269l1 4M156 268l0 4" stroke="#1a1008" stroke-width="1" stroke-linecap="round"/>`;
-  const head =
-    `<path d="M150 150C164 150 174 160 174 174C174 190 164 200 150 202C136 200 126 190 126 174C126 160 136 150 150 150Z" fill="url(#${P}-cabeca)"/>` +
-    `<path d="M130 190Q140 204 150 206Q160 204 170 190Q166 214 150 218Q134 214 130 190Z" fill="#e8e0ee"/>` +
-    // O bico visto de frente: a cera amarela e o gancho apontando para baixo, para quem olha.
-    `<path d="M141 178Q150 172 159 178L157 184Q150 181 143 184Z" fill="#f6d070"/>` +
-    `<path d="M143 183Q150 180 157 183L155 198Q151 208 150 210Q149 208 145 198Z" fill="url(#${P}-bico)"/>` +
-    `<path d="M147 185q1 1.4 0 2.6M153 185q-1 1.4 0 2.6" stroke="#4a3018" stroke-width=".8" stroke-linecap="round"/>` +
-    // Os olhos âmbar sob a sobrancelha dura.
-    `<ellipse cx="137" cy="172" rx="4.2" ry="3.2" fill="#f0b020"/><circle cx="137.4" cy="172" r="1.9" fill="#0a0602"/><circle cx="136.6" cy="171.2" r=".6" fill="#fff"/>` +
-    `<ellipse cx="163" cy="172" rx="4.2" ry="3.2" fill="#f0b020"/><circle cx="162.6" cy="172" r="1.9" fill="#0a0602"/><circle cx="161.8" cy="171.2" r=".6" fill="#fff"/>` +
-    `<path d="M130 168Q137 164 144 170M170 168Q163 164 156 170" fill="none" stroke="#5a4a6a" stroke-width="1.6" stroke-linecap="round"/>` +
-    `<path d="M136 158q4 3 6 8M164 158q-4 3 -6 8M150 154v8" fill="none" stroke="#c8bcd8" stroke-width=".6"/>`;
+    `<path d="${HEAD}" fill="url(#${P}-cabeca)"/>` +
+    `<g clip-path="url(#${P}-cabeca-c)">${rows.map((row) => `<path d="${row.d}" fill="url(#${P}-pena)" stroke="#1a0804" stroke-opacity=".4" stroke-width=".5"/><path d="${row.lit}" fill="url(#${P}-pena-clara)" stroke="#1a0804" stroke-opacity=".4" stroke-width=".5"/>`).join('')}</g>` +
+    `<path d="${hackles}" fill="#b8723a" stroke="#3a1a0a" stroke-opacity=".45" stroke-width=".5"/>` +
+    `<path d="${JAW}" fill="#8a6a3a"/>` +
+    `<path d="${BEAK}" fill="url(#${P}-bico)"/>` +
+    `<path d="${CERE}" fill="#f0c048"/>`;
+  // O rosto: a cabeça sem escamas na frente (penas finas), a sobrancelha de osso, o olho, a narina, a boca.
+  const detalhe =
+    `<path d="M132 142C140 126 160 118 182 118C196 120 206 128 210 140C196 150 176 156 156 170C146 176 138 182 132 176C128 166 128 152 132 142Z" fill="#c88a48"/>` +
+    `<path d="M132 142C140 126 160 118 182 118C196 120 206 128 210 140" fill="none" stroke="#f8d090" stroke-opacity=".6" stroke-width="1.2"/>` +
+    `<path d="M140 166Q160 158 184 160M146 176Q166 170 190 174M152 186Q170 182 196 188" fill="none" stroke="#6a3a18" stroke-opacity=".5" stroke-width=".7"/>` +
+    `<circle cx="156" cy="150" r="8.6" fill="#1a0c06"/>` +
+    `<circle cx="156" cy="150" r="7.4" fill="url(#${P}-olho)"/>` +
+    `<circle cx="155" cy="150" r="3.8" fill="#0a0402"/>` +
+    `<circle cx="152.4" cy="147.6" r="1.6" fill="#fff"/>` +
+    `<path d="M140 142Q156 132 174 142Q160 140 146 148Z" fill="#3a1a0a"/>` +
+    `<path d="M138 140Q156 128 178 140" fill="none" stroke="#f0b868" stroke-width="1.1" stroke-opacity=".7"/>` +
+    `<path d="M164 152Q170 158 176 156" fill="none" stroke="#3a1a0a" stroke-width="1" stroke-opacity=".6"/>` +
+    `<path d="M122 150Q124 148 126 151" fill="none" stroke="#3a2a10" stroke-width="1.3"/>` +
+    `<path d="M128 176Q112 180 96 188" fill="none" stroke="#1a0c06" stroke-width="1.2" stroke-opacity=".8"/>` +
+    `<path d="M120 150C108 154 96 162 88 174" fill="none" stroke="#fff4c8" stroke-opacity=".55" stroke-width="1.4" stroke-linecap="round"/>`;
   const luz =
-    `<path d="${L.edge}${R.edge}" fill="none" stroke="#fff" stroke-width="4" stroke-opacity=".35" filter="url(#${P}-b2)"/>` +
-    `<path d="M128 172Q130 156 150 150Q170 156 172 172" fill="none" stroke="#fff" stroke-width="1.4" stroke-opacity=".8" filter="url(#${P}-b05)"/>` +
-    `<ellipse cx="150" cy="234" rx="18" ry="22" fill="${WHITE_GOLD}" fill-opacity=".05" filter="url(#${P}-b6)"/>`;
+    `<g mask="url(#${P}-recorte)">${pieces.map((d) => `<path d="${d}" fill="${GOLD}"/>`).join('')}</g>` +
+    `<path d="M146 214C144 236 142 262 136 290C126 330 108 380 96 430" fill="none" stroke="#ffd890" stroke-width="5" stroke-opacity=".35" filter="url(#${P}-b3)"/>`;
   const figura =
-    group(`${P}-criatura-sombra`, `<ellipse cx="150" cy="230" rx="110" ry="40" fill="#0b0e26" fill-opacity=".15" filter="url(#${P}-b12)"/>`) +
-    group(`${P}-criatura-corpo`, corpo) +
-    group(`${P}-criatura-detalhe`, head) +
-    group(`${P}-criatura-luz`, luz);
+    group(`${P}-criatura-sombra`, sombra) + group(`${P}-criatura-corpo`, corpo) + group(`${P}-criatura-detalhe`, detalhe) + group(`${P}-criatura-luz`, luz);
 
-  const primeiroPlano = `<g filter="url(#${P}-b6)" fill="#fff" fill-opacity=".03"><ellipse cx="40" cy="300" rx="50" ry="10"/><ellipse cx="110" cy="320" rx="40" ry="6"/></g>`;
-  const efeitos = `<g mask="url(#${P}-calmo)"><g fill="${PEARL}" fill-opacity=".3">${motes(8081, 40, 150, 260, 140, 150, 0.3, 1.1)}</g></g>`;
+  // ---- primeiro plano: o escuro sobe pelo pé do pescoço
+  const primeiroPlano =
+    `<path d="M80 430Q190 360 310 340V430Z" fill="#0e060c" fill-opacity=".85" filter="url(#${P}-b12)"/>`;
+
+  // ---- efeitos: brasas no ar do poente
+  const efeitos = `<g mask="url(#${P}-calmo)"><g fill="#ffd08a" filter="url(#${P}-b05)">${motes(8081, 34, 110, 280, 110, 120, 0.4, 1.3)}</g></g>`;
 
   return { defs, fundo, figura, primeiroPlano, efeitos };
 }
@@ -132,6 +128,6 @@ export const aguia: CardSpec = {
   tier: 4,
   prefix: P,
   figure: 'criatura',
-  about: 'A águia gigante mergulha de frente para quem olha, de asas passando das bordas; montanhas e um castelo minúsculos lá embaixo.',
+  about: 'A águia gigante de perfil, cabeça e pescoço de escamas de cobre e bronze, encarando o sol baixo do poente que acende o bico.',
   draw,
 };

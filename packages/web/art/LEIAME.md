@@ -23,7 +23,8 @@ node art/gerador/render.ts --folha egipcio      # só a folha de contato
 ```
 
 - `gerar.ts` lista as cartas; cada carta é um arquivo (`bestiario/05-urso.ts`…). `lib.ts` tem a moldura, as camadas e as formas comuns;
-  `celestial/ceu.ts` e `egipcio/tumba.ts`, o cenário comum de cada deck.
+  `celestial/ceu.ts` só a máscara das zonas calmas (cada carta do Celestial pinta o próprio céu) e `egipcio/tumba.ts`, o cenário comum
+  do Egípcio.
 - `render.ts` desenha o SVG no Chromium do Playwright (dependência da web): grava o WebP do jogo (416 × 582, qualidade 0,82) em
   `src/looks/<deck>/`, o PNG 3× (1248 × 1746) e a folha de contato em `art/_render/` (fora do git). Ao exportar
   `egipcio/coringa-anubis`, grava também o retrato do placar (`src/looks/egipcio/retrato-anubis.webp`, 256 × 256, a cabeça do Ídolo).

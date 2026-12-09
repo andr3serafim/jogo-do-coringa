@@ -63,12 +63,13 @@ export function tomb(P: string, o: TombOptions): { defs: string; longe: string; 
   const beam = o.beam ?? { top: [160, 184], bottom: [100, 208], floor };
   const beamColor = o.beamColor ?? '#ffe7a8';
   const bs = o.beamStrength ?? 1;
+  const op = (v: string): string => (bs === 1 ? f(Number(v)) : (Number(v) * bs).toFixed(3));
   const calm = o.calm ?? 0.82;
   const defs =
     `<radialGradient id="${P}-parede" gradientUnits="userSpaceOnUse" cx="150" cy="230" r="260"><stop offset="0" stop-color="#2e3f8e"/><stop offset=".45" stop-color="${LAPIS}"/><stop offset="1" stop-color="#070a1e"/></radialGradient>` +
     `<radialGradient id="${P}-glifo-m-g" gradientUnits="userSpaceOnUse" cx="150" cy="220" r="200"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>` +
     `<mask id="${P}-glifo-m" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="420"><rect width="300" height="420" fill="url(#${P}-glifo-m-g)"/></mask>` +
-    `<linearGradient id="${P}-feixe" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${beam.floor}"><stop offset="0" stop-color="${beamColor}" stop-opacity="${f(0.1 * bs)}"/><stop offset=".45" stop-color="${beamColor}" stop-opacity="${f(0.42 * bs)}"/><stop offset="1" stop-color="${beamColor}" stop-opacity="${f(0.22 * bs)}"/></linearGradient>` +
+    `<linearGradient id="${P}-feixe" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${beam.floor}"><stop offset="0" stop-color="${beamColor}" stop-opacity="${op('.1')}"/><stop offset=".45" stop-color="${beamColor}" stop-opacity="${op('.42')}"/><stop offset="1" stop-color="${beamColor}" stop-opacity="${op('.22')}"/></linearGradient>` +
     `<filter id="${P}-feixe-b" filterUnits="userSpaceOnUse" x="-60" y="-60" width="420" height="540"><feGaussianBlur stdDeviation="6"/></filter>` +
     `<linearGradient id="${P}-chao" gradientUnits="userSpaceOnUse" x1="0" y1="${floor}" x2="0" y2="420"><stop offset="0" stop-color="#1a2050"/><stop offset="1" stop-color="#05060f"/></linearGradient>` +
     `<linearGradient id="${P}-pedra" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a3350"/><stop offset=".35" stop-color="#5a5070"/><stop offset=".7" stop-color="#2a2540"/><stop offset="1" stop-color="#120f1e"/></linearGradient>` +

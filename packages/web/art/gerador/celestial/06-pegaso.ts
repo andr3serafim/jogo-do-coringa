@@ -1,79 +1,64 @@
 /**
- * Celestial 6, o Pégaso (faixa 3: o poder visível, o rastro das asas). Rompe para cima através do mar de nuvens, visto um pouco de baixo,
- * em diagonal para o alto e para a direita, com as asas no golpe para baixo. O sol nasce atrás das nuvens, na metade de baixo; os cantos
- * de cima ficam no crepúsculo índigo. As nuvens rompidas abrem em anel em volta das patas de trás; as asas deixam um rastro de luz.
+ * Celestial 6, o Pégaso (faixa 3: o poder visível). De perfil, saltando em diagonal para o alto e para a direita: as patas da frente
+ * dobradas sob o peito, as de trás esticadas, as duas asas erguidas em V acima da cernelha. O sol nasce atrás de um mar de nuvens em
+ * faixas, bem embaixo do cavalo; o céu é safira de tempestade. O cavalo é branco-pérola, com a sombra azul-acinzentada e o recorte de âmbar
+ * vindo de baixo. Família de cor: safira e âmbar.
  */
-import { between, blurs, f, fadeMask, group, leaf, motes, rimMaskPieces, rng, smooth, tube, type CardSpec, type Pt } from '../lib.ts';
-import { AQUA, AURORA, LILAC, PEARL, sky, WHITE_GOLD } from './ceu.ts';
+import { between, blurs, f, group, inCalmZone, leaf, motes, rimMaskPieces, rng, tube, type CardSpec, type Pt } from '../lib.ts';
+import { calmMask } from './ceu.ts';
 
 const P = 'c06';
 
-const BARREL: Pt[] = [
-  [112, 302],
-  [110, 276],
-  [128, 246],
-  [154, 210],
-  [178, 204],
-  [186, 224],
-  [168, 256],
-  [146, 290],
-  [128, 312],
-];
-const NECK: Pt[] = [
-  [164, 218],
-  [174, 192],
-  [176, 170],
-  [172, 154],
-];
-const HEAD_AT = 'translate(172 152) rotate(-52)';
-const HEAD = 'M-6 -10C6 -15 22 -11 34 -7C41 -5 44 1 42 6C38 10 28 10 20 9C10 9 0 12 -7 7C-11 3 -10 -6 -6 -10Z';
-const EARS = 'M-2 -10Q-8 -22 -4 -28Q2 -22 4 -12ZM4 -11Q4 -22 10 -26Q12 -18 8 -10Z';
-const LEGS: { pts: Pt[]; far: boolean; w: [number, number] }[] = [
-  { pts: [[140, 298], [148, 324], [158, 340], [154, 360]], far: true, w: [9, 3.4] },
-  { pts: [[166, 226], [188, 214], [206, 226]], far: true, w: [7, 3.2] },
-  { pts: [[122, 306], [116, 330], [128, 350], [122, 372]], far: false, w: [10, 3.6] },
-  { pts: [[174, 232], [198, 228], [194, 252]], far: false, w: [8, 3.4] },
-];
+/** O cavalo é desenhado de frente para a direita, com o centro do tronco em (0, 0); depois sobe `TILT` graus e vai para `AT`. */
+const AT: Pt = [142, 256];
+const TILT = -15;
+const SUN: Pt = [150, 350];
 
-interface Wing {
-  S: Pt;
-  E: Pt;
-  W: Pt;
-  H: Pt;
-  /** +1 para a asa da esquerda (os ângulos como estão), −1 para a da direita (espelhados). */
-  side: number;
-  scale: number;
+const cos = Math.cos((TILT * Math.PI) / 180);
+const sin = Math.sin((TILT * Math.PI) / 180);
+const T = (x: number, y: number): Pt => [AT[0] + x * cos - y * sin, AT[1] + x * sin + y * cos];
+/** Leva os pares de números de um caminho em coordenadas do cavalo para a carta. */
+const tp = (d: string): string =>
+  d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (_m, x: string, y: string) => {
+    const [a, b] = T(Number(x), Number(y));
+    return `${f(a)} ${f(b)}`;
+  });
+const tpts = (pts: readonly Pt[]): Pt[] => pts.map(([x, y]) => T(x, y));
+
+/**
+ * O contorno: garupa redonda com a cauda alta, o dorso que afunda e sobe na cernelha, o pescoço arqueado, a cabeça em cunha (testa, chanfro,
+ * focinho, queixo, a ganacha redonda), a garganta estreita, o peito fundo, a barriga que sobe até o flanco e a nádega.
+ */
+const BODY =
+  'M-74 -26C-60 -36 -30 -30 -10 -30C10 -30 26 -40 38 -44C50 -56 58 -80 72 -94C76 -98 82 -100 86 -98' +
+  'C96 -88 106 -74 113 -62C116 -56 115 -49 109 -47C104 -45 100 -44 96 -46C88 -46 79 -52 77 -60' +
+  'C74 -56 72 -48 71 -40C70 -28 70 -16 64 -6C60 4 52 12 40 16C20 20 -8 20 -24 14C-36 8 -44 4 -50 6' +
+  'C-58 10 -66 12 -72 8C-82 2 -84 -12 -80 -20C-78 -24 -76 -26 -74 -26Z';
+const EAR_NEAR = 'M82 -97Q79 -111 86 -121Q91 -110 91 -97Z';
+const EAR_FAR = 'M76 -95Q72 -107 77 -116Q83 -106 84 -95Z';
+
+interface Leg {
+  upper: Pt[];
+  uw: [number, number];
+  lower: Pt[];
+  lw: [number, number];
+  pastern: Pt[];
+  far: boolean;
+  /** A ponta do jarrete (só nas de trás). */
+  hock?: Pt;
 }
+const LEGS: Leg[] = [
+  // De longe: a da frente dobrada, a de trás esticada.
+  { upper: [[44, 4], [55, 16], [62, 28]], uw: [7, 4], lower: [[62, 28], [52, 36], [40, 40]], lw: [3, 2.4], pastern: [[40, 40], [36, 44], [35, 49]], far: true },
+  { upper: [[-62, -4], [-80, 6], [-98, 12]], uw: [10, 4.2], lower: [[-98, 12], [-118, 13], [-136, 15]], lw: [3, 2.4], pastern: [[-136, 15], [-142, 18], [-146, 23]], far: true, hock: [-100, 9] },
+  // De perto.
+  { upper: [[52, 0], [62, 12], [70, 24]], uw: [8.4, 4.6], lower: [[70, 24], [62, 32], [50, 37]], lw: [3.4, 2.6], pastern: [[50, 37], [46, 41], [44, 46]], far: false },
+  { upper: [[-54, 0], [-73, 14], [-90, 24]], uw: [13, 4.8], lower: [[-90, 24], [-110, 28], [-128, 32]], lw: [3.3, 2.6], pastern: [[-128, 32], [-134, 36], [-138, 41]], far: false, hock: [-93, 20] },
+];
 
-/** As penas de uma asa no golpe para baixo: primárias na mão, secundárias e coberteiras no braço. */
-function wing(w: Wing): { primaries: string; secondaries: string; coverts: string; tips: Pt[] } {
-  const ang = (deg: number): number => ((w.side > 0 ? deg : 180 - deg) * Math.PI) / 180;
-  let primaries = '';
-  let secondaries = '';
-  let coverts = '';
-  const tips: Pt[] = [];
-  for (let i = 0; i < 9; i++) {
-    const t = i / 8;
-    const b: Pt = [w.W[0] + (w.H[0] - w.W[0]) * t, w.W[1] + (w.H[1] - w.W[1]) * t];
-    const a = ang(160 - t * 46);
-    const len = (52 + t * 14) * w.scale;
-    const tip: Pt = [b[0] + Math.cos(a) * len, b[1] + Math.sin(a) * len];
-    primaries += leaf(b, tip, 6.4 * w.scale, 0.3 * w.side);
-    tips.push(tip);
-  }
-  for (let i = 0; i < 10; i++) {
-    const t = i / 9;
-    const b: Pt = [w.S[0] + (w.E[0] - w.S[0]) * t * 1.6, w.S[1] + (w.E[1] - w.S[1]) * t * 1.6];
-    const bb: Pt = t * 1.6 > 1 ? [w.E[0] + (w.W[0] - w.E[0]) * (t * 1.6 - 1) * 1.6, w.E[1] + (w.W[1] - w.E[1]) * (t * 1.6 - 1) * 1.6] : b;
-    const a = ang(96 + t * 30);
-    const len = (40 + t * 8) * w.scale;
-    secondaries += leaf(bb, [bb[0] + Math.cos(a) * len, bb[1] + Math.sin(a) * len], 6 * w.scale, 0.2 * w.side);
-    const ca = ang(104 + t * 30);
-    coverts += leaf([bb[0], bb[1] - 2], [bb[0] + Math.cos(ca) * len * 0.5, bb[1] + Math.sin(ca) * len * 0.5], 6 * w.scale, 0.2 * w.side);
-  }
-  return { primaries, secondaries, coverts, tips };
-}
+const circle = ([x, y]: Pt, r: number): string => `M${f(x - r)} ${f(y)}a${f(r)} ${f(r)} 0 1 0 ${f(2 * r)} 0a${f(r)} ${f(r)} 0 1 0 ${f(-2 * r)} 0Z`;
 
+/** O casco no fim de uma perna (em coordenadas da carta): um trapézio que se abre para a sola. */
 function hoof(pts: readonly Pt[]): string {
   const [x, y] = pts[pts.length - 1];
   const [px, py] = pts[pts.length - 2];
@@ -81,120 +66,247 @@ function hoof(pts: readonly Pt[]): string {
   const c = Math.cos(a);
   const s = Math.sin(a);
   const pt = (u: number, v: number): string => `${f(x + u * c - v * s)} ${f(y + u * s + v * c)}`;
-  return `M${pt(-1, -3.8)}L${pt(5, -4.2)}L${pt(5, 4.2)}L${pt(-1, 3.8)}Z`;
+  return `M${pt(-1, -2.6)}L${pt(6, -3.8)}Q${pt(7.4, 0)} ${pt(6, 3.8)}L${pt(-1, 2.6)}Z`;
 }
 
-/** Um maço de nuvem: círculos que se somam, com a base reta. */
-function cloud(seed: number, cx: number, cy: number, w: number, h: number, n: number): string {
-  const r = rng(seed);
-  let d = '';
-  for (let i = 0; i < n; i++) {
-    const x = cx + between(r, -w / 2, w / 2);
-    const y = cy - between(r, 0, h) * (1 - Math.abs(x - cx) / w);
-    const rr = between(r, h * 0.35, h * 0.7);
-    d += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(rr)}"/>`;
+/** Uma mecha (de crina ou de cauda): uma chama esguia de `base` a `tip`, ondulando. */
+function lock(base: Pt, tip: Pt, w: number, wave: number): string {
+  const dx = tip[0] - base[0];
+  const dy = tip[1] - base[1];
+  const len = Math.hypot(dx, dy);
+  const nx = -dy / len;
+  const ny = dx / len;
+  const at = (t: number, o: number): string => `${f(base[0] + dx * t + nx * o)} ${f(base[1] + dy * t + ny * o)}`;
+  return `M${at(0, w)}C${at(0.35, w * 1.1 + wave)} ${at(0.7, w * 0.3 + wave)} ${at(1, 0)}C${at(0.7, -w * 0.3 + wave)} ${at(0.35, -w * 0.9 + wave * 0.6)} ${at(0, -w)}Z`;
+}
+
+interface WingPlan {
+  /** Ombro, pulso e ponta da mão, em coordenadas da carta. */
+  S: Pt;
+  W: Pt;
+  H: Pt;
+  /** Ângulo e comprimento das primárias, do pulso à ponta. */
+  prim: [number, number];
+  primLen: [number, number];
+  /** Ângulo e comprimento das secundárias, do ombro ao pulso. */
+  sec: [number, number];
+  secLen: [number, number];
+  width: number;
+}
+
+/** Uma asa erguida: primárias em leque na mão, secundárias no braço, duas fileiras de coberteiras, o braço e as hastes. */
+function wing(w: WingPlan): { feathers: string; coverts: string; arm: string; shafts: string; tips: Pt[] } {
+  const rad = (d: number): number => (d * Math.PI) / 180;
+  const lerp = (a: Pt, b: Pt, t: number): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  let secondaries = '';
+  let primaries = '';
+  let coverts = '';
+  let shafts = '';
+  const tips: Pt[] = [];
+  const m = 12;
+  for (let i = 0; i < m; i++) {
+    const t = i / (m - 1);
+    const b = lerp(w.S, w.W, t);
+    const a = rad(w.sec[0] + (w.sec[1] - w.sec[0]) * t);
+    const len = w.secLen[0] + (w.secLen[1] - w.secLen[0]) * t;
+    const tip: Pt = [b[0] + Math.cos(a) * len, b[1] + Math.sin(a) * len];
+    secondaries += leaf(b, tip, w.width, 0.25);
+    shafts += `M${f(b[0])} ${f(b[1])}L${f(b[0] + Math.cos(a) * len * 0.92)} ${f(b[1] + Math.sin(a) * len * 0.92)}`;
+    coverts += leaf(b, [b[0] + Math.cos(a) * len * 0.56, b[1] + Math.sin(a) * len * 0.56], w.width * 0.92, 0.2);
+    if (i % 2 === 0) coverts += leaf(b, [b[0] + Math.cos(a) * len * 0.3, b[1] + Math.sin(a) * len * 0.3], w.width * 0.8, 0.2);
   }
-  return d;
+  const n = 10;
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1);
+    const b = lerp(w.W, w.H, t);
+    const a = rad(w.prim[0] + (w.prim[1] - w.prim[0]) * t);
+    const len = w.primLen[0] + (w.primLen[1] - w.primLen[0]) * t - Math.max(0, t - 0.85) * 60;
+    const tip: Pt = [b[0] + Math.cos(a) * len, b[1] + Math.sin(a) * len];
+    primaries += leaf(b, tip, w.width * 0.95, 0.35);
+    shafts += `M${f(b[0])} ${f(b[1])}L${f(b[0] + Math.cos(a) * len * 0.94)} ${f(b[1] + Math.sin(a) * len * 0.94)}`;
+    if (i < n - 2) coverts += leaf(b, [b[0] + Math.cos(a) * len * 0.42, b[1] + Math.sin(a) * len * 0.42], w.width * 0.9, 0.2);
+    tips.push(tip);
+  }
+  const arm = tube([w.S, lerp(w.S, w.W, 0.5), w.W, w.H], 4.5, 1.8);
+  return { feathers: secondaries + primaries, coverts, arm, shafts, tips };
+}
+
+/** Uma faixa de nuvem: o topo é uma fileira de bolhas (arcos) de tamanhos variados; o resto desce até fora da carta. */
+function band(r: () => number, y: number, rmin: number, rmax: number): string {
+  let x = -30;
+  let d = `M-30 ${f(y)}`;
+  while (x < 330) {
+    const w = between(r, rmin, rmax) * 2;
+    const h = w * between(r, 0.32, 0.5);
+    const y1 = y + between(r, -7, 7);
+    d += `A${f(w / 2)} ${f(h)} 0 0 1 ${f(x + w)} ${f(y1)}`;
+    x += w;
+  }
+  return `${d}L${f(x)} 450L-30 450Z`;
 }
 
 function draw() {
   const r = rng(606);
-  const s = sky(P, {
-    cx: 116,
-    cy: 370,
-    r: 250,
-    seed: 6,
-    tones: ['#fffaf0', WHITE_GOLD, AURORA, LILAC],
-    ribbons: [{ d: 'M-20 180Q100 120 200 150Q260 170 320 120', color: AQUA, width: 16 }],
+  const body = tp(BODY);
+  const legD = LEGS.map((l) => {
+    const up = tpts(l.upper);
+    const low = tpts(l.lower);
+    const pas = tpts(l.pastern);
+    let d = tube(up, l.uw[0], l.uw[1]) + tube(low, l.lw[0], l.lw[1]) + tube(pas, l.lw[1] * 0.95, l.lw[1] * 0.85);
+    d += circle(low[0], l.uw[1] * 0.98) + circle(pas[0], l.lw[1] * 1.25);
+    if (l.hock) {
+      const [hx, hy] = T(l.hock[0], l.hock[1]);
+      const [kx, ky] = low[0];
+      d += `M${f(kx + 3)} ${f(ky - 3)}L${f(hx - 3)} ${f(hy - 2)}L${f(kx - 1)} ${f(ky + 4)}Z`;
+    }
+    return { far: l.far, d, hoof: hoof(pas) };
   });
-  const barrel = smooth(BARREL, true);
-  const neck = tube(NECK, 17, 10);
-  const legs = LEGS.map((l) => tube(l.pts, l.w[0], l.w[1]));
-  const near = wing({ S: [150, 226], E: [112, 208], W: [72, 218], H: [44, 240], side: 1, scale: 1 });
-  const far = wing({ S: [164, 214], E: [200, 196], W: [232, 202], H: [252, 220], side: -1, scale: 0.86 });
-  const pieces = [barrel, neck, ...legs];
-  const mane = [0, 1, 2, 3, 4]
-    .map((i) => {
-      const x = 170 - i * 1.5;
-      const y = 160 + i * 12;
-      const len = 40 + i * 6;
-      return `M${f(x)} ${f(y - 4)}C${f(x - len * 0.3)} ${f(y + 2)} ${f(x - len * 0.6)} ${f(y + 24)} ${f(x - len)} ${f(y + 34)}C${f(x - len * 0.5)} ${f(y + 26)} ${f(x - len * 0.25)} ${f(y + 10)} ${f(x)} ${f(y + 6)}Z`;
-    })
-    .join('');
-  const tail = [0, 1, 2]
-    .map((i) => `M114 296C104 316 ${96 - i * 8} 336 ${92 - i * 10} ${360 + i * 8}C${104 - i * 6} 344 ${112 - i * 2} 320 120 304Z`)
-    .join('');
+  const near = wing({ S: T(28, -40), W: [146, 124], H: [140, 98], prim: [-122, -84], primLen: [58, 78], sec: [-160, -128], secLen: [30, 54], width: 7.6 });
+  const far = wing({ S: T(20, -40), W: [176, 128], H: [184, 104], prim: [-102, -76], primLen: [48, 64], sec: [-130, -106], secLen: [26, 44], width: 6.6 });
+  const nearLegs = legD.filter((l) => !l.far);
+  const pieces = [body, ...nearLegs.map((l) => l.d), near.feathers];
+
+  // A crina, da nuca à cernelha, soprada para trás e um pouco para baixo; o topete na testa; a cauda alta, longa, para trás e para baixo.
+  let mane = '';
+  let maneLight = '';
+  for (let i = 0; i < 22; i++) {
+    const t = i / 21;
+    const bx = 84 - t * 38;
+    const by = -97 + t * 44;
+    const base = T(bx, by);
+    const tip = T(bx - 22 - between(r, 4, 18) - (1 - t) * 8, by + 10 + between(r, 2, 18));
+    const d = lock(base, tip, 4.6 - t * 1.2, between(r, -9, 9));
+    if (i % 3 === 1) maneLight += d;
+    else mane += d;
+  }
+  let forelock = '';
+  for (let i = 0; i < 3; i++) forelock += lock(T(85 + i, -97), T(94 + i * 3, -84 + i * 2), 2, between(r, -1.5, 1.5));
+  let tail = '';
+  let tailLight = '';
+  for (let i = 0; i < 16; i++) {
+    const t = i / 15;
+    const base = T(-74 - t * 4, -27 + t * 6);
+    const tip = T(-126 - between(r, 0, 34), -26 + t * 58 + between(r, -6, 6));
+    const d = lock(base, tip, 4.4, between(r, -14, 14));
+    if (i % 3 === 0) tailLight += d;
+    else tail += d;
+  }
 
   const defs = `
 ${blurs(P)}
-${s.defs}
-<linearGradient id="${P}-pelo" gradientUnits="userSpaceOnUse" x1="180" y1="150" x2="110" y2="320"><stop offset="0" stop-color="#fffdf8"/><stop offset=".55" stop-color="#f2ecf4"/><stop offset="1" stop-color="#b8a6d4"/></linearGradient>
-<linearGradient id="${P}-longe" gradientUnits="userSpaceOnUse" x1="0" y1="210" x2="0" y2="362"><stop offset="0" stop-color="#cabce0"/><stop offset="1" stop-color="#6a5a94"/></linearGradient>
-<linearGradient id="${P}-pena" gradientUnits="userSpaceOnUse" x1="0" y1="200" x2="0" y2="300"><stop offset="0" stop-color="#fffdf8"/><stop offset=".6" stop-color="#f4eef8"/><stop offset="1" stop-color="${WHITE_GOLD}"/></linearGradient>
-<linearGradient id="${P}-pena-longe" gradientUnits="userSpaceOnUse" x1="0" y1="190" x2="0" y2="290"><stop offset="0" stop-color="#e4dcf0"/><stop offset="1" stop-color="#b8a0d0"/></linearGradient>
-<linearGradient id="${P}-crina" gradientUnits="userSpaceOnUse" x1="172" y1="160" x2="110" y2="230"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="${WHITE_GOLD}"/><stop offset="1" stop-color="${AURORA}" stop-opacity=".5"/></linearGradient>
-<radialGradient id="${P}-nuvem" gradientUnits="userSpaceOnUse" cx="100" cy="400" r="190"><stop offset="0" stop-color="#fff6e4"/><stop offset=".45" stop-color="${AURORA}"/><stop offset="1" stop-color="#5a4a8a"/></radialGradient>
-<radialGradient id="${P}-nuvem-perto" gradientUnits="userSpaceOnUse" cx="96" cy="430" r="180"><stop offset="0" stop-color="#ffe9c8"/><stop offset=".5" stop-color="#c89ab8"/><stop offset="1" stop-color="#2a2a5e"/></radialGradient>
-<radialGradient id="${P}-sol" gradientUnits="userSpaceOnUse" cx="112" cy="376" r="90"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".35" stop-color="${WHITE_GOLD}" stop-opacity=".6"/><stop offset="1" stop-color="${WHITE_GOLD}" stop-opacity="0"/></radialGradient>
-${rimMaskPieces(`${P}-recorte`, pieces, -1.6, 1.4)}
-${fadeMask(`${P}-veu-m`, 0, 300, 300, 120, 0.3, 0.05)}
-<filter id="${P}-veu" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".014 .05" numOctaves="4" seed="66"/><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 .95  0 0 0 0 .95  0 0 0 2 -1"/><feComposite in2="SourceGraphic" operator="in"/></filter>`;
+${calmMask(`${P}-calmo`)}
+<linearGradient id="${P}-ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020718"/><stop offset=".35" stop-color="#08184e"/><stop offset=".62" stop-color="#163a8a"/><stop offset=".8" stop-color="#4a5a9a"/><stop offset="1" stop-color="#1a1a3e"/></linearGradient>
+<radialGradient id="${P}-sol" gradientUnits="userSpaceOnUse" cx="${SUN[0]}" cy="${SUN[1]}" r="230"><stop offset="0" stop-color="#fff8e0"/><stop offset=".08" stop-color="#ffd27a" stop-opacity=".95"/><stop offset=".25" stop-color="#f08a3a" stop-opacity=".55"/><stop offset=".55" stop-color="#7a4a7a" stop-opacity=".18"/><stop offset="1" stop-color="#7a4a7a" stop-opacity="0"/></radialGradient>
+<linearGradient id="${P}-raio" gradientUnits="userSpaceOnUse" x1="0" y1="${SUN[1]}" x2="0" y2="60"><stop offset="0" stop-color="#ffd89a" stop-opacity=".45"/><stop offset="1" stop-color="#ffd89a" stop-opacity="0"/></linearGradient>
+<linearGradient id="${P}-pelo" gradientUnits="userSpaceOnUse" x1="0" y1="120" x2="0" y2="300"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#f6f5f4"/><stop offset=".66" stop-color="#c8cad8"/><stop offset="1" stop-color="#5e6488"/></linearGradient>
+<linearGradient id="${P}-pelo-longe" gradientUnits="userSpaceOnUse" x1="0" y1="200" x2="0" y2="320"><stop offset="0" stop-color="#8c96c0"/><stop offset="1" stop-color="#3a4476"/></linearGradient>
+<linearGradient id="${P}-pena" gradientUnits="userSpaceOnUse" x1="0" y1="24" x2="0" y2="220"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#e6eaf8"/><stop offset=".8" stop-color="#b4bee4"/><stop offset="1" stop-color="#ffd8a0"/></linearGradient>
+<linearGradient id="${P}-pena-longe" gradientUnits="userSpaceOnUse" x1="0" y1="40" x2="0" y2="220"><stop offset="0" stop-color="#aab4e0"/><stop offset=".7" stop-color="#6a76b4"/><stop offset="1" stop-color="#c89070"/></linearGradient>
+<linearGradient id="${P}-crina" gradientUnits="userSpaceOnUse" x1="200" y1="140" x2="60" y2="300"><stop offset="0" stop-color="#fffaf0"/><stop offset=".5" stop-color="#ffe2a8"/><stop offset="1" stop-color="#f0a050"/></linearGradient>
+<linearGradient id="${P}-nuvem-longe" gradientUnits="userSpaceOnUse" x1="0" y1="320" x2="0" y2="400"><stop offset="0" stop-color="#ffc888"/><stop offset=".3" stop-color="#c87a7a"/><stop offset="1" stop-color="#3a2e66"/></linearGradient>
+<linearGradient id="${P}-nuvem-meio" gradientUnits="userSpaceOnUse" x1="0" y1="350" x2="0" y2="420"><stop offset="0" stop-color="#8a6a9a"/><stop offset=".4" stop-color="#3e3a7a"/><stop offset="1" stop-color="#141848"/></linearGradient>
+<linearGradient id="${P}-nuvem-perto" gradientUnits="userSpaceOnUse" x1="0" y1="380" x2="0" y2="430"><stop offset="0" stop-color="#2a2a64"/><stop offset="1" stop-color="#060a24"/></linearGradient>
+<filter id="${P}-tempestade" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".008 .02" numOctaves="5" seed="61"/><feColorMatrix type="matrix" values="0 0 0 0 .08  0 0 0 0 .16  0 0 0 0 .42  0 0 0 2.2 -.9"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+<linearGradient id="${P}-tempestade-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff"/><stop offset=".8" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<mask id="${P}-tempestade-m" maskUnits="userSpaceOnUse" x="0" y="20" width="300" height="300"><rect y="20" width="300" height="300" fill="url(#${P}-tempestade-g)"/></mask>
+${rimMaskPieces(`${P}-recorte`, pieces, 0.4, -2.2)}
+<clipPath id="${P}-corpo-c"><path d="${body}"/></clipPath>`;
 
-  // ---- fundo: o céu, o sol nascendo atrás do mar de nuvens, as nuvens de longe
+  // ---- fundo: céu safira, a tempestade se abrindo, o sol baixo, os raios e a faixa de nuvem mais longe
+  let rays = '';
+  for (let i = 0; i < 9; i++) {
+    const a = ((-150 + i * 15 + between(r, -4, 4)) * Math.PI) / 180;
+    const w = between(r, 0.02, 0.05);
+    const L = 360;
+    rays += `M${SUN[0]} ${SUN[1]}L${f(SUN[0] + Math.cos(a - w) * L)} ${f(SUN[1] + Math.sin(a - w) * L)}L${f(SUN[0] + Math.cos(a + w) * L)} ${f(SUN[1] + Math.sin(a + w) * L)}Z`;
+  }
+  const farBand = band(r, 348, 6, 24);
+  const midBand = band(r, 380, 8, 30);
   const fundoLonge =
-    s.longe +
-    `<rect width="300" height="420" fill="url(#${P}-sol)"/>`;
+    `<rect width="300" height="420" fill="url(#${P}-ceu)"/>` +
+    `<rect width="300" height="420" fill="url(#${P}-sol)"/>` +
+    `<rect y="20" width="300" height="300" fill="#fff" filter="url(#${P}-tempestade)" mask="url(#${P}-tempestade-m)"/>` +
+    `<g mask="url(#${P}-calmo)"><path d="${rays}" fill="url(#${P}-raio)" filter="url(#${P}-b3)"/></g>`;
   const fundoMeio =
-    `<g fill="url(#${P}-nuvem)">${cloud(61, 60, 360, 150, 40, 18)}${cloud(63, 150, 372, 200, 30, 16)}</g>` +
-    `<g fill="#2a2858">${cloud(62, 250, 356, 150, 44, 18)}</g>` +
-    `<rect x="0" y="300" width="300" height="120" fill="#fff" filter="url(#${P}-veu)" mask="url(#${P}-veu-m)" opacity=".11"/>`;
+    `<circle cx="${SUN[0]}" cy="${SUN[1] - 8}" r="36" fill="#ffe2a0" fill-opacity=".55" filter="url(#${P}-b6)"/>` +
+    `<circle cx="${SUN[0]}" cy="${SUN[1] - 8}" r="17" fill="#fffbea"/>` +
+    `<g filter="url(#${P}-b2)"><path d="${farBand}" fill="url(#${P}-nuvem-longe)"/></g>` +
+    `<path d="${farBand}" fill="none" stroke="#ffe0a0" stroke-opacity=".6" stroke-width="2" filter="url(#${P}-b1)"/>` +
+    `<g filter="url(#${P}-b05)"><path d="${midBand}" fill="url(#${P}-nuvem-meio)"/></g>` +
+    `<path d="${midBand}" fill="#c89090" fill-opacity=".25" transform="translate(0 6) scale(1 1.01)" filter="url(#${P}-b2)"/>` +
+    `<rect width="300" height="420" fill="#030820" fill-opacity=".86" mask="url(#${P}-calmo-zonas)"/>`;
   const fundo = group(`${P}-fundo-longe`, fundoLonge) + group(`${P}-fundo-meio`, fundoMeio);
 
-  // ---- o pégaso: asa de longe, patas de longe, corpo, pescoço, cabeça, asa de perto
-  const legLayer = (isFar: boolean): string =>
-    LEGS.map((l, i) => (l.far === isFar ? `<path d="${legs[i]}" fill="${isFar ? `url(#${P}-longe)` : `url(#${P}-pelo)`}"/><path d="${hoof(l.pts)}" fill="${isFar ? '#8a7a5a' : '#d8c088'}"/>` : '')).join('');
-  const wingArt = (w: ReturnType<typeof wing>, isFar: boolean): string =>
-    `<path d="${w.secondaries}" fill="url(#${P}-${isFar ? 'pena-longe' : 'pena'})" stroke="#a090c0" stroke-opacity=".4" stroke-width=".4"/>` +
-    `<path d="${w.primaries}" fill="url(#${P}-${isFar ? 'pena-longe' : 'pena'})" stroke="#a090c0" stroke-opacity=".4" stroke-width=".4"/>` +
-    `<path d="${w.coverts}" fill="${isFar ? '#d8cce8' : '#fffaf4'}" stroke="#b8a8d0" stroke-opacity=".5" stroke-width=".35"/>`;
+  // ---- o pégaso
+  const farLegs = legD.filter((l) => l.far);
+  const sombra =
+    `<g filter="url(#${P}-b6)" fill="#020616" fill-opacity=".45"><path d="${body}"/><path d="${near.feathers}"/></g>`;
   const corpo =
-    wingArt(far, true) +
-    `<path d="${tail}" fill="url(#${P}-crina)"/>` +
-    legLayer(true) +
-    `<path d="${barrel}" fill="url(#${P}-pelo)"/>` +
-    `<ellipse cx="160" cy="250" rx="14" ry="30" transform="rotate(34 160 250)" fill="#9a88c0" fill-opacity=".25" filter="url(#${P}-b3)"/>` +
-    `<path d="${mane}" fill="url(#${P}-crina)"/>` +
-    `<path d="${neck}" fill="url(#${P}-pelo)"/>` +
-    legLayer(false);
-  const head =
-    `<g transform="${HEAD_AT}"><path d="${EARS}" fill="#f0e8f4"/><path d="${HEAD}" fill="#fffdf8"/>` +
-    `<ellipse cx="10" cy="-3" rx="3" ry="2" fill="#1a1430"/><circle cx="9.2" cy="-3.6" r=".7" fill="#fff"/>` +
-    `<ellipse cx="37" cy="0" rx="1.6" ry="1" fill="#8a6a8a"/><path d="M24 8Q32 10 40 7" fill="none" stroke="#b8a8c8" stroke-width=".6"/></g>`;
-  // O rastro de luz: arcos que seguem as pontas das asas, de onde elas vieram (de cima).
-  const trail = [...near.tips.filter((_, i) => i % 2 === 0), ...far.tips.filter((_, i) => i % 2 === 0)]
-    .map(([x, y]) => `M${f(x)} ${f(y)}Q${f(x + (x < 150 ? -18 : 18))} ${f(y - 46)} ${f(x + (x < 150 ? 24 : -24))} ${f(y - 92)}`)
-    .join('');
+    // A asa de longe, erguida atrás do pescoço.
+    `<path d="${far.arm}" fill="#8a94c8"/>` +
+    `<path d="${far.feathers}" fill="url(#${P}-pena-longe)" stroke="#232a66" stroke-width=".35" stroke-opacity=".6"/>` +
+    `<path d="${far.coverts}" fill="#9aa4d6" stroke="#232a66" stroke-width=".3" stroke-opacity=".5"/>` +
+    farLegs.map((l) => `<path d="${l.d}" fill="url(#${P}-pelo-longe)"/><path d="${l.hoof}" fill="#262840"/>`).join('') +
+    `<path d="${tail}" fill="url(#${P}-crina)"/><path d="${tailLight}" fill="#fffaf0" fill-opacity=".9"/>` +
+    `<path d="${tp(EAR_FAR)}" fill="#a8b0d4"/>` +
+    `<path d="${body}" fill="url(#${P}-pelo)"/>` +
+    nearLegs.map((l) => `<path d="${l.d}" fill="url(#${P}-pelo)"/><path d="${l.hoof}" fill="#323450"/>`).join('') +
+    `<path d="${tp(EAR_NEAR)}" fill="#f4f6fc"/>` +
+    `<path d="${tp('M84 -99Q83 -109 86 -116Q88 -108 88 -99Z')}" fill="#9aa2c8"/>` +
+    // A asa de perto, erguida por cima do dorso.
+    `<path d="${near.arm}" fill="#f8f9ff"/>` +
+    `<path d="${near.feathers}" fill="url(#${P}-pena)" stroke="#3a4488" stroke-width=".35" stroke-opacity=".45"/>` +
+    `<path d="${near.coverts}" fill="url(#${P}-pena)" stroke="#3a4488" stroke-width=".3" stroke-opacity=".4"/>` +
+    // A crina por cima da raiz da asa, caindo sobre o pescoço.
+    `<path d="${mane}" fill="url(#${P}-crina)"/><path d="${maneLight}" fill="#fffaf0"/>` +
+    `<path d="${forelock}" fill="#fff4dc"/>`;
+  const detalhe =
+    // Sombra da barriga, a luz do dorso, os músculos do ombro, do pescoço e da garupa.
+    `<g clip-path="url(#${P}-corpo-c)">` +
+    `<path d="${tp('M-90 0C-50 30 30 34 80 -4L90 40L-90 40Z')}" fill="#2a3470" fill-opacity=".55" filter="url(#${P}-b3)"/>` +
+    `<path d="${tp('M-74 -30C-40 -36 0 -30 30 -40C50 -54 64 -84 84 -100')}" fill="none" stroke="#fff" stroke-width="7" stroke-opacity=".5" filter="url(#${P}-b3)"/>` +
+    `<ellipse cx="${f(T(48, -18)[0])}" cy="${f(T(48, -18)[1])}" rx="13" ry="16" fill="#fff" fill-opacity=".35" filter="url(#${P}-b3)"/>` +
+    `<ellipse cx="${f(T(-60, -12)[0])}" cy="${f(T(-60, -12)[1])}" rx="18" ry="15" fill="#fff" fill-opacity=".3" filter="url(#${P}-b3)"/>` +
+    `<path d="${tp('M-90 8C-50 26 30 26 70 4')}" fill="none" stroke="#ffb860" stroke-width="5" stroke-opacity=".35" filter="url(#${P}-b2)"/>` +
+    `<path d="${tp('M86 -80C96 -74 104 -64 110 -54')}" fill="none" stroke="#fff" stroke-width="3" stroke-opacity=".6" filter="url(#${P}-b1)"/>` +
+    `</g>` +
+    `<path d="${tp('M40 -30Q49 -12 44 8M-46 -24Q-34 -6 -50 6M-30 -8Q-36 4 -42 8M52 -52Q62 -58 72 -60')}" fill="none" stroke="#7a84b2" stroke-width=".8" stroke-opacity=".5"/>` +
+    // O rosto: a maçã, a sobrancelha, o olho pequeno e escuro, a narina, a boca.
+    `<path d="${tp('M80 -62C84 -70 92 -70 94 -60')}" fill="none" stroke="#7a84b2" stroke-width=".8" stroke-opacity=".6"/>` +
+    `<path d="${tp('M88 -88Q93 -90 97 -86')}" fill="none" stroke="#4a5280" stroke-width="1.6" stroke-opacity=".55" stroke-linecap="round" filter="url(#${P}-b05)"/>` +
+    `<ellipse cx="${f(T(93, -83)[0])}" cy="${f(T(93, -83)[1])}" rx="2.6" ry="1.9" transform="rotate(${TILT + 40} ${f(T(93, -83)[0])} ${f(T(93, -83)[1])})" fill="#0e1028"/>` +
+    `<circle cx="${f(T(93.6, -83.8)[0])}" cy="${f(T(93.6, -83.8)[1])}" r=".6" fill="#fff" fill-opacity=".8"/>` +
+    `<path d="${tp('M106 -57Q110 -58 110 -54Q107 -53 106 -57Z')}" fill="#3a4070"/>` +
+    `<path d="${tp('M99 -47Q104 -49 109 -48')}" fill="none" stroke="#5a6290" stroke-width=".8" stroke-opacity=".7"/>` +
+    // As hastes das penas.
+    `<path d="${near.shafts}" fill="none" stroke="#fff" stroke-width=".45" stroke-opacity=".55"/>` +
+    `<path d="${far.shafts}" fill="none" stroke="#c8d0f4" stroke-width=".35" stroke-opacity=".4"/>` +
+    '';
   const luz =
-    `<g mask="url(#${P}-calmo)"><path d="${trail}" fill="none" stroke="${WHITE_GOLD}" stroke-width="2.4" stroke-opacity=".22" stroke-linecap="round" filter="url(#${P}-b2)"/>` +
-    `<path d="${trail}" fill="none" stroke="#fff" stroke-width=".6" stroke-opacity=".35" stroke-linecap="round"/></g>` +
-    `<g mask="url(#${P}-recorte)" filter="url(#${P}-b1)" opacity=".8">${pieces.map((d) => `<path d="${d}" fill="${WHITE_GOLD}"/>`).join('')}</g>` +
-    head +
-    wingArt(near, false) +
-    `<path d="${near.primaries}" fill="none" stroke="${WHITE_GOLD}" stroke-opacity=".5" stroke-width=".6" filter="url(#${P}-b05)"/>`;
-  const figura = group(`${P}-criatura-sombra`, '') + group(`${P}-criatura-corpo`, corpo) + group(`${P}-criatura-detalhe`, '') + group(`${P}-criatura-luz`, luz);
+    // O recorte de âmbar por baixo (o sol está embaixo) e o brilho nas pontas das asas.
+    `<g mask="url(#${P}-recorte)">${pieces.map((d) => `<path d="${d}" fill="#ffc870"/>`).join('')}</g>` +
+    nearLegs.map((l) => `<path d="${l.hoof}" fill="none" stroke="#ffc870" stroke-width=".6" stroke-opacity=".7"/>`).join('') +
+    `<g filter="url(#${P}-b1)" fill="#fff0c8" fill-opacity=".75">${[...near.tips, ...far.tips].map(([x, y]) => `<circle cx="${f(x)}" cy="${f(y)}" r="1.4"/>`).join('')}</g>`;
+  const figura =
+    group(`${P}-criatura-sombra`, sombra) + group(`${P}-criatura-corpo`, corpo) + group(`${P}-criatura-detalhe`, detalhe) + group(`${P}-criatura-luz`, luz);
 
-  // ---- primeiro plano: o anel de nuvem rompida em volta das patas de trás, nuvens da frente
-  let ring = '';
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2;
-    const x = 134 + Math.cos(a) * 52;
-    const y = 360 + Math.sin(a) * 12;
-    ring += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(between(r, 9, 15))}"/>`;
-  }
+  // ---- primeiro plano: a faixa de nuvem mais perto, escura no canto do naipe, com a borda tocada de ouro
+  const nearBand = band(r, 410, 10, 38);
   const primeiroPlano =
-    `<g fill="url(#${P}-nuvem-perto)">${ring}${cloud(64, 40, 420, 140, 50, 16)}${cloud(65, 150, 430, 200, 40, 14)}${cloud(66, 270, 420, 120, 50, 14)}</g>` +
-    `<path d="M80 352Q70 330 84 318M190 350Q204 330 190 316M110 346Q104 330 112 322" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1" stroke-linecap="round"/>`;
-  const efeitos = `<g mask="url(#${P}-calmo)"><g fill="${PEARL}" fill-opacity=".3">${motes(6061, 45, 150, 260, 140, 150, 0.3, 1.2)}</g></g>`;
+    `<path d="${nearBand}" fill="url(#${P}-nuvem-perto)"/>` +
+    `<path d="${nearBand}" fill="none" stroke="#ffb870" stroke-opacity=".2" stroke-width="2" filter="url(#${P}-b1)"/>`;
+
+  // ---- efeitos: a poeira dourada
+  let sparks = '';
+  for (let i = 0; i < 40; i++) {
+    const x = between(r, 20, 280);
+    const y = between(r, 140, 330);
+    if (inCalmZone(x, y)) continue;
+    sparks += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(between(r, 0.3, 1))}" fill-opacity="${f(between(r, 0.3, 0.9))}"/>`;
+  }
+  const efeitos =
+    `<g mask="url(#${P}-calmo)">` +
+    `<g fill="#ffe8b8">${sparks}${motes(6061, 40, 150, 250, 130, 110, 0.3, 1)}</g></g>`;
 
   return { defs, fundo, figura, primeiroPlano, efeitos };
 }
@@ -206,6 +318,6 @@ export const pegaso: CardSpec = {
   tier: 3,
   prefix: P,
   figure: 'criatura',
-  about: 'O pégaso rompe para cima o mar de nuvens, com as asas no golpe para baixo e um rastro de luz; o sol nasce atrás das nuvens.',
+  about: 'O pégaso branco salta de perfil para o alto, asas erguidas em V, na contraluz âmbar de um sol que nasce atrás do mar de nuvens sob um céu safira.',
   draw,
 };

@@ -150,45 +150,44 @@ Mantém tudo da bíblia §2. Muda ou acrescenta isto:
 | 2 | Morcego-vampiro | Em ¾, mergulhando para quem olha, com as asas assimétricas (uma em escorço). A lua vermelha fica baixa e atravessa a membrana. Estalactites gotejando em primeiro plano. Foco nas presas e nos olhos. |
 | 3 | Viúva-negra | Vista de cima em ¾ numa teia entre galhos mortos. A ampulheta brilha fraco em vermelho; gotas de orvalho refletem o luar. Um fio desfocado passa em primeiro plano. |
 | 4 | Lobo cinzento | Corpo inteiro numa rocha nevada, uivando para a lua, que fica à meia altura. Vapor do hálito, olhos âmbar, pelo com direção. Deixa de ser busto. |
-| 5 | Urso-pardo | Em pé e em ¾, rugindo de boca aberta e dentes reais, com cicatrizes. Num rio, com respingos. Luz de tocha por baixo e luar no recorte. Peso e ameaça. |
+| 5 | Urso-pardo, o Berserk | De frente e simétrico, erguido no meio do rio, os dois braços abertos com as palmas e as garras à mostra, rugindo, olhos em brasa sob a testa franzida, cicatrizes no peito. Luz de tocha por baixo, luar no recorte e um bafo vermelho de fúria atrás. Peso e ameaça. |
 | 6 | Grifo | Pousando num penhasco, com as asas em V. As garras de águia agarram a rocha e o corpo é de leão. Um relâmpago faz o recorte; as pontas das penas brilham. |
 | 7 | Fênix | Sobe de uma pira de cinzas, com as asas arqueadas em volta de uma coluna de fogo e o pescoço em S. As penas acabam em línguas de chama. Brasas e ar ondulando de calor. |
 | 8 | Hidra | Cinco cabeças, cada uma num ângulo e com uma expressão: uma dá o bote para quem olha, uma ruge, uma se enrola, uma sibila, uma tem o chifre partido. Pântano bioluminescente. Escudo partido e lanterna de um guerreiro em primeiro plano, para dar escala. |
 | 9 | Kraken | Câmera na linha do mar, na tempestade. Olho gigante, bico e tentáculos com ventosas em volta de um galeão maior que o de hoje, para a escala se ler. Relâmpago. Mar verde-abissal e kraken vinho. |
 | 10 | Lusacan | O dragão ancestral da noite, deus antigo, que também dá o golpe do Juízo Final (decisão do autor, 2026-12-09). De frente e simétrico, agachado num pico entre ruínas góticas, de asas abertas diante de uma lua cheia de prata. Corpo de obsidiana com runas, veios e um selo no peito em violeta; céu de nebulosa. A cabeça fica abaixo do "10". Paleta e metal da marca LUSACAN (prata-lavanda `#e8e2ff`), a única carta fora do ouro da faixa 5. |
 
-### 3.2 Celestial: "Céu da aurora" (Celestial Fantasy)
+### 3.2 Celestial: "Céu da aurora" (Celestial Fantasy), refeito em 2026-12-09
 
-- **Conceito:** criaturas dos céus, sob luz divina (aurora, estrela, halo). **É a assinatura do deck: luz no centro, noite nos cantos.**
-  Uma cúpula de crepúsculo profundo envolve a luz central, o que resolve de vez a leitura do 6 e do 10.
-- **Paleta:**
-  - Base nos cantos: índigo `#14183a`.
-  - Luz no centro: pérola, rosa de aurora `#f2c6c2`, água-marinha `#9fe3e0`, ouro branco `#ffe9a8`, lilás.
-  - Texturas: iridescência, translucidez, bloom suave.
-- **Metal por faixa:**
-  - 1: fio de prata.
-  - 2: prata com pérolas.
-  - 3: prata e ouro com estrelas de oito pontas.
-  - 4: ouro branco com cantoneiras em asa.
-  - 5: ouro com um raio de luz no topo.
-- **Aura dentro da arte:**
-  - 1: poeira de luz.
-  - 2: luz de recorte perolada.
-  - 3: o poder visível (o raio do chifre, o rastro das asas).
-  - 4: o céu inteiro se curva em volta.
-  - 5: raios divinos a partir do centro.
+A primeira versão foi reprovada. As nove cartas chamavam o mesmo céu (`sky()` de `celestial/ceu.ts`): a mesma névoa lilás, a mesma cúpula
+e o mesmo véu. Com figuras pálidas e pequenas sobre esse fundo claro, o deck lia como a mesma carta nove vezes e perdia o contraste. O
+Bestiário passa porque cada carta tem uma cor própria, uma fonte de luz forte e uma figura grande recortada contra ela. O Celestial novo
+segue essa estrutura e troca a noite pela luz:
 
-| Carta | Criatura | Composição |
-|---|---|---|
-| 2 | Borboleta-azul (morfo) | Em ¾, pousada numa flor que brilha. Asas iridescentes, com escamas visíveis de perto; orvalho e bokeh. |
-| 3 | Beija-flor | Maior no quadro, em ¾, parado no ar. As asas são arcos de movimento; a garganta é iridescente. Bebe de uma flor-trombeta luminosa. |
-| 4 | Cervo Branco | Corpo inteiro, saindo de uma clareira com névoa na aurora e olhando por cima do ombro. Galhada de luz com folhas e estrelas. |
-| 5 | Unicórnio | Corpo inteiro, empinando num morro contra uma aurora lilás. Crina em movimento; do chifre sai um feixe. Fica na terra e sem asas: assim se separa do Pégaso. |
-| 6 | Pégaso | Rompe para cima através de um teto de nuvens, visto de baixo em ¾ (ângulo heroico), com as asas no golpe para baixo. Nascente na metade de baixo; os cantos ficam no crepúsculo. |
-| 7 | Leão Alado | Sentado num rochedo de luz, em ¾, com as asas meio dobradas. Juba com fios de luz estelar, rosto de leão de verdade. Nobre e calmo. |
-| 8 | Águia Gigante | Mergulha para quem olha, com a envergadura passando da carta. Montanhas e um castelo minúsculos embaixo. O sol fica no meio para baixo e os cantos de cima ficam no crepúsculo. |
-| 9 | Baleia Celeste | Jubarte num arco lento entre nuvens, com as linhas de uma constelação no corpo e um barquinho embaixo. **A lua vai para a esquerda, na meia altura**, fora da zona do naipe. |
-| 10 | Arcanjo | Figura inteira, vista um pouco de baixo. Rosto visível, sereno e forte. Armadura gravada, espada de ponta para baixo que brilha. O halo fica a ~35% da altura, abaixo do "10", e os raios divinos saem do centro. Cantos em azul profundo. |
+- **Cada carta desenha o próprio céu.** Do comum, ficam só a máscara das zonas calmas e o escurecimento delas.
+- **Uma fonte de luz forte por carta,** baixa e no centro, atrás da figura. O zênite é profundo e saturado, e é isso que escurece as
+  três zonas sem véu.
+- **A figura ocupa de 55% a 70% da altura,** com luz de recorte quente e o lado da sombra frio e saturado.
+- **Figura branca nunca sobre névoa clara.** O cervo, o unicórnio, o pégaso e o arcanjo ganham sombra azul ou violeta e borda de ouro
+  contra um tom médio ou escuro. A conferência é pelo valor: a folha de contato em cinza.
+- **Uma família de cor por carta,** para as nove se separarem a 44 px, como as do Bestiário.
+- **Metal por faixa e aura:** como antes (prata; prata com pérolas; prata e ouro com estrelas; ouro branco com asas; ouro com raio).
+
+| Carta | Criatura e composição | Família de cor | A luz |
+|---|---|---|---|
+| 2 | Morfo de frente e simétrica, asas abertas de ponta a ponta, sobre um lírio aceso num lago | azul-cobalto e ciano sobre verde-petróleo | o lírio, embaixo |
+| 3 | Beija-flor grande de perfil, asas em V, o bico numa flor-trombeta acesa | coral e rosa da alvorada, corpo esmeralda | o sol nascente, atrás, e a boca da flor |
+| 4 | Cervo branco de frente, cabeça e peito, galhada de luz aberta como asas | esmeralda profundo e ouro | raios de sol entre os troncos, atrás da cabeça |
+| 5 | Unicórnio em retrato de perfil, cabeça e pescoço, crina em fitas, chifre aceso | magenta e menta de aurora boreal | a aurora e o chifre |
+| 6 | Pégaso de corpo inteiro, de perfil, saltando para o alto, asas erguidas em V | safira de tempestade e âmbar | o sol nascendo atrás do mar de nuvens |
+| 7 | Leão alado de corpo inteiro, sentado de perfil num rochedo, asa erguida | ametista e ouro | a lua cheia, atrás da figura |
+| 8 | Águia em retrato de perfil, cabeça e pescoço enchendo a carta | cobre e bronze do poente | o sol baixo, à frente do bico |
+| 9 | Jubarte nadando pelo céu, subindo para a esquerda, estrelas no dorso | azul-marinho e prata | a Via Láctea e a lua, à esquerda |
+| 10 | Arcanjo inteiro, visto um pouco de baixo, asas abertas, espada de ponta para baixo | ouro intenso com azul-real nos cantos | um rasgo de luz nas nuvens, atrás do halo |
+
+A tabela é a da arte aprovada (segunda revisão, §7.3). A Borboleta é a referência de qualidade do deck e dos próximos: figura
+icônica, frontal ou de perfil limpo, detalhe em camadas e uma luz focal. Pose em ¾ com anatomia complexa saiu grosseira no vetor e
+foi trocada por frente ou perfil.
 
 ### 3.3 Raça Egípcia: "Tesouro da tumba" (Mythic Fantasy)
 
@@ -329,8 +328,8 @@ nada muda" (`packages/web/CLAUDE.md`).
 ### 7.2 A produção (as 23 cartas, 2026-12-09)
 
 - **Gerado:** os 23 SVG e os 23 `.md` de `art/{bestiario,celestial,egipcio}/`, os WebP do jogo em `src/looks/` e o retrato do placar.
-  - O gerador fica no repositório (`art/gerador/`): uma carta por arquivo, mais o cenário comum de cada deck (`celestial/ceu.ts`,
-    `egipcio/tumba.ts`). O `render.ts` grava também o retrato do Anúbis, recortado da cabeça do Ídolo.
+  - O gerador fica no repositório (`art/gerador/`): uma carta por arquivo, mais o comum de cada deck (`celestial/ceu.ts`,
+    hoje só a máscara das zonas calmas, e `egipcio/tumba.ts`). O `render.ts` grava também o retrato do Anúbis, recortado da cabeça do Ídolo.
   - Procedência em `art/PROCEDENCIA.md`; `art/LEIAME.md` e a bíblia (§1, §2, §4, §5) descrevem a arte nova.
 - **Conferido:**
   - **Camadas e ids:** nos 23 SVG, as seis camadas na ordem, os quatro grupos da figura (`…-sombra`, `-corpo`, `-detalhe`, `-luz`) e os
@@ -349,3 +348,18 @@ nada muda" (`packages/web/CLAUDE.md`).
   o bokeh, a poeira e os halos caíram a cerca de um quarto; o Arcanjo ficou com 90% do brilho e segue como a única carta acesa. No
   Ídolo de Anúbis, o feixe de cima ficou mais estreito e com 42% da força (`beamStrength` da tumba), e a auréola, a menos da metade.
 - **Fora daqui:** o Cordel (§6) segue à espera de aprovação, num PR à parte.
+
+### 7.3 Segunda revisão do Celestial e o Berserk (2026-12-09)
+
+- **Reprovadas pelo autor:** as cartas 4, 5, 7, 8 e 9 do Celestial, abaixo do nível da Borboleta; depois o 7 de novo (a quimera precisa
+  de corpo inteiro), com o pedido de levar a melhoria ao 3 e ao 6. Do Bestiário, o 5.
+- **Refeito:**
+  - **Celestial 3 a 9:** cada carta com o próprio céu e a própria família de cor (tabela do §3.2). O 7 é o leão de corpo inteiro,
+    sentado, com o babado da cara e a juba cheia; o 6, o pégaso com anatomia de cavalo (cunha da cabeça, cernelha, garupa, jarrete) e
+    o mar de nuvens em faixas.
+  - **Bestiário 5:** o urso passou de ¾ para frontal e simétrico, o Berserk: braços abertos, palmas e garras, olhos em brasa, o tronco
+    recortado na linha d'água.
+  - **`celestial/ceu.ts`:** ficou só a máscara das zonas calmas; o céu, o bokeh e a poeira comuns saíram, porque nenhuma carta os usa.
+- **O 10 do Bestiário:** uma prévia do Lusacan no mesmo estilo (asas de membrana em arcos, juntas, escamas no peito) foi mostrada e o
+  autor manteve o original.
+- **Conferido:** folhas de contato em cor e em cinza dos dois decks; lint e tipos do gerador.

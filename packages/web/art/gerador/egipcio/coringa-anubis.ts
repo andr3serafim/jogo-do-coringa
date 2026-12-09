@@ -19,13 +19,13 @@ const LAPPET = 'M174 138Q188 134 202 140Q208 190 206 236Q190 242 172 236Q168 186
 const BUST = 'M150 200Q120 206 100 232Q94 260 96 300H226Q228 260 222 232Q206 206 178 200Z';
 
 function draw() {
-  const t = tomb(P, { seed: 15, calm: 0, pedestal: { cx: 160, top: 300, half: 72, height: 48 }, beam: { top: [132, 172], bottom: [92, 226], floor: 300 }, beamStrength: 0.42 });
+  const t = tomb(P, { seed: 15, calm: 0, pedestal: { cx: 160, top: 300, half: 72, height: 48 }, beam: { top: [140, 166], bottom: [104, 214], floor: 300 }, beamStrength: 0.16 });
   const r = rng(1501);
 
   const defs = `
 ${blurs(P)}
 ${t.defs}
-<radialGradient id="${P}-aureola" gradientUnits="userSpaceOnUse" cx="164" cy="140" r="110"><stop offset="0" stop-color="#ffd890" stop-opacity=".22"/><stop offset=".5" stop-color="#c88a3a" stop-opacity=".09"/><stop offset="1" stop-color="#c88a3a" stop-opacity="0"/></radialGradient>
+<radialGradient id="${P}-aureola" gradientUnits="userSpaceOnUse" cx="164" cy="140" r="110"><stop offset="0" stop-color="#ffd890" stop-opacity=".07"/><stop offset=".5" stop-color="#c88a3a" stop-opacity=".03"/><stop offset="1" stop-color="#c88a3a" stop-opacity="0"/></radialGradient>
 <linearGradient id="${P}-basalto" gradientUnits="userSpaceOnUse" x1="90" y1="110" x2="210" y2="220"><stop offset="0" stop-color="#3a4446"/><stop offset=".45" stop-color="#1a2022"/><stop offset="1" stop-color="#0a0c0e"/></linearGradient>
 <linearGradient id="${P}-busto" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a3234"/><stop offset=".4" stop-color="#161c1e"/><stop offset="1" stop-color="#070909"/></linearGradient>
 <pattern id="${P}-listras" patternUnits="userSpaceOnUse" width="300" height="7"><rect width="300" height="3.8" fill="${GOLD}"/><rect y="3.8" width="300" height="3.2" fill="#14191b"/></pattern>
@@ -89,12 +89,12 @@ ${t.defs}
     // O contorno de luz que recorta o basalto contra a parede.
     `<path d="M86 163C96 158 112 148 126 138C140 126 156 116 166 116" fill="none" stroke="#ffe8b0" stroke-width="2.2" stroke-opacity=".8" filter="url(#${P}-b1)"/>` +
     `<path d="M86 163C96 158 112 148 126 138C140 126 156 116 166 116" fill="none" stroke="#fffbe8" stroke-width=".7"/>` +
-    `<path d="M166 122Q166 86 178 50" fill="none" stroke="#ffe8b0" stroke-width="1.6" stroke-opacity=".8"/>` +
+    `<path d="M166 122Q166 86 178 50" fill="none" stroke="#ffe8b0" stroke-width="1.2" stroke-opacity=".5"/>` +
     `<path d="M152 124Q150 92 160 58" fill="none" stroke="#ffe8b0" stroke-width="1" stroke-opacity=".5"/>` +
     `<path d="M100 232Q120 206 150 200" fill="none" stroke="#ffe8b0" stroke-width="1.4" stroke-opacity=".55" filter="url(#${P}-b05)"/>` +
     // O olho aceso.
     `<ellipse cx="141" cy="142" rx="12" ry="7" fill="#ffc840" fill-opacity=".45" filter="url(#${P}-b3)"/>` +
-    `<path d="M178 46.4L178.6 49.4L181.6 50L178.6 50.6L178 53.6L177.4 50.6L174.4 50L177.4 49.4Z" fill="#fff4d8" fill-opacity=".8"/>`;
+    '';
   const artefato =
     group(`${P}-artefato-sombra`, `<ellipse cx="162" cy="300" rx="70" ry="6" fill="#020308" fill-opacity=".6" filter="url(#${P}-b2)"/>`) +
     group(`${P}-artefato-corpo`, corpo) +
@@ -102,12 +102,12 @@ ${t.defs}
     group(`${P}-artefato-luz`, luz);
 
   let dust = '';
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 20; i++) {
     const y = between(r, 40, 300);
     const x = 150 - (y / 300) * 52 + between(r, -22, 22);
     dust += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(between(r, 0.3, 0.9))}"/>`;
   }
-  const efeitos = `<g fill="#fff0c8" fill-opacity=".5">${dust}</g><g fill="#ffd890">${motes(1502, 18, 160, 180, 110, 90, 0.3, 0.8)}</g>`;
+  const efeitos = `<g fill="#fff0c8" fill-opacity=".3">${dust}</g><g fill="#ffd890" fill-opacity=".5">${motes(1502, 12, 160, 180, 110, 90, 0.3, 0.8)}</g>`;
 
   return { defs, fundo, figura: artefato, primeiroPlano: '', efeitos };
 }

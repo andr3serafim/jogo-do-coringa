@@ -1,198 +1,248 @@
 /**
- * Celestial 9, a Baleia Celeste (faixa 4: o céu inteiro se curva em volta). Uma jubarte nada num arco lento entre as nuvens, da direita
- * para a esquerda, com a cauda erguida. Nadadeiras peitorais longas e brancas, sulcos na garganta, calombos na cabeça, e uma constelação
- * desenhada nas costas. A lua fica à esquerda, na meia altura (fora da zona do naipe); embaixo, um barquinho com lanterna sobre o mar de
- * nuvens dá a escala.
+ * Celestial 9, a Baleia Celeste (faixa 4: recorte de prata, a moldura de prata). Uma jubarte nada pelo céu da noite, de lado e subindo
+ * para a esquerda, a nadadeira comprida aberta para baixo. O dorso azul-marinho guarda estrelas por dentro; a barriga é prata, com as
+ * pregas. Atrás dela passa a Via Láctea, com o núcleo aceso embaixo, no meio; a lua pequena fica à esquerda, e o mar escuro lá embaixo
+ * devolve a luz. Família de cor: azul-marinho e prata.
  */
-import { blurs, f, group, motes, rng, between, sample, star8, type CardSpec, type Pt } from '../lib.ts';
-import { AQUA, AURORA, LILAC, PEARL, sky, WHITE_GOLD } from './ceu.ts';
+import { between, blurs, f, group, motes, rimMaskPieces, rng, sample, smooth, star8, tube, type CardSpec, type Pt } from '../lib.ts';
+import { calmMask } from './ceu.ts';
 
 const P = 'c09';
+const MOON: Pt = [52, 150];
+const CORE: Pt = [160, 318];
+const SILVER = '#e6eeff';
 
-const SPINE: Pt[] = [
-  [252, 236],
-  [214, 208],
-  [164, 190],
-  [114, 192],
-  [74, 202],
-  [46, 204],
+/** Gira a baleia 22° em volta do meio (a cabeça sobe à esquerda) e a reduz para caber com a cauda. */
+const ROT = (22 * Math.PI) / 180;
+const SC = 0.84;
+const R = ([x, y]: Pt): Pt => {
+  const dx = (x - 160) * SC;
+  const dy = (y - 236) * SC;
+  return [142 + dx * Math.cos(ROT) - dy * Math.sin(ROT), 226 + dx * Math.sin(ROT) + dy * Math.cos(ROT)];
+};
+const RS = (pts: readonly Pt[]): Pt[] => pts.map(R);
+
+const DORSAL: Pt[] = [
+  [22, 238],
+  [40, 226],
+  [70, 216],
+  [112, 206],
+  [168, 200],
+  [204, 200],
+  [212, 194],
+  [220, 199],
+  [246, 198],
+  [268, 190],
+  [282, 182],
 ];
-/** A largura do corpo ao longo da espinha (0 = focinho, 1 = pedúnculo da cauda). */
-function width(u: number): number {
-  const pts: [number, number][] = [
-    [0, 5],
-    [0.08, 15],
-    [0.25, 25],
-    [0.42, 24],
-    [0.62, 15],
-    [0.85, 6],
-    [1, 3.4],
-  ];
-  for (let i = 1; i < pts.length; i++) {
-    if (u <= pts[i][0]) {
-      const [u0, w0] = pts[i - 1];
-      const [u1, w1] = pts[i];
-      const t = (u - u0) / (u1 - u0);
-      return w0 + (w1 - w0) * (t * t * (3 - 2 * t));
-    }
-  }
-  return 3.4;
-}
-
-interface Body {
-  outline: string;
-  back: Pt[];
-  belly: Pt[];
-  spine: Pt[];
-  normals: Pt[];
-}
-
-/** O contorno do corpo: as costas um pouco mais finas que a barriga. */
-function body(): Body {
-  const c = sample(SPINE, 12);
-  const back: Pt[] = [];
-  const belly: Pt[] = [];
-  const normals: Pt[] = [];
-  for (let i = 0; i < c.length; i++) {
-    const a = c[Math.max(0, i - 1)];
-    const b = c[Math.min(c.length - 1, i + 1)];
+const VENTRAL: Pt[] = [
+  [282, 186],
+  [262, 206],
+  [236, 228],
+  [200, 250],
+  [150, 266],
+  [100, 270],
+  [62, 262],
+  [36, 250],
+  [22, 240],
+];
+const BODY = smooth([...RS(DORSAL), ...RS(VENTRAL)], true, 0.9);
+const BELLY = smooth(
+  RS([
+    [26, 240],
+    [44, 244],
+    [80, 248],
+    [124, 250],
+    [176, 246],
+    [196, 248],
+    [150, 266],
+    [100, 270],
+    [62, 262],
+    [36, 250],
+  ]),
+  true,
+);
+const FLUKE = smooth(
+  RS([
+    [278, 184],
+    [286, 160],
+    [296, 140],
+    [300, 150],
+    [298, 172],
+    [292, 184],
+    [300, 200],
+    [304, 222],
+    [298, 226],
+    [286, 206],
+  ]),
+  true,
+);
+const FIN_PTS: Pt[] = [
+  [92, 262],
+  [110, 290],
+  [134, 314],
+  [162, 334],
+  [194, 346],
+];
+const FIN = tube(RS(FIN_PTS), 8.5, 1.2);
+/** Os nós da borda de ataque da nadadeira (a marca da jubarte). */
+const FIN_KNOBS = ((): string => {
+  const c = sample(RS(FIN_PTS), 6);
+  let d = '';
+  for (let i = 2; i < c.length - 3; i += 3) {
+    const a = c[i - 1];
+    const b = c[i + 1];
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    // Andando da cabeça para a cauda (para a esquerda), a normal (−dy, dx) aponta para cima: as costas.
-    const nx = -(b[1] - a[1]) / l;
-    const ny = (b[0] - a[0]) / l;
-    normals.push([nx, ny]);
-    const w = width(i / (c.length - 1));
-    back.push([c[i][0] + nx * w * 0.85, c[i][1] + ny * w * 0.85]);
-    belly.push([c[i][0] - nx * w * 1.12, c[i][1] - ny * w * 1.12]);
+    const w = 8.5 + (1.2 - 8.5) * (i / (c.length - 1));
+    const x = c[i][0] + (-(b[1] - a[1]) / l) * w;
+    const y = c[i][1] + ((b[0] - a[0]) / l) * w;
+    d += `M${f(x + 2)} ${f(y)}A2 2 0 1 0 ${f(x - 2)} ${f(y)}A2 2 0 1 0 ${f(x + 2)} ${f(y)}Z`;
   }
-  const pt = (p: Pt): string => `${f(p[0])} ${f(p[1])}`;
-  const outline = `M${back.map(pt).join('L')}L${[...belly].reverse().map(pt).join('L')}Z`;
-  return { outline, back, belly, spine: c, normals };
-}
+  return d;
+})();
+
 
 function draw() {
   const r = rng(909);
-  const s = sky(P, {
-    cx: 150,
-    cy: 230,
-    r: 250,
-    seed: 9,
-    tones: [PEARL, AURORA, LILAC, '#6a6ab8'],
-    ribbons: [
-      { d: 'M-20 150Q90 120 170 140Q250 160 320 130', color: AQUA, width: 14 },
-      { d: 'M-20 300Q100 270 200 290Q260 300 320 280', color: AURORA, width: 12 },
-    ],
-  });
-  const b = body();
-  const n = b.spine.length;
-  // Sulcos da garganta: linhas paralelas na barriga, do focinho até o meio.
+
+  // ---- as pregas da barriga, as verrugas da cabeça, as cracas
   let pleats = '';
-  for (const k of [0.35, 0.6, 0.82, 0.98]) {
-    const pts: string[] = [];
-    for (let i = 1; i < Math.floor(n * 0.42); i++) {
-      const w = width(i / (n - 1)) * 1.12 * k;
-      pts.push(`${f(b.spine[i][0] - b.normals[i][0] * w)} ${f(b.spine[i][1] - b.normals[i][1] * w)}`);
-    }
-    pleats += `M${pts.join('L')}`;
+  for (let i = 0; i < 9; i++) {
+    const k = i / 8;
+    const y = 246 + k * 20;
+    const x1 = 170 - k * 40;
+    pleats += smooth(
+      RS([
+        [30 + k * 10, 242 + k * 8],
+        [70, y],
+        [x1, y - 2 + k * 2],
+      ]),
+    );
   }
-  // Calombos da cabeça.
   let knobs = '';
-  for (let i = 1; i < 8; i++) {
-    const w = width(i / (n - 1)) * 0.6;
-    knobs += `<circle cx="${f(b.spine[i][0] + b.normals[i][0] * w)}" cy="${f(b.spine[i][1] + b.normals[i][1] * w)}" r="1.1"/>`;
+  for (let i = 0; i < 8; i++) {
+    const [x, y] = R([28 + i * 6.4, 234 - i * 1.6 + between(r, -1, 1)]);
+    knobs += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(between(r, 0.9, 1.5))}"/>`;
   }
-  // A constelação nas costas.
-  const starIdx = [10, 16, 22, 27, 33, 40, 48, 56];
-  const stars: Pt[] = starIdx.map((i, k) => {
-    const w = width(i / (n - 1)) * (k % 2 ? 0.2 : 0.5);
-    return [b.spine[i][0] + b.normals[i][0] * w, b.spine[i][1] + b.normals[i][1] * w];
-  });
-  const constellation = `M${stars.map(([x, y]) => `${f(x)} ${f(y)}`).join('L')}M${f(stars[2][0])} ${f(stars[2][1])}L${f(stars[2][0] - 6)} ${f(stars[2][1] + 14)}`;
+  let barnacles = '';
+  for (let i = 0; i < 18; i++) {
+    const t = r();
+    const p = FIN_PTS[Math.floor(t * 4)];
+    const [x, y] = R([p[0] + between(r, -3, 3), p[1] + between(r, -3, 3)]);
+    barnacles += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(between(r, 0.5, 1.3))}"/>`;
+  }
+  for (let i = 0; i < 10; i++) {
+    const [x, y] = R([between(r, 26, 60), between(r, 244, 256)]);
+    barnacles += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(between(r, 0.5, 1.2))}"/>`;
+  }
+  // Estrelas dentro do dorso, com uma pequena constelação.
+  let inner = '';
+  for (let i = 0; i < 60; i++) {
+    const [x, y] = R([between(r, 40, 280), between(r, 196, 250)]);
+    inner += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(between(r, 0.3, 1))}" fill-opacity="${f(between(r, 0.3, 0.9))}"/>`;
+  }
+  const cons = RS([
+    [92, 222],
+    [128, 214],
+    [160, 220],
+    [196, 212],
+    [232, 210],
+  ]);
+  const consLine = cons.map(([x, y], i) => `${i ? 'L' : 'M'}${f(x)} ${f(y)}`).join('');
 
-  const tail = b.spine[n - 1];
-  const fluke =
-    `M${f(tail[0] + 2)} ${f(tail[1] - 3)}Q${f(tail[0] - 10)} ${f(tail[1] - 18)} ${f(tail[0] - 28)} ${f(tail[1] - 34)}` +
-    `L${f(tail[0] - 26)} ${f(tail[1] - 26)}L${f(tail[0] - 30)} ${f(tail[1] - 20)}L${f(tail[0] - 26)} ${f(tail[1] - 13)}L${f(tail[0] - 29)} ${f(tail[1] - 6)}` +
-    `L${f(tail[0] - 18)} ${f(tail[1])}` +
-    `L${f(tail[0] - 29)} ${f(tail[1] + 7)}L${f(tail[0] - 26)} ${f(tail[1] + 14)}L${f(tail[0] - 30)} ${f(tail[1] + 21)}L${f(tail[0] - 27)} ${f(tail[1] + 28)}` +
-    `L${f(tail[0] - 30)} ${f(tail[1] + 38)}Q${f(tail[0] - 10)} ${f(tail[1] + 20)} ${f(tail[0] + 2)} ${f(tail[1] + 3)}Z`;
-  const finNear = 'M206 224Q196 246 176 266Q160 282 146 290Q142 290 144 286Q156 272 168 256Q180 238 190 222Z';
-  const finFar = 'M196 208Q190 196 176 184Q170 180 172 186Q180 196 186 210Z';
-  const finKnobs = [
-    [190, 236],
-    [180, 250],
-    [168, 264],
-    [156, 278],
-  ];
-
+  const pieces = [BODY, FIN, FLUKE];
   const defs = `
 ${blurs(P)}
-${s.defs}
-<linearGradient id="${P}-costas" gradientUnits="userSpaceOnUse" x1="0" y1="170" x2="0" y2="250"><stop offset="0" stop-color="#1e2a66"/><stop offset=".5" stop-color="#3a4a9a"/><stop offset="1" stop-color="#7a86c8"/></linearGradient>
-<linearGradient id="${P}-barriga" gradientUnits="userSpaceOnUse" x1="0" y1="200" x2="0" y2="250"><stop offset="0" stop-color="#c8d0f0" stop-opacity="0"/><stop offset=".5" stop-color="#d8def6"/><stop offset="1" stop-color="#f4f0fa"/></linearGradient>
-<linearGradient id="${P}-nadadeira" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f0fa"/><stop offset="1" stop-color="#9aa4d8"/></linearGradient>
-<radialGradient id="${P}-lua" cx=".4" cy=".4" r=".6"><stop offset="0" stop-color="#fffaf0"/><stop offset=".7" stop-color="#eae4f4"/><stop offset="1" stop-color="#b8b0d8"/></radialGradient>
-<clipPath id="${P}-corpo-c"><path d="${b.outline}"/></clipPath>
-<radialGradient id="${P}-nuvem" gradientUnits="userSpaceOnUse" cx="96" cy="340" r="170"><stop offset="0" stop-color="#f4e6ee"/><stop offset=".45" stop-color="#9a8ac8"/><stop offset="1" stop-color="#22224e"/></radialGradient>`;
+${calmMask(`${P}-calmo`)}
+<linearGradient id="${P}-ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#01040e"/><stop offset=".45" stop-color="#061436"/><stop offset=".75" stop-color="#0c2250"/><stop offset=".86" stop-color="#0a1a3e"/><stop offset="1" stop-color="#020814"/></linearGradient>
+<radialGradient id="${P}-nucleo" gradientUnits="userSpaceOnUse" cx="${CORE[0]}" cy="${CORE[1]}" r="190"><stop offset="0" stop-color="#f4f0ff" stop-opacity=".85"/><stop offset=".18" stop-color="#b8c8ff" stop-opacity=".55"/><stop offset=".5" stop-color="#5a6ad0" stop-opacity=".2"/><stop offset="1" stop-color="#5a6ad0" stop-opacity="0"/></radialGradient>
+<linearGradient id="${P}-via" gradientUnits="userSpaceOnUse" x1="0" y1="-60" x2="0" y2="60"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<mask id="${P}-via-m" maskUnits="userSpaceOnUse" x="-100" y="-100" width="500" height="620"><g transform="translate(${CORE[0]} ${CORE[1] - 60}) rotate(-62)"><rect x="-400" y="-60" width="800" height="120" fill="url(#${P}-via)"/></g></mask>
+<filter id="${P}-poeira" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="4" seed="99"/><feColorMatrix type="matrix" values="0 0 0 0 .82  0 0 0 0 .86  0 0 0 0 1  0 0 0 2.6 -1.2"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+<filter id="${P}-nebula" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".012" numOctaves="3" seed="19"/><feColorMatrix type="matrix" values="0 0 0 0 .55  0 0 0 0 .5  0 0 0 0 .95  0 0 0 1.6 -.6"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+<linearGradient id="${P}-dorso" gradientUnits="userSpaceOnUse" x1="0" y1="180" x2="0" y2="290"><stop offset="0" stop-color="#2a3e7a"/><stop offset=".5" stop-color="#14245a"/><stop offset="1" stop-color="#0a1436"/></linearGradient>
+<linearGradient id="${P}-barriga" gradientUnits="userSpaceOnUse" x1="0" y1="230" x2="0" y2="290"><stop offset="0" stop-color="#9aaee0"/><stop offset=".6" stop-color="#d8e2fa"/><stop offset="1" stop-color="#f4f8ff"/></linearGradient>
+<linearGradient id="${P}-nadadeira" gradientUnits="userSpaceOnUse" x1="90" y1="260" x2="170" y2="370"><stop offset="0" stop-color="#c8d4f4"/><stop offset=".5" stop-color="#f4f8ff"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
+<linearGradient id="${P}-mar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1e48"/><stop offset="1" stop-color="#02060e"/></linearGradient>
+${rimMaskPieces(`${P}-recorte`, pieces, 0, -2.4)}
+${rimMaskPieces(`${P}-recorte-lua`, [BODY], 2.2, 1.6)}
+<clipPath id="${P}-corpo-c"><path d="${BODY}"/></clipPath>`;
 
-  // ---- fundo: o céu, a lua à esquerda, nuvens em faixas curvas, o mar de nuvens
-  let streaks = '';
-  for (let i = 0; i < 7; i++) {
-    const y = 150 + i * 26;
-    streaks += `M${f(-10 + between(r, 0, 40))} ${f(y + 20)}Q150 ${f(y - 30)} ${f(310 - between(r, 0, 40))} ${f(y + 20)}`;
+  // ---- fundo: a noite, a Via Láctea em diagonal, a nebulosa, a lua à esquerda, o mar
+  let stars = '';
+  for (let i = 0; i < 130; i++) {
+    const x = between(r, 2, 298);
+    const y = between(r, 2, 352);
+    stars += r() < 0.04 ? `<path d="${star8(x, y, 3.2, 0.7, 4)}"/>` : `<circle cx="${f(x)}" cy="${f(y)}" r="${f(between(r, 0.25, 0.9))}" fill-opacity="${f(between(r, 0.3, 0.95))}"/>`;
   }
-  const moon =
-    `<circle cx="62" cy="292" r="34" fill="${PEARL}" fill-opacity=".07" filter="url(#${P}-b12)"/>` +
-    `<circle cx="62" cy="292" r="20" fill="url(#${P}-lua)"/>` +
-    `<circle cx="56" cy="286" r="3.4" fill="#d8d0e8" fill-opacity=".6"/><circle cx="68" cy="298" r="2.4" fill="#d8d0e8" fill-opacity=".6"/><circle cx="66" cy="284" r="1.6" fill="#d8d0e8" fill-opacity=".6"/>`;
-  const sea = (seed: number, y: number, n2: number, rr0: number, rr1: number): string => {
-    const rs = rng(seed);
-    let d = '';
-    for (let i = 0; i < n2; i++) d += `<circle cx="${f(between(rs, -20, 320))}" cy="${f(y + between(rs, -6, 10))}" r="${f(between(rs, rr0, rr1))}"/>`;
-    return d;
-  };
+  let glints = '';
+  for (let i = 0; i < 26; i++) {
+    const y = between(r, 362, 420);
+    const x = CORE[0] + between(r, -60, 60) * (1 + (y - 360) / 50);
+    const w = between(r, 4, 16);
+    glints += `M${f(x - w)} ${f(y)}H${f(x + w)}`;
+  }
   const fundoLonge =
-    s.longe +
-    `<g mask="url(#${P}-calmo)"><path d="${streaks}" fill="none" stroke="#fff" stroke-opacity=".035" stroke-width="5" filter="url(#${P}-b3)"/></g>` +
-    moon;
-  const fundoMeio = `<g fill="url(#${P}-nuvem)" opacity=".85">${sea(91, 350, 26, 14, 26)}</g>`;
+    `<rect width="300" height="420" fill="url(#${P}-ceu)"/>` +
+    `<g mask="url(#${P}-calmo)">` +
+    `<g mask="url(#${P}-via-m)"><rect width="300" height="420" fill="#fff" filter="url(#${P}-nebula)" opacity=".75"/><rect width="300" height="420" fill="#fff" filter="url(#${P}-poeira)" opacity=".95"/></g>` +
+    `<g fill="#f0f4ff">${stars}</g></g>` +
+    `<rect width="300" height="420" fill="url(#${P}-nucleo)"/>`;
+  const fundoMeio =
+    `<circle cx="${MOON[0]}" cy="${MOON[1]}" r="26" fill="#dfe8ff" fill-opacity=".35" filter="url(#${P}-b6)"/>` +
+    `<circle cx="${MOON[0]}" cy="${MOON[1]}" r="13" fill="#f6f8ff"/>` +
+    `<circle cx="${MOON[0] + 4}" cy="${MOON[1] - 3}" r="3" fill="#c8d2ee" fill-opacity=".6"/><circle cx="${MOON[0] - 4}" cy="${MOON[1] + 4}" r="2" fill="#c8d2ee" fill-opacity=".5"/>` +
+    `<path d="M-10 362Q150 354 310 362V430H-10Z" fill="url(#${P}-mar)"/>` +
+    `<path d="${glints}" stroke="#dfe6ff" stroke-opacity=".55" stroke-width=".8"/>` +
+    `<ellipse cx="${CORE[0]}" cy="364" rx="90" ry="5" fill="#e6ecff" fill-opacity=".45" filter="url(#${P}-b2)"/>` +
+    `<rect width="300" height="420" fill="#020814" fill-opacity=".86" mask="url(#${P}-calmo-zonas)"/>`;
   const fundo = group(`${P}-fundo-longe`, fundoLonge) + group(`${P}-fundo-meio`, fundoMeio);
 
   // ---- a baleia
+  const mouth = smooth(
+    RS([
+      [24, 239],
+      [44, 244],
+      [66, 248],
+      [80, 246],
+    ]),
+  );
+  const [ex, ey] = R([88, 241]);
+  const sombra = `<g filter="url(#${P}-b6)"><path d="${BODY}${FIN}" fill="#000" fill-opacity=".4" transform="translate(4 10)"/></g>`;
   const corpo =
-    `<path d="${finFar}" fill="#5a66a8"/>` +
-    `<path d="${fluke}" fill="#2a3678"/>` +
-    `<path d="${b.outline}" fill="url(#${P}-costas)"/>` +
-    `<g clip-path="url(#${P}-corpo-c)"><path d="${b.outline}" fill="url(#${P}-barriga)"/>` +
-    `<path d="${pleats}" fill="none" stroke="#6a76b8" stroke-width=".7" stroke-opacity=".8"/></g>` +
-    `<path d="${finNear}" fill="url(#${P}-nadadeira)"/>` +
-    `<g fill="#c8cce8">${finKnobs.map(([x, y]) => `<circle cx="${x - 3}" cy="${y - 2}" r="1.6"/>`).join('')}</g>`;
+    `<path d="${FLUKE}" fill="url(#${P}-dorso)"/>` +
+    `<path d="${BODY}" fill="url(#${P}-dorso)"/>` +
+    `<path d="${BELLY}" fill="url(#${P}-barriga)"/>` +
+    `<path d="${FIN}${FIN_KNOBS}" fill="url(#${P}-nadadeira)"/>`;
   const detalhe =
-    `<g fill="#11184a">${knobs}</g>` +
-    `<path d="M252 236Q236 236 222 232Q214 230 208 226" fill="none" stroke="#11184a" stroke-width="1"/>` +
-    `<ellipse cx="214" cy="220" rx="2.2" ry="1.5" fill="#0a0e2a"/><circle cx="213.4" cy="219.6" r=".5" fill="#fff"/>` +
-    `<path d="M196 186Q190 182 184 184L190 188Z" fill="#1e2a66"/>` +
-    `<path d="${constellation}" fill="none" stroke="${WHITE_GOLD}" stroke-width=".7" stroke-opacity=".8"/>` +
-    `<g fill="#fff">${stars.map(([x, y], i) => `<path d="${star8(x, y, i % 3 ? 2.6 : 3.6, 0.7)}"/>`).join('')}</g>`;
+    `<g clip-path="url(#${P}-corpo-c)"><g fill="#e8eeff">${inner}</g>` +
+    `<path d="${BELLY}" fill="none" stroke="#3a4e8a" stroke-opacity=".5" stroke-width="2" filter="url(#${P}-b1)"/></g>` +
+    `<path d="${consLine}" fill="none" stroke="#c8d6ff" stroke-opacity=".45" stroke-width=".5"/>` +
+    `<g fill="#fff">${cons.map(([x, y]) => `<path d="${star8(x, y, 2.4, 0.6, 4)}"/>`).join('')}</g>` +
+    `<path d="${pleats}" fill="none" stroke="#5a6ea8" stroke-opacity=".6" stroke-width=".6"/>` +
+    `<path d="${mouth}" fill="none" stroke="#0a1230" stroke-width="1.2"/>` +
+    `<ellipse cx="${f(ex)}" cy="${f(ey)}" rx="2.6" ry="1.8" transform="rotate(12 ${f(ex)} ${f(ey)})" fill="#050a1a"/>` +
+    `<circle cx="${f(ex - 0.6)}" cy="${f(ey - 0.6)}" r=".7" fill="#fff"/>` +
+    `<path d="M${f(ex - 4)} ${f(ey - 3)}Q${f(ex)} ${f(ey - 5)} ${f(ex + 4)} ${f(ey - 3)}" fill="none" stroke="#0a1230" stroke-opacity=".6" stroke-width=".6"/>` +
+    `<g fill="#8a9ad0">${knobs}</g>` +
+    `<g fill="#9aa8d0" fill-opacity=".8">${barnacles}</g>` +
+    `<path d="${FIN}" fill="none" stroke="#7a8ac0" stroke-opacity=".5" stroke-width=".5"/>`;
   const luz =
-    `<path d="M${b.back.map(([x, y]) => `${f(x)} ${f(y)}`).join('L')}" fill="none" stroke="${AQUA}" stroke-width="1.4" stroke-opacity=".6" filter="url(#${P}-b1)"/>` +
-    `<path d="M${b.back.map(([x, y]) => `${f(x)} ${f(y)}`).join('L')}" fill="none" stroke="#fff" stroke-width=".5" stroke-opacity=".6"/>` +
-    `<g fill="${WHITE_GOLD}" filter="url(#${P}-b2)" opacity=".6">${stars.map(([x, y]) => `<circle cx="${f(x)}" cy="${f(y)}" r="2.4"/>`).join('')}</g>`;
+    `<g mask="url(#${P}-recorte)">${pieces.map((d) => `<path d="${d}" fill="${SILVER}"/>`).join('')}</g>` +
+    `<g mask="url(#${P}-recorte-lua)"><path d="${BODY}" fill="#c8d6ff" fill-opacity=".35"/></g>` +
+    `<path d="${FIN}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" filter="url(#${P}-b1)"/>`;
   const figura =
-    group(`${P}-criatura-sombra`, `<ellipse cx="150" cy="236" rx="100" ry="20" fill="#0b0e26" fill-opacity=".18" filter="url(#${P}-b12)"/>`) +
-    group(`${P}-criatura-corpo`, corpo) +
-    group(`${P}-criatura-detalhe`, detalhe) +
-    group(`${P}-criatura-luz`, luz);
+    group(`${P}-criatura-sombra`, sombra) + group(`${P}-criatura-corpo`, corpo) + group(`${P}-criatura-detalhe`, detalhe) + group(`${P}-criatura-luz`, luz);
 
-  // ---- primeiro plano: o barquinho com a lanterna, nuvens da frente
-  const boat =
-    `<path d="M118 352Q130 360 146 352L144 348H120Z" fill="#1a1638"/>` +
-    `<path d="M132 348V322" stroke="#1a1638" stroke-width=".9"/>` +
-    `<path d="M133 324L144 344H133Z" fill="#e8e0f0"/>` +
-    `<circle cx="122" cy="344" r="5" fill="${WHITE_GOLD}" fill-opacity=".45" filter="url(#${P}-b2)"/><circle cx="122" cy="344" r="1.2" fill="#fff"/>`;
+  // ---- primeiro plano: um rastro de estrelas atrás da cauda e as gotas que caem da nadadeira
+  const [tx, ty] = R([292, 184]);
+  const [fx, fy] = R([194, 346]);
   const primeiroPlano =
-    boat + `<g fill="url(#${P}-nuvem)">${sea(92, 384, 22, 16, 30)}</g>` + `<g fill="#16163c">${sea(93, 414, 16, 18, 30)}</g>`;
-  const efeitos = `<g mask="url(#${P}-calmo)"><g fill="${PEARL}" fill-opacity=".3">${motes(9091, 50, 150, 240, 140, 160, 0.3, 1.1)}</g></g>`;
+    `<g mask="url(#${P}-calmo)"><g fill="#e6eeff" filter="url(#${P}-b05)">${motes(9091, 26, tx - 10, ty + 20, 22, 40, 0.4, 1.3)}</g>` +
+    `<g fill="#fff">${motes(9092, 14, fx, fy + 6, 8, 10, 0.4, 1)}</g></g>`;
+
+  // ---- efeitos: poeira de prata
+  const efeitos = `<g mask="url(#${P}-calmo)"><g fill="#dfe8ff">${motes(9093, 40, 150, 240, 150, 150, 0.3, 0.9)}</g></g>`;
 
   return { defs, fundo, figura, primeiroPlano, efeitos };
 }
@@ -204,6 +254,6 @@ export const baleia: CardSpec = {
   tier: 4,
   prefix: P,
   figure: 'criatura',
-  about: 'Uma jubarte nada num arco lento entre as nuvens, com uma constelação nas costas; a lua à esquerda e um barquinho com lanterna embaixo.',
+  about: 'Uma jubarte nadando pelo céu da noite, dorso de estrelas e barriga de prata, diante da Via Láctea, com a lua à esquerda e o mar embaixo.',
   draw,
 };
