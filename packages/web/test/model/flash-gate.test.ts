@@ -94,6 +94,21 @@ describe('checkFlashes', () => {
     expect(checkFlashes(input(early, { inversion: at })).ok).toBe(true);
   });
 
+  it('a chama que apaga logo depois da inversão reprova (o timer da inversão pode atrasar)', () => {
+    // Inversão do quadro 12 até antes do 27 (500 a 1.100 ms); a chama apaga devagar a partir do quadro 27 e fica abaixo de 0,25
+    // no quadro 29, a menos de 125 ms do fim.
+    const fading = Array.from({ length: 60 }, (_, i) => frame(Math.max(0.05, 0.3 - 0.02 * Math.max(0, i - 26))));
+    expect(fading[28]!.plain.whole).toBeGreaterThanOrEqual(0.25);
+    expect(fading[29]!.plain.whole).toBeLessThan(0.25);
+    const report = checkFlashes(input(fading, { inversion }));
+    expect(report.ok).toBe(false);
+    expect(report.problems.join('\n')).toMatch(/chama/);
+    // Acesa até 125 ms depois do fim (quadro 29), passa.
+    const later = Array.from({ length: 60 }, (_, i) => frame(Math.max(0.05, 0.3 - 0.02 * Math.max(0, i - 28))));
+    expect(later[29]!.plain.whole).toBeGreaterThanOrEqual(0.25);
+    expect(checkFlashes(input(later, { inversion })).ok).toBe(true);
+  });
+
   it('sem a inversão (a trava pode pulá-la), o vídeo também tem que passar', () => {
     // O salto do vídeo cai bem na borda da inversão: com ela, a borda o esconde; sem ela, ele aparece.
     const frames = Array.from({ length: 48 }, (_, i) => frame(i < 12 ? 0.05 : 0.6));
