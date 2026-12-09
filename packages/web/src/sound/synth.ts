@@ -212,20 +212,21 @@ function cometWay(voices: Voices): void {
  */
 const RECIPES: Record<Cue, (voices: Voices) => void> = {
   // A sua carta sai da mão (sub-projeto 6 §8): o sopro do papel no voo, e o estalo e a batida seca quando ela assenta (depois do recuo e da mola).
+  // Sons premium (§5.4): a gravação do voo e a do cartão que assenta por cima; a síntese vira o corpo (um "tum" grave e macio) e o ar.
   carta: ({ tone, noise, sample }) => {
     const land = (TABLE_MOTION.recoilMs + TABLE_MOTION.landAfterMs) / 1000;
     sample({ bank: 'voo', peak: 0.22, lowpass: 8000 });
-    sample({ bank: 'assenta', at: land, peak: 0.32, lowpass: 9000 });
-    noise({ filter: 'bandpass', from: 900, to: 2200, q: 0.6, length: 0.22, peak: 0.18, attack: 0.08 });
-    noise({ filter: 'bandpass', from: 2400, to: 900, q: 0.8, at: land, length: 0.07, peak: 0.5 });
-    tone({ wave: 'triangle', from: 220, to: 130, at: land, length: 0.09, peak: 0.4 });
+    noise({ filter: 'bandpass', from: 900, to: 2200, q: 0.6, length: 0.22, peak: 0.1, attack: 0.08 });
+    sample({ bank: 'assenta', at: land, peak: 0.3, lowpass: 9000 });
+    noise({ filter: 'bandpass', from: 1800, to: 700, q: 0.8, at: land, length: 0.05, peak: 0.16 });
+    tone({ wave: 'sine', from: 150, to: 80, at: land, length: 0.09, peak: 0.3 });
   },
   // A carta que cai no destino (a do Bot, as do Equipar): o estalo e a batida seca quando ela assenta.
   pouso: ({ tone, noise, sample }) => {
     const land = TABLE_MOTION.dropMs / 1000;
     sample({ bank: 'assenta', at: land, peak: 0.3, lowpass: 9000 });
-    noise({ filter: 'bandpass', from: 2200, to: 900, q: 0.8, at: land, length: 0.06, peak: 0.4 });
-    tone({ wave: 'triangle', from: 200, to: 120, at: land, length: 0.08, peak: 0.32 });
+    noise({ filter: 'bandpass', from: 1800, to: 800, q: 0.8, at: land, length: 0.05, peak: 0.16 });
+    tone({ wave: 'sine', from: 160, to: 85, at: land, length: 0.09, peak: 0.28 });
   },
   // A fusão dos 2 Ases no Roubo S+ (spec 2026-12-03-roubo-s-mais §6.3): duas notas que deslizam uma para a outra e viram uma só, e um
   // brilho curto de ouro quando colidem, junto do selo (`SUPER_STEAL_MOTION.glideMs`: o som começa tanto antes da colisão).
@@ -238,43 +239,53 @@ const RECIPES: Record<Cue, (voices: Voices) => void> = {
   },
   // A carta do oponente vira e cresce no centro da mesa, no momento da especial dele (bloco A dos pontos do playtest): um sopro de papel
   // que sobe e um estalo curto quando ela fica de frente.
-  momento: ({ tone, noise }) => {
-    noise({ filter: 'bandpass', from: 700, to: 2600, q: 0.7, length: 0.2, peak: 0.2, attack: 0.06 });
-    noise({ filter: 'bandpass', from: 3000, to: 1500, q: 1, at: 0.2, length: 0.05, peak: 0.3 });
-    tone({ wave: 'triangle', from: 330, to: 260, at: 0.2, length: 0.06, peak: 0.16 });
+  momento: ({ tone, noise, sample }) => {
+    sample({ bank: 'vira', peak: 0.25, lowpass: 9000 });
+    noise({ filter: 'bandpass', from: 700, to: 2600, q: 0.7, length: 0.2, peak: 0.14, attack: 0.06 });
+    noise({ filter: 'bandpass', from: 2400, to: 1400, q: 1, at: 0.2, length: 0.05, peak: 0.2 });
+    tone({ wave: 'sine', from: 200, to: 140, at: 0.2, length: 0.08, peak: 0.16 });
   },
   // A compra chega em leque: quatro estalos de papel, um a cada carta (o leque do Equipar compra quatro).
-  compra: ({ noise }) => {
+  compra: ({ noise, sample }) => {
     for (let i = 0; i < 4; i++) {
-      noise({ filter: 'bandpass', from: 3000 - i * 250, to: 1400, q: 1.2, at: (i * TABLE_MOTION.fanStaggerMs) / 1000, length: 0.05, peak: 0.28 });
+      const at = (i * TABLE_MOTION.fanStaggerMs) / 1000;
+      sample({ bank: 'leque', at, peak: 0.2, lowpass: 8000 });
+      noise({ filter: 'bandpass', from: 2400 - i * 200, to: 1200, q: 1, at, length: 0.05, peak: 0.14 });
     }
   },
   // A carta se parte no estouro, depois do tremor (sub-projeto 6 §8): um estalo agudo que varre para baixo, o papel que rasga e um rangido grave.
-  quebra: ({ tone, noise }) => {
+  quebra: ({ tone, noise, sample }) => {
     const burst = TABLE_MOTION.crackShakeMs / 1000;
-    noise({ filter: 'highpass', from: 2600, to: 700, at: burst, length: 0.18, peak: 0.4 });
-    noise({ filter: 'bandpass', from: 3200, q: 1.5, at: burst + 0.07, length: 0.05, peak: 0.3 });
-    noise({ filter: 'bandpass', from: 1600, to: 4200, q: 0.7, at: burst + 0.02, length: 0.14, peak: 0.16 });
-    tone({ wave: 'sawtooth', from: 320, to: 70, at: burst, length: 0.22, peak: 0.2 });
+    sample({ bank: 'racha', at: burst, peak: 0.3, lowpass: 8000 });
+    noise({ filter: 'highpass', from: 2600, to: 700, at: burst, length: 0.18, peak: 0.26 });
+    noise({ filter: 'bandpass', from: 3200, q: 1.5, at: burst + 0.07, length: 0.05, peak: 0.2 });
+    noise({ filter: 'bandpass', from: 1600, to: 4200, q: 0.7, at: burst + 0.02, length: 0.14, peak: 0.12 });
+    tone({ wave: 'sawtooth', from: 320, to: 70, at: burst, length: 0.22, peak: 0.16 });
   },
-  'golpe-leve': ({ tone, noise }) => {
+  'golpe-leve': ({ tone, noise, sample }) => {
+    sample({ bank: 'baque-leve', peak: 0.35, lowpass: 7000 });
     tone({ wave: 'sine', from: 180, to: 90, length: 0.12, peak: 0.5 });
     noise({ filter: 'lowpass', from: 1500, to: 600, length: 0.06, peak: 0.3 });
   },
-  'golpe-medio': ({ tone, noise }) => {
+  'golpe-medio': ({ tone, noise, sample }) => {
+    sample({ bank: 'baque-medio', peak: 0.4, lowpass: 7000 });
     tone({ wave: 'sine', from: 140, to: 60, length: 0.2, peak: 0.5 });
     tone({ wave: 'triangle', from: 280, to: 120, length: 0.1, peak: 0.2 });
     noise({ filter: 'lowpass', from: 1800, to: 400, length: 0.12, peak: 0.3 });
   },
-  'golpe-forte': ({ tone, noise }) => {
+  'golpe-forte': ({ tone, noise, sample }) => {
+    sample({ bank: 'baque-forte', peak: 0.45, lowpass: 6000 });
     tone({ wave: 'sine', from: 110, to: 38, length: 0.38, peak: 0.5 });
     tone({ wave: 'sawtooth', from: 90, to: 40, length: 0.3, peak: 0.15 });
     noise({ filter: 'lowpass', from: 2200, to: 250, length: 0.25, peak: 0.4 });
   },
-  // A sua vez: dois toques de sino, o segundo uma quinta acima.
+  // A sua vez: dois toques de sino, o segundo uma quinta acima. Sons premium (§5.4): mais macios, com um parcial inarmônico baixo (o metal
+  // de um sino de verdade, ×2,76) e a sala, em vez do seno puro e seco.
   vez: ({ tone }) => {
-    tone({ wave: 'sine', from: 660, length: 0.2, peak: 0.22 });
-    tone({ wave: 'sine', from: 990, at: 0.1, length: 0.3, peak: 0.18 });
+    tone({ wave: 'sine', from: 660, attack: 0.008, length: 0.3, peak: 0.16 });
+    tone({ wave: 'sine', from: 660 * 2.76, attack: 0.004, length: 0.14, peak: 0.03 });
+    tone({ wave: 'sine', from: 990, at: 0.1, attack: 0.008, length: 0.4, peak: 0.14 });
+    tone({ wave: 'sine', from: 990 * 2.76, at: 0.1, attack: 0.004, length: 0.16, peak: 0.025 });
   },
   // Vitória: um arpejo que sobe, em sol maior, e termina numa nota mais longa.
   vitoria: ({ tone }) => {
@@ -301,9 +312,10 @@ const RECIPES: Record<Cue, (voices: Voices) => void> = {
     tone({ wave: 'sine', from: 1976, at: 0.8, length: 0.2, peak: 0.12 });
   },
   // A fita de cordel: um estalo de papel (ruído passa-altas a 2500 Hz) e um segundo, mais curto, logo atrás.
-  fita: ({ noise }) => {
-    noise({ filter: 'highpass', from: 2500, length: 0.06, peak: 0.3 });
-    noise({ filter: 'highpass', from: 3000, at: 0.05, length: 0.04, peak: 0.2 });
+  fita: ({ noise, sample }) => {
+    sample({ bank: 'pano', peak: 0.26, lowpass: 8000 });
+    noise({ filter: 'highpass', from: 2500, length: 0.05, peak: 0.18 });
+    noise({ filter: 'highpass', from: 3000, at: 0.05, length: 0.04, peak: 0.12 });
   },
   // A quadra formada: um acorde curto de dó maior (523, 659 e 784 Hz), as vozes entrando de 40 em 40 ms.
   quadra: ({ tone }) => {
@@ -453,6 +465,39 @@ const RECIPES: Record<Cue, (voices: Voices) => void> = {
     tone({ wave: 'sine', from: 1174.66, at: hit + 0.12, length: 0.7, peak: 0.08 });
     noise({ filter: 'highpass', from: 6000, at: hit, length: 0.07, peak: 0.16 });
   },
+  // Os sons novos (spec dos sons premium §5.4). O baralho reembaralhado: a gravação do embaralhar, e um sopro de papel por baixo (o que
+  // fica sem o banco).
+  embaralhar: ({ noise, sample }) => {
+    sample({ bank: 'embaralha', peak: 0.26, lowpass: 8500, length: 0.55 });
+    noise({ filter: 'bandpass', from: 1200, to: 2600, q: 0.7, attack: 0.15, length: 0.45, peak: 0.08 });
+  },
+  // As cartas que vão ao cemitério: o pano que arrasta, o papel que some (mais lento e grave que o voo) e um sopro grave que desce.
+  descarte: ({ tone, noise, sample }) => {
+    sample({ bank: 'pano', peak: 0.2, lowpass: 7000 });
+    sample({ bank: 'voo', at: 0.05, peak: 0.14, rate: 0.85, lowpass: 6000 });
+    noise({ filter: 'lowpass', from: 900, to: 250, attack: 0.05, length: 0.35, peak: 0.12 });
+    tone({ wave: 'sine', from: 140, to: 70, length: 0.3, peak: 0.1 });
+  },
+  // O Mausoléu: um grave escuro que cresce e some, e um sino distante (sol, com o parcial de metal e a quinta) que a sala carrega.
+  mausoleu: ({ tone, noise }) => {
+    tone({ wave: 'sine', from: 55, to: 45, attack: 0.15, length: 1.1, peak: 0.22 });
+    tone({ wave: 'triangle', from: 110, attack: 0.2, length: 0.9, peak: 0.06 });
+    noise({ filter: 'lowpass', from: 300, to: 120, attack: 0.2, length: 1, peak: 0.1 });
+    tone({ wave: 'sine', from: 392, at: 0.12, length: 1, peak: 0.07 });
+    tone({ wave: 'sine', from: 392 * 2.76, at: 0.12, length: 0.6, peak: 0.03 });
+    tone({ wave: 'sine', from: 587, at: 0.12, length: 0.9, peak: 0.04 });
+  },
+  // O foco: um roçar de papel quase inaudível. Seco (sem sala), curto, e o mais baixo de todos: soa toda hora.
+  'ui-foco': ({ noise, sample }) => {
+    sample({ bank: 'roca', peak: 0.1, lowpass: 7000, length: 0.1 });
+    noise({ filter: 'bandpass', from: 3000, to: 2200, q: 1.5, length: 0.05, peak: 0.05 });
+  },
+  // O clique: um toque de madeira curto, como o carimbo que afunda.
+  'ui-clique': ({ tone, noise, sample }) => {
+    sample({ bank: 'toque', peak: 0.18, lowpass: 9000, length: 0.12 });
+    tone({ wave: 'sine', from: 900, to: 600, length: 0.05, peak: 0.08 });
+    noise({ filter: 'bandpass', from: 2500, q: 2, length: 0.02, peak: 0.08 });
+  },
 };
 
 /**
@@ -489,6 +534,11 @@ const SEND: Record<Cue, number> = {
   cura: 0.15,
   'golpe-final': 0.2,
   'abertura-titulo': 0.4,
+  embaralhar: 0.05,
+  descarte: 0.08,
+  mausoleu: 0.4,
+  'ui-foco': 0,
+  'ui-clique': 0,
 };
 
 /** Os desvios de cada `play` (spec §5.3): altura da síntese ±2%, da amostra ±3%; volume só para baixo (o pico da receita é o teto). */

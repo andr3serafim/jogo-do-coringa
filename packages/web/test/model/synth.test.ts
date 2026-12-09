@@ -201,6 +201,11 @@ const ALL_CUES: Record<Cue, true> = {
   cura: true,
   'golpe-final': true,
   'abertura-titulo': true,
+  embaralhar: true,
+  descarte: true,
+  mausoleu: true,
+  'ui-foco': true,
+  'ui-clique': true,
 };
 const CUES = Object.keys(ALL_CUES) as Cue[];
 
@@ -412,7 +417,7 @@ describe('createSynth', () => {
   });
 
   // A longa: a espada (o voo de ~0,85 s e o tinido de quando ela crava).
-  const LONG: ReadonlySet<Cue> = new Set(['espada']);
+  const LONG: ReadonlySet<Cue> = new Set(['espada', 'mausoleu']);
   /** As pistas das cenas absolutas (sub-projeto 6 §10) acompanham a cena inteira: terminam antes do fim dela. */
   const SCENE: Partial<Record<Cue, number>> = {
     'ataque-absoluto': 4.5,
@@ -493,6 +498,33 @@ describe('createSynth', () => {
     expect(voice.connections).toEqual([]);
     // a cadeia de saída, essa, continua de pé para a próxima pista
     expect(compressors[0]!.connections).toEqual([ctx.destination]);
+  });
+});
+
+describe('a hierarquia de volume contra a fadiga (spec dos sons premium §5.5)', () => {
+  const FREQUENT: Cue[] = ['carta', 'pouso', 'compra', 'momento', 'quebra', 'fita', 'embaralhar', 'descarte', 'ui-foco', 'ui-clique'];
+  const peaks = (cue: Cue) =>
+    setup({ bank: { pick: () => new FakeBuffer(9_600) as unknown as AudioBuffer } })
+      .play(cue)
+      .filter((node): node is FakeGain => node instanceof FakeGain)
+      .flatMap((gain) => gain.gain.scheduled);
+
+  it.each(FREQUENT)('%s: nenhuma voz passa de 0,35', (cue) => {
+    expect(Math.max(...peaks(cue))).toBeLessThanOrEqual(0.35);
+  });
+
+  it('o foco de UI é um sussurro (≤ 0,12) e o clique é curto e baixo (≤ 0,2)', () => {
+    expect(Math.max(...peaks('ui-foco'))).toBeLessThanOrEqual(0.12);
+    expect(Math.max(...peaks('ui-clique'))).toBeLessThanOrEqual(0.2);
+  });
+
+  it('o foco e o clique de UI são secos: não mandam nada à sala', () => {
+    for (const cue of ['ui-foco', 'ui-clique'] as const) {
+      const { ctx, play } = setup();
+      const convolver = ctx.created.find((node) => node instanceof FakeConvolver)!;
+      const send = play(cue).find((node): node is FakeGain => node instanceof FakeGain && node.connections.includes(convolver))!;
+      expect(send.gain.value).toBe(0);
+    }
   });
 });
 

@@ -38,7 +38,17 @@ export type Cue =
   | 'cura'
   | 'golpe-final'
   /** A da abertura do jogo (`model/intro.ts`): não vem de batida nenhuma, quem a toca é a tela da abertura. */
-  | 'abertura-titulo';
+  | 'abertura-titulo'
+  /** O baralho reembaralhado (spec dos sons premium §5.4). */
+  | 'embaralhar'
+  /** As cartas que vão ao cemitério por penalidade ou remoção (spec dos sons premium §5.4). */
+  | 'descarte'
+  /** O Mausoléu que se ativa (spec dos sons premium §5.4). */
+  | 'mausoleu'
+  /** O foco do ponteiro ou do Tab numa carta da mão ou num botão de jogada: não vem de batida, quem toca é `ui/ui-sounds.ts`. */
+  | 'ui-foco'
+  /** O clique num botão: idem. */
+  | 'ui-clique';
 
 /** A pista do golpe de `damage` pontos, pelo peso dele (`impactForce`, o mesmo do tremor); dano zero (a defesa segurou tudo) é mudo. */
 function strikeCue(damage: number): Cue | null {
@@ -119,6 +129,17 @@ export function cueOf(beat: Beat, me: PlayerId): Cue | null {
       return event.changed ? 'espada' : 'fita';
     case 'QuadFormed':
       return 'quadra';
+    // Os sons premium (spec 2026-12-09 §5.4): eventos que já tinham batida e passavam mudos.
+    case 'DeckReshuffled':
+      return 'embaralhar';
+    case 'HandLimitPenalty':
+      // A compra reduzida não move carta: segue muda.
+      return event.cards.length > 0 ? 'descarte' : null;
+    case 'InitiativeCapPenalty':
+    case 'BuffRemoved':
+      return 'descarte';
+    case 'MausoleumActivated':
+      return 'mausoleu';
     default:
       return null;
   }
