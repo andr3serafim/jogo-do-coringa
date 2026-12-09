@@ -287,23 +287,31 @@ const RECIPES: Record<Cue, (voices: Voices) => void> = {
     tone({ wave: 'sine', from: 1568, at: s(DEF.lockAt), length: 0.5, peak: 0.1 });
     tone({ wave: 'sine', from: 90, to: 45, at: s(DEF.lockAt), length: 0.4, peak: 0.25 });
   },
-  // A Exódia: um baque grave a cada K, o ronco que cresce até a coroa, o zunido dela caindo, o tinido de metal e o estrondo quando
-  // ela crava (no instante da inversão), e o acorde grave que desce junto com a vida do perdedor.
+  // O Juízo Final (a cena `EXODIA`, spec 2026-12-09 §6.5), nos instantes da cinemática: um baque grave a cada K, o zumbido do
+  // portal que rasga, o ronco do Lusacan saindo, o rugido (ruído grave que desce), a sucção antes do sopro, o sopro de fogo que
+  // cresce até a câmera, o estrondo no impacto (no instante da inversão) e o acorde grave que desce junto com a vida do perdedor.
   exodia: ({ tone, noise }) => {
-    const rise = s(EXO.crownAt - EXO.barsIn);
-    noise({ filter: 'lowpass', from: 240, to: 520, at: s(EXO.barsIn), attack: rise * 0.9, length: rise, peak: 0.18 });
-    tone({ wave: 'sine', from: 48, to: 62, at: s(EXO.barsIn), attack: rise * 0.9, length: rise + 0.05, peak: 0.16 });
     for (const ms of EXO.kingsAt) {
       tone({ wave: 'sine', from: 130, to: 48, at: s(ms), length: 0.28, peak: 0.36 });
       noise({ filter: 'lowpass', from: 1400, to: 200, at: s(ms), length: 0.16, peak: 0.2 });
     }
-    noise({ filter: 'bandpass', from: 500, to: 2400, q: 1.5, at: s(EXO.crownAt - 380), attack: 0.34, length: 0.38, peak: 0.12 });
-    tone({ wave: 'triangle', from: 1319, at: s(EXO.crownAt), length: 0.8, peak: 0.2 });
-    tone({ wave: 'sine', from: 1976, at: s(EXO.crownAt), length: 0.6, peak: 0.12 });
-    tone({ wave: 'sine', from: 110, to: 32, at: s(EXO.crownAt), length: 0.7, peak: 0.42 });
-    tone({ wave: 'sawtooth', from: 80, to: 35, at: s(EXO.crownAt), length: 0.5, peak: 0.14 });
-    noise({ filter: 'lowpass', from: 2800, to: 160, at: s(EXO.crownAt), length: 0.6, peak: 0.34 });
-    for (const hz of [196, 233, 294]) tone({ wave: 'triangle', from: hz, to: hz / 2, at: s(EXO.drainAt), length: 0.9, peak: 0.13 });
+    tone({ wave: 'sawtooth', from: 55, to: 82, at: s(EXO.portalAt), attack: 0.12, length: 0.7, peak: 0.12 });
+    noise({ filter: 'bandpass', from: 300, to: 1400, q: 2, at: s(EXO.portalAt), attack: 0.05, length: 0.5, peak: 0.15 });
+    const emerge = s(EXO.roarAt - EXO.emergeAt);
+    noise({ filter: 'lowpass', from: 150, to: 480, at: s(EXO.emergeAt), attack: emerge * 0.9, length: emerge, peak: 0.2 });
+    tone({ wave: 'sine', from: 40, to: 58, at: s(EXO.emergeAt), attack: emerge * 0.9, length: emerge + 0.05, peak: 0.16 });
+    tone({ wave: 'sawtooth', from: 170, to: 65, at: s(EXO.roarAt), attack: 0.04, length: 0.8, peak: 0.16 });
+    tone({ wave: 'sine', from: 95, to: 50, at: s(EXO.roarAt), attack: 0.04, length: 0.8, peak: 0.3 });
+    noise({ filter: 'lowpass', from: 1000, to: 220, at: s(EXO.roarAt), attack: 0.04, length: 0.8, peak: 0.3 });
+    const inhale = s(EXO.breathAt - EXO.roarAt);
+    noise({ filter: 'bandpass', from: 2600, to: 700, q: 1.2, at: s(EXO.roarAt), attack: inhale * 0.9, length: inhale, peak: 0.1 });
+    const breath = s(EXO.videoEnd - EXO.breathAt);
+    noise({ filter: 'lowpass', from: 500, to: 3200, at: s(EXO.breathAt), attack: s(EXO.hitAt - EXO.breathAt), length: breath, peak: 0.3 });
+    tone({ wave: 'sawtooth', from: 70, to: 48, at: s(EXO.breathAt), attack: 0.1, length: breath, peak: 0.08 });
+    tone({ wave: 'sine', from: 110, to: 30, at: s(EXO.hitAt), length: 0.8, peak: 0.42 });
+    tone({ wave: 'sawtooth', from: 80, to: 35, at: s(EXO.hitAt), length: 0.5, peak: 0.14 });
+    noise({ filter: 'lowpass', from: 2800, to: 160, at: s(EXO.hitAt), length: 0.7, peak: 0.34 });
+    for (const hz of [196, 233, 294]) tone({ wave: 'triangle', from: hz, to: hz / 2, at: s(EXO.drainAt), length: 0.8, peak: 0.13 });
   },
   // A Devastação: o ronco da terra que cresce até a fenda, o estalo dela, o estrondo do chão que se abre (no instante da inversão), e
   // o entulho que cai e a poeira que assenta logo depois.

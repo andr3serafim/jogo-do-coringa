@@ -56,8 +56,8 @@ afterEach(cleanup);
 // ---------------------------------------------------------------------------------------------
 // ---------------------------------------------------------------------------------------------
 
-/** A coroa crava na Exódia: o instante da inversão dela (sub-projeto 6 §7.3). */
-const CROWN = SCENE_MOMENTS.EXODIA.crownAt;
+/** A chama do Lusacan chega à câmera no Juízo Final: o instante da inversão dele. */
+const JUDGMENT_HIT = SCENE_MOMENTS.EXODIA.hitAt;
 
 installFlashProbe();
 
@@ -69,8 +69,8 @@ describe('palco: a cena inverte a tela inteira uma vez (spec §10.1, §10.4)', (
     expect(busy(m.container)).toBe(true);
     const trace = watchInversion(m.container);
     trace.run(RARE_SCENE_MS.EXODIA + 100);
-    // Liga quando a coroa crava, desliga 600 ms depois: uma inversão só, mantida bem mais que o piso de 300 ms.
-    expect(trace.flips).toEqual([CROWN, CROWN + 600]);
+    // Liga quando a chama chega à câmera, desliga 600 ms depois: uma inversão só, mantida bem mais que o piso de 300 ms.
+    expect(trace.flips).toEqual([JUDGMENT_HIT, JUDGMENT_HIT + 600]);
     expect(trace.flips[1]! - trace.flips[0]!).toBeGreaterThanOrEqual(INVERT_MIN_HOLD_MS);
     expect(busy(m.container)).toBe(false);
   });
@@ -79,7 +79,7 @@ describe('palco: a cena inverte a tela inteira uma vez (spec §10.1, §10.4)', (
     const m = mount(THEIRS);
     emit(m, EXODIA_OVER, [EXODIA]);
     expect(stage(m.container).style.filter).toBe('');
-    advance(CROWN);
+    advance(JUDGMENT_HIT);
     expect(stage(m.container).style.filter).toBe('invert(1)');
     expect(inverted(m.container)).toBe(true);
     advance(599);
@@ -89,11 +89,11 @@ describe('palco: a cena inverte a tela inteira uma vez (spec §10.1, §10.4)', (
     expect(stage(m.container).style.filter).toBe('');
   });
 
-  it('a cena carimba o título no instante dele e some no fim da batida', () => {
+  it('a cena mostra o título e some no fim da batida', () => {
     const m = mount(THEIRS);
     emit(m, EXODIA_OVER, [EXODIA]);
     expect(scene(m.container)).toHaveAttribute('data-cena', 'EXODIA');
-    expect(scene(m.container)).not.toHaveTextContent('JUÍZO FINAL');
+    // Até a cinemática entrar no mapa das cenas, o Juízo Final é o painel de reserva, que já traz o título (ele carimba animado).
     advance(SCENE_MOMENTS.EXODIA.titleAt);
     expect(scene(m.container)).toHaveTextContent('JUÍZO FINAL');
     advance(RARE_SCENE_MS.EXODIA - SCENE_MOMENTS.EXODIA.titleAt - 1);
@@ -310,11 +310,11 @@ describe('o retrato de quem perde pela vida (bloco B do playtest, ponto 15; deci
 describe('cenas raras (U3): a figura, o título que carimba e os raios', () => {
   const figure = (container: HTMLElement) => container.querySelector('[data-figura]');
 
-  it('a Exódia tem desenho próprio (sub-projeto 6, fatia 3): a faixa da cena no lugar do painel', () => {
+  it('o Juízo Final sem cinemática no mapa das cenas cai no painel de reserva, com o título', () => {
     const m = mount(THEIRS);
     emit(m, EXODIA_OVER, [EXODIA]);
-    expect(m.container.querySelector('[data-faixa-cena="EXODIA"]')).not.toBeNull();
-    expect(m.container.querySelector('[data-painel-cena][data-ativo]')).toBeNull();
+    expect(m.container.querySelector('[data-faixa-cena="EXODIA"]')).toBeNull();
+    expect(m.container.querySelector('[data-painel-cena][data-ativo]')).not.toBeNull();
   });
 
   it('o Ataque e a Defesa Absolutos têm desenho próprio (sub-projeto 6, fatia 2): a faixa da cena no lugar do painel', () => {
@@ -478,7 +478,7 @@ describe('palco: movimento reduzido (spec §4.1, §10.4)', () => {
     emit(m, EXODIA_OVER, [EXODIA]);
     const trace = watchInversion(m.container);
     trace.run(RARE_SCENE_MS.EXODIA + 100);
-    expect(trace.flips).toEqual([CROWN, CROWN + 600]);
+    expect(trace.flips).toEqual([JUDGMENT_HIT, JUDGMENT_HIT + 600]);
   });
 
   it('o sistema que liga o movimento reduzido com a partida aberta vale no `state` seguinte', () => {
@@ -595,7 +595,7 @@ describe('palco: pular as batidas (spec §4.1)', () => {
   it('pular com a inversão no ar a desliga na hora', async () => {
     const m = mount(THEIRS);
     emit(m, EXODIA_OVER, [EXODIA]);
-    advance(CROWN + 100);
+    advance(JUDGMENT_HIT + 100);
     expect(inverted(m.container)).toBe(true);
     await m.user.click(stage(m.container));
     expect(inverted(m.container)).toBe(false);

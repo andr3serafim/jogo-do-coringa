@@ -336,11 +336,11 @@ describe('a Exódia e a Devastação (sub-projeto 6 §7.3, §7.4)', () => {
   const cast: GameEvent = { type: 'DevastationCast', player: 'p1', target: 'p2', row: 'DEF', k: face('k1'), a: face('a1', 'A'), x: face('q1', 'Q') };
   const fell: GameEvent = { type: 'RowDevastated', player: 'p2', row: 'DEF', cards: [num('n1'), num('n2')], reflected: false };
 
-  it('a Exódia dura 5,8 s e inverte quando a coroa crava', () => {
-    expect(SCENE_INVERT_LEAD_MS.EXODIA).toBe(SCENE_MOMENTS.EXODIA.crownAt);
+  it('o Juízo Final dura 5,8 s e inverte quando a chama do Lusacan chega à câmera', () => {
+    expect(SCENE_INVERT_LEAD_MS.EXODIA).toBe(SCENE_MOMENTS.EXODIA.hitAt);
     const [beat] = buildTimeline([EXODIA], LIVE);
     expect(beat!.durationMs).toBe(5_800);
-    expect(beat!.invert).toEqual({ atMs: SCENE_MOMENTS.EXODIA.crownAt, holdMs: 600 });
+    expect(beat!.invert).toEqual({ atMs: SCENE_MOMENTS.EXODIA.hitAt, holdMs: 600 });
   });
 
   it('a fileira que cai é a cena da Devastação: 3,1 s, sem cartas de movimento, e inverte quando o chão se abre', () => {
@@ -569,14 +569,14 @@ describe('buildTimeline', () => {
     expect(luminanceSwitches(beats)).toEqual([]);
   });
 
-  it('Exodia gera uma cena longa (a rara, U3) com uma inversão de pelo menos 300 ms, quando a coroa crava (sub-projeto 6 §7.3)', () => {
+  it('Exodia gera uma cena longa (a rara, U3) com uma inversão de pelo menos 300 ms, quando a chama chega à câmera (Juízo Final)', () => {
     const beats = buildTimeline([EXODIA], LIVE);
     expect(beats).toHaveLength(1);
     const [beat] = beats;
     expect(beat!.kind).toBe('scene');
     expect(beat!.scene).toBe('EXODIA');
     expect(beat!.durationMs).toBe(RARE_SCENE_MS.EXODIA);
-    expect(beat!.invert!.atMs).toBe(SCENE_MOMENTS.EXODIA.crownAt);
+    expect(beat!.invert!.atMs).toBe(SCENE_MOMENTS.EXODIA.hitAt);
     expect(beat!.invert!.holdMs).toBeGreaterThanOrEqual(INVERT_MIN_HOLD_MS);
     expect(luminanceSwitches(beats)).toEqual([beat!.invert!.atMs, beat!.invert!.atMs + beat!.invert!.holdMs]);
   });

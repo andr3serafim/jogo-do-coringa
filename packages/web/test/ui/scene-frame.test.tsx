@@ -82,18 +82,6 @@ describe('<SceneFrame>', () => {
     expect(screen.getByText('DEFESA ABSOLUTA').closest('[data-carimbo]')).toHaveAttribute('data-carimbo', 'ABSOLUTE_DEFENSE');
   });
 
-  it('o carimbo da Exódia (§7.3): ouro sobre tinta, com filete de ouro e sombra vermelha, maior que os outros', () => {
-    render(<SceneFrame kind="EXODIA" box={BOX} reduced={false} />);
-    advance(SCENE_MOMENTS.EXODIA.titleAt);
-    const stamp = screen.getByText('JUÍZO FINAL');
-    expect(stamp.closest('[data-carimbo]')).toHaveAttribute('data-carimbo', 'EXODIA');
-    expect(stamp.className).toMatch(/\bbg-tinta\b/);
-    expect(stamp.className).toMatch(/\btext-ouro\b/);
-    expect(stamp.className).toMatch(/\bborder-ouro\b/);
-    expect(stamp.className).toContain('var(--color-vermelho)');
-    expect(stamp.className).toMatch(/\bpc:text-7xl\b/);
-  });
-
   it('o carimbo entra grande e assenta; com movimento reduzido, só esmaece (nenhuma transformação)', () => {
     const full = stampKeyframes(false);
     expect(full[0]).toMatchObject({ opacity: 0, transform: 'scale(3)' });

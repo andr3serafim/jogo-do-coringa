@@ -11,7 +11,7 @@ import { SCENE_MOMENTS, TITLE_MS } from '../../model/scene-moments.ts';
 import { RARE_SCENE_MS, type SceneKind } from '../../model/timeline.ts';
 import type { SceneBox } from '../anim/scene-box.ts';
 
-export type FramedScene = 'ABSOLUTE_ATTACK' | 'ABSOLUTE_DEFENSE' | 'EXODIA';
+export type FramedScene = 'ABSOLUTE_ATTACK' | 'ABSOLUTE_DEFENSE';
 
 /** O quadro do protótipo, em unidades. */
 export const STAGE_W = 1000;
@@ -36,7 +36,7 @@ export function stampKeyframes(reduced: boolean): Keyframe[] {
   ];
 }
 
-/** O tamanho e o contorno do carimbo das cenas; o da Exódia é maior, com filete de ouro (§7). */
+/** O tamanho e o contorno do carimbo das cenas (§7). */
 export const STAMP_SIZE = 'border-tinta px-4 text-3xl pc:px-6 pc:text-6xl';
 
 /**
@@ -59,15 +59,6 @@ const LOOK: Record<FramedScene, { clip: string; glow: string; warm: string; from
     from: 'translateY(40px)',
     outAt: SCENE_MOMENTS.ABSOLUTE_DEFENSE.insigniaAt,
     stamp: `${STAMP_SIZE} rotate-2 bg-papel text-tinta outline-4 -outline-offset-[11px] outline-ouro`,
-  },
-  EXODIA: {
-    clip: 'polygon(0 3%, 100% 0, 100% 97%, 0 100%)',
-    glow: '50% 62%',
-    warm: 'var(--color-vermelho) 16%',
-    from: 'translateY(50px)',
-    outAt: SCENE_MOMENTS.EXODIA.bandOut,
-    stamp:
-      'border-ouro px-6 text-4xl -rotate-2 bg-tinta text-ouro [text-shadow:4px_4px_0_var(--color-vermelho)] pc:px-9 pc:text-7xl',
   },
 };
 

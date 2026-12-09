@@ -1,4 +1,4 @@
-// As auras de energia do Ataque Absoluto e da Exódia (sub-projeto 6 §7.1, §7.3) e os raios pequenos em volta delas. A aura
+// As auras de energia do Ataque Absoluto (sub-projeto 6 §7.1) e os raios pequenos em volta delas. A aura
 // "ferve" trocando o `d` de 3 caminhos entre 4 formas calculadas uma vez (§11: nada de calcular forma a cada quadro). As formas
 // saem da mesma conta do protótipo aprovado, com as mesmas sementes: pontas viradas para cima, maiores no alto, quase nada embaixo.
 // Mora fora de `ui/scenes/` desde o bloco C dos pontos do playtest: a mesa (no JavaScript inicial) também ferve auras (a da iniciativa, a dos
@@ -50,17 +50,6 @@ export const ATTACK_AURA: AuraSpec = {
   ],
   layerStep: 47,
   frameStep: 13,
-};
-
-/** A da Exódia (§7.3), maior e com mais pontas: vermelho com contorno de tinta, ouro, branco-quente. Semente-base 401. */
-export const EXODIA_AURA: AuraSpec = {
-  layers: [
-    { rx: 104, ry: 112, n: 22, maxL: 110 },
-    { rx: 88, ry: 96, n: 18, maxL: 76 },
-    { rx: 70, ry: 80, n: 14, maxL: 46 },
-  ],
-  layerStep: 53,
-  frameStep: 17,
 };
 
 /** Quanto tempo cada forma fica antes da próxima (a aura "ferve"). */

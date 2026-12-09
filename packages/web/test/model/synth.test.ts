@@ -260,14 +260,14 @@ describe('os sons das cenas absolutas seguem o pico de cada uma (sub-projeto 6 �
     expect(times).toContain(m.lockAt / 1000);
   });
 
-  it('a Exódia: um baque em cada K, o ronco até a coroa, o tinido e o estrondo dela, e o acorde que desce com a vida', () => {
+  it('o Juízo Final: um baque em cada K, o portal, o ronco, o rugido, o sopro, o estrondo na inversão e o acorde que desce com a vida', () => {
     const { play } = setup();
     const times = startsAt(play('exodia'));
     const m = SCENE_MOMENTS.EXODIA;
-    expect(times).toContain(m.barsIn / 1000);
     for (const ms of m.kingsAt) expect(times).toContain(ms / 1000);
-    expect(times).toContain(m.crownAt / 1000);
-    expect(times).toContain(m.drainAt / 1000);
+    for (const ms of [m.portalAt, m.emergeAt, m.roarAt, m.breathAt, m.hitAt, m.drainAt]) expect(times).toContain(ms / 1000);
+    // Nada soa depois da cena.
+    expect(Math.max(...times)).toBeLessThan(5.8);
   });
 
   it('a Devastação: o ronco que cresce desde o começo, o estalo da fenda, o estrondo do chão e o entulho logo depois', () => {
