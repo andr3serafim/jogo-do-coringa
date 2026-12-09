@@ -10,3 +10,6 @@ packages/sim/sessions/
 playwright-report/
 test-results/
 .superpowers/
+
+# As exportações grandes da arte (o PNG 3× e as folhas de contato): saem de `node art/gerador/render.ts` a qualquer hora.
+packages/web/art/_render/

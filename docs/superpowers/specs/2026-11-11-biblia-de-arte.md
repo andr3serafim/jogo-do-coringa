@@ -13,10 +13,11 @@
 - Os 23 SVG e os 24 WebP são arquivos comuns, em formatos abertos, **no repositório do autor**. Abrem em qualquer editor de vetor
   (Inkscape, Illustrator, Figma, Affinity) e em qualquer navegador. Nada neles depende de uma conta, de um serviço ou de um programa
   específico.
-- Os SVG foram desenhados por código numa conversa com o Claude. O programa que os gerou **não** está no repositório e não é preciso:
-  o SVG é a origem.
-- Os arquivos gravados por aquela conversa levam uma credencial de conteúdo (C2PA) embutida, dizendo que o Claude forneceu o arquivo.
-  É metadado: não muda o desenho, e some quando a arte for reexportada por outra ferramenta.
+- Os SVG são desenhados por código: o gerador está em `packages/web/art/gerador/` (uma carta por arquivo, `gerar.ts` grava os SVG e
+  `render.ts` exporta os WebP, o PNG 3× e as folhas de contato). O SVG continua sendo a origem: abre e se edita sem o gerador.
+- Cada carta tem ao lado um `.md` com a cena, as camadas e o pedido pronto para uma versão pintada.
+- Os arquivos gravados em 2026-11-11 levavam uma credencial de conteúdo (C2PA) embutida. A arte de 2026-12-09, saída do gerador, não
+  leva: a procedência fica em `packages/web/art/PROCEDENCIA.md`.
 
 ## 2. O contrato de uma carta (vale para qualquer arte nova)
 
@@ -27,8 +28,10 @@ Quem refizer uma carta entrega um arquivo que obedece a isto, e o jogo o aceita 
 2. **O mesmo nome de arquivo** da carta que substitui (a tabela da §4).
 3. **Nada escrito na imagem:** nem número, nem letra, nem naipe, nem assinatura, nem marca d'água. O valor e o naipe são postos pelo
    jogo, por cima.
-4. **Dois cantos calmos e escuros:** o de cima à esquerda e o de baixo à direita, cada um com cerca de 40% da largura e 35% da altura.
-   É ali que ficam o número e o naipe, numa cor clara de metal. Detalhe claro nesses cantos apaga o número.
+4. **Três zonas calmas e escuras** (desde 2026-12-09, `2026-12-09-arte-cartas-direcao.md` §2): o valor em cima à esquerda (x 0–45%,
+   y 0–30%; no 10, x 0–65%), o naipe da mão em cima à direita (x 68–100%, y 0–28%) e o naipe do campo embaixo à direita (x 58–100%,
+   y 70–100%). Ali ficam o número e o naipe, numa cor clara de metal: detalhe claro nessas zonas apaga o número. O Coringa não tem
+   valor nem naipe, só o ornamento no topo da moldura.
 5. **Uma figura só, no centro, reconhecida de relance.** A carta aparece com 44 a 56 px de largura na mesa: reduzir a imagem a 44 px e
    conferir se ainda se sabe o que é. Silhueta forte vale mais que detalhe.
 6. **Uma criatura por valor:** os quatro naipes do 7 usam a mesma imagem.
@@ -53,7 +56,10 @@ Quem refizer uma carta entrega um arquivo que obedece a isto, e o jogo o aceita 
   provisório alcança, e criaturas **intuitivas**: nada de ser inventado ("muito fantasioso e esquisito até de imaginar" foi o motivo de
   uma carta reprovada).
 - **Bestiário:** sombrio, noturno, luz de lua, de fogo e de relâmpago.
-- **Celestial:** claro, azul, lilás e ouro, luz de aurora e de sol.
+- **Celestial:** a luz do céu, com a luz contida (pedido do autor em 2026-12-09: brilho branco em excesso cansa). Cada carta pinta o
+  próprio céu numa família de cor (cobalto, coral, esmeralda, magenta, safira, ametista, cobre, marinho, ouro) e tem uma fonte de luz
+  forte atrás da figura. Só o 10, o Arcanjo, acende de verdade. A Borboleta (2) é a referência de qualidade: figura icônica, de frente
+  ou de perfil limpo, detalhe em camadas.
 - **Raça Egípcia:** não são personagens, são **artefatos lendários** sobre um pedestal, numa tumba de lápis-lazúli e ouro, com
   hieróglifos apagados ao fundo. As cinco cartas dividem fundo e moldura, para a raça ser reconhecida como conjunto.
 - **A regra dos papéis, para qualquer raça futura:** J é a arma, Q é a proteção, K é a insígnia de realeza, A é o objeto da trapaça, e
@@ -63,46 +69,47 @@ Quem refizer uma carta entrega um arquivo que obedece a isto, e o jogo o aceita 
 
 ## 4. As cartas
 
-A composição descrita é a da arte provisória, que o autor aprovou; a arte nova pode melhorá-la, mantendo a criatura e a leitura.
+A composição descrita é a da arte de 2026-12-09 (`2026-12-09-arte-cartas-direcao.md`). O `.md` de cada carta, ao lado do SVG, tem a
+cena inteira, as camadas e o pedido em inglês.
 
-### Bestiário (`bestiario/`)
-
-| Arquivo | Carta | Faixa | Metal | A cena |
-|---|---|---|---|---|
-| `02-morcego` | 2 | 1 | `#d9cdb8` | Morcego de frente, asas abertas, contra a lua cheia, na boca de uma caverna com estalactites; violeta do crepúsculo |
-| `03-aranha` | 3 | 1 | `#cfdad6` | Viúva-negra vista de cima, numa teia com orvalho; a ampulheta vermelha; preto e verde-azulado |
-| `04-lobo` | 4 | 2 | `#d6e2f2` | Lobo cinzento de frente, cabeça e ombros, olhos âmbar; pinheiros e neve caindo; azul frio |
-| `05-urso` | 5 | 2 | `#ead9a8` | Urso pardo de pé, rugindo, braços erguidos; floresta com feixes de luz; ocre e marrom |
-| `06-grifo` | 6 | 3 | `#ffe9b8` | Grifo de perfil, sentado num penhasco, asas erguidas; nascer do sol sobre montanhas |
-| `07-fenix` | 7 | 3 | `#ffe2b0` | Fênix subindo, asas para o alto, cauda em leque, brasas; carmim e preto com fogo dourado |
-| `08-hidra` | 8 | 4 | `#f0e0a0` | Hidra de cinco cabeças saindo de um pântano, brilho verde tóxico, árvores mortas |
-| `09-kraken` | 9 | 4 | `#f0d995` | Kraken saindo do mar em tempestade ao entardecer, tentáculos em volta de um veleiro pequeno |
-| `10-dragao` | 10 | 5 | `#ffd75a` | Dragão dourado de frente, asas abertas, pousado num pico acima das nuvens, um halo de luz; azul da meia-noite |
-
-### Celestial (`celestial/`)
+### Bestiário (`bestiario/`), "Noite selvagem"
 
 | Arquivo | Carta | Faixa | Metal | A cena |
 |---|---|---|---|---|
-| `02-borboleta` | 2 | 1 | `#d6e6ff` | Borboleta azul luminosa vista de cima, sobre um campo de flores ao anoitecer |
-| `03-beija-flor` | 3 | 1 | `#d9f2e6` | Beija-flor de perfil, parado no ar diante de uma flor rosa; corpo esmeralda, garganta rubi |
-| `04-cervo-branco` | 4 | 2 | `#f0e6b8` | Cervo branco de frente, galhada dourada que brilha; clareira com feixes de luz e vaga-lumes |
-| `05-unicornio` | 5 | 2 | `#f2e0ff` | Unicórnio branco, cabeça e pescoço de perfil, chifre dourado em espiral, crina em tons pastel; céu lilás |
-| `06-pegaso` | 6 | 3 | `#f2f6ff` | Cavalo alado branco voando, de lado, subindo; sol e nuvens. **Fundo claro: cuidar dos dois cantos** |
-| `07-leao-alado` | 7 | 3 | `#ffe9a8` | Leão alado de frente, juba dourada, asas brancas e douradas abertas; céu azul-real com estrelas |
-| `08-aguia-gigante` | 8 | 4 | `#ffe9b8` | Águia colossal planando para quem olha; montanhas e um castelo minúsculos embaixo; o sol atrás |
-| `09-baleia-celeste` | 9 | 4 | `#dfe9ff` | Baleia nadando no céu noturno entre nuvens, uma constelação no dorso, um barquinho embaixo, lua crescente |
-| `10-arcanjo` | 10 | 5 | `#ffe27a` | Arcanjo de frente, grandes asas brancas e douradas, auréola, armadura dourada, espada com a ponta para baixo. **Fundo claro: cuidar dos dois cantos** |
+| `02-morcego` | 2 | 1 | `#d9cdb8` | Morcego de frente, asas abertas, contra a lua, na boca de uma caverna |
+| `03-aranha` | 3 | 1 | `#cfdad6` | Viúva-negra de cabeça para baixo no meio da teia, ampulheta vermelha, luar nos fios e no orvalho |
+| `04-lobo` | 4 | 2 | `#d6e2f2` | Lobo cinzento de corpo inteiro numa rocha nevada, de perfil, uivando para a lua; serra e pinheiros |
+| `05-urso` | 5 | 2 | `#ead9a8` | O Berserk: urso-pardo de frente no rio, braços abertos com as garras, rugindo, olhos em brasa; tocha na margem e luar de recorte |
+| `06-grifo` | 6 | 3 | `#ffe9b8` | Grifo de perfil na beira de um penhasco na tempestade, asas erguidas, pontas das penas em ouro |
+| `07-fenix` | 7 | 3 | `#ffe2b0` | Fênix subindo de uma pira, de frente, asas arqueadas, penas em línguas de fogo, coluna de chamas |
+| `08-hidra` | 8 | 4 | `#f0e0a0` | Hidra de cinco cabeças em cinco poses num pântano bioluminescente; lanterna e escudo partido |
+| `09-kraken` | 9 | 4 | `#f0d995` | Kraken atrás de um galeão adernado na tempestade, olho gigante, quatro tentáculos, raio |
+| `10-dragao` | 10 | 5 | `#e8e2ff` | Lusacan, o dragão ancestral da noite (o do Juízo Final): de frente, asas abertas diante da lua cheia, em ruínas góticas; runas violeta |
 
-### Raça Egípcia (`egipcio/`), metal `#ffd98a` nas cinco
+### Celestial (`celestial/`), "Céu da aurora"
+
+| Arquivo | Carta | Faixa | Metal | A cena |
+|---|---|---|---|---|
+| `02-borboleta` | 2 | 1 | `#d6e6ff` | Morfo azul de frente, asas abertas de ponta a ponta, sobre um lírio aceso num lago à noite |
+| `03-beija-flor` | 3 | 1 | `#d9f2e6` | Beija-flor de perfil, asas em V, bico numa flor-trombeta acesa; garganta rubi; o sol nasce atrás |
+| `04-cervo-branco` | 4 | 2 | `#f0e6b8` | Cervo branco de frente, cabeça e peito; a galhada de luz aberta como asas; sol na névoa da floresta |
+| `05-unicornio` | 5 | 2 | `#f2e0ff` | Unicórnio de perfil, cabeça e pescoço, chifre aceso, crina em fitas sob a aurora boreal |
+| `06-pegaso` | 6 | 3 | `#f2f6ff` | Pégaso de corpo inteiro saltando de perfil, asas em V; o sol nasce atrás do mar de nuvens, céu safira |
+| `07-leao-alado` | 7 | 3 | `#ffe9a8` | Leão alado de corpo inteiro, sentado de perfil num rochedo, asa erguida, diante da lua cheia |
+| `08-aguia-gigante` | 8 | 4 | `#ffe9b8` | Águia gigante de perfil, cabeça e pescoço em escamas de cobre e bronze, encarando o sol do poente |
+| `09-baleia-celeste` | 9 | 4 | `#dfe9ff` | Jubarte nadando pelo céu da noite, estrelas no dorso; Via Láctea atrás, lua à esquerda, mar embaixo |
+| `10-arcanjo` | 10 | 5 | `#ffe27a` | Arcanjo de figura inteira diante de um rasgo de luz nas nuvens, armadura de bronze e ouro, capa azul, espada acesa de ponta para baixo |
+
+### Raça Egípcia (`egipcio/`), "Tesouro da tumba", metal `#ffd98a` nas cinco
 
 | Arquivo | Carta | Papel | O artefato |
 |---|---|---|---|
-| `k-mascara` | K | Guarda | Máscara do Faraó: ouro, o nemes listrado de azul, a naja na testa, a barba trançada |
-| `j-khopesh` | J | Bônus de ataque | Khopesh de Rá: a espada-foice em ouro, com um filete turquesa, inclinada |
-| `q-escudo` | Q | Bônus de defesa | Escudo de Hórus: topo em arco, campo de lápis-lazúli, o olho de Hórus em ouro |
-| `a-adaga` | A | Armadilha ou Roubo | Adaga de Set: lâmina de obsidiana com brilho vermelho, guarda de duas najas, rubi no pomo |
-| `coringa-anubis` | Selvagem | o Coringa | Anúbis de perfil: chacal negro, nemes dourado e azul, colar largo |
-| `retrato-anubis` | (placar) | o retrato | Recorte quadrado (256 × 256) da cabeça do Anúbis |
+| `k-mascara` | K | Guarda | Máscara do Faraó de frente no pedestal: toucado de ouro e lápis, naja e abutre, barba trançada; mesa de oferendas e incensário |
+| `j-khopesh` | J | Bônus de ataque | Khopesh de Rá inclinada num suporte de ébano, hieróglifos na lâmina, fio aceso; o disco solar de Rá atrás |
+| `q-escudo` | Q | Bônus de defesa | Escudo de Hórus encostado num sarcófago: o udjat fiel em ouro e faiança, o falcão de asas abertas gravado |
+| `a-adaga` | A | Armadilha ou Roubo | Adaga de Set flutuando de ponta para baixo sobre um poço de luz vermelha; lâmina de obsidiana, duas serpentes na guarda |
+| `coringa-anubis` | Selvagem | o Coringa | Ídolo de Anúbis: busto de basalto e ouro, cabeça de chacal de perfil, olho de ouro aceso; vasos canópicos aos lados |
+| `retrato-anubis` | (placar) | o retrato | Recorte quadrado (256 × 256) da cabeça do Ídolo, gravado pelo `render.ts` |
 
 ## 5. O caminho com uma ferramenta de IA de desenho
 
@@ -125,7 +132,7 @@ O molde:
 ```
 [SUBJECT, POSE AND SETTING], [PALETTE], fantasy trading card illustration, painterly, highly detailed, realistic anatomy,
 dramatic rim lighting, volumetric light, single centered subject with a strong clear silhouette, vertical 5:7 composition,
-dark empty top-left and bottom-right corners, no text, no numbers, no symbols, no border, no watermark
+dark empty top-left, top-right and bottom-right corners, no text, no numbers, no symbols, no border, no watermark
 ```
 
 O que evitar (para as ferramentas que têm esse campo):
@@ -135,34 +142,9 @@ text, letters, numbers, playing card suit symbols, logo, watermark, signature, f
 extra limbs, deformed anatomy, blurry, low detail, photo collage, cartoon, chibi
 ```
 
-O trecho `[SUBJECT, POSE AND SETTING], [PALETTE]` de cada carta:
-
-- **Bestiário.** Somar ao molde: `dark fantasy, moody night atmosphere`.
-  - 2: `a bat flying toward the viewer with wings fully spread, in front of a large full moon, framed by a cave mouth with stalactites, dusk violet and grey`
-  - 3: `a black widow spider seen from above on a dew-covered web, red hourglass mark on its abdomen, deep teal and black`
-  - 4: `a grey wolf, head and shoulders, facing the viewer, glowing amber eyes, snowy pine forest at night with falling snow, cold blue and silver`
-  - 5: `a brown bear standing upright and roaring, paws raised, in an autumn forest with shafts of golden light, ochre and brown`
-  - 6: `a griffin in profile sitting on a cliff edge with wings raised, sunrise over distant mountains, deep blue and orange`
-  - 7: `a phoenix rising with wings raised and a long fanned tail of fire, embers in the air, crimson and black with golden flames`
-  - 8: `a five-headed hydra rising from a misty swamp, toxic green glow, dead trees, olive and sickly green`
-  - 9: `a colossal kraken emerging from a stormy sea at dusk, tentacles wrapped around a small sailing ship, crimson creature, teal sea, orange horizon`
-  - 10: `an ancient golden dragon facing the viewer with wings spread, perched on a mountain peak above the clouds, a halo of light behind its head, midnight blue starry sky and gold`
-- **Celestial.** Somar ao molde: `celestial fantasy, luminous, serene and majestic`.
-  - 2: `a luminous blue butterfly seen from above with wings open, over a twilight meadow of small flowers, soft bokeh, blue and violet`
-  - 3: `a hummingbird in profile hovering at a pink flower, emerald body and ruby throat, dawn garden, teal and warm gold`
-  - 4: `a white stag, head and chest, facing the viewer, glowing golden antlers, a forest glade with god rays and fireflies, green and gold`
-  - 5: `a white unicorn, head and neck in profile, golden spiral horn, flowing pastel mane, lilac twilight sky with stars`
-  - 6: `a white winged horse in flight seen from the side, ascending, the sun and clouds behind, sky blue and gold`
-  - 7: `a winged lion facing the viewer, golden mane, white and gold wings spread, royal blue starry sky, a ring of light behind`
-  - 8: `a colossal eagle soaring toward the viewer with wings spread wide, tiny mountains and a tiny castle far below, the sun behind it, blue and warm gold`
-  - 9: `a whale swimming through the night sky among clouds, a glowing constellation on its back, a tiny sailing ship below, crescent moon, deep blue and silver`
-  - 10: `an archangel facing the viewer, large white and gold wings, a halo, golden armor, holding a sword point-down, a burst of heavenly light, clouds below, gold, white and deep blue`
-- **Raça Egípcia.** Somar ao molde: `ancient Egyptian legendary artifact floating above a stone pedestal inside a lapis lazuli and gold tomb, faint hieroglyphs on the walls, a beam of light from above` (e tirar `realistic anatomy`).
-  - K: `a golden pharaoh funerary mask with a blue-striped nemes headdress, a cobra on the brow and a braided beard`
-  - J: `a golden khopesh sickle-sword with turquoise inlay, tilted, glowing`
-  - Q: `an arch-topped shield with a lapis lazuli field and a golden Eye of Horus`
-  - A: `an obsidian dagger with a red glow, a golden guard shaped as two cobra heads and a ruby pommel`
-  - Selvagem: `the head of Anubis in profile, a black jackal with a gold and blue nemes headdress and a broad jeweled collar` (trocar `artifact floating above a stone pedestal` por `portrait`)
+O pedido completo de cada carta (sujeito, pose, cena, paleta e o que evitar) está no `.md` ao lado do SVG:
+`packages/web/art/<deck>/<arquivo>.md`. Os da Raça Egípcia trocam `realistic anatomy` por `polished metal reflections`; o do Coringa
+pede o topo do meio livre (o escaravelho da moldura) em vez dos três cantos.
 
 ## 6. O que decidir antes de publicar
 
