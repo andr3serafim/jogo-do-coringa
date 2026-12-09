@@ -6,7 +6,7 @@
 
 **Arquitetura:**
 - Uma cena Three.js com sombreado toon mora em `packages/web/art/juizo-final/`. É uma função pura do tempo.
-- Um roteiro em Node (Vite + Chromium do Playwright) fotografa a cena quadro a quadro, passa os quadros por um portão de fotossensibilidade e monta com o `ffmpeg` os MP4 e os WebP.
+- Um roteiro em Node (Vite + Chromium do Playwright) fotografa a cena quadro a quadro, monta com o `ffmpeg` os MP4 e os WebP e passa os quadros **do MP4 já codificado** por um portão de fotossensibilidade antes de pô-los no lugar.
 - O jogo só toca o vídeo, no relógio da cena:
   - a tela preta é um estágio "cheio" da cortina, governado pela `FlashLock`;
   - a inversão de tela que o jogo já faz vira o quadro de impacto.
@@ -244,8 +244,10 @@ export function checkFlashes(input: GateInput): GateReport;
 - Modificar: `.gitignore` da raiz, com `packages/web/art/juizo-final/saida/`.
 - Criar, em `packages/web/art/juizo-final/`:
   - `index.html`: um `<canvas>` e `<script type="module" src="./main.ts">`;
-  - `main.ts`, `scene.ts`, `luma.ts`, `random.ts` e `toon.ts`.
+  - `main.ts`, `scene.ts`, `random.ts` e `toon.ts` (rodam no navegador);
+  - `luma.ts` (puro, roda no Node: mede os quadros extraídos do MP4).
 - Criar: `packages/web/scripts/render-juizo-final.ts`.
+- Teste: `packages/web/test/model/flash-luma.test.ts`.
 
 **Interfaces:**
 - Consome: da Tarefa 2, `FINAL_JUDGMENT`, `FINAL_JUDGMENT_FPS`, `FINAL_JUDGMENT_FRAMES`, `FINAL_JUDGMENT_POSTER_FRAME`, `CUTS`, `Cut`, `checkFlashes` e `FrameLuma`; de `timeline.ts`, `SCENE_INVERT_HOLD_MS`.
@@ -261,18 +263,19 @@ export function withOutline(mesh: THREE.Mesh, width: number): THREE.Group; // ca
 // art/juizo-final/scene.ts — `ms` desde o começo do VÍDEO (ms de cena − FINAL_JUDGMENT.videoAt)
 export interface CinematicScene { scene: THREE.Scene; camera: THREE.PerspectiveCamera; update(ms: number): void }
 export function buildScene(cut: Cut): CinematicScene;
-// art/juizo-final/luma.ts
-export function measure(canvas: HTMLCanvasElement): { plain: FrameLuma; inverted: FrameLuma }; // 48×48, sRGB → linear
+// art/juizo-final/luma.ts — puro; `rgb` é um quadro 48×48 rgb24 (3 bytes por pixel), sRGB → linear
+export const LUMA_SIZE = 48;
+export function frameLuma(rgb: Uint8Array): { plain: FrameLuma; inverted: FrameLuma };
 // art/juizo-final/main.ts
 declare global { interface Window { cinematica: CinematicaApi } }
-export interface CinematicaApi { frames: number; fps: number; render(frame: number): { plain: FrameLuma; inverted: FrameLuma }; png(): string }
+export interface CinematicaApi { frames: number; fps: number; render(frame: number): void; png(): string }
 ```
 
 **`main.ts`:**
 - Lê `?corte=16x9|9x16`.
 - Importa `@fontsource/alfa-slab-one` e **só expõe `window.cinematica` depois de `await document.fonts.load('26px "Alfa Slab One"')` e `document.fonts.ready`.** Sem isso, os primeiros quadros sairiam com a fonte reserva, e duas renderizações seguidas não dariam o mesmo resultado.
 - Cria `new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })` no tamanho de `CUTS[corte]`, com `ACESFilmicToneMapping`, e o `EffectComposer` com `RenderPass`, `UnrealBloomPass` e `OutputPass`.
-- `render(i)` faz `update(i * 1000 / fps)`, depois `composer.render()`, depois `measure`. `png()` devolve `canvas.toDataURL('image/png')`.
+- `render(i)` faz `update(i * 1000 / fps)` e depois `composer.render()`. `png()` devolve `canvas.toDataURL('image/png')`.
 - Com `?previa`, há uma barra de 0 a `frames - 1` e um botão de tocar a 24 quadros por segundo.
 
 **`scene.ts` (esqueleto):**
@@ -286,16 +289,18 @@ export interface CinematicaApi { frames: number; fps: number; render(frame: numb
 - Sobe o Vite pela API `createServer`, com `root` em `packages/web`. Abre o `chromium` do `@playwright/test` e, para cada corte, vai a `/art/juizo-final/index.html?corte=…` e espera `window.cinematica`.
 - **Com `--quadro <n>`:** grava `art/juizo-final/saida/quadro-<n>-<corte>.png` e para.
 - **Sem `--quadro`:**
-  1. Grava os quadros de 0 a `FRAMES - 1` em `saida/<corte>/NNNN.png` e junta as luminâncias.
-  2. Chama `checkFlashes` com `inversion: { atMs: hitAt - videoAt, holdMs: SCENE_INVERT_HOLD_MS }` e `outsideSwitchesMs: [-videoAt, videoEnd - videoAt, 5_800 - videoAt]`.
-  3. Grava o relatório dos dois cortes em `art/juizo-final/relatorio-flash.md`.
-  4. Se o portão reprova, sai com código 1, sem gerar vídeo.
-  5. Se passa, roda `ffmpeg -y -framerate 24 -i saida/<corte>/%04d.png -c:v libx264 -preset veryslow -tune animation -crf <CRF> -pix_fmt yuv420p -movflags +faststart -an src/assets/juizo-final/juizo-final-<corte>.mp4`.
-  6. Gera o quadro parado com `ffmpeg -y -i saida/<corte>/<POSTER>.png -c:v libwebp -quality 80 src/assets/juizo-final/juizo-final-<corte>.webp`.
-  7. Imprime os tamanhos e sai com código 1 se algum passar do teto. O `CRF` começa em 26 e muda com `--crf`.
+  1. Grava os quadros de 0 a `FRAMES - 1` em `saida/<corte>/NNNN.png`.
+  2. Codifica num arquivo provisório: `ffmpeg -y -framerate 24 -i saida/<corte>/%04d.png -c:v libx264 -preset veryslow -tune animation -crf <CRF> -pix_fmt yuv420p -movflags +faststart -an saida/<corte>.mp4`.
+  3. **Mede o que vai ser entregue:** `ffmpeg -i saida/<corte>.mp4 -vf scale=48:48,format=rgb24 -f rawvideo -` em `pipe`. Fatia a saída em quadros de `48 × 48 × 3` bytes e passa cada um por `frameLuma`. O número de quadros tem que ser `FRAMES`; senão, erro.
+  4. Chama `checkFlashes` com `inversion: { atMs: hitAt - videoAt, holdMs: SCENE_INVERT_HOLD_MS }` e `outsideSwitchesMs: [-videoAt, videoEnd - videoAt, 5_800 - videoAt]`.
+  5. Grava o relatório dos dois cortes em `art/juizo-final/relatorio-flash.md`.
+  6. Se o portão reprova, sai com código 1, e nada vai para `src/assets`.
+  7. Se passa, move `saida/<corte>.mp4` para `src/assets/juizo-final/juizo-final-<corte>.mp4` e gera o quadro parado com `ffmpeg -y -i saida/<corte>/<POSTER>.png -c:v libwebp -quality 80 src/assets/juizo-final/juizo-final-<corte>.webp`.
+  8. Imprime os tamanhos e sai com código 1 se algum passar do teto. O `CRF` começa em 26 e muda com `--crf`.
 
 - [ ] **Passo 1:** Instale as dependências e acrescente o script e o `.gitignore`.
-- [ ] **Passo 2:** Implemente `random.ts`, `toon.ts`, `luma.ts`, `scene.ts` (esqueleto), `main.ts` e `index.html`.
+- [ ] **Passo 2:** Escreva `flash-luma.test.ts` antes de `luma.ts`: um quadro todo branco dá `plain.whole` ≈ 1 e `inverted.whole` ≈ 0; um todo preto, o contrário; um quadro com só o canto de cima à esquerda branco acende só a primeira célula. Rode e veja FALHAR; implemente `luma.ts`; rode e veja PASSAR.
+- [ ] **Passo 2b:** Implemente `random.ts`, `toon.ts`, `scene.ts` (esqueleto), `main.ts` e `index.html`.
 - [ ] **Passo 3:** Implemente `scripts/render-juizo-final.ts`.
 - [ ] **Passo 4:** Rode `pnpm --filter @coringa/web cinematica -- --quadro 20` duas vezes. Esperado:
   - os dois PNG, com céu, lua e K;
