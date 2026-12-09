@@ -128,7 +128,7 @@ Correção registrada: no brainstorming se disse "5,8 s de vídeo". Como a tela 
 | 2 K | 65 a 82% | quase todos: 96/97, 85/87, 216/216 |
 | 3 K | 22 a 43% | 87 a 94% |
 
-A afirmação anterior, "a maioria das partidas nunca baixa o vídeo", estava errada: 2 K é o que a cura passiva pede, e é comum. O limite fica numa constante só (`FINAL_JUDGMENT_PREFETCH_GUARD`), e a escolha entre 2 e 3 é do autor.
+A afirmação anterior, "a maioria das partidas nunca baixa o vídeo", estava errada: 2 K é o que a cura passiva pede, e é comum. O limite fica numa constante só (`FINAL_JUDGMENT_PREFETCH_GUARD`). **Decisão do autor em 2026-12-09: 2 K**, para o golpe mais forte do jogo não cair no quadro parado.
 
 Baixa-se só o corte da orientação atual; o outro, só se a orientação mudar. Se na hora o corte certo não chegou e o outro sim, toca o outro, recortado. Se nenhum chegou, vale a reserva abaixo. A alternativa mais simples é baixar sempre ao montar a mesa: até 1,2 MB por partida, quase sempre para nada.
 - **O relógio é o da cena, não o do vídeo.** A inversão e o carimbo seguem a linha do tempo, a partir do começo da batida. Num celular lento, o primeiro quadro do vídeo pode chegar 150 a 300 ms atrasado, e a inversão cairia antes de a chama chegar. Por isso o vídeo segue a cena:

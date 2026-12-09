@@ -13,7 +13,7 @@
 
 **Tecnologia:** Three.js (`three` e `@types/three`, só em `devDependencies`), `EffectComposer`, `RenderPass`, `UnrealBloomPass` e `OutputPass` (de `three/addons/postprocessing/…`), `MeshToonMaterial` com `gradientMap` em `NearestFilter`, Playwright (já instalado), `ffmpeg` local, React 19 e Vitest.
 
-**Spec:** `docs/superpowers/specs/2026-12-09-juizo-final-lusacan-design.md`. Foi aprovada pelo autor em 2026-12-09, com todas as propostas. O limite da pré-carga (2 ou 3 K) é decisão pendente dele: até lá, vale 2. Quem executa lê a spec e este plano.
+**Spec:** `docs/superpowers/specs/2026-12-09-juizo-final-lusacan-design.md`. Foi aprovada pelo autor em 2026-12-09, com todas as propostas. O limite da pré-carga é 2 K, decidido pelo autor em 2026-12-09. Quem executa lê a spec e este plano.
 
 ## Restrições globais
 
@@ -100,7 +100,7 @@
 export const FINAL_JUDGMENT_FPS = 24;
 export const FINAL_JUDGMENT_FRAMES = 110;
 export const FINAL_JUDGMENT_VIDEO_MS: number; // Math.round(110 * 1000 / 24) = 4_583
-/** Uma Guarda com tantos K pede o vídeo (spec §6.2; decisão do autor entre 2 e 3). */
+/** Uma Guarda com tantos K pede o vídeo (spec §6.2; 2 K, decisão do autor em 2026-12-09). */
 export const FINAL_JUDGMENT_PREFETCH_GUARD = 2;
 export interface FinalJudgmentMoments {
   videoAt: number;   // o vídeo começa (a cortina cheia já subiu)
