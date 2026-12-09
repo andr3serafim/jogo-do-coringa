@@ -7,12 +7,12 @@ repetir a última (`src/sound/bank.ts`). Entram por `import.meta.glob` no chunk 
 ## Origem e licença
 
 Todas vêm de pacotes de **Kenney Vleugels (kenney.nl)**, em **CC0 1.0** (domínio público,
-https://creativecommons.org/publicdomain/zero/1.0/): uso comercial livre, sem atribuição obrigatória. Os pacotes: Casino Audio 1.1,
-Impact Sounds, RPG Audio e Interface Sounds. Os zips originais não entram no repositório.
+https://creativecommons.org/publicdomain/zero/1.0/): uso comercial livre, sem atribuição obrigatória. Os pacotes usados: Casino Audio 1.1,
+Impact Sounds e RPG Audio. Os zips originais não entram no repositório.
 
 ## Conversão
 
-`node scripts/sons/converter-amostras.mjs <pasta com os zips extraídos> src/sound/samples` (pede o `ffmpeg`): recorta do ataque (5% do
+Em `packages/web`: `node scripts/sons/converter-amostras.ts <pasta com os zips extraídos> src/sound/samples` (pede o `ffmpeg`): recorta do ataque (5% do
 pico, menos 5 ms), corta no comprimento, aplica fade de entrada de 3 ms e de saída, normaliza o pico a −1 dBFS e grava WAV 16 bits mono
 44,1 kHz. A tabela de escolha fica no próprio script. Escolhemos amostras com o pico logo no começo para tudo o que bate (assentar,
 golpes, quebra, clique): o impacto cai no quadro da animação.

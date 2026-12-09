@@ -22,15 +22,47 @@ function fillChannel(samples: Float32Array, sampleRate: number): void {
   }
 }
 
-/** A sala sobre `ctx`, ligada a `out`: quem quiser reverberação liga um envio em `input`. */
-export function createSpace(ctx: BaseAudioContext, out: AudioNode): { input: AudioNode } {
+export interface Space {
+  /** Onde os envios das pistas se ligam: a sala de agora (muda depois de `silence`). */
+  readonly input: AudioNode;
+  /**
+   * Cala a cauda em `fadeSeconds` (o pulo de uma cena). Fechar e reabrir o mesmo retorno traria a cauda de volta, porque a reverberação
+   * guarda o que ouviu: a sala velha some e se solta, e as pistas seguintes ganham uma sala nova, com a mesma resposta.
+   */
+  silence(fadeSeconds: number): void;
+}
+
+/** A sala sobre `ctx`, ligada a `out` por um retorno próprio: quem quiser reverberação liga um envio em `input`. */
+export function createSpace(ctx: BaseAudioContext, out: AudioNode): Space {
   const length = Math.round((TAIL_SECONDS + PRE_DELAY_SECONDS) * ctx.sampleRate);
   const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
   // Os dois canais com ruído diferente: a cauda abre no estéreo.
   fillChannel(impulse.getChannelData(0), ctx.sampleRate);
   fillChannel(impulse.getChannelData(1), ctx.sampleRate);
-  const convolver = ctx.createConvolver();
-  convolver.buffer = impulse;
-  convolver.connect(out);
-  return { input: convolver };
+  const build = () => {
+    const convolver = ctx.createConvolver();
+    convolver.buffer = impulse;
+    const wet = ctx.createGain();
+    wet.gain.value = 1;
+    convolver.connect(wet).connect(out);
+    return { convolver, wet };
+  };
+  let room = build();
+  return {
+    get input() {
+      return room.convolver;
+    },
+    silence: (fadeSeconds) => {
+      const old = room;
+      const now = ctx.currentTime;
+      old.wet.gain.cancelScheduledValues?.(now);
+      old.wet.gain.setValueAtTime(old.wet.gain.value, now);
+      old.wet.gain.linearRampToValueAtTime(0, now + fadeSeconds);
+      room = build();
+      globalThis.setTimeout(() => {
+        old.convolver.disconnect();
+        old.wet.disconnect();
+      }, fadeSeconds * 1000 + 50);
+    },
+  };
 }

@@ -584,10 +584,19 @@ export function createSynth(ctx: AudioContext, options: SynthOptions = {}): Requ
   const drop = (db: number) => fromDb(-random() * db);
   // Cada pista passa por um ganho próprio (e manda à sala por outro), para o corte (`cut`) zerar o que ainda soa sem mexer no volume
   // geral. Os dois ficam na lista até a última voz da pista acabar.
-  const live: Array<{ bus: GainNode; send: GainNode; end: number }> = [];
+  // Quando a pista acaba (ou é cortada), os dois se soltam da cadeia: numa sessão de horas, nada se acumula a cada toque.
+  const live: Array<{ bus: GainNode; send: GainNode | null; end: number }> = [];
   const lastPlayed = new Map<Cue, number>();
+  const release = ({ bus, send }: { bus: GainNode; send: GainNode | null }) => {
+    bus.disconnect();
+    send?.disconnect();
+  };
   const prune = () => {
-    for (let i = live.length - 1; i >= 0; i--) if (live[i]!.end <= ctx.currentTime) live.splice(i, 1);
+    for (let i = live.length - 1; i >= 0; i--) {
+      if (live[i]!.end > ctx.currentTime) continue;
+      release(live[i]!);
+      live.splice(i, 1);
+    }
   };
   return {
     play: (cue) => {
@@ -598,9 +607,13 @@ export function createSynth(ctx: AudioContext, options: SynthOptions = {}): Requ
       const bus = ctx.createGain();
       bus.gain.value = previous !== undefined && now - previous < REPEAT_SECONDS ? REPEAT_GAIN : 1;
       bus.connect(master);
-      const send = ctx.createGain();
-      send.gain.value = SEND[cue];
-      bus.connect(send).connect(space.input);
+      // A pista seca (a de UI) nem cria envio.
+      let send: GainNode | null = null;
+      if (SEND[cue] > 0) {
+        send = ctx.createGain();
+        send.gain.value = SEND[cue];
+        bus.connect(send).connect(space.input);
+      }
       // Um desvio por pista, igual para todas as vozes dela: a receita continua afinada consigo mesma.
       const pitch = swing(SYNTH_PITCH);
       const level = drop(SYNTH_DROP_DB);
@@ -634,14 +647,17 @@ export function createSynth(ctx: AudioContext, options: SynthOptions = {}): Requ
     },
     cut: () => {
       const now = ctx.currentTime;
-      for (const { bus, send } of live) {
-        for (const gain of [bus.gain, send.gain]) {
+      const cut = live.splice(0);
+      for (const { bus, send } of cut) {
+        for (const gain of send === null ? [bus.gain] : [bus.gain, send.gain]) {
           gain.cancelScheduledValues?.(now);
           gain.setValueAtTime(gain.value, now);
           gain.linearRampToValueAtTime(0, now + CUT_SECONDS);
         }
       }
-      live.length = 0;
+      // A cauda que a sala já guardou também some, e o que foi cortado se solta depois do fade.
+      space.silence(CUT_SECONDS);
+      globalThis.setTimeout(() => cut.forEach(release), CUT_SECONDS * 1000 + 50);
     },
     setBank: (loaded) => {
       bank = loaded;

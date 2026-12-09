@@ -127,7 +127,7 @@ class FakeBuffer {
 }
 
 class FakeAudioContext {
-  readonly currentTime = NOW;
+  currentTime = NOW;
   readonly sampleRate = 48_000;
   readonly destination = new FakeNode('destination');
   readonly created: FakeNode[] = [];
@@ -518,12 +518,11 @@ describe('a hierarquia de volume contra a fadiga (spec dos sons premium §5.5)',
     expect(Math.max(...peaks('ui-clique'))).toBeLessThanOrEqual(0.2);
   });
 
-  it('o foco e o clique de UI são secos: não mandam nada à sala', () => {
+  it('o foco e o clique de UI são secos: nem criam envio à sala', () => {
     for (const cue of ['ui-foco', 'ui-clique'] as const) {
       const { ctx, play } = setup();
       const convolver = ctx.created.find((node) => node instanceof FakeConvolver)!;
-      const send = play(cue).find((node): node is FakeGain => node instanceof FakeGain && node.connections.includes(convolver))!;
-      expect(send.gain.value).toBe(0);
+      expect(play(cue).some((node) => node.connections.includes(convolver))).toBe(false);
     }
   });
 });
@@ -641,5 +640,40 @@ describe('o motor dos sons premium (spec dos sons premium §5.3 e §5.5)', () =>
     expect(second.gain.value).toBeCloseTo(0.5, 2);
     // Outra pista no mesmo instante não é repetição.
     expect(busOf(play('carta')).gain.value).toBe(1);
+  });
+});
+
+describe('o corte e a limpeza da sala (revisão final dos sons premium)', () => {
+  /** O retorno da sala: o ganho que liga a reverberação ao volume geral. */
+  const wetOf = (ctx: FakeAudioContext, convolver: FakeNode) => {
+    const master = ctx.created.find((node) => node instanceof FakeGain)!;
+    const wet = convolver.connections[0] as FakeGain;
+    expect(wet).toBeInstanceOf(FakeGain);
+    expect(wet.connections).toContain(master);
+    return wet;
+  };
+
+  it('cut() cala a cauda da sala: o retorno vai a zero e as próximas pistas usam uma sala nova', () => {
+    const { ctx, synth, play } = setup();
+    const first = ctx.created.find((node) => node instanceof FakeConvolver)!;
+    const wet = wetOf(ctx, first);
+    play('ressurreicao');
+    synth.cut();
+    expect(wet.gain.scheduled.at(-1)).toBe(0);
+    const send = play('ressurreicao').find((node): node is FakeGain => node instanceof FakeGain && node.connections.some((next) => next instanceof FakeConvolver))!;
+    const next = send.connections.find((node) => node instanceof FakeConvolver)!;
+    expect(next).not.toBe(first);
+    expect((next as FakeConvolver).buffer).toBe((first as FakeConvolver).buffer);
+    expect(wetOf(ctx, next).gain.value).toBe(1);
+  });
+
+  it('a pista que acabou solta o seu ganho e o seu envio da cadeia', () => {
+    const { ctx, play } = setup();
+    const master = ctx.created.find((node) => node instanceof FakeGain)!;
+    const bus = play('pouso').find((node): node is FakeGain => node instanceof FakeGain && node.connections.includes(master))!;
+    expect(bus.connections.length).toBeGreaterThan(0);
+    ctx.currentTime = NOW + 5;
+    play('carta');
+    expect(bus.connections).toEqual([]);
   });
 });
