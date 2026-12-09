@@ -102,7 +102,7 @@ export function calibrate(options: CalibrationOptions, log: (line: string) => vo
   return report;
 }
 
-const METRIC_HEADERS = ['Série', 'Rodadas ATK (p10–med–p90 · p95 · máx)', 'Iniciativa vence', 'Exódia', 'Quadra', 'Ressurreições por partida (méd · p90 · máx · ≥3)', 'Terminam', 'No teto (com Def. Absoluta)', 'Metas ok'];
+const METRIC_HEADERS = ['Série', 'Rodadas ATK (p10–med–p90 · p95 · máx)', 'Iniciativa vence', 'Juízo Final', 'Quadra', 'Ressurreições por partida (méd · p90 · máx · ≥3)', 'Terminam', 'No teto (com Def. Absoluta)', 'Metas ok'];
 
 /** "0.14 · 1 · 3 · 0.2%": média, p90, máximo e fração de partidas com 3 ou mais Ressurreições. */
 export function resurrectionsText(m: Metrics): string {

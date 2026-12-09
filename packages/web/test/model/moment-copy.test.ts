@@ -58,7 +58,7 @@ describe('a placa do momento', () => {
     expect(defenseHealActive({ guard: threeK.opponent.guard.slice(previewAttack(threeK, 'self').breaks.defenderGuard) }, threeK.config)).toBe(true);
     const three = momentPlate(one, threeK, NAMES)!;
     expect(three.consequence).toBe('com 3 K, a Defesa dele que cai o cura');
-    expect(`${three.title} ${three.consequence}`).not.toMatch(/Exódia/);
+    expect(`${three.title} ${three.consequence}`).not.toMatch(/Exódia|Juízo Final/);
   });
 
   it('a Guarda contra o seu Ataque Absoluto armado: os K quebram todos, antes da cura, como no motor; o Reflect dele o seguraria', () => {

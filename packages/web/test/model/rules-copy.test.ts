@@ -18,7 +18,7 @@ describe('resumo das regras: os números do texto seguem a config padrão do mot
     ['os buffs que cabem (buffLimit)', `Cabem ${buffLimit} de cada`],
     ['a Defesa Absoluta pede buffLimit Q', `Defesa Absoluta (${buffLimit} Q)`],
     ['o Ataque Absoluto pede buffLimit J', `Ataque Absoluto (${buffLimit} J)`],
-    ['os K da Guarda da Exódia (exodiaGuard)', `Exódia (${exodiaGuard} K na Guarda)`],
+    ['os K da Guarda da Exódia (exodiaGuard)', `Juízo Final (${exodiaGuard} K na Guarda)`],
     ['a Ressurreição no mesmo turno (resurrectSameTurn)', 'Use no mesmo turno ou, quando a quadra se forma no Equipar, logo depois da revelação, antes do ataque'],
     ['a troca da última carta (resurrectOnQuad)', 'Com as duas fileiras cheias, ela entra no lugar da última, que vai ao cemitério. A última que faz parte da quadra fica'],
     ['a trava do cemitério (Ressurreição S+)', 'até o fim das 3 rodadas seguintes, incluindo Equipar e Ataque'],
@@ -33,7 +33,7 @@ describe('resumo das regras: os números do texto seguem a config padrão do mot
     expect(buffLimit).toBe(4);
     expect(exodiaGuard).toBe(4);
     expect(text).toContain('Cabem 4 de cada');
-    expect(text).toContain('Exódia (4 K na Guarda)');
+    expect(text).toContain('Juízo Final (4 K na Guarda)');
   });
 });
 
@@ -88,7 +88,7 @@ describe('resumo das regras: o fim da partida (o anti-travamento saiu na E1 do s
   const end = RULES_SECTIONS.find((section) => section.title === 'Fim da partida')!.items;
 
   it('diz que não há limite de rodadas e como a partida acaba', () => {
-    expect(end).toContain('Não há limite de rodadas: a partida só acaba pela vida, pela Exódia ou por W.O.');
+    expect(end).toContain('Não há limite de rodadas: a partida só acaba pela vida, pelo Juízo Final ou por W.O.');
   });
 
   it('não fala mais em anti-travamento nem em empate', () => {

@@ -146,8 +146,8 @@ describe('fim de partida: o resultado e o motivo', () => {
   }> = [
     { name: 'vida zerada, eu venci', options: { result: win('p1', 'HP') }, title: 'Você venceu', reason: 'A vida de Duda chegou a 0' },
     { name: 'vida zerada, Duda venceu', options: { result: win('p2', 'HP') }, title: 'Duda venceu', reason: 'Sua vida chegou a 0' },
-    { name: 'Exódia, eu venci', options: { result: win('p1', 'EXODIA') }, title: 'Você venceu', reason: 'Você montou a Exódia' },
-    { name: 'Exódia, Duda venceu', options: { result: win('p2', 'EXODIA') }, title: 'Duda venceu', reason: 'Duda montou a Exódia' },
+    { name: 'Exódia, eu venci', options: { result: win('p1', 'EXODIA') }, title: 'Você venceu', reason: 'Você invocou o Juízo Final' },
+    { name: 'Exódia, Duda venceu', options: { result: win('p2', 'EXODIA') }, title: 'Duda venceu', reason: 'Duda invocou o Juízo Final' },
     {
       name: 'Duda caiu e não voltou (RECONNECT_TIMEOUT)',
       options: { result: win('p1', 'FORFEIT'), cause: 'RECONNECT_TIMEOUT' },
@@ -954,7 +954,7 @@ describe('menu da partida', () => {
         .map((h) => h.textContent);
       expect(headings).toEqual(['Objetivo', 'Rodadas', 'O ataque', 'Cartas especiais', 'Janela de reação', 'Combos', 'Fim da partida']);
       expect(within(rules).getByText(/Zere a vida do Coringa do oponente/)).toBeInTheDocument();
-      expect(within(rules).getByText(/Exódia \(4 K na Guarda\)/)).toBeInTheDocument();
+      expect(within(rules).getByText(/Juízo Final \(4 K na Guarda\)/)).toBeInTheDocument();
     });
 
     it('"Fechar" devolve o foco ao botão "Resumo das regras" e deixa o menu aberto', async () => {

@@ -85,7 +85,7 @@ describe('<SceneFrame>', () => {
   it('o carimbo da Exódia (§7.3): ouro sobre tinta, com filete de ouro e sombra vermelha, maior que os outros', () => {
     render(<SceneFrame kind="EXODIA" box={BOX} reduced={false} />);
     advance(SCENE_MOMENTS.EXODIA.titleAt);
-    const stamp = screen.getByText('EXÓDIA!');
+    const stamp = screen.getByText('JUÍZO FINAL');
     expect(stamp.closest('[data-carimbo]')).toHaveAttribute('data-carimbo', 'EXODIA');
     expect(stamp.className).toMatch(/\bbg-tinta\b/);
     expect(stamp.className).toMatch(/\btext-ouro\b/);

@@ -96,7 +96,7 @@ export function cardName(card: EngineCard, as?: WildRole): string {
 }
 
 const HINT: Record<'K' | 'J' | 'Q' | 'A' | 'WILD' | 'NUM', string> = {
-  K: 'K, Guarda: absorve o dano de um ataque e quebra. Quatro K na Guarda dão a Exódia.',
+  K: 'K, Guarda: absorve o dano de um ataque e quebra. Quatro K na Guarda invocam o Juízo Final.',
   J: 'J, Bônus de ataque: soma 1 ao multiplicador do ataque. Quatro J armam o Ataque Absoluto.',
   Q: 'Q, Bônus de defesa: soma 1 ao multiplicador da defesa. Quatro Q ativam a Defesa Absoluta.',
   A: 'A, Armadilha ou Roubo: destrói um J, um Q ou um K do oponente, ou rouba uma numérica dele (ele perde o valor e você cura).',

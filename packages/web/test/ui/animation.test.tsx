@@ -93,9 +93,9 @@ describe('palco: a cena inverte a tela inteira uma vez (spec §10.1, §10.4)', (
     const m = mount(THEIRS);
     emit(m, EXODIA_OVER, [EXODIA]);
     expect(scene(m.container)).toHaveAttribute('data-cena', 'EXODIA');
-    expect(scene(m.container)).not.toHaveTextContent('EXÓDIA!');
+    expect(scene(m.container)).not.toHaveTextContent('JUÍZO FINAL');
     advance(SCENE_MOMENTS.EXODIA.titleAt);
-    expect(scene(m.container)).toHaveTextContent('EXÓDIA!');
+    expect(scene(m.container)).toHaveTextContent('JUÍZO FINAL');
     advance(RARE_SCENE_MS.EXODIA - SCENE_MOMENTS.EXODIA.titleAt - 1);
     expect(scene(m.container)).not.toBeNull();
     advance(1);
@@ -445,7 +445,7 @@ describe('palco: movimento reduzido (spec §4.1, §10.4)', () => {
     emit(m, EXODIA_OVER, [EXODIA]);
     expect(scene(m.container)).toHaveAttribute('data-reduzido', 'true');
     advance(SCENE_MOMENTS.EXODIA.titleAt);
-    expect(scene(m.container)).toHaveTextContent('EXÓDIA!');
+    expect(scene(m.container)).toHaveTextContent('JUÍZO FINAL');
     const trace = watchInversion(m.container);
     trace.run(4_300);
     expect(trace.flips).toEqual([]);
@@ -518,7 +518,7 @@ describe('palco: catchUp e resync (spec §4.1)', () => {
     const m = mount(THEIRS);
     emit(m, EXODIA_OVER, [EXODIA], { catchUp: true });
     expect(scene(m.container)).toBeNull();
-    expect(banner(m.container)).toHaveTextContent('EXÓDIA de Duda!');
+    expect(banner(m.container)).toHaveTextContent('JUÍZO FINAL de Duda!');
     const trace = watchInversion(m.container);
     trace.run(1_600);
     expect(trace.flips).toEqual([]);

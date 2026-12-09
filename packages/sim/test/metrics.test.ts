@@ -80,7 +80,7 @@ describe('checkTargets (metas da spec §3)', () => {
     expect(checkTargets(outside).filter((t) => !t.ok).map((t) => t.metric)).toEqual([
       'Duração (mediana de rodadas de Ataque)',
       'Vitória de quem começa com a iniciativa',
-      'Exódia',
+      'Juízo Final',
       'Fallen is Back',
     ]);
   });

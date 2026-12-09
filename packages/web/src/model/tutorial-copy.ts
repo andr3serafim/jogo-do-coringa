@@ -19,7 +19,7 @@ export const HINT_FRIEND_LABEL = 'Jogar com um amigo';
 
 /** A última dica, o fim (a do anti-travamento saiu na E1 do sub-projeto 5): mora no painel de fim da partida (`EndHintNote`), e o link "Jogar com um amigo" é da tela. */
 export const END_HINT =
-  'A partida acaba quando um Coringa chega a 0 de vida, ou quando alguém monta a Exódia: 4 K na Guarda. Gostou? Chame alguém para uma sala.';
+  'A partida acaba quando um Coringa chega a 0 de vida, ou quando alguém invoca o Juízo Final: 4 K na Guarda. Gostou? Chame alguém para uma sala.';
 
 /** Os parágrafos de cada dica. */
 const HINT_TEXT: Record<HintId, string> = {

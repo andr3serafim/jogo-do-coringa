@@ -35,7 +35,7 @@ const ORDER_HINT =
 const FIRST_ATTACK_HINT =
   'Sua vez de atacar: o dano é o seu ATK menos a DEF do oponente, no mínimo 0. Com cartas no Ataque, atacar é obrigatório. O botão mostra a conta antes de você confirmar.';
 const BUFFS_HINT = /^Dica\s*Cada J soma 1 ao multiplicador do seu ataque, e cada Q ao da sua defesa/;
-const END_HINT = 'A partida acaba quando um Coringa chega a 0 de vida, ou quando alguém monta a Exódia: 4 K na Guarda. Gostou? Chame alguém para uma sala.';
+const END_HINT = 'A partida acaba quando um Coringa chega a 0 de vida, ou quando alguém invoca o Juízo Final: 4 K na Guarda. Gostou? Chame alguém para uma sala.';
 
 /** O painel da dica: uma região "Dica" com o texto numa região viva (`polite`) e os botões "Entendi" e "Pular o tutorial". */
 const hintPanel = (page: Page): Locator => page.getByRole('region', { name: 'Dica' });

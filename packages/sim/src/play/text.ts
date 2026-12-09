@@ -133,7 +133,7 @@ export function actionText(action: Action, view: PlayerView): string {
 
 const REASON_TEXT: Record<Extract<GameResult, { kind: 'WIN' }>['reason'], string> = {
   HP: 'vida do oponente chegou a 0',
-  EXODIA: 'Exódia',
+  EXODIA: 'Juízo Final',
   FORFEIT: 'W.O.',
 };
 
@@ -260,7 +260,7 @@ export function eventText(e: GameEvent, names: Names): string | null {
       return `${who(e.player)} causou mais dano (${mine} × ${theirs}) e ${e.changed ? 'ficou com' : 'segue com'} a iniciativa`;
     }
     case 'Exodia':
-      return `EXÓDIA ${de(e.player)}!`;
+      return `JUÍZO FINAL ${de(e.player)}!`;
     case 'MausoleumActivated':
       return `${who(e.player)} ativou o Mausoléu ${e.source === 'FUSION' ? 'permanente pela fusão de três Ases' : 'temporário pela terceira coleta'}`;
     case 'MausoleumExpired':

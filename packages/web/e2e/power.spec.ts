@@ -136,7 +136,7 @@ for (const viewport of [
       const guard = failOnConsoleErrors(page);
       await openAt(page, EXODIA, 125, 618);
       await expect(page.locator(zone('p2', 'K'))).toHaveAttribute('data-nivel', '2');
-      await expect(page.locator(zone('p2', 'K'))).not.toContainText(/Exódia|ameaça/i);
+      await expect(page.locator(zone('p2', 'K'))).not.toContainText(/Exódia|Juízo|ameaça/i);
       await expectNoSideScroll(page);
       guard.expectClean();
     });

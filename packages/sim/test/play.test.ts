@@ -133,7 +133,7 @@ describe('textos em pt-BR', () => {
     expect(e({ type: 'DamageDealt', attacker: P1, defender: P2, attack: 38, defense: 13, damage: 25 })).toBe('Ataque de você: 38 contra 13 → 25 de dano');
     expect(e({ type: 'ReactionWindowOpened', responder: P2, trigger: 'ATTACK' })).toBeNull();
     expect(e({ type: 'CardsDealt', player: P2, count: 4 })).toBe('Bot recebeu 4 cartas');
-    expect(e({ type: 'GameOver', result: { kind: 'WIN', winner: P2, reason: 'EXODIA' } })).toBe('Fim de jogo: Bot venceu (Exódia)');
+    expect(e({ type: 'GameOver', result: { kind: 'WIN', winner: P2, reason: 'EXODIA' } })).toBe('Fim de jogo: Bot venceu (Juízo Final)');
   });
 
   it('o corte da iniciativa (regra 9) diz quem tem a iniciativa e o que foi ao cemitério', () => {

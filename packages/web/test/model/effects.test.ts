@@ -564,7 +564,7 @@ describe('bannerText: a faixa de cada evento', () => {
   });
 
   it('as cenas viram faixa quando o catchUp as achata', () => {
-    expect(bannerText({ type: 'Exodia', player: 'p2' }, names)).toBe('EXÓDIA de Duda!');
+    expect(bannerText({ type: 'Exodia', player: 'p2' }, names)).toBe('JUÍZO FINAL de Duda!');
     expect(bannerText({ type: 'AbsoluteAttack', player: 'p1' }, names)).toBe('ATAQUE ABSOLUTO de você!');
     expect(bannerText({ type: 'AbsoluteDefenseStarted', player: 'p2' }, names)).toBe('DEFESA ABSOLUTA de Duda!');
     expect(bannerText({ type: 'ReflectTriggered', owner: 'p2', attacker: 'p1', damage: 5 }, names)).toContain('devolveu 5');
@@ -628,7 +628,7 @@ describe('sceneText: o título e a linha de baixo de cada cena', () => {
   const beat = (event: GameEvent): Beat => beatsOf(event)[0]!;
 
   it('cada cena tem o seu título', () => {
-    expect(sceneText(beat({ type: 'Exodia', player: 'p1' }), names).title).toBe('EXÓDIA!');
+    expect(sceneText(beat({ type: 'Exodia', player: 'p1' }), names).title).toBe('JUÍZO FINAL');
     expect(sceneText(beat({ type: 'AbsoluteAttack', player: 'p1' }), names).title).toBe('ATAQUE ABSOLUTO');
     expect(sceneText(beat({ type: 'AbsoluteDefenseStarted', player: 'p1' }), names).title).toBe('DEFESA ABSOLUTA');
     expect(
@@ -726,7 +726,7 @@ describe('bannerBeatAt: a faixa que está no ar (spec §4.1, §10.4)', () => {
 
   it('as cenas viram faixa no catchUp e entram na mesma subida', () => {
     const beats = buildTimeline([turn(), move('n1'), { type: 'Exodia', player: 'p2' }, move('n2')], CATCH_UP);
-    expect(textsAt(beats, true)).toEqual(['Vez de Duda', 'Vez de Duda', 'EXÓDIA de Duda!', null]);
+    expect(textsAt(beats, true)).toEqual(['Vez de Duda', 'Vez de Duda', 'JUÍZO FINAL de Duda!', null]);
   });
 
   /**
