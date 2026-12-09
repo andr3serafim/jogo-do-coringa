@@ -469,7 +469,13 @@ describe('a cortina cheia do Juízo Final (spec 2026-12-09 §6.2, §7): a tela t
     trace.run(20);
     expect(fullCurtainUp(m.container)).toBe(false);
     expect(curtainUp(m.container)).toBe(true);
-    trace.run(RARE_SCENE_MS.EXODIA + 1_200 - VIDEO_END);
+    // Depois do vídeo a cena segue (a vida escorre, o retrato racha), sem o painel de reserva voltar.
+    expect(drawnOn(m.container)).toBe(true);
+    expect(panelOn(m.container)).toBe(false);
+    trace.run(RARE_SCENE_MS.EXODIA - VIDEO_END - 100);
+    expect(drawnOn(m.container)).toBe(true);
+    expect(panelOn(m.container)).toBe(false);
+    trace.run(1_300);
     expect(curtainState(m.container)).toBe('livre');
     // A cheia que sobe, a passagem à de baixo do placar e a descida: três trocas, longe umas das outras; a inversão no meio.
     expect(trace.flips[0]).toHaveLength(3);

@@ -94,8 +94,11 @@ function SceneLayer({
   const box = useSceneBox(layer, scene !== null || curtain);
   const scenes = useScenes();
   // A cena com desenho próprio precisa do módulo carregado e da mesa medida; sem um dos dois, vale o painel. O Juízo Final também
-  // precisa da cortina cheia (o vídeo cobre a tela toda): recusada pela trava de flash, ele fica no painel.
-  const drawable = scene?.scene && box && (scene.scene !== 'EXODIA' || curtainFull) ? scene.scene : null;
+  // precisa da cortina cheia (o vídeo cobre a tela toda): recusada pela trava de flash, ele fica no painel. A decisão é do começo da
+  // batida: no fim do vídeo a cheia passa à de sempre, e o desenho segue até o fim (a vida escorre, o retrato racha).
+  const [judged, setJudged] = useState<Beat | null>(null);
+  if (curtainFull && scene?.scene === 'EXODIA' && judged !== scene) setJudged(scene);
+  const drawable = scene?.scene && box && (scene.scene !== 'EXODIA' || curtainFull || judged === scene) ? scene.scene : null;
   const Drawn = drawable ? scenes?.[drawable] : undefined;
   // O painel fica montado depois da primeira cena e só esmaece (220 ms), com o texto da última enquanto some: sem troca
   // brusca de luminância, e o esmaecimento é o que o movimento reduzido mantém (texto parado que aparece e some). A cena com
