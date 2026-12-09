@@ -6,7 +6,8 @@
 //   Oscilações menores que 0,1 não contam e não quebram a subida ou a descida em curso.
 // - Reprova: mais de 3 trocas numa janela de 1 s (as do vídeo numa região, mais o liga e o desliga da inversão, mais as de fora);
 //   um salto de mais de 0,25 entre quadros seguidos (as bordas da inversão são o liga e o desliga, contados à parte); a chama
-//   apagada no quadro em que a inversão começa (inverter uma tela escura daria um clarão).
+//   apagada em volta do quadro em que a inversão começa (inverter uma tela escura daria um clarão; o vídeo pode estar alguns
+//   quadros atrás da cena).
 // - A trava de flash pode pular a inversão (outra cena inverteu há menos de 2 s): o vídeo também tem que passar sem ela.
 
 /** A luminância relativa (0 a 1) de um quadro: a média da tela toda e a de cada célula da grade 3 × 3, em ordem de leitura. */
@@ -37,6 +38,8 @@ const DARK_LIMIT = 0.8;
 const MAX_JUMP = 0.25;
 const MAX_PER_SECOND = 3;
 const LIT_FLAME = 0.25;
+/** Quanto o vídeo pode estar atrás da cena quando a inversão chega: 1/24 s de tolerância do acerto, mais a do decodificador. */
+const SYNC_SLACK_MS = 125;
 
 const REGIONS = ['tela', ...Array.from({ length: 9 }, (_, i) => `célula ${i + 1}`)];
 
@@ -118,9 +121,15 @@ function checkSequence(input: GateInput, inversion: GateInput['inversion'], labe
   });
 
   if (inversion !== null) {
+    // O vídeo pode estar um pouco atrás do relógio da cena quando o palco inverte: a chama já tem de estar acesa desde
+    // `SYNC_SLACK_MS` antes da inversão até o primeiro quadro invertido.
     const first = frames.findIndex((_, i) => inverted(i));
-    const lit = first >= 0 ? frames[first]!.plain.whole : 0;
-    if (lit < LIT_FLAME) problems.push(`${label}a chama não está acesa quando a inversão começa (tela em ${round(lit)}, mínimo ${LIT_FLAME})`);
+    const around = frames.map((f, i) => ({ i, lit: f.plain.whole })).filter(({ i }) => msOf(i) >= inversion.atMs - SYNC_SLACK_MS && i <= first);
+    const dark = first < 0 ? [{ i: -1, lit: 0 }] : around.filter(({ lit }) => lit < LIT_FLAME);
+    if (dark.length > 0) {
+      const at = dark.map(({ i }) => i).join(', ');
+      problems.push(`${label}a chama não está acesa em volta da inversão (quadros ${at}; mínimo ${LIT_FLAME} desde ${SYNC_SLACK_MS} ms antes)`);
+    }
   }
   return { problems, transitionsMs: wholeTransitions };
 }

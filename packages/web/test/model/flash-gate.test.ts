@@ -77,6 +77,23 @@ describe('checkFlashes', () => {
     expect(report.problems.join('\n')).toMatch(/chama/);
   });
 
+  it('a chama acesa só no quadro exato da inversão reprova (o vídeo pode estar até 3 quadros atrasado)', () => {
+    // Inversão no quadro 30; a chama acende devagar e só passa de 0,25 no próprio quadro 30.
+    const at = { atMs: msAt(30), holdMs: 600 };
+    const ramp = (from: number) => Array.from({ length: 60 }, (_, i) => frame(Math.min(0.3, 0.06 + 0.02 * Math.max(0, i - from))));
+    const frames = ramp(20);
+    expect(frames[29]!.plain.whole).toBeLessThan(0.25);
+    expect(frames[30]!.plain.whole).toBeGreaterThanOrEqual(0.25);
+    const report = checkFlashes(input(frames, { inversion: at }));
+    expect(report.ok).toBe(false);
+    expect(report.problems.join('\n')).toMatch(/chama/);
+    // Acesa desde 3 quadros antes, passa.
+    const early = ramp(17);
+    expect(early[26]!.plain.whole).toBeLessThan(0.25);
+    expect(early[27]!.plain.whole).toBeGreaterThanOrEqual(0.25);
+    expect(checkFlashes(input(early, { inversion: at })).ok).toBe(true);
+  });
+
   it('sem a inversão (a trava pode pulá-la), o vídeo também tem que passar', () => {
     // O salto do vídeo cai bem na borda da inversão: com ela, a borda o esconde; sem ela, ele aparece.
     const frames = Array.from({ length: 48 }, (_, i) => frame(i < 12 ? 0.05 : 0.6));
