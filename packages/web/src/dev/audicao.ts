@@ -1,0 +1,124 @@
+// A página de audição (spec dos sons premium §5.6), só em desenvolvimento: `pnpm dev:web` e `http://localhost:5173/sons.html`. Cada pista
+// toca uma vez ou dez em seguida (o teste do cansaço), com as amostras ou só com a síntese, para o autor ouvir e aprovar. Não entra no
+// build: o Vite empacota só o `index.html`.
+import type { Cue } from '../model/sound.ts';
+import { bankUrls, loadBank, type SampleBank } from '../sound/bank.ts';
+import { createSynth } from '../sound/synth.ts';
+
+/** Toda pista, com o que ela acompanha. O tipo barra uma pista nova sem linha aqui. */
+const CUES: Record<Cue, string> = {
+  carta: 'a sua carta voa da mão e assenta',
+  pouso: 'a carta do Bot ou do Equipar assenta',
+  compra: 'a compra em leque (4 cartas)',
+  momento: 'a carta do oponente vira no centro',
+  quebra: 'a carta se parte',
+  'golpe-leve': 'golpe de pouco dano',
+  'golpe-medio': 'golpe médio',
+  'golpe-forte': 'golpe pesado',
+  fita: 'a iniciativa que fica',
+  vez: 'a sua vez',
+  cura: 'a vida que enche',
+  embaralhar: 'o baralho reembaralhado',
+  descarte: 'cartas ao cemitério',
+  mausoleu: 'o Mausoléu se ativa',
+  'ui-foco': 'foco numa carta ou botão',
+  'ui-clique': 'clique num botão',
+  urgencia: 'o relógio nos últimos 5 s',
+  quadra: 'a quadra formada',
+  espada: 'a iniciativa que muda de mão',
+  fusao: 'a fusão dos Ases (Roubo S+)',
+  vitoria: 'vitória',
+  derrota: 'derrota',
+  'ataque-absoluto': 'cena: Ataque Absoluto',
+  'defesa-absoluta': 'cena: Defesa Absoluta',
+  exodia: 'cena: Exódia',
+  devastacao: 'cena: Devastação',
+  'devastacao-cancelada': 'cena: Devastação cancelada',
+  'reflect-armado': 'cena: o espelho que se forma',
+  'reflect-cometa': 'cena: o cometa que volta',
+  'reflect-segurado': 'cena: o cometa que se desfaz',
+  'reflect-cancelado': 'cena: os espelhos que trincam',
+  ressurreicao: 'cena: Ressurreição',
+  'golpe-final': 'cena: golpe final',
+  'abertura-titulo': 'a abertura do jogo',
+};
+
+/** O intervalo do "10×", em ms: o ritmo de uma sequência de jogadas rápidas. */
+const REPEAT_MS = 350;
+
+interface Engine {
+  withSamples: ReturnType<typeof createSynth>;
+  synthOnly: ReturnType<typeof createSynth>;
+}
+
+let engine: Engine | null = null;
+let samples = true;
+let status: HTMLElement;
+
+/** O contexto nasce no primeiro clique (o navegador só deixa o áudio tocar depois de um gesto). */
+function ensureEngine(): Engine {
+  if (engine !== null) return engine;
+  const ctx = new AudioContext();
+  const made: Engine = { withSamples: createSynth(ctx), synthOnly: createSynth(ctx) };
+  engine = made;
+  const urls = bankUrls();
+  status.textContent = `carregando ${Object.keys(urls).length} amostras...`;
+  loadBank(ctx, urls).then(
+    (bank: SampleBank) => {
+      made.withSamples.setBank(bank);
+      status.textContent = `${Object.keys(urls).length} amostras prontas`;
+    },
+    () => {
+      status.textContent = 'as amostras não carregaram: só síntese';
+    },
+  );
+  return made;
+}
+
+function play(cue: Cue, times: number): void {
+  const { withSamples, synthOnly } = ensureEngine();
+  const synth = samples ? withSamples : synthOnly;
+  for (let i = 0; i < times; i++) window.setTimeout(() => synth.play(cue), i * REPEAT_MS);
+}
+
+function button(text: string, onClick: () => void): HTMLButtonElement {
+  const element = document.createElement('button');
+  element.type = 'button';
+  element.textContent = text;
+  element.addEventListener('click', onClick);
+  return element;
+}
+
+function render(root: HTMLElement): void {
+  document.body.style.cssText = 'margin:0;background:#17120F;color:#F3E9D2;font:15px/1.4 system-ui,sans-serif';
+  root.style.cssText = 'max-width:760px;margin:0 auto;padding:24px';
+  const title = document.createElement('h1');
+  title.textContent = 'Audição dos sons';
+  const toggle = document.createElement('label');
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.checked = samples;
+  box.addEventListener('change', () => {
+    samples = box.checked;
+  });
+  toggle.append(box, ' com amostras (desmarcado: só a síntese)');
+  status = document.createElement('p');
+  status.textContent = 'o áudio liga no primeiro clique';
+  const table = document.createElement('table');
+  table.style.cssText = 'width:100%;border-collapse:collapse;margin-top:16px';
+  for (const [cue, about] of Object.entries(CUES) as [Cue, string][]) {
+    const row = table.insertRow();
+    row.style.borderTop = '1px solid #3a2f27';
+    const name = row.insertCell();
+    const code = document.createElement('code');
+    code.textContent = cue;
+    name.append(code);
+    row.insertCell().textContent = about;
+    const actions = row.insertCell();
+    actions.style.whiteSpace = 'nowrap';
+    actions.append(button('tocar', () => play(cue, 1)), ' ', button('10×', () => play(cue, 10)));
+  }
+  root.append(title, toggle, status, table);
+}
+
+render(document.getElementById('audicao')!);
