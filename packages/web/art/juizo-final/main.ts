@@ -38,7 +38,8 @@ const canvas = document.querySelector('canvas')!;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1);
 renderer.setSize(w, h, false);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
+// O Neutral (Khronos PBR Neutral) mantém as cores do jogo até perto do branco e só dobra o HDR da chama e das runas; o ACES acinzentava o papel.
+renderer.toneMapping = THREE.NeutralToneMapping;
 const { scene, camera, update } = buildScene(cut);
 // Os buffers do composer não herdam o `antialias` do renderer: o alvo próprio, com 4 amostras, alisa as bordas da cena.
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 }));

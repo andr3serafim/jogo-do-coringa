@@ -12,6 +12,9 @@ export const FINAL_JUDGMENT_VIDEO_MS = Math.round((FINAL_JUDGMENT_FRAMES * 1000)
 
 /** Uma Guarda com tantos K pede o vídeo (spec §6.2; 2 K, decisão do autor em 2026-12-09). */
 export const FINAL_JUDGMENT_PREFETCH_GUARD = 2;
+/** Os tetos de peso da spec (§6.3), em unidades decimais: o roteiro de renderização e o teste dos arquivos versionados usam estes. */
+export const FINAL_JUDGMENT_MAX_VIDEO_BYTES = 1_200_000;
+export const FINAL_JUDGMENT_MAX_POSTER_BYTES = 120_000;
 
 /** Os instantes do Juízo Final, em ms desde o começo da cena. */
 export interface FinalJudgmentMoments {

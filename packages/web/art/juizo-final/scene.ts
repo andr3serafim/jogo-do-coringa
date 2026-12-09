@@ -121,9 +121,9 @@ function moon(): THREE.Group {
     new THREE.MeshBasicMaterial({ map: glowTexture(), color: COLOR.halo, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }),
   );
   halo.position.z = -0.2;
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(MOON_RADIUS, 96), new THREE.MeshBasicMaterial({ color: COLOR.moon, toneMapped: false }));
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(MOON_RADIUS, 96), new THREE.MeshBasicMaterial({ color: COLOR.moon }));
   group.add(halo, disc);
-  const crater = new THREE.MeshBasicMaterial({ color: COLOR.crater, toneMapped: false });
+  const crater = new THREE.MeshBasicMaterial({ color: COLOR.crater });
   for (const [x, y, r] of [
     [-1.1, 0.9, 0.7],
     [0.9, -0.4, 1.0],
@@ -170,7 +170,7 @@ function king(suit: Suit): THREE.Group {
   const group = new THREE.Group();
   const border = new THREE.Mesh(new THREE.PlaneGeometry(KING_W + 0.14, KING_H + 0.14), new THREE.MeshBasicMaterial({ color: '#07050c', side: THREE.DoubleSide }));
   border.position.z = -0.01;
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(KING_W, KING_H), new THREE.MeshBasicMaterial({ map: kingTexture(suit), side: THREE.DoubleSide, toneMapped: false }));
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(KING_W, KING_H), new THREE.MeshBasicMaterial({ map: kingTexture(suit), side: THREE.DoubleSide }));
   group.add(border, face);
   return group;
 }

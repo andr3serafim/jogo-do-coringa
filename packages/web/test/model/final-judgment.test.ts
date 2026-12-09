@@ -8,6 +8,8 @@ import {
   FINAL_JUDGMENT,
   FINAL_JUDGMENT_FPS,
   FINAL_JUDGMENT_FRAMES,
+  FINAL_JUDGMENT_MAX_POSTER_BYTES,
+  FINAL_JUDGMENT_MAX_VIDEO_BYTES,
   FINAL_JUDGMENT_POSTER_FRAME,
   FINAL_JUDGMENT_PREFETCH_GUARD,
   FINAL_JUDGMENT_VIDEO_MS,
@@ -49,6 +51,11 @@ describe('os instantes do Juízo Final', () => {
 
   it('a pré-carga começa com 2 K numa Guarda (decisão do autor)', () => {
     expect(FINAL_JUDGMENT_PREFETCH_GUARD).toBe(2);
+  });
+
+  it('os tetos de peso são os da spec, em unidades decimais (1,2 MB por vídeo, 120 KB por quadro parado)', () => {
+    expect(FINAL_JUDGMENT_MAX_VIDEO_BYTES).toBe(1_200_000);
+    expect(FINAL_JUDGMENT_MAX_POSTER_BYTES).toBe(120_000);
   });
 });
 
