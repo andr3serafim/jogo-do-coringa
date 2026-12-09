@@ -119,7 +119,18 @@ Correção registrada: no brainstorming se disse "5,8 s de vídeo". Como a tela 
 - Um componente novo no chunk das cenas, `FinalJudgment.tsx`, toma o lugar de `Exodia.tsx` em `SCENES.EXODIA`. Ele cobre o palco inteiro, placar incluído, sobre fundo preto, com `<video muted playsInline>`, as `CinemaBars` e o carimbo `JUÍZO FINAL`.
 - **[proposta]** O carimbo é do jogo, não do vídeo (`Stamp`, Alfa Slab One): continua nítido em qualquer tela, e o texto troca sem renderizar de novo. Ele carimba no rugido (~2,7 s da cena). O estilo é o do carimbo da Exódia de hoje (ouro sobre tinta), com a sombra violeta do Lusacan no lugar da vermelha.
 - **O corte:** decidido na hora de tocar, pela orientação do palco (largura ≥ altura dá 16:9; o contrário, 9:16).
-- **Quando baixar [proposta]:** o vídeo é baixado inteiro como `Blob`, só quando **alguma Guarda chega a 2 K** (de qualquer um dos dois lados), ou quando um replay é de partida que acabou no Juízo Final. A cena toca a URL do blob. Nada vem por streaming, então nada trava no meio da cena. Quase todo Juízo Final passa por 2 e 3 K: os 4 K de uma vez saíram em no máximo 0,3% das partidas no relatório `sim/reports/e3.md`. A maioria das partidas nunca baixa o vídeo. Baixa-se só o corte da orientação atual; o outro, só se a orientação mudar. Se na hora o corte certo não chegou e o outro sim, toca o outro, recortado. Se nenhum chegou, vale a reserva abaixo. A alternativa mais simples é baixar sempre ao montar a mesa: até 1,2 MB por partida, quase sempre para nada.
+- **Quando baixar [proposta]:** o vídeo é baixado inteiro como `Blob`, só quando **alguma Guarda chega a 2 K** (de qualquer um dos dois lados), ou quando um replay é de partida que acabou no Juízo Final. A cena toca a URL do blob. Nada vem por streaming, então nada trava no meio da cena.
+
+**Medição de 2026-12-09** (simulador, regras padrão; 600 partidas por par para a frequência e 1.500 para a cobertura):
+
+| Gatilho | Partidas que baixam | Juízos Finais cobertos |
+|---|---|---|
+| 2 K | 65 a 82% | quase todos: 96/97, 85/87, 216/216 |
+| 3 K | 22 a 43% | 87 a 94% |
+
+A afirmação anterior, "a maioria das partidas nunca baixa o vídeo", estava errada: 2 K é o que a cura passiva pede, e é comum. O limite fica numa constante só (`FINAL_JUDGMENT_PREFETCH_GUARD`), e a escolha entre 2 e 3 é do autor.
+
+Baixa-se só o corte da orientação atual; o outro, só se a orientação mudar. Se na hora o corte certo não chegou e o outro sim, toca o outro, recortado. Se nenhum chegou, vale a reserva abaixo. A alternativa mais simples é baixar sempre ao montar a mesa: até 1,2 MB por partida, quase sempre para nada.
 - **O relógio é o da cena, não o do vídeo.** A inversão e o carimbo seguem a linha do tempo, a partir do começo da batida. Num celular lento, o primeiro quadro do vídeo pode chegar 150 a 300 ms atrasado, e a inversão cairia antes de a chama chegar. Por isso o vídeo segue a cena:
   - ele é montado pausado e já carregado no começo da batida;
   - `play()` é chamado no instante do vídeo;
@@ -127,7 +138,7 @@ Correção registrada: no brainstorming se disse "5,8 s de vídeo". Como a tela 
   - no fim da cena o vídeo sai, esteja onde estiver: corte seco no prazo.
 - **O som** toca como hoje: pela pista da batida (`cueOf`), no começo dela, com a receita deslocada pelo instante do vídeo.
 - **Reserva:** se o navegador não toca H.264 (`canPlayType` vazio), se `play()` recusa (modo de economia do iOS) ou se o vídeo dá erro, a cena mostra o quadro parado do corte, com o carimbo e o som, no mesmo relógio. Quando `canPlayType` vem vazio, ela vai direto ao quadro parado, sem esperar erro.
-- **A tela preta é a cortina, governada pela trava de flash.** A tela cheia não pode ser um escurecimento que a `FlashLock` não vê. A cortina das cenas, que o `useBeatPlayer` sobe e desce pela trava, ganha um estágio "cheia": cobre o palco inteiro, placar incluído, até o vídeo acabar. Depois ela passa à cortina de sempre, abaixo do placar. Essa passagem é uma troca de luminância registrada na trava. Se a trava não deixar a cortina subir no começo da cena, vale o que vale hoje: a cena não toma a tela, e aparece o painel de reserva (seção abaixo), sem vídeo.
+- **A tela preta é a cortina, governada pela trava de flash.** A tela cheia não pode ser um escurecimento que a `FlashLock` não vê. A cortina das cenas, que o `useBeatPlayer` sobe e desce pela trava, ganha um estágio "cheia": cobre o palco inteiro, placar incluído, até o vídeo acabar. Depois ela passa à cortina de sempre, abaixo do placar. Essa passagem é uma troca de luminância registrada na trava. Se a trava não deixar a cortina subir no começo da cena, vale o que vale hoje: a cena não toma a tela, e aparece o painel de reserva (seção abaixo), sem vídeo. A cortina cheia só sobe no começo da batida, nunca atrasada. Assim a cena monta junto com a batida, e o relógio dela é o mesmo da inversão.
 - **Pulo (toque ou Esc):** desmonta a cena e o vídeo para, como nas outras cenas.
 - **Movimento reduzido:** nada de vídeo. O quadro parado do corte aparece e some por esmaecimento, o carimbo também, sem inversão (a linha do tempo já não a põe), e a vida e o retrato seguem como hoje.
 - **Sem o chunk das cenas** (rede caiu): vale o painel de reserva de hoje (`Scene.tsx`, os K em cruz), com o título novo.
