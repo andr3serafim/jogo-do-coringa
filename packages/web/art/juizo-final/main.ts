@@ -8,6 +8,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { CUTS, FINAL_JUDGMENT_FPS, FINAL_JUDGMENT_FRAMES, type Cut } from '../../src/model/final-judgment.ts';
+import { safeArea } from './safe-area.ts';
 import { buildScene } from './scene.ts';
 
 export interface CinematicaApi {
@@ -65,6 +66,13 @@ window.cinematica = {
 
 if (params.has('previa')) {
   document.body.classList.add('previa');
+  const safe = safeArea(cut);
+  Object.assign(document.querySelector<HTMLElement>('#area-segura')!.style, {
+    left: `${safe.left * 100}%`,
+    top: `${safe.top * 100}%`,
+    width: `${(safe.right - safe.left) * 100}%`,
+    height: `${(safe.bottom - safe.top) * 100}%`,
+  });
   const bar = document.querySelector<HTMLInputElement>('#tempo')!;
   const play = document.querySelector<HTMLButtonElement>('#tocar')!;
   const label = document.querySelector<HTMLOutputElement>('#quadro')!;

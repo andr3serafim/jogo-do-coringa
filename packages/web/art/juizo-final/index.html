@@ -6,15 +6,21 @@
     <style>
       body { margin: 0; background: #000; color: #f1f0ea; font: 14px system-ui, sans-serif; }
       canvas { display: block; }
-      .controles { display: none; }
+      .palco { position: relative; width: fit-content; }
+      .controles, #area-segura { display: none; }
       body.previa { display: grid; place-items: center; gap: 8px; min-height: 100vh; }
       body.previa canvas { max-width: 96vw; max-height: 86vh; }
+      /* A área segura (safe-area.ts): só na prévia, nunca no quadro fotografado (o PNG sai do canvas). */
+      body.previa #area-segura { display: block; position: absolute; outline: 2px dashed #7cf29a; pointer-events: none; }
       body.previa .controles { display: flex; gap: 12px; align-items: center; width: min(96vw, 900px); }
       body.previa #tempo { flex: 1; }
     </style>
   </head>
   <body>
-    <canvas></canvas>
+    <div class="palco">
+      <canvas></canvas>
+      <div id="area-segura"></div>
+    </div>
     <div class="controles">
       <button id="tocar" type="button">Tocar / parar</button>
       <input id="tempo" type="range" min="0" value="0" aria-label="Quadro" />

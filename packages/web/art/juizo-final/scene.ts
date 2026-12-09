@@ -2,11 +2,15 @@
 // `ms` (desde o começo do VÍDEO), sem guardar nada do quadro anterior: dois `update` com o mesmo `ms` dão a mesma imagem, em qualquer
 // ordem. Nada de `Math.random`, `Date.now` ou `performance.now`: o aleatório sai de `mulberry32`, com semente fixa.
 //
-// Esqueleto (tarefa 5): o céu, a lua e os 4 K que entram girando dos cantos e param em losango diante da lua.
+// Até aqui: o céu, a lua, os 4 K que entram girando dos cantos e param em losango diante da lua, o portal e o Lusacan no plano de poder
+// (tarefa 6, o quadro de estilo). A saída do portal, as asas abrindo, o rugido e a chama são da tarefa 7; até lá, o que leva ao plano
+// de poder é provisório.
 import * as THREE from 'three';
 import type { Suit } from '@coringa/engine';
 import { FINAL_JUDGMENT, type Cut } from '../../src/model/final-judgment.ts';
 import { isRedSuit, suitPath } from '../../src/ui/cards/Suit.tsx';
+import { buildLusacan } from './lusacan.ts';
+import { buildPortal } from './portal.ts';
 import { mulberry32 } from './random.ts';
 
 export interface CinematicScene {
@@ -28,17 +32,19 @@ const COLOR = {
   halo: '#b48cff',
 } as const;
 
-/** O centro da lua, que é também o do losango dos K e o do portal. */
-const MOON = new THREE.Vector3(0, 1.4, -10);
-const MOON_RADIUS = 3.2;
+/** O centro do losango dos K e do portal. */
+const CENTER = new THREE.Vector3(0, 1.4, 0);
+/** A lua, grande e alta atrás de tudo: o losango fica diante dela, e as asas do Lusacan abrem em contraluz. */
+const MOON = new THREE.Vector3(0, 3.6, -14);
+const MOON_RADIUS = 8.3;
 /** O losango dos K, diante da lua: em cima, à direita, embaixo e à esquerda (a ordem em que chegam). */
 const DIAMOND = 4.3;
 const KING_SUITS: readonly Suit[] = ['espadas', 'copas', 'paus', 'ouros'];
 const KING_TARGETS = [
-  new THREE.Vector3(0, MOON.y + DIAMOND, 0),
-  new THREE.Vector3(DIAMOND, MOON.y, 0),
-  new THREE.Vector3(0, MOON.y - DIAMOND, 0),
-  new THREE.Vector3(-DIAMOND, MOON.y, 0),
+  new THREE.Vector3(0, CENTER.y + DIAMOND, 0),
+  new THREE.Vector3(DIAMOND, CENTER.y, 0),
+  new THREE.Vector3(0, CENTER.y - DIAMOND, 0),
+  new THREE.Vector3(-DIAMOND, CENTER.y, 0),
 ];
 /** De onde cada K vem: os quatro cantos, longe o bastante para começar fora de quadro nos dois cortes. */
 const KING_CORNERS = [
@@ -54,6 +60,11 @@ const KING_H = (KING_W * 7) / 5;
 
 /** Os instantes da cena no relógio do vídeo. */
 const at = (sceneMs: number) => sceneMs - FINAL_JUDGMENT.videoAt;
+/** O plano de poder: o Lusacan fora do portal, asas abertas e olhos acesos (o quadro de estilo e o quadro parado). */
+const POWER_MS = at(FINAL_JUDGMENT.emergeAt + 600);
+/** O Lusacan diante do portal: um pouco à frente dos K e menor que o modelo, para as asas caberem na área segura do 16:9. */
+const LUSACAN_AT = new THREE.Vector3(0, -1.45, 1.2);
+const LUSACAN_SCALE = 0.85;
 
 const clamp01 = (x: number) => Math.min(Math.max(x, 0), 1);
 const easeOutCubic = (x: number) => 1 - (1 - x) ** 3;
@@ -61,7 +72,7 @@ const easeOutCubic = (x: number) => 1 - (1 - x) ** 3;
 /** A câmera por corte: o 16:9 em plano aberto; o 9:16 mais afastado em ângulo, para o losango caber na largura. */
 const CAMERAS: Record<Cut, { fov: number; z: number }> = {
   '16x9': { fov: 35, z: 20 },
-  '9x16': { fov: 62, z: 21 },
+  '9x16': { fov: 54, z: 21 },
 };
 
 function sky(): THREE.Mesh {
@@ -116,13 +127,16 @@ function glowTexture(): THREE.CanvasTexture {
 function moon(): THREE.Group {
   const group = new THREE.Group();
   group.position.copy(MOON);
+  // As crateras foram desenhadas para uma lua de raio 3,2.
+  const craters = new THREE.Group();
+  craters.scale.setScalar(MOON_RADIUS / 3.2);
   const halo = new THREE.Mesh(
-    new THREE.PlaneGeometry(MOON_RADIUS * 5, MOON_RADIUS * 5),
+    new THREE.PlaneGeometry(MOON_RADIUS * 2.6, MOON_RADIUS * 2.6),
     new THREE.MeshBasicMaterial({ map: glowTexture(), color: COLOR.halo, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }),
   );
   halo.position.z = -0.2;
   const disc = new THREE.Mesh(new THREE.CircleGeometry(MOON_RADIUS, 96), new THREE.MeshBasicMaterial({ color: COLOR.moon }));
-  group.add(halo, disc);
+  group.add(halo, disc, craters);
   const crater = new THREE.MeshBasicMaterial({ color: COLOR.crater });
   for (const [x, y, r] of [
     [-1.1, 0.9, 0.7],
@@ -132,7 +146,7 @@ function moon(): THREE.Group {
   ] as const) {
     const mesh = new THREE.Mesh(new THREE.CircleGeometry(r, 48), crater);
     mesh.position.set(x, y, 0.01);
-    group.add(mesh);
+    craters.add(mesh);
   }
   return group;
 }
@@ -181,11 +195,21 @@ export function buildScene(cut: Cut): CinematicScene {
   const { w, h } = { '16x9': { w: 16, h: 9 }, '9x16': { w: 9, h: 16 } }[cut];
   const camera = new THREE.PerspectiveCamera(CAMERAS[cut].fov, w / h, 0.1, 200);
   scene.add(sky(), stars(), moon());
-  // Luz para o que é toon (o dragão, nas tarefas seguintes): ambiente fria e o recorte lavanda vindo da lua, por trás.
-  scene.add(new THREE.AmbientLight('#5a4a8a', 0.7));
-  const rim = new THREE.DirectionalLight('#cdb8ff', 2.4);
-  rim.position.set(0, 4, -12);
-  scene.add(rim);
+  // Luz para o que é toon (o dragão): ambiente fria e uma luz baixa de frente, que dá os 3 tons. O recorte lavanda da lua mora no
+  // material (`toonMaterial`), em degrau seco.
+  scene.add(new THREE.AmbientLight('#5a4a8a', 0.9));
+  const key = new THREE.DirectionalLight('#b9a6ff', 3);
+  key.position.set(3, 2, 10);
+  scene.add(key);
+
+  const portal = buildPortal();
+  portal.root.position.set(CENTER.x, CENTER.y, -0.4);
+  scene.add(portal.root);
+  const lusacan = buildLusacan();
+  lusacan.root.position.copy(LUSACAN_AT);
+  lusacan.root.scale.setScalar(LUSACAN_SCALE);
+  scene.add(lusacan.root);
+  const emergeMs = at(FINAL_JUDGMENT.emergeAt);
 
   const kings = KING_SUITS.map((suit) => {
     const plate = king(suit);
@@ -208,10 +232,16 @@ export function buildScene(cut: Cut): CinematicScene {
         const thud = clamp01((ms - land) / 120);
         plate.scale.setScalar(ms >= land ? 1 + 0.12 * (1 - thud) : 1);
       });
-      // A câmera avança devagar ao longo do vídeo (o empurrão do portal vem nas tarefas seguintes).
+      // O portal: o anel acende depois do último K e o miolo rasga (provisório até a tarefa 7).
+      portal.update(clamp01((ms - landings[3]!) / 500), ms);
+      // O Lusacan sai e abre as asas até o plano de poder (provisório até a tarefa 7: sem o recorte do portal nem a animação em dois).
+      lusacan.root.visible = ms >= emergeMs;
+      const toPower = (from: number) => easeOutCubic(clamp01((ms - from) / (POWER_MS - from)));
+      lusacan.pose({ emerge: toPower(emergeMs), wings: toPower(emergeMs + 150), jaw: 0, headBack: 0, eyes: toPower(POWER_MS - 150), runes: 0 });
+      // A câmera baixa avança devagar ao longo do vídeo (o empurrão do portal vem na tarefa 7).
       const { z } = CAMERAS[cut];
-      camera.position.set(0, 0.8, z - 1.2 * clamp01(ms / 4_600));
-      camera.lookAt(0, MOON.y - 0.2, 0);
+      camera.position.set(0, -0.6, z - 1.2 * clamp01(ms / 4_600));
+      camera.lookAt(0, CENTER.y + 0.4, 0);
     },
   };
 }
