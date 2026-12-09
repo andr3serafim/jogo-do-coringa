@@ -62,9 +62,9 @@ const KING_H = (KING_W * 7) / 5;
 const at = (sceneMs: number) => sceneMs - FINAL_JUDGMENT.videoAt;
 /** O plano de poder: o Lusacan fora do portal, asas abertas e olhos acesos (o quadro de estilo e o quadro parado). */
 const POWER_MS = at(FINAL_JUDGMENT.emergeAt + 600);
-/** O Lusacan diante do portal: um pouco à frente dos K e menor que o modelo, para as asas caberem na área segura do 16:9. */
-const LUSACAN_AT = new THREE.Vector3(0, -1.45, 1.2);
-const LUSACAN_SCALE = 0.85;
+/** O Lusacan diante do portal: um pouco à frente dos K, com a cabeça acima do redemoinho e as asas na área segura do 16:9. */
+const LUSACAN_AT = new THREE.Vector3(0, -0.22, 1.2);
+const LUSACAN_SCALE = 0.8;
 
 const clamp01 = (x: number) => Math.min(Math.max(x, 0), 1);
 const easeOutCubic = (x: number) => 1 - (1 - x) ** 3;
@@ -238,6 +238,7 @@ export function buildScene(cut: Cut): CinematicScene {
       lusacan.root.visible = ms >= emergeMs;
       const toPower = (from: number) => easeOutCubic(clamp01((ms - from) / (POWER_MS - from)));
       lusacan.pose({ emerge: toPower(emergeMs), wings: toPower(emergeMs + 150), jaw: 0, headBack: 0, eyes: toPower(POWER_MS - 150), runes: 0 });
+      lusacan.drift(ms);
       // A câmera baixa avança devagar ao longo do vídeo (o empurrão do portal vem na tarefa 7).
       const { z } = CAMERAS[cut];
       camera.position.set(0, -0.6, z - 1.2 * clamp01(ms / 4_600));

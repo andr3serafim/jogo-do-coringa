@@ -9,8 +9,8 @@ export interface Portal {
   update(open: number, ms: number): void;
 }
 
-/** O raio do redemoinho aberto e o do anel de runas, que passa por baixo dos 4 K. */
-export const PORTAL_RADIUS = 3;
+/** O raio do redemoinho aberto (menor que o anel: a cabeça do Lusacan sobe acima dele, contra a lua) e o do anel de runas, que passa por baixo dos 4 K. */
+export const PORTAL_RADIUS = 1.8;
 const RING_RADIUS = 3.75;
 const RUNES_ON_RING = 14;
 

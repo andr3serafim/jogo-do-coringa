@@ -20,19 +20,20 @@ export function toonGradient(): THREE.DataTexture {
  * lavanda de tom chapado. Fica abaixo de 1 (o limiar do bloom): recorta, não brilha.
  */
 const RIM = new THREE.Color('#cdb8ff').multiplyScalar(0.8);
-const RIM_GLSL = /* glsl */ `
+const rimGlsl = (from: number) => /* glsl */ `
   float rimFacing = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
-  float rimLit = step(0.55, rimFacing) * step(-0.35, normal.y);
+  float rimLit = step(${from.toFixed(2)}, rimFacing) * step(-0.35, normal.y);
   outgoingLight += vec3(${RIM.r.toFixed(4)}, ${RIM.g.toFixed(4)}, ${RIM.b.toFixed(4)}) * rimLit;
   #include <opaque_fragment>
 `;
 
-export function toonMaterial(color: THREE.ColorRepresentation, emissive: THREE.ColorRepresentation = 0x000000): THREE.MeshToonMaterial {
+/** `rimFrom` (0 a 1) é onde o recorte começa: quanto maior, mais fino o filete (a cara do Lusacan usa um mais fino, para ficar escura). */
+export function toonMaterial(color: THREE.ColorRepresentation, emissive: THREE.ColorRepresentation = 0x000000, rimFrom = 0.55): THREE.MeshToonMaterial {
   const material = new THREE.MeshToonMaterial({ color, emissive, gradientMap: toonGradient() });
   material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', RIM_GLSL);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', rimGlsl(rimFrom));
   };
-  material.customProgramCacheKey = () => 'toon-recorte';
+  material.customProgramCacheKey = () => `toon-recorte-${rimFrom}`;
   return material;
 }
 
