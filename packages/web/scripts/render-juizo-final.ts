@@ -21,13 +21,15 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
-import { checkFlashes, type GateReport } from '../art/juizo-final/flash-gate.ts';
+import { checkFlashes, CURTAIN, type GateReport } from '../art/juizo-final/flash-gate.ts';
 import { frameLuma, LUMA_SIZE } from '../art/juizo-final/luma.ts';
 import {
   CUTS,
   FINAL_JUDGMENT,
   FINAL_JUDGMENT_FPS,
   FINAL_JUDGMENT_FRAMES,
+  FINAL_JUDGMENT_MAX_POSTER_BYTES,
+  FINAL_JUDGMENT_MAX_VIDEO_BYTES,
   FINAL_JUDGMENT_POSTER_FRAME,
   type Cut,
 } from '../src/model/final-judgment.ts';
@@ -37,8 +39,6 @@ const WEB = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ART = join(WEB, 'art', 'juizo-final');
 const OUT = join(ART, 'saida');
 const ASSETS = join(WEB, 'src', 'assets', 'juizo-final');
-const MAX_VIDEO_BYTES = 1.2 * 1024 * 1024;
-const MAX_POSTER_BYTES = 120 * 1024;
 
 // `pnpm … cinematica -- --quadro 20` repassa o `--`.
 const argv = process.argv.slice(2);
@@ -72,7 +72,7 @@ function run(command: string, args: string[]): Promise<Buffer> {
 }
 
 const pad = (n: number) => String(n).padStart(4, '0');
-const kb = (bytes: number) => `${(bytes / 1024).toFixed(0)} KB`;
+const kb = (bytes: number) => `${(bytes / 1000).toFixed(0)} KB`;
 
 async function photograph(cut: Cut, frames: number[], fileOf: (frame: number) => string) {
   const page = await browser.newPage({ viewport: { width: CUTS[cut].w, height: CUTS[cut].h } });
@@ -105,6 +105,7 @@ async function gate(mp4: string): Promise<GateReport> {
     frames,
     inversion: { atMs: hitAt - videoAt, holdMs: SCENE_INVERT_HOLD_MS },
     outsideSwitchesMs: [-videoAt, videoEnd - videoAt, RARE_SCENE_MS.EXODIA - videoAt],
+    curtain: CURTAIN,
   });
 }
 
@@ -157,7 +158,7 @@ try {
     for (const { cut, report, bytes } of results) {
       console.log(`[${cut}] ${report.ok ? 'aprovado' : 'REPROVADO'}, ${kb(bytes)}`);
       for (const problem of report.problems) console.log(`  - ${problem}`);
-      if (!report.ok || bytes > MAX_VIDEO_BYTES) failed = true;
+      if (!report.ok || bytes > FINAL_JUDGMENT_MAX_VIDEO_BYTES) failed = true;
     }
     if (failed) {
       console.error('o portão ou o peso reprovou: nada foi para src/assets');
@@ -172,7 +173,7 @@ try {
         await run('ffmpeg', ['-v', 'error', '-y', '-i', join(OUT, cut, `${pad(FINAL_JUDGMENT_POSTER_FRAME)}.png`), '-c:v', 'libwebp', '-quality', '80', poster]);
         const posterBytes = statSync(poster).size;
         console.log(`[${cut}] quadro parado: ${kb(posterBytes)}`);
-        if (posterBytes > MAX_POSTER_BYTES) process.exitCode = 1;
+        if (posterBytes > FINAL_JUDGMENT_MAX_POSTER_BYTES) process.exitCode = 1;
       }
     }
   }

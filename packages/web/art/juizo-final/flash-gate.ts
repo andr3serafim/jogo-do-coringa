@@ -9,6 +9,8 @@
 //   apagada em volta da inversão (inverter uma tela escura daria um clarão; o vídeo e o timer da inversão podem andar alguns
 //   quadros descolados).
 // - A trava de flash pode pular a inversão (outra cena inverteu há menos de 2 s): o vídeo também tem que passar sem ela.
+// - Antes do quadro 0 e depois do último, a tela mostra a cortina cheia (a tinta): o vídeo abre e fecha contra ela, e um vídeo que
+//   começa ou acaba aceso dá salto e troca na entrada ou na saída.
 
 /** A luminância relativa (0 a 1) de um quadro: a média da tela toda e a de cada célula da grade 3 × 3, em ordem de leitura. */
 export interface FrameLuma {
@@ -24,7 +26,15 @@ export interface GateInput {
   inversion: { atMs: number; holdMs: number } | null;
   /** As trocas da tela fora do vídeo (a cortina cheia que sobe, que passa à de baixo do placar, que desce), em ms desde o começo dele. */
   outsideSwitchesMs: readonly number[];
+  /**
+   * O que a tela mostra antes do quadro 0 e depois do último: a cortina cheia (`CURTAIN`). O vídeo abre e fecha contra ela, e a
+   * entrada e a saída contam como saltos e trocas. `null` deixa o vídeo sem bordas (os testes que isolam outra regra).
+   */
+  curtain: FrameLuma | null;
 }
+
+/** A cortina cheia do Juízo Final: a tinta do jogo (`#17120f`), luminância relativa 0,0065, na tela toda. */
+export const CURTAIN: FrameLuma = { whole: 0.0065, cells: Array.from({ length: 9 }, () => 0.0065) };
 
 export interface GateReport {
   ok: boolean;
@@ -93,29 +103,40 @@ function busiestSecond(timesMs: readonly number[]): { fromMs: number; count: num
 
 /** Confere uma das duas sequências (com a inversão, ou sem ela). */
 function checkSequence(input: GateInput, inversion: GateInput['inversion'], label: string): { problems: string[]; transitionsMs: number[] } {
-  const { fps, frames } = input;
-  const msOf = (frame: number) => (frame * 1000) / fps;
-  const inverted = (frame: number) => inversion !== null && msOf(frame) >= inversion.atMs && msOf(frame) < inversion.atMs + inversion.holdMs;
+  const { fps, frames, curtain } = input;
+  const msOfFrame = (frame: number) => (frame * 1000) / fps;
+  // A sequência que a tela mostra: a cortina, o vídeo e a cortina de novo. `k` conta nela; o quadro do vídeo é `k - lead`.
+  const edge = curtain === null ? [] : [{ plain: curtain, inverted: curtain }];
+  const lead = edge.length;
+  const shownFrames = [...edge, ...frames, ...edge];
+  const msOf = (k: number) => msOfFrame(k - lead);
+  const inverted = (k: number) => inversion !== null && msOf(k) >= inversion.atMs && msOf(k) < inversion.atMs + inversion.holdMs;
   const borders = new Set<number>();
-  frames.forEach((_, i) => {
-    if (i > 0 && inverted(i) !== inverted(i - 1)) borders.add(i);
+  shownFrames.forEach((_, k) => {
+    if (k > 0 && inverted(k) !== inverted(k - 1)) borders.add(k);
   });
+  const where = (k: number) =>
+    lead > 0 && k === lead
+      ? 'na entrada do vídeo (da cortina ao quadro 0)'
+      : lead > 0 && k === shownFrames.length - 1
+        ? `na saída do vídeo (do quadro ${frames.length - 1} à cortina)`
+        : `no quadro ${k - lead} (${Math.round(msOf(k))} ms)`;
   const switches = [...input.outsideSwitchesMs, ...(inversion ? [inversion.atMs, inversion.atMs + inversion.holdMs] : [])];
   const problems: string[] = [];
   let wholeTransitions: number[] = [];
 
   REGIONS.forEach((name, region) => {
-    const shown = frames.map((f, i) => valueOf(inverted(i) ? f.inverted : f.plain, region));
+    const shown = shownFrames.map((f, k) => valueOf(inverted(k) ? f.inverted : f.plain, region));
     const times = [...transitionFrames(shown, borders).map(msOf), ...switches];
     if (region === 0) wholeTransitions = [...times].sort((a, b) => a - b);
     const busiest = busiestSecond(times);
     if (busiest.count > MAX_PER_SECOND) {
       problems.push(`${label}${name}: ${busiest.count} trocas em 1 s a partir de ${Math.round(busiest.fromMs)} ms`);
     }
-    for (let i = 1; i < shown.length; i++) {
-      const jump = Math.abs(shown[i]! - shown[i - 1]!);
-      if (jump > MAX_JUMP && !borders.has(i)) {
-        problems.push(`${label}${name}: salto de ${round(jump)} no quadro ${i} (${Math.round(msOf(i))} ms)`);
+    for (let k = 1; k < shown.length; k++) {
+      const jump = Math.abs(shown[k]! - shown[k - 1]!);
+      if (jump > MAX_JUMP && !borders.has(k)) {
+        problems.push(`${label}${name}: salto de ${round(jump)} ${where(k)}`);
       }
     }
   });
@@ -125,7 +146,7 @@ function checkSequence(input: GateInput, inversion: GateInput['inversion'], labe
     // timer pode disparar atrasado. A chama tem de estar acesa em toda a inversão, com `SYNC_SLACK_MS` de folga dos dois lados.
     const from = inversion.atMs - SYNC_SLACK_MS;
     const to = inversion.atMs + inversion.holdMs + SYNC_SLACK_MS;
-    const around = frames.map((f, i) => ({ i, lit: f.plain.whole })).filter(({ i }) => msOf(i) >= from && msOf(i) <= to);
+    const around = frames.map((f, i) => ({ i, lit: f.plain.whole })).filter(({ i }) => msOfFrame(i) >= from && msOfFrame(i) <= to);
     const dark = around.length === 0 ? [{ i: -1, lit: 0 }] : around.filter(({ lit }) => lit < LIT_FLAME);
     if (dark.length > 0) {
       const at = dark.map(({ i }) => i).join(', ');

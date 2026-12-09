@@ -1,6 +1,6 @@
 // O portão de fotossensibilidade da cinemática (spec 2026-12-09 §7): sequências sintéticas a 24 quadros por segundo.
 import { describe, expect, it } from 'vitest';
-import { checkFlashes, type FrameLuma, type GateInput } from '../../art/juizo-final/flash-gate.ts';
+import { checkFlashes, CURTAIN, type FrameLuma, type GateInput } from '../../art/juizo-final/flash-gate.ts';
 
 const FPS = 24;
 const msAt = (frame: number) => (frame * 1000) / FPS;
@@ -17,8 +17,9 @@ function frame(whole: number, cells: Record<number, number> = {}) {
   return { plain: luma(whole, cells), inverted: luma(1 - whole, inverted) };
 }
 
+/** Sem `curtain`, o vídeo fica sem bordas: os testes que isolam outra regra não dependem de como ele abre e fecha. */
 function input(frames: GateInput['frames'], extra: Partial<GateInput> = {}): GateInput {
-  return { fps: FPS, frames, inversion: null, outsideSwitchesMs: [], ...extra };
+  return { fps: FPS, frames, inversion: null, outsideSwitchesMs: [], curtain: null, ...extra };
 }
 
 /** Vai e volta entre `lo` e `hi` em rampas de `step` quadros (sem salto), por `count` quadros. */
@@ -125,6 +126,30 @@ describe('checkFlashes', () => {
     const report = checkFlashes(input(frames, { inversion, outsideSwitchesMs: [300] }));
     expect(report.ok).toBe(false);
     expect(report.problems.join('\n')).toMatch(/tela: 4 trocas em 1 s/);
+  });
+
+  // A cortina cheia (a tinta) está na tela antes do quadro 0 e depois do último: o vídeo abre e fecha contra ela.
+  const black = { curtain: CURTAIN };
+
+  it('o vídeo que começa aceso reprova (salto na entrada, da cortina ao quadro 0)', () => {
+    const report = checkFlashes(input(Array.from({ length: 48 }, () => frame(0.05, { 4: 0.6 })), black));
+    expect(report.ok).toBe(false);
+    expect(report.problems.join('\n')).toMatch(/célula 5: salto de [\d.]+ na entrada do vídeo/);
+  });
+
+  it('o vídeo que acaba aceso reprova (salto na saída, do último quadro à cortina)', () => {
+    const rising = Array.from({ length: 48 }, (_, i) => frame(Math.min(0.6, 0.0065 + 0.02 * i)));
+    const report = checkFlashes(input(rising, black));
+    expect(report.ok).toBe(false);
+    expect(report.problems.join('\n')).toMatch(/tela: salto de [\d.]+ na saída do vídeo/);
+  });
+
+  it('o vídeo que abre e fecha no preto passa, e a subida e a descida são trocas', () => {
+    // Do preto a 0,4 em 20 quadros, parado, e de volta ao preto em 20 quadros: duas trocas, a mais de 1 s uma da outra.
+    const shape = (i: number) => (i < 20 ? 0.02 * i : i < 60 ? 0.4 : Math.max(0.0065, 0.4 - 0.02 * (i - 60)));
+    const report = checkFlashes(input(Array.from({ length: 84 }, (_, i) => frame(shape(i))), black));
+    expect(report.problems).toEqual([]);
+    expect(report.transitionsMs).toHaveLength(2);
   });
 
   it('variação no claro (lado escuro acima de 0,8) não é troca', () => {

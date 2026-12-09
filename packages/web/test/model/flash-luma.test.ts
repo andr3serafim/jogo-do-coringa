@@ -1,6 +1,7 @@
 // A medida da luminância dos quadros do MP4 (spec 2026-12-09 §7): cada quadro chega do `ffmpeg` em 48 × 48, rgb24 (3 bytes por
 // pixel, sRGB). A luminância relativa é a das WCAG (sRGB linearizado); o negativo é o do `invert(1)` do palco, byte a byte.
 import { describe, expect, it } from 'vitest';
+import { CURTAIN } from '../../art/juizo-final/flash-gate.ts';
 import { frameLuma, LUMA_SIZE } from '../../art/juizo-final/luma.ts';
 
 /** Um quadro 48 × 48 em que cada pixel tem a cor que `colorAt(x, y)` dá. */
@@ -56,6 +57,12 @@ describe('a luminância de um quadro do vídeo', () => {
     expect(red).toBeCloseTo(0.2126, 4);
     expect(green).toBeCloseTo(0.7152, 4);
     expect(blue).toBeCloseTo(0.0722, 4);
+  });
+
+  it('a cortina do portão é a tinta do jogo (#17120f) medida como um quadro do vídeo', () => {
+    const { plain } = frameLuma(frame(() => [0x17, 0x12, 0x0f]));
+    expect(CURTAIN.whole).toBeCloseTo(plain.whole, 4);
+    CURTAIN.cells.forEach((cell) => expect(cell).toBeCloseTo(plain.whole, 4));
   });
 
   it('recusa um quadro do tamanho errado (o `ffmpeg` não escalou para 48 × 48)', () => {
