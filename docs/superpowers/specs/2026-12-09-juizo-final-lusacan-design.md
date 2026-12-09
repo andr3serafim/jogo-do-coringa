@@ -147,7 +147,6 @@ Correção registrada: no brainstorming se disse "5,8 s de vídeo". Como a tela 
 
 - `packages/web/src/model/copy.ts`: o título da cena (`SCENE_TITLE.EXODIA` vira `'JUÍZO FINAL'`), o motivo do fim de partida (`reasonText`) e as linhas das regras e do objetivo;
 - `packages/web/src/model/tutorial-copy.ts`;
-- `packages/web/src/model/effects.ts`: o detalhe da cena, "reuniu os quatro K e vence!";
 - `packages/web/src/ui/cards/Card.tsx`: a descrição do K;
 - `packages/sim/src/play/text.ts`: o evento, "EXÓDIA de …!", e o motivo;
 - `packages/sim/src/metrics.ts`: o rótulo da métrica;
