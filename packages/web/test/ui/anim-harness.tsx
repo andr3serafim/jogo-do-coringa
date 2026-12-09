@@ -179,6 +179,13 @@ export const inverted = (container: HTMLElement) => stage(container).hasAttribut
 export const scene = (container: HTMLElement) => container.querySelector('[data-cena]');
 /** A cortina escura da cena (a tela inteira escurecida) está no ar. */
 export const curtainUp = (container: HTMLElement) => container.querySelector('[data-cortina][data-ativa]') !== null;
+/** A cortina cheia do Juízo Final (a tela toda de tinta, por cima da cortina de baixo do placar) está no ar. */
+export const fullCurtainUp = (container: HTMLElement) => container.querySelector('[data-cortina-cheia][data-ativa]') !== null;
+/**
+ * O que as cortinas mostram, como a trava de flash conta: nada, a de baixo do placar ou a cheia. As duas que mudam juntas (a cheia que
+ * sobe da mesa livre, ou as duas que descem no pulo) são uma troca só.
+ */
+export const curtainState = (container: HTMLElement) => (fullCurtainUp(container) ? 'cheia' : curtainUp(container) ? 'cortina' : 'livre');
 export const banner = (container: HTMLElement) => container.querySelector('[data-faixa]');
 
 /** Anda o tempo de 10 em 10 ms e anota o instante de cada troca claro ↔ escuro do palco. */
@@ -187,7 +194,7 @@ export function watchInversion(container: HTMLElement) {
 }
 
 /** Anda o tempo de 10 em 10 ms e anota o instante em que `probe` muda de valor. */
-export function watchFlips(probe: () => boolean) {
+export function watchFlips(probe: () => unknown) {
   const flips: number[] = [];
   let was = probe();
   let elapsed = 0;
@@ -214,7 +221,7 @@ export function watchFlips(probe: () => boolean) {
  * Como `watchFlips`, para vários observadores no mesmo relógio: `flips[i]` são as trocas de `probes[i]` e `all`, as de todos
  * juntos, em ordem (a spec §10.4 soma tudo o que estiver na tela).
  */
-export function watchMany(probes: Array<() => boolean>) {
+export function watchMany(probes: Array<() => unknown>) {
   const flips: number[][] = probes.map(() => []);
   const all: number[] = [];
   const was = probes.map((probe) => probe());

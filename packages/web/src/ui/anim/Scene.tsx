@@ -42,6 +42,8 @@ export interface BeatOverlayProps {
   curtain: boolean;
   /** Quem a subiu: uma cena (60% de tinta) ou o momento da especial do oponente (o véu leve, 35%). */
   veil?: 'scene' | 'moment';
+  /** A cortina cheia do Juízo Final está no ar: a tela toda de tinta, e só com ela o desenho da cena aparece. */
+  curtainFull?: boolean;
   names: Names;
   reduced: boolean;
   /** O jogador deste lado da tela (as cenas com desenho próprio se espelham pelo lado de quem joga). */
@@ -75,12 +77,26 @@ function Shield() {
   );
 }
 
-function SceneLayer({ scene, curtain, veil = 'scene', names, reduced, me, hitLanded, field = null, rising = null, blow = null }: BeatOverlayProps) {
+function SceneLayer({
+  scene,
+  curtain,
+  veil = 'scene',
+  curtainFull = false,
+  names,
+  reduced,
+  me,
+  hitLanded,
+  field = null,
+  rising = null,
+  blow = null,
+}: BeatOverlayProps) {
   const layer = useRef<HTMLDivElement>(null);
   const box = useSceneBox(layer, scene !== null || curtain);
   const scenes = useScenes();
-  // A cena com desenho próprio precisa do módulo carregado e da mesa medida; sem um dos dois, vale o painel.
-  const Drawn = scene?.scene && box ? scenes?.[scene.scene] : undefined;
+  // A cena com desenho próprio precisa do módulo carregado e da mesa medida; sem um dos dois, vale o painel. O Juízo Final também
+  // precisa da cortina cheia (o vídeo cobre a tela toda): recusada pela trava de flash, ele fica no painel.
+  const drawable = scene?.scene && box && (scene.scene !== 'EXODIA' || curtainFull) ? scene.scene : null;
+  const Drawn = drawable ? scenes?.[drawable] : undefined;
   // O painel fica montado depois da primeira cena e só esmaece (220 ms), com o texto da última enquanto some: sem troca
   // brusca de luminância, e o esmaecimento é o que o movimento reduzido mantém (texto parado que aparece e some). A cena com
   // desenho próprio não passa pelo painel.
@@ -114,6 +130,11 @@ function SceneLayer({ scene, curtain, veil = 'scene', names, reduced, me, hitLan
         data-veu={curtain && veil === 'moment' ? 'momento' : undefined}
         style={{ top: `${box?.hudBottom ?? 0}px` }}
         className={`absolute inset-x-0 bottom-0 ${veil === 'moment' ? 'bg-tinta/35' : 'bg-tinta/60'} transition-[opacity,background-color] duration-[220ms] ease-out ${curtain ? 'opacity-100' : 'opacity-0'}`}
+      />
+      <div
+        data-cortina-cheia
+        data-ativa={curtainFull ? 'true' : undefined}
+        className={`absolute inset-0 bg-tinta transition-opacity duration-[220ms] ease-out ${curtainFull ? 'opacity-100' : 'opacity-0'}`}
       />
       {Drawn && scene && box ? (
         <Drawn key={serial} beat={scene} names={names} reduced={reduced} me={me} hitLanded={hitLanded} box={box} field={field} rising={rising} blow={blow} />
