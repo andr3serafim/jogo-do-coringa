@@ -22,3 +22,9 @@ cada pacote.
   com o nome original. A logo "LUSACAN productions" (`scripts/lusacan-shapes.ts` e `src/assets/lusacan/`, fora do jogo) usa os
   contornos das letras da Cinzel (pesos 600 e 500) como traçado: é arte feita com a fonte, que a SIL OFL permite, e não a fonte.
 - A versão do pacote vem do `pnpm-lock.yaml`; ao atualizar um pacote de fonte, atualize esta tabela.
+
+## Sons
+
+Os sons são sintetizados em código (`src/sound/synth.ts`), com uma camada de amostras gravadas nos sons frequentes
+(`src/sound/samples/`). As amostras vêm de Kenney Vleugels (kenney.nl), pacotes Casino Audio 1.1, Impact Sounds e RPG Audio, em **CC0 1.0** (domínio público): uso comercial livre, sem atribuição obrigatória. Foram recortadas e normalizadas
+por nós; a tabela arquivo → original está em `src/sound/samples/LEIAME.md`.

@@ -263,6 +263,33 @@ describe('cueOf: o mapa batida → pista dos sons', () => {
 
   });
 
+  describe('os sons novos (spec dos sons premium §5.4)', () => {
+    it('o baralho reembaralhado soa embaralhar, dos dois lados', () => {
+      expect(cueFor(SAMPLES.DeckReshuffled, 'p1')).toBe('embaralhar');
+      expect(cueFor(SAMPLES.DeckReshuffled, 'p2')).toBe('embaralhar');
+    });
+
+    it('as cartas que vão ao cemitério por penalidade ou remoção soam descarte, dos dois lados', () => {
+      for (const me of ['p1', 'p2'] as const) {
+        expect(cueFor(SAMPLES.HandLimitPenalty, me)).toBe('descarte');
+        expect(cueFor(SAMPLES.InitiativeCapPenalty, me)).toBe('descarte');
+        expect(cueFor(SAMPLES.BuffRemoved, me)).toBe('descarte');
+      }
+    });
+
+    it('a compra reduzida (penalidade sem cartas) segue muda', () => {
+      expect(cueFor({ ...SAMPLES.HandLimitPenalty, penalty: 'FEWER', cards: [], fewer: 1 })).toBeNull();
+    });
+
+    it('o Mausoléu que se ativa soa mausoleu', () => {
+      expect(cueFor(SAMPLES.MausoleumActivated)).toBe('mausoleu');
+    });
+
+    it('a fileira de ataque gasta segue muda: o golpe já soa nela', () => {
+      expect(cueFor({ type: 'CardsRemovedFromRow', player: 'p1', row: 'ATK', cards: [num('n1')] })).toBeNull();
+    });
+  });
+
   describe('os outros eventos não têm pista', () => {
     // Os tipos que podem soar (alguns só em certa condição, testada acima). Todo o resto é mudo.
     const SOUNDING = new Set<GameEvent['type']>([
@@ -293,6 +320,11 @@ describe('cueOf: o mapa batida → pista dos sons', () => {
       'InitiativeDecided',
       'QuadFormed',
       'Healed',
+      'DeckReshuffled',
+      'HandLimitPenalty',
+      'InitiativeCapPenalty',
+      'BuffRemoved',
+      'MausoleumActivated',
     ]);
     const silent = (Object.keys(SAMPLES) as GameEvent['type'][]).filter((type) => !SOUNDING.has(type));
 
