@@ -6,6 +6,7 @@
 // e o `keydown`. Um `pointerdown` de toque NÃO destrava o áudio, então ele sozinho não cria o contexto. Antes de um gesto não há
 // contexto, nem sintetizador, nem pista na fila: `play` descarta.
 import type { Cue } from '../model/sound.ts';
+import type { SampleBank } from './bank.ts';
 
 /**
  * O que o controlador usa de um `AudioContext`; o `AudioContext` do navegador cumpre isto, e os testes usam um falso. O Safari
@@ -22,6 +23,8 @@ export interface Synth {
   play(cue: Cue): void;
   /** Corta o que está soando (o pulo das batidas: o som da cena pulada não segue tocando). */
   cut?(): void;
+  /** Entrega o banco de amostras, que chega depois do sintetizador (spec dos sons premium §5.2). */
+  setBank?(bank: SampleBank): void;
 }
 
 export interface SoundControllerDeps {
@@ -160,7 +163,10 @@ export class SoundController {
 export const browserSoundDeps: SoundControllerDeps = {
   createContext: () => new AudioContext(),
   loadSynth: async (ctx) => {
-    const { default: createSynth } = await import('./synth.ts');
-    return createSynth(ctx as AudioContext);
+    const { default: createSynth, loadBank, bankUrls } = await import('./synth.ts');
+    const synth = createSynth(ctx as AudioContext);
+    // As amostras chegam depois, sem segurar o sintetizador: até lá (ou se falharem) as pistas tocam só a síntese.
+    loadBank(ctx as AudioContext, bankUrls()).then(synth.setBank, ignore);
+    return synth;
   },
 };

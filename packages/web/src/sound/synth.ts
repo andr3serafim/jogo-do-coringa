@@ -2,13 +2,21 @@
 // e por isso mora num chunk à parte. Tudo sai de código: osciladores, ruído filtrado e envelopes curtos do Web Audio, sem
 // arquivo de áudio e sem licença a conferir. Cada pista é uma receita de poucas vozes (um tom ou uma rajada de ruído); todas
 // passam por um volume geral moderado e por um compressor que faz de limitador, então nada fura o teto.
+//
+// Os sons premium (spec 2026-12-09-sons-premium §5.3): as receitas ganham um terceiro bloco, a amostra gravada (`sample`, do banco que
+// chega depois, `setBank`); cada `play` sorteia um desvio pequeno de altura e de volume (nunca do instante, que segue a animação); e
+// toda pista manda um pouco de si à sala compartilhada (`space.ts`), pelo envio dela (`SEND`).
 import { HEAL_MOTION } from '../model/heal-motion.ts';
 import { INTRO } from '../model/intro.ts';
 import { SCENE_MOMENTS } from '../model/scene-moments.ts';
 import { SUPER_STEAL_MOTION } from '../model/super-steal-motion.ts';
 import { TABLE_MOTION } from '../model/table-motion.ts';
 import type { Cue } from '../model/sound.ts';
+import type { BankName, SampleBank } from './bank.ts';
 import type { Synth } from './controller.ts';
+import { createSpace } from './space.ts';
+
+export { bankUrls, loadBank } from './bank.ts';
 
 /** Volume geral, antes do limitador. */
 const MASTER_GAIN = 0.8;
@@ -45,10 +53,26 @@ interface NoiseSpec extends Voice {
   q?: number;
 }
 
+/** Uma amostra gravada: uma variação sorteada do banco, tocada inteira (ou até `length`). Sem banco carregado, ela não soa. */
+interface SampleSpec {
+  bank: BankName;
+  /** Atraso em relação ao instante da pista, em s. */
+  at?: number;
+  /** Volume (0 a 1, por voz). */
+  peak: number;
+  /** Velocidade (e altura) da gravação; padrão 1. */
+  rate?: number;
+  /** Corte de um passa-baixas que amacia os agudos, em Hz; sem ele, a gravação passa inteira. */
+  lowpass?: number;
+  /** Duração máxima, em s: a gravação some em 20 ms até ela. */
+  length?: number;
+}
+
 /** Os blocos de que as receitas são feitas. */
 interface Voices {
   tone(spec: ToneSpec): void;
   noise(spec: NoiseSpec): void;
+  sample(spec: SampleSpec): void;
 }
 
 /** Faz a frequência de `param` ir de `from` a `to` ao longo da voz (parada, se não há `to`). */
@@ -107,6 +131,36 @@ function playNoise(ctx: AudioContext, out: AudioNode, buffer: AudioBuffer, spec:
   stopAt(source, gain, start + spec.length);
 }
 
+/** Quanto a amostra leva para sumir quando é cortada antes do fim (`length`). */
+const SAMPLE_FADE = 0.02;
+
+/** Toca `buffer` com o volume e a velocidade dados; devolve quando a voz acaba. */
+function playSample(ctx: AudioContext, out: AudioNode, buffer: AudioBuffer, spec: SampleSpec, rate: number, peak: number): number {
+  const start = ctx.currentTime + (spec.at ?? 0);
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.playbackRate.value = rate;
+  const length = Math.min(buffer.duration / rate, spec.length ?? Infinity);
+  const end = start + length;
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(peak, start);
+  if (spec.length !== undefined && spec.length < buffer.duration / rate) {
+    gain.gain.setValueAtTime(peak, Math.max(start, end - SAMPLE_FADE));
+    gain.gain.linearRampToValueAtTime(0, end);
+  }
+  let chain: AudioNode = source;
+  if (spec.lowpass !== undefined) {
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = spec.lowpass;
+    chain = chain.connect(filter);
+  }
+  chain.connect(gain).connect(out);
+  source.start(start);
+  stopAt(source, gain, end);
+  return end;
+}
+
 const ATK = SCENE_MOMENTS.ABSOLUTE_ATTACK;
 const DEF = SCENE_MOMENTS.ABSOLUTE_DEFENSE;
 const EXO = SCENE_MOMENTS.EXODIA;
@@ -158,15 +212,18 @@ function cometWay(voices: Voices): void {
  */
 const RECIPES: Record<Cue, (voices: Voices) => void> = {
   // A sua carta sai da mão (sub-projeto 6 §8): o sopro do papel no voo, e o estalo e a batida seca quando ela assenta (depois do recuo e da mola).
-  carta: ({ tone, noise }) => {
+  carta: ({ tone, noise, sample }) => {
     const land = (TABLE_MOTION.recoilMs + TABLE_MOTION.landAfterMs) / 1000;
+    sample({ bank: 'voo', peak: 0.22, lowpass: 8000 });
+    sample({ bank: 'assenta', at: land, peak: 0.32, lowpass: 9000 });
     noise({ filter: 'bandpass', from: 900, to: 2200, q: 0.6, length: 0.22, peak: 0.18, attack: 0.08 });
     noise({ filter: 'bandpass', from: 2400, to: 900, q: 0.8, at: land, length: 0.07, peak: 0.5 });
     tone({ wave: 'triangle', from: 220, to: 130, at: land, length: 0.09, peak: 0.4 });
   },
   // A carta que cai no destino (a do Bot, as do Equipar): o estalo e a batida seca quando ela assenta.
-  pouso: ({ tone, noise }) => {
+  pouso: ({ tone, noise, sample }) => {
     const land = TABLE_MOTION.dropMs / 1000;
+    sample({ bank: 'assenta', at: land, peak: 0.3, lowpass: 9000 });
     noise({ filter: 'bandpass', from: 2200, to: 900, q: 0.8, at: land, length: 0.06, peak: 0.4 });
     tone({ wave: 'triangle', from: 200, to: 120, at: land, length: 0.08, peak: 0.32 });
   },
@@ -398,11 +455,67 @@ const RECIPES: Record<Cue, (voices: Voices) => void> = {
   },
 };
 
+/**
+ * Quanto de cada pista vai à sala (spec dos sons premium §5.3): o frequente quase seco (o ouvido cansa da cauda que se repete), os golpes
+ * e os sinos um pouco mais, as cenas bem mais, e o que é celestial (a Ressurreição, a abertura) o máximo.
+ */
+const SEND: Record<Cue, number> = {
+  carta: 0.06,
+  pouso: 0.05,
+  momento: 0.08,
+  fusao: 0.2,
+  compra: 0.04,
+  quebra: 0.08,
+  'golpe-leve': 0.1,
+  'golpe-medio': 0.1,
+  'golpe-forte': 0.12,
+  vez: 0.15,
+  vitoria: 0.25,
+  derrota: 0.25,
+  urgencia: 0.04,
+  espada: 0.2,
+  fita: 0.06,
+  quadra: 0.2,
+  'ataque-absoluto': 0.25,
+  'defesa-absoluta': 0.25,
+  exodia: 0.25,
+  devastacao: 0.25,
+  'devastacao-cancelada': 0.2,
+  'reflect-armado': 0.3,
+  'reflect-cometa': 0.25,
+  'reflect-segurado': 0.25,
+  'reflect-cancelado': 0.2,
+  ressurreicao: 0.4,
+  cura: 0.15,
+  'golpe-final': 0.2,
+  'abertura-titulo': 0.4,
+};
+
+/** Os desvios de cada `play` (spec §5.3): altura da síntese ±2%, da amostra ±3%; volume só para baixo (o pico da receita é o teto). */
+const SYNTH_PITCH = 0.02;
+const SYNTH_DROP_DB = 1;
+const SAMPLE_PITCH = 0.03;
+const SAMPLE_DROP_DB = 1.5;
+/** A mesma pista disparada de novo antes disto (s) soa 6 dB abaixo (spec §5.5). */
+const REPEAT_SECONDS = 0.04;
+const REPEAT_GAIN = 0.5;
+
+const fromDb = (db: number): number => 10 ** (db / 20);
+
 /** Quanto o corte leva para zerar o que está soando. */
 const CUT_SECONDS = 0.08;
 
-/** O sintetizador sobre `ctx`: a cadeia de saída (volume geral e limitador) é montada uma vez, e cada pista liga as vozes nela. */
-export function createSynth(ctx: AudioContext): Required<Synth> {
+export interface SynthOptions {
+  /** O banco de amostras, se já carregou; sem ele as pistas tocam só a síntese. */
+  bank?: SampleBank;
+  /** O sorteio dos desvios (os testes fixam). */
+  random?: () => number;
+}
+
+/** O sintetizador sobre `ctx`: a cadeia de saída (sala, volume geral e limitador) é montada uma vez, e cada pista liga as vozes nela. */
+export function createSynth(ctx: AudioContext, options: SynthOptions = {}): Required<Synth> {
+  const random = options.random ?? Math.random;
+  let bank = options.bank ?? null;
   const master = ctx.createGain();
   master.gain.value = MASTER_GAIN;
   const limiter = ctx.createDynamicsCompressor();
@@ -412,44 +525,76 @@ export function createSynth(ctx: AudioContext): Required<Synth> {
   limiter.attack.value = 0.002;
   limiter.release.value = 0.1;
   master.connect(limiter).connect(ctx.destination);
+  const space = createSpace(ctx, master);
 
   const noise = noiseBuffer(ctx);
-  // Cada pista passa por um ganho próprio, para o corte (`cut`) zerar o que ainda soa sem mexer no volume geral. O ganho fica na
-  // lista até a última voz da pista acabar.
-  const live: Array<{ bus: GainNode; end: number }> = [];
+  /** Um desvio em [-spread, +spread], como fator. */
+  const swing = (spread: number) => 1 + (random() * 2 - 1) * spread;
+  /** Uma queda de 0 a `db` decibéis, como fator. */
+  const drop = (db: number) => fromDb(-random() * db);
+  // Cada pista passa por um ganho próprio (e manda à sala por outro), para o corte (`cut`) zerar o que ainda soa sem mexer no volume
+  // geral. Os dois ficam na lista até a última voz da pista acabar.
+  const live: Array<{ bus: GainNode; send: GainNode; end: number }> = [];
+  const lastPlayed = new Map<Cue, number>();
   const prune = () => {
     for (let i = live.length - 1; i >= 0; i--) if (live[i]!.end <= ctx.currentTime) live.splice(i, 1);
   };
   return {
     play: (cue) => {
       prune();
+      const now = ctx.currentTime;
+      const previous = lastPlayed.get(cue);
+      lastPlayed.set(cue, now);
       const bus = ctx.createGain();
-      bus.gain.value = 1;
+      bus.gain.value = previous !== undefined && now - previous < REPEAT_SECONDS ? REPEAT_GAIN : 1;
       bus.connect(master);
-      let end = ctx.currentTime;
+      const send = ctx.createGain();
+      send.gain.value = SEND[cue];
+      bus.connect(send).connect(space.input);
+      // Um desvio por pista, igual para todas as vozes dela: a receita continua afinada consigo mesma.
+      const pitch = swing(SYNTH_PITCH);
+      const level = drop(SYNTH_DROP_DB);
+      let end = now;
       const track = (spec: Voice) => {
-        end = Math.max(end, ctx.currentTime + (spec.at ?? 0) + spec.length);
+        end = Math.max(end, now + (spec.at ?? 0) + spec.length);
       };
+      const vary = <T extends Voice>(spec: T): T => ({
+        ...spec,
+        from: spec.from * pitch,
+        ...(spec.to === undefined ? {} : { to: spec.to * pitch }),
+        peak: spec.peak * level,
+      });
       RECIPES[cue]({
         tone: (spec) => {
           track(spec);
-          playTone(ctx, bus, spec);
+          playTone(ctx, bus, vary(spec));
         },
         noise: (spec) => {
           track(spec);
-          playNoise(ctx, bus, noise, spec);
+          playNoise(ctx, bus, noise, vary(spec));
+        },
+        sample: (spec) => {
+          const buffer = bank?.pick(spec.bank) ?? null;
+          if (buffer === null) return;
+          const rate = (spec.rate ?? 1) * swing(SAMPLE_PITCH);
+          end = Math.max(end, playSample(ctx, bus, buffer, spec, rate, spec.peak * drop(SAMPLE_DROP_DB)));
         },
       });
-      live.push({ bus, end });
+      live.push({ bus, send, end });
     },
     cut: () => {
       const now = ctx.currentTime;
-      for (const { bus } of live) {
-        bus.gain.cancelScheduledValues?.(now);
-        bus.gain.setValueAtTime(bus.gain.value, now);
-        bus.gain.linearRampToValueAtTime(0, now + CUT_SECONDS);
+      for (const { bus, send } of live) {
+        for (const gain of [bus.gain, send.gain]) {
+          gain.cancelScheduledValues?.(now);
+          gain.setValueAtTime(gain.value, now);
+          gain.linearRampToValueAtTime(0, now + CUT_SECONDS);
+        }
       }
       live.length = 0;
+    },
+    setBank: (loaded) => {
+      bank = loaded;
     },
   };
 }

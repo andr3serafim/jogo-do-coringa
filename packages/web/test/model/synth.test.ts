@@ -3,6 +3,7 @@ import type { Cue } from '../../src/model/sound.ts';
 import { HEAL_MOTION } from '../../src/model/heal-motion.ts';
 import { SCENE_MOMENTS } from '../../src/model/scene-moments.ts';
 import { TABLE_MOTION } from '../../src/model/table-motion.ts';
+import type { BankName, SampleBank } from '../../src/sound/bank.ts';
 import createSynthDefault, { createSynth } from '../../src/sound/synth.ts';
 
 // O Node não tem Web Audio: um `AudioContext` falso, mínimo, que guarda o grafo (quem liga em quem) e a agenda dos parâmetros.
@@ -79,6 +80,12 @@ class FakeOscillator extends FakeSource {
 class FakeBufferSource extends FakeSource {
   buffer: FakeBuffer | null = null;
   loop = false;
+  readonly playbackRate = new FakeParam();
+}
+
+class FakeConvolver extends FakeNode {
+  buffer: FakeBuffer | null = null;
+  normalize = true;
 }
 
 class FakeGain extends FakeNode {
@@ -101,15 +108,21 @@ class FakeCompressor extends FakeNode {
 
 class FakeBuffer {
   readonly length: number;
+  readonly channels: number;
+  readonly duration: number;
   readonly data: Float32Array;
+  private readonly rest: Float32Array[];
 
-  constructor(length: number) {
+  constructor(length: number, channels = 1, sampleRate = 48_000) {
     this.length = length;
+    this.channels = channels;
+    this.duration = length / sampleRate;
     this.data = new Float32Array(length);
+    this.rest = Array.from({ length: channels - 1 }, () => new Float32Array(length));
   }
 
-  getChannelData(): Float32Array {
-    return this.data;
+  getChannelData(channel = 0): Float32Array {
+    return channel === 0 ? this.data : this.rest[channel - 1]!;
   }
 }
 
@@ -145,9 +158,13 @@ class FakeAudioContext {
     return this.track(new FakeCompressor('compressor'));
   }
 
+  createConvolver() {
+    return this.track(new FakeConvolver('convolver'));
+  }
+
   createBuffer(channels: number, length: number) {
-    expect(channels).toBe(1);
-    const buffer = new FakeBuffer(length);
+    expect([1, 2]).toContain(channels);
+    const buffer = new FakeBuffer(length, channels);
     this.buffers.push(buffer);
     return buffer;
   }
@@ -188,9 +205,9 @@ const ALL_CUES: Record<Cue, true> = {
 const CUES = Object.keys(ALL_CUES) as Cue[];
 
 /** Cria o sintetizador sobre o contexto falso e devolve o que cada chamada de `play` acrescentou ao grafo. */
-function setup() {
+function setup(options?: Parameters<typeof createSynth>[1]) {
   const ctx = new FakeAudioContext();
-  const synth = createSynth(ctx as unknown as AudioContext);
+  const synth = createSynth(ctx as unknown as AudioContext, options);
   const compressors = ctx.created.filter((node): node is FakeCompressor => node instanceof FakeCompressor);
   const before = ctx.created.length;
   return {
@@ -444,11 +461,12 @@ describe('createSynth', () => {
 
   it('o ruído é um buffer só, feito uma vez, com amostras entre -1 e 1', () => {
     const { ctx, play } = setup();
-    expect(ctx.buffers).toHaveLength(1);
+    const mono = () => ctx.buffers.filter((buffer) => buffer.channels === 1);
+    expect(mono()).toHaveLength(1);
     play('quebra');
     play('exodia');
-    expect(ctx.buffers).toHaveLength(1);
-    const samples = ctx.buffers[0]!.data;
+    expect(mono()).toHaveLength(1);
+    const samples = mono()[0]!.data;
     expect(samples.some((sample) => sample !== 0)).toBe(true);
     expect(samples.every((sample) => sample >= -1 && sample <= 1)).toBe(true);
   });
@@ -460,7 +478,7 @@ describe('createSynth', () => {
     expect(noise.length).toBeGreaterThan(0);
     for (const source of noise) {
       expect(source.loop).toBe(true);
-      expect(source.buffer).toBe(ctx.buffers[0]);
+      expect(source.buffer).toBe(ctx.buffers.find((buffer) => buffer.channels === 1));
       expect(source.connections[0]).toBeInstanceOf(FakeFilter);
       expect(everyPathEndsAtLimiter(source, ctx.destination, compressors[0]!)).toBe(true);
     }
@@ -493,5 +511,103 @@ describe('a pista da cura (spec da cura §4.5)', () => {
     const starts = tones.map((tone) => tone.startedAt! - NOW);
     expect(Math.min(...starts)).toBeCloseTo(HEAL_MOTION.arriveAt / 1000, 6);
     expect(nodes.some((node) => node instanceof FakeBufferSource)).toBe(false);
+  });
+});
+
+describe('o motor dos sons premium (spec dos sons premium §5.3 e §5.5)', () => {
+  /** Um banco falso: cada banco devolve um buffer próprio, de 0,3 s, para o teste saber de onde a fonte veio. */
+  function fakeBank() {
+    const made = new Map<BankName, FakeBuffer>();
+    const bank: SampleBank = {
+      pick: (name) => {
+        if (!made.has(name)) made.set(name, new FakeBuffer(14_400));
+        return made.get(name)! as unknown as AudioBuffer;
+      },
+    };
+    return { bank, made };
+  }
+  const startsAt = (nodes: FakeNode[]) => nodes.filter(isSource).map((source) => Number((source.startedAt! - NOW).toFixed(3)));
+  const sampled = (nodes: FakeNode[]) => nodes.filter((node): node is FakeBufferSource => node instanceof FakeBufferSource && node.buffer?.channels === 1 && !node.loop);
+
+  it.each(CUES)('%s: sem banco, toca só a síntese e nada lança', (cue) => {
+    const { play } = setup();
+    expect(() => play(cue)).not.toThrow();
+  });
+
+  it('com banco, a carta toca a amostra do voo no começo e a do assenta no pouso', () => {
+    const { bank, made } = fakeBank();
+    const { play } = setup({ bank });
+    const sources = sampled(play('carta'));
+    const land = (TABLE_MOTION.recoilMs + TABLE_MOTION.landAfterMs) / 1000;
+    const voo = sources.find((source) => source.buffer === made.get('voo'));
+    const assenta = sources.find((source) => source.buffer === made.get('assenta'));
+    expect(Number((voo!.startedAt! - NOW).toFixed(3))).toBe(0);
+    expect(Number((assenta!.startedAt! - NOW).toFixed(3))).toBe(land);
+  });
+
+  it('o banco pode chegar depois: setBank liga as amostras dali em diante', () => {
+    const { bank, made } = fakeBank();
+    const { synth, play } = setup();
+    expect(sampled(play('pouso'))).toHaveLength(0);
+    synth.setBank(bank);
+    expect(sampled(play('pouso')).some((source) => source.buffer === made.get('assenta'))).toBe(true);
+  });
+
+  it('a variação muda a altura, não o instante', () => {
+    const low = setup({ random: () => 0 }).play('golpe-medio');
+    const high = setup({ random: () => 0.99 }).play('golpe-medio');
+    expect(startsAt(low)).toEqual(startsAt(high));
+    const freq = (nodes: FakeNode[]) => nodes.filter((node): node is FakeOscillator => node instanceof FakeOscillator).map((osc) => osc.frequency.scheduled[0]);
+    expect(freq(low)).not.toEqual(freq(high));
+  });
+
+  it('a variação de volume nunca passa do pico da receita', () => {
+    const { play } = setup({ random: () => 0.99 });
+    const gains = play('golpe-forte').filter((node): node is FakeGain => node instanceof FakeGain);
+    for (const gain of gains) expect(Math.max(...gain.gain.scheduled)).toBeLessThanOrEqual(0.5);
+  });
+
+  it('a reverberação é uma só, criada com o sintetizador, e o limitador fica depois dela', () => {
+    const { ctx, compressors, play } = setup();
+    const convolvers = () => ctx.created.filter((node) => node instanceof FakeConvolver);
+    expect(convolvers()).toHaveLength(1);
+    const convolver = convolvers()[0] as FakeConvolver;
+    expect(convolver.buffer?.channels).toBe(2);
+    expect(everyPathEndsAtLimiter(convolver, ctx.destination, compressors[0]!)).toBe(true);
+    play('ressurreicao');
+    play('carta');
+    expect(convolvers()).toHaveLength(1);
+  });
+
+  it('cada pista manda à reverberação pelo envio dela: pouco no frequente, mais na cena rara', () => {
+    const sendOf = (cue: Cue) => {
+      const { ctx, play } = setup();
+      const convolver = ctx.created.find((node) => node instanceof FakeConvolver)!;
+      const send = play(cue).find((node): node is FakeGain => node instanceof FakeGain && node.connections.includes(convolver));
+      return send!.gain.value;
+    };
+    expect(sendOf('pouso')).toBeLessThanOrEqual(0.08);
+    expect(sendOf('ressurreicao')).toBeGreaterThanOrEqual(0.3);
+  });
+
+  it('cut() zera o seco e o envio da pista', () => {
+    const { synth, ctx, play } = setup();
+    const convolver = ctx.created.find((node) => node instanceof FakeConvolver)!;
+    const nodes = play('ressurreicao');
+    const send = nodes.find((node): node is FakeGain => node instanceof FakeGain && node.connections.includes(convolver))!;
+    synth.cut();
+    expect(send.gain.scheduled.at(-1)).toBe(0);
+  });
+
+  it('a mesma pista de novo em menos de 40 ms soa 6 dB abaixo', () => {
+    const { ctx, play } = setup();
+    const master = ctx.created.find((node) => node instanceof FakeGain)!;
+    const busOf = (nodes: FakeNode[]) => nodes.find((node): node is FakeGain => node instanceof FakeGain && node.connections.includes(master))!;
+    const first = busOf(play('pouso'));
+    const second = busOf(play('pouso'));
+    expect(first.gain.value).toBe(1);
+    expect(second.gain.value).toBeCloseTo(0.5, 2);
+    // Outra pista no mesmo instante não é repetição.
+    expect(busOf(play('carta')).gain.value).toBe(1);
   });
 });
