@@ -90,8 +90,15 @@ export default defineConfig(
               name: '@coringa/protocol/schemas',
               message: 'A web nunca importa os esquemas Zod do protocolo: eles ficam só no servidor.',
             },
+            {
+              name: 'three',
+              message: 'O Three.js é só do ateliê da cinemática (art/juizo-final): o jogo toca o vídeo, não a cena 3D.',
+            },
           ],
-          patterns: [{ group: ['node:*'], message: 'O código da web roda no navegador: nada de node:*.' }],
+          patterns: [
+            { group: ['node:*'], message: 'O código da web roda no navegador: nada de node:*.' },
+            { group: ['three/*'], message: 'O Three.js é só do ateliê da cinemática (art/juizo-final): o jogo toca o vídeo, não a cena 3D.' },
+          ],
         },
       ],
     },

@@ -10,3 +10,5 @@ packages/sim/sessions/
 playwright-report/
 test-results/
 .superpowers/
+# A saída da renderização da cinemática do Juízo Final (quadros e MP4 provisórios); o que vale vai para src/assets.
+packages/web/art/juizo-final/saida/
