@@ -112,7 +112,8 @@ const HIT_AT: Partial<Record<SceneKind, number>> = {
   REFLECT_TRIGGERED: SCENE_MOMENTS.REFLECT_TRIGGERED.returnHitAt,
   FINAL_BLOW: SCENE_MOMENTS.FINAL_BLOW.hitAt,
 };
-const SCENE_INVERT_HOLD_MS = 600;
+/** Quanto dura a inversão de uma cena (a cinemática do Juízo Final simula a mesma no portão de flash). */
+export const SCENE_INVERT_HOLD_MS = 600;
 
 export interface Beat {
   event: GameEvent;
