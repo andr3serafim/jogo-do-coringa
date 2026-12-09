@@ -41,7 +41,7 @@ export const ART_META: Record<PackId, Partial<Record<ArtKey, CardMeta>>> = {
     '07': { name: 'Fênix', metal: '#ffe2b0' },
     '08': { name: 'Hidra', metal: '#f0e0a0' },
     '09': { name: 'Kraken', metal: '#f0d995' },
-    '10': { name: 'Dragão Ancestral', metal: '#ffd75a' },
+    '10': { name: 'Lusacan', metal: '#e8e2ff' },
   },
   celestial: {
     '02': { name: 'Borboleta', metal: '#d6e6ff' },
@@ -59,6 +59,6 @@ export const ART_META: Record<PackId, Partial<Record<ArtKey, CardMeta>>> = {
     J: { name: 'Khopesh de Rá', metal: EGYPT_GOLD },
     Q: { name: 'Escudo de Hórus', metal: EGYPT_GOLD },
     A: { name: 'Adaga de Set', metal: EGYPT_GOLD },
-    WILD: { name: 'Coringa Anúbis', metal: EGYPT_GOLD },
+    WILD: { name: 'Ídolo de Anúbis', metal: EGYPT_GOLD },
   },
 };

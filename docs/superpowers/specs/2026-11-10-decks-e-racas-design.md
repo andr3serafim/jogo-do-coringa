@@ -75,13 +75,13 @@ decks aceitam as duas raças. `normalizeLook({ deck: 'cordel', race: 'egipcio' }
 
 | Deck | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|
-| `bestiario` | Morcego | Aranha | Lobo | Urso | Grifo | Fênix | Hidra | Kraken | Dragão Ancestral |
+| `bestiario` | Morcego | Aranha | Lobo | Urso | Grifo | Fênix | Hidra | Kraken | Lusacan |
 | `celestial` | Borboleta | Beija-flor | Cervo Branco | Unicórnio | Pégaso | Leão Alado | Águia Gigante | Baleia Celeste | Arcanjo |
 
 | Raça | K (Guarda) | J (bônus de ataque) | Q (bônus de defesa) | A (Armadilha ou Roubo) | Selvagem e retrato |
 |---|---|---|---|---|---|
 | `bufao` | as cartas de cordel de hoje | idem | idem | idem | o Coringa de hoje |
-| `egipcio` | Máscara do Faraó | Khopesh de Rá | Escudo de Hórus | Adaga de Set | Coringa Anúbis |
+| `egipcio` | Máscara do Faraó | Khopesh de Rá | Escudo de Hórus | Adaga de Set | Ídolo de Anúbis (o Coringa Anúbis) |
 
 Uma criatura por valor: os quatro naipes do 7 mostram a mesma Fênix, e o naipe vem do símbolo.
 
@@ -162,7 +162,7 @@ Esses números são os do rascunho 3, que ele aprovou, já com os 10% a menos.
 ### 4.4 As cores de metal
 
 Cada carta com arte tem uma cor de metal no catálogo (§5). As do Bestiário: Morcego `#d9cdb8`, Aranha `#cfdad6`, Lobo `#d6e2f2`, Urso
-`#ead9a8`, Grifo `#ffe9b8`, Fênix `#ffe2b0`, Hidra `#f0e0a0`, Kraken `#f0d995`, Dragão `#ffd75a`. A raça Egípcia: `#ffd98a` nas cinco. As do
+`#ead9a8`, Grifo `#ffe9b8`, Fênix `#ffe2b0`, Hidra `#f0e0a0`, Kraken `#f0d995`, Lusacan `#e8e2ff` (era Dragão Ancestral `#ffd75a` até 2026-12-09). A raça Egípcia: `#ffd98a` nas cinco. As do
 Celestial: Borboleta `#d6e6ff`, Beija-flor `#d9f2e6`, Cervo Branco `#f0e6b8`, Unicórnio `#f2e0ff`, Pégaso `#f2f6ff`, Leão Alado `#ffe9a8`,
 Águia Gigante `#ffe9b8`, Baleia Celeste `#dfe9ff`, Arcanjo `#ffe27a`. São as cores dos rascunhos que ele aprovou.
 

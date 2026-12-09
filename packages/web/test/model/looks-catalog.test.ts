@@ -39,7 +39,7 @@ describe('o catálogo das aparências (spec dos decks §2.3 e §4.4)', () => {
       'Fênix',
       'Hidra',
       'Kraken',
-      'Dragão Ancestral',
+      'Lusacan',
     ]);
     expect(NUMBERS.map((key) => ART_META.celestial[key]?.name)).toEqual([
       'Borboleta',
@@ -57,13 +57,13 @@ describe('o catálogo das aparências (spec dos decks §2.3 e §4.4)', () => {
       'Khopesh de Rá',
       'Escudo de Hórus',
       'Adaga de Set',
-      'Coringa Anúbis',
+      'Ídolo de Anúbis',
     ]);
   });
 
   it('as cores de metal da spec §4.4', () => {
     expect(ART_META.bestiario['07']?.metal).toBe('#ffe2b0');
-    expect(ART_META.bestiario['10']?.metal).toBe('#ffd75a');
+    expect(ART_META.bestiario['10']?.metal).toBe('#e8e2ff');
     expect(ART_META.celestial['06']?.metal).toBe('#f2f6ff');
     expect(ART_META.celestial['10']?.metal).toBe('#ffe27a');
     for (const key of SPECIALS) expect(ART_META.egipcio[key]?.metal).toBe('#ffd98a');

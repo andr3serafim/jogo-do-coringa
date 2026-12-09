@@ -3,39 +3,46 @@
 As **origens** das ilustrações dos decks e das raças do Coringa (`docs/superpowers/specs/2026-11-10-decks-e-racas-design.md`, §5). Ficam
 fora do bundle: o jogo carrega os `.webp` de `packages/web/src/looks/`.
 
-- **Arte provisória**, para os testes (`decisoes.md` 2026-11-10 (2), resposta 4): desenho original do projeto, feito em SVG por código,
-  sem decalque nem imagem de terceiros. A arte final, pintada, substitui os `.webp` com os mesmos nomes.
-- Cada SVG tem 300 × 420 de `viewBox`, sem texto: o valor e o naipe são postos pela interface. Os cantos de cima à esquerda e de baixo à
-  direita já vêm escurecidos, para o número e o naipe se lerem; a moldura da faixa de raridade vem desenhada.
+- **Desenho original do projeto**, feito em SVG por código, sem decalque nem imagem de terceiros. A direção de 2026-12-09
+  (`docs/superpowers/specs/2026-12-09-arte-cartas-direcao.md`) refez as 23 cartas como peças de coleção. Uma versão pintada pode
+  substituir os `.webp` com os mesmos nomes.
+- Cada SVG tem 300 × 420 de `viewBox` e as camadas fixas da direção §2: `fundo`, `criatura` ou `artefato`, `primeiro-plano`, `efeitos`,
+  `moldura` e `guia-valor` (escondida, com o número e o naipe só como guia). Os ids de `defs` levam o prefixo da carta (`b05-`, `c09-`,
+  `ea-`…). As três zonas do valor e dos naipes vêm escuras; o Coringa não tem marcas nos cantos.
+- Ao lado de cada SVG, um `.md` com a cena, as camadas e o pedido em inglês para uma versão pintada.
 - `bestiario/` e `celestial/`: uma numérica por valor (`02` a `10`). `egipcio/`: as especiais (`k`, `j`, `q`, `a`) e o Coringa.
 
-## Como os `.webp` foram feitos
+## O gerador
 
-Em 2026-11-11, fora deste repositório (a máquina do autor não tem as ferramentas; nada disso roda no `pnpm check`):
+Fica em `gerador/` e roda em Node puro (nada disso entra no `pnpm check`):
 
 ```
-rsvg-convert -w 416 -h 582 origem.svg -o carta.png      # librsvg
-convert carta.png -quality 82 -define webp:method=6 carta.webp   # ImageMagick, libwebp
+node art/gerador/gerar.ts                       # grava todos os SVG (ou um prefixo: bestiario/05, egipcio)
+node art/gerador/render.ts bestiario            # exporta um deck (ou cartas: celestial/10-arcanjo)
+node art/gerador/render.ts --folha egipcio      # só a folha de contato
 ```
 
-O retrato (`src/looks/egipcio/retrato-anubis.webp`, 256 × 256) é um recorte quadrado de `egipcio/coringa-anubis.svg` (a cabeça).
+- `gerar.ts` lista as cartas; cada carta é um arquivo (`bestiario/05-urso.ts`…). `lib.ts` tem a moldura, as camadas e as formas comuns;
+  `celestial/ceu.ts` e `egipcio/tumba.ts`, o cenário comum de cada deck.
+- `render.ts` desenha o SVG no Chromium do Playwright (dependência da web): grava o WebP do jogo (416 × 582, qualidade 0,82) em
+  `src/looks/<deck>/`, o PNG 3× (1248 × 1746) e a folha de contato em `art/_render/` (fora do git). Ao exportar
+  `egipcio/coringa-anubis`, grava também o retrato do placar (`src/looks/egipcio/retrato-anubis.webp`, 256 × 256, a cabeça do Ídolo).
+- A folha de contato monta cada carta como o `ArtFace` (Cinzel 900, cor de metal, aura da faixa) na mão, no campo, na mini e a 44 px.
+  É ali que se confere a leitura do número e do naipe.
 
 Os SVG usam filtros (`feGaussianBlur`, `feTurbulence`): por isso o jogo usa a imagem pronta, e não o SVG ao vivo (spec §9, desempenho).
 
 ## Levar esta arte para outra ferramenta ou outra pessoa
 
 Estes arquivos são do repositório, em formatos abertos: nada neles depende de quem os desenhou. Abrem em qualquer editor de vetor
-(Inkscape, Illustrator, Figma, Affinity) e em qualquer navegador. Para uma ferramenta de IA de desenho ou um ilustrador, o que
-acompanha é `docs/superpowers/specs/2026-11-11-biblia-de-arte.md`: o contrato de cada arquivo (proporção, cantos escuros, nada
-escrito, o mesmo nome), a descrição de cada carta e os pedidos prontos.
+(Inkscape, Illustrator, Figma, Affinity) e em qualquer navegador; as camadas abrem como camadas. Para uma ferramenta de IA de desenho
+ou um ilustrador, o que acompanha é o `.md` da carta e `docs/superpowers/specs/2026-11-11-biblia-de-arte.md`: o contrato de cada arquivo
+(proporção, zonas escuras, nada escrito, o mesmo nome) e a descrição de cada carta.
 
-Um PNG de qualquer tamanho sai de um SVG abrindo-o no navegador, exportando pelo Inkscape, ou com
-`rsvg-convert -w 1248 -h 1746 carta.svg -o carta.png`.
-
-O programa que gerou os SVG não está aqui e não faz falta: o SVG é a origem. Quando uma carta for refeita, a origem nova entra nesta
+O PNG 3× de `art/_render/` serve de referência de composição. Quando uma carta for refeita fora do gerador, a origem nova entra nesta
 pasta com o mesmo nome (em vetor ou em imagem grande), e a procedência (ferramenta, modelo, data, pedido) em `PROCEDENCIA.md`.
 
 ## Credencial de conteúdo
 
-Os SVG e os WebP gravados em 2026-11-11 levam uma credencial de conteúdo (C2PA) embutida, que diz que o Claude forneceu o arquivo. É
-metadado (cerca de 8 KB em cada SVG e 6 KB em cada WebP): o desenho é o mesmo, e ela some numa reexportação.
+Os SVG e os WebP gravados em 2026-11-11 levavam uma credencial de conteúdo (C2PA) embutida. Os de 2026-12-09 saem do gerador sem ela;
+a procedência de cada carta está em `PROCEDENCIA.md`.
