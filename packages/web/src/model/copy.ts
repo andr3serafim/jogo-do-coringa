@@ -781,6 +781,10 @@ export const COPY_LINK_LABEL = 'Copiar link da sala';
 export const REDUCE_MOTION_LABEL = 'Reduzir animações';
 export const REDUCE_MOTION_SYSTEM_HINT = 'Ligada porque o seu sistema pede menos movimento.';
 export const SOUND_LABEL = 'Som';
+/** A chave da música de fundo (spec 2026-12-10-musica-de-fundo), ao lado da "Som". */
+export const MUSIC_LABEL = 'Música';
+/** A barra do volume da música, logo abaixo da chave. */
+export const MUSIC_VOLUME_LABEL = 'Volume da música';
 /** O aviso discreto da abertura do jogo (decisoes.md 2026-11-16 (5)); numa tela de toque não há tecla. */
 export const INTRO_SKIP_HINT = 'Pressione qualquer tecla para pular';
 export const INTRO_SKIP_HINT_TOUCH = 'Toque para pular';

@@ -5,6 +5,7 @@
 // Por que os eventos de ativação: o Chrome e o Safari só contam como ativação do usuário o `pointerup`, o `touchend`, o `click`
 // e o `keydown`. Um `pointerdown` de toque NÃO destrava o áudio, então ele sozinho não cria o contexto. Antes de um gesto não há
 // contexto, nem sintetizador, nem pista na fila: `play` descarta.
+import { DEFAULT_MUSIC_VOLUME, type Mood } from '../model/music.ts';
 import type { Cue } from '../model/sound.ts';
 import type { SampleBank } from './bank.ts';
 
@@ -27,11 +28,34 @@ export interface Synth {
   setBank?(bank: SampleBank): void;
 }
 
+/** O tocador da música de fundo (spec 2026-12-10-musica-de-fundo §4.2), num contexto que já toca. */
+export interface Music {
+  /** Toca a faixa do clima (a troca é cruzada), ou apaga a música com `null`. */
+  setMood(mood: Mood | null): void;
+  /** Abaixa a música por alguns segundos: uma cena forte vai soar. */
+  duck(): void;
+  /** O volume escolhido no menu, de 0 a 1 (`musicGain` dá o ganho). */
+  setVolume(volume: number): void;
+}
+
 export interface SoundControllerDeps {
   createContext(): AudioContextLike;
   /** Carrega o sintetizador que toca neste contexto (no navegador, o `import()` do `synth.ts`). */
   loadSynth(ctx: AudioContextLike): Promise<Synth>;
+  /** Carrega o tocador da música (no navegador, o `import()` do `music.ts`); sem ele, não há música. */
+  loadMusic?(ctx: AudioContextLike): Promise<Music>;
 }
+
+/** As pistas das cenas fortes: a música abaixa enquanto elas soam. */
+const DUCKING_CUES: ReadonlySet<Cue> = new Set<Cue>([
+  'exodia',
+  'devastacao',
+  'ataque-absoluto',
+  'defesa-absoluta',
+  'ressurreicao',
+  'golpe-final',
+  'reflect-cometa',
+]);
 
 /** Os gestos que o navegador conta como ativação do usuário, e que por isso podem criar e retomar o contexto. */
 export const ACTIVATION_EVENTS = ['pointerup', 'touchend', 'click', 'keydown'] as const;
@@ -45,24 +69,45 @@ const LISTENER_OPTIONS = { passive: true } as const;
 
 const ignore = () => {};
 
+/** O alvo é um documento escondido (outra aba à frente, a janela minimizada). Um alvo sem `visibilityState` conta como à vista. */
+const isHidden = (target: EventTarget): boolean => (target as Partial<Pick<Document, 'visibilityState'>>).visibilityState === 'hidden';
+
 export class SoundController {
   private readonly deps: SoundControllerDeps;
   private enabled: boolean;
   private ctx: AudioContextLike | null = null;
   private synth: Synth | null = null;
   private loading = false;
+  /** O clima que a mesa pede; `null` fora da partida. Guardado mesmo sem tocador, para tocar quando ele chegar. */
+  private mood: Mood | null = null;
+  private musicEnabled: boolean;
+  private musicVolume: number;
+  private musicPlayer: Music | null = null;
+  private musicLoading = false;
+  /** A aba está escondida (`visibilityState` do documento): a música apaga até ela voltar. */
+  private hidden = false;
 
-  constructor(deps: SoundControllerDeps, enabled: boolean) {
+  constructor(deps: SoundControllerDeps, enabled: boolean, musicEnabled = true, musicVolume = DEFAULT_MUSIC_VOLUME) {
     this.deps = deps;
     this.enabled = enabled;
+    this.musicEnabled = musicEnabled;
+    this.musicVolume = musicVolume;
   }
 
   /** Passa a ouvir os gestos de ativação em `target` (o `document`); devolve a função que tira os ouvintes. */
   attach(target: EventTarget): () => void {
     const onGesture = () => this.onGesture();
     for (const type of ACTIVATION_EVENTS) target.addEventListener(type, onGesture, LISTENER_OPTIONS);
+    // A música só toca na aba à vista: duas abas do jogo abertas não tocam duas músicas, e a aba escondida fica em silêncio.
+    const onVisibility = () => {
+      this.hidden = isHidden(target);
+      this.applyMusic();
+    };
+    this.hidden = isHidden(target);
+    target.addEventListener('visibilitychange', onVisibility);
     return () => {
       for (const type of ACTIVATION_EVENTS) target.removeEventListener(type, onGesture);
+      target.removeEventListener('visibilitychange', onVisibility);
     };
   }
 
@@ -75,6 +120,30 @@ export class SoundController {
     if (on === this.enabled) return;
     this.enabled = on;
     if (!on) this.ctx?.suspend().catch(ignore);
+    this.applyMusic();
+  }
+
+  /** Pede a faixa do clima, ou nenhuma (`null`: fora da partida, ou o fim dela). */
+  music(mood: Mood | null): void {
+    this.mood = mood;
+    this.applyMusic();
+  }
+
+  /** O volume da música (0 a 1), do menu; vale já na faixa que toca. */
+  setMusicVolume(volume: number): void {
+    this.musicVolume = volume;
+    try {
+      this.musicPlayer?.setVolume(volume);
+    } catch {
+      // A música é enfeite, como o som.
+    }
+  }
+
+  /** Liga ou desliga só a música; a chave "Som" continua sendo a geral (sem som, nada toca). */
+  setMusicEnabled(on: boolean): void {
+    if (on === this.musicEnabled) return;
+    this.musicEnabled = on;
+    this.applyMusic();
   }
 
   /**
@@ -82,6 +151,13 @@ export class SoundController {
    * pista é descartada: não há fila, senão elas soariam todas juntas na retomada.
    */
   play(cue: Cue): void {
+    if (this.enabled && DUCKING_CUES.has(cue)) {
+      try {
+        this.musicPlayer?.duck();
+      } catch {
+        // A música é enfeite, como o som.
+      }
+    }
     if (!this.enabled || this.synth === null || this.ctx?.state !== 'running') return;
     try {
       this.synth.play(cue);
@@ -108,6 +184,7 @@ export class SoundController {
     this.ctx = ctx;
     if (ctx.state === 'running') {
       void this.load(ctx);
+      this.applyMusic();
       return;
     }
     // A retomada pode resolver só depois do primeiro gesto, que então já carregou (ou está carregando) o sintetizador.
@@ -115,6 +192,7 @@ export class SoundController {
       .resume()
       .then(() => {
         if (ctx.state === 'running' && this.synth === null) void this.load(ctx);
+        this.applyMusic();
       })
       .catch(ignore);
   }
@@ -137,12 +215,59 @@ export class SoundController {
         return; // sem Web Audio neste navegador: o próximo gesto tenta de novo, sem custo
       }
       // Um contexto criado fora de um gesto nasce suspenso, mas este É um gesto: retoma já, para tocar desde a primeira pista.
-      if (this.ctx.state !== 'running') this.ctx.resume().catch(ignore);
+      this.resumeThenMusic(this.ctx);
       void this.load(this.ctx);
       return;
     }
-    if (this.ctx.state !== 'running') this.ctx.resume().catch(ignore);
+    this.resumeThenMusic(this.ctx);
     if (this.synth === null) void this.load(this.ctx);
+  }
+
+  /** Retoma o contexto parado e, tocando, aplica a música (que só carrega com o contexto tocando). */
+  private resumeThenMusic(ctx: AudioContextLike): void {
+    if (ctx.state === 'running') {
+      this.applyMusic();
+      return;
+    }
+    ctx
+      .resume()
+      .then(() => this.applyMusic())
+      .catch(ignore);
+  }
+
+  /** O clima que deve soar agora: o pedido, se o som e a música estão ligados. */
+  private wantedMood(): Mood | null {
+    return this.enabled && this.musicEnabled && !this.hidden ? this.mood : null;
+  }
+
+  /** Leva o clima ao tocador; sem ele, carrega-o se há o que tocar e um contexto tocando. */
+  private applyMusic(): void {
+    const mood = this.wantedMood();
+    if (this.musicPlayer !== null) {
+      try {
+        this.musicPlayer.setMood(mood);
+      } catch {
+        // Idem.
+      }
+      return;
+    }
+    if (mood === null || this.ctx?.state !== 'running' || this.deps.loadMusic === undefined) return;
+    void this.loadMusic(this.ctx);
+  }
+
+  /** Carrega o tocador; se falhar (sem rede), o gesto seguinte tenta de novo. */
+  private async loadMusic(ctx: AudioContextLike): Promise<void> {
+    if (this.musicLoading || this.deps.loadMusic === undefined) return;
+    this.musicLoading = true;
+    try {
+      this.musicPlayer = await this.deps.loadMusic(ctx);
+    } catch {
+      return;
+    } finally {
+      this.musicLoading = false;
+    }
+    this.setMusicVolume(this.musicVolume);
+    this.applyMusic();
   }
 
   /** Carrega o sintetizador; se falhar (sem rede), o gesto seguinte tenta de novo no mesmo contexto. */
@@ -168,5 +293,10 @@ export const browserSoundDeps: SoundControllerDeps = {
     // As amostras chegam depois, sem segurar o sintetizador: até lá (ou se falharem) as pistas tocam só a síntese.
     loadBank(ctx as AudioContext, bankUrls()).then(synth.setBank, ignore);
     return synth;
+  },
+  // A música é outro chunk, que só chega quando a partida pede uma faixa (o menu não a carrega).
+  loadMusic: async (ctx) => {
+    const { createMusic } = await import('./music.ts');
+    return createMusic(ctx as AudioContext);
   },
 };

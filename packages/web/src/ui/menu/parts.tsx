@@ -152,6 +152,42 @@ export function MenuField({
   );
 }
 
+export interface SliderProps {
+  label: string;
+  /** De 0 a 1; a barra mostra e anda em porcentagem, de 5 em 5. */
+  value: number;
+  onChange: (value: number) => void;
+}
+
+/** A barra de volume do menu (a mesma API do `Slider`): um `range` nativo, com a porcentagem também escrita, na caixa das chaves. */
+export function MenuSlider({ label, value, onChange }: SliderProps) {
+  const labelId = useId();
+  const percent = Math.round(value * 100);
+  return (
+    <label className="menu-chave">
+      <span id={labelId} className="menu-chave-texto">
+        {label}
+      </span>
+      <span className="menu-volume-lado">
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={5}
+          value={percent}
+          aria-labelledby={labelId}
+          aria-valuetext={`${percent}%`}
+          onChange={(event) => onChange(Number(event.target.value) / 100)}
+          className="menu-volume-barra"
+        />
+        <span aria-hidden="true" className="menu-chave-estado menu-volume-valor">
+          {percent}%
+        </span>
+      </span>
+    </label>
+  );
+}
+
 export interface MenuSwitchProps {
   label: string;
   checked: boolean;

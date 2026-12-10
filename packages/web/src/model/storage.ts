@@ -3,6 +3,7 @@
 import type { PlayerId } from '@coringa/engine';
 import { normalizeLook, type Look } from '@coringa/protocol';
 import type { TrainingLevel } from './local-room.ts';
+import { DEFAULT_MUSIC_VOLUME } from './music.ts';
 
 export interface KeyValueStore {
   get(key: string): string | null;
@@ -145,6 +146,10 @@ export interface Prefs {
   reduceMotion: boolean;
   /** Os sons da mesa (Fase C): ligados por padrão; a pessoa desliga no menu da partida ou na tela inicial. */
   sound: boolean;
+  /** A música de fundo da partida (spec 2026-12-10-musica-de-fundo): ligada por padrão; sem "Som", nada toca, nem ela. */
+  music: boolean;
+  /** O volume da música, de 0 a 1 (a barra do menu); o padrão (`DEFAULT_MUSIC_VOLUME`) é bem baixo, só de fundo. */
+  musicVolume: number;
   /**
    * A aparência das cartas (decks e raças, fatia 1): opcional, e ausente quando nunca foi escolhida. Quem lê usa
    * `prefs.look ?? DEFAULT_LOOK` (de `@coringa/protocol`).
@@ -160,7 +165,7 @@ export interface Prefs {
 /** Os dois fundos do menu: verde (a mesa de baralho, o padrão) e rosa (a capa da mesa). */
 export type MenuTheme = 'pink' | 'green';
 
-export const DEFAULT_PREFS: Prefs = { autoPass: true, reduceMotion: false, sound: true };
+export const DEFAULT_PREFS: Prefs = { autoPass: true, reduceMotion: false, sound: true, music: true, musicVolume: DEFAULT_MUSIC_VOLUME };
 
 export const menuThemeOf = (prefs: Prefs): MenuTheme => prefs.menuTheme ?? 'green';
 
@@ -174,6 +179,8 @@ export function loadPrefs(store: KeyValueStore): Prefs {
   if (typeof value.autoPass === 'boolean') prefs.autoPass = value.autoPass;
   if (typeof value.reduceMotion === 'boolean') prefs.reduceMotion = value.reduceMotion;
   if (typeof value.sound === 'boolean') prefs.sound = value.sound;
+  if (typeof value.music === 'boolean') prefs.music = value.music;
+  if (typeof value.musicVolume === 'number' && value.musicVolume >= 0 && value.musicVolume <= 1) prefs.musicVolume = value.musicVolume;
   if ('look' in value) prefs.look = normalizeLook(value.look);
   if (value.menuTheme === 'pink' || value.menuTheme === 'green') prefs.menuTheme = value.menuTheme;
   return prefs;

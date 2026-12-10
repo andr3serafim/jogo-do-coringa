@@ -54,7 +54,10 @@ export function App({ api: injected, intro = false }: AppProps = {}) {
   const [api] = useState(() => injected ?? createRoomApi({ store }));
   const [warned, setWarned] = useState(!available);
   // Um controlador só, com a preferência guardada. Sem gesto não há contexto de áudio nem sintetizador (`controller.ts`).
-  const [sound] = useState(() => new SoundController(browserSoundDeps, loadPrefs(store).sound));
+  const [sound] = useState(() => {
+    const prefs = loadPrefs(store);
+    return new SoundController(browserSoundDeps, prefs.sound, prefs.music, prefs.musicVolume);
+  });
   useEffect(() => sound.attach(document), [sound]);
   // Os sons de foco e de clique (spec dos sons premium §5.4): um ouvinte só, no `document`, depois do de ativação do áudio.
   useEffect(() => attachUiSounds(document, sound), [sound]);

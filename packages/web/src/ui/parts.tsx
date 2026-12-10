@@ -8,7 +8,7 @@ import { SWITCH_OFF, SWITCH_ON } from '../model/copy.ts';
 import { useInMenu } from './menu/menu-theme.tsx';
 import { MenuScreen } from './menu/MenuScreen.tsx';
 import { BlockedSeal, useBlockedTip } from './tip/useBlockedTip.tsx';
-import { MenuField, MenuSwitch, MenuTitle, StampButton } from './menu/parts.tsx';
+import { MenuField, MenuSlider, MenuSwitch, MenuTitle, StampButton, type SliderProps } from './menu/parts.tsx';
 
 /** A tela inteira fora da mesa: a do Folheto, no fundo do tema (rosa ou verde). */
 export function Screen({ children }: { children: ReactNode }) {
@@ -170,6 +170,35 @@ export interface SwitchProps {
 }
 
 /** Uma chave: caixa nativa com `role="switch"`. O estado também vem escrito, e não só pela forma. */
+/** A barra de volume: no menu, a do menu; na mesa, um carimbo de papel com o `range` nativo e a porcentagem escrita. */
+export function Slider({ label, value, onChange }: SliderProps) {
+  const inMenu = useInMenu();
+  const labelId = useId();
+  if (inMenu) return <MenuSlider label={label} value={value} onChange={onChange} />;
+  const percent = Math.round(value * 100);
+  return (
+    <label className="carimbo carimbo-papel relative flex min-h-11 items-center justify-between gap-3 px-3 py-1.5 font-bold">
+      <span id={labelId}>{label}</span>
+      <span className="flex shrink-0 items-center gap-2">
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={5}
+          value={percent}
+          aria-labelledby={labelId}
+          aria-valuetext={`${percent}%`}
+          onChange={(event) => onChange(Number(event.target.value) / 100)}
+          className="w-32 accent-tinta"
+        />
+        <span aria-hidden="true" className="w-[4ch] text-right text-sm font-normal tabular-nums">
+          {percent}%
+        </span>
+      </span>
+    </label>
+  );
+}
+
 export function Switch({ label, checked, onChange, disabled = false, why, hint }: SwitchProps) {
   const inMenu = useInMenu();
   const labelId = useId();

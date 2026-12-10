@@ -5,6 +5,8 @@ import { useState } from 'react';
 import {
   LOOK_ONLINE_NOTE,
   LOOK_PANEL_LABEL,
+  MUSIC_LABEL,
+  MUSIC_VOLUME_LABEL,
   OPTIONS_LABEL,
   OPTIONS_LINE,
   PREFERENCES_LABEL,
@@ -17,7 +19,7 @@ import { useSystemReducedMotion } from '../anim/useReducedMotion.ts';
 import { LookChoice } from '../LookChoice.tsx';
 import { useMenuMotion } from '../menu/menu-theme.tsx';
 import { MenuScreen } from '../menu/MenuScreen.tsx';
-import { BackHome, MenuPanel, MenuSwitch, MenuTitle } from '../menu/parts.tsx';
+import { BackHome, MenuPanel, MenuSlider, MenuSwitch, MenuTitle } from '../menu/parts.tsx';
 import { useSound } from '../sound-context.ts';
 
 const ICON = { strokeWidth: 2.2, fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
@@ -72,6 +74,22 @@ export function Options({ store }: { store: KeyValueStore }) {
             save({ sound: on });
             // Na hora, no próprio clique (como no menu da partida): é o gesto que libera o áudio.
             sound.setEnabled(on);
+          }}
+        />
+        <MenuSwitch
+          label={MUSIC_LABEL}
+          checked={prefs.music}
+          onChange={(on) => {
+            save({ music: on });
+            sound.setMusicEnabled(on);
+          }}
+        />
+        <MenuSlider
+          label={MUSIC_VOLUME_LABEL}
+          value={prefs.musicVolume}
+          onChange={(volume) => {
+            save({ musicVolume: volume });
+            sound.setMusicVolume(volume);
           }}
         />
         <MenuSwitch

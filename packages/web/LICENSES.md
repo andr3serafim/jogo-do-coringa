@@ -28,3 +28,9 @@ cada pacote.
 Os sons são sintetizados em código (`src/sound/synth.ts`), com uma camada de amostras gravadas nos sons frequentes
 (`src/sound/samples/`). As amostras vêm de Kenney Vleugels (kenney.nl), pacotes Casino Audio 1.1, Impact Sounds e RPG Audio, em **CC0 1.0** (domínio público): uso comercial livre, sem atribuição obrigatória. Foram recortadas e normalizadas
 por nós; a tabela arquivo → original está em `src/sound/samples/LEIAME.md`.
+
+## Música
+
+As duas faixas da música de fundo (`src/sound/music/`) são de RandomMind (OpenGameArt): "Medieval: The Old Tower Inn" e
+"Medieval: Battle", em **CC0 1.0** (domínio público): uso comercial livre, sem atribuição obrigatória. Foram recortadas (o loop da
+batalha), normalizadas e convertidas para AAC por nós; a origem e o tratamento de cada arquivo estão em `src/sound/music/LEIAME.md`.

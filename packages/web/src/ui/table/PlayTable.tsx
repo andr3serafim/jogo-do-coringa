@@ -51,6 +51,7 @@ import { EndPanel } from './EndPanel.tsx';
 import { EquipPanel } from './EquipPanel.tsx';
 import { GameMenu } from './GameMenu.tsx';
 import { GraveyardDialog, type GraveyardMode } from './GraveyardDialog.tsx';
+import { MatchMusic } from './MatchMusic.tsx';
 import { PC_QUERY } from './History.tsx';
 import { tableNames } from './labels.ts';
 import { currentTip, openTip } from './mark-tip.ts';
@@ -109,6 +110,14 @@ export function PlayTable(props: PlayTableProps) {
   useEffect(() => {
     sound.setEnabled(soundOn);
   }, [sound, soundOn]);
+  const musicOn = snapshot.prefs.music;
+  useEffect(() => {
+    sound.setMusicEnabled(musicOn);
+  }, [sound, musicOn]);
+  const musicVolume = snapshot.prefs.musicVolume;
+  useEffect(() => {
+    sound.setMusicVolume(musicVolume);
+  }, [sound, musicVolume]);
   const view = snapshot.state?.view;
   const table = useTableLooks(looksMode(props), snapshot.prefs.look ?? DEFAULT_LOOK, snapshot.room?.seats, view?.me, view?.opponent.id);
   // Sem `state` ainda não há o que desenhar.
@@ -530,6 +539,8 @@ function PlayTableView({
       // Já, e não só pelo efeito da mesa: o clique na chave "Som" chega ao ouvinte do documento depois do React, e é
       // esse ouvinte que ativa o áudio. Não depende de o React esvaziar os efeitos antes de o clique chegar lá.
       sound.setEnabled(prefs.sound);
+      sound.setMusicEnabled(prefs.music);
+      sound.setMusicVolume(prefs.musicVolume);
       session.setPrefs(prefs);
     },
     [store, session, sound],
@@ -623,6 +634,7 @@ function PlayTableView({
 
   return (
     <>
+      <MatchMusic view={view} />
       <Table
         snapshot={snapshot}
         remainingMs={remainingMs}
