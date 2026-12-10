@@ -1,9 +1,9 @@
 // A cena do Juízo Final (spec 2026-12-09 §6): a cinemática do Lusacan em tela cheia, placar incluído, sobre a cortina cheia (o preto
 // é ela, que esmaece e entra na conta da trava de flash; a raiz não pinta fundo), com as tarjas e o carimbo do jogo.
 //
-// O relógio é o da cena, não o do vídeo: a inversão e o carimbo seguem a linha do tempo desde a montagem (a cena monta junto com a
-// batida). O vídeo toca em `videoAt` e, quando começa a andar (`playing`), salta para o instante da cena se estiver mais de um
-// quadro atrás (um celular lento atrasa o primeiro quadro em 150 a 300 ms, e a inversão cairia antes da chama). Sai do DOM em
+// O relógio é o da batida, não o do vídeo nem o da montagem: a inversão e o carimbo seguem a linha do tempo desde o começo da batida
+// (`sinceBeat`; a cena monta quando a cortina cheia sobe, e numa CPU lenta isso atrasa). O vídeo toca em `videoAt` e, quando começa a
+// andar (`playing`), salta uma vez para o instante da batida se estiver mais de um quadro atrás (um celular lento atrasa o primeiro quadro em 150 a 300 ms, e a inversão cairia antes da chama). Sai do DOM em
 // `videoEnd`; dali em diante, na mesa, a vida escorre e o retrato racha.
 //
 // O corte e o vídeo são decididos na montagem (um blob que chega no meio da cena não troca nada). Sem vídeo (o blob não chegou, o
@@ -22,7 +22,7 @@ const STAMP_LOOK = 'border-ouro px-6 text-4xl -rotate-2 bg-tinta text-ouro [text
 
 type Phase = 'before' | 'video' | 'after';
 
-export function FinalJudgment({ reduced }: SceneProps): ReactNode {
+export function FinalJudgment({ beat, reduced, sinceBeat }: SceneProps): ReactNode {
   const [media] = useState(() => finalJudgmentMedia(cutFor(window.innerWidth, window.innerHeight)));
   const [fallback, setFallback] = useState(() => reduced || media.video === null || !canPlayH264());
   const [phase, setPhase] = useState<Phase>('before');
@@ -32,16 +32,20 @@ export function FinalJudgment({ reduced }: SceneProps): ReactNode {
   /** O primeiro atraso já foi corrigido: o salto é um seek, e o `playing` que volta dele não salta de novo. */
   const caughtUp = useRef(false);
 
+  // O relógio é o da batida (o da inversão), não o da montagem: numa CPU lenta a cena monta centenas de ms depois do começo dela, e o
+  // vídeo, contado dali, ficaria atrás da inversão (medido: com a CPU 6× mais lenta, ela caía antes de a chama acender).
   useEffect(() => {
-    start.current = performance.now();
+    const elapsed = Math.max(0, sinceBeat?.(beat) ?? 0);
+    start.current = performance.now() - elapsed;
+    const at = (ms: number, action: () => void) => window.setTimeout(action, Math.max(0, ms - elapsed));
     const ids = [
-      window.setTimeout(() => setPhase('video'), M.videoAt),
-      window.setTimeout(() => setPhase('after'), M.videoEnd),
-      window.setTimeout(() => setStamp(true), M.titleAt),
-      window.setTimeout(() => setStamp(false), M.titleAt + TITLE_MS),
+      at(M.videoAt, () => setPhase('video')),
+      at(M.videoEnd, () => setPhase('after')),
+      at(M.titleAt, () => setStamp(true)),
+      at(M.titleAt + TITLE_MS, () => setStamp(false)),
     ];
     return () => ids.forEach((id) => window.clearTimeout(id));
-  }, []);
+  }, [beat, sinceBeat]);
 
   // Toca em `videoAt`; recusado, vai para o quadro parado. Ao sair (`videoEnd`, a reserva, o pulo), para.
   useEffect(() => {

@@ -334,6 +334,17 @@ for (const viewport of [
       // vídeo. Logo depois do passo anterior, a cortina que desceu, a faixa que subiu e a faixa que desce no começo da cena já são 3 trocas
       // no mesmo segundo. O teste espera a janela da trava passar, como uma pessoa que lê a faixa antes de avançar.
       await page.waitForTimeout(1_100);
+      // A página anota, a cada quadro invertido, em que instante do vídeo ele está: a inversão segue o relógio da batida, o vídeo o da cena.
+      await page.evaluate(() => {
+        const flags = window as unknown as { invertidoNoVideo: number[] };
+        flags.invertidoNoVideo = [];
+        const look = () => {
+          const video = document.querySelector<HTMLVideoElement>('[data-video-juizo]');
+          if (video !== null && document.querySelector('[data-palco][data-invertido]') !== null) flags.invertidoNoVideo.push(video.currentTime);
+          requestAnimationFrame(look);
+        };
+        look();
+      });
       await replayControl(page, 'Próximo passo').click();
       await expect(page.locator('[data-cena="EXODIA"]')).toHaveCount(1);
       await expect(page.locator('[data-juizo-final]')).toBeVisible();
@@ -347,6 +358,17 @@ for (const viewport of [
         await expect(page.locator('[data-quadro-juizo]')).toHaveCSS('opacity', '1', { timeout: 1_000 });
       }
       await expect(page.locator('[data-carimbo="EXODIA"]')).toHaveText('JUÍZO FINAL', { timeout: 3_000 });
+      if (h264) {
+        // A inversão cai inteira com a chama acesa no vídeo (de 3,125 s a 3,975 s do vídeo, a janela que o portão de flash da renderização
+        // exige): invertido sobre o túnel escuro, o vídeo viraria um clarão que o portão não mediu.
+        const inverted = page.locator('[data-palco][data-invertido]');
+        await expect(inverted).toHaveCount(1, { timeout: 4_000 });
+        await expect(inverted).toHaveCount(0, { timeout: 2_000 });
+        const times = await page.evaluate(() => (window as unknown as { invertidoNoVideo: number[] }).invertidoNoVideo);
+        expect(times.length, 'quadros invertidos com o vídeo na tela').toBeGreaterThan(0);
+        expect(times[0], 'a inversão começa com a chama acesa').toBeGreaterThanOrEqual(3.125);
+        expect(times.at(-1), 'a inversão acaba com a chama acesa').toBeLessThanOrEqual(3.975);
+      }
       await expect(placar(page).locator('[data-retrato="voce"][data-derrotado]')).toHaveCount(0);
       await expectNoSideScroll(page);
       await tapTable(page);

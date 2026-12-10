@@ -97,14 +97,13 @@ describe('palco: a cena inverte a tela inteira uma vez (spec §10.1, §10.4)', (
     emit(m, EXODIA_OVER, [EXODIA]);
     expect(scene(m.container)).toHaveAttribute('data-cena', 'EXODIA');
     // O carimbo, não o texto da camada: até a resposta da trava (um tick), o painel acende com o título e guarda o texto enquanto some.
+    // A cena monta quando a trava responde, mas conta o relógio da batida (o da inversão): o carimbo cai em `titleAt` desde o começo dela.
     const stamp = () => m.container.querySelector('[data-carimbo="EXODIA"]');
-    // A cena monta quando a trava responde (o timer de 0 ms do começo da batida) e conta o relógio dela dali.
-    advance(1);
     advance(SCENE_MOMENTS.EXODIA.titleAt - 1);
     expect(stamp()).toBeNull();
     advance(1);
     expect(stamp()).toHaveTextContent('JUÍZO FINAL');
-    advance(RARE_SCENE_MS.EXODIA - SCENE_MOMENTS.EXODIA.titleAt - 2);
+    advance(RARE_SCENE_MS.EXODIA - SCENE_MOMENTS.EXODIA.titleAt - 1);
     expect(scene(m.container)).not.toBeNull();
     advance(1);
     expect(scene(m.container)).toBeNull();
@@ -560,6 +559,53 @@ describe('a cortina cheia do Juízo Final (spec 2026-12-09 §6.2, §7): a tela t
     trace.run(RARE_SCENE_MS.ABSOLUTE_ATTACK + 1_200);
     expect(trace.flips[0]).toEqual([]);
   });
+});
+
+describe('o Juízo Final ao vivo, logo depois de um K do Bot (spec 2026-12-09 §6.2: a cortina cheia só sobe no começo da batida)', () => {
+  // O caminho comum até o Juízo Final: um K na Guarda (a especial do Bot vira momento, com cortina e faixa) e o 4º logo depois, com o
+  // momento ainda no ar (o Bot joga 600 ms depois de o `state` chegar). A trava não pode recusar a cortina cheia aí: ao vivo, o 4º K do
+  // Bot também é momento e a cena começa com a cortina já no ar; o seu 4º K vem depois de a mesa assentar. No replay não há momentos, e
+  // avançar ao Juízo Final logo depois de um passo com cortina perde a cinemática (o E2E espera a janela da trava).
+  const king = (id: string) => ({ id, kind: 'K', suit: 'copas' }) as const;
+  const GUARD = (player: 'p1' | 'p2', id: string): GameEvent => ({ type: 'GuardPlayed', player, cards: [king(id)] });
+  const MINE_OVER: ViewSpec = { ...MINE, phase: { kind: 'GAME_OVER', result: { kind: 'WIN', winner: 'p1', reason: 'EXODIA' } } };
+  /** Avança `ms` em passos de 10 ms: a cinemática apareceu, e a cortina cheia subiu? */
+  const watch = (m: ReturnType<typeof mount>, ms: number) => {
+    const seen = { drawn: false, full: false };
+    for (let t = 0; t < ms; t += 10) {
+      advance(10);
+      seen.drawn ||= m.container.querySelector('[data-juizo-final]') !== null;
+      seen.full ||= fullCurtainUp(m.container);
+    }
+    return seen;
+  };
+
+  it('o K do Bot na Guarda é um momento, com a cortina', () => {
+    const m = mount(THEIRS);
+    emit(m, THEIRS, [GUARD('p2', 'k3')]);
+    advance(100);
+    expect(curtainUp(m.container)).toBe(true);
+  });
+
+  for (const gapMs of [100, 600, 1_000, 1_500, 2_000, 2_500, 3_000, 4_000]) {
+    it(`o 4º K do Bot ${gapMs} ms depois do 3º: a cinemática sobe`, () => {
+      const m = mount(THEIRS);
+      emit(m, THEIRS, [GUARD('p2', 'k3')]);
+      advance(gapMs);
+      emit(m, EXODIA_OVER, [GUARD('p2', 'k4'), EXODIA]);
+      expect(watch(m, 6_000)).toEqual({ drawn: true, full: true });
+    });
+  }
+
+  for (const gapMs of [1_000, 1_500, 2_000, 2_500, 3_000]) {
+    it(`o seu 4º K ${gapMs} ms depois do K do Bot: a cinemática sobe`, () => {
+      const m = mount(THEIRS);
+      emit(m, MINE, [GUARD('p2', 'k3')]);
+      advance(gapMs);
+      emit(m, MINE_OVER, [GUARD('p1', 'k4'), { type: 'Exodia', player: 'p1' }]);
+      expect(watch(m, 6_000)).toEqual({ drawn: true, full: true });
+    });
+  }
 });
 
 describe('palco: movimento reduzido (spec §4.1, §10.4)', () => {

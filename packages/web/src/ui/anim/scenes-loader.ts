@@ -27,6 +27,11 @@ export interface SceneProps {
   rising?: RisingInfo | null;
   /** O que a mesa diz do golpe final (bloco B dos pontos do playtest, ponto 15); `null` ou nada nas outras. */
   blow?: FinalBlowInfo | null;
+  /**
+   * Quanto tempo (ms) passou desde o começo de `beat` no relógio das batidas, o da inversão (`useBeatPlayer`). A cena monta quando a
+   * cortina sobe, e numa CPU lenta isso atrasa: quem precisa do relógio da inversão (o vídeo do Juízo Final) acerta o seu por aqui.
+   */
+  sinceBeat?: (beat: Beat) => number;
 }
 
 export type SceneModule = Partial<Record<SceneKind, ComponentType<SceneProps>>>;

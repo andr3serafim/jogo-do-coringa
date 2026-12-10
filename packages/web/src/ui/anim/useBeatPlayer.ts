@@ -201,6 +201,11 @@ export interface BeatPlayer {
   veil: 'scene' | 'moment';
   /** A cortina cheia do Juízo Final está no ar (a tela toda de tinta durante o vídeo; spec 2026-12-09 §6.2). */
   curtainFull: boolean;
+  /**
+   * Quanto tempo (ms) passou desde o começo de `beat` no relógio das batidas, o da inversão; 0 para uma batida de outra linha do tempo. Uma
+   * cena que monta atrasada (CPU lenta) acerta o relógio dela por aqui.
+   */
+  sinceBeat(beat: Beat): number;
   /** A batida cuja faixa vale agora (`bannerBeatAt`), ou `null`: o texto da faixa sai dela. */
   bannerBeat: Beat | null;
   /** A camada da faixa está no ar (a regra de flash pode segurá-la, no ar ou fora dele, além da batida). */
@@ -492,11 +497,14 @@ export function useBeatPlayer(
   const [arrived, setArrived] = useState<{ run: Run; index: number } | null>(null);
   /** A linha do tempo cujos timers ainda valem: o pulo a solta, e o que ela agendou deixa de acontecer. */
   const live = useRef<Run | null>(null);
+  /** Onde a linha do tempo de agora começou, no relógio da trava. */
+  const runStart = useRef<{ run: Run; at: number } | null>(null);
   useEffect(() => {
     if (run.totalMs === 0) return;
     live.current = run;
     // O começo da linha do tempo no relógio da trava: o fim de cada cena se mede nele, mesmo com timers atrasados.
     const startedAt = clock();
+    runStart.current = { run, at: startedAt };
     const mine: number[] = [];
     const at = (ms: number, action: () => void) =>
       mine.push(
@@ -592,6 +600,11 @@ export function useBeatPlayer(
     settled.current?.();
   }, [current.done, run]);
 
+  const sinceBeat = useCallback((of: Beat): number => {
+    const start = runStart.current;
+    return start !== null && start.run.beats.includes(of) ? clock() - (start.at + of.startMs) : 0;
+  }, []);
+
   return {
     run,
     beat,
@@ -603,6 +616,7 @@ export function useBeatPlayer(
     curtain,
     veil,
     curtainFull,
+    sinceBeat,
     bannerBeat,
     banner,
     released,

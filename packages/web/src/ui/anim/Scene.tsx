@@ -44,6 +44,8 @@ export interface BeatOverlayProps {
   veil?: 'scene' | 'moment';
   /** A cortina cheia do Juízo Final está no ar: a tela toda de tinta, e só com ela o desenho da cena aparece. */
   curtainFull?: boolean;
+  /** O relógio das batidas (`useBeatPlayer`), para a cena que monta atrasada. */
+  sinceBeat?: (beat: Beat) => number;
   names: Names;
   reduced: boolean;
   /** O jogador deste lado da tela (as cenas com desenho próprio se espelham pelo lado de quem joga). */
@@ -82,6 +84,7 @@ function SceneLayer({
   curtain,
   veil = 'scene',
   curtainFull = false,
+  sinceBeat,
   names,
   reduced,
   me,
@@ -140,7 +143,19 @@ function SceneLayer({
         className={`absolute inset-0 bg-tinta transition-opacity duration-[220ms] ease-out ${curtainFull ? 'opacity-100' : 'opacity-0'}`}
       />
       {Drawn && scene && box ? (
-        <Drawn key={serial} beat={scene} names={names} reduced={reduced} me={me} hitLanded={hitLanded} box={box} field={field} rising={rising} blow={blow} />
+        <Drawn
+          key={serial}
+          beat={scene}
+          names={names}
+          reduced={reduced}
+          me={me}
+          hitLanded={hitLanded}
+          box={box}
+          field={field}
+          rising={rising}
+          blow={blow}
+          sinceBeat={sinceBeat}
+        />
       ) : null}
       {/* Sempre montado: até o primeiro aparecer é um esmaecimento, não um pulo de opacidade. */}
       <div

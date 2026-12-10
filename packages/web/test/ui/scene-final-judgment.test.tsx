@@ -59,9 +59,11 @@ const advance = async (ms: number) => {
   });
 };
 
-function show(reduced = false) {
+function show(reduced = false, sinceBeat?: () => number) {
   const beat = buildTimeline([EXODIA], { mode: 'live', reducedMotion: reduced, decisionPending: false }).find((b) => b.scene === 'EXODIA')!;
-  return render(<FinalJudgment beat={beat} names={roomNames('p1', [])} reduced={reduced} me="p1" hitLanded={false} box={BOX} field={null} />);
+  return render(
+    <FinalJudgment beat={beat} names={roomNames('p1', [])} reduced={reduced} me="p1" hitLanded={false} box={BOX} field={null} sinceBeat={sinceBeat} />,
+  );
 }
 
 const videoOf = (container: HTMLElement) => container.querySelector<HTMLVideoElement>('[data-video-juizo]');
@@ -203,6 +205,27 @@ it('com movimento reduzido, só o quadro parado', async () => {
   expect(play).not.toHaveBeenCalled();
   await advance(M.titleAt - M.videoAt);
   expect(container.querySelector('[data-carimbo="EXODIA"]')).not.toBeNull();
+});
+
+it('montada atrasada (CPU lenta), segue o relógio da batida, o mesmo da inversão', async () => {
+  const LATE = 300;
+  const { container } = show(false, () => LATE);
+  const video = videoOf(container)!;
+  let time = 0;
+  Object.defineProperty(video, 'currentTime', { get: () => time, set: (value: number) => (time = value), configurable: true });
+  // O instante do vídeo (220 ms) já passou: toca na hora, e o primeiro `playing` salta para onde a batida está.
+  await advance(0);
+  expect(play).toHaveBeenCalledTimes(1);
+  fireEvent(video, new Event('playing'));
+  expect(time).toBeCloseTo((LATE - M.videoAt) / 1000, 2);
+  await advance(M.titleAt - LATE - 1);
+  expect(container.querySelector('[data-carimbo]')).toBeNull();
+  await advance(1);
+  expect(container.querySelector('[data-carimbo="EXODIA"]')).not.toBeNull();
+  await advance(M.videoEnd - M.titleAt - 1);
+  expect(videoOf(container)).not.toBeNull();
+  await advance(1);
+  expect(videoOf(container)).toBeNull();
 });
 
 it('desmontar (o pulo) para o vídeo sem timers pendentes', async () => {
