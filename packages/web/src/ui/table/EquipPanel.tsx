@@ -47,7 +47,7 @@ import { MAIN_ICON, ResetIcon, TileButton, UndoIcon } from './controls.tsx';
 import { DragGhost } from './DragGhost.tsx';
 import { ConfirmedArt, MiniCard, NoCardsArt, QuadBadge, RejectedNotice, SendingDots } from './EquipArt.tsx';
 import { SELECTED_FRONT } from './Hand.tsx';
-import { AttackIcon, ConfirmIcon, DefenseIcon, DiscardIcon, SwapIcon } from './icons.tsx';
+import { ConfirmIcon, DefenseIcon, DiscardIcon, SwapIcon, UprightSwordIcon } from './icons.tsx';
 import type { TableNames } from './labels.ts';
 import { useCardDrag } from './useCardDrag.ts';
 
@@ -79,9 +79,10 @@ function DestinationIcon({ destination, compact }: { destination: Destination; c
   const figure = compact ? 'size-8 pc:size-9' : MAIN_ICON;
   if (destination === 'DISCARD') return <DiscardIcon className={figure} />;
   // Nos destinos de fileira, o desenho leva a cor marcada: a espada de prata, o escudo azul (decisoes.md 2026-11-27 (2); a prata, 2026-11-28).
-  if (destination === 'ATK') return <AttackIcon className={figure} marked />;
+  // O Ataque é a espada única em pé (pedido do autor, 2026-12-10); o par cruzado ficou para o Atacar.
+  if (destination === 'ATK') return <UprightSwordIcon className={figure} marked />;
   if (destination === 'DEF') return <DefenseIcon className={figure} marked />;
-  const row = destination === 'REPLACE_LAST_ATK' ? <AttackIcon className={figure} /> : <DefenseIcon className={figure} />;
+  const row = destination === 'REPLACE_LAST_ATK' ? <UprightSwordIcon className={figure} /> : <DefenseIcon className={figure} />;
   return (
     <span className="relative">
       {row}

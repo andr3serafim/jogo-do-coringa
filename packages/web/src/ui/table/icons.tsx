@@ -72,6 +72,27 @@ export function AttackIcon({ className, marked = false }: ArtProps & { marked?: 
 }
 
 /**
+ * A espada única em pé, na caixa de 24 (os destinos de Ataque do Equipar e o Capturar para o Ataque, pedido do autor 2026-12-10). O `Sword`
+ * já mede a caixa inteira de pé (da ponta, em 1,2, ao pomo, em 23,8); alargada um pouco em volta do eixo, para pesar o mesmo que o escudo.
+ */
+export function UprightSword({ blade }: { blade?: string | undefined }) {
+  return (
+    <g transform="translate(12 0) scale(1.15 1) translate(-12 0)">
+      <Sword blade={blade} />
+    </g>
+  );
+}
+
+/** Os destinos de Ataque do Equipar: a espada em pé, de prata com `marked` (o destino "Equipar ataque"). */
+export function UprightSwordIcon({ className, marked = false }: ArtProps & { marked?: boolean }) {
+  return (
+    <Art name="espada" className={className}>
+      <UprightSword blade={marked ? 'var(--color-prata)' : undefined} />
+    </Art>
+  );
+}
+
+/**
  * O Ataque no total da fileira (pedido do autor, 2026-12-08): uma espada só, inclinada, em vez do par cruzado, para ler de longe ao lado do
  * número. Os botões (Atacar, os destinos do Equipar) seguem com o par (`AttackIcon`).
  */

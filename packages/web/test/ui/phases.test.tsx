@@ -236,14 +236,14 @@ describe('Equipar (spec §3.5; livre desde a E2 do sub-projeto 5)', () => {
     for (const b of buttons) expect(b.className).not.toContain('destino-palavra');
   });
 
-  it('os destinos de fileira trazem a figura dela (espadas, escudo), escondida do leitor de tela', () => {
+  it('os destinos de fileira trazem a figura dela (a espada em pé, o escudo), escondida do leitor de tela', () => {
     mount(EQUIP);
     const buttons = within(inEquip().getByRole('list', { name: 'Destinos' })).getAllByRole('button');
-    expect(buttons.map((b) => b.querySelector('svg[data-arte]')?.getAttribute('data-arte'))).toEqual(['ataque', 'defesa']);
+    expect(buttons.map((b) => b.querySelector('svg[data-arte]')?.getAttribute('data-arte'))).toEqual(['espada', 'defesa']);
     expect(buttons.map((b) => b.querySelector('svg')?.getAttribute('aria-hidden'))).toEqual(['true', 'true']);
     expect(buttons[0]).toHaveAccessibleName('Equipar ataque');
-    // A cor marcada só no desenho: a lâmina de prata, o escudo azul.
-    expect(buttons[0]!.querySelector('svg[data-arte="ataque"] path')).toHaveAttribute('fill', 'var(--color-prata)');
+    // A cor marcada só no desenho: a lâmina de prata (uma só: a espada única, pedido do autor 2026-12-10), o escudo azul.
+    expect(buttons[0]!.querySelectorAll('svg[data-arte="espada"] path[fill="var(--color-prata)"]')).toHaveLength(1);
     expect(buttons[1]!.querySelector('svg[data-arte="defesa"] path')).toHaveAttribute('fill', 'var(--color-azul)');
   });
 
@@ -332,10 +332,12 @@ describe('Equipar (spec §3.5; livre desde a E2 do sub-projeto 5)', () => {
     expect(buttons.map((b) => b.textContent)).toEqual(['6', '8', '']);
     expect(buttons.map((b) => b.querySelector('[data-carta-sai]')?.getAttribute('aria-hidden') ?? null)).toEqual(['true', 'true', null]);
     expect(buttons.map((b) => [...b.querySelectorAll('svg[data-arte]')].map((svg) => svg.getAttribute('data-arte')))).toEqual([
-      ['ataque', 'troca'],
+      ['espada', 'troca'],
       ['defesa', 'troca'],
       ['descarte'],
     ]);
+    // A espada da troca é a de papel: a prata é só do destino "Equipar ataque".
+    expect(buttons[0]!.querySelector('svg[data-arte="espada"] path[fill="var(--color-prata)"]')).toBeNull();
     await choose(m, 'Trocar a última carta do Ataque (sai 6♠)', 'Descartar no cemitério', 'Descartar no cemitério');
     await m.user.click(inEquip().getByRole('button', { name: 'Confirmar' }));
     expect(sentAction(m)).toEqual({ type: 'EQUIP', destinations: ['REPLACE_LAST_ATK', 'DISCARD', 'DISCARD'], order: m.view.self.pending.map((c) => c.id) });
