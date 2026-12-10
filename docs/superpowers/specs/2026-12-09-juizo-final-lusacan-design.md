@@ -27,7 +27,7 @@ A Exódia (4 K na Guarda) passa a se chamar **JUÍZO FINAL** e ganha uma cena no
 
 **Não objetivos**
 
-- Mudar a regra (4 K ou mais na Guarda, depois da janela de reação), o motor, o protocolo ou o servidor. `SCENE_MS.Exodia` fica em 5.800 ms.
+- Mudar a regra (4 K ou mais na Guarda, depois da janela de reação), o motor, o protocolo ou o servidor. `SCENE_MS.Exodia` fica em 5.800 ms. (A CSP do `_headers` da web ganha `media-src 'self' blob:`, para o vídeo tocar o blob; o teste do servidor que fixa esse cabeçalho acompanha. O Worker não muda.)
 - Renomear identificadores internos. O evento `Exodia`, o motivo `EXODIA`, `exodiaGuard`, a cena `EXODIA` da web, as fixtures e os replays de referência ficam como estão (seção 6.4).
 - Uma versão do vídeo por aparência (Cordel, Bestiário, Celestial, Egípcio). O vídeo é um só.
 - Uma trilha de áudio dentro do vídeo.
@@ -135,10 +135,11 @@ Baixa-se só o corte da orientação atual; o outro, só se a orientação mudar
   - ele é montado pausado e já carregado no começo da batida;
   - `play()` é chamado no instante do vídeo;
   - no evento `playing`, `currentTime` vai para o tempo de cena que já passou, pulando quadros para alcançar;
-  - no fim da cena o vídeo sai, esteja onde estiver: corte seco no prazo.
+  - no fim da cena o vídeo sai, esteja onde estiver: corte seco no prazo;
+  - o salto se faz uma vez só: ele é um seek, e o `playing` que volta dele não salta de novo.
 - **O som** toca como hoje: pela pista da batida (`cueOf`), no começo dela, com a receita deslocada pelo instante do vídeo.
 - **Reserva:** se o navegador não toca H.264 (`canPlayType` vazio), se `play()` recusa (modo de economia do iOS) ou se o vídeo dá erro, a cena mostra o quadro parado do corte, com o carimbo e o som, no mesmo relógio. Quando `canPlayType` vem vazio, ela vai direto ao quadro parado, sem esperar erro.
-- **A tela preta é a cortina, governada pela trava de flash.** A tela cheia não pode ser um escurecimento que a `FlashLock` não vê. A cortina das cenas, que o `useBeatPlayer` sobe e desce pela trava, ganha um estágio "cheia": cobre o palco inteiro, placar incluído, até o vídeo acabar. Depois ela passa à cortina de sempre, abaixo do placar. Essa passagem é uma troca de luminância registrada na trava. Se a trava não deixar a cortina subir no começo da cena, vale o que vale hoje: a cena não toma a tela, e aparece o painel de reserva (seção abaixo), sem vídeo. A cortina cheia só sobe no começo da batida, nunca atrasada. Assim a cena monta junto com a batida, e o relógio dela é o mesmo da inversão.
+- **A tela preta é a cortina, governada pela trava de flash.** A tela cheia não pode ser um escurecimento que a `FlashLock` não vê. A cortina das cenas, que o `useBeatPlayer` sobe e desce pela trava, ganha um estágio "cheia": cobre o palco inteiro, placar incluído, até o vídeo acabar. Depois ela passa à cortina de sempre, abaixo do placar. Essa passagem é uma troca de luminância registrada na trava. Se a trava não deixar a cortina subir no começo da cena, vale o que vale hoje: a cena não toma a tela, e aparece o painel de reserva (seção abaixo), sem vídeo. A cortina cheia só sobe no começo da batida, nunca atrasada. Assim a cena monta junto com a batida, e o relógio dela é o mesmo da inversão. Numa CPU lenta a montagem atrasa centenas de ms (medido: ~500 ms com a CPU 6× mais lenta), então a cena conta o tempo desde o começo da batida pelo relógio do palco (`sinceBeat`), não desde a própria montagem.
 - **Pulo (toque ou Esc):** desmonta a cena e o vídeo para, como nas outras cenas.
 - **Movimento reduzido:** nada de vídeo. O quadro parado do corte aparece e some por esmaecimento, o carimbo também, sem inversão (a linha do tempo já não a põe), e a vida e o retrato seguem como hoje.
 - **Sem o chunk das cenas** (rede caiu): vale o painel de reserva de hoje (`Scene.tsx`, os K em cruz), com o título novo.
