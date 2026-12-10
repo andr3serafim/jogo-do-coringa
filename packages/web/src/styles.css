@@ -2244,7 +2244,7 @@ span:has(> [data-total]) > span > svg {
 
 /*
  * A carta grande da inspeção (`InspectCard`): a entrada curta de escala e o reflexo de luz que corre pela face com o giro. O reflexo é uma
- * faixa clara e fraca (no máximo 30% de branco) sobre a carta, movida só por `translate`: não troca a luminância da tela. Com movimento
+ * faixa clara e fraca (no máximo 30% de branco, ladeada de 7% de tinta para ler também no papel branco do Cordel) sobre a carta, movida só por `translate`: não troca a luminância da tela. Com movimento
  * reduzido a carta não põe nenhum dos dois.
  */
 @keyframes inspecao-entra {
@@ -2263,7 +2263,14 @@ span:has(> [data-total]) > span > svg {
 }
 
 .inspecao-reflexo {
-  background: linear-gradient(115deg, transparent 38%, rgb(255 255 255 / 0.3) 50%, transparent 62%);
+  background: linear-gradient(
+    115deg,
+    transparent 26%,
+    rgb(23 18 15 / 0.07) 38%,
+    rgb(255 255 255 / 0.3) 50%,
+    rgb(23 18 15 / 0.07) 62%,
+    transparent 74%
+  );
   transition: translate 80ms linear;
 }
 

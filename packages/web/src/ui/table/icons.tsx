@@ -537,7 +537,7 @@ export function SacrificeIcon({ className, target }: ArtProps & { target: 'J' | 
 export function StealIcon({ row }: { row: 'ATK' | 'DEF' }) {
   return (
     <span className="flex flex-none flex-col items-center gap-1">
-      <span data-rotulo-captura="" className="whitespace-nowrap font-texto text-[9px] font-bold uppercase leading-none text-papel pc:text-[11px]">
+      <span data-rotulo-captura="" className="whitespace-nowrap font-texto text-[9px] font-bold uppercase leading-none tracking-[-0.02em] text-papel max-pc:text-[8.5px]">
         {STEAL_LABEL}
       </span>
       <Art name={row === 'ATK' ? 'roubo-ataque' : 'roubo-defesa'} className="size-7 pc:size-8">
