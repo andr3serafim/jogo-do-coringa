@@ -20,7 +20,8 @@ function rig(options: { enabled?: boolean; music?: boolean; failMusic?: boolean;
   const moods: (Mood | null)[] = [];
   const ducks: number[] = [];
   let musicLoads = 0;
-  const target = new EventTarget();
+  // Um documento de mentira: só os ouvintes e a visibilidade da aba.
+  const target = Object.assign(new EventTarget(), { visibilityState: 'visible' as DocumentVisibilityState });
   const player: Music = {
     setMood: (mood) => void moods.push(mood),
     duck: () => void ducks.push(moods.length),
@@ -49,6 +50,11 @@ function rig(options: { enabled?: boolean; music?: boolean; failMusic?: boolean;
     ducks,
     get musicLoads() {
       return musicLoads;
+    },
+    /** A aba some (outra aba à frente) ou volta. */
+    setVisible(visible: boolean) {
+      target.visibilityState = visible ? 'visible' : 'hidden';
+      target.dispatchEvent(new Event('visibilitychange'));
     },
     gesture: async () => {
       target.dispatchEvent(new Event('click'));
@@ -135,6 +141,28 @@ describe('SoundController: a música de fundo', () => {
       r.controller.play(cue);
     }
     expect(r.ducks).toHaveLength(7);
+  });
+
+  it('a aba escondida apaga a música e a aba de volta a devolve: duas abas do jogo não tocam duas músicas', async () => {
+    const r = rig();
+    await r.gesture();
+    r.controller.music('calma');
+    await flush();
+    r.setVisible(false);
+    r.setVisible(true);
+    expect(r.moods).toEqual(['calma', null, 'calma']);
+  });
+
+  it('a aba que abre escondida não carrega a música até aparecer', async () => {
+    const r = rig();
+    r.setVisible(false);
+    await r.gesture();
+    r.controller.music('calma');
+    await flush();
+    expect(r.musicLoads).toBe(0);
+    r.setVisible(true);
+    await flush();
+    expect(r.moods).toEqual(['calma']);
   });
 
   it('o tocador que não carrega não derruba nada, e o gesto seguinte tenta de novo', async () => {

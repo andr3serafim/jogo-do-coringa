@@ -67,6 +67,9 @@ const LISTENER_OPTIONS = { passive: true } as const;
 
 const ignore = () => {};
 
+/** O alvo é um documento escondido (outra aba à frente, a janela minimizada). Um alvo sem `visibilityState` conta como à vista. */
+const isHidden = (target: EventTarget): boolean => (target as Partial<Pick<Document, 'visibilityState'>>).visibilityState === 'hidden';
+
 export class SoundController {
   private readonly deps: SoundControllerDeps;
   private enabled: boolean;
@@ -78,6 +81,8 @@ export class SoundController {
   private musicEnabled: boolean;
   private musicPlayer: Music | null = null;
   private musicLoading = false;
+  /** A aba está escondida (`visibilityState` do documento): a música apaga até ela voltar. */
+  private hidden = false;
 
   constructor(deps: SoundControllerDeps, enabled: boolean, musicEnabled = true) {
     this.deps = deps;
@@ -89,8 +94,16 @@ export class SoundController {
   attach(target: EventTarget): () => void {
     const onGesture = () => this.onGesture();
     for (const type of ACTIVATION_EVENTS) target.addEventListener(type, onGesture, LISTENER_OPTIONS);
+    // A música só toca na aba à vista: duas abas do jogo abertas não tocam duas músicas, e a aba escondida fica em silêncio.
+    const onVisibility = () => {
+      this.hidden = isHidden(target);
+      this.applyMusic();
+    };
+    this.hidden = isHidden(target);
+    target.addEventListener('visibilitychange', onVisibility);
     return () => {
       for (const type of ACTIVATION_EVENTS) target.removeEventListener(type, onGesture);
+      target.removeEventListener('visibilitychange', onVisibility);
     };
   }
 
@@ -210,7 +223,7 @@ export class SoundController {
 
   /** O clima que deve soar agora: o pedido, se o som e a música estão ligados. */
   private wantedMood(): Mood | null {
-    return this.enabled && this.musicEnabled ? this.mood : null;
+    return this.enabled && this.musicEnabled && !this.hidden ? this.mood : null;
   }
 
   /** Leva o clima ao tocador; sem ele, carrega-o se há o que tocar e um contexto tocando. */
