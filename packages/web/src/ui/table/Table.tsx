@@ -12,6 +12,7 @@ import { botTitle, equipOpponentText, scoreText } from '../../model/copy.ts';
 import { FINAL_JUDGMENT_PREFETCH_GUARD } from '../../model/final-judgment.ts';
 import { completeDraft, draftBoard } from '../../model/equip.ts';
 import { newLineCount, type HistoryLine } from '../../model/history.ts';
+import { findInspectable, type Inspectable } from '../../model/inspect.ts';
 import type { TrainingLevel } from '../../model/local-room.ts';
 import type { SessionSnapshot } from '../../model/session.ts';
 import type { HintZone } from '../../model/tutorial.ts';
@@ -25,10 +26,13 @@ import { FightHud } from './FightHud.tsx';
 import { MenuButton } from './GameMenu.tsx';
 import { Hand } from './Hand.tsx';
 import { HistoryButton, HistoryPanel, PC_QUERY } from './History.tsx';
+import { InspectCard } from './InspectCard.tsx';
+import { InspectHoldBar } from './InspectHoldBar.tsx';
 import { tableNames, type TableNames } from './labels.ts';
 import { LeadProvider } from './lead-store.ts';
 import { stampInk } from './stamp-ink.ts';
 import { PlayerField } from './PlayerField.tsx';
+import { useCardInspect } from './useCardInspect.ts';
 import { useClock } from './useClock.ts';
 import { useMediaQuery } from '../useMediaQuery.ts';
 import { useViewportCut } from '../useViewportCut.ts';
@@ -142,6 +146,15 @@ function TableView({
   const { reduced } = useAnim();
   const pc = useMediaQuery(PC_QUERY);
   const hintZone = hint?.zone ?? null;
+
+  // Segurar qualquer carta aberta a inspeciona (spec 2026-12-10, parte 4): o gancho só sabe de `[data-card-id]`; quem diz se a carta está
+  // na `view`, de quem é e o papel do Selvagem é o `findInspectable`. A carta aberta é a foto de quando abriu, até fechar.
+  const [inspected, setInspected] = useState<Inspectable | null>(null);
+  const holding = useCardInspect({
+    enabled: true,
+    canInspect: (id) => findInspectable(view, id) !== null,
+    onOpen: (id) => setInspected(findInspectable(view, id)),
+  });
 
   // Abrir a gaveta conta como ver as linhas (spec §10.5, "quando você toca, foca…"): o contador do botão só conta as que chegam
   // depois da última vez em que ela esteve aberta. Conta pela posição da linha, e não pelo `seq`: uma nota ("Duda voltou") chega
@@ -347,6 +360,8 @@ function TableView({
           baseSeq={marksBaseSeq}
           footer={room ? <RoomFooter room={room} me={me} names={names} /> : null}
         />
+        {holding ? <InspectHoldBar hold={holding} /> : null}
+        <InspectCard target={inspected} onClose={() => setInspected(null)} />
       </main>
     </TableUiContext>
   );

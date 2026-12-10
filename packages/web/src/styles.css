@@ -2266,3 +2266,12 @@ span:has(> [data-total]) > span > svg {
   background: linear-gradient(115deg, transparent 38%, rgb(255 255 255 / 0.3) 50%, transparent 62%);
   transition: translate 80ms linear;
 }
+
+/*
+ * Segurar uma carta a inspeciona (spec 2026-12-10, parte 4): o toque longo do sistema não pode competir. Sem o balão do iOS sobre a arte e
+ * sem selecionar texto; o menu do Android é barrado no `contextmenu` (`useCardInspect`).
+ */
+[data-card-id] {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
