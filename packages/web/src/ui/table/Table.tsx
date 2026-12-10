@@ -8,7 +8,7 @@ import type { Deadline, StateMessage } from '@coringa/protocol';
 import * as m from 'motion/react-m';
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { turnCue } from '../../model/clock.ts';
-import { equipOpponentText, scoreText } from '../../model/copy.ts';
+import { botTitle, equipOpponentText, scoreText } from '../../model/copy.ts';
 import { FINAL_JUDGMENT_PREFETCH_GUARD } from '../../model/final-judgment.ts';
 import { completeDraft, draftBoard } from '../../model/equip.ts';
 import { newLineCount, type HistoryLine } from '../../model/history.ts';
@@ -255,7 +255,13 @@ function TableView({
           <Banners snapshot={snapshot} remainingMs={remainingMs} />
           {/* O placar de luta fica sempre à vista, fora da rolagem dos campos (sub-projeto 6 §3). */}
           <div className="relative flex-none">
-            <FightHud view={view} names={names} face={face} deadline={state.deadline} />
+            <FightHud
+              view={view}
+              names={names}
+              face={face}
+              deadline={state.deadline}
+              opponentTitle={training !== undefined && !tutorial ? botTitle(names.opponent, training) : undefined}
+            />
             {/* A dica do tutorial no PC: a faixa por cima do placar (tapa as barras de vida enquanto aberta). */}
             {pc && hint ? (
               <div data-dica-faixa className="absolute inset-x-0 top-0 z-20">

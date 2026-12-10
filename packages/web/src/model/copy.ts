@@ -802,6 +802,8 @@ export const versionText = (version: string): string => `Versão publicada: ${ve
 
 /** Os níveis do bot (spec da fatia 1, §3): o nome, nos botões da escolha, na faixa central e no menu da partida. */
 export const LEVEL_NAME: Record<TrainingLevel, string> = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' };
+/** O título do bot no placar do treino, com o nível (pedido do autor, 2026-12-10): "Bot (Médio)"; o CSS do placar põe em caixa-alta. */
+export const botTitle = (name: string, level: TrainingLevel): string => `${name} (${LEVEL_NAME[level]})`;
 /** A linha de cada nível na escolha. O Fácil joga ao acaso em boa parte das decisões; o Médio é o `greedy`; o Difícil busca. */
 export const LEVEL_LINE: Record<TrainingLevel, string> = {
   facil: 'Erra bastante: bom para aprender',

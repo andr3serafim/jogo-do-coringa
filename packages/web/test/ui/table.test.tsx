@@ -697,6 +697,20 @@ describe('mesa: o campo desolado (sub-projeto 6 §7.4)', () => {
 });
 
 describe('mesa: o placar de luta (sub-projeto 6 §3)', () => {
+  it('nível do bot: no treino o título do oponente leva o nível; a vida segue com o apelido', () => {
+    mount(DRAFT, { props: { training: 'medio' } });
+    expect(placar().getByRole('heading', { name: 'Duda (Médio)' })).toBeInTheDocument();
+    expect(placar().getByRole('meter', { name: 'Vida de Duda' })).toBeInTheDocument();
+  });
+
+  it('nível do bot: no tutorial e online o título é só o apelido', () => {
+    const tutorial = mount(DRAFT, { props: { training: 'facil', tutorial: true } });
+    expect(placar().getByRole('heading', { name: 'Duda' })).toBeInTheDocument();
+    tutorial.unmount();
+    mount(DRAFT);
+    expect(placar().getByRole('heading', { name: 'Duda' })).toBeInTheDocument();
+  });
+
   it('o placar mostra os dois lados, você à esquerda: apelido, vida em número e barra', () => {
     const { container } = mount();
     const meters = placar().getAllByRole('meter');
