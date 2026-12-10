@@ -1,0 +1,48 @@
+/// <reference types="node" />
+/**
+ * Grava os SVG das cartas desenhadas por código em `packages/web/art/<deck>/<arquivo>.svg`. Roda no Node puro, fora do `pnpm check`:
+ *
+ *   node art/gerador/gerar.ts                 # todas
+ *   node art/gerador/gerar.ts bestiario/02    # só as que começam assim
+ *
+ * Depois, `node art/gerador/render.ts` faz o WebP do jogo, o PNG grande e a folha de contato.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { buildCard, type CardSpec } from './lib.ts';
+import { morcego } from './bestiario/02-morcego.ts';
+import { aranha } from './bestiario/03-aranha.ts';
+import { lobo } from './bestiario/04-lobo.ts';
+import { urso } from './bestiario/05-urso.ts';
+import { grifo } from './bestiario/06-grifo.ts';
+import { fenix } from './bestiario/07-fenix.ts';
+import { hidra } from './bestiario/08-hidra.ts';
+import { kraken } from './bestiario/09-kraken.ts';
+import { dragao } from './bestiario/10-dragao.ts';
+import { borboleta } from './celestial/02-borboleta.ts';
+import { beijaFlor } from './celestial/03-beija-flor.ts';
+import { cervo } from './celestial/04-cervo-branco.ts';
+import { unicornio } from './celestial/05-unicornio.ts';
+import { pegaso } from './celestial/06-pegaso.ts';
+import { leaoAlado } from './celestial/07-leao-alado.ts';
+import { aguia } from './celestial/08-aguia-gigante.ts';
+import { baleia } from './celestial/09-baleia-celeste.ts';
+import { arcanjo } from './celestial/10-arcanjo.ts';
+import { mascara } from './egipcio/k-mascara.ts';
+import { khopesh } from './egipcio/j-khopesh.ts';
+import { escudo } from './egipcio/q-escudo.ts';
+import { adaga } from './egipcio/a-adaga.ts';
+import { anubis } from './egipcio/coringa-anubis.ts';
+
+export const CARDS: readonly CardSpec[] = [morcego, aranha, lobo, urso, grifo, fenix, hidra, kraken, dragao, borboleta, beijaFlor, cervo, unicornio, pegaso, leaoAlado, aguia, baleia, arcanjo, mascara, khopesh, escudo, adaga, anubis];
+
+const ART = join(import.meta.dirname, '..');
+
+const filters = process.argv.slice(2);
+for (const spec of CARDS) {
+  const name = `${spec.deck}/${spec.file}`;
+  if (filters.length && !filters.some((x) => name.startsWith(x))) continue;
+  mkdirSync(join(ART, spec.deck), { recursive: true });
+  writeFileSync(join(ART, spec.deck, `${spec.file}.svg`), buildCard(spec));
+  console.log(`gravado: art/${name}.svg`);
+}

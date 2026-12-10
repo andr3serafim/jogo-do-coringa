@@ -1,0 +1,33 @@
+# Celestial 8: Águia Gigante
+
+- **Faixa:** 4 (colosso: o ambiente inteiro se curva em volta). **Metal do valor e do naipe:** `#ffe9b8` (`src/looks/catalog.ts`).
+- **Arquivos:** `08-aguia-gigante.svg` (origem em camadas, gerada por `art/gerador/celestial/08-aguia-gigante.ts`),
+  `src/looks/celestial/08-aguia-gigante.webp` (jogo, 416 × 582).
+- **Camadas do SVG:** `fundo` (`c08-fundo-longe`: o poente, o sol baixo e as faixas de nuvem acesas por baixo; `c08-fundo-meio`: a
+  serra), `criatura` (sombra, corpo com a cabeça, o bico e as penas do pescoço em escamas, detalhe com o olho e a sobrancelha, luz de
+  recorte de ouro), `primeiro-plano` (o escuro que sobe pelo pé do pescoço), `efeitos` (brasas no ar do poente), `moldura`, `guia-valor`
+  (escondida). Ids com o prefixo `c08-`.
+
+## A cena
+
+- **Criatura e pose:** retrato de perfil da águia gigante, virada para a esquerda, a cabeça e o pescoço enchendo a carta: o bico em
+  gancho, o olho âmbar sob a sobrancelha de osso, as penas do pescoço em escamas do ouro da nuca ao bronze escuro do peito.
+- **Cena:** o poente sobre uma serra; ela encara o sol baixo.
+- **Luz e poder:** faixa 4: o sol acende o bico e a frente do peito por baixo; recorte de ouro.
+- **Paleta:** cobre e bronze.
+- **Leitura:** o perfil do bico em gancho contra o sol. Cantos: céu escuro em cima; o pé do pescoço em sombra embaixo à direita.
+
+## Pedido para a versão pintada (inglês)
+
+```
+a giant eagle portrait in side view facing left, head and neck filling the frame, hooked beak, amber eye under a heavy bony brow, neck
+feathers in overlapping scale-like rows shading from gold at the nape to dark bronze at the chest, staring at the low setting sun that
+lights the beak and chest from below, cloud bands lit from beneath, distant mountain ridge, copper and bronze, celestial fantasy,
+colossal and proud, golden rim light, fantasy trading card illustration, painterly, highly detailed, single centered subject with a
+strong clear silhouette, vertical 5:7 composition, dark empty top-left, top-right and bottom-right corners, no text, no numbers, no
+symbols, no border, no watermark
+```
+
+O que evitar: `text, letters, runes that look like letters, numbers, playing card suit symbols, logo, watermark, signature, frame,
+border, multiple subjects, extra limbs, extra wings, deformed anatomy, blurry, low detail, cartoon, chibi, overexposed, heavy bloom,
+white haze, glare`.
