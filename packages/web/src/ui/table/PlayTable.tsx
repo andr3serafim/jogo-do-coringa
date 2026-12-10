@@ -114,6 +114,10 @@ export function PlayTable(props: PlayTableProps) {
   useEffect(() => {
     sound.setMusicEnabled(musicOn);
   }, [sound, musicOn]);
+  const musicVolume = snapshot.prefs.musicVolume;
+  useEffect(() => {
+    sound.setMusicVolume(musicVolume);
+  }, [sound, musicVolume]);
   const view = snapshot.state?.view;
   const table = useTableLooks(looksMode(props), snapshot.prefs.look ?? DEFAULT_LOOK, snapshot.room?.seats, view?.me, view?.opponent.id);
   // Sem `state` ainda não há o que desenhar.
@@ -536,6 +540,7 @@ function PlayTableView({
       // esse ouvinte que ativa o áudio. Não depende de o React esvaziar os efeitos antes de o clique chegar lá.
       sound.setEnabled(prefs.sound);
       sound.setMusicEnabled(prefs.music);
+      sound.setMusicVolume(prefs.musicVolume);
       session.setPrefs(prefs);
     },
     [store, session, sound],

@@ -15,9 +15,11 @@ export interface SoundApi {
   music(mood: Mood | null): void;
   /** Liga ou desliga só a música (a chave "Música"); a chave "Som" segue sendo a geral. */
   setMusicEnabled(on: boolean): void;
+  /** O volume da música, de 0 a 1 (a barra "Volume da música"). */
+  setMusicVolume(volume: number): void;
 }
 
-const SILENT: SoundApi = { play() {}, setEnabled() {}, cut() {}, music() {}, setMusicEnabled() {} };
+const SILENT: SoundApi = { play() {}, setEnabled() {}, cut() {}, music() {}, setMusicEnabled() {}, setMusicVolume() {} };
 
 export const SoundContext = createContext<SoundApi>(SILENT);
 

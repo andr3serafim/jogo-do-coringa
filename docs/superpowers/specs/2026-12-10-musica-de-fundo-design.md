@@ -17,7 +17,8 @@ do fim da partida passa a ser ouvida.
 2. Quando a vida **mostrada** de qualquer jogador fica abaixo de 10% da vida inicial (`config.hp`, hoje 500: abaixo de 50), a calma cede à
    faixa de batalha, numa transição cruzada de ~2 s. A troca segue o golpe que aparece na tela, não o `state` que chega antes das batidas.
 3. A calma volta só quando a vida de todos passa de 15% (histerese): uma cura pequena perto do limite não fica trocando a música.
-4. Uma chave "Música" própria, nas Opções e no menu da partida, ligada por padrão. A chave "Som" continua sendo a geral: sem som, nada
+4. Uma chave "Música" própria e uma barra "Volume da música" (0 a 100%, padrão 60%, bem baixo), nas Opções e no menu da partida; o autor
+   pediu as duas depois de ouvir a primeira versão. A chave "Som" continua sendo a geral: sem som, nada
    toca, nem a música.
 5. As cenas fortes (Exódia, Devastação, Ataque e Defesa Absolutos, Ressurreição, golpe final, cometa do Reflect) abaixam a música por
    alguns segundos. A vitória e a derrota a apagam.
@@ -25,7 +26,6 @@ do fim da partida passa a ser ouvida.
 **Não objetivos**
 
 - Música nos menus, na abertura ou no replay.
-- Controle de volume em barra (a música tem um volume fixo, abaixo dos efeitos).
 - Mais de duas faixas, ou música que muda por raça ou deck.
 
 **Antiobjetivos (falha mesmo que funcione)**

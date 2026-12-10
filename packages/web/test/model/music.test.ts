@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextMood, shownLife } from '../../src/model/music.ts';
+import { DEFAULT_MUSIC_VOLUME, MUSIC_MAX_GAIN, musicGain, nextMood, shownLife } from '../../src/model/music.ts';
 
 const IDLE = { playing: false, done: 0, step: 0, total: 0 };
 
@@ -43,5 +43,25 @@ describe('a vida mostrada é a da batida em curso', () => {
 
   it('nunca abaixo de zero', () => {
     expect(shownLife(-20, IDLE)).toBe(0);
+  });
+});
+
+describe('o volume da música', () => {
+  it('o padrão é bem baixo, só de fundo: o ganho fica abaixo de 0,15', () => {
+    expect(DEFAULT_MUSIC_VOLUME).toBe(0.6);
+    expect(musicGain(DEFAULT_MUSIC_VOLUME)).toBeCloseTo(0.108);
+    expect(musicGain(DEFAULT_MUSIC_VOLUME)).toBeLessThan(0.15);
+  });
+
+  it('zero é mudo; o máximo é o ganho da primeira versão; a curva é quadrática', () => {
+    expect(musicGain(0)).toBe(0);
+    expect(musicGain(1)).toBe(MUSIC_MAX_GAIN);
+    expect(musicGain(0.5)).toBeCloseTo(MUSIC_MAX_GAIN / 4);
+  });
+
+  it('fora de 0 a 1, preso nas pontas; um valor que não é número vira o padrão', () => {
+    expect(musicGain(-1)).toBe(0);
+    expect(musicGain(3)).toBe(MUSIC_MAX_GAIN);
+    expect(musicGain(Number.NaN)).toBeCloseTo(musicGain(DEFAULT_MUSIC_VOLUME));
   });
 });

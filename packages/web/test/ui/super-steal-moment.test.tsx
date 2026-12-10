@@ -130,7 +130,7 @@ describe('o som da Lâmina', () => {
   function mountWithSound(spec: ViewSpec, options: Parameters<typeof connect>[1] = {}) {
     const base = connect(spec, options);
     const played: Cue[] = [];
-    const api: SoundApi = { play: (cue) => void played.push(cue), setEnabled: () => {}, cut: () => {}, music: () => {}, setMusicEnabled: () => {} };
+    const api: SoundApi = { play: (cue) => void played.push(cue), setEnabled: () => {}, cut: () => {}, music: () => {}, setMusicEnabled: () => {}, setMusicVolume: () => {} };
     const rendered = render(
       <SoundContext value={api}>
         <PlayTable session={base.session} training="medio" />

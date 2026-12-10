@@ -2,7 +2,7 @@
 // de alguém cai abaixo de 10%, e nenhuma no fim da partida ou ao sair; a chave "Música" grava a preferência e liga ou desliga só a música.
 // O `SoundContext` é um falso que anota o que lhe pediram; o harness é o de `anim-harness.tsx`.
 import type { GameEvent } from '@coringa/engine';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Mood } from '../../src/model/music.ts';
@@ -19,14 +19,16 @@ afterEach(cleanup);
 function fakeSound() {
   const moods: (Mood | null)[] = [];
   const musicOn: boolean[] = [];
+  const volumes: number[] = [];
   const api: SoundApi = {
     play() {},
     setEnabled() {},
     cut() {},
     music: (mood) => void moods.push(mood),
     setMusicEnabled: (on) => void musicOn.push(on),
+    setMusicVolume: (volume) => void volumes.push(volume),
   };
-  return { api, moods, musicOn, last: () => moods.at(-1) };
+  return { api, moods, musicOn, volumes, last: () => moods.at(-1) };
 }
 
 function mountTable(spec: ViewSpec = THEIRS, options: MountOptions = {}) {
@@ -105,6 +107,31 @@ describe('a chave "Música"', () => {
     await m.user.click(toggle);
     expect(m.sound.musicOn.at(-1)).toBe(false);
     expect(loadPrefs(m.store).music).toBe(false);
+  });
+
+  it('no menu da partida, a barra do volume: vem em 60%; mover chama setMusicVolume e grava musicVolume', async () => {
+    const m = mountTable(THEIRS);
+    expect(m.sound.volumes.at(-1)).toBe(0.6);
+    await m.user.click(screen.getAllByRole('button', { name: 'Menu da partida' })[0]!);
+    const bar = within(screen.getByRole('dialog', { name: 'Menu da partida' })).getByRole('slider', { name: 'Volume da música' });
+    expect(bar).toHaveValue('60');
+    expect(bar).toHaveAttribute('aria-valuetext', '60%');
+    fireEvent.change(bar, { target: { value: '25' } });
+    expect(m.sound.volumes.at(-1)).toBe(0.25);
+    expect(loadPrefs(m.store).musicVolume).toBe(0.25);
+  });
+
+  it('nas Opções, a barra do volume grava musicVolume e chama setMusicVolume, sem mexer no resto', () => {
+    const sound = fakeSound();
+    const store = memoryStore();
+    render(
+      <SoundContext value={sound.api}>
+        <Options store={store} />
+      </SoundContext>,
+    );
+    fireEvent.change(screen.getByRole('slider', { name: 'Volume da música' }), { target: { value: '80' } });
+    expect(sound.volumes).toEqual([0.8]);
+    expect(loadPrefs(store)).toMatchObject({ sound: true, music: true, musicVolume: 0.8 });
   });
 
   it('nas Opções: desligar chama setMusicEnabled(false), grava music: false e deixa o som como estava', async () => {

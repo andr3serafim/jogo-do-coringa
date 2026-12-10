@@ -1,11 +1,16 @@
 // O tocador da música de fundo (spec 2026-12-10-musica-de-fundo §4.2), com um contexto de áudio falso: o que importa é qual faixa começa,
 // em loop, qual é apagada, e que nenhuma falha (rede, decodificação) escapa.
 import { describe, expect, it } from 'vitest';
-import { createMusic, MUSIC_GAIN } from '../../src/sound/music.ts';
+import { DEFAULT_MUSIC_VOLUME, musicGain } from '../../src/model/music.ts';
+import { createMusic } from '../../src/sound/music.ts';
 
 class FakeParam {
   value = 1;
   ramps: { to: number; at: number }[] = [];
+  targets: number[] = [];
+  setTargetAtTime(to: number) {
+    this.targets.push(to);
+  }
   cancelScheduledValues() {}
   setValueAtTime(value: number) {
     this.value = value;
@@ -72,11 +77,20 @@ const flush = async () => {
 const playing = (sources: FakeSource[]) => sources.filter((s) => s.started && s.stoppedAt === null).map((s) => s.buffer?.name);
 
 describe('o tocador da música de fundo', () => {
-  it('a música sai bem baixa, só de fundo: a saída fica no volume fixo, que não passa de 0,15 (o autor pediu "bem baixinho")', () => {
+  it('a música nasce no volume padrão, bem baixo (o autor pediu "bem baixinho")', () => {
     const { ctx, gains } = fakeContext();
     createMusic(ctx, URLS, fetchFile);
-    expect(MUSIC_GAIN).toBeLessThanOrEqual(0.15);
-    expect(gains[0]!.gain.value).toBe(MUSIC_GAIN);
+    expect(gains[0]!.gain.value).toBe(musicGain(DEFAULT_MUSIC_VOLUME));
+    expect(gains[0]!.gain.value).toBeLessThan(0.15);
+  });
+
+  it('setVolume leva a saída ao ganho do volume escolhido', () => {
+    const { ctx, gains } = fakeContext();
+    const music = createMusic(ctx, URLS, fetchFile);
+    music.setVolume(1);
+    expect(gains[0]!.gain.targets.at(-1)).toBe(musicGain(1));
+    music.setVolume(0);
+    expect(gains[0]!.gain.targets.at(-1)).toBe(0);
   });
 
 

@@ -5,19 +5,16 @@
 // As faixas são loops prontos (o ponto de emenda e a mistura da volta já estão no arquivo; `music/LEIAME.md`): basta o `loop` da fonte. A
 // troca de clima é cruzada; a faixa nova chega por `fetch` e `decodeAudioData`, e a outra é buscada logo depois, para a primeira troca
 // já ser cruzada. Uma falha (rede, navegador que não decodifica AAC) deixa a música muda, sem erro.
-import type { Mood } from '../model/music.ts';
+import { DEFAULT_MUSIC_VOLUME, musicGain, type Mood } from '../model/music.ts';
 import type { Music } from './controller.ts';
 
-/**
- * Volume da música, antes do destino: bem baixo, só de fundo, para não desconcentrar nem cobrir os efeitos (que saem a 0,8 pelo limitador).
- * Com as faixas em −18 LUFS, fica perto de −36 LUFS: o autor pediu "bem baixinho" ao ouvir a primeira versão, que saía a 0,3.
- */
-export const MUSIC_GAIN = 0.12;
 /** A troca de clima: a faixa velha desce e a nova sobe em tanto tempo, em s. */
 const CROSSFADE = 2;
 /** A primeira faixa sobe do silêncio, e a última apaga, neste tempo, em s. */
 const FADE_IN = 1.5;
 const FADE_OUT = 1.5;
+/** O volume escolhido muda suave, sem estalo, nesta constante de tempo (s). */
+const VOLUME_GLIDE = 0.05;
 /** O abaixar das cenas fortes: até esta fração, em tanto tempo; segura e volta. */
 const DUCK_LEVEL = 0.3;
 const DUCK_DOWN = 0.25;
@@ -46,7 +43,8 @@ export function createMusic(
   fetchFile: (url: string) => Promise<Response> = (url) => fetch(url),
 ): Music {
   const out = ctx.createGain();
-  out.gain.value = MUSIC_GAIN;
+  // O volume da saída: bem baixo por padrão, só de fundo, sem cobrir os efeitos (que saem a 0,8 pelo limitador); o menu o ajusta.
+  out.gain.value = musicGain(DEFAULT_MUSIC_VOLUME);
   out.connect(ctx.destination);
   const ducker = ctx.createGain();
   ducker.connect(out);
@@ -116,6 +114,9 @@ export function createMusic(
         }
         for (const other of MOODS) if (other !== mood) void load(other);
       });
+    },
+    setVolume(volume) {
+      out.gain.setTargetAtTime(musicGain(volume), ctx.currentTime, VOLUME_GLIDE);
     },
     duck() {
       const now = ctx.currentTime;

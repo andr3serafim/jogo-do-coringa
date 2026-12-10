@@ -901,6 +901,26 @@
   right: 2px;
 }
 
+/* A barra de volume, na mesma caixa das chaves: a barra nativa na cor da tinta e a porcentagem ao lado. */
+.menu-volume-lado {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.menu-volume-barra {
+  width: 140px;
+  accent-color: var(--color-tinta);
+  cursor: pointer;
+}
+
+.menu-volume-valor {
+  min-width: 4ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 .menu-chave:has(:focus-visible) {
   outline: 3px solid var(--color-ouro);
   outline-offset: 2px;

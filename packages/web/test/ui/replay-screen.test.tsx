@@ -890,7 +890,7 @@ describe('<ReplayViewer />: cenas de Ataque Absoluto em passos seguidos', () => 
   it('os controles no meio de uma cena cortam o som dela (o mesmo do pulo); o "Tocar" não corta', async () => {
     const user = fakeUi();
     const cuts: string[] = [];
-    const sound: SoundApi = { play() {}, setEnabled() {}, cut: () => void cuts.push('cut'), music() {}, setMusicEnabled() {} };
+    const sound: SoundApi = { play() {}, setEnabled() {}, cut: () => void cuts.push('cut'), music() {}, setMusicEnabled() {}, setMusicVolume() {} };
     render(
       <SoundContext value={sound}>
         <ReplayViewer game={GAME} track={absoluteTrack(3)} prefs={DEFAULT_PREFS} />

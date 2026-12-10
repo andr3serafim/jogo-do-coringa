@@ -16,6 +16,7 @@ import {
   EXIT_TRAINING_LABEL,
   MENU_LABEL,
   MUSIC_LABEL,
+  MUSIC_VOLUME_LABEL,
   REDUCE_MOTION_LABEL,
   REDUCE_MOTION_SYSTEM_HINT,
   RULES_LABEL,
@@ -29,7 +30,7 @@ import type { Prefs } from '../../model/storage.ts';
 import { useSystemReducedMotion } from '../anim/useReducedMotion.ts';
 import { copyText } from '../clipboard.ts';
 import { LookChoice } from '../LookChoice.tsx';
-import { Switch } from '../parts.tsx';
+import { Slider, Switch } from '../parts.tsx';
 import { COPY_FAILED, LINK_COPIED } from '../text.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { Modal } from './Modal.tsx';
@@ -194,6 +195,7 @@ export function GameMenu({
           />
           <Switch label={SOUND_LABEL} checked={prefs.sound} onChange={(sound) => onPrefs({ ...prefs, sound })} />
           <Switch label={MUSIC_LABEL} checked={prefs.music} onChange={(music) => onPrefs({ ...prefs, music })} />
+          <Slider label={MUSIC_VOLUME_LABEL} value={prefs.musicVolume} onChange={(musicVolume) => onPrefs({ ...prefs, musicVolume })} />
           {look === undefined ? (
             lookNote === undefined ? null : <p className="text-sm">{lookNote}</p>
           ) : (

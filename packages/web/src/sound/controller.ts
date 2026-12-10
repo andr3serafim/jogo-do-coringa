@@ -5,7 +5,7 @@
 // Por que os eventos de ativação: o Chrome e o Safari só contam como ativação do usuário o `pointerup`, o `touchend`, o `click`
 // e o `keydown`. Um `pointerdown` de toque NÃO destrava o áudio, então ele sozinho não cria o contexto. Antes de um gesto não há
 // contexto, nem sintetizador, nem pista na fila: `play` descarta.
-import type { Mood } from '../model/music.ts';
+import { DEFAULT_MUSIC_VOLUME, type Mood } from '../model/music.ts';
 import type { Cue } from '../model/sound.ts';
 import type { SampleBank } from './bank.ts';
 
@@ -34,6 +34,8 @@ export interface Music {
   setMood(mood: Mood | null): void;
   /** Abaixa a música por alguns segundos: uma cena forte vai soar. */
   duck(): void;
+  /** O volume escolhido no menu, de 0 a 1 (`musicGain` dá o ganho). */
+  setVolume(volume: number): void;
 }
 
 export interface SoundControllerDeps {
@@ -79,15 +81,17 @@ export class SoundController {
   /** O clima que a mesa pede; `null` fora da partida. Guardado mesmo sem tocador, para tocar quando ele chegar. */
   private mood: Mood | null = null;
   private musicEnabled: boolean;
+  private musicVolume: number;
   private musicPlayer: Music | null = null;
   private musicLoading = false;
   /** A aba está escondida (`visibilityState` do documento): a música apaga até ela voltar. */
   private hidden = false;
 
-  constructor(deps: SoundControllerDeps, enabled: boolean, musicEnabled = true) {
+  constructor(deps: SoundControllerDeps, enabled: boolean, musicEnabled = true, musicVolume = DEFAULT_MUSIC_VOLUME) {
     this.deps = deps;
     this.enabled = enabled;
     this.musicEnabled = musicEnabled;
+    this.musicVolume = musicVolume;
   }
 
   /** Passa a ouvir os gestos de ativação em `target` (o `document`); devolve a função que tira os ouvintes. */
@@ -123,6 +127,16 @@ export class SoundController {
   music(mood: Mood | null): void {
     this.mood = mood;
     this.applyMusic();
+  }
+
+  /** O volume da música (0 a 1), do menu; vale já na faixa que toca. */
+  setMusicVolume(volume: number): void {
+    this.musicVolume = volume;
+    try {
+      this.musicPlayer?.setVolume(volume);
+    } catch {
+      // A música é enfeite, como o som.
+    }
   }
 
   /** Liga ou desliga só a música; a chave "Som" continua sendo a geral (sem som, nada toca). */
@@ -252,6 +266,7 @@ export class SoundController {
     } finally {
       this.musicLoading = false;
     }
+    this.setMusicVolume(this.musicVolume);
     this.applyMusic();
   }
 

@@ -19,6 +19,7 @@ function fakeSound() {
     cut: () => void (cuts += 1),
     music: () => {},
     setMusicEnabled: () => {},
+    setMusicVolume: () => {},
   };
   return { api, played, cuts: () => cuts };
 }

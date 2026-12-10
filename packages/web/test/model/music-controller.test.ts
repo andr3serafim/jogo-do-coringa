@@ -16,15 +16,17 @@ class FakeContext implements AudioContextLike {
   }
 }
 
-function rig(options: { enabled?: boolean; music?: boolean; failMusic?: boolean; startSuspended?: boolean } = {}) {
+function rig(options: { enabled?: boolean; music?: boolean; volume?: number; failMusic?: boolean; startSuspended?: boolean } = {}) {
   const moods: (Mood | null)[] = [];
   const ducks: number[] = [];
+  const volumes: number[] = [];
   let musicLoads = 0;
   // Um documento de mentira: só os ouvintes e a visibilidade da aba.
   const target = Object.assign(new EventTarget(), { visibilityState: 'visible' as DocumentVisibilityState });
   const player: Music = {
     setMood: (mood) => void moods.push(mood),
     duck: () => void ducks.push(moods.length),
+    setVolume: (volume) => void volumes.push(volume),
   };
   const synth: Synth = { play() {} };
   const controller = new SoundController(
@@ -42,12 +44,14 @@ function rig(options: { enabled?: boolean; music?: boolean; failMusic?: boolean;
     },
     options.enabled ?? true,
     options.music ?? true,
+    options.volume,
   );
   controller.attach(target);
   return {
     controller,
     moods,
     ducks,
+    volumes,
     get musicLoads() {
       return musicLoads;
     },
@@ -163,6 +167,23 @@ describe('SoundController: a música de fundo', () => {
     r.setVisible(true);
     await flush();
     expect(r.moods).toEqual(['calma']);
+  });
+
+  it('o tocador que chega recebe o volume guardado; a barra muda o volume da faixa que toca', async () => {
+    const r = rig({ volume: 0.3 });
+    r.controller.music('calma');
+    await r.gesture();
+    expect(r.volumes).toEqual([0.3]);
+    r.controller.setMusicVolume(0.9);
+    expect(r.volumes).toEqual([0.3, 0.9]);
+  });
+
+  it('o volume mudado antes do tocador chegar vale quando ele chega', async () => {
+    const r = rig();
+    r.controller.setMusicVolume(0.2);
+    r.controller.music('calma');
+    await r.gesture();
+    expect(r.volumes).toEqual([0.2]);
   });
 
   it('o tocador que não carrega não derruba nada, e o gesto seguinte tenta de novo', async () => {
