@@ -58,11 +58,16 @@ export const PLAY_TEXT = {
 /** A dica do botão do Roubo S+ (spec 2026-12-03-roubo-s-mais §7.1, D4). */
 export const SUPER_STEAL_DETAIL = '2 Ases para roubar J ou Q';
 
-/** O Roubo (E3): uma jogada do A por fileira de destino, a do próprio ladrão. */
+/**
+ * O Roubo (E3): uma jogada do A por fileira de destino, a do próprio ladrão. O botão diz "Capturar" (pedido do autor, 2026-12-10); a carta
+ * segue sendo o Roubo nas regras e no histórico.
+ */
 export const STEAL_TEXT: Record<RowName, string> = {
-  ATK: 'Roubar para o seu Ataque',
-  DEF: 'Roubar para a sua Defesa',
+  ATK: 'Capturar para o seu Ataque',
+  DEF: 'Capturar para a sua Defesa',
 };
+/** O rótulo à vista no botão do Roubo, acima da figura da fileira de destino. */
+export const STEAL_LABEL = 'CAPTURAR P/';
 
 /**
  * A prévia do Roubo no botão do alvo, com a conta do motor (`stealPreview`, o valor com o buff da fileira de onde a carta sai):

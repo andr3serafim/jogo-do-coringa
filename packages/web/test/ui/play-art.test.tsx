@@ -25,8 +25,11 @@ describe('PlayArt', () => {
     const el = art(key);
     expect(el).toHaveAttribute('aria-hidden', 'true');
     expect(el.querySelector(`[data-arte="${figure}"]`)).not.toBeNull();
-    // A letra (J, Q, K, A) é desenho dentro do SVG; fora dele, nenhum texto.
-    for (const node of el.querySelectorAll('span')) expect(node.textContent).toBe('');
+    // A letra (J, Q, K, A) é desenho dentro do SVG; fora dele, nenhum texto. A exceção é o rótulo do Capturar (pedido do autor, 2026-12-10),
+    // que o teste do Roubo confere: tirado ele, o resto segue mudo.
+    const drawn = el.cloneNode(true) as HTMLElement;
+    drawn.querySelector('[data-rotulo-captura]')?.remove();
+    for (const node of drawn.querySelectorAll('span')) expect(node.textContent).toBe('');
   });
 
   it('uma figura só, sem marca do Selvagem nem disco', () => {
@@ -43,14 +46,16 @@ describe('PlayArt', () => {
     }
   });
 
-  it('o Roubo: o "ROUBAR" com as espadas de prata (Ataque) ou o escudo azul (Defesa), sem a letra', () => {
+  it('o Roubo: o "CAPTURAR P/" acima da espada em pé de prata (Ataque) ou do escudo azul (Defesa)', () => {
     const atk = art('STEAL:ATK');
-    expect(atk.querySelector('text')).toHaveTextContent('ROUBAR');
-    expect(atk.querySelectorAll('text')).toHaveLength(1);
-    expect(atk.querySelector('path[fill="var(--color-prata)"]')).not.toBeNull();
+    // O rótulo é texto HTML do botão, fora do desenho (pedido do autor, 2026-12-10): no SVG de 24 ele não cabia legível.
+    expect(atk.querySelector('[data-rotulo-captura]')?.textContent).toBe('CAPTURAR P/');
+    expect(atk.querySelectorAll('text')).toHaveLength(0);
+    expect(atk.querySelectorAll('svg[data-arte="roubo-ataque"] path[fill="var(--color-prata)"]')).toHaveLength(1);
     const def = art('STEAL:DEF');
-    expect(def.querySelectorAll('text')).toHaveLength(1);
-    expect(def.querySelector('path[fill="var(--color-azul)"]')).not.toBeNull();
+    expect(def.querySelector('[data-rotulo-captura]')?.textContent).toBe('CAPTURAR P/');
+    expect(def.querySelectorAll('text')).toHaveLength(0);
+    expect(def.querySelector('svg[data-arte="roubo-defesa"] path[fill="var(--color-azul)"]')).not.toBeNull();
   });
 
   it('o Roubo S+ (spec 2026-12-03-roubo-s-mais §8, a Lâmina): duas cartas A sobrepostas e o selo S+ de tinta e ouro no canto', () => {

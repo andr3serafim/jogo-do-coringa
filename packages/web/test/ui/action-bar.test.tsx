@@ -153,8 +153,8 @@ describe('barra de ação: tocar uma carta lista as jogadas (spec §3.4)', () =>
     // A Armadilha e os dois destinos do Roubo (E3).
     expect([...inBar().getByRole('list', { name: 'Jogadas' }).querySelectorAll('button')].map((x) => x.getAttribute('title'))).toEqual([
       'Armadilha',
-      'Roubar para o seu Ataque',
-      'Roubar para a sua Defesa',
+      'Capturar para o seu Ataque',
+      'Capturar para a sua Defesa',
     ]);
 
     await m.user.click(handCard('K'));
@@ -279,10 +279,10 @@ describe('barra de ação: Armadilha e alvos (spec §3.2, §3.4)', () => {
     return el;
   };
 
-  it('A → Roubar para o seu Ataque: a barra não lista alvos; as numéricas de Duda na mesa são os alvos, com a prévia, e o toque manda STEAL', async () => {
+  it('A → Capturar para o seu Ataque: a barra não lista alvos; as numéricas de Duda na mesa são os alvos, com a prévia, e o toque manda STEAL', async () => {
     const m = mount();
     await m.user.click(handCard('A'));
-    await m.user.click(inBar().getByRole('button', { name: 'Roubar para o seu Ataque' }));
+    await m.user.click(inBar().getByRole('button', { name: 'Capturar para o seu Ataque' }));
     const { opponent } = m.view;
     expect(inBar().queryByRole('list', { name: 'Alvos' })).not.toBeInTheDocument();
     const rows = [...opponent.attackRow, ...opponent.defenseRow];
@@ -302,7 +302,7 @@ describe('barra de ação: Armadilha e alvos (spec §3.2, §3.4)', () => {
   it('sem o K de Duda, a prévia do Roubo é a mesma conta: o 10 com 2 J vale 30', async () => {
     const m = mount({ ...DRAFT, opponent: { ...DRAFT.opponent, guard: [] } });
     await m.user.click(handCard('A'));
-    await m.user.click(inBar().getByRole('button', { name: 'Roubar para a sua Defesa' }));
+    await m.user.click(inBar().getByRole('button', { name: 'Capturar para a sua Defesa' }));
     const ten = m.view.opponent.attackRow[3]!;
     expect(tableTarget(ten.id)).toHaveAccessibleName(expect.stringContaining('alvo possível, −30 para Duda · +30 para você'));
   });

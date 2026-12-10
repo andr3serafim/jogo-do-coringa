@@ -134,7 +134,7 @@ describe('os botões barrados na barra', () => {
       expect(item).toHaveAccessibleName(/ Duda está com o escudo\.$/);
     }
     expect(items[0]).toHaveAccessibleName(/^Armadilha /);
-    expect(items.some((item) => item.textContent!.includes('Roubar para'))).toBe(true);
+    expect(items.some((item) => item.textContent!.includes('Capturar para'))).toBe(true);
   });
 
   it('a Devastação sob o escudo aparece apagada nas outras jogadas', async () => {
