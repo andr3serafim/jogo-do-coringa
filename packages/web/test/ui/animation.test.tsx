@@ -15,6 +15,7 @@ import { BEAT_MS, INVERT_COOLDOWN_MS, INVERT_MIN_HOLD_MS, NO_INVERT, RARE_SCENE_
 import { AURA_BOIL_MS } from '../../src/ui/anim/aura.ts';
 import { HEAL_MOTION } from '../../src/model/heal-motion.ts';
 import { SCENE_MOMENTS } from '../../src/model/scene-moments.ts';
+import { SCENES } from '../../src/ui/scenes/index.ts';
 import { useAnim, useBoardBusy } from '../../src/ui/anim/context.ts';
 import { HIT_COUNT_MS, Stage } from '../../src/ui/anim/Stage.tsx';
 import { deferredAck, scenarioAt, type ViewSpec } from '../fixtures.ts';
@@ -29,11 +30,13 @@ import {
   busy,
   cleanup,
   connect,
+  curtainState,
   curtainUp,
   emit,
   EXODIA,
   EXODIA_OVER,
   expectFlashSafe,
+  fullCurtainUp,
   handList,
   HIT,
   inverted,
@@ -56,8 +59,8 @@ afterEach(cleanup);
 // ---------------------------------------------------------------------------------------------
 // ---------------------------------------------------------------------------------------------
 
-/** A coroa crava na Exódia: o instante da inversão dela (sub-projeto 6 §7.3). */
-const CROWN = SCENE_MOMENTS.EXODIA.crownAt;
+/** A chama do Lusacan chega à câmera no Juízo Final: o instante da inversão dele. */
+const JUDGMENT_HIT = SCENE_MOMENTS.EXODIA.hitAt;
 
 installFlashProbe();
 
@@ -69,8 +72,8 @@ describe('palco: a cena inverte a tela inteira uma vez (spec §10.1, §10.4)', (
     expect(busy(m.container)).toBe(true);
     const trace = watchInversion(m.container);
     trace.run(RARE_SCENE_MS.EXODIA + 100);
-    // Liga quando a coroa crava, desliga 600 ms depois: uma inversão só, mantida bem mais que o piso de 300 ms.
-    expect(trace.flips).toEqual([CROWN, CROWN + 600]);
+    // Liga quando a chama chega à câmera, desliga 600 ms depois: uma inversão só, mantida bem mais que o piso de 300 ms.
+    expect(trace.flips).toEqual([JUDGMENT_HIT, JUDGMENT_HIT + 600]);
     expect(trace.flips[1]! - trace.flips[0]!).toBeGreaterThanOrEqual(INVERT_MIN_HOLD_MS);
     expect(busy(m.container)).toBe(false);
   });
@@ -79,7 +82,7 @@ describe('palco: a cena inverte a tela inteira uma vez (spec §10.1, §10.4)', (
     const m = mount(THEIRS);
     emit(m, EXODIA_OVER, [EXODIA]);
     expect(stage(m.container).style.filter).toBe('');
-    advance(CROWN);
+    advance(JUDGMENT_HIT);
     expect(stage(m.container).style.filter).toBe('invert(1)');
     expect(inverted(m.container)).toBe(true);
     advance(599);
@@ -93,9 +96,13 @@ describe('palco: a cena inverte a tela inteira uma vez (spec §10.1, §10.4)', (
     const m = mount(THEIRS);
     emit(m, EXODIA_OVER, [EXODIA]);
     expect(scene(m.container)).toHaveAttribute('data-cena', 'EXODIA');
-    expect(scene(m.container)).not.toHaveTextContent('EXÓDIA!');
-    advance(SCENE_MOMENTS.EXODIA.titleAt);
-    expect(scene(m.container)).toHaveTextContent('EXÓDIA!');
+    // O carimbo, não o texto da camada: até a resposta da trava (um tick), o painel acende com o título e guarda o texto enquanto some.
+    // A cena monta quando a trava responde, mas conta o relógio da batida (o da inversão): o carimbo cai em `titleAt` desde o começo dela.
+    const stamp = () => m.container.querySelector('[data-carimbo="EXODIA"]');
+    advance(SCENE_MOMENTS.EXODIA.titleAt - 1);
+    expect(stamp()).toBeNull();
+    advance(1);
+    expect(stamp()).toHaveTextContent('JUÍZO FINAL');
     advance(RARE_SCENE_MS.EXODIA - SCENE_MOMENTS.EXODIA.titleAt - 1);
     expect(scene(m.container)).not.toBeNull();
     advance(1);
@@ -164,7 +171,7 @@ describe('a Ressurreição na mesa (sub-projeto 6 §7.6)', () => {
 
   it('a cena nunca inverte a tela, e a cortina sobe e desce uma vez', () => {
     const m = mount(THEIRS);
-    const trace = watchMany([() => curtainUp(m.container), () => inverted(m.container)]);
+    const trace = watchMany([() => curtainState(m.container), () => inverted(m.container)]);
     emit(m, THEIRS, [REVIVED]);
     expect(scene(m.container)).toHaveAttribute('data-cena', 'RESURRECTED');
     trace.sample();
@@ -286,7 +293,7 @@ describe('o retrato de quem perde pela vida (bloco B do playtest, ponto 15; deci
 
   it('a cena desenhada acontece na mesa, como um golpe comum: nenhuma cortina nem inversão (canvas de 2026-12-08, direção A)', () => {
     const m = mount(THEIRS);
-    const trace = watchMany([() => curtainUp(m.container), () => inverted(m.container)]);
+    const trace = watchMany([() => curtainState(m.container), () => inverted(m.container)]);
     emit(m, HP_OVER, [KILL, END]);
     expect(m.container.querySelector('[data-golpe-final]')).not.toBeNull();
     trace.sample();
@@ -310,10 +317,11 @@ describe('o retrato de quem perde pela vida (bloco B do playtest, ponto 15; deci
 describe('cenas raras (U3): a figura, o título que carimba e os raios', () => {
   const figure = (container: HTMLElement) => container.querySelector('[data-figura]');
 
-  it('a Exódia tem desenho próprio (sub-projeto 6, fatia 3): a faixa da cena no lugar do painel', () => {
+  it('o Juízo Final desenha a cinemática em tela cheia, no lugar do painel', () => {
     const m = mount(THEIRS);
     emit(m, EXODIA_OVER, [EXODIA]);
-    expect(m.container.querySelector('[data-faixa-cena="EXODIA"]')).not.toBeNull();
+    advance(1);
+    expect(m.container.querySelector('[data-juizo-final]')).not.toBeNull();
     expect(m.container.querySelector('[data-painel-cena][data-ativo]')).toBeNull();
   });
 
@@ -439,13 +447,174 @@ describe('cenas raras (U3): a figura, o título que carimba e os raios', () => {
 
 });
 
+describe('a cortina cheia do Juízo Final (spec 2026-12-09 §6.2, §7): a tela toda de tinta, pela trava de flash', () => {
+  const VIDEO_END = SCENE_MOMENTS.EXODIA.videoEnd;
+  const panelOn = (container: HTMLElement) => container.querySelector('[data-painel-cena][data-ativo]') !== null;
+  const drawnOn = (container: HTMLElement) => container.querySelector('[data-juizo-final-falso]') !== null;
+  // Um desenho de mentira no lugar da cinemática (o que se prova aqui é a cortina): o desenho só vale com a cortina cheia. No fim,
+  // volta o de verdade, para os testes de baixo.
+  const real = SCENES.EXODIA;
+  beforeEach(() => {
+    SCENES.EXODIA = () => <div data-juizo-final-falso />;
+  });
+  afterEach(() => {
+    if (real) SCENES.EXODIA = real;
+  });
+
+  it('a cortina cheia sobe com o Juízo Final e passa à de baixo do placar no fim do vídeo', () => {
+    const m = mount(THEIRS);
+    const trace = watchMany([() => curtainState(m.container), () => inverted(m.container)]);
+    emit(m, EXODIA_OVER, [EXODIA]);
+    trace.sample();
+    trace.run(10);
+    expect(fullCurtainUp(m.container)).toBe(true);
+    expect(curtainUp(m.container)).toBe(true);
+    expect(drawnOn(m.container)).toBe(true);
+    expect(panelOn(m.container)).toBe(false);
+    trace.run(VIDEO_END - 20);
+    expect(fullCurtainUp(m.container)).toBe(true);
+    trace.run(20);
+    expect(fullCurtainUp(m.container)).toBe(false);
+    expect(curtainUp(m.container)).toBe(true);
+    // Depois do vídeo a cena segue (a vida escorre, o retrato racha), sem o painel de reserva voltar.
+    expect(drawnOn(m.container)).toBe(true);
+    expect(panelOn(m.container)).toBe(false);
+    trace.run(RARE_SCENE_MS.EXODIA - VIDEO_END - 100);
+    expect(drawnOn(m.container)).toBe(true);
+    expect(panelOn(m.container)).toBe(false);
+    trace.run(1_300);
+    expect(curtainState(m.container)).toBe('livre');
+    // A cheia que sobe, a passagem à de baixo do placar e a descida: três trocas, longe umas das outras; a inversão no meio.
+    expect(trace.flips[0]).toHaveLength(3);
+    expect(trace.flips[0]![1]! - VIDEO_END).toBeLessThanOrEqual(SAMPLE_MS);
+    expectFlashSafe(trace.all);
+  });
+
+  it('o pulo no meio do vídeo baixa as duas numa troca só', async () => {
+    const m = mount(THEIRS);
+    const trace = watchMany([() => curtainState(m.container)]);
+    emit(m, EXODIA_OVER, [EXODIA]);
+    trace.run(2_000);
+    expect(fullCurtainUp(m.container)).toBe(true);
+    await m.user.keyboard('{Escape}');
+    trace.run(1_500);
+    expect(curtainState(m.container)).toBe('livre');
+    // Subiu (cheia) e desceu (as duas juntas): nenhuma parada na de baixo do placar.
+    expect(trace.flips[0]).toHaveLength(2);
+    // Nada sobe de novo depois do pulo (a passagem do fim do vídeo foi cancelada).
+    trace.run(VIDEO_END);
+    expect(trace.flips[0]).toHaveLength(2);
+  });
+
+  it('com a cortina de uma cena anterior no ar, virar cheia é uma troca só', () => {
+    const m = mount(THEIRS);
+    // A cena de sonda sobe a cortina (0), inverte (150) e desinverte (750); aos 1200 ms a conta já deixa uma troca.
+    emit(m, THEIRS, [SCENE]);
+    advance(1_200);
+    expect(curtainUp(m.container)).toBe(true);
+    const trace = watchMany([() => curtainState(m.container)]);
+    emit(m, EXODIA_OVER, [EXODIA]);
+    trace.sample();
+    trace.run(1_000);
+    expect(trace.flips[0]).toHaveLength(1);
+    expect(fullCurtainUp(m.container)).toBe(true);
+  });
+
+  it('recusada no começo, a cortina cheia não sobe depois e a cena fica no painel', () => {
+    const m = mount(THEIRS);
+    // A cena de sonda sobe a cortina (0), inverte (150) e desinverte (750): três trocas no último segundo.
+    emit(m, THEIRS, [SCENE]);
+    advance(800);
+    const trace = watchMany([() => fullCurtainUp(m.container), () => drawnOn(m.container)]);
+    emit(m, EXODIA_OVER, [EXODIA]);
+    trace.sample();
+    trace.run(2_000);
+    // A cena no painel de reserva, com o título, sobre a cortina de baixo do placar.
+    const panel = m.container.querySelector('[data-painel-cena][data-ativo]');
+    expect(panel).not.toBeNull();
+    expect(panel).toHaveTextContent('JUÍZO FINAL');
+    expect(curtainUp(m.container)).toBe(true);
+    trace.run(RARE_SCENE_MS.EXODIA - 2_000);
+    expect(trace.flips[0]).toEqual([]);
+    expect(trace.flips[1]).toEqual([]);
+  });
+
+  it('com movimento reduzido a cortina cheia sobe também, sem inversão', () => {
+    const m = mount(THEIRS, { prefs: { reduceMotion: true } });
+    const trace = watchMany([() => curtainState(m.container), () => inverted(m.container)]);
+    emit(m, EXODIA_OVER, [EXODIA]);
+    trace.sample();
+    trace.run(10);
+    expect(fullCurtainUp(m.container)).toBe(true);
+    trace.run(RARE_SCENE_MS.EXODIA + 1_200);
+    expect(trace.flips[1]).toEqual([]);
+    expect(trace.flips[0]).toHaveLength(3);
+  });
+
+  it('as outras cenas não sobem a cortina cheia (o Ataque Absoluto)', () => {
+    const m = mount(THEIRS);
+    const trace = watchMany([() => fullCurtainUp(m.container)]);
+    emit(m, THEIRS, [ABSOLUTE]);
+    trace.sample();
+    trace.run(RARE_SCENE_MS.ABSOLUTE_ATTACK + 1_200);
+    expect(trace.flips[0]).toEqual([]);
+  });
+});
+
+describe('o Juízo Final ao vivo, logo depois de um K do Bot (spec 2026-12-09 §6.2: a cortina cheia só sobe no começo da batida)', () => {
+  // O caminho comum até o Juízo Final: um K na Guarda (a especial do Bot vira momento, com cortina e faixa) e o 4º logo depois, com o
+  // momento ainda no ar (o Bot joga 600 ms depois de o `state` chegar). A trava não pode recusar a cortina cheia aí: ao vivo, o 4º K do
+  // Bot também é momento e a cena começa com a cortina já no ar; o seu 4º K vem depois de a mesa assentar. No replay não há momentos, e
+  // avançar ao Juízo Final logo depois de um passo com cortina perde a cinemática (o E2E espera a janela da trava).
+  const king = (id: string) => ({ id, kind: 'K', suit: 'copas' }) as const;
+  const GUARD = (player: 'p1' | 'p2', id: string): GameEvent => ({ type: 'GuardPlayed', player, cards: [king(id)] });
+  const MINE_OVER: ViewSpec = { ...MINE, phase: { kind: 'GAME_OVER', result: { kind: 'WIN', winner: 'p1', reason: 'EXODIA' } } };
+  /** Avança `ms` em passos de 10 ms: a cinemática apareceu, e a cortina cheia subiu? */
+  const watch = (m: ReturnType<typeof mount>, ms: number) => {
+    const seen = { drawn: false, full: false };
+    for (let t = 0; t < ms; t += 10) {
+      advance(10);
+      seen.drawn ||= m.container.querySelector('[data-juizo-final]') !== null;
+      seen.full ||= fullCurtainUp(m.container);
+    }
+    return seen;
+  };
+
+  it('o K do Bot na Guarda é um momento, com a cortina', () => {
+    const m = mount(THEIRS);
+    emit(m, THEIRS, [GUARD('p2', 'k3')]);
+    advance(100);
+    expect(curtainUp(m.container)).toBe(true);
+  });
+
+  for (const gapMs of [100, 600, 1_000, 1_500, 2_000, 2_500, 3_000, 4_000]) {
+    it(`o 4º K do Bot ${gapMs} ms depois do 3º: a cinemática sobe`, () => {
+      const m = mount(THEIRS);
+      emit(m, THEIRS, [GUARD('p2', 'k3')]);
+      advance(gapMs);
+      emit(m, EXODIA_OVER, [GUARD('p2', 'k4'), EXODIA]);
+      expect(watch(m, 6_000)).toEqual({ drawn: true, full: true });
+    });
+  }
+
+  for (const gapMs of [1_000, 1_500, 2_000, 2_500, 3_000]) {
+    it(`o seu 4º K ${gapMs} ms depois do K do Bot: a cinemática sobe`, () => {
+      const m = mount(THEIRS);
+      emit(m, MINE, [GUARD('p2', 'k3')]);
+      advance(gapMs);
+      emit(m, MINE_OVER, [GUARD('p1', 'k4'), { type: 'Exodia', player: 'p1' }]);
+      expect(watch(m, 6_000)).toEqual({ drawn: true, full: true });
+    });
+  }
+});
+
 describe('palco: movimento reduzido (spec §4.1, §10.4)', () => {
   it('pela preferência do menu: a cena reduzida (o nome só esmaece), sem inversão', () => {
     const m = mount(THEIRS, { prefs: { reduceMotion: true } });
     emit(m, EXODIA_OVER, [EXODIA]);
     expect(scene(m.container)).toHaveAttribute('data-reduzido', 'true');
     advance(SCENE_MOMENTS.EXODIA.titleAt);
-    expect(scene(m.container)).toHaveTextContent('EXÓDIA!');
+    expect(scene(m.container)).toHaveTextContent('JUÍZO FINAL');
     const trace = watchInversion(m.container);
     trace.run(4_300);
     expect(trace.flips).toEqual([]);
@@ -478,7 +647,7 @@ describe('palco: movimento reduzido (spec §4.1, §10.4)', () => {
     emit(m, EXODIA_OVER, [EXODIA]);
     const trace = watchInversion(m.container);
     trace.run(RARE_SCENE_MS.EXODIA + 100);
-    expect(trace.flips).toEqual([CROWN, CROWN + 600]);
+    expect(trace.flips).toEqual([JUDGMENT_HIT, JUDGMENT_HIT + 600]);
   });
 
   it('o sistema que liga o movimento reduzido com a partida aberta vale no `state` seguinte', () => {
@@ -518,7 +687,7 @@ describe('palco: catchUp e resync (spec §4.1)', () => {
     const m = mount(THEIRS);
     emit(m, EXODIA_OVER, [EXODIA], { catchUp: true });
     expect(scene(m.container)).toBeNull();
-    expect(banner(m.container)).toHaveTextContent('EXÓDIA de Duda!');
+    expect(banner(m.container)).toHaveTextContent('JUÍZO FINAL de Duda!');
     const trace = watchInversion(m.container);
     trace.run(1_600);
     expect(trace.flips).toEqual([]);
@@ -595,7 +764,7 @@ describe('palco: pular as batidas (spec §4.1)', () => {
   it('pular com a inversão no ar a desliga na hora', async () => {
     const m = mount(THEIRS);
     emit(m, EXODIA_OVER, [EXODIA]);
-    advance(CROWN + 100);
+    advance(JUDGMENT_HIT + 100);
     expect(inverted(m.container)).toBe(true);
     await m.user.click(stage(m.container));
     expect(inverted(m.container)).toBe(false);
@@ -607,7 +776,7 @@ describe('palco: pular as batidas (spec §4.1)', () => {
 
   it('o pulo com a inversão no ar depois de uma cena anterior não a desliga antes de a conta deixar', async () => {
     const m = mount(MINE);
-    const trace = watchMany([() => curtainUp(m.container), () => inverted(m.container)]);
+    const trace = watchMany([() => curtainState(m.container), () => inverted(m.container)]);
     // Estado 1: uma cena sem inversão (o espelho que se forma); a cortina sobe em 0 e desce em 1500.
     const silent = NO_INVERT as Set<SceneKind>;
     silent.add('REFLECT_PLAYED');
@@ -632,7 +801,7 @@ describe('palco: pular as batidas (spec §4.1)', () => {
 
   it('pular com a conta folgada desliga a inversão na hora (3 trocas: 0, 150 e 500)', async () => {
     const m = mount(THEIRS);
-    const trace = watchMany([() => curtainUp(m.container), () => inverted(m.container)]);
+    const trace = watchMany([() => curtainState(m.container), () => inverted(m.container)]);
     emit(m, THEIRS, [SCENE]);
     trace.sample();
     trace.run(500);
@@ -1641,7 +1810,7 @@ describe('sobreposições sem pisca-pisca (spec §10.4: somando tudo o que estiv
       { type: 'ReactionWindowOpened', responder: 'p1', trigger: 'ATTACK' },
     ];
     const m = mount(THEIRS);
-    const trace = watchMany([() => banner(m.container) !== null, () => curtainUp(m.container), () => inverted(m.container)]);
+    const trace = watchMany([() => banner(m.container) !== null, () => curtainState(m.container), () => inverted(m.container)]);
     emit(m, THEIRS, backlog, { catchUp: true });
     trace.sample();
     trace.run(1_500);
@@ -1739,7 +1908,7 @@ describe('cortina e inversão contam juntas (spec §10.4: no máximo 3 trocas po
     'uma cena e, %i ms depois, um `state` sem cena: a cortina espera, e tudo somado respeita as 3 trocas por segundo',
     (gap) => {
       const m = mount(THEIRS);
-      const trace = watchMany([() => curtainUp(m.container), () => inverted(m.container)]);
+      const trace = watchMany([() => curtainState(m.container), () => inverted(m.container)]);
       emit(m, THEIRS, [SCENE]);
       trace.sample();
       trace.run(gap);
@@ -1756,7 +1925,7 @@ describe('cortina e inversão contam juntas (spec §10.4: no máximo 3 trocas po
 
   it('a cortina desce depois da inversão apagar, não no meio dela (quatro trocas em 750 ms nunca)', () => {
     const m = mount(THEIRS);
-    const trace = watchMany([() => curtainUp(m.container), () => inverted(m.container)]);
+    const trace = watchMany([() => curtainState(m.container), () => inverted(m.container)]);
     emit(m, THEIRS, [SCENE]);
     trace.sample();
     trace.run(600);
@@ -1768,7 +1937,7 @@ describe('cortina e inversão contam juntas (spec §10.4: no máximo 3 trocas po
 
   it('cena, faixa e cena no mesmo `state`: a cortina desce e sobe entre elas, a segunda perde a inversão e nada passa de 3 por segundo', () => {
     const m = mount(MINE);
-    const trace = watchMany([() => curtainUp(m.container), () => inverted(m.container)]);
+    const trace = watchMany([() => curtainState(m.container), () => inverted(m.container)]);
     emit(m, MINE, [SCENE, TURN, SCENE_2]);
     trace.sample();
     trace.run(4_500);
@@ -1781,7 +1950,7 @@ describe('cortina e inversão contam juntas (spec §10.4: no máximo 3 trocas po
     // O espelho, a faixa da janela de reação e o gatilho logo depois (visto no navegador, 2026-11-02): a cortina desceu, a faixa subiu e
     // desceu, e a subida de agora seria a quarta troca em 1 s.
     const m = mount(THEIRS);
-    const trace = watchMany([() => curtainUp(m.container), () => inverted(m.container)]);
+    const trace = watchMany([() => curtainState(m.container), () => inverted(m.container)]);
     const silent = NO_INVERT as Set<SceneKind>;
     silent.add('REFLECT_PLAYED');
     emit(m, THEIRS, [SCENE, TURN]);
@@ -1801,7 +1970,7 @@ describe('cortina e inversão contam juntas (spec §10.4: no máximo 3 trocas po
 
   it('numa cena curta demais para ela valer a pena, a cortina recusada não sobe', () => {
     const m = mount(THEIRS);
-    const trace = watchMany([() => curtainUp(m.container)]);
+    const trace = watchMany([() => curtainState(m.container)]);
     const silent = NO_INVERT as Set<SceneKind>;
     silent.add('REFLECT_PLAYED');
     emit(m, THEIRS, [SCENE, TURN]);
@@ -1815,7 +1984,7 @@ describe('cortina e inversão contam juntas (spec §10.4: no máximo 3 trocas po
 
   it('o Ataque Absoluto que bate num Reflect: uma inversão só, a do cometa, e nada passa de 3 por segundo', () => {
     const m = mount(MINE);
-    const trace = watchMany([() => curtainUp(m.container), () => inverted(m.container)]);
+    const trace = watchMany([() => curtainState(m.container), () => inverted(m.container)]);
     emit(m, MINE, [ABSOLUTE, { type: 'GuardBroken', player: 'p2', cards: [] }, { type: 'ReflectTriggered', owner: 'p1', attacker: 'p2', damage: 40 }]);
     trace.sample();
     trace.run(RARE_SCENE_MS.ABSOLUTE_ATTACK + RARE_SCENE_MS.REFLECT_TRIGGERED + 1_500);
@@ -1826,7 +1995,7 @@ describe('cortina e inversão contam juntas (spec §10.4: no máximo 3 trocas po
 
   it('o pulo antes de a inversão ligar deixa só a subida e a descida da cortina, que nunca fica presa', async () => {
     const m = mount(THEIRS);
-    const trace = watchMany([() => curtainUp(m.container), () => inverted(m.container)]);
+    const trace = watchMany([() => curtainState(m.container), () => inverted(m.container)]);
     emit(m, EXODIA_OVER, [EXODIA]);
     trace.sample();
     trace.run(100);
@@ -1840,7 +2009,7 @@ describe('cortina e inversão contam juntas (spec §10.4: no máximo 3 trocas po
 
   it('a regra cheia: a cena longa começa sem a cortina e sem inversão, e a cortina sobe quando a regra deixa', async () => {
     const m = mount(THEIRS);
-    const trace = watchMany([() => curtainUp(m.container), () => inverted(m.container)]);
+    const trace = watchMany([() => curtainState(m.container), () => inverted(m.container)]);
     emit(m, THEIRS, [SCENE]); // a cortina sobe em 0 e a inversão liga em 150
     trace.sample();
     trace.run(400);
@@ -1865,7 +2034,7 @@ describe('cortina e inversão contam juntas (spec §10.4: no máximo 3 trocas po
     'um catchUp %i ms depois de uma cena ao vivo: faixa, cortina e inversão somadas respeitam as 3 trocas por segundo',
     (gap) => {
       const m = mount(THEIRS);
-      const trace = watchMany([() => banner(m.container) !== null, () => curtainUp(m.container), () => inverted(m.container)]);
+      const trace = watchMany([() => banner(m.container) !== null, () => curtainState(m.container), () => inverted(m.container)]);
       emit(m, THEIRS, [SCENE]);
       trace.sample();
       trace.run(gap);
@@ -1897,7 +2066,7 @@ describe('cortina e inversão contam juntas (spec §10.4: no máximo 3 trocas po
     'faixa ao vivo e, %i ms depois, uma cena ao vivo: a inversão espera a conta deixar, dentro da cena, e tudo somado respeita as 3 trocas',
     (gap) => {
       const m = mount(THEIRS);
-      const trace = watchMany([() => banner(m.container) !== null, () => curtainUp(m.container), () => inverted(m.container)]);
+      const trace = watchMany([() => banner(m.container) !== null, () => curtainState(m.container), () => inverted(m.container)]);
       emit(m, THEIRS, [TURN]);
       trace.sample();
       trace.run(gap);
@@ -1911,7 +2080,7 @@ describe('cortina e inversão contam juntas (spec §10.4: no máximo 3 trocas po
 
   it('defensor: a faixa "Você pode reagir", o passe assim que os controles voltam e o Ataque Absoluto: a cena ainda inverte', () => {
     const m = mount(MINE);
-    const trace = watchMany([() => banner(m.container) !== null, () => curtainUp(m.container), () => inverted(m.container)]);
+    const trace = watchMany([() => banner(m.container) !== null, () => curtainState(m.container), () => inverted(m.container)]);
     emit(m, MINE, [ATTACK, { type: 'ReactionWindowOpened', responder: 'p1', trigger: 'ATTACK' }]);
     trace.sample();
     let elapsed = 0;

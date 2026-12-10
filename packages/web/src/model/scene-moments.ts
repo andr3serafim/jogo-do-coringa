@@ -2,7 +2,9 @@
 // Devastação; fatia 4: o Reflect; fatia 4b: a Ressurreição), em ms desde o começo da cena. Medidos no protótipo aprovado
 // (`docs/superpowers/specs/2026-10-31-direcao-visual-prototipo.html`) e arredondados. É a fonte única: a linha do tempo (a
 // inversão e o golpe), o palco, os desenhos e os sons leem daqui, para o pico de cada um cair no mesmo instante. Puro: sem React
-// nem DOM.
+// nem DOM. A Exódia virou o Juízo Final (2026-12-09): os instantes dela vêm da cinemática (`final-judgment.ts`).
+
+import { FINAL_JUDGMENT, type FinalJudgmentMoments } from './final-judgment.ts';
 
 /** O Ataque Absoluto (spec 6 §7.1): 4,5 s no total (`SCENE_MS.AbsoluteAttack`). */
 export interface AttackMoments {
@@ -32,21 +34,6 @@ export interface DefenseMoments {
   titleAt: number;
   /** O escudo encolhe e voa até o retrato do dono, onde vira a insígnia. */
   insigniaAt: number;
-}
-
-/** A Exódia (spec 6 §7.3): 5,8 s no total (`SCENE_MS.Exodia`). Cada K leva 200 ms para entrar e mais 90 ms até o seguinte. */
-export interface ExodiaMoments {
-  barsIn: number;
-  /** Cada um dos 4 K chega à cruz e ergue o seu pilar de luz. */
-  kingsAt: readonly [number, number, number, number];
-  /** A coroa crava no Coringa (cai em 380 ms até aqui): os olhos acendem, a inversão. */
-  crownAt: number;
-  titleAt: number;
-  /** A vida do perdedor escorre até zero. */
-  drainAt: number;
-  /** O retrato do perdedor racha. */
-  crackAt: number;
-  bandOut: number;
 }
 
 /** A Devastação (spec 6 §7.4): 3,1 s no campo, sobre a fileira atingida (`SCENE_MS.RowDevastated`). */
@@ -144,7 +131,8 @@ export interface FinalBlowMoments {
 export const SCENE_MOMENTS: {
   ABSOLUTE_ATTACK: AttackMoments;
   ABSOLUTE_DEFENSE: DefenseMoments;
-  EXODIA: ExodiaMoments;
+  /** O Juízo Final (a cena `EXODIA`): os instantes moram em `final-judgment.ts`, com os da cinemática. */
+  EXODIA: FinalJudgmentMoments;
   DEVASTATION: DevastationMoments;
   DEVASTATION_CANCELED: CanceledMoments;
   REFLECT_PLAYED: ReflectPlayedMoments;
@@ -162,7 +150,7 @@ export const SCENE_MOMENTS: {
     titleAt: 3_000,
     insigniaAt: 4_300,
   },
-  EXODIA: { barsIn: 280, kingsAt: [480, 770, 1_060, 1_350], crownAt: 2_550, titleAt: 2_850, drainAt: 3_800, crackAt: 4_300, bandOut: 5_200 },
+  EXODIA: FINAL_JUDGMENT,
   DEVASTATION: { rumbleUntil: 950, crackAt: 950, openAt: 1_170, titleAt: 1_520, settleAt: 1_600 },
   DEVASTATION_CANCELED: { rumbleUntil: 950, crackAt: 950, stopAt: 1_100 },
   REFLECT_PLAYED: { cardsAt: [0, 120, 240], mirrorAt: 440, settledAt: 740, shrinkAt: 1_100, doneAt: 1_400 },

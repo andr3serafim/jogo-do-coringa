@@ -107,7 +107,7 @@ export function checkTargets(m: Metrics): TargetCheck[] {
   return [
     { metric: 'Duração (mediana de rodadas de Ataque)', value: m.attackRounds.median, target: '8–14', ok: within(m.attackRounds.median, 8, 14) },
     { metric: 'Vitória de quem começa com a iniciativa', value: m.initiativeWin, target: '45–55%', ok: within(m.initiativeWin, 0.45, 0.55) },
-    { metric: 'Exódia', value: m.endReasons.EXODIA, target: '1–3%', ok: within(m.endReasons.EXODIA, 0.01, 0.03) },
+    { metric: 'Juízo Final', value: m.endReasons.EXODIA, target: '1–3%', ok: within(m.endReasons.EXODIA, 0.01, 0.03) },
     { metric: 'Fallen is Back', value: m.quads, target: '10–25%', ok: within(m.quads, 0.1, 0.25) },
   ];
 }

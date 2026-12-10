@@ -77,8 +77,8 @@ export type SceneKind =
 
 /**
  * Onde, dentro da cena, a inversão acontece: no pico dela (`SCENE_MOMENTS`): o feixe que acerta o retrato, a trava do escudo, a
- * coroa que crava na Exódia, o chão que se abre na Devastação e o cometa que bate no espelho. A inversão dura sempre o mesmo, e é uma
- * só por cena. As canceladas e o espelho que se forma não têm (`NO_INVERT`).
+ * chama do Lusacan que chega à câmera no Juízo Final, o chão que se abre na Devastação e o cometa que bate no espelho. A inversão
+ * dura sempre o mesmo, e é uma só por cena. As canceladas e o espelho que se forma não têm (`NO_INVERT`).
  */
 export const SCENE_INVERT_LEAD_MS: Record<SceneKind, number> = {
   REFLECT_PLAYED: 0,
@@ -89,7 +89,7 @@ export const SCENE_INVERT_LEAD_MS: Record<SceneKind, number> = {
   ABSOLUTE_DEFENSE: SCENE_MOMENTS.ABSOLUTE_DEFENSE.lockAt,
   DEVASTATION: SCENE_MOMENTS.DEVASTATION.openAt,
   DEVASTATION_CANCELED: 0,
-  EXODIA: SCENE_MOMENTS.EXODIA.crownAt,
+  EXODIA: SCENE_MOMENTS.EXODIA.hitAt,
   FINAL_BLOW: 0,
 };
 /**
@@ -112,7 +112,8 @@ const HIT_AT: Partial<Record<SceneKind, number>> = {
   REFLECT_TRIGGERED: SCENE_MOMENTS.REFLECT_TRIGGERED.returnHitAt,
   FINAL_BLOW: SCENE_MOMENTS.FINAL_BLOW.hitAt,
 };
-const SCENE_INVERT_HOLD_MS = 600;
+/** Quanto dura a inversão de uma cena (a cinemática do Juízo Final simula a mesma no portão de flash). */
+export const SCENE_INVERT_HOLD_MS = 600;
 
 export interface Beat {
   event: GameEvent;

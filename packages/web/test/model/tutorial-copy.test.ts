@@ -65,7 +65,7 @@ describe('hintParagraphs', () => {
 
   it('a dica do fim fala da Exódia e do convite para uma sala (o link "Jogar com um amigo" é da tela)', () => {
     const [end] = hintParagraphs('end');
-    expect(end).toContain('Exódia: 4 K na Guarda');
+    expect(end).toContain('Juízo Final: 4 K na Guarda');
     expect(end).toContain('Chame alguém para uma sala.');
   });
 });

@@ -20,10 +20,12 @@ describe('configuração dos assets (spec §11)', () => {
     expect(wrangler.routes).toEqual([{ pattern: 'jogodocoringa.com.br', custom_domain: true }]);
   });
 
+  // O `blob:` em `media-src` é o vídeo do Juízo Final (spec 2026-12-09 §6.2): a web o baixa inteiro e toca a URL do blob, que só um script
+  // da própria origem cria. Sem ele, o navegador recusa o vídeo ("Media load rejected by URL safety check") e a cena cai no quadro parado.
   it('o _headers da web fecha a CSP à própria origem e dá cache longo só ao /assets/*', () => {
     const headers = read('../../../web/public/_headers');
     expect(headers).toContain(
-      "Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+      "Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
     );
     expect(headers).toContain('Referrer-Policy: same-origin');
     expect(headers).toContain('X-Content-Type-Options: nosniff');

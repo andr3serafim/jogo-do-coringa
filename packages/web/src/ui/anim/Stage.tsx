@@ -122,7 +122,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
     },
     onSettled,
   );
-  const { run, beat, index, busy, inverted, curtain, veil, bannerBeat, banner, released, skip, hitLanded, healArrived, cut } = player;
+  const { run, beat, index, busy, inverted, curtain, veil, curtainFull, sinceBeat, bannerBeat, banner, released, skip, hitLanded, healArrived, cut } = player;
 
   const mausoleumPoses = useRef<MausoleumPoses>(new Map());
   const drawings = useMomentDrawings();
@@ -485,6 +485,8 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
               scene={scene}
               curtain={curtain}
               veil={veil}
+              curtainFull={curtainFull}
+              sinceBeat={sinceBeat}
               names={names}
               reduced={reducedMotion}
               me={me}

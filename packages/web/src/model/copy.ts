@@ -648,7 +648,7 @@ export function initiativeRibbon(event: Extract<GameEvent, { type: 'InitiativeDe
 
 /** O título grande de cada cena (spec §10.1). */
 export const SCENE_TITLE: Record<SceneKind, string> = {
-  EXODIA: 'EXÓDIA!',
+  EXODIA: 'JUÍZO FINAL',
   ABSOLUTE_ATTACK: 'ATAQUE ABSOLUTO',
   ABSOLUTE_DEFENSE: 'DEFESA ABSOLUTA',
   DEVASTATION: 'DEVASTAÇÃO!',
@@ -754,7 +754,7 @@ export function reasonText(outcome: Outcome, me: PlayerId, names: OutcomeNames):
     case 'HP':
       return won ? `A vida de ${names.opponent} chegou a 0` : 'Sua vida chegou a 0';
     case 'EXODIA':
-      return `${won ? 'Você' : names.opponent} montou a Exódia`;
+      return `${won ? 'Você' : names.opponent} invocou o Juízo Final`;
     case 'FORFEIT':
       return `${loser} perdeu por W.O.`;
   }
@@ -878,7 +878,7 @@ export interface RulesSection {
 export const RULES_SECTIONS: readonly RulesSection[] = [
   {
     title: 'Objetivo',
-    items: ['Zere a vida do Coringa do oponente (cada um começa com 500, ou com a vida que a sala escolheu) ou monte a Exódia.'],
+    items: ['Zere a vida do Coringa do oponente (cada um começa com 500, ou com a vida que a sala escolheu) ou invoque o Juízo Final.'],
   },
   {
     title: 'Rodadas',
@@ -932,14 +932,14 @@ export const RULES_SECTIONS: readonly RulesSection[] = [
       'Ressurreição S+: cada quadra do dono de um Mausoléu permite recolher até 1 numérica e até 1 especial na mesma jogada. J e Q entram nos Bônus sem gastar o limite da iniciativa. A quarta Q liga o escudo. K vai para a Guarda e abre reação. Ás usa Armadilha ou Roubo comum na hora, e o Selvagem pode ser J, Q ou A. Sem espaço para equipar ou sem alvo para usar o Ás, a especial volta ao cemitério e a coleta aplica a trava.',
       'Defesa Absoluta (4 Q): o 4º Q liga o escudo. Até o fim do primeiro turno do oponente que termina com ataque, você é imune a dano, a Armadilha, a Roubo, a Roubo S+, a Sacrifício e a Devastação; só o Ataque Absoluto fura a imunidade a dano (quebra os seus K e causa o dano normal). Enquanto você tiver os 4 Q, a DEF segue × 5. A Fortaleza vale durante o escudo e depois dele. Após um ataque, a carta da frente da Defesa fica se a fileira tiver menos de 8 cartas. Com a fileira cheia, a frente vai para o cemitério. Quando o escudo acaba, os 4 Q ficam e podem ser alvo de Armadilha, Sacrifício e Roubo S+. Todo 4º Q que entra liga o escudo de novo.',
       'Ataque Absoluto (4 J): multiplicador 5× e quebra todos os K do alvo. Depois do ataque, 1 J vai para o cemitério.',
-      'Exódia (4 K na Guarda): vence na hora, depois da janela de reação.',
+      'Juízo Final (4 K na Guarda): vence na hora, depois da janela de reação.',
     ],
   },
   {
     title: 'Fim da partida',
     items: [
       'Vida em 0 perde na hora.',
-      'Não há limite de rodadas: a partida só acaba pela vida, pela Exódia ou por W.O.',
+      'Não há limite de rodadas: a partida só acaba pela vida, pelo Juízo Final ou por W.O.',
       'W.O.: perde quem fica mais de 1 minuto fora da sala ou estoura o tempo três vezes seguidas.',
     ],
   },

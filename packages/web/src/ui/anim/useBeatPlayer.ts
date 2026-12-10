@@ -13,6 +13,8 @@
 //   inversões, a cena segue sem inversão;
 // - a cortina sobe se a regra deixa (sem ela, a cena mostra só o painel) e desce quando nenhuma cena a segura, mas nunca
 //   antes de 1 s no ar e nunca antes de a regra deixar: se a descida quebraria o limite, ela espera;
+// - a cortina cheia do Juízo Final (a tela toda de tinta durante o vídeo) só sobe no começo da batida, já cheia ou a partir da
+//   cortina no ar; recusada, a cena fica no painel. No fim do vídeo ela passa à de sempre (uma troca), e a descida leva as duas juntas;
 // - a faixa quer estar no ar quando a batida de agora tem faixa (`bannerBeatAt`) e não há cena nem cortina, e ao vivo fica no ar
 //   depois disso até o texto completar o tempo de leitura (`bannerReadMs`, U1 do sub-projeto 5), mesmo com as batidas já
 //   acabadas: só o visual fica, os controles voltam no fim da linha do tempo, e o pulo, uma cena ou a cortina a tiram; ela sobe e
@@ -41,6 +43,7 @@ import type { PlayerId } from '@coringa/engine';
 import { momentsMs, type StateMessage } from '@coringa/protocol';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { bannerBeatAt, damageBeatIndex, dealsOf, delaysOf, type Deals } from '../../model/effects.ts';
+import { SCENE_MOMENTS } from '../../model/scene-moments.ts';
 import { FIELD_SCENES, RIBBON_SCENES } from '../../model/timeline.ts';
 import { FLASH_WINDOW_MS, FlashLock } from '../../model/flash.ts';
 import { flightsOf, landingsOf, leavingOf, recoilsOf, shiftDelaysOf, TABLE_MOTION, type Landing, type Leaving } from '../../model/table-motion.ts';
@@ -196,6 +199,13 @@ export interface BeatPlayer {
   curtain: boolean;
   /** Quem subiu a cortina que está no ar: uma cena, ou o momento da especial do oponente (o véu leve, de 35%). */
   veil: 'scene' | 'moment';
+  /** A cortina cheia do Juízo Final está no ar (a tela toda de tinta durante o vídeo; spec 2026-12-09 §6.2). */
+  curtainFull: boolean;
+  /**
+   * Quanto tempo (ms) passou desde o começo de `beat` no relógio das batidas, o da inversão; 0 para uma batida de outra linha do tempo. Uma
+   * cena que monta atrasada (CPU lenta) acerta o relógio dela por aqui.
+   */
+  sinceBeat(beat: Beat): number;
   /** A batida cuja faixa vale agora (`bannerBeatAt`), ou `null`: o texto da faixa sai dela. */
   bannerBeat: Beat | null;
   /** A camada da faixa está no ar (a regra de flash pode segurá-la, no ar ou fora dele, além da batida). */
@@ -342,17 +352,26 @@ export function useBeatPlayer(
   const curtainUp = useRef(false);
   const curtainSince = useRef(0);
   const fallTimer = useRef<number | null>(null);
+  // A cortina cheia do Juízo Final (spec 2026-12-09 §6.2): a tela toda de tinta durante o vídeo, por cima da cortina de sempre.
+  const [curtainFull, setCurtainFull] = useState(false);
+  const fullUp = useRef(false);
+  const passTimer = useRef<number | null>(null);
 
   /**
-   * Uma cena começa: a cortina sobe (se a regra deixa) ou, se já está no ar, fica (cancela a descida marcada). Recusada, devolve quanto
-   * falta para a regra deixar; senão, `null`.
+   * Uma cena começa: a cortina sobe (se a regra deixa) ou, se já está no ar, fica (cancela a descida marcada). Com `full`, ela sobe já
+   * cheia, ou a que está no ar vira cheia (uma troca a mais); a cheia recusada não espera: a cena fica no painel. A cortina de sempre
+   * recusada devolve quanto falta para a regra deixar; senão, `null`.
    */
   const raiseCurtain = useCallback(
-    (kind: 'scene' | 'moment'): number | null => {
+    (kind: 'scene' | 'moment', full: boolean): number | null => {
       if (fallTimer.current !== null) window.clearTimeout(fallTimer.current);
       fallTimer.current = null;
       if (curtainUp.current) {
         setVeil(kind);
+        if (full && !fullUp.current && lock.toggle(clock())) {
+          fullUp.current = true;
+          setCurtainFull(true);
+        }
         return null;
       }
       const now = clock();
@@ -361,16 +380,42 @@ export function useBeatPlayer(
       curtainSince.current = now;
       setVeil(kind);
       setCurtain(true);
+      if (full) {
+        fullUp.current = true;
+        setCurtainFull(true);
+      }
       return null;
     },
     [lock],
   );
 
-  /** Nenhuma cena segura a cortina: ela desce depois de `minHoldMs` no ar, e só quando a regra de flash deixa. */
+  /** O vídeo acabou: a cortina cheia passa à de sempre, quando a regra de flash deixa. */
+  const passFullCurtain = useCallback(() => {
+    const attempt = () => {
+      passTimer.current = null;
+      if (!fullUp.current) return;
+      const now = clock();
+      if (!lock.toggle(now)) {
+        passTimer.current = window.setTimeout(attempt, Math.max(0, lock.nextAllowed(now) - now));
+        return;
+      }
+      fullUp.current = false;
+      setCurtainFull(false);
+    };
+    if (passTimer.current !== null) window.clearTimeout(passTimer.current);
+    attempt();
+  }, [lock]);
+
+  /**
+   * Nenhuma cena segura a cortina: ela desce depois de `minHoldMs` no ar, e só quando a regra de flash deixa. A cheia desce junto, na
+   * mesma troca (a passagem do fim do vídeo que ainda esperava a regra é cancelada).
+   */
   const lowerCurtain = useCallback(
     (minHoldMs: number) => {
       if (!curtainUp.current) return;
       if (fallTimer.current !== null) window.clearTimeout(fallTimer.current);
+      if (passTimer.current !== null) window.clearTimeout(passTimer.current);
+      passTimer.current = null;
       const attempt = (at: number) => {
         fallTimer.current = window.setTimeout(() => {
           fallTimer.current = null;
@@ -380,7 +425,9 @@ export function useBeatPlayer(
             return;
           }
           curtainUp.current = false;
+          fullUp.current = false;
           setCurtain(false);
+          setCurtainFull(false);
         }, Math.max(0, at - clock()));
       };
       attempt(lock.nextAllowed(Math.max(clock(), curtainSince.current + minHoldMs)));
@@ -450,11 +497,14 @@ export function useBeatPlayer(
   const [arrived, setArrived] = useState<{ run: Run; index: number } | null>(null);
   /** A linha do tempo cujos timers ainda valem: o pulo a solta, e o que ela agendou deixa de acontecer. */
   const live = useRef<Run | null>(null);
+  /** Onde a linha do tempo de agora começou, no relógio da trava. */
+  const runStart = useRef<{ run: Run; at: number } | null>(null);
   useEffect(() => {
     if (run.totalMs === 0) return;
     live.current = run;
     // O começo da linha do tempo no relógio da trava: o fim de cada cena se mede nele, mesmo com timers atrasados.
     const startedAt = clock();
+    runStart.current = { run, at: startedAt };
     const mine: number[] = [];
     const at = (ms: number, action: () => void) =>
       mine.push(
@@ -485,13 +535,16 @@ export function useBeatPlayer(
       if (curtained(beat, reduced.current)) {
         // A cortina recusada tenta de novo quando a regra deixa, se ainda faltar bastante cena: numa cena longa, ela não fica de fora só
         // porque a anterior acabou há pouco. A espera confere o relógio de novo: um timer atrasado não a sobe no fim.
+        // O Juízo Final pede a cortina cheia só na primeira tentativa: a nova tentativa sobe a de sempre, e a cena fica no painel.
         const sceneEnd = startedAt + beat.startMs + beat.durationMs;
-        const tryRaise = (delayMs: number) =>
+        const judgment = beat.kind === 'scene' && beat.scene === 'EXODIA';
+        const tryRaise = (delayMs: number, full: boolean) =>
           at(delayMs, () => {
-            const waitMs = raiseCurtain(beat.kind === 'moment' ? 'moment' : 'scene');
-            if (waitMs !== null && clock() + waitMs + CURTAIN_RETRY_LEFT_MS <= sceneEnd) tryRaise(waitMs);
+            const waitMs = raiseCurtain(beat.kind === 'moment' ? 'moment' : 'scene', full);
+            if (waitMs !== null && clock() + waitMs + CURTAIN_RETRY_LEFT_MS <= sceneEnd) tryRaise(waitMs, false);
           });
-        tryRaise(beat.startMs);
+        tryRaise(beat.startMs, judgment);
+        if (judgment) at(beat.startMs + SCENE_MOMENTS.EXODIA.videoEnd, passFullCurtain);
         at(beat.startMs + beat.durationMs, () => lowerCurtain(CURTAIN_MIN_HOLD_MS));
       }
     });
@@ -501,7 +554,7 @@ export function useBeatPlayer(
       mine.forEach((timer) => window.clearTimeout(timer));
       if (live.current === run) live.current = null;
     };
-  }, [run, invert, raiseCurtain, lowerCurtain]);
+  }, [run, invert, raiseCurtain, passFullCurtain, lowerCurtain]);
 
   // Um `state` novo trocou a linha do tempo no meio de uma cena: a cortina que ficou no ar desce, a não ser que a nova
   // linha também tenha cena (a cena dela a segura, e o fim dela a baixa). A descida respeita a espera mínima e a trava.
@@ -515,6 +568,7 @@ export function useBeatPlayer(
     () => () => {
       if (offTimer.current !== null) window.clearTimeout(offTimer.current);
       if (fallTimer.current !== null) window.clearTimeout(fallTimer.current);
+      if (passTimer.current !== null) window.clearTimeout(passTimer.current);
       if (bannerTimer.current !== null) window.clearTimeout(bannerTimer.current);
     },
     [],
@@ -546,6 +600,11 @@ export function useBeatPlayer(
     settled.current?.();
   }, [current.done, run]);
 
+  const sinceBeat = useCallback((of: Beat): number => {
+    const start = runStart.current;
+    return start !== null && start.run.beats.includes(of) ? clock() - (start.at + of.startMs) : 0;
+  }, []);
+
   return {
     run,
     beat,
@@ -556,6 +615,8 @@ export function useBeatPlayer(
     inverted,
     curtain,
     veil,
+    curtainFull,
+    sinceBeat,
     bannerBeat,
     banner,
     released,

@@ -752,7 +752,7 @@ describe('mesa: o placar de luta (sub-projeto 6 §3)', () => {
     expect(zone('p2', 'J')).not.toHaveAttribute('data-nivel');
     expect(zone('p2', 'K')).toHaveAttribute('data-nivel', '1');
     // Os 3 K só ganham a brasa: nenhum aviso escrito (decisoes.md 2026-11-03 (4)).
-    expect(zone('p1', 'K')!.textContent).not.toMatch(/Exódia|ameaça/i);
+    expect(zone('p1', 'K')!.textContent).not.toMatch(/Exódia|Juízo|ameaça/i);
     // O arrasto segue igual: a zona inteira recebe a carta da mão.
     expect(zone('p1', 'J')).toHaveAttribute('data-soltar');
     // O título de cada zona fica por cima das camadas de poder, como as cartas: no celular, a aura dos 4 J sobe por cima dos títulos.

@@ -15,9 +15,9 @@
 
 1.1. Dois jogadores. Cada um é um Coringa com vida inicial de **500** (quem cria a sala, ou começa o treino, pode escolher **300**, **500** ou **800**).
 
-1.2. Vence quem zerar a vida do oponente, montar a **Exódia** (11.7) ou ganhar por W.O. (13.4).
+1.2. Vence quem zerar a vida do oponente, invocar o **Juízo Final** (11.7) ou ganhar por W.O. (13.4).
 
-1.3. Não há limite de rodadas nem empate: a partida só acaba pela vida, pela Exódia ou por W.O.
+1.3. Não há limite de rodadas nem empate: a partida só acaba pela vida, pelo Juízo Final ou por W.O.
 
 ## 2. O baralho
 
@@ -138,7 +138,7 @@ dobrada: DEF = (soma + bônus de quadra) × 2 × (1 + número de Q).
 quarto Q liga a Defesa Absoluta (11.1), e cada quarto Q que volta a liga de novo.
 
 8.3. **K (Guarda):** no seu turno, você põe na Guarda **um ou vários K de uma vez**. Cada jogada de K abre a janela de reação
-do oponente (12.1). O K absorve dano (7.4, passo 3), liga a cura passiva com 2 ou mais (11.3) e leva à Exódia com 4 (11.7).
+do oponente (12.1). O K absorve dano (7.4, passo 3), liga a cura passiva com 2 ou mais (11.3) e invoca o Juízo Final com 4 (11.7).
 
 8.4. **A, como Armadilha:** destrói **1 J, Q ou K** do oponente, e o Ás e o alvo vão para o cemitério.
 - No seu turno: qualquer J, Q ou K dele.
@@ -289,7 +289,7 @@ A ordem num ataque (a cura conta os K que **sobram**):
 11.5.2. **Mausoléu permanente:** no seu turno de Ataque, funda **3 Ases da mão**, por ação direta. O Selvagem vale como Ás. Os três vão ao cemitério. Depois da animação, a fusão oferece a escolha exclusiva de **1 especial**, inclusive um dos Ases gastos e mesmo durante a sua trava. Essa coleta não inicia nem renova a trava e não inclui numérica: numérica + especial é a coleta de uma quadra. Ao recolher ou dispensar, o mesmo turno de Ataque continua, com o tempo restante preservado. O permanente dura até o fim da partida, sujeito à fusão mais recente, que transfere a posse. Ele pode coexistir com Mausoléus temporários.
 
 11.5.3. **Ressurreição S+:** cada dono de Mausoléu pode recolher **até 1 numérica e até 1 especial** por quadra própria. Escolha as duas na mesma resolução se quiser ambas. Quem estiver sem Mausoléu segue com a coleta numérica.
-- A especial deve ser equipada ou usada imediatamente, com o papel normal. J/Q entram nos Bônus sem gastar o limite da iniciativa. A quarta Q ativa a Defesa Absoluta. K vai à Guarda e abre reação, podendo completar Exódia.
+- A especial deve ser equipada ou usada imediatamente, com o papel normal. J/Q entram nos Bônus sem gastar o limite da iniciativa. A quarta Q ativa a Defesa Absoluta. K vai à Guarda e abre reação, podendo invocar o Juízo Final.
 - Ás oferece Armadilha ou Roubo comum com os alvos usuais, inclusive na janela após o Equipar. O Selvagem permite escolher J, Q ou A.
 - Sem espaço para equipar ou sem alvo para usar o Ás, a especial volta ao cemitério. A oportunidade é consumida e aplica a trava mesmo quando nenhuma numérica foi recolhida.
 - Se abrir mão de uma coleta ou deixar a chance passar, ela se perde. O desbloqueio da pilha permite aproveitar uma oportunidade nova de quadra. A fusão concede apenas a especial imediata.
@@ -298,8 +298,8 @@ A ordem num ataque (a cura conta os K que **sobram**):
 
 11.6. **Iniciativa:** veja 6.1.
 
-11.7. **Exódia (4 K ou mais na Guarda):** você vence na hora, depois que a janela de reação da jogada de K se fecha. Na janela,
-o oponente pode quebrar K com Ás e impedir a Exódia.
+11.7. **Juízo Final (4 K ou mais na Guarda):** você invoca o Juízo Final e vence na hora, depois que a janela de reação da jogada de K se fecha. Na janela,
+o oponente pode quebrar K com Ás e impedir o Juízo Final.
 
 ## 12. A janela de reação
 

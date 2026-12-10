@@ -10,6 +10,8 @@ packages/sim/sessions/
 playwright-report/
 test-results/
 .superpowers/
+# A saída da renderização da cinemática do Juízo Final (quadros e MP4 provisórios); o que vale vai para src/assets.
+packages/web/art/juizo-final/saida/
 
 # As exportações grandes da arte (o PNG 3× e as folhas de contato): saem de `node art/gerador/render.ts` a qualquer hora.
 packages/web/art/_render/
