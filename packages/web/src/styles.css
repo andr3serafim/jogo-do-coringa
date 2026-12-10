@@ -2241,3 +2241,28 @@ span:has(> [data-total]) > span > svg {
     scale: 1 1;
   }
 }
+
+/*
+ * A carta grande da inspeção (`InspectCard`): a entrada curta de escala e o reflexo de luz que corre pela face com o giro. O reflexo é uma
+ * faixa clara e fraca (no máximo 30% de branco) sobre a carta, movida só por `translate`: não troca a luminância da tela. Com movimento
+ * reduzido a carta não põe nenhum dos dois.
+ */
+@keyframes inspecao-entra {
+  from {
+    scale: 0.9;
+    opacity: 0;
+  }
+  to {
+    scale: 1;
+    opacity: 1;
+  }
+}
+
+.inspecao-entra {
+  animation: inspecao-entra 180ms ease-out;
+}
+
+.inspecao-reflexo {
+  background: linear-gradient(115deg, transparent 38%, rgb(255 255 255 / 0.3) 50%, transparent 62%);
+  transition: translate 80ms linear;
+}

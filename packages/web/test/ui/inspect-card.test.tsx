@@ -1,0 +1,62 @@
+// A carta grande da inspeção (spec 2026-12-10, parte 4): o diálogo com a carta redesenhada (sem id de carta de verdade), o papel do
+// Selvagem, o giro 3D e o reflexo que seguem o ponteiro, e nada disso com movimento reduzido.
+import type { Card } from '@coringa/engine';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import type { Inspectable } from '../../src/model/inspect.ts';
+import { AnimContext, IDLE_ANIM } from '../../src/ui/anim/context.ts';
+import { InspectCard } from '../../src/ui/table/InspectCard.tsx';
+
+const seven: Card = { id: 'c7', kind: 'NUM', value: 7, suit: 'copas' };
+const target = (card: Card, extra: Partial<Inspectable> = {}): Inspectable => ({ card, owner: null, inHand: false, ...extra });
+
+describe('InspectCard', () => {
+  it('fechada (sem alvo), não há diálogo aberto', () => {
+    render(<InspectCard target={null} onClose={() => undefined} />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('abre o diálogo com o nome da carta, e a carta grande não leva o id de uma carta de verdade', () => {
+    render(<InspectCard target={target(seven)} onClose={() => undefined} />);
+    const dialog = screen.getByRole('dialog', { name: '7 de copas' });
+    expect(dialog.querySelector('[data-card-id]')).toBeNull();
+    expect(document.querySelectorAll('[data-card-id]')).toHaveLength(0);
+  });
+
+  it('o Selvagem abre com o papel da zona', () => {
+    render(<InspectCard target={target({ id: 'w', kind: 'WILD' }, { as: 'J' })} onClose={() => undefined} />);
+    expect(screen.getByRole('dialog', { name: 'Coringa Selvagem como J' })).toBeInTheDocument();
+  });
+
+  it('o botão Fechar e o Esc fecham', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<InspectCard target={target(seven)} onClose={onClose} />);
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Fechar' }));
+    expect(onClose).toHaveBeenCalledOnce();
+    await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('o ponteiro sobre a carta a gira em 3D, e o reflexo acompanha', () => {
+    render(<InspectCard target={target(seven)} onClose={() => undefined} />);
+    const turn = document.querySelector<HTMLElement>('[data-inspecao-giro]')!;
+    expect(document.querySelector('[data-inspecao-reflexo]')).not.toBeNull();
+    fireEvent.pointerMove(turn, { pointerId: 1, clientX: 5, clientY: 5 });
+    expect(turn.style.transform).toContain('rotateX');
+    expect(turn.style.transform).toContain('perspective');
+  });
+
+  it('com movimento reduzido: sem giro e sem reflexo', () => {
+    render(
+      <AnimContext value={{ ...IDLE_ANIM, reduced: true }}>
+        <InspectCard target={target(seven)} onClose={() => undefined} />
+      </AnimContext>,
+    );
+    const turn = document.querySelector<HTMLElement>('[data-inspecao-giro]')!;
+    fireEvent.pointerMove(turn, { pointerId: 1, clientX: 5, clientY: 5 });
+    expect(turn.style.transform).toBe('');
+    expect(document.querySelector('[data-inspecao-reflexo]')).toBeNull();
+  });
+});
