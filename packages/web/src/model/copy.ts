@@ -69,6 +69,9 @@ export const STEAL_TEXT: Record<RowName, string> = {
 /** O rótulo à vista no botão do Roubo, acima da figura da fileira de destino. */
 export const STEAL_LABEL = 'CAPTURAR P/';
 
+/** O texto da barra que enche enquanto se segura uma carta (a inspeção, pedido do autor 2026-12-10): texto à vista na mesa por exceção. */
+export const INSPECT_HOLD_TEXT = 'Mantenha para inspecionar carta';
+
 /**
  * A prévia do Roubo no botão do alvo, com a conta do motor (`stealPreview`, o valor com o buff da fileira de onde a carta sai):
  * "−27 para Duda · +27 para você"; o dano cortado ("não mata") e a vida já cheia também aparecem. O K que anula só existe sem

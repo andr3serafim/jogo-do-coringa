@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DRAG_THRESHOLD_PX, useCardDrag } from '../../src/ui/table/useCardDrag.ts';
+import { CANCEL_DRAG_EVENT, DRAG_THRESHOLD_PX, useCardDrag } from '../../src/ui/table/useCardDrag.ts';
 import { DragGhost } from '../../src/ui/table/DragGhost.tsx';
 
 interface HarnessProps {
@@ -551,6 +551,21 @@ describe('useCardDrag: as zonas válidas', () => {
 });
 
 describe('useCardDrag: cancelar', () => {
+  it('o pedido de cancelar (a inspeção abriu) mata o gesto pendente: andar depois não arrasta, e soltar não toca nem solta', () => {
+    const onDrop = vi.fn();
+    const onTap = vi.fn();
+    render(<Harness onDrop={onDrop} onTap={onTap} />);
+    down();
+    window.dispatchEvent(new Event(CANCEL_DRAG_EVENT));
+    over(zones.get('guarda') ?? null);
+    move(30, 30);
+    expect(ghostEl()).toBeNull();
+    expect(screen.getByTestId('estado')).toHaveTextContent('false|');
+    up(30, 30);
+    expect(onDrop).not.toHaveBeenCalled();
+    expect(onTap).not.toHaveBeenCalled();
+  });
+
   it('pointercancel cancela sem soltar nem tocar, e limpa o fantasma e as zonas', () => {
     const onDrop = vi.fn();
     const onTap = vi.fn();

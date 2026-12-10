@@ -2231,3 +2231,13 @@ span:has(> [data-total]) > span > svg {
     animation: tip-surge 120ms ease-out both;
   }
 }
+
+/* A barra da inspeção de carta (spec 2026-12-10, parte 4) enche do 0 ao cheio enquanto se segura a carta (`InspectHoldBar`). Só `scale`. */
+@keyframes inspecao-enche {
+  from {
+    scale: 0 1;
+  }
+  to {
+    scale: 1 1;
+  }
+}
