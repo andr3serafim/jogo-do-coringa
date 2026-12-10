@@ -9,7 +9,8 @@
  * 3. grava o relatório em `art/juizo-final/relatorio-flash.md`;
  * 4. só se os dois cortes passam, move os MP4 para `src/assets/juizo-final/` e grava os quadros parados em WebP.
  *
- * Opções: `--quadro <n>` fotografa só o quadro `n` dos dois cortes (`saida/quadro-<n>-<corte>.png`) e para; `--crf <n>` muda a
+ * Opções: `--quadro <n>` (ou uma lista, `--quadro 48,60,72`) fotografa só esses quadros dos dois cortes
+ * (`saida/quadro-<n>-<corte>.png`) e para; `--crf <n>` muda a
  * compressão (padrão 26); `--corte 16x9|9x16` faz um corte só (sem mover nada para `src/assets`).
  *
  * O Chromium desenha pelo SwiftShader (WebGL na CPU): mais lento, mas os mesmos bytes em qualquer máquina.
@@ -134,9 +135,9 @@ const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--ena
 try {
   mkdirSync(OUT, { recursive: true });
   if (values.quadro !== undefined) {
-    const frame = Number(values.quadro);
-    for (const cut of cuts) await photograph(cut, [frame], () => join(OUT, `quadro-${frame}-${cut}.png`));
-    console.log(`quadro ${frame} gravado em ${OUT}`);
+    const frames = values.quadro.split(',').map(Number);
+    for (const cut of cuts) await photograph(cut, frames, (frame) => join(OUT, `quadro-${frame}-${cut}.png`));
+    console.log(`quadros ${frames.join(', ')} gravados em ${OUT}`);
   } else {
     const results: Array<{ cut: Cut; report: GateReport; bytes: number }> = [];
     for (const cut of cuts) {

@@ -29,6 +29,8 @@ export interface LusacanPose {
 
 export interface Lusacan {
   root: THREE.Group;
+  /** Um ponto na boca, que segue a cabeça e a mandíbula: de onde sai a chama. */
+  mouth: THREE.Object3D;
   pose(p: LusacanPose): void;
   /** A fumaça dos ombros no instante `ms` do vídeo. */
   drift(ms: number): void;
@@ -46,7 +48,7 @@ const COLOR = {
   smoke: '#4a2d8a',
 } as const;
 
-/** O violeta aceso; acima de 1, o bloom pega. */
+/** O violeta aceso. A luminância dele é cerca de 0,36 × `strength`: o bloom (limiar 1) só pega acima de 2,8. */
 const glow = (strength: number) => new THREE.Color(COLOR.vein).multiplyScalar(strength);
 const OUTLINE = 0.04;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -577,7 +579,7 @@ function wing(side: number): Wing {
         replace(rune.mesh, runeGeometry(rune.glyph, spot(gap, u, s), 0.5 * Math.max(open, 0.05), 0.03, 0, side));
         // Com os olhos, todas a meia força; no rugido, chegam ao máximo em sequência.
         const full = clamp01(runesLit * RUNES_PER_WING - i);
-        rune.material.color.set(COLOR.runeOff).lerp(glow(1.4), eyes).lerp(glow(2.6), full);
+        rune.material.color.set(COLOR.runeOff).lerp(glow(1.4), eyes).lerp(glow(3.2), full);
       });
     },
   };
@@ -649,6 +651,9 @@ export function buildLusacan(): Lusacan {
   headGroup.position.set(0, 3.95, 0.65);
   headGroup.scale.setScalar(1.55);
   rig.add(headGroup);
+  const mouth = new THREE.Object3D();
+  mouth.position.set(0, -0.32, 1.1);
+  headGroup.add(mouth);
   const wings = [wing(1), wing(-1)];
   for (const { group } of wings) rig.add(group);
   const wisps = smoke();
@@ -656,9 +661,11 @@ export function buildLusacan(): Lusacan {
 
   return {
     root,
+    mouth,
     pose(p) {
-      // Sai do portal: vem de trás e de baixo para a frente.
-      rig.position.set(0, lerp(-2.5, 0, p.emerge), lerp(-5, 0, p.emerge));
+      // Sai do portal: vem de trás para a frente, inclinado (a cabeça passa primeiro), e se apruma ao sair.
+      rig.position.set(0, lerp(-0.5, 0, p.emerge), lerp(-6, 0, p.emerge));
+      rig.rotation.x = 0.45 * (1 - p.emerge);
       // Em repouso, a cabeça abaixa e o focinho desce para a câmera baixa (de ponta, ele não lê). O rugido joga a cabeça para trás.
       headGroup.rotation.x = 0.35 - 0.8 * p.headBack;
       jaw.rotation.x = 0.7 * p.jaw;

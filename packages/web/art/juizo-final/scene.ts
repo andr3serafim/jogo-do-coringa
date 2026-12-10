@@ -2,21 +2,27 @@
 // `ms` (desde o começo do VÍDEO), sem guardar nada do quadro anterior: dois `update` com o mesmo `ms` dão a mesma imagem, em qualquer
 // ordem. Nada de `Math.random`, `Date.now` ou `performance.now`: o aleatório sai de `mulberry32`, com semente fixa.
 //
-// Até aqui: o céu, a lua, os 4 K que entram girando dos cantos e param em losango diante da lua, o portal e o Lusacan no plano de poder
-// (tarefa 6, o quadro de estilo). A saída do portal, as asas abrindo, o rugido e a chama são da tarefa 7; até lá, o que leva ao plano
-// de poder é provisório.
+// O roteiro (spec §5.1) mora em `choreography.ts`: os 4 K entram girando e pousam em losango diante da lua; fios de luz os ligam e o
+// anel de runas se desenha; o miolo rasga num redemoinho; o Lusacan atravessa o portal (só aparece o que já passou do plano dele),
+// abre as asas e segura a pose de poder; ruge; e sopra a chama, que toma a tela. O acabamento (o preto da abertura e do fim e as
+// linhas de velocidade) sai em `post`, para o passe de tela do `main.ts`.
 import * as THREE from 'three';
 import type { Suit } from '@coringa/engine';
-import { FINAL_JUDGMENT, type Cut } from '../../src/model/final-judgment.ts';
+import type { Cut } from '../../src/model/final-judgment.ts';
+import { VIDEO, cameraAt, easeOutCubic, finishAt, poseAt, portalAt } from './choreography.ts';
+import { buildFlame } from './flame.ts';
 import { isRedSuit, suitPath } from '../../src/ui/cards/Suit.tsx';
 import { buildLusacan } from './lusacan.ts';
 import { buildPortal } from './portal.ts';
 import { mulberry32 } from './random.ts';
+import { limbGeometry, placeBetween } from './shapes.ts';
 
 export interface CinematicScene {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   update(ms: number): void;
+  /** O acabamento do último `update`: o quadro multiplicado (0 preto … 1), as linhas de velocidade e o centro delas (a boca, de 0 a 1 na tela). */
+  post: { fade: number; speedLines: number; center: THREE.Vector2 };
 }
 
 /** As cores do jogo (`src/styles.css`) e as do Lusacan (spec §5.2). */
@@ -58,22 +64,13 @@ const KING_SPINS = 1.5;
 const KING_W = 1.7;
 const KING_H = (KING_W * 7) / 5;
 
-/** Os instantes da cena no relógio do vídeo. */
-const at = (sceneMs: number) => sceneMs - FINAL_JUDGMENT.videoAt;
-/** O plano de poder: o Lusacan fora do portal, asas abertas e olhos acesos (o quadro de estilo e o quadro parado). */
-const POWER_MS = at(FINAL_JUDGMENT.emergeAt + 600);
 /** O Lusacan diante do portal: um pouco à frente dos K, com a cabeça acima do redemoinho e as asas na área segura do 16:9. */
 const LUSACAN_AT = new THREE.Vector3(0, -0.22, 1.2);
 const LUSACAN_SCALE = 0.8;
 
 const clamp01 = (x: number) => Math.min(Math.max(x, 0), 1);
-const easeOutCubic = (x: number) => 1 - (1 - x) ** 3;
-
-/** A câmera por corte: o 16:9 em plano aberto; o 9:16 mais afastado em ângulo, para o losango caber na largura. */
-const CAMERAS: Record<Cut, { fov: number; z: number }> = {
-  '16x9': { fov: 35, z: 20 },
-  '9x16': { fov: 54, z: 21 },
-};
+/** O plano do portal (z): o que do Lusacan está atrás dele não aparece. */
+const PORTAL_Z = -0.4;
 
 function sky(): THREE.Mesh {
   const geometry = new THREE.PlaneGeometry(260, 160, 1, 8);
@@ -193,7 +190,7 @@ export function buildScene(cut: Cut): CinematicScene {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(COLOR.skyTop);
   const { w, h } = { '16x9': { w: 16, h: 9 }, '9x16': { w: 9, h: 16 } }[cut];
-  const camera = new THREE.PerspectiveCamera(CAMERAS[cut].fov, w / h, 0.1, 200);
+  const camera = new THREE.PerspectiveCamera(cameraAt(0, cut).fov, w / h, 0.1, 200);
   scene.add(sky(), stars(), moon());
   // Luz para o que é toon (o dragão): ambiente fria e uma luz baixa de frente, que dá os 3 tons. O recorte lavanda da lua mora no
   // material (`toonMaterial`), em degrau seco.
@@ -203,24 +200,46 @@ export function buildScene(cut: Cut): CinematicScene {
   scene.add(key);
 
   const portal = buildPortal();
-  portal.root.position.set(CENTER.x, CENTER.y, -0.4);
+  portal.root.position.set(CENTER.x, CENTER.y, PORTAL_Z);
   scene.add(portal.root);
+
   const lusacan = buildLusacan();
   lusacan.root.position.copy(LUSACAN_AT);
   lusacan.root.scale.setScalar(LUSACAN_SCALE);
   scene.add(lusacan.root);
-  const emergeMs = at(FINAL_JUDGMENT.emergeAt);
+  // A saída do portal: o que ainda está atrás do plano dele é cortado (o redemoinho, opaco, esconde o resto).
+  const behindPortal = [new THREE.Plane(new THREE.Vector3(0, 0, 1), -PORTAL_Z)];
+  lusacan.root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh || object instanceof THREE.Points)) return;
+    for (const material of [object.material].flat() as THREE.Material[]) material.clippingPlanes = behindPortal;
+  });
+
+  // A chama sai da boca na pose do sopro e passa pela câmera no instante da inversão.
+  lusacan.pose(poseAt(VIDEO.breath));
+  lusacan.root.updateMatrixWorld(true);
+  const flame = buildFlame(lusacan.mouth.getWorldPosition(new THREE.Vector3()), new THREE.Vector3(...cameraAt(VIDEO.hit, cut).position));
+  scene.add(flame.root);
 
   const kings = KING_SUITS.map((suit) => {
     const plate = king(suit);
     scene.add(plate);
     return plate;
   });
-  const landings = FINAL_JUDGMENT.kingsAt.map(at);
+  // Os fios de luz de um K ao seguinte, no losango: crescem depois do último pouso e somem quando o anel se desenha.
+  const threadMaterial = new THREE.MeshBasicMaterial({ color: new THREE.Color(COLOR.halo).multiplyScalar(1.8), transparent: true });
+  const threads = KING_TARGETS.map(() => {
+    const thread = new THREE.Mesh(limbGeometry(0.045, 0.045, 6), threadMaterial);
+    scene.add(thread);
+    return thread;
+  });
+  const landings = VIDEO.kings;
+  const mouthOnScreen = new THREE.Vector3();
+  const post = { fade: 0, speedLines: 0, center: new THREE.Vector2(0.5, 0.6) };
 
   return {
     scene,
     camera,
+    post,
     update(ms: number) {
       kings.forEach((plate, i) => {
         const land = landings[i]!;
@@ -232,17 +251,32 @@ export function buildScene(cut: Cut): CinematicScene {
         const thud = clamp01((ms - land) / 120);
         plate.scale.setScalar(ms >= land ? 1 + 0.12 * (1 - thud) : 1);
       });
-      // O portal: o anel acende depois do último K e o miolo rasga (provisório até a tarefa 7).
-      portal.update(clamp01((ms - landings[3]!) / 500), ms);
-      // O Lusacan sai e abre as asas até o plano de poder (provisório até a tarefa 7: sem o recorte do portal nem a animação em dois).
-      lusacan.root.visible = ms >= emergeMs;
-      const toPower = (from: number) => easeOutCubic(clamp01((ms - from) / (POWER_MS - from)));
-      lusacan.pose({ emerge: toPower(emergeMs), wings: toPower(emergeMs + 150), jaw: 0, headBack: 0, eyes: toPower(POWER_MS - 150), runes: 0 });
+      const moment = portalAt(ms);
+      threadMaterial.opacity = 1 - moment.threadsFade;
+      threads.forEach((thread, i) => {
+        const from = KING_TARGETS[i]!;
+        const to = KING_TARGETS[(i + 1) % KING_TARGETS.length]!;
+        thread.visible = moment.threads > 0 && moment.threadsFade < 1;
+        placeBetween(thread, from, from.clone().lerp(to, Math.max(moment.threads, 1e-3)));
+        thread.position.z = 0.05;
+      });
+      portal.update(moment, ms);
+      lusacan.root.visible = ms >= VIDEO.emerge;
+      lusacan.pose(poseAt(ms));
       lusacan.drift(ms);
-      // A câmera baixa avança devagar ao longo do vídeo (o empurrão do portal vem na tarefa 7).
-      const { z } = CAMERAS[cut];
-      camera.position.set(0, -0.6, z - 1.2 * clamp01(ms / 4_600));
-      camera.lookAt(0, CENTER.y + 0.4, 0);
+      flame.update(ms);
+      const view = cameraAt(ms, cut);
+      camera.fov = view.fov;
+      camera.updateProjectionMatrix();
+      camera.position.set(...view.position);
+      camera.lookAt(...view.target);
+      camera.updateMatrixWorld();
+      const finish = finishAt(ms);
+      post.fade = finish.fade;
+      post.speedLines = finish.speedLines;
+      lusacan.root.updateMatrixWorld(true);
+      lusacan.mouth.getWorldPosition(mouthOnScreen).project(camera);
+      post.center.set(mouthOnScreen.x * 0.5 + 0.5, mouthOnScreen.y * 0.5 + 0.5);
     },
   };
 }
