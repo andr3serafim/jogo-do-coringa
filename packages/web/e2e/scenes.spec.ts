@@ -1,4 +1,4 @@
-// E2E das cenas raras refeitas no sub-projeto 6 (fatia 2: os Absolutos; fatia 3: a Devastação e a Exódia; fatia 4: o Reflect; fatia 4b: a Ressurreição): a cena desenhada aparece,
+// E2E das cenas raras refeitas no sub-projeto 6 (fatia 2: os Absolutos; fatia 3: a Devastação e o Juízo Final; fatia 4: o Reflect; fatia 4b: a Ressurreição): a cena desenhada aparece,
 // nada rola de lado durante ela (no PC e no celular em pé de 360 × 640), e um toque na mesa a pula, mostrando o estado final na hora.
 // É o que o jsdom não prova: o módulo das cenas carregado de verdade (o chunk à parte), a caixa medida e o pulo pelo toque.
 //
@@ -7,9 +7,9 @@
 // Absoluto (a sua vida vai de 447 a 345); no passo 58 (rodada 13) você completa a Defesa Absoluta. O replay abre direto em
 // `/partidas/absolutos`, e o passo n mostra as batidas da jogada n − 1.
 //
-// A Devastação e a Exódia vêm de `fixtures/exodia-devastacao.json`, turtle × turtle (semente `fatia3-0`, config padrão das regras de
+// A Devastação e o Juízo Final vêm de `fixtures/exodia-devastacao.json`, turtle × turtle (semente `fatia3-0`, config padrão das regras de
 // 2026-10-31): no passo 211 (rodada 43) a sua Devastação derruba a Defesa do Bot, com 8 cartas; no passo 628 (rodada 127) o Bot fecha a
-// Exódia, e a partida acaba.
+// Juízo Final (a Exódia de antes), e a partida acaba.
 //
 // O Reflect vem de `fixtures/reflect.json`, greedy × turtle (semente `fatia4-220`, config padrão das regras de 2026-10-31): do passo 175
 // para o 176 (rodada 37) o Bot joga o Reflect contra o seu ataque; do 176 para o 177, o golpe volta (21 de dano em você, regra 7); do 358 para o 359
@@ -322,15 +322,35 @@ for (const viewport of [
 
     finalBlowTests();
 
-    test('a Exódia do Bot: a cena com as tarjas, sem rolar de lado, e o toque pula para o seu retrato rachado', async ({ page }) => {
+    test('o Juízo Final do Bot: a cinemática em tela cheia com o carimbo, sem rolar de lado, e o toque pula para o seu retrato rachado', async ({ page }) => {
       const guard = failOnConsoleErrors(page);
+      // O replay de uma partida que acabou no Juízo Final baixa o vídeo ao abrir (se o navegador toca H.264): a cena só toca o blob que
+      // já chegou, e sem esperar por ele o teste cairia no quadro parado por acaso.
+      const download = page.waitForResponse(/juizo-final-.*\.mp4/).catch(() => null);
       await openAt(page, 127, 627, SLICE_3_GAME);
+      const h264 = await page.evaluate(() => document.createElement('video').canPlayType('video/mp4; codecs="avc1.640028"') !== '');
+      if (h264) await (await download)?.finished();
+      // A cortina cheia só sobe no começo da batida, se a trava de flash deixar (spec 2026-12-09 §6.2); senão a cena fica no painel, sem
+      // vídeo. Logo depois do passo anterior, a cortina que desceu, a faixa que subiu e a faixa que desce no começo da cena já são 3 trocas
+      // no mesmo segundo. O teste espera a janela da trava passar, como uma pessoa que lê a faixa antes de avançar.
+      await page.waitForTimeout(1_100);
       await replayControl(page, 'Próximo passo').click();
       await expect(page.locator('[data-cena="EXODIA"]')).toHaveCount(1);
-      await expect(page.locator('[data-faixa-cena="EXODIA"] [data-tarja]')).toHaveCount(2);
+      await expect(page.locator('[data-juizo-final]')).toBeVisible();
+      await expect(page.locator('[data-cortina-cheia][data-ativa]')).toHaveCount(1);
+      await expect(page.locator('[data-juizo-final] [data-tarja]')).toHaveCount(2);
+      // O caminho é o que o navegador decide: o vídeo tocando depois do instante dele (220 ms), ou o quadro parado aceso.
+      if (h264) {
+        await page.waitForTimeout(220 + 500);
+        expect(await page.locator('[data-video-juizo]').evaluate((video: HTMLVideoElement) => video.paused), 'o vídeo toca').toBe(false);
+      } else {
+        await expect(page.locator('[data-quadro-juizo]')).toHaveCSS('opacity', '1', { timeout: 1_000 });
+      }
+      await expect(page.locator('[data-carimbo="EXODIA"]')).toHaveText('JUÍZO FINAL', { timeout: 3_000 });
       await expect(placar(page).locator('[data-retrato="voce"][data-derrotado]')).toHaveCount(0);
       await expectNoSideScroll(page);
       await tapTable(page);
+      await expect(page.locator('[data-video-juizo]')).toHaveCount(0, { timeout: 500 });
       await expect(placar(page).locator('[data-retrato="voce"][data-derrotado]')).toHaveCount(1, { timeout: 500 });
       await expect(placar(page).locator('[data-lado="voce"] [data-hp]')).toHaveText('0', { timeout: 500 });
       await expect(placar(page).locator('[data-retrato="oponente"][data-derrotado]')).toHaveCount(0);
