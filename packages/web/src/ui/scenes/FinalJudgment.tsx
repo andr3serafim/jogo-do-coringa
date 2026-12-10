@@ -31,12 +31,18 @@ export function FinalJudgment({ beat, reduced, sinceBeat }: SceneProps): ReactNo
   const start = useRef(0);
   /** O primeiro atraso já foi corrigido: o salto é um seek, e o `playing` que volta dele não salta de novo. */
   const caughtUp = useRef(false);
-
   // O relógio é o da batida (o da inversão), não o da montagem: numa CPU lenta a cena monta centenas de ms depois do começo dela, e o
-  // vídeo, contado dali, ficaria atrás da inversão (medido: com a CPU 6× mais lenta, ela caía antes de a chama acender).
+  // vídeo, contado dali, ficaria atrás da inversão (medido: com a CPU 6× mais lenta, ela caía antes de a chama acender). O atraso é
+  // medido uma vez, na montagem: `beatStart` é o começo da batida no relógio da página (os timers contam dele), e `late`, o atraso das
+  // tarjas.
+  const [{ beatStart, late }] = useState(() => {
+    const behind = Math.max(0, sinceBeat?.(beat) ?? 0);
+    return { beatStart: performance.now() - behind, late: behind };
+  });
+
   useEffect(() => {
-    const elapsed = Math.max(0, sinceBeat?.(beat) ?? 0);
-    start.current = performance.now() - elapsed;
+    start.current = beatStart;
+    const elapsed = performance.now() - beatStart;
     const at = (ms: number, action: () => void) => window.setTimeout(action, Math.max(0, ms - elapsed));
     const ids = [
       at(M.videoAt, () => setPhase('video')),
@@ -45,7 +51,7 @@ export function FinalJudgment({ beat, reduced, sinceBeat }: SceneProps): ReactNo
       at(M.titleAt + TITLE_MS, () => setStamp(false)),
     ];
     return () => ids.forEach((id) => window.clearTimeout(id));
-  }, [beat, sinceBeat]);
+  }, [beatStart]);
 
   // Toca em `videoAt`; recusado, vai para o quadro parado. Ao sair (`videoEnd`, a reserva, o pulo), para.
   useEffect(() => {
@@ -98,7 +104,7 @@ export function FinalJudgment({ beat, reduced, sinceBeat }: SceneProps): ReactNo
           className="absolute inset-0 size-full object-cover"
         />
       ) : null}
-      <CinemaBars endMs={M.videoEnd} reduced={reduced} />
+      <CinemaBars endMs={M.videoEnd - late} reduced={reduced} />
       {stamp ? <Stamp kind="EXODIA" reduced={reduced} className={STAMP_LOOK} /> : null}
     </div>
   );

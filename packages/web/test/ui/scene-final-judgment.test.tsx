@@ -228,6 +228,24 @@ it('montada atrasada (CPU lenta), segue o relógio da batida, o mesmo da invers�
   expect(videoOf(container)).toBeNull();
 });
 
+it('montada atrasada, as tarjas saem no fim do vídeo pelo relógio da batida, não da montagem', () => {
+  // Uma tarja que saísse pelo relógio da montagem ficaria na tela centenas de ms depois de o vídeo sair (CPU lenta).
+  const delays: number[] = [];
+  const real = HTMLElement.prototype.animate;
+  HTMLElement.prototype.animate = function (this: HTMLElement, _frames: Keyframe[] | null, options?: number | KeyframeAnimationOptions) {
+    if (this.dataset.tarja === 'cima' && typeof options === 'object' && (options.delay ?? 0) > 0) delays.push(options.delay!);
+    return { cancel: () => undefined } as Animation;
+  };
+  try {
+    show().unmount();
+    show(false, () => 300).unmount();
+  } finally {
+    HTMLElement.prototype.animate = real;
+  }
+  expect(delays).toHaveLength(2);
+  expect(delays[0]! - delays[1]!).toBe(300);
+});
+
 it('desmontar (o pulo) para o vídeo sem timers pendentes', async () => {
   const { unmount } = show();
   await advance(M.videoAt + 400);
