@@ -5,6 +5,7 @@ import { AbsoluteAttack } from './AbsoluteAttack.tsx';
 import { AbsoluteDefense } from './AbsoluteDefense.tsx';
 import { Devastation } from './Devastation.tsx';
 import { FinalBlow } from './FinalBlow.tsx';
+import { FinalJudgment } from './FinalJudgment.tsx';
 import { ReflectCanceled } from './ReflectCanceled.tsx';
 import { ReflectPlayed } from './ReflectPlayed.tsx';
 import { ReflectTriggered } from './ReflectTriggered.tsx';
@@ -26,4 +27,5 @@ export const SCENES: SceneModule = {
   REFLECT_CANCELED: ReflectCanceled,
   RESURRECTED: Resurrection,
   FINAL_BLOW: FinalBlow,
+  EXODIA: FinalJudgment,
 };
