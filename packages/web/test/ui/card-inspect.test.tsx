@@ -235,4 +235,17 @@ describe('InspectHoldBar', () => {
     expect(document.body.querySelector(':scope > [data-inspecao-barra]')).not.toBeNull();
     dialog.remove();
   });
+
+  it('não sai da tela: numa carta pequena na borda, o texto encosta a 8 px da borda; no meio, fica centrado na carta', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(180);
+    const bar = () => document.querySelector<HTMLElement>('[data-inspecao-barra]')!;
+    const at = (left: number) => ({ rect: new DOMRect(left, 30, 30, 42), host: document.body });
+    const { rerender } = render(<InspectHoldBar hold={at(window.innerWidth - 40)} />);
+    expect(bar().style.left).toBe(`${window.innerWidth - 8 - 90}px`);
+    rerender(<InspectHoldBar hold={at(10)} />);
+    expect(bar().style.left).toBe(`${8 + 90}px`);
+    rerender(<InspectHoldBar hold={at(400)} />);
+    expect(bar().style.left).toBe('415px');
+    vi.restoreAllMocks();
+  });
 });
