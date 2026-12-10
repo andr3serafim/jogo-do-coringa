@@ -2,7 +2,7 @@
 // chega ao limite (a mesa) ou quando o replay é de uma partida que acabou no Juízo Final. A cena toca a URL do blob: nada vem por
 // streaming, então nada trava no meio dela. Sem o blob (não chegou, falhou, movimento reduzido, navegador sem H.264), a cena mostra
 // o quadro parado do corte, que a pré-carga também pede. Mora no chunk das cenas: só entra por `loadScenes`.
-import type { Cut } from '../../model/final-judgment.ts';
+import { FINAL_JUDGMENT_CODEC, type Cut } from '../../model/final-judgment.ts';
 
 const FILES = import.meta.glob<string>('../../assets/juizo-final/*.{mp4,webp}', { eager: true, query: '?url', import: 'default' });
 
@@ -28,9 +28,9 @@ const pending = new Map<Cut, Promise<void>>();
 /** Os quadros parados já pedidos. */
 const posters = new Set<Cut>();
 
-/** O navegador toca H.264 (o perfil High dos MP4)? Sem isso, a cena vai direto ao quadro parado. */
+/** O navegador toca o H.264 dos MP4 (perfil e nível)? Sem isso, a cena vai direto ao quadro parado. */
 export function canPlayH264(): boolean {
-  return document.createElement('video').canPlayType('video/mp4; codecs="avc1.640028"') !== '';
+  return document.createElement('video').canPlayType(`video/mp4; codecs="${FINAL_JUDGMENT_CODEC}"`) !== '';
 }
 
 /**

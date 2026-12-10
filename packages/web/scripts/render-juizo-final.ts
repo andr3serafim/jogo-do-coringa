@@ -149,7 +149,8 @@ try {
       const mp4 = join(OUT, `${cut}.mp4`);
       await run('ffmpeg', [
         '-v', 'error', '-y', '-framerate', String(FINAL_JUDGMENT_FPS), '-i', join(dir, '%04d.png'),
-        '-c:v', 'libx264', '-preset', 'veryslow', '-tune', 'animation', '-crf', String(crf),
+        // O nível 4.0 é o que a cena pergunta ao navegador (`FINAL_JUDGMENT_CODEC`): o x264 limita as referências para caber nele.
+        '-c:v', 'libx264', '-preset', 'veryslow', '-tune', 'animation', '-crf', String(crf), '-level:v', '4.0',
         '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', mp4,
       ]);
       results.push({ cut, report: await gate(mp4), bytes: statSync(mp4).size });

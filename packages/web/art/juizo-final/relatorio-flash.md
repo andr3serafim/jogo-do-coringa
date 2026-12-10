@@ -5,11 +5,11 @@ Gerado por `pnpm --filter @coringa/web cinematica` (CRF 26), medindo os quadros 
 ## 16x9
 
 - Resultado: aprovado
-- Tamanho: 891 KB
+- Tamanho: 892 KB
 - Trocas da tela toda (ms desde o começo do vídeo): -220, 125, 1833, 3000, 3250, 3850, 4208, 4583, 5580
 
 ## 9x16
 
 - Resultado: aprovado
-- Tamanho: 858 KB
+- Tamanho: 859 KB
 - Trocas da tela toda (ms desde o começo do vídeo): -220, 125, 1833, 3000, 3250, 3850, 4208, 4583, 5580

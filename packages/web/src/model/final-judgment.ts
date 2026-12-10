@@ -15,6 +15,11 @@ export const FINAL_JUDGMENT_PREFETCH_GUARD = 2;
 /** Os tetos de peso da spec (§6.3), em unidades decimais: o roteiro de renderização e o teste dos arquivos versionados usam estes. */
 export const FINAL_JUDGMENT_MAX_VIDEO_BYTES = 1_200_000;
 export const FINAL_JUDGMENT_MAX_POSTER_BYTES = 120_000;
+/**
+ * O H.264 dos MP4, como o navegador o pergunta (`canPlayType`): perfil High (64), nível 4.0 (28). O roteiro de renderização grava
+ * com `-level:v 4.0`; um arquivo de nível maior faria o navegador dizer que toca e depois falhar.
+ */
+export const FINAL_JUDGMENT_CODEC = 'avc1.640028';
 
 /** Os instantes do Juízo Final, em ms desde o começo da cena. */
 export interface FinalJudgmentMoments {
