@@ -92,14 +92,19 @@ describe('palco: a cena inverte a tela inteira uma vez (spec §10.1, §10.4)', (
     expect(stage(m.container).style.filter).toBe('');
   });
 
-  it('a cena mostra o título e some no fim da batida', () => {
+  it('a cena carimba o título no instante dele e some no fim da batida', () => {
     const m = mount(THEIRS);
     emit(m, EXODIA_OVER, [EXODIA]);
     expect(scene(m.container)).toHaveAttribute('data-cena', 'EXODIA');
-    // Até a cinemática entrar no mapa das cenas, o Juízo Final é o painel de reserva, que já traz o título (ele carimba animado).
-    advance(SCENE_MOMENTS.EXODIA.titleAt);
-    expect(scene(m.container)).toHaveTextContent('JUÍZO FINAL');
-    advance(RARE_SCENE_MS.EXODIA - SCENE_MOMENTS.EXODIA.titleAt - 1);
+    // O carimbo, não o texto da camada: até a resposta da trava (um tick), o painel acende com o título e guarda o texto enquanto some.
+    const stamp = () => m.container.querySelector('[data-carimbo="EXODIA"]');
+    // A cena monta quando a trava responde (o timer de 0 ms do começo da batida) e conta o relógio dela dali.
+    advance(1);
+    advance(SCENE_MOMENTS.EXODIA.titleAt - 1);
+    expect(stamp()).toBeNull();
+    advance(1);
+    expect(stamp()).toHaveTextContent('JUÍZO FINAL');
+    advance(RARE_SCENE_MS.EXODIA - SCENE_MOMENTS.EXODIA.titleAt - 2);
     expect(scene(m.container)).not.toBeNull();
     advance(1);
     expect(scene(m.container)).toBeNull();
@@ -313,11 +318,12 @@ describe('o retrato de quem perde pela vida (bloco B do playtest, ponto 15; deci
 describe('cenas raras (U3): a figura, o título que carimba e os raios', () => {
   const figure = (container: HTMLElement) => container.querySelector('[data-figura]');
 
-  it('o Juízo Final sem cinemática no mapa das cenas cai no painel de reserva, com o título', () => {
+  it('o Juízo Final desenha a cinemática em tela cheia, no lugar do painel', () => {
     const m = mount(THEIRS);
     emit(m, EXODIA_OVER, [EXODIA]);
-    expect(m.container.querySelector('[data-faixa-cena="EXODIA"]')).toBeNull();
-    expect(m.container.querySelector('[data-painel-cena][data-ativo]')).not.toBeNull();
+    advance(1);
+    expect(m.container.querySelector('[data-juizo-final]')).not.toBeNull();
+    expect(m.container.querySelector('[data-painel-cena][data-ativo]')).toBeNull();
   });
 
   it('o Ataque e a Defesa Absolutos têm desenho próprio (sub-projeto 6, fatia 2): a faixa da cena no lugar do painel', () => {
@@ -446,12 +452,14 @@ describe('a cortina cheia do Juízo Final (spec 2026-12-09 §6.2, §7): a tela t
   const VIDEO_END = SCENE_MOMENTS.EXODIA.videoEnd;
   const panelOn = (container: HTMLElement) => container.querySelector('[data-painel-cena][data-ativo]') !== null;
   const drawnOn = (container: HTMLElement) => container.querySelector('[data-juizo-final-falso]') !== null;
-  // Um desenho de mentira no lugar da cena (o de verdade chega na tarefa 9): o desenho só vale com a cortina cheia.
+  // Um desenho de mentira no lugar da cinemática (o que se prova aqui é a cortina): o desenho só vale com a cortina cheia. No fim,
+  // volta o de verdade, para os testes de baixo.
+  const real = SCENES.EXODIA;
   beforeEach(() => {
     SCENES.EXODIA = () => <div data-juizo-final-falso />;
   });
   afterEach(() => {
-    delete SCENES.EXODIA;
+    if (real) SCENES.EXODIA = real;
   });
 
   it('a cortina cheia sobe com o Juízo Final e passa à de baixo do placar no fim do vídeo', () => {

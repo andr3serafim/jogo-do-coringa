@@ -99,8 +99,19 @@ it('alcança o relógio da cena quando o vídeo começa atrasado', async () => {
   await advance(M.videoAt + 300);
   fireEvent(video, new Event('playing'));
   expect(time).toBeCloseTo(0.3, 2);
-  // Dentro de um quadro, não mexe.
-  time = 0.31;
+  // O salto é um seek: o vídeo para (`waiting`) e volta (`playing`) com o relógio já adiante. Só o primeiro atraso se corrige, senão ele
+  // persegue o relógio a cada volta.
+  await advance(100);
+  fireEvent(video, new Event('playing'));
+  expect(time).toBeCloseTo(0.3, 2);
+});
+
+it('dentro de um quadro, não mexe no vídeo', async () => {
+  const { container } = show();
+  const video = videoOf(container)!;
+  let time = 0.31;
+  Object.defineProperty(video, 'currentTime', { get: () => time, set: (value: number) => (time = value), configurable: true });
+  await advance(M.videoAt + 300);
   fireEvent(video, new Event('playing'));
   expect(time).toBe(0.31);
 });
@@ -127,9 +138,13 @@ it('cai no quadro parado quando play recusa', async () => {
   play.mockImplementation(() => Promise.reject(new DOMException('sem gesto', 'NotAllowedError')));
   const { container } = show();
   expect(videoOf(container)).not.toBeNull();
+  // O quadro parado já está montado, apagado, por baixo do vídeo: a troca é só de classe, e a transição esmaece.
+  const poster = posterOf(container)!;
+  expect(poster.className).toMatch(/opacity-0/);
   await advance(M.videoAt);
   expect(videoOf(container)).toBeNull();
-  expect(posterOf(container)).not.toBeNull();
+  expect(posterOf(container)).toBe(poster);
+  expect(poster.className).toMatch(/opacity-100/);
 });
 
 it('cai no quadro parado quando o vídeo dá erro', async () => {

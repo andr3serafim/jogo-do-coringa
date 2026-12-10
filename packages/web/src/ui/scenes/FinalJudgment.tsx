@@ -29,6 +29,8 @@ export function FinalJudgment({ reduced }: SceneProps): ReactNode {
   const [stamp, setStamp] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const start = useRef(0);
+  /** O primeiro atraso já foi corrigido: o salto é um seek, e o `playing` que volta dele não salta de novo. */
+  const caughtUp = useRef(false);
 
   useEffect(() => {
     start.current = performance.now();
@@ -59,22 +61,23 @@ export function FinalJudgment({ reduced }: SceneProps): ReactNode {
 
   const catchUp = () => {
     const element = video.current;
-    if (element === null) return;
+    if (element === null || caughtUp.current) return;
+    caughtUp.current = true;
     const target = videoTimeAt(performance.now() - start.current);
     if (Math.abs(element.currentTime - target) > 1 / FINAL_JUDGMENT_FPS) element.currentTime = target;
   };
 
   return (
     <div data-juizo-final className="pointer-events-none absolute inset-0">
-      {/* O quadro parado esmaece ao entrar, também quando substitui o vídeo no meio (`starting:`): nunca troca a luz de uma vez. */}
-      {fallback ? (
-        <img
-          data-quadro-juizo
-          alt=""
-          src={media.poster}
-          className={`absolute inset-0 size-full object-cover transition-opacity duration-[220ms] ease-out starting:opacity-0 ${phase === 'video' ? 'opacity-100' : 'opacity-0'}`}
-        />
-      ) : phase !== 'after' ? (
+      {/* O quadro parado fica montado, apagado, por baixo do vídeo: quando o substitui no meio, só a classe troca, e ele esmaece.
+          Acende só na reserva: em `videoEnd` o vídeo sai no último quadro (preto), e o quadro parado aceso por baixo seria um flash. */}
+      <img
+        data-quadro-juizo
+        alt=""
+        src={media.poster}
+        className={`absolute inset-0 size-full object-cover transition-opacity duration-[220ms] ease-out ${fallback && phase === 'video' ? 'opacity-100' : 'opacity-0'}`}
+      />
+      {!fallback && phase !== 'after' ? (
         <video
           ref={(element) => {
             video.current = element;
