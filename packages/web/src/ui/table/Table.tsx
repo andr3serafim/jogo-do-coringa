@@ -9,13 +9,14 @@ import * as m from 'motion/react-m';
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { turnCue } from '../../model/clock.ts';
 import { equipOpponentText, scoreText } from '../../model/copy.ts';
+import { FINAL_JUDGMENT_PREFETCH_GUARD } from '../../model/final-judgment.ts';
 import { completeDraft, draftBoard } from '../../model/equip.ts';
 import { newLineCount, type HistoryLine } from '../../model/history.ts';
 import type { TrainingLevel } from '../../model/local-room.ts';
 import type { SessionSnapshot } from '../../model/session.ts';
 import type { HintZone } from '../../model/tutorial.ts';
 import { useAnim } from '../anim/context.ts';
-import { loadScenes } from '../anim/scenes-loader.ts';
+import { loadScenes, prefetchFinalJudgmentVideo } from '../anim/scenes-loader.ts';
 import { LookZone } from '../cards/LooksProvider.tsx';
 import { Banners } from './Banners.tsx';
 import { CenterBand } from './CenterBand.tsx';
@@ -30,6 +31,7 @@ import { stampInk } from './stamp-ink.ts';
 import { PlayerField } from './PlayerField.tsx';
 import { useClock } from './useClock.ts';
 import { useMediaQuery } from '../useMediaQuery.ts';
+import { useViewportCut } from '../useViewportCut.ts';
 
 /** A dica do tutorial: o painel (a tela o monta) e a zona de que ela fala, que ganha o contorno parado (`null`: sem contorno). */
 export interface TableHint {
@@ -156,6 +158,13 @@ function TableView({
   useEffect(() => {
     void loadScenes();
   }, []);
+  // O vídeo do Juízo Final (spec 2026-12-09 §6.2): baixado quando uma Guarda, de qualquer lado, chega ao limite, no corte da janela;
+  // de novo quando a janela gira (o outro corte). A pré-carga não repete o que já baixou.
+  const cut = useViewportCut();
+  const nearFinalJudgment = Math.max(view.self.guard.length, view.opponent.guard.length) >= FINAL_JUDGMENT_PREFETCH_GUARD;
+  useEffect(() => {
+    if (nearFinalJudgment) prefetchFinalJudgmentVideo(cut, reduced);
+  }, [nearFinalJudgment, cut, reduced]);
   useEffect(() => {
     document.documentElement.classList.add('mesa-ativa');
     return () => document.documentElement.classList.remove('mesa-ativa');

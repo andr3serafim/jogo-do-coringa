@@ -23,6 +23,7 @@ import { DIVERGED_TEXT, myName, opponentName, OTHER_RULES_VERSION_TEXT, replaySt
 import type { PastGame } from '../../model/past-games.ts';
 import { diverges, frameMessage, replaySnapshot, type ReplayTrack } from '../../model/replay-track.ts';
 import { pileFor } from '../../model/pile.ts';
+import { prefetchFinalJudgmentVideo } from '../anim/scenes-loader.ts';
 import type { Prefs } from '../../model/storage.ts';
 import { Stage } from '../anim/Stage.tsx';
 import { LooksProvider } from '../cards/LooksProvider.tsx';
@@ -32,6 +33,7 @@ import { GraveyardDialog } from '../table/GraveyardDialog.tsx';
 import { Table } from '../table/Table.tsx';
 import { ReplayControls } from './ReplayControls.tsx';
 import { ReplayEquip } from './ReplayEquip.tsx';
+import { useViewportCut } from '../useViewportCut.ts';
 
 /** Quanto "Tocar" espera entre um passo e o seguinte (além de o palco assentar). */
 const PLAY_STEP_MS = 700;
@@ -146,6 +148,13 @@ function Playback({ game, track, prefs }: ReplayViewerProps) {
     [track, nav.message, nav.frame, room, prefs],
   );
   const reducedMotion = useReducedMotion(prefs.reduceMotion);
+
+  // A partida acabou no Juízo Final: o vídeo é baixado ao abrir, para a cena não cair no quadro parado (spec 2026-12-09 §6.2).
+  const cut = useViewportCut();
+  const endedInFinalJudgment = game.outcome.result?.kind === 'WIN' && game.outcome.result.reason === 'EXODIA';
+  useEffect(() => {
+    if (endedInFinalJudgment) prefetchFinalJudgmentVideo(cut, reducedMotion);
+  }, [endedInFinalJudgment, cut, reducedMotion]);
 
   const notices = useMemo(() => {
     const out: string[] = [];

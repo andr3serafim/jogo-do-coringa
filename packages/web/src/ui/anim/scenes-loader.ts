@@ -4,6 +4,7 @@
 import type { PlayerId } from '@coringa/engine';
 import type { Names } from '@coringa/sim/text';
 import { useSyncExternalStore, type ComponentType } from 'react';
+import type { Cut } from '../../model/final-judgment.ts';
 import type { FieldTarget, FinalBlowInfo, RisingInfo } from '../../model/effects.ts';
 import type { Beat, SceneKind } from '../../model/timeline.ts';
 import type { SceneBox } from './scene-box.ts';
@@ -39,6 +40,8 @@ export interface MomentDrawings {
 }
 let drawings: MomentDrawings | null = null;
 let pending: Promise<SceneModule> | null = null;
+/** A pré-carga do vídeo do Juízo Final, que chega no mesmo chunk. */
+let prefetchVideo: ((cut: Cut, reduced: boolean) => Promise<void>) | null = null;
 const listeners = new Set<() => void>();
 
 /** Carrega o módulo das cenas uma vez só. Uma falha (a rede caiu) deixa tentar de novo na próxima chamada. */
@@ -47,6 +50,7 @@ export function loadScenes(): Promise<SceneModule> {
     (module) => {
       loaded = module.SCENES;
       drawings = { BuffStolen: module.SuperStealMoment, MausoleumActivated: module.MausoleumMoment, CollectedSpecialFlight: module.CollectedSpecialFlight };
+      prefetchVideo = module.prefetchFinalJudgment;
       for (const listener of listeners) listener();
       return module.SCENES;
     },
@@ -56,6 +60,14 @@ export function loadScenes(): Promise<SceneModule> {
     },
   );
   return pending;
+}
+
+/**
+ * Pede o vídeo do Juízo Final de um corte (com movimento reduzido, só o quadro parado), pelo chunk das cenas: a mesa chama quando
+ * uma Guarda chega ao limite, e o replay quando a partida acabou no Juízo Final (spec 2026-12-09 §6.2). Sem o chunk, nada.
+ */
+export function prefetchFinalJudgmentVideo(cut: Cut, reduced: boolean): void {
+  void loadScenes().then(() => prefetchVideo?.(cut, reduced));
 }
 
 const subscribe = (listener: () => void) => {
@@ -78,5 +90,6 @@ export const useMomentDrawings = (): MomentDrawings | null => useSyncExternalSto
 export function forgetScenes(): void {
   loaded = null;
   drawings = null;
+  prefetchVideo = null;
   pending = null;
 }
