@@ -109,13 +109,13 @@ describe('a chave "Música"', () => {
     expect(loadPrefs(m.store).music).toBe(false);
   });
 
-  it('no menu da partida, a barra do volume: vem em 60%; mover chama setMusicVolume e grava musicVolume', async () => {
+  it('no menu da partida, a barra do volume: vem em 50%; mover chama setMusicVolume e grava musicVolume', async () => {
     const m = mountTable(THEIRS);
-    expect(m.sound.volumes.at(-1)).toBe(0.6);
+    expect(m.sound.volumes.at(-1)).toBe(0.5);
     await m.user.click(screen.getAllByRole('button', { name: 'Menu da partida' })[0]!);
     const bar = within(screen.getByRole('dialog', { name: 'Menu da partida' })).getByRole('slider', { name: 'Volume da música' });
-    expect(bar).toHaveValue('60');
-    expect(bar).toHaveAttribute('aria-valuetext', '60%');
+    expect(bar).toHaveValue('50');
+    expect(bar).toHaveAttribute('aria-valuetext', '50%');
     fireEvent.change(bar, { target: { value: '25' } });
     expect(m.sound.volumes.at(-1)).toBe(0.25);
     expect(loadPrefs(m.store).musicVolume).toBe(0.25);

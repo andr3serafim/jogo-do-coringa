@@ -115,7 +115,7 @@ function mount(options: MountOptions = {}) {
   const session = new Session(
     connection,
     { now: () => 0, setTimer: () => 0, clearTimer: () => undefined },
-    { autoPass: true, reduceMotion: false, sound: true, music: true, musicVolume: 0.6, ...options.prefs },
+    { autoPass: true, reduceMotion: false, sound: true, music: true, musicVolume: 0.5, ...options.prefs },
   );
   const user = userEvent.setup();
   const onNewRoom = vi.fn();
@@ -597,7 +597,7 @@ describe('na sala (RoomGate): Nova sala, link e versão', () => {
     await user.click(within(endDialog('Você venceu')).getByRole('button', { name: 'Ver a mesa' }));
     await user.click(menuButton());
     await user.click(within(menuDialog()).getByRole('switch', { name: 'Reduzir animações' }));
-    expect(JSON.parse(window.localStorage.getItem('coringa:prefs')!)).toEqual({ autoPass: true, reduceMotion: true, sound: true, music: true, musicVolume: 0.6 });
+    expect(JSON.parse(window.localStorage.getItem('coringa:prefs')!)).toEqual({ autoPass: true, reduceMotion: true, sound: true, music: true, musicVolume: 0.5 });
   });
 });
 
@@ -754,7 +754,7 @@ describe('menu da partida', () => {
       expect(reduce()).not.toBeChecked();
       await m.user.click(reduce());
       expect(reduce()).toBeChecked();
-      expect(loadPrefs(m.store)).toEqual({ autoPass: true, reduceMotion: true, sound: true, music: true, musicVolume: 0.6 });
+      expect(loadPrefs(m.store)).toEqual({ autoPass: true, reduceMotion: true, sound: true, music: true, musicVolume: 0.5 });
       expect(m.session.snapshot().prefs.reduceMotion).toBe(true);
     });
 

@@ -35,13 +35,13 @@ export function shownLife(hp: number, life: LifeBeat): number {
 }
 
 /** O volume da música que a pessoa escolhe no menu (0 a 1). O padrão é o "bem baixinho" que o autor pediu ao ouvir: só de fundo. */
-export const DEFAULT_MUSIC_VOLUME = 0.6;
+export const DEFAULT_MUSIC_VOLUME = 0.5;
 /** O ganho da saída da música no volume máximo: o da primeira versão, que o autor achou alto demais como padrão. */
 export const MUSIC_MAX_GAIN = 0.3;
 
 /**
  * O ganho da saída da música para o volume escolhido: quadrático, porque o ouvido percebe o volume em escala de razão, e uma barra linear
- * deixaria quase toda a mudança no começo. O padrão (0,6) dá 0,108; fora de 0 a 1, o valor é preso nas pontas.
+ * deixaria quase toda a mudança no começo. O padrão (0,5) dá 0,075; fora de 0 a 1, o valor é preso nas pontas.
  */
 export function musicGain(volume: number): number {
   const v = Math.min(1, Math.max(0, Number.isFinite(volume) ? volume : DEFAULT_MUSIC_VOLUME));

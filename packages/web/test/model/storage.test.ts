@@ -254,24 +254,24 @@ describe('assento', () => {
 
 describe('preferências', () => {
   it('padrão: passe automático ligado, movimento normal, som ligado', () => {
-    expect(DEFAULT_PREFS).toEqual({ autoPass: true, reduceMotion: false, sound: true, music: true, musicVolume: 0.6 });
+    expect(DEFAULT_PREFS).toEqual({ autoPass: true, reduceMotion: false, sound: true, music: true, musicVolume: 0.5 });
     expect(loadPrefs(fresh())).toEqual(DEFAULT_PREFS);
   });
 
   it('ida e volta', () => {
     const raw = memoryStorage();
     const { store } = safeStore(raw);
-    savePrefs(store, { autoPass: false, reduceMotion: true, sound: false, music: false, musicVolume: 0.6 });
+    savePrefs(store, { autoPass: false, reduceMotion: true, sound: false, music: false, musicVolume: 0.5 });
     expect(raw.getItem('coringa:prefs')).not.toBeNull();
-    expect(loadPrefs(store)).toEqual({ autoPass: false, reduceMotion: true, sound: false, music: false, musicVolume: 0.6 });
+    expect(loadPrefs(store)).toEqual({ autoPass: false, reduceMotion: true, sound: false, music: false, musicVolume: 0.5 });
   });
 
   it('campo faltando completa com o padrão', () => {
     const store = fresh();
     store.set('coringa:prefs', JSON.stringify({ reduceMotion: true }));
-    expect(loadPrefs(store)).toEqual({ autoPass: true, reduceMotion: true, sound: true, music: true, musicVolume: 0.6 });
+    expect(loadPrefs(store)).toEqual({ autoPass: true, reduceMotion: true, sound: true, music: true, musicVolume: 0.5 });
     store.set('coringa:prefs', JSON.stringify({ autoPass: false }));
-    expect(loadPrefs(store)).toEqual({ autoPass: false, reduceMotion: false, sound: true, music: true, musicVolume: 0.6 });
+    expect(loadPrefs(store)).toEqual({ autoPass: false, reduceMotion: false, sound: true, music: true, musicVolume: 0.5 });
   });
 
   it('o som: sem a chave vem ligado; com sound: false, desligado; valor que não é booleano volta a ligado', () => {
@@ -280,7 +280,7 @@ describe('preferências', () => {
     store.set('coringa:prefs', JSON.stringify({ autoPass: false, reduceMotion: true }));
     expect(loadPrefs(store).sound).toBe(true);
     store.set('coringa:prefs', JSON.stringify({ sound: false }));
-    expect(loadPrefs(store)).toEqual({ autoPass: true, reduceMotion: false, sound: false, music: true, musicVolume: 0.6 });
+    expect(loadPrefs(store)).toEqual({ autoPass: true, reduceMotion: false, sound: false, music: true, musicVolume: 0.5 });
     for (const sound of ['não', 0, 1, null, [], {}]) {
       store.set('coringa:prefs', JSON.stringify({ sound }));
       expect(loadPrefs(store).sound).toBe(true);
@@ -292,24 +292,24 @@ describe('preferências', () => {
     expect(loadPrefs(store).music).toBe(true);
     store.set('coringa:prefs', JSON.stringify({ sound: true }));
     expect(loadPrefs(store).music).toBe(true);
-    store.set('coringa:prefs', JSON.stringify({ music: false, musicVolume: 0.6 }));
-    expect(loadPrefs(store)).toEqual({ ...DEFAULT_PREFS, music: false, musicVolume: 0.6 });
+    store.set('coringa:prefs', JSON.stringify({ music: false, musicVolume: 0.5 }));
+    expect(loadPrefs(store)).toEqual({ ...DEFAULT_PREFS, music: false, musicVolume: 0.5 });
     for (const music of ['não', 0, null]) {
       store.set('coringa:prefs', JSON.stringify({ music }));
       expect(loadPrefs(store).music).toBe(true);
     }
   });
 
-  it('o volume da música: sem a chave, 0,6; um número de 0 a 1 vale; fora disso, ou outro tipo, volta a 0,6', () => {
+  it('o volume da música: sem a chave, 0,5; um número de 0 a 1 vale; fora disso, ou outro tipo, volta a 0,5', () => {
     const store = fresh();
-    expect(loadPrefs(store).musicVolume).toBe(0.6);
+    expect(loadPrefs(store).musicVolume).toBe(0.5);
     for (const musicVolume of [0, 0.35, 1]) {
       store.set('coringa:prefs', JSON.stringify({ musicVolume }));
       expect(loadPrefs(store).musicVolume).toBe(musicVolume);
     }
     for (const musicVolume of [-0.1, 1.5, '0.5', null, true]) {
       store.set('coringa:prefs', JSON.stringify({ musicVolume }));
-      expect(loadPrefs(store).musicVolume).toBe(0.6);
+      expect(loadPrefs(store).musicVolume).toBe(0.5);
     }
   });
 
@@ -340,7 +340,7 @@ describe('preferências', () => {
     savePrefs(store, { ...loadPrefs(store), menuTheme: 'green' });
     savePrefs(store, { ...loadPrefs(store), reduceMotion: true });
     savePrefs(store, { ...loadPrefs(store), sound: false });
-    expect(loadPrefs(store)).toEqual({ autoPass: true, reduceMotion: true, sound: false, music: true, musicVolume: 0.6, menuTheme: 'green' });
+    expect(loadPrefs(store)).toEqual({ autoPass: true, reduceMotion: true, sound: false, music: true, musicVolume: 0.5, menuTheme: 'green' });
   });
 
   it.each(['{quebrado', 'null', '"x"', '[]', '7'])('JSON %s dá os padrões', (raw) => {
@@ -359,9 +359,9 @@ describe('preferências', () => {
 describe('preferências: a aparência (decks e raças, fatia 1)', () => {
   it('sem look guardado, o campo fica ausente e o resto é o de hoje', () => {
     const store = fresh();
-    store.set('coringa:prefs', JSON.stringify({ autoPass: false, reduceMotion: true, sound: false, music: false, musicVolume: 0.6 }));
+    store.set('coringa:prefs', JSON.stringify({ autoPass: false, reduceMotion: true, sound: false, music: false, musicVolume: 0.5 }));
     const prefs = loadPrefs(store);
-    expect(prefs).toStrictEqual({ autoPass: false, reduceMotion: true, sound: false, music: false, musicVolume: 0.6 });
+    expect(prefs).toStrictEqual({ autoPass: false, reduceMotion: true, sound: false, music: false, musicVolume: 0.5 });
     expect('look' in prefs).toBe(false);
     expect('look' in loadPrefs(fresh())).toBe(false);
   });

@@ -56,7 +56,7 @@ describe('opções: a aparência', () => {
 describe('opções: as preferências', () => {
   it('as três chaves, com o estado guardado', () => {
     const store = memoryStore();
-    savePrefs(store, { ...DEFAULT_PREFS, autoPass: false, reduceMotion: true, music: false, musicVolume: 0.6 });
+    savePrefs(store, { ...DEFAULT_PREFS, autoPass: false, reduceMotion: true, music: false, musicVolume: 0.5 });
     setup(store);
     const panel = screen.getByRole('region', { name: 'Preferências' });
     expect(within(panel).getAllByRole('switch').map((s) => s.getAttribute('aria-labelledby') && (s as HTMLInputElement).checked)).toEqual([
@@ -75,7 +75,7 @@ describe('opções: as preferências', () => {
     savePrefs(store, { ...DEFAULT_PREFS, autoPass: false, menuTheme: 'green' });
     const { user } = setup(store);
     await user.click(screen.getByRole('switch', { name: 'Reduzir animações' }));
-    expect(loadPrefs(store)).toEqual({ autoPass: false, reduceMotion: true, sound: true, music: true, musicVolume: 0.6, menuTheme: 'green' });
+    expect(loadPrefs(store)).toEqual({ autoPass: false, reduceMotion: true, sound: true, music: true, musicVolume: 0.5, menuTheme: 'green' });
     expect(screen.getByRole('switch', { name: 'Reduzir animações' })).toBeChecked();
   });
 

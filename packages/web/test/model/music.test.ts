@@ -48,8 +48,8 @@ describe('a vida mostrada é a da batida em curso', () => {
 
 describe('o volume da música', () => {
   it('o padrão é bem baixo, só de fundo: o ganho fica abaixo de 0,15', () => {
-    expect(DEFAULT_MUSIC_VOLUME).toBe(0.6);
-    expect(musicGain(DEFAULT_MUSIC_VOLUME)).toBeCloseTo(0.108);
+    expect(DEFAULT_MUSIC_VOLUME).toBe(0.5);
+    expect(musicGain(DEFAULT_MUSIC_VOLUME)).toBeCloseTo(0.075);
     expect(musicGain(DEFAULT_MUSIC_VOLUME)).toBeLessThan(0.15);
   });
 

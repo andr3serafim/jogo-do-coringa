@@ -770,7 +770,7 @@ describe('Session: preferências no snapshot', () => {
   it('o snapshot traz as preferências da sessão (a mesa lê "reduzir animações" dali)', () => {
     const connection = new FakeConnection();
     const session = new Session(connection, fakeDeps().deps, { ...DEFAULT_PREFS, reduceMotion: true });
-    expect(session.snapshot().prefs).toEqual({ autoPass: true, reduceMotion: true, sound: true, music: true, musicVolume: 0.6 });
+    expect(session.snapshot().prefs).toEqual({ autoPass: true, reduceMotion: true, sound: true, music: true, musicVolume: 0.5 });
   });
 
   it('sem preferências, valem as padrão', () => {
@@ -783,8 +783,8 @@ describe('Session: preferências no snapshot', () => {
     session.subscribe(() => {
       calls += 1;
     });
-    session.setPrefs({ autoPass: false, reduceMotion: true, sound: false, music: true, musicVolume: 0.6 });
-    expect(session.snapshot().prefs).toEqual({ autoPass: false, reduceMotion: true, sound: false, music: true, musicVolume: 0.6 });
+    session.setPrefs({ autoPass: false, reduceMotion: true, sound: false, music: true, musicVolume: 0.5 });
+    expect(session.snapshot().prefs).toEqual({ autoPass: false, reduceMotion: true, sound: false, music: true, musicVolume: 0.5 });
     expect(calls).toBeGreaterThan(0);
   });
 
