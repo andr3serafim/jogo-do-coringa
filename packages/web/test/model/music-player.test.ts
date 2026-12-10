@@ -1,7 +1,7 @@
 // O tocador da música de fundo (spec 2026-12-10-musica-de-fundo §4.2), com um contexto de áudio falso: o que importa é qual faixa começa,
 // em loop, qual é apagada, e que nenhuma falha (rede, decodificação) escapa.
 import { describe, expect, it } from 'vitest';
-import { createMusic } from '../../src/sound/music.ts';
+import { createMusic, MUSIC_GAIN } from '../../src/sound/music.ts';
 
 class FakeParam {
   value = 1;
@@ -72,6 +72,14 @@ const flush = async () => {
 const playing = (sources: FakeSource[]) => sources.filter((s) => s.started && s.stoppedAt === null).map((s) => s.buffer?.name);
 
 describe('o tocador da música de fundo', () => {
+  it('a música sai bem baixa, só de fundo: a saída fica no volume fixo, que não passa de 0,15 (o autor pediu "bem baixinho")', () => {
+    const { ctx, gains } = fakeContext();
+    createMusic(ctx, URLS, fetchFile);
+    expect(MUSIC_GAIN).toBeLessThanOrEqual(0.15);
+    expect(gains[0]!.gain.value).toBe(MUSIC_GAIN);
+  });
+
+
   it('a calma baixa, decodifica e começa em loop', async () => {
     const { ctx, sources } = fakeContext();
     const music = createMusic(ctx, URLS, fetchFile);

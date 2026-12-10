@@ -60,7 +60,7 @@ linha no `LICENSES.md`. Entram por `import.meta.glob('./music/*.m4a', { query: '
 
 - **`model/music.ts` (puro):** `Mood = 'calma' | 'tensa'`; `nextMood(prev, lives, max)` com o limite de 10% e a histerese de 15%; e a
   vida mostrada a partir da `LifeCount` do palco (`shownLifeTarget`).
-- **`sound/music.ts` (chunk tardio):** o tocador no mesmo `AudioContext` dos efeitos, com saída própria (volume fixo, fora do limitador
+- **`sound/music.ts` (chunk tardio):** o tocador no mesmo `AudioContext` dos efeitos, com saída própria (volume fixo e bem baixo, 0,12: só de fundo, sem cobrir os efeitos; fora do limitador
   dos efeitos). Carrega a faixa pedida; a outra vem logo depois, em segundo plano. Loop por `AudioBufferSourceNode.loop`; transição
   cruzada de 2 s; `duck()` abaixa ~70% por alguns segundos; `stop()` apaga em 1,5 s.
 - **`SoundController`:** ganha `music(mood | null)` e `setMusicEnabled(on)`. Guarda o desejo e só carrega o tocador quando há contexto

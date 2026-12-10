@@ -8,8 +8,11 @@
 import type { Mood } from '../model/music.ts';
 import type { Music } from './controller.ts';
 
-/** Volume da música, antes do destino: abaixo dos efeitos (que saem a 0,8 pelo limitador). */
-export const MUSIC_GAIN = 0.3;
+/**
+ * Volume da música, antes do destino: bem baixo, só de fundo, para não desconcentrar nem cobrir os efeitos (que saem a 0,8 pelo limitador).
+ * Com as faixas em −18 LUFS, fica perto de −36 LUFS: o autor pediu "bem baixinho" ao ouvir a primeira versão, que saía a 0,3.
+ */
+export const MUSIC_GAIN = 0.12;
 /** A troca de clima: a faixa velha desce e a nova sobe em tanto tempo, em s. */
 const CROSSFADE = 2;
 /** A primeira faixa sobe do silêncio, e a última apaga, neste tempo, em s. */
