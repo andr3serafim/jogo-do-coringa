@@ -48,6 +48,16 @@ describe('InspectCard', () => {
     expect(turn.style.transform).toContain('perspective');
   });
 
+  it('o dedo que gira a carta não vira rolagem (sem pointercancel no meio do giro)', () => {
+    render(<InspectCard target={target(seven)} onClose={() => undefined} />);
+    expect(document.querySelector('[data-inspecao-giro]')).toHaveClass('touch-none');
+  });
+
+  it('o X e o fundo são da inspeção: o toque neles não é engolido pelo palco que pula as batidas (data-sem-pulo)', () => {
+    render(<InspectCard target={target(seven)} onClose={() => undefined} />);
+    expect(screen.getByRole('dialog').closest('[data-sem-pulo]')).not.toBeNull();
+  });
+
   it('com movimento reduzido: sem giro e sem reflexo', () => {
     render(
       <AnimContext value={{ ...IDLE_ANIM, reduced: true }}>

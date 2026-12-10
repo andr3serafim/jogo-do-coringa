@@ -30,16 +30,20 @@ function spot(event: PointerEvent<HTMLElement>): { x: number; y: number } {
 export function InspectCard({ target, onClose }: { target: Inspectable | null; onClose: () => void }) {
   const titleId = useId();
   return (
-    <Modal
-      open={target !== null}
-      onClose={onClose}
-      labelledBy={titleId}
-      framed={false}
-      closeOnBackdrop
-      className="overflow-visible bg-transparent p-6"
-    >
-      {target ? <Big target={target} titleId={titleId} onClose={onClose} /> : null}
-    </Modal>
+    // `data-sem-pulo`: o X e o fundo são da inspeção e não mandam jogada; o toque neles não pode ser engolido pelo palco que pula as
+    // batidas (inspecionar uma carta do bot no meio da jogada dele é natural).
+    <div data-sem-pulo="" className="contents">
+      <Modal
+        open={target !== null}
+        onClose={onClose}
+        labelledBy={titleId}
+        framed={false}
+        closeOnBackdrop
+        className="overflow-visible bg-transparent p-6"
+      >
+        {target ? <Big target={target} titleId={titleId} onClose={onClose} /> : null}
+      </Modal>
+    </div>
   );
 }
 
@@ -85,7 +89,7 @@ function Big({ target, titleId, onClose }: { target: Inspectable; titleId: strin
         <div
           ref={turn}
           data-inspecao-giro=""
-          className="grid size-full place-items-center"
+          className="grid size-full touch-none place-items-center"
           onPointerMove={onPointerMove}
           onPointerLeave={onPointerLeave}
         >

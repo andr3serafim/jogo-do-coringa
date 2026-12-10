@@ -94,6 +94,17 @@ describe('useCardInspect: segurar para inspecionar', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
+  it('segurar bem mais que 600 ms: o clique do soltar, tarde, também não chega à carta (a folga conta do pointerup)', () => {
+    const onClick = vi.fn();
+    render(<Harness onClick={onClick} />);
+    down();
+    wait(600);
+    wait(1000);
+    up();
+    fireEvent.click(el('Carta 1'), CLICK);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
   it('depois de abrir, o próximo toque (no X, no fundo, noutro botão) chega: o engolidor desarma no pointerdown', () => {
     const onClick = vi.fn();
     render(<Harness onClick={onClick} />);

@@ -3,7 +3,8 @@
 // - O `pointerdown` do ponteiro primário (botão 0) sobre uma carta que `canInspect` aceita começa a espera. Lido em captura na janela, sem
 //   segurar nem impedir nada: o toque segue até o botão como sempre, e o arrasto (`useCardDrag`) lê o mesmo `pointerdown` em paralelo.
 // - Aos `INSPECT_SHOW_MS` o gancho devolve o `HoldState` (a barra aparece); aos `INSPECT_OPEN_MS` chama `onOpen(id)`, pede ao arrasto que
-//   cancele (`CANCEL_DRAG_EVENT`: a carta aberta não pode ter um arrasto começando por baixo) e engole o clique que o soltar manda depois.
+//   cancele (`CANCEL_DRAG_EVENT`: a carta aberta não pode ter um arrasto começando por baixo) e, quando o dedo sobe, engole o clique que
+//   o soltar manda depois.
 //   O engolidor desarma no próximo `pointerdown` ou tecla, ou depois da folga: o toque no X ou no fundo da carta aberta chega.
 // - Cancelam a espera, sem abrir: soltar, `pointercancel`, andar `DRAG_THRESHOLD_PX` (é arrasto), a janela perder o foco, `Esc`, `enabled`
 //   virando falso, e a carta sair do DOM ou da `view` (`canInspect` falso na hora de abrir).
@@ -95,13 +96,34 @@ export function useCardInspect(options: CardInspectOptions): HoldState | null {
       if (event.key === 'Escape') stopWait();
     };
 
+    /**
+     * Depois de abrir, o dedo ainda está na carta: o engolidor arma quando ele sobe (a folga conta do `pointerup`, por mais que se tenha
+     * segurado). O `pointercancel` não arma nada: o navegador não manda clique depois dele.
+     */
+    let stopAwaitUp: (() => void) | null = null;
+    const awaitUp = (pointerId: number) => {
+      stopAwaitUp?.();
+      const onUp = (event: PointerEvent) => {
+        if (event.pointerId !== pointerId) return;
+        stopAwaitUp?.();
+        if (event.type === 'pointerup') swallowClick();
+      };
+      window.addEventListener('pointerup', onUp, true);
+      window.addEventListener('pointercancel', onUp, true);
+      stopAwaitUp = () => {
+        window.removeEventListener('pointerup', onUp, true);
+        window.removeEventListener('pointercancel', onUp, true);
+        stopAwaitUp = null;
+      };
+    };
+
     const open = () => {
       const current = wait;
       if (current === null) return;
       stopWait();
       if (!current.card.isConnected || !latest.current.canInspect(current.id)) return;
       window.dispatchEvent(new Event(CANCEL_DRAG_EVENT));
-      swallowClick();
+      awaitUp(current.pointerId);
       latest.current.onOpen(current.id);
     };
 
@@ -132,6 +154,7 @@ export function useCardInspect(options: CardInspectOptions): HoldState | null {
     return () => {
       stopWait();
       stopSwallow?.();
+      stopAwaitUp?.();
       window.removeEventListener('pointerdown', onDown, true);
       window.removeEventListener('contextmenu', onContextMenu, true);
     };
