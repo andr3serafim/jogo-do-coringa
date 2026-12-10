@@ -24,6 +24,9 @@ grande num `Modal` (`InspectCard`) e a ligação no `Table`.
 - JS inicial ≤ 205 KB gzip (o smoke decide).
 - Nunca `--no-verify`. Cada tarefa é um commit com a mensagem em pt-BR e `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - Rodar testes a partir de `packages/web`: `pnpm exec vitest run <arquivo>`.
+- Eventos de ponteiro nos testes: use o `POINTER = { pointerId: 1, button: 0, isPrimary: true }` e o jeito de disparar de
+  `test/ui/card-drag.test.tsx` (sem eles o jsdom manda evento sem `isPrimary`/`button`, e a guarda do gancho ignora tudo em silêncio).
+- `STEAL_TEXT` só alimenta o rótulo das jogadas (`model/plays.ts`): botão, `title` e "como A: …"; a troca não vaza para histórico nem regras.
 
 ## Review Focus
 
@@ -107,7 +110,8 @@ grande num `Modal` (`InspectCard`) e a ligação no `Table`.
     `placar().getByRole('meter', { name: 'Vida de Duda' })` existe.
   - `mount(DRAFT, { props: { training: 'facil', tutorial: true } })` → heading `'Duda'`.
   - `mount(DRAFT)` (online) → heading `'Duda'`.
-- [ ] **Step 2: Rodar e ver falhar:** `pnpm exec vitest run test/ui/table.test.tsx -t placar` → FAIL no primeiro.
+- [ ] **Step 2: Rodar e ver falhar:** `pnpm exec vitest run test/ui/table.test.tsx -t "nível do bot"` (os testes novos levam "nível do bot" no
+  nome; confira que o filtro achou testes) → FAIL no primeiro.
 - [ ] **Step 3: Implementar.** No `Table`, `opponentTitle={training !== undefined && !tutorial ? botTitle(names.opponent, training) : undefined}`;
   no `FightHud`, o `Side` do oponente recebe `title` e o `<h2>` mostra `title ?? name`. Online, tutorial e replay (sem `training`) não mudam.
 - [ ] **Step 4: Rodar:** `pnpm exec vitest run test/ui/table.test.tsx test/ui/training.test.tsx test/ui/tutorial.test.tsx` → PASS.
@@ -189,7 +193,8 @@ grande num `Modal` (`InspectCard`) e a ligação no `Table`.
   - `pointerCancel`, `Escape` e `blur` cancelam;
   - `canInspect` falso: nada acontece;
   - ao abrir, um ouvinte de `CANCEL_DRAG_EVENT` na janela é chamado uma vez;
-  - `contextmenu` numa carta tem `defaultPrevented`.
+  - `contextmenu` numa carta tem `defaultPrevented`, e um `contextmenu` no meio da espera (aos 450 ms) não cancela: aos 600 ms abre (o
+    Android dispara o menu do toque longo antes dos 600 ms).
   Em `card-drag.test.tsx`: com o gesto pendente (antes do limiar), `window.dispatchEvent(new Event(CANCEL_DRAG_EVENT))` e depois um
   movimento de 20 px não começam arrasto nem chamam `onTap`/`onDrop`.
 - [ ] **Step 2: Rodar e ver falhar:** `pnpm exec vitest run test/ui/card-inspect.test.tsx test/ui/card-drag.test.tsx` → FAIL.
@@ -245,7 +250,8 @@ grande num `Modal` (`InspectCard`) e a ligação no `Table`.
     `FakeConnection`, a carta não fica `aria-pressed`/selecionada);
   - toque curto na mesma carta segue selecionando como hoje;
   - com o diálogo do cemitério aberto, segurar uma carta dele abre a inspeção (dois `dialog` abertos, o da inspeção com o nome da carta);
-  - uma numérica do oponente abre (dono oponente).
+  - uma numérica do oponente abre (dono oponente);
+  - uma carta da mão com cadeado (controles travados) também abre.
 - [ ] **Step 2: Rodar e ver falhar:** `pnpm exec vitest run test/ui/table.test.tsx -t inspeção` → FAIL.
 - [ ] **Step 3: Implementar** a ligação e o CSS.
 - [ ] **Step 4: Rodar:** `pnpm exec vitest run test/ui` → PASS; e `pnpm check` (na raiz do repositório) → PASS, smoke incluído (orçamento de
@@ -255,5 +261,12 @@ grande num `Modal` (`InspectCard`) e a ligação no `Table`.
   - "BOT (DIFÍCIL)" no placar do celular;
   - segurar carta da mão, do campo dos dois, dos Bônus e do cemitério: barra aos 150 ms, abre aos 600 ms, sem menu do sistema; giro e
     reflexo; fechar no X, fora e `Esc`; arrastar uma carta da mão continua funcionando.
-  Ajuste o que a conferência pedir (escala da espada, tamanho do rótulo) e rode os testes da tarefa de novo.
+  - durante uma trava curta (envio ou batida), segurar uma carta da mão ainda abre (o `disabled` nativo pode não receber ponteiro no
+    navegador, ao contrário do jsdom).
+  Ajuste o que a conferência pedir (escala da espada, tamanho do rótulo) e rode os testes da tarefa de novo. O painel no preset de
+  celular manda eventos de mouse: o toque longo de um aparelho de verdade (menu do Android, balão do iOS) **não** fica verificado aqui;
+  o relatório final diz isso e pede ao autor para testar no celular.
+- [ ] **Step 5b: E2E.** `grep -rn "pickUp\|mouse.down\|touchscreen\|Roubar para" e2e`: todo teste que aperta e espera ≥ 600 ms antes de
+  mover (ou procura "Roubar para") é ajustado. Depois `pnpm e2e` uma vez inteira (nunca `--repeat-each`) → PASS. O merge depende do job
+  `e2e` da CI.
 - [ ] **Step 6: Commit** `feat(web): segurar qualquer carta aberta da mesa a inspeciona`.
