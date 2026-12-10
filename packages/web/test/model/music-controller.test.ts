@@ -1,0 +1,149 @@
+// O controlador e a música de fundo (spec 2026-12-10-musica-de-fundo §4.2): ele guarda o clima pedido e só carrega o tocador com um
+// contexto tocando, o som e a música ligados e um clima pedido. O tocador aqui é um falso que anota o que lhe pediram.
+import { describe, expect, it } from 'vitest';
+import type { Mood } from '../../src/model/music.ts';
+import { SoundController, type AudioContextLike, type Music, type Synth } from '../../src/sound/controller.ts';
+
+class FakeContext implements AudioContextLike {
+  state: AudioContextLike['state'] = 'running';
+  resume(): Promise<void> {
+    this.state = 'running';
+    return Promise.resolve();
+  }
+  suspend(): Promise<void> {
+    this.state = 'suspended';
+    return Promise.resolve();
+  }
+}
+
+function rig(options: { enabled?: boolean; music?: boolean; failMusic?: boolean; startSuspended?: boolean } = {}) {
+  const moods: (Mood | null)[] = [];
+  const ducks: number[] = [];
+  let musicLoads = 0;
+  const target = new EventTarget();
+  const player: Music = {
+    setMood: (mood) => void moods.push(mood),
+    duck: () => void ducks.push(moods.length),
+  };
+  const synth: Synth = { play() {} };
+  const controller = new SoundController(
+    {
+      createContext() {
+        const ctx = new FakeContext();
+        if (options.startSuspended) ctx.state = 'suspended';
+        return ctx;
+      },
+      loadSynth: () => Promise.resolve(synth),
+      loadMusic() {
+        musicLoads += 1;
+        return options.failMusic ? Promise.reject(new Error('sem rede')) : Promise.resolve(player);
+      },
+    },
+    options.enabled ?? true,
+    options.music ?? true,
+  );
+  controller.attach(target);
+  return {
+    controller,
+    moods,
+    ducks,
+    get musicLoads() {
+      return musicLoads;
+    },
+    gesture: async () => {
+      target.dispatchEvent(new Event('click'));
+      await flush();
+    },
+  };
+}
+
+const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+describe('SoundController: a música de fundo', () => {
+  it('antes de um gesto não carrega nada; o primeiro gesto carrega o tocador e toca o clima já pedido', async () => {
+    const r = rig();
+    r.controller.music('calma');
+    await flush();
+    expect(r.musicLoads).toBe(0);
+    await r.gesture();
+    expect(r.musicLoads).toBe(1);
+    expect(r.moods).toEqual(['calma']);
+  });
+
+  it('um contexto que nasce suspenso toca a música assim que a retomada do gesto resolve', async () => {
+    const r = rig({ startSuspended: true });
+    r.controller.music('calma');
+    await r.gesture();
+    expect(r.moods).toEqual(['calma']);
+  });
+
+  it('sem clima pedido, o gesto não carrega o tocador', async () => {
+    const r = rig();
+    await r.gesture();
+    r.controller.music(null);
+    await flush();
+    expect(r.musicLoads).toBe(0);
+  });
+
+  it('as trocas de clima chegam ao tocador, que carrega uma vez só', async () => {
+    const r = rig();
+    await r.gesture();
+    r.controller.music('calma');
+    await flush();
+    r.controller.music('tensa');
+    r.controller.music(null);
+    expect(r.musicLoads).toBe(1);
+    expect(r.moods).toEqual(['calma', 'tensa', null]);
+  });
+
+  it('a chave "Música" desligada apaga a música; religada, volta o clima pedido', async () => {
+    const r = rig();
+    await r.gesture();
+    r.controller.music('tensa');
+    await flush();
+    r.controller.setMusicEnabled(false);
+    r.controller.setMusicEnabled(true);
+    expect(r.moods).toEqual(['tensa', null, 'tensa']);
+  });
+
+  it('com a música desligada desde o começo, nada carrega', async () => {
+    const r = rig({ music: false });
+    r.controller.music('calma');
+    await r.gesture();
+    expect(r.musicLoads).toBe(0);
+  });
+
+  it('a chave "Som" é a geral: desligada, a música apaga; religada, volta', async () => {
+    const r = rig();
+    await r.gesture();
+    r.controller.music('calma');
+    await flush();
+    r.controller.setEnabled(false);
+    r.controller.setEnabled(true);
+    expect(r.moods).toEqual(['calma', null, 'calma']);
+  });
+
+  it('as pistas das cenas fortes abaixam a música; as comuns, não', async () => {
+    const r = rig();
+    await r.gesture();
+    r.controller.music('calma');
+    await flush();
+    r.controller.play('carta');
+    r.controller.play('golpe-leve');
+    expect(r.ducks).toEqual([]);
+    for (const cue of ['exodia', 'devastacao', 'ataque-absoluto', 'defesa-absoluta', 'ressurreicao', 'golpe-final', 'reflect-cometa'] as const) {
+      r.controller.play(cue);
+    }
+    expect(r.ducks).toHaveLength(7);
+  });
+
+  it('o tocador que não carrega não derruba nada, e o gesto seguinte tenta de novo', async () => {
+    const r = rig({ failMusic: true });
+    r.controller.music('calma');
+    await r.gesture();
+    expect(r.musicLoads).toBe(1);
+    await r.gesture();
+    expect(r.musicLoads).toBe(2);
+    expect(r.moods).toEqual([]);
+  });
+});

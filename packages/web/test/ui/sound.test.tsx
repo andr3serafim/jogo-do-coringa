@@ -29,6 +29,8 @@ function fakeSound() {
     play: (cue) => void played.push(cue),
     setEnabled: (on) => void enabled.push(on),
     cut: () => void cuts.push(played.length),
+    music: () => {},
+    setMusicEnabled: () => {},
   };
   return { api, played, enabled, cuts };
 }
@@ -220,7 +222,7 @@ describe('a chave "Som" do menu da partida', () => {
     expect(soundSwitch()).not.toBeChecked();
     expect(soundSwitch().closest('label')).toHaveTextContent('Desligado');
     expect(m.sound.enabled.at(-1)).toBe(false);
-    expect(loadPrefs(m.store)).toEqual({ autoPass: true, reduceMotion: false, sound: false });
+    expect(loadPrefs(m.store)).toEqual({ autoPass: true, reduceMotion: false, sound: false, music: true });
     expect(m.session.snapshot().prefs.sound).toBe(false);
   });
 
@@ -274,7 +276,7 @@ describe('a chave "Som" das Opções (era da tela inicial)', () => {
   it('mantém as outras preferências como estavam', async () => {
     const h = home({ autoPass: false, reduceMotion: true });
     await h.user.click(h.soundSwitch());
-    expect(JSON.parse(h.store.get('coringa:prefs')!)).toEqual({ autoPass: false, reduceMotion: true, sound: false });
+    expect(JSON.parse(h.store.get('coringa:prefs')!)).toEqual({ autoPass: false, reduceMotion: true, sound: false, music: true });
   });
 
   it('lê a preferência guardada: sound: false aparece desligada, e ligar grava true', async () => {
@@ -318,7 +320,7 @@ describe('o clique na chave que liga o som', () => {
     const { ctrl, contexts } = controller(false);
     const detach = ctrl.attach(document);
     const store = memoryStore();
-    savePrefs(store, { autoPass: true, reduceMotion: false, sound: false });
+    savePrefs(store, { autoPass: true, reduceMotion: false, sound: false, music: true });
     const user = userEvent.setup();
     render(
       <SoundContext value={ctrl}>
@@ -395,7 +397,7 @@ describe('o App liga o controlador ao documento', () => {
     expect(created).toHaveLength(0);
     await user.click(screen.getByRole('switch', { name: 'Som' }));
     expect(created).toHaveLength(1);
-    expect(JSON.parse(window.localStorage.getItem('coringa:prefs')!)).toEqual({ autoPass: true, reduceMotion: false, sound: true });
+    expect(JSON.parse(window.localStorage.getItem('coringa:prefs')!)).toEqual({ autoPass: true, reduceMotion: false, sound: true, music: true });
   });
 
   it('ao desmontar, os ouvintes saem do documento', async () => {

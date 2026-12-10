@@ -254,24 +254,24 @@ describe('assento', () => {
 
 describe('preferências', () => {
   it('padrão: passe automático ligado, movimento normal, som ligado', () => {
-    expect(DEFAULT_PREFS).toEqual({ autoPass: true, reduceMotion: false, sound: true });
+    expect(DEFAULT_PREFS).toEqual({ autoPass: true, reduceMotion: false, sound: true, music: true });
     expect(loadPrefs(fresh())).toEqual(DEFAULT_PREFS);
   });
 
   it('ida e volta', () => {
     const raw = memoryStorage();
     const { store } = safeStore(raw);
-    savePrefs(store, { autoPass: false, reduceMotion: true, sound: false });
+    savePrefs(store, { autoPass: false, reduceMotion: true, sound: false, music: false });
     expect(raw.getItem('coringa:prefs')).not.toBeNull();
-    expect(loadPrefs(store)).toEqual({ autoPass: false, reduceMotion: true, sound: false });
+    expect(loadPrefs(store)).toEqual({ autoPass: false, reduceMotion: true, sound: false, music: false });
   });
 
   it('campo faltando completa com o padrão', () => {
     const store = fresh();
     store.set('coringa:prefs', JSON.stringify({ reduceMotion: true }));
-    expect(loadPrefs(store)).toEqual({ autoPass: true, reduceMotion: true, sound: true });
+    expect(loadPrefs(store)).toEqual({ autoPass: true, reduceMotion: true, sound: true, music: true });
     store.set('coringa:prefs', JSON.stringify({ autoPass: false }));
-    expect(loadPrefs(store)).toEqual({ autoPass: false, reduceMotion: false, sound: true });
+    expect(loadPrefs(store)).toEqual({ autoPass: false, reduceMotion: false, sound: true, music: true });
   });
 
   it('o som: sem a chave vem ligado; com sound: false, desligado; valor que não é booleano volta a ligado', () => {
@@ -280,16 +280,29 @@ describe('preferências', () => {
     store.set('coringa:prefs', JSON.stringify({ autoPass: false, reduceMotion: true }));
     expect(loadPrefs(store).sound).toBe(true);
     store.set('coringa:prefs', JSON.stringify({ sound: false }));
-    expect(loadPrefs(store)).toEqual({ autoPass: true, reduceMotion: false, sound: false });
+    expect(loadPrefs(store)).toEqual({ autoPass: true, reduceMotion: false, sound: false, music: true });
     for (const sound of ['não', 0, 1, null, [], {}]) {
       store.set('coringa:prefs', JSON.stringify({ sound }));
       expect(loadPrefs(store).sound).toBe(true);
     }
   });
 
+  it('a música (spec 2026-12-10-musica-de-fundo): sem a chave vem ligada; com music: false, desligada; valor que não é booleano volta a ligada', () => {
+    const store = fresh();
+    expect(loadPrefs(store).music).toBe(true);
+    store.set('coringa:prefs', JSON.stringify({ sound: true }));
+    expect(loadPrefs(store).music).toBe(true);
+    store.set('coringa:prefs', JSON.stringify({ music: false }));
+    expect(loadPrefs(store)).toEqual({ ...DEFAULT_PREFS, music: false });
+    for (const music of ['não', 0, null]) {
+      store.set('coringa:prefs', JSON.stringify({ music }));
+      expect(loadPrefs(store).music).toBe(true);
+    }
+  });
+
   it('campo com tipo errado volta ao padrão', () => {
     const store = fresh();
-    store.set('coringa:prefs', JSON.stringify({ autoPass: 'sim', reduceMotion: 1, sound: 'alto' }));
+    store.set('coringa:prefs', JSON.stringify({ autoPass: 'sim', reduceMotion: 1, sound: 'alto', music: 'baixa' }));
     expect(loadPrefs(store)).toEqual(DEFAULT_PREFS);
   });
 
@@ -314,7 +327,7 @@ describe('preferências', () => {
     savePrefs(store, { ...loadPrefs(store), menuTheme: 'green' });
     savePrefs(store, { ...loadPrefs(store), reduceMotion: true });
     savePrefs(store, { ...loadPrefs(store), sound: false });
-    expect(loadPrefs(store)).toEqual({ autoPass: true, reduceMotion: true, sound: false, menuTheme: 'green' });
+    expect(loadPrefs(store)).toEqual({ autoPass: true, reduceMotion: true, sound: false, music: true, menuTheme: 'green' });
   });
 
   it.each(['{quebrado', 'null', '"x"', '[]', '7'])('JSON %s dá os padrões', (raw) => {
@@ -333,9 +346,9 @@ describe('preferências', () => {
 describe('preferências: a aparência (decks e raças, fatia 1)', () => {
   it('sem look guardado, o campo fica ausente e o resto é o de hoje', () => {
     const store = fresh();
-    store.set('coringa:prefs', JSON.stringify({ autoPass: false, reduceMotion: true, sound: false }));
+    store.set('coringa:prefs', JSON.stringify({ autoPass: false, reduceMotion: true, sound: false, music: false }));
     const prefs = loadPrefs(store);
-    expect(prefs).toStrictEqual({ autoPass: false, reduceMotion: true, sound: false });
+    expect(prefs).toStrictEqual({ autoPass: false, reduceMotion: true, sound: false, music: false });
     expect('look' in prefs).toBe(false);
     expect('look' in loadPrefs(fresh())).toBe(false);
   });

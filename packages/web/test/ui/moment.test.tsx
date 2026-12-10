@@ -224,7 +224,7 @@ describe('o som do momento (Task 4)', () => {
   function mountWithSound(spec: ViewSpec) {
     const base = connect(spec);
     const played: Cue[] = [];
-    const api: SoundApi = { play: (cue) => void played.push(cue), setEnabled: () => {}, cut: () => {} };
+    const api: SoundApi = { play: (cue) => void played.push(cue), setEnabled: () => {}, cut: () => {}, music: () => {}, setMusicEnabled: () => {} };
     const rendered = render(
       <SoundContext value={api}>
         <PlayTable session={base.session} training="medio" />

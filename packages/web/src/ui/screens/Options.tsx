@@ -5,6 +5,7 @@ import { useState } from 'react';
 import {
   LOOK_ONLINE_NOTE,
   LOOK_PANEL_LABEL,
+  MUSIC_LABEL,
   OPTIONS_LABEL,
   OPTIONS_LINE,
   PREFERENCES_LABEL,
@@ -72,6 +73,14 @@ export function Options({ store }: { store: KeyValueStore }) {
             save({ sound: on });
             // Na hora, no próprio clique (como no menu da partida): é o gesto que libera o áudio.
             sound.setEnabled(on);
+          }}
+        />
+        <MenuSwitch
+          label={MUSIC_LABEL}
+          checked={prefs.music}
+          onChange={(on) => {
+            save({ music: on });
+            sound.setMusicEnabled(on);
           }}
         />
         <MenuSwitch

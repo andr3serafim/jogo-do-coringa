@@ -17,6 +17,8 @@ function fakeSound() {
     play: (cue) => void played.push(cue),
     setEnabled: () => {},
     cut: () => void (cuts += 1),
+    music: () => {},
+    setMusicEnabled: () => {},
   };
   return { api, played, cuts: () => cuts };
 }

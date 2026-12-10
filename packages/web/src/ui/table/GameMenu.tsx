@@ -15,6 +15,7 @@ import {
   COPY_LINK_LABEL,
   EXIT_TRAINING_LABEL,
   MENU_LABEL,
+  MUSIC_LABEL,
   REDUCE_MOTION_LABEL,
   REDUCE_MOTION_SYSTEM_HINT,
   RULES_LABEL,
@@ -192,6 +193,7 @@ export function GameMenu({
             onChange={(reduceMotion) => onPrefs({ ...prefs, reduceMotion })}
           />
           <Switch label={SOUND_LABEL} checked={prefs.sound} onChange={(sound) => onPrefs({ ...prefs, sound })} />
+          <Switch label={MUSIC_LABEL} checked={prefs.music} onChange={(music) => onPrefs({ ...prefs, music })} />
           {look === undefined ? (
             lookNote === undefined ? null : <p className="text-sm">{lookNote}</p>
           ) : (

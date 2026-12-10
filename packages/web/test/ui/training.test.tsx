@@ -455,7 +455,7 @@ describe('/treino: passe automático e Equipar manual', () => {
     await settle();
     await user.click(menuButton());
     await user.click(within(screen.getByRole('dialog', { name: 'Menu da partida' })).getByRole('switch', { name: 'Reduzir animações' }));
-    expect(JSON.parse(store.get('coringa:prefs')!)).toEqual({ autoPass, reduceMotion: true, sound: true });
+    expect(JSON.parse(store.get('coringa:prefs')!)).toEqual({ autoPass, reduceMotion: true, sound: true, music: true });
   });
 
   it('com cartas já posicionadas no Equipar, o tempo passa e nada é enviado antes do Confirmar', async () => {
