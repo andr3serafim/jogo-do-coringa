@@ -7,6 +7,7 @@ import { LEARN_LABEL, SCREEN_LOADING_TEXT } from '../model/copy.ts';
 import { skipsIntro } from '../model/intro.ts';
 import { introSkipped, loadPrefs, type KeyValueStore } from '../model/storage.ts';
 import { SoundController, browserSoundDeps } from '../sound/controller.ts';
+import { attachUiSounds } from '../ui/ui-sounds.ts';
 import { useReducedMotion } from '../ui/anim/useReducedMotion.ts';
 import type { IntroProps } from '../ui/intro/Intro.tsx';
 import { IntroBoundary } from '../ui/intro/IntroBoundary.tsx';
@@ -55,6 +56,8 @@ export function App({ api: injected, intro = false }: AppProps = {}) {
   // Um controlador só, com a preferência guardada. Sem gesto não há contexto de áudio nem sintetizador (`controller.ts`).
   const [sound] = useState(() => new SoundController(browserSoundDeps, loadPrefs(store).sound));
   useEffect(() => sound.attach(document), [sound]);
+  // Os sons de foco e de clique (spec dos sons premium §5.4): um ouvinte só, no `document`, depois do de ativação do áudio.
+  useEffect(() => attachUiSounds(document, sound), [sound]);
   // A abertura só toca quando a página ABRE no Início: um link de sala, a reconexão, o treino e o replay abrem direto (ninguém espera
   // 5 s com o relógio da partida correndo), e voltar ao Início por dentro do app não a traz de volta. Não há "já vi" guardado; a
   // marca do armazenamento é só dos testes de ponta a ponta (`introSkipped`).

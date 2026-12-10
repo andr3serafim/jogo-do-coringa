@@ -140,14 +140,18 @@
 
 /* O Início cabe na altura da tela sem rolar: o emblema fica com a altura que sobra das folgas, do vão e da lista (quatro itens e
    três intervalos; a altura do item vem de `--item-alto`, a mesma que o `.menu-item` usa, nunca um número solto), mais uma margem
-   para a sombra do último item, e nunca passa do tamanho de sempre. Em tela baixa (o notebook com a escala do Windows), as folgas
-   apertam antes, para o emblema encolher menos; abaixo de 640 px a lista também encolhe (o item e a mini carta); e abaixo de
-   500 px o emblema sai, porque nem assim a lista e o emblema caberiam. */
+   para a sombra do último item, e nunca passa do tamanho de sempre. Desde a logo com as cartas e o letreiro, os itens do Início são
+   mais baixos (a mini carta menor), para a arte ficar com a altura. Em tela baixa (o notebook com a escala do Windows), as folgas
+   apertam antes, para o emblema encolher menos; abaixo de 640 px a lista encolhe mais (o item e a mini carta); e abaixo de 500 px o
+   emblema sai, porque nem assim a lista e o emblema caberiam. */
 .menu[data-inicio] .menu-coluna {
   --inicio-folga: 34px;
   --inicio-vao: 18px;
-  --item-alto: 98px;
+  --item-alto: 80px;
   --item-vao: 12px;
+  --mini-largura: 49px;
+  --mini-altura: 68px;
+  --mini-coluna: 52px;
   --lista-alto: calc(4 * var(--item-alto) + 3 * var(--item-vao) + 6px);
   --emblema-alto: calc(100dvh - 2 * var(--inicio-folga) - var(--inicio-vao) - var(--lista-alto));
   min-height: 100dvh;
@@ -168,11 +172,26 @@
   .menu[data-inicio] .menu-coluna {
     --inicio-folga: 20px;
     --inicio-vao: 8px;
-    --item-alto: 80px;
+    --item-alto: 68px;
     --item-vao: 10px;
-    --mini-largura: 49px;
-    --mini-altura: 68px;
-    --mini-coluna: 52px;
+    --mini-largura: 41px;
+    --mini-altura: 56px;
+    --mini-coluna: 44px;
+    --mini-icone: 24px;
+  }
+}
+
+/* No celular estreito a linha de baixo (e, abaixo de 340 px, também o nome) quebra em duas: o item mede o texto, então a conta usa a
+   altura do item com o texto quebrado, senão a lista passa da altura prevista e a página rola. */
+@media (height < 640px) and (width < 440px) {
+  .menu[data-inicio] .menu-coluna {
+    --item-alto: 80px;
+  }
+}
+
+@media (width < 340px) {
+  .menu[data-inicio] .menu-coluna {
+    --item-alto: 98px;
   }
 }
 
@@ -217,13 +236,22 @@
   scale: 1.18;
 }
 
-/* O emblema: o Coringa do jogo maior que o disco. A largura sai da altura que sobra (`--emblema-alto`, na coluna do Início; o
-   desenho tem 300 × 264), entre um mínimo e o tamanho de sempre. */
+/* O emblema: o Coringa do jogo maior que o disco, as cartas em leque atrás e o letreiro embaixo. A largura sai da altura que sobra
+   (`--emblema-alto`, na coluna do Início; o desenho tem 412 × 346), entre um mínimo e o tamanho de sempre. As cartas abrem o desenho
+   para os lados: ele pode passar da coluna (centrado, sem barra, porque o `.menu` corta o que sai na horizontal), mas não da tela.
+   `--emblema-escala` deixa a logo (arte e letreiro juntos) menor que o espaço que sobra e que os tetos de sempre (420 px ou 94vw no
+   celular, 520 px no PC): vale nos três casos, a tela baixa (manda a altura), o celular e o PC (mandam os tetos). O mínimo não escala:
+   abaixo dele o letreiro não se lê. */
 .menu-emblema {
+  --emblema-escala: 0.8;
   display: block;
   flex-shrink: 0;
   align-self: center;
-  width: clamp(110px, calc(var(--emblema-alto) * 300 / 264), min(286px, 76vw));
+  width: clamp(
+    110px,
+    calc(var(--emblema-alto) * 412 / 346 * var(--emblema-escala)),
+    min(calc(420px * var(--emblema-escala)), calc(94vw * var(--emblema-escala)))
+  );
   height: auto;
   overflow: visible;
   filter: drop-shadow(0 6px 0 rgb(0 0 0 / 0.2)) drop-shadow(0 16px 22px rgb(0 0 0 / 0.28));
@@ -234,6 +262,24 @@
 
 .menu[data-tema='pink'] .menu-emblema {
   filter: drop-shadow(0 6px 0 rgb(110 30 55 / 0.2)) drop-shadow(0 16px 22px rgb(110 30 55 / 0.22));
+}
+
+/* As letras do emblema (o valor das cartas e o letreiro) são o tipo de madeira das cartas da mesa, centradas no ponto, para a fonte
+   de reserva (antes da Alfa Slab One chegar) não empurrar o texto para fora do desenho. */
+.menu-emblema-valor,
+.menu-emblema-letreiro {
+  font-family: var(--font-madeira);
+  text-anchor: middle;
+}
+
+.menu-emblema-valor {
+  font-size: 31px;
+}
+
+.menu-emblema-letreiro {
+  letter-spacing: 0.02em;
+  paint-order: stroke;
+  stroke-linejoin: round;
 }
 
 /* O emblema responde ao ponteiro como as mini cartas da lista: o invólucro inclina em 3D (o `useMenuTilt` escreve no `[data-inclina]`) e,
@@ -341,8 +387,8 @@
 }
 
 .menu-mini-icone {
-  width: 30px;
-  height: 30px;
+  width: var(--mini-icone, 30px);
+  height: var(--mini-icone, 30px);
 }
 
 .menu-indice {
@@ -880,7 +926,11 @@
 /* PC: o emblema maior, também limitado pela altura que sobra. */
 @media (width >= 1024px) {
   .menu-emblema {
-    width: clamp(110px, calc(var(--emblema-alto) * 300 / 264), 340px);
+    width: clamp(
+      110px,
+      calc(var(--emblema-alto) * 412 / 346 * var(--emblema-escala)),
+      calc(520px * var(--emblema-escala))
+    );
   }
 }
 
