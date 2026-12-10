@@ -523,6 +523,77 @@ export function StealIcon({ className, row }: ArtProps & { row: 'ATK' | 'DEF' })
   );
 }
 
+/**
+ * O traço das figuras das vagas, na cor de fora (`currentColor`). Ele fica fino e igual em qualquer tamanho de vaga pelo
+ * `non-scaling-stroke`, que não se herda: vai em cada traço, pelo CSS do `VacancyArt`.
+ */
+const VACANCY_LINE = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.3, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
+
+/** O "+" dos bônus, no canto de cima, à direita, da vaga. */
+const VACANCY_PLUS = <path d="M53.5 21h3v4.5H61v3h-4.5V33h-3v-4.5H49v-3h4.5Z" />;
+
+/** A espada de pé, em linha: lâmina com o fio do meio, guarda, punho e pomo. `x` desloca para abrir lugar ao "+". */
+function VacancySword({ x = 0 }: { x?: number }) {
+  return (
+    <g transform={x === 0 ? undefined : `translate(${x} 3)`}>
+      <path d="M36 25l4.8 6.6V59H49v6H38.4v8h-4.8v-8H23v-6h8.2V31.6Z" />
+      <path d="M36 31v24" />
+      <circle cx="36" cy="77" r="3.8" />
+    </g>
+  );
+}
+
+/** O escudo com a cruz, em linha. */
+function VacancyShield({ x = 0 }: { x?: number }) {
+  return (
+    <g transform={x === 0 ? undefined : `translate(${x} 3)`}>
+      <path d="M36 28l18 6.5V49c0 13-7.5 21-18 25-10.5-4-18-12-18-25V34.5Z" />
+      <path d="M34.3 36.5h3.4v8.1H47V48h-9.3v17.5h-3.4V48H25v-3.4h9.3Z" />
+    </g>
+  );
+}
+
+const VACANCY_ART: Record<'ATK' | 'DEF' | 'J' | 'Q' | 'K', ReactNode> = {
+  ATK: <VacancySword />,
+  DEF: <VacancyShield />,
+  J: (
+    <>
+      <VacancySword x={-6} />
+      {VACANCY_PLUS}
+    </>
+  ),
+  Q: (
+    <>
+      <VacancyShield x={-5} />
+      {VACANCY_PLUS}
+    </>
+  ),
+  K: (
+    <>
+      <path d="M24 76V42h-2V29h5.5v4.5h5V29h5v4.5h5V29H48v13h-2v34Z" />
+      <path d="M24 42h22" />
+      <path d="M31.5 76v-7a4.5 4.5 0 0 1 9 0v7" />
+      <path d="M35 48h2v6.5h-2Z" />
+    </>
+  ),
+};
+
+/**
+ * A figura da vaga vazia (pedido do autor, 2026-12-10): o que vai ali, só em linha, sem preenchimento, com metade da altura da vaga. A
+ * espada na fileira de Ataque, o escudo na de Defesa, a espada e o escudo com o "+" nos bônus (J e Q) e a torre na Guarda (K), as mesmas
+ * figuras dos títulos das zonas. A caixa é a da vaga (72 × 100); a cor vem de fora (a tinta a 40%, que vale no rosa e no verde).
+ */
+export function VacancyArt({ kind, className }: ArtProps & { kind: keyof typeof VACANCY_ART }) {
+  return (
+    <svg aria-hidden="true" data-arte={`vaga-${kind}`} viewBox="0 0 72 100" className={`[&_*]:[vector-effect:non-scaling-stroke] ${className ?? ''}`}>
+      <g {...VACANCY_LINE}>{VACANCY_ART[kind]}</g>
+    </svg>
+  );
+}
+
+/** A figura enche a vaga (a caixa já tem a proporção dela), em tinta a 40%: discreta no rosa e ainda visível no verde escuro. */
+export const VACANCY_ART_CLASS = 'block size-full text-tinta/40';
+
 const ZONE_LETTER = { attackBuffs: 'J', defenseBuffs: 'Q', guard: 'K' } as const;
 
 /**

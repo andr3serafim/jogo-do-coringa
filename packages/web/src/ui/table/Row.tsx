@@ -15,7 +15,7 @@ import { cardDropKey, ROW_DROP } from '../../model/drag.ts';
 import { rowKey } from '../../model/effects.ts';
 import { useAnim } from '../anim/context.ts';
 import { useCountedNumber } from '../anim/useCountedNumber.ts';
-import { DefenseIcon, RowAttackIcon } from './icons.tsx';
+import { DefenseIcon, RowAttackIcon, VACANCY_ART_CLASS, VacancyArt } from './icons.tsx';
 import { useTableUi } from './context.ts';
 import { RowDesolation, useDesolationClosing } from './RowDesolation.tsx';
 import { KeptLock } from './KeptLock.tsx';
@@ -198,7 +198,10 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
             aria-hidden="true"
             data-vaga
             className="aspect-[0.72] min-w-0 rounded-[4px] border-[1.5px] border-dashed border-papel/30 pc:border-2"
-          />
+          >
+            {/* A figura do que vai ali (pedido do autor, 2026-12-10): a espada no Ataque, o escudo na Defesa. */}
+            <VacancyArt kind={kind} className={VACANCY_ART_CLASS} />
+          </li>
         ))}
       </ul>
       {/* Tudo alinhado à esquerda: a figura e a quadra partem da mesma vertical em todas as fileiras (a figura tem tamanho fixo), em vez de andar com os dígitos do total. */}

@@ -19,6 +19,8 @@ import {
   GuardIcon,
   HealIcon,
   ReflectIcon,
+  VACANCY_ART_CLASS,
+  VacancyArt,
 } from './icons.tsx';
 import { plateLine } from '../../model/copy.ts';
 import { handCountText, resurrectionsText } from './labels.ts';
@@ -348,6 +350,8 @@ function Zone({ label, icon, listLabel, cards, wildAs, count = false, mark, drop
   // Só uma Guarda grande (muitos K) precisa de cartas sobrepostas para caber na linha.
   const overlap = cards.length > 4;
   const roleAt = (index: number) => (typeof wildAs === 'object' ? wildAs[index] : wildAs);
+  // A figura da vaga vazia é a da carta da zona (pedido do autor, 2026-12-10): o J nos bônus de ataque, a Q nos de defesa, o K na Guarda.
+  const vacancy = power?.kind;
   return (
     <div
       className={`campo-zona [--soltar-folga:-4px] ${mark ? 'relative' : ''}`}
@@ -406,7 +410,9 @@ function Zone({ label, icon, listLabel, cards, wildAs, count = false, mark, drop
             aria-hidden="true"
             data-vaga
             className="h-(--mini-h) w-(--mini-w) rounded-[3px] border-[1.5px] border-dashed border-papel/30"
-          />
+          >
+            {vacancy ? <VacancyArt kind={vacancy} className={VACANCY_ART_CLASS} /> : null}
+          </li>
         ) : null}
       </ul>
       </div>
