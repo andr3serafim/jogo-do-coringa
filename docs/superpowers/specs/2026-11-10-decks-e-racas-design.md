@@ -52,8 +52,8 @@ ancestrais, de poderes sobrenaturais; 8–9 criaturas colossais; 10 entidade ún
 Mora em `@coringa/protocol` (sem Zod), porque a web e o servidor usam os dois:
 
 ```ts
-export const DECK_IDS = ['cordel', 'bestiario', 'celestial'] as const;
-export const RACE_IDS = ['bufao', 'egipcio'] as const;
+export const DECK_IDS = ['cordel', 'bestiario', 'celestial', 'humano'] as const;
+export const RACE_IDS = ['bufao', 'egipcio', 'real'] as const;
 export type DeckId = (typeof DECK_IDS)[number];
 export type RaceId = (typeof RACE_IDS)[number];
 export interface Look { deck: DeckId; race: RaceId }
@@ -65,7 +65,7 @@ export function normalizeLook(input: unknown): Look;
 ### 2.1 A trava
 
 O deck `cordel` só anda com a raça `bufao`: numéricas de papel com artefatos dourados do mesmo lado da mesa ficam incoerentes. Os outros
-decks aceitam as duas raças. `normalizeLook({ deck: 'cordel', race: 'egipcio' })` devolve `{ deck: 'cordel', race: 'bufao' }`.
+decks aceitam qualquer raça. `normalizeLook({ deck: 'cordel', race: 'egipcio' })` devolve `{ deck: 'cordel', race: 'bufao' }`.
 
 ### 2.2 A faixa
 
@@ -77,11 +77,13 @@ decks aceitam as duas raças. `normalizeLook({ deck: 'cordel', race: 'egipcio' }
 |---|---|---|---|---|---|---|---|---|---|
 | `bestiario` | Morcego | Aranha | Lobo | Urso | Grifo | Fênix | Hidra | Kraken | Lusacan |
 | `celestial` | Borboleta | Beija-flor | Cervo Branco | Unicórnio | Pégaso | Leão Alado | Águia Gigante | Baleia Celeste | Arcanjo |
+| `humano` | Guerreiro | Arqueiro | Assassino | Cavaleiro Negro | Rei Bárbaro | Alta Sacerdotisa | Arquimago | Paladino | O Imortal |
 
 | Raça | K (Guarda) | J (bônus de ataque) | Q (bônus de defesa) | A (Armadilha ou Roubo) | Selvagem e retrato |
 |---|---|---|---|---|---|
 | `bufao` | as cartas de cordel de hoje | idem | idem | idem | o Coringa de hoje |
 | `egipcio` | Máscara do Faraó | Khopesh de Rá | Escudo de Hórus | Adaga de Set | Ídolo de Anúbis (o Coringa Anúbis) |
+| `real` (Corte Real) | Coroa do Rei | Espada do Paladino | Escudo do Paladino | Lâminas do Assassino | Bufão Real (o Coringa de hoje, só a cabeça, vestido de ouro) |
 
 Uma criatura por valor: os quatro naipes do 7 mostram a mesma Fênix, e o naipe vem do símbolo.
 
@@ -180,11 +182,16 @@ packages/web/art/                    as origens (SVG), fora do bundle, com o LEI
   celestial/   02-borboleta, 03-beija-flor, 04-cervo-branco, 05-unicornio, 06-pegaso, 07-leao-alado, 08-aguia-gigante,
                09-baleia-celeste, 10-arcanjo (.svg)
   egipcio/     k-mascara, j-khopesh, q-escudo, a-adaga, coringa-anubis (.svg)
+  humano/      02-guerreiro, 03-arqueiro, 04-assassino, 05-cavaleiro-negro, 06-rei-barbaro, 07-alta-sacerdotisa, 08-arquimago,
+               09-paladino, 10-imortal (.svg)
+  real/        k-coroa, j-espada, q-escudo, a-laminas, coringa-bufao-real (.svg)
 packages/web/src/looks/
   catalog.ts                         o que é pequeno e síncrono: nomes, cores de metal, cores do verso   (a fazer, fatia 1)
   bestiario/   os nove .webp, com os nomes das origens; o index.ts com as URLs (import.meta.glob) é da fatia 1
   celestial/   idem
   egipcio/     os cinco .webp e o retrato-anubis.webp (256 × 256)
+  humano/      os nove .webp (182 KB ao todo)
+  real/        os cinco .webp e o retrato-bufao-real.webp (105 KB ao todo)
   art.css                            a fonte Cinzel e os estilos da ArtFace, no chunk das aparências    (a fazer, fatia 1)
 ```
 

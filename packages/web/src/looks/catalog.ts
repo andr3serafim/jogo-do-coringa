@@ -14,21 +14,24 @@ export const DECK_LABEL: Record<DeckId, string> = {
   cordel: 'Cordel',
   bestiario: 'Bestiário',
   celestial: 'Celestial',
+  humano: 'Humano',
 };
 
 /**
  * O verso de cada deck (spec §4.3), nas cartas da mão do oponente: duas cores e uma borda, em classes, sem imagem. O do Cordel é o de hoje
- * (as listras de tinta e papel); o Bestiário, violeta escuro com fio de ouro; o Celestial, azul com fio de ouro. As cores moram em variáveis
+ * (as listras de tinta e papel); o Bestiário, violeta escuro com fio de ouro; o Celestial, azul com fio de ouro; o Humano, vinho com fio de ouro. As cores moram em variáveis
  * do `styles.css` (`--verso-*`), que o verso da carta do momento também usa.
  */
 export const BACK_CLASS: Record<DeckId, string> = {
   cordel: 'border-tinta bg-[repeating-linear-gradient(45deg,var(--color-tinta)_0_2px,var(--color-papel)_2px_4px)]',
   bestiario: 'border-[color:var(--verso-fio)] bg-[repeating-linear-gradient(45deg,var(--verso-bestiario-1)_0_2px,var(--verso-bestiario-2)_2px_4px)]',
   celestial: 'border-[color:var(--verso-fio)] bg-[repeating-linear-gradient(45deg,var(--verso-celestial-1)_0_2px,var(--verso-celestial-2)_2px_4px)]',
+  humano: 'border-[color:var(--verso-fio)] bg-[repeating-linear-gradient(45deg,var(--verso-humano-1)_0_2px,var(--verso-humano-2)_2px_4px)]',
 };
-export const RACE_LABEL: Record<RaceId, string> = { bufao: 'Bufão', egipcio: 'Egípcio' };
+export const RACE_LABEL: Record<RaceId, string> = { bufao: 'Bufão', egipcio: 'Egípcio', real: 'Corte Real' };
 
 const EGYPT_GOLD = '#ffd98a';
+const ROYAL_GOLD = '#f6d47e';
 
 /** Por pacote e chave: o nome da criatura ou do artefato e a cor de metal. */
 export const ART_META: Record<PackId, Partial<Record<ArtKey, CardMeta>>> = {
@@ -60,5 +63,23 @@ export const ART_META: Record<PackId, Partial<Record<ArtKey, CardMeta>>> = {
     Q: { name: 'Escudo de Hórus', metal: EGYPT_GOLD },
     A: { name: 'Adaga de Set', metal: EGYPT_GOLD },
     WILD: { name: 'Ídolo de Anúbis', metal: EGYPT_GOLD },
+  },
+  humano: {
+    '02': { name: 'Guerreiro', metal: '#ead8c2' },
+    '03': { name: 'Arqueiro', metal: '#dcdcc4' },
+    '04': { name: 'Assassino', metal: '#d4dde8' },
+    '05': { name: 'Cavaleiro Negro', metal: '#e2dad2' },
+    '06': { name: 'Rei Bárbaro', metal: '#ffdfb0' },
+    '07': { name: 'Alta Sacerdotisa', metal: '#fff0c8' },
+    '08': { name: 'Arquimago', metal: '#f4e6c0' },
+    '09': { name: 'Paladino', metal: '#ffe6a0' },
+    '10': { name: 'O Imortal', metal: '#ffd98c' },
+  },
+  real: {
+    K: { name: 'Coroa do Rei', metal: ROYAL_GOLD },
+    J: { name: 'Espada do Paladino', metal: ROYAL_GOLD },
+    Q: { name: 'Escudo do Paladino', metal: ROYAL_GOLD },
+    A: { name: 'Lâminas do Assassino', metal: ROYAL_GOLD },
+    WILD: { name: 'Bufão Real', metal: ROYAL_GOLD },
   },
 };

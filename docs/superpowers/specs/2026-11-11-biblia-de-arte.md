@@ -60,6 +60,9 @@ Quem refizer uma carta entrega um arquivo que obedece a isto, e o jogo o aceita 
   próprio céu numa família de cor (cobalto, coral, esmeralda, magenta, safira, ametista, cobre, marinho, ouro) e tem uma fonte de luz
   forte atrás da figura. Só o 10, o Arcanjo, acende de verdade. A Borboleta (2) é a referência de qualidade: figura icônica, de frente
   ou de perfil limpo, detalhe em camadas.
+- **Rostos:** nenhuma carta mostra rosto humano às claras (pedido do autor em 2026-12-11). O rosto fica no capuz, sob o véu, na sombra
+  do elmo ou da coroa, ou na contraluz, sem olhos nem boca desenhados; no máximo um brilho nos olhos, como brasa. O Bufão (cabeça de
+  boneco do Coringa) fica de fora da regra.
 - **Raça Egípcia:** não são personagens, são **artefatos lendários** sobre um pedestal, numa tumba de lápis-lazúli e ouro, com
   hieróglifos apagados ao fundo. As cinco cartas dividem fundo e moldura, para a raça ser reconhecida como conjunto.
 - **A regra dos papéis, para qualquer raça futura:** J é a arma, Q é a proteção, K é a insígnia de realeza, A é o objeto da trapaça, e
@@ -110,6 +113,35 @@ cena inteira, as camadas e o pedido em inglês.
 | `a-adaga` | A | Armadilha ou Roubo | Adaga de Set flutuando de ponta para baixo sobre um poço de luz vermelha; lâmina de obsidiana, duas serpentes na guarda |
 | `coringa-anubis` | Selvagem | o Coringa | Ídolo de Anúbis: busto de basalto e ouro, cabeça de chacal de perfil, olho de ouro aceso; vasos canópicos aos lados |
 | `retrato-anubis` | (placar) | o retrato | Recorte quadrado (256 × 256) da cabeça do Ídolo, gravado pelo `render.ts` |
+
+### Humano (`humano/`), "Lendas dos homens"
+
+Figuras humanas de fantasia medieval sombria, do soldado ao rei que venceu a morte. Nada de céu, auréola ou asa: o que é do Celestial
+fica lá. Cada carta tem o detalhe de material (couro, malha, pele, tecido) e as partículas da Borboleta (2 do Celestial), a referência
+de acabamento.
+
+| Arquivo | Carta | Faixa | Metal | A cena |
+|---|---|---|---|---|
+| `02-guerreiro` | 2 | 1 | `#ead8c2` | Guerreiro de couro e capa com a espada cravada à frente, aceso por baixo por uma fogueira no campo de batalha |
+| `03-arqueiro` | 3 | 1 | `#dcdcc4` | Arqueiro em três quartos, de capuz azul cobrindo o rosto, capa e cachecol azuis sobre a armadura chumbo, puxando o arco longo escuro para a direita |
+| `04-assassino` | 4 | 2 | `#d4dde8` | Assassino encapuzado de olhos vermelhos, curvado para o bote, uma lâmina curva ensanguentada em cada mão, contra a lua de sangue |
+| `05-cavaleiro-negro` | 5 | 2 | `#e2dad2` | Cavaleiro de armadura negra e carmim, fenda do elmo acesa, montante atravessado, sob a tempestade |
+| `06-rei-barbaro` | 6 | 3 | `#ffdfb0` | Rei bárbaro visto de baixo no trono de pedra, coroa de chifres, mãos no pomo do machado duplo |
+| `07-alta-sacerdotisa` | 7 | 3 | `#fff0c8` | Sacerdotisa de cabelo platinado, coroa fina e véu sobre o rosto, auréola em disco de ouro, vestido de véus e cajado de orbe-sol, sob o arco do templo |
+| `08-arquimago` | 8 | 4 | `#f4e6c0` | Arquimago sem rosto sob o capuz, manto marfim com espirais de ouro, palma erguida, diante dos anéis arcanos como rodas de relógio |
+| `09-paladino` | 9 | 4 | `#ffe6a0` | Paladino veterano de cabelo prateado e rosto na contraluz, armadura de prata com sóis de ouro, espada acesa de ponta para baixo diante do sol |
+| `10-imortal` | 10 | 5 | `#ffd98c` | O Imortal: armadura negra rachada de ouro, máscara mortuária, de pé sobre crânios e coroas caídas |
+
+### Raça Corte Real (`real/`), "Relíquias da corte", metal `#f6d47e` nas cinco
+
+| Arquivo | Carta | Papel | O artefato |
+|---|---|---|---|
+| `k-coroa` | K | Guarda | Coroa aberta de ouro maciço, pontas de esfera, medalhões cravejados de brilhantes, numa almofada sob o feixe |
+| `j-espada` | J | Bônus de ataque | Espada do Paladino de guarda em asas de ouro e pomo de safira, cravada num bloco de mármore rachado e aceso |
+| `q-escudo` | Q | Bônus de defesa | Escudo do Paladino de esmalte branco e ouro, faixa carmim com flores-de-lis, cruz pátea e rubi |
+| `a-laminas` | A | Armadilha ou Roubo | Lâminas do Assassino: duas adagas curvas cruzadas sob o feixe vermelho, sangue pingando, a vela e o veneno |
+| `coringa-bufao-real` | Selvagem | o Coringa | Bufão Real: o Coringa do jogo, só a cabeça (sem corpo, sem cortina), com chapéu de veludo bordado a ouro e diadema |
+| `retrato-bufao-real` | (placar) | o retrato | Recorte quadrado (256 × 256) da cabeça do Bufão Real, gravado pelo `render.ts` |
 
 ## 5. O caminho com uma ferramenta de IA de desenho
 

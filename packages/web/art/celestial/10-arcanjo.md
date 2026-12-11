@@ -10,25 +10,24 @@
 
 ## A cena
 
-- **Criatura e pose:** o arcanjo de figura inteira, pairando sobre o mar de nuvens, visto um pouco de baixo; armadura de bronze e
-  ouro, capa azul-real aberta ao vento, asas brancas com o lado de dentro em sombra azul; as mãos no punho da espada, de ponta para
-  baixo, acesa.
+- **Criatura e pose:** o arcanjo de figura inteira, pairando sobre o mar de nuvens, visto um pouco de baixo; armadura de bronze e ouro, capa
+  azul-real aberta ao vento, asas brancas com o lado de dentro em sombra azul; as mãos no punho da espada, de ponta para baixo, acesa.
 - **Cena:** as nuvens se rasgam atrás dele num corte de luz dourada que domina a carta.
-- **Luz e poder:** faixa 5: raios divinos saem do rasgo. Ele fica na contraluz: a armadura escurece no meio e acende nas bordas. O
-  halo fica a ~35% da altura, abaixo do "10".
+- **Luz e poder:** faixa 5: raios divinos saem do rasgo. Ele fica na contraluz: a armadura escurece no meio e acende nas bordas. O halo fica
+  a ~35% da altura, abaixo do "10".
 - **Paleta:** ouro intenso, com o azul-real só nos cantos e nas sombras.
-- **Leitura:** a figura vertical, o halo e a espada acesa. Cantos: o valor de dois dígitos ocupa mais em cima; nuvem em sombra embaixo
-  à direita.
+- **Leitura:** a figura vertical, o halo e a espada acesa. Cantos: o valor de dois dígitos ocupa mais em cima; nuvem em sombra embaixo à
+  direita.
 
 ## Pedido para a versão pintada (inglês)
 
 ```
-a full-figure archangel hovering above a sea of clouds, seen slightly from below, behind him the clouds tear open into a blazing
-golden rift that dominates the image with divine rays, backlit bronze and gold armor glowing at the edges, royal blue cape open in the
-wind, white wings with blue-shadowed inner sides, both hands on the hilt of a glowing sword pointing down, halo, serene strong face,
-intense gold with royal blue only in corners and shadows, celestial fantasy, divine and solemn, fantasy trading card illustration,
-painterly, highly detailed, single centered subject with a strong clear silhouette, vertical 5:7 composition, dark empty top-left,
-top-right and bottom-right corners, no text, no numbers, no symbols, no border, no watermark
+a full-figure archangel hovering above a sea of clouds, seen slightly from below, behind him the clouds tear open into a blazing golden rift
+that dominates the image with divine rays, backlit bronze and gold armor glowing at the edges, royal blue cape open in the wind, white wings
+with blue-shadowed inner sides, both hands on the hilt of a glowing sword pointing down, halo, face backlit by the halo into a dark
+silhouette with no visible features, intense gold with royal blue only in corners and shadows, celestial fantasy, divine and solemn, fantasy
+trading card illustration, painterly, highly detailed, single centered subject with a strong clear silhouette, vertical 5:7 composition,
+dark empty top-left, top-right and bottom-right corners, no text, no numbers, no symbols, no border, no watermark
 ```
 
 O que evitar: `text, letters, runes that look like letters, numbers, playing card suit symbols, logo, watermark, signature, frame,

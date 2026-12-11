@@ -59,6 +59,8 @@
   --verso-bestiario-2: #4a2a6b;
   --verso-celestial-1: #14305c;
   --verso-celestial-2: #2c5a96;
+  --verso-humano-1: #3a0e12;
+  --verso-humano-2: #6b1c22;
   --verso-fio: #d9b25a;
 }
 
@@ -1633,6 +1635,11 @@ span:has(> [data-total]) > span > svg {
 .momento-verso[data-verso-deck='celestial'] {
   border-color: var(--verso-fio);
   background: repeating-linear-gradient(45deg, var(--verso-celestial-1) 0 3px, var(--verso-celestial-2) 3px 6px);
+}
+
+.momento-verso[data-verso-deck='humano'] {
+  border-color: var(--verso-fio);
+  background: repeating-linear-gradient(45deg, var(--verso-humano-1) 0 3px, var(--verso-humano-2) 3px 6px);
 }
 
 

@@ -14,7 +14,7 @@ export const W = 300;
 export const H = 420;
 
 export type Tier = 1 | 2 | 3 | 4 | 5;
-export type Deck = 'bestiario' | 'celestial' | 'egipcio';
+export type Deck = 'bestiario' | 'celestial' | 'egipcio' | 'humano' | 'real';
 
 /** Um número curto para o SVG (uma casa decimal, sem zero sobrando). */
 export const f = (n: number): string => (Math.round(n * 10) / 10).toString();
@@ -197,6 +197,22 @@ const METAL: Record<Deck, Record<Tier, MetalRamp>> = {
     4: { stops: ['#2a1c06', '#7a5a18', '#e2b04a', '#fff0b8'], gem: ['#0e6e66', '#4fe0d0'] },
     5: { stops: ['#2a1c06', '#7a5a18', '#e2b04a', '#fff0b8'], gem: ['#0e6e66', '#4fe0d0'] },
   },
+  // Humano: o ferro do soldado sobe para o bronze e o ouro do trono; a gema é rubi.
+  humano: {
+    1: { stops: ['#161616', '#3a3a3c', '#7c7c80', '#b4b4b8'], gem: ['#6a0e14', '#e0404a'] },
+    2: { stops: ['#18181a', '#44464a', '#8e9096', '#cfd2d8'], gem: ['#6a0e14', '#e0404a'] },
+    3: { stops: ['#22140a', '#5e3a1a', '#b6803e', '#ecc690'], gem: ['#6a0e14', '#e0404a'] },
+    4: { stops: ['#2a1a06', '#6e4c16', '#caa040', '#f6dc96'], gem: ['#5a0a12', '#ff4a5a'] },
+    5: { stops: ['#2e2006', '#7e5c12', '#e2b43c', '#fff4b8'], gem: ['#5a0a12', '#ff5a6a'] },
+  },
+  // Corte Real: o ouro da coroa nas cinco, com rubi.
+  real: {
+    1: { stops: ['#2a1806', '#7a5414', '#e0ac40', '#fff2b8'], gem: ['#5a0a12', '#ff4a5a'] },
+    2: { stops: ['#2a1806', '#7a5414', '#e0ac40', '#fff2b8'], gem: ['#5a0a12', '#ff4a5a'] },
+    3: { stops: ['#2a1806', '#7a5414', '#e0ac40', '#fff2b8'], gem: ['#5a0a12', '#ff4a5a'] },
+    4: { stops: ['#2a1806', '#7a5414', '#e0ac40', '#fff2b8'], gem: ['#5a0a12', '#ff4a5a'] },
+    5: { stops: ['#2a1806', '#7a5414', '#e0ac40', '#fff2b8'], gem: ['#5a0a12', '#ff4a5a'] },
+  },
 };
 
 /** Os `defs` da moldura: o degradê do metal (luz de cima à esquerda) e o da gema. */
@@ -290,7 +306,15 @@ function runes(x0: number, y0: number, x1: number, y1: number, count: number, se
       `M${f(x)} ${f(y - s)}Q${f(x + s * 0.9)} ${f(y + s * 0.3)} ${f(x)} ${f(y + s)}Q${f(x - s * 0.9)} ${f(y + s * 0.3)} ${f(x)} ${f(y - s)}Z`,
       `M${f(x)} ${f(y)}q${f(s * 0.5)} ${f(-s * 0.5)} ${f(s * 0.8)} 0q${f(s * 0.2)} ${f(s * 0.9)} ${f(-s * 0.8)} ${f(s * 0.9)}q${f(-s)} ${f(-s * 0.3)} ${f(-s * 0.6)} ${f(-s * 1.6)}`,
     ];
-    const g = (deck === 'celestial' ? celestial : deck === 'egipcio' ? egipcio : bestiario)[shape]!;
+    const heraldica = [
+      // Cruz pátea, flor-de-lis curta, estrela de quatro pontas, anel com ponto, losango (nada que lembre letra).
+      `M${f(x - s * 0.3)} ${f(y - s)}H${f(x + s * 0.3)}L${f(x + s * 0.15)} ${f(y - s * 0.15)}L${f(x + s)} ${f(y - s * 0.3)}V${f(y + s * 0.3)}L${f(x + s * 0.15)} ${f(y + s * 0.15)}L${f(x + s * 0.3)} ${f(y + s)}H${f(x - s * 0.3)}L${f(x - s * 0.15)} ${f(y + s * 0.15)}L${f(x - s)} ${f(y + s * 0.3)}V${f(y - s * 0.3)}L${f(x - s * 0.15)} ${f(y - s * 0.15)}Z`,
+      `M${f(x)} ${f(y + s)}V${f(y - s)}M${f(x)} ${f(y - s)}Q${f(x - s * 0.7)} ${f(y - s * 0.3)} ${f(x)} ${f(y + s * 0.2)}Q${f(x + s * 0.7)} ${f(y - s * 0.3)} ${f(x)} ${f(y - s)}M${f(x)} ${f(y + s * 0.2)}Q${f(x - s * 1.3)} ${f(y - s * 0.6)} ${f(x - s)} ${f(y + s * 0.5)}M${f(x)} ${f(y + s * 0.2)}Q${f(x + s * 1.3)} ${f(y - s * 0.6)} ${f(x + s)} ${f(y + s * 0.5)}`,
+      star8(x, y, s, s * 0.3, 4),
+      `M${f(x + s * 0.8)} ${f(y)}a${f(s * 0.8)} ${f(s * 0.8)} 0 1 0 0 .01M${f(x + 0.3)} ${f(y)}a.3 .3 0 1 0 0 .01`,
+      `M${f(x)} ${f(y - s)}L${f(x + s * 0.7)} ${f(y)}L${f(x)} ${f(y + s)}L${f(x - s * 0.7)} ${f(y)}Z`,
+    ];
+    const g = (deck === 'celestial' ? celestial : deck === 'egipcio' ? egipcio : deck === 'humano' || deck === 'real' ? heraldica : bestiario)[shape]!;
     void vertical;
     out += `<path d="${g}" fill="none" stroke="#000" stroke-opacity=".8" stroke-width=".9" stroke-linecap="round" transform="translate(.4 .5)"/><path d="${g}" fill="none" stroke="${ramp.stops[2]}" stroke-width=".7" stroke-linecap="round"/>`;
   }
@@ -319,7 +343,7 @@ function scroll(x: number, y: number, dir: number, s: number, rot: number): stri
  * cantoneiras em garra (ou asa) e gemas; 5 filigrana e a gema do topo. O ornamento grande fica no meio dos lados e no topo/pé, nunca nas
  * três zonas calmas; nos cantos, só o fio.
  */
-export function frame(deck: Deck, tier: Tier, p: string, override?: MetalRamp, crest?: 'escaravelho'): { defs: string; body: string } {
+export function frame(deck: Deck, tier: Tier, p: string, override?: MetalRamp, crest?: Crest): { defs: string; body: string } {
   const ramp = override ?? METAL[deck][tier];
   const defs = frameDefs(p, ramp);
   let body = '';
@@ -361,7 +385,14 @@ export function frame(deck: Deck, tier: Tier, p: string, override?: MetalRamp, c
       const x = side < 0 ? 9.3 : W - 9.3;
       const y = 210;
       body += `<g fill="url(#${p}-metal)" stroke="#000" stroke-opacity=".6" stroke-width=".5">`;
-      if (deck === 'celestial') {
+      if (deck === 'humano') {
+        // Um ramo de louro: folhas estreitas, em pares, subindo e descendo da gema.
+        for (const k of [-3, -2, -1, 1, 2, 3]) {
+          const a = (k * 26 * Math.PI) / 180;
+          const len = 12 - Math.abs(k) * 1.4;
+          body += `<path d="${leaf([x, y + Math.sign(k) * 2], [x - side * Math.cos(a) * len, y + Math.sin(a) * len * 1.3], 1.5, 0.15)}"/>`;
+        }
+      } else if (deck === 'celestial') {
         // Uma asa: cinco penas em leque saindo da gema para dentro da carta.
         for (const k of [-2, -1, 0, 1, 2]) {
           const a = (k * 22 * Math.PI) / 180;
@@ -394,6 +425,14 @@ export function frame(deck: Deck, tier: Tier, p: string, override?: MetalRamp, c
       body += `<path d="${star8(cx, cy - 4, 9, 3.2)}" fill="url(#${p}-metal)" stroke="#000" stroke-opacity=".6" stroke-width=".5"/>` + gem(cx, cy - 4, 2.6, p, ramp);
       return { defs, body };
     }
+    if (deck === 'humano') {
+      // A coroa no pé: um arco de metal com a coroa de cinco pontas e a gema de rubi.
+      const cx = W / 2;
+      const cy = H - 10;
+      body += metalStroke(`M${f(cx - 26)} ${f(cy)}C${f(cx - 16)} ${f(cy)} ${f(cx - 12)} ${f(cy - 10)} ${f(cx)} ${f(cy - 11)}C${f(cx + 12)} ${f(cy - 10)} ${f(cx + 16)} ${f(cy)} ${f(cx + 26)} ${f(cy)}`, p, 1.6, ramp);
+      body += crown(cx, cy - 4, 1, p, ramp);
+      return { defs, body };
+    }
     // O olho de dragão no pé, no meio (no topo, ficaria atrás do "10"): gema oval com a pupila em fenda, num arco de metal.
     const cx = W / 2;
     const cy = H - 10;
@@ -402,7 +441,38 @@ export function frame(deck: Deck, tier: Tier, p: string, override?: MetalRamp, c
     body += `<ellipse cx="${f(cx + 0.6)}" cy="${f(ey + 0.8)}" rx="7.4" ry="5.4" fill="#000" fill-opacity=".7"/><ellipse cx="${f(cx)}" cy="${f(ey)}" rx="7.4" ry="5.4" fill="url(#${p}-metal)"/><ellipse cx="${f(cx)}" cy="${f(ey)}" rx="5.6" ry="3.9" fill="url(#${p}-gema)"/><path d="M${f(cx)} ${f(ey - 3.6)}Q${f(cx + 1.3)} ${f(ey)} ${f(cx)} ${f(ey + 3.6)}Q${f(cx - 1.3)} ${f(ey)} ${f(cx)} ${f(ey - 3.6)}Z" fill="#120402"/><ellipse cx="${f(cx - 2.2)}" cy="${f(ey - 1.4)}" rx="1.4" ry=".8" fill="#fff" fill-opacity=".7"/>`;
   }
   if (crest === 'escaravelho') body += scarab(W / 2, 13, p, ramp);
+  if (crest === 'coroa') body += crown(W / 2, 12, 1.25, p, ramp);
   return { defs, body };
+}
+
+/** O ornamento do topo da moldura nas cartas sem valor no canto (os Coringas). */
+export type Crest = 'escaravelho' | 'coroa';
+
+/** Uma coroa de cinco pontas, com pérolas nas pontas e o rubi no aro, centrada em `cx, cy` e na escala `s`. */
+function crown(cx: number, cy: number, s: number, p: string, ramp: MetalRamp): string {
+  const pts: Pt[] = [
+    [-13, 5],
+    [-14, -5],
+    [-8, 0],
+    [-6, -8],
+    [-2.5, -1],
+    [0, -10],
+    [2.5, -1],
+    [6, -8],
+    [8, 0],
+    [14, -5],
+    [13, 5],
+  ];
+  const d = poly(pts.map(([x, y]) => [cx + x * s, cy + y * s] as const));
+  const pearls = ([[-14, -5], [-6, -8], [0, -10], [6, -8], [14, -5]] as const)
+    .map(([x, y]) => `<circle cx="${f(cx + x * s)}" cy="${f(cy + y * s - 1.4 * s)}" r="${f(1.5 * s)}" fill="${ramp.stops[3]}" stroke="#000" stroke-opacity=".6" stroke-width=".4"/>`)
+    .join('');
+  return (
+    metalStroke(d, p, 0.8, ramp, 'fill') +
+    pearls +
+    `<path d="M${f(cx - 13 * s)} ${f(cy + 2.4 * s)}H${f(cx + 13 * s)}" stroke="${ramp.stops[0]}" stroke-width="${f(0.6 * s)}"/>` +
+    gem(cx, cy + 0.6 * s, 2.2 * s, p, ramp)
+  );
 }
 
 /** O escaravelho alado do topo do Coringa: corpo de metal com a gema do sol entre as patas da frente e as asas abertas. */
@@ -470,8 +540,8 @@ export interface CardSpec {
   about: string;
   /** O metal da moldura, quando a carta foge da escala do deck (o Lusacan, em prata e violeta). */
   metal?: MetalRamp;
-  /** Um ornamento no topo da moldura (o escaravelho do Coringa, que não tem valor no canto). */
-  crest?: 'escaravelho';
+  /** Um ornamento no topo da moldura (o escaravelho ou a coroa do Coringa, que não tem valor no canto). */
+  crest?: Crest;
   draw: () => CardArt;
 }
 

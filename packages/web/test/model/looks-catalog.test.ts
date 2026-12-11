@@ -5,12 +5,14 @@ import { ART_META, BACK_CLASS, DECK_LABEL, RACE_LABEL } from '../../src/looks/ca
 import { urls as bestiario } from '../../src/looks/bestiario/index.ts';
 import { urls as celestial } from '../../src/looks/celestial/index.ts';
 import { portrait, urls as egipcio } from '../../src/looks/egipcio/index.ts';
+import { urls as humano } from '../../src/looks/humano/index.ts';
+import { portrait as realPortrait, urls as real } from '../../src/looks/real/index.ts';
 import { loadPack, readyPack, readyPortrait, resetPacks } from '../../src/looks/load.ts';
 
 const NUMBERS: ArtKey[] = ['02', '03', '04', '05', '06', '07', '08', '09', '10'];
 const SPECIALS: ArtKey[] = ['K', 'J', 'Q', 'A', 'WILD'];
-const URLS: Record<PackId, Partial<Record<ArtKey, string>>> = { bestiario, celestial, egipcio };
-const KEYS: Record<PackId, ArtKey[]> = { bestiario: NUMBERS, celestial: NUMBERS, egipcio: SPECIALS };
+const URLS: Record<PackId, Partial<Record<ArtKey, string>>> = { bestiario, celestial, humano, egipcio, real };
+const KEYS: Record<PackId, ArtKey[]> = { bestiario: NUMBERS, celestial: NUMBERS, humano: NUMBERS, egipcio: SPECIALS, real: SPECIALS };
 
 /** Todo `.webp` de `src/looks/`, pelo mesmo caminho do Vite que os pacotes usam. */
 const ALL_FILES = Object.values(
@@ -19,8 +21,8 @@ const ALL_FILES = Object.values(
 
 describe('o catálogo das aparências (spec dos decks §2.3 e §4.4)', () => {
   it('os rótulos dos decks e das raças', () => {
-    expect(DECK_LABEL).toEqual({ cordel: 'Cordel', bestiario: 'Bestiário', celestial: 'Celestial' });
-    expect(RACE_LABEL).toEqual({ bufao: 'Bufão', egipcio: 'Egípcio' });
+    expect(DECK_LABEL).toEqual({ cordel: 'Cordel', bestiario: 'Bestiário', celestial: 'Celestial', humano: 'Humano' });
+    expect(RACE_LABEL).toEqual({ bufao: 'Bufão', egipcio: 'Egípcio', real: 'Corte Real' });
   });
 
   it.each(Object.keys(KEYS) as PackId[])('o pacote %s tem as chaves dele no catálogo e nas URLs, e mais nenhuma', (pack) => {
@@ -59,6 +61,24 @@ describe('o catálogo das aparências (spec dos decks §2.3 e §4.4)', () => {
       'Adaga de Set',
       'Ídolo de Anúbis',
     ]);
+    expect(NUMBERS.map((key) => ART_META.humano[key]?.name)).toEqual([
+      'Guerreiro',
+      'Arqueiro',
+      'Assassino',
+      'Cavaleiro Negro',
+      'Rei Bárbaro',
+      'Alta Sacerdotisa',
+      'Arquimago',
+      'Paladino',
+      'O Imortal',
+    ]);
+    expect(SPECIALS.map((key) => ART_META.real[key]?.name)).toEqual([
+      'Coroa do Rei',
+      'Espada do Paladino',
+      'Escudo do Paladino',
+      'Lâminas do Assassino',
+      'Bufão Real',
+    ]);
   });
 
   it('as cores de metal da spec §4.4', () => {
@@ -67,6 +87,7 @@ describe('o catálogo das aparências (spec dos decks §2.3 e §4.4)', () => {
     expect(ART_META.celestial['06']?.metal).toBe('#f2f6ff');
     expect(ART_META.celestial['10']?.metal).toBe('#ffe27a');
     for (const key of SPECIALS) expect(ART_META.egipcio[key]?.metal).toBe('#ffd98a');
+    for (const key of SPECIALS) expect(ART_META.real[key]?.metal).toBe('#f6d47e');
     for (const pack of Object.values(ART_META)) {
       for (const meta of Object.values(pack)) expect(meta.metal).toMatch(/^#[0-9a-f]{6}$/);
     }
@@ -79,12 +100,18 @@ describe('o catálogo das aparências (spec dos decks §2.3 e §4.4)', () => {
     expect(egipcio.K).toMatch(/k-mascara\.webp$/);
     expect(egipcio.WILD).toMatch(/coringa-anubis\.webp$/);
     expect(portrait).toMatch(/retrato-anubis\.webp$/);
+    expect(humano['04']).toMatch(/04-assassino\.webp$/);
+    expect(humano['10']).toMatch(/10-imortal\.webp$/);
+    expect(real.K).toMatch(/k-coroa\.webp$/);
+    expect(real.A).toMatch(/a-laminas\.webp$/);
+    expect(real.WILD).toMatch(/coringa-bufao-real\.webp$/);
+    expect(realPortrait).toMatch(/retrato-bufao-real\.webp$/);
   });
 
   it('toda URL termina em .webp, e nenhum .webp de src/looks/ fica sem chave', () => {
-    const mapped = [...Object.values(URLS).flatMap((urls) => Object.values(urls)), portrait];
+    const mapped = [...Object.values(URLS).flatMap((urls) => Object.values(urls)), portrait, realPortrait];
     for (const url of mapped) expect(url).toMatch(/\.webp$/);
-    expect(ALL_FILES.length).toBe(24);
+    expect(ALL_FILES.length).toBe(39);
     expect([...mapped].sort()).toEqual([...ALL_FILES].sort());
   });
 
@@ -96,7 +123,7 @@ describe('o catálogo das aparências (spec dos decks §2.3 e §4.4)', () => {
 });
 
 describe('as cores do verso (fatia 2, revisão)', () => {
-  it.each(['bestiario', 'celestial'] as const)('o verso do %s mora em variáveis do styles.css, que o da mão e o do momento usam', (deck) => {
+  it.each(['bestiario', 'celestial', 'humano'] as const)('o verso do %s mora em variáveis do styles.css, que o da mão e o do momento usam', (deck) => {
     const css = readFileSync(new URL('../../src/styles.css', import.meta.url), 'utf8');
     expect(BACK_CLASS[deck]).not.toMatch(/#[0-9a-f]{3,6}/i);
     const names = [...BACK_CLASS[deck].matchAll(/var\((--verso-[a-z0-9-]+)\)/g)].map((match) => match[1]!);
@@ -142,6 +169,14 @@ describe('o pacote pronto e a nova tentativa (fatia 2, Minor 1 e 3)', () => {
     expect(readyPortrait('egipcio')).toBe(portrait);
     expect(readyPortrait('egipcio')).toMatch(/retrato-anubis\.webp$/);
     expect(readyPortrait('bestiario')).toBeUndefined();
+  });
+
+  it('o retrato da Corte Real é a cabeça do Bufão Real, e chega com o pacote dela', async () => {
+    expect(readyPortrait('real')).toBeUndefined();
+    await loadPack('real');
+    await loadPack('humano');
+    expect(readyPortrait('real')).toBe(realPortrait);
+    expect(readyPortrait('humano')).toBeUndefined();
   });
 
   it('o pacote que chegou continua sendo a mesma promessa', async () => {

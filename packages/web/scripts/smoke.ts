@@ -53,6 +53,8 @@ const LOOK_PACK_MARKS = [
   { pack: 'o deck Bestiário', mark: '02-morcego' },
   { pack: 'o deck Celestial', mark: '02-borboleta' },
   { pack: 'a raça Egípcia', mark: 'k-mascara' },
+  { pack: 'o deck Humano', mark: '02-guerreiro' },
+  { pack: 'a raça Corte Real', mark: 'k-coroa' },
 ];
 /**
  * Todo nome de imagem dos pacotes (`src/looks/<pacote>/<nome>.webp`, o retrato do placar incluído), lido da pasta: no `dist` a imagem
