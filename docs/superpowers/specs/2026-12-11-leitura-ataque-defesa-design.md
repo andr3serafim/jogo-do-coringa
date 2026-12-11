@@ -73,6 +73,33 @@ O autor escolheu A + Q3.
 - "Novo" (decisão minha, para conferir): o chip `NovoChip` aparece no selo quando a quadra acaba de se formar, até o jogador passar o mouse ou
   tocar, no mesmo esquema do "novo" da vida e do cemitério. Não guarda "primeira quadra da vida" entre partidas.
 
+### 4. A carta que sai da fileira vai ao cemitério à vista
+
+Pedido do autor (2026-12-11): quando uma carta sai das fileiras, o jogador novo precisa ver que ela sai da mesa e vai ao cemitério, de um
+jeito fluido, sem parecer artificial. Hoje o voo dura 360 ms e a carta encolhe e apaga desde o primeiro quadro: lê-se "sumiu".
+
+Direções consideradas (canvas, terceira fileira): 1, voo legível; 2, voo e carimbo com o motivo; 3, câmera lenta com balão nas primeiras
+vezes. O autor escolheu **o voo da 1 com o véu escuro da 3**, sem o balão nem o carimbo. Aprovado no quadro "Saída final" do canvas, já com
+o desfoque de 1 px e 25% mais rápido.
+
+- **Quando:** as cartas numéricas que saem das fileiras de Ataque e Defesa (`CardsRemovedFromRow`; e a substituída por uma carta do
+  Equipar ou da Ressurreição). J, Q, K e Ás que vão ao cemitério seguem como hoje.
+- **O véu:** a mesa escurece (`rgba(10,6,4,.58)` com desfoque de 1 px) antes de a carta sair e clareia depois do pouso. Ficam acima dele
+  as cartas que saem e o cemitério. As que saem ganham um aro de ouro discreto enquanto voam. Toda a saída dura ~1,96 s, com o véu
+  entrando em ~18% e saindo a partir de ~86% desse tempo.
+- **O voo:** a carta descola da fileira com a face para cima, cresce até 1,12 e ganha sombra (sobe em direção à câmera), inclina até 11°
+  para o lado do cemitério e faz uma curva de Bézier contínua até a pilha (sobe e desce na pilha quando parte do seu campo; cai em
+  curva quando parte do campo de cima). O tempo é suavizado sem parada (`0.7 · smoothstep + 0.3 · t`): a carta nunca para no meio. O
+  voo dura 720 ms; a segunda carta da mesma batida parte 96 ms depois. A inclinação se mantém no ar e se desfaz só no pouso.
+- **O pouso:** a carta achata (`scale(1.06, .9)`) e volta em 176 ms; sobe a poeira que já existe (`lapide-poeira`) com 2 grãos; e cinco
+  morcegos de 10 × 6 px, de tinta com contorno de papel a 55%, batendo as asas (`scaleY` 1 → 0,3 a cada 88 ms), escapam da pilha em leque
+  para cima e somem em ~656 ms. O contador do cemitério dá o pulo de ouro.
+- **As que ficam:** a fileira fecha o buraco andando (o `layout` que já existe), sob o véu.
+- **Movimento reduzido:** só o véu (sem desfoque) e a carta esmaecendo no lugar, como hoje; sem voo, morcegos nem poeira.
+- **Desempenho (decisão do construtor, medindo):** o desfoque do véu entra só se não custar caro num celular modesto (CPU 4× no
+  DevTools, como a fatia 5 mediu). Se custar, fica só o escuro.
+- O resto das saídas (o K da Guarda que estoura, a Armadilha, o Roubo, as cenas) não muda.
+
 ## Restrições
 
 - Só `packages/web`: componentes, estilos e arte. Pelo `check-level`, passa pelos hooks (lint, typecheck, testes relacionados), sem
