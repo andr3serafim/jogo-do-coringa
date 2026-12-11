@@ -204,9 +204,15 @@ describe('a carta que sai da fileira voa em curva (2026-12-11, saída ao cemité
     expect(leaving.get('n2')).toEqual({ startMs: beats[2]!.startMs, shatter: false, curve: { pace: 1, veil } });
   });
 
-  it('a trocada no Equipar voa em curva sem véu', () => {
+  it('a trocada no Equipar voa em curva sem véu e pousa até o fim da linha do tempo (o voo encolhe para caber)', () => {
     const placed: GameEvent = { type: 'CardsPlaced', player: 'p1', placements: [{ card: num('novo'), destination: 'REPLACE_LAST_ATK', replaced: num('velho') }] };
-    expect(leavingOf(beatsOf(TURN, placed)).get('velho')).toMatchObject({ shatter: false, curve: { pace: 1, veil: null } });
+    const beats = beatsOf(TURN, placed);
+    const end = beats.at(-1)!.startMs + beats.at(-1)!.durationMs;
+    const velho = leavingOf(beats).get('velho')!;
+    expect(velho).toMatchObject({ shatter: false, curve: { veil: null } });
+    const flightMs = ROW_EXIT.liftAtMs + ROW_EXIT.flightMs + ROW_EXIT.settleMs;
+    expect(velho.startMs + velho.curve!.pace * flightMs).toBeLessThanOrEqual(end);
+    expect(velho.curve!.pace).toBeLessThanOrEqual(1);
   });
 
   it('o K da Guarda segue estourando, sem curva', () => {

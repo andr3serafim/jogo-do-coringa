@@ -235,6 +235,10 @@ function rowExitCurves(beats: readonly Beat[]): ReadonlyMap<Beat, LeavingCurve> 
 export function leavingOf(beats: readonly Beat[]): ReadonlyMap<string, Leaving> {
   const leaving = new Map<string, Leaving>();
   const curves = rowExitCurves(beats);
+  // A trocada do Equipar não tem batida longa: o voo encolhe para pousar até o fim da linha do tempo (com os controles de volta, nada voa).
+  const last = beats.at(-1);
+  const endMs = last === undefined ? 0 : last.startMs + last.durationMs;
+  const swapFlightMs = ROW_EXIT.liftAtMs + ROW_EXIT.flightMs + ROW_EXIT.settleMs;
   for (const beat of plainBeats(beats)) {
     const { event } = beat;
     const startMs = touchMs(beat);
@@ -256,7 +260,10 @@ export function leavingOf(beats: readonly Beat[]): ReadonlyMap<string, Leaving> 
         if (event.penalty !== 'RETURN') add(event.cards, false);
         break;
       case 'CardsPlaced':
-        add(event.placements.flatMap((placement) => (placement.replaced ? [placement.replaced] : [])), false, { pace: 1, veil: null });
+        add(event.placements.flatMap((placement) => (placement.replaced ? [placement.replaced] : [])), false, {
+          pace: Math.min(1, Math.max(0, endMs - startMs) / swapFlightMs),
+          veil: null,
+        });
         break;
       case 'DevastationCast':
         add([event.k, event.a, event.x], false);

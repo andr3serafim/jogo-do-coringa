@@ -260,6 +260,21 @@ describe('a carta que sai da fileira voa em curva ao cemitério (2026-12-11, "Sa
     expect(real(m.container).hasAttribute('data-saindo-escondida')).toBe(false);
   });
 
+  it('um state novo no meio do voo: a cópia do topo de antes (ainda escondido) nasce à vista', () => {
+    const TWO: ViewSpec = { ...ONE, self: { ...ONE.self, defenseRow: [4] } };
+    const m = mount(TWO);
+    emit(m, { ...TWO, opponent: { ...TWO.opponent, attackRow: [] }, graveyard: [5, spent] }, [TURN, removed]);
+    advance(500);
+    emit(m, { ...TWO, opponent: { ...TWO.opponent, attackRow: [] }, self: { ...TWO.self, defenseRow: [] }, graveyard: [5, spent, guarded] }, [
+      TURN,
+      { type: 'CardsRemovedFromRow', player: 'p1', row: 'DEF', cards: [guarded] },
+    ]);
+    const before = layer(m.container).querySelector('[data-cemiterio-antes]')!;
+    expect(before).not.toBeNull();
+    expect(before.hasAttribute('data-saindo-escondida')).toBe(false);
+    expect(before.querySelector('[data-saindo-escondida]')).toBeNull();
+  });
+
   it('no pouso, a cópia assenta achatando um pouco', () => {
     const m = mount(ONE);
     emit(m, AFTER_ONE, [TURN, removed]);

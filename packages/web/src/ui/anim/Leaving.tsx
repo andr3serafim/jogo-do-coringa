@@ -68,6 +68,8 @@ function crackOver(copy: HTMLElement): void {
 /** O clone vira cópia: sem os ids da carta de verdade, sem o que o Motion deixou no estilo, preso ao lugar antigo na camada. */
 function asCopy(clone: HTMLElement, id: string, rect: DOMRect, layer: DOMRect): HTMLElement {
   for (const el of [clone, ...clone.querySelectorAll<HTMLElement>('[data-card-id]')]) el.removeAttribute('data-card-id');
+  // O clone de uma carta ainda escondida (o topo do cemitério de um voo anterior) levaria a marca, e a regra `!important` a esconderia.
+  for (const el of [clone, ...clone.querySelectorAll<HTMLElement>('[data-saindo-escondida]')]) el.removeAttribute('data-saindo-escondida');
   clone.removeAttribute('id');
   clone.removeAttribute('tabindex');
   clone.setAttribute('data-saindo', '');
