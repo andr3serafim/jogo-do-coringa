@@ -1,10 +1,10 @@
 /**
  * Humano 9, o Paladino (faixa 4). De frente, da coxa para cima, sereno e duro: o veterano de cabelo prateado comprido jogado para trás,
- * barba branca aparada, olhos azuis e a cicatriz que corta a sobrancelha. Armadura de prata gravada, com o sol de ouro no peito e nas
- * ombreiras de três lâminas; o cachecol branco enrolado no pescoço e a capa branca aberta atrás. As duas mãos, de luva de couro, fecham no
- * punho da espada à altura do peito, uma sobre a outra; a espada desce em pé, de ponta para baixo, a lâmina acesa em branco e ouro, com
- * fios de luz como raios. Atrás da cabeça, o sol de raios ondulados e a mandala de ouro em volta; longe, as torres de um castelo na bruma e
- * as brasas no ar. Família de cor: prata, branco e ouro sobre o céu cinza-azulado.
+ * barba branca aparada, o rosto escuro na contraluz do sol de trás, sem traço à mostra. Armadura de prata gravada, com o sol de ouro no
+ * peito e nas ombreiras de três lâminas; o cachecol branco enrolado no pescoço e a capa branca aberta atrás. As duas mãos, de luva de
+ * couro, fecham no punho da espada à altura do peito, uma sobre a outra; a espada desce em pé, de ponta para baixo, a lâmina acesa em
+ * branco e ouro, com fios de luz como raios. Atrás da cabeça, o sol de raios ondulados e a mandala de ouro em volta; longe, as torres de um
+ * castelo na bruma e as brasas no ar. Família de cor: prata, branco e ouro sobre o céu cinza-azulado.
  */
 import { between, blurs, bolt, f, group, motes, piecesFill, rimMaskPieces, rng, star8, tube, type CardSpec, type Pt } from '../lib.ts';
 import { calmMask } from '../celestial/ceu.ts';
@@ -254,30 +254,20 @@ ${grain(`${P}-nuvem-tex`, 0.012, 0.03, 94, 1.6, [1, 1, 1], 4)}
   const cabeca =
     `<path d="${HAIR_BACK}" fill="url(#${P}-prata)"/>` +
     `<path d="${cabelo(9101, [122, 148], [128, 122], -3, 36, 10)}${cabelo(9102, [172, 122], [178, 148], 3, 36, 10)}" fill="none" stroke="#7a7c86" stroke-width=".7"/>` +
-    `<path d="${FACE}" fill="url(#${P}-pele)"/>` +
+    // O rosto na contraluz do sol de trás: só a silhueta escura, a luz contornando a face e o osso da testa.
+    `<path d="${FACE}" fill="#5a463c"/>` +
     `<g clip-path="url(#${P}-rosto-clip)">` +
-    `<ellipse cx="166" cy="146" rx="7" ry="26" fill="#5a3424" fill-opacity=".55" filter="url(#${P}-b3)"/>` +
-    `<ellipse cx="143" cy="140" rx="5.4" ry="3.2" fill="#5a3424" fill-opacity=".45" filter="url(#${P}-b1)"/><ellipse cx="157" cy="140" rx="5.4" ry="3.2" fill="#5a3424" fill-opacity=".45" filter="url(#${P}-b1)"/>` +
-    `<ellipse cx="141" cy="152" rx="4" ry="3" fill="#c0704a" fill-opacity=".25" filter="url(#${P}-b2)"/>` +
-    `<path d="M142 124Q150 122 158 124M144 128Q150 126.6 156 128" fill="none" stroke="#8a5a40" stroke-width=".5" stroke-opacity=".7"/>` +
+    `<path d="M134 128Q150 136 166 128L166 146Q150 152 134 146Z" fill="#2a1e1a" fill-opacity=".75" filter="url(#${P}-b2)"/>` +
+    `<ellipse cx="160" cy="150" rx="6" ry="16" fill="#2a1e1a" fill-opacity=".45" filter="url(#${P}-b3)"/>` +
+    `<path d="M149 142L147.6 153" stroke="#7a6052" stroke-width="1.6" stroke-opacity=".6" filter="url(#${P}-b1)"/>` +
     `</g>` +
-    // As sobrancelhas grossas, baixas no meio: o olhar duro.
-    `<path d="M135.6 132.6L147 135.4L147 137.6L135.4 135.4Z" fill="#d8d8dc"/><path d="M164.4 132.6L153 135.4L153 137.6L164.6 135.4Z" fill="#d8d8dc"/>` +
-    `<path d="M136 135.6L147 137.8M164 135.6L153 137.8" stroke="#3a2418" stroke-width=".6"/>` +
-    `<path d="M139.4 140Q143 137.8 146.8 140.2Q143 141.8 139.4 140ZM160.6 140Q157 137.8 153.2 140.2Q157 141.8 160.6 140Z" fill="#f4f0e8"/>` +
-    `<circle cx="143.4" cy="140" r="1.5" fill="#3a8ae8"/><circle cx="156.6" cy="140" r="1.5" fill="#3a8ae8"/><circle cx="143.4" cy="140" r=".6" fill="#0a1020"/><circle cx="156.6" cy="140" r=".6" fill="#0a1020"/>` +
-    `<circle cx="143.9" cy="139.4" r=".35" fill="#fff"/><circle cx="157.1" cy="139.4" r=".35" fill="#fff"/>` +
-    `<path d="M139.4 140Q143 137.8 146.8 140.2M160.6 140Q157 137.8 153.2 140.2" fill="none" stroke="#2a1810" stroke-width=".7"/>` +
-    `<path d="M140 143.4Q143 144.6 146 143.6M160 143.4Q157 144.6 154 143.6M137 141.4L135.4 142.6M163 141.4L164.6 142.6" fill="none" stroke="#7a4a34" stroke-width=".45"/>` +
-    // A cicatriz que corta a sobrancelha.
-    `<path d="M138.4 127L145.6 147.4" stroke="#8a2a20" stroke-width="1.1" stroke-linecap="round"/><path d="M138.9 127L146 147" stroke="#e8a090" stroke-width=".4"/>` +
-    `<path d="M150 140L147.8 153Q150 155 152.8 153.4" fill="none" stroke="#6a4030" stroke-width=".8"/><path d="M152.8 153.4Q155 152 154 148" fill="none" stroke="#6a4030" stroke-width=".5"/>` +
+    `<path d="M134.6 128Q134 150 140 166M165.4 128Q166 150 160 166" fill="none" stroke="#fff0c0" stroke-width="1" stroke-opacity=".85" filter="url(#${P}-b05)"/>` +
     // A barba e o bigode brancos.
-    `<path d="M135 148Q136 166 143 173Q150 178 157 173Q164 166 165 148Q162 160 156 164Q150 166 144 164Q138 160 135 148Z" fill="url(#${P}-prata)"/>` +
+    `<path d="M135 148Q136 166 143 173Q150 178 157 173Q164 166 165 148Q162 160 156 164Q150 166 144 164Q138 160 135 148Z" fill="#7a7c84"/>` +
+    `<path d="M135 148Q136 166 143 173Q150 178 157 173Q164 166 165 148" fill="none" stroke="#fffbe8" stroke-width=".8" stroke-opacity=".8"/>` +
     `<path d="${strands(9103, 14, [137, 158], [163, 158], 0, 14, 2)}" fill="none" stroke="#8a8c96" stroke-width=".5"/>` +
-    `<path d="M142 158Q146 155 150 157Q154 155 158 158Q156 161.4 150 160.4Q144 161.4 142 158Z" fill="#eceef2" stroke="#8a8c96" stroke-width=".4"/>` +
-    `<path d="M145.4 163.2Q150 162 154.6 163.2" fill="none" stroke="#6a3a2a" stroke-width=".8"/>` +
-    // O cabelo da frente, jogado para trás, e as mechas soltas.
+    `<path d="M142 158Q146 155 150 157Q154 155 158 158Q156 161.4 150 160.4Q144 161.4 142 158Z" fill="#8a8c94"/>` +
+        // O cabelo da frente, jogado para trás, e as mechas soltas.
     `<path d="M133 134Q128 106 150 101Q172 106 167 134Q164 122 157 118Q150 116 143 118Q136 122 133 134Z" fill="url(#${P}-prata)"/>` +
     `<path d="M140 119Q138 110 146 103M146 117Q146 108 152 102M154 117Q156 108 160 104M160 120Q164 112 166 110M136 126Q132 114 140 106M164 126Q168 116 164 108" fill="none" stroke="#8a8c96" stroke-width=".6"/>` +
     `<path d="M143 118Q142 108 150 102M157 118Q158 110 154 103" fill="none" stroke="#fff" stroke-width=".7"/>`;
@@ -317,6 +307,6 @@ export const paladino: CardSpec = {
   tier: 4,
   prefix: P,
   figure: 'criatura',
-  about: 'Um paladino veterano de cabelo prateado e cicatriz, armadura de prata com sóis de ouro e capa branca, com as duas mãos na espada acesa de ponta para baixo, diante do sol.',
+  about: 'Um paladino veterano de cabelo prateado e rosto na contraluz, armadura de prata com sóis de ouro e capa branca, com as duas mãos na espada acesa de ponta para baixo, diante do sol.',
   draw,
 };

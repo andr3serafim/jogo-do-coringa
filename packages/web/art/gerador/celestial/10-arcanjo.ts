@@ -145,18 +145,15 @@ ${calmMask(`${P}-calmo`, true)}
     `<rect x="147.4" y="222" width="5.2" height="18" rx="1" fill="#3a2414"/>` +
     `<circle cx="150" cy="220" r="4.2" fill="url(#${P}-ouro)"/><circle cx="150" cy="220" r="1.6" fill="#4a8ae8"/>` +
     `<ellipse cx="146" cy="232" rx="6" ry="5" fill="#c89478"/><ellipse cx="154" cy="234" rx="6" ry="5" fill="#b8846a"/>`;
-  // A cabeça: o cabelo ao vento por trás, o pescoço, o rosto na contraluz, o cabelo por cima.
+  // A cabeça: o cabelo ao vento por trás, o pescoço, o rosto apagado na contraluz, o cabelo por cima.
   const head =
     `<path d="M134 150Q132 132 150 129Q168 132 168 150Q172 164 184 176Q192 182 198 180Q186 190 170 184Q162 180 156 176L144 176Q138 182 132 186Q128 170 134 150Z" fill="url(#${P}-cabelo)"/>` +
     `<path d="M144 164H156V180H144Z" fill="#8a5a4a"/>` +
     `<path d="M139.6 147Q139.6 135.4 150 134.6Q160.4 135.4 160.4 147Q160.4 161 150 168.4Q139.6 161 139.6 147Z" fill="url(#${P}-rosto)"/>` +
     `<path d="M139 145Q141 133 150 133Q160 133 162 145Q160 139 154 138Q148 141 142 140Q140 142 139 145Z" fill="url(#${P}-cabelo)"/>` +
-    // Sobrancelhas retas, olhos calmos, o nariz, a boca fechada.
-    `<path d="M142.6 146.4Q145 145.4 147.4 146.2M152.6 146.2Q155 145.4 157.4 146.4" fill="none" stroke="#5a3a1e" stroke-width=".9" stroke-linecap="round"/>` +
-    `<path d="M142.8 149.2Q145 147.8 147.2 149.2Q145 150.2 142.8 149.2ZM152.8 149.2Q155 147.8 157.2 149.2Q155 150.2 152.8 149.2Z" fill="#1e1830"/>` +
-    `<circle cx="145.4" cy="148.9" r=".45" fill="#fff"/><circle cx="155.4" cy="148.9" r=".45" fill="#fff"/>` +
-    `<path d="M150 150Q151 154 150.8 157.4Q150 158.2 148.8 157.6" fill="none" stroke="#6a4034" stroke-width=".6"/>` +
-    `<path d="M147.4 161.6Q150 162.6 152.6 161.6" fill="none" stroke="#6a3434" stroke-width=".8" stroke-linecap="round"/>`;
+    // O rosto na contraluz da auréola: silhueta escura, sem olhos nem boca, só a luz contornando.
+    `<path d="M139.6 147Q139.6 135.4 150 134.6Q160.4 135.4 160.4 147Q160.4 161 150 168.4Q139.6 161 139.6 147Z" fill="#3a2630" fill-opacity=".9"/>` +
+    `<ellipse cx="150" cy="149" rx="9" ry="6" fill="#140c18" fill-opacity=".7" filter="url(#${P}-b2)"/>`;
   const strands = `<g transform="rotate(-3 150 168)"><path d="M140 140Q136 160 138 182M160 140Q166 160 172 180M164 150Q176 170 192 180M136 150Q132 168 134 184" fill="none" stroke="#8a5a1e" stroke-width=".7" stroke-opacity=".6"/></g>`;
   const corpo = halo + wings + cloak + legs + skirt + torso + sword;
   const detalhe =

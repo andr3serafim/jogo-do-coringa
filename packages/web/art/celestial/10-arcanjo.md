@@ -25,7 +25,7 @@
 ```
 a full-figure archangel hovering above a sea of clouds, seen slightly from below, behind him the clouds tear open into a blazing
 golden rift that dominates the image with divine rays, backlit bronze and gold armor glowing at the edges, royal blue cape open in the
-wind, white wings with blue-shadowed inner sides, both hands on the hilt of a glowing sword pointing down, halo, serene strong face,
+wind, white wings with blue-shadowed inner sides, both hands on the hilt of a glowing sword pointing down, halo, face backlit by the halo into a dark silhouette with no visible features,
 intense gold with royal blue only in corners and shadows, celestial fantasy, divine and solemn, fantasy trading card illustration,
 painterly, highly detailed, single centered subject with a strong clear silhouette, vertical 5:7 composition, dark empty top-left,
 top-right and bottom-right corners, no text, no numbers, no symbols, no border, no watermark

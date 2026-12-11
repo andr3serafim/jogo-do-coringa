@@ -10,8 +10,9 @@
 ## A cena
 
 - **Figura e pose:** visto de baixo, sentado no trono de pedra: os ombros vão de uma borda à outra e a cabeça fica pequena diante do tronco.
-  Coroa de ouro com chifres enormes, pintura de guerra, olhos que brilham, barba ruiva trançada; o manto de pele com dois crânios de boi nos
-  ombros, a corrente de ouro, tatuagens. As mãos fechadas sobre o pomo do machado de lâmina dupla, cravado entre os pés.
+  Coroa de ouro com chifres enormes, o rosto todo na sombra da coroa, só as brasas dos olhos acesas, barba ruiva trançada; o manto de pele
+  com dois crânios de boi nos ombros, a corrente de ouro, tatuagens. As mãos fechadas sobre o pomo do machado de lâmina dupla, cravado entre
+  os pés.
 - **Cena:** o salão de pedra do trono, com braseiro e moedas.
 - **Luz:** de baixo, à esquerda, o braseiro; o lado direito fica na sombra.
 - **Paleta:** brasa e ouro sobre a pedra escura.
@@ -21,12 +22,12 @@
 ## Pedido para a versão pintada (inglês)
 
 ```
-a colossal barbarian king seen from a low angle seated on a stone throne, shoulders spanning the whole frame, horned golden crown, war
-paint, glowing eyes, braided red beard, fur mantle with ox skulls on the shoulders, gold chain, tattooed muscular arms, both fists resting
-on the pommel of a huge double-bladed axe planted between his feet, lit from below by a brazier with sparks rising, coins on the floor, dark
-fantasy, ember and gold over dark stone, fantasy trading card illustration, painterly, highly detailed, imposing, single centered subject
-with a strong clear silhouette, vertical 5:7 composition, dark empty top-left, top-right and bottom-right corners, no text, no numbers, no
-symbols, no border, no watermark
+a colossal barbarian king seen from a low angle seated on a stone throne, shoulders spanning the whole frame, horned golden crown, face lost
+in the shadow of the crown with only two ember-like glowing eyes, braided red beard, fur mantle with ox skulls on the shoulders, gold chain,
+tattooed muscular arms, both fists resting on the pommel of a huge double-bladed axe planted between his feet, lit from below by a brazier
+with sparks rising, coins on the floor, dark fantasy, ember and gold over dark stone, fantasy trading card illustration, painterly, highly
+detailed, imposing, single centered subject with a strong clear silhouette, vertical 5:7 composition, dark empty top-left, top-right and
+bottom-right corners, no text, no numbers, no symbols, no border, no watermark
 ```
 
 O que evitar: `text, letters, numbers, playing card suit symbols, logo, watermark, signature, frame, border, modern objects, guns, plastic

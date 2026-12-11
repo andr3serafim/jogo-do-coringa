@@ -1,9 +1,9 @@
 /**
  * Humano 6, o Rei Bárbaro (faixa 3: soberano de força descomunal). Visto de baixo, sentado no trono de pedra: os ombros vão de uma borda à
- * outra da carta e a cabeça fica pequena diante do tronco. Coroa de ouro com chifres enormes, pintura de guerra nos olhos, que brilham;
- * barba ruiva trançada até o peito; o manto de pele com dois crânios de boi nos ombros; tatuagens nos braços. As duas mãos descansam no
- * pomo do machado de lâmina dupla, cravado entre os pés. A luz vem de baixo, de um braseiro fora de quadro à esquerda, e sobe com as
- * faíscas; o lado direito fica na sombra. Família de cor: brasa e ouro sobre a pedra escura do salão.
+ * outra da carta e a cabeça fica pequena diante do tronco. Coroa de ouro com chifres enormes, o rosto todo na sombra da coroa, só as brasas
+ * dos olhos acesas; barba ruiva trançada até o peito; o manto de pele com dois crânios de boi nos ombros; tatuagens nos braços. As duas
+ * mãos descansam no pomo do machado de lâmina dupla, cravado entre os pés. A luz vem de baixo, de um braseiro fora de quadro à esquerda, e
+ * sobe com as faíscas; o lado direito fica na sombra. Família de cor: brasa e ouro sobre a pedra escura do salão.
  */
 import { between, blurs, f, group, motes, piecesFill, rimMaskPieces, rng, roughFilter, type CardSpec, type Pt } from '../lib.ts';
 import { calmMask } from '../celestial/ceu.ts';
@@ -241,17 +241,12 @@ ${smokeFilter(`${P}-fumaca`, 65, [0.35, 0.2, 0.12])}
     `<path d="${strands(6066, 9, [120, 150], [106, 222], 4, 14, 2)}${strands(6067, 9, [180, 150], [194, 222], -4, 14, 2)}" fill="none" stroke="#2a0804" stroke-width=".7" stroke-opacity=".45"/>` +
     `<path d="${NECK}" fill="url(#${P}-pele)"/>` +
     `<path d="M132 196Q150 206 168 196" fill="none" stroke="#3a1a0c" stroke-width="1.2"/>` +
-    `<path d="${FACE}" fill="url(#${P}-pele)"/>` +
-    `<path d="${FACE}" fill="#fff" filter="url(#${P}-pele-tex)" opacity=".5"/>` +
-    // A pintura de guerra: uma faixa escura de têmpora a têmpora, sobre os olhos.
-    `<path d="M129 152Q150 146 171 152L170 166Q150 162 130 166Z" fill="#101624" fill-opacity=".85"/>` +
-    `<path d="M136 150L134 142M164 150L166 142" stroke="#101624" stroke-width="2" stroke-linecap="round"/>` +
-    `<path d="M134 154Q142 151 148 156M152 156Q158 151 166 154" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round"/>` +
-    `<ellipse cx="142" cy="159" rx="3.4" ry="1.6" fill="url(#${P}-olho)"/><ellipse cx="158" cy="159" rx="3.4" ry="1.6" fill="url(#${P}-olho)"/>` +
-    `<circle cx="142" cy="159" r="6" fill="#ffa030" fill-opacity=".35" filter="url(#${P}-b2)"/><circle cx="158" cy="159" r="6" fill="#ffa030" fill-opacity=".35" filter="url(#${P}-b2)"/>` +
-    `<path d="M150 158L146 172Q150 175 154 172" fill="none" stroke="#3a1a0c" stroke-width="1.1"/><path d="M147.6 162L145.6 171" stroke="#ffd0a0" stroke-width=".9" stroke-opacity=".8"/>` +
-    // A cicatriz no rosto.
-    `<path d="M160 164L166 180" stroke="#e8a890" stroke-width="1.1" stroke-opacity=".8"/><path d="M161 168l3-1M162.6 172l3-1M164 176l3-1" stroke="#7a3a2a" stroke-width=".6"/>` +
+    // O rosto todo na sombra da coroa e dos chifres: só as brasas dos olhos acesas no escuro.
+    `<path d="${FACE}" fill="#160a06"/>` +
+    `<path d="${FACE}" fill="#fff" filter="url(#${P}-pele-tex)" opacity=".12"/>` +
+    `<path d="M131 164Q132 182 140 192" fill="none" stroke="#ffb070" stroke-width=".9" stroke-opacity=".45" filter="url(#${P}-b05)"/>` +
+    `<ellipse cx="142" cy="159" rx="2.6" ry="1.1" fill="url(#${P}-olho)"/><ellipse cx="158" cy="159" rx="2.6" ry="1.1" fill="url(#${P}-olho)"/>` +
+    `<circle cx="142" cy="159" r="5" fill="#ffa030" fill-opacity=".3" filter="url(#${P}-b2)"/><circle cx="158" cy="159" r="5" fill="#ffa030" fill-opacity=".3" filter="url(#${P}-b2)"/>` +
     `<path d="${BEARD}" fill="url(#${P}-ruivo)"/>` +
     `<path d="${strands(6068, 10, [134, 178], [166, 178], 0, 34, 2)}" fill="none" stroke="#2a0804" stroke-width=".7" stroke-opacity=".45"/>` +
     `<path d="M140 190Q146 220 150 262" fill="none" stroke="#ffb070" stroke-width="2" stroke-opacity=".35" filter="url(#${P}-b1)"/>` +

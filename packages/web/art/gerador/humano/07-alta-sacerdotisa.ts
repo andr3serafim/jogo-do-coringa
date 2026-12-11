@@ -1,9 +1,10 @@
 /**
- * Humano 7, a Alta Sacerdotisa (faixa 3). De frente, serena, sob o arco de pedra de um templo: o cabelo platinado longo descendo e
- * soprado para o lado, a coroa fina de ouro na testa e, atrás da cabeça, a auréola em disco de ouro com os raios finos. O corpete de ouro
- * cravejado, o vestido de véus de marfim e ouro, translúcido, abrindo em leque até o chão, e as mangas de véu soltas no ar. A mão esquerda
- * segura o cajado alto de ouro com o orbe-sol aceso no topo; a direita repousa na cintura, segurando a ponta do véu. Atrás, as colunas
- * do templo e a luz quente que entra pelo arco, com o pó de ouro no ar. Família de cor: ouro, marfim e platina sobre a pedra quente.
+ * Humano 7, a Alta Sacerdotisa (faixa 3). De frente, serena, sob o arco de pedra de um templo: o cabelo platinado longo descendo e soprado
+ * para o lado, a coroa fina de ouro com o véu translúcido que cai sobre o rosto até o queixo e, atrás da cabeça, a auréola em disco de ouro
+ * com os raios finos. O corpete de ouro cravejado, o vestido de véus de marfim e ouro, translúcido, abrindo em leque até o chão, e as
+ * mangas de véu soltas no ar. A mão esquerda segura o cajado alto de ouro com o orbe-sol aceso no topo; a direita repousa na cintura,
+ * segurando a ponta do véu. Atrás, as colunas do templo e a luz quente que entra pelo arco, com o pó de ouro no ar. Família de cor: ouro,
+ * marfim e platina sobre a pedra quente.
  */
 import { between, blurs, f, group, motes, piecesFill, rimMaskPieces, rng, star8, tube, type CardSpec, type Pt } from '../lib.ts';
 import { calmMask } from '../celestial/ceu.ts';
@@ -207,28 +208,22 @@ ${grain(`${P}-veu-tex`, 0.02, 0.4, 72, 1)}
     `<circle cx="137" cy="190" r="1.6" fill="url(#${P}-safira)"/><circle cx="163" cy="190" r="1.6" fill="url(#${P}-safira)"/>` +
     `<circle cx="150" cy="214" r="2.2" fill="url(#${P}-rubi)"/><circle cx="150" cy="232" r="1.6" fill="url(#${P}-safira)"/><circle cx="142" cy="204" r="1" fill="#fff"/><circle cx="158" cy="204" r="1" fill="#fff"/>` +
     `<path d="M126 178Q138 172 150 182Q162 172 174 178" fill="none" stroke="#fff6d0" stroke-width=".9"/>`;
-  // O rosto: sereno, de olhar doce.
+  // O rosto, só a forma: ele fica atrás do véu.
   const rosto =
     `<path d="${FACE}" fill="url(#${P}-pele)"/>` +
-    `<g clip-path="url(#${P}-rosto-clip)">` +
-    `<ellipse cx="160" cy="130" rx="5" ry="20" fill="#a06048" fill-opacity=".35" filter="url(#${P}-b3)"/>` +
-    `<ellipse cx="143" cy="134" rx="4" ry="2.6" fill="#f08070" fill-opacity=".3" filter="url(#${P}-b2)"/><ellipse cx="157" cy="134" rx="4" ry="2.6" fill="#f08070" fill-opacity=".3" filter="url(#${P}-b2)"/>` +
-    `</g>` +
-    `<path d="M140.4 120Q144 117.4 147.6 119.6M159.6 120Q156 117.4 152.4 119.6" fill="none" stroke="#a08a6a" stroke-width=".8"/>` +
-    `<path d="M141 125.4Q144 123.4 147 125.4Q144 127 141 125.4ZM159 125.4Q156 123.4 153 125.4Q156 127 159 125.4Z" fill="#fbf6ee"/>` +
-    `<circle cx="144" cy="125.4" r="1.3" fill="#5a8ac8"/><circle cx="156" cy="125.4" r="1.3" fill="#5a8ac8"/><circle cx="144" cy="125.4" r=".55" fill="#0a1020"/><circle cx="156" cy="125.4" r=".55" fill="#0a1020"/>` +
-    `<circle cx="144.4" cy="124.9" r=".3" fill="#fff"/><circle cx="156.4" cy="124.9" r=".3" fill="#fff"/>` +
-    `<path d="M140.6 125.6Q144 122.8 147.4 125.2M159.4 125.6Q156 122.8 152.6 125.2" fill="none" stroke="#3a2418" stroke-width=".9"/>` +
-    `<path d="M140 124.4L138.8 123.4M160 124.4L161.2 123.4" stroke="#3a2418" stroke-width=".5"/>` +
-    `<path d="M150 131L148.8 136Q150 137.4 151.6 136.4" fill="none" stroke="#b07a5a" stroke-width=".6"/>` +
-    `<path d="M146 141.6Q150 140.4 154 141.6Q150 144.6 146 141.6Z" fill="#c8645a"/><path d="M146 141.6Q150 142.4 154 141.6" fill="none" stroke="#7a3428" stroke-width=".5"/>` +
-    `<path d="M147.6 141.2Q150 140.6 152.4 141.2" fill="none" stroke="#f0a090" stroke-width=".4"/>`;
+    `<g clip-path="url(#${P}-rosto-clip)"><ellipse cx="160" cy="130" rx="5" ry="20" fill="#a06048" fill-opacity=".35" filter="url(#${P}-b3)"/></g>`;
   // O cabelo da frente, repartido, descendo pelos ombros, e a coroa fina com as pontas e as gemas.
   const frente =
     `<path d="M150 103Q136 104 136 122Q132 150 128 176Q124 210 116 232Q112 200 118 166Q122 120 150 100Z" fill="url(#${P}-cabelo)"/>` +
     `<path d="M150 103Q164 104 164 122Q168 150 172 180Q176 214 186 236Q190 200 184 162Q178 120 150 100Z" fill="url(#${P}-cabelo)"/>` +
     `<path d="M137 112Q133 140 129 176Q125 200 120 222M139 110Q136 134 133 170M163 112Q167 140 171 176Q175 204 182 226M161 110Q164 134 167 170" fill="none" stroke="#9a9080" stroke-width=".6"/>` +
     `<path d="M138 112Q134 138 131 168M162 112Q166 138 169 172" fill="none" stroke="#fff" stroke-width=".7"/>` +
+    // O véu da coroa: cobre o rosto até o queixo, translúcido, com as pregas e a barra de contas de ouro.
+    `<path d="M135 109Q150 105 165 109Q168 132 167 152Q158 160 150 158.4Q142 160 133 152Q132 132 135 109Z" fill="#fbf4e4" fill-opacity=".9"/>` +
+    `<path d="M139 112Q138 134 138 154M144 110Q143.4 134 144 156.6M150 109.4V158M156 110Q156.6 134 156 156.6M161 112Q162 134 162 154" fill="none" stroke="#c8b48a" stroke-width=".5" stroke-opacity=".7"/>` +
+    `<path d="M141.6 111Q141 134 141 155M147 110Q147 134 147 157.6M153 110Q153 134 153 157.6M158.6 111Q159 134 159 155" fill="none" stroke="#fff" stroke-width=".5" stroke-opacity=".8"/>` +
+    `<path d="M133 152Q142 160 150 158.4Q158 160 167 152" fill="none" stroke="url(#${P}-ouro)" stroke-width=".9"/>` +
+    `<circle cx="135.00" cy="154.00" r=".9" fill="url(#${P}-ouro)"/><circle cx="138.75" cy="155.68" r=".9" fill="url(#${P}-ouro)"/><circle cx="142.50" cy="157.11" r=".9" fill="url(#${P}-ouro)"/><circle cx="146.25" cy="158.07" r=".9" fill="url(#${P}-ouro)"/><circle cx="150.00" cy="158.40" r=".9" fill="url(#${P}-ouro)"/><circle cx="153.75" cy="158.07" r=".9" fill="url(#${P}-ouro)"/><circle cx="157.50" cy="157.11" r=".9" fill="url(#${P}-ouro)"/><circle cx="161.25" cy="155.68" r=".9" fill="url(#${P}-ouro)"/><circle cx="165.00" cy="154.00" r=".9" fill="url(#${P}-ouro)"/>` +
     `<path d="M136 108Q150 100 164 108L163 112Q150 105 137 112Z" fill="url(#${P}-ouro)" stroke="#5a3a08" stroke-width=".5"/>` +
     `<path d="M140 106L142 96L144 104M147 103L150 90L153 103M156 104L158 96L160 106" fill="url(#${P}-ouro)" stroke="#5a3a08" stroke-width=".5"/>` +
     `<circle cx="150" cy="89" r="1.8" fill="url(#${P}-ouro)"/><circle cx="142" cy="95" r="1.2" fill="url(#${P}-ouro)"/><circle cx="158" cy="95" r="1.2" fill="url(#${P}-ouro)"/>` +
@@ -281,6 +276,6 @@ export const sacerdotisa: CardSpec = {
   tier: 3,
   prefix: P,
   figure: 'criatura',
-  about: 'Uma alta sacerdotisa de cabelo platinado e coroa fina, diante da auréola de ouro, com o vestido de véus translúcidos e o cajado de orbe-sol, sob o arco de um templo.',
+  about: 'Uma alta sacerdotisa de cabelo platinado, coroa fina e véu sobre o rosto, diante da auréola de ouro, com o vestido de véus translúcidos e o cajado de orbe-sol, sob o arco de um templo.',
   draw,
 };

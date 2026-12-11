@@ -1,8 +1,8 @@
 /**
  * Humano 2, o Guerreiro (faixa 1: soldado comum). De frente, do joelho para cima, com a espada cravada à frente e as duas mãos no punho.
- * Cabelo comprido e barba, o rosto quase todo na sombra. Gibão de couro cor de vinho, ombreiras e a capa verde-oliva caindo atrás. A luz
- * vem de baixo, à esquerda, de uma fogueira no primeiro plano: recorta a borda da figura em brasa. Atrás, o campo de batalha no
- * crepúsculo, lanças quebradas e fumaça. Família de cor: brasa e vinho sobre sombra de terra.
+ * Cabelo comprido e barba, o rosto todo na sombra, só a fogueira acendendo a borda da face. Gibão de couro cor de vinho, ombreiras e a capa
+ * verde-oliva caindo atrás. A luz vem de baixo, à esquerda, de uma fogueira no primeiro plano: recorta a borda da figura em brasa. Atrás, o
+ * campo de batalha no crepúsculo, lanças quebradas e fumaça. Família de cor: brasa e vinho sobre sombra de terra.
  */
 import { between, blurs, f, group, motes, piecesFill, rimMaskPieces, rng, type CardSpec, type Pt } from '../lib.ts';
 import { calmMask } from '../celestial/ceu.ts';
@@ -204,13 +204,10 @@ ${grain(`${P}-ferro-tex`, 1.8, 1.8, 26, 1)}
   const cabeca =
     `<path d="${HAIR_BACK}" fill="url(#${P}-cabelo)"/>` +
     `<path d="${NECK}" fill="#3a2016"/>` +
-    `<path d="${FACE}" fill="url(#${P}-pele)"/>` +
-    // A sombra da testa e dos olhos: o rosto quase todo escuro, só a fogueira o acha por baixo.
-    `<path d="M136 136Q150 130 164 136L164 148Q150 144 136 148Z" fill="#120a06" fill-opacity=".65"/>` +
-    `<path d="M139 142Q144 139 148 142M152 142Q156 139 161 142" fill="none" stroke="#0e0604" stroke-width="2"/>` +
-    `<circle cx="144" cy="144.6" r=".9" fill="#f0d0a0"/><circle cx="156" cy="144.6" r=".8" fill="#c8a080"/>` +
-    `<path d="M150 143L147.4 155Q150 157 152.6 155" fill="none" stroke="#1a0c06" stroke-width=".9"/>` +
-    `<path d="M148.6 146L146.6 154.6" stroke="#e8a070" stroke-width=".7" stroke-opacity=".7"/>` +
+    // O rosto todo na sombra do cabelo e da noite: só a fogueira, de baixo e da esquerda, acende a borda da face e a ponta do nariz.
+    `<path d="${FACE}" fill="#140a06"/>` +
+    `<path d="M137 146Q136 160 142 168" fill="none" stroke="#ff9a50" stroke-width=".9" stroke-opacity=".6" filter="url(#${P}-b05)"/>` +
+    `<path d="M148 152L146.6 155" stroke="#c86a3a" stroke-width=".8" stroke-opacity=".5"/>` +
     `<path d="${BEARD}" fill="url(#${P}-cabelo)"/>` +
     `<path d="M141 158Q150 154 159 158Q150 161 141 158Z" fill="#1e1008"/>` +
     `<path d="${HAIR_TOP}" fill="url(#${P}-cabelo)"/>` +

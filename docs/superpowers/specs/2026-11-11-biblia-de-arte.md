@@ -60,6 +60,9 @@ Quem refizer uma carta entrega um arquivo que obedece a isto, e o jogo o aceita 
   próprio céu numa família de cor (cobalto, coral, esmeralda, magenta, safira, ametista, cobre, marinho, ouro) e tem uma fonte de luz
   forte atrás da figura. Só o 10, o Arcanjo, acende de verdade. A Borboleta (2) é a referência de qualidade: figura icônica, de frente
   ou de perfil limpo, detalhe em camadas.
+- **Rostos:** nenhuma carta mostra rosto humano às claras (pedido do autor em 2026-12-11). O rosto fica no capuz, sob o véu, na sombra
+  do elmo ou da coroa, ou na contraluz, sem olhos nem boca desenhados; no máximo um brilho nos olhos, como brasa. O Bufão (cabeça de
+  boneco do Coringa) fica de fora da regra.
 - **Raça Egípcia:** não são personagens, são **artefatos lendários** sobre um pedestal, numa tumba de lápis-lazúli e ouro, com
   hieróglifos apagados ao fundo. As cinco cartas dividem fundo e moldura, para a raça ser reconhecida como conjunto.
 - **A regra dos papéis, para qualquer raça futura:** J é a arma, Q é a proteção, K é a insígnia de realeza, A é o objeto da trapaça, e
@@ -120,13 +123,13 @@ de acabamento.
 | Arquivo | Carta | Faixa | Metal | A cena |
 |---|---|---|---|---|
 | `02-guerreiro` | 2 | 1 | `#ead8c2` | Guerreiro de couro e capa com a espada cravada à frente, aceso por baixo por uma fogueira no campo de batalha |
-| `03-arqueiro` | 3 | 1 | `#dcdcc4` | Arqueiro em três quartos, capa e cachecol azuis sobre a armadura chumbo, puxando o arco longo escuro para a direita |
+| `03-arqueiro` | 3 | 1 | `#dcdcc4` | Arqueiro em três quartos, de capuz azul cobrindo o rosto, capa e cachecol azuis sobre a armadura chumbo, puxando o arco longo escuro para a direita |
 | `04-assassino` | 4 | 2 | `#d4dde8` | Assassino encapuzado de olhos vermelhos, curvado para o bote, uma lâmina curva ensanguentada em cada mão, contra a lua de sangue |
 | `05-cavaleiro-negro` | 5 | 2 | `#e2dad2` | Cavaleiro de armadura negra e carmim, fenda do elmo acesa, montante atravessado, sob a tempestade |
 | `06-rei-barbaro` | 6 | 3 | `#ffdfb0` | Rei bárbaro visto de baixo no trono de pedra, coroa de chifres, mãos no pomo do machado duplo |
-| `07-alta-sacerdotisa` | 7 | 3 | `#fff0c8` | Sacerdotisa de cabelo platinado e coroa fina, auréola em disco de ouro, vestido de véus e cajado de orbe-sol, sob o arco do templo |
+| `07-alta-sacerdotisa` | 7 | 3 | `#fff0c8` | Sacerdotisa de cabelo platinado, coroa fina e véu sobre o rosto, auréola em disco de ouro, vestido de véus e cajado de orbe-sol, sob o arco do templo |
 | `08-arquimago` | 8 | 4 | `#f4e6c0` | Arquimago sem rosto sob o capuz, manto marfim com espirais de ouro, palma erguida, diante dos anéis arcanos como rodas de relógio |
-| `09-paladino` | 9 | 4 | `#ffe6a0` | Paladino veterano de cabelo prateado e cicatriz, armadura de prata com sóis de ouro, espada acesa de ponta para baixo diante do sol |
+| `09-paladino` | 9 | 4 | `#ffe6a0` | Paladino veterano de cabelo prateado e rosto na contraluz, armadura de prata com sóis de ouro, espada acesa de ponta para baixo diante do sol |
 | `10-imortal` | 10 | 5 | `#ffd98c` | O Imortal: armadura negra rachada de ouro, máscara mortuária, de pé sobre crânios e coroas caídas |
 
 ### Raça Corte Real (`real/`), "Relíquias da corte", metal `#f6d47e` nas cinco

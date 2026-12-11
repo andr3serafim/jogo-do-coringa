@@ -1,9 +1,10 @@
 /**
- * Humano 3, o Arqueiro (faixa 1). Em três quartos, virado para a direita, no instante antes do disparo: o arco longo escuro todo
- * vergado, a flecha apontada para fora da carta e a corda puxada até o queixo. Cabelo castanho revolto e barba curta, o olho fechado em
- * mira. A capa e o cachecol azuis batendo no vento para trás, a armadura cinza-chumbo com os filetes de ouro, a ombreira, a braçadeira de
- * couro no braço do arco, a luva na mão da corda, o cinto com a bolsa e a aljava nas costas. Atrás, a planície cinza na névoa, as
- * colinas apagadas, as folhas e o pó levados pelo vento. Família de cor: azul e chumbo com o ouro, sobre o cinza.
+ * Humano 3, o Arqueiro (faixa 1). Em três quartos, virado para a direita, no instante antes do disparo: o arco longo escuro todo vergado, a
+ * flecha apontada para fora da carta e a corda puxada até o queixo. O capuz azul cobre a cabeça e avança sobre a testa: o rosto some na
+ * sombra, só a ponta da barba pega luz. A capa e o cachecol azuis batendo no vento para trás, a armadura cinza-chumbo com os filetes de
+ * ouro, a ombreira, a braçadeira de couro no braço do arco, a luva na mão da corda, o cinto com a bolsa e a aljava nas costas. Atrás, a
+ * planície cinza na névoa, as colinas apagadas, as folhas e o pó levados pelo vento. Família de cor: azul e chumbo com o ouro, sobre o
+ * cinza.
  */
 import { between, blurs, f, group, motes, piecesFill, rimMaskPieces, rng, tube, type CardSpec, type Pt } from '../lib.ts';
 import { calmMask } from '../celestial/ceu.ts';
@@ -42,11 +43,12 @@ const BOW_ARM = tube(ARM_BOW, 8.5, 6.5);
 const UPPER = tube(ARM_UP, 9, 8);
 const FORE = tube(ARM_FORE, 8, 6.4);
 const FACE = 'M121 140Q122 126 135 123Q147 124 150 138L153 149L149 151L150 158Q147 168 139 172Q127 173 121 163Q117 152 121 140Z';
+const HOOD = 'M106 176Q98 146 108 122Q122 100 148 102Q166 106 170 130L166 133Q160 138 156 148Q152 160 154 172Q150 180 142 182Z';
 const SCARF = 'M110 180Q134 170 160 180Q164 194 152 200Q130 202 112 196Z';
 const FIST_BOW = 'M224 182Q232 178 240 184Q242 194 236 198Q226 200 222 194Z';
 const FIST_DRAW = 'M130 172Q138 168 146 174Q148 184 140 188Q130 188 128 180Z';
 
-const PIECES = [CLOAK, TAIL, QUIVER, LEG_BACK, LEG_FRONT, TORSO, PAULDRON, BOW_ARM, UPPER, FORE, FACE, SCARF, FIST_BOW, FIST_DRAW];
+const PIECES = [CLOAK, TAIL, QUIVER, LEG_BACK, LEG_FRONT, TORSO, PAULDRON, BOW_ARM, UPPER, FORE, HOOD, SCARF, FIST_BOW, FIST_DRAW];
 
 /** O arco vergado: os dois braços curvos da empunhadura às pontas, com a ponta virando para fora (o recurvo). */
 function bowLimb(tip: readonly [number, number], dir: 1 | -1): string {
@@ -84,7 +86,9 @@ ${grain(`${P}-nevoa-tex`, 0.012, 0.04, 33, 1.6, [1, 1, 1], 4)}
 <linearGradient id="${P}-calca" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a2c34"/><stop offset="1" stop-color="#101116"/></linearGradient>
 <clipPath id="${P}-capa-clip"><path d="${CLOAK}"/></clipPath>
 <clipPath id="${P}-tronco-clip"><path d="${TORSO}"/></clipPath>
-<clipPath id="${P}-rosto-clip"><path d="${FACE}"/></clipPath>`;
+<clipPath id="${P}-rosto-clip"><path d="${FACE}"/></clipPath>
+<radialGradient id="${P}-boca" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#000000"/><stop offset=".7" stop-color="#05060c"/><stop offset="1" stop-color="#10162a"/></radialGradient>
+<clipPath id="${P}-capuz-clip"><path d="${HOOD}"/></clipPath>`;
 
   // ---- fundo: a planície cinza na névoa, as colinas apagadas, os riscos de vento
   let wind = '';
@@ -208,41 +212,34 @@ ${grain(`${P}-nevoa-tex`, 0.012, 0.04, 33, 1.6, [1, 1, 1], 4)}
     `<path d="M90 169Q110 168 128 171" fill="none" stroke="#c8ccd8" stroke-width=".7" stroke-opacity=".6"/>` +
     `<circle cx="82" cy="176" r="7" fill="url(#${P}-aco)" stroke="#16181e" stroke-width=".5"/><path d="M78 172Q82 169 86 172" fill="none" stroke="#fff" stroke-width=".6"/>`;
   // A cabeça: o perfil em três quartos, o olho em mira, a barba curta e o cabelo castanho revolto pelo vento.
-  let hair = '';
-  for (let i = 0; i < 9; i++) {
-    const x = between(r, 120, 146);
-    const y = between(r, 116, 134);
-    hair += `M${f(x)} ${f(y)}q${f(between(r, -10, -4))} ${f(between(r, -2, 4))} ${f(between(r, -18, -10))} ${f(between(r, 0, 8))}`;
-  }
   const cabeca =
     `<path d="${SCARF}" fill="url(#${P}-azul)"/>` +
     `<path d="M114 186Q134 178 158 186M114 192Q134 186 156 192" fill="none" stroke="#0c1838" stroke-width=".9" stroke-opacity=".7"/>` +
     `<path d="M116 182Q134 175 156 182" fill="none" stroke="#8ab0f0" stroke-width=".8"/>` +
-    `<path d="${FACE}" fill="url(#${P}-pele)"/>` +
+    // O rosto fica na sombra funda do capuz: só a ponta do nariz, os lábios e a barba pegam um resto de luz.
+    `<path d="${FACE}" fill="#1a100c"/>` +
     `<g clip-path="url(#${P}-rosto-clip)">` +
-    `<ellipse cx="124" cy="150" rx="6" ry="18" fill="#3a2014" fill-opacity=".45" filter="url(#${P}-b3)"/>` +
-    `<ellipse cx="146" cy="134" rx="6" ry="4" fill="#fff" fill-opacity=".25" filter="url(#${P}-b2)"/>` +
-    `<ellipse cx="138" cy="156" rx="5" ry="3" fill="#c06848" fill-opacity=".3" filter="url(#${P}-b2)"/>` +
-    `<path d="M149 140L152 149" stroke="#fff" stroke-width="1.2" stroke-opacity=".45" filter="url(#${P}-b05)"/>` +
-    `<path d="M128 150Q134 154 140 152" fill="none" stroke="#6a4028" stroke-width=".5" stroke-opacity=".6"/>` +
+    `<path d="M146 150L153 149L150 158Q148 160 144 160Z" fill="#5a3424" fill-opacity=".55" filter="url(#${P}-b1)"/>` +
+    `<ellipse cx="148" cy="166" rx="6" ry="5" fill="#6a4030" fill-opacity=".45" filter="url(#${P}-b2)"/>` +
     `</g>` +
-    // A orelha, a sobrancelha franzida e o olho em mira.
-    `<path d="M124 146Q119 147 120 154Q122 159 126 157" fill="#b07a5a" stroke="#5a3420" stroke-width=".6"/>` +
-    `<path d="M137 139.6L148.4 141.6L148 143.4L137 142Z" fill="#3a2010"/>` +
-    `<path d="M140 146Q144 144.4 148 146.4Q144 147.6 140 146Z" fill="#f4ece0"/><circle cx="146" cy="146" r="1.1" fill="#3a2a1a"/>` +
-    `<path d="M140 146Q144 144 148.4 146" fill="none" stroke="#2a1408" stroke-width=".9"/><path d="M141 148Q144 149 147 148" fill="none" stroke="#8a5a40" stroke-width=".4"/>` +
-    `<path d="M148.4 150L152 151M150 158L146 158.4" fill="none" stroke="#6a4028" stroke-width=".6"/>` +
-    // A barba curta e o bigode.
-    `<path d="M122 158Q124 172 134 175Q144 175 150 162Q146 166 140 166Q136 162 130 164Q124 162 122 158Z" fill="url(#${P}-cabelo)"/>` +
-    `<path d="M140 160Q145 158 150 160.4Q146 162.4 141 162Z" fill="#4a2a14"/>` +
-    `<path d="M126 164L127 170M130 166L131 172M134 167L134.6 173M138 167L139 172" stroke="#22120a" stroke-width=".5"/>` +
-    // O cabelo, revolto, empurrado para trás pelo vento.
-    `<path d="M124 128Q110 130 110 146Q110 160 120 168L126 150Z" fill="url(#${P}-cabelo)"/>` +
-    `<path d="M118 146Q112 124 130 117Q146 113 154 128Q146 124 140 128Q132 126 126 134Q124 142 122 150Z" fill="url(#${P}-cabelo)"/>` +
-    `<path d="M116 132Q106 130 101 136Q109 134 114 140ZM120 122Q110 118 104 122Q112 122 118 128Z" fill="url(#${P}-cabelo)"/>` +
-    `<path d="M114 140Q112 152 118 162M118 134Q115 146 120 156" fill="none" stroke="#22120a" stroke-width=".6" stroke-opacity=".7"/>` +
-    `<path d="${hair}" fill="none" stroke="#22120a" stroke-width=".45" stroke-opacity=".35"/>` +
-    `<path d="M134 118Q146 116 152 124M128 120Q122 124 120 132" fill="none" stroke="#b08050" stroke-width=".7"/>`;
+    `<path d="M122 158Q124 172 134 175Q144 175 150 162Q146 166 140 166Q136 162 130 164Q124 162 122 158Z" fill="#2a160c"/>` +
+    `<path d="M140 166Q146 168 150 162" fill="none" stroke="#8a5a34" stroke-width=".8" stroke-opacity=".7"/>` +
+    `<path d="M134 175Q144 175 150 162" fill="none" stroke="#c89a70" stroke-width=".6" stroke-opacity=".6"/>` +
+    `<path d="M143.4 161.4Q147 162.4 150 161" fill="none" stroke="#7a4a34" stroke-width=".6"/>` +
+    // O capuz azul: o pano por trás e por cima da cabeça, a aba que avança sobre a testa e a sombra que ela joga no rosto.
+    `<path d="${HOOD}" fill="url(#${P}-azul)"/>` +
+    `<g clip-path="url(#${P}-capuz-clip)">` +
+    `<rect width="300" height="420" fill="#fff" filter="url(#${P}-pano-tex)" opacity=".18"/>` +
+    `<path d="M110 160Q104 136 116 118M120 168Q114 140 124 120M130 112Q144 108 156 118" fill="none" stroke="#06102a" stroke-width="2.4" stroke-opacity=".55" filter="url(#${P}-b1)"/>` +
+    `<path d="M124 108Q142 102 158 116Q162 124 162 130" fill="none" stroke="#8ab0f0" stroke-width="1.4" stroke-opacity=".8" filter="url(#${P}-b05)"/>` +
+    `</g>` +
+    // A boca do capuz: a cavidade escura onde o rosto some, com só a ponta da barba pegando luz embaixo.
+    `<path d="M170 130Q150 128 140 144Q132 160 138 175Q145 185 155 182Q160 177 159 167Q157 154 163 143Q167 135 170 130Z" fill="url(#${P}-boca)"/>` +
+    `<path d="M144 172Q148 179 154 176" fill="none" stroke="#8a5a34" stroke-width=".9" stroke-opacity=".7"/>` +
+    `<path d="M146 176Q150 181 155 177" fill="none" stroke="#c89a70" stroke-width=".5" stroke-opacity=".6"/>` +
+    `<path d="M170 130Q150 128 140 144Q132 160 138 175" fill="none" stroke="#06102a" stroke-width="2" stroke-opacity=".8"/>` +
+    `<path d="M170 130L166 133Q160 138 156 148Q152 160 154 172Q150 180 142 182" fill="none" stroke="url(#${P}-ouro)" stroke-width="1.2"/>` +
+    `<path d="M164 134Q156 142 154 154Q153 164 154 170" fill="none" stroke="#000" stroke-width="4" stroke-opacity=".5" filter="url(#${P}-b2)"/>`;
   // O arco: os dois braços escuros com os veios, as pontas de ouro, a empunhadura enrolada; a corda; a flecha.
   const arco =
     `<path d="${bowLimb(TIP_TOP, -1)}" fill="url(#${P}-arco)" stroke="#0a0604" stroke-width=".5"/>` +
@@ -311,6 +308,6 @@ export const arqueiro: CardSpec = {
   tier: 1,
   prefix: P,
   figure: 'criatura',
-  about: 'Um arqueiro de três quartos, cabelo castanho e barba curta, capa e cachecol azuis sobre a armadura chumbo, puxando o arco longo escuro com a flecha apontada para a direita.',
+  about: 'Um arqueiro de três quartos, de capuz cobrindo o rosto, capa e cachecol azuis sobre a armadura chumbo, puxando o arco longo escuro com a flecha apontada para a direita.',
   draw,
 };
