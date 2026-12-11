@@ -25,10 +25,10 @@ describe('PlayArt', () => {
     const el = art(key);
     expect(el).toHaveAttribute('aria-hidden', 'true');
     expect(el.querySelector(`[data-arte="${figure}"]`)).not.toBeNull();
-    // A letra (J, Q, K, A) é desenho dentro do SVG; fora dele, nenhum texto. A exceção é o rótulo do Capturar (pedido do autor, 2026-12-10),
-    // que o teste do Roubo confere: tirado ele, o resto segue mudo.
+    // A letra (J, Q, K, A) é desenho dentro do SVG; fora dele, nenhum texto. A exceção são os rótulos do Capturar (pedido do autor,
+    // 2026-12-10 e 2026-12-11), que o teste do Roubo confere: tirados eles, o resto segue mudo.
     const drawn = el.cloneNode(true) as HTMLElement;
-    drawn.querySelector('[data-rotulo-captura]')?.remove();
+    for (const label of drawn.querySelectorAll('[data-rotulo-captura]')) label.remove();
     for (const node of drawn.querySelectorAll('span')) expect(node.textContent).toBe('');
   });
 
@@ -39,21 +39,24 @@ describe('PlayArt', () => {
     }
   });
 
-  it('a marca do canto (decisoes.md 2026-12-02 (2)): o mesmo "+" vermelho no J, na Q e no K, sem o "^^" verde', () => {
+  it('a marca do canto (decisoes.md 2026-12-02 (2); o contorno, 2026-12-11): o mesmo "+" vermelho contornado de papel no J, na Q e no K, sem o "^^" verde', () => {
     for (const [key, count] of [['PLAY_J', null], ['PLAY_Q', null], ['PLAY_K:1', null], ['PLAY_K:2', 2]] as const) {
-      expect(art(key, count).querySelector('path[stroke="var(--color-vermelho)"]')).not.toBeNull();
+      expect(art(key, count).querySelector('[data-mais][fill="var(--color-vermelho)"][stroke*="var(--color-papel)"]')).not.toBeNull();
       expect(art(key, count).querySelector('[stroke="var(--color-cura)"]')).toBeNull();
     }
   });
 
-  it('o Roubo: o "CAPTURAR P/" acima da espada em pé de prata (Ataque) ou do escudo azul (Defesa)', () => {
+  it('o Roubo: "CAPTURAR PARA", a espada em pé de prata (Ataque) ou o escudo azul (Defesa) e o nome da fileira embaixo', () => {
+    // Os rótulos são texto HTML do botão, fora do desenho (pedido do autor, 2026-12-10 e 2026-12-11): no SVG de 24 eles não cabiam legíveis.
+    const labels = (el: Element) => [...el.querySelectorAll('[data-rotulo-captura]')].map((label) => label.textContent);
     const atk = art('STEAL:ATK');
-    // O rótulo é texto HTML do botão, fora do desenho (pedido do autor, 2026-12-10): no SVG de 24 ele não cabia legível.
-    expect(atk.querySelector('[data-rotulo-captura]')?.textContent).toBe('CAPTURAR P/');
+    expect(labels(atk)).toEqual(['CAPTURAR PARA', 'ATAQUE']);
+    expect(atk.querySelector('[data-captura="ATK"]')).not.toBeNull();
     expect(atk.querySelectorAll('text')).toHaveLength(0);
     expect(atk.querySelectorAll('svg[data-arte="roubo-ataque"] path[fill="var(--color-prata)"]')).toHaveLength(1);
     const def = art('STEAL:DEF');
-    expect(def.querySelector('[data-rotulo-captura]')?.textContent).toBe('CAPTURAR P/');
+    expect(labels(def)).toEqual(['CAPTURAR PARA', 'DEFESA']);
+    expect(def.querySelector('[data-captura="DEF"]')).not.toBeNull();
     expect(def.querySelectorAll('text')).toHaveLength(0);
     expect(def.querySelector('svg[data-arte="roubo-defesa"] path[fill="var(--color-azul)"]')).not.toBeNull();
   });

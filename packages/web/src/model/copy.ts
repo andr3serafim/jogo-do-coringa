@@ -66,8 +66,10 @@ export const STEAL_TEXT: Record<RowName, string> = {
   ATK: 'Capturar para o seu Ataque',
   DEF: 'Capturar para a sua Defesa',
 };
-/** O rótulo à vista no botão do Roubo, acima da figura da fileira de destino. */
-export const STEAL_LABEL = 'CAPTURAR P/';
+/** O rótulo à vista no botão do Roubo, acima da figura da fileira de destino (pedido do autor 2026-12-11, com o nome da fileira embaixo). */
+export const STEAL_LABEL = 'CAPTURAR PARA';
+/** O nome da fileira de destino, à vista embaixo da figura no botão do Roubo. */
+export const STEAL_ROW_LABEL: Record<RowName, string> = { ATK: 'ATAQUE', DEF: 'DEFESA' };
 
 /** O texto da barra que enche enquanto se segura uma carta (a inspeção, pedido do autor 2026-12-10): texto à vista na mesa por exceção. */
 export const INSPECT_HOLD_TEXT = 'Mantenha para inspecionar carta';

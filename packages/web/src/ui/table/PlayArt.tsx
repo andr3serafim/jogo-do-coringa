@@ -2,7 +2,7 @@
 // desenho, sem texto à vista; o nome (o `label`, com o "como J: …" do Selvagem) fica no leitor de tela e na dica do mouse. As figuras dos bônus
 // e da Guarda são as letras de papel J, Q e K (as três com o "+" vermelho no canto; o "^^" verde dos bônus saiu em 2026-12-02); a Armadilha é a Coroa de dentes com o A;
 // o Sacrifício é o pentagrama com a letra da carta que ele abate (J ou Q), o que já separa o "como J" do "como Q" do Selvagem; o Roubo é o
-// "CAPTURAR P/" com a figura da fileira de destino (a espada em pé de prata o Ataque, o escudo azul a Defesa); o Roubo S+, os dois A com o selo S+. O Selvagem não leva marca própria
+// "CAPTURAR PARA" com a figura e o nome da fileira de destino (a espada em pé de prata o Ataque, o escudo azul a Defesa); o Roubo S+, os dois A com o selo S+. O Selvagem não leva marca própria
 // (2026-11-30 (8)). O "Pôr N K" leva o número de K no canto (só quando há mais de uma opção de K: sem ele, os K seriam iguais no toque). Só
 // desenho (`aria-hidden`).
 import type { ReactNode } from 'react';

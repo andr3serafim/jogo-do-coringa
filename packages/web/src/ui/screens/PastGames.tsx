@@ -100,7 +100,7 @@ export default function PastGames({ store }: PastGamesProps) {
         </Panel>
       ) : (
         <>
-          <ul ref={listRef} role="list" className="flex list-none flex-col gap-3 p-0">
+          <ul ref={listRef} role="list" className="partidas-lista flex list-none flex-col gap-3 p-0">
             {games.map((game) => (
               <Row key={game.id} game={game} onDelete={() => ask({ kind: 'one', game })} />
             ))}
@@ -134,6 +134,7 @@ export default function PastGames({ store }: PastGamesProps) {
 function Row({ game, onDelete }: { game: PastGame; onDelete: () => void }) {
   const infoId = useId();
   const date = new Date(game.date);
+  const result = pastGameResultText(game.outcome, game.seat);
   return (
     // A cor do texto é a da tinta: dentro do menu verde a linha herdaria o papel, e o texto sumia no papel (decisoes.md 2026-11-23 (7)).
     // O resultado dá o tom (a faixa e o degradê, no `menu.css`).
@@ -143,16 +144,24 @@ function Row({ game, onDelete }: { game: PastGame; onDelete: () => void }) {
     >
       {/* O nome dos botões é só o texto visível ("Rever", "Apagar"); a linha inteira os descreve, para o leitor de tela saber de
           qual partida são. */}
-      <div id={infoId} className="flex min-w-0 flex-col gap-0.5">
-        <p className="text-xl font-extrabold">{pastGameResultText(game.outcome, game.seat)}</p>
+      {/* O resultado à vista é o carimbo (pedido do autor 2026-12-11), desenho no espaço entre as informações e os botões; o texto dele fica
+          para o leitor de tela, dentro da descrição dos botões. */}
+      <div id={infoId} className="partida-info flex min-w-0 flex-col gap-0.5">
+        <p className="sr-only">{result}</p>
         <p className="font-texto text-sm tabular-nums">
           <time dateTime={Number.isNaN(date.getTime()) ? undefined : date.toISOString()}>{pastGameDateText(game.date)}</time>
         </p>
         <p>{againstText(game.names.opponent)}</p>
         <p className="text-sm font-semibold">{pastGameModeText(game.mode)}</p>
       </div>
-      {/* Um sobre o outro: lado a lado, os dois não cabem com as informações num celular de 375 px. */}
-      <div className="flex shrink-0 flex-col gap-2">
+      {/* O carimbo ocupa o vão do meio sem pedir largura: centrado nele, grande, passa por cima das informações (tinta carimbada no papel). */}
+      <div aria-hidden="true" className="partida-carimbo-vao">
+        <span data-carimbo-partida="" data-longo={result.length > 8 ? '' : undefined} className="partida-carimbo textura">
+          {result}
+        </span>
+      </div>
+      {/* Um sobre o outro ao lado das informações; numa lista estreita (o celular), lado a lado numa linha só deles, embaixo (`menu.css`). */}
+      <div className="partida-botoes relative z-20 flex shrink-0 flex-col gap-2">
         {game.replay !== undefined ? (
           <Button aria-describedby={infoId} onClick={() => navigate(`/partidas/${game.id}`)}>
             {REVIEW_LABEL}

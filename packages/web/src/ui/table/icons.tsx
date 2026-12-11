@@ -5,7 +5,7 @@
 // lado (ou o nome do grupo) diz o que é.
 import type { ReactNode } from 'react';
 import { FlatMirror } from './MirrorMark.tsx';
-import { STEAL_LABEL } from '../../model/copy.ts';
+import { STEAL_LABEL, STEAL_ROW_LABEL } from '../../model/copy.ts';
 
 interface ArtProps {
   className?: string;
@@ -55,10 +55,10 @@ function CrossedSwords({ blade }: { blade?: string | undefined }) {
 }
 
 /** O escudo com a cruz de ouro, na caixa de 24 (a Defesa e o Roubo para a Defesa). */
-function ShieldFace({ fill }: { fill: string }) {
+function ShieldFace({ fill, stroke = 'var(--color-papel)' }: { fill: string; stroke?: string }) {
   return (
     <>
-      <path d={SHIELD} fill={fill} stroke="var(--color-papel)" strokeWidth="1.6" />
+      <path d={SHIELD} fill={fill} stroke={stroke} strokeWidth="1.6" />
       <path d="M12 5.2v14M7 10.4h10" stroke="var(--color-ouro)" strokeWidth="2.2" />
     </>
   );
@@ -445,7 +445,31 @@ const KING_COUNT_COLOR: Record<number, [string, string]> = {
   4: ['var(--color-ouro)', 'var(--color-tinta)'],
 };
 
-/** J, Q e K levam o mesmo "+" vermelho (decisoes.md 2026-12-02 (2)): a letra anda sempre para a esquerda e a bolinha do número do K fica colada à perna dela. */
+/**
+ * O "+" dos botões J, Q e K (pedido do autor 2026-12-11): uma cruz cheia de vermelho com o contorno de papel em volta, para saltar da tinta
+ * do botão. Maior que o "+" fino das zonas (`Plus`).
+ */
+/** O papel do contorno do "+", um tom abaixo do papel (o papel puro brilhava demais na tinta), e o vinho do relevo das letras J, Q e K. */
+const PLUS_EDGE = 'color-mix(in oklab, var(--color-papel) 72%, var(--color-tinta))';
+const LETTER_SHADOW = 'color-mix(in oklab, var(--color-vermelho) 45%, black)';
+
+function OutlinedPlus() {
+  return (
+    <path
+      data-mais=""
+      d="M18 2.2h2.6v2.7h2.7v2.6h-2.7v2.7H18V7.5h-2.7V4.9H18Z"
+      fill="var(--color-vermelho)"
+      stroke={PLUS_EDGE}
+      strokeWidth="0.55"
+      strokeLinejoin="round"
+    />
+  );
+}
+
+/**
+ * J, Q e K levam o mesmo "+" vermelho (decisoes.md 2026-12-02 (2)), contornado de papel (2026-12-11): a letra anda sempre para a esquerda e a
+ * bolinha do número do K fica colada à perna dela. A letra tem o relevo de uma cópia escura atrás, deslocada para baixo e à direita.
+ */
 export function CardLetterIcon({
   className,
   letter,
@@ -455,8 +479,9 @@ export function CardLetterIcon({
   return (
     <Art name={`letra-${letter}`} className={className}>
       {/* Com o "+" no canto, a letra anda para a esquerda. */}
-      <Letter ch={letter} x={9.8} y={17} size={14} fill="var(--color-papel)" weight={0} />
-      <Plus />
+      <Letter ch={letter} x={10.6} y={18.2} size={14} fill={LETTER_SHADOW} weight={0} />
+      <Letter ch={letter} x={9.6} y={17.2} size={14} fill="var(--color-papel)" weight={0} />
+      <OutlinedPlus />
       {count !== null ? (
         // Colada à perna do K (decisoes.md 2026-11-30 (14)).
         <g data-conta-k="">
@@ -529,20 +554,25 @@ export function SacrificeIcon({ className, target }: ArtProps & { target: 'J' | 
 }
 
 /**
- * O Roubo (decisoes.md 2026-11-30 (12), 2026-12-01 (8); o "CAPTURAR P/", pedido do autor 2026-12-10): o rótulo e, logo abaixo, a figura da
- * fileira para onde a carta vai, a mesma dos destinos do Equipar: a espada em pé de prata (o seu Ataque) ou o escudo azul (a sua Defesa). O
- * rótulo é texto à vista por pedido dele, só neste botão. Mora no HTML, fora do desenho: com 11 caracteres ele não cabia legível na caixa
- * de 24, e o `gap` dá o respiro que descola a figura do texto. Quem desenha (`PlayArt`) é `aria-hidden`: o nome acessível vem do botão.
+ * O Roubo (decisoes.md 2026-11-30 (12), 2026-12-01 (8); o rótulo, pedido do autor 2026-12-10; a carta de captura, 2026-12-11): uma carta
+ * dentro do carimbo de tinta. Em cima, "CAPTURAR PARA"; no meio, a figura da fileira para onde a carta vai, a mesma dos destinos do Equipar
+ * (a espada em pé de prata, o seu Ataque; o escudo azul de borda de ouro, a sua Defesa), sobre o brilho na cor da fileira; embaixo, o nome
+ * da fileira em tipo de madeira, e a faixa da cor no pé, colada à borda. O filete de ouro por dentro fecha a carta. Os rótulos são texto à
+ * vista por pedido dele, só neste botão; moram no HTML, fora do desenho (na caixa de 24 eles não cabiam legíveis). Quem desenha (`PlayArt`)
+ * é `aria-hidden`: o nome acessível vem do botão. O relevo, a sombra de madeira e o afundar no toque seguem os do carimbo.
  */
 export function StealIcon({ row }: { row: 'ATK' | 'DEF' }) {
   return (
-    <span className="flex flex-none flex-col items-center gap-1">
-      <span data-rotulo-captura="" className="whitespace-nowrap font-texto text-[9px] font-bold uppercase leading-none tracking-[-0.02em] text-papel max-pc:text-[8.5px]">
+    <span data-captura={row} className="captura">
+      <span data-rotulo-captura="" className="captura-rotulo">
         {STEAL_LABEL}
       </span>
-      <Art name={row === 'ATK' ? 'roubo-ataque' : 'roubo-defesa'} className="size-7 pc:size-8">
-        {row === 'ATK' ? <UprightSword blade="var(--color-prata)" /> : <ShieldFace fill="var(--color-azul)" />}
+      <Art name={row === 'ATK' ? 'roubo-ataque' : 'roubo-defesa'} className="captura-figura">
+        {row === 'ATK' ? <UprightSword blade="var(--color-prata)" /> : <ShieldFace fill="var(--color-azul)" stroke="var(--color-ouro)" />}
       </Art>
+      <span data-rotulo-captura="" className="captura-fileira">
+        {STEAL_ROW_LABEL[row]}
+      </span>
     </span>
   );
 }
