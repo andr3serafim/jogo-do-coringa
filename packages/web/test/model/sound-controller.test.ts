@@ -3,6 +3,7 @@ import type { Cue } from '../../src/model/sound.ts';
 import {
   ACTIVATION_EVENTS,
   SoundController,
+  preferPlaybackSession,
   type AudioContextLike,
   type Synth,
 } from '../../src/sound/controller.ts';
@@ -423,5 +424,28 @@ describe('SoundController: a tentativa sem gesto (a abertura, decisoes.md 2026-1
     );
     expect(() => controller.prime()).not.toThrow();
     expect(() => controller.play('abertura-titulo')).not.toThrow();
+  });
+});
+
+describe('preferPlaybackSession', () => {
+  it('no Safari, pede a sessão de reprodução (soa com a chave de silencioso do iPhone)', () => {
+    const nav = { audioSession: { type: 'auto' } };
+    preferPlaybackSession(nav);
+    expect(nav.audioSession.type).toBe('playback');
+  });
+
+  it('sem a Audio Session API, ou com o tipo recusado, não lança', () => {
+    expect(() => preferPlaybackSession({})).not.toThrow();
+    const refusing = {
+      audioSession: {
+        get type() {
+          return 'auto';
+        },
+        set type(_value: string) {
+          throw new Error('recusado');
+        },
+      },
+    };
+    expect(() => preferPlaybackSession(refusing)).not.toThrow();
   });
 });

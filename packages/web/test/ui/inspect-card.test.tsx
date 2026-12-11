@@ -3,7 +3,8 @@
 import type { Card } from '@coringa/engine';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { act } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Inspectable } from '../../src/model/inspect.ts';
 import { AnimContext, IDLE_ANIM } from '../../src/ui/anim/context.ts';
 import { InspectCard } from '../../src/ui/table/InspectCard.tsx';
@@ -12,6 +13,35 @@ const seven: Card = { id: 'c7', kind: 'NUM', value: 7, suit: 'copas' };
 const target = (card: Card, extra: Partial<Inspectable> = {}): Inspectable => ({ card, owner: null, inHand: false, ...extra });
 
 describe('InspectCard', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('amplia a carta quando ela ganha tamanho depois de abrir (o diálogo abre depois do primeiro efeito)', () => {
+    let notify: () => void = () => undefined;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          notify = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    // Na abertura a carta ainda não tem caixa (o `<dialog>` fechado); depois, a da mão: 81 × 112.
+    let size = { width: 0, height: 0 };
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(() => size.width);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(() => size.height);
+    render(<InspectCard target={target(seven)} onClose={() => undefined} />);
+    const face = document.querySelector<HTMLElement>('[data-inspecao-giro]')!.firstElementChild as HTMLElement;
+    expect(face.style.scale).toBe('1');
+    size = { width: 81, height: 112 };
+    act(() => notify());
+    expect(Number(face.style.scale)).toBeGreaterThan(1);
+  });
+
   it('fechada (sem alvo), não há diálogo aberto', () => {
     render(<InspectCard target={null} onClose={() => undefined} />);
     expect(screen.queryByRole('dialog')).toBeNull();
