@@ -30,40 +30,43 @@ export function QuadSeal({ id, value, count, row, fresh, onSeen }: QuadSealProps
     if (fresh) onSeen(value);
   };
 
+  // O "novo" fica ao lado do botão, por cima dele: dentro, o texto à vista viraria "+3novo", fora do nome (axe, label-content-name-mismatch).
   return (
-    <button
-      ref={button}
-      type="button"
-      data-quadra={value}
-      aria-label={`${name}: ${text}${fresh ? ', novo' : ''}`}
-      aria-expanded={open}
-      className="relative mt-1 inline-flex cursor-help items-center gap-1"
-      {...handlers}
-      onPointerEnter={(event) => {
-        look();
-        handlers.onPointerEnter(event);
-      }}
-      onPointerDown={() => {
-        look();
-        handlers.onPointerDown();
-      }}
-      onFocus={(event) => {
-        look();
-        handlers.onFocus(event);
-      }}
-    >
-      <span aria-hidden="true" className="grid size-6 place-items-center rounded-full border-2 border-tinta bg-ouro pc:size-7">
-        <QuadIcon className="size-[18px] pc:size-5" />
-      </span>
-      <span aria-hidden="true" className="selo-quadra-valor font-texto text-[13px] font-extrabold leading-none tabular-nums pc:text-base">
-        +{value}
-      </span>
+    <span className="relative mt-1 inline-flex">
+      <button
+        ref={button}
+        type="button"
+        data-quadra={value}
+        aria-label={`${name}: ${text}${fresh ? ', novo' : ''}`}
+        aria-expanded={open}
+        className="inline-flex cursor-help items-center gap-1"
+        {...handlers}
+        onPointerEnter={(event) => {
+          look();
+          handlers.onPointerEnter(event);
+        }}
+        onPointerDown={() => {
+          look();
+          handlers.onPointerDown();
+        }}
+        onFocus={(event) => {
+          look();
+          handlers.onFocus(event);
+        }}
+      >
+        <span aria-hidden="true" className="grid size-6 place-items-center rounded-full border-2 border-tinta bg-ouro pc:size-7">
+          <QuadIcon className="size-[18px] pc:size-5" />
+        </span>
+        <span aria-hidden="true" className="selo-quadra-valor font-texto text-[13px] font-extrabold leading-none tabular-nums pc:text-base">
+          +{value}
+        </span>
+        {open ? <TipCard anchor={button} kind={kind} name={name} text={text} /> : null}
+      </button>
       {fresh ? (
-        <span className="absolute -top-2.5 left-4">
+        <span className="pointer-events-none absolute -top-2.5 left-4">
           <NovoChip />
         </span>
       ) : null}
-      {open ? <TipCard anchor={button} kind={kind} name={name} text={text} /> : null}
-    </button>
+    </span>
   );
 }

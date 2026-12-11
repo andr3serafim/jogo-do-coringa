@@ -37,7 +37,9 @@ describe('<QuadSeal />', () => {
   it('com fresh, mostra o novo e avisa quando o jogador olha', () => {
     const seen: number[] = [];
     render(<QuadSeal id="p1:ATK:quadra:3" value={3} count={4} row="ATK" fresh onSeen={(value) => seen.push(value)} />);
-    expect(seal().querySelector('[data-marca-novo]')).not.toBeNull();
+    // O chip fica ao lado do botão, não dentro: o texto à vista do botão (+3) tem de caber no nome dele (axe, label-content-name-mismatch).
+    expect(seal().parentElement!.querySelector('[data-marca-novo]')).not.toBeNull();
+    expect(seal().getAttribute('aria-label')).toContain(seal().textContent!);
     expect(seal().getAttribute('aria-label')).toMatch(/, novo$/);
     fireEvent.pointerEnter(seal(), { pointerType: 'mouse' });
     expect(seen).toEqual([3]);
