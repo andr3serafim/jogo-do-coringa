@@ -376,22 +376,34 @@ describe('mesa: as figuras no lugar do texto (decisoes.md 2026-11-01 (1))', () =
   const arts = (root: Element, selector: string) =>
     [...root.querySelectorAll(`${selector} svg[data-arte]`)].map((svg) => svg.getAttribute('data-arte'));
 
-  it('o total de cada fileira vem depois da figura (espadas no Ataque, escudo na Defesa); a palavra fica para o leitor de tela', () => {
+  it('o total de cada fileira vem depois da figura (espadas no Ataque, escudo na Defesa), num selo com a cor e a palavra à vista', () => {
     mount();
     const rows = [
-      ['Sua fileira de ataque', 'ataque', 'Ataque'],
-      ['Sua fileira de defesa', 'defesa', 'Defesa'],
-      ['Fileira de ataque de Duda', 'ataque', 'Ataque'],
-      ['Fileira de defesa de Duda', 'defesa', 'Defesa'],
+      ['Sua fileira de ataque', 'ataque', 'ATK', 'Ataque'],
+      ['Sua fileira de defesa', 'defesa', 'DEF', 'Defesa'],
+      ['Fileira de ataque de Duda', 'ataque', 'ATK', 'Ataque'],
+      ['Fileira de defesa de Duda', 'defesa', 'DEF', 'Defesa'],
     ] as const;
-    for (const [name, art, word] of rows) {
+    for (const [name, art, kind, word] of rows) {
       const row = group(name);
-      const total = row.querySelector('[data-total]')!;
+      const seal = row.querySelector(`[data-selo-total="${kind}"]`)!;
+      expect(seal).toHaveClass(kind === 'ATK' ? 'selo-total--atk' : 'selo-total--def');
+      const total = seal.querySelector('[data-total]')!;
       const figure = total.parentElement!.querySelector(`svg[data-arte="${art}"]`)!;
       expect(figure).toHaveAttribute('aria-hidden', 'true');
       expect(figure.compareDocumentPosition(total) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(within(row).getByText(word)).toHaveClass('sr-only');
+      // A palavra à vista substitui o `sr-only` (pedido do autor, 2026-12-11, direção A): o total não é anunciado duas vezes.
+      const words = [...seal.querySelectorAll('[data-selo-palavra]')].map((el) => el.textContent);
+      expect(words.length).toBeGreaterThan(0);
+      expect(words.every((text) => text === word || text === (kind === 'ATK' ? 'Atq' : 'Def'))).toBe(true);
+      expect(row.querySelector('.sr-only')).toBeNull();
     }
+  });
+
+  it('as vagas vazias levam o tracejado da cor da fileira', () => {
+    mount();
+    expect(group('Sua fileira de ataque').querySelector('[data-vaga]')).toHaveClass('vaga--atk');
+    expect(group('Fileira de defesa de Duda').querySelector('[data-vaga]')).toHaveClass('vaga--def');
   });
 
   it('cada marca de estado tem a sua figura, com o nome curto ao lado', () => {

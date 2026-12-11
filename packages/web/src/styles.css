@@ -324,6 +324,61 @@
     text-shadow: 0 1px 0 var(--color-tinta);
     transition: none;
   }
+
+  /*
+   * O selo do total (pedido do autor, 2026-12-11, direção A): o Ataque em vermelho e a Defesa em azul, com a palavra em cima, para o total
+   * se ler de relance sem procurar a figura. Borda de tinta e sombra dura, sem desfoque. O papel sobre o vermelho dá ~5,5:1 e sobre o azul
+   * ~5,4:1.
+   */
+  .selo-total {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    max-width: 100%;
+    padding: 2px 4px 3px;
+    border: 1.5px solid var(--color-tinta);
+    border-radius: 6px;
+    color: var(--color-papel);
+    box-shadow: 0 2px 0 var(--color-tinta);
+  }
+
+  .selo-total--atk {
+    background: var(--color-vermelho);
+  }
+
+  .selo-total--def {
+    background: var(--color-azul);
+  }
+
+  .selo-total-palavra {
+    font-family: var(--font-texto);
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  @media (width >= theme(--breakpoint-pc)) {
+    .selo-total {
+      padding: 3px 7px 4px;
+      gap: 2px;
+    }
+
+    .selo-total-palavra {
+      font-size: 11px;
+    }
+  }
+
+  /* A vaga vazia com o tracejado da cor da fileira: o encaixe já diz se é Ataque ou Defesa. */
+  .vaga--atk {
+    border-color: color-mix(in oklab, #ff9682 60%, transparent);
+  }
+
+  .vaga--def {
+    border-color: color-mix(in oklab, #a0beff 65%, transparent);
+  }
 }
 
 /*

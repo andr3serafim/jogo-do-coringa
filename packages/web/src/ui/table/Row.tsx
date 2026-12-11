@@ -40,7 +40,7 @@ export interface RowProps {
 }
 
 const CAPTION = { ATK: 'Ataque', DEF: 'Defesa' } as const;
-/** A figura antes do total (decisoes.md 2026-11-01 (1)): a palavra fica só para o leitor de tela. */
+/** A figura antes do total (decisoes.md 2026-11-01 (1)); a palavra fica à vista no selo, em cima (2026-12-11, direção A). */
 const FIGURE = { ATK: RowAttackIcon, DEF: DefenseIcon } as const;
 
 /**
@@ -197,7 +197,7 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
             key={`vaga-${index}`}
             aria-hidden="true"
             data-vaga
-            className="aspect-[0.72] min-w-0 rounded-[4px] border-[1.5px] border-dashed border-papel/30 pc:border-2"
+            className={`aspect-[0.72] min-w-0 rounded-[4px] border-[1.5px] border-dashed pc:border-2 ${kind === 'ATK' ? 'vaga--atk' : 'vaga--def'}`}
           >
             {/* A figura do que vai ali (pedido do autor, 2026-12-10): a espada no Ataque, o escudo na Defesa. */}
             <VacancyArt kind={kind} className={VACANCY_ART_CLASS} />
@@ -206,16 +206,21 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
       </ul>
       {/* Tudo alinhado à esquerda: a figura e a quadra partem da mesma vertical em todas as fileiras (a figura tem tamanho fixo), em vez de andar com os dígitos do total. */}
       <div className="flex w-[66px] shrink-0 flex-col items-start text-left pc:w-28">
-        {/* O medalhão do líder sai 2 px para fora da figura no celular e 4 px no PC (`-inset-0.5`, `-inset-1`; no celular a figura maior encostaria na borda da fileira): o espaço até o total é maior que isso, para o ouro não encostar no número. */}
-        <span className="flex items-center gap-2 pc:gap-3">
-          <LeadFigure kind={kind} leading={fighting ? leading : false} reduced={anim.reduced} />
-          <span className="sr-only">{CAPTION[kind]}</span>
-          <span
-            ref={totalRef}
-            data-total
-            className="total-fileira font-texto text-[22px] font-extrabold leading-[1.1] tabular-nums pc:text-3xl"
-          >
-            {shownTotal}
+        {/* O selo do total (pedido do autor, 2026-12-11, direção A): vermelho no Ataque, azul na Defesa, com a palavra à vista em cima e a
+            figura e o número embaixo. A palavra substitui o `sr-only` de antes, para o total não ser anunciado duas vezes. */}
+        <span data-selo-total={kind} className={`selo-total ${kind === 'ATK' ? 'selo-total--atk' : 'selo-total--def'}`}>
+          <span data-selo-palavra className="selo-total-palavra">
+            {CAPTION[kind]}
+          </span>
+          <span className="flex items-center gap-1 pc:gap-2">
+            <LeadFigure kind={kind} leading={fighting ? leading : false} reduced={anim.reduced} />
+            <span
+              ref={totalRef}
+              data-total
+              className="total-fileira font-texto text-[19px] font-extrabold leading-[1.1] tabular-nums pc:text-3xl"
+            >
+              {shownTotal}
+            </span>
           </span>
         </span>
         {quads.length > 0 ? (
