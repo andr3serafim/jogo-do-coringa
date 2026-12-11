@@ -24,7 +24,7 @@ import {
 } from '../../src/model/timeline.ts';
 import { FINAL_BLOW_MS, SCENE_MOMENTS } from '../../src/model/scene-moments.ts';
 import { damageBeatIndex, delaysOf } from '../../src/model/effects.ts';
-import { leavingOf } from '../../src/model/table-motion.ts';
+import { leavingOf, ROW_EXIT } from '../../src/model/table-motion.ts';
 import { BOTS, type BotName } from '@coringa/sim/bots';
 import { createRng } from '@coringa/sim/rng';
 import { seededSteps } from '../fixtures.ts';
@@ -255,7 +255,9 @@ describe('mapeamento evento → batida (spec §4.2)', () => {
       if (cards) expect(beat!.cards).toEqual(cards);
       const rare = scene !== undefined && scene in RARE_SCENE_MS ? RARE_SCENE_MS[scene as keyof typeof RARE_SCENE_MS] : null;
       const held = event.type === 'InitiativeDecided' ? INITIATIVE_BANNER_MS : null;
-      expect(beat!.durationMs).toBe(kind === 'quiet' ? 0 : kind === 'heal' ? HEAL_MS : (rare ?? held ?? BEAT_MS[kind as 'move']));
+      // A saída de fileira tem batida própria (2026-12-11, saída ao cemitério).
+      const exit = event.type === 'CardsRemovedFromRow' ? ROW_EXIT.beatMs : null;
+      expect(beat!.durationMs).toBe(kind === 'quiet' ? 0 : kind === 'heal' ? HEAL_MS : (rare ?? held ?? exit ?? BEAT_MS[kind as 'move']));
       expect(beat!.invert !== null).toBe(kind === 'scene' && !NO_INVERT.has(scene!));
     });
   }
@@ -393,7 +395,7 @@ describe('o golpe dentro do Ataque Absoluto (sub-projeto 6 §7.1)', () => {
     expect(scene!.hit).toEqual({ event: HIT, atMs: scene!.startMs + SCENE_MOMENTS.ABSOLUTE_ATTACK.hitAt });
     expect(absorbed).toMatchObject({ kind: 'quiet', durationMs: 0, absorbed: true, hit: null });
     expect(removed!.absorbed).toBe(false);
-    expect(timelineMs(beats)).toBe(RARE_SCENE_MS.ABSOLUTE_ATTACK + BEAT_MS.move);
+    expect(timelineMs(beats)).toBe(RARE_SCENE_MS.ABSOLUTE_ATTACK + ROW_EXIT.beatMs);
   });
 
   it('a inversão é no impacto', () => {
@@ -562,10 +564,12 @@ describe('buildTimeline', () => {
     expect(timelineMs(beats)).toBe(last.startMs + last.durationMs);
   });
 
-  it('um ataque comum fica em até 2000 ms', () => {
+  // Era ~2 s (spec da web §1, item 7); a saída das cartas gastas ao cemitério, à vista (pedido do autor, 2026-12-11, 1,33 s aprovados no
+  // quadro), leva o ataque comum a ~2,6 s. Segue pulável com um toque.
+  it('um ataque comum fica em até 2700 ms', () => {
     const beats = buildTimeline(ATTACK, LIVE);
     expect(beats).toHaveLength(ATTACK.length);
-    expect(timelineMs(beats)).toBeLessThanOrEqual(2_000);
+    expect(timelineMs(beats)).toBeLessThanOrEqual(2_700);
     expect(luminanceSwitches(beats)).toEqual([]);
   });
 
@@ -651,7 +655,8 @@ describe('buildTimeline', () => {
     expect(rare.durationMs).toBe(RARE_SCENE_MS.ABSOLUTE_ATTACK);
     expect(rare.invert).toEqual({ atMs: rare.startMs + SCENE_INVERT_LEAD_MS.ABSOLUTE_ATTACK, holdMs: 600 });
     expect(timelineMs(beats) - rare.durationMs).toBeLessThanOrEqual(DECISION_CAP_MS);
-    expect(beats.filter((b) => b !== rare && b.durationMs > 0).every((b) => b.durationMs < BEAT_MS[b.kind as 'move'])).toBe(true);
+    const base = (b: Beat) => (b.event.type === 'CardsRemovedFromRow' ? ROW_EXIT.beatMs : BEAT_MS[b.kind as 'move']);
+    expect(beats.filter((b) => b !== rare && b.durationMs > 0).every((b) => b.durationMs < base(b))).toBe(true);
     expectPhotosafe(beats, false);
   });
 
@@ -1007,5 +1012,37 @@ describe('a batida da cura (spec 2026-11-23-cura-placas-historico-design.md §4)
     const [beat] = buildTimeline([healed(18)], { ...LIVE, teachHeal: true });
     expect(beat!.kind).toBe('heal');
     expect(beat!.teach).toBe(true);
+  });
+});
+
+describe('a saída de fileira ganha batida própria (2026-12-11, saída ao cemitério)', () => {
+  const front = (player: 'p1' | 'p2', row: 'ATK' | 'DEF', id: string): GameEvent => ({ type: 'CardsRemovedFromRow', player, row, cards: [num(id)] });
+  const TURN: GameEvent = { type: 'TurnStarted', player: 'p2' };
+
+  it('as duas saídas do golpe dividem uma batida de 1330 ms: a 1ª dura 96, a 2ª 1234', () => {
+    const beats = buildTimeline([front('p1', 'ATK', 'n1'), front('p2', 'DEF', 'n2'), TURN], LIVE);
+    expect(beats.map((beat) => beat.durationMs).slice(0, 2)).toEqual([ROW_EXIT.staggerMs, ROW_EXIT.beatMs - ROW_EXIT.staggerMs]);
+    expect(beats[1]!.startMs).toBe(96);
+    expect(beats[2]!.startMs).toBe(1_330);
+  });
+
+  it('uma saída sozinha dura 1330', () => {
+    expect(buildTimeline([front('p1', 'ATK', 'n1')], LIVE)[0]!.durationMs).toBe(ROW_EXIT.beatMs);
+  });
+
+  it('com movimento reduzido, a saída de fileira dura o de sempre (300)', () => {
+    const beats = buildTimeline([front('p1', 'ATK', 'n1'), front('p2', 'DEF', 'n2')], { ...LIVE, reducedMotion: true });
+    expect(beats.map((beat) => beat.durationMs)).toEqual([BEAT_MS.move, BEAT_MS.move]);
+  });
+
+  it('na reconexão, a saída de fileira dura o de sempre (a metade de 300)', () => {
+    const beats = buildTimeline([front('p1', 'ATK', 'n1')], { ...LIVE, mode: 'catchUp' });
+    expect(beats[0]!.durationMs).toBe(BEAT_MS.move / 2);
+  });
+
+  it('com decisão pendente, a saída encolhe com o resto da corrida e tudo cabe no teto', () => {
+    const beats = buildTimeline([DAMAGE, front('p1', 'ATK', 'n1'), front('p2', 'DEF', 'n2'), TURN], { ...LIVE, decisionPending: true });
+    expect(timelineMs(beats)).toBeLessThanOrEqual(DECISION_CAP_MS);
+    expect(beats[2]!.durationMs).toBeLessThan(ROW_EXIT.beatMs - ROW_EXIT.staggerMs);
   });
 });
