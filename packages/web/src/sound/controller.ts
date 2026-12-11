@@ -284,9 +284,30 @@ export class SoundController {
   }
 }
 
+/** A sessão de áudio do Safari (Audio Session API, experimental: só o WebKit a tem); fora dele, `navigator.audioSession` não existe. */
+interface AudioSessionLike {
+  type: string;
+}
+
+/**
+ * No iPhone o Web Audio nasce na sessão `auto`, que o Safari trata como ambiente: a chave de silencioso cala tudo, efeitos e música,
+ * e a pessoa acha que o jogo não tem som. Como `playback` o jogo soa com a chave em silencioso, como um vídeo, e (o preço) pausa a
+ * música de outro app ao começar a tocar. Antes de criar o contexto; nos outros navegadores não faz nada.
+ */
+export function preferPlaybackSession(nav: { audioSession?: AudioSessionLike } = navigator as { audioSession?: AudioSessionLike }): void {
+  try {
+    if (nav.audioSession) nav.audioSession.type = 'playback';
+  } catch {
+    // Um tipo recusado não impede o som: fica a sessão padrão.
+  }
+}
+
 /** As dependências reais: o `AudioContext` do navegador e o sintetizador num chunk à parte (fora do JavaScript inicial). */
 export const browserSoundDeps: SoundControllerDeps = {
-  createContext: () => new AudioContext(),
+  createContext: () => {
+    preferPlaybackSession();
+    return new AudioContext();
+  },
   loadSynth: async (ctx) => {
     const { default: createSynth, loadBank, bankUrls } = await import('./synth.ts');
     const synth = createSynth(ctx as AudioContext);

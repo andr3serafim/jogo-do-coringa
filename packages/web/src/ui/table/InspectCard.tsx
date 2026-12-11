@@ -56,10 +56,25 @@ function Big({ target, titleId, onClose }: { target: Inspectable; titleId: strin
   const [scale, setScale] = useState(1);
 
   // O fator que leva a carta da mão ao tamanho da tela (o tamanho dela vem do CSS: `--hand-w`/`--hand-h`); sem medida (jsdom), 1.
+  // A medida não pode ser só a do primeiro efeito: ele roda antes de o `Modal` chamar `showModal()` (efeito do pai, depois), com o
+  // `<dialog>` ainda fechado e a carta sem caixa. Por isso o `ResizeObserver`, que avisa quando ela ganha tamanho (e quando a tela
+  // gira). Lê `offsetWidth`/`offsetHeight`, a caixa de layout, que o `scale` já aplicado não muda (o `getBoundingClientRect` mudaria).
   useLayoutEffect(() => {
-    const box = face.current?.getBoundingClientRect();
-    if (!box || box.width === 0 || box.height === 0) return;
-    setScale(Math.min((window.innerWidth * FIT.width) / box.width, (window.innerHeight * FIT.height) / box.height));
+    const el = face.current;
+    if (!el) return;
+    const measure = () => {
+      const { offsetWidth: width, offsetHeight: height } = el;
+      if (width === 0 || height === 0) return;
+      setScale(Math.min((window.innerWidth * FIT.width) / width, (window.innerHeight * FIT.height) / height));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(el);
+    return () => {
+      window.removeEventListener('resize', measure);
+      observer?.disconnect();
+    };
   }, []);
 
   const lean = (x: number, y: number) => {
