@@ -82,8 +82,16 @@ Direções consideradas (canvas, terceira fileira): 1, voo legível; 2, voo e ca
 vezes. O autor escolheu **o voo da 1 com o véu escuro da 3**, sem o balão nem o carimbo. Aprovado no quadro "Saída final" do canvas, já com
 o desfoque de 1 px e 25% mais rápido.
 
-- **Quando:** as cartas numéricas que saem das fileiras de Ataque e Defesa (`CardsRemovedFromRow`; e a substituída por uma carta do
-  Equipar ou da Ressurreição). J, Q, K e Ás que vão ao cemitério seguem como hoje.
+- **Quando** (escopo fechado no plano, 2026-12-11):
+
+  | Evento | De onde vem | Voo em curva | Véu |
+  |---|---|---|---|
+  | `CardsRemovedFromRow` | a carta da frente gasta no ataque (`combat.ts`, as duas do golpe) | sim | sim, um véu só para as saídas seguidas |
+  | `CardsRemovedFromRow` | a última da fileira cheia de quem rouba (Roubo) | sim | sim |
+  | `CardsRemovedFromRow` | a última trocada pela Ressurreição | sim | sim |
+  | `CardsPlaced` com `replaced` | a última trocada no Equipar | sim | não: a revelação do Equipar pousa muitas cartas, e o véu as esconderia |
+
+  J, Q, K e Ás que vão ao cemitério seguem como hoje.
 - **O véu:** a mesa escurece (`rgba(10,6,4,.58)` com desfoque de 1 px) antes de a carta sair e clareia depois do pouso. Ficam acima dele
   as cartas que saem e o cemitério. As que saem ganham um aro de ouro discreto enquanto voam. Toda a saída dura ~1,96 s, com o véu
   entrando em ~18% e saindo a partir de ~86% desse tempo.
@@ -102,8 +110,8 @@ o desfoque de 1 px e 25% mais rápido.
 
 ## Restrições
 
-- Só `packages/web`: componentes, estilos e arte. Pelo `check-level`, passa pelos hooks (lint, typecheck, testes relacionados), sem
-  `pnpm check` manual. A CI roda tudo.
+- Só `packages/web`, sem tocar no motor nem nas partidas de referência. A saída mexe em `src/model` (linha do tempo, movimento) e em
+  `src/ui/anim`: pelo `check-level` é nível completo, então `pnpm check` antes do push (o pre-push o roda). A CI roda tudo.
 - Movimento reduzido: sem sopro nem brilho, só a cor.
 - Textos em pt-BR; identificadores em inglês.
 - Os testes que leem `data-quadra`, `data-total` e `data-lider` são atualizados junto, sem perder o que conferem.
