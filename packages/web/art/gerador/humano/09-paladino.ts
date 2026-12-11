@@ -1,10 +1,10 @@
 /**
  * Humano 9, o Paladino (faixa 4). De frente, da coxa para cima, sereno e duro: o veterano de cabelo prateado comprido jogado para trás,
  * barba branca aparada, olhos azuis e a cicatriz que corta a sobrancelha. Armadura de prata gravada, com o sol de ouro no peito e nas
- * ombreiras de três lâminas; o cachecol branco enrolado no pescoço e a capa branca aberta atrás. A mão direita, de luva de couro, fecha
- * no punho da espada à altura do peito; a espada desce em pé, de ponta para baixo, a lâmina acesa em branco e ouro, com fios de luz como
- * raios. A outra mão pende ao lado. Atrás da cabeça, o sol de raios ondulados e a mandala de ouro em volta; longe, as torres de um
- * castelo na bruma e as brasas no ar. Família de cor: prata, branco e ouro sobre o céu cinza-azulado.
+ * ombreiras de três lâminas; o cachecol branco enrolado no pescoço e a capa branca aberta atrás. As duas mãos, de luva de couro, fecham no
+ * punho da espada à altura do peito, uma sobre a outra; a espada desce em pé, de ponta para baixo, a lâmina acesa em branco e ouro, com
+ * fios de luz como raios. Atrás da cabeça, o sol de raios ondulados e a mandala de ouro em volta; longe, as torres de um castelo na bruma e
+ * as brasas no ar. Família de cor: prata, branco e ouro sobre o céu cinza-azulado.
  */
 import { between, blurs, bolt, f, group, motes, piecesFill, rimMaskPieces, rng, star8, tube, type CardSpec, type Pt } from '../lib.ts';
 import { calmMask } from '../celestial/ceu.ts';
@@ -35,25 +35,26 @@ const ARM_UP_L: readonly Pt[] = [
 ];
 const FORE_L: readonly Pt[] = [
   [92, 274],
-  [116, 268],
-  [140, 254],
+  [114, 262],
+  [139, 242],
 ];
 const ARM_UP_R: readonly Pt[] = mirrorPts([
   [100, 228],
-  [88, 254],
-  [86, 278],
+  [90, 252],
+  [92, 274],
 ]);
 const FORE_R: readonly Pt[] = mirrorPts([
-  [86, 278],
-  [82, 302],
-  [84, 324],
+  [92, 274],
+  [116, 270],
+  [139, 262],
 ]);
 const UPPER_L = tube(ARM_UP_L, 12, 10.5);
 const LOWER_L = tube(FORE_L, 10.5, 9.5);
 const UPPER_R = tube(ARM_UP_R, 12, 10.5);
 const LOWER_R = tube(FORE_R, 10.5, 9.5);
-const FIST = 'M136 242Q138 233 150 233Q164 235 165 247Q165 262 151 264Q137 262 136 242Z';
-const HAND_R = 'M206 324Q208 317 218 317Q228 319 228 331Q228 345 218 347Q206 345 206 324Z';
+// As duas mãos no punho da espada: a de cima, logo abaixo do pomo, e a de baixo, encostada na guarda.
+const FIST = 'M136 236Q138 226 150 226Q163 228 164 238Q164 251 150 253Q137 251 136 236Z';
+const FIST_LOW = 'M136 258Q138 250 150 250Q164 252 165 261Q165 274 151 276Q137 274 136 258Z';
 const BELT = 'M106 282Q150 293 194 282L196 300Q150 311 104 300Z';
 const TABARD = 'M128 300L118 424L182 424L172 300Z';
 const TASSET_L = 'M106 298L90 358Q106 366 124 364L130 304Z';
@@ -62,7 +63,7 @@ const LEG_L = 'M100 356L94 424L124 424L126 362Z';
 const LEG_R = mirror(LEG_L);
 const BLADE = 'M139 298L161 298L160 330L157 424L143 424L140 330Z';
 
-const PIECES = [CAPE, HAIR_BACK, FACE, SCARF, BREAST, PAULDRON_L, PAULDRON_R, LAME1_L, LAME1_R, LAME2_L, LAME2_R, UPPER_L, UPPER_R, LOWER_L, LOWER_R, FIST, HAND_R, BELT, TABARD, TASSET_L, TASSET_R, LEG_L, LEG_R];
+const PIECES = [CAPE, HAIR_BACK, FACE, SCARF, BREAST, PAULDRON_L, PAULDRON_R, LAME1_L, LAME1_R, LAME2_L, LAME2_R, UPPER_L, UPPER_R, LOWER_L, LOWER_R, FIST, FIST_LOW, BELT, TABARD, TASSET_L, TASSET_R, LEG_L, LEG_R];
 
 /** Um raio de sol ondulado, como chama: sai do raio `r0` no ângulo `a`, com o comprimento e a largura dados. */
 function ray(a: number, r0: number, len: number, w: number, phase: number): string {
@@ -211,11 +212,16 @@ ${grain(`${P}-nuvem-tex`, 0.012, 0.03, 94, 1.6, [1, 1, 1], 4)}
     engr(cx < 150 ? 'M74 214Q90 196 118 190M80 224Q100 208 122 206' : 'M226 214Q210 196 182 190M220 224Q200 208 178 206') +
     `<path d="${star8(cx, 204, 12, 4, 12)}" fill="url(#${P}-ouro)" stroke="#5a3a08" stroke-width=".5"/><circle cx="${cx}" cy="204" r="3.6" fill="url(#${P}-safira)"/>`;
   const ombros = ombreira(PAULDRON_L, LAME1_L, LAME2_L, 98) + ombreira(PAULDRON_R, LAME1_R, LAME2_R, 202);
-  const bracos =
-    `<path d="${UPPER_L}" fill="url(#${P}-manga)"/><path d="${UPPER_R}" fill="url(#${P}-manga)"/>` +
+  const bracos = `<path d="${UPPER_L}" fill="url(#${P}-manga)"/><path d="${UPPER_R}" fill="url(#${P}-manga)"/>`;
+  // Os antebraços de aço, por cima do peitoral, convergindo no punho da espada; as cotoveleiras.
+  const antebracos =
     `<path d="${LOWER_L}" fill="url(#${P}-aco)"/><path d="${LOWER_R}" fill="url(#${P}-aco-v)"/>` +
-    `<path d="M100 266Q112 272 120 262M106 274Q118 276 126 266M212 290L222 290M211 302L223 303M211 312L223 313" fill="none" stroke="#4a4e60" stroke-width=".9"/>` +
-    `<circle cx="92" cy="274" r="7" fill="url(#${P}-aco)" stroke="#2a2c38" stroke-width=".6"/><circle cx="214" cy="278" r="7" fill="url(#${P}-aco)" stroke="#2a2c38" stroke-width=".6"/>`;
+    `<path d="${LOWER_L}${LOWER_R}" fill="none" stroke="#2a2c38" stroke-width=".7"/>` +
+    `<path d="M104 260Q110 270 116 266M116 252Q122 262 128 256M196 262Q190 274 184 270M184 260Q178 270 172 266" fill="none" stroke="#4a4e60" stroke-width=".9"/>` +
+    `<path d="M106 264Q114 258 124 252M194 266Q182 266 170 264" fill="none" stroke="#fff" stroke-width=".7" stroke-opacity=".7"/>` +
+    `<path d="M124 252L130 240M172 266L176 254" stroke="url(#${P}-ouro)" stroke-width="1.4"/>` +
+    `<circle cx="92" cy="274" r="7" fill="url(#${P}-aco)" stroke="#2a2c38" stroke-width=".6"/><circle cx="208" cy="274" r="7" fill="url(#${P}-aco)" stroke="#2a2c38" stroke-width=".6"/>` +
+    `<path d="${star8(92, 274, 4, 1.4, 8)}${star8(208, 274, 4, 1.4, 8)}" fill="url(#${P}-ouro)"/>`;
   // A espada: o pomo, o punho enrolado, a guarda de ouro de pontas, a lâmina acesa com os fios de luz.
   let wrap = '';
   for (let y = 218; y < 282; y += 4) wrap += `M146.4 ${y}L153.6 ${y + 2.4}`;
@@ -231,20 +237,18 @@ ${grain(`${P}-nuvem-tex`, 0.012, 0.03, 94, 1.6, [1, 1, 1], 4)}
     `<path d="M110 289Q118 280 131 284L150 276L169 284Q182 280 190 289Q184 295 171 294L150 302L129 294Q116 295 110 289Z" fill="url(#${P}-ouro)" stroke="#3a2204" stroke-width=".7"/>` +
     `<path d="M110 289L101 282M190 289L199 282M126 292L122 300M174 292L178 300" stroke="url(#${P}-ouro)" stroke-width="1.6" stroke-linecap="round"/>` +
     `<circle cx="150" cy="289" r="4" fill="url(#${P}-safira)" stroke="#3a2204" stroke-width=".6"/>`;
-  // As luvas de couro: a que fecha no punho, com os dedos e o polegar por cima, e a que pende ao lado.
-  const luvas =
-    `<path d="${FIST}" fill="url(#${P}-luva)"/>` +
-    `<path d="M138 246H164M138 252H165M139 258H163" fill="none" stroke="#1a0e06" stroke-width="1"/>` +
-    `<path d="M138 245H163M138 251H164" fill="none" stroke="#9a6a46" stroke-width=".5" stroke-opacity=".7"/>` +
-    `<path d="M139 240Q148 234 160 238" fill="none" stroke="#6a4630" stroke-width="3.4" stroke-linecap="round"/>` +
-    `<path d="${HAND_R}" fill="url(#${P}-luva)"/>` +
-    `<path d="M209 330H226M209 336H226M210 341H224" fill="none" stroke="#1a0e06" stroke-width=".9"/>`;
+  // As luvas de couro, uma sobre a outra no punho, com os dedos fechados e os polegares por cima.
+  const luva = (d: string, y: number): string =>
+    `<path d="${d}" fill="url(#${P}-luva)"/>` +
+    `<path d="M138 ${y + 4}H164M138 ${y + 9}H165M139 ${y + 14}H163" fill="none" stroke="#1a0e06" stroke-width="1"/>` +
+    `<path d="M138 ${y + 3.4}H163M138 ${y + 8.4}H164" fill="none" stroke="#9a6a46" stroke-width=".5" stroke-opacity=".7"/>` +
+    `<path d="M139 ${y}Q148 ${y - 5} 160 ${y - 1}" fill="none" stroke="#6a4630" stroke-width="3" stroke-linecap="round"/>`;
+  const luvas = luva(FIST_LOW, 256) + luva(FIST, 233) + `<path d="M136 252Q150 256 164 252" fill="none" stroke="#1a0e06" stroke-width="1.2"/>`;
   // O cachecol branco enrolado.
   const cachecol =
     `<path d="${SCARF}" fill="url(#${P}-branco)"/>` +
     `<path d="M118 190Q150 180 182 190M114 200Q150 192 186 200M118 208Q150 202 182 208" fill="none" stroke="#8a867c" stroke-width="1.2" stroke-opacity=".7"/>` +
-    `<path d="M120 186Q150 176 180 186" fill="none" stroke="#fff" stroke-width="1.4"/>` +
-    `<path d="M184 186Q206 196 210 222Q196 214 186 208Z" fill="url(#${P}-branco)"/>`;
+    `<path d="M120 186Q150 176 180 186" fill="none" stroke="#fff" stroke-width="1.4"/>`;
   // A cabeça: o cabelo prateado jogado para trás, o rosto duro e sereno, a cicatriz, a barba branca.
   const cabelo = (seed: number, a: Pt, b: Pt, dx: number, dy: number, n: number): string => strands(seed, n, a, b, dx, dy, 4);
   const cabeca =
@@ -286,7 +290,7 @@ ${grain(`${P}-nuvem-tex`, 0.012, 0.03, 94, 1.6, [1, 1, 1], 4)}
     `<ellipse cx="128" cy="232" rx="10" ry="22" fill="#fff" fill-opacity=".35" filter="url(#${P}-b3)"/><ellipse cx="174" cy="240" rx="8" ry="20" fill="#2a2c38" fill-opacity=".35" filter="url(#${P}-b3)"/>` +
     `</g>`;
 
-  const corpo = capa + pernas + tabardo + tassetes + cinto + bracos + peito + ombros + cachecol + cabeca + espada + luvas + brilhos;
+  const corpo = capa + pernas + tabardo + tassetes + cinto + bracos + peito + ombros + cachecol + cabeca + antebracos + espada + luvas + brilhos;
   const luz =
     `<g mask="url(#${P}-recorte)">${piecesFill(PIECES, '#fff0c0')}</g>` +
     `<path d="M124 140Q116 108 140 98Q150 94 160 98Q184 108 176 140" fill="none" stroke="#fffbe8" stroke-width="1.8" stroke-opacity=".9" filter="url(#${P}-b1)"/>`;
@@ -313,6 +317,6 @@ export const paladino: CardSpec = {
   tier: 4,
   prefix: P,
   figure: 'criatura',
-  about: 'Um paladino veterano de cabelo prateado e cicatriz, armadura de prata com sóis de ouro e capa branca, segurando a espada acesa de ponta para baixo diante do sol.',
+  about: 'Um paladino veterano de cabelo prateado e cicatriz, armadura de prata com sóis de ouro e capa branca, com as duas mãos na espada acesa de ponta para baixo, diante do sol.',
   draw,
 };

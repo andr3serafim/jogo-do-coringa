@@ -10,8 +10,8 @@
 ## A cena
 
 - **Figura e pose:** de frente, da coxa para cima, sereno e duro: o veterano de cabelo prateado jogado para trás, barba branca aparada,
-  olhos azuis e a cicatriz que corta a sobrancelha. A mão de luva de couro fecha no punho da espada à altura do peito; a espada desce em pé,
-  de ponta para baixo, diante do corpo; a outra mão pende ao lado.
+  olhos azuis e a cicatriz que corta a sobrancelha. As duas mãos de luva de couro, uma sobre a outra, fecham no punho da espada à altura do
+  peito; a espada desce em pé, de ponta para baixo, diante do corpo.
 - **Roupa:** armadura de prata gravada, com o sol de ouro no peito e nas ombreiras de três lâminas (com safira), o cachecol branco enrolado,
   a capa branca aberta atrás, o tabardo branco com a barra de ouro, o cinto de couro com as fivelas, a bolsa e o pingente.
 - **Espada:** guarda de ouro em pontas com a safira, punho enrolado, lâmina acesa em branco e ouro com fios de luz como raios.
@@ -27,11 +27,11 @@
 ```
 a veteran paladin standing frontally, stern and calm, swept-back silver hair, trimmed white beard, blue eyes and a scar across one eyebrow,
 engraved silver plate armor with golden sun emblems on the chest and on the layered pauldrons, a white scarf wrapped at the neck, a white
-cape open behind, a leather gloved hand on the grip of a sword held point down in front of him, the blade glowing white and gold with veins
-of light like lightning, brown leather belt with pouches, a huge golden sun with wavy rays behind his head inside a golden arcane mandala,
-castle towers in the mist far behind, embers in the wind, silver, white and gold on blue grey sky, fantasy trading card illustration,
-painterly, highly detailed, single centered subject with a strong clear silhouette, vertical 5:7 composition, dark empty top-left, top-right
-and bottom-right corners, no text, no numbers, no symbols, no border, no watermark
+cape open behind, both leather gloved hands stacked on the grip of a sword held point down in front of him, the blade glowing white and gold
+with veins of light like lightning, brown leather belt with pouches, a huge golden sun with wavy rays behind his head inside a golden arcane
+mandala, castle towers in the mist far behind, embers in the wind, silver, white and gold on blue grey sky, fantasy trading card
+illustration, painterly, highly detailed, single centered subject with a strong clear silhouette, vertical 5:7 composition, dark empty
+top-left, top-right and bottom-right corners, no text, no numbers, no symbols, no border, no watermark
 ```
 
 O que evitar: `text, letters, numbers, playing card suit symbols, logo, watermark, signature, frame, border, modern objects, guns, plastic
