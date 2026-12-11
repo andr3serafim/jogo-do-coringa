@@ -1847,6 +1847,28 @@ span:has(> [data-total]) > span > svg {
  * 88 ms um número fixo de vezes (não é uma animação sem fim). Só `transform` e `opacity`. O `Leaving` os põe no pouso e os tira no fim; com
  * movimento reduzido, nenhum nasce.
  */
+/* O véu escuro da saída da fileira (ExitVeil): a mesa escurece do placar para baixo e a lápide fica clara por um furo de borda suave.
+   Sobe em 207 ms e desce em 280 ms (ROW_EXIT.veilInMs e veilOutMs); quem decide subir e descer é a trava de flash. O desfoque de 1 px
+   não entra com movimento reduzido (nem o véu, que é troca claro ↔ escuro). */
+.veu-saida {
+  background: rgb(10 6 4 / 0.58);
+  opacity: 0;
+  transition: opacity 280ms ease-in;
+  mask-image: radial-gradient(circle var(--veu-r) at var(--veu-x) var(--veu-y), transparent calc(var(--veu-r) - 10px), #000 var(--veu-r));
+}
+.veu-saida--desfoque {
+  backdrop-filter: blur(1px);
+}
+.veu-saida[data-ativa] {
+  opacity: 1;
+  transition: opacity 207ms ease-out;
+}
+@starting-style {
+  .veu-saida[data-ativa] {
+    opacity: 0;
+  }
+}
+
 /* A carta de verdade que espera a cópia pousar (Leaving): ganha do `visibility` que o Motion escreve no topo do cemitério. */
 [data-saindo-escondida] {
   visibility: hidden !important;

@@ -189,6 +189,13 @@ export interface LeavingCurve {
   veil: { fromMs: number; toMs: number } | null;
 }
 
+/** Os véus escuros das corridas de saída, um por corrida (as cartas dela dividem o mesmo), em ordem. */
+export function exitVeilsOf(leaving: ReadonlyMap<string, Leaving>): { fromMs: number; toMs: number }[] {
+  const veils = new Map<number, { fromMs: number; toMs: number }>();
+  for (const { curve } of leaving.values()) if (curve?.veil) veils.set(curve.veil.fromMs, curve.veil);
+  return [...veils.values()].sort((a, b) => a.fromMs - b.fromMs);
+}
+
 export interface Leaving {
   /** O início da batida em que a carta sai. */
   startMs: number;

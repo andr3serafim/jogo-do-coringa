@@ -1,7 +1,7 @@
 import type { GameEvent, NumCard, SpecialCard } from '@coringa/engine';
 import { MOMENT_TAIL_MS } from '@coringa/protocol';
 import { describe, expect, it } from 'vitest';
-import { dustPerCard, landingsOf, leavingOf, recoilsOf, ROW_EXIT, shardsPerCard, shiftDelaysOf, TABLE_MOTION } from '../../src/model/table-motion.ts';
+import { dustPerCard, exitVeilsOf, landingsOf, leavingOf, recoilsOf, ROW_EXIT, shardsPerCard, shiftDelaysOf, TABLE_MOTION } from '../../src/model/table-motion.ts';
 import { delaysOf } from '../../src/model/effects.ts';
 import { BEAT_MS, buildTimeline, DECISION_CAP_MS, timelineMs, type Beat } from '../../src/model/timeline.ts';
 import { scenarioAt } from '../fixtures.ts';
@@ -225,5 +225,19 @@ describe('a carta que sai da fileira voa em curva (2026-12-11, saída ao cemité
     const beats = beatsOf(TURN, front('p1', 'ATK', 'fora'));
     const lift = ROW_EXIT.liftAtMs + 0.35 * ROW_EXIT.flightMs;
     expect(shiftDelaysOf(beats, view).get('x-p1-ATK-0')).toBe(beats[1]!.startMs + Math.round(lift));
+  });
+});
+
+describe('os véus da saída (exitVeilsOf)', () => {
+  it('um véu por corrida, sem repetir, e nenhum para a troca do Equipar nem para a reta', () => {
+    const run = { pace: 1, veil: { fromMs: 400, toMs: 1_730 } };
+    const leaving = new Map([
+      ['a', { startMs: 400, shatter: false, curve: run }],
+      ['b', { startMs: 496, shatter: false, curve: run }],
+      ['c', { startMs: 2_000, shatter: false, curve: { pace: 1, veil: { fromMs: 2_000, toMs: 3_330 } } }],
+      ['d', { startMs: 0, shatter: false, curve: { pace: 1, veil: null } }],
+      ['e', { startMs: 0, shatter: true }],
+    ]);
+    expect(exitVeilsOf(leaving)).toEqual([{ fromMs: 400, toMs: 1_730 }, { fromMs: 2_000, toMs: 3_330 }]);
   });
 });
