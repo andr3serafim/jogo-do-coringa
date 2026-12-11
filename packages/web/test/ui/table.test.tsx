@@ -760,6 +760,18 @@ describe('mesa: o placar de luta (sub-projeto 6 §3)', () => {
     expect(leaders.sort()).toEqual(['p1:ATK', 'p2:DEF']);
   });
 
+  it('quem lidera ganha a própria figura em ouro discreto, sem o medalhão atrás (pedido do autor, 2026-12-11)', () => {
+    const spec: ViewSpec = { ...DRAFT, self: { ...DRAFT.self, attackRow: [10, 10, 10], defenseRow: [2] }, opponent: { ...DRAFT.opponent, attackRow: [3], defenseRow: [9, 9, 9] } };
+    const { container } = mount(spec);
+    const sword = container.querySelector('[data-fileira="p1:ATK"] [data-lider]')!;
+    expect(sword.querySelector('svg[data-arte="ataque"] path')).toHaveAttribute('fill', 'var(--color-ouro)');
+    const shield = container.querySelector('[data-fileira="p2:DEF"] [data-lider]')!;
+    expect(shield.querySelector('svg[data-arte="defesa"] path')).toHaveAttribute('fill', 'var(--color-ouro)');
+    // Quem não lidera fica com a figura de sempre.
+    expect(container.querySelector('[data-fileira="p2:ATK"] svg[data-arte="ataque"] path')).toHaveAttribute('fill', 'var(--color-papel)');
+    expect(container.querySelector('.lider-total')).toBeNull();
+  });
+
   it('no empate, e com os dois Ataques vazios, ninguém lidera', () => {
     const tie = mount({ ...DRAFT, self: { ...DRAFT.self, attackRow: [], attackBuffs: [], defenseRow: [5], defenseBuffs: [] }, opponent: { ...DRAFT.opponent, attackRow: [], attackBuffs: [], defenseRow: [5], defenseBuffs: [] } });
     expect(tie.container.querySelector('[data-lider]')).toBeNull();
