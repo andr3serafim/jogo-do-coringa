@@ -308,7 +308,10 @@
  */
 @layer components {
   /* O relevo do total (decisoes.md 2026-12-01 (20)): uma sombra dura embaixo, sem textura no número (spec §10.7). */
+  /* Largura fixa para até 999 (pedido do autor, 2026-12-11): os dígitos de tabela têm a largura do 0, e o selo não muda de tamanho. */
   .total-fileira {
+    min-width: 3ch;
+    text-align: right;
     -webkit-text-stroke: 2.5px transparent;
     paint-order: stroke fill;
     text-shadow: 0 2px 0 rgb(0 0 0 / 0.35);
@@ -327,14 +330,15 @@
 
   /*
    * O selo do total (pedido do autor, 2026-12-11, direção A): o Ataque em vermelho e a Defesa em azul, com a palavra em cima, para o total
-   * se ler de relance sem procurar a figura. Borda de tinta e sombra dura, sem desfoque. O papel sobre o vermelho dá ~5,5:1 e sobre o azul
-   * ~5,4:1.
+   * se ler de relance sem procurar a figura. Cor sóbria (ajuste do autor no mesmo dia: a cor chapada brigava com a mesa): o fundo é a tinta
+   * tingida, a borda e a palavra levam a cor. Sombra dura, sem desfoque. O papel sobre os dois fundos passa de 10:1; as palavras, de 6:1.
    */
   .selo-total {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 1px;
+    /* O medalhão de quem lidera passa 4 px da figura (o aro e o halo): a palavra fica fora dele. */
+    gap: 4px;
     max-width: 100%;
     padding: 2px 4px 3px;
     border: 1.5px solid var(--color-tinta);
@@ -344,11 +348,21 @@
   }
 
   .selo-total--atk {
-    background: var(--color-vermelho);
+    background: color-mix(in oklab, var(--color-vermelho) 40%, var(--color-tinta));
+    border-color: color-mix(in oklab, var(--color-vermelho) 75%, var(--color-tinta));
   }
 
   .selo-total--def {
-    background: var(--color-azul);
+    background: color-mix(in oklab, var(--color-azul) 40%, var(--color-tinta));
+    border-color: color-mix(in oklab, var(--color-azul) 75%, var(--color-tinta));
+  }
+
+  .selo-total--atk .selo-total-palavra {
+    color: #ff9682;
+  }
+
+  .selo-total--def .selo-total-palavra {
+    color: #a0beff;
   }
 
   .selo-total-palavra {
@@ -363,7 +377,7 @@
   @media (width >= theme(--breakpoint-pc)) {
     .selo-total {
       padding: 3px 7px 4px;
-      gap: 2px;
+      gap: 6px;
     }
 
     .selo-total-palavra {
@@ -881,7 +895,7 @@
   }
 
   /*
-   * Cada miniatura numa esfera de ouro (pedido do autor, 2026-12-07), o acabamento do antigo disco de quem lidera: a luz no
+   * Cada miniatura numa esfera de ouro (pedido do autor, 2026-12-07), o acabamento do disco de quem lidera (`.lider-total`): a luz no
    * alto à esquerda, o filete claro em cima, a sombra embaixo, o aro de ouro e o reflexo; tudo parado, sem desfoque.
    */
   .rumo-esfera {
@@ -1030,10 +1044,11 @@
 /*
  * A mesa viva (sub-projeto 6 §6). As cartas da mão respiram: sobem e descem 3 px num ciclo de 3,6 s, cada uma num tempo
  * (`--respira-i`, o índice dela, adianta o ciclo em 0,9 s). Na carta de quadra, um brilho passa a cada 3,2 s. Com os gestos das
- * placas de estado (bloco A dos pontos do playtest, ponto 6) e as marcas do poder que cresce (bloco C: o pulso e a brasa dos K), são as únicas animações sem fim da folha (o teste do relógio confere): pouco
+ * placas de estado (bloco A dos pontos do playtest, ponto 6) e as marcas do poder que cresce (bloco C: o pulso e a brasa dos K e o
+ * brilho do ouro de quem lidera), são as únicas animações sem fim da folha (o teste do relógio confere): pouco
  * movimento, em área pequena, sem trocar a luminância da tela; a faísca do carimbo do Atacar com o Ataque Absoluto armado (bloco D, ponto 5)
  * entra na mesma conta. Com movimento reduzido a mesa não põe as marcas (`data-respira`, `.brilho-quadra`, `data-gesto`, `data-anima`,
- * `data-faisca`).
+ * `data-brilho-lider`, `data-faisca`).
  */
 @keyframes respira {
   0%,
@@ -1212,7 +1227,7 @@ li[data-joga]::after {
   animation: gesto-cura 3s ease-in-out infinite;
 }
 
-/* O medalhão da cura passiva com o acabamento do antigo disco de ouro de quem lidera, no verde da cura (decisoes.md 2026-11-23 (11)). */
+/* O medalhão da cura passiva com o acabamento do disco de ouro do ataque (`.lider-total`), no verde da cura (decisoes.md 2026-11-23 (11)). */
 .marca-cura {
   background: radial-gradient(
     circle at 40% 35%,
@@ -1497,9 +1512,46 @@ li[data-joga]::after {
   animation: brasa-k 1.8s ease-in-out infinite alternate;
 }
 
+/*
+ * A espada e o escudo de quem lidera (bloco C dos pontos do playtest, ponto 13): o medalhão de ouro atrás da figura do total, com o brilho que
+ * passa, como a carta da quadra (só `translate` anima; o contorno e o halo ficam parados). Com movimento reduzido, a mesa não põe o brilho.
+ */
+.lider-total {
+  overflow: hidden;
+  border: 2px solid var(--color-tinta);
+  background: radial-gradient(circle at 40% 35%, #fff3c4, var(--color-ouro) 60%, #d9a21c);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.7),
+    inset 0 -2px 0 rgb(0 0 0 / 0.25),
+    0 0 0 2px var(--color-ouro),
+    0 0 10px 3px rgb(245 194 56 / 0.6);
+}
+
 /* A figura do total (a espada, o escudo) com a sombra dura do relevo (decisoes.md 2026-12-01 (20)): parada, como a dos carimbos. */
 span:has(> [data-total]) > span > svg {
   filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.4));
+}
+
+@keyframes brilho-lider {
+  0%,
+  62% {
+    translate: -24px 0;
+  }
+  100% {
+    translate: 48px 0;
+  }
+}
+
+.lider-total[data-brilho-lider]::after {
+  content: '';
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  left: 0;
+  width: 8px;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.95), transparent);
+  transform: skewX(-20deg);
+  animation: brilho-lider 3.2s ease-in-out infinite;
 }
 
 /*

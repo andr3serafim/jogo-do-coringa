@@ -46,13 +46,13 @@ const CAPTION = { ATK: 'Ataque', DEF: 'Defesa' } as const;
 const FIGURE = { ATK: RowAttackIcon, DEF: DefenseIcon } as const;
 
 /**
- * A figura do total com o ouro de quem lidera (bloco C dos pontos do playtest, ponto 13): a própria espada ou o próprio escudo fica de ouro
- * (pedido do autor, 2026-12-11: no lugar do medalhão atrás da figura, um dourado discreto, que não disputa com o selo). Quando passa a liderar
+ * A figura do total com o ouro de quem lidera (bloco C dos pontos do playtest, ponto 13): o medalhão de ouro fica atrás da figura, sem mudar o
+ * espaço da coluna do total (66 px no celular), com o brilho que passa (`data-brilho-lider`, fora do movimento reduzido). Quando passa a liderar
  * depois de a mesa montar, o ouro chega com um sopro (só `scale` e `opacity`).
  */
 function LeadFigure({ kind, leading, reduced }: { kind: keyof typeof FIGURE; leading: boolean | null; reduced: boolean }) {
   const Figure = FIGURE[kind];
-  const figure = useRef<HTMLSpanElement>(null);
+  const medal = useRef<HTMLSpanElement>(null);
   // O sopro só vale na troca de "não lidera" para "lidera": no primeiro desenho a mesa ainda não sabe (`null`), e o ouro que já estava lá
   // quando ela soube não sopra. Ligar ou desligar o movimento reduzido não toca o sopro de novo.
   const before = useRef<boolean | null>(null);
@@ -60,12 +60,21 @@ function LeadFigure({ kind, leading, reduced }: { kind: keyof typeof FIGURE; lea
     const was = before.current;
     before.current = leading;
     if (was !== false || leading !== true || reduced) return;
-    const motion = figure.current?.animate?.([{ scale: '0.6', opacity: 0.4 }, { scale: '1.15', opacity: 1, offset: 0.6 }, { scale: '1' }], { duration: 360, easing: 'ease-out' });
+    const motion = medal.current?.animate?.([{ scale: '0.6', opacity: 0 }, { scale: '1.15', opacity: 1, offset: 0.6 }, { scale: '1' }], { duration: 360, easing: 'ease-out' });
     return () => motion?.cancel();
   }, [leading, reduced]);
   return (
-    <span ref={figure} data-lider={leading ? '' : undefined} className="inline-grid place-items-center">
-      <Figure className="size-5 pc:size-8" lead={leading === true} />
+    <span className="relative inline-grid place-items-center">
+      {leading ? (
+        <span
+          ref={medal}
+          aria-hidden="true"
+          data-lider=""
+          data-brilho-lider={reduced ? undefined : ''}
+          className="lider-total absolute -inset-0.5 rounded-full pc:-inset-1"
+        />
+      ) : null}
+      <Figure className="relative size-5 pc:size-8" />
     </span>
   );
 }

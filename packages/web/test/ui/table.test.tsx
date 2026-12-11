@@ -768,16 +768,22 @@ describe('mesa: o placar de luta (sub-projeto 6 §3)', () => {
     expect(leaders.sort()).toEqual(['p1:ATK', 'p2:DEF']);
   });
 
-  it('quem lidera ganha a própria figura em ouro discreto, sem o medalhão atrás (pedido do autor, 2026-12-11)', () => {
+  it('quem lidera ganha o medalhão de ouro com o brilho, dentro do selo (pedido do autor, 2026-12-11: o efeito de antes)', () => {
     const spec: ViewSpec = { ...DRAFT, self: { ...DRAFT.self, attackRow: [10, 10, 10], defenseRow: [2] }, opponent: { ...DRAFT.opponent, attackRow: [3], defenseRow: [9, 9, 9] } };
     const { container } = mount(spec);
-    const sword = container.querySelector('[data-fileira="p1:ATK"] [data-lider]')!;
-    expect(sword.querySelector('svg[data-arte="ataque"] path')).toHaveAttribute('fill', 'var(--color-ouro)');
-    const shield = container.querySelector('[data-fileira="p2:DEF"] [data-lider]')!;
-    expect(shield.querySelector('svg[data-arte="defesa"] path')).toHaveAttribute('fill', 'var(--color-ouro)');
-    // Quem não lidera fica com a figura de sempre.
-    expect(container.querySelector('[data-fileira="p2:ATK"] svg[data-arte="ataque"] path')).toHaveAttribute('fill', 'var(--color-papel)');
-    expect(container.querySelector('.lider-total')).toBeNull();
+    const medal = container.querySelector('[data-fileira="p1:ATK"] [data-selo-total] .lider-total');
+    expect(medal).not.toBeNull();
+    expect(medal).toHaveAttribute('data-brilho-lider');
+    expect(container.querySelector('[data-fileira="p2:DEF"] [data-selo-total] .lider-total')).not.toBeNull();
+    expect(container.querySelector('[data-fileira="p2:ATK"] .lider-total')).toBeNull();
+  });
+
+  it('o selo do total tem cor sóbria (o fundo escuro tingido, não a cor chapada) e largura fixa para 999 (pedido do autor, 2026-12-11)', () => {
+    const css = readFileSync(resolve(import.meta.dirname, '../../src/styles.css'), 'utf8');
+    const rule = (selector: string) => css.slice(css.indexOf(`${selector} {`)).split('}')[0]!;
+    expect(rule('.selo-total--atk')).toMatch(/color-mix\(in oklab, var\(--color-vermelho\) \d+%, var\(--color-tinta\)\)/);
+    expect(rule('.selo-total--def')).toMatch(/color-mix\(in oklab, var\(--color-azul\) \d+%, var\(--color-tinta\)\)/);
+    expect(rule('.total-fileira')).toMatch(/min-width: 3ch/);
   });
 
   it('no empate, e com os dois Ataques vazios, ninguém lidera', () => {

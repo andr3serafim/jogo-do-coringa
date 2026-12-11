@@ -957,11 +957,12 @@ describe('relógio (spec §3.8, §10.3)', () => {
     const endless = [...css.matchAll(/animation:\s*([\w-]+)[^;]*\binfinite\b/g)].map((match) => match[1]);
     // Bloco C do playtest, ponto 10: o pulso verde dos K da cura passiva e a brasa dos K da ameaça (a muralha que respirava atrás dos Q
     // saiu, 2026-12-03).
+    // Ponto 13: o brilho que passa pelo ouro de quem lidera.
     // Bloco D, ponto 5: a faísca que corre a borda do carimbo do Atacar com o Ataque Absoluto armado.
     // 2026-11-25 (4): os três pontos do "Enviando" do Equipar (parados com movimento reduzido).
     // 2026-12-07: os gestos dos efeitos ativos, cada um no sentido dele (o anel do escudo, a estocada e a faísca da espada, a carta da Fortaleza).
-    expect(endless.sort()).toEqual(['brasa-k', 'brilho-quadra', 'faisca-carimbo', 'gesto-alma', 'gesto-cura', 'gesto-cura-mais', 'gesto-espelho', 'gesto-estocada', 'gesto-faisca', 'gesto-onda', 'gesto-pedra', 'ponto-enviando', 'pulso-k', 'respira']);
-    expect(css.match(/\binfinite\b/g)).toHaveLength(14);
+    expect(endless.sort()).toEqual(['brasa-k', 'brilho-lider', 'brilho-quadra', 'faisca-carimbo', 'gesto-alma', 'gesto-cura', 'gesto-cura-mais', 'gesto-espelho', 'gesto-estocada', 'gesto-faisca', 'gesto-onda', 'gesto-pedra', 'ponto-enviando', 'pulso-k', 'respira']);
+    expect(css.match(/\binfinite\b/g)).toHaveLength(15);
     expect(css).not.toMatch(/animation-iteration-count/);
   });
 

@@ -55,11 +55,11 @@ function CrossedSwords({ blade }: { blade?: string | undefined }) {
 }
 
 /** O escudo com a cruz de ouro, na caixa de 24 (a Defesa e o Roubo para a Defesa). */
-function ShieldFace({ fill, cross = 'var(--color-ouro)' }: { fill: string; cross?: string | undefined }) {
+function ShieldFace({ fill }: { fill: string }) {
   return (
     <>
       <path d={SHIELD} fill={fill} stroke="var(--color-papel)" strokeWidth="1.6" />
-      <path d="M12 5.2v14M7 10.4h10" stroke={cross} strokeWidth="2.2" />
+      <path d="M12 5.2v14M7 10.4h10" stroke="var(--color-ouro)" strokeWidth="2.2" />
     </>
   );
 }
@@ -95,30 +95,23 @@ export function UprightSwordIcon({ className, marked = false }: ArtProps & { mar
 
 /**
  * O Ataque no total da fileira (pedido do autor, 2026-12-08): uma espada só, inclinada, em vez do par cruzado, para ler de longe ao lado do
- * número. Os botões (Atacar, os destinos do Equipar) seguem com o par (`AttackIcon`). Com `lead` (quem lidera na luta, 2026-12-11), a lâmina
- * é de ouro.
+ * número. Os botões (Atacar, os destinos do Equipar) seguem com o par (`AttackIcon`).
  */
-export function RowAttackIcon({ className, lead = false }: ArtProps & { lead?: boolean }) {
+export function RowAttackIcon({ className }: ArtProps) {
   return (
     <Art name="ataque" className={className}>
       <g transform="rotate(35 12 12)">
-        <Sword blade={lead ? 'var(--color-ouro)' : undefined} />
+        <Sword />
       </g>
     </Art>
   );
 }
 
-/**
- * A Defesa: o escudo de tinta com a cruz de ouro. Com `marked` (o destino "Equipar defesa", decisoes.md 2026-11-27 (2)), o escudo é azul;
- * com `lead` (quem lidera na luta, 2026-12-11), o escudo é de ouro e a cruz, de tinta.
- */
-export function DefenseIcon({ className, marked = false, lead = false }: ArtProps & { marked?: boolean; lead?: boolean }) {
+/** A Defesa: o escudo de tinta com a cruz de ouro. Com `marked` (o destino "Equipar defesa", decisoes.md 2026-11-27 (2)), o escudo é azul. */
+export function DefenseIcon({ className, marked = false }: ArtProps & { marked?: boolean }) {
   return (
     <Art name="defesa" className={className}>
-      <ShieldFace
-        fill={lead ? 'var(--color-ouro)' : marked ? 'var(--color-azul)' : 'var(--color-tinta)'}
-        cross={lead ? 'var(--color-tinta)' : undefined}
-      />
+      <ShieldFace fill={marked ? 'var(--color-azul)' : 'var(--color-tinta)'} />
     </Art>
   );
 }
