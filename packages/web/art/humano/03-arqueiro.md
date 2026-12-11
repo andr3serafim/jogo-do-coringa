@@ -3,29 +3,32 @@
 - **Faixa:** 1 (soldado comum). **Metal do valor e do naipe:** `#dcdcc4` (`src/looks/catalog.ts`).
 - **Arquivos:** `03-arqueiro.svg` (origem em camadas, gerada por `art/gerador/humano/03-arqueiro.ts`), `src/looks/humano/03-arqueiro.webp`
   (jogo, 416 × 582).
-- **Camadas do SVG:** `fundo` (`h03-fundo-longe`: a mata ao amanhecer, os troncos altos e os raios de sol; `h03-fundo-meio`: a névoa baixa e
-  as samambaias), `criatura` (sombra, corpo, luz de recorte), `primeiro-plano` (folhas e samambaias desfocadas, a sombra das zonas calmas),
-  `efeitos` (folhas secas caindo, pólen, bokeh), `moldura`, `guia-valor` (escondida). Ids com o prefixo `h03-`.
+- **Camadas do SVG:** `fundo` (`h03-fundo-longe`: o céu cinza na névoa e as colinas apagadas; `h03-fundo-meio`: os riscos de vento),
+  `criatura` (sombra, corpo, luz de recorte), `primeiro-plano` (a sombra das zonas calmas), `efeitos` (folhas e pó levados pelo vento,
+  bokeh, o brilho na ponta da flecha), `moldura`, `guia-valor` (escondida). Ids com o prefixo `h03-`.
 
 ## A cena
 
-- **Figura e pose:** de frente, mirando em quem olha: o arco longo atravessa a carta quase em pé, a mão do arco diante do peito e a da corda
-  puxada até o queixo; a ponta da flecha aponta para fora da carta. Capuz e capa verde-musgo com o broche, gibão de couro, braçadeira e a
-  aljava por cima do ombro.
-- **Cena:** a mata ao amanhecer: troncos altos, névoa baixa, samambaias.
-- **Luz:** os raios de sol entram de cima e recortam o capuz e a capa; o rosto fica na sombra do capuz.
-- **Paleta:** musgo, âmbar e couro.
-- **Leitura:** o arco em pé e a flecha apontada para fora, a forma do capuz no meio. Os três cantos ficam escuros: em cima à esquerda, em
+- **Figura e pose:** em três quartos, virado para a direita, no instante antes do disparo: o arco longo escuro todo vergado, o braço do arco
+  esticado, a flecha apontada para fora da carta e a corda puxada até o queixo, o cotovelo alto para trás. Cabelo castanho revolto e barba
+  curta, o olho em mira.
+- **Roupa:** capa e cachecol azuis batendo no vento para trás, armadura cinza-chumbo de placas com filetes de ouro, a ombreira de aço, a
+  braçadeira de couro no braço do arco, a luva na mão da corda, o cinto com a bolsa e a aljava nas costas.
+- **Cena:** a planície cinza na névoa, sem nada que dispute com a figura.
+- **Luz:** clara e fria, vinda da direita, recortando o perfil, o arco e a armadura.
+- **Paleta:** azul e chumbo com o ouro, sobre o cinza.
+- **Leitura:** a diagonal do braço e da flecha para a direita e o arco em meia-lua. Os três cantos ficam escuros: em cima à esquerda, em
   cima à direita e embaixo à direita.
 
 ## Pedido para a versão pintada (inglês)
 
 ```
-a hooded archer aiming a drawn longbow straight at the viewer, bowstring pulled to the chin, arrowhead pointing out of the picture, moss
-green hood and cloak with a brooch, leather jerkin, bracer, quiver over the shoulder, ancient forest at dawn with tall trunks, low mist,
-ferns and god rays from above rimming the hood, falling dry leaves and pollen, moss green and amber, fantasy trading card illustration,
-painterly, highly detailed, dramatic light, single centered subject with a strong clear silhouette, vertical 5:7 composition, dark empty
-top-left, top-right and bottom-right corners, no text, no numbers, no symbols, no border, no watermark
+an archer in three-quarter view facing right, drawing a dark longbow to full draw, the arrow aimed off the right edge, string hand at the
+jaw with the elbow raised behind, brown windswept hair and a short beard, one eye narrowed in aim, blue cloak and blue scarf blowing back in
+the wind, gunmetal grey plate armor with thin gold trim, steel pauldron, leather bracer on the bow arm, leather glove, belt with a pouch,
+quiver on the back, misty flat grey plain, leaves and dust carried by the wind, cool light from the right, blue, gunmetal and gold on grey,
+fantasy trading card illustration, painterly, highly detailed, single subject with a strong clear silhouette, vertical 5:7 composition, dark
+empty top-left, top-right and bottom-right corners, no text, no numbers, no symbols, no border, no watermark
 ```
 
 O que evitar: `text, letters, numbers, playing card suit symbols, logo, watermark, signature, frame, border, modern objects, guns, plastic

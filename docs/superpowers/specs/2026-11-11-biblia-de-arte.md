@@ -120,13 +120,13 @@ de acabamento.
 | Arquivo | Carta | Faixa | Metal | A cena |
 |---|---|---|---|---|
 | `02-guerreiro` | 2 | 1 | `#ead8c2` | Guerreiro de couro e capa com a espada cravada à frente, aceso por baixo por uma fogueira no campo de batalha |
-| `03-arqueiro` | 3 | 1 | `#dcdcc4` | Arqueiro de capuz verde mirando de frente com o arco longo puxado, na mata ao amanhecer |
+| `03-arqueiro` | 3 | 1 | `#dcdcc4` | Arqueiro em três quartos, capa e cachecol azuis sobre a armadura chumbo, puxando o arco longo escuro para a direita |
 | `04-assassino` | 4 | 2 | `#d4dde8` | Assassino encapuzado de olhos vermelhos, curvado para o bote, uma lâmina curva ensanguentada em cada mão, contra a lua de sangue |
 | `05-cavaleiro-negro` | 5 | 2 | `#e2dad2` | Cavaleiro de armadura negra e carmim, fenda do elmo acesa, montante atravessado, sob a tempestade |
 | `06-rei-barbaro` | 6 | 3 | `#ffdfb0` | Rei bárbaro visto de baixo no trono de pedra, coroa de chifres, mãos no pomo do machado duplo |
-| `07-alta-sacerdotisa` | 7 | 3 | `#fff0c8` | Sacerdotisa de linho marfim e mitra de ouro erguendo o cálice aceso diante da rosácea de vitral |
-| `08-arquimago` | 8 | 4 | `#e6dcff` | Arquimago de barba branca e túnica violeta, cajado de cristal, selo arcano na mão, grimório flutuando |
-| `09-paladino` | 9 | 4 | `#ffe6a0` | Paladino de armadura clara e tabardo azul com a cruz pátea, saudando com a espada, ao amanhecer |
+| `07-alta-sacerdotisa` | 7 | 3 | `#fff0c8` | Sacerdotisa de cabelo platinado e coroa fina, auréola em disco de ouro, vestido de véus e cajado de orbe-sol, sob o arco do templo |
+| `08-arquimago` | 8 | 4 | `#f4e6c0` | Arquimago sem rosto sob o capuz, manto marfim com espirais de ouro, palma erguida, diante dos anéis arcanos como rodas de relógio |
+| `09-paladino` | 9 | 4 | `#ffe6a0` | Paladino veterano de cabelo prateado e cicatriz, armadura de prata com sóis de ouro, espada acesa de ponta para baixo diante do sol |
 | `10-imortal` | 10 | 5 | `#ffd98c` | O Imortal: armadura negra rachada de ouro, máscara mortuária, de pé sobre crânios e coroas caídas |
 
 ### Raça Corte Real (`real/`), "Relíquias da corte", metal `#f6d47e` nas cinco

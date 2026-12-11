@@ -1,213 +1,279 @@
 /**
- * Humano 8, o Arquimago (faixa 4). De frente, no alto da torre-biblioteca: o velho de barba branca até a cintura, o capuz fundo com o aro
- * de prata, a túnica violeta bordada de estrelas e luas de prata. A mão direita segura o cajado com o cristal aceso; a esquerda, aberta e
- * erguida, sustenta um selo arcano que gira no ar. À frente dele, o grimório aberto flutua, e a luz das páginas sobe pela barba. Atrás,
- * as estantes curvas da torre e a janela alta com a noite; no chão, o círculo arcano aceso. Família de cor: violeta, ciano e prata.
+ * Humano 8, o Arquimago (faixa 4). De frente, no alto da escadaria de um templo: o capuz fundo de onde não se vê rosto nenhum, só a
+ * sombra, e o manto longo de marfim acinzentado com a barra de ouro em espirais, a estola bordada e o medalhão de ouro no peito. A mão
+ * direita se ergue de palma para cima, com a centelha girando sobre ela; a esquerda pende dentro da manga larga. Atrás, os anéis
+ * arcanos de ouro, enormes, acesos, como as rodas de um relógio: dentes, marcas, glifos em espiral e as engrenagens menores girando
+ * dos lados. Longe, as colunas do templo na penumbra e o pó de ouro no ar. Família de cor: marfim e ouro sobre a pedra azul-ardósia.
  */
-import { between, blurs, f, group, motes, piecesFill, rimMaskPieces, rng, type CardSpec } from '../lib.ts';
+import { between, blurs, f, group, motes, piecesFill, rimMaskPieces, rng, tube, type CardSpec, type Pt } from '../lib.ts';
 import { calmMask } from '../celestial/ceu.ts';
-import { bokeh, calmShade, glints, grain, silhouette, strands } from './comum.ts';
+import { bokeh, calmShade, glints, grain, silhouette, sparkLayer, sparks } from './comum.ts';
 
 const P = 'h08';
+const RING = [150, 176] as const;
+const SPARK = [228, 178] as const;
 
-const ROBE = 'M114 198Q84 220 74 290Q64 360 58 424H242Q236 360 226 290Q216 220 186 198Z';
-const HOOD = 'M118 156Q114 112 150 104Q186 112 182 156Q190 186 196 212Q150 224 104 212Q110 186 118 156Z';
-const FACE = 'M136 146Q136 128 150 126Q164 128 164 146Q165 160 158 168Q150 172 142 168Q135 160 136 146Z';
-const BEARD = 'M132 154Q126 192 134 232Q142 272 150 304Q158 272 166 232Q174 192 168 154Q162 172 150 174Q138 172 132 154Z';
-const SLEEVE_L = 'M114 204Q88 222 78 256L94 272Q106 254 124 238Z';
-const SLEEVE_R = 'M186 204Q212 214 226 242L208 254Q198 238 178 232Z';
-const HAND_L = 'M80 254Q84 246 94 248Q100 254 98 266Q94 274 84 272Q78 266 80 254Z';
-const HAND_R = 'M204 246Q208 238 220 240Q230 244 228 252Q222 258 210 256Q204 254 204 246Z';
+const HOOD = 'M150 78Q126 86 118 114Q112 142 120 170L180 170Q188 142 182 114Q174 86 150 78Z';
+const VOID = 'M150 102Q133 104 131 124Q130 146 140 160L160 160Q170 146 169 124Q167 104 150 102Z';
+const MANTLE = 'M120 160Q94 168 86 200Q80 230 84 262L216 262Q220 230 214 200Q206 168 180 160Z';
+const ROBE = 'M100 220Q92 320 66 424L234 424Q208 320 200 220Z';
+const ARM_R: readonly Pt[] = [
+  [196, 190],
+  [220, 230],
+  [226, 198],
+];
+const FORE_R = tube(ARM_R, 10, 7);
+const SLEEVE_L = 'M98 186Q74 204 70 256Q68 290 76 316Q96 324 116 312Q118 270 116 232Z';
+const SLEEVE_R = 'M206 210Q228 216 240 234Q248 258 244 284Q228 276 214 264Q200 244 202 222Z';
+const HAND_L = 'M86 312Q94 308 102 314Q104 324 96 328Q86 326 86 312Z';
+const HAND_R = 'M212 196Q222 202 236 198Q244 194 242 188Q238 186 232 190L226 190Q222 184 216 186Q210 190 212 196Z';
+const STOLE = 'M136 170L128 410L146 410L148 196L152 196L154 410L172 410L164 170Z';
 
-const PIECES = [ROBE, HOOD, BEARD, SLEEVE_L, SLEEVE_R, HAND_L, HAND_R];
-const SIGIL = [216, 204, 24] as const;
-const CRYSTAL = [86, 148] as const;
-const BOOK = [150, 322] as const;
+const PIECES = [MANTLE, ROBE, SLEEVE_L, SLEEVE_R, FORE_R, HOOD, HAND_L, HAND_R, STOLE];
 
-/** Um selo arcano: anéis, um polígono estrelado e marcas geométricas (nada escrito), centrado em `x, y` com raio `r`. */
-function sigil(x: number, y: number, r: number, n: number): string {
+/** Espiral de Arquimedes com `turns` voltas, do centro para fora, girada `rot` radianos. */
+function spiral(cx: number, cy: number, r: number, turns = 2.2, rot = 0): string {
   let d = '';
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 - Math.PI / 2;
-    const b = ((i + 2) / n) * Math.PI * 2 - Math.PI / 2;
-    d += `M${f(x + Math.cos(a) * r * 0.8)} ${f(y + Math.sin(a) * r * 0.8)}L${f(x + Math.cos(b) * r * 0.8)} ${f(y + Math.sin(b) * r * 0.8)}`;
+  const n = 28;
+  for (let k = 0; k <= n; k++) {
+    const t = k / n;
+    const a = rot + t * turns * Math.PI * 2;
+    d += `${k === 0 ? 'M' : 'L'}${f(cx + Math.cos(a) * r * t)} ${f(cy + Math.sin(a) * r * t)}`;
   }
-  let ticks = '';
-  for (let i = 0; i < n * 3; i++) {
-    const a = (i / (n * 3)) * Math.PI * 2;
-    const l = i % 3 === 0 ? 0.12 : 0.06;
-    ticks += `M${f(x + Math.cos(a) * r)} ${f(y + Math.sin(a) * r)}L${f(x + Math.cos(a) * r * (1 - l))} ${f(y + Math.sin(a) * r * (1 - l))}`;
+  return d;
+}
+
+/** Um glifo pequeno do anel: espiral, triângulo com ponto, cruz em círculo ou o olho, conforme `kind`. */
+function glyph(kind: number, x: number, y: number, s: number, rot: number): string {
+  const c = Math.cos(rot);
+  const sn = Math.sin(rot);
+  const p = (u: number, v: number): string => `${f(x + u * c - v * sn)} ${f(y + u * sn + v * c)}`;
+  switch (kind % 4) {
+    case 0:
+      return spiral(x, y, s, 1.8, rot);
+    case 1:
+      return `M${p(0, -s)}L${p(s * 0.9, s * 0.7)}L${p(-s * 0.9, s * 0.7)}Z M${p(0.4, 0.1)}L${p(-0.4, 0.1)}`;
+    case 2:
+      return `M${p(-s, 0)}L${p(s, 0)}M${p(0, -s)}L${p(0, s)}M${p(s * 0.7, 0)}A${f(s * 0.7)} ${f(s * 0.7)} 0 1 0 ${p(s * 0.7, 0.01)}`;
+    default:
+      return `M${p(-s, 0)}Q${p(0, -s)} ${p(s, 0)}Q${p(0, s)} ${p(-s, 0)}M${p(0.6, 0)}L${p(-0.6, 0)}`;
   }
-  let dots = '';
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 - Math.PI / 2;
-    dots += `<circle cx="${f(x + Math.cos(a) * r * 0.9)}" cy="${f(y + Math.sin(a) * r * 0.9)}" r="${f(r * 0.05)}"/>`;
+}
+
+/** Uma engrenagem: o aro com dentes quadrados, o miolo e os raios. */
+function gear(cx: number, cy: number, r: number, teeth: number, rot: number): string {
+  let d = '';
+  for (let i = 0; i < teeth; i++) {
+    const a0 = rot + (i / teeth) * Math.PI * 2;
+    const a1 = a0 + (Math.PI * 2) / teeth / 2;
+    const pt = (a: number, rr: number): string => `${f(cx + Math.cos(a) * rr)} ${f(cy + Math.sin(a) * rr)}`;
+    d += `${i === 0 ? 'M' : 'L'}${pt(a0, r)}L${pt(a0, r + 4)}L${pt(a1, r + 4)}L${pt(a1, r)}`;
   }
-  return (
-    `<circle cx="${x}" cy="${y}" r="${r}" fill="none"/><circle cx="${x}" cy="${y}" r="${f(r * 0.8)}" fill="none"/>` +
-    `<circle cx="${x}" cy="${y}" r="${f(r * 0.32)}" fill="none"/>` +
-    `<path d="${d}${ticks}" fill="none"/>` +
-    `<g stroke="none">${dots}</g>`
-  );
+  d += 'Z';
+  d += `M${f(cx + r * 0.4)} ${f(cy)}A${f(r * 0.4)} ${f(r * 0.4)} 0 1 0 ${f(cx + r * 0.4)} ${f(cy + 0.01)}`;
+  for (let i = 0; i < 6; i++) {
+    const a = rot + (i / 6) * Math.PI * 2;
+    d += `M${f(cx + Math.cos(a) * r * 0.4)} ${f(cy + Math.sin(a) * r * 0.4)}L${f(cx + Math.cos(a) * r)} ${f(cy + Math.sin(a) * r)}`;
+  }
+  return d;
 }
 
 function draw() {
   const r = rng(808);
+  const [rx, ry] = RING;
+  const [sx, sy] = SPARK;
+  const at = (a: number, rr: number): string => `${f(rx + Math.cos(a) * rr)} ${f(ry + Math.sin(a) * rr)}`;
 
   const defs = `
 ${blurs(P)}
 ${calmMask(`${P}-calmo`)}
 ${rimMaskPieces(`${P}-recorte`, PIECES, 0, 2.6)}
 ${silhouette(`${P}-silhueta`, PIECES)}
-${grain(`${P}-pano-tex`, 0.1, 0.8, 81, 1.2)}
-${grain(`${P}-madeira-tex`, 0.04, 0.6, 82, 1.3)}
-<linearGradient id="${P}-torre" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#06040e"/><stop offset=".5" stop-color="#140c24"/><stop offset="1" stop-color="#05030a"/></linearGradient>
-<radialGradient id="${P}-arcano" gradientUnits="userSpaceOnUse" cx="150" cy="300" r="220"><stop offset="0" stop-color="#6ae8ff" stop-opacity=".45"/><stop offset=".4" stop-color="#4a6aff" stop-opacity=".16"/><stop offset="1" stop-color="#4a6aff" stop-opacity="0"/></radialGradient>
-<linearGradient id="${P}-tunica" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a3aa0"/><stop offset=".45" stop-color="#2a1450"/><stop offset="1" stop-color="#0a0418"/></linearGradient>
-<linearGradient id="${P}-capuz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2a88"/><stop offset=".6" stop-color="#1e0e3a"/><stop offset="1" stop-color="#0a0418"/></linearGradient>
-<linearGradient id="${P}-barba" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#d8dcec"/><stop offset="1" stop-color="#8a90b0"/></linearGradient>
-<linearGradient id="${P}-pele" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e8c8b8"/><stop offset=".6" stop-color="#b08878"/><stop offset="1" stop-color="#5a4038"/></linearGradient>
-<linearGradient id="${P}-cajado" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1a0e06"/><stop offset=".5" stop-color="#7a5434"/><stop offset="1" stop-color="#1a0e06"/></linearGradient>
-<radialGradient id="${P}-cristal" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#a8f4ff"/><stop offset=".8" stop-color="#2a8ac8"/><stop offset="1" stop-color="#0a2a5a"/></radialGradient>
-<linearGradient id="${P}-prata" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#a8aec8"/><stop offset="1" stop-color="#3a3e5a"/></linearGradient>
-<linearGradient id="${P}-pagina" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c8b898"/><stop offset=".5" stop-color="#fff8e8"/><stop offset="1" stop-color="#c8b898"/></linearGradient>
-<radialGradient id="${P}-livro-luz" gradientUnits="userSpaceOnUse" cx="${BOOK[0]}" cy="${BOOK[1] - 6}" r="120"><stop offset="0" stop-color="#c8f8ff" stop-opacity=".8"/><stop offset=".3" stop-color="#6ae8ff" stop-opacity=".3"/><stop offset="1" stop-color="#6ae8ff" stop-opacity="0"/></radialGradient>
-<clipPath id="${P}-rosto-clip"><path d="${FACE}"/></clipPath>
-<clipPath id="${P}-tunica-clip"><path d="${ROBE}"/></clipPath>`;
+${grain(`${P}-pano-tex`, 0.05, 0.6, 81, 1.1)}
+${grain(`${P}-pedra-tex`, 0.08, 0.08, 82, 1.4)}
+<linearGradient id="${P}-ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e1018"/><stop offset=".5" stop-color="#262838"/><stop offset=".8" stop-color="#4a4038"/><stop offset="1" stop-color="#1a1612"/></linearGradient>
+<radialGradient id="${P}-brilho" gradientUnits="userSpaceOnUse" cx="${rx}" cy="${ry}" r="170"><stop offset="0" stop-color="#ffe8a8" stop-opacity=".75"/><stop offset=".4" stop-color="#e8a840" stop-opacity=".3"/><stop offset="1" stop-color="#e8a840" stop-opacity="0"/></radialGradient>
+<linearGradient id="${P}-coluna" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#181820"/><stop offset=".5" stop-color="#4a4650"/><stop offset="1" stop-color="#121218"/></linearGradient>
+<linearGradient id="${P}-ouro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff8d0"/><stop offset=".3" stop-color="#ffd870"/><stop offset=".65" stop-color="#b8821c"/><stop offset="1" stop-color="#4a2c06"/></linearGradient>
+<linearGradient id="${P}-manto" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6f2e8"/><stop offset=".45" stop-color="#cfcabe"/><stop offset=".8" stop-color="#8a867c"/><stop offset="1" stop-color="#4a4840"/></linearGradient>
+<linearGradient id="${P}-manto-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8e4d8"/><stop offset=".6" stop-color="#b4b0a4"/><stop offset="1" stop-color="#5a5850"/></linearGradient>
+<radialGradient id="${P}-vazio" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#000000"/><stop offset=".7" stop-color="#0a0806"/><stop offset="1" stop-color="#2a2620"/></radialGradient>
+<linearGradient id="${P}-pele" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8c8a8"/><stop offset=".6" stop-color="#b08868"/><stop offset="1" stop-color="#5a4030"/></linearGradient>
+<radialGradient id="${P}-centelha" gradientUnits="userSpaceOnUse" cx="${sx}" cy="${sy}" r="34"><stop offset="0" stop-color="#ffffff"/><stop offset=".25" stop-color="#fff0b0"/><stop offset=".6" stop-color="#ffc040" stop-opacity=".5"/><stop offset="1" stop-color="#ffa020" stop-opacity="0"/></radialGradient>
+<clipPath id="${P}-manto-clip"><path d="${ROBE}"/><path d="${MANTLE}"/></clipPath>
+<clipPath id="${P}-capuz-clip"><path d="${HOOD}"/></clipPath>`;
 
-  // ---- fundo: a torre-biblioteca, a janela alta e o círculo arcano no chão
-  const spineColors = ['#4a1a1a', '#1a2a4a', '#2a3a1a', '#4a3a1a', '#3a1a4a', '#1a1a1a'];
-  let shelves = '';
-  for (const [x0, x1] of [
-    [0, 92],
-    [208, 300],
+  // ---- fundo: o templo na penumbra, as colunas, a escadaria e os anéis arcanos acesos
+  let cols = '';
+  for (const [x, w, a] of [
+    [24, 30, 0.95],
+    [276, 30, 0.95],
+    [70, 18, 0.5],
+    [230, 18, 0.5],
   ] as const) {
-    for (let y = 130; y < 380; y += 36) {
-      shelves += `<path d="M${x0} ${y + 30}H${x1}" stroke="#2a1a10" stroke-width="3"/>`;
-      let x = x0 + 2;
-      while (x < x1 - 4) {
-        const w = between(r, 3, 6.4);
-        const hgt = between(r, 20, 28);
-        const c = spineColors[Math.floor(r() * spineColors.length)]!;
-        shelves += `<rect x="${f(x)}" y="${f(y + 30 - hgt)}" width="${f(w)}" height="${f(hgt)}" fill="${c}"/>`;
-        if (r() < 0.4) shelves += `<path d="M${f(x)} ${f(y + 30 - hgt + 4)}h${f(w)}" stroke="#c8a050" stroke-width=".5" stroke-opacity=".6"/>`;
-        x += w + 0.6;
-      }
-    }
+    cols += `<g opacity="${a}"><rect x="${x - w / 2}" y="60" width="${w}" height="320" fill="url(#${P}-coluna)"/><rect x="${x - w / 2 - 4}" y="54" width="${w + 8}" height="8" fill="#3a3640"/><rect x="${x - w / 2 - 4}" y="372" width="${w + 8}" height="8" fill="#3a3640"/>`;
+    for (let k = 1; k < 5; k++) cols += `<path d="M${f(x - w / 2 + (k * w) / 5)} 62V372" stroke="#0a0a10" stroke-width=".8" stroke-opacity=".7"/>`;
+    cols += `</g>`;
   }
-  const windowD = 'M118 300V140Q118 92 150 74Q182 92 182 140V300Z';
-  let stars = '';
-  for (let i = 0; i < 26; i++) stars += `<circle cx="${f(between(r, 120, 180))}" cy="${f(between(r, 80, 296))}" r="${f(between(r, 0.3, 0.9))}"/>`;
+  let steps = '';
+  for (let k = 0; k < 6; k++) {
+    const y = 360 + k * 11;
+    steps += `<rect x="0" y="${y}" width="300" height="11" fill="${k % 2 === 0 ? '#3a342e' : '#2e2924'}"/><path d="M0 ${y}H300" stroke="#c8a870" stroke-width=".6" stroke-opacity="${f(0.5 - k * 0.06)}"/>`;
+  }
+  // Os anéis: o de glifos, o dentado, o de marcas e o fino de fora, e os arcos grossos que giram.
+  let ticks = '';
+  for (let i = 0; i < 120; i++) {
+    const a = (i / 120) * Math.PI * 2;
+    const len = i % 10 === 0 ? 8 : i % 5 === 0 ? 5 : 3;
+    ticks += `M${at(a, 120)}L${at(a, 120 - len)}`;
+  }
+  let teeth = '';
+  for (let i = 0; i < 60; i++) {
+    const a0 = (i / 60) * Math.PI * 2;
+    const a1 = a0 + Math.PI / 60;
+    teeth += `M${at(a0, 86)}L${at(a0, 92)}L${at(a1, 92)}L${at(a1, 86)}`;
+  }
+  let glyphs = '';
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2 + 0.1;
+    glyphs += glyph(i, rx + Math.cos(a) * 104, ry + Math.sin(a) * 104, 5, a + Math.PI / 2);
+  }
+  let inner = '';
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    inner += glyph(i + 1, rx + Math.cos(a) * 66, ry + Math.sin(a) * 66, 4, a + Math.PI / 2);
+  }
+  const arcs =
+    `M${at(-2.4, 132)}A132 132 0 0 1 ${at(-0.9, 132)}` +
+    `M${at(0.4, 132)}A132 132 0 0 1 ${at(1.2, 132)}` +
+    `M${at(2.0, 132)}A132 132 0 0 1 ${at(2.9, 132)}`;
+  const rings =
+    `<circle cx="${rx}" cy="${ry}" r="78" fill="none" stroke="#ffd870" stroke-width="1.2"/>` +
+    `<circle cx="${rx}" cy="${ry}" r="54" fill="none" stroke="#ffd870" stroke-width=".8"/>` +
+    `<path d="${inner}" fill="none" stroke="#ffe8a8" stroke-width=".8"/>` +
+    `<circle cx="${rx}" cy="${ry}" r="86" fill="none" stroke="#ffd870" stroke-width="1"/><path d="${teeth}" fill="#ffd870" fill-opacity=".85"/>` +
+    `<path d="${glyphs}" fill="none" stroke="#fff0c0" stroke-width="1"/>` +
+    `<circle cx="${rx}" cy="${ry}" r="120" fill="none" stroke="#ffd870" stroke-width="1.4"/><path d="${ticks}" stroke="#ffd870" stroke-width=".8"/>` +
+    `<circle cx="${rx}" cy="${ry}" r="140" fill="none" stroke="#ffd870" stroke-width=".7" stroke-dasharray="1 4"/>` +
+    `<path d="${arcs}" fill="none" stroke="#fff0c0" stroke-width="3.4" stroke-linecap="round"/>` +
+    `<path d="${gear(52, 252, 26, 14, 0.2)}" fill="none" stroke="#ffd870" stroke-width="1.2"/>` +
+    `<path d="${gear(250, 292, 20, 12, 0.5)}" fill="none" stroke="#ffd870" stroke-width="1.2"/>` +
+    `<path d="${gear(40, 300, 14, 9, 0.1)}" fill="none" stroke="#ffd870" stroke-width="1"/>`;
   const fundoLonge =
-    `<rect width="300" height="420" fill="url(#${P}-torre)"/>` +
-    `<path d="${windowD}" fill="#0a1030"/><g fill="#e8ecff">${stars}</g>` +
-    `<path d="${windowD}" fill="none" stroke="#2a2040" stroke-width="6"/><path d="M150 76V300M118 180H182" stroke="#2a2040" stroke-width="2.4"/>` +
-    shelves +
-    `<rect width="300" height="420" fill="url(#${P}-arcano)"/>`;
-  // O círculo arcano no chão, em perspectiva.
-  const floorSigil = (stroke: string, w: number): string => `<g transform="translate(150 394) scale(1 .2) translate(-150 -394)" stroke="${stroke}" stroke-width="${w}">${sigil(150, 394, 130, 8)}</g>`;
+    `<rect width="300" height="420" fill="url(#${P}-ceu)"/>` +
+    `<rect width="300" height="420" fill="#fff" filter="url(#${P}-pedra-tex)" opacity=".08"/>` +
+    cols +
+    steps +
+    `<rect width="300" height="420" fill="url(#${P}-brilho)"/>`;
   const fundoMeio =
-    `<path d="M-10 370H310V430H-10Z" fill="#0c0818"/>` +
-    `<g filter="url(#${P}-b2)" fill="#6ae8ff" stroke-opacity=".5">${floorSigil("#6ae8ff", 2.4)}</g>` +
-    `<g fill="#c8f8ff" stroke-opacity=".9">${floorSigil("#c8f8ff", 0.8)}</g>` +
-    `<rect width="300" height="420" fill="#05030a" fill-opacity=".86" mask="url(#${P}-calmo-zonas)"/>`;
+    `<g filter="url(#${P}-b3)" opacity=".9">${rings}</g>` +
+    rings +
+    `<rect width="300" height="420" fill="#0e1018" fill-opacity=".84" mask="url(#${P}-calmo-zonas)"/>`;
   const fundo = group(`${P}-fundo-longe`, fundoLonge) + group(`${P}-fundo-meio`, fundoMeio);
 
   // ---- o arquimago
-  const sombra = `<g filter="url(#${P}-b6)" fill="#000" fill-opacity=".45">${piecesFill(PIECES, '#000')}</g>`;
-  // Os bordados de prata: estrelas e luas pela túnica, a barra larga embaixo.
-  let embroidery = '';
-  for (let i = 0; i < 26; i++) {
-    const x = between(r, 70, 230);
-    const y = between(r, 230, 410);
-    if (r() < 0.6) embroidery += `M${f(x)} ${f(y - 2.6)}L${f(x + 0.7)} ${f(y - 0.7)}L${f(x + 2.6)} ${f(y)}L${f(x + 0.7)} ${f(y + 0.7)}L${f(x)} ${f(y + 2.6)}L${f(x - 0.7)} ${f(y + 0.7)}L${f(x - 2.6)} ${f(y)}L${f(x - 0.7)} ${f(y - 0.7)}Z`;
-    else embroidery += `M${f(x)} ${f(y - 3)}A3 3 0 1 0 ${f(x)} ${f(y + 3)}A2.2 2.2 0 1 1 ${f(x)} ${f(y - 3)}Z`;
-  }
-  const tunica =
-    `<path d="${ROBE}" fill="url(#${P}-tunica)"/>` +
-    `<path d="${ROBE}" fill="#fff" filter="url(#${P}-pano-tex)" opacity=".25"/>` +
-    `<g clip-path="url(#${P}-tunica-clip)">` +
-    `<path d="M96 260Q88 340 84 424M120 280Q116 350 116 424M180 280Q184 350 184 424M204 260Q212 340 216 424" fill="none" stroke="#000" stroke-width="6" stroke-opacity=".45" filter="url(#${P}-b2)"/>` +
-    `<path d="M108 270Q102 340 100 424M192 270Q198 340 200 424" fill="none" stroke="#a88aff" stroke-width="4" stroke-opacity=".16" filter="url(#${P}-b2)"/>` +
-    `<path d="${embroidery}" fill="#d8dcf0" fill-opacity=".75"/>` +
-    `<path d="M50 396Q150 410 250 396V430H50Z" fill="#14082a"/><path d="M50 396Q150 410 250 396M50 404Q150 418 250 404" fill="none" stroke="#c8ccdc" stroke-width="1"/>` +
-    `<rect width="300" height="420" fill="url(#${P}-livro-luz)" opacity=".6"/>` +
-    `</g>` +
-    // O cinto de corda com o pingente.
-    `<path d="M108 280Q150 292 192 280" fill="none" stroke="#c8a050" stroke-width="2.4"/>`;
+  const sombra = `<g filter="url(#${P}-b6)" fill="#000" fill-opacity=".5">${piecesFill(PIECES, '#000')}</g>`;
+  // A barra de ouro com as espirais: uma fileira de espirais pequenas ao longo de um caminho dado por pontos.
+  const trimRow = (pts: readonly Pt[], s: number, seed: number): string => {
+    let d = '';
+    for (let i = 0; i < pts.length; i++) {
+      const [x, y] = pts[i]!;
+      d += spiral(x, y, s, 1.6, (i + seed) * 1.1);
+    }
+    return d;
+  };
+  const hemPts: Pt[] = [];
+  for (let x = 72; x <= 228; x += 9) hemPts.push([x, 410]);
+  const robeFolds = 'M112 240Q106 330 90 424M130 250Q126 340 118 424M170 250Q174 340 182 424M188 240Q194 330 210 424';
+  const manto =
+    `<path d="${ROBE}" fill="url(#${P}-manto-v)"/>` +
+    `<path d="${MANTLE}" fill="url(#${P}-manto)"/>` +
+    `<g clip-path="url(#${P}-manto-clip)">` +
+    `<rect width="300" height="420" fill="#fff" filter="url(#${P}-pano-tex)" opacity=".2"/>` +
+    `<path d="${robeFolds}" fill="none" stroke="#5a5850" stroke-width="5" stroke-opacity=".4" filter="url(#${P}-b3)"/>` +
+    `<path d="${robeFolds}" fill="none" stroke="#fff" stroke-width="1.4" stroke-opacity=".5" transform="translate(4 0)" filter="url(#${P}-b1)"/>` +
+    `<path d="M66 400H234V424H66Z" fill="url(#${P}-ouro)" opacity=".9"/>` +
+    `<path d="${trimRow(hemPts, 3.6, 0)}" fill="none" stroke="#4a2c06" stroke-width=".7"/>` +
+    `<path d="M66 400H234M66 404H234" stroke="#fff6d0" stroke-width=".5"/>` +
+    `<path d="M86 256Q150 274 214 256L216 262Q150 280 84 262Z" fill="url(#${P}-ouro)"/>` +
+    `<path d="M96 196Q110 178 126 170M204 196Q190 178 174 170" fill="none" stroke="#fff" stroke-width="1.2" stroke-opacity=".6"/>` +
+    `</g>`;
+  // A estola: as duas faixas de ouro com as espirais bordadas que descem até a barra.
+  const stolePts: Pt[] = [];
+  for (let y = 214; y < 400; y += 12) stolePts.push([137 + ((y - 214) / 186) * -4, y], [163 + ((y - 214) / 186) * 4, y]);
+  const estola =
+    `<path d="${STOLE}" fill="url(#${P}-ouro)"/>` +
+    `<path d="${trimRow(stolePts, 4, 3)}" fill="none" stroke="#4a2c06" stroke-width=".7"/>` +
+    `<path d="${STOLE}" fill="none" stroke="#4a2c06" stroke-width=".6"/>` +
+    `<path d="M146 410V196M154 410V196" stroke="#2a1a06" stroke-width="1.2" stroke-opacity=".5"/>` +
+    `<path d="M128 410L124 418L132 418ZM146 410L142 418L150 418ZM154 410L150 418L158 418ZM172 410L168 418L176 418Z" fill="url(#${P}-ouro)"/>`;
+  // As mangas largas e as mãos: a esquerda pende, a direita se ergue de palma para cima.
   const mangas =
-    `<path d="${SLEEVE_L}" fill="url(#${P}-tunica)"/><path d="${SLEEVE_R}" fill="url(#${P}-tunica)"/>` +
-    `<path d="M78 256L94 272M226 242L208 254" stroke="#c8ccdc" stroke-width="1.6"/>`;
-  // O cajado com o cristal e o selo da mão.
-  const cajado =
-    `<path d="M${CRYSTAL[0] - 3} ${CRYSTAL[1] + 14}L${CRYSTAL[0] + 8} 424H${CRYSTAL[0] + 15}L${CRYSTAL[0] + 4} ${CRYSTAL[1] + 14}Z" fill="url(#${P}-cajado)"/>` +
-    `<path d="M${CRYSTAL[0] - 12} ${CRYSTAL[1] + 14}Q${CRYSTAL[0] - 18} ${CRYSTAL[1] - 6} ${CRYSTAL[0] - 6} ${CRYSTAL[1] - 18}M${CRYSTAL[0] + 12} ${CRYSTAL[1] + 14}Q${CRYSTAL[0] + 18} ${CRYSTAL[1] - 6} ${CRYSTAL[0] + 6} ${CRYSTAL[1] - 18}M${CRYSTAL[0] - 12} ${CRYSTAL[1] + 14}H${CRYSTAL[0] + 12}" fill="none" stroke="#5a3a1a" stroke-width="3" stroke-linecap="round"/>` +
-    `<circle cx="${CRYSTAL[0]}" cy="${CRYSTAL[1]}" r="22" fill="#6ae8ff" fill-opacity=".35" filter="url(#${P}-b6)"/>` +
-    `<path d="M${CRYSTAL[0]} ${CRYSTAL[1] - 14}L${CRYSTAL[0] + 7} ${CRYSTAL[1]}L${CRYSTAL[0]} ${CRYSTAL[1] + 12}L${CRYSTAL[0] - 7} ${CRYSTAL[1]}Z" fill="url(#${P}-cristal)" stroke="#e8fcff" stroke-width=".6"/>` +
-    `<path d="M${CRYSTAL[0]} ${CRYSTAL[1] - 14}V${CRYSTAL[1] + 12}M${CRYSTAL[0] - 7} ${CRYSTAL[1]}H${CRYSTAL[0] + 7}" stroke="#ffffff" stroke-width=".5" stroke-opacity=".7"/>`;
-  const selo =
-    `<g fill="#6ae8ff" stroke="#6ae8ff" stroke-width="2.6" filter="url(#${P}-b2)" opacity=".7">${sigil(SIGIL[0], SIGIL[1], SIGIL[2], 7)}</g>` +
-    `<g fill="#e8fcff" stroke="#e8fcff" stroke-width=".7">${sigil(SIGIL[0], SIGIL[1], SIGIL[2], 7)}</g>` +
-    `<path d="M${SIGIL[0] - 8} 240Q${SIGIL[0]} 222 ${SIGIL[0]} ${SIGIL[1] + 8}Q${SIGIL[0] + 4} 222 ${SIGIL[0] + 10} 240" fill="none" stroke="#c8f8ff" stroke-width="1" stroke-opacity=".6" filter="url(#${P}-b1)"/>`;
-  const maos =
+    `<path d="${SLEEVE_L}" fill="url(#${P}-manto)"/>` +
+    `<path d="M78 300Q96 312 116 304L116 312Q96 324 76 316Z" fill="url(#${P}-ouro)"/>` +
+    `<path d="${trimRow([[84, 308], [94, 311], [104, 311], [112, 308]], 2.6, 1)}" fill="none" stroke="#4a2c06" stroke-width=".5"/>` +
+    `<path d="M94 210Q82 250 84 296M106 214Q100 260 104 300" fill="none" stroke="#5a5850" stroke-width="2" stroke-opacity=".5" filter="url(#${P}-b1)"/>` +
     `<path d="${HAND_L}" fill="url(#${P}-pele)"/>` +
-    `<path d="M82 256L96 254M81 262L97 260M83 268L95 266" stroke="#5a3a30" stroke-width=".8"/>` +
+    `<path d="M90 318L89 328M94 320L94 331M98 319L99 329" stroke="url(#${P}-pele)" stroke-width="2.6" stroke-linecap="round"/>` +
+    `<path d="M92 320L92 328M96 321L96.4 330" stroke="#5a4030" stroke-width=".4"/>` +
+    `<path d="${FORE_R}" fill="url(#${P}-manto)"/>` +
+    `<path d="${SLEEVE_R}" fill="url(#${P}-manto)"/>` +
+    `<path d="M214 264Q228 276 244 284L246 276Q232 270 218 258Z" fill="url(#${P}-ouro)"/>` +
+    `<path d="M218 206Q232 210 230 200" fill="none" stroke="url(#${P}-ouro)" stroke-width="3"/>` +
     `<path d="${HAND_R}" fill="url(#${P}-pele)"/>` +
-    `<path d="M210 242L208 236M215 240L214 233M220 240L220 233M225 243L227 237" stroke="#e8c8b8" stroke-width="2.2" stroke-linecap="round"/>` +
-    `<path d="M208 250Q216 252 224 248" fill="none" stroke="#5a3a30" stroke-width=".7"/>`;
-  // O grimório aberto flutuando, com as linhas de marcas acesas (nada escrito) e a luz subindo.
-  const [bx, by] = BOOK;
-  let lines = '';
-  for (let i = 0; i < 6; i++) {
-    lines += `M${bx - 30} ${by - 10 + i * 4}h${f(between(r, 14, 24))}M${bx + 6} ${by - 10 + i * 4}h${f(between(r, 14, 24))}`;
-  }
-  const livro =
-    `<ellipse cx="${bx}" cy="${by + 30}" rx="30" ry="4" fill="#6ae8ff" fill-opacity=".25" filter="url(#${P}-b3)"/>` +
-    `<path d="M${bx - 38} ${by - 16}Q${bx - 18} ${by - 22} ${bx} ${by - 14}Q${bx + 18} ${by - 22} ${bx + 38} ${by - 16}L${bx + 40} ${by + 16}Q${bx + 18} ${by + 10} ${bx} ${by + 18}Q${bx - 18} ${by + 10} ${bx - 40} ${by + 16}Z" fill="#3a1a10"/>` +
-    `<path d="M${bx - 35} ${by - 15}Q${bx - 18} ${by - 20} ${bx} ${by - 13}V${by + 14}Q${bx - 18} ${by + 8} ${bx - 37} ${by + 13}Z" fill="url(#${P}-pagina)"/>` +
-    `<path d="M${bx + 35} ${by - 15}Q${bx + 18} ${by - 20} ${bx} ${by - 13}V${by + 14}Q${bx + 18} ${by + 8} ${bx + 37} ${by + 13}Z" fill="url(#${P}-pagina)"/>` +
-    `<path d="${lines}" stroke="#2a8ac8" stroke-width="1.1"/>` +
-    `<circle cx="${bx - 18}" cy="${by + 2}" r="5" fill="none" stroke="#2a8ac8" stroke-width=".8"/><circle cx="${bx + 18}" cy="${by + 2}" r="5" fill="none" stroke="#2a8ac8" stroke-width=".8"/>`;
-  // A cabeça: o capuz com o aro de prata, o rosto velho, as sobrancelhas brancas, a barba longa com fios.
-  const cabeca =
-    `<path d="${HOOD}" fill="url(#${P}-capuz)"/>` +
-    `<path d="${HOOD}" fill="#fff" filter="url(#${P}-pano-tex)" opacity=".2"/>` +
-    `<path d="${FACE}" fill="url(#${P}-pele)"/>` +
-    `<g clip-path="url(#${P}-rosto-clip)"><rect x="130" y="124" width="40" height="16" fill="#0a0418" fill-opacity=".55" filter="url(#${P}-b2)"/>` +
-    `<path d="M138 140Q142 138 146 140M154 140Q158 138 162 140M138 147L135 148M138 149.4L135.4 151M162 147L165 148M162 149.4L164.6 151" fill="none" stroke="#5a3a30" stroke-width=".5" stroke-opacity=".6"/></g>` +
-    `<path d="M136 138Q141 133 148 137M164 138Q159 133 152 137" fill="none" stroke="#f0f2ff" stroke-width="2.4" stroke-linecap="round"/>` +
-    `<ellipse cx="143" cy="142" rx="1.6" ry=".9" fill="#c8f8ff"/><ellipse cx="157" cy="142" rx="1.6" ry=".9" fill="#c8f8ff"/>` +
-    `<path d="M150 141L148 154Q150 156 152 154" fill="none" stroke="#7a5040" stroke-width=".8"/>` +
-    `<path d="${BEARD}" fill="url(#${P}-barba)"/>` +
-    `<path d="${strands(8081, 22, [134, 160], [166, 160], 0, 120, 4)}" fill="none" stroke="#8a90b0" stroke-width=".6" stroke-opacity=".7"/>` +
-    `<path d="M136 160Q150 154 164 160Q158 166 150 164Q142 166 136 160Z" fill="#f4f6ff"/>` +
-    `<path d="M140 162Q150 166 160 162" fill="none" stroke="#8a90b0" stroke-width=".6"/>` +
-    `<path d="M126 128Q150 118 174 128" fill="none" stroke="url(#${P}-prata)" stroke-width="2"/><path d="M147 122l3 -4l3 4l-3 4Z" fill="#6ae8ff" stroke="#e8fcff" stroke-width=".4"/>`;
+    `<path d="M226 190Q229 194 232 190M220 192Q224 196 226 191" fill="none" stroke="#5a4030" stroke-width=".6"/>`;
+  // O capuz: o pano fundo, a borda de ouro com as espirais e o vazio de sombra no lugar do rosto.
+  const capuz =
+    `<path d="${HOOD}" fill="url(#${P}-manto)"/>` +
+    `<g clip-path="url(#${P}-capuz-clip)">` +
+    `<rect width="300" height="420" fill="#fff" filter="url(#${P}-pano-tex)" opacity=".2"/>` +
+    `<path d="M124 110Q130 92 150 84M176 110Q170 92 150 84" fill="none" stroke="#5a5850" stroke-width="3" stroke-opacity=".5" filter="url(#${P}-b1)"/>` +
+    `<path d="M126 104Q134 90 150 84" fill="none" stroke="#fff" stroke-width="1.2" stroke-opacity=".7"/>` +
+    `</g>` +
+    `<path d="M150 98Q128 100 127 124Q126 150 137 164L163 164Q174 150 173 124Q172 100 150 98Z" fill="url(#${P}-ouro)"/>` +
+    `<path d="${VOID}" fill="url(#${P}-vazio)"/>` +
+    `<path d="M133 120Q136 104 150 102Q164 104 167 120" fill="none" stroke="#000" stroke-width="5" stroke-opacity=".6" filter="url(#${P}-b2)"/>` +
+    `<path d="M150 98Q128 100 127 124" fill="none" stroke="#fff6d0" stroke-width=".7"/>`;
+  // O medalhão de ouro no peito: o disco, a espiral gravada e a pedra.
+  const medalhao =
+    `<path d="M136 170Q150 186 164 170" fill="none" stroke="url(#${P}-ouro)" stroke-width="1.6"/>` +
+    `<circle cx="150" cy="194" r="12" fill="url(#${P}-ouro)" stroke="#4a2c06" stroke-width=".7"/>` +
+    `<circle cx="150" cy="194" r="9" fill="none" stroke="#4a2c06" stroke-width=".5"/>` +
+    `<path d="${spiral(150, 194, 7, 2.4, 0)}" fill="none" stroke="#4a2c06" stroke-width=".7"/>` +
+    `<circle cx="150" cy="194" r="2" fill="#fff0b0"/>`;
+  // A centelha sobre a palma: o globo de luz e o pequeno anel girando em volta.
+  const centelha =
+    `<circle cx="${sx}" cy="${sy}" r="34" fill="url(#${P}-centelha)"/>` +
+    `<ellipse cx="${sx}" cy="${sy}" rx="16" ry="5" fill="none" stroke="#ffe8a8" stroke-width=".9" transform="rotate(-18 ${sx} ${sy})"/>` +
+    `<ellipse cx="${sx}" cy="${sy}" rx="12" ry="4" fill="none" stroke="#fff6d0" stroke-width=".7" transform="rotate(30 ${sx} ${sy})"/>` +
+    `<path d="${spiral(sx, sy, 6, 2, 0.4)}" fill="none" stroke="#fff" stroke-width=".9"/>` +
+    `<circle cx="${sx}" cy="${sy}" r="3" fill="#fff"/>`;
 
-  const corpo = tunica + mangas + cajado + cabeca + maos + selo;
-  const luz =
-    `<g mask="url(#${P}-recorte)">${piecesFill(PIECES, '#c8e8ff')}</g>` +
-    `<rect width="300" height="420" fill="url(#${P}-livro-luz)" mask="url(#${P}-silhueta)" opacity=".4"/>`;
-  const figura = group(`${P}-criatura-sombra`, sombra) + group(`${P}-criatura-corpo`, corpo + livro) + group(`${P}-criatura-luz`, luz);
+  const corpo = manto + estola + mangas + medalhao + capuz + centelha;
+  const luz = `<g mask="url(#${P}-recorte)">${piecesFill(PIECES, '#ffe8b0')}</g>`;
+  const figura = group(`${P}-criatura-sombra`, sombra) + group(`${P}-criatura-corpo`, corpo) + group(`${P}-criatura-luz`, luz);
 
-  // ---- efeitos: runas (marcas geométricas) e fagulhas arcanas subindo
-  let runes = '';
-  for (let i = 0; i < 14; i++) {
-    const x = between(r, 40, 260);
-    const y = between(r, 150, 380);
-    const s = between(r, 2.4, 4);
-    runes += r() < 0.5 ? `M${f(x - s)} ${f(y)}L${f(x)} ${f(y - s)}L${f(x + s)} ${f(y)}L${f(x)} ${f(y + s)}Z` : `M${f(x)} ${f(y - s)}V${f(y + s)}M${f(x - s)} ${f(y - s * 0.4)}L${f(x + s)} ${f(y + s * 0.4)}`;
+  // ---- efeitos: o pó de ouro, as fagulhas subindo da palma e dos anéis, e os brilhos
+  const fagulhas = sparks(8081, 22, sx, sy - 6, 30, 30, -90, [2, 6], 80);
+  const poeira = sparks(8082, 26, 150, 250, 140, 150, -80, [2, 5], 40);
+  let orbit = '';
+  for (let i = 0; i < 24; i++) {
+    const a = between(r, 0, Math.PI * 2);
+    const rr = between(r, 96, 136);
+    orbit += `<circle cx="${f(rx + Math.cos(a) * rr)}" cy="${f(ry + Math.sin(a) * rr)}" r="${f(between(r, 0.5, 1.3))}"/>`;
   }
+  const primeiroPlano = calmShade(`${P}-calmo`, '#0e1018', 0.5);
   const efeitos =
     `<g mask="url(#${P}-calmo)">` +
-    `<g filter="url(#${P}-b3)">${bokeh(8082, 20, 30, 140, 270, 380, ['#6ae8ff', '#a88aff'], 2, 8, 0.3)}</g>` +
-    `<path d="${runes}" fill="none" stroke="#c8f8ff" stroke-width=".7" stroke-opacity=".7"/>` +
-    `<g fill="#c8f8ff">${motes(8083, 70, 150, 290, 120, 110, 0.3, 1)}</g>` +
-    `<path d="${glints(8084, 8, 150, 250, 90, 90, 1.6, 3.4)}" fill="#fff"/>` +
-    `</g>` +
-    calmShade(`${P}-calmo`, '#05030a', 0.5);
+    sparkLayer(fagulhas, '#ffd060', '#fff6d0', `${P}-b2`, 0.6) +
+    sparkLayer(poeira, '#e8b048', '#fff0c0', `${P}-b2`, 0.5) +
+    `<g fill="#fff0c0">${orbit}</g>` +
+    `<g filter="url(#${P}-b3)">${bokeh(8083, 18, 20, 160, 280, 400, ['#ffd890', '#fff6d8'], 2, 7, 0.28)}</g>` +
+    `<g fill="#fff0c8">${motes(8084, 60, 150, 230, 140, 170, 0.3, 0.9)}</g>` +
+    `<path d="${glints(8085, 5, sx, sy, 22, 22, 2, 4.4)}${glints(8086, 6, rx, ry, 130, 130, 1.6, 3.6)}" fill="#fff"/>` +
+    `</g>`;
 
-  return { defs, fundo, figura, primeiroPlano: '', efeitos };
+  return { defs, fundo, figura, primeiroPlano, efeitos };
 }
 
 export const arquimago: CardSpec = {
@@ -217,6 +283,6 @@ export const arquimago: CardSpec = {
   tier: 4,
   prefix: P,
   figure: 'criatura',
-  about: 'Um arquimago de barba branca e túnica violeta bordada, com o cajado de cristal, um selo arcano na mão e o grimório flutuando.',
+  about: 'Um arquimago sem rosto sob o capuz, de manto marfim com espirais de ouro e medalhão, a palma erguida com a centelha, diante dos anéis arcanos de ouro como as rodas de um relógio.',
   draw,
 };

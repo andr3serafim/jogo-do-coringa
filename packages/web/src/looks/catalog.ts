@@ -71,7 +71,7 @@ export const ART_META: Record<PackId, Partial<Record<ArtKey, CardMeta>>> = {
     '05': { name: 'Cavaleiro Negro', metal: '#e2dad2' },
     '06': { name: 'Rei Bárbaro', metal: '#ffdfb0' },
     '07': { name: 'Alta Sacerdotisa', metal: '#fff0c8' },
-    '08': { name: 'Arquimago', metal: '#e6dcff' },
+    '08': { name: 'Arquimago', metal: '#f4e6c0' },
     '09': { name: 'Paladino', metal: '#ffe6a0' },
     '10': { name: 'O Imortal', metal: '#ffd98c' },
   },

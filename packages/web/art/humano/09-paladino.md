@@ -3,31 +3,35 @@
 - **Faixa:** 4 (herói lendário). **Metal do valor e do naipe:** `#ffe6a0` (`src/looks/catalog.ts`).
 - **Arquivos:** `09-paladino.svg` (origem em camadas, gerada por `art/gerador/humano/09-paladino.ts`), `src/looks/humano/09-paladino.webp`
   (jogo, 416 × 582).
-- **Camadas do SVG:** `fundo` (`h09-fundo-longe`: o céu do amanhecer, o sol baixo, as nuvens e as lanças fincadas; `h09-fundo-meio`: as
-  colinas, os estandartes azuis com a cruz e a poeira), `criatura` (sombra, corpo, luz de recorte), `primeiro-plano` (o capim baixo, a
-  sombra das zonas calmas), `efeitos` (poeira dourada, bokeh, brilhos na lâmina), `moldura`, `guia-valor` (escondida). Ids com o prefixo
-  `h09-`.
+- **Camadas do SVG:** `fundo` (`h09-fundo-longe`: o céu cinza-azulado, as torres na bruma, o sol e a mandala de ouro; `h09-fundo-meio`: os
+  raios ondulados do sol), `criatura` (sombra, corpo, luz de recorte), `primeiro-plano` (a sombra das zonas calmas), `efeitos` (brasas no
+  vento, bokeh, pó de ouro, brilhos no aço e na lâmina), `moldura`, `guia-valor` (escondida). Ids com o prefixo `h09-`.
 
 ## A cena
 
-- **Figura e pose:** de frente, de cabeça descoberta, fazendo a saudação: a espada em pé diante do rosto, as duas manoplas no punho à altura
-  do peito. Armadura de aço claro com filetes de ouro, ombreiras com a cruz, o tabardo azul com a grande cruz pátea de ouro (a do escudo da
-  Corte Real) e a capa azul de borda dourada.
-- **Cena:** o campo depois da batalha, ao amanhecer, com estandartes e lanças fincadas.
-- **Luz:** o sol baixo atrás recorta o aço e o cabelo; sem auréola.
-- **Paleta:** aço claro, ouro e azul.
-- **Leitura:** a espada vertical no eixo do corpo e a cruz de ouro no tabardo. Os três cantos ficam escuros: em cima à esquerda, em cima à
+- **Figura e pose:** de frente, da coxa para cima, sereno e duro: o veterano de cabelo prateado jogado para trás, barba branca aparada,
+  olhos azuis e a cicatriz que corta a sobrancelha. A mão de luva de couro fecha no punho da espada à altura do peito; a espada desce em pé,
+  de ponta para baixo, diante do corpo; a outra mão pende ao lado.
+- **Roupa:** armadura de prata gravada, com o sol de ouro no peito e nas ombreiras de três lâminas (com safira), o cachecol branco enrolado,
+  a capa branca aberta atrás, o tabardo branco com a barra de ouro, o cinto de couro com as fivelas, a bolsa e o pingente.
+- **Espada:** guarda de ouro em pontas com a safira, punho enrolado, lâmina acesa em branco e ouro com fios de luz como raios.
+- **Cena:** o sol de raios ondulados atrás da cabeça, dentro da mandala de ouro com os oito sóis pequenos; longe, as torres de um castelo na
+  bruma.
+- **Luz:** o sol de trás recorta o cabelo e o aço; a lâmina brilha por conta própria.
+- **Paleta:** prata, branco e ouro sobre o céu cinza-azulado.
+- **Leitura:** a espada vertical no eixo do corpo e o sol atrás da cabeça. Os três cantos ficam escuros: em cima à esquerda, em cima à
   direita e embaixo à direita.
 
 ## Pedido para a versão pintada (inglês)
 
 ```
-a paladin standing frontally bareheaded, saluting with his sword held upright before his face, both gauntlets on the grip at chest height,
-polished light steel plate armor with gold trim, blue tabard with a large golden cross pattee, blue cape with golden border, battlefield at
-dawn with a low sun behind him, blue banners with the cross, planted spears, golden dust in the air, warm backlight rimming the armor, no
-halo, steel, gold and blue, fantasy trading card illustration, painterly, highly detailed, single centered subject with a strong clear
-silhouette, vertical 5:7 composition, dark empty top-left, top-right and bottom-right corners, no text, no numbers, no symbols, no border,
-no watermark
+a veteran paladin standing frontally, stern and calm, swept-back silver hair, trimmed white beard, blue eyes and a scar across one eyebrow,
+engraved silver plate armor with golden sun emblems on the chest and on the layered pauldrons, a white scarf wrapped at the neck, a white
+cape open behind, a leather gloved hand on the grip of a sword held point down in front of him, the blade glowing white and gold with veins
+of light like lightning, brown leather belt with pouches, a huge golden sun with wavy rays behind his head inside a golden arcane mandala,
+castle towers in the mist far behind, embers in the wind, silver, white and gold on blue grey sky, fantasy trading card illustration,
+painterly, highly detailed, single centered subject with a strong clear silhouette, vertical 5:7 composition, dark empty top-left, top-right
+and bottom-right corners, no text, no numbers, no symbols, no border, no watermark
 ```
 
 O que evitar: `text, letters, numbers, playing card suit symbols, logo, watermark, signature, frame, border, modern objects, guns, plastic
