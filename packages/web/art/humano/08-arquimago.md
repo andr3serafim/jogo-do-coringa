@@ -3,16 +3,18 @@
 - **Faixa:** 4 (herói lendário). **Metal do valor e do naipe:** `#f4e6c0` (`src/looks/catalog.ts`).
 - **Arquivos:** `08-arquimago.svg` (origem em camadas, gerada por `art/gerador/humano/08-arquimago.ts`),
   `src/looks/humano/08-arquimago.webp` (jogo, 416 × 582).
-- **Camadas do SVG:** `fundo` (`h08-fundo-longe`: o templo na penumbra, as colunas e a escadaria; `h08-fundo-meio`: os anéis arcanos de
-  ouro, os glifos e as engrenagens), `criatura` (sombra, corpo, luz de recorte), `primeiro-plano` (a sombra das zonas calmas), `efeitos`
-  (fagulhas da palma e dos anéis, pó de ouro, bokeh, brilhos), `moldura`, `guia-valor` (escondida). Ids com o prefixo `h08-`.
+- **Camadas do SVG:** `fundo` (`h08-fundo-longe`: o templo na penumbra, as colunas e a escadaria; `h08-fundo-meio`: o reflexo dourado no
+  degrau, os anéis arcanos de ouro, os glifos e as engrenagens), `criatura` (sombra, corpo, luz de recorte), `primeiro-plano` (a sombra das
+  zonas calmas), `efeitos` (fagulhas da palma e dos anéis, glifos soltos no ar, pó de ouro, bokeh, brilhos), `moldura`, `guia-valor`
+  (escondida). Ids com o prefixo `h08-`.
 
 ## A cena
 
 - **Figura e pose:** de frente, no alto da escadaria: o capuz fundo sem rosto nenhum, só a sombra; a mão direita erguida de palma para cima
   com a centelha girando sobre ela; a esquerda pendendo dentro da manga larga.
-- **Roupa:** o manto longo de marfim acinzentado com a barra de ouro em espirais, a estola de ouro bordada de espirais descendo até o chão,
-  a borda de ouro no capuz e o medalhão de ouro com a espiral gravada no peito.
+- **Roupa:** o manto longo de marfim acinzentado com a barra de ouro em espirais, as pregas fundas com sombra e luz, a capa curta presa pela
+  faixa de ouro em espirais com os cordões e as borlas, a estola de ouro bordada de espirais descendo até o chão, a borda de ouro no capuz e
+  o medalhão de ouro com a espiral gravada no peito.
 - **Cena:** atrás dele, os anéis arcanos enormes e acesos, como as rodas de um relógio: dentes, marcas, glifos em espiral e as engrenagens
   menores dos lados; longe, as colunas do templo.
 - **Luz:** o brilho dos anéis atrás e a centelha na palma; o rosto fica no escuro.

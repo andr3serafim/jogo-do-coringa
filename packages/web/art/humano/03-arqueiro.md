@@ -3,17 +3,18 @@
 - **Faixa:** 1 (soldado comum). **Metal do valor e do naipe:** `#dcdcc4` (`src/looks/catalog.ts`).
 - **Arquivos:** `03-arqueiro.svg` (origem em camadas, gerada por `art/gerador/humano/03-arqueiro.ts`), `src/looks/humano/03-arqueiro.webp`
   (jogo, 416 × 582).
-- **Camadas do SVG:** `fundo` (`h03-fundo-longe`: o céu cinza na névoa e as colinas apagadas; `h03-fundo-meio`: os riscos de vento),
-  `criatura` (sombra, corpo, luz de recorte), `primeiro-plano` (a sombra das zonas calmas), `efeitos` (folhas e pó levados pelo vento,
-  bokeh, o brilho na ponta da flecha), `moldura`, `guia-valor` (escondida). Ids com o prefixo `h03-`.
+- **Camadas do SVG:** `fundo` (`h03-fundo-longe`: o céu cinza na névoa, a linha de árvores e as colinas apagadas; `h03-fundo-meio`: os
+  riscos de vento), `criatura` (sombra, corpo, luz de recorte), `primeiro-plano` (o capim baixo deitado pelo vento, a sombra das zonas
+  calmas), `efeitos` (folhas e pó levados pelo vento, bokeh, o brilho na ponta da flecha), `moldura`, `guia-valor` (escondida). Ids com o
+  prefixo `h03-`.
 
 ## A cena
 
 - **Figura e pose:** em três quartos, virado para a direita, no instante antes do disparo: o arco longo escuro todo vergado, o braço do arco
   esticado, a flecha apontada para fora da carta e a corda puxada até o queixo, o cotovelo alto para trás. Cabelo castanho revolto e barba
   curta, o olho em mira.
-- **Roupa:** capa e cachecol azuis batendo no vento para trás, armadura cinza-chumbo de placas com filetes de ouro, a ombreira de aço, a
-  braçadeira de couro no braço do arco, a luva na mão da corda, o cinto com a bolsa e a aljava nas costas.
+- **Roupa:** capa e cachecol azuis batendo no vento para trás, o peitoral cinza-chumbo com a quilha e os filetes de ouro, a saia de escamas,
+  a ombreira de aço, a braçadeira de couro no braço do arco, a luva na mão da corda, o cinto com a bolsa e a aljava nas costas.
 - **Cena:** a planície cinza na névoa, sem nada que dispute com a figura.
 - **Luz:** clara e fria, vinda da direita, recortando o perfil, o arco e a armadura.
 - **Paleta:** azul e chumbo com o ouro, sobre o cinza.

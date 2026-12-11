@@ -12,15 +12,16 @@ import { bokeh, calmShade, glints, grain, silhouette } from './comum.ts';
 const P = 'h03';
 const NOCK = [138, 178] as const;
 const GRIP = [232, 188] as const;
-const TIP_TOP = [214, 112] as const;
+const TIP_TOP = [214, 120] as const;
 const TIP_BOT = [214, 280] as const;
 
 const CLOAK = 'M106 188Q74 200 50 260Q30 320 18 424L144 424Q138 360 132 300Q120 240 112 204Z';
 const TAIL = 'M110 184Q80 176 46 190Q30 196 14 192Q30 204 50 204Q80 204 104 198Z';
 const QUIVER = 'M74 150L88 144L118 254L104 260Z';
-const LEG_BACK = 'M110 288L98 356L84 420L106 420L116 360L130 296Z';
-const LEG_FRONT = 'M138 290L168 352L176 420L154 420L150 360L126 300Z';
-const TORSO = 'M102 196Q132 184 166 192Q174 236 164 292L108 294Q96 244 102 196Z';
+const LEG_BACK = 'M110 288Q100 320 99 354Q94 388 84 420L106 420Q112 392 116 362Q122 330 130 296Z';
+const LEG_FRONT = 'M138 290Q160 314 167 350Q171 386 176 420L154 420Q152 392 150 364Q142 330 126 300Z';
+const TORSO = 'M102 196Q132 184 166 192Q172 216 167 242Q162 266 163 292L109 294Q107 266 104 242Q98 218 102 196Z';
+const BREASTPLATE = 'M104 198Q132 187 165 194Q169 220 162 244Q134 252 108 247Q100 222 104 198Z';
 const PAULDRON = 'M150 190Q170 178 186 192Q186 208 174 214Q160 212 150 204Z';
 const ARM_BOW: readonly Pt[] = [
   [168, 198],
@@ -93,10 +94,18 @@ ${grain(`${P}-nevoa-tex`, 0.012, 0.04, 33, 1.6, [1, 1, 1], 4)}
     const len = between(r, 30, 80);
     wind += `M${f(x)} ${f(y)}q${f(len / 2)} ${f(between(r, -3, 3))} ${f(len)} ${f(between(r, -2, 2))}`;
   }
+  // A linha de árvores apagadas na névoa, ao longe.
+  let trees = '';
+  for (let x = -4; x < 304; x += between(r, 7, 13)) {
+    const h = between(r, 10, 26);
+    const base = 292 + Math.sin(x / 40) * 6;
+    trees += `M${f(x - 5)} ${f(base)}Q${f(x - 4)} ${f(base - h * 0.6)} ${f(x)} ${f(base - h)}Q${f(x + 4)} ${f(base - h * 0.6)} ${f(x + 5)} ${f(base)}Z`;
+  }
   const fundoLonge =
     `<rect width="300" height="420" fill="url(#${P}-ceu)"/>` +
     `<rect width="300" height="420" fill="#fff" filter="url(#${P}-nevoa-tex)" opacity=".22"/>` +
     `<path d="M-10 300Q40 270 90 286Q150 260 210 280Q260 266 310 284V430H-10Z" fill="#6a6e70" fill-opacity=".45" filter="url(#${P}-b3)"/>` +
+    `<path d="${trees}" fill="#5a5e62" fill-opacity=".55" filter="url(#${P}-b1)"/>` +
     `<path d="M-10 330Q60 310 120 326Q190 304 310 322V430H-10Z" fill="#4e5254" fill-opacity=".55" filter="url(#${P}-b2)"/>` +
     `<path d="M-10 380Q80 364 160 376Q230 366 310 374V430H-10Z" fill="#34383a" fill-opacity=".8"/>` +
     `<rect width="300" height="420" fill="url(#${P}-luz)"/>`;
@@ -115,7 +124,11 @@ ${grain(`${P}-nevoa-tex`, 0.012, 0.04, 33, 1.6, [1, 1, 1], 4)}
     `<path d="M96 210Q70 290 52 424M110 230Q96 310 90 424M120 260Q114 340 116 424" fill="none" stroke="#06102a" stroke-width="5" stroke-opacity=".5" filter="url(#${P}-b2)"/>` +
     `<path d="M100 214Q78 290 62 424M114 240Q104 320 102 424" fill="none" stroke="#6a9ae8" stroke-width="1.6" stroke-opacity=".5" filter="url(#${P}-b1)"/>` +
     `</g>` +
-    `<path d="M18 424Q20 400 26 380" fill="none" stroke="url(#${P}-ouro)" stroke-width="1"/>` +
+    `<path d="M112 206Q126 250 132 300Q138 360 144 424L128 424Q122 340 114 284Q108 240 108 210Z" fill="#08102a" fill-opacity=".85"/>` +
+    `<path d="M114 214Q124 254 128 300Q134 360 138 424" fill="none" stroke="#4a72c8" stroke-width=".8" stroke-opacity=".6"/>` +
+    `<path d="M104 190Q74 202 50 262Q30 322 18 424" fill="none" stroke="url(#${P}-ouro)" stroke-width="1.6"/>` +
+    `<path d="M101 194Q72 208 50 266Q32 324 22 424" fill="none" stroke="#e8c060" stroke-width=".5" stroke-dasharray="1.4 3"/>` +
+    `<path d="M70 236Q62 260 58 290M84 222Q74 250 70 286" fill="none" stroke="#6a9ae8" stroke-width=".8" stroke-opacity=".5"/>` +
     `<path d="${TAIL}" fill="url(#${P}-azul)"/>` +
     `<path d="M104 190Q74 186 44 196M98 196Q70 198 50 202" fill="none" stroke="#0c1838" stroke-width=".8" stroke-opacity=".6"/>` +
     `<path d="M14 192L10 186M22 196L18 202M30 198L28 204" stroke="#2a4ea0" stroke-width="1"/>`;
@@ -136,18 +149,37 @@ ${grain(`${P}-nevoa-tex`, 0.012, 0.04, 33, 1.6, [1, 1, 1], 4)}
     `<path d="${LEG_BACK}" fill="url(#${P}-calca)"/><path d="${LEG_FRONT}" fill="url(#${P}-calca)"/>` +
     `<path d="M96 368L118 372L106 420L84 420Z" fill="url(#${P}-couro)"/><path d="M152 366L172 362L176 420L154 420Z" fill="url(#${P}-couro)"/>` +
     `<path d="M96 368L118 372M152 366L172 362" stroke="url(#${P}-ouro)" stroke-width="1.2"/>` +
-    `<path d="M150 336Q160 326 168 340Q164 352 154 350Z" fill="url(#${P}-aco)"/>`;
+    `<path d="M104 300Q98 330 101 356M114 302Q112 330 108 360M132 304Q150 326 158 348M140 300Q156 318 164 340" fill="none" stroke="#000" stroke-width="1.6" stroke-opacity=".55" filter="url(#${P}-b1)"/>` +
+    `<path d="M126 300Q118 330 114 360M142 296Q160 316 168 350" fill="none" stroke="#6a6e7a" stroke-width=".8" stroke-opacity=".7"/>` +
+    `<path d="M150 336Q160 326 168 340Q164 352 154 350Z" fill="url(#${P}-aco)"/><path d="M152 338Q160 332 165 340" fill="none" stroke="#fff" stroke-width=".6"/>` +
+    `<path d="M88 392L110 396M86 404L108 408M156 384L175 382M156 398L176 396" stroke="#22140a" stroke-width="1.4"/>` +
+    `<path d="M88 391L110 395M156 383L175 381" stroke="#c89060" stroke-width=".5" stroke-opacity=".7"/>` +
+    `<path d="M98 372Q104 380 102 392M160 370Q166 380 164 392" fill="none" stroke="#22140a" stroke-width=".8" stroke-opacity=".7"/>` +
+    `<circle cx="99" cy="394" r="1.2" fill="url(#${P}-ouro)"/><circle cx="166" cy="383" r="1.2" fill="url(#${P}-ouro)"/>`;
   // O tronco: o gibão de placas cinza-chumbo com os filetes de ouro, o cinto, a bolsa e a fivela.
   let plates = '';
-  for (let y = 214; y < 288; y += 12) plates += `M104 ${y}Q134 ${y - 4} 166 ${y + 2}`;
+  let scales = '';
+  for (let y = 250, row = 0; y < 284; y += 8, row++) {
+    plates += `M106 ${y}Q134 ${y - 4} 164 ${y + 2}`;
+    for (let x = 108 + (row % 2) * 4; x < 164; x += 8) scales += `M${x} ${f(y + 1 - (x - 106) * 0.02)}v6`;
+  }
   const tronco =
     `<path d="${TORSO}" fill="url(#${P}-chumbo)"/>` +
     `<g clip-path="url(#${P}-tronco-clip)">` +
     `<rect width="300" height="420" fill="#fff" filter="url(#${P}-aco-tex)" opacity=".12"/>` +
     `<path d="${plates}" fill="none" stroke="#0c0d12" stroke-width="1.2"/>` +
     `<path d="${plates}" fill="none" stroke="#c8ccd8" stroke-width=".5" stroke-opacity=".6" transform="translate(0 -1.2)"/>` +
-    `<path d="M140 190Q146 240 142 292" fill="none" stroke="url(#${P}-ouro)" stroke-width="1.6"/>` +
-    `<ellipse cx="156" cy="226" rx="8" ry="22" fill="#fff" fill-opacity=".2" filter="url(#${P}-b3)"/>` +
+    `<path d="${scales}" stroke="#0c0d12" stroke-width=".7" stroke-opacity=".8"/>` +
+    // O peitoral: a placa curva com a quilha no meio, os filetes de ouro e o brilho do lado da luz.
+    `<path d="${BREASTPLATE}" fill="url(#${P}-aco)"/>` +
+    `<path d="${BREASTPLATE}" fill="#1a1c24" fill-opacity=".45"/>` +
+    `<path d="M140 190Q147 218 142 248" fill="none" stroke="#0c0d12" stroke-width="1.4"/><path d="M141.4 190Q148.4 218 143.4 248" fill="none" stroke="#e8eaf0" stroke-width=".6"/>` +
+    `<path d="M110 212Q124 206 136 212M112 226Q124 220 136 226M148 212Q156 206 162 212" fill="none" stroke="#0c0d12" stroke-width=".6" stroke-opacity=".6"/>` +
+    `<path d="${BREASTPLATE}" fill="none" stroke="url(#${P}-ouro)" stroke-width="1.2"/>` +
+    `<path d="M108 247Q134 252 162 244" fill="none" stroke="url(#${P}-ouro)" stroke-width="2"/>` +
+    `<ellipse cx="156" cy="218" rx="7" ry="18" fill="#fff" fill-opacity=".35" filter="url(#${P}-b3)"/>` +
+    `<rect x="94" y="180" width="20" height="120" fill="#000" fill-opacity=".4" filter="url(#${P}-b3)"/>` +
+    `<path d="M160 196Q168 240 160 292" fill="none" stroke="#e8eaf0" stroke-width="1.2" stroke-opacity=".5" filter="url(#${P}-b1)"/>` +
     `</g>` +
     `<path d="${TORSO}" fill="none" stroke="url(#${P}-ouro)" stroke-width=".9"/>` +
     `<path d="M104 280Q134 274 166 282L166 292Q134 286 104 292Z" fill="url(#${P}-couro)"/>` +
@@ -158,6 +190,8 @@ ${grain(`${P}-nevoa-tex`, 0.012, 0.04, 33, 1.6, [1, 1, 1], 4)}
   // O braço do arco: a manga escura, a braçadeira de couro com as tiras e o punho fechado na empunhadura.
   const bracoArco =
     `<path d="${BOW_ARM}" fill="url(#${P}-chumbo)"/>` +
+    `<path d="M172 204Q198 202 222 198" fill="none" stroke="#000" stroke-width="2.4" stroke-opacity=".5" filter="url(#${P}-b1)"/>` +
+    `<path d="M170 192Q196 188 222 184" fill="none" stroke="#c8ccd8" stroke-width=".8" stroke-opacity=".7"/>` +
     `<path d="M196 186L222 184L224 196L198 200Z" fill="url(#${P}-couro)"/>` +
     `<path d="M202 186L203 199M208 185.6L209 198.6M214 185L215 198M220 184.6L221 197.6" stroke="#22140a" stroke-width=".9"/>` +
     `<path d="M196 186L222 184M198 200L224 196" stroke="url(#${P}-ouro)" stroke-width=".8"/>` +
@@ -170,11 +204,13 @@ ${grain(`${P}-nevoa-tex`, 0.012, 0.04, 33, 1.6, [1, 1, 1], 4)}
     `<path d="${FORE}" fill="url(#${P}-chumbo)"/>` +
     `<path d="M110 170L126 172L126 184L110 184Z" fill="url(#${P}-couro)"/>` +
     `<path d="M110 170L126 172M110 184L126 184" stroke="url(#${P}-ouro)" stroke-width=".8"/>` +
-    `<circle cx="82" cy="176" r="7" fill="url(#${P}-aco)" stroke="#16181e" stroke-width=".5"/>`;
+    `<path d="M88 184Q110 186 128 186" fill="none" stroke="#000" stroke-width="2" stroke-opacity=".5" filter="url(#${P}-b1)"/>` +
+    `<path d="M90 169Q110 168 128 171" fill="none" stroke="#c8ccd8" stroke-width=".7" stroke-opacity=".6"/>` +
+    `<circle cx="82" cy="176" r="7" fill="url(#${P}-aco)" stroke="#16181e" stroke-width=".5"/><path d="M78 172Q82 169 86 172" fill="none" stroke="#fff" stroke-width=".6"/>`;
   // A cabeça: o perfil em três quartos, o olho em mira, a barba curta e o cabelo castanho revolto pelo vento.
   let hair = '';
-  for (let i = 0; i < 16; i++) {
-    const x = between(r, 116, 148);
+  for (let i = 0; i < 9; i++) {
+    const x = between(r, 120, 146);
     const y = between(r, 116, 134);
     hair += `M${f(x)} ${f(y)}q${f(between(r, -10, -4))} ${f(between(r, -2, 4))} ${f(between(r, -18, -10))} ${f(between(r, 0, 8))}`;
   }
@@ -186,6 +222,9 @@ ${grain(`${P}-nevoa-tex`, 0.012, 0.04, 33, 1.6, [1, 1, 1], 4)}
     `<g clip-path="url(#${P}-rosto-clip)">` +
     `<ellipse cx="124" cy="150" rx="6" ry="18" fill="#3a2014" fill-opacity=".45" filter="url(#${P}-b3)"/>` +
     `<ellipse cx="146" cy="134" rx="6" ry="4" fill="#fff" fill-opacity=".25" filter="url(#${P}-b2)"/>` +
+    `<ellipse cx="138" cy="156" rx="5" ry="3" fill="#c06848" fill-opacity=".3" filter="url(#${P}-b2)"/>` +
+    `<path d="M149 140L152 149" stroke="#fff" stroke-width="1.2" stroke-opacity=".45" filter="url(#${P}-b05)"/>` +
+    `<path d="M128 150Q134 154 140 152" fill="none" stroke="#6a4028" stroke-width=".5" stroke-opacity=".6"/>` +
     `</g>` +
     // A orelha, a sobrancelha franzida e o olho em mira.
     `<path d="M124 146Q119 147 120 154Q122 159 126 157" fill="#b07a5a" stroke="#5a3420" stroke-width=".6"/>` +
@@ -202,7 +241,7 @@ ${grain(`${P}-nevoa-tex`, 0.012, 0.04, 33, 1.6, [1, 1, 1], 4)}
     `<path d="M118 146Q112 124 130 117Q146 113 154 128Q146 124 140 128Q132 126 126 134Q124 142 122 150Z" fill="url(#${P}-cabelo)"/>` +
     `<path d="M116 132Q106 130 101 136Q109 134 114 140ZM120 122Q110 118 104 122Q112 122 118 128Z" fill="url(#${P}-cabelo)"/>` +
     `<path d="M114 140Q112 152 118 162M118 134Q115 146 120 156" fill="none" stroke="#22120a" stroke-width=".6" stroke-opacity=".7"/>` +
-    `<path d="${hair}" fill="none" stroke="#22120a" stroke-width=".6" stroke-opacity=".7"/>` +
+    `<path d="${hair}" fill="none" stroke="#22120a" stroke-width=".45" stroke-opacity=".35"/>` +
     `<path d="M134 118Q146 116 152 124M128 120Q122 124 120 132" fill="none" stroke="#b08050" stroke-width=".7"/>`;
   // O arco: os dois braços escuros com os veios, as pontas de ouro, a empunhadura enrolada; a corda; a flecha.
   const arco =
@@ -235,7 +274,7 @@ ${grain(`${P}-nevoa-tex`, 0.012, 0.04, 33, 1.6, [1, 1, 1], 4)}
 
   // ---- efeitos: as folhas e o pó levados pelo vento, o brilho na ponta da flecha
   let leaves = '';
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 30; i++) {
     const x = between(r, 10, 290);
     const y = between(r, 130, 400);
     if ((x < 135 && y < 126) || (x > 174 && y > 294)) continue;
@@ -243,12 +282,22 @@ ${grain(`${P}-nevoa-tex`, 0.012, 0.04, 33, 1.6, [1, 1, 1], 4)}
     const s = between(r, 1.8, 3.6);
     leaves += `<path d="M${f(x - s)} ${f(y)}Q${f(x)} ${f(y - s * 0.8)} ${f(x + s)} ${f(y)}Q${f(x)} ${f(y + s * 0.8)} ${f(x - s)} ${f(y)}Z" fill="${i % 3 === 0 ? '#8a6a2a' : '#5a6a3a'}" fill-opacity=".85" transform="rotate(${f(a)} ${f(x)} ${f(y)})"/>`;
   }
-  const primeiroPlano = calmShade(`${P}-calmo`, '#1e2024', 0.5);
+  // O capim baixo no pé da carta, deitado pelo vento (fora do canto do naipe).
+  let grass = '';
+  for (let i = 0; i < 70; i++) {
+    const x = between(r, -4, 172);
+    const h = between(r, 6, 18);
+    grass += `M${f(x)} 422q${f(h * 0.3)} ${f(-h * 0.6)} ${f(h * 0.6)} ${f(-h)}`;
+  }
+  const primeiroPlano =
+    `<path d="${grass}" fill="none" stroke="#1a1e1a" stroke-width="1.2" stroke-linecap="round"/>` +
+    `<path d="${grass}" fill="none" stroke="#6a7260" stroke-width=".4" stroke-opacity=".6" transform="translate(.6 0)"/>` +
+    calmShade(`${P}-calmo`, '#1e2024', 0.5);
   const efeitos =
     `<g mask="url(#${P}-calmo)">` +
     leaves +
     `<g filter="url(#${P}-b3)">${bokeh(3031, 14, 20, 140, 280, 400, ['#f4f2ea', '#d8dce0'], 2, 7, 0.22)}</g>` +
-    `<g fill="#f4f2ea">${motes(3032, 40, 150, 250, 140, 160, 0.3, 0.8)}</g>` +
+    `<g fill="#f4f2ea">${motes(3032, 80, 150, 250, 140, 160, 0.3, 0.9)}</g>` +
     `<path d="${glints(3033, 2, ax - 6, ay, 4, 3, 2.6, 4.4)}${glints(3034, 3, 160, 210, 20, 20, 1.6, 3)}" fill="#fff"/>` +
     `</g>`;
 

@@ -97,7 +97,7 @@ ${grain(`${P}-pedra-tex`, 0.08, 0.08, 82, 1.4)}
 <linearGradient id="${P}-ouro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff8d0"/><stop offset=".3" stop-color="#ffd870"/><stop offset=".65" stop-color="#b8821c"/><stop offset="1" stop-color="#4a2c06"/></linearGradient>
 <linearGradient id="${P}-manto" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6f2e8"/><stop offset=".45" stop-color="#cfcabe"/><stop offset=".8" stop-color="#8a867c"/><stop offset="1" stop-color="#4a4840"/></linearGradient>
 <linearGradient id="${P}-manto-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8e4d8"/><stop offset=".6" stop-color="#b4b0a4"/><stop offset="1" stop-color="#5a5850"/></linearGradient>
-<radialGradient id="${P}-vazio" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#000000"/><stop offset=".7" stop-color="#0a0806"/><stop offset="1" stop-color="#2a2620"/></radialGradient>
+<radialGradient id="${P}-vazio" cx=".5" cy=".4" r=".62"><stop offset="0" stop-color="#000000"/><stop offset=".55" stop-color="#030202"/><stop offset=".85" stop-color="#1a1510"/><stop offset="1" stop-color="#3e352a"/></radialGradient>
 <linearGradient id="${P}-pele" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8c8a8"/><stop offset=".6" stop-color="#b08868"/><stop offset="1" stop-color="#5a4030"/></linearGradient>
 <radialGradient id="${P}-centelha" gradientUnits="userSpaceOnUse" cx="${sx}" cy="${sy}" r="34"><stop offset="0" stop-color="#ffffff"/><stop offset=".25" stop-color="#fff0b0"/><stop offset=".6" stop-color="#ffc040" stop-opacity=".5"/><stop offset="1" stop-color="#ffa020" stop-opacity="0"/></radialGradient>
 <clipPath id="${P}-manto-clip"><path d="${ROBE}"/><path d="${MANTLE}"/></clipPath>
@@ -165,7 +165,10 @@ ${grain(`${P}-pedra-tex`, 0.08, 0.08, 82, 1.4)}
     cols +
     steps +
     `<rect width="300" height="420" fill="url(#${P}-brilho)"/>`;
+  // O reflexo dos anéis no degrau polido, embaixo da figura.
+  const fundoReflexo = `<ellipse cx="150" cy="366" rx="130" ry="10" fill="#ffd870" fill-opacity=".25" filter="url(#${P}-b6)"/><path d="M30 361H112M188 361H272" stroke="#ffe8a8" stroke-width=".8" stroke-opacity=".55"/>`;
   const fundoMeio =
+    fundoReflexo +
     `<g filter="url(#${P}-b3)" opacity=".9">${rings}</g>` +
     rings +
     `<rect width="300" height="420" fill="#0e1018" fill-opacity=".84" mask="url(#${P}-calmo-zonas)"/>`;
@@ -184,18 +187,47 @@ ${grain(`${P}-pedra-tex`, 0.08, 0.08, 82, 1.4)}
   };
   const hemPts: Pt[] = [];
   for (let x = 72; x <= 228; x += 9) hemPts.push([x, 410]);
-  const robeFolds = 'M112 240Q106 330 90 424M130 250Q126 340 118 424M170 250Q174 340 182 424M188 240Q194 330 210 424';
+  // As pregas do manto: curvas que abrem para baixo, cada uma com a sombra e o fio de luz ao lado.
+  let robeFolds = '';
+  let foldLights = '';
+  for (let i = 0; i < 12; i++) {
+    const t = i / 11;
+    const x0 = 104 + t * 92;
+    const x1 = 70 + t * 160 + between(r, -6, 6);
+    const bend = between(r, -10, 10);
+    robeFolds += `M${f(x0)} ${f(between(r, 228, 262))}C${f(x0 + bend)} 300 ${f(x1 - bend)} 360 ${f(x1)} 424`;
+    foldLights += `M${f(x0 + 4)} ${f(between(r, 236, 270))}C${f(x0 + bend + 4)} 306 ${f(x1 - bend + 5)} 364 ${f(x1 + 5)} 424`;
+  }
+  let mantleFolds = '';
+  for (const [a, b] of [
+    [128, 96],
+    [134, 112],
+    [142, 128],
+    [158, 172],
+    [166, 188],
+    [172, 204],
+  ] as const) mantleFolds += `M${a} 168Q${f((a + b) / 2 + (b - a) * 0.1)} 210 ${b} 262`;
+  // As espirais da faixa que fecha a capa curta, seguindo a curva dela.
+  const bandPts: Pt[] = [];
+  for (let x = 92; x <= 208; x += 8) bandPts.push([x, 259 + 9 * (1 - ((x - 150) / 64) ** 2)]);
   const manto =
     `<path d="${ROBE}" fill="url(#${P}-manto-v)"/>` +
     `<path d="${MANTLE}" fill="url(#${P}-manto)"/>` +
     `<g clip-path="url(#${P}-manto-clip)">` +
     `<rect width="300" height="420" fill="#fff" filter="url(#${P}-pano-tex)" opacity=".2"/>` +
-    `<path d="${robeFolds}" fill="none" stroke="#5a5850" stroke-width="5" stroke-opacity=".4" filter="url(#${P}-b3)"/>` +
-    `<path d="${robeFolds}" fill="none" stroke="#fff" stroke-width="1.4" stroke-opacity=".5" transform="translate(4 0)" filter="url(#${P}-b1)"/>` +
+    `<path d="${robeFolds}" fill="none" stroke="#4a4840" stroke-width="5" stroke-opacity=".45" filter="url(#${P}-b3)"/>` +
+    `<path d="${robeFolds}" fill="none" stroke="#6a665c" stroke-width=".7" stroke-opacity=".6"/>` +
+    `<path d="${foldLights}" fill="none" stroke="#fff" stroke-width="1.6" stroke-opacity=".45" filter="url(#${P}-b1)"/>` +
+    `<path d="${mantleFolds}" fill="none" stroke="#5a5850" stroke-width="3" stroke-opacity=".45" filter="url(#${P}-b2)"/>` +
+    `<path d="${mantleFolds}" fill="none" stroke="#fff" stroke-width=".8" stroke-opacity=".5" transform="translate(3 0)"/>` +
+    `<rect x="60" y="160" width="34" height="270" fill="#1a1814" fill-opacity=".45" filter="url(#${P}-b6)"/>` +
+    `<rect x="196" y="200" width="30" height="230" fill="#ffe0a0" fill-opacity=".22" filter="url(#${P}-b6)"/>` +
     `<path d="M66 400H234V424H66Z" fill="url(#${P}-ouro)" opacity=".9"/>` +
     `<path d="${trimRow(hemPts, 3.6, 0)}" fill="none" stroke="#4a2c06" stroke-width=".7"/>` +
     `<path d="M66 400H234M66 404H234" stroke="#fff6d0" stroke-width=".5"/>` +
-    `<path d="M86 256Q150 274 214 256L216 262Q150 280 84 262Z" fill="url(#${P}-ouro)"/>` +
+    `<path d="M86 252Q150 272 214 252L216 264Q150 284 84 264Z" fill="url(#${P}-ouro)"/>` +
+    `<path d="${trimRow(bandPts, 2.8, 2)}" fill="none" stroke="#4a2c06" stroke-width=".55"/>` +
+    `<path d="M86 252Q150 272 214 252M84 264Q150 284 216 264" fill="none" stroke="#fff6d0" stroke-width=".5"/>` +
     `<path d="M96 196Q110 178 126 170M204 196Q190 178 174 170" fill="none" stroke="#fff" stroke-width="1.2" stroke-opacity=".6"/>` +
     `</g>`;
   // A estola: as duas faixas de ouro com as espirais bordadas que descem até a barra.
@@ -206,7 +238,12 @@ ${grain(`${P}-pedra-tex`, 0.08, 0.08, 82, 1.4)}
     `<path d="${trimRow(stolePts, 4, 3)}" fill="none" stroke="#4a2c06" stroke-width=".7"/>` +
     `<path d="${STOLE}" fill="none" stroke="#4a2c06" stroke-width=".6"/>` +
     `<path d="M146 410V196M154 410V196" stroke="#2a1a06" stroke-width="1.2" stroke-opacity=".5"/>` +
-    `<path d="M128 410L124 418L132 418ZM146 410L142 418L150 418ZM154 410L150 418L158 418ZM172 410L168 418L176 418Z" fill="url(#${P}-ouro)"/>`;
+    `<path d="M128 410L124 418L132 418ZM146 410L142 418L150 418ZM154 410L150 418L158 418ZM172 410L168 418L176 418Z" fill="url(#${P}-ouro)"/>` +
+    // Os cordões com as borlas, pendendo da faixa dos dois lados.
+    `<path d="M116 270Q112 290 116 312M184 270Q188 290 184 312" fill="none" stroke="url(#${P}-ouro)" stroke-width="1.4"/>` +
+    `<path d="M112 312h8l2 16h-12ZM180 312h8l2 16h-12Z" fill="url(#${P}-ouro)"/>` +
+    `<path d="M112 318v10M114.5 318v11M117 318v11M119.5 318v10M182 318v10M184.5 318v11M187 318v11M189.5 318v10" stroke="#4a2c06" stroke-width=".45"/>` +
+    `<circle cx="116" cy="311" r="2.6" fill="url(#${P}-ouro)" stroke="#4a2c06" stroke-width=".4"/><circle cx="184" cy="311" r="2.6" fill="url(#${P}-ouro)" stroke="#4a2c06" stroke-width=".4"/>`;
   // As mangas largas e as mãos: a esquerda pende, a direita se ergue de palma para cima.
   const mangas =
     `<path d="${SLEEVE_L}" fill="url(#${P}-manto)"/>` +
@@ -218,7 +255,11 @@ ${grain(`${P}-pedra-tex`, 0.08, 0.08, 82, 1.4)}
     `<path d="M92 320L92 328M96 321L96.4 330" stroke="#5a4030" stroke-width=".4"/>` +
     `<path d="${FORE_R}" fill="url(#${P}-manto)"/>` +
     `<path d="${SLEEVE_R}" fill="url(#${P}-manto)"/>` +
+    `<path d="M212 222Q224 236 232 262M220 216Q234 232 240 256" fill="none" stroke="#5a5850" stroke-width="2" stroke-opacity=".5" filter="url(#${P}-b1)"/>` +
+    `<path d="M210 214Q230 220 242 240" fill="none" stroke="#fff" stroke-width="1" stroke-opacity=".7"/>` +
     `<path d="M214 264Q228 276 244 284L246 276Q232 270 218 258Z" fill="url(#${P}-ouro)"/>` +
+    `<path d="${trimRow([[220, 266], [228, 272], [236, 277]], 2.2, 4)}" fill="none" stroke="#4a2c06" stroke-width=".45"/>` +
+    `<path d="M84 210Q76 250 78 296" fill="none" stroke="#fff" stroke-width="1" stroke-opacity=".5"/>` +
     `<path d="M218 206Q232 210 230 200" fill="none" stroke="url(#${P}-ouro)" stroke-width="3"/>` +
     `<path d="${HAND_R}" fill="url(#${P}-pele)"/>` +
     `<path d="M226 190Q229 194 232 190M220 192Q224 196 226 191" fill="none" stroke="#5a4030" stroke-width=".6"/>`;
@@ -229,9 +270,14 @@ ${grain(`${P}-pedra-tex`, 0.08, 0.08, 82, 1.4)}
     `<rect width="300" height="420" fill="#fff" filter="url(#${P}-pano-tex)" opacity=".2"/>` +
     `<path d="M124 110Q130 92 150 84M176 110Q170 92 150 84" fill="none" stroke="#5a5850" stroke-width="3" stroke-opacity=".5" filter="url(#${P}-b1)"/>` +
     `<path d="M126 104Q134 90 150 84" fill="none" stroke="#fff" stroke-width="1.2" stroke-opacity=".7"/>` +
+    `<path d="M120 140Q118 156 122 170M180 140Q182 156 178 170M124 124Q122 140 124 160" fill="none" stroke="#5a5850" stroke-width="2" stroke-opacity=".5" filter="url(#${P}-b1)"/>` +
+    `<path d="M176 116Q180 136 178 160" fill="none" stroke="#fff6d8" stroke-width="1" stroke-opacity=".6"/>` +
     `</g>` +
     `<path d="M150 98Q128 100 127 124Q126 150 137 164L163 164Q174 150 173 124Q172 100 150 98Z" fill="url(#${P}-ouro)"/>` +
+    `<path d="M150 100.4Q130 102.4 129.4 124Q129 148 138.6 162L161.4 162Q171 148 170.6 124Q170 102.4 150 100.4Z" fill="#4a4438"/>` +
+    `<path d="${VOID}" fill="#000" filter="url(#${P}-b1)"/>` +
     `<path d="${VOID}" fill="url(#${P}-vazio)"/>` +
+    `<path d="M139 159Q150 163 161 159" fill="none" stroke="#ffd870" stroke-width="1.6" stroke-opacity=".35" filter="url(#${P}-b1)"/>` +
     `<path d="M133 120Q136 104 150 102Q164 104 167 120" fill="none" stroke="#000" stroke-width="5" stroke-opacity=".6" filter="url(#${P}-b2)"/>` +
     `<path d="M150 98Q128 100 127 124" fill="none" stroke="#fff6d0" stroke-width=".7"/>`;
   // O medalhão de ouro no peito: o disco, a espiral gravada e a pedra.
@@ -262,6 +308,14 @@ ${grain(`${P}-pedra-tex`, 0.08, 0.08, 82, 1.4)}
     const rr = between(r, 96, 136);
     orbit += `<circle cx="${f(rx + Math.cos(a) * rr)}" cy="${f(ry + Math.sin(a) * rr)}" r="${f(between(r, 0.5, 1.3))}"/>`;
   }
+  // Glifos pequenos soltos no ar, subindo dos anéis.
+  let floaters = '';
+  for (let i = 0; i < 14; i++) {
+    const x = between(r, 20, 280);
+    const y = between(r, 140, 380);
+    if ((x < 135 && y < 126) || (x > 174 && y > 294) || (x > 96 && x < 204 && y > 160)) continue;
+    floaters += glyph(i, x, y, between(r, 1.8, 3), between(r, 0, 6));
+  }
   const primeiroPlano = calmShade(`${P}-calmo`, '#0e1018', 0.5);
   const efeitos =
     `<g mask="url(#${P}-calmo)">` +
@@ -269,7 +323,8 @@ ${grain(`${P}-pedra-tex`, 0.08, 0.08, 82, 1.4)}
     sparkLayer(poeira, '#e8b048', '#fff0c0', `${P}-b2`, 0.5) +
     `<g fill="#fff0c0">${orbit}</g>` +
     `<g filter="url(#${P}-b3)">${bokeh(8083, 18, 20, 160, 280, 400, ['#ffd890', '#fff6d8'], 2, 7, 0.28)}</g>` +
-    `<g fill="#fff0c8">${motes(8084, 60, 150, 230, 140, 170, 0.3, 0.9)}</g>` +
+    `<g fill="#fff0c8">${motes(8084, 110, 150, 230, 140, 170, 0.3, 0.9)}</g>` +
+    `<path d="${floaters}" fill="none" stroke="#ffe8a8" stroke-width=".6" stroke-opacity=".8"/>` +
     `<path d="${glints(8085, 5, sx, sy, 22, 22, 2, 4.4)}${glints(8086, 6, rx, ry, 130, 130, 1.6, 3.6)}" fill="#fff"/>` +
     `</g>`;
 
