@@ -1956,6 +1956,81 @@ span:has(> [data-total]) > span > svg {
     width: var(--botao-largo);
   }
 
+  /*
+   * O Capturar (o Roubo; pedido do autor 2026-12-11): uma carta dentro do carimbo de tinta, do mesmo tamanho dos outros quadrados. Cobre o
+   * respiro do carimbo até a borda (`inset` negativo), para a faixa da cor encostar no pé. O brilho atrás da figura e a faixa vêm da cor da
+   * fileira de destino: o vermelho do Ataque, o azul da Defesa. O relevo do carimbo aparece por baixo (o fundo aqui é só o brilho).
+   */
+  .captura {
+    --captura-cor: var(--color-vermelho);
+    position: absolute;
+    inset: -2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 1px 7px;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 52%, color-mix(in oklab, var(--captura-cor) 60%, transparent) 0, transparent 58%);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-ouro) 45%, transparent);
+    color: var(--color-papel);
+  }
+
+  .captura[data-captura='DEF'] {
+    --captura-cor: var(--color-azul);
+  }
+
+  /* A faixa da cor no pé, com o fio de luz em cima (o mesmo relevo do carimbo). */
+  .captura::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 4px;
+    background: var(--captura-cor);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, white 35%, transparent);
+  }
+
+  /* "CAPTURAR PARA": a fonte de texto estreita (o eixo `wdth` do Archivo), para caber nos 58 px de dentro do quadrado do celular. */
+  .captura-rotulo {
+    font-family: var(--font-texto);
+    font-size: 7px;
+    font-weight: 800;
+    font-stretch: 75%;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .captura-figura {
+    width: 26px;
+    height: 26px;
+    flex: none;
+  }
+
+  /* "ATAQUE", "DEFESA": o tipo de madeira dos títulos. */
+  .captura-fileira {
+    font-family: var(--font-madeira);
+    font-size: 11px;
+    letter-spacing: 0.03em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  @media (width >= theme(--breakpoint-pc)) {
+    .captura-rotulo {
+      font-size: 8px;
+    }
+
+    .captura-figura {
+      width: 30px;
+      height: 30px;
+    }
+
+    .captura-fileira {
+      font-size: 12.5px;
+    }
+  }
+
   /* O vão guarda a largura dos dois destinos; com três (as duas fileiras cheias: trocar o Ataque, trocar a Defesa, descartar) ele cresce. */
   .carimbo-vao {
     display: flex;

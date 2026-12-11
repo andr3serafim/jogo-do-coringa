@@ -11,7 +11,7 @@
 // O resultado é a Faixa de feira (decisoes.md 2026-11-24 (11) e (13); spec `2026-11-24-fim-de-partida-faixa-design.md`): uma faixa de
 // tinta que atravessa a mesa, com filete de ouro; o medalhão com o seu Coringa (feliz, triste ou sério; o fundo verde, vermelho ou de
 // papel; a borda de ouro) e o carimbo com a palavra ("Vitória!" em verde, "Derrota" em vermelho, "Empate" ou "Sem resultado" em ouro), em
-// Alfa Slab One. O carimbo e o medalhão são desenho: o nome do diálogo e do título segue o `resultTitle` ("Você venceu"). Com movimento
+// Alfa Slab One com a textura de madeira e o espaçamento dos títulos do menu (o "Treinar"; pedido do autor 2026-12-11). O carimbo e o medalhão são desenho: o nome do diálogo e do título segue o `resultTitle` ("Você venceu"). Com movimento
 // reduzido, o carimbo e o medalhão só aparecem. Nenhum flash.
 import type { PlayerId } from '@coringa/engine';
 import type { Outcome, Score } from '@coringa/protocol';
@@ -139,7 +139,7 @@ export function EndPanel({
                   initial={reduced ? false : { scale: 1.6, rotate: -12, opacity: 0 }}
                   animate={{ scale: 1, rotate: -4, opacity: 1 }}
                   transition={reduced ? { duration: 0 } : { delay: 0.15, type: 'spring', bounce: 0.35, visualDuration: 0.35 }}
-                  className={`inline-block border-[5px] border-current px-4 pb-2 pt-1 font-madeira text-[clamp(2.25rem,8vw,4.25rem)] uppercase leading-none ${STAMP_COLOR[kind]}`}
+                  className={`textura inline-block border-[5px] border-current px-4 pb-2 pt-1 font-madeira text-[clamp(2.25rem,8vw,4.25rem)] uppercase leading-none tracking-[0.03em] ${STAMP_COLOR[kind]}`}
                 >
                   {stamp}
                 </m.span>

@@ -649,10 +649,6 @@
   background: var(--color-cura);
 }
 
-.partida-linha[data-resultado='vitoria'] > div > p:first-child {
-  color: #1f5c2c;
-}
-
 .partida-linha[data-resultado='derrota'] {
   background: linear-gradient(90deg, color-mix(in oklab, var(--color-vermelho) 18%, var(--color-papel)) 0%, var(--color-papel) 60%);
 }
@@ -661,8 +657,86 @@
   background: var(--color-vermelho);
 }
 
-.partida-linha[data-resultado='derrota'] > div > p:first-child {
-  color: #9a1f16;
+/*
+ * O carimbo do resultado (pedido do autor 2026-12-11): a palavra em tipo de madeira, com a borda dupla e a textura dos títulos, torta como
+ * carimbo de tinta, no vão entre as informações e os botões. O vão cresce no espaço que sobra; o carimbo, centrado nele, não pede largura e
+ * é maior que o vão: passa por cima das informações (o autor pediu, 2026-12-11), como tinta carimbada no papel (`multiply`, o texto embaixo
+ * escurece mas não some), e por baixo dos botões, que seguem inteiros para o toque. Os tons escuros do verde e do vermelho são os de antes da
+ * palavra do canto (4,5:1 sobre o degradê); empate e sem resultado ficam na tinta.
+ */
+.partida-carimbo-vao {
+  position: relative;
+  z-index: 10;
+  align-self: stretch;
+  flex: 1 1 0;
+  /* Um nome longo quebra a linha das informações em vez de engolir o vão: o carimbo nunca some atrás dos botões. */
+  min-width: 72px;
+  container-type: inline-size;
+  pointer-events: none;
+}
+
+.partida-carimbo {
+  --carimbo-cor: color-mix(in oklab, var(--color-tinta) 70%, transparent);
+  /* Preso pela direita do vão: o que sobra cresce para a esquerda, por cima das informações, e nunca passa da borda do cartão. */
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  translate: 0 -50%;
+  rotate: -9deg;
+  padding: 5px 12px 7px;
+  border: 4px solid var(--carimbo-cor);
+  outline: 2px solid var(--carimbo-cor);
+  outline-offset: 3px;
+  color: var(--carimbo-cor);
+  font-family: var(--font-madeira);
+  /* Cresce com o vão (a palavra de 7 letras mede uns 3,9 em, mais a borda), até 30 px; passa da borda esquerda do vão. */
+  font-size: clamp(20px, 24cqi, 30px);
+  letter-spacing: 0.03em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  mix-blend-mode: multiply;
+}
+
+.partida-linha[data-resultado='vitoria'] .partida-carimbo {
+  --carimbo-cor: #1f5c2c;
+}
+
+.partida-linha[data-resultado='derrota'] .partida-carimbo {
+  --carimbo-cor: #9a1f16;
+}
+
+/*
+ * Numa lista estreita (o celular) não cabem as informações, o carimbo e os dois botões empilhados na mesma linha: os botões descem para uma
+ * linha só deles, lado a lado, e o carimbo fica com o vão inteiro ao lado das informações.
+ */
+.partidas-lista {
+  container-type: inline-size;
+}
+
+@container (width < 23rem) {
+  .partida-linha {
+    flex-wrap: wrap;
+  }
+
+  /* Um nome longo quebra dentro das informações, sem empurrar o carimbo para a linha de baixo. */
+  .partida-linha .partida-info {
+    flex: 1 1 0;
+  }
+
+  .partida-linha .partida-botoes {
+    flex-direction: row;
+    flex-basis: 100%;
+  }
+
+  .partida-linha .partida-botoes > * {
+    flex: 1 1 0;
+  }
+}
+
+/* "Sem resultado" é longo: menor, para caber no vão. */
+.partida-carimbo[data-longo] {
+  font-size: clamp(14px, 14cqi, 22px);
 }
 
 .menu-painel-tit {

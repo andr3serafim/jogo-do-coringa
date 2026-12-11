@@ -49,7 +49,8 @@ test('no tema verde, a lista de partidas mostra o texto e o resultado pela cor',
 
 test('a palavra do resultado passa de 4,5:1 sobre o ponto mais escuro do degradê da linha', async ({ page }) => {
   // O axe não julga texto sobre degradê (fica como "incompleto"): a conta é feita aqui. A amostra é a cor do começo do degradê, misturada
-  // como o CSS a mistura (oklab), lida em pixel por um canvas; a palavra é a cor calculada da primeira linha da linha.
+  // como o CSS a mistura (oklab), lida em pixel por um canvas; a palavra é a cor calculada do carimbo da linha (2026-12-11: o carimbo
+  // substituiu a palavra do canto).
   await page.goto('/partidas');
   const rows = page.getByRole('list').getByRole('listitem');
   await expect(rows).toHaveCount(3);
@@ -67,7 +68,7 @@ test('a palavra do resultado passa de 4,5:1 sobre o ponto mais escuro do degrad�
         return Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3));
       };
       const back = pixel(getComputedStyle(probe).backgroundColor);
-      const ink = pixel(getComputedStyle(row.querySelector('p')!).color);
+      const ink = pixel(getComputedStyle(row.querySelector('[data-carimbo-partida]')!).color);
       probe.remove();
       const lum = ([r, g, b]: number[]) =>
         [r!, g!, b!].map((c) => ((c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i]!, 0);
