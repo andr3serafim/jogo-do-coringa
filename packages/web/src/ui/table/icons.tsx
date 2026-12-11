@@ -5,6 +5,7 @@
 // lado (ou o nome do grupo) diz o que é.
 import type { ReactNode } from 'react';
 import { FlatMirror } from './MirrorMark.tsx';
+import { STEAL_LABEL } from '../../model/copy.ts';
 
 interface ArtProps {
   className?: string;
@@ -38,7 +39,7 @@ function Plus() {
 }
 
 /** O Ataque: duas espadas cruzadas. Com `marked` (o destino "Equipar ataque", decisoes.md 2026-11-27 (2)), as lâminas são de prata (2026-11-28). */
-/** O par de espadas cruzadas, na caixa de 24 (o Ataque e o Roubo para o Ataque). */
+/** O par de espadas cruzadas, na caixa de 24 (o Atacar, a Ordem e o disco da Devastação). */
 function CrossedSwords({ blade }: { blade?: string | undefined }) {
   return (
     // As lâminas se cruzam no terço de cima, longe das guardas; o par desce até o meio da caixa.
@@ -67,6 +68,27 @@ export function AttackIcon({ className, marked = false }: ArtProps & { marked?: 
   return (
     <Art name="ataque" className={className}>
       <CrossedSwords blade={marked ? 'var(--color-prata)' : undefined} />
+    </Art>
+  );
+}
+
+/**
+ * A espada única em pé, na caixa de 24 (os destinos de Ataque do Equipar e o Capturar para o Ataque, pedido do autor 2026-12-10). O `Sword`
+ * já mede a caixa inteira de pé (da ponta, em 1,2, ao pomo, em 23,8); alargada um pouco em volta do eixo, para pesar o mesmo que o escudo.
+ */
+export function UprightSword({ blade }: { blade?: string | undefined }) {
+  return (
+    <g transform="translate(12 0) scale(1.15 1) translate(-12 0)">
+      <Sword blade={blade} />
+    </g>
+  );
+}
+
+/** Os destinos de Ataque do Equipar: a espada em pé, de prata com `marked` (o destino "Equipar ataque"). */
+export function UprightSwordIcon({ className, marked = false }: ArtProps & { marked?: boolean }) {
+  return (
+    <Art name="espada" className={className}>
+      <UprightSword blade={marked ? 'var(--color-prata)' : undefined} />
     </Art>
   );
 }
@@ -507,19 +529,21 @@ export function SacrificeIcon({ className, target }: ArtProps & { target: 'J' | 
 }
 
 /**
- * O Roubo (decisoes.md 2026-11-30 (12), 2026-12-01 (8)): a palavra "ROUBAR" e, logo abaixo, a figura da fileira para onde a carta vai, a mesma
- * dos destinos do Equipar: as espadas de prata cruzadas (o seu Ataque) ou o escudo azul (a sua Defesa). O "ROUBAR" é texto à vista por pedido
- * dele, só neste botão; dentro da figura (`aria-hidden`), o nome acessível segue o mesmo.
+ * O Roubo (decisoes.md 2026-11-30 (12), 2026-12-01 (8); o "CAPTURAR P/", pedido do autor 2026-12-10): o rótulo e, logo abaixo, a figura da
+ * fileira para onde a carta vai, a mesma dos destinos do Equipar: a espada em pé de prata (o seu Ataque) ou o escudo azul (a sua Defesa). O
+ * rótulo é texto à vista por pedido dele, só neste botão. Mora no HTML, fora do desenho: com 11 caracteres ele não cabia legível na caixa
+ * de 24, e o `gap` dá o respiro que descola a figura do texto. Quem desenha (`PlayArt`) é `aria-hidden`: o nome acessível vem do botão.
  */
-export function StealIcon({ className, row }: ArtProps & { row: 'ATK' | 'DEF' }) {
+export function StealIcon({ row }: { row: 'ATK' | 'DEF' }) {
   return (
-    <Art name={row === 'ATK' ? 'roubo-ataque' : 'roubo-defesa'} className={className}>
-      <Letter ch="ROUBAR" y={8.4} size={5.8} fill="var(--color-papel)" weight={0} font="var(--font-texto)" />
-      {/* As espadas são finas: entram maiores que o escudo, para pesarem o mesmo no botão. */}
-      <g transform={row === 'ATK' ? 'translate(3.6 8.4) scale(.7)' : 'translate(4.8 9.6) scale(.6)'}>
-        {row === 'ATK' ? <CrossedSwords blade="var(--color-prata)" /> : <ShieldFace fill="var(--color-azul)" />}
-      </g>
-    </Art>
+    <span className="flex flex-none flex-col items-center gap-1">
+      <span data-rotulo-captura="" className="whitespace-nowrap font-texto text-[9px] font-bold uppercase leading-none tracking-[-0.02em] text-papel max-pc:text-[8.5px]">
+        {STEAL_LABEL}
+      </span>
+      <Art name={row === 'ATK' ? 'roubo-ataque' : 'roubo-defesa'} className="size-7 pc:size-8">
+        {row === 'ATK' ? <UprightSword blade="var(--color-prata)" /> : <ShieldFace fill="var(--color-azul)" />}
+      </Art>
+    </span>
   );
 }
 

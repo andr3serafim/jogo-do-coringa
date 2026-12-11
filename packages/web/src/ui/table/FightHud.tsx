@@ -37,9 +37,14 @@ export interface FightHudProps {
   face: ClockFace | null;
   /** O prazo da face: identifica o prazo para a pista de urgência tocar uma vez só. */
   deadline: Deadline | null;
+  /**
+   * O título visível do oponente, quando não é o apelido: no treino, o apelido com o nível do bot ("Bot (Médio)", pedido do autor 2026-12-10).
+   * Só o `<h2>`; a vida ("Vida de Bot") e os textos do leitor de tela seguem com `names`.
+   */
+  opponentTitle?: string | undefined;
 }
 
-export function FightHud({ view, names, face, deadline }: FightHudProps) {
+export function FightHud({ view, names, face, deadline, opponentTitle }: FightHudProps) {
   // A urgência soa uma vez por prazo (o `deadlineKey` identifica o prazo), e só no prazo do jogador.
   const sound = useSound();
   const urgentKey = face?.urgent && face.mine ? deadlineKey(deadline) : null;
@@ -93,7 +98,7 @@ export function FightHud({ view, names, face, deadline }: FightHudProps) {
         <p className="sr-only">{initiativeScoreText(view, names)}</p>
       </div>
       <LookZone owner={view.opponent.id}>
-        <Side side="oponente" view={view} player={view.opponent} name={names.opponent} holder={sword.shown === 'oponente'} aura={auraOf('oponente')} />
+        <Side side="oponente" view={view} player={view.opponent} name={names.opponent} title={opponentTitle} holder={sword.shown === 'oponente'} aura={auraOf('oponente')} />
       </LookZone>
       <InitiativeSword holder={sword.shown} move={sword.move} reduced={anim.reduced} busy={anim.busy} hud={hud} />
       <RibbonLayer ribbon={anim.ribbon} reduced={anim.reduced} />
@@ -186,6 +191,8 @@ interface SideProps {
   view: PlayerView;
   player: PublicPlayer;
   name: string;
+  /** O texto do título, quando não é o `name`. */
+  title?: string | undefined;
   /** Quem tem a iniciativa: o retrato ganha a moldura de ouro (`data-dono`). */
   holder: boolean;
   /** A aura da iniciativa deste lado: a sequência (0 sem aura) e o sopro (0, nenhum). */
@@ -202,7 +209,7 @@ function PortraitFace() {
   return <img src={url} alt="" draggable={false} decoding="async" className="size-[82%] object-cover" />;
 }
 
-function Side({ side, view, player, name, holder, aura }: SideProps) {
+function Side({ side, view, player, name, title, holder, aura }: SideProps) {
   const self = side === 'voce';
   const zone: MarkZone = self ? 'selfHp' : 'opponentHp';
   const { zones, onSeen } = useTableUi();
@@ -264,7 +271,7 @@ function Side({ side, view, player, name, holder, aura }: SideProps) {
       {/* Posicionado, o nome e a barra ficam por cima da aura da iniciativa (que é posicionada e vem antes): a aura não cobre a vida. */}
       <div className="placar-info relative">
         <h2 className="w-full truncate font-madeira text-xs leading-tight uppercase tracking-[0.02em] pc:text-[17px]">
-          {name}
+          {title ?? name}
           {self && name !== 'Você' ? <span className="font-texto text-[10px] font-normal normal-case pc:text-sm"> (você)</span> : null}
         </h2>
         {/* A contagem rumo ao Mausoléu fica na ponta da barra, do lado de dentro do placar (rumo à placa), nos dois lados. */}

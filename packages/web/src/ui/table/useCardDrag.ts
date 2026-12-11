@@ -17,15 +17,21 @@
 //   vale). As zonas válidas ganham `data-soltar-ativo` enquanto a carta está no ar, e a que está sob o dedo também `data-soltar-sob` (o
 //   contorno é CSS parado, em `styles.css`). A soltura chama `onDrop(chave)`, ou `onDrop(null)` fora de toda zona válida. Soltar sem
 //   zona de volta sobre a própria carta é toque (`onTap`), e não `onDrop(null)`: o dedo do celular escorrega uns pixels num toque.
-// - `pointercancel`, `Esc`, a perda do foco da janela, `enabled` virando falso e a carta saindo da tela cancelam sem soltar nem tocar. O
-//   `pointercancel` também não arma o engolidor: o navegador não manda clique depois dele. O `pointerup` que vem depois de um cancelamento
-//   (o dedo ainda estava na tela) arma: o clique dele é do gesto cancelado.
+// - `pointercancel`, `Esc`, a perda do foco da janela, o `CANCEL_DRAG_EVENT` (a inspeção que abriu), `enabled` virando falso e a carta
+//   saindo da tela cancelam sem soltar nem tocar. O `pointercancel` também não arma o engolidor: o navegador não manda clique depois dele.
+//   O `pointerup` que vem depois de um cancelamento (o dedo ainda estava na tela) arma: o clique dele é do gesto cancelado.
 // - Com `enabled` falso nada começa, e o `pointerdown` nem é lido: o palco (`Stage`) trata o dele como sempre. O gesto também nunca
 //   segura nem impede o `pointerdown`.
 // - O `pointerdown` é lido em captura na janela, antes de qualquer ouvinte da mesa: o toque que pulou as batidas (e que, ao pulá-las,
 //   já liberou o `enabled`) vale com o `enabled` de antes dele, e não vira arrasto.
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import type { DropKey } from '../../model/drag.ts';
+
+/**
+ * O pedido para o gesto em curso cancelar (a inspeção de carta abriu, `useCardInspect`): disparado na janela, mata o gesto como o `Esc`,
+ * pendente ou no ar; o dedo segue na tela, e o `pointerup` não solta nem toca.
+ */
+export const CANCEL_DRAG_EVENT = 'coringa:cancelar-arrasto';
 
 /** Quanto o ponteiro precisa andar, em px, para o toque virar arrasto. Abaixo disso é a tremida do dedo: continua sendo um toque. */
 export const DRAG_THRESHOLD_PX = 8;
@@ -295,6 +301,7 @@ function createDragController(initial: CardDragOptions, host: Host) {
     window.addEventListener('pointercancel', onCancel, true);
     window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('blur', cancel);
+    window.addEventListener(CANCEL_DRAG_EVENT, cancel);
     window.addEventListener('selectstart', hold, true);
     window.addEventListener('dragstart', hold, true);
     stopGesture = () => {
@@ -303,6 +310,7 @@ function createDragController(initial: CardDragOptions, host: Host) {
       window.removeEventListener('pointercancel', onCancel, true);
       window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('blur', cancel);
+      window.removeEventListener(CANCEL_DRAG_EVENT, cancel);
       window.removeEventListener('selectstart', hold, true);
       window.removeEventListener('dragstart', hold, true);
       stopGesture = null;

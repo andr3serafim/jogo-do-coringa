@@ -126,8 +126,8 @@ describe('tablePlays: o Roubo (E3)', () => {
     const { view, legal, plays } = setup({ self: { hand: ['A'] }, opponent: { attackRow: [9, 9], defenseRow: [5] } });
     const steals = plays.byCard.get(handCard(view, 'A').id)!.filter((p) => p.key.startsWith('STEAL'));
     expect(steals.map((p) => [p.key, p.label])).toEqual([
-      ['STEAL:ATK', 'Roubar para o seu Ataque'],
-      ['STEAL:DEF', 'Roubar para a sua Defesa'],
+      ['STEAL:ATK', 'Capturar para o seu Ataque'],
+      ['STEAL:DEF', 'Capturar para a sua Defesa'],
     ]);
     const ids = [...view.opponent.attackRow, ...view.opponent.defenseRow].map((c) => c.id);
     for (const steal of steals) {
@@ -143,8 +143,8 @@ describe('tablePlays: o Roubo (E3)', () => {
   it('o Selvagem rouba como A quando não há A na mão; sem numérica do oponente, nada de Roubo', () => {
     const { view, plays } = setup({ self: { hand: ['WILD'] }, opponent: { attackRow: [4] } });
     const labelsOf = labels(plays, handCard(view, 'WILD').id);
-    expect(labelsOf).toContain('como A: Roubar para o seu Ataque');
-    expect(labelsOf).toContain('como A: Roubar para a sua Defesa');
+    expect(labelsOf).toContain('como A: Capturar para o seu Ataque');
+    expect(labelsOf).toContain('como A: Capturar para a sua Defesa');
     const empty = setup({ self: { hand: ['A'] }, opponent: { guard: ['K'] } });
     expect(labels(empty.plays, handCard(empty.view, 'A').id).some((l) => l.includes('Roubar'))).toBe(false);
   });

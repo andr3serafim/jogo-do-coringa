@@ -58,11 +58,19 @@ export const PLAY_TEXT = {
 /** A dica do botão do Roubo S+ (spec 2026-12-03-roubo-s-mais §7.1, D4). */
 export const SUPER_STEAL_DETAIL = '2 Ases para roubar J ou Q';
 
-/** O Roubo (E3): uma jogada do A por fileira de destino, a do próprio ladrão. */
+/**
+ * O Roubo (E3): uma jogada do A por fileira de destino, a do próprio ladrão. O botão diz "Capturar" (pedido do autor, 2026-12-10); a carta
+ * segue sendo o Roubo nas regras e no histórico.
+ */
 export const STEAL_TEXT: Record<RowName, string> = {
-  ATK: 'Roubar para o seu Ataque',
-  DEF: 'Roubar para a sua Defesa',
+  ATK: 'Capturar para o seu Ataque',
+  DEF: 'Capturar para a sua Defesa',
 };
+/** O rótulo à vista no botão do Roubo, acima da figura da fileira de destino. */
+export const STEAL_LABEL = 'CAPTURAR P/';
+
+/** O texto da barra que enche enquanto se segura uma carta (a inspeção, pedido do autor 2026-12-10): texto à vista na mesa por exceção. */
+export const INSPECT_HOLD_TEXT = 'Mantenha para inspecionar carta';
 
 /**
  * A prévia do Roubo no botão do alvo, com a conta do motor (`stealPreview`, o valor com o buff da fileira de onde a carta sai):
@@ -801,6 +809,8 @@ export const versionText = (version: string): string => `Versão publicada: ${ve
 
 /** Os níveis do bot (spec da fatia 1, §3): o nome, nos botões da escolha, na faixa central e no menu da partida. */
 export const LEVEL_NAME: Record<TrainingLevel, string> = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' };
+/** O título do bot no placar do treino, com o nível (pedido do autor, 2026-12-10): "Bot (Médio)"; o CSS do placar põe em caixa-alta. */
+export const botTitle = (name: string, level: TrainingLevel): string => `${name} (${LEVEL_NAME[level]})`;
 /** A linha de cada nível na escolha. O Fácil joga ao acaso em boa parte das decisões; o Médio é o `greedy`; o Difícil busca. */
 export const LEVEL_LINE: Record<TrainingLevel, string> = {
   facil: 'Erra bastante: bom para aprender',

@@ -2231,3 +2231,54 @@ span:has(> [data-total]) > span > svg {
     animation: tip-surge 120ms ease-out both;
   }
 }
+
+/* A barra da inspeção de carta (spec 2026-12-10, parte 4) enche do 0 ao cheio enquanto se segura a carta (`InspectHoldBar`). Só `scale`. */
+@keyframes inspecao-enche {
+  from {
+    scale: 0 1;
+  }
+  to {
+    scale: 1 1;
+  }
+}
+
+/*
+ * A carta grande da inspeção (`InspectCard`): a entrada curta de escala e o reflexo de luz que corre pela face com o giro. O reflexo é uma
+ * faixa clara e fraca (no máximo 30% de branco, ladeada de 7% de tinta para ler também no papel branco do Cordel) sobre a carta, movida só por `translate`: não troca a luminância da tela. Com movimento
+ * reduzido a carta não põe nenhum dos dois.
+ */
+@keyframes inspecao-entra {
+  from {
+    scale: 0.9;
+    opacity: 0;
+  }
+  to {
+    scale: 1;
+    opacity: 1;
+  }
+}
+
+.inspecao-entra {
+  animation: inspecao-entra 180ms ease-out;
+}
+
+.inspecao-reflexo {
+  background: linear-gradient(
+    115deg,
+    transparent 26%,
+    rgb(23 18 15 / 0.07) 38%,
+    rgb(255 255 255 / 0.3) 50%,
+    rgb(23 18 15 / 0.07) 62%,
+    transparent 74%
+  );
+  transition: translate 80ms linear;
+}
+
+/*
+ * Segurar uma carta a inspeciona (spec 2026-12-10, parte 4): o toque longo do sistema não pode competir. Sem o balão do iOS sobre a arte e
+ * sem selecionar texto; o menu do Android é barrado no `contextmenu` (`useCardInspect`).
+ */
+[data-card-id] {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
