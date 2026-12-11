@@ -3,7 +3,7 @@
 import type { GameEvent, NumCard, SpecialCard } from '@coringa/engine';
 import { act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { shardsPerCard, TABLE_MOTION } from '../../src/model/table-motion.ts';
+import { ROW_EXIT, shardsPerCard, TABLE_MOTION } from '../../src/model/table-motion.ts';
 import { advance, cleanup, emit, mount, stage, THEIRS, TURN } from './anim-harness.tsx';
 import type { ViewSpec } from '../fixtures.ts';
 
@@ -97,36 +97,32 @@ describe('a carta que quebra estoura em cacos (E5)', () => {
 });
 
 describe('a carta que sai sem quebrar voa ao cemitério na batida dela (E2)', () => {
-  const row = (id: string, value: NumCard['value']): NumCard => ({ id, kind: 'NUM', value, suit: 'copas' });
-  it('a fileira gasta: a cópia fica até a batida e então voa e apaga, sem cacos', () => {
-    // A fixture dá às numéricas os ids pela posição: a fileira inteira sai, para nenhum id sobrar na `view` de depois.
-    const spent = [6, 9, 3, 10].map((value, i) => row(`x-p2-ATK-${i}`, value as NumCard['value']));
-    const m = mount(BEFORE);
-    emit(m, { ...BEFORE, opponent: { ...BEFORE.opponent, attackRow: [] } }, [
-      TURN,
-      { type: 'CardsRemovedFromRow', player: 'p2', row: 'ATK', cards: spent },
-    ]);
-    const copy = copyOf(m.container, 'x-p2-ATK-0')!;
+  // As cartas que saem da fileira fazem a curva (o describe de baixo); as outras que vão ao cemitério sem quebrar (o J gasto) seguem em linha
+  // reta, encolhendo e apagando.
+  const jx: SpecialCard = { id: 'j-gasto', kind: 'J', suit: 'copas' };
+  const WITH_J: ViewSpec = { ...BEFORE, opponent: { ...BEFORE.opponent, attackBuffs: [jx] } };
+  /** O J sai dos Bônus de ataque do Bot e vai ao cemitério sem ser o topo. */
+  function spend(m: ReturnType<typeof mount>): void {
+    emit(m, { ...WITH_J, opponent: { ...WITH_J.opponent, attackBuffs: [] }, graveyard: [jx, 5] }, [TURN, { type: 'BuffRemoved', player: 'p2', cards: [jx] }]);
+  }
+  it('o J gasto: a cópia fica até a batida e então voa e apaga, sem cacos', () => {
+    const m = mount(WITH_J);
+    spend(m);
+    const copy = copyOf(m.container, 'j-gasto')!;
     expect(copy).not.toBeNull();
     const flight = calls.find((call) => call.el === copy && call.frames.some((frame) => frame.opacity === 0));
     expect(flight!.options).toMatchObject({ delay: 400, duration: TABLE_MOTION.exitMs });
     advance(400 + TABLE_MOTION.exitMs);
-    expect(copyOf(m.container, 'x-p2-ATK-0')).toBeNull();
+    expect(copyOf(m.container, 'j-gasto')).toBeNull();
     expect(shardCount(m.container)).toBe(0);
   });
 
   // Bloco D dos pontos do playtest, ponto 14: a carta que chega ao cemitério levanta poeira no pé da lápide.
   const dust = (container: HTMLElement) => layer(container).querySelectorAll('[data-poeira]');
-  const spend = (m: ReturnType<typeof mount>) => {
-    const spent = [6, 9, 3, 10].map((value, i) => row(`x-p2-ATK-${i}`, value as NumCard['value']));
-    emit(m, { ...BEFORE, opponent: { ...BEFORE.opponent, attackRow: [] } }, [
-      TURN,
-      { type: 'CardsRemovedFromRow', player: 'p2', row: 'ATK', cards: spent },
-    ]);
-  };
+
 
   it('a poeira da lápide: uma só para a batida, cinco grãos, com o atraso da chegada do voo, e sai da página ao fim', () => {
-    const m = mount(BEFORE);
+    const m = mount(WITH_J);
     spend(m);
     expect(dust(m.container)).toHaveLength(1);
     const puff = dust(m.container)[0] as HTMLElement;
@@ -141,14 +137,15 @@ describe('a carta que sai sem quebrar voa ao cemitério na batida dela (E2)', ()
   });
 
   it('com movimento reduzido, nenhuma poeira', () => {
-    const m = mount(BEFORE, { prefs: { reduceMotion: true } });
+    const m = mount(WITH_J, { prefs: { reduceMotion: true } });
     spend(m);
     expect(dust(m.container)).toHaveLength(0);
   });
 
   it('as cartas que estouram em cacos não levantam poeira; no pulo, a poeira sai com as cópias', () => {
-    const m = mount(BEFORE);
-    emit(m, after([KS[3]!, 5]), [TURN, broken([KS[3]!])]);
+    const m = mount(WITH_J);
+    const cracked = after([KS[3]!, 5]);
+    emit(m, { ...cracked, opponent: { ...cracked.opponent, attackBuffs: [jx] } }, [TURN, broken([KS[3]!])]);
     expect(dust(m.container)).toHaveLength(0);
     spend(m);
     expect(dust(m.container)).toHaveLength(1);
@@ -218,8 +215,125 @@ describe('a carta da Defesa que cura (bloco A do playtest, ponto 9)', () => {
     emit(m, AFTER_HEAL, [removed, healed]);
     const guard = () => [...m.container.querySelectorAll('[data-campo="p1"] [data-card-id^="x-p1-K"]')];
     expect(guard().every((card) => card.getAttribute('data-fx') !== 'cause')).toBe(true);
-    advance(300);
+    advance(ROW_EXIT.beatMs);
     expect(guard().length).toBe(2);
     expect(guard().every((card) => card.getAttribute('data-fx') === 'cause')).toBe(true);
+  });
+});
+
+describe('a carta que sai da fileira voa em curva ao cemitério (2026-12-11, "Saída 1 + 3")', () => {
+  const spent: NumCard = { id: 'x-p2-ATK-0', kind: 'NUM', value: 6, suit: 'copas' };
+  const guarded: NumCard = { id: 'x-p1-DEF-0', kind: 'NUM', value: 4, suit: 'copas' };
+  const ONE: ViewSpec = { ...THEIRS, opponent: { ...THEIRS.opponent, attackRow: [6] }, graveyard: [5] };
+  /** A carta gasta vira o topo do cemitério: a de verdade chega lá na hora, escondida, e quem voa é a cópia. */
+  const AFTER_ONE: ViewSpec = { ...ONE, opponent: { ...ONE.opponent, attackRow: [] }, graveyard: [5, spent] };
+  const removed: GameEvent = { type: 'CardsRemovedFromRow', player: 'p2', row: 'ATK', cards: [spent] };
+  const lands = 400 + ROW_EXIT.liftAtMs + ROW_EXIT.flightMs;
+  const real = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-card-id="x-p2-ATK-0"]')!;
+  const flightOf = (copy: Element | null) => calls.find((call) => call.el === copy && call.frames.length === 25);
+  const bats = (container: HTMLElement) => layer(container).querySelectorAll('[data-morcego]');
+
+  it('a carta da frente gasta, mesmo sendo o topo do cemitério, voa a cópia em curva', () => {
+    const m = mount(ONE);
+    emit(m, AFTER_ONE, [TURN, removed]);
+    const flight = flightOf(copyOf(m.container, 'x-p2-ATK-0'));
+    expect(flight!.options).toMatchObject({ delay: 400 + ROW_EXIT.liftAtMs, duration: ROW_EXIT.flightMs, easing: 'linear' });
+    expect(real(m.container).style.visibility).toBe('hidden');
+  });
+
+  it('a carta de verdade aparece só depois do pouso e do assentar', () => {
+    const m = mount(ONE);
+    emit(m, AFTER_ONE, [TURN, removed]);
+    advance(lands + ROW_EXIT.settleMs - 1);
+    expect(real(m.container).style.visibility).toBe('hidden');
+    advance(1);
+    expect(real(m.container).style.visibility).toBe('');
+    expect(copyOf(m.container, 'x-p2-ATK-0')).toBeNull();
+  });
+
+  it('a carta de verdade segue escondida quando o Motion devolve a visibilidade dela (o layoutId do topo do cemitério)', () => {
+    const m = mount(ONE);
+    emit(m, AFTER_ONE, [TURN, removed]);
+    real(m.container).style.visibility = '';
+    expect(real(m.container).hasAttribute('data-saindo-escondida')).toBe(true);
+    advance(lands + ROW_EXIT.settleMs);
+    expect(real(m.container).hasAttribute('data-saindo-escondida')).toBe(false);
+  });
+
+  it('no pouso, a cópia assenta achatando um pouco', () => {
+    const m = mount(ONE);
+    emit(m, AFTER_ONE, [TURN, removed]);
+    const settle = calls.find((call) => call.el === copyOf(m.container, 'x-p2-ATK-0') && call.frames.length === 2);
+    expect(settle!.options).toMatchObject({ delay: lands, duration: ROW_EXIT.settleMs });
+    expect(String(settle!.frames[0]!.transform)).toMatch(/scale\([\d.]+, [\d.]+\)/);
+  });
+
+  it('no pouso nascem 5 morcegos e a poeira de 2 grãos, e saem da página depois', () => {
+    const m = mount(ONE);
+    emit(m, AFTER_ONE, [TURN, removed]);
+    expect(bats(m.container)).toHaveLength(ROW_EXIT.bats);
+    const delays = [...bats(m.container)].map((bat) => (bat as HTMLElement).style.getPropertyValue('--morcego-atraso'));
+    expect(delays).toEqual([0, 1, 2, 3, 4].map((i) => `${lands + 32 * i}ms`));
+    const puff = layer(m.container).querySelector<HTMLElement>('[data-poeira]')!;
+    expect(puff.style.getPropertyValue('--poeira-atraso')).toBe(`${lands}ms`);
+    expect(puff.children).toHaveLength(2);
+    advance(lands + 32 * 4 + ROW_EXIT.batMs);
+    expect(bats(m.container)).toHaveLength(0);
+    expect(layer(m.container).querySelector('[data-poeira]')).toBeNull();
+  });
+
+  it('no pouso, o número do cemitério dá o pulo', () => {
+    const m = mount(ONE);
+    emit(m, AFTER_ONE, [TURN, removed]);
+    const count = m.container.querySelector('[data-cemiterio] [data-numero]');
+    expect(calls.find((call) => call.el === count)!.options).toMatchObject({ delay: lands });
+  });
+
+  it('o topo de antes fica na lápide até o primeiro pouso', () => {
+    const m = mount(ONE);
+    emit(m, AFTER_ONE, [TURN, removed]);
+    expect(layer(m.container).querySelectorAll('[data-cemiterio-antes]')).toHaveLength(1);
+    advance(lands);
+    expect(layer(m.container).querySelectorAll('[data-cemiterio-antes]')).toHaveLength(0);
+  });
+
+  it('com movimento reduzido: sem curva, sem morcegos, e a carta de verdade aparece quando a cópia esmaece', () => {
+    const m = mount(ONE, { prefs: { reduceMotion: true } });
+    emit(m, AFTER_ONE, [TURN, removed]);
+    expect(calls.some((call) => call.frames.length === 25)).toBe(false);
+    expect(bats(m.container)).toHaveLength(0);
+    advance(400 + 200);
+    expect(real(m.container).style.visibility).toBe('');
+  });
+
+  it('o pulo no meio do voo tira a cópia e os morcegos e devolve a carta', () => {
+    const m = mount(ONE);
+    emit(m, AFTER_ONE, [TURN, removed]);
+    advance(700);
+    act(() => stage(m.container).click());
+    expect(copyOf(m.container, 'x-p2-ATK-0')).toBeNull();
+    expect(bats(m.container)).toHaveLength(0);
+    expect(real(m.container).style.visibility).toBe('');
+  });
+
+  it('uma Guarda de 4 K quebrada e as duas saídas do golpe na mesma corrida: nunca mais de 60 partículas', () => {
+    const BOTH: ViewSpec = { ...BEFORE, self: { ...BEFORE.self, defenseRow: [4] }, opponent: { ...BEFORE.opponent, attackRow: [6] } };
+    const m = mount(BOTH);
+    emit(m, { ...BOTH, self: { ...BOTH.self, defenseRow: [] }, opponent: { ...BOTH.opponent, attackRow: [], guard: [] }, graveyard: [...KS, spent, guarded] }, [
+      TURN,
+      broken(KS),
+      removed,
+      { type: 'CardsRemovedFromRow', player: 'p1', row: 'DEF', cards: [guarded] },
+    ]);
+    advance(400 + TABLE_MOTION.crackShakeMs);
+    const alive = () => particles(m.container) + layer(m.container).querySelectorAll('[data-poeira] > span').length + bats(m.container).length;
+    expect(alive()).toBeLessThanOrEqual(60);
+  });
+
+  it('com decisão pendente, o voo encolhe com a batida', () => {
+    const MINE_ONE: ViewSpec = { ...ONE, phase: 'MAIN' };
+    const m = mount(MINE_ONE);
+    emit(m, { ...AFTER_ONE, phase: 'MAIN' }, [TURN, removed]);
+    expect(flightOf(copyOf(m.container, 'x-p2-ATK-0'))!.options.duration).toBeLessThan(ROW_EXIT.flightMs);
   });
 });

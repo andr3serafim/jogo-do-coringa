@@ -340,7 +340,8 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       markOf: (id) => released.marks.get(id) ?? 0,
       // O `resync` troca a mesa de uma vez: uma carta que está nos dois quadros (o salto do replay, a volta da reconexão) não desliza.
       // A carta que estoura e segue na mesa (o topo do cemitério) chega lá sem voar: quem estoura é a cópia dela, no lugar antigo (fatia 5).
-      instant: (id) => jump || fused.has(id) || collected.has(id) || released.instant.has(id) || (busy && (fallen.has(id) || run.leaving.get(id)?.shatter === true)),
+      // A que sai da fileira em curva (2026-12-11) também: quem faz a curva é a cópia.
+      instant: (id) => jump || fused.has(id) || collected.has(id) || released.instant.has(id) || (busy && (fallen.has(id) || run.leaving.get(id)?.shatter === true || run.leaving.get(id)?.curve !== undefined)),
       layoutKey: `${seq}:${busy ? 'tocando' : 'parado'}`,
       fx: state ? effectsOf(beat, state.view, hitLanded, drawnScene) : NO_EFFECTS,
       ribbon,
