@@ -166,6 +166,8 @@ describe('mesa: as quatro fileiras (spec §3.1)', () => {
     expect([...quad].every((el) => el.getAttribute('aria-label')?.startsWith('7 de'))).toBe(true);
     expect([...quad].every((el) => el.getAttribute('aria-label')?.includes(', quadra'))).toBe(true);
     expect(row.querySelector('[data-quadra]')).toHaveTextContent('+7');
+    // O selo é um botão que explica a regra (2026-12-11, Q3), com as cartas daquele valor que a fileira tem.
+    expect(within(row).getByRole('button', { name: /^Quadra de 7 · \+7 no Ataque: 4 cartas de valor 7/ })).toBe(row.querySelector('[data-quadra]'));
     // O total já inclui o bônus (o motor soma): 7×4 + 2 + 3 + 7 = 40, vezes o multiplicador.
     expect(row.querySelector('[data-total]')).toHaveTextContent(String(attackPower(view.self)));
   });
@@ -186,6 +188,12 @@ describe('mesa: as quatro fileiras (spec §3.1)', () => {
     expect(still.querySelectorAll('[data-quad="true"] [data-anel-quadra]')).toHaveLength(4);
     expect(still.querySelectorAll('[data-losango]')).toHaveLength(0);
     expect(still.querySelectorAll('[data-brilho-quadra]')).toHaveLength(0);
+  });
+
+  it('duas quadras na fileira: dois selos, cada um com a sua regra', () => {
+    mount({ ...DRAFT, self: { ...DRAFT.self, attackRow: [7, 3, 7, 3, 7, 3, 7, 3] } });
+    const seals = [...group('Sua fileira de ataque').querySelectorAll('[data-quadra]')].map((el) => el.getAttribute('aria-label')!.split(':')[0]);
+    expect(seals.sort()).toEqual(['Quadra de 3 · +3 no Ataque', 'Quadra de 7 · +7 no Ataque']);
   });
 
   it('sem quadra, nenhuma carta é destacada', () => {

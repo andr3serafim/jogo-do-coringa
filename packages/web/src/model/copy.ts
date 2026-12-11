@@ -317,6 +317,15 @@ export const EQUIP_READY_TEXT = 'Tudo no lugar: confira a montagem e confirme.';
 /** A quadra que o rascunho forma: o bônus é o valor, e cada quadra nova dá uma Ressurreição. */
 export const equipQuadText = (value: number): string => `forma quadra de ${value}: +${value} e 1 Ressurreição`;
 
+/** O nome do selo da quadra na fileira (2026-12-11, Q3): "Quadra de 3 · +3 no Ataque". */
+export const quadSealName = (value: number, row: 'ATK' | 'DEF'): string =>
+  `Quadra de ${value} · +${value} ${row === 'ATK' ? 'no Ataque' : 'na Defesa'}`;
+
+/** A regra no balão do selo da quadra, com as cartas daquele valor que a fileira tem agora (`count`, 4 ou mais). */
+export const quadSealText = (value: number, count: number): string =>
+  `${count} cartas de valor ${value} nesta fileira (4 ou mais iguais formam a quadra). O valor delas soma uma vez ao total. ` +
+  'Cada quadra nova dá 1 Ressurreição. Se ficarem menos de 4, a quadra e o bônus somem.';
+
 /** O que sai da fileira numa troca: " (sai 9♠)". */
 export const leavingText = (card: Card): string => ` (sai ${cardText(card)})`;
 

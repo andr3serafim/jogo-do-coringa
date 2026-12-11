@@ -371,6 +371,14 @@
     }
   }
 
+  /* O "+3" do selo da quadra (2026-12-11, Q3): ouro com contorno de tinta, para ler sobre o rosa, o verde e o vermelho. */
+  .selo-quadra-valor {
+    color: var(--color-ouro);
+    -webkit-text-stroke: 3px var(--color-tinta);
+    paint-order: stroke fill;
+    text-shadow: 0 1px 0 var(--color-tinta);
+  }
+
   /* A vaga vazia com o tracejado da cor da fileira: o encaixe já diz se é Ataque ou Defesa. */
   .vaga--atk {
     border-color: color-mix(in oklab, #ff9682 60%, transparent);

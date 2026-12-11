@@ -22,6 +22,8 @@ import { KeptLock } from './KeptLock.tsx';
 import { TableCard } from './TableCard.tsx';
 import { useLandingHold, withoutCards } from './landing-hold.ts';
 import { useLead, useReportTotal } from './lead-store.ts';
+import { QuadSeal } from './QuadSeal.tsx';
+import { useQuadNews } from './quad-news.ts';
 
 export interface RowProps {
   /** Nome acessível do grupo: "Sua fileira de ataque". */
@@ -128,7 +130,9 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
   const hold = useLandingHold([...cards, ...buffs].map((card) => card.id));
   const counted = hold.pending.size === 0 ? side : withoutCards(side, hold.pending);
   const total = kind === 'ATK' ? attackPower(counted) : defensePower(counted);
-  const quads = quadValues(kind === 'ATK' ? counted.attackRow : counted.defenseRow);
+  const rowCards = kind === 'ATK' ? counted.attackRow : counted.defenseRow;
+  const quads = quadValues(rowCards);
+  const news = useQuadNews(quads);
   const vacancies = Math.max(0, limit - cards.length);
   // O total mostrado espera a batida do dano e conta até o valor do motor.
   const shownTotal = useCountedNumber(total);
@@ -215,11 +219,18 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
           </span>
         </span>
         {quads.length > 0 ? (
-          <span
-            data-quadra
-            className="mt-0.5 border-[1.5px] border-tinta bg-ouro px-1 font-texto text-[10px] font-bold uppercase leading-tight tabular-nums text-tinta"
-          >
-            quadra {quads.map((value) => `+${value}`).join(' ')}
+          <span className="flex flex-wrap gap-x-2">
+            {quads.map((value) => (
+              <QuadSeal
+                key={value}
+                id={`${key}:quadra:${value}`}
+                value={value}
+                count={rowCards.filter((card) => card.value === value).length}
+                row={kind}
+                fresh={news.fresh.has(value)}
+                onSeen={news.seen}
+              />
+            ))}
           </span>
         ) : null}
       </div>
