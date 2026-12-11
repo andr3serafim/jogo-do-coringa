@@ -2010,7 +2010,7 @@ span:has(> [data-total]) > span > svg {
   /* "ATAQUE", "DEFESA": o tipo de madeira dos títulos. */
   .captura-fileira {
     font-family: var(--font-madeira);
-    font-size: 11px;
+    font-size: 9px;
     letter-spacing: 0.03em;
     line-height: 1;
     white-space: nowrap;
@@ -2027,7 +2027,7 @@ span:has(> [data-total]) > span > svg {
     }
 
     .captura-fileira {
-      font-size: 12.5px;
+      font-size: 10.5px;
     }
   }
 

@@ -41,7 +41,7 @@ describe('PlayArt', () => {
 
   it('a marca do canto (decisoes.md 2026-12-02 (2); o contorno, 2026-12-11): o mesmo "+" vermelho contornado de papel no J, na Q e no K, sem o "^^" verde', () => {
     for (const [key, count] of [['PLAY_J', null], ['PLAY_Q', null], ['PLAY_K:1', null], ['PLAY_K:2', 2]] as const) {
-      expect(art(key, count).querySelector('[data-mais][fill="var(--color-vermelho)"][stroke="var(--color-papel)"]')).not.toBeNull();
+      expect(art(key, count).querySelector('[data-mais][fill="var(--color-vermelho)"][stroke*="var(--color-papel)"]')).not.toBeNull();
       expect(art(key, count).querySelector('[stroke="var(--color-cura)"]')).toBeNull();
     }
   });

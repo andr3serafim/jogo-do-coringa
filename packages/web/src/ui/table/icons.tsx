@@ -449,13 +449,17 @@ const KING_COUNT_COLOR: Record<number, [string, string]> = {
  * O "+" dos botões J, Q e K (pedido do autor 2026-12-11): uma cruz cheia de vermelho com o contorno de papel em volta, para saltar da tinta
  * do botão. Maior que o "+" fino das zonas (`Plus`).
  */
+/** O papel do contorno do "+", um tom abaixo do papel (o papel puro brilhava demais na tinta), e o vinho do relevo das letras J, Q e K. */
+const PLUS_EDGE = 'color-mix(in oklab, var(--color-papel) 72%, var(--color-tinta))';
+const LETTER_SHADOW = 'color-mix(in oklab, var(--color-vermelho) 45%, black)';
+
 function OutlinedPlus() {
   return (
     <path
       data-mais=""
       d="M18 2.2h2.6v2.7h2.7v2.6h-2.7v2.7H18V7.5h-2.7V4.9H18Z"
       fill="var(--color-vermelho)"
-      stroke="var(--color-papel)"
+      stroke={PLUS_EDGE}
       strokeWidth="0.55"
       strokeLinejoin="round"
     />
@@ -464,7 +468,7 @@ function OutlinedPlus() {
 
 /**
  * J, Q e K levam o mesmo "+" vermelho (decisoes.md 2026-12-02 (2)), contornado de papel (2026-12-11): a letra anda sempre para a esquerda e a
- * bolinha do número do K fica colada à perna dela.
+ * bolinha do número do K fica colada à perna dela. A letra tem o relevo de uma cópia escura atrás, deslocada para baixo e à direita.
  */
 export function CardLetterIcon({
   className,
@@ -475,6 +479,7 @@ export function CardLetterIcon({
   return (
     <Art name={`letra-${letter}`} className={className}>
       {/* Com o "+" no canto, a letra anda para a esquerda. */}
+      <Letter ch={letter} x={10.6} y={18.2} size={14} fill={LETTER_SHADOW} weight={0} />
       <Letter ch={letter} x={9.6} y={17.2} size={14} fill="var(--color-papel)" weight={0} />
       <OutlinedPlus />
       {count !== null ? (
