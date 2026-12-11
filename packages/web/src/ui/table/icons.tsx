@@ -456,7 +456,7 @@ function OutlinedPlus() {
       d="M18 2.2h2.6v2.7h2.7v2.6h-2.7v2.7H18V7.5h-2.7V4.9H18Z"
       fill="var(--color-vermelho)"
       stroke="var(--color-papel)"
-      strokeWidth="1.1"
+      strokeWidth="0.55"
       strokeLinejoin="round"
     />
   );
@@ -464,7 +464,7 @@ function OutlinedPlus() {
 
 /**
  * J, Q e K levam o mesmo "+" vermelho (decisoes.md 2026-12-02 (2)), contornado de papel (2026-12-11): a letra anda sempre para a esquerda e a
- * bolinha do número do K fica colada à perna dela. A letra tem o relevo do logo (a cópia vermelha deslocada para baixo e à direita, atrás).
+ * bolinha do número do K fica colada à perna dela.
  */
 export function CardLetterIcon({
   className,
@@ -475,7 +475,6 @@ export function CardLetterIcon({
   return (
     <Art name={`letra-${letter}`} className={className}>
       {/* Com o "+" no canto, a letra anda para a esquerda. */}
-      <Letter ch={letter} x={10.6} y={18.2} size={14} fill="var(--color-vermelho)" weight={0} />
       <Letter ch={letter} x={9.6} y={17.2} size={14} fill="var(--color-papel)" weight={0} />
       <OutlinedPlus />
       {count !== null ? (
