@@ -111,6 +111,35 @@ cena inteira, as camadas e o pedido em inglês.
 | `coringa-anubis` | Selvagem | o Coringa | Ídolo de Anúbis: busto de basalto e ouro, cabeça de chacal de perfil, olho de ouro aceso; vasos canópicos aos lados |
 | `retrato-anubis` | (placar) | o retrato | Recorte quadrado (256 × 256) da cabeça do Ídolo, gravado pelo `render.ts` |
 
+### Humano (`humano/`), "Lendas dos homens"
+
+Figuras humanas de fantasia medieval sombria, do soldado ao rei que venceu a morte. Nada de céu, auréola ou asa: o que é do Celestial
+fica lá. Cada carta tem o detalhe de material (couro, malha, pele, tecido) e as partículas da Borboleta (2 do Celestial), a referência
+de acabamento.
+
+| Arquivo | Carta | Faixa | Metal | A cena |
+|---|---|---|---|---|
+| `02-guerreiro` | 2 | 1 | `#ead8c2` | Guerreiro de couro e capa com a espada cravada à frente, aceso por baixo por uma fogueira no campo de batalha |
+| `03-arqueiro` | 3 | 1 | `#dcdcc4` | Arqueiro de capuz verde mirando de frente com o arco longo puxado, na mata ao amanhecer |
+| `04-assassino` | 4 | 2 | `#d4dde8` | Assassino encapuzado de olhos vermelhos, curvado para o bote, uma lâmina curva ensanguentada em cada mão, contra a lua de sangue |
+| `05-cavaleiro-negro` | 5 | 2 | `#e2dad2` | Cavaleiro de armadura negra e carmim, fenda do elmo acesa, montante atravessado, sob a tempestade |
+| `06-rei-barbaro` | 6 | 3 | `#ffdfb0` | Rei bárbaro visto de baixo no trono de pedra, coroa de chifres, mãos no pomo do machado duplo |
+| `07-alta-sacerdotisa` | 7 | 3 | `#fff0c8` | Sacerdotisa de linho marfim e mitra de ouro erguendo o cálice aceso diante da rosácea de vitral |
+| `08-arquimago` | 8 | 4 | `#e6dcff` | Arquimago de barba branca e túnica violeta, cajado de cristal, selo arcano na mão, grimório flutuando |
+| `09-paladino` | 9 | 4 | `#ffe6a0` | Paladino de armadura clara e tabardo azul com a cruz pátea, saudando com a espada, ao amanhecer |
+| `10-imortal` | 10 | 5 | `#ffd98c` | O Imortal: armadura negra rachada de ouro, máscara mortuária, de pé sobre crânios e coroas caídas |
+
+### Raça Corte Real (`real/`), "Relíquias da corte", metal `#f6d47e` nas cinco
+
+| Arquivo | Carta | Papel | O artefato |
+|---|---|---|---|
+| `k-coroa` | K | Guarda | Coroa aberta de ouro maciço, pontas de esfera, medalhões cravejados de brilhantes, numa almofada sob o feixe |
+| `j-espada` | J | Bônus de ataque | Espada do Paladino de guarda em asas de ouro e pomo de safira, cravada num bloco de mármore rachado e aceso |
+| `q-escudo` | Q | Bônus de defesa | Escudo do Paladino de esmalte branco e ouro, faixa carmim com flores-de-lis, cruz pátea e rubi |
+| `a-laminas` | A | Armadilha ou Roubo | Lâminas do Assassino: duas adagas curvas cruzadas sob o feixe vermelho, sangue pingando, a vela e o veneno |
+| `coringa-bufao-real` | Selvagem | o Coringa | Bufão Real: o Coringa do jogo, só a cabeça (sem corpo, sem cortina), com chapéu de veludo bordado a ouro e diadema |
+| `retrato-bufao-real` | (placar) | o retrato | Recorte quadrado (256 × 256) da cabeça do Bufão Real, gravado pelo `render.ts` |
+
 ## 5. O caminho com uma ferramenta de IA de desenho
 
 Serve para qualquer ferramenta que aceite uma imagem de referência (imagem para imagem, referência de composição ou de estilo).

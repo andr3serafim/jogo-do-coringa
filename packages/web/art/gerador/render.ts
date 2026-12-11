@@ -23,7 +23,7 @@ const WEB = join(import.meta.dirname, '..', '..');
 const ART = join(WEB, 'art');
 const OUT = join(ART, '_render');
 const LOOKS = join(WEB, 'src', 'looks');
-const DECKS = ['bestiario', 'celestial', 'egipcio'] as const;
+const DECKS = ['bestiario', 'celestial', 'egipcio', 'humano', 'real'] as const;
 
 const args = process.argv.slice(2);
 const sheetOnly = args.includes('--folha');
@@ -56,6 +56,7 @@ function keyOf(file: string): ArtKey {
 /** O recorte quadrado do retrato, em unidades da carta (viewBox 300 × 420): a cabeça do Anúbis, sem a moldura nem o escaravelho. */
 const PORTRAIT: Record<string, { out: string; x: number; y: number; size: number }> = {
   'egipcio/coringa-anubis': { out: 'retrato-anubis.webp', x: 62, y: 44, size: 160 },
+  'real/coringa-bufao-real': { out: 'retrato-bufao-real.webp', x: 48, y: 52, size: 204 },
 };
 
 const tierOf = (key: ArtKey): Tier => (/^\d+$/.test(key) ? (Math.min(5, Math.floor(Number(key) / 2)) as Tier) : 3);

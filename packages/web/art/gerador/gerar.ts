@@ -33,8 +33,22 @@ import { khopesh } from './egipcio/j-khopesh.ts';
 import { escudo } from './egipcio/q-escudo.ts';
 import { adaga } from './egipcio/a-adaga.ts';
 import { anubis } from './egipcio/coringa-anubis.ts';
+import { guerreiro } from './humano/02-guerreiro.ts';
+import { reiBarbaro } from './humano/06-rei-barbaro.ts';
+import { imortal } from './humano/10-imortal.ts';
+import { bufaoReal } from './real/coringa-bufao-real.ts';
+import { paladino } from './humano/09-paladino.ts';
+import { arquimago } from './humano/08-arquimago.ts';
+import { sacerdotisa } from './humano/07-alta-sacerdotisa.ts';
+import { cavaleiroNegro } from './humano/05-cavaleiro-negro.ts';
+import { assassino } from './humano/04-assassino.ts';
+import { arqueiro } from './humano/03-arqueiro.ts';
+import { laminas } from './real/a-laminas.ts';
+import { escudoPaladino } from './real/q-escudo.ts';
+import { espada } from './real/j-espada.ts';
+import { coroa } from './real/k-coroa.ts';
 
-export const CARDS: readonly CardSpec[] = [morcego, aranha, lobo, urso, grifo, fenix, hidra, kraken, dragao, borboleta, beijaFlor, cervo, unicornio, pegaso, leaoAlado, aguia, baleia, arcanjo, mascara, khopesh, escudo, adaga, anubis];
+export const CARDS: readonly CardSpec[] = [morcego, aranha, lobo, urso, grifo, fenix, hidra, kraken, dragao, borboleta, beijaFlor, cervo, unicornio, pegaso, leaoAlado, aguia, baleia, arcanjo, mascara, khopesh, escudo, adaga, anubis, guerreiro, reiBarbaro, imortal, bufaoReal, coroa, espada, escudoPaladino, laminas, arqueiro, assassino, cavaleiroNegro, sacerdotisa, arquimago, paladino];
 
 const ART = join(import.meta.dirname, '..');
 

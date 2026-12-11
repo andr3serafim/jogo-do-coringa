@@ -4,13 +4,14 @@ As **origens** das ilustrações dos decks e das raças do Coringa (`docs/superp
 fora do bundle: o jogo carrega os `.webp` de `packages/web/src/looks/`.
 
 - **Desenho original do projeto**, feito em SVG por código, sem decalque nem imagem de terceiros. A direção de 2026-12-09
-  (`docs/superpowers/specs/2026-12-09-arte-cartas-direcao.md`) refez as 23 cartas como peças de coleção. Uma versão pintada pode
-  substituir os `.webp` com os mesmos nomes.
+  (`docs/superpowers/specs/2026-12-09-arte-cartas-direcao.md`) refez as 23 cartas como peças de coleção; o deck Humano e a raça
+  Corte Real (2026-12-11) seguem a mesma direção. Uma versão pintada pode substituir os `.webp` com os mesmos nomes.
 - Cada SVG tem 300 × 420 de `viewBox` e as camadas fixas da direção §2: `fundo`, `criatura` ou `artefato`, `primeiro-plano`, `efeitos`,
   `moldura` e `guia-valor` (escondida, com o número e o naipe só como guia). Os ids de `defs` levam o prefixo da carta (`b05-`, `c09-`,
   `ea-`…). As três zonas do valor e dos naipes vêm escuras; o Coringa não tem marcas nos cantos.
 - Ao lado de cada SVG, um `.md` com a cena, as camadas e o pedido em inglês para uma versão pintada.
-- `bestiario/` e `celestial/`: uma numérica por valor (`02` a `10`). `egipcio/`: as especiais (`k`, `j`, `q`, `a`) e o Coringa.
+- `bestiario/`, `celestial/` e `humano/`: uma numérica por valor (`02` a `10`). `egipcio/` e `real/`: as especiais (`k`, `j`, `q`, `a`)
+  e o Coringa.
 
 ## O gerador
 
@@ -24,10 +25,12 @@ node art/gerador/render.ts --folha egipcio      # só a folha de contato
 
 - `gerar.ts` lista as cartas; cada carta é um arquivo (`bestiario/05-urso.ts`…). `lib.ts` tem a moldura, as camadas e as formas comuns;
   `celestial/ceu.ts` só a máscara das zonas calmas (cada carta do Celestial pinta o próprio céu) e `egipcio/tumba.ts`, o cenário comum
-  do Egípcio.
+  do Egípcio. `humano/comum.ts` tem as texturas, as partículas e a sombra das zonas calmas do Humano e da Corte Real; `real/salao.ts`, o
+  salão comum das relíquias da Corte Real.
 - `render.ts` desenha o SVG no Chromium do Playwright (dependência da web): grava o WebP do jogo (416 × 582, qualidade 0,82) em
   `src/looks/<deck>/`, o PNG 3× (1248 × 1746) e a folha de contato em `art/_render/` (fora do git). Ao exportar
-  `egipcio/coringa-anubis`, grava também o retrato do placar (`src/looks/egipcio/retrato-anubis.webp`, 256 × 256, a cabeça do Ídolo).
+  `egipcio/coringa-anubis`, grava também o retrato do placar (`src/looks/egipcio/retrato-anubis.webp`, 256 × 256, a cabeça do Ídolo); o mesmo com
+  `real/coringa-bufao-real` (`src/looks/real/retrato-bufao-real.webp`, a cabeça do Bufão Real).
 - A folha de contato monta cada carta como o `ArtFace` (Cinzel 900, cor de metal, aura da faixa) na mão, no campo, na mini e a 44 px.
   É ali que se confere a leitura do número e do naipe.
 
