@@ -1,6 +1,6 @@
 import { actingPlayers, applyAction, createGame, legalActions, viewFor } from '@coringa/engine';
 import type { GameState } from '@coringa/engine';
-import { MAUSOLEUM_FUSION_MS, MOMENT_TAIL_MS, SCENE_MS, SPECIAL_MOMENT_MS } from '@coringa/protocol';
+import { MAUSOLEUM_FUSION_MS, MOMENT_TAIL_MS, ROW_EXIT_MS, SCENE_MS, SPECIAL_MOMENT_MS } from '@coringa/protocol';
 import type { PlayerAction, StateMessage } from '@coringa/protocol';
 import { describe, expect, it } from 'vitest';
 import { handId, setup, values, type PlayerSetup, type Setup } from '@coringa/engine/testing';
@@ -754,13 +754,15 @@ describe('folga de cena (sub-projeto 6 §9)', () => {
     h.advance(TIMERS.reactionMinMs);
     await act(h, p2, 'p', { type: 'PASS' });
     expect(phaseOf(h)).toEqual({ kind: 'ATTACK_MAIN', player: 'p2' });
+    // O golpe também tira as cartas gastas da fileira: a saída ao cemitério (2026-12-11) soma a sua folga à da cena.
+    const allowance = attack + ROW_EXIT_MS;
     for (const sock of [p1, p2]) {
       const st = lastState(h, sock);
-      expect(st.deadline!.at - st.serverNow).toBe(TIMERS.turnMs + attack);
-      expect(st.deadline!.runsFrom).toBe(st.serverNow + attack);
+      expect(st.deadline!.at - st.serverNow).toBe(TIMERS.turnMs + allowance);
+      expect(st.deadline!.runsFrom).toBe(st.serverNow + allowance);
     }
     // Passada a folga, quem volta à sala recebe o prazo sem `runsFrom` (o relógio já corre).
-    h.advance(attack);
+    h.advance(allowance);
     expect(stateFor(h.core.record!, 'p2', [], h.now).deadline).not.toHaveProperty('runsFrom');
     // O estouro vem no prazo com a folga, mais a margem de rede.
     h.advance(TIMERS.turnMs + TIMERS.graceMs - 1);

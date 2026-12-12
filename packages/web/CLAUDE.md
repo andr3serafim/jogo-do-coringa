@@ -30,7 +30,7 @@
 - Texto à vista na mesa só para erro (jogada recusada) ou algo automático (passe); o resto é arte + `sr-only`.
 - O `Stage` engole o clique que termina uma batida; `data-sem-pulo` é a exceção, nunca na barra de jogadas nem na mão.
 - Arrastar é só um caminho a mais: toque e teclado continuam iguais, e o gesto (`useCardDrag`) não sabe regra. Nos testes, durante o arrasto `[data-card-id]` acha duas cartas (o fantasma é um clone).
-- Mudou a duração da cura: mude no protocolo (`HEAL_MS`, `healsMs` em `stepAllowanceMs`, que servidor e treino leem), nunca só na web. Instantes em `model/heal-motion.ts`; os da intro em `model/intro.ts`, nunca no CSS.
+- Mudou a duração da cura: mude no protocolo (`HEAL_MS`, `healsMs` em `stepAllowanceMs`, que servidor e treino leem), nunca só na web. O mesmo vale para a saída de fileira ao cemitério (`ROW_EXIT_MS`, `rowExitsMs`; `ROW_EXIT.beatMs` o lê). Instantes em `model/heal-motion.ts`; os da intro em `model/intro.ts`, nunca no CSS.
 - Animação só com `translate`/`scale`/`opacity` na cura; sem `filter` nem sombra com desfoque.
 
 ## Invioláveis

@@ -345,10 +345,10 @@ describe('a carta que sai da fileira voa em curva ao cemitério (2026-12-11, "Sa
     expect(alive()).toBeLessThanOrEqual(60);
   });
 
-  it('com decisão pendente, o voo encolhe com a batida', () => {
+  it('com decisão pendente, o voo é inteiro: a saída fica fora do teto (o servidor e o bot esperam o pouso)', () => {
     const MINE_ONE: ViewSpec = { ...ONE, phase: 'MAIN' };
     const m = mount(MINE_ONE);
     emit(m, { ...AFTER_ONE, phase: 'MAIN' }, [TURN, removed]);
-    expect(flightOf(copyOf(m.container, 'x-p2-ATK-0'))!.options.duration).toBeLessThan(ROW_EXIT.flightMs);
+    expect(flightOf(copyOf(m.container, 'x-p2-ATK-0'))!.options.duration).toBe(ROW_EXIT.flightMs);
   });
 });

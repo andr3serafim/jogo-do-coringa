@@ -103,7 +103,12 @@ o desfoque de 1 px e 25% mais rápido.
   morcegos de 10 × 6 px, de tinta com contorno de papel a 55%, batendo as asas (`scaleY` 1 → 0,3 a cada 88 ms), escapam da pilha em leque
   para cima e somem em ~656 ms. O contador do cemitério dá o pulo de ouro.
 - **As que ficam:** a fileira fecha o buraco andando (o `layout` que já existe), sob o véu.
-- **Movimento reduzido:** só o véu (sem desfoque) e a carta esmaecendo no lugar, como hoje; sem voo, morcegos nem poeira.
+- **Movimento reduzido:** a carta esmaecendo no lugar, como hoje; sem véu, voo, morcegos nem poeira. (Na execução, o véu saiu do movimento
+  reduzido: escurecer a mesa é troca claro ↔ escuro, que o inviolável de fotossensibilidade do `packages/web/CLAUDE.md` proíbe ali. Com
+  movimento, o véu passa pela mesma trava de flash da cortina e da faixa.)
+- **O tempo (decisão do autor na revisão final):** a batida da saída (`ROW_EXIT_MS`, 1,33 s, no protocolo) fica fora do teto de decisão, como
+  a cura, e dá folga ao relógio em `stepAllowanceMs`: o servidor e o bot do treino esperam o pouso. Sem isso, contra o bot, o voo era
+  espremido no teto de 1 s (0,2–0,3 s) ou cortado pela jogada dele, 600 ms depois do golpe.
 - **Desempenho (decisão do construtor, medindo):** o desfoque do véu entra só se não custar caro num celular modesto (CPU 4× no
   DevTools, como a fatia 5 mediu). Se custar, fica só o escuro.
 - O resto das saídas (o K da Guarda que estoura, a Armadilha, o Roubo, as cenas) não muda.

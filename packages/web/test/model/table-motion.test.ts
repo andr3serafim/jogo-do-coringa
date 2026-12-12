@@ -131,7 +131,7 @@ describe('os cacos por carta', () => {
 });
 
 describe('o teto de decisão não muda (§8)', () => {
-  it('uma jogada seguida do golpe cabe em 1 s, com a saída de fileira encolhida junto (2026-12-11)', () => {
+  it('uma jogada seguida do golpe: a saída de fileira fica inteira (fora do teto) e o resto cabe em 1 s (2026-12-11)', () => {
     const events: GameEvent[] = [
       buff('p1'),
       { type: 'AttackDeclared', player: 'p1' },
@@ -140,8 +140,8 @@ describe('o teto de decisão não muda (§8)', () => {
       { type: 'TurnStarted', player: 'p2' },
     ];
     const beats = buildTimeline(events, { ...LIVE, decisionPending: true });
-    expect(beats.map((beat) => beat.durationMs)).toEqual([102, 102, 204, 453, 136]);
-    expect(timelineMs(beats)).toBeLessThanOrEqual(DECISION_CAP_MS);
+    expect(beats[3]!.durationMs).toBe(ROW_EXIT.beatMs);
+    expect(timelineMs(beats) - ROW_EXIT.beatMs).toBeLessThanOrEqual(DECISION_CAP_MS);
   });
 });
 
@@ -220,10 +220,9 @@ describe('a carta que sai da fileira voa em curva (2026-12-11, saída ao cemité
     expect(leaving.get('k1')).toEqual({ startMs: BEAT_MS.banner, shatter: true });
   });
 
-  it('com teto, pace é a razão entre a duração real e 1330', () => {
+  it('com decisão pendente, a saída fica fora do teto: o voo é inteiro (pace 1)', () => {
     const beats = buildTimeline([DAMAGE, front('p1', 'ATK', 'n1'), front('p2', 'DEF', 'n2')], { ...LIVE, decisionPending: true });
-    const real = beats[1]!.durationMs + beats[2]!.durationMs;
-    expect(leavingOf(beats).get('n1')!.curve!.pace).toBeCloseTo(real / ROW_EXIT.beatMs, 5);
+    expect(leavingOf(beats).get('n1')!.curve!.pace).toBe(1);
   });
 
   it('as vizinhas da carta gasta esperam ela descolar para fechar o buraco', () => {

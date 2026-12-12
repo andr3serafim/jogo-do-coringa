@@ -11,7 +11,7 @@ import {
   type PlayerView,
   type Replay,
 } from '@coringa/engine';
-import { MOMENT_TAIL_MS, SPECIAL_MOMENT_MS, healsMs, momentsMs, sceneAllowanceMs, type ConnectionEvent, type PlayerAction, type ReplayMessage, type RoomMessage, type StateMessage } from '@coringa/protocol';
+import { MOMENT_TAIL_MS, SPECIAL_MOMENT_MS, healsMs, momentsMs, rowExitsMs, sceneAllowanceMs, type ConnectionEvent, type PlayerAction, type ReplayMessage, type RoomMessage, type StateMessage } from '@coringa/protocol';
 import { BOTS, runHard } from '@coringa/sim/bots';
 import { createRng } from '@coringa/sim/rng';
 import { describe, expect, it, vi } from 'vitest';
@@ -326,6 +326,33 @@ describe('LocalRoom', () => {
     const afterScenes = scheduled.filter((entry) => entry.allowance > 0);
     expect(afterScenes.length).toBeGreaterThanOrEqual(2);
     for (const { delay, allowance } of afterScenes) expect(delay).toBeGreaterThanOrEqual(allowance + 600);
+  });
+
+  it('o bot espera a carta que sai da fileira pousar no cemitério (2026-12-11): a jogada dele não corta o voo', async () => {
+    const scheduled: Array<{ delay: number; exits: number; reaction: boolean }> = [];
+    let published: ConnectionEvent[] = [];
+    let base: FakeTimers['setTimer'] = () => undefined;
+    const { room, timers, events } = setup('cena-4', {
+      setTimer: (fn, ms) => {
+        const last = states(published).at(-1);
+        scheduled.push({ delay: ms, exits: last ? rowExitsMs(last.events) : 0, reaction: last?.view.phase.kind === 'REACTION' });
+        return base(fn, ms);
+      },
+    });
+    published = events;
+    base = timers.setTimer;
+    room.connect();
+    const rng = createRng('cena-4/me');
+    for (let i = 0; i < 6000 && room.room?.status !== 'FINISHED'; i++) {
+      const view = room.state!.view;
+      if (myTurn(view) && (view.phase.kind !== 'EQUIP' || view.self.pending.length > 0)) {
+        await room.act(BOTS.greedy(view, legalActions(view), rng) as PlayerAction);
+      } else if (!timers.runNext()) break;
+    }
+    const afterExits = scheduled.filter((entry) => entry.exits > 0);
+    expect(afterExits.length).toBeGreaterThanOrEqual(2);
+    // Na janela de reação o Bot não pensa (0 ms), mas espera o pouso; fora dela, o pouso e os 600 ms.
+    for (const { delay, exits, reaction } of afterExits) expect(delay).toBeGreaterThanOrEqual(exits + (reaction ? 0 : 600));
   });
 
   it('o bot espera o momento das especiais dele (bloco A do playtest, ponto 1): o inteiro na primeira do turno, o curto depois', async () => {

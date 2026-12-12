@@ -6,6 +6,7 @@ import {
   HEAL_MS,
   MOMENT_PLAYS,
   MOMENT_TAIL_PLAYS,
+  ROW_EXIT_MS,
   SUPER_STEAL_MS,
   SCENE_ALLOWANCE_CAP_MS,
   SCENE_MS,
@@ -13,6 +14,7 @@ import {
   healsMs,
   isMomentFor,
   momentsMs,
+  rowExitsMs,
   sceneAllowanceMs,
   stepAllowanceMs,
 } from '../src/index.ts';
@@ -151,6 +153,28 @@ describe('a folga da cura (decisoes.md 2026-11-23 (9) e (10))', () => {
     expect(stepAllowanceMs([{ type: 'Resurrected' } as GameEvent, healed(5)], null)).toBe(SCENE_MS.Resurrected! + HEAL_MS);
     expect(stepAllowanceMs([buff('p2'), healed(5)], 'p1')).toBe(SPECIAL_MOMENT_MS.first + HEAL_MS);
     expect(stepAllowanceMs([{ type: 'Exodia' } as GameEvent, healed(5), healed(5)], null)).toBe(SCENE_ALLOWANCE_CAP_MS);
+  });
+});
+
+const exit = (player: 'p1' | 'p2', row: 'ATK' | 'DEF'): GameEvent => ({
+  type: 'CardsRemovedFromRow',
+  player,
+  row,
+  cards: [{ id: `${player}-${row}`, kind: 'NUM', value: 5, suit: 'copas' }],
+});
+
+describe('a folga da saída de fileira (2026-12-11, a carta voa ao cemitério)', () => {
+  it('a saída dura ROW_EXIT_MS, uma vez por corrida de saídas seguidas', () => {
+    expect(ROW_EXIT_MS).toBe(1_330);
+    expect(rowExitsMs([exit('p2', 'ATK'), exit('p1', 'DEF')])).toBe(ROW_EXIT_MS);
+    expect(rowExitsMs([exit('p2', 'ATK'), healed(5), exit('p1', 'DEF')])).toBe(2 * ROW_EXIT_MS);
+    expect(rowExitsMs([buff('p2')])).toBe(0);
+  });
+
+  it('a folga da saída soma às curas e às cenas, até o teto', () => {
+    expect(stepAllowanceMs([exit('p2', 'ATK'), exit('p1', 'DEF')], null)).toBe(ROW_EXIT_MS);
+    expect(stepAllowanceMs([exit('p2', 'ATK'), healed(5)], null)).toBe(ROW_EXIT_MS + HEAL_MS);
+    expect(stepAllowanceMs([{ type: 'Exodia' } as GameEvent, exit('p2', 'ATK'), healed(5), healed(5)], null)).toBe(SCENE_ALLOWANCE_CAP_MS);
   });
 });
 

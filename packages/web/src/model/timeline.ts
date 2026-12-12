@@ -431,14 +431,15 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
   }
 
   // A saída de fileira ao cemitério (2026-12-11, "Saída 1 + 3"), só ao vivo e com movimento: as saídas seguidas (as duas do golpe)
-  // dividem uma batida de `ROW_EXIT.beatMs`, a seguinte partindo `staggerMs` depois. Elas encolhem com o teto como as outras: o servidor não
-  // dá folga de relógio a elas.
+  // dividem uma batida de `ROW_EXIT.beatMs`, a seguinte partindo `staggerMs` depois. Ficam fora do teto, como a cura (pedido do autor: contra o
+  // bot o voo era espremido no teto ou cortado pela jogada dele): o protocolo dá a folga (`ROW_EXIT_MS` em `stepAllowanceMs`), e o bot espera.
   if (!catchUp && !options.reducedMotion) {
     let run: typeof items = [];
     const flush = () => {
       const tail = Math.max(ROW_EXIT.beatMs - ROW_EXIT.staggerMs * (run.length - 1), ROW_EXIT.liftAtMs + ROW_EXIT.flightMs + ROW_EXIT.settleMs);
       run.forEach((item, i) => {
         item.baseMs = i < run.length - 1 ? ROW_EXIT.staggerMs : tail;
+        item.uncapped = true;
       });
       run = [];
     };

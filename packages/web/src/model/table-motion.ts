@@ -2,6 +2,7 @@
 // (e se estoura em cacos) e quais vizinhas esperam a batida da saída para deslizar. Puro: sem React nem DOM, como `effects.ts`. Nada daqui
 // muda a linha do tempo: os efeitos correm por cima das batidas, presos ao início de cada uma.
 import type { GameEvent, PlayerId, PlayerView, PublicPlayer, SpecialCard } from '@coringa/engine';
+import { ROW_EXIT_MS } from '@coringa/protocol';
 import { GRAVE_ACE_RETURN_MS } from './mausoleum-motion.ts';
 import type { Beat } from './timeline.ts';
 
@@ -34,7 +35,7 @@ export const TABLE_MOTION = {
  * da corrida. Nada disso muda `TABLE_MOTION.exitMs`, que as outras saídas e o momento usam.
  */
 export const ROW_EXIT = {
-  beatMs: 1_330,
+  beatMs: ROW_EXIT_MS,
   staggerMs: 96,
   veilInMs: 207,
   liftAtMs: 127,
