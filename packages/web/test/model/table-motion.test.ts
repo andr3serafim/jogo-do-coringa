@@ -1,7 +1,7 @@
 import type { GameEvent, NumCard, SpecialCard } from '@coringa/engine';
-import { MOMENT_TAIL_MS } from '@coringa/protocol';
+import { MOMENT_TAIL_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS } from '@coringa/protocol';
 import { describe, expect, it } from 'vitest';
-import { dustPerCard, exitVeilsOf, landingsOf, leavingOf, recoilsOf, ROW_EXIT, shardsPerCard, shiftDelaysOf, TABLE_MOTION } from '../../src/model/table-motion.ts';
+import { arrivalEndMs, arrivalsOf, arrivalTouchMs, dustPerCard, landingsOf, leavingOf, recoilsOf, ROW_EXIT, shardsPerCard, shiftDelaysOf, TABLE_MOTION } from '../../src/model/table-motion.ts';
 import { delaysOf } from '../../src/model/effects.ts';
 import { BEAT_MS, buildTimeline, DECISION_CAP_MS, timelineMs, type Beat } from '../../src/model/timeline.ts';
 import { scenarioAt } from '../fixtures.ts';
@@ -196,20 +196,19 @@ describe('a carta que sai da fileira voa em curva (2026-12-11, saída ao cemité
   const front = (player: 'p1' | 'p2', row: 'ATK' | 'DEF', id: string): GameEvent => ({ type: 'CardsRemovedFromRow', player, row, cards: [num(id)] });
   const DAMAGE: GameEvent = { type: 'DamageDealt', attacker: 'p1', defender: 'p2', attack: 9, defense: 4, damage: 5 };
 
-  it('a carta da frente gasta voa em curva com véu do início da 1ª saída ao fim da 2ª', () => {
+  it('a carta da frente gasta voa em curva, sem véu, no passo da corrida inteira (as duas saídas)', () => {
     const beats = beatsOf(TURN, front('p1', 'ATK', 'n1'), front('p2', 'DEF', 'n2'), TURN);
     const leaving = leavingOf(beats);
-    const veil = { fromMs: beats[1]!.startMs, toMs: beats[2]!.startMs + beats[2]!.durationMs };
-    expect(leaving.get('n1')).toEqual({ startMs: beats[1]!.startMs, shatter: false, curve: { pace: 1, veil } });
-    expect(leaving.get('n2')).toEqual({ startMs: beats[2]!.startMs, shatter: false, curve: { pace: 1, veil } });
+    expect(leaving.get('n1')).toEqual({ startMs: beats[1]!.startMs, shatter: false, curve: { pace: 1 } });
+    expect(leaving.get('n2')).toEqual({ startMs: beats[2]!.startMs, shatter: false, curve: { pace: 1 } });
   });
 
-  it('a trocada no Equipar voa em curva sem véu e pousa até o fim da linha do tempo (o voo encolhe para caber)', () => {
+  it('a trocada no Equipar voa em curva e pousa até o fim da linha do tempo (o voo encolhe para caber)', () => {
     const placed: GameEvent = { type: 'CardsPlaced', player: 'p1', placements: [{ card: num('novo'), destination: 'REPLACE_LAST_ATK', replaced: num('velho') }] };
     const beats = beatsOf(TURN, placed);
     const end = beats.at(-1)!.startMs + beats.at(-1)!.durationMs;
     const velho = leavingOf(beats).get('velho')!;
-    expect(velho).toMatchObject({ shatter: false, curve: { veil: null } });
+    expect(velho).toMatchObject({ shatter: false, curve: {} });
     const flightMs = ROW_EXIT.liftAtMs + ROW_EXIT.flightMs + ROW_EXIT.settleMs;
     expect(velho.startMs + velho.curve!.pace * flightMs).toBeLessThanOrEqual(end);
     expect(velho.curve!.pace).toBeLessThanOrEqual(1);
@@ -233,16 +232,45 @@ describe('a carta que sai da fileira voa em curva (2026-12-11, saída ao cemité
   });
 });
 
-describe('os véus da saída (exitVeilsOf)', () => {
-  it('um véu por corrida, sem repetir, e nenhum para a troca do Equipar nem para a reta', () => {
-    const run = { pace: 1, veil: { fromMs: 400, toMs: 1_730 } };
-    const leaving = new Map([
-      ['a', { startMs: 400, shatter: false, curve: run }],
-      ['b', { startMs: 496, shatter: false, curve: run }],
-      ['c', { startMs: 2_000, shatter: false, curve: { pace: 1, veil: { fromMs: 2_000, toMs: 3_330 } } }],
-      ['d', { startMs: 0, shatter: false, curve: { pace: 1, veil: null } }],
-      ['e', { startMs: 0, shatter: true }],
-    ]);
-    expect(exitVeilsOf(leaving)).toEqual([{ fromMs: 400, toMs: 1_730 }, { fromMs: 2_000, toMs: 3_330 }]);
+describe('a sua especial vai à mesa em curva (2026-12-12)', () => {
+  const SEEN = { ...LIVE, viewer: 'p1' } as const;
+  const guard: GameEvent = { type: 'GuardPlayed', player: 'p1', cards: [face('k1'), face('k2')] };
+
+  it('o voo inteiro cabe na folga do protocolo', () => {
+    expect(ROW_EXIT.liftAtMs + ROW_EXIT.flightMs + ROW_EXIT.settleMs).toBeLessThanOrEqual(SPECIAL_EQUIP_MS);
+    expect(arrivalEndMs(100) - arrivalTouchMs(100)).toBe(ROW_EXIT.settleMs);
+  });
+
+  it('a sua J e os seus K chegam; a do oponente e a que voltou do cemitério, não', () => {
+    const beats = buildTimeline([TURN, buff('p1'), guard, buff('p2', 'j2')], SEEN);
+    expect([...arrivalsOf(beats, 'p1')]).toEqual([['j1', beats[1]!.startMs], ['k1', beats[2]!.startMs], ['k2', beats[2]!.startMs]]);
+    const q = face('q', 'Q');
+    const back = buildTimeline([{ type: 'SpecialResurrected', player: 'p1', card: q, role: 'Q', outcome: 'EQUIPPED' }, { type: 'BuffPlayed', player: 'p1', card: q, as: 'Q' }], SEEN);
+    expect(arrivalsOf(back, 'p1').size).toBe(0);
+  });
+
+  it('no treino a batida dura o voo inteiro, fora do teto; online, o momento que o oponente vê (mais longo)', () => {
+    const live = buildTimeline([buff('p1')], { ...SEEN, decisionPending: true });
+    expect(live[0]!.durationMs).toBe(SPECIAL_EQUIP_MS);
+    const online = buildTimeline([buff('p1')], { ...SEEN, decisionPending: true, holdOwnMoments: true });
+    expect(online[0]!.durationMs).toBe(SPECIAL_MOMENT_MS.first);
+  });
+
+  it('com movimento reduzido, no catchUp, sem lado e na especial que volta do cemitério, a batida não cresce', () => {
+    expect(buildTimeline([buff('p1')], { ...SEEN, reducedMotion: true })[0]!.durationMs).toBe(BEAT_MS.move);
+    expect(buildTimeline([buff('p1')], { ...SEEN, mode: 'catchUp' })[0]!.durationMs).toBeLessThan(SPECIAL_EQUIP_MS);
+    expect(buildTimeline([buff('p1')], LIVE)[0]!.durationMs).toBe(BEAT_MS.move);
+    const q = face('q', 'Q');
+    const back = buildTimeline([{ type: 'SpecialResurrected', player: 'p1', card: q, role: 'Q', outcome: 'EQUIPPED' }, { type: 'BuffPlayed', player: 'p1', card: q, as: 'Q' }], SEEN);
+    expect(back[1]!.durationMs).toBeLessThan(SPECIAL_EQUIP_MS);
+  });
+
+  it('as vizinhas da mão esperam a carta descolar para fechar o buraco', () => {
+    const { view } = scenarioAt({ self: { hand: ['K', 'A'] } });
+    const beats = buildTimeline([TURN, buff('p1')], SEEN);
+    const lift = Math.round(ROW_EXIT.liftAtMs + 0.35 * ROW_EXIT.flightMs);
+    const neighbour = view.self.hand[0]!.id;
+    expect(shiftDelaysOf(beats, view, arrivalsOf(beats, 'p1')).get(neighbour)).toBe(beats[1]!.startMs + lift);
+    expect(shiftDelaysOf(beats, view).get(neighbour)).toBe(beats[1]!.startMs);
   });
 });

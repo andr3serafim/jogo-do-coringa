@@ -61,6 +61,11 @@ export interface Anim {
    * natural das batidas, porque a mola assenta depois delas; o pulo o apaga.
    */
   landAt(id: string): { at: number; drop: boolean; dust: number; snap?: boolean } | null;
+  /**
+   * Quando a sua especial em curva (2026-12-12) termina de assentar na vaga, em segundos, ou `null`. Ela não tem `landAt` (quem voa e
+   * assenta é a cópia do `Leaving`), mas o total e o nível das zonas só a contam daí (`useLandingHold`). O pulo o apaga.
+   */
+  arriveAt(id: string): number | null;
   /** Quantas cartas de verso (a mão do oponente) entram na batida, depois de quantos segundos e o intervalo do leque; `null` sem batida. */
   backs(player: PlayerId): { count: number; delay: number; stagger: number } | null;
   /**
@@ -133,6 +138,7 @@ export const IDLE_ANIM: Anim = {
   enterDelay: () => null,
   recoilAt: () => null,
   landAt: () => null,
+  arriveAt: () => null,
   backs: () => null,
   dealAt: () => null,
   backsAt: () => null,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameEvent, NumCard, SpecialCard } from '@coringa/engine';
-import { HEAL_MS, ROW_EXIT_MS, SCENE_MS, SPECIAL_MOMENT_MS } from '@coringa/protocol';
+import { HEAL_MS, ROW_EXIT_MS, SCENE_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS } from '@coringa/protocol';
 import { HEAL_MOTION } from '../../src/model/heal-motion.ts';
 import {
   BEAT_MS,
@@ -920,7 +920,8 @@ describe('o momento da especial do oponente (bloco A do playtest, ponto 1)', () 
 
   it('a sua especial segue movimento; sem lado ou no catchUp, nada vira momento', () => {
     const [mine] = buildTimeline([buffOf('p1')], SEEN);
-    expect(mine).toMatchObject({ kind: 'move', durationMs: BEAT_MS.move, moment: null });
+    // Desde 2026-12-12 ela voa em curva até a vaga: a batida dura o voo (`SPECIAL_EQUIP_MS`).
+    expect(mine).toMatchObject({ kind: 'move', durationMs: SPECIAL_EQUIP_MS, moment: null });
     expect(buildTimeline([GUARD_P2], LIVE)[0]).toMatchObject({ kind: 'move', moment: null });
     expect(buildTimeline([GUARD_P2], { ...SEEN, mode: 'catchUp' })[0]).toMatchObject({ kind: 'move', moment: null });
   });
@@ -957,7 +958,8 @@ describe('o momento da especial do oponente (bloco A do playtest, ponto 1)', () 
     expect(buildTimeline([buffOf('p1')], { ...held, ownMomentsBefore: 1 })[0]!.durationMs).toBe(1_100);
     const capped = buildTimeline([buffOf('p1'), ...ATTACK], { ...held, decisionPending: true });
     expect(capped[0]!.durationMs).toBe(1_600);
-    expect(buildTimeline([buffOf('p1')], SEEN)[0]!.durationMs).toBe(BEAT_MS.move);
+    // No treino (sem segurar), a batida dura o voo em curva (2026-12-12).
+    expect(buildTimeline([buffOf('p1')], SEEN)[0]!.durationMs).toBe(SPECIAL_EQUIP_MS);
   });
 });
 

@@ -5,7 +5,7 @@
 // As batidas são contíguas: `startMs` da batida i+1 = `startMs + durationMs` da batida i. Não há
 // sobreposição; o número de dano, a faixa e a tremida acontecem dentro da duração da própria batida.
 import type { GameEvent, PlayerId, SpecialCard } from '@coringa/engine';
-import { HEAL_MS, MOMENT_TAIL_MS, MOMENT_TAIL_PLAYS, SCENE_MS, SPECIAL_MOMENT_MS, SUPER_STEAL_MS, mausoleumActivationMs, momentsMs } from '@coringa/protocol';
+import { HEAL_MS, MOMENT_TAIL_MS, MOMENT_TAIL_PLAYS, SCENE_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS, SUPER_STEAL_MS, mausoleumActivationMs, momentsMs } from '@coringa/protocol';
 import { HEAL_MOTION } from './heal-motion.ts';
 import { ROW_EXIT } from './table-motion.ts';
 import { SUPER_STEAL_AT } from './super-steal-motion.ts';
@@ -449,6 +449,22 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
       else flush();
     }
     flush();
+  }
+
+  // A especial que você equipa da mão (2026-12-12) voa em curva até a vaga, como a saída ao cemitério: só ao vivo e com movimento, a batida
+  // dura o voo inteiro (`SPECIAL_EQUIP_MS`), fora do teto. Online ela já segura o momento que o oponente vê, mais longo. A que voltou do
+  // cemitério no mesmo passo (a mesma conta do `fromGrave`, abaixo) não sai da mão: segue como está.
+  if (options.mode === 'live' && !options.reducedMotion && viewer !== null) {
+    const back = new Set<string>();
+    for (const item of items) {
+      const { event } = item;
+      if (event.type === 'SpecialResurrected' && event.outcome !== 'RETURNED') back.add(event.card.id);
+      if ((event.type !== 'BuffPlayed' && event.type !== 'GuardPlayed') || event.player !== viewer || item.kind !== 'move') continue;
+      const played = event.type === 'BuffPlayed' ? event.card : event.cards[0];
+      if (played === undefined || back.delete(played.id)) continue;
+      item.baseMs = Math.max(item.baseMs, SPECIAL_EQUIP_MS);
+      item.uncapped = true;
+    }
   }
 
   // 2. Escala proporcional para caber no teto (o menor dos que valem). As cenas raras e a faixa da iniciativa ficam de fora: não

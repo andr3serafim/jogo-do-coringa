@@ -4,6 +4,7 @@ import type { GameEvent, NumCard, SpecialCard } from '@coringa/engine';
 import { act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ROW_EXIT, shardsPerCard, TABLE_MOTION } from '../../src/model/table-motion.ts';
+import { noteDropOrigin } from '../../src/ui/anim/drop-origin.ts';
 import { advance, cleanup, emit, mount, stage, THEIRS, TURN } from './anim-harness.tsx';
 import type { ViewSpec } from '../fixtures.ts';
 
@@ -350,5 +351,105 @@ describe('a carta que sai da fileira voa em curva ao cemitério (2026-12-11, "Sa
     const m = mount(MINE_ONE);
     emit(m, { ...AFTER_ONE, phase: 'MAIN' }, [TURN, removed]);
     expect(flightOf(copyOf(m.container, 'x-p2-ATK-0'))!.options.duration).toBe(ROW_EXIT.flightMs);
+  });
+});
+
+describe('a sua especial vai à mesa no voo do cemitério (2026-12-12)', () => {
+  const j: SpecialCard = { id: 'j-novo', kind: 'J', suit: 'ouros' };
+  const ks: SpecialCard[] = [k('k-novo-1'), k('k-novo-2')];
+  const HAND: ViewSpec = { ...THEIRS, phase: 'MAIN', self: { ...THEIRS.self, hand: [j, ...ks, 'A'], attackBuffs: [], guard: [] } };
+  const PLAYED_J: ViewSpec = { ...HAND, self: { ...HAND.self, hand: [...ks, 'A'], attackBuffs: [j] } };
+  const buffed: GameEvent = { type: 'BuffPlayed', player: 'p1', card: j, as: 'J' };
+  const settled = ROW_EXIT.liftAtMs + ROW_EXIT.flightMs + ROW_EXIT.settleMs;
+  const arriving = (container: HTMLElement, id: string) => layer(container).querySelector(`[data-chegando-id="${id}"]`);
+  const real = (container: HTMLElement, id: string) => container.querySelector<HTMLElement>(`[data-card-id="${id}"]`)!;
+  const flightOf = (copy: Element | null) => calls.find((call) => call.el === copy && call.frames.length === 25);
+
+  it('a cópia sai da mão e faz a curva do cemitério até a vaga; a de verdade espera escondida', () => {
+    const m = mount(HAND);
+    emit(m, PLAYED_J, [buffed]);
+    const copy = arriving(m.container, 'j-novo');
+    expect(copy).not.toBeNull();
+    expect(copy).not.toHaveAttribute('data-saindo');
+    expect(copy).not.toHaveAttribute('data-card-id');
+    expect(flightOf(copy)!.options).toMatchObject({ delay: ROW_EXIT.liftAtMs, duration: ROW_EXIT.flightMs, easing: 'linear' });
+    expect(real(m.container, 'j-novo').style.visibility).toBe('hidden');
+    expect(real(m.container, 'j-novo')).toHaveAttribute('data-chegando-escondida');
+  });
+
+  it('no fim do assentar a de verdade aparece com a poeira da mesa, sem morcegos', () => {
+    const m = mount(HAND);
+    emit(m, PLAYED_J, [buffed]);
+    const settle = calls.find((call) => call.el === arriving(m.container, 'j-novo') && call.frames.length === 2);
+    expect(settle!.options).toMatchObject({ delay: ROW_EXIT.liftAtMs + ROW_EXIT.flightMs, duration: ROW_EXIT.settleMs });
+    advance(settled - 1);
+    expect(real(m.container, 'j-novo').style.visibility).toBe('hidden');
+    expect(particles(m.container)).toBe(0);
+    advance(1);
+    expect(real(m.container, 'j-novo').style.visibility).toBe('');
+    expect(real(m.container, 'j-novo')).not.toHaveAttribute('data-chegando-escondida');
+    expect(arriving(m.container, 'j-novo')).toBeNull();
+    expect(particles(m.container)).toBe(TABLE_MOTION.dust);
+    expect(layer(m.container).querySelectorAll('[data-morcego]')).toHaveLength(0);
+  });
+
+  it('a carta não recua nem dá o achatamento do Card: quem voa e assenta é a cópia', () => {
+    const m = mount(HAND);
+    emit(m, PLAYED_J, [buffed]);
+    const own = calls.filter((call) => call.el === real(m.container, 'j-novo'));
+    expect(own).toHaveLength(0);
+  });
+
+  it('vários K juntos voam juntos, cada um até a sua vaga, e a poeira se divide', () => {
+    const m = mount(HAND);
+    emit(m, { ...HAND, self: { ...HAND.self, hand: [j, 'A'], guard: ks } }, [{ type: 'GuardPlayed', player: 'p1', cards: ks }]);
+    for (const card of ks) expect(flightOf(arriving(m.container, card.id))!.options.delay).toBe(ROW_EXIT.liftAtMs);
+    advance(settled);
+    expect(particles(m.container)).toBe(2 * Math.min(TABLE_MOTION.dust, Math.floor(TABLE_MOTION.dustBudget / 2)));
+  });
+
+  it('o pulo tira a cópia e devolve a carta na hora', () => {
+    const m = mount(HAND);
+    emit(m, PLAYED_J, [buffed]);
+    advance(300);
+    act(() => stage(m.container).click());
+    expect(arriving(m.container, 'j-novo')).toBeNull();
+    expect(real(m.container, 'j-novo').style.visibility).toBe('');
+  });
+
+  it('com movimento reduzido e no catchUp, nenhuma cópia nem carta escondida', () => {
+    const reduced = mount(HAND, { prefs: { reduceMotion: true } });
+    emit(reduced, PLAYED_J, [buffed]);
+    expect(arriving(reduced.container, 'j-novo')).toBeNull();
+    expect(real(reduced.container, 'j-novo').style.visibility).toBe('');
+    cleanup();
+    const caught = mount(HAND);
+    emit(caught, PLAYED_J, [buffed], { catchUp: true });
+    expect(arriving(caught.container, 'j-novo')).toBeNull();
+  });
+
+  it('solta por arrasto, a cópia parte de onde o fantasma ficou, e não da vaga da mão', () => {
+    const m = mount(HAND);
+    const layerBox = layer(m.container).getBoundingClientRect();
+    noteDropOrigin('j-novo', DOMRect.fromRect({ x: layerBox.left + 300, y: layerBox.top + 120, width: 50, height: 70 }));
+    emit(m, PLAYED_J, [buffed]);
+    const copy = arriving(m.container, 'j-novo') as HTMLElement;
+    expect(copy.style.left).toBe('300px');
+    expect(copy.style.top).toBe('120px');
+    expect(copy.style.width).toBe('50px');
+  });
+
+  it('a anotação do arrasto de outra carta, ou velha, não vale', () => {
+    noteDropOrigin('outra', DOMRect.fromRect({ x: 300, y: 120, width: 50, height: 70 }));
+    const m = mount(HAND);
+    emit(m, PLAYED_J, [buffed]);
+    expect((arriving(m.container, 'j-novo') as HTMLElement).style.left).not.toBe('300px');
+  });
+
+  it('a especial do oponente segue no momento, sem a curva', () => {
+    const THEIR: ViewSpec = { ...THEIRS, opponent: { ...THEIRS.opponent, attackBuffs: [] } };
+    const m = mount(THEIR);
+    emit(m, { ...THEIR, opponent: { ...THEIR.opponent, attackBuffs: [j] } }, [TURN, { type: 'BuffPlayed', player: 'p2', card: j, as: 'J' }]);
+    expect(arriving(m.container, 'j-novo')).toBeNull();
   });
 });

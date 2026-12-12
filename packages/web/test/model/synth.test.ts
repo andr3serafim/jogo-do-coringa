@@ -5,6 +5,7 @@ import { SCENE_MOMENTS } from '../../src/model/scene-moments.ts';
 import { TABLE_MOTION } from '../../src/model/table-motion.ts';
 import type { BankName, SampleBank } from '../../src/sound/bank.ts';
 import createSynthDefault, { createSynth } from '../../src/sound/synth.ts';
+import { SPECIAL_EQUIP_MS } from '@coringa/protocol';
 
 // O Node não tem Web Audio: um `AudioContext` falso, mínimo, que guarda o grafo (quem liga em quem) e a agenda dos parâmetros.
 // Ele imita os erros que o navegador lança de verdade e que um sintetizador distraído provocaria (rampa exponencial até zero,
@@ -173,6 +174,7 @@ class FakeAudioContext {
 /** Toda pista, na ordem que o compilador exigir: se o `Cue` ganhar uma pista, este registro não compila sem ela. */
 const ALL_CUES: Record<Cue, true> = {
   carta: true,
+  'carta-curva': true,
   pouso: true,
   momento: true,
   fusao: true,
@@ -435,6 +437,8 @@ describe('createSynth', () => {
     'abertura-titulo': 1.5,
     // A da cura acompanha a batida dela (a gota que sobe e a chegada à barra): termina antes do fim dela.
     cura: HEAL_MOTION.beatMs / 1000,
+    // A da sua especial em curva (2026-12-12) acompanha o voo: o assentar no toque da vaga, antes do fim da batida.
+    'carta-curva': SPECIAL_EQUIP_MS / 1000,
   };
 
   it.each(CUES)('%s: dura no máximo 600 ms (a espada, 1,2 s; as das cenas, a cena) e começa agora', (cue) => {

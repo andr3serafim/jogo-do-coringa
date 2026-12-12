@@ -2,7 +2,7 @@
 // leve pela mesma trava de flash da cortina e, online, a sua especial que segura o tempo do momento que o oponente vê (decisoes.md
 // 2026-11-03 (5), A9a).
 import type { GameEvent, SpecialCard } from '@coringa/engine';
-import { MOMENT_TAIL_MS, SPECIAL_MOMENT_MS } from '@coringa/protocol';
+import { MOMENT_TAIL_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS } from '@coringa/protocol';
 import { act, render } from '@testing-library/react';
 import { namesFor } from '@coringa/sim/text';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -151,10 +151,11 @@ describe('online, a sua especial espera o momento que o oponente vê (A9a)', () 
     expect(busy(m.container)).toBe(false);
   });
 
-  it('no treino, a sua especial é a jogada de sempre', () => {
+  it('no treino, a sua especial não tem momento: a batida dura o voo em curva até a vaga (2026-12-12)', () => {
     const m = mount(HAND, { training: 'medio' });
     emit(m, ONE, [MY_TURN, myBuff(J1)]);
-    expect(busyFor(m.container)).toBe(400 + 300);
+    // `busyFor` mede em passos de 50 ms.
+    expect(busyFor(m.container)).toBe(Math.ceil((400 + SPECIAL_EQUIP_MS) / 50) * 50);
   });
 });
 

@@ -4,7 +4,7 @@ import type { GameEvent, SpecialCard } from '@coringa/engine';
 import { act, render, screen } from '@testing-library/react';
 import { useRef, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { shardsPerCard, TABLE_MOTION } from '../../src/model/table-motion.ts';
+import { ROW_EXIT, shardsPerCard, TABLE_MOTION } from '../../src/model/table-motion.ts';
 import type { Session } from '../../src/model/session.ts';
 import { dust, shards } from '../../src/ui/anim/bursts.ts';
 import { useAnim } from '../../src/ui/anim/context.ts';
@@ -89,7 +89,7 @@ describe('o palco diz às cartas o recuo e o pouso', () => {
     const anim = useAnim();
     return (
       <output data-testid="fx">
-        {JSON.stringify({ recoil: anim.recoilAt(J.id), land: anim.landAt(J.id) })}
+        {JSON.stringify({ recoil: anim.recoilAt(J.id), land: anim.landAt(J.id), arrive: anim.arriveAt(J.id) })}
       </output>
     );
   }
@@ -98,28 +98,32 @@ describe('o palco diz às cartas o recuo e o pouso', () => {
       <Probe />
     </Stage>
   );
-  const read = () => JSON.parse(screen.getByTestId('fx').textContent!) as { recoil: number | null; land: { at: number; drop: boolean; dust: number } | null };
+  const read = () => JSON.parse(screen.getByTestId('fx').textContent!) as { recoil: number | null; land: { at: number; drop: boolean; dust: number } | null; arrive: number | null };
 
-  it('ao vivo: o J recua no começo da batida dele e pousa depois do recuo e da mola, em segundos', () => {
+  // Desde 2026-12-12 a sua especial voa em curva pela cópia do `Leaving` (`leaving.test.tsx`): a carta não recua nem pousa pelo `Card`; a
+  // chegada diz quando ela termina de assentar (o total da zona só a conta daí).
+  const settled = (400 + ROW_EXIT.liftAtMs + ROW_EXIT.flightMs + ROW_EXIT.settleMs) / 1000;
+
+  it('ao vivo: o J não recua nem pousa pelo Card; a chegada termina no fim do assentar, em segundos', () => {
     const { session, connection } = connect(MINE);
     const view = render(stageOf(session));
     emit({ connection }, MINE, [TURN, PLAY]);
     view.rerender(stageOf(session));
-    expect(read()).toEqual({ recoil: 0.4, land: { at: 0.91, drop: false, dust: 5 } });
+    expect(read()).toEqual({ recoil: null, land: null, arrive: settled });
   });
 
-  it('o pouso continua valendo depois do fim natural das batidas, mas o pulo o apaga', () => {
+  it('a chegada continua valendo depois do fim natural das batidas, mas o pulo a apaga', () => {
     const { session, connection } = connect(MINE);
     const view = render(stageOf(session));
     emit({ connection }, MINE, [TURN, PLAY]);
     view.rerender(stageOf(session));
-    advance(800);
+    advance(2_000);
     view.rerender(stageOf(session));
-    expect(read().land).not.toBeNull();
+    expect(read().arrive).toBe(settled);
     emit({ connection }, MINE, [TURN, PLAY]);
     view.rerender(stageOf(session));
     act(() => document.querySelector<HTMLElement>('[data-palco]')!.click());
-    expect(read()).toEqual({ recoil: null, land: null });
+    expect(read()).toEqual({ recoil: null, land: null, arrive: null });
   });
 
   it('no catchUp não há recuo nem pouso', () => {
@@ -127,6 +131,6 @@ describe('o palco diz às cartas o recuo e o pouso', () => {
     const view = render(stageOf(session));
     emit({ connection }, MINE, [TURN, PLAY], { catchUp: true });
     view.rerender(stageOf(session));
-    expect(read()).toEqual({ recoil: null, land: null });
+    expect(read()).toEqual({ recoil: null, land: null, arrive: null });
   });
 });

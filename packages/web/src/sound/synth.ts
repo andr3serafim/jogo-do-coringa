@@ -10,7 +10,7 @@ import { HEAL_MOTION } from '../model/heal-motion.ts';
 import { INTRO } from '../model/intro.ts';
 import { SCENE_MOMENTS } from '../model/scene-moments.ts';
 import { SUPER_STEAL_MOTION } from '../model/super-steal-motion.ts';
-import { TABLE_MOTION } from '../model/table-motion.ts';
+import { ROW_EXIT, TABLE_MOTION } from '../model/table-motion.ts';
 import type { Cue } from '../model/sound.ts';
 import type { BankName, SampleBank } from './bank.ts';
 import type { Synth } from './controller.ts';
@@ -215,6 +215,15 @@ const RECIPES: Record<Cue, (voices: Voices) => void> = {
   // Sons premium (§5.4): a gravação do voo e a do cartão que assenta por cima; a síntese vira o corpo (um "tum" grave e macio) e o ar.
   carta: ({ tone, noise, sample }) => {
     const land = (TABLE_MOTION.recoilMs + TABLE_MOTION.landAfterMs) / 1000;
+    sample({ bank: 'voo', peak: 0.22, lowpass: 8000 });
+    noise({ filter: 'bandpass', from: 900, to: 2200, q: 0.6, length: 0.22, peak: 0.1, attack: 0.08 });
+    sample({ bank: 'assenta', at: land, peak: 0.3, lowpass: 9000 });
+    noise({ filter: 'bandpass', from: 1800, to: 700, q: 0.8, at: land, length: 0.05, peak: 0.16 });
+    tone({ wave: 'sine', from: 150, to: 80, at: land, length: 0.09, peak: 0.3 });
+  },
+  // A sua especial que vai à mesa em curva (2026-12-12): o mesmo sopro e o mesmo assentar, no toque da vaga (o fim do voo de `ROW_EXIT`).
+  'carta-curva': ({ tone, noise, sample }) => {
+    const land = (ROW_EXIT.liftAtMs + ROW_EXIT.flightMs) / 1000;
     sample({ bank: 'voo', peak: 0.22, lowpass: 8000 });
     noise({ filter: 'bandpass', from: 900, to: 2200, q: 0.6, length: 0.22, peak: 0.1, attack: 0.08 });
     sample({ bank: 'assenta', at: land, peak: 0.3, lowpass: 9000 });
@@ -514,6 +523,7 @@ const RECIPES: Record<Cue, (voices: Voices) => void> = {
  */
 const SEND: Record<Cue, number> = {
   carta: 0.06,
+  'carta-curva': 0.06,
   pouso: 0.05,
   momento: 0.08,
   fusao: 0.2,

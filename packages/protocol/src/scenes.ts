@@ -140,9 +140,9 @@ export function healsMs(events: readonly { type: string }[]): number {
 }
 
 /**
- * A saída de fileira (2026-12-11): a carta gasta ou guardada descola, voa em curva ao cemitério e pousa com poeira e morcegos, sob o véu
- * escuro. As saídas seguidas (as duas do golpe) dividem uma batida desta duração, fora do teto de decisão, e por isso dão folga ao relógio
- * (e o bot do treino espera o pouso), como a cura. Antes, contra o bot, o voo era cortado pela jogada dele ou espremido no teto.
+ * A saída de fileira (2026-12-11): a carta gasta ou guardada descola, voa em curva ao cemitério e pousa com poeira e morcegos. As saídas
+ * seguidas (as duas do golpe) dividem uma batida desta duração, fora do teto de decisão, e por isso dão folga ao relógio (e o bot do treino
+ * espera o pouso), como a cura. Antes, contra o bot, o voo era cortado pela jogada dele ou espremido no teto.
  */
 export const ROW_EXIT_MS = 1_330;
 
@@ -161,8 +161,36 @@ function ownSuperStealsMs(events: readonly GameEvent[], viewer: PlayerId | null)
   return events.filter((event) => event.type === 'BuffStolen' && event.player === viewer).length * SUPER_STEAL_MS;
 }
 
-/** A folga de um passo: as cenas, os momentos que quem vê do lado `viewer` assiste, o seu Roubo S+, as curas e as saídas de fileira, até o teto. */
+/**
+ * A especial que você equipa da mão (2026-12-12): descola e voa em curva até a vaga, como a carta que vai ao cemitério, e assenta. É o voo
+ * inteiro (o descolar, o voo e o assentar de `ROW_EXIT` na web, 1023 ms) com folga. Quem jogou não vê o momento: sem esta folga, no treino,
+ * o K abre a janela de reação e o bot responde na hora, cortando o voo. Para o outro lado (e o servidor, com `viewer` `null`), o momento já
+ * cobre.
+ */
+export const SPECIAL_EQUIP_MS = 1_030;
+
+/**
+ * O voo das especiais que `viewer` equipou da mão (com `viewer` `null`, o momento já conta para os dois lados). A que voltou do cemitério
+ * no mesmo passo (`SpecialResurrected`) não sai da mão: não voa.
+ */
+function ownEquipsMs(events: readonly GameEvent[], viewer: PlayerId | null): number {
+  if (viewer === null) return 0;
+  const fromGrave = new Set<string>();
+  let flights = 0;
+  for (const event of events) {
+    if (event.type === 'SpecialResurrected') fromGrave.add(event.card.id);
+    if ((event.type !== 'BuffPlayed' && event.type !== 'GuardPlayed') || event.player !== viewer) continue;
+    const played = event.type === 'BuffPlayed' ? event.card : event.cards[0];
+    if (played && !fromGrave.has(played.id)) flights += 1;
+  }
+  return flights * SPECIAL_EQUIP_MS;
+}
+
+/**
+ * A folga de um passo: as cenas, os momentos que quem vê do lado `viewer` assiste, o seu Roubo S+, o voo das suas especiais, as curas e as
+ * saídas de fileira, até o teto.
+ */
 export function stepAllowanceMs(events: readonly GameEvent[], viewer: PlayerId | null, before = 0): number {
-  const moments = momentsMs(events, viewer, before).ms + ownSuperStealsMs(events, viewer);
+  const moments = momentsMs(events, viewer, before).ms + ownSuperStealsMs(events, viewer) + ownEquipsMs(events, viewer);
   return Math.min(sceneAllowanceCapMs(events), sceneAllowanceMs(events) + moments + healsMs(events) + rowExitsMs(events));
 }
