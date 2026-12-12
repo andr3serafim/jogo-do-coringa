@@ -39,6 +39,12 @@ Some o `ExitVeil` (componente, CSS `.veu-saida*`), o `exitVeil` do `useBeatPlaye
   a de verdade vai ao destino sem a mola (`instant`) e escondida (`visibility`); a cópia faz o `curve()` de hoje até o lugar novo dela
   (descola, tomba, arqueia, assenta achatando 1,06 × 0,9), sem morcegos, pulo do número nem o topo antigo da lápide. No fim do assentar, a de
   verdade aparece e solta a poeira da mesa (`dustPerCard` das cartas que pousam juntas).
+- **Batida e cemitério:** quem volta do cemitério só é conhecido no laço das batidas (`fromGrave`); a batida cresce ali, e não antes, para
+  a especial ressuscitada não ganhar 1 s parado.
+- **Total da zona:** o total e o nível das zonas (`useLandingHold`) seguem sem contar a carta até ela pousar: a chegada entra com o
+  instante do fim do assentar.
+- **Som:** a sua especial em curva toca uma pista própria (`carta-curva`): o sopro no começo e o "assenta" no toque da pilha
+  (`liftAtMs + flightMs`), e não aos 510 ms da mola. A pista `carta` de hoje fica para os outros usos (o Roubo S+).
 - **Arrastar e soltar:** ao soltar, a carta de verdade ainda está na mão: o voo parte de lá, como a mola parte hoje.
 
 ## Riscos

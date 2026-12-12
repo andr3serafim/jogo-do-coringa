@@ -10,6 +10,7 @@ import {
   SUPER_STEAL_MS,
   SCENE_ALLOWANCE_CAP_MS,
   SCENE_MS,
+  SPECIAL_EQUIP_MS,
   SPECIAL_MOMENT_MS,
   healsMs,
   isMomentFor,
@@ -90,7 +91,7 @@ describe('o momento da especial do oponente (bloco A do playtest, ponto 1)', () 
   it('a folga do passo soma as cenas e os momentos, até o teto', () => {
     const resurrected: GameEvent = { type: 'Resurrected', player: 'p2', card: { id: 'n1', kind: 'NUM', value: 5, suit: 'copas' }, row: 'ATK' };
     expect(stepAllowanceMs([resurrected, buff('p2'), buff('p2', 'j2')], 'p1')).toBe(7_300);
-    expect(stepAllowanceMs([buff('p1')], 'p1')).toBe(0);
+    expect(stepAllowanceMs([buff('p1')], 'p1')).toBe(SPECIAL_EQUIP_MS);
     expect(stepAllowanceMs([{ type: 'Exodia', player: 'p2' }, { type: 'AbsoluteAttack', player: 'p2' }, buff('p2')], 'p1')).toBe(SCENE_ALLOWANCE_CAP_MS);
   });
 });
@@ -175,6 +176,22 @@ describe('a folga da saída de fileira (2026-12-11, a carta voa ao cemitério)',
     expect(stepAllowanceMs([exit('p2', 'ATK'), exit('p1', 'DEF')], null)).toBe(ROW_EXIT_MS);
     expect(stepAllowanceMs([exit('p2', 'ATK'), healed(5)], null)).toBe(ROW_EXIT_MS + HEAL_MS);
     expect(stepAllowanceMs([{ type: 'Exodia' } as GameEvent, exit('p2', 'ATK'), healed(5), healed(5)], null)).toBe(SCENE_ALLOWANCE_CAP_MS);
+  });
+});
+
+describe('o voo da especial que você equipa (2026-12-12)', () => {
+  const guard = (player: 'p1' | 'p2'): GameEvent => ({ type: 'GuardPlayed', player, cards: [face('k1', 'K'), face('k2', 'K')] });
+
+  it('quem jogou ganha SPECIAL_EQUIP_MS por especial; o outro lado fica com o momento', () => {
+    expect(SPECIAL_EQUIP_MS).toBe(1_030);
+    expect(stepAllowanceMs([buff('p1'), guard('p1')], 'p1')).toBe(2 * SPECIAL_EQUIP_MS);
+    expect(stepAllowanceMs([buff('p1')], 'p2')).toBe(SPECIAL_MOMENT_MS.first);
+  });
+
+  it('com viewer null (o servidor) nada muda: o momento já cobre o voo', () => {
+    expect(stepAllowanceMs([buff('p1')], null)).toBe(SPECIAL_MOMENT_MS.first);
+    expect(stepAllowanceMs([guard('p2')], null)).toBe(SPECIAL_MOMENT_MS.first);
+    expect(SPECIAL_EQUIP_MS).toBeLessThanOrEqual(SPECIAL_MOMENT_MS.next);
   });
 });
 
