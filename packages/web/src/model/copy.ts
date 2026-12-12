@@ -344,6 +344,8 @@ export const placedText = (card: Card, destination: string): string => `${cardTe
 export const orderQuestionText = (config: Pick<RulesConfig, 'defendChoice'>): string =>
   `Você tem a iniciativa: atacar primeiro ou ${config.defendChoice === true ? 'defender' : 'em segundo'}?`;
 export const orderWaitingText = (opponent: string): string => `${opponent} está escolhendo a ordem…`;
+/** A dica do mouse do botão Defender (pedido do autor, 2026-12-12). */
+export const DEFEND_TIP = 'Defender: Defesa dobra mas perde ação e reação.';
 
 // ---------------------------------------------------------------------------------------------
 // Janela de reação (spec §3.7)

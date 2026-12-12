@@ -314,8 +314,8 @@ function Zones({ player, name, view, self }: { player: PublicPlayer; name: strin
   );
 }
 
-/** O tamanho da figura no título de uma zona. */
-const ZONE_ICON = 'size-3.5 pc:size-4';
+/** O tamanho da figura no título de uma zona: 20% maior que os 14/16 px de antes (pedido do autor, 2026-12-12). */
+const ZONE_ICON = 'size-[17px] pc:size-[19px]';
 
 interface ZoneProps {
   label: string;
