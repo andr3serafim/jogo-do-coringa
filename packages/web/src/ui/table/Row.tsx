@@ -46,12 +46,11 @@ const CAPTION = { ATK: 'Ataque', DEF: 'Defesa' } as const;
 const FIGURE = { ATK: RowAttackIcon, DEF: DefenseIcon } as const;
 
 /**
- * A figura do total com o ouro de quem lidera (bloco C dos pontos do playtest, ponto 13): o medalhão de ouro fica atrás da figura, sem mudar o
- * espaço da coluna do total (66 px no celular), com o brilho que passa (`data-brilho-lider`, fora do movimento reduzido). Quando passa a liderar
- * depois de a mesa montar, o ouro chega com um sopro (só `scale` e `opacity`).
+ * O ouro de quem lidera (bloco C dos pontos do playtest, ponto 13): o selo do total inteiro fica dourado (pedido do autor, 2026-12-12, no lugar
+ * do medalhão atrás da figura), numa camada atrás do conteúdo, sem mudar o tamanho do selo, com o brilho que passa (`data-brilho-lider`, fora do
+ * movimento reduzido). Quando passa a liderar depois de a mesa montar, o ouro chega com um sopro (só `scale`).
  */
-function LeadFigure({ kind, leading, reduced }: { kind: keyof typeof FIGURE; leading: boolean | null; reduced: boolean }) {
-  const Figure = FIGURE[kind];
+function LeadGold({ leading, reduced }: { leading: boolean | null; reduced: boolean }) {
   const medal = useRef<HTMLSpanElement>(null);
   // O sopro só vale na troca de "não lidera" para "lidera": no primeiro desenho a mesa ainda não sabe (`null`), e o ouro que já estava lá
   // quando ela soube não sopra. Ligar ou desligar o movimento reduzido não toca o sopro de novo.
@@ -60,23 +59,12 @@ function LeadFigure({ kind, leading, reduced }: { kind: keyof typeof FIGURE; lea
     const was = before.current;
     before.current = leading;
     if (was !== false || leading !== true || reduced) return;
-    const motion = medal.current?.animate?.([{ scale: '0.6', opacity: 0 }, { scale: '1.15', opacity: 1, offset: 0.6 }, { scale: '1' }], { duration: 360, easing: 'ease-out' });
+    // Só escala, com o ouro sempre visível: o texto já é tinta assim que a camada monta, e um ouro que começasse apagado deixaria tinta
+    // sobre o vermelho ou o azul por um instante (duas trocas claro ↔ escuro no selo inteiro).
+    const motion = medal.current?.animate?.([{ scale: '0.92' }, { scale: '1.06', offset: 0.6 }, { scale: '1' }], { duration: 360, easing: 'ease-out' });
     return () => motion?.cancel();
   }, [leading, reduced]);
-  return (
-    <span className="relative inline-grid place-items-center">
-      {leading ? (
-        <span
-          ref={medal}
-          aria-hidden="true"
-          data-lider=""
-          data-brilho-lider={reduced ? undefined : ''}
-          className="lider-total absolute -inset-0.5 rounded-full pc:-inset-1"
-        />
-      ) : null}
-      <Figure className="relative size-5 pc:size-8" />
-    </span>
-  );
+  return leading ? <span ref={medal} aria-hidden="true" data-lider="" data-brilho-lider={reduced ? undefined : ''} className="lider-total" /> : null;
 }
 
 /**
@@ -157,6 +145,7 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
   // A mesa já pode estar no Equipar seguinte enquanto as batidas do último golpe da rodada tocam: o ouro fica enquanto a batida acende
   // fileiras ou mostra dano, para não sumir justo no golpe.
   const fighting = showLead || anim.fx.rows.size > 0 || anim.fx.damage !== null;
+  const Figure = FIGURE[kind];
 
   return (
     <div
@@ -213,11 +202,12 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
         {/* O selo do total (pedido do autor, 2026-12-11, direção A): vermelho no Ataque, azul na Defesa, com a palavra à vista em cima e a
             figura e o número embaixo. A palavra substitui o `sr-only` de antes, para o total não ser anunciado duas vezes. */}
         <span data-selo-total={kind} className={`selo-total ${kind === 'ATK' ? 'selo-total--atk' : 'selo-total--def'}`}>
+          <LeadGold leading={fighting ? leading : false} reduced={anim.reduced} />
           <span data-selo-palavra className="selo-total-palavra">
             {CAPTION[kind]}
           </span>
           <span className="flex items-center gap-1 pc:gap-2">
-            <LeadFigure kind={kind} leading={fighting ? leading : false} reduced={anim.reduced} />
+            <Figure className="size-5 pc:size-8" />
             <span
               ref={totalRef}
               data-total

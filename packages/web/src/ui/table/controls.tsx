@@ -33,6 +33,7 @@ export function TileButton({
   className = '',
   blocked,
   blockedIn = 'nome',
+  hint,
   ...rest
 }: Omit<ComponentPropsWithoutRef<'button'>, 'children' | 'title'> & {
   tone: TileTone;
@@ -45,6 +46,8 @@ export function TileButton({
   blocked?: string;
   /** Onde o motivo entra: no fim do nome (as jogadas) ou na descrição (o nome do botão fica o de sempre). */
   blockedIn?: 'nome' | 'descricao';
+  /** A dica do mouse no lugar de "nome detalhe", sem mudar o nome acessível (o `title` vira a descrição). */
+  hint?: string;
 }) {
   const labelId = useId();
   const detailId = useId();
@@ -63,7 +66,7 @@ export function TileButton({
     <button
       type="button"
       aria-labelledby={named.filter(Boolean).join(' ')}
-      title={refusal ? undefined : detail ? `${label} ${detail}` : label}
+      title={refusal ? undefined : (hint ?? (detail ? `${label} ${detail}` : label))}
       className={`${TILE} ${TILE_TONE[tone]} ${wide ? 'carimbo-botao-largo' : ''} ${refusal ? 'relative' : ''} ${className}`}
       {...rest}
       {...barred}
