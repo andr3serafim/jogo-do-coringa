@@ -1520,10 +1520,15 @@ li[data-joga]::after {
  * `translate` anima; o contorno e o halo ficam parados). O ouro é uma camada atrás do conteúdo, por cima da borda da cor, e o `overflow`
  * fica nela, não no selo: o número que sobe cresce além da caixa. Com movimento reduzido, a mesa não põe o brilho.
  */
+/* O aro de ouro e o halo são sombras do selo, por fora da borda de tinta: não mudam a caixa dele (o ouro fica dentro da fileira). */
 .selo-total:has(> [data-lider]) {
   position: relative;
   isolation: isolate;
   color: var(--color-tinta);
+  box-shadow:
+    0 0 0 2px var(--color-ouro),
+    0 0 10px 3px rgb(245 194 56 / 0.6),
+    0 2px 0 2px var(--color-tinta);
 }
 
 .selo-total:has(> [data-lider]) .selo-total-palavra {
@@ -1539,19 +1544,17 @@ li[data-joga]::after {
   text-shadow: 0 2px 0 rgb(255 255 255 / 0.45);
 }
 
+/* O ouro cobre o selo por dentro da borda de tinta (a borda do selo fica à vista). */
 .lider-total {
   position: absolute;
-  inset: -1.5px;
+  inset: 0;
   z-index: -1;
   overflow: hidden;
-  border: 1.5px solid var(--color-tinta);
-  border-radius: 6px;
+  border-radius: 4.5px;
   background: radial-gradient(circle at 35% 25%, #fff3c4, var(--color-ouro) 60%, #d9a21c);
   box-shadow:
     inset 0 2px 0 rgb(255 255 255 / 0.7),
-    inset 0 -2px 0 rgb(0 0 0 / 0.25),
-    0 0 0 2px var(--color-ouro),
-    0 0 10px 3px rgb(245 194 56 / 0.6);
+    inset 0 -2px 0 rgb(0 0 0 / 0.25);
 }
 
 /* A figura do total (a espada, o escudo) com a sombra dura do relevo (decisoes.md 2026-12-01 (20)): parada, como a dos carimbos. */
