@@ -9,7 +9,9 @@ Pedido do autor, 2026-12-12. Continua `2026-12-11-leitura-ataque-defesa-design.m
 2. A especial que **você** joga da mão (J, Q, K e o Selvagem como J ou Q: `BuffPlayed` e `GuardPlayed`) vai à mesa no voo em curva do
    cemitério. A do oponente segue no momento de hoje; a que volta do cemitério (Ressurreição), também.
 3. A batida ganha o voo inteiro (~1 s), sem encolher.
-4. No pouso: assentar e poeira, sem morcegos.
+4. No pouso: assentar e poeira, sem morcegos. A poeira é a de hoje da mesa (o sopro do `Card`, até 5 grãos), não a miúda da lápide.
+5. Sem o recuo de 6 px antes de voar (o descolar faz esse papel, como no cemitério).
+6. Vários K juntos voam juntos, cada um da sua vaga da mão à sua vaga da Guarda, sem escalonar.
 
 ## Desenho
 
@@ -25,15 +27,18 @@ Some o `ExitVeil` (componente, CSS `.veu-saida*`), o `exitVeil` do `useBeatPlaye
   (como hoje).
 - **Batida:** `baseMs = max(atual, SPECIAL_EQUIP_MS)`, fora do teto. Online ela já dura o momento que o oponente vê (1100 ou 1600 ms):
   nada muda lá. No treino passa de 300 ms para `SPECIAL_EQUIP_MS`.
-- **Folga (protocolo):** `SPECIAL_EQUIP_MS = 1_010` (descolar 127 + voo 720 + assentar 160). `stepAllowanceMs(events, viewer)` soma
-  `SPECIAL_EQUIP_MS` por `BuffPlayed`/`GuardPlayed` do próprio `viewer`, como o `ownSuperStealsMs`; com `viewer` `null` (o servidor) é 0,
-  porque o momento do outro lado já cobre. Sem isso, no treino, o K abre a janela de reação e o bot responde na hora, cortando o voo.
-- **Voo:** o `Leaving` ganha as chegadas. Antes do `state`, guarda o lugar e o clone da carta na mão; a de verdade vai ao destino sem a mola
-  (`instant`) e escondida; a cópia descola e faz a curva de `exitCurveFrames` até o lugar novo dela (tamanho final = o do lugar novo) e
-  some no toque. Aí a de verdade aparece com o achatamento e a poeira do `Card` (o pouso `snap`, o mesmo da especial do oponente).
-- **Sem recuo:** a carta não recua 6 px antes de voar (o descolar do voo faz esse papel, como no cemitério).
-- **Mão:** as vizinhas fecham o buraco quando a carta descola, como na fileira.
-- **Vários K juntos:** voam juntos, cada um da sua vaga da mão à sua vaga da Guarda, sem escalonar (a folga é uma por evento).
+- **Folga (protocolo):** `SPECIAL_EQUIP_MS = 1_030` (descolar 127 + voo 720 + assentar 176 = 1023, com folga; um teste da web garante
+  `liftAtMs + flightMs + settleMs ≤ SPECIAL_EQUIP_MS`). `stepAllowanceMs(events, viewer)` soma `SPECIAL_EQUIP_MS` por
+  `BuffPlayed`/`GuardPlayed` do próprio `viewer`, como o `ownSuperStealsMs`; com `viewer` `null` (o servidor) é 0, porque o momento do outro
+  lado já cobre. Sem isso, no treino, o K abre a janela de reação e o bot responde na hora, cortando o voo.
+- **Uma fonte só:** `arrivalsOf(beats, me)` (id → início da batida), com as condições acima. Dela saem o `instant`, a exclusão em
+  `recoilsOf` e `landingsOf` (o `Card` não faz nada com essas cartas) e o fechar da mão em `shiftDelaysOf` (as vizinhas fecham o buraco
+  quando a carta descola, como na fileira). `catchUp` e movimento reduzido ficam como hoje.
+- **Voo:** o `Leaving` ganha as chegadas (`run.arrivals`), separadas das saídas: a cópia leva `data-chegando`, nunca `data-saindo` (o
+  momento e os testes procuram `data-saindo-id`). Antes do `state`, guarda o lugar e o clone da carta na mão (nunca o fantasma do arrasto);
+  a de verdade vai ao destino sem a mola (`instant`) e escondida (`visibility`); a cópia faz o `curve()` de hoje até o lugar novo dela
+  (descola, tomba, arqueia, assenta achatando 1,06 × 0,9), sem morcegos, pulo do número nem o topo antigo da lápide. No fim do assentar, a de
+  verdade aparece e solta a poeira da mesa (`dustPerCard` das cartas que pousam juntas).
 - **Arrastar e soltar:** ao soltar, a carta de verdade ainda está na mão: o voo parte de lá, como a mola parte hoje.
 
 ## Riscos
@@ -44,7 +49,18 @@ Some o `ExitVeil` (componente, CSS `.veu-saida*`), o `exitVeil` do `useBeatPlaye
 
 ## Testes
 
-- `table-motion`: sem `exitVeilsOf`; a especial sua sai de `recoilsOf`, entra em `landingsOf` com `snap` no fim do voo e nas chegadas.
+- `table-motion`: sem `exitVeilsOf`; `arrivalsOf`; a especial sua sai de `recoilsOf` e `landingsOf`; a mão fecha na descolada.
 - `timeline`: a batida da sua especial no treino dura `SPECIAL_EQUIP_MS` e fica fora do teto; online, a do momento.
 - `protocol`: a folga da sua especial por `viewer`; `viewer` `null` não muda; testes do servidor não mudam.
-- Os testes do véu e da trava de flash que o contavam saem; os de fotossensibilidade não afrouxam.
+- `local-room`: o bot espera `SPECIAL_EQUIP_MS` a mais depois da sua especial (teste que fixava o tempo muda de propósito).
+- `Leaving`: a chegada voa com `data-chegando`, a de verdade some até o fim do assentar e aparece com poeira; pulo limpa.
+- Os testes do véu e da trava de flash que o contavam saem; os de fotossensibilidade não afrouxam. e2e: procurar `veu-saida` e asserções
+  logo depois de equipar especial (a carta de verdade fica escondida ~1 s).
+
+## Plano
+
+1. Protocolo: `SPECIAL_EQUIP_MS` e o termo da sua especial em `stepAllowanceMs`, com testes.
+2. Web: tirar o véu (componente, CSS, `useBeatPlayer`, `exitVeilsOf`, `veil`, `veilInMs`/`veilOutMs`, comentários), com os testes.
+3. Web: `arrivalsOf` em `table-motion`, a batida em `timeline`, `instant` no `Stage`, `run.arrivals` no `useBeatPlayer`, com testes.
+4. Web: as chegadas no `Leaving`, com testes.
+5. `pnpm check`, e2e, e conferir no navegador (treino) J, Q, K, vários K e o arrastar; olhar a curva subindo.
