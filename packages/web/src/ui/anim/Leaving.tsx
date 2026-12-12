@@ -20,6 +20,7 @@
 import { Component, type ContextType } from 'react';
 import { exitCurveFrames } from '../../model/exit-curve.ts';
 import { dustPerCard, ROW_EXIT, shardsPerCard, TABLE_MOTION, type Leaving as LeavingCard } from '../../model/table-motion.ts';
+import { takeDropOrigin } from './drop-origin.ts';
 import { FxLayerContext } from './FxLayer.tsx';
 import type { Run } from './useBeatPlayer.ts';
 
@@ -156,7 +157,9 @@ export class Leaving extends Component<LeavingProps> {
     for (const [id, startMs] of run.arrivals) {
       const el = realCard(stage, id);
       if (el === null) continue;
-      arrivals.push({ id, rect: el.getBoundingClientRect(), clone: el.cloneNode(true) as HTMLElement, startMs });
+      // Solta por arrasto, ela parte de onde o fantasma ficou, e não da vaga da mão (`drop-origin.ts`).
+      const rect = takeDropOrigin(id) ?? el.getBoundingClientRect();
+      arrivals.push({ id, rect, clone: el.cloneNode(true) as HTMLElement, startMs });
     }
     const top = cards.some((card) => card.leaving.curve) ? stage.querySelector<HTMLElement>('[data-cemiterio] [data-card-id]') : null;
     const topId = top?.getAttribute('data-card-id') ?? null;

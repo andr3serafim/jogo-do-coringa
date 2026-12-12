@@ -4,6 +4,7 @@ import type { GameEvent, NumCard, SpecialCard } from '@coringa/engine';
 import { act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ROW_EXIT, shardsPerCard, TABLE_MOTION } from '../../src/model/table-motion.ts';
+import { noteDropOrigin } from '../../src/ui/anim/drop-origin.ts';
 import { advance, cleanup, emit, mount, stage, THEIRS, TURN } from './anim-harness.tsx';
 import type { ViewSpec } from '../fixtures.ts';
 
@@ -425,6 +426,24 @@ describe('a sua especial vai à mesa no voo do cemitério (2026-12-12)', () => {
     const caught = mount(HAND);
     emit(caught, PLAYED_J, [buffed], { catchUp: true });
     expect(arriving(caught.container, 'j-novo')).toBeNull();
+  });
+
+  it('solta por arrasto, a cópia parte de onde o fantasma ficou, e não da vaga da mão', () => {
+    const m = mount(HAND);
+    const layerBox = layer(m.container).getBoundingClientRect();
+    noteDropOrigin('j-novo', DOMRect.fromRect({ x: layerBox.left + 300, y: layerBox.top + 120, width: 50, height: 70 }));
+    emit(m, PLAYED_J, [buffed]);
+    const copy = arriving(m.container, 'j-novo') as HTMLElement;
+    expect(copy.style.left).toBe('300px');
+    expect(copy.style.top).toBe('120px');
+    expect(copy.style.width).toBe('50px');
+  });
+
+  it('a anotação do arrasto de outra carta, ou velha, não vale', () => {
+    noteDropOrigin('outra', DOMRect.fromRect({ x: 300, y: 120, width: 50, height: 70 }));
+    const m = mount(HAND);
+    emit(m, PLAYED_J, [buffed]);
+    expect((arriving(m.container, 'j-novo') as HTMLElement).style.left).not.toBe('300px');
   });
 
   it('a especial do oponente segue no momento, sem a curva', () => {

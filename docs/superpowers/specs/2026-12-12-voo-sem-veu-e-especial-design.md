@@ -45,7 +45,9 @@ Some o `ExitVeil` (componente, CSS `.veu-saida*`), o `exitVeil` do `useBeatPlaye
   instante do fim do assentar.
 - **Som:** a sua especial em curva toca uma pista própria (`carta-curva`): o sopro no começo e o "assenta" no toque da pilha
   (`liftAtMs + flightMs`), e não aos 510 ms da mola. A pista `carta` de hoje fica para os outros usos (o Roubo S+).
-- **Arrastar e soltar:** ao soltar, a carta de verdade ainda está na mão: o voo parte de lá, como a mola parte hoje.
+- **Arrastar e soltar:** ao soltar, a carta de verdade ainda está na mão, e a cópia nasceria lá, voltando 1 s até a zona onde o dedo
+  acabou de soltar (conferido no navegador). O gesto anota onde o fantasma estava na soltura (`drop-origin.ts`), e a chegada parte de lá
+  quando o `state` daquela carta chega em até 2 s: a carta dá o pulo curto e assenta na vaga.
 
 ## Riscos
 

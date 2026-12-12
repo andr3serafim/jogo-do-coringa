@@ -26,6 +26,7 @@
 //   já liberou o `enabled`) vale com o `enabled` de antes dele, e não vira arrasto.
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import type { DropKey } from '../../model/drag.ts';
+import { noteDropOrigin } from '../anim/drop-origin.ts';
 
 /**
  * O pedido para o gesto em curso cancelar (a inspeção de carta abriu, `useCardInspect`): disparado na janela, mata o gesto como o `Esc`,
@@ -263,6 +264,10 @@ function createDragController(initial: CardDragOptions, host: Host) {
     // O dedo que passou do limiar mas solta sem zona, ainda em cima da própria carta, só escorregou: é um toque (um toque no celular
     // costuma andar uns pixels). Uma zona válida sob o ponto vale mais; soltar sobre outra carta continua sendo `onDrop(null)`.
     const backOnCard = phase === 'dragging' && key === null && isOverCard(event.clientX, event.clientY);
+    // A carta solta numa zona parte de onde o fantasma estava, se ela voar até a mesa (`drop-origin.ts`).
+    const ghostAt = key === null ? null : document.querySelector('[data-fantasma]');
+    const id = el?.getAttribute('data-card-id') ?? null;
+    if (ghostAt !== null && id !== null) noteDropOrigin(id, ghostAt.getBoundingClientRect());
     finish();
     // O toque abaixo do limiar não é do gesto: sem `onTap` e sem engolidor, o clique do navegador chega ao botão (veja o cabeçalho).
     if (phase === 'pending') return;
