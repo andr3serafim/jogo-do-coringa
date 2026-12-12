@@ -11,7 +11,7 @@ import {
   type PlayerView,
   type Replay,
 } from '@coringa/engine';
-import { MOMENT_TAIL_MS, SPECIAL_MOMENT_MS, healsMs, momentsMs, rowExitsMs, sceneAllowanceMs, type ConnectionEvent, type PlayerAction, type ReplayMessage, type RoomMessage, type StateMessage } from '@coringa/protocol';
+import { MOMENT_TAIL_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS, healsMs, momentsMs, rowExitsMs, sceneAllowanceMs, type ConnectionEvent, type PlayerAction, type ReplayMessage, type RoomMessage, type StateMessage } from '@coringa/protocol';
 import { BOTS, runHard } from '@coringa/sim/bots';
 import { createRng } from '@coringa/sim/rng';
 import { describe, expect, it, vi } from 'vitest';
@@ -25,6 +25,10 @@ import {
   trainingSeed,
   type LocalRoomOptions,
 } from '../../src/model/local-room.ts';
+
+/** O voo das especiais que o jogador equipou no passo (2026-12-12): o bot espera por ele. */
+const equipsOf = (events: readonly GameEvent[]): number =>
+  events.filter((event) => (event.type === 'BuffPlayed' || event.type === 'GuardPlayed') && event.player === 'p1').length * SPECIAL_EQUIP_MS;
 
 /** Liga a falha da busca do Difícil: ela cede uma vez e lança. Desligada, a busca de verdade passa sem mudar nada. */
 const searchFault = vi.hoisted(() => ({ on: false }));
@@ -290,14 +294,15 @@ describe('LocalRoom', () => {
         // tem o momento dela, que o jogador vê antes de o Bot jogar de novo (bloco A do playtest, ponto 1): no máximo o inteiro, e o impacto.
         const last = states(events).at(-1)!.events;
         const moment = momentsMs(last, 'p1').ms;
-        expect(timers.delays.at(-1)).toBeLessThanOrEqual(sceneAllowanceMs(last) + healsMs(last) + moment + (moment > 0 ? MOMENT_TAIL_MS : 0));
+        // Desde 2026-12-12, também o voo da especial que o jogador acabou de equipar (o K que abriu a janela).
+        expect(timers.delays.at(-1)).toBeLessThanOrEqual(sceneAllowanceMs(last) + healsMs(last) + moment + (moment > 0 ? MOMENT_TAIL_MS : 0) + equipsOf(last));
       }
       if (myTurn(view)) await room.act(legalActions(view)[0] as PlayerAction);
       else timers.runNext();
     }
     expect(sawReaction).toBe(true);
-    // Fora 0 e 600 ms, só a espera de uma cena (a mais curta, o Reflect, tem 1,5 s).
-    expect(timers.delays.filter((d) => d !== 0 && d !== 600).every((d) => d >= 1_500)).toBe(true);
+    // Fora 0 e 600 ms, só a espera de uma cena (a mais curta, o Reflect, tem 1,5 s) ou a do voo da especial do jogador (2026-12-12).
+    expect(timers.delays.filter((d) => d !== 0 && d !== 600).every((d) => d >= SPECIAL_EQUIP_MS)).toBe(true);
   });
 
   it('o bot espera a folga das cenas raras antes de pensar: a jogada dele não corta a cena (decisoes.md 2026-11-01 (3))', async () => {
@@ -404,7 +409,7 @@ describe('LocalRoom', () => {
     for (const { delay, expected } of checked) expect(delay).toBe(expected);
   });
 
-  it('o K do jogador abre a janela do Bot, que responde sem esperar momento: o jogador não vê o momento das próprias jogadas', async () => {
+  it('o K do jogador abre a janela do Bot, que responde depois do voo do K (2026-12-12), sem esperar momento: o jogador não vê o das próprias jogadas', async () => {
     // Semente trocada na regra 8 (2026-11-30): na treino-1 a situação deixou de acontecer.
     const { room, timers, events } = setup('treino-2');
     room.connect();
@@ -414,7 +419,7 @@ describe('LocalRoom', () => {
       const last = states(events).at(-1)!;
       const mineOpened = last.events.some((event) => event.type === 'GuardPlayed' && event.player === 'p1');
       if (mineOpened && view.phase.kind === 'REACTION' && view.phase.responder === 'p2' && sceneAllowanceMs(last.events) === 0) {
-        expect(timers.delays.at(-1)).toBe(0);
+        expect(timers.delays.at(-1)).toBe(SPECIAL_EQUIP_MS);
         checked += 1;
       }
       if (myTurn(view)) {
@@ -831,7 +836,8 @@ describe('níveis do bot', () => {
     room.connect();
     await playToEnd(room, timers);
     // Fora o pensar e a reação, só a espera dos momentos das especiais dele (bloco A do playtest, ponto 1) e das cenas: nenhuma fatia curta.
-    expect(timers.delays.filter((d) => d !== 0 && d !== 600).every((d) => d >= SPECIAL_MOMENT_MS.next)).toBe(true);
+    // Desde 2026-12-12, também o voo da especial do jogador (SPECIAL_EQUIP_MS), um pouco menor que o momento seguinte.
+    expect(timers.delays.filter((d) => d !== 0 && d !== 600).every((d) => d >= Math.min(SPECIAL_MOMENT_MS.next, SPECIAL_EQUIP_MS))).toBe(true);
     expect(timers.pending.size).toBe(0);
   });
 

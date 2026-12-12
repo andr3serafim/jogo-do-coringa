@@ -8,6 +8,7 @@ import { createSynth } from '../sound/synth.ts';
 /** Toda pista, com o que ela acompanha. O tipo barra uma pista nova sem linha aqui. */
 const CUES: Record<Cue, string> = {
   carta: 'a sua carta voa da mão e assenta',
+  'carta-curva': 'a sua especial voa em curva até a vaga e assenta',
   pouso: 'a carta do Bot ou do Equipar assenta',
   compra: 'a compra em leque (4 cartas)',
   momento: 'a carta do oponente vira no centro',

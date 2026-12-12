@@ -12,8 +12,9 @@ import { useAnim } from '../anim/context.ts';
 export function useLandingHold(ids: readonly string[]): { pending: ReadonlySet<string>; landed: number } {
   const anim = useAnim();
   const key = ids.flatMap((id) => {
-    const landing = anim.landAt(id);
-    return landing === null ? [] : [`${id}@${landing.at}`];
+    // A sua especial em curva (2026-12-12) não tem pouso do `Card`: entra na conta quando termina de assentar.
+    const at = anim.landAt(id)?.at ?? anim.arriveAt(id);
+    return at === null ? [] : [`${id}@${at}`];
   }).join(',');
   const [done, setDone] = useState<{ key: string; ids: ReadonlySet<string> }>({ key: '', ids: new Set() });
   useEffect(() => {

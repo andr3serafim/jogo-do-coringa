@@ -46,7 +46,7 @@ import { bannerBeatAt, damageBeatIndex, dealsOf, delaysOf, type Deals } from '..
 import { SCENE_MOMENTS } from '../../model/scene-moments.ts';
 import { FIELD_SCENES, RIBBON_SCENES } from '../../model/timeline.ts';
 import { FLASH_WINDOW_MS, FlashLock } from '../../model/flash.ts';
-import { exitVeilsOf, flightsOf, landingsOf, leavingOf, recoilsOf, shiftDelaysOf, TABLE_MOTION, type Landing, type Leaving } from '../../model/table-motion.ts';
+import { arrivalsOf, flightsOf, landingsOf, leavingOf, recoilsOf, shiftDelaysOf, TABLE_MOTION, type Landing, type Leaving } from '../../model/table-motion.ts';
 import { buildTimeline, quietOnly, timelineMs, type Beat, type TimelineOptions } from '../../model/timeline.ts';
 
 /** A cortina fica no ar pelo menos 1 s: a subida e a descida não cabem numa janela de 1 s com a inversão no meio. */
@@ -79,11 +79,22 @@ export interface Run {
   recoils: ReadonlyMap<string, number>;
   landings: ReadonlyMap<string, Landing>;
   leaving: ReadonlyMap<string, Leaving>;
+  /**
+   * A sua especial que vai da mão à mesa em curva (`arrivalsOf`, 2026-12-12), só ao vivo e com movimento: id → o início da batida. Ela não
+   * está em `recoils` nem em `landings`: quem voa e assenta é a cópia do `Leaving`.
+   */
+  arrivals: ReadonlyMap<string, number>;
   /** As cartas que voam num tempo próprio (ms), no lugar da mola: a roubada do Roubo S+ (`flightsOf`), só ao vivo. */
   flights: ReadonlyMap<string, number>;
 }
 
 const NOTHING = new Map<string, never>();
+
+/** O mapa sem as chaves de `drop`. */
+function without<T>(map: ReadonlyMap<string, T>, drop: ReadonlyMap<string, unknown>): ReadonlyMap<string, T> {
+  if (drop.size === 0) return map;
+  return new Map([...map].filter(([id]) => !drop.has(id)));
+}
 
 /** Os atrasos das transições de layout: as vizinhas que esperam, depois as cartas que as batidas mexem (com o recuo antes do voo). */
 function layoutDelays(beats: Beat[], recoils: ReadonlyMap<string, number>, shifts: ReadonlyMap<string, number>): Map<string, number> {
@@ -145,20 +156,22 @@ function makeMachine(state: StateMessage | null, options: TimelineOptions | null
   // O recuo, o pouso e as cópias das cartas que saem são do passo ao vivo: o `catchUp` e o `resync` trocam a mesa como sempre.
   const live = state !== null && options?.mode === 'live';
   const me: PlayerId = state?.view.me ?? 'p1';
-  const recoils = live ? recoilsOf(beats, me) : NOTHING;
+  const arrivals = live && !options.reducedMotion ? arrivalsOf(beats, me) : NOTHING;
+  const recoils = live ? without(recoilsOf(beats, me), arrivals) : NOTHING;
   const run: Run = {
     state,
     before,
     beats,
     catchUp: options?.mode === 'catchUp',
     totalMs: timelineMs(beats),
-    delays: layoutDelays(beats, recoils, live ? shiftDelaysOf(beats, state.view) : NOTHING),
+    delays: layoutDelays(beats, recoils, live ? shiftDelaysOf(beats, state.view, arrivals) : NOTHING),
     moved: new Set(delaysOf(beats).keys()),
     damageIndex: damageBeatIndex(beats),
     deals: dealsOf(beats),
     recoils,
-    landings: live ? landingsOf(beats, me, draftShown) : NOTHING,
+    landings: live ? without(landingsOf(beats, me, draftShown), arrivals) : NOTHING,
     leaving: live ? leavingOf(beats) : NOTHING,
+    arrivals,
     flights: live ? flightsOf(beats) : NOTHING,
   };
   return { run, index: beats.findIndex((beat) => beat.durationMs > 0), done: run.totalMs === 0, absorbed: null, moments, ownMoments };
@@ -201,11 +214,6 @@ export interface BeatPlayer {
   veil: 'scene' | 'moment';
   /** A cortina cheia do Juízo Final está no ar (a tela toda de tinta durante o vídeo; spec 2026-12-09 §6.2). */
   curtainFull: boolean;
-  /**
-   * O véu escuro da saída da fileira está no ar (spec 2026-12-11, a saída): sobe no começo da corrida de saídas e desce no fim dela, pela
-   * trava de flash; com movimento reduzido, não sobe.
-   */
-  exitVeil: boolean;
   /**
    * Quanto tempo (ms) passou desde o começo de `beat` no relógio das batidas, o da inversão; 0 para uma batida de outra linha do tempo. Uma
    * cena que monta atrasada (CPU lenta) acerta o relógio dela por aqui.
@@ -440,42 +448,6 @@ export function useBeatPlayer(
     [lock],
   );
 
-  // --- Véu da saída da fileira ---
-  // Escurecer a mesa é troca claro ↔ escuro: o véu pede a trava ao subir e, recusado, fica de fora (um véu atrasado numa batida de
-  // 1,3 s ajuda menos que nenhum). Com a cortina da cena no ar ele não sobe: ela já escurece. A descida recusada espera a regra deixar.
-  const [exitVeil, setExitVeil] = useState(false);
-  const exitUp = useRef(false);
-  const exitTimer = useRef<number | null>(null);
-
-  const raiseExitVeil = useCallback(() => {
-    if (exitTimer.current !== null) window.clearTimeout(exitTimer.current);
-    exitTimer.current = null;
-    if (exitUp.current || curtainUp.current || !lock.toggle(clock())) return;
-    exitUp.current = true;
-    setExitVeil(true);
-  }, [lock]);
-
-  const lowerExitVeil = useCallback(() => {
-    const attempt = () => {
-      exitTimer.current = null;
-      if (!exitUp.current) return;
-      const now = clock();
-      if (!lock.toggle(now)) {
-        exitTimer.current = window.setTimeout(attempt, Math.max(0, lock.nextAllowed(now) - now));
-        return;
-      }
-      exitUp.current = false;
-      setExitVeil(false);
-    };
-    if (exitTimer.current !== null) window.clearTimeout(exitTimer.current);
-    attempt();
-  }, [lock]);
-
-  // Uma linha do tempo nova: o véu da de antes desce (o dela sobe no começo da corrida de saídas dela).
-  useEffect(() => {
-    lowerExitVeil();
-  }, [run, lowerExitVeil]);
-
   // --- Faixa ---
   const beat = current.done ? null : (run.beats[current.index] ?? null);
   const bannerBeat = current.done ? null : bannerBeatAt(run.beats, current.index, run.catchUp);
@@ -589,19 +561,13 @@ export function useBeatPlayer(
         at(beat.startMs + beat.durationMs, () => lowerCurtain(CURTAIN_MIN_HOLD_MS));
       }
     });
-    if (!reduced.current) {
-      for (const veil of exitVeilsOf(run.leaving)) {
-        at(veil.fromMs, raiseExitVeil);
-        at(veil.toMs, lowerExitVeil);
-      }
-    }
     at(run.totalMs, () => setMachine((m) => (m.run === run && !m.done ? { ...m, done: true } : m)));
     timers.current = mine;
     return () => {
       mine.forEach((timer) => window.clearTimeout(timer));
       if (live.current === run) live.current = null;
     };
-  }, [run, invert, raiseCurtain, passFullCurtain, lowerCurtain, raiseExitVeil, lowerExitVeil]);
+  }, [run, invert, raiseCurtain, passFullCurtain, lowerCurtain]);
 
   // Um `state` novo trocou a linha do tempo no meio de uma cena: a cortina que ficou no ar desce, a não ser que a nova
   // linha também tenha cena (a cena dela a segura, e o fim dela a baixa). A descida respeita a espera mínima e a trava.
@@ -617,7 +583,6 @@ export function useBeatPlayer(
       if (fallTimer.current !== null) window.clearTimeout(fallTimer.current);
       if (passTimer.current !== null) window.clearTimeout(passTimer.current);
       if (bannerTimer.current !== null) window.clearTimeout(bannerTimer.current);
-      if (exitTimer.current !== null) window.clearTimeout(exitTimer.current);
     },
     [],
   );
@@ -634,8 +599,7 @@ export function useBeatPlayer(
     cutInversion();
     // Sem a espera mínima da cena: o jogador pulou. A regra de flash ainda vale, e a cortina só desce quando ela deixa.
     lowerCurtain(0);
-    lowerExitVeil();
-  }, [current, cutInversion, lowerCurtain, lowerExitVeil]);
+  }, [current, cutInversion, lowerCurtain]);
 
   // Avisa quem espera o fim das batidas (o painel de fim de partida), no fim natural ou no pulo.
   const settled = useRef(onSettled);
@@ -665,7 +629,6 @@ export function useBeatPlayer(
     curtain,
     veil,
     curtainFull,
-    exitVeil,
     sinceBeat,
     bannerBeat,
     banner,

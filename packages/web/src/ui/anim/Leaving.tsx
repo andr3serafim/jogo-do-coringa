@@ -13,10 +13,13 @@
 // - A carta que sai da fileira (`leaving.curve`, pedido do autor 2026-12-11, "Saída 1 + 3") voa sempre pela cópia, também quando é o topo do
 //   cemitério: descola, tomba para a lápide, faz a curva (`model/exit-curve.ts`), assenta achatando um pouco, e no pouso levanta dois grãos de
 //   poeira, solta cinco morcegos miúdos e faz o número do cemitério pular. A de verdade chega lá na hora (`instant`), escondida até o fim do
-//   assentar, e o topo de antes fica desenhado na lápide até o primeiro pouso.
+//   assentar, e o topo de antes fica desenhado na lápide até o primeiro pouso. Sem véu nem desfoque (pedido do autor, 2026-12-12).
+// - A sua especial que vai da mão à mesa (`run.arrivals`, pedido do autor 2026-12-12) faz o mesmo voo, até a vaga dela: a cópia sai do lugar
+//   da carta na mão (`data-chegando`, nunca `data-saindo`), descola, tomba, arqueia e assenta na vaga; a de verdade chega lá na hora
+//   (`instant`), escondida até o fim do assentar, e aparece soltando a poeira da mesa. Sem morcegos nem pulo do número.
 import { Component, type ContextType } from 'react';
 import { exitCurveFrames } from '../../model/exit-curve.ts';
-import { ROW_EXIT, shardsPerCard, TABLE_MOTION, type Leaving as LeavingCard } from '../../model/table-motion.ts';
+import { dustPerCard, ROW_EXIT, shardsPerCard, TABLE_MOTION, type Leaving as LeavingCard } from '../../model/table-motion.ts';
 import { FxLayerContext } from './FxLayer.tsx';
 import type { Run } from './useBeatPlayer.ts';
 
@@ -40,9 +43,24 @@ interface GraveTop {
   clone: HTMLElement;
 }
 
+/** A sua especial que vai à mesa em curva: o lugar e o clone dela na mão, antes do `state`. */
+interface Arrival {
+  id: string;
+  rect: DOMRect;
+  clone: HTMLElement;
+  startMs: number;
+}
+
 interface Snapshots {
   cards: Snapshot[];
   graveTop: GraveTop | null;
+  arrivals: Arrival[];
+}
+
+/** A carta de verdade no palco, nunca o fantasma do arrasto (ele é um clone com o mesmo `data-card-id`). */
+function realCard(stage: HTMLElement, id: string): HTMLElement | null {
+  for (const el of stage.querySelectorAll<HTMLElement>(`[data-card-id="${CSS.escape(id)}"]`)) if (el.closest('[data-fantasma]') === null) return el;
+  return null;
 }
 
 /** O traço da rachadura, o mesmo que a carta mostrava (viewBox 40 × 56). */
@@ -66,14 +84,18 @@ function crackOver(copy: HTMLElement): void {
 }
 
 /** O clone vira cópia: sem os ids da carta de verdade, sem o que o Motion deixou no estilo, preso ao lugar antigo na camada. */
-function asCopy(clone: HTMLElement, id: string, rect: DOMRect, layer: DOMRect): HTMLElement {
+function asCopy(clone: HTMLElement, id: string, rect: DOMRect, layer: DOMRect, arriving = false): HTMLElement {
   for (const el of [clone, ...clone.querySelectorAll<HTMLElement>('[data-card-id]')]) el.removeAttribute('data-card-id');
   // O clone de uma carta ainda escondida (o topo do cemitério de um voo anterior) levaria a marca, e a regra `!important` a esconderia.
-  for (const el of [clone, ...clone.querySelectorAll<HTMLElement>('[data-saindo-escondida]')]) el.removeAttribute('data-saindo-escondida');
+  for (const el of [clone, ...clone.querySelectorAll<HTMLElement>('[data-saindo-escondida], [data-chegando-escondida]')]) {
+    el.removeAttribute('data-saindo-escondida');
+    el.removeAttribute('data-chegando-escondida');
+  }
   clone.removeAttribute('id');
   clone.removeAttribute('tabindex');
-  clone.setAttribute('data-saindo', '');
-  clone.setAttribute('data-saindo-id', id);
+  // A chegada leva a marca dela: o momento e os testes procuram `data-saindo-id` nas cartas que vão ao cemitério.
+  clone.setAttribute(arriving ? 'data-chegando' : 'data-saindo', '');
+  clone.setAttribute(arriving ? 'data-chegando-id' : 'data-saindo-id', id);
   clone.setAttribute('aria-hidden', 'true');
   // A cópia de uma carta da mão é um botão: `inert` a tira do Tab (escondida do leitor de tela, ela não pode receber foco).
   clone.setAttribute('inert', '');
@@ -120,31 +142,40 @@ export class Leaving extends Component<LeavingProps> {
   }
 
   getSnapshotBeforeUpdate(prev: LeavingProps): Snapshots | null {
-    if (prev.run === this.props.run || this.props.run.leaving.size === 0) return null;
+    const { run } = this.props;
+    if (prev.run === run || (run.leaving.size === 0 && run.arrivals.size === 0)) return null;
     const stage = this.stage();
     if (stage === null) return null;
     const cards: Snapshot[] = [];
-    for (const [id, leaving] of this.props.run.leaving) {
-      const el = stage.querySelector<HTMLElement>(`[data-card-id="${CSS.escape(id)}"]`);
+    for (const [id, leaving] of run.leaving) {
+      const el = realCard(stage, id);
       if (el === null) continue;
       cards.push({ id, rect: el.getBoundingClientRect(), clone: el.cloneNode(true) as HTMLElement, leaving });
+    }
+    const arrivals: Arrival[] = [];
+    for (const [id, startMs] of run.arrivals) {
+      const el = realCard(stage, id);
+      if (el === null) continue;
+      arrivals.push({ id, rect: el.getBoundingClientRect(), clone: el.cloneNode(true) as HTMLElement, startMs });
     }
     const top = cards.some((card) => card.leaving.curve) ? stage.querySelector<HTMLElement>('[data-cemiterio] [data-card-id]') : null;
     const topId = top?.getAttribute('data-card-id') ?? null;
     const graveTop = top && topId !== null && !this.props.run.leaving.has(topId)
       ? { id: topId, rect: top.getBoundingClientRect(), clone: top.cloneNode(true) as HTMLElement }
       : null;
-    return { cards, graveTop };
+    return { cards, graveTop, arrivals };
   }
 
   componentDidUpdate(prev: LeavingProps, _state: unknown, snapshots: Snapshots | null): void {
     if (prev.run !== this.props.run || (this.props.cut && !prev.cut)) this.clear();
-    const snapshot = snapshots?.cards ?? null;
-    if (snapshot === null || snapshot.length === 0 || this.props.cut) return;
+    if (snapshots === null || this.props.cut) return;
     const layer = this.context.layer();
     const stage = this.stage();
     if (layer === null || stage === null) return;
     const layerBox = layer.getBoundingClientRect();
+    this.arrive(snapshots.arrivals, stage, layer, layerBox);
+    const snapshot = snapshots.cards;
+    if (snapshot.length === 0) return;
     const grave = stage.querySelector('[data-cemiterio]')?.getBoundingClientRect() ?? null;
     const shattering = new Map<number, number>();
     for (const { leaving } of snapshot) if (leaving.shatter) shattering.set(leaving.startMs, (shattering.get(leaving.startMs) ?? 0) + 1);
@@ -178,7 +209,7 @@ export class Leaving extends Component<LeavingProps> {
         this.hidden.push(real);
       }
       if (leaving.shatter) this.shatter(copy, real, leaving.startMs, shattering.get(leaving.startMs) ?? 1);
-      else if (leaving.curve && !this.props.reduced) this.curve(copy, real, rect, pile ?? grave, leaving);
+      else if (leaving.curve && !this.props.reduced) this.curve(copy, real, rect, pile ?? grave, leaving.startMs, leaving.curve.pace);
       else this.exit(copy, rect, grave, leaving.startMs, this.props.run.recoils.has(id), real);
     }
   }
@@ -201,6 +232,7 @@ export class Leaving extends Component<LeavingProps> {
     if (real === null) return;
     real.style.visibility = '';
     real.removeAttribute('data-saindo-escondida');
+    real.removeAttribute('data-chegando-escondida');
     this.hidden = this.hidden.filter((el) => el !== real);
   }
 
@@ -270,12 +302,11 @@ export class Leaving extends Component<LeavingProps> {
    * A carta que sai da fileira: descola e voa em curva até a pilha (`target`), tombando para a lápide, e assenta achatando um pouco; a de
    * verdade aparece no fim do assentar. Os tempos são os do quadro aprovado, vezes o passo da corrida (o teto encolhe tudo junto).
    */
-  private curve(copy: HTMLElement, real: HTMLElement | null, from: DOMRect, target: DOMRect | null, leaving: LeavingCard): void {
-    const pace = leaving.curve?.pace ?? 1;
+  private curve(copy: HTMLElement, real: HTMLElement | null, from: DOMRect, target: DOMRect | null, startMs: number, pace: number, onSettled?: () => void): void {
     const dx = target ? target.left + target.width / 2 - (from.left + from.width / 2) : 0;
     const dy = target ? target.top + target.height / 2 - (from.top + from.height / 2) : 24;
     const endScale = target && from.width > 0 ? target.width / from.width : 1;
-    const flyAt = leaving.startMs + Math.round(ROW_EXIT.liftAtMs * pace);
+    const flyAt = startMs + Math.round(ROW_EXIT.liftAtMs * pace);
     const flightMs = Math.round(ROW_EXIT.flightMs * pace);
     const landAt = flyAt + flightMs;
     const settleMs = Math.round(ROW_EXIT.settleMs * pace);
@@ -291,7 +322,31 @@ export class Leaving extends Component<LeavingProps> {
     this.at(landAt + settleMs, () => {
       this.gone(copy);
       this.reveal(real);
+      onSettled?.();
     });
+  }
+
+  /**
+   * A sua especial que vai à mesa em curva (2026-12-12): a cópia sai do lugar da mão e faz a curva até a vaga, onde a de verdade já está,
+   * escondida; no fim do assentar, ela aparece soltando a poeira da mesa (`dustPerCard` das que pousam juntas). Com movimento reduzido não
+   * há chegadas (`run.arrivals` vem vazio).
+   */
+  private arrive(arrivals: Arrival[], stage: HTMLElement, layer: HTMLElement, layerBox: DOMRect): void {
+    if (arrivals.length === 0) return;
+    const together = new Map<number, number>();
+    for (const { startMs } of arrivals) together.set(startMs, (together.get(startMs) ?? 0) + 1);
+    for (const { id, rect, clone, startMs } of arrivals) {
+      const real = realCard(stage, id);
+      if (real === null) continue;
+      const copy = asCopy(clone, id, rect, layerBox, true);
+      layer.appendChild(copy);
+      this.copies.push(copy);
+      real.style.visibility = 'hidden';
+      real.setAttribute('data-chegando-escondida', '');
+      this.hidden.push(real);
+      const dust = dustPerCard(together.get(startMs) ?? 1);
+      this.curve(copy, real, rect, real.getBoundingClientRect(), startMs, 1, () => this.context.burst('dust', real, dust));
+    }
   }
 
   /** Grãos de poeira sobem do pé da lápide na chegada da carta (o desenho e o tempo são do `styles.css`), e saem da página ao fim. */
@@ -377,6 +432,7 @@ export class Leaving extends Component<LeavingProps> {
     this.hidden.forEach((el) => {
       el.style.visibility = '';
       el.removeAttribute('data-saindo-escondida');
+      el.removeAttribute('data-chegando-escondida');
     });
     this.hidden = [];
   }

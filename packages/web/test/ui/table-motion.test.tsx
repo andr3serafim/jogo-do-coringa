@@ -6,7 +6,7 @@ import type { GameEvent, NumCard, SpecialCard } from '@coringa/engine';
 import { SPECIAL_MOMENT_MS } from '@coringa/protocol';
 import { act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { TABLE_MOTION } from '../../src/model/table-motion.ts';
+import { ROW_EXIT, TABLE_MOTION } from '../../src/model/table-motion.ts';
 import { advance, cleanup, emit, MINE, mount, stage, TURN } from './anim-harness.tsx';
 import type { ViewSpec } from '../fixtures.ts';
 
@@ -46,17 +46,14 @@ const AFTER_MINE: ViewSpec = { ...BEFORE, self: { ...BEFORE.self, hand: [K1], at
 const BOT_PLAY: GameEvent = { type: 'BuffPlayed', player: 'p2', card: JB, as: 'J' };
 const AFTER_BOT: ViewSpec = { ...BEFORE, phase: 'WAITING', opponent: { ...BEFORE.opponent, attackBuffs: [JB] } };
 
-describe('a sua carta: recua, voa e assenta', () => {
-  it('recua 6 px no começo da batida dela, achata no pouso e solta 5 poeiras', () => {
+describe('a sua carta: voa em curva e assenta (2026-12-12)', () => {
+  it('a carta de verdade não recua nem achata (quem voa e assenta é a cópia, leaving.test.tsx); a poeira da mesa sai no fim do assentar', () => {
     const m = mount(BEFORE);
     emit(m, AFTER_MINE, [TURN, MY_PLAY]);
-    const [recoil] = on('j1', 'translate');
-    expect(recoil!.options).toMatchObject({ delay: 400, duration: TABLE_MOTION.recoilMs });
-    expect(recoil!.frames[1]).toMatchObject({ translate: `0 ${TABLE_MOTION.recoilPx}px` });
-    const [squash] = on('j1', 'scale');
-    expect(squash!.options).toMatchObject({ delay: 910, duration: TABLE_MOTION.squashMs });
-    expect(squash!.frames.map((frame) => frame.scale)).toEqual(['1', String(TABLE_MOTION.squash), '1']);
-    advance(909);
+    expect(on('j1', 'translate')).toHaveLength(0);
+    expect(on('j1', 'scale')).toHaveLength(0);
+    const settled = 400 + ROW_EXIT.liftAtMs + ROW_EXIT.flightMs + ROW_EXIT.settleMs;
+    advance(settled - 1);
     expect(dustCount(m.container)).toBe(0);
     advance(1);
     expect(dustCount(m.container)).toBe(TABLE_MOTION.dust);
@@ -69,7 +66,7 @@ describe('a sua carta: recua, voa e assenta', () => {
     expect(on('k1', 'scale')).toHaveLength(0);
   });
 
-  it('o pulo antes do pouso: a animação cai, e nenhuma poeira sai depois', () => {
+  it('o pulo antes do pouso: nenhuma poeira sai depois', () => {
     const m = mount(BEFORE);
     emit(m, AFTER_MINE, [TURN, MY_PLAY]);
     advance(100);

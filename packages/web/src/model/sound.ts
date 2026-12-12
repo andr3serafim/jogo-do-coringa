@@ -8,6 +8,8 @@ import type { Beat } from './timeline.ts';
 /** Uma pista de som: o nome é o do gesto do jogo, não o do arquivo ou do sintetizador. */
 export type Cue =
   | 'carta'
+  /** A sua especial que vai à mesa em curva (2026-12-12): o sopro e o assentar no toque da vaga. O palco a escolhe (`run.arrivals`). */
+  | 'carta-curva'
   | 'pouso'
   | 'momento'
   /** A fusão dos 2 Ases no Roubo S+ (spec 2026-12-03-roubo-s-mais §6.3): quem a toca é a camada da Lâmina, não uma batida. */

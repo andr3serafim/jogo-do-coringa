@@ -29,19 +29,16 @@ export const TABLE_MOTION = {
 
 /**
  * A carta que sai da fileira ao cemitério (pedido do autor, 2026-12-11, "Saída 1 + 3"): os tempos aprovados no quadro "Saída final", contados
- * do início da corrida de saídas (o véu). A carta descola em `liftAtMs`, voa em curva por `flightMs` tombando `tiltDeg` para o cemitério,
+ * do início da corrida de saídas. A carta descola em `liftAtMs`, voa em curva por `flightMs` tombando `tiltDeg` para o cemitério,
  * assenta em `settleMs`; as saídas seguidas partem `staggerMs` uma depois da outra e dividem uma batida de `beatMs` (`timeline.ts`). No pouso,
- * `bats` morcegos sobem em leque por `batMs`, batendo as asas a cada `flapMs`. O véu sobe em `veilInMs` e desce em `veilOutMs` depois do fim
- * da corrida. Nada disso muda `TABLE_MOTION.exitMs`, que as outras saídas e o momento usam.
+ * `bats` morcegos sobem em leque por `batMs`, batendo as asas a cada `flapMs`. Sem véu nem desfoque (pedido do autor, 2026-12-12). Nada disso muda `TABLE_MOTION.exitMs`, que as outras saídas e o momento usam.
  */
 export const ROW_EXIT = {
   beatMs: ROW_EXIT_MS,
   staggerMs: 96,
-  veilInMs: 207,
   liftAtMs: 127,
   flightMs: 720,
   settleMs: 176,
-  veilOutMs: 280,
   tiltDeg: 11,
   bats: 5,
   batMs: 656,
@@ -107,6 +104,25 @@ export function recoilsOf(beats: readonly Beat[], me: PlayerId): ReadonlyMap<str
   }
   return recoils;
 }
+
+/**
+ * A sua especial que vai da mão à mesa em curva (pedido do autor, 2026-12-12): J, Q, K e o Selvagem como J ou Q, no voo da carta que vai ao
+ * cemitério, até a vaga dela. id → o início da batida. Fora a do momento (a do oponente) e a que voltou do cemitério. Só ao vivo e com
+ * movimento: quem decide é a máquina das batidas. Essas cartas não recuam nem pousam pelo `Card`: quem voa e assenta é a cópia do `Leaving`.
+ */
+export function arrivalsOf(beats: readonly Beat[], me: PlayerId): ReadonlyMap<string, number> {
+  const arrivals = new Map<string, number>();
+  for (const beat of plainBeats(beats)) {
+    const { event } = beat;
+    if (beat.kind === 'moment' || beat.fromGrave || (event.type !== 'BuffPlayed' && event.type !== 'GuardPlayed') || event.player !== me) continue;
+    for (const card of event.type === 'BuffPlayed' ? [event.card] : event.cards) arrivals.set(card.id, beat.startMs);
+  }
+  return arrivals;
+}
+
+/** Quando a especial em curva toca a vaga e quando termina de assentar (ms desde o começo da linha do tempo). */
+export const arrivalTouchMs = (startMs: number): number => startMs + ROW_EXIT.liftAtMs + ROW_EXIT.flightMs;
+export const arrivalEndMs = (startMs: number): number => arrivalTouchMs(startMs) + ROW_EXIT.settleMs;
 
 export interface Landing {
   /** Quando a carta assenta (achata e solta a poeira), em ms desde o começo da linha do tempo. */
@@ -186,15 +202,6 @@ export function landingsOf(beats: readonly Beat[], me: PlayerId, draftShown: boo
 export interface LeavingCurve {
   /** A duração real da corrida de saídas sobre `ROW_EXIT.beatMs`: 1 sem teto, menos com teto. Os tempos do voo são multiplicados por ela. */
   pace: number;
-  /** O véu escuro da corrida (do início da 1ª saída ao fim da última), ou `null` (a troca do Equipar: a revelação pousa muitas cartas). */
-  veil: { fromMs: number; toMs: number } | null;
-}
-
-/** Os véus escuros das corridas de saída, um por corrida (as cartas dela dividem o mesmo), em ordem. */
-export function exitVeilsOf(leaving: ReadonlyMap<string, Leaving>): { fromMs: number; toMs: number }[] {
-  const veils = new Map<number, { fromMs: number; toMs: number }>();
-  for (const { curve } of leaving.values()) if (curve?.veil) veils.set(curve.veil.fromMs, curve.veil);
-  return [...veils.values()].sort((a, b) => a.fromMs - b.fromMs);
 }
 
 export interface Leaving {
@@ -207,8 +214,8 @@ export interface Leaving {
 }
 
 /**
- * As corridas de saídas de fileira: as batidas de `CardsRemovedFromRow` seguidas (as quietas no meio não cortam), cada uma com o véu e o
- * passo da corrida inteira.
+ * As corridas de saídas de fileira: as batidas de `CardsRemovedFromRow` seguidas (as quietas no meio não cortam), cada uma com o passo da
+ * corrida inteira.
  */
 function rowExitCurves(beats: readonly Beat[]): ReadonlyMap<Beat, LeavingCurve> {
   const curves = new Map<Beat, LeavingCurve>();
@@ -217,8 +224,7 @@ function rowExitCurves(beats: readonly Beat[]): ReadonlyMap<Beat, LeavingCurve> 
     const first = run[0];
     const last = run.at(-1);
     if (first !== undefined && last !== undefined) {
-      const veil = { fromMs: first.startMs, toMs: last.startMs + last.durationMs };
-      const curve = { pace: (veil.toMs - veil.fromMs) / ROW_EXIT.beatMs, veil };
+      const curve = { pace: (last.startMs + last.durationMs - first.startMs) / ROW_EXIT.beatMs };
       for (const beat of run) curves.set(beat, curve);
     }
     run = [];
@@ -263,7 +269,6 @@ export function leavingOf(beats: readonly Beat[]): ReadonlyMap<string, Leaving> 
       case 'CardsPlaced':
         add(event.placements.flatMap((placement) => (placement.replaced ? [placement.replaced] : [])), false, {
           pace: Math.min(1, Math.max(0, endMs - startMs) / swapFlightMs),
-          veil: null,
         });
         break;
       case 'DevastationCast':
@@ -359,13 +364,15 @@ function zoneCards(view: PlayerView, player: PlayerId, zone: Zone): readonly { i
  * saída para deslizar até a vaga: a cópia da que sai fica no lugar até lá (E2). Com mais de uma saída no mesmo lugar, vale a última: a
  * carta desliza uma vez só, até o lugar final. `view` é a de depois da linha do tempo.
  */
-export function shiftDelaysOf(beats: readonly Beat[], view: PlayerView): ReadonlyMap<string, number> {
+export function shiftDelaysOf(beats: readonly Beat[], view: PlayerView, arrivals: ReadonlyMap<string, number> = new Map()): ReadonlyMap<string, number> {
   const shifts = new Map<string, number>();
   const curves = rowExitCurves(beats);
   for (const beat of plainBeats(beats)) {
-    // A carta que sai da fileira em curva (2026-12-11) deixa o buraco quando descola: as vizinhas esperam o começo do voo.
-    const curve = curves.get(beat);
-    const atMs = touchMs(beat) + (curve ? Math.round((ROW_EXIT.liftAtMs + 0.35 * ROW_EXIT.flightMs) * curve.pace) : 0);
+    // A carta que sai da fileira em curva (2026-12-11) deixa o buraco quando descola: as vizinhas esperam o começo do voo. A sua especial em
+    // curva (`arrivals`, 2026-12-12) também, na mão.
+    const hand = handCards(beat.event);
+    const pace = curves.get(beat)?.pace ?? (hand?.cards.some((card) => arrivals.has(card.id)) ? 1 : undefined);
+    const atMs = touchMs(beat) + (pace !== undefined ? Math.round((ROW_EXIT.liftAtMs + 0.35 * ROW_EXIT.flightMs) * pace) : 0);
     for (const { player, zones } of vacated(beat.event)) {
       for (const zone of zones) if (zone !== 'hand' || !beat.fromGrave) {
         for (const card of zoneCards(view, player, zone)) shifts.set(card.id, atMs);
