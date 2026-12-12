@@ -584,7 +584,10 @@ describe('escolha da ordem (spec §3.6)', () => {
     expect(within(orderPanel()).getByText('Você tem a iniciativa: atacar primeiro ou defender?')).toHaveClass('sr-only');
     const first = within(orderPanel()).getByRole('button', { name: 'Atacar primeiro' });
     expect(first).toHaveAttribute('data-preselecionada');
-    expect(within(orderPanel()).getByRole('button', { name: 'Defender' })).not.toHaveAttribute('data-preselecionada');
+    const defend = within(orderPanel()).getByRole('button', { name: 'Defender' });
+    expect(defend).not.toHaveAttribute('data-preselecionada');
+    // A dica do mouse explica o custo (pedido do autor, 2026-12-12), sem mudar o nome do botão.
+    expect(defend).toHaveAttribute('title', 'Defender: Defesa dobra mas perde ação e reação.');
     expect(orderPanel().querySelector('[data-auto-barra]')).toBeNull();
     expect(orderPanel()).toHaveFocus();
   });

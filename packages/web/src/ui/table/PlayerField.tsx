@@ -314,8 +314,11 @@ function Zones({ player, name, view, self }: { player: PublicPlayer; name: strin
   );
 }
 
-/** O tamanho da figura no título de uma zona. */
-const ZONE_ICON = 'size-3.5 pc:size-4';
+/**
+ * A figura no título de uma zona: desenhada 20% maior (pedido do autor, 2026-12-12) por `scale`, sobre a caixa de 14/16 px de antes. A caixa
+ * não cresce: o rótulo não quebra em mais uma linha e o campo do celular fica da altura de antes (a marca e as fileiras seguem à vista).
+ */
+const ZONE_ICON = 'size-3.5 scale-[1.2] pc:size-4';
 
 interface ZoneProps {
   label: string;

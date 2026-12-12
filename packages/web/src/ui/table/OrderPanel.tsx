@@ -5,7 +5,7 @@
 import type { Action, PlayerView } from '@coringa/engine';
 import { actionText } from '@coringa/sim/text';
 import type { RefObject } from 'react';
-import { orderQuestionText, orderWaitingText } from '../../model/copy.ts';
+import { DEFEND_TIP, orderQuestionText, orderWaitingText } from '../../model/copy.ts';
 import type { Notice } from '../../model/session.ts';
 import { MAIN_ICON, NoticeLine, TileButton } from './controls.tsx';
 import { AttackIcon, DefenseIcon } from './icons.tsx';
@@ -68,6 +68,7 @@ export function OrderPanel({ view, names, choosing, disabled, notice, onChoose, 
           tone="papel"
           wide
           label={actionText(other, view)}
+          hint={other.type === 'DEFEND' ? DEFEND_TIP : undefined}
           icon={<DefenseIcon className={MAIN_ICON} />}
           disabled={disabled}
           onClick={() => onChoose(other)}

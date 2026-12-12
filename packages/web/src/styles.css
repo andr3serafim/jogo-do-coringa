@@ -332,14 +332,12 @@
 
   /*
    * O selo do total (pedido do autor, 2026-12-11, direção A): o Ataque em vermelho e a Defesa em azul, com a palavra em cima, para o total
-   * se ler de relance sem procurar a figura. Cor sóbria (ajuste do autor no mesmo dia: a cor chapada brigava com a mesa): o fundo é a tinta
-   * tingida, a borda e a palavra levam a cor. Sombra dura, sem desfoque. O papel sobre os dois fundos passa de 10:1; as palavras, de 6:1.
+   * se ler de relance sem procurar a figura. A cor do fundo é a do carimbo de cor, logo abaixo (2026-12-12). Sombra dura, sem desfoque.
    */
   .selo-total {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    /* O medalhão de quem lidera passa 4 px da figura (o aro e o halo): a palavra fica fora dele. */
     gap: 4px;
     max-width: 100%;
     padding: 2px 4px 3px;
@@ -349,22 +347,24 @@
     box-shadow: 0 2px 0 var(--color-tinta);
   }
 
+  /*
+   * O carimbo de cor (direção B, escolhida pelo autor em 2026-12-12: a tinta tingida a 40% ficava escura demais): a cor do jogo em relevo,
+   * como os botões, clara no alto e 75% da cor no pé, com um fio de luz por dentro e a borda de tinta. A palavra vai em papel; o papel
+   * passa de 5,4:1 no alto do selo e de 7,5:1 no pé.
+   */
   .selo-total--atk {
-    background: color-mix(in oklab, var(--color-vermelho) 40%, var(--color-tinta));
-    border-color: color-mix(in oklab, var(--color-vermelho) 75%, var(--color-tinta));
+    background: linear-gradient(180deg, var(--color-vermelho), color-mix(in oklab, var(--color-vermelho) 75%, var(--color-tinta)));
   }
 
   .selo-total--def {
-    background: color-mix(in oklab, var(--color-azul) 40%, var(--color-tinta));
-    border-color: color-mix(in oklab, var(--color-azul) 75%, var(--color-tinta));
+    background: linear-gradient(180deg, var(--color-azul), color-mix(in oklab, var(--color-azul) 75%, var(--color-tinta)));
   }
 
-  .selo-total--atk .selo-total-palavra {
-    color: #ff9682;
-  }
-
-  .selo-total--def .selo-total-palavra {
-    color: #a0beff;
+  .selo-total--atk,
+  .selo-total--def {
+    box-shadow:
+      inset 0 1.5px 0 rgb(255 255 255 / 0.35),
+      0 2px 0 var(--color-tinta);
   }
 
   .selo-total-palavra {
@@ -1515,44 +1515,69 @@ li[data-joga]::after {
 }
 
 /*
- * A espada e o escudo de quem lidera (bloco C dos pontos do playtest, ponto 13): o medalhão de ouro atrás da figura do total, com o brilho que
- * passa, como a carta da quadra (só `translate` anima; o contorno e o halo ficam parados). Com movimento reduzido, a mesa não põe o brilho.
+ * O selo de quem lidera (bloco C dos pontos do playtest, ponto 13; pedido do autor, 2026-12-12): o selo do total inteiro fica de ouro, com o
+ * acabamento do antigo medalhão atrás da figura (a luz no alto, o aro de ouro e o halo) e o brilho que passa, como a carta da quadra (só
+ * `translate` anima; o contorno e o halo ficam parados). O ouro é uma camada atrás do conteúdo, por cima da borda da cor, e o `overflow`
+ * fica nela, não no selo: o número que sobe cresce além da caixa. Com movimento reduzido, a mesa não põe o brilho.
  */
+/* O aro de ouro e o halo são sombras do selo, por fora da borda de tinta: não mudam a caixa dele (o ouro fica dentro da fileira). */
+.selo-total:has(> [data-lider]) {
+  position: relative;
+  isolation: isolate;
+  color: var(--color-tinta);
+  box-shadow:
+    0 0 0 2px var(--color-ouro),
+    0 0 10px 3px rgb(245 194 56 / 0.6),
+    0 2px 0 2px var(--color-tinta);
+}
+
+.selo-total:has(> [data-lider]) .selo-total-palavra {
+  color: var(--color-tinta);
+}
+
+/* O número que sobe é ouro: no selo de ouro ele vira papel com o contorno de tinta, para não sumir. */
+.selo-total:has(> [data-lider]) .total-fileira[data-subiu] {
+  color: var(--color-papel);
+}
+
+.selo-total:has(> [data-lider]) .total-fileira {
+  text-shadow: 0 2px 0 rgb(255 255 255 / 0.45);
+}
+
+/* O ouro cobre o selo por dentro da borda de tinta (a borda do selo fica à vista). */
 .lider-total {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   overflow: hidden;
-  border: 2px solid var(--color-tinta);
-  background: radial-gradient(circle at 40% 35%, #fff3c4, var(--color-ouro) 60%, #d9a21c);
+  border-radius: 4.5px;
+  background: radial-gradient(circle at 35% 25%, #fff3c4, var(--color-ouro) 60%, #d9a21c);
   box-shadow:
     inset 0 2px 0 rgb(255 255 255 / 0.7),
-    inset 0 -2px 0 rgb(0 0 0 / 0.25),
-    0 0 0 2px var(--color-ouro),
-    0 0 10px 3px rgb(245 194 56 / 0.6);
+    inset 0 -2px 0 rgb(0 0 0 / 0.25);
 }
 
 /* A figura do total (a espada, o escudo) com a sombra dura do relevo (decisoes.md 2026-12-01 (20)): parada, como a dos carimbos. */
-span:has(> [data-total]) > span > svg {
+span:has(> [data-total]) > svg {
   filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.4));
 }
 
+/* O brilho atravessa o selo inteiro: a faixa ocupa a largura do selo e anda dela mesma (`translate` em %), em qualquer tamanho de selo. */
 @keyframes brilho-lider {
   0%,
   62% {
-    translate: -24px 0;
+    translate: -100% 0;
   }
   100% {
-    translate: 48px 0;
+    translate: 100% 0;
   }
 }
 
 .lider-total[data-brilho-lider]::after {
   content: '';
   position: absolute;
-  top: -6px;
-  bottom: -6px;
-  left: 0;
-  width: 8px;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.95), transparent);
-  transform: skewX(-20deg);
+  inset: 0;
+  background: linear-gradient(110deg, transparent 38%, rgb(255 255 255 / 0.95) 50%, transparent 62%);
   animation: brilho-lider 3.2s ease-in-out infinite;
 }
 
@@ -2374,10 +2399,12 @@ span:has(> [data-total]) > span > svg {
     transition-duration: 50ms;
   }
 
+  /* O alvo do toque cobre só o lado de onde o carimbo saiu (em cima e à esquerda): para baixo e para a direita ele passaria da folga da lista
+     de alvos (`overflow-y-auto`) e faria surgir as duas barras de rolagem no PC durante o clique. */
   .carimbo:active:not(:disabled)::after {
     content: '';
     position: absolute;
-    inset: calc(-3px - var(--carimbo-sombra));
+    inset: calc(-3px - var(--carimbo-sombra)) -3px -3px calc(-3px - var(--carimbo-sombra));
   }
 
   /* O contorno de foco de sempre (ouro com a borda de tinta): a sombra da classe, numa camada acima da base, apagaria a dele. */
