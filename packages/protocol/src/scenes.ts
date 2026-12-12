@@ -139,14 +139,30 @@ export function healsMs(events: readonly { type: string }[]): number {
   return events.filter((event) => event.type === 'Healed').length * HEAL_MS;
 }
 
+/**
+ * A saída de fileira (2026-12-11): a carta gasta ou guardada descola, voa em curva ao cemitério e pousa com poeira e morcegos, sob o véu
+ * escuro. As saídas seguidas (as duas do golpe) dividem uma batida desta duração, fora do teto de decisão, e por isso dão folga ao relógio
+ * (e o bot do treino espera o pouso), como a cura. Antes, contra o bot, o voo era cortado pela jogada dele ou espremido no teto.
+ */
+export const ROW_EXIT_MS = 1_330;
+
+/** A folga das saídas de fileira de um passo: `ROW_EXIT_MS` por corrida de `CardsRemovedFromRow` seguidos. */
+export function rowExitsMs(events: readonly { type: string }[]): number {
+  let runs = 0;
+  events.forEach((event, i) => {
+    if (event.type === 'CardsRemovedFromRow' && events[i - 1]?.type !== 'CardsRemovedFromRow') runs += 1;
+  });
+  return runs * ROW_EXIT_MS;
+}
+
 /** O Roubo S+ de quem vê do lado `viewer`: ele também assiste (com `viewer` `null`, o momento já conta para os dois lados). */
 function ownSuperStealsMs(events: readonly GameEvent[], viewer: PlayerId | null): number {
   if (viewer === null) return 0;
   return events.filter((event) => event.type === 'BuffStolen' && event.player === viewer).length * SUPER_STEAL_MS;
 }
 
-/** A folga de um passo: as cenas, os momentos que quem vê do lado `viewer` assiste, o seu Roubo S+ e as curas, até o teto. */
+/** A folga de um passo: as cenas, os momentos que quem vê do lado `viewer` assiste, o seu Roubo S+, as curas e as saídas de fileira, até o teto. */
 export function stepAllowanceMs(events: readonly GameEvent[], viewer: PlayerId | null, before = 0): number {
   const moments = momentsMs(events, viewer, before).ms + ownSuperStealsMs(events, viewer);
-  return Math.min(sceneAllowanceCapMs(events), sceneAllowanceMs(events) + moments + healsMs(events));
+  return Math.min(sceneAllowanceCapMs(events), sceneAllowanceMs(events) + moments + healsMs(events) + rowExitsMs(events));
 }

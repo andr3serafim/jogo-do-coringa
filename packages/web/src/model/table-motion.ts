@@ -2,6 +2,7 @@
 // (e se estoura em cacos) e quais vizinhas esperam a batida da saída para deslizar. Puro: sem React nem DOM, como `effects.ts`. Nada daqui
 // muda a linha do tempo: os efeitos correm por cima das batidas, presos ao início de cada uma.
 import type { GameEvent, PlayerId, PlayerView, PublicPlayer, SpecialCard } from '@coringa/engine';
+import { ROW_EXIT_MS } from '@coringa/protocol';
 import { GRAVE_ACE_RETURN_MS } from './mausoleum-motion.ts';
 import type { Beat } from './timeline.ts';
 
@@ -24,6 +25,27 @@ export const TABLE_MOTION = {
   exitMs: 360,
   fanStaggerMs: 40,
   dealFlightMs: 320,
+} as const;
+
+/**
+ * A carta que sai da fileira ao cemitério (pedido do autor, 2026-12-11, "Saída 1 + 3"): os tempos aprovados no quadro "Saída final", contados
+ * do início da corrida de saídas (o véu). A carta descola em `liftAtMs`, voa em curva por `flightMs` tombando `tiltDeg` para o cemitério,
+ * assenta em `settleMs`; as saídas seguidas partem `staggerMs` uma depois da outra e dividem uma batida de `beatMs` (`timeline.ts`). No pouso,
+ * `bats` morcegos sobem em leque por `batMs`, batendo as asas a cada `flapMs`. O véu sobe em `veilInMs` e desce em `veilOutMs` depois do fim
+ * da corrida. Nada disso muda `TABLE_MOTION.exitMs`, que as outras saídas e o momento usam.
+ */
+export const ROW_EXIT = {
+  beatMs: ROW_EXIT_MS,
+  staggerMs: 96,
+  veilInMs: 207,
+  liftAtMs: 127,
+  flightMs: 720,
+  settleMs: 176,
+  veilOutMs: 280,
+  tiltDeg: 11,
+  bats: 5,
+  batMs: 656,
+  flapMs: 88,
 } as const;
 
 /**
@@ -161,26 +183,75 @@ export function landingsOf(beats: readonly Beat[], me: PlayerId, draftShown: boo
   return landings;
 }
 
+export interface LeavingCurve {
+  /** A duração real da corrida de saídas sobre `ROW_EXIT.beatMs`: 1 sem teto, menos com teto. Os tempos do voo são multiplicados por ela. */
+  pace: number;
+  /** O véu escuro da corrida (do início da 1ª saída ao fim da última), ou `null` (a troca do Equipar: a revelação pousa muitas cartas). */
+  veil: { fromMs: number; toMs: number } | null;
+}
+
+/** Os véus escuros das corridas de saída, um por corrida (as cartas dela dividem o mesmo), em ordem. */
+export function exitVeilsOf(leaving: ReadonlyMap<string, Leaving>): { fromMs: number; toMs: number }[] {
+  const veils = new Map<number, { fromMs: number; toMs: number }>();
+  for (const { curve } of leaving.values()) if (curve?.veil) veils.set(curve.veil.fromMs, curve.veil);
+  return [...veils.values()].sort((a, b) => a.fromMs - b.fromMs);
+}
+
 export interface Leaving {
   /** O início da batida em que a carta sai. */
   startMs: number;
   /** A carta quebra (K da Guarda, o alvo da Armadilha e do Sacrifício): estoura em cacos em vez de voar ao cemitério. */
   shatter: boolean;
+  /** A carta sai da fileira ao cemitério (2026-12-11): voa em curva, e não na linha reta de `exitMs`. */
+  curve?: LeavingCurve;
+}
+
+/**
+ * As corridas de saídas de fileira: as batidas de `CardsRemovedFromRow` seguidas (as quietas no meio não cortam), cada uma com o véu e o
+ * passo da corrida inteira.
+ */
+function rowExitCurves(beats: readonly Beat[]): ReadonlyMap<Beat, LeavingCurve> {
+  const curves = new Map<Beat, LeavingCurve>();
+  let run: Beat[] = [];
+  const flush = () => {
+    const first = run[0];
+    const last = run.at(-1);
+    if (first !== undefined && last !== undefined) {
+      const veil = { fromMs: first.startMs, toMs: last.startMs + last.durationMs };
+      const curve = { pace: (veil.toMs - veil.fromMs) / ROW_EXIT.beatMs, veil };
+      for (const beat of run) curves.set(beat, curve);
+    }
+    run = [];
+  };
+  for (const beat of beats) {
+    if (beat.kind === 'quiet') continue;
+    if (beat.event.type === 'CardsRemovedFromRow' && beat.scene === null) run.push(beat);
+    else flush();
+  }
+  flush();
+  return curves;
 }
 
 /** As cartas que vão ao cemitério numa batida que não é cena: id → a batida e se estoura. */
 export function leavingOf(beats: readonly Beat[]): ReadonlyMap<string, Leaving> {
   const leaving = new Map<string, Leaving>();
+  const curves = rowExitCurves(beats);
+  // A trocada do Equipar não tem batida longa: o voo encolhe para pousar até o fim da linha do tempo (com os controles de volta, nada voa).
+  const last = beats.at(-1);
+  const endMs = last === undefined ? 0 : last.startMs + last.durationMs;
+  const swapFlightMs = ROW_EXIT.liftAtMs + ROW_EXIT.flightMs + ROW_EXIT.settleMs;
   for (const beat of plainBeats(beats)) {
     const { event } = beat;
     const startMs = touchMs(beat);
     // No momento, a carta que o oponente usou vem da mão dele (versos sem id): quem a leva ao cemitério é a camada do momento.
     const opponentHand = beat.kind === 'moment';
-    const add = (cards: readonly { id: string }[], shatter: boolean) => {
-      for (const card of cards) leaving.set(card.id, { startMs, shatter });
+    const add = (cards: readonly { id: string }[], shatter: boolean, curve?: LeavingCurve) => {
+      for (const card of cards) leaving.set(card.id, curve ? { startMs, shatter, curve } : { startMs, shatter });
     };
     switch (event.type) {
       case 'CardsRemovedFromRow':
+        add(event.cards, false, curves.get(beat));
+        break;
       case 'BuffRemoved':
       case 'InitiativeCapPenalty':
         add(event.cards, false);
@@ -190,7 +261,10 @@ export function leavingOf(beats: readonly Beat[]): ReadonlyMap<string, Leaving> 
         if (event.penalty !== 'RETURN') add(event.cards, false);
         break;
       case 'CardsPlaced':
-        add(event.placements.flatMap((placement) => (placement.replaced ? [placement.replaced] : [])), false);
+        add(event.placements.flatMap((placement) => (placement.replaced ? [placement.replaced] : [])), false, {
+          pace: Math.min(1, Math.max(0, endMs - startMs) / swapFlightMs),
+          veil: null,
+        });
         break;
       case 'DevastationCast':
         add([event.k, event.a, event.x], false);
@@ -287,10 +361,14 @@ function zoneCards(view: PlayerView, player: PlayerId, zone: Zone): readonly { i
  */
 export function shiftDelaysOf(beats: readonly Beat[], view: PlayerView): ReadonlyMap<string, number> {
   const shifts = new Map<string, number>();
+  const curves = rowExitCurves(beats);
   for (const beat of plainBeats(beats)) {
+    // A carta que sai da fileira em curva (2026-12-11) deixa o buraco quando descola: as vizinhas esperam o começo do voo.
+    const curve = curves.get(beat);
+    const atMs = touchMs(beat) + (curve ? Math.round((ROW_EXIT.liftAtMs + 0.35 * ROW_EXIT.flightMs) * curve.pace) : 0);
     for (const { player, zones } of vacated(beat.event)) {
       for (const zone of zones) if (zone !== 'hand' || !beat.fromGrave) {
-        for (const card of zoneCards(view, player, zone)) shifts.set(card.id, touchMs(beat));
+        for (const card of zoneCards(view, player, zone)) shifts.set(card.id, atMs);
       }
     }
   }

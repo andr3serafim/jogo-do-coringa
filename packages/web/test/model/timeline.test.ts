@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameEvent, NumCard, SpecialCard } from '@coringa/engine';
-import { HEAL_MS, SCENE_MS, SPECIAL_MOMENT_MS } from '@coringa/protocol';
+import { HEAL_MS, ROW_EXIT_MS, SCENE_MS, SPECIAL_MOMENT_MS } from '@coringa/protocol';
 import { HEAL_MOTION } from '../../src/model/heal-motion.ts';
 import {
   BEAT_MS,
@@ -24,7 +24,7 @@ import {
 } from '../../src/model/timeline.ts';
 import { FINAL_BLOW_MS, SCENE_MOMENTS } from '../../src/model/scene-moments.ts';
 import { damageBeatIndex, delaysOf } from '../../src/model/effects.ts';
-import { leavingOf } from '../../src/model/table-motion.ts';
+import { leavingOf, ROW_EXIT } from '../../src/model/table-motion.ts';
 import { BOTS, type BotName } from '@coringa/sim/bots';
 import { createRng } from '@coringa/sim/rng';
 import { seededSteps } from '../fixtures.ts';
@@ -204,13 +204,20 @@ const ROW_DEVASTATED: GameEvent = { type: 'RowDevastated', player: 'p2', row: 'D
 /** A soma das cenas raras, que não contam no teto de decisão. */
 /** O que fica fora do teto de decisão: as cenas raras e a faixa da iniciativa (fora do `catchUp`). */
 /** O que fica fora do teto de decisão: as cenas raras, a faixa da iniciativa e, desde decisoes.md 2026-11-23 (10), a cura ao vivo. */
+/** A saída de fileira com batida própria (2026-12-11): a de antes da última dura `staggerMs`, a última ao menos o voo inteiro. */
+const longExit = (b: Beat): boolean =>
+  b.event.type === 'CardsRemovedFromRow' &&
+  (b.durationMs === ROW_EXIT.staggerMs || b.durationMs >= ROW_EXIT.liftAtMs + ROW_EXIT.flightMs + ROW_EXIT.settleMs);
+
+/** O que fica fora do teto de decisão: as cenas raras, a faixa da iniciativa, a cura e a saída de fileira. */
 const rareMs = (beats: Beat[]): number =>
   beats
     .filter(
       (b) =>
         (b.scene !== null && b.scene in RARE_SCENE_MS) ||
         (b.event.type === 'InitiativeDecided' && b.durationMs === INITIATIVE_BANNER_MS) ||
-        b.kind === 'heal',
+        b.kind === 'heal' ||
+        longExit(b),
     )
     .reduce((sum, b) => sum + b.durationMs, 0);
 
@@ -255,7 +262,9 @@ describe('mapeamento evento → batida (spec §4.2)', () => {
       if (cards) expect(beat!.cards).toEqual(cards);
       const rare = scene !== undefined && scene in RARE_SCENE_MS ? RARE_SCENE_MS[scene as keyof typeof RARE_SCENE_MS] : null;
       const held = event.type === 'InitiativeDecided' ? INITIATIVE_BANNER_MS : null;
-      expect(beat!.durationMs).toBe(kind === 'quiet' ? 0 : kind === 'heal' ? HEAL_MS : (rare ?? held ?? BEAT_MS[kind as 'move']));
+      // A saída de fileira tem batida própria (2026-12-11, saída ao cemitério).
+      const exit = event.type === 'CardsRemovedFromRow' ? ROW_EXIT.beatMs : null;
+      expect(beat!.durationMs).toBe(kind === 'quiet' ? 0 : kind === 'heal' ? HEAL_MS : (rare ?? held ?? exit ?? BEAT_MS[kind as 'move']));
       expect(beat!.invert !== null).toBe(kind === 'scene' && !NO_INVERT.has(scene!));
     });
   }
@@ -393,7 +402,7 @@ describe('o golpe dentro do Ataque Absoluto (sub-projeto 6 §7.1)', () => {
     expect(scene!.hit).toEqual({ event: HIT, atMs: scene!.startMs + SCENE_MOMENTS.ABSOLUTE_ATTACK.hitAt });
     expect(absorbed).toMatchObject({ kind: 'quiet', durationMs: 0, absorbed: true, hit: null });
     expect(removed!.absorbed).toBe(false);
-    expect(timelineMs(beats)).toBe(RARE_SCENE_MS.ABSOLUTE_ATTACK + BEAT_MS.move);
+    expect(timelineMs(beats)).toBe(RARE_SCENE_MS.ABSOLUTE_ATTACK + ROW_EXIT.beatMs);
   });
 
   it('a inversão é no impacto', () => {
@@ -562,10 +571,12 @@ describe('buildTimeline', () => {
     expect(timelineMs(beats)).toBe(last.startMs + last.durationMs);
   });
 
-  it('um ataque comum fica em até 2000 ms', () => {
+  // Era ~2 s (spec da web §1, item 7); a saída das cartas gastas ao cemitério, à vista (pedido do autor, 2026-12-11, 1,33 s aprovados no
+  // quadro), leva o ataque comum a ~2,6 s. Segue pulável com um toque.
+  it('um ataque comum fica em até 2700 ms', () => {
     const beats = buildTimeline(ATTACK, LIVE);
     expect(beats).toHaveLength(ATTACK.length);
-    expect(timelineMs(beats)).toBeLessThanOrEqual(2_000);
+    expect(timelineMs(beats)).toBeLessThanOrEqual(2_700);
     expect(luminanceSwitches(beats)).toEqual([]);
   });
 
@@ -607,7 +618,7 @@ describe('buildTimeline', () => {
     expect(banner.kind).toBe('banner');
     expect(banner.durationMs).toBe(INITIATIVE_BANNER_MS);
     expect(INITIATIVE_BANNER_MS).toBe(1_200);
-    expect(timelineMs(beats) - banner.durationMs).toBeLessThanOrEqual(DECISION_CAP_MS);
+    expect(timelineMs(beats) - rareMs(beats)).toBeLessThanOrEqual(DECISION_CAP_MS);
     const caught = buildTimeline(events, { ...LIVE, mode: 'catchUp' }).find((b) => b.event.type === 'InitiativeDecided')!;
     expect(caught.durationMs).toBeLessThan(INITIATIVE_BANNER_MS);
   });
@@ -650,8 +661,10 @@ describe('buildTimeline', () => {
     const rare = beats.find((b) => b.scene === 'ABSOLUTE_ATTACK')!;
     expect(rare.durationMs).toBe(RARE_SCENE_MS.ABSOLUTE_ATTACK);
     expect(rare.invert).toEqual({ atMs: rare.startMs + SCENE_INVERT_LEAD_MS.ABSOLUTE_ATTACK, holdMs: 600 });
-    expect(timelineMs(beats) - rare.durationMs).toBeLessThanOrEqual(DECISION_CAP_MS);
-    expect(beats.filter((b) => b !== rare && b.durationMs > 0).every((b) => b.durationMs < BEAT_MS[b.kind as 'move'])).toBe(true);
+    // A saída de fileira também fica fora do teto (2026-12-11): ela não encolhe.
+    const exits = beats.filter((b) => b.event.type === 'CardsRemovedFromRow');
+    expect(timelineMs(beats) - rare.durationMs - exits.reduce((sum, b) => sum + b.durationMs, 0)).toBeLessThanOrEqual(DECISION_CAP_MS);
+    expect(beats.filter((b) => b !== rare && !exits.includes(b) && b.durationMs > 0).every((b) => b.durationMs < BEAT_MS[b.kind as 'move'])).toBe(true);
     expectPhotosafe(beats, false);
   });
 
@@ -916,8 +929,8 @@ describe('o momento da especial do oponente (bloco A do playtest, ponto 1)', () 
     const beats = buildTimeline([GUARD_P2, ...ATTACK], { ...SEEN, decisionPending: true });
     expect(beats[0]).toMatchObject({ kind: 'moment', durationMs: 1_600 });
     const rest = beats.slice(1).reduce((sum, b) => sum + b.durationMs, 0);
-    expect(rest).toBeLessThanOrEqual(DECISION_CAP_MS);
-    expect(timelineMs(beats)).toBeLessThanOrEqual(1_600 + DECISION_CAP_MS);
+    expect(rest - rareMs(beats)).toBeLessThanOrEqual(DECISION_CAP_MS);
+    expect(timelineMs(beats) - rareMs(beats)).toBeLessThanOrEqual(1_600 + DECISION_CAP_MS);
   });
 
   it('com movimento reduzido o momento dura o mesmo: é informação', () => {
@@ -1007,5 +1020,41 @@ describe('a batida da cura (spec 2026-11-23-cura-placas-historico-design.md §4)
     const [beat] = buildTimeline([healed(18)], { ...LIVE, teachHeal: true });
     expect(beat!.kind).toBe('heal');
     expect(beat!.teach).toBe(true);
+  });
+});
+
+describe('a saída de fileira ganha batida própria (2026-12-11, saída ao cemitério)', () => {
+  const front = (player: 'p1' | 'p2', row: 'ATK' | 'DEF', id: string): GameEvent => ({ type: 'CardsRemovedFromRow', player, row, cards: [num(id)] });
+  const TURN: GameEvent = { type: 'TurnStarted', player: 'p2' };
+
+  it('as duas saídas do golpe dividem uma batida de 1330 ms: a 1ª dura 96, a 2ª 1234', () => {
+    const beats = buildTimeline([front('p1', 'ATK', 'n1'), front('p2', 'DEF', 'n2'), TURN], LIVE);
+    expect(beats.map((beat) => beat.durationMs).slice(0, 2)).toEqual([ROW_EXIT.staggerMs, ROW_EXIT.beatMs - ROW_EXIT.staggerMs]);
+    expect(beats[1]!.startMs).toBe(96);
+    expect(beats[2]!.startMs).toBe(1_330);
+  });
+
+  it('uma saída sozinha dura 1330', () => {
+    expect(buildTimeline([front('p1', 'ATK', 'n1')], LIVE)[0]!.durationMs).toBe(ROW_EXIT.beatMs);
+  });
+
+  it('com movimento reduzido, a saída de fileira dura o de sempre (300)', () => {
+    const beats = buildTimeline([front('p1', 'ATK', 'n1'), front('p2', 'DEF', 'n2')], { ...LIVE, reducedMotion: true });
+    expect(beats.map((beat) => beat.durationMs)).toEqual([BEAT_MS.move, BEAT_MS.move]);
+  });
+
+  it('na reconexão, a saída de fileira dura o de sempre (a metade de 300)', () => {
+    const beats = buildTimeline([front('p1', 'ATK', 'n1')], { ...LIVE, mode: 'catchUp' });
+    expect(beats[0]!.durationMs).toBe(BEAT_MS.move / 2);
+  });
+
+  it('com decisão pendente, a saída fica fora do teto (como a cura, pedido do autor): dura 1330 inteira, e o resto cabe no teto', () => {
+    const beats = buildTimeline([DAMAGE, front('p1', 'ATK', 'n1'), front('p2', 'DEF', 'n2'), TURN], { ...LIVE, decisionPending: true });
+    expect(beats.slice(1, 3).map((beat) => beat.durationMs)).toEqual([ROW_EXIT.staggerMs, ROW_EXIT.beatMs - ROW_EXIT.staggerMs]);
+    expect(timelineMs(beats) - ROW_EXIT.beatMs).toBeLessThanOrEqual(DECISION_CAP_MS);
+  });
+
+  it('a batida da saída é a folga do protocolo (ROW_EXIT_MS): o servidor e o bot do treino esperam o pouso', () => {
+    expect(ROW_EXIT.beatMs).toBe(ROW_EXIT_MS);
   });
 });

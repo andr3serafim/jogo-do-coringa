@@ -14,6 +14,7 @@ import { DEFAULT_PREFS } from '../../src/model/storage.ts';
 import { BEAT_MS, INVERT_COOLDOWN_MS, INVERT_MIN_HOLD_MS, NO_INVERT, RARE_SCENE_MS, type SceneKind } from '../../src/model/timeline.ts';
 import { AURA_BOIL_MS } from '../../src/ui/anim/aura.ts';
 import { HEAL_MOTION } from '../../src/model/heal-motion.ts';
+import { ROW_EXIT } from '../../src/model/table-motion.ts';
 import { SCENE_MOMENTS } from '../../src/model/scene-moments.ts';
 import { SCENES } from '../../src/ui/scenes/index.ts';
 import { useAnim, useBoardBusy } from '../../src/ui/anim/context.ts';
@@ -1438,9 +1439,9 @@ describe('efeitos da batida (spec §4.2)', () => {
     const scaleOf = (selector: string) => Number(/scaleX\(([\d.]+)\)/.exec(meter().querySelector<HTMLElement>(selector)!.style.transform)?.[1]);
     const max = () => Number(meter().getAttribute('aria-valuemax'));
 
-    // A mesa parada: a declaração (0 a 300), o golpe (300 a 900), a carta que cai (900 a 1200) e a batida da cura (1200 a 2600), com a gota
-    // chegando à barra aos 1200 + HEAL_MOTION.arriveAt (decisoes.md 2026-11-23 (9) e (10)).
-    const ARRIVE = 1_200 + HEAL_MOTION.arriveAt;
+    // A mesa parada: a declaração (0 a 300), o golpe (300 a 900), a carta que cai ao cemitério (900 a 2230, a saída de fileira de
+    // 2026-12-11) e a batida da cura, com a gota chegando à barra aos 2230 + HEAL_MOTION.arriveAt (decisoes.md 2026-11-23 (9) e (10)).
+    const ARRIVE = 900 + ROW_EXIT.beatMs + HEAL_MOTION.arriveAt;
 
     it('a cura pela Defesa depois de um golpe sem dano: a vida espera a gota chegar e sobe, com o verde e o brilho na barra', () => {
       const m = mount(THEIRS);

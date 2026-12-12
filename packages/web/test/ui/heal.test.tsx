@@ -6,6 +6,7 @@ import type { GameEvent, NumCard } from '@coringa/engine';
 import { act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { HEAL_MOTION } from '../../src/model/heal-motion.ts';
+import { ROW_EXIT } from '../../src/model/table-motion.ts';
 import { advance, busy, cleanup, emit, HIT, mount, SCENE, THEIRS, TURN } from './anim-harness.tsx';
 import type { ViewSpec } from '../fixtures.ts';
 
@@ -29,8 +30,8 @@ const front: NumCard = { id: 'cura-3', kind: 'NUM', value: 3, suit: 'copas' };
 const AFTER: ViewSpec = { ...HEALER, self: { ...HEALER.self, defenseRow: [6, 9, 5] }, graveyard: [5, 8, 3] };
 const removed: GameEvent = { type: 'CardsRemovedFromRow', player: 'p1', row: 'DEF', cards: [front] };
 const healed = (amount = 6): GameEvent => ({ type: 'Healed', player: 'p1', amount, source: 'DEFENSE', card: front });
-/** A batida da carta que cai (300 ms) vem antes; a da cura começa aos 300. */
-const HEAL_AT = 300;
+/** A batida da carta que cai ao cemitério (a saída de fileira, 2026-12-11) vem antes; a da cura começa no fim dela. */
+const HEAL_AT: number = ROW_EXIT.beatMs;
 /** Até a batida de cura começar (`at`) e o desenho dela agendar a camada; depois, até a gota chegar. */
 function toArrival(at = HEAL_AT): void {
   advance(at);

@@ -22,6 +22,8 @@ import { KeptLock } from './KeptLock.tsx';
 import { TableCard } from './TableCard.tsx';
 import { useLandingHold, withoutCards } from './landing-hold.ts';
 import { useLead, useReportTotal } from './lead-store.ts';
+import { QuadSeal } from './QuadSeal.tsx';
+import { useQuadNews } from './quad-news.ts';
 
 export interface RowProps {
   /** Nome acessível do grupo: "Sua fileira de ataque". */
@@ -40,7 +42,7 @@ export interface RowProps {
 }
 
 const CAPTION = { ATK: 'Ataque', DEF: 'Defesa' } as const;
-/** A figura antes do total (decisoes.md 2026-11-01 (1)): a palavra fica só para o leitor de tela. */
+/** A figura antes do total (decisoes.md 2026-11-01 (1)); a palavra fica à vista no selo, em cima (2026-12-11, direção A). */
 const FIGURE = { ATK: RowAttackIcon, DEF: DefenseIcon } as const;
 
 /**
@@ -137,7 +139,9 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
   const hold = useLandingHold([...cards, ...buffs].map((card) => card.id));
   const counted = hold.pending.size === 0 ? side : withoutCards(side, hold.pending);
   const total = kind === 'ATK' ? attackPower(counted) : defensePower(counted);
-  const quads = quadValues(kind === 'ATK' ? counted.attackRow : counted.defenseRow);
+  const rowCards = kind === 'ATK' ? counted.attackRow : counted.defenseRow;
+  const quads = quadValues(rowCards);
+  const news = useQuadNews(quads);
   const vacancies = Math.max(0, limit - cards.length);
   // O total mostrado espera a batida do dano e conta até o valor do motor.
   const shownTotal = useCountedNumber(total);
@@ -197,7 +201,7 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
             key={`vaga-${index}`}
             aria-hidden="true"
             data-vaga
-            className="aspect-[0.72] min-w-0 rounded-[4px] border-[1.5px] border-dashed border-papel/30 pc:border-2"
+            className={`aspect-[0.72] min-w-0 rounded-[4px] border-[1.5px] border-dashed pc:border-2 ${kind === 'ATK' ? 'vaga--atk' : 'vaga--def'}`}
           >
             {/* A figura do que vai ali (pedido do autor, 2026-12-10): a espada no Ataque, o escudo na Defesa. */}
             <VacancyArt kind={kind} className={VACANCY_ART_CLASS} />
@@ -206,24 +210,36 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
       </ul>
       {/* Tudo alinhado à esquerda: a figura e a quadra partem da mesma vertical em todas as fileiras (a figura tem tamanho fixo), em vez de andar com os dígitos do total. */}
       <div className="flex w-[66px] shrink-0 flex-col items-start text-left pc:w-28">
-        {/* O medalhão do líder sai 2 px para fora da figura no celular e 4 px no PC (`-inset-0.5`, `-inset-1`; no celular a figura maior encostaria na borda da fileira): o espaço até o total é maior que isso, para o ouro não encostar no número. */}
-        <span className="flex items-center gap-2 pc:gap-3">
-          <LeadFigure kind={kind} leading={fighting ? leading : false} reduced={anim.reduced} />
-          <span className="sr-only">{CAPTION[kind]}</span>
-          <span
-            ref={totalRef}
-            data-total
-            className="total-fileira font-texto text-[22px] font-extrabold leading-[1.1] tabular-nums pc:text-3xl"
-          >
-            {shownTotal}
+        {/* O selo do total (pedido do autor, 2026-12-11, direção A): vermelho no Ataque, azul na Defesa, com a palavra à vista em cima e a
+            figura e o número embaixo. A palavra substitui o `sr-only` de antes, para o total não ser anunciado duas vezes. */}
+        <span data-selo-total={kind} className={`selo-total ${kind === 'ATK' ? 'selo-total--atk' : 'selo-total--def'}`}>
+          <span data-selo-palavra className="selo-total-palavra">
+            {CAPTION[kind]}
+          </span>
+          <span className="flex items-center gap-1 pc:gap-2">
+            <LeadFigure kind={kind} leading={fighting ? leading : false} reduced={anim.reduced} />
+            <span
+              ref={totalRef}
+              data-total
+              className="total-fileira font-texto text-[19px] font-extrabold leading-[1.1] tabular-nums pc:text-3xl"
+            >
+              {shownTotal}
+            </span>
           </span>
         </span>
         {quads.length > 0 ? (
-          <span
-            data-quadra
-            className="mt-0.5 border-[1.5px] border-tinta bg-ouro px-1 font-texto text-[10px] font-bold uppercase leading-tight tabular-nums text-tinta"
-          >
-            quadra {quads.map((value) => `+${value}`).join(' ')}
+          <span className="flex flex-wrap gap-x-2">
+            {quads.map((value) => (
+              <QuadSeal
+                key={value}
+                id={`${key}:quadra:${value}`}
+                value={value}
+                count={rowCards.filter((card) => card.value === value).length}
+                row={kind}
+                fresh={news.fresh.has(value)}
+                onSeen={news.seen}
+              />
+            ))}
           </span>
         ) : null}
       </div>

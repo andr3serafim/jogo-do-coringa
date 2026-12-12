@@ -40,6 +40,7 @@ import { AnimContext, IDLE_LIFE, type Anim, type CountPhase, type LifeCount } fr
 import { useMomentDrawings, useScenes } from './scenes-loader.ts';
 import { FxLayer } from './FxLayer.tsx';
 import { HealLayer } from './Heal.tsx';
+import { ExitVeil } from './ExitVeil.tsx';
 import { Leaving } from './Leaving.tsx';
 import { MomentLayer } from './Moment.tsx';
 import { MausoleumOrigins, type MausoleumPoses } from './MausoleumOrigins.tsx';
@@ -122,7 +123,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
     },
     onSettled,
   );
-  const { run, beat, index, busy, inverted, curtain, veil, curtainFull, sinceBeat, bannerBeat, banner, released, skip, hitLanded, healArrived, cut } = player;
+  const { run, beat, index, busy, inverted, curtain, veil, curtainFull, exitVeil, sinceBeat, bannerBeat, banner, released, skip, hitLanded, healArrived, cut } = player;
 
   const mausoleumPoses = useRef<MausoleumPoses>(new Map());
   const drawings = useMomentDrawings();
@@ -340,7 +341,8 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       markOf: (id) => released.marks.get(id) ?? 0,
       // O `resync` troca a mesa de uma vez: uma carta que está nos dois quadros (o salto do replay, a volta da reconexão) não desliza.
       // A carta que estoura e segue na mesa (o topo do cemitério) chega lá sem voar: quem estoura é a cópia dela, no lugar antigo (fatia 5).
-      instant: (id) => jump || fused.has(id) || collected.has(id) || released.instant.has(id) || (busy && (fallen.has(id) || run.leaving.get(id)?.shatter === true)),
+      // A que sai da fileira em curva (2026-12-11) também: quem faz a curva é a cópia.
+      instant: (id) => jump || fused.has(id) || collected.has(id) || released.instant.has(id) || (busy && (fallen.has(id) || run.leaving.get(id)?.shatter === true || run.leaving.get(id)?.curve !== undefined)),
       layoutKey: `${seq}:${busy ? 'tocando' : 'parado'}`,
       fx: state ? effectsOf(beat, state.view, hitLanded, drawnScene) : NO_EFFECTS,
       ribbon,
@@ -476,6 +478,8 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
           >
             <FxLayer reduced={reducedMotion}>
               {children}
+              {/* O véu escuro da saída da fileira, por baixo das cópias que voam (spec 2026-12-11, a saída). */}
+              <ExitVeil up={exitVeil} reduced={reducedMotion} />
               <Leaving run={run} cut={cut} reduced={reducedMotion} />
               <MausoleumOrigins run={run} poses={mausoleumPoses} />
               {/* A cura que vira vida (spec 2026-11-23-cura-placas-historico-design.md §4.2): a gota, as faíscas e o carimbo. */}

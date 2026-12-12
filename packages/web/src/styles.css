@@ -310,7 +310,10 @@
  */
 @layer components {
   /* O relevo do total (decisoes.md 2026-12-01 (20)): uma sombra dura embaixo, sem textura no número (spec §10.7). */
+  /* Largura fixa para até 999 (pedido do autor, 2026-12-11): os dígitos de tabela têm a largura do 0, e o selo não muda de tamanho. */
   .total-fileira {
+    min-width: 3ch;
+    text-align: right;
     -webkit-text-stroke: 2.5px transparent;
     paint-order: stroke fill;
     text-shadow: 0 2px 0 rgb(0 0 0 / 0.35);
@@ -325,6 +328,80 @@
     -webkit-text-stroke-color: var(--color-tinta);
     text-shadow: 0 1px 0 var(--color-tinta);
     transition: none;
+  }
+
+  /*
+   * O selo do total (pedido do autor, 2026-12-11, direção A): o Ataque em vermelho e a Defesa em azul, com a palavra em cima, para o total
+   * se ler de relance sem procurar a figura. Cor sóbria (ajuste do autor no mesmo dia: a cor chapada brigava com a mesa): o fundo é a tinta
+   * tingida, a borda e a palavra levam a cor. Sombra dura, sem desfoque. O papel sobre os dois fundos passa de 10:1; as palavras, de 6:1.
+   */
+  .selo-total {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    /* O medalhão de quem lidera passa 4 px da figura (o aro e o halo): a palavra fica fora dele. */
+    gap: 4px;
+    max-width: 100%;
+    padding: 2px 4px 3px;
+    border: 1.5px solid var(--color-tinta);
+    border-radius: 6px;
+    color: var(--color-papel);
+    box-shadow: 0 2px 0 var(--color-tinta);
+  }
+
+  .selo-total--atk {
+    background: color-mix(in oklab, var(--color-vermelho) 40%, var(--color-tinta));
+    border-color: color-mix(in oklab, var(--color-vermelho) 75%, var(--color-tinta));
+  }
+
+  .selo-total--def {
+    background: color-mix(in oklab, var(--color-azul) 40%, var(--color-tinta));
+    border-color: color-mix(in oklab, var(--color-azul) 75%, var(--color-tinta));
+  }
+
+  .selo-total--atk .selo-total-palavra {
+    color: #ff9682;
+  }
+
+  .selo-total--def .selo-total-palavra {
+    color: #a0beff;
+  }
+
+  .selo-total-palavra {
+    font-family: var(--font-texto);
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  @media (width >= theme(--breakpoint-pc)) {
+    .selo-total {
+      padding: 3px 7px 4px;
+      gap: 6px;
+    }
+
+    .selo-total-palavra {
+      font-size: 11px;
+    }
+  }
+
+  /* O "+3" do selo da quadra (2026-12-11, Q3): ouro com contorno de tinta, para ler sobre o rosa, o verde e o vermelho. */
+  .selo-quadra-valor {
+    color: var(--color-ouro);
+    -webkit-text-stroke: 3px var(--color-tinta);
+    paint-order: stroke fill;
+    text-shadow: 0 1px 0 var(--color-tinta);
+  }
+
+  /* A vaga vazia com o tracejado da cor da fileira: o encaixe já diz se é Ataque ou Defesa. */
+  .vaga--atk {
+    border-color: color-mix(in oklab, #ff9682 60%, transparent);
+  }
+
+  .vaga--def {
+    border-color: color-mix(in oklab, #a0beff 65%, transparent);
   }
 }
 
@@ -1820,6 +1897,178 @@ span:has(> [data-total]) > span > svg {
         inset 0 0 0 3px #6e655c,
         4px 4px 0 #000;
     }
+  }
+}
+
+/*
+ * Os morcegos da carta que pousa no cemitério (pedido do autor, 2026-12-11: "bem miudinhos e discretos"): cinco silhuetas de 10 × 6 px, de
+ * tinta com o contorno de papel a 55%, que sobem em leque do topo da pilha e somem (o voo do quadro "Saída final"). As asas batem a cada
+ * 88 ms um número fixo de vezes (não é uma animação sem fim). Só `transform` e `opacity`. O `Leaving` os põe no pouso e os tira no fim; com
+ * movimento reduzido, nenhum nasce.
+ */
+/* O véu escuro da saída da fileira (ExitVeil): a mesa escurece do placar para baixo e a lápide fica clara por um furo de borda suave.
+   Sobe em 207 ms e desce em 280 ms (ROW_EXIT.veilInMs e veilOutMs); quem decide subir e descer é a trava de flash. O desfoque de 1 px
+   não entra com movimento reduzido (nem o véu, que é troca claro ↔ escuro). */
+.veu-saida {
+  background: rgb(10 6 4 / 0.58);
+  opacity: 0;
+  transition: opacity 280ms ease-in;
+  mask-image: radial-gradient(circle var(--veu-r) at var(--veu-x) var(--veu-y), transparent calc(var(--veu-r) - 10px), #000 var(--veu-r));
+}
+.veu-saida--desfoque {
+  backdrop-filter: blur(1px);
+}
+.veu-saida[data-ativa] {
+  opacity: 1;
+  transition: opacity 207ms ease-out;
+}
+@starting-style {
+  .veu-saida[data-ativa] {
+    opacity: 0;
+  }
+}
+
+/* A carta de verdade que espera a cópia pousar (Leaving): ganha do `visibility` que o Motion escreve no topo do cemitério. */
+[data-saindo-escondida] {
+  visibility: hidden !important;
+}
+
+.morcego {
+  position: absolute;
+  width: 10px;
+  height: 6px;
+  opacity: 0;
+  pointer-events: none;
+  animation: var(--morcego-voo) 656ms cubic-bezier(0.2, 0.6, 0.4, 1) var(--morcego-atraso, 0ms) 1 both;
+}
+
+.morcego > svg {
+  display: block;
+  width: 10px;
+  height: 6px;
+  transform-origin: 50% 60%;
+  fill: var(--color-tinta);
+  stroke: rgb(241 240 234 / 0.55);
+  stroke-width: 0.5;
+  animation: bate-asa 88ms ease-in-out var(--morcego-atraso, 0ms) 8 alternate both;
+}
+
+@keyframes bate-asa {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(0.3);
+  }
+}
+
+.morcego-1 {
+  --morcego-voo: morcego-voo-1;
+}
+
+@keyframes morcego-voo-1 {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  12% {
+    opacity: 0.9;
+  }
+  60% {
+    opacity: 0.9;
+    transform: translate(-26px, -38px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-62px, -74px) scale(1.1);
+  }
+}
+
+.morcego-2 {
+  --morcego-voo: morcego-voo-2;
+}
+
+@keyframes morcego-voo-2 {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  12% {
+    opacity: 0.9;
+  }
+  60% {
+    opacity: 0.9;
+    transform: translate(-4px, -52px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-22px, -98px) scale(1.1);
+  }
+}
+
+.morcego-3 {
+  --morcego-voo: morcego-voo-3;
+}
+
+@keyframes morcego-voo-3 {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  12% {
+    opacity: 0.9;
+  }
+  60% {
+    opacity: 0.9;
+    transform: translate(18px, -44px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(26px, -90px) scale(1.1);
+  }
+}
+
+.morcego-4 {
+  --morcego-voo: morcego-voo-4;
+}
+
+@keyframes morcego-voo-4 {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  12% {
+    opacity: 0.9;
+  }
+  60% {
+    opacity: 0.9;
+    transform: translate(30px, -30px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(52px, -64px) scale(1.1);
+  }
+}
+
+.morcego-5 {
+  --morcego-voo: morcego-voo-5;
+}
+
+@keyframes morcego-voo-5 {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  12% {
+    opacity: 0.9;
+  }
+  60% {
+    opacity: 0.9;
+    transform: translate(-40px, -20px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-86px, -36px) scale(1.1);
   }
 }
 

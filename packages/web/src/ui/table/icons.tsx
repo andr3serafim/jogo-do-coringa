@@ -665,3 +665,28 @@ export function AimIcon({ className, zone }: ArtProps & { zone: 'attackBuffs' | 
     </Art>
   );
 }
+
+/**
+ * A quadra (pedido do autor, 2026-12-11, Q3): quatro cartas de papel em leque, abertas do pé, na caixa de 24. Mora num disco de ouro no
+ * selo da quadra, ao lado do total.
+ */
+export function QuadIcon({ className }: ArtProps) {
+  return (
+    <Art name="quadra" className={className}>
+      {[-27, -9, 9, 27].map((angle) => (
+        <rect
+          key={angle}
+          x="8.4"
+          y="5"
+          width="7.2"
+          height="10.4"
+          rx="1"
+          transform={`rotate(${angle} 12 19)`}
+          fill="var(--color-papel)"
+          stroke="var(--color-tinta)"
+          strokeWidth="1.3"
+        />
+      ))}
+    </Art>
+  );
+}

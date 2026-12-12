@@ -166,6 +166,8 @@ describe('mesa: as quatro fileiras (spec §3.1)', () => {
     expect([...quad].every((el) => el.getAttribute('aria-label')?.startsWith('7 de'))).toBe(true);
     expect([...quad].every((el) => el.getAttribute('aria-label')?.includes(', quadra'))).toBe(true);
     expect(row.querySelector('[data-quadra]')).toHaveTextContent('+7');
+    // O selo é um botão que explica a regra (2026-12-11, Q3), com as cartas daquele valor que a fileira tem.
+    expect(within(row).getByRole('button', { name: /^Quadra de 7 · \+7 no Ataque: 4 cartas de valor 7/ })).toBe(row.querySelector('[data-quadra]'));
     // O total já inclui o bônus (o motor soma): 7×4 + 2 + 3 + 7 = 40, vezes o multiplicador.
     expect(row.querySelector('[data-total]')).toHaveTextContent(String(attackPower(view.self)));
   });
@@ -186,6 +188,12 @@ describe('mesa: as quatro fileiras (spec §3.1)', () => {
     expect(still.querySelectorAll('[data-quad="true"] [data-anel-quadra]')).toHaveLength(4);
     expect(still.querySelectorAll('[data-losango]')).toHaveLength(0);
     expect(still.querySelectorAll('[data-brilho-quadra]')).toHaveLength(0);
+  });
+
+  it('duas quadras na fileira: dois selos, cada um com a sua regra', () => {
+    mount({ ...DRAFT, self: { ...DRAFT.self, attackRow: [7, 3, 7, 3, 7, 3, 7, 3] } });
+    const seals = [...group('Sua fileira de ataque').querySelectorAll('[data-quadra]')].map((el) => el.getAttribute('aria-label')!.split(':')[0]);
+    expect(seals.sort()).toEqual(['Quadra de 3 · +3 no Ataque', 'Quadra de 7 · +7 no Ataque']);
   });
 
   it('sem quadra, nenhuma carta é destacada', () => {
@@ -376,22 +384,34 @@ describe('mesa: as figuras no lugar do texto (decisoes.md 2026-11-01 (1))', () =
   const arts = (root: Element, selector: string) =>
     [...root.querySelectorAll(`${selector} svg[data-arte]`)].map((svg) => svg.getAttribute('data-arte'));
 
-  it('o total de cada fileira vem depois da figura (espadas no Ataque, escudo na Defesa); a palavra fica para o leitor de tela', () => {
+  it('o total de cada fileira vem depois da figura (espadas no Ataque, escudo na Defesa), num selo com a cor e a palavra à vista', () => {
     mount();
     const rows = [
-      ['Sua fileira de ataque', 'ataque', 'Ataque'],
-      ['Sua fileira de defesa', 'defesa', 'Defesa'],
-      ['Fileira de ataque de Duda', 'ataque', 'Ataque'],
-      ['Fileira de defesa de Duda', 'defesa', 'Defesa'],
+      ['Sua fileira de ataque', 'ataque', 'ATK', 'Ataque'],
+      ['Sua fileira de defesa', 'defesa', 'DEF', 'Defesa'],
+      ['Fileira de ataque de Duda', 'ataque', 'ATK', 'Ataque'],
+      ['Fileira de defesa de Duda', 'defesa', 'DEF', 'Defesa'],
     ] as const;
-    for (const [name, art, word] of rows) {
+    for (const [name, art, kind, word] of rows) {
       const row = group(name);
-      const total = row.querySelector('[data-total]')!;
+      const seal = row.querySelector(`[data-selo-total="${kind}"]`)!;
+      expect(seal).toHaveClass(kind === 'ATK' ? 'selo-total--atk' : 'selo-total--def');
+      const total = seal.querySelector('[data-total]')!;
       const figure = total.parentElement!.querySelector(`svg[data-arte="${art}"]`)!;
       expect(figure).toHaveAttribute('aria-hidden', 'true');
       expect(figure.compareDocumentPosition(total) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(within(row).getByText(word)).toHaveClass('sr-only');
+      // A palavra à vista substitui o `sr-only` (pedido do autor, 2026-12-11, direção A): o total não é anunciado duas vezes.
+      const words = [...seal.querySelectorAll('[data-selo-palavra]')].map((el) => el.textContent);
+      expect(words.length).toBeGreaterThan(0);
+      expect(words.every((text) => text === word || text === (kind === 'ATK' ? 'Atq' : 'Def'))).toBe(true);
+      expect(row.querySelector('.sr-only')).toBeNull();
     }
+  });
+
+  it('as vagas vazias levam o tracejado da cor da fileira', () => {
+    mount();
+    expect(group('Sua fileira de ataque').querySelector('[data-vaga]')).toHaveClass('vaga--atk');
+    expect(group('Fileira de defesa de Duda').querySelector('[data-vaga]')).toHaveClass('vaga--def');
   });
 
   it('cada marca de estado tem a sua figura, com o nome curto ao lado', () => {
@@ -746,6 +766,24 @@ describe('mesa: o placar de luta (sub-projeto 6 §3)', () => {
     const { container } = mount(spec);
     const leaders = [...container.querySelectorAll('[data-fileira] [data-lider]')].map((el) => el.closest('[data-fileira]')!.getAttribute('data-fileira'));
     expect(leaders.sort()).toEqual(['p1:ATK', 'p2:DEF']);
+  });
+
+  it('quem lidera ganha o medalhão de ouro com o brilho, dentro do selo (pedido do autor, 2026-12-11: o efeito de antes)', () => {
+    const spec: ViewSpec = { ...DRAFT, self: { ...DRAFT.self, attackRow: [10, 10, 10], defenseRow: [2] }, opponent: { ...DRAFT.opponent, attackRow: [3], defenseRow: [9, 9, 9] } };
+    const { container } = mount(spec);
+    const medal = container.querySelector('[data-fileira="p1:ATK"] [data-selo-total] .lider-total');
+    expect(medal).not.toBeNull();
+    expect(medal).toHaveAttribute('data-brilho-lider');
+    expect(container.querySelector('[data-fileira="p2:DEF"] [data-selo-total] .lider-total')).not.toBeNull();
+    expect(container.querySelector('[data-fileira="p2:ATK"] .lider-total')).toBeNull();
+  });
+
+  it('o selo do total tem cor sóbria (o fundo escuro tingido, não a cor chapada) e largura fixa para 999 (pedido do autor, 2026-12-11)', () => {
+    const css = readFileSync(resolve(import.meta.dirname, '../../src/styles.css'), 'utf8');
+    const rule = (selector: string) => css.slice(css.indexOf(`${selector} {`)).split('}')[0]!;
+    expect(rule('.selo-total--atk')).toMatch(/color-mix\(in oklab, var\(--color-vermelho\) \d+%, var\(--color-tinta\)\)/);
+    expect(rule('.selo-total--def')).toMatch(/color-mix\(in oklab, var\(--color-azul\) \d+%, var\(--color-tinta\)\)/);
+    expect(rule('.total-fileira')).toMatch(/min-width: 3ch/);
   });
 
   it('no empate, e com os dois Ataques vazios, ninguém lidera', () => {

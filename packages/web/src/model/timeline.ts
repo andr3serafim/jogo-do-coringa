@@ -7,6 +7,7 @@
 import type { GameEvent, PlayerId, SpecialCard } from '@coringa/engine';
 import { HEAL_MS, MOMENT_TAIL_MS, MOMENT_TAIL_PLAYS, SCENE_MS, SPECIAL_MOMENT_MS, SUPER_STEAL_MS, mausoleumActivationMs, momentsMs } from '@coringa/protocol';
 import { HEAL_MOTION } from './heal-motion.ts';
+import { ROW_EXIT } from './table-motion.ts';
 import { SUPER_STEAL_AT } from './super-steal-motion.ts';
 import { FINAL_BLOW_MS, SCENE_MOMENTS } from './scene-moments.ts';
 
@@ -427,6 +428,27 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
       blow.uncapped = true;
       blow.hit = { event: blow.event, atMs: 0 };
     });
+  }
+
+  // A saída de fileira ao cemitério (2026-12-11, "Saída 1 + 3"), só ao vivo e com movimento: as saídas seguidas (as duas do golpe)
+  // dividem uma batida de `ROW_EXIT.beatMs`, a seguinte partindo `staggerMs` depois. Ficam fora do teto, como a cura (pedido do autor: contra o
+  // bot o voo era espremido no teto ou cortado pela jogada dele): o protocolo dá a folga (`ROW_EXIT_MS` em `stepAllowanceMs`), e o bot espera.
+  if (!catchUp && !options.reducedMotion) {
+    let run: typeof items = [];
+    const flush = () => {
+      const tail = Math.max(ROW_EXIT.beatMs - ROW_EXIT.staggerMs * (run.length - 1), ROW_EXIT.liftAtMs + ROW_EXIT.flightMs + ROW_EXIT.settleMs);
+      run.forEach((item, i) => {
+        item.baseMs = i < run.length - 1 ? ROW_EXIT.staggerMs : tail;
+        item.uncapped = true;
+      });
+      run = [];
+    };
+    for (const item of items) {
+      if (item.kind === 'quiet') continue;
+      if (item.event.type === 'CardsRemovedFromRow' && item.kind === 'move') run.push(item);
+      else flush();
+    }
+    flush();
   }
 
   // 2. Escala proporcional para caber no teto (o menor dos que valem). As cenas raras e a faixa da iniciativa ficam de fora: não
