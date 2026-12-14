@@ -174,8 +174,11 @@ do começo da batida do golpe:
 | "0" riscado | 200 | 900 | como o número de dano |
 
 - **Cada peça termina dentro da batida dela.** Ao vivo, o `DamageDealt` tem 1100 ms, e tudo acima cabe.
-- **Quando a batida é mais curta que a peça,** a peça encolhe na proporção para caber, como os respingos já fazem com `beatMs`. Isso vale para o
-  Roubo, cuja batida encolhe no teto, e para o `catchUp`. Nunca estica a batida.
+- **Quando a batida é mais curta que a peça** (o Roubo, cuja batida encolhe no teto), nunca se estica a batida:
+  - **as peças locais** (fio, rasgo, tremor, fantasma, ricochete, "0" riscado) encolhem na proporção para caber, como os respingos já fazem com
+    `beatMs`;
+  - **as luzes** (vinheta, piscada, brilho) não encolhem. Uma luz que não cabe inteira na batida não toca: espremida, ela viraria um pulso curto
+    de cor saturada, que é justamente o caso que a regra de fotossensibilidade evita.
 - **O pulo e um `state` novo no meio tiram tudo na hora,** como os voos.
 - **O rastro não entra na tabela:** ele é da barra e segue o tempo de hoje.
 
@@ -228,7 +231,7 @@ do começo da batida do golpe:
   - cada evento × cada lado (quem olha é o atacante ou o defensor) dá o momento certo;
   - o zerado só conta no `DamageDealt`; o Roubo nunca dá `guarded` nem `blocked`;
   - cena não dá momento;
-  - a encolha das peças numa batida curta.
+  - a encolha das peças locais numa batida curta, e a luz que não cabe e não toca.
 - **Testes de interface:**
   - cada momento põe as suas marcas e nenhuma das outras;
   - movimento reduzido: só número, vida e realce;
