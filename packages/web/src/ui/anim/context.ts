@@ -4,6 +4,8 @@
 import type { Card, PlayerId, PlayerView } from '@coringa/engine';
 import { createContext, useContext } from 'react';
 import type { Ribbon } from '../../model/copy.ts';
+import type { Blow } from '../../model/blow.ts';
+import type { BlowLight } from '../../model/blow-motion.ts';
 import { NO_EFFECTS, type BeatEffects } from '../../model/effects.ts';
 import type { MausoleumPile, MausoleumPose, MausoleumTally } from '../../model/mausoleum-motion.ts';
 
@@ -25,6 +27,19 @@ export interface LifeCount {
   ms: number;
   /** A soma de todas as mudanças da linha do tempo (para achar a vida de antes a partir da de depois). */
   total: number;
+}
+
+/**
+ * O golpe comum como a mesa o mostra (impacto no combate): o momento (`Blow`) e o que vale nesta batida. Existe com movimento reduzido
+ * também (o "0" riscado e o número precisam dele).
+ */
+export interface BlowView extends Blow {
+  /** As peças novas tocam: só ao vivo (nem `catchUp` nem `resync`), sem movimento reduzido e sem pulo. */
+  layers: boolean;
+  /** A luz concedida a este golpe, ou `null` (recusada, que não cabe, ou sem luz). */
+  light: BlowLight | null;
+  /** O campo que treme: o de quem apanhou no seu acerto; o seu, no dano em você só sem a vinheta; nenhum na defesa. */
+  shake: PlayerId | null;
 }
 
 export const IDLE_LIFE: LifeCount = { playing: false, done: 0, step: 0, ms: 0, total: 0 };
@@ -97,6 +112,8 @@ export interface Anim {
   layoutKey: string;
   /** Efeitos da batida de agora. */
   fx: BeatEffects;
+  /** O golpe comum da batida de agora, como a mesa o mostra (impacto no combate), ou `null`. */
+  blow: BlowView | null;
   /**
    * A fita no ar (sub-projeto 6 §4), ou `null`: o placar a desenha, logo abaixo dele. Quem decide quando ela sobe e desce é o
    * `useBeatPlayer`, pela mesma trava de flash da cena (spec §10.4); entre uma faixa e a seguinte só o texto troca.
@@ -153,6 +170,7 @@ export const IDLE_ANIM: Anim = {
   instant: () => false,
   layoutKey: '',
   fx: NO_EFFECTS,
+  blow: null,
   ribbon: null,
   beatMs: 0,
   count: 'idle',
