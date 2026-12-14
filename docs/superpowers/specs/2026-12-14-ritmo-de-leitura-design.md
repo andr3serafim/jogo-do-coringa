@@ -1,0 +1,152 @@
+# Ritmo de leitura e o cemitério que vira monte — design
+
+Data: 2026-12-14. Tamanho: projeto (protocolo, servidor, treino e web). É o PR 1 da missão "o jogador novo entende a mesa" (abaixo).
+
+## A missão
+
+O primeiro jogador novo desistiu: "Não conseguia entender nada, tudo estava muito confuso, fiquei perdida e não sabia o que estava
+acontecendo". O autor viu o mesmo no treino: o bot ataca, cartas vão ao cemitério, efeitos acontecem, e quando chega a vez dele ele não sabe o
+que houve. A missão foi quebrada em quatro PRs, nesta ordem (autor, 2026-12-14):
+
+1. **Ritmo de leitura + o cemitério que vira monte** (esta spec).
+2. **Defender ×2:** algo à vista diz que a Defesa de quem escolheu Defender dobrou na rodada. Só web. Spec própria.
+3. **O voo da numérica no rascunho do Equipar:** ao escolher o destino (tocar ou arrastar), a numérica voa até a fileira no movimento da
+   saída ao cemitério, um pouco mais rápido (autor). Não trava toques seguidos; com movimento reduzido, não voa. Só web. Spec própria.
+4. **A consulta da mão:** um botão na área da mão abre a consulta de tudo o que a mão faz: as especiais sozinhas (J, Q, K, A como Armadilha ou
+   Roubo, Selvagem, Sacrifício) e os combos (Reflect, Devastação, Roubo S+, Fusão de três Ases), com receita e efeito. O combo que o motor
+   libera agora (no seu turno ou na sua janela de reação, só pelas jogadas legais) ganha o selo "pode usar". Máximo capricho visual: direção
+   em quadro de opções antes de codar. Só web, carregada sob demanda. Spec própria.
+
+## Intenção
+
+Quero ver a jogada que o oponente fez, em detalhes, sem parecer entediante: se usou especial, quando equipou numéricas, os efeitos, se passou
+a vez, se defendeu, se capturou, o dano que recebi, as curas (autor). E as minhas jogadas também não devem ser instantâneas (autor).
+
+## O que acontece hoje
+
+- **O teto de decisão.** Quando há uma decisão do jogador esperando (`decisionPending`, `legal.length > 0`), a linha do tempo inteira é
+  espremida para caber em 1 s (`DECISION_CAP_MS`, `model/timeline.ts`). Ficam de fora só as cenas raras, os momentos das especiais do oponente,
+  a cura, a saída de fileira, o voo da sua especial e a faixa da iniciativa. Resultado: o golpe do bot, a Guarda que quebra, "Sua vez" e
+  "Rodada N" passam em frações de segundo justamente quando chega a vez de quem vê.
+- **A folga.** O bot do treino (`local-room.ts`) e o prazo do servidor (`server/src/core/timing.ts`) só esperam o que `stepAllowanceMs`
+  (`protocol/src/scenes.ts`) conta: cenas, momentos, o seu Roubo S+, o voo da sua especial, curas e saídas de fileira. Alongar outra batida só
+  na web faz o bot cortá-la (600 ms de "pensar") e, online, a animação comeria o relógio do turno.
+- **O cemitério que vira monte.** Com o monte vazio, o cemitério inteiro é embaralhado e vira o monte (regra 2.4, `DeckReshuffled`). A mesa
+  mostra a faixa "O cemitério virou o monte" numa batida `move` de 300 ms, espremida no teto, e nada voa: a pilha some e o número do monte
+  salta. O autor ficou perdido ("o cemitério ficou vazio, por quê?").
+
+## Objetivos
+
+- O que acontece na fronteira dos turnos (o golpe, o dano, a Guarda, a revelação do Equipar, o passe, as faixas de vez e rodada, o
+  cemitério que vira monte) ganha tempo de leitura, sem espremer.
+- O bot e o relógio online esperam esse tempo: nada é cortado, ninguém perde tempo de turno.
+- Um teto total segura o trecho, para não ficar entediante. O toque ou o Esc continuam pulando.
+
+## Fora do escopo
+
+- Os itens 2, 3 e 4 da missão.
+- Mudar regra ou motor (`RULES_VERSION` não muda; nenhum evento novo).
+- Mudar as cenas raras, os momentos das especiais, a cura e a saída de fileira (já têm tempo próprio).
+- O `catchUp` (reconexão) e o `resync`: seguem como hoje (teto de 3 s, cenas viram faixa).
+- Painel de resumo em texto do turno do oponente: descartado (abaixo).
+
+## Anti-objetivos
+
+- Ficar lento por igual: o "entediante" que o autor não quer.
+- Cortar animação pela próxima jogada do bot, ou descontar animação do relógio online.
+- Regressão nas cenas, nos momentos, na fotossensibilidade ou no orçamento de JS inicial.
+
+## Abordagens
+
+- **A — Ritmo de leitura, com folga no protocolo (escolhida pelo autor).** Uma tabela de durações de leitura mora no protocolo; essas batidas
+  saem do teto de decisão, têm um teto próprio para o trecho e entram na folga (bot e servidor esperam).
+- B — Só subir o teto de 1 s para 3 s na web. Barato, mas o bot corta, o online perde tempo e um turno cheio segue espremido. Descartada.
+- C — Painel com o resumo do turno do oponente em texto. Não resolve a velocidade e fere a regra da mesa (texto à vista só para erro ou algo
+  automático); o histórico continua sendo o lugar do texto. Descartada.
+
+## O desenho
+
+### 1. A tabela de leitura (protocolo)
+
+Em `packages/protocol/src/scenes.ts` (ou um arquivo vizinho exportado pelo índice), `READING_MS`, os tempos de cada batida de leitura, e
+`READING_CAP_MS = 6_000`. Pontos de partida, ajustados com o autor no navegador antes do PR:
+
+| Evento | Hoje | Leitura |
+| --- | --- | --- |
+| `RoundStarted`, `TurnStarted` (faixas "Rodada N · …", "Sua vez", "Vez de X") | 400 ms, no teto | 900 ms |
+| `OrderChosen` (atacar primeiro / Defender) | 400 ms, no teto | 1 100 ms |
+| `AttackDeclared` | 300 ms, no teto | 500 ms |
+| `DamageDealt` (o golpe comum: investida, número, tremor) | 600 ms, no teto | 1 100 ms |
+| `GuardBroken`, `DefenseBuffsBroken` | 300 ms, no teto | 700 ms |
+| `CardsPlaced` do oponente (a revelação do Equipar) | 300 ms, no teto | ≈ 1 200 ms (o voo, item 3) |
+| `ReactionWindowClosed` do oponente (o passe) | quieta, nada à vista | 700 ms, com faixa (item 4) |
+| `DeckReshuffled` | 300 ms, no teto | ≈ 1 400 ms (o voo, item 5) |
+
+- `readingMs(events, viewer)`: a soma das batidas de leitura do passo, até `READING_CAP_MS`. O `CardsPlaced` e o passe contam só quando o
+  jogador do evento não é `viewer`; com `viewer` `null` (o servidor), contam sempre, como os momentos.
+- Os mesmos eventos ganham o mesmo tempo dos dois lados (o seu golpe também: "as minhas jogadas não devem ser instantâneas"); só a revelação
+  e o passe dependem de quem vê, porque o seu rascunho já está na mesa e o seu passe é você que fez.
+- `stepAllowanceMs` passa a somar `readingMs` **fora** do teto das cenas (`SCENE_ALLOWANCE_CAP_MS`): a leitura tem o teto dela. O pior caso de
+  um passo sobe de 8 s (ou 16 s, com Mausoléu) para mais 6 s; ver Riscos.
+- Os `DamageDealt` absorvidos por uma cena (Ataque Absoluto, golpe final) não contam: a cena já dá o tempo.
+
+### 2. A linha do tempo (web)
+
+Em `buildTimeline` (`model/timeline.ts`), ao vivo:
+
+- As batidas da tabela usam o tempo de `READING_MS` e ficam fora do `DECISION_CAP_MS` (`uncapped`), como a cura e a saída de fileira.
+- Se a soma delas no passo passar de `READING_CAP_MS`, só elas encolhem, na proporção, até caber (a mesma conta do protocolo, para a folga
+  bater com o que a mesa toca). As cenas, os momentos, a cura e as saídas seguem inteiros.
+- O resto (as batidas que não são de leitura) segue no teto de decisão como hoje.
+- `catchUp` e `resync`: como hoje. Movimento reduzido: as durações são as mesmas (a folga não sabe do movimento), sem deslocamento nos voos.
+- `BEAT_MS` segue sendo o tempo do `catchUp` e de quem não é de leitura.
+- O que cada batida faz por dentro (investida, número, tremor, faixa) se estica no tempo dela: o número do dano assenta e fica no ar, em vez
+  de a batida acabar mais cedo. Onde a animação tem instantes fixos em ms, o construtor os escala ou os segura no fim (decisão do construtor,
+  dizendo qual).
+
+### 3. A revelação do Equipar do oponente
+
+As numéricas do `CardsPlaced` do oponente saem de `data-monte` e voam, uma atrás da outra, à vaga delas na fileira, no movimento da saída ao
+cemitério ao contrário (descola, curva, assenta com poeira, sem morcegos), mais curto. Escalonadas, cabem em ≈ 1 200 ms até 8 cartas. A
+carta trocada que vai ao cemitério segue o voo de saída de hoje. As suas, já desenhadas pelo rascunho, não voam aqui (o voo delas é o PR 3).
+Com movimento reduzido, aparecem como hoje.
+
+### 4. O passe do oponente
+
+`ReactionWindowClosed` com `responder` ≠ quem vê ganha a faixa "X passou" (a regra da mesa permite texto à vista para o passe). Vale também
+para o passe automático (só tinha Passar): é verdade que ele passou. O seu passe segue quieto.
+
+### 5. O cemitério que vira monte
+
+- A batida do `DeckReshuffled` dura ≈ 1 400 ms: versos de carta (até 6, só desenho) saem da lápide (`data-cemiterio`), voam em curva ao monte
+  (`data-monte`) e assentam, com a faixa "O cemitério virou o monte" no ar a batida inteira. O som de embaralhar (`embaralhar`) já existe.
+- A pilha do cemitério segue desenhada cheia até os versos saírem, e o número do monte sobe quando eles pousam (como o `useLandingHold` faz com
+  os totais). Decisão do construtor: como segurar a vista sem regra de jogo na interface.
+- A pilha vazia do cemitério ganha um `TipCard` ao tocar/passar o mouse: "Quando o monte acaba, o cemitério é embaralhado e vira o monte
+  novo." (texto em `model/copy.ts`).
+- Com movimento reduzido: sem voo, a faixa no ar o mesmo tempo.
+
+## O que fica com o construtor
+
+- O arquivo exato da tabela no protocolo e os nomes.
+- Como esticar as animações internas de cada batida (escalar ou segurar).
+- Os instantes do voo da revelação e do reembaralhar, em `model/table-motion.ts` (nunca no CSS), testados como `ROW_EXIT`.
+- Os sons: só os que já existem (`embaralhar`, `carta`, `assenta`); nenhum sample novo.
+
+## Riscos
+
+- **Pior caso da folga.** Um passo com cenas no teto, curas, saídas e leitura pode passar de 14 s de relógio parado. É raro (cenas no teto
+  já são raras) e só para enquanto a mesa toca; aceito. Se o servidor tiver teste de teto, ele muda junto.
+- **Golden replays e testes de tempo.** As linhas do tempo mudam; os testes de `timeline`, `effects`, `animation` e do servidor que fixam ms
+  mudam junto, de forma revisada (não afrouxar os de fotossensibilidade). O resultado das partidas não muda.
+- **Bot mais lento.** Ele espera a leitura também depois das suas jogadas. É o que se quer, mas conferir no treino que não fica arrastado.
+- **e2e.** Esperas fixas podem quebrar; ajustar para esperar o estado, nunca o tempo.
+
+## Como conferir
+
+- Testes de unidade: `readingMs` (soma, teto, quem vê), `stepAllowanceMs` com leitura, `buildTimeline` (fora do teto de decisão, teto próprio,
+  `catchUp` igual), a faixa do passe, a batida do reembaralhar.
+- Treino no navegador com o autor: um turno inteiro do bot (especial, ataque, dano, Guarda, passe), uma revelação do Equipar e um
+  reembaralhar (`/treino?semente=…` que chegue ao monte vazio), nas três larguras; e o toque para pular.
+- Online (dois navegadores): o relógio do turno só começa a contar depois da leitura.
+- `pnpm check` (mexe em protocolo e servidor) e `pnpm e2e`.
