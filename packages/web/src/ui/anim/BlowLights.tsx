@@ -10,22 +10,25 @@ const PEAK_AT = { vignette: 0.12, glow: 0.18 } as const;
 
 export function BlowLights({ shining }: { shining: Shining | null }) {
   if (shining === null || shining.light === 'flash') return null;
-  return <ScreenLight key={shining.serial} light={shining.light} peak={shining.light === 'vignette' ? VIGNETTE_PEAK[shining.force ?? 'leve'] : GLOW_PEAK} />;
+  return (
+    <ScreenLight key={shining.serial} light={shining.light} onAt={shining.onAt} peak={shining.light === 'vignette' ? VIGNETTE_PEAK[shining.force ?? 'leve'] : GLOW_PEAK} />
+  );
 }
 
-function ScreenLight({ light, peak }: { light: 'vignette' | 'glow'; peak: number }) {
+function ScreenLight({ light, onAt, peak }: { light: 'vignette' | 'glow'; onAt: number; peak: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    const { startMs, durationMs } = BLOW_MS[light];
+    const { durationMs } = BLOW_MS[light];
+    // A partir do instante que a trava gravou (`onAt`): a luz acende e apaga quando a conta diz, e não quando a camada monta.
     const animation = ref.current?.animate?.(
       [
         { opacity: 0, offset: 0 },
         { opacity: peak, offset: PEAK_AT[light] },
         { opacity: 0, offset: 1 },
       ],
-      { duration: durationMs, delay: startMs, easing: 'ease-out', fill: 'both' },
+      { duration: durationMs, delay: onAt - performance.now(), easing: 'ease-out', fill: 'both' },
     );
     return () => animation?.cancel();
-  }, [light, peak]);
+  }, [light, onAt, peak]);
   return <span ref={ref} aria-hidden="true" data-luz={light === 'vignette' ? 'vinheta' : 'brilho'} className={`luz-golpe ${light === 'vignette' ? 'luz-golpe--vinheta' : 'luz-golpe--brilho'}`} />;
 }

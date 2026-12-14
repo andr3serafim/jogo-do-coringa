@@ -632,12 +632,21 @@ export function useBeatPlayer(
     if (blow === null) return;
     asked.current = { run, index: decidedIndex };
     const light = run.catchUp || reduced.current ? null : lightOf(blow);
-    const granted = light !== null && lightFits(light, beat.durationMs) && !curtainSoon(run.beats, decidedIndex, light, reduced.current) ? light : null;
+    // Uma luz ainda acesa (de um golpe de antes, num passo novo) segue até o fim dela: a nova não a corta e não toca (o dano em você cai no
+    // tremor do seu campo).
+    const granted =
+      light !== null && shineTimer.current === null && lightFits(light, beat.durationMs) && !curtainSoon(run.beats, decidedIndex, light, reduced.current)
+        ? light
+        : null;
     const start = runStart.current?.run === run ? runStart.current.at : clock() - beat.startMs;
+    // O par vai à trava no instante em que a luz acende de fato (agora, mais o atraso dela), e não no planejado: num aparelho lento o timer
+    // da batida dispara tarde, e a luz tarde gravada cedo deixaria a conta ver trocas que já passaram. As trocas da faixa seguem no relógio
+    // da linha do tempo, como a faixa as pede.
+    const onAt = granted === null ? 0 : clock() + BLOW_MS[granted].startMs;
     const ok =
       granted !== null &&
       lock.flash(
-        start + beat.startMs + BLOW_MS[granted].startMs,
+        onAt,
         BLOW_MS[granted].durationMs,
         plannedBannerSwitches(run.beats, decidedIndex, start, { up: bannerUp.current, lingerEndMs: lingerEnd.current }, readMs.current),
       );
@@ -646,13 +655,15 @@ export function useBeatPlayer(
     // A luz concedida acende até o fim dela, mesmo com um pulo ou um passo novo no meio: o desligar gravado na trava é o do fim (como a
     // cortina, a regra decide; cortada antes, a troca cairia num instante que a conta não viu).
     shineSerial.current += 1;
-    setShining({ serial: shineSerial.current, light: granted, force: blow.force, defender: blow.defender });
-    if (shineTimer.current !== null) window.clearTimeout(shineTimer.current);
+    setShining({ serial: shineSerial.current, light: granted, force: blow.force, defender: blow.defender, onAt });
     const serial = shineSerial.current;
-    shineTimer.current = window.setTimeout(() => {
-      shineTimer.current = null;
-      setShining((now) => (now?.serial === serial ? null : now));
-    }, BLOW_MS[granted].startMs + BLOW_MS[granted].durationMs);
+    shineTimer.current = window.setTimeout(
+      () => {
+        shineTimer.current = null;
+        setShining((now) => (now?.serial === serial ? null : now));
+      },
+      Math.max(0, onAt + BLOW_MS[granted].durationMs - clock()),
+    );
   }, [run, decidedIndex, lock]);
   useEffect(
     () => () => {

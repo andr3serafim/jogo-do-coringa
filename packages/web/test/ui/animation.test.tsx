@@ -8,7 +8,7 @@ import { PACE_MS, RESHUFFLE_MS } from '@coringa/protocol';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FLASH_WINDOW_MS } from '../../src/model/flash.ts';
+import { FLASH_WINDOW_MS, FlashLock } from '../../src/model/flash.ts';
 import { bannerReadMs, readingMs } from '../../src/model/reading.ts';
 import { Session } from '../../src/model/session.ts';
 import { DEFAULT_PREFS } from '../../src/model/storage.ts';
@@ -2935,5 +2935,59 @@ describe('o golpe e a faixa: nunca mais de 3 trocas de luz em 1 s (impacto no co
     expectFlashSafe(trace.all);
     const turnAt = startOf(events, 1);
     expect(ribbonRise(trace, turnAt)! - turnAt).toBeLessThanOrEqual(SAMPLE_MS);
+  });
+});
+
+describe('a luz conta o instante real e não corta a acesa; o tremor cabe na batida (revisão final do impacto)', () => {
+  const steal: GameEvent = { type: 'StealDamage', player: 'p2', victim: 'p1', value: 30, damage: 30, blocked: false };
+  afterEach(() => vi.restoreAllMocks());
+
+  it('o timer da batida que dispara tarde: a trava grava a luz no instante em que ela acende de fato', () => {
+    const asked: number[] = [];
+    const flash = FlashLock.prototype.flash;
+    vi.spyOn(FlashLock.prototype, 'flash').mockImplementation(function (this: FlashLock, atMs, holdMs, reserved) {
+      asked.push(atMs);
+      return flash.call(this, atMs, holdMs, reserved);
+    });
+    const m = mount(MINE);
+    emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [ATTACK, HIT]);
+    advance(ATTACK_MS - 10);
+    // O aparelho lento: o relógio anda 200 ms a mais antes de o timer da batida do golpe disparar.
+    const now = performance.now.bind(performance);
+    vi.spyOn(performance, 'now').mockImplementation(() => now() + 200);
+    const late = performance.now();
+    advance(20);
+    expect(m.container.querySelector('[data-luz="vinheta"]')).not.toBeNull();
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toBeGreaterThanOrEqual(late);
+  });
+
+  it('um golpe num state novo com a vinheta ainda acesa: ela segue até o fim, e o novo dano treme o seu campo', () => {
+    const m = mount(MINE);
+    const calls = recordShakes(m.container);
+    emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [HIT]);
+    const lit = m.container.querySelector('[data-luz="vinheta"]');
+    expect(lit).not.toBeNull();
+    advance(450);
+    emit(m, { ...MINE, self: { ...MINE.self, hp: 87 } }, [HIT]);
+    advance(1);
+    expect(m.container.querySelector('[data-luz="vinheta"]')).toBe(lit);
+    expect(calls.map((call) => call.target)).toEqual(['campo:p1']);
+    advance(BLOW_MS.vignette.durationMs - 450);
+    expect(m.container.querySelector('[data-luz]')).toBeNull();
+  });
+
+  it('numa batida curta (o teto de decisão), o tremor encolhe para caber nela', () => {
+    const m = mount(MINE);
+    const calls = recordShakes(m.container);
+    const events = [BANNER, BANNER, BANNER, BANNER, steal];
+    const beats = buildTimeline(events, { mode: 'live', reducedMotion: false, decisionPending: true, viewer: 'p1', momentsBefore: 0, ownMomentsBefore: 0 });
+    const beat = beats[4]!;
+    expect(beat.durationMs).toBeLessThan(SHAKE_START_MS + 200);
+    emit(m, { ...MINE, self: { ...MINE.self, hp: 157 } }, events);
+    advance(beat.startMs + 1);
+    expect(calls.map((call) => call.target)).toEqual(['campo:p1']);
+    const { delay, duration } = calls[0]!.options as { delay: number; duration: number };
+    expect(delay + duration).toBeLessThanOrEqual(beat.durationMs);
   });
 });

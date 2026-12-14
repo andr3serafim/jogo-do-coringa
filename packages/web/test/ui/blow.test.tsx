@@ -1,6 +1,6 @@
 // As peças do golpe na mesa (spec 2026-12-14-impacto-no-combate): as luzes da tela e as marcas no campo.
 import { render } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BLOW_MS, GLOW_PEAK, VIGNETTE_PEAK } from '../../src/model/blow-motion.ts';
 import type { Shining } from '../../src/model/blow-motion.ts';
 import { BlowLights } from '../../src/ui/anim/BlowLights.tsx';
@@ -10,18 +10,22 @@ import { AnimContext, IDLE_ANIM, type BlowView } from '../../src/ui/anim/context
 /** Grava as animações pedidas (o jsdom não tem `animate`). */
 let calls: Array<{ el: Element; frames: Keyframe[]; options: KeyframeAnimationOptions }> = [];
 const original = Element.prototype.animate;
+/** O relógio parado: a luz anima a partir do `onAt` que a trava gravou, contado do `performance.now`. */
+const NOW = 5_000;
 beforeEach(() => {
   calls = [];
+  vi.spyOn(performance, 'now').mockReturnValue(NOW);
   Element.prototype.animate = function (this: Element, frames: Keyframe[], options: KeyframeAnimationOptions) {
     calls.push({ el: this, frames, options });
     return { cancel() {} } as Animation;
   } as Element['animate'];
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   Element.prototype.animate = original;
 });
 
-const shine = (light: Shining['light'], force: Shining['force'] = 'medio'): Shining => ({ serial: 1, light, force, defender: 'p1' });
+const shine = (light: Shining['light'], force: Shining['force'] = 'medio'): Shining => ({ serial: 1, light, force, defender: 'p1', onAt: NOW + BLOW_MS[light].startMs });
 const peakOf = (frames: Keyframe[]) => Math.max(...frames.map((frame) => Number(frame.opacity ?? 0)));
 
 describe('BlowLights: as luzes da tela (impacto no combate §1, §3)', () => {
@@ -49,6 +53,11 @@ describe('BlowLights: as luzes da tela (impacto no combate §1, §3)', () => {
     const call = calls.find((c) => c.el === layer)!;
     expect(peakOf(call.frames)).toBe(GLOW_PEAK);
     expect(call.options).toMatchObject({ duration: BLOW_MS.glow.durationMs });
+  });
+
+  it('a luz que monta atrasada anima a partir do instante gravado na trava (o atraso fica negativo)', () => {
+    const { container } = render(<BlowLights shining={{ ...shine('vignette'), onAt: NOW - 120 }} />);
+    expect(calls.find((c) => c.el === container.querySelector('[data-luz]'))?.options).toMatchObject({ delay: -120 });
   });
 
   it('sem luz acesa, nada; a piscada é do campo, não da tela', () => {
@@ -86,7 +95,7 @@ describe('BlowMarks: as marcas no campo (impacto no combate §2, §3, §4)', () 
     const field = (id: string) => rendered.container.querySelector(`[data-campo="${id}"]`)!;
     return { ...rendered, field, rerenderWith: (next: typeof anim) => rendered.rerender(tree(next)), anim };
   };
-  const flash: Shining = { serial: 3, light: 'flash', force: 'medio', defender: 'p2' };
+  const flash: Shining = { serial: 3, light: 'flash', force: 'medio', defender: 'p2', onAt: NOW + BLOW_MS.flash.startMs };
 
   it('o seu golpe de espada com a piscada concedida: o fio, o rasgo e a piscada no campo dele, nada no seu', () => {
     const { field } = fields(view('hit', 'p2', { light: 'flash' }), { shining: flash });

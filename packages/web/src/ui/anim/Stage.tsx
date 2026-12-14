@@ -41,7 +41,7 @@ import { AnimContext, IDLE_LIFE, type Anim, type BlowView, type CountPhase, type
 import { useMomentDrawings, useScenes } from './scenes-loader.ts';
 import { FxLayer } from './FxLayer.tsx';
 import { BlowLights } from './BlowLights.tsx';
-import { SHAKE_START_MS } from '../../model/blow-motion.ts';
+import { fitTiming, SHAKE_START_MS } from '../../model/blow-motion.ts';
 import { HealLayer } from './Heal.tsx';
 import { Leaving } from './Leaving.tsx';
 import { ReshuffleLayer } from './Reshuffle.tsx';
@@ -466,8 +466,12 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
     }
     if (fieldShake === null || fieldForce === null) return;
     const field = palco.current.querySelector<HTMLElement>(`[data-campo="${fieldShake}"]`);
-    const shake = field?.animate?.(shakeKeyframes(fieldForce), { duration: SHAKE_MS[fieldForce], delay: SHAKE_START_MS, easing: 'linear' });
+    // Numa batida curta (o teto de decisão), o tremor encolhe para caber nela, como as outras peças locais (impacto no combate §5).
+    const { startMs, durationMs } = fitTiming({ startMs: SHAKE_START_MS, durationMs: SHAKE_MS[fieldForce] }, anim.beatMs);
+    const shake = field?.animate?.(shakeKeyframes(fieldForce), { duration: durationMs, delay: startMs, easing: 'linear' });
     return () => shake?.cancel();
+    // O `beatMs` é o da batida de agora: muda junto com ela.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat, sceneShake, fieldShake, fieldForce]);
 
   // O pulo leva junto o som das batidas puladas (sub-projeto 6 §10: a pista da cena acompanha a cena inteira).

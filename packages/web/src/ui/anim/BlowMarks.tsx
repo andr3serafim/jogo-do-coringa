@@ -18,16 +18,19 @@ export function BlowMarks({ player }: { player: PlayerId }) {
     <div aria-hidden="true" data-marcas-golpe className="marcas-golpe">
       {cut ? <Cut key={blow.id} beatMs={beatMs} /> : null}
       {ghost ? <Ghost key={blow.id} beatMs={beatMs} /> : null}
-      {flash ? <Flash key={shining.serial} /> : null}
+      {flash ? <Flash key={shining.serial} onAt={shining.onAt} /> : null}
     </div>
   );
 }
 
-/** Anima o elemento uma vez, ao montar (cada golpe monta de novo pela `key`). */
-function useOnce<T extends Element>(frames: Keyframe[], timing: { startMs: number; durationMs: number }, easing: string) {
+type Timing = { startMs: number; durationMs: number };
+
+/** Anima o elemento uma vez, ao montar (cada golpe monta de novo pela `key`). O instante pode vir de uma função, lida na montagem. */
+function useOnce<T extends Element>(frames: Keyframe[], timing: Timing | (() => Timing), easing: string) {
   const ref = useRef<T>(null);
   useEffect(() => {
-    const animation = ref.current?.animate?.(frames, { duration: timing.durationMs, delay: timing.startMs, easing, fill: 'both' });
+    const { startMs, durationMs } = typeof timing === 'function' ? timing() : timing;
+    const animation = ref.current?.animate?.(frames, { duration: durationMs, delay: startMs, easing, fill: 'both' });
     return () => animation?.cancel();
     // Uma vez por montagem: o golpe seguinte é outra `key`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -67,14 +70,15 @@ function Cut({ beatMs }: { beatMs: number }) {
 }
 
 /** A piscada clara do campo dele: uma só, curta, no máximo 38% (a trava de flash concedeu o par). */
-function Flash() {
+function Flash({ onAt }: { onAt: number }) {
+  // A partir do instante que a trava gravou (`onAt`), e não da montagem.
   const ref = useOnce<HTMLSpanElement>(
     [
       { opacity: 0, offset: 0 },
       { opacity: FLASH_PEAK, offset: 0.3 },
       { opacity: 0, offset: 1 },
     ],
-    BLOW_MS.flash,
+    () => ({ startMs: onAt - performance.now(), durationMs: BLOW_MS.flash.durationMs }),
     'linear',
   );
   return <span ref={ref} data-piscada className="marca-piscada" />;

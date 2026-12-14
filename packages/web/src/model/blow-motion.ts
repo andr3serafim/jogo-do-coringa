@@ -55,7 +55,11 @@ export function lightFits(light: BlowLight, beatMs: number): boolean {
 
 /** O início e a duração de uma peça local numa batida de `beatMs`: os da tabela, ou encolhidos na mesma razão para terminar nela. */
 export function fitPiece(piece: Exclude<BlowPiece, BlowLight | 'shake'>, beatMs: number): { startMs: number; durationMs: number } {
-  const { startMs, durationMs } = BLOW_MS[piece];
+  return fitTiming(BLOW_MS[piece], beatMs);
+}
+
+/** Encolhe um instante (começo e duração) na proporção para caber em `beatMs`; o que já cabe fica igual. O tremor usa com os tempos dele. */
+export function fitTiming({ startMs, durationMs }: { startMs: number; durationMs: number }, beatMs: number): { startMs: number; durationMs: number } {
   const end = startMs + durationMs;
   if (end <= beatMs) return { startMs, durationMs };
   const ratio = Math.max(0, beatMs) / end;
@@ -65,6 +69,8 @@ export function fitPiece(piece: Exclude<BlowPiece, BlowLight | 'shake'>, beatMs:
 /** A luz concedida de um golpe, e para quem (`useBeatPlayer`): a camada das luzes e o campo que pisca a leem até o fim dela. */
 export interface Shining {
   serial: number;
+  /** Quando a luz acende (no relógio `performance.now`), o mesmo instante que a trava gravou: a camada anima a partir dele. */
+  onAt: number;
   light: BlowLight;
   force: ImpactForce | null;
   defender: PlayerId;
