@@ -15,7 +15,7 @@ import { DEFAULT_PREFS } from '../../src/model/storage.ts';
 import { BEAT_MS, INVERT_COOLDOWN_MS, INVERT_MIN_HOLD_MS, NO_INVERT, RARE_SCENE_MS, type SceneKind } from '../../src/model/timeline.ts';
 import { AURA_BOIL_MS } from '../../src/ui/anim/aura.ts';
 import { HEAL_MOTION } from '../../src/model/heal-motion.ts';
-import { ROW_EXIT } from '../../src/model/table-motion.ts';
+import { REVEAL, revealEndMs, ROW_EXIT } from '../../src/model/table-motion.ts';
 import { SCENE_MOMENTS } from '../../src/model/scene-moments.ts';
 import { SCENES } from '../../src/ui/scenes/index.ts';
 import { useAnim, useBoardBusy } from '../../src/ui/anim/context.ts';
@@ -2573,5 +2573,47 @@ describe('avisos e acessibilidade', () => {
     emit(m, EXODIA_OVER, [EXODIA]);
     expect(scene(m.container)).not.toBeNull();
     expect(await seriousViolations(m.container)).toEqual([]);
+  });
+});
+
+describe('a revelação do Equipar do oponente voa (o ritmo de leitura, 2026-12-14)', () => {
+  // As duas numéricas que Duda pôs no Ataque dele, no fim da fileira.
+  const after: ViewSpec = { ...THEIRS, opponent: { ...THEIRS.opponent, attackRow: [6, 9, 3, 10, 4, 8] } };
+  const placed = (i: number, value: 4 | 8) => ({ card: { id: `x-p2-ATK-${i}`, kind: 'NUM', value, suit: 'copas' }, destination: 'ATK' }) as const;
+  const REVEALED: GameEvent = { type: 'CardsPlaced', player: 'p2', placements: [placed(4, 4), placed(5, 8)] };
+  const real = (m: ReturnType<typeof mount>, id: string) => m.container.querySelector<HTMLElement>(`[data-card-id="${id}"]`)!;
+  const copies = (m: ReturnType<typeof mount>) => m.container.querySelectorAll('[data-revelando]');
+
+  it('a numérica do oponente na revelação voa da área da mão dele e aparece no fim', () => {
+    const m = mount(THEIRS);
+    emit(m, after, [REVEALED]);
+    expect(copies(m)).toHaveLength(2);
+    // As cópias nunca são as da saída ao cemitério.
+    expect(m.container.querySelector('[data-saindo]')).toBeNull();
+    expect(real(m, 'x-p2-ATK-4').style.visibility).toBe('hidden');
+    expect(real(m, 'x-p2-ATK-5').style.visibility).toBe('hidden');
+    // A primeira assenta antes da segunda (o passo entre elas).
+    advance(revealEndMs(0));
+    expect(real(m, 'x-p2-ATK-4').style.visibility).toBe('');
+    expect(real(m, 'x-p2-ATK-5').style.visibility).toBe('hidden');
+    advance(REVEAL.staggerMs);
+    expect(copies(m)).toHaveLength(0);
+    expect(real(m, 'x-p2-ATK-5').style.visibility).toBe('');
+  });
+
+  it('o pulo tira as cópias e mostra as cartas na hora', async () => {
+    const m = mount(THEIRS);
+    emit(m, after, [REVEALED]);
+    advance(100);
+    await m.user.click(stage(m.container));
+    expect(copies(m)).toHaveLength(0);
+    expect(real(m, 'x-p2-ATK-4').style.visibility).toBe('');
+  });
+
+  it('com movimento reduzido, nada voa: as cartas estão na mesa', () => {
+    const m = mount(THEIRS, { prefs: { reduceMotion: true } });
+    emit(m, after, [REVEALED]);
+    expect(copies(m)).toHaveLength(0);
+    expect(real(m, 'x-p2-ATK-4').style.visibility).toBe('');
   });
 });

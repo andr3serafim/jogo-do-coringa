@@ -2,7 +2,7 @@
 // (e se estoura em cacos) e quais vizinhas esperam a batida da saída para deslizar. Puro: sem React nem DOM, como `effects.ts`. Nada daqui
 // muda a linha do tempo: os efeitos correm por cima das batidas, presos ao início de cada uma.
 import type { GameEvent, PlayerId, PlayerView, PublicPlayer, SpecialCard } from '@coringa/engine';
-import { ROW_EXIT_MS } from '@coringa/protocol';
+import { REVEAL_STAGGER_MS, ROW_EXIT_MS } from '@coringa/protocol';
 import { GRAVE_ACE_RETURN_MS } from './mausoleum-motion.ts';
 import type { Beat } from './timeline.ts';
 
@@ -118,6 +118,31 @@ export function arrivalsOf(beats: readonly Beat[], me: PlayerId): ReadonlyMap<st
     for (const card of event.type === 'BuffPlayed' ? [event.card] : event.cards) arrivals.set(card.id, beat.startMs);
   }
   return arrivals;
+}
+
+/**
+ * A numérica do oponente que a revelação do Equipar põe na mesa (spec do ritmo de leitura, 2026-12-14): sai da área da mão dele, do tamanho
+ * de um verso, e faz a curva da saída ao cemitério até a vaga, um pouco mais rápida. Descola em `liftAtMs`, voa por `flightMs`, assenta em
+ * `settleMs`; as cartas partem `staggerMs` uma depois da outra, e o protocolo dá à batida `REVEAL_FLIGHT_MS` mais um passo por carta.
+ */
+export const REVEAL = { staggerMs: REVEAL_STAGGER_MS, liftAtMs: 80, flightMs: 520, settleMs: 140 } as const;
+
+/** Quando a carta revelada termina de assentar (ms desde o começo da linha do tempo), a partir de quando ela descola. */
+export const revealEndMs = (startMs: number): number => startMs + REVEAL.liftAtMs + REVEAL.flightMs + REVEAL.settleMs;
+
+/**
+ * As numéricas que o oponente pôs na mesa no Equipar dele: id → quando cada uma descola (o início da batida, mais um passo por carta). Só
+ * na batida que ganhou o tempo de leitura (`held`: ao vivo e com quem vê); o movimento reduzido decide a máquina, como em `arrivalsOf`.
+ * A carta trocada (a velha, que vai ao cemitério) não entra: ela sai como hoje.
+ */
+export function revealsOf(beats: readonly Beat[], me: PlayerId): ReadonlyMap<string, number> {
+  const reveals = new Map<string, number>();
+  for (const beat of plainBeats(beats)) {
+    const { event } = beat;
+    if (event.type !== 'CardsPlaced' || event.player === me || !beat.held) continue;
+    event.placements.forEach(({ card }, i) => reveals.set(card.id, beat.startMs + i * REVEAL.staggerMs));
+  }
+  return reveals;
 }
 
 /** Quando a especial em curva toca a vaga e quando termina de assentar (ms desde o começo da linha do tempo). */

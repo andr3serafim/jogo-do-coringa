@@ -23,9 +23,10 @@ const short = (value: number, places: number): number => {
 /**
  * Os 25 quadros do voo de uma carta que está em (0, 0) até a pilha do cemitério em (`dx`, `dy`), em px: `transform` (onde, o tombo e o
  * tamanho) e `boxShadow` (o anel de ouro e a sombra que crescem enquanto ela está no ar). A opacidade nunca muda: a carta chega inteira.
- * `endScale` é o tamanho da carta da pilha sobre o da que sai (a do cemitério é menor): ela encolhe aos poucos no caminho.
+ * `endScale` é o tamanho da carta da pilha sobre o da que sai (a do cemitério é menor): ela encolhe aos poucos no caminho. `startScale` é o
+ * tamanho de partida: a numérica revelada do oponente (2026-12-14) sai do tamanho de um verso da mão dele e cresce até a vaga.
  */
-export function exitCurveFrames(dx: number, dy: number, endScale = 1): Keyframe[] {
+export function exitCurveFrames(dx: number, dy: number, endScale = 1, startScale = 1): Keyframe[] {
   // A Bézier cúbica de (0, 0) a (dx, dy): sobe primeiro (descola), arqueia e desce na pilha.
   const p1 = [0.02 * dx, -46 - 0.3 * Math.max(0, -dy)] as const;
   const p2 = [0.7 * dx, dy - 100] as const;
@@ -44,7 +45,7 @@ export function exitCurveFrames(dx: number, dy: number, endScale = 1): Keyframe[
     const ring = short(0.8 * Math.min(1, 3 * lift), 2);
     return {
       offset: short(t, 4),
-      transform: `translate(${short(x, 1)}px, ${short(y, 1)}px) rotate(${short(rotate, 1)}deg) scale(${short((1 + (endScale - 1) * u) * (1 + 0.12 * lift), 3)})`,
+      transform: `translate(${short(x, 1)}px, ${short(y, 1)}px) rotate(${short(rotate, 1)}deg) scale(${short((startScale + (endScale - startScale) * u) * (1 + 0.12 * lift), 3)})`,
       boxShadow: `0 0 0 2px rgba(245,194,56,${ring}), 0 ${short(2 + 12 * lift, 1)}px ${short(3 + 14 * lift, 1)}px rgba(0,0,0,0.5)`,
     };
   });

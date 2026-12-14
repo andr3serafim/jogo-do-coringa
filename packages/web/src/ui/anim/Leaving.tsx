@@ -17,9 +17,12 @@
 // - A sua especial que vai da mão à mesa (`run.arrivals`, pedido do autor 2026-12-12) faz o mesmo voo, até a vaga dela: a cópia sai do lugar
 //   da carta na mão (`data-chegando`, nunca `data-saindo`), descola, tomba, arqueia e assenta na vaga; a de verdade chega lá na hora
 //   (`instant`), escondida até o fim do assentar, e aparece soltando a poeira da mesa. Sem morcegos nem pulo do número.
+// - A numérica que o oponente revela no Equipar dele (`run.reveals`, spec do ritmo de leitura, 2026-12-14) faz a mesma curva, mais rápida
+//   (`REVEAL`): a cópia (`data-revelando`) sai do centro da área da mão dele, do tamanho de um verso, e cresce até a vaga, uma carta depois
+//   da outra; a de verdade chega lá na hora (`instant`), escondida até o fim do assentar, e aparece soltando a poeira da mesa.
 import { Component, type ContextType } from 'react';
 import { exitCurveFrames } from '../../model/exit-curve.ts';
-import { dustPerCard, ROW_EXIT, shardsPerCard, TABLE_MOTION, type Leaving as LeavingCard } from '../../model/table-motion.ts';
+import { dustPerCard, REVEAL, ROW_EXIT, shardsPerCard, TABLE_MOTION, type Leaving as LeavingCard } from '../../model/table-motion.ts';
 import { takeDropOrigin } from './drop-origin.ts';
 import { FxLayerContext } from './FxLayer.tsx';
 import type { Run } from './useBeatPlayer.ts';
@@ -29,6 +32,23 @@ export interface LeavingProps {
   cut: boolean;
   reduced: boolean;
 }
+
+/** Um lugar e um tamanho na tela. */
+type Box = Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>;
+
+/** Os tempos de uma curva (ms): descola, voa, assenta. */
+interface CurveTiming {
+  liftAtMs: number;
+  flightMs: number;
+  settleMs: number;
+}
+
+/** A curva da saída ao cemitério, no passo da corrida (o teto encolhe tudo junto). */
+const exitTiming = (pace: number): CurveTiming => ({
+  liftAtMs: Math.round(ROW_EXIT.liftAtMs * pace),
+  flightMs: Math.round(ROW_EXIT.flightMs * pace),
+  settleMs: Math.round(ROW_EXIT.settleMs * pace),
+});
 
 interface Snapshot {
   id: string;
@@ -52,10 +72,17 @@ interface Arrival {
   startMs: number;
 }
 
+/** De onde sai a numérica revelada do oponente: a área da mão dele e a largura de um verso, antes do `state`. */
+interface RevealFrom {
+  hand: DOMRect;
+  backWidth: number | null;
+}
+
 interface Snapshots {
   cards: Snapshot[];
   graveTop: GraveTop | null;
   arrivals: Arrival[];
+  revealFrom: RevealFrom | null;
 }
 
 /** A carta de verdade no palco, nunca o fantasma do arrasto (ele é um clone com o mesmo `data-card-id`). */
@@ -85,7 +112,7 @@ function crackOver(copy: HTMLElement): void {
 }
 
 /** O clone vira cópia: sem os ids da carta de verdade, sem o que o Motion deixou no estilo, preso ao lugar antigo na camada. */
-function asCopy(clone: HTMLElement, id: string, rect: DOMRect, layer: DOMRect, arriving = false): HTMLElement {
+function asCopy(clone: HTMLElement, id: string, rect: Box, layer: DOMRect, mark: 'saindo' | 'chegando' | 'revelando' = 'saindo'): HTMLElement {
   for (const el of [clone, ...clone.querySelectorAll<HTMLElement>('[data-card-id]')]) el.removeAttribute('data-card-id');
   // O clone de uma carta ainda escondida (o topo do cemitério de um voo anterior) levaria a marca, e a regra `!important` a esconderia.
   for (const el of [clone, ...clone.querySelectorAll<HTMLElement>('[data-saindo-escondida], [data-chegando-escondida]')]) {
@@ -94,9 +121,9 @@ function asCopy(clone: HTMLElement, id: string, rect: DOMRect, layer: DOMRect, a
   }
   clone.removeAttribute('id');
   clone.removeAttribute('tabindex');
-  // A chegada leva a marca dela: o momento e os testes procuram `data-saindo-id` nas cartas que vão ao cemitério.
-  clone.setAttribute(arriving ? 'data-chegando' : 'data-saindo', '');
-  clone.setAttribute(arriving ? 'data-chegando-id' : 'data-saindo-id', id);
+  // A chegada e a revelação levam a marca delas: o momento e os testes procuram `data-saindo-id` nas cartas que vão ao cemitério.
+  clone.setAttribute(`data-${mark}`, '');
+  clone.setAttribute(`data-${mark}-id`, id);
   clone.setAttribute('aria-hidden', 'true');
   // A cópia de uma carta da mão é um botão: `inert` a tira do Tab (escondida do leitor de tela, ela não pode receber foco).
   clone.setAttribute('inert', '');
@@ -144,7 +171,7 @@ export class Leaving extends Component<LeavingProps> {
 
   getSnapshotBeforeUpdate(prev: LeavingProps): Snapshots | null {
     const { run } = this.props;
-    if (prev.run === run || (run.leaving.size === 0 && run.arrivals.size === 0)) return null;
+    if (prev.run === run || (run.leaving.size === 0 && run.arrivals.size === 0 && run.reveals.size === 0)) return null;
     const stage = this.stage();
     if (stage === null) return null;
     const cards: Snapshot[] = [];
@@ -166,7 +193,11 @@ export class Leaving extends Component<LeavingProps> {
     const graveTop = top && topId !== null && !this.props.run.leaving.has(topId)
       ? { id: topId, rect: top.getBoundingClientRect(), clone: top.cloneNode(true) as HTMLElement }
       : null;
-    return { cards, graveTop, arrivals };
+    // A área da mão do oponente, de onde sai a revelação: medida antes do `state`, como as outras.
+    const other = run.state?.view.me === 'p2' ? 'p1' : 'p2';
+    const hand = run.reveals.size > 0 ? stage.querySelector<HTMLElement>(`[data-area-mao="${other}"]`) : null;
+    const revealFrom = hand === null ? null : { hand: hand.getBoundingClientRect(), backWidth: hand.querySelector('[data-verso]')?.getBoundingClientRect().width ?? null };
+    return { cards, graveTop, arrivals, revealFrom };
   }
 
   componentDidUpdate(prev: LeavingProps, _state: unknown, snapshots: Snapshots | null): void {
@@ -177,6 +208,7 @@ export class Leaving extends Component<LeavingProps> {
     if (layer === null || stage === null) return;
     const layerBox = layer.getBoundingClientRect();
     this.arrive(snapshots.arrivals, stage, layer, layerBox);
+    this.revealFlights(snapshots.revealFrom, stage, layer, layerBox);
     const snapshot = snapshots.cards;
     if (snapshot.length === 0) return;
     const grave = stage.querySelector('[data-cemiterio]')?.getBoundingClientRect() ?? null;
@@ -212,7 +244,7 @@ export class Leaving extends Component<LeavingProps> {
         this.hidden.push(real);
       }
       if (leaving.shatter) this.shatter(copy, real, leaving.startMs, shattering.get(leaving.startMs) ?? 1);
-      else if (leaving.curve && !this.props.reduced) this.curve(copy, real, rect, pile ?? grave, leaving.startMs, leaving.curve.pace);
+      else if (leaving.curve && !this.props.reduced) this.curve(copy, real, rect, pile ?? grave, leaving.startMs, exitTiming(leaving.curve.pace));
       else this.exit(copy, rect, grave, leaving.startMs, this.props.run.recoils.has(id), real);
     }
   }
@@ -305,16 +337,17 @@ export class Leaving extends Component<LeavingProps> {
    * A carta que sai da fileira: descola e voa em curva até a pilha (`target`), tombando para a lápide, e assenta achatando um pouco; a de
    * verdade aparece no fim do assentar. Os tempos são os do quadro aprovado, vezes o passo da corrida (o teto encolhe tudo junto).
    */
-  private curve(copy: HTMLElement, real: HTMLElement | null, from: DOMRect, target: DOMRect | null, startMs: number, pace: number, onSettled?: () => void): void {
+  private curve(copy: HTMLElement, real: HTMLElement | null, from: Box, target: Box | null, startMs: number, timing: CurveTiming, onSettled?: () => void, startScale = 1): void {
     const dx = target ? target.left + target.width / 2 - (from.left + from.width / 2) : 0;
     const dy = target ? target.top + target.height / 2 - (from.top + from.height / 2) : 24;
     const endScale = target && from.width > 0 ? target.width / from.width : 1;
-    const flyAt = startMs + Math.round(ROW_EXIT.liftAtMs * pace);
-    const flightMs = Math.round(ROW_EXIT.flightMs * pace);
+    const { flightMs, settleMs } = timing;
+    const flyAt = startMs + timing.liftAtMs;
     const landAt = flyAt + flightMs;
-    const settleMs = Math.round(ROW_EXIT.settleMs * pace);
     copy.style.zIndex = '1';
-    this.moves.push(copy.animate?.(exitCurveFrames(dx, dy, endScale), { duration: flightMs, delay: flyAt, easing: 'linear', fill: 'forwards' }));
+    // A cópia espera a partida no tamanho de partida (a revelação sai pequena, do tamanho de um verso).
+    if (startScale !== 1) copy.style.transform = `scale(${startScale.toFixed(3)})`;
+    this.moves.push(copy.animate?.(exitCurveFrames(dx, dy, endScale, startScale), { duration: flightMs, delay: flyAt, easing: 'linear', fill: 'forwards' }));
     const at = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
     this.moves.push(
       copy.animate?.(
@@ -341,14 +374,40 @@ export class Leaving extends Component<LeavingProps> {
     for (const { id, rect, clone, startMs } of arrivals) {
       const real = realCard(stage, id);
       if (real === null) continue;
-      const copy = asCopy(clone, id, rect, layerBox, true);
+      const copy = asCopy(clone, id, rect, layerBox, 'chegando');
       layer.appendChild(copy);
       this.copies.push(copy);
       real.style.visibility = 'hidden';
       real.setAttribute('data-chegando-escondida', '');
       this.hidden.push(real);
       const dust = dustPerCard(together.get(startMs) ?? 1);
-      this.curve(copy, real, rect, real.getBoundingClientRect(), startMs, 1, () => this.context.burst('dust', real, dust));
+      this.curve(copy, real, rect, real.getBoundingClientRect(), startMs, exitTiming(1), () => this.context.burst('dust', real, dust));
+    }
+  }
+
+  /**
+   * As numéricas que o oponente revela no Equipar dele (2026-12-14): cada cópia sai do centro da área da mão dele, do tamanho de um verso, e
+   * faz a curva até a vaga, onde a de verdade já está, escondida; no fim do assentar, ela aparece soltando a poeira da mesa. Com movimento
+   * reduzido não há revelações (`run.reveals` vem vazio).
+   */
+  private revealFlights(from: RevealFrom | null, stage: HTMLElement, layer: HTMLElement, layerBox: DOMRect): void {
+    const { reveals } = this.props.run;
+    if (from === null || reveals.size === 0) return;
+    const dust = dustPerCard(reveals.size);
+    for (const [id, startMs] of reveals) {
+      const real = realCard(stage, id);
+      if (real === null) continue;
+      const rect = real.getBoundingClientRect();
+      // Do tamanho da carta, centrada na área da mão: a escala de partida a faz do tamanho de um verso.
+      const origin: Box = { left: from.hand.left + from.hand.width / 2 - rect.width / 2, top: from.hand.top + from.hand.height / 2 - rect.height / 2, width: rect.width, height: rect.height };
+      const startScale = from.backWidth !== null && from.backWidth > 0 && rect.width > 0 ? from.backWidth / rect.width : 1;
+      const copy = asCopy(real.cloneNode(true) as HTMLElement, id, origin, layerBox, 'revelando');
+      layer.appendChild(copy);
+      this.copies.push(copy);
+      real.style.visibility = 'hidden';
+      real.setAttribute('data-chegando-escondida', '');
+      this.hidden.push(real);
+      this.curve(copy, real, origin, rect, startMs, REVEAL, () => this.context.burst('dust', real, dust), startScale);
     }
   }
 
