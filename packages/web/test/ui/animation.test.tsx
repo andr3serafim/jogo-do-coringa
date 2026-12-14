@@ -12,7 +12,7 @@ import { FLASH_WINDOW_MS } from '../../src/model/flash.ts';
 import { bannerReadMs, readingMs } from '../../src/model/reading.ts';
 import { Session } from '../../src/model/session.ts';
 import { DEFAULT_PREFS } from '../../src/model/storage.ts';
-import { BEAT_MS, INVERT_COOLDOWN_MS, INVERT_MIN_HOLD_MS, NO_INVERT, RARE_SCENE_MS, type SceneKind } from '../../src/model/timeline.ts';
+import { BEAT_MS, buildTimeline, INVERT_COOLDOWN_MS, INVERT_MIN_HOLD_MS, NO_INVERT, RARE_SCENE_MS, type SceneKind } from '../../src/model/timeline.ts';
 import { AURA_BOIL_MS } from '../../src/ui/anim/aura.ts';
 import { HEAL_MOTION } from '../../src/model/heal-motion.ts';
 import { BLOW_MS, SHAKE_START_MS } from '../../src/model/blow-motion.ts';
@@ -2865,5 +2865,62 @@ describe('o cemitério vira monte à vista (o ritmo de leitura, 2026-12-14)', ()
     advance(1);
     expect(backs(m)).toHaveLength(0);
     expect(graveCount(m)).toBeNull();
+  });
+});
+
+describe('o golpe e a faixa: nunca mais de 3 trocas de luz em 1 s (impacto no combate §7)', () => {
+  const kept: GameEvent = { type: 'RowCardKept', player: 'p2', row: 'ATK', card: { id: 'k1', kind: 'NUM', value: 7, suit: 'paus' }, reason: 'EMPTY_DEFENSE' };
+  const yourTurn: GameEvent = { type: 'TurnStarted', player: 'p1' };
+  const mySword: GameEvent = { type: 'DamageDealt', attacker: 'p1', defender: 'p2', attack: 100, defense: 50, damage: 50 };
+  const probes = (container: HTMLElement) => [
+    () => container.querySelector('[data-luz]') !== null,
+    () => container.querySelector('[data-piscada]') !== null,
+    () => container.querySelector('[data-fita]')?.getAttribute('data-faixa') ?? null,
+    () => inverted(container),
+  ];
+  /** Quando a batida \`index\` da linha do tempo ao vivo começa (a mesma conta do palco). */
+  const startOf = (events: GameEvent[], index: number) =>
+    buildTimeline(events, { mode: 'live', reducedMotion: false, decisionPending: false, viewer: 'p1', momentsBefore: 0, ownMomentsBefore: 0 })[index]!.startMs;
+  /** A primeira troca da faixa (subir, ou trocar de texto) a partir de `from`. */
+  const ribbonRise = (trace: ReturnType<typeof watchMany>, from: number) => trace.flips[2]!.find((at) => at >= from);
+
+  it('a janela de reação, o dano em você, a carta guardada e a sua vez', () => {
+    const m = mount(MINE);
+    const events = [BANNER, HIT, kept, yourTurn];
+    const trace = watchMany(probes(m.container));
+    emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, events);
+    trace.sample();
+    trace.run(8_000);
+    expectFlashSafe(trace.all);
+    const turnAt = startOf(events, 3);
+    expect(ribbonRise(trace, turnAt)! - turnAt).toBeLessThanOrEqual(SAMPLE_MS);
+  });
+
+  it('a faixa da janela ainda no ar quando chega o dano em você, e a sua vez trocada sem descer', () => {
+    const m = mount(MINE);
+    const trace = watchMany(probes(m.container));
+    emit(m, MINE, [BANNER]);
+    trace.sample();
+    trace.run(BEAT_MS.banner + 200);
+    const at = BEAT_MS.banner + 200;
+    const events = [HIT, yourTurn];
+    emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, events);
+    trace.sample();
+    trace.run(6_000);
+    expectFlashSafe(trace.all);
+    const turnAt = at + startOf(events, 1);
+    expect(ribbonRise(trace, turnAt)! - turnAt).toBeLessThanOrEqual(SAMPLE_MS);
+  });
+
+  it('o seu golpe de espada com a piscada e a faixa logo depois', () => {
+    const m = mount(MINE);
+    const events = [mySword, yourTurn];
+    const trace = watchMany(probes(m.container));
+    emit(m, { ...MINE, opponent: { ...MINE.opponent!, hp: 164 } }, events);
+    trace.sample();
+    trace.run(6_000);
+    expectFlashSafe(trace.all);
+    const turnAt = startOf(events, 1);
+    expect(ribbonRise(trace, turnAt)! - turnAt).toBeLessThanOrEqual(SAMPLE_MS);
   });
 });
