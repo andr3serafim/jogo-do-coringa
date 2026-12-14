@@ -133,7 +133,7 @@ só local).
 - **O rastro na barra de vida dele** fica claro (papel), não vermelho, como no protótipo aprovado:
   - o "dano mais expressivo na barra de HP do oponente" (autor);
   - o tempo e a mecânica são os de hoje (`useHpTrail`, `TRAIL_HOLD_MS`, a transição de 600 ms);
-  - só muda a cor, e só na barra do oponente.
+  - só muda a cor, e só na barra do oponente: a cor basta (autor, 2026-12-14).
 - **O corte de espada vale só no `DamageDealt`** (o ataque das fileiras) e fica recortado ao campo do oponente:
   - **o fio:** uma linha clara em forma de lâmina, fina nas pontas, que corre na diagonal a ~21° ("um pouco menos deitado", autor);
   - **o rasgo:** uma fenda escura, aberta no meio e fina nas pontas, com a borda acesa, que abre ao longo do corte e fecha;
@@ -259,7 +259,7 @@ do começo da batida do golpe:
 2. **O corte de espada vale só no ataque das fileiras.** No Roubo com dano nele ficam o tremor e o rastro, sem o corte.
 3. **A vinheta vale para todo dano em você.** No Roubo, a batida é curta demais para ela, e quem marca o golpe é o tremor do seu campo.
 4. **O Reflect fica de fora:** o gatilho dele é sempre cena e segue como hoje.
-5. **O rastro claro fica só na barra do oponente.** A sua barra mantém o rastro vermelho de hoje.
+5. **O rastro claro fica só na barra do oponente,** com o tempo de hoje (a cor basta, autor). A sua barra mantém o rastro vermelho de hoje.
 6. **Quando uma luz nova e uma faixa disputam a trava, ganha a faixa.** A luz não toca.
 7. **O ricochete entra na batida do golpe.** Na declaração do ataque, a fileira investe como hoje.
 8. **No `catchUp` e no `resync`, as camadas novas não tocam.**
