@@ -99,7 +99,9 @@ partida, ajustados com o autor no navegador antes do PR:
 - **Uma fonte só.** O protocolo exporta `paceBeatsMs(events, viewer)`: a duração de ritmo de cada evento do passo (0 para quem não é de
   ritmo), já encolhida na proporção se a soma passar de `PACE_CAP_MS`, e `paceMs(events, viewer)`, a soma. A web lê a duração de cada batida
   dali; não refaz a conta.
-- **Quem vê.** A revelação, a janela do oponente e o "encerrou sem atacar" contam só quando o jogador do evento não é `viewer`. Os outros
+- **Quem vê.** Três eventos contam só do lado de quem vê a jogada do outro: o `CardsPlaced` quando `player` ≠ `viewer`; o
+  `ReactionWindowOpened` quando `responder` ≠ `viewer`; o `RowCardKept` `NO_ATTACK` quando `player` = `viewer` (no motor, `player` é o dono
+  da carta da Defesa que fica, `actions/main.ts`; quem encerrou sem atacar é o outro). Os outros
   eventos valem igual para os dois lados (o seu golpe também: "as minhas jogadas não devem ser instantâneas"). Com `viewer` `null` (o
   servidor), o ritmo é o **maior** dos dois lados, nunca a soma: a revelação traz o `CardsPlaced` dos dois, e cada cliente toca só o do outro.
   Como o servidor descobre os dois ids (dos eventos ou passados por quem chama) fica com o construtor.
@@ -120,13 +122,16 @@ Em `buildTimeline` (`model/timeline.ts`), ao vivo:
 - O que cada batida faz por dentro (investida, número, tremor, faixa) se estica no tempo dela: o número do dano assenta e fica no ar, em vez
   de a batida acabar mais cedo. Onde a animação tem instantes fixos em ms, o construtor os escala ou os segura no fim (decisão do construtor,
   dizendo qual).
-- **A guarda da folga.** Um teste percorre todos os passos dos golden replays, para cada lado, e confere que o tempo que a web toca ao vivo
-  (fora do teto) não passa de `stepAllowanceMs(events, lado)`. É o que garante que o bot nunca corta uma batida.
+- **A guarda da folga.** Um teste percorre todos os passos dos golden replays, para cada lado, e confere que tudo o que a web toca ao vivo
+  fora do teto de decisão (ritmo, cenas, momentos, curas, saídas, voos) não passa de `stepAllowanceMs(events, lado)`. É o que garante que o
+  bot nunca corta uma batida. Se um passo falhar por algo anterior a este PR (cenas, curas e saídas já dividem o teto de 8 s, 16 s com
+  Mausoléu, e a web as toca inteiras), o construtor leva ao autor: não afrouxa o teste nem sobe o teto do servidor por conta própria.
 
 ### 3. A revelação do Equipar do oponente
 
-As numéricas do oponente não ficam no monte depois da compra: os versos vão à área da mão dele (`PlayerField`, `.area-mao`; o monte já
-descontou). Na revelação, as numéricas do `CardsPlaced` dele saem dali e voam, uma atrás da outra, à vaga delas na fileira, no movimento da
+As numéricas do oponente não ficam no monte depois da compra (o monte já descontou) nem ficam desenhadas em lugar nenhum: na compra, os
+versos voam do monte em leque para a área da mão dele (`dealsOf`, `PlayerField`), mas a mão mostra só as especiais (`handCount`). **Decisão
+minha:** na revelação, as numéricas do `CardsPlaced` dele partem da área da mão dele (`.area-mao`), para onde a compra as levou, e voam, uma atrás da outra, à vaga delas na fileira, no movimento da
 saída ao cemitério ao contrário (descola, curva, assenta com poeira, sem morcegos), mais curto. Escalonadas, cabem em ≈ 1 200 ms até 8 cartas.
 A carta trocada que vai ao cemitério segue o voo de saída de hoje. As suas, já desenhadas pelo rascunho, não voam aqui (o voo delas é o PR 3).
 Com movimento reduzido, aparecem como hoje. O ponto de partida exato é conferido no navegador.
@@ -139,7 +144,7 @@ Com movimento reduzido, aparecem como hoje. O ponto de partida exato é conferid
 - **A reação em si.** O Ás e o Reflect do oponente já são momento e cena; nada muda.
 - **O passe da reação** segue quieto (`quietOnly` depende disso, decisoes.md 2026-11-03 (1), ponto 17): o golpe que segue mostra que ele não
   reagiu, e a mesa não distingue o passe escolhido do forçado.
-- **"X encerrou a vez sem atacar".** O `RowCardKept` `NO_ATTACK` do oponente ganha faixa com esse texto (em `model/copy.ts`; texto à vista
+- **"X encerrou a vez sem atacar".** O `RowCardKept` `NO_ATTACK` em que a carta que fica é sua (o oponente encerrou sem atacar) ganha faixa com esse texto (em `model/copy.ts`; texto à vista
   para algo automático, que a regra da mesa permite), além do cadeado de hoje. O seu segue como hoje.
 
 ### 5. O cemitério que vira monte
@@ -161,7 +166,7 @@ Com movimento reduzido, aparecem como hoje. O ponto de partida exato é conferid
 
 ## Riscos
 
-- **Pior caso da folga.** Um passo com cenas no teto, curas, saídas e ritmo pode passar de 14 s de relógio parado. É raro (cenas no teto
+- **Pior caso da folga.** Um passo com cenas no teto, curas, saídas e ritmo chega a 14 s de relógio parado (22 s com Mausoléu). É raro (cenas no teto
   já são raras) e só para enquanto a mesa toca; aceito. Se o servidor tiver teste de teto, ele muda junto.
 - **Golden replays e testes de tempo.** As linhas do tempo mudam; os testes de `timeline`, `effects`, `animation` e do servidor que fixam ms
   mudam junto, de forma revisada (não afrouxar os de fotossensibilidade). O resultado das partidas não muda.
