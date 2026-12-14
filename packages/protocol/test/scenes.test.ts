@@ -4,6 +4,14 @@ import { P1, setup } from '@coringa/engine/testing';
 import { describe, expect, it } from 'vitest';
 import {
   HEAL_MS,
+  INITIATIVE_BANNER_MS,
+  PACE_CAP_MS,
+  PACE_MS,
+  RESHUFFLE_MS,
+  REVEAL_FLIGHT_MS,
+  REVEAL_STAGGER_MS,
+  paceBeatsMs,
+  paceMs,
   MOMENT_PLAYS,
   MOMENT_TAIL_PLAYS,
   ROW_EXIT_MS,
@@ -224,5 +232,66 @@ describe('o momento do Roubo S+ (spec 2026-12-03-roubo-s-mais §6)', () => {
   it('depois de um momento no mesmo turno ainda dá SUPER_STEAL_MS, e conta como momento do turno', () => {
     expect(stepAllowanceMs([stolen('p1')], 'p2', 1)).toBe(SUPER_STEAL_MS);
     expect(momentsMs([stolen('p1'), buff('p1')], 'p2')).toEqual({ ms: SUPER_STEAL_MS + SPECIAL_MOMENT_MS.next, count: 2 });
+  });
+});
+
+describe('o ritmo de leitura (2026-12-14)', () => {
+  const num = (id: string) => ({ id, kind: 'NUM', value: 5, suit: 'copas' }) as const;
+  const turn = (player: 'p1' | 'p2'): GameEvent => ({ type: 'TurnStarted', player });
+  const damage = (attacker: 'p1' | 'p2', defender: 'p1' | 'p2'): GameEvent => ({ type: 'DamageDealt', attacker, defender, attack: 30, defense: 10, damage: 20 });
+  const placed = (player: 'p1' | 'p2', n: number): GameEvent => ({
+    type: 'CardsPlaced',
+    player,
+    placements: Array.from({ length: n }, (_, i) => ({ card: num(`${player}-n${i}`), destination: 'ATK' })),
+  } as GameEvent);
+  const opened = (responder: 'p1' | 'p2'): GameEvent => ({ type: 'ReactionWindowOpened', responder, trigger: 'ATTACK' });
+  const kept = (player: 'p1' | 'p2', reason: 'NO_ATTACK' | 'EMPTY_DEFENSE'): GameEvent => ({ type: 'RowCardKept', player, row: reason === 'NO_ATTACK' ? 'DEF' : 'ATK', card: num('k1'), reason });
+  const initiative = (): GameEvent => ({ type: 'InitiativeDecided', player: 'p1', changed: false, damage: { p1: 0, p2: 0 }, streak: 1 });
+
+  it('a tabela tem os pontos de partida da spec', () => {
+    expect(PACE_MS).toMatchObject({ RoundStarted: 900, TurnStarted: 900, OrderChosen: 1_100, ReactionWindowOpened: 900, AttackDeclared: 500, DamageDealt: 1_100, GuardBroken: 700, DefenseBuffsBroken: 700, RowCardKept: 900, InitiativeDecided: 1_200 });
+    expect([REVEAL_FLIGHT_MS, REVEAL_STAGGER_MS, RESHUFFLE_MS, PACE_CAP_MS, INITIATIVE_BANNER_MS]).toEqual([740, 70, 1_400, 6_000, 1_200]);
+  });
+
+  it('cada evento da tabela rende o seu ritmo; o resto, 0', () => {
+    expect(paceBeatsMs([turn('p2'), damage('p2', 'p1'), { type: 'EquipSubmitted', player: 'p1' }], 'p1')).toEqual([900, 1_100, 0]);
+  });
+
+  it('a revelação conta só a do outro lado, 740 + 70 por carta além da primeira', () => {
+    const both = [placed('p1', 3), placed('p2', 8)];
+    expect(paceMs(both, 'p1')).toBe(740 + 70 * 7);
+    expect(paceMs(both, 'p2')).toBe(740 + 70 * 2);
+    expect(paceMs(both, null)).toBe(740 + 70 * 7);
+    expect(paceMs([placed('p1', 0)], 'p2')).toBe(0);
+  });
+
+  it('a janela de reação conta só a do outro; com null, uma vez', () => {
+    expect(paceMs([opened('p2')], 'p1')).toBe(900);
+    expect(paceMs([opened('p2')], 'p2')).toBe(0);
+    expect(paceMs([opened('p2')], null)).toBe(900);
+  });
+
+  it('encerrou sem atacar: conta para o dono da Defesa que fica', () => {
+    expect(paceMs([kept('p1', 'NO_ATTACK')], 'p1')).toBe(900);
+    expect(paceMs([kept('p1', 'NO_ATTACK')], 'p2')).toBe(0);
+    expect(paceMs([kept('p1', 'NO_ATTACK')], null)).toBe(900);
+    expect(paceMs([kept('p1', 'EMPTY_DEFENSE')], 'p1')).toBe(0);
+  });
+
+  it('o golpe absorvido pelo Ataque Absoluto não tem ritmo', () => {
+    expect(paceBeatsMs([{ type: 'AbsoluteAttack', player: 'p2' }, damage('p2', 'p1')], 'p1')).toEqual([0, 0]);
+  });
+
+  it('a soma para em PACE_CAP_MS, encolhendo na proporção', () => {
+    const many = Array.from({ length: 10 }, () => damage('p2', 'p1'));
+    const beats = paceBeatsMs(many, 'p1');
+    expect(beats.every((ms) => ms === Math.floor((1_100 * 6_000) / 11_000))).toBe(true);
+    expect(paceMs(many, 'p1')).toBeLessThanOrEqual(PACE_CAP_MS);
+  });
+
+  it('a folga soma o ritmo fora do teto das cenas', () => {
+    expect(stepAllowanceMs([{ type: 'Exodia', player: 'p2' }, damage('p2', 'p1')], 'p1')).toBe(SCENE_MS.Exodia! + 1_100);
+    expect(stepAllowanceMs([{ type: 'DeckReshuffled', count: 9 }], null)).toBe(RESHUFFLE_MS);
+    expect(stepAllowanceMs([initiative()], null)).toBe(INITIATIVE_BANNER_MS);
   });
 });
