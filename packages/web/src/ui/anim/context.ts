@@ -5,7 +5,7 @@ import type { Card, PlayerId, PlayerView } from '@coringa/engine';
 import { createContext, useContext } from 'react';
 import type { Ribbon } from '../../model/copy.ts';
 import type { Blow } from '../../model/blow.ts';
-import type { BlowLight } from '../../model/blow-motion.ts';
+import type { BlowLight, Shining } from '../../model/blow-motion.ts';
 import { NO_EFFECTS, type BeatEffects } from '../../model/effects.ts';
 import type { MausoleumPile, MausoleumPose, MausoleumTally } from '../../model/mausoleum-motion.ts';
 
@@ -34,6 +34,8 @@ export interface LifeCount {
  * também (o "0" riscado e o número precisam dele).
  */
 export interface BlowView extends Blow {
+  /** Um por batida: as marcas do campo recomeçam a cada golpe, e não quando a decisão da luz chega. */
+  id: number;
   /** As peças novas tocam: só ao vivo (nem `catchUp` nem `resync`), sem movimento reduzido e sem pulo. */
   layers: boolean;
   /** A luz concedida a este golpe, ou `null` (recusada, que não cabe, ou sem luz). */
@@ -114,6 +116,8 @@ export interface Anim {
   fx: BeatEffects;
   /** O golpe comum da batida de agora, como a mesa o mostra (impacto no combate), ou `null`. */
   blow: BlowView | null;
+  /** A luz do golpe acesa agora (a piscada do campo dele a lê), até o fim dela; `null` com movimento reduzido. */
+  shining: Shining | null;
   /**
    * A fita no ar (sub-projeto 6 §4), ou `null`: o placar a desenha, logo abaixo dele. Quem decide quando ela sobe e desce é o
    * `useBeatPlayer`, pela mesma trava de flash da cena (spec §10.4); entre uma faixa e a seguinte só o texto troca.
@@ -171,6 +175,7 @@ export const IDLE_ANIM: Anim = {
   layoutKey: '',
   fx: NO_EFFECTS,
   blow: null,
+  shining: null,
   ribbon: null,
   beatMs: 0,
   count: 'idle',

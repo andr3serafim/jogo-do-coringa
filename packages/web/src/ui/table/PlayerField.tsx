@@ -7,6 +7,7 @@ import { useId, type CSSProperties, type ReactNode } from 'react';
 import { cardDropKey, DROP, type DropKey } from '../../model/drag.ts';
 import { rowKey } from '../../model/effects.ts';
 import { zoneLevel, type ZoneKind, type ZoneLevel } from '../../model/zone-level.ts';
+import { BlowMarks } from '../anim/BlowMarks.tsx';
 import { useAnim } from '../anim/context.ts';
 import { CardBack } from '../cards/Card.tsx';
 import { useTableUi } from './context.ts';
@@ -121,6 +122,7 @@ export function PlayerField({ side, view, player, name, away = false, equip, too
           </>
         )}
       </div>
+      <BlowMarks player={player.id} />
     </section>
   );
 }

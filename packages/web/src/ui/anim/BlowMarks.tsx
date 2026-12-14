@@ -1,0 +1,111 @@
+// As marcas do golpe no campo (spec 2026-12-14-impacto-no-combate §2, §3, §4): o fio e o rasgo da espada no campo de quem apanhou do seu
+// golpe, a piscada clara dele (só com a licença da trava) e o escudo-fantasma no campo de quem defendeu. Só ao vivo e sem movimento reduzido
+// (`blow.layers`); numa batida curta, as peças encolhem (`fitPiece`). Só transform e opacidade, pelo navegador (Web Animations), uma vez por
+// golpe: a forma mora no CSS; os instantes, em `model/blow-motion.ts`. Arte original (o escudo é desenho nosso).
+import { useEffect, useRef } from 'react';
+import type { PlayerId } from '@coringa/engine';
+import { BLOW_MS, FLASH_PEAK, fitPiece, GHOST_PEAK } from '../../model/blow-motion.ts';
+import { useAnim } from './context.ts';
+
+export function BlowMarks({ player }: { player: PlayerId }) {
+  const { blow, shining, beatMs } = useAnim();
+  const mine = blow !== null && blow.layers && blow.defender === player;
+  const cut = mine && blow.kind === 'hit' && blow.sword;
+  const ghost = mine && (blow.kind === 'guarded' || blow.kind === 'blocked');
+  const flash = shining !== null && shining.light === 'flash' && shining.defender === player;
+  if (!cut && !ghost && !flash) return null;
+  return (
+    <div aria-hidden="true" data-marcas-golpe className="marcas-golpe">
+      {cut ? <Cut key={blow.id} beatMs={beatMs} /> : null}
+      {ghost ? <Ghost key={blow.id} beatMs={beatMs} /> : null}
+      {flash ? <Flash key={shining.serial} /> : null}
+    </div>
+  );
+}
+
+/** Anima o elemento uma vez, ao montar (cada golpe monta de novo pela `key`). */
+function useOnce<T extends Element>(frames: Keyframe[], timing: { startMs: number; durationMs: number }, easing: string) {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const animation = ref.current?.animate?.(frames, { duration: timing.durationMs, delay: timing.startMs, easing, fill: 'both' });
+    return () => animation?.cancel();
+    // Uma vez por montagem: o golpe seguinte é outra `key`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return ref;
+}
+
+/** O fio (corre da esquerda à direita) e o rasgo que se abre ao longo dele, no recorte do campo, a 21°. */
+function Cut({ beatMs }: { beatMs: number }) {
+  const edge = useOnce<HTMLSpanElement>(
+    [
+      { opacity: 1, transform: 'scaleX(0)', offset: 0 },
+      { opacity: 1, transform: 'scaleX(1)', offset: 0.7 },
+      { opacity: 0, transform: 'scaleX(1)', offset: 1 },
+    ],
+    fitPiece('edge', beatMs),
+    'cubic-bezier(.2,.8,.2,1)',
+  );
+  const tear = useOnce<HTMLSpanElement>(
+    [
+      { opacity: 0, transform: 'scaleY(0.1)', offset: 0 },
+      { opacity: 1, transform: 'scaleY(1.15)', offset: 0.2 },
+      { opacity: 0.9, transform: 'scaleY(0.8)', offset: 0.55 },
+      { opacity: 0, transform: 'scaleY(0.1)', offset: 1 },
+    ],
+    fitPiece('tear', beatMs),
+    'ease-out',
+  );
+  return (
+    <span className="marcas-golpe-recorte">
+      <span className="marcas-golpe-giro">
+        <span ref={tear} data-rasgo className="marca-rasgo" />
+        <span ref={edge} data-corte className="marca-corte" />
+      </span>
+    </span>
+  );
+}
+
+/** A piscada clara do campo dele: uma só, curta, no máximo 38% (a trava de flash concedeu o par). */
+function Flash() {
+  const ref = useOnce<HTMLSpanElement>(
+    [
+      { opacity: 0, offset: 0 },
+      { opacity: FLASH_PEAK, offset: 0.3 },
+      { opacity: 0, offset: 1 },
+    ],
+    BLOW_MS.flash,
+    'linear',
+  );
+  return <span ref={ref} data-piscada className="marca-piscada" />;
+}
+
+/** O escudo-fantasma de quem defendeu: surge devagar, sobe um pouco e se desfaz, no meio do campo. Nada pulsa. */
+function Ghost({ beatMs }: { beatMs: number }) {
+  const ref = useOnce<HTMLSpanElement>(
+    [
+      { opacity: 0, transform: 'translateY(6px) scale(0.94)', offset: 0 },
+      { opacity: GHOST_PEAK, transform: 'translateY(0) scale(1)', offset: 0.3 },
+      { opacity: GHOST_PEAK * 0.9, transform: 'translateY(-3px) scale(1.01)', offset: 0.7 },
+      { opacity: 0, transform: 'translateY(-8px) scale(1.02)', offset: 1 },
+    ],
+    fitPiece('ghost', beatMs),
+    'ease-out',
+  );
+  return (
+    <span ref={ref} data-fantasma className="marca-fantasma">
+      <svg viewBox="0 0 96 106" className="h-full w-full" aria-hidden="true">
+        <defs>
+          <radialGradient id="fantasma-fumaca" cx="50%" cy="42%" r="62%">
+            <stop offset="0" stopColor="#0a1219" stopOpacity="0.72" />
+            <stop offset="0.65" stopColor="#0d1a24" stopOpacity="0.5" />
+            <stop offset="1" stopColor="#0d1a24" stopOpacity="0.18" />
+          </radialGradient>
+        </defs>
+        <path d="M48 4 L88 18 Q90 66 48 102 Q6 66 8 18 Z" fill="url(#fantasma-fumaca)" stroke="var(--color-espectral)" strokeOpacity="0.55" strokeWidth="2" />
+        <path d="M48 16 L77 26 Q77 62 48 90 Q19 62 19 26 Z" fill="none" stroke="var(--color-espectral)" strokeOpacity="0.22" strokeWidth="1.5" />
+        <path d="M48 16 L48 90" stroke="var(--color-espectral)" strokeOpacity="0.18" strokeWidth="1.5" />
+      </svg>
+    </span>
+  );
+}

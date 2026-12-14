@@ -1,6 +1,7 @@
 // Os instantes do golpe (spec 2026-12-14-impacto-no-combate §5): os valores do protótipo aprovado pelo autor, em ms contados do começo da
 // batida do golpe. Moram aqui, e não no CSS: o CSS guarda só a forma. As luzes (a vinheta, a piscada e o brilho) nunca encolhem: espremida,
 // uma luz viraria um pulso curto de cor saturada; ela não toca. As peças locais encolhem para caber, como os respingos.
+import type { PlayerId } from '@coringa/engine';
 import type { Blow } from './blow.ts';
 import type { ImpactForce } from './impact.ts';
 
@@ -59,4 +60,12 @@ export function fitPiece(piece: Exclude<BlowPiece, BlowLight | 'shake'>, beatMs:
   if (end <= beatMs) return { startMs, durationMs };
   const ratio = Math.max(0, beatMs) / end;
   return { startMs: startMs * ratio, durationMs: durationMs * ratio };
+}
+
+/** A luz concedida de um golpe, e para quem (`useBeatPlayer`): a camada das luzes e o campo que pisca a leem até o fim dela. */
+export interface Shining {
+  serial: number;
+  light: BlowLight;
+  force: ImpactForce | null;
+  defender: PlayerId;
 }

@@ -1308,6 +1308,20 @@ describe('efeitos da batida (spec §4.2)', () => {
       expect(m.container.querySelector('[data-luz]')).toBeNull();
     });
 
+    it('o seu golpe na mesa: o corte e o rasgo no campo dele; a sua defesa: o escudo-fantasma no seu (§2, §3)', () => {
+      const m = mount(MINE);
+      const hit: GameEvent = { type: 'DamageDealt', attacker: 'p1', defender: 'p2', attack: 100, defense: 50, damage: 50 };
+      emit(m, { ...MINE, opponent: { ...MINE.opponent!, hp: 164 } }, [hit]);
+      expect(m.container.querySelector('[data-campo="p2"] [data-corte]')).not.toBeNull();
+      expect(m.container.querySelector('[data-campo="p1"] [data-corte]')).toBeNull();
+      advance(HIT_MS + 1);
+      expect(m.container.querySelector('[data-corte]')).toBeNull();
+      const guard: GameEvent = { type: 'DamageDealt', attacker: 'p2', defender: 'p1', attack: 40, defense: 50, damage: 0 };
+      emit(m, { ...MINE, opponent: { ...MINE.opponent!, hp: 164 } }, [guard]);
+      expect(m.container.querySelector('[data-campo="p1"] [data-fantasma]')).not.toBeNull();
+      expect(m.container.querySelector('[data-campo="p2"] [data-fantasma]')).toBeNull();
+    });
+
     it('o pulo não corta a luz acesa: ela segue até o fim (o desligar gravado na trava é o do fim)', () => {
       const m = mount(MINE);
       emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [HIT]);

@@ -43,9 +43,8 @@ import type { PlayerId } from '@coringa/engine';
 import { momentsMs, type StateMessage } from '@coringa/protocol';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { blowOf } from '../../model/blow.ts';
-import { BLOW_MS, lightFits, lightOf, type BlowLight } from '../../model/blow-motion.ts';
+import { BLOW_MS, lightFits, lightOf, type BlowLight, type Shining } from '../../model/blow-motion.ts';
 import { bannerBeatAt, damageBeatIndex, dealsOf, delaysOf, plannedBannerSwitches, type Deals } from '../../model/effects.ts';
-import type { ImpactForce } from '../../model/impact.ts';
 import { SCENE_MOMENTS } from '../../model/scene-moments.ts';
 import { FIELD_SCENES, RIBBON_SCENES } from '../../model/timeline.ts';
 import { FLASH_WINDOW_MS, FlashLock } from '../../model/flash.ts';
@@ -252,14 +251,6 @@ export interface BeatPlayer {
   blowLight: { light: BlowLight | null } | null;
   /** A luz do golpe que está acesa agora: segue até o fim dela, mesmo depois do pulo ou de um passo novo. */
   shining: Shining | null;
-}
-
-/** A luz concedida de um golpe, e para quem: a camada das luzes e o campo que pisca a leem. */
-export interface Shining {
-  serial: number;
-  light: BlowLight;
-  force: ImpactForce | null;
-  defender: PlayerId;
 }
 
 interface BlowDecision {

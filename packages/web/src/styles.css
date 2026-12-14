@@ -2667,3 +2667,75 @@ span:has(> [data-total]) > svg {
 .luz-golpe--brilho {
   background: radial-gradient(ellipse at center, transparent 55%, rgb(63 169 232 / 0.45) 100%);
 }
+
+/*
+ * As marcas do golpe no campo (spec 2026-12-14-impacto-no-combate §2, §3, §4), por cima das fileiras e por baixo de nada que se toque. A
+ * forma mora aqui; transform e opacidade animam pelo `BlowMarks`, com os instantes de `model/blow-motion.ts`. Começam apagadas.
+ */
+.marcas-golpe {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+}
+
+/* O corte fica no recorte do campo dele, a 21° (menos deitado que o protótipo, pedido do autor). */
+.marcas-golpe-recorte {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.marcas-golpe-giro {
+  position: absolute;
+  left: -10%;
+  width: 120%;
+  top: 50%;
+  height: 0;
+  rotate: -21deg;
+}
+
+/* O fio: claro, fino nas pontas. */
+.marca-corte {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 7px;
+  top: -3.5px;
+  transform-origin: left center;
+  opacity: 0;
+  background: linear-gradient(180deg, transparent, #fff7d6 30%, #ffffff 50%, #fff7d6 70%, transparent);
+  clip-path: polygon(0 50%, 20% 30%, 50% 0, 80% 30%, 100% 50%, 80% 70%, 50% 100%, 20% 70%);
+}
+
+/* O rasgo: a fenda que se abre ao longo do corte (fina nas pontas, aberta no meio), escura por dentro, com a borda acesa. */
+.marca-rasgo {
+  position: absolute;
+  left: 4%;
+  width: 92%;
+  height: 30px;
+  top: -15px;
+  transform-origin: center;
+  opacity: 0;
+  background: linear-gradient(180deg, #ffe3a3 0 7%, #5a120a 16%, #120404 32%, #000 50%, #120404 68%, #5a120a 84%, #ffe3a3 93% 100%);
+  clip-path: polygon(0 50%, 6% 44%, 12% 41%, 19% 35%, 26% 32%, 33% 26%, 41% 22%, 50% 17%, 58% 22%, 66% 25%, 74% 32%, 81% 34%, 88% 41%, 94% 45%, 100% 50%, 94% 55%, 88% 60%, 81% 64%, 74% 69%, 66% 74%, 58% 79%, 50% 83%, 41% 78%, 33% 73%, 26% 68%, 19% 64%, 12% 58%, 6% 56%);
+}
+
+/* A piscada: clara, mas não branca total (o pico de 38% mora no modelo). */
+.marca-piscada {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: #fffdf2;
+}
+
+/* O escudo-fantasma, centrado no campo de quem defendeu. */
+.marca-fantasma {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 112px;
+  height: 124px;
+  translate: -50% -50%;
+  opacity: 0;
+}

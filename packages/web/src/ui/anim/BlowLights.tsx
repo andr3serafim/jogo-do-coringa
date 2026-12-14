@@ -3,8 +3,7 @@
 // fim. A piscada do campo dele é das marcas do campo (`BlowMarks`). Só opacidade, pelo próprio navegador (Web Animations), uma vez: a forma
 // (os degradês) mora no CSS; os instantes, em `model/blow-motion.ts`.
 import { useEffect, useRef } from 'react';
-import { BLOW_MS, GLOW_PEAK, VIGNETTE_PEAK } from '../../model/blow-motion.ts';
-import type { Shining } from './useBeatPlayer.ts';
+import { BLOW_MS, GLOW_PEAK, VIGNETTE_PEAK, type Shining } from '../../model/blow-motion.ts';
 
 /** Onde cada luz chega ao pico (fração da duração): a vinheta sobe rápido; o brilho, um pouco mais devagar. */
 const PEAK_AT = { vignette: 0.12, glow: 0.18 } as const;

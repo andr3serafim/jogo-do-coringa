@@ -74,6 +74,19 @@ function shakeKeyframes(force: ImpactForce): Keyframe[] {
   const px = SHAKE_PX[force];
   return SHAKE_PATH.map(([x, y], i) => ({ translate: `${x * px}px ${y * px}px`, offset: i / (SHAKE_PATH.length - 1) }));
 }
+/** Um número por batida (o objeto da batida é único por linha do tempo): as marcas do golpe recomeçam a cada golpe. */
+const beatIds = new WeakMap<Beat, number>();
+let nextBeatId = 0;
+function beatId(beat: Beat | null): number {
+  if (beat === null) return 0;
+  let id = beatIds.get(beat);
+  if (id === undefined) {
+    nextBeatId += 1;
+    id = nextBeatId;
+    beatIds.set(beat, id);
+  }
+  return id;
+}
 /** Quanto a vida leva para descer depois que o feixe do Ataque Absoluto acerta (o protótipo conta em 700 ms). */
 export const HIT_COUNT_MS = 700;
 
@@ -329,8 +342,8 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       : fx.blow.kind === 'hit' ? fx.blow.defender
       : fx.blow.kind === 'hurt' && decided && light === null ? fx.blow.defender
       : null;
-    return { ...fx.blow, layers, light, shake };
-  }, [fx, reducedMotion, run.catchUp, cut, decided, grantedLight]);
+    return { ...fx.blow, id: beatId(beat), layers, light, shake };
+  }, [fx, beat, reducedMotion, run.catchUp, cut, decided, grantedLight]);
   const anim = useMemo<Anim>(
     () => ({
       busy,
@@ -386,6 +399,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       layoutKey: `${seq}:${busy ? 'tocando' : 'parado'}`,
       fx,
       blow,
+      shining: reducedMotion ? null : shining,
       ribbon,
       beatMs: beat?.durationMs ?? 0,
       count,
@@ -421,6 +435,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       kept,
       fx,
       blow,
+      shining,
       fallen,
       fused,
       collected,
