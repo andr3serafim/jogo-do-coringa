@@ -449,6 +449,52 @@ function hasBanner(beat: Beat): boolean {
   return beat.kind === 'banner' || beat.teach || beat.ribbon === true || beat.moment?.own === true || beat.event.type === 'DeckReshuffled' || (beat.scene !== null && RIBBON_SCENES.has(beat.scene));
 }
 
+/** A batida tira a faixa do ar: a cena com cortina (as que dizem o motivo na fita não) e o momento da especial do oponente, com o véu. */
+function dropsBanner(beat: Beat): boolean {
+  return (beat.kind === 'scene' && beat.scene !== null && !RIBBON_SCENES.has(beat.scene)) || (beat.kind === 'moment' && beat.moment?.own !== true);
+}
+
+/**
+ * As trocas da faixa (sobe, desce) que a linha do tempo ainda vai pedir depois da batida `fromIndex`, no relógio da trava (`runStartMs` mais o
+ * começo de cada batida). Ao vivo (impacto no combate §7): a luz do golpe as conta para nunca atrasar a faixa. Segue o `useBeatPlayer`: a
+ * batida com faixa a quer no ar e começa a contar a leitura (`readMs`); a cena com cortina e o véu a tiram; nas outras, ela fica enquanto a
+ * leitura da última faixa não acabou. `now` é a faixa de agora: se está no ar e até quando a leitura dela a segura.
+ */
+export function plannedBannerSwitches(
+  beats: readonly Beat[],
+  fromIndex: number,
+  runStartMs: number,
+  now: { up: boolean; lingerEndMs: number | null },
+  readMs: (beat: Beat) => number,
+): number[] {
+  const switches: number[] = [];
+  let up = now.up;
+  // Até quando a faixa no ar fica sem uma batida com faixa: o fim da leitura, ou o fim da batida com faixa, o que vier depois.
+  let holdUntil = now.lingerEndMs ?? -Infinity;
+  const toggle = (want: boolean, at: number) => {
+    if (want === up) return;
+    switches.push(at);
+    up = want;
+  };
+  const current = beats[fromIndex];
+  if (current !== undefined && up && holdUntil <= runStartMs + current.startMs) toggle(false, runStartMs + current.startMs);
+  for (let i = fromIndex + 1; i < beats.length; i++) {
+    const beat = beats[i]!;
+    if (beat.durationMs <= 0) continue;
+    const at = runStartMs + beat.startMs;
+    if (up && holdUntil <= at) toggle(false, holdUntil);
+    if (dropsBanner(beat)) {
+      toggle(false, at);
+      holdUntil = -Infinity;
+    } else if (hasBanner(beat)) {
+      toggle(true, at);
+      holdUntil = Math.max(at + readMs(beat), at + beat.durationMs);
+    }
+  }
+  if (up && Number.isFinite(holdUntil)) toggle(false, holdUntil);
+  return switches;
+}
+
 /**
  * A batida cuja faixa está no ar quando a batida `index` toca (é dela o texto), ou `null` sem faixa.
  *
