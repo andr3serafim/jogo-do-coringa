@@ -193,10 +193,11 @@ Em `animation.test.tsx`: `it('o número do dano fica à vista até o fim da bati
   - `bannerRibbon` do `DeckReshuffled`: `{ title: 'O cemitério virou o monte', reason: 'o monte acabou, e o cemitério foi embaralhado' }`.
   - `GRAVEYARD_EMPTY_TEXT = 'O cemitério está vazio. Quando o monte acaba, o cemitério é embaralhado e vira o monte novo.'`
 
-**Pendente do autor:** a explicação do cemitério vazio vai (a) no motivo da fita do reembaralhar e no estado vazio do diálogo do
-cemitério (`GRAVEYARD_EMPTY_TEXT`, usado só em `GraveyardDialog`), ou (b) também num `TipCard` na lápide vazia, como a spec diz, no mesmo
-esquema da dica da coleta bloqueada (`useBlockedTip`, que a lápide já usa). Os testes acima valem para os dois; com (b), mais um em
-`test/ui`: a lápide vazia mostra a dica ao passar o mouse e ao focar, e o clique segue abrindo o diálogo.
+**Decisão do autor (2026-12-14): as três.** A explicação do cemitério vazio vai no motivo da fita do reembaralhar, no estado vazio do diálogo
+do cemitério (`GRAVEYARD_EMPTY_TEXT`, usado só em `GraveyardDialog`) e num `TipCard` na lápide vazia, no mesmo esquema da dica da coleta
+bloqueada (`useBlockedTip`, que a lápide já usa), com o texto `GRAVEYARD_EMPTY_TIP = 'Quando o monte acaba, o cemitério é embaralhado e vira o
+monte novo.'`. Mais um teste em `test/ui`: `it('a lápide vazia explica a regra na dica, e o clique segue abrindo o diálogo')`.
+Arquivos a mais: `packages/web/src/ui/table/CenterBand.tsx` e o teste de UI do centro da mesa.
 
 **Limite conhecido:** o motor só emite `RowCardKept` `NO_ATTACK` quando a sua Defesa tem carta na frente (`actions/main.ts:94`). Com a sua
 Defesa vazia, o turno sem ataque do oponente segue sem faixa.
