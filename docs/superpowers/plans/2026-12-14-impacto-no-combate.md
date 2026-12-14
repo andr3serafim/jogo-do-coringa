@@ -191,7 +191,9 @@ Cada item tem o seu teste na task que o possui (marcados com **[RF n]**).
   Use batidas sintéticas como as de `timeline.test.ts`:
   - `[dano 0–1100, faixa TurnStarted 1100–2000]`, a partir do índice 0, com a faixa fora → `[1100]`;
   - a mesma, com a faixa no ar e `lingerEndMs` já passado → `[runStart, 1100]`;
-  - faixa → cena com cortina → nada: a faixa desce no começo da cena.
+  - faixa → cena com cortina → nada: a faixa desce no começo da cena;
+  - **o caminho mais frequente:** a faixa "X pode reagir" segue no ar (`lingerEndMs` no futuro) durante o golpe e é trocada pela "Sua vez" sem
+    descer. Só o texto muda, então não há troca em 1100 (a lista não tem 1100, nem a descida no começo).
 
 - [ ] **Step 3: Rodar e ver falhar; implementar; rodar e ver passar**
 
@@ -236,7 +238,11 @@ Cada item tem o seu teste na task que o possui (marcados com **[RF n]**).
     - só `[data-campo="p2"]` treme, com o `translate` e a duração de hoje;
     - o placar e `[data-campos]` não tremem;
     - o palco não ganha `data-tremor`.
-  - **Golpe comum em você, com a vinheta concedida:** nada treme, e `[data-luz="vinheta"]` existe.
+  - **Golpe comum em você, com a vinheta concedida,** sendo o `DamageDealt` a **primeira** batida do `state` (o golpe do bot depois da
+    janela de reação): nada treme, e `[data-luz="vinheta"]` existe.
+  - **O mesmo golpe com um momento do oponente logo depois** (véu na batida seguinte): sem luz, o seu campo treme, e o véu sobe no instante de
+    hoje.
+  - **Um efeito que roda duas vezes na mesma batida** (o `StrictMode` do teste, ou um novo desenho): a trava grava o par uma vez só.
   - **Golpe comum em você, com a luz recusada:**
     - prepare a recusa com uma faixa e uma cena antes, na mesma linha do tempo, que enchem a janela;
     - `[data-campo="p1"]` treme e não há `[data-luz]`.
@@ -257,11 +263,21 @@ Cada item tem o seu teste na task que o possui (marcados com **[RF n]**).
   Expected: FAIL nos testes novos e nos reescritos.
 
 - [ ] **Step 3: Implementar**
-  - **`useBeatPlayer`:** quando a batida `i` começa (o mesmo ponto onde o `index` avança), se a linha é ao vivo e sem movimento reduzido, a
-    batida tem `blow` e `lightOf(blow)` cabe (`lightFits`), pede `lock.flash(clock(), durationMs, plannedBannerSwitches(...))`.
-    - Use como `now` o `bannerUp.current` e o fim da leitura da `lingering`.
+  - **`useBeatPlayer`:**
+    - **Onde pedir.** O pedido sai de um `useEffect` com dependências `(run, current.index)`, declarado **depois** do efeito da faixa. Assim, a
+      descida ou a subida da faixa nesta batida já entrou na conta.
+      - **Não** use o timer do `run.beats.forEach`: ele só agenda batidas com `startMs > 0`.
+      - A primeira batida com duração entra pelo `makeMachine`, e o golpe do bot depois da janela de reação costuma ser justamente a primeira
+        batida do `state` dele.
+    - **Pedido idempotente.** Guarde num ref a dupla `(run, index)` já pedida: um efeito que roda duas vezes não pede o par de novo.
+    - **Quando pedir.** Se a linha é ao vivo e sem movimento reduzido, a batida tem `blow`, `lightOf(blow)` cabe (`lightFits`) e nenhuma
+      batida com cortina começa cedo demais (abaixo), pede
+      `lock.flash(clock() + BLOW_MS[light].startMs, BLOW_MS[light].durationMs, plannedBannerSwitches(...))`. O instante é o real da peça: a
+      piscada acende em 70 ms.
+    - Use como `now` do `plannedBannerSwitches` o `bannerUp.current` e o fim da leitura da `lingering`.
+    - **Guarda das cenas.** A luz não toca se uma batida com cortina (o `curtained` de hoje: cena fora de `FIELD_SCENES`, ou momento com véu)
+      começar antes de `fim da luz + FLASH_WINDOW_MS`. Assim, a luz nunca derruba a cortina nem atrasa a inversão de uma cena seguida.
     - Grave o resultado em `blowLight`.
-    - Peça **depois** que a faixa assentou nesta batida: a descida dela entra antes na conta.
   - **`Stage`:**
     - monta `anim.blow` a partir de `anim.fx.blow`, `player.blowLight` (só se `run` e `index` batem), `reducedMotion`, `run.catchUp`, o
       `resync` e o `cut`/`jump`;
@@ -409,8 +425,10 @@ Cada item tem o seu teste na task que o possui (marcados com **[RF n]**).
 
 - [ ] **Step 1: O teste de sequência**
 
-  Uma linha do tempo ao vivo: faixa `ReactionWindowOpened` → `DamageDealt` em você → `RowCardKept` → faixa `TurnStarted`, e outra com
-  `DamageDealt` seu com espada → faixa.
+  Três linhas do tempo ao vivo:
+  - faixa `ReactionWindowOpened` → `DamageDealt` em você → `RowCardKept` → faixa `TurnStarted`;
+  - a faixa "pode reagir" ainda no ar quando chega o `state` com `DamageDealt` em você → faixa `TurnStarted`, trocada sem descer;
+  - `DamageDealt` seu com espada → faixa.
   - Grave as trocas de `lock.recentSwitches()` (pela instância exposta para teste, ou contando as subidas e descidas de `[data-luz]`,
     `[data-piscada]` e da faixa com o relógio falso).
   - Afirme que nenhuma janela de 1 s passa de 3 trocas.

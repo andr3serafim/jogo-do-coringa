@@ -208,6 +208,8 @@ do começo da batida do golpe:
   - A luz só toca se o par dela cabe na conta das 3 trocas por segundo, contando também as trocas de faixa já previstas na linha do tempo em
     curso.
   - Se não couber, a luz não toca e não espera. Assim, a luz nunca atrasa "Sua vez" nem "Rodada N".
+- **As cenas também têm prioridade.** A luz não toca se uma cena com cortina, ou o momento do oponente com véu, começar até 1 s depois do fim
+  dela. Assim a luz nunca derruba a cortina nem atrasa a inversão de uma cena.
 - **Um golpe acende no máximo uma luz.**
 - **Os testes de fotossensibilidade existentes seguem iguais,** sem afrouxar nada.
 - **A vinheta é vermelha saturada,** e o vermelho saturado tem limite próprio (WCAG 2.3.1, "red flash"). Ela acontece uma vez só por golpe, longe
