@@ -1076,6 +1076,63 @@ describe('palco: trava global de flash (spec §10.4)', () => {
   });
 });
 
+describe('o golpe defendido: o ataque que ricocheteia e o "0" riscado (impacto no combate §3, §4)', () => {
+  const guard: GameEvent = { type: 'DamageDealt', attacker: 'p2', defender: 'p1', attack: 40, defense: 50, damage: 0 };
+  const blocked: GameEvent = { type: 'DamageDealt', attacker: 'p1', defender: 'p2', attack: 40, defense: 50, damage: 0 };
+  const zero = (container: HTMLElement, who: 'voce' | 'oponente') => container.querySelector(`[data-retrato="${who}"] [data-defendido]`);
+
+  it('golpe zerado em você: o Ataque dele ricocheteia, a sua Defesa apara e o "0" riscado sobe no seu retrato', () => {
+    const m = mount(MINE);
+    emit(m, MINE, [guard]);
+    const theirsAtk = screen.getByRole('group', { name: 'Fileira de ataque de Duda' });
+    expect(theirsAtk).toHaveAttribute('data-golpe', 'ricocheteia');
+    expect(theirsAtk.style.getPropertyValue('--ricochete-ms')).toBe(`${BLOW_MS.ricochet.durationMs}ms`);
+    expect(screen.getByRole('group', { name: 'Sua fileira de defesa' })).toHaveAttribute('data-golpe', 'apara');
+    expect(zero(m.container, 'voce')).toHaveTextContent('0');
+    expect(zero(m.container, 'voce')?.querySelector('s')).not.toBeNull();
+    expect(zero(m.container, 'oponente')).toBeNull();
+    expect(m.container.querySelector('[data-dano]')).toBeNull();
+  });
+
+  it('o seu golpe zerado: espelhado', () => {
+    const m = mount(MINE);
+    emit(m, MINE, [blocked]);
+    expect(screen.getByRole('group', { name: 'Sua fileira de ataque' })).toHaveAttribute('data-golpe', 'ricocheteia');
+    expect(screen.getByRole('group', { name: 'Fileira de defesa de Duda' })).toHaveAttribute('data-golpe', 'apara');
+    expect(zero(m.container, 'oponente')).toHaveTextContent('0');
+    expect(zero(m.container, 'voce')).toBeNull();
+  });
+
+  it('o golpe com dano investe, como hoje, e sem "0"', () => {
+    const m = mount(MINE);
+    emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [HIT]);
+    expect(screen.getByRole('group', { name: 'Fileira de ataque de Duda' })).toHaveAttribute('data-golpe', 'investe');
+    expect(m.container.querySelector('[data-defendido]')).toBeNull();
+  });
+
+  it('a declaração do ataque investe, como hoje', () => {
+    const m = mount(MINE);
+    emit(m, MINE, [ATTACK, guard]);
+    expect(screen.getByRole('group', { name: 'Fileira de ataque de Duda' })).toHaveAttribute('data-golpe', 'investe');
+    advance(ATTACK_MS + 1);
+    expect(screen.getByRole('group', { name: 'Fileira de ataque de Duda' })).toHaveAttribute('data-golpe', 'ricocheteia');
+  });
+
+  it('com movimento reduzido: realce, e o "0" riscado só esmaece', () => {
+    const m = mount(MINE, { prefs: { reduceMotion: true } });
+    emit(m, MINE, [guard]);
+    expect(screen.getByRole('group', { name: 'Fileira de ataque de Duda' })).toHaveAttribute('data-golpe', 'realce');
+    expect(zero(m.container, 'voce')).not.toBeNull();
+  });
+
+  it('na reconexão o "0" fica e o ricochete não toca: investe, como hoje', () => {
+    const m = mount(MINE);
+    emit(m, MINE, [guard], { catchUp: true });
+    expect(screen.getByRole('group', { name: 'Fileira de ataque de Duda' })).toHaveAttribute('data-golpe', 'investe');
+    expect(zero(m.container, 'voce')).not.toBeNull();
+  });
+});
+
 describe('efeitos da batida (spec §4.2)', () => {
   it('AttackDeclared acende a fileira de Ataque de quem atacou; o ataque seguinte põe ATK contra DEF', () => {
     const m = mount(MINE);
@@ -1395,6 +1452,12 @@ describe('efeitos da batida (spec §4.2)', () => {
     expect(screen.getByRole('meter', { name: 'Vida de André' }).querySelector('[data-rastro]')).toBeNull();
   });
 
+  it('o rastro da barra dele é claro (papel); o seu segue vermelho (impacto no combate §2)', () => {
+    mount(MINE);
+    expect(screen.getByRole('meter', { name: 'Vida de Duda' }).querySelector('[data-rastro]')).toHaveAttribute('data-rastro-claro');
+    expect(screen.getByRole('meter', { name: 'Vida de André' }).querySelector('[data-rastro]')).not.toHaveAttribute('data-rastro-claro');
+  });
+
   it('o total da fileira também espera o dano e conta até o valor do motor', () => {
     const m = mount(MINE);
     const total = () => Number(screen.getByRole('group', { name: 'Sua fileira de defesa' }).querySelector('[data-total]')!.textContent);
@@ -1515,11 +1578,12 @@ describe('efeitos da batida (spec §4.2)', () => {
       expect(hp()).toBe(137);
     });
 
-    it('golpe de 0 (a Defesa cobre a conta): nada de número, tremor ou respingo, e a vida não mexe', () => {
+    it('golpe de 0 (a Defesa cobre a conta): nada de número, tremor ou respingo, e a vida não mexe; a cena não ganha o "0" riscado', () => {
       const m = mount(THEIRS);
       emit(m, THEIRS, [ABSOLUTE, blast(0)]);
       toImpact();
       expect(m.container.querySelector('[data-dano]')).toBeNull();
+      expect(m.container.querySelector('[data-defendido]')).toBeNull();
       expect(stage(m.container)).not.toHaveAttribute('data-tremor');
       expect(m.container.querySelector('[data-respingo]')).toBeNull();
       expect(hp()).toBe(187);

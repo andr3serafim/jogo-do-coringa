@@ -970,6 +970,11 @@
     transition: transform 600ms cubic-bezier(0.3, 0, 0.2, 1);
   }
 
+  /* O rastro do seu acerto na barra dele (spec 2026-12-14-impacto-no-combate §2): claro, para não ler como dano em você. */
+  .placar-barra > [data-rastro][data-rastro-claro] {
+    background: var(--color-papel);
+  }
+
   /* O trecho que a cura devolve (decisoes.md 2026-11-01 (1)): verde, à frente do ouro que enche atrás dele. */
   .placar-barra > [data-cura-barra] {
     background: var(--color-cura);
@@ -1149,6 +1154,31 @@ li[data-joga]::after {
   animation-name: fileira-apara;
   animation-duration: 420ms;
   animation-timing-function: ease-out;
+}
+
+/* O ataque defendido bate e volta (spec 2026-12-14-impacto-no-combate §3, §4); a duração vem do modelo, por `--ricochete-ms`. */
+.fileira-golpe[data-golpe='ricocheteia'] > ul > li:not([data-vaga]) {
+  animation-name: fileira-ricocheteia;
+  animation-duration: var(--ricochete-ms);
+  animation-timing-function: ease-out;
+}
+
+@keyframes fileira-ricocheteia {
+  0% {
+    translate: 0 0;
+  }
+  30% {
+    translate: 0 calc(var(--rumo, -1) * 12px);
+  }
+  45% {
+    translate: 0 calc(var(--rumo, -1) * -8px);
+  }
+  65% {
+    translate: 0 calc(var(--rumo, -1) * 3px);
+  }
+  100% {
+    translate: 0 0;
+  }
 }
 
 .fileira-golpe[data-golpe='realce'] > ul > li:not([data-vaga]) {

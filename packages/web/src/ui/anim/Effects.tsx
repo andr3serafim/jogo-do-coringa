@@ -19,32 +19,45 @@ export function DamageNumber({
   ms,
   reduced,
   heal = false,
+  blocked = false,
+  delayMs = 0,
   edge,
 }: {
   amount: number;
   ms: number;
   reduced: boolean;
   heal?: boolean;
+  /** O golpe defendido (impacto no combate §3, §4): o "0" riscado em azul espectral, no retrato de quem defendeu. */
+  blocked?: boolean;
+  /** Quando o número aparece, em ms do começo da batida (o "0" riscado espera o choque). */
+  delayMs?: number;
   edge: 'left' | 'right';
 }) {
   const animate = reduced
     ? { opacity: [0, 1, 1, 0] }
-    : heal
+    : heal || blocked
       ? { opacity: [0, 1, 1, 0], scale: [1.6, 1, 1, 1], y: [0, -6, -22, -30] }
       : { opacity: [0, 1, 1, 1, 0], scale: [2.4, 0.92, 1, 1, 1], rotate: [-8, -3, -3, -3, -3], y: [0, 0, 0, -16, -26] };
   return (
     <m.span
       aria-hidden="true"
-      data-dano={heal ? undefined : ''}
+      data-dano={heal || blocked ? undefined : ''}
       data-cura={heal ? '' : undefined}
+      data-defendido={blocked ? '' : undefined}
       initial={{ opacity: 0 }}
       animate={animate}
       // O número sobe desacelerando (U4): rápido no começo, assentando no alto.
-      transition={{ duration: ms / 1000, times: reduced || heal ? times : [0, 0.14, 0.22, 0.82, 1], ease: 'easeOut' }}
-      className={`pointer-events-none absolute ${edge === 'left' ? 'left-0 origin-top-left' : 'right-0 origin-top-right'} top-full z-30 mt-1 border-2 border-tinta px-1.5 font-texto text-xl font-extrabold leading-tight tabular-nums shadow-[3px_3px_0_var(--color-tinta)] pc:mt-1.5 pc:border-[3px] pc:px-2 pc:text-3xl ${heal ? 'bg-cura text-papel' : 'bg-vermelho text-papel'}`}
+      transition={{ duration: ms / 1000, delay: delayMs / 1000, times: reduced || heal || blocked ? times : [0, 0.14, 0.22, 0.82, 1], ease: 'easeOut' }}
+      className={`pointer-events-none absolute ${edge === 'left' ? 'left-0 origin-top-left' : 'right-0 origin-top-right'} top-full z-30 mt-1 border-2 border-tinta px-1.5 font-texto text-xl font-extrabold leading-tight tabular-nums shadow-[3px_3px_0_var(--color-tinta)] pc:mt-1.5 pc:border-[3px] pc:px-2 pc:text-3xl ${blocked ? 'bg-tinta text-espectral' : heal ? 'bg-cura text-papel' : 'bg-vermelho text-papel'}`}
     >
-      {heal ? '+' : '−'}
-      {amount}
+      {blocked ? (
+        <s className="decoration-papel decoration-[3px]">0</s>
+      ) : (
+        <>
+          {heal ? '+' : '−'}
+          {amount}
+        </>
+      )}
     </m.span>
   );
 }
