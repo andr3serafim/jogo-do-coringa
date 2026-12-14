@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameEvent, NumCard, SpecialCard } from '@coringa/engine';
-import { HEAL_MS, ROW_EXIT_MS, SCENE_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS } from '@coringa/protocol';
+import { HEAL_MS, INITIATIVE_BANNER_MS, PACE_MS, ROW_EXIT_MS, SCENE_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS } from '@coringa/protocol';
 import { HEAL_MOTION } from '../../src/model/heal-motion.ts';
 import {
   BEAT_MS,
@@ -8,7 +8,6 @@ import {
   DECISION_CAP_MS,
   FIELD_SCENES,
   INVERT_COOLDOWN_MS,
-  INITIATIVE_BANNER_MS,
   INVERT_MIN_HOLD_MS,
   MOMENT_MS,
   NO_INVERT,
@@ -913,7 +912,7 @@ describe('o momento da especial do oponente (bloco A do playtest, ponto 1)', () 
     const turned = buildTimeline([buffOf('p2'), { type: 'TurnStarted', player: 'p2' }, buffOf('p2', 'j2')], SEEN);
     expect(turned.map((b) => [b.kind, b.durationMs])).toEqual([
       ['moment', 1_600],
-      ['banner', BEAT_MS.banner],
+      ['banner', PACE_MS.TurnStarted],
       ['moment', 1_600],
     ]);
   });
@@ -926,12 +925,12 @@ describe('o momento da especial do oponente (bloco A do playtest, ponto 1)', () 
     expect(buildTimeline([GUARD_P2], { ...SEEN, mode: 'catchUp' })[0]).toMatchObject({ kind: 'move', moment: null });
   });
 
-  it('o momento fica fora do teto de decisão; o resto encolhe sozinho', () => {
+  it('o momento fica fora do teto de decisão; o que não é ritmo encolhe sozinho', () => {
     const beats = buildTimeline([GUARD_P2, ...ATTACK], { ...SEEN, decisionPending: true });
-    expect(beats[0]).toMatchObject({ kind: 'moment', durationMs: 1_600 });
-    const rest = beats.slice(1).reduce((sum, b) => sum + b.durationMs, 0);
-    expect(rest - rareMs(beats)).toBeLessThanOrEqual(DECISION_CAP_MS);
-    expect(timelineMs(beats) - rareMs(beats)).toBeLessThanOrEqual(1_600 + DECISION_CAP_MS);
+    expect(beats[0]).toMatchObject({ kind: 'moment', durationMs: 1_600, held: true });
+    // Desde 2026-12-14 o golpe e as faixas tocam no ritmo de leitura, fora do teto (`held`); o resto cabe nele.
+    const capped = beats.filter((b) => !b.held).reduce((sum, b) => sum + b.durationMs, 0);
+    expect(capped).toBeLessThanOrEqual(DECISION_CAP_MS);
   });
 
   it('com movimento reduzido o momento dura o mesmo: é informação', () => {
@@ -1058,5 +1057,43 @@ describe('a saída de fileira ganha batida própria (2026-12-11, saída ao cemit
 
   it('a batida da saída é a folga do protocolo (ROW_EXIT_MS): o servidor e o bot do treino esperam o pouso', () => {
     expect(ROW_EXIT.beatMs).toBe(ROW_EXIT_MS);
+  });
+});
+
+describe('o ritmo de leitura (2026-12-14)', () => {
+  const LIVE_P1: TimelineOptions = { mode: 'live', reducedMotion: false, decisionPending: true, viewer: 'p1' };
+  const declared: GameEvent = { type: 'AttackDeclared', player: 'p2' };
+  const hit: GameEvent = { type: 'DamageDealt', attacker: 'p2', defender: 'p1', attack: 30, defense: 10, damage: 20 };
+  const turn: GameEvent = { type: 'TurnStarted', player: 'p1' };
+
+  it('ao vivo, com decisão esperando, o golpe e as faixas tocam o ritmo inteiro, fora do teto', () => {
+    const beats = buildTimeline([declared, hit, turn], LIVE_P1);
+    expect(beats.map((b) => b.durationMs)).toEqual([PACE_MS.AttackDeclared, PACE_MS.DamageDealt, PACE_MS.TurnStarted]);
+    expect(beats.every((b) => b.held)).toBe(true);
+  });
+
+  it('o catchUp segue como hoje: metade do tempo base, dentro do teto da volta', () => {
+    const beats = buildTimeline([declared, hit, turn], { ...LIVE_P1, mode: 'catchUp' });
+    expect(beats.map((b) => b.durationMs)).toEqual([BEAT_MS.move / 2, BEAT_MS.damage / 2, BEAT_MS.banner / 2]);
+    expect(beats.some((b) => b.held)).toBe(false);
+  });
+
+  it('sem quem vê (o teste antigo e o resumo), nada de ritmo', () => {
+    const beats = buildTimeline([declared, hit, turn], { ...LIVE_P1, viewer: undefined });
+    expect(timelineMs(beats)).toBeLessThanOrEqual(DECISION_CAP_MS);
+  });
+
+  it('o golpe do Ataque Absoluto segue absorvido pela cena', () => {
+    const beats = buildTimeline([{ type: 'AbsoluteAttack', player: 'p2' }, hit], LIVE_P1);
+    expect(beats[1]).toMatchObject({ kind: 'quiet', durationMs: 0, absorbed: true });
+  });
+
+  it('a faixa da iniciativa vem do protocolo', () => {
+    const decided: GameEvent = { type: 'InitiativeDecided', player: 'p1', changed: false, damage: { p1: 0, p2: 0 }, streak: 1 };
+    expect(buildTimeline([decided], LIVE_P1)[0]!.durationMs).toBe(INITIATIVE_BANNER_MS);
+  });
+
+  it('o passe da reação segue quieto e não corta a linha em curso', () => {
+    expect(quietOnly([{ type: 'ReactionWindowClosed', responder: 'p2', trigger: 'K_PLAYED' }])).toBe(true);
   });
 });

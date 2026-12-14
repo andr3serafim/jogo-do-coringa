@@ -1,5 +1,5 @@
 import type { GameEvent, NumCard, SpecialCard } from '@coringa/engine';
-import { MOMENT_TAIL_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS } from '@coringa/protocol';
+import { MOMENT_TAIL_MS, PACE_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS } from '@coringa/protocol';
 import { describe, expect, it } from 'vitest';
 import { arrivalEndMs, arrivalsOf, arrivalTouchMs, dustPerCard, landingsOf, leavingOf, recoilsOf, ROW_EXIT, shardsPerCard, shiftDelaysOf, TABLE_MOTION } from '../../src/model/table-motion.ts';
 import { delaysOf } from '../../src/model/effects.ts';
@@ -159,7 +159,7 @@ describe('o momento da especial do oponente na mesa (bloco A do playtest, ponto 
   it('a Armadilha do Bot no seu J: o J sai no impacto, com estouro; o A dele não está na mesa', () => {
     const trap: GameEvent = { type: 'TrapUsed', player: 'p2', card: face('a1', 'A'), target: face('j9', 'J'), targetOwner: 'p1' };
     const leaving = leavingOf(seen(TURN, trap));
-    expect(leaving.get('j9')).toEqual({ startMs: BEAT_MS.banner + 1_600, shatter: true });
+    expect(leaving.get('j9')).toEqual({ startMs: PACE_MS.TurnStarted! + 1_600, shatter: true });
     expect(leaving.has('a1')).toBe(false);
   });
 

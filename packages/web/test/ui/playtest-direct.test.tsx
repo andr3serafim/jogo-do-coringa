@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ROW_EXIT, TABLE_MOTION } from '../../src/model/table-motion.ts';
 import { TREND } from '../../src/ui/table/Row.tsx';
-import { advance, cleanup, emit, MINE, mount, stage, THEIRS, TURN } from './anim-harness.tsx';
+import { advance, cleanup, emit, MINE, mount, stage, THEIRS, TURN, TURN_MS } from './anim-harness.tsx';
 import type { ViewSpec } from '../fixtures.ts';
 
 interface Call {
@@ -111,7 +111,7 @@ describe('12. o total que sobe cresce no pouso', () => {
     const old = total(m.container, 'p1:ATK').textContent;
     emit(m, { ...before, self: { ...before.self, hand: ['K'], attackBuffs: [J] } }, [TURN, { type: 'BuffPlayed', player: 'p1', card: J, as: 'J' }]);
     // Desde 2026-12-12 o J voa em curva: o total sobe quando ele termina de assentar na vaga.
-    advance(400 + ROW_EXIT.liftAtMs + ROW_EXIT.flightMs + ROW_EXIT.settleMs - 1);
+    advance(TURN_MS + ROW_EXIT.liftAtMs + ROW_EXIT.flightMs + ROW_EXIT.settleMs - 1);
     expect(total(m.container, 'p1:ATK').textContent).toBe(old);
     advance(1);
     expect(Number(total(m.container, 'p1:ATK').textContent)).toBeGreaterThan(Number(old));

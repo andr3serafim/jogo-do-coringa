@@ -3,7 +3,7 @@
 // `SoundContext` aqui é um falso que só anota o que lhe pediram; a ordem dos eventos do navegador (o clique que liga o som já
 // ativa o áudio) é conferida com o `SoundController` de verdade e contextos falsos. O harness é o de `anim-harness.tsx`.
 import type { GameEvent } from '@coringa/engine';
-import type { Deadline } from '@coringa/protocol';
+import { PACE_MS, type Deadline } from '@coringa/protocol';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -91,7 +91,7 @@ describe('as batidas tocam a pista delas', () => {
     emit(m, THEIRS, BOTH);
     // A primeira batida (a faixa da vez) começa no mesmo desenho do `state`; a do golpe, quando a primeira acaba.
     expect(m.sound.played).toEqual(['vez']);
-    advance(399);
+    advance(PACE_MS.TurnStarted! - 1);
     expect(m.sound.played).toEqual(['vez']);
     advance(1);
     expect(m.sound.played).toEqual(['vez', 'golpe-forte']);

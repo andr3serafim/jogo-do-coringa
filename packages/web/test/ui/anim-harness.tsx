@@ -1,7 +1,7 @@
 // Apoio dos testes de animação: a mesa jogável sobre uma `Session` de verdade com `FakeConnection`, timers falsos, os
 // `state`s de cada cenário e os observadores do palco (inversão, batida, cena, faixa).
 import type { GameEvent } from '@coringa/engine';
-import type { StateMessage } from '@coringa/protocol';
+import { PACE_MS, type StateMessage } from '@coringa/protocol';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, vi } from 'vitest';
@@ -91,6 +91,15 @@ export function installFlashProbe(): void {
 export const TURN: GameEvent = { type: 'TurnStarted', player: 'p2' };
 export const ATTACK: GameEvent = { type: 'AttackDeclared', player: 'p2' };
 export const HIT: GameEvent = { type: 'DamageDealt', attacker: 'p2', defender: 'p1', attack: 100, defense: 50, damage: 50 };
+/** O ritmo de leitura (2026-12-14) de `TURN`, `ATTACK` e `HIT` ao vivo: fora do teto de decisão. */
+export const TURN_MS = PACE_MS.TurnStarted!;
+export const ATTACK_MS = PACE_MS.AttackDeclared!;
+export const HIT_MS = PACE_MS.DamageDealt!;
+/**
+ * Uma faixa qualquer, sem ritmo de leitura (a sua janela de reação: do seu lado ela não ganha ritmo), de `BEAT_MS.banner`: para os testes do
+ * teto de decisão, dos controles e da camada da faixa, que antes usavam `TURN`.
+ */
+export const BANNER: GameEvent = { type: 'ReactionWindowOpened', responder: 'p1', trigger: 'ATTACK' };
 
 const sessions: Session[] = [];
 let seq = 1;

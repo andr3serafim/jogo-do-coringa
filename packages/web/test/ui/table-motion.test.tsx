@@ -7,7 +7,7 @@ import { SPECIAL_MOMENT_MS } from '@coringa/protocol';
 import { act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ROW_EXIT, TABLE_MOTION } from '../../src/model/table-motion.ts';
-import { advance, cleanup, emit, MINE, mount, stage, TURN } from './anim-harness.tsx';
+import { advance, cleanup, emit, MINE, mount, stage, TURN, TURN_MS } from './anim-harness.tsx';
 import type { ViewSpec } from '../fixtures.ts';
 
 interface Call {
@@ -52,7 +52,7 @@ describe('a sua carta: voa em curva e assenta (2026-12-12)', () => {
     emit(m, AFTER_MINE, [TURN, MY_PLAY]);
     expect(on('j1', 'translate')).toHaveLength(0);
     expect(on('j1', 'scale')).toHaveLength(0);
-    const settled = 400 + ROW_EXIT.liftAtMs + ROW_EXIT.flightMs + ROW_EXIT.settleMs;
+    const settled = TURN_MS + ROW_EXIT.liftAtMs + ROW_EXIT.flightMs + ROW_EXIT.settleMs;
     advance(settled - 1);
     expect(dustCount(m.container)).toBe(0);
     advance(1);
@@ -82,7 +82,7 @@ describe('a carta do Bot: o momento a leva ao destino (bloco A do playtest, pont
     const m = mount(BEFORE);
     emit(m, AFTER_BOT, [TURN, BOT_PLAY]);
     // A faixa do turno (400 ms) e o momento inteiro (1,6 s): a cópia grande chega na carta de verdade aos 2 s.
-    const impact = 400 + SPECIAL_MOMENT_MS.first;
+    const impact = TURN_MS + SPECIAL_MOMENT_MS.first;
     const card = m.container.querySelector('[data-card-id="jb"]')!;
     expect(card).toHaveAttribute('data-entra', String(impact / 1000));
     expect(on('jb', 'translate')).toHaveLength(0);
@@ -108,7 +108,7 @@ describe('sem o movimento novo', () => {
     const m = mount(BEFORE, { prefs: { reduceMotion: true } });
     emit(m, AFTER_BOT, [TURN, BOT_PLAY]);
     expect(calls.filter((call) => call.frames.some((frame) => 'translate' in frame || 'scale' in frame))).toHaveLength(0);
-    expect(m.container.querySelector('[data-card-id="jb"]')).toHaveAttribute('data-entra', String((400 + SPECIAL_MOMENT_MS.first) / 1000));
+    expect(m.container.querySelector('[data-card-id="jb"]')).toHaveAttribute('data-entra', String((TURN_MS + SPECIAL_MOMENT_MS.first) / 1000));
     advance(2_500);
     expect(dustCount(m.container)).toBe(0);
   });

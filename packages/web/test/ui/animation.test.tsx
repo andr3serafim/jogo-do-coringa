@@ -4,6 +4,7 @@
 // agendadas, inversão ligada e desligada no tempo certo, busy, pulo, movimento reduzido, catchUp, resync, trava) e os
 // efeitos pelos atributos que a mesa deixa no DOM, não os pixels. O harness está em `anim-harness.tsx`.
 import type { GameEvent } from '@coringa/engine';
+import { PACE_MS } from '@coringa/protocol';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,6 +27,10 @@ import {
   SCENE_2,
   advance,
   ATTACK,
+  ATTACK_MS,
+  BANNER,
+  HIT_MS,
+  TURN_MS,
   banner,
   bar,
   busy,
@@ -878,8 +883,8 @@ describe('palco: os controles durante as batidas (spec §4.1)', () => {
   it('a barra fica desabilitada durante as batidas e volta depois (teto de 1 s com decisão esperando)', () => {
     const m = mount(MINE);
     expect(within(bar()).getByRole('button', { name: ATTACK_BUTTON })).toBeEnabled();
-    // Cinco faixas (2 s de batidas) cabem em 1 s porque uma decisão minha espera.
-    emit(m, MINE, [TURN, TURN, TURN, TURN, TURN]);
+    // Cinco faixas (2 s de batidas) cabem em 1 s porque uma decisão minha espera. Faixas sem ritmo de leitura: o ritmo fica fora do teto.
+    emit(m, MINE, [BANNER, BANNER, BANNER, BANNER, BANNER]);
     expect(within(bar()).getByRole('button', { name: ATTACK_BUTTON })).toBeDisabled();
     advance(999);
     expect(within(bar()).getByRole('button', { name: ATTACK_BUTTON })).toBeDisabled();
@@ -897,7 +902,7 @@ describe('palco: os controles durante as batidas (spec §4.1)', () => {
     expect(card()).not.toBeDisabled();
     card().focus();
     expect(card()).toHaveFocus();
-    advance(700);
+    advance(TURN_MS + ATTACK_MS);
     expect(card()).not.toHaveAttribute('aria-disabled');
     expect(card().className).not.toContain('opacity-60');
   });
@@ -931,9 +936,9 @@ describe('palco: os controles durante as batidas (spec §4.1)', () => {
 
   it('um `state` novo no meio das batidas troca a linha do tempo, e os controles seguem a nova', () => {
     const m = mount(THEIRS);
-    emit(m, THEIRS, [TURN, TURN, TURN, TURN]); // 1600 ms
+    emit(m, THEIRS, [BANNER, BANNER, BANNER, BANNER]); // 1600 ms
     advance(500);
-    emit(m, THEIRS, [TURN]); // 400 ms
+    emit(m, THEIRS, [BANNER]); // 400 ms
     advance(399);
     expect(busy(m.container)).toBe(true);
     advance(1);
@@ -1063,14 +1068,14 @@ describe('efeitos da batida (spec §4.2)', () => {
     expect(theirsAtk).toHaveAttribute('data-golpe', 'investe');
     expect(theirsAtk).toHaveAttribute('data-rumo', 'down');
     expect(screen.getByRole('group', { name: 'Sua fileira de defesa' })).not.toHaveAttribute('data-aceso');
-    advance(300);
+    advance(ATTACK_MS);
     expect(screen.getByRole('group', { name: 'Sua fileira de defesa' })).toHaveAttribute('data-aceso', 'true');
     // A sua Defesa apara o golpe recuando para baixo, para longe do Coringa dele.
     expect(screen.getByRole('group', { name: 'Sua fileira de defesa' })).toHaveAttribute('data-golpe', 'apara');
     expect(screen.getByRole('group', { name: 'Sua fileira de defesa' })).toHaveAttribute('data-rumo', 'down');
     expect(theirsAtk).toHaveAttribute('data-aceso', 'true');
     expect(screen.getByRole('group', { name: 'Sua fileira de ataque' })).not.toHaveAttribute('data-aceso');
-    advance(600);
+    advance(HIT_MS);
     expect(theirsAtk).not.toHaveAttribute('data-aceso');
   });
 
@@ -1079,10 +1084,13 @@ describe('efeitos da batida (spec §4.2)', () => {
     const field = () => within(m.container.querySelector<HTMLElement>('[data-retrato="voce"]')!);
     emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [ATTACK, HIT]);
     expect(m.container.querySelector('[data-dano]')).toBeNull();
-    advance(300);
+    advance(ATTACK_MS);
     expect(field().getByText('−50')).toBeInTheDocument();
     expect(m.container.querySelectorAll('[data-dano]')).toHaveLength(1);
-    advance(600);
+    // O número fica à vista até o fim da batida do golpe (o ritmo de leitura, 2026-12-14).
+    advance(HIT_MS - 1);
+    expect(field().getByText('−50')).toBeInTheDocument();
+    advance(1);
     expect(m.container.querySelector('[data-dano]')).toBeNull();
   });
 
@@ -1096,14 +1104,14 @@ describe('efeitos da batida (spec §4.2)', () => {
     expect(meter()).toHaveAttribute('aria-valuenow', '137');
     // ...mas o número na tela espera o dano.
     expect(hp()).toBe(187);
-    advance(299);
+    advance(ATTACK_MS - 1);
     expect(hp()).toBe(187);
     // O `act` só desenha no fim: um passo até o início da batida do dano, e então a contagem anda.
     advance(1);
     advance(150);
     expect(hp()).toBeLessThan(187);
     expect(hp()).toBeGreaterThan(137);
-    advance(450);
+    advance(HIT_MS - 150);
     expect(hp()).toBe(137);
     advance(1_000);
     expect(hp()).toBe(137);
@@ -1130,7 +1138,7 @@ describe('efeitos da batida (spec §4.2)', () => {
     const theirs = m.container.querySelector('[data-retrato="oponente"]')!;
     expect(theirs.querySelectorAll('[data-respingo] [data-pingo]')).toHaveLength(7);
     expect(m.container.querySelector('[data-retrato="voce"] [data-respingo]')).toBeNull();
-    advance(700);
+    advance(HIT_MS);
     expect(stage(m.container)).not.toHaveAttribute('data-tremor');
     expect(m.container.querySelector('[data-respingo]')).toBeNull();
   });
@@ -1215,7 +1223,7 @@ describe('efeitos da batida (spec §4.2)', () => {
       const calls = recordShakes(m.container);
       emit(m, { ...MINE, opponent: { ...MINE.opponent, hp: 114 } }, [medium(), medium()]);
       expect(calls).toHaveLength(2);
-      advance(BEAT_MS.damage);
+      advance(HIT_MS);
       expect(calls).toHaveLength(4);
     });
 
@@ -1238,13 +1246,14 @@ describe('efeitos da batida (spec §4.2)', () => {
     const pct = (hp: number) => (hp / Number(meter().getAttribute('aria-valuemax'))) * 100;
     expect(width('[data-rastro]')).toBeCloseTo(pct(187));
     emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [ATTACK, HIT]);
-    advance(300);
+    advance(ATTACK_MS);
     advance(1);
     advance(300);
     // A vida já caiu (conta na batida do dano); o rastro ainda marca a vida de antes.
     expect(width('[data-vida]')).toBeLessThan(pct(187));
     expect(width('[data-rastro]')).toBeCloseTo(pct(187));
-    advance(1_100);
+    // O resto da contagem (a batida do golpe) e a mesma margem de 800 ms para o rastro escorrer.
+    advance(HIT_MS - 300 + 800);
     expect(width('[data-vida]')).toBeCloseTo(pct(137));
     expect(width('[data-rastro]')).toBeCloseTo(pct(137));
   });
@@ -1261,7 +1270,7 @@ describe('efeitos da batida (spec §4.2)', () => {
     const before = total();
     emit(m, { ...MINE, self: { ...MINE.self, defenseRow: [3, 6, 9] } }, [ATTACK, HIT]);
     expect(total()).toBe(before);
-    advance(900);
+    advance(ATTACK_MS + HIT_MS);
     expect(total()).toBeLessThan(before);
   });
 
@@ -1439,18 +1448,19 @@ describe('efeitos da batida (spec §4.2)', () => {
     const scaleOf = (selector: string) => Number(/scaleX\(([\d.]+)\)/.exec(meter().querySelector<HTMLElement>(selector)!.style.transform)?.[1]);
     const max = () => Number(meter().getAttribute('aria-valuemax'));
 
-    // A mesa parada: a declaração (0 a 300), o golpe (300 a 900), a carta que cai ao cemitério (900 a 2230, a saída de fileira de
-    // 2026-12-11) e a batida da cura, com a gota chegando à barra aos 2230 + HEAL_MOTION.arriveAt (decisoes.md 2026-11-23 (9) e (10)).
-    const ARRIVE = 900 + ROW_EXIT.beatMs + HEAL_MOTION.arriveAt;
+    // A mesa parada: a declaração e o golpe no ritmo de leitura (2026-12-14), a carta que cai ao cemitério (a saída de fileira de
+    // 2026-12-11) e a batida da cura, com a gota chegando à barra no fim dela + HEAL_MOTION.arriveAt (decisoes.md 2026-11-23 (9) e (10)).
+    const HIT_END = ATTACK_MS + HIT_MS;
+    const ARRIVE = HIT_END + ROW_EXIT.beatMs + HEAL_MOTION.arriveAt;
 
     it('a cura pela Defesa depois de um golpe sem dano: a vida espera a gota chegar e sobe, com o verde e o brilho na barra', () => {
       const m = mount(THEIRS);
       const blocked: GameEvent = { type: 'DamageDealt', attacker: 'p2', defender: 'p1', attack: 40, defense: 50, damage: 0 };
       emit(m, { ...THEIRS, self: { ...THEIRS.self, hp: 193 } }, [ATTACK, blocked, removed, healed]);
-      advance(1_150);
+      advance(HIT_END + 250);
       expect(hp()).toBe(187);
       // A batida da cura já começou, mas a gota ainda voa: a vida espera.
-      advance(ARRIVE - 1_150 - 20);
+      advance(ARRIVE - HIT_END - 250 - 20);
       expect(hp()).toBe(187);
       expect(meter().querySelector('[data-cura-barra]')).toBeNull();
       expect(meter().querySelector('[data-cura-brilho]')).toBeNull();
@@ -1469,9 +1479,9 @@ describe('efeitos da batida (spec §4.2)', () => {
     it('golpe e cura no mesmo jogador: a vida desce no golpe e sobe quando a gota chega', () => {
       const m = mount(THEIRS);
       emit(m, { ...THEIRS, self: { ...THEIRS.self, hp: 143 } }, [ATTACK, HIT, removed, healed]);
-      advance(1_150);
+      advance(HIT_END + 250);
       expect(hp()).toBe(137);
-      advance(ARRIVE - 1_150 - 20);
+      advance(ARRIVE - HIT_END - 250 - 20);
       expect(hp()).toBe(137);
       advance(20);
       advance(1);
@@ -1493,7 +1503,7 @@ describe('efeitos da batida (spec §4.2)', () => {
     it('um state novo no meio da contagem: a vida segue de onde a conta fecha, sem voltar à de antes', () => {
       const m = mount(THEIRS);
       emit(m, { ...THEIRS, self: { ...THEIRS.self, hp: 137 } }, [ATTACK, HIT]);
-      advance(300);
+      advance(ATTACK_MS);
       advance(1);
       advance(300);
       const midway = hp();
@@ -1501,9 +1511,9 @@ describe('efeitos da batida (spec §4.2)', () => {
       // O segundo golpe chega com a mesa ainda tocando o primeiro (o bot responde logo).
       emit(m, { ...THEIRS, self: { ...THEIRS.self, hp: 87 } }, [ATTACK, HIT]);
       expect(hp()).toBeLessThanOrEqual(midway);
-      advance(300);
+      advance(ATTACK_MS);
       advance(1);
-      advance(600);
+      advance(HIT_MS);
       expect(hp()).toBe(87);
     });
 
@@ -1511,10 +1521,10 @@ describe('efeitos da batida (spec §4.2)', () => {
       const m = mount(THEIRS);
       const kill: GameEvent = { type: 'DamageDealt', attacker: 'p2', defender: 'p1', attack: 300, defense: 100, damage: 200 };
       emit(m, { ...THEIRS, self: { ...THEIRS.self, hp: -13 } }, [ATTACK, kill]);
-      advance(300);
+      advance(ATTACK_MS);
       advance(1);
       // Perto do fim da batida a contagem já chegou a 0; a vida em repouso também é 0, então nada salta no fim (o que tirou o primeiro corte, f16057a).
-      advance(580);
+      advance(HIT_MS - 20);
       expect(hp()).toBe(0);
       advance(100);
       expect(hp()).toBe(0);
@@ -1551,7 +1561,7 @@ describe('efeitos da batida (spec §4.2)', () => {
     // A view já é a nova, mas a espada espera a batida dela.
     expect(sword()).toHaveAttribute('data-iniciativa', 'voce');
     expect(owner('voce')).toHaveAttribute('data-dono');
-    advance(400);
+    advance(TURN_MS);
     expect(sword()).toHaveAttribute('data-iniciativa', 'oponente');
     expect(sword()).toHaveAttribute('data-voando');
     expect(owner('oponente')).toHaveAttribute('data-dono');
@@ -1566,7 +1576,7 @@ describe('efeitos da batida (spec §4.2)', () => {
     expect(aura()).toBe('3');
     const after = { ...THEIRS, initiative: 'opponent', lastInitiative: { holder: 'opponent', changed: true, self: 3, opponent: 9, streak: 1 } } as const;
     emit(m, after, [TURN, { type: 'InitiativeDecided', player: 'p2', changed: true, damage: { p1: 3, p2: 9 }, streak: 1 }]);
-    advance(BEAT_MS.banner - 50);
+    advance(TURN_MS - 50);
     expect(aura()).toBe('3');
     expect(m.container.querySelector('[data-sopro]')).toBeNull();
     advance(100);
@@ -1580,7 +1590,7 @@ describe('efeitos da batida (spec §4.2)', () => {
     const aura = () => m.container.querySelector('[data-lado="voce"] [data-aura-iniciativa]')?.getAttribute('data-aura-iniciativa') ?? null;
     expect(aura()).toBe('1');
     emit(m, { ...before, lastInitiative: { ...before.lastInitiative, streak: 5 } }, [TURN, { type: 'InitiativeDecided', player: 'p1', changed: false, damage: { p1: 9, p2: 3 }, streak: 5 }]);
-    advance(BEAT_MS.banner - 50);
+    advance(TURN_MS - 50);
     expect(aura()).toBe('1');
     advance(100);
     expect(aura()).toBe('2');
@@ -1608,7 +1618,7 @@ describe('efeitos da batida (spec §4.2)', () => {
     const m = mount(THEIRS);
     const after = { ...THEIRS, initiative: 'opponent' } as const;
     emit(m, after, [TURN, { type: 'InitiativeDecided', player: 'p2', changed: true, damage: { p1: 3, p2: 9 }, streak: 1 }]);
-    advance(400);
+    advance(TURN_MS);
     expect(m.container.querySelector('[data-voando]')).not.toBeNull();
     emit(m, after, []);
     advance(100);
@@ -1621,7 +1631,7 @@ describe('efeitos da batida (spec §4.2)', () => {
   it('com movimento reduzido a espada pula sem voo', () => {
     const m = mount(THEIRS, { prefs: { reduceMotion: true } });
     emit(m, { ...THEIRS, initiative: 'opponent' }, [TURN, { type: 'InitiativeDecided', player: 'p2', changed: true, damage: { p1: 3, p2: 9 }, streak: 1 }]);
-    advance(400);
+    advance(TURN_MS);
     expect(m.container.querySelector('[data-espada]')).toHaveAttribute('data-iniciativa', 'oponente');
     expect(m.container.querySelector('[data-voando]')).toBeNull();
   });
@@ -1680,7 +1690,7 @@ describe('palco: Stage sozinho', () => {
     emit({ connection }, THEIRS, [TURN, ATTACK]);
     view.rerender(stageOf(session));
     expect(screen.getByTestId('busy')).toHaveTextContent('true');
-    advance(700);
+    advance(TURN_MS + ATTACK_MS);
     expect(screen.getByTestId('busy')).toHaveTextContent('false');
   });
 
@@ -1696,7 +1706,7 @@ describe('palco: Stage sozinho', () => {
     emit({ connection }, THEIRS, [TURN, ATTACK]);
     view.rerender(stageOf(session, false, onSettled));
     expect(onSettled).not.toHaveBeenCalled();
-    advance(699);
+    advance(TURN_MS + ATTACK_MS - 1);
     expect(onSettled).not.toHaveBeenCalled();
     advance(1);
     expect(onSettled).toHaveBeenCalledTimes(1);
@@ -1780,9 +1790,10 @@ describe('sobreposições sem pisca-pisca (spec §10.4: somando tudo o que estiv
     const trace = watchMany([() => banner(m.container) !== null]);
     emit(m, THEIRS, [TURN, BANNER, TURN, { type: 'RoundStarted', round: 8, kind: 'ATTACK' }]);
     trace.sample();
-    trace.run(4_500);
-    // A última faixa começa aos 1200 ms e fica o tempo de leitura dela (U1), além do fim das batidas (1600 ms).
-    expect(trace.flips[0]).toEqual([0, 1_200 + bannerReadMs('Rodada 8 · Ataque')]);
+    trace.run(7_000);
+    // A última faixa começa depois das três primeiras (no ritmo de leitura, 2026-12-14) e fica o tempo de leitura dela (U1), além do fim das
+    // batidas.
+    expect(trace.flips[0]).toEqual([0, 2 * TURN_MS + PACE_MS.OrderChosen! + bannerReadMs('Rodada 8 · Ataque')]);
     expect(strip(m.container)).toBe(first);
   });
 
@@ -1840,11 +1851,11 @@ describe('sobreposições sem pisca-pisca (spec §10.4: somando tudo o que estiv
     const m = mount(MINE);
     emit(m, MINE, [{ type: 'TurnStarted', player: 'p1' }]);
     expect(banner(m.container)).toHaveTextContent('Sua vez');
-    advance(450);
+    advance(TURN_MS + 50);
     expect(busy(m.container)).toBe(false);
     expect(within(bar()).getByRole('button', { name: ATTACK_BUTTON })).toBeEnabled();
     expect(banner(m.container)).toHaveTextContent('Sua vez');
-    advance(2_500);
+    advance(3_000 - TURN_MS - 100);
     expect(banner(m.container)).not.toBeNull();
     advance(100);
     expect(banner(m.container)).toBeNull();
@@ -1868,7 +1879,7 @@ describe('sobreposições sem pisca-pisca (spec §10.4: somando tudo o que estiv
   it('uma cena tira a faixa que ainda estava no tempo de leitura (as duas juntas repetiriam o texto)', () => {
     const m = mount(THEIRS);
     emit(m, THEIRS, [TURN, SCENE]);
-    advance(450);
+    advance(TURN_MS + 50);
     expect(scene(m.container)).not.toBeNull();
     expect(banner(m.container)).toBeNull();
     advance(2_000);
@@ -2143,10 +2154,11 @@ describe('CardsDealt e Reflect (spec §4.2)', () => {
     const m = mount(MINE);
     emit(m, dealt, DEALS);
     const card = () => m.container.querySelector<HTMLElement>('[data-card-id="n-novo"]')!;
-    expect(card()).toHaveAttribute('data-entra', '0.4');
+    // A espera é o início da batida dela, depois da faixa da vez no ritmo de leitura (2026-12-14).
+    expect(card()).toHaveAttribute('data-entra', String(TURN_MS / 1000));
     // As outras cartas da mão não entram.
     expect(m.container.querySelectorAll('[data-card-id][data-entra]')).toHaveLength(1);
-    advance(1_000);
+    advance(TURN_MS + 600);
     expect(card()).not.toHaveAttribute('data-entra');
   });
 
@@ -2155,8 +2167,8 @@ describe('CardsDealt e Reflect (spec §4.2)', () => {
     emit(m, dealt, DEALS);
     const backs = [...screen.getByRole('region', { name: 'Campo de Duda' }).querySelectorAll('[data-verso]')];
     expect(backs).toHaveLength(4);
-    expect(backs.map((back) => back.getAttribute('data-entra'))).toEqual([null, null, null, '0.7']);
-    advance(1_000);
+    expect(backs.map((back) => back.getAttribute('data-entra'))).toEqual([null, null, null, String((TURN_MS + 300) / 1000)]);
+    advance(TURN_MS + 600);
     expect(m.container.querySelectorAll('[data-verso][data-entra]')).toHaveLength(0);
   });
 
@@ -2244,7 +2256,7 @@ describe('CardsDealt e Reflect (spec §4.2)', () => {
     const theirs = () => m.container.querySelector('[data-retrato="oponente"]')!;
     const mine = () => m.container.querySelector('[data-retrato="voce"]')!;
     expect(theirs().querySelector('[data-escudo-quebra]')).toBeNull();
-    advance(400);
+    advance(TURN_MS);
     expect(theirs().querySelector('[data-escudo-quebra]')).not.toBeNull();
     expect(mine().querySelector('[data-escudo-quebra]')).toBeNull();
     advance(RARE_SCENE_MS.REFLECT_CANCELED);
@@ -2285,7 +2297,7 @@ describe('CardsDealt e Reflect (spec §4.2)', () => {
     expect(anyLead(m)).toBe(true);
     emit(m, equip, [ATTACK, HIT]);
     expect(anyLead(m)).toBe(true);
-    advance(BEAT_MS.move);
+    advance(ATTACK_MS);
     expect(m.container.querySelector('[data-fileira="p1:DEF"]')).toHaveAttribute('data-aceso', 'true');
     expect(anyLead(m)).toBe(true);
     advance(4_000);
@@ -2412,7 +2424,7 @@ describe('CardsDealt e Reflect (spec §4.2)', () => {
     // O Q dos bônus de defesa some: o total do motor cai para 23, mas só na batida do dano.
     emit(m, { ...THEIRS, self: { ...THEIRS.self, defenseBuffs: [] } }, [TURN, ATTACK, HIT]);
     expect(row().querySelector('[data-total]')).toHaveTextContent('46');
-    advance(1_300);
+    advance(TURN_MS + ATTACK_MS + HIT_MS);
     expect(row().querySelector('[data-total]')).toHaveTextContent('23');
   });
 
@@ -2436,7 +2448,7 @@ describe('CardsDealt e Reflect (spec §4.2)', () => {
     expect(row().querySelector('[data-total]')).toHaveTextContent('46');
     emit(m, { ...spec, self: { ...spec.self, defenseRow: [3, 6, 5] } }, [TURN, ATTACK, HIT]);
     expect(row().querySelector('[data-total]')).toHaveTextContent('46');
-    advance(1_300);
+    advance(TURN_MS + ATTACK_MS + HIT_MS);
     expect(row().querySelector('[data-total]')).toHaveTextContent('28');
   });
 });
