@@ -1308,6 +1308,17 @@ describe('efeitos da batida (spec §4.2)', () => {
       expect(m.container.querySelector('[data-luz]')).toBeNull();
     });
 
+    it('o pulo não corta a luz acesa: ela segue até o fim (o desligar gravado na trava é o do fim)', () => {
+      const m = mount(MINE);
+      emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [HIT]);
+      advance(100);
+      fireEvent.click(stage(m.container));
+      expect(busy(m.container)).toBe(false);
+      expect(m.container.querySelector('[data-luz="vinheta"]')).not.toBeNull();
+      advance(BLOW_MS.vignette.durationMs - 100);
+      expect(m.container.querySelector('[data-luz]')).toBeNull();
+    });
+
     it('com movimento reduzido: nenhuma luz e nada treme', () => {
       const m = mount(MINE, { prefs: { reduceMotion: true } });
       const calls = recordShakes(m.container);
