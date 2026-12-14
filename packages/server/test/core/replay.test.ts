@@ -1,5 +1,6 @@
 import { legalActions, viewFor } from '@coringa/engine';
 import type { GameState } from '@coringa/engine';
+import { PACE_MS } from '@coringa/protocol';
 import type { ClientMessage, PlayerAction, ReplayMessage, RoomMessage } from '@coringa/protocol';
 import { describe, expect, it } from 'vitest';
 import { setup } from '@coringa/engine/testing';
@@ -76,7 +77,8 @@ describe('o replay sai depois do room, em todo caminho que leva a FINISHED', () 
   it('o fim pelo motor no estouro da janela de reação (alarme) também manda room e depois replay', async () => {
     const { h, p1, p2 } = await armed(lethal());
     await h.send(p1, attack(h));
-    h.advance(TIMERS.reactionMs + TIMERS.graceMs);
+    // A janela começa depois do ritmo do ataque declarado e da faixa "pode reagir" (2026-12-14).
+    h.advance(PACE_MS.AttackDeclared! + PACE_MS.ReactionWindowOpened! + TIMERS.reactionMs + TIMERS.graceMs);
     const rec = h.core.record!;
     expect(rec.status).toBe('FINISHED');
     expect(rec.game!.steps.at(-1)).toEqual({ player: 'system', action: { type: 'TIMEOUT' } });
