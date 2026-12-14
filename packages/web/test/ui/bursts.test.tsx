@@ -11,7 +11,7 @@ import { useAnim } from '../../src/ui/anim/context.ts';
 import { FxLayer, useFxLayer } from '../../src/ui/anim/FxLayer.tsx';
 import { rng } from '../../src/ui/anim/particles.ts';
 import { Stage } from '../../src/ui/anim/Stage.tsx';
-import { advance, cleanup, connect, emit, MINE, TURN } from './anim-harness.tsx';
+import { advance, cleanup, connect, emit, MINE, TURN, TURN_MS } from './anim-harness.tsx';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -102,7 +102,7 @@ describe('o palco diz às cartas o recuo e o pouso', () => {
 
   // Desde 2026-12-12 a sua especial voa em curva pela cópia do `Leaving` (`leaving.test.tsx`): a carta não recua nem pousa pelo `Card`; a
   // chegada diz quando ela termina de assentar (o total da zona só a conta daí).
-  const settled = (400 + ROW_EXIT.liftAtMs + ROW_EXIT.flightMs + ROW_EXIT.settleMs) / 1000;
+  const settled = (TURN_MS + ROW_EXIT.liftAtMs + ROW_EXIT.flightMs + ROW_EXIT.settleMs) / 1000;
 
   it('ao vivo: o J não recua nem pousa pelo Card; a chegada termina no fim do assentar, em segundos', () => {
     const { session, connection } = connect(MINE);

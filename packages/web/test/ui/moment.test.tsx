@@ -13,7 +13,7 @@ import type { Cue } from '../../src/model/sound.ts';
 import { TABLE_MOTION } from '../../src/model/table-motion.ts';
 import { SoundContext, type SoundApi } from '../../src/ui/sound-context.ts';
 import { PlayTable } from '../../src/ui/table/PlayTable.tsx';
-import { advance, busy, cleanup, connect, emit, MINE, mount, stage, THEIRS, TURN } from './anim-harness.tsx';
+import { advance, busy, cleanup, connect, emit, MINE, mount, stage, THEIRS, TURN, TURN_MS } from './anim-harness.tsx';
 import { scenarioAt, type ViewSpec } from '../fixtures.ts';
 
 afterEach(cleanup);
@@ -40,11 +40,11 @@ describe('a conta do turno, de um state para o outro', () => {
   it('a segunda especial do Bot no mesmo turno é mais curta; o TurnStarted zera', () => {
     const m = mount(THEIRS, { training: 'medio' });
     emit(m, BOT_ONE, [TURN, botBuff(JB)]);
-    expect(busyFor(m.container)).toBe(400 + SPECIAL_MOMENT_MS.first);
+    expect(busyFor(m.container)).toBe(TURN_MS + SPECIAL_MOMENT_MS.first);
     emit(m, BOT_TWO, [botBuff(JB2)]);
     expect(busyFor(m.container)).toBe(SPECIAL_MOMENT_MS.next);
     emit(m, BOT_ONE, [TURN, botBuff(JB)]);
-    expect(busyFor(m.container)).toBe(400 + SPECIAL_MOMENT_MS.first);
+    expect(busyFor(m.container)).toBe(TURN_MS + SPECIAL_MOMENT_MS.first);
   });
 
   it('o resync zera a conta', () => {
@@ -133,7 +133,7 @@ describe('online, a sua especial espera o momento que o oponente vê (A9a)', () 
     const m = mount(HAND);
     emit(m, ONE, [MY_TURN, myBuff(J1)]);
     expect(veil(m.container)).toBeNull();
-    expect(busyFor(m.container)).toBe(400 + SPECIAL_MOMENT_MS.first);
+    expect(busyFor(m.container)).toBe(TURN_MS + SPECIAL_MOMENT_MS.first);
     emit(m, TWO, [myBuff(J2)]);
     expect(busyFor(m.container)).toBe(SPECIAL_MOMENT_MS.next);
   });
@@ -145,7 +145,7 @@ describe('online, a sua especial espera o momento que o oponente vê (A9a)', () 
     const after: ViewSpec = { ...MINE, self: { ...MINE.self, hand: [] }, opponent: { ...MINE.opponent, attackBuffs: [] } };
     const m = mount(before);
     emit(m, after, [MY_TURN, { type: 'TrapUsed', player: 'p1', card: A1, target: JX, targetOwner: 'p2' }]);
-    advance(400 + SPECIAL_MOMENT_MS.first + MOMENT_TAIL_MS - 1);
+    advance(TURN_MS + SPECIAL_MOMENT_MS.first + MOMENT_TAIL_MS - 1);
     expect(busy(m.container)).toBe(true);
     advance(1);
     expect(busy(m.container)).toBe(false);
@@ -155,7 +155,7 @@ describe('online, a sua especial espera o momento que o oponente vê (A9a)', () 
     const m = mount(HAND, { training: 'medio' });
     emit(m, ONE, [MY_TURN, myBuff(J1)]);
     // `busyFor` mede em passos de 50 ms.
-    expect(busyFor(m.container)).toBe(Math.ceil((400 + SPECIAL_EQUIP_MS) / 50) * 50);
+    expect(busyFor(m.container)).toBe(Math.ceil((TURN_MS + SPECIAL_EQUIP_MS) / 50) * 50);
   });
 });
 

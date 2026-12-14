@@ -5,7 +5,7 @@
 // As batidas são contíguas: `startMs` da batida i+1 = `startMs + durationMs` da batida i. Não há
 // sobreposição; o número de dano, a faixa e a tremida acontecem dentro da duração da própria batida.
 import type { GameEvent, PlayerId, SpecialCard } from '@coringa/engine';
-import { HEAL_MS, MOMENT_TAIL_MS, MOMENT_TAIL_PLAYS, SCENE_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS, SUPER_STEAL_MS, mausoleumActivationMs, momentsMs } from '@coringa/protocol';
+import { HEAL_MS, INITIATIVE_BANNER_MS, MOMENT_TAIL_MS, MOMENT_TAIL_PLAYS, SCENE_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS, SUPER_STEAL_MS, mausoleumActivationMs, momentsMs, paceBeatsMs } from '@coringa/protocol';
 import { HEAL_MOTION } from './heal-motion.ts';
 import { ROW_EXIT } from './table-motion.ts';
 import { SUPER_STEAL_AT } from './super-steal-motion.ts';
@@ -34,12 +34,6 @@ export const RARE_SCENE_MS = {
   // O golpe final não é um evento: é o `DamageDealt` que acaba a partida, e a duração mora na web (sem folga no relógio).
   FINAL_BLOW: FINAL_BLOW_MS,
 } as const;
-/**
- * A faixa da decisão da iniciativa segura a leitura (autor, 2026-10-31: "a iniciativa muda pro adversário, eu também não vejo o
- * momento"): fica fora do teto de decisão, como as cenas raras, porque o Equipar que vem logo depois do fim da rodada de Ataque a
- * espremia em poucos ms. No `catchUp` (reconexão), anda como as outras.
- */
-export const INITIATIVE_BANNER_MS = 1_200;
 /**
  * O momento da especial do oponente (bloco A dos pontos do playtest, ponto 1): a carta vira e cresce no centro (`flipMs`), a placa diz
  * o que ela fez (`plateMs`) e ela voa ao destino ou ao alvo (`flyMs`). O segundo do turno em diante é mais curto. As somas são as do
@@ -134,6 +128,11 @@ export interface Beat {
   hit: { event: Extract<GameEvent, { type: 'DamageDealt' | 'ReflectTriggered' }>; atMs: number } | null;
   /** É o `DamageDealt` que virou o golpe da cena: batida quieta, de 0 ms, sem som nem efeito. */
   absorbed: boolean;
+  /**
+   * A batida ficou fora do teto de decisão (cena, momento, cura, saída, voo, ritmo de leitura): toca inteira e o protocolo dá a folga dela.
+   * Só a guarda da folga lê (`pace-guard.test.ts`).
+   */
+  held: boolean;
   /** O Ataque Absoluto que um Reflect intercepta: o feixe não dispara no retrato, porque nada o acerta (§7.5). */
   intercepted: boolean;
   /**
@@ -154,6 +153,11 @@ export interface Beat {
    * como `startMs`) e, no Roubo, o `value` do `StealDamage` do passo (o bruto, com o bônus da fileira do oponente). `null` nas outras.
    */
   heal: { arriveAtMs: number; stealValue: number | null } | null;
+  /**
+   * A batida mostra a fita sem ser faixa (spec do ritmo de leitura, 2026-12-14): o turno do oponente que acabou sem ataque (`RowCardKept`
+   * `NO_ATTACK` da sua Defesa). Só ao vivo e com quem vê.
+   */
+  ribbon?: true;
   /** A carta desta jogada veio do cemitério, identificada no evento de coleta. */
   fromGrave?: SpecialCard;
   /** Instante absoluto em que a Armadilha ou o Roubo de quem vê alcança o alvo desde o cemitério. */
@@ -467,6 +471,20 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
     }
   }
 
+  // O ritmo de leitura (spec 2026-12-14): a fronteira dos turnos (as faixas, a ordem, a janela do oponente, o golpe, a Guarda, a revelação, o
+  // turno sem ataque, o reembaralhar, a iniciativa) toca no tempo do protocolo, fora do teto de decisão, que dá a folga dela. Só ao vivo e com
+  // quem vê (como os momentos); a batida que outra regra já tirou do teto (cena, momento, cura, saída, voo) fica com a duração dela. A lista é a
+  // já filtrada: a janela que o `skipForcedReaction` tira é a sua, de ritmo 0.
+  if (options.mode === 'live' && viewer !== null) {
+    const paces = paceBeatsMs(visibleEvents, viewer);
+    items.forEach((item, i) => {
+      const pace = paces[i] ?? 0;
+      if (pace === 0 || item.uncapped || item.kind === 'quiet') return;
+      item.baseMs = pace;
+      item.uncapped = true;
+    });
+  }
+
   // 2. Escala proporcional para caber no teto (o menor dos que valem). As cenas raras e a faixa da iniciativa ficam de fora: não
   // encolhem nem contam no teto. Arredonda para baixo, para nunca passar do teto por causa do arredondamento.
   const caps: number[] = [];
@@ -524,10 +542,12 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
       invert,
       hit,
       absorbed: item.absorbed,
+      held: item.uncapped,
       intercepted: yields,
       moment,
       teach: item.teach,
       heal: item.kind === 'heal' ? { arriveAtMs: startMs + HEAL_MOTION.arriveAt, stealValue: item.stealValue } : null,
+      ...(options.mode === 'live' && event.type === 'RowCardKept' && event.reason === 'NO_ATTACK' && event.player === viewer ? { ribbon: true as const } : {}),
       ...(fromGrave ? { fromGrave } : {}),
       ...(graveImpactAtMs !== undefined ? { graveImpactAtMs } : {}),
     });

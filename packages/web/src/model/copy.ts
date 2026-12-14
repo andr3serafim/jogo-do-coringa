@@ -289,7 +289,11 @@ export const targetEffectText = (role: 'K' | 'J' | 'Q', effect: string): string 
 
 export const GRAVEYARD_TITLE = 'Cemitério';
 export const RESURRECT_TITLE = 'Ressuscitar';
-export const GRAVEYARD_EMPTY_TEXT = 'O cemitério está vazio.';
+export const GRAVEYARD_EMPTY_TEXT = 'O cemitério está vazio. Quando o monte acaba, o cemitério é embaralhado e vira o monte novo.';
+/** A dica da lápide vazia (spec do ritmo de leitura, 2026-12-14): a mesma regra, sem o "está vazio", que a lápide já mostra. */
+export const GRAVEYARD_EMPTY_TIP = 'Quando o monte acaba, o cemitério é embaralhado e vira o monte novo.';
+/** O motivo na fita do reembaralhar (spec do ritmo de leitura, 2026-12-14). */
+export const RESHUFFLE_REASON = 'o monte acabou, e o cemitério foi embaralhado';
 export const graveyardListText = (count: number): string =>
   `${count} ${count === 1 ? 'carta' : 'cartas'}, a de cima primeiro.`;
 export const RESURRECT_PICK_TEXT = 'Escolha a carta numérica que volta ao jogo.';

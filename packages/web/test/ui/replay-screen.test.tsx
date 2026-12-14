@@ -9,6 +9,7 @@ import { urls as bestiarioUrls } from '../../src/looks/bestiario/index.ts';
 import { urls as celestialUrls } from '../../src/looks/celestial/index.ts';
 import { portrait, urls as egipcioUrls } from '../../src/looks/egipcio/index.ts';
 import { loadPack, resetPacks } from '../../src/looks/load.ts';
+import { GRAVEYARD_EMPTY_TEXT } from '../../src/model/copy.ts';
 import { EMPTY_HISTORY, roomNames } from '../../src/model/history.ts';
 import { recordPastGame, type PastGame } from '../../src/model/past-games.ts';
 import { buildTrack, type ReplayTrack } from '../../src/model/replay-track.ts';
@@ -49,7 +50,7 @@ const TRACK = buildTrack(REPLAY, 'p1', NAMES);
 
 /** A duração das batidas de um quadro, pelo mesmo cálculo do palco (ao vivo, sem decisão esperando). */
 const beatMs = (frame: number) =>
-  timelineMs(buildTimeline(TRACK.frames[frame]!.state.events, { mode: 'live', reducedMotion: false, decisionPending: false }));
+  timelineMs(buildTimeline(TRACK.frames[frame]!.state.events, { mode: 'live', reducedMotion: false, decisionPending: false, viewer: TRACK.frames[frame]!.state.view.me }));
 
 /** O resultado de verdade da partida de teste: o que a entrada guarda por padrão (guardar outro é divergir, regra 4). */
 const FINAL = (() => {
@@ -132,7 +133,8 @@ describe('a partida de teste', () => {
     expect(TRACK.stoppedAt).toBeNull();
     expect(TRACK.frames[1]!.state.events.length).toBeGreaterThan(0);
     expect(beatMs(1)).toBe(0);
-    expect(beatMs(2)).toBe(1_600);
+    // Desde 2026-12-14 com o ritmo de leitura de quem vê (a revelação do Equipar do outro e as faixas).
+    expect(beatMs(2)).toBe(2_750);
     expect(beatMs(3)).toBe(0);
     expect(beatMs(7)).toBeGreaterThan(0);
     expect(TRACK.frames[12]!.history.lines.length).toBeGreaterThan(TRACK.frames[3]!.history.lines.length);
@@ -431,15 +433,15 @@ describe('<ReplayScreen />: tocar e pausar', () => {
     expect(counter()).toBe(`Passo 1 de ${TOTAL}`);
     expect(busy(container)).toBe(false);
 
-    advance(700); // 1400 ms: o passo 2 tem 1600 ms de batidas
+    advance(700); // 1400 ms: o passo 2 tem `beatMs(2)` de batidas
     expect(counter()).toBe(`Passo 2 de ${TOTAL}`);
     expect(busy(container)).toBe(true);
 
     advance(700); // passaram os 700 ms, mas o palco ainda não assentou
     expect(counter()).toBe(`Passo 2 de ${TOTAL}`);
-    advance(899);
+    advance(beatMs(2) - 700 - 1);
     expect(counter()).toBe(`Passo 2 de ${TOTAL}`);
-    advance(1); // 3000 ms: as batidas acabaram
+    advance(1); // 1400 ms + `beatMs(2)`: as batidas acabaram
     expect(counter()).toBe(`Passo 3 de ${TOTAL}`);
 
     advance(700); // o passo 3 também é sem batida
@@ -752,7 +754,7 @@ describe('<ReplayScreen />: o cemitério', () => {
   it('no começo o cemitério está vazio, e o diálogo diz isso', async () => {
     const { user } = open();
     await user.click(screen.getByRole('button', { name: 'Cemitério vazio' }));
-    expect(within(screen.getByRole('dialog', { name: 'Cemitério' })).getByText('O cemitério está vazio.')).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog', { name: 'Cemitério' })).getByText(GRAVEYARD_EMPTY_TEXT)).toBeInTheDocument();
   });
 
   it('o diálogo aberto pausa o "Tocar": a mesa de trás não anda enquanto se olha o cemitério', async () => {

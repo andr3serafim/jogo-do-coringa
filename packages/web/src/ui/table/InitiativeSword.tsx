@@ -15,7 +15,7 @@ export type SwordSide = 'voce' | 'oponente';
 /** O que a espada faz agora: parada no dono, voando para ele (de `from`) ou saltando no mesmo retrato. */
 export type SwordMove = { kind: 'rest' } | { kind: 'fly'; from: SwordSide; serial: number } | { kind: 'hop' };
 
-/** A duração do voo (o prazo da batida, `INITIATIVE_BANNER_MS`, é de 1,2 s: o voo cabe nela com folga para a fita). */
+/** A duração do voo (o prazo da batida, `INITIATIVE_BANNER_MS` do protocolo, é de 1,2 s: o voo cabe nela com folga para a fita). */
 export const SWORD_FLIGHT_MS = 820;
 
 interface Anchor {

@@ -5,7 +5,7 @@ import { act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ROW_EXIT, shardsPerCard, TABLE_MOTION } from '../../src/model/table-motion.ts';
 import { noteDropOrigin } from '../../src/ui/anim/drop-origin.ts';
-import { advance, cleanup, emit, mount, stage, THEIRS, TURN } from './anim-harness.tsx';
+import { advance, cleanup, emit, mount, stage, THEIRS, TURN, TURN_MS } from './anim-harness.tsx';
 import type { ViewSpec } from '../fixtures.ts';
 
 interface Call {
@@ -44,7 +44,7 @@ describe('a carta que quebra estoura em cacos (E5)', () => {
     const m = mount(BEFORE);
     emit(m, after([KS[3]!, 5]), [TURN, broken([KS[3]!])]);
     expect(copyOf(m.container, 'k8')).not.toBeNull();
-    advance(400 + TABLE_MOTION.crackShakeMs - 1);
+    advance(TURN_MS + TABLE_MOTION.crackShakeMs - 1);
     expect(copyOf(m.container, 'k8')!.querySelector('[data-rachadura]')).not.toBeNull();
     expect(shardCount(m.container)).toBe(0);
     advance(1);
@@ -56,7 +56,7 @@ describe('a carta que quebra estoura em cacos (E5)', () => {
     const m = mount(BEFORE);
     emit(m, after([...KS, 5]), [TURN, broken(KS)]);
     expect(layer(m.container).querySelectorAll('[data-saindo]')).toHaveLength(4);
-    advance(400 + TABLE_MOTION.crackShakeMs);
+    advance(TURN_MS + TABLE_MOTION.crackShakeMs);
     expect(shardCount(m.container)).toBe(4 * shardsPerCard(4));
     expect(particles(m.container)).toBeLessThanOrEqual(60);
   });
@@ -66,7 +66,7 @@ describe('a carta que quebra estoura em cacos (E5)', () => {
     emit(m, after([5, KS[3]!]), [TURN, broken([KS[3]!])]);
     const real = () => m.container.querySelector<HTMLElement>('[data-card-id="k8"]')!;
     expect(real().style.visibility).toBe('hidden');
-    advance(400 + TABLE_MOTION.crackShakeMs);
+    advance(TURN_MS + TABLE_MOTION.crackShakeMs);
     expect(real().style.visibility).toBe('');
 
     emit(m, after([5, KS[2]!]), [TURN, broken([KS[2]!])]);
@@ -112,8 +112,8 @@ describe('a carta que sai sem quebrar voa ao cemitério na batida dela (E2)', ()
     const copy = copyOf(m.container, 'j-gasto')!;
     expect(copy).not.toBeNull();
     const flight = calls.find((call) => call.el === copy && call.frames.some((frame) => frame.opacity === 0));
-    expect(flight!.options).toMatchObject({ delay: 400, duration: TABLE_MOTION.exitMs });
-    advance(400 + TABLE_MOTION.exitMs);
+    expect(flight!.options).toMatchObject({ delay: TURN_MS, duration: TABLE_MOTION.exitMs });
+    advance(TURN_MS + TABLE_MOTION.exitMs);
     expect(copyOf(m.container, 'j-gasto')).toBeNull();
     expect(shardCount(m.container)).toBe(0);
   });
@@ -130,8 +130,8 @@ describe('a carta que sai sem quebrar voa ao cemitério na batida dela (E2)', ()
     expect(puff).toHaveAttribute('aria-hidden', 'true');
     expect(puff.className).toContain('lapide-poeira');
     expect(puff.children).toHaveLength(5);
-    expect(puff.style.getPropertyValue('--poeira-atraso')).toBe(`${400 + TABLE_MOTION.exitMs}ms`);
-    advance(400 + TABLE_MOTION.exitMs + 479);
+    expect(puff.style.getPropertyValue('--poeira-atraso')).toBe(`${TURN_MS + TABLE_MOTION.exitMs}ms`);
+    advance(TURN_MS + TABLE_MOTION.exitMs + 479);
     expect(dust(m.container)).toHaveLength(1);
     advance(1);
     expect(dust(m.container)).toHaveLength(0);
@@ -189,7 +189,7 @@ describe('quando não há cópia', () => {
     emit(m, after([KS[3]!, 5]), [TURN, broken([KS[3]!])]);
     expect(copyOf(m.container, 'k8')).not.toBeNull();
     expect(calls.some((call) => call.frames.some((frame) => 'rotate' in frame))).toBe(false);
-    advance(400 + 200);
+    advance(TURN_MS + 200);
     expect(copyOf(m.container, 'k8')).toBeNull();
     expect(shardCount(m.container)).toBe(0);
   });
@@ -229,7 +229,7 @@ describe('a carta que sai da fileira voa em curva ao cemitério (2026-12-11, "Sa
   /** A carta gasta vira o topo do cemitério: a de verdade chega lá na hora, escondida, e quem voa é a cópia. */
   const AFTER_ONE: ViewSpec = { ...ONE, opponent: { ...ONE.opponent, attackRow: [] }, graveyard: [5, spent] };
   const removed: GameEvent = { type: 'CardsRemovedFromRow', player: 'p2', row: 'ATK', cards: [spent] };
-  const lands = 400 + ROW_EXIT.liftAtMs + ROW_EXIT.flightMs;
+  const lands = TURN_MS + ROW_EXIT.liftAtMs + ROW_EXIT.flightMs;
   const real = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-card-id="x-p2-ATK-0"]')!;
   const flightOf = (copy: Element | null) => calls.find((call) => call.el === copy && call.frames.length === 25);
   const bats = (container: HTMLElement) => layer(container).querySelectorAll('[data-morcego]');
@@ -238,7 +238,7 @@ describe('a carta que sai da fileira voa em curva ao cemitério (2026-12-11, "Sa
     const m = mount(ONE);
     emit(m, AFTER_ONE, [TURN, removed]);
     const flight = flightOf(copyOf(m.container, 'x-p2-ATK-0'));
-    expect(flight!.options).toMatchObject({ delay: 400 + ROW_EXIT.liftAtMs, duration: ROW_EXIT.flightMs, easing: 'linear' });
+    expect(flight!.options).toMatchObject({ delay: TURN_MS + ROW_EXIT.liftAtMs, duration: ROW_EXIT.flightMs, easing: 'linear' });
     expect(real(m.container).style.visibility).toBe('hidden');
   });
 
@@ -318,7 +318,7 @@ describe('a carta que sai da fileira voa em curva ao cemitério (2026-12-11, "Sa
     emit(m, AFTER_ONE, [TURN, removed]);
     expect(calls.some((call) => call.frames.length === 25)).toBe(false);
     expect(bats(m.container)).toHaveLength(0);
-    advance(400 + 200);
+    advance(TURN_MS + 200);
     expect(real(m.container).style.visibility).toBe('');
   });
 
@@ -341,7 +341,7 @@ describe('a carta que sai da fileira voa em curva ao cemitério (2026-12-11, "Sa
       removed,
       { type: 'CardsRemovedFromRow', player: 'p1', row: 'DEF', cards: [guarded] },
     ]);
-    advance(400 + TABLE_MOTION.crackShakeMs);
+    advance(TURN_MS + TABLE_MOTION.crackShakeMs);
     const alive = () => particles(m.container) + layer(m.container).querySelectorAll('[data-poeira] > span').length + bats(m.container).length;
     expect(alive()).toBeLessThanOrEqual(60);
   });

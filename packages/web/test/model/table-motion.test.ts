@@ -1,7 +1,7 @@
 import type { GameEvent, NumCard, SpecialCard } from '@coringa/engine';
-import { MOMENT_TAIL_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS } from '@coringa/protocol';
+import { MOMENT_TAIL_MS, PACE_MS, RESHUFFLE_MS, REVEAL_FLIGHT_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS } from '@coringa/protocol';
 import { describe, expect, it } from 'vitest';
-import { arrivalEndMs, arrivalsOf, arrivalTouchMs, dustPerCard, landingsOf, leavingOf, recoilsOf, ROW_EXIT, shardsPerCard, shiftDelaysOf, TABLE_MOTION } from '../../src/model/table-motion.ts';
+import { arrivalEndMs, arrivalsOf, arrivalTouchMs, dustPerCard, landingsOf, leavingOf, recoilsOf, RESHUFFLE, reshuffleOf, REVEAL, revealEndMs, revealsOf, ROW_EXIT, shardsPerCard, shiftDelaysOf, TABLE_MOTION } from '../../src/model/table-motion.ts';
 import { delaysOf } from '../../src/model/effects.ts';
 import { BEAT_MS, buildTimeline, DECISION_CAP_MS, timelineMs, type Beat } from '../../src/model/timeline.ts';
 import { scenarioAt } from '../fixtures.ts';
@@ -159,7 +159,7 @@ describe('o momento da especial do oponente na mesa (bloco A do playtest, ponto 
   it('a Armadilha do Bot no seu J: o J sai no impacto, com estouro; o A dele não está na mesa', () => {
     const trap: GameEvent = { type: 'TrapUsed', player: 'p2', card: face('a1', 'A'), target: face('j9', 'J'), targetOwner: 'p1' };
     const leaving = leavingOf(seen(TURN, trap));
-    expect(leaving.get('j9')).toEqual({ startMs: BEAT_MS.banner + 1_600, shatter: true });
+    expect(leaving.get('j9')).toEqual({ startMs: PACE_MS.TurnStarted! + 1_600, shatter: true });
     expect(leaving.has('a1')).toBe(false);
   });
 
@@ -272,5 +272,61 @@ describe('a sua especial vai à mesa em curva (2026-12-12)', () => {
     const neighbour = view.self.hand[0]!.id;
     expect(shiftDelaysOf(beats, view, arrivalsOf(beats, 'p1')).get(neighbour)).toBe(beats[1]!.startMs + lift);
     expect(shiftDelaysOf(beats, view).get(neighbour)).toBe(beats[1]!.startMs);
+  });
+});
+
+describe('a revelação do Equipar do oponente voa (o ritmo de leitura, 2026-12-14)', () => {
+  const LIVE_P1 = { mode: 'live', reducedMotion: false, decisionPending: true, viewer: 'p1' } as const;
+  const placed = (player: 'p1' | 'p2', count: number, replacedAt = -1): GameEvent => ({
+    type: 'CardsPlaced',
+    player,
+    placements: Array.from({ length: count }, (_, i) => ({
+      card: num(`${player}-n${i}`),
+      destination: 'ATK' as const,
+      ...(i === replacedAt ? { replaced: num(`${player}-velha`) } : {}),
+    })),
+  });
+
+  it('revealsOf: as do outro, escalonadas; as suas e a trocada (a velha, que vai ao cemitério) não', () => {
+    const beats = buildTimeline([placed('p1', 2), placed('p2', 3, 1)], LIVE_P1);
+    const start = beats[1]!.startMs;
+    expect([...revealsOf(beats, 'p1')]).toEqual([['p2-n0', start], ['p2-n1', start + REVEAL.staggerMs], ['p2-n2', start + 2 * REVEAL.staggerMs]]);
+  });
+
+  it('o voo da revelação cabe na batida dela, a última carta inclusive', () => {
+    expect(REVEAL.liftAtMs + REVEAL.flightMs + REVEAL.settleMs).toBeLessThanOrEqual(REVEAL_FLIGHT_MS);
+    const [beat] = buildTimeline([placed('p2', 4)], LIVE_P1);
+    const last = Math.max(...revealsOf([beat!], 'p1').values());
+    expect(revealEndMs(last)).toBeLessThanOrEqual(beat!.startMs + beat!.durationMs);
+  });
+
+  it('no catchUp e sem quem vê, nada voa: a batida não ganhou o tempo de leitura', () => {
+    expect(revealsOf(buildTimeline([placed('p2', 2)], { ...LIVE_P1, mode: 'catchUp' }), 'p1').size).toBe(0);
+    expect(revealsOf(buildTimeline([placed('p2', 2)], LIVE), 'p1').size).toBe(0);
+  });
+});
+
+describe('o cemitério vira monte à vista (o ritmo de leitura, 2026-12-14)', () => {
+  const LIVE_P1 = { mode: 'live', reducedMotion: false, decisionPending: true, viewer: 'p1' } as const;
+  const exit = (player: 'p1' | 'p2', row: 'ATK' | 'DEF', id: string): GameEvent => ({ type: 'CardsRemovedFromRow', player, row, cards: [num(id)] });
+  const reshuffled = (count: number): GameEvent => ({ type: 'DeckReshuffled', count });
+
+  it('reshuffleOf: a batida do reembaralhar, até 6 versos, e o cemitério como estava', () => {
+    const beats = buildTimeline([reshuffled(40)], LIVE_P1);
+    expect(reshuffleOf(beats)).toEqual({ startMs: beats[0]!.startMs, backs: RESHUFFLE.backs, graveCount: 40, graveTop: null });
+    expect(reshuffleOf(buildTimeline([reshuffled(2)], LIVE_P1))?.backs).toBe(2);
+  });
+
+  it('reshuffleOf: o topo é a última carta que caiu no mesmo passo; sem nenhuma, o topo de antes', () => {
+    const beats = buildTimeline([exit('p2', 'ATK', 'n7'), exit('p1', 'DEF', 'n3'), reshuffled(12)], LIVE_P1);
+    expect(reshuffleOf(beats)?.graveTop?.id).toBe('n3');
+    expect(reshuffleOf(buildTimeline([reshuffled(5)], LIVE_P1), num('antes'))?.graveTop?.id).toBe('antes');
+    // A que cai depois do reembaralhar já é do cemitério novo.
+    expect(reshuffleOf(buildTimeline([exit('p2', 'ATK', 'n7'), reshuffled(3), exit('p1', 'DEF', 'n3')], LIVE_P1))?.graveTop?.id).toBe('n7');
+  });
+
+  it('no catchUp nada voa, e o voo dos versos cabe na batida', () => {
+    expect(reshuffleOf(buildTimeline([reshuffled(9)], { ...LIVE_P1, mode: 'catchUp' }))).toBeNull();
+    expect((RESHUFFLE.backs - 1) * RESHUFFLE.staggerMs + RESHUFFLE.liftAtMs + RESHUFFLE.flightMs + RESHUFFLE.settleMs).toBeLessThanOrEqual(RESHUFFLE_MS);
   });
 });

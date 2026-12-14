@@ -149,7 +149,8 @@ function Info({ player, name, away, equip, tool }: InfoProps) {
   };
   return (
     <div className="campo-info">
-      <div className="area-mao flex items-center gap-1.5">
+      {/* A âncora de onde sai a numérica revelada no Equipar dele (o voo da revelação, 2026-12-14). */}
+      <div data-area-mao={player.id} className="area-mao flex items-center gap-1.5">
         <span aria-hidden="true" className="text-[10px] font-bold uppercase tracking-[0.12em] pc:text-[11px]">
           Mão
         </span>

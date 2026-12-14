@@ -1,6 +1,6 @@
 import { actingPlayers, applyAction, createGame, legalActions, viewFor } from '@coringa/engine';
 import type { GameState } from '@coringa/engine';
-import { MAUSOLEUM_FUSION_MS, MOMENT_TAIL_MS, ROW_EXIT_MS, SCENE_MS, SPECIAL_MOMENT_MS } from '@coringa/protocol';
+import { MAUSOLEUM_FUSION_MS, MOMENT_TAIL_MS, ROW_EXIT_MS, SCENE_MS, SPECIAL_MOMENT_MS, PACE_MS, paceMs } from '@coringa/protocol';
 import type { PlayerAction, StateMessage } from '@coringa/protocol';
 import { describe, expect, it } from 'vitest';
 import { handId, setup, values, type PlayerSetup, type Setup } from '@coringa/engine/testing';
@@ -33,6 +33,16 @@ async function act(h: Harness, sock: FakeSocket, id: string, action: PlayerActio
 const phaseOf = (h: Harness): GameState['phase'] => h.core.record!.game!.state.phase;
 /** A folga do momento da especial (bloco A dos pontos do playtest, ponto 1): vale para os dois lados (decisoes.md 2026-11-03 (5), A9a). */
 const MOMENT = SPECIAL_MOMENT_MS.first;
+/**
+ * O ritmo de leitura do passo que o `state` trouxe (2026-12-14): o prazo começa depois dele. Os valores do ritmo estão fixados nos testes do
+ * protocolo; aqui se prova que o servidor os soma ao prazo.
+ */
+const paced = (st: StateMessage): number => paceMs(st.events, null);
+/** O prazo que o `state` deve trazer: a fase mais o ritmo, com `runsFrom` quando há ritmo. */
+function pacedDeadline(st: StateMessage, kind: string, now: number, ms: number, players: string[]) {
+  const pace = paced(st);
+  return { kind, at: now + ms + pace, players, ...(pace > 0 ? { runsFrom: now + pace } : {}) };
+}
 
 describe('prazo de cada fase estoura com o efeito da spec (§6.2)', () => {
   it('uma Armadilha durante a folga do K recolhido pela fusão conserva o piso já concedido', async () => {
@@ -64,7 +74,7 @@ describe('prazo de cada fase estoura com o efeito da spec (§6.2)', () => {
     expect(lastState(h, p1).deadline!.at - h.now).toBe(18_000);
   });
   it('Equipar: 40 s; as numéricas restantes vão para a fileira; conta estouro para quem não confirmou', async () => {
-    const { h } = await armed(
+    const { h, p1 } = await armed(
       setup({
         round: 1,
         roundKind: 'EQUIP',
@@ -84,7 +94,7 @@ describe('prazo de cada fase estoura com o efeito da spec (§6.2)', () => {
     expect(rec.game!.steps).toEqual([{ player: 'system', action: { type: 'TIMEOUT' } }]);
     expect(rec.game!.strikes).toEqual({ p1: 1, p2: 1 });
     expect(rec.epoch).toBe(epoch + 1);
-    expect(rec.game!.phaseDeadlineAt).toBe(h.now + TIMERS.equipMs);
+    expect(rec.game!.phaseDeadlineAt).toBe(h.now + TIMERS.equipMs + paced(lastState(h, p1)));
   });
 
   it('Escolha da ordem: 10 s; ataca primeiro; prazo novo de 30 s; não conta estouro', async () => {
@@ -96,7 +106,8 @@ describe('prazo de cada fase estoura com o efeito da spec (§6.2)', () => {
     expect(phaseOf(h)).toEqual({ kind: 'ATTACK_MAIN', player: 'p1' });
     expect(rec.game!.strikes).toEqual({ p1: 0, p2: 0 });
     for (const sock of [p1, p2]) {
-      expect(lastState(h, sock).deadline).toEqual({ kind: 'TURN', at: h.now + TIMERS.turnMs, players: ['p1'] });
+      const st = lastState(h, sock);
+      expect(st.deadline).toEqual(pacedDeadline(st, 'TURN', h.now, TIMERS.turnMs, ['p1']));
     }
     expect(rec.game!.phaseStartedAt).toBe(h.now);
   });
@@ -106,28 +117,28 @@ describe('prazo de cada fase estoura com o efeito da spec (§6.2)', () => {
     full.h.advance(TIMERS.turnMs + TIMERS.graceMs);
     expect(phaseOf(full.h)).toEqual({ kind: 'REACTION', responder: 'p2', trigger: 'ATTACK' });
     expect(full.h.core.record!.game!.strikes).toEqual({ p1: 1, p2: 0 });
-    expect(lastState(full.h, full.p2).deadline).toEqual({ kind: 'REACTION', at: full.h.now + TIMERS.reactionMs, players: ['p2'] });
+    expect(lastState(full.h, full.p2).deadline).toEqual(pacedDeadline(lastState(full.h, full.p2), 'REACTION', full.h.now, TIMERS.reactionMs, ['p2']));
     expect(lastState(full.h, full.p2).pausedTurnMs).toBeUndefined();
 
     const empty = await armed(setup({}));
     empty.h.advance(TIMERS.turnMs + TIMERS.graceMs);
     expect(phaseOf(empty.h)).toEqual({ kind: 'ATTACK_MAIN', player: 'p2' });
     expect(empty.h.core.record!.game!.strikes).toEqual({ p1: 1, p2: 0 });
-    expect(lastState(empty.h, empty.p1).deadline).toEqual({ kind: 'TURN', at: empty.h.now + TIMERS.turnMs, players: ['p2'] });
+    expect(lastState(empty.h, empty.p1).deadline).toEqual(pacedDeadline(lastState(empty.h, empty.p1), 'TURN', empty.h.now, TIMERS.turnMs, ['p2']));
   });
 
   it('Janela de reação: 8 s; passa; o ataque se resolve e o próximo turno começa com 30 s; não conta estouro', async () => {
     const { h, p1, p2 } = await armed(setup({ p1: { attack: [9] } }));
     await act(h, p1, 'atk', { type: 'DECLARE_ATTACK' });
     expect(phaseOf(h)).toMatchObject({ kind: 'REACTION', trigger: 'ATTACK' });
-    expect(lastState(h, p2).deadline).toEqual({ kind: 'REACTION', at: h.now + TIMERS.reactionMs, players: ['p2'] });
+    expect(lastState(h, p2).deadline).toEqual(pacedDeadline(lastState(h, p2), 'REACTION', h.now, TIMERS.reactionMs, ['p2']));
     const rec = h.core.record!;
-    h.advance(TIMERS.reactionMs + TIMERS.graceMs);
+    h.advance(paced(lastState(h, p2)) + TIMERS.reactionMs + TIMERS.graceMs);
     expect(phaseOf(h)).toEqual({ kind: 'ATTACK_MAIN', player: 'p2' });
     expect(rec.game!.state.players[1]!.hp).toBeLessThan(100);
     expect(rec.game!.strikes).toEqual({ p1: 0, p2: 0 });
     expect(rec.game!.steps.at(-1)).toEqual({ player: 'system', action: { type: 'TIMEOUT' } });
-    expect(lastState(h, p1).deadline).toEqual({ kind: 'TURN', at: h.now + TIMERS.turnMs, players: ['p2'] });
+    expect(lastState(h, p1).deadline).toEqual(pacedDeadline(lastState(h, p1), 'TURN', h.now, TIMERS.turnMs, ['p2']));
   });
 });
 
@@ -258,7 +269,8 @@ describe('turno pausa na janela do oponente (§6.2)', () => {
     for (const sock of [p1, p2]) {
       const st = lastState(h, sock);
       expect(st.pausedTurnMs).toBe(20_000);
-      expect(st.deadline).toEqual({ kind: 'REACTION', at: h.now + 8_000 + MOMENT, players: ['p2'], runsFrom: h.now + MOMENT });
+      // E o ritmo da janela que p1 vê abrir para p2 (2026-12-14).
+      expect(st.deadline).toEqual({ kind: 'REACTION', at: h.now + 8_000 + MOMENT + paced(st), players: ['p2'], runsFrom: h.now + MOMENT + paced(st) });
     }
     h.advance(3_000); // o piso de 2 s já passou: o PASS vale na hora
     await act(h, p2, 'p', { type: 'PASS' });
@@ -314,7 +326,7 @@ describe('turno pausa na janela do oponente (§6.2)', () => {
     const rec = h.core.record!;
     expect(phaseOf(h)).toMatchObject({ kind: 'REACTION', responder: 'p1', trigger: 'REFLECT_PLAYED' });
     // A cena do Reflect entra como folga de cena (sub-projeto 6 §9).
-    expect(lastState(h, p1).deadline!.at).toBe(h.now + TIMERS.reactionMs + SCENE_MS.ReflectPlayed!);
+    expect(lastState(h, p1).deadline!.at).toBe(h.now + TIMERS.reactionMs + SCENE_MS.ReflectPlayed! + paced(lastState(h, p1)));
     // O ataque encerra o turno: não há tempo de turno para guardar.
     expect(rec.game!.pausedTurnMs).toBeNull();
     h.advance(TIMERS.reactionMinMs);
@@ -323,9 +335,9 @@ describe('turno pausa na janela do oponente (§6.2)', () => {
     // O ataque refletido (`ReflectTriggered`) também tem cena: o turno começa cheio, mais a folga dela.
     expect(lastState(h, p2).deadline).toEqual({
       kind: 'TURN',
-      at: h.now + 30_000 + SCENE_MS.ReflectTriggered!,
+      at: h.now + 30_000 + SCENE_MS.ReflectTriggered! + paced(lastState(h, p2)),
       players: ['p2'],
-      runsFrom: h.now + SCENE_MS.ReflectTriggered!,
+      runsFrom: h.now + SCENE_MS.ReflectTriggered! + paced(lastState(h, p2)),
     });
   });
 
@@ -703,10 +715,11 @@ describe('a janela da Ressurreição (ponto 16)', () => {
     const rec = h.core.record!;
     expect(phaseOf(h)).toEqual({ kind: 'RESURRECTION', player: 'p2', next: 'p1' });
     for (const sock of [p1, p2]) {
-      expect(lastState(h, sock).deadline).toEqual({ kind: 'RESURRECTION', at: h.now + TIMERS.resurrectionMs, players: ['p2'] });
+      const st = lastState(h, sock);
+      expect(st.deadline).toEqual(pacedDeadline(st, 'RESURRECTION', h.now, TIMERS.resurrectionMs, ['p2']));
     }
     const epoch = rec.epoch;
-    h.advance(TIMERS.resurrectionMs + TIMERS.graceMs);
+    h.advance(paced(lastState(h, p1)) + TIMERS.resurrectionMs + TIMERS.graceMs);
     expect(phaseOf(h)).toEqual({ kind: 'RESURRECTION', player: 'p1', next: null });
     expect(rec.epoch).toBe(epoch + 1);
     expect(lastState(h, p1).deadline).toEqual({ kind: 'RESURRECTION', at: h.now + TIMERS.resurrectionMs, players: ['p1'] });
@@ -729,7 +742,7 @@ describe('a janela da Ressurreição (ponto 16)', () => {
     await act(h, p1, 'r2', { type: 'RESURRECT', cardId: graveyard()[0]!.id, row: 'ATK' });
     expect(phaseOf(h)).toEqual({ kind: 'ORDER_CHOICE', player: 'p2' });
     const st = lastState(h, p1);
-    expect(st.deadline!.at - st.serverNow).toBe(TIMERS.orderMs + SCENE_MS.Resurrected!);
+    expect(st.deadline!.at - st.serverNow).toBe(TIMERS.orderMs + SCENE_MS.Resurrected! + paced(st));
   });
 });
 
@@ -754,8 +767,9 @@ describe('folga de cena (sub-projeto 6 §9)', () => {
     h.advance(TIMERS.reactionMinMs);
     await act(h, p2, 'p', { type: 'PASS' });
     expect(phaseOf(h)).toEqual({ kind: 'ATTACK_MAIN', player: 'p2' });
-    // O golpe também tira as cartas gastas da fileira: a saída ao cemitério (2026-12-11) soma a sua folga à da cena.
-    const allowance = attack + ROW_EXIT_MS;
+    // O golpe também tira as cartas gastas da fileira: a saída ao cemitério (2026-12-11) soma a sua folga à da cena; e o ritmo do turno que
+    // começa (2026-12-14). O golpe absorvido pela cena não tem ritmo.
+    const allowance = attack + ROW_EXIT_MS + PACE_MS.TurnStarted!;
     for (const sock of [p1, p2]) {
       const st = lastState(h, sock);
       expect(st.deadline!.at - st.serverNow).toBe(TIMERS.turnMs + allowance);
@@ -806,15 +820,15 @@ describe('folga de cena (sub-projeto 6 §9)', () => {
     expect(rec.game!.phaseDeadlineAt).toBe(before + 2 * MOMENT);
   });
 
-  it('passo sem cena não ganha folga', async () => {
+  it('passo sem cena só ganha o ritmo de leitura (2026-12-14)', async () => {
     const { h, p1, p2 } = await armed(setup({ p1: { attack: [5] } }));
     await act(h, p1, 'atk', { type: 'DECLARE_ATTACK' });
     h.advance(TIMERS.reactionMinMs);
     await act(h, p2, 'p', { type: 'PASS' });
     const st = lastState(h, p2);
-    expect(st.deadline).toEqual({ kind: 'TURN', at: st.serverNow + TIMERS.turnMs, players: ['p2'] });
-    expect(st.deadline).not.toHaveProperty('runsFrom');
-    expect(h.core.record!.game!.clockRunsFrom ?? null).toBeNull();
+    expect(paced(st)).toBeGreaterThan(0);
+    expect(st.deadline).toEqual(pacedDeadline(st, 'TURN', st.serverNow, TIMERS.turnMs, ['p2']));
+    expect(h.core.record!.game!.clockRunsFrom).toBe(st.serverNow + paced(st));
   });
 });
 
@@ -847,7 +861,7 @@ describe('schedulePhase e stateFor direto', () => {
     // Com `TurnStarted` entre os eventos o turno é novo, mesmo havendo tempo guardado.
     rec.game!.pausedTurnMs = 7_000;
     schedulePhase(rec, { key: 'outra', phase: { kind: 'EQUIP' }, deadlineAt: null }, [{ type: 'TurnStarted', player: 'p1' }], h.now + 2_000);
-    expect(rec.game!.phaseDeadlineAt).toBe(h.now + 2_000 + TIMERS.turnMs);
+    expect(rec.game!.phaseDeadlineAt).toBe(h.now + 2_000 + TIMERS.turnMs + PACE_MS.TurnStarted!);
     expect(rec.game!.pausedTurnMs).toBeNull();
   });
 

@@ -59,7 +59,9 @@ export async function expectNoHorizontalScroll(page: Page): Promise<void> {
 /** O axe sobre a tela aberta: nenhuma violação `serious` ou `critical` (spec §7), com todas as regras ligadas. */
 export async function axe(page: Page): Promise<void> {
   // As batidas (opacidade, movimento) mudam o contraste que o axe calcula: ele olha a tela parada. Uma animação infinita (um
-  // spinner de amanhã) nunca para: só as que têm fim contam.
+  // spinner de amanhã) nunca para: só as que têm fim contam. Antes, a mesa sem batida: com o ritmo de leitura (2026-12-14) a virada da
+  // rodada passa dos 5 s, e o que se espera é o estado, nunca o tempo (fora da mesa não há palco, e nada espera).
+  await expect(page.locator('[data-palco][data-ocupado]')).toHaveCount(0);
   await page.waitForFunction(
     () => document.getAnimations().every((animation) => animation.effect?.getComputedTiming().iterations === Infinity),
     undefined,

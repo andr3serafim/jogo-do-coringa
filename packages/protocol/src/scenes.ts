@@ -187,10 +187,89 @@ function ownEquipsMs(events: readonly GameEvent[], viewer: PlayerId | null): num
 }
 
 /**
+ * O ritmo de leitura (spec `2026-12-14-ritmo-de-leitura-design.md`; o primeiro jogador novo desistiu porque "tudo acontecia muito rápido"): o
+ * que acontece na fronteira dos turnos (as faixas de vez e rodada, a escolha da ordem, a janela de reação do oponente, o golpe, a Guarda e
+ * as Q que quebram, a revelação do Equipar, o turno sem ataque, o cemitério que vira monte, a decisão da iniciativa) toca com um tempo
+ * próprio, fora do teto de decisão da web, e dá folga ao relógio, para o bot do treino e o prazo do servidor esperarem. O nome é "ritmo",
+ * e não "leitura": a web já chama de leitura o tempo em que a faixa fica no ar (`bannerReadMs`).
+ */
+export const PACE_MS: Readonly<Partial<Record<GameEvent['type'], number>>> = {
+  RoundStarted: 900,
+  TurnStarted: 900,
+  OrderChosen: 1_100,
+  ReactionWindowOpened: 900,
+  AttackDeclared: 500,
+  DamageDealt: 1_100,
+  GuardBroken: 700,
+  DefenseBuffsBroken: 700,
+  RowCardKept: 900,
+  InitiativeDecided: 1_200,
+};
+
+/** A faixa da decisão da iniciativa (autor, 2026-10-31); desde 2026-12-14 com folga, como o resto do ritmo. */
+export const INITIATIVE_BANNER_MS = 1_200;
+/** A revelação do Equipar do oponente: a primeira numérica voa nisto, e cada uma a mais parte `REVEAL_STAGGER_MS` depois. */
+export const REVEAL_FLIGHT_MS = 740;
+export const REVEAL_STAGGER_MS = 70;
+/** Os versos do cemitério que voam ao monte quando ele acaba. */
+export const RESHUFFLE_MS = 1_400;
+/** Teto do ritmo de um passo: acima dele, as batidas de ritmo encolhem na proporção (para não ficar entediante). */
+export const PACE_CAP_MS = 6_000;
+
+/** O ritmo de um evento para quem vê do lado `viewer` (sem o teto). */
+function eventPaceMs(event: GameEvent, viewer: PlayerId, absorbed: ReadonlySet<PlayerId>): number {
+  switch (event.type) {
+    case 'CardsPlaced':
+      // A revelação: só a do outro lado voa; o seu rascunho já está na mesa.
+      return event.player !== viewer && event.placements.length > 0 ? REVEAL_FLIGHT_MS + REVEAL_STAGGER_MS * (event.placements.length - 1) : 0;
+    case 'ReactionWindowOpened':
+      return event.responder !== viewer ? PACE_MS.ReactionWindowOpened! : 0;
+    case 'RowCardKept':
+      // No motor, `player` é o dono da carta que fica; quem encerrou a vez sem atacar é o outro.
+      return event.reason === 'NO_ATTACK' && event.player === viewer ? PACE_MS.RowCardKept! : 0;
+    case 'DamageDealt':
+      // O golpe do Ataque Absoluto acontece dentro da cena dele, que já dá o tempo.
+      return absorbed.has(event.attacker) ? 0 : PACE_MS.DamageDealt!;
+    case 'DeckReshuffled':
+      return RESHUFFLE_MS;
+    default:
+      return PACE_MS[event.type] ?? 0;
+  }
+}
+
+function sidePaceMs(events: readonly GameEvent[], viewer: PlayerId): number[] {
+  const absorbed = new Set<PlayerId>();
+  const raw = events.map((event) => {
+    if (event.type === 'AbsoluteAttack') absorbed.add(event.player);
+    return eventPaceMs(event, viewer, absorbed);
+  });
+  const total = raw.reduce((sum, ms) => sum + ms, 0);
+  return total > PACE_CAP_MS ? raw.map((ms) => Math.floor((ms * PACE_CAP_MS) / total)) : raw;
+}
+
+const sum = (list: readonly number[]): number => list.reduce((total, ms) => total + ms, 0);
+
+/**
+ * O ritmo de cada evento do passo (0 para quem não tem), já encolhido para caber em `PACE_CAP_MS`. Com `viewer` `null` (o servidor), o do
+ * lado que mais espera entre os dois assentos, nunca a soma: a revelação traz o `CardsPlaced` dos dois, e cada cliente toca só o do outro.
+ */
+export function paceBeatsMs(events: readonly GameEvent[], viewer: PlayerId | null): number[] {
+  if (viewer !== null) return sidePaceMs(events, viewer);
+  const p1 = sidePaceMs(events, 'p1');
+  const p2 = sidePaceMs(events, 'p2');
+  return sum(p2) > sum(p1) ? p2 : p1;
+}
+
+/** A soma do ritmo de um passo (`paceBeatsMs`). */
+export function paceMs(events: readonly GameEvent[], viewer: PlayerId | null): number {
+  return sum(paceBeatsMs(events, viewer));
+}
+
+/**
  * A folga de um passo: as cenas, os momentos que quem vê do lado `viewer` assiste, o seu Roubo S+, o voo das suas especiais, as curas e as
- * saídas de fileira, até o teto.
+ * saídas de fileira, até o teto; e, fora dele, o ritmo de leitura, que tem o teto dele (`PACE_CAP_MS`).
  */
 export function stepAllowanceMs(events: readonly GameEvent[], viewer: PlayerId | null, before = 0): number {
   const moments = momentsMs(events, viewer, before).ms + ownSuperStealsMs(events, viewer) + ownEquipsMs(events, viewer);
-  return Math.min(sceneAllowanceCapMs(events), sceneAllowanceMs(events) + moments + healsMs(events) + rowExitsMs(events));
+  return Math.min(sceneAllowanceCapMs(events), sceneAllowanceMs(events) + moments + healsMs(events) + rowExitsMs(events)) + paceMs(events, viewer);
 }

@@ -2,7 +2,7 @@
 // cenas, e o atraso das transições de layout. Puro: sem React nem DOM. Quem desenha é a interface (`ui/anim`).
 import { defenseHealOf, quadValues, type DevastationState, type GameEvent, type NumCard, type PlayerId, type PlayerView, type RowName } from '@coringa/engine';
 import { cardText, eventText, type Names } from '@coringa/sim/text';
-import { finalBlowTitle, healCaption, initiativeRibbon, SCENE_TITLE, type Ribbon } from './copy.ts';
+import { finalBlowTitle, healCaption, initiativeRibbon, RESHUFFLE_REASON, SCENE_TITLE, type Ribbon } from './copy.ts';
 import { impactForce, type ImpactForce } from './impact.ts';
 import { TABLE_MOTION, touchMs } from './table-motion.ts';
 import { RIBBON_SCENES, type Beat } from './timeline.ts';
@@ -366,6 +366,12 @@ export function bannerText(event: GameEvent, names: Names): string | null {
       return event.responder === names.me ? 'Você pode reagir' : `${names.of(event.responder)} pode reagir`;
     case 'DeckReshuffled':
       return 'O cemitério virou o monte';
+    // O turno do oponente que acabou sem ataque: a carta da frente da sua Defesa fica (o `player` é o dono dela, `actions/main.ts`).
+    case 'RowCardKept': {
+      if (event.reason !== 'NO_ATTACK' || event.player !== names.me) return null;
+      const other = event.player === 'p1' ? 'p2' : 'p1';
+      return `${names.of(other)} encerrou a vez sem atacar`;
+    }
     // O Roubo S+: a mesma frase do histórico (spec 2026-12-03-roubo-s-mais §7.2).
     case 'BuffStolen':
       return eventText(event, names);
@@ -419,6 +425,7 @@ export function bannerText(event: GameEvent, names: Names): string | null {
  */
 export function bannerRibbon(event: GameEvent, names: Names): Ribbon | null {
   if (event.type === 'InitiativeDecided') return initiativeRibbon(event, names);
+  if (event.type === 'DeckReshuffled') return { title: bannerText(event, names)!, reason: RESHUFFLE_REASON };
   const title = bannerText(event, names);
   return title === null ? null : { title, reason: null };
 }
@@ -431,7 +438,7 @@ export const ribbonText = (ribbon: Ribbon): string => (ribbon.reason === null ? 
  * na fita (`RIBBON_SCENES`); o `DeckReshuffled` é `move` com faixa.
  */
 function hasBanner(beat: Beat): boolean {
-  return beat.kind === 'banner' || beat.teach || beat.moment?.own === true || beat.event.type === 'DeckReshuffled' || (beat.scene !== null && RIBBON_SCENES.has(beat.scene));
+  return beat.kind === 'banner' || beat.teach || beat.ribbon === true || beat.moment?.own === true || beat.event.type === 'DeckReshuffled' || (beat.scene !== null && RIBBON_SCENES.has(beat.scene));
 }
 
 /**

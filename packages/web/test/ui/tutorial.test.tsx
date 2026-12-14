@@ -106,8 +106,9 @@ async function equipByUi(user: User) {
  */
 async function toOrder({ advance, user }: Pick<ReturnType<typeof fakeClock>, 'advance' | 'user'>) {
   await equipByUi(user);
-  advance(2_000);
-  advance(2_000);
+  // Até as batidas acabarem (com o ritmo de leitura de 2026-12-14, ~5,2 s): o clique que termina uma batida é engolido pelo palco. Em passos
+  // curtos, porque cada `advance` é um `act` só, e a corrente (o Bot pensa, o `state` chega, as batidas tocam) precisa de vários.
+  for (let t = 0; t < 6_000; t += 250) advance(250);
   expect(screen.getByRole('region', { name: 'Escolha da ordem' })).toBeInTheDocument();
 }
 
@@ -265,7 +266,8 @@ describe('/tutorial: o painel da dica', () => {
     const clock = await openTutorial();
     await clock.user.click(hint().getByRole('button', { name: 'Entendi' }));
     await equipByUi(clock.user);
-    clock.advance(2_000);
+    // A escolha da ordem chega depois da revelação do Equipar do Bot e das faixas (o ritmo de leitura, 2026-12-14).
+    clock.advance(3_500);
     expect(screen.queryByRole('region', { name: 'Equipar' })).not.toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Escolha da ordem' })).toBeInTheDocument();
     // A compra reduzida não tem dica própria (quem a diz é a do Equipar): a da ordem é a seguinte.
@@ -444,7 +446,7 @@ describe('/tutorial: o painel da dica', () => {
   it('um clique em "Entendi" no meio das batidas é só dele: a dica some e as batidas seguem', async () => {
     const clock = await openTutorial();
     await equipByUi(clock.user);
-    clock.advance(2_000);
+    clock.advance(3_500);
     // O 2º Equipar, vazio, sai sozinho (`toOrder`): a escolha da ordem chegou, com a cena do começo da rodada ainda em curso.
     expect(hint().getByText(ORDER_HINT)).toBeInTheDocument();
     const stage = document.querySelector('[data-palco]')!;

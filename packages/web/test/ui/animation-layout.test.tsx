@@ -8,7 +8,10 @@ import { screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LAYOUT_SPRING } from '../../src/ui/anim/motion.ts';
 import { TABLE_MOTION } from '../../src/model/table-motion.ts';
-import { advance, busy, cleanup, emit, mount, MINE, TURN, stage } from './anim-harness.tsx';
+import { advance, BANNER, busy, cleanup, emit, mount, MINE, TURN, TURN_MS, stage } from './anim-harness.tsx';
+
+/** A espera, em segundos, de quem começa `ms` depois da faixa da vez (no ritmo de leitura, 2026-12-14). */
+const afterTurn = (ms: number) => String((TURN_MS + ms) / 1000);
 import type { ViewSpec } from '../fixtures.ts';
 
 const probe = vi.hoisted(() => ({ mounts: new Map<string, number>() }));
@@ -105,11 +108,11 @@ describe('transição atrasada até a batida que moveu a carta (spec §4.1)', ()
     const m = mount(BEFORE, { training: 'medio' });
     expect(delayOf(m.container, 'a1')).toBe('0');
     emit(m, STOLEN, [TURN, STEAL]);
-    expect(delayOf(m.container, 'a1')).toBe('0.49');
+    expect(delayOf(m.container, 'a1')).toBe(afterTurn(90));
     // A vizinha da mão espera a batida da carta que sai, para não deslizar antes dela (fatia 5); as de outro lugar não esperam.
-    expect(delayOf(m.container, 'k1')).toBe('0.4');
+    expect(delayOf(m.container, 'k1')).toBe(afterTurn(0));
     expect(delayOf(m.container, 'x-p1-ATK-0')).toBe('0');
-    advance(800);
+    advance(TURN_MS + 400);
     expect(delayOf(m.container, 'a1')).toBe('0');
   });
 
@@ -118,12 +121,13 @@ describe('transição atrasada até a batida que moveu a carta (spec §4.1)', ()
     emit(m, AFTER, [TURN, BUFF]);
     expect(durationOf(m.container, 'j1')).toBe('0');
     // A vizinha da mão espera a carta descolar (o voo em curva), como na saída da fileira.
-    expect(Number(delayOf(m.container, 'k1'))).toBeGreaterThan(0.4);
+    expect(Number(delayOf(m.container, 'k1'))).toBeGreaterThan(TURN_MS / 1000);
   });
 
   it('a espera encolhe junto com a linha do tempo quando uma decisão minha espera (teto de 1 s)', () => {
     const m = mount(BEFORE, { training: 'medio' });
-    emit(m, STOLEN, [TURN, TURN, TURN, TURN, STEAL]); // 5 × 400 = 2000 ms, escalados para 1000
+    // Faixas sem ritmo de leitura (o ritmo fica fora do teto): 5 × 400 = 2000 ms, escalados para 1000.
+    emit(m, STOLEN, [BANNER, BANNER, BANNER, BANNER, STEAL]);
     const delay = Number(delayOf(m.container, 'a1'));
     expect(delay).toBeGreaterThan(0.5);
     // O recuo (fatia 5) não encolhe: ele é da carta, não da linha do tempo.
@@ -144,7 +148,7 @@ describe('transição atrasada até a batida que moveu a carta (spec §4.1)', ()
     const during = dep();
     expect(during).not.toBe(first);
     // Nada muda por causa da batida seguinte: a medida não repete a cada desenho.
-    advance(400);
+    advance(TURN_MS);
     expect(dep()).toBe(during);
     advance(400);
     expect(dep()).not.toBe(during);
@@ -191,7 +195,7 @@ describe('encerrar na hora as transições que ficaram no ar', () => {
     emit(m, STOLEN, [TURN, TURN, STEAL]);
     expect(durationOf(m.container, 'a1')).toBe(String(LAYOUT_SPRING.visualDuration));
     // Mais batidas antes (e o teto de 1 s, com uma decisão minha esperando): espera mais que na linha velha.
-    expect(Number(delayOf(m.container, 'a1'))).toBeGreaterThan(0.4);
+    expect(Number(delayOf(m.container, 'a1'))).toBeGreaterThan(TURN_MS / 1000);
   });
 
   it('depois do pulo, o `state` seguinte volta a animar normalmente', async () => {
@@ -239,8 +243,8 @@ describe('o salto (resync) troca a mesa sem deslizar', () => {
 
     emit(m, BEFORE, [TURN, STEAL]);
     expect(durationOf(m.container, 'a1')).toBe(String(LAYOUT_SPRING.visualDuration));
-    expect(delayOf(m.container, 'a1')).toBe('0.49');
-    advance(1_000);
+    expect(delayOf(m.container, 'a1')).toBe(afterTurn(90));
+    advance(TURN_MS + 600);
 
     emit(m, STOLEN, [], { resync: true });
     expect(durationOf(m.container, 'a1')).toBe('0');

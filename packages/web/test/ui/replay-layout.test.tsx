@@ -80,6 +80,15 @@ const control = (name: string) => screen.getByRole('button', { name });
 /** As durações de layout das cartas da mesa (e da marca da iniciativa) agora. */
 const durations = (container: HTMLElement): Set<string | null> =>
   new Set([...container.querySelectorAll('[data-layout-id]')].map((el) => el.getAttribute('data-layout-duration')));
+/**
+ * A numérica revelada do oponente (2026-12-14) voa pela cópia (`data-revelando`, um clone da carta): a de verdade chega sem mola, escondida
+ * até o fim do voo.
+ */
+const revealing = (el: Element): boolean =>
+  el.closest('[data-revelando]') !== null || el.matches('[data-chegando-escondida]') || el.querySelector('[data-chegando-escondida]') !== null;
+/** As durações das cartas que deslizam pela mola, sem as reveladas. */
+const sliding = (container: HTMLElement): Set<string | null> =>
+  new Set([...container.querySelectorAll('[data-layout-id]')].filter((el) => !revealing(el)).map((el) => el.getAttribute('data-layout-duration')));
 
 describe('o replay: o salto troca a mesa sem deslizar', () => {
   it('"Passo anterior", "Início" e a rodada zeram a duração do layout; o passo à frente volta a animar', async () => {
@@ -103,7 +112,11 @@ describe('o replay: o salto troca a mesa sem deslizar', () => {
 
     await user.click(control('Próximo passo'));
     await user.click(control('Próximo passo'));
-    expect(durations(container)).toEqual(new Set([String(LAYOUT_SPRING.visualDuration)]));
+    // O passo 2 é a revelação do Equipar do oponente: as numéricas dele chegam com 0 (quem voa é a cópia); as outras deslizam.
+    expect(sliding(container)).toEqual(new Set([String(LAYOUT_SPRING.visualDuration)]));
+    const revealed = [...container.querySelectorAll('[data-layout-id]')].filter(revealing);
+    expect(revealed.length).toBeGreaterThan(0);
+    expect(new Set(revealed.map((el) => el.getAttribute('data-layout-duration')))).toEqual(new Set(['0']));
     advance(5_000);
 
     await user.selectOptions(screen.getByLabelText('Rodada'), '3');

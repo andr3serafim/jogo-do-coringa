@@ -4,6 +4,7 @@
 // junto. O mesmo vale para o oponente que confirma o Equipar no meio do golpe. Um `state` com batidas, de outra época, o `resync` e o
 // `catchUp` seguem trocando a linha do tempo, como sempre.
 import type { GameEvent, SpecialCard } from '@coringa/engine';
+import { PACE_MS } from '@coringa/protocol';
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SCENE_MOMENTS } from '../../src/model/scene-moments.ts';
@@ -50,7 +51,7 @@ const PLAIN_BLOW: GameEvent[] = [CLOSED, HIT_50, ...ROUND_END];
 const MY_EMPTY_EQUIP: GameEvent[] = [{ type: 'EquipSubmitted', player: 'p1' }];
 
 /** A duração da linha do tempo do golpe, como a mesa a monta: eu tenho o Equipar (vazio) para confirmar, então há decisão esperando. */
-const blowMs = (events: GameEvent[]) => timelineMs(buildTimeline(events, { mode: 'live', reducedMotion: false, decisionPending: true }));
+const blowMs = (events: GameEvent[]) => timelineMs(buildTimeline(events, { mode: 'live', reducedMotion: false, decisionPending: true, viewer: 'p1' }));
 
 describe('o state quieto não corta as batidas em curso (ponto 17, online)', () => {
   it('o Ataque Absoluto que fecha a rodada toca inteiro, com o Equipar vazio colado a ele', () => {
@@ -124,8 +125,8 @@ describe('o state quieto não corta as batidas em curso (ponto 17, online)', () 
     advance(500);
     emit(m, AFTER_BLOW, [{ type: 'TurnStarted', player: 'p2' }]);
     expect(busy(m.container)).toBe(true);
-    // A faixa nova (400 ms) acabou; a linha do golpe ainda teria segundos pela frente.
-    advance(500);
+    // A faixa nova (no ritmo de leitura, 2026-12-14) acabou; a linha do golpe ainda teria segundos pela frente.
+    advance(PACE_MS.TurnStarted! + 100);
     expect(busy(m.container)).toBe(false);
   });
 

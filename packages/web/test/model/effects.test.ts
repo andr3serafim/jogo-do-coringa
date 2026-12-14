@@ -1002,3 +1002,28 @@ describe('bannerText: o Roubo S+ (spec 2026-12-03-roubo-s-mais §7.2)', () => {
     expect(bannerText({ type: 'BuffStolen', player: 'p1', from: 'p2', card: jack, as: 'J', aces }, named)).toBe('Você roubou o J♦ de Bot com o Roubo S+');
   });
 });
+
+describe('as faixas do ritmo de leitura (2026-12-14)', () => {
+  const LIVE_P1 = { mode: 'live', reducedMotion: false, decisionPending: true, viewer: 'p1' } as const;
+  const kept = (player: 'p1' | 'p2', reason: 'NO_ATTACK' | 'EMPTY_DEFENSE'): GameEvent => ({ type: 'RowCardKept', player, row: 'DEF', card: num('d1'), reason });
+
+  it('"encerrou sem atacar" só para quem teve a carta guardada', () => {
+    expect(bannerText(kept('p1', 'NO_ATTACK'), names)).toBe('Duda encerrou a vez sem atacar');
+    expect(bannerText(kept('p2', 'NO_ATTACK'), names)).toBeNull();
+    expect(bannerText(kept('p1', 'EMPTY_DEFENSE'), names)).toBeNull();
+  });
+
+  it('a batida do turno sem ataque do oponente tem faixa ao vivo; o seu, não', () => {
+    const beats = buildTimeline([kept('p1', 'NO_ATTACK')], LIVE_P1);
+    expect(beats[0]!.ribbon).toBe(true);
+    expect(bannerBeatAt(beats, 0, false)).toBe(beats[0]);
+    const mine = buildTimeline([kept('p2', 'NO_ATTACK')], LIVE_P1);
+    expect(bannerBeatAt(mine, 0, false)).toBeNull();
+    // A carta da Defesa que fica (sem ataque nem guardada) segue sem faixa.
+    expect(bannerBeatAt(buildTimeline([kept('p1', 'EMPTY_DEFENSE')], LIVE_P1), 0, false)).toBeNull();
+  });
+
+  it('a fita do reembaralhar diz o motivo', () => {
+    expect(bannerRibbon({ type: 'DeckReshuffled', count: 9 }, names)).toEqual({ title: 'O cemitério virou o monte', reason: 'o monte acabou, e o cemitério foi embaralhado' });
+  });
+});

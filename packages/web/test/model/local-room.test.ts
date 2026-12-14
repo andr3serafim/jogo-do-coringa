@@ -11,7 +11,7 @@ import {
   type PlayerView,
   type Replay,
 } from '@coringa/engine';
-import { MOMENT_TAIL_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS, healsMs, momentsMs, rowExitsMs, sceneAllowanceMs, type ConnectionEvent, type PlayerAction, type ReplayMessage, type RoomMessage, type StateMessage } from '@coringa/protocol';
+import { MOMENT_TAIL_MS, PACE_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS, healsMs, momentsMs, paceMs, rowExitsMs, sceneAllowanceMs, type ConnectionEvent, type PlayerAction, type ReplayMessage, type RoomMessage, type StateMessage } from '@coringa/protocol';
 import { BOTS, runHard } from '@coringa/sim/bots';
 import { createRng } from '@coringa/sim/rng';
 import { describe, expect, it, vi } from 'vitest';
@@ -295,7 +295,9 @@ describe('LocalRoom', () => {
         const last = states(events).at(-1)!.events;
         const moment = momentsMs(last, 'p1').ms;
         // Desde 2026-12-12, também o voo da especial que o jogador acabou de equipar (o K que abriu a janela).
-        expect(timers.delays.at(-1)).toBeLessThanOrEqual(sceneAllowanceMs(last) + healsMs(last) + moment + (moment > 0 ? MOMENT_TAIL_MS : 0) + equipsOf(last));
+        // Desde 2026-12-14, também o ritmo de leitura do passo (a faixa "pode reagir" que o jogador vê antes de o Bot responder).
+        expect(timers.delays.at(-1)).toBeLessThanOrEqual(sceneAllowanceMs(last) + healsMs(last) + moment + (moment > 0 ? MOMENT_TAIL_MS : 0) + equipsOf(last) + paceMs(last, 'p1'));
+        expect(timers.delays.at(-1)).toBeGreaterThanOrEqual(paceMs(last, 'p1'));
       }
       if (myTurn(view)) await room.act(legalActions(view)[0] as PlayerAction);
       else timers.runNext();
@@ -419,7 +421,8 @@ describe('LocalRoom', () => {
       const last = states(events).at(-1)!;
       const mineOpened = last.events.some((event) => event.type === 'GuardPlayed' && event.player === 'p1');
       if (mineOpened && view.phase.kind === 'REACTION' && view.phase.responder === 'p2' && sceneAllowanceMs(last.events) === 0) {
-        expect(timers.delays.at(-1)).toBe(SPECIAL_EQUIP_MS);
+        // O voo do K e, desde 2026-12-14, a faixa "pode reagir" do Bot, que o jogador vê antes de ele responder.
+        expect(timers.delays.at(-1)).toBe(SPECIAL_EQUIP_MS + PACE_MS.ReactionWindowOpened!);
         checked += 1;
       }
       if (myTurn(view)) {

@@ -31,7 +31,7 @@ import { roomNames } from '../../model/history.ts';
 import type { SessionSnapshot } from '../../model/session.ts';
 import type { ImpactForce } from '../../model/impact.ts';
 import { bannerReadMs } from '../../model/reading.ts';
-import { arrivalEndMs } from '../../model/table-motion.ts';
+import { arrivalEndMs, reshuffleReleaseMs, revealEndMs } from '../../model/table-motion.ts';
 import { SCENE_MOMENTS } from '../../model/scene-moments.ts';
 import { cueOf } from '../../model/sound.ts';
 import type { Beat } from '../../model/timeline.ts';
@@ -42,6 +42,7 @@ import { useMomentDrawings, useScenes } from './scenes-loader.ts';
 import { FxLayer } from './FxLayer.tsx';
 import { HealLayer } from './Heal.tsx';
 import { Leaving } from './Leaving.tsx';
+import { ReshuffleLayer } from './Reshuffle.tsx';
 import { MomentLayer } from './Moment.tsx';
 import { MausoleumOrigins, type MausoleumPoses } from './MausoleumOrigins.tsx';
 import { BeatOverlay } from './Scene.tsx';
@@ -303,6 +304,16 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
 
   // O voo do monte é do passo ao vivo: sem ele no `catchUp`, no `resync`, com movimento reduzido e depois do pulo.
   const flies = !reducedMotion && !cut && !run.catchUp && !jump;
+  // O cemitério que vira monte (2026-12-14): a lápide segura o cemitério de antes até o último verso descolar; o pulo a solta na hora.
+  const reshuffle = flies ? run.reshuffle : null;
+  const [graveFreed, setGraveFreed] = useState<typeof run | null>(null);
+  useEffect(() => {
+    if (reshuffle === null) return;
+    const timer = window.setTimeout(() => setGraveFreed(run), reshuffleReleaseMs(reshuffle));
+    return () => window.clearTimeout(timer);
+  }, [run, reshuffle]);
+  const holding = reshuffle !== null && busy && graveFreed !== run;
+  const graveHold = useMemo(() => (holding && reshuffle !== null ? { top: reshuffle.graveTop, count: reshuffle.graveCount } : null), [holding, reshuffle]);
   const anim = useMemo<Anim>(
     () => ({
       busy,
@@ -324,9 +335,14 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
         const landing = cut ? undefined : run.landings.get(id);
         return landing === undefined ? null : { at: landing.atMs / 1000, drop: landing.drop, dust: landing.dust, ...(landing.snap ? { snap: true } : {}) };
       },
+      graveHold,
       arriveAt: (id) => {
-        const startMs = cut ? undefined : run.arrivals.get(id);
-        return startMs === undefined ? null : arrivalEndMs(startMs) / 1000;
+        if (cut) return null;
+        const startMs = run.arrivals.get(id);
+        if (startMs !== undefined) return arrivalEndMs(startMs) / 1000;
+        // A numérica revelada do oponente (2026-12-14) entra na conta quando termina de assentar.
+        const revealMs = run.reveals.get(id);
+        return revealMs === undefined ? null : revealEndMs(revealMs) / 1000;
       },
       enterDelay: (id) => {
         const startMs = busy ? run.deals.cards.get(id) : undefined;
@@ -349,7 +365,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       // O `resync` troca a mesa de uma vez: uma carta que está nos dois quadros (o salto do replay, a volta da reconexão) não desliza.
       // A carta que estoura e segue na mesa (o topo do cemitério) chega lá sem voar: quem estoura é a cópia dela, no lugar antigo (fatia 5).
       // A que sai da fileira em curva (2026-12-11) também: quem faz a curva é a cópia. E a sua especial que vai à mesa em curva (2026-12-12).
-      instant: (id) => jump || fused.has(id) || collected.has(id) || released.instant.has(id) || (busy && (fallen.has(id) || run.leaving.get(id)?.shatter === true || run.leaving.get(id)?.curve !== undefined || run.arrivals.has(id))),
+      instant: (id) => jump || fused.has(id) || collected.has(id) || released.instant.has(id) || (busy && (fallen.has(id) || run.leaving.get(id)?.shatter === true || run.leaving.get(id)?.curve !== undefined || run.arrivals.has(id) || run.reveals.has(id))),
       layoutKey: `${seq}:${busy ? 'tocando' : 'parado'}`,
       fx: state ? effectsOf(beat, state.view, hitLanded, drawnScene) : NO_EFFECTS,
       ribbon,
@@ -393,6 +409,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       collected,
       cut,
       flies,
+      graveHold,
     ],
   );
 
@@ -486,6 +503,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
             <FxLayer reduced={reducedMotion}>
               {children}
               <Leaving run={run} cut={cut} reduced={reducedMotion} />
+              <ReshuffleLayer reshuffle={reshuffle} />
               <MausoleumOrigins run={run} poses={mausoleumPoses} />
               {/* A cura que vira vida (spec 2026-11-23-cura-placas-historico-design.md §4.2): a gota, as faíscas e o carimbo. */}
               <HealLayer beat={beat} fx={anim.fx.heal} cut={cut || jump}reduced={reducedMotion} me={state ? me : null} />
