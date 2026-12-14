@@ -20,6 +20,7 @@ import {
   sceneText,
 } from '../../src/model/effects.ts';
 import { FINAL_BLOW_LOSS_TITLE, SCENE_TITLE, finalBlowTitle, initiativeRibbon } from '../../src/model/copy.ts';
+import { blowOf } from '../../src/model/blow.ts';
 import { DAMAGE_BANDS, impactForce } from '../../src/model/impact.ts';
 import { withinFlashLimit } from '../../src/model/flash.ts';
 import { roomNames } from '../../src/model/history.ts';
@@ -390,6 +391,12 @@ describe('os efeitos do Reflect (sub-projeto 6 §7.5)', () => {
     expect(effectsOf(beat, view, true).impact?.target).toBe('p2');
   });
 
+  it('o golpe da cena não tem momento (impacto no combate §0): a cena segue como hoje, com o tremor forte', () => {
+    const beat = buildTimeline([trigger], options)[0]!;
+    expect(effectsOf(beat, view, true).blow).toBeNull();
+    expect(effectsOf(beat, view, true).impact?.force).toBe('forte');
+  });
+
   it('com a cena desenhada, o número é dela, e o placar não o repete', () => {
     const beat = buildTimeline([trigger], options)[0]!;
     expect(effectsOf(beat, view, true, true).damage).toBeNull();
@@ -411,6 +418,13 @@ describe('os efeitos do Reflect (sub-projeto 6 §7.5)', () => {
 
 describe('effectsOf: o efeito de cada evento (spec §4.2)', () => {
   const fx = (event: GameEvent) => effectsOf(beatsOf(event)[0]!, view);
+
+  it('o golpe comum traz o momento dele para quem olha (impacto no combate §0)', () => {
+    const hit: GameEvent = { type: 'DamageDealt', attacker: 'p2', defender: view.me, attack: 80, defense: 30, damage: 50 };
+    expect(fx(hit).blow).toEqual(blowOf(hit, view.me));
+    expect(fx(hit).blow?.kind).toBe('hurt');
+    expect(NO_EFFECTS.blow).toBeNull();
+  });
 
   it('sem batida, sem efeito', () => {
     expect(effectsOf(null, view)).toBe(NO_EFFECTS);
@@ -955,6 +969,11 @@ describe('os efeitos da batida de cura (spec 2026-11-23-cura-placas-historico-de
       caption: '7♥ × 4',
       origin: { kind: 'graveyard' },
     });
+  });
+
+  it('a cura não é golpe: nenhum momento (impacto no combate §0)', () => {
+    const beats = buildTimeline([{ type: 'Healed', player: 'p1', amount: 10, source: 'DEFENSE', card: seven }], LIVE);
+    expect(effectsOf(beats.find((beat) => beat.event.type === 'Healed')!, withQueens).blow).toBeNull();
   });
 
   it('com a vida cheia, o bruto segue no carimbo e o líquido é 0', () => {

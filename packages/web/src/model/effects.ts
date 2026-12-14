@@ -3,6 +3,7 @@
 import { defenseHealOf, quadValues, type DevastationState, type GameEvent, type NumCard, type PlayerId, type PlayerView, type RowName } from '@coringa/engine';
 import { cardText, eventText, type Names } from '@coringa/sim/text';
 import { finalBlowTitle, healCaption, initiativeRibbon, RESHUFFLE_REASON, SCENE_TITLE, type Ribbon } from './copy.ts';
+import { blowOf, type Blow } from './blow.ts';
 import { impactForce, type ImpactForce } from './impact.ts';
 import { TABLE_MOTION, touchMs } from './table-motion.ts';
 import { RIBBON_SCENES, type Beat } from './timeline.ts';
@@ -33,6 +34,11 @@ export interface BeatEffects {
   impact: { target: PlayerId; force: ImpactForce } | null;
   /** A cura ao vivo (a batida `heal`): o que a camada da cura desenha. `null` fora dela. */
   heal: HealFx | null;
+  /**
+   * O momento do golpe comum para quem olha (impacto no combate §0): dano em você, dano nele, a sua defesa ou o seu ataque defendido.
+   * `null` fora do golpe e nas cenas, que seguem com o cinema delas.
+   */
+  blow: Blow | null;
 }
 
 /**
@@ -49,7 +55,7 @@ export interface HealFx {
   origin: { kind: 'graveyard' } | { kind: 'card'; id: string };
 }
 
-export const NO_EFFECTS: BeatEffects = { cards: new Map(), rows: new Set(), damage: null, shieldBreak: null, initiative: null, impact: null, heal: null };
+export const NO_EFFECTS: BeatEffects = { cards: new Map(), rows: new Set(), damage: null, shieldBreak: null, initiative: null, impact: null, heal: null, blow: null };
 
 /** As cartas da fileira da quadra: as da fileira com o valor dela (a `view` já é a de depois do evento). */
 function quadCards(view: PlayerView, player: PlayerId, row: RowName, value: number): string[] {
@@ -124,7 +130,9 @@ export function effectsOf(beat: Beat | null, view: PlayerView, landed = false, s
     beat.hit?.event !== beat.event ? effectsOfEvent(beat.event, view)
     : beat.scene === 'FINAL_BLOW' && beat.event.type === 'DamageDealt' ? { rows: new Set([rowKey(beat.event.attacker, 'ATK')]) }
     : {};
-  if (beat.hit === null || !landed) return { ...NO_EFFECTS, ...own };
+  // O golpe comum diz o momento dele (impacto no combate §0); a cena com golpe, não.
+  const blow = beat.scene === null ? blowOf(beat.event, view.me) : null;
+  if (beat.hit === null || !landed) return { ...NO_EFFECTS, ...own, blow };
   const hit = effectsOfEvent(beat.hit.event, view);
   const impact = hit.impact ? { target: hit.impact.target, force: 'forte' as const } : null;
   return { ...NO_EFFECTS, ...own, ...hit, impact, damage: sceneNumber ? null : (hit.damage ?? null) };
