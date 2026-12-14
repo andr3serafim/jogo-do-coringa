@@ -116,9 +116,16 @@ só local).
 - **A vinheta.** É uma camada sobre a mesa inteira, abaixo da faixa e das cenas: degradê radial, transparente no centro e vermelho nas bordas (a
   versão "A — vinheta vermelha" do protótipo). A opacidade sobe rápido até o pico e desce até sumir, uma vez só.
 - **O pico vem do peso:** leve 0,45; médio 0,75; forte 1.
-- **Nada treme quando você apanha:** nem os campos, nem o placar. O tremor passa a ser a marca do seu acerto (abaixo).
+- **Quando a vinheta toca, nada treme:** nem os campos, nem o placar. O tremor passa a ser a marca do seu acerto (abaixo).
+- **Quando a vinheta não pode tocar, o seu campo treme no lugar dela** (autor, 2026-12-14):
+  - **por quê:** sem isso, apanhar ficaria mais fraco que hoje, quando a mesa inteira treme;
+  - **quando acontece:**
+    - a trava recusou a vinheta (§7);
+    - a vinheta não cabe na batida (§5): no Roubo, isso acontece sempre;
+  - **como treme:** os mesmos `SHAKE_PX` e `SHAKE_MS` do peso, só no seu campo; o placar e o campo dele ficam parados;
+  - tremor é deslocamento, não luz, e fica fora da trava.
 - **Ficam como hoje:** o número de dano no seu retrato, os respingos de tinta e a vida descendo com o rastro vermelho.
-- **Luz:** a vinheta pede licença à `FlashLock` (§7). Se for recusada, não toca, e o resto do golpe segue.
+- **Luz:** a vinheta pede licença à `FlashLock` (§7). Se for recusada, não toca, o seu campo treme, e o resto do golpe segue.
 
 ### 2. Você causa dano — o corte, o tremor e o rastro
 
@@ -188,8 +195,8 @@ do começo da batida do golpe:
   - Não tocam: a vinheta, o corte, o rasgo, a piscada, o tremor, o rastro, o fantasma, o brilho nem o ricochete.
   - Ficam, como hoje: o número (−N, ou o "0" riscado), a vida descendo e o realce das fileiras.
 - **Replay:** os mesmos efeitos, do ponto de vista da perspectiva escolhida.
-- **`catchUp` e `resync`:** sem as camadas novas (vinheta, corte, rasgo, piscada, fantasma, brilho, ricochete). O tremor, onde houver, já é só
-  do campo do oponente.
+- **`catchUp` e `resync`:** sem as camadas novas (vinheta, corte, rasgo, piscada, fantasma, brilho, ricochete). O tremor, onde houver, é só
+  do campo de quem apanhou: sem vinheta, o dano em você treme o seu campo.
 
 ### 7. Fotossensibilidade
 
@@ -234,6 +241,7 @@ do começo da batida do golpe:
   - a encolha das peças locais numa batida curta, e a luz que não cabe e não toca.
 - **Testes de interface:**
   - cada momento põe as suas marcas e nenhuma das outras;
+  - o dano em você com a vinheta recusada, ou no Roubo: o seu campo treme, e só ele;
   - movimento reduzido: só número, vida e realce;
   - o pulo tira tudo;
   - a luz recusada pela trava não toca, e o resto toca;
@@ -246,9 +254,10 @@ do começo da batida do golpe:
 
 ## Decisões minhas, para o autor conferir
 
-1. **Nada treme quando você apanha.** O tremor passa a ser só do campo do oponente, no seu acerto. As cenas seguem tremendo a mesa inteira.
+1. **A mesa inteira deixa de tremer nos golpes comuns.** No seu acerto treme o campo dele; quando você apanha, treme o seu campo só se a
+   vinheta não tocar (autor). As cenas seguem tremendo a mesa inteira.
 2. **O corte de espada vale só no ataque das fileiras.** No Roubo com dano nele ficam o tremor e o rastro, sem o corte.
-3. **A vinheta vale para todo dano em você,** inclusive o do Roubo.
+3. **A vinheta vale para todo dano em você.** No Roubo, a batida é curta demais para ela, e quem marca o golpe é o tremor do seu campo.
 4. **O Reflect fica de fora:** o gatilho dele é sempre cena e segue como hoje.
 5. **O rastro claro fica só na barra do oponente.** A sua barra mantém o rastro vermelho de hoje.
 6. **Quando uma luz nova e uma faixa disputam a trava, ganha a faixa.** A luz não toca.
