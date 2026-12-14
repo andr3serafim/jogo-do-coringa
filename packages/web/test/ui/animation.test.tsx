@@ -4,7 +4,7 @@
 // agendadas, inversão ligada e desligada no tempo certo, busy, pulo, movimento reduzido, catchUp, resync, trava) e os
 // efeitos pelos atributos que a mesa deixa no DOM, não os pixels. O harness está em `anim-harness.tsx`.
 import type { GameEvent } from '@coringa/engine';
-import { PACE_MS } from '@coringa/protocol';
+import { PACE_MS, RESHUFFLE_MS } from '@coringa/protocol';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,7 +15,7 @@ import { DEFAULT_PREFS } from '../../src/model/storage.ts';
 import { BEAT_MS, INVERT_COOLDOWN_MS, INVERT_MIN_HOLD_MS, NO_INVERT, RARE_SCENE_MS, type SceneKind } from '../../src/model/timeline.ts';
 import { AURA_BOIL_MS } from '../../src/ui/anim/aura.ts';
 import { HEAL_MOTION } from '../../src/model/heal-motion.ts';
-import { REVEAL, revealEndMs, ROW_EXIT } from '../../src/model/table-motion.ts';
+import { RESHUFFLE, reshuffleReleaseMs, REVEAL, revealEndMs, ROW_EXIT } from '../../src/model/table-motion.ts';
 import { SCENE_MOMENTS } from '../../src/model/scene-moments.ts';
 import { SCENES } from '../../src/ui/scenes/index.ts';
 import { useAnim, useBoardBusy } from '../../src/ui/anim/context.ts';
@@ -2615,5 +2615,52 @@ describe('a revelação do Equipar do oponente voa (o ritmo de leitura, 2026-12-
     emit(m, after, [REVEALED]);
     expect(copies(m)).toHaveLength(0);
     expect(real(m, 'x-p2-ATK-4').style.visibility).toBe('');
+  });
+});
+
+describe('o cemitério vira monte à vista (o ritmo de leitura, 2026-12-14)', () => {
+  // O monte acabou: as 3 cartas do cemitério (3, 5 e 8) viraram o monte novo.
+  const after: ViewSpec = { ...THEIRS, graveyard: [] };
+  const RESHUFFLED: GameEvent = { type: 'DeckReshuffled', count: 3 };
+  const backs = (m: ReturnType<typeof mount>) => m.container.querySelectorAll('[data-reembaralhando]');
+  const graveCount = (m: ReturnType<typeof mount>) => m.container.querySelector('[data-cemiterio] [data-numero]')?.textContent ?? null;
+  const release = reshuffleReleaseMs({ startMs: 0, backs: 3, graveTop: null, graveCount: 3 });
+
+  it('o cemitério segue cheio até os versos saírem, e os versos voam ao monte', () => {
+    const m = mount(THEIRS);
+    emit(m, after, [RESHUFFLED]);
+    // A lápide segura o cemitério de antes (o topo e a conta) até o último verso descolar.
+    expect(graveCount(m)).toBe('3');
+    expect(m.container.querySelector('[data-cemiterio] [data-card-id="x-grave-2"]')).not.toBeNull();
+    advance(1);
+    // Um verso depois do outro; só desenho: sem carta nem leitor de tela.
+    expect(backs(m)).toHaveLength(1);
+    expect(backs(m)[0]).toHaveAttribute('aria-hidden', 'true');
+    expect(m.container.querySelector('[data-reembaralhando][data-card-id]')).toBeNull();
+    advance(2 * RESHUFFLE.staggerMs);
+    expect(backs(m)).toHaveLength(3);
+    advance(release - 2 - 2 * RESHUFFLE.staggerMs);
+    expect(graveCount(m)).toBe('3');
+    advance(1);
+    expect(graveCount(m)).toBeNull();
+    advance(RESHUFFLE_MS);
+    expect(backs(m)).toHaveLength(0);
+  });
+
+  it('o pulo mostra o estado novo na hora', async () => {
+    const m = mount(THEIRS);
+    emit(m, after, [RESHUFFLED]);
+    advance(RESHUFFLE.staggerMs);
+    await m.user.click(stage(m.container));
+    expect(backs(m)).toHaveLength(0);
+    expect(graveCount(m)).toBeNull();
+  });
+
+  it('com movimento reduzido, nada voa e a lápide já mostra o cemitério novo', () => {
+    const m = mount(THEIRS, { prefs: { reduceMotion: true } });
+    emit(m, after, [RESHUFFLED]);
+    advance(1);
+    expect(backs(m)).toHaveLength(0);
+    expect(graveCount(m)).toBeNull();
   });
 });

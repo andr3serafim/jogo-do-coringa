@@ -1,7 +1,7 @@
 // O que o palco (`Stage`) diz ao resto da mesa enquanto toca as batidas (spec §4): se há batida em curso, quando cada
 // carta começa a se mexer, os efeitos da batida de agora e a fase da contagem dos números. Fora de um `Stage` (os
 // testes de vista, a carta solta) vale o `IDLE_ANIM`: sem batida, sem atraso, sem efeito.
-import type { PlayerId, PlayerView } from '@coringa/engine';
+import type { Card, PlayerId, PlayerView } from '@coringa/engine';
 import { createContext, useContext } from 'react';
 import type { Ribbon } from '../../model/copy.ts';
 import { NO_EFFECTS, type BeatEffects } from '../../model/effects.ts';
@@ -66,6 +66,11 @@ export interface Anim {
    * assenta é a cópia do `Leaving`), mas o total e o nível das zonas só a contam daí (`useLandingHold`). O pulo o apaga.
    */
   arriveAt(id: string): number | null;
+  /**
+   * O cemitério que vira monte (2026-12-14): enquanto os versos não descolaram da lápide, ela mostra o cemitério como estava no instante do
+   * reembaralhar (o topo e a conta), e não o da `view` (já vazio). `null` fora disso; o pulo o apaga.
+   */
+  graveHold: { top: Card | null; count: number } | null;
   /** Quantas cartas de verso (a mão do oponente) entram na batida, depois de quantos segundos e o intervalo do leque; `null` sem batida. */
   backs(player: PlayerId): { count: number; delay: number; stagger: number } | null;
   /**
@@ -139,6 +144,7 @@ export const IDLE_ANIM: Anim = {
   recoilAt: () => null,
   landAt: () => null,
   arriveAt: () => null,
+  graveHold: null,
   backs: () => null,
   dealAt: () => null,
   backsAt: () => null,

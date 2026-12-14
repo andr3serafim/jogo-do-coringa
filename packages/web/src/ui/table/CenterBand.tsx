@@ -126,7 +126,7 @@ function Cracks() {
 
 function Graveyard({ view, onOpen }: { view: PlayerView; onOpen: (() => void) | undefined }) {
   const { marked, onSeen } = useTableUi();
-  const { mausoleum: scenePose, mausoleumBefore, mausoleumPile } = useAnim();
+  const { mausoleum: scenePose, mausoleumBefore, mausoleumPile, graveHold } = useAnim();
   // A cena só mexe na pilha de quem ganha (a evolução) ou perde o Mausoléu (a fachada esmaece); para os outros, ela chega ao campo do dono.
   const pose = mausoleumPile === 'gain' ? scenePose : null;
   const leaving = mausoleumPile === 'lose' && (scenePose === 'emerging' || scenePose === 'revealing');
@@ -136,8 +136,9 @@ function Graveyard({ view, onOpen }: { view: PlayerView; onOpen: (() => void) | 
   const { blockedThrough } = pileFor(view);
   const blocked = blockedThrough !== undefined;
   const reason = blocked ? `A coleta está bloqueada até o fim da rodada ${blockedThrough}.` : null;
-  const count = graveyard.length;
-  const top = graveyard.at(-1) ?? null;
+  // O cemitério que vira monte (2026-12-14): até o último verso descolar, a lápide mostra o cemitério de antes (`graveHold`).
+  const count = graveHold?.count ?? graveyard.length;
+  const top = graveHold ? graveHold.top : (graveyard.at(-1) ?? null);
   // A lápide vazia explica a regra no mouse e no foco (spec do ritmo de leitura, 2026-12-14), no mesmo cartão da coleta bloqueada.
   const emptyTip = !blocked && !mausoleum && top === null ? GRAVEYARD_EMPTY_TIP : null;
   const { anchorRef, open, handlers, tip } = useBlockedTip<HTMLButtonElement>(onOpen ? (reason ?? emptyTip) : null);

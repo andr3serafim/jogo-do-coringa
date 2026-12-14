@@ -46,7 +46,7 @@ import { bannerBeatAt, damageBeatIndex, dealsOf, delaysOf, type Deals } from '..
 import { SCENE_MOMENTS } from '../../model/scene-moments.ts';
 import { FIELD_SCENES, RIBBON_SCENES } from '../../model/timeline.ts';
 import { FLASH_WINDOW_MS, FlashLock } from '../../model/flash.ts';
-import { arrivalsOf, flightsOf, landingsOf, leavingOf, recoilsOf, revealsOf, shiftDelaysOf, TABLE_MOTION, type Landing, type Leaving } from '../../model/table-motion.ts';
+import { arrivalsOf, flightsOf, landingsOf, leavingOf, recoilsOf, reshuffleOf, revealsOf, shiftDelaysOf, TABLE_MOTION, type Landing, type Leaving, type Reshuffle } from '../../model/table-motion.ts';
 import { buildTimeline, quietOnly, timelineMs, type Beat, type TimelineOptions } from '../../model/timeline.ts';
 
 /** A cortina fica no ar pelo menos 1 s: a subida e a descida não cabem numa janela de 1 s com a inversão no meio. */
@@ -89,6 +89,8 @@ export interface Run {
    * de `arrivals`, não estão em `landings`: quem voa da área da mão dele e assenta é a cópia do `Leaving`.
    */
   reveals: ReadonlyMap<string, number>;
+  /** O cemitério que vira monte (`reshuffleOf`, 2026-12-14), só ao vivo e com movimento: a batida, os versos e o cemitério de antes. */
+  reshuffle: Reshuffle | null;
   /** As cartas que voam num tempo próprio (ms), no lugar da mola: a roubada do Roubo S+ (`flightsOf`), só ao vivo. */
   flights: ReadonlyMap<string, number>;
 }
@@ -179,6 +181,7 @@ function makeMachine(state: StateMessage | null, options: TimelineOptions | null
     leaving: live ? leavingOf(beats) : NOTHING,
     arrivals,
     reveals,
+    reshuffle: live && !options.reducedMotion ? reshuffleOf(beats, before?.graveyard.at(-1) ?? null) : null,
     flights: live ? flightsOf(beats) : NOTHING,
   };
   return { run, index: beats.findIndex((beat) => beat.durationMs > 0), done: run.totalMs === 0, absorbed: null, moments, ownMoments };

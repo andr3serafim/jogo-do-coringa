@@ -1,7 +1,7 @@
 // O movimento das jogadas comuns (sub-projeto 6 §8, fatia 5): quem recua antes de voar, quando cada carta pousa, quem sai para o cemitério
 // (e se estoura em cacos) e quais vizinhas esperam a batida da saída para deslizar. Puro: sem React nem DOM, como `effects.ts`. Nada daqui
 // muda a linha do tempo: os efeitos correm por cima das batidas, presos ao início de cada uma.
-import type { GameEvent, PlayerId, PlayerView, PublicPlayer, SpecialCard } from '@coringa/engine';
+import type { Card, GameEvent, PlayerId, PlayerView, PublicPlayer, SpecialCard } from '@coringa/engine';
 import { REVEAL_STAGGER_MS, ROW_EXIT_MS } from '@coringa/protocol';
 import { GRAVE_ACE_RETURN_MS } from './mausoleum-motion.ts';
 import type { Beat } from './timeline.ts';
@@ -317,6 +317,74 @@ export function leavingOf(beats: readonly Beat[]): ReadonlyMap<string, Leaving> 
   }
   return leaving;
 }
+
+/**
+ * O cemitério que vira monte (spec do ritmo de leitura, 2026-12-14): quando o monte acaba, até `backs` versos saem da lápide, um a cada
+ * `staggerMs`, e fazem a curva da saída ao cemitério até o monte (descola em `liftAtMs`, voa por `flightMs`, assenta em `settleMs`). Tudo
+ * cabe na batida do reembaralhar (`RESHUFFLE_MS`, do protocolo).
+ */
+export const RESHUFFLE = { backs: 6, staggerMs: 90, liftAtMs: 100, flightMs: 700, settleMs: 150 } as const;
+
+/** As cartas que um evento manda ao cemitério, na ordem do evento (a última fica por cima). Só lê o evento: a regra é do motor. */
+function graveCardsOf(event: GameEvent): readonly Card[] {
+  switch (event.type) {
+    case 'CardsRemovedFromRow':
+    case 'BuffRemoved':
+    case 'InitiativeCapPenalty':
+    case 'GuardBroken':
+    case 'DefenseBuffsBroken':
+    case 'RowDevastated':
+      return event.cards;
+    case 'HandLimitPenalty':
+      // Na RETURN (regra 15) o excesso volta ao monte.
+      return event.penalty === 'RETURN' ? [] : event.cards;
+    case 'CardsPlaced':
+      return event.placements.flatMap((placement) => (placement.replaced ? [placement.replaced] : []));
+    case 'DevastationCast':
+      return [event.k, event.a, event.x];
+    case 'CardStolen':
+      return [event.ace];
+    case 'TrapUsed':
+    case 'Sacrificed':
+      return [event.card, event.target];
+    default:
+      return [];
+  }
+}
+
+export interface Reshuffle {
+  /** O início da batida do `DeckReshuffled`. */
+  startMs: number;
+  /** Quantos versos voam: `RESHUFFLE.backs`, ou menos, se o cemitério tinha menos cartas. */
+  backs: number;
+  /**
+   * O cemitério como estava no instante do reembaralhar, que a lápide mostra até o último verso descolar. O `DeckReshuffled` vem no mesmo
+   * passo do golpe que fecha a rodada, depois das saídas de fileira: o topo é a última carta que caiu antes dele no passo, ou o de antes.
+   */
+  graveTop: Card | null;
+  graveCount: number;
+}
+
+/**
+ * A batida do reembaralhar, se ela ganhou o tempo de leitura (`held`: ao vivo e com quem vê); o movimento reduzido decide a máquina.
+ * `topBefore`: o topo do cemitério antes do passo.
+ */
+export function reshuffleOf(beats: readonly Beat[], topBefore: Card | null = null): Reshuffle | null {
+  let graveTop = topBefore;
+  for (const beat of beats) {
+    const { event } = beat;
+    if (event.type !== 'DeckReshuffled') {
+      graveTop = graveCardsOf(event).at(-1) ?? graveTop;
+      continue;
+    }
+    if (!beat.held) return null;
+    return { startMs: beat.startMs, backs: Math.min(RESHUFFLE.backs, event.count), graveTop, graveCount: event.count };
+  }
+  return null;
+}
+
+/** Quando o último verso descola da lápide: a partir daí ela mostra o cemitério novo. */
+export const reshuffleReleaseMs = ({ startMs, backs }: Reshuffle): number => startMs + Math.max(0, backs - 1) * RESHUFFLE.staggerMs + RESHUFFLE.liftAtMs;
 
 /** No máximo `shards` cacos por carta e `shardBudget` por batida (§11: até ~60 partículas vivas). */
 export const shardsPerCard = (count: number): number => Math.min(TABLE_MOTION.shards, Math.floor(TABLE_MOTION.shardBudget / count));
