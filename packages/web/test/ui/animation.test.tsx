@@ -8,16 +8,18 @@ import { PACE_MS, RESHUFFLE_MS } from '@coringa/protocol';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FLASH_WINDOW_MS } from '../../src/model/flash.ts';
+import { FLASH_WINDOW_MS, FlashLock } from '../../src/model/flash.ts';
 import { bannerReadMs, readingMs } from '../../src/model/reading.ts';
 import { Session } from '../../src/model/session.ts';
 import { DEFAULT_PREFS } from '../../src/model/storage.ts';
-import { BEAT_MS, INVERT_COOLDOWN_MS, INVERT_MIN_HOLD_MS, NO_INVERT, RARE_SCENE_MS, type SceneKind } from '../../src/model/timeline.ts';
+import { BEAT_MS, buildTimeline, INVERT_COOLDOWN_MS, INVERT_MIN_HOLD_MS, NO_INVERT, RARE_SCENE_MS, type SceneKind } from '../../src/model/timeline.ts';
 import { AURA_BOIL_MS } from '../../src/ui/anim/aura.ts';
 import { HEAL_MOTION } from '../../src/model/heal-motion.ts';
+import { BLOW_MS, SHAKE_START_MS } from '../../src/model/blow-motion.ts';
 import { RESHUFFLE, reshuffleReleaseMs, REVEAL, revealEndMs, ROW_EXIT } from '../../src/model/table-motion.ts';
 import { SCENE_MOMENTS } from '../../src/model/scene-moments.ts';
 import { SCENES } from '../../src/ui/scenes/index.ts';
+import { PlayTable } from '../../src/ui/table/PlayTable.tsx';
 import { useAnim, useBoardBusy } from '../../src/ui/anim/context.ts';
 import { HIT_COUNT_MS, Stage } from '../../src/ui/anim/Stage.tsx';
 import { deferredAck, scenarioAt, type ViewSpec } from '../fixtures.ts';
@@ -67,6 +69,22 @@ afterEach(cleanup);
 
 /** A chama do Lusacan chega à câmera no Juízo Final: o instante da inversão dele. */
 const JUDGMENT_HIT = SCENE_MOMENTS.EXODIA.hitAt;
+
+/**
+ * Grava os tremores do placar, da área dos campos e de cada campo (o jsdom não tem `animate`; no protótipo global ele mudaria o modo do
+ * Motion). O alvo é 'placar', 'campos' ou 'campo:<id>'.
+ */
+function recordShakes(container: HTMLElement) {
+  const calls: Array<{ target: string; frames: Keyframe[]; options: KeyframeAnimationOptions }> = [];
+  for (const el of container.querySelectorAll<HTMLElement>('[data-placar], [data-campos], [data-campo]')) {
+    const target = el.hasAttribute('data-placar') ? 'placar' : el.hasAttribute('data-campos') ? 'campos' : `campo:${el.getAttribute('data-campo')}`;
+    el.animate = ((frames: Keyframe[], options: KeyframeAnimationOptions) => {
+      calls.push({ target, frames, options });
+      return { cancel() {} } as Animation;
+    }) as HTMLElement['animate'];
+  }
+  return calls;
+}
 
 installFlashProbe();
 
@@ -304,7 +322,6 @@ describe('o retrato de quem perde pela vida (bloco B do playtest, ponto 15; deci
     expect(m.container.querySelector('[data-golpe-final]')).not.toBeNull();
     trace.sample();
     trace.run(RARE_SCENE_MS.FINAL_BLOW + 1_000);
-    expect(trace.flips[0]).toEqual([]);
     expect(trace.flips[1]).toEqual([]);
     expectFlashSafe(trace.all);
   });
@@ -1058,6 +1075,63 @@ describe('palco: trava global de flash (spec §10.4)', () => {
   });
 });
 
+describe('o golpe defendido: o ataque que ricocheteia e o "0" riscado (impacto no combate §3, §4)', () => {
+  const guard: GameEvent = { type: 'DamageDealt', attacker: 'p2', defender: 'p1', attack: 40, defense: 50, damage: 0 };
+  const blocked: GameEvent = { type: 'DamageDealt', attacker: 'p1', defender: 'p2', attack: 40, defense: 50, damage: 0 };
+  const zero = (container: HTMLElement, who: 'voce' | 'oponente') => container.querySelector(`[data-retrato="${who}"] [data-defendido]`);
+
+  it('golpe zerado em você: o Ataque dele ricocheteia, a sua Defesa apara e o "0" riscado sobe no seu retrato', () => {
+    const m = mount(MINE);
+    emit(m, MINE, [guard]);
+    const theirsAtk = screen.getByRole('group', { name: 'Fileira de ataque de Duda' });
+    expect(theirsAtk).toHaveAttribute('data-golpe', 'ricocheteia');
+    expect(theirsAtk.style.getPropertyValue('--ricochete-ms')).toBe(`${BLOW_MS.ricochet.durationMs}ms`);
+    expect(screen.getByRole('group', { name: 'Sua fileira de defesa' })).toHaveAttribute('data-golpe', 'apara');
+    expect(zero(m.container, 'voce')).toHaveTextContent('0');
+    expect(zero(m.container, 'voce')?.querySelector('s')).not.toBeNull();
+    expect(zero(m.container, 'oponente')).toBeNull();
+    expect(m.container.querySelector('[data-dano]')).toBeNull();
+  });
+
+  it('o seu golpe zerado: espelhado', () => {
+    const m = mount(MINE);
+    emit(m, MINE, [blocked]);
+    expect(screen.getByRole('group', { name: 'Sua fileira de ataque' })).toHaveAttribute('data-golpe', 'ricocheteia');
+    expect(screen.getByRole('group', { name: 'Fileira de defesa de Duda' })).toHaveAttribute('data-golpe', 'apara');
+    expect(zero(m.container, 'oponente')).toHaveTextContent('0');
+    expect(zero(m.container, 'voce')).toBeNull();
+  });
+
+  it('o golpe com dano investe, como hoje, e sem "0"', () => {
+    const m = mount(MINE);
+    emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [HIT]);
+    expect(screen.getByRole('group', { name: 'Fileira de ataque de Duda' })).toHaveAttribute('data-golpe', 'investe');
+    expect(m.container.querySelector('[data-defendido]')).toBeNull();
+  });
+
+  it('a declaração do ataque investe, como hoje', () => {
+    const m = mount(MINE);
+    emit(m, MINE, [ATTACK, guard]);
+    expect(screen.getByRole('group', { name: 'Fileira de ataque de Duda' })).toHaveAttribute('data-golpe', 'investe');
+    advance(ATTACK_MS + 1);
+    expect(screen.getByRole('group', { name: 'Fileira de ataque de Duda' })).toHaveAttribute('data-golpe', 'ricocheteia');
+  });
+
+  it('com movimento reduzido: realce, e o "0" riscado só esmaece', () => {
+    const m = mount(MINE, { prefs: { reduceMotion: true } });
+    emit(m, MINE, [guard]);
+    expect(screen.getByRole('group', { name: 'Fileira de ataque de Duda' })).toHaveAttribute('data-golpe', 'realce');
+    expect(zero(m.container, 'voce')).not.toBeNull();
+  });
+
+  it('na reconexão o "0" fica e o ricochete não toca: investe, como hoje', () => {
+    const m = mount(MINE);
+    emit(m, MINE, [guard], { catchUp: true });
+    expect(screen.getByRole('group', { name: 'Fileira de ataque de Duda' })).toHaveAttribute('data-golpe', 'investe');
+    expect(zero(m.container, 'voce')).not.toBeNull();
+  });
+});
+
 describe('efeitos da batida (spec §4.2)', () => {
   it('AttackDeclared acende a fileira de Ataque de quem atacou; o ataque seguinte põe ATK contra DEF', () => {
     const m = mount(MINE);
@@ -1130,11 +1204,11 @@ describe('efeitos da batida (spec §4.2)', () => {
     expect(screen.getByRole('region', { name: 'Placar' }).querySelector('[data-hp]')).toHaveTextContent('137');
   });
 
-  it('o golpe treme a mesa e respinga no retrato de quem apanhou (sub-projeto 6 §5)', () => {
+  it('o golpe respinga no retrato de quem apanhou (sub-projeto 6 §5), e o palco não treme mais inteiro (impacto no combate §2)', () => {
     const m = mount(MINE);
     const hit: GameEvent = { type: 'DamageDealt', attacker: 'p1', defender: 'p2', attack: 100, defense: 50, damage: 50 };
     emit(m, { ...MINE, opponent: { ...MINE.opponent, hp: 164 } }, [hit]);
-    expect(stage(m.container)).toHaveAttribute('data-tremor', 'medio');
+    expect(stage(m.container)).not.toHaveAttribute('data-tremor');
     const theirs = m.container.querySelector('[data-retrato="oponente"]')!;
     expect(theirs.querySelectorAll('[data-respingo] [data-pingo]')).toHaveLength(7);
     expect(m.container.querySelector('[data-retrato="voce"] [data-respingo]')).toBeNull();
@@ -1176,12 +1250,15 @@ describe('efeitos da batida (spec §4.2)', () => {
     expect(flash()).not.toBeNull();
   });
 
-  it('o golpe forte treme mais e respinga mais', () => {
+  it('o golpe forte treme mais (o campo dele, impacto no combate §2) e respinga mais', () => {
     const m = mount(MINE);
-    emit(m, { ...MINE, self: { ...MINE.self, hp: 30 } }, [{ type: 'DamageDealt', attacker: 'p2', defender: 'p1', attack: 200, defense: 43, damage: 157 }]);
+    const calls = recordShakes(m.container);
+    emit(m, { ...MINE, opponent: { ...MINE.opponent, hp: 57 } }, [{ type: 'DamageDealt', attacker: 'p1', defender: 'p2', attack: 200, defense: 43, damage: 157 }]);
     advance(300);
-    expect(stage(m.container)).toHaveAttribute('data-tremor', 'forte');
-    expect(m.container.querySelectorAll('[data-retrato="voce"] [data-respingo] [data-pingo]')).toHaveLength(10);
+    expect(calls.map((call) => call.target)).toEqual(['campo:p2']);
+    expect(calls[0]!.frames[1]).toMatchObject({ translate: '-6px 3px' });
+    expect(calls[0]!.options).toMatchObject({ duration: 260 });
+    expect(m.container.querySelectorAll('[data-retrato="oponente"] [data-respingo] [data-pingo]')).toHaveLength(10);
   });
 
   it('com movimento reduzido, nem tremor nem respingo', () => {
@@ -1194,37 +1271,26 @@ describe('efeitos da batida (spec §4.2)', () => {
     expect(m.container.querySelector('[data-dano]')).toHaveTextContent('−50');
   });
 
-  describe('o tremor sem recalcular a mesa (fatia 5, Task 1)', () => {
-    /** Grava as animações do placar e dos campos (o jsdom não tem `animate`; no protótipo global ele mudaria o modo do Motion). */
-    const recordShakes = (container: HTMLElement) => {
-      const calls: Array<{ target: 'placar' | 'campos'; frames: Keyframe[]; options: KeyframeAnimationOptions }> = [];
-      for (const el of container.querySelectorAll<HTMLElement>('[data-placar], [data-campos]')) {
-        el.animate = ((frames: Keyframe[], options: KeyframeAnimationOptions) => {
-          calls.push({ target: el.hasAttribute('data-placar') ? 'placar' : 'campos', frames, options });
-          return { cancel() {} } as Animation;
-        }) as HTMLElement['animate'];
-      }
-      return calls;
-    };
+  describe('o tremor sem recalcular a mesa (fatia 5, Task 1; impacto no combate §1, §2)', () => {
     const medium = (damage = 50): GameEvent => ({ type: 'DamageDealt', attacker: 'p1', defender: 'p2', attack: 100, defense: 50, damage });
 
-    it('o golpe treme o placar e os campos pelo translate, e o palco nunca recebe variável CSS (ela recalcularia a mesa inteira)', () => {
+    it('o seu golpe treme só o campo dele, pelo translate, e o palco nunca recebe variável CSS (ela recalcularia a mesa inteira)', () => {
       const m = mount(MINE);
       const calls = recordShakes(m.container);
       emit(m, { ...MINE, opponent: { ...MINE.opponent, hp: 164 } }, [medium()]);
       expect(stage(m.container).getAttribute('style') ?? '').not.toContain('--tremor');
-      expect(calls.map((call) => call.target)).toEqual(['placar', 'campos']);
+      expect(calls.map((call) => call.target)).toEqual(['campo:p2']);
       expect(calls[0]!.frames[1]).toMatchObject({ translate: '-4px 2px' });
-      expect(calls[0]!.options).toMatchObject({ duration: 200 });
+      expect(calls[0]!.options).toMatchObject({ duration: 200, delay: SHAKE_START_MS });
     });
 
     it('dois golpes seguidos do mesmo peso tremem duas vezes', () => {
       const m = mount(MINE);
       const calls = recordShakes(m.container);
       emit(m, { ...MINE, opponent: { ...MINE.opponent, hp: 114 } }, [medium(), medium()]);
-      expect(calls).toHaveLength(2);
+      expect(calls).toHaveLength(1);
       advance(HIT_MS);
-      expect(calls).toHaveLength(4);
+      expect(calls).toHaveLength(2);
     });
 
     it('com movimento reduzido, nada treme', () => {
@@ -1232,6 +1298,127 @@ describe('efeitos da batida (spec §4.2)', () => {
       const calls = recordShakes(m.container);
       emit(m, { ...MINE, opponent: { ...MINE.opponent, hp: 164 } }, [medium()]);
       expect(calls).toHaveLength(0);
+    });
+  });
+
+  describe('a luz do golpe e o tremor de reserva (impacto no combate §1, §7)', () => {
+    const steal: GameEvent = { type: 'StealDamage', player: 'p2', victim: 'p1', value: 30, damage: 30, blocked: false };
+    const queenOf = (spec: ViewSpec) => scenarioAt(spec).view.opponent.defenseBuffs.at(-1)!;
+
+    it('o golpe do bot como primeira batida do passo (depois da janela de reação): a vinheta acende, e nada treme', () => {
+      const m = mount(MINE);
+      const calls = recordShakes(m.container);
+      emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [HIT]);
+      expect(m.container.querySelector('[data-luz="vinheta"]')).not.toBeNull();
+      expect(calls).toHaveLength(0);
+      expect(stage(m.container)).not.toHaveAttribute('data-tremor');
+    });
+
+    it('o Roubo em você não cabe a vinheta: o seu campo treme no lugar dela', () => {
+      const m = mount(MINE);
+      const calls = recordShakes(m.container);
+      emit(m, { ...MINE, self: { ...MINE.self, hp: 157 } }, [steal]);
+      expect(m.container.querySelector('[data-luz]')).toBeNull();
+      expect(calls.map((call) => call.target)).toEqual(['campo:p1']);
+    });
+
+    it('o ataque e o Roubo seguidos em você: a vinheta no primeiro, o tremor do seu campo no segundo', () => {
+      const m = mount(MINE);
+      const calls = recordShakes(m.container);
+      emit(m, { ...MINE, self: { ...MINE.self, hp: 107 } }, [HIT, steal]);
+      expect(m.container.querySelector('[data-luz="vinheta"]')).not.toBeNull();
+      expect(calls).toHaveLength(0);
+      advance(HIT_MS);
+      expect(calls.map((call) => call.target)).toEqual(['campo:p1']);
+    });
+
+    it('o golpe seguido do momento do oponente (o véu): a luz não toca, o seu campo treme, e o véu sobe na hora dele', () => {
+      const m = mount(MINE);
+      const calls = recordShakes(m.container);
+      const after: ViewSpec = { ...MINE, self: { ...MINE.self, hp: 137 }, opponent: { ...MINE.opponent, defenseBuffs: [...(MINE.opponent?.defenseBuffs ?? []), 'Q'] } };
+      emit(m, after, [HIT, { type: 'BuffPlayed', player: 'p2', card: queenOf(after), as: 'Q' }]);
+      expect(m.container.querySelector('[data-luz]')).toBeNull();
+      expect(calls.map((call) => call.target)).toEqual(['campo:p1']);
+      advance(HIT_MS);
+      advance(1);
+      expect(curtainUp(m.container)).toBe(true);
+    });
+
+    it('a luz pedida uma vez por batida: a trava grava o par uma vez só, mesmo com desenhos novos no meio', () => {
+      const m = mount(MINE);
+      emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [HIT]);
+      advance(100);
+      act(() => m.rerender(<PlayTable session={m.session} />));
+      expect(m.container.querySelectorAll('[data-luz]')).toHaveLength(1);
+    });
+
+    it('um passo novo no meio do golpe: a luz que já acendeu segue até o fim dela, e a licença não vaza para a linha nova', () => {
+      const m = mount(MINE);
+      const calls = recordShakes(m.container);
+      emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [HIT]);
+      advance(200);
+      emit(m, { ...MINE, self: { ...MINE.self, hp: 107 } }, [steal]);
+      expect(calls.map((call) => call.target)).toEqual(['campo:p1']);
+      expect(m.container.querySelector('[data-luz="vinheta"]')).not.toBeNull();
+      advance(BLOW_MS.vignette.durationMs);
+      expect(m.container.querySelector('[data-luz]')).toBeNull();
+    });
+
+    it('o seu golpe na mesa: o corte e o rasgo no campo dele; a sua defesa: o escudo-fantasma no seu (§2, §3)', () => {
+      const m = mount(MINE);
+      const hit: GameEvent = { type: 'DamageDealt', attacker: 'p1', defender: 'p2', attack: 100, defense: 50, damage: 50 };
+      emit(m, { ...MINE, opponent: { ...MINE.opponent!, hp: 164 } }, [hit]);
+      expect(m.container.querySelector('[data-campo="p2"] [data-corte]')).not.toBeNull();
+      expect(m.container.querySelector('[data-campo="p1"] [data-corte]')).toBeNull();
+      advance(HIT_MS + 1);
+      expect(m.container.querySelector('[data-corte]')).toBeNull();
+      const guard: GameEvent = { type: 'DamageDealt', attacker: 'p2', defender: 'p1', attack: 40, defense: 50, damage: 0 };
+      emit(m, { ...MINE, opponent: { ...MINE.opponent!, hp: 164 } }, [guard]);
+      expect(m.container.querySelector('[data-campo="p1"] [data-fantasma]')).not.toBeNull();
+      expect(m.container.querySelector('[data-campo="p2"] [data-fantasma]')).toBeNull();
+    });
+
+    it('o pulo não corta a luz acesa: ela segue até o fim (o desligar gravado na trava é o do fim)', () => {
+      const m = mount(MINE);
+      emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [HIT]);
+      advance(100);
+      fireEvent.click(stage(m.container));
+      expect(busy(m.container)).toBe(false);
+      expect(m.container.querySelector('[data-luz="vinheta"]')).not.toBeNull();
+      advance(BLOW_MS.vignette.durationMs - 100);
+      expect(m.container.querySelector('[data-luz]')).toBeNull();
+    });
+
+    it('com movimento reduzido: nenhuma luz e nada treme', () => {
+      const m = mount(MINE, { prefs: { reduceMotion: true } });
+      const calls = recordShakes(m.container);
+      emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [HIT]);
+      expect(m.container.querySelector('[data-luz]')).toBeNull();
+      expect(calls).toHaveLength(0);
+    });
+
+    it('na reconexão (catchUp): nenhuma luz, e o dano em você treme o seu campo', () => {
+      const m = mount(MINE);
+      const calls = recordShakes(m.container);
+      emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [HIT], { catchUp: true });
+      expect(m.container.querySelector('[data-luz]')).toBeNull();
+      expect(calls.map((call) => call.target)).toEqual(['campo:p1']);
+    });
+  });
+
+  describe('o tremor das cenas segue o de hoje (impacto no combate: fora do escopo)', () => {
+    it('o golpe do Ataque Absoluto treme o placar e os campos com o forte, e o palco marca o tremor', () => {
+      const m = mount(THEIRS);
+      const calls = recordShakes(m.container);
+      const blast: GameEvent = { type: 'DamageDealt', attacker: 'p2', defender: 'p1', attack: 100, defense: 50, damage: 50 };
+      emit(m, { ...THEIRS, self: { ...THEIRS.self, hp: 137 } }, [ABSOLUTE, blast]);
+      advance(3_100);
+      advance(100);
+      advance(1);
+      expect(calls.map((call) => call.target)).toEqual(['placar', 'campos']);
+      expect(calls[0]!.options).toMatchObject({ duration: 260 });
+      expect(stage(m.container)).toHaveAttribute('data-tremor', 'forte');
+      expect(m.container.querySelector('[data-luz]')).toBeNull();
     });
   });
 
@@ -1262,6 +1449,12 @@ describe('efeitos da batida (spec §4.2)', () => {
     const m = mount(MINE, { prefs: { reduceMotion: true } });
     emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [ATTACK, HIT]);
     expect(screen.getByRole('meter', { name: 'Vida de André' }).querySelector('[data-rastro]')).toBeNull();
+  });
+
+  it('o rastro da barra dele é claro (papel); o seu segue vermelho (impacto no combate §2)', () => {
+    mount(MINE);
+    expect(screen.getByRole('meter', { name: 'Vida de Duda' }).querySelector('[data-rastro]')).toHaveAttribute('data-rastro-claro');
+    expect(screen.getByRole('meter', { name: 'Vida de André' }).querySelector('[data-rastro]')).not.toHaveAttribute('data-rastro-claro');
   });
 
   it('o total da fileira também espera o dano e conta até o valor do motor', () => {
@@ -1384,11 +1577,12 @@ describe('efeitos da batida (spec §4.2)', () => {
       expect(hp()).toBe(137);
     });
 
-    it('golpe de 0 (a Defesa cobre a conta): nada de número, tremor ou respingo, e a vida não mexe', () => {
+    it('golpe de 0 (a Defesa cobre a conta): nada de número, tremor ou respingo, e a vida não mexe; a cena não ganha o "0" riscado', () => {
       const m = mount(THEIRS);
       emit(m, THEIRS, [ABSOLUTE, blast(0)]);
       toImpact();
       expect(m.container.querySelector('[data-dano]')).toBeNull();
+      expect(m.container.querySelector('[data-defendido]')).toBeNull();
       expect(stage(m.container)).not.toHaveAttribute('data-tremor');
       expect(m.container.querySelector('[data-respingo]')).toBeNull();
       expect(hp()).toBe(187);
@@ -2670,5 +2864,155 @@ describe('o cemitério vira monte à vista (o ritmo de leitura, 2026-12-14)', ()
     advance(1);
     expect(backs(m)).toHaveLength(0);
     expect(graveCount(m)).toBeNull();
+  });
+});
+
+describe('o golpe e a faixa: nunca mais de 3 trocas de luz em 1 s (impacto no combate §7)', () => {
+  const kept: GameEvent = { type: 'RowCardKept', player: 'p2', row: 'ATK', card: { id: 'k1', kind: 'NUM', value: 7, suit: 'paus' }, reason: 'EMPTY_DEFENSE' };
+  const yourTurn: GameEvent = { type: 'TurnStarted', player: 'p1' };
+  const mySword: GameEvent = { type: 'DamageDealt', attacker: 'p1', defender: 'p2', attack: 100, defense: 50, damage: 50 };
+  const probes = (container: HTMLElement) => [
+    () => container.querySelector('[data-luz]') !== null,
+    () => container.querySelector('[data-piscada]') !== null,
+    () => container.querySelector('[data-fita]')?.getAttribute('data-faixa') ?? null,
+    () => inverted(container),
+  ];
+  /** Quando a batida \`index\` da linha do tempo ao vivo começa (a mesma conta do palco). */
+  const startOf = (events: GameEvent[], index: number) =>
+    buildTimeline(events, { mode: 'live', reducedMotion: false, decisionPending: false, viewer: 'p1', momentsBefore: 0, ownMomentsBefore: 0 })[index]!.startMs;
+  /** A primeira troca da faixa (subir, ou trocar de texto) a partir de `from`. */
+  const ribbonRise = (trace: ReturnType<typeof watchMany>, from: number) => trace.flips[2]!.find((at) => at >= from);
+
+  it('a janela de reação, o dano em você, a carta guardada e a sua vez', () => {
+    const m = mount(MINE);
+    const events = [BANNER, HIT, kept, yourTurn];
+    const trace = watchMany(probes(m.container));
+    emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, events);
+    trace.sample();
+    trace.run(8_000);
+    expectFlashSafe(trace.all);
+    const turnAt = startOf(events, 3);
+    expect(ribbonRise(trace, turnAt)! - turnAt).toBeLessThanOrEqual(SAMPLE_MS);
+  });
+
+  it('a faixa da janela ainda no ar quando chega o dano em você, e a sua vez trocada sem descer', () => {
+    const m = mount(MINE);
+    const trace = watchMany(probes(m.container));
+    emit(m, MINE, [BANNER]);
+    trace.sample();
+    trace.run(BEAT_MS.banner + 200);
+    const at = BEAT_MS.banner + 200;
+    const events = [HIT, yourTurn];
+    emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, events);
+    trace.sample();
+    trace.run(6_000);
+    expectFlashSafe(trace.all);
+    const turnAt = at + startOf(events, 1);
+    expect(ribbonRise(trace, turnAt)! - turnAt).toBeLessThanOrEqual(SAMPLE_MS);
+  });
+
+  it('uma cena num state novo logo depois da vinheta: a inversão acontece, esperando o que for preciso, e a conta fica em 3', () => {
+    const m = mount(MINE);
+    const trace = watchMany([...probes(m.container), () => curtainState(m.container)]);
+    emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [HIT]);
+    trace.sample();
+    trace.run(300);
+    expect(m.container.querySelector('[data-luz="vinheta"]')).not.toBeNull();
+    emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [SCENE]);
+    trace.sample();
+    trace.run(4_000);
+    expect(trace.flips[3]).toHaveLength(2);
+    expectFlashSafe(trace.all);
+  });
+
+  it('o seu golpe de espada com a piscada e a faixa logo depois', () => {
+    const m = mount(MINE);
+    const events = [mySword, yourTurn];
+    const trace = watchMany(probes(m.container));
+    emit(m, { ...MINE, opponent: { ...MINE.opponent!, hp: 164 } }, events);
+    trace.sample();
+    trace.run(6_000);
+    expectFlashSafe(trace.all);
+    const turnAt = startOf(events, 1);
+    expect(ribbonRise(trace, turnAt)! - turnAt).toBeLessThanOrEqual(SAMPLE_MS);
+  });
+});
+
+describe('a luz conta o instante real e não corta a acesa; o tremor cabe na batida (revisão final do impacto)', () => {
+  const steal: GameEvent = { type: 'StealDamage', player: 'p2', victim: 'p1', value: 30, damage: 30, blocked: false };
+  afterEach(() => vi.restoreAllMocks());
+
+  it('o timer da batida que dispara tarde: a trava grava a luz no instante em que ela acende de fato', () => {
+    const asked: number[] = [];
+    const flash = FlashLock.prototype.flash;
+    vi.spyOn(FlashLock.prototype, 'flash').mockImplementation(function (this: FlashLock, atMs, holdMs, reserved) {
+      asked.push(atMs);
+      return flash.call(this, atMs, holdMs, reserved);
+    });
+    const m = mount(MINE);
+    emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [ATTACK, HIT]);
+    advance(ATTACK_MS - 10);
+    // O aparelho lento: o relógio anda 200 ms a mais antes de o timer da batida do golpe disparar.
+    const now = performance.now.bind(performance);
+    vi.spyOn(performance, 'now').mockImplementation(() => now() + 200);
+    const late = performance.now();
+    advance(20);
+    expect(m.container.querySelector('[data-luz="vinheta"]')).not.toBeNull();
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toBeGreaterThanOrEqual(late);
+  });
+
+  it('um golpe num state novo com a vinheta ainda acesa: ela segue até o fim, e o novo dano treme o seu campo', () => {
+    const m = mount(MINE);
+    const calls = recordShakes(m.container);
+    emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [HIT]);
+    const lit = m.container.querySelector('[data-luz="vinheta"]');
+    expect(lit).not.toBeNull();
+    advance(450);
+    emit(m, { ...MINE, self: { ...MINE.self, hp: 87 } }, [HIT]);
+    advance(1);
+    expect(m.container.querySelector('[data-luz="vinheta"]')).toBe(lit);
+    expect(calls.map((call) => call.target)).toEqual(['campo:p1']);
+    advance(BLOW_MS.vignette.durationMs - 450);
+    expect(m.container.querySelector('[data-luz]')).toBeNull();
+  });
+
+  it('numa batida curta (o teto de decisão), o tremor encolhe para caber nela', () => {
+    const m = mount(MINE);
+    const calls = recordShakes(m.container);
+    const events = [BANNER, BANNER, BANNER, BANNER, steal];
+    const beats = buildTimeline(events, { mode: 'live', reducedMotion: false, decisionPending: true, viewer: 'p1', momentsBefore: 0, ownMomentsBefore: 0 });
+    const beat = beats[4]!;
+    expect(beat.durationMs).toBeLessThan(SHAKE_START_MS + 200);
+    emit(m, { ...MINE, self: { ...MINE.self, hp: 157 } }, events);
+    advance(beat.startMs + 1);
+    expect(calls.map((call) => call.target)).toEqual(['campo:p1']);
+    const { delay, duration } = calls[0]!.options as { delay: number; duration: number };
+    expect(delay + duration).toBeLessThanOrEqual(beat.durationMs);
+  });
+});
+
+describe('a faixa que espera a vez dela entra na reserva da luz (revisão final do impacto, item 4)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('a subida recusada pela trava fica reservada quando o golpe pede a luz', () => {
+    // A trava recusa toda troca da faixa e manda tentar de novo 300 ms depois: a faixa fica pendente.
+    vi.spyOn(FlashLock.prototype, 'toggle').mockReturnValue(false);
+    vi.spyOn(FlashLock.prototype, 'nextAllowed').mockImplementation((atMs: number) => atMs + 300);
+    const reserved: number[][] = [];
+    const flash = FlashLock.prototype.flash;
+    vi.spyOn(FlashLock.prototype, 'flash').mockImplementation(function (this: FlashLock, atMs, holdMs, planned) {
+      reserved.push([...planned]);
+      return flash.call(this, atMs, holdMs, planned);
+    });
+    const m = mount(MINE);
+    emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [BANNER, HIT]);
+    const start = performance.now();
+    const beats = buildTimeline([BANNER, HIT], { mode: 'live', reducedMotion: false, decisionPending: true, viewer: 'p1', momentsBefore: 0, ownMomentsBefore: 0 });
+    advance(beats[1]!.startMs + 1);
+    expect(reserved).toHaveLength(1);
+    const asked = start + beats[1]!.startMs;
+    // O golpe decide 1 ms depois do começo da batida dele (o avanço do teste): a subida pendente fica 300 ms depois disso.
+    expect(reserved[0]!.some((at) => at >= asked && at <= asked + 301)).toBe(true);
   });
 });

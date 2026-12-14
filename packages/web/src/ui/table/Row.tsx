@@ -13,6 +13,7 @@ import { attackPower, defensePower, quadValues, type NumCard, type PublicPlayer 
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { cardDropKey, ROW_DROP } from '../../model/drag.ts';
 import { rowKey } from '../../model/effects.ts';
+import { fitPiece } from '../../model/blow-motion.ts';
 import { useAnim } from '../anim/context.ts';
 import { useCountedNumber } from '../anim/useCountedNumber.ts';
 import { DefenseIcon, RowAttackIcon, VACANCY_ART_CLASS, VacancyArt } from './icons.tsx';
@@ -146,6 +147,11 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
   // fileiras ou mostra dano, para não sumir justo no golpe.
   const fighting = showLead || anim.fx.rows.size > 0 || anim.fx.damage !== null;
   const Figure = FIGURE[kind];
+  // O ataque defendido bate e volta (impacto no combate §3, §4): a fileira de Ataque de quem atacou ricocheteia, no tempo da batida; a
+  // Defesa segue aparando. Só ao vivo e sem movimento reduzido (`blow.layers`); na reconexão, investe como sempre.
+  const blow = anim.blow;
+  const ricochet =
+    lit && kind === 'ATK' && blow !== null && blow.layers && blow.attacker === side.id && (blow.kind === 'guarded' || blow.kind === 'blocked');
 
   return (
     <div
@@ -155,11 +161,12 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
       data-aceso={lit ? 'true' : undefined}
       // A fileira acesa (pedido do autor, 2026-12-08: no lugar do quadro de ouro): o Ataque investe na direção do Coringa do outro, a Defesa
       // que apanha recua e apara; com movimento reduzido, as cartas só esmaecem um instante. O desenho é do CSS (`.fileira-golpe`).
-      data-golpe={lit ? (anim.reduced ? 'realce' : kind === 'ATK' ? 'investe' : 'apara') : undefined}
+      data-golpe={lit ? (anim.reduced ? 'realce' : ricochet ? 'ricocheteia' : kind === 'ATK' ? 'investe' : 'apara') : undefined}
       data-rumo={lit && aim ? (kind === 'ATK' ? aim : aim === 'up' ? 'down' : 'up') : undefined}
       data-desolada={desolated ? '' : undefined}
       data-soltar={droppable ? ROW_DROP[kind].row : undefined}
       className="fileira-golpe relative flex items-center gap-2 [--soltar-folga:-2px]"
+      style={ricochet ? ({ '--ricochete-ms': `${fitPiece('ricochet', anim.beatMs).durationMs}ms` } as CSSProperties) : undefined}
     >
       <ul
         role="list"

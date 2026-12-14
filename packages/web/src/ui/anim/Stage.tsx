@@ -37,9 +37,11 @@ import { cueOf } from '../../model/sound.ts';
 import type { Beat } from '../../model/timeline.ts';
 import { useSound } from '../sound-context.ts';
 import { LookZone } from '../cards/LooksProvider.tsx';
-import { AnimContext, IDLE_LIFE, type Anim, type CountPhase, type LifeCount } from './context.ts';
+import { AnimContext, IDLE_LIFE, type Anim, type BlowView, type CountPhase, type LifeCount } from './context.ts';
 import { useMomentDrawings, useScenes } from './scenes-loader.ts';
 import { FxLayer } from './FxLayer.tsx';
+import { BlowLights } from './BlowLights.tsx';
+import { fitTiming, SHAKE_START_MS } from '../../model/blow-motion.ts';
 import { HealLayer } from './Heal.tsx';
 import { Leaving } from './Leaving.tsx';
 import { ReshuffleLayer } from './Reshuffle.tsx';
@@ -71,6 +73,19 @@ const SHAKE_PATH: readonly (readonly [number, number])[] = [[0, 0], [-1, 0.5], [
 function shakeKeyframes(force: ImpactForce): Keyframe[] {
   const px = SHAKE_PX[force];
   return SHAKE_PATH.map(([x, y], i) => ({ translate: `${x * px}px ${y * px}px`, offset: i / (SHAKE_PATH.length - 1) }));
+}
+/** Um número por batida (o objeto da batida é único por linha do tempo): as marcas do golpe recomeçam a cada golpe. */
+const beatIds = new WeakMap<Beat, number>();
+let nextBeatId = 0;
+function beatId(beat: Beat | null): number {
+  if (beat === null) return 0;
+  let id = beatIds.get(beat);
+  if (id === undefined) {
+    nextBeatId += 1;
+    id = nextBeatId;
+    beatIds.set(beat, id);
+  }
+  return id;
 }
 /** Quanto a vida leva para descer depois que o feixe do Ataque Absoluto acerta (o protótipo conta em 700 ms). */
 export const HIT_COUNT_MS = 700;
@@ -124,7 +139,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
     },
     onSettled,
   );
-  const { run, beat, index, busy, inverted, curtain, veil, curtainFull, sinceBeat, bannerBeat, banner, released, skip, hitLanded, healArrived, cut } = player;
+  const { run, beat, index, busy, inverted, curtain, veil, curtainFull, sinceBeat, bannerBeat, banner, released, skip, hitLanded, healArrived, cut, blowLight, shining } = player;
 
   const mausoleumPoses = useRef<MausoleumPoses>(new Map());
   const drawings = useMomentDrawings();
@@ -314,6 +329,21 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
   }, [run, reshuffle]);
   const holding = reshuffle !== null && busy && graveFreed !== run;
   const graveHold = useMemo(() => (holding && reshuffle !== null ? { top: reshuffle.graveTop, count: reshuffle.graveCount } : null), [holding, reshuffle]);
+  const fx = useMemo(() => (state ? effectsOf(beat, state.view, hitLanded, drawnScene) : NO_EFFECTS), [state, beat, hitLanded, drawnScene]);
+  // O golpe comum como a mesa o mostra (impacto no combate): as peças novas só ao vivo e sem movimento reduzido; a luz, a que a trava
+  // concedeu a esta batida; o tremor, no campo de quem apanhou (no dano em você, só quando a vinheta não acende).
+  const decided = blowLight !== null;
+  const grantedLight = blowLight?.light ?? null;
+  const blow = useMemo<BlowView | null>(() => {
+    if (fx.blow === null) return null;
+    const layers = !reducedMotion && !run.catchUp && !cut;
+    const light = layers ? grantedLight : null;
+    const shake = reducedMotion ? null
+      : fx.blow.kind === 'hit' ? fx.blow.defender
+      : fx.blow.kind === 'hurt' && decided && light === null ? fx.blow.defender
+      : null;
+    return { ...fx.blow, id: beatId(beat), layers, light, shake };
+  }, [fx, beat, reducedMotion, run.catchUp, cut, decided, grantedLight]);
   const anim = useMemo<Anim>(
     () => ({
       busy,
@@ -367,7 +397,9 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       // A que sai da fileira em curva (2026-12-11) também: quem faz a curva é a cópia. E a sua especial que vai à mesa em curva (2026-12-12).
       instant: (id) => jump || fused.has(id) || collected.has(id) || released.instant.has(id) || (busy && (fallen.has(id) || run.leaving.get(id)?.shatter === true || run.leaving.get(id)?.curve !== undefined || run.arrivals.has(id) || run.reveals.has(id))),
       layoutKey: `${seq}:${busy ? 'tocando' : 'parado'}`,
-      fx: state ? effectsOf(beat, state.view, hitLanded, drawnScene) : NO_EFFECTS,
+      fx,
+      blow,
+      shining: reducedMotion ? null : shining,
       ribbon,
       beatMs: beat?.durationMs ?? 0,
       count,
@@ -391,7 +423,6 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       remounted,
       seq,
       jump,
-      state,
       beat,
       ribbon,
       count,
@@ -402,8 +433,9 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       drained,
       desolated,
       kept,
-      hitLanded,
-      drawnScene,
+      fx,
+      blow,
+      shining,
       fallen,
       fused,
       collected,
@@ -413,20 +445,34 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
     ],
   );
 
-  // O golpe treme a mesa (o placar e os campos) na batida dele, uma vez por batida: dois golpes seguidos tremem duas vezes. É uma
-  // animação nos dois elementos, e nada no palco: uma variável CSS no estilo do palco é herdada e recalculava o estilo da mesa inteira
-  // (~530 elementos, ~100 ms com a CPU 4×; `notas/medicao-fatia-5.md`). Nada com movimento reduzido.
-  const impact = reducedMotion ? null : anim.fx.impact;
+  // O golpe da cena treme a mesa (o placar e os campos), como sempre; o golpe comum treme só o campo de quem apanhou (impacto no combate
+  // §1, §2: o seu acerto treme o campo dele; o dano em você, o seu, só sem a vinheta). Uma vez por batida: dois golpes seguidos tremem duas
+  // vezes. É uma animação nos elementos, e nada no palco: uma variável CSS no estilo do palco é herdada e recalculava o estilo da mesa
+  // inteira (~530 elementos, ~100 ms com a CPU 4×; `notas/medicao-fatia-5.md`). Nada com movimento reduzido.
+  const sceneShake = reducedMotion || beat === null || beat.scene === null ? null : (anim.fx.impact?.force ?? null);
+  // Na reconexão, o gatilho do Reflect vira batida comum sem momento: o campo de quem apanhou treme, como o de um golpe.
+  const looseImpact = reducedMotion || beat === null || beat.scene !== null || anim.blow !== null ? null : anim.fx.impact;
+  const fieldShake = anim.blow?.shake ?? looseImpact?.target ?? null;
+  const fieldForce = anim.blow?.force ?? looseImpact?.force ?? null;
   const palco = useRef<HTMLDivElement>(null);
-  const shakeForce = impact?.force ?? null;
   useEffect(() => {
-    if (shakeForce === null || palco.current === null) return;
-    const frames = shakeKeyframes(shakeForce);
-    const shakes = [...palco.current.querySelectorAll<HTMLElement>('[data-placar], [data-campos]')].map((el) =>
-      el.animate?.(frames, { duration: SHAKE_MS[shakeForce], easing: 'linear' }),
-    );
-    return () => shakes.forEach((shake) => shake?.cancel());
-  }, [beat, shakeForce]);
+    if (palco.current === null) return;
+    if (sceneShake !== null) {
+      const frames = shakeKeyframes(sceneShake);
+      const shakes = [...palco.current.querySelectorAll<HTMLElement>('[data-placar], [data-campos]')].map((el) =>
+        el.animate?.(frames, { duration: SHAKE_MS[sceneShake], easing: 'linear' }),
+      );
+      return () => shakes.forEach((shake) => shake?.cancel());
+    }
+    if (fieldShake === null || fieldForce === null) return;
+    const field = palco.current.querySelector<HTMLElement>(`[data-campo="${fieldShake}"]`);
+    // Numa batida curta (o teto de decisão), o tremor encolhe para caber nela, como as outras peças locais (impacto no combate §5).
+    const { startMs, durationMs } = fitTiming({ startMs: SHAKE_START_MS, durationMs: SHAKE_MS[fieldForce] }, anim.beatMs);
+    const shake = field?.animate?.(shakeKeyframes(fieldForce), { duration: durationMs, delay: startMs, easing: 'linear' });
+    return () => shake?.cancel();
+    // O `beatMs` é o da batida de agora: muda junto com ela.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [beat, sceneShake, fieldShake, fieldForce]);
 
   // O pulo leva junto o som das batidas puladas (sub-projeto 6 §10: a pista da cena acompanha a cena inteira).
   const skipNow = useCallback(() => {
@@ -491,7 +537,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
             data-ocupado={busy ? 'true' : undefined}
             data-movimento-reduzido={reducedMotion ? '' : undefined}
             data-invertido={inverted ? 'true' : undefined}
-            data-tremor={impact?.force}
+            data-tremor={sceneShake ?? undefined}
             style={inverted ? { filter: 'invert(1)' } : undefined}
             onPointerDownCapture={onPointerDown}
             onPointerUpCapture={onPointerUp}
@@ -504,6 +550,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
               {children}
               <Leaving run={run} cut={cut} reduced={reducedMotion} />
               <ReshuffleLayer reshuffle={reshuffle} />
+              <BlowLights shining={reducedMotion ? null : shining} />
               <MausoleumOrigins run={run} poses={mausoleumPoses} />
               {/* A cura que vira vida (spec 2026-11-23-cura-placas-historico-design.md §4.2): a gota, as faíscas e o carimbo. */}
               <HealLayer beat={beat} fx={anim.fx.heal} cut={cut || jump}reduced={reducedMotion} me={state ? me : null} />

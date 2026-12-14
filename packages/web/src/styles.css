@@ -22,6 +22,9 @@
   --color-prata: #b7bfc9;
   /* A madeira do carimbo (bloco D do playtest, ponto 5): a sombra dura dos botões, que são de tinta por cima da barra de tinta. */
   --color-madeira: #8a5a2b;
+  /* O azul espectral do golpe defendido (spec 2026-12-14-impacto-no-combate §3): o contorno do escudo-fantasma, o brilho das bordas e o "0"
+   * riscado. Só no desenho, sempre com o contorno de tinta no texto. */
+  --color-espectral: #7fd6ff;
   /*
    * A mesa no Feltro (spec 2026-11-19-mesa-feltro-design.md, decisoes.md 2026-11-19 (4)): o pano de cada campo (o meio de cada um; a luz e
    * a borda saem dele) e a madeira da borda da mesa. O rosa do pano é o mais claro que ainda dá 4,5:1 ao papel no meio (as marcas pequenas).
@@ -967,6 +970,11 @@
     transition: transform 600ms cubic-bezier(0.3, 0, 0.2, 1);
   }
 
+  /* O rastro do seu acerto na barra dele (spec 2026-12-14-impacto-no-combate §2): claro, para não ler como dano em você. */
+  .placar-barra > [data-rastro][data-rastro-claro] {
+    background: var(--color-papel);
+  }
+
   /* O trecho que a cura devolve (decisoes.md 2026-11-01 (1)): verde, à frente do ouro que enche atrás dele. */
   .placar-barra > [data-cura-barra] {
     background: var(--color-cura);
@@ -1146,6 +1154,31 @@ li[data-joga]::after {
   animation-name: fileira-apara;
   animation-duration: 420ms;
   animation-timing-function: ease-out;
+}
+
+/* O ataque defendido bate e volta (spec 2026-12-14-impacto-no-combate §3, §4); a duração vem do modelo, por `--ricochete-ms`. */
+.fileira-golpe[data-golpe='ricocheteia'] > ul > li:not([data-vaga]) {
+  animation-name: fileira-ricocheteia;
+  animation-duration: var(--ricochete-ms);
+  animation-timing-function: ease-out;
+}
+
+@keyframes fileira-ricocheteia {
+  0% {
+    translate: 0 0;
+  }
+  30% {
+    translate: 0 calc(var(--rumo, -1) * 12px);
+  }
+  45% {
+    translate: 0 calc(var(--rumo, -1) * -8px);
+  }
+  65% {
+    translate: 0 calc(var(--rumo, -1) * 3px);
+  }
+  100% {
+    translate: 0 0;
+  }
 }
 
 .fileira-golpe[data-golpe='realce'] > ul > li:not([data-vaga]) {
@@ -2640,4 +2673,99 @@ span:has(> [data-total]) > svg {
 [data-card-id] {
   -webkit-touch-callout: none;
   user-select: none;
+}
+
+/*
+ * As luzes da tela do golpe (spec 2026-12-14-impacto-no-combate §1, §3): a vinheta vermelha do dano em você e o brilho azul da sua defesa.
+ * Cobrem o palco inteiro, por cima da mesa e por baixo da faixa (`z-30`) e das cenas; não pegam toque. Só a forma mora aqui: a opacidade
+ * anima pelo `BlowLights`, com os instantes de `model/blow-motion.ts`. Começam apagadas.
+ */
+.luz-golpe {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  opacity: 0;
+}
+
+/* A vinheta: o vermelho sobe das bordas, transparente no meio (a versão A do protótipo aprovado). */
+.luz-golpe--vinheta {
+  background: radial-gradient(ellipse at center, transparent 48%, rgb(200 20 20 / 0.55) 78%, rgb(150 0 0 / 0.95) 100%);
+}
+
+/* O brilho: um azul espectral leve só nas bordas. */
+.luz-golpe--brilho {
+  background: radial-gradient(ellipse at center, transparent 55%, rgb(63 169 232 / 0.45) 100%);
+}
+
+/*
+ * As marcas do golpe no campo (spec 2026-12-14-impacto-no-combate §2, §3, §4), por cima das fileiras e por baixo de nada que se toque. A
+ * forma mora aqui; transform e opacidade animam pelo `BlowMarks`, com os instantes de `model/blow-motion.ts`. Começam apagadas.
+ */
+.marcas-golpe {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+}
+
+/* O corte fica no recorte do campo dele, a 21° (menos deitado que o protótipo, pedido do autor). */
+.marcas-golpe-recorte {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.marcas-golpe-giro {
+  position: absolute;
+  left: -10%;
+  width: 120%;
+  top: 50%;
+  height: 0;
+  rotate: -21deg;
+}
+
+/* O fio: claro, fino nas pontas. */
+.marca-corte {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 7px;
+  top: -3.5px;
+  transform-origin: left center;
+  opacity: 0;
+  background: linear-gradient(180deg, transparent, #fff7d6 30%, #ffffff 50%, #fff7d6 70%, transparent);
+  clip-path: polygon(0 50%, 20% 30%, 50% 0, 80% 30%, 100% 50%, 80% 70%, 50% 100%, 20% 70%);
+}
+
+/* O rasgo: a fenda que se abre ao longo do corte (fina nas pontas, aberta no meio), escura por dentro, com a borda acesa. */
+.marca-rasgo {
+  position: absolute;
+  left: 4%;
+  width: 92%;
+  height: 30px;
+  top: -15px;
+  transform-origin: center;
+  opacity: 0;
+  background: linear-gradient(180deg, #ffe3a3 0 7%, #5a120a 16%, #120404 32%, #000 50%, #120404 68%, #5a120a 84%, #ffe3a3 93% 100%);
+  clip-path: polygon(0 50%, 6% 44%, 12% 41%, 19% 35%, 26% 32%, 33% 26%, 41% 22%, 50% 17%, 58% 22%, 66% 25%, 74% 32%, 81% 34%, 88% 41%, 94% 45%, 100% 50%, 94% 55%, 88% 60%, 81% 64%, 74% 69%, 66% 74%, 58% 79%, 50% 83%, 41% 78%, 33% 73%, 26% 68%, 19% 64%, 12% 58%, 6% 56%);
+}
+
+/* A piscada: clara, mas não branca total (o pico de 38% mora no modelo). */
+.marca-piscada {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: #fffdf2;
+}
+
+/* O escudo-fantasma, centrado no campo de quem defendeu. */
+.marca-fantasma {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 112px;
+  height: 124px;
+  translate: -50% -50%;
+  opacity: 0;
 }

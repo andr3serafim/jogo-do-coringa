@@ -14,6 +14,7 @@ import { CLOCK_LABEL, CLOCK_URGENT_LABEL } from '../../model/copy.ts';
 import { zoneKey, type MarkZone } from '../../model/marks.ts';
 import { useAnim, type Anim } from '../anim/context.ts';
 import { DamageNumber, InkSplat, ShieldBreak } from '../anim/Effects.tsx';
+import { fitPiece } from '../../model/blow-motion.ts';
 import { RibbonLayer } from '../anim/Ribbon.tsx';
 import { useCountedLife } from '../anim/useCountedNumber.ts';
 import { Coringa } from '../cards/Coringa.tsx';
@@ -233,6 +234,9 @@ function Side({ side, view, player, name, title, holder, aura }: SideProps) {
   const hpTarget = Math.max(0, counted.target);
   const damage = anim.fx.damage?.target === player.id ? anim.fx.damage : null;
   const impact = anim.fx.impact?.target === player.id ? anim.fx.impact : null;
+  // O golpe defendido (impacto no combate §3, §4): o "0" riscado no retrato de quem defendeu, também com movimento reduzido e na reconexão.
+  const defended = anim.blow !== null && anim.blow.defender === player.id && (anim.blow.kind === 'guarded' || anim.blow.kind === 'blocked');
+  const zeroTiming = fitPiece('zero', anim.beatMs);
   const hpName = `Vida de ${name}`;
   // A cura chegou e a vida sobe (spec da cura §4.2): o número pulsa uma vez. Com movimento reduzido, nada.
   const rising = !anim.reduced && hpTarget > shownHp;
@@ -265,6 +269,16 @@ function Side({ side, view, player, name, title, holder, aura }: SideProps) {
             edge={self ? 'left' : 'right'}
           />
         ) : null}
+        {defended ? (
+          <DamageNumber
+            amount={0}
+            blocked
+            ms={zeroTiming.durationMs}
+            delayMs={zeroTiming.startMs}
+            reduced={anim.reduced}
+            edge={self ? 'left' : 'right'}
+          />
+        ) : null}
       </span>
       <StreakSeal streak={aura.streak} side={side} />
       </span>
@@ -283,6 +297,7 @@ function Side({ side, view, player, name, title, holder, aura }: SideProps) {
             target={hpTarget}
             max={max}
             reduced={anim.reduced}
+            self={self}
             onSeen={seen}
           />
           <MausoleumProgress view={view} player={player} self={self} />
@@ -342,6 +357,7 @@ function HpBar({
   target,
   max,
   reduced,
+  self,
   onSeen,
 }: {
   label: string;
@@ -353,6 +369,8 @@ function HpBar({
   target: number;
   max: number;
   reduced: boolean;
+  /** A sua barra: o rastro segue vermelho; na dele, o rastro é claro (papel), o seu acerto (impacto no combate §2). */
+  self: boolean;
   onSeen: (() => void) | undefined;
 }) {
   const trail = useHpTrail(shown, target, reduced);
@@ -370,7 +388,7 @@ function HpBar({
       className="placar-barra"
     >
       {/* `scaleX`, e não `width`: a contagem e o rastro mudam a barra a cada quadro, e a escala não refaz o layout. */}
-      {reduced ? null : <div data-rastro style={{ transform: `scaleX(${percentOf(trail, max) / 100})` }} />}
+      {reduced ? null : <div data-rastro data-rastro-claro={self ? undefined : ''} style={{ transform: `scaleX(${percentOf(trail, max) / 100})` }} />}
       {healing ? <div data-cura-barra style={{ transform: `scaleX(${percentOf(target, max) / 100})` }} /> : null}
       <div data-vida style={{ transform: `scaleX(${percentOf(shown, max) / 100})` }} />
       {/* O brilho que corre uma vez pela vida nova quando a cura chega (spec da cura §4.2), por cima do ouro e do verde. */}

@@ -73,6 +73,19 @@ export class FlashLock {
     return off;
   }
 
+  /**
+   * A luz curta do golpe (impacto no combate §7): liga em `atMs` e desliga em `atMs + holdMs`. Concede se o par cabe na conta das 3 trocas
+   * por segundo, contando as gravadas e as `reserved` (as trocas da faixa que a linha do tempo ainda vai pedir: a faixa tem prioridade).
+   * Concedida, grava só o par; recusada, nada. Não é inversão: não mexe no resfriamento entre inversões.
+   */
+  flash(atMs: number, holdMs: number, reserved: readonly number[]): boolean {
+    const added = [atMs, atMs + holdMs];
+    this.#switches = this.#switches.filter((instant) => instant > atMs - FLASH_WINDOW_MS);
+    if (!withinFlashLimit([...this.#switches, ...reserved], added)) return false;
+    this.#switches.push(...added);
+    return true;
+  }
+
   /** Uma troca avulsa (a cortina ou a faixa sobe ou desce) em `atMs`: grava e devolve `true` se cabe na janela; senão, nada. */
   toggle(atMs: number): boolean {
     this.#switches = this.#switches.filter((instant) => instant > atMs - FLASH_WINDOW_MS);

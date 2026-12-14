@@ -42,7 +42,9 @@
 import type { PlayerId } from '@coringa/engine';
 import { momentsMs, type StateMessage } from '@coringa/protocol';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { bannerBeatAt, damageBeatIndex, dealsOf, delaysOf, type Deals } from '../../model/effects.ts';
+import { blowOf } from '../../model/blow.ts';
+import { BLOW_MS, lightFits, lightOf, type BlowLight, type Shining } from '../../model/blow-motion.ts';
+import { bannerBeatAt, damageBeatIndex, dealsOf, delaysOf, plannedBannerSwitches, type Deals } from '../../model/effects.ts';
 import { SCENE_MOMENTS } from '../../model/scene-moments.ts';
 import { FIELD_SCENES, RIBBON_SCENES } from '../../model/timeline.ts';
 import { FLASH_WINDOW_MS, FlashLock } from '../../model/flash.ts';
@@ -242,6 +244,19 @@ export interface BeatPlayer {
   cut: boolean;
   /** Termina as batidas na hora (toque na mesa, Esc): a `view` já é a de depois. */
   skip(): void;
+  /**
+   * A decisão da luz do golpe da batida de agora (impacto no combate §7): `light` é a luz concedida, ou `null` (recusada, que não cabe, ou
+   * fora do ao vivo). `null` sem golpe, ou enquanto a batida ainda não decidiu (o desenho logo antes do efeito).
+   */
+  blowLight: { light: BlowLight | null } | null;
+  /** A luz do golpe que está acesa agora: segue até o fim dela, mesmo depois do pulo ou de um passo novo. */
+  shining: Shining | null;
+}
+
+interface BlowDecision {
+  run: Run;
+  index: number;
+  light: BlowLight | null;
 }
 
 /**
@@ -251,6 +266,16 @@ export interface BeatPlayer {
  */
 const curtained = (beat: Beat, reduced: boolean): boolean =>
   (beat.kind === 'scene' && beat.scene !== null && !FIELD_SCENES.has(beat.scene)) || (beat.kind === 'moment' && !reduced && beat.moment?.own !== true);
+
+/**
+ * Uma batida com cortina (`curtained`) começa antes de a luz `light` da batida `index` acabar mais a janela da regra de flash? Então a luz não
+ * toca: a cortina e a inversão da cena têm prioridade (impacto no combate §7).
+ */
+function curtainSoon(beats: readonly Beat[], index: number, light: BlowLight, reduced: boolean): boolean {
+  const beat = beats[index]!;
+  const until = beat.startMs + BLOW_MS[light].startMs + BLOW_MS[light].durationMs + FLASH_WINDOW_MS;
+  return beats.some((other, i) => i > index && other.durationMs > 0 && other.startMs < until && curtained(other, reduced));
+}
 
 export interface BeatPlayerOptions {
   reducedMotion: boolean;
@@ -477,9 +502,16 @@ export function useBeatPlayer(
   useEffect(() => {
     readMs.current = bannerReadMs;
   }, [bannerReadMs]);
+  /** Até quando (no relógio da trava) a leitura da faixa que ficou a segura no ar: a luz do golpe conta com a descida dela. */
+  const lingerEnd = useRef<number | null>(null);
   useEffect(() => {
-    if (lingering === null) return;
-    const timer = window.setTimeout(() => setLingering((now) => (now === lingering ? null : now)), readMs.current(lingering));
+    if (lingering === null) {
+      lingerEnd.current = null;
+      return;
+    }
+    const readFor = readMs.current(lingering);
+    lingerEnd.current = clock() + readFor;
+    const timer = window.setTimeout(() => setLingering((now) => (now === lingering ? null : now)), readFor);
     return () => window.clearTimeout(timer);
   }, [lingering]);
   // Com a cortina no ar ou uma cena no painel, a faixa espera: as duas juntas seriam o mesmo texto duas vezes.
@@ -579,6 +611,69 @@ export function useBeatPlayer(
     };
   }, [run, invert, raiseCurtain, passFullCurtain, lowerCurtain]);
 
+  // --- A luz do golpe (impacto no combate §7) ---
+  // Cada golpe comum decide, uma vez, se a luz dele acende: ao vivo, sem movimento reduzido, se ela cabe inteira na batida, se nenhuma cena
+  // com cortina (ou o véu) começa até 1 s depois dela e se a trava concede o par contando as trocas da faixa já previstas (a faixa e as
+  // cenas têm prioridade). Recusada, não acende nem espera. O pedido sai daqui, e não do timer das batidas: a primeira batida da linha do
+  // tempo não tem timer, e o golpe do bot depois da janela de reação costuma ser ela. Este efeito vem depois do da faixa e do das batidas:
+  // a troca da faixa nesta batida e o começo da linha do tempo já estão na conta.
+  const [decision, setDecision] = useState<BlowDecision | null>(null);
+  const [shining, setShining] = useState<Shining | null>(null);
+  const asked = useRef<{ run: Run; index: number } | null>(null);
+  const shineTimer = useRef<number | null>(null);
+  const shineSerial = useRef(0);
+  const decidedIndex = current.done ? -1 : current.index;
+  useEffect(() => {
+    if (decidedIndex < 0 || (asked.current?.run === run && asked.current.index === decidedIndex)) return;
+    const beat = run.beats[decidedIndex];
+    const me = run.state?.view.me;
+    if (beat === undefined || me === undefined || beat.scene !== null) return;
+    const blow = blowOf(beat.event, me);
+    if (blow === null) return;
+    asked.current = { run, index: decidedIndex };
+    const light = run.catchUp || reduced.current ? null : lightOf(blow);
+    // Uma luz ainda acesa (de um golpe de antes, num passo novo) segue até o fim dela: a nova não a corta e não toca (o dano em você cai no
+    // tremor do seu campo).
+    const granted =
+      light !== null && shineTimer.current === null && lightFits(light, beat.durationMs) && !curtainSoon(run.beats, decidedIndex, light, reduced.current)
+        ? light
+        : null;
+    const start = runStart.current?.run === run ? runStart.current.at : clock() - beat.startMs;
+    // O par vai à trava no instante em que a luz acende de fato (agora, mais o atraso dela), e não no planejado: num aparelho lento o timer
+    // da batida dispara tarde, e a luz tarde gravada cedo deixaria a conta ver trocas que já passaram. As trocas da faixa seguem no relógio
+    // da linha do tempo, como a faixa as pede.
+    const onAt = granted === null ? 0 : clock() + BLOW_MS[granted].startMs;
+    // A troca da faixa que a trava recusou e espera a vez dela (subida ou descida) também fica reservada: a luz não toma a vaga e não
+    // a atrasa mais. A partir dela, a faixa conta como já trocada.
+    const pending = bannerWanted.current !== bannerUp.current;
+    const ok =
+      granted !== null &&
+      lock.flash(onAt, BLOW_MS[granted].durationMs, [
+        ...(pending ? [lock.nextAllowed(clock())] : []),
+        ...plannedBannerSwitches(run.beats, decidedIndex, start, { up: bannerWanted.current, lingerEndMs: lingerEnd.current }, readMs.current),
+      ]);
+    setDecision({ run, index: decidedIndex, light: ok ? granted : null });
+    if (!ok) return;
+    // A luz concedida acende até o fim dela, mesmo com um pulo ou um passo novo no meio: o desligar gravado na trava é o do fim (como a
+    // cortina, a regra decide; cortada antes, a troca cairia num instante que a conta não viu).
+    shineSerial.current += 1;
+    setShining({ serial: shineSerial.current, light: granted, force: blow.force, defender: blow.defender, onAt });
+    const serial = shineSerial.current;
+    shineTimer.current = window.setTimeout(
+      () => {
+        shineTimer.current = null;
+        setShining((now) => (now?.serial === serial ? null : now));
+      },
+      Math.max(0, onAt + BLOW_MS[granted].durationMs - clock()),
+    );
+  }, [run, decidedIndex, lock]);
+  useEffect(
+    () => () => {
+      if (shineTimer.current !== null) window.clearTimeout(shineTimer.current);
+    },
+    [],
+  );
+
   // Um `state` novo trocou a linha do tempo no meio de uma cena: a cortina que ficou no ar desce, a não ser que a nova
   // linha também tenha cena (a cena dela a segura, e o fim dela a baixa). A descida respeita a espera mínima e a trava.
   const hasScene = run.beats.some((b) => curtained(b, reducedMotion));
@@ -645,5 +740,7 @@ export function useBeatPlayer(
     released,
     cut: cutRun === run,
     skip,
+    blowLight: !current.done && decision !== null && decision.run === run && decision.index === current.index ? { light: decision.light } : null,
+    shining,
   };
 }

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { FLASH_MAX_SWITCHES, FLASH_WINDOW_MS, FlashLock, withinFlashLimit } from '../../src/model/flash.ts';
-import { INVERT_COOLDOWN_MS } from '../../src/model/timeline.ts';
+import type { GameEvent } from '@coringa/engine';
+import { plannedBannerSwitches } from '../../src/model/effects.ts';
+import { buildTimeline, INVERT_COOLDOWN_MS } from '../../src/model/timeline.ts';
 
 describe('withinFlashLimit (spec §10.4: no máximo 3 trocas claro ↔ escuro em 1 s)', () => {
   it('as constantes são as da spec', () => {
@@ -244,5 +246,75 @@ describe('FlashLock.release: o desligar antecipado também respeita as 3 trocas 
     lock.toggle(0);
     expect(lock.request(1_200, 600)).toBe(true);
     expect(lock.release(1_300)).toBe(1_300);
+  });
+});
+
+describe('FlashLock.flash: a luz curta do golpe (impacto no combate §7)', () => {
+  it('na trava vazia, a luz passa e grava o par', () => {
+    const lock = new FlashLock();
+    expect(lock.flash(0, 620, [])).toBe(true);
+    expect(lock.recentSwitches()).toEqual([0, 620]);
+  });
+
+  it('recusada pela conta das 3 trocas, não grava nada', () => {
+    const lock = new FlashLock();
+    lock.toggle(0);
+    lock.toggle(100);
+    expect(lock.flash(150, 110, [])).toBe(false);
+    expect(lock.recentSwitches()).toEqual([0, 100]);
+  });
+
+  it('conta as trocas de faixa previstas: a luz não toma o lugar da faixa que vem', () => {
+    const lock = new FlashLock();
+    lock.toggle(-50);
+    expect(lock.flash(0, 620, [900])).toBe(false);
+    expect(lock.flash(0, 620, [])).toBe(true);
+  });
+
+  it('não mexe no resfriamento da inversão', () => {
+    const lock = new FlashLock();
+    expect(lock.flash(0, 110, [])).toBe(true);
+    expect(lock.request(1_200, 600)).toBe(true);
+    const other = new FlashLock();
+    expect(other.request(0, 600)).toBe(true);
+    expect(other.flash(2_000, 110, [])).toBe(true);
+  });
+});
+
+describe('plannedBannerSwitches: as trocas da faixa que a linha do tempo ainda vai pedir', () => {
+  const READ = 3_000;
+  const readMs = () => READ;
+  const hit: GameEvent = { type: 'DamageDealt', attacker: 'p2', defender: 'p1', attack: 80, defense: 30, damage: 50 };
+  const turn: GameEvent = { type: 'TurnStarted', player: 'p1' };
+  const LIVE = { mode: 'live', reducedMotion: false, decisionPending: false } as const;
+
+  it('golpe → "Sua vez", com a faixa fora: ela sobe na vez e desce quando a leitura acaba', () => {
+    const beats = buildTimeline([hit, turn], LIVE);
+    const at = beats[1]!.startMs;
+    expect(plannedBannerSwitches(beats, 0, 0, { up: false, lingerEndMs: null }, readMs)).toEqual([at, at + READ]);
+  });
+
+  it('com a faixa de antes ainda no ar e a leitura já cumprida, ela desce no começo do golpe', () => {
+    const beats = buildTimeline([hit, turn], LIVE);
+    const at = beats[1]!.startMs;
+    expect(plannedBannerSwitches(beats, 0, 0, { up: true, lingerEndMs: -10 }, readMs)).toEqual([0, at, at + READ]);
+  });
+
+  it('o caminho mais frequente: "pode reagir" segue no ar e vira "Sua vez" sem descer (só o texto muda)', () => {
+    const beats = buildTimeline([hit, turn], LIVE);
+    const at = beats[1]!.startMs;
+    expect(plannedBannerSwitches(beats, 0, 0, { up: true, lingerEndMs: 5_000 }, readMs)).toEqual([at + READ]);
+  });
+
+  it('a cena com cortina derruba a faixa no começo dela', () => {
+    const beats = buildTimeline([hit, turn, { type: 'AbsoluteAttack', player: 'p2' }], LIVE);
+    const [, vez, cena] = beats;
+    expect(plannedBannerSwitches(beats, 0, 0, { up: false, lingerEndMs: null }, readMs)).toEqual([vez!.startMs, cena!.startMs]);
+  });
+
+  it('no relógio da trava: os instantes somam o começo da linha do tempo', () => {
+    const beats = buildTimeline([hit, turn], LIVE);
+    const at = beats[1]!.startMs;
+    expect(plannedBannerSwitches(beats, 0, 10_000, { up: false, lingerEndMs: null }, readMs)).toEqual([10_000 + at, 10_000 + at + READ]);
   });
 });
