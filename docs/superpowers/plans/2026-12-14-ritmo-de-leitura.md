@@ -33,6 +33,8 @@ oponente e os versos do cemitério ao monte) reaproveitam a curva da saída ao c
 - **O passe da reação:** continua quieto; um passo só com `ReactionWindowClosed` não corta a linha do tempo em curso. Teste na Tarefa 3.
 - **O seu próprio "encerrou sem atacar":** não mostra faixa de quem não atacou como se fosse o oponente (o `player` do `RowCardKept`
   `NO_ATTACK` é o dono da Defesa). Teste na Tarefa 4.
+- **Reembaralhar no mesmo passo do golpe:** as cartas que acabaram de cair no cemitério aparecem na pilha até os versos saírem, e não
+  somem antes. Teste na Tarefa 6.
 - **Pulo no meio do voo** (toque/Esc) e `state` novo durante a revelação ou o reembaralhar: as cópias somem, as cartas de verdade aparecem,
   o monte e o cemitério mostram o estado novo. Teste na Tarefa 5 e 6, conferido no navegador na 7.
 
@@ -59,8 +61,7 @@ Regras de cada evento em `paceBeatsMs` (`viewer` não nulo):
 - `RowCardKept`: `PACE_MS` só com `reason === 'NO_ATTACK'` e `player === viewer`; senão 0.
 - `DamageDealt`: 0 se antes dele, no mesmo passo, houver `AbsoluteAttack` do mesmo `attacker`; senão `PACE_MS`.
 - `DeckReshuffled`: `RESHUFFLE_MS`. Os demais: `PACE_MS[type] ?? 0`.
-- `viewer === null`: o resultado do lado de maior soma entre os candidatos. Candidatos: os ids que aparecem em `CardsPlaced.player`,
-  `ReactionWindowOpened.responder` e `RowCardKept.player`; se forem menos de dois, mais um id que não é de ninguém (o "outro lado").
+- `viewer === null`: o resultado do lado de maior soma entre `'p1'` e `'p2'` (os dois assentos, como `timeline.ts` já assume).
 
 - [ ] **Step 1: Write the failing tests** (`describe('o ritmo de leitura (2026-12-14)')`)
 
@@ -140,9 +141,11 @@ it('a folga soma o ritmo fora do teto das cenas', () => {
 **Interfaces:**
 - Consumes: `paceBeatsMs`, `INITIATIVE_BANNER_MS` (Tarefa 1).
 - Produces: em `buildTimeline`, ao vivo (`mode === 'live'`), cada item com ritmo > 0 usa `baseMs = ritmo` e `uncapped = true`, exceto quem
-  outra regra já toma (cena, momento, cura, saída de fileira, voo da especial, golpe final): essas mantêm a duração delas. O índice é o do
-  evento em `events` (o filtro `skipForcedReaction` preserva o índice original). `INITIATIVE_BANNER_MS` deixa de ser exportado por
-  `timeline.ts` (os testes importam do protocolo).
+  outra regra já toma (cena, momento, cura, saída de fileira, voo da especial, golpe final): essas mantêm a duração delas. `paceBeatsMs` é
+  chamado sobre a lista já filtrada (`visibleEvents`): o que o `skipForcedReaction` tira é a sua própria janela, que tem ritmo 0, e a soma
+  não muda. `INITIATIVE_BANNER_MS` deixa de ser exportado por `timeline.ts` (os testes importam do protocolo).
+  - `Beat.held: boolean`: a batida ficou fora do teto de decisão (`item.uncapped`). Só a guarda da folga lê.
+  - O número do dano (`DamageNumber`, `FightHud`) já dura `anim.beatMs`: esticar a batida estica a animação, sem código novo.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -160,10 +163,14 @@ it('o passe da reação segue quieto e não corta a linha em curso', () => {
 
 `pace-guard.test.ts`: lê `packages/engine/test/fixtures/golden-replays.json` (como `engine/test/golden.test.ts`, via `readFileSync` e
 `new URL`), reexecuta cada partida com `createGame`/`applyAction` e, para cada passo que não termina em `GameOver` e para `viewer` `'p1'` e
-`'p2'`, confere `timelineMs(buildTimeline(events, { mode: 'live', reducedMotion: false, decisionPending: true, viewer, momentsBefore }))
-≤ stepAllowanceMs(events, viewer, momentsBefore) + DECISION_CAP_MS` (a conta de `momentsBefore` com `momentsMs`, como o `local-room`). Se
-falhar num passo cuja causa não é o ritmo (cenas, curas e saídas já dividem o teto de 8 s), parar e levar ao autor com o passo e os números:
-não afrouxar, não subir teto.
+`'p2'`, monta a linha do tempo com as opções do treino no `Stage` (`mode: 'live'`, `reducedMotion: false`, `decisionPending: true`,
+`skipForcedReaction: false`, `holdOwnMoments: false`, `viewer`, `momentsBefore` contado com `momentsMs` como o `local-room`) e confere que a
+soma das batidas com `held` não passa de `stepAllowanceMs(events, viewer, momentsBefore)`. Sem folga de 1 s: uma batida de ritmo que a folga
+não contou (lado errado, índice errado) tem de reprovar. Se falhar num passo cuja causa não é o ritmo (cenas, curas e saídas já dividem o
+teto de 8 s), parar e levar ao autor com o passo e os números: não afrouxar, não subir teto.
+
+Em `animation.test.tsx`: `it('o número do dano fica à vista até o fim da batida do golpe')`: com o golpe do oponente e decisão esperando,
+`[data-dano]` existe a 1 000 ms do começo da batida do `DamageDealt`.
 
 - [ ] **Step 2:** `pnpm --filter @coringa/web exec vitest run test/model/timeline.test.ts test/model/pace-guard.test.ts` → FAIL.
 - [ ] **Step 3:** implementar em `buildTimeline`. Os testes antigos que fixam `BEAT_MS` para eventos que agora têm ritmo ao vivo mudam de
@@ -186,9 +193,13 @@ não afrouxar, não subir teto.
   - `bannerRibbon` do `DeckReshuffled`: `{ title: 'O cemitério virou o monte', reason: 'o monte acabou, e o cemitério foi embaralhado' }`.
   - `GRAVEYARD_EMPTY_TEXT = 'O cemitério está vazio. Quando o monte acaba, o cemitério é embaralhado e vira o monte novo.'`
 
-**Decisão do plano (desvio da spec, a conferir com o autor):** a explicação do cemitério vazio vai no motivo da fita do reembaralhar e no
-estado vazio do diálogo do cemitério (que já existe), e não num `TipCard` na lápide: a lápide já é um botão que abre o diálogo, e um balão
-de toque brigaria com ele.
+**Pendente do autor:** a explicação do cemitério vazio vai (a) no motivo da fita do reembaralhar e no estado vazio do diálogo do
+cemitério (`GRAVEYARD_EMPTY_TEXT`, usado só em `GraveyardDialog`), ou (b) também num `TipCard` na lápide vazia, como a spec diz, no mesmo
+esquema da dica da coleta bloqueada (`useBlockedTip`, que a lápide já usa). Os testes acima valem para os dois; com (b), mais um em
+`test/ui`: a lápide vazia mostra a dica ao passar o mouse e ao focar, e o clique segue abrindo o diálogo.
+
+**Limite conhecido:** o motor só emite `RowCardKept` `NO_ATTACK` quando a sua Defesa tem carta na frente (`actions/main.ts:94`). Com a sua
+Defesa vazia, o turno sem ataque do oponente segue sem faixa.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -271,16 +282,25 @@ existe durante a batida, a carta de verdade está escondida, e depois da batida 
   - `reshuffleOf(beats: readonly Beat[]): { startMs: number; backs: number } | null`: a batida do `DeckReshuffled` (ao vivo, com movimento),
     `backs = Math.min(RESHUFFLE.backs, event.count)`.
   - `Reshuffle`: versos (só desenho, `aria-hidden`, sem `data-card-id`) saem de `[data-cemiterio]` e voam em curva a `[data-monte]`.
-  - `CenterBand`: enquanto a batida do reembaralhar não passou de `startMs + liftAtMs` do último verso, a lápide mostra o cemitério de
-    `run.before` (a carta de cima e a conta); o número do monte mostra o de `run.before` até o pouso do último verso. Lido do contexto da
-    animação (`useAnim`), sem regra de jogo. `cut`/`state` novo: mostra o de agora na hora.
+  - `reshuffleOf` devolve também `graveTop: Card | null` e `graveCount: number`: o cemitério como estava no instante do reembaralhar. O
+    `DeckReshuffled` vem no mesmo passo do golpe que fecha a rodada, depois das saídas de fileira (conferido nos golden replays: `DamageDealt >
+    CardsRemovedFromRow × 2 > InitiativeDecided > RoundStarted > DeckReshuffled > CardsDealt`), então `run.before` não serve: `graveCount =
+    event.count`, e `graveTop` é a última carta que foi ao cemitério antes dele no passo (a última de `CardsRemovedFromRow` ou de outro evento
+    que manda carta ao cemitério), ou o topo de `run.before.graveyard` se nenhuma foi.
+  - `CenterBand`: enquanto a batida do reembaralhar não passou do descolar do último verso, a lápide mostra `graveTop` e `graveCount`. O
+    número do monte não é segurado: mostra o de agora, e os versos voam para ele. Lido do contexto da animação (`useAnim`), sem regra de
+    jogo. `cut`/`state` novo: mostra o de agora na hora.
 
 - [ ] **Step 1: Write the failing tests**
 
 ```ts
 it('reshuffleOf: a batida do reembaralhar, até 6 versos', () => {
   const beats = buildTimeline([{ type: 'DeckReshuffled', count: 40 }], LIVE_P1);
-  expect(reshuffleOf(beats)).toEqual({ startMs: beats[0]!.startMs, backs: 6 });
+  expect(reshuffleOf(beats)).toMatchObject({ startMs: beats[0]!.startMs, backs: 6, graveCount: 40 });
+});
+it('reshuffleOf: o topo é a última carta que caiu no mesmo passo', () => {
+  const beats = buildTimeline([exit('p2', 'ATK', 'n7'), exit('p1', 'DEF', 'n3'), { type: 'DeckReshuffled', count: 12 }], LIVE_P1);
+  expect(reshuffleOf(beats)?.graveTop?.id).toBe('n3');
   expect(reshuffleOf(buildTimeline([{ type: 'DeckReshuffled', count: 2 }], LIVE_P1))?.backs).toBe(2);
 });
 it('o voo dos versos cabe na batida', () => {
