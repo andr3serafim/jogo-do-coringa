@@ -153,7 +153,8 @@ só local).
   fantasma.
 - **As fileiras, na batida do golpe:** a fileira de Ataque dele "bate e volta" (ricochete) no lugar do "investe", e a sua Defesa "apara" como
   hoje. Na declaração do ataque, a fileira dele investe como hoje: o desfecho só se conhece no golpe.
-- **O "0" riscado** aparece no seu retrato, em azul espectral com contorno de tinta. É uma variante do `DamageNumber` para o golpe bloqueado.
+- **O "0" riscado** aparece no seu retrato, em azul espectral com contorno de tinta. É uma variante do `DamageNumber` para o golpe bloqueado:
+  a mesma caixa do "−N", em tinta, com o "0" azul e o risco claro (autor, 2026-12-14).
 
 ### 4. Seu ataque é defendido
 
@@ -186,7 +187,9 @@ do começo da batida do golpe:
     `beatMs`;
   - **as luzes** (vinheta, piscada, brilho) não encolhem. Uma luz que não cabe inteira na batida não toca: espremida, ela viraria um pulso curto
     de cor saturada, que é justamente o caso que a regra de fotossensibilidade evita.
-- **O pulo e um `state` novo no meio tiram tudo na hora,** como os voos.
+- **O pulo e um `state` novo no meio tiram na hora as peças locais** (corte, rasgo, fantasma, tremor, ricochete), como os voos. **A luz já
+  acesa** (vinheta, piscada, brilho) segue até o fim dela, no máximo 760 ms (autor, 2026-12-14): o desligar dela já está gravado na conta de
+  fotossensibilidade, e apagar antes poderia somar 4 trocas em 1 s.
 - **O rastro não entra na tabela:** ele é da barra e segue o tempo de hoje.
 
 ### 6. Movimento reduzido, replay e reconexão
@@ -209,7 +212,9 @@ do começo da batida do golpe:
     curso.
   - Se não couber, a luz não toca e não espera. Assim, a luz nunca atrasa "Sua vez" nem "Rodada N".
 - **As cenas também têm prioridade.** A luz não toca se uma cena com cortina, ou o momento do oponente com véu, começar até 1 s depois do fim
-  dela. Assim a luz nunca derruba a cortina nem atrasa a inversão de uma cena.
+  dela. Assim a luz nunca derruba a cortina nem atrasa a inversão de uma cena da mesma linha do tempo.
+  - **A cena que chega num `state` novo** logo depois de uma luz já acesa não tem como ser prevista: a conta segue em 3, e a cortina e a
+    inversão dela esperam a trava dentro da própria cena (cerca de 0,5 s no pior caso). Aceito pelo autor (2026-12-14).
 - **Um golpe acende no máximo uma luz.**
 - **Os testes de fotossensibilidade existentes seguem iguais,** sem afrouxar nada.
 - **A vinheta é vermelha saturada,** e o vermelho saturado tem limite próprio (WCAG 2.3.1, "red flash"). Ela acontece uma vez só por golpe, longe
@@ -245,7 +250,7 @@ do começo da batida do golpe:
   - cada momento põe as suas marcas e nenhuma das outras;
   - o dano em você com a vinheta recusada, ou no Roubo: o seu campo treme, e só ele;
   - movimento reduzido: só número, vida e realce;
-  - o pulo tira tudo;
+  - o pulo tira as peças locais, e a luz acesa segue até o fim;
   - a luz recusada pela trava não toca, e o resto toca;
   - a cor do rastro: papel só na barra do oponente.
 - **Fotossensibilidade:**
