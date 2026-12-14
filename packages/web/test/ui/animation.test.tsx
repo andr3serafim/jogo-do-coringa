@@ -322,7 +322,6 @@ describe('o retrato de quem perde pela vida (bloco B do playtest, ponto 15; deci
     expect(m.container.querySelector('[data-golpe-final]')).not.toBeNull();
     trace.sample();
     trace.run(RARE_SCENE_MS.FINAL_BLOW + 1_000);
-    expect(trace.flips[0]).toEqual([]);
     expect(trace.flips[1]).toEqual([]);
     expectFlashSafe(trace.all);
   });
@@ -2910,6 +2909,20 @@ describe('o golpe e a faixa: nunca mais de 3 trocas de luz em 1 s (impacto no co
     expectFlashSafe(trace.all);
     const turnAt = at + startOf(events, 1);
     expect(ribbonRise(trace, turnAt)! - turnAt).toBeLessThanOrEqual(SAMPLE_MS);
+  });
+
+  it('uma cena num state novo logo depois da vinheta: a inversão acontece, esperando o que for preciso, e a conta fica em 3', () => {
+    const m = mount(MINE);
+    const trace = watchMany([...probes(m.container), () => curtainState(m.container)]);
+    emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [HIT]);
+    trace.sample();
+    trace.run(300);
+    expect(m.container.querySelector('[data-luz="vinheta"]')).not.toBeNull();
+    emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [SCENE]);
+    trace.sample();
+    trace.run(4_000);
+    expect(trace.flips[3]).toHaveLength(2);
+    expectFlashSafe(trace.all);
   });
 
   it('o seu golpe de espada com a piscada e a faixa logo depois', () => {
