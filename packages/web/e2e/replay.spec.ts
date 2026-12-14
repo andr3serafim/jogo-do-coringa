@@ -43,8 +43,9 @@ async function concedeTraining(page: Page): Promise<Locator> {
   await expect(roundHeading(page)).toHaveText('Rodada 2');
   await equipByUi(page);
   await expect(roundHeading(page)).toHaveText('Rodada 3');
-  // O Bot ataca primeiro (a semente fixa; nas regras 16 não há mais "atacar em segundo"): a janela de reação é sua.
-  await expect(actionBar(page).getByRole('button', { name: 'Passar', exact: true })).toBeEnabled();
+  // O Bot ataca primeiro (a semente fixa; nas regras 16 não há mais "atacar em segundo"): a janela de reação é sua. O turno dele é cheio
+  // (dois roubos com dano, J, Q e o ataque) e, com o ritmo de leitura (2026-12-14), passa dos 15 s do `expect`: a espera é pelo estado.
+  await expect(actionBar(page).getByRole('button', { name: 'Passar', exact: true })).toBeEnabled({ timeout: 30_000 });
 
   const menu = await openMenu(page);
   await menu.getByRole('button', { name: 'Desistir', exact: true }).click();
