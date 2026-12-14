@@ -643,13 +643,15 @@ export function useBeatPlayer(
     // da batida dispara tarde, e a luz tarde gravada cedo deixaria a conta ver trocas que já passaram. As trocas da faixa seguem no relógio
     // da linha do tempo, como a faixa as pede.
     const onAt = granted === null ? 0 : clock() + BLOW_MS[granted].startMs;
+    // A troca da faixa que a trava recusou e espera a vez dela (subida ou descida) também fica reservada: a luz não toma a vaga e não
+    // a atrasa mais. A partir dela, a faixa conta como já trocada.
+    const pending = bannerWanted.current !== bannerUp.current;
     const ok =
       granted !== null &&
-      lock.flash(
-        onAt,
-        BLOW_MS[granted].durationMs,
-        plannedBannerSwitches(run.beats, decidedIndex, start, { up: bannerUp.current, lingerEndMs: lingerEnd.current }, readMs.current),
-      );
+      lock.flash(onAt, BLOW_MS[granted].durationMs, [
+        ...(pending ? [lock.nextAllowed(clock())] : []),
+        ...plannedBannerSwitches(run.beats, decidedIndex, start, { up: bannerWanted.current, lingerEndMs: lingerEnd.current }, readMs.current),
+      ]);
     setDecision({ run, index: decidedIndex, light: ok ? granted : null });
     if (!ok) return;
     // A luz concedida acende até o fim dela, mesmo com um pulo ou um passo novo no meio: o desligar gravado na trava é o do fim (como a

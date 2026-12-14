@@ -2991,3 +2991,28 @@ describe('a luz conta o instante real e não corta a acesa; o tremor cabe na bat
     expect(delay + duration).toBeLessThanOrEqual(beat.durationMs);
   });
 });
+
+describe('a faixa que espera a vez dela entra na reserva da luz (revisão final do impacto, item 4)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('a subida recusada pela trava fica reservada quando o golpe pede a luz', () => {
+    // A trava recusa toda troca da faixa e manda tentar de novo 300 ms depois: a faixa fica pendente.
+    vi.spyOn(FlashLock.prototype, 'toggle').mockReturnValue(false);
+    vi.spyOn(FlashLock.prototype, 'nextAllowed').mockImplementation((atMs: number) => atMs + 300);
+    const reserved: number[][] = [];
+    const flash = FlashLock.prototype.flash;
+    vi.spyOn(FlashLock.prototype, 'flash').mockImplementation(function (this: FlashLock, atMs, holdMs, planned) {
+      reserved.push([...planned]);
+      return flash.call(this, atMs, holdMs, planned);
+    });
+    const m = mount(MINE);
+    emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [BANNER, HIT]);
+    const start = performance.now();
+    const beats = buildTimeline([BANNER, HIT], { mode: 'live', reducedMotion: false, decisionPending: true, viewer: 'p1', momentsBefore: 0, ownMomentsBefore: 0 });
+    advance(beats[1]!.startMs + 1);
+    expect(reserved).toHaveLength(1);
+    const asked = start + beats[1]!.startMs;
+    // O golpe decide 1 ms depois do começo da batida dele (o avanço do teste): a subida pendente fica 300 ms depois disso.
+    expect(reserved[0]!.some((at) => at >= asked && at <= asked + 301)).toBe(true);
+  });
+});

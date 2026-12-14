@@ -211,6 +211,9 @@ do começo da batida do golpe:
   - A luz só toca se o par dela cabe na conta das 3 trocas por segundo, contando também as trocas de faixa já previstas na linha do tempo em
     curso.
   - Se não couber, a luz não toca e não espera. Assim, a luz nunca atrasa "Sua vez" nem "Rodada N".
+  - A troca de faixa que a trava já recusou e espera a vez dela também entra na reserva: a luz não toma a vaga dela.
+  - **A faixa que chega num `state` novo** logo depois de uma luz já acesa não tem como ser prevista: ela espera a trava (cerca de 0,3 s no
+    pior caso). Aceito pelo autor (2026-12-14), como a cena do caso abaixo.
 - **As cenas também têm prioridade.** A luz não toca se uma cena com cortina, ou o momento do oponente com véu, começar até 1 s depois do fim
   dela. Assim a luz nunca derruba a cortina nem atrasa a inversão de uma cena da mesma linha do tempo.
   - **A cena que chega num `state` novo** logo depois de uma luz já acesa não tem como ser prevista: a conta segue em 3, e a cortina e a
