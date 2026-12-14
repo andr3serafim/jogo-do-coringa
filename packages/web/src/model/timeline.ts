@@ -153,6 +153,11 @@ export interface Beat {
    * como `startMs`) e, no Roubo, o `value` do `StealDamage` do passo (o bruto, com o bônus da fileira do oponente). `null` nas outras.
    */
   heal: { arriveAtMs: number; stealValue: number | null } | null;
+  /**
+   * A batida mostra a fita sem ser faixa (spec do ritmo de leitura, 2026-12-14): o turno do oponente que acabou sem ataque (`RowCardKept`
+   * `NO_ATTACK` da sua Defesa). Só ao vivo e com quem vê.
+   */
+  ribbon?: true;
   /** A carta desta jogada veio do cemitério, identificada no evento de coleta. */
   fromGrave?: SpecialCard;
   /** Instante absoluto em que a Armadilha ou o Roubo de quem vê alcança o alvo desde o cemitério. */
@@ -542,6 +547,7 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
       moment,
       teach: item.teach,
       heal: item.kind === 'heal' ? { arriveAtMs: startMs + HEAL_MOTION.arriveAt, stealValue: item.stealValue } : null,
+      ...(options.mode === 'live' && event.type === 'RowCardKept' && event.reason === 'NO_ATTACK' && event.player === viewer ? { ribbon: true as const } : {}),
       ...(fromGrave ? { fromGrave } : {}),
       ...(graveImpactAtMs !== undefined ? { graveImpactAtMs } : {}),
     });

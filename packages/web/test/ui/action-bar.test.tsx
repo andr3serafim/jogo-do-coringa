@@ -7,7 +7,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { attackPreviewText, cardText, resurrectRowDetail } from '../../src/model/copy.ts';
+import { attackPreviewText, cardText, GRAVEYARD_EMPTY_TEXT, GRAVEYARD_EMPTY_TIP, resurrectRowDetail } from '../../src/model/copy.ts';
 import { livesOf, viewWithout } from '../../src/model/preview.ts';
 import { resurrectTotalText } from '../../src/model/resurrection-copy.ts';
 import { Session } from '../../src/model/session.ts';
@@ -715,8 +715,21 @@ describe('Ressuscitar e o cemitério (spec §3.4, §7)', () => {
     const m = mount({ ...RESURRECT, graveyard: [] });
     expect(inBar().queryByRole('button', { name: startsWith('Ressuscitar') })).not.toBeInTheDocument();
     await m.user.click(screen.getByRole('button', { name: 'Cemitério vazio' }));
-    expect(within(screen.getByRole('dialog', { name: 'Cemitério' })).getByText('O cemitério está vazio.')).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog', { name: 'Cemitério' })).getByText(GRAVEYARD_EMPTY_TEXT)).toBeInTheDocument();
     expect(acts(m)).toEqual([]);
+  });
+
+  it('a lápide vazia explica a regra na dica, e o clique segue abrindo o diálogo', async () => {
+    const m = mount({ ...RESURRECT, graveyard: [] });
+    const tomb = screen.getByRole('button', { name: 'Cemitério vazio' });
+    // Não é botão barrado: nada de selo nem de `aria-disabled`, só a explicação.
+    expect(tomb).not.toHaveAttribute('aria-disabled');
+    expect(document.querySelector('[data-selo-barrado]')).toBeNull();
+    await m.user.hover(tomb);
+    expect(document.querySelector('[data-dica-marca]')).toHaveTextContent(GRAVEYARD_EMPTY_TIP);
+    await m.user.click(tomb);
+    expect(within(screen.getByRole('dialog', { name: 'Cemitério' })).getByText(GRAVEYARD_EMPTY_TEXT)).toBeInTheDocument();
+    expect(document.querySelector('[data-dica-marca]')).toBeNull();
   });
 });
 

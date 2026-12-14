@@ -11,7 +11,7 @@
 // carta que chega é do `Leaving`, que sabe a batida da chegada). As âncoras `data-monte` e `data-cemiterio` continuam: os voos e as cenas medem por elas.
 import type { PlayerView } from '@coringa/engine';
 import type { ClockFace } from '../../model/clock.ts';
-import { pausedTurnText, REPLAY_BAND_TEXT, TIMES_UP_TEXT, trainingBandText, TUTORIAL_BAND_TEXT } from '../../model/copy.ts';
+import { GRAVEYARD_EMPTY_TIP, pausedTurnText, REPLAY_BAND_TEXT, TIMES_UP_TEXT, trainingBandText, TUTORIAL_BAND_TEXT } from '../../model/copy.ts';
 import type { TrainingLevel } from '../../model/local-room.ts';
 import { DROP } from '../../model/drag.ts';
 import { Card, cardName } from '../cards/Card.tsx';
@@ -22,6 +22,7 @@ import type { ClockLive } from './useClock.ts';
 import { MausoleumArt } from './MausoleumArt.tsx';
 import { useAnim } from '../anim/context.ts';
 import { BlockedSeal, useBlockedTip } from '../tip/useBlockedTip.tsx';
+import { openTip } from './mark-tip.ts';
 import { pileFor } from '../../model/pile.ts';
 
 export interface CenterBandProps {
@@ -135,9 +136,13 @@ function Graveyard({ view, onOpen }: { view: PlayerView; onOpen: (() => void) | 
   const { blockedThrough } = pileFor(view);
   const blocked = blockedThrough !== undefined;
   const reason = blocked ? `A coleta está bloqueada até o fim da rodada ${blockedThrough}.` : null;
-  const { anchorRef, open, handlers, tip } = useBlockedTip<HTMLButtonElement>(onOpen ? reason : null);
   const count = graveyard.length;
   const top = graveyard.at(-1) ?? null;
+  // A lápide vazia explica a regra no mouse e no foco (spec do ritmo de leitura, 2026-12-14), no mesmo cartão da coleta bloqueada.
+  const emptyTip = !blocked && !mausoleum && top === null ? GRAVEYARD_EMPTY_TIP : null;
+  const { anchorRef, open, handlers, tip } = useBlockedTip<HTMLButtonElement>(onOpen ? (reason ?? emptyTip) : null);
+  // Ela não é barrada: o clique segue abrindo o diálogo (que diz o mesmo) e fecha a dica; o balão no clique é só do botão barrado.
+  const tipHandlers = handlers !== null && !blocked ? { ...handlers, onClick: () => { if (open) openTip(null); onOpen?.(); } } : handlers;
   const news = graveyard.filter((card) => marked.has(card.id));
   const seen = onSeen && news.length > 0 ? () => news.forEach((card) => onSeen(card.id)) : undefined;
   const baseName = mausoleum && !top ? 'Cemitério vazio, 0 cartas' : graveyardName(count, top === null ? null : cardName(top), news.length > 0);
@@ -221,7 +226,7 @@ function Graveyard({ view, onOpen }: { view: PlayerView; onOpen: (() => void) | 
           onPointerEnter={seen}
           onPointerDown={seen}
           onFocus={seen}
-          {...handlers}
+          {...tipHandlers}
         >
           {label}
           {tip}

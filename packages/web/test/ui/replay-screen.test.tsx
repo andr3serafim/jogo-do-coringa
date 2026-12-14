@@ -9,6 +9,7 @@ import { urls as bestiarioUrls } from '../../src/looks/bestiario/index.ts';
 import { urls as celestialUrls } from '../../src/looks/celestial/index.ts';
 import { portrait, urls as egipcioUrls } from '../../src/looks/egipcio/index.ts';
 import { loadPack, resetPacks } from '../../src/looks/load.ts';
+import { GRAVEYARD_EMPTY_TEXT } from '../../src/model/copy.ts';
 import { EMPTY_HISTORY, roomNames } from '../../src/model/history.ts';
 import { recordPastGame, type PastGame } from '../../src/model/past-games.ts';
 import { buildTrack, type ReplayTrack } from '../../src/model/replay-track.ts';
@@ -753,7 +754,7 @@ describe('<ReplayScreen />: o cemitério', () => {
   it('no começo o cemitério está vazio, e o diálogo diz isso', async () => {
     const { user } = open();
     await user.click(screen.getByRole('button', { name: 'Cemitério vazio' }));
-    expect(within(screen.getByRole('dialog', { name: 'Cemitério' })).getByText('O cemitério está vazio.')).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog', { name: 'Cemitério' })).getByText(GRAVEYARD_EMPTY_TEXT)).toBeInTheDocument();
   });
 
   it('o diálogo aberto pausa o "Tocar": a mesa de trás não anda enquanto se olha o cemitério', async () => {
