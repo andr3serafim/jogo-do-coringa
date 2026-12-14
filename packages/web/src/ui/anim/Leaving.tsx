@@ -402,6 +402,11 @@ export class Leaving extends Component<LeavingProps> {
       const origin: Box = { left: from.hand.left + from.hand.width / 2 - rect.width / 2, top: from.hand.top + from.hand.height / 2 - rect.height / 2, width: rect.width, height: rect.height };
       const startScale = from.backWidth !== null && from.backWidth > 0 && rect.width > 0 ? from.backWidth / rect.width : 1;
       const copy = asCopy(real.cloneNode(true) as HTMLElement, id, origin, layerBox, 'revelando');
+      // De face, ela só aparece na hora dela: antes, a área da mão do oponente não mostra o valor da carta.
+      copy.style.opacity = '0';
+      this.at(startMs, () => {
+        copy.style.opacity = '1';
+      });
       layer.appendChild(copy);
       this.copies.push(copy);
       real.style.visibility = 'hidden';

@@ -2592,8 +2592,16 @@ describe('a revelação do Equipar do oponente voa (o ritmo de leitura, 2026-12-
     expect(m.container.querySelector('[data-saindo]')).toBeNull();
     expect(real(m, 'x-p2-ATK-4').style.visibility).toBe('hidden');
     expect(real(m, 'x-p2-ATK-5').style.visibility).toBe('hidden');
+    // A cópia (de face) só aparece na hora dela: antes, a área da mão do oponente não mostra o valor.
+    const copyOf = (id: string) => m.container.querySelector<HTMLElement>(`[data-revelando-id="${id}"]`)!;
+    expect(copyOf('x-p2-ATK-4').style.opacity).toBe('0');
+    advance(1);
+    expect(copyOf('x-p2-ATK-4').style.opacity).toBe('1');
+    expect(copyOf('x-p2-ATK-5').style.opacity).toBe('0');
+    advance(REVEAL.staggerMs);
+    expect(copyOf('x-p2-ATK-5').style.opacity).toBe('1');
     // A primeira assenta antes da segunda (o passo entre elas).
-    advance(revealEndMs(0));
+    advance(revealEndMs(0) - 1 - REVEAL.staggerMs);
     expect(real(m, 'x-p2-ATK-4').style.visibility).toBe('');
     expect(real(m, 'x-p2-ATK-5').style.visibility).toBe('hidden');
     advance(REVEAL.staggerMs);
