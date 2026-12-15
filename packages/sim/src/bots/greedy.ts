@@ -252,7 +252,10 @@ function reaction(view: PlayerView, legal: Action[], trigger: ReactionTrigger, r
   const traps = ofType(legal, 'TRAP');
   if (traps.length === 0) return pass;
   if (trigger === 'K_PLAYED') {
-    return opponent.guard.length >= config.exodiaGuard - GREEDY.exodiaWatch ? cheapest(traps, view, rng) : pass;
+    // Contra a Exódia, só o K adianta: com as regras 17 a lista traz também J e Q, que o greedy ignora aqui.
+    const onGuard = traps.filter((a) => opponent.guard.some((k) => k.id === a.targetId));
+    const watch = opponent.guard.length >= config.exodiaGuard - GREEDY.exodiaWatch;
+    return watch && onGuard.length > 0 ? cheapest(onGuard, view, rng) : pass;
   }
   // ATTACK: a Armadilha que mais reduz o dano que vou levar.
   const incoming = hpDamage(opponent, self, config.buffLimit);

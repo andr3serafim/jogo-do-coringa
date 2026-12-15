@@ -417,8 +417,10 @@ describe('arrastar da mão: o que trava', () => {
     const a = handCard('A');
     press(a);
     moveTo(a, 80, 80);
-    // Com o K posto, a Armadilha só mira a Guarda: é a única carta-alvo marcada.
-    expect(active()).toEqual([cardDropKey(guard.id)]);
+    // Com o K posto, a Armadilha mira J, Q ou K (regras 17): todas as especiais dele ficam marcadas, e nenhuma numérica.
+    const { attackBuffs, defenseBuffs } = m.view.opponent;
+    const specials = [...attackBuffs, ...defenseBuffs, ...m.view.opponent.guard].map((c) => cardDropKey(c.id));
+    expect([...active()].sort()).toEqual([...specials].sort());
     release(a, 80, 80);
     expect(acts(m)).toEqual([]);
     dragTo(handCard('A'), zone(cardDropKey(guard.id)));

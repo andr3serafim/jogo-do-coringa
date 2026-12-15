@@ -302,14 +302,14 @@ describe('tablePlays: fim de turno e reação', () => {
     expect(applyAction(state, view.me, trap.make(trap.targets![0]!.id)).ok).toBe(true);
   });
 
-  it('reação a uma jogada de K: a Armadilha mira só a Guarda', () => {
+  it('reação a uma jogada de K: a Armadilha mira J, Q ou K (regras 17)', () => {
     const { view, plays } = setup({
       phase: 'K_PLAYED',
       self: { hand: ['A', 'J'] },
       opponent: { attackBuffs: ['J'], guard: ['K'] },
     });
     const trap = plays.byCard.get(handCard(view, 'A').id)![0]!;
-    expect(trap.targets!.map((t) => t.zone)).toEqual(['guard']);
+    expect(trap.targets!.map((t) => t.zone)).toEqual(['attackBuffs', 'guard']);
     expect(plays.byCard.has(handCard(view, 'J').id)).toBe(false);
   });
 

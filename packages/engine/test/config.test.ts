@@ -30,6 +30,8 @@ describe('config', () => {
       // Regras 16 (spec 2026-12-08-reflect-quebra-q-e-defender-design.md).
       reflectBreaksDefenseBuffs: true,
       defendChoice: true,
+      // Regras 17: a Armadilha mira J, Q ou K na janela da jogada de K.
+      kingReactionAnyTarget: true,
     });
   });
 

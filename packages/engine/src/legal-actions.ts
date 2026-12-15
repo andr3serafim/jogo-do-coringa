@@ -236,8 +236,9 @@ function reactionOptions(view: PlayerView, trigger: ReactionTrigger): Action[] {
     return actions;
   }
   if (!opponent.absoluteDefense) {
-    const targets =
-      trigger === 'K_PLAYED' ? opponent.guard : [...opponent.attackBuffs, ...opponent.defenseBuffs, ...opponent.guard];
+    // Contra a jogada de K, só a Guarda nos replays de antes das regras 17 (`kingReactionAnyTarget`).
+    const guardOnly = trigger === 'K_PLAYED' && view.config.kingReactionAnyTarget !== true;
+    const targets = guardOnly ? opponent.guard : [...opponent.attackBuffs, ...opponent.defenseBuffs, ...opponent.guard];
     for (const c of sources(self.hand, 'A')) {
       for (const t of targets) actions.push({ type: 'TRAP', cardId: c.id, targetId: t.id });
     }
