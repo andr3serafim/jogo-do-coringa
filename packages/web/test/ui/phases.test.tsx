@@ -12,6 +12,7 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Session } from '../../src/model/session.ts';
+import { TABLE_MOTION } from '../../src/model/table-motion.ts';
 import { DEFAULT_PREFS, type Prefs } from '../../src/model/storage.ts';
 import { PlayTable } from '../../src/ui/table/PlayTable.tsx';
 import { pickCards } from '../../src/ui/table/ActionBar.tsx';
@@ -175,6 +176,30 @@ describe('Equipar (spec §3.5; livre desde a E2 do sub-projeto 5)', () => {
     expect(buttons.map((b) => b.textContent)).toEqual(['', '']);
     expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Equipar ataque', 'Equipar defesa']);
     expect(buttons.map((b) => b.getAttribute('title'))).toEqual(['Fileira de Ataque', 'Fileira de Defesa']);
+  });
+
+  it('a numérica posta pelo toque voa do painel até a vaga da fileira (2026-12-15)', async () => {
+    const calls: Array<{ el: Element; frames: Keyframe[]; options: KeyframeAnimationOptions }> = [];
+    const animate = Element.prototype.animate;
+    const measure = Element.prototype.getBoundingClientRect;
+    Element.prototype.animate = function (this: Element, frames: Keyframe[], options: KeyframeAnimationOptions) {
+      calls.push({ el: this, frames, options });
+      return { cancel() {} } as Animation;
+    } as Element['animate'];
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      return (this.closest('[data-step="cartas"]') ? { left: 400, top: 600, width: 80, height: 112 } : { left: 40, top: 400, width: 40, height: 56 }) as DOMRect;
+    };
+    try {
+      const m = mount(EQUIP);
+      const id = m.view.self.pending[0]!.id;
+      await m.user.click(within(inEquip().getByRole('list', { name: 'Destinos' })).getByRole('button', { name: 'Equipar ataque' }));
+      const flight = calls.find((call) => call.el.closest('[data-fileira]') && call.el.getAttribute('data-card-id') === id);
+      expect(flight?.options.duration).toBe(TABLE_MOTION.equipFlightMs);
+      expect(flight?.frames[0]).toEqual({ translate: '380px 228px', scale: '2' });
+    } finally {
+      Element.prototype.animate = animate;
+      Element.prototype.getBoundingClientRect = measure;
+    }
   });
 
   it('sem texto à vista (decisoes.md 2026-11-25 (3)): "Faltam" e a montagem só para o leitor de tela', async () => {

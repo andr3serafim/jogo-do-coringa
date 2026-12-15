@@ -46,7 +46,7 @@ export const WILD_ROLE_PROMPT = 'Como o Selvagem volta?';
 
 /** A linha do que cada jogada imediata do Ás recolhido faz, ao lado do botão. */
 export const ACE_ACTION_LINE = {
-  TRAP: 'Quebra uma J, Q ou K dele. Vai ao cemitério junto com o Ás.',
-  'STEAL:ATK': 'Leva uma numérica das fileiras dele para o fim do seu Ataque.',
-  'STEAL:DEF': 'Leva uma numérica das fileiras dele para o fim da sua Defesa.',
+  TRAP: 'Destrói um J, um Q ou um K dele.',
+  'STEAL:ATK': 'Rouba uma numérica dele para o seu Ataque: ele perde o valor e você cura.',
+  'STEAL:DEF': 'Rouba uma numérica dele para a sua Defesa: ele perde o valor e você cura.',
 } as const;
