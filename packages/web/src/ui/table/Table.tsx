@@ -146,6 +146,10 @@ function TableView({
   const toggleRef = useRef<HTMLButtonElement>(null);
   const { reduced } = useAnim();
   const pc = useMediaQuery(PC_QUERY);
+  // A consulta de ataques especiais (spec 2026-12-15-consulta-especiais), só na partida online e no treino (fora do tutorial e do replay). Sem
+  // tirar largura da mão nem cobrir carta: no PC, no canto de cima da faixa de baixo; abaixo dele, no trilho de madeira, à direita do monte (no
+  // canto da faixa, a mão cheia do celular cobriria a primeira carta; na borda do campo, a fileira de defesa).
+  const guide = replay || tutorial ? null : <SpecialsGuideButton />;
   const hintZone = hint?.zone ?? null;
 
   // Segurar qualquer carta aberta a inspeciona (spec 2026-12-10, parte 4): o gancho só sabe de `[data-card-id]`; quem diz se a carta está
@@ -327,6 +331,7 @@ function TableView({
               replay={replay}
               tutorial={tutorial}
               onOpenGraveyard={onOpenGraveyard}
+              guide={pc ? undefined : guide}
             />
             <LookZone owner={self.id}>
               <PlayerField side="self" view={view} player={self} name={names.self} />
@@ -339,13 +344,8 @@ function TableView({
               Atacar armado e o afundar do carimbo. Quando os campos rolam por dentro, esta faixa fica no mínimo, colada no pé da tela; sem a
               folga, esse movimento contava como rolagem do `<main>`, e a barra de rolagem piscava no ritmo da respiração das cartas. */}
           <div data-faixa-baixo className="relative flex flex-none flex-col pb-[env(safe-area-inset-bottom)] pc:grid pc:flex-1 pc:grid-cols-[35fr_65fr] pc:content-center pc:items-center pc:px-6 pc:pb-2 pc:text-papel">
-            {/* A consulta de ataques especiais (spec 2026-12-15-consulta-especiais) no canto de cima, à esquerda, por cima da faixa: não tira largura
-                da mão. Só na partida online e no treino (fora do tutorial e do replay). */}
-            {replay || tutorial ? null : (
-              <div className="absolute left-2 top-2 z-10 pc:left-4 pc:top-3">
-                <SpecialsGuideButton />
-              </div>
-            )}
+            {/* A consulta de ataques especiais no PC: no canto de cima da faixa, por cima dela (abaixo do PC ela mora no trilho). */}
+            {pc && guide ? <div className="absolute left-4 top-3 z-10">{guide}</div> : null}
             <Hand cards={view.self.hand} />
             {actionBar ? (
               <div

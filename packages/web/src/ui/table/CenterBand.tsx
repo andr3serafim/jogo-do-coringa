@@ -10,6 +10,7 @@
 // centro segue no centro. O monte é uma pilha de versos; o cemitério, uma lápide de pedra com a carta do topo encostada (a poeira da
 // carta que chega é do `Leaving`, que sabe a batida da chegada). As âncoras `data-monte` e `data-cemiterio` continuam: os voos e as cenas medem por elas.
 import type { PlayerView } from '@coringa/engine';
+import type { ReactNode } from 'react';
 import type { ClockFace } from '../../model/clock.ts';
 import { GRAVEYARD_EMPTY_TIP, pausedTurnText, REPLAY_BAND_TEXT, TIMES_UP_TEXT, trainingBandText, TUTORIAL_BAND_TEXT } from '../../model/copy.ts';
 import type { TrainingLevel } from '../../model/local-room.ts';
@@ -39,9 +40,11 @@ export interface CenterBandProps {
   /** O tutorial (um treino guiado): a faixa diz "Tutorial, sem relógio", e não o nível do bot. */
   tutorial?: true;
   onOpenGraveyard?: () => void;
+  /** O carimbo da consulta de ataques especiais, abaixo do PC: na coluna da direita, que online e no treino fica vazia. */
+  guide?: ReactNode;
 }
 
-export function CenterBand({ view, names, face, live, training, replay, tutorial, onOpenGraveyard }: CenterBandProps) {
+export function CenterBand({ view, names, face, live, training, replay, tutorial, onOpenGraveyard, guide }: CenterBandProps) {
   const note = face?.expired
     ? TIMES_UP_TEXT
     : // O turno de quem espera fica congelado durante a janela de reação do outro; na coleta da fusão, o Ataque congelado é o do dono da janela.
@@ -80,12 +83,13 @@ export function CenterBand({ view, names, face, live, training, replay, tutorial
       {/* A coluna da direita existe sempre, para o centro ficar no centro. Na mesa do replay ela diz "Revendo a partida"; no treino e no
           tutorial o "Treino · Médio, sem relógio" ficou só para o leitor de tela (decisoes.md 2026-11-28 (7)). Não é região viva: o anúncio é
           o da vez, acima. */}
-      <div className="flex min-w-0 justify-end text-right">
+      <div className="flex min-w-0 items-center justify-end text-right">
         {face ? null : replay ? (
           <p className={side}>{REPLAY_BAND_TEXT}</p>
         ) : training !== undefined ? (
           <p className="sr-only">{tutorial ? TUTORIAL_BAND_TEXT : trainingBandText(training)}</p>
         ) : null}
+        {guide}
       </div>
     </section>
   );

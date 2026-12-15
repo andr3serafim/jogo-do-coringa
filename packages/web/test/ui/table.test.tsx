@@ -1029,7 +1029,8 @@ describe('mesa: faixa central (spec §3.1)', () => {
 
   it('sem onOpenGraveyard, é só informação (nenhum botão)', () => {
     mount();
-    expect(band().queryByRole('button')).not.toBeInTheDocument();
+    // O único botão do trilho, abaixo do PC, é o carimbo da consulta de ataques especiais (`specials-guide.test.tsx`).
+    expect(band().queryAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Consultar ataques especiais']);
     expect(band().getByText('Cemitério')).toBeInTheDocument();
   });
 

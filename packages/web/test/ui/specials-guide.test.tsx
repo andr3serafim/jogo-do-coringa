@@ -2,10 +2,11 @@
 // no treino, abre a lista fixa das 7 combinações. Ele não manda jogada: o toque nele durante as batidas é dele (`data-sem-pulo`), e as cartas
 // da mão seguem fora dessa exceção. O tutorial e o replay não o mostram (`tutorial.test.tsx`, `replay-screen.test.tsx`).
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SPECIALS_GUIDE_SECTIONS, SPECIALS_GUIDE_WILD } from '../../src/model/specials-guide-copy.ts';
 import { DEFAULT_PREFS, savePrefs, type Prefs } from '../../src/model/storage.ts';
 import { MenuThemeProvider } from '../../src/ui/menu/menu-theme.tsx';
+import { PC_QUERY } from '../../src/ui/table/History.tsx';
 import { SpecialsGuideButton } from '../../src/ui/table/SpecialsGuide.tsx';
 import { busy, cleanup, emit, HIT, MINE, mount, THEIRS, TURN, ATTACK } from './anim-harness.tsx';
 import { memoryStore } from './support.tsx';
@@ -37,6 +38,22 @@ describe('a consulta de ataques especiais', () => {
     const hand = screen.getByRole('list', { name: 'Sua mão' });
     expect(hand).not.toContainElement(guide);
     for (const card of hand.querySelectorAll('[data-card-id]')) expect(card.closest('[data-sem-pulo]')).toBeNull();
+  });
+
+  it('abaixo do PC, o carimbo mora no trilho de madeira, à direita do monte', () => {
+    mount(MINE, { training: 'medio' });
+    expect(screen.getByRole('region', { name: 'Situação da rodada' })).toContainElement(button());
+  });
+
+  it('no PC, o carimbo fica no canto da faixa de baixo, fora do trilho', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === PC_QUERY, addEventListener() {}, removeEventListener() {} }));
+    try {
+      mount(MINE, { training: 'medio' });
+      expect(screen.getByRole('region', { name: 'Situação da rodada' })).not.toContainElement(button());
+      expect(button().closest('[data-faixa-baixo]')).not.toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('com a mão vazia, o carimbo continua lá', () => {
