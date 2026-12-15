@@ -9,7 +9,7 @@
 // não fecha sozinho, e marca o evento como tratado para o Esc da escolha da mão não agir junto.
 import type { Card as EngineCard, PlayerView, RowName, SpecialResurrectionChoice } from '@coringa/engine';
 import type { PlayerAction } from '@coringa/protocol';
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import {
   BACK_LABEL,
   CLOSE_LABEL,
@@ -31,10 +31,15 @@ import {
   resurrectTotalText,
   specialReturnText,
   FUSION_COLLECTION_LABEL,
+  ACE_ACTION_LINE,
+  WILD_ROLE_PROMPT,
 } from '../../model/resurrection-copy.ts';
 import { Card, cardName } from '../cards/Card.tsx';
 import { MausoleumIcon } from './MausoleumIcon.tsx';
 import { ResurrectIcon } from './ResurrectIcon.tsx';
+import { useMenuMotion, useMenuTheme } from '../menu/menu-theme.tsx';
+import { StealIcon, TrapIcon } from './icons.tsx';
+import { MAIN_ICON, TileButton } from './controls.tsx';
 
 export type GraveyardMode = 'view' | 'resurrect';
 
@@ -64,6 +69,9 @@ export interface GraveyardDialogProps {
 
 // O carimbo de papel em relevo, como os botões da mesa (decisoes.md 2026-12-01 (20)).
 const BUTTON = 'carimbo carimbo-papel min-h-11 px-4 py-1.5 text-left font-bold';
+
+// O Confirmar é de ouro (a cor da face: ouro no Confirmar e na escolha principal).
+const CONFIRM = 'carimbo carimbo-ouro min-h-11 px-5 py-1.5 font-madeira uppercase disabled:opacity-60';
 
 const CARDS = 'flex list-none flex-wrap gap-2.5 p-1.5 [--mini-h:67px] [--mini-w:48px]';
 const NO_SPECIALS: SpecialCollections = new Map();
@@ -112,6 +120,9 @@ export function GraveyardDialog({ mode, graveyard, options, blocked, rowCounts, 
   const fusion = mode === 'resurrect' && phase?.kind === 'RESURRECTION' && phase.source === 'FUSION';
   const collecting = mode === 'resurrect' && collection && collection.plus.size > 0;
   const title = mode === 'resurrect' ? fusion || collecting ? 'Ressurreição S+' : RESURRECT_TITLE : mausoleum ? 'Mausoléu' : GRAVEYARD_TITLE;
+  const { theme } = useMenuTheme();
+  const { reduced } = useMenuMotion();
+  const figure = fusion || mausoleum ? <MausoleumIcon className="size-7 tablet:size-9" /> : mode === 'resurrect' ? <ResurrectIcon className="size-7 tablet:size-9" /> : null;
 
   return (
     <dialog
@@ -119,15 +130,26 @@ export function GraveyardDialog({ mode, graveyard, options, blocked, rowCounts, 
       aria-labelledby={titleId}
       onClose={close}
       onKeyDown={onKeyDown}
-      className="m-auto max-h-[85dvh] w-[min(92vw,34rem)] overflow-y-auto border-4 border-tinta bg-papel p-5 text-tinta backdrop:bg-tinta/70"
+      className={`${reduced ? 'consulta-entra-parada' : 'consulta-entra'} consulta-rolagem m-auto max-h-[85dvh] w-[min(94vw,34rem)] overflow-y-auto overflow-x-hidden rounded-[28px] bg-transparent p-0 text-papel backdrop:bg-tinta/70`}
     >
       {mode === null ? null : (
-        <div className="flex flex-col gap-4">
-          <div className="flex items-center gap-2.5">
-            {fusion ? <MausoleumIcon className="size-11" /> : mode === 'resurrect' ? <ResurrectIcon className="size-11" /> : null}
-            <h2 id={titleId} className="textura font-madeira text-2xl uppercase leading-tight">
-              {title}
-            </h2>
+        // A moldura da consulta de especiais (pedido do autor, 2026-12-15): o feltro do tema com o grão, e a gelatina ao abrir.
+        <div className={`feltro relative isolate flex flex-col gap-4 rounded-[28px] p-5 tablet:px-7 ${theme === 'pink' ? 'feltro-voce' : 'feltro-oponente'}`}>
+          <span aria-hidden="true" className="grao pointer-events-none absolute inset-0 -z-10 rounded-[inherit] opacity-30 mix-blend-multiply" />
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              {figure ? (
+                <span aria-hidden="true" className="carimbo carimbo-tinta grid size-10 flex-none place-items-center tablet:size-12">
+                  {figure}
+                </span>
+              ) : null}
+              <h2 id={titleId} className="textura min-w-0 font-madeira text-lg uppercase leading-tight tablet:text-2xl">
+                {title}
+              </h2>
+            </div>
+            <button type="button" onClick={close} className={`${BUTTON} shrink-0`}>
+              {CLOSE_LABEL}
+            </button>
           </div>
 
           {mode === 'view' ? (
@@ -188,9 +210,6 @@ export function GraveyardDialog({ mode, graveyard, options, blocked, rowCounts, 
             </div>
           )}
 
-          <button type="button" onClick={close} className={`${BUTTON} self-end`}>
-            {CLOSE_LABEL}
-          </button>
         </div>
       )}
     </dialog>
@@ -204,7 +223,7 @@ function FusionCollection({ collection }: { collection: NonNullable<GraveyardDia
 
   return (
     <fieldset data-step className="flex flex-col gap-2" disabled={disabled}>
-      <legend className="font-bold">{FUSION_COLLECTION_LABEL}</legend>
+      <legend><StepTitle step={1}>{FUSION_COLLECTION_LABEL}</StepTitle></legend>
       {available.size > 0 ? (
         <SpecialPicker available={available} cards={cards} view={view} direct choose={(special) => {
           if (special) onConfirm({ type: 'RESURRECT_PLUS', special });
@@ -238,21 +257,30 @@ function CollectionBody({ collection, options, blocked, rowCounts, rowLimit }: P
   const result = pickedSpecial ? { type: 'RESURRECT_PLUS' as const, ...(pickedNumeric ? { numeric: pickedNumeric } : {}), special: pickedSpecial }
     : pickedNumeric ? { type: 'RESURRECT' as const, ...pickedNumeric } : null;
 
+  // Um passo por vez (pedido do autor, 2026-12-15): a numérica, e depois a especial. Quem pode recolher só a especial (o dono do Mausoléu)
+  // pula a numérica.
+  const [skipped, setSkipped] = useState(false);
+  const specialOnly = (plus.get(numericCollectionKey())?.size ?? 0) > 0;
+  const onSpecial = pickedNumeric !== undefined || skipped || options.length === 0;
+
   useEffect(() => {
     if (numericId !== null && !numeric) numericStep.current?.querySelector('button')?.focus();
-    if (numeric) (specialStep.current?.querySelector('button') ?? confirm.current)?.focus();
-  }, [numericId, numeric]);
+    if (onSpecial) (specialStep.current?.querySelector('button') ?? confirm.current)?.focus();
+  }, [numericId, numeric, onSpecial]);
+
+  const backToNumeric = () => {
+    setNumeric(undefined);
+    setNumericId(null);
+    setSpecial(undefined);
+    setSkipped(false);
+  };
 
   return (
     <div data-step className="flex flex-col gap-4">
+      {!onSpecial ? (
         <fieldset className="flex flex-col gap-2" disabled={disabled}>
-          <legend className="font-bold">Numérica</legend>
-          {pickedNumeric && numericCard ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <p>{cardName(numericCard)} para {ROW_NAME[pickedNumeric.row]}</p>
-              <button type="button" className={BUTTON} onClick={() => { setNumeric(undefined); setNumericId(null); }}>Remover numérica</button>
-            </div>
-          ) : item && numericCard ? (
+          <legend><StepTitle step={1}>Numérica</StepTitle></legend>
+          {item && numericCard ? (
             <div ref={numericStep} className="flex flex-col gap-2">
               <p>{resurrectRowText(numericCard)}</p>
               <ul role="list" aria-label="Fileiras" className="flex list-none flex-wrap gap-2 p-1.5">
@@ -260,21 +288,48 @@ function CollectionBody({ collection, options, blocked, rowCounts, rowLimit }: P
               </ul>
               <button type="button" className={`${BUTTON} self-start`} onClick={() => setNumericId(null)}>{BACK_LABEL}</button>
             </div>
-          ) : options.length > 0 ? (
-            <CardChoices label="Numéricas que podem voltar" ids={options.map(({ cardId }) => cardId)} cards={cards} onPick={setNumericId} />
-          ) : <p>Nenhuma numérica disponível.</p>}
+          ) : (
+            <>
+              <CardChoices label="Numéricas que podem voltar" ids={options.map(({ cardId }) => cardId)} cards={cards} onPick={setNumericId} />
+              {specialOnly ? <button type="button" className={`${BUTTON} self-start`} onClick={() => setSkipped(true)}>Só a especial</button> : null}
+            </>
+          )}
           <Protected blocked={blocked} />
         </fieldset>
-      <fieldset ref={specialStep} className="flex flex-col gap-2" disabled={disabled}>
-        <legend className="font-bold">Especial</legend>
-        <SpecialPicker available={available} cards={cards} view={view} chosen={pickedSpecial} choose={setSpecial} onChosen={focusConfirm} />
-        {available.size === 0 ? <p>{!pickedNumeric && plus.size > 0 ? 'Escolha a numérica e a fileira para liberar a especial.' : 'Nenhuma especial disponível.'}</p> : null}
-        {returned ? <p id={returnId} className="text-sm font-bold">{returned}</p> : null}
-      </fieldset>
-      <button ref={confirm} type="button" aria-describedby={returned ? returnId : undefined} disabled={disabled || result === null} className="carimbo carimbo-tinta min-h-11 self-start px-4 py-1.5 font-bold disabled:opacity-60" onClick={() => { if (result) onConfirm(result); }}>
-        Confirmar coleta
-      </button>
+      ) : (
+        <>
+          {pickedNumeric && numericCard ? (
+            <div className="flex flex-wrap items-center gap-2.5 [--mini-h:56px] [--mini-w:40px]">
+              <span aria-hidden="true"><Card card={numericCard} size="mini" animated={false} /></span>
+              <p className="font-bold">{cardName(numericCard)} para {ROW_NAME[pickedNumeric.row]}</p>
+              <button type="button" className={BUTTON} onClick={backToNumeric}>Remover numérica</button>
+            </div>
+          ) : skipped ? (
+            <button type="button" className={`${BUTTON} self-start`} onClick={backToNumeric}>{BACK_LABEL}</button>
+          ) : null}
+          <fieldset ref={specialStep} className="flex flex-col gap-2" disabled={disabled}>
+            <legend><StepTitle step={options.length === 0 ? 1 : 2}>Especial</StepTitle></legend>
+            <SpecialPicker available={available} cards={cards} view={view} chosen={pickedSpecial} choose={setSpecial} onChosen={focusConfirm} />
+            {available.size === 0 ? <p>Nenhuma especial disponível.</p> : null}
+            {options.length === 0 ? <Protected blocked={blocked} /> : null}
+            {returned ? <p id={returnId} className="text-sm font-bold">{returned}</p> : null}
+          </fieldset>
+          <button ref={confirm} type="button" aria-describedby={returned ? returnId : undefined} disabled={disabled || result === null} className={`${CONFIRM} self-end`} onClick={() => { if (result) onConfirm(result); }}>
+            Confirmar coleta
+          </button>
+        </>
+      )}
     </div>
+  );
+}
+
+/** O título do passo: o número no disco de ouro e o nome em ouro com a sombra dura de tinta (`.passo-ouro`). */
+function StepTitle({ step, children }: { step: number; children: ReactNode }) {
+  return (
+    <span className="passo-ouro flex items-center gap-2 font-madeira text-base uppercase tracking-wide">
+      <span aria-hidden="true" className="grid size-6 place-items-center rounded-full border-2 border-tinta bg-ouro text-sm text-tinta">{step}</span>
+      {children}
+    </span>
   );
 }
 
@@ -380,33 +435,63 @@ function SpecialPicker({ available, cards, view, chosen, choose, onChosen, direc
   return (
     <div ref={step} className="flex flex-col gap-2">
       {card?.kind === 'WILD' && !role ? (
-        <div role="group" aria-label="Papel do Selvagem" className="flex flex-wrap gap-2">
-          {[...new Set(pending.map(({ wildAs }) => wildAs))].map((wildAs) => {
-            const immediate = immediateChoice(pending.filter((choice) => choice.wildAs === wildAs));
-            const warning = direct && immediate ? specialReturnText(view, card, immediate) : undefined;
-            const descriptionId = `${roleNoteId}-${wildAs}`;
-            return (
-              <div key={wildAs}>
-                <button type="button" className={BUTTON} aria-describedby={warning ? descriptionId : undefined} onClick={() => {
-                  if (immediate) finish(immediate);
-                  else setRole(wildAs);
-                }}>Usar como {wildAs}</button>
-                {warning ? <p id={descriptionId} className="text-sm font-bold">{warning}</p> : null}
-              </div>
-            );
-          })}
-        </div>
+        <>
+          <p className="font-bold">{WILD_ROLE_PROMPT}</p>
+          <div role="group" aria-label="Papel do Selvagem" className="flex flex-wrap gap-3">
+            {[...new Set(pending.map(({ wildAs }) => wildAs))].map((wildAs) => {
+              const immediate = immediateChoice(pending.filter((choice) => choice.wildAs === wildAs));
+              const warning = direct && immediate ? specialReturnText(view, card, immediate) : undefined;
+              const descriptionId = `${roleNoteId}-${wildAs}`;
+              return (
+                <div key={wildAs} className="flex flex-col items-center gap-1">
+                  <TileButton tone="papel" icon={<RoleFace role={wildAs!} />} label={`Usar como ${wildAs}`}
+                    aria-describedby={warning ? descriptionId : undefined} onClick={() => {
+                      if (immediate) finish(immediate);
+                      else setRole(wildAs);
+                    }} />
+                  <span aria-hidden="true" className="text-xs font-bold uppercase">como {wildAs}</span>
+                  {warning ? <p id={descriptionId} className="max-w-40 text-sm font-bold">{warning}</p> : null}
+                </div>
+              );
+            })}
+          </div>
+        </>
       ) : kind ? (
-        <div role="group" aria-label={`Alvos da jogada ${SPECIAL_TEXT[kind]}`} className="flex flex-wrap gap-2">
-          {options.filter((choice) => aceKind(choice) === kind).map((choice) => {
-            const target = targets?.get(choice.aceAction!.targetId);
-            return target ? <button key={target.id} type="button" className={BUTTON} onClick={() => finish(choice)}>{cardName(target.card)} · {target.zone === 'guard' ? 'Guarda' : target.zone === 'attackBuffs' || target.zone === 'attackRow' ? 'Ataque' : 'Defesa'}</button> : null;
-          })}
-        </div>
+        <>
+          <p className="font-bold">{kind === 'TRAP' ? 'Qual quebrar?' : 'Qual roubar?'}</p>
+          <div role="group" aria-label={`Alvos da jogada ${SPECIAL_TEXT[kind]}`} className="flex flex-wrap gap-2 [--mini-h:56px] [--mini-w:40px]">
+            {options.filter((choice) => aceKind(choice) === kind).map((choice) => {
+              const target = targets?.get(choice.aceAction!.targetId);
+              if (!target) return null;
+              const zone = target.zone === 'guard' ? 'Guarda' : target.zone === 'attackBuffs' || target.zone === 'attackRow' ? 'Ataque' : 'Defesa';
+              return (
+                <button key={target.id} type="button" className={`${BUTTON} flex items-center gap-2.5 py-1.5`} onClick={() => finish(choice)}>
+                  <span aria-hidden="true"><Card card={target.card} size="mini" animated={false} /></span>
+                  <span>{kind === 'TRAP' ? 'Quebrar' : 'Roubar'} {cardName(target.card)} · {zone}</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
       ) : (
-        <div role="group" aria-label="Jogada imediata do Ás" className="flex flex-wrap gap-2">
-          {[...actions].map((action) => <button key={action} type="button" className={BUTTON} onClick={() => setKind(action)}>{SPECIAL_TEXT[action]}</button>)}
-        </div>
+        <>
+          <p className="font-bold">O que o Ás faz?</p>
+          <div role="group" aria-label="Jogada imediata do Ás" className="flex flex-col gap-2.5">
+            {[...actions].map((action) => {
+              const lineId = `${roleNoteId}-${action}`;
+              return (
+                <div key={action} className="flex items-center gap-3">
+                  <TileButton tone="especial" label={SPECIAL_TEXT[action]} aria-describedby={lineId} onClick={() => setKind(action)}
+                    icon={action === 'TRAP' ? <TrapIcon className={MAIN_ICON} /> : <StealIcon row={action === 'STEAL:DEF' ? 'DEF' : 'ATK'} />} />
+                  <span>
+                    <span aria-hidden="true" className="passo-ouro block font-madeira uppercase">{SPECIAL_TEXT[action]}</span>
+                    <span id={lineId} className="block text-sm leading-snug">{ACE_ACTION_LINE[action]}</span>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </>
       )}
       <button type="button" className={`${BUTTON} self-start`} onClick={back}>{BACK_LABEL}</button>
     </div>
@@ -460,5 +545,14 @@ function RowButton({ option, count, limit, onClick }: { option: ResurrectRowOpti
         {`${where} · ${resurrectTotalText(total.before, total.after)}`}
       </span>
     </button>
+  );
+}
+
+/** A face do papel escolhido para o Selvagem: a carta do jogo (J, Q ou A), pequena, dentro do botão quadrado. */
+function RoleFace({ role }: { role: 'J' | 'Q' | 'A' }) {
+  return (
+    <span aria-hidden="true" className="pointer-events-none [--mini-h:50px] [--mini-w:36px]">
+      <Card card={{ id: `papel-${role}`, kind: role, suit: 'espadas' }} size="mini" animated={false} />
+    </span>
   );
 }

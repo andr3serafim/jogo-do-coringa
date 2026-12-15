@@ -9,8 +9,9 @@
 // Na sua fileira (`droppable`), o arrasto do Equipar (fatia 5) solta a carta na fileira inteira (um lugar vago) ou na última carta
 // dela (a troca): `data-soltar`, com as chaves de `model/drag.ts`. A zona de dentro só vale quando o motor deixa trocar; sem isso o
 // gesto sobe até a fileira. Na do oponente (`targets`), cada carta é uma zona `carta:<id>`: o A solta ali para roubá-la (E3).
+import { flyFromTakeoff } from './equip-takeoff.ts';
 import { attackPower, defensePower, quadValues, type NumCard, type PublicPlayer } from '@coringa/engine';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { cardDropKey, ROW_DROP } from '../../model/drag.ts';
 import { rowKey } from '../../model/effects.ts';
 import { fitPiece } from '../../model/blow-motion.ts';
@@ -42,6 +43,8 @@ export interface RowProps {
   targets?: boolean;
   /** O ouro de quem lidera aparece (o momento da luta: o turno de Ataque e a resposta a ele). Sem isso a liderança segue contada, só não aparece. */
   showLead?: boolean;
+  /** O nome de quem é a fileira, do lado do oponente (o balão do pino ×2); sem ele, a fileira é sua. */
+  owner?: string;
 }
 
 const CAPTION = { ATK: 'Ataque', DEF: 'Defesa' } as const;
@@ -145,7 +148,7 @@ function useDefendLanded(pinned: boolean, live: boolean): boolean {
   return pinned && (landed || !live);
 }
 
-export function Row({ label, kind, side, limit, aim, droppable = false, targets = false, showLead = true }: RowProps) {
+export function Row({ label, kind, side, limit, aim, droppable = false, targets = false, showLead = true, owner }: RowProps) {
   const anim = useAnim();
   const cards: NumCard[] = kind === 'ATK' ? side.attackRow : side.defenseRow;
   const buffs = kind === 'ATK' ? side.attackBuffs : side.defenseBuffs;
@@ -176,6 +179,15 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
   // fileiras ou mostra dano, para não sumir justo no golpe.
   const fighting = showLead || anim.fx.rows.size > 0 || anim.fx.damage !== null;
   const Figure = FIGURE[kind];
+  // A numérica do Equipar posta pelo toque voa do painel até a vaga (`equip-takeoff.ts`).
+  const group = useRef<HTMLDivElement>(null);
+  const ids = cards.map((card) => card.id).join(' ');
+  useLayoutEffect(() => {
+    for (const id of ids.split(' ')) {
+      const el = id ? group.current?.querySelector(`[data-card-id="${CSS.escape(id)}"]`) : null;
+      if (el) flyFromTakeoff(id, el, anim.reduced);
+    }
+  }, [ids, anim.reduced]);
   // O ataque defendido bate e volta (impacto no combate §3, §4): a fileira de Ataque de quem atacou ricocheteia, no tempo da batida; a
   // Defesa segue aparando. Só ao vivo e sem movimento reduzido (`blow.layers`); na reconexão, investe como sempre.
   const blow = anim.blow;
@@ -184,6 +196,7 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
 
   return (
     <div
+      ref={group}
       role="group"
       aria-label={label}
       data-fileira={key}
@@ -253,7 +266,7 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
               {shownTotal}
             </span>
           </span>
-          {kind === 'DEF' ? <DefendPin on={pinned} animate={defendMark.live} /> : null}
+          {kind === 'DEF' ? <DefendPin on={pinned} animate={defendMark.live} tipId={`defender-${side.id}`} owner={owner} /> : null}
         </span>
         {quads.length > 0 ? (
           <span className="flex flex-wrap gap-x-2">

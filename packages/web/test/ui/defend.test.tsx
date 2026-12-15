@@ -142,7 +142,7 @@ describe('Defender ×2: o pino de ouro no selo da Defesa', () => {
     emit(m, DEFENDING, [THEY_DEFEND]);
     advance(1);
     expect(theirPin()).not.toBeNull();
-    expect(theirPin()).toHaveAttribute('aria-hidden', 'true');
+    expect(theirPin()).toHaveAccessibleName(/^Defender ×2: .+ escolheu Defender: a Defesa dele vale o dobro até o fim da rodada\.$/);
     expect(theirPin()).toHaveTextContent('×2');
     expect(myPin()).toBeNull();
   });
@@ -215,6 +215,21 @@ describe('Defender ×2: o pino de ouro no selo da Defesa', () => {
     expect(busy(m.container)).toBe(false);
     advance(DEFEND_PIN.outMs + 10);
     expect(theirPin()).toBeNull();
+  });
+
+  it('o toque no pino abre o balão com o porquê do ×2, e o toque fora o fecha', () => {
+    const m = mount(THEIRS);
+    emit(m, DEFENDING, [THEY_DEFEND]);
+    advance(1);
+    const pin = theirPin() as HTMLElement;
+    expect(pin).toHaveAttribute('data-sem-pulo');
+    fireEvent.click(pin);
+    const tip = document.querySelector('[data-dica-marca]');
+    expect(tip).toHaveAttribute('data-tipo', 'balao');
+    expect(tip).toHaveTextContent('a Defesa dele vale o dobro até o fim da rodada');
+    expect(pin).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.pointerDown(document.body);
+    expect(document.querySelector('[data-dica-marca]')).toBeNull();
   });
 
   it('o meu Defender põe o pino no meu selo', () => {

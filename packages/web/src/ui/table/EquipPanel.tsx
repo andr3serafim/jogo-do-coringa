@@ -19,6 +19,7 @@
 // Arrastar (fatia 5): qualquer numérica que falta também se arrasta até a zona do destino (`data-soltar` na fileira, na última carta
 // dela ou no cemitério, as chaves de `equipDropZones`). A soltura escolhe aquela carta e aquele destino pelo mesmo `onChoose` dos
 // botões, que seguem como sempre.
+import { markTakeoff } from './equip-takeoff.ts';
 import type { Destination, NumCard, PlayerView } from '@coringa/engine';
 import type { PlayerAction } from '@coringa/protocol';
 import { DESTINATION_TEXT } from '@coringa/sim/text';
@@ -376,7 +377,10 @@ function Choosing({ view, legal, draft, pending, notice, disabled, onChoose, onU
                     first={i === 0}
                     alone={options.length === 1}
                     disabled={disabled}
-                    onClick={() => onChoose(destination, selected?.id)}
+                    onClick={() => {
+                      markTakeoff(selected?.id);
+                      onChoose(destination, selected?.id);
+                    }}
                   />
                 </li>
               ))}

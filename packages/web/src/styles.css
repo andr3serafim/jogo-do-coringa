@@ -417,7 +417,16 @@
     font-size: 9px;
     line-height: 1;
     rotate: 12deg;
-    pointer-events: none;
+    padding: 0;
+    cursor: help;
+  }
+
+  /* O alvo do toque do pino (o balão do porquê, 2026-12-15): a arte fica do tamanho dela, e a área de toque chega aos 35 px no celular. */
+  .pino-x2::before {
+    content: "";
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
   }
 
   @media (width >= theme(--breakpoint-pc)) {
@@ -2836,4 +2845,10 @@ span:has(> [data-total]) > svg {
   height: 124px;
   translate: -50% -50%;
   opacity: 0;
+}
+
+/* Os títulos de ouro do modal de coleta (pedido do autor, 2026-12-15): o ouro sobre o feltro ganha a sombra dura de tinta, para ler. */
+.passo-ouro {
+  color: var(--color-ouro);
+  text-shadow: 0 2px 0 var(--color-tinta);
 }

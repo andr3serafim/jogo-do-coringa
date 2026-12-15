@@ -20,3 +20,13 @@ export function defendingShown(beats: readonly Beat[], index: number, player: Pl
   }
   return on;
 }
+
+/** O nome do pino, no balão e no começo do nome do botão. */
+export const DEFEND_PIN_NAME = 'Defender ×2';
+
+/** O porquê do ×2, do lado de quem vê (pedido do autor, 2026-12-15): `owner` é o nome do oponente que defende; sem ele, é você. */
+export function defendPinTip(owner?: string): string {
+  return owner === undefined
+    ? 'Você escolheu Defender: a sua Defesa vale o dobro até o fim da rodada.'
+    : `${owner} escolheu Defender: a Defesa dele vale o dobro até o fim da rodada.`;
+}

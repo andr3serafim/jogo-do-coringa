@@ -40,3 +40,13 @@ export const resurrectTotalText = (before: number, after: number): string => `to
 /** A fileira que não aceita: a última carta é da quadra. */
 export const resurrectProtectedText = (row: RowName, card: Card): string =>
   `${ROW_NAME[row]}: a última, ${cardText(card)}, é da quadra e não sai`;
+
+/** O passo do papel do Selvagem recolhido (o modal de coleta, 2026-12-15). */
+export const WILD_ROLE_PROMPT = 'Como o Selvagem volta?';
+
+/** A linha do que cada jogada imediata do Ás recolhido faz, ao lado do botão. */
+export const ACE_ACTION_LINE = {
+  TRAP: 'Quebra uma J, Q ou K dele. Vai ao cemitério junto com o Ás.',
+  'STEAL:ATK': 'Leva uma numérica das fileiras dele para o fim do seu Ataque.',
+  'STEAL:DEF': 'Leva uma numérica das fileiras dele para o fim da sua Defesa.',
+} as const;
