@@ -130,9 +130,14 @@ describe('noPlayReason: por que a carta da mão não tem jogada (B2)', () => {
     for (const kind of ['J', 'Q', 'K'] as const) expect(reasonOf(attack, P1, kind)).toBe('REACTION_TRAP_ONLY');
     expect(reasonOf(attack, P1, 'A')).toBeNull();
 
-    const kPlayed = setup({ phase: { kind: 'REACTION', responder: P1, trigger: 'K_PLAYED' }, p1: { hand: ['A', 'W'] }, p2: { attackBuffs: ['J'] } });
+    // Sem as regras 17 (replays de antes), o A só mira a Guarda; com elas, o J dele é alvo.
+    const kWindow: Setup = { phase: { kind: 'REACTION', responder: P1, trigger: 'K_PLAYED' }, p1: { hand: ['A', 'W'] }, p2: { attackBuffs: ['J'] } };
+    const kPlayed = setup({ ...kWindow, config: { kingReactionAnyTarget: false } });
     expect(reasonOf(kPlayed, P1, 'A')).toBe('NO_GUARD_TARGET');
     expect(reasonOf(kPlayed, P1, 'WILD')).toBe('NO_GUARD_TARGET');
+    const kPlayedNow = setup(kWindow);
+    expect(reasonOf(kPlayedNow, P1, 'A')).toBeNull();
+    expect(reasonOf(kPlayedNow, P1, 'WILD')).toBeNull();
 
     const protectedOpponent = setup({
       phase: { kind: 'REACTION', responder: P1, trigger: 'ATTACK' },

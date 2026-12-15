@@ -15,7 +15,7 @@ import type { Action, PlayerView, SpecialCard, SpecialKind } from './types.ts';
  * - `BUFF_LIMIT`: os buffs daquele papel já estão no limite, e o Sacrifício não tem alvo.
  * - `INITIATIVE_LIMIT`: com a iniciativa, o J (ou a Q) deste turno já foi posto nos Bônus (regra 10), e o Sacrifício não tem alvo.
  * - `NO_TARGET`: o A não tem J, Q ou K do oponente para mirar (as cartas de um Reflect não contam) nem numérica para roubar.
- * - `NO_GUARD_TARGET`: contra K jogado, o A só mira a Guarda, e ela está vazia.
+ * - `NO_GUARD_TARGET`: contra K jogado, sem `kingReactionAnyTarget` (replays de antes das regras 17), o A só mira a Guarda, e ela está vazia.
  * - `TARGET_PROTECTED`: o oponente está sob Defesa Absoluta (imune a Armadilha e a Sacrifício).
  * - `NO_ROLE`: o Selvagem não serve agora como J, Q nem A.
  */
@@ -84,6 +84,6 @@ export function noPlayReason(view: PlayerView, card: SpecialCard): NoPlayReason 
       if (phase.trigger === 'DEVASTATION') return 'REACTION_DEVASTATION';
       if (card.kind !== 'A' && card.kind !== 'WILD') return 'REACTION_TRAP_ONLY';
       if (opponent.absoluteDefense) return 'TARGET_PROTECTED';
-      return phase.trigger === 'K_PLAYED' ? 'NO_GUARD_TARGET' : 'NO_TARGET';
+      return phase.trigger === 'K_PLAYED' && view.config.kingReactionAnyTarget !== true ? 'NO_GUARD_TARGET' : 'NO_TARGET';
   }
 }

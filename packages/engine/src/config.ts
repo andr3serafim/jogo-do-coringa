@@ -31,6 +31,8 @@ export const DEFAULT_CONFIG: RulesConfig = {
   // na escolha da ordem, Defender toma o lugar de atacar em segundo.
   reflectBreaksDefenseBuffs: true,
   defendChoice: true,
+  // Regras 17 (autor em 2026-12-15): na janela da jogada de K, a Armadilha mira J, Q ou K, como contra o ataque.
+  kingReactionAnyTarget: true,
 };
 
 export type ConfigOverrides = Partial<Omit<RulesConfig, 'deck'>> & {
@@ -120,6 +122,10 @@ export function validateConfig(c: RulesConfig): ConfigError | null {
       'reflectBreaksDefenseBuffs deve ser verdadeiro ou falso',
     ],
     [c.defendChoice === undefined || typeof c.defendChoice === 'boolean', 'defendChoice deve ser verdadeiro ou falso'],
+    [
+      c.kingReactionAnyTarget === undefined || typeof c.kingReactionAnyTarget === 'boolean',
+      'kingReactionAnyTarget deve ser verdadeiro ou falso',
+    ],
   ];
   for (const [ok, message] of checks) {
     if (!ok) return { code: 'INVALID_CONFIG', message };

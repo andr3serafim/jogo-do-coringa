@@ -25,7 +25,8 @@
     "initiativeBuffCap": true,
     "superSteal": true,
     "reflectBreaksDefenseBuffs": true,
-    "defendChoice": true
+    "defendChoice": true,
+    "kingReactionAnyTarget": true
   },
   "seedPrefix": "dificil",
   "seeds": 100,
@@ -66,10 +67,10 @@
       },
       "greedyVsEasy": {
         "games": 200,
-        "rate": 0.9,
-        "se": 0.021213203435596423,
-        "wins": 180,
-        "losses": 20,
+        "rate": 0.895,
+        "se": 0.021676600286945368,
+        "wins": 179,
+        "losses": 21,
         "unfinished": 0,
         "withInitiative": {
           "games": 100,
@@ -77,19 +78,19 @@
         },
         "withoutInitiative": {
           "games": 100,
-          "rate": 0.89
+          "rate": 0.88
         }
       },
       "timing": {
         "decisions": 8289,
-        "p50Ms": 61.55019999999786,
-        "p95Ms": 126.61660000000848,
-        "maxMs": 406.70780000000013,
+        "p50Ms": 70.51069999998435,
+        "p95Ms": 155.9219000000012,
+        "maxMs": 438.2118999999948,
         "searching": {
           "decisions": 6092,
-          "p50Ms": 79.63200000004144,
-          "p95Ms": 131.7173000000039,
-          "maxMs": 406.70780000000013
+          "p50Ms": 89.7277999999933,
+          "p95Ms": 164.8819000000367,
+          "maxMs": 438.2118999999948
         }
       },
       "passes": {
@@ -98,7 +99,7 @@
         "p95": true
       },
       "approved": true,
-      "seconds": 493.10450069999996
+      "seconds": 578.4411976999999
     }
   ]
 }
