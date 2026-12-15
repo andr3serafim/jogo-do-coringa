@@ -5,9 +5,9 @@
 **Goal:** um carimbo ao lado da mão abre, na partida online e no treino, a consulta fixa das 7 combinações especiais com as figuras e as
 cartas do jogo.
 
-**Architecture:** o texto mora num módulo de copy próprio (`model/specials-guide-copy.ts`), lido só pelo diálogo, que entra por `React.lazy`
-(o JavaScript inicial está perto de 205 KB). O botão (`SpecialsGuideButton`) é pequeno, fica na `Table` numa faixa junto da `Hand` (fora
-da lista de cartas) e só aparece fora do tutorial e do replay.
+**Architecture:** o texto mora num módulo de copy próprio (`model/specials-guide-copy.ts`, como `tutorial-copy.ts`). O botão
+(`SpecialsGuideButton`) e o diálogo entram direto, sem `lazy`: o JavaScript inicial mede 159,7 KB de 205 KB (smoke de 2026-12-15). O botão
+fica na `Table` numa faixa junto da `Hand` (fora da lista de cartas) e só aparece fora do tutorial e do replay.
 
 **Tech Stack:** React, Tailwind, Vitest + Testing Library, Playwright (e2e de layout).
 
@@ -20,7 +20,9 @@ da lista de cartas) e só aparece fora do tutorial e do replay.
 - Botão: `carimbo carimbo-tinta`, quadrado, só figura, nome no `aria-label` e `title` = "Consultar ataques especiais"; nunca `disabled`;
   `data-sem-pulo` (não manda jogada).
 - Diálogo: `Modal` com título "Ataques especiais" e "Fechar" (`carimbo carimbo-papel`) no topo.
-- Cartas da lista: o `Card` em `size="mini"`, `animated={false}`, dentro de um invólucro `aria-hidden`, com ids próprios (`guia-…`).
+- Cartas da lista: o `Card` em `size="mini"`, `animated={false}`, dentro de um invólucro `aria-hidden`, com ids próprios (`guia-…`), sempre
+  no Cordel (`<LooksContext.Provider value={CORDEL_LOOKS}>`), qualquer que seja o deck. Naipes alternados espadas/copas, como no quadro.
+- `data-sem-pulo` só no botão, nunca num ancestral da mão (o `closest` isentaria as cartas do pulo das batidas).
 - JavaScript inicial ≤ 205 KB gzip (`pnpm --filter @coringa/web smoke`).
 - Nunca `--no-verify`; mudança de componente e copy: os hooks bastam, mas a estrutura da `Table` muda, então rodar `pnpm check` antes do push.
 
@@ -32,7 +34,8 @@ da lista de cartas) e só aparece fora do tutorial e do replay.
   `test/ui` inteiro na Task 2.
 - Largura da mão no PC e sobreposição no celular com 4 cartas: o botão não espreme as cartas nem sai da faixa — e2e `layout.spec.ts` e
   olhar no navegador na Task 3.
-- Aparência com arte (Bestiário, Celestial): as minis seguem a aparência do lugar sem quebrar — olhar no navegador na Task 3.
+- Celular com 4 especiais: o botão tira largura da lista e as cartas se sobrepõem mais; o valor no canto continua à vista — olhar no
+  navegador na Task 3.
 
 ---
 
@@ -46,6 +49,7 @@ da lista de cartas) e só aparece fora do tutorial e do replay.
 - Produces:
   - `export type SpecialComboId = 'REFLECT' | 'DEVASTATION' | 'SUPER_STEAL' | 'MAUSOLEUM' | 'ABSOLUTE_ATTACK' | 'ABSOLUTE_DEFENSE' | 'FINAL_JUDGMENT'`
   - `export interface SpecialCombo { id: SpecialComboId; name: string; cards: readonly FaceKind[]; orLast?: FaceKind; when: string; effect: string }`
+    (o naipe das minis sai do índice no componente: pares espadas, ímpares copas)
     (`cards` na ordem da spec; Devastação: `['K','A','J']` com `orLast: 'Q'`; Ataque Absoluto: quatro `'J'`, etc.)
   - `export const SPECIALS_GUIDE_SECTIONS: readonly { title: 'Da mão' | 'No campo'; items: readonly SpecialCombo[] }[]`
   - `export const SPECIALS_GUIDE_LABEL = 'Consultar ataques especiais'`, `SPECIALS_GUIDE_TITLE = 'Ataques especiais'`,
@@ -64,8 +68,7 @@ da lista de cartas) e só aparece fora do tutorial e do replay.
 ### Task 2: O botão e o diálogo, na mesa
 
 **Files:**
-- Create: `packages/web/src/ui/table/SpecialsGuide.tsx` (o botão, que monta o diálogo com `lazy`)
-- Create: `packages/web/src/ui/table/SpecialsGuideDialog.tsx` (o diálogo; `export default`)
+- Create: `packages/web/src/ui/table/SpecialsGuide.tsx` (o botão e o diálogo)
 - Modify: `packages/web/src/ui/table/icons.tsx` (`GuideIcon`: livro aberto com o espelho; `FinalJudgmentIcon`: a torre da Guarda com
   contorno de ouro e a porta `#b48cff`)
 - Modify: `packages/web/src/ui/table/Table.tsx` (a faixa da mão)
@@ -79,7 +82,8 @@ da lista de cartas) e só aparece fora do tutorial e do replay.
 
 - [ ] **Step 1: Write the failing tests** — `specials-guide.test.tsx`, com `mount` do `anim-harness`:
   - online (`mount(MINE)`) e treino (`mount(MINE, { training: 'medio' })`): `getByRole('button', { name: 'Consultar ataques especiais' })`
-    existe, não tem `disabled` nem `aria-disabled`, tem `data-sem-pulo`, e não está dentro da lista "Sua mão";
+    existe, não tem `disabled` nem `aria-disabled`, tem `data-sem-pulo`, e não está dentro da lista "Sua mão"; cada carta da mão tem
+    `closest('[data-sem-pulo]') === null`;
   - mão vazia (`self.hand: []`): o botão existe;
   - na vez dele (`THEIRS`): o botão existe e abre;
   - clicar abre `findByRole('dialog', { name: 'Ataques especiais' })` com os 7 nomes da spec e o rodapé do Selvagem; "Fechar" fecha;
@@ -87,14 +91,15 @@ da lista de cartas) e só aparece fora do tutorial e do replay.
   - tutorial e replay: nos testes existentes, `queryByRole('button', { name: 'Consultar ataques especiais' })` é `null`.
 - [ ] **Step 2:** `pnpm --filter @coringa/web exec vitest run test/ui/specials-guide.test.tsx` → FAIL.
 - [ ] **Step 3:** implementar.
-  - Faixa na `Table`: `Hand` e o botão num `div` que vira o item da grade no PC (`pc:justify-self-center`, `pc:min-w-0 pc:max-w-full`); o
-    botão primeiro, `flex-none`, a mão com `min-w-0 flex-1` no celular. Com o botão escondido, a faixa fica igual à de hoje.
+  - Faixa na `Table`: um `div` (`flex w-full items-center`, e no PC `pc:w-auto pc:min-w-0 pc:max-w-full pc:justify-self-center`) vira o item
+    da grade no lugar da raiz da `Hand`; dentro, o botão (`flex-none`, com folga à esquerda no celular) e a `Hand`. Na raiz `[data-mao]`
+    ficam `w-full`, `pc:w-[var(--mao-natural)]` e `pc:max-w-full`; entra `min-w-0`; sai `pc:justify-self-center` (passa ao invólucro). O
+    invólucro existe sempre; sem o botão, a faixa mede o mesmo de hoje.
   - Botão: tamanho do `MenuButton` (alvo de 44 px ou mais), `GuideIcon`.
   - Diálogo: `Modal` com `className` mais largo que o padrão (`w-[min(94vw,46rem)]`), as duas seções, cada linha em grade: figura num
     quadrado `carimbo-tinta` (sem sombra de toque, só figura), as minis (sobrepostas; "ou" antes do `orLast`), nome, `when` em vermelho,
     `effect`. Figuras por id: `ReflectIcon`, `DevastateIcon`, `SuperStealIcon`, `MausoleumIcon`, `AbsoluteAttackIcon`,
     `AbsoluteDefenseIcon` com `FortressIcon` pequeno no canto, `FinalJudgmentIcon`.
-  - O `Suspense` do lazy com `fallback={null}`; o diálogo só monta depois do primeiro toque.
 - [ ] **Step 4:** o teste novo → PASS; depois `pnpm --filter @coringa/web exec vitest run test/ui` → PASS (foco, mão, arrasto, tutorial).
 - [ ] **Step 5:** commit `feat(web): consulta de ataques especiais ao lado da mão`.
 
@@ -105,5 +110,5 @@ da lista de cartas) e só aparece fora do tutorial e do replay.
 - [ ] **Step 1:** `pnpm --filter @coringa/web smoke` → "JavaScript inicial" ≤ 205 KB gzip.
 - [ ] **Step 2:** `pnpm e2e -- layout.spec.ts` → PASS.
 - [ ] **Step 3:** no navegador (`/treino?semente=consulta&nivel=facil`), PC 1440×900 e celular 375×812: a faixa com 0 e 4 especiais,
-  o diálogo aberto, uma aparência com arte; e `/tutorial` sem o botão.
+  o diálogo aberto, com um deck de arte escolhido (as minis seguem Cordel); e `/tutorial` sem o botão.
 - [ ] **Step 4:** `pnpm check` → PASS. Commit das correções, se houver.
