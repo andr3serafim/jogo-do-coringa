@@ -192,6 +192,7 @@ describe('<ReplayScreen />: a mesa de vista e os controles', () => {
     expect(screen.queryByRole('timer')).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Ações' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Menu da partida' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Consultar ataques especiais' })).not.toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Campo de Duda' })).toBeInTheDocument();
     expect(counter()).toBe(`Passo 0 de ${TOTAL}`);
     expect(isOff(control('Início'))).toBe(true);

@@ -140,6 +140,8 @@ describe('/tutorial: a rota e a partida', () => {
     expect(band().getByText('Tutorial, sem relógio')).toBeInTheDocument();
     expect(screen.queryByText(/^Treino/)).not.toBeInTheDocument();
     expect(screen.queryByRole('timer')).not.toBeInTheDocument();
+    // A consulta de ataques especiais é só da partida e do treino (spec 2026-12-15-consulta-especiais).
+    expect(screen.queryByRole('button', { name: 'Consultar ataques especiais' })).not.toBeInTheDocument();
   });
 
   it('a primeira partida é a da semente do tutorial contra o Fácil, mesmo com ?semente= e ?nivel= na URL', async () => {

@@ -10,6 +10,7 @@
 // centro segue no centro. O monte é uma pilha de versos; o cemitério, uma lápide de pedra com a carta do topo encostada (a poeira da
 // carta que chega é do `Leaving`, que sabe a batida da chegada). As âncoras `data-monte` e `data-cemiterio` continuam: os voos e as cenas medem por elas.
 import type { PlayerView } from '@coringa/engine';
+import type { ReactNode } from 'react';
 import type { ClockFace } from '../../model/clock.ts';
 import { GRAVEYARD_EMPTY_TIP, pausedTurnText, REPLAY_BAND_TEXT, TIMES_UP_TEXT, trainingBandText, TUTORIAL_BAND_TEXT } from '../../model/copy.ts';
 import type { TrainingLevel } from '../../model/local-room.ts';
@@ -39,31 +40,38 @@ export interface CenterBandProps {
   /** O tutorial (um treino guiado): a faixa diz "Tutorial, sem relógio", e não o nível do bot. */
   tutorial?: true;
   onOpenGraveyard?: () => void;
+  /**
+   * O carimbo da consulta de ataques especiais, abaixo do PC: flutua no canto esquerdo, fora da grade. O aviso do relógio (só online) passa
+   * então para a coluna da direita, que online fica vazia: ao lado do carimbo sobrariam ~24 px, e ele invadiria o monte.
+   */
+  guide?: ReactNode;
 }
 
-export function CenterBand({ view, names, face, live, training, replay, tutorial, onOpenGraveyard }: CenterBandProps) {
+export function CenterBand({ view, names, face, live, training, replay, tutorial, onOpenGraveyard, guide }: CenterBandProps) {
   const note = face?.expired
     ? TIMES_UP_TEXT
     : // O turno de quem espera fica congelado durante a janela de reação do outro; na coleta da fusão, o Ataque congelado é o do dono da janela.
       face && face.pausedTurnSeconds !== null && face.mine === (view.phase.kind === 'RESURRECTION' && view.phase.source === 'FUSION')
       ? pausedTurnText(face.pausedTurnSeconds)
       : null;
+  const noteText = note ? (
+    <p data-numero className="font-texto text-[11px] font-bold leading-tight tabular-nums">
+      {note}
+    </p>
+  ) : null;
   // As laterais são estreitas no celular: uma palavra comprida (um apelido) quebra em vez de invadir o centro.
   const side = 'text-[11px] font-bold uppercase leading-tight tracking-[0.08em] text-ouro [overflow-wrap:anywhere] pc:text-xs pc:tracking-[0.12em]';
   return (
     <section
       aria-label="Situação da rodada"
-      className="grid flex-none grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 trilho-madeira px-3 py-1.5 text-papel pc:gap-x-7 pc:px-6 pc:py-1"
+      className="relative grid flex-none grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 trilho-madeira px-3 py-1.5 text-papel pc:gap-x-7 pc:px-6 pc:py-1"
     >
       <div className="flex min-w-0 flex-col">
         {/* A fase e a vez só para o leitor de tela (decisoes.md 2026-11-28 (7)): a mesa já mostra de quem é a vez (o relógio, a barra, o placar). */}
         <p className="sr-only">{turnText(view, names)}</p>
-        {note ? (
-          <p data-numero className="font-texto text-[11px] font-bold leading-tight tabular-nums">
-            {note}
-          </p>
-        ) : null}
+        {note && !guide ? noteText : null}
       </div>
+      {guide ? <div className="absolute left-3 top-1/2 z-10 -translate-y-1/2">{guide}</div> : null}
 
       {/* A região viva dos anúncios fica sempre montada: uma região criada já preenchida pode não ser lida. */}
       <div aria-live="assertive" aria-atomic="true" data-anuncio className="sr-only">
@@ -81,6 +89,7 @@ export function CenterBand({ view, names, face, live, training, replay, tutorial
           tutorial o "Treino · Médio, sem relógio" ficou só para o leitor de tela (decisoes.md 2026-11-28 (7)). Não é região viva: o anúncio é
           o da vez, acima. */}
       <div className="flex min-w-0 justify-end text-right">
+        {note && guide ? noteText : null}
         {face ? null : replay ? (
           <p className={side}>{REPLAY_BAND_TEXT}</p>
         ) : training !== undefined ? (

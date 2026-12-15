@@ -2665,6 +2665,33 @@ span:has(> [data-total]) > svg {
   }
 }
 
+/* A consulta de ataques especiais (`SpecialsGuide.tsx`): o diálogo inteiro (a moldura não estoura a rolagem dele) entra com uma gelatina como a do balão, mais contida, a partir do centro; com movimento reduzido (da
+   chave ou do sistema), só esmaece. */
+.consulta-entra {
+  animation: consulta-gelatina 420ms ease-out both;
+}
+/* A gelatina da consulta é mais contida que a do balão: um diálogo grande balançando muito incomoda. */
+@keyframes consulta-gelatina {
+  0% { opacity: 0; transform: scale(0.92); }
+  40% { opacity: 1; transform: scale(1.025, 0.98); }
+  65% { transform: scale(0.99, 1.01); }
+  85% { transform: scale(1.004, 0.997); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.consulta-entra-parada {
+  animation: tip-surge 120ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .consulta-entra {
+    animation: tip-surge 120ms ease-out both;
+  }
+}
+/* A rolagem da consulta: fina e discreta, um fio de papel translúcido sobre o fundo escuro, sem trilho. */
+.consulta-rolagem {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--color-papel) 35%, transparent) transparent;
+}
+
 /* A barra da inspeção de carta (spec 2026-12-10, parte 4) enche do 0 ao cheio enquanto se segura a carta (`InspectHoldBar`). Só `scale`. */
 @keyframes inspecao-enche {
   from {
