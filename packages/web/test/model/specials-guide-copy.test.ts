@@ -1,0 +1,79 @@
+import { DEFAULT_CONFIG } from '@coringa/engine';
+import { describe, expect, it } from 'vitest';
+import {
+  SPECIALS_GUIDE_LABEL,
+  SPECIALS_GUIDE_SECTIONS,
+  SPECIALS_GUIDE_TITLE,
+  SPECIALS_GUIDE_WILD,
+  type SpecialCombo,
+} from '../../src/model/specials-guide-copy.ts';
+
+// A consulta de ataques especiais (spec 2026-12-15-consulta-especiais): o texto aprovado no quadro, e os números amarrados à config padrão
+// do motor, como o resumo das regras (`rules-copy.test.ts`).
+
+const combos = SPECIALS_GUIDE_SECTIONS.flatMap((section) => section.items);
+const byId = (id: SpecialCombo['id']) => combos.find((combo) => combo.id === id)!;
+const { buffLimit, exodiaGuard } = DEFAULT_CONFIG;
+
+describe('consulta de ataques especiais: o texto', () => {
+  it('tem o nome do botão e o título do diálogo', () => {
+    expect(SPECIALS_GUIDE_LABEL).toBe('Consultar ataques especiais');
+    expect(SPECIALS_GUIDE_TITLE).toBe('Ataques especiais');
+  });
+
+  it('lista as 7 combinações, na ordem e nas partes da spec', () => {
+    expect(SPECIALS_GUIDE_SECTIONS.map((section) => [section.title, section.items.map((combo) => combo.name)])).toEqual([
+      ['Da mão', ['Reflect', 'Devastação', 'Roubo S+', 'Mausoléu permanente']],
+      ['No campo', ['Ataque Absoluto', 'Defesa Absoluta', 'Juízo Final']],
+    ]);
+  });
+
+  it.each([
+    ['REFLECT', ['K', 'J', 'Q'], undefined, 'Na janela de reação', 'Devolve o ataque a quem atacou, que perde todas as Q. Contra a Devastação, ela volta para quem a lançou.'],
+    ['DEVASTATION', ['K', 'A', 'J'], 'Q', 'No seu turno', 'Esvazia a fileira de Ataque (com J) ou a de Defesa (com Q) do oponente. Só o Reflect responde.'],
+    ['SUPER_STEAL', ['A', 'A'], undefined, 'No seu turno', 'Leva um J dos Bônus de Ataque ou uma Q dos Bônus de Defesa do oponente para os seus.'],
+    [
+      'MAUSOLEUM',
+      ['A', 'A', 'A'],
+      undefined,
+      'No seu turno',
+      'Os 3 Ases vão ao cemitério e você recolhe 1 especial. Daí em diante, cada quadra sua recolhe também 1 especial.',
+    ],
+    ['ABSOLUTE_ATTACK', ['J', 'J', 'J', 'J'], undefined, '4 J nos Bônus de Ataque', 'Ataque × 5 e quebra todos os K do alvo. Depois do ataque, 1 J vai ao cemitério.'],
+    [
+      'ABSOLUTE_DEFENSE',
+      ['Q', 'Q', 'Q', 'Q'],
+      undefined,
+      '4 Q nos Bônus de Defesa',
+      'Defesa × 5 e escudo: imune a dano e às especiais do oponente até o próximo ataque dele; só o Ataque Absoluto fura. A Fortaleza segura a carta da frente da Defesa.',
+    ],
+    ['FINAL_JUDGMENT', ['K', 'K', 'K', 'K'], undefined, '4 K na Guarda', 'Você vence na hora, depois da janela de reação.'],
+  ] as const)('%s: as cartas, quando vale e o efeito', (id, cards, orLast, when, effect) => {
+    const combo = byId(id);
+    expect(combo.cards).toEqual(cards);
+    expect(combo.orLast).toBe(orLast);
+    expect(combo.when).toBe(when);
+    expect(combo.effect).toBe(effect);
+  });
+
+  it('o rodapé do Coringa Selvagem', () => {
+    expect(SPECIALS_GUIDE_WILD).toBe('O Coringa Selvagem faz o J, a Q ou o A (vale como Ás no Mausoléu), nunca o K.');
+  });
+});
+
+describe('consulta de ataques especiais: os números seguem a config padrão do motor', () => {
+  it('os Absolutos pedem buffLimit cartas e multiplicam por buffLimit + 1', () => {
+    for (const [id, letter] of [['ABSOLUTE_ATTACK', 'J'], ['ABSOLUTE_DEFENSE', 'Q']] as const) {
+      const combo = byId(id);
+      expect(combo.cards).toEqual(Array.from({ length: buffLimit }, () => letter));
+      expect(combo.when).toContain(`${buffLimit} ${letter}`);
+      expect(combo.effect).toContain(`× ${buffLimit + 1}`);
+    }
+  });
+
+  it('o Juízo Final pede exodiaGuard K na Guarda', () => {
+    const combo = byId('FINAL_JUDGMENT');
+    expect(combo.cards).toEqual(Array.from({ length: exodiaGuard }, () => 'K'));
+    expect(combo.when).toBe(`${exodiaGuard} K na Guarda`);
+  });
+});
