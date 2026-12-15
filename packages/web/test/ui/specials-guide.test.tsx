@@ -1,0 +1,61 @@
+// A consulta de ataques especiais na mesa (spec 2026-12-15-consulta-especiais): o carimbo ao lado da mão, sempre aceso na partida online e
+// no treino, abre a lista fixa das 7 combinações. Ele não manda jogada: o toque nele durante as batidas é dele (`data-sem-pulo`), e as cartas
+// da mão seguem fora dessa exceção. O tutorial e o replay não o mostram (`tutorial.test.tsx`, `replay-screen.test.tsx`).
+import { act, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { SPECIALS_GUIDE_SECTIONS, SPECIALS_GUIDE_WILD } from '../../src/model/specials-guide-copy.ts';
+import { busy, cleanup, emit, HIT, MINE, mount, THEIRS, TURN, ATTACK } from './anim-harness.tsx';
+
+afterEach(cleanup);
+
+const NAME = 'Consultar ataques especiais';
+const button = () => screen.getByRole('button', { name: NAME });
+const names = SPECIALS_GUIDE_SECTIONS.flatMap((section) => section.items.map((combo) => combo.name));
+
+async function openGuide(m: ReturnType<typeof mount>) {
+  await act(async () => {
+    await m.user.click(button());
+  });
+  return screen.getByRole('dialog', { name: 'Ataques especiais' });
+}
+
+describe('a consulta de ataques especiais', () => {
+  it.each([
+    ['online', undefined],
+    ['treino', 'medio' as const],
+  ])('na partida %s, o carimbo fica ao lado da mão, aceso e fora da lista de cartas', (_mode, training) => {
+    mount(MINE, { training });
+    const guide = button();
+    expect(guide).not.toBeDisabled();
+    expect(guide).not.toHaveAttribute('aria-disabled');
+    expect(guide).toHaveAttribute('data-sem-pulo');
+    expect(guide).toHaveAttribute('title', NAME);
+    const hand = screen.getByRole('list', { name: 'Sua mão' });
+    expect(hand).not.toContainElement(guide);
+    for (const card of hand.querySelectorAll('[data-card-id]')) expect(card.closest('[data-sem-pulo]')).toBeNull();
+  });
+
+  it('com a mão vazia, o carimbo continua lá', () => {
+    mount({ ...MINE, self: { ...MINE.self, hand: [] } }, { training: 'medio' });
+    expect(button()).toBeInTheDocument();
+  });
+
+  it('abre a lista das 7 combinações com o rodapé do Selvagem, e o Fechar fecha', async () => {
+    const m = mount(THEIRS, { training: 'medio' });
+    const dialog = await openGuide(m);
+    for (const name of names) expect(within(dialog).getByRole('heading', { name })).toBeInTheDocument();
+    expect(within(dialog).getByText(SPECIALS_GUIDE_WILD)).toBeInTheDocument();
+    await act(async () => {
+      await m.user.click(within(dialog).getByRole('button', { name: 'Fechar' }));
+    });
+    expect(screen.queryByRole('dialog', { name: 'Ataques especiais' })).not.toBeInTheDocument();
+  });
+
+  it('durante as batidas, o toque no carimbo abre a consulta (não é engolido pelo pulo)', async () => {
+    const m = mount(THEIRS, { training: 'medio' });
+    emit(m, THEIRS, [TURN, ATTACK, HIT]);
+    expect(busy(m.container)).toBe(true);
+    const dialog = await openGuide(m);
+    expect(dialog).toBeInTheDocument();
+  });
+});

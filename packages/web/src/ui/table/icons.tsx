@@ -690,3 +690,35 @@ export function QuadIcon({ className }: ArtProps) {
     </Art>
   );
 }
+
+/**
+ * A consulta de ataques especiais (spec 2026-12-15-consulta-especiais): o livro aberto de papel, com a lombada de ouro e o espelho do Reflect
+ * na página da direita.
+ */
+export function GuideIcon({ className }: ArtProps) {
+  return (
+    <Art name="consulta" className={className}>
+      <path d="M1.8 5.2c3.4-1.5 6.8-1.3 10.2 1v14.6c-3.4-2.3-6.8-2.5-10.2-1Z" fill="var(--color-papel)" stroke="var(--color-tinta)" strokeWidth="1.3" strokeLinejoin="round" />
+      <path d="M22.2 5.2c-3.4-1.5-6.8-1.3-10.2 1v14.6c3.4-2.3 6.8-2.5 10.2-1Z" fill="var(--color-papel)" stroke="var(--color-tinta)" strokeWidth="1.3" strokeLinejoin="round" />
+      <path d="M12 6.2v14.6" stroke="var(--color-ouro)" strokeWidth="1.6" />
+      <path d="M4.4 9.4c1.8-.5 3.6-.4 5.4.4M4.4 12.6c1.8-.5 3.6-.4 5.4.4M4.4 15.8c1.8-.5 3.6-.4 5.4.4" stroke="var(--color-tinta)" strokeWidth="1" opacity="0.5" />
+      <g transform="translate(17.1 14.4) scale(.055)">
+        <FlatMirror />
+      </g>
+    </Art>
+  );
+}
+
+/**
+ * O Juízo Final na consulta (spec 2026-12-15-consulta-especiais): a torre da Guarda (os 4 K que o invocam) com o contorno de ouro e a porta
+ * violeta do carimbo da cena do Juízo Final.
+ */
+export function FinalJudgmentIcon({ className }: ArtProps) {
+  return (
+    <Art name="juizo-final" className={className}>
+      <path d="M5 22.2V9h-.9V2.8h3.4v2.6h2.3V2.8h4.4v2.6h2.3V2.8h3.4V9H19v13.2Z" fill="var(--color-tinta)" stroke="var(--color-ouro)" strokeWidth="1.4" />
+      <path d="M9.6 22.2v-4.4a2.4 2.4 0 0 1 4.8 0v4.4Z" fill="#b48cff" />
+      <path d="M12 10.4v3.2" stroke="var(--color-ouro)" strokeWidth="1.8" />
+    </Art>
+  );
+}
