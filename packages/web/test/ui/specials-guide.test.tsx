@@ -28,7 +28,7 @@ describe('a consulta de ataques especiais', () => {
     const guide = button();
     expect(guide).not.toBeDisabled();
     expect(guide).not.toHaveAttribute('aria-disabled');
-    expect(guide).toHaveAttribute('data-sem-pulo');
+    expect(guide.closest('[data-sem-pulo]')).not.toBeNull();
     expect(guide).toHaveAttribute('title', NAME);
     const hand = screen.getByRole('list', { name: 'Sua mão' });
     expect(hand).not.toContainElement(guide);
@@ -57,5 +57,12 @@ describe('a consulta de ataques especiais', () => {
     expect(busy(m.container)).toBe(true);
     const dialog = await openGuide(m);
     expect(dialog).toBeInTheDocument();
+    // O diálogo mora no palco: o toque nele (o Fechar, a rolagem) também é dele, e as batidas seguem.
+    expect(busy(m.container)).toBe(true);
+    await act(async () => {
+      await m.user.click(within(dialog).getByRole('button', { name: 'Fechar' }));
+    });
+    expect(screen.queryByRole('dialog', { name: 'Ataques especiais' })).not.toBeInTheDocument();
+    expect(busy(m.container)).toBe(true);
   });
 });

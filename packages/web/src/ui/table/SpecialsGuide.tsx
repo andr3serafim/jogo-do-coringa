@@ -1,8 +1,9 @@
 // A consulta de ataques especiais (spec 2026-12-15-consulta-especiais): o carimbo de tinta ao lado da mão abre a lista fixa das combinações,
 // no mesmo `Modal` do resumo das regras. Não é regra de jogo: o texto é o de `specials-guide-copy.ts`.
 //
-// O carimbo nunca apaga (vale fora da sua vez, com a mão vazia e durante as batidas) e leva `data-sem-pulo`: ele não manda jogada, e sem a
-// marca o primeiro toque durante uma batida só a pularia. A marca fica só nele, nunca num ancestral da mão (o `Stage` procura por `closest`).
+// O carimbo nunca apaga (vale fora da sua vez, com a mão vazia e durante as batidas). Ele e o diálogo levam `data-sem-pulo`: não mandam
+// jogada, e sem a marca o primeiro toque durante uma batida (abrir, Fechar, rolar) só a pularia. A marca nunca vai num ancestral da mão (o
+// `Stage` procura por `closest`).
 //
 // As cartas da lista são as do jogo (`Card` mini, com o relevo da mesa), sempre no Cordel, qualquer que seja o deck, e sem animação nem
 // `layoutId` (não voam da mesa). Só desenho: o nome e o texto da linha dizem a combinação.
@@ -133,10 +134,11 @@ function SpecialsGuideDialog({ open, onClose }: { open: boolean; onClose: () => 
 export function SpecialsGuideButton() {
   const [open, setOpen] = useState(false);
   return (
-    <>
+    // O invólucro (sem caixa: `contents`) leva o `data-sem-pulo` do carimbo e do diálogo, que mora no palco: o Fechar e a rolagem da lista durante
+    // as batidas são deles. Nunca um ancestral da mão.
+    <span data-sem-pulo className="contents">
       <button
         type="button"
-        data-sem-pulo
         aria-label={SPECIALS_GUIDE_LABEL}
         title={SPECIALS_GUIDE_LABEL}
         aria-haspopup="dialog"
@@ -146,6 +148,6 @@ export function SpecialsGuideButton() {
         <GuideIcon className="size-8 pc:size-9" />
       </button>
       <SpecialsGuideDialog open={open} onClose={() => setOpen(false)} />
-    </>
+    </span>
   );
 }

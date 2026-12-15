@@ -57,7 +57,8 @@ Outras decisões do autor: tabela fixa (não marca o que a mão atual forma), te
   `rules-copy.test.ts`.
 - O botão fica fora do `<ul aria-label="Sua mão">` e fora da conta `--mao-natural`; aparece também com a mão vazia.
 - O foco automático da barra (`PlayTable`, `button:not(:disabled)...` dentro da barra) não alcança a mão: o botão não rouba o foco.
-- Escolha do construtor: só o botão leva `data-sem-pulo`, nunca um ancestral da mão. A regra "a mão nunca o usa" protege as jogadas; este botão não manda jogada, como
+- Escolha do construtor: um invólucro sem caixa em volta do botão e do diálogo leva `data-sem-pulo` (o diálogo mora no palco: sem a
+  marca, o Fechar durante as batidas era engolido), nunca um ancestral da mão. A regra "a mão nunca o usa" protege as jogadas; este botão não manda jogada, como
   os controles do replay, e sem a marca o primeiro toque durante uma batida só a pularia.
 - Sem `lazy`: o JavaScript inicial mede 159,7 KB de 205 KB. As minis são sempre Cordel, qualquer que seja o deck.
 
