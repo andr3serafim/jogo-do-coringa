@@ -124,7 +124,8 @@ export function ActionBar(props: ActionBarProps) {
   const { passed } = props;
   const open = acting && !passed;
   const canPass = reacting && open && plays.pass;
-  const showPlays = open && card !== null && play === null && cardPlays.length + cardBlocked.length > 0;
+  // Fora da sua vez de jogar (o turno dele, as janelas de reação), a carta escolhida mostra só as barradas do momento: nada a mandar.
+  const showPlays = !passed && card !== null && play === null && (open ? cardPlays.length + cardBlocked.length : cardBlocked.length) > 0;
   const showTargets = open && listed !== null;
   const visibleStatus = visibleActionStatus(pending, notice);
   const showEmptyNumerics = view.self.pending.length === 0 && visibleStatus === null && !showPlays && !showTargets;

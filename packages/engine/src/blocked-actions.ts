@@ -2,7 +2,11 @@ import { buffBlock, type BuffBlock } from './buff-block.ts';
 import { legalActions, sources, superStealsOn } from './legal-actions.ts';
 import type { Action, PlayerView } from './types.ts';
 
-export type BlockReason = BuffBlock | 'TARGET_PROTECTED';
+/**
+ * Por que a jogada está barrada. `WRONG_PHASE` e `NOT_YOUR_TURN` são do momento: a jogada é da sua fase principal, e agora é uma janela
+ * de reação (`WRONG_PHASE`) ou o turno do oponente (`NOT_YOUR_TURN`).
+ */
+export type BlockReason = BuffBlock | 'TARGET_PROTECTED' | 'WRONG_PHASE' | 'NOT_YOUR_TURN';
 
 export interface BlockedAction {
   action: Action;
@@ -14,14 +18,37 @@ export interface BlockedAction {
 const SHIELDED: ReadonlySet<Action['type']> = new Set(['TRAP', 'SACRIFICE', 'STEAL', 'DEVASTATE', 'SUPER_STEAL']);
 
 /**
- * As jogadas que quem vê `view` teria agora se uma regra não as barrasse: limite de Bônus, J ou Q do turno de quem tem a
- * iniciativa e Defesa Absoluta do oponente. Falta de alvo não conta. Nenhuma delas está em `legalActions`.
+ * As jogadas de uma carta da fase principal (as que aparecem ao tocar a carta). Os combos (Reflect, Devastação) não entram nas barradas
+ * do momento.
+ */
+const CARD_PLAYS: ReadonlySet<Action['type']> = new Set([
+  'PLAY_J',
+  'PLAY_Q',
+  'PLAY_K',
+  'TRAP',
+  'SACRIFICE',
+  'STEAL',
+  'SUPER_STEAL',
+  'FUSE_ACES',
+]);
+
+/**
+ * As jogadas que quem vê `view` teria agora se uma regra não as barrasse. Na sua fase principal: limite de Bônus, J ou Q do turno de quem
+ * tem a iniciativa e Defesa Absoluta do oponente. Na rodada de Ataque fora dela (o turno do oponente e as janelas de reação), também as
+ * jogadas de carta da sua fase principal, barradas pelo momento. No Equipar, na escolha da ordem e na Ressurreição, nada. Falta de alvo não
+ * conta. Nenhuma delas está em `legalActions`.
  */
 export function blockedActions(view: PlayerView): BlockedAction[] {
-  const { phase, me, opponent } = view;
-  const main = phase.kind === 'ATTACK_MAIN' && phase.player === me;
-  if (!main && !(phase.kind === 'REACTION' && phase.responder === me)) return [];
+  const { phase, me } = view;
+  if (phase.kind === 'ATTACK_MAIN') return phase.player === me ? ruleBlocked(view, true) : momentBlocked(view, 'NOT_YOUR_TURN');
+  if (phase.kind !== 'REACTION') return [];
+  const moment = momentBlocked(view, 'WRONG_PHASE');
+  return phase.responder === me ? [...ruleBlocked(view, false), ...moment] : moment;
+}
 
+/** As barradas por regra de quando você pode jogar (`main`: a sua fase principal; senão, a sua janela de reação). */
+function ruleBlocked(view: PlayerView, main: boolean): BlockedAction[] {
+  const { opponent } = view;
   const blocked: BlockedAction[] = [];
   if (main) {
     for (const role of ['J', 'Q'] as const) {
@@ -43,6 +70,27 @@ export function blockedActions(view: PlayerView): BlockedAction[] {
     for (const action of legalActions(unshielded)) {
       if (SHIELDED.has(action.type)) blocked.push({ action, reason: 'TARGET_PROTECTED' });
     }
+  }
+  return blocked;
+}
+
+/**
+ * As jogadas de carta que você teria na sua fase principal (as que valeriam e as que uma regra barraria lá), barradas agora pelo momento,
+ * com o código da recusa do motor: a fase é conferida antes de tudo. Na janela de reação a Armadilha fica de fora: ela tem regra própria ali.
+ */
+function momentBlocked(view: PlayerView, reason: 'WRONG_PHASE' | 'NOT_YOUR_TURN'): BlockedAction[] {
+  const main: PlayerView = { ...view, phase: { kind: 'ATTACK_MAIN', player: view.me } };
+  const candidates = [...legalActions(main), ...ruleBlocked(main, true).map((b) => b.action)];
+  const now = new Set(legalActions(view).map((action) => JSON.stringify(action)));
+  const seen = new Set<string>();
+  const blocked: BlockedAction[] = [];
+  for (const action of candidates) {
+    if (!CARD_PLAYS.has(action.type)) continue;
+    if (reason === 'WRONG_PHASE' && action.type === 'TRAP') continue;
+    const key = JSON.stringify(action);
+    if (now.has(key) || seen.has(key)) continue;
+    seen.add(key);
+    blocked.push({ action, reason });
   }
   return blocked;
 }

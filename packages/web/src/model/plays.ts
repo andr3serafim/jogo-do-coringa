@@ -394,7 +394,7 @@ function devastations(list: PlayerAction[], view: PlayerView): PlayerAction[] {
  * O motivo de um botão que junta barradas de motivos diferentes (o Roubo S+ com uma zona cheia e o escudo dele): o escudo, se algum alvo
  * só ele barra; senão, a zona cheia (spec 2026-12-03-roubo-s-mais §5).
  */
-const REASON_ORDER: readonly BlockReason[] = ['TARGET_PROTECTED', 'BUFF_LIMIT', 'INITIATIVE_LIMIT'];
+const REASON_ORDER: readonly BlockReason[] = ['WRONG_PHASE', 'NOT_YOUR_TURN', 'TARGET_PROTECTED', 'BUFF_LIMIT', 'INITIATIVE_LIMIT'];
 
 /**
  * As barradas por carta: o mesmo agrupamento das jogadas, sobre as ações que o motor diz barradas, com o motivo que o motor dá. Com a

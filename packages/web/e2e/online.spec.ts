@@ -239,12 +239,12 @@ test('duas pessoas jogam uma sala: do lobby ao fim, com queda e revanche', async
     if (round === before.round) expect(await handIds(duda.page)).toEqual(before.hand);
   });
 
-  await test.step('o segundo ataque: quem responde não tem resposta e passa sozinho', async () => {
+  await test.step('o segundo ataque: quem responde não tem resposta, mas tem carta na mão, e passa à mão', async () => {
     const attacker = await whoActs();
     await mainButton(attacker).click();
     // Agora quem responde só tem A, J e Q sem alvo (o atacante não tem J, Q nem K em campo, e falta o K do Reflect): só `PASS` é
-    // legal e o passe é o automático. Um sorteio com resposta possível cairia em "manual", e esta conferência avisaria.
-    expect(await answerReaction(opponentOf(attacker).page), 'a semente deixa só PASS legal na segunda reação').toBe('auto');
+    // legal. Com carta na mão o passe não é automático (autor, 2026-12-15): a janela fica aberta para a carta explicar, até o Passar.
+    expect(await answerReaction(opponentOf(attacker).page), 'com carta na mão, a segunda reação espera o Passar').toBe('manual');
   });
 
   await test.step('o resto da rodada 3 e o começo da seguinte, pelo que a tela oferece', async () => {

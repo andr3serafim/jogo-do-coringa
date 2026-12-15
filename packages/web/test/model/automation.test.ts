@@ -75,6 +75,12 @@ describe('isPassOnlyReaction', () => {
     expect(isPassOnlyReaction(view, legalFor(view))).toBe(true);
   });
 
+  it('com carta na mão, não, mesmo sem resposta: a janela fica aberta para a carta explicar (autor, 2026-12-15)', () => {
+    const view = viewAt({ phase: 'ATTACK', self: { hand: ['J'] }, opponent: { attackBuffs: ['J'] } });
+    expect(legalFor(view)).toEqual([PASS]);
+    expect(isPassOnlyReaction(view, legalFor(view))).toBe(false);
+  });
+
   it('com resposta possível, não', () => {
     const view = trapView();
     expect(legalFor(view).length).toBeGreaterThan(1);

@@ -1,5 +1,5 @@
 // A mão que diz o que joga agora, na mesa de jogo (bloco A dos pontos do playtest, ponto 2): o conjunto sai da lista legal da `PlayTable`,
-// não do `locked` das batidas; no Equipar e na vez dele, tudo apaga; depois do passe, a Armadilha que a lista ainda traz também.
+// não do `locked` das batidas; no Equipar tudo apaga, e na vez dele as cartas ficam barradas pelo momento; depois do passe, a Armadilha que a lista ainda traz também.
 import type { GameEvent, SpecialCard } from '@coringa/engine';
 import { act, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -13,12 +13,12 @@ const marks = () =>
   items().map((li) => (li.hasAttribute('data-joga') ? 'joga' : li.hasAttribute('data-sem-jogada') ? 'apagada' : li.hasAttribute('data-barrada') ? 'barrada' : '—'));
 
 describe('a mão na mesa de jogo', () => {
-  it('na sua vez, as que jogam ficam em pé; no Equipar e na vez dele, todas apagam', () => {
+  it('na sua vez, as que jogam ficam em pé; na vez dele, barradas pelo momento; no Equipar, todas apagam', () => {
     const first = mount(MINE, { training: 'medio' });
     expect(marks()).toEqual(['joga', 'joga', 'joga']);
     first.unmount();
     const theirs = mount(THEIRS, { training: 'medio' });
-    expect(marks()).toEqual(['apagada', 'apagada', 'apagada']);
+    expect(marks()).toEqual(['barrada', 'barrada', 'barrada']);
     theirs.unmount();
     mount({ ...MINE, phase: { kind: 'EQUIP' }, self: { ...MINE.self, pending: [5] } }, { training: 'medio' });
     expect(marks()).toEqual(['apagada', 'apagada', 'apagada']);
@@ -42,9 +42,9 @@ describe('a mão na mesa de jogo', () => {
     expect(marks()).toEqual(during);
   });
 
-  it('na janela do ataque dele, só o A joga; depois do seu passe, ele também apaga', async () => {
+  it('na janela do ataque dele, só o A joga e J e Q ficam barradas pelo momento; depois do seu passe, todas apagam', async () => {
     const m = mount({ ...MINE, phase: 'ATTACK', self: { ...MINE.self, hand: ['J', 'Q', 'A'] } }, { training: 'medio' });
-    expect(marks()).toEqual(['apagada', 'apagada', 'joga']);
+    expect(marks()).toEqual(['barrada', 'barrada', 'joga']);
     await act(async () => {
       await m.user.click(screen.getByRole('button', { name: /^Passar/ }));
     });
@@ -58,8 +58,8 @@ describe('a mão na mesa de jogo', () => {
     mounted.unmount();
   });
 
-  it('fora da sua vez, o toque na carta apagada segue mostrando o motivo', async () => {
-    const m = mount(THEIRS, { training: 'medio' });
+  it('no Equipar, o toque na carta apagada segue mostrando o motivo', async () => {
+    const m = mount({ ...MINE, phase: { kind: 'EQUIP' }, self: { ...MINE.self, pending: [5] } }, { training: 'medio' });
     await act(async () => {
       await m.user.click(items()[0]!.querySelector('button')!);
     });

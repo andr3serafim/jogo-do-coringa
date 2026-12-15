@@ -204,6 +204,32 @@ describe('barra de ação: tocar uma carta lista as jogadas (spec §3.4)', () =>
     expect(inBar().getByRole('button', { name: ATTACK_BUTTON })).toBeEnabled();
   });
 
+  it('na reação a um ataque, só com J: a janela não passa sozinha, e o J mostra J+ e Sacrifício barrados (autor, 2026-12-15)', async () => {
+    const m = mount(withHand(['J'], { phase: 'ATTACK' }));
+    expect(acts(m)).toEqual([]);
+    await m.user.click(handCard('J'));
+    const tiles = within(inBar().getByRole('list', { name: 'Jogadas' })).getAllByRole('button');
+    expect(tiles.map((b) => b.getAttribute('aria-disabled'))).toEqual(['true', 'true']);
+    expect(inBar().getByRole('button', { name: /^Bônus de ataque/ })).toHaveAccessibleName(/Só no seu turno, fora da reação\.$/);
+    expect(inBar().getByRole('button', { name: /^Sacrifício/ })).toHaveAccessibleName(/Só no seu turno, fora da reação\.$/);
+    await m.user.click(inBar().getByRole('button', { name: 'Passar' }));
+    expect(acts(m)).toEqual([{ type: 'PASS' }]);
+  });
+
+  it('no turno de Duda, tocar a carta mostra o que ela jogaria, barrado, sem nada para mandar', async () => {
+    const m = mount(withHand(['J'], { phase: 'WAITING' }));
+    await m.user.click(handCard('J'));
+    const tiles = within(inBar().getByRole('list', { name: 'Jogadas' })).getAllByRole('button');
+    expect(tiles.length).toBeGreaterThan(0);
+    for (const tile of tiles) {
+      expect(tile).toHaveAttribute('aria-disabled', 'true');
+      expect(tile).toHaveAccessibleName(/Só no seu turno\.$/);
+    }
+    expect(inBar().queryByRole('button', { name: ATTACK_BUTTON })).not.toBeInTheDocument();
+    for (const tile of tiles) await m.user.click(tile);
+    expect(acts(m)).toEqual([]);
+  });
+
   it('J: Bônus de ataque e Sacrifício; o Sacrifício pede o alvo e abate o J de Duda', async () => {
     const m = mount(withHand(['J']));
     await m.user.click(handCard('J'));
@@ -905,13 +931,15 @@ describe('barra de ação: enviando (spec §1.5)', () => {
 });
 
 describe('barra de ação: quando não é a sua vez', () => {
-  it('a mão não escolhe nada (o toque só explica, B2), e a barra só diz de quem é a vez', async () => {
+  it('a mão escolhe só para ver (as barradas do momento), nada sai, e a barra diz de quem é a vez', async () => {
     const m = mount({ ...DRAFT, phase: 'WAITING' });
     const buttons = handList().getAllByRole('button');
-    for (const button of buttons) expect(button).not.toHaveAttribute('aria-pressed');
+    for (const button of buttons) expect(button).toHaveAttribute('aria-pressed', 'false');
     await m.user.click(buttons[0]!);
-    expect(document.querySelector('[data-motivo]')).toHaveTextContent(/: espere a sua vez \(agora é a de Duda\)$/);
-    expect(document.querySelector('[data-motivo]')).toHaveAttribute('role', 'status');
+    expect(buttons[0]).toHaveAttribute('aria-pressed', 'true');
+    for (const tile of within(inBar().getByRole('list', { name: 'Jogadas' })).getAllByRole('button')) {
+      expect(tile).toHaveAttribute('aria-disabled', 'true');
+    }
     expect(m.connection.sent).toHaveLength(0);
     expect(inBar().getByText('Esperando Duda jogar…')).toBeInTheDocument();
     expect(inBar().queryByRole('button', { name: ATTACK_BUTTON })).not.toBeInTheDocument();
@@ -930,10 +958,12 @@ describe('barra de ação: quando não é a sua vez', () => {
     }
   });
 
-  it('numa reação em que só dá para passar, a barra não manda tocar em carta', () => {
-    mount(withHand(['K', 'Q'], { phase: 'ATTACK' }));
+  it('numa reação em que só dá para passar, com carta na mão, a barra só tem o Passar e não manda tocar em carta', () => {
+    const m = mount(withHand(['K', 'Q'], { phase: 'ATTACK' }));
+    expect(acts(m)).toEqual([]);
     expect(inBar().queryByText(/Toque numa carta/)).not.toBeInTheDocument();
-    expect(inBar().queryAllByRole('button')).toHaveLength(0);
+    expect(inBar().getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toHaveLength(1);
+    expect(inBar().getByRole('button', { name: 'Passar' })).toBeEnabled();
   });
 
   it('na janela de reação não há Atacar nem Encerrar turno', () => {

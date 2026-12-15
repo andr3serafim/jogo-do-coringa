@@ -398,11 +398,12 @@ describe('/treino: a escolha do nível', () => {
 });
 
 /** O jogador joga a primeira jogada legal (direto na sala) até abrir uma janela de reação em que só há `PASS`. */
-async function playUntilPassOnlyWindow(room: localRoomModule.LocalRoom, advance: (ms: number) => void) {
+async function playUntilPassOnlyWindow(room: localRoomModule.LocalRoom, advance: (ms: number) => void, emptyHand: boolean) {
   for (let i = 0; i < 300; i++) {
     const view = room.state!.view;
     const legal = legalActions(view);
-    if (view.phase.kind === 'REACTION' && view.phase.responder === 'p1' && legal.length === 1 && legal[0]!.type === 'PASS') return;
+    const passOnly = view.phase.kind === 'REACTION' && view.phase.trigger === 'ATTACK' && view.phase.responder === 'p1' && legal.length === 1 && legal[0]!.type === 'PASS';
+    if (passOnly && (view.self.hand.length === 0) === emptyHand) return;
     const mine =
       view.phase.kind === 'EQUIP'
         ? !view.self.equipSubmitted
@@ -416,7 +417,7 @@ async function playUntilPassOnlyWindow(room: localRoomModule.LocalRoom, advance:
 }
 
 describe('/treino: passe automático e Equipar manual', () => {
-  it('mostra o ataque do Bot e passa sozinho quando PASS é a única resposta, mesmo com a antiga preferência desligada', async () => {
+  it('mostra o ataque do Bot e passa sozinho quando PASS é a única resposta e a mão está vazia, mesmo com a antiga preferência desligada', async () => {
     const { advance } = fakeClock();
     const { rooms, load } = capture();
     const store = memoryStore();
@@ -424,7 +425,7 @@ describe('/treino: passe automático e Equipar manual', () => {
     render(<Training store={store} load={load} />);
     await settle();
     const room = rooms[0]!;
-    await playUntilPassOnlyWindow(room, advance);
+    await playUntilPassOnlyWindow(room, advance, true);
 
     const seq = room.state!.seq;
     expect(room.state!.events.some((event) => event.type === 'AttackDeclared')).toBe(true);
@@ -435,6 +436,21 @@ describe('/treino: passe automático e Equipar manual', () => {
     advance(10_000);
     expect(room.state!.seq).toBeGreaterThan(seq);
     expect(screen.queryByText('Sem resposta possível; passando')).not.toBeInTheDocument();
+  });
+
+  it('com carta na mão, a janela em que só dá para passar não passa sozinha: o Passar espera o jogador (autor, 2026-12-15)', async () => {
+    const { advance } = fakeClock();
+    const { rooms, load } = capture();
+    render(<Training store={memoryStore()} load={load} />);
+    await settle();
+    const room = rooms[0]!;
+    await playUntilPassOnlyWindow(room, advance, false);
+
+    const seq = room.state!.seq;
+    advance(10_000);
+    expect(room.state!.seq).toBe(seq);
+    expect(screen.queryByText('Sem resposta possível; passando')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Passar' })).toBeInTheDocument();
   });
 
   it('o menu do treino oferece a chave de movimento reduzido', async () => {

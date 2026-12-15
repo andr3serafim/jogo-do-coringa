@@ -220,8 +220,8 @@ export async function equipByUi(page: Page, preferred?: RegExp): Promise<number>
 }
 
 /**
- * A janela de reação, do lado de quem responde: ou o passe automático (só `PASS` legal: a barra diz "passando"), ou ele passa à
- * mão (há resposta possível). Devolve qual dos dois aconteceu.
+ * A janela de reação, do lado de quem responde: ou o passe automático (só `PASS` legal e a mão vazia: a barra diz "passando"), ou ele passa
+ * à mão (há resposta possível, ou há carta na mão). Devolve qual dos dois aconteceu.
  *
  * O aviso do passe automático nasce junto com o `state` e fica até a janela fechar, e o servidor só a fecha depois do piso de 2 s;
  * a espera pelo aviso (5 s) é bem maior que isso. Só sem o aviso, com o botão ainda lá, passa à mão.

@@ -229,9 +229,10 @@ describe('Roubo S+ nas barradas', () => {
     expect(barred(setup({ p1: { hand: ['A'], attackBuffs: ['J', 'J', 'J', 'J'] }, p2: { attackBuffs: ['J'] } }))).toEqual([]);
   });
 
-  it('fora da sua fase principal, nada', () => {
+  it('fora da sua fase principal, só o momento barra (WRONG_PHASE), nunca a zona cheia', () => {
     const s = setup({ p1: { hand: ['A', 'A'], attackBuffs: ['J', 'J', 'J', 'J'] }, p2: { attackBuffs: ['J'] }, phase: { kind: 'REACTION', responder: P1, trigger: 'ATTACK' } });
-    expect(barred(s)).toEqual([]);
+    expect(barred(s).length).toBeGreaterThan(0);
+    expect(new Set(barred(s).map((b) => b.reason))).toEqual(new Set(['WRONG_PHASE']));
   });
 });
 

@@ -129,10 +129,15 @@ test('axe em cada estado da mesa: mão, janela de reação com o Reflect, cemit�
   await axe(page);
   await attack.click();
 
+  // Antes, o K que o Bot põe na Guarda abre uma janela sem resposta. Com carta na mão ela não passa sozinha (autor, 2026-12-15): é o
+  // Passar.
+  const pass = actionBar(page).getByRole('button', { name: 'Passar', exact: true });
+  await expect(page.locator('[data-gatilho]')).toContainText(/Bot pôs 1 K na Guarda/);
+  await pass.click();
+
   // A janela de reação: o Bot declara o ataque dele (sem relógio) e a barra oferece "Lançar Reflect" (K + J +
   // Q da mão) e "Passar".
-  await expect(page.locator('[data-gatilho]')).toBeVisible();
-  const pass = actionBar(page).getByRole('button', { name: 'Passar', exact: true });
+  await expect(page.locator('[data-gatilho]')).toContainText(/Bot declarou ataque/);
   await expect(pass).toBeEnabled();
   await expect(actionBar(page).getByRole('button', { name: /^Lançar Reflect / })).toBeVisible();
   await axe(page);
