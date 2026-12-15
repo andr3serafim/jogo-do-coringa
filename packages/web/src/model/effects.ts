@@ -407,6 +407,8 @@ export function bannerText(event: GameEvent, names: Names): string | null {
     case 'DevastationCast':
       return `${SCENE_TITLE.DEVASTATION.replace('!', '')} de ${names.of(event.player)}!`;
     case 'OrderChosen':
+      // Defender ×2 (spec 2026-12-14 §3): a faixa diz o efeito, que o pino mostra no selo; o histórico segue a frase do simulador.
+      return event.defend === true ? `${names.of(event.player)} escolheu Defender: Defesa ×2` : eventText(event, names);
     case 'InitiativeDecided':
     case 'QuadFormed':
     case 'QuadBroken':

@@ -150,6 +150,12 @@ export interface Anim {
   desolated(key: string, stored: boolean): boolean;
   /** O cadeado da carta `cardId` aparece (regra 8). `stored` é o da sessão: parado, vale ele; com a batida dele tocando, a partir dela. */
   kept(cardId: string, stored: boolean): boolean;
+  /**
+   * A marca de Defender de `player` que a mesa mostra (Defender ×2): `stored` é a da sessão. Com a linha do tempo tocando ao vivo, a da
+   * batida (`defendingShown`), e `live` diz que o pino anima e o total espera ele assentar; parado, no pulo, no `catchUp`, sem o quadro de
+   * antes ou com movimento reduzido, vale `stored`, sem animar.
+   */
+  defending(player: PlayerId, stored: boolean): { on: boolean; live: boolean };
 }
 
 export const IDLE_ANIM: Anim = {
@@ -186,6 +192,7 @@ export const IDLE_ANIM: Anim = {
   drained: (_player, lost) => lost,
   desolated: (_key, stored) => stored,
   kept: (_cardId, stored) => stored,
+  defending: (_player, stored) => ({ on: stored, live: false }),
 };
 
 export const AnimContext = createContext<Anim>(IDLE_ANIM);

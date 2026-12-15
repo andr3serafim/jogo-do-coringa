@@ -338,6 +338,9 @@
    * se ler de relance sem procurar a figura. A cor do fundo é a do carimbo de cor, logo abaixo (2026-12-12). Sombra dura, sem desfoque.
    */
   .selo-total {
+    /* O pino do Defender ×2 se ancora no selo, e o `z-index` dele fica contido aqui (não fura a gaveta, o menu nem as cartas em voo). */
+    position: relative;
+    isolation: isolate;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -387,6 +390,44 @@
 
     .selo-total-palavra {
       font-size: 11px;
+    }
+  }
+
+  /*
+   * O pino do Defender ×2 (spec 2026-12-14): uma moeda de ouro com a borda e a sombra dura de tinta, "×2" na fonte de madeira, inclinada
+   * 12°. Sempre de ouro, também no selo de ouro de quem lidera (autor): lá a borda de tinta a separa. No celular fica encaixada no canto de
+   * cima à direita do selo (sem encostar no Ataque nem passar da tela); no PC, por fora do canto. Por cima do ouro do selo (`z-index`).
+   */
+  .pino-x2 {
+    position: absolute;
+    top: -6px;
+    right: -5px;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 19px;
+    height: 19px;
+    border: 1.5px solid var(--color-tinta);
+    border-radius: 50%;
+    background: var(--color-ouro);
+    box-shadow: 0 1.5px 0 var(--color-tinta);
+    color: var(--color-tinta);
+    font-family: var(--font-madeira);
+    font-size: 9px;
+    line-height: 1;
+    rotate: 12deg;
+    pointer-events: none;
+  }
+
+  @media (width >= theme(--breakpoint-pc)) {
+    .pino-x2 {
+      top: -13px;
+      right: -14px;
+      width: 30px;
+      height: 30px;
+      font-size: 12px;
+      box-shadow: 0 2px 0 var(--color-tinta);
     }
   }
 

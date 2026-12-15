@@ -541,7 +541,11 @@ describe('bannerText: a faixa de cada evento', () => {
       'Duda escolheu atacar primeiro',
     );
     expect(bannerText({ type: 'OrderChosen', player: 'p2', first: false, defend: true, turnOrder: ['p1', 'p2'] }, names)).toBe(
-      'Duda escolheu defender',
+      'Duda escolheu Defender: Defesa ×2',
+    );
+    // Defender ×2 (spec 2026-12-14 §3): a faixa diz o efeito; o histórico segue a frase do simulador.
+    expect(bannerText({ type: 'OrderChosen', player: 'p1', first: false, defend: true, turnOrder: ['p2', 'p1'] }, names)).toBe(
+      'Você escolheu Defender: Defesa ×2',
     );
   });
 
