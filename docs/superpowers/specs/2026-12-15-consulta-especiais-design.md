@@ -16,7 +16,7 @@ menu, em parágrafos longos. A consulta é de leitura rápida, a um toque, ao la
   da sua vez, com a mão vazia e durante as batidas.
 - Abre um diálogo modal (o `Modal` do resumo de regras), com o título "Ataques especiais" e o "Fechar" (carimbo de papel) no topo.
   O pano é o feltro do campo na cor do tema escolhido (rosa ou verde), com o grão; os rótulos em ouro e o texto em papel. Entra com a
-  gelatina do balão de dica (só esmaece com movimento reduzido) e nunca rola de lado; a rolagem é fina e discreta. O toque no fundo
+  gelatina como a do balão de dica, mais contida (só esmaece com movimento reduzido) e nunca rola de lado; a rolagem é fina e discreta. O toque no fundo
   escuro, fora do pano, fecha (como no menu da partida).
 - Lista fixa, sem regra de jogo na web, em duas partes. Cada linha: a figura do jogo num quadrado de tinta, as cartas Cordel em miniatura
   (o componente `Card` no tamanho `mini`, com o relevo da mesa), o nome, quando vale e uma frase de efeito.

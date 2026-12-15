@@ -2665,10 +2665,18 @@ span:has(> [data-total]) > svg {
   }
 }
 
-/* A consulta de ataques especiais (`SpecialsGuide.tsx`): o diálogo inteiro (a moldura não estoura a rolagem dele) entra com a mesma gelatina do balão, a partir do centro; com movimento reduzido (da
+/* A consulta de ataques especiais (`SpecialsGuide.tsx`): o diálogo inteiro (a moldura não estoura a rolagem dele) entra com uma gelatina como a do balão, mais contida, a partir do centro; com movimento reduzido (da
    chave ou do sistema), só esmaece. */
 .consulta-entra {
-  animation: tip-gelatina 500ms ease-out both;
+  animation: consulta-gelatina 420ms ease-out both;
+}
+/* A gelatina da consulta é mais contida que a do balão: um diálogo grande balançando muito incomoda. */
+@keyframes consulta-gelatina {
+  0% { opacity: 0; transform: scale(0.92); }
+  40% { opacity: 1; transform: scale(1.025, 0.98); }
+  65% { transform: scale(0.99, 1.01); }
+  85% { transform: scale(1.004, 0.997); }
+  100% { opacity: 1; transform: scale(1); }
 }
 .consulta-entra-parada {
   animation: tip-surge 120ms ease-out both;
