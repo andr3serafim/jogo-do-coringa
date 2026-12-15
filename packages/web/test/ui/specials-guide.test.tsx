@@ -103,6 +103,21 @@ describe('a moldura da consulta', () => {
     expect(dialog).toHaveClass('overflow-x-hidden');
   });
 
+  it('o clique no fundo escuro, fora do pano, fecha; dentro do pano, não', () => {
+    const { dialog, frame } = openWith({});
+    fireEvent.pointerDown(frame!, { clientX: 20, clientY: 20 });
+    fireEvent.click(frame!, { clientX: 20, clientY: 20 });
+    expect(screen.getByRole('dialog', { name: 'Ataques especiais' })).toBeInTheDocument();
+    // O ::backdrop entrega o toque ao próprio <dialog>, fora da caixa dele.
+    fireEvent.pointerDown(dialog, { clientX: 20, clientY: 20 });
+    fireEvent.click(dialog, { clientX: 20, clientY: 20 });
+    expect(screen.queryByRole('dialog', { name: 'Ataques especiais' })).not.toBeInTheDocument();
+  });
+
+  it('a rolagem é a fina e discreta', () => {
+    expect(openWith({}).dialog).toHaveClass('consulta-rolagem');
+  });
+
   it('com o movimento reduzido, só esmaece', () => {
     const { dialog } = openWith({ reduceMotion: true });
     expect(dialog).toHaveClass('consulta-entra-parada');

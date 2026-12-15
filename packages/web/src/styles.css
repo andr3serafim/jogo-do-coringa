@@ -2678,6 +2678,11 @@ span:has(> [data-total]) > svg {
     animation: tip-surge 120ms ease-out both;
   }
 }
+/* A rolagem da consulta: fina e discreta, um fio de papel translúcido sobre o fundo escuro, sem trilho. */
+.consulta-rolagem {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--color-papel) 35%, transparent) transparent;
+}
 
 /* A barra da inspeção de carta (spec 2026-12-10, parte 4) enche do 0 ao cheio enquanto se segura a carta (`InspectHoldBar`). Só `scale`. */
 @keyframes inspecao-enche {

@@ -6,7 +6,8 @@
 // `Stage` procura por `closest`).
 //
 // As cartas da lista são as do jogo (`Card` mini, com o relevo da mesa), sempre no Cordel, qualquer que seja o deck, e sem animação nem
-// `layoutId` (não voam da mesa). Só desenho: o nome e o texto da linha dizem a combinação. O pano segue o tema (rosa ou verde).
+// `layoutId` (não voam da mesa). Só desenho: o nome e o texto da linha dizem a combinação. O pano segue o tema (rosa ou verde), e o toque
+// no fundo escuro, fora dele, fecha (como no menu da partida).
 import type { Card as EngineCard, FaceKind } from '@coringa/engine';
 import { useId, useState, type ReactNode } from 'react';
 import { CLOSE_LABEL } from '../../model/copy.ts';
@@ -99,7 +100,8 @@ function SpecialsGuideDialog({ open, onClose }: { open: boolean; onClose: () => 
   const { reduced } = useMenuMotion();
   return (
     <Modal open={open} onClose={onClose} labelledBy={titleId} framed={false}
-      className={`${reduced ? 'consulta-entra-parada' : 'consulta-entra'} w-[min(94vw,46rem)] overflow-x-hidden rounded-[28px]`}
+      closeOnBackdrop
+      className={`${reduced ? 'consulta-entra-parada' : 'consulta-entra'} consulta-rolagem w-[min(94vw,46rem)] overflow-x-hidden rounded-[28px]`}
     >
       <LooksContext.Provider value={CORDEL_LOOKS}>
         {/* O pano é o feltro do campo na cor do tema (rosa ou verde), com o grão, e o diálogo entra com a gelatina do balão (`consulta-entra`). */}
