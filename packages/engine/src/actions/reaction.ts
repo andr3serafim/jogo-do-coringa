@@ -74,12 +74,13 @@ export function continueAfterReaction(s: GameState, ev: GameEvent[]): void {
   }
 }
 
-/** Ás como reação: contra ataque mira J, Q ou K; contra jogada de K, só K (spec §1.7). */
+/** Ás como reação: mira J, Q ou K (spec §1.7). Contra a jogada de K, sem `kingReactionAnyTarget` (replays de antes das regras 17), só K. */
 export function reactTrap(s: GameState, playerId: PlayerId, cardId: string, targetId: string, ev: GameEvent[]): void {
   const { responder, trigger } = requireReaction(s, playerId);
   if (trigger === 'REFLECT_PLAYED') fail('WRONG_PHASE', 'o Ás não responde a um Reflect');
   if (trigger === 'DEVASTATION') fail('WRONG_PHASE', 'contra a Devastação, só o Reflect responde');
-  const zones: TargetZone[] = trigger === 'K_PLAYED' ? ['guard'] : ['attackBuffs', 'defenseBuffs', 'guard'];
+  const guardOnly = trigger === 'K_PLAYED' && s.config.kingReactionAnyTarget !== true;
+  const zones: TargetZone[] = guardOnly ? ['guard'] : ['attackBuffs', 'defenseBuffs', 'guard'];
   useTrap(s, responder, cardId, targetId, zones, ev);
 }
 

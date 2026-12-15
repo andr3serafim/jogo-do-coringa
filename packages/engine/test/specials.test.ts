@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { legalActions } from '../src/legal-actions.ts';
+import { viewFor } from '../src/view.ts';
 import { P1, P2, act, actErr, handId, player, setup, steps } from './helpers.ts';
 
 describe('K e Exódia', () => {
@@ -33,11 +35,32 @@ describe('K e Exódia', () => {
     expect(r.state.phase).toEqual({ kind: 'ATTACK_MAIN', player: P1 });
   });
 
-  it('na janela de K, o Ás só mira K', () => {
-    const s = setup({ p1: { hand: ['K'], attackBuffs: ['J'] }, p2: { hand: ['A'] } });
+  it('sem as regras 17 (replays de antes), na janela de K o Ás só mira K', () => {
+    const s = setup({ config: { kingReactionAnyTarget: false }, p1: { hand: ['K'], attackBuffs: ['J'] }, p2: { hand: ['A'] } });
     const a = act(s, P1, { type: 'PLAY_K', cardIds: [handId(s, P1, 'K')] });
     const jId = player(s, P1).attackBuffs[0].id;
     expect(actErr(a.state, P2, { type: 'TRAP', cardId: handId(s, P2, 'A'), targetId: jId })).toBe('INVALID_TARGET');
+    expect(legalActions(viewFor(a.state, P2)).filter((x) => x.type === 'TRAP').map((x) => 'targetId' in x && x.targetId)).toEqual([
+      player(a.state, P1).guard[0].id,
+    ]);
+  });
+
+  it('regras 17: na janela de K, o Ás e o Selvagem miram J, Q ou K', () => {
+    const s = setup({ p1: { hand: ['K'], attackBuffs: ['J'], defenseBuffs: ['Q'] }, p2: { hand: ['A', 'W'] } });
+    const a = act(s, P1, { type: 'PLAY_K', cardIds: [handId(s, P1, 'K')] });
+    const { attackBuffs, defenseBuffs, guard } = player(a.state, P1);
+    const targets = legalActions(viewFor(a.state, P2)).flatMap((x) => (x.type === 'TRAP' ? [x.targetId] : []));
+    expect(new Set(targets)).toEqual(new Set([attackBuffs[0].id, defenseBuffs[0].id, guard[0].id]));
+    // O Selvagem, no papel de A, quebra o J; a janela continua aberta e o A ainda quebra a Q.
+    const r = steps(a.state, [
+      [P2, { type: 'TRAP', cardId: handId(s, P2, 'WILD'), targetId: attackBuffs[0].id }],
+      [P2, { type: 'TRAP', cardId: handId(s, P2, 'A'), targetId: defenseBuffs[0].id }],
+      [P2, { type: 'PASS' }],
+    ]);
+    expect(player(r.state, P1).attackBuffs).toHaveLength(0);
+    expect(player(r.state, P1).defenseBuffs).toHaveLength(0);
+    expect(player(r.state, P1).guard).toHaveLength(1);
+    expect(r.state.phase).toEqual({ kind: 'ATTACK_MAIN', player: P1 });
   });
 
   it('rejeita K repetido, lista vazia e Selvagem como K (review focus 1)', () => {

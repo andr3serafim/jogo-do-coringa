@@ -107,6 +107,11 @@ export interface RulesConfig {
    * antes), atacar primeiro ou em segundo.
    */
   defendChoice?: boolean;
+  /**
+   * Regras 17 (autor em 2026-12-15): na janela aberta por uma jogada de K, a Armadilha mira J, Q ou K do oponente, como contra o
+   * ataque. Sem a chave (replays de antes), só o K da Guarda.
+   */
+  kingReactionAnyTarget?: boolean;
 }
 
 export type Destination = 'ATK' | 'DEF' | 'REPLACE_LAST_ATK' | 'REPLACE_LAST_DEF' | 'DISCARD';

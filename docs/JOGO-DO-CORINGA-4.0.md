@@ -143,6 +143,7 @@ do oponente (12.1). O K absorve dano (7.4, passo 3), liga a cura passiva com 2 o
 8.4. **A, como Armadilha:** destrói **1 J, Q ou K** do oponente, e o Ás e o alvo vão para o cemitério.
 - No seu turno: qualquer J, Q ou K dele.
 - Na sua janela contra um ataque: qualquer J, Q ou K de quem atacou.
+- Na sua janela contra uma jogada de K: qualquer J, Q ou K de quem jogou o K (regras 17).
 - Na sua janela contra uma jogada de K: só um K da Guarda.
 - Não responde à Devastação nem a um Reflect.
 
@@ -308,7 +309,7 @@ tenha resposta.
 
 12.2. Quem responde:
 - **Contra o ataque:** usa Ás quantas vezes quiser (8.4) e depois passa, ou lança um Reflect (10.1).
-- **Contra a jogada de K:** usa Ás só na Guarda e depois passa.
+- **Contra a jogada de K:** usa Ás quantas vezes quiser, em qualquer J, Q ou K dele (8.4), e depois passa.
 - **Contra a Devastação:** só o Reflect, ou passa.
 - **Contra um Reflect:** só outro Reflect, ou passa.
 

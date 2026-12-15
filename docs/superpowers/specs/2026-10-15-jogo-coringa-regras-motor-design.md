@@ -207,7 +207,7 @@ Todas as decisões abaixo foram confirmadas pelo autor e estão marcadas como **
 | O oponente… | Quem responde pode |
 |---|---|
 | declara ataque | usar **A** (quebrar J, Q ou K do atacante antes do dano) e lançar **Reflect** (K+J+Q da mão) |
-| joga K (um ou vários, inclusive o que completa a Exódia) | usar **A** (quebrar K) |
+| joga K (um ou vários, inclusive o que completa a Exódia) | usar **A** (quebrar J, Q ou K; antes das regras 17, autor em 2026-12-15, só K) |
 | lança uma Devastação | só o **Reflect** (K+J+Q da mão), que a devolve |
 | responde ao seu golpe com um Reflect | responder com **outro Reflect** (K+J+Q da mão); o A não responde |
 

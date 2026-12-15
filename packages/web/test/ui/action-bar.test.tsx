@@ -435,11 +435,14 @@ describe('barra de ação: Armadilha e alvos (spec §3.2, §3.4)', () => {
     expect(kButton).not.toHaveAttribute('aria-describedby');
   });
 
-  it('na janela de reação a Armadilha só mira o que o gatilho permite (K posto: só a Guarda)', async () => {
+  it('na janela de reação a uma jogada de K a Armadilha mira J, Q ou K, como contra o ataque (regras 17)', async () => {
     const m = mount({ ...DRAFT, phase: 'K_PLAYED' });
+    const { attackBuffs, defenseBuffs, guard } = m.view.opponent;
     await m.user.click(handCard('A'));
     await m.user.click(inBar().getByRole('button', { name: 'Armadilha' }));
-    expect(within(inBar().getByRole('list', { name: 'Alvos' })).getAllByRole('button')).toHaveLength(1);
+    expect(within(inBar().getByRole('list', { name: 'Alvos' })).getAllByRole('button')).toHaveLength(
+      attackBuffs.length + defenseBuffs.length + guard.length,
+    );
     await m.user.click(inBar().getByRole('button', { name: startsWith(guardTarget(m.view)) }));
     expect(sentAction(m)).toMatchObject({ type: 'TRAP', targetId: m.view.opponent.guard[0]!.id });
   });

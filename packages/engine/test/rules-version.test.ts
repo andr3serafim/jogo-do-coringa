@@ -55,6 +55,9 @@ const RULES_DIGESTS: Record<number, string> = {
   // passa); na escolha da ordem, Defender toma o lugar de atacar em segundo (a DEF base dobra, sem turno nem reação na rodada). Mudaram 9
   // das 11 partidas (sem-escolha e random-tudo-desligado não têm as chaves); o vencedor trocou em greedy-0, random-1, sem-selvagens, turtle-0 e turtle-1.
   16: 'a760ba440bc72c531bcfcd399fe1027d45b9871e0dac6690d3fb4f5f6b6361d4',
+  // 17 (autor em 2026-12-15): na janela da jogada de K, a Armadilha mira J, Q ou K, como contra o ataque (`kingReactionAnyTarget`).
+  // Mudou só random-1 (o bot aleatório sorteia entre mais Armadilhas); o vencedor segue p2, agora pela Exódia.
+  17: '3addd0e6132836555300b36ac2b925fce25258e33094f7fdc618482d96f94ecc',
 };
 
 const GOLDEN_DIR = new URL('./__snapshots__/golden/', import.meta.url);
