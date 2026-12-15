@@ -1,10 +1,14 @@
 // A consulta de ataques especiais na mesa (spec 2026-12-15-consulta-especiais): o carimbo ao lado da mão, sempre aceso na partida online e
 // no treino, abre a lista fixa das 7 combinações. Ele não manda jogada: o toque nele durante as batidas é dele (`data-sem-pulo`), e as cartas
 // da mão seguem fora dessa exceção. O tutorial e o replay não o mostram (`tutorial.test.tsx`, `replay-screen.test.tsx`).
-import { act, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SPECIALS_GUIDE_SECTIONS, SPECIALS_GUIDE_WILD } from '../../src/model/specials-guide-copy.ts';
+import { DEFAULT_PREFS, savePrefs, type Prefs } from '../../src/model/storage.ts';
+import { MenuThemeProvider } from '../../src/ui/menu/menu-theme.tsx';
+import { SpecialsGuideButton } from '../../src/ui/table/SpecialsGuide.tsx';
 import { busy, cleanup, emit, HIT, MINE, mount, THEIRS, TURN, ATTACK } from './anim-harness.tsx';
+import { memoryStore } from './support.tsx';
 
 afterEach(cleanup);
 
@@ -64,5 +68,44 @@ describe('a consulta de ataques especiais', () => {
     });
     expect(screen.queryByRole('dialog', { name: 'Ataques especiais' })).not.toBeInTheDocument();
     expect(busy(m.container)).toBe(true);
+  });
+});
+
+describe('a moldura da consulta', () => {
+  function openWith(prefs: Partial<Prefs>) {
+    const store = memoryStore();
+    savePrefs(store, { ...DEFAULT_PREFS, ...prefs });
+    render(
+      <MenuThemeProvider store={store}>
+        <SpecialsGuideButton />
+      </MenuThemeProvider>,
+    );
+    fireEvent.click(button());
+    const dialog = screen.getByRole('dialog', { name: 'Ataques especiais' });
+    return { dialog, frame: dialog.querySelector('[data-moldura]') };
+  }
+
+  it.each([
+    ['green', 'feltro-oponente', 'feltro-voce'],
+    ['pink', 'feltro-voce', 'feltro-oponente'],
+  ] as const)('no tema %s, o pano é o feltro do campo da mesma cor, com o grão', (menuTheme, cloth, other) => {
+    const { frame } = openWith({ menuTheme });
+    expect(frame).toHaveClass('feltro', cloth);
+    expect(frame).not.toHaveClass(other);
+    expect(frame?.querySelector('[data-grao]')).not.toBeNull();
+  });
+
+  it('entra com a gelatina', () => {
+    const { dialog } = openWith({});
+    expect(dialog).toHaveClass('consulta-entra');
+    expect(dialog).not.toHaveClass('consulta-entra-parada');
+    // O estouro da gelatina passa da caixa: o diálogo nunca rola de lado.
+    expect(dialog).toHaveClass('overflow-x-hidden');
+  });
+
+  it('com o movimento reduzido, só esmaece', () => {
+    const { dialog } = openWith({ reduceMotion: true });
+    expect(dialog).toHaveClass('consulta-entra-parada');
+    expect(dialog).not.toHaveClass('consulta-entra');
   });
 });

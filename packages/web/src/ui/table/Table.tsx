@@ -338,17 +338,15 @@ function TableView({
               são a folga do que desce além da caixa: a carta sem jogada (8 px), o fio de ouro da que joga (4 px, e ele respira), a faísca do
               Atacar armado e o afundar do carimbo. Quando os campos rolam por dentro, esta faixa fica no mínimo, colada no pé da tela; sem a
               folga, esse movimento contava como rolagem do `<main>`, e a barra de rolagem piscava no ritmo da respiração das cartas. */}
-          <div data-faixa-baixo className="flex flex-none flex-col pb-[env(safe-area-inset-bottom)] pc:grid pc:flex-1 pc:grid-cols-[35fr_65fr] pc:content-center pc:items-center pc:px-6 pc:pb-2 pc:text-papel">
-            {/* A faixa da mão: a consulta de ataques especiais (spec 2026-12-15-consulta-especiais) ao lado das cartas, fora da lista delas, só na
-                partida online e no treino (fora do tutorial e do replay). É ela, não a mão, o item da grade no PC. */}
-            <div data-faixa-mao className="flex w-full min-w-0 items-center pc:w-auto pc:max-w-full pc:justify-self-center">
-              {replay || tutorial ? null : (
-                <div className="flex-none pl-3 pc:pl-0 pc:pr-3">
-                  <SpecialsGuideButton />
-                </div>
-              )}
-              <Hand cards={view.self.hand} />
-            </div>
+          <div data-faixa-baixo className="relative flex flex-none flex-col pb-[env(safe-area-inset-bottom)] pc:grid pc:flex-1 pc:grid-cols-[35fr_65fr] pc:content-center pc:items-center pc:px-6 pc:pb-2 pc:text-papel">
+            {/* A consulta de ataques especiais (spec 2026-12-15-consulta-especiais) no canto de cima, à esquerda, por cima da faixa: não tira largura
+                da mão. Só na partida online e no treino (fora do tutorial e do replay). */}
+            {replay || tutorial ? null : (
+              <div className="absolute left-2 top-2 z-10 pc:left-4 pc:top-3">
+                <SpecialsGuideButton />
+              </div>
+            )}
+            <Hand cards={view.self.hand} />
             {actionBar ? (
               <div
                 data-dica={BAR_ZONES.has(hintZone) ? hintZone : undefined}

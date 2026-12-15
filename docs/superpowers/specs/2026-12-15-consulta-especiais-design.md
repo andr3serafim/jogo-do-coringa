@@ -11,9 +11,11 @@ menu, em parágrafos longos. A consulta é de leitura rápida, a um toque, ao la
 ## O que é
 
 - Um carimbo de tinta (`carimbo carimbo-tinta`, a cor das especiais), quadrado, só com a figura (livro aberto com o espelho do Reflect),
-  ao lado da mão, fora da lista de cartas. Nome no `aria-label` e no `title` ("Consultar ataques especiais"). Nunca `disabled`: vale fora
+  de 44 px, no canto de cima à esquerda da faixa de baixo (por cima dela, sem tirar largura da mão), fora da lista de cartas. Nome no `aria-label` e no `title` ("Consultar ataques especiais"). Nunca `disabled`: vale fora
   da sua vez, com a mão vazia e durante as batidas.
 - Abre um diálogo modal (o `Modal` do resumo de regras), com o título "Ataques especiais" e o "Fechar" (carimbo de papel) no topo.
+  O pano é o feltro do campo na cor do tema escolhido (rosa ou verde), com o grão; os rótulos em ouro e o texto em papel. Entra com a
+  gelatina do balão de dica (só esmaece com movimento reduzido) e nunca rola de lado.
 - Lista fixa, sem regra de jogo na web, em duas partes. Cada linha: a figura do jogo num quadrado de tinta, as cartas Cordel em miniatura
   (o componente `Card` no tamanho `mini`, com o relevo da mesa), o nome, quando vale e uma frase de efeito.
 

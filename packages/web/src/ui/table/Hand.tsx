@@ -63,19 +63,19 @@ export function Hand({ cards }: { cards: SpecialCard[] }) {
   if (cards.length === 0) {
     // A mão vazia é figura (decisoes.md 2026-11-25 (4)): três cartas apagadas em leque; o texto fica para o leitor de tela.
     return (
-      <div role="img" aria-label="Sua mão está vazia" className="flex w-full justify-center px-3 pb-2 pt-3 text-tinta/60 pc:text-papel/50">
+      <div role="img" aria-label="Sua mão está vazia" className="flex justify-center px-3 pb-2 pt-3 text-tinta/60 pc:text-papel/50">
         <EmptyHandIcon className="size-14 pc:size-16" />
       </div>
     );
   }
   const count = cards.length;
   return (
-    // No PC a mão tem o tamanho das cartas, centrada (pela faixa da mão, na `Table`) na primeira das três colunas da faixa de baixo (35%, decisoes.md 2026-11-27 (2)); sem
+    // No PC a mão tem o tamanho das cartas, centrada na primeira das três colunas da faixa de baixo (35%, decisoes.md 2026-11-27 (2)); sem
     // espaço na coluna, ela encolhe e as cartas se sobrepõem.
     <div
       data-mao
       style={{ ['--mao-natural' as string]: `calc(${count} * var(--hand-w) + ${count - 1} * 10px)` }}
-      className="relative w-full min-w-0 pc:w-[var(--mao-natural)] pc:max-w-full"
+      className="relative w-full pc:w-[var(--mao-natural)] pc:min-w-0 pc:max-w-full pc:justify-self-center"
     >
       {/* O motivo (B2) para o leitor de tela; o balão desenhado sai da carta tocada. */}
       {handNote ? (

@@ -2665,6 +2665,20 @@ span:has(> [data-total]) > svg {
   }
 }
 
+/* A consulta de ataques especiais (`SpecialsGuide.tsx`): o diálogo inteiro (a moldura não estoura a rolagem dele) entra com a mesma gelatina do balão, a partir do centro; com movimento reduzido (da
+   chave ou do sistema), só esmaece. */
+.consulta-entra {
+  animation: tip-gelatina 500ms ease-out both;
+}
+.consulta-entra-parada {
+  animation: tip-surge 120ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .consulta-entra {
+    animation: tip-surge 120ms ease-out both;
+  }
+}
+
 /* A barra da inspeção de carta (spec 2026-12-10, parte 4) enche do 0 ao cheio enquanto se segura a carta (`InspectHoldBar`). Só `scale`. */
 @keyframes inspecao-enche {
   from {
