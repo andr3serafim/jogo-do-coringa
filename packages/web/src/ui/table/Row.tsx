@@ -134,6 +134,9 @@ function useDefendLanded(pinned: boolean, live: boolean): boolean {
     setWas(pinned);
     if (!pinned) setLanded(false);
   }
+  // A marca que liga sem animar (a mesa que abre, o pulo, o `catchUp`, o movimento reduzido) já pousou: o passo ao vivo seguinte não a
+  // derruba à metade enquanto espera um pouso que não vai tocar.
+  if (pinned && !live && !landed) setLanded(true);
   useEffect(() => {
     if (!pinned || landed || !live) return;
     const id = window.setTimeout(() => setLanded(true), DEFEND_PIN.inMs);

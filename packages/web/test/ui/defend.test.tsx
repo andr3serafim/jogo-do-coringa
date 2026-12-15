@@ -85,6 +85,30 @@ describe('Defender ×2: o total da Defesa de quem defende', () => {
     expect(theirTotal()).toBe(84);
   });
 
+  it('depois do pulo na entrada do pino, o passo ao vivo seguinte não derruba o total à metade', () => {
+    const m = mount(THEIRS);
+    emit(m, DEFENDING, [THEY_DEFEND]);
+    advance(DEFEND_PIN.inMs / 2);
+    fireEvent.click(stage(m.container));
+    expect(theirTotal()).toBe(84);
+    emit(m, DEFENDING, [{ type: 'TurnStarted', player: 'p1' }]);
+    for (let i = 0; i < 60; i++) {
+      expect(theirTotal()).toBe(84);
+      advance(10);
+    }
+  });
+
+  it('depois da reconexão (catchUp) com a escolha, o passo ao vivo seguinte não derruba o total à metade', () => {
+    const m = mount(THEIRS);
+    emit(m, DEFENDING, [THEY_DEFEND], { catchUp: true });
+    advance(5_000);
+    emit(m, DEFENDING, [{ type: 'TurnStarted', player: 'p1' }]);
+    for (let i = 0; i < 60; i++) {
+      expect(theirTotal()).toBe(84);
+      advance(10);
+    }
+  });
+
   it('a reconexão (catchUp) com a escolha nos eventos: 84 na hora', () => {
     const m = mount(THEIRS);
     emit(m, DEFENDING, [THEY_DEFEND], { catchUp: true });
