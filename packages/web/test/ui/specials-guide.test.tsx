@@ -40,9 +40,12 @@ describe('a consulta de ataques especiais', () => {
     for (const card of hand.querySelectorAll('[data-card-id]')) expect(card.closest('[data-sem-pulo]')).toBeNull();
   });
 
-  it('abaixo do PC, o carimbo mora no trilho de madeira, à direita do monte', () => {
+  it('abaixo do PC, o carimbo mora no canto esquerdo do trilho de madeira', () => {
     mount(MINE, { training: 'medio' });
-    expect(screen.getByRole('region', { name: 'Situação da rodada' })).toContainElement(button());
+    const band = screen.getByRole('region', { name: 'Situação da rodada' });
+    expect(band).toContainElement(button());
+    // Flutua à esquerda, fora das colunas (o aviso do relógio vai para a direita: `center-band.test.tsx`).
+    expect(button().closest('.absolute')?.className).toContain('left-3');
   });
 
   it('no PC, o carimbo fica no canto da faixa de baixo, fora do trilho', () => {

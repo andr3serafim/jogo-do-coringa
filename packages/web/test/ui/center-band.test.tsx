@@ -6,6 +6,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { AnimContext, IDLE_ANIM } from '../../src/ui/anim/context.ts';
+import type { ClockFace } from '../../src/model/clock.ts';
 import { CenterBand, type CenterBandProps } from '../../src/ui/table/CenterBand.tsx';
 import { scenarioAt, type ViewSpec } from '../fixtures.ts';
 
@@ -33,6 +34,22 @@ const region = () => screen.getByRole('region', { name: 'Situação da rodada' }
 const grave = () => region().querySelector('[data-cemiterio]')!;
 
 describe('faixa do centro: o arranjo', () => {
+  it('com o carimbo da consulta (abaixo do PC), ele flutua à esquerda, fora das colunas, e o aviso do relógio passa para a direita', () => {
+    const face = { kind: 'TURN', seconds: 0, urgent: false, expired: true, mine: true, pausedTurnSeconds: null } as unknown as ClockFace;
+    band({ face, guide: <button type="button">consulta</button> });
+    const [left, , , right] = [...region().children].filter((el) => !el.hasAttribute('data-anuncio'));
+    expect(left).not.toHaveTextContent('Tempo esgotado');
+    expect(left).not.toContainElement(screen.getByRole('button', { name: 'consulta' }));
+    expect(right).toHaveTextContent('Tempo esgotado');
+  });
+
+  it('sem o carimbo, o aviso do relógio segue à esquerda', () => {
+    const face = { kind: 'TURN', seconds: 0, urgent: false, expired: true, mine: true, pausedTurnSeconds: null } as unknown as ClockFace;
+    band({ face });
+    const columns = [...region().children].filter((el) => !el.hasAttribute('data-anuncio'));
+    expect(columns[0]).toHaveTextContent('Tempo esgotado');
+  });
+
   it('três colunas: a situação da rodada, o monte e o cemitério no meio, e o treino à direita', () => {
     band({ training: 'medio' });
     const columns = [...region().children].filter((el) => !el.hasAttribute('data-anuncio'));

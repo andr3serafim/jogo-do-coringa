@@ -147,7 +147,7 @@ function TableView({
   const { reduced } = useAnim();
   const pc = useMediaQuery(PC_QUERY);
   // A consulta de ataques especiais (spec 2026-12-15-consulta-especiais), só na partida online e no treino (fora do tutorial e do replay). Sem
-  // tirar largura da mão nem cobrir carta: no PC, no canto de cima da faixa de baixo; abaixo dele, no trilho de madeira, à direita do monte (no
+  // tirar largura da mão nem cobrir carta: no PC, no canto de cima da faixa de baixo; abaixo dele, flutuando no canto esquerdo do trilho de madeira (no
   // canto da faixa, a mão cheia do celular cobriria a primeira carta; na borda do campo, a fileira de defesa).
   const guide = replay || tutorial ? null : <SpecialsGuideButton />;
   const hintZone = hint?.zone ?? null;

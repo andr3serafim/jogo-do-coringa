@@ -12,7 +12,7 @@ menu, em parágrafos longos. A consulta é de leitura rápida, a um toque, ao la
 
 - Um carimbo de tinta (`carimbo carimbo-tinta`, a cor das especiais), quadrado, só com a figura (livro aberto com o espelho do Reflect),
   de 44 px, fora da lista de cartas, sem tirar largura da mão nem cobrir carta: no PC, no canto de cima à esquerda da faixa de baixo;
-  abaixo do PC, no trilho de madeira, à direita do monte e do cemitério (a coluna que online e no treino fica vazia). Nome no `aria-label` e no `title` ("Consultar ataques especiais"). Nunca `disabled`: vale fora
+  abaixo do PC, flutuando no canto esquerdo do trilho de madeira; o aviso do relógio (só online) passa então para a coluna da direita. Nome no `aria-label` e no `title` ("Consultar ataques especiais"). Nunca `disabled`: vale fora
   da sua vez, com a mão vazia e durante as batidas.
 - Abre um diálogo modal (o `Modal` do resumo de regras), com o título "Ataques especiais" e o "Fechar" (carimbo de papel) no topo.
   O pano é o feltro do campo na cor do tema escolhido (rosa ou verde), com o grão; os rótulos em ouro e o texto em papel. Entra com a
