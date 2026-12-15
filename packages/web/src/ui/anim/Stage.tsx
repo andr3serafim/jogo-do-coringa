@@ -24,6 +24,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, typ
 import type { Ribbon } from '../../model/copy.ts';
 import { healRibbon } from '../../model/copy.ts';
 import { bannerRibbon, defeatShown, desolationShown, effectsOf, keptShown, fieldTarget, finalBlowInfo, insigniaShown, lifeChange, NO_EFFECTS, resurrectionInfo, ribbonText } from '../../model/effects.ts';
+import { defendingShown } from '../../model/defend-mark.ts';
 import { HEAL_MOTION } from '../../model/heal-motion.ts';
 import { MAUSOLEUM_AT, mausoleumTally, type MausoleumPile, type MausoleumPose, type MausoleumTally } from '../../model/mausoleum-motion.ts';
 import { pileFor } from '../../model/pile.ts';
@@ -48,7 +49,7 @@ import { ReshuffleLayer } from './Reshuffle.tsx';
 import { MomentLayer } from './Moment.tsx';
 import { MausoleumOrigins, type MausoleumPoses } from './MausoleumOrigins.tsx';
 import { BeatOverlay } from './Scene.tsx';
-import { useBeatPlayer } from './useBeatPlayer.ts';
+import { useBeatPlayer, type Run } from './useBeatPlayer.ts';
 
 /** Quanto o clique do gesto que pulou pode demorar depois do `pointerup` (o toque no celular chega em outra tarefa). */
 const CLICK_GRACE_MS = 400;
@@ -104,6 +105,10 @@ export interface StageProps {
   skipForcedReaction?: boolean;
   children: ReactNode;
 }
+
+/** A marca de Defender de `player` no quadro de antes da linha do tempo. */
+const wasDefending = (before: Run['before'], player: PlayerId) =>
+  before !== null && (before.self.id === player ? before.self : before.opponent).defending === true;
 
 export function Stage({ snapshot, reducedMotion, onSettled, online = false, skipForcedReaction = false, children }: StageProps) {
   const { state, room } = snapshot;
@@ -260,6 +265,13 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
     (key: string, stored: boolean): boolean => (busy && index >= 0 ? desolationShown(run.beats, index, key, stored, settled) : stored),
     [busy, index, run, settled],
   );
+  // O Defender ×2: a marca segue a linha do tempo só ao vivo e com o quadro de antes (o `state` do último golpe da rodada já chega sem ela).
+  const defendLive = busy && index >= 0 && !reducedMotion && !cut && !run.catchUp && run.before !== null;
+  const defending = useCallback(
+    (player: PlayerId, stored: boolean) =>
+      defendLive ? { on: defendingShown(run.beats, index, player, wasDefending(run.before, player)), live: true } : { on: stored, live: false },
+    [defendLive, index, run],
+  );
   const kept = useCallback(
     (cardId: string, stored: boolean): boolean => (busy && index >= 0 ? keptShown(run.beats, index, cardId, stored) : stored),
     [busy, index, run],
@@ -410,6 +422,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       drained,
       desolated,
       kept,
+      defending,
     }),
     [
       busy,
@@ -433,6 +446,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       drained,
       desolated,
       kept,
+      defending,
       fx,
       blow,
       shining,

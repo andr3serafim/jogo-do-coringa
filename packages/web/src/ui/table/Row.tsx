@@ -10,10 +10,11 @@
 // dela (a troca): `data-soltar`, com as chaves de `model/drag.ts`. A zona de dentro só vale quando o motor deixa trocar; sem isso o
 // gesto sobe até a fileira. Na do oponente (`targets`), cada carta é uma zona `carta:<id>`: o A solta ali para roubá-la (E3).
 import { attackPower, defensePower, quadValues, type NumCard, type PublicPlayer } from '@coringa/engine';
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { cardDropKey, ROW_DROP } from '../../model/drag.ts';
 import { rowKey } from '../../model/effects.ts';
 import { fitPiece } from '../../model/blow-motion.ts';
+import { DEFEND_PIN } from '../../model/defend-mark.ts';
 import { useAnim } from '../anim/context.ts';
 import { useCountedNumber } from '../anim/useCountedNumber.ts';
 import { DefenseIcon, RowAttackIcon, VACANCY_ART_CLASS, VacancyArt } from './icons.tsx';
@@ -120,6 +121,26 @@ function useTrend(total: number, shown: number, landed: number, busy: boolean, r
   return ref;
 }
 
+/**
+ * O total da Defesa dobra quando o pino do Defender assenta (spec Defender ×2 §4): ligado ao vivo, espera `DEFEND_PIN.inMs`; em qualquer
+ * outro caso (a mesa que abre, o pulo, o `catchUp`, o movimento reduzido, o fim da rodada), segue a marca na hora.
+ */
+function useDefendLanded(pinned: boolean, live: boolean): boolean {
+  const [landed, setLanded] = useState(pinned);
+  // A marca que desliga apaga o pouso na mesma renderização (o ajuste pela mudança, sem efeito).
+  const [was, setWas] = useState(pinned);
+  if (was !== pinned) {
+    setWas(pinned);
+    if (!pinned) setLanded(false);
+  }
+  useEffect(() => {
+    if (!pinned || landed || !live) return;
+    const id = window.setTimeout(() => setLanded(true), DEFEND_PIN.inMs);
+    return () => window.clearTimeout(id);
+  }, [pinned, live, landed]);
+  return pinned && (landed || !live);
+}
+
 export function Row({ label, kind, side, limit, aim, droppable = false, targets = false, showLead = true }: RowProps) {
   const anim = useAnim();
   const cards: NumCard[] = kind === 'ATK' ? side.attackRow : side.defenseRow;
@@ -127,7 +148,11 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
   // O total não conta a carta que ainda vai pousar (na fileira ou nos bônus dela), e sobe no pouso.
   const hold = useLandingHold([...cards, ...buffs].map((card) => card.id));
   const counted = hold.pending.size === 0 ? side : withoutCards(side, hold.pending);
-  const total = kind === 'ATK' ? attackPower(counted) : defensePower(counted);
+  // O Defender ×2: a Defesa dobra quando o pino assenta (`useDefendLanded`), e a regra segue no `defensePower`.
+  const defendMark = anim.defending(side.id, kind === 'DEF' && side.defending === true);
+  const pinned = kind === 'DEF' && defendMark.on;
+  const doubled = useDefendLanded(pinned, defendMark.live);
+  const total = kind === 'ATK' ? attackPower(counted) : defensePower({ ...counted, ...(doubled ? { defending: true as const } : { defending: undefined }) });
   const rowCards = kind === 'ATK' ? counted.attackRow : counted.defenseRow;
   const quads = quadValues(rowCards);
   const news = useQuadNews(quads);
