@@ -28,7 +28,7 @@ import { noPlayReason, stealPreview, type SpecialCard } from '@coringa/engine';
 import { DEFAULT_LOOK, type Deadline, type PlayerAction, type StateMessage } from '@coringa/protocol';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { navigate } from '../../app/router.ts';
-import { isPassOnlyReaction } from '../../model/automation.ts';
+import { isNoReplyReaction, isPassOnlyReaction } from '../../model/automation.ts';
 import { cardBalloonText } from '../../model/blocked-copy.ts';
 import { isRowZone, LOOK_ROOM_FIXED, noPlaysText, stealEffectText } from '../../model/copy.ts';
 import { playDropZones, resolvePlayDrop, type DropKey } from '../../model/drag.ts';
@@ -123,13 +123,15 @@ export function PlayTable(props: PlayTableProps) {
   // Sem `state` ainda não há o que desenhar.
   if (snapshot.state === null) return null;
   const forcedReaction = !props.tutorial && isPassOnlyReaction(snapshot.state.view, snapshot.legal);
+  // Sem resposta possível (com ou sem carta na mão), a janela não convida a reagir: a batida "Você pode reagir" sai.
+  const noReply = !props.tutorial && isNoReplyReaction(snapshot.state.view, snapshot.legal);
   return (
     // A aparência das cartas: no treino, a sua no seu lado e no que é seu (a mão, o Equipar, o cemitério), e a do bot no lado dele (fatia
     // 2); online, a de cada assento (fatia 3); o tutorial fica em cordel. Um provedor só, em volta do palco inteiro: o momento da especial
     // e as cópias das cenas ficam no `LookZone` de quem a cena fala.
     <LooksProvider look={table?.mine ?? DEFAULT_LOOK} owners={table?.owners}>
       {/* Online (sem `training`, que o tutorial também passa), a sua especial espera o momento que o oponente vê (decisoes.md 2026-11-03 (5), A9a). */}
-      <Stage snapshot={snapshot} reducedMotion={reducedMotion} online={props.training === undefined} skipForcedReaction={forcedReaction}>
+      <Stage snapshot={snapshot} reducedMotion={reducedMotion} online={props.training === undefined} skipForcedReaction={noReply}>
         <PlayTableView {...props} snapshot={snapshot} state={snapshot.state} forcedReaction={forcedReaction} looks={table?.recorded} />
       </Stage>
     </LooksProvider>

@@ -856,6 +856,26 @@ describe('janela de reação (spec §3.7)', () => {
     expect(screen.queryByText('Você pode reagir')).not.toBeInTheDocument();
   });
 
+  it('sem resposta e só com J na mão: nada de convite a reagir, o Passar espera, e o J mostra J+ e Sacrifício barrados', async () => {
+    const m = mount(DRAFT, { fake: true });
+    const { view } = scenarioAt({ ...REACTION, self: { ...DRAFT.self, hand: ['J'] } });
+    act(() => m.connection.emitState(stateMessage(view, {
+      ...withClock, seq: 2, epoch: 2,
+      events: [{ type: 'ReactionWindowOpened', responder: 'p1', trigger: 'ATTACK' }],
+    })));
+    tick(m, 400);
+    expect(m.connection.sent).toHaveLength(0);
+    expect(screen.queryByText('Você pode reagir')).not.toBeInTheDocument();
+    expect(screen.queryByText('Sem resposta possível; passando')).not.toBeInTheDocument();
+    expect(inBar().getByRole('button', { name: 'Passar' })).toBeInTheDocument();
+    const jack = handList().getAllByRole('button').find((el) => /^J, Bônus de ataque/.test(el.getAttribute('aria-label') ?? ''))!;
+    act(() => jack.click());
+    const tiles = within(inBar().getByRole('list', { name: 'Jogadas' })).getAllByRole('button');
+    expect(tiles).toHaveLength(2);
+    for (const tile of tiles) expect(tile).toHaveAttribute('aria-disabled', 'true');
+    expect(m.connection.sent).toHaveLength(0);
+  });
+
   it('o aviso do passe automático some quando a época muda', () => {
     const m = mount({ ...REACTION, self: { ...DRAFT.self, hand: [] } }, { state: withClock });
     expect(inBar().getByText('Sem resposta possível; passando')).toBeInTheDocument();
