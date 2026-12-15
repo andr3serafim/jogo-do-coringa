@@ -338,7 +338,9 @@
    * se ler de relance sem procurar a figura. A cor do fundo é a do carimbo de cor, logo abaixo (2026-12-12). Sombra dura, sem desfoque.
    */
   .selo-total {
+    /* O pino do Defender ×2 se ancora no selo, e o `z-index` dele fica contido aqui (não fura a gaveta, o menu nem as cartas em voo). */
     position: relative;
+    isolation: isolate;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
