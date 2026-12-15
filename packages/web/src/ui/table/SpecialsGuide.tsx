@@ -43,7 +43,7 @@ const FIGURES: Record<SpecialComboId, ReactNode> = {
   ABSOLUTE_DEFENSE: (
     <>
       <AbsoluteDefenseIcon className={FIGURE} />
-      <FortressIcon className="absolute -bottom-1 -right-1 size-5" />
+      <FortressIcon className="absolute -bottom-1.5 -right-2 size-6" />
     </>
   ),
   FINAL_JUDGMENT: <FinalJudgmentIcon className={FIGURE} />,
