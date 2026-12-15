@@ -34,9 +34,9 @@ volta à metade, também sem explicação.
    - **Celular:** 19 px, encaixada no canto de cima à direita do próprio selo, ao lado da palavra (6 px acima, 5 px à direita). Conferido
      na mesa real a 360 px: por fora do canto, no seu campo ela encostava no selo do Ataque logo acima e chegava à borda da tela; no canto
      de baixo cobria o número. `aria-hidden`; o leitor de tela ouve, junto do total, "dobrada: escolheu Defender" (`sr-only`).
-2. **No selo de ouro de quem lidera** o pino vira uma pedra de diamante lapidada (autor, quadro D2): redonda, azul-gelo, com as facetas em
-   volta de uma mesa octogonal clara no centro, a mesma borda e sombra dura de tinta e o "×2" em tinta. O brilho que já passa no selo de
-   ouro atravessa a pedra no mesmo compasso (só `translate`, o mesmo ciclo de 3,2 s do `brilho-lider`). Com movimento reduzido, parada.
+2. **As cores se invertem com o selo** (autor): no selo azul a moeda é de ouro; no selo de ouro de quem lidera ela fica azul, com o
+   degradê do selo da Defesa (`--color-azul` ao pé de 75%) e o "×2" em papel. Mesma borda e sombra dura de tinta, sem brilho próprio (o
+   brilho do selo de ouro segue só no selo). O diamante lapidado do quadro foi reprovado.
 3. **A faixa da escolha** (autor) passa a dizer "Bot escolheu Defender: Defesa ×2" / "Você escolheu Defender: Defesa ×2". O histórico segue com a
    frase do simulador.
 4. **Quando o pino entra:** na batida da escolha (`OrderChosen` com `defend`), com escala de 1,8 a 1 e opacidade, 280 ms. Quando ele
