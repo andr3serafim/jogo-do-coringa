@@ -1,8 +1,8 @@
 // O Defender ×2 (spec `2026-12-14-defender-x2-design.md`): o total da Defesa de quem defende dobra quando o pino assenta, fica dobrado
 // até o fim da rodada na linha do tempo, e volta à metade na batida do `InitiativeDecided`.
 import type { GameEvent } from '@coringa/engine';
-import { fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DEFEND_PIN } from '../../src/model/defend-mark.ts';
 import { advance, banner, busy, cleanup, emit, mount, stage, THEIRS } from './anim-harness.tsx';
 import type { ViewSpec } from '../fixtures.ts';
@@ -89,5 +89,115 @@ describe('Defender ×2: o total da Defesa de quem defende', () => {
     const m = mount(THEIRS);
     emit(m, DEFENDING, [THEY_DEFEND], { catchUp: true });
     expect(theirTotal()).toBe(84);
+  });
+});
+
+describe('Defender ×2: o pino de ouro no selo da Defesa', () => {
+  /** As animações pedidas ao pino (o jsdom não tem `animate`). */
+  let calls: Array<{ el: Element; frames: Keyframe[]; options: KeyframeAnimationOptions }> = [];
+  const original = Element.prototype.animate;
+  beforeEach(() => {
+    calls = [];
+    Element.prototype.animate = function (this: Element, frames: Keyframe[], options: KeyframeAnimationOptions) {
+      calls.push({ el: this, frames, options });
+      return { cancel() {} } as Animation;
+    } as Element['animate'];
+  });
+  afterEach(() => {
+    Element.prototype.animate = original;
+  });
+
+  const theirRow = () => screen.getByRole('group', { name: /^Fileira de defesa de / });
+  const theirPin = () => theirRow().querySelector('[data-selo-total="DEF"] [data-pino-x2]');
+  const myPin = () => screen.getByRole('group', { name: 'Sua fileira de defesa' }).querySelector('[data-pino-x2]');
+  const pinAnimations = () => calls.filter((call) => call.el.hasAttribute('data-pino-x2'));
+
+  it('a escolha de Duda põe o pino no selo da Defesa dela, e não no meu', () => {
+    const m = mount(THEIRS);
+    expect(theirPin()).toBeNull();
+    emit(m, DEFENDING, [THEY_DEFEND]);
+    advance(1);
+    expect(theirPin()).not.toBeNull();
+    expect(theirPin()).toHaveAttribute('aria-hidden', 'true');
+    expect(theirPin()).toHaveTextContent('×2');
+    expect(myPin()).toBeNull();
+  });
+
+  it('o pino entra batendo: escala de 1,8 a 1 e opacidade, no tempo da entrada', () => {
+    const m = mount(THEIRS);
+    emit(m, DEFENDING, [THEY_DEFEND]);
+    advance(1);
+    const entry = pinAnimations();
+    expect(entry).toHaveLength(1);
+    expect(entry[0]!.options.duration).toBe(DEFEND_PIN.inMs);
+    expect(entry[0]!.frames[0]).toMatchObject({ scale: '1.8', opacity: 0 });
+    expect(entry[0]!.frames.at(-1)).toMatchObject({ scale: '1', opacity: 1 });
+  });
+
+  it('o leitor de tela ouve que a Defesa está dobrada enquanto o pino está lá', () => {
+    const m = mount(THEIRS);
+    expect(within(theirRow()).queryByText(/dobrada: escolheu Defender/)).toBeNull();
+    emit(m, DEFENDING, [THEY_DEFEND]);
+    advance(1);
+    expect(within(theirRow()).getByText(/dobrada: escolheu Defender/)).toHaveClass('sr-only');
+  });
+
+  it('o último ataque da rodada: o pino fica até a faixa do fim da rodada e sai, animado, depois dela', () => {
+    const m = mount(DEFENDING);
+    emit(m, THEIRS, [MY_HIT, DECIDED]);
+    const seen: Array<{ pin: boolean; banner: boolean }> = [];
+    for (let i = 0; i < 2000 && banner(m.container) === null; i++) {
+      seen.push({ pin: theirPin() !== null, banner: false });
+      advance(10);
+    }
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((sample) => sample.pin)).toBe(true);
+    const exit = pinAnimations().at(-1)!;
+    expect(exit.options.duration).toBe(DEFEND_PIN.outMs);
+    expect(exit.frames.at(-1)).toMatchObject({ scale: '0.6', opacity: 0 });
+    advance(DEFEND_PIN.outMs + 10);
+    expect(theirPin()).toBeNull();
+  });
+
+  it('a mesa que abre com Duda já defendendo mostra o pino parado', () => {
+    mount(DEFENDING);
+    expect(theirPin()).not.toBeNull();
+    expect(pinAnimations()).toHaveLength(0);
+  });
+
+  it('com movimento reduzido o pino aparece e some sem animar', () => {
+    const m = mount(THEIRS, { prefs: { reduceMotion: true } });
+    emit(m, DEFENDING, [THEY_DEFEND]);
+    expect(theirPin()).not.toBeNull();
+    emit(m, THEIRS, [MY_HIT, DECIDED]);
+    advance(10_000);
+    expect(theirPin()).toBeNull();
+    expect(pinAnimations()).toHaveLength(0);
+  });
+
+  it('na reconexão (catchUp) o pino já está lá, sem animar', () => {
+    const m = mount(THEIRS);
+    emit(m, DEFENDING, [THEY_DEFEND], { catchUp: true });
+    expect(theirPin()).not.toBeNull();
+    expect(pinAnimations()).toHaveLength(0);
+  });
+
+  it('o pulo deixa o pino conforme o estado', () => {
+    const m = mount(DEFENDING);
+    emit(m, THEIRS, [MY_HIT, DECIDED]);
+    advance(10);
+    expect(theirPin()).not.toBeNull();
+    fireEvent.click(stage(m.container));
+    expect(busy(m.container)).toBe(false);
+    advance(DEFEND_PIN.outMs + 10);
+    expect(theirPin()).toBeNull();
+  });
+
+  it('o meu Defender põe o pino no meu selo', () => {
+    const m = mount(THEIRS);
+    emit(m, { ...THEIRS, self: { ...THEIRS.self, defending: true } }, [I_DEFEND]);
+    advance(1);
+    expect(myPin()).not.toBeNull();
+    expect(theirPin()).toBeNull();
   });
 });

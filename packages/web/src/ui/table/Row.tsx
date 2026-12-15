@@ -20,6 +20,7 @@ import { useCountedNumber } from '../anim/useCountedNumber.ts';
 import { DefenseIcon, RowAttackIcon, VACANCY_ART_CLASS, VacancyArt } from './icons.tsx';
 import { useTableUi } from './context.ts';
 import { RowDesolation, useDesolationClosing } from './RowDesolation.tsx';
+import { DefendPin } from './DefendPin.tsx';
 import { KeptLock } from './KeptLock.tsx';
 import { TableCard } from './TableCard.tsx';
 import { useLandingHold, withoutCards } from './landing-hold.ts';
@@ -237,6 +238,7 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
           <LeadGold leading={fighting ? leading : false} reduced={anim.reduced} />
           <span data-selo-palavra className="selo-total-palavra">
             {CAPTION[kind]}
+            {pinned ? <span className="sr-only">, dobrada: escolheu Defender</span> : null}
           </span>
           <span className="flex items-center gap-1 pc:gap-2">
             <Figure className="size-5 pc:size-8" />
@@ -248,6 +250,7 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
               {shownTotal}
             </span>
           </span>
+          {kind === 'DEF' ? <DefendPin on={pinned} animate={defendMark.live} /> : null}
         </span>
         {quads.length > 0 ? (
           <span className="flex flex-wrap gap-x-2">
