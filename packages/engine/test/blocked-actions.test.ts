@@ -48,18 +48,52 @@ describe('blockedActions: jogadas que só uma regra barra', () => {
     expect(blocked(s, P2).map((b) => [b.action.type, b.reason])).toEqual([['TRAP', 'TARGET_PROTECTED']]);
   });
 
-  it('fora da vez, no Equipar, na escolha da ordem e no fim, lista vazia', () => {
+  it('no Equipar, na escolha da ordem, na Ressurreição e no fim, lista vazia (ali vale o balão da carta)', () => {
     const hand: Setup['p1'] = { hand: ['J', 'A'], attackBuffs: ['J', 'J', 'J', 'J'] };
     const p2: Setup['p2'] = { absoluteDefense: true, guard: 1 };
     const over = { kind: 'GAME_OVER' as const, result: { kind: 'WIN' as const, winner: P2, reason: 'HP' as const } };
     const specs: Setup[] = [
-      { phase: { kind: 'ATTACK_MAIN', player: P2 } },
-      { phase: { kind: 'REACTION', responder: P2, trigger: 'ATTACK' } },
       { round: 1, roundKind: 'EQUIP', phase: { kind: 'EQUIP' } },
       { phase: { kind: 'ORDER_CHOICE', player: P1 } },
+      { phase: { kind: 'RESURRECTION', player: P1, next: 'MAIN' } },
       { phase: over },
     ];
     for (const spec of specs) expect(blocked(setup({ ...spec, p1: hand, p2 }))).toEqual([]);
+  });
+
+  it('na sua janela de reação: J+ e Sacrifício barrados pelo momento (WRONG_PHASE), e a Armadilha fica de fora', () => {
+    const s = setup({
+      phase: { kind: 'REACTION', responder: P1, trigger: 'ATTACK' },
+      p1: { hand: ['J', 'A'] },
+      p2: { attackBuffs: ['J'] },
+    });
+    const list = blocked(s);
+    expect(list.map((b) => [b.action.type, b.reason])).toEqual([
+      ['PLAY_J', 'WRONG_PHASE'],
+      ['SACRIFICE', 'WRONG_PHASE'],
+    ]);
+    for (const { action, reason } of list) expect(actErr(s, P1, action)).toBe(reason);
+  });
+
+  it('sem alvo, o Sacrifício não aparece: falta de alvo não é barrada', () => {
+    const s = setup({ phase: { kind: 'REACTION', responder: P1, trigger: 'ATTACK' }, p1: { hand: ['J'] } });
+    expect(blocked(s).map((b) => b.action.type)).toEqual(['PLAY_J']);
+  });
+
+  it('no turno dele (e na janela dele), as suas jogadas de carta ficam barradas com o código do motor', () => {
+    const hand: Setup['p1'] = { hand: ['J', 'K', 'A'] };
+    const p2: Setup['p2'] = { attackBuffs: ['J'], guard: 1 };
+    const turn = setup({ phase: { kind: 'ATTACK_MAIN', player: P2 }, p1: hand, p2 });
+    const inTurn = blocked(turn);
+    expect(new Set(inTurn.map((b) => b.reason))).toEqual(new Set(['NOT_YOUR_TURN']));
+    expect(new Set(inTurn.map((b) => b.action.type))).toEqual(new Set(['PLAY_J', 'PLAY_K', 'TRAP', 'SACRIFICE']));
+    for (const { action, reason } of inTurn) expect(actErr(turn, P1, action)).toBe(reason);
+
+    const window = setup({ phase: { kind: 'REACTION', responder: P2, trigger: 'ATTACK' }, p1: hand, p2 });
+    const inWindow = blocked(window);
+    expect(new Set(inWindow.map((b) => b.reason))).toEqual(new Set(['WRONG_PHASE']));
+    expect(new Set(inWindow.map((b) => b.action.type))).toEqual(new Set(['PLAY_J', 'PLAY_K', 'SACRIFICE']));
+    for (const { action, reason } of inWindow) expect(actErr(window, P1, action)).toBe(reason);
   });
 
   it('propriedade: nada barrado está em `legalActions`, e o motor recusa com o mesmo código', () => {

@@ -77,7 +77,8 @@ const seatOf = (playerId: 'p1' | 'p2', nickname: string) => ({ playerId, nicknam
 
 /** A mesa fora da sua vez: o toque na carta da mão só explica. */
 function mountWaiting() {
-  const { view } = scenarioAt({ self: { hand: ['K', 'A', 'Q'] }, phase: 'WAITING' });
+  // O A sem nenhum alvo dele nem no seu turno: sem jogada da fase principal para mostrar, o toque explica no balão.
+  const { view } = scenarioAt({ self: { hand: ['A'] }, opponent: { attackRow: [], defenseRow: [], attackBuffs: [], defenseBuffs: [], guard: [] }, phase: 'WAITING' });
   const room = roomMessage({ status: 'PLAYING', seats: [seatOf('p1', 'André'), seatOf('p2', 'Duda')], score: { p1: 0, p2: 0 } });
   const connection = new FakeConnection({ playerId: 'p1', room, state: stateMessage(view), now: 0 });
   const session = new Session(connection, { now: () => 0, setTimer: () => 0, clearTimer: () => undefined });

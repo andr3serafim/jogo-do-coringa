@@ -2623,7 +2623,8 @@ describe('CardsDealt e Reflect (spec §4.2)', () => {
   });
 
   it('o balão do motivo (fora da sua vez) fica o tempo de leitura e some sozinho (B2)', async () => {
-    const m = mount(THEIRS);
+    // O A sem alvo nenhum dele nem no seu turno: sem barradas do momento, o toque explica no balão.
+    const m = mount({ ...THEIRS, self: { ...THEIRS.self, hand: ['A'] }, opponent: { ...THEIRS.opponent, attackRow: [], defenseRow: [], attackBuffs: [], defenseBuffs: [], guard: [] } });
     await m.user.click(handList().getAllByRole('button')[0]!);
     const note = () => document.querySelector('[data-motivo]');
     const text = note()!.textContent!;
