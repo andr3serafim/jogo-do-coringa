@@ -23,7 +23,7 @@ ouro, cresce ou encolhe do tamanho do painel ao da vaga, assenta achatando (1,06
 poeira da mesa. São 740 ms (80 + 520 + 140). O resto fica: a cópia fixa fora dos campos que rolam, sem id nem nome; a soltura do arrasto
 não voa; com movimento reduzido, nada voa. `TABLE_MOTION.equipFlightMs` sai.
 
-### As cartas dos naipes no mesmo estilo
+## Abertura: as cartas dos naipes no mesmo estilo
 
 Ao lado da arte nova, as quatro cartas de papel destoavam (pedido do autor, 2026-12-16). Elas ganham o estilo do Coringa Humano, só em CSS
 e parado (só a carta se move): fundo de tinta quente com a treliça fina de ouro, moldura dupla de ouro e o naipe com fio de ouro, marfim

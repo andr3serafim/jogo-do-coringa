@@ -4,10 +4,11 @@ De onde veio cada imagem das aparências. Uma linha por troca: quando uma carta 
 um ilustrador), a linha nova entra no topo da tabela do deck, com a ferramenta, o modelo, a data, o pedido usado e a página dos termos
 de uso (bíblia de arte, §6).
 
-## Estado atual (2026-12-11)
+## Estado atual (2026-12-16)
 
 As 37 cartas e os dois retratos do placar são desenho original do projeto, feito por código numa conversa com o Claude (Anthropic), sem
-modelo de imagem, sem decalque e sem imagem de terceiros.
+modelo de imagem, sem decalque e sem imagem de terceiros. A exceção é o Coringa do deck Humano que a abertura revela (2026-12-16): uma
+imagem entregue pelo autor do jogo, que não informou a ferramenta nem o modelo (a linha "Abertura" da tabela).
 
 - **Origem:** os SVG de `bestiario/`, `celestial/`, `egipcio/`, `humano/` e `real/`, gravados por `gerador/gerar.ts`.
 - **Referências (Humano e Corte Real):** imagens geradas pelo autor do jogo, usadas só como tema (o que cada carta mostra), nunca
@@ -18,12 +19,12 @@ modelo de imagem, sem decalque e sem imagem de terceiros.
 
 | Deck | Cartas | Como | Data |
 |---|---|---|---|
+| Abertura | o Coringa do deck Humano revelado na abertura (`humano/coringa-humano.webp`, 1248 × 1746; no jogo, `src/assets/abertura/coringa-humano.webp`, 520 × 728, qualidade 82) | imagem entregue pelo autor do jogo (ferramenta e modelo não informados), sem metadados além do perfil de cor | 2026-12-16 |
 | Bestiário | 2 a 10 | gerador em código (`gerador/bestiario/`) | 2026-12-09 |
 | Celestial | 2 a 10 | gerador em código (`gerador/celestial/`) | 2026-12-09 |
 | Raça Egípcia | K, J, Q, A, Coringa e o retrato | gerador em código (`gerador/egipcio/`) | 2026-12-09 |
 | Humano | 2 a 10 | gerador em código (`gerador/humano/`) | 2026-12-11 |
 | Raça Corte Real | K, J, Q, A, Coringa e o retrato | gerador em código (`gerador/real/`) | 2026-12-11 |
-| Abertura | o Coringa do deck Humano revelado na abertura (`humano/coringa-humano.webp`, 1248 × 1746; no jogo, `src/assets/abertura/coringa-humano.webp`, 520 × 728, qualidade 82) | imagem entregue pelo autor do jogo, como a arte do Coringa do deck Humano | 2026-12-16 |
 
 ## Antes
 
