@@ -79,7 +79,7 @@ export function Lobby({ session }: { session: Session }) {
   }
 
   return (
-    <section aria-label="Sala" className="flex flex-col gap-5">
+    <section aria-label="Sala" data-reserva-chat-lobby={room.chat ? '' : undefined} className="flex flex-col gap-5">
       <Title>Sala de espera</Title>
 
       <Panel>

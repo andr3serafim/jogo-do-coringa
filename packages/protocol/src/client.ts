@@ -21,6 +21,7 @@ import {
 import type { Look } from './looks.ts';
 import type {
   AckMessage,
+  ChatMessage,
   ClientMessage,
   CreateRoomResponse,
   Deadline,
@@ -38,6 +39,7 @@ export type ConnectionEvent =
   | { type: 'open' }
   | { type: 'room'; room: RoomMessage }
   | { type: 'state'; state: StateMessage }
+  | { type: 'chat'; message: ChatMessage }
   /** A partida gravada: a sala local do treino a emite no fim da partida e o `RoomClient` repassa a mensagem do servidor. */
   | { type: 'replay'; replay: ReplayMessage }
   | { type: 'error'; error: ErrorMessage }
@@ -63,6 +65,7 @@ export interface RoomConnection {
   /** `options.auto` marca a jogada como automática (passe ou ordem confirmados sem o jogador). */
   act(action: PlayerAction, options?: { auto?: boolean }): Promise<AckMessage>;
   concede(): Promise<AckMessage>;
+  sendChat?(text: string): Promise<AckMessage>;
   /** Tempo que falta para o prazo, pelo relógio do servidor (nunca negativo); parado até `runsFrom`. */
   remainingMs(deadline: Deadline): number;
 }
@@ -95,13 +98,14 @@ export interface RoomClientOptions {
 /** `readyState` de um WebSocket aberto. */
 const WS_OPEN = 1;
 
-function disconnectedAck(id: string): AckMessage {
-  return { t: 'ack', id, ok: false, code: 'DISCONNECTED', message: 'Sem conexão com a sala.' };
+function disconnectedAck(id: string, message = 'Sem conexão com a sala.'): AckMessage {
+  return { t: 'ack', id, ok: false, code: 'DISCONNECTED', message };
 }
 
 export class RoomClient implements RoomConnection {
   #playerId: PlayerId | null = null;
   #room: RoomMessage | null = null;
+  #chatReady = false;
   #state: StateMessage | null = null;
 
   readonly #options: RoomClientOptions;
@@ -223,6 +227,11 @@ export class RoomClient implements RoomConnection {
     return this.#request((id) => ({ t: 'concede', id }));
   }
 
+  sendChat(text: string): Promise<AckMessage> {
+    if (!this.#chatReady) return Promise.resolve(disconnectedAck(''));
+    return this.#request((id) => ({ t: 'chat', id, text }));
+  }
+
   remainingMs(deadline: Deadline): number {
     // Parado durante a folga de cena: até `runsFrom`, o tempo mostrado é o da decisão inteira.
     const serverNow = this.#now() + this.#clockOffset;
@@ -249,13 +258,21 @@ export class RoomClient implements RoomConnection {
 
   #request(build: (id: string) => ClientMessage): Promise<AckMessage> {
     const id = `${this.#idPrefix}-${++this.#idCounter}`;
+    const message = build(id);
     return new Promise((resolve) => {
-      if (!this.#send(build(id))) {
+      if (!this.#send(message)) {
         resolve(disconnectedAck(id));
         return;
       }
-      // Sem `ack` no prazo, o socket está "aberto" mas morto (iPhone em segundo plano): troca por outro.
-      const timer = this.#setTimer(() => this.#dropDeadSocket(), ACK_TIMEOUT_MS);
+      const timer = this.#setTimer(() => {
+        if (message.t === 'chat') {
+          this.#pending.delete(id);
+          resolve(disconnectedAck(id, 'O chat não confirmou o envio.'));
+        } else {
+          // Sem `ack` de jogada no prazo, o socket pode estar morto (iPhone em segundo plano): troca por outro.
+          this.#dropDeadSocket();
+        }
+      }, ACK_TIMEOUT_MS);
       this.#pending.set(id, { resolve, timer });
     });
   }
@@ -297,6 +314,7 @@ export class RoomClient implements RoomConnection {
   }
 
   #openSocket(): void {
+    this.#chatReady = false;
     const Impl = this.#options.WebSocketImpl ?? globalThis.WebSocket;
     const ws = new Impl(this.#wsUrl()) as EventSocket;
     this.#ws = ws;
@@ -341,7 +359,13 @@ export class RoomClient implements RoomConnection {
         break;
       case 'room':
         this.#room = msg;
+        this.#chatReady = msg.chat === true;
         this.#emit({ type: 'room', room: msg });
+        break;
+      case 'chat':
+        if (this.#chatReady && typeof msg.playerId === 'string' && typeof msg.nickname === 'string' && typeof msg.text === 'string') {
+          this.#emit({ type: 'chat', message: msg });
+        }
         break;
       case 'state':
         // Repetido ou atrasado é descartado; igual passa (a reconexão reenvia o retrato atual).

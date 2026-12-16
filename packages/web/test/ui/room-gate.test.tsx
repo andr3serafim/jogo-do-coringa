@@ -10,6 +10,7 @@ import { urls as celestial } from '../../src/looks/celestial/index.ts';
 import { portrait, urls as egipcio } from '../../src/looks/egipcio/index.ts';
 import { resetPacks } from '../../src/looks/load.ts';
 import { RoomGate } from '../../src/ui/screens/RoomGate.tsx';
+import { SoundContext, type SoundApi } from '../../src/ui/sound-context.ts';
 import { FakeConnection, stateMessage, viewAt } from '../fixtures.ts';
 import { CODE, fakeApi, info, joined, memoryStore, roomMessage, seat, seriousViolations, TOKEN } from './support.tsx';
 
@@ -80,6 +81,24 @@ describe('entrada: código', () => {
 });
 
 describe('entrada: sem token', () => {
+  it('avisa cada mensagem recebida do oponente, sem tocar para o próprio envio ou ao reconectar', () => {
+    const api = fakeApi();
+    const store = memoryStore();
+    saveSeat(store, CODE, seat());
+    const play = vi.fn();
+    const sound: SoundApi = { play, setEnabled() {}, cut() {}, music() {}, setMusicEnabled() {}, setMusicVolume() {} };
+    render(<SoundContext value={sound}><RoomGate code={CODE} api={api} store={store} marks={memoryStore()} /></SoundContext>);
+    const connection = api.connections[0]!;
+    act(() => connection.emitRoom(roomMessage({ chat: true })));
+    act(() => connection.emit({ type: 'chat', message: { t: 'chat', playerId: 'p2', nickname: 'Bia', text: 'Oi' } }));
+    act(() => connection.emit({ type: 'chat', message: { t: 'chat', playerId: 'p1', nickname: 'Ana', text: 'Olá' } }));
+    act(() => connection.emit({ type: 'chat', message: { t: 'chat', playerId: 'p2', nickname: 'Bia', text: 'Boa partida' } }));
+    expect(play.mock.calls).toEqual([['chat'], ['chat']]);
+    act(() => connection.emitClosed(1006));
+    act(() => connection.emitRoom(roomMessage({ chat: true })));
+    expect(play).toHaveBeenCalledTimes(2);
+  });
+
   it('token salvo conecta direto, sem chamar info', () => {
     const { api } = setup({ seated: true });
     expect(api.info).not.toHaveBeenCalled();

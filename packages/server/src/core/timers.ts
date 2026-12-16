@@ -40,6 +40,8 @@ export const ROOM_LIMITS = {
   unauthSockets: 4,
   bucketCapacity: 20,
   bucketRefillPerSec: 10,
+  chatBucketCapacity: 4,
+  chatBucketRefillPerSec: 1,
   maxDrops: 100,
   maxMalformed: 20,
   recentSteps: 50,

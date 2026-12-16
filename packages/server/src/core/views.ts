@@ -53,6 +53,7 @@ export function roomMessage(record: RoomRecord, sockets: SocketInfo[], now: numb
     gameNo: record.gameNo,
     expiresAt,
     hp: record.hp ?? DEFAULT_CONFIG.hp,
+    chat: true,
   };
   if (record.outcome) message.outcome = { ...record.outcome };
   return message;

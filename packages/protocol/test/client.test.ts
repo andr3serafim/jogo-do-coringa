@@ -234,6 +234,40 @@ describe('RoomClient: conexão', () => {
 });
 
 describe('RoomClient: mensagens do servidor', () => {
+  it('chat só funciona após o room da conexão atual anunciar suporte', async () => {
+    const { client, events, last } = connected();
+    const room = { t: 'room', code: 'ABC234', status: 'LOBBY', seats: [], score: { p1: 0, p2: 0 }, gameNo: 0, expiresAt: 1 };
+    const message = { t: 'chat', playerId: 'p2', nickname: 'Bia', text: 'Olá!' };
+    last().serverSend(room);
+    last().serverSend(message);
+    await expect(client.sendChat('Oi')).resolves.toMatchObject({ ok: false });
+    expect(last().messages().map(({ t }) => t)).toEqual(['hello']);
+    expect(events.some(({ type }) => type === 'chat')).toBe(false);
+
+    last().serverSend({ ...room, chat: true });
+    last().serverSend({ ...message, text: {} });
+    last().serverSend(message);
+    expect(events.filter(({ type }) => type === 'chat')).toEqual([{ type: 'chat', message }]);
+    last().serverClose(1006);
+    client.wake();
+    last().serverOpen();
+    await expect(client.sendChat('Oi de novo')).resolves.toMatchObject({ ok: false });
+    expect(last().messages().map(({ t }) => t)).toEqual(['hello']);
+  });
+
+  it('um chat sem confirmação expira sem derrubar a conexão de jogo', async () => {
+    const { client, clock, events, last } = connected();
+    const room = { t: 'room', code: 'ABC234', status: 'LOBBY', seats: [], score: { p1: 0, p2: 0 }, gameNo: 0, expiresAt: 1, chat: true };
+    last().serverSend(room);
+    const pending = client.sendChat('Oi');
+    expect(last().messages().at(-1)).toMatchObject({ t: 'chat', text: 'Oi' });
+    clock.advance(ACK_TIMEOUT_MS);
+    await expect(pending).resolves.toMatchObject({ ok: false, message: 'O chat não confirmou o envio.' });
+    expect(events.some(({ type }) => type === 'closed')).toBe(false);
+    client.ready(true);
+    expect(last().messages().at(-1)).toEqual({ t: 'ready', ready: true });
+  });
+
   it('welcome guarda o playerId; room e error viram eventos', () => {
     const { client, events, last } = connected();
     last().serverSend({ t: 'welcome', protocol: PROTOCOL_VERSION, playerId: 'p2', serverNow: 1_000_000 });

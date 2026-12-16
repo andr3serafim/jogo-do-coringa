@@ -36,7 +36,9 @@ describe('Durable Object da sala', () => {
 
   it('hibernação no meio da partida (evictAllDurableObjects) não perde nada', async () => {
     const { room, p1, p2 } = await startEquipGame();
-    const first = await p1.act(p1.equip());
+    const firstEpoch = p1.state!.epoch;
+    const firstEquip = p1.equip();
+    const first = await p1.act(firstEquip);
     expect(first).toMatchObject({ ok: true });
     const before = p1.state!.seq;
 
@@ -52,7 +54,7 @@ describe('Durable Object da sala', () => {
 
     // O `ack` guardado antes do evict ainda vale: repetir o mesmo `id` devolve o mesmo resultado.
     const firstId = p1.of('ack')[0]!.id;
-    p1.send({ t: 'act', id: firstId, epoch: p1.state!.epoch, action: p1.equip() });
+    p1.send({ t: 'act', id: firstId, epoch: firstEpoch, action: firstEquip });
     await p1.waitFor(() => p1.of('ack').filter((ack) => ack.id === firstId).length > 1, 'ack repetido');
     expect(p1.of('ack').filter((ack) => ack.id === firstId).at(-1)).toEqual(first);
     expect(p1.closed).toBeNull();

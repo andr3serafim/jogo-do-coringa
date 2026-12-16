@@ -211,6 +211,7 @@ export function EndPanel({
       {collapsed ? (
         <section
           aria-label={END_RESULT_LABEL}
+          data-resultado-recolhido
           className="fixed inset-x-0 bottom-0 z-20 flex flex-wrap items-center gap-x-4 gap-y-2 border-t-4 border-ouro bg-tinta px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-papel"
         >
           <div className="min-w-0 flex-1">

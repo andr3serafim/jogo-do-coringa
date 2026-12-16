@@ -18,6 +18,7 @@ const CUES: Record<Cue, string> = {
   'golpe-forte': 'golpe pesado',
   fita: 'a iniciativa que fica',
   vez: 'a sua vez',
+  chat: 'mensagem no chat',
   cura: 'a vida que enche',
   embaralhar: 'o baralho reembaralhado',
   descarte: 'cartas ao cemitério',

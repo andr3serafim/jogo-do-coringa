@@ -1,6 +1,7 @@
 import { CLOSE, LIMITS, PROTOCOL_VERSION, normalizeLook, normalizeNickname } from '@coringa/protocol';
 import type {
   AckMessage,
+  ChatMessage,
   ClientMessage,
   CreateRoomResponse,
   JoinRoomResponse,
@@ -315,7 +316,7 @@ export class RoomCore {
         if (connection.malformed > ROOM_LIMITS.maxMalformed) {
           return violation('MALFORMED', CLOSE.ABUSE, 'mensagens malformadas demais');
         }
-        // `act`/`concede` com `id` legível: `ack` com esse id (spec §4.6 item 2), para a promessa do cliente resolver.
+        // Com `id` legível, o `ack` resolve a promessa do cliente (spec §4.6 item 2).
         const id = peekMessageId(raw);
         return reply(
           id === null
@@ -378,6 +379,21 @@ export class RoomCore {
         return this.#play(effects, record, socketId, sockets, now, game.playerAct(record, seat, message, now));
       case 'concede':
         return this.#play(effects, record, socketId, sockets, now, game.concede(record, seat, message.id, now));
+      case 'chat': {
+        const author = record.seats.find((candidate) => candidate.id === seat);
+        const other = sockets.some((socket) => socket.seat !== null && socket.seat !== seat);
+        if (!author || !other) {
+          return reply(ackFail(message.id, 'CHAT_UNAVAILABLE', 'O outro jogador precisa estar conectado.'));
+        }
+        if (!this.#connection(socketId, now).chatBucket.take(now)) {
+          return reply(ackFail(message.id, 'RATE_LIMITED', 'Aguarde um instante antes de enviar outra mensagem.'));
+        }
+        const chat: ChatMessage = { t: 'chat', playerId: seat, nickname: author.nickname, text: message.text };
+        for (const socket of sockets) {
+          if (socket.seat !== null) effects.send.push({ socketId: socket.socketId, message: chat });
+        }
+        return reply({ t: 'ack', id: message.id, ok: true });
+      }
       case 'rematch':
         if (record.status !== 'FINISHED') return wrongStatus();
         return lobby.requestRematch(effects, record, seat, message.want, sockets, this.#deps, now);

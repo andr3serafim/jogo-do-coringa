@@ -246,6 +246,7 @@ function TableView({
     <TableUiContext value={ui}>
       <main
         aria-label="Mesa"
+        data-historico-aberto={historyOpen ? '' : undefined}
         className="relative isolate flex h-dvh flex-col overflow-y-auto overflow-x-hidden overscroll-none feltro-voce pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] text-tinta pc:flex-row pc:justify-center pc:madeira-escura pc:px-[min(7vw,max(0px,calc((100vw-1280px)/2)))]"
       >
         <svg width="0" height="0" aria-hidden="true" focusable="false" className="absolute">
@@ -343,7 +344,7 @@ function TableView({
               são a folga do que desce além da caixa: a carta sem jogada (8 px), o fio de ouro da que joga (4 px, e ele respira), a faísca do
               Atacar armado e o afundar do carimbo. Quando os campos rolam por dentro, esta faixa fica no mínimo, colada no pé da tela; sem a
               folga, esse movimento contava como rolagem do `<main>`, e a barra de rolagem piscava no ritmo da respiração das cartas. */}
-          <div data-faixa-baixo className="relative flex flex-none flex-col pb-[env(safe-area-inset-bottom)] pc:grid pc:flex-1 pc:grid-cols-[35fr_65fr] pc:content-center pc:items-center pc:px-6 pc:pb-2 pc:text-papel">
+          <div data-faixa-baixo data-reserva-chat={room?.chat && !replay ? '' : undefined} className="relative flex flex-none flex-col pb-[env(safe-area-inset-bottom)] pc:grid pc:flex-1 pc:grid-cols-[35fr_65fr] pc:content-center pc:items-center pc:px-6 pc:pb-2 pc:text-papel">
             {/* A consulta de ataques especiais no PC: no canto de cima da faixa, por cima dela (abaixo do PC ela mora no trilho). */}
             {pc && guide ? <div className="absolute left-4 top-3 z-10">{guide}</div> : null}
             <Hand cards={view.self.hand} />

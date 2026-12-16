@@ -11,6 +11,7 @@ import type { Destination, PlayerId, PlayerView } from '@coringa/engine';
 import {
   SLOW_RETRY_CODES,
   type AckMessage,
+  type ChatMessage,
   type ConnectionEvent,
   type Deadline,
   type PlayerAction,
@@ -38,6 +39,10 @@ export interface Notice {
   text: string;
 }
 
+export type ChatEntry = ChatMessage & { serial: number };
+
+const CHAT_VISIBLE_LIMIT = 50;
+
 export interface SessionSnapshot {
   status: ConnStatus;
   stop: StopReason | null;
@@ -45,6 +50,9 @@ export interface SessionSnapshot {
   slowRetry: boolean;
   me: PlayerId | null;
   room: RoomMessage | null;
+  chatConnected: boolean;
+  chatMessages: readonly ChatEntry[];
+  chatReceived: number;
   state: StateMessage | null;
   /**
    * O replay da partida em curso na sala (o `gameNo` dele é o do `room`): chega no fim da partida. O treino o entrega antes
@@ -164,6 +172,7 @@ export class Session {
   readonly #unsubscribe: () => void;
   readonly #autoPassAllowed: boolean;
   #snapshot: SessionSnapshot;
+  #chatSerial = 0;
   #prefs: Prefs;
   #noticeTimer: unknown = null;
   #disposed = false;
@@ -223,6 +232,9 @@ export class Session {
       slowRetry: false,
       me: connection.playerId,
       room: connection.room,
+      chatConnected: false,
+      chatMessages: [],
+      chatReceived: 0,
       state,
       replay: null,
       legal: state ? legalFor(state.view) : [],
@@ -273,6 +285,13 @@ export class Session {
 
   ready(value: boolean): void {
     this.#connection.ready(value);
+  }
+
+  async sendChat(text: string): Promise<string | null> {
+    if (!this.#snapshot.chatConnected) return 'Sem conexão com o chat.';
+    const ack = await this.#connection.sendChat?.(text);
+    if (ack?.ok) return null;
+    return ack?.message ?? 'Sem conexão com o chat.';
   }
 
   leave(): void {
@@ -398,9 +417,18 @@ export class Session {
         if (note !== null) this.#history = appendNote(this.#history, note);
         // Outra partida: o replay da anterior não vale mais (o `room` em FINISHED da mesma partida o mantém).
         const stale = this.#snapshot.replay !== null && this.#snapshot.replay.gameNo !== event.room.gameNo;
-        this.#update({ room: event.room, ...(stale ? { replay: null } : {}) });
+        this.#update({ room: event.room, chatConnected: event.room.chat === true, ...(stale ? { replay: null } : {}) });
         return;
       }
+      case 'chat':
+        if (this.#snapshot.chatConnected) {
+          const previous = this.#snapshot.chatMessages.slice(1 - CHAT_VISIBLE_LIMIT);
+          this.#update({
+            chatMessages: [...previous, { ...event.message, serial: ++this.#chatSerial }],
+            chatReceived: this.#snapshot.chatReceived + (event.message.playerId === this.#connection.playerId ? 0 : 1),
+          });
+        }
+        return;
       case 'replay': {
         // Só o replay da partida da sala: sem sala, ou de outra partida, não há a que juntá-lo.
         if (event.replay.gameNo === this.#snapshot.room?.gameNo) this.#update({ replay: event.replay });
@@ -441,9 +469,9 @@ export class Session {
         return;
       case 'closed':
         if (event.final) {
-          this.#update({ status: 'stopped', stop: stopReasonFor(event.code) ?? 'PROTOCOL', slowRetry: false });
+          this.#update({ status: 'stopped', stop: stopReasonFor(event.code) ?? 'PROTOCOL', slowRetry: false, chatConnected: false, chatMessages: [] });
         } else {
-          this.#update({ status: 'reconnecting', slowRetry: SLOW_RETRY_CODES.includes(event.code) });
+          this.#update({ status: 'reconnecting', slowRetry: SLOW_RETRY_CODES.includes(event.code), chatConnected: false, chatMessages: [] });
         }
         return;
     }

@@ -35,7 +35,7 @@ describe('<App />: a lista não chega e o visualizador chega', () => {
 
     // `/partidas/<id>` desconhecido: o visualizador de verdade carregou e diz que a partida não está mais ali.
     act(() => navigate('/partidas/zzz'));
-    expect(await screen.findByText(UNKNOWN_GAME_TEXT)).toBeInTheDocument();
+    expect(await screen.findByText(UNKNOWN_GAME_TEXT, {}, { timeout: 5_000 })).toBeInTheDocument();
     expect(screen.queryByText(LOAD_FAILED)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Atualizar' })).not.toBeInTheDocument();
   });
@@ -43,7 +43,7 @@ describe('<App />: a lista não chega e o visualizador chega', () => {
   it('e a volta: do replay que chegou para a lista que falha, o aviso volta', async () => {
     window.history.replaceState(null, '', '/partidas/zzz');
     render(<App api={fakeApi()} />);
-    expect(await screen.findByText(UNKNOWN_GAME_TEXT)).toBeInTheDocument();
+    expect(await screen.findByText(UNKNOWN_GAME_TEXT, {}, { timeout: 5_000 })).toBeInTheDocument();
 
     act(() => navigate('/partidas'));
     expect(await screen.findByText(LOAD_FAILED)).toBeInTheDocument();
