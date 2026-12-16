@@ -12,7 +12,7 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Session } from '../../src/model/session.ts';
-import { TABLE_MOTION } from '../../src/model/table-motion.ts';
+import { REVEAL } from '../../src/model/table-motion.ts';
 import { DEFAULT_PREFS, type Prefs } from '../../src/model/storage.ts';
 import { PlayTable } from '../../src/ui/table/PlayTable.tsx';
 import { pickCards } from '../../src/ui/table/ActionBar.tsx';
@@ -178,7 +178,7 @@ describe('Equipar (spec §3.5; livre desde a E2 do sub-projeto 5)', () => {
     expect(buttons.map((b) => b.getAttribute('title'))).toEqual(['Fileira de Ataque', 'Fileira de Defesa']);
   });
 
-  it('a numérica posta pelo toque voa do painel até a vaga da fileira (2026-12-15)', async () => {
+  it('a numérica posta pelo toque voa em curva do painel até a vaga da fileira, como a do oponente (2026-12-16)', async () => {
     const calls: Array<{ el: Element; frames: Keyframe[]; options: KeyframeAnimationOptions }> = [];
     const animate = Element.prototype.animate;
     const measure = Element.prototype.getBoundingClientRect;
@@ -195,8 +195,9 @@ describe('Equipar (spec §3.5; livre desde a E2 do sub-projeto 5)', () => {
       await m.user.click(within(inEquip().getByRole('list', { name: 'Destinos' })).getByRole('button', { name: 'Equipar ataque' }));
       const flight = calls.find((call) => call.el.hasAttribute('data-voo-equipar'));
       expect(document.querySelector(`[data-fileira] [data-card-id="${id}"]`)).toHaveStyle({ visibility: 'hidden' });
-      expect(flight?.options.duration).toBe(TABLE_MOTION.equipFlightMs);
-      expect(flight?.frames[0]).toEqual({ translate: '380px 228px', scale: '2' });
+      expect(flight?.options.duration).toBe(REVEAL.flightMs);
+      expect(flight?.frames[0]).toMatchObject({ transform: 'translate(0px, 0px) rotate(0deg) scale(2)' });
+      expect(flight?.frames.at(-1)?.transform).toMatch(/^translate\(-380px, -228px\) rotate\(0deg\) scale\(1\)$/);
     } finally {
       Element.prototype.animate = animate;
       Element.prototype.getBoundingClientRect = measure;

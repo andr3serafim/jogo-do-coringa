@@ -185,6 +185,25 @@ html:has(.abertura) {
   height: auto;
 }
 
+/*
+ * A face do Coringa revelado é a arte do deck Humano (pedido do autor, 2026-12-16): ela cobre a carta inteira, com a moldura de ouro dela,
+ * e o filete de ouro da carta sai. O Coringa desenhado fica por baixo, para o caso de a imagem ainda não ter chegado.
+ */
+.abertura-coringa:has(.abertura-coringa-humano) {
+  overflow: hidden;
+  outline: none;
+  box-shadow: 0 0 0 1.5px rgb(245 194 56 / 0.55);
+}
+
+.abertura-coringa-humano {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
 @keyframes abertura-vira-entra {
   from {
     transform: scale(0, 1.12);

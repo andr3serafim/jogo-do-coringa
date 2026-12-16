@@ -14,6 +14,12 @@ import { Suit, isRedSuit } from '../cards/Suit.tsx';
 import { useSound } from '../sound-context.ts';
 import './intro.css';
 
+// O Coringa revelado é a arte do deck Humano (pedido do autor, 2026-12-16). A imagem é pedida assim que o pedaço da abertura chega, bem antes
+// da virada (1,45 s); enquanto não chega, o Coringa desenhado fica por baixo dela.
+const ART = import.meta.glob<string>('../../assets/abertura/coringa-humano.webp', { eager: true, query: '?url', import: 'default' });
+const coringaHumano = Object.values(ART)[0]!;
+if (typeof Image !== 'undefined') new Image().src = coringaHumano;
+
 /** As quatro cartas que sobem, na ordem do leque (preto e vermelho alternados). */
 const SUITS: readonly SuitName[] = ['espadas', 'copas', 'ouros', 'paus'];
 
@@ -130,6 +136,7 @@ export function Intro({ reduced, onDone }: IntroProps) {
           ) : null}
           <div className="abertura-coringa">
             <Coringa className="abertura-coringa-arte" />
+            <img src={coringaHumano} alt="" decoding="async" draggable={false} className="abertura-coringa-humano" />
           </div>
         </div>
       </div>

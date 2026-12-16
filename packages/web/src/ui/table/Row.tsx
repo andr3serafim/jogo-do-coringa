@@ -13,10 +13,12 @@ import { flyFromTakeoff } from './equip-takeoff.ts';
 import { attackPower, defensePower, quadValues, type NumCard, type PublicPlayer } from '@coringa/engine';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { cardDropKey, ROW_DROP } from '../../model/drag.ts';
+import { dustPerCard } from '../../model/table-motion.ts';
 import { rowKey } from '../../model/effects.ts';
 import { fitPiece } from '../../model/blow-motion.ts';
 import { DEFEND_PIN } from '../../model/defend-mark.ts';
 import { useAnim } from '../anim/context.ts';
+import { useFxLayer } from '../anim/FxLayer.tsx';
 import { useCountedNumber } from '../anim/useCountedNumber.ts';
 import { DefenseIcon, RowAttackIcon, VACANCY_ART_CLASS, VacancyArt } from './icons.tsx';
 import { useTableUi } from './context.ts';
@@ -149,6 +151,7 @@ function useDefendLanded(pinned: boolean, live: boolean): boolean {
 
 export function Row({ label, kind, side, limit, aim, droppable = false, targets = false, showLead = true, owner }: RowProps) {
   const anim = useAnim();
+  const fx = useFxLayer();
   const cards: NumCard[] = kind === 'ATK' ? side.attackRow : side.defenseRow;
   const buffs = kind === 'ATK' ? side.attackBuffs : side.defenseBuffs;
   // O total não conta a carta que ainda vai pousar (na fileira ou nos bônus dela), e sobe no pouso.
@@ -183,9 +186,9 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
   useLayoutEffect(() => {
     for (const id of ids.split(' ')) {
       const el = id ? group.current?.querySelector<HTMLElement>(`[data-card-id="${CSS.escape(id)}"]`) : null;
-      if (el) flyFromTakeoff(id, el, anim.reduced);
+      if (el instanceof HTMLElement) flyFromTakeoff(id, el, anim.reduced, () => fx.burst('dust', el, dustPerCard(1)));
     }
-  }, [ids, anim.reduced]);
+  }, [ids, anim.reduced, fx]);
   // O ataque defendido bate e volta (impacto no combate §3, §4): a fileira de Ataque de quem atacou ricocheteia, no tempo da batida; a
   // Defesa segue aparando. Só ao vivo e sem movimento reduzido (`blow.layers`); na reconexão, investe como sempre.
   const blow = anim.blow;

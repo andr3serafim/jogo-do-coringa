@@ -23,6 +23,7 @@ modelo de imagem, sem decalque e sem imagem de terceiros.
 | Raça Egípcia | K, J, Q, A, Coringa e o retrato | gerador em código (`gerador/egipcio/`) | 2026-12-09 |
 | Humano | 2 a 10 | gerador em código (`gerador/humano/`) | 2026-12-11 |
 | Raça Corte Real | K, J, Q, A, Coringa e o retrato | gerador em código (`gerador/real/`) | 2026-12-11 |
+| Abertura | o Coringa do deck Humano revelado na abertura (`humano/coringa-humano.webp`, 1248 × 1746; no jogo, `src/assets/abertura/coringa-humano.webp`, 520 × 728, qualidade 82) | imagem entregue pelo autor do jogo, como a arte do Coringa do deck Humano | 2026-12-16 |
 
 ## Antes
 
