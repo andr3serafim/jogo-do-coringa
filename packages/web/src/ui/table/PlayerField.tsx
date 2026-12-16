@@ -72,6 +72,7 @@ export function PlayerField({ side, view, player, name, away = false, equip, too
   const defense = (
     <Row
       label={rowLabel('defesa')}
+      owner={self ? undefined : name}
       kind="DEF"
       side={player}
       limit={limit}

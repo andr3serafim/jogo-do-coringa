@@ -135,6 +135,51 @@ describe('Ressurreição S+ na mesa', () => {
     expect(acts(m)).toEqual([{ type: 'PASS' }]);
   });
 
+  const queen = { id: 'dama-do-cemiterio', kind: 'Q', suit: 'copas' } as const;
+  const owner = (game: GameState) => {
+    game.mausoleum = { permanentOwner: 'p1' };
+  };
+
+  it('o dono do Mausoléu vê a numérica primeiro e pode ir só à especial: Confirmar manda a especial sem numérica', async () => {
+    const m = mount({ ...WINDOW, config, graveyard: [10, queen] }, owner);
+    await m.user.click(within(panel()).getByRole('button', { name: 'Ressuscitar' }));
+    const dialog = within(screen.getByRole('dialog'));
+    // Um passo por vez: a especial ainda não está à vista.
+    expect(dialog.getByRole('button', { name: /10/ })).toBeInTheDocument();
+    expect(dialog.queryByRole('button', { name: /^Q de copas/ })).not.toBeInTheDocument();
+    await m.user.click(dialog.getByRole('button', { name: 'Só a especial' }));
+    expect(dialog.queryByRole('button', { name: /10/ })).not.toBeInTheDocument();
+    await m.user.click(dialog.getByRole('button', { name: /^Q de copas/ }));
+    await m.user.click(dialog.getByRole('button', { name: 'Confirmar coleta' }));
+    const sent = acts(m);
+    expect(sent).toEqual([{ type: 'RESURRECT_PLUS', special: { cardId: queen.id } }]);
+    expect(applyAction(m.game, 'p1', sent[0]!).ok).toBe(true);
+  });
+
+  it('o Voltar do passo da especial devolve à escolha da numérica', async () => {
+    const m = mount({ ...WINDOW, config, graveyard: [10, queen] }, owner);
+    await m.user.click(within(panel()).getByRole('button', { name: 'Ressuscitar' }));
+    const dialog = within(screen.getByRole('dialog'));
+    await m.user.click(dialog.getByRole('button', { name: 'Só a especial' }));
+    await m.user.click(dialog.getByRole('button', { name: 'Voltar' }));
+    expect(dialog.getByRole('button', { name: /10/ })).toBeInTheDocument();
+    expect(dialog.getByRole('button', { name: 'Só a especial' })).toBeInTheDocument();
+    expect(acts(m)).toEqual([]);
+  });
+
+  it('quem não é dono não vê o atalho: a especial só vem depois da numérica e da fileira', async () => {
+    const m = mount({ ...WINDOW, config, graveyard: [10, queen] }, (game) => {
+      game.players[0]!.numericResurrectionProgress = 2;
+    });
+    await m.user.click(within(panel()).getByRole('button', { name: 'Ressuscitar' }));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.queryByRole('button', { name: 'Só a especial' })).not.toBeInTheDocument();
+    expect(dialog.queryByRole('button', { name: /^Q de copas/ })).not.toBeInTheDocument();
+    await m.user.click(dialog.getByRole('button', { name: /10/ }));
+    await m.user.click(within(dialog.getByRole('list', { name: 'Fileiras' })).getByRole('button', { name: /Defesa/ }));
+    expect(dialog.getByRole('button', { name: /^Q de copas/ })).toBeInTheDocument();
+  });
+
   it.each([false, true])('envia a terceira numérica e o Selvagem como Ás com o Roubo selecionado (ressincroniza: %s)', async (refresh) => {
     const m = mount({ ...WINDOW, config, opponent: { attackRow: [8] }, graveyard: [10, wild] }, (game) => {
       game.players[0]!.numericResurrectionProgress = 2;

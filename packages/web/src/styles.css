@@ -417,7 +417,16 @@
     font-size: 9px;
     line-height: 1;
     rotate: 12deg;
-    pointer-events: none;
+    padding: 0;
+    cursor: help;
+  }
+
+  /* O alvo do toque do pino (o balão do porquê, 2026-12-15): a arte fica do tamanho dela, e a área de toque chega aos 35 px no celular. */
+  .pino-x2::before {
+    content: "";
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
   }
 
   @media (width >= theme(--breakpoint-pc)) {
@@ -2666,9 +2675,10 @@ span:has(> [data-total]) > svg {
 }
 
 /* A consulta de ataques especiais (`SpecialsGuide.tsx`): o diálogo inteiro (a moldura não estoura a rolagem dele) entra com uma gelatina como a do balão, mais contida, a partir do centro; com movimento reduzido (da
-   chave ou do sistema), só esmaece. */
+   chave ou do sistema), só esmaece. O preenchimento é só para trás: o fim é o estado neutro, e a animação que não termina de vez faria
+   o diálogo, que fica aberto, nunca ficar parado para quem espera as animações acabarem (o axe do e2e). */
 .consulta-entra {
-  animation: consulta-gelatina 420ms ease-out both;
+  animation: consulta-gelatina 420ms ease-out backwards;
 }
 /* A gelatina da consulta é mais contida que a do balão: um diálogo grande balançando muito incomoda. */
 @keyframes consulta-gelatina {
@@ -2679,11 +2689,11 @@ span:has(> [data-total]) > svg {
   100% { opacity: 1; transform: scale(1); }
 }
 .consulta-entra-parada {
-  animation: tip-surge 120ms ease-out both;
+  animation: tip-surge 120ms ease-out backwards;
 }
 @media (prefers-reduced-motion: reduce) {
   .consulta-entra {
-    animation: tip-surge 120ms ease-out both;
+    animation: tip-surge 120ms ease-out backwards;
   }
 }
 /* A rolagem da consulta: fina e discreta, um fio de papel translúcido sobre o fundo escuro, sem trilho. */
@@ -2836,4 +2846,10 @@ span:has(> [data-total]) > svg {
   height: 124px;
   translate: -50% -50%;
   opacity: 0;
+}
+
+/* Os títulos de ouro do modal de coleta (pedido do autor, 2026-12-15): o ouro sobre o feltro ganha a sombra dura de tinta, para ler. */
+.passo-ouro {
+  color: var(--color-ouro);
+  text-shadow: 0 2px 0 var(--color-tinta);
 }
