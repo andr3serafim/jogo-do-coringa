@@ -170,6 +170,7 @@ const SAMPLES: { event: GameEvent; kind: Beat['kind']; scene?: SceneKind; cards?
   { event: { type: 'CardsRemovedFromRow', player: 'p2', row: 'DEF', cards: [num('n9')] }, kind: 'move', cards: ['n9'] },
   { event: { type: 'QuadFormed', player: 'p1', quad: { row: 'ATK', value: 7 } }, kind: 'banner' },
   { event: { type: 'QuadBroken', player: 'p1', quad: { row: 'ATK', value: 7 } }, kind: 'banner' },
+  { event: { type: 'LuckPrizeLost', player: 'p1', row: 'ATK', value: 7, card: num('n9') }, kind: 'quiet' },
   { event: { type: 'Resurrected', player: 'p1', card: num('n4'), row: 'ATK' }, kind: 'scene', scene: 'RESURRECTED', cards: ['n4'] },
   { event: { type: 'AbsoluteDefenseStarted', player: 'p2' }, kind: 'scene', scene: 'ABSOLUTE_DEFENSE' },
   { event: { type: 'AbsoluteDefenseEnded', player: 'p2' }, kind: 'move' },
@@ -248,7 +249,7 @@ function expectPhotosafe(beats: Beat[], reducedMotion: boolean): void {
 
 describe('mapeamento evento → batida (spec §4.2)', () => {
   it('cobre todos os tipos de evento do motor', () => {
-    expect(new Set(SAMPLES.map((s) => s.event.type)).size).toBe(39);
+    expect(new Set(SAMPLES.map((s) => s.event.type)).size).toBe(40);
   });
 
   for (const { event, kind, scene, cards } of SAMPLES) {

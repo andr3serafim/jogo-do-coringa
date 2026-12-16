@@ -245,6 +245,8 @@ export function eventText(e: GameEvent, names: Names): string | null {
       return `${who(e.player)} formou uma quadra de ${e.quad.value} ${IN_ROW[e.quad.row]}: +${e.quad.value} e 1 Ressurreição`;
     case 'QuadBroken':
       return `A quadra de ${e.quad.value} ${de(e.player)} se desfez`;
+    case 'LuckPrizeLost':
+      return `A quina de ${e.value} ${de(e.player)} se desfez: ${cardText(e.card)} voltou ao cemitério`;
     case 'Resurrected':
       return `${who(e.player)} ressuscitou ${cardText(e.card)} na fileira de ${ROW_NAME[e.row]}`;
     case 'AbsoluteDefenseStarted':

@@ -1,3 +1,4 @@
+import { reevaluateQuinas } from './luck-slot.ts';
 import { canCollectSpecial } from './mausoleum.ts';
 import type {
   GameEvent,
@@ -56,6 +57,7 @@ export function reevaluateQuads(s: GameState, p: PlayerState, ev: GameEvent[]): 
   if (s.config.resurrectSameTurn === true && p.resurrections.length > previousResurrectionCount && !hasResurrectPlay(s, p)) {
     p.resurrections.length = previousResurrectionCount;
   }
+  if (s.config.luckSlot === true) reevaluateQuinas(s, p, ev);
 }
 
 /** Vale enquanto a quadra existir, com garantia mínima de `resurrectMinRounds` rodadas (spec §1.8). */

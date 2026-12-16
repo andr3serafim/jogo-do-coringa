@@ -275,6 +275,9 @@ function classify(event: GameEvent): Classified {
       return bannerMoving([event.k.id, event.a.id, event.x.id]);
     case 'DevastationCanceled':
       return scene('DEVASTATION_CANCELED');
+    case 'LuckPrizeLost':
+      // O prêmio do Slot volta ao cemitério em silêncio; o PR de interface dá a ele uma batida própria.
+      return plain('quiet');
     case 'StealDamage':
       return plain('damage');
     case 'Healed':

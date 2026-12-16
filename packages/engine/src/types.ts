@@ -29,7 +29,23 @@ export type SpecialCard = FaceCard | WildCard;
 export type SpecialKind = SpecialCard['kind'];
 export type Card = NumCard | SpecialCard;
 
+/** O prêmio numérico do Slot da Sorte, preso à quina `row:value` enquanto ela durar; fora de toda pilha conhecida. */
+export interface LuckPrize {
+  row: RowName;
+  value: Rank;
+  card: NumCard;
+}
+
+/** Um Slot esperando o sorteio: a quina que o abriu. */
+export interface LuckTicket {
+  player: PlayerId;
+  row: RowName;
+  value: Rank;
+}
+
 export interface RulesConfig {
+  /** Slot da Sorte: a quina numérica (5 iguais numa fileira) sorteia uma carta do cemitério. Sem o campo, nada muda. */
+  luckSlot?: boolean;
   hp: number;
   rowLimit: number;
   /** Limite de J (e de Q). Atingi-lo ativa Ataque/Defesa Absoluta. */
@@ -197,6 +213,10 @@ export interface PlayerState {
   /** Escolheu Defender nesta rodada de Ataque (regras 16, `defendChoice`): DEF base dobrada, sem turno e sem reação. Só existe quando verdadeiro. */
   defending?: boolean;
   quads: Quad[];
+  /** As quinas de agora (5+ iguais numa fileira); sem o campo (sala antiga), vazio. */
+  quinas?: Quad[];
+  /** Os prêmios numéricos do Slot presos às quinas; sem o campo, vazio. */
+  luckPrizes?: LuckPrize[];
   resurrections: Resurrection[];
   numericResurrectionProgress?: number;
   /** As coletas deste jogador ficam bloqueadas até o fim desta rodada, inclusive. */
@@ -260,6 +280,8 @@ export interface GameState {
   turnIndex: 0 | 1;
   /** O J e a Q já postos nos Bônus no turno de Ataque em curso (regra 10); zerados no começo de cada turno (`startTurn`). */
   turnBuffs: TurnBuffs;
+  /** Os Slots esperando o sorteio, na ordem em que as quinas se formaram. */
+  luckQueue?: LuckTicket[];
   phase: Phase;
 }
 
@@ -400,6 +422,8 @@ export type GameEvent =
   | { type: 'RowCardKept'; player: PlayerId; row: RowName; card: NumCard; reason: 'EMPTY_DEFENSE' | 'NO_ATTACK' }
   | { type: 'QuadFormed'; player: PlayerId; quad: Quad }
   | { type: 'QuadBroken'; player: PlayerId; quad: Quad }
+  /** A quina se desfez: o prêmio numérico preso a ela volta ao cemitério, sem cura. */
+  | { type: 'LuckPrizeLost'; player: PlayerId; row: RowName; value: Rank; card: NumCard }
   | { type: 'Resurrected'; player: PlayerId; card: NumCard; row: RowName }
   | { type: 'SpecialResurrected'; player: PlayerId; card: SpecialCard; role: ResurrectionRole; outcome: 'EQUIPPED' | 'USED' | 'RETURNED' }
   | ({ type: 'MausoleumActivated' } & MausoleumActivation)
@@ -469,6 +493,8 @@ export interface PublicPlayer {
   /** Defende nesta rodada de Ataque (regras 16). Só existe quando verdadeiro. */
   defending?: boolean;
   quads: Quad[];
+  /** O prêmio do Slot preso às quinas; só com `luckSlot` ligado. */
+  luckPrizes?: LuckPrize[];
   resurrectionCount: number;
   numericResurrectionProgress?: number;
   collectionBlockedThroughRound?: number;
