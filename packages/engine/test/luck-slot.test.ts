@@ -221,3 +221,24 @@ describe('Slot da Sorte: a revelação do Equipar', () => {
     expect(r.state.phase.kind).not.toBe('RESURRECTION');
   });
 });
+
+describe('Slot da Sorte: a janela da Ressurreição e a ordem ATK/DEF', () => {
+  it('o Slot de quem coletou leva a última numérica e a janela do outro fecha', () => {
+    const s = on({ round: 2, roundKind: 'EQUIP', p1: { attack: [7, 7, 7, 7] }, graveyard: [7, 9], config: { resurrectSameTurn: true } });
+    s.phase = { kind: 'RESURRECTION', player: P1, next: P2 };
+    player(s, P1).resurrections = [{ row: 'DEF', value: 7, formedAtRound: s.round }];
+    player(s, P2).resurrections = [{ row: 'DEF', value: 4, formedAtRound: s.round }];
+    const r = act(s, P1, { type: 'RESURRECT', cardId: graveOf(s, 'NUM', 7), row: 'ATK' });
+    expect(r.events.some((e) => e.type === 'LuckSlotDrawn')).toBe(true);
+    expect(r.state.graveyard).toEqual([]);
+    expect(r.state.phase.kind).not.toBe('RESURRECTION');
+  });
+
+  it('as quinas do mesmo jogador sorteiam ATK antes de DEF', () => {
+    const s = on({ round: 2, roundKind: 'EQUIP', phase: { kind: 'EQUIP' }, p1: { attack: [7, 7, 7, 7], defense: [5, 5, 5, 5], pending: [5, 7] }, p2: { pending: [] }, graveyard: [3, 4] });
+    const first = act(s, P1, { type: 'EQUIP', destinations: ['DEF', 'ATK'] });
+    const r = act(first.state, P2, { type: 'EQUIP', destinations: [] });
+    const rows = r.events.flatMap((e) => (e.type === 'LuckSlotDrawn' ? [e.row] : []));
+    expect(rows).toEqual(['ATK', 'DEF']);
+  });
+});

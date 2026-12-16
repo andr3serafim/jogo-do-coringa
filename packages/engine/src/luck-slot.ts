@@ -86,7 +86,8 @@ export function settleLuckSlots(s: GameState, ev: GameEvent[]): void {
       ev.push({ type: 'LuckSlotEmpty', player: p.id, row: ticket.row, value: ticket.value });
       continue;
     }
-    const card = removeById(s.graveyard, pool[nextInt(s.rng, pool.length)].id) as Card;
+    const card = removeById(s.graveyard, pool[nextInt(s.rng, pool.length)].id);
+    if (!card) throw new Error('invariante violada: a carta da pool não está no cemitério');
     ev.push({ type: 'LuckSlotDrawn', player: p.id, row: ticket.row, value: ticket.value, card, pool: pool.map((c) => c.id) });
     drew = true;
     if (card.kind === 'NUM') {
