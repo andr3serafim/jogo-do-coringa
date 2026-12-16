@@ -23,11 +23,15 @@ ouro, cresce ou encolhe do tamanho do painel ao da vaga, assenta achatando (1,06
 poeira da mesa. São 740 ms (80 + 520 + 140). O resto fica: a cópia fixa fora dos campos que rolam, sem id nem nome; a soltura do arrasto
 não voa; com movimento reduzido, nada voa. `TABLE_MOTION.equipFlightMs` sai.
 
-## Abertura: as cartas dos naipes no mesmo estilo
+## Abertura: as cartas dos naipes no fundo da carta do Coringa
 
-Ao lado da arte nova, as quatro cartas de papel destoavam (pedido do autor, 2026-12-16). Elas ganham o estilo do Coringa Humano, só em CSS
-e parado (só a carta se move): o fundo da própria carta do Coringa (quase preto, a treliça de losangos em ouro escuro, fraca, e o brilho quente
-no centro); a moldura fina de ouro como a dele (o fio na borda e outro,
-mais fraco, por dentro); e o naipe com o relevo dos carimbos (o fio de luz no alto, a face que clareia em cima, o pé mais escuro e o
-contorno de tinta), sem a sombra dura embaixo. Marfim nos pretos, vermelho nos vermelhos. Uma primeira versão, com moldura grossa de
-ouro e treliça clara, ficou acentuada demais.
+Ao lado da arte nova, as quatro cartas de papel destoavam (pedido do autor, 2026-12-16). O fundo delas é o da própria carta do Coringa
+Humano, sem o Coringa: a moldura original da arte (os fios de ouro, a coroinha com a pedra e os ornamentos das laterais e do pé), remendada
+com trechos dela mesma onde a fita e a haste a cruzam, sobre o miolo refeito com a treliça e o brilho medidos na arte (losangos de
+150 × 200 px, linhas de ouro quase apagadas, o brilho quente largo e baixo). Imagem em `src/assets/abertura/fundo-carta.webp` (520 × 728,
+~19 KB), pedida com a do Coringa quando o pedaço da abertura chega; a origem e o modo de montar estão em `art/PROCEDENCIA.md`. O canto da
+carta acompanha o da moldura, também no Coringa, e nenhuma das cinco tem borda além da da arte.
+
+O naipe tem o relevo dos carimbos (o fio de luz no alto, a face que clareia em cima, o pé mais escuro e o contorno de tinta), sem a sombra
+dura embaixo: marfim nos pretos, vermelho nos vermelhos. Antes, o autor reprovou a moldura grossa de ouro e a treliça imitada em CSS: o
+fundo tinha de ser o mesmo da carta do Coringa.

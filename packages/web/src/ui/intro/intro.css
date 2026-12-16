@@ -135,20 +135,16 @@ html:has(.abertura) {
 }
 
 /*
- * As cartas dos naipes no estilo do Coringa do deck Humano (pedido do autor, 2026-12-16): o fundo da carta do Coringa (quase preto, a
- * treliça de losangos em ouro escuro e o brilho quente), a moldura fina de ouro como a dele (o fio na borda e outro, mais fraco, por dentro)
- * e o naipe com o relevo dos carimbos (luz em cima, a cor, o pé mais escuro e o contorno de tinta), sem a sombra dura embaixo. Os degradês
- * moram no `<defs>` da abertura (`Intro.tsx`). Tudo parado: só a carta se move.
+ * As cartas dos naipes no estilo do Coringa do deck Humano (pedido do autor, 2026-12-16): o fundo é o da própria carta do Coringa, sem o
+ * Coringa (a moldura de ouro original, com a coroinha e os ornamentos, e o miolo refeito com a treliça e o brilho medidos na arte;
+ * `art/humano/fundo-carta-humano.webp`), entregue pelo `Intro.tsx` em `--fundo-carta`. O canto é o da moldura. O naipe tem o relevo dos
+ * carimbos (luz em cima, a cor, o pé mais escuro e o contorno de tinta), sem a sombra dura embaixo; os degradês moram no `<defs>` da
+ * abertura. Tudo parado: só a carta se move.
  */
 .abertura-carta {
-  /* O fundo da carta do Coringa: quase preto, a treliça de losangos em ouro escuro e o brilho quente no centro. */
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 11' preserveAspectRatio='none'%3E%3Cpath d='M0 5.5 6 0 12 5.5 6 11Z' fill='none' stroke='%23a07a3c' stroke-opacity='.24' stroke-width='1' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / calc(var(--carta-w) * 0.12) calc(var(--carta-h) * 0.112),
-    radial-gradient(ellipse 70% 55% at 50% 52%, rgb(120 70 28 / 0.55) 0%, rgb(62 36 16 / 0.35) 40%, transparent 75%),
-    #070403;
-  outline: 1px solid rgb(245 194 56 / 0.35);
-  outline-offset: calc(var(--carta-h) * -0.045);
-  box-shadow: inset 0 0 0 1px rgb(245 194 56 / 0.6);
+  border-radius: calc(var(--carta-h) * 0.035);
+  background: var(--fundo-carta, none) center / 100% 100% no-repeat, #040200;
+  outline: none;
 }
 
 .abertura-naipe {
@@ -212,12 +208,12 @@ html:has(.abertura) {
 
 /*
  * A face do Coringa revelado é a arte do deck Humano (pedido do autor, 2026-12-16): ela cobre a carta inteira, com a moldura de ouro dela,
- * e o filete de ouro da carta sai. O Coringa desenhado fica por baixo, para o caso de a imagem ainda não ter chegado.
+ * e o filete de ouro da carta sai (o canto é o da moldura). O Coringa desenhado fica por baixo, para o caso de a imagem ainda não ter chegado.
  */
 .abertura-coringa:has(.abertura-coringa-humano) {
+  border-radius: calc(var(--carta-h) * 0.035);
   overflow: hidden;
   outline: none;
-  box-shadow: 0 0 0 1.5px rgb(245 194 56 / 0.55);
 }
 
 .abertura-coringa-humano {

@@ -66,6 +66,11 @@ describe('<Intro />: a versão completa', () => {
     expect(overlay.querySelector('.abertura-coringa svg')).not.toBeNull();
   });
 
+  it('as cartas dos naipes levam o fundo da carta do Coringa, entregue ao CSS', () => {
+    const { overlay } = mount();
+    expect(overlay.style.getPropertyValue('--fundo-carta')).toMatch(/^url\(".*fundo-carta.*\.webp"\)$/);
+  });
+
   it('a cena do jogo é enfeite: o leitor de tela não a lê (o título de verdade é o do menu)', () => {
     const { overlay } = mount();
     expect(overlay.querySelector('.abertura-tema')).toHaveAttribute('aria-hidden', 'true');

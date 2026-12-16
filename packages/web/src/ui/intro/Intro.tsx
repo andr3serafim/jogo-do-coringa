@@ -16,9 +16,11 @@ import './intro.css';
 
 // O Coringa revelado é a arte do deck Humano (pedido do autor, 2026-12-16). A imagem é pedida assim que o pedaço da abertura chega, bem antes
 // da virada (1,45 s); enquanto não chega, o Coringa desenhado fica por baixo dela.
-const ART = import.meta.glob<string>('../../assets/abertura/coringa-humano.webp', { eager: true, query: '?url', import: 'default' });
-const coringaHumano = Object.values(ART)[0]!;
-if (typeof Image !== 'undefined') new Image().src = coringaHumano;
+// As cartas dos naipes levam o fundo da mesma carta, sem o Coringa (`fundo-carta.webp`): ele também é pedido aqui, antes de elas subirem.
+const ART = import.meta.glob<string>('../../assets/abertura/*.webp', { eager: true, query: '?url', import: 'default' });
+const coringaHumano = ART['../../assets/abertura/coringa-humano.webp']!;
+const cardBack = ART['../../assets/abertura/fundo-carta.webp']!;
+if (typeof Image !== 'undefined') for (const url of [cardBack, coringaHumano]) new Image().src = url;
 
 /** As quatro cartas que sobem, na ordem do leque (preto e vermelho alternados). */
 const SUITS: readonly SuitName[] = ['espadas', 'copas', 'ouros', 'paus'];
@@ -140,6 +142,7 @@ export function Intro({ reduced, onDone }: IntroProps) {
     '--t-some': ms(plan.fadeAt),
     '--d-some': ms(plan.total - plan.fadeAt),
     '--d-pulo': ms(SKIP_FADE_MS),
+    '--fundo-carta': `url("${cardBack}")`,
   });
 
   return (

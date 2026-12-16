@@ -19,6 +19,7 @@ imagem entregue pelo autor do jogo, que não informou a ferramenta nem o modelo 
 
 | Deck | Cartas | Como | Data |
 |---|---|---|---|
+| Abertura | o fundo das cartas dos naipes da abertura (`humano/fundo-carta-humano.webp`, 1248 × 1746; no jogo, `src/assets/abertura/fundo-carta.webp`, 520 × 728, qualidade 82) | derivado do Coringa Humano: a moldura original da arte (os fios, a coroinha e os ornamentos, entre 24 e 49 px da borda, remendada com trechos dela mesma onde a fita e a haste a cruzam) sobre o miolo refeito em SVG com a treliça (losangos de 150 × 200, vértice em 149, 100) e o brilho medidos na arte; montado com sharp | 2026-12-16 |
 | Abertura | o Coringa do deck Humano revelado na abertura (`humano/coringa-humano.webp`, 1248 × 1746; no jogo, `src/assets/abertura/coringa-humano.webp`, 520 × 728, qualidade 82) | imagem entregue pelo autor do jogo (ferramenta e modelo não informados), sem metadados além do perfil de cor | 2026-12-16 |
 | Bestiário | 2 a 10 | gerador em código (`gerador/bestiario/`) | 2026-12-09 |
 | Celestial | 2 a 10 | gerador em código (`gerador/celestial/`) | 2026-12-09 |
