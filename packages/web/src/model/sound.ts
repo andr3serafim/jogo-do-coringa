@@ -20,6 +20,7 @@ export type Cue =
   | 'golpe-medio'
   | 'golpe-forte'
   | 'vez'
+  | 'chat'
   | 'vitoria'
   | 'derrota'
   | 'urgencia'

@@ -19,6 +19,7 @@ export const LIMITS = {
   /** O descarte do limite de especiais (CHOOSE, E3): o excesso da mão; 8 cobre qualquer mão. */
   discardCards: 8,
   nicknameLength: 20,
+  chatLength: 300,
   tokenLength: 43,
 } as const;
 

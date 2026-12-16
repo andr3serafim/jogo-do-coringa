@@ -1,5 +1,5 @@
-// As marcas do golpe no campo (spec 2026-12-14-impacto-no-combate §2, §3, §4): o fio e o rasgo da espada no campo de quem apanhou do seu
-// golpe, a piscada clara dele (só com a licença da trava) e o escudo-fantasma no campo de quem defendeu. Só ao vivo e sem movimento reduzido
+// As marcas do golpe no campo (spec 2026-12-14-impacto-no-combate §2, §3, §4): o fio e o rasgo da espada no campo de quem apanhou,
+// a piscada clara do oponente (só com a licença da trava) e o escudo-fantasma no campo de quem defendeu. Só ao vivo e sem movimento reduzido
 // (`blow.layers`); numa batida curta, as peças encolhem (`fitPiece`). Só transform e opacidade, pelo navegador (Web Animations), uma vez por
 // golpe: a forma mora no CSS; os instantes, em `model/blow-motion.ts`. Arte original (o escudo é desenho nosso).
 import { useEffect, useRef } from 'react';
@@ -10,7 +10,7 @@ import { useAnim } from './context.ts';
 export function BlowMarks({ player }: { player: PlayerId }) {
   const { blow, shining, beatMs } = useAnim();
   const mine = blow !== null && blow.layers && blow.defender === player;
-  const cut = mine && blow.kind === 'hit' && blow.sword;
+  const cut = mine && blow.sword && (blow.kind === 'hit' || blow.kind === 'hurt');
   const ghost = mine && (blow.kind === 'guarded' || blow.kind === 'blocked');
   const flash = shining !== null && shining.light === 'flash' && shining.defender === player;
   if (!cut && !ghost && !flash) return null;

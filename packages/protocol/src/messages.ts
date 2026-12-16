@@ -60,6 +60,7 @@ export type ClientMessage =
   | { t: 'leave' }
   | { t: 'act'; id: string; epoch: number; action: PlayerAction; auto?: true }
   | { t: 'concede'; id: string }
+  | { t: 'chat'; id: string; text: string }
   | { t: 'rematch'; want: boolean };
 
 /** Servidor → cliente (§4.4). */
@@ -81,6 +82,8 @@ export interface RoomMessage {
   expiresAt: number;
   /** A vida inicial que a sala escolheu na criação (sub-projeto 5); sem ela, a padrão do motor. */
   hp?: number;
+  /** Presente quando o servidor oferece o chat ao vivo. */
+  chat?: true;
 }
 
 export interface StateMessage {
@@ -108,6 +111,13 @@ export interface ReplayMessage {
   replay: Replay;
 }
 
+export interface ChatMessage {
+  t: 'chat';
+  playerId: PlayerId;
+  nickname: string;
+  text: string;
+}
+
 export type AckCode =
   | RuleErrorCode
   | 'RATE_LIMITED'
@@ -115,6 +125,7 @@ export type AckCode =
   | 'NOT_PLAYING'
   | 'STALE_EPOCH'
   | 'ALREADY_PASSED'
+  | 'CHAT_UNAVAILABLE'
   | 'DISCONNECTED';
 
 export type AckMessage =
@@ -129,7 +140,7 @@ export interface ErrorMessage {
   message: string;
 }
 
-export type ServerMessage = WelcomeMessage | RoomMessage | StateMessage | ReplayMessage | AckMessage | ErrorMessage;
+export type ServerMessage = WelcomeMessage | RoomMessage | StateMessage | ReplayMessage | ChatMessage | AckMessage | ErrorMessage;
 
 /** Respostas HTTP (§3). */
 export interface CreateRoomResponse {

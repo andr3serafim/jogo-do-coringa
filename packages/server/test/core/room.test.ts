@@ -1,4 +1,5 @@
 import { DEFAULT_CONFIG } from '@coringa/engine';
+import { CLOSE, LIMITS } from '@coringa/protocol';
 import { describe, expect, it } from 'vitest';
 import { RoomCore } from '../../src/core/room-core.ts';
 import { STATE_SCHEMA, TIMERS } from '../../src/core/timers.ts';
@@ -6,6 +7,64 @@ import { sha256Hex } from '../../src/core/tokens.ts';
 import type { RoomRecord, SocketInfo } from '../../src/core/types.ts';
 import { roomMessage } from '../../src/core/views.ts';
 import { Harness } from './harness.ts';
+
+describe('sala: chat', () => {
+  it('entrega no lobby e na partida só aos assentos conectados, sem mudar nem gravar a partida', async () => {
+    const { h, p1, p2, tokens } = await Harness.lobby();
+    const visitor = h.open();
+    const lobbyMessage = { t: 'chat', id: 'oi', text: '  Boa partida!  ' } as const;
+    await h.send(visitor, lobbyMessage);
+    expect(visitor.closed?.code).toBe(CLOSE.AUTH);
+    const unauthenticated = h.open();
+    expect(h.messages(p1, 'room').at(-1)?.chat).toBe(true);
+    await h.send(p1, lobbyMessage);
+    const first = { t: 'chat', playerId: 'p1', nickname: 'Ana', text: 'Boa partida!' };
+    expect(h.messages(p1, 'chat')).toEqual([first]);
+    expect(h.messages(p2, 'chat')).toEqual([first]);
+    expect(h.messages(unauthenticated, 'chat')).toEqual([]);
+    expect(h.messages(p1, 'ack').at(-1)).toEqual({ t: 'ack', id: 'oi', ok: true });
+
+    await h.send(p1, { t: 'ready', ready: true });
+    await h.send(p2, { t: 'ready', ready: true });
+    expect(h.core.record?.status).toBe('PLAYING');
+    const before = JSON.stringify(h.core.record);
+    const effects = await h.core.onMessage(p2.id, JSON.stringify({ t: 'chat', id: 'valeu', text: 'Valeu!' }), h.sockets, h.now);
+    expect(effects.persist).toBe(false);
+    expect(effects.logs).toEqual([]);
+    expect(JSON.stringify(h.core.record)).toBe(before);
+    expect(effects.send.map(({ message }) => message.t)).toEqual(['chat', 'chat', 'ack']);
+    h.apply(effects);
+    expect(h.messages(p1, 'chat').at(-1)).toEqual({ t: 'chat', playerId: 'p2', nickname: 'Bia', text: 'Valeu!' });
+
+    h.close(p1);
+    await h.send(p2, { t: 'chat', id: 'fora', text: 'Ainda aí?' });
+    expect(h.messages(p2, 'ack').at(-1)).toMatchObject({ id: 'fora', ok: false, code: 'CHAT_UNAVAILABLE' });
+    const returned = h.open();
+    await h.send(returned, h.hello(tokens.p1));
+    expect(h.messages(returned, 'chat')).toEqual([]);
+    await h.send(p2, { t: 'chat', id: 'volta', text: 'Bem-vinda de volta!' });
+    expect(h.messages(returned, 'chat')).toHaveLength(1);
+    expect(h.messages(returned, 'chat')[0]?.text).toBe('Bem-vinda de volta!');
+  });
+
+  it('rejeita texto inválido e rajadas sem impedir o pronto', async () => {
+    const { h, p1, p2 } = await Harness.lobby();
+    for (const text of ['   ', 'x'.repeat(LIMITS.chatLength + 1)]) {
+      await h.send(p1, { t: 'chat', id: 'inválida', text });
+      expect(h.messages(p1, 'ack').at(-1)).toMatchObject({ id: 'inválida', ok: false, code: 'BAD_MESSAGE' });
+    }
+    await h.send(p1, JSON.stringify({ t: 'chat', id: 'falsa', text: 'Olá', playerId: 'p2' }));
+    expect(h.messages(p1, 'ack').at(-1)).toMatchObject({ id: 'falsa', ok: false, code: 'BAD_MESSAGE' });
+    expect(h.messages(p2, 'chat')).toEqual([]);
+    for (let count = 0; count < 5; count++) {
+      await h.send(p1, { t: 'chat', id: String(count), text: 'Oi' });
+    }
+    expect(h.messages(p2, 'chat')).toHaveLength(4);
+    expect(h.messages(p1, 'ack').at(-1)).toMatchObject({ id: '4', ok: false, code: 'RATE_LIMITED' });
+    await h.send(p1, { t: 'ready', ready: true });
+    expect(h.messages(p2, 'room').at(-1)?.seats[0]?.ready).toBe(true);
+  });
+});
 
 describe('sala: criar', () => {
   it('a vida inicial escolhida (sub-projeto 5) fica no registro, sai na mensagem da sala e vale na partida e na revanche', async () => {
@@ -319,6 +378,7 @@ describe('roomMessage', () => {
       expiresAt: 100 + TIMERS.hardExpiryMs,
       // A sala de antes do sub-projeto 5 não guardou a vida inicial: vale a padrão do motor.
       hp: DEFAULT_CONFIG.hp,
+      chat: true,
     });
     expect('outcome' in lobby).toBe(false);
     expect('woAt' in lobby.seats[1]!).toBe(false);

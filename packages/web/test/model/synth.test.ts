@@ -184,6 +184,7 @@ const ALL_CUES: Record<Cue, true> = {
   'golpe-medio': true,
   'golpe-forte': true,
   vez: true,
+  chat: true,
   vitoria: true,
   derrota: true,
   urgencia: true,

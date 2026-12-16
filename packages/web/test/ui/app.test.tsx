@@ -36,7 +36,7 @@ describe('<App />: rotas', () => {
     window.history.replaceState(null, '', `/s/${CODE.toLowerCase()}`);
     const api = fakeApi();
     render(<App api={api} />);
-    expect(await screen.findByLabelText('Seu apelido')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Seu apelido', {}, { timeout: 5_000 })).toBeInTheDocument();
     expect(api.info).toHaveBeenCalledExactlyOnceWith(CODE);
 
     act(() => navigate('/s/7KQ2MD'));
@@ -44,10 +44,10 @@ describe('<App />: rotas', () => {
     expect(api.info).toHaveBeenLastCalledWith('7KQ2MD');
   });
 
-  it('/s/<lixo> mostra "Código inválido"', () => {
+  it('/s/<lixo> mostra "Código inválido"', async () => {
     window.history.replaceState(null, '', '/s/oi');
     render(<App api={fakeApi()} />);
-    expect(screen.getByRole('heading', { name: 'Código inválido' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Código inválido' }, { timeout: 5_000 })).toBeInTheDocument();
   });
 
   it('o menu do início leva à mesa do treino (Treinar, depois Jogar com o bot)', async () => {

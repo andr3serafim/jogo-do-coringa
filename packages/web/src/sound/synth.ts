@@ -288,6 +288,10 @@ const RECIPES: Record<Cue, (voices: Voices) => void> = {
     tone({ wave: 'sawtooth', from: 90, to: 40, length: 0.3, peak: 0.15 });
     noise({ filter: 'lowpass', from: 2200, to: 250, length: 0.25, peak: 0.4 });
   },
+  // Um toque curto para mensagem do oponente.
+  chat: ({ tone }) => {
+    tone({ wave: 'sine', from: 880, to: 740, attack: 0.01, length: 0.24, peak: 0.14 });
+  },
   // A sua vez: dois toques de sino, o segundo uma quinta acima. Sons premium (§5.4): mais macios, com um parcial inarmônico baixo (o metal
   // de um sino de verdade, ×2,76) e a sala, em vez do seno puro e seco.
   vez: ({ tone }) => {
@@ -533,6 +537,7 @@ const SEND: Record<Cue, number> = {
   'golpe-medio': 0.1,
   'golpe-forte': 0.12,
   vez: 0.15,
+  chat: 0.08,
   vitoria: 0.25,
   derrota: 0.25,
   urgencia: 0.04,

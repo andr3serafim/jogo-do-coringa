@@ -23,8 +23,10 @@ import { Button, Panel, Screen, TextField, Title } from '../parts.tsx';
 import { ConnectionBanner } from '../table/Banners.tsx';
 import { NICKNAME_ERROR, OFFLINE, ROOM_FULL, ROOM_MISSING, TOO_MANY } from '../text.ts';
 import { useSession } from '../useSession.ts';
+import { useSound } from '../sound-context.ts';
 import { PlayTable } from '../table/PlayTable.tsx';
 import { Lobby } from './Lobby.tsx';
+import { RoomChat } from './RoomChat.tsx';
 import { Stopped } from './Stopped.tsx';
 
 /** Marca no `sessionStorage`: a página já recarregou uma vez por causa de uma versão nova (spec §6.3, 4001). */
@@ -364,8 +366,24 @@ interface OnlineRoomProps {
 
 function OnlineRoom({ session, code, api, store, reload }: OnlineRoomProps) {
   const snapshot = useSession(session);
+  const sound = useSound();
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatReadThrough, setChatReadThrough] = useState(0);
   const seq = snapshot.state?.seq ?? null;
   const epoch = snapshot.state?.epoch ?? null;
+
+  useEffect(() => {
+    let received = session.snapshot().chatReceived;
+    return session.subscribe(() => {
+      const current = session.snapshot();
+      if (current.chatReceived > received && current.chatConnected) sound.play('chat');
+      received = current.chatReceived;
+    });
+  }, [session, sound]);
+
+  if (!snapshot.chatConnected && chatReadThrough !== snapshot.chatReceived) {
+    setChatReadThrough(snapshot.chatReceived);
+  }
 
   // O diagnóstico copiável da fronteira de erro sabe em que sala e em que `seq` a tela estava.
   useEffect(() => {
@@ -397,18 +415,14 @@ function OnlineRoom({ session, code, api, store, reload }: OnlineRoomProps) {
 
   const banner = status === 'reconnecting' ? <ConnectionBanner slowRetry={snapshot.slowRetry} /> : null;
 
-  if (room.status === 'LOBBY') {
-    return (
-      <Screen>
-        {banner}
-        <Lobby session={session} />
-      </Screen>
-    );
-  }
-  // Partida em curso ou terminada: a mesa ocupa a tela inteira (sem a coluna do `Screen`) e leva os próprios avisos
-  // (conexão, queda do oponente). Sem o primeiro `state` ainda, só o aviso de conexão.
-  if (snapshot.state === null) return <Connecting />;
-  return (
+  const lobby = room.status === 'LOBBY';
+  const unread = chatOpen || !snapshot.chatConnected ? 0 : snapshot.chatReceived - chatReadThrough;
+  const screen = lobby ? (
+    <Screen>
+      {banner}
+      <Lobby session={session} />
+    </Screen>
+  ) : snapshot.state === null ? <Connecting /> : (
     <PlayTable
       session={session}
       store={store}
@@ -417,5 +431,26 @@ function OnlineRoom({ session, code, api, store, reload }: OnlineRoomProps) {
       // "Nova sala" leva direto ao formulário de criar (o Início virou um menu, decisoes.md 2026-11-18 (2)).
       onNewRoom={goPlay}
     />
+  );
+  return (
+    <>
+      {screen}
+      {room.chat ? (
+        <RoomChat
+          open={chatOpen}
+          unread={unread}
+          messages={snapshot.chatMessages}
+          me={snapshot.me}
+          connected={snapshot.chatConnected}
+          opponentConnected={room.seats.some((seat) => seat.playerId !== snapshot.me && seat.connected)}
+          onOpen={() => setChatOpen(true)}
+          onClose={() => {
+            setChatOpen(false);
+            setChatReadThrough(snapshot.chatReceived);
+          }}
+          onSend={(text) => session.sendChat(text)}
+        />
+      ) : null}
+    </>
   );
 }

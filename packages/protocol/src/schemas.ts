@@ -53,6 +53,7 @@ export const ClientMessageSchema = z.discriminatedUnion('t', [
   z.strictObject({ t: z.literal('leave') }),
   z.strictObject({ t: z.literal('act'), id: messageId, epoch: counter, action: PlayerActionSchema, auto: z.literal(true).optional() }),
   z.strictObject({ t: z.literal('concede'), id: messageId }),
+  z.strictObject({ t: z.literal('chat'), id: messageId, text: z.string().max(LIMITS.chatLength).trim().min(1) }),
   z.strictObject({ t: z.literal('rematch'), want: z.boolean() }),
 ]);
 

@@ -1381,9 +1381,12 @@ describe('efeitos da batida (spec §4.2)', () => {
     it('o pulo não corta a luz acesa: ela segue até o fim (o desligar gravado na trava é o do fim)', () => {
       const m = mount(MINE);
       emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [HIT]);
+      expect(m.container.querySelector('[data-campo="p1"] [data-rasgo]')).not.toBeNull();
+      expect(m.container.querySelector('[data-campo="p2"] [data-rasgo], [data-piscada]')).toBeNull();
       advance(100);
       fireEvent.click(stage(m.container));
       expect(busy(m.container)).toBe(false);
+      expect(m.container.querySelector('[data-rasgo]')).toBeNull();
       expect(m.container.querySelector('[data-luz="vinheta"]')).not.toBeNull();
       advance(BLOW_MS.vignette.durationMs - 100);
       expect(m.container.querySelector('[data-luz]')).toBeNull();
@@ -1394,6 +1397,7 @@ describe('efeitos da batida (spec §4.2)', () => {
       const calls = recordShakes(m.container);
       emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [HIT]);
       expect(m.container.querySelector('[data-luz]')).toBeNull();
+      expect(m.container.querySelector('[data-rasgo]')).toBeNull();
       expect(calls).toHaveLength(0);
     });
 
@@ -1402,6 +1406,7 @@ describe('efeitos da batida (spec §4.2)', () => {
       const calls = recordShakes(m.container);
       emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [HIT], { catchUp: true });
       expect(m.container.querySelector('[data-luz]')).toBeNull();
+      expect(m.container.querySelector('[data-rasgo]')).toBeNull();
       expect(calls.map((call) => call.target)).toEqual(['campo:p1']);
     });
   });

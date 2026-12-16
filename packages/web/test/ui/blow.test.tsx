@@ -111,8 +111,8 @@ describe('BlowMarks: as marcas no campo (impacto no combate §2, §3, §4)', () 
     expect(field('p2').querySelector('[data-piscada]')).toBeNull();
   });
 
-  it('o seu Roubo não é golpe de espada: nenhuma marca', () => {
-    const { container } = fields(view('hit', 'p2', { sword: false }));
+  it.each([['hit', 'p2'], ['hurt', 'p1']] as const)('o Roubo (%s) não é golpe de espada: nenhuma marca', (kind, defender) => {
+    const { container } = fields(view(kind, defender, { sword: false }));
     expect(container.querySelector('[data-corte], [data-rasgo], [data-piscada], [data-fantasma]')).toBeNull();
   });
 

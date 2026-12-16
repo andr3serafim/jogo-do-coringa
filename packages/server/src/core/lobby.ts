@@ -16,6 +16,7 @@ export const SEAT_IDS: readonly SeatId[] = ['p1', 'p2'];
 /** Estado de uma conexão que só existe em memória: se o objeto hibernar, recomeça cheio (spec §8.2). */
 export interface Connection {
   bucket: TokenBucket;
+  chatBucket: TokenBucket;
   drops: number;
   malformed: number;
 }
@@ -23,18 +24,19 @@ export interface Connection {
 export function newConnection(now: number): Connection {
   return {
     bucket: new TokenBucket(ROOM_LIMITS.bucketCapacity, ROOM_LIMITS.bucketRefillPerSec, now),
+    chatBucket: new TokenBucket(ROOM_LIMITS.chatBucketCapacity, ROOM_LIMITS.chatBucketRefillPerSec, now),
     drops: 0,
     malformed: 0,
   };
 }
 
-/** `id` de um `act`/`concede`, lido sem validar o resto, para responder o descarte ou o erro de esquema com `ack` em vez de `error`. */
+/** `id` de um `act`, `concede` ou `chat`, lido sem validar o resto para responder com `ack` quando a mensagem for recusada. */
 export function peekMessageId(raw: string): string | null {
   try {
     const value: unknown = JSON.parse(raw);
     if (typeof value !== 'object' || value === null) return null;
     const { t, id } = value as { t?: unknown; id?: unknown };
-    const hasId = t === 'act' || t === 'concede';
+    const hasId = t === 'act' || t === 'concede' || t === 'chat';
     return hasId && typeof id === 'string' && id.length >= 1 && id.length <= LIMITS.idLength ? id : null;
   } catch {
     return null;
