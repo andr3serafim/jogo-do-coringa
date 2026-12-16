@@ -184,7 +184,7 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
   const ids = cards.map((card) => card.id).join(' ');
   useLayoutEffect(() => {
     for (const id of ids.split(' ')) {
-      const el = id ? group.current?.querySelector(`[data-card-id="${CSS.escape(id)}"]`) : null;
+      const el = id ? group.current?.querySelector<HTMLElement>(`[data-card-id="${CSS.escape(id)}"]`) : null;
       if (el) flyFromTakeoff(id, el, anim.reduced);
     }
   }, [ids, anim.reduced]);

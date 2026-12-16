@@ -193,7 +193,8 @@ describe('Equipar (spec §3.5; livre desde a E2 do sub-projeto 5)', () => {
       const m = mount(EQUIP);
       const id = m.view.self.pending[0]!.id;
       await m.user.click(within(inEquip().getByRole('list', { name: 'Destinos' })).getByRole('button', { name: 'Equipar ataque' }));
-      const flight = calls.find((call) => call.el.closest('[data-fileira]') && call.el.getAttribute('data-card-id') === id);
+      const flight = calls.find((call) => call.el.hasAttribute('data-voo-equipar'));
+      expect(document.querySelector(`[data-fileira] [data-card-id="${id}"]`)).toHaveStyle({ visibility: 'hidden' });
       expect(flight?.options.duration).toBe(TABLE_MOTION.equipFlightMs);
       expect(flight?.frames[0]).toEqual({ translate: '380px 228px', scale: '2' });
     } finally {
