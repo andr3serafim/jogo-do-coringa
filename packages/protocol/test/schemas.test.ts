@@ -147,3 +147,25 @@ describe('coleta dupla e fusão no esquema', () => {
     ]) expect(parse(action)).toBeNull();
   });
 });
+
+describe('USE_LUCK_SPECIAL no esquema', () => {
+  const parse = (action: unknown) => parseClientMessage(JSON.stringify({ t: 'act', id: 'l1', epoch: 3, action }));
+
+  it('aceita a escolha da especial sorteada, como a da coleta', () => {
+    for (const special of [{ cardId: 'a1' }, { cardId: 'w', wildAs: 'A', aceAction: { type: 'TRAP', targetId: 'q' } }, { cardId: 'w', wildAs: 'J' }]) {
+      const action = { type: 'USE_LUCK_SPECIAL', special };
+      expect(parse(action)).toMatchObject({ t: 'act', action });
+    }
+  });
+
+  it('recusa campo a mais, escolha vazia e carta sem id', () => {
+    for (const action of [
+      { type: 'USE_LUCK_SPECIAL', special: { cardId: 'a1' }, extra: 1 },
+      { type: 'USE_LUCK_SPECIAL', special: { cardId: 'a1', extra: 1 } },
+      { type: 'USE_LUCK_SPECIAL' },
+      { type: 'USE_LUCK_SPECIAL', special: { cardId: 'w', wildAs: 'K' } },
+      { type: 'USE_LUCK_SPECIAL', special: { cardId: '' } },
+      { type: 'USE_LUCK_SPECIAL', numeric: { cardId: 'n', row: 'ATK' }, special: { cardId: 'a1' } },
+    ]) expect(parse(action)).toBeNull();
+  });
+});

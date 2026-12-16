@@ -65,6 +65,14 @@ export function schedulePhase(record: RoomRecord, prev: PhaseSnapshot, events: G
         game.pausedTurnMs = prev.deadlineAt === null ? null : Math.max(0, prev.deadlineAt - Math.max(now, game.clockRunsFrom ?? now));
       }
       break;
+    case 'LUCK_SLOT':
+      durationMs = TIMERS.luckSlotMs;
+      // Aberto no turno de Ataque, guarda o que sobrou dele (sem a folga de cena anterior); o retorno a `ATTACK_MAIN` o retoma.
+      // De outra fase (Equipar, ordem, Ressurreição, outro Slot), não há turno a guardar e o que já estava guardado fica (sem `else null`).
+      if (prev.phase.kind === 'ATTACK_MAIN') {
+        game.pausedTurnMs = prev.deadlineAt === null ? null : Math.max(0, prev.deadlineAt - Math.max(now, game.clockRunsFrom ?? now));
+      }
+      break;
     case 'ORDER_CHOICE':
       durationMs = TIMERS.orderMs;
       break;
@@ -77,7 +85,8 @@ export function schedulePhase(record: RoomRecord, prev: PhaseSnapshot, events: G
     case 'REACTION':
       durationMs = TIMERS.reactionMs;
       // De uma reação para outra (a Devastação respondida com Reflect, F3), o tempo guardado do turno fica para quando ele voltar.
-      if (prev.phase.kind !== 'REACTION' && !(prev.phase.kind === 'RESURRECTION' && prev.phase.source === 'FUSION')) {
+      // O mesmo vale para o K sorteado por um Slot aberto do turno (`LUCK_SLOT` guarda o saldo): ele segue guardado.
+      if (prev.phase.kind !== 'REACTION' && prev.phase.kind !== 'LUCK_SLOT' && !(prev.phase.kind === 'RESURRECTION' && prev.phase.source === 'FUSION')) {
         game.pausedTurnMs =
           prev.phase.kind === 'ATTACK_MAIN' && phase.trigger !== 'ATTACK' && prev.deadlineAt !== null
             ? Math.max(0, prev.deadlineAt - now)
@@ -96,7 +105,10 @@ export function schedulePhase(record: RoomRecord, prev: PhaseSnapshot, events: G
   }
   game.phaseDeadlineAt = now + durationMs + allowance;
   game.clockRunsFrom = allowance > 0 ? now + allowance : null;
-  if (phase.kind === 'REACTION' && events.some((event) => event.type === 'MausoleumActivated' || event.type === 'SpecialResurrected')) {
+  if (
+    phase.kind === 'REACTION' &&
+    events.some((event) => event.type === 'MausoleumActivated' || event.type === 'SpecialResurrected' || event.type === 'LuckSpecialUsed')
+  ) {
     game.passHeldUntil = now + allowance + TIMERS.reactionMinMs;
   }
   armPhaseAlarm(record, game.phaseDeadlineAt);

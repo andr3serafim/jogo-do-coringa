@@ -10,6 +10,9 @@ import type { GameEvent, PlayerId } from '@coringa/engine';
  * reação do alvo, e não tem cena. A fatia 4 deu ao Reflect as três cenas dele: o espelho que se forma (1,5 s), o cometa que volta dele
  * (3,8 s) e os dois espelhos que trincam (1,4 s). A fatia 4b deu à Ressurreição, que não tinha cena, os 4,6 s do protótipo.
  */
+/** O sorteio do Slot da Sorte (PR 1, sem roleta): a carta sai do cemitério e o prêmio assenta. */
+export const SLOT_MOMENT_MS = 1_600;
+
 export const SCENE_MS: Readonly<Partial<Record<GameEvent['type'], number>>> = {
   Exodia: 5_800,
   AbsoluteAttack: 4_500,
@@ -20,6 +23,7 @@ export const SCENE_MS: Readonly<Partial<Record<GameEvent['type'], number>>> = {
   ReflectTriggered: 3_800,
   ReflectCanceled: 1_400,
   Resurrected: 4_600,
+  LuckSlotDrawn: SLOT_MOMENT_MS,
 };
 
 /** Teto da folga de um passo: duas cenas no mesmo passo somam, até aqui. */
@@ -29,7 +33,7 @@ export const MAUSOLEUM_REVEAL_MS = 760;
 
 /** A fusão e os efeitos da especial recolhida precisam caber integralmente na mesma folga. */
 export function sceneAllowanceCapMs(events: readonly { type: string }[]): number {
-  return events.some((event) => event.type === 'MausoleumActivated' || event.type === 'SpecialResurrected') ? 16_000 : SCENE_ALLOWANCE_CAP_MS;
+  return events.some((event) => event.type === 'MausoleumActivated' || event.type === 'SpecialResurrected' || event.type === 'LuckSpecialUsed') ? 16_000 : SCENE_ALLOWANCE_CAP_MS;
 }
 
 export function mausoleumActivationMs(event: { source: string }): number {

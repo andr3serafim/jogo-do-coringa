@@ -15,8 +15,11 @@ export function phaseKey(state: GameState): string {
     case 'RESURRECTION':
     case 'ORDER_CHOICE':
     case 'ATTACK_MAIN':
-    case 'LUCK_SLOT':
       return JSON.stringify([state.round, phase.kind, phase.player, null]);
+    // A carta sorteada entra na chave: o Slot que sorteia outra especial logo depois da escolha (um Roubo que forma quina) é decisão nova,
+    // com prazo e época próprios, e não a continuação da anterior.
+    case 'LUCK_SLOT':
+      return JSON.stringify([state.round, 'LUCK_SLOT', phase.player, phase.card.id]);
     case 'REACTION':
       return JSON.stringify([state.round, 'REACTION', phase.responder, phase.trigger]);
     case 'GAME_OVER':

@@ -409,6 +409,7 @@ const CLOCK_START_TEXT: Record<DeadlineKind, string> = {
   EQUIP: 'Monte suas cartas',
   ORDER: 'Escolha a ordem',
   RESURRECTION: 'Sua Ressurreição',
+  LUCK_SLOT: 'Sua carta do Slot',
 };
 
 const secondsText = (seconds: number): string => `${seconds} ${seconds === 1 ? 'segundo' : 'segundos'}`;

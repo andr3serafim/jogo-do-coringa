@@ -4,6 +4,8 @@ export const TIMERS = {
   orderMs: 10_000,
   /** A janela da Ressurreição (ponto 16), por jogador: 15 s (autor, 2026-11-03 (6)). */
   resurrectionMs: 15_000,
+  /** A escolha da especial do Slot da Sorte (Ás com alvo ou Selvagem): 15 s; o tempo esgotado devolve a carta ao cemitério. */
+  luckSlotMs: 15_000,
   turnMs: 30_000,
   reactionMs: 8_000,
   reactionMinMs: 2_000,

@@ -65,6 +65,7 @@ const DEADLINE_KINDS: Record<string, DeadlineKind> = {
   ATTACK_MAIN: 'TURN',
   REACTION: 'REACTION',
   RESURRECTION: 'RESURRECTION',
+  LUCK_SLOT: 'LUCK_SLOT',
 };
 
 /**
@@ -97,7 +98,7 @@ export function stateFor(
     serverNow: now,
     ...flags,
   };
-  const pausedPhase = game.state.phase.kind === 'REACTION' || (game.state.phase.kind === 'RESURRECTION' && game.state.phase.source === 'FUSION');
+  const pausedPhase = game.state.phase.kind === 'REACTION' || game.state.phase.kind === 'LUCK_SLOT' || (game.state.phase.kind === 'RESURRECTION' && game.state.phase.source === 'FUSION');
   if (pausedPhase && game.pausedTurnMs !== null) message.pausedTurnMs = game.pausedTurnMs;
   if (game.state.phase.kind === 'RESURRECTION' && game.state.phase.source === 'FUSION' && game.state.phase.player === seat && game.heldPass?.epoch === record.epoch) {
     message.fusionChoiceReceived = true;

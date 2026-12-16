@@ -17,6 +17,7 @@ import {
   ROW_EXIT_MS,
   SUPER_STEAL_MS,
   SCENE_ALLOWANCE_CAP_MS,
+  SLOT_MOMENT_MS,
   SCENE_MS,
   SPECIAL_EQUIP_MS,
   SPECIAL_MOMENT_MS,
@@ -104,6 +105,20 @@ describe('o momento da especial do oponente (bloco A do playtest, ponto 1)', () 
   });
 });
 
+describe('a folga do Slot da Sorte', () => {
+  it('o sorteio rende SLOT_MOMENT_MS (1,6 s); o vazio e o uso da especial não têm cena própria', () => {
+    expect(SLOT_MOMENT_MS).toBe(1_600);
+    expect(sceneAllowanceMs([{ type: 'LuckSlotDrawn' }])).toBe(1_600);
+    expect(sceneAllowanceMs([{ type: 'LuckSlotEmpty' }, { type: 'LuckSpecialUsed' }])).toBe(0);
+  });
+
+  it('o passo com a especial do Slot usa o teto largo da especial recolhida: o sorteio e a cena do efeito cabem juntos', () => {
+    const events = [{ type: 'Resurrected' }, { type: 'LuckSlotDrawn' }, { type: 'LuckSpecialUsed' }, { type: 'AbsoluteDefenseStarted' }];
+    expect(sceneAllowanceMs(events)).toBe(4_600 + 1_600 + 4_800);
+    expect(sceneAllowanceMs(events.filter((e) => e.type !== 'LuckSpecialUsed'))).toBe(SCENE_ALLOWANCE_CAP_MS);
+  });
+});
+
 describe('folga de cena (sub-projeto 6 §9)', () => {
   it('a cena rara rende a sua duração; evento sem cena não rende nada', () => {
     expect(sceneAllowanceMs([{ type: 'AbsoluteAttack' }])).toBe(4_500);
@@ -141,6 +156,7 @@ describe('folga de cena (sub-projeto 6 §9)', () => {
       ReflectTriggered: 3_800,
       ReflectCanceled: 1_400,
       Resurrected: 4_600,
+      LuckSlotDrawn: SLOT_MOMENT_MS,
     });
   });
 });
