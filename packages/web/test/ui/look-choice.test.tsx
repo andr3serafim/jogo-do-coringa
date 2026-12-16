@@ -77,10 +77,10 @@ describe('o seletor da aparência', () => {
     expect(onChange).toHaveBeenLastCalledWith({ deck: 'bestiario', race: 'egipcio' });
   });
 
-  it('com o Cordel, o Egípcio fica desligado e uma linha diz por quê', () => {
+  it('com o Cordel, o Egípcio fica desligado e a linha que diz por quê é só do leitor de tela', () => {
     render(<Harness />);
     expect(race().getByRole('radio', { name: 'Egípcio' })).toBeDisabled();
-    expect(screen.getByText(LOOK_LOCK_NOTE)).toBeInTheDocument();
+    expect(screen.getByText(LOOK_LOCK_NOTE)).toHaveClass('sr-only');
   });
 
   it('o toque no Egípcio travado abre o balão com o motivo; o rádio segue desligado', async () => {
