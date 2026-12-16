@@ -58,6 +58,9 @@ const RULES_DIGESTS: Record<number, string> = {
   // 17 (autor em 2026-12-15): na janela da jogada de K, a Armadilha mira J, Q ou K, como contra o ataque (`kingReactionAnyTarget`).
   // Mudou só random-1 (o bot aleatório sorteia entre mais Armadilhas); o vencedor segue p2, agora pela Exódia.
   17: '3addd0e6132836555300b36ac2b925fce25258e33094f7fdc618482d96f94ecc',
+  // 18 (spec 2026-12-16-slot-da-sorte-design.md): a quina numérica abre o Slot da Sorte (`luckSlot`). Mudaram greedy-1 e sem-selvagens,
+  // as únicas partidas de referência com `LuckSlotDrawn`/`LuckPrizeLost`; as outras nove ficaram iguais.
+  18: '7e7613ce0388515d58a1aa04bc4263290f0bf9e62858219b78a3a6df5cfc675d',
 };
 
 const GOLDEN_DIR = new URL('./__snapshots__/golden/', import.meta.url);

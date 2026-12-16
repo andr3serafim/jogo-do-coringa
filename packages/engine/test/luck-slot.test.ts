@@ -471,3 +471,29 @@ describe('Slot da Sorte: o Selvagem no tempo esgotado', () => {
     expect(r.events[0]).not.toHaveProperty('role');
   });
 });
+
+describe('Slot da Sorte: a ordem dos ramos em continueAfterReaction', () => {
+  // Exódia, depois `luckResume`, depois `resurrection`. Com os dois campos na janela, a ordem decide se a retomada vai ao Slot ou à janela.
+  it('com `luckResume` e `resurrection` juntos, o passe retoma a janela de P1 com a jogada que sobrou', () => {
+    const s = on({
+      round: 2, roundKind: 'EQUIP', p1: { attack: [7, 7, 7, 7] }, graveyard: [7, 4, 'K'],
+    });
+    s.mausoleum = { permanentOwner: P1 };
+    s.phase = { kind: 'RESURRECTION', player: P1, next: null };
+    // Sem a trava de `resurrectSameTurn`, a janela segue aberta depois da coleta. Dois direitos: o 7 forma a quina e o 4, que fica no
+    // cemitério (o Slot sorteia o K), dá a segunda jogada.
+    player(s, P1).resurrections = [
+      { row: 'ATK', value: 7, formedAtRound: s.round },
+      { row: 'DEF', value: 4, formedAtRound: s.round },
+    ];
+    const first = act(s, P1, { type: 'RESURRECT', cardId: graveOf(s, 'NUM', 7), row: 'ATK' });
+    expect(first.events.find((e) => e.type === 'LuckSlotDrawn')).toMatchObject({ card: { kind: 'K' } });
+    expect(first.state.phase).toMatchObject({ kind: 'REACTION', responder: P2, trigger: 'K_PLAYED' });
+    const reaction = first.state.phase as Extract<GameState['phase'], { kind: 'REACTION' }>;
+    expect(reaction.luckResume).toBeDefined();
+    expect(reaction.resurrection).toBeDefined();
+    const passed = act(first.state, P2, { type: 'PASS' });
+    expect(passed.state.phase).toMatchObject({ kind: 'RESURRECTION', player: P1 });
+    checkInvariants(first.state, passed.state, passed.events);
+  });
+});

@@ -33,6 +33,8 @@ export const DEFAULT_CONFIG: RulesConfig = {
   defendChoice: true,
   // Regras 17 (autor em 2026-12-15): na janela da jogada de K, a Armadilha mira J, Q ou K, como contra o ataque.
   kingReactionAnyTarget: true,
+  // Regras 18 (spec 2026-12-16-slot-da-sorte-design.md): a quina numérica abre o Slot da Sorte.
+  luckSlot: true,
 };
 
 export type ConfigOverrides = Partial<Omit<RulesConfig, 'deck'>> & {

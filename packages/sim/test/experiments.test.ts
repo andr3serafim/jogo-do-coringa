@@ -16,8 +16,11 @@ function allCards(s: GameState): Card[] {
   const cards: Card[] = [...s.deck, ...s.graveyard];
   for (const p of s.players) {
     cards.push(...p.hand, ...p.pending, ...p.attackRow, ...p.defenseRow, ...p.attackBuffs, ...p.defenseBuffs, ...p.guard);
+    cards.push(...(p.luckPrizes ?? []).map((x) => x.card));
     if (p.reflect) cards.push(p.reflect.k, p.reflect.j, p.reflect.q);
   }
+  // A especial do Slot da Sorte esperando a escolha do dono fica na fase.
+  if (s.phase.kind === 'LUCK_SLOT') cards.push(s.phase.card);
   return cards;
 }
 

@@ -1,5 +1,6 @@
 import { totalCards } from '../src/deck.ts';
 import { legalActions } from '../src/legal-actions.ts';
+import { currentQuinas } from '../src/luck-slot.ts';
 import { hasResurrectPlay } from '../src/quads.ts';
 import { getPlayer } from '../src/state.ts';
 import { viewEvents, viewFor } from '../src/view.ts';
@@ -28,6 +29,19 @@ export function checkInvariants(before: GameState, after: GameState, events: Gam
       ? legalActions(viewFor(after, player)).some((action) => action.type === 'RESURRECT_PLUS')
       : hasResurrectPlay(after, getPlayer(after, player));
     if (!playable) throw new Error('janela da Ressurreição sem jogada');
+  }
+  // Slot da Sorte: a fase `LUCK_SLOT` só existe com uma escolha legal, e todo prêmio preso aponta para uma quina de agora.
+  if (after.phase.kind === 'LUCK_SLOT') {
+    const { player } = after.phase;
+    if (!legalActions(viewFor(after, player)).some((action) => action.type === 'USE_LUCK_SPECIAL')) {
+      throw new Error('fase LUCK_SLOT sem USE_LUCK_SPECIAL legal');
+    }
+  }
+  for (const p of after.players) {
+    const quinas = currentQuinas(p);
+    for (const prize of p.luckPrizes ?? []) {
+      if (!quinas.some((q) => q.row === prize.row && q.value === prize.value)) throw new Error(`prêmio do Slot sem quina: ${prize.row} ${prize.value}`);
+    }
   }
   const resurrected = new Set(events.flatMap((e) => (e.type === 'Resurrected' ? [e.player] : [])));
   const collected = new Set<string>();
