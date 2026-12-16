@@ -1,5 +1,5 @@
 // A consulta de ataques especiais (spec 2026-12-15-consulta-especiais): o carimbo de tinta no canto da faixa de baixo abre a lista fixa das combinações,
-// no mesmo `Modal` do resumo das regras. Não é regra de jogo: o texto é o de `specials-guide-copy.ts`.
+// na moldura de feltro (`FeltDialog`) do menu da partida. Não é regra de jogo: o texto é o de `specials-guide-copy.ts`.
 //
 // O carimbo nunca apaga (vale fora da sua vez, com a mão vazia e durante as batidas). Ele e o diálogo levam `data-sem-pulo`: não mandam
 // jogada, e sem a marca o primeiro toque durante uma batida (abrir, Fechar, rolar) só a pularia. A marca nunca vai num ancestral da mão (o
@@ -10,7 +10,6 @@
 // no fundo escuro, fora dele, fecha (como no menu da partida).
 import type { Card as EngineCard, FaceKind } from '@coringa/engine';
 import { useId, useState, type ReactNode } from 'react';
-import { CLOSE_LABEL } from '../../model/copy.ts';
 import {
   SPECIALS_GUIDE_LABEL,
   SPECIALS_GUIDE_SECTIONS,
@@ -32,8 +31,7 @@ import {
   SuperStealIcon,
 } from './icons.tsx';
 import { MausoleumIcon } from './MausoleumIcon.tsx';
-import { useMenuMotion, useMenuTheme } from '../menu/menu-theme.tsx';
-import { Modal } from './Modal.tsx';
+import { FELT_SECTION_TITLE, FeltDialog } from './FeltDialog.tsx';
 
 const FIGURE = 'size-10 tablet:size-11';
 
@@ -96,49 +94,29 @@ function ComboRow({ combo }: { combo: SpecialCombo }) {
 function SpecialsGuideDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const titleId = useId();
   const sectionId = useId();
-  const { theme } = useMenuTheme();
-  const { reduced } = useMenuMotion();
   return (
-    <Modal open={open} onClose={onClose} labelledBy={titleId} framed={false}
-      closeOnBackdrop
-      className={`${reduced ? 'consulta-entra-parada' : 'consulta-entra'} consulta-rolagem w-[min(94vw,46rem)] overflow-x-hidden rounded-[28px]`}
-    >
+    <FeltDialog open={open} onClose={onClose} title={SPECIALS_GUIDE_TITLE} titleId={titleId} width="w-[min(94vw,46rem)]">
       <LooksContext.Provider value={CORDEL_LOOKS}>
-        {/* O pano é o feltro do campo na cor do tema (rosa ou verde), com o grão, e o diálogo entra com a gelatina do balão (`consulta-entra`). */}
-        <div
-          data-moldura
-          className={`feltro relative isolate flex flex-col gap-3 rounded-[28px] p-6 text-papel tablet:px-8 ${theme === 'pink' ? 'feltro-voce' : 'feltro-oponente'}`}
-        >
-          <span aria-hidden="true" data-grao className="grao pointer-events-none absolute inset-0 -z-10 rounded-[inherit] opacity-30 mix-blend-multiply" />
-          <div className="flex items-start justify-between gap-3">
-            <h2 id={titleId} className="textura font-madeira text-2xl uppercase leading-tight">
-              {SPECIALS_GUIDE_TITLE}
-            </h2>
-            <button type="button" onClick={onClose} className="carimbo carimbo-papel min-h-11 shrink-0 px-4 py-1.5 font-bold">
-              {CLOSE_LABEL}
-            </button>
-          </div>
-          {SPECIALS_GUIDE_SECTIONS.map((section, index) => (
-            <section key={section.title} aria-labelledby={`${sectionId}-${index}`} className="flex flex-col">
-              <h3 id={`${sectionId}-${index}`} className="font-madeira text-base uppercase tracking-wide text-ouro">
-                {section.title}
-              </h3>
-              <ul role="list" className="flex flex-col">
-                {section.items.map((combo) => (
-                  <ComboRow key={combo.id} combo={combo} />
-                ))}
-              </ul>
-            </section>
-          ))}
-          <div className="flex items-center gap-3 border-t-[3px] border-ouro/50 pt-3">
-            <span aria-hidden="true">
-              <Card card={{ id: 'guia-selvagem', kind: 'WILD' }} size="mini" animated={false} />
-            </span>
-            <p>{SPECIALS_GUIDE_WILD}</p>
-          </div>
+        {SPECIALS_GUIDE_SECTIONS.map((section, index) => (
+          <section key={section.title} aria-labelledby={`${sectionId}-${index}`} className="flex flex-col">
+            <h3 id={`${sectionId}-${index}`} className={FELT_SECTION_TITLE}>
+              {section.title}
+            </h3>
+            <ul role="list" className="flex flex-col">
+              {section.items.map((combo) => (
+                <ComboRow key={combo.id} combo={combo} />
+              ))}
+            </ul>
+          </section>
+        ))}
+        <div className="flex items-center gap-3 border-t-[3px] border-ouro/50 pt-3">
+          <span aria-hidden="true">
+            <Card card={{ id: 'guia-selvagem', kind: 'WILD' }} size="mini" animated={false} />
+          </span>
+          <p>{SPECIALS_GUIDE_WILD}</p>
         </div>
       </LooksContext.Provider>
-    </Modal>
+    </FeltDialog>
   );
 }
 

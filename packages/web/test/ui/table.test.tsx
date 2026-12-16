@@ -1151,15 +1151,16 @@ describe('mesa: o "novo" (spec §10.5)', () => {
     expect(onSeen).not.toHaveBeenCalled();
   });
 
-  it('a vida marcada leva ", novo" e se apaga ao passar o mouse', async () => {
+  it('a vida marcada não leva selo nem ", novo", e a marca se apaga ao passar o mouse', async () => {
     const onSeen = vi.fn();
     const user = userEvent.setup();
     mount(DRAFT, {
       snapshot: { marks: { cards: new Set(), zones: new Set(['opponentHp', 'selfHp'] as const) } },
       props: { onSeen },
     });
-    const hp = screen.getByRole('meter', { name: 'Vida de Duda, novo' });
-    expect(screen.getByRole('meter', { name: 'Vida de André, novo' })).toBeInTheDocument();
+    const hp = screen.getByRole('meter', { name: 'Vida de Duda' });
+    expect(screen.getByRole('meter', { name: 'Vida de André' })).toBeInTheDocument();
+    expect(document.querySelector('[data-marca-novo]')).toBeNull();
     await user.hover(hp);
     expect(onSeen).toHaveBeenCalledWith(zoneKey('opponentHp'));
   });

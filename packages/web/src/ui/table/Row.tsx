@@ -27,7 +27,6 @@ import { TableCard } from './TableCard.tsx';
 import { useLandingHold, withoutCards } from './landing-hold.ts';
 import { useLead, useReportTotal } from './lead-store.ts';
 import { QuadSeal } from './QuadSeal.tsx';
-import { useQuadNews } from './quad-news.ts';
 
 export interface RowProps {
   /** Nome acessível do grupo: "Sua fileira de ataque". */
@@ -162,7 +161,6 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
   const total = kind === 'ATK' ? attackPower(counted) : defensePower({ ...counted, ...(doubled ? { defending: true as const } : { defending: undefined }) });
   const rowCards = kind === 'ATK' ? counted.attackRow : counted.defenseRow;
   const quads = quadValues(rowCards);
-  const news = useQuadNews(quads);
   const vacancies = Math.max(0, limit - cards.length);
   // O total mostrado espera a batida do dano e conta até o valor do motor.
   const shownTotal = useCountedNumber(total);
@@ -277,8 +275,6 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
                 value={value}
                 count={rowCards.filter((card) => card.value === value).length}
                 row={kind}
-                fresh={news.fresh.has(value)}
-                onSeen={news.seen}
               />
             ))}
           </span>

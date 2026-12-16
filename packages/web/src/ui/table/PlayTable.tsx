@@ -346,10 +346,12 @@ function PlayTableView({
     );
   };
 
-  // As barradas por regra (a lista do motor): depois do passe e no fim, nenhuma, como as que jogam.
+  // As barradas por regra (a lista do motor): depois do passe e no fim, nenhuma, como as que jogam. Fora da sua vez de jogar na rodada de
+  // Ataque (o turno dele e a janela de reação dele) também nenhuma: a mão inteira fica no cadeado e o toque só explica (autor, 2026-12-16).
+  const waiting = barPhase && !acting;
   const barredCards = useMemo<ReadonlySet<string>>(
-    () => (phase === 'GAME_OVER' || passed ? NO_LIVE : new Set(plays.blockedByCard.keys())),
-    [phase, passed, plays],
+    () => (phase === 'GAME_OVER' || passed || waiting ? NO_LIVE : new Set(plays.blockedByCard.keys())),
+    [phase, passed, waiting, plays],
   );
 
   // O balão do motivo (B2): vale na época em que a carta foi tocada, enquanto ela estiver na mão e sem jogada.
@@ -377,9 +379,6 @@ function PlayTableView({
     setExplained(explainedCard?.id === id ? null : { epoch: state.epoch, cardId: id });
   };
   const explaining = !acting && !passed && !forcedReaction && phase !== 'GAME_OVER';
-  // Na rodada de Ataque fora da sua vez de jogar (o turno dele e as janelas de reação), a carta com barradas do momento se escolhe só para
-  // ver: a barra lista o que ela jogaria e por que agora não joga, sem nada para mandar (autor, 2026-12-15).
-  const browsing = barPhase && !acting && !passed;
 
   const selectCard = (id: string) => {
     if (locked || passed) return;
@@ -649,7 +648,7 @@ function PlayTableView({
         selectedCardId={cardId}
         targetIds={targetIds}
         tableTargets={tableTargets}
-        onSelectCard={(acting && !passed) || browsing ? selectCard : undefined}
+        onSelectCard={acting && !passed ? selectCard : undefined}
         onExplainCard={explaining ? explainCard : undefined}
         handNote={!passed && phase !== 'GAME_OVER' ? handNote : null}
         onCloseNote={() => setExplained(null)}

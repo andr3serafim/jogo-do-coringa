@@ -459,7 +459,7 @@ na spec das regras §1.8). A fase é `RESURRECTION`, e o painel (`ResurrectionPa
 - O servidor segura o passe até completar 2 s (`ack.held`).
 - Com a chave desligada, o jogador clica em **Passar** ou espera o prazo.
 - **Só com a mão vazia (autor, 2026-12-15).** Com carta na mão a janela sem resposta não passa sozinha. Fica aberta, sem o convite "Você pode reagir", até o **Passar** ou o prazo, que não conta estouro. Enquanto isso, tocar a carta mostra o que ela jogaria e por que agora não joga: J+ e Sacrifício barrados com "Só no seu turno, fora da reação." Isso vale também para as janelas do Reflect e da Devastação.
-- **No turno dele**, as cartas da mão ficam barradas pelo momento ("Só no seu turno."), em vez do cadeado. Tocar uma delas mostra as jogadas barradas, só para ver. No Equipar, na escolha da ordem e na Ressurreição continua o balão.
+- **No turno dele e na janela de reação dele (autor, 2026-12-16)**, a mão inteira fica no cadeado: nenhuma carta se escolhe, e tocar uma delas só mostra o balão "espere a sua vez". A mão só se escolhe na sua vez: no seu turno e na sua janela de reação. No Equipar, na escolha da ordem e na Ressurreição continua o balão.
 
 **Quem espera:**
 

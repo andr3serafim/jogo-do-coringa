@@ -1,18 +1,20 @@
-// O menu da partida (spec §2.4, §7): copiar o link da sala, as chaves (passe automático, movimento reduzido e som), o resumo
-// das regras, Desistir (com confirmação) e a versão publicada. É um `<dialog>` modal; o resumo e a confirmação são
-// diálogos irmãos, abertos por cima dele, e o menu continua aberto por baixo (o foco volta ao botão que os abriu).
+// O menu da partida (spec §2.4, §7), na moldura de feltro da consulta de ataques especiais (`FeltDialog`, 2026-12-16): em "Partida", copiar o
+// link da sala, o resumo das regras, Desistir (com confirmação) e sair do treino; em "Preferências", as chaves (movimento reduzido, som,
+// música), o volume e a aparência; no pé, a versão publicada. O Fechar fica no topo, ao lado do título. É um `<dialog>` modal; o resumo
+// e a confirmação são diálogos irmãos, abertos por cima dele, e o menu continua aberto por baixo (o foco volta ao botão que os abriu).
 //
 // Não conhece a sessão, o armazenamento nem o HTTP: recebe as preferências e os ouvintes por props, e o que depende da
 // sala (o link, a versão) é opcional e some quando falta. Assim o treino contra o bot usa o mesmo menu.
 import type { Look } from '@coringa/protocol';
 import { useEffect, useId, useState } from 'react';
 import {
-  CLOSE_LABEL,
   CONCEDE_LABEL,
   CONCEDE_TITLE,
   CONCEDE_WARNING,
   CONFIRM_LABEL,
   COPY_LINK_LABEL,
+  MENU_MATCH_SECTION,
+  MENU_PREFS_SECTION,
   EXIT_TRAINING_LABEL,
   MENU_LABEL,
   MUSIC_LABEL,
@@ -33,7 +35,7 @@ import { LookChoice } from '../LookChoice.tsx';
 import { Slider, Switch } from '../parts.tsx';
 import { COPY_FAILED, LINK_COPIED } from '../text.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
-import { Modal } from './Modal.tsx';
+import { FELT_SECTION_TITLE, FeltDialog } from './FeltDialog.tsx';
 import { RulesDialog } from './RulesDialog.tsx';
 
 // As ações do menu são o carimbo em relevo de papel, como os botões da mesa (decisoes.md 2026-12-01 (13)); o Desistir, com a borda e o texto
@@ -163,17 +165,20 @@ export function GameMenu({
     setFeedback((await copyText(link)) ? 'copied' : 'copyFailed');
   }
 
+  const sectionId = useId();
   return (
     <>
-      <Modal open={open} onClose={onClose} labelledBy={titleId} closeOnBackdrop>
-        <div className="flex flex-col gap-3">
-          <h2 id={titleId} className="textura font-madeira text-2xl uppercase leading-tight">
-            {MENU_LABEL}
-          </h2>
-          {trainingLevel === undefined ? null : (
-            <p className="font-bold">{tutorial ? TUTORIAL_MENU_TEXT : trainingLevelText(trainingLevel)}</p>
-          )}
+      <FeltDialog open={open} onClose={onClose} title={MENU_LABEL} titleId={titleId}>
+        {trainingLevel === undefined ? null : (
+          <p className="-mt-2 text-xs font-extrabold uppercase tracking-wide text-ouro">
+            {tutorial ? TUTORIAL_MENU_TEXT : trainingLevelText(trainingLevel)}
+          </p>
+        )}
 
+        <section aria-labelledby={`${sectionId}-partida`} className="flex flex-col gap-2">
+          <h3 id={`${sectionId}-partida`} className={FELT_SECTION_TITLE}>
+            {MENU_MATCH_SECTION}
+          </h3>
           {inviteLink === undefined ? null : (
             <>
               <button type="button" className={ITEM} onClick={() => void copy(inviteLink)}>
@@ -184,7 +189,25 @@ export function GameMenu({
               </div>
             </>
           )}
+          <button type="button" className={ITEM} onClick={() => setRulesOpen(true)}>
+            {RULES_LABEL}
+          </button>
+          {canConcede ? (
+            <button type="button" disabled={concedeDisabled} className={DANGER} onClick={() => setConfirmOpen(true)}>
+              {CONCEDE_LABEL}
+            </button>
+          ) : null}
+          {onExit ? (
+            <button type="button" className={ITEM} onClick={onExit}>
+              {EXIT_TRAINING_LABEL}
+            </button>
+          ) : null}
+        </section>
 
+        <section aria-labelledby={`${sectionId}-preferencias`} className="flex flex-col gap-2 border-t border-dashed border-papel/25 pt-3">
+          <h3 id={`${sectionId}-preferencias`} className={FELT_SECTION_TITLE}>
+            {MENU_PREFS_SECTION}
+          </h3>
           <Switch
             label={REDUCE_MOTION_LABEL}
             checked={prefs.reduceMotion || systemReduced}
@@ -199,41 +222,18 @@ export function GameMenu({
           {look === undefined ? (
             lookNote === undefined ? null : <p className="text-sm">{lookNote}</p>
           ) : (
-            <LookChoice value={look.value} onChange={look.onChange} />
+            <div className="mt-1">
+              <LookChoice value={look.value} onChange={look.onChange} />
+            </div>
           )}
+        </section>
 
-          <button type="button" className={ITEM} onClick={() => setRulesOpen(true)}>
-            {RULES_LABEL}
-          </button>
-
-          {canConcede ? (
-            <button
-              type="button"
-              disabled={concedeDisabled}
-              className={DANGER}
-              onClick={() => setConfirmOpen(true)}
-            >
-              {CONCEDE_LABEL}
-            </button>
-          ) : null}
-
-          {onExit ? (
-            <button type="button" className={ITEM} onClick={onExit}>
-              {EXIT_TRAINING_LABEL}
-            </button>
-          ) : null}
-
-          {version === null ? null : (
-            <p data-numero className="font-texto text-sm tabular-nums">
-              {versionText(version)}
-            </p>
-          )}
-
-          <button type="button" className={`${ITEM} self-end`} onClick={onClose}>
-            {CLOSE_LABEL}
-          </button>
-        </div>
-      </Modal>
+        {version === null ? null : (
+          <p data-numero className="border-t-[3px] border-ouro/50 pt-3 font-texto text-sm tabular-nums text-papel/80">
+            {versionText(version)}
+          </p>
+        )}
+      </FeltDialog>
 
       <RulesDialog open={open && rulesOpen} onClose={() => setRulesOpen(false)} />
       <ConfirmDialog
@@ -241,6 +241,7 @@ export function GameMenu({
         title={CONCEDE_TITLE}
         text={concedeWarning}
         confirmLabel={CONFIRM_LABEL}
+        felt
         onCancel={() => setConfirmOpen(false)}
         onConfirm={() => {
           setConfirmOpen(false);
