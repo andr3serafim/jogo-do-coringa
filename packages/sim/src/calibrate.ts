@@ -52,6 +52,8 @@ const TOGGLES: Array<[string, ConfigOverrides]> = [
   ['sem Coringas Selvagens', { wildJokers: false }],
   // O ponto 16 (a janela da Ressurreição e a troca da última carta), para medir o que a regra muda.
   ['sem a Ressurreição da quadra', { resurrectOnQuad: false }],
+  // As regras 18 (o Slot da Sorte da quina), para medir o que a regra muda.
+  ['sem o Slot da Sorte', { luckSlot: false }],
 ];
 
 /** Varredura da spec §3: vida, tamanho da fileira e composição do baralho. */

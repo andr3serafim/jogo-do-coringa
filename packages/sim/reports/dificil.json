@@ -26,7 +26,8 @@
     "superSteal": true,
     "reflectBreaksDefenseBuffs": true,
     "defendChoice": true,
-    "kingReactionAnyTarget": true
+    "kingReactionAnyTarget": true,
+    "luckSlot": true
   },
   "seedPrefix": "dificil",
   "seeds": 100,
@@ -58,23 +59,23 @@
         "unfinished": 0,
         "withInitiative": {
           "games": 100,
-          "rate": 0.7
+          "rate": 0.71
         },
         "withoutInitiative": {
           "games": 100,
-          "rate": 0.7
+          "rate": 0.69
         }
       },
       "greedyVsEasy": {
         "games": 200,
-        "rate": 0.895,
-        "se": 0.021676600286945368,
-        "wins": 179,
-        "losses": 21,
+        "rate": 0.885,
+        "se": 0.022558257911461158,
+        "wins": 177,
+        "losses": 23,
         "unfinished": 0,
         "withInitiative": {
           "games": 100,
-          "rate": 0.91
+          "rate": 0.89
         },
         "withoutInitiative": {
           "games": 100,
@@ -82,15 +83,15 @@
         }
       },
       "timing": {
-        "decisions": 8289,
-        "p50Ms": 70.51069999998435,
-        "p95Ms": 155.9219000000012,
-        "maxMs": 438.2118999999948,
+        "decisions": 8218,
+        "p50Ms": 63.492299999983516,
+        "p95Ms": 129.58809999999357,
+        "maxMs": 254.0731000000087,
         "searching": {
-          "decisions": 6092,
-          "p50Ms": 89.7277999999933,
-          "p95Ms": 164.8819000000367,
-          "maxMs": 438.2118999999948
+          "decisions": 6032,
+          "p50Ms": 82.3611000000019,
+          "p95Ms": 135.59340000001248,
+          "maxMs": 254.0731000000087
         }
       },
       "passes": {
@@ -99,7 +100,7 @@
         "p95": true
       },
       "approved": true,
-      "seconds": 578.4411976999999
+      "seconds": 499.49938119999996
     }
   ]
 }
