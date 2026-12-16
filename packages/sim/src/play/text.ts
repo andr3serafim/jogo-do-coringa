@@ -250,7 +250,7 @@ export function eventText(e: GameEvent, names: Names): string | null {
     case 'LuckPrizeLost':
       return `A quina de ${e.value} ${de(e.player)} se desfez: ${cardText(e.card)} voltou ao cemitério`;
     case 'LuckSlotDrawn':
-      return `O Slot da Sorte ${de(e.player)} sorteou ${cardText(e.card)}`;
+      return `Slot da Sorte: saiu ${cardText(e.card)}${e.card.kind === 'NUM' ? ` (+${e.card.value} ${e.row === 'ATK' ? 'no Ataque' : 'na Defesa'}, enquanto a quina de ${e.value} durar)` : ''} para ${who(e.player)}`;
     case 'LuckSlotEmpty':
       return `O Slot da Sorte ${de(e.player)} não tinha carta para sortear`;
     case 'Resurrected':

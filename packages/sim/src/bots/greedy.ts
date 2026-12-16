@@ -1,4 +1,4 @@
-import { specialResurrectionChoices, type Action, type PlayerView, type ReactionTrigger, type SpecialCard } from '@coringa/engine';
+import { specialResurrectionChoices, type Action, type Card, type PlayerView, type ReactionTrigger, type SpecialCard } from '@coringa/engine';
 import type { Rng } from '../rng.ts';
 import {
   attackBase,
@@ -126,6 +126,31 @@ function bestResurrection(view: PlayerView, legal: Action[], rng: Rng): Of<'RESU
   return board > 0 || (board === 0 && sum >= 0) ? pick : null;
 }
 
+type SpecialChoice = Extract<Action, { type: 'RESURRECT_PLUS' }>['special'];
+
+/** O ganho de usar uma especial (K, J, Q, A ou Selvagem em algum papel) agora: serve à Ressurreição S+ e ao Slot da Sorte. */
+export function specialChoiceGain(view: PlayerView, cards: ReadonlyMap<string, Card>, choice: SpecialChoice): number {
+  const card = cards.get(choice.cardId);
+  const role = card?.kind === 'WILD' ? choice.wildAs : card?.kind;
+  let gain = 0;
+  if (role === 'K') gain += view.self.guard.length + 1 >= view.config.exodiaGuard ? 100_000 : 35;
+  if (role === 'J' && view.self.attackBuffs.length < view.config.buffLimit) gain += attackBase(view.self) + 10;
+  if (role === 'Q' && view.self.defenseBuffs.length < view.config.buffLimit) gain += defenseBase(view.self) + 10;
+  if (choice.aceAction?.type === 'TRAP') gain += targetValue(view, choice.aceAction.targetId);
+  if (choice.aceAction?.type === 'STEAL') {
+    gain += stealValue(view, { type: 'STEAL', cardId: choice.cardId, targetId: choice.aceAction.targetId, row: choice.aceAction.row });
+  }
+  return gain;
+}
+
+/** O Slot da Sorte: a especial sorteada já saiu do cemitério e é sempre usada; vale a escolha de maior ganho. */
+function bestLuckSpecial(view: PlayerView, legal: Action[], card: SpecialCard, rng: Rng): Action {
+  const options = ofType(legal, 'USE_LUCK_SPECIAL');
+  if (options.length === 0) return rng.pick(legal);
+  const cards = new Map<string, Card>([[card.id, card]]);
+  return best(options, (a) => specialChoiceGain(view, cards, a.special), (ties) => rng.pick(ties));
+}
+
 /** Avalia cada carta e destino uma vez antes de comparar as combinações legais. */
 function bestMausoleum(view: PlayerView, legal: Action[], rng: Rng): Action | null {
   const options = legal.filter((action) => action.type === 'RESURRECT_PLUS' || action.type === 'FUSE_ACES');
@@ -133,21 +158,11 @@ function bestMausoleum(view: PlayerView, legal: Action[], rng: Rng): Action | nu
   const cards = new Map([...view.graveyard, ...view.self.hand].map((card) => [card.id, card]));
   const numericGains = new Map<string, number>();
   const specialGains = new Map<string, number>();
-  type Choice = Extract<Action, { type: 'RESURRECT_PLUS' }>['special'];
-  const specialGain = (choice: Choice): number => {
+  const specialGain = (choice: SpecialChoice): number => {
     const key = JSON.stringify(choice);
     const cached = specialGains.get(key);
     if (cached !== undefined) return cached;
-    const card = cards.get(choice.cardId);
-    const role = card?.kind === 'WILD' ? choice.wildAs : card?.kind;
-    let gain = 0;
-    if (role === 'K') gain += view.self.guard.length + 1 >= view.config.exodiaGuard ? 100_000 : 35;
-    if (role === 'J' && view.self.attackBuffs.length < view.config.buffLimit) gain += attackBase(view.self) + 10;
-    if (role === 'Q' && view.self.defenseBuffs.length < view.config.buffLimit) gain += defenseBase(view.self) + 10;
-    if (choice.aceAction?.type === 'TRAP') gain += targetValue(view, choice.aceAction.targetId);
-    if (choice.aceAction?.type === 'STEAL') {
-      gain += stealValue(view, { type: 'STEAL', cardId: choice.cardId, targetId: choice.aceAction.targetId, row: choice.aceAction.row });
-    }
+    const gain = specialChoiceGain(view, cards, choice);
     specialGains.set(key, gain);
     return gain;
   };
@@ -282,8 +297,7 @@ export const greedyBot: Bot = (view, legal, rng) => {
     case 'REACTION':
       return reaction(view, legal, phase.trigger, rng);
     case 'LUCK_SLOT':
-      // Provisório: a escolha de verdade (a melhor jogada do Ás ou o papel do Selvagem) vem com os bots do Slot.
-      return rng.pick(legal);
+      return bestLuckSpecial(view, legal, phase.card, rng);
     case 'GAME_OVER':
       throw new Error('bot chamado depois do fim da partida');
   }
