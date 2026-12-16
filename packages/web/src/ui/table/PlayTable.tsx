@@ -239,15 +239,17 @@ function PlayTableView({
   const openGraveyard = (mode: GraveyardMode) => {
     if (mode !== 'view' || !graveyardBlocked) setGraveyardChoice({ mode, epoch: state.epoch });
   };
+  const [menuOpen, setMenuOpen] = useState(false);
   // A escolha da especial do Slot abre sozinha, uma vez por época, e só com a mesa quieta: `locked` inclui a cena do sorteio (`busy`), então
-  // ela não aparece por cima do giro. Fechada, o painel a reabre.
+  // ela não aparece por cima do giro. Chega por cima de um menu aberto, como o painel de fim: o menu sai, para ficar um diálogo só.
+  // Fechada, o painel a reabre.
   const luckKey = view.phase.kind === 'LUCK_SLOT' ? `${state.epoch}:${view.phase.card.id}` : null;
   const [luckOpenedKey, setLuckOpenedKey] = useState<string | null>(null);
   if (luckChoosing && !locked && luckOpenedKey !== luckKey) {
     setLuckOpenedKey(luckKey);
+    setMenuOpen(false);
     setGraveyardChoice({ mode: 'luck', epoch: state.epoch });
   }
-  const [menuOpen, setMenuOpen] = useState(false);
   // O painel de fim chega sozinho (a partida acabou) por cima de um menu que estava aberto: o menu sai, para ficar um diálogo
   // só (o Esc recolheria o painel e deixaria o menu para trás). Só a chegada conta; depois de recolher o painel, o menu abre.
   const [endShown, setEndShown] = useState(showEnd);

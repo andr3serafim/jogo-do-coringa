@@ -192,12 +192,12 @@ describe('turnCue: a vez do jogador quando não há prazo (treino)', () => {
 describe('pausedTurnShown: de quem é o turno congelado', () => {
   const face = (mine: boolean): ClockFace => ({ kind: 'TURN', seconds: 8, urgent: false, expired: false, mine, pausedTurnSeconds: 20 });
   const view = (spec: ViewSpec) => scenarioAt(spec).view;
-  const slot = (player: 'p1' | 'p2', resume: 'p1' | 'p2' | 'REACTION'): ViewSpec => ({
+  const slot = (player: 'p1' | 'p2', resume: 'p1' | 'p2' | 'EQUIP'): ViewSpec => ({
     phase: {
       kind: 'LUCK_SLOT',
       player,
       card: { id: 'as-slot', kind: 'A', suit: 'copas' },
-      resume: resume === 'REACTION' ? { kind: 'REACTION', responder: 'p2', trigger: 'ATTACK' } : { kind: 'ATTACK_MAIN', player: resume },
+      resume: resume === 'EQUIP' ? { kind: 'EQUIP' } : { kind: 'ATTACK_MAIN', player: resume },
     },
   });
 
@@ -218,8 +218,8 @@ describe('pausedTurnShown: de quem é o turno congelado', () => {
     expect(pausedTurnShown(view(slot('p1', 'p2')), face(true))).toBe(false);
   });
 
-  it('o Slot que não veio do turno (reação, Equipar) não congela turno nenhum', () => {
-    expect(pausedTurnShown(view(slot('p1', 'REACTION')), face(true))).toBe(false);
-    expect(pausedTurnShown(view(slot('p1', 'REACTION')), face(false))).toBe(false);
+  it('o Slot da revelação do Equipar não congela turno nenhum', () => {
+    expect(pausedTurnShown(view(slot('p1', 'EQUIP')), face(true))).toBe(false);
+    expect(pausedTurnShown(view(slot('p1', 'EQUIP')), face(false))).toBe(false);
   });
 });

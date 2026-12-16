@@ -10,7 +10,7 @@
 // dela (a troca): `data-soltar`, com as chaves de `model/drag.ts`. A zona de dentro só vale quando o motor deixa trocar; sem isso o
 // gesto sobe até a fileira. Na do oponente (`targets`), cada carta é uma zona `carta:<id>`: o A solta ali para roubá-la (E3).
 import { flyFromTakeoff } from './equip-takeoff.ts';
-import { attackPower, defensePower, quadValues, quinaValues, type NumCard, type PublicPlayer } from '@coringa/engine';
+import { attackPower, defensePower, quadValues, livePrizes, type NumCard, type PublicPlayer } from '@coringa/engine';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { cardDropKey, ROW_DROP } from '../../model/drag.ts';
 import { dustPerCard } from '../../model/table-motion.ts';
@@ -165,9 +165,8 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
   const total = kind === 'ATK' ? attackPower(counted) : defensePower({ ...counted, ...(doubled ? { defending: true as const } : { defending: undefined }) });
   const rowCards = kind === 'ATK' ? counted.attackRow : counted.defenseRow;
   const quads = quadValues(rowCards);
-  // O prêmio do Slot só aparece enquanto a quina dele existe na fileira que a mesa mostra (a mesma conta do motor, `luckBonus`).
-  const quinas = quinaValues(rowCards);
-  const prizes = (counted.luckPrizes ?? []).filter((prize) => prize.row === kind && quinas.includes(prize.value));
+  // O prêmio do Slot só aparece enquanto a quina dele existe na fileira que a mesa mostra (`livePrizes`, do motor, a mesma que o `luckBonus` soma).
+  const prizes = livePrizes(counted.luckPrizes, kind, rowCards);
   const vacancies = Math.max(0, limit - cards.length);
   // O total mostrado espera a batida do dano e conta até o valor do motor.
   const shownTotal = useCountedNumber(total);

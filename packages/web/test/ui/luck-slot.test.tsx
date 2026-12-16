@@ -155,3 +155,16 @@ describe('a especial sorteada que pede escolha', () => {
     expect(await seriousViolations(m.container)).toEqual([]);
   });
 });
+
+describe('o Slot por cima do menu da partida', () => {
+  it('o menu aberto sai quando a escolha da especial chega, e fica um diálogo só', async () => {
+    const m = mount(THEIRS);
+    await m.user.click(screen.getAllByRole('button', { name: 'Menu da partida' })[0]!);
+    expect(screen.getByRole('dialog', { name: 'Menu da partida' })).toBeInTheDocument();
+    emit(m, { ...MINE, graveyard: [3, 5], phase: { kind: 'LUCK_SLOT', player: 'p1', card: ACE, resume: { kind: 'ATTACK_MAIN', player: 'p1' } } }, []);
+    advance(10);
+    expect(screen.queryByRole('dialog', { name: 'Menu da partida' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(screen.getByRole('heading', { name: 'Slot da Sorte' })).toBeInTheDocument();
+  });
+});

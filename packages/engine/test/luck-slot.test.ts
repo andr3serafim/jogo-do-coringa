@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { actingPlayers } from '../src/acting.ts';
 import { attackPower, defensePower } from '../src/combat.ts';
 import { legalActions } from '../src/legal-actions.ts';
-import { luckBonus, quinaValues, settleLuckSlots } from '../src/luck-slot.ts';
+import { livePrizes, luckBonus, quinaValues, settleLuckSlots } from '../src/luck-slot.ts';
 import { resurrectionAceActions } from '../src/mausoleum.ts';
 import { reevaluateQuads } from '../src/quads.ts';
 import type { Action, GameEvent, GameState, NumCard, Rank } from '../src/types.ts';
@@ -87,6 +87,15 @@ describe('Slot da Sorte: a quina e o prêmio', () => {
     expect(luckBonus(prizes, 'ATK', cards(7, 7, 7, 7))).toBe(0);
     expect(luckBonus(prizes, 'ATK', cards(7, 7, 7, 7, 7))).toBe(9);
     expect(luckBonus(undefined, 'ATK', [])).toBe(0);
+  });
+
+  it('livePrizes devolve só os prêmios da fileira cuja quina existe (os que o luckBonus soma)', () => {
+    const s = on();
+    const atk = { row: 'ATK' as const, value: 7 as Rank, card: prizeCard(s, 9) };
+    const def = { row: 'DEF' as const, value: 7 as Rank, card: prizeCard(s, 4) };
+    expect(livePrizes([atk, def], 'ATK', cards(7, 7, 7, 7, 7))).toEqual([atk]);
+    expect(livePrizes([atk, def], 'ATK', cards(7, 7, 7, 7))).toEqual([]);
+    expect(livePrizes(undefined, 'ATK', [])).toEqual([]);
   });
 
   it('a Devastação desfaz a quina e devolve o prêmio', () => {

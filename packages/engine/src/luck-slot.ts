@@ -43,9 +43,14 @@ export function currentQuinas(p: Pick<PlayerState, 'attackRow' | 'defenseRow'>):
  * certa num estado ainda não reavaliado (a prévia do Equipar que desmonta a quina, as vistas).
  */
 export function luckBonus(prizes: readonly LuckPrize[] | undefined, row: RowName, cards: readonly NumCard[]): number {
-  if (!prizes || prizes.length === 0) return 0;
+  return livePrizes(prizes, row, cards).reduce((sum, prize) => sum + prize.card.value, 0);
+}
+
+/** Os prêmios da fileira `row` cuja quina ainda existe em `cards`: os que contam no total e que a mesa mostra. */
+export function livePrizes(prizes: readonly LuckPrize[] | undefined, row: RowName, cards: readonly NumCard[]): LuckPrize[] {
+  if (!prizes || prizes.length === 0) return [];
   const alive = quinaValues(cards);
-  return prizes.reduce((sum, prize) => (prize.row === row && alive.includes(prize.value) ? sum + prize.card.value : sum), 0);
+  return prizes.filter((prize) => prize.row === row && alive.includes(prize.value));
 }
 
 const quinaKey = (q: Quad): string => `${q.row}:${q.value}`;

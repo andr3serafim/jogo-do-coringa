@@ -24,7 +24,7 @@ export {
 } from './combat.ts';
 export { nextFloat, nextInt, seedRng, shuffle } from './rng.ts';
 export { autoDestinations } from './actions/equip.ts';
-export { currentQuinas, luckBonus, quinaValues } from './luck-slot.ts';
+export { currentQuinas, livePrizes, luckBonus, quinaValues } from './luck-slot.ts';
 export { graveyardIsBlocked, quadValues, resurrectionRows } from './quads.ts';
 export { COLLECTIONS_TO_ACTIVATE, ownsMausoleum, ownsPermanentMausoleum, specialResurrectionChoices } from './mausoleum.ts';
 export {

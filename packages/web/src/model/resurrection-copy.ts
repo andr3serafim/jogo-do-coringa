@@ -25,7 +25,7 @@ export const LUCK_SPECIAL_LABEL = 'Especial do Slot';
 export const LUCK_PICK_TEXT = 'O Slot sorteou esta especial do cemitério. Escolha como usá-la.';
 /** O painel do dono, no lugar da barra, e a espera de quem vê o Slot do outro. */
 export const LUCK_PANEL_TITLE = 'Slot da Sorte';
-export const LUCK_PANEL_TEXT = 'Uma especial saiu no sorteio. Escolha como usá-la; sem escolha até o fim do tempo, ela volta ao cemitério.';
+export const LUCK_PANEL_TEXT = 'Uma especial saiu no sorteio. Escolha como usá-la.';
 export const LUCK_CHOOSE_LABEL = 'Escolher a especial';
 export const luckWaitingText = (name: string): string => `${name} tirou uma especial no Slot da Sorte e decide como usá-la.`;
 
