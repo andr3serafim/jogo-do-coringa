@@ -119,6 +119,7 @@ function myTurn(view: PlayerView): boolean {
     case 'RESURRECTION':
     case 'ORDER_CHOICE':
     case 'ATTACK_MAIN':
+    case 'LUCK_SLOT':
       return phase.player === LOCAL_ME;
     case 'REACTION':
       return phase.responder === LOCAL_ME;

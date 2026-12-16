@@ -101,6 +101,7 @@ function phaseKey(state: GameState): string {
     case 'RESURRECTION':
     case 'ORDER_CHOICE':
     case 'ATTACK_MAIN':
+    case 'LUCK_SLOT':
       return JSON.stringify([state.round, phase.kind, phase.player, null]);
     case 'REACTION':
       return JSON.stringify([state.round, 'REACTION', phase.responder, phase.trigger]);

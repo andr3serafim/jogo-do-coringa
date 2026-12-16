@@ -133,6 +133,8 @@ export function noPlayReasonText(card: SpecialCard, reason: NoPlayReason | null,
       return 'no Equipar as especiais esperam na mão; elas se jogam nas rodadas de Ataque, no seu turno';
     case 'FUSION_COLLECTION':
       return 'a fusão abriu a coleta de uma especial; escolha no Mausoléu ou dispense, e o turno segue';
+    case 'LUCK_SLOT_CHOICE':
+      return 'o Slot da Sorte sorteou uma especial; escolha como usá-la, e o jogo segue';
     case 'ORDER_CHOICE':
       return 'espere a escolha de quem ataca primeiro';
     case 'OPPONENT_TURN':

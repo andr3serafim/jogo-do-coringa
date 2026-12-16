@@ -110,6 +110,8 @@ export function actionText(action: Action, view: PlayerView): string {
       return `Roubar ${t(action.targetId)} do oponente com ${t(action.cardId)}, para o fim da fileira de ${ROW_NAME[action.row]}`;
     case 'RESURRECT_PLUS':
       return `Ressurreição S+: ${action.numeric ? `${t(action.numeric.cardId)} na fileira de ${ROW_NAME[action.numeric.row]} e ` : ''}${specialChoiceText(action.special, view)}`;
+    case 'USE_LUCK_SPECIAL':
+      return `Especial do Slot: ${specialChoiceText(action.special, view)}`;
     case 'FUSE_ACES':
       return `Mausoléu: fundir ${action.aceIds.map(t).join(' + ')} e escolher depois uma especial`;
     case 'SUPER_STEAL':
@@ -273,6 +275,8 @@ export function eventText(e: GameEvent, names: Names): string | null {
       return `O Mausoléu temporário ${de(e.player)} terminou`;
     case 'SpecialResurrected':
       return `${who(e.player)} recolheu ${cardText(e.card)} com Ressurreição S+: ${e.outcome === 'RETURNED' ? 'voltou ao cemitério' : e.outcome === 'USED' ? 'usada imediatamente' : 'equipada'}`;
+    case 'LuckSpecialUsed':
+      return `A especial do Slot ${de(e.player)}, ${cardText(e.card)}: ${e.outcome === 'RETURNED' ? 'voltou ao cemitério' : e.outcome === 'USED' ? 'usada na hora' : 'equipada'}`;
     case 'GameOver':
       return resultText(e.result, names);
   }

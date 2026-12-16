@@ -143,6 +143,8 @@ export function allCards(s: GameState): Card[] {
     const { k, a, x } = s.phase.devastation;
     cards.push(k, a, x);
   }
+  // A especial do Slot da Sorte esperando a escolha do dono fica na fase.
+  if (s.phase.kind === 'LUCK_SLOT') cards.push(s.phase.card);
   return cards;
 }
 

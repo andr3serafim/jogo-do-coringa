@@ -5,7 +5,7 @@ import { assertDistinct, getPlayer, opponentOf, removeById, takeFromHand, toGrav
 import { reevaluateQuads, rowCards } from '../quads.ts';
 import { heal, healFromDefense } from '../combat.ts';
 import { stealAmount, stealOutcome } from '../preview.ts';
-import type { GameEvent, GameState, NumCard, PlayerId, PlayerState, ReflectState, RowName, SpecialCard } from '../types.ts';
+import type { GameEvent, GameState, NumCard, Phase, PlayerId, PlayerState, ReflectState, RowName, SpecialCard } from '../types.ts';
 
 export function requireMain(s: GameState, playerId: PlayerId): PlayerState {
   const phase = s.phase;
@@ -103,10 +103,11 @@ export function playK(s: GameState, p: PlayerState, cardIds: string[], ev: GameE
   equipGuard(s, p, cardIds.map((id) => takeFromHand(p, id, ['K'])), ev);
 }
 
-export function equipGuard(s: GameState, p: PlayerState, cards: SpecialCard[], ev: GameEvent[]): void {
+/** `luckResume`: o K veio do Slot da Sorte, e a reação volta a essa fase. */
+export function equipGuard(s: GameState, p: PlayerState, cards: SpecialCard[], ev: GameEvent[], luckResume?: Phase): void {
   p.guard.push(...cards);
   ev.push({ type: 'GuardPlayed', player: p.id, cards });
-  openReaction(s, opponentOf(s, p.id).id, 'K_PLAYED', ev);
+  openReaction(s, opponentOf(s, p.id).id, 'K_PLAYED', ev, undefined, luckResume);
 }
 
 function takeTarget(owner: PlayerState, targetId: string, zones: TargetZone[]): SpecialCard {

@@ -7,6 +7,7 @@ import type { Action, PlayerView, SpecialCard, SpecialKind } from './types.ts';
  * - `GAME_OVER`: a partida acabou.
  * - `EQUIP_ROUND`: rodada de Equipar (também a janela da quadra formada nela); as especiais da mão aguardam o Ataque.
  * - `FUSION_COLLECTION`: a fusão abriu a escolha de uma especial do cemitério; a mão aguarda essa coleta ou a dispensa.
+ * - `LUCK_SLOT_CHOICE`: o Slot da Sorte sorteou uma especial que pede escolha; a mão aguarda essa escolha.
  * - `ORDER_CHOICE`: a ordem dos turnos ainda está sendo escolhida.
  * - `OPPONENT_TURN`: é a vez do oponente (o turno dele ou a janela de reação dele).
  * - `REACTION_TRAP_ONLY`: na sua janela de reação só o A (ou o Selvagem como A) responde (spec §1.7).
@@ -23,6 +24,7 @@ export type NoPlayReason =
   | 'GAME_OVER'
   | 'EQUIP_ROUND'
   | 'FUSION_COLLECTION'
+  | 'LUCK_SLOT_CHOICE'
   | 'ORDER_CHOICE'
   | 'OPPONENT_TURN'
   | 'REACTION_TRAP_ONLY'
@@ -73,6 +75,8 @@ export function noPlayReason(view: PlayerView, card: SpecialCard): NoPlayReason 
       return phase.source === 'FUSION' ? 'FUSION_COLLECTION' : 'EQUIP_ROUND';
     case 'ORDER_CHOICE':
       return 'ORDER_CHOICE';
+    case 'LUCK_SLOT':
+      return phase.player === view.me ? 'LUCK_SLOT_CHOICE' : 'OPPONENT_TURN';
     case 'ATTACK_MAIN':
       if (phase.player !== view.me) return 'OPPONENT_TURN';
       if (card.kind === 'J' || card.kind === 'Q') return buffBlock(view, card.kind) ?? 'BUFF_LIMIT';

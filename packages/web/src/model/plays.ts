@@ -166,6 +166,8 @@ export function roleKey(action: PlayerAction, view: PlayerView): string {
       return `RESURRECT|${role(action.cardId)}|${action.row}`;
     case 'RESURRECT_PLUS':
       return `RESURRECT_PLUS|${numericCollectionKey(action.numeric)}|${specialCollectionKey(action.special)}`;
+    case 'USE_LUCK_SPECIAL':
+      return `USE_LUCK_SPECIAL|${specialCollectionKey(action.special)}`;
     case 'FUSE_ACES':
       return `FUSE_ACES|${action.aceIds.map(role).sort().join(',')}`;
     case 'STEAL':

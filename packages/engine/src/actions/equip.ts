@@ -154,13 +154,19 @@ function resolveEquip(s: GameState, ev: GameEvent[]): void {
   }
   const before = ev.length;
   for (const p of s.players) reevaluateQuads(s, p, ev);
+  // Quem formou quadra nesta revelação, quem tem a iniciativa primeiro.
+  const quads = new Set(ev.slice(before).flatMap((e) => (e.type === 'QuadFormed' ? [e.player] : [])));
+  const formed = [s.initiative, ...s.players.map((p) => p.id).filter((id) => id !== s.initiative)].filter((id) => quads.has(id));
   orderLuckQueue(s);
   // Os Slots resolvem na própria revelação, antes da Ressurreição e da próxima rodada (a compra pode embaralhar o cemitério). A fase
-  // ainda é EQUIP. A Task 3 vai precisar de uma continuação se um Slot pausar a revelação (fase LUCK_SLOT ou reação ao K).
+  // ainda é EQUIP. Um Slot que pede escolha ou abre a reação suspende a revelação, que termina no gancho de `applyAction`.
   if (s.config.luckSlot === true) settleLuckSlots(s, ev);
+  if (s.phase.kind === 'EQUIP' && (s.luckQueue ?? []).length === 0) return finishReveal(s, formed, ev);
+  s.pendingReveal = formed;
+}
+
+/** O fim da revelação, depois dos Slots: a janela da Ressurreição (ponto 16) para `formed`, na ordem, ou a rodada seguinte. */
+export function finishReveal(s: GameState, formed: PlayerId[], ev: GameEvent[]): void {
   if (s.config.resurrectOnQuad !== true) return startRound(s, ev);
-  // A janela da Ressurreição (ponto 16): quem formou quadra nesta revelação, quem tem a iniciativa primeiro.
-  const formed = new Set(ev.slice(before).flatMap((e) => (e.type === 'QuadFormed' ? [e.player] : [])));
-  const order = [s.initiative, ...s.players.map((p) => p.id).filter((id) => id !== s.initiative)];
-  openResurrectionWindow(s, order.filter((id) => formed.has(id)), ev);
+  openResurrectionWindow(s, formed, ev);
 }

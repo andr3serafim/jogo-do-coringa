@@ -66,6 +66,9 @@ export function continueAfterReaction(s: GameState, ev: GameEvent[]): void {
   } else if (phase.trigger === 'K_PLAYED' && actor.guard.length >= s.config.exodiaGuard) {
     ev.push({ type: 'Exodia', player: actor.id });
     finishGame(s, { kind: 'WIN', winner: actor.id, reason: 'EXODIA' }, ev);
+  } else if (phase.trigger === 'K_PLAYED' && phase.luckResume) {
+    // O K do Slot da Sorte: volta à fase do sorteio, sem avançar a janela; o gancho segue a fila e fecha a janela que ficou sem jogada.
+    s.phase = phase.luckResume;
   } else if (phase.trigger === 'K_PLAYED' && phase.resurrection) {
     s.phase = { kind: 'RESURRECTION', ...phase.resurrection };
     advanceResurrection(s, ev);

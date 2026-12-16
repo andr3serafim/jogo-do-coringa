@@ -281,6 +281,9 @@ export const greedyBot: Bot = (view, legal, rng) => {
       return mainPhase(view, legal, rng);
     case 'REACTION':
       return reaction(view, legal, phase.trigger, rng);
+    case 'LUCK_SLOT':
+      // Provisório: a escolha de verdade (a melhor jogada do Ás ou o papel do Selvagem) vem com os bots do Slot.
+      return rng.pick(legal);
     case 'GAME_OVER':
       throw new Error('bot chamado depois do fim da partida');
   }

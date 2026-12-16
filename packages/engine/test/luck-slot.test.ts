@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { actingPlayers } from '../src/acting.ts';
 import { attackPower, defensePower } from '../src/combat.ts';
+import { legalActions } from '../src/legal-actions.ts';
 import { luckBonus, quinaValues, settleLuckSlots } from '../src/luck-slot.ts';
+import { resurrectionAceActions } from '../src/mausoleum.ts';
 import { reevaluateQuads } from '../src/quads.ts';
-import type { GameEvent, GameState, NumCard, Rank } from '../src/types.ts';
+import type { Action, GameEvent, GameState, NumCard, Rank } from '../src/types.ts';
 import { viewFor } from '../src/view.ts';
-import { act, allCards, handId, P1, P2, player, setup, type Setup } from './helpers.ts';
+import { act, actErr, allCards, handId, P1, P2, player, setup, steps, type Setup } from './helpers.ts';
 
 /** Cartas soltas só para testar as funções puras (nenhum estado as guarda). */
 const cards = (...values: Rank[]): NumCard[] => values.map((value, i) => ({ id: `solta-${i}`, kind: 'NUM', value, suit: 'copas' }));
@@ -136,7 +139,7 @@ describe('Slot da Sorte: o sorteio', () => {
     player(own, P1).temporaryMausoleumThroughRound = own.round;
     const q = graveOf(own, 'Q');
     const drawn = act(own, P1, { type: 'RESURRECT', cardId: graveOf(own, 'NUM', 7), row: 'ATK' });
-    expect(lastOf(drawn.events)).toMatchObject({ type: 'LuckSlotDrawn', pool: [q] });
+    expect(drawn.events.find((e) => e.type === 'LuckSlotDrawn')).toMatchObject({ pool: [q] });
     expect(allCards(drawn.state)).toHaveLength(allCards(own).length);
 
     const theirs = quinaByResurrection([7, 'Q']);
@@ -240,5 +243,192 @@ describe('Slot da Sorte: a janela da Ressurreição e a ordem ATK/DEF', () => {
     const r = act(first.state, P2, { type: 'EQUIP', destinations: [] });
     const rows = r.events.flatMap((e) => (e.type === 'LuckSlotDrawn' ? [e.row] : []));
     expect(rows).toEqual(['ATK', 'DEF']);
+  });
+});
+
+/** P1 com o Mausoléu forma a quina pela Ressurreição no próprio turno; o cemitério fica só com a especial, que o Slot sorteia. */
+function specialDraw(special: 'J' | 'Q' | 'K' | 'A' | 'W', extra: Setup = {}): { before: GameState; state: GameState; events: GameEvent[] } {
+  const before = quinaByResurrection([7, special], { ...extra, p1: { attack: [7, 7, 7, 7], ...extra.p1 } });
+  before.mausoleum = { permanentOwner: P1 };
+  const r = act(before, P1, { type: 'RESURRECT', cardId: graveOf(before, 'NUM', 7), row: 'ATK' });
+  return { before, ...r };
+}
+
+const usedOf = (events: GameEvent[]): GameEvent | undefined => events.find((e) => e.type === 'LuckSpecialUsed');
+
+describe('Slot da Sorte: a especial sorteada', () => {
+  it('J com Bônus livres vai aos Bônus de Ataque sem gastar o limite da iniciativa', () => {
+    const { before, state, events } = specialDraw('J');
+    const p1 = player(state, P1);
+    expect(p1.attackBuffs.map((c) => c.kind)).toEqual(['J']);
+    expect(usedOf(events)).toEqual({ type: 'LuckSpecialUsed', player: P1, card: p1.attackBuffs[0], role: 'J', outcome: 'EQUIPPED' });
+    expect(state.turnBuffs.J).toBe(false);
+    expect(state.phase).toEqual({ kind: 'ATTACK_MAIN', player: P1 });
+    expect(events.some((e) => e.type === 'SpecialResurrected')).toBe(false);
+    expect(allCards(state)).toHaveLength(allCards(before).length);
+  });
+
+  it('Q com 4 Q nos Bônus volta ao cemitério', () => {
+    const { state, events } = specialDraw('Q', { p1: { defenseBuffs: ['Q', 'Q', 'Q', 'Q'] } });
+    expect(usedOf(events)).toMatchObject({ role: 'Q', outcome: 'RETURNED' });
+    expect(state.graveyard.map((c) => c.kind)).toEqual(['Q']);
+    expect(player(state, P1).defenseBuffs).toHaveLength(4);
+  });
+
+  it('a quarta Q liga a Defesa Absoluta', () => {
+    const { state, events } = specialDraw('Q', { p1: { defenseBuffs: ['Q', 'Q', 'Q'] } });
+    expect(usedOf(events)).toMatchObject({ role: 'Q', outcome: 'EQUIPPED' });
+    expect(player(state, P1).absoluteDefense).toBe(true);
+    expect(events.some((e) => e.type === 'AbsoluteDefenseStarted')).toBe(true);
+  });
+
+  it('K no turno de Ataque vai à Guarda, abre a reação e o passe volta ao turno de P1', () => {
+    const { before, state, events } = specialDraw('K');
+    expect(player(state, P1).guard.map((c) => c.kind)).toEqual(['K']);
+    expect(usedOf(events)).toMatchObject({ role: 'K', outcome: 'EQUIPPED' });
+    expect(state.phase).toEqual({
+      kind: 'REACTION', responder: P2, trigger: 'K_PLAYED', luckResume: { kind: 'ATTACK_MAIN', player: P1 },
+    });
+    expect(allCards(state)).toHaveLength(allCards(before).length);
+    const passed = act(state, P2, { type: 'PASS' });
+    expect(passed.state.phase).toEqual({ kind: 'ATTACK_MAIN', player: P1 });
+  });
+
+  it('K que completa a Exódia termina a partida no passe', () => {
+    const { state } = specialDraw('K', { p1: { guard: 3 } });
+    const passed = act(state, P2, { type: 'PASS' });
+    expect(passed.state.phase).toMatchObject({ kind: 'GAME_OVER', result: { winner: P1, reason: 'EXODIA' } });
+  });
+
+  it('Ás sem alvo volta ao cemitério, sem fase nova', () => {
+    const { state, events } = specialDraw('A');
+    expect(usedOf(events)).toMatchObject({ role: 'A', outcome: 'RETURNED' });
+    expect(state.graveyard.map((c) => c.kind)).toEqual(['A']);
+    expect(state.phase).toEqual({ kind: 'ATTACK_MAIN', player: P1 });
+  });
+
+  describe('Ás com alvo', () => {
+    const drawn = () => specialDraw('A', { p2: { attack: [3], attackBuffs: ['J'] } });
+
+    it('abre a escolha do dono, que guarda a fase a retomar', () => {
+      const { before, state } = drawn();
+      const ace = state.phase.kind === 'LUCK_SLOT' ? state.phase.card : undefined;
+      expect(state.phase).toEqual({ kind: 'LUCK_SLOT', player: P1, card: ace, resume: { kind: 'ATTACK_MAIN', player: P1 } });
+      expect(ace?.kind).toBe('A');
+      expect(actingPlayers(state)).toEqual([P1]);
+      expect(allCards(state)).toHaveLength(allCards(before).length);
+      const choices = resurrectionAceActions(player(state, P2)).map((aceAction) => ({ type: 'USE_LUCK_SPECIAL', special: { cardId: ace!.id, aceAction } }));
+      expect(legalActions(viewFor(state, P1))).toEqual(choices);
+      expect(legalActions(viewFor(state, P2))).toEqual([]);
+    });
+
+    it('a Armadilha restaura a fase e destrói o alvo', () => {
+      const { state } = drawn();
+      const ace = (state.phase as Extract<GameState['phase'], { kind: 'LUCK_SLOT' }>).card;
+      const target = player(state, P2).attackBuffs[0];
+      const r = act(state, P1, { type: 'USE_LUCK_SPECIAL', special: { cardId: ace.id, aceAction: { type: 'TRAP', targetId: target.id } } });
+      expect(r.state.phase).toEqual({ kind: 'ATTACK_MAIN', player: P1 });
+      expect(usedOf(r.events)).toEqual({ type: 'LuckSpecialUsed', player: P1, card: ace, role: 'A', outcome: 'USED' });
+      expect(r.state.graveyard.map((c) => c.id)).toEqual([ace.id, target.id]);
+      expect(player(r.state, P2).attackBuffs).toEqual([]);
+    });
+
+    it('recusa outra carta e o oponente', () => {
+      const { state } = drawn();
+      const ace = (state.phase as Extract<GameState['phase'], { kind: 'LUCK_SLOT' }>).card;
+      const targetId = player(state, P2).attackBuffs[0].id;
+      expect(actErr(state, P1, { type: 'USE_LUCK_SPECIAL', special: { cardId: targetId, aceAction: { type: 'TRAP', targetId } } })).toBe('INVALID_CARD');
+      expect(actErr(state, P2, { type: 'USE_LUCK_SPECIAL', special: { cardId: ace.id, aceAction: { type: 'TRAP', targetId } } })).toBe('NOT_YOUR_TURN');
+      expect(actErr(state, P1, { type: 'END_TURN' })).toBe('WRONG_PHASE');
+    });
+
+    it('no tempo esgotado, a carta volta ao cemitério e a fase volta', () => {
+      const { state } = drawn();
+      const ace = (state.phase as Extract<GameState['phase'], { kind: 'LUCK_SLOT' }>).card;
+      const r = act(state, 'system', { type: 'TIMEOUT' });
+      expect(r.state.phase).toEqual({ kind: 'ATTACK_MAIN', player: P1 });
+      expect(r.state.graveyard.map((c) => c.id)).toEqual([ace.id]);
+      expect(r.events).toEqual([{ type: 'LuckSpecialUsed', player: P1, card: ace, role: 'A', outcome: 'RETURNED' }]);
+    });
+  });
+
+  it('Selvagem abre a escolha entre J, Q e A, e não vale como K', () => {
+    const { state } = specialDraw('W', { p2: { attack: [3] } });
+    expect(state.phase.kind).toBe('LUCK_SLOT');
+    const wild = (state.phase as Extract<GameState['phase'], { kind: 'LUCK_SLOT' }>).card;
+    expect(wild.kind).toBe('WILD');
+    const roles = legalActions(viewFor(state, P1)).map((a) => (a.type === 'USE_LUCK_SPECIAL' ? a.special.wildAs : undefined));
+    expect(new Set(roles)).toEqual(new Set(['J', 'Q', 'A']));
+    const asK = { type: 'USE_LUCK_SPECIAL', special: { cardId: wild.id, wildAs: 'K' } } as unknown as Action;
+    expect(actErr(state, P1, asK)).toBe('INVALID_CARD');
+    const asQ = act(state, P1, { type: 'USE_LUCK_SPECIAL', special: { cardId: wild.id, wildAs: 'Q' } });
+    expect(player(asQ.state, P1).defenseBuffs.map((c) => c.id)).toEqual([wild.id]);
+    expect(usedOf(asQ.events)).toMatchObject({ role: 'Q', outcome: 'EQUIPPED' });
+  });
+
+  it('a janela da Ressurreição retomada sem jogada fecha sozinha', () => {
+    const s = on({ round: 2, roundKind: 'EQUIP', p2: { guard: 1 }, config: { resurrectSameTurn: true } });
+    s.phase = {
+      kind: 'REACTION', responder: P1, trigger: 'K_PLAYED', luckResume: { kind: 'RESURRECTION', player: P1, next: null },
+    };
+    const r = act(s, P1, { type: 'PASS' });
+    expect(r.state.phase.kind).not.toBe('RESURRECTION');
+    expect(r.state.round).toBe(3);
+  });
+});
+
+describe('Slot da Sorte: a especial na revelação do Equipar', () => {
+  /** P1 forma a quina de 7 na revelação; com o Mausoléu dele, o cemitério só tem a especial. */
+  const revealWith = (special: 'K' | 'A', extra: Setup = {}): GameState => {
+    const s = on({
+      round: 2, roundKind: 'EQUIP', phase: { kind: 'EQUIP' }, graveyard: [special],
+      ...extra, p1: { attack: [7, 7, 7, 7], pending: [7], ...extra.p1 }, p2: { pending: [], ...extra.p2 },
+    });
+    s.mausoleum = { permanentOwner: P1 };
+    return steps(s, [[P1, { type: 'EQUIP', destinations: ['ATK'] }], [P2, { type: 'EQUIP', destinations: [] }]]).state;
+  };
+
+  it('K: a reação volta à revelação, que termina em ORDER_CHOICE', () => {
+    const paused = revealWith('K');
+    expect(paused.phase).toEqual({ kind: 'REACTION', responder: P2, trigger: 'K_PLAYED', luckResume: { kind: 'EQUIP' } });
+    expect(paused.pendingReveal).toEqual([]);
+    const r = act(paused, P2, { type: 'PASS' });
+    expect(r.state.phase).toEqual({ kind: 'ORDER_CHOICE', player: P1 });
+    expect(r.state.round).toBe(3);
+    expect(r.state.pendingReveal).toBeUndefined();
+  });
+
+  it('K da Exódia na revelação termina a partida e limpa a revelação suspensa', () => {
+    const r = act(revealWith('K', { p1: { guard: 3 } }), P2, { type: 'PASS' });
+    expect(r.state.phase).toMatchObject({ kind: 'GAME_OVER', result: { reason: 'EXODIA' } });
+    expect(r.state.pendingReveal).toBeUndefined();
+  });
+
+  it('Ás com alvo: a escolha retoma a revelação, que termina depois', () => {
+    const paused = revealWith('A', { p2: { attack: [3] } });
+    expect(paused.phase).toMatchObject({ kind: 'LUCK_SLOT', player: P1, resume: { kind: 'EQUIP' } });
+    const ace = (paused.phase as Extract<GameState['phase'], { kind: 'LUCK_SLOT' }>).card;
+    const targetId = player(paused, P2).attackRow[0].id;
+    const r = act(paused, P1, { type: 'USE_LUCK_SPECIAL', special: { cardId: ace.id, aceAction: { type: 'STEAL', targetId, row: 'DEF' } } });
+    expect(r.state.phase).toEqual({ kind: 'ORDER_CHOICE', player: P1 });
+    expect(r.state.pendingReveal).toBeUndefined();
+    expect(player(r.state, P1).defenseRow.map((c) => c.id)).toEqual([targetId]);
+  });
+
+  it('o segundo Slot sorteia no mesmo passo da escolha', () => {
+    const s = on({
+      round: 2, roundKind: 'EQUIP', phase: { kind: 'EQUIP' }, graveyard: ['A'],
+      p1: { attack: [7, 7, 7, 7], defense: [5, 5, 5, 5], pending: [5, 7] }, p2: { pending: [], attackBuffs: ['J'] },
+    });
+    s.mausoleum = { permanentOwner: P1 };
+    const paused = steps(s, [[P1, { type: 'EQUIP', destinations: ['DEF', 'ATK'] }], [P2, { type: 'EQUIP', destinations: [] }]]);
+    expect(paused.events.filter((e) => e.type === 'LuckSlotDrawn')).toHaveLength(1);
+    expect(paused.state.phase.kind).toBe('LUCK_SLOT');
+    expect(paused.state.luckQueue).toEqual([{ player: P1, row: 'DEF', value: 5 }]);
+    const ace = (paused.state.phase as Extract<GameState['phase'], { kind: 'LUCK_SLOT' }>).card;
+    const targetId = player(paused.state, P2).attackBuffs[0].id;
+    const r = act(paused.state, P1, { type: 'USE_LUCK_SPECIAL', special: { cardId: ace.id, aceAction: { type: 'TRAP', targetId } } });
+    expect(r.events.filter((e) => e.type === 'LuckSlotDrawn')).toMatchObject([{ row: 'DEF', value: 5 }]);
+    expect(allCards(r.state)).toHaveLength(allCards(s).length);
   });
 });

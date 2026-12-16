@@ -22,6 +22,8 @@ export function phaseText(view: PlayerView): string {
       return 'Sua vez: Escolha da iniciativa';
     case 'ATTACK_MAIN':
       return 'Sua vez: fase principal do turno de ataque';
+    case 'LUCK_SLOT':
+      return 'Sua vez: usar a especial sorteada pelo Slot da Sorte';
     case 'REACTION':
       return `Janela de reação: ${TRIGGER_TEXT[phase.trigger]}`;
     case 'GAME_OVER':

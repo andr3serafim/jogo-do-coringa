@@ -1,9 +1,26 @@
-import { advanceResurrection } from './actions/resurrection.ts';
-import { ownsMausoleum } from './mausoleum.ts';
+import { equipGuard } from './actions/main.ts';
+import { advanceResurrection, applyCollectedSpecial } from './actions/resurrection.ts';
+import { fail } from './errors.ts';
+import { ownsMausoleum, resurrectionAceActions } from './mausoleum.ts';
 import { hasResurrectPlay } from './quads.ts';
 import { nextInt } from './rng.ts';
-import { getPlayer, removeById, toGraveyard } from './state.ts';
-import type { Card, GameEvent, GameState, LuckPrize, NumCard, PlayerState, Quad, Rank, RowName } from './types.ts';
+import { getPlayer, opponentOf, removeById, toGraveyard } from './state.ts';
+import type {
+  Card,
+  GameEvent,
+  GameState,
+  LuckPrize,
+  NumCard,
+  Phase,
+  PlayerId,
+  PlayerState,
+  Quad,
+  Rank,
+  ResurrectionRole,
+  RowName,
+  SpecialCard,
+  SpecialResurrectionChoice,
+} from './types.ts';
 
 const rowOf = (p: Pick<PlayerState, 'attackRow' | 'defenseRow'>, row: RowName): NumCard[] => (row === 'ATK' ? p.attackRow : p.defenseRow);
 
@@ -73,10 +90,10 @@ const SETTLE_PHASES: ReadonlySet<string> = new Set(['ATTACK_MAIN', 'RESURRECTION
 
 /**
  * Sorteia os Slots da fila ao fim da jogada, um a um. O Slot de uma quina que já se desfez é cancelado. A carta sorteada sai do
- * cemitério: a numérica fica presa à quina; a especial é usada na hora (Task 3; por ora volta ao cemitério).
+ * cemitério: a numérica fica presa à quina; a especial é usada na hora (`resolveLuckSpecial`). A especial que pede escolha ou abre a
+ * reação suspende a fila, que segue no gancho da jogada que a resolver.
  */
 export function settleLuckSlots(s: GameState, ev: GameEvent[]): void {
-  let drew = false;
   while (s.luckQueue && s.luckQueue.length > 0 && SETTLE_PHASES.has(s.phase.kind)) {
     const ticket = s.luckQueue.shift()!;
     const p = getPlayer(s, ticket.player);
@@ -89,16 +106,60 @@ export function settleLuckSlots(s: GameState, ev: GameEvent[]): void {
     const card = removeById(s.graveyard, pool[nextInt(s.rng, pool.length)].id);
     if (!card) throw new Error('invariante violada: a carta da pool não está no cemitério');
     ev.push({ type: 'LuckSlotDrawn', player: p.id, row: ticket.row, value: ticket.value, card, pool: pool.map((c) => c.id) });
-    drew = true;
-    if (card.kind === 'NUM') {
-      (p.luckPrizes ??= []).push({ row: ticket.row, value: ticket.value, card });
-    } else {
-      // Provisório (a Task 3 troca por resolveLuckSpecial): a especial volta ao cemitério.
-      toGraveyard(s, [card]);
-    }
+    if (card.kind === 'NUM') (p.luckPrizes ??= []).push({ row: ticket.row, value: ticket.value, card });
+    else resolveLuckSpecial(s, p, card, ev);
   }
-  // O Slot pode ter levado a última numérica elegível: a janela sem jogada fecha sozinha.
-  if (drew && s.phase.kind === 'RESURRECTION' && s.phase.source === undefined && !hasResurrectPlay(s, getPlayer(s, s.phase.player))) {
+  // O Slot pode ter levado a última numérica elegível, agora ou antes de uma escolha ou reação que suspendeu a janela: a janela sem
+  // jogada fecha sozinha. Fora do Slot, a janela nunca fica aberta sem jogada (`openResurrectionWindow` e `finishCollection`).
+  if (s.phase.kind === 'RESURRECTION' && s.phase.source === undefined && !hasResurrectPlay(s, getPlayer(s, s.phase.player))) {
     advanceResurrection(s, ev);
   }
+}
+
+/**
+ * A especial sorteada, usada na hora (spec do Slot, item 4): J, Q e o Ás sem alvo resolvem direto; o K vai à Guarda e abre a reação,
+ * que volta a esta fase; o Ás com alvo e o Selvagem abrem a escolha do dono (`LUCK_SLOT`).
+ */
+export function resolveLuckSpecial(s: GameState, p: PlayerState, card: SpecialCard, ev: GameEvent[]): void {
+  const report = (role: ResurrectionRole, outcome: 'EQUIPPED' | 'USED' | 'RETURNED'): void => {
+    ev.push({ type: 'LuckSpecialUsed', player: p.id, card, role, outcome });
+  };
+  if (card.kind === 'K') {
+    report('K', 'EQUIPPED');
+    equipGuard(s, p, [card], ev, s.phase);
+    return;
+  }
+  if (card.kind === 'WILD' || (card.kind === 'A' && resurrectionAceActions(opponentOf(s, p.id)).length > 0)) {
+    s.phase = { kind: 'LUCK_SLOT', player: p.id, card, resume: s.phase };
+    return;
+  }
+  applyCollectedSpecial(s, p, card, { cardId: card.id }, ev, report);
+}
+
+function requireLuckSlot(s: GameState): Extract<Phase, { kind: 'LUCK_SLOT' }> {
+  const phase = s.phase;
+  if (phase.kind !== 'LUCK_SLOT') fail('WRONG_PHASE', 'não há especial do Slot da Sorte a usar');
+  return phase;
+}
+
+/** A escolha do dono para o Ás ou o Selvagem sorteado. Retoma a fase antes do efeito: um Roubo que forma quina entra na fila. */
+export function useLuckSpecial(s: GameState, playerId: PlayerId, special: SpecialResurrectionChoice, ev: GameEvent[]): void {
+  const phase = requireLuckSlot(s);
+  if (phase.player !== playerId) fail('NOT_YOUR_TURN', 'a especial do Slot é do oponente');
+  if (!special || special.cardId !== phase.card.id) fail('INVALID_CARD', 'use a carta sorteada pelo Slot');
+  const p = getPlayer(s, playerId);
+  const { card } = phase;
+  s.phase = phase.resume;
+  applyCollectedSpecial(s, p, card, special, ev, (role, outcome) => {
+    ev.push({ type: 'LuckSpecialUsed', player: p.id, card, role, outcome });
+  });
+}
+
+/** No tempo esgotado, a especial volta ao cemitério e a fase retoma. O Selvagem, sem papel escolhido, sai como A. */
+export function timeoutLuckSlot(s: GameState, ev: GameEvent[]): void {
+  const phase = requireLuckSlot(s);
+  const { card } = phase;
+  s.phase = phase.resume;
+  ev.push({ type: 'LuckSpecialUsed', player: phase.player, card, role: card.kind === 'WILD' ? 'A' : card.kind, outcome: 'RETURNED' });
+  toGraveyard(s, [card]);
 }

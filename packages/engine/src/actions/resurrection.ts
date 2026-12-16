@@ -11,7 +11,9 @@ import type {
   GameState,
   PlayerId,
   PlayerState,
+  ResurrectionRole,
   RowName,
+  SpecialCard,
   SpecialResurrectionChoice,
 } from '../types.ts';
 import { equipBuff, equipGuard, requireMain, stealWithAce, trapWithAce } from './main.ts';
@@ -124,6 +126,24 @@ function collectSpecial(s: GameState, p: PlayerState, choice: SpecialResurrectio
   if (!choice || typeof choice.cardId !== 'string') fail('INVALID_CARD', 'escolha a especial a recolher');
   const card = takeFromGraveyard(s, choice.cardId);
   if (card.kind === 'NUM') fail('INVALID_CARD', 'a coleta especial não aceita numéricas');
+  applyCollectedSpecial(s, p, card, choice, ev, (role, outcome) => {
+    ev.push({ type: 'SpecialResurrected', player: p.id, card, role, outcome });
+  });
+}
+
+/**
+ * Usa na hora uma especial que já saiu do cemitério (a coleta especial da S+ e a especial do Slot da Sorte): J e Q nos Bônus, sem
+ * gastar o limite da iniciativa; K na Guarda, abrindo a reação; Ás com a Armadilha ou o Roubo; sem vaga ou sem alvo, volta ao
+ * cemitério. `report` emite o evento de quem chamou, antes do efeito.
+ */
+export function applyCollectedSpecial(
+  s: GameState,
+  p: PlayerState,
+  card: SpecialCard,
+  choice: SpecialResurrectionChoice,
+  ev: GameEvent[],
+  report: (role: ResurrectionRole, outcome: 'EQUIPPED' | 'USED' | 'RETURNED') => void,
+): void {
   const role = card.kind === 'WILD' ? choice.wildAs : card.kind;
   if (card.kind === 'WILD' ? (role !== 'J' && role !== 'Q' && role !== 'A') : choice.wildAs !== undefined) {
     fail('INVALID_CARD', 'só o Selvagem recebe um papel escolhido entre J, Q e A');
@@ -131,7 +151,7 @@ function collectSpecial(s: GameState, p: PlayerState, choice: SpecialResurrectio
   if (role === undefined) fail('INVALID_CARD', 'falta o papel do Selvagem');
   if (role !== 'A' && choice.aceAction !== undefined) fail('INVALID_ACTION', 'só o Ás usa a jogada imediata');
   const returned = (): void => {
-    ev.push({ type: 'SpecialResurrected', player: p.id, card, role, outcome: 'RETURNED' });
+    report(role, 'RETURNED');
     toGraveyard(s, [card]);
   };
   if (role === 'A') {
@@ -140,7 +160,7 @@ function collectSpecial(s: GameState, p: PlayerState, choice: SpecialResurrectio
       if (resurrectionAceActions(opponentOf(s, p.id)).length > 0) fail('INVALID_TARGET', 'escolha a jogada imediata do Ás');
       return returned();
     }
-    ev.push({ type: 'SpecialResurrected', player: p.id, card, role, outcome: 'USED' });
+    report(role, 'USED');
     if (action?.type === 'TRAP') return trapWithAce(s, p, () => card, action.targetId, ['attackBuffs', 'defenseBuffs', 'guard'], ev);
     if (action?.type === 'STEAL') return stealWithAce(s, p, () => card, action.targetId, action.row, ev);
     fail('INVALID_ACTION', 'a jogada imediata do Ás deve ser Armadilha ou Roubo');
@@ -149,7 +169,7 @@ function collectSpecial(s: GameState, p: PlayerState, choice: SpecialResurrectio
     const buffs = role === 'J' ? p.attackBuffs : p.defenseBuffs;
     if (buffs.length >= s.config.buffLimit) return returned();
   }
-  ev.push({ type: 'SpecialResurrected', player: p.id, card, role, outcome: 'EQUIPPED' });
+  report(role, 'EQUIPPED');
   if (role === 'K') equipGuard(s, p, [card], ev);
   else equipBuff(s, p, card, role, ev);
 }

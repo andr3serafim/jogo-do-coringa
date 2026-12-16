@@ -257,8 +257,20 @@ export type Phase =
   | ({ kind: 'RESURRECTION' } & ResurrectionWindow)
   | { kind: 'ORDER_CHOICE'; player: PlayerId }
   | { kind: 'ATTACK_MAIN'; player: PlayerId }
-  /** `resurrection` conserva a janela de coleta suspensa enquanto se reage ao K coletado. */
-  | { kind: 'REACTION'; responder: PlayerId; trigger: ReactionTrigger; devastation?: DevastationState; resurrection?: ResurrectionWindow }
+  /**
+   * `resurrection` conserva a janela de coleta suspensa enquanto se reage ao K coletado. `luckResume` é a fase em que o Slot da Sorte
+   * sorteou o K: o passe volta a ela, sem avançar a janela.
+   */
+  | {
+    kind: 'REACTION';
+    responder: PlayerId;
+    trigger: ReactionTrigger;
+    devastation?: DevastationState;
+    resurrection?: ResurrectionWindow;
+    luckResume?: Phase;
+  }
+  /** O dono escolhe como usar o Ás ou o Selvagem sorteado pelo Slot da Sorte; `card` fica na fase e `resume` é a fase a retomar. */
+  | { kind: 'LUCK_SLOT'; player: PlayerId; card: SpecialCard; resume: Phase }
   | { kind: 'GAME_OVER'; result: GameResult };
 
 export type RngState = [number, number, number, number];
@@ -282,6 +294,11 @@ export interface GameState {
   turnBuffs: TurnBuffs;
   /** Os Slots esperando o sorteio, na ordem em que as quinas se formaram. */
   luckQueue?: LuckTicket[];
+  /**
+   * A revelação do Equipar suspensa por um Slot (a escolha do Ás ou do Selvagem, ou a reação ao K): quem formou quadra nela, quem tem
+   * a iniciativa primeiro. Resolvidos os Slots, a revelação termina (`finishReveal`).
+   */
+  pendingReveal?: PlayerId[];
   phase: Phase;
 }
 
@@ -339,6 +356,8 @@ export type Action =
   | { type: 'SUPER_STEAL'; aceIds: [string, string]; targetId: string }
   | { type: 'DECLARE_ATTACK' }
   | { type: 'END_TURN' }
+  /** Na fase `LUCK_SLOT`: como usar a especial sorteada pelo Slot da Sorte. `special.cardId` é o da carta sorteada. */
+  | { type: 'USE_LUCK_SPECIAL'; special: SpecialResurrectionChoice }
   | { type: 'PASS' }
   | { type: 'TIMEOUT' }
   | { type: 'FORFEIT'; loser: PlayerId };
@@ -428,6 +447,8 @@ export type GameEvent =
   | { type: 'LuckSlotDrawn'; player: PlayerId; row: RowName; value: Rank; card: Card; pool: string[] }
   /** O Slot da Sorte não tinha carta para sortear: a quina gastou o seu Slot sem prêmio. */
   | { type: 'LuckSlotEmpty'; player: PlayerId; row: RowName; value: Rank }
+  /** A especial sorteada pelo Slot da Sorte, usada na hora: equipada, usada pelo Ás ou devolvida ao cemitério (sem vaga, sem alvo, tempo). */
+  | { type: 'LuckSpecialUsed'; player: PlayerId; card: SpecialCard; role: ResurrectionRole; outcome: 'EQUIPPED' | 'USED' | 'RETURNED' }
   | { type: 'Resurrected'; player: PlayerId; card: NumCard; row: RowName }
   | { type: 'SpecialResurrected'; player: PlayerId; card: SpecialCard; role: ResurrectionRole; outcome: 'EQUIPPED' | 'USED' | 'RETURNED' }
   | ({ type: 'MausoleumActivated' } & MausoleumActivation)

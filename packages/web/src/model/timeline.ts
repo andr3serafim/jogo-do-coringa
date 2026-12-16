@@ -280,6 +280,7 @@ function classify(event: GameEvent): Classified {
       return plain('quiet');
     case 'LuckSlotDrawn':
     case 'LuckSlotEmpty':
+    case 'LuckSpecialUsed':
       // O PR de interface dá a roleta ao Slot; até lá o sorteio passa em silêncio.
       return plain('quiet');
     case 'StealDamage':
