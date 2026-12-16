@@ -25,6 +25,11 @@
 - Nunca `--no-verify` nem `SKIP_SIMPLE_GIT_HOOKS=1`. Regra, lógica e servidor pedem `pnpm check`.
 - Branch `feat/slot-da-sorte`, já criada no worktree `.claude/worktrees/slot-da-sorte`. Os comandos rodam a partir dele.
 - O PR 1 não tem roleta nem `spin`: a cena do Slot dura `SLOT_MOMENT_MS = 1_600`.
+- **Cada commit fica verde.** O hook de commit roda o check completo para a engine. Por isso `luckSlot: true` só entra no
+  `DEFAULT_CONFIG` na Task 4, junto com a regravação das partidas de referência. Até lá, os testes novos ligam a chave pela config do
+  cenário, e a visão só expõe `luckPrizes` com a chave ligada, sem mudar os snapshots.
+- Todo evento novo entra também na §2.5 de `docs/superpowers/specs/2026-10-15-jogo-coringa-regras-motor-design.md`. O
+  `spec-events.test.ts` exige a mesma lista.
 
 ## Review Focus
 
@@ -47,7 +52,7 @@
 - Create: `packages/engine/src/luck-slot.ts`
 - Modify: `packages/engine/src/types.ts`, `packages/engine/src/config.ts`, `packages/engine/src/quads.ts`,
   `packages/engine/src/combat.ts`, `packages/engine/src/create-game.ts`, `packages/engine/src/view.ts`,
-  `packages/engine/src/index.ts`, `packages/engine/test/helpers.ts`
+  `packages/engine/src/index.ts`, `packages/engine/test/helpers.ts`, §2.5 da spec do motor
 - Test: `packages/engine/test/luck-slot.test.ts`
 
 **Interfaces:**
@@ -57,13 +62,15 @@
   - `interface LuckTicket { player: PlayerId; row: RowName; value: Rank }`;
   - `PlayerState.quinas?: Quad[]` e `PlayerState.luckPrizes?: LuckPrize[]`;
   - `GameState.luckQueue?: LuckTicket[]`;
-  - `PublicPlayer.luckPrizes: LuckPrize[]`, obrigatório na visão (o `viewFor` preenche com `?? []`);
+  - `PublicPlayer.luckPrizes?: LuckPrize[]`, que o `viewFor` só preenche com `s.config.luckSlot === true` (com `?? []`);
   - `AttackSide.luckPrizes?` e `DefenseSide.luckPrizes?`, ambos `readonly LuckPrize[]`;
   - eventos `LuckPrizeLost { player: PlayerId; row: RowName; value: Rank; card: NumCard }`.
 - Produces, em `luck-slot.ts`:
   - `quinaValues(cards: readonly NumCard[]): Rank[]`;
   - `currentQuinas(p: Pick<PlayerState, 'attackRow' | 'defenseRow'>): Quad[]`;
-  - `luckBonus(side: { luckPrizes?: readonly LuckPrize[] }, row: RowName): number`;
+  - `luckBonus(prizes: readonly LuckPrize[] | undefined, row: RowName, cards: readonly NumCard[]): number`. Soma só o prêmio da
+    fileira `row` cujo `value` está em `quinaValues(cards)`. Assim a conta fica certa mesmo num estado ainda não reavaliado: a prévia do
+    Equipar que desmonta a quina e as vistas;
   - `reevaluateQuinas(s: GameState, p: PlayerState, ev: GameEvent[]): void`.
 
 - [ ] **Step 1: Escrever os testes que falham** em `luck-slot.test.ts`, com `setup` e `config: { luckSlot: true }`:
@@ -82,28 +89,34 @@
     - P1 com Defesa `[5,5,5,5,5]`, 2 K na Guarda, prêmio 6 e `quinas` em dia;
     - tira um 5 da fileira e chama `reevaluateQuinas`;
     - o 6 está em `s.graveyard`, `luckPrizes` vazio, evento `LuckPrizeLost` e nenhum `Healed`.
-  - **'sem a chave, nada muda'**: o mesmo cenário de formação com `luckSlot: false` não cria `luckQueue` nem `quinas`.
+  - **'sem a chave, nada muda'**: o mesmo cenário de formação com `luckSlot: false` não cria `luckQueue` nem `quinas`, e `viewFor` não
+    tem `luckPrizes`.
+  - **'o prêmio de uma quina que já não existe não soma'**: `luckBonus` com prêmio 9 em `ATK:7` e a fileira `[7,7,7,7]` → `0`.
+  - **'a Devastação desfaz a quina e devolve o prêmio'**: P2 com Ataque `[7,7,7,7,7]`, prêmio 9 e `quinas` em dia. P1 lança a
+    Devastação no Ataque de P2 e P2 passa → o 9 está no cemitério e há `LuckPrizeLost`.
 - [ ] **Step 2:** `pnpm --filter @coringa/engine exec vitest run test/luck-slot.test.ts`. Esperado: FAIL (módulo inexistente).
 - [ ] **Step 3: Implementar.**
-  - `luckSlot: true` no `DEFAULT_CONFIG`, com comentário de uma linha (spec 2026-12-16-slot-da-sorte-design.md).
   - `reevaluateQuinas` compara `p.quinas ?? []` com `currentQuinas(p)`, com a mesma chave `row:value` das quadras:
     - quina nova: `luckQueue` recebe o ticket. A ordem é ATK antes de DEF, porque `currentQuinas` percorre `['ATK','DEF']`;
     - quina desfeita: o prêmio dela vai para `toGraveyard`, com o evento `LuckPrizeLost`.
   - `reevaluateQuads` chama `reevaluateQuinas` no fim, só com `s.config.luckSlot === true`.
-  - `attackBase` e `defenseBase` somam `luckBonus(p, 'ATK' | 'DEF')`.
+  - `attackBase` e `defenseBase` somam `luckBonus(p.luckPrizes, 'ATK', p.attackRow)` e o equivalente da Defesa.
+  - Confira que todo lugar que muda uma fileira chama `reevaluateQuads` depois: os `pop` do Equipar (`equip.ts:134` e `:138`, reavaliados
+    na revelação), os `splice` do ataque (`combat.ts:165` e `:172`, reavaliados em `:182`), a Devastação (`devastateRow`, `main.ts:199`),
+    o Roubo (`main.ts:250`) e a troca da Ressurreição. Se achar um caminho sem a chamada, acrescente-a.
   - `createGame` não precisa iniciar os campos; tudo lê com `?? []`.
   - `viewFor` expõe `luckPrizes` dos dois jogadores.
   - `helpers.setup` zera `luckPrizes` e calcula `quinas` como faz com `quads`.
   - `allCards` passa a incluir `...(p.luckPrizes ?? []).map((x) => x.card)`.
-- [ ] **Step 4:** o mesmo comando. Esperado: PASS. Depois `pnpm --filter @coringa/engine exec vitest run`: as partidas de
-  referência já mudam aqui (a chave está ligada). **Não aceite os snapshots ainda**: isso é da Task 4.
+- [ ] **Step 4:** o mesmo comando. Esperado: PASS. Depois `pnpm --filter @coringa/engine exec vitest run`. Esperado: PASS, com as
+  partidas de referência intactas, porque a chave ainda está desligada no padrão.
 - [ ] **Step 5: Commit** `feat(engine): quina numérica e o prêmio do Slot na conta`.
 
 ### Task 2: O sorteio
 
 **Files:**
 - Modify: `packages/engine/src/luck-slot.ts`, `packages/engine/src/apply-action.ts`, `packages/engine/src/actions/equip.ts`,
-  `packages/engine/src/types.ts`
+  `packages/engine/src/types.ts`, §2.5 da spec do motor
 - Test: `packages/engine/test/luck-slot.test.ts`
 
 **Interfaces:**
@@ -160,7 +173,7 @@
 **Files:**
 - Modify: `packages/engine/src/luck-slot.ts`, `packages/engine/src/actions/resurrection.ts`, `packages/engine/src/actions/main.ts`,
   `packages/engine/src/flow.ts`, `packages/engine/src/actions/reaction.ts`, `packages/engine/src/apply-action.ts`,
-  `packages/engine/src/legal-actions.ts`, `packages/engine/src/types.ts`
+  `packages/engine/src/legal-actions.ts`, `packages/engine/src/types.ts`, `packages/engine/src/acting.ts`, §2.5 da spec do motor
 - Test: `packages/engine/test/luck-slot.test.ts`
 
 **Interfaces:**
@@ -207,6 +220,8 @@
   - **`applyPlayer`:** `USE_LUCK_SPECIAL` chama `useLuckSpecial`.
   - **`legalActions`, em `LUCK_SLOT`:** só para o dono, as escolhas de `specialResurrectionChoices([card], opponent)`, cada uma
     embrulhada em `USE_LUCK_SPECIAL`.
+  - **`acting.ts`:** em `LUCK_SLOT`, quem age é `phase.player`. Sem isso, o servidor, a sala local e o bot não sabem de quem é a vez,
+    e a partida espera até o TIMEOUT. Teste: o ator de uma fase `LUCK_SLOT` é o dono.
   - **`settleLuckSlots`** já para quando a fase é `LUCK_SLOT` ou `REACTION`, porque elas não estão na lista da Task 2.
   - **`allCards`** (helpers) inclui `s.phase.card` quando a fase é `LUCK_SLOT`.
 - [ ] **Step 4:** rodar. Esperado: PASS.
@@ -215,9 +230,12 @@
 ### Task 4: Invariantes, partidas de referência e `RULES_VERSION` 18
 
 **Files:**
-- Modify: `packages/engine/test/invariants.ts`, `packages/engine/src/version.ts`, `packages/engine/test/rules-version.test.ts`,
-  `packages/engine/test/fixtures/golden-replays.json`, `packages/engine/test/__snapshots__/golden/*`
+- Modify: `packages/engine/src/config.ts`, `packages/engine/test/invariants.ts`, `packages/engine/src/version.ts`,
+  `packages/engine/test/rules-version.test.ts`, `packages/engine/test/fixtures/golden-replays.json`,
+  `packages/engine/test/__snapshots__/golden/*`
 
+- [ ] **Step 0:** `luckSlot: true` no `DEFAULT_CONFIG`, com um comentário de uma linha (regras 18, spec
+  2026-12-16-slot-da-sorte-design.md). A partir daqui, os testes de propriedade passam a exercitar o Slot.
 - [ ] **Step 1:** em `checkInvariants`, acrescentar: a fase `LUCK_SLOT` só existe com ao menos um `USE_LUCK_SPECIAL` legal; e todo
   `luckPrizes` aponta para uma quina presente em `currentQuinas`.
 - [ ] **Step 2:** `pnpm --filter @coringa/engine exec vitest run test/properties.test.ts test/biased.test.ts`. Esperado: PASS. Se falhar,
@@ -230,7 +248,8 @@
 ### Task 5: Protocolo e servidor
 
 **Files:**
-- Modify: `packages/protocol/src/scenes.ts`, `packages/server/src/core/timers.ts`, `packages/server/src/core/timing.ts`,
+- Modify: `packages/protocol/src/scenes.ts`, `packages/protocol/src/schemas.ts`, `packages/protocol/src/messages.ts`,
+  `packages/server/src/core/timers.ts`, `packages/server/src/core/timing.ts`, `packages/server/src/core/epoch.ts`,
   `packages/server/test/core/harness.ts` (se ele conta cartas)
 - Test: `packages/protocol/test/scenes.test.ts`, `packages/server/test/core/timers.test.ts`
 
@@ -244,6 +263,9 @@
   Esperado: FAIL.
 - [ ] **Step 3: Implementar.**
   - `SCENE_MS.LuckSlotDrawn = SLOT_MOMENT_MS`.
+  - `schemas.ts`: o esquema `zod` aceita `USE_LUCK_SPECIAL` com o mesmo `resurrectSpecial` do `RESURRECT_PLUS`. Sem isso, o servidor
+    recusa a ação. Teste no `protocol`: a ação válida passa e uma com campo a mais é recusada.
+  - `messages.ts`: `DeadlineKind` ganha `'LUCK_SLOT'`. `epoch.ts` e o mapeamento da fase para o prazo tratam a fase nova.
   - `TIMERS.luckSlotMs = 15_000`.
   - Em `schedulePhase`, o caso `LUCK_SLOT`: guarda `pausedTurnMs` quando `prev.phase.kind === 'ATTACK_MAIN'`, como a coleta da fusão.
   - Os `switch` exaustivos que o `tsc` apontar recebem o caso.
@@ -298,6 +320,9 @@
     - prêmio: "+{valor} no Ataque" ou "+{valor} na Defesa";
     - cemitério vazio: "Slot da Sorte: o cemitério não tem carta para sortear".
   - `PlayTable`, na fase `LUCK_SLOT` do jogador, abre o `SpecialPicker` com as escolhas de `legalActions`.
+  - **A pilha da mesa e a linha do tempo:** `LuckSlotDrawn` é uma saída do cemitério e `LuckPrizeLost` é uma entrada. Confira em
+    `timeline.ts`, `pile.ts` e `Leaving.tsx` se a contagem ou o voo das cartas é montado a partir dos eventos. Se for, trate os dois.
+    Teste: depois de um `LuckSlotDrawn`, o número da pilha mostrado é o do `view.graveyard`.
   - A sala local trata a fase nova como as outras: TIMEOUT e o bot decidindo.
   - As cópias de regra e guia ganham a seção do Slot.
 - [ ] **Step 4:** `pnpm --filter @coringa/web exec vitest run`. Esperado: PASS.
@@ -312,4 +337,5 @@
 - [ ] **Step 2:** `pnpm check`. Esperado: verde.
 - [ ] **Step 3:** `pnpm e2e`. Esperado: verde.
 - [ ] **Step 4:** revisar a mudança com o advisor antes do push. Corrigir o que ele apontar.
-- [ ] **Step 5: Commit** `docs: regra 11.8, o Slot da Sorte`. Push e PR para a `main`, com o corpo dizendo que a roleta vem no PR 2.
+- [ ] **Step 5: Commit** `docs: regra 11.8, o Slot da Sorte`.
+- [ ] **Step 6:** pedir ao autor a autorização para o push e o PR para a `main`. O corpo do PR diz que a roleta vem no PR 2.
