@@ -155,11 +155,11 @@ export function useLuckSpecial(s: GameState, playerId: PlayerId, special: Specia
   });
 }
 
-/** No tempo esgotado, a especial volta ao cemitério e a fase retoma. O Selvagem, sem papel escolhido, sai como A. */
+/** No tempo esgotado, a especial volta ao cemitério e a fase retoma. O Selvagem sai sem papel: ninguém o escolheu. */
 export function timeoutLuckSlot(s: GameState, ev: GameEvent[]): void {
   const phase = requireLuckSlot(s);
   const { card } = phase;
   s.phase = phase.resume;
-  ev.push({ type: 'LuckSpecialUsed', player: phase.player, card, role: card.kind === 'WILD' ? 'A' : card.kind, outcome: 'RETURNED' });
+  ev.push({ type: 'LuckSpecialUsed', player: phase.player, card, ...(card.kind === 'WILD' ? {} : { role: card.kind }), outcome: 'RETURNED' });
   toGraveyard(s, [card]);
 }

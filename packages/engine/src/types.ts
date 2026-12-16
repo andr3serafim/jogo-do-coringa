@@ -447,8 +447,11 @@ export type GameEvent =
   | { type: 'LuckSlotDrawn'; player: PlayerId; row: RowName; value: Rank; card: Card; pool: string[] }
   /** O Slot da Sorte não tinha carta para sortear: a quina gastou o seu Slot sem prêmio. */
   | { type: 'LuckSlotEmpty'; player: PlayerId; row: RowName; value: Rank }
-  /** A especial sorteada pelo Slot da Sorte, usada na hora: equipada, usada pelo Ás ou devolvida ao cemitério (sem vaga, sem alvo, tempo). */
-  | { type: 'LuckSpecialUsed'; player: PlayerId; card: SpecialCard; role: ResurrectionRole; outcome: 'EQUIPPED' | 'USED' | 'RETURNED' }
+  /**
+   * A especial sorteada pelo Slot da Sorte, usada na hora: equipada, usada pelo Ás ou devolvida ao cemitério (sem vaga, sem alvo, tempo).
+   * Sem `role` só quando ninguém escolheu o papel: o Selvagem no tempo esgotado.
+   */
+  | { type: 'LuckSpecialUsed'; player: PlayerId; card: SpecialCard; role?: ResurrectionRole; outcome: 'EQUIPPED' | 'USED' | 'RETURNED' }
   | { type: 'Resurrected'; player: PlayerId; card: NumCard; row: RowName }
   | { type: 'SpecialResurrected'; player: PlayerId; card: SpecialCard; role: ResurrectionRole; outcome: 'EQUIPPED' | 'USED' | 'RETURNED' }
   | ({ type: 'MausoleumActivated' } & MausoleumActivation)

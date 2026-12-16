@@ -459,3 +459,15 @@ describe('Slot da Sorte: as invariantes nas pausas', () => {
     expect(r.state.pendingReveal).toBeUndefined();
   });
 });
+
+describe('Slot da Sorte: o Selvagem no tempo esgotado', () => {
+  it('volta ao cemitério sem papel no evento, porque ninguém escolheu', () => {
+    const { state } = specialDraw('W');
+    const wild = (state.phase as Extract<GameState['phase'], { kind: 'LUCK_SLOT' }>).card;
+    const r = act(state, 'system', { type: 'TIMEOUT' });
+    expect(r.state.phase).toEqual({ kind: 'ATTACK_MAIN', player: P1 });
+    expect(r.state.graveyard.map((c) => c.id)).toEqual([wild.id]);
+    expect(r.events).toEqual([{ type: 'LuckSpecialUsed', player: P1, card: wild, outcome: 'RETURNED' }]);
+    expect(r.events[0]).not.toHaveProperty('role');
+  });
+});
