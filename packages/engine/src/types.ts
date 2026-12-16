@@ -424,6 +424,10 @@ export type GameEvent =
   | { type: 'QuadBroken'; player: PlayerId; quad: Quad }
   /** A quina se desfez: o prêmio numérico preso a ela volta ao cemitério, sem cura. */
   | { type: 'LuckPrizeLost'; player: PlayerId; row: RowName; value: Rank; card: NumCard }
+  /** O Slot da Sorte sorteou `card` entre as cartas de `pool` (as ids, na ordem do cemitério), a pedido da quina de `row` e `value`. */
+  | { type: 'LuckSlotDrawn'; player: PlayerId; row: RowName; value: Rank; card: Card; pool: string[] }
+  /** O Slot da Sorte não tinha carta para sortear: a quina gastou o seu Slot sem prêmio. */
+  | { type: 'LuckSlotEmpty'; player: PlayerId; row: RowName; value: Rank }
   | { type: 'Resurrected'; player: PlayerId; card: NumCard; row: RowName }
   | { type: 'SpecialResurrected'; player: PlayerId; card: SpecialCard; role: ResurrectionRole; outcome: 'EQUIPPED' | 'USED' | 'RETURNED' }
   | ({ type: 'MausoleumActivated' } & MausoleumActivation)

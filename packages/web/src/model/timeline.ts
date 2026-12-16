@@ -278,6 +278,10 @@ function classify(event: GameEvent): Classified {
     case 'LuckPrizeLost':
       // O prêmio do Slot volta ao cemitério em silêncio; o PR de interface dá a ele uma batida própria.
       return plain('quiet');
+    case 'LuckSlotDrawn':
+    case 'LuckSlotEmpty':
+      // O PR de interface dá a roleta ao Slot; até lá o sorteio passa em silêncio.
+      return plain('quiet');
     case 'StealDamage':
       return plain('damage');
     case 'Healed':

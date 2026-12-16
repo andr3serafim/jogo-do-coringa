@@ -1,5 +1,9 @@
-import { toGraveyard } from './state.ts';
-import type { GameEvent, GameState, LuckPrize, NumCard, PlayerState, Quad, Rank, RowName } from './types.ts';
+import { advanceResurrection } from './actions/resurrection.ts';
+import { ownsMausoleum } from './mausoleum.ts';
+import { hasResurrectPlay } from './quads.ts';
+import { nextInt } from './rng.ts';
+import { getPlayer, removeById, toGraveyard } from './state.ts';
+import type { Card, GameEvent, GameState, LuckPrize, NumCard, PlayerState, Quad, Rank, RowName } from './types.ts';
 
 const rowOf = (p: Pick<PlayerState, 'attackRow' | 'defenseRow'>, row: RowName): NumCard[] => (row === 'ATK' ? p.attackRow : p.defenseRow);
 
@@ -50,4 +54,50 @@ export function reevaluateQuinas(s: GameState, p: PlayerState, ev: GameEvent[]):
     }
   }
   p.quinas = now;
+}
+
+/** As cartas que o Slot pode sortear: as numéricas do cemitério e, com o Mausoléu do dono da quina, as especiais. Na ordem do cemitério. */
+export function luckPool(s: GameState, p: PlayerState): Card[] {
+  const specials = ownsMausoleum(s, p);
+  return s.graveyard.filter((c) => c.kind === 'NUM' || specials);
+}
+
+/** Estável: os Slots de quem tem a iniciativa saem primeiro (na revelação do Equipar). */
+export function orderLuckQueue(s: GameState): void {
+  const queue = s.luckQueue;
+  if (!queue || queue.length < 2) return;
+  s.luckQueue = [...queue.filter((t) => t.player === s.initiative), ...queue.filter((t) => t.player !== s.initiative)];
+}
+
+const SETTLE_PHASES: ReadonlySet<string> = new Set(['ATTACK_MAIN', 'RESURRECTION', 'ORDER_CHOICE', 'EQUIP']);
+
+/**
+ * Sorteia os Slots da fila ao fim da jogada, um a um. O Slot de uma quina que já se desfez é cancelado. A carta sorteada sai do
+ * cemitério: a numérica fica presa à quina; a especial é usada na hora (Task 3; por ora volta ao cemitério).
+ */
+export function settleLuckSlots(s: GameState, ev: GameEvent[]): void {
+  let drew = false;
+  while (s.luckQueue && s.luckQueue.length > 0 && SETTLE_PHASES.has(s.phase.kind)) {
+    const ticket = s.luckQueue.shift()!;
+    const p = getPlayer(s, ticket.player);
+    if (!(p.quinas ?? []).some((q) => q.row === ticket.row && q.value === ticket.value)) continue;
+    const pool = luckPool(s, p);
+    if (pool.length === 0) {
+      ev.push({ type: 'LuckSlotEmpty', player: p.id, row: ticket.row, value: ticket.value });
+      continue;
+    }
+    const card = removeById(s.graveyard, pool[nextInt(s.rng, pool.length)].id) as Card;
+    ev.push({ type: 'LuckSlotDrawn', player: p.id, row: ticket.row, value: ticket.value, card, pool: pool.map((c) => c.id) });
+    drew = true;
+    if (card.kind === 'NUM') {
+      (p.luckPrizes ??= []).push({ row: ticket.row, value: ticket.value, card });
+    } else {
+      // Provisório (a Task 3 troca por resolveLuckSpecial): a especial volta ao cemitério.
+      toGraveyard(s, [card]);
+    }
+  }
+  // O Slot pode ter levado a última numérica elegível: a janela sem jogada fecha sozinha.
+  if (drew && s.phase.kind === 'RESURRECTION' && s.phase.source === undefined && !hasResurrectPlay(s, getPlayer(s, s.phase.player))) {
+    advanceResurrection(s, ev);
+  }
 }

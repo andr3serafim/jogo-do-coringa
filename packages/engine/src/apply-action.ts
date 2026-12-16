@@ -17,6 +17,7 @@ import { chooseOrder, handleChooseOrder, handleDefend } from './actions/order.ts
 import { cancelReflect, closeReaction, pass, reactReflect, reactTrap } from './actions/reaction.ts';
 import { advanceResurrection, fuseAces, passResurrection, resurrect, resurrectPlus } from './actions/resurrection.ts';
 import { fail, RuleViolation } from './errors.ts';
+import { settleLuckSlots } from './luck-slot.ts';
 import { finishGame, getPlayer, opponentOf } from './state.ts';
 import type { Action, ActionResult, GameEvent, GameState, PlayerId } from './types.ts';
 
@@ -40,6 +41,7 @@ export function applyAction(state: GameState, player: PlayerId | 'system', actio
       getPlayer(s, player);
       applyPlayer(s, player, action, ev);
     }
+    if (s.config.luckSlot === true) settleLuckSlots(s, ev);
   } catch (e) {
     if (e instanceof RuleViolation) return { ok: false, error: { code: e.code, message: e.message } };
     throw e;

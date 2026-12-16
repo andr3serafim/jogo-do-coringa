@@ -247,6 +247,10 @@ export function eventText(e: GameEvent, names: Names): string | null {
       return `A quadra de ${e.quad.value} ${de(e.player)} se desfez`;
     case 'LuckPrizeLost':
       return `A quina de ${e.value} ${de(e.player)} se desfez: ${cardText(e.card)} voltou ao cemitério`;
+    case 'LuckSlotDrawn':
+      return `O Slot da Sorte ${de(e.player)} sorteou ${cardText(e.card)}`;
+    case 'LuckSlotEmpty':
+      return `O Slot da Sorte ${de(e.player)} não tinha carta para sortear`;
     case 'Resurrected':
       return `${who(e.player)} ressuscitou ${cardText(e.card)} na fileira de ${ROW_NAME[e.row]}`;
     case 'AbsoluteDefenseStarted':

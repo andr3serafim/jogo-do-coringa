@@ -2,6 +2,7 @@ import { healFromDefense } from '../combat.ts';
 import { fail } from '../errors.ts';
 import { startRound } from '../flow.ts';
 import { openResurrectionWindow } from './resurrection.ts';
+import { orderLuckQueue } from '../luck-slot.ts';
 import { reevaluateQuads } from '../quads.ts';
 import { discardsOwed } from '../config.ts';
 import { assertDistinct, getPlayer, removeById, toGraveyard } from '../state.ts';
@@ -153,6 +154,7 @@ function resolveEquip(s: GameState, ev: GameEvent[]): void {
   }
   const before = ev.length;
   for (const p of s.players) reevaluateQuads(s, p, ev);
+  orderLuckQueue(s);
   if (s.config.resurrectOnQuad !== true) return startRound(s, ev);
   // A janela da Ressurreição (ponto 16): quem formou quadra nesta revelação, quem tem a iniciativa primeiro.
   const formed = new Set(ev.slice(before).flatMap((e) => (e.type === 'QuadFormed' ? [e.player] : [])));
