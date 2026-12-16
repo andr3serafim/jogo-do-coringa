@@ -25,8 +25,6 @@ export const TABLE_MOTION = {
   exitMs: 360,
   fanStaggerMs: 40,
   dealFlightMs: 320,
-  /** A numérica que o toque põe na fileira no Equipar voa do painel até a vaga (pedido do autor, 2026-12-15: à vista, mas sem demorar). */
-  equipFlightMs: 300,
 } as const;
 
 /**

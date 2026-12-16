@@ -134,9 +134,30 @@ html:has(.abertura) {
     abertura-vira-sai 150ms ease-in var(--t-vira) forwards;
 }
 
+/*
+ * As cartas dos naipes no estilo do Coringa do deck Humano (pedido do autor, 2026-12-16): o fundo é o da própria carta do Coringa, sem o
+ * Coringa (a moldura de ouro original, com a coroinha e os ornamentos, e o miolo refeito com a treliça e o brilho medidos na arte;
+ * `art/humano/fundo-carta-humano.webp`), entregue pelo `Intro.tsx` em `--fundo-carta`. O canto é o da moldura. O naipe tem o relevo dos
+ * carimbos (luz em cima, a cor, o pé mais escuro e o contorno de tinta), sem a sombra dura embaixo; os degradês moram no `<defs>` da
+ * abertura. Tudo parado: só a carta se move.
+ */
+.abertura-carta {
+  border-radius: calc(var(--carta-h) * 0.035);
+  background: var(--fundo-carta, none) center / 100% 100% no-repeat, #040200;
+  outline: none;
+}
+
 .abertura-naipe {
-  width: 56%;
+  width: 52%;
   height: auto;
+  fill: url(#abertura-relevo-marfim);
+  stroke: var(--color-tinta);
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+}
+
+.abertura-naipe-vermelho {
+  fill: url(#abertura-relevo-vermelho);
 }
 
 @keyframes abertura-sobe {
@@ -183,6 +204,25 @@ html:has(.abertura) {
 .abertura-coringa-arte {
   width: 76%;
   height: auto;
+}
+
+/*
+ * A face do Coringa revelado é a arte do deck Humano (pedido do autor, 2026-12-16): ela cobre a carta inteira, com a moldura de ouro dela,
+ * e o filete de ouro da carta sai (o canto é o da moldura). O Coringa desenhado fica por baixo, para o caso de a imagem ainda não ter chegado.
+ */
+.abertura-coringa:has(.abertura-coringa-humano) {
+  border-radius: calc(var(--carta-h) * 0.035);
+  overflow: hidden;
+  outline: none;
+}
+
+.abertura-coringa-humano {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
 }
 
 @keyframes abertura-vira-entra {

@@ -14,6 +14,14 @@ import { Suit, isRedSuit } from '../cards/Suit.tsx';
 import { useSound } from '../sound-context.ts';
 import './intro.css';
 
+// O Coringa revelado é a arte do deck Humano (pedido do autor, 2026-12-16). A imagem é pedida assim que o pedaço da abertura chega, bem antes
+// da virada (1,45 s); enquanto não chega, o Coringa desenhado fica por baixo dela.
+// As cartas dos naipes levam o fundo da mesma carta, sem o Coringa (`fundo-carta.webp`): ele também é pedido aqui, antes de elas subirem.
+const ART = import.meta.glob<string>('../../assets/abertura/*.webp', { eager: true, query: '?url', import: 'default' });
+const coringaHumano = ART['../../assets/abertura/coringa-humano.webp']!;
+const cardBack = ART['../../assets/abertura/fundo-carta.webp']!;
+if (typeof Image !== 'undefined') for (const url of [cardBack, coringaHumano]) new Image().src = url;
+
 /** As quatro cartas que sobem, na ordem do leque (preto e vermelho alternados). */
 const SUITS: readonly SuitName[] = ['espadas', 'copas', 'ouros', 'paus'];
 
@@ -25,6 +33,32 @@ const cssVars = (values: Record<`--${string}`, string | number>): CSSProperties 
 /** Uma tela de toque não tem "qualquer tecla": o aviso muda. */
 function isCoarsePointer(): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+}
+
+/**
+ * O relevo dos naipes (pedido do autor, 2026-12-16), o mesmo dos carimbos: o fio de luz no alto, a face que clareia em cima e o pé mais
+ * escuro. Sem a sombra dura embaixo. O CSS (`.abertura-naipe`) os usa como `fill`.
+ */
+const RELIEF = {
+  'abertura-relevo-marfim': ['#ffffff', '#f8f7f2', '#f1f0ea', '#cdcac1'],
+  'abertura-relevo-vermelho': ['#e48a82', '#d0594f', '#b8261c', '#8a1b14'],
+} as const;
+
+function ReliefDefs() {
+  return (
+    <svg width="0" height="0" aria-hidden="true" focusable="false" className="absolute">
+      <defs>
+        {Object.entries(RELIEF).map(([id, [shine, light, face, foot]]) => (
+          <linearGradient key={id} id={id} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={shine} />
+            <stop offset="0.08" stopColor={light} />
+            <stop offset="0.7" stopColor={face} />
+            <stop offset="1" stopColor={foot} />
+          </linearGradient>
+        ))}
+      </defs>
+    </svg>
+  );
 }
 
 export interface IntroProps {
@@ -108,10 +142,12 @@ export function Intro({ reduced, onDone }: IntroProps) {
     '--t-some': ms(plan.fadeAt),
     '--d-some': ms(plan.total - plan.fadeAt),
     '--d-pulo': ms(SKIP_FADE_MS),
+    '--fundo-carta': `url("${cardBack}")`,
   });
 
   return (
     <div data-abertura={plan.variant} data-saindo={leaving ? 'true' : undefined} className="abertura" style={style} onClick={skip}>
+      <ReliefDefs />
       <div className="abertura-tema" aria-hidden="true">
         <div className="abertura-palco">
           {full ? (
@@ -123,13 +159,14 @@ export function Intro({ reduced, onDone }: IntroProps) {
                   data-naipe={suit}
                   style={cssVars({ '--i': index, '--d': ms(INTRO.cardDelays[index]!) })}
                 >
-                  <Suit suit={suit} className={isRedSuit(suit) ? 'abertura-naipe text-vermelho' : 'abertura-naipe text-tinta'} />
+                  <Suit suit={suit} className={isRedSuit(suit) ? 'abertura-naipe abertura-naipe-vermelho' : 'abertura-naipe'} />
                 </div>
               ))}
             </>
           ) : null}
           <div className="abertura-coringa">
             <Coringa className="abertura-coringa-arte" />
+            <img src={coringaHumano} alt="" decoding="async" draggable={false} className="abertura-coringa-humano" />
           </div>
         </div>
       </div>

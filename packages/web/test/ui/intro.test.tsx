@@ -58,6 +58,19 @@ describe('<Intro />: a versão completa', () => {
     expect(overlay).not.toHaveTextContent('Jogo do Coringa');
   });
 
+  it('o Coringa revelado é a arte do deck Humano, enfeite sem nome, com o desenhado por baixo (2026-12-16)', () => {
+    const { overlay } = mount();
+    const art = overlay.querySelector<HTMLImageElement>('.abertura-coringa img.abertura-coringa-humano');
+    expect(art?.getAttribute('src')).toMatch(/coringa-humano.*\.webp/);
+    expect(art).toHaveAttribute('alt', '');
+    expect(overlay.querySelector('.abertura-coringa svg')).not.toBeNull();
+  });
+
+  it('as cartas dos naipes levam o fundo da carta do Coringa, entregue ao CSS', () => {
+    const { overlay } = mount();
+    expect(overlay.style.getPropertyValue('--fundo-carta')).toMatch(/^url\(".*fundo-carta.*\.webp"\)$/);
+  });
+
   it('a cena do jogo é enfeite: o leitor de tela não a lê (o título de verdade é o do menu)', () => {
     const { overlay } = mount();
     expect(overlay.querySelector('.abertura-tema')).toHaveAttribute('aria-hidden', 'true');
