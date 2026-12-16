@@ -45,11 +45,17 @@ O oponente assiste ao mesmo giro, para dividir a expectativa.
    - funciona durante a trava de coleta (11.5) e não inicia nem renova a trava;
    - não conta para as três coletas do Mausoléu temporário e não zera essa contagem.
 6. **Sem carta elegível no sorteio:** o Slot não abre, e a mesa avisa. A quina continua valendo como quadra.
-7. **Ordem:**
-   - o Slot resolve **antes** da Ressurreição da mesma jogada (se a quina também formou uma quadra nova);
-   - duas quinas na mesma jogada abrem dois Slots em sequência: Ataque antes de Defesa;
-   - na revelação do Equipar, quem tem a iniciativa vai primeiro;
-   - cada sorteio acontece só quando o Slot anterior estiver resolvido, e o cemitério do segundo já reflete o primeiro.
+7. **Ordem** (decisões do autor em 2026-12-16):
+   - **o Slot sorteia ao fim da jogada que formou a quina**, nunca no meio dela. Na Ressurreição S+, a numérica e a especial escolhidas
+     entram primeiro; só então o Slot sorteia, e a especial escolhida já não está no pool;
+   - **na revelação do Equipar, todos os Slots resolvem antes de qualquer Ressurreição**: primeiro os de quem tem a iniciativa, depois
+     os do outro, e só então as janelas da Ressurreição, na ordem de hoje;
+   - duas quinas do mesmo jogador na mesma jogada abrem dois Slots em sequência: Ataque antes de Defesa;
+   - cada sorteio acontece só quando o Slot anterior estiver resolvido, inclusive a especial dele, e o cemitério do segundo já reflete
+     o primeiro;
+   - **Slot na fila cuja quina se desfez antes do sorteio é cancelado**: não sorteia nada (ex.: o Ás do primeiro Slot rouba uma carta da
+     quina que esperava o segundo);
+   - uma quina nova formada pela especial de um Slot (ex.: o Roubo do Ás) entra no fim da fila e abre o próprio Slot.
 8. **Uma quina por valor e fileira:** a sexta carta igual não abre outro Slot. A quina só abre um Slot novo depois de se desfazer e se
    formar de novo.
 
@@ -103,7 +109,7 @@ seguinte tira o 7 da frente e sobram quatro 7. A quina se desfaz, o 9 volta ao c
   - regravar as partidas de referência e revisar o diff;
   - registrar o digest em `RULES_DIGESTS`;
   - dizer no commit qual regra mudou.
-- **Testes:** formação e desfazimento da quina, pool com e sem Mausoléu (próprio e do oponente), cemitério vazio, durante a trava, as
+- **Testes:** formação e desfazimento da quina, Slot na fila cancelado, S+ que forma quina, pool com e sem Mausoléu (próprio e do oponente), cemitério vazio, durante a trava, as
   contas de ATK e DEF (com Defender e Fortaleza), duas quinas na mesma jogada, ordem com a Ressurreição, Ás com e sem alvo, Selvagem,
   K abrindo reação, tempo esgotado, e replay antigo sem a chave.
 
@@ -118,8 +124,12 @@ seguinte tira o 7 da frente e sobram quatro 7. A quina se desfaz, o 9 volta ao c
 - **Folga de cena** (`scenes.ts`):
   - cada `LuckSlotDrawn` dá folga de `SLOT_WAIT_MS` (5 000) + `SLOT_SPIN_MS` (cerca de 4 500);
   - o teto de 8 s da folga sobe para os passos com Slot, como a fusão já faz com 16 s.
+- **Um GIRAR por Slot** (decisão do autor): com vários Slots no mesmo passo, cada um tem a própria roleta e o próprio GIRAR, do seu
+  dono, em sequência. A espera de 5 s do segundo só começa quando o primeiro termina a entrega. O teto da folga do passo comporta o pior
+  caso (cerca de 2 × 9,5 s mais as outras cenas).
 - **Mensagem nova do cliente:**
-  - `spin`, sem efeito nas regras, aceita só do dono de um Slot ainda não girado na época atual;
+  - `spin { slot }`, com o índice do Slot no passo, sem efeito nas regras, aceita só do dono daquele Slot, uma vez, e só quando ele
+    for o Slot da vez;
   - o servidor a repassa ao oponente;
   - o servidor encurta o relógio: o prazo e o `clockRunsFrom` passam a valer a partir de agora + `SLOT_SPIN_MS` + a folga das cenas
     que vierem depois no mesmo passo;
