@@ -2323,8 +2323,9 @@ span:has(> [data-total]) > svg {
 
   /*
    * O Capturar (o Roubo; pedido do autor 2026-12-11): uma carta dentro do carimbo de tinta, do mesmo tamanho dos outros quadrados. Cobre o
-   * respiro do carimbo até a borda (`inset` negativo), para a faixa da cor encostar no pé. O brilho atrás da figura e a faixa vêm da cor da
-   * fileira de destino: o vermelho do Ataque, o azul da Defesa. O relevo do carimbo aparece por baixo (o fundo aqui é só o brilho).
+   * respiro do carimbo até a borda (`inset` negativo). O brilho atrás da figura vem da cor da fileira de destino: o vermelho do Ataque, o
+   * azul da Defesa. Sem a faixa da cor no pé (retirada a pedido do autor, 2026-12-16). O relevo do carimbo aparece por baixo (o fundo aqui é
+   * só o brilho).
    */
   .captura {
     --captura-cor: var(--color-vermelho);
@@ -2344,15 +2345,6 @@ span:has(> [data-total]) > svg {
 
   .captura[data-captura='DEF'] {
     --captura-cor: var(--color-azul);
-  }
-
-  /* A faixa da cor no pé, fina. */
-  .captura::after {
-    content: '';
-    position: absolute;
-    inset: auto 0 0;
-    height: 2px;
-    background: var(--captura-cor);
   }
 
   /* "CAPTURAR PARA": a fonte de texto estreita (o eixo `wdth` do Archivo), para caber nos 58 px de dentro do quadrado do celular. */

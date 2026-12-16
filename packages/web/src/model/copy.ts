@@ -803,6 +803,9 @@ export function rematchStatusText(opponent: string, mine: boolean, theirs: boole
 
 export const MENU_LABEL = 'Menu da partida';
 export const COPY_LINK_LABEL = 'Copiar link da sala';
+/** Os títulos das duas seções do menu (2026-12-16): o que é da partida e as preferências. */
+export const MENU_MATCH_SECTION = 'Partida';
+export const MENU_PREFS_SECTION = 'Preferências';
 export const REDUCE_MOTION_LABEL = 'Reduzir animações';
 export const REDUCE_MOTION_SYSTEM_HINT = 'Ligada porque o seu sistema pede menos movimento.';
 export const SOUND_LABEL = 'Som';

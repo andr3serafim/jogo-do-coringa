@@ -557,7 +557,7 @@ export function SacrificeIcon({ className, target }: ArtProps & { target: 'J' | 
  * O Roubo (decisoes.md 2026-11-30 (12), 2026-12-01 (8); o rótulo, pedido do autor 2026-12-10; a carta de captura, 2026-12-11): uma carta
  * dentro do carimbo de tinta. Em cima, "CAPTURAR PARA"; no meio, a figura da fileira para onde a carta vai, a mesma dos destinos do Equipar
  * (a espada em pé de prata, o seu Ataque; o escudo azul de borda de ouro, a sua Defesa), sobre o brilho na cor da fileira; embaixo, o nome
- * da fileira em tipo de madeira, e a faixa da cor no pé, colada à borda. O filete de ouro por dentro fecha a carta. Os rótulos são texto à
+ * da fileira em tipo de madeira, sem faixa no pé (2026-12-16). O filete de ouro por dentro fecha a carta. Os rótulos são texto à
  * vista por pedido dele, só neste botão; moram no HTML, fora do desenho (na caixa de 24 eles não cabiam legíveis). Quem desenha (`PlayArt`)
  * é `aria-hidden`: o nome acessível vem do botão. O relevo, a sombra de madeira e o afundar no toque seguem os do carimbo.
  */

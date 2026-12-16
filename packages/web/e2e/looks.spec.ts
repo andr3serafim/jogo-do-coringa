@@ -100,7 +100,8 @@ test('aparência: a troca no menu do treino troca as imagens, e o Cordel trava o
   // Com o Cordel, o Egípcio não se marca: o Coringa volta ao Bufão e fica travado nele.
   await expect(menu.getByRole('radio', { name: 'Bufão' })).toBeChecked();
   await expect(menu.getByRole('radio', { name: 'Egípcio' })).toBeDisabled();
-  await expect(menu.getByText('O deck Cordel joga com o Coringa Bufão.')).toBeVisible();
+  // O motivo fica só para o leitor de tela (2026-12-16): não aparece à vista.
+  await expect(menu.getByText('O deck Cordel joga com o Coringa Bufão.')).toHaveClass(/sr-only/);
   guard.expectClean();
 });
 

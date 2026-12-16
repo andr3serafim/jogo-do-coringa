@@ -137,7 +137,8 @@ export function LookChoice({ value, onChange, note, packs, skin }: LookChoicePro
         menu={menu}
       />
       {locked ? (
-        <p id={lockNote} className={menu ? 'menu-dica' : 'text-sm'}>
+        // Só para o leitor de tela (autor, 2026-12-16): à vista, quem explica é o balão da raça travada.
+        <p id={lockNote} className="sr-only">
           {LOOK_LOCK_NOTE}
         </p>
       ) : null}

@@ -185,6 +185,8 @@ A mesa está em §3 e §4. O menu da partida tem:
 - **Resumo das regras**: uma página estática, curta, sobre o que cada carta faz. O texto sai da spec 1 §1.6–§1.8, revisado pela sessão principal em 2026-10-21, por delegação do autor [P];
 - **Desistir**, com confirmação ("Você perde esta partida por W.O.") → `concede`.
 
+**Visual (autor, 2026-12-16):** o menu, o resumo das regras e a confirmação de Desistir usam a moldura de feltro da consulta de ataques especiais (`FeltDialog`): o pano na cor do tema, com o grão, o título e o Fechar no topo, e o toque no fundo fecha. O menu se divide em "Partida" (copiar link, regras, Desistir, sair do treino) e "Preferências" (chaves, volume, aparência), com a versão no pé.
+
 ### 2.5 Fim de partida e revanche [P]
 
 - Um painel sobre a mesa final, que continua visível e só para ver.
@@ -459,7 +461,7 @@ na spec das regras §1.8). A fase é `RESURRECTION`, e o painel (`ResurrectionPa
 - O servidor segura o passe até completar 2 s (`ack.held`).
 - Com a chave desligada, o jogador clica em **Passar** ou espera o prazo.
 - **Só com a mão vazia (autor, 2026-12-15).** Com carta na mão a janela sem resposta não passa sozinha. Fica aberta, sem o convite "Você pode reagir", até o **Passar** ou o prazo, que não conta estouro. Enquanto isso, tocar a carta mostra o que ela jogaria e por que agora não joga: J+ e Sacrifício barrados com "Só no seu turno, fora da reação." Isso vale também para as janelas do Reflect e da Devastação.
-- **No turno dele**, as cartas da mão ficam barradas pelo momento ("Só no seu turno."), em vez do cadeado. Tocar uma delas mostra as jogadas barradas, só para ver. No Equipar, na escolha da ordem e na Ressurreição continua o balão.
+- **No turno dele e na janela de reação dele (autor, 2026-12-16)**, a mão inteira fica no cadeado: nenhuma carta se escolhe, e tocar uma delas só mostra o balão "espere a sua vez". A mão só se escolhe na sua vez: no seu turno e na sua janela de reação. No Equipar, na escolha da ordem e na Ressurreição continua o balão.
 
 **Quem espera:**
 
@@ -883,6 +885,7 @@ Ideia trazida da direção C, e só ela; nada mais de B ou C entra.
 - **Quando apaga:** na sua próxima jogada voluntária (as automáticas não contam), ou quando você toca, foca ou passa o mouse sobre o elemento marcado.
 - **Por quê:** você olha o celular entre um turno e outro, e precisa achar na hora o que o outro fez.
 - **Leitor de tela:** o nome acessível do elemento ganha ", novo".
+- **Sem o selo escrito (autor, 2026-12-16):** a vida, o cemitério e o selo de quadra não levam mais o selo "NOVO" (nem o ", novo" no nome acessível). A marca segue na faixa vermelha das cartas e na contagem do histórico, e olhar a vida e o cemitério continua apagando a marca.
 - **Testes:** o model calcula o conjunto marcado a partir da `view` da sua última jogada e da atual. Cobre marcar, apagar na jogada voluntária, não apagar na automática e apagar no toque ou foco.
 
 ### 10.6 Arte original e licenças [OBRIGATÓRIO]

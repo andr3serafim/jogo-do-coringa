@@ -13,12 +13,12 @@ const marks = () =>
   items().map((li) => (li.hasAttribute('data-joga') ? 'joga' : li.hasAttribute('data-sem-jogada') ? 'apagada' : li.hasAttribute('data-barrada') ? 'barrada' : '—'));
 
 describe('a mão na mesa de jogo', () => {
-  it('na sua vez, as que jogam ficam em pé; na vez dele, barradas pelo momento; no Equipar, todas apagam', () => {
+  it('na sua vez, as que jogam ficam em pé; na vez dele, todas no cadeado; no Equipar, todas apagam', () => {
     const first = mount(MINE, { training: 'medio' });
     expect(marks()).toEqual(['joga', 'joga', 'joga']);
     first.unmount();
     const theirs = mount(THEIRS, { training: 'medio' });
-    expect(marks()).toEqual(['barrada', 'barrada', 'barrada']);
+    expect(marks()).toEqual(['apagada', 'apagada', 'apagada']);
     theirs.unmount();
     mount({ ...MINE, phase: { kind: 'EQUIP' }, self: { ...MINE.self, pending: [5] } }, { training: 'medio' });
     expect(marks()).toEqual(['apagada', 'apagada', 'apagada']);
@@ -56,6 +56,15 @@ describe('a mão na mesa de jogo', () => {
     const mounted = mount(shielded, { training: 'medio' });
     expect(marks()).toEqual(['joga', 'barrada']);
     mounted.unmount();
+  });
+
+  it('na janela de reação dele (depois da sua jogada), a mão inteira fica no cadeado e o toque mostra o motivo', async () => {
+    const m = mount({ ...MINE, phase: { kind: 'REACTION', responder: 'p2', trigger: 'ATTACK' } }, { training: 'medio' });
+    expect(marks()).toEqual(['apagada', 'apagada', 'apagada']);
+    await act(async () => {
+      await m.user.click(items()[0]!.querySelector('button')!);
+    });
+    expect(m.container.querySelector('[data-motivo]')).toHaveTextContent(/espere a sua vez/);
   });
 
   it('no Equipar, o toque na carta apagada segue mostrando o motivo', async () => {

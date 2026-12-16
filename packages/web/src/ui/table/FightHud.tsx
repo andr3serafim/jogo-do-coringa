@@ -27,7 +27,6 @@ import { InitiativeAura, StreakSeal } from './InitiativeAura.tsx';
 import { InitiativeSword, SWORD_FLIGHT_MS, type SwordMove, type SwordSide } from './InitiativeSword.tsx';
 import { initiativeTier } from '../../model/initiative-aura.ts';
 import { initiativeScore, initiativeScoreText, initiativeText, phaseShortText, type TableNames } from './labels.ts';
-import { NovoChip } from './NovoChip.tsx';
 import { MausoleumProgress } from './MausoleumProgress.tsx';
 import { deadlineKey } from './useClock.ts';
 
@@ -291,7 +290,7 @@ function Side({ side, view, player, name, title, holder, aura }: SideProps) {
         {/* A contagem rumo ao Mausoléu fica na ponta da barra, do lado de dentro do placar (rumo à placa), nos dois lados. */}
         <div className="placar-trilho">
           <HpBar
-            label={marked ? `${hpName}, novo` : hpName}
+            label={hpName}
             hp={hp}
             shown={shownHp}
             target={hpTarget}
@@ -309,7 +308,6 @@ function Side({ side, view, player, name, title, holder, aura }: SideProps) {
           <span aria-hidden="true" className="font-texto text-[10px] font-semibold tabular-nums text-papel/65 pc:text-[13px]">
             /{max}
           </span>
-          {marked ? <NovoChip /> : null}
         </p>
       </div>
     </div>

@@ -111,7 +111,7 @@ test('axe em cada estado da mesa: mão, janela de reação com o Reflect, cemit�
   await page.goto(AXE_TRAINING);
   await expect(table(page)).toBeVisible();
   // As numéricas da rodada 1 vão para a Defesa: o ataque do Bot na rodada 3 gasta uma delas, que vai ao cemitério por mão dele, e é
-  // isso que acende o chip "novo" no cemitério (o que sai do seu campo por ataque seu, o Ataque Absoluto incluído, não fica marcado).
+  // isso que marca as cartas no cemitério (o que sai do seu campo por ataque seu, o Ataque Absoluto incluído, não fica marcado).
   await equipByUi(page, /defesa/i);
   await expect(roundHeading(page)).toHaveText('Rodada 2');
   await equipByUi(page);
@@ -143,10 +143,10 @@ test('axe em cada estado da mesa: mão, janela de reação com o Reflect, cemit�
   await axe(page);
   await pass.click();
 
-  // Rodada 4: o cemitério já tem cartas (as que saíram das fileiras) e o chip "novo" (o mouse não passou por ele). Depois, o diálogo.
+  // Rodada 4: o cemitério já tem cartas (as que saíram das fileiras), sem o selo "novo" (retirado em 2026-12-16). Depois, o diálogo.
   await expect(roundHeading(page)).toHaveText('Rodada 4');
-  const graveyard = page.getByRole('button', { name: /^Cemitério \d+, novo, a de cima é / });
-  await expect(graveyard).toHaveText(/^Cemitério \d+ novo$/);
+  const graveyard = page.getByRole('button', { name: /^Cemitério \d+, a de cima é / });
+  await expect(graveyard).toHaveText(/^Cemitério \d+$/);
   await axe(page);
   const dialog = await openDialog(graveyard, page.getByRole('dialog', { name: 'Cemitério' }));
   await axe(page);

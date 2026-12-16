@@ -18,7 +18,6 @@ import { DROP } from '../../model/drag.ts';
 import { Card, cardName } from '../cards/Card.tsx';
 import { useTableUi } from './context.ts';
 import { graveyardName, turnText, type TableNames } from './labels.ts';
-import { NovoChip } from './NovoChip.tsx';
 import type { ClockLive } from './useClock.ts';
 import { MausoleumArt } from './MausoleumArt.tsx';
 import { useAnim } from '../anim/context.ts';
@@ -155,9 +154,9 @@ function Graveyard({ view, onOpen }: { view: PlayerView; onOpen: (() => void) | 
   const tipHandlers = handlers !== null && !blocked ? { ...handlers, onClick: () => { if (open) openTip(null); onOpen?.(); } } : handlers;
   const news = graveyard.filter((card) => marked.has(card.id));
   const seen = onSeen && news.length > 0 ? () => news.forEach((card) => onSeen(card.id)) : undefined;
-  const baseName = mausoleum && !top ? 'Cemitério vazio, 0 cartas' : graveyardName(count, top === null ? null : cardName(top), news.length > 0);
+  const baseName = mausoleum && !top ? 'Cemitério vazio, 0 cartas' : graveyardName(count, top === null ? null : cardName(top));
   const name = `${mausoleum ? baseName.replace('Cemitério', 'Mausoléu') : baseName}${blocked ? `, coleta bloqueada até o fim da rodada ${blockedThrough}` : ''}`;
-  // A carta de cima fica fora do botão, para o texto visível dele ser só "Cemitério 3" (e "novo"): o axe (WCAG 2.5.3, rótulo no nome)
+  // A carta de cima fica fora do botão, para o texto visível dele ser só "Cemitério 3": o axe (WCAG 2.5.3, rótulo no nome)
   // exige que o texto visível seja trecho contínuo do nome acessível, que já diz a carta de cima. Com o botão, ela é só desenho. É a
   // primeira filha da caixa, e fica à direita, encostada na pedra (`order-2`). Fica em pé: o Motion mede a carta que voa até aqui, e
   // uma carta inclinada mediria maior do que é.
@@ -179,7 +178,6 @@ function Graveyard({ view, onOpen }: { view: PlayerView; onOpen: (() => void) | 
     <span className="flex flex-col items-start">
       <span className={mausoleum ? 'sr-only' : 'lapide-gravado text-[9px] font-bold uppercase tracking-[0.1em] pc:text-[11px] pc:tracking-[0.12em]'}>{mausoleum ? 'Mausoléu' : 'Cemitério'}</span>
       {/* Entre itens de flex o espaço some (o layout não muda), mas separa as palavras do texto visível: "Cemitério vazio", e não "Cemitériovazio". */}{' '}
-      {/* A conta e o "novo" na mesma linha: a lápide não cresce quando o selo aparece. */}
       <span className="flex items-center gap-1.5">
         {mausoleum ? null : top ? (
           <span data-numero className="font-texto text-[15px] font-bold leading-tight tabular-nums pc:text-xl">
@@ -189,12 +187,6 @@ function Graveyard({ view, onOpen }: { view: PlayerView; onOpen: (() => void) | 
           // O "vazio" só para o leitor de tela (decisoes.md 2026-11-28 (7)): a lápide sem carta já diz que está vazia.
           <span className="sr-only">vazio</span>
         )}
-        {news.length > 0 ? (
-          <>
-            {' '}
-            <NovoChip />
-          </>
-        ) : null}
       </span>
     </span>
   );

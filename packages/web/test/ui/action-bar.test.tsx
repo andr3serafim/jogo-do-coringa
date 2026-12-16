@@ -216,17 +216,11 @@ describe('barra de ação: tocar uma carta lista as jogadas (spec §3.4)', () =>
     expect(acts(m)).toEqual([{ type: 'PASS' }]);
   });
 
-  it('no turno de Duda, tocar a carta mostra o que ela jogaria, barrado, sem nada para mandar', async () => {
+  it('no turno de Duda, a carta fica no cadeado: o toque só mostra o motivo, sem jogadas e sem nada para mandar', async () => {
     const m = mount(withHand(['J'], { phase: 'WAITING' }));
     await m.user.click(handCard('J'));
-    const tiles = within(inBar().getByRole('list', { name: 'Jogadas' })).getAllByRole('button');
-    expect(tiles.length).toBeGreaterThan(0);
-    for (const tile of tiles) {
-      expect(tile).toHaveAttribute('aria-disabled', 'true');
-      expect(tile).toHaveAccessibleName(/Só no seu turno\.$/);
-    }
-    expect(inBar().queryByRole('button', { name: ATTACK_BUTTON })).not.toBeInTheDocument();
-    for (const tile of tiles) await m.user.click(tile);
+    expect(inBar().queryByRole('list', { name: 'Jogadas' })).not.toBeInTheDocument();
+    expect(m.container.querySelector('[data-motivo]')).toHaveTextContent(/espere a sua vez/);
     expect(acts(m)).toEqual([]);
   });
 
@@ -931,15 +925,15 @@ describe('barra de ação: enviando (spec §1.5)', () => {
 });
 
 describe('barra de ação: quando não é a sua vez', () => {
-  it('a mão escolhe só para ver (as barradas do momento), nada sai, e a barra diz de quem é a vez', async () => {
+  it('a mão fica no cadeado (nada se escolhe), nada sai, e a barra diz de quem é a vez', async () => {
     const m = mount({ ...DRAFT, phase: 'WAITING' });
+    const items = screen.getByRole('list', { name: 'Sua mão' }).querySelectorAll('li');
+    for (const item of items) expect(item).toHaveAttribute('data-sem-jogada');
     const buttons = handList().getAllByRole('button');
-    for (const button of buttons) expect(button).toHaveAttribute('aria-pressed', 'false');
+    for (const button of buttons) expect(button).not.toHaveAttribute('aria-pressed');
     await m.user.click(buttons[0]!);
-    expect(buttons[0]).toHaveAttribute('aria-pressed', 'true');
-    for (const tile of within(inBar().getByRole('list', { name: 'Jogadas' })).getAllByRole('button')) {
-      expect(tile).toHaveAttribute('aria-disabled', 'true');
-    }
+    expect(buttons[0]).not.toHaveAttribute('aria-pressed');
+    expect(inBar().queryByRole('list', { name: 'Jogadas' })).not.toBeInTheDocument();
     expect(m.connection.sent).toHaveLength(0);
     expect(inBar().getByText('Esperando Duda jogar…')).toBeInTheDocument();
     expect(inBar().queryByRole('button', { name: ATTACK_BUTTON })).not.toBeInTheDocument();
@@ -1198,18 +1192,20 @@ describe('barra de ação: foco e a sessão (spec §7)', () => {
     expect(screen.queryByRole('img', { name: /, novo$/ })).not.toBeInTheDocument();
   });
 
-  it('focar o botão do cemitério apaga o "novo" das cartas suas que foram para lá (teclado)', async () => {
+  it('focar o botão do cemitério apaga a marca das cartas suas que foram para lá (teclado), sem o selo "novo"', async () => {
     const m = mount();
     await m.user.click(inBar().getByRole('button', { name: ATTACK_BUTTON }));
     // Duda destruiu o K da sua Guarda: ele sai do campo e entra no cemitério.
     const guardK = m.view.self.guard[0]!;
     const { view: next } = scenarioAt({ ...DRAFT, self: { ...DRAFT.self, guard: [] }, graveyard: [3, 5, 8, guardK] });
     act(() => m.connection.emitState(stateMessage(next, { seq: 2, epoch: 2 })));
-    const button = screen.getByRole('button', { name: /^Cemitério \d+, novo, a de cima é / });
-    // Rótulo no nome: o texto visível ("Cemitério 3 novo") é trecho contínuo do nome ("Cemitério 3, novo, a de cima é ...").
-    expect(button.textContent).toMatch(/^Cemitério \d+ novo$/);
+    const markSeen = vi.spyOn(m.session, 'markSeen');
+    const button = screen.getByRole('button', { name: /^Cemitério \d+, a de cima é / });
+    // Sem o selo (2026-12-16): o texto visível é só "Cemitério 4", trecho contínuo do nome.
+    expect(button.textContent).toMatch(/^Cemitério \d+$/);
+    expect(button.querySelector('[data-marca-novo]')).toBeNull();
     act(() => button.focus());
-    expect(screen.getByRole('button', { name: /^Cemitério \d/ })).not.toHaveAccessibleName(/, novo,/);
+    expect(markSeen).toHaveBeenCalledWith(guardK.id);
   });
 
   it('o alvo marcado, na lista da barra, também apaga a marca quando é focado', async () => {
