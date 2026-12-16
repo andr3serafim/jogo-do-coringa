@@ -26,7 +26,8 @@ não voa; com movimento reduzido, nada voa. `TABLE_MOTION.equipFlightMs` sai.
 ## Abertura: as cartas dos naipes no mesmo estilo
 
 Ao lado da arte nova, as quatro cartas de papel destoavam (pedido do autor, 2026-12-16). Elas ganham o estilo do Coringa Humano, só em CSS
-e parado (só a carta se move): fundo liso de tinta, sem treliça nem degradê; a moldura fina de ouro como a dele (o fio na borda e outro,
+e parado (só a carta se move): o fundo da própria carta do Coringa (quase preto, a treliça de losangos em ouro escuro, fraca, e o brilho quente
+no centro); a moldura fina de ouro como a dele (o fio na borda e outro,
 mais fraco, por dentro); e o naipe com o relevo dos carimbos (o fio de luz no alto, a face que clareia em cima, o pé mais escuro e o
-contorno de tinta), sem a sombra dura embaixo. Marfim nos pretos, vermelho nos vermelhos. Uma primeira versão, com treliça e moldura
-grossa de ouro, ficou acentuada demais.
+contorno de tinta), sem a sombra dura embaixo. Marfim nos pretos, vermelho nos vermelhos. Uma primeira versão, com moldura grossa de
+ouro e treliça clara, ficou acentuada demais.
