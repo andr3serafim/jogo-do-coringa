@@ -201,6 +201,18 @@ describe('Slot da Sorte: a revelação do Equipar', () => {
     }
   });
 
+  it('o Slot sai na revelação, antes da rodada seguinte', () => {
+    const s = on({ round: 2, roundKind: 'EQUIP', phase: { kind: 'EQUIP' }, p1: { attack: [7, 7, 7, 7], pending: [7] }, p2: { pending: [] }, graveyard: [9] });
+    const nine = graveOf(s, 'NUM', 9);
+    const r = reveal({ round: 2, p1: { attack: [7, 7, 7, 7], pending: [7] }, p2: { pending: [] }, graveyard: [9] });
+    const types = r.events.map((e) => e.type);
+    expect(types).not.toContain('QuadFormed');
+    expect(types.indexOf('LuckSlotDrawn')).toBeGreaterThanOrEqual(0);
+    expect(types.indexOf('LuckSlotDrawn')).toBeLessThan(types.indexOf('RoundStarted'));
+    expect(r.events.find((e) => e.type === 'LuckSlotDrawn')).toMatchObject({ pool: [nine] });
+    expect(player(r.state, P1).luckPrizes).toHaveLength(1);
+  });
+
   it('a janela da Ressurreição fecha se o Slot levou a última numérica', () => {
     const r = reveal({ p1: { attack: [7, 7, 7], pending: [7, 7] }, p2: { pending: [] }, graveyard: [3] });
     expect(r.events.map((e) => e.type)).toContain('QuadFormed');
