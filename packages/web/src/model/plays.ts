@@ -88,6 +88,8 @@ export interface TablePlays {
   resurrect: { cardId: string; value: Rank; rows: ResurrectRowOption[] }[];
   /** Especial por carta para cada seleção numérica legal (chave vazia quando a numérica é dispensável). */
   resurrectionPlus: ReadonlyMap<string, SpecialCollections>;
+  /** A especial que o Slot da Sorte sorteou: as escolhas do dono (`USE_LUCK_SPECIAL`), por carta; vazio fora da fase `LUCK_SLOT`. */
+  luckSpecial: SpecialCollections;
   /** As fileiras que não aceitam porque a última é da quadra (`resurrectionRows`): a carta que não sai. */
   resurrectBlocked: { row: RowName; last: NumCard }[];
   finish: { type: 'DECLARE_ATTACK' } | { type: 'END_TURN' } | null;
@@ -498,6 +500,7 @@ export function tablePlays(view: PlayerView, legal: PlayerAction[]): TablePlays 
     devastateBlocked: devastations(refused, view),
     resurrect: [...resurrect.values()],
     resurrectionPlus: new Map([...plus].map(([key, choices]) => [key, groupSpecialCollections(choices)])),
+    luckSpecial: groupSpecialCollections(standard.flatMap((entry) => (entry.type === 'USE_LUCK_SPECIAL' ? [entry.special] : []))),
     resurrectBlocked,
     finish: has('DECLARE_ATTACK') ? { type: 'DECLARE_ATTACK' } : has('END_TURN') ? { type: 'END_TURN' } : null,
     pass: has('PASS'),

@@ -56,6 +56,7 @@ import { PC_QUERY } from './History.tsx';
 import { tableNames } from './labels.ts';
 import { currentTip, openTip } from './mark-tip.ts';
 import { OrderPanel } from './OrderPanel.tsx';
+import { LuckPanel } from './LuckPanel.tsx';
 import { ResurrectionPanel } from './ResurrectionPanel.tsx';
 import { Table, type TableHint } from './Table.tsx';
 import { useDeadlineExpired } from './useClock.ts';
@@ -223,6 +224,8 @@ function PlayTableView({
   const ordering = phase === 'ORDER_CHOICE' && legal.some((a) => a.type === 'CHOOSE_ORDER');
   // A janela da Ressurreição (ponto 16): é a sua quando a lista legal tem o passe (guardar) e a Ressurreição.
   const resurrecting = phase === 'RESURRECTION' && legal.some((a) => a.type === 'PASS');
+  // A especial que o Slot da Sorte sorteou e pede escolha: é a sua quando a lista legal tem `USE_LUCK_SPECIAL`.
+  const luckChoosing = phase === 'LUCK_SLOT' && legal.some((a) => a.type === 'USE_LUCK_SPECIAL');
   const plays = useMemo(() => tablePlays(view, legal), [view, legal]);
 
   const [selection, setSelection] = useState<Selection | null>(null);
@@ -236,6 +239,14 @@ function PlayTableView({
   const openGraveyard = (mode: GraveyardMode) => {
     if (mode !== 'view' || !graveyardBlocked) setGraveyardChoice({ mode, epoch: state.epoch });
   };
+  // A escolha da especial do Slot abre sozinha, uma vez por época, e só com a mesa quieta: `locked` inclui a cena do sorteio (`busy`), então
+  // ela não aparece por cima do giro. Fechada, o painel a reabre.
+  const luckKey = view.phase.kind === 'LUCK_SLOT' ? `${state.epoch}:${view.phase.card.id}` : null;
+  const [luckOpenedKey, setLuckOpenedKey] = useState<string | null>(null);
+  if (luckChoosing && !locked && luckOpenedKey !== luckKey) {
+    setLuckOpenedKey(luckKey);
+    setGraveyardChoice({ mode: 'luck', epoch: state.epoch });
+  }
   const [menuOpen, setMenuOpen] = useState(false);
   // O painel de fim chega sozinho (a partida acabou) por cima de um menu que estava aberto: o menu sai, para ficar um diálogo
   // só (o Esc recolheria o painel e deixaria o menu para trás). Só a chegada conta; depois de recolher o painel, o menu abre.
@@ -622,6 +633,17 @@ function PlayTableView({
         panelRef={barRef}
       />
     );
+  } else if (phase === 'LUCK_SLOT') {
+    panel = (
+      <LuckPanel
+        names={names}
+        deciding={luckChoosing}
+        disabled={locked}
+        notice={snapshot.notice}
+        onChoose={() => openGraveyard('luck')}
+        panelRef={barRef}
+      />
+    );
   } else if (phase === 'ORDER_CHOICE') {
     panel = (
       <OrderPanel
@@ -680,6 +702,7 @@ function PlayTableView({
           plus: plays.resurrectionPlus,
           onConfirm: confirmCollection,
         }}
+        luck={{ view, disabled: locked, special: plays.luckSpecial, onConfirm: confirmCollection }}
         onPick={(cardId, row) => confirmCollection({ type: 'RESURRECT', cardId, row })}
         onClose={() => setGraveyardChoice(null)}
       />

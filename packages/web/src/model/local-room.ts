@@ -101,8 +101,10 @@ function phaseKey(state: GameState): string {
     case 'RESURRECTION':
     case 'ORDER_CHOICE':
     case 'ATTACK_MAIN':
-    case 'LUCK_SLOT':
       return JSON.stringify([state.round, phase.kind, phase.player, null]);
+    case 'LUCK_SLOT':
+      // Como o servidor (`core/epoch.ts`): dois Slots seguidos do mesmo jogador são duas escolhas, cada uma com a sua época.
+      return JSON.stringify([state.round, 'LUCK_SLOT', phase.player, phase.card.id]);
     case 'REACTION':
       return JSON.stringify([state.round, 'REACTION', phase.responder, phase.trigger]);
     case 'GAME_OVER':

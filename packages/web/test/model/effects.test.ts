@@ -1050,3 +1050,28 @@ describe('as faixas do ritmo de leitura (2026-12-14)', () => {
     expect(bannerRibbon({ type: 'DeckReshuffled', count: 9 }, names)).toEqual({ title: 'O cemitério virou o monte', reason: 'o monte acabou, e o cemitério foi embaralhado' });
   });
 });
+
+describe('bannerText: o Slot da Sorte', () => {
+  const drawn = (player: 'p1' | 'p2', card: NumCard | SpecialCard, row: 'ATK' | 'DEF' = 'ATK'): GameEvent => ({ type: 'LuckSlotDrawn', player, row, value: 7, card, pool: [card.id] });
+
+  it('o sorteio diz quem tirou o quê, para os dois lados', () => {
+    expect(bannerText(drawn('p1', num('n9', 9)), names)).toBe('Slot da Sorte: Você tirou 9♥ · +9 no Ataque');
+    expect(bannerText(drawn('p2', num('n9', 9)), names)).toBe('Slot da Sorte: Duda tirou 9♥ · +9 no Ataque');
+  });
+
+  it('o prêmio da Defesa fala em Defesa, e a especial não tem prêmio', () => {
+    expect(bannerText(drawn('p1', num('n4', 4), 'DEF'), names)).toBe('Slot da Sorte: Você tirou 4♥ · +4 na Defesa');
+    expect(bannerText(drawn('p2', face('j1', 'J')), names)).toBe('Slot da Sorte: Duda tirou J♦');
+  });
+
+  it('a fita separa o título do prêmio, e o texto é o mesmo', () => {
+    const event = drawn('p1', num('n9', 9));
+    expect(bannerRibbon(event, names)).toEqual({ title: 'Slot da Sorte: Você tirou 9♥', reason: '+9 no Ataque' });
+    expect(bannerRibbon(drawn('p1', face('k1', 'K')), names)).toEqual({ title: 'Slot da Sorte: Você tirou K♦', reason: null });
+  });
+
+  it('o cemitério sem carta avisa os dois lados', () => {
+    expect(bannerText({ type: 'LuckSlotEmpty', player: 'p1', row: 'ATK', value: 7 }, names)).toBe('Slot da Sorte: o cemitério não tem carta para sortear');
+    expect(bannerText({ type: 'LuckSlotEmpty', player: 'p2', row: 'ATK', value: 7 }, names)).toBe('Slot da Sorte: o cemitério não tem carta para sortear');
+  });
+});

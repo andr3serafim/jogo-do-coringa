@@ -2,7 +2,7 @@
 // cenas, e o atraso das transições de layout. Puro: sem React nem DOM. Quem desenha é a interface (`ui/anim`).
 import { defenseHealOf, quadValues, type DevastationState, type GameEvent, type NumCard, type PlayerId, type PlayerView, type RowName } from '@coringa/engine';
 import { cardText, eventText, type Names } from '@coringa/sim/text';
-import { finalBlowTitle, healCaption, initiativeRibbon, RESHUFFLE_REASON, SCENE_TITLE, type Ribbon } from './copy.ts';
+import { finalBlowTitle, healCaption, initiativeRibbon, LUCK_EMPTY_TEXT, luckDrawnRibbon, RESHUFFLE_REASON, SCENE_TITLE, type Ribbon } from './copy.ts';
 import { blowOf, type Blow } from './blow.ts';
 import { impactForce, type ImpactForce } from './impact.ts';
 import { TABLE_MOTION, touchMs } from './table-motion.ts';
@@ -396,6 +396,10 @@ export function bannerText(event: GameEvent, names: Names): string | null {
     }
     case 'RowDevastated':
       return devastatedText(event, names);
+    case 'LuckSlotDrawn':
+      return ribbonText(luckDrawnRibbon(event, names));
+    case 'LuckSlotEmpty':
+      return LUCK_EMPTY_TEXT;
     case 'ReflectCanceled':
       return 'Os Reflects se anularam';
     case 'DevastationCanceled': {
@@ -435,6 +439,7 @@ export function bannerText(event: GameEvent, names: Names): string | null {
  */
 export function bannerRibbon(event: GameEvent, names: Names): Ribbon | null {
   if (event.type === 'InitiativeDecided') return initiativeRibbon(event, names);
+  if (event.type === 'LuckSlotDrawn') return luckDrawnRibbon(event, names);
   if (event.type === 'DeckReshuffled') return { title: bannerText(event, names)!, reason: RESHUFFLE_REASON };
   const title = bannerText(event, names);
   return title === null ? null : { title, reason: null };

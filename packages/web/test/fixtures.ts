@@ -3,6 +3,7 @@
 import {
   actingPlayers,
   applyAction,
+  currentQuinas,
   createGame,
   legalActions,
   makeConfig,
@@ -132,6 +133,8 @@ export interface SideSpec {
   resurrections?: Array<{ row: RowName; value: Rank }>;
   /** O dano causado nesta rodada de Ataque (o placar da iniciativa). */
   damageThisRound?: number;
+  /** Os prêmios do Slot da Sorte presos às quinas: a fileira e o valor da quina, e o valor da numérica sorteada. */
+  luckPrizes?: Array<{ row: RowName; value: Rank; prize: Rank }>;
 }
 
 export interface ViewSpec {
@@ -218,6 +221,12 @@ export function scenarioAt(spec: ViewSpec = {}): { state: GameState; view: Playe
     p.quads = [];
     p.resurrections = (side.resurrections ?? []).map((r) => ({ ...r, formedAtRound: state.round }));
     p.damageThisRound = side.damageThisRound ?? 0;
+    p.luckPrizes = (side.luckPrizes ?? []).map(({ row, value, prize }, i) => ({
+      row,
+      value,
+      card: { id: `x-${owner}-premio-${i}`, kind: 'NUM' as const, value: prize, suit: SUITS[i % SUITS.length]! },
+    }));
+    p.quinas = currentQuinas(p);
   };
 
   state.round = spec.round ?? 10;

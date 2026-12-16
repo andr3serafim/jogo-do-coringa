@@ -5,7 +5,7 @@
 // As batidas são contíguas: `startMs` da batida i+1 = `startMs + durationMs` da batida i. Não há
 // sobreposição; o número de dano, a faixa e a tremida acontecem dentro da duração da própria batida.
 import type { GameEvent, PlayerId, SpecialCard } from '@coringa/engine';
-import { HEAL_MS, INITIATIVE_BANNER_MS, MOMENT_TAIL_MS, MOMENT_TAIL_PLAYS, SCENE_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS, SUPER_STEAL_MS, mausoleumActivationMs, momentsMs, paceBeatsMs } from '@coringa/protocol';
+import { HEAL_MS, INITIATIVE_BANNER_MS, MOMENT_TAIL_MS, MOMENT_TAIL_PLAYS, SCENE_MS, SLOT_MOMENT_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS, SUPER_STEAL_MS, mausoleumActivationMs, momentsMs, paceBeatsMs } from '@coringa/protocol';
 import { HEAL_MOTION } from './heal-motion.ts';
 import { ROW_EXIT } from './table-motion.ts';
 import { SUPER_STEAL_AT } from './super-steal-motion.ts';
@@ -280,8 +280,11 @@ function classify(event: GameEvent): Classified {
       return plain('quiet');
     case 'LuckSlotDrawn':
     case 'LuckSlotEmpty':
+      // O sorteio é uma faixa com o texto (o PR de interface troca a faixa pela roleta). O `LuckSlotDrawn` ao vivo dura o momento do
+      // protocolo (`buildTimeline`); a especial sorteada é usada logo depois, nas batidas dela.
+      return plain('banner');
     case 'LuckSpecialUsed':
-      // O PR de interface dá a roleta ao Slot; até lá o sorteio passa em silêncio.
+      // O efeito da especial tem a batida própria (`BuffPlayed`, `GuardPlayed`, `TrapUsed`...); este só diz como terminou.
       return plain('quiet');
     case 'StealDamage':
       return plain('damage');
@@ -348,17 +351,18 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
     const flattened = catchUp && classified.kind === 'scene';
     const kind: Classified['kind'] = flattened ? 'banner' : classified.kind;
     const scene = flattened ? null : classified.scene;
+    const slot = !catchUp && event.type === 'LuckSlotDrawn';
     const held = !catchUp && event.type === 'InitiativeDecided';
     const activation = event.type === 'MausoleumActivated' && !catchUp;
     const baseMs = activation ? (options.reducedMotion ? 0 : mausoleumActivationMs(event))
-      : held ? INITIATIVE_BANNER_MS : baseDuration(kind, scene) / (catchUp ? 2 : 1);
+      : slot ? SLOT_MOMENT_MS : held ? INITIATIVE_BANNER_MS : baseDuration(kind, scene) / (catchUp ? 2 : 1);
     return {
       event,
       kind: (activation ? 'mausoleum' : kind) as Beat['kind'],
       cards: classified.cards,
       scene,
       baseMs,
-      uncapped: activation || held || scene !== null,
+      uncapped: activation || held || slot || scene !== null,
       hit: null as Beat['hit'],
       absorbed: false,
       phases: null as (typeof MOMENT_MS)[keyof typeof MOMENT_MS] | null,
@@ -471,6 +475,9 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
     for (const item of items) {
       const { event } = item;
       if (event.type === 'SpecialResurrected' && event.outcome !== 'RETURNED') back.add(event.card.id);
+      // A especial que o Slot sorteou também vem do cemitério, e não da mão. O `LuckSpecialUsed` é quem marca (como o `SpecialResurrected`):
+      // o Ás com alvo e o Selvagem chegam num `state` à parte, depois da escolha do dono, sem o `LuckSlotDrawn`.
+      if (event.type === 'LuckSpecialUsed' && event.outcome !== 'RETURNED') back.add(event.card.id);
       if ((event.type !== 'BuffPlayed' && event.type !== 'GuardPlayed') || event.player !== viewer || item.kind !== 'move') continue;
       const played = event.type === 'BuffPlayed' ? event.card : event.cards[0];
       if (played === undefined || back.delete(played.id)) continue;
@@ -533,6 +540,8 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
       : item.phases && { flyAtMs: startMs + item.phases.flipMs + item.phases.plateMs, impactAtMs: startMs + durationMs };
     const { event } = item;
     if (event.type === 'SpecialResurrected' && event.outcome !== 'RETURNED') collected.set(event.card.id, event.card);
+    // O Slot usa a especial sorteada como a Ressurreição S+: ela sai do cemitério, nunca da mão. A que volta ao cemitério não voa a lugar nenhum.
+    if (event.type === 'LuckSpecialUsed' && event.outcome !== 'RETURNED') collected.set(event.card.id, event.card);
     const playedId = event.type === 'BuffPlayed' || event.type === 'TrapUsed' ? event.card.id
       : event.type === 'GuardPlayed' ? event.cards[0]?.id
       : event.type === 'CardStolen' ? event.ace.id : undefined;
