@@ -129,7 +129,7 @@ export function Intro({ reduced, onDone }: IntroProps) {
                   data-naipe={suit}
                   style={cssVars({ '--i': index, '--d': ms(INTRO.cardDelays[index]!) })}
                 >
-                  <Suit suit={suit} className={isRedSuit(suit) ? 'abertura-naipe text-vermelho' : 'abertura-naipe text-tinta'} />
+                  <Suit suit={suit} className={isRedSuit(suit) ? 'abertura-naipe abertura-naipe-vermelho' : 'abertura-naipe'} />
                 </div>
               ))}
             </>

@@ -134,9 +134,35 @@ html:has(.abertura) {
     abertura-vira-sai 150ms ease-in var(--t-vira) forwards;
 }
 
+/*
+ * As cartas dos naipes no estilo do Coringa do deck Humano (pedido do autor, 2026-12-16): fundo de tinta quente com a treliça fina de ouro,
+ * a moldura dupla de ouro e o naipe com fio de ouro (marfim nos pretos, vermelho nos vermelhos). Tudo parado: só a carta se move.
+ */
+.abertura-carta {
+  background:
+    repeating-linear-gradient(45deg, rgb(245 194 56 / 0.09) 0 1px, transparent 1px calc(var(--carta-w) * 0.16)),
+    repeating-linear-gradient(-45deg, rgb(245 194 56 / 0.09) 0 1px, transparent 1px calc(var(--carta-w) * 0.16)),
+    radial-gradient(circle at 50% 46%, #4a2e16 0%, #1c120a 55%, #0b0806 100%);
+  outline: 1px solid rgb(245 194 56 / 0.75);
+  outline-offset: calc(var(--carta-h) * -0.05);
+  box-shadow:
+    inset 0 0 0 calc(var(--carta-h) * 0.012) #c9a040,
+    inset 0 0 0 calc(var(--carta-h) * 0.022) #0b0806,
+    0 0 0 1.5px rgb(245 194 56 / 0.55);
+}
+
 .abertura-naipe {
-  width: 56%;
+  width: 52%;
   height: auto;
+  color: #f1ead8;
+  stroke: var(--color-ouro);
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.abertura-naipe-vermelho {
+  color: #c8302a;
 }
 
 @keyframes abertura-sobe {
