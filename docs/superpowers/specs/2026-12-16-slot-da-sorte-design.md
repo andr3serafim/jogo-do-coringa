@@ -91,6 +91,11 @@ seguinte tira o 7 da frente e sobram quatro 7. A quina se desfaz, o 9 volta ao c
   - quina desfeita devolve a carta presa ao cemitério.
 - **Sorteio:** usa `s.rng`, como o resto da engine. O pool é o cemitério no momento do sorteio, filtrado pela regra 2.
 - **Estado novo, público:** prêmios presos por jogador, `{ row, value, card }[]`. Os dois veem tudo, como o cemitério.
+- **Zona nova de carta (risco de regressão):**
+  - a carta presa não está no monte, no cemitério, nas fileiras, na mão nem nos Bônus;
+  - todo lugar que conta ou percorre as cartas da partida precisa conhecer essa zona: a conservação das cartas nos testes de
+    propriedade do servidor e do sim, a reciclagem do cemitério em monte (2.4, a carta presa não é reciclada), as vistas, o replay e a
+    determinização do Difícil.
 - **Conta:** `attackBase` e `defenseBase` somam os prêmios da fileira. Isso propaga para `attackPower`, `defensePower`, a prévia
   (`preview.ts`), as vistas (`view.ts`) e os bots.
 - **Especial que pede escolha (Ás e Selvagem):**
@@ -118,21 +123,24 @@ seguinte tira o 7 da frente e sobram quatro 7. A quina se desfaz, o 9 volta ao c
 - O greedy e o Difícil decidem a especial do Slot com a mesma avaliação que já usam para a especial da S+.
 - Não aprendem a buscar quinas (não meta).
 - Mudou regra: `sim:dificil --recomecar` e `sim:calibrate`, com os relatórios no PR.
+- **Risco:** se o portão do Difícil cair com a regra nova, o PR 1 cresceria com ajuste de bot. Nesse caso, o trabalho para e o autor
+  decide, em vez de ajustar o bot por conta própria.
 
 ## Protocolo e servidor (`packages/protocol`, `packages/server`)
 
 - **Folga de cena** (`scenes.ts`):
-  - cada `LuckSlotDrawn` dá folga de `SLOT_WAIT_MS` (5 000) + `SLOT_SPIN_MS` (cerca de 4 500);
-  - o teto de 8 s da folga sobe para os passos com Slot, como a fusão já faz com 16 s.
+  - cada `LuckSlotDrawn` dá folga de `SLOT_INTRO_MS` + `SLOT_WAIT_MS` + `SLOT_SPIN_MS`, mais `SLOT_SPECIAL_EXTRA_MS` se a carta for
+    especial. São cerca de 11,6 s por Slot no pior caso;
+  - o teto da folga, para os passos com Slot, passa a ser a soma das folgas dos Slots mais o teto atual das outras cenas, como a fusão
+    já tem um teto próprio.
 - **Um GIRAR por Slot** (decisão do autor): com vários Slots no mesmo passo, cada um tem a própria roleta e o próprio GIRAR, do seu
-  dono, em sequência. A espera de 5 s do segundo só começa quando o primeiro termina a entrega. O teto da folga do passo comporta o pior
-  caso (cerca de 2 × 9,5 s mais as outras cenas).
+  dono, em sequência. A abertura do segundo só começa quando o primeiro termina a entrega.
 - **Mensagem nova do cliente:**
   - `spin { slot }`, com o índice do Slot no passo, sem efeito nas regras, aceita só do dono daquele Slot, uma vez, e só quando ele
     for o Slot da vez;
   - o servidor a repassa ao oponente;
-  - o servidor encurta o relógio: o prazo e o `clockRunsFrom` passam a valer a partir de agora + `SLOT_SPIN_MS` + a folga das cenas
-    que vierem depois no mesmo passo;
+  - o servidor encurta o relógio: o prazo e o `clockRunsFrom` passam a valer a partir de agora + `SLOT_SPIN_MS` (+ o extra da
+    especial) + a folga dos Slots e das cenas que vierem depois no mesmo passo;
   - mensagem repetida ou tardia é ignorada.
 - **Sem `spin` em 5 s**, ou com o dono desconectado: os dois clientes giram sozinhos, e a folga original já cobre.
 - **No treino local** (sala local contra o Bot): o mesmo fluxo; o Bot "gira" depois de cerca de 1 s.
@@ -158,14 +166,18 @@ seguinte tira o 7 da frente e sobram quatro 7. A quina se desfaz, o 9 volta ao c
 
 | Tempo | O que acontece |
 |---|---|
-| antes do clique | As 5 cartas da quina acendem uma a uma (pulso dourado). Um feixe sai da quina para o centro, a mesa escurece, surge "SLOT DA SORTE" e a moldura abre como portal. |
-| espera (até 5 s) | Botão grande e pulsante "GIRAR". Sem clique, gira sozinho. |
+| abertura (`SLOT_INTRO_MS`, cerca de 1,6 s) | As 5 cartas da quina acendem uma a uma (pulso dourado). Um feixe sai da quina para o centro, a mesa escurece, surge "SLOT DA SORTE" e a moldura abre como portal. |
+| espera (`SLOT_WAIT_MS`, até 5 s, contados de quando o botão aparece) | Botão grande e pulsante "GIRAR". Sem clique, gira sozinho. |
 | 0 s | Clique: o botão afunda, clique mecânico pesado, a moldura treme e o giro começa. |
-| 0–1,5 s | Giro rápido, com desfoque de movimento. As luzes piscam em sequência, cada carta faz um clique curto e o som sobe. |
-| 1,5–3,3 s | Desaceleração natural até avançar carta a carta, com intervalos crescentes. Batida grave de coração, demais sons mais baixos. |
-| 3,3–3,7 s | Pausa de suspense, com a carta quase alinhada e silêncio breve. |
-| 3,7–4,0 s | Passa um pouco do ponto, volta e assenta com um baque seco. |
-| 4,0–4,6 s | A carta cresce, ganha brilho, partículas douradas e raios atrás. As luzes celebram. Fanfarra curta. |
+| 0–1,2 s | Giro rápido, com desfoque de movimento. As luzes piscam em sequência, cada carta faz um clique curto e o som sobe. |
+| 1,2–2,8 s | Desaceleração natural até avançar carta a carta, com intervalos crescentes. Batida grave de coração, demais sons mais baixos. |
+| 2,8–3,1 s | Pausa de suspense, com a carta quase alinhada e silêncio breve. |
+| 3,1–3,4 s | Passa um pouco do ponto, volta e assenta com um baque seco. |
+| 3,4–4,0 s | A carta cresce, ganha brilho, partículas douradas e raios atrás. As luzes celebram. Fanfarra curta. |
+| 4,0–5,0 s | Entrega: o número voa ao contador e conta até o novo valor com o "+X"; ou "USE AGORA!" e o voo da especial à zona de uso. |
+
+`SLOT_SPIN_MS` vai do clique ao fim da entrega: 5,0 s para a numérica. Na especial, a câmera lenta soma cerca de 0,6 s
+(`SLOT_SPECIAL_EXTRA_MS`). Fica dentro dos 4 a 5 s pedidos, com a especial um pouco acima.
 
 - **Especial:** a revelação fica mais dramática, com câmera lenta breve, explosão violeta e dourada, runas girando, tremor leve e
   "CARTA ESPECIAL!". Depois aparece "USE AGORA!", e a carta vai direto à zona de uso: Bônus, Guarda, ou a escolha do Ás ou do Selvagem
@@ -206,6 +218,24 @@ seguinte tira o 7 da frente e sobram quatro 7. A quina se desfaz, o 9 volta ao c
    - a folga do PR 1 dá lugar a `SLOT_WAIT_MS` + `SLOT_SPIN_MS`.
 
 Cada PR em branch própria a partir da `main`, com `pnpm check` e o `e2e` verdes.
+
+## Decisões que tomei sem perguntar (para o autor conferir)
+
+- **Pular é só local e não encurta o relógio:**
+  - quem pula vê a mesa parada até a folga acabar, como nas outras cenas;
+  - encurtar exigiria outra mensagem ao servidor;
+  - se o autor preferir, o pular pode mandar um aviso como o `spin`.
+- A carta presa volta ao cemitério **sem curar**.
+- O Slot não conta para as 3 coletas do Mausoléu temporário e não zera essa contagem.
+- Funciona durante a trava de coleta e não a aplica.
+- Cemitério sem carta elegível: o Slot não abre e não fica guardado para depois.
+- Tempo esgotado na escolha do Ás ou do Selvagem: a carta volta ao cemitério.
+- Duas quinas do mesmo jogador: Ataque antes de Defesa.
+- A sexta carta igual não abre outro Slot.
+- Cada carta do pool tem a mesma chance.
+- Os bots não aprendem a buscar quinas.
+- No treino, o Bot "gira" depois de cerca de 1 s.
+- Visual em HTML, CSS e SVG, sem arte raster nova. Som sintetizado, sem samples. Vibração ausente no iPhone.
 
 ## Fica com o construtor
 
