@@ -8,6 +8,7 @@ import { reevaluateQuads } from '../src/quads.ts';
 import type { Action, GameEvent, GameState, NumCard, Rank } from '../src/types.ts';
 import { viewFor } from '../src/view.ts';
 import { act, actErr, allCards, handId, P1, P2, player, setup, steps, type Setup } from './helpers.ts';
+import { checkInvariants } from './invariants.ts';
 
 /** Cartas soltas só para testar as funções puras (nenhum estado as guarda). */
 const cards = (...values: Rank[]): NumCard[] => values.map((value, i) => ({ id: `solta-${i}`, kind: 'NUM', value, suit: 'copas' }));
@@ -430,5 +431,31 @@ describe('Slot da Sorte: a especial na revelação do Equipar', () => {
     const r = act(paused.state, P1, { type: 'USE_LUCK_SPECIAL', special: { cardId: ace.id, aceAction: { type: 'TRAP', targetId } } });
     expect(r.events.filter((e) => e.type === 'LuckSlotDrawn')).toMatchObject([{ row: 'DEF', value: 5 }]);
     expect(allCards(r.state)).toHaveLength(allCards(s).length);
+  });
+});
+
+describe('Slot da Sorte: as invariantes nas pausas', () => {
+  it('valem na escolha do Ás, na reação ao K da revelação e depois dela', () => {
+    const ace = specialDraw('A', { p2: { attack: [3] } });
+    expect(ace.state.phase.kind).toBe('LUCK_SLOT');
+    checkInvariants(ace.before, ace.state, ace.events);
+
+    const s = on({ round: 2, roundKind: 'EQUIP', phase: { kind: 'EQUIP' }, graveyard: ['K'], p1: { attack: [7, 7, 7, 7], pending: [7] }, p2: { pending: [] } });
+    s.mausoleum = { permanentOwner: P1 };
+    const paused = steps(s, [[P1, { type: 'EQUIP', destinations: ['ATK'] }], [P2, { type: 'EQUIP', destinations: [] }]]);
+    expect(paused.state.pendingReveal).toEqual([]);
+    checkInvariants(s, paused.state, paused.events);
+    const passed = act(paused.state, P2, { type: 'PASS' });
+    checkInvariants(paused.state, passed.state, passed.events);
+  });
+
+  it('a revelação suspensa abre a janela da Ressurreição de quem formou quadra', () => {
+    const s = on({ round: 2, roundKind: 'EQUIP', p1: { attack: [7, 7, 7, 7] }, p2: { guard: 1 }, graveyard: [3], config: { resurrectSameTurn: true } });
+    player(s, P1).resurrections = [{ row: 'ATK', value: 7, formedAtRound: s.round }];
+    s.phase = { kind: 'REACTION', responder: P1, trigger: 'K_PLAYED', luckResume: { kind: 'EQUIP' } };
+    s.pendingReveal = [P1];
+    const r = act(s, P1, { type: 'PASS' });
+    expect(r.state.phase).toEqual({ kind: 'RESURRECTION', player: P1, next: null });
+    expect(r.state.pendingReveal).toBeUndefined();
   });
 });
