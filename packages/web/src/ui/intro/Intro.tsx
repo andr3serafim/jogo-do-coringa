@@ -33,6 +33,32 @@ function isCoarsePointer(): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
 }
 
+/**
+ * O relevo dos naipes (pedido do autor, 2026-12-16), o mesmo dos carimbos: o fio de luz no alto, a face que clareia em cima e o pé mais
+ * escuro. Sem a sombra dura embaixo. O CSS (`.abertura-naipe`) os usa como `fill`.
+ */
+const RELIEF = {
+  'abertura-relevo-marfim': ['#ffffff', '#f8f7f2', '#f1f0ea', '#cdcac1'],
+  'abertura-relevo-vermelho': ['#e48a82', '#d0594f', '#b8261c', '#8a1b14'],
+} as const;
+
+function ReliefDefs() {
+  return (
+    <svg width="0" height="0" aria-hidden="true" focusable="false" className="absolute">
+      <defs>
+        {Object.entries(RELIEF).map(([id, [shine, light, face, foot]]) => (
+          <linearGradient key={id} id={id} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={shine} />
+            <stop offset="0.08" stopColor={light} />
+            <stop offset="0.7" stopColor={face} />
+            <stop offset="1" stopColor={foot} />
+          </linearGradient>
+        ))}
+      </defs>
+    </svg>
+  );
+}
+
 export interface IntroProps {
   /** Movimento reduzido (o sistema ou o menu do jogo): a versão curta. Lido uma vez, ao abrir. */
   reduced: boolean;
@@ -118,6 +144,7 @@ export function Intro({ reduced, onDone }: IntroProps) {
 
   return (
     <div data-abertura={plan.variant} data-saindo={leaving ? 'true' : undefined} className="abertura" style={style} onClick={skip}>
+      <ReliefDefs />
       <div className="abertura-tema" aria-hidden="true">
         <div className="abertura-palco">
           {full ? (
