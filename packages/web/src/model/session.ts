@@ -287,6 +287,11 @@ export class Session {
     this.#connection.ready(value);
   }
 
+  /** Avisa o servidor do giro do seu Slot (`seq` do passo, `slot` o índice do Slot nele): sem ack, e só a um servidor que anuncia o `spin`. */
+  spin(seq: number, slot: number): void {
+    this.#connection.spin?.(seq, slot);
+  }
+
   async sendChat(text: string): Promise<string | null> {
     if (!this.#snapshot.chatConnected) return 'Sem conexão com o chat.';
     const ack = await this.#connection.sendChat?.(text);

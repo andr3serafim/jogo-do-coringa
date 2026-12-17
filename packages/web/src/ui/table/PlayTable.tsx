@@ -120,6 +120,8 @@ export function PlayTable(props: PlayTableProps) {
     sound.setMusicVolume(musicVolume);
   }, [sound, musicVolume]);
   const view = snapshot.state?.view;
+  // O seu giro do Slot vai ao servidor (o replay não monta a `PlayTable`: lá não há GIRAR).
+  const spin = useCallback((seq: number, slot: number) => session.spin(seq, slot), [session]);
   const table = useTableLooks(looksMode(props), snapshot.prefs.look ?? DEFAULT_LOOK, snapshot.room?.seats, view?.me, view?.opponent.id);
   // Sem `state` ainda não há o que desenhar.
   if (snapshot.state === null) return null;
@@ -132,7 +134,7 @@ export function PlayTable(props: PlayTableProps) {
     // e as cópias das cenas ficam no `LookZone` de quem a cena fala.
     <LooksProvider look={table?.mine ?? DEFAULT_LOOK} owners={table?.owners}>
       {/* Online (sem `training`, que o tutorial também passa), a sua especial espera o momento que o oponente vê (decisoes.md 2026-11-03 (5), A9a). */}
-      <Stage snapshot={snapshot} reducedMotion={reducedMotion} online={props.training === undefined} skipForcedReaction={noReply}>
+      <Stage snapshot={snapshot} reducedMotion={reducedMotion} online={props.training === undefined} skipForcedReaction={noReply} onSpin={spin}>
         <PlayTableView {...props} snapshot={snapshot} state={snapshot.state} forcedReaction={forcedReaction} looks={table?.recorded} />
       </Stage>
     </LooksProvider>

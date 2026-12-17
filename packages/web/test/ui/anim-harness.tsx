@@ -139,6 +139,8 @@ export function connect(spec: ViewSpec, options: MountOptions = {}) {
     status: 'PLAYING',
     seats: [seatOf('p1', 'André'), seatOf('p2', 'Duda')],
     score: { p1: 0, p2: 0 },
+    // O servidor anuncia o `spin` do Slot da Sorte, e a conexão falsa o anota.
+    spin: true,
     ...options.room,
   });
   seq = 1;
@@ -148,6 +150,8 @@ export function connect(spec: ViewSpec, options: MountOptions = {}) {
     state: stateMessage(view, { seq, events: options.events ?? [] }),
     now: 0,
   });
+  const spin = vi.fn<(seq: number, slot: number) => void>();
+  Object.assign(connection, { spin });
   const session = new Session(
     connection,
     {
@@ -159,7 +163,7 @@ export function connect(spec: ViewSpec, options: MountOptions = {}) {
   );
   sessions.push(session);
   const user = userEvent.setup({ advanceTimers: advanceInAct });
-  return { game, view, connection, session, user };
+  return { game, view, connection: connection as FakeConnection & { spin: typeof spin }, session, user };
 }
 
 export function mount(spec: ViewSpec = THEIRS, options: MountOptions = {}) {

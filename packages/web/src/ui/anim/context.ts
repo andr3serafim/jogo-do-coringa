@@ -88,15 +88,23 @@ export interface Anim {
    * reembaralhar (o topo e a conta), e não o da `view` (já vazio). `null` fora disso; o pulo o apaga.
    */
   graveHold: { top: Card | null; count: number } | null;
-  /** Quantas cartas de verso (a mão do oponente) entram na batida, depois de quantos segundos e o intervalo do leque; `null` sem batida. */
-  backs(player: PlayerId): { count: number; delay: number; stagger: number } | null;
+  /**
+   * Quantas cartas de verso (a mão do oponente) entram na batida, depois de quantos segundos e o intervalo do leque; `null` sem batida.
+   * `segment` é o segmento depois de um Slot que as trouxe, já aberto (a mão as remonta, para o esmaecer contar da abertura).
+   */
+  backs(player: PlayerId): { count: number; delay: number; stagger: number; segment?: number } | null;
   /**
    * O voo do monte da carta que a compra traz (sub-projeto 6 §8, fatia 5): quando ela sai, em segundos, ou `null`. Vale além do fim
    * natural das batidas (o voo passa dele); o pulo o apaga, e não há voo no `catchUp` nem com movimento reduzido.
    */
   dealAt(id: string): number | null;
   /** O mesmo voo para os versos da mão de `player`. */
-  backsAt(player: PlayerId): { count: number; delay: number; stagger: number } | null;
+  backsAt(player: PlayerId): { count: number; delay: number; stagger: number; segment?: number } | null;
+  /**
+   * O prêmio numérico do Slot `cardId` ainda não foi entregue (`prizeHeld` de `effects.ts`): a `view` já o tem preso à quina, mas o total e o
+   * selo só o contam no pouso do número, na entrega do Slot.
+   */
+  prizeHeld(cardId: string): boolean;
   /** O último encerramento na hora de transições (pulo, `state` novo): quais cartas remontaram. A mesa devolve o foco. */
   remounted: { serial: number; ids: ReadonlySet<string> };
   /** `key` do elemento com este `layoutId`: muda quando as transições dele são encerradas na hora (pulo, `state` novo). */
@@ -175,6 +183,7 @@ export const IDLE_ANIM: Anim = {
   backs: () => null,
   dealAt: () => null,
   backsAt: () => null,
+  prizeHeld: () => false,
   remounted: { serial: 0, ids: new Set() },
   markOf: () => 0,
   instant: () => false,

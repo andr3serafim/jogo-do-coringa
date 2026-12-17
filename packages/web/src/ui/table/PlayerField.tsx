@@ -159,8 +159,9 @@ function Info({ player, name, away, equip, tool }: InfoProps) {
         </span>
         <span role="img" aria-label={handCountText(name, player.handCount)} className="flex items-center gap-[3px]">
           {Array.from({ length: player.handCount }, (_, index) => (
-            // As cartas que o `CardsDealt` traz (as últimas da mão) esmaecem na batida dela, em leque, e voam do monte (fatia 5).
-            <CardBack key={index} enter={backAt(dealtBacks, index)} fly={backAt(flyingBacks, index)} />
+            // As cartas que o `CardsDealt` traz (as últimas da mão) esmaecem na batida dela, em leque, e voam do monte (fatia 5). As que chegam
+            // depois de um Slot remontam quando o segmento delas abre: o esmaecer conta dali.
+            <CardBack key={`${index}:${dealtBacks?.segment ?? 0}`} enter={backAt(dealtBacks, index)} fly={backAt(flyingBacks, index)} />
           ))}
         </span>
       </div>

@@ -23,7 +23,7 @@ import { LazyMotion, MotionConfig } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import type { Ribbon } from '../../model/copy.ts';
 import { healRibbon } from '../../model/copy.ts';
-import { bannerRibbon, defeatShown, desolationShown, effectsOf, keptShown, fieldTarget, finalBlowInfo, insigniaShown, lifeChange, NO_EFFECTS, resurrectionInfo, ribbonText } from '../../model/effects.ts';
+import { bannerRibbon, defeatShown, prizeHeld, slotDelivery, desolationShown, effectsOf, keptShown, fieldTarget, finalBlowInfo, insigniaShown, lifeChange, NO_EFFECTS, resurrectionInfo, ribbonText } from '../../model/effects.ts';
 import { defendingShown } from '../../model/defend-mark.ts';
 import { HEAL_MOTION } from '../../model/heal-motion.ts';
 import { MAUSOLEUM_AT, mausoleumTally, type MausoleumPile, type MausoleumPose, type MausoleumTally } from '../../model/mausoleum-motion.ts';
@@ -33,6 +33,8 @@ import type { SessionSnapshot } from '../../model/session.ts';
 import type { ImpactForce } from '../../model/impact.ts';
 import { bannerReadMs } from '../../model/reading.ts';
 import { arrivalEndMs, reshuffleReleaseMs, revealEndMs } from '../../model/table-motion.ts';
+import { SLOT_AT } from '../../model/slot-motion.ts';
+import { localMs, segmentAtMs } from '../../model/slot-segments.ts';
 import { SCENE_MOMENTS } from '../../model/scene-moments.ts';
 import { cueOf } from '../../model/sound.ts';
 import type { Beat } from '../../model/timeline.ts';
@@ -49,6 +51,7 @@ import { ReshuffleLayer } from './Reshuffle.tsx';
 import { MomentLayer } from './Moment.tsx';
 import { MausoleumOrigins, type MausoleumPoses } from './MausoleumOrigins.tsx';
 import { BeatOverlay } from './Scene.tsx';
+import { SlotControl } from './SlotControl.tsx';
 import { useBeatPlayer, type Run } from './useBeatPlayer.ts';
 
 /** Quanto o clique do gesto que pulou pode demorar depois do `pointerup` (o toque no celular chega em outra tarefa). */
@@ -88,6 +91,14 @@ function beatId(beat: Beat | null): number {
   }
   return id;
 }
+/**
+ * Os versos que a compra traz, como a mesa os lê: o atraso já visto do segmento. Os de um segmento depois do Slot levam o número dele quando
+ * ele abre (`segment`), e a mão os remonta: o esmaecer recomeça contado da abertura, e não do atraso estacionado.
+ */
+function backsOf(deal: { count: number; staggerMs: number }, startMs: number, of: number, open: number) {
+  return { count: deal.count, delay: startMs / 1000, stagger: deal.staggerMs / 1000, ...(of > 0 && of <= open ? { segment: of } : {}) };
+}
+
 /** Quanto a vida leva para descer depois que o feixe do Ataque Absoluto acerta (o protótipo conta em 700 ms). */
 export const HIT_COUNT_MS = 700;
 
@@ -103,6 +114,13 @@ export interface StageProps {
    */
   online?: boolean;
   skipForcedReaction?: boolean;
+  /** Quanto o Slot de `owner` espera pelo GIRAR antes de girar sozinho, em ms (padrão `SLOT_WAIT_MS`). */
+  slotAutoMs?: (owner: PlayerId) => number;
+  /**
+   * Avisa o servidor do giro do seu Slot (`Session.spin`): no clique e no giro automático, uma vez por Slot. Sem ele (o replay), não há
+   * GIRAR nem o texto de espera, e a roleta gira sozinha.
+   */
+  onSpin?: (seq: number, slot: number) => void;
   children: ReactNode;
 }
 
@@ -110,7 +128,7 @@ export interface StageProps {
 const wasDefending = (before: Run['before'], player: PlayerId) =>
   before !== null && (before.self.id === player ? before.self : before.opponent).defending === true;
 
-export function Stage({ snapshot, reducedMotion, onSettled, online = false, skipForcedReaction = false, children }: StageProps) {
+export function Stage({ snapshot, reducedMotion, onSettled, online = false, skipForcedReaction = false, slotAutoMs, onSpin, children }: StageProps) {
   const { state, room } = snapshot;
   // A decisão do jogador espera se há jogada legal para ele neste `state` (spec §4.1: tudo cabe em ~1 s).
   const names = useMemo(() => roomNames(state?.view.me ?? 'p1', room?.seats ?? []), [state, room]);
@@ -141,10 +159,16 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       draftShown,
       holdOwnMoments: online,
       teachHeal: state !== null && snapshot.firstHealSeq === state.seq,
+      ...(slotAutoMs ? { slotAutoMs } : {}),
     },
     onSettled,
   );
   const { run, beat, index, busy, inverted, curtain, veil, curtainFull, sinceBeat, bannerBeat, banner, released, skip, hitLanded, healArrived, cut, blowLight, shining } = player;
+  const { slot, segment, segments, skippedBefore, delivered, spin, skipSlot } = player;
+  // A barreira do Slot (`model/slot-segments.ts`): todo instante de um mapa de movimento é lido do segmento dele (`localMs`), e o que vem
+  // antes do pulo que parou no GIRAR conta como pulado. Sem Slot, um segmento só: `localOf(ms) === ms` e `cutAt(ms) === cut`.
+  const localOf = useCallback((ms: number) => localMs(segments, segment, ms), [segments, segment]);
+  const cutAt = useCallback((ms: number) => cut || ms < skippedBefore, [cut, skippedBefore]);
 
   const mausoleumPoses = useRef<MausoleumPoses>(new Map());
   const drawings = useMomentDrawings();
@@ -179,13 +203,17 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
   const fused = useMemo(() => new Set(run.beats.flatMap(({ event }) => event.type === 'MausoleumActivated' ? event.aces?.map((card) => card.id) ?? [] : [])), [run]);
   const collected = useMemo(() => new Set(run.beats.flatMap(({ fromGrave }) => fromGrave?.id ?? [])), [run]);
 
-  const count: CountPhase =
-    !busy || reducedMotion || run.damageIndex < 0 || index > run.damageIndex
+  // O prêmio numérico do Slot conta na entrega (o número pousa no total), na mesma renderização em que `prizeHeld` o solta: com `idle`, o
+  // total saltaria direto ao valor novo. O `count` é da batida de agora: o golpe conta na batida dele, como sempre.
+  const slotCounting = !reducedMotion && slot !== null && slot.beat.slot?.special === false && delivered.has(slot.beat);
+  const count: CountPhase = slotCounting
+    ? 'count'
+    : !busy || reducedMotion || run.damageIndex < 0 || index > run.damageIndex
       ? 'idle'
       : index === run.damageIndex
         ? 'count'
         : 'hold';
-  const countMs = run.beats[run.damageIndex]?.durationMs ?? 0;
+  const countMs = slotCounting ? SLOT_AT.countEnd - SLOT_AT.flyEnd : (run.beats[run.damageIndex]?.durationMs ?? 0);
   // A cena desenhada (o módulo das cenas já chegou) mostra o número do golpe que absorveu: o placar fica embaixo dela.
   const scenes = useScenes();
   const drawnScene = beat?.scene ? scenes?.[beat.scene] !== undefined : false;
@@ -318,6 +346,24 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
   // véu do momento do oponente é a mesma cortina, e com ele a última cena (até a de outra partida) remontava e tocava de novo (o bug de
   // 2026-11-16).
   const sceneNow = beat !== null && beat.kind === 'scene' && beat.scene !== null ? beat : null;
+  // O que a cena da roleta desenha (`SceneProps.slot`): a ordem do rolo e as faces são calculadas dentro do chunk das cenas.
+  const slotEvent = slot?.beat.event.type === 'LuckSlotDrawn' ? slot.beat.event : null;
+  const sceneSlot = useMemo(
+    () =>
+      slot === null || slotEvent === null || slot.beat.slot === undefined || state === null
+        ? null
+        : {
+            stage: slot.stage,
+            spunAt: slot.spunAt,
+            special: slot.beat.slot.special,
+            delivery: slotDelivery(run.beats, run.beats.indexOf(slot.beat)),
+            reduced: reducedMotion,
+            skippedTo: slot.skippedTo,
+            event: slotEvent,
+            config: state.view.config,
+          },
+    [slot, slotEvent, run, reducedMotion, state],
+  );
   const [lastScene, setLastScene] = useState<Beat | null>(null);
   if (sceneNow !== null && sceneNow !== lastScene) setLastScene(sceneNow);
   const scene = sceneNow ?? (curtain && veil === 'scene' && busy ? lastScene : null);
@@ -332,16 +378,28 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
   // O voo do monte é do passo ao vivo: sem ele no `catchUp`, no `resync`, com movimento reduzido e depois do pulo.
   const flies = !reducedMotion && !cut && !run.catchUp && !jump;
   // O cemitério que vira monte (2026-12-14): a lápide segura o cemitério de antes até o último verso descolar; o pulo a solta na hora.
-  const reshuffle = flies ? run.reshuffle : null;
+  const held = flies && run.reshuffle !== null && !cutAt(run.reshuffle.startMs) ? run.reshuffle : null;
+  // Os versos só voam com o segmento do reembaralhar aberto, contados dali; até lá, a lápide segura o cemitério de antes.
+  const reshuffleOpen = held !== null && segmentAtMs(segments, held.startMs) <= segment;
+  const reshuffleStart = held === null ? 0 : localOf(held.startMs);
+  const reshuffle = useMemo(
+    () => (held === null || !reshuffleOpen ? null : reshuffleStart === held.startMs ? held : { ...held, startMs: reshuffleStart }),
+    [held, reshuffleOpen, reshuffleStart],
+  );
   const [graveFreed, setGraveFreed] = useState<typeof run | null>(null);
   useEffect(() => {
     if (reshuffle === null) return;
     const timer = window.setTimeout(() => setGraveFreed(run), reshuffleReleaseMs(reshuffle));
     return () => window.clearTimeout(timer);
   }, [run, reshuffle]);
-  const holding = reshuffle !== null && busy && graveFreed !== run;
-  const graveHold = useMemo(() => (holding && reshuffle !== null ? { top: reshuffle.graveTop, count: reshuffle.graveCount } : null), [holding, reshuffle]);
-  const fx = useMemo(() => (state ? effectsOf(beat, state.view, hitLanded, drawnScene) : NO_EFFECTS), [state, beat, hitLanded, drawnScene]);
+  const holding = held !== null && busy && graveFreed !== run;
+  const graveHold = useMemo(() => (holding && held !== null ? { top: held.graveTop, count: held.graveCount } : null), [holding, held]);
+  // As cartas da quina pulsam só na abertura do Slot: depois, a cortina sobe e a roleta é a cena.
+  const quinaLit = slot?.stage === 'intro';
+  const fx = useMemo(() => {
+    const now = state ? effectsOf(beat, state.view, hitLanded, drawnScene) : NO_EFFECTS;
+    return now.luckQuina !== null && !quinaLit ? { ...now, luckQuina: null } : now;
+  }, [state, beat, hitLanded, drawnScene, quinaLit]);
   // O golpe comum como a mesa o mostra (impacto no combate): as peças novas só ao vivo e sem movimento reduzido; a luz, a que a trava
   // concedeu a esta batida; o tremor, no campo de quem apanhou (no dano em você, só quando a vinheta não acende).
   const decided = blowLight !== null;
@@ -364,44 +422,47 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       mausoleumBefore,
       mausoleumPile,
       mausoleumTally: tallyOf,
-      delayOf: (id) => (busy && !reducedMotion ? (run.delays.get(id) ?? 0) / 1000 : 0),
+      delayOf: (id) => (busy && !reducedMotion ? localOf(run.delays.get(id) ?? 0) / 1000 : 0),
       flightOf: (id) => {
         const ms = busy && !reducedMotion && !cut ? run.flights.get(id) : undefined;
         return ms === undefined ? null : ms / 1000;
       },
       recoilAt: (id) => {
         const startMs = busy && !reducedMotion && !cut ? run.recoils.get(id) : undefined;
-        return startMs === undefined ? null : startMs / 1000;
+        return startMs === undefined || cutAt(startMs) ? null : localOf(startMs) / 1000;
       },
       landAt: (id) => {
         const landing = cut ? undefined : run.landings.get(id);
-        return landing === undefined ? null : { at: landing.atMs / 1000, drop: landing.drop, dust: landing.dust, ...(landing.snap ? { snap: true } : {}) };
+        return landing === undefined || cutAt(landing.atMs)
+          ? null
+          : { at: localOf(landing.atMs) / 1000, drop: landing.drop, dust: landing.dust, ...(landing.snap ? { snap: true } : {}) };
       },
       graveHold,
       arriveAt: (id) => {
         if (cut) return null;
         const startMs = run.arrivals.get(id);
-        if (startMs !== undefined) return arrivalEndMs(startMs) / 1000;
+        if (startMs !== undefined) return cutAt(startMs) ? null : arrivalEndMs(localOf(startMs)) / 1000;
         // A numérica revelada do oponente (2026-12-14) entra na conta quando termina de assentar.
         const revealMs = run.reveals.get(id);
-        return revealMs === undefined ? null : revealEndMs(revealMs) / 1000;
+        return revealMs === undefined || cutAt(revealMs) ? null : revealEndMs(localOf(revealMs)) / 1000;
       },
       enterDelay: (id) => {
         const startMs = busy ? run.deals.cards.get(id) : undefined;
-        return startMs === undefined ? null : startMs / 1000;
+        return startMs === undefined ? null : localOf(startMs) / 1000;
       },
       backs: (player) => {
         const deal = busy ? run.deals.backs.get(player) : undefined;
-        return deal === undefined ? null : { count: deal.count, delay: deal.startMs / 1000, stagger: deal.staggerMs / 1000 };
+        return deal === undefined ? null : backsOf(deal, localOf(deal.startMs), segmentAtMs(segments, deal.startMs), segment);
       },
       dealAt: (id) => {
         const startMs = flies ? run.deals.cards.get(id) : undefined;
-        return startMs === undefined ? null : startMs / 1000;
+        return startMs === undefined || cutAt(startMs) ? null : localOf(startMs) / 1000;
       },
       backsAt: (player) => {
         const deal = flies ? run.deals.backs.get(player) : undefined;
-        return deal === undefined ? null : { count: deal.count, delay: deal.startMs / 1000, stagger: deal.staggerMs / 1000 };
+        return deal === undefined || cutAt(deal.startMs) ? null : backsOf(deal, localOf(deal.startMs), segmentAtMs(segments, deal.startMs), segment);
       },
+      prizeHeld: (id) => busy && !cut && prizeHeld(run.beats, index, id, delivered),
       remounted,
       markOf: (id) => released.marks.get(id) ?? 0,
       // O `resync` troca a mesa de uma vez: uma carta que está nos dois quadros (o salto do replay, a volta da reconexão) não desliza.
@@ -437,6 +498,12 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       seq,
       jump,
       beat,
+      index,
+      delivered,
+      localOf,
+      cutAt,
+      segments,
+      segment,
       ribbon,
       count,
       countMs,
@@ -488,11 +555,34 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat, sceneShake, fieldShake, fieldForce]);
 
-  // O pulo leva junto o som das batidas puladas (sub-projeto 6 §10: a pista da cena acompanha a cena inteira).
+  // O pulo leva junto o som das batidas puladas (sub-projeto 6 §10: a pista da cena acompanha a cena inteira). Na batida do Slot, o pulo é o
+  // do giro (`skipSlot`: antes do giro, nada; depois, a trava e a entrega, só neste aparelho); numa batida antes dele, o pulo para no GIRAR.
+  const onSlot = slot !== null;
   const skipNow = useCallback(() => {
+    if (onSlot) {
+      skipSlot();
+      return;
+    }
     sound.cut();
     skip();
-  }, [sound, skip]);
+  }, [sound, skip, skipSlot, onSlot]);
+
+  // Quem avisa o servidor do giro: o seu cliente, no clique e no automático do fim da espera, uma vez por Slot. O repassado nunca volta.
+  const spinSent = useRef<string | null>(null);
+  const spunSeq = run.state?.seq ?? null;
+  useEffect(() => {
+    const owned = slot?.beat.slot;
+    if (onSpin === undefined || owned === undefined || owned.owner !== me || spunSeq === null) return;
+    if (slot?.source !== 'click' && slot?.source !== 'auto') return;
+    const key = `${spunSeq}:${owned.index}`;
+    if (spinSent.current === key) return;
+    spinSent.current = key;
+    onSpin(spunSeq, owned.index);
+  }, [slot, onSpin, me, spunSeq]);
+  const spinMine = useCallback(() => {
+    const owned = slot?.beat.slot;
+    if (owned !== undefined) spin(owned.index, 'click');
+  }, [slot, spin]);
 
   // Esc pula as batidas (o Esc que um diálogo ou a gaveta do histórico já tratou não conta).
   useEffect(() => {
@@ -562,7 +652,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
           >
             <FxLayer reduced={reducedMotion}>
               {children}
-              <Leaving run={run} cut={cut} reduced={reducedMotion} />
+              <Leaving run={run} cut={cut} reduced={reducedMotion} segments={segments} open={segment} skippedBefore={skippedBefore} />
               <ReshuffleLayer reshuffle={reshuffle} />
               <BlowLights shining={reducedMotion ? null : shining} />
               <MausoleumOrigins run={run} poses={mausoleumPoses} />
@@ -582,7 +672,20 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
               field={scene && state ? fieldTarget(scene.event, lastCast, state.view.me, state.view.opponent.id) : null}
               rising={scene && state ? resurrectionInfo(scene.event, state.view) : null}
               blow={scene && state ? finalBlowInfo(scene, state.view) : null}
+              slot={sceneSlot}
             />
+            {/* O GIRAR e a espera do oponente moram fora da sobreposição `aria-hidden` (funcionam também sem o chunk das cenas). */}
+            {slot !== null && slot.beat.slot !== undefined ? (
+              <SlotControl
+                slot={slot}
+                mine={slot.beat.slot.owner === me}
+                ownerName={onSpin === undefined ? null : names.of(slot.beat.slot.owner)}
+                spinnable={onSpin !== undefined && slot.beat.slot.owner === me}
+                reduced={reducedMotion}
+                onSpin={spinMine}
+                onSkip={skipSlot}
+              />
+            ) : null}
             {/* O momento da especial do oponente (bloco A dos pontos do playtest, ponto 1): a carta grande e a placa, por cima do véu. */}
             {state ? <MomentLayer run={run} beat={beat} cut={cut} view={state.view} names={names} reduced={reducedMotion} /> : null}
             {activation && Mausoleum ? (
