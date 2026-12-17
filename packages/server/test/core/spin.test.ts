@@ -241,6 +241,19 @@ describe('o spin do Slot da Sorte', () => {
     expect({ deadline: game.phaseDeadlineAt, runsFrom: game.clockRunsFrom }).toEqual(before);
   });
 
+  it('passo com Slot fora do anel de recentes ignora o spin', async () => {
+    const { h, p1, p2, seq, events } = await slotStep();
+    const game = gameOf(h);
+    game.recent = game.recent.filter((step) => step.seq !== seq);
+    const before = { deadline: game.phaseDeadlineAt, runsFrom: game.clockRunsFrom };
+    h.advance(slotLeadMs(events, 0) + SLOT_INTRO_MS + 1_000);
+    await spin(h, p1, seq, 0);
+    expect(h.messages(p1, 'spin')).toEqual([]);
+    expect(h.messages(p2, 'spin')).toEqual([]);
+    expect({ deadline: game.phaseDeadlineAt, runsFrom: game.clockRunsFrom }).toEqual(before);
+    expect(game.slotSpins!.spunAt).toEqual([]);
+  });
+
   it('o room anuncia spin: true', async () => {
     const { h, p1, p2 } = await Harness.lobby();
     expect(h.messages(p1, 'room').at(-1)!.spin).toBe(true);
