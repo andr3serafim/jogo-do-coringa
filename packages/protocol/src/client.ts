@@ -403,7 +403,11 @@ export class RoomClient implements RoomConnection {
         this.#emit({ type: 'replay', replay: msg });
         break;
       case 'spin':
-        if (typeof msg.seq !== 'number' || typeof msg.slot !== 'number') return;
+        // Como o chat: só depois de o `room` desta conexão anunciar o `spin`. Um servidor que não anuncia não o repassa, então o
+        // descarte não perde nada; ele só fecha a porta a um frame solto antes do `room`. O `deadline` vai direto ao relógio da mesa:
+        // `null` ou um objeto com `at` numérico, a forma mínima que o relógio lê.
+        if (!this.#spinReady || typeof msg.seq !== 'number' || typeof msg.slot !== 'number') return;
+        if (msg.deadline !== null && (typeof msg.deadline !== 'object' || typeof msg.deadline.at !== 'number')) return;
         this.#emit({ type: 'spin', spin: msg });
         break;
       case 'error':
