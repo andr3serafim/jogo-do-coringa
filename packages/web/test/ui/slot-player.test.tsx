@@ -5,7 +5,10 @@ import { act as engineAct, P1, player, setup } from '@coringa/engine/testing';
 import type { StateMessage } from '@coringa/protocol';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { dealsOf } from '../../src/model/effects.ts';
 import { SLOT_AT } from '../../src/model/slot-motion.ts';
+import { segmentsOf } from '../../src/model/slot-segments.ts';
+import { buildTimeline } from '../../src/model/timeline.ts';
 import { useAnim, type Anim } from '../../src/ui/anim/context.ts';
 import { Stage } from '../../src/ui/anim/Stage.tsx';
 import { useBeatPlayer, type BeatPlayerOptions } from '../../src/ui/anim/useBeatPlayer.ts';
@@ -268,6 +271,21 @@ describe('o GIRAR na mesa', () => {
     expect(m.connection.spin).toHaveBeenCalledTimes(1);
   });
 
+  it('o pulo na Ressurreição, pela mesa, para na espera do GIRAR', () => {
+    const m = mount(THEIRS);
+    emit(m, THEIRS, [RESURRECTED, drawn(nine), ROUND]);
+    advance(300);
+    expect(girar()).toBeNull();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    // O GIRAR aparece na hora, e o giro automático conta daqui.
+    expect(girar()).not.toBeNull();
+    expect(m.connection.spin).not.toHaveBeenCalled();
+    advance(4_999);
+    expect(m.connection.spin).not.toHaveBeenCalled();
+    advance(1);
+    expect(m.connection.spin).toHaveBeenCalledTimes(1);
+  });
+
   it('o state novo no meio da espera cancela o giro automático', () => {
     const m = mount(THEIRS);
     emit(m, THEIRS, [drawn(nine), ROUND]);
@@ -332,9 +350,12 @@ describe('a compra da rodada seguinte', () => {
     advance(1);
     // Na abertura do segmento seguinte, a carta remonta e o atraso conta dali.
     expect(seen.anim!.markOf(id)).toBe(mark + 1);
-    const local = seen.anim!.enterDelay(id)!;
-    expect(local).toBeGreaterThanOrEqual(0);
-    expect(local).toBeLessThan(absolute);
+    // O atraso conta da abertura do segmento: (dealMs − originMs) / 1000.
+    const beats = buildTimeline(events, { mode: 'live', reducedMotion: false, decisionPending: false, viewer: P1 });
+    const dealMs = dealsOf(beats).cards.get(id)!;
+    const segments = segmentsOf(beats);
+    expect(absolute).toBe(dealMs / 1000);
+    expect(seen.anim!.enterDelay(id)).toBe((dealMs - segments[1]!.originMs) / 1000);
   });
 });
 
