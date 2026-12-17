@@ -247,6 +247,49 @@ describe('Slot da Sorte: a janela da Ressurreição e a ordem ATK/DEF', () => {
     expect(r.state.phase.kind).not.toBe('RESURRECTION');
   });
 
+  /** P1 na janela da Ressurreição do Equipar, com a config de produção (`resurrectSameTurn`): a coleta do 7 forma a quina. */
+  const windowQuina = (graveyard: Setup['graveyard'], extra: Setup = {}): GameState => {
+    const s = on({ round: 2, roundKind: 'EQUIP', p1: { attack: [7, 7, 7, 7] }, graveyard, ...extra, config: { resurrectSameTurn: true } });
+    s.phase = { kind: 'RESURRECTION', player: P1, next: null };
+    player(s, P1).resurrections = [{ row: 'ATK', value: 7, formedAtRound: s.round }];
+    return s;
+  };
+
+  it('na produção, a coleta na janela sorteia o Slot antes da rodada seguinte', () => {
+    const s = windowQuina([7, 9]);
+    const r = act(s, P1, { type: 'RESURRECT', cardId: graveOf(s, 'NUM', 7), row: 'ATK' });
+    const types = r.events.map((e) => e.type);
+    expect(types.indexOf('LuckSlotDrawn')).toBeGreaterThanOrEqual(0);
+    expect(types.indexOf('LuckSlotDrawn')).toBeLessThan(types.indexOf('RoundStarted'));
+    expect(r.state.round).toBe(3);
+    checkInvariants(s, r.state, r.events);
+  });
+
+  it('na rodada 1 com o monte vazio, o Slot sorteia do cemitério antes da compra embaralhá-lo', () => {
+    const s = windowQuina([7, 9], { round: 1 });
+    s.graveyard.push(...s.deck.splice(0));
+    const r = act(s, P1, { type: 'RESURRECT', cardId: graveOf(s, 'NUM', 7), row: 'ATK' });
+    const types = r.events.map((e) => e.type);
+    expect(types).not.toContain('LuckSlotEmpty');
+    expect(types.indexOf('LuckSlotDrawn')).toBeGreaterThanOrEqual(0);
+    expect(types.indexOf('LuckSlotDrawn')).toBeLessThan(types.indexOf('DeckReshuffled'));
+    expect(player(r.state, P1).luckPrizes).toHaveLength(1);
+    checkInvariants(s, r.state, r.events);
+  });
+
+  it('na produção, a S+ com K que forma a quina sorteia depois da reação e antes da rodada seguinte', () => {
+    const s = windowQuina([7, 'K', 9]);
+    s.mausoleum = { permanentOwner: P1 };
+    const first = act(s, P1, { type: 'RESURRECT_PLUS', numeric: { cardId: graveOf(s, 'NUM', 7), row: 'ATK' }, special: { cardId: s.graveyard.find((c) => c.kind === 'K')!.id } });
+    expect(first.state.phase).toMatchObject({ kind: 'REACTION', responder: P2, trigger: 'K_PLAYED' });
+    const passed = act(first.state, P2, { type: 'PASS' });
+    const types = passed.events.map((e) => e.type);
+    expect(types.indexOf('LuckSlotDrawn')).toBeGreaterThanOrEqual(0);
+    expect(types.indexOf('LuckSlotDrawn')).toBeLessThan(types.indexOf('RoundStarted'));
+    expect(passed.state.round).toBe(3);
+    checkInvariants(first.state, passed.state, passed.events);
+  });
+
   it('as quinas do mesmo jogador sorteiam ATK antes de DEF', () => {
     const s = on({ round: 2, roundKind: 'EQUIP', phase: { kind: 'EQUIP' }, p1: { attack: [7, 7, 7, 7], defense: [5, 5, 5, 5], pending: [5, 7] }, p2: { pending: [] }, graveyard: [3, 4] });
     const first = act(s, P1, { type: 'EQUIP', destinations: ['DEF', 'ATK'] });
@@ -425,6 +468,44 @@ describe('Slot da Sorte: a especial na revelação do Equipar', () => {
     expect(player(r.state, P1).defenseRow.map((c) => c.id)).toEqual([targetId]);
   });
 
+  it('a quadra formada pelo Roubo do Ás do Slot abre a janela da Ressurreição', () => {
+    // A quina de 7 nasce de uma quadra que já existia: a revelação não forma quadra e `pendingReveal` fica vazio.
+    const paused = revealWith('A', { p1: { defense: [3, 3, 3] }, p2: { defense: [3] }, config: { resurrectSameTurn: true } });
+    expect(paused.pendingReveal).toEqual([]);
+    const ace = (paused.phase as Extract<GameState['phase'], { kind: 'LUCK_SLOT' }>).card;
+    // Uma numérica no cemitério dá jogada à janela; entra depois do sorteio, para o pool ser só o Ás.
+    paused.graveyard.push(prizeCard(paused, 9));
+    const targetId = player(paused, P2).defenseRow[0].id;
+    const r = act(paused, P1, { type: 'USE_LUCK_SPECIAL', special: { cardId: ace.id, aceAction: { type: 'STEAL', targetId, row: 'DEF' } } });
+    expect(r.events).toContainEqual({ type: 'QuadFormed', player: P1, quad: { row: 'DEF', value: 3 } });
+    expect(r.state.phase).toEqual({ kind: 'RESURRECTION', player: P1, next: null });
+    expect(r.state.pendingReveal).toBeUndefined();
+    checkInvariants(paused, r.state, r.events);
+  });
+
+  it('a quadra do Roubo vale mesmo quando outro Slot suspende a revelação de novo', () => {
+    // P1 (com a iniciativa) e P2 formam quinas de quadras que já existiam. Os dois têm o Mausoléu: o Slot de P1 sorteia o Ás, que rouba e
+    // forma a quadra de 3; o de P2 sorteia esse mesmo Ás, que volta ao cemitério, e suspende de novo. A revelação termina no tempo esgotado.
+    const s = on({
+      round: 2, roundKind: 'EQUIP', phase: { kind: 'EQUIP' }, graveyard: ['A'],
+      p1: { attack: [7, 7, 7, 7], defense: [3, 3, 3], pending: [7] }, p2: { attack: [5, 5, 5, 5], defense: [3], pending: [5] },
+    });
+    s.mausoleum = { permanentOwner: P1 };
+    player(s, P2).temporaryMausoleumThroughRound = s.round;
+    const paused = steps(s, [[P1, { type: 'EQUIP', destinations: ['ATK'] }], [P2, { type: 'EQUIP', destinations: ['ATK'] }]]).state;
+    expect(paused.phase).toMatchObject({ kind: 'LUCK_SLOT', player: P1 });
+    const ace = (paused.phase as Extract<GameState['phase'], { kind: 'LUCK_SLOT' }>).card;
+    const targetId = player(paused, P2).defenseRow[0].id;
+    const stolen = act(paused, P1, { type: 'USE_LUCK_SPECIAL', special: { cardId: ace.id, aceAction: { type: 'STEAL', targetId, row: 'DEF' } } });
+    expect(stolen.events.some((e) => e.type === 'QuadFormed' && e.player === P1)).toBe(true);
+    expect(stolen.state.phase).toMatchObject({ kind: 'LUCK_SLOT', player: P2 });
+    expect(stolen.state.pendingReveal).toEqual([P1]);
+    stolen.state.graveyard.push(prizeCard(stolen.state, 9));
+    const r = act(stolen.state, 'system', { type: 'TIMEOUT' });
+    expect(r.state.phase).toEqual({ kind: 'RESURRECTION', player: P1, next: null });
+    checkInvariants(stolen.state, r.state, r.events);
+  });
+
   it('o segundo Slot sorteia no mesmo passo da escolha', () => {
     const s = on({
       round: 2, roundKind: 'EQUIP', phase: { kind: 'EQUIP' }, graveyard: ['A'],
@@ -490,7 +571,7 @@ describe('Slot da Sorte: a ordem dos ramos em continueAfterReaction', () => {
     s.mausoleum = { permanentOwner: P1 };
     s.phase = { kind: 'RESURRECTION', player: P1, next: null };
     // Sem a trava de `resurrectSameTurn`, a janela segue aberta depois da coleta. Dois direitos: o 7 forma a quina e o 4, que fica no
-    // cemitério (o Slot sorteia o K), dá a segunda jogada.
+    // cemitério (o Slot sorteia o K), dá a segunda jogada. O pool é [4, K]: que saia o K depende da semente fixa de `setup`.
     player(s, P1).resurrections = [
       { row: 'ATK', value: 7, formedAtRound: s.round },
       { row: 'DEF', value: 4, formedAtRound: s.round },
@@ -503,6 +584,24 @@ describe('Slot da Sorte: a ordem dos ramos em continueAfterReaction', () => {
     expect(reaction.resurrection).toBeDefined();
     const passed = act(first.state, P2, { type: 'PASS' });
     expect(passed.state.phase).toMatchObject({ kind: 'RESURRECTION', player: P1 });
+    checkInvariants(first.state, passed.state, passed.events);
+  });
+
+  it('na produção (`resurrectSameTurn`), a coleta trava a janela, que espera o Slot e fecha depois do passe', () => {
+    const s = on({ round: 2, roundKind: 'EQUIP', p1: { attack: [7, 7, 7, 7] }, graveyard: [7, 'K'], config: { resurrectSameTurn: true } });
+    s.mausoleum = { permanentOwner: P1 };
+    s.phase = { kind: 'RESURRECTION', player: P1, next: null };
+    player(s, P1).resurrections = [{ row: 'ATK', value: 7, formedAtRound: s.round }];
+    // O K é a única carta do pool: o sorteio não depende da semente.
+    const first = act(s, P1, { type: 'RESURRECT', cardId: graveOf(s, 'NUM', 7), row: 'ATK' });
+    expect(first.events.find((e) => e.type === 'LuckSlotDrawn')).toMatchObject({ card: { kind: 'K' } });
+    expect(first.events.map((e) => e.type)).not.toContain('RoundStarted');
+    const reaction = first.state.phase as Extract<GameState['phase'], { kind: 'REACTION' }>;
+    expect(reaction.luckResume).toEqual({ kind: 'RESURRECTION', player: P1, next: null });
+    expect(reaction.resurrection).toEqual({ player: P1, next: null });
+    const passed = act(first.state, P2, { type: 'PASS' });
+    expect(passed.state.phase.kind).not.toBe('RESURRECTION');
+    expect(passed.state.round).toBe(3);
     checkInvariants(first.state, passed.state, passed.events);
   });
 });

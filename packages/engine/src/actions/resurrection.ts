@@ -36,7 +36,11 @@ export function openResurrectionWindow(s: GameState, formed: PlayerId[], ev: Gam
   startRound(s, ev);
 }
 
-/** Encerra a coleta: na fusão retoma o turno; no Equipar passa a quem ainda tem jogada ou avança a rodada. */
+/**
+ * Encerra a coleta: na fusão retoma o turno; no Equipar passa a quem ainda tem jogada ou avança a rodada. Com um Slot da Sorte na fila
+ * (a coleta ou a reação ao K dela formou quina), a janela do Equipar espera aberta: o sorteio é da jogada, antes da janela seguinte e da
+ * compra da próxima rodada (spec do Slot, item 7). O gancho de `applyAction` sorteia e fecha a janela sem jogada (`settleLuckSlots`).
+ */
 export function advanceResurrection(s: GameState, ev: GameEvent[]): void {
   const phase = s.phase;
   if (phase.kind !== 'RESURRECTION') throw new Error('advanceResurrection fora da janela da Ressurreição');
@@ -44,6 +48,7 @@ export function advanceResurrection(s: GameState, ev: GameEvent[]): void {
     s.phase = { kind: 'ATTACK_MAIN', player: phase.player };
     return;
   }
+  if ((s.luckQueue ?? []).length > 0) return;
   if (s.config.resurrectSameTurn === true) getPlayer(s, phase.player).resurrections = [];
   openResurrectionWindow(s, phase.next === null ? [] : [phase.next], ev);
 }

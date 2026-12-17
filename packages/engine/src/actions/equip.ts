@@ -154,15 +154,22 @@ function resolveEquip(s: GameState, ev: GameEvent[]): void {
   }
   const before = ev.length;
   for (const p of s.players) reevaluateQuads(s, p, ev);
-  // Quem formou quadra nesta revelação, quem tem a iniciativa primeiro.
-  const quads = new Set(ev.slice(before).flatMap((e) => (e.type === 'QuadFormed' ? [e.player] : [])));
-  const formed = [s.initiative, ...s.players.map((p) => p.id).filter((id) => id !== s.initiative)].filter((id) => quads.has(id));
+  const formed = withQuadFormers(s, [], ev.slice(before));
   orderLuckQueue(s);
   // Os Slots resolvem na própria revelação, antes da Ressurreição e da próxima rodada (a compra pode embaralhar o cemitério). A fase
   // ainda é EQUIP. Um Slot que pede escolha ou abre a reação suspende a revelação, que termina no gancho de `applyAction`.
   if (s.config.luckSlot === true) settleLuckSlots(s, ev);
   if (s.phase.kind === 'EQUIP' && (s.luckQueue ?? []).length === 0) return finishReveal(s, formed, ev);
   s.pendingReveal = formed;
+}
+
+/**
+ * Quem está em `formed` ou formou quadra em `events`, quem tem a iniciativa primeiro e sem repetir. Na revelação suspensa por um Slot, o
+ * gancho de `applyAction` soma a `pendingReveal` a quadra que a especial do Slot formou (o Roubo do Ás).
+ */
+export function withQuadFormers(s: GameState, formed: readonly PlayerId[], events: readonly GameEvent[]): PlayerId[] {
+  const quads = new Set([...formed, ...events.flatMap((e) => (e.type === 'QuadFormed' ? [e.player] : []))]);
+  return [s.initiative, ...s.players.map((p) => p.id).filter((id) => id !== s.initiative)].filter((id) => quads.has(id));
 }
 
 /** O fim da revelação, depois dos Slots: a janela da Ressurreição (ponto 16) para `formed`, na ordem, ou a rodada seguinte. */

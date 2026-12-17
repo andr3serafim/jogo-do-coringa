@@ -1,4 +1,4 @@
-import { finishReveal, handleDiscard, handleEquip, timeoutEquip } from './actions/equip.ts';
+import { finishReveal, handleDiscard, handleEquip, timeoutEquip, withQuadFormers } from './actions/equip.ts';
 import {
   declareAttack,
   devastate,
@@ -43,7 +43,9 @@ export function applyAction(state: GameState, player: PlayerId | 'system', actio
     }
     if (s.config.luckSlot === true) {
       settleLuckSlots(s, ev);
-      // A revelação do Equipar suspensa por um Slot termina quando a fila se esvazia e a fase volta ao Equipar.
+      // A revelação do Equipar suspensa por um Slot termina quando a fila se esvazia e a fase volta ao Equipar. A quadra que a especial
+      // do Slot formou nesta jogada (o Roubo do Ás) entra na lista, mesmo que outro Slot suspenda a revelação de novo.
+      if (s.pendingReveal) s.pendingReveal = withQuadFormers(s, s.pendingReveal, ev);
       const formed = s.pendingReveal;
       if (formed && (s.phase.kind === 'GAME_OVER' || (s.phase.kind === 'EQUIP' && (s.luckQueue ?? []).length === 0))) {
         delete s.pendingReveal;

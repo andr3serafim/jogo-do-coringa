@@ -64,6 +64,13 @@ describe('noPlayReason: por que a carta da mão não tem jogada (B2)', () => {
     expect(reason({ round: 2, roundKind: 'EQUIP', phase: { kind: 'RESURRECTION', player: P1, next: null }, p1: { hand: ['J'] } }, 'J')).toBe('EQUIP_ROUND');
   });
 
+  it('a escolha da especial do Slot da Sorte: o dono aguarda a escolha; o oponente, a vez do outro', () => {
+    const s = setup({ config: { luckSlot: true }, p1: { hand: ['K'] }, p2: { hand: ['J'], attack: [3] }, graveyard: ['A'] });
+    s.phase = { kind: 'LUCK_SLOT', player: P1, card: s.graveyard.pop() as SpecialCard, resume: { kind: 'ATTACK_MAIN', player: P1 } };
+    expect(reasonOf(s, P1, 'K')).toBe('LUCK_SLOT_CHOICE');
+    expect(reasonOf(s, P2, 'J')).toBe('OPPONENT_TURN');
+  });
+
   it('a vez do oponente: o turno dele e a janela de reação dele', () => {
     expect(reason({ phase: { kind: 'ATTACK_MAIN', player: P2 }, p1: { hand: ['K'] } }, 'K')).toBe('OPPONENT_TURN');
     const s = setup({ p1: { attack: [5], guard: 1 }, p2: { hand: ['A'] } });

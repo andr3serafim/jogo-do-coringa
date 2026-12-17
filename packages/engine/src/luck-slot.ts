@@ -114,8 +114,9 @@ export function settleLuckSlots(s: GameState, ev: GameEvent[]): void {
     if (card.kind === 'NUM') (p.luckPrizes ??= []).push({ row: ticket.row, value: ticket.value, card });
     else resolveLuckSpecial(s, p, card, ev);
   }
-  // O Slot pode ter levado a última numérica elegível, agora ou antes de uma escolha ou reação que suspendeu a janela: a janela sem
-  // jogada fecha sozinha. Fora do Slot, a janela nunca fica aberta sem jogada (`openResurrectionWindow` e `finishCollection`).
+  // A janela sem jogada fecha aqui: a coleta que formou a quina a deixou aberta à espera do Slot (`advanceResurrection`), ou o Slot levou a
+  // última numérica elegível, agora ou antes de uma escolha ou reação que suspendeu a janela. A fila está vazia: a janela avança de fato.
+  // Ao fim de cada jogada, a janela nunca fica aberta sem jogada.
   if (s.phase.kind === 'RESURRECTION' && s.phase.source === undefined && !hasResurrectPlay(s, getPlayer(s, s.phase.player))) {
     advanceResurrection(s, ev);
   }
