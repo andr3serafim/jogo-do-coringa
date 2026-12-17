@@ -101,6 +101,70 @@
       },
       "approved": true,
       "seconds": 499.49938119999996
+    },
+    {
+      "label": "o Slot da coleta na janela da Ressurreição sorteia antes da rodada seguinte",
+      "notes": [],
+      "hard": {
+        "rolloutsPerCandidate": 8,
+        "maxCandidates": 4,
+        "horizon": {
+          "EQUIP": 2,
+          "ATTACK_MAIN": 3
+        }
+      },
+      "easyBlunder": 0.7,
+      "hardVsGreedy": {
+        "games": 200,
+        "rate": 0.7,
+        "se": 0.032403703492039304,
+        "wins": 140,
+        "losses": 60,
+        "unfinished": 0,
+        "withInitiative": {
+          "games": 100,
+          "rate": 0.71
+        },
+        "withoutInitiative": {
+          "games": 100,
+          "rate": 0.69
+        }
+      },
+      "greedyVsEasy": {
+        "games": 200,
+        "rate": 0.885,
+        "se": 0.022558257911461158,
+        "wins": 177,
+        "losses": 23,
+        "unfinished": 0,
+        "withInitiative": {
+          "games": 100,
+          "rate": 0.89
+        },
+        "withoutInitiative": {
+          "games": 100,
+          "rate": 0.88
+        }
+      },
+      "timing": {
+        "decisions": 8218,
+        "p50Ms": 65.06429999996908,
+        "p95Ms": 137.9435999999987,
+        "maxMs": 325.34289999998873,
+        "searching": {
+          "decisions": 6032,
+          "p50Ms": 84.44310000003316,
+          "p95Ms": 145.41380000000936,
+          "maxMs": 325.34289999998873
+        }
+      },
+      "passes": {
+        "hardVsGreedy": true,
+        "greedyVsEasy": true,
+        "p95": true
+      },
+      "approved": true,
+      "seconds": 522.3226899
     }
   ]
 }
