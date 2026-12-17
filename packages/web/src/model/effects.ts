@@ -1,6 +1,6 @@
 // O que cada batida mostra (spec §4.2): efeitos nas cartas e nas fileiras, o número do dano, o texto das faixas e das
 // cenas, e o atraso das transições de layout. Puro: sem React nem DOM. Quem desenha é a interface (`ui/anim`).
-import { defenseHealOf, quadValues, type DevastationState, type GameEvent, type NumCard, type PlayerId, type PlayerView, type RowName } from '@coringa/engine';
+import { defenseHealOf, quadValues, type DevastationState, type GameEvent, type NumCard, type PlayerId, type PlayerView, type Rank, type RowName } from '@coringa/engine';
 import { cardText, eventText, type Names } from '@coringa/sim/text';
 import { finalBlowTitle, healCaption, initiativeRibbon, LUCK_EMPTY_TEXT, luckDrawnRibbon, RESHUFFLE_REASON, SCENE_TITLE, type Ribbon } from './copy.ts';
 import { blowOf, type Blow } from './blow.ts';
@@ -39,6 +39,11 @@ export interface BeatEffects {
    * `null` fora do golpe e nas cenas, que seguem com o cinema delas.
    */
   blow: Blow | null;
+  /**
+   * A quina do Slot da Sorte, na cena `LUCK_SLOT`: quem, que fileira e que valor, como o motor disse no `LuckSlotDrawn`. A `Row` acende as
+   * numéricas da fileira com esse valor; a web não conta cartas nem procura quinas. `null` fora da cena (também no `catchUp`, faixa).
+   */
+  luckQuina: { player: PlayerId; row: RowName; value: Rank } | null;
 }
 
 /**
@@ -55,7 +60,7 @@ export interface HealFx {
   origin: { kind: 'graveyard' } | { kind: 'card'; id: string };
 }
 
-export const NO_EFFECTS: BeatEffects = { cards: new Map(), rows: new Set(), damage: null, shieldBreak: null, initiative: null, impact: null, heal: null, blow: null };
+export const NO_EFFECTS: BeatEffects = { cards: new Map(), rows: new Set(), damage: null, shieldBreak: null, initiative: null, impact: null, heal: null, blow: null, luckQuina: null };
 
 /** As cartas da fileira da quadra: as da fileira com o valor dela (a `view` já é a de depois do evento). */
 function quadCards(view: PlayerView, player: PlayerId, row: RowName, value: number): string[] {
@@ -122,6 +127,11 @@ function effectsOfEvent(event: GameEvent, view: PlayerView): Partial<BeatEffects
 export function effectsOf(beat: Beat | null, view: PlayerView, landed = false, sceneNumber = false): BeatEffects {
   if (beat === null) return NO_EFFECTS;
   if (beat.heal !== null && beat.event.type === 'Healed') return healEffects(beat.event, beat.heal.stealValue, view);
+  // A roleta do Slot: a quina é a do evento (o motor diz quem, a fileira e o valor).
+  if (beat.scene === 'LUCK_SLOT' && beat.event.type === 'LuckSlotDrawn') {
+    const { player, row, value } = beat.event;
+    return { ...NO_EFFECTS, luckQuina: { player, row, value } };
+  }
   // Os dois espelhos que trincam já dizem o que o escudo do placar diria.
   if (beat.scene === 'REFLECT_CANCELED' && sceneNumber) return NO_EFFECTS;
   // O golpe que é o próprio evento da cena (o dano devolvido pelo Reflect) só vale quando acende. No golpe final, a fileira de Ataque de
@@ -203,6 +213,45 @@ export function defeatShown(beats: readonly Beat[], index: number, cracked: bool
   if (fatal >= 0) return index === fatal ? beats[fatal]!.scene === null || cracked : index > fatal;
   const over = beats.findIndex((beat) => beat.event.type === 'GameOver');
   return over < 0 || index >= over;
+}
+
+/**
+ * O prêmio numérico `cardId` ainda não foi entregue na batida `index`: a `view` já o tem preso à quina, mas o total e o selo só o contam
+ * no pouso do número, na entrega do Slot. Segura nas batidas antes da cena `LUCK_SLOT` que o sorteou e na dela, até ela entrar em
+ * `delivered`. Sem essa cena nesta linha do tempo (o prêmio é de antes, ou o `catchUp`, em que o Slot é faixa), não segura.
+ */
+export function prizeHeld(beats: readonly Beat[], index: number, cardId: string, delivered: ReadonlySet<Beat>): boolean {
+  const at = beats.findIndex((beat) => beat.event.type === 'LuckSlotDrawn' && beat.event.card.kind === 'NUM' && beat.event.card.id === cardId);
+  if (at < 0 || beats[at]!.scene !== 'LUCK_SLOT') return false;
+  return index <= at && !delivered.has(beats[at]!);
+}
+
+/** Para onde a carta do Slot vai na entrega: a fileira (o número), os Bônus, a Guarda, a escolha do dono ou o cemitério. */
+export type SlotDelivery = 'ROW' | 'ATK_BUFFS' | 'DEF_BUFFS' | 'GUARD' | 'CHOICE' | 'GRAVEYARD';
+
+/**
+ * O destino da carta sorteada na batida `index` (o `LuckSlotDrawn`). A numérica vai à fileira. A especial segue o `LuckSpecialUsed` seguinte
+ * da mesma carta, pelo papel (o Selvagem como J vai aos Bônus do Ataque): J nos Bônus do Ataque, Q nos da Defesa, K na Guarda, e a devolvida
+ * (`RETURNED`) ao cemitério. Sem ele, o dono escolhe depois da cena (o Ás com alvo e o Selvagem): a escolha. O Ás usado no mesmo passo não
+ * acontece hoje (o Ás com alvo pede a escolha, e o sem alvo volta ao cemitério); se vier, também fica na escolha, o centro da roleta.
+ */
+export function slotDelivery(beats: readonly Beat[], index: number): SlotDelivery {
+  const event = beats[index]?.event;
+  if (event?.type !== 'LuckSlotDrawn' || event.card.kind === 'NUM') return 'ROW';
+  const cardId = event.card.id;
+  const used = beats.slice(index + 1).find((beat) => beat.event.type === 'LuckSpecialUsed' && beat.event.card.id === cardId)?.event;
+  if (used?.type !== 'LuckSpecialUsed') return 'CHOICE';
+  if (used.outcome === 'RETURNED') return 'GRAVEYARD';
+  switch (used.role) {
+    case 'J':
+      return 'ATK_BUFFS';
+    case 'Q':
+      return 'DEF_BUFFS';
+    case 'K':
+      return 'GUARD';
+    default:
+      return 'CHOICE';
+  }
 }
 
 /** O que a cena da Ressurreição lê da mesa: a vaga onde a carta pousa (`-1` sem ela) e a quadra que acende. */

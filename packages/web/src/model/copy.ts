@@ -708,6 +708,8 @@ export const SCENE_TITLE: Record<SceneKind, string> = {
   RESURRECTED: 'RESSURREIÇÃO',
   // O golpe final carimba isto para quem bate; quem leva vê `FINAL_BLOW_LOSS_TITLE` (`finalBlowTitle`).
   FINAL_BLOW: 'GOLPE FINAL!',
+  // A roleta do Slot da Sorte: o título surge quando a moldura abre (e é o do painel, sem o chunk das cenas).
+  LUCK_SLOT: 'Slot da Sorte',
 };
 
 /** O carimbo do golpe final para quem leva (bloco B dos pontos do playtest, ponto 15: a mesma cena, espelhada). */

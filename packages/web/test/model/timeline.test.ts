@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameEvent, NumCard, SpecialCard } from '@coringa/engine';
-import { HEAL_MS, INITIATIVE_BANNER_MS, PACE_MS, ROW_EXIT_MS, SCENE_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS, slotAllowanceMs } from '@coringa/protocol';
+import { HEAL_MS, INITIATIVE_BANNER_MS, PACE_MS, ROW_EXIT_MS, SCENE_MS, SLOT_INTRO_MS, SLOT_SPIN_MS, SLOT_WAIT_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS, slotAllowanceMs, slotSpinMs } from '@coringa/protocol';
+import { act, P1, player, setup } from '@coringa/engine/testing';
 import { HEAL_MOTION } from '../../src/model/heal-motion.ts';
 import {
   BEAT_MS,
@@ -82,21 +83,61 @@ describe('Mausoléu', () => {
   });
 });
 
-describe('Slot da Sorte (PR 1, sem roleta)', () => {
+describe('Slot da Sorte: a cena da roleta', () => {
   const drawn = (card: NumCard | SpecialCard, player: 'p1' | 'p2' = 'p1'): GameEvent => ({ type: 'LuckSlotDrawn', player, row: 'ATK', value: 7, card, pool: [card.id] });
   const j = face('j-do-slot', 'J');
 
-  it('o sorteio toca o momento do protocolo inteiro, fora do teto de decisão, dos dois lados', () => {
+  it('o LuckSlotDrawn ao vivo é a cena LUCK_SLOT, fora do teto', () => {
     for (const viewer of ['p1', 'p2'] as const) {
       const [beat] = buildTimeline([drawn(num('n9'))], { ...LIVE, viewer, decisionPending: true });
-      expect(beat).toMatchObject({ kind: 'banner', durationMs: slotAllowanceMs(drawn(num('n9'))), held: true });
+      expect(beat).toMatchObject({ kind: 'scene', scene: 'LUCK_SLOT', durationMs: slotAllowanceMs(drawn(num('n9'))), held: true, invert: null });
+      expect(beat!.durationMs).toBe(11_600);
+      expect(beat!.slot).toEqual({ index: 0, owner: 'p1', introMs: SLOT_INTRO_MS, waitMs: SLOT_WAIT_MS, spinMs: SLOT_SPIN_MS, special: false });
     }
+    const [ace] = buildTimeline([drawn(face('a-do-slot', 'A'), 'p2')], { ...LIVE, viewer: 'p1', decisionPending: true });
+    expect(ace).toMatchObject({ kind: 'scene', scene: 'LUCK_SLOT', durationMs: 12_200, held: true, invert: null });
+    expect(ace!.slot).toMatchObject({ index: 0, owner: 'p2', spinMs: slotSpinMs(drawn(face('a-do-slot', 'A'))), special: true });
+    expect(ace!.durationMs).toBe(ace!.slot!.introMs + ace!.slot!.waitMs + ace!.slot!.spinMs);
     expect(SCENE_MS).not.toHaveProperty('LuckSlotDrawn');
   });
 
-  it('na reconexão o sorteio vira uma faixa curta, e o cemitério vazio é uma faixa comum', () => {
-    expect(buildTimeline([drawn(num('n9'))], { ...LIVE, mode: 'catchUp' })[0]).toMatchObject({ kind: 'banner', held: false });
+  it('dois Slots no passo: um índice para cada, na ordem, com o dono de cada um', () => {
+    const beats = buildTimeline([drawn(num('n9')), { type: 'QuadFormed', player: 'p1', quad: { row: 'ATK', value: 7 } }, drawn(face('k-do-slot'), 'p2')], { ...LIVE, viewer: 'p1' });
+    const slots = beats.filter((beat) => beat.scene === 'LUCK_SLOT');
+    expect(slots.map((beat) => beat.slot?.index)).toEqual([0, 1]);
+    expect(slots.map((beat) => beat.slot?.owner)).toEqual(['p1', 'p2']);
+    expect(beats[1]!.slot).toBeUndefined();
+  });
+
+  it('no catchUp o Slot é faixa, e o cemitério vazio é uma faixa comum', () => {
+    const [caught] = buildTimeline([drawn(num('n9'))], { ...LIVE, mode: 'catchUp' });
+    expect(caught).toMatchObject({ kind: 'banner', scene: null, held: false });
+    expect(caught!.slot).toBeUndefined();
     expect(buildTimeline([{ type: 'LuckSlotEmpty', player: 'p1', row: 'ATK', value: 7 }], LIVE)[0]).toMatchObject({ kind: 'banner', durationMs: BEAT_MS.banner });
+  });
+
+  it('o Slot não troca claro e escuro sozinho', () => {
+    expect(NO_INVERT.has('LUCK_SLOT')).toBe(true);
+    expect(SCENE_INVERT_LEAD_MS.LUCK_SLOT).toBe(0);
+    const beats = buildTimeline([drawn(num('n9')), drawn(face('a-do-slot', 'A'), 'p2'), drawn(num('n8'))], { ...LIVE, viewer: 'p1' });
+    expect(luminanceSwitches(beats)).toEqual([]);
+  });
+
+  it('o Slot da Ressurreição toca antes de "Rodada N · Ataque"', () => {
+    // O cenário do motor 'na produção, a coleta na janela sorteia o Slot antes da rodada seguinte' (cfe1dafd).
+    const s = setup({ round: 2, roundKind: 'EQUIP', p1: { attack: [7, 7, 7, 7] }, graveyard: [7, 9], config: { luckSlot: true, resurrectSameTurn: true } });
+    s.phase = { kind: 'RESURRECTION', player: P1, next: null };
+    player(s, P1).resurrections = [{ row: 'ATK', value: 7, formedAtRound: s.round }];
+    const seven = s.graveyard.find((card) => card.kind === 'NUM' && card.value === 7)!.id;
+    const { events } = act(s, P1, { type: 'RESURRECT', cardId: seven, row: 'ATK' });
+    for (const viewer of ['p1', 'p2'] as const) {
+      const beats = buildTimeline(events, { ...LIVE, viewer });
+      const slot = beats.findIndex((beat) => beat.scene === 'LUCK_SLOT');
+      const round = beats.findIndex((beat) => beat.event.type === 'RoundStarted');
+      expect(slot).toBeGreaterThanOrEqual(0);
+      expect(round).toBeGreaterThan(slot);
+      expect(beats[round]!.startMs).toBeGreaterThanOrEqual(beats[slot]!.startMs + beats[slot]!.durationMs);
+    }
   });
 
   it('a especial sorteada que equipa vem do cemitério: a J não sai da mão, e o voo da mão não vale', () => {
@@ -258,7 +299,7 @@ const SAMPLES: { event: GameEvent; kind: Beat['kind']; scene?: SceneKind; cards?
   { event: { type: 'QuadFormed', player: 'p1', quad: { row: 'ATK', value: 7 } }, kind: 'banner' },
   { event: { type: 'QuadBroken', player: 'p1', quad: { row: 'ATK', value: 7 } }, kind: 'banner' },
   { event: { type: 'LuckPrizeLost', player: 'p1', row: 'ATK', value: 7, card: num('n9') }, kind: 'quiet' },
-  { event: { type: 'LuckSlotDrawn', player: 'p1', row: 'ATK', value: 7, card: num('n9'), pool: ['n9'] }, kind: 'banner' },
+  { event: { type: 'LuckSlotDrawn', player: 'p1', row: 'ATK', value: 7, card: num('n9'), pool: ['n9'] }, kind: 'scene', scene: 'LUCK_SLOT' },
   { event: { type: 'LuckSlotEmpty', player: 'p1', row: 'ATK', value: 7 }, kind: 'banner' },
   { event: { type: 'LuckSpecialUsed', player: 'p1', card: face('j3', 'J'), role: 'J', outcome: 'EQUIPPED' }, kind: 'quiet' },
   { event: { type: 'Resurrected', player: 'p1', card: num('n4'), row: 'ATK' }, kind: 'scene', scene: 'RESURRECTED', cards: ['n4'] },
@@ -306,7 +347,6 @@ const rareMs = (beats: Beat[]): number =>
       (b) =>
         (b.scene !== null && b.scene in RARE_SCENE_MS) ||
         (b.event.type === 'InitiativeDecided' && b.durationMs === INITIATIVE_BANNER_MS) ||
-        (b.event.type === 'LuckSlotDrawn' && b.durationMs === slotAllowanceMs(b.event)) ||
         b.kind === 'heal' ||
         longExit(b),
     )
@@ -352,7 +392,7 @@ describe('mapeamento evento → batida (spec §4.2)', () => {
       expect(beat!.scene).toBe(scene ?? null);
       if (cards) expect(beat!.cards).toEqual(cards);
       const rare = scene !== undefined && scene in RARE_SCENE_MS ? RARE_SCENE_MS[scene as keyof typeof RARE_SCENE_MS] : null;
-      const held = event.type === 'InitiativeDecided' ? INITIATIVE_BANNER_MS : event.type === 'LuckSlotDrawn' ? slotAllowanceMs(event) : null;
+      const held = event.type === 'InitiativeDecided' ? INITIATIVE_BANNER_MS : null;
       // A saída de fileira tem batida própria (2026-12-11, saída ao cemitério).
       const exit = event.type === 'CardsRemovedFromRow' ? ROW_EXIT.beatMs : null;
       expect(beat!.durationMs).toBe(kind === 'quiet' ? 0 : kind === 'heal' ? HEAL_MS : (rare ?? held ?? exit ?? BEAT_MS[kind as 'move']));
@@ -387,13 +427,16 @@ describe('as cenas raras (U3 do sub-projeto 5)', () => {
       REFLECT_CANCELED: 1_400,
       RESURRECTED: 4_600,
       FINAL_BLOW: 1_400,
+      LUCK_SLOT: 11_600,
     });
   });
 
   it('os tempos das cenas são os da tabela do protocolo, a mesma que o servidor usa na folga (sub-projeto 6 §9); o golpe final não dá folga', () => {
     // Depois do GameOver ninguém decide: a cena do golpe final mora só na web (decisoes.md 2026-11-07 (3), B1).
-    const { FINAL_BLOW, ...withAllowance } = RARE_SCENE_MS;
+    // O Slot tem a folga dele (`slotAllowanceMs`, fora do teto das cenas): o registro guarda a da numérica.
+    const { FINAL_BLOW, LUCK_SLOT, ...withAllowance } = RARE_SCENE_MS;
     expect(FINAL_BLOW).toBe(FINAL_BLOW_MS);
+    expect(LUCK_SLOT).toBe(slotAllowanceMs({ type: 'LuckSlotDrawn', card: { kind: 'NUM' } }));
     expect(SCENE_MS).not.toHaveProperty('DamageDealt');
     expect(withAllowance).toEqual({
       EXODIA: SCENE_MS.Exodia,

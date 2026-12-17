@@ -1,5 +1,5 @@
-// O Slot da Sorte na mesa (PR 1, sem roleta): o prêmio preso à quina na fileira, a faixa do sorteio, a escolha da especial sorteada e o
-// turno congelado. A mesa é a `PlayTable` sobre uma `Session` de verdade, com `FakeConnection` e timers falsos (`anim-harness`); toda
+// O Slot da Sorte na mesa: o prêmio preso à quina na fileira, a cena do sorteio (ainda com o painel de título, sem a roleta), a faixa dele
+// na reconexão, a escolha da especial sorteada e o turno congelado. A mesa é a `PlayTable` sobre uma `Session` de verdade, com `FakeConnection` e timers falsos (`anim-harness`); toda
 // jogada enviada é conferida contra o motor.
 import { applyAction, type GameEvent, type NumCard, type SpecialCard } from '@coringa/engine';
 import { slotAllowanceMs, type PlayerAction } from '@coringa/protocol';
@@ -7,6 +7,7 @@ import { screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { advance, banner, busy, cleanup, emit, MINE, mount, THEIRS } from './anim-harness.tsx';
 import { seriousViolations } from './support.tsx';
+import { SCENE_TITLE } from '../../src/model/copy.ts';
 import type { ViewSpec } from '../fixtures.ts';
 
 afterEach(cleanup);
@@ -49,13 +50,23 @@ describe('a fileira com o prêmio do Slot', () => {
 });
 
 describe('o sorteio na linha do tempo', () => {
-  it.each([
-    ['p1', 'Slot da Sorte: Você tirou 9♥'],
-    ['p2', 'Slot da Sorte: Duda tirou 9♥'],
-  ] as const)('a faixa do sorteio de %s diz quem tirou a carta e o prêmio', (player, title) => {
+  it.each(['p1', 'p2'] as const)('a cena do sorteio de %s abre com o título', (player) => {
     const m = mount(THEIRS);
     emit(m, QUINAS, [drawn(player, nine)]);
     advance(10);
+    expect(m.container.querySelector('[data-cena="LUCK_SLOT"]')).not.toBeNull();
+    // Sem o desenho da roleta (Task 7), vale o painel com o título.
+    expect(m.container.querySelector('[data-painel-cena]')).toHaveTextContent(SCENE_TITLE.LUCK_SLOT);
+  });
+
+  it.each([
+    ['p1', 'Slot da Sorte: Você tirou 9♥'],
+    ['p2', 'Slot da Sorte: Duda tirou 9♥'],
+  ] as const)('na reconexão (catchUp), a faixa do sorteio de %s diz quem tirou a carta e o prêmio', (player, title) => {
+    const m = mount(THEIRS);
+    emit(m, QUINAS, [drawn(player, nine)], { catchUp: true });
+    advance(10);
+    expect(m.container.querySelector('[data-cena="LUCK_SLOT"]')).toBeNull();
     expect(m.container.querySelector('[data-fita]')).toHaveAttribute('data-faixa', `${title} · +9 no Ataque`);
   });
 

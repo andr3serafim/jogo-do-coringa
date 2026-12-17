@@ -15,9 +15,11 @@ import {
   finalBlowInfo,
   insigniaShown,
   NO_EFFECTS,
+  prizeHeld,
   resurrectionInfo,
   rowKey,
   sceneText,
+  slotDelivery,
 } from '../../src/model/effects.ts';
 import { FINAL_BLOW_LOSS_TITLE, SCENE_TITLE, finalBlowTitle, initiativeRibbon } from '../../src/model/copy.ts';
 import { blowOf } from '../../src/model/blow.ts';
@@ -1073,5 +1075,60 @@ describe('bannerText: o Slot da Sorte', () => {
   it('o cemitério sem carta avisa os dois lados', () => {
     expect(bannerText({ type: 'LuckSlotEmpty', player: 'p1', row: 'ATK', value: 7 }, names)).toBe('Slot da Sorte: o cemitério não tem carta para sortear');
     expect(bannerText({ type: 'LuckSlotEmpty', player: 'p2', row: 'ATK', value: 7 }, names)).toBe('Slot da Sorte: o cemitério não tem carta para sortear');
+  });
+});
+
+describe('o Slot da Sorte nos efeitos', () => {
+  const drawn = (card: NumCard | SpecialCard, player: 'p1' | 'p2' = 'p1', row: 'ATK' | 'DEF' = 'ATK'): GameEvent => ({ type: 'LuckSlotDrawn', player, row, value: 7, card, pool: [card.id] });
+  const nine = num('nove-do-slot', 9);
+  const resurrected: GameEvent = { type: 'Resurrected', player: 'p1', card: num('sete', 7), row: 'ATK' };
+
+  it('luckQuina vem do evento', () => {
+    const [slot] = beatsOf(drawn(nine, 'p2', 'DEF'));
+    expect(slot!.scene).toBe('LUCK_SLOT');
+    expect(effectsOf(slot!, view).luckQuina).toEqual({ player: 'p2', row: 'DEF', value: 7 });
+    const [turn] = beatsOf({ type: 'TurnStarted', player: 'p1' });
+    expect(effectsOf(turn!, view).luckQuina).toBeNull();
+    expect(NO_EFFECTS.luckQuina).toBeNull();
+    // No catchUp o Slot é faixa: a quina não acende.
+    const [caught] = buildTimeline([drawn(nine)], { ...LIVE, mode: 'catchUp' });
+    expect(effectsOf(caught!, view).luckQuina).toBeNull();
+  });
+
+  it('prizeHeld segura o prêmio até a entrega', () => {
+    const beats = beatsOf(resurrected, drawn(nine));
+    expect(prizeHeld(beats, 0, nine.id, new Set())).toBe(true);
+    expect(prizeHeld(beats, 1, nine.id, new Set())).toBe(true);
+    expect(prizeHeld(beats, 1, nine.id, new Set([beats[1]!]))).toBe(false);
+    expect(prizeHeld(beats, 0, 'outra', new Set())).toBe(false);
+    expect(prizeHeld(beats, 1, 'outra', new Set())).toBe(false);
+  });
+
+  it('o prêmio não é segurado depois da batida do Slot, nem no catchUp', () => {
+    const beats = beatsOf(resurrected, drawn(nine), { type: 'TurnStarted', player: 'p2' });
+    expect(prizeHeld(beats, 2, nine.id, new Set())).toBe(false);
+    const caught = buildTimeline([resurrected, drawn(nine)], { ...LIVE, mode: 'catchUp' });
+    expect(prizeHeld(caught, 0, nine.id, new Set())).toBe(false);
+    expect(prizeHeld(caught, 1, nine.id, new Set())).toBe(false);
+  });
+
+  it('slotDelivery lê o destino da especial', () => {
+    const used = (card: SpecialCard, role: 'J' | 'Q' | 'K' | 'A', outcome: 'EQUIPPED' | 'USED' | 'RETURNED'): GameEvent => ({ type: 'LuckSpecialUsed', player: 'p1', card, role, outcome });
+    const j = face('j-do-slot', 'J');
+    const q = face('q-do-slot', 'Q');
+    const k = face('k-do-slot', 'K');
+    const ace = face('a-do-slot', 'A');
+    expect(slotDelivery(beatsOf(drawn(j), used(j, 'J', 'EQUIPPED'), { type: 'BuffPlayed', player: 'p1', card: j, as: 'J' }), 0)).toBe('ATK_BUFFS');
+    expect(slotDelivery(beatsOf(drawn(q), used(q, 'Q', 'EQUIPPED'), { type: 'BuffPlayed', player: 'p1', card: q, as: 'Q' }), 0)).toBe('DEF_BUFFS');
+    expect(slotDelivery(beatsOf(drawn(q), used(q, 'Q', 'RETURNED')), 0)).toBe('GRAVEYARD');
+    expect(slotDelivery(beatsOf(drawn(k), used(k, 'K', 'EQUIPPED'), { type: 'GuardPlayed', player: 'p1', cards: [k] }), 0)).toBe('GUARD');
+    expect(slotDelivery(beatsOf(drawn(ace)), 0)).toBe('CHOICE');
+    expect(slotDelivery(beatsOf(drawn(nine)), 0)).toBe('ROW');
+    // O Selvagem segue o papel que tomou, não o tipo da carta.
+    const wild: SpecialCard = { id: 'selvagem-do-slot', kind: 'WILD' };
+    expect(slotDelivery(beatsOf(drawn(wild), { type: 'LuckSpecialUsed', player: 'p1', card: wild, role: 'J', outcome: 'EQUIPPED' }), 0)).toBe('ATK_BUFFS');
+    expect(slotDelivery(beatsOf(drawn(wild)), 0)).toBe('CHOICE');
+    // O LuckSpecialUsed de outra carta não conta.
+    expect(slotDelivery(beatsOf(drawn(j), used(q, 'Q', 'EQUIPPED')), 0)).toBe('CHOICE');
   });
 });
