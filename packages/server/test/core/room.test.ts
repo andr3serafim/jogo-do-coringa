@@ -379,6 +379,7 @@ describe('roomMessage', () => {
       // A sala de antes do sub-projeto 5 não guardou a vida inicial: vale a padrão do motor.
       hp: DEFAULT_CONFIG.hp,
       chat: true,
+      spin: true,
     });
     expect('outcome' in lobby).toBe(false);
     expect('woAt' in lobby.seats[1]!).toBe(false);

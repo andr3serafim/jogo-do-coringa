@@ -57,6 +57,12 @@ export interface GameRecord {
    * (bloco A dos pontos do playtest, `decisoes.md` 2026-11-03 (5), A9a). Opcional: o registro de antes do campo vale `null`.
    */
   passHeldUntil?: number | null;
+  /**
+   * Os giros do último passo com Slot da Sorte: o `seq` dele, o instante em que saiu (`stepAt`) e, na ordem, o instante aceito de cada
+   * `spin` do dono (`spunAt`). O `commitStep` o troca a cada passo com `LuckSlotDrawn` e o mantém nos outros. Opcional: o registro de
+   * antes do campo ignora o `spin`.
+   */
+  slotSpins?: { seq: number; stepAt: number; spunAt: number[] };
   strikes: Record<SeatId, number>;
   acks: Record<SeatId, AckMessage[]>;
   cause: OutcomeCause | null;

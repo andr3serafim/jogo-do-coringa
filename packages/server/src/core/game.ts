@@ -1,13 +1,14 @@
 import { DEFAULT_CONFIG, discardsOwed, actingPlayers, applyAction, createGame, makeConfig } from '@coringa/engine';
 import type { Action, GameEvent, GameResult, GameState } from '@coringa/engine';
-import type { AckMessage, OutcomeCause, PlayerAction, StateMessage } from '@coringa/protocol';
+import { SLOT_INTRO_MS, slotLeadMs, slotRemainingMs, slotSpinMs } from '@coringa/protocol';
+import type { AckMessage, OutcomeCause, PlayerAction, SpinMessage, StateMessage } from '@coringa/protocol';
 import { withItem, withoutKinds } from './agenda.ts';
 import { phaseKey } from './epoch.ts';
-import { schedulePhase } from './timing.ts';
+import { armPhaseAlarm, schedulePhase } from './timing.ts';
 import { ROOM_LIMITS, TIMERS } from './timers.ts';
 import { hex } from './tokens.ts';
 import type { CoreDeps, GameRecord, LogLine, RoomRecord, SeatId } from './types.ts';
-import { ackFail, replayOf, stateFor } from './views.ts';
+import { ackFail, deadlineFor, replayOf, stateFor } from './views.ts';
 
 export { schedulePhase } from './timing.ts';
 
@@ -114,6 +115,8 @@ export function commitStep(
   game.steps.push({ player: actor, action });
   game.recent.push({ seq: record.seq, events: result.events });
   if (game.recent.length > ROOM_LIMITS.recentSteps) game.recent.splice(0, game.recent.length - ROOM_LIMITS.recentSteps);
+  // O passo com Slot passa a ser o que o `spin` confere; os outros passos mantêm o último (o `spin` atrasado dele ainda é repassado).
+  if (result.events.some((event) => event.type === 'LuckSlotDrawn')) game.slotSpins = { seq: record.seq, stepAt: now, spunAt: [] };
   if (actor !== 'system' && !options.automatic) game.strikes[actor] = 0;
   schedulePhase(record, before, result.events, now);
   const logs = result.state.phase.kind === 'GAME_OVER' ? finishGame(record, game.cause ?? 'NORMAL', now) : [];
@@ -367,4 +370,51 @@ export function concede(
   const ack: AckMessage = { t: 'ack', id, ok: true, seq: step.seq };
   rememberAck(game, seat, ack);
   return { ack, steps: [step] };
+}
+
+type SlotDrawn = Extract<GameEvent, { type: 'LuckSlotDrawn' }>;
+
+/**
+ * O GIRAR do Slot da Sorte (spec do Slot, "Protocolo e servidor"): o aviso do dono, sem ack. Vale só do dono, uma vez, só o Slot da vez
+ * (`slot === spunAt.length`) do passo com Slot (`seq === slotSpins.seq`); o resto devolve `null` e quem chama o ignora (sem estouro nem
+ * malformada). O giro aceito conta do piso: o dono não adianta o relógio do outro girando antes de a roleta abrir. O relógio só
+ * encurta, nunca alonga, e só enquanto nenhum passo veio depois do Slot. O prazo, o piso do PASS (`passHeldUntil`) e o PASS guardado
+ * andam o mesmo delta. Devolve a mensagem a repassar aos dois, com o prazo atual (encurtado ou não).
+ */
+export function spin(record: RoomRecord, seat: SeatId, msg: { seq: number; slot: number }, now: number): SpinMessage | null {
+  const game = record.game;
+  const spins = game?.slotSpins;
+  if (record.status !== 'PLAYING' || !game || !spins) return null;
+  if (msg.seq !== spins.seq || msg.slot !== spins.spunAt.length) return null;
+  // Sem os eventos do passo (saiu do anel), não há como conferir o dono nem medir o giro.
+  const events = game.recent.find((step) => step.seq === spins.seq)?.events;
+  if (!events) return null;
+  const drawn = events.filter((event): event is SlotDrawn => event.type === 'LuckSlotDrawn');
+  if (drawn[msg.slot]?.player !== seat) return null;
+
+  // O piso: a roleta deste Slot abre depois do que toca antes dela, contado do passo (o primeiro) ou do fim do giro anterior.
+  const start = msg.slot === 0 ? spins.stepAt : spins.spunAt[msg.slot - 1]! + slotSpinMs(drawn[msg.slot - 1]!);
+  const at = Math.max(now, start + slotLeadMs(events, msg.slot) + SLOT_INTRO_MS);
+  spins.spunAt.push(at);
+
+  const old = game.clockRunsFrom ?? null;
+  const next = at + slotRemainingMs(events, msg.slot);
+  if (record.seq === spins.seq && game.phaseDeadlineAt !== null && old !== null && old > now && next < old) {
+    const delta = old - next;
+    const windowFloor = (): number => Math.max(game.phaseStartedAt + TIMERS.reactionMinMs, game.passHeldUntil ?? 0);
+    const oldFloor = windowFloor();
+    game.phaseDeadlineAt -= delta;
+    game.clockRunsFrom = next;
+    if (game.passHeldUntil !== undefined && game.passHeldUntil !== null) game.passHeldUntil -= delta;
+    // O PASS guardado: o da coleta da fusão nasce no fim da folga (`old`); o da janela, no piso dela, que pode ter andado.
+    const newFloor = windowFloor();
+    record.agenda = record.agenda.map((item) => {
+      if (item.kind !== 'reactionMin' || item.epoch !== record.epoch) return item;
+      if (item.at === old) return { ...item, at: next };
+      if (item.at === oldFloor) return { ...item, at: newFloor };
+      return item;
+    });
+    armPhaseAlarm(record, game.phaseDeadlineAt);
+  }
+  return { t: 'spin', seq: msg.seq, slot: msg.slot, deadline: deadlineFor(record, now) };
 }

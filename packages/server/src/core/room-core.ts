@@ -394,6 +394,16 @@ export class RoomCore {
         }
         return reply({ t: 'ack', id: message.id, ok: true });
       }
+      case 'spin': {
+        // Aviso sem ack: recusado pela regra (outro dono, repetido, fora de ordem ou de outro passo), nada volta e nada conta.
+        const relay = game.spin(record, seat, message, now);
+        if (relay === null) return;
+        effects.persist = true;
+        for (const socket of sockets) {
+          if (socket.seat !== null) effects.send.push({ socketId: socket.socketId, message: relay });
+        }
+        return;
+      }
       case 'rematch':
         if (record.status !== 'FINISHED') return wrongStatus();
         return lobby.requestRematch(effects, record, seat, message.want, sockets, this.#deps, now);

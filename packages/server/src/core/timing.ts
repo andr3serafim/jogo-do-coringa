@@ -115,7 +115,7 @@ export function schedulePhase(record: RoomRecord, prev: PhaseSnapshot, events: G
 }
 
 /** O prazo mostrado é `deadlineAt`; o `TIMEOUT` só vale depois da margem de rede (spec §6.6). Troca o item `phase` que houver. */
-function armPhaseAlarm(record: RoomRecord, deadlineAt: number): void {
+export function armPhaseAlarm(record: RoomRecord, deadlineAt: number): void {
   record.agenda = withItem(withoutKinds(record.agenda, ['phase']), {
     kind: 'phase',
     at: deadlineAt + TIMERS.graceMs,
