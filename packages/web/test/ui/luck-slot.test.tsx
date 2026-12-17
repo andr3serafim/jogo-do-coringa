@@ -2,7 +2,7 @@
 // turno congelado. A mesa é a `PlayTable` sobre uma `Session` de verdade, com `FakeConnection` e timers falsos (`anim-harness`); toda
 // jogada enviada é conferida contra o motor.
 import { applyAction, type GameEvent, type NumCard, type SpecialCard } from '@coringa/engine';
-import { SLOT_MOMENT_MS, type PlayerAction } from '@coringa/protocol';
+import { slotAllowanceMs, type PlayerAction } from '@coringa/protocol';
 import { screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { advance, banner, busy, cleanup, emit, MINE, mount, THEIRS } from './anim-harness.tsx';
@@ -59,13 +59,13 @@ describe('o sorteio na linha do tempo', () => {
     expect(m.container.querySelector('[data-fita]')).toHaveAttribute('data-faixa', `${title} · +9 no Ataque`);
   });
 
-  it('o sorteio segura a mesa por SLOT_MOMENT_MS, e o número da pilha é o do cemitério da view', () => {
+  it('o sorteio segura a mesa pela folga do Slot, e o número da pilha é o do cemitério da view', () => {
     const m = mount(THEIRS);
     // O cemitério da view já não tem a carta sorteada: 3 cartas antes, 2 depois.
     emit(m, { ...QUINAS, graveyard: [3, 5] }, [drawn('p1', nine)]);
     expect(busy(m.container)).toBe(true);
     expect(m.container.querySelector('[data-cemiterio] [data-numero]')).toHaveTextContent('2');
-    advance(SLOT_MOMENT_MS - 20);
+    advance(slotAllowanceMs(drawn('p1', nine)) - 20);
     expect(busy(m.container)).toBe(true);
     advance(40);
     expect(busy(m.container)).toBe(false);
@@ -114,7 +114,7 @@ describe('a especial sorteada que pede escolha', () => {
     const m = mount(THEIRS);
     emit(m, SLOT, [drawn('p1', ACE)]);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    advance(SLOT_MOMENT_MS - 50);
+    advance(slotAllowanceMs(drawn('p1', ACE)) - 50);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     advance(100);
     expect(screen.getByRole('dialog')).toBeInTheDocument();

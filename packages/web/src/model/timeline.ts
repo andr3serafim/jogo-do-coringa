@@ -5,7 +5,7 @@
 // As batidas são contíguas: `startMs` da batida i+1 = `startMs + durationMs` da batida i. Não há
 // sobreposição; o número de dano, a faixa e a tremida acontecem dentro da duração da própria batida.
 import type { GameEvent, PlayerId, SpecialCard } from '@coringa/engine';
-import { HEAL_MS, INITIATIVE_BANNER_MS, MOMENT_TAIL_MS, MOMENT_TAIL_PLAYS, SCENE_MS, SLOT_MOMENT_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS, SUPER_STEAL_MS, mausoleumActivationMs, momentsMs, paceBeatsMs } from '@coringa/protocol';
+import { HEAL_MS, INITIATIVE_BANNER_MS, MOMENT_TAIL_MS, MOMENT_TAIL_PLAYS, SCENE_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS, SUPER_STEAL_MS, mausoleumActivationMs, momentsMs, paceBeatsMs, slotAllowanceMs } from '@coringa/protocol';
 import { HEAL_MOTION } from './heal-motion.ts';
 import { ROW_EXIT } from './table-motion.ts';
 import { SUPER_STEAL_AT } from './super-steal-motion.ts';
@@ -280,8 +280,8 @@ function classify(event: GameEvent): Classified {
       return plain('quiet');
     case 'LuckSlotDrawn':
     case 'LuckSlotEmpty':
-      // O sorteio é uma faixa com o texto (o PR de interface troca a faixa pela roleta). O `LuckSlotDrawn` ao vivo dura o momento do
-      // protocolo (`buildTimeline`); a especial sorteada é usada logo depois, nas batidas dela.
+      // O sorteio é uma faixa com o texto (o PR de interface troca a faixa pela roleta). O `LuckSlotDrawn` ao vivo dura a folga do Slot
+      // no protocolo (`slotAllowanceMs`, em `buildTimeline`); a especial sorteada é usada logo depois, nas batidas dela.
       return plain('banner');
     case 'LuckSpecialUsed':
       // O efeito da especial tem a batida própria (`BuffPlayed`, `GuardPlayed`, `TrapUsed`...); este só diz como terminou.
@@ -355,7 +355,7 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
     const held = !catchUp && event.type === 'InitiativeDecided';
     const activation = event.type === 'MausoleumActivated' && !catchUp;
     const baseMs = activation ? (options.reducedMotion ? 0 : mausoleumActivationMs(event))
-      : slot ? SLOT_MOMENT_MS : held ? INITIATIVE_BANNER_MS : baseDuration(kind, scene) / (catchUp ? 2 : 1);
+      : slot ? slotAllowanceMs(event) : held ? INITIATIVE_BANNER_MS : baseDuration(kind, scene) / (catchUp ? 2 : 1);
     return {
       event,
       kind: (activation ? 'mausoleum' : kind) as Beat['kind'],

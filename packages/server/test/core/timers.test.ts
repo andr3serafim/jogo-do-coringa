@@ -1,6 +1,6 @@
 import { actingPlayers, applyAction, createGame, legalActions, viewFor } from '@coringa/engine';
 import type { GameState, SpecialCard } from '@coringa/engine';
-import { MAUSOLEUM_FUSION_MS, MOMENT_TAIL_MS, ROW_EXIT_MS, SCENE_MS, SLOT_MOMENT_MS, SPECIAL_MOMENT_MS, PACE_MS, paceMs, stepAllowanceMs } from '@coringa/protocol';
+import { MAUSOLEUM_FUSION_MS, MOMENT_TAIL_MS, ROW_EXIT_MS, SCENE_MS, SPECIAL_MOMENT_MS, PACE_MS, paceMs, slotAllowanceMs, stepAllowanceMs } from '@coringa/protocol';
 import type { PlayerAction, StateMessage } from '@coringa/protocol';
 import { describe, expect, it } from 'vitest';
 import { handId, setup, values, type PlayerSetup, type Setup } from '@coringa/engine/testing';
@@ -986,7 +986,7 @@ describe('o Slot da Sorte (prazo, turno guardado e folga)', () => {
     for (const sock of [p1, p2]) {
       const st = lastState(h, sock);
       const allowance = stepAllowanceMs(st.events, null);
-      expect(allowance).toBeGreaterThanOrEqual(SLOT_MOMENT_MS);
+      expect(allowance).toBeGreaterThanOrEqual(slotAllowanceMs(st.events.find((event) => event.type === 'LuckSlotDrawn')!));
       expect(st.deadline).toEqual({ kind: 'LUCK_SLOT', at: h.now + TIMERS.luckSlotMs + allowance, players: ['p1'], runsFrom: h.now + allowance });
       expect(st.pausedTurnMs).toBe(12_000);
     }

@@ -20,6 +20,8 @@ export const LIMITS = {
   discardCards: 8,
   nicknameLength: 20,
   chatLength: 300,
+  /** Os Slots da Sorte de um passo: o `slot` do `spin` vai de 0 a 7. */
+  slotsPerStep: 8,
   tokenLength: 43,
 } as const;
 

@@ -56,6 +56,7 @@ export const ClientMessageSchema = z.discriminatedUnion('t', [
   z.strictObject({ t: z.literal('concede'), id: messageId }),
   z.strictObject({ t: z.literal('chat'), id: messageId, text: z.string().max(LIMITS.chatLength).trim().min(1) }),
   z.strictObject({ t: z.literal('rematch'), want: z.boolean() }),
+  z.strictObject({ t: z.literal('spin'), seq: counter, slot: z.number().int().min(0).max(LIMITS.slotsPerStep - 1) }),
 ]);
 
 /**

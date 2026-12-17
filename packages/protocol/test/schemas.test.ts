@@ -67,6 +67,18 @@ describe('esquemas do cliente', () => {
     ).toEqual({ t: 'hello', protocol: 1, token: 'a'.repeat(43), lastSeq: 7 });
   });
 
+  it('o spin válido passa; slot 8, seq negativo e campo a mais são recusados', () => {
+    const spin = (extra: Record<string, unknown>) => parseClientMessage(JSON.stringify({ t: 'spin', seq: 12, slot: 0, ...extra }));
+    expect(spin({})).toEqual({ t: 'spin', seq: 12, slot: 0 });
+    expect(spin({ slot: 7 })).toEqual({ t: 'spin', seq: 12, slot: 7 });
+    expect(spin({ slot: 8 })).toBeNull();
+    expect(spin({ slot: -1 })).toBeNull();
+    expect(spin({ slot: 0.5 })).toBeNull();
+    expect(spin({ seq: -1 })).toBeNull();
+    expect(spin({ deadline: null })).toBeNull();
+    expect(parseClientMessage(JSON.stringify({ t: 'spin', seq: 12 }))).toBeNull();
+  });
+
   it('aceita as demais mensagens do cliente', () => {
     const cases: unknown[] = [
       { t: 'ready', ready: false },

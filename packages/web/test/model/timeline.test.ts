@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameEvent, NumCard, SpecialCard } from '@coringa/engine';
-import { HEAL_MS, INITIATIVE_BANNER_MS, PACE_MS, ROW_EXIT_MS, SCENE_MS, SLOT_MOMENT_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS } from '@coringa/protocol';
+import { HEAL_MS, INITIATIVE_BANNER_MS, PACE_MS, ROW_EXIT_MS, SCENE_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS, slotAllowanceMs } from '@coringa/protocol';
 import { HEAL_MOTION } from '../../src/model/heal-motion.ts';
 import {
   BEAT_MS,
@@ -89,9 +89,9 @@ describe('Slot da Sorte (PR 1, sem roleta)', () => {
   it('o sorteio toca o momento do protocolo inteiro, fora do teto de decisão, dos dois lados', () => {
     for (const viewer of ['p1', 'p2'] as const) {
       const [beat] = buildTimeline([drawn(num('n9'))], { ...LIVE, viewer, decisionPending: true });
-      expect(beat).toMatchObject({ kind: 'banner', durationMs: SLOT_MOMENT_MS, held: true });
+      expect(beat).toMatchObject({ kind: 'banner', durationMs: slotAllowanceMs(drawn(num('n9'))), held: true });
     }
-    expect(SLOT_MOMENT_MS).toBe(SCENE_MS.LuckSlotDrawn);
+    expect(SCENE_MS).not.toHaveProperty('LuckSlotDrawn');
   });
 
   it('na reconexão o sorteio vira uma faixa curta, e o cemitério vazio é uma faixa comum', () => {
@@ -306,7 +306,7 @@ const rareMs = (beats: Beat[]): number =>
       (b) =>
         (b.scene !== null && b.scene in RARE_SCENE_MS) ||
         (b.event.type === 'InitiativeDecided' && b.durationMs === INITIATIVE_BANNER_MS) ||
-        (b.event.type === 'LuckSlotDrawn' && b.durationMs === SLOT_MOMENT_MS) ||
+        (b.event.type === 'LuckSlotDrawn' && b.durationMs === slotAllowanceMs(b.event)) ||
         b.kind === 'heal' ||
         longExit(b),
     )
@@ -352,7 +352,7 @@ describe('mapeamento evento → batida (spec §4.2)', () => {
       expect(beat!.scene).toBe(scene ?? null);
       if (cards) expect(beat!.cards).toEqual(cards);
       const rare = scene !== undefined && scene in RARE_SCENE_MS ? RARE_SCENE_MS[scene as keyof typeof RARE_SCENE_MS] : null;
-      const held = event.type === 'InitiativeDecided' ? INITIATIVE_BANNER_MS : event.type === 'LuckSlotDrawn' ? SLOT_MOMENT_MS : null;
+      const held = event.type === 'InitiativeDecided' ? INITIATIVE_BANNER_MS : event.type === 'LuckSlotDrawn' ? slotAllowanceMs(event) : null;
       // A saída de fileira tem batida própria (2026-12-11, saída ao cemitério).
       const exit = event.type === 'CardsRemovedFromRow' ? ROW_EXIT.beatMs : null;
       expect(beat!.durationMs).toBe(kind === 'quiet' ? 0 : kind === 'heal' ? HEAL_MS : (rare ?? held ?? exit ?? BEAT_MS[kind as 'move']));
