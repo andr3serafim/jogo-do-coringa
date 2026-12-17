@@ -1206,6 +1206,36 @@ li[data-joga]::after {
   animation-timing-function: ease-out;
 }
 
+/*
+ * A abertura do Slot da Sorte: as numéricas da quina do sorteio acendem uma a uma (`--ordem` × `SLOT_INTRO_AT.pulseStepMs`, 160 ms) e voltam.
+ * Só `scale` e `opacity` nas cartas, nada acende a tela; com movimento reduzido, nenhum pulso.
+ */
+.fileira-golpe > ul > li[data-quina-acesa] {
+  animation: quina-acesa 480ms ease-out both;
+  animation-delay: calc(var(--ordem, 0) * 160ms);
+}
+
+@keyframes quina-acesa {
+  40% {
+    scale: 1.08;
+    opacity: 0.85;
+  }
+  100% {
+    scale: 1;
+    opacity: 1;
+  }
+}
+
+[data-movimento-reduzido] .fileira-golpe > ul > li[data-quina-acesa] {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fileira-golpe > ul > li[data-quina-acesa] {
+    animation: none;
+  }
+}
+
 /* O ataque defendido bate e volta (spec 2026-12-14-impacto-no-combate §3, §4); a duração vem do modelo, por `--ricochete-ms`. */
 .fileira-golpe[data-golpe='ricocheteia'] > ul > li:not([data-vaga]) {
   animation-name: fileira-ricocheteia;

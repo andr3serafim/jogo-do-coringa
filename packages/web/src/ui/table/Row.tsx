@@ -157,7 +157,11 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
   const buffs = kind === 'ATK' ? side.attackBuffs : side.defenseBuffs;
   // O total não conta a carta que ainda vai pousar (na fileira ou nos bônus dela), e sobe no pouso.
   const hold = useLandingHold([...cards, ...buffs].map((card) => card.id));
-  const counted = hold.pending.size === 0 ? side : withoutCards(side, hold.pending);
+  const landed = hold.pending.size === 0 ? side : withoutCards(side, hold.pending);
+  // O prêmio do Slot entra no total e no selo só na entrega da cena dele (`anim.prizeHeld`): antes, a mesa mostra a fileira sem ele.
+  const prizesNow = landed.luckPrizes ?? [];
+  const shownPrizes = prizesNow.filter((prize) => !anim.prizeHeld(prize.card.id));
+  const counted = shownPrizes.length === prizesNow.length ? landed : { ...landed, luckPrizes: shownPrizes };
   // O Defender ×2: a Defesa dobra quando o pino assenta (`useDefendLanded`), e a regra segue no `defensePower`.
   const defendMark = anim.defending(side.id, kind === 'DEF' && side.defending === true);
   const pinned = kind === 'DEF' && defendMark.on;
@@ -168,6 +172,9 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
   // O prêmio do Slot só aparece enquanto a quina dele existe na fileira que a mesa mostra (`livePrizes`, do motor, a mesma que o `luckBonus` soma).
   const prizes = livePrizes(counted.luckPrizes, kind, rowCards);
   const vacancies = Math.max(0, limit - cards.length);
+  // Na abertura do Slot, as numéricas da quina dele acendem em sequência (só opacidade e escala, no CSS; nada com movimento reduzido).
+  const quina = anim.fx.luckQuina;
+  const quinaValue = quina !== null && quina.player === side.id && quina.row === kind ? quina.value : null;
   // O total mostrado espera a batida do dano e conta até o valor do motor.
   const shownTotal = useCountedNumber(total);
   // A liderança compara o total que a fileira mostra (o que espera o pouso e conta na batida do golpe; decisoes.md 2026-11-08 (2), C7).
@@ -230,6 +237,7 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
               data-soltar={
                 droppable && index === cards.length - 1 ? ROW_DROP[kind].last : targets ? cardDropKey(card.id) : undefined
               }
+              data-quina-acesa={quinaValue !== null && card.value === quinaValue ? '' : undefined}
               className="relative min-w-0 [--soltar-folga:-4px]"
               style={{ '--ordem': index } as CSSProperties}
             >

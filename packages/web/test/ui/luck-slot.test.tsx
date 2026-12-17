@@ -2,13 +2,16 @@
 // na reconexão, a escolha da especial sorteada e o turno congelado. A mesa é a `PlayTable` sobre uma `Session` de verdade, com `FakeConnection` e timers falsos (`anim-harness`); toda
 // jogada enviada é conferida contra o motor.
 import { applyAction, type GameEvent, type NumCard, type SpecialCard } from '@coringa/engine';
-import { slotAllowanceMs, type PlayerAction } from '@coringa/protocol';
-import { screen, within } from '@testing-library/react';
+import { SLOT_INTRO_MS, SLOT_WAIT_MS, slotAllowanceMs, type PlayerAction } from '@coringa/protocol';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { advance, banner, busy, cleanup, emit, MINE, mount, THEIRS } from './anim-harness.tsx';
+import { advance, banner, busy, cleanup, connect, emit, MINE, mount, THEIRS } from './anim-harness.tsx';
 import { seriousViolations } from './support.tsx';
 import { SCENE_TITLE } from '../../src/model/copy.ts';
-import type { ViewSpec } from '../fixtures.ts';
+import { SLOT_AT, SLOT_REDUCED, SLOT_SPECIAL_AT } from '../../src/model/slot-motion.ts';
+import { Stage } from '../../src/ui/anim/Stage.tsx';
+import { useSession } from '../../src/ui/useSession.ts';
+import { stateMessage, scenarioAt, type ViewSpec } from '../fixtures.ts';
 
 afterEach(cleanup);
 
@@ -72,6 +75,7 @@ describe('o sorteio na linha do tempo', () => {
 
   it('o sorteio segura a mesa pela folga do Slot, e o número da pilha é o do cemitério da view', () => {
     const m = mount(THEIRS);
+    // Sem clique, o Slot gira sozinho no fim da espera: a mesa fica presa pela abertura, a espera e o giro, a mesma folga do servidor.
     // O cemitério da view já não tem a carta sorteada: 3 cartas antes, 2 depois.
     emit(m, { ...QUINAS, graveyard: [3, 5] }, [drawn('p1', nine)]);
     expect(busy(m.container)).toBe(true);
@@ -123,6 +127,7 @@ describe('a especial sorteada que pede escolha', () => {
 
   it('só abre depois da cena do sorteio, e o painel reabre a escolha fechada', async () => {
     const m = mount(THEIRS);
+    // Sem clique, o Slot gira sozinho: a escolha abre no fim da abertura, da espera e do giro (a folga do Slot).
     emit(m, SLOT, [drawn('p1', ACE)]);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     advance(slotAllowanceMs(drawn('p1', ACE)) - 50);
@@ -164,6 +169,137 @@ describe('a especial sorteada que pede escolha', () => {
     // O axe espera por timers de verdade.
     vi.useRealTimers();
     expect(await seriousViolations(m.container)).toEqual([]);
+  });
+});
+
+describe('o prêmio na entrega do Slot', () => {
+  // A quina de 7 de P1 no Ataque com o 9 do Slot já preso (a view depois do passo): o prêmio é a carta do evento.
+  const prize: NumCard = { id: 'x-p1-premio-0', kind: 'NUM', value: 9, suit: 'copas' };
+  const RESURRECTED: GameEvent = { type: 'Resurrected', player: 'p1', card: { id: 'sete-da-janela', kind: 'NUM', value: 7, suit: 'ouros' }, row: 'ATK' };
+  const total = () => group('Sua fileira de ataque').querySelector('[data-total]');
+  const seal = () => group('Sua fileira de ataque').querySelector('[data-premio-slot]');
+  const girar = () => screen.queryByRole('button', { name: 'Girar o Slot da Sorte' });
+
+  it('o prêmio só entra no total e no selo na entrega do Slot', () => {
+    const m = mount(THEIRS);
+    emit(m, QUINAS, [RESURRECTED, drawn('p1', prize)]);
+    // Na Ressurreição: o total sem o prêmio ((35 + 7) × 3 = 126) e sem o selo.
+    expect(total()).toHaveTextContent('126');
+    expect(seal()).toBeNull();
+    // A abertura do Slot, depois da Ressurreição.
+    for (let ms = 0; girar() === null && ms < 20_000; ms += 10) advance(10);
+    expect(total()).toHaveTextContent('126');
+    expect(seal()).toBeNull();
+    act(() => {
+      fireEvent.click(girar()!);
+    });
+    advance(SLOT_AT.flyEnd - 10);
+    // No giro, ainda sem ele.
+    expect(total()).toHaveTextContent('126');
+    expect(seal()).toBeNull();
+    advance(10);
+    // Na entrega, o +9 aparece e o total conta até o do motor.
+    expect(seal()).toHaveTextContent('+9');
+    advance(SLOT_AT.countEnd - SLOT_AT.flyEnd + 50);
+    expect(total()).toHaveTextContent('153');
+  });
+
+  it('na abertura, só as numéricas da quina do evento acendem', () => {
+    const m = mount(THEIRS);
+    emit(m, { ...QUINAS, self: { ...QUINAS.self, attackRow: [7, 7, 7, 7, 7, 3] } }, [drawn('p1', prize)]);
+    advance(10);
+    const lit = [...m.container.querySelectorAll<HTMLElement>('[data-quina-acesa]')];
+    expect(lit).toHaveLength(5);
+    for (const li of lit) {
+      expect(group('Sua fileira de ataque').contains(li)).toBe(true);
+      expect(li.style.getPropertyValue('--ordem')).not.toBe('');
+    }
+    // Depois da abertura, a cortina sobe e nada mais acende na fileira.
+    advance(SLOT_INTRO_MS);
+    expect(m.container.querySelectorAll('[data-quina-acesa]')).toHaveLength(0);
+  });
+
+  it('com movimento reduzido, o selo e o total mudam em 1 s, direto', () => {
+    const m = mount(THEIRS, { prefs: { reduceMotion: true } });
+    emit(m, QUINAS, [drawn('p1', prize)]);
+    advance(SLOT_INTRO_MS);
+    act(() => {
+      fireEvent.click(girar()!);
+    });
+    advance(SLOT_REDUCED.fadeMs - 10);
+    expect(total()).toHaveTextContent('126');
+    expect(seal()).toBeNull();
+    advance(10);
+    // Sem contagem: o total já é o do motor.
+    expect(seal()).toHaveTextContent('+9');
+    expect(total()).toHaveTextContent('153');
+  });
+
+  it('o GIRAR do dono: foco, data-sem-pulo e um clique só', () => {
+    const m = mount(THEIRS);
+    emit(m, QUINAS, [drawn('p1', prize)]);
+    advance(SLOT_INTRO_MS - 10);
+    expect(girar()).toBeNull();
+    advance(10);
+    const button = girar()!;
+    expect(button).toHaveFocus();
+    expect(button).toHaveAttribute('data-sem-pulo');
+    act(() => {
+      fireEvent.click(button);
+    });
+    act(() => {
+      fireEvent.click(button);
+    });
+    expect(m.connection.spin).toHaveBeenCalledTimes(1);
+    expect(girar()).toBeNull();
+  });
+
+  it('o oponente vê "{nome} vai girar…" e nenhum botão', () => {
+    const m = mount(THEIRS);
+    emit(m, QUINAS, [drawn('p2', nine, 'DEF')]);
+    advance(SLOT_INTRO_MS);
+    expect(screen.getByText('Duda vai girar…')).toHaveAttribute('role', 'status');
+    expect(girar()).toBeNull();
+    // O giro é dele: o seu lado não manda o spin.
+    advance(SLOT_WAIT_MS + SLOT_AT.end);
+    expect(m.connection.spin).not.toHaveBeenCalled();
+  });
+
+  it('no replay não há botão nem texto de espera', () => {
+    const base = connect(THEIRS);
+    function Replay() {
+      const snapshot = useSession(base.session);
+      return snapshot.state ? <Stage snapshot={snapshot} reducedMotion={false}>{null}</Stage> : null;
+    }
+    render(<Replay />);
+    act(() => base.connection.emitState(stateMessage(scenarioAt(QUINAS).view, { seq: 2, events: [drawn('p2', nine, 'DEF')] })));
+    advance(SLOT_INTRO_MS);
+    expect(girar()).toBeNull();
+    expect(screen.queryByText('Duda vai girar…')).toBeNull();
+    act(() => base.connection.emitState(stateMessage(scenarioAt(QUINAS).view, { seq: 3, events: [drawn('p1', nine)] })));
+    advance(SLOT_INTRO_MS);
+    expect(girar()).toBeNull();
+    advance(SLOT_WAIT_MS + SLOT_AT.end);
+    expect(base.connection.spin).not.toHaveBeenCalled();
+  });
+
+  it('o LuckPanel do Ás sorteado só abre depois da cena', () => {
+    const m = mount(THEIRS);
+    emit(m, { ...MINE, graveyard: [3, 5], phase: { kind: 'LUCK_SLOT', player: 'p1', card: ACE, resume: { kind: 'ATTACK_MAIN', player: 'p1' } } }, [drawn('p1', ACE)]);
+    // Enquanto a cena toca, a escolha não abre e o botão do painel fica travado (a trava curta da batida).
+    const choose = () => within(screen.getByRole('region', { name: 'Slot da Sorte' })).getByRole('button', { name: 'Escolher a especial' });
+    advance(SLOT_INTRO_MS);
+    expect(choose()).toBeDisabled();
+    act(() => {
+      fireEvent.click(girar()!);
+    });
+    // O Ás é especial: o giro dele é o mais longo (`SLOT_SPECIAL_AT`).
+    advance(SLOT_SPECIAL_AT.end - 50);
+    expect(choose()).toBeDisabled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    advance(100);
+    // Com a mesa quieta, a escolha abre.
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 });
 
