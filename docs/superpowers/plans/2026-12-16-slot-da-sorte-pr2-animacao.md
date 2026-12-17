@@ -50,8 +50,8 @@ Playwright.
   - `LUCK_SLOT` entra em `NO_INVERT`;
   - a cortina sobe e desce uma vez por Slot, pela `FlashLock`;
   - a explosão da especial fica contida na moldura (opacidade e escala, sem clarão de tela);
-  - as luzes em sequência são opacidade de elementos pequenos dentro da moldura, no máximo 3 trocas claro ↔ escuro por segundo
-    (`SLOT_LIGHTS.stepMs` em `slot-motion.ts`);
+  - as velas e as luzes são elementos pequenos dentro da moldura, só opacidade. Só **acendem** (não apagam até a moldura fechar sob a
+    cortina), uma por vez, num passo **global** de `SLOT_LIGHTS.stepMs` (350 ms): somadas, ≤ 3 trocas por segundo;
   - com movimento reduzido, nada pisca, e o GIRAR fica parado (sem o pulso).
 - **JS inicial ≤ 205 KB gzip.** A cena, o rolo e o voo entram no chunk das cenas. No bundle inicial ficam só `SlotControl` (o botão e o
   texto) e `haptics.ts`.
@@ -130,7 +130,8 @@ Playwright.
    - Sem inversão no Slot, uma subida e uma descida de cortina por Slot, e a explosão da especial contida.
    - A cortina que desce no fim da Ressurreição e sobe 1 100 ms depois, na abertura do Slot, é um par claro-escuro-claro em ~1,1 s:
      cabe na `FlashLock` (≤ 3 trocas por segundo), e o teste de flash da Task 7 o cobre.
-   - As luzes da moldura: elementos pequenos, só opacidade, no passo de `SLOT_LIGHTS.stepMs`, sem clarão de tela.
+   - As velas e as luzes da moldura: elementos pequenos, só opacidade, só acendem, uma por vez no passo global de
+     `SLOT_LIGHTS.stepMs`, sem clarão de tela. Têm a conta delas, somadas, separada da conta da tela (Task 7).
    - Com movimento reduzido: sem giro, tremor, partículas nem o pulso do GIRAR.
    - Os testes de flash não são afrouxados; a Task 7 acrescenta os do Slot.
 6. **Acessibilidade e toque.**
@@ -334,8 +335,9 @@ Não há passo a executar neste PR. O que as tasks seguintes usam dele:
   - `SLOT_REDUCED = { fadeMs: 1_000, end: 2_000 }`;
   - `REEL = { cards: 30, decelCards: 6, nearMiss: 0.15, overshoot: 0.2, accelMs: 150 }`;
   - `SLOT_HAPTICS = { lever: 15, tick: 8, special: [60, 40, 90] }`;
-  - `SLOT_LIGHTS = { count: 12, stepMs: 350 }`: as luzes da moldura acendem uma a uma, cada uma trocando no máximo a cada 350 ms
-    (≤ 3 trocas por segundo). A cadência das velas e das luzes mora aqui, e o CSS só a lê por variável;
+  - `SLOT_LIGHTS = { candles: 4, lights: 12, stepMs: 350 }` e `lightOnAt(i: number): number`: as velas e depois as luzes acendem
+    uma por vez, num passo **global** (entre todas, só uma troca por passo), a partir de `frameOpenAt`, e ficam acesas até a moldura
+    fechar. A cadência mora aqui, e o CSS só a lê por variável;
   - `slotTimes(special: boolean)`: `SLOT_AT` ou `SLOT_SPECIAL_AT`;
   - `reelOrder(event: LuckSlotDrawnEvent, length = REEL.cards): string[]`. Devolve `length + 1` ids: a posição `length − 1` é a
     sorteada, e a última é a fração de baixo;
@@ -386,7 +388,8 @@ Não há passo a executar neste PR. O que as tasks seguintes usam dele:
       `done` depois.
     - **'o estágio do DOM'**: `domStage` com o player em `intro` e `wait`, e no giro em cada estágio de `slotStage` (NUM e especial),
       dá os cinco valores do mapeamento.
-    - **'as luzes não passam de 3 trocas por segundo'**: `SLOT_LIGHTS.stepMs ≥ 334`.
+    - **'as velas e as luzes, somadas, não passam de 3 trocas por segundo'**: `SLOT_LIGHTS.stepMs ≥ 334`; os instantes de
+      `lightOnAt` para todas (velas e luzes) são distintos e espaçados de `stepMs`; nenhum começa antes de `frameOpenAt`.
   - `timeline.test.ts`:
     - **'o LuckSlotDrawn ao vivo é a cena LUCK_SLOT, fora do teto'**: durações `11_600` (NUM) e `12_200` (A); `held`; `invert === null`;
       `slot.index` 0 e 1 com dois Slots; `slot.owner`.
@@ -480,8 +483,10 @@ mexe em menos:
   7. o `start` da luz do golpe (L641);
   8. o `sinceBeat` (L723).
 
-  `curtainSoon` (L276) e `plannedBannerSwitches` comparam batidas entre si. Como uma batida só é comparada com as do mesmo segmento,
-  eles recebem o `start` do segmento e não mudam.
+  `curtainSoon` (L276) e `plannedBannerSwitches` comparam uma batida com todas as seguintes, inclusive as de outro segmento. As
+  diferenças de `startMs` só valem dentro do segmento, mas o resultado não muda: as janelas que eles olham (a luz do golpe mais
+  `FLASH_WINDOW_MS`, as trocas da faixa em 1 s) são bem menores que os ≥ 6,6 s entre o começo do Slot e o do segmento seguinte. Eles
+  recebem o `start` do segmento e não mudam.
 - **`Stage.tsx`, o `anim`** (L367 a L404), com `localMs` sobre o valor de cada mapa:
   1. `delayOf` (`run.delays`);
   2. `recoilAt` (`run.recoils`);
@@ -556,9 +561,11 @@ mexe em menos:
       `curtainIn = revealEnd − 3_400`; com o alvo `revealEnd`, `curtainIn = 0`;
     - **'num passo com Slot e rodada nova, a compra entra depois do Slot'** (no lugar da antiga guarda). Os eventos saem do motor
       (`setup` e `act` de `@coringa/engine/testing`), com o cenário de `cfe1dafd`: P1 na janela da Ressurreição da rodada 1, com o monte
-      vazio, coleta o 7 e forma a quina (o `windowQuina([7, 9], { round: 1 })` de `luck-slot.test.ts`, refeito no teste). Com
-      `buildTimeline(events, LIVE)`, `segmentsOf`, `dealsOf` e `reshuffleOf`:
-      - o passo tem `LuckSlotDrawn` antes de `DeckReshuffled` e `CardsDealt`;
+      vazio, coleta o 7 e forma a quina (o `windowQuina([7, 9], { round: 1 })` de `luck-slot.test.ts`, refeito no teste). Os eventos
+      passam por `viewEvents(events, P1)` (a vista de P1, que vê as próprias cartas e os versos do outro). Com
+      `buildTimeline(events, { ...LIVE, viewer: P1 })`, `segmentsOf`, `dealsOf` e `reshuffleOf`:
+      - a ordem é `LuckSlotDrawn` < `DeckReshuffled` < `CardsDealt`;
+      - nada vazio: `deals.cards.size > 0`, `deals.backs.size > 0` e `reshuffle !== null` (o teste não passa à toa);
       - todo tempo de `deals.cards`, de `deals.backs` e o `reshuffle.startMs` caem no segmento 1 (`segmentAtMs`);
       - `localMs(…, 0, ms) === ms` (estacionado) e `localMs(…, 1, ms) === ms − segments[1].originMs`;
       - `idsOfSegment(…, 1)` tem todas as cartas da compra, e `idsOfSegment(…, 0)` nenhuma.
@@ -759,7 +766,7 @@ mexe em menos:
 - `data-slot-estagio` na raiz, com o valor de `domStage(…)` (Task 4): `abrindo | esperando | girando | revelada | entrega`. É o único
   vocabulário do DOM; o player (`intro | wait | spin`) e o modelo (`slotStage`) não aparecem nele.
 - A carta do centro tem `data-card-id`, e a sorteada tem `data-carta-sorteada`.
-- A moldura é `[data-slot-moldura]`. As luzes (`[data-slot-luz]`) e a explosão da especial (`[data-slot-explosao]`) moram dentro dela.
+- A moldura é `[data-slot-moldura]`. As velas (`[data-slot-vela]`), as luzes (`[data-slot-luz]`) e a explosão da especial (`[data-slot-explosao]`) moram dentro dela.
 - `SlotDelivery({ delivery, target })`. O alvo é medido na mesa: `[data-selo-total="ATK"]` (ou `DEF`) do dono, a vaga dos Bônus, a da
   Guarda ou o cemitério.
 - `BeatEffects.prizeLost: { player: PlayerId; row: RowName; value: Rank; card: NumCard } | null`. Na batida do `LuckPrizeLost`, vem
@@ -779,8 +786,10 @@ mexe em menos:
   - **Fotossensibilidade**, com os ajudantes do `anim-harness.tsx` que as outras cenas usam (`watchInversion`, `watchMany`,
     `expectFlashSafe`):
     - **'o Slot passa no portão de flash'**: do `state` com `[Resurrected, LuckSlotDrawn]` até o fim da entrega, NUM e especial:
-      `watchInversion` sem troca nenhuma no Slot; `watchMany` sobre a luminância do palco, a cortina e cada `[data-slot-luz]` passa em
-      `expectFlashSafe` (≤ 3 trocas em qualquer janela de 1 s). O par de cortina da Ressurreição ao Slot entra na mesma conta;
+      `watchInversion` sem troca nenhuma no Slot. Duas contas, cada uma com `expectFlashSafe` (≤ 3 trocas em qualquer janela de 1 s):
+      - a da tela: `watchMany` sobre a luminância do palco, a cortina e `[data-slot-explosao]`. O par de cortina da Ressurreição ao
+        Slot entra nela;
+      - a da moldura: `watchMany` sobre todas as velas (`[data-slot-vela]`) e todos os `[data-slot-luz]`, somados;
     - **'as luzes e a explosão ficam na moldura'**: todo `[data-slot-luz]` e `[data-slot-explosao]` está dentro de
       `[data-slot-moldura]`; nenhum elemento de tela cheia muda de opacidade ou de cor durante o giro;
     - **'com movimento reduzido, nada pisca e o GIRAR fica parado'**: nenhum `[data-slot-luz]` troca, não há `[data-slot-explosao]`,
@@ -798,11 +807,10 @@ mexe em menos:
     - as cartas da quina pulsam na mesa (Task 5);
     - um feixe parte da fileira da quina (a `FieldTarget` medida) para o centro, dentro da área da mesa e sem clarão;
     - em `curtainAt`, a cortina sobe;
-    - em `frameOpenAt`, a moldura abre como portal (escala e opacidade), com as velas acendendo uma a uma no passo de
-      `SLOT_LIGHTS.stepMs`.
+    - em `frameOpenAt`, a moldura abre como portal (escala e opacidade), e as velas começam a acender, uma por vez, em `lightOnAt`.
   - **Giro:**
-    - as luzes da moldura acendem em sequência: elementos pequenos, só opacidade, cada uma trocando no máximo a cada
-      `SLOT_LIGHTS.stepMs`. O CSS lê a cadência por variável (`--slot-passo`), e nenhum tempo fino mora só no CSS;
+    - as luzes da moldura seguem as velas na mesma sequência (`lightOnAt`): elementos pequenos, só opacidade, só acendem e ficam
+      acesas até a moldura fechar sob a cortina. O CSS lê a cadência por variável (`--slot-passo`), e nenhum tempo fino mora só no CSS;
     - nada de tela cheia muda de luminância;
     - na trava, a moldura treme só com `translate`.
   - **Revelação:** a carta cresce, ganha brilho (opacidade de uma camada dourada), partículas douradas (`fx.burst`) e raios atrás,
