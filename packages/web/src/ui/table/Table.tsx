@@ -14,7 +14,7 @@ import { completeDraft, draftBoard } from '../../model/equip.ts';
 import { newLineCount, type HistoryLine } from '../../model/history.ts';
 import { findInspectable, type Inspectable } from '../../model/inspect.ts';
 import type { TrainingLevel } from '../../model/local-room.ts';
-import type { SessionSnapshot } from '../../model/session.ts';
+import { liveDeadline, type SessionSnapshot } from '../../model/session.ts';
 import type { HintZone } from '../../model/tutorial.ts';
 import { useAnim } from '../anim/context.ts';
 import { loadScenes, prefetchFinalJudgmentVideo } from '../anim/scenes-loader.ts';
@@ -235,7 +235,9 @@ function TableView({
   const theirs = room?.seats.find((seat) => seat.playerId !== me);
   const names = tableNames(room, me);
   // O relógio: o número mora no placar; "Tempo esgotado", o turno pausado e os anúncios, na faixa do meio.
-  const { face, live } = useClock(state.deadline, remainingMs, me, state.pausedTurnMs, turnCue(state, snapshot.legal));
+  // O prazo mostrado é o encurtado pelo giro do Slot (`liveDeadline`); a chave do anúncio e da urgência segue no `state.deadline`.
+  const deadline = liveDeadline(snapshot);
+  const { face, live } = useClock(deadline, remainingMs, me, state.pausedTurnMs, turnCue(state, snapshot.legal), state.deadline);
 
   const closeHistory = () => {
     setHistoryOpen(false);
@@ -278,7 +280,8 @@ function TableView({
               view={view}
               names={names}
               face={face}
-              deadline={state.deadline}
+              deadline={deadline}
+              keyDeadline={state.deadline}
               opponentTitle={training !== undefined && !tutorial ? botTitle(names.opponent, training) : undefined}
             />
             {/* A dica do tutorial no PC: a faixa por cima do placar (tapa as barras de vida enquanto aberta). */}

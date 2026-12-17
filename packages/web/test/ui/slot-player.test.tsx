@@ -1,11 +1,15 @@
 // A barreira do Slot da Sorte no player (`useBeatPlayer`) e no palco: a abertura, o GIRAR, o giro automático, o pular, o pulo antes do Slot,
 // o state novo, dois Slots no passo e a compra da rodada seguinte que só entra depois do Slot. O tempo é o dos timers falsos.
-import { viewEvents, viewFor, type GameEvent, type NumCard } from '@coringa/engine';
+import { RULES_VERSION, viewEvents, viewFor, type GameEvent, type NumCard } from '@coringa/engine';
 import { act as engineAct, P1, player, setup } from '@coringa/engine/testing';
 import type { StateMessage } from '@coringa/protocol';
-import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { act, cleanup as unmountAll, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { dealsOf } from '../../src/model/effects.ts';
+import { EMPTY_HISTORY } from '../../src/model/history.ts';
+import type { PastGame } from '../../src/model/past-games.ts';
+import type { ReplayTrack } from '../../src/model/replay-track.ts';
+import { DEFAULT_PREFS } from '../../src/model/storage.ts';
 import { FlashLock } from '../../src/model/flash.ts';
 import { SLOT_AT } from '../../src/model/slot-motion.ts';
 import { segmentsOf } from '../../src/model/slot-segments.ts';
@@ -13,8 +17,9 @@ import { buildTimeline } from '../../src/model/timeline.ts';
 import { useAnim, type Anim } from '../../src/ui/anim/context.ts';
 import { Stage } from '../../src/ui/anim/Stage.tsx';
 import { useBeatPlayer, type BeatPlayerOptions } from '../../src/ui/anim/useBeatPlayer.ts';
+import { ReplayViewer } from '../../src/ui/screens/ReplayViewer.tsx';
 import { useSession } from '../../src/ui/useSession.ts';
-import { scenarioAt, stateMessage } from '../fixtures.ts';
+import { scenarioAt, stateMessage, type ViewSpec } from '../fixtures.ts';
 import { advance, busy, cleanup, connect, emit, mount, THEIRS, TURN } from './anim-harness.tsx';
 
 afterEach(cleanup);
@@ -414,3 +419,75 @@ describe('a compra da rodada seguinte', () => {
   });
 });
 
+
+/** O giro começou: depois dele, a superfície do pular cobre a mesa. */
+const spinning = () => document.querySelector('[data-slot-toque]') !== null;
+const botDrawn = (card: NumCard): GameEvent => ({ type: 'LuckSlotDrawn', player: 'p2', row: 'ATK', value: 7, card, pool: [card.id] });
+
+describe('o giro repassado, o do Bot e o do replay', () => {
+  it('o spin repassado antes da espera gira quando o botão apareceria', () => {
+    const P2: ViewSpec = { ...THEIRS, me: 'p2' };
+    const m = mount(P2, { playerId: 'p2' });
+    emit(m, P2, [drawn(nine), ROUND]);
+    const seq = m.connection.state!.seq;
+    advance(500);
+    // O servidor repassa o GIRAR de p1 ainda na abertura: guardado, gira quando a espera abriria.
+    act(() => m.connection.emit({ type: 'spin', spin: { t: 'spin', seq, slot: 0, deadline: null } }));
+    advance(1_099);
+    expect(spinning()).toBe(false);
+    advance(1);
+    expect(spinning()).toBe(true);
+    // O Slot não é de p2: a conexão dele nunca manda `spin`.
+    advance(SLOT_AT.end + 1_000);
+    expect(m.connection.spin).not.toHaveBeenCalled();
+  });
+
+  it('o Bot e o replay giram em 1 s', () => {
+    // No treino, o Slot do Bot espera SLOT_BOT_WAIT_MS: abre em 1,6 s e gira em 2,6 s.
+    const m = mount(THEIRS, { training: 'medio' });
+    emit(m, THEIRS, [botDrawn(nine), ROUND]);
+    advance(2_599);
+    expect(spinning()).toBe(false);
+    advance(1);
+    expect(spinning()).toBe(true);
+    expect(m.connection.spin).not.toHaveBeenCalled();
+    cleanup();
+    unmountAll();
+
+    // No replay, o mesmo, sem GIRAR (o Slot é do assento da vista, e ainda assim ninguém clica).
+    vi.useFakeTimers();
+    vi.setSystemTime(10_000);
+    const view = scenarioAt(THEIRS).view;
+    const track: ReplayTrack = {
+      frames: [
+        { state: stateMessage(view, { seq: 1 }), round: view.round, history: EMPTY_HISTORY },
+        { state: stateMessage(view, { seq: 2, events: [drawn(nine), ROUND] }), round: view.round, history: EMPTY_HISTORY },
+      ],
+      stoppedAt: null,
+      rounds: [{ round: view.round, frame: 0 }],
+    };
+    const game: PastGame = {
+      id: 'x',
+      date: 0,
+      mode: { kind: 'training', level: 'medio' },
+      seat: 'p1',
+      names: { me: 'Ana', opponent: 'Duda' },
+      outcome: { gameNo: 1, cause: 'NORMAL', result: { kind: 'WIN', winner: 'p1', reason: 'HP' } },
+      rounds: 1,
+      score: { p1: 1, p2: 0 },
+      rulesVersion: RULES_VERSION,
+    };
+    render(<ReplayViewer game={game} track={track} prefs={DEFAULT_PREFS} />);
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Próximo passo' }));
+    });
+    advance(1_600);
+    expect(spinning()).toBe(false);
+    expect(girar()).toBeNull();
+    advance(999);
+    expect(spinning()).toBe(false);
+    advance(1);
+    expect(spinning()).toBe(true);
+    expect(girar()).toBeNull();
+  });
+});

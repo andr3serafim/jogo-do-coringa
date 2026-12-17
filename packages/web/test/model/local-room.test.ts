@@ -11,7 +11,7 @@ import {
   type PlayerView,
   type Replay,
 } from '@coringa/engine';
-import { MOMENT_TAIL_MS, PACE_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS, healsMs, momentsMs, paceMs, rowExitsMs, sceneAllowanceMs, type ConnectionEvent, type PlayerAction, type ReplayMessage, type RoomMessage, type StateMessage } from '@coringa/protocol';
+import { MOMENT_TAIL_MS, PACE_MS, SLOT_BOT_WAIT_MS, SLOT_WAIT_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS, healsMs, momentsMs, paceMs, rowExitsMs, sceneAllowanceMs, slotRemainingMs, stepAllowanceMs, type ConnectionEvent, type PlayerAction, type ReplayMessage, type RoomMessage, type StateMessage } from '@coringa/protocol';
 import { BOTS, runHard } from '@coringa/sim/bots';
 import { createRng } from '@coringa/sim/rng';
 import { describe, expect, it, vi } from 'vitest';
@@ -1075,5 +1075,94 @@ describe('níveis do bot', () => {
       for (let i = 0; i < 200 && room.state!.seq === seq; i += 1) timers.runNext();
       expect(room.state!.seq).toBe(seq + 1);
     });
+  });
+});
+
+describe('LocalRoom: o Slot da Sorte', () => {
+  const slotWait = (owner: string): number => (owner === 'p2' ? SLOT_BOT_WAIT_MS : SLOT_WAIT_MS);
+  const slotsOf = (state: StateMessage) => state.events.filter((event) => event.type === 'LuckSlotDrawn');
+
+  /** Joga como o greedy (sementes achadas assim: `<semente>/me`) até `stop` valer depois de um passo, ou até o fim. */
+  async function playUntil(room: LocalRoom, timers: FakeTimers, seed: string, stop: (state: StateMessage) => boolean): Promise<void> {
+    const rng = createRng(`${seed}/me`);
+    let seen = room.state!.seq;
+    for (let i = 0; i < 6000 && room.room?.status !== 'FINISHED'; i++) {
+      const view = room.state!.view;
+      if (myTurn(view) && (view.phase.kind !== 'EQUIP' || view.self.pending.length > 0)) {
+        await room.act(BOTS.greedy(view, legalActions(view), rng) as PlayerAction);
+      } else if (!timers.runNext()) break;
+      if (room.state!.seq !== seen) {
+        seen = room.state!.seq;
+        if (stop(room.state!)) return;
+      }
+    }
+  }
+
+  it('o Slot do Bot conta 1 s de espera', async () => {
+    const checked: Array<{ delay: number; expected: number }> = [];
+    for (const seed of ['slot-3', 'slot-10', 'slot-31']) {
+      let published: ConnectionEvent[] = [];
+      let base: FakeTimers['setTimer'] = () => undefined;
+      const { room, timers, events } = setup(seed, {
+        setTimer: (fn, ms) => {
+          const last = states(published).at(-1);
+          // O passo com o Slot do Bot, sem momento (a conta do turno não entra) e fora da reação (lá ele não pensa).
+          if (last && slotsOf(last).some((event) => event.player === 'p2') && momentsMs(last.events, 'p1').count === 0 && last.view.phase.kind !== 'REACTION') {
+            checked.push({ delay: ms, expected: stepAllowanceMs(last.events, 'p1', 0, slotWait) + 600 });
+          }
+          return base(fn, ms);
+        },
+      });
+      published = events;
+      base = timers.setTimer;
+      room.connect();
+      await playUntil(room, timers, seed, () => false);
+    }
+    expect(checked.length).toBeGreaterThanOrEqual(3);
+    for (const { delay, expected } of checked) expect(delay).toBe(expected);
+    // E é menos que a espera de quem joga: cada Slot do Bot poupa a diferença.
+    expect(SLOT_BOT_WAIT_MS).toBeLessThan(SLOT_WAIT_MS);
+  });
+
+  /** A partida `slot-102` até o passo 56: o Slot do jogador, com a jogada do Bot agendada depois dele. */
+  async function playerSlot() {
+    const { room, timers } = setup('slot-102');
+    room.connect();
+    await playUntil(room, timers, 'slot-102', (state) => slotsOf(state).some((event) => event.player === 'p1') && timers.pending.size > 0);
+    const state = room.state!;
+    expect(slotsOf(state).map((event) => event.player)).toEqual(['p1']);
+    expect(timers.pending.size).toBe(1);
+    const [[id, bot]] = [...timers.pending];
+    // A folga inteira, com a espera de 5 s do jogador.
+    expect(bot.at - timers.now).toBe(stepAllowanceMs(state.events, 'p1', 0, slotWait) + 600);
+    return { room, timers, state, id, at: bot.at };
+  }
+
+  it('o spin do jogador encurta a espera do Bot', async () => {
+    const { room, timers, state, at } = await playerSlot();
+    // O jogador gira 3 s depois do passo (a abertura e 1,4 s de espera).
+    timers.now += 3_000;
+    room.spin(state.seq, 0);
+    expect(timers.pending.size).toBe(1);
+    const [[, bot]] = [...timers.pending];
+    expect(bot.at).toBe(timers.now + slotRemainingMs(state.events, 0, slotWait) + 600);
+    expect(bot.at).toBeLessThan(at);
+    // Um spin repetido mais tarde nunca alonga.
+    timers.now += 1_000;
+    room.spin(state.seq, 0);
+    expect([...timers.pending.values()][0]!.at).toBe(bot.at);
+    // E o Bot joga quando o timer dispara.
+    timers.runNext();
+    expect(room.state!.seq).toBe(state.seq + 1);
+  });
+
+  it('spin de outro seq é ignorado', async () => {
+    const { room, timers, state, id, at } = await playerSlot();
+    timers.now += 3_000;
+    room.spin(state.seq - 1, 0);
+    room.spin(state.seq + 1, 0);
+    // Nem um Slot que o passo não tem.
+    room.spin(state.seq, 1);
+    expect([...timers.pending]).toEqual([[id, expect.objectContaining({ at })]]);
   });
 });

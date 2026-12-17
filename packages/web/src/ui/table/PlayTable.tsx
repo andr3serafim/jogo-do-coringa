@@ -24,8 +24,8 @@
 // Fora da sua vez (Equipar, escolha da ordem, vez do oponente), tocar uma carta da mão não escolhe nada: o balão sobre a mão diz por
 // que ela não tem jogada agora (B2, o motivo é do motor: `noPlayReason`) e some sozinho depois do tempo de leitura, ou com outro toque
 // na mesma carta. Depois do passe, e no fim da partida, a mão fica só de vista.
-import { noPlayReason, stealPreview, type SpecialCard } from '@coringa/engine';
-import { DEFAULT_LOOK, type Deadline, type PlayerAction, type StateMessage } from '@coringa/protocol';
+import { noPlayReason, stealPreview, type PlayerId, type SpecialCard } from '@coringa/engine';
+import { DEFAULT_LOOK, SLOT_BOT_WAIT_MS, SLOT_WAIT_MS, type Deadline, type PlayerAction, type StateMessage } from '@coringa/protocol';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { navigate } from '../../app/router.ts';
 import { isNoReplyReaction, isPassOnlyReaction } from '../../model/automation.ts';
@@ -38,7 +38,7 @@ import type { PastLooks } from '../../model/past-games.ts';
 import { isLegal, liveHandIds, tablePlays, type CardPlay } from '../../model/plays.ts';
 import { pileFor } from '../../model/pile.ts';
 import { readingMs } from '../../model/reading.ts';
-import type { Session, SessionSnapshot } from '../../model/session.ts';
+import { liveDeadline, type Session, type SessionSnapshot } from '../../model/session.ts';
 import { savePrefs, type KeyValueStore, type Prefs } from '../../model/storage.ts';
 import { useAnim, useBoardBusy } from '../anim/context.ts';
 import { Stage } from '../anim/Stage.tsx';
@@ -101,6 +101,9 @@ function looksMode({ training, tutorial }: Pick<PlayTableProps, 'training' | 'tu
   return tutorial ? 'none' : 'training';
 }
 
+/** Online, os dois Slots esperam o GIRAR de quem joga (o servidor conta o mesmo). */
+const onlineSlotAuto = (): number => SLOT_WAIT_MS;
+
 export function PlayTable(props: PlayTableProps) {
   const { session } = props;
   const snapshot = useSession(session);
@@ -122,6 +125,10 @@ export function PlayTable(props: PlayTableProps) {
   const view = snapshot.state?.view;
   // O seu giro do Slot vai ao servidor (o replay não monta a `PlayTable`: lá não há GIRAR).
   const spin = useCallback((seq: number, slot: number) => session.spin(seq, slot), [session]);
+  // A espera do GIRAR: online, a de quem joga para os dois; no treino, o Slot do Bot gira em 1 s (a folga da `LocalRoom` conta o mesmo).
+  const me = view?.me;
+  const trainingAuto = useCallback((owner: PlayerId) => (owner === me ? SLOT_WAIT_MS : SLOT_BOT_WAIT_MS), [me]);
+  const slotAutoMs = props.training === undefined ? onlineSlotAuto : trainingAuto;
   const table = useTableLooks(looksMode(props), snapshot.prefs.look ?? DEFAULT_LOOK, snapshot.room?.seats, view?.me, view?.opponent.id);
   // Sem `state` ainda não há o que desenhar.
   if (snapshot.state === null) return null;
@@ -134,7 +141,7 @@ export function PlayTable(props: PlayTableProps) {
     // e as cópias das cenas ficam no `LookZone` de quem a cena fala.
     <LooksProvider look={table?.mine ?? DEFAULT_LOOK} owners={table?.owners}>
       {/* Online (sem `training`, que o tutorial também passa), a sua especial espera o momento que o oponente vê (decisoes.md 2026-11-03 (5), A9a). */}
-      <Stage snapshot={snapshot} reducedMotion={reducedMotion} online={props.training === undefined} skipForcedReaction={noReply} onSpin={spin}>
+      <Stage snapshot={snapshot} reducedMotion={reducedMotion} online={props.training === undefined} skipForcedReaction={noReply} slotAutoMs={slotAutoMs} onSpin={spin}>
         <PlayTableView {...props} snapshot={snapshot} state={snapshot.state} forcedReaction={forcedReaction} looks={table?.recorded} />
       </Stage>
     </LooksProvider>
@@ -209,7 +216,8 @@ function PlayTableView({
   const phase = view.phase.kind;
   const names = tableNames(room, view.me);
   const remainingMs = useCallback((deadline: Deadline) => session.remainingMs(deadline), [session]);
-  const timedOut = useDeadlineExpired(state.deadline, remainingMs);
+  // O prazo encurtado pelo giro do Slot vence antes: a mesa trava no prazo de verdade.
+  const timedOut = useDeadlineExpired(liveDeadline(snapshot), remainingMs);
   const busy = useBoardBusy();
   const locked = pending || snapshot.choiceHeld || snapshot.status === 'reconnecting' || timedOut || busy;
   // O painel de fim (spec §2.5) só vem com a sala em FINISHED e a mesa quieta: não cobre o golpe final nem a cena da Exódia.

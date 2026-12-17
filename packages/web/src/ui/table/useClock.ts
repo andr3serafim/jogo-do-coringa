@@ -4,7 +4,8 @@
 //
 // O anúncio é do próprio jogador e acontece no começo do prazo e ao cruzar 10 s e 5 s (`clockAnnouncement`). O "começo" vale
 // para cada prazo novo (outro `kind` ou outro `at`), e o texto sai por uma região viva que mora fora do relógio, para um
-// mesmo texto repetido ainda ser anunciado: cada anúncio é um nó novo (`id`).
+// mesmo texto repetido ainda ser anunciado: cada anúncio é um nó novo (`id`). O prazo encurtado pelo giro do Slot (`liveDeadline`)
+// é o mesmo prazo: a face o segue, e a chave vem de `keyDeadline` (o `state.deadline` de origem), sem anunciar de novo.
 //
 // Sem prazo (o treino não tem relógio, spec §2.6) o relógio nunca anuncia, e a vez do jogador sairia calada. Para isso o hook
 // recebe a `cue` (`turnCue`): quando não há prazo e chega a sua vez (época nova), a mesma região anuncia "Sua vez" (ou
@@ -38,6 +39,7 @@ export function useClock(
   me: PlayerId,
   pausedTurnMs: number | undefined,
   cue: TurnCue | null = null,
+  keyDeadline: Deadline | null = deadline,
 ): { face: ClockFace | null; live: ClockLive } {
   const [, setTick] = useState(0);
   const [live, setLive] = useState<ClockLive>({ id: 0, text: '' });
@@ -53,7 +55,7 @@ export function useClock(
 
   useEffect(() => {
     const check = () => {
-      const key = deadlineKey(deadline);
+      const key = deadlineKey(keyDeadline);
       const face = clockFace(deadline, deadline === null ? 0 : remainingMs(deadline), me, pausedTurnMs);
       const before = last.current;
       const announcement = clockAnnouncement(key !== null && before.key === key ? before.seconds : null, face);
@@ -84,7 +86,7 @@ export function useClock(
       clearTimeout(first);
       clearInterval(id);
     };
-  }, [deadline, remainingMs, me, pausedTurnMs, cueKey, cueKind]);
+  }, [deadline, keyDeadline, remainingMs, me, pausedTurnMs, cueKey, cueKind]);
 
   return { face: clockFace(deadline, deadline === null ? 0 : remainingMs(deadline), me, pausedTurnMs), live };
 }

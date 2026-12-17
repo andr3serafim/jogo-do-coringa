@@ -35,8 +35,13 @@ export interface FightHudProps {
   names: TableNames;
   /** A face do relógio (`useClock`); sem prazo, `null`. */
   face: ClockFace | null;
-  /** O prazo da face: identifica o prazo para a pista de urgência tocar uma vez só. */
+  /** O prazo da face (o encurtado pelo giro do Slot, se houver). */
   deadline: Deadline | null;
+  /**
+   * O prazo de origem (`state.deadline`): identifica o prazo para a pista de urgência tocar uma vez só. O prazo encurtado pelo Slot é
+   * o mesmo prazo e não toca de novo. Padrão: `deadline`.
+   */
+  keyDeadline?: Deadline | null;
   /**
    * O título visível do oponente, quando não é o apelido: no treino, o apelido com o nível do bot ("Bot (Médio)", pedido do autor 2026-12-10).
    * Só o `<h2>`; a vida ("Vida de Bot") e os textos do leitor de tela seguem com `names`.
@@ -44,10 +49,10 @@ export interface FightHudProps {
   opponentTitle?: string | undefined;
 }
 
-export function FightHud({ view, names, face, deadline, opponentTitle }: FightHudProps) {
-  // A urgência soa uma vez por prazo (o `deadlineKey` identifica o prazo), e só no prazo do jogador.
+export function FightHud({ view, names, face, deadline, keyDeadline = deadline, opponentTitle }: FightHudProps) {
+  // A urgência soa uma vez por prazo (o `deadlineKey` do prazo de origem identifica o prazo), e só no prazo do jogador.
   const sound = useSound();
-  const urgentKey = face?.urgent && face.mine ? deadlineKey(deadline) : null;
+  const urgentKey = face?.urgent && face.mine ? deadlineKey(keyDeadline) : null;
   const cuedKey = useRef<string | null>(null);
   useEffect(() => {
     if (urgentKey === null || urgentKey === cuedKey.current) return;

@@ -98,6 +98,26 @@ export interface SessionSnapshot {
   firstHealSeq: number | null;
   /** As preferências do jogador (a mesa lê "reduzir animações" daqui; o menu as troca por `setPrefs`). */
   prefs: Prefs;
+  /**
+   * Os giros do Slot da Sorte que o servidor repassou (`spin`), do passo `seq` (o do `state`), na ordem: a mesa do oponente gira a
+   * roleta com eles. Zera a cada `state`.
+   */
+  slotSpins: { seq: number; slots: readonly number[] } | null;
+  /**
+   * O prazo que o último `spin` trouxe para o passo `seq`: o giro encurta o relógio sem `state` novo (um `state` trocaria a linha do
+   * tempo da mesa). Quem mostra ou usa o prazo lê `liveDeadline`. Zera a cada `state`.
+   */
+  deadlineOverride: { seq: number; deadline: Deadline | null } | null;
+}
+
+/**
+ * O prazo que vale agora: o do último `spin` do passo do `state` (encurtado pelo giro do Slot), ou o do `state`. A chave do prazo (o
+ * anúncio do relógio, a urgência) segue no `state.deadline`: o prazo encurtado é o mesmo prazo, só mais curto.
+ */
+export function liveDeadline(snapshot: Pick<SessionSnapshot, 'state' | 'deadlineOverride'>): Deadline | null {
+  const { state, deadlineOverride } = snapshot;
+  if (state === null) return null;
+  return deadlineOverride !== null && deadlineOverride.seq === state.seq ? deadlineOverride.deadline : state.deadline;
 }
 
 /** Campos que a sessão deriva do que guarda por dentro: nunca entram num `patch`. */
@@ -242,6 +262,8 @@ export class Session {
       pending: false,
       notice: null,
       receivedAt: state ? deps.now() : 0,
+      slotSpins: null,
+      deadlineOverride: null,
     });
     this.#unsubscribe = connection.subscribe((event) => this.#onEvent(event));
     if (state) this.#reconcile();
@@ -434,6 +456,21 @@ export class Session {
           });
         }
         return;
+      case 'spin': {
+        // Só o do passo da mesa: um `spin` atrasado de outro passo não gira nada, e o prazo dele é o que o `state` já trouxe (o
+        // servidor só encurta o relógio enquanto nenhum passo veio depois do Slot). Sem `state` novo: a linha do tempo segue a mesma.
+        const { spin } = event;
+        const { state, slotSpins } = this.#snapshot;
+        if (state === null || spin.seq !== state.seq) return;
+        const slots = slotSpins?.seq === spin.seq ? slotSpins.slots : [];
+        this.#update({
+          slotSpins: { seq: spin.seq, slots: slots.includes(spin.slot) ? slots : [...slots, spin.slot] },
+          deadlineOverride: { seq: spin.seq, deadline: spin.deadline },
+        });
+        // O envio antecipado do Equipar segue o prazo novo.
+        this.#reconcileEquip();
+        return;
+      }
       case 'replay': {
         // Só o replay da partida da sala: sem sala, ou de outra partida, não há a que juntá-lo.
         if (event.replay.gameNo === this.#snapshot.room?.gameNo) this.#update({ replay: event.replay });
@@ -462,6 +499,8 @@ export class Session {
           // Só dentro da janela da fusão: aplicada a escolha (de volta ao Ataque, com ou sem época nova), os controles voltam.
           choiceHeld: isFusionWindow(state) && (state.fusionChoiceReceived === true || (this.#snapshot.choiceHeld && !newEpoch)),
           receivedAt: this.#deps.now(),
+          slotSpins: null,
+          deadlineOverride: null,
           ...(newEpoch && notice?.kind === 'autoPass' ? { notice: null } : {}),
         });
         this.#reconcile();
@@ -561,7 +600,9 @@ export class Session {
   #reconcileEquip(): void {
     this.#clearEquipTimer();
     const { state, legal, equipConfirmed } = this.#snapshot;
-    if (this.#disposed || !state?.deadline || state.deadline.kind !== 'EQUIP') return;
+    // O prazo encurtado pelo giro do Slot vale aqui também: o envio antecipado sai 1500 ms antes do prazo de verdade.
+    const deadline = liveDeadline(this.#snapshot);
+    if (this.#disposed || !state || !deadline || deadline.kind !== 'EQUIP') return;
     if (!legal.some((a) => a.type === 'EQUIP')) return;
     const gates = {
       chosen: this.#draft.length,
@@ -571,7 +612,7 @@ export class Session {
     // Com tempo de sobra, `shouldAutoSendEquip` só diz se as outras condições valem.
     if (!shouldAutoSendEquip({ ...gates, remainingMs: 0 })) return;
     // O tempo de verdade até o prazo, sem o relógio parado da folga de cena (que mostra menos do que falta).
-    const { kind, at, players } = state.deadline;
+    const { kind, at, players } = deadline;
     const remainingMs = this.#connection.remainingMs({ kind, at, players });
     if (shouldAutoSendEquip({ ...gates, remainingMs })) {
       void this.#sendEquip().catch(noop);

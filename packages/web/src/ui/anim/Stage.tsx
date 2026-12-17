@@ -160,6 +160,8 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       holdOwnMoments: online,
       teachHeal: state !== null && snapshot.firstHealSeq === state.seq,
       ...(slotAutoMs ? { slotAutoMs } : {}),
+      // Os giros que o servidor repassou (o do oponente gira a roleta daqui; o seu volta só com o prazo).
+      relayedSpins: snapshot.slotSpins,
     },
     onSettled,
   );

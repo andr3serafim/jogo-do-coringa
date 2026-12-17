@@ -1049,6 +1049,25 @@ describe('relógio (spec §3.8, §10.3)', () => {
     expect(inBar().getByRole('button', { name: ATTACK_BUTTON })).toBeDisabled();
   });
 
+  it('o relógio da mesa segue o prazo do spin', () => {
+    // Relógio parado até 13 s (a folga do Slot), prazo em 33 s: a tela mostra 20 s parados.
+    const m = mount(DRAFT, { fake: true, state: { seq: 4, deadline: { kind: 'TURN', at: 33_000, players: ['p1'], runsFrom: 13_000 } } });
+    expect(placar().getByRole('timer')).toHaveTextContent('20');
+    // O Slot girou cedo: o servidor encurta o relógio (corre a partir de 5 s, acaba em 25 s) e o repassa, sem `state` novo.
+    act(() =>
+      m.connection.emit({ type: 'spin', spin: { t: 'spin', seq: 4, slot: 0, deadline: { kind: 'TURN', at: 25_000, players: ['p1'], runsFrom: 5_000 } } }),
+    );
+    expect(placar().getByRole('timer')).toHaveTextContent('20');
+    tick(m, 6_000);
+    // Pelo prazo velho, ainda parado em 20.
+    expect(placar().getByRole('timer')).toHaveTextContent('19');
+    tick(m, 18_500);
+    expect(screen.queryByText('Tempo esgotado')).not.toBeInTheDocument();
+    tick(m, 500);
+    expect(screen.getByText('Tempo esgotado')).toBeInTheDocument();
+    expect(inBar().getByRole('button', { name: ATTACK_BUTTON })).toBeDisabled();
+  });
+
   it('com a mão desligada pelo tempo esgotado, tocar numa carta não escolhe', async () => {
     const m = mount(DRAFT, { fake: true, state: turn(3_000) });
     tick(m, 3_000);
