@@ -30,6 +30,7 @@ import { useLandingHold, withoutCards } from './landing-hold.ts';
 import { useLead, useReportTotal } from './lead-store.ts';
 import { LuckPrizeSeal } from './LuckPrizeSeal.tsx';
 import { QuadSeal } from './QuadSeal.tsx';
+import { SLOT_INTRO_AT } from '../../model/slot-motion.ts';
 
 export interface RowProps {
   /** Nome acessível do grupo: "Sua fileira de ataque". */
@@ -175,6 +176,8 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
   // Na abertura do Slot, as numéricas da quina dele acendem em sequência (só opacidade e escala, no CSS; nada com movimento reduzido).
   const quina = anim.fx.luckQuina;
   const quinaValue = quina !== null && quina.player === side.id && quina.row === kind ? quina.value : null;
+  // A ordem de cada numérica dentro da quina (0, 1, 2…), não na fileira: a primeira pulsa na hora, venha de onde vier.
+  const quinaOrder = new Map(cards.filter((card) => card.value === quinaValue).map((card, order) => [card.id, order]));
   // O total mostrado espera a batida do dano e conta até o valor do motor.
   const shownTotal = useCountedNumber(total);
   // A liderança compara o total que a fileira mostra (o que espera o pouso e conta na batida do golpe; decisoes.md 2026-11-08 (2), C7).
@@ -228,6 +231,7 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
       >
         {desolated || closing ? <RowDesolation closing={closing} /> : null}
         {cards.map((card, index) => {
+          const pulse = quinaOrder.get(card.id);
           // O cadeado da carta que ficou (regra 8): só na fileira e no dono dele, e a partir da batida dele (`anim.kept`).
           const lock = kept?.get(card.id);
           const locked = lock !== undefined && lock.player === side.id && lock.row === kind && anim.kept(card.id, true);
@@ -237,9 +241,13 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
               data-soltar={
                 droppable && index === cards.length - 1 ? ROW_DROP[kind].last : targets ? cardDropKey(card.id) : undefined
               }
-              data-quina-acesa={quinaValue !== null && card.value === quinaValue ? '' : undefined}
+              data-quina-acesa={pulse === undefined ? undefined : ''}
               className="relative min-w-0 [--soltar-folga:-4px]"
-              style={{ '--ordem': index } as CSSProperties}
+              style={
+                pulse === undefined
+                  ? ({ '--ordem': index } as CSSProperties)
+                  : ({ '--ordem': index, '--quina-atraso': `${pulse * SLOT_INTRO_AT.pulseStepMs}ms`, '--quina-ms': `${SLOT_INTRO_AT.pulseMs}ms` } as CSSProperties)
+              }
             >
               <TableCard card={card} size="field" front={index === 0} quad={quads.includes(card.value)} />
               {locked ? <KeptLock lock={lock} /> : null}

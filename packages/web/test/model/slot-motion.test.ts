@@ -28,6 +28,8 @@ describe('os instantes do Slot da Sorte', () => {
     expect(SLOT_AT.end).toBe(SLOT_SPIN_MS);
     expect(SLOT_SPECIAL_AT.end).toBe(SLOT_SPIN_MS + SLOT_SPECIAL_EXTRA_MS);
     expect(SLOT_INTRO_AT.buttonAt).toBe(SLOT_INTRO_MS);
+    // O pulso da quinta carta da quina acaba antes de a cortina subir.
+    expect(4 * SLOT_INTRO_AT.pulseStepMs + SLOT_INTRO_AT.pulseMs).toBeLessThanOrEqual(SLOT_INTRO_AT.curtainAt);
     expect(slotTimes(false)).toBe(SLOT_AT);
     expect(slotTimes(true)).toBe(SLOT_SPECIAL_AT);
   });

@@ -6,6 +6,7 @@ import type { StateMessage } from '@coringa/protocol';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { dealsOf } from '../../src/model/effects.ts';
+import { FlashLock } from '../../src/model/flash.ts';
 import { SLOT_AT } from '../../src/model/slot-motion.ts';
 import { segmentsOf } from '../../src/model/slot-segments.ts';
 import { buildTimeline } from '../../src/model/timeline.ts';
@@ -14,7 +15,7 @@ import { Stage } from '../../src/ui/anim/Stage.tsx';
 import { useBeatPlayer, type BeatPlayerOptions } from '../../src/ui/anim/useBeatPlayer.ts';
 import { useSession } from '../../src/ui/useSession.ts';
 import { scenarioAt, stateMessage } from '../fixtures.ts';
-import { advance, cleanup, connect, emit, mount, THEIRS } from './anim-harness.tsx';
+import { advance, busy, cleanup, connect, emit, mount, THEIRS, TURN } from './anim-harness.tsx';
 
 afterEach(cleanup);
 
@@ -183,6 +184,25 @@ describe('a barreira do Slot no player', () => {
     expect(p.type()).toBe('RoundStarted');
   });
 
+  it('a cortina do pulo antes do Slot, recusada pela trava de flash, sobe mesmo com o GIRAR logo depois', () => {
+    const p = play([TURN, drawn(nine), ROUND]);
+    advance(10);
+    expect(p.now().curtain).toBe(false);
+    // A trava recusa a primeira subida e deixa daqui a 300 ms.
+    vi.spyOn(FlashLock.prototype, 'toggle').mockImplementationOnce(() => false);
+    vi.spyOn(FlashLock.prototype, 'nextAllowed').mockImplementationOnce((atMs: number) => atMs + 300);
+    act(() => p.now().skip());
+    expect(p.now().slot?.stage).toBe('wait');
+    expect(p.now().curtain).toBe(false);
+    // O GIRAR na hora apaga os timers do Slot; a nova tentativa da cortina não é um deles.
+    act(() => {
+      expect(p.now().spin(0, 'click')).toBe(true);
+    });
+    advance(300);
+    expect(p.now().curtain).toBe(true);
+    vi.restoreAllMocks();
+  });
+
   it('o pulo dentro do Slot e o state novo cancelam a barreira e o giro automático', () => {
     const inside = play([drawn(nine), ROUND]);
     advance(2_000);
@@ -313,23 +333,58 @@ function probeTable(session: ReturnType<typeof connect>['session'], seen: { anim
   return render(<Table />);
 }
 
+/** O cenário de cfe1dafd: na janela da Ressurreição da rodada 1, com o monte vazio, P1 coleta o 7, forma a quina, o Slot sorteia e a rodada seguinte compra. */
+function slotThenDeal() {
+  const s = setup({ round: 1, roundKind: 'EQUIP', p1: { attack: [7, 7, 7, 7] }, graveyard: [7, 9], config: { luckSlot: true, resurrectSameTurn: true } });
+  s.phase = { kind: 'RESURRECTION', player: P1, next: null };
+  player(s, P1).resurrections = [{ row: 'ATK', value: 7, formedAtRound: s.round }];
+  s.graveyard.push(...s.deck.splice(0));
+  const seven = s.graveyard.find((card) => card.kind === 'NUM' && card.value === 7)!.id;
+  const r = engineAct(s, P1, { type: 'RESURRECT', cardId: seven, row: 'ATK' });
+  return { view: viewFor(r.state, P1), events: viewEvents(r.events, P1) };
+}
+
 describe('a compra da rodada seguinte', () => {
+  it('os versos comprados pelo oponente depois do Slot não remontam nem voam de novo no fim das batidas', () => {
+    const flights: HTMLElement[] = [];
+    HTMLElement.prototype.animate = function (this: HTMLElement) {
+      if (this.hasAttribute('data-verso')) flights.push(this);
+      return { cancel() {}, finished: Promise.resolve() } as unknown as Animation;
+    } as HTMLElement['animate'];
+    try {
+      const { view, events } = slotThenDeal();
+      const m = mount(THEIRS);
+      act(() => m.connection.emitState(stateMessage(view, { seq: 2, events })));
+      for (let ms = 0; girar() === null && ms < 20_000; ms += 10) advance(10);
+      act(() => {
+        fireEvent.click(girar()!);
+      });
+      advance(SLOT_AT.end);
+      // O segmento da compra abriu: os versos remontaram e voam daqui.
+      const backs = [...m.container.querySelectorAll<HTMLElement>('[data-area-mao="p2"] [data-verso]')];
+      expect(backs.length).toBeGreaterThan(0);
+      const flown = flights.length;
+      expect(flown).toBeGreaterThan(0);
+      for (let ms = 0; busy(m.container) && ms < 20_000; ms += 100) advance(100);
+      expect(busy(m.container)).toBe(false);
+      advance(1_000);
+      // No fim das batidas, os mesmos versos, e nenhum voo a mais.
+      for (const back of backs) expect(back.isConnected).toBe(true);
+      expect(flights.length).toBe(flown);
+    } finally {
+      delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
+    }
+  });
+
   it('o clique adianta a compra da rodada seguinte', () => {
-    // O cenário de cfe1dafd: na janela da Ressurreição da rodada 1, com o monte vazio, P1 coleta o 7 e forma a quina.
-    const s = setup({ round: 1, roundKind: 'EQUIP', p1: { attack: [7, 7, 7, 7] }, graveyard: [7, 9], config: { luckSlot: true, resurrectSameTurn: true } });
-    s.phase = { kind: 'RESURRECTION', player: P1, next: null };
-    player(s, P1).resurrections = [{ row: 'ATK', value: 7, formedAtRound: s.round }];
-    s.graveyard.push(...s.deck.splice(0));
-    const seven = s.graveyard.find((card) => card.kind === 'NUM' && card.value === 7)!.id;
-    const r = engineAct(s, P1, { type: 'RESURRECT', cardId: seven, row: 'ATK' });
-    const events = viewEvents(r.events, P1);
+    const { view, events } = slotThenDeal();
     const dealt = events.find((event): event is Extract<GameEvent, { type: 'CardsDealt' }> => event.type === 'CardsDealt' && event.player === P1)!;
     const id = dealt.cards![0]!.id;
 
     const base = connect(THEIRS);
     const seen: { anim: Anim | null } = { anim: null };
     probeTable(base.session, seen);
-    act(() => base.connection.emitState(stateMessage(viewFor(r.state, P1), { seq: 2, events })));
+    act(() => base.connection.emitState(stateMessage(view, { seq: 2, events })));
     expect(events.findIndex((event) => event.type === 'LuckSlotDrawn')).toBeGreaterThanOrEqual(0);
     const absolute = seen.anim!.enterDelay(id)!;
     expect(absolute).toBeGreaterThan(0);

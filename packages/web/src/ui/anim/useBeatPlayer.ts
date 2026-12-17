@@ -978,10 +978,15 @@ export function useBeatPlayer(
       cutInversion();
       // O relógio do segmento passa a dizer que o GIRAR aparece agora (a cena e o `sinceBeat` contam daí).
       setAnchor(ran, current.segment, clock() - (opening.beat.startMs + opening.phase.waitAt));
-      // A cortina do Slot sobe já: a da cena de antes fica no ar (a subida cancela a descida marcada), e a recusada espera a regra.
+      // A cortina do Slot sobe já: a da cena de antes fica no ar (a subida cancela a descida marcada), e a recusada espera a regra. A nova
+      // tentativa fica nos timers do segmento, não nos do Slot: o GIRAR (e o pular do giro) apagam os do Slot, e a cortina tem de subir
+      // mesmo assim. Ela desiste se o Slot já passou da hora de descer a cortina (o giro pulado até a revelação).
       const raise = () => {
+        const now = slotRef.current;
+        if (live.current !== ran || now?.beat !== opening.beat) return;
+        if (now.stage === 'spin' && now.spunAt !== null && clock() - now.spunAt >= now.phase.curtainDownAt) return;
         const waitMs = raiseCurtain('scene', false);
-        if (waitMs !== null) slotAt(opening, waitMs, raise);
+        if (waitMs !== null) timers.current.push(window.setTimeout(raise, waitMs));
       };
       raise();
       control.current.enterWait(opening);

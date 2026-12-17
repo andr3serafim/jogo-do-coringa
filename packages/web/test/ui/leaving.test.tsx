@@ -1,8 +1,9 @@
 // As cartas que saem na batida delas, e as que quebram estouram em cacos (sub-projeto 6 §8, fatia 5, E2 e E5). O `animate` falso mora em
 // `HTMLElement` (no `Element.prototype` ele faria o Motion trocar de modo).
 import type { GameEvent, NumCard, SpecialCard } from '@coringa/engine';
-import { act } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { SLOT_AT } from '../../src/model/slot-motion.ts';
 import { ROW_EXIT, shardsPerCard, TABLE_MOTION } from '../../src/model/table-motion.ts';
 import { noteDropOrigin } from '../../src/ui/anim/drop-origin.ts';
 import { advance, cleanup, emit, mount, stage, THEIRS, TURN, TURN_MS } from './anim-harness.tsx';
@@ -451,5 +452,39 @@ describe('a sua especial vai à mesa no voo do cemitério (2026-12-12)', () => {
     const m = mount(THEIR);
     emit(m, { ...THEIR, opponent: { ...THEIR.opponent, attackBuffs: [j] } }, [TURN, { type: 'BuffPlayed', player: 'p2', card: j, as: 'J' }]);
     expect(arriving(m.container, 'j-novo')).toBeNull();
+  });
+});
+
+describe('a carta que sai depois de um Slot da Sorte', () => {
+  const nine: NumCard = { id: 'nove-do-slot', kind: 'NUM', value: 9, suit: 'copas' };
+  const drawn: GameEvent = { type: 'LuckSlotDrawn', player: 'p1', row: 'ATK', value: 7, card: nine, pool: [nine.id] };
+  const girar = () => screen.queryByRole('button', { name: 'Girar o Slot da Sorte' });
+  const shakes = () => calls.filter(({ el, frames }) => el.hasAttribute('data-saindo') && frames.some((frame) => frame.rotate !== undefined));
+
+  it('a cópia fica parada no lugar até o segmento dela abrir, e se arma dali', () => {
+    const m = mount(BEFORE);
+    emit(m, after([KS[3]!, 5]), [drawn, broken([KS[3]!])]);
+    // Estacionada: a cópia já cobre a carta, sem tremor, sem timer.
+    expect(copyOf(m.container, 'k8')).not.toBeNull();
+    expect(shakes()).toHaveLength(0);
+    for (let ms = 0; girar() === null && ms < 20_000; ms += 10) advance(10);
+    act(() => {
+      fireEvent.click(girar()!);
+    });
+    // Até o fim do giro, nada: o estouro não acontece no instante absoluto dele.
+    advance(SLOT_AT.end - 1);
+    expect(copyOf(m.container, 'k8')).not.toBeNull();
+    expect(shakes()).toHaveLength(0);
+    expect(shardCount(m.container)).toBe(0);
+    advance(1);
+    // O segmento abriu: a cópia (nova) treme a partir de agora e estoura depois do tremor.
+    expect(shakes()).toHaveLength(1);
+    expect(shakes()[0]!.options.delay).toBe(0);
+    expect(layer(m.container).querySelectorAll('[data-saindo-id="k8"]')).toHaveLength(1);
+    advance(TABLE_MOTION.crackShakeMs - 1);
+    expect(shardCount(m.container)).toBe(0);
+    advance(1);
+    expect(shardCount(m.container)).toBe(shardsPerCard(1));
+    expect(copyOf(m.container, 'k8')).toBeNull();
   });
 });

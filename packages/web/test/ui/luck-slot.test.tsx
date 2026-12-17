@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { advance, banner, busy, cleanup, connect, emit, MINE, mount, THEIRS } from './anim-harness.tsx';
 import { seriousViolations } from './support.tsx';
 import { SCENE_TITLE } from '../../src/model/copy.ts';
-import { SLOT_AT, SLOT_REDUCED, SLOT_SPECIAL_AT } from '../../src/model/slot-motion.ts';
+import { SLOT_AT, SLOT_INTRO_AT, SLOT_REDUCED, SLOT_SPECIAL_AT } from '../../src/model/slot-motion.ts';
 import { Stage } from '../../src/ui/anim/Stage.tsx';
 import { useSession } from '../../src/ui/useSession.ts';
 import { stateMessage, scenarioAt, type ViewSpec } from '../fixtures.ts';
@@ -204,16 +204,16 @@ describe('o prêmio na entrega do Slot', () => {
     expect(total()).toHaveTextContent('153');
   });
 
-  it('na abertura, só as numéricas da quina do evento acendem', () => {
+  it('na abertura, só as numéricas da quina do evento acendem, na ordem da quina e no tempo do modelo', () => {
     const m = mount(THEIRS);
-    emit(m, { ...QUINAS, self: { ...QUINAS.self, attackRow: [7, 7, 7, 7, 7, 3] } }, [drawn('p1', prize)]);
+    // A quina começa na 2ª vaga: a primeira dela pulsa na hora mesmo assim.
+    emit(m, { ...QUINAS, self: { ...QUINAS.self, attackRow: [3, 7, 7, 7, 7, 7] } }, [drawn('p1', prize)]);
     advance(10);
     const lit = [...m.container.querySelectorAll<HTMLElement>('[data-quina-acesa]')];
     expect(lit).toHaveLength(5);
-    for (const li of lit) {
-      expect(group('Sua fileira de ataque').contains(li)).toBe(true);
-      expect(li.style.getPropertyValue('--ordem')).not.toBe('');
-    }
+    for (const li of lit) expect(group('Sua fileira de ataque').contains(li)).toBe(true);
+    expect(lit.map((li) => li.style.getPropertyValue('--quina-atraso'))).toEqual([0, 1, 2, 3, 4].map((order) => `${order * SLOT_INTRO_AT.pulseStepMs}ms`));
+    expect(lit.map((li) => li.style.getPropertyValue('--quina-ms'))).toEqual(Array(5).fill(`${SLOT_INTRO_AT.pulseMs}ms`));
     // Depois da abertura, a cortina sobe e nada mais acende na fileira.
     advance(SLOT_INTRO_MS);
     expect(m.container.querySelectorAll('[data-quina-acesa]')).toHaveLength(0);

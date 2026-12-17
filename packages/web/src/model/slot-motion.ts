@@ -11,10 +11,11 @@ import { buildDeck, nextInt, seedRng, shuffle, type Card, type GameEvent, type R
 export type LuckSlotDrawnEvent = Extract<GameEvent, { type: 'LuckSlotDrawn' }>;
 
 /**
- * A abertura, em ms desde o começo da batida: as 5 cartas da quina pulsam uma a uma (`pulseStepMs` entre elas), o feixe sai da quina, a
- * cortina sobe, a moldura abre como portal e o GIRAR aparece (`buttonAt`, o fim de `SLOT_INTRO_MS`).
+ * A abertura, em ms desde o começo da batida: as 5 cartas da quina pulsam uma a uma (`pulseStepMs` entre elas, `pulseMs` cada pulso; o da
+ * quinta acaba antes da cortina), o feixe sai da quina, a cortina sobe, a moldura abre como portal e o GIRAR aparece (`buttonAt`, o fim de
+ * `SLOT_INTRO_MS`).
  */
-export const SLOT_INTRO_AT = { pulseStepMs: 160, beamAt: 800, curtainAt: 1_100, frameOpenAt: 1_200, buttonAt: 1_600 } as const;
+export const SLOT_INTRO_AT = { pulseStepMs: 160, pulseMs: 440, beamAt: 800, curtainAt: 1_100, frameOpenAt: 1_200, buttonAt: 1_600 } as const;
 
 /**
  * O giro da numérica, em ms desde o clique (`SLOT_SPIN_MS`): rápido até `fastEnd`, desacelera carta a carta até `decelEnd`, pausa quase

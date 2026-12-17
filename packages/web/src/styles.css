@@ -1207,12 +1207,13 @@ li[data-joga]::after {
 }
 
 /*
- * A abertura do Slot da Sorte: as numéricas da quina do sorteio acendem uma a uma (`--ordem` × `SLOT_INTRO_AT.pulseStepMs`, 160 ms) e voltam.
- * Só `scale` e `opacity` nas cartas, nada acende a tela; com movimento reduzido, nenhum pulso.
+ * A abertura do Slot da Sorte: as numéricas da quina do sorteio acendem uma a uma e voltam. Os tempos vêm do modelo (`SLOT_INTRO_AT`), pela
+ * `Row`: `--quina-atraso` (a ordem na quina × `pulseStepMs`) e `--quina-ms` (`pulseMs`). Só `scale` e `opacity` nas cartas, nada acende a
+ * tela; com movimento reduzido, nenhum pulso.
  */
 .fileira-golpe > ul > li[data-quina-acesa] {
-  animation: quina-acesa 480ms ease-out both;
-  animation-delay: calc(var(--ordem, 0) * 160ms);
+  animation: quina-acesa var(--quina-ms) ease-out both;
+  animation-delay: var(--quina-atraso);
 }
 
 @keyframes quina-acesa {
