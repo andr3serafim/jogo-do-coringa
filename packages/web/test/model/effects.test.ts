@@ -1104,6 +1104,16 @@ describe('o Slot da Sorte nos efeitos', () => {
     expect(prizeHeld(beats, 1, 'outra', new Set())).toBe(false);
   });
 
+  it('a mesma numérica sorteada duas vezes no passo: vale o Slot dela mais perto, a partir da batida', () => {
+    const lost: GameEvent = { type: 'LuckPrizeLost', player: 'p1', row: 'ATK', value: 7, card: nine };
+    const beats = beatsOf(drawn(nine), lost, resurrected, drawn(nine));
+    // Entregue no primeiro Slot, o prêmio se perde e volta a ser segurado até o segundo entregar.
+    expect(prizeHeld(beats, 0, nine.id, new Set([beats[0]!]))).toBe(false);
+    expect(prizeHeld(beats, 1, nine.id, new Set([beats[0]!]))).toBe(true);
+    expect(prizeHeld(beats, 3, nine.id, new Set([beats[0]!]))).toBe(true);
+    expect(prizeHeld(beats, 3, nine.id, new Set([beats[0]!, beats[3]!]))).toBe(false);
+  });
+
   it('o prêmio não é segurado depois da batida do Slot, nem no catchUp', () => {
     const beats = beatsOf(resurrected, drawn(nine), { type: 'TurnStarted', player: 'p2' });
     expect(prizeHeld(beats, 2, nine.id, new Set())).toBe(false);

@@ -218,10 +218,12 @@ export function defeatShown(beats: readonly Beat[], index: number, cracked: bool
 /**
  * O prêmio numérico `cardId` ainda não foi entregue na batida `index`: a `view` já o tem preso à quina, mas o total e o selo só o contam
  * no pouso do número, na entrega do Slot. Segura nas batidas antes da cena `LUCK_SLOT` que o sorteou e na dela, até ela entrar em
- * `delivered`. Sem essa cena nesta linha do tempo (o prêmio é de antes, ou o `catchUp`, em que o Slot é faixa), não segura.
+ * `delivered`. Sem essa cena nesta linha do tempo (o prêmio é de antes, ou o `catchUp`, em que o Slot é faixa), não segura. A mesma
+ * numérica pode ser sorteada duas vezes no passo (a quina se desfaz, ela volta ao cemitério e outro Slot a tira): vale o Slot dela mais
+ * perto, a partir de `index`.
  */
 export function prizeHeld(beats: readonly Beat[], index: number, cardId: string, delivered: ReadonlySet<Beat>): boolean {
-  const at = beats.findIndex((beat) => beat.event.type === 'LuckSlotDrawn' && beat.event.card.kind === 'NUM' && beat.event.card.id === cardId);
+  const at = beats.findIndex((beat, i) => i >= index && beat.event.type === 'LuckSlotDrawn' && beat.event.card.kind === 'NUM' && beat.event.card.id === cardId);
   if (at < 0 || beats[at]!.scene !== 'LUCK_SLOT') return false;
   return index <= at && !delivered.has(beats[at]!);
 }

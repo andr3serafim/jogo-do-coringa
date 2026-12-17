@@ -87,6 +87,30 @@ describe('o rolo', () => {
       for (const t of [T.lockAt, T.revealEnd, T.end, T.end + 1_000]) expect(reelOffset(t, stop, special)).toBe(stop);
     });
 
+    it(`a velocidade é contínua em fastEnd: a desaceleração não dá tranco (${special ? 'especial' : 'numérica'})`, () => {
+      const stop = REEL.cards - 1;
+      const T = slotTimes(special);
+      const fast = (reelOffset(T.fastEnd - 100, stop, special) - reelOffset(T.fastEnd - 300, stop, special)) / 200;
+      const eps = 1;
+      const across = (reelOffset(T.fastEnd + eps, stop, special) - reelOffset(T.fastEnd - eps, stop, special)) / (2 * eps);
+      expect(Math.abs(across - fast) / fast).toBeLessThan(0.1);
+    });
+
+    it(`na desaceleração, cada intervalo entre tiques é ao menos o anterior (${special ? 'especial' : 'numérica'})`, () => {
+      const stop = REEL.cards - 1;
+      const T = slotTimes(special);
+      const ticks = reelTicks(stop, special);
+      const decel = ticks.filter((t) => t > T.fastEnd);
+      expect(decel).toHaveLength(REEL.decelCards - 1);
+      const gaps = decel.slice(1).map((t, i) => t - decel[i]!);
+      for (let i = 1; i < gaps.length; i++) expect(gaps[i]!).toBeGreaterThanOrEqual(gaps[i - 1]!);
+      // A passagem do giro rápido à desaceleração também não encurta o intervalo: nada de acelerar ao frear.
+      const fast = ticks.filter((t) => t <= T.fastEnd);
+      const cadence = fast.at(-1)! - fast.at(-2)!;
+      expect(decel[0]! - fast.at(-1)!).toBeGreaterThanOrEqual(cadence - 1e-9);
+      expect(gaps[0]!).toBeGreaterThanOrEqual(decel[0]! - fast.at(-1)! - 1e-9);
+    });
+
     it(`os tiques se espaçam na desaceleração (${special ? 'especial' : 'numérica'})`, () => {
       const stop = REEL.cards - 1;
       const T = slotTimes(special);

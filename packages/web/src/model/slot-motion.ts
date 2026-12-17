@@ -36,7 +36,7 @@ export const SLOT_REDUCED = { fadeMs: 1_000, end: 2_000 } as const;
  * O rolo: quantas cartas passam (`cards`), quantas desaceleram uma a uma no fim (`decelCards`), o quanto a pausa fica antes do alinhamento
  * (`nearMiss`, em cartas), o quanto passa do ponto (`overshoot`) e a aceleração do clique (`accelMs`).
  */
-export const REEL = { cards: 30, decelCards: 6, nearMiss: 0.15, overshoot: 0.2, accelMs: 150 } as const;
+export const REEL = { cards: 30, decelCards: 9, nearMiss: 0.15, overshoot: 0.2, accelMs: 150 } as const;
 
 /** A vibração (`navigator.vibrate`): o GIRAR, cada carta da desaceleração e a especial. */
 export const SLOT_HAPTICS = { lever: 15, tick: 8, special: [60, 40, 90] } as const;
@@ -96,12 +96,21 @@ function fastSpeed(stop: number, times: SlotTimes): number {
   return Math.max(0, stop - REEL.decelCards) / (times.fastEnd - REEL.accelMs / 2);
 }
 
-const easeOutCubic = (u: number): number => 1 - (1 - u) ** 3;
+/**
+ * O expoente da desaceleração `1 − (1 − u)^n`: a inclinação dela no começo é `n`, então com `n = v·T/D` (a velocidade do giro rápido, a
+ * duração e a distância da desaceleração) a velocidade segue contínua em `fastEnd`, sem tranco. Com as constantes de hoje, n ≈ 3,2. Nunca
+ * abaixo de 1 (só num rolo mais curto que `decelCards`): abaixo disso a curva aceleraria no fim, em vez de frear.
+ */
+function decelPower(stop: number, times: SlotTimes): number {
+  const distance = stop - REEL.nearMiss - Math.max(0, stop - REEL.decelCards);
+  return Math.max(1, (fastSpeed(stop, times) * (times.decelEnd - times.fastEnd)) / distance);
+}
 
 /**
  * Quantas cartas o rolo já andou em `t` (ms desde o giro), fracionário: acelera em `accelMs`, gira constante até `fastEnd` (onde faltam
- * `decelCards`), desacelera numa cúbica de saída até `stop − nearMiss` em `decelEnd`, pausa quase alinhado, passa até `stop + overshoot`
- * no meio entre `pauseEnd` e `lockAt`, volta e assenta em `stop` na trava. `stop` é a posição da sorteada (`length − 1` de `reelOrder`).
+ * `decelCards`), desacelera numa curva de saída com a velocidade contínua (`decelPower`) até `stop − nearMiss` em `decelEnd`, pausa quase
+ * alinhado, passa até `stop + overshoot` no meio entre `pauseEnd` e `lockAt`, volta e assenta em `stop` na trava. `stop` é a posição da
+ * sorteada (`length − 1` de `reelOrder`).
  */
 export function reelOffset(t: number, stop: number, special: boolean): number {
   const times = slotTimes(special);
@@ -112,7 +121,10 @@ export function reelOffset(t: number, stop: number, special: boolean): number {
     return t < REEL.accelMs ? (v * t * t) / (2 * REEL.accelMs) : base - v * (times.fastEnd - t);
   }
   const near = stop - REEL.nearMiss;
-  if (t < times.decelEnd) return base + (near - base) * easeOutCubic((t - times.fastEnd) / (times.decelEnd - times.fastEnd));
+  if (t < times.decelEnd) {
+    const u = (t - times.fastEnd) / (times.decelEnd - times.fastEnd);
+    return base + (near - base) * (1 - (1 - u) ** decelPower(stop, times));
+  }
   if (t < times.pauseEnd) return near;
   if (t >= times.lockAt) return stop;
   // Passa do ponto e volta: sobe até o pico no meio, desce e assenta na trava.
@@ -133,6 +145,7 @@ export function reelTicks(stop: number, special: boolean): number[] {
   const v = fastSpeed(stop, times);
   const base = Math.max(0, stop - REEL.decelCards);
   const near = stop - REEL.nearMiss;
+  const n = decelPower(stop, times);
   const ticks: number[] = [];
   for (let k = 1; k < stop; k++) {
     if (k <= base) {
@@ -140,7 +153,7 @@ export function reelTicks(stop: number, special: boolean): number[] {
       const accelEnd = (v * REEL.accelMs) / 2;
       ticks.push(k <= accelEnd ? Math.sqrt((2 * k * REEL.accelMs) / v) : times.fastEnd - (base - k) / v);
     } else {
-      const u = 1 - Math.cbrt(1 - (k - base) / (near - base));
+      const u = 1 - (1 - (k - base) / (near - base)) ** (1 / n);
       ticks.push(times.fastEnd + u * (times.decelEnd - times.fastEnd));
     }
   }
