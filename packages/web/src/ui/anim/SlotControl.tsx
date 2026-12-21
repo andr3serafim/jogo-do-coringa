@@ -9,7 +9,8 @@
 // O temporizador do GIRAR (prévia do autor, 2026-12-21): um anel em volta do botão esvazia até o giro automático, e os segundos que faltam
 // ficam num número curto, sem frase. O prazo é o do player (`slot.auto`, o timer que gira sozinho), nunca um relógio próprio. O anel só
 // esvazia (nada pisca); com movimento reduzido, desce em degraus de 1 s, sem animação. O nome do botão diz o tempo, sem `aria-live`.
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+// O anel anda pelo navegador (Web Animations), uma animação só, acertada uma vez no prazo: as viradas dos segundos mexem só no número.
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { SLOT_WAIT_MS } from '@coringa/protocol';
 import { SLOT_HAPTICS, SLOT_SCENE } from '../../model/slot-motion.ts';
 import { vibrate } from '../haptics.ts';
@@ -39,7 +40,8 @@ export function SlotControl({ slot, mine, ownerName, spinnable, reduced, onSpin,
     if (waiting && spinnable) button.current?.focus();
   }, [waiting, spinnable]);
   const auto = waiting && spinnable ? slot.auto : null;
-  const { left, elapsedMs } = useCountdown(auto);
+  const left = useCountdown(auto);
+  const ring = useDrainingRing(reduced ? null : auto);
   const totalSeconds = auto === null ? 1 : Math.max(1, Math.ceil(auto.totalMs / 1000));
   return (
     <section aria-label="Giro do Slot da Sorte" data-slot-controle className="pointer-events-none absolute inset-0 z-[60]">
@@ -50,8 +52,8 @@ export function SlotControl({ slot, mine, ownerName, spinnable, reduced, onSpin,
             <svg aria-hidden="true" data-girar-relogio className="pointer-events-none absolute -inset-[7px] size-[calc(100%+14px)] overflow-visible">
               <rect x="2" y="2" rx="6" pathLength={100} className="girar-anel-trilho" style={RING_BOX} />
               <rect
+                ref={ring}
                 data-girar-anel
-                data-corre={reduced ? undefined : ''}
                 x="2"
                 y="2"
                 rx="6"
@@ -59,7 +61,7 @@ export function SlotControl({ slot, mine, ownerName, spinnable, reduced, onSpin,
                 strokeDasharray="100"
                 strokeDashoffset={reduced ? String(Math.round((100 * (totalSeconds - left)) / totalSeconds)) : '0'}
                 className="girar-anel"
-                style={reduced ? RING_BOX : ({ ...RING_BOX, '--girar-prazo': `${auto.totalMs}ms`, '--girar-decorrido': `${elapsedMs}ms` } as CSSProperties)}
+                style={RING_BOX}
               />
             </svg>
           ) : null}
@@ -111,14 +113,14 @@ export function SlotControl({ slot, mine, ownerName, spinnable, reduced, onSpin,
 const RING_BOX: CSSProperties = { width: 'calc(100% - 4px)', height: 'calc(100% - 4px)' };
 
 /**
- * O temporizador até `auto.at`: os segundos que faltam (arredondados para cima, no mínimo 1), trocados na virada de cada segundo, e quanto
- * da espera já passou (o anel acerta o ponto dele a cada virada). O prazo novo começa cheio: o player o arma no instante em que a espera
- * começa; a primeira virada confere o relógio e corrige o que tiver montado atrasado. Sem prazo, nada.
+ * O temporizador até `auto.at`: os segundos que faltam (arredondados para cima, no mínimo 1), trocados na virada de cada segundo. O prazo
+ * novo começa cheio: o player o arma no instante em que a espera começa; a primeira virada confere o relógio e corrige o que tiver montado
+ * atrasado. Sem prazo, nada.
  */
-function useCountdown(auto: { at: number; totalMs: number } | null): { left: number | null; elapsedMs: number } {
+function useCountdown(auto: { at: number; totalMs: number } | null): number | null {
   const at = auto?.at ?? null;
   const totalMs = auto?.totalMs ?? 0;
-  const fresh = { at, left: at === null ? null : Math.max(1, Math.ceil(totalMs / 1000)), elapsedMs: 0 };
+  const fresh = { at, left: at === null ? null : Math.max(1, Math.ceil(totalMs / 1000)) };
   const [count, setCount] = useState(fresh);
   if (count.at !== at) setCount(fresh);
   const shown = count.at === at ? count : fresh;
@@ -129,9 +131,8 @@ function useCountdown(auto: { at: number; totalMs: number } | null): { left: num
     const next = (left: number) => {
       id = window.setTimeout(
         () => {
-          const ms = at - performance.now();
-          const now = Math.max(1, Math.ceil(ms / 1000));
-          setCount({ at, left: now, elapsedMs: Math.max(0, Math.round(totalMs - ms)) });
+          const now = Math.max(1, Math.ceil((at - performance.now()) / 1000));
+          setCount({ at, left: now });
           if (now > 1) next(now);
         },
         Math.max(0, at - (left - 1) * 1000 - performance.now()),
@@ -140,5 +141,24 @@ function useCountdown(auto: { at: number; totalMs: number } | null): { left: num
     next(Math.max(1, Math.ceil(totalMs / 1000)));
     return () => window.clearTimeout(id);
   }, [at, totalMs]);
-  return { left: shown.left, elapsedMs: shown.elapsedMs };
+  return shown.left;
+}
+
+/**
+ * O anel que esvazia até `auto.at`: uma animação do navegador, criada uma vez por prazo, com a duração da espera e o `currentTime` no
+ * quanto dela já passou (o anel montado no meio da espera começa do ponto certo). Nada a mexe depois: mudar o atraso de uma animação CSS em
+ * curso a adiantava (o anel acabava em ~3 s). Sem prazo ou com movimento reduzido (`null`), nada; sem `animate` (jsdom), nada.
+ */
+function useDrainingRing(auto: { at: number; totalMs: number } | null) {
+  const ring = useRef<SVGRectElement>(null);
+  const at = auto?.at ?? null;
+  const totalMs = auto?.totalMs ?? 0;
+  useLayoutEffect(() => {
+    const el = ring.current;
+    if (at === null || !el || typeof el.animate !== 'function') return;
+    const animation = el.animate([{ strokeDashoffset: '0' }, { strokeDashoffset: '100' }], { duration: totalMs, easing: 'linear', fill: 'forwards' });
+    animation.currentTime = Math.min(totalMs, Math.max(0, totalMs - (at - performance.now())));
+    return () => animation.cancel();
+  }, [at, totalMs]);
+  return ring;
 }

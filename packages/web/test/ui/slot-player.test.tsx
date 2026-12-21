@@ -4,7 +4,7 @@ import { RULES_VERSION, viewEvents, viewFor, type GameEvent, type NumCard } from
 import { act as engineAct, P1, player, setup } from '@coringa/engine/testing';
 import { SLOT_SPIN_MS, SLOT_WAIT_MS, type StateMessage } from '@coringa/protocol';
 import { act, cleanup as unmountAll, fireEvent, render, renderHook, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dealsOf } from '../../src/model/effects.ts';
 import { EMPTY_HISTORY } from '../../src/model/history.ts';
 import type { PastGame } from '../../src/model/past-games.ts';
@@ -308,15 +308,61 @@ describe('o GIRAR na mesa', () => {
     expect(m.connection.spin).toHaveBeenCalledTimes(1);
   });
 
-  it('o anel esvazia no prazo do giro automático: a duração e o ponto de partida vêm do player', () => {
-    const m = mount(THEIRS);
-    emit(m, THEIRS, [drawn(nine), ROUND]);
-    advance(1_600);
-    const anel = ring()!;
-    expect(anel).not.toBeNull();
-    expect(anel.style.getPropertyValue('--girar-prazo')).toBe(`${SLOT_WAIT_MS}ms`);
-    // Montado já com a espera correndo (o anel que volta depois de um re-desenho), começa do ponto certo, não do cheio.
-    expect(anel.style.getPropertyValue('--girar-decorrido')).toBe('0ms');
+  describe('o anel que esvazia', () => {
+    // O jsdom não tem `animate`: grava cada animação pedida, os acertos de `currentTime` e os cancelamentos.
+    let rings: Array<{ el: Element; frames: Keyframe[]; options: KeyframeAnimationOptions; times: number[]; cancelled: boolean }> = [];
+    const original = Element.prototype.animate;
+    beforeEach(() => {
+      rings = [];
+      Element.prototype.animate = function (this: Element, frames: Keyframe[], options: KeyframeAnimationOptions) {
+        const call = { el: this, frames, options, times: [] as number[], cancelled: false };
+        rings.push(call);
+        return {
+          set currentTime(ms: number) {
+            call.times.push(ms);
+          },
+          cancel() {
+            call.cancelled = true;
+          },
+        } as unknown as Animation;
+      } as Element['animate'];
+    });
+    afterEach(() => {
+      Element.prototype.animate = original;
+    });
+    const ringAnims = () => rings.filter((call) => call.el.hasAttribute('data-girar-anel'));
+
+    it('esvazia no prazo do giro automático, numa animação só: as viradas dos segundos não a mexem', () => {
+      const m = mount(THEIRS);
+      emit(m, THEIRS, [drawn(nine), ROUND]);
+      advance(1_600);
+      expect(ring()).not.toBeNull();
+      // A duração é a espera do player, e o ponto de partida é o do prazo dele (aqui, o começo).
+      expect(ringAnims()).toHaveLength(1);
+      const [anim] = ringAnims();
+      expect(anim!.el).toBe(ring());
+      expect(anim!.options).toMatchObject({ duration: SLOT_WAIT_MS, easing: 'linear', fill: 'forwards' });
+      expect(anim!.frames.map((frame) => frame.strokeDashoffset)).toEqual(['0', '100']);
+      expect(anim!.times).toEqual([0]);
+      // Depois de 1 s e de 3 s, o número trocou, e a animação segue a mesma: sem outra, sem novo acerto, sem cancelar (no Chromium, mexer
+      // no atraso de uma animação em curso a adiantava, e o anel acabava em ~3 s).
+      advance(1_000);
+      expect(left()).toBe('4');
+      advance(2_000);
+      expect(left()).toBe('2');
+      expect(ringAnims()).toHaveLength(1);
+      expect(anim!.times).toEqual([0]);
+      expect(anim!.cancelled).toBe(false);
+    });
+
+    it('com movimento reduzido, nenhuma animação', () => {
+      const m = mount(THEIRS, { prefs: { reduceMotion: true } });
+      emit(m, THEIRS, [drawn(nine), ROUND]);
+      advance(1_600);
+      expect(ring()).not.toBeNull();
+      advance(3_000);
+      expect(ringAnims()).toHaveLength(0);
+    });
   });
 
   it('com movimento reduzido, o anel desce em degraus de 1 s, sem animação', () => {
@@ -324,7 +370,6 @@ describe('o GIRAR na mesa', () => {
     emit(m, THEIRS, [drawn(nine), ROUND]);
     advance(1_600);
     const steps = () => ring()!.getAttribute('stroke-dashoffset');
-    expect(ring()!.style.getPropertyValue('--girar-prazo')).toBe('');
     expect(steps()).toBe('0');
     advance(1_000);
     expect(steps()).toBe('20');

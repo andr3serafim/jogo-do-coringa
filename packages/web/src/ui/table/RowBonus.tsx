@@ -51,7 +51,7 @@ export function RowBonus({ side, kind }: { side: PublicPlayer; kind: 'ATK' | 'DE
   const key = rowKey(side.id, kind);
   const Figure = FIGURE[kind];
   return (
-    <li className="flex">
+    <li className="flex max-w-full">
       <span role="group" aria-label={NAME[kind]} data-selos={key} className="campo-selos">
         <span aria-hidden="true" data-selos-figura={kind} className={`campo-selos-figura ${kind === 'ATK' ? 'selo-total--atk' : 'selo-total--def'}`}>
           <Figure className="size-4 pc:size-5" />
