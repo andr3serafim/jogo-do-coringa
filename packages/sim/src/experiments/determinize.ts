@@ -30,6 +30,7 @@ export function determinize(state: GameState, viewer: PlayerId, seed: string): G
   opponent.pending = pending;
   opponent.equipSubmitted = false;
   opponent.submittedDestinations = null;
+  delete opponent.submittedSpecials;
   s.deck = shuffle(rng, [...specials, ...numerics]);
   s.rng = rng;
   return s;

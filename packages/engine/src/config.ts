@@ -127,6 +127,7 @@ export function validateConfig(c: RulesConfig): ConfigError | null {
     ],
     [c.defendChoice === undefined || typeof c.defendChoice === 'boolean', 'defendChoice deve ser verdadeiro ou falso'],
     [c.luckSlot === undefined || typeof c.luckSlot === 'boolean', 'luckSlot deve ser verdadeiro ou falso'],
+    [c.openingSpecials === undefined || typeof c.openingSpecials === 'boolean', 'openingSpecials deve ser verdadeiro ou falso'],
     [
       c.kingReactionAnyTarget === undefined || typeof c.kingReactionAnyTarget === 'boolean',
       'kingReactionAnyTarget deve ser verdadeiro ou falso',

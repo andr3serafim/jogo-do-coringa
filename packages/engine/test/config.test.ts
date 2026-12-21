@@ -98,6 +98,11 @@ describe('a Ressurreição da quadra na config (ponto 16)', () => {
     expect(validateConfig({ ...makeConfig(), superSteal: 1 } as unknown as RulesConfig)?.code).toBe('INVALID_CONFIG');
   });
 
+  it('openingSpecials (regras 19): sem o campo vale (a regra de antes); com ele, verdadeiro ou falso', () => {
+    expect(validateConfig({ ...makeConfig(), openingSpecials: undefined })).toBeNull();
+    expect(validateConfig({ ...makeConfig(), openingSpecials: 'true' } as unknown as RulesConfig)?.code).toBe('INVALID_CONFIG');
+  });
+
   it('resurrectOnQuad: sem o campo vale (a regra de antes); com ele, verdadeiro ou falso', () => {
     expect(validateConfig(makeConfig({ resurrectOnQuad: undefined, resurrectSameTurn: undefined }))).toBeNull();
     expect(validateConfig(makeConfig({ resurrectOnQuad: false, resurrectSameTurn: undefined }))).toBeNull();

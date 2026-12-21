@@ -92,6 +92,7 @@ export function handleEquip(
   // A revelação casa `destinations[i]` com `pending[i]`: confirmar com `order` deixa as pendentes na ordem escolhida.
   p.pending = orderedPending(p, order);
   if (chosen.length > 0) p.submittedSpecials = chosen.map((c) => c.id);
+  else delete p.submittedSpecials;
   submit(p, destinations, ev);
   if (s.players.every((pl) => pl.equipSubmitted)) resolveEquip(s, ev);
 }

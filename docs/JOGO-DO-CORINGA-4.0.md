@@ -85,7 +85,8 @@ Selvagem ficam na mão. Valem o limite dos Bônus (4) e o da iniciativa (quem a 
 momento: não há janela de reação, e os efeitos só valem a partir da 3ª rodada:
 - com 4 Q, o escudo da Defesa Absoluta liga no começo da 3ª rodada;
 - a cura passiva (2 K ou mais) fica ativa, mas só começa a valer na 3ª rodada;
-- com 4 K vindos do começo, **não há Juízo Final**: ele só vale se a sua Guarda cair para menos de 4 K e voltar a 4 com um K jogado no Ataque.
+- com 4 K na Guarda nas duas primeiras rodadas (do Equipar, ou de um K do Slot ou da coleta na revelação), **não há Juízo Final**: ele só
+  vale se a sua Guarda cair para menos de 4 K e voltar a 4 da 3ª rodada em diante.
   Um selo com o cadeado no seu campo explica isso.
 - Com especiais na mão, o Equipar sem numéricas não sai sozinho nessas rodadas: você confirma.
 

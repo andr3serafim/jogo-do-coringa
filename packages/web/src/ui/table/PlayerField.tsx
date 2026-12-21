@@ -241,8 +241,9 @@ function Zones({ player, name, view, self }: { player: PublicPlayer; name: strin
     plates.push(mark('res', resurrectionsText(player.resurrectionCount), <ResurrectIcon className={markIcon} />, player.resurrectionCount));
   }
   if (absoluteAttackArmed(player, view.config)) plates.push(mark('ataque', 'Ataque Absoluto armado', <AbsoluteAttackIcon className={markIcon} />));
-  // Os K do Equipar do começo (regras 19) que chegaram ao limite: o Juízo Final travado, explicado na dica.
-  if (player.exodiaLocked === true) plates.push(mark('juizo', 'Juízo Final travado', <LockIcon className={markIcon} />));
+  // Os K das duas primeiras rodadas (regras 19) que chegaram ao limite: o Juízo Final travado, explicado na dica. Com a Guarda já abaixo
+  // do limite, o selo sai (a trava só se desfaz no motor quando entra o próximo K).
+  if (player.exodiaLocked === true && player.guard.length >= view.config.exodiaGuard) plates.push(mark('juizo', 'Juízo Final travado', <LockIcon className={markIcon} />));
 
   // Os bônus em escala acompanham a mesa que toca, como o total e o ouro de quem lidera: a carta que ainda voa até a zona só conta no pouso
   // dela, e o escudo de ouro dos Q (a Defesa Absoluta) chega e sai com a insígnia do retrato.

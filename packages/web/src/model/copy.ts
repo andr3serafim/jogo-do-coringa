@@ -343,8 +343,8 @@ export const leavingText = (card: Card): string => ` (sai ${cardText(card)})`;
  * O que o oponente está fazendo no Equipar, no campo dele: "pronto" depois de montar; antes, o balão "está pensando" e, quando o balão
  * não aparece (no replay e durante as batidas), "montando N cartas…".
  */
-export const equipOpponentText = (pendingCount: number, submitted: boolean): string =>
-  submitted || pendingCount === 0 ? 'pronto' : `montando ${pendingCount} ${pendingCount === 1 ? 'carta' : 'cartas'}…`;
+export const equipOpponentText = (pendingCount: number, submitted: boolean, automatic = pendingCount === 0): string =>
+  submitted || automatic ? 'pronto' : pendingCount === 0 ? 'montando…' : `montando ${pendingCount} ${pendingCount === 1 ? 'carta' : 'cartas'}…`;
 
 /** O balão do campo do oponente enquanto a decisão é dele (pedido do autor, 2026-12-21): "André está pensando." */
 export const thinkingText = (name: string): string => `${name} está pensando.`;
@@ -506,8 +506,8 @@ const PLATE_LINE: Record<PlateKind, (config: PlayerView['config']) => readonly [
   reflect: () => ['O próximo ataque dele volta contra ele.', 'O seu próximo ataque volta contra você.'],
   // Regras 19 (autor em 2026-12-21): os K da Guarda que chegaram ao limite no Equipar do começo não invocam o Juízo Final.
   juizo: ({ exodiaGuard: k }) => [
-    `Os seus ${k} K vieram do Equipar do começo, então não invocam o Juízo Final. Ele só vale se a sua Guarda cair para menos de ${k} K e voltar a ${k} com um K jogado no Ataque.`,
-    `Os ${k} K dele vieram do Equipar do começo, então não invocam o Juízo Final. Ele só vale se a Guarda dele cair para menos de ${k} K e voltar a ${k} com um K jogado no Ataque.`,
+    `Os seus ${k} K vieram nas duas primeiras rodadas, então não invocam o Juízo Final. Ele só vale se a sua Guarda cair para menos de ${k} K e voltar a ${k} da 3ª rodada em diante.`,
+    `Os ${k} K dele vieram nas duas primeiras rodadas, então não invocam o Juízo Final. Ele só vale se a Guarda dele cair para menos de ${k} K e voltar a ${k} da 3ª rodada em diante.`,
   ],
 };
 

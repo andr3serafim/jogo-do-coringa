@@ -3,7 +3,7 @@
 // capa rosa, embaixo, com a mão; e o histórico numa gaveta (no PC, pela direita, por cima da mesa: decisoes.md 2026-11-26 (8), D1). É só vista: as interações chegam por props (`onSelectCard`, `onSelectTarget`, `onSeen`, `onOpenGraveyard`,
 // `onOpenMenu`) e a barra de ação entra pelo `actionBar`. Quem liga isso à sessão é a `PlayTable`. A textura de xilogravura vai só nos títulos e no grão do papel, por baixo
 // do conteúdo (spec §10.7). No tutorial, o `hint` traz o painel da dica (no PC, a faixa por cima do placar; no celular e no tablet, no alto dos campos) e a zona de que ela fala, que ganha o contorno parado (`data-dica`, desenhado em `styles.css`).
-import type { PlayerId } from '@coringa/engine';
+import { equipIsAutomaticByCount, type PlayerId } from '@coringa/engine';
 import type { Deadline, StateMessage } from '@coringa/protocol';
 import * as m from 'motion/react-m';
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
@@ -318,7 +318,7 @@ function TableView({
               player={view.opponent}
               name={names.opponent}
               away={theirs?.connected === false}
-              equip={equipping && !thinking ? equipOpponentText(view.opponent.pendingCount, view.opponent.equipSubmitted) : undefined}
+              equip={equipping && !thinking ? equipOpponentText(view.opponent.pendingCount, view.opponent.equipSubmitted, equipIsAutomaticByCount(view.config, view.round, view.opponent.pendingCount, view.opponent.handCount)) : undefined}
               thinking={thinking ? thinkingText(names.opponent) : undefined}
               tool={
                 <div className="flex items-center gap-2">

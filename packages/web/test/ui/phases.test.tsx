@@ -1529,6 +1529,11 @@ describe('as especiais no Equipar do começo (regras 19)', () => {
     });
     const seals = screen.getAllByRole('button', { name: /^Juízo Final travado:/ });
     expect(seals).toHaveLength(2);
-    expect(seals.some((seal) => /Os seus 4 K vieram do Equipar do começo/.test(seal.getAttribute('aria-label') ?? seal.textContent ?? ''))).toBe(true);
+    expect(seals.some((seal) => /Os seus 4 K vieram nas duas primeiras rodadas/.test(seal.getAttribute('aria-label') ?? seal.textContent ?? ''))).toBe(true);
+  });
+
+  it('a Guarda travada que cai abaixo de 4 K perde o selo', () => {
+    mount({ ...DRAFT, self: { ...DRAFT.self, guard: ['K', 'K'], exodiaLocked: true } });
+    expect(screen.queryByRole('button', { name: /^Juízo Final travado:/ })).not.toBeInTheDocument();
   });
 });

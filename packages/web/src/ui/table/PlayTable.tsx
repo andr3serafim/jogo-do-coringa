@@ -424,7 +424,7 @@ function PlayTableView({
   /** No Equipar do começo (regras 19), o toque numa J, Q ou K que cabe a põe na mesa como rascunho; nas outras, explica. */
   const equipSpecial = (id: string) => {
     if (locked) return;
-    if (openingIds.has(id)) session.equipToggleSpecial(id);
+    if (openingIds.has(id)) session.equipAddSpecial(id);
     else explainCard(id);
   };
 

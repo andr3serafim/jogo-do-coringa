@@ -15,9 +15,10 @@ Pedido do autor, 2026-12-21. `RULES_VERSION` 19, chave `openingSpecials` (ligada
   O limite da Guarda vem com a mesma chave `openingSpecials`, para os replays antigos seguirem iguais.
 - 4 J: o Ataque Absoluto vale naturalmente a partir do primeiro ataque (3ª rodada).
 - 4 Q: o escudo da Defesa Absoluta liga no começo da 3ª rodada (`startAttackRound`). (confirmado pelo autor, caso de borda 1a).
-- 4 K: ficam na Guarda sem Juízo Final (`exodiaLocked`). Ele volta a valer quando a Guarda, abaixo de 4, chega a 4 de novo com um K jogado
-  no Ataque. Um 5º K nunca existe (o autor, 2026-12-21: "em nenhum momento pode haver a sequer possibilidade de equipar 5 K ou mais;
-  isso vale para Q e J também"). O selo "Juízo Final travado" (cadeado) no campo explica.
+- 4 K nas rodadas 1 e 2 (do Equipar, ou de um K do Slot ou da coleta na revelação): ficam na Guarda sem Juízo Final (`exodiaLocked`).
+  Ele volta a valer quando a Guarda, abaixo de 4, chega a 4 de novo da 3ª rodada em diante (o autor: "só é válido se for formada durante
+  o jogo contínuo ataque x defesa, terceira rodada em diante"). Um 5º K nunca existe (o autor, 2026-12-21: "em nenhum momento pode haver a
+  sequer possibilidade de equipar 5 K ou mais; isso vale para Q e J também"). O selo "Juízo Final travado" (cadeado) no campo explica e some quando a Guarda fica abaixo de 4.
 - Cura passiva com 2 K: ativa (o selo aparece), mas só vale a partir da 3ª rodada; a dica diz isso.
 - O Equipar sem numéricas sai sozinho só com a mão vazia nessas rodadas (`equipIsAutomatic`): com especiais na mão, o jogador confirma. A
   regra olha só a contagem da mão (pública), para não revelar quais cartas são.

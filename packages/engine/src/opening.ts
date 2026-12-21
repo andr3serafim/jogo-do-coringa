@@ -89,5 +89,10 @@ export function checkOpeningSpecials(
  * na mão, quem escolhe se equipa é o jogador; a regra olha só a contagem da mão (pública), para não revelar ao outro quais cartas são.
  */
 export function equipIsAutomatic(config: Pick<RulesConfig, 'openingSpecials'>, round: number, player: { pending: readonly unknown[]; hand: readonly unknown[] }): boolean {
-  return player.pending.length === 0 && !(openingSpecialsOn(config, round) && player.hand.length > 0);
+  return equipIsAutomaticByCount(config, round, player.pending.length, player.hand.length);
+}
+
+/** O mesmo, pelas contagens públicas (`pendingCount`, `handCount`): é o que a mesa sabe do Equipar do oponente. */
+export function equipIsAutomaticByCount(config: Pick<RulesConfig, 'openingSpecials'>, round: number, pendingCount: number, handCount: number): boolean {
+  return pendingCount === 0 && !(openingSpecialsOn(config, round) && handCount > 0);
 }

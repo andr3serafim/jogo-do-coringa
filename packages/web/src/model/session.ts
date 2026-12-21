@@ -378,23 +378,15 @@ export class Session {
   }
 
   /**
-   * Põe ou tira uma especial da mão no rascunho do Equipar do começo (regras 19). Só as que a regra do motor aceita (`openingSpecialIds`);
-   * tirar uma escolhida a tira também da ordem do Desfazer.
+   * Põe uma especial da mão no rascunho do Equipar do começo (regras 19). Só as que a regra do motor aceita (`openingSpecialIds`); a
+   * escolhida sai da mão desenhada, e o Desfazer ou o Recomeçar a devolvem.
    */
-  equipToggleSpecial(cardId: string): void {
+  equipAddSpecial(cardId: string): void {
     const { state, legal } = this.#snapshot;
-    if (!state || !this.#canEquip()) return;
-    if (this.#specials.includes(cardId)) {
-      const at = this.#specials.lastIndexOf(cardId);
-      this.#specials = this.#specials.filter((id) => id !== cardId);
-      // Tira o passo dessa especial (o n-ésimo 'special' da ordem).
-      let seen = -1;
-      this.#equipSteps = this.#equipSteps.filter((step) => step !== 'special' || ++seen !== at);
-    } else {
-      if (!openingSpecialIds(state.view, legal, this.#specials).has(cardId)) return;
-      this.#specials = [...this.#specials, cardId];
-      this.#equipSteps = [...this.#equipSteps, 'special'];
-    }
+    if (!state || !this.#canEquip() || this.#specials.includes(cardId)) return;
+    if (!openingSpecialIds(state.view, legal, this.#specials).has(cardId)) return;
+    this.#specials = [...this.#specials, cardId];
+    this.#equipSteps = [...this.#equipSteps, 'special'];
     this.#update({});
     this.#reconcileEquip();
   }
