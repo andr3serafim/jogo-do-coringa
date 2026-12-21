@@ -206,3 +206,38 @@ export function domStage(player: 'intro' | 'wait' | 'spin', t: number, special: 
   if (player === 'wait') return 'esperando';
   return DOM_STAGE[slotStage(t, special, reduced)];
 }
+
+/**
+ * Os tempos de dentro da cena desenhada (a roleta), em ms: o feixe que sai da quina (`beamMs` para crescer, `beamOutMs` para sumir depois
+ * de a moldura abrir), o portal que abre (`portalMs`), a moldura que fecha sob a cortina (`closeMs`, terminando quando ela desce), o tremor
+ * da trava (`shakeMs`; o da especial, `specialShakeMs`), o crescer da carta revelada (`growMs`), a explosão da especial (`burstMs`) e o
+ * pulso do GIRAR (`pulseMs`, um ciclo, só `scale`). A cena e o `SlotControl` os passam ao CSS por variável; nenhum mora só no CSS.
+ */
+export const SLOT_SCENE = {
+  beamMs: 260,
+  beamOutMs: 360,
+  portalMs: 420,
+  closeMs: 220,
+  shakeMs: 180,
+  specialShakeMs: 320,
+  growMs: 320,
+  burstMs: 700,
+  pulseMs: 1_100,
+} as const;
+
+/** Quando a moldura começa a fechar, em ms desde o giro: termina na descida da cortina (`curtainDownAt`), com a entrega à vista. */
+export function frameCloseAt(special: boolean, reduced: boolean): number {
+  const curtainDownAt = reduced ? SLOT_REDUCED.fadeMs : slotTimes(special).revealEnd;
+  return Math.max(0, curtainDownAt - SLOT_SCENE.closeMs);
+}
+
+/**
+ * Quantas velas e luzes acendem, somadas, com `lit` já acesas em `beatMs` (ms desde o começo da batida) e a última acesa em `lastAt` (no
+ * relógio da tela): a próxima só acende no `lightOnAt` dela e a um passo global da anterior, nunca duas no mesmo quadro (a cena que monta
+ * atrasada, ou o pulo que leva ao GIRAR, não acende várias de uma vez).
+ */
+export function nextLit(lit: number, beatMs: number, now: number, lastAt: number): number {
+  const total = SLOT_LIGHTS.candles + SLOT_LIGHTS.lights;
+  if (lit >= total || beatMs < lightOnAt(lit) || now - lastAt < SLOT_LIGHTS.stepMs) return lit;
+  return lit + 1;
+}

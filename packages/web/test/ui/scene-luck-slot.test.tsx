@@ -1,0 +1,285 @@
+// A roleta do Slot da Sorte (spec `2026-12-16-slot-da-sorte-design.md`, "Web"): o relicário abre, o rolo gira e para na sorteada, a especial
+// carimba e voa à zona, e o número voa ao total. A mesa é a `PlayTable` sobre uma `Session` de verdade, com o chunk das cenas carregado e os
+// timers falsos (`anim-harness`); o `requestAnimationFrame` e o `performance.now()` também são falsos. No jsdom não há Web Animations: os
+// testes conferem os atributos que o React desenha.
+import { buildDeck, type Card, type GameEvent, type NumCard, type SpecialCard } from '@coringa/engine';
+import { SLOT_INTRO_MS } from '@coringa/protocol';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SCENE_TITLE } from '../../src/model/copy.ts';
+import { REEL, SLOT_AT, SLOT_LIGHTS, SLOT_REDUCED, SLOT_SPECIAL_AT, reelOrder, type LuckSlotDrawnEvent } from '../../src/model/slot-motion.ts';
+import { forgetScenes, loadScenes } from '../../src/ui/anim/scenes-loader.ts';
+import { advance, cleanup, curtainState, emit, expectFlashSafe, inverted, MINE, mount, THEIRS, watchMany, type Mounted } from './anim-harness.tsx';
+import { scenarioAt, type ViewSpec } from '../fixtures.ts';
+
+afterEach(cleanup);
+
+/** A minha quina de 7 no Ataque, com a Guarda à vista (o K sorteado vai para ela). */
+const QUINAS: ViewSpec = { ...MINE, phase: 'WAITING', self: { ...MINE.self, attackRow: [7, 7, 7, 7, 7], luckPrizes: [{ row: 'ATK', value: 7, prize: 9 }] } };
+const DECK = buildDeck(scenarioAt(QUINAS).view.config);
+const nums = (value: number) => DECK.filter((card): card is NumCard => card.kind === 'NUM' && card.value === value);
+/** A pool: numéricas de valores diferentes, com o 9 sorteado, e um K (a pool com o Mausoléu tem especiais). */
+const NINE = nums(9)[0]!;
+const KING = DECK.find((card): card is SpecialCard => card.kind === 'K')!;
+const POOL: Card[] = [nums(2)[0]!, NINE, nums(5)[0]!, nums(3)[1]!, KING, nums(10)[0]!];
+const ACE: SpecialCard = { id: 'as-do-slot', kind: 'A', suit: 'copas' };
+
+const drawn = (card: Card, pool: readonly Card[] = POOL): LuckSlotDrawnEvent => ({ type: 'LuckSlotDrawn', player: 'p1', row: 'ATK', value: 7, card, pool: pool.map((c) => c.id) });
+const usedKing: GameEvent = { type: 'LuckSpecialUsed', player: 'p1', card: KING, role: 'K', outcome: 'EQUIPPED' };
+const RESURRECTED: GameEvent = { type: 'Resurrected', player: 'p1', card: { id: 'sete-da-janela', kind: 'NUM', value: 7, suit: 'ouros' }, row: 'ATK' };
+
+const q = (m: Mounted, selector: string) => m.container.querySelector<HTMLElement>(selector);
+const stageOf = (m: Mounted) => q(m, '[data-slot-estagio]')?.getAttribute('data-slot-estagio') ?? null;
+/** O GIRAR já está à vista (sem a busca por papel, que pesa a cada 10 ms). */
+const waiting = (m: Mounted) => m.container.querySelector('[data-girar]') !== null;
+const girar = () => screen.queryByRole('button', { name: 'Girar o Slot da Sorte' });
+const spin = () =>
+  act(() => {
+    fireEvent.click(girar()!);
+  });
+
+/** Monta a mesa, entrega o sorteio e anda até o GIRAR. */
+function opened(events: GameEvent[], spec: ViewSpec = QUINAS, prefs: { reduceMotion?: boolean } = {}): Mounted {
+  const m = mount(THEIRS, { prefs });
+  emit(m, spec, events);
+  advance(SLOT_INTRO_MS);
+  expect(girar()).not.toBeNull();
+  return m;
+}
+
+describe('a roleta: o relicário, o rolo e a trava', () => {
+  it('abre o portal, gira e para na sorteada', () => {
+    const m = mount(THEIRS);
+    emit(m, QUINAS, [drawn(NINE)]);
+    advance(10);
+    expect(stageOf(m)).toBe('abrindo');
+    advance(SLOT_INTRO_MS - 20);
+    expect(stageOf(m)).toBe('abrindo');
+    advance(10);
+    expect(stageOf(m)).toBe('esperando');
+    expect(q(m, '[data-slot-moldura]')).toHaveAttribute('data-aberta');
+    spin();
+    expect(stageOf(m)).toBe('girando');
+    expect(q(m, '[data-carta-sorteada]')).toBeNull();
+    advance(SLOT_AT.lockAt + 20);
+    expect(stageOf(m)).toBe('revelada');
+    expect(q(m, '[data-slot-centro]')).toHaveAttribute('data-carta-sorteada', NINE.id);
+    expect(q(m, '[data-slot-centro]')).toHaveAttribute('data-card-id', NINE.id);
+    advance(SLOT_AT.revealEnd - SLOT_AT.lockAt);
+    expect(stageOf(m)).toBe('entrega');
+  });
+
+  it('o rolo mostra só cartas da pool, na ordem de reelOrder', () => {
+    const event = drawn(NINE);
+    const order = reelOrder(event);
+    const pool = new Set(event.pool);
+    const m = opened([event]);
+    const strip = [...m.container.querySelectorAll<HTMLElement>('[data-slot-rolo] [data-rolo-carta]')];
+    expect(strip.map((card) => card.getAttribute('data-rolo-carta'))).toEqual(order);
+    // As cartas do rolo são cópias: o \`data-card-id\` fica só na carta do centro, para não confundir quem procura a carta da mesa.
+    expect(m.container.querySelectorAll('[data-slot-rolo] [data-card-id]')).toHaveLength(0);
+    spin();
+    const seen = new Set<number>();
+    for (let ms = 0; ms <= SLOT_AT.lockAt + 20; ms += 10) {
+      advance(10);
+      const center = q(m, '[data-slot-centro]')!;
+      const index = Number(center.getAttribute('data-slot-indice'));
+      const id = center.getAttribute('data-card-id')!;
+      expect(pool.has(id)).toBe(true);
+      expect(id).toBe(order[index]);
+      seen.add(index);
+    }
+    // Passa carta a carta até a sorteada, a penúltima da ordem.
+    expect(Math.max(...seen)).toBe(REEL.cards - 1);
+    expect(seen.size).toBeGreaterThan(REEL.cards / 2);
+  });
+
+  it('as luzes acendem uma por vez, no passo global, e não apagam', () => {
+    const m = mount(THEIRS);
+    emit(m, QUINAS, [drawn(NINE)]);
+    const lit = () => m.container.querySelectorAll('[data-slot-moldura] [data-acesa]').length;
+    let last = 0;
+    let lastAt = -Infinity;
+    for (let ms = 0; ms < SLOT_INTRO_MS + 4_000; ms += 10) {
+      advance(10);
+      const now = lit();
+      expect(now - last).toBeLessThanOrEqual(1);
+      expect(now).toBeGreaterThanOrEqual(last);
+      if (now > last) {
+        expect(ms - lastAt).toBeGreaterThanOrEqual(SLOT_LIGHTS.stepMs - 20);
+        lastAt = ms;
+      }
+      last = now;
+    }
+    expect(last).toBeGreaterThan(SLOT_LIGHTS.candles);
+    expect(q(m, '[data-slot-luzes]')!.style.getPropertyValue('--slot-passo')).toBe(`${SLOT_LIGHTS.stepMs}ms`);
+  });
+});
+
+describe('a roleta: a entrega', () => {
+  it('a numérica: o "+X" voa ao total da fileira do dono', () => {
+    const m = opened([drawn(NINE)]);
+    spin();
+    advance(SLOT_AT.revealEnd + 20);
+    const flight = q(m, '[data-slot-voo]')!;
+    expect(flight).toHaveAttribute('data-slot-alvo', 'ROW');
+    expect(flight).toHaveTextContent('+9');
+    expect(flight.querySelector('.tabular-nums')).not.toBeNull();
+  });
+
+  it('a especial: "CARTA ESPECIAL!" na trava, "USE AGORA!" na entrega', () => {
+    const m = opened([drawn(KING), usedKing]);
+    // A Guarda do dono, medida na hora da entrega.
+    const zone = q(m, '[data-campo="p1"] [data-poder="K"]')!;
+    vi.spyOn(zone, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ x: 300, y: 500, width: 80, height: 60 }));
+    spin();
+    advance(SLOT_SPECIAL_AT.lockAt - 50);
+    expect(screen.queryByText('CARTA ESPECIAL!')).toBeNull();
+    advance(70);
+    expect(q(m, '[data-slot-carimbo="especial"]')).toHaveTextContent('CARTA ESPECIAL!');
+    expect(q(m, '[data-slot-explosao]')).not.toBeNull();
+    expect(q(m, '[data-slot-carimbo="use"]')).toBeNull();
+    advance(SLOT_SPECIAL_AT.revealEnd - SLOT_SPECIAL_AT.lockAt);
+    expect(q(m, '[data-slot-carimbo="use"]')).toHaveTextContent('USE AGORA!');
+    const flight = q(m, '[data-slot-voo]')!;
+    expect(flight).toHaveAttribute('data-slot-alvo', 'GUARD');
+    expect(flight.style.getPropertyValue('--alvo-x')).toBe('340px');
+    expect(flight.style.getPropertyValue('--alvo-y')).toBe('530px');
+  });
+
+  it('Ás com alvo: "USE AGORA!" e a carta fica no centro', () => {
+    const m = opened([drawn(ACE, [ACE])], { ...QUINAS, graveyard: [3, 5], phase: { kind: 'LUCK_SLOT', player: 'p1', card: ACE, resume: { kind: 'ATTACK_MAIN', player: 'p1' } } });
+    spin();
+    advance(SLOT_SPECIAL_AT.revealEnd + 20);
+    expect(q(m, '[data-slot-carimbo="use"]')).toHaveTextContent('USE AGORA!');
+    expect(q(m, '[data-slot-voo]')).toBeNull();
+    advance(SLOT_SPECIAL_AT.end - SLOT_SPECIAL_AT.revealEnd - 80);
+    expect(q(m, '[data-slot-centro]')).toHaveAttribute('data-carta-sorteada', ACE.id);
+    expect(q(m, '[data-slot-voo]')).toBeNull();
+    // A escolha abre depois da cena.
+    expect(screen.queryByRole('dialog')).toBeNull();
+    advance(100);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('com movimento reduzido: sem rolo, a carta esmaece em 1 s', () => {
+    const m = opened([drawn(NINE)], QUINAS, { reduceMotion: true });
+    expect(q(m, '[data-slot-rolo]')).toBeNull();
+    spin();
+    advance(SLOT_REDUCED.fadeMs / 2);
+    const opacity = Number(q(m, '[data-slot-heroi]')!.style.opacity);
+    expect(opacity).toBeGreaterThan(0.3);
+    expect(opacity).toBeLessThan(0.7);
+    for (let ms = SLOT_REDUCED.fadeMs / 2; ms < SLOT_REDUCED.end - 20; ms += 10) {
+      advance(10);
+      expect(q(m, '[data-particula]')).toBeNull();
+      expect(q(m, '[data-slot-tremor]')).toBeNull();
+      expect(q(m, '[data-slot-rolo]')).toBeNull();
+      expect(q(m, '[data-slot-voo]')).toBeNull();
+    }
+    expect(q(m, '[data-slot-heroi]')!.style.opacity).toBe('1');
+    expect(q(m, '[data-slot-centro]')).toHaveAttribute('data-carta-sorteada', NINE.id);
+  });
+});
+
+describe('a roleta sem o chunk das cenas', () => {
+  afterEach(async () => {
+    await loadScenes();
+  });
+
+  it('sem o chunk, o painel com o título e o GIRAR funcionam', () => {
+    forgetScenes();
+    const m = mount(THEIRS);
+    emit(m, QUINAS, [drawn(NINE)]);
+    advance(10);
+    expect(q(m, '[data-slot-estagio]')).toBeNull();
+    expect(q(m, '[data-painel-cena]')).toHaveTextContent(SCENE_TITLE.LUCK_SLOT);
+    advance(SLOT_INTRO_MS);
+    spin();
+    expect(m.connection.spin).toHaveBeenCalledTimes(1);
+    expect(girar()).toBeNull();
+  });
+});
+
+describe('a roleta e a fotossensibilidade', () => {
+  const LIGHTS = SLOT_LIGHTS.candles + SLOT_LIGHTS.lights;
+  /** Uma vela ou luz acesa: a que ainda não montou conta como apagada (montar apagada não é troca). */
+  const lightProbes = (m: Mounted) => {
+    // A camada das luzes, achada uma vez enquanto estiver na página: procurar cada luz na mesa inteira, a cada 10 ms, pesa.
+    let layer: Element | null = null;
+    const lights = () => (layer?.isConnected ? layer : (layer = m.container.querySelector('[data-slot-luzes]')));
+    return Array.from({ length: LIGHTS }, (_, i) => {
+      const selector = i < SLOT_LIGHTS.candles ? `[data-slot-vela="${i}"]` : `[data-slot-luz="${i - SLOT_LIGHTS.candles}"]`;
+      return () => lights()?.querySelector(selector)?.hasAttribute('data-acesa') === true;
+    });
+  };
+
+  it.each([
+    ['a numérica', [RESURRECTED, drawn(NINE)], SLOT_AT],
+    ['a especial', [RESURRECTED, drawn(KING), usedKing], SLOT_SPECIAL_AT],
+  ] as const)('o Slot passa no portão de flash: %s', (_, events, times) => {
+    const m = mount(THEIRS);
+    // A camada das cenas e o palco ficam montados o tempo todo: as sondas procuram dentro deles (a mesa inteira, a cada 10 ms, pesa).
+    const layer = m.container.querySelector<HTMLElement>('[data-camada-cena]')!;
+    const palco = m.container.querySelector<HTMLElement>('[data-palco]')!;
+    const screenProbes = [
+      () => inverted(palco.parentElement!),
+      () => curtainState(layer),
+      () => layer.querySelector('[data-slot-explosao]') !== null,
+      () => layer.querySelector('[data-slot-moldura][data-aberta]') !== null,
+    ];
+    const lights = lightProbes(m);
+    const watch = watchMany([...screenProbes, ...lights]);
+    emit(m, QUINAS, [...events]);
+    watch.sample();
+    for (let ms = 0; !waiting(m) && ms < 20_000; ms += 10) watch.run(10);
+    spin();
+    watch.sample();
+    // Até o fim da entrega: a cena desmonta só no fim da batida, com a moldura já fechada sob a cortina (o desmontar das luzes, invisíveis,
+    // não é troca de luz).
+    watch.run(times.flyEnd);
+    // Nenhuma inversão no Slot (nem na Ressurreição, que também não inverte).
+    expect(watch.flips[0]).toEqual([]);
+    const screenFlips = watch.flips.slice(0, screenProbes.length).flat().sort((a, b) => a - b);
+    expectFlashSafe(screenFlips);
+    const frameFlips = watch.flips.slice(screenProbes.length).flat().sort((a, b) => a - b);
+    expect(frameFlips.length).toBeGreaterThan(SLOT_LIGHTS.candles);
+    expectFlashSafe(frameFlips);
+  });
+
+  it('as luzes e a explosão ficam na moldura, e nada de tela cheia muda no giro', () => {
+    const m = opened([drawn(KING), usedKing]);
+    const layer = q(m, '[data-camada-cena]')!;
+    // Os elementos de tela cheia, fora da moldura: a assinatura deles (classe, estilo, atributos) não muda do giro até a cortina descer.
+    const fullScreen = () =>
+      [layer, ...layer.querySelectorAll<HTMLElement>('*')]
+        .filter((el) => /\binset-0\b|\binset-x-0\b/.test(el.className.toString()) && el.closest('[data-slot-moldura]') === null && !el.hasAttribute('data-particula'))
+        .map((el) => `${el.tagName}|${el.className.toString()}|${el.getAttribute('style') ?? ''}|${el.getAttribute('data-ativa') ?? ''}`)
+        .join('\n');
+    const palco = q(m, '[data-palco]')!;
+    spin();
+    const before = fullScreen();
+    const palcoStyle = palco.getAttribute('style');
+    for (let ms = 0; ms < SLOT_SPECIAL_AT.revealEnd - 20; ms += 10) {
+      advance(10);
+      expect(fullScreen()).toBe(before);
+      expect(palco.getAttribute('style')).toBe(palcoStyle);
+    }
+    const inFrame = [...m.container.querySelectorAll('[data-slot-vela], [data-slot-luz], [data-slot-explosao]')];
+    expect(inFrame.length).toBeGreaterThan(LIGHTS - 1);
+    for (const el of inFrame) expect(el.closest('[data-slot-moldura]')).not.toBeNull();
+  });
+
+  it('com movimento reduzido, nada pisca e o GIRAR fica parado', () => {
+    const m = mount(THEIRS, { prefs: { reduceMotion: true } });
+    const watch = watchMany(lightProbes(m));
+    emit(m, QUINAS, [drawn(KING), usedKing]);
+    for (let ms = 0; !waiting(m) && ms < 20_000; ms += 10) watch.run(10);
+    expect(girar()).not.toHaveAttribute('data-pulsa');
+    spin();
+    watch.run(SLOT_REDUCED.end - 20);
+    expect(watch.all).toEqual([]);
+    expect(q(m, '[data-slot-explosao]')).toBeNull();
+    expect(inverted(m.container)).toBe(false);
+  });
+});

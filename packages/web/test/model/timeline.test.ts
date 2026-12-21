@@ -298,7 +298,7 @@ const SAMPLES: { event: GameEvent; kind: Beat['kind']; scene?: SceneKind; cards?
   { event: { type: 'CardsRemovedFromRow', player: 'p2', row: 'DEF', cards: [num('n9')] }, kind: 'move', cards: ['n9'] },
   { event: { type: 'QuadFormed', player: 'p1', quad: { row: 'ATK', value: 7 } }, kind: 'banner' },
   { event: { type: 'QuadBroken', player: 'p1', quad: { row: 'ATK', value: 7 } }, kind: 'banner' },
-  { event: { type: 'LuckPrizeLost', player: 'p1', row: 'ATK', value: 7, card: num('n9') }, kind: 'quiet' },
+  { event: { type: 'LuckPrizeLost', player: 'p1', row: 'ATK', value: 7, card: num('n9') }, kind: 'move', cards: [] },
   { event: { type: 'LuckSlotDrawn', player: 'p1', row: 'ATK', value: 7, card: num('n9'), pool: ['n9'] }, kind: 'scene', scene: 'LUCK_SLOT' },
   { event: { type: 'LuckSlotEmpty', player: 'p1', row: 'ATK', value: 7 }, kind: 'banner' },
   { event: { type: 'LuckSpecialUsed', player: 'p1', card: face('j3', 'J'), role: 'J', outcome: 'EQUIPPED' }, kind: 'quiet' },

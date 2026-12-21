@@ -172,6 +172,10 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
   const quads = quadValues(rowCards);
   // O prêmio do Slot só aparece enquanto a quina dele existe na fileira que a mesa mostra (`livePrizes`, do motor, a mesma que o `luckBonus` soma).
   const prizes = livePrizes(counted.luckPrizes, kind, rowCards);
+  // O prêmio que se desfaz (a quina acabou): na batida do `LuckPrizeLost`, uma cópia do selo, montada do evento, esmaece na duração dela.
+  // A `view` já não o tem, e o total é o dela. Com movimento reduzido, ele só some.
+  const lost = anim.fx.prizeLost;
+  const fading = lost !== null && !anim.reduced && lost.player === side.id && lost.row === kind ? lost : null;
   const vacancies = Math.max(0, limit - cards.length);
   // Na abertura do Slot, as numéricas da quina dele acendem em sequência (só opacidade e escala, no CSS; nada com movimento reduzido).
   const quina = anim.fx.luckQuina;
@@ -291,6 +295,7 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
         {prizes.map((prize) => (
           <LuckPrizeSeal key={prize.card.id} card={prize.card} value={prize.value} row={kind} />
         ))}
+        {fading ? <LuckPrizeSeal key={`desfaz-${fading.card.id}`} card={fading.card} value={fading.value} row={kind} fadeMs={anim.beatMs} /> : null}
         {quads.length > 0 ? (
           <span className="flex flex-wrap gap-x-2">
             {quads.map((value) => (

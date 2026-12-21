@@ -1095,6 +1095,16 @@ describe('o Slot da Sorte nos efeitos', () => {
     expect(effectsOf(caught!, view).luckQuina).toBeNull();
   });
 
+  it('prizeLost vem do evento', () => {
+    const lost: GameEvent = { type: 'LuckPrizeLost', player: 'p2', row: 'DEF', value: 7, card: nine };
+    const [beat] = beatsOf(lost);
+    expect(beat!.kind).toBe('move');
+    expect(effectsOf(beat!, view).prizeLost).toEqual({ player: 'p2', row: 'DEF', value: 7, card: nine });
+    const [turn] = beatsOf({ type: 'TurnStarted', player: 'p1' });
+    expect(effectsOf(turn!, view).prizeLost).toBeNull();
+    expect(NO_EFFECTS.prizeLost).toBeNull();
+  });
+
   it('prizeHeld segura o prêmio até a entrega', () => {
     const beats = beatsOf(resurrected, drawn(nine));
     expect(prizeHeld(beats, 0, nine.id, new Set())).toBe(true);

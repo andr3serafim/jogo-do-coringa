@@ -288,8 +288,8 @@ function classify(event: GameEvent): Classified {
     case 'DevastationCanceled':
       return scene('DEVASTATION_CANCELED');
     case 'LuckPrizeLost':
-      // O prêmio do Slot volta ao cemitério em silêncio; o PR de interface dá a ele uma batida própria.
-      return plain('quiet');
+      // O prêmio do Slot se desfaz (a quina acabou): uma batida curta, sem carta da mesa, em que o selo esmaece na fileira (`fx.prizeLost`).
+      return move();
     case 'LuckSlotDrawn':
       // A roleta: ao vivo dura a folga do Slot no protocolo (`slotAllowanceMs`, em `buildTimeline`); no `catchUp`, como as outras cenas,
       // vira a faixa com o texto. A especial sorteada é usada logo depois, nas batidas dela.

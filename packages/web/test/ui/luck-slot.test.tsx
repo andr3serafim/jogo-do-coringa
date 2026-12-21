@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { advance, banner, busy, cleanup, connect, emit, MINE, mount, THEIRS } from './anim-harness.tsx';
 import { seriousViolations } from './support.tsx';
 import { SCENE_TITLE } from '../../src/model/copy.ts';
+import { BEAT_MS } from '../../src/model/timeline.ts';
 import { SLOT_AT, SLOT_INTRO_AT, SLOT_REDUCED, SLOT_SPECIAL_AT } from '../../src/model/slot-motion.ts';
 import { Stage } from '../../src/ui/anim/Stage.tsx';
 import { useSession } from '../../src/ui/useSession.ts';
@@ -53,13 +54,15 @@ describe('a fileira com o prêmio do Slot', () => {
 });
 
 describe('o sorteio na linha do tempo', () => {
-  it.each(['p1', 'p2'] as const)('a cena do sorteio de %s abre com o título', (player) => {
+  it.each(['p1', 'p2'] as const)('a cena do sorteio de %s abre com a roleta', (player) => {
     const m = mount(THEIRS);
     emit(m, QUINAS, [drawn(player, nine)]);
     advance(10);
     expect(m.container.querySelector('[data-cena="LUCK_SLOT"]')).not.toBeNull();
-    // Sem o desenho da roleta (Task 7), vale o painel com o título.
-    expect(m.container.querySelector('[data-painel-cena]')).toHaveTextContent(SCENE_TITLE.LUCK_SLOT);
+    // Com o chunk das cenas, a roleta toma o lugar do painel (sem ele, vale o painel com o título: `scene-luck-slot.test.tsx`).
+    expect(m.container.querySelector('[data-slot-estagio="abrindo"]')).not.toBeNull();
+    expect(m.container.querySelector('[data-painel-cena]')).not.toHaveAttribute('data-ativo');
+    expect(m.container.querySelector('[data-slot-titulo]')).toHaveTextContent(SCENE_TITLE.LUCK_SLOT);
   });
 
   it.each([
@@ -300,6 +303,40 @@ describe('o prêmio na entrega do Slot', () => {
     advance(100);
     // Com a mesa quieta, a escolha abre.
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});
+
+describe('o prêmio que se desfaz', () => {
+  const prize: NumCard = { id: 'x-p1-premio-0', kind: 'NUM', value: 9, suit: 'copas' };
+  const lost: GameEvent = { type: 'LuckPrizeLost', player: 'p1', row: 'ATK', value: 7, card: prize };
+  /** A quina de 7 desfeita (uma das cartas saiu): a `view` já não tem o prêmio. */
+  const BROKEN: ViewSpec = { ...QUINAS, self: { ...QUINAS.self, attackRow: [7, 7, 7, 7, 3], luckPrizes: [] } };
+  const row = () => group('Sua fileira de ataque');
+  const fading = () => row().querySelector<HTMLElement>('[data-premio-slot][data-desfazendo]');
+
+  it('o selo esmaece na batida, montado do evento, e some no fim; o total já é o da view', () => {
+    const m = mount(QUINAS);
+    emit(m, BROKEN, [lost]);
+    const seal = fading();
+    expect(seal).not.toBeNull();
+    expect(seal).toHaveAttribute('aria-hidden', 'true');
+    expect(seal).toHaveTextContent('+9');
+    // O esmaecer dura a batida, pela variável do CSS (nenhum tempo mora só no CSS).
+    expect(seal!.style.getPropertyValue('--desfazer-ms')).toBe(`${BEAT_MS.move}ms`);
+    // Só o selo que se desfaz: o prêmio já não conta nem tem selo de verdade.
+    expect(within(row()).queryByRole('group', { name: /Prêmio do Slot da Sorte/ })).toBeNull();
+    // 31 + quadra de 7 (7) = 38; × 3.
+    expect(row().querySelector('[data-total]')).toHaveTextContent('114');
+    advance(BEAT_MS.move + 20);
+    expect(fading()).toBeNull();
+  });
+
+  it('com movimento reduzido, o selo some sem esmaecer', () => {
+    const m = mount(QUINAS, { prefs: { reduceMotion: true } });
+    emit(m, BROKEN, [lost]);
+    expect(fading()).toBeNull();
+    expect(row().querySelector('[data-premio-slot]')).toBeNull();
+    expect(row().querySelector('[data-total]')).toHaveTextContent('114');
   });
 });
 

@@ -44,6 +44,11 @@ export interface BeatEffects {
    * numéricas da fileira com esse valor; a web não conta cartas nem procura quinas. `null` fora da cena (também no `catchUp`, faixa).
    */
   luckQuina: { player: PlayerId; row: RowName; value: Rank } | null;
+  /**
+   * O prêmio do Slot que se desfaz (a quina acabou), na batida do `LuckPrizeLost`: o evento traz quem, a fileira, o valor e a carta. A `Row`
+   * do dono desenha o selo esmaecendo; a `view` já não o tem. `null` fora dela.
+   */
+  prizeLost: { player: PlayerId; row: RowName; value: Rank; card: NumCard } | null;
 }
 
 /**
@@ -60,7 +65,7 @@ export interface HealFx {
   origin: { kind: 'graveyard' } | { kind: 'card'; id: string };
 }
 
-export const NO_EFFECTS: BeatEffects = { cards: new Map(), rows: new Set(), damage: null, shieldBreak: null, initiative: null, impact: null, heal: null, blow: null, luckQuina: null };
+export const NO_EFFECTS: BeatEffects = { cards: new Map(), rows: new Set(), damage: null, shieldBreak: null, initiative: null, impact: null, heal: null, blow: null, luckQuina: null, prizeLost: null };
 
 /** As cartas da fileira da quadra: as da fileira com o valor dela (a `view` já é a de depois do evento). */
 function quadCards(view: PlayerView, player: PlayerId, row: RowName, value: number): string[] {
@@ -106,6 +111,8 @@ function effectsOfEvent(event: GameEvent, view: PlayerView): Partial<BeatEffects
     }
     case 'ReflectCanceled':
       return { shieldBreak: event.owner };
+    case 'LuckPrizeLost':
+      return { prizeLost: { player: event.player, row: event.row, value: event.value, card: event.card } };
     case 'InitiativeDecided':
       return { initiative: { holder: event.player, changed: event.changed, streak: event.streak } };
     case 'ReflectPlayed':

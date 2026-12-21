@@ -5,7 +5,9 @@
 //
 // "GIRAR" e "{nome} vai girar…" ficam à vista: é exceção pedida pela spec à regra do texto na mesa, como os títulos das cenas. O botão e a
 // superfície levam `data-sem-pulo`: o palco não engole o clique deles nem pula as batidas por eles.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
+import { SLOT_WAIT_MS } from '@coringa/protocol';
+import { SLOT_SCENE } from '../../model/slot-motion.ts';
 
 export interface SlotControlProps {
   /** A fase do Slot no player: o GIRAR aparece na espera (`wait`); depois do giro, a superfície do pular. */
@@ -40,6 +42,7 @@ export function SlotControl({ slot, mine, ownerName, spinnable, reduced, onSpin,
             data-pulsa={reduced ? undefined : ''}
             aria-label="Girar o Slot da Sorte"
             onClick={onSpin}
+            style={reduced ? undefined : ({ '--girar-pulso': `${SLOT_SCENE.pulseMs}ms`, '--girar-pulsos': Math.ceil(SLOT_WAIT_MS / SLOT_SCENE.pulseMs) } as CSSProperties)}
             className="pointer-events-auto border-[3px] border-tinta bg-ouro px-8 py-3 font-madeira text-3xl uppercase leading-none text-tinta shadow-[4px_4px_0_var(--color-tinta)] pc:text-4xl"
           >
             GIRAR

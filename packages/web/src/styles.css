@@ -1237,6 +1237,45 @@ li[data-joga]::after {
   }
 }
 
+/*
+ * O prêmio do Slot que se desfaz (a quina acabou): a cópia do selo esmaece e encolhe na batida do `LuckPrizeLost`. A duração vem da batida,
+ * por `--desfazer-ms`; com movimento reduzido, a `Row` nem a desenha.
+ */
+.premio-desfazendo {
+  animation: premio-desfaz var(--desfazer-ms) ease-in both;
+}
+
+@keyframes premio-desfaz {
+  from {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 0.85;
+  }
+}
+
+/*
+ * O pulso do GIRAR (`SlotControl`): só `scale`, sem mudar a luz do botão; o ciclo e quantos cabem na espera vêm do modelo, por `--girar-pulso`
+ * e `--girar-pulsos` (não é sem fim: a espera acaba no giro automático). O `data-pulsa` só existe sem movimento reduzido.
+ */
+[data-girar][data-pulsa] {
+  animation: girar-pulso var(--girar-pulso) ease-in-out var(--girar-pulsos);
+}
+
+@keyframes girar-pulso {
+  50% {
+    scale: 1.07;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-girar][data-pulsa] {
+    animation: none;
+  }
+}
+
 /* O ataque defendido bate e volta (spec 2026-12-14-impacto-no-combate §3, §4); a duração vem do modelo, por `--ricochete-ms`. */
 .fileira-golpe[data-golpe='ricocheteia'] > ul > li:not([data-vaga]) {
   animation-name: fileira-ricocheteia;
