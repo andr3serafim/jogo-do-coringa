@@ -1,3 +1,4 @@
+import { guardLimit } from './opening.ts';
 import { buffBlock, type BuffBlock } from './buff-block.ts';
 import { legalActions, sources, superStealsOn } from './legal-actions.ts';
 import type { Action, PlayerView } from './types.ts';
@@ -57,6 +58,9 @@ function ruleBlocked(view: PlayerView, main: boolean): BlockedAction[] {
       const type = role === 'J' ? 'PLAY_J' : 'PLAY_Q';
       for (const card of sources(view.self.hand, role)) blocked.push({ action: { type, cardId: card.id }, reason });
     }
+    // A Guarda cheia (`exodiaGuard` K): o K da mão fica nela.
+    const king = view.self.hand.find((c) => c.kind === 'K');
+    if (king && view.self.guard.length >= guardLimit(view.config)) blocked.push({ action: { type: 'PLAY_K', cardIds: [king.id] }, reason: 'BUFF_LIMIT' });
     // Roubo S+ com a sua zona do papel cheia: BUFF_LIMIT, com ou sem o escudo dele (o motor confere a zona antes do escudo).
     for (const role of ['J', 'Q'] as const) {
       const mine = role === 'J' ? view.self.attackBuffs : view.self.defenseBuffs;

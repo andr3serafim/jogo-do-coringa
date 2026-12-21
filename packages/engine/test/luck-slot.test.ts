@@ -321,6 +321,13 @@ describe('Slot da Sorte: a especial sorteada', () => {
     expect(allCards(state)).toHaveLength(allCards(before).length);
   });
 
+  it('K com a Guarda cheia (4 K) volta ao cemitério: nunca 5 K', () => {
+    const { state, events } = specialDraw('K', { p1: { guard: 4 } });
+    expect(usedOf(events)).toMatchObject({ role: 'K', outcome: 'RETURNED' });
+    expect(state.graveyard.map((c) => c.kind)).toEqual(['K']);
+    expect(player(state, P1).guard).toHaveLength(4);
+  });
+
   it('Q com 4 Q nos Bônus volta ao cemitério', () => {
     const { state, events } = specialDraw('Q', { p1: { defenseBuffs: ['Q', 'Q', 'Q', 'Q'] } });
     expect(usedOf(events)).toMatchObject({ role: 'Q', outcome: 'RETURNED' });

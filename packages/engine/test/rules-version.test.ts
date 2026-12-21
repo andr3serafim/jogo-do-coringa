@@ -61,6 +61,9 @@ const RULES_DIGESTS: Record<number, string> = {
   // 18 (spec 2026-12-16-slot-da-sorte-design.md): a quina numérica abre o Slot da Sorte (`luckSlot`). Mudaram greedy-1 e sem-selvagens,
   // as únicas partidas de referência com `LuckSlotDrawn`/`LuckPrizeLost`; as outras nove ficaram iguais.
   18: '7e7613ce0388515d58a1aa04bc4263290f0bf9e62858219b78a3a6df5cfc675d',
+  // 19 (spec 2026-12-21-especiais-no-equipar-do-comeco-design.md): J, Q e K também se equipam nas duas rodadas de Equipar do começo
+  // (`openingSpecials`), sem efeito até a 3ª rodada. As onze partidas de referência foram regravadas: os bots equipam o que cabe.
+  19: '7b6ddd9cbe6287d28434a1ea892c666e0924d1eaf80b778b667ed8a9f187585e',
 };
 
 const GOLDEN_DIR = new URL('./__snapshots__/golden/', import.meta.url);

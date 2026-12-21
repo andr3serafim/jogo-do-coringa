@@ -22,7 +22,7 @@ import {
 } from '@coringa/protocol';
 import { isPassOnlyReaction } from './automation.ts';
 import { AUTO_PASS_NOTICE, RATE_NOTICE } from './copy.ts';
-import { completeDraft, equipAction, EQUIP_AUTO_SEND_MS, nextDestinations, remainingCards, shouldAutoSendEquip, type EquipPick } from './equip.ts';
+import { completeDraft, equipAction, EQUIP_AUTO_SEND_MS, nextDestinations, openingSpecialIds, remainingCards, shouldAutoSendEquip, type EquipPick } from './equip.ts';
 import { desolationAfter } from './desolation.ts';
 import { keptLocksAfter, NO_KEPT, type KeptLocks } from './kept-locks.ts';
 import { appendHistory, appendNote, EMPTY_HISTORY, forGame, returnNote, roomNames, type HistoryState } from './history.ts';
@@ -75,6 +75,8 @@ export interface SessionSnapshot {
   receivedAt: number;
   /** As escolhas do Equipar (carta e destino), na ordem em que as cartas entram. Zera quando a época muda. */
   equipDraft: EquipPick[];
+  /** As especiais da mão (J, Q, K) que entram no Equipar do começo (regras 19), na ordem dos toques. Zera quando a época muda. */
+  equipSpecials: string[];
   /** `thisPage`: esta página confirmou; `earlier`: a `view` já diz que sim (página recarregada). */
   equipConfirmed: 'none' | 'thisPage' | 'earlier';
   /** O que mudou na mesa desde a sua última jogada voluntária e ainda não foi visto. */
@@ -121,7 +123,7 @@ export function liveDeadline(snapshot: Pick<SessionSnapshot, 'state' | 'deadline
 }
 
 /** Campos que a sessão deriva do que guarda por dentro: nunca entram num `patch`. */
-type Derived = 'equipDraft' | 'equipConfirmed' | 'marks' | 'marksBaseSeq' | 'history' | 'desolated' | 'kept' | 'firstHealSeq' | 'prefs';
+type Derived = 'equipDraft' | 'equipSpecials' | 'equipConfirmed' | 'marks' | 'marksBaseSeq' | 'history' | 'desolated' | 'kept' | 'firstHealSeq' | 'prefs';
 
 export interface SessionDeps {
   now(): number;
@@ -202,6 +204,9 @@ export class Session {
 
   // Equipar
   #draft: EquipPick[] = [];
+  #specials: string[] = [];
+  /** A ordem dos toques do Equipar (numérica ou especial), para o Desfazer tirar o último. */
+  #equipSteps: Array<'card' | 'special'> = [];
   #equipSentEpoch: number | null = null;
   /** Época em que o envio antecipado (ou a confirmação) já foi tentado: não se tenta sozinho de novo. */
   #equipAutoEpoch: number | null = null;
@@ -351,22 +356,53 @@ export class Session {
     if (!card) return;
     if (!nextDestinations(state.view, legal, this.#draft).includes(destination)) return;
     this.#draft = [...this.#draft, { cardId: card.id, destination }];
+    this.#equipSteps = [...this.#equipSteps, 'card'];
     this.#update({});
     this.#reconcileEquip();
   }
 
   equipUndo(): void {
-    if (this.#draft.length === 0 || !this.#canEquip()) return;
-    this.#draft = this.#draft.slice(0, -1);
+    if (this.#equipSteps.length === 0 || !this.#canEquip()) return;
+    if (this.#equipSteps.at(-1) === 'special') this.#specials = this.#specials.slice(0, -1);
+    else this.#draft = this.#draft.slice(0, -1);
+    this.#equipSteps = this.#equipSteps.slice(0, -1);
     this.#update({});
     this.#reconcileEquip();
   }
 
   equipReset(): void {
-    if (this.#draft.length === 0 || !this.#canEquip()) return;
-    this.#draft = [];
+    if (this.#equipSteps.length === 0 || !this.#canEquip()) return;
+    this.#clearEquipDraft();
     this.#update({});
     this.#reconcileEquip();
+  }
+
+  /**
+   * Põe ou tira uma especial da mão no rascunho do Equipar do começo (regras 19). Só as que a regra do motor aceita (`openingSpecialIds`);
+   * tirar uma escolhida a tira também da ordem do Desfazer.
+   */
+  equipToggleSpecial(cardId: string): void {
+    const { state, legal } = this.#snapshot;
+    if (!state || !this.#canEquip()) return;
+    if (this.#specials.includes(cardId)) {
+      const at = this.#specials.lastIndexOf(cardId);
+      this.#specials = this.#specials.filter((id) => id !== cardId);
+      // Tira o passo dessa especial (o n-ésimo 'special' da ordem).
+      let seen = -1;
+      this.#equipSteps = this.#equipSteps.filter((step) => step !== 'special' || ++seen !== at);
+    } else {
+      if (!openingSpecialIds(state.view, legal, this.#specials).has(cardId)) return;
+      this.#specials = [...this.#specials, cardId];
+      this.#equipSteps = [...this.#equipSteps, 'special'];
+    }
+    this.#update({});
+    this.#reconcileEquip();
+  }
+
+  #clearEquipDraft(): void {
+    this.#draft = [];
+    this.#specials = [];
+    this.#equipSteps = [];
   }
 
   /** Confirma o rascunho (o que faltar sai da regra de estouro do motor). */
@@ -549,7 +585,7 @@ export class Session {
   #startEpoch(epoch: number): void {
     this.#epoch = epoch;
     this.#clearAutoPassRetry();
-    if (this.#draft.length > 0) this.#draft = [];
+    if (this.#equipSteps.length > 0 || this.#draft.length > 0) this.#clearEquipDraft();
     this.#clearEquipTimer();
   }
 
@@ -605,7 +641,7 @@ export class Session {
     if (this.#disposed || !state || !deadline || deadline.kind !== 'EQUIP') return;
     if (!legal.some((a) => a.type === 'EQUIP')) return;
     const gates = {
-      chosen: this.#draft.length,
+      chosen: this.#draft.length + this.#specials.length,
       submitted: equipConfirmed !== 'none',
       sent: this.#equipAutoEpoch === state.epoch,
     };
@@ -644,7 +680,7 @@ export class Session {
     const { state, pending } = this.#snapshot;
     if (this.#disposed || !state || pending) return;
     const epoch = state.epoch;
-    const action = equipAction(completeDraft(state.view, this.#draft));
+    const action = equipAction(completeDraft(state.view, this.#draft), this.#specials);
     this.#clearEquipTimer();
     this.#equipAutoEpoch = epoch;
     this.#equipSentEpoch = epoch;
@@ -702,6 +738,7 @@ export class Session {
     return {
       ...snapshot,
       equipDraft: this.#draft,
+      equipSpecials: this.#specials,
       equipConfirmed: this.#confirmedFor(snapshot.state),
       marks: this.#marksFor(snapshot.state),
       marksBaseSeq: this.#baseSeq,

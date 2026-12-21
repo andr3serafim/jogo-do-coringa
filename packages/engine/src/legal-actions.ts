@@ -1,4 +1,5 @@
 import { buffBlock } from './buff-block.ts';
+import { guardLimit, openingRoom, openingSpecialsOn } from './opening.ts';
 import { discardsOwed } from './config.ts';
 import { canCollectSpecial, specialResurrectionChoices } from './mausoleum.ts';
 import { graveyardIsBlocked, resurrectionRows } from './quads.ts';
@@ -124,6 +125,20 @@ function equipOptions(view: PlayerView): Destination[][] {
 }
 
 /**
+ * As escolhas de especiais do Equipar do começo (regras 19), uma por quantidade de J, Q e K, das primeiras da mão de cada tipo: de nenhuma
+ * até o que cabe (`openingRoom`). Fora do começo, só a escolha vazia.
+ */
+export function openingChoices(view: PlayerView): string[][] {
+  if (!openingSpecialsOn(view.config, view.round)) return [[]];
+  const self = view.self;
+  const room = openingRoom(view.config, self, view.initiative === view.me);
+  const ofKind = (kind: 'J' | 'Q' | 'K') => self.hand.filter((c) => c.kind === kind).map((c) => c.id);
+  const limit = room;
+  const counts = (kind: 'J' | 'Q' | 'K') => Array.from({ length: Math.min(limit[kind], ofKind(kind).length) + 1 }, (_, n) => ofKind(kind).slice(0, n));
+  return counts('J').flatMap((js) => counts('Q').flatMap((qs) => counts('K').map((ks) => [...js, ...qs, ...ks])));
+}
+
+/**
  * As Ressurreições, uma por valor do cemitério e por fileira que aceita (`resurrectionRows`: no fim, ou no lugar da última com as duas
  * cheias). Cartas do mesmo valor dão o mesmo efeito: a lista traz a primeira, e o motor aceita qualquer uma.
  */
@@ -174,7 +189,8 @@ function mainOptions(view: PlayerView): Action[] {
   if (buffBlock(view, 'Q') === null) {
     for (const c of sources(self.hand, 'Q')) actions.push({ type: 'PLAY_Q', cardId: c.id });
   }
-  const kings = self.hand.filter((c) => c.kind === 'K');
+  // A Guarda cabe até `exodiaGuard` K: o que passa fica na mão.
+  const kings = self.hand.filter((c) => c.kind === 'K').slice(0, Math.max(0, guardLimit(view.config) - self.guard.length));
   for (let n = 1; n <= kings.length; n += 1) {
     actions.push({ type: 'PLAY_K', cardIds: kings.slice(0, n).map((c) => c.id) });
   }
@@ -282,7 +298,11 @@ export function legalActions(view: PlayerView): Action[] {
       if (view.self.equipSubmitted) return [];
       const owed = discardsOwed(view.config, view.self.hand.length);
       if (owed > 0) return discardOptions(view.self.hand, owed);
-      return equipOptions(view).map((destinations): Action => ({ type: 'EQUIP', destinations }));
+      const arrangements = equipOptions(view);
+      // As especiais do começo (regras 19): uma variante por quantidade de J, Q e K (as cartas do mesmo tipo dão o mesmo resultado).
+      return openingChoices(view).flatMap((specials) =>
+        arrangements.map((destinations): Action => (specials.length > 0 ? { type: 'EQUIP', destinations, specials } : { type: 'EQUIP', destinations })),
+      );
     }
     case 'RESURRECTION':
       // A origem da fusão restringe a coleta à especial; a janela do Equipar conserva as opções da quadra.

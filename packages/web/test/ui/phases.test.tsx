@@ -1472,3 +1472,63 @@ describe('acessibilidade (axe) das fases', () => {
     expect(await seriousViolations(dropped.container)).toEqual([]);
   });
 });
+
+describe('as especiais no Equipar do começo (regras 19)', () => {
+  /** Rodada 1 com as regras 19: 1 numérica minha e, na mão, J, Q, K e A. Sem Bônus nem Guarda. */
+  const OPENING: ViewSpec = {
+    ...EQUIP,
+    round: 1,
+    config: { openingSpecials: true },
+    self: { ...EQUIP.self, pending: [7], hand: ['J', 'Q', 'K', 'A'], attackBuffs: [], defenseBuffs: [], guard: [] },
+  };
+  const handCard = (name: RegExp) => handList().getByRole('button', { name });
+
+  it('o toque numa J a põe nos Bônus como rascunho; o Desfazer a devolve à mão; o Confirmar a manda com as numéricas', async () => {
+    const m = mount(OPENING);
+    await m.user.click(handCard(/^J, Bônus de ataque, de /));
+    expect(handList().queryByRole('button', { name: /^J, Bônus de ataque, de / })).not.toBeInTheDocument();
+    expect(document.querySelectorAll('[data-campo="p1"] [data-rascunho]')).toHaveLength(1);
+    expect(m.session.snapshot().equipSpecials).toHaveLength(1);
+    await m.user.click(inEquip().getByRole('button', { name: 'Desfazer' }));
+    expect(handCard(/^J, Bônus de ataque, de /)).toBeInTheDocument();
+    expect(m.session.snapshot().equipSpecials).toEqual([]);
+
+    await m.user.click(handCard(/^K, Guarda, de /));
+    await choose(m, 'Equipar ataque');
+    await m.user.click(inEquip().getByRole('button', { name: 'Confirmar' }));
+    const action = sentAction(m);
+    expect(action).toMatchObject({ type: 'EQUIP', destinations: ['ATK'] });
+    expect(action.type === 'EQUIP' ? action.specials : undefined).toEqual([m.view.self.hand.find((c) => c.kind === 'K')!.id]);
+  });
+
+  it('o Ás fica na mão: o toque só explica', async () => {
+    const m = mount(OPENING);
+    await m.user.click(handCard(/^A, Armadilha, de /));
+    expect(handCard(/^A, Armadilha, de /)).toBeInTheDocument();
+    expect(m.session.snapshot().equipSpecials).toEqual([]);
+  });
+
+  it('fora do começo, as especiais seguem na mão', async () => {
+    const m = mount({ ...OPENING, round: 4 });
+    await m.user.click(handCard(/^J, Bônus de ataque, de /));
+    expect(handCard(/^J, Bônus de ataque, de /)).toBeInTheDocument();
+    expect(m.session.snapshot().equipSpecials).toEqual([]);
+  });
+
+  it('sem numéricas e com especiais na mão, o painel tem o Confirmar (o Equipar não sai sozinho)', () => {
+    mount({ ...OPENING, self: { ...OPENING.self, pending: [] } });
+    expect(inEquip().queryByText('Você não recebeu numéricas nesta rodada')).not.toBeInTheDocument();
+    expect(inEquip().getByRole('button', { name: 'Confirmar' })).toBeInTheDocument();
+  });
+
+  it('os 4 K do começo: o selo "Juízo Final travado" explica, no seu campo e no dele', () => {
+    mount({
+      ...DRAFT,
+      self: { ...DRAFT.self, guard: ['K', 'K', 'K', 'K'], exodiaLocked: true },
+      opponent: { ...DRAFT.opponent, guard: ['K', 'K', 'K', 'K'], exodiaLocked: true },
+    });
+    const seals = screen.getAllByRole('button', { name: /^Juízo Final travado:/ });
+    expect(seals).toHaveLength(2);
+    expect(seals.some((seal) => /Os seus 4 K vieram do Equipar do começo/.test(seal.getAttribute('aria-label') ?? seal.textContent ?? ''))).toBe(true);
+  });
+});

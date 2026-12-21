@@ -9,6 +9,13 @@ describe('blockedText: o texto curto do botão barrado (spec §4)', () => {
     expect(blockedText('BUFF_LIMIT', 'Q', 'Bot', 4)).toBe('Os 4 Q já estão nos Bônus.');
   });
 
+  it('a Guarda cheia: o K nunca passa do limite (regras 19)', () => {
+    expect(blockedText('BUFF_LIMIT', 'K', 'Bot', 4)).toBe('A Guarda já está no limite de K.');
+    const K: SpecialCard = { id: 'k', kind: 'K', suit: 'copas' };
+    expect(cardBalloonText(K, 'BUFF_LIMIT', 'Bot', 4)).toBe('A Guarda já está no limite de K.');
+    expect(noPlayReasonText(K, 'BUFF_LIMIT', 'Bot', 4)).toBe('sua Guarda já está no limite de K; não cabe mais um');
+  });
+
   it('o limite de quem tem a iniciativa', () => {
     expect(blockedText('INITIATIVE_LIMIT', 'J', 'Bot', 4)).toBe('Com a iniciativa: só 1 J por turno.');
     expect(blockedText('INITIATIVE_LIMIT', 'Q', 'Bot', 4)).toBe('Com a iniciativa: só 1 Q por turno.');

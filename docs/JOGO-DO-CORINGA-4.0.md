@@ -45,7 +45,8 @@
 3.3. **Fileira de Ataque** e **Fileira de Defesa:** só numéricas, no máximo **8** em cada. A primeira carta que entra numa fileira
 fica na **frente**. É a da frente que sai depois de um ataque (7.4), e as trocas mexem na **última** (5.6, 11.5).
 
-3.4. **Bônus de Ataque** (os J, até 4), **Bônus de Defesa** (os Q, até 4) e **Guarda** (os K, sem limite).
+3.4. **Bônus de Ataque** (os J, até 4), **Bônus de Defesa** (os Q, até 4) e **Guarda** (os K, até 4; regra 19). Nenhuma jogada passa
+desses limites: o J, a Q ou o K que não cabe fica na mão, ou volta ao cemitério quando vem da coleta ou do Slot.
 
 3.5. **Cemitério:** um só, dos dois jogadores. É aberto: os dois veem tudo o que está nele.
 
@@ -53,7 +54,8 @@ fica na **frente**. É a da frente que sai depois de um ataque (7.4), e as troca
 
 4.1. O ciclo é: **Equipar, Equipar, Ataque, Equipar, Ataque, Equipar, Ataque…** (duas de Equipar no começo, depois alternando).
 
-4.2. As especiais só se jogam nas rodadas de **Ataque**. No Equipar elas ficam na mão.
+4.2. As especiais só se jogam nas rodadas de **Ataque**. No Equipar elas ficam na mão, com uma exceção: nas **duas rodadas de Equipar do
+começo**, J, Q e K também se equipam (5.9).
 
 ## 5. A rodada de Equipar
 
@@ -76,6 +78,16 @@ com as duas cheias.
 
 5.8. Depois da revelação, quem formou uma **quadra** (11.4) pode usar a Ressurreição na hora (11.5). Quem tem a iniciativa
 decide primeiro.
+
+5.9. **As especiais no Equipar do começo** (regra 19, `RULES_VERSION` 19): nas duas primeiras rodadas, você também pode pôr da mão
+**J nos Bônus de Ataque, Q nos Bônus de Defesa e K na Guarda**, em segredo, junto com as numéricas; elas aparecem na revelação. O Ás e o
+Selvagem ficam na mão. Valem o limite dos Bônus (4) e o da iniciativa (quem a tem põe 1 J e 1 Q por rodada). Nada acontece nesse
+momento: não há janela de reação, e os efeitos só valem a partir da 3ª rodada:
+- com 4 Q, o escudo da Defesa Absoluta liga no começo da 3ª rodada;
+- a cura passiva (2 K ou mais) fica ativa, mas só começa a valer na 3ª rodada;
+- com 4 K vindos do começo, **não há Juízo Final**: ele só vale se a sua Guarda cair para menos de 4 K e voltar a 4 com um K jogado no Ataque.
+  Um selo com o cadeado no seu campo explica isso.
+- Com especiais na mão, o Equipar sem numéricas não sai sozinho nessas rodadas: você confirma.
 
 ## 6. A rodada de Ataque
 
@@ -137,7 +149,7 @@ dobrada: DEF = (soma + bônus de quadra + prêmio do Slot) × 2 × (1 + número 
 8.2. **Q (Bônus de Defesa):** no seu turno, vai para os seus Bônus de Defesa e soma 1 ao multiplicador da DEF. Cabem 4. O
 quarto Q liga a Defesa Absoluta (11.1), e cada quarto Q que volta a liga de novo.
 
-8.3. **K (Guarda):** no seu turno, você põe na Guarda **um ou vários K de uma vez**. Cada jogada de K abre a janela de reação
+8.3. **K (Guarda):** no seu turno, você põe na Guarda **um ou vários K de uma vez**, até ela ter 4 (3.4). Cada jogada de K abre a janela de reação
 do oponente (12.1). O K absorve dano (7.4, passo 3), liga a cura passiva com 2 ou mais (11.3) e invoca o Juízo Final com 4 (11.7).
 
 8.4. **A, como Armadilha:** destrói **1 J, Q ou K** do oponente, e o Ás e o alvo vão para o cemitério.
@@ -290,7 +302,7 @@ A ordem num ataque (a cura conta os K que **sobram**):
 11.5.2. **Mausoléu permanente:** no seu turno de Ataque, funda **3 Ases da mão**, por ação direta. O Selvagem vale como Ás. Os três vão ao cemitério. Depois da animação, a fusão oferece a escolha exclusiva de **1 especial**, inclusive um dos Ases gastos e mesmo durante a sua trava. Essa coleta não inicia nem renova a trava e não inclui numérica: numérica + especial é a coleta de uma quadra. Ao recolher ou dispensar, o mesmo turno de Ataque continua, com o tempo restante preservado. O permanente dura até o fim da partida, sujeito à fusão mais recente, que transfere a posse. Ele pode coexistir com Mausoléus temporários.
 
 11.5.3. **Ressurreição S+:** cada dono de Mausoléu pode recolher **até 1 numérica e até 1 especial** por quadra própria. Escolha as duas na mesma resolução se quiser ambas. Quem estiver sem Mausoléu segue com a coleta numérica.
-- A especial deve ser equipada ou usada imediatamente, com o papel normal. J/Q entram nos Bônus sem gastar o limite da iniciativa. A quarta Q ativa a Defesa Absoluta. K vai à Guarda e abre reação, podendo invocar o Juízo Final.
+- A especial deve ser equipada ou usada imediatamente, com o papel normal. J/Q entram nos Bônus sem gastar o limite da iniciativa. A quarta Q ativa a Defesa Absoluta. K vai à Guarda e abre reação, podendo invocar o Juízo Final; com a Guarda já com 4 K, ele volta ao cemitério.
 - Ás oferece Armadilha ou Roubo comum com os alvos usuais, inclusive na janela após o Equipar. O Selvagem permite escolher J, Q ou A.
 - Sem espaço para equipar ou sem alvo para usar o Ás, a especial volta ao cemitério. A oportunidade é consumida e aplica a trava mesmo quando nenhuma numérica foi recolhida.
 - Se abrir mão de uma coleta ou deixar a chance passar, ela se perde. O desbloqueio da pilha permite aproveitar uma oportunidade nova de quadra. A fusão concede apenas a especial imediata.
@@ -299,7 +311,7 @@ A ordem num ataque (a cura conta os K que **sobram**):
 
 11.6. **Iniciativa:** veja 6.1.
 
-11.7. **Juízo Final (4 K ou mais na Guarda):** você invoca o Juízo Final e vence na hora, depois que a janela de reação da jogada de K se fecha. Na janela,
+11.7. **Juízo Final (4 K na Guarda):** você invoca o Juízo Final e vence na hora, depois que a janela de reação da jogada de K se fecha. Na janela,
 o oponente pode quebrar K com Ás e impedir o Juízo Final.
 
 11.8. **Slot da Sorte (quina):** 5 ou mais numéricas do **mesmo valor** na **mesma fileira**, de Ataque ou de Defesa, seguidas ou
@@ -313,7 +325,7 @@ não, formam uma **quina**. Toda quina também é uma quadra e mantém o bônus 
   Fileira de Defesa.
 - **Especial sorteada:** é usada **na hora**, como a especial da Ressurreição S+ (11.5.3), e nunca vai para a mão. J/Q entram nos Bônus
   sem gastar o limite da iniciativa, e a quarta Q liga a Defesa Absoluta. K vai à Guarda e abre a reação, podendo levar ao Juízo Final.
-  Ás oferece Armadilha ou Roubo comum, com os alvos usuais. O Selvagem permite escolher J, Q ou A. Sem espaço nos Bônus, sem alvo para o
+  Ás oferece Armadilha ou Roubo comum, com os alvos usuais. O Selvagem permite escolher J, Q ou A. Sem espaço nos Bônus ou na Guarda (4 K), sem alvo para o
   Ás ou com o tempo da escolha esgotado, a carta volta ao cemitério.
 - **O Slot não é coleta:** funciona durante a trava de coleta (11.5), não inicia nem renova a trava, não conta para as três coletas do
   Mausoléu temporário e não zera essa contagem.

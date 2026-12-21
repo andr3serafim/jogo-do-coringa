@@ -34,6 +34,7 @@ export function specialReturnText(view: PlayerView, card: Card, choice: SpecialR
   const role = choice.wildAs ?? card.kind;
   const reason = role === 'A' && !choice.aceAction ? 'O Ás está sem alvo para Armadilha ou Roubo.'
     : (role === 'J' || role === 'Q') && buffBlock(view, role) === 'BUFF_LIMIT' ? `Os Bônus de ${ROW_NAME[role === 'J' ? 'ATK' : 'DEF']} estão cheios.`
+    : role === 'K' && buffBlock(view, 'K') === 'BUFF_LIMIT' ? 'A Guarda já está no limite de K.'
     : undefined;
   if (!reason) return undefined;
   // O Slot da Sorte não é coleta: não consome oportunidade nem inicia a trava (spec do Slot, item 5).

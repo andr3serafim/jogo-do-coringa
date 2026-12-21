@@ -33,7 +33,8 @@ describe('medição E3', () => {
   });
 
   it('o acumulador fecha Exódias com os 4 K de uma vez (o "aos poucos" que aparece é do greedy do outro lado)', () => {
-    const { stats } = measureSeries(makeConfig(), [hoarder, BOTS.greedy], 30, 'e3-teste-acumulador-2');
+    // Com as especiais no Equipar do começo (regras 19), o acumulador fecha a Exódia de uma vez em ~5% das partidas: 120 para vê-la.
+    const { stats } = measureSeries(makeConfig(), [hoarder, BOTS.greedy], 120, 'e3-teste-acumulador-3');
     expect(stats.exodiaAtOnce).toBeGreaterThan(0);
   });
 

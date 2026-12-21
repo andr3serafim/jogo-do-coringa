@@ -35,6 +35,8 @@ export const DEFAULT_CONFIG: RulesConfig = {
   kingReactionAnyTarget: true,
   // Regras 18 (spec 2026-12-16-slot-da-sorte-design.md): a quina numérica abre o Slot da Sorte.
   luckSlot: true,
+  // Regras 19 (autor em 2026-12-21): J, Q e K também se equipam nas duas rodadas de Equipar do começo, sem efeito até a 3ª rodada.
+  openingSpecials: true,
 };
 
 export type ConfigOverrides = Partial<Omit<RulesConfig, 'deck'>> & {

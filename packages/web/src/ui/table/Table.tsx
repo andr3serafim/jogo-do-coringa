@@ -11,7 +11,7 @@ import { turnCue } from '../../model/clock.ts';
 import { botTitle, equipOpponentText, scoreText, thinkingText } from '../../model/copy.ts';
 import { opponentDeciding } from '../../model/thinking.ts';
 import { FINAL_JUDGMENT_PREFETCH_GUARD } from '../../model/final-judgment.ts';
-import { completeDraft, draftBoard } from '../../model/equip.ts';
+import { completeDraft, draftBoard, draftSpecials } from '../../model/equip.ts';
 import { newLineCount, type HistoryLine } from '../../model/history.ts';
 import { findInspectable, type Inspectable } from '../../model/inspect.ts';
 import type { TrainingLevel } from '../../model/local-room.ts';
@@ -105,6 +105,7 @@ export interface TableProps {
 
 const NO_TARGETS: ReadonlySet<string> = new Set();
 const NO_DRAFT: ReadonlySet<string> = new Set();
+const NO_SPECIALS: readonly string[] = [];
 
 /** Sem `state` ainda não há o que desenhar. */
 export function Table(props: TableProps) {
@@ -200,11 +201,14 @@ function TableView({
         ? snapshot.equipDraft
         : [];
   const board = moves.length > 0 ? draftBoard(view, moves) : null;
-  const self = board ? { ...view.self, attackRow: board.attackRow, defenseRow: board.defenseRow } : view.self;
-  const draftIds = board ? new Set(moves.map((pick) => pick.cardId)) : NO_DRAFT;
+  // As especiais do Equipar do começo (regras 19): saem da mão e entram nos Bônus e na Guarda como rascunho, até a revelação.
+  const specials = equipping && snapshot.equipConfirmed !== 'earlier' ? snapshot.equipSpecials : NO_SPECIALS;
+  const withRows = board ? { ...view.self, attackRow: board.attackRow, defenseRow: board.defenseRow } : view.self;
+  const self = specials.length > 0 ? { ...withRows, ...draftSpecials(withRows, specials) } : withRows;
+  const draftIds = board || specials.length > 0 ? new Set([...moves.map((pick) => pick.cardId), ...specials]) : NO_DRAFT;
 
   // No celular a mesa rola por dentro e a sua fileira pode estar fora da vista: a última carta posta vem para a vista.
-  const draftKey = moves.map((pick) => `${pick.cardId}:${pick.destination}`).join(',');
+  const draftKey = [...moves.map((pick) => `${pick.cardId}:${pick.destination}`), ...specials].join(',');
   useEffect(() => {
     if (draftKey === '') return;
     const drafts = document.querySelectorAll('[data-rascunho]');
@@ -354,7 +358,7 @@ function TableView({
           <div data-faixa-baixo data-reserva-chat={room?.chat && !replay ? '' : undefined} className="relative flex flex-none flex-col pb-[env(safe-area-inset-bottom)] pc:grid pc:flex-1 pc:grid-cols-[35fr_65fr] pc:content-center pc:items-center pc:px-6 pc:pb-2 pc:text-papel">
             {/* A consulta de ataques especiais no PC: no canto de cima da faixa, por cima dela (abaixo do PC ela mora no trilho). */}
             {pc && guide ? <div className="absolute left-4 top-3 z-10">{guide}</div> : null}
-            <Hand cards={view.self.hand} />
+            <Hand cards={self.hand} />
             {actionBar ? (
               <div
                 data-dica={BAR_ZONES.has(hintZone) ? hintZone : undefined}

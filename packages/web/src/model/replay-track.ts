@@ -167,6 +167,7 @@ export function replaySnapshot(track: ReplayTrack, message: StateMessage, frame:
     notice: null,
     receivedAt: 0,
     equipDraft: [],
+    equipSpecials: [],
     equipConfirmed: 'none',
     marks: NO_MARKS,
     marksBaseSeq: null,

@@ -77,10 +77,16 @@ function chooseEquip(view: PlayerView, legal: Action[], rng: Rng): Action {
     return best(discards, (a) => -a.cardIds.reduce((sum, id) => sum + keepValue(view, kinds.get(id)!), 0), (ties) => rng.pick(ties));
   }
   return best(
-    ofType(legal, 'EQUIP'),
+    mostSpecials(ofType(legal, 'EQUIP')),
     (a) => boardScore(placeAll(view.self, view.self.pending, a.destinations), view.opponent),
     (ties) => rng.pick(ties),
   );
+}
+
+/** No Equipar do começo (regras 19), o bot equipa todos os J, Q e K que cabem: fica com as montagens de mais especiais. */
+export function mostSpecials<T extends Extract<Action, { type: 'EQUIP' }>>(options: T[]): T[] {
+  const most = Math.max(0, ...options.map((a) => a.specials?.length ?? 0));
+  return options.filter((a) => (a.specials?.length ?? 0) === most);
 }
 
 /** Escolha da ordem pela situação de vida: 1º com letal; senão, 1º só se estiver atrás. */

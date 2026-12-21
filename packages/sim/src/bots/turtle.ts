@@ -1,6 +1,6 @@
 import type { Action } from '@coringa/engine';
 import { best, defenseBase, placeAll } from './eval.ts';
-import { greedyBot } from './greedy.ts';
+import { greedyBot, mostSpecials } from './greedy.ts';
 import type { Bot } from './types.ts';
 
 type Equip = Extract<Action, { type: 'EQUIP' }>;
@@ -24,7 +24,7 @@ export const turtleBot: Bot = (view, legal, rng) => {
     // O descarte do limite de especiais (CHOOSE, E3) vem antes do Equipar: o do greedy.
     if (options.length === 0) return greedyBot(view, legal, rng);
     return best(
-      options,
+      mostSpecials(options),
       (a) => defenseBase(placeAll(view.self, view.self.pending, a.destinations)) - 1000 * attackPlacements(a),
       (ties) => rng.pick(ties),
     );

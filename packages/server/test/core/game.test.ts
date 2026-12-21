@@ -200,20 +200,16 @@ describe('Equipar automático', () => {
     expect(r2.game!.recent.map((s) => s.seq)).toEqual([1, 2, 3]);
   });
 
-  it('a partida já começa com o passo automático quando alguém recebe só figuras (semente s33: p2 sem numéricas)', async () => {
-    // A semente muda quando o baralho muda (era s29 antes dos 8 Ás do sub-projeto 5).
-    const { h, p1, p2 } = await Harness.playing(undefined, 's33');
+  it('no começo, quem recebe só figuras confirma o Equipar vazio (regras 19: pode equipá-las); semente s33, p2 sem numéricas', async () => {
+    // A semente muda quando o baralho muda (era s29 antes dos 8 Ás do sub-projeto 5). Antes das regras 19 o passo saía sozinho.
+    const { h, p2 } = await Harness.playing(undefined, 's33');
     const rec = h.core.record!;
-    expect(rec.seq).toBe(2);
+    expect(rec.seq).toBe(1);
+    expect(rec.game!.steps).toEqual([]);
+    expect(rec.game!.state.players.find((p) => p.id === 'p2')!.pending).toHaveLength(0);
+    await h.send(p2, { t: 'act', id: 'vazio', epoch: rec.epoch, action: { type: 'EQUIP', destinations: [] } });
     expect(rec.game!.steps).toEqual([{ player: 'p2', action: { type: 'EQUIP', destinations: [] } }]);
     expect(rec.game!.strikes).toEqual({ p1: 0, p2: 0 });
-    for (const sock of [p1, p2]) {
-      expect(sock.inbox.slice(-3).map((m) => m.t)).toEqual(['room', 'state', 'state']);
-      expect(h.messages(sock, 'state').map((m) => m.seq)).toEqual([1, 2]);
-    }
-    expect(h.messages(p1, 'state')[1]!.events).toEqual(viewEvents([{ type: 'EquipSubmitted', player: 'p2' }], 'p1'));
-    expect(h.messages(p1, 'state')[1]!.view.opponent.equipSubmitted).toBe(true);
-    expect(rec.game!.recent.map((r) => r.seq)).toEqual([1, 2]);
   });
 });
 

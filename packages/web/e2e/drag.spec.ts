@@ -99,13 +99,14 @@ async function drag(page: Page, card: Locator, target: Locator): Promise<void> {
 }
 
 /**
- * O 1º Equipar pelos destinos oferecidos (o 2º vem vazio: com 3 especiais na mão, a compra reduzida da regra 15 dá só o A, e ele sai
- * sozinho) e a escolha da ordem: chega na fase principal, na sua vez de atacar.
+ * O 1º Equipar pelos destinos oferecidos (o 2º vem sem numéricas: com 3 especiais na mão, a compra reduzida da regra 15 dá só o A; com
+ * especiais na mão no começo, regras 19, ele espera o Confirmar) e a escolha da ordem: chega na fase principal, na sua vez de atacar.
  */
 async function toMainPhase(page: Page): Promise<void> {
   await page.goto(TRAINING);
   await expect(table(page)).toBeVisible();
   await expect(roundHeading(page)).toHaveText('Rodada 1');
+  await equipByUi(page);
   await equipByUi(page);
   await expect(roundHeading(page)).toHaveText('Rodada 3');
   await orderPanel(page).getByRole('button', { name: 'Atacar primeiro' }).click();

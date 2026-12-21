@@ -1,4 +1,5 @@
 import { luckBonus } from './luck-slot.ts';
+import { openingSpecialsOn } from './opening.ts';
 import { previewBetween } from './preview.ts';
 import { quadBonus, reevaluateQuads } from './quads.ts';
 import { finishGame, getPlayer, isGameOver, opponentOf, toGraveyard } from './state.ts';
@@ -91,7 +92,8 @@ export function defenseHealActive(side: { guard: SpecialCard[] }, config: Pick<R
  * Devastação não chama: as cartas destruídas por ela não curam.
  */
 export function healFromDefense(s: GameState, p: PlayerState, cards: NumCard[], ev: GameEvent[]): void {
-  if (!defenseHealActive(p, s.config)) return;
+  // Ativa desde o Equipar do começo, a cura só começa a valer na 3ª rodada (regras 19).
+  if (!defenseHealActive(p, s.config) || openingSpecialsOn(s.config, s.round)) return;
   for (const card of cards) heal(s, p, defenseHealOf(card, p), 'DEFENSE', card, ev);
 }
 

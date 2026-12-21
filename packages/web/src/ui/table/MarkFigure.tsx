@@ -25,6 +25,7 @@ const DISK: Record<MarkKind, string> = {
   ataque: 'bg-ouro',
   reflect: 'bg-tinta',
   mausoleu: 'bg-tinta',
+  juizo: 'bg-tinta',
 };
 
 /**

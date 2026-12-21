@@ -2,6 +2,7 @@ import {
   applyAction,
   createGame,
   DEFAULT_CONFIG,
+  equipIsAutomatic,
   legalActions,
   viewEvents,
   viewFor,
@@ -135,7 +136,8 @@ function myTurn(view: PlayerView): boolean {
 async function playToEnd(room: LocalRoom, timers: FakeTimers, limit = 5000, ui = false): Promise<void> {
   for (let i = 0; i < limit && room.room?.status !== 'FINISHED'; i++) {
     const view = room.state!.view;
-    const noButton = ui && view.phase.kind === 'EQUIP' && view.self.pending.length === 0;
+    // O Equipar vazio que sai sozinho não tem botão; no começo, com especiais na mão (regras 19), o painel tem o Confirmar.
+    const noButton = ui && view.phase.kind === 'EQUIP' && equipIsAutomatic(view.config, view.round, view.self);
     if (myTurn(view) && !noButton) {
       const ack = await room.act(legalActions(view)[0] as PlayerAction);
       expect(ack.ok, JSON.stringify(ack)).toBe(true);
@@ -309,12 +311,12 @@ describe('LocalRoom', () => {
   });
 
   it('o bot espera a folga das cenas raras antes de pensar: a jogada dele não corta a cena (decisoes.md 2026-11-01 (3))', async () => {
-    // Na semente `cena-4`, com o jogador jogando como o greedy, o Bot joga logo depois de cenas raras (4 vezes; a `cena-74` deixou de ter
-    // duas com a compra reduzida da regra 15).
+    // Na semente `cena-0`, com o jogador jogando como o greedy, o Bot joga logo depois de cenas raras (a `cena-74` deixou de ter duas com a
+    // compra reduzida da regra 15, e a `cena-4` com as especiais no Equipar do começo, regras 19).
     const scheduled: Array<{ delay: number; allowance: number }> = [];
     let published: ConnectionEvent[] = [];
     let base: FakeTimers['setTimer'] = () => undefined;
-    const { room, timers, events } = setup('cena-4', {
+    const { room, timers, events } = setup('cena-0', {
       setTimer: (fn, ms) => {
         const last = states(published).at(-1);
         scheduled.push({ delay: ms, allowance: last ? sceneAllowanceMs(last.events) : 0 });
@@ -324,10 +326,10 @@ describe('LocalRoom', () => {
     published = events;
     base = timers.setTimer;
     room.connect();
-    const rng = createRng('cena-4/me');
+    const rng = createRng('cena-0/me');
     for (let i = 0; i < 6000 && room.room?.status !== 'FINISHED'; i++) {
       const view = room.state!.view;
-      if (myTurn(view) && (view.phase.kind !== 'EQUIP' || view.self.pending.length > 0)) {
+      if (myTurn(view) && (view.phase.kind !== 'EQUIP' || !equipIsAutomatic(view.config, view.round, view.self))) {
         await room.act(BOTS.greedy(view, legalActions(view), rng) as PlayerAction);
       } else if (!timers.runNext()) break;
     }
@@ -353,7 +355,7 @@ describe('LocalRoom', () => {
     const rng = createRng('cena-4/me');
     for (let i = 0; i < 6000 && room.room?.status !== 'FINISHED'; i++) {
       const view = room.state!.view;
-      if (myTurn(view) && (view.phase.kind !== 'EQUIP' || view.self.pending.length > 0)) {
+      if (myTurn(view) && (view.phase.kind !== 'EQUIP' || !equipIsAutomatic(view.config, view.round, view.self))) {
         await room.act(BOTS.greedy(view, legalActions(view), rng) as PlayerAction);
       } else if (!timers.runNext()) break;
     }
@@ -380,15 +382,17 @@ describe('LocalRoom', () => {
         }
       }
       const last = list.at(-1);
-      if (!last || moments.length === 0 || sceneAllowanceMs(last.events) > 0) return null;
+      // A revelação do Equipar (com as especiais do começo, regras 19) tem o ritmo dela: fica de fora, como as cenas.
+      if (!last || moments.length === 0 || sceneAllowanceMs(last.events) > 0 || last.events.some((event) => event.type === 'CardsPlaced')) return null;
       const reaction = last.view.phase.kind === 'REACTION';
       // A cura do passo também dá folga (decisoes.md 2026-11-23 (10)): o Bot espera ela tocar.
-      return moments.reduce((sum, ms) => sum + ms, 0) + healsMs(last.events) + (reaction ? MOMENT_TAIL_MS : 1200);
+      // E a carta que sai da fileira ao cemitério (2026-12-11): o Bot espera o pouso.
+      return moments.reduce((sum, ms) => sum + ms, 0) + healsMs(last.events) + rowExitsMs(last.events) + (reaction ? MOMENT_TAIL_MS : 1200);
     };
     const checked: Array<{ delay: number; expected: number }> = [];
     let published: ConnectionEvent[] = [];
     let base: FakeTimers['setTimer'] = () => undefined;
-    const { room, timers, events } = setup('cena-74', {
+    const { room, timers, events } = setup('cena-4', {
       setTimer: (fn, ms) => {
         const expected = expectedWait(states(published));
         if (expected !== null) checked.push({ delay: ms, expected });
@@ -398,10 +402,10 @@ describe('LocalRoom', () => {
     published = events;
     base = timers.setTimer;
     room.connect();
-    const rng = createRng('cena-74/me');
+    const rng = createRng('cena-4/me');
     for (let i = 0; i < 6000 && room.room?.status !== 'FINISHED'; i++) {
       const view = room.state!.view;
-      if (myTurn(view) && (view.phase.kind !== 'EQUIP' || view.self.pending.length > 0)) {
+      if (myTurn(view) && (view.phase.kind !== 'EQUIP' || !equipIsAutomatic(view.config, view.round, view.self))) {
         await room.act(BOTS.greedy(view, legalActions(view), rng) as PlayerAction);
       } else if (!timers.runNext()) break;
     }
@@ -453,32 +457,33 @@ describe('LocalRoom', () => {
     // Sementes em que o jogador recebe 4 especiais (zero numéricas) no primeiro Equipar (com o baralho do sub-projeto 5, 8 Ás).
     const NO_NUMBERS = ['s618', 's701', 's852', 's867'];
 
-    it.each(NO_NUMBERS)('%s: o EQUIP vazio sai em nome do jogador, como passo próprio, depois do tempo de pensar, e a partida segue', (seed) => {
+    it.each(NO_NUMBERS)('%s: no começo, com as especiais na mão, o EQUIP vazio não sai sozinho (regras 19): o jogador confirma, e pode equipá-las', async (seed) => {
       const { room, timers, events } = setup(seed);
       room.connect();
       expect(room.state!.view.self.pending).toHaveLength(0);
-      // Ainda não saiu: ele espera num timer próprio, como a jogada do bot (o do bot é o outro).
-      expect(states(events).map((s) => s.seq)).toEqual([1]);
-      expect(states(events)[0]!.events).toEqual([]);
-      expect(timers.pending.size).toBe(2);
-      expect(timers.delays).toEqual([1200, 1200]);
+      expect(room.state!.view.self.hand.length).toBeGreaterThan(0);
+      // Só o timer do bot.
+      expect(timers.delays).toEqual([1200]);
       expect(timers.runNext()).toBe(true);
-      const all = states(events);
-      expect(all.map((s) => s.seq)).toEqual([1, 2]);
-      expect(all[1]!.view.self.equipSubmitted).toBe(true);
-      expect(all[1]!.view.phase.kind).toBe('EQUIP');
-      // Com a confirmação do bot o Equipar se resolve (o passo traz os eventos).
-      expect(timers.runNext()).toBe(true);
+      expect(states(events).at(-1)!.view.self.equipSubmitted).toBe(false);
+      expect(timers.runNext()).toBe(false);
+      const view = room.state!.view;
+      const withSpecials = legalActions(view).find((a) => a.type === 'EQUIP' && (a.specials ?? []).length > 0);
+      if (withSpecials) {
+        expect((await room.act(withSpecials as PlayerAction)).ok).toBe(true);
+      } else {
+        expect((await room.act({ type: 'EQUIP', destinations: [] })).ok).toBe(true);
+      }
       expect(room.state!.seq).toBeGreaterThanOrEqual(3);
-      expect(states(events).at(2)!.events.length).toBeGreaterThan(0);
     });
 
     it('o EQUIP vazio nunca sai no mesmo instante do passo que deu as cartas: a mesa só desenharia o último `state`, e o golpe que fecha a rodada (com a cena do Ataque Absoluto) sumia (decisoes.md 2026-11-03 (1), ponto 17)', async () => {
       // Sementes em que, com o jogador jogando como o greedy, ele recebe zero numéricas logo depois do último golpe de uma rodada
       // (procuradas de novo no ponto 16, com o greedy na janela da Ressurreição, e no Roubo com o buff da fileira, 2026-11-16: as partidas
       // mudaram; e na compra reduzida da regra 15, quando a `diag-20` saiu e a `diag-99` entrou, a que tem o vazio logo depois de uma cena;
-      // nas regras 16 (Defender) a `diag-99` deu lugar à `diag-157`, com o mesmo vazio depois de cena).
-      for (const seed of ['diag-1', 'diag-3', 'diag-157']) {
+      // nas regras 16 (Defender) a `diag-99` deu lugar à `diag-157`, com o mesmo vazio depois de cena; nas regras 19, as especiais no
+      // Equipar do começo, as três deram lugar a `diag-2`, `diag-52` e `diag-192`).
+      for (const seed of ['diag-2', 'diag-52', 'diag-192']) {
         const { room, timers } = setup(seed);
         room.connect();
         const rng = createRng(`${seed}/me`);
@@ -489,7 +494,7 @@ describe('LocalRoom', () => {
         });
         for (let i = 0; i < 6000 && room.room?.status !== 'FINISHED'; i++) {
           const view = room.state!.view;
-          if (myTurn(view) && (view.phase.kind !== 'EQUIP' || view.self.pending.length > 0)) {
+          if (myTurn(view) && (view.phase.kind !== 'EQUIP' || !equipIsAutomatic(view.config, view.round, view.self))) {
             // O jogador espera a mesa (5 s) antes de jogar, se o bot não jogar antes.
             const next = Math.min(...[...timers.pending.values()].map((entry) => entry.at));
             if (next < timers.now + 5_000) {
@@ -1088,7 +1093,7 @@ describe('LocalRoom: o Slot da Sorte', () => {
     let seen = room.state!.seq;
     for (let i = 0; i < 6000 && room.room?.status !== 'FINISHED'; i++) {
       const view = room.state!.view;
-      if (myTurn(view) && (view.phase.kind !== 'EQUIP' || view.self.pending.length > 0)) {
+      if (myTurn(view) && (view.phase.kind !== 'EQUIP' || !equipIsAutomatic(view.config, view.round, view.self))) {
         await room.act(BOTS.greedy(view, legalActions(view), rng) as PlayerAction);
       } else if (!timers.runNext()) break;
       if (room.state!.seq !== seen) {
@@ -1100,7 +1105,7 @@ describe('LocalRoom: o Slot da Sorte', () => {
 
   it('o Slot do Bot conta 1 s de espera', async () => {
     const checked: Array<{ delay: number; expected: number }> = [];
-    for (const seed of ['slot-3', 'slot-10', 'slot-31']) {
+    for (const seed of ['slot-32', 'slot-72', 'slot-97']) {
       let published: ConnectionEvent[] = [];
       let base: FakeTimers['setTimer'] = () => undefined;
       const { room, timers, events } = setup(seed, {
@@ -1124,11 +1129,11 @@ describe('LocalRoom: o Slot da Sorte', () => {
     expect(SLOT_BOT_WAIT_MS).toBeLessThan(SLOT_WAIT_MS);
   });
 
-  /** A partida `slot-102` até o passo 56: o Slot do jogador, com a jogada do Bot agendada depois dele. */
+  /** A partida `slot-4` (era a `slot-102` antes das regras 19) até o Slot do jogador, com a jogada do Bot agendada depois dele. */
   async function playerSlot() {
-    const { room, timers } = setup('slot-102');
+    const { room, timers } = setup('slot-4');
     room.connect();
-    await playUntil(room, timers, 'slot-102', (state) => slotsOf(state).some((event) => event.player === 'p1') && timers.pending.size > 0);
+    await playUntil(room, timers, 'slot-4', (state) => slotsOf(state).some((event) => event.player === 'p1') && timers.pending.size > 0);
     const state = room.state!;
     expect(slotsOf(state).map((event) => event.player)).toEqual(['p1']);
     expect(timers.pending.size).toBe(1);

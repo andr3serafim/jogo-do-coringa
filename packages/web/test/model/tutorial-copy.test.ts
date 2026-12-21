@@ -35,7 +35,7 @@ describe('hintParagraphs', () => {
     const [equip] = hintParagraphs('equip');
     expect(equip).toContain('na ordem que quiser');
     // A compra reduzida (regra 15) é dita aqui: a dica do limite não a mostra.
-    expect(equip).toContain('cada uma é uma carta a menos no próximo Equipar');
+    expect(equip).toContain('cada especial na mão é uma carta a menos no próximo Equipar');
     expect(equip).not.toMatch(/ordem em que saíram/);
   });
 

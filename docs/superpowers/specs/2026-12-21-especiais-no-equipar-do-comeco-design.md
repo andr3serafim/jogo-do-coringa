@@ -1,0 +1,34 @@
+# As especiais no Equipar do começo (regras 19)
+
+Pedido do autor, 2026-12-21. `RULES_VERSION` 19, chave `openingSpecials` (ligada no `DEFAULT_CONFIG`).
+
+## A regra
+
+- Nas duas rodadas de Equipar do começo (rodadas 1 e 2), J, Q e K da mão também se equipam: J nos Bônus de Ataque, Q nos de Defesa, K na
+  Guarda. Ás e Selvagem ficam na mão. Depois dessas duas rodadas, tudo segue como antes (as especiais só se jogam no Ataque).
+- Em segredo: a escolha vai no `EQUIP` (`specials`), as cartas ficam na mão até a revelação e entram com as numéricas (`BuffPlayed`,
+  `GuardPlayed`). Nenhum efeito acontece nesse momento: sem janela de reação, sem combos.
+- Limites: o dos Bônus (`buffLimit`), o da iniciativa (quem a tem põe 1 J e 1 Q por rodada) e o da Guarda (`guardLimit`: 4 K).
+- **Nunca 5 J, 5 Q ou 5 K** (o autor, 2026-12-21), em qualquer rodada e por qualquer caminho: o Equipar do começo, o K jogado no Ataque
+  (legal só até a Guarda ter 4; o excedente fica na mão), o Roubo S+, a coleta da Ressurreição S+ e o Slot da Sorte (a especial sem
+  espaço volta ao cemitério). `equipBuff` e `equipGuard` recusam como última trava, e os invariantes dos testes conferem as três zonas.
+  O limite da Guarda vem com a mesma chave `openingSpecials`, para os replays antigos seguirem iguais.
+- 4 J: o Ataque Absoluto vale naturalmente a partir do primeiro ataque (3ª rodada).
+- 4 Q: o escudo da Defesa Absoluta liga no começo da 3ª rodada (`startAttackRound`). (confirmado pelo autor, caso de borda 1a).
+- 4 K: ficam na Guarda sem Juízo Final (`exodiaLocked`). Ele volta a valer quando a Guarda, abaixo de 4, chega a 4 de novo com um K jogado
+  no Ataque. Um 5º K nunca existe (o autor, 2026-12-21: "em nenhum momento pode haver a sequer possibilidade de equipar 5 K ou mais;
+  isso vale para Q e J também"). O selo "Juízo Final travado" (cadeado) no campo explica.
+- Cura passiva com 2 K: ativa (o selo aparece), mas só vale a partir da 3ª rodada; a dica diz isso.
+- O Equipar sem numéricas sai sozinho só com a mão vazia nessas rodadas (`equipIsAutomatic`): com especiais na mão, o jogador confirma. A
+  regra olha só a contagem da mão (pública), para não revelar quais cartas são.
+
+## A mesa
+
+- No Equipar do começo, as J, Q e K que ainda cabem respiram na mão. O toque põe a carta na zona dela como rascunho; o Desfazer e o
+  Recomeçar valem para elas também. Com especiais na mão e sem numéricas, o painel mostra o Confirmar.
+- Os bots equipam tudo o que cabe (o acumulador de K da medição E3 guarda os K).
+- O terminal (`pnpm play`) segue sem perguntar pelas especiais: a escolha do jogador ali é só a das numéricas.
+
+## Fica para depois
+
+- `pnpm sim:dificil --recomecar` (job à parte): a regra mudou o equilíbrio (a partida de roteiro do terminal passou de 193 para 348 passos).

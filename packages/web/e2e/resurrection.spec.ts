@@ -1,10 +1,10 @@
 // A janela da Ressurreição no treino (ponto 16, plano do bloco E, Tarefa 7): a quadra que se forma na revelação do Equipar abre o
-// painel no lugar da barra, antes do ataque. A semente (`seeds.ts`) abre a janela do jogador na rodada 4, jogando como o `playOnce`.
+// painel no lugar da barra, antes do ataque. A semente (`seeds.ts`) abre a janela do jogador cedo, jogando como o `playOnce`.
 // A troca da última carta e a fileira protegida não aparecem aqui (o `playOnce` nunca enche as duas fileiras): ficam nos testes da
 // mesa (`test/ui/resurrection-window.test.tsx`).
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { axe, band, expectNoHorizontalScroll, expectWhollyInView, failOnConsoleErrors, playUntil, roundNumber } from './helpers.ts';
-import { RESURRECTION_E2E_SEED } from './seeds.ts';
+import { RESURRECTION_E2E_ROUND, RESURRECTION_E2E_SEED } from './seeds.ts';
 
 const TRAINING = `/treino?semente=${RESURRECTION_E2E_SEED}&nivel=medio`;
 const windowPanel = (page: Page): Locator => page.getByRole('region', { name: 'Janela da Ressurreição' });
@@ -19,8 +19,8 @@ async function photo(page: Page, testInfo: TestInfo, name: string): Promise<void
 /** Joga como o `playOnce` até a janela da Ressurreição ser sua. */
 async function openWindow(page: Page): Promise<void> {
   await page.goto(TRAINING);
-  await playUntil(page, (p) => keepButton(p).isVisible());
-  expect(await roundNumber(page)).toBe(4);
+  await playUntil(page, (p) => keepButton(p).isVisible(), { timeoutMs: 100_000 });
+  expect(await roundNumber(page)).toBe(RESURRECTION_E2E_ROUND);
   await expect(band(page)).toContainText('Equipar · sua Ressurreição');
 }
 
@@ -56,7 +56,7 @@ test('a janela da Ressurreição: o painel antes do ataque, com o foco; ressusci
   await expect(dialog).toBeHidden();
   // A cena da Ressurreição toca (4,6 s), e a janela fecha: a rodada de Ataque começa.
   await expect(windowPanel(page)).toBeHidden({ timeout: 20_000 });
-  await expect.poll(() => roundNumber(page), { timeout: 20_000 }).toBe(5);
+  await expect.poll(() => roundNumber(page), { timeout: 20_000 }).toBe(RESURRECTION_E2E_ROUND + 1);
   guard.expectClean();
 });
 
@@ -65,7 +65,7 @@ test('a janela da Ressurreição: dispensar perde a chance e conserva o bônus d
   await openWindow(page);
   await keepButton(page).click();
   await expect(windowPanel(page)).toBeHidden();
-  await expect.poll(() => roundNumber(page), { timeout: 20_000 }).toBe(5);
+  await expect.poll(() => roundNumber(page), { timeout: 20_000 }).toBe(RESURRECTION_E2E_ROUND + 1);
   // A marca é só a figura (a `MarkFigure`): o nome mora no nome acessível do botão, "nome: o que faz".
   await expect(page.getByRole('button', { name: /^1 Ressurreição disponível:/ })).toHaveCount(0);
   await expect(page.locator('[data-campo="p1"] [data-quadra]')).toHaveCount(1);

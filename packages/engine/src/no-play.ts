@@ -1,5 +1,6 @@
 import { buffBlock } from './buff-block.ts';
 import { legalActions } from './legal-actions.ts';
+import { guardLimit } from './opening.ts';
 import type { Action, PlayerView, SpecialCard, SpecialKind } from './types.ts';
 
 /**
@@ -13,7 +14,7 @@ import type { Action, PlayerView, SpecialCard, SpecialKind } from './types.ts';
  * - `REACTION_TRAP_ONLY`: na sua janela de reação só o A (ou o Selvagem como A) responde (spec §1.7).
  * - `REACTION_REFLECT`: na resposta a um Reflect, só outro Reflect (K + J + Q da mão).
  * - `REACTION_DEVASTATION`: contra uma Devastação, só o Reflect (K + J + Q da mão).
- * - `BUFF_LIMIT`: os buffs daquele papel já estão no limite, e o Sacrifício não tem alvo.
+ * - `BUFF_LIMIT`: os buffs daquele papel já estão no limite, e o Sacrifício não tem alvo; no K, a Guarda já tem `exodiaGuard` K.
  * - `INITIATIVE_LIMIT`: com a iniciativa, o J (ou a Q) deste turno já foi posto nos Bônus (regra 10), e o Sacrifício não tem alvo.
  * - `NO_TARGET`: o A não tem J, Q ou K do oponente para mirar (as cartas de um Reflect não contam) nem numérica para roubar.
  * - `NO_GUARD_TARGET`: contra K jogado, sem `kingReactionAnyTarget` (replays de antes das regras 17), o A só mira a Guarda, e ela está vazia.
@@ -80,6 +81,8 @@ export function noPlayReason(view: PlayerView, card: SpecialCard): NoPlayReason 
     case 'ATTACK_MAIN':
       if (phase.player !== view.me) return 'OPPONENT_TURN';
       if (card.kind === 'J' || card.kind === 'Q') return buffBlock(view, card.kind) ?? 'BUFF_LIMIT';
+      // O K sem jogada: a Guarda já tem os `exodiaGuard` K.
+      if (card.kind === 'K' && view.self.guard.length >= guardLimit(view.config)) return 'BUFF_LIMIT';
       if (card.kind === 'WILD') return 'NO_ROLE';
       return opponent.absoluteDefense ? 'TARGET_PROTECTED' : 'NO_TARGET';
     case 'REACTION':

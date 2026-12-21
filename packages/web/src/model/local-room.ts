@@ -6,6 +6,7 @@ import {
   actingPlayers,
   applyAction,
   createGame,
+  equipIsAutomatic,
   legalActions,
   makeConfig,
   viewEvents,
@@ -429,10 +430,10 @@ export class LocalRoom implements RoomConnection {
     }, delay);
   }
 
-  /** O jogador está no Equipar sem numéricas e ainda não confirmou. */
+  /** O jogador está no Equipar sem numéricas (no começo, também sem especiais na mão: regras 19) e ainda não confirmou. */
   #owesEmptyEquip(): boolean {
     const player = this.#game.players.find((candidate) => candidate.id === LOCAL_ME);
-    return this.#game.phase.kind === 'EQUIP' && player !== undefined && !player.equipSubmitted && player.pending.length === 0;
+    return this.#game.phase.kind === 'EQUIP' && player !== undefined && !player.equipSubmitted && equipIsAutomatic(this.#game.config, this.#game.round, player);
   }
 
   #autoEquip(): void {

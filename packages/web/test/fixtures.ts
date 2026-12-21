@@ -56,7 +56,14 @@ export interface SeededStep {
  * 6 Ás). As partidas com semente fixa (as marcas, o replay de teste) foram escolhidas com ela; a config padrão de agora (500, 8 e
  * 8 Ás) entra pelos testes que a pedem.
  */
-export const REFERENCE_CONFIG: ConfigOverrides = { hp: 300, rowLimit: 7, resurrectSameTurn: undefined, deck: { numericCopies: 8, faceCopies: 6, aceCopies: 6 } };
+// Sem as especiais no Equipar do começo (regras 19): as partidas de referência seguem as de antes, e os passos e ids dos testes valem.
+export const REFERENCE_CONFIG: ConfigOverrides = {
+  hp: 300,
+  rowLimit: 7,
+  resurrectSameTurn: undefined,
+  openingSpecials: undefined,
+  deck: { numericCopies: 8, faceCopies: 6, aceCopies: 6 },
+};
 
 /**
  * Uma partida bot × bot (greedy × greedy por padrão) com semente fixa, passo a passo. Pode terminar
@@ -130,6 +137,8 @@ export interface SideSpec {
   absoluteDefense?: boolean;
   /** Escolheu Defender nesta rodada (regras 16). */
   defending?: boolean;
+  /** O Juízo Final travado pelos K do Equipar do começo (regras 19). */
+  exodiaLocked?: boolean;
   resurrections?: Array<{ row: RowName; value: Rank }>;
   /** O dano causado nesta rodada de Ataque (o placar da iniciativa). */
   damageThisRound?: number;
@@ -218,6 +227,7 @@ export function scenarioAt(spec: ViewSpec = {}): { state: GameState; view: Playe
     p.reflect = side.reflect ? { k: special('K', owner), j: special('J', owner), q: special('Q', owner) } : null;
     p.absoluteDefense = side.absoluteDefense ?? false;
     if (side.defending === true) p.defending = true;
+    if (side.exodiaLocked === true) p.exodiaLocked = true;
     p.quads = [];
     p.resurrections = (side.resurrections ?? []).map((r) => ({ ...r, formedAtRound: state.round }));
     p.damageThisRound = side.damageThisRound ?? 0;

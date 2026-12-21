@@ -2,6 +2,7 @@ import { equipGuard } from './actions/main.ts';
 import { advanceResurrection, applyCollectedSpecial } from './actions/resurrection.ts';
 import { fail } from './errors.ts';
 import { ownsMausoleum, resurrectionAceActions } from './mausoleum.ts';
+import { guardLimit } from './opening.ts';
 import { hasResurrectPlay } from './quads.ts';
 import { nextInt } from './rng.ts';
 import { getPlayer, opponentOf, removeById, toGraveyard } from './state.ts';
@@ -131,6 +132,12 @@ export function resolveLuckSpecial(s: GameState, p: PlayerState, card: SpecialCa
     ev.push({ type: 'LuckSpecialUsed', player: p.id, card, role, outcome });
   };
   if (card.kind === 'K') {
+    // Com a Guarda cheia (`exodiaGuard` K), o K volta ao cemitério, como o J e a Q sem espaço.
+    if (p.guard.length >= guardLimit(s.config)) {
+      report('K', 'RETURNED');
+      toGraveyard(s, [card]);
+      return;
+    }
     report('K', 'EQUIPPED');
     equipGuard(s, p, [card], ev, s.phase);
     return;

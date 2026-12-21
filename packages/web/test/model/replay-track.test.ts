@@ -391,6 +391,7 @@ describe('replaySnapshot', () => {
       notice: null,
       receivedAt: 0,
       equipDraft: [],
+      equipSpecials: [],
       equipConfirmed: 'none',
       marks: NO_MARKS,
       marksBaseSeq: null,

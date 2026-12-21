@@ -19,6 +19,7 @@ import {
   FortressIcon,
   GuardIcon,
   HealIcon,
+  LockIcon,
   ReflectIcon,
   VACANCY_ART_CLASS,
   VacancyArt,
@@ -240,6 +241,8 @@ function Zones({ player, name, view, self }: { player: PublicPlayer; name: strin
     plates.push(mark('res', resurrectionsText(player.resurrectionCount), <ResurrectIcon className={markIcon} />, player.resurrectionCount));
   }
   if (absoluteAttackArmed(player, view.config)) plates.push(mark('ataque', 'Ataque Absoluto armado', <AbsoluteAttackIcon className={markIcon} />));
+  // Os K do Equipar do começo (regras 19) que chegaram ao limite: o Juízo Final travado, explicado na dica.
+  if (player.exodiaLocked === true) plates.push(mark('juizo', 'Juízo Final travado', <LockIcon className={markIcon} />));
 
   // Os bônus em escala acompanham a mesa que toca, como o total e o ouro de quem lidera: a carta que ainda voa até a zona só conta no pouso
   // dela, e o escudo de ouro dos Q (a Defesa Absoluta) chega e sai com a insígnia do retrato.

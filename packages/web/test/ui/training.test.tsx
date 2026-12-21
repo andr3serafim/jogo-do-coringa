@@ -500,9 +500,17 @@ describe('/treino: a ordem não sai sozinha (decisoes.md 2026-11-02 (9), ponto 7
     render(<App api={fakeApi()} />);
     await settle();
     await equipByUi(user);
-    advance(2_600);
-    // O 2º Equipar vem vazio (a compra reduzida da regra 15 dá só especiais ao jogador) e sai sozinho.
-    advance(2_600);
+    // O 2º Equipar vem sem numéricas (a compra reduzida da regra 15 dá só especiais ao jogador) e, com especiais na mão no começo
+    // (regras 19), espera o Confirmar.
+    const confirm = (): HTMLElement | null => {
+      const panel = screen.queryByRole('region', { name: 'Equipar' });
+      if (panel === null || within(panel).queryByRole('list', { name: 'Destinos' }) !== null) return null;
+      const button = within(panel).queryByRole('button', { name: 'Confirmar' });
+      return button !== null && !(button as HTMLButtonElement).disabled ? button : null;
+    };
+    for (let t = 0; t < 10_000 && confirm() === null; t += 100) advance(100);
+    await user.click(confirm()!);
+    for (let t = 0; t < 10_000 && screen.queryByRole('region', { name: 'Escolha da ordem' }) === null; t += 100) advance(100);
     const order = screen.getByRole('region', { name: 'Escolha da ordem' });
     expect(order.querySelector('[data-auto-barra]')).toBeNull();
     expect(within(order).queryByText(/sai sozinho/)).not.toBeInTheDocument();

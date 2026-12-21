@@ -29,6 +29,15 @@ describe('a especial que volta à pilha (spec 2026-12-06-ressurreicao-s-mais §3
     const view = scenarioAt({ config: { resurrectSameTurn: true }, phase: { kind: 'RESURRECTION', player: 'p1', next: null } }).view;
     expect(specialReturnText(view, ace, { cardId: ace.id })).toBe('O Ás está sem alvo para Armadilha ou Roubo. A especial volta ao cemitério, consome a oportunidade e inicia a trava.');
   });
+  it('o K com a Guarda cheia (4 K) volta: nunca 5 K (regras 19)', () => {
+    const king = { id: 'k-da-pilha', kind: 'K', suit: 'copas' } as const;
+    const view = scenarioAt({
+      config: { resurrectSameTurn: true, openingSpecials: true },
+      self: { guard: ['K', 'K', 'K', 'K'] },
+      phase: { kind: 'RESURRECTION', player: 'p1', next: null },
+    }).view;
+    expect(specialReturnText(view, king, { cardId: king.id })).toBe('A Guarda já está no limite de K. A especial volta ao cemitério, consome a oportunidade e inicia a trava.');
+  });
   it('na fusão, não fala em trava', () => {
     const view = scenarioAt({ config: { resurrectSameTurn: true }, phase: { kind: 'RESURRECTION', source: 'FUSION', player: 'p1', next: null } }).view;
     expect(specialReturnText(view, ace, { cardId: ace.id })).toBe('O Ás está sem alvo para Armadilha ou Roubo. A especial volta ao cemitério e consome a oportunidade.');
