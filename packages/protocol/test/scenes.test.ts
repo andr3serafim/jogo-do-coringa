@@ -124,13 +124,13 @@ describe('a folga do Slot da Sorte', () => {
   const botWait: SlotWait = (player) => (player === 'p2' ? SLOT_BOT_WAIT_MS : SLOT_WAIT_MS);
 
   it('os tempos do Slot: abertura, espera, giro, o extra da especial e a espera do Bot', () => {
-    expect([SLOT_INTRO_MS, SLOT_WAIT_MS, SLOT_SPIN_MS, SLOT_SPECIAL_EXTRA_MS, SLOT_BOT_WAIT_MS]).toEqual([1_600, 5_000, 5_000, 600, 1_000]);
+    expect([SLOT_INTRO_MS, SLOT_WAIT_MS, SLOT_SPIN_MS, SLOT_SPECIAL_EXTRA_MS, SLOT_BOT_WAIT_MS]).toEqual([1_600, 5_000, 6_000, 600, 1_000]);
   });
 
   it('a folga do Slot é abertura + espera + giro, e a especial soma 600 ms', () => {
-    expect(slotAllowanceMs({ type: 'LuckSlotDrawn', card: { kind: 'NUM' } })).toBe(11_600);
-    expect(slotAllowanceMs({ type: 'LuckSlotDrawn', card: { kind: 'A' } })).toBe(12_200);
-    expect(slotAllowanceMs({ type: 'LuckSlotDrawn', card: { kind: 'NUM' } }, SLOT_BOT_WAIT_MS)).toBe(7_600);
+    expect(slotAllowanceMs({ type: 'LuckSlotDrawn', card: { kind: 'NUM' } })).toBe(12_600);
+    expect(slotAllowanceMs({ type: 'LuckSlotDrawn', card: { kind: 'A' } })).toBe(13_200);
+    expect(slotAllowanceMs({ type: 'LuckSlotDrawn', card: { kind: 'NUM' } }, SLOT_BOT_WAIT_MS)).toBe(8_600);
   });
 
   it('o sorteio não é cena; o vazio e o uso da especial não dão folga de Slot', () => {
@@ -140,24 +140,24 @@ describe('a folga do Slot da Sorte', () => {
   });
 
   it('o Slot fica fora do teto', () => {
-    expect(stepAllowanceMs([resurrected, drawn('p1', nine), round], null)).toBe(4_600 + 11_600 + 900);
+    expect(stepAllowanceMs([resurrected, drawn('p1', nine), round], null)).toBe(4_600 + 12_600 + 900);
     // Com uma Exódia junto, o teto (8 000) só corta as cenas: a folga do Slot e o ritmo seguem inteiros.
     const exodia: GameEvent = { type: 'Exodia', player: 'p2' };
-    expect(stepAllowanceMs([exodia, resurrected, drawn('p1', nine), round], null)).toBe(SCENE_ALLOWANCE_CAP_MS + 11_600 + 900);
+    expect(stepAllowanceMs([exodia, resurrected, drawn('p1', nine), round], null)).toBe(SCENE_ALLOWANCE_CAP_MS + 12_600 + 900);
   });
 
   it('o Slot do Bot conta a espera de 1 s', () => {
-    expect(stepAllowanceMs([resurrected, drawn('p2', nine), round], null, 0, botWait)).toBe(4_600 + 7_600 + 900);
-    expect(slotsMs([drawn('p1', nine), drawn('p2', nine)], botWait)).toBe(11_600 + 7_600);
+    expect(stepAllowanceMs([resurrected, drawn('p2', nine), round], null, 0, botWait)).toBe(4_600 + 8_600 + 900);
+    expect(slotsMs([drawn('p1', nine), drawn('p2', nine)], botWait)).toBe(12_600 + 8_600);
   });
 
   it('o lead e o resto de cada Slot', () => {
     const events = [resurrected, drawn('p1', nine), drawn('p2', ace), used, round];
     expect(slotLeadMs(events, 0)).toBe(4_600);
     expect(slotLeadMs(events, 1)).toBe(0);
-    expect(slotRemainingMs(events, 0)).toBe(5_000 + 12_200 + 900);
-    expect(slotRemainingMs(events, 1)).toBe(5_600 + 900);
-    expect(slotRemainingMs(events, 0, botWait)).toBe(5_000 + 8_200 + 900);
+    expect(slotRemainingMs(events, 0)).toBe(6_000 + 13_200 + 900);
+    expect(slotRemainingMs(events, 1)).toBe(6_600 + 900);
+    expect(slotRemainingMs(events, 0, botWait)).toBe(6_000 + 9_200 + 900);
   });
 
   it('o passo com a especial do Slot usa o teto largo da especial recolhida: as cenas do passo cabem juntas', () => {

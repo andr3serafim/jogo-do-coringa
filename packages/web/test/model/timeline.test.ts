@@ -91,11 +91,11 @@ describe('Slot da Sorte: a cena da roleta', () => {
     for (const viewer of ['p1', 'p2'] as const) {
       const [beat] = buildTimeline([drawn(num('n9'))], { ...LIVE, viewer, decisionPending: true });
       expect(beat).toMatchObject({ kind: 'scene', scene: 'LUCK_SLOT', durationMs: slotAllowanceMs(drawn(num('n9'))), held: true, invert: null });
-      expect(beat!.durationMs).toBe(11_600);
+      expect(beat!.durationMs).toBe(12_600);
       expect(beat!.slot).toEqual({ index: 0, owner: 'p1', introMs: SLOT_INTRO_MS, waitMs: SLOT_WAIT_MS, spinMs: SLOT_SPIN_MS, special: false });
     }
     const [ace] = buildTimeline([drawn(face('a-do-slot', 'A'), 'p2')], { ...LIVE, viewer: 'p1', decisionPending: true });
-    expect(ace).toMatchObject({ kind: 'scene', scene: 'LUCK_SLOT', durationMs: 12_200, held: true, invert: null });
+    expect(ace).toMatchObject({ kind: 'scene', scene: 'LUCK_SLOT', durationMs: 13_200, held: true, invert: null });
     expect(ace!.slot).toMatchObject({ index: 0, owner: 'p2', spinMs: slotSpinMs(drawn(face('a-do-slot', 'A'))), special: true });
     expect(ace!.durationMs).toBe(ace!.slot!.introMs + ace!.slot!.waitMs + ace!.slot!.spinMs);
     expect(SCENE_MS).not.toHaveProperty('LuckSlotDrawn');
@@ -427,7 +427,7 @@ describe('as cenas raras (U3 do sub-projeto 5)', () => {
       REFLECT_CANCELED: 1_400,
       RESURRECTED: 4_600,
       FINAL_BLOW: 1_400,
-      LUCK_SLOT: 11_600,
+      LUCK_SLOT: 12_600,
     });
   });
 

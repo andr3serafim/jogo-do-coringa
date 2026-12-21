@@ -274,8 +274,8 @@ export function paceMs(events: readonly GameEvent[], viewer: PlayerId | null): n
 export const SLOT_INTRO_MS = 1_600;
 /** A espera do GIRAR, contada de quando o botão aparece: sem clique, a roleta gira sozinha no fim dela. */
 export const SLOT_WAIT_MS = 5_000;
-/** O giro da numérica, do clique ao fim da entrega. */
-export const SLOT_SPIN_MS = 5_000;
+/** O giro da numérica, do clique ao fim da entrega (6 s desde a prévia do autor, 2026-12-21: mais suspense no fim). */
+export const SLOT_SPIN_MS = 6_000;
 /** O que a especial soma ao giro: a câmera lenta e o carimbo "CARTA ESPECIAL!". */
 export const SLOT_SPECIAL_EXTRA_MS = 600;
 /** A espera do Bot (e do replay) antes de girar. */

@@ -33,6 +33,17 @@ describe('os instantes do Slot da Sorte', () => {
     expect(slotTimes(false)).toBe(SLOT_AT);
     expect(slotTimes(true)).toBe(SLOT_SPECIAL_AT);
   });
+
+  it.each([
+    ['numérica', SLOT_AT, 600],
+    ['especial', SLOT_SPECIAL_AT, 900],
+  ] as const)('o fim do giro tem suspense (prévia do autor, 2026-12-21): desaceleração longa e quase-acerto demorado (%s)', (_, times, pauseMs) => {
+    // A roda girava e a carta saía rápido demais: o segundo a mais do giro vai quase todo para o fim.
+    expect(times.fastEnd).toBeLessThanOrEqual(1_200);
+    expect(times.decelEnd - times.fastEnd).toBeGreaterThanOrEqual(2_300);
+    expect(times.pauseEnd - times.decelEnd).toBeGreaterThanOrEqual(pauseMs);
+    expect(times.lockAt - times.pauseEnd).toBeGreaterThanOrEqual(400);
+  });
 });
 
 describe('o rolo', () => {
@@ -133,10 +144,10 @@ describe('o rolo', () => {
 describe('os estágios do giro', () => {
   it('pular vai à trava e depois à entrega', () => {
     expect(slotSkipTo(500, false)).toBe(SLOT_AT.lockAt);
-    expect(slotSkipTo(3_500, false)).toBe(SLOT_AT.revealEnd);
-    expect(slotSkipTo(4_200, false)).toBeNull();
-    expect(slotSkipTo(3_500, true)).toBe(SLOT_SPECIAL_AT.lockAt);
-    expect(slotSkipTo(4_200, true)).toBe(SLOT_SPECIAL_AT.revealEnd);
+    expect(slotSkipTo(SLOT_AT.lockAt + 100, false)).toBe(SLOT_AT.revealEnd);
+    expect(slotSkipTo(SLOT_AT.revealEnd + 200, false)).toBeNull();
+    expect(slotSkipTo(SLOT_SPECIAL_AT.pauseEnd + 100, true)).toBe(SLOT_SPECIAL_AT.lockAt);
+    expect(slotSkipTo(SLOT_SPECIAL_AT.lockAt + 500, true)).toBe(SLOT_SPECIAL_AT.revealEnd);
   });
 
   it('o estágio segue os instantes do giro', () => {
@@ -171,7 +182,7 @@ describe('os estágios do giro', () => {
         expect(domStage('spin', t, special, false)).toBe(expected[slotStage(t, special, false)]);
       }
     }
-    expect(new Set([0, 1_200, 2_800, 3_100, 3_400, 4_000, 5_000].map((t) => domStage('spin', t, false, false)))).toEqual(new Set(['girando', 'revelada', 'entrega']));
+    expect(new Set([0, SLOT_AT.fastEnd, SLOT_AT.decelEnd, SLOT_AT.pauseEnd, SLOT_AT.lockAt, SLOT_AT.revealEnd, SLOT_AT.end].map((t) => domStage('spin', t, false, false)))).toEqual(new Set(['girando', 'revelada', 'entrega']));
     expect(domStage('spin', 0, false, true)).toBe('revelada');
     expect(domStage('spin', 1_500, false, true)).toBe('entrega');
   });

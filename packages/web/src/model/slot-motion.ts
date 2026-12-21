@@ -20,15 +20,16 @@ export const SLOT_INTRO_AT = { pulseStepMs: 160, pulseMs: 440, beamAt: 800, curt
 /**
  * O giro da numérica, em ms desde o clique (`SLOT_SPIN_MS`): rápido até `fastEnd`, desacelera carta a carta até `decelEnd`, pausa quase
  * alinhada até `pauseEnd`, passa do ponto, volta e trava em `lockAt`, cresce e brilha até `revealEnd`, o número voa ao contador
- * (`flyEnd`), o contador conta (`countEnd`) e a batida acaba (`end`).
+ * (`flyEnd`), o contador conta (`countEnd`) e a batida acaba (`end`). O suspense mora no fim (prévia do autor, 2026-12-21): a desaceleração
+ * longa, as últimas cartas passando devagar, uma a uma, e a hesitação do quase-acerto antes de passar do ponto.
  */
-export const SLOT_AT = { fastEnd: 1_200, decelEnd: 2_800, pauseEnd: 3_100, lockAt: 3_400, revealEnd: 4_000, flyEnd: 4_450, countEnd: 4_900, end: 5_000 } as const;
+export const SLOT_AT = { fastEnd: 1_100, decelEnd: 3_400, pauseEnd: 4_000, lockAt: 4_400, revealEnd: 5_000, flyEnd: 5_450, countEnd: 5_900, end: 6_000 } as const;
 
 /**
  * O giro da especial (`SLOT_SPIN_MS + SLOT_SPECIAL_EXTRA_MS`): a pausa e a revelação em câmera lenta. "CARTA ESPECIAL!" carimba em
  * `lockAt`, e "USE AGORA!" entra em `revealEnd`, com o voo da carta à zona de uso até `flyEnd`.
  */
-export const SLOT_SPECIAL_AT = { fastEnd: 1_200, decelEnd: 2_800, pauseEnd: 3_400, lockAt: 3_700, revealEnd: 4_600, flyEnd: 5_300, end: 5_600 } as const;
+export const SLOT_SPECIAL_AT = { fastEnd: 1_100, decelEnd: 3_400, pauseEnd: 4_300, lockAt: 4_700, revealEnd: 5_600, flyEnd: 6_300, end: 6_600 } as const;
 
 /** Com movimento reduzido, sem giro: a carta aparece num esmaecer (`fadeMs`), a entrega é direta, e a batida acaba em `end`. */
 export const SLOT_REDUCED = { fadeMs: 1_000, end: 2_000 } as const;
@@ -37,7 +38,7 @@ export const SLOT_REDUCED = { fadeMs: 1_000, end: 2_000 } as const;
  * O rolo: quantas cartas passam (`cards`), quantas desaceleram uma a uma no fim (`decelCards`), o quanto a pausa fica antes do alinhamento
  * (`nearMiss`, em cartas), o quanto passa do ponto (`overshoot`) e a aceleração do clique (`accelMs`).
  */
-export const REEL = { cards: 30, decelCards: 9, nearMiss: 0.15, overshoot: 0.2, accelMs: 150 } as const;
+export const REEL = { cards: 30, decelCards: 12, nearMiss: 0.15, overshoot: 0.2, accelMs: 150 } as const;
 
 /** A vibração (`navigator.vibrate`): o GIRAR, cada carta da desaceleração e a especial. */
 export const SLOT_HAPTICS = { lever: 15, tick: 8, special: [60, 40, 90] } as const;

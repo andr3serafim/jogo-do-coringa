@@ -2,7 +2,7 @@
 // o state novo, dois Slots no passo e a compra da rodada seguinte que só entra depois do Slot. O tempo é o dos timers falsos.
 import { RULES_VERSION, viewEvents, viewFor, type GameEvent, type NumCard } from '@coringa/engine';
 import { act as engineAct, P1, player, setup } from '@coringa/engine/testing';
-import type { StateMessage } from '@coringa/protocol';
+import { SLOT_SPIN_MS, type StateMessage } from '@coringa/protocol';
 import { act, cleanup as unmountAll, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { dealsOf } from '../../src/model/effects.ts';
@@ -58,10 +58,10 @@ describe('a barreira do Slot no player', () => {
     expect(p.now().slot?.stage).toBe('wait');
     advance(1);
     expect(p.now().slot).toMatchObject({ stage: 'spin', source: 'auto' });
-    advance(4_999);
+    advance(SLOT_SPIN_MS - 1);
     expect(p.type()).toBe('LuckSlotDrawn');
     advance(1);
-    // 6 600 + o giro de 5 000: a batida do RoundStarted começa em 11 600 ms.
+    // 6 600 + o giro (SLOT_SPIN_MS, 6 000): a batida do RoundStarted começa em 12 600 ms.
     expect(p.type()).toBe('RoundStarted');
     expect(p.now().slot).toBeNull();
     expect(p.now().segment).toBe(1);

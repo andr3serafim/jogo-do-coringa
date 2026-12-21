@@ -1,6 +1,7 @@
 // A barreira do Slot no player, a parte pura: os segmentos, o tempo visto de cada um, as cartas de cada um e os instantes do Slot.
 import { viewEvents, type GameEvent, type NumCard } from '@coringa/engine';
 import { act, P1, player, setup } from '@coringa/engine/testing';
+import { SLOT_SPIN_MS } from '@coringa/protocol';
 import { describe, expect, it } from 'vitest';
 import { dealsOf, delaysOf } from '../../src/model/effects.ts';
 import { idsOfSegment, localMs, segmentAtMs, segmentsOf, skipTimes, slotPhaseMs, type TimedMaps } from '../../src/model/slot-segments.ts';
@@ -56,7 +57,7 @@ describe('os instantes do Slot', () => {
   const [beat] = buildTimeline([drawn(num('n9'))], { ...LIVE, viewer: 'p1' });
 
   it('os instantes do Slot', () => {
-    expect(slotPhaseMs(beat!, 5_000, false)).toEqual({ waitAt: 1_600, autoAt: 6_600, deliverAt: SLOT_AT.flyEnd, curtainDownAt: SLOT_AT.revealEnd, spinEnd: 5_000 });
+    expect(slotPhaseMs(beat!, 5_000, false)).toEqual({ waitAt: 1_600, autoAt: 6_600, deliverAt: SLOT_AT.flyEnd, curtainDownAt: SLOT_AT.revealEnd, spinEnd: SLOT_SPIN_MS });
     expect(slotPhaseMs(beat!, 1_000, false).autoAt).toBe(2_600);
     const reduced = slotPhaseMs(beat!, 5_000, true);
     expect(reduced.deliverAt).toBe(1_000);
@@ -65,8 +66,8 @@ describe('os instantes do Slot', () => {
 
   it('o salto conta do alvo', () => {
     const phase = slotPhaseMs(beat!, 5_000, false);
-    expect(skipTimes(phase, SLOT_AT.lockAt)).toEqual({ spinEndIn: 1_600, deliverIn: SLOT_AT.flyEnd - 3_400, curtainIn: SLOT_AT.revealEnd - 3_400 });
-    expect(skipTimes(phase, SLOT_AT.revealEnd)).toEqual({ spinEndIn: 5_000 - SLOT_AT.revealEnd, deliverIn: SLOT_AT.flyEnd - SLOT_AT.revealEnd, curtainIn: 0 });
+    expect(skipTimes(phase, SLOT_AT.lockAt)).toEqual({ spinEndIn: SLOT_SPIN_MS - SLOT_AT.lockAt, deliverIn: SLOT_AT.flyEnd - SLOT_AT.lockAt, curtainIn: SLOT_AT.revealEnd - SLOT_AT.lockAt });
+    expect(skipTimes(phase, SLOT_AT.revealEnd)).toEqual({ spinEndIn: SLOT_SPIN_MS - SLOT_AT.revealEnd, deliverIn: SLOT_AT.flyEnd - SLOT_AT.revealEnd, curtainIn: 0 });
   });
 });
 
