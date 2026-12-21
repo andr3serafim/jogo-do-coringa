@@ -1087,8 +1087,9 @@ describe('o golpe defendido: o ataque que ricocheteia e o "0" riscado (impacto n
     expect(theirsAtk).toHaveAttribute('data-golpe', 'ricocheteia');
     expect(theirsAtk.style.getPropertyValue('--ricochete-ms')).toBe(`${BLOW_MS.ricochet.durationMs}ms`);
     expect(screen.getByRole('group', { name: 'Sua fileira de defesa' })).toHaveAttribute('data-golpe', 'apara');
-    expect(zero(m.container, 'voce')).toHaveTextContent('0');
-    expect(zero(m.container, 'voce')?.querySelector('s')).not.toBeNull();
+    // O escudo no lugar do "0" riscado (autor, 2026-12-21).
+    expect(zero(m.container, 'voce')?.querySelector('[data-escudo-defendido]')).not.toBeNull();
+    expect(zero(m.container, 'voce')).not.toHaveTextContent('0');
     expect(zero(m.container, 'oponente')).toBeNull();
     expect(m.container.querySelector('[data-dano]')).toBeNull();
   });
@@ -1098,7 +1099,7 @@ describe('o golpe defendido: o ataque que ricocheteia e o "0" riscado (impacto n
     emit(m, MINE, [blocked]);
     expect(screen.getByRole('group', { name: 'Sua fileira de ataque' })).toHaveAttribute('data-golpe', 'ricocheteia');
     expect(screen.getByRole('group', { name: 'Fileira de defesa de Duda' })).toHaveAttribute('data-golpe', 'apara');
-    expect(zero(m.container, 'oponente')).toHaveTextContent('0');
+    expect(zero(m.container, 'oponente')?.querySelector('[data-escudo-defendido]')).not.toBeNull();
     expect(zero(m.container, 'voce')).toBeNull();
   });
 

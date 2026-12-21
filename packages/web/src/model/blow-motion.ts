@@ -16,7 +16,8 @@ export const BLOW_MS: Record<Exclude<BlowPiece, 'shake'>, { startMs: number; dur
   edge: { startMs: 0, durationMs: 170 },
   tear: { startMs: 90, durationMs: 420 },
   flash: { startMs: 70, durationMs: 110 },
-  ghost: { startMs: 100, durationMs: 1000 },
+  // O escudo-fantasma dura além da batida (autor, 2026-12-21): não encolhe com ela e não atrasa o jogo nem o relógio.
+  ghost: { startMs: 100, durationMs: 1800 },
   glow: { startMs: 0, durationMs: 760 },
   ricochet: { startMs: 0, durationMs: 620 },
   zero: { startMs: 200, durationMs: 900 },
@@ -29,7 +30,8 @@ export const SHAKE_START_MS = 140;
 export const VIGNETTE_PEAK: Record<ImpactForce, number> = { leve: 0.45, medio: 0.75, forte: 1 };
 /** O pico da piscada do campo dele (§2), do escudo-fantasma (§3) e do brilho azul (§3). */
 export const FLASH_PEAK = 0.38;
-export const GHOST_PEAK = 0.55;
+/** O escudo-fantasma, menos transparente (autor, 2026-12-21: era 0,55). */
+export const GHOST_PEAK = 0.85;
 export const GLOW_PEAK = 0.7;
 
 /** A luz do momento: a vinheta no dano em você, a piscada no seu golpe de espada, o brilho na sua defesa; nenhuma nos outros. */
@@ -54,7 +56,7 @@ export function lightFits(light: BlowLight, beatMs: number): boolean {
 }
 
 /** O início e a duração de uma peça local numa batida de `beatMs`: os da tabela, ou encolhidos na mesma razão para terminar nela. */
-export function fitPiece(piece: Exclude<BlowPiece, BlowLight | 'shake'>, beatMs: number): { startMs: number; durationMs: number } {
+export function fitPiece(piece: Exclude<BlowPiece, BlowLight | 'shake' | 'ghost'>, beatMs: number): { startMs: number; durationMs: number } {
   return fitTiming(BLOW_MS[piece], beatMs);
 }
 

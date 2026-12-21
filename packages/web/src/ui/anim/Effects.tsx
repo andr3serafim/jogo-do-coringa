@@ -27,7 +27,7 @@ export function DamageNumber({
   ms: number;
   reduced: boolean;
   heal?: boolean;
-  /** O golpe defendido (impacto no combate §3, §4): o "0" riscado em azul espectral, no retrato de quem defendeu. */
+  /** O golpe defendido (impacto no combate §3, §4): o escudo em azul espectral, no retrato de quem defendeu (era o "0" riscado). */
   blocked?: boolean;
   /** Quando o número aparece, em ms do começo da batida (o "0" riscado espera o choque). */
   delayMs?: number;
@@ -51,7 +51,11 @@ export function DamageNumber({
       className={`pointer-events-none absolute ${edge === 'left' ? 'left-0 origin-top-left' : 'right-0 origin-top-right'} top-full z-30 mt-1 border-2 border-tinta px-1.5 font-texto text-xl font-extrabold leading-tight tabular-nums shadow-[3px_3px_0_var(--color-tinta)] pc:mt-1.5 pc:border-[3px] pc:px-2 pc:text-3xl ${blocked ? 'bg-tinta text-espectral' : heal ? 'bg-cura text-papel' : 'bg-vermelho text-papel'}`}
     >
       {blocked ? (
-        <s className="decoration-papel decoration-[3px]">0</s>
+        // O escudo azul espectral no lugar do "0" riscado (autor, 2026-12-21): o mesmo desenho do escudo-fantasma do campo, pequeno.
+        <svg data-escudo-defendido viewBox="0 0 96 106" className="my-0.5 block h-[1em] w-[0.9em]">
+          <path d="M48 4 L88 18 Q90 66 48 102 Q6 66 8 18 Z" fill="currentColor" fillOpacity="0.3" stroke="currentColor" strokeWidth="10" strokeLinejoin="round" />
+          <path d="M48 22 L48 84" stroke="currentColor" strokeWidth="8" strokeLinecap="round" />
+        </svg>
       ) : (
         <>
           {heal ? '+' : '−'}

@@ -37,11 +37,14 @@ describe('lightFits: a luz espremida não toca (§5)', () => {
 
 describe('fitPiece: as peças locais encolhem para caber', () => {
   it('na batida que comporta, os valores do protótipo', () => {
-    expect(fitPiece('ghost', 1100)).toEqual({ startMs: 100, durationMs: 1000 });
     expect(fitPiece('zero', 1100)).toEqual({ startMs: 200, durationMs: 900 });
   });
 
   it('numa batida curta, início e duração encolhem na mesma razão', () => {
-    expect(fitPiece('ghost', 550)).toEqual({ startMs: 50, durationMs: 500 });
+    expect(fitPiece('zero', 550)).toEqual({ startMs: 100, durationMs: 450 });
+  });
+
+  it('o escudo-fantasma não encolhe: dura além da batida (autor, 2026-12-21)', () => {
+    expect(BLOW_MS.ghost).toEqual({ startMs: 100, durationMs: 1800 });
   });
 });

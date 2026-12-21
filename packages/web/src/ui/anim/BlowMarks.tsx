@@ -1,26 +1,44 @@
 // As marcas do golpe no campo (spec 2026-12-14-impacto-no-combate §2, §3, §4): o fio e o rasgo da espada no campo de quem apanhou,
 // a piscada clara do oponente (só com a licença da trava) e o escudo-fantasma no campo de quem defendeu. Só ao vivo e sem movimento reduzido
-// (`blow.layers`); numa batida curta, as peças encolhem (`fitPiece`). Só transform e opacidade, pelo navegador (Web Animations), uma vez por
+// (`blow.layers`); numa batida curta, as peças encolhem (`fitPiece`), menos o escudo-fantasma, que dura além dela. Só transform e opacidade, pelo navegador (Web Animations), uma vez por
 // golpe: a forma mora no CSS; os instantes, em `model/blow-motion.ts`. Arte original (o escudo é desenho nosso).
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PlayerId } from '@coringa/engine';
 import { BLOW_MS, FLASH_PEAK, fitPiece, GHOST_PEAK } from '../../model/blow-motion.ts';
 import { useAnim } from './context.ts';
+
+/** Quanto o escudo-fantasma fica montado: o começo e a duração dele, além da batida (autor, 2026-12-21). */
+const GHOST_END_MS = BLOW_MS.ghost.startMs + BLOW_MS.ghost.durationMs;
 
 export function BlowMarks({ player }: { player: PlayerId }) {
   const { blow, shining, beatMs } = useAnim();
   const mine = blow !== null && blow.layers && blow.defender === player;
   const cut = mine && blow.sword && (blow.kind === 'hit' || blow.kind === 'hurt');
-  const ghost = mine && (blow.kind === 'guarded' || blow.kind === 'blocked');
+  const ghost = useLingeringGhost(mine && (blow.kind === 'guarded' || blow.kind === 'blocked') ? blow.id : null);
   const flash = shining !== null && shining.light === 'flash' && shining.defender === player;
-  if (!cut && !ghost && !flash) return null;
+  if (!cut && ghost === null && !flash) return null;
   return (
     <div aria-hidden="true" data-marcas-golpe className="marcas-golpe">
       {cut ? <Cut key={blow.id} beatMs={beatMs} /> : null}
-      {ghost ? <Ghost key={blow.id} beatMs={beatMs} /> : null}
+      {ghost !== null ? <Ghost key={ghost} /> : null}
       {flash ? <Flash key={shining.serial} onAt={shining.onAt} /> : null}
     </div>
   );
+}
+
+/**
+ * O escudo-fantasma do golpe defendido segue montado até terminar (`GHOST_END_MS`), mesmo depois de a batida acabar ou ser pulada: ele dura
+ * mais que a batida sem atrasar o jogo. Um golpe defendido novo troca o de antes (outra `key`).
+ */
+function useLingeringGhost(id: number | null): number | null {
+  const [shown, setShown] = useState<number | null>(null);
+  if (id !== null && id !== shown) setShown(id);
+  useEffect(() => {
+    if (shown === null) return;
+    const timer = setTimeout(() => setShown((current) => (current === shown ? null : current)), GHOST_END_MS);
+    return () => clearTimeout(timer);
+  }, [shown]);
+  return id ?? shown;
 }
 
 type Timing = { startMs: number; durationMs: number };
@@ -85,7 +103,7 @@ function Flash({ onAt }: { onAt: number }) {
 }
 
 /** O escudo-fantasma de quem defendeu: surge devagar, sobe um pouco e se desfaz, no meio do campo. Nada pulsa. */
-function Ghost({ beatMs }: { beatMs: number }) {
+function Ghost() {
   const ref = useOnce<HTMLSpanElement>(
     [
       { opacity: 0, transform: 'translateY(6px) scale(0.94)', offset: 0 },
@@ -93,7 +111,7 @@ function Ghost({ beatMs }: { beatMs: number }) {
       { opacity: GHOST_PEAK * 0.9, transform: 'translateY(-3px) scale(1.01)', offset: 0.7 },
       { opacity: 0, transform: 'translateY(-8px) scale(1.02)', offset: 1 },
     ],
-    fitPiece('ghost', beatMs),
+    BLOW_MS.ghost,
     'ease-out',
   );
   return (
