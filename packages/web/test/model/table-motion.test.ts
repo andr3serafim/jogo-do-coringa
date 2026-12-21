@@ -192,6 +192,34 @@ describe('o momento da especial do oponente na mesa (bloco A do playtest, ponto 
 });
 
 
+describe('a especial que o Slot da Sorte entrega (a roleta voa até a zona)', () => {
+  const king = face('k1');
+  const slotEvents = (special: SpecialCard): GameEvent[] => [
+    { type: 'LuckSlotDrawn', player: 'p1', row: 'ATK', value: 7, card: special, pool: [special.id, 'n2'] },
+    { type: 'LuckSpecialUsed', player: 'p1', card: special, role: 'K', outcome: 'EQUIPPED' },
+    { type: 'GuardPlayed', player: 'p1', cards: [special] },
+  ];
+
+  it('o K assenta na Guarda logo que a cena da roleta acaba, sem esperar o fim da batida dele (a carta voada sai com a cena)', () => {
+    const beats = buildTimeline(slotEvents(king), { ...LIVE, viewer: 'p1' });
+    const guard = beats.find((beat) => beat.event.type === 'GuardPlayed')!;
+    expect(guard.fromGrave?.id).toBe('k1');
+    const slotEnd = beats[0]!.startMs + beats[0]!.durationMs;
+    expect(landingsOf(beats, 'p1', false).get('k1')).toMatchObject({ atMs: slotEnd, drop: false, snap: true });
+  });
+
+  it('a especial da Ressurreição S+ (sem a roleta) segue assentando no fim da batida dela', () => {
+    const events: GameEvent[] = [
+      { type: 'SpecialResurrected', player: 'p1', card: king, role: 'K', outcome: 'EQUIPPED' },
+      { type: 'GuardPlayed', player: 'p1', cards: [king] },
+    ];
+    const beats = buildTimeline(events, { ...LIVE, viewer: 'p1' });
+    const guard = beats.find((beat) => beat.event.type === 'GuardPlayed')!;
+    expect(guard.fromGrave?.id).toBe('k1');
+    expect(landingsOf(beats, 'p1', false).get('k1')).toMatchObject({ atMs: guard.startMs + guard.durationMs, snap: true });
+  });
+});
+
 describe('a carta que sai da fileira voa em curva (2026-12-11, saída ao cemitério)', () => {
   const front = (player: 'p1' | 'p2', row: 'ATK' | 'DEF', id: string): GameEvent => ({ type: 'CardsRemovedFromRow', player, row, cards: [num(id)] });
   const DAMAGE: GameEvent = { type: 'DamageDealt', attacker: 'p1', defender: 'p2', attack: 9, defense: 4, damage: 5 };

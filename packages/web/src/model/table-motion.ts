@@ -177,6 +177,9 @@ export const dustPerCard = (count: number): number => Math.min(TABLE_MOTION.dust
 export function landingsOf(beats: readonly Beat[], me: PlayerId, draftShown: boolean): ReadonlyMap<string, Landing> {
   const { recoilMs, landAfterMs, dropMs, exitMs } = TABLE_MOTION;
   const landings = new Map<string, Landing>();
+  // A especial que a roleta do Slot entrega (a cena `LUCK_SLOT` a leva até a zona e a carta voada sai com a cena): a batida dela assenta no
+  // começo, quando a cena acaba, e não no fim, senão a zona fica vazia a batida inteira.
+  const slotFlown = new Set(beats.flatMap(({ event, scene }) => (scene === 'LUCK_SLOT' && event.type === 'LuckSlotDrawn' && event.card.kind !== 'NUM' ? [event.card.id] : [])));
   for (const beat of plainBeats(beats)) {
     const { event, startMs } = beat;
     const here: [string, Omit<Landing, 'dust'>][] = [];
@@ -192,7 +195,7 @@ export function landingsOf(beats: readonly Beat[], me: PlayerId, draftShown: boo
         const mine = event.player === me;
         for (const card of cards) {
           if (beat.moment) here.push([card.id, { atMs: beat.moment.impactAtMs, drop: false, snap: true }]);
-          else if (beat.fromGrave?.id === card.id) here.push([card.id, { atMs: startMs + beat.durationMs, drop: false, snap: true }]);
+          else if (beat.fromGrave?.id === card.id) here.push([card.id, { atMs: startMs + (slotFlown.has(card.id) ? 0 : beat.durationMs), drop: false, snap: true }]);
           else here.push([card.id, mine ? { atMs: startMs + recoilMs + landAfterMs, drop: false } : { atMs: startMs + dropMs, drop: true }]);
         }
         break;

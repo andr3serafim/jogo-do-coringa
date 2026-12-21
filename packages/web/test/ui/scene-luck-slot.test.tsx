@@ -147,6 +147,25 @@ describe('a roleta: a entrega', () => {
     expect(flight.style.getPropertyValue('--alvo-y')).toBe('530px');
   });
 
+  it('o K sorteado voa uma vez só: a Guarda assenta sem o voo do cemitério', () => {
+    // A sequência do motor (`resolveLuckSpecial`): o sorteio, o uso e o `equipGuard`, na mesma leva. O K sai do cemitério pela roleta; a
+    // batida da Guarda tem `fromGrave`, mas o voo dela seria o segundo da mesma carta. O pouso (a carta da zona aparece quando a cena acaba,
+    // `landingsOf`) é do teste do modelo: no jsdom, o esmaecer do Motion não chega ao estilo.
+    const guarded: ViewSpec = { ...QUINAS, self: { ...QUINAS.self, guard: [KING] } };
+    const m = opened([drawn(KING), usedKing, { type: 'GuardPlayed', player: 'p1', cards: [KING] }], guarded);
+    spin();
+    advance(SLOT_SPECIAL_AT.flyEnd);
+    expect(q(m, '[data-slot-voo]')).toHaveAttribute('data-slot-alvo', 'GUARD');
+    let sceneGone = false;
+    for (let ms = SLOT_SPECIAL_AT.flyEnd; ms < SLOT_SPECIAL_AT.end + 1_000; ms += 10) {
+      advance(10);
+      expect(q(m, '[data-voo-especial-recolhida]')).toBeNull();
+      sceneGone ||= q(m, '[data-slot-estagio]') === null;
+    }
+    expect(sceneGone).toBe(true);
+    expect(q(m, `[data-campo="p1"] [data-poder="K"] [data-card-id="${KING.id}"]`)).not.toBeNull();
+  });
+
   it('Ás com alvo: "USE AGORA!" e a carta fica no centro', () => {
     const m = opened([drawn(ACE, [ACE])], { ...QUINAS, graveyard: [3, 5], phase: { kind: 'LUCK_SLOT', player: 'p1', card: ACE, resume: { kind: 'ATTACK_MAIN', player: 'p1' } } });
     spin();
@@ -222,6 +241,8 @@ describe('a roleta e a fotossensibilidade', () => {
     // A camada das cenas e o palco ficam montados o tempo todo: as sondas procuram dentro deles (a mesa inteira, a cada 10 ms, pesa).
     const layer = m.container.querySelector<HTMLElement>('[data-camada-cena]')!;
     const palco = m.container.querySelector<HTMLElement>('[data-palco]')!;
+    // A sonda da inversão olha a tela que contém a cena: se a cena saísse dela, o portão deixaria de vê-la.
+    expect(palco.parentElement!.contains(layer)).toBe(true);
     const screenProbes = [
       () => inverted(palco.parentElement!),
       () => curtainState(layer),
