@@ -8,11 +8,10 @@
 // As partidas vêm de `fixtures/slot-da-sorte.json`, gravada por `packages/sim/scripts/fixture-slot.ts` (config padrão, regras 18):
 // - `slot-numerica`, greedy × greedy (semente `slot-89`): a jogada do passo 56 (rodada 12) é a sua Ressurreição, que forma a quina de 10 no
 //   Ataque, e no mesmo passo o Slot sorteia o 5 de ouros e a rodada 13 começa (`Resurrected`, `LuckSlotDrawn`, `RoundStarted`).
-// - `slot-especial` (semente `slot-478`): no passo 80 (rodada 18), o Equipar forma a sua quina de 10 no Ataque e o Slot sorteia um Ás, que
-//   pede escolha (a fase `LUCK_SLOT`). A especial só sai a quem tem o Mausoléu: em 3 000 sementes greedy × greedy nenhuma saiu a você (três
-//   saíram ao Bot, uma delas um K sem escolha, `slot-2828`, passo 93), e o greedy puxado para a quina do script (`quinaBot`: a numérica de
-//   valor que já está no Ataque vai ao Ataque) também não achou K, J nem Q. O Ás é o que há; a cena é a mesma da especial sem escolha até o
-//   "USE AGORA!".
+// - `slot-especial`, greedy × greedy (semente `slot-2828`), vista do assento de p2 (`seat: 'p2'`): no passo 93 (rodada 22), o Equipar forma a
+//   sua quina de 10 no Ataque e o Slot sorteia o K de copas, usado na hora, sem escolha: vai à sua Guarda e abre a reação do Bot
+//   (`LuckSlotDrawn`, `LuckSpecialUsed`, `GuardPlayed`, `ReactionWindowOpened`). A especial só sai a quem tem o Mausoléu: em 3 000 sementes
+//   nenhuma saiu a p1, e esta é a primeira sem escolha de p2.
 //
 // O passo n do replay mostra as batidas da jogada n − 1: parado no passo 56, o "Próximo passo" toca a jogada 56.
 //
@@ -20,7 +19,7 @@
 // (`helpers.ts`) abre um Slot dele até a rodada 15 (ele põe toda numérica no Ataque e ataca em todo turno, então a carta da frente sai a cada
 // rodada e a quina não se forma, e a partida acaba cedo). O GIRAR fica com os testes de componente (`SlotControl`, a mesa) e a prévia do autor.
 import AxeBuilder from '@axe-core/playwright';
-import { applyAction, attackPower, createGame, type GameEvent, type GameState, type Replay } from '@coringa/engine';
+import { applyAction, attackPower, createGame, type GameEvent, type GameState, type PlayerId, type Replay } from '@coringa/engine';
 import { SLOT_BOT_WAIT_MS, SLOT_INTRO_MS, SLOT_SPECIAL_EXTRA_MS, SLOT_SPIN_MS } from '@coringa/protocol';
 import { expect, test, type Page } from '@playwright/test';
 import { fixtureText } from './fixtures.ts';
@@ -28,13 +27,13 @@ import { expectNoHorizontalScroll, failOnConsoleErrors, openAt, replayControl, w
 
 const SLOTS = fixtureText('slot-da-sorte');
 const NUMERIC = { id: 'slot-numerica', fixture: SLOTS, round: 12, step: 56 };
-const SPECIAL = { id: 'slot-especial', fixture: SLOTS, round: 18, step: 80 };
+const SPECIAL = { id: 'slot-especial', fixture: SLOTS, round: 22, step: 93 };
 
 type Drawn = Extract<GameEvent, { type: 'LuckSlotDrawn' }>;
 
-/** A jogada `step` da partida `id` da fixture, pelo motor: o Slot dela e o estado depois. */
-function playedAt(id: string, step: number): { drawn: Drawn; after: GameState } {
-  const game = (JSON.parse(SLOTS) as Array<{ id: string; replay: Replay }>).find((entry) => entry.id === id)!;
+/** A jogada `step` da partida `id` da fixture, pelo motor: o seu Slot nela (o do assento da fixture), os eventos e o estado depois. */
+function playedAt(id: string, step: number): { drawn: Drawn; events: GameEvent[]; after: GameState } {
+  const game = (JSON.parse(SLOTS) as Array<{ id: string; seat: PlayerId; replay: Replay }>).find((entry) => entry.id === id)!;
   const created = createGame(game.replay.config, game.replay.seed, game.replay.players);
   if (!created.ok) throw new Error(created.error.message);
   let state = created.state;
@@ -43,9 +42,9 @@ function playedAt(id: string, step: number): { drawn: Drawn; after: GameState } 
     if (!result.ok) throw new Error(`o passo ${i} da fixture ${id} não vale na regra de agora: ${result.error.message}`);
     state = result.state;
     if (i < step) continue;
-    const drawn = result.events.find((event): event is Drawn => event.type === 'LuckSlotDrawn' && event.player === 'p1');
+    const drawn = result.events.find((event): event is Drawn => event.type === 'LuckSlotDrawn' && event.player === game.seat);
     if (!drawn) throw new Error(`a jogada ${step} da fixture ${id} não tem Slot seu`);
-    return { drawn, after: state };
+    return { drawn, events: result.events, after: state };
   }
   throw new Error(`a fixture ${id} não chega ao passo ${step}`);
 }
@@ -181,8 +180,11 @@ for (const viewport of [
 
     test('a especial: CARTA ESPECIAL! e USE AGORA!', async ({ page }) => {
       const guard = failOnConsoleErrors(page);
-      const { drawn } = playedAt(SPECIAL.id, SPECIAL.step);
-      expect(drawn.card.kind, 'a fixture sorteia uma especial').not.toBe('NUM');
+      const { drawn, events, after } = playedAt(SPECIAL.id, SPECIAL.step);
+      expect(drawn.card.kind, 'a fixture sorteia um K').toBe('K');
+      // Sem escolha: o K vai à Guarda na hora, e a partida não para na escolha do Slot.
+      expect(events.some((event) => event.type === 'LuckSpecialUsed' && event.outcome === 'EQUIPPED'), 'o K é usado na hora').toBe(true);
+      expect(after.phase.kind, 'sem a escolha do Slot').not.toBe('LUCK_SLOT');
       await openAt(page, SPECIAL.round, SPECIAL.step, SPECIAL);
       const inverted = await watchInversion(page);
       await playStep(page);
@@ -194,6 +196,8 @@ for (const viewport of [
       await expect(page.locator('[data-slot-carimbo="use"]')).toHaveText('USE AGORA!', SLOT_WAIT);
       await expectNoHorizontalScroll(page);
       await settle(page);
+      // O K pousa na sua Guarda.
+      await expect(page.getByRole('region', { name: 'Seu campo' }).getByRole('list', { name: 'Guarda' }).locator(`[data-card-id="${drawn.card.id}"]`)).toBeVisible();
       expect(await inverted(), 'a especial não inverte a tela').toBe(false);
       guard.expectClean();
     });

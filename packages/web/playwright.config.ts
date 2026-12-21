@@ -32,10 +32,11 @@ const E2E_SEED = 'e2e2631';
 export default defineConfig({
   testDir: './e2e',
   retries: 0,
-  // O job da CI tem 22 min: se algo travar, o Playwright encerra a 17 e ainda sobra tempo para gerar e enviar o relatório. Era 10: a
+  // O job da CI tem 27 min: se algo travar, o Playwright encerra a 22 e ainda sobra tempo para gerar e enviar o relatório. Era 10: a
   // execução da CI já levava ~545 s (2026-11-17), e a abertura do jogo (`abertura.spec.ts`) somou ~40 s. Era 13: a CI chegou a 12,7 min
-  // (2026-12-11), e a saída de fileira ao cemitério ganhou 1,33 s de folga por golpe, que o bot do treino espera.
-  globalTimeout: 1_020_000,
+  // (2026-12-11), e a saída de fileira ao cemitério ganhou 1,33 s de folga por golpe, que o bot do treino espera. Era 17: a main já
+  // estourava os 1020 s em 2026-12-16 (150 passados, 2 sem rodar) e o Slot da Sorte somou ~2,3 min.
+  globalTimeout: 1_320_000,
   // Prazos de verdade (3 s da ordem automática, 2 s do passe, reconexão com espera): cada teste tem folga larga.
   timeout: 120_000,
   expect: { timeout: 15_000 },
