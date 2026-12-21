@@ -1276,6 +1276,42 @@ li[data-joga]::after {
   }
 }
 
+/*
+ * O temporizador do GIRAR (`SlotControl`, prévia do autor, 2026-12-21): o anel em volta do botão esvazia até o giro automático, numa
+ * volta só, sem piscar. O prazo e o quanto já passou vêm do player, por `--girar-prazo` e `--girar-decorrido`; sem eles (movimento
+ * reduzido), o anel fica no degrau que o React desenha.
+ */
+.girar-anel,
+.girar-anel-trilho {
+  fill: none;
+  stroke-width: 4px;
+}
+
+.girar-anel-trilho {
+  stroke: color-mix(in srgb, var(--color-papel) 30%, transparent);
+}
+
+.girar-anel {
+  stroke: var(--color-papel);
+  stroke-linecap: round;
+}
+
+.girar-anel[data-corre] {
+  animation: girar-anel var(--girar-prazo, 0ms) linear calc(-1 * var(--girar-decorrido, 0ms)) 1 forwards;
+}
+
+@keyframes girar-anel {
+  to {
+    stroke-dashoffset: 100;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .girar-anel[data-corre] {
+    animation: none;
+  }
+}
+
 /* O ataque defendido bate e volta (spec 2026-12-14-impacto-no-combate §3, §4); a duração vem do modelo, por `--ricochete-ms`. */
 .fileira-golpe[data-golpe='ricocheteia'] > ul > li:not([data-vaga]) {
   animation-name: fileira-ricocheteia;

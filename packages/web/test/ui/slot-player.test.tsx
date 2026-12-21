@@ -2,7 +2,7 @@
 // o state novo, dois Slots no passo e a compra da rodada seguinte que só entra depois do Slot. O tempo é o dos timers falsos.
 import { RULES_VERSION, viewEvents, viewFor, type GameEvent, type NumCard } from '@coringa/engine';
 import { act as engineAct, P1, player, setup } from '@coringa/engine/testing';
-import { SLOT_SPIN_MS, type StateMessage } from '@coringa/protocol';
+import { SLOT_SPIN_MS, SLOT_WAIT_MS, type StateMessage } from '@coringa/protocol';
 import { act, cleanup as unmountAll, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { dealsOf } from '../../src/model/effects.ts';
@@ -265,7 +265,7 @@ describe('a barreira do Slot no player', () => {
   });
 });
 
-const girar = () => screen.queryByRole('button', { name: 'Girar o Slot da Sorte' });
+const girar = () => screen.queryByRole('button', { name: /^Girar o Slot da Sorte/ });
 
 describe('o GIRAR na mesa', () => {
   it('sem clique, gira sozinho em 5 s e avisa o servidor uma vez', () => {
@@ -280,6 +280,66 @@ describe('o GIRAR na mesa', () => {
     expect(m.connection.spin).toHaveBeenCalledWith(2, 0);
     advance(SLOT_AT.end + 1_000);
     expect(m.connection.spin).toHaveBeenCalledTimes(1);
+  });
+
+  // Prévia do autor (2026-12-21): o GIRAR mostra quanto falta para girar sozinho, sem frase: um anel que esvazia e os segundos.
+  const left = () => document.querySelector('[data-girar-segundos]')?.textContent ?? null;
+  const ring = () => document.querySelector<SVGElement>('[data-girar-anel]');
+
+  it('o temporizador do GIRAR conta os segundos até o giro automático, e o nome do botão diz o tempo', () => {
+    const m = mount(THEIRS);
+    emit(m, THEIRS, [drawn(nine), ROUND]);
+    advance(1_600);
+    expect(left()).toBe('5');
+    expect(girar()).toHaveAccessibleName('Girar o Slot da Sorte, gira sozinho em 5 s');
+    advance(999);
+    expect(left()).toBe('5');
+    advance(1);
+    expect(left()).toBe('4');
+    expect(girar()).toHaveAccessibleName('Girar o Slot da Sorte, gira sozinho em 4 s');
+    advance(3_000);
+    expect(left()).toBe('1');
+    advance(999);
+    expect(left()).toBe('1');
+    expect(m.connection.spin).not.toHaveBeenCalled();
+    // O fim do anel é o giro automático de verdade (o do player, `slotAutoMs`): nenhum relógio próprio.
+    advance(1);
+    expect(girar()).toBeNull();
+    expect(m.connection.spin).toHaveBeenCalledTimes(1);
+  });
+
+  it('o anel esvazia no prazo do giro automático: a duração e o ponto de partida vêm do player', () => {
+    const m = mount(THEIRS);
+    emit(m, THEIRS, [drawn(nine), ROUND]);
+    advance(1_600);
+    const anel = ring()!;
+    expect(anel).not.toBeNull();
+    expect(anel.style.getPropertyValue('--girar-prazo')).toBe(`${SLOT_WAIT_MS}ms`);
+    // Montado já com a espera correndo (o anel que volta depois de um re-desenho), começa do ponto certo, não do cheio.
+    expect(anel.style.getPropertyValue('--girar-decorrido')).toBe('0ms');
+  });
+
+  it('com movimento reduzido, o anel desce em degraus de 1 s, sem animação', () => {
+    const m = mount(THEIRS, { prefs: { reduceMotion: true } });
+    emit(m, THEIRS, [drawn(nine), ROUND]);
+    advance(1_600);
+    const steps = () => ring()!.getAttribute('stroke-dashoffset');
+    expect(ring()!.style.getPropertyValue('--girar-prazo')).toBe('');
+    expect(steps()).toBe('0');
+    advance(1_000);
+    expect(steps()).toBe('20');
+    advance(2_000);
+    expect(steps()).toBe('60');
+    expect(left()).toBe('2');
+  });
+
+  it('o oponente não tem botão nem temporizador', () => {
+    const m = mount(THEIRS);
+    emit(m, THEIRS, [{ type: 'LuckSlotDrawn', player: 'p2', row: 'ATK', value: 7, card: nine, pool: [nine.id] }, ROUND]);
+    advance(1_600);
+    expect(girar()).toBeNull();
+    expect(left()).toBeNull();
+    expect(ring()).toBeNull();
   });
 
   it('o clique gira, e o pulo depois do Slot não manda outro spin', () => {

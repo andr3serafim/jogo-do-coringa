@@ -251,6 +251,8 @@ interface SlotRun {
   pending: SpinSource | null;
   /** O alvo do último pular (`slotSkipTo`), ou `null`. */
   skippedTo: number | null;
+  /** Na espera, o relógio em que o giro automático dispara (o timer armado em `enterWait`); `null` fora dela. */
+  autoAt: number | null;
   phase: SlotPhase;
   reduced: boolean;
 }
@@ -321,7 +323,15 @@ export interface BeatPlayer {
    * A batida de Slot de agora: a fase (`intro` até o GIRAR, `wait` com ele à vista, `spin` depois do giro), o relógio do giro (`spunAt`,
    * deslocado pelo pular: `performance.now() − spunAt` é o tempo do giro), de onde ele veio e o alvo do último pular. `null` fora dela.
    */
-  slot: { beat: Beat; stage: 'intro' | 'wait' | 'spin'; spunAt: number | null; source: SpinSource | null; skippedTo: number | null } | null;
+  slot: {
+    beat: Beat;
+    stage: 'intro' | 'wait' | 'spin';
+    spunAt: number | null;
+    source: SpinSource | null;
+    skippedTo: number | null;
+    /** Na espera, o prazo do giro automático: o relógio em que ele dispara (`at`) e a espera inteira (`totalMs`). `null` fora dela. */
+    auto: { at: number; totalMs: number } | null;
+  } | null;
   /** O segmento aberto e os segmentos da linha do tempo (a barreira do Slot): os leitores de tempo do palco contam dele (`localMs`). */
   segment: number;
   segments: readonly Segment[];
@@ -724,21 +734,25 @@ export function useBeatPlayer(
 
   const startSpin = (of: SlotRun, source: SpinSource) => {
     clearSlotTimers();
-    const spun: SlotRun = { ...of, stage: 'spin', spunAt: clock(), source, pending: null };
+    const spun: SlotRun = { ...of, stage: 'spin', spunAt: clock(), source, pending: null, autoAt: null };
     setSlot(spun);
     armSpin(spun, skipTimes(spun.phase, 0));
   };
 
   /** O GIRAR aparece: o giro guardado gira já; senão, o automático fica armado daqui a `slotAutoMs`. */
   const enterWait = (of: SlotRun) => {
-    const waiting: SlotRun = { ...of, stage: 'wait' };
-    setSlot(waiting);
     if (of.pending !== null) {
+      const waiting: SlotRun = { ...of, stage: 'wait' };
+      setSlot(waiting);
       startSpin(waiting, of.pending);
       return;
     }
+    // O temporizador do GIRAR (`SlotControl`) lê o `autoAt`: o mesmo prazo deste timer, nunca um relógio à parte.
+    const waitMs = of.phase.autoAt - of.phase.waitAt;
+    const waiting: SlotRun = { ...of, stage: 'wait', autoAt: clock() + waitMs };
+    setSlot(waiting);
     const index = of.beat.slot!.index;
-    slotAt(waiting, waiting.phase.autoAt - waiting.phase.waitAt, () => control.current.spin(index, 'auto'));
+    slotAt(waiting, waitMs, () => control.current.spin(index, 'auto'));
   };
 
   const spin = (index: number, source: SpinSource): boolean => {
@@ -857,6 +871,7 @@ export function useBeatPlayer(
         source: null,
         pending: null,
         skippedTo: null,
+        autoAt: null,
         phase: slotPhaseMs(slotBeat, autoMs.current(slotBeat.slot!.owner), reduced.current),
         reduced: reduced.current,
       };
@@ -1021,7 +1036,17 @@ export function useBeatPlayer(
 
   const slotNow = !current.done && slotShown !== null && slotShown.run === run && slotShown.beat === beat ? slotShown : null;
   const slot = useMemo(
-    () => (slotNow === null ? null : { beat: slotNow.beat, stage: slotNow.stage, spunAt: slotNow.spunAt, source: slotNow.source, skippedTo: slotNow.skippedTo }),
+    () =>
+      slotNow === null
+        ? null
+        : {
+            beat: slotNow.beat,
+            stage: slotNow.stage,
+            spunAt: slotNow.spunAt,
+            source: slotNow.source,
+            skippedTo: slotNow.skippedTo,
+            auto: slotNow.autoAt === null ? null : { at: slotNow.autoAt, totalMs: slotNow.phase.autoAt - slotNow.phase.waitAt },
+          },
     [slotNow],
   );
 

@@ -5,14 +5,21 @@
 //
 // "GIRAR" e "{nome} vai girar…" ficam à vista: é exceção pedida pela spec à regra do texto na mesa, como os títulos das cenas. O botão e a
 // superfície levam `data-sem-pulo`: o palco não engole o clique deles nem pula as batidas por eles.
-import { useEffect, useRef, type CSSProperties } from 'react';
+//
+// O temporizador do GIRAR (prévia do autor, 2026-12-21): um anel em volta do botão esvazia até o giro automático, e os segundos que faltam
+// ficam num número curto, sem frase. O prazo é o do player (`slot.auto`, o timer que gira sozinho), nunca um relógio próprio. O anel só
+// esvazia (nada pisca); com movimento reduzido, desce em degraus de 1 s, sem animação. O nome do botão diz o tempo, sem `aria-live`.
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { SLOT_WAIT_MS } from '@coringa/protocol';
 import { SLOT_HAPTICS, SLOT_SCENE } from '../../model/slot-motion.ts';
 import { vibrate } from '../haptics.ts';
 
 export interface SlotControlProps {
-  /** A fase do Slot no player: o GIRAR aparece na espera (`wait`); depois do giro, a superfície do pular. */
-  slot: { stage: 'intro' | 'wait' | 'spin' };
+  /**
+   * A fase do Slot no player: o GIRAR aparece na espera (`wait`); depois do giro, a superfície do pular. `auto`: o prazo do giro
+   * automático, no relógio de `performance.now()` (`at`), e a espera inteira (`totalMs`).
+   */
+  slot: { stage: 'intro' | 'wait' | 'spin'; auto: { at: number; totalMs: number } | null };
   /** O Slot é de quem vê esta mesa. */
   mine: boolean;
   /** O nome de quem gira, para o oponente; `null` no replay (sem texto de espera). */
@@ -31,17 +38,38 @@ export function SlotControl({ slot, mine, ownerName, spinnable, reduced, onSpin,
   useEffect(() => {
     if (waiting && spinnable) button.current?.focus();
   }, [waiting, spinnable]);
+  const auto = waiting && spinnable ? slot.auto : null;
+  const { left, elapsedMs } = useCountdown(auto);
+  const totalSeconds = auto === null ? 1 : Math.max(1, Math.ceil(auto.totalMs / 1000));
   return (
     <section aria-label="Giro do Slot da Sorte" data-slot-controle className="pointer-events-none absolute inset-0 z-[60]">
       {waiting && spinnable ? (
         <div className="absolute inset-x-0 bottom-[14%] flex justify-center">
+          <span className="relative inline-flex">
+          {auto !== null && left !== null ? (
+            <svg aria-hidden="true" data-girar-relogio className="pointer-events-none absolute -inset-[7px] size-[calc(100%+14px)] overflow-visible">
+              <rect x="2" y="2" rx="6" pathLength={100} className="girar-anel-trilho" style={RING_BOX} />
+              <rect
+                data-girar-anel
+                data-corre={reduced ? undefined : ''}
+                x="2"
+                y="2"
+                rx="6"
+                pathLength={100}
+                strokeDasharray="100"
+                strokeDashoffset={reduced ? String(Math.round((100 * (totalSeconds - left)) / totalSeconds)) : '0'}
+                className="girar-anel"
+                style={reduced ? RING_BOX : ({ ...RING_BOX, '--girar-prazo': `${auto.totalMs}ms`, '--girar-decorrido': `${elapsedMs}ms` } as CSSProperties)}
+              />
+            </svg>
+          ) : null}
           <button
             ref={button}
             type="button"
             data-sem-pulo
             data-girar
             data-pulsa={reduced ? undefined : ''}
-            aria-label="Girar o Slot da Sorte"
+            aria-label={left === null ? 'Girar o Slot da Sorte' : `Girar o Slot da Sorte, gira sozinho em ${left} s`}
             onClick={() => {
               // O pulso curto da alavanca, só para quem clicou (o giro automático e o do oponente não vibram por aqui).
               vibrate(SLOT_HAPTICS.lever);
@@ -52,6 +80,16 @@ export function SlotControl({ slot, mine, ownerName, spinnable, reduced, onSpin,
           >
             GIRAR
           </button>
+          {auto !== null && left !== null ? (
+            <span
+              aria-hidden="true"
+              data-girar-segundos
+              className="pointer-events-none absolute -right-4 -top-4 grid size-9 place-items-center rounded-full border-[3px] border-tinta bg-papel font-texto text-lg font-extrabold leading-none text-tinta tabular-nums pc:size-10 pc:text-xl"
+            >
+              {left}
+            </span>
+          ) : null}
+          </span>
         </div>
       ) : null}
       {waiting && !mine && ownerName !== null ? (
@@ -67,4 +105,40 @@ export function SlotControl({ slot, mine, ownerName, spinnable, reduced, onSpin,
       ) : null}
     </section>
   );
+}
+
+/** O retângulo do anel, 2 px para dentro da caixa do relógio (a geometria do SVG 2 pelo CSS, que aceita `calc`). */
+const RING_BOX: CSSProperties = { width: 'calc(100% - 4px)', height: 'calc(100% - 4px)' };
+
+/**
+ * O temporizador até `auto.at`: os segundos que faltam (arredondados para cima, no mínimo 1), trocados na virada de cada segundo, e quanto
+ * da espera já passou (o anel acerta o ponto dele a cada virada). O prazo novo começa cheio: o player o arma no instante em que a espera
+ * começa; a primeira virada confere o relógio e corrige o que tiver montado atrasado. Sem prazo, nada.
+ */
+function useCountdown(auto: { at: number; totalMs: number } | null): { left: number | null; elapsedMs: number } {
+  const at = auto?.at ?? null;
+  const totalMs = auto?.totalMs ?? 0;
+  const fresh = { at, left: at === null ? null : Math.max(1, Math.ceil(totalMs / 1000)), elapsedMs: 0 };
+  const [count, setCount] = useState(fresh);
+  if (count.at !== at) setCount(fresh);
+  const shown = count.at === at ? count : fresh;
+  useEffect(() => {
+    if (at === null) return;
+    // Cada virada agenda a seguinte, para quando faltarem `left − 1` segundos inteiros (já, se o número na tela estiver atrasado).
+    let id = 0;
+    const next = (left: number) => {
+      id = window.setTimeout(
+        () => {
+          const ms = at - performance.now();
+          const now = Math.max(1, Math.ceil(ms / 1000));
+          setCount({ at, left: now, elapsedMs: Math.max(0, Math.round(totalMs - ms)) });
+          if (now > 1) next(now);
+        },
+        Math.max(0, at - (left - 1) * 1000 - performance.now()),
+      );
+    };
+    next(Math.max(1, Math.ceil(totalMs / 1000)));
+    return () => window.clearTimeout(id);
+  }, [at, totalMs]);
+  return { left: shown.left, elapsedMs: shown.elapsedMs };
 }

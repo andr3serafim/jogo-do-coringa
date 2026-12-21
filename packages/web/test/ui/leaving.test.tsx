@@ -458,7 +458,7 @@ describe('a sua especial vai à mesa no voo do cemitério (2026-12-12)', () => {
 describe('a carta que sai depois de um Slot da Sorte', () => {
   const nine: NumCard = { id: 'nove-do-slot', kind: 'NUM', value: 9, suit: 'copas' };
   const drawn: GameEvent = { type: 'LuckSlotDrawn', player: 'p1', row: 'ATK', value: 7, card: nine, pool: [nine.id] };
-  const girar = () => screen.queryByRole('button', { name: 'Girar o Slot da Sorte' });
+  const girar = () => screen.queryByRole('button', { name: /^Girar o Slot da Sorte/ });
   const shakes = () => calls.filter(({ el, frames }) => el.hasAttribute('data-saindo') && frames.some((frame) => frame.rotate !== undefined));
 
   it('a cópia fica parada no lugar até o segmento dela abrir, e se arma dali', () => {

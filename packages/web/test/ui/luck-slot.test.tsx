@@ -181,7 +181,7 @@ describe('o prêmio na entrega do Slot', () => {
   const RESURRECTED: GameEvent = { type: 'Resurrected', player: 'p1', card: { id: 'sete-da-janela', kind: 'NUM', value: 7, suit: 'ouros' }, row: 'ATK' };
   const total = () => group('Sua fileira de ataque').querySelector('[data-total]');
   const seal = () => group('Sua fileira de ataque').querySelector('[data-premio-slot]');
-  const girar = () => screen.queryByRole('button', { name: 'Girar o Slot da Sorte' });
+  const girar = () => screen.queryByRole('button', { name: /^Girar o Slot da Sorte/ });
 
   it('o prêmio só entra no total e no selo na entrega do Slot', () => {
     const m = mount(THEIRS);

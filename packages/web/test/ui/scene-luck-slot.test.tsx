@@ -37,7 +37,7 @@ const q = (m: Mounted, selector: string) => m.container.querySelector<HTMLElemen
 const stageOf = (m: Mounted) => q(m, '[data-slot-estagio]')?.getAttribute('data-slot-estagio') ?? null;
 /** O GIRAR já está à vista (sem a busca por papel, que pesa a cada 10 ms). */
 const waiting = (m: Mounted) => m.container.querySelector('[data-girar]') !== null;
-const girar = () => screen.queryByRole('button', { name: 'Girar o Slot da Sorte' });
+const girar = () => screen.queryByRole('button', { name: /^Girar o Slot da Sorte/ });
 const spin = () =>
   act(() => {
     fireEvent.click(girar()!);
