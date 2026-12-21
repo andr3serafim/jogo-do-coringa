@@ -32,6 +32,7 @@ import { Row } from './Row.tsx';
 import { rowHasBonus, RowBonus } from './RowBonus.tsx';
 import { useLandingHold, withoutCards } from './landing-hold.ts';
 import { TableCard } from './TableCard.tsx';
+import { ThinkingBalloon } from './ThinkingBalloon.tsx';
 import { MirrorMark } from './MirrorMark.tsx';
 import { ZonePower } from './ZonePower.tsx';
 
@@ -45,11 +46,13 @@ export interface PlayerFieldProps {
   away?: boolean;
   /** O que ele faz no Equipar: "montando 3 cartas…" ou "pronto" (só no campo dele, só na rodada de Equipar). */
   equip?: string;
+  /** O balão "está pensando" (só no campo dele, enquanto a decisão é dele e a mesa está parada). */
+  thinking?: string | undefined;
   /** Controles do cabeçalho do oponente no celular (o botão do histórico). */
   tool?: ReactNode;
 }
 
-export function PlayerField({ side, view, player, name, away = false, equip, tool }: PlayerFieldProps) {
+export function PlayerField({ side, view, player, name, away = false, equip, thinking, tool }: PlayerFieldProps) {
   const self = side === 'self';
   const { hintZone, desolated: desolatedRows } = useTableUi();
   const anim = useAnim();
@@ -89,7 +92,7 @@ export function PlayerField({ side, view, player, name, away = false, equip, too
     return anim.desolated(key, desolatedRows.has(key));
   });
   // No seu campo não sobra nada do Coringa: a mão é a de baixo e a vida mora no placar.
-  const info = self ? null : <Info player={player} name={name} away={away} equip={equip} tool={tool} />;
+  const info = self ? null : <Info player={player} name={name} away={away} equip={equip} thinking={thinking} tool={tool} />;
   const zones = <Zones player={player} name={name} view={view} self={self} />;
 
   return (
@@ -137,10 +140,11 @@ interface InfoProps {
   name: string;
   away: boolean;
   equip: string | undefined;
+  thinking: string | undefined;
   tool: ReactNode;
 }
 
-function Info({ player, name, away, equip, tool }: InfoProps) {
+function Info({ player, name, away, equip, thinking, tool }: InfoProps) {
   const anim = useAnim();
   const dealtBacks = anim.backs(player.id);
   const flyingBacks = anim.backsAt(player.id);
@@ -167,10 +171,11 @@ function Info({ player, name, away, equip, tool }: InfoProps) {
           ))}
         </span>
       </div>
-      {away || equip ? (
+      {away || equip || thinking ? (
         <div className="area-nome min-w-0">
           {away ? <p className="text-xs font-bold">fora da sala</p> : null}
           {equip ? <p className="text-xs font-bold">{equip}</p> : null}
+          {thinking ? <ThinkingBalloon text={thinking} /> : null}
         </div>
       ) : null}
       {tool ? <div className="area-ferr">{tool}</div> : null}

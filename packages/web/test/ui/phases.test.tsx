@@ -472,22 +472,24 @@ describe('Equipar (spec §3.5; livre desde a E2 do sub-projeto 5)', () => {
     expect(inEquip().getByText('Esperando Duda montar…')).toBeInTheDocument();
   });
 
-  it('o oponente aparece como "montando 3 cartas…" ou "pronto"', () => {
+  it('o oponente montando aparece com o balão "Duda está pensando."; depois de confirmar, "pronto"', () => {
     const waiting = mount(EQUIP);
     const field = () => within(screen.getByRole('region', { name: 'Campo de Duda' }));
-    expect(field().getByText('montando 3 cartas…')).toBeInTheDocument();
+    expect(field().getByText('Duda está pensando.')).toBeInTheDocument();
+    expect(field().queryByText('pronto')).not.toBeInTheDocument();
     waiting.unmount();
-    const one = mount({ ...EQUIP, opponent: { ...EQUIP.opponent, pending: [4] } });
-    expect(field().getByText('montando 1 carta…')).toBeInTheDocument();
-    one.unmount();
     const ready = mount({ ...EQUIP, opponent: { ...EQUIP.opponent, equipSubmitted: true } });
     expect(field().getByText('pronto')).toBeInTheDocument();
-    expect(field().queryByText(/montando/)).not.toBeInTheDocument();
+    expect(field().queryByText(/está pensando/)).not.toBeInTheDocument();
     ready.unmount();
-    // Fora do Equipar, nenhum dos dois aparece.
-    mount();
+    // Na sua vez, nenhum dos dois aparece.
+    const mine = mount();
     expect(field().queryByText('pronto')).not.toBeInTheDocument();
-    expect(field().queryByText(/montando/)).not.toBeInTheDocument();
+    expect(field().queryByText(/está pensando/)).not.toBeInTheDocument();
+    mine.unmount();
+    // Na vez dele, o balão.
+    mount({ ...DRAFT, phase: { kind: 'ATTACK_MAIN', player: 'p2' } });
+    expect(field().getByText('Duda está pensando.')).toBeInTheDocument();
   });
 
   it('o oponente não recebeu numéricas: aparece "pronto"', () => {

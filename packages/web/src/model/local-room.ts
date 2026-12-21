@@ -48,7 +48,7 @@ import { createRng, type Rng } from '@coringa/sim/rng';
 export const LOCAL_ME: PlayerId = 'p1';
 const BOT_SEAT: PlayerId = 'p2';
 
-const DEFAULT_THINK_MS = 600;
+const DEFAULT_THINK_MS = 1_200;
 /** A espera do GIRAR de cada Slot, como a mesa a toca: o Bot gira em 1 s; o jogador, no clique ou em 5 s (o `spin` encurta). */
 const slotWait: SlotWait = (owner) => (owner === BOT_SEAT ? SLOT_BOT_WAIT_MS : SLOT_WAIT_MS);
 /** Quanto de uma tarefa do navegador a busca do Difícil ocupa por vez (medido por `now`): as batidas e os timers não esperam mais que isto. */
@@ -81,7 +81,7 @@ export interface LocalRoomOptions {
   hp?: number;
   /** O nível do bot (padrão `medio`); a revanche o mantém. */
   level?: TrainingLevel;
-  /** Quanto o bot "pensa" antes de jogar (padrão 600 ms). Na janela de reação ele responde sem esperar. */
+  /** Quanto o bot "pensa" antes de jogar (padrão 1,2 s; o autor, 2026-12-21: o balão "está pensando" fica à vista). Na janela de reação ele responde sem esperar. */
   thinkMs?: number;
   setTimer(fn: () => void, ms: number): unknown;
   clearTimer(h: unknown): void;

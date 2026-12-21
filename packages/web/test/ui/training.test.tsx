@@ -143,7 +143,7 @@ describe('/treino', () => {
     expect([...attackRow, ...defenseRow].map((card) => card.id)).toEqual(expect.arrayContaining(placed));
   });
 
-  it('o bot joga sozinho depois de thinkMs (600 ms), sem esperar o jogador', async () => {
+  it('o bot joga sozinho depois de thinkMs (1,2 s), sem esperar o jogador', async () => {
     const { advance } = fakeClock();
     const { rooms, load } = capture();
     render(<Training store={memoryStore()} load={load} />);
@@ -151,7 +151,7 @@ describe('/treino', () => {
     const room = rooms[0]!;
     const start = room.state!.seq;
 
-    advance(599);
+    advance(1199);
     expect(room.state!.seq).toBe(start);
     advance(1);
     expect(room.state!.seq).toBeGreaterThan(start);
@@ -500,9 +500,9 @@ describe('/treino: a ordem não sai sozinha (decisoes.md 2026-11-02 (9), ponto 7
     render(<App api={fakeApi()} />);
     await settle();
     await equipByUi(user);
-    advance(2_000);
+    advance(2_600);
     // O 2º Equipar vem vazio (a compra reduzida da regra 15 dá só especiais ao jogador) e sai sozinho.
-    advance(2_000);
+    advance(2_600);
     const order = screen.getByRole('region', { name: 'Escolha da ordem' });
     expect(order.querySelector('[data-auto-barra]')).toBeNull();
     expect(within(order).queryByText(/sai sozinho/)).not.toBeInTheDocument();
@@ -654,7 +654,7 @@ describe('/treino: a sala nasce e morre com a tela', () => {
     const room = rooms[0]!;
     view.unmount();
     advance(10_000);
-    // O timer do bot (600 ms) foi cancelado: nenhuma jogada, e nada mais agendado.
+    // O timer do bot (1,2 s) foi cancelado: nenhuma jogada, e nada mais agendado.
     expect(room.state!.seq).toBe(1);
     expect(vi.getTimerCount()).toBe(0);
     await expect(room.act({ type: 'END_TURN' })).resolves.toMatchObject({ ok: false, code: 'DISCONNECTED' });
@@ -830,7 +830,7 @@ describe('/treino: a partida terminada vai para a lista', () => {
 
 describe('/treino: acessibilidade', () => {
   it('axe: a mesa do treino não tem violações sérias', async () => {
-    // O axe usa timers de verdade; o bot joga por eles (600 ms), e a mesa continua válida.
+    // O axe usa timers de verdade; o bot joga por eles (1,2 s), e a mesa continua válida.
     window.history.replaceState(null, '', `/treino${SEED}`);
     const { container } = render(<App api={fakeApi()} />);
     await screen.findByRole('main', { name: 'Mesa' });

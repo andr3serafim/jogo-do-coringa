@@ -8,7 +8,8 @@ import type { Deadline, StateMessage } from '@coringa/protocol';
 import * as m from 'motion/react-m';
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { turnCue } from '../../model/clock.ts';
-import { botTitle, equipOpponentText, scoreText } from '../../model/copy.ts';
+import { botTitle, EQUIP_DONE_TEXT, scoreText, thinkingText } from '../../model/copy.ts';
+import { opponentDeciding } from '../../model/thinking.ts';
 import { FINAL_JUDGMENT_PREFETCH_GUARD } from '../../model/final-judgment.ts';
 import { completeDraft, draftBoard } from '../../model/equip.ts';
 import { newLineCount, type HistoryLine } from '../../model/history.ts';
@@ -144,7 +145,7 @@ function TableView({
   const panelId = useId();
   const [historyOpen, setHistoryOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
-  const { reduced } = useAnim();
+  const { reduced, busy } = useAnim();
   const pc = useMediaQuery(PC_QUERY);
   // A consulta de ataques especiais (spec 2026-12-15-consulta-especiais), só na partida online e no treino (fora do tutorial e do replay). Sem
   // tirar largura da mão nem cobrir carta: no PC, no canto de cima da faixa de baixo; abaixo dele, flutuando no canto esquerdo do trilho de madeira (no
@@ -311,7 +312,8 @@ function TableView({
               player={view.opponent}
               name={names.opponent}
               away={theirs?.connected === false}
-              equip={equipping ? equipOpponentText(view.opponent.pendingCount, view.opponent.equipSubmitted) : undefined}
+              equip={equipping && !opponentDeciding(view) ? EQUIP_DONE_TEXT : undefined}
+              thinking={!replay && !busy && opponentDeciding(view) ? thinkingText(names.opponent) : undefined}
               tool={
                 <div className="flex items-center gap-2">
                   <HistoryButton
