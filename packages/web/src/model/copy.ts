@@ -337,8 +337,12 @@ export const quadSealText = (value: number, count: number): string =>
 /** O que sai da fileira numa troca: " (sai 9♠)". */
 export const leavingText = (card: Card): string => ` (sai ${cardText(card)})`;
 
-/** O oponente no Equipar, no campo dele, depois de montar (antes, é o balão "está pensando"). */
-export const EQUIP_DONE_TEXT = 'pronto';
+/**
+ * O que o oponente está fazendo no Equipar, no campo dele: "pronto" depois de montar; antes, o balão "está pensando" e, quando o balão
+ * não aparece (no replay e durante as batidas), "montando N cartas…".
+ */
+export const equipOpponentText = (pendingCount: number, submitted: boolean): string =>
+  submitted || pendingCount === 0 ? 'pronto' : `montando ${pendingCount} ${pendingCount === 1 ? 'carta' : 'cartas'}…`;
 
 /** O balão do campo do oponente enquanto a decisão é dele (pedido do autor, 2026-12-21): "André está pensando." */
 export const thinkingText = (name: string): string => `${name} está pensando.`;

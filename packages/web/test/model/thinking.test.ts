@@ -21,4 +21,13 @@ describe('opponentDeciding', () => {
     expect(deciding({ phase: { kind: 'RESURRECTION', player: 'p2', next: null } })).toBe(true);
     expect(deciding({ phase: { kind: 'RESURRECTION', player: 'p1', next: null } })).toBe(false);
   });
+
+  it('na janela de reação, quem responde; no Slot da Sorte, o dono', () => {
+    expect(deciding({ phase: { kind: 'REACTION', responder: 'p2', trigger: 'ATTACK' } })).toBe(true);
+    expect(deciding({ phase: { kind: 'REACTION', responder: 'p1', trigger: 'ATTACK' } })).toBe(false);
+    const card = { id: 'luck-a', kind: 'A', suit: 'copas' } as const;
+    const resume = { kind: 'EQUIP' } as const;
+    expect(deciding({ phase: { kind: 'LUCK_SLOT', player: 'p2', card, resume } })).toBe(true);
+    expect(deciding({ phase: { kind: 'LUCK_SLOT', player: 'p1', card, resume } })).toBe(false);
+  });
 });

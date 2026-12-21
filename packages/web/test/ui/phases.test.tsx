@@ -488,8 +488,13 @@ describe('Equipar (spec §3.5; livre desde a E2 do sub-projeto 5)', () => {
     expect(field().queryByText(/está pensando/)).not.toBeInTheDocument();
     mine.unmount();
     // Na vez dele, o balão.
-    mount({ ...DRAFT, phase: { kind: 'ATTACK_MAIN', player: 'p2' } });
+    const theirs = mount({ ...DRAFT, phase: { kind: 'ATTACK_MAIN', player: 'p2' } });
     expect(field().getByText('Duda está pensando.')).toBeInTheDocument();
+    theirs.unmount();
+    // Fora da sala, sem o balão.
+    mount({ ...DRAFT, phase: { kind: 'ATTACK_MAIN', player: 'p2' } }, { room: { seats: [seatOf('p1', 'André'), seatOf('p2', 'Duda', { connected: false })] } });
+    expect(field().getByText('fora da sala')).toBeInTheDocument();
+    expect(field().queryByText(/está pensando/)).not.toBeInTheDocument();
   });
 
   it('o oponente não recebeu numéricas: aparece "pronto"', () => {

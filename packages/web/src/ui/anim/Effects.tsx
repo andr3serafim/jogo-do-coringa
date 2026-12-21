@@ -29,7 +29,7 @@ export function DamageNumber({
   heal?: boolean;
   /** O golpe defendido (impacto no combate §3, §4): o escudo em azul espectral, no retrato de quem defendeu (era o "0" riscado). */
   blocked?: boolean;
-  /** Quando o número aparece, em ms do começo da batida (o "0" riscado espera o choque). */
+  /** Quando o número aparece, em ms do começo da batida (o escudo do golpe defendido espera o choque). */
   delayMs?: number;
   edge: 'left' | 'right';
 }) {

@@ -44,7 +44,7 @@ export interface PlayerFieldProps {
   name: string;
   /** Oponente fora da sala (só no campo dele). */
   away?: boolean;
-  /** O que ele faz no Equipar: "montando 3 cartas…" ou "pronto" (só no campo dele, só na rodada de Equipar). */
+  /** O que ele faz no Equipar: "pronto" ou, sem o balão (replay, batidas), "montando 3 cartas…" (só no campo dele, só no Equipar). */
   equip?: string;
   /** O balão "está pensando" (só no campo dele, enquanto a decisão é dele e a mesa está parada). */
   thinking?: string | undefined;

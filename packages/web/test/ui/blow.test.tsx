@@ -153,6 +153,22 @@ describe('BlowMarks: as marcas no campo (impacto no combate §2, §3, §4)', () 
     }
   });
 
+  it('o mesmo golpe no ar por mais tempo não monta o escudo de novo; com movimento reduzido, ele sai', () => {
+    vi.useFakeTimers();
+    try {
+      const { container, rerenderWith, anim } = fields(view('guarded', 'p1'));
+      act(() => vi.advanceTimersByTime(BLOW_MS.ghost.startMs + BLOW_MS.ghost.durationMs));
+      rerenderWith({ ...anim });
+      expect(container.querySelector('[data-fantasma]')).toBeNull();
+      const again = fields(view('guarded', 'p1', { id: 2 }));
+      expect(again.container.querySelector('[data-fantasma]')).not.toBeNull();
+      again.rerenderWith({ ...again.anim, reduced: true });
+      expect(again.container.querySelector('[data-fantasma]')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('o fio e o rasgo nos tempos da tabela, só com transform e opacidade', () => {
     const { field } = fields(view('hit', 'p2'));
     const edge = calls.find((call) => call.el === field('p2').querySelector('[data-corte]'))!;

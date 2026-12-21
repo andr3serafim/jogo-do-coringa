@@ -11,10 +11,10 @@ import { useAnim } from './context.ts';
 const GHOST_END_MS = BLOW_MS.ghost.startMs + BLOW_MS.ghost.durationMs;
 
 export function BlowMarks({ player }: { player: PlayerId }) {
-  const { blow, shining, beatMs } = useAnim();
+  const { blow, shining, beatMs, reduced } = useAnim();
   const mine = blow !== null && blow.layers && blow.defender === player;
   const cut = mine && blow.sword && (blow.kind === 'hit' || blow.kind === 'hurt');
-  const ghost = useLingeringGhost(mine && (blow.kind === 'guarded' || blow.kind === 'blocked') ? blow.id : null);
+  const ghost = useLingeringGhost(mine && (blow.kind === 'guarded' || blow.kind === 'blocked') ? blow.id : null, reduced);
   const flash = shining !== null && shining.light === 'flash' && shining.defender === player;
   if (!cut && ghost === null && !flash) return null;
   return (
@@ -28,17 +28,19 @@ export function BlowMarks({ player }: { player: PlayerId }) {
 
 /**
  * O escudo-fantasma do golpe defendido segue montado até terminar (`GHOST_END_MS`), mesmo depois de a batida acabar ou ser pulada: ele dura
- * mais que a batida sem atrasar o jogo. Um golpe defendido novo troca o de antes (outra `key`).
+ * mais que a batida sem atrasar o jogo. Um golpe defendido novo troca o de antes (outra `key`); com movimento reduzido, nada.
  */
-function useLingeringGhost(id: number | null): number | null {
-  const [shown, setShown] = useState<number | null>(null);
-  if (id !== null && id !== shown) setShown(id);
+function useLingeringGhost(id: number | null, reduced: boolean): number | null {
+  // `expired`: o último escudo que já terminou; o mesmo golpe, se ainda estiver no ar, não o monta de novo.
+  const [ghost, setGhost] = useState<{ shown: number | null; expired: number | null }>({ shown: null, expired: null });
+  if (id !== null && id !== ghost.shown && id !== ghost.expired) setGhost({ shown: id, expired: ghost.expired });
   useEffect(() => {
+    const shown = ghost.shown;
     if (shown === null) return;
-    const timer = setTimeout(() => setShown((current) => (current === shown ? null : current)), GHOST_END_MS);
+    const timer = setTimeout(() => setGhost((current) => (current.shown === shown ? { shown: null, expired: shown } : current)), GHOST_END_MS);
     return () => clearTimeout(timer);
-  }, [shown]);
-  return id ?? shown;
+  }, [ghost.shown]);
+  return reduced ? null : ghost.shown;
 }
 
 type Timing = { startMs: number; durationMs: number };

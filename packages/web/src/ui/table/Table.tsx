@@ -8,7 +8,7 @@ import type { Deadline, StateMessage } from '@coringa/protocol';
 import * as m from 'motion/react-m';
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { turnCue } from '../../model/clock.ts';
-import { botTitle, EQUIP_DONE_TEXT, scoreText, thinkingText } from '../../model/copy.ts';
+import { botTitle, equipOpponentText, scoreText, thinkingText } from '../../model/copy.ts';
 import { opponentDeciding } from '../../model/thinking.ts';
 import { FINAL_JUDGMENT_PREFETCH_GUARD } from '../../model/final-judgment.ts';
 import { completeDraft, draftBoard } from '../../model/equip.ts';
@@ -234,6 +234,8 @@ function TableView({
   };
 
   const theirs = room?.seats.find((seat) => seat.playerId !== me);
+  // O balão "está pensando" (2026-12-21): a decisão pendente é do oponente, ele está na sala e a mesa está parada; fora do replay.
+  const thinking = !replay && !busy && theirs?.connected !== false && opponentDeciding(view);
   const names = tableNames(room, me);
   // O relógio: o número mora no placar; "Tempo esgotado", o turno pausado e os anúncios, na faixa do meio.
   // O prazo mostrado é o encurtado pelo giro do Slot (`liveDeadline`); a chave do anúncio e da urgência segue no `state.deadline`.
@@ -312,8 +314,8 @@ function TableView({
               player={view.opponent}
               name={names.opponent}
               away={theirs?.connected === false}
-              equip={equipping && !opponentDeciding(view) ? EQUIP_DONE_TEXT : undefined}
-              thinking={!replay && !busy && opponentDeciding(view) ? thinkingText(names.opponent) : undefined}
+              equip={equipping && !thinking ? equipOpponentText(view.opponent.pendingCount, view.opponent.equipSubmitted) : undefined}
+              thinking={thinking ? thinkingText(names.opponent) : undefined}
               tool={
                 <div className="flex items-center gap-2">
                   <HistoryButton
