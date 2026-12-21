@@ -15,7 +15,8 @@ import { QuadSeal } from './QuadSeal.tsx';
 
 /** A figura de cada fileira: a mesma do selo do total. */
 const FIGURE = { ATK: RowAttackIcon, DEF: DefenseIcon } as const;
-const NAME = { ATK: 'Bônus do Ataque', DEF: 'Bônus da Defesa' } as const;
+/** Nomes longe dos das zonas "Bônus de Ataque" / "Bônus de Defesa" (as cartas J e Q), que são outra coisa. */
+const NAME = { ATK: 'Somas da fileira de ataque', DEF: 'Somas da fileira de defesa' } as const;
 
 /** O que a fileira mostra agora: a conta que espera os pousos e a entrega do Slot, as quadras e os selos de bônus. */
 export function useRowBonus(side: PublicPlayer, kind: 'ATK' | 'DEF') {

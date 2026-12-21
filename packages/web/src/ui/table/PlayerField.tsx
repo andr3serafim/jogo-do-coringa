@@ -248,7 +248,7 @@ function Zones({ player, name, view, self }: { player: PublicPlayer; name: strin
   if (fullDefense(landed, view.config)) plates.push(mark('fortaleza', 'Fortaleza', <FortressIcon className={markIcon} />));
   // Os selos de bônus das fileiras (prévia do autor, 2026-12-21): no centro do campo, antes dos efeitos, na ordem das fileiras do campo.
   const bonus = (self ? (['ATK', 'DEF'] as const) : (['DEF', 'ATK'] as const)).map((kind) => <RowBonus key={`selos-${kind}`} side={player} kind={kind} />);
-  const hasBonus = (['ATK', 'DEF'] as const).some((kind) => rowHasBonus(player, kind) || anim.fx.prizeLost?.player === player.id);
+  const hasBonus = (['ATK', 'DEF'] as const).some((kind) => rowHasBonus(player, kind) || (anim.fx.prizeLost?.player === player.id && !anim.reduced));
   const marks = plates.length > 0 || hasBonus ? (
     // O toque numa figura abre a dica dela e preserva a batida do palco.
     <ul role="list" aria-label={`Estado do Coringa de ${name}`} data-sem-pulo="" className="campo-estado">

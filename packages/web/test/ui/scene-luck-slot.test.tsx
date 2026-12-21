@@ -321,7 +321,9 @@ describe('a roleta e a fotossensibilidade', () => {
     const frameFlips = watch.flips.slice(screenProbes.length).flat().sort((a, b) => a - b);
     expect(frameFlips.length).toBeGreaterThan(SLOT_LIGHTS.candles);
     expectFlashSafe(frameFlips);
-  });
+    // A cena inteira sondada a cada 10 ms (~9 s sozinho): com a cobertura do `pnpm check`, em paralelo, passa de 60 s. O prazo é do teste,
+    // não do portão: nenhuma sonda nem limite muda.
+  }, 240_000);
 
   it('as luzes e a explosão ficam na moldura, e nada de tela cheia muda no giro', () => {
     const m = opened([drawn(KING), usedKing]);

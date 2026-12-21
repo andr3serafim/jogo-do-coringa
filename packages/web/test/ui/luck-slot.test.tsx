@@ -47,7 +47,7 @@ describe('a fileira com o prêmio do Slot', () => {
     expect(group('Sua fileira de ataque').querySelector('[data-premio-slot], [data-quadra]')).toBeNull();
     const mine = bonusOf('p1:ATK');
     expect(mine.closest('ul')).toHaveAccessibleName(/^Estado do Coringa de /);
-    expect(mine).toHaveAccessibleName('Bônus do Ataque');
+    expect(mine).toHaveAccessibleName('Somas da fileira de ataque');
     expect(mine.querySelector('[data-selos-figura="ATK"]')).toHaveAttribute('aria-hidden', 'true');
     // A carta do Slot e a moeda da quadra mudaram juntas.
     expect(mine.querySelector('[data-premio-slot]')).not.toBeNull();
