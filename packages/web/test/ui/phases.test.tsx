@@ -439,7 +439,7 @@ describe('Equipar (spec §3.5; livre desde a E2 do sub-projeto 5)', () => {
     // Os botões presos à direita, numa vaga de largura fixa: nada anda quando as cartas saem (decisoes.md 2026-11-26 (7), ponto 1).
     // Os botões colados, centrados na coluna dos botões (decisoes.md 2026-11-27 (2)).
     expect(equipPanel().querySelector('[data-botoes-principais]')).toHaveClass('pc:col-start-2', 'pc:justify-self-center');
-    expect(screen.getByRole('group', { name: 'Sua fileira de ataque' }).querySelector('[data-quadra]')).toHaveTextContent('+7');
+    expect(document.querySelector('[data-selos="p1:ATK"] [data-quadra]')).toHaveTextContent('+7');
     await m.user.click(inEquip().getByRole('button', { name: 'Desfazer' }));
     expect(screen.queryByText(/forma quadra/)).not.toBeInTheDocument();
   });

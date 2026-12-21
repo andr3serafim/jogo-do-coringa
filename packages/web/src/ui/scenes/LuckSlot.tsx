@@ -373,7 +373,7 @@ function Roulette({ beat, box, reduced, sinceBeat, slot }: SceneProps & { slot: 
     if (!view.delivered || !flies || flight !== null) return;
     const palco = root.current?.closest<HTMLElement>('[data-palco]') ?? null;
     const spunAt = live.current.spunAt ?? performance.now();
-    setFlight({ target: measureSlotTarget(palco, delivery, event.player, event.row), elapsedMs: Math.max(0, performance.now() - spunAt - times.revealEnd) });
+    setFlight({ target: measureSlotTarget(palco, delivery, event.player, event.row, event.card.id), elapsedMs: Math.max(0, performance.now() - spunAt - times.revealEnd) });
   }, [view.delivered, flies, flight, delivery, event, times]);
 
   const { frame: f, window: w, center, cardW, cardH } = layout;

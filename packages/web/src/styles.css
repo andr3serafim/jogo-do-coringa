@@ -634,6 +634,26 @@
     gap: 0.375rem;
   }
 
+  /*
+   * Os selos de bônus de uma fileira (prévia do autor, 2026-12-21: no centro do campo, junto aos efeitos): a figura da fileira num medalhão
+   * da cor do total (a espada no vermelho, o escudo no azul), sem texto, e os selos ao lado.
+   */
+  .campo-selos {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  .campo-selos-figura {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    flex: none;
+    border: 2px solid var(--color-tinta);
+    border-radius: 9999px;
+  }
+
   /* Só no campo do oponente: a mão dele, a presença ou o Equipar, e os botões do celular (histórico e menu). */
   .campo-info {
     display: grid;

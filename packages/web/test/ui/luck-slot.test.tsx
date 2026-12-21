@@ -28,15 +28,33 @@ const QUINAS: ViewSpec = {
   opponent: { ...MINE.opponent, defenseRow: [4, 4, 4, 4, 4], luckPrizes: [{ row: 'DEF', value: 4, prize: 6 }] },
 };
 const group = (name: string) => screen.getByRole('group', { name });
+/** Os selos de bônus de uma fileira (`p1:ATK`…), no centro do campo, junto aos efeitos (prévia do autor, 2026-12-21). */
+const bonusOf = (key: string) => document.querySelector<HTMLElement>(`[data-selos="${key}"]`)!;
 
 describe('a fileira com o prêmio do Slot', () => {
   it('mostra a carta presa e o +X, para o dono e para o oponente', () => {
     mount(QUINAS);
-    const mine = within(group('Sua fileira de ataque')).getByRole('group', { name: /^Prêmio do Slot da Sorte: 9♥, \+9 no Ataque, enquanto a quina de 7 durar$/ });
+    const mine = within(bonusOf('p1:ATK')).getByRole('group', { name: /^Prêmio do Slot da Sorte: 9♥, \+9 no Ataque, enquanto a quina de 7 durar$/ });
     expect(mine).toHaveTextContent('+9');
     expect(within(mine).getByRole('img', { name: '9 de copas' })).toBeInTheDocument();
-    const theirs = within(group('Fileira de defesa de Duda')).getByRole('group', { name: /^Prêmio do Slot da Sorte: 6♥, \+6 na Defesa/ });
+    const theirs = within(bonusOf('p2:DEF')).getByRole('group', { name: /^Prêmio do Slot da Sorte: 6♥, \+6 na Defesa/ });
     expect(theirs).toHaveTextContent('+6');
+  });
+
+  it('os selos de bônus ficam no centro do campo, junto aos efeitos, marcados pela espada ou pelo escudo, sem texto', () => {
+    mount(QUINAS);
+    // Fora da fileira (sob o total ficava só o total).
+    expect(group('Sua fileira de ataque').querySelector('[data-premio-slot], [data-quadra]')).toBeNull();
+    const mine = bonusOf('p1:ATK');
+    expect(mine.closest('ul')).toHaveAccessibleName(/^Estado do Coringa de /);
+    expect(mine).toHaveAccessibleName('Bônus do Ataque');
+    expect(mine.querySelector('[data-selos-figura="ATK"]')).toHaveAttribute('aria-hidden', 'true');
+    // A carta do Slot e a moeda da quadra mudaram juntas.
+    expect(mine.querySelector('[data-premio-slot]')).not.toBeNull();
+    expect(mine.querySelector('[data-quadra]')).toHaveTextContent('+7');
+    expect(bonusOf('p2:DEF').querySelector('[data-selos-figura="DEF"]')).not.toBeNull();
+    // Só a figura e os números: nenhuma palavra à vista.
+    expect(mine.textContent!.replace(/[+\d\s]/g, '')).toBe('');
   });
 
   it('o total soma o prêmio na base: 7 × 5 + 7 da quadra + 9, antes do × (1 + J)', () => {
@@ -180,7 +198,9 @@ describe('o prêmio na entrega do Slot', () => {
   const prize: NumCard = { id: 'x-p1-premio-0', kind: 'NUM', value: 9, suit: 'copas' };
   const RESURRECTED: GameEvent = { type: 'Resurrected', player: 'p1', card: { id: 'sete-da-janela', kind: 'NUM', value: 7, suit: 'ouros' }, row: 'ATK' };
   const total = () => group('Sua fileira de ataque').querySelector('[data-total]');
-  const seal = () => group('Sua fileira de ataque').querySelector('[data-premio-slot]');
+  const seal = () => document.querySelector('[data-selos="p1:ATK"] [data-premio-slot]:not([data-premio-retido])');
+  // O retido ocupa o lugar dele, invisível: o voo da entrega pousa ali.
+  const held = () => document.querySelector<HTMLElement>('[data-selos="p1:ATK"] [data-premio-retido]');
   const girar = () => screen.queryByRole('button', { name: /^Girar o Slot da Sorte/ });
 
   it('o prêmio só entra no total e no selo na entrega do Slot', () => {
@@ -197,10 +217,13 @@ describe('o prêmio na entrega do Slot', () => {
       fireEvent.click(girar()!);
     });
     advance(SLOT_AT.flyEnd - 10);
-    // No giro, ainda sem ele.
+    // No giro, ainda sem ele: só o lugar, invisível e fora do leitor de tela.
     expect(total()).toHaveTextContent('126');
     expect(seal()).toBeNull();
+    expect(held()).toHaveAttribute('aria-hidden', 'true');
+    expect(held()).toHaveClass('invisible');
     advance(10);
+    expect(held()).toBeNull();
     // Na entrega, o +9 aparece e o total conta até o do motor.
     expect(seal()).toHaveTextContent('+9');
     advance(SLOT_AT.countEnd - SLOT_AT.flyEnd + 50);
@@ -312,7 +335,7 @@ describe('o prêmio que se desfaz', () => {
   /** A quina de 7 desfeita (uma das cartas saiu): a `view` já não tem o prêmio. */
   const BROKEN: ViewSpec = { ...QUINAS, self: { ...QUINAS.self, attackRow: [7, 7, 7, 7, 3], luckPrizes: [] } };
   const row = () => group('Sua fileira de ataque');
-  const fading = () => row().querySelector<HTMLElement>('[data-premio-slot][data-desfazendo]');
+  const fading = () => document.querySelector<HTMLElement>('[data-selos="p1:ATK"] [data-premio-slot][data-desfazendo]');
 
   it('o selo esmaece na batida, montado do evento, e some no fim; o total já é o da view', () => {
     const m = mount(QUINAS);
@@ -324,7 +347,7 @@ describe('o prêmio que se desfaz', () => {
     // O esmaecer dura a batida, pela variável do CSS (nenhum tempo mora só no CSS).
     expect(seal!.style.getPropertyValue('--desfazer-ms')).toBe(`${BEAT_MS.move}ms`);
     // Só o selo que se desfaz: o prêmio já não conta nem tem selo de verdade.
-    expect(within(row()).queryByRole('group', { name: /Prêmio do Slot da Sorte/ })).toBeNull();
+    expect(within(document.querySelector<HTMLElement>('[data-campo="p1"]')!).queryByRole('group', { name: /Prêmio do Slot da Sorte/ })).toBeNull();
     // 31 + quadra de 7 (7) = 38; × 3.
     expect(row().querySelector('[data-total]')).toHaveTextContent('114');
     advance(BEAT_MS.move + 20);
@@ -335,7 +358,7 @@ describe('o prêmio que se desfaz', () => {
     const m = mount(QUINAS, { prefs: { reduceMotion: true } });
     emit(m, BROKEN, [lost]);
     expect(fading()).toBeNull();
-    expect(row().querySelector('[data-premio-slot]')).toBeNull();
+    expect(document.querySelector('[data-campo="p1"] [data-premio-slot]')).toBeNull();
     expect(row().querySelector('[data-total]')).toHaveTextContent('114');
   });
 });

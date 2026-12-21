@@ -10,7 +10,7 @@
 // dela (a troca): `data-soltar`, com as chaves de `model/drag.ts`. A zona de dentro só vale quando o motor deixa trocar; sem isso o
 // gesto sobe até a fileira. Na do oponente (`targets`), cada carta é uma zona `carta:<id>`: o A solta ali para roubá-la (E3).
 import { flyFromTakeoff } from './equip-takeoff.ts';
-import { attackPower, defensePower, quadValues, livePrizes, type NumCard, type PublicPlayer } from '@coringa/engine';
+import { attackPower, defensePower, type NumCard, type PublicPlayer } from '@coringa/engine';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { cardDropKey, ROW_DROP } from '../../model/drag.ts';
 import { dustPerCard } from '../../model/table-motion.ts';
@@ -26,10 +26,8 @@ import { RowDesolation, useDesolationClosing } from './RowDesolation.tsx';
 import { DefendPin } from './DefendPin.tsx';
 import { KeptLock } from './KeptLock.tsx';
 import { TableCard } from './TableCard.tsx';
-import { useLandingHold, withoutCards } from './landing-hold.ts';
 import { useLead, useReportTotal } from './lead-store.ts';
-import { LuckPrizeSeal } from './LuckPrizeSeal.tsx';
-import { QuadSeal } from './QuadSeal.tsx';
+import { useRowBonus } from './RowBonus.tsx';
 import { SLOT_INTRO_AT } from '../../model/slot-motion.ts';
 
 export interface RowProps {
@@ -155,27 +153,13 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
   const anim = useAnim();
   const fx = useFxLayer();
   const cards: NumCard[] = kind === 'ATK' ? side.attackRow : side.defenseRow;
-  const buffs = kind === 'ATK' ? side.attackBuffs : side.defenseBuffs;
-  // O total não conta a carta que ainda vai pousar (na fileira ou nos bônus dela), e sobe no pouso.
-  const hold = useLandingHold([...cards, ...buffs].map((card) => card.id));
-  const landed = hold.pending.size === 0 ? side : withoutCards(side, hold.pending);
-  // O prêmio do Slot entra no total e no selo só na entrega da cena dele (`anim.prizeHeld`): antes, a mesa mostra a fileira sem ele.
-  const prizesNow = landed.luckPrizes ?? [];
-  const shownPrizes = prizesNow.filter((prize) => !anim.prizeHeld(prize.card.id));
-  const counted = shownPrizes.length === prizesNow.length ? landed : { ...landed, luckPrizes: shownPrizes };
+  // A conta que espera os pousos e a entrega do Slot, a mesma dos selos de bônus (que moram no centro do campo, `RowBonus`).
+  const { hold, counted, quads } = useRowBonus(side, kind);
   // O Defender ×2: a Defesa dobra quando o pino assenta (`useDefendLanded`), e a regra segue no `defensePower`.
   const defendMark = anim.defending(side.id, kind === 'DEF' && side.defending === true);
   const pinned = kind === 'DEF' && defendMark.on;
   const doubled = useDefendLanded(pinned, defendMark.live);
   const total = kind === 'ATK' ? attackPower(counted) : defensePower({ ...counted, ...(doubled ? { defending: true as const } : { defending: undefined }) });
-  const rowCards = kind === 'ATK' ? counted.attackRow : counted.defenseRow;
-  const quads = quadValues(rowCards);
-  // O prêmio do Slot só aparece enquanto a quina dele existe na fileira que a mesa mostra (`livePrizes`, do motor, a mesma que o `luckBonus` soma).
-  const prizes = livePrizes(counted.luckPrizes, kind, rowCards);
-  // O prêmio que se desfaz (a quina acabou): na batida do `LuckPrizeLost`, uma cópia do selo, montada do evento, esmaece na duração dela.
-  // A `view` já não o tem, e o total é o dela. Com movimento reduzido, ele só some.
-  const lost = anim.fx.prizeLost;
-  const fading = lost !== null && !anim.reduced && lost.player === side.id && lost.row === kind ? lost : null;
   const vacancies = Math.max(0, limit - cards.length);
   // Na abertura do Slot, as numéricas da quina dele acendem em sequência (só opacidade e escala, no CSS; nada com movimento reduzido).
   const quina = anim.fx.luckQuina;
@@ -292,23 +276,6 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
           </span>
           {kind === 'DEF' ? <DefendPin on={pinned} animate={defendMark.live} tipId={`defender-${side.id}`} owner={owner} /> : null}
         </span>
-        {prizes.map((prize) => (
-          <LuckPrizeSeal key={prize.card.id} card={prize.card} value={prize.value} row={kind} />
-        ))}
-        {fading ? <LuckPrizeSeal key={`desfaz-${fading.card.id}`} card={fading.card} value={fading.value} row={kind} fadeMs={anim.beatMs} /> : null}
-        {quads.length > 0 ? (
-          <span className="flex flex-wrap gap-x-2">
-            {quads.map((value) => (
-              <QuadSeal
-                key={value}
-                id={`${key}:quadra:${value}`}
-                value={value}
-                count={rowCards.filter((card) => card.value === value).length}
-                row={kind}
-              />
-            ))}
-          </span>
-        ) : null}
       </div>
     </div>
   );

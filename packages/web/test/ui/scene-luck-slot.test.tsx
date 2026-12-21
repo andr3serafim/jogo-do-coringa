@@ -122,13 +122,20 @@ describe('a roleta: o relicário, o rolo e a trava', () => {
 });
 
 describe('a roleta: a entrega', () => {
-  it('a numérica: o "+X" voa ao total da fileira do dono', () => {
-    const m = opened([drawn(NINE)]);
+  it('a numérica: o "+X" voa ao selo do prêmio, no centro do campo do dono', () => {
+    // O prêmio da view é o do evento: o selo dele já ocupa o lugar, invisível, e o voo pousa ali.
+    const prize = scenarioAt(QUINAS).view.self.luckPrizes![0]!.card;
+    const m = opened([drawn(prize, [nums(2)[0]!, prize, nums(5)[0]!])]);
+    const place = q(m, `[data-selos="p1:ATK"] [data-premio-id="${prize.id}"]`)!;
+    expect(place).toHaveAttribute('data-premio-retido');
+    vi.spyOn(place, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ x: 600, y: 300, width: 40, height: 30 }));
     spin();
     advance(SLOT_AT.revealEnd + 20);
     const flight = q(m, '[data-slot-voo]')!;
     expect(flight).toHaveAttribute('data-slot-alvo', 'ROW');
-    expect(flight).toHaveTextContent('+9');
+    expect(flight.style.getPropertyValue('--alvo-x')).toBe('620px');
+    expect(flight.style.getPropertyValue('--alvo-y')).toBe('315px');
+    expect(flight).toHaveTextContent(`+${prize.value}`);
     expect(flight.querySelector('.tabular-nums')).not.toBeNull();
   });
 

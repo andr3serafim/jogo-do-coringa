@@ -14,21 +14,26 @@ export interface LuckPrizeSealProps {
   row: 'ATK' | 'DEF';
   /** O selo que se desfaz: esmaece em `fadeMs` (a duração da batida, passada ao CSS por `--desfazer-ms`). */
   fadeMs?: number;
+  /** O prêmio que a entrega do Slot ainda vai soltar: ocupa o lugar, invisível e fora do leitor de tela (o voo pousa nele). */
+  held?: boolean;
 }
 
-export function LuckPrizeSeal({ card, value, row, fadeMs }: LuckPrizeSealProps) {
+export function LuckPrizeSeal({ card, value, row, fadeMs, held = false }: LuckPrizeSealProps) {
   const fading = fadeMs !== undefined;
+  const hidden = fading || held;
   return (
     <span
-      role={fading ? undefined : 'group'}
-      aria-label={fading ? undefined : luckPrizeName(card, value, row)}
-      aria-hidden={fading ? true : undefined}
+      role={hidden ? undefined : 'group'}
+      aria-label={hidden ? undefined : luckPrizeName(card, value, row)}
+      aria-hidden={hidden ? true : undefined}
       data-premio-slot={value}
+      data-premio-id={fading ? undefined : card.id}
+      data-premio-retido={held ? '' : undefined}
       data-desfazendo={fading ? '' : undefined}
-      className={`mt-1 inline-flex items-center gap-1 [--mini-h:33px] [--mini-w:24px] ${fading ? 'premio-desfazendo' : ''}`}
+      className={`inline-flex items-center gap-1 [--mini-h:33px] [--mini-w:24px] ${fading ? 'premio-desfazendo' : ''} ${held ? 'invisible' : ''}`}
       style={fading ? ({ '--desfazer-ms': `${fadeMs}ms` } as CSSProperties) : undefined}
     >
-      <Card card={card} size="mini" animated={false} ghost={fading} />
+      <Card card={card} size="mini" animated={false} ghost={hidden} />
       <span aria-hidden="true" className="selo-quadra-valor font-texto text-[13px] font-extrabold leading-none tabular-nums pc:text-base">
         +{card.value}
       </span>

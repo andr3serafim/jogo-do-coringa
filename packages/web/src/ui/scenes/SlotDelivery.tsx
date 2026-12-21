@@ -1,5 +1,5 @@
 // A entrega do Slot da Sorte (spec `2026-12-16-slot-da-sorte-design.md`, "Numérica" e "Especial"): a numérica vira energia, e o "+X" voa ao
-// selo do total da fileira do dono; a especial voa à zona de uso (os Bônus, a Guarda) ou de volta ao cemitério. O alvo é medido na mesa na
+// selo do prêmio, no centro do campo do dono (o retido já ocupa o lugar dele, `RowBonus`); a especial voa à zona de uso (os Bônus, a Guarda) ou de volta ao cemitério. O alvo é medido na mesa na
 // hora da entrega (a cortina já desceu). A escolha do Ás e do Selvagem não voa: a carta fica no centro, e a fase de decisão abre depois.
 // Só `translate`, `scale` e `opacity`, pelo navegador (Web Animations), a partir de quanto da entrega já passou (`elapsedMs`: o pular
 // pode chegar no meio dela).
@@ -10,28 +10,35 @@ import { SLOT_SCENE } from '../../model/slot-motion.ts';
 import type { ScenePoint, SceneRect } from '../anim/scene-box.ts';
 import { Card } from '../cards/Card.tsx';
 
-/** Onde a carta (ou o número) pousa: o seletor do alvo na mesa, ou `null` na escolha (sem voo). */
-export function slotTargetSelector(delivery: SlotDeliveryKind, player: PlayerId, row: RowName): string | null {
+/**
+ * Onde a carta (ou o número) pousa: os seletores do alvo na mesa, do mais exato ao de reserva; nenhum na escolha (sem voo). O número
+ * pousa no selo do prêmio (`cardId`); sem ele à vista, nos selos de bônus da fileira e, por fim, no total dela.
+ */
+export function slotTargetSelectors(delivery: SlotDeliveryKind, player: PlayerId, row: RowName, cardId: string): string[] {
   switch (delivery) {
     case 'ROW':
-      return `[data-fileira="${rowKey(player, row)}"] [data-selo-total]`;
+      return [
+        `[data-campo="${player}"] [data-premio-id="${CSS.escape(cardId)}"]`,
+        `[data-selos="${rowKey(player, row)}"]`,
+        `[data-fileira="${rowKey(player, row)}"] [data-selo-total]`,
+      ];
     case 'ATK_BUFFS':
-      return `[data-campo="${player}"] [data-poder="J"]`;
+      return [`[data-campo="${player}"] [data-poder="J"]`];
     case 'DEF_BUFFS':
-      return `[data-campo="${player}"] [data-poder="Q"]`;
+      return [`[data-campo="${player}"] [data-poder="Q"]`];
     case 'GUARD':
-      return `[data-campo="${player}"] [data-poder="K"]`;
+      return [`[data-campo="${player}"] [data-poder="K"]`];
     case 'GRAVEYARD':
-      return '[data-cemiterio]';
+      return ['[data-cemiterio]'];
     case 'CHOICE':
-      return null;
+      return [];
   }
 }
 
 /** Mede o alvo dentro do palco; `null` na escolha ou sem ele na mesa. */
-export function measureSlotTarget(palco: HTMLElement | null, delivery: SlotDeliveryKind, player: PlayerId, row: RowName): SceneRect | null {
-  const selector = slotTargetSelector(delivery, player, row);
-  const el = selector === null ? null : palco?.querySelector(selector);
+export function measureSlotTarget(palco: HTMLElement | null, delivery: SlotDeliveryKind, player: PlayerId, row: RowName, cardId: string): SceneRect | null {
+  const selectors = slotTargetSelectors(delivery, player, row, cardId);
+  const el = selectors.map((selector) => palco?.querySelector(selector) ?? null).find((found) => found !== null) ?? null;
   if (!palco || !el) return null;
   const origin = palco.getBoundingClientRect();
   const rect = el.getBoundingClientRect();
