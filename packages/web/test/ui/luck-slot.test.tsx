@@ -1,4 +1,4 @@
-// O Slot da Sorte na mesa: o prêmio preso à quina na fileira, a cena do sorteio (ainda com o painel de título, sem a roleta), a faixa dele
+// O Slot da Sorte na mesa: o prêmio preso à quina na fileira (e o que se desfaz), a cena do sorteio (a roleta), a faixa dele
 // na reconexão, a escolha da especial sorteada e o turno congelado. A mesa é a `PlayTable` sobre uma `Session` de verdade, com `FakeConnection` e timers falsos (`anim-harness`); toda
 // jogada enviada é conferida contra o motor.
 import { applyAction, type GameEvent, type NumCard, type SpecialCard } from '@coringa/engine';

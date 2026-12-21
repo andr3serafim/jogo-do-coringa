@@ -77,6 +77,8 @@ export function cueOf(beat: Beat, me: PlayerId): Cue | null {
   // quebra) soa na camada do momento, no instante em que a carta grande chega.
   // O Roubo S+, dos dois lados: o sopro quando os Ases saem da mão; a fusão e o pouso soam na camada da Lâmina (`superStealCues`).
   if (beat.kind === 'moment' && event.type === 'BuffStolen') return 'carta';
+  // A especial que a roleta do Slot já levou até a zona: sem momento, ela só assenta.
+  if (beat.reeled) return 'pouso';
   if (beat.kind === 'moment') return 'momento';
   // A cura ao vivo (a batida `heal`), dos dois lados e também com a vida cheia; a da reconexão (o "+N" de antes) é muda.
   if (beat.kind === 'heal') return 'cura';

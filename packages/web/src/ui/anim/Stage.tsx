@@ -204,13 +204,6 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
   );
   const fused = useMemo(() => new Set(run.beats.flatMap(({ event }) => event.type === 'MausoleumActivated' ? event.aces?.map((card) => card.id) ?? [] : [])), [run]);
   const collected = useMemo(() => new Set(run.beats.flatMap(({ fromGrave }) => fromGrave?.id ?? [])), [run]);
-  // As especiais que a roleta do Slot já levou à zona de uso (a cena `LUCK_SLOT`, ao vivo): a batida seguinte delas assenta sem o voo do
-  // cemitério, que seria um segundo voo da mesma carta.
-  const slotFlown = useMemo(
-    () => new Set(run.beats.flatMap(({ event, slot: own }) => (own && event.type === 'LuckSlotDrawn' && event.card.kind !== 'NUM' ? [event.card.id] : []))),
-    [run],
-  );
-
   // O prêmio numérico do Slot conta na entrega (o número pousa no total), na mesma renderização em que `prizeHeld` o solta: com `idle`, o
   // total saltaria direto ao valor novo. O `count` é da batida de agora: o golpe conta na batida dele, como sempre.
   const slotCounting = !reducedMotion && slot !== null && slot.beat.slot?.special === false && delivered.has(slot.beat);
@@ -701,7 +694,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
                 <Mausoleum key={beat?.startMs} event={activation} me={me} poses={mausoleumPoses} />
               </LookZone>
             ) : null}
-            {!reducedMotion && !cut && CollectedFlight && beat?.fromGrave && beat.kind !== 'moment' && !slotFlown.has(beat.fromGrave.id) &&
+            {!reducedMotion && !cut && CollectedFlight && beat?.fromGrave && beat.kind !== 'moment' && !beat.reeled &&
               (beat.event.type === 'BuffPlayed' || beat.event.type === 'GuardPlayed' || beat.graveImpactAtMs !== undefined) ? (
                 <LookZone owner={me}><CollectedFlight key={beat.startMs} beat={beat} poses={mausoleumPoses} /></LookZone>
               ) : null}

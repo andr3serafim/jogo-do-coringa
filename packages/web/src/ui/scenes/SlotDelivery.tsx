@@ -6,6 +6,7 @@
 import type { Card as EngineCard, PlayerId, RowName } from '@coringa/engine';
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { rowKey, type SlotDelivery as SlotDeliveryKind } from '../../model/effects.ts';
+import { SLOT_SCENE } from '../../model/slot-motion.ts';
 import type { ScenePoint, SceneRect } from '../anim/scene-box.ts';
 import { Card } from '../cards/Card.tsx';
 
@@ -77,7 +78,7 @@ export function SlotDelivery({ delivery, target, from, cardW, card, durationMs, 
       if (motion) motion.currentTime = elapsedMs;
       return motion;
     };
-    const motions = [start(piece.current, 0), ...trail.current.map((el, i) => start(el, (i + 1) * 45))];
+    const motions = [start(piece.current, 0), ...trail.current.map((el, i) => start(el, (i + 1) * SLOT_SCENE.trailStaggerMs))];
     return () => motions.forEach((motion) => motion?.cancel());
     // A entrega anima uma vez, do lugar e do alvo da montagem.
     // eslint-disable-next-line react-hooks/exhaustive-deps

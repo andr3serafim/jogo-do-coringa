@@ -357,3 +357,18 @@ describe('o som da cura (decisoes.md 2026-11-23 (10); spec da cura §4.5)', () =
     expect(cueOf(buildTimeline([healed('p1')], { ...LIVE, mode: 'catchUp' })[0]!, 'p1')).toBeNull();
   });
 });
+
+describe('a especial que a roleta do Slot entrega', () => {
+  it('para quem assiste, a Guarda do dono só assenta: sem a virada do momento, que não é desenhado', () => {
+    const king = face('k1');
+    const beats = buildTimeline(
+      [
+        { type: 'LuckSlotDrawn', player: 'p1', row: 'ATK', value: 7, card: king, pool: ['k1', 'n2'] },
+        { type: 'LuckSpecialUsed', player: 'p1', card: king, role: 'K', outcome: 'EQUIPPED' },
+        { type: 'GuardPlayed', player: 'p1', cards: [king] },
+      ],
+      { ...LIVE, viewer: 'p2' },
+    );
+    expect(cueOf(beats.at(-1)!, 'p2')).toBe('pouso');
+  });
+});

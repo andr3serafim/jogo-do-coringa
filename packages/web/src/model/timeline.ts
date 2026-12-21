@@ -174,6 +174,12 @@ export interface Beat {
    * a soma delas, fora do teto. No `catchUp` o Slot é faixa, sem isto.
    */
   slot?: { index: number; owner: PlayerId; introMs: number; waitMs: number; spinMs: number; special: boolean };
+  /**
+   * A jogada da especial que a roleta do Slot já levou até a zona (`reelDelivered`): a carta assenta no começo da batida, quando a cena
+   * acaba, sem o voo do cemitério nem, do outro lado, o desenho e o véu do momento. A batida segue com o tipo e a duração de sempre (o
+   * protocolo conta os mesmos tempos no servidor e no Bot): a folga fica parada.
+   */
+  reeled?: true;
 }
 
 export interface TimelineOptions {
@@ -592,7 +598,48 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
     });
     startMs += durationMs;
   }
+  const reeled = reelDelivered(beats);
+  for (const beat of beats) if (beat.fromGrave && reeled.has(beat.fromGrave.id)) beat.reeled = true;
   return beats;
+}
+
+/** Para onde a carta do Slot vai na entrega: a fileira (o número), os Bônus, a Guarda, a escolha do dono ou o cemitério. */
+export type SlotDelivery = 'ROW' | 'ATK_BUFFS' | 'DEF_BUFFS' | 'GUARD' | 'CHOICE' | 'GRAVEYARD';
+
+/**
+ * O destino da carta sorteada na batida `index` (o `LuckSlotDrawn`). A numérica vai à fileira. A especial segue o `LuckSpecialUsed` seguinte
+ * da mesma carta, pelo papel (o Selvagem como J vai aos Bônus do Ataque): J nos Bônus do Ataque, Q nos da Defesa, K na Guarda, e a devolvida
+ * (`RETURNED`) ao cemitério. Sem ele, o dono escolhe depois da cena (o Ás com alvo e o Selvagem): a escolha. O Ás usado no mesmo passo não
+ * acontece hoje (o Ás com alvo pede a escolha, e o sem alvo volta ao cemitério); se vier, também fica na escolha, o centro da roleta.
+ */
+export function slotDelivery(beats: readonly Beat[], index: number): SlotDelivery {
+  const event = beats[index]?.event;
+  if (event?.type !== 'LuckSlotDrawn' || event.card.kind === 'NUM') return 'ROW';
+  const cardId = event.card.id;
+  const used = beats.slice(index + 1).find((beat) => beat.event.type === 'LuckSpecialUsed' && beat.event.card.id === cardId)?.event;
+  if (used?.type !== 'LuckSpecialUsed') return 'CHOICE';
+  if (used.outcome === 'RETURNED') return 'GRAVEYARD';
+  switch (used.role) {
+    case 'J':
+      return 'ATK_BUFFS';
+    case 'Q':
+      return 'DEF_BUFFS';
+    case 'K':
+      return 'GUARD';
+    default:
+      return 'CHOICE';
+  }
+}
+
+/** As especiais que a cena da roleta (`LUCK_SLOT`) leva até uma zona da mesa (os Bônus ou a Guarda): as que ela voa até lá. */
+export function reelDelivered(beats: readonly Beat[]): ReadonlySet<string> {
+  const ids = new Set<string>();
+  beats.forEach((beat, index) => {
+    if (beat.scene !== 'LUCK_SLOT' || beat.event.type !== 'LuckSlotDrawn') return;
+    const delivery = slotDelivery(beats, index);
+    if (delivery === 'ATK_BUFFS' || delivery === 'DEF_BUFFS' || delivery === 'GUARD') ids.add(beat.event.card.id);
+  });
+  return ids;
 }
 
 /** Duração total da linha do tempo, em ms. */

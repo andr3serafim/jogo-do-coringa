@@ -192,26 +192,26 @@ function Roulette({ beat, box, reduced, sinceBeat, slot }: SceneProps & { slot: 
     if (n.frame) {
       const scale = reduced ? 1 : opening < 0 ? 0.6 : (0.6 + 0.4 * easeOutBack(opening)) * (1 - 0.08 * easeOut(closing));
       const amount = shaking ? (special ? 5 : 3.5) * layout.s * (1 - shakeT / shakeMs) : 0;
-      const wobble = shaking ? Math.sin(shakeT * 0.11) : 0;
+      const wobble = shaking ? Math.sin(shakeT * SLOT_SCENE.wobblePerMs) : 0;
       n.frame.style.transform = `translate(${(amount * wobble).toFixed(2)}px, ${(-amount * 0.5 * wobble).toFixed(2)}px) scale(${scale.toFixed(4)})`;
       n.frame.style.opacity = (clamp01(opening * 2.2) * (1 - clamp01(closing))).toFixed(3);
     }
     if (n.ring) {
-      const turn = special && t >= times.lockAt ? (t - times.lockAt) * 0.06 : 0;
+      const turn = special && t >= times.lockAt ? (t - times.lockAt) * SLOT_SCENE.ringDegPerMs : 0;
       n.ring.style.transform = `rotate(${turn.toFixed(2)}deg)`;
       n.ring.style.opacity = String(special && t >= times.lockAt ? 0.85 : 0.28);
     }
 
     // A revelação: a carta cresce, o brilho, os raios; na especial, mais devagar, com a explosão.
     const locked = spinMs !== null && (reduced || spinMs >= times.lockAt);
-    const reveal = (t - times.lockAt) / (special ? SLOT_SCENE.growMs * 1.8 : SLOT_SCENE.growMs);
+    const reveal = (t - times.lockAt) / (special ? SLOT_SCENE.specialGrowMs : SLOT_SCENE.growMs);
     const delivered = spinMs !== null && spinMs >= (reduced ? SLOT_REDUCED.fadeMs : times.revealEnd);
     if (n.hero) {
       let opacity = 0;
       if (reduced) opacity = spinMs === null ? 0 : clamp01(spinMs / SLOT_REDUCED.fadeMs);
       else if (locked) {
         // A numérica se desfaz em energia na entrega; a especial voa (é a cópia do voo), e a da escolha fica.
-        const leave = (t - times.revealEnd) / 180;
+        const leave = (t - times.revealEnd) / SLOT_SCENE.heroOutMs;
         opacity = delivery === 'CHOICE' ? 1 : 1 - clamp01(leave);
       }
       n.hero.style.opacity = opacity === 1 ? '1' : opacity.toFixed(3);
@@ -220,7 +220,7 @@ function Roulette({ beat, box, reduced, sinceBeat, slot }: SceneProps & { slot: 
     if (n.glow && !reduced) n.glow.style.opacity = locked ? (reveal < 1 ? 0.95 * clamp01(reveal) : 0.95 - 0.35 * clamp01((t - times.lockAt) / (times.revealEnd - times.lockAt))).toFixed(3) : '0';
     if (n.rays && !reduced) {
       n.rays.style.opacity = locked ? (0.85 * easeOut(reveal)).toFixed(3) : '0';
-      n.rays.style.transform = `translate(-50%, -50%) rotate(${(locked ? (t - times.lockAt) * 0.018 : 0).toFixed(2)}deg)`;
+      n.rays.style.transform = `translate(-50%, -50%) rotate(${(locked ? (t - times.lockAt) * SLOT_SCENE.raysDegPerMs : 0).toFixed(2)}deg)`;
     }
     if (n.burst) {
       const p = (t - times.lockAt) / SLOT_SCENE.burstMs;
@@ -228,7 +228,7 @@ function Roulette({ beat, box, reduced, sinceBeat, slot }: SceneProps & { slot: 
       n.burst.style.opacity = (p < 0.25 ? clamp01(p / 0.25) : 1 - 0.55 * clamp01((p - 0.25) / 0.75)).toFixed(3);
     }
     if (n.stamp && !reduced) {
-      const p = (t - times.lockAt) / 220;
+      const p = (t - times.lockAt) / SLOT_SCENE.stampMs;
       n.stamp.style.transform = `translate(-50%, -50%) rotate(-4deg) scale(${(1 + 1.6 * (1 - easeOut(p))).toFixed(4)})`;
       n.stamp.style.opacity = clamp01(p * 3).toFixed(3);
     }
@@ -260,7 +260,6 @@ function Roulette({ beat, box, reduced, sinceBeat, slot }: SceneProps & { slot: 
   useLayoutEffect(() => {
     live.current = slot;
     commit(frameRef.current(performance.now()));
-     
   }, [slot]);
 
   useEffect(() => {
@@ -271,7 +270,6 @@ function Roulette({ beat, box, reduced, sinceBeat, slot }: SceneProps & { slot: 
     };
     id = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(id);
-     
   }, []);
 
   // A trava: as faíscas douradas saem da carta, dentro da moldura.
@@ -290,14 +288,14 @@ function Roulette({ beat, box, reduced, sinceBeat, slot }: SceneProps & { slot: 
     if (!view.delivered || !flies || flight !== null) return;
     const palco = root.current?.closest<HTMLElement>('[data-palco]') ?? null;
     const spunAt = live.current.spunAt ?? performance.now();
-     
     setFlight({ target: measureSlotTarget(palco, delivery, event.player, event.row), elapsedMs: Math.max(0, performance.now() - spunAt - times.revealEnd) });
   }, [view.delivered, flies, flight, delivery, event, times]);
 
   const { frame: f, window: w, center, cardW, cardH } = layout;
   const raysSize = f.w * 1.5;
   const stampKind = special && view.locked && !reduced && !view.delivered ? 'especial' : null;
-  const useNow = special && view.delivered;
+  // "USE AGORA!" só na especial que é usada: a devolvida ao cemitério (`RETURNED`) volta sem uso.
+  const useNow = special && view.delivered && delivery !== 'GRAVEYARD';
   const hero = faces[stop]?.card ?? event.card;
   return (
     <div ref={root} data-slot-estagio={view.stage} data-slot-especial={special ? '' : undefined} className="absolute inset-0">

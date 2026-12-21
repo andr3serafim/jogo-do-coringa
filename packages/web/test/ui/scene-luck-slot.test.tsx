@@ -166,6 +166,49 @@ describe('a roleta: a entrega', () => {
     expect(q(m, `[data-campo="p1"] [data-poder="K"] [data-card-id="${KING.id}"]`)).not.toBeNull();
   });
 
+  it('o K devolvido ao cemitério voa até lá, sem "USE AGORA!"', () => {
+    // O K sem vaga na Guarda (`RETURNED`): a carta não é usada; o carimbo diria o contrário do que aconteceu.
+    const m = opened([drawn(KING), { type: 'LuckSpecialUsed', player: 'p1', card: KING, role: 'K', outcome: 'RETURNED' }]);
+    spin();
+    advance(SLOT_SPECIAL_AT.lockAt + 20);
+    expect(q(m, '[data-slot-carimbo="especial"]')).toHaveTextContent('CARTA ESPECIAL!');
+    for (let ms = SLOT_SPECIAL_AT.lockAt + 20; ms < SLOT_SPECIAL_AT.end - 20; ms += 10) {
+      advance(10);
+      expect(q(m, '[data-slot-carimbo="use"]')).toBeNull();
+    }
+    expect(q(m, '[data-slot-voo]')).toHaveAttribute('data-slot-alvo', 'GRAVEYARD');
+  });
+
+  it('o K que o Bot sorteia voa uma vez só para quem assiste: sem o momento da especial dele depois da roleta', () => {
+    // Do outro lado, a Guarda do dono vira o momento da especial do oponente (`isMomentFor`), que tiraria a carta do cemitério e a levaria
+    // à zona de novo: a roleta já a levou. A batida segue com a duração do protocolo; só o desenho e o véu saem.
+    const king = { ...KING, id: 'k-do-bot' };
+    const BOT: ViewSpec = { ...THEIRS, phase: 'WAITING', opponent: { ...THEIRS.opponent, attackRow: [7, 7, 7, 7, 7], guard: [king] } };
+    const m = mount(THEIRS, { training: 'medio' });
+    emit(m, BOT, [
+      { type: 'LuckSlotDrawn', player: 'p2', row: 'ATK', value: 7, card: king, pool: [king.id, NINE.id] },
+      { type: 'LuckSpecialUsed', player: 'p2', card: king, role: 'K', outcome: 'EQUIPPED' },
+      { type: 'GuardPlayed', player: 'p2', cards: [king] },
+    ]);
+    let sceneSeen = false;
+    let sceneGone = false;
+    for (let ms = 0; ms < 20_000 && !(sceneGone && ms > 0); ms += 10) {
+      advance(10);
+      const scene = q(m, '[data-slot-estagio]') !== null;
+      sceneSeen ||= scene;
+      sceneGone = sceneSeen && !scene;
+    }
+    expect(sceneGone).toBe(true);
+    // A batida da Guarda dele, com a folga do protocolo: nada voa, nada vela a mesa.
+    for (let ms = 0; ms < 3_000; ms += 10) {
+      advance(10);
+      expect(q(m, '[data-momento]')).toBeNull();
+      expect(q(m, '[data-voo-especial-recolhida]')).toBeNull();
+      expect(curtainState(m.container)).toBe('livre');
+    }
+    expect(q(m, `[data-campo="p2"] [data-poder="K"] [data-card-id="${king.id}"]`)).not.toBeNull();
+  });
+
   it('Ás com alvo: "USE AGORA!" e a carta fica no centro', () => {
     const m = opened([drawn(ACE, [ACE])], { ...QUINAS, graveyard: [3, 5], phase: { kind: 'LUCK_SLOT', player: 'p1', card: ACE, resume: { kind: 'ATTACK_MAIN', player: 'p1' } } });
     spin();

@@ -235,33 +235,8 @@ export function prizeHeld(beats: readonly Beat[], index: number, cardId: string,
   return index <= at && !delivered.has(beats[at]!);
 }
 
-/** Para onde a carta do Slot vai na entrega: a fileira (o número), os Bônus, a Guarda, a escolha do dono ou o cemitério. */
-export type SlotDelivery = 'ROW' | 'ATK_BUFFS' | 'DEF_BUFFS' | 'GUARD' | 'CHOICE' | 'GRAVEYARD';
-
-/**
- * O destino da carta sorteada na batida `index` (o `LuckSlotDrawn`). A numérica vai à fileira. A especial segue o `LuckSpecialUsed` seguinte
- * da mesma carta, pelo papel (o Selvagem como J vai aos Bônus do Ataque): J nos Bônus do Ataque, Q nos da Defesa, K na Guarda, e a devolvida
- * (`RETURNED`) ao cemitério. Sem ele, o dono escolhe depois da cena (o Ás com alvo e o Selvagem): a escolha. O Ás usado no mesmo passo não
- * acontece hoje (o Ás com alvo pede a escolha, e o sem alvo volta ao cemitério); se vier, também fica na escolha, o centro da roleta.
- */
-export function slotDelivery(beats: readonly Beat[], index: number): SlotDelivery {
-  const event = beats[index]?.event;
-  if (event?.type !== 'LuckSlotDrawn' || event.card.kind === 'NUM') return 'ROW';
-  const cardId = event.card.id;
-  const used = beats.slice(index + 1).find((beat) => beat.event.type === 'LuckSpecialUsed' && beat.event.card.id === cardId)?.event;
-  if (used?.type !== 'LuckSpecialUsed') return 'CHOICE';
-  if (used.outcome === 'RETURNED') return 'GRAVEYARD';
-  switch (used.role) {
-    case 'J':
-      return 'ATK_BUFFS';
-    case 'Q':
-      return 'DEF_BUFFS';
-    case 'K':
-      return 'GUARD';
-    default:
-      return 'CHOICE';
-  }
-}
+// O destino da carta do Slot mora na linha do tempo (`reelDelivered` marca as batidas com ele); daqui segue exportado para a mesa e as cenas.
+export { slotDelivery, type SlotDelivery } from './timeline.ts';
 
 /** O que a cena da Ressurreição lê da mesa: a vaga onde a carta pousa (`-1` sem ela) e a quadra que acende. */
 export interface RisingInfo {
@@ -514,9 +489,12 @@ function hasBanner(beat: Beat): boolean {
   return beat.kind === 'banner' || beat.teach || beat.ribbon === true || beat.moment?.own === true || beat.event.type === 'DeckReshuffled' || (beat.scene !== null && RIBBON_SCENES.has(beat.scene));
 }
 
-/** A batida tira a faixa do ar: a cena com cortina (as que dizem o motivo na fita não) e o momento da especial do oponente, com o véu. */
+/**
+ * A batida tira a faixa do ar: a cena com cortina (as que dizem o motivo na fita não) e o momento da especial do oponente, com o véu (o da
+ * especial que a roleta do Slot já levou não tem véu).
+ */
 function dropsBanner(beat: Beat): boolean {
-  return (beat.kind === 'scene' && beat.scene !== null && !RIBBON_SCENES.has(beat.scene)) || (beat.kind === 'moment' && beat.moment?.own !== true);
+  return (beat.kind === 'scene' && beat.scene !== null && !RIBBON_SCENES.has(beat.scene)) || (beat.kind === 'moment' && beat.moment?.own !== true && !beat.reeled);
 }
 
 /**

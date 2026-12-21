@@ -347,10 +347,11 @@ interface BlowDecision {
 /**
  * A batida sobe a cortina: toda cena, menos as de campo (a Devastação acontece na mesa, à vista), e o momento da especial do oponente,
  * com o véu leve. O véu também é troca de luminância (spec da web §10.4): passa pela mesma trava, e com movimento reduzido não sobe. O seu
- * Roubo S+ (`moment.own`) não tem véu: a mesa fica à vista e a faixa diz o roubo (spec 2026-12-03-roubo-s-mais §7.2).
+ * Roubo S+ (`moment.own`) não tem véu: a mesa fica à vista e a faixa diz o roubo (spec 2026-12-03-roubo-s-mais §7.2). Nem a especial que a
+ * roleta do Slot já levou até a zona (`reeled`): o momento dela não desenha nada.
  */
 const curtained = (beat: Beat, reduced: boolean): boolean =>
-  (beat.kind === 'scene' && beat.scene !== null && !FIELD_SCENES.has(beat.scene)) || (beat.kind === 'moment' && !reduced && beat.moment?.own !== true);
+  (beat.kind === 'scene' && beat.scene !== null && !FIELD_SCENES.has(beat.scene)) || (beat.kind === 'moment' && !reduced && beat.moment?.own !== true && !beat.reeled);
 
 /**
  * Uma batida com cortina (`curtained`) começa antes de a luz `light` da batida `index` acabar mais a janela da regra de flash? Então a luz não

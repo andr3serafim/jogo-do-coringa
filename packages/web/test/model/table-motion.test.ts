@@ -204,8 +204,29 @@ describe('a especial que o Slot da Sorte entrega (a roleta voa até a zona)', ()
     const beats = buildTimeline(slotEvents(king), { ...LIVE, viewer: 'p1' });
     const guard = beats.find((beat) => beat.event.type === 'GuardPlayed')!;
     expect(guard.fromGrave?.id).toBe('k1');
+    expect(guard.reeled).toBe(true);
     const slotEnd = beats[0]!.startMs + beats[0]!.durationMs;
     expect(landingsOf(beats, 'p1', false).get('k1')).toMatchObject({ atMs: slotEnd, drop: false, snap: true });
+  });
+
+  it('para quem assiste, a Guarda do dono segue momento, com a duração do protocolo, mas o K assenta quando a cena acaba', () => {
+    const beats = buildTimeline(slotEvents(king), { ...LIVE, viewer: 'p2' });
+    const guard = beats.find((beat) => beat.event.type === 'GuardPlayed')!;
+    expect(guard.kind).toBe('moment');
+    expect(guard.durationMs).toBe(SPECIAL_MOMENT_MS.first);
+    expect(guard.reeled).toBe(true);
+    const slotEnd = beats[0]!.startMs + beats[0]!.durationMs;
+    expect(landingsOf(beats, 'p2', false).get('k1')).toMatchObject({ atMs: slotEnd, drop: false, snap: true });
+  });
+
+  it('o K devolvido pela roleta não vai à Guarda: nada a assentar nem a marcar', () => {
+    const returned: GameEvent[] = [
+      { type: 'LuckSlotDrawn', player: 'p1', row: 'ATK', value: 7, card: king, pool: ['k1', 'n2'] },
+      { type: 'LuckSpecialUsed', player: 'p1', card: king, role: 'K', outcome: 'RETURNED' },
+    ];
+    const beats = buildTimeline(returned, { ...LIVE, viewer: 'p1' });
+    expect(beats.some((beat) => beat.reeled)).toBe(false);
+    expect(landingsOf(beats, 'p1', false).has('k1')).toBe(false);
   });
 
   it('a especial da Ressurreição S+ (sem a roleta) segue assentando no fim da batida dela', () => {

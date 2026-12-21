@@ -210,8 +210,11 @@ export function domStage(player: 'intro' | 'wait' | 'spin', t: number, special: 
 /**
  * Os tempos de dentro da cena desenhada (a roleta), em ms: o feixe que sai da quina (`beamMs` para crescer, `beamOutMs` para sumir depois
  * de a moldura abrir), o portal que abre (`portalMs`), a moldura que fecha sob a cortina (`closeMs`, terminando quando ela desce), o tremor
- * da trava (`shakeMs`; o da especial, `specialShakeMs`), o crescer da carta revelada (`growMs`), a explosão da especial (`burstMs`) e o
- * pulso do GIRAR (`pulseMs`, um ciclo, só `scale`). A cena e o `SlotControl` os passam ao CSS por variável; nenhum mora só no CSS.
+ * da trava (`shakeMs`; o da especial, `specialShakeMs`, e a oscilação dele, `wobblePerMs`, em radianos por ms), o crescer da carta
+ * revelada (`growMs`; o da especial, `specialGrowMs`), a saída dela na entrega (`heroOutMs`), o giro do anel de runas e dos raios
+ * (`ringDegPerMs`, `raysDegPerMs`, em graus por ms), o carimbo que bate (`stampMs`), a explosão da especial (`burstMs`), o atraso de cada
+ * rastro do voo (`trailStaggerMs`) e o pulso do GIRAR (`pulseMs`, um ciclo, só `scale`). Quase todos são lidos pelo relógio da cena, no
+ * JavaScript; o `pulseMs` chega ao CSS pelo `SlotControl`, por variável. Nenhum mora no CSS.
  */
 export const SLOT_SCENE = {
   beamMs: 260,
@@ -220,8 +223,15 @@ export const SLOT_SCENE = {
   closeMs: 220,
   shakeMs: 180,
   specialShakeMs: 320,
+  wobblePerMs: 0.11,
   growMs: 320,
+  specialGrowMs: 576,
+  heroOutMs: 180,
+  ringDegPerMs: 0.06,
+  raysDegPerMs: 0.018,
+  stampMs: 220,
   burstMs: 700,
+  trailStaggerMs: 45,
   pulseMs: 1_100,
 } as const;
 
