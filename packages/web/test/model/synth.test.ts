@@ -410,12 +410,35 @@ describe('os sons do Slot da Sorte', () => {
       .map((tick) => tick.startedAt! - NOW)
       .sort((a, b) => a - b);
     const expected = reelTicks(REEL.cards - 1, false);
+    // Uma receita só serve às duas: a especial gira igual até a pausa (só a pausa e a revelação são mais lentas).
+    expect(reelTicks(REEL.cards - 1, true)).toEqual(expected);
     expect(ticks).toHaveLength(expected.length);
     ticks.forEach((at, i) => expect(at).toBeCloseTo(expected[i]! / 1000, 9));
     const slow = ticks.filter((at) => at >= SLOT_AT.fastEnd / 1000);
     expect(slow.length).toBeGreaterThan(3);
     const gaps = slow.slice(1).map((at, i) => at - slow[i]!);
     for (let i = 1; i < gaps.length; i++) expect(gaps[i]!).toBeGreaterThan(gaps[i - 1]!);
+  });
+
+  it('o giro segue os instantes do modelo: a tensão até fastEnd, o coração de fastEnd a decelEnd, e nada na pausa', () => {
+    const sources = setup().play('slot-giro').filter(isSource);
+    const fast = SLOT_AT.fastEnd / 1000;
+    const slow = SLOT_AT.decelEnd / 1000;
+    // O coração: as vozes graves (abaixo de 70 Hz) que não são a subida da tensão (a que sobe de 55 Hz até `fastEnd`).
+    const heart = sources.filter(
+      (source): source is FakeOscillator => source instanceof FakeOscillator && source.type === 'sine' && source.frequency.scheduled[0]! < 70,
+    );
+    expect(heart.length).toBeGreaterThanOrEqual(6);
+    for (const beat of heart) {
+      expect(beat.startedAt! - NOW).toBeGreaterThanOrEqual(fast - 1e-9);
+      expect(beat.stoppedAt! - NOW).toBeLessThanOrEqual(slow + 1e-9);
+    }
+    // A tensão (as vozes que começam no clique e não são tiques) acaba logo depois de `fastEnd`.
+    const rise = sources.filter((source) => source.startedAt === NOW && !(source instanceof FakeOscillator && source.type === 'square'));
+    expect(rise.length).toBeGreaterThan(0);
+    for (const voice of rise) expect(voice.stoppedAt! - NOW).toBeLessThanOrEqual(fast + 0.1 + 1e-9);
+    // O rolo para (quase alinhado) em `decelEnd`: dali até `pauseEnd`, silêncio. Só a cauda do último tique pode passar um instante.
+    expect(Math.max(...sources.map((source) => source.stoppedAt! - NOW))).toBeLessThanOrEqual(slow + 0.05);
   });
 
   it('a fanfarra especial é mais longa que a comum', () => {

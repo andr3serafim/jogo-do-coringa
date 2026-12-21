@@ -225,6 +225,9 @@ function timpani({ tone, noise }: Voices, at: number, peak: number): void {
   noise({ filter: 'lowpass', from: 700, to: 120, at, length: 0.16, peak: peak * 0.5 });
 }
 
+/** O intervalo médio do coração na desaceleração do Slot, em s: ele bate tantas vezes quantas couberem nela. */
+const HEARTBEAT_S = 0.6;
+
 /** As notas das fanfarras, em Ré modal com quintas abertas (sem terça: soa antigo, de torre, e não de cassino). */
 const D2 = 73.42;
 const D3 = 146.83;
@@ -563,7 +566,8 @@ const RECIPES: Record<Cue, (voices: Voices) => void> = {
   },
   // O giro inteiro, do clique a `pauseEnd`. Um tique por carta que cruza o centro (`reelTicks`): a lingueta de ferro (a única voz quadrada,
   // uma por carta) e a batida na madeira; na desaceleração, mais graves e mais baixos, para o coração ficar na frente. A tensão sobe no giro
-  // rápido (o vento do rolo e um bordão); o coração bate três vezes, espaçando, na desaceleração; e a pausa quase alinhada é silêncio.
+  // rápido (o vento do rolo e um bordão); o coração bate na desaceleração, espaçando com o rolo; e a pausa quase alinhada é silêncio.
+  // Todos os instantes vêm de `SLOT_AT` e `reelTicks`: a especial gira igual até a pausa, e a mesma receita serve às duas.
   'slot-giro': ({ tone, noise }) => {
     const fast = s(SLOT_AT.fastEnd);
     const slow = s(SLOT_AT.decelEnd);
@@ -577,8 +581,10 @@ const RECIPES: Record<Cue, (voices: Voices) => void> = {
     tone({ wave: 'sawtooth', from: 55, to: 82, attack: fast * 0.9, length: fast + 0.1, peak: 0.05 });
     tone({ wave: 'sine', from: 110, to: 165, attack: fast * 0.9, length: fast + 0.1, peak: 0.05 });
     tone({ wave: 'sine', from: 41, at: fast, attack: 0.3, length: slow - fast, peak: 0.08 });
-    for (const part of [0.03, 0.375, 0.75]) {
-      const at = fast + part * (slow - fast);
+    // Um "tum-tum" a cada ~0,6 s da desaceleração, espaçando junto com o rolo; o último acaba antes de ele parar.
+    const beats = Math.max(3, Math.round((slow - fast) / HEARTBEAT_S));
+    for (let i = 0; i < beats; i++) {
+      const at = fast + (0.03 + 0.72 * (i / (beats - 1)) ** 1.3) * (slow - fast);
       tone({ wave: 'sine', from: 64, to: 40, at, length: 0.16, peak: 0.42 });
       noise({ filter: 'lowpass', from: 260, to: 80, at, length: 0.08, peak: 0.14 });
       tone({ wave: 'sine', from: 56, to: 36, at: at + 0.17, length: 0.13, peak: 0.3 });
