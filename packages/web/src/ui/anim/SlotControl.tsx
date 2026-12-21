@@ -7,7 +7,8 @@
 // superfície levam `data-sem-pulo`: o palco não engole o clique deles nem pula as batidas por eles.
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { SLOT_WAIT_MS } from '@coringa/protocol';
-import { SLOT_SCENE } from '../../model/slot-motion.ts';
+import { SLOT_HAPTICS, SLOT_SCENE } from '../../model/slot-motion.ts';
+import { vibrate } from '../haptics.ts';
 
 export interface SlotControlProps {
   /** A fase do Slot no player: o GIRAR aparece na espera (`wait`); depois do giro, a superfície do pular. */
@@ -41,7 +42,11 @@ export function SlotControl({ slot, mine, ownerName, spinnable, reduced, onSpin,
             data-girar
             data-pulsa={reduced ? undefined : ''}
             aria-label="Girar o Slot da Sorte"
-            onClick={onSpin}
+            onClick={() => {
+              // O pulso curto da alavanca, só para quem clicou (o giro automático e o do oponente não vibram por aqui).
+              vibrate(SLOT_HAPTICS.lever);
+              onSpin();
+            }}
             style={reduced ? undefined : ({ '--girar-pulso': `${SLOT_SCENE.pulseMs}ms`, '--girar-pulsos': Math.ceil(SLOT_WAIT_MS / SLOT_SCENE.pulseMs) } as CSSProperties)}
             className="pointer-events-auto border-[3px] border-tinta bg-ouro px-8 py-3 font-madeira text-3xl uppercase leading-none text-tinta shadow-[4px_4px_0_var(--color-tinta)] pc:text-4xl"
           >

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Cue } from '../../src/model/sound.ts';
 import { HEAL_MOTION } from '../../src/model/heal-motion.ts';
+import { REEL, SLOT_AT, SLOT_SPECIAL_AT, reelTicks } from '../../src/model/slot-motion.ts';
 import { SCENE_MOMENTS } from '../../src/model/scene-moments.ts';
 import { TABLE_MOTION } from '../../src/model/table-motion.ts';
 import type { BankName, SampleBank } from '../../src/sound/bank.ts';
@@ -209,6 +210,11 @@ const ALL_CUES: Record<Cue, true> = {
   mausoleu: true,
   'ui-foco': true,
   'ui-clique': true,
+  'slot-alavanca': true,
+  'slot-giro': true,
+  'slot-trava': true,
+  'slot-fanfarra': true,
+  'slot-fanfarra-especial': true,
 };
 const CUES = Object.keys(ALL_CUES) as Cue[];
 
@@ -385,6 +391,40 @@ describe('os sons das cenas absolutas seguem o pico de cada uma (sub-projeto 6 �
   });
 });
 
+describe('os sons do Slot da Sorte', () => {
+  const SLOT_CUES = ['slot-alavanca', 'slot-giro', 'slot-trava', 'slot-fanfarra', 'slot-fanfarra-especial'] as const;
+  it('as pistas do Slot tocam no contexto falso sem erro', () => {
+    const { ctx, compressors, play } = setup();
+    for (const cue of SLOT_CUES) {
+      const sources = play(cue).filter(isSource);
+      expect(sources.length).toBeGreaterThan(0);
+      for (const source of sources) expect(everyPathEndsAtLimiter(source, ctx.destination, compressors[0]!)).toBe(true);
+    }
+  });
+
+  it('o giro agenda um tique por carta, com intervalos crescentes depois de 1,2 s', () => {
+    // O corpo do tique é a única voz quadrada do giro: uma por carta que cruza o centro, no instante dela.
+    const ticks = setup()
+      .play('slot-giro')
+      .filter((node): node is FakeOscillator => node instanceof FakeOscillator && node.type === 'square')
+      .map((tick) => tick.startedAt! - NOW)
+      .sort((a, b) => a - b);
+    const expected = reelTicks(REEL.cards - 1, false);
+    expect(ticks).toHaveLength(expected.length);
+    ticks.forEach((at, i) => expect(at).toBeCloseTo(expected[i]! / 1000, 9));
+    const slow = ticks.filter((at) => at >= SLOT_AT.fastEnd / 1000);
+    expect(slow.length).toBeGreaterThan(3);
+    const gaps = slow.slice(1).map((at, i) => at - slow[i]!);
+    for (let i = 1; i < gaps.length; i++) expect(gaps[i]!).toBeGreaterThan(gaps[i - 1]!);
+  });
+
+  it('a fanfarra especial é mais longa que a comum', () => {
+    const end = (cue: 'slot-fanfarra' | 'slot-fanfarra-especial') =>
+      Math.max(...setup().play(cue).filter(isSource).map((source) => source.stoppedAt!));
+    expect(end('slot-fanfarra-especial')).toBeGreaterThan(end('slot-fanfarra') + 0.3);
+  });
+});
+
 describe('createSynth', () => {
   it('o módulo exporta o sintetizador também como default (é o que o import() dinâmico usa)', () => {
     expect(createSynthDefault).toBe(createSynth);
@@ -440,6 +480,11 @@ describe('createSynth', () => {
     cura: HEAL_MOTION.beatMs / 1000,
     // A da sua especial em curva (2026-12-12) acompanha o voo: o assentar no toque da vaga, antes do fim da batida.
     'carta-curva': SPECIAL_EQUIP_MS / 1000,
+    // O giro do Slot: os tiques, a tensão e o coração, e o silêncio da pausa quase alinhada (nada soa depois de `pauseEnd`).
+    'slot-giro': SLOT_AT.pauseEnd / 1000,
+    // As fanfarras tocam na trava e acabam antes do fim da batida do Slot.
+    'slot-fanfarra': (SLOT_AT.end - SLOT_AT.lockAt) / 1000,
+    'slot-fanfarra-especial': (SLOT_SPECIAL_AT.end - SLOT_SPECIAL_AT.lockAt) / 1000,
   };
 
   it.each(CUES)('%s: dura no máximo 600 ms (a espada, 1,2 s; as das cenas, a cena) e começa agora', (cue) => {

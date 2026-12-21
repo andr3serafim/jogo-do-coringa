@@ -360,10 +360,12 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
             delivery: slotDelivery(run.beats, run.beats.indexOf(slot.beat)),
             reduced: reducedMotion,
             skippedTo: slot.skippedTo,
+            // Quem avisa o servidor do giro é a mesa jogada; o replay não passa `onSpin`.
+            live: onSpin !== undefined,
             event: slotEvent,
             config: state.view.config,
           },
-    [slot, slotEvent, run, reducedMotion, state],
+    [slot, slotEvent, run, reducedMotion, state, onSpin],
   );
   const [lastScene, setLastScene] = useState<Beat | null>(null);
   if (sceneNow !== null && sceneNow !== lastScene) setLastScene(sceneNow);

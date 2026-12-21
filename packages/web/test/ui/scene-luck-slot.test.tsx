@@ -3,14 +3,19 @@
 // timers falsos (`anim-harness`); o `requestAnimationFrame` e o `performance.now()` também são falsos. No jsdom não há Web Animations: os
 // testes conferem os atributos que o React desenha.
 import { buildDeck, type Card, type GameEvent, type NumCard, type SpecialCard } from '@coringa/engine';
-import { SLOT_INTRO_MS } from '@coringa/protocol';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { SLOT_INTRO_MS, SLOT_WAIT_MS } from '@coringa/protocol';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SCENE_TITLE } from '../../src/model/copy.ts';
-import { REEL, SLOT_AT, SLOT_LIGHTS, SLOT_REDUCED, SLOT_SPECIAL_AT, reelOrder, type LuckSlotDrawnEvent } from '../../src/model/slot-motion.ts';
+import { REEL, SLOT_AT, SLOT_HAPTICS, SLOT_LIGHTS, SLOT_REDUCED, SLOT_SPECIAL_AT, reelOrder, reelTicks, type LuckSlotDrawnEvent } from '../../src/model/slot-motion.ts';
+import type { Cue } from '../../src/model/sound.ts';
 import { forgetScenes, loadScenes } from '../../src/ui/anim/scenes-loader.ts';
-import { advance, cleanup, curtainState, emit, expectFlashSafe, inverted, MINE, mount, THEIRS, watchMany, type Mounted } from './anim-harness.tsx';
-import { scenarioAt, type ViewSpec } from '../fixtures.ts';
+import { Stage } from '../../src/ui/anim/Stage.tsx';
+import { SoundContext, type SoundApi } from '../../src/ui/sound-context.ts';
+import { PlayTable } from '../../src/ui/table/PlayTable.tsx';
+import { useSession } from '../../src/ui/useSession.ts';
+import { advance, cleanup, connect, curtainState, emit, expectFlashSafe, inverted, MINE, mount, THEIRS, watchMany, type Mounted } from './anim-harness.tsx';
+import { scenarioAt, stateMessage, type ViewSpec } from '../fixtures.ts';
 
 afterEach(cleanup);
 
@@ -345,5 +350,185 @@ describe('a roleta e a fotossensibilidade', () => {
     expect(watch.all).toEqual([]);
     expect(q(m, '[data-slot-explosao]')).toBeNull();
     expect(inverted(m.container)).toBe(false);
+  });
+});
+
+describe('a roleta: o som e a vibração', () => {
+  /** O `SoundContext` de mentira: anota as pistas e, em cada corte, quantas já tinham tocado. */
+  function fakeSound() {
+    const played: Cue[] = [];
+    const cuts: number[] = [];
+    const api: SoundApi = {
+      play: (cue) => void played.push(cue),
+      setEnabled() {},
+      cut: () => void cuts.push(played.length),
+      music() {},
+      setMusicEnabled() {},
+      setMusicVolume() {},
+    };
+    return { api, played, cuts };
+  }
+
+  /** O `navigator.vibrate` de mentira, com a aba à vista. */
+  function stubVibrate() {
+    const buzz = vi.fn<(pattern: number | number[]) => boolean>(() => true);
+    Object.defineProperty(navigator, 'vibrate', { configurable: true, writable: true, value: buzz });
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+    return buzz;
+  }
+
+  afterEach(() => {
+    delete (navigator as { vibrate?: unknown }).vibrate;
+    delete (document as { visibilityState?: unknown }).visibilityState;
+  });
+
+  /** A mesa (online, com o GIRAR) dentro do som de mentira. */
+  function heard(prefs: { reduceMotion?: boolean } = {}) {
+    const base = connect(THEIRS, { prefs });
+    const sound = fakeSound();
+    const rendered = render(
+      <SoundContext value={sound.api}>
+        <PlayTable session={base.session} />
+      </SoundContext>,
+    );
+    return { ...base, ...rendered, sound };
+  }
+
+  /** As cartas da desaceleração (entre `fastEnd` e `pauseEnd`) num padrão só: um pulso por carta, separados pelos intervalos dela. */
+  const decelPattern = (special: boolean) => {
+    const times = special ? SLOT_SPECIAL_AT : SLOT_AT;
+    const ticks = reelTicks(REEL.cards - 1, special).filter((ms) => ms > times.fastEnd && ms < times.pauseEnd);
+    return ticks.flatMap((ms, i) => (i === 0 ? [SLOT_HAPTICS.tick] : [Math.round(ms - ticks[i - 1]! - SLOT_HAPTICS.tick), SLOT_HAPTICS.tick]));
+  };
+
+  const count = (played: readonly Cue[], cue: Cue) => played.filter((c) => c === cue).length;
+
+  it('o clique toca a alavanca e vibra só para quem clicou', () => {
+    const buzz = stubVibrate();
+    const m = heard();
+    emit(m, QUINAS, [drawn(NINE)]);
+    advance(SLOT_INTRO_MS);
+    expect(m.sound.played).not.toContain('slot-alavanca');
+    expect(buzz).not.toHaveBeenCalled();
+    spin();
+    expect(m.sound.played.slice(-2)).toEqual(['slot-alavanca', 'slot-giro']);
+    expect(buzz.mock.calls).toEqual([[SLOT_HAPTICS.lever]]);
+    // A trava e a fanfarra, no instante da trava.
+    advance(SLOT_AT.lockAt - 20);
+    expect(m.sound.played).not.toContain('slot-trava');
+    advance(40);
+    expect(m.sound.played.slice(-2)).toEqual(['slot-trava', 'slot-fanfarra']);
+    // A desaceleração vibra também para o dono; a numérica não tem o pulso da especial.
+    advance(SLOT_AT.end - SLOT_AT.lockAt);
+    expect(buzz.mock.calls).toEqual([[SLOT_HAPTICS.lever], [decelPattern(false)]]);
+    expect(m.sound.cuts).toEqual([]);
+  });
+
+  it('o oponente ouve o giro, sente a desaceleração e a especial', () => {
+    const buzz = stubVibrate();
+    const king = { ...KING, id: 'k-do-oponente' };
+    const theirs: ViewSpec = { ...QUINAS, opponent: { ...QUINAS.opponent, attackRow: [7, 7, 7, 7, 7], guard: [king] } };
+    const m = heard();
+    emit(m, theirs, [
+      { type: 'LuckSlotDrawn', player: 'p2', row: 'ATK', value: 7, card: king, pool: [king.id, NINE.id] },
+      { type: 'LuckSpecialUsed', player: 'p2', card: king, role: 'K', outcome: 'EQUIPPED' },
+    ]);
+    advance(SLOT_INTRO_MS);
+    expect(girar()).toBeNull();
+    // O giro dele (aqui, o automático do fim da espera): o som e a vibração começam deste lado também.
+    for (let ms = 0; stageOf(m) !== 'girando' && ms < SLOT_WAIT_MS + 100; ms += 10) advance(10);
+    expect(stageOf(m)).toBe('girando');
+    expect(m.sound.played.slice(-2)).toEqual(['slot-alavanca', 'slot-giro']);
+    advance(SLOT_SPECIAL_AT.lockAt + 20);
+    expect(m.sound.played.slice(-2)).toEqual(['slot-trava', 'slot-fanfarra-especial']);
+    // Sem o pulso da alavanca: ele é só de quem clicou.
+    expect(buzz.mock.calls).toEqual([[decelPattern(true)], [[...SLOT_HAPTICS.special]]]);
+  });
+
+  it('pular corta o giro e toca a trava', () => {
+    stubVibrate();
+    const m = heard();
+    emit(m, QUINAS, [drawn(NINE)]);
+    advance(SLOT_INTRO_MS);
+    spin();
+    advance(1_000);
+    const skip = () =>
+      act(() => {
+        fireEvent.click(q(m, '[data-slot-toque]')!);
+      });
+    // O 1º toque vai à trava: corta o giro e toca a trava e a fanfarra já.
+    skip();
+    expect(m.sound.cuts).toHaveLength(1);
+    expect(m.sound.played.slice(m.sound.cuts[0])).toEqual(['slot-trava', 'slot-fanfarra']);
+    // O instante da trava de antes passa sem tocá-la de novo.
+    advance(SLOT_AT.lockAt);
+    expect(count(m.sound.played, 'slot-trava')).toBe(1);
+    expect(count(m.sound.played, 'slot-fanfarra')).toBe(1);
+  });
+
+  it('pular à entrega corta a fanfarra e não toca nada mais', () => {
+    stubVibrate();
+    const m = heard();
+    emit(m, QUINAS, [drawn(NINE)]);
+    advance(SLOT_INTRO_MS);
+    spin();
+    advance(SLOT_AT.lockAt + 100);
+    const before = m.sound.played.length;
+    act(() => {
+      fireEvent.click(q(m, '[data-slot-toque]')!);
+    });
+    expect(m.sound.cuts).toEqual([before]);
+    advance(SLOT_AT.end);
+    expect(m.sound.played.slice(before).filter((cue) => cue.startsWith('slot-'))).toEqual([]);
+  });
+
+  it('replay e movimento reduzido: sem vibração de giro', () => {
+    const buzz = stubVibrate();
+    // Com movimento reduzido: o GIRAR vibra; a alavanca no clique e a fanfarra no fim do esmaecer, sem o giro nem a trava.
+    const m = heard({ reduceMotion: true });
+    emit(m, QUINAS, [drawn(KING), usedKing]);
+    advance(SLOT_INTRO_MS);
+    spin();
+    expect(m.sound.played.at(-1)).toBe('slot-alavanca');
+    advance(SLOT_REDUCED.fadeMs - 20);
+    expect(m.sound.played).not.toContain('slot-fanfarra-especial');
+    advance(40);
+    expect(m.sound.played.at(-1)).toBe('slot-fanfarra-especial');
+    advance(SLOT_REDUCED.end);
+    expect(m.sound.played).not.toContain('slot-giro');
+    expect(m.sound.played).not.toContain('slot-trava');
+    expect(buzz.mock.calls).toEqual([[SLOT_HAPTICS.lever]]);
+    m.unmount();
+
+    // No replay (o `Stage` sem `onSpin`, como o `ReplayViewer`): a roleta gira sozinha e soa, e nada vibra. Os campos e o placar de mentira
+    // bastam para a cena medir a mesa e se desenhar.
+    buzz.mockClear();
+    const base = connect(THEIRS);
+    const sound = fakeSound();
+    function Replay() {
+      const snapshot = useSession(base.session);
+      return snapshot.state ? (
+        <Stage snapshot={snapshot} reducedMotion={false}>
+          <div data-placar />
+          <div data-campos />
+        </Stage>
+      ) : null;
+    }
+    render(
+      <SoundContext value={sound.api}>
+        <Replay />
+      </SoundContext>,
+    );
+    act(() => base.connection.emitState(stateMessage(scenarioAt(QUINAS).view, { seq: 2, events: [drawn(KING), usedKing] })));
+    // Em passos curtos, como o navegador: um avanço só, de vários segundos, giraria e assentaria a roleta numa atualização só do React.
+    let spun = false;
+    for (let ms = 0; ms < SLOT_INTRO_MS + SLOT_WAIT_MS + SLOT_SPECIAL_AT.end; ms += 10) {
+      advance(10);
+      spun ||= document.querySelector('[data-slot-estagio="girando"]') !== null;
+    }
+    expect(spun).toBe(true);
+    expect(sound.played).toContain('slot-giro');
+    expect(sound.played).toContain('slot-fanfarra-especial');
+    expect(buzz).not.toHaveBeenCalled();
   });
 });

@@ -51,7 +51,18 @@ export type Cue =
   /** O foco do ponteiro ou do Tab numa carta da mão ou num botão de jogada: não vem de batida, quem toca é `ui/ui-sounds.ts`. */
   | 'ui-foco'
   /** O clique num botão: idem. */
-  | 'ui-clique';
+  | 'ui-clique'
+  // O Slot da Sorte (spec 2026-12-16): não vêm de batida, quem os toca é a cena da roleta (`LuckSlot`), nos instantes do giro.
+  /** A alavanca pesada que solta o rolo, no giro. */
+  | 'slot-alavanca'
+  /** O giro inteiro, numa receita só: um tique por carta que cruza o centro, a tensão, o coração e o silêncio da pausa. */
+  | 'slot-giro'
+  /** O baque seco da trava. */
+  | 'slot-trava'
+  /** A fanfarra da numérica, na trava. */
+  | 'slot-fanfarra'
+  /** A da especial: mais longa e mais cheia. */
+  | 'slot-fanfarra-especial';
 
 /** A pista do golpe de `damage` pontos, pelo peso dele (`impactForce`, o mesmo do tremor); dano zero (a defesa segurou tudo) é mudo. */
 function strikeCue(damage: number): Cue | null {

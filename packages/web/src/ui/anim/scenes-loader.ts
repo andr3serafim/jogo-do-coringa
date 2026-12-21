@@ -24,6 +24,8 @@ export interface SceneSlot {
   delivery: SlotDelivery;
   reduced: boolean;
   skippedTo: number | null;
+  /** A partida é jogada nesta mesa (online, treino, tutorial): o giro vibra. No replay, não (o replay não é jogada). */
+  live: boolean;
   event: LuckSlotDrawnEvent;
   config: RulesConfig;
 }

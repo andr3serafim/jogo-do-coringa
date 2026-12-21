@@ -19,6 +19,8 @@ import type { Card as EngineCard } from '@coringa/engine';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { SCENE_TITLE } from '../../model/copy.ts';
 import {
+  REEL,
+  SLOT_HAPTICS,
   SLOT_INTRO_AT,
   SLOT_REDUCED,
   SLOT_SCENE,
@@ -28,14 +30,18 @@ import {
   poolCards,
   reelOffset,
   reelOrder,
+  reelTicks,
   slotTimes,
   type SlotDomStage,
 } from '../../model/slot-motion.ts';
+import type { Cue } from '../../model/sound.ts';
 import type { ScenePoint, SceneRect } from '../anim/scene-box.ts';
 import type { SceneProps, SceneSlot } from '../anim/scenes-loader.ts';
 import { rng, sparks } from '../anim/particles.ts';
 import { LookZone } from '../cards/LooksProvider.tsx';
 import { Card } from '../cards/Card.tsx';
+import { vibrate } from '../haptics.ts';
+import { useSound } from '../sound-context.ts';
 import { useMeasuredBox } from './measured-box.ts';
 import { FRAME_H, FRAME_W, REEL_CARD_W, WINDOW, SlotFrame } from './SlotFrame.tsx';
 import { SlotReel } from './SlotReel.tsx';
@@ -83,6 +89,84 @@ function slotLayout(band: SceneRect) {
   };
 }
 
+/**
+ * A vibração da desaceleração, num padrão só (`navigator.vibrate`): um pulso por carta que cruza o centro entre `fastEnd` e `pauseEnd`,
+ * separados pelos intervalos dela (`reelTicks`). `at` é quando o padrão começa, em ms desde o giro.
+ */
+function decelPulses(stop: number, special: boolean): { at: number; pattern: number[] } | null {
+  const times = slotTimes(special);
+  const ticks = reelTicks(stop, special).filter((ms) => ms > times.fastEnd && ms < times.pauseEnd);
+  if (ticks.length === 0) return null;
+  const pattern = ticks.flatMap((ms, i) => (i === 0 ? [SLOT_HAPTICS.tick] : [Math.round(ms - ticks[i - 1]! - SLOT_HAPTICS.tick), SLOT_HAPTICS.tick]));
+  return { at: ticks[0]!, pattern };
+}
+
+/**
+ * Os sons e a vibração do giro. A batida `LUCK_SLOT` não tem pista: quem toca é a cena, no relógio do giro (`spunAt`).
+ * - No giro, a alavanca e o giro (os tiques, a tensão e o coração, numa receita só); na trava, a trava e a fanfarra.
+ * - No pular, o corte do que soa, e depois a trava e a fanfarra se o pulo foi à revelação (o 2º toque, à entrega, só corta).
+ * - Com movimento reduzido, sem giro: a alavanca no giro e a fanfarra no fim do esmaecer.
+ * - A vibração, só na partida jogada (`live`) e sem movimento reduzido: a desaceleração, carta a carta, e o pulso da especial na trava, dos
+ *   dois lados. O GIRAR vibra no `SlotControl`, só para quem clicou.
+ *
+ * Cada som toca uma vez por giro (o modo estrito monta o efeito duas vezes), e o instante que já passou não toca: a cena que monta com o
+ * giro andando (o chunk atrasado) não solta a alavanca fora de hora.
+ */
+function useSlotCues({ spunAt, skippedTo, special, reduced, live }: SceneSlot, stop: number) {
+  const sound = useSound();
+  const voice = useRef(sound);
+  useLayoutEffect(() => {
+    voice.current = sound;
+  });
+  const fired = useRef(new Set<string>());
+  useEffect(() => {
+    if (spunAt === null) return;
+    const done = fired.current;
+    const once = (key: string, fn: () => void) => {
+      if (done.has(key)) return;
+      done.add(key);
+      fn();
+    };
+    const play = (cue: Cue) => voice.current.play(cue);
+    const times = slotTimes(special);
+    const fanfare: Cue = special ? 'slot-fanfarra-especial' : 'slot-fanfarra';
+    const elapsed = performance.now() - spunAt;
+    const timers: number[] = [];
+    const at = (ms: number, fn: () => void) => {
+      if (ms >= elapsed) timers.push(window.setTimeout(fn, ms - elapsed));
+    };
+    // O rolo ainda acelera: é o começo do giro, e não uma cena que montou atrasada.
+    if (skippedTo === null && elapsed < REEL.accelMs) {
+      once('spin', () => {
+        play('slot-alavanca');
+        if (!reduced) play('slot-giro');
+      });
+    }
+    if (reduced) {
+      at(SLOT_REDUCED.fadeMs, () => once('fanfare', () => play(fanfare)));
+    } else {
+      const lock = () =>
+        once('lock', () => {
+          play('slot-trava');
+          play(fanfare);
+          if (live && special) vibrate(SLOT_HAPTICS.special);
+        });
+      if (skippedTo !== null) {
+        once(`skip:${skippedTo}`, () => {
+          voice.current.cut();
+          // A desaceleração que ainda vibrava para junto com o som (na especial, o pulso da trava a substitui).
+          if (done.has('decel') && !(special && skippedTo === times.lockAt)) vibrate(0);
+          if (skippedTo === times.lockAt) lock();
+        });
+      }
+      at(times.lockAt, lock);
+      const decel = live && skippedTo === null ? decelPulses(stop, special) : null;
+      if (decel !== null) at(decel.at, () => once('decel', () => vibrate(decel.pattern)));
+    }
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [spunAt, skippedTo, special, reduced, live, stop]);
+}
+
 /** O que o React desenha: muda poucas vezes por giro. */
 interface View {
   stage: SlotDomStage;
@@ -125,6 +209,7 @@ function Roulette({ beat, box, reduced, sinceBeat, slot }: SceneProps & { slot: 
   const order = useMemo(() => reelOrder(event), [event]);
   /** A posição da sorteada no rolo (a última é a fração de baixo). */
   const stop = order.length - 2;
+  useSlotCues(slot, stop);
   const faces = useMemo(() => {
     const deck = new Map<string, EngineCard>(poolCards(event.pool, config).map((card) => [card.id, card] as const));
     deck.set(event.card.id, event.card);

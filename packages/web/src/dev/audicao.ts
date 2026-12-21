@@ -1,6 +1,7 @@
 // A página de audição (spec dos sons premium §5.6), só em desenvolvimento: `pnpm dev:web` e `http://localhost:5173/sons.html`. Cada pista
 // toca uma vez ou dez em seguida (o teste do cansaço), com as amostras ou só com a síntese, para o autor ouvir e aprovar. Não entra no
 // build: o Vite empacota só o `index.html`.
+import { slotTimes } from '../model/slot-motion.ts';
 import type { Cue } from '../model/sound.ts';
 import { bankUrls, loadBank, type SampleBank } from '../sound/bank.ts';
 import { createSynth } from '../sound/synth.ts';
@@ -43,6 +44,11 @@ const CUES: Record<Cue, string> = {
   ressurreicao: 'cena: Ressurreição',
   'golpe-final': 'cena: golpe final',
   'abertura-titulo': 'a abertura do jogo',
+  'slot-alavanca': 'Slot da Sorte: a alavanca que solta o rolo',
+  'slot-giro': 'Slot da Sorte: o giro (os tiques, a tensão, o coração e a pausa)',
+  'slot-trava': 'Slot da Sorte: o baque da trava',
+  'slot-fanfarra': 'Slot da Sorte: a fanfarra da numérica',
+  'slot-fanfarra-especial': 'Slot da Sorte: a fanfarra da especial',
 };
 
 /** O intervalo do "10×", em ms: o ritmo de uma sequência de jogadas rápidas. */
@@ -83,6 +89,18 @@ function play(cue: Cue, times: number): void {
   for (let i = 0; i < times; i++) window.setTimeout(() => synth.play(cue), i * REPEAT_MS);
 }
 
+/** O Slot da Sorte inteiro, como a cena o toca: a alavanca e o giro no clique, e a trava e a fanfarra no instante da trava. */
+function playSlot(special: boolean): void {
+  const { withSamples, synthOnly } = ensureEngine();
+  const synth = samples ? withSamples : synthOnly;
+  synth.play('slot-alavanca');
+  synth.play('slot-giro');
+  window.setTimeout(() => {
+    synth.play('slot-trava');
+    synth.play(special ? 'slot-fanfarra-especial' : 'slot-fanfarra');
+  }, slotTimes(special).lockAt);
+}
+
 function button(text: string, onClick: () => void): HTMLButtonElement {
   const element = document.createElement('button');
   element.type = 'button';
@@ -120,7 +138,9 @@ function render(root: HTMLElement): void {
     actions.style.whiteSpace = 'nowrap';
     actions.append(button('tocar', () => play(cue, 1)), ' ', button('10×', () => play(cue, 10)));
   }
-  root.append(title, toggle, status, table);
+  const slot = document.createElement('p');
+  slot.append('Slot da Sorte inteiro: ', button('numérica', () => playSlot(false)), ' ', button('especial', () => playSlot(true)));
+  root.append(title, toggle, status, slot, table);
 }
 
 render(document.getElementById('audicao')!);

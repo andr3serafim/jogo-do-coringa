@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { DAMAGE_BANDS } from '../../src/model/impact.ts';
 import { cueOf, type Cue } from '../../src/model/sound.ts';
 import { buildTimeline, type Beat, type TimelineOptions } from '../../src/model/timeline.ts';
+import { SoundController } from '../../src/sound/controller.ts';
 
 const num = (id: string): NumCard => ({ id, kind: 'NUM', value: 5, suit: 'copas' });
 const face = (id: string, kind: 'J' | 'Q' | 'K' | 'A' = 'K'): SpecialCard => ({ id, kind, suit: 'ouros' });
@@ -370,5 +371,39 @@ describe('a especial que a roleta do Slot entrega', () => {
       { ...LIVE, viewer: 'p2' },
     );
     expect(cueOf(beats.at(-1)!, 'p2')).toBe('pouso');
+  });
+});
+
+describe('as pistas do Slot da Sorte', () => {
+  it('a batida LUCK_SLOT não tem pista: quem toca é a cena', () => {
+    const beat = beatOf(SAMPLES.LuckSlotDrawn);
+    expect(beat.scene).toBe('LUCK_SLOT');
+    expect(cueOf(beat, 'p1')).toBeNull();
+    expect(cueOf(beat, 'p2')).toBeNull();
+  });
+
+  it('as fanfarras abaixam a música', async () => {
+    // O controlador de verdade, com um contexto, um tocador e um documento de mentira: só conta os `duck`.
+    const ducks: Cue[] = [];
+    let current: Cue | null = null;
+    const target = Object.assign(new EventTarget(), { visibilityState: 'visible' as DocumentVisibilityState });
+    const controller = new SoundController(
+      {
+        createContext: () => ({ state: 'running', resume: () => Promise.resolve(), suspend: () => Promise.resolve() }),
+        loadSynth: () => Promise.resolve({ play() {} }),
+        loadMusic: () => Promise.resolve({ setMood() {}, setVolume() {}, duck: () => void ducks.push(current!) }),
+      },
+      true,
+      true,
+    );
+    controller.attach(target);
+    target.dispatchEvent(new Event('click'));
+    controller.music('calma');
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    for (const cue of ['slot-alavanca', 'slot-trava', 'slot-giro', 'slot-fanfarra', 'slot-fanfarra-especial'] as const) {
+      current = cue;
+      controller.play(cue);
+    }
+    expect(ducks).toEqual(['slot-giro', 'slot-fanfarra', 'slot-fanfarra-especial']);
   });
 });
