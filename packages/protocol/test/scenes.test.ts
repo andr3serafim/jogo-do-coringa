@@ -1,4 +1,4 @@
-import type { GameEvent, SpecialCard } from '@coringa/engine';
+import type { Card, GameEvent, SpecialCard } from '@coringa/engine';
 import { applyAction, legalActions, viewFor } from '@coringa/engine';
 import { P1, setup } from '@coringa/engine/testing';
 import { describe, expect, it } from 'vitest';
@@ -18,6 +18,11 @@ import {
   SUPER_STEAL_MS,
   SCENE_ALLOWANCE_CAP_MS,
   SCENE_MS,
+  SLOT_BOT_WAIT_MS,
+  SLOT_INTRO_MS,
+  SLOT_SPECIAL_EXTRA_MS,
+  SLOT_SPIN_MS,
+  SLOT_WAIT_MS,
   SPECIAL_EQUIP_MS,
   SPECIAL_MOMENT_MS,
   healsMs,
@@ -25,7 +30,12 @@ import {
   momentsMs,
   rowExitsMs,
   sceneAllowanceMs,
+  slotAllowanceMs,
+  slotLeadMs,
+  slotRemainingMs,
+  slotsMs,
   stepAllowanceMs,
+  type SlotWait,
 } from '../src/index.ts';
 
 const face = (id: string, kind: 'J' | 'Q' | 'K' = 'J'): SpecialCard => ({ id, kind, suit: 'ouros' });
@@ -101,6 +111,60 @@ describe('o momento da especial do oponente (bloco A do playtest, ponto 1)', () 
     expect(stepAllowanceMs([resurrected, buff('p2'), buff('p2', 'j2')], 'p1')).toBe(7_300);
     expect(stepAllowanceMs([buff('p1')], 'p1')).toBe(SPECIAL_EQUIP_MS);
     expect(stepAllowanceMs([{ type: 'Exodia', player: 'p2' }, { type: 'AbsoluteAttack', player: 'p2' }, buff('p2')], 'p1')).toBe(SCENE_ALLOWANCE_CAP_MS);
+  });
+});
+
+describe('a folga do Slot da Sorte', () => {
+  const nine: Card = { id: 'n9', kind: 'NUM', value: 9, suit: 'copas' };
+  const ace: SpecialCard = { id: 'a1', kind: 'A', suit: 'ouros' };
+  const drawn = (player: 'p1' | 'p2', card: Card): GameEvent => ({ type: 'LuckSlotDrawn', player, row: 'ATK', value: 7, card, pool: [card.id] });
+  const resurrected: GameEvent = { type: 'Resurrected', player: 'p1', card: { id: 'n7', kind: 'NUM', value: 7, suit: 'paus' }, row: 'ATK' };
+  const round: GameEvent = { type: 'RoundStarted', round: 2, kind: 'ATTACK' };
+  const used: GameEvent = { type: 'LuckSpecialUsed', player: 'p2', card: ace, outcome: 'EQUIPPED' };
+  const botWait: SlotWait = (player) => (player === 'p2' ? SLOT_BOT_WAIT_MS : SLOT_WAIT_MS);
+
+  it('os tempos do Slot: abertura, espera, giro, o extra da especial e a espera do Bot', () => {
+    expect([SLOT_INTRO_MS, SLOT_WAIT_MS, SLOT_SPIN_MS, SLOT_SPECIAL_EXTRA_MS, SLOT_BOT_WAIT_MS]).toEqual([1_600, 5_000, 6_000, 600, 1_000]);
+  });
+
+  it('a folga do Slot é abertura + espera + giro, e a especial soma 600 ms', () => {
+    expect(slotAllowanceMs({ type: 'LuckSlotDrawn', card: { kind: 'NUM' } })).toBe(12_600);
+    expect(slotAllowanceMs({ type: 'LuckSlotDrawn', card: { kind: 'A' } })).toBe(13_200);
+    expect(slotAllowanceMs({ type: 'LuckSlotDrawn', card: { kind: 'NUM' } }, SLOT_BOT_WAIT_MS)).toBe(8_600);
+  });
+
+  it('o sorteio não é cena; o vazio e o uso da especial não dão folga de Slot', () => {
+    expect(sceneAllowanceMs([{ type: 'LuckSlotDrawn', card: { kind: 'NUM' } }])).toBe(0);
+    expect(sceneAllowanceMs([{ type: 'LuckSlotEmpty' }, { type: 'LuckSpecialUsed' }])).toBe(0);
+    expect(slotsMs([{ type: 'LuckSlotEmpty' }, { type: 'LuckSpecialUsed' }])).toBe(0);
+  });
+
+  it('o Slot fica fora do teto', () => {
+    expect(stepAllowanceMs([resurrected, drawn('p1', nine), round], null)).toBe(4_600 + 12_600 + 900);
+    // Com uma Exódia junto, o teto (8 000) só corta as cenas: a folga do Slot e o ritmo seguem inteiros.
+    const exodia: GameEvent = { type: 'Exodia', player: 'p2' };
+    expect(stepAllowanceMs([exodia, resurrected, drawn('p1', nine), round], null)).toBe(SCENE_ALLOWANCE_CAP_MS + 12_600 + 900);
+  });
+
+  it('o Slot do Bot conta a espera de 1 s', () => {
+    expect(stepAllowanceMs([resurrected, drawn('p2', nine), round], null, 0, botWait)).toBe(4_600 + 8_600 + 900);
+    expect(slotsMs([drawn('p1', nine), drawn('p2', nine)], botWait)).toBe(12_600 + 8_600);
+  });
+
+  it('o lead e o resto de cada Slot', () => {
+    const events = [resurrected, drawn('p1', nine), drawn('p2', ace), used, round];
+    expect(slotLeadMs(events, 0)).toBe(4_600);
+    expect(slotLeadMs(events, 1)).toBe(0);
+    expect(slotRemainingMs(events, 0)).toBe(6_000 + 13_200 + 900);
+    expect(slotRemainingMs(events, 1)).toBe(6_600 + 900);
+    expect(slotRemainingMs(events, 0, botWait)).toBe(6_000 + 9_200 + 900);
+  });
+
+  it('o passo com a especial do Slot usa o teto largo da especial recolhida: as cenas do passo cabem juntas', () => {
+    const events = [{ type: 'Resurrected' }, { type: 'LuckSlotDrawn' }, { type: 'LuckSpecialUsed' }, { type: 'AbsoluteDefenseStarted' }];
+    expect(sceneAllowanceMs(events)).toBe(4_600 + 4_800);
+    expect(sceneAllowanceMs([...events, { type: 'Exodia' }])).toBe(4_600 + 4_800 + 5_800);
+    expect(sceneAllowanceMs([...events.filter((e) => e.type !== 'LuckSpecialUsed'), { type: 'Exodia' }])).toBe(SCENE_ALLOWANCE_CAP_MS);
   });
 });
 

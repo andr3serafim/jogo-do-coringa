@@ -52,6 +52,8 @@ export function turnText(view: PlayerView, names: TableNames): string {
       return `${kind} · ${phase.player === view.me ? 'sua vez' : `vez de ${names.opponent}`}`;
     case 'REACTION':
       return `${kind} · ${phase.responder === view.me ? 'sua reação' : `${names.opponent} pode reagir`}`;
+    case 'LUCK_SLOT':
+      return `${kind} · ${phase.player === view.me ? 'sua especial do Slot' : `${names.opponent} usa a especial do Slot`}`;
     case 'GAME_OVER':
       return 'Fim de jogo';
   }
@@ -93,6 +95,7 @@ const PHASE_SHORT: Record<PlayerView['phase']['kind'], string> = {
   ORDER_CHOICE: 'Ordem',
   ATTACK_MAIN: 'Ataque',
   REACTION: 'Reação',
+  LUCK_SLOT: 'Slot',
   GAME_OVER: 'Fim',
 };
 

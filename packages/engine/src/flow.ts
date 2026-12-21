@@ -3,7 +3,7 @@ import { expireMausoleum } from './mausoleum.ts';
 import { pruneResurrections } from './quads.ts';
 import { shuffle } from './rng.ts';
 import { draw, getPlayer, opponentOf, toGraveyard } from './state.ts';
-import type { Card, DevastationState, GameEvent, GameState, PlayerId, PlayerState, ReactionTrigger, SpecialCard } from './types.ts';
+import type { Card, DevastationState, GameEvent, GameState, Phase, PlayerId, PlayerState, ReactionTrigger, SpecialCard } from './types.ts';
 
 /** Ciclo da spec §1.3: Equipar, Equipar, Ataque, Equipar, Ataque, … */
 export function startRound(s: GameState, ev: GameEvent[]): void {
@@ -113,6 +113,7 @@ export function openReaction(
   trigger: ReactionTrigger,
   ev: GameEvent[],
   devastation?: DevastationState,
+  luckResume?: Phase,
 ): void {
   const window = trigger === 'K_PLAYED' && s.phase.kind === 'RESURRECTION' ? s.phase : undefined;
   s.phase = {
@@ -121,6 +122,7 @@ export function openReaction(
     trigger,
     ...(devastation ? { devastation } : {}),
     ...(window ? { resurrection: { player: window.player, next: window.next, ...(window.source ? { source: window.source } : {}) } } : {}),
+    ...(luckResume ? { luckResume } : {}),
   };
   // Quem defende não reage (regras 16): a janela não abre, nem aparece, e o jogo segue como no passe.
   if (getPlayer(s, responder).defending === true) {

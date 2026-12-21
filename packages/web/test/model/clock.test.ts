@@ -1,6 +1,6 @@
 import { RoomClient, type Deadline, type StateMessage } from '@coringa/protocol';
 import { describe, expect, it } from 'vitest';
-import { URGENT_MS, clockAnnouncement, clockFace, turnCue, type ClockFace } from '../../src/model/clock.ts';
+import { URGENT_MS, clockAnnouncement, clockFace, pausedTurnShown, turnCue, type ClockFace } from '../../src/model/clock.ts';
 import { legalFor } from '../../src/model/plays.ts';
 import { scenarioAt, stateMessage, type ViewSpec } from '../fixtures.ts';
 
@@ -165,6 +165,15 @@ describe('turnCue: a vez do jogador quando não há prazo (treino)', () => {
     expect(cue(window)?.kind).toBe('RESURRECTION');
   });
 
+  it('a especial do Slot que eu escolho é a vez de LUCK_SLOT, e a do oponente não é', () => {
+    const slot = (player: 'p1' | 'p2'): ViewSpec => ({
+      phase: { kind: 'LUCK_SLOT', player, card: { id: 'as-slot', kind: 'A', suit: 'copas' }, resume: { kind: 'ATTACK_MAIN', player } },
+      opponent: { attackBuffs: ['J'] },
+    });
+    expect(cue(slot('p1'))?.kind).toBe('LUCK_SLOT');
+    expect(cue(slot('p2'))).toBeNull();
+  });
+
   it('a vez do outro, a ordem que ele escolhe e o fim da partida não são a minha vez', () => {
     expect(cue({ phase: { kind: 'ORDER_CHOICE', player: 'p2' } })).toBeNull();
     expect(cue({ phase: { kind: 'GAME_OVER', result: { kind: 'WIN', winner: 'p2', reason: 'HP' } } })).toBeNull();
@@ -177,5 +186,40 @@ describe('turnCue: a vez do jogador quando não há prazo (treino)', () => {
     expect(cue({}, 4)?.key).not.toBe(cue({}, 6)?.key);
     // A mesma época com outra fase não repete a chave.
     expect(cue({}, 4)?.key).not.toBe(cue({ phase: 'ATTACK' }, 4)?.key);
+  });
+});
+
+describe('pausedTurnShown: de quem é o turno congelado', () => {
+  const face = (mine: boolean): ClockFace => ({ kind: 'TURN', seconds: 8, urgent: false, expired: false, mine, pausedTurnSeconds: 20 });
+  const view = (spec: ViewSpec) => scenarioAt(spec).view;
+  const slot = (player: 'p1' | 'p2', resume: 'p1' | 'p2' | 'EQUIP'): ViewSpec => ({
+    phase: {
+      kind: 'LUCK_SLOT',
+      player,
+      card: { id: 'as-slot', kind: 'A', suit: 'copas' },
+      resume: resume === 'EQUIP' ? { kind: 'EQUIP' } : { kind: 'ATTACK_MAIN', player: resume },
+    },
+  });
+
+  it('na janela de reação, quem espera vê o turno congelado dele; quem reage, não', () => {
+    expect(pausedTurnShown(view({ phase: 'WAITING' }), face(false))).toBe(true);
+    expect(pausedTurnShown(view({ phase: 'WAITING' }), face(true))).toBe(false);
+  });
+
+  it('na coleta da fusão, o dono da janela vê o turno dele', () => {
+    const fusion: ViewSpec = { phase: { kind: 'RESURRECTION', source: 'FUSION', player: 'p1', next: null } };
+    expect(pausedTurnShown(view(fusion), face(true))).toBe(true);
+    expect(pausedTurnShown(view(fusion), face(false))).toBe(false);
+  });
+
+  it('no Slot, vê o turno congelado quem era dono dele, seja ou não o dono da especial', () => {
+    expect(pausedTurnShown(view(slot('p1', 'p1')), face(true))).toBe(true);
+    expect(pausedTurnShown(view(slot('p2', 'p1')), face(false))).toBe(true);
+    expect(pausedTurnShown(view(slot('p1', 'p2')), face(true))).toBe(false);
+  });
+
+  it('o Slot da revelação do Equipar não congela turno nenhum', () => {
+    expect(pausedTurnShown(view(slot('p1', 'EQUIP')), face(true))).toBe(false);
+    expect(pausedTurnShown(view(slot('p1', 'EQUIP')), face(false))).toBe(false);
   });
 });

@@ -133,6 +133,8 @@ export function noPlayReasonText(card: SpecialCard, reason: NoPlayReason | null,
       return 'no Equipar as especiais esperam na mão; elas se jogam nas rodadas de Ataque, no seu turno';
     case 'FUSION_COLLECTION':
       return 'a fusão abriu a coleta de uma especial; escolha no Mausoléu ou dispense, e o turno segue';
+    case 'LUCK_SLOT_CHOICE':
+      return 'o Slot da Sorte sorteou uma especial; escolha como usá-la, e o jogo segue';
     case 'ORDER_CHOICE':
       return 'espere a escolha de quem ataca primeiro';
     case 'OPPONENT_TURN':
@@ -407,6 +409,7 @@ const CLOCK_START_TEXT: Record<DeadlineKind, string> = {
   EQUIP: 'Monte suas cartas',
   ORDER: 'Escolha a ordem',
   RESURRECTION: 'Sua Ressurreição',
+  LUCK_SLOT: 'Escolha a especial do Slot',
 };
 
 const secondsText = (seconds: number): string => `${seconds} ${seconds === 1 ? 'segundo' : 'segundos'}`;
@@ -671,6 +674,25 @@ export function initiativeRibbon(event: Extract<GameEvent, { type: 'InitiativeDe
   };
 }
 
+/** O nome do prêmio preso à quina, na fileira: "Prêmio do Slot da Sorte: 9♥, +9 no Ataque, enquanto a quina de 7 durar". */
+export const luckPrizeName = (card: NumCard, quinaValue: number, row: 'ATK' | 'DEF'): string =>
+  `Prêmio do Slot da Sorte: ${cardText(card)}, +${card.value} ${row === 'ATK' ? 'no Ataque' : 'na Defesa'}, enquanto a quina de ${quinaValue} durar`;
+
+/** O aviso do Slot da Sorte sem carta no cemitério (spec do Slot, item 6): a quina segue valendo como quadra. */
+export const LUCK_EMPTY_TEXT = 'Slot da Sorte: o cemitério não tem carta para sortear';
+
+/**
+ * A fita do sorteio do Slot da Sorte: quem tirou o quê e, se a carta é numérica, o prêmio preso à quina. A especial não tem prêmio: o
+ * efeito dela vem na batida seguinte.
+ */
+export function luckDrawnRibbon(event: Extract<GameEvent, { type: 'LuckSlotDrawn' }>, names: Names): Ribbon {
+  const { card } = event;
+  return {
+    title: `Slot da Sorte: ${names.of(event.player)} tirou ${cardText(card)}`,
+    reason: card.kind === 'NUM' ? `+${card.value} ${event.row === 'ATK' ? 'no Ataque' : 'na Defesa'}` : null,
+  };
+}
+
 /** O título grande de cada cena (spec §10.1). */
 export const SCENE_TITLE: Record<SceneKind, string> = {
   EXODIA: 'JUÍZO FINAL',
@@ -686,6 +708,8 @@ export const SCENE_TITLE: Record<SceneKind, string> = {
   RESURRECTED: 'RESSURREIÇÃO',
   // O golpe final carimba isto para quem bate; quem leva vê `FINAL_BLOW_LOSS_TITLE` (`finalBlowTitle`).
   FINAL_BLOW: 'GOLPE FINAL!',
+  // A roleta do Slot da Sorte: o título surge quando a moldura abre (e é o do painel, sem o chunk das cenas).
+  LUCK_SLOT: 'Slot da Sorte',
 };
 
 /** O carimbo do golpe final para quem leva (bloco B dos pontos do playtest, ponto 15: a mesma cena, espelhada). */
@@ -928,8 +952,8 @@ export const RULES_SECTIONS: readonly RulesSection[] = [
   {
     title: 'O ataque',
     items: [
-      'ATK = (soma da fileira de Ataque + bônus de quadra) × (1 + número de J).',
-      'DEF = (soma da fileira de Defesa + bônus de quadra) × (1 + número de Q).',
+      'ATK = (soma da fileira de Ataque + bônus de quadra + prêmio do Slot da Sorte) × (1 + número de J).',
+      'DEF = (soma da fileira de Defesa + bônus de quadra + prêmio do Slot da Sorte) × (1 + número de Q).',
       'O dano é ATK menos DEF, no mínimo 0. Depois, a primeira carta da fileira de Ataque de quem atacou e a primeira da fileira de Defesa de quem defendeu vão para o cemitério. Contra a fileira de Defesa vazia, a do Ataque fica; e quem encerra o turno sem atacar (Ataque vazio) não tira a da Defesa do oponente.',
       'Se o ataque causaria dano e o alvo tem K na Guarda, 1 K absorve todo o dano e quebra.',
     ],
@@ -964,6 +988,9 @@ export const RULES_SECTIONS: readonly RulesSection[] = [
       'Mausoléu temporário: a terceira coleta numérica no cemitério também permite recolher 1 especial na mesma oportunidade. O Mausoléu é só de quem o ativou e dura até o fim da rodada de Ataque completa. Se nasceu no Equipar, dura até terminar a rodada de Ataque seguinte.',
       'Mausoléu permanente: funda 3 Ases da mão no seu turno. O Selvagem vale como Ás. Os três vão ao cemitério e podem ser recolhidos na coleta imediata de 1 especial, que vale mesmo durante a trava e não a inicia. A fusão mais recente controla o permanente até o fim da partida. O temporário pode continuar ativo ao mesmo tempo. Para quem não é dono, a pilha segue Cemitério, e o Mausoléu do outro aparece no campo dele. Cada ativação zera a contagem de quem ativou. A contagem de cada um cresce só enquanto ele não tem Mausoléu.',
       'Ressurreição S+: cada quadra do dono de um Mausoléu permite recolher até 1 numérica e até 1 especial na mesma jogada. J e Q entram nos Bônus sem gastar o limite da iniciativa. A quarta Q liga o escudo. K vai para a Guarda e abre reação. Ás usa Armadilha ou Roubo comum na hora, e o Selvagem pode ser J, Q ou A. Sem espaço para equipar ou sem alvo para usar o Ás, a especial volta ao cemitério e a coleta aplica a trava.',
+      'Quina e Slot da Sorte: 5 ou mais numéricas do mesmo valor na mesma fileira formam uma quina, que também é quadra e mantém o bônus dela. Cada quina nova, ao fim da jogada que a formou, sorteia 1 carta do cemitério (na revelação do Equipar, antes da Ressurreição, primeiro quem tem a iniciativa). Com a quina que se desfaz antes do sorteio, nada sai; a sexta carta igual não abre outro Slot.',
+      'Numérica sorteada: sai do cemitério e fica presa à quina; o valor dela soma na base da fileira, antes do multiplicador (Defesa ×2 do Defender incluído). Quando a quina se desfaz, a carta presa volta ao cemitério, sem curar. Com o Mausoléu de quem formou a quina (temporário ou permanente), as especiais do cemitério também entram no sorteio; sem carta elegível, a mesa avisa e a quina segue valendo como quadra.',
+      'Especial sorteada: é usada na hora, como na Ressurreição S+, e nunca vai para a mão. J e Q entram nos Bônus sem gastar o limite da iniciativa; K vai para a Guarda e abre reação; o Ás e o Selvagem pedem a sua escolha (o tempo esgotado devolve a carta ao cemitério). Sem espaço nos Bônus ou sem alvo para o Ás, a carta volta ao cemitério. O Slot não é coleta: funciona na trava e não a inicia nem renova.',
       'Defesa Absoluta (4 Q): o 4º Q liga o escudo. Até o fim do primeiro turno do oponente que termina com ataque, você é imune a dano, a Armadilha, a Roubo, a Roubo S+, a Sacrifício e a Devastação; só o Ataque Absoluto fura a imunidade a dano (quebra os seus K e causa o dano normal). Enquanto você tiver os 4 Q, a DEF segue × 5. A Fortaleza vale durante o escudo e depois dele. Após um ataque, a carta da frente da Defesa fica se a fileira tiver menos de 8 cartas. Com a fileira cheia, a frente vai para o cemitério. Quando o escudo acaba, os 4 Q ficam e podem ser alvo de Armadilha, Sacrifício e Roubo S+. Todo 4º Q que entra liga o escudo de novo.',
       'Ataque Absoluto (4 J): multiplicador 5× e quebra todos os K do alvo. Depois do ataque, 1 J vai para o cemitério.',
       'Juízo Final (4 K na Guarda): vence na hora, depois da janela de reação.',

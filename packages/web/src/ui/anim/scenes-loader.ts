@@ -1,15 +1,34 @@
 // O módulo das cenas refeitas no sub-projeto 6 (§12): os desenhos ficam num chunk à parte, fora do JavaScript inicial, e a mesa
 // o pré-carrega quando monta (`loadScenes`), para a primeira cena não esperar a rede. Enquanto ele não chega (ou se falhar), a
 // sobreposição mostra o painel de antes, com o título.
-import type { PlayerId } from '@coringa/engine';
+import type { PlayerId, RulesConfig } from '@coringa/engine';
 import type { Names } from '@coringa/sim/text';
 import { useSyncExternalStore, type ComponentType } from 'react';
 import type { Cut } from '../../model/final-judgment.ts';
-import type { FieldTarget, FinalBlowInfo, RisingInfo } from '../../model/effects.ts';
+import type { FieldTarget, FinalBlowInfo, RisingInfo, SlotDelivery } from '../../model/effects.ts';
+import type { LuckSlotDrawnEvent } from '../../model/slot-motion.ts';
 import type { Beat, SceneKind } from '../../model/timeline.ts';
 import type { SceneBox } from './scene-box.ts';
 import type { SuperStealMomentProps } from './SuperStealMoment.tsx';
 import type { CollectedSpecialFlightProps, MausoleumMomentProps } from './MausoleumMoment.tsx';
+
+/**
+ * O que a cena da roleta (`LUCK_SLOT`) desenha: a fase do player (`intro`, `wait`, `spin`), o relógio do giro (`spunAt`, já deslocado pelo
+ * pular: `performance.now() − spunAt` é o tempo do giro), se é a especial, para onde a carta vai, o movimento reduzido, o alvo do último pular,
+ * o evento e a config da `view` (as faces do rolo). A ordem do rolo e a pool são calculadas dentro da cena.
+ */
+export interface SceneSlot {
+  stage: 'intro' | 'wait' | 'spin';
+  spunAt: number | null;
+  special: boolean;
+  delivery: SlotDelivery;
+  reduced: boolean;
+  skippedTo: number | null;
+  /** A partida é jogada nesta mesa (online, treino, tutorial): o giro vibra. No replay, não (o replay não é jogada). */
+  live: boolean;
+  event: LuckSlotDrawnEvent;
+  config: RulesConfig;
+}
 
 /** O que cada cena recebe da sobreposição. */
 export interface SceneProps {
@@ -32,6 +51,8 @@ export interface SceneProps {
    * cortina sobe, e numa CPU lenta isso atrasa: quem precisa do relógio da inversão (o vídeo do Juízo Final) acerta o seu por aqui.
    */
   sinceBeat?: (beat: Beat) => number;
+  /** A roleta do Slot da Sorte (`SceneSlot`); `null` ou nada nas outras. */
+  slot?: SceneSlot | null;
 }
 
 export type SceneModule = Partial<Record<SceneKind, ComponentType<SceneProps>>>;

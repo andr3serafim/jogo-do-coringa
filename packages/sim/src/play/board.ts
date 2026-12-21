@@ -22,6 +22,8 @@ export function phaseText(view: PlayerView): string {
       return 'Sua vez: Escolha da iniciativa';
     case 'ATTACK_MAIN':
       return 'Sua vez: fase principal do turno de ataque';
+    case 'LUCK_SLOT':
+      return 'Sua vez: usar a especial sorteada pelo Slot da Sorte';
     case 'REACTION':
       return `Janela de reação: ${TRIGGER_TEXT[phase.trigger]}`;
     case 'GAME_OVER':
@@ -38,6 +40,12 @@ function defenseStatus(p: PublicPlayer, config: RulesConfig): string {
     : `Fortaleza (${config.buffLimit} Q): fileira cheia, a frente sai depois do ataque`;
 }
 
+/** O prêmio numérico do Slot preso à fileira, ao lado dela: " + Slot 7". */
+function prizeText(p: PublicPlayer, row: 'ATK' | 'DEF'): string {
+  const prizes = (p.luckPrizes ?? []).filter((prize) => prize.row === row);
+  return prizes.length === 0 ? '' : `  + Slot ${prizes.map((prize) => cardText(prize.card)).join(' ')}`;
+}
+
 function playerBlock(label: string, p: PublicPlayer, hand: string, config: RulesConfig): string[] {
   const status = [p.reflect ? 'Reflect na mesa' : '', defenseStatus(p, config), p.resurrectionCount > 0 ? `Ressurreições: ${p.resurrectionCount}` : '']
     .filter(Boolean)
@@ -45,8 +53,8 @@ function playerBlock(label: string, p: PublicPlayer, hand: string, config: Rules
   return [
     `${label.padEnd(5)} Vida ${p.hp}   Guarda: ${p.guard.length === 0 ? '—' : `${p.guard.length} K`}   Mão: ${hand}${status ? `   [${status}]` : ''}`,
     `      Bônus de Ataque: ${cardsText(p.attackBuffs)}   Bônus de Defesa: ${cardsText(p.defenseBuffs)}`,
-    `      Ataque: ${cardsText(p.attackRow).padEnd(28)} ATK ${attackPower(p)}`,
-    `      Defesa: ${cardsText(p.defenseRow).padEnd(28)} DEF ${defensePower(p)}`,
+    `      Ataque: ${cardsText(p.attackRow).padEnd(28)} ATK ${attackPower(p)}${prizeText(p, 'ATK')}`,
+    `      Defesa: ${cardsText(p.defenseRow).padEnd(28)} DEF ${defensePower(p)}${prizeText(p, 'DEF')}`,
   ];
 }
 

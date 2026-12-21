@@ -191,7 +191,10 @@ export function landingsOf(beats: readonly Beat[], me: PlayerId, draftShown: boo
         const cards = event.type === 'BuffPlayed' ? [event.card] : event.cards;
         const mine = event.player === me;
         for (const card of cards) {
-          if (beat.moment) here.push([card.id, { atMs: beat.moment.impactAtMs, drop: false, snap: true }]);
+          // A especial que a roleta do Slot levou até a zona (`reeled`) assenta no começo da batida, quando a cena acaba e a carta voada sai
+          // com ela, dos dois lados: no fim, a zona ficaria vazia a batida inteira.
+          if (beat.reeled && beat.fromGrave?.id === card.id) here.push([card.id, { atMs: startMs, drop: false, snap: true }]);
+          else if (beat.moment) here.push([card.id, { atMs: beat.moment.impactAtMs, drop: false, snap: true }]);
           else if (beat.fromGrave?.id === card.id) here.push([card.id, { atMs: startMs + beat.durationMs, drop: false, snap: true }]);
           else here.push([card.id, mine ? { atMs: startMs + recoilMs + landAfterMs, drop: false } : { atMs: startMs + dropMs, drop: true }]);
         }

@@ -17,6 +17,8 @@
 // - A sua especial que vai da mão à mesa (`run.arrivals`, pedido do autor 2026-12-12) faz o mesmo voo, até a vaga dela: a cópia sai do lugar
 //   da carta na mão (`data-chegando`, nunca `data-saindo`), descola, tomba, arqueia e assenta na vaga; a de verdade chega lá na hora
 //   (`instant`), escondida até o fim do assentar, e aparece soltando a poeira da mesa. Sem morcegos nem pulo do número.
+// - Depois de um Slot da Sorte, o mesmo passo pode tirar cartas da mesa (a barreira do Slot, `model/slot-segments.ts`): cada segmento é um
+//   grupo, e o de um segmento ainda fechado só põe as cópias no lugar. Quando ele abre, o grupo se arma, com os tempos contados dali.
 // - A numérica que o oponente revela no Equipar dele (`run.reveals`, spec do ritmo de leitura, 2026-12-14) faz a mesma curva, mais rápida
 //   (`REVEAL`): a cópia (`data-revelando`) sai do centro da área da mão dele, do tamanho de um verso, e cresce até a vaga, uma carta depois
 //   da outra; a de verdade chega lá na hora (`instant`), escondida até o fim do assentar, e aparece soltando a poeira da mesa.
@@ -26,11 +28,27 @@ import { dustPerCard, REVEAL, ROW_EXIT, shardsPerCard, TABLE_MOTION, type Leavin
 import { takeDropOrigin } from './drop-origin.ts';
 import { FxLayerContext } from './FxLayer.tsx';
 import type { Run } from './useBeatPlayer.ts';
+import { segmentAtMs, type Segment } from '../../model/slot-segments.ts';
 
 export interface LeavingProps {
   run: Run;
   cut: boolean;
   reduced: boolean;
+  /** Os segmentos da barreira do Slot e o aberto: as cópias de um segmento ainda fechado ficam paradas no lugar até ele abrir. */
+  segments?: readonly Segment[];
+  open?: number;
+  /** O pulo antes do Slot encerrou a linha do tempo até este instante: as cópias dos segmentos que ele passou saem. */
+  skippedBefore?: number;
+}
+
+const NO_SEGMENTS: readonly Segment[] = [];
+
+/** O que um segmento armou (as cópias, as cartas escondidas, os timers e os voos): sai junto quando ele é desfeito ou armado de novo. */
+interface Group {
+  copies: HTMLElement[];
+  hidden: HTMLElement[];
+  timers: number[];
+  moves: (Animation | undefined)[];
 }
 
 /** Um lugar e um tamanho na tela. */
@@ -159,10 +177,14 @@ export class Leaving extends Component<LeavingProps> {
   static contextType = FxLayerContext;
   declare context: ContextType<typeof FxLayerContext>;
 
-  private copies: HTMLElement[] = [];
-  private hidden: HTMLElement[] = [];
-  private timers: number[] = [];
-  private moves: (Animation | undefined)[] = [];
+  /** Os grupos por segmento; `g` é o que se arma agora, `shift` o `originMs` dele e `parked` se ele só põe as cópias no lugar. */
+  private groups = new Map<number, Group>();
+  private g: Group = { copies: [], hidden: [], timers: [], moves: [] };
+  private shift = 0;
+  private parked = false;
+  /** Os grupos já armados de verdade, e as medidas do `state` (os de depois de um Slot se armam com elas quando o segmento abre). */
+  private armed = new Set<number>();
+  private snapshots: Snapshots | null = null;
 
   /** O palco: a carta de verdade se procura nele. */
   private stage(): HTMLElement | null {
@@ -201,51 +223,103 @@ export class Leaving extends Component<LeavingProps> {
   }
 
   componentDidUpdate(prev: LeavingProps, _state: unknown, snapshots: Snapshots | null): void {
-    if (prev.run !== this.props.run || (this.props.cut && !prev.cut)) this.clear();
-    if (snapshots === null || this.props.cut) return;
+    const { run, cut, segments = NO_SEGMENTS, open = 0, skippedBefore = 0 } = this.props;
+    if (prev.run !== run || (cut && !prev.cut)) {
+      this.clear();
+      this.snapshots = null;
+    }
+    if (cut) return;
+    if (snapshots !== null) {
+      this.snapshots = snapshots;
+      // Cada segmento é um grupo. Os já abertos se armam agora; os de depois de um Slot ficam estacionados (as cópias paradas no lugar, as
+      // cartas de verdade escondidas) até o segmento abrir. Sem Slot, um grupo só, armado agora, como sempre.
+      const count = Math.max(1, segments.length);
+      for (let s = 0; s < count; s++) this.arm(snapshots, s, s > open, false);
+      return;
+    }
+    if (prev.run !== run || this.snapshots === null) return;
+    // O pulo antes do Slot encerra os grupos dos segmentos que ele passou: as cópias saem e as cartas aparecem.
+    if (skippedBefore > (prev.skippedBefore ?? 0)) {
+      segments.forEach((segment, s) => {
+        const group = this.groups.get(s);
+        if (segment.originMs < skippedBefore && group !== undefined) this.clearGroup(group);
+      });
+    }
+    // Um segmento abriu: o grupo dele se arma de novo, com o tempo contado daqui.
+    for (let s = (prev.open ?? 0) + 1; s <= open; s++) {
+      if (this.armed.has(s)) continue;
+      const group = this.groups.get(s);
+      if (group !== undefined) this.clearGroup(group);
+      this.arm(this.snapshots, s, false, true);
+    }
+  }
+
+  /**
+   * Arma o grupo do segmento `s`: as cópias das cartas que saem, chegam ou se revelam nele, com os tempos vistos do segmento. Estacionado,
+   * só põe as cópias no lugar. `fresh` tira clones novos dos guardados: o grupo estacionado já usou os dele.
+   */
+  private arm(snapshots: Snapshots, s: number, parked: boolean, fresh: boolean): void {
     const layer = this.context.layer();
     const stage = this.stage();
     if (layer === null || stage === null) return;
-    const layerBox = layer.getBoundingClientRect();
-    this.arrive(snapshots.arrivals, stage, layer, layerBox);
-    this.revealFlights(snapshots.revealFrom, stage, layer, layerBox);
-    const snapshot = snapshots.cards;
-    if (snapshot.length === 0) return;
-    const grave = stage.querySelector('[data-cemiterio]')?.getBoundingClientRect() ?? null;
-    const shattering = new Map<number, number>();
-    for (const { leaving } of snapshot) if (leaving.shatter) shattering.set(leaving.startMs, (shattering.get(leaving.startMs) ?? 0) + 1);
-    // A carta que chega ao cemitério levanta poeira no pé da lápide (bloco D dos pontos do playtest, ponto 14): uma vez por batida de
-    // saída, na chegada do voo. As que estouram em cacos não voam, e com movimento reduzido não há poeira.
-    if (grave !== null && !this.props.reduced) {
-      const arrivals = new Set<number>();
-      for (const { leaving } of snapshot) if (!leaving.shatter && !leaving.curve) arrivals.add(leaving.startMs + TABLE_MOTION.exitMs);
-      for (const atMs of arrivals) this.dust(grave, layerBox, atMs, DUST_GRAINS);
-    }
-    // Onde a carta em curva pousa: a carta do topo da lápide (a de verdade, que já chegou lá escondida), ou o meio da lápide.
-    const pile = stage.querySelector<HTMLElement>('[data-cemiterio] [data-card-id]')?.getBoundingClientRect() ?? null;
-    const curving = this.props.reduced ? [] : snapshot.filter(({ leaving }) => leaving.curve !== undefined);
-    if (curving.length > 0) {
-      const landings = [...new Set(curving.map(({ leaving }) => this.landsAt(leaving)))];
-      const graveTop = snapshots?.graveTop;
-      if (graveTop && pile !== null) this.keepGraveTop(graveTop, layerBox, Math.min(...landings));
-      for (const atMs of landings) this.landing(grave ?? pile, pile, layerBox, atMs, stage);
-    }
-    for (const { id, rect, clone, leaving } of snapshot) {
-      const real = stage.querySelector<HTMLElement>(`[data-card-id="${CSS.escape(id)}"]`);
-      // A que segue na mesa sem quebrar nem fazer a curva (o topo do cemitério) voa pelo `layoutId`: não precisa de cópia.
-      if (real !== null && !leaving.shatter && !leaving.curve) continue;
-      const copy = asCopy(clone, id, rect, layerBox);
-      layer.appendChild(copy);
-      this.copies.push(copy);
-      if (real !== null) {
-        // O atributo segura a carta escondida: o Motion devolve o `visibility` do topo do cemitério (o layoutId dele) logo depois.
-        real.style.visibility = 'hidden';
-        real.setAttribute('data-saindo-escondida', '');
-        this.hidden.push(real);
+    const segments = this.props.segments ?? NO_SEGMENTS;
+    const mine = (ms: number) => segments.length <= 1 || segmentAtMs(segments, ms) === s;
+    const take = (clone: HTMLElement) => (fresh || parked ? (clone.cloneNode(true) as HTMLElement) : clone);
+    const group: Group = this.groups.get(s) ?? { copies: [], hidden: [], timers: [], moves: [] };
+    this.groups.set(s, group);
+    if (!parked) this.armed.add(s);
+    this.g = group;
+    this.parked = parked;
+    this.shift = segments[s]?.originMs ?? 0;
+    try {
+      const layerBox = layer.getBoundingClientRect();
+      const arrivals = snapshots.arrivals.filter(({ startMs }) => mine(startMs)).map((arrival) => ({ ...arrival, clone: take(arrival.clone) }));
+      this.arrive(arrivals, stage, layer, layerBox);
+      const reveals = new Map([...this.props.run.reveals].filter(([, startMs]) => mine(startMs)));
+      this.revealFlights(snapshots.revealFrom, reveals, stage, layer, layerBox);
+      const snapshot = snapshots.cards.filter(({ leaving }) => mine(leaving.startMs));
+      if (snapshot.length === 0) return;
+      const grave = stage.querySelector('[data-cemiterio]')?.getBoundingClientRect() ?? null;
+      const shattering = new Map<number, number>();
+      for (const { leaving } of snapshot) if (leaving.shatter) shattering.set(leaving.startMs, (shattering.get(leaving.startMs) ?? 0) + 1);
+      // A carta que chega ao cemitério levanta poeira no pé da lápide (bloco D dos pontos do playtest, ponto 14): uma vez por batida de
+      // saída, na chegada do voo. As que estouram em cacos não voam, e com movimento reduzido não há poeira.
+      if (grave !== null && !this.props.reduced) {
+        const arrivalsAt = new Set<number>();
+        for (const { leaving } of snapshot) if (!leaving.shatter && !leaving.curve) arrivalsAt.add(leaving.startMs + TABLE_MOTION.exitMs);
+        for (const atMs of arrivalsAt) this.dust(grave, layerBox, atMs, DUST_GRAINS);
       }
-      if (leaving.shatter) this.shatter(copy, real, leaving.startMs, shattering.get(leaving.startMs) ?? 1);
-      else if (leaving.curve && !this.props.reduced) this.curve(copy, real, rect, pile ?? grave, leaving.startMs, exitTiming(leaving.curve.pace));
-      else this.exit(copy, rect, grave, leaving.startMs, this.props.run.recoils.has(id), real);
+      // Onde a carta em curva pousa: a carta do topo da lápide (a de verdade, que já chegou lá escondida), ou o meio da lápide.
+      const pile = stage.querySelector<HTMLElement>('[data-cemiterio] [data-card-id]')?.getBoundingClientRect() ?? null;
+      const curving = this.props.reduced ? [] : snapshot.filter(({ leaving }) => leaving.curve !== undefined);
+      if (curving.length > 0) {
+        const landings = [...new Set(curving.map(({ leaving }) => this.landsAt(leaving)))];
+        // O topo de antes fica com o grupo da primeira carta em curva do passo.
+        const first = Math.min(...snapshots.cards.filter(({ leaving }) => leaving.curve !== undefined).map(({ leaving }) => leaving.startMs));
+        const graveTop = mine(first) ? snapshots.graveTop : null;
+        if (graveTop && pile !== null) this.keepGraveTop({ ...graveTop, clone: take(graveTop.clone) }, layerBox, Math.min(...landings));
+        for (const atMs of landings) this.landing(grave ?? pile, pile, layerBox, atMs, stage);
+      }
+      for (const { id, rect, clone, leaving } of snapshot) {
+        const real = stage.querySelector<HTMLElement>(`[data-card-id="${CSS.escape(id)}"]`);
+        // A que segue na mesa sem quebrar nem fazer a curva (o topo do cemitério) voa pelo `layoutId`: não precisa de cópia.
+        if (real !== null && !leaving.shatter && !leaving.curve) continue;
+        const copy = asCopy(take(clone), id, rect, layerBox);
+        layer.appendChild(copy);
+        this.g.copies.push(copy);
+        if (real !== null) {
+          // O atributo segura a carta escondida: o Motion devolve o `visibility` do topo do cemitério (o layoutId dele) logo depois.
+          real.style.visibility = 'hidden';
+          real.setAttribute('data-saindo-escondida', '');
+          this.g.hidden.push(real);
+        }
+        if (leaving.shatter) this.shatter(copy, real, leaving.startMs, shattering.get(leaving.startMs) ?? 1);
+        else if (leaving.curve && !this.props.reduced) this.curve(copy, real, rect, pile ?? grave, leaving.startMs, exitTiming(leaving.curve.pace));
+        else this.exit(copy, rect, grave, leaving.startMs, this.props.run.recoils.has(id), real);
+      }
+    } finally {
+      this.parked = false;
+      this.shift = 0;
     }
   }
 
@@ -253,13 +327,26 @@ export class Leaving extends Component<LeavingProps> {
     this.clear();
   }
 
+  /** O instante `ms` da linha do tempo visto do segmento do grupo que se arma (`localMs`): sem Slot, o mesmo. */
+  private t(ms: number): number {
+    return ms - this.shift;
+  }
+
+  /** Agenda `action` no instante `ms` da linha do tempo. Num grupo estacionado, nada: ele se arma quando o segmento dele abrir. */
   private at(ms: number, action: () => void): void {
-    this.timers.push(window.setTimeout(action, ms));
+    if (this.parked) return;
+    this.g.timers.push(window.setTimeout(action, this.t(ms)));
+  }
+
+  /** Anima `el` com o atraso `options.delay` (um instante da linha do tempo). Num grupo estacionado, a cópia fica parada no lugar. */
+  private move(el: Element | null | undefined, frames: Keyframe[], options: KeyframeAnimationOptions & { delay: number }): void {
+    if (this.parked) return;
+    this.g.moves.push(el?.animate?.(frames, { ...options, delay: this.t(options.delay) }));
   }
 
   private gone(copy: HTMLElement): void {
     copy.remove();
-    this.copies = this.copies.filter((other) => other !== copy);
+    for (const group of this.groups.values()) group.copies = group.copies.filter((other) => other !== copy);
   }
 
   /** A carta de verdade escondida volta a aparecer. */
@@ -268,7 +355,7 @@ export class Leaving extends Component<LeavingProps> {
     real.style.visibility = '';
     real.removeAttribute('data-saindo-escondida');
     real.removeAttribute('data-chegando-escondida');
-    this.hidden = this.hidden.filter((el) => el !== real);
+    for (const group of this.groups.values()) group.hidden = group.hidden.filter((el) => el !== real);
   }
 
   /** Quando a carta em curva toca a pilha (o fim do voo), com o passo da corrida. */
@@ -286,7 +373,7 @@ export class Leaving extends Component<LeavingProps> {
     const host = this.context.layer();
     if (host === null) return;
     host.insertBefore(copy, host.firstChild);
-    this.copies.push(copy);
+    this.g.copies.push(copy);
     this.at(untilMs, () => this.gone(copy));
   }
 
@@ -296,19 +383,17 @@ export class Leaving extends Component<LeavingProps> {
     const from = pile ?? grave;
     if (from !== null) this.bats(from, layer, atMs);
     const count = stage.querySelector<HTMLElement>('[data-cemiterio] [data-numero]');
-    this.moves.push(
-      count?.animate?.([{ scale: '1' }, { scale: '1.45', color: 'var(--color-ouro)', offset: 0.4 }, { scale: '1' }], {
-        duration: COUNT_POP_MS,
-        delay: atMs,
-        easing: 'ease-out',
-      }),
-    );
+    this.move(count, [{ scale: '1' }, { scale: '1.45', color: 'var(--color-ouro)', offset: 0.4 }, { scale: '1' }], {
+      duration: COUNT_POP_MS,
+      delay: atMs,
+      easing: 'ease-out',
+    });
   }
 
   /** Os morcegos miúdos (o desenho e o voo em leque são do `styles.css`), um a cada `BAT_STAGGER_MS`, e saem da página ao fim. */
   private bats(from: DOMRect, layer: DOMRect, atMs: number): void {
     const host = this.context.layer();
-    if (host === null) return;
+    if (host === null || this.parked) return;
     const left = from.left + from.width / 2 - layer.left - 5;
     const top = from.top - layer.top;
     const flock: HTMLElement[] = [];
@@ -319,7 +404,7 @@ export class Leaving extends Component<LeavingProps> {
       bat.className = `morcego morcego-${i + 1}`;
       bat.style.left = `${left.toFixed(1)}px`;
       bat.style.top = `${top.toFixed(1)}px`;
-      bat.style.setProperty('--morcego-atraso', `${Math.round(atMs + BAT_STAGGER_MS * i)}ms`);
+      bat.style.setProperty('--morcego-atraso', `${Math.round(this.t(atMs + BAT_STAGGER_MS * i))}ms`);
       const svg = document.createElementNS(SVG, 'svg');
       svg.setAttribute('viewBox', '0 0 12 7');
       const path = document.createElementNS(SVG, 'path');
@@ -327,7 +412,7 @@ export class Leaving extends Component<LeavingProps> {
       svg.appendChild(path);
       bat.appendChild(svg);
       host.appendChild(bat);
-      this.copies.push(bat);
+      this.g.copies.push(bat);
       flock.push(bat);
     }
     this.at(atMs + BAT_STAGGER_MS * (ROW_EXIT.bats - 1) + ROW_EXIT.batMs, () => flock.forEach((bat) => this.gone(bat)));
@@ -347,13 +432,12 @@ export class Leaving extends Component<LeavingProps> {
     copy.style.zIndex = '1';
     // A cópia espera a partida no tamanho de partida (a revelação sai pequena, do tamanho de um verso).
     if (startScale !== 1) copy.style.transform = `scale(${startScale.toFixed(3)})`;
-    this.moves.push(copy.animate?.(exitCurveFrames(dx, dy, endScale, startScale), { duration: flightMs, delay: flyAt, easing: 'linear', fill: 'forwards' }));
+    this.move(copy, exitCurveFrames(dx, dy, endScale, startScale), { duration: flightMs, delay: flyAt, easing: 'linear', fill: 'forwards' });
     const at = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
-    this.moves.push(
-      copy.animate?.(
-        [{ transform: `${at} scale(${(endScale * 1.06).toFixed(3)}, ${(endScale * 0.9).toFixed(3)})` }, { transform: `${at} scale(${endScale.toFixed(3)})` }],
-        { duration: settleMs, delay: landAt, easing: 'ease-out', fill: 'forwards' },
-      ),
+    this.move(
+      copy,
+      [{ transform: `${at} scale(${(endScale * 1.06).toFixed(3)}, ${(endScale * 0.9).toFixed(3)})` }, { transform: `${at} scale(${endScale.toFixed(3)})` }],
+      { duration: settleMs, delay: landAt, easing: 'ease-out', fill: 'forwards' },
     );
     this.at(landAt + settleMs, () => {
       this.gone(copy);
@@ -376,10 +460,10 @@ export class Leaving extends Component<LeavingProps> {
       if (real === null) continue;
       const copy = asCopy(clone, id, rect, layerBox, 'chegando');
       layer.appendChild(copy);
-      this.copies.push(copy);
+      this.g.copies.push(copy);
       real.style.visibility = 'hidden';
       real.setAttribute('data-chegando-escondida', '');
-      this.hidden.push(real);
+      this.g.hidden.push(real);
       const dust = dustPerCard(together.get(startMs) ?? 1);
       this.curve(copy, real, rect, real.getBoundingClientRect(), startMs, exitTiming(1), () => this.context.burst('dust', real, dust));
     }
@@ -390,8 +474,7 @@ export class Leaving extends Component<LeavingProps> {
    * faz a curva até a vaga, onde a de verdade já está, escondida; no fim do assentar, ela aparece soltando a poeira da mesa. Com movimento
    * reduzido não há revelações (`run.reveals` vem vazio).
    */
-  private revealFlights(from: RevealFrom | null, stage: HTMLElement, layer: HTMLElement, layerBox: DOMRect): void {
-    const { reveals } = this.props.run;
+  private revealFlights(from: RevealFrom | null, reveals: ReadonlyMap<string, number>, stage: HTMLElement, layer: HTMLElement, layerBox: DOMRect): void {
     if (from === null || reveals.size === 0) return;
     const dust = dustPerCard(reveals.size);
     for (const [id, startMs] of reveals) {
@@ -408,16 +491,17 @@ export class Leaving extends Component<LeavingProps> {
         copy.style.opacity = '1';
       });
       layer.appendChild(copy);
-      this.copies.push(copy);
+      this.g.copies.push(copy);
       real.style.visibility = 'hidden';
       real.setAttribute('data-chegando-escondida', '');
-      this.hidden.push(real);
+      this.g.hidden.push(real);
       this.curve(copy, real, origin, rect, startMs, REVEAL, () => this.context.burst('dust', real, dust), startScale);
     }
   }
 
   /** Grãos de poeira sobem do pé da lápide na chegada da carta (o desenho e o tempo são do `styles.css`), e saem da página ao fim. */
   private dust(grave: DOMRect, layer: DOMRect, atMs: number, grains: number): void {
+    if (this.parked) return;
     const puff = document.createElement('span');
     puff.setAttribute('data-poeira', '');
     puff.setAttribute('aria-hidden', 'true');
@@ -425,10 +509,10 @@ export class Leaving extends Component<LeavingProps> {
     puff.style.left = `${(grave.left - layer.left).toFixed(1)}px`;
     puff.style.top = `${(grave.bottom - layer.top).toFixed(1)}px`;
     puff.style.width = `${grave.width.toFixed(1)}px`;
-    puff.style.setProperty('--poeira-atraso', `${Math.round(atMs)}ms`);
+    puff.style.setProperty('--poeira-atraso', `${Math.round(this.t(atMs))}ms`);
     for (let i = 0; i < grains; i += 1) puff.appendChild(document.createElement('span'));
     this.context.layer()?.appendChild(puff);
-    this.copies.push(puff);
+    this.g.copies.push(puff);
     this.at(atMs + DUST_MS, () => this.gone(puff));
   }
 
@@ -436,7 +520,7 @@ export class Leaving extends Component<LeavingProps> {
   private exit(copy: HTMLElement, from: DOMRect, grave: DOMRect | null, startMs: number, recoil: boolean, real: HTMLElement | null): void {
     const { exitMs, recoilMs, recoilPx } = TABLE_MOTION;
     if (this.props.reduced) {
-      this.moves.push(copy.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay: startMs, fill: 'forwards' }));
+      this.move(copy, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay: startMs, fill: 'forwards' });
       this.at(startMs + 200, () => {
         this.gone(copy);
         // A carta em curva que é o topo do cemitério ficou escondida: com movimento reduzido, ela aparece quando a cópia some.
@@ -446,19 +530,18 @@ export class Leaving extends Component<LeavingProps> {
     }
     let delay = startMs;
     if (recoil) {
-      this.moves.push(copy.animate?.([{ translate: '0 0' }, { translate: `0 ${recoilPx}px` }, { translate: '0 0' }], { duration: recoilMs, delay, easing: 'ease-in-out' }));
+      this.move(copy, [{ translate: '0 0' }, { translate: `0 ${recoilPx}px` }, { translate: '0 0' }], { duration: recoilMs, delay, easing: 'ease-in-out' });
       delay += recoilMs;
     }
     const dx = grave ? grave.left + grave.width / 2 - (from.left + from.width / 2) : 0;
     const dy = grave ? grave.top + grave.height / 2 - (from.top + from.height / 2) : 24;
-    this.moves.push(
-      copy.animate?.(
-        [
-          { transform: 'translate(0, 0) scale(1)', opacity: 1 },
-          { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(0.5)`, opacity: 0 },
-        ],
-        { duration: exitMs, delay, easing: 'cubic-bezier(0.4, 0, 0.6, 1)', fill: 'forwards' },
-      ),
+    this.move(
+      copy,
+      [
+        { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+        { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(0.5)`, opacity: 0 },
+      ],
+      { duration: exitMs, delay, easing: 'cubic-bezier(0.4, 0, 0.6, 1)', fill: 'forwards' },
     );
     this.at(delay + exitMs, () => this.gone(copy));
   }
@@ -469,19 +552,17 @@ export class Leaving extends Component<LeavingProps> {
     const reveal = () => this.reveal(real);
     this.at(startMs, () => crackOver(copy));
     if (this.props.reduced) {
-      this.moves.push(copy.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay: startMs, fill: 'forwards' }));
+      this.move(copy, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay: startMs, fill: 'forwards' });
       this.at(startMs + 200, () => {
         this.gone(copy);
         reveal();
       });
       return;
     }
-    this.moves.push(
-      copy.animate?.([{ rotate: '0deg' }, { rotate: '-4deg' }, { rotate: '4deg' }, { rotate: '-3deg' }, { rotate: '3deg' }, { rotate: '0deg' }], {
-        duration: crackShakeMs,
-        delay: startMs,
-      }),
-    );
+    this.move(copy, [{ rotate: '0deg' }, { rotate: '-4deg' }, { rotate: '4deg' }, { rotate: '-3deg' }, { rotate: '3deg' }, { rotate: '0deg' }], {
+      duration: crackShakeMs,
+      delay: startMs,
+    });
     this.at(startMs + crackShakeMs, () => {
       this.context.burst('shards', copy, shardsPerCard(together));
       this.gone(copy);
@@ -489,19 +570,26 @@ export class Leaving extends Component<LeavingProps> {
     });
   }
 
-  private clear(): void {
-    this.timers.forEach((timer) => window.clearTimeout(timer));
-    this.timers = [];
-    this.moves.forEach((move) => move?.cancel());
-    this.moves = [];
-    this.copies.forEach((copy) => copy.remove());
-    this.copies = [];
-    this.hidden.forEach((el) => {
+  /** Desfaz um grupo: os timers, os voos, as cópias, e as cartas escondidas voltam. */
+  private clearGroup(group: Group): void {
+    group.timers.forEach((timer) => window.clearTimeout(timer));
+    group.timers = [];
+    group.moves.forEach((move) => move?.cancel());
+    group.moves = [];
+    group.copies.forEach((copy) => copy.remove());
+    group.copies = [];
+    group.hidden.forEach((el) => {
       el.style.visibility = '';
       el.removeAttribute('data-saindo-escondida');
       el.removeAttribute('data-chegando-escondida');
     });
-    this.hidden = [];
+    group.hidden = [];
+  }
+
+  private clear(): void {
+    for (const group of this.groups.values()) this.clearGroup(group);
+    this.groups.clear();
+    this.armed.clear();
   }
 
   render(): null {

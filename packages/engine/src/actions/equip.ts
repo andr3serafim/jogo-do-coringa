@@ -2,6 +2,7 @@ import { healFromDefense } from '../combat.ts';
 import { fail } from '../errors.ts';
 import { startRound } from '../flow.ts';
 import { openResurrectionWindow } from './resurrection.ts';
+import { orderLuckQueue, settleLuckSlots } from '../luck-slot.ts';
 import { reevaluateQuads } from '../quads.ts';
 import { discardsOwed } from '../config.ts';
 import { assertDistinct, getPlayer, removeById, toGraveyard } from '../state.ts';
@@ -153,9 +154,26 @@ function resolveEquip(s: GameState, ev: GameEvent[]): void {
   }
   const before = ev.length;
   for (const p of s.players) reevaluateQuads(s, p, ev);
+  const formed = withQuadFormers(s, [], ev.slice(before));
+  orderLuckQueue(s);
+  // Os Slots resolvem na própria revelação, antes da Ressurreição e da próxima rodada (a compra pode embaralhar o cemitério). A fase
+  // ainda é EQUIP. Um Slot que pede escolha ou abre a reação suspende a revelação, que termina no gancho de `applyAction`.
+  if (s.config.luckSlot === true) settleLuckSlots(s, ev);
+  if (s.phase.kind === 'EQUIP' && (s.luckQueue ?? []).length === 0) return finishReveal(s, formed, ev);
+  s.pendingReveal = formed;
+}
+
+/**
+ * Quem está em `formed` ou formou quadra em `events`, quem tem a iniciativa primeiro e sem repetir. Na revelação suspensa por um Slot, o
+ * gancho de `applyAction` soma a `pendingReveal` a quadra que a especial do Slot formou (o Roubo do Ás).
+ */
+export function withQuadFormers(s: GameState, formed: readonly PlayerId[], events: readonly GameEvent[]): PlayerId[] {
+  const quads = new Set([...formed, ...events.flatMap((e) => (e.type === 'QuadFormed' ? [e.player] : []))]);
+  return [s.initiative, ...s.players.map((p) => p.id).filter((id) => id !== s.initiative)].filter((id) => quads.has(id));
+}
+
+/** O fim da revelação, depois dos Slots: a janela da Ressurreição (ponto 16) para `formed`, na ordem, ou a rodada seguinte. */
+export function finishReveal(s: GameState, formed: PlayerId[], ev: GameEvent[]): void {
   if (s.config.resurrectOnQuad !== true) return startRound(s, ev);
-  // A janela da Ressurreição (ponto 16): quem formou quadra nesta revelação, quem tem a iniciativa primeiro.
-  const formed = new Set(ev.slice(before).flatMap((e) => (e.type === 'QuadFormed' ? [e.player] : [])));
-  const order = [s.initiative, ...s.players.map((p) => p.id).filter((id) => id !== s.initiative)];
-  openResurrectionWindow(s, order.filter((id) => formed.has(id)), ev);
+  openResurrectionWindow(s, formed, ev);
 }

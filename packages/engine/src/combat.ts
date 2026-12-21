@@ -1,7 +1,8 @@
+import { luckBonus } from './luck-slot.ts';
 import { previewBetween } from './preview.ts';
 import { quadBonus, reevaluateQuads } from './quads.ts';
 import { finishGame, getPlayer, isGameOver, opponentOf, toGraveyard } from './state.ts';
-import type { GameEvent, GameState, NumCard, PlayerId, PlayerState, RulesConfig, SpecialCard } from './types.ts';
+import type { GameEvent, GameState, LuckPrize, NumCard, PlayerId, PlayerState, RulesConfig, SpecialCard } from './types.ts';
 
 const sum = (cards: NumCard[]): number => cards.reduce((total, c) => total + c.value, 0);
 
@@ -9,6 +10,7 @@ const sum = (cards: NumCard[]): number => cards.reduce((total, c) => total + c.v
 export interface AttackSide {
   attackRow: NumCard[];
   attackBuffs: SpecialCard[];
+  luckPrizes?: readonly LuckPrize[];
 }
 
 /** Lado que defende: basta a fileira e os buffs; `defending`, quem escolheu Defender na rodada (regras 16). */
@@ -16,14 +18,15 @@ export interface DefenseSide {
   defenseRow: NumCard[];
   defenseBuffs: SpecialCard[];
   defending?: boolean;
+  luckPrizes?: readonly LuckPrize[];
 }
 
 export function attackBase(p: AttackSide): number {
-  return sum(p.attackRow) + quadBonus(p.attackRow);
+  return sum(p.attackRow) + quadBonus(p.attackRow) + luckBonus(p.luckPrizes, 'ATK', p.attackRow);
 }
 
 export function defenseBase(p: DefenseSide): number {
-  return sum(p.defenseRow) + quadBonus(p.defenseRow);
+  return sum(p.defenseRow) + quadBonus(p.defenseRow) + luckBonus(p.luckPrizes, 'DEF', p.defenseRow);
 }
 
 /** ATK = (soma + bônus) × (1 + nJ) — spec §1.9. */

@@ -302,5 +302,9 @@ export function legalActions(view: PlayerView): Action[] {
       return phase.player === view.me ? mainOptions(view) : [];
     case 'REACTION':
       return phase.responder === view.me ? reactionOptions(view, phase.trigger) : [];
+    case 'LUCK_SLOT':
+      // A especial do Slot já saiu do cemitério: só a escolha do papel e da jogada do Ás, como na coleta especial.
+      if (phase.player !== view.me) return [];
+      return specialResurrectionChoices([phase.card], view.opponent).map((special): Action => ({ type: 'USE_LUCK_SPECIAL', special }));
   }
 }

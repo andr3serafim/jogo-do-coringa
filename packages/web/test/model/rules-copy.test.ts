@@ -37,6 +37,30 @@ describe('resumo das regras: os números do texto seguem a config padrão do mot
   });
 });
 
+describe('resumo das regras: o Slot da Sorte (regras 18)', () => {
+  it('as fórmulas de ATK e DEF somam o prêmio do Slot na base, antes do multiplicador', () => {
+    expect(items).toContain('ATK = (soma da fileira de Ataque + bônus de quadra + prêmio do Slot da Sorte) × (1 + número de J).');
+    expect(items).toContain('DEF = (soma da fileira de Defesa + bônus de quadra + prêmio do Slot da Sorte) × (1 + número de Q).');
+  });
+
+  it('a quina é de 5 iguais e o Slot sorteia uma carta do cemitério', () => {
+    expect(DEFAULT_CONFIG.luckSlot).toBe(true);
+    const quina = items.find((item) => item.startsWith('Quina e Slot da Sorte:'))!;
+    expect(quina).toContain('5 ou mais numéricas do mesmo valor na mesma fileira');
+    expect(quina).toContain('sorteia 1 carta do cemitério');
+    expect(quina).toContain('a sexta carta igual não abre outro Slot');
+  });
+
+  it('a numérica fica presa à quina, e a especial é usada na hora sem entrar na mão', () => {
+    const numeric = items.find((item) => item.startsWith('Numérica sorteada:'))!;
+    expect(numeric).toContain('a carta presa volta ao cemitério, sem curar');
+    expect(numeric).toContain('as especiais do cemitério também entram no sorteio');
+    const special = items.find((item) => item.startsWith('Especial sorteada:'))!;
+    expect(special).toContain('nunca vai para a mão');
+    expect(special).toContain('O Slot não é coleta');
+  });
+});
+
 describe('resumo das regras: a Iniciativa', () => {
   it('tem um item próprio na seção Rodadas, logo depois do Ataque', () => {
     const rounds = RULES_SECTIONS.find((section) => section.title === 'Rodadas')!.items;

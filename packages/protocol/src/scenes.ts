@@ -29,7 +29,7 @@ export const MAUSOLEUM_REVEAL_MS = 760;
 
 /** A fusão e os efeitos da especial recolhida precisam caber integralmente na mesma folga. */
 export function sceneAllowanceCapMs(events: readonly { type: string }[]): number {
-  return events.some((event) => event.type === 'MausoleumActivated' || event.type === 'SpecialResurrected') ? 16_000 : SCENE_ALLOWANCE_CAP_MS;
+  return events.some((event) => event.type === 'MausoleumActivated' || event.type === 'SpecialResurrected' || event.type === 'LuckSpecialUsed') ? 16_000 : SCENE_ALLOWANCE_CAP_MS;
 }
 
 export function mausoleumActivationMs(event: { source: string }): number {
@@ -37,7 +37,7 @@ export function mausoleumActivationMs(event: { source: string }): number {
 }
 
 /** A folga que os eventos de um passo dão ao prazo: a soma das cenas, até o teto. */
-export function sceneAllowanceMs(events: readonly { type: string; source?: string }[]): number {
+export function sceneAllowanceMs(events: readonly (SlotEvent & { source?: string })[]): number {
   let total = 0;
   for (const event of events) {
     total += event.type === 'MausoleumActivated'
@@ -266,10 +266,96 @@ export function paceMs(events: readonly GameEvent[], viewer: PlayerId | null): n
 }
 
 /**
- * A folga de um passo: as cenas, os momentos que quem vê do lado `viewer` assiste, o seu Roubo S+, o voo das suas especiais, as curas e as
- * saídas de fileira, até o teto; e, fora dele, o ritmo de leitura, que tem o teto dele (`PACE_CAP_MS`).
+ * O Slot da Sorte (spec `2026-12-16-slot-da-sorte-design.md`, "Protocolo e servidor"): a roleta abre, espera o GIRAR do dono e gira até
+ * entregar o prêmio. Os tempos que o relógio do servidor e o Bot do treino esperam moram aqui; os instantes finos do giro, na web
+ * (`slot-motion.ts`), amarrados a estes por um teste.
  */
-export function stepAllowanceMs(events: readonly GameEvent[], viewer: PlayerId | null, before = 0): number {
+/** A moldura abre e a pool aparece, até o botão GIRAR. */
+export const SLOT_INTRO_MS = 1_600;
+/** A espera do GIRAR, contada de quando o botão aparece: sem clique, a roleta gira sozinha no fim dela. */
+export const SLOT_WAIT_MS = 5_000;
+/** O giro da numérica, do clique ao fim da entrega (6 s desde a prévia do autor, 2026-12-21: mais suspense no fim). */
+export const SLOT_SPIN_MS = 6_000;
+/** O que a especial soma ao giro: a câmera lenta e o carimbo "CARTA ESPECIAL!". */
+export const SLOT_SPECIAL_EXTRA_MS = 600;
+/** A espera do Bot (e do replay) antes de girar. */
+export const SLOT_BOT_WAIT_MS = 1_000;
+
+/**
+ * O que as contas do Slot leem de um evento. O tipo serve a qualquer evento; só o `LuckSlotDrawn` entra nas contas, e ele sempre tem o
+ * `player` (o dono do Slot) e a `card`.
+ */
+export type SlotEvent = { type: string; player?: PlayerId; card?: { kind: string } };
+
+/** A espera do GIRAR do Slot de `owner`: `SLOT_WAIT_MS` para quem joga, `SLOT_BOT_WAIT_MS` para o Bot do treino. */
+export type SlotWait = (owner: PlayerId) => number;
+
+/** O giro de um Slot, do clique ao fim da entrega: a especial soma o extra dela. */
+export function slotSpinMs(event: SlotEvent): number {
+  return SLOT_SPIN_MS + (event.card?.kind !== 'NUM' ? SLOT_SPECIAL_EXTRA_MS : 0);
+}
+
+/** A folga de um Slot: abertura, espera do GIRAR e giro. */
+export function slotAllowanceMs(event: SlotEvent, waitMs = SLOT_WAIT_MS): number {
+  return SLOT_INTRO_MS + waitMs + slotSpinMs(event);
+}
+
+const slotWaitMs = (event: SlotEvent, slotWait?: SlotWait): number => (slotWait ? slotWait(event.player!) : SLOT_WAIT_MS);
+
+/** A folga dos Slots de um passo: a de cada `LuckSlotDrawn`, fora do teto das cenas. */
+export function slotsMs(events: readonly SlotEvent[], slotWait?: SlotWait): number {
+  return events.reduce((total, event) => total + (event.type === 'LuckSlotDrawn' ? slotAllowanceMs(event, slotWaitMs(event, slotWait)) : 0), 0);
+}
+
+/**
+ * A folga sem Slot de um passo (ou de uma fatia dele): as cenas, os momentos que quem vê do lado `viewer` assiste, o seu Roubo S+, o voo
+ * das suas especiais, as curas e as saídas de fileira, até o teto; e, fora dele, o ritmo de leitura, que tem o teto dele (`PACE_CAP_MS`).
+ */
+function unslottedAllowanceMs(events: readonly GameEvent[], viewer: PlayerId | null, before = 0): number {
   const moments = momentsMs(events, viewer, before).ms + ownSuperStealsMs(events, viewer) + ownEquipsMs(events, viewer);
   return Math.min(sceneAllowanceCapMs(events), sceneAllowanceMs(events) + moments + healsMs(events) + rowExitsMs(events)) + paceMs(events, viewer);
+}
+
+/** As posições dos `LuckSlotDrawn` do passo, na ordem. */
+function slotIndexes(events: readonly GameEvent[]): number[] {
+  return events.flatMap((event, index) => (event.type === 'LuckSlotDrawn' ? [index] : []));
+}
+
+/**
+ * O que toca antes do `slot`-ésimo Slot do passo (0, 1, …), a partir do Slot anterior (ou do começo do passo): a folga sem Slot dessa
+ * fatia, vista pelo servidor (os dois lados). Sem esse Slot, 0.
+ */
+export function slotLeadMs(events: readonly GameEvent[], slot: number): number {
+  const indexes = slotIndexes(events);
+  const at = indexes[slot];
+  if (at === undefined) return 0;
+  return unslottedAllowanceMs(events.slice(slot === 0 ? 0 : indexes[slot - 1]! + 1, at), null);
+}
+
+/**
+ * O que falta do passo quando o `slot`-ésimo Slot gira: o giro dele, cada Slot seguinte (o que toca antes dele e a folga dele) e a folga
+ * sem Slot do que vem depois do último. O servidor não passa `slotWait` (dois humanos, `SLOT_WAIT_MS`); o treino passa a do Bot. Sem esse
+ * Slot, 0.
+ *
+ * As fatias somam, e o teto das cenas e o do ritmo não são aditivos entre elas: num passo com duas cenas grandes, a soma passa do
+ * `stepAllowanceMs`, e o `spin` simplesmente não encurta o relógio.
+ */
+export function slotRemainingMs(events: readonly GameEvent[], slot: number, slotWait?: SlotWait): number {
+  const indexes = slotIndexes(events);
+  const at = indexes[slot];
+  if (at === undefined) return 0;
+  let total = slotSpinMs(events[at]!);
+  for (let k = slot + 1; k < indexes.length; k++) {
+    const event = events[indexes[k]!]!;
+    total += slotLeadMs(events, k) + slotAllowanceMs(event, slotWaitMs(event, slotWait));
+  }
+  return total + unslottedAllowanceMs(events.slice(indexes.at(-1)! + 1), null);
+}
+
+/**
+ * A folga de um passo: a folga sem Slot (as cenas e o que vai até o teto, mais o ritmo de leitura) e, também fora do teto, a de cada Slot
+ * (`slotsMs`), que precisa da entrega inteira.
+ */
+export function stepAllowanceMs(events: readonly GameEvent[], viewer: PlayerId | null, before = 0, slotWait?: SlotWait): number {
+  return unslottedAllowanceMs(events, viewer, before) + slotsMs(events, slotWait);
 }

@@ -16,7 +16,18 @@ import {
   type PlayerId,
   type ReplayStep,
 } from '@coringa/engine';
-import { HP_CHOICES, MOMENT_TAIL_MS, MOMENT_TAIL_PLAYS, isMomentFor, momentsMs, stepAllowanceMs } from '@coringa/protocol';
+import {
+  HP_CHOICES,
+  MOMENT_TAIL_MS,
+  MOMENT_TAIL_PLAYS,
+  SLOT_BOT_WAIT_MS,
+  SLOT_WAIT_MS,
+  isMomentFor,
+  momentsMs,
+  slotRemainingMs,
+  stepAllowanceMs,
+  type SlotWait,
+} from '@coringa/protocol';
 import type {
   AckMessage,
   ConnectionEvent,
@@ -38,6 +49,8 @@ export const LOCAL_ME: PlayerId = 'p1';
 const BOT_SEAT: PlayerId = 'p2';
 
 const DEFAULT_THINK_MS = 600;
+/** A espera do GIRAR de cada Slot, como a mesa a toca: o Bot gira em 1 s; o jogador, no clique ou em 5 s (o `spin` encurta). */
+const slotWait: SlotWait = (owner) => (owner === BOT_SEAT ? SLOT_BOT_WAIT_MS : SLOT_WAIT_MS);
 /** Quanto de uma tarefa do navegador a busca do Difícil ocupa por vez (medido por `now`): as batidas e os timers não esperam mais que isto. */
 const SLICE_MS = 8;
 /** A sala local não expira de verdade; o `room` só precisa de um instante à frente. */
@@ -102,6 +115,9 @@ function phaseKey(state: GameState): string {
     case 'ORDER_CHOICE':
     case 'ATTACK_MAIN':
       return JSON.stringify([state.round, phase.kind, phase.player, null]);
+    case 'LUCK_SLOT':
+      // Como o servidor (`core/epoch.ts`): dois Slots seguidos do mesmo jogador são duas escolhas, cada uma com a sua época.
+      return JSON.stringify([state.round, 'LUCK_SLOT', phase.player, phase.card.id]);
     case 'REACTION':
       return JSON.stringify([state.round, 'REACTION', phase.responder, phase.trigger]);
     case 'GAME_OVER':
@@ -150,6 +166,8 @@ export class LocalRoom implements RoomConnection {
   #startedAt = 0;
   /** Os eventos da criação da partida em curso: só o corte da iniciativa da rodada 1 (regra 9), quando há. Vão no primeiro `state`. */
   #startEvents: GameEvent[] = [];
+  /** Os eventos do último passo (o `seq` de agora): o `spin` conta o que falta dos Slots dele. */
+  #lastEvents: readonly GameEvent[] = [];
 
   constructor(options: LocalRoomOptions) {
     this.#options = options;
@@ -256,6 +274,32 @@ export class LocalRoom implements RoomConnection {
     return Promise.resolve({ t: 'ack', id, ok: true, seq });
   }
 
+  /**
+   * O GIRAR do seu Slot (`seq` do passo, `slot` o índice entre os `LuckSlotDrawn` dele), como o `spin` do servidor: o Bot não espera a
+   * espera inteira à toa. Encurta a folga das cenas para o que falta do passo a partir de agora, nunca a alonga, e reagenda o Bot e o
+   * Equipar vazio. Outro passo, um Slot que o passo não tem ou um Slot do Bot: nada.
+   */
+  spin(seq: number, slot: number): void {
+    if (this.#closed || !this.#connected || this.#room?.status !== 'PLAYING' || seq !== this.#seq) return;
+    const drawn = this.#lastEvents.filter((event) => event.type === 'LuckSlotDrawn');
+    if (drawn[slot]?.player !== LOCAL_ME) return;
+    const until = this.#options.now() + slotRemainingMs(this.#lastEvents, slot, slotWait);
+    if (until >= this.#sceneUntil) return;
+    // A cauda do momento do Bot conta do fim da folga: anda o mesmo tanto.
+    if (this.#tailUntil > 0) this.#tailUntil -= this.#sceneUntil - until;
+    this.#sceneUntil = until;
+    // A busca do Difícil já em curso não recomeça: ela só começa depois da folga, e o que ela decide não muda.
+    if (this.#search === null) {
+      this.#cancelBot();
+      this.#scheduleBot();
+    }
+    // O `#autoTimer` também segura o passe automático na reação (`#holdAutoPass`): só o Equipar vazio é reagendado.
+    if (this.#owesEmptyEquip()) {
+      this.#cancelAutomaticMove();
+      this.#scheduleAutoEquip();
+    }
+  }
+
   /** Sem prazos no treino. */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- a assinatura é a da RoomConnection
   remainingMs(_deadline: Deadline): number {
@@ -300,6 +344,7 @@ export class LocalRoom implements RoomConnection {
     this.#seq += 1;
     this.#epoch += 1;
     this.#publishRoom('PLAYING');
+    this.#lastEvents = this.#startEvents;
     this.#publishState(this.#startEvents);
     this.#scheduleAutoEquip();
     this.#scheduleBot();
@@ -325,7 +370,9 @@ export class LocalRoom implements RoomConnection {
     // A folga de cena, como o prazo do servidor (spec do servidor §6.2): duas cenas seguidas somam. Desde o bloco A dos pontos do playtest,
     // o momento da especial do Bot também: o jogador o vê inteiro antes de o Bot jogar de novo. O momento das jogadas do jogador não entra
     // (ele não o vê), e a conta do turno é exata aqui, ao contrário do servidor (a sala sabe o turno).
-    const allowance = stepAllowanceMs(events, LOCAL_ME, this.#momentsInTurn);
+    // Os Slots do passo contam a espera do GIRAR como a mesa a toca (a do Bot é de 1 s); o `spin` do jogador encurta a dele.
+    this.#lastEvents = events;
+    const allowance = stepAllowanceMs(events, LOCAL_ME, this.#momentsInTurn, slotWait);
     this.#momentsInTurn = momentsMs(events, LOCAL_ME, this.#momentsInTurn).count;
     if (allowance > 0) this.#sceneUntil = Math.max(this.#sceneUntil, this.#options.now()) + allowance;
     if (events.some((event) => MOMENT_TAIL_PLAYS.has(event.type) && isMomentFor(event, LOCAL_ME))) this.#tailUntil = this.#sceneUntil + MOMENT_TAIL_MS;

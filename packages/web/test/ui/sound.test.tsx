@@ -199,6 +199,33 @@ describe('a urgência do relógio toca uma vez por prazo, e só no seu', () => {
     expect(m.sound.played).toEqual([]);
   });
 
+  it('o prazo encurtado não anuncia o relógio de novo nem repete a urgência', () => {
+    const live = () => document.querySelector('[aria-live="assertive"]')!;
+    const m = mountTable();
+    emit(m, THEIRS, [], turn(30_000));
+    const seq = m.connection.state!.seq;
+    const shorten = (slot: number, at: number) =>
+      act(() => m.connection.emit({ type: 'spin', spin: { t: 'spin', seq, slot, deadline: { kind: 'TURN', at, players: ['p1'] } } }));
+    tick(m, 0);
+    expect(live()).toHaveTextContent('Sua vez: 30 segundos');
+    const start = live().firstElementChild;
+    // O Slot girou: o mesmo `state.deadline`, o prazo mostrado vai de 30 s a 25 s. A face muda; o anúncio é o mesmo nó.
+    shorten(0, 25_000);
+    tick(m, 250);
+    expect(screen.getByRole('timer')).toHaveTextContent('25');
+    expect(live().firstElementChild).toBe(start);
+    // Faltando 5 s, a urgência toca e o anúncio dos 5 s sai; o 2º Slot encurta ainda mais, sem repetir nenhum dos dois.
+    tick(m, 19_750);
+    expect(m.sound.played).toEqual(['urgencia']);
+    expect(live()).toHaveTextContent('5 segundos');
+    const five = live().firstElementChild;
+    shorten(1, 24_000);
+    tick(m, 250);
+    expect(screen.getByRole('timer')).toHaveTextContent('4');
+    expect(m.sound.played).toEqual(['urgencia']);
+    expect(live().firstElementChild).toBe(five);
+  });
+
   it('o prazo dos dois (Equipar) é seu também e toca', () => {
     const m = mountTable();
     emit(m, THEIRS, [], { deadline: { kind: 'EQUIP', at: 6_000, players: ['p1', 'p2'] } });

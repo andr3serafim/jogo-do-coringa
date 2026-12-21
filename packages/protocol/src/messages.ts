@@ -38,8 +38,8 @@ export interface Score {
   p2: number;
 }
 
-/** `RESURRECTION`: a janela da Ressurreição depois da revelação do Equipar (ponto 16). */
-export type DeadlineKind = 'EQUIP' | 'ORDER' | 'TURN' | 'REACTION' | 'RESURRECTION';
+/** `RESURRECTION`: a janela da Ressurreição depois da revelação do Equipar (ponto 16). `LUCK_SLOT`: a escolha da especial sorteada pelo Slot da Sorte. */
+export type DeadlineKind = 'EQUIP' | 'ORDER' | 'TURN' | 'REACTION' | 'RESURRECTION' | 'LUCK_SLOT';
 
 export interface Deadline {
   kind: DeadlineKind;
@@ -61,7 +61,9 @@ export type ClientMessage =
   | { t: 'act'; id: string; epoch: number; action: PlayerAction; auto?: true }
   | { t: 'concede'; id: string }
   | { t: 'chat'; id: string; text: string }
-  | { t: 'rematch'; want: boolean };
+  | { t: 'rematch'; want: boolean }
+  /** O GIRAR do Slot `slot` (0, 1, … entre os `LuckSlotDrawn` do passo `seq`): só o dono manda, sem `ack`. */
+  | { t: 'spin'; seq: number; slot: number };
 
 /** Servidor → cliente (§4.4). */
 export interface WelcomeMessage {
@@ -84,6 +86,8 @@ export interface RoomMessage {
   hp?: number;
   /** Presente quando o servidor oferece o chat ao vivo. */
   chat?: true;
+  /** Presente quando o servidor aceita o `spin` do Slot da Sorte: sem ele, o cliente não manda. */
+  spin?: true;
 }
 
 export interface StateMessage {
@@ -118,6 +122,17 @@ export interface ChatMessage {
   text: string;
 }
 
+/**
+ * O Slot `slot` do passo `seq` girou: o oponente começa o giro, e os dois acertam o relógio pelo `deadline` novo (o `spin` só encurta
+ * o prazo, nunca o alonga).
+ */
+export interface SpinMessage {
+  t: 'spin';
+  seq: number;
+  slot: number;
+  deadline: Deadline | null;
+}
+
 export type AckCode =
   | RuleErrorCode
   | 'RATE_LIMITED'
@@ -140,7 +155,7 @@ export interface ErrorMessage {
   message: string;
 }
 
-export type ServerMessage = WelcomeMessage | RoomMessage | StateMessage | ReplayMessage | ChatMessage | AckMessage | ErrorMessage;
+export type ServerMessage = WelcomeMessage | RoomMessage | StateMessage | ReplayMessage | ChatMessage | SpinMessage | AckMessage | ErrorMessage;
 
 /** Respostas HTTP (§3). */
 export interface CreateRoomResponse {

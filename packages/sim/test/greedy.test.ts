@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyAction, legalActions, makeConfig, viewFor, type Action, type GameState, type PlayerId } from '@coringa/engine';
 // Builder de cenários do motor: monta estados reais sem inventar cartas.
 import { P1, P2, setup, type PlayerSetup } from '@coringa/engine/testing';
-import { GREEDY, greedyBot, prefersFirst } from '../src/bots/greedy.ts';
+import { GREEDY, greedyBot, prefersFirst, specialChoiceGain } from '../src/bots/greedy.ts';
 import { reflectedDamage, resurrectionGain, superStealValue } from '../src/bots/eval.ts';
 import { turtleBot } from '../src/bots/turtle.ts';
 import type { Bot } from '../src/bots/types.ts';
@@ -265,6 +265,30 @@ describe('greedy', () => {
   });
 });
 
+
+describe('greedy no Slot da Sorte', () => {
+  it('greedy escolhe a melhor jogada do Ás sorteado', () => {
+    const s = setup({
+      config: { luckSlot: true },
+      phase: { kind: 'LUCK_SLOT', player: P1, card: { id: 'slot-as', kind: 'A', suit: 'espadas' }, resume: { kind: 'ATTACK_MAIN', player: P1 } },
+      p1: { hp: 90 },
+      p2: { hp: 90, attack: [9, 8], defense: [2], attackBuffs: ['J'], defenseBuffs: ['Q'] },
+    });
+    const view = viewFor(s, P1);
+    const legal = legalActions(view);
+    expect(legal.length).toBeGreaterThan(1);
+    const card = { id: 'slot-as', kind: 'A' as const, suit: 'espadas' as const };
+    const value = (a: Action) => (a.type === 'USE_LUCK_SPECIAL' ? specialChoiceGain(view, new Map([[card.id, card]]), a.special) : -1);
+    const top = Math.max(...legal.map(value));
+    // Há mais de uma jogada de valor diferente: sortear uma ao acaso erraria em alguma das sementes.
+    expect(new Set(legal.map(value)).size).toBeGreaterThan(1);
+    for (let i = 0; i < 12; i += 1) {
+      const action = greedyBot(view, legal, createRng(`slot-as-${i}`));
+      expect(action.type).toBe('USE_LUCK_SPECIAL');
+      expect(value(action)).toBe(top);
+    }
+  });
+});
 
 describe('greedy: descarte do limite de especiais (CHOOSE, E3)', () => {
   it('descarta primeiro o J ou o Q sem lugar, depois Q, J, A, Selvagem e K', () => {

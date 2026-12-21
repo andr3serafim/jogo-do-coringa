@@ -180,6 +180,9 @@ export function replaySnapshot(track: ReplayTrack, message: StateMessage, frame:
     // A faixa que ensina a cura passiva é da partida ao vivo (bloco A dos pontos do playtest, ponto 9): o replay não a toca.
     firstHealSeq: null,
     prefs,
+    // O replay não tem servidor: nenhum giro repassado nem prazo encurtado (o Slot gira sozinho, `ReplayViewer`).
+    slotSpins: null,
+    deadlineOverride: null,
   };
 }
 

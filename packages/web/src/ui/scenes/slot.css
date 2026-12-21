@@ -1,0 +1,169 @@
+/*
+ * A roleta do Slot da Sorte (`LuckSlot.tsx`): o relicário de pedra e ouro, a janela do rolo, o brilho, os raios, a explosão da especial e
+ * os carimbos. Só a pintura mora aqui: o tempo de cada coisa é da cena (`model/slot-motion.ts`), que escreve `transform` e `opacity` a cada
+ * quadro; a única transição é o acender das luzes, na cadência que chega por `--slot-passo`. Sem `filter` nem sombra com desfoque animada.
+ * A paleta é a da mesa (tinta, papel, ouro), com o ouro envelhecido da moldura e o violeta só na explosão da especial.
+ */
+.slot-moldura {
+  container-type: inline-size;
+  transform-origin: 50% 58%;
+  will-change: transform, opacity;
+}
+
+/* O recorte do arco: os raios, o anel de runas e a explosão não passam da pedra. */
+.slot-recorte {
+  inset: 2.5% 3.8% 2.2%;
+  border-radius: 50% 50% 2% 2% / 34% 34% 1% 1%;
+}
+
+.slot-anel {
+  transform-box: view-box;
+}
+
+/* As velas e as brasas: apagadas, só a base; acesas, a chama e o brilho. Só acendem (a cena nunca tira o atributo). */
+.slot-luz {
+  opacity: 0;
+  transition: opacity calc(var(--slot-passo) * 0.6) ease-out;
+}
+.slot-luz[data-acesa] {
+  opacity: 1;
+}
+
+.slot-titulo {
+  left: 50%;
+  top: 16.4%;
+  translate: -50% 0;
+  padding: 0.9cqw 3.2cqw 1.1cqw;
+  white-space: nowrap;
+  font-size: 5.6cqw;
+  letter-spacing: 0.04em;
+  color: #f1d38e;
+  background: linear-gradient(180deg, #2c2433, #17131b);
+  border: 0.8cqw solid #b38a45;
+  outline: 0.4cqw solid #0b090c;
+  text-shadow: 0.5cqw 0.5cqw 0 #0b090c;
+}
+
+/* A janela do rolo: o poço escuro com o filete de ouro, e a sombra do cilindro em cima e embaixo (parada). */
+.slot-janela {
+  background: #0b090e;
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 0.9cqw #0b090c,
+    0 0 0 1.7cqw #c49a52,
+    0 0 0 2.2cqw #3a2a14,
+    inset 0 0 0 1px #0b090c;
+}
+.slot-janela-sombra {
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgb(11 9 14 / 0.92) 0%,
+    rgb(11 9 14 / 0.55) 12%,
+    rgb(11 9 14 / 0) 26%,
+    rgb(11 9 14 / 0) 74%,
+    rgb(11 9 14 / 0.55) 88%,
+    rgb(11 9 14 / 0.92) 100%
+  );
+}
+
+/* O rastro do giro rápido: lâminas de papel translúcidas, sem desfoque. */
+.slot-rastro {
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgb(241 240 234 / 0), rgb(241 240 234 / 0.55) 30%, rgb(241 240 234 / 0.55) 70%, rgb(241 240 234 / 0));
+}
+
+.slot-verso {
+  border-radius: 4px;
+  border: 2px solid var(--color-tinta);
+  background: repeating-linear-gradient(45deg, #2c2433 0 6px, #1d1822 6px 12px);
+}
+
+/* A carta revelada: o halo dourado atrás dela (opacidade, escrita pela cena). */
+.slot-brilho {
+  inset: -22%;
+  border-radius: 18%;
+  background: radial-gradient(closest-side, rgb(255 243 196 / 0.95), rgb(245 194 56 / 0.6) 55%, rgb(245 194 56 / 0) 100%);
+}
+
+/* Os raios atrás da carta: cunhas de ouro que somem para fora. */
+.slot-raios {
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgb(255 233 168 / 0.34) 0 4deg, transparent 4deg 15deg);
+  mask-image: radial-gradient(circle, #000 8%, transparent 62%);
+  translate: 0 0;
+  transform: translate(-50%, -50%);
+}
+
+/* A explosão da especial: o miolo de papel, o violeta e o ouro, em anéis; escala e opacidade, recortada pelo arco. */
+.slot-explosao {
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0.2);
+  background:
+    repeating-conic-gradient(from 8deg, rgb(245 194 56 / 0.4) 0 3deg, transparent 3deg 12deg),
+    radial-gradient(
+      circle,
+      rgb(255 246 220 / 0.95) 0 7%,
+      rgb(196 160 255 / 0.85) 16%,
+      rgb(122 79 201 / 0.7) 30%,
+      rgb(245 194 56 / 0.42) 44%,
+      rgb(72 40 128 / 0.28) 58%,
+      transparent 70%
+    );
+}
+
+/* Os carimbos: papel e tinta, com o filete de ouro (como os nomes das cenas). */
+.slot-carimbo {
+  white-space: nowrap;
+  translate: 0 0;
+  transform: translate(-50%, -50%);
+  border: 3px solid var(--color-tinta);
+  padding: 0.3em 0.55em 0.35em;
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  outline: 3px solid var(--color-ouro);
+  outline-offset: -8px;
+  box-shadow: 4px 4px 0 var(--color-tinta);
+}
+.slot-carimbo--especial {
+  font-size: 7.4cqw;
+  background: var(--color-tinta);
+  color: var(--color-ouro);
+  outline-color: #9b7ad6;
+  text-shadow: 2px 2px 0 #5a3a9a;
+}
+.slot-carimbo--use {
+  font-size: clamp(18px, 2.4vw, 30px);
+  transform: translate(-50%, 0) rotate(2deg);
+}
+
+/* O feixe que sai da quina: um fio de ouro, sem clarão. */
+.slot-feixe {
+  width: 4px;
+  border-radius: 2px;
+  background: linear-gradient(0deg, rgb(255 243 196 / 0.95), rgb(245 194 56 / 0.6) 60%, rgb(245 194 56 / 0));
+}
+
+/* A energia do número: o núcleo de luz e o "+X" em cima dele. */
+.slot-energia,
+.slot-energia-cauda {
+  left: 0;
+  top: 0;
+}
+.slot-energia {
+  width: 54px;
+  height: 54px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 251 232 / 0.95), rgb(245 194 56 / 0.7) 45%, rgb(245 194 56 / 0) 100%);
+}
+.slot-numero {
+  left: 0;
+  top: 0;
+  translate: -50% -50%;
+  font-size: 30px;
+  color: var(--color-ouro);
+  -webkit-text-stroke: 1.5px var(--color-tinta);
+  paint-order: stroke fill;
+  text-shadow: 2px 2px 0 var(--color-tinta);
+}

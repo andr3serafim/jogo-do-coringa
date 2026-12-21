@@ -54,6 +54,7 @@ export function roomMessage(record: RoomRecord, sockets: SocketInfo[], now: numb
     expiresAt,
     hp: record.hp ?? DEFAULT_CONFIG.hp,
     chat: true,
+    spin: true,
   };
   if (record.outcome) message.outcome = { ...record.outcome };
   return message;
@@ -65,7 +66,24 @@ const DEADLINE_KINDS: Record<string, DeadlineKind> = {
   ATTACK_MAIN: 'TURN',
   REACTION: 'REACTION',
   RESURRECTION: 'RESURRECTION',
+  LUCK_SLOT: 'LUCK_SLOT',
 };
+
+/**
+ * O prazo da fase agora: o `phaseDeadlineAt` (o instante que a interface mostra; o `TIMEOUT` vem 500 ms depois), com quem age. Folga
+ * de cena: o relógio parado (`runsFrom`) só vai enquanto ainda está no futuro (quem volta depois dela recebe o prazo correndo). Vai no
+ * `state` e no `spin`.
+ */
+export function deadlineFor(record: RoomRecord, now: number): Deadline | null {
+  const game = record.game;
+  if (!game) throw new Error('deadlineFor chamado sem partida');
+  const kind = DEADLINE_KINDS[game.state.phase.kind];
+  if (game.phaseDeadlineAt === null || kind === undefined) return null;
+  const deadline: Deadline = { kind, at: game.phaseDeadlineAt, players: actingPlayers(game.state) };
+  const runsFrom = game.clockRunsFrom ?? null;
+  if (runsFrom !== null && runsFrom > now) deadline.runsFrom = runsFrom;
+  return deadline;
+}
 
 /**
  * Mensagem `state` de um assento: `viewFor` e `viewEvents` são tudo o que sai do jogo (nada de semente, monte
@@ -82,11 +100,7 @@ export function stateFor(
 ): StateMessage {
   const game = record.game;
   if (!game) throw new Error('stateFor chamado sem partida');
-  const kind = DEADLINE_KINDS[game.state.phase.kind];
-  const deadline: Deadline | null =
-    game.phaseDeadlineAt === null || kind === undefined
-      ? null
-      : { kind, at: game.phaseDeadlineAt, players: actingPlayers(game.state) };
+  const deadline = deadlineFor(record, now);
   const message: StateMessage = {
     t: 'state',
     seq: record.seq,
@@ -97,14 +111,11 @@ export function stateFor(
     serverNow: now,
     ...flags,
   };
-  const pausedPhase = game.state.phase.kind === 'REACTION' || (game.state.phase.kind === 'RESURRECTION' && game.state.phase.source === 'FUSION');
+  const pausedPhase = game.state.phase.kind === 'REACTION' || game.state.phase.kind === 'LUCK_SLOT' || (game.state.phase.kind === 'RESURRECTION' && game.state.phase.source === 'FUSION');
   if (pausedPhase && game.pausedTurnMs !== null) message.pausedTurnMs = game.pausedTurnMs;
   if (game.state.phase.kind === 'RESURRECTION' && game.state.phase.source === 'FUSION' && game.state.phase.player === seat && game.heldPass?.epoch === record.epoch) {
     message.fusionChoiceReceived = true;
   }
-  // Folga de cena: o relógio parado só vai enquanto ainda está no futuro (quem volta depois dela recebe o prazo correndo).
-  const runsFrom = game.clockRunsFrom ?? null;
-  if (deadline && runsFrom !== null && runsFrom > now) deadline.runsFrom = runsFrom;
   return message;
 }
 

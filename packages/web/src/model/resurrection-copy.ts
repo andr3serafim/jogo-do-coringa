@@ -19,6 +19,16 @@ export const FUSION_COLLECTION_LABEL = 'Recolher especial';
 export const FUSION_WINDOW_TEXT = 'Você ergueu o Mausoléu. Recolha uma especial do Mausoléu ou dispense esta oportunidade.';
 export const fusionWaitingText = (name: string): string => `${name} ergueu o Mausoléu e decide se recolhe uma especial.`;
 
+/** O Slot da Sorte sorteou uma especial que pede escolha (o diálogo do dono). */
+export const LUCK_DIALOG_TITLE = 'Slot da Sorte';
+export const LUCK_SPECIAL_LABEL = 'Especial do Slot';
+export const LUCK_PICK_TEXT = 'O Slot sorteou esta especial do cemitério. Escolha como usá-la.';
+/** O painel do dono, no lugar da barra, e a espera de quem vê o Slot do outro. */
+export const LUCK_PANEL_TITLE = 'Slot da Sorte';
+export const LUCK_PANEL_TEXT = 'Uma especial saiu no sorteio. Escolha como usá-la.';
+export const LUCK_CHOOSE_LABEL = 'Escolher a especial';
+export const luckWaitingText = (name: string): string => `${name} tirou uma especial no Slot da Sorte e decide como usá-la.`;
+
 /** Consequência de uma coleta permitida que devolve a carta à pilha. */
 export function specialReturnText(view: PlayerView, card: Card, choice: SpecialResurrectionChoice): string | undefined {
   const role = choice.wildAs ?? card.kind;
@@ -26,6 +36,8 @@ export function specialReturnText(view: PlayerView, card: Card, choice: SpecialR
     : (role === 'J' || role === 'Q') && buffBlock(view, role) === 'BUFF_LIMIT' ? `Os Bônus de ${ROW_NAME[role === 'J' ? 'ATK' : 'DEF']} estão cheios.`
     : undefined;
   if (!reason) return undefined;
+  // O Slot da Sorte não é coleta: não consome oportunidade nem inicia a trava (spec do Slot, item 5).
+  if (view.phase.kind === 'LUCK_SLOT') return `${reason} A especial volta ao cemitério.`;
   // A coleta da fusão não inicia a trava (spec §3); a da quadra, sim.
   const fusion = view.phase.kind === 'RESURRECTION' && view.phase.source === 'FUSION';
   return fusion

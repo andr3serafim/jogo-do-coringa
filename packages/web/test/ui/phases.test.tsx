@@ -439,7 +439,7 @@ describe('Equipar (spec §3.5; livre desde a E2 do sub-projeto 5)', () => {
     // Os botões presos à direita, numa vaga de largura fixa: nada anda quando as cartas saem (decisoes.md 2026-11-26 (7), ponto 1).
     // Os botões colados, centrados na coluna dos botões (decisoes.md 2026-11-27 (2)).
     expect(equipPanel().querySelector('[data-botoes-principais]')).toHaveClass('pc:col-start-2', 'pc:justify-self-center');
-    expect(screen.getByRole('group', { name: 'Sua fileira de ataque' }).querySelector('[data-quadra]')).toHaveTextContent('+7');
+    expect(document.querySelector('[data-selos="p1:ATK"] [data-quadra]')).toHaveTextContent('+7');
     await m.user.click(inEquip().getByRole('button', { name: 'Desfazer' }));
     expect(screen.queryByText(/forma quadra/)).not.toBeInTheDocument();
   });
@@ -1045,6 +1045,25 @@ describe('relógio (spec §3.8, §10.3)', () => {
     expect(inBar().getByRole('button', { name: ATTACK_BUTTON })).toBeEnabled();
     expect(screen.queryByText('Tempo esgotado')).not.toBeInTheDocument();
     tick(m, 2_500);
+    expect(screen.getByText('Tempo esgotado')).toBeInTheDocument();
+    expect(inBar().getByRole('button', { name: ATTACK_BUTTON })).toBeDisabled();
+  });
+
+  it('o relógio da mesa segue o prazo do spin', () => {
+    // Relógio parado até 13 s (a folga do Slot), prazo em 33 s: a tela mostra 20 s parados.
+    const m = mount(DRAFT, { fake: true, state: { seq: 4, deadline: { kind: 'TURN', at: 33_000, players: ['p1'], runsFrom: 13_000 } } });
+    expect(placar().getByRole('timer')).toHaveTextContent('20');
+    // O Slot girou cedo: o servidor encurta o relógio (corre a partir de 5 s, acaba em 25 s) e o repassa, sem `state` novo.
+    act(() =>
+      m.connection.emit({ type: 'spin', spin: { t: 'spin', seq: 4, slot: 0, deadline: { kind: 'TURN', at: 25_000, players: ['p1'], runsFrom: 5_000 } } }),
+    );
+    expect(placar().getByRole('timer')).toHaveTextContent('20');
+    tick(m, 6_000);
+    // Pelo prazo velho, ainda parado em 20.
+    expect(placar().getByRole('timer')).toHaveTextContent('19');
+    tick(m, 18_500);
+    expect(screen.queryByText('Tempo esgotado')).not.toBeInTheDocument();
+    tick(m, 500);
     expect(screen.getByText('Tempo esgotado')).toBeInTheDocument();
     expect(inBar().getByRole('button', { name: ATTACK_BUTTON })).toBeDisabled();
   });

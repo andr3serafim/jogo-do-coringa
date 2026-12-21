@@ -192,6 +192,41 @@ export async function replaySteps(page: Page): Promise<{ step: number; total: nu
   return { step: Number(match![1]), total: Number(match![2]) };
 }
 
+/** Uma partida de "partidas anteriores" para o replay: o `id` dela e o texto da chave `coringa:partidas` (`fixtureText`). */
+export interface ReplayGame {
+  id: string;
+  fixture: string;
+}
+
+/** Abre o replay de `game` parado no passo `step` (a rodada `round` é o atalho até perto dele). */
+export async function openAt(page: Page, round: number, step: number, game: ReplayGame): Promise<void> {
+  await page.addInitScript((games) => window.localStorage.setItem('coringa:partidas', games), game.fixture);
+  await page.goto(`/partidas/${game.id}`);
+  await page.getByRole('combobox', { name: 'Rodada' }).selectOption(String(round));
+  const next = replayControl(page, 'Próximo passo');
+  for (let i = 0; i < 30; i++) {
+    const text = (await replayCounter(page).textContent()) ?? '';
+    if (Number(/^Passo (\d+)/.exec(text)?.[1]) >= step) break;
+    await next.click();
+  }
+  await expect(replayCounter(page)).toHaveText(new RegExp(`^Passo ${step} de \\d+$`));
+  await expect(page.locator('[data-palco]:not([data-ocupado])')).toHaveCount(1);
+}
+
+/** A partir daqui, a própria página anota, a cada quadro, se a tela inverteu: as consultas de fora poderiam cair entre duas trocas. */
+export async function watchInversion(page: Page): Promise<() => Promise<boolean>> {
+  await page.evaluate(() => {
+    const flags = window as unknown as { inverteu: boolean };
+    flags.inverteu = false;
+    const look = () => {
+      if (document.querySelector('[data-palco][data-invertido]')) flags.inverteu = true;
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  return () => page.evaluate(() => (window as unknown as { inverteu: boolean }).inverteu);
+}
+
 // ---------------------------------------------------------------------------------------------
 // Jogar pela interface
 

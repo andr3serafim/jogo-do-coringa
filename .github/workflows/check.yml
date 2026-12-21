@@ -23,8 +23,8 @@ jobs:
   # Em paralelo ao `check`. Constrói a web, sobe o `wrangler dev` (sem login, telemetria desligada) e roda o Playwright em Chromium.
   e2e:
     runs-on: ubuntu-latest
-    # O Playwright encerra a 17 min (`globalTimeout`); o resto é instalação e relatório.
-    timeout-minutes: 22
+    # O Playwright encerra a 22 min (`globalTimeout`); o resto é instalação e relatório.
+    timeout-minutes: 27
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

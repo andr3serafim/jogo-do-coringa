@@ -399,6 +399,8 @@ describe('replaySnapshot', () => {
       kept: expect.any(Map),
       firstHealSeq: null,
       prefs: DEFAULT_PREFS,
+      slotSpins: null,
+      deadlineOverride: null,
     });
     expect(snapshot.state).toBe(message);
     expect(snapshot.marks).toBe(NO_MARKS);

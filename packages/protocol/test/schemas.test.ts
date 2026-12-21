@@ -67,6 +67,18 @@ describe('esquemas do cliente', () => {
     ).toEqual({ t: 'hello', protocol: 1, token: 'a'.repeat(43), lastSeq: 7 });
   });
 
+  it('o spin válido passa; slot 8, seq negativo e campo a mais são recusados', () => {
+    const spin = (extra: Record<string, unknown>) => parseClientMessage(JSON.stringify({ t: 'spin', seq: 12, slot: 0, ...extra }));
+    expect(spin({})).toEqual({ t: 'spin', seq: 12, slot: 0 });
+    expect(spin({ slot: 7 })).toEqual({ t: 'spin', seq: 12, slot: 7 });
+    expect(spin({ slot: 8 })).toBeNull();
+    expect(spin({ slot: -1 })).toBeNull();
+    expect(spin({ slot: 0.5 })).toBeNull();
+    expect(spin({ seq: -1 })).toBeNull();
+    expect(spin({ deadline: null })).toBeNull();
+    expect(parseClientMessage(JSON.stringify({ t: 'spin', seq: 12 }))).toBeNull();
+  });
+
   it('aceita as demais mensagens do cliente', () => {
     const cases: unknown[] = [
       { t: 'ready', ready: false },
@@ -144,6 +156,28 @@ describe('coleta dupla e fusão no esquema', () => {
       { type: 'RESURRECT_PLUS', special: { cardId: '', wildAs: 'K' } },
       { type: 'RESURRECT_PLUS', special: { cardId: 'a', aceAction: { type: 'TRAP', targetId: 'q', extra: 1 } } },
       { type: 'RESURRECT_PLUS', numeric: { cardId: 'n', row: 'HAND' }, special: { cardId: 'k' } },
+    ]) expect(parse(action)).toBeNull();
+  });
+});
+
+describe('USE_LUCK_SPECIAL no esquema', () => {
+  const parse = (action: unknown) => parseClientMessage(JSON.stringify({ t: 'act', id: 'l1', epoch: 3, action }));
+
+  it('aceita a escolha da especial sorteada, como a da coleta', () => {
+    for (const special of [{ cardId: 'a1' }, { cardId: 'w', wildAs: 'A', aceAction: { type: 'TRAP', targetId: 'q' } }, { cardId: 'w', wildAs: 'J' }]) {
+      const action = { type: 'USE_LUCK_SPECIAL', special };
+      expect(parse(action)).toMatchObject({ t: 'act', action });
+    }
+  });
+
+  it('recusa campo a mais, escolha vazia e carta sem id', () => {
+    for (const action of [
+      { type: 'USE_LUCK_SPECIAL', special: { cardId: 'a1' }, extra: 1 },
+      { type: 'USE_LUCK_SPECIAL', special: { cardId: 'a1', extra: 1 } },
+      { type: 'USE_LUCK_SPECIAL' },
+      { type: 'USE_LUCK_SPECIAL', special: { cardId: 'w', wildAs: 'K' } },
+      { type: 'USE_LUCK_SPECIAL', special: { cardId: '' } },
+      { type: 'USE_LUCK_SPECIAL', numeric: { cardId: 'n', row: 'ATK' }, special: { cardId: 'a1' } },
     ]) expect(parse(action)).toBeNull();
   });
 });

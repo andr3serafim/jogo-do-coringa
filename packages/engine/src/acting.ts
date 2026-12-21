@@ -9,6 +9,7 @@ export function actingPlayers(s: GameState): PlayerId[] {
     case 'RESURRECTION':
     case 'ORDER_CHOICE':
     case 'ATTACK_MAIN':
+    case 'LUCK_SLOT':
       return [phase.player];
     case 'REACTION':
       return [phase.responder];

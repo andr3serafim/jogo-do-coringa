@@ -80,6 +80,25 @@ describe('draftBoard: o rascunho sobre a mesa', () => {
     expect(draft.defense).toBe(defensePower({ defenseRow: draft.defenseRow, defenseBuffs: view.self.defenseBuffs }));
   });
 
+  it('a prévia do Equipar soma o prêmio do Slot preso à quina', () => {
+    const view = equipView({ attackRow: [7, 7, 7, 7, 7], defenseRow: [3], pending: [2], attackBuffs: ['J'] });
+    const prize: NumCard = { id: 'premio', kind: 'NUM', value: 9, suit: 'copas' };
+    const withPrize: PlayerView = { ...view, self: { ...view.self, luckPrizes: [{ row: 'ATK', value: 7, card: prize }] } };
+    const draft = draftBoard(withPrize, inOrder(withPrize, ['DEF']));
+    const without = draftBoard(view, inOrder(view, ['DEF']));
+    // O prêmio entra na base, antes do × (1 + J): 9 × 2 a mais.
+    expect(draft.attack - without.attack).toBe(18);
+    expect(draft.attack).toBe(attackPower({ attackRow: draft.attackRow, attackBuffs: view.self.attackBuffs, luckPrizes: withPrize.self.luckPrizes }));
+  });
+
+  it('o prêmio da quina da Defesa também entra, e o que não tem quina não conta', () => {
+    const view = equipView({ attackRow: [2], defenseRow: [4, 4, 4, 4, 4], pending: [5] });
+    const prize: NumCard = { id: 'premio', kind: 'NUM', value: 8, suit: 'copas' };
+    const withPrize: PlayerView = { ...view, self: { ...view.self, luckPrizes: [{ row: 'DEF', value: 4, card: prize }, { row: 'DEF', value: 6, card: { ...prize, id: 'solto' } }] } };
+    const draft = draftBoard(withPrize, inOrder(withPrize, ['ATK']));
+    expect(draft.defense - draftBoard(view, inOrder(view, ['ATK'])).defense).toBe(8);
+  });
+
   it('trocar a última da Defesa e descartar também', () => {
     const view = equipView({ attackRow: FULL_ATK, defenseRow: [2, 3, 4, 5, 6, 7, 9], pending: [8, 2] });
     const draft = draftBoard(view, inOrder(view, ['REPLACE_LAST_DEF', 'DISCARD']));

@@ -268,6 +268,54 @@ describe('RoomClient: mensagens do servidor', () => {
     expect(last().messages().at(-1)).toEqual({ t: 'ready', ready: true });
   });
 
+  it('spin manda o frame sem esperar ack, e só a servidor que anuncia', () => {
+    const { client, clock, events, last } = connected();
+    const room = { t: 'room', code: 'ABC234', status: 'PLAYING', seats: [], score: { p1: 0, p2: 0 }, gameNo: 1, expiresAt: 1 };
+    last().serverSend(room);
+    client.spin(7, 0);
+    expect(last().messages().map(({ t }) => t)).toEqual(['hello']);
+
+    last().serverSend({ ...room, spin: true });
+    const timers = clock.pending();
+    client.spin(7, 1);
+    expect(last().sent.at(-1)).toBe(JSON.stringify({ t: 'spin', seq: 7, slot: 1 }));
+    // Sem `#request`: nenhum prazo de ack armado, e o socket não é dado por morto.
+    expect(clock.pending()).toBe(timers);
+    clock.advance(ACK_TIMEOUT_MS);
+    expect(events.some(({ type }) => type === 'closed')).toBe(false);
+
+    // A conexão nova só manda depois de o room dela anunciar.
+    last().serverClose(1006);
+    client.wake();
+    last().serverOpen();
+    client.spin(7, 1);
+    expect(last().messages().map(({ t }) => t)).toEqual(['hello']);
+    last().readyState = 3;
+    last().serverSend({ ...room, spin: true });
+    client.spin(7, 1);
+    expect(last().messages().map(({ t }) => t)).toEqual(['hello']);
+  });
+
+  it('o spin do servidor vira o evento spin; o malformado e o de antes do anúncio são descartados', () => {
+    const { events, last } = connected();
+    const room = { t: 'room', code: 'ABC234', status: 'PLAYING', seats: [], score: { p1: 0, p2: 0 }, gameNo: 1, expiresAt: 1 };
+    const spin = { t: 'spin', seq: 7, slot: 0, deadline: { kind: 'TURN', at: 1_050_000, players: ['p2'], runsFrom: 1_010_000 } };
+    // Sem o anúncio do `room`, o servidor não repassa `spin`: o que chegar assim é descartado, como o chat.
+    last().serverSend(spin);
+    last().serverSend({ ...room, spin: true });
+    last().serverSend(spin);
+    last().serverSend({ ...spin, slot: 1, deadline: null });
+    last().serverSend({ ...spin, seq: '7' });
+    last().serverSend({ ...spin, slot: null });
+    last().serverSend({ ...spin, deadline: undefined });
+    last().serverSend({ ...spin, deadline: { kind: 'TURN', at: '1050000', players: ['p2'] } });
+    last().serverSend({ ...spin, deadline: 1_050_000 });
+    expect(events.filter(({ type }) => type === 'spin')).toEqual([
+      { type: 'spin', spin },
+      { type: 'spin', spin: { ...spin, slot: 1, deadline: null } },
+    ]);
+  });
+
   it('welcome guarda o playerId; room e error viram eventos', () => {
     const { client, events, last } = connected();
     last().serverSend({ t: 'welcome', protocol: PROTOCOL_VERSION, playerId: 'p2', serverNow: 1_000_000 });

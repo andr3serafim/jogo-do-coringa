@@ -1,4 +1,4 @@
-import { handleDiscard, handleEquip, timeoutEquip } from './actions/equip.ts';
+import { finishReveal, handleDiscard, handleEquip, timeoutEquip, withQuadFormers } from './actions/equip.ts';
 import {
   declareAttack,
   devastate,
@@ -17,6 +17,7 @@ import { chooseOrder, handleChooseOrder, handleDefend } from './actions/order.ts
 import { cancelReflect, closeReaction, pass, reactReflect, reactTrap } from './actions/reaction.ts';
 import { advanceResurrection, fuseAces, passResurrection, resurrect, resurrectPlus } from './actions/resurrection.ts';
 import { fail, RuleViolation } from './errors.ts';
+import { settleLuckSlots, timeoutLuckSlot, useLuckSpecial } from './luck-slot.ts';
 import { finishGame, getPlayer, opponentOf } from './state.ts';
 import type { Action, ActionResult, GameEvent, GameState, PlayerId } from './types.ts';
 
@@ -39,6 +40,17 @@ export function applyAction(state: GameState, player: PlayerId | 'system', actio
     } else {
       getPlayer(s, player);
       applyPlayer(s, player, action, ev);
+    }
+    if (s.config.luckSlot === true) {
+      settleLuckSlots(s, ev);
+      // A revelação do Equipar suspensa por um Slot termina quando a fila se esvazia e a fase volta ao Equipar. A quadra que a especial
+      // do Slot formou nesta jogada (o Roubo do Ás) entra na lista, mesmo que outro Slot suspenda a revelação de novo.
+      if (s.pendingReveal) s.pendingReveal = withQuadFormers(s, s.pendingReveal, ev);
+      const formed = s.pendingReveal;
+      if (formed && (s.phase.kind === 'GAME_OVER' || (s.phase.kind === 'EQUIP' && (s.luckQueue ?? []).length === 0))) {
+        delete s.pendingReveal;
+        if (s.phase.kind === 'EQUIP') finishReveal(s, formed, ev);
+      }
     }
   } catch (e) {
     if (e instanceof RuleViolation) return { ok: false, error: { code: e.code, message: e.message } };
@@ -69,6 +81,8 @@ function applySystem(s: GameState, action: Action, ev: GameEvent[]): void {
     }
     case 'REACTION':
       return closeReaction(s, ev);
+    case 'LUCK_SLOT':
+      return timeoutLuckSlot(s, ev);
     case 'GAME_OVER':
       return;
   }
@@ -116,6 +130,8 @@ function applyPlayer(s: GameState, player: PlayerId, action: Action, ev: GameEve
       return steal(s, requireMain(s, player), action.cardId, action.targetId, action.row, ev);
     case 'SUPER_STEAL':
       return superSteal(s, requireMain(s, player), action.aceIds, action.targetId, ev);
+    case 'USE_LUCK_SPECIAL':
+      return useLuckSpecial(s, player, action.special, ev);
     case 'PASS':
       if (s.phase.kind === 'RESURRECTION') return passResurrection(s, player, ev);
       return pass(s, player, ev);

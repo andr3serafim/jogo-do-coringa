@@ -109,8 +109,8 @@ export function draftBoard(view: PlayerView, picks: readonly EquipPick[]): Draft
     attackRow,
     defenseRow,
     toGraveyard,
-    attack: attackPower({ attackRow, attackBuffs: view.self.attackBuffs }),
-    defense: defensePower({ defenseRow, defenseBuffs: view.self.defenseBuffs }),
+    attack: attackPower({ attackRow, attackBuffs: view.self.attackBuffs, luckPrizes: view.self.luckPrizes }),
+    defense: defensePower({ defenseRow, defenseBuffs: view.self.defenseBuffs, luckPrizes: view.self.luckPrizes }),
     newQuads: [
       ...quadsOf('ATK', view.self.attackRow, attackRow),
       ...quadsOf('DEF', view.self.defenseRow, defenseRow),

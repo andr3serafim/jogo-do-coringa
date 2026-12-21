@@ -29,6 +29,7 @@ import { MarkFigure, type MarkKind } from './MarkFigure.tsx';
 import { MausoleumIcon } from './MausoleumIcon.tsx';
 import { ResurrectIcon } from './ResurrectIcon.tsx';
 import { Row } from './Row.tsx';
+import { rowHasBonus, RowBonus } from './RowBonus.tsx';
 import { useLandingHold, withoutCards } from './landing-hold.ts';
 import { TableCard } from './TableCard.tsx';
 import { MirrorMark } from './MirrorMark.tsx';
@@ -159,8 +160,10 @@ function Info({ player, name, away, equip, tool }: InfoProps) {
         </span>
         <span role="img" aria-label={handCountText(name, player.handCount)} className="flex items-center gap-[3px]">
           {Array.from({ length: player.handCount }, (_, index) => (
-            // As cartas que o `CardsDealt` traz (as últimas da mão) esmaecem na batida dela, em leque, e voam do monte (fatia 5).
-            <CardBack key={index} enter={backAt(dealtBacks, index)} fly={backAt(flyingBacks, index)} />
+            // As cartas que o `CardsDealt` traz (as últimas da mão) esmaecem na batida dela, em leque, e voam do monte (fatia 5). As que chegam
+            // depois de um Slot remontam quando o segmento delas abre: o esmaecer conta dali. A chave lê o voo primeiro: ele dura além do fim
+            // das batidas (o `busy`), e uma chave que voltasse ao segmento 0 ali remontaria as cartas e tocaria o voo do monte outra vez.
+            <CardBack key={`${index}:${(flyingBacks ?? dealtBacks)?.segment ?? 0}`} enter={backAt(dealtBacks, index)} fly={backAt(flyingBacks, index)} />
           ))}
         </span>
       </div>
@@ -243,14 +246,19 @@ function Zones({ player, name, view, self }: { player: PublicPlayer; name: strin
   const queens = zoneLevel('Q', settled, view.config);
   const queenLevel = queens === 4 && player.absoluteDefense ? 2 : queens;
   if (fullDefense(landed, view.config)) plates.push(mark('fortaleza', 'Fortaleza', <FortressIcon className={markIcon} />));
-  const marks = plates.length > 0 ? (
+  // Os selos de bônus das fileiras (prévia do autor, 2026-12-21): no centro do campo, antes dos efeitos, na ordem das fileiras do campo.
+  const bonus = (self ? (['ATK', 'DEF'] as const) : (['DEF', 'ATK'] as const)).map((kind) => <RowBonus key={`selos-${kind}`} side={player} kind={kind} />);
+  const hasBonus = (['ATK', 'DEF'] as const).some((kind) => rowHasBonus(player, kind) || (anim.fx.prizeLost?.player === player.id && !anim.reduced));
+  const marks = plates.length > 0 || hasBonus ? (
     // O toque numa figura abre a dica dela e preserva a batida do palco.
     <ul role="list" aria-label={`Estado do Coringa de ${name}`} data-sem-pulo="" className="campo-estado">
+      {bonus}
       {plates}
     </ul>
   ) : null;
-  // No lado de baixo, o Mausoléu fica junto às fileiras, acima dos Bônus que podem escapar da vista no celular.
-  const nearRows = self && (permanent || temporary);
+  // No lado de baixo, o Mausoléu e os selos de bônus das fileiras ficam junto a elas, acima dos Bônus que podem escapar da vista no celular
+  // (a gaveta da mão os cobre).
+  const nearRows = self && (permanent || temporary || hasBonus);
 
   // No seu campo, a zona inteira recebe a carta da mão (J, Q, K); no do oponente, cada carta é um alvo possível (A, Selvagem, Sacrifício).
   const guard = (

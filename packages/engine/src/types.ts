@@ -29,7 +29,23 @@ export type SpecialCard = FaceCard | WildCard;
 export type SpecialKind = SpecialCard['kind'];
 export type Card = NumCard | SpecialCard;
 
+/** O prêmio numérico do Slot da Sorte, preso à quina `row:value` enquanto ela durar; fora de toda pilha conhecida. */
+export interface LuckPrize {
+  row: RowName;
+  value: Rank;
+  card: NumCard;
+}
+
+/** Um Slot esperando o sorteio: a quina que o abriu. */
+export interface LuckTicket {
+  player: PlayerId;
+  row: RowName;
+  value: Rank;
+}
+
 export interface RulesConfig {
+  /** Slot da Sorte: a quina numérica (5 iguais numa fileira) sorteia uma carta do cemitério. Sem o campo, nada muda. */
+  luckSlot?: boolean;
   hp: number;
   rowLimit: number;
   /** Limite de J (e de Q). Atingi-lo ativa Ataque/Defesa Absoluta. */
@@ -197,6 +213,10 @@ export interface PlayerState {
   /** Escolheu Defender nesta rodada de Ataque (regras 16, `defendChoice`): DEF base dobrada, sem turno e sem reação. Só existe quando verdadeiro. */
   defending?: boolean;
   quads: Quad[];
+  /** As quinas de agora (5+ iguais numa fileira); sem o campo (sala antiga), vazio. */
+  quinas?: Quad[];
+  /** Os prêmios numéricos do Slot presos às quinas; sem o campo, vazio. */
+  luckPrizes?: LuckPrize[];
   resurrections: Resurrection[];
   numericResurrectionProgress?: number;
   /** As coletas deste jogador ficam bloqueadas até o fim desta rodada, inclusive. */
@@ -237,8 +257,20 @@ export type Phase =
   | ({ kind: 'RESURRECTION' } & ResurrectionWindow)
   | { kind: 'ORDER_CHOICE'; player: PlayerId }
   | { kind: 'ATTACK_MAIN'; player: PlayerId }
-  /** `resurrection` conserva a janela de coleta suspensa enquanto se reage ao K coletado. */
-  | { kind: 'REACTION'; responder: PlayerId; trigger: ReactionTrigger; devastation?: DevastationState; resurrection?: ResurrectionWindow }
+  /**
+   * `resurrection` conserva a janela de coleta suspensa enquanto se reage ao K coletado. `luckResume` é a fase em que o Slot da Sorte
+   * sorteou o K: o passe volta a ela, sem avançar a janela.
+   */
+  | {
+    kind: 'REACTION';
+    responder: PlayerId;
+    trigger: ReactionTrigger;
+    devastation?: DevastationState;
+    resurrection?: ResurrectionWindow;
+    luckResume?: Phase;
+  }
+  /** O dono escolhe como usar o Ás ou o Selvagem sorteado pelo Slot da Sorte; `card` fica na fase e `resume` é a fase a retomar. */
+  | { kind: 'LUCK_SLOT'; player: PlayerId; card: SpecialCard; resume: Phase }
   | { kind: 'GAME_OVER'; result: GameResult };
 
 export type RngState = [number, number, number, number];
@@ -260,6 +292,13 @@ export interface GameState {
   turnIndex: 0 | 1;
   /** O J e a Q já postos nos Bônus no turno de Ataque em curso (regra 10); zerados no começo de cada turno (`startTurn`). */
   turnBuffs: TurnBuffs;
+  /** Os Slots esperando o sorteio, na ordem em que as quinas se formaram. */
+  luckQueue?: LuckTicket[];
+  /**
+   * A revelação do Equipar suspensa por um Slot (a escolha do Ás ou do Selvagem, ou a reação ao K): quem formou quadra nela, quem tem
+   * a iniciativa primeiro. Resolvidos os Slots, a revelação termina (`finishReveal`).
+   */
+  pendingReveal?: PlayerId[];
   phase: Phase;
 }
 
@@ -317,6 +356,8 @@ export type Action =
   | { type: 'SUPER_STEAL'; aceIds: [string, string]; targetId: string }
   | { type: 'DECLARE_ATTACK' }
   | { type: 'END_TURN' }
+  /** Na fase `LUCK_SLOT`: como usar a especial sorteada pelo Slot da Sorte. `special.cardId` é o da carta sorteada. */
+  | { type: 'USE_LUCK_SPECIAL'; special: SpecialResurrectionChoice }
   | { type: 'PASS' }
   | { type: 'TIMEOUT' }
   | { type: 'FORFEIT'; loser: PlayerId };
@@ -400,6 +441,17 @@ export type GameEvent =
   | { type: 'RowCardKept'; player: PlayerId; row: RowName; card: NumCard; reason: 'EMPTY_DEFENSE' | 'NO_ATTACK' }
   | { type: 'QuadFormed'; player: PlayerId; quad: Quad }
   | { type: 'QuadBroken'; player: PlayerId; quad: Quad }
+  /** A quina se desfez: o prêmio numérico preso a ela volta ao cemitério, sem cura. */
+  | { type: 'LuckPrizeLost'; player: PlayerId; row: RowName; value: Rank; card: NumCard }
+  /** O Slot da Sorte sorteou `card` entre as cartas de `pool` (as ids, na ordem do cemitério), a pedido da quina de `row` e `value`. */
+  | { type: 'LuckSlotDrawn'; player: PlayerId; row: RowName; value: Rank; card: Card; pool: string[] }
+  /** O Slot da Sorte não tinha carta para sortear: a quina gastou o seu Slot sem prêmio. */
+  | { type: 'LuckSlotEmpty'; player: PlayerId; row: RowName; value: Rank }
+  /**
+   * A especial sorteada pelo Slot da Sorte, usada na hora: equipada, usada pelo Ás ou devolvida ao cemitério (sem vaga, sem alvo, tempo).
+   * Sem `role` só quando ninguém escolheu o papel: o Selvagem no tempo esgotado.
+   */
+  | { type: 'LuckSpecialUsed'; player: PlayerId; card: SpecialCard; role?: ResurrectionRole; outcome: 'EQUIPPED' | 'USED' | 'RETURNED' }
   | { type: 'Resurrected'; player: PlayerId; card: NumCard; row: RowName }
   | { type: 'SpecialResurrected'; player: PlayerId; card: SpecialCard; role: ResurrectionRole; outcome: 'EQUIPPED' | 'USED' | 'RETURNED' }
   | ({ type: 'MausoleumActivated' } & MausoleumActivation)
@@ -469,6 +521,8 @@ export interface PublicPlayer {
   /** Defende nesta rodada de Ataque (regras 16). Só existe quando verdadeiro. */
   defending?: boolean;
   quads: Quad[];
+  /** O prêmio do Slot preso às quinas; só com `luckSlot` ligado. */
+  luckPrizes?: LuckPrize[];
   resurrectionCount: number;
   numericResurrectionProgress?: number;
   collectionBlockedThroughRound?: number;

@@ -9,6 +9,7 @@
 import { HEAL_MOTION } from '../model/heal-motion.ts';
 import { INTRO } from '../model/intro.ts';
 import { SCENE_MOMENTS } from '../model/scene-moments.ts';
+import { REEL, SLOT_AT, reelTicks } from '../model/slot-motion.ts';
 import { SUPER_STEAL_MOTION } from '../model/super-steal-motion.ts';
 import { ROW_EXIT, TABLE_MOTION } from '../model/table-motion.ts';
 import type { Cue } from '../model/sound.ts';
@@ -204,6 +205,37 @@ function cometWay(voices: Voices): void {
   tone({ wave: 'sine', from: 120, to: 32, at: s(RT.mirrorHitAt), length: 0.5, peak: 0.42 });
   noise({ filter: 'lowpass', from: 3000, to: 200, at: s(RT.mirrorHitAt), length: 0.4, peak: 0.32 });
 }
+
+/** Uma nota de trompa (as fanfarras do Slot): o corpo em triângulo, o metal num dente de serra baixo e a oitava, com a subida de um sopro. */
+function brass({ tone }: Voices, hz: number, at: number, length: number, peak: number): void {
+  tone({ wave: 'triangle', from: hz, at, attack: 0.03, length, peak });
+  tone({ wave: 'sawtooth', from: hz, at, attack: 0.045, length: length * 0.85, peak: peak * 0.35 });
+  tone({ wave: 'triangle', from: hz * 2, at, attack: 0.03, length: length * 0.7, peak: peak * 0.3 });
+}
+
+/** O coro: duas vozes de seno quase juntas (o batimento delas é o "ah" de muitas gargantas), que entram devagar. */
+function choir({ tone }: Voices, hz: number, at: number, length: number, peak: number): void {
+  tone({ wave: 'sine', from: hz * 0.996, at, attack: length * 0.4, length, peak });
+  tone({ wave: 'sine', from: hz * 1.004, at, attack: length * 0.45, length, peak: peak * 0.8 });
+}
+
+/** Um golpe de tímpano: o grave que afina para baixo e a pele que estala. */
+function timpani({ tone, noise }: Voices, at: number, peak: number): void {
+  tone({ wave: 'sine', from: 98, to: 68, at, length: 0.5, peak });
+  noise({ filter: 'lowpass', from: 700, to: 120, at, length: 0.16, peak: peak * 0.5 });
+}
+
+/** O intervalo médio do coração na desaceleração do Slot, em s: ele bate tantas vezes quantas couberem nela. */
+const HEARTBEAT_S = 0.6;
+
+/** As notas das fanfarras, em Ré modal com quintas abertas (sem terça: soa antigo, de torre, e não de cassino). */
+const D2 = 73.42;
+const D3 = 146.83;
+const A3 = 220;
+const D4 = 293.66;
+const A4 = 440;
+const D5 = 587.33;
+const A5 = 880;
 
 /**
  * As receitas, uma por pista. Todas até 600 ms, menos a `espada` (até 1,2 s) e as das cenas raras, que acompanham a cena inteira
@@ -519,6 +551,82 @@ const RECIPES: Record<Cue, (voices: Voices) => void> = {
     tone({ wave: 'sine', from: 900, to: 600, length: 0.05, peak: 0.08 });
     noise({ filter: 'bandpass', from: 2500, q: 2, length: 0.02, peak: 0.08 });
   },
+  // O Slot da Sorte (spec 2026-12-16), no clima da mesa: um relicário de madeira e ferro, e não uma máquina de cassino. Quem toca é a cena,
+  // nos instantes do giro (`SLOT_AT`). A alavanca: o rangido da madeira e a catraca de ferro enquanto ela desce, o baque pesado no batente
+  // (com o tinido do trinco) e a mola que treme depois.
+  'slot-alavanca': ({ tone, noise }) => {
+    noise({ filter: 'bandpass', from: 520, to: 340, q: 4, attack: 0.04, length: 0.12, peak: 0.12 });
+    [0, 0.03, 0.06].forEach((at, i) => noise({ filter: 'bandpass', from: 2600 - i * 300, q: 5, at, length: 0.018, peak: 0.16 }));
+    const hit = 0.08;
+    tone({ wave: 'sine', from: 110, to: 42, at: hit, length: 0.32, peak: 0.45 });
+    noise({ filter: 'lowpass', from: 1400, to: 160, at: hit, length: 0.14, peak: 0.3 });
+    tone({ wave: 'triangle', from: 330, to: 250, at: hit, length: 0.12, peak: 0.1 });
+    tone({ wave: 'sine', from: 1480, at: hit + 0.01, length: 0.16, peak: 0.04 });
+    noise({ filter: 'bandpass', from: 900, to: 700, q: 8, at: hit + 0.05, attack: 0.02, length: 0.3, peak: 0.05 });
+  },
+  // O giro inteiro, do clique a `pauseEnd`. Um tique por carta que cruza o centro (`reelTicks`): a lingueta de ferro (a única voz quadrada,
+  // uma por carta) e a batida na madeira; na desaceleração, mais graves e mais baixos, para o coração ficar na frente. A tensão sobe no giro
+  // rápido (o vento do rolo e um bordão); o coração bate na desaceleração, espaçando com o rolo; e a pausa quase alinhada é silêncio.
+  // Todos os instantes vêm de `SLOT_AT` e `reelTicks`: a especial gira igual até a pausa, e a mesma receita serve às duas.
+  'slot-giro': ({ tone, noise }) => {
+    const fast = s(SLOT_AT.fastEnd);
+    const slow = s(SLOT_AT.decelEnd);
+    for (const ms of reelTicks(REEL.cards - 1, false)) {
+      const at = s(ms);
+      const late = at >= fast;
+      tone({ wave: 'square', from: late ? 260 : 420, to: late ? 190 : 330, at, length: late ? 0.035 : 0.022, peak: late ? 0.03 : 0.04 });
+      noise({ filter: 'bandpass', from: late ? 1300 : 2300, q: 4, at, length: late ? 0.03 : 0.018, peak: late ? 0.09 : 0.12 });
+    }
+    noise({ filter: 'lowpass', from: 220, to: 900, attack: fast * 0.85, length: fast + 0.1, peak: 0.08 });
+    tone({ wave: 'sawtooth', from: 55, to: 82, attack: fast * 0.9, length: fast + 0.1, peak: 0.05 });
+    tone({ wave: 'sine', from: 110, to: 165, attack: fast * 0.9, length: fast + 0.1, peak: 0.05 });
+    tone({ wave: 'sine', from: 41, at: fast, attack: 0.3, length: slow - fast, peak: 0.08 });
+    // Um "tum-tum" a cada ~0,6 s da desaceleração, espaçando junto com o rolo; o último acaba antes de ele parar.
+    const beats = Math.max(3, Math.round((slow - fast) / HEARTBEAT_S));
+    for (let i = 0; i < beats; i++) {
+      const at = fast + (0.03 + 0.72 * (i / (beats - 1)) ** 1.3) * (slow - fast);
+      tone({ wave: 'sine', from: 64, to: 40, at, length: 0.16, peak: 0.42 });
+      noise({ filter: 'lowpass', from: 260, to: 80, at, length: 0.08, peak: 0.14 });
+      tone({ wave: 'sine', from: 56, to: 36, at: at + 0.17, length: 0.13, peak: 0.3 });
+    }
+  },
+  // A trava: o baque seco do rolo que assenta, a madeira e o trinco. Curta e quase sem sala.
+  'slot-trava': ({ tone, noise }) => {
+    tone({ wave: 'sine', from: 125, to: 40, length: 0.24, peak: 0.5 });
+    noise({ filter: 'lowpass', from: 1800, to: 140, length: 0.08, peak: 0.34 });
+    noise({ filter: 'bandpass', from: 950, q: 2.5, length: 0.035, peak: 0.22 });
+    tone({ wave: 'triangle', from: 440, to: 300, length: 0.05, peak: 0.08 });
+  },
+  // A fanfarra da numérica, logo depois do baque: duas notas curtas de trompa (lá, ré) e o acorde aberto que fica, com o coro e um tímpano.
+  'slot-fanfarra': (voices) => {
+    brass(voices, A3, 0.04, 0.16, 0.13);
+    brass(voices, D4, 0.16, 0.16, 0.13);
+    const hold = 0.3;
+    for (const [hz, peak] of [[D3, 0.1], [D4, 0.12], [A4, 0.1], [D5, 0.08]] as const) brass(voices, hz, hold, 0.85, peak);
+    choir(voices, A4, hold, 0.95, 0.05);
+    choir(voices, D5, hold, 0.9, 0.04);
+    timpani(voices, hold, 0.3);
+  },
+  // A da especial: o rufar que cresce, a chamada de três notas subindo, o acorde aberto em quatro oitavas sobre um estrondo grave, o coro
+  // mais alto, o sino da torre e um segundo tímpano. Mais longa e mais cheia, e ainda acaba antes da batida do Slot.
+  'slot-fanfarra-especial': (voices) => {
+    const { tone, noise } = voices;
+    noise({ filter: 'lowpass', from: 160, to: 520, attack: 0.3, length: 0.42, peak: 0.16 });
+    tone({ wave: 'sine', from: 55, to: 62, attack: 0.3, length: 0.42, peak: 0.12 });
+    brass(voices, A3, 0.06, 0.14, 0.12);
+    brass(voices, D4, 0.18, 0.14, 0.12);
+    brass(voices, A4, 0.3, 0.14, 0.12);
+    const hold = 0.42;
+    for (const [hz, peak] of [[D2, 0.1], [D3, 0.1], [D4, 0.11], [A4, 0.1], [D5, 0.09], [A5, 0.05]] as const) brass(voices, hz, hold, 1.3, peak);
+    tone({ wave: 'sine', from: 70, to: 32, at: hold, length: 0.7, peak: 0.4 });
+    choir(voices, A4, hold, 1.35, 0.06);
+    choir(voices, D5, hold + 0.1, 1.25, 0.05);
+    choir(voices, A5, hold + 0.2, 1.15, 0.03);
+    tone({ wave: 'sine', from: D5, at: hold, length: 1.2, peak: 0.06 });
+    tone({ wave: 'sine', from: D5 * 2.76, at: hold, length: 0.6, peak: 0.025 });
+    timpani(voices, hold, 0.34);
+    timpani(voices, hold + 0.5, 0.22);
+  },
 };
 
 /**
@@ -562,6 +670,12 @@ const SEND: Record<Cue, number> = {
   mausoleu: 0.4,
   'ui-foco': 0,
   'ui-clique': 0,
+  // O Slot: os tiques e a trava quase secos (a madeira perto), o coração e a alavanca um pouco mais, as fanfarras na sala, a especial cheia.
+  'slot-alavanca': 0.1,
+  'slot-giro': 0.08,
+  'slot-trava': 0.06,
+  'slot-fanfarra': 0.3,
+  'slot-fanfarra-especial': 0.4,
 };
 
 /** Os desvios de cada `play` (spec §5.3): altura da síntese ±2%, da amostra ±3%; volume só para baixo (o pico da receita é o teto). */

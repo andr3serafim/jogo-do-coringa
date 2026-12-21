@@ -55,6 +55,10 @@ const DUCKING_CUES: ReadonlySet<Cue> = new Set<Cue>([
   'ressurreicao',
   'golpe-final',
   'reflect-cometa',
+  // O giro do Slot (o coração tem de se ouvir) e as fanfarras da trava.
+  'slot-giro',
+  'slot-fanfarra',
+  'slot-fanfarra-especial',
 ]);
 
 /** Os gestos que o navegador conta como ativação do usuário, e que por isso podem criar e retomar o contexto. */

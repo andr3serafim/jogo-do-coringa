@@ -1,11 +1,12 @@
 import { actingPlayers, applyAction, createGame, legalActions, viewFor } from '@coringa/engine';
-import type { GameState } from '@coringa/engine';
-import { MAUSOLEUM_FUSION_MS, MOMENT_TAIL_MS, ROW_EXIT_MS, SCENE_MS, SPECIAL_MOMENT_MS, PACE_MS, paceMs } from '@coringa/protocol';
+import type { GameState, SpecialCard } from '@coringa/engine';
+import { MAUSOLEUM_FUSION_MS, MOMENT_TAIL_MS, ROW_EXIT_MS, SCENE_MS, SPECIAL_MOMENT_MS, PACE_MS, paceMs, slotAllowanceMs, stepAllowanceMs } from '@coringa/protocol';
 import type { PlayerAction, StateMessage } from '@coringa/protocol';
 import { describe, expect, it } from 'vitest';
 import { handId, setup, values, type PlayerSetup, type Setup } from '@coringa/engine/testing';
 import { applyHeldPass, applyTimeout, autoSteps } from '../../src/core/game.ts';
 import { schedulePhase } from '../../src/core/timing.ts';
+import { phaseKey } from '../../src/core/epoch.ts';
 import { TIMERS } from '../../src/core/timers.ts';
 import type { SeatId } from '../../src/core/types.ts';
 import { stateFor } from '../../src/core/views.ts';
@@ -951,5 +952,125 @@ describe('marca auto', () => {
       expect(p1.inbox.at(-1)).toMatchObject({ t: 'ack', id: 'ordem', ok: true });
       expect(rec.game!.strikes.p1).toBe(auto ? 2 : 0);
     }
+  });
+});
+
+describe('o Slot da Sorte (prazo, turno guardado e folga)', () => {
+  /** P1 com o Mausoléu e a quina de 7 a um passo de fechar (Ressurreição no próprio turno); o cemitério guarda a 7 e a especial que o Slot sorteia. */
+  function quinaState(special: 'A' | 'K'): GameState {
+    const state = setup({
+      config: { resurrectSameTurn: true, luckSlot: true },
+      p1: { attack: [7, 7, 7, 7] },
+      p2: { attack: [3], attackBuffs: ['J'] },
+      graveyard: [7, special],
+    });
+    state.mausoleum = { permanentOwner: 'p1' };
+    state.players.find((p) => p.id === 'p1')!.resurrections = [{ row: 'DEF', value: 7, formedAtRound: state.round }];
+    return state;
+  }
+  /** Fecha a quina com a 7 do cemitério, depois de gastar `spent` ms do turno de 30 s. */
+  async function closeQuina(special: 'A' | 'K', spent = 18_000) {
+    const state = quinaState(special);
+    const room = await armed(state);
+    room.h.advance(spent);
+    const seven = state.graveyard.find((c) => c.kind === 'NUM')!;
+    await act(room.h, room.p1, 'quina', { type: 'RESURRECT', cardId: seven.id, row: 'ATK' });
+    return room;
+  }
+  const slotCard = (h: Harness) => (phaseOf(h) as Extract<GameState['phase'], { kind: 'LUCK_SLOT' }>).card;
+
+  it('LUCK_SLOT aberto do turno com 12 s restantes ganha 15 s mais a folga do sorteio; o turno fica guardado', async () => {
+    const { h, p1, p2 } = await closeQuina('A');
+    expect(phaseOf(h)).toMatchObject({ kind: 'LUCK_SLOT', player: 'p1', resume: { kind: 'ATTACK_MAIN', player: 'p1' } });
+    expect(TIMERS.luckSlotMs).toBe(15_000);
+    for (const sock of [p1, p2]) {
+      const st = lastState(h, sock);
+      const allowance = stepAllowanceMs(st.events, null);
+      expect(allowance).toBeGreaterThanOrEqual(slotAllowanceMs(st.events.find((event) => event.type === 'LuckSlotDrawn')!));
+      expect(st.deadline).toEqual({ kind: 'LUCK_SLOT', at: h.now + TIMERS.luckSlotMs + allowance, players: ['p1'], runsFrom: h.now + allowance });
+      expect(st.pausedTurnMs).toBe(12_000);
+    }
+    expect(h.core.record!.game!.pausedTurnMs).toBe(12_000);
+  });
+
+  it('o escape pela folga: o prazo da fase anterior com cena não vira tempo extra no turno guardado', async () => {
+    const state = quinaState('A');
+    const { h, p1 } = await armed(state);
+    h.advance(18_000);
+    const game = h.core.record!.game!;
+    game.phaseDeadlineAt! += 2_000;
+    game.clockRunsFrom = h.now + 2_000;
+    await act(h, p1, 'quina', { type: 'RESURRECT', cardId: state.graveyard.find((c) => c.kind === 'NUM')!.id, row: 'ATK' });
+    expect(game.pausedTurnMs).toBe(12_000);
+  });
+
+  it('o USE_LUCK_SPECIAL devolve o turno com os 12 s guardados, sem TurnStarted', async () => {
+    const { h, p1 } = await closeQuina('A');
+    const card = slotCard(h);
+    await act(h, p1, 'usar', { type: 'USE_LUCK_SPECIAL', special: { cardId: card.id, aceAction: { type: 'TRAP', targetId: h.core.record!.game!.state.players.find((p) => p.id === 'p2')!.attackBuffs[0]!.id } } });
+    expect(p1.inbox.at(-1)).toMatchObject({ t: 'ack', id: 'usar', ok: true });
+    expect(phaseOf(h)).toEqual({ kind: 'ATTACK_MAIN', player: 'p1' });
+    const st = lastState(h, p1);
+    expect(st.events.some((e) => e.type === 'TurnStarted')).toBe(false);
+    expect(st.deadline!.at - st.serverNow).toBe(12_000 + stepAllowanceMs(st.events, null));
+    expect(h.core.record!.game!.pausedTurnMs).toBeNull();
+  });
+
+  it('o TIMEOUT do LUCK_SLOT devolve a carta ao cemitério, retoma o turno com os 12 s e não conta estouro', async () => {
+    const { h, p1 } = await closeQuina('A');
+    const card = slotCard(h);
+    const rec = h.core.record!;
+    const allowance = stepAllowanceMs(lastState(h, p1).events, null);
+    h.advance(allowance + TIMERS.luckSlotMs + TIMERS.graceMs);
+    expect(phaseOf(h)).toEqual({ kind: 'ATTACK_MAIN', player: 'p1' });
+    expect(rec.game!.state.graveyard.map((c) => c.id)).toContain(card.id);
+    expect(rec.game!.strikes).toEqual({ p1: 0, p2: 0 });
+    expect(rec.game!.phaseDeadlineAt! - h.now).toBe(12_000);
+  });
+
+  it('a especial sorteada é do dono: o oponente não escolhe', async () => {
+    const { h, p2 } = await closeQuina('A');
+    await act(h, p2, 'intruso', { type: 'USE_LUCK_SPECIAL', special: { cardId: slotCard(h).id } });
+    expect(p2.inbox.at(-1)).toMatchObject({ t: 'ack', id: 'intruso', ok: false });
+    expect(phaseOf(h).kind).toBe('LUCK_SLOT');
+  });
+
+  it('K sorteado abre a reação direto do turno: o turno fica guardado e o PASS do respondente espera o momento', async () => {
+    const { h, p1, p2 } = await closeQuina('K');
+    expect(phaseOf(h)).toMatchObject({ kind: 'REACTION', responder: 'p2', trigger: 'K_PLAYED', luckResume: { kind: 'ATTACK_MAIN', player: 'p1' } });
+    const rec = h.core.record!;
+    expect(rec.game!.pausedTurnMs).toBe(12_000);
+    expect(lastState(h, p2).pausedTurnMs).toBe(12_000);
+    const allowance = stepAllowanceMs(lastState(h, p1).events, null);
+    expect(rec.game!.passHeldUntil).toBe(h.now + allowance + TIMERS.reactionMinMs);
+    await act(h, p2, 'cedo', { type: 'PASS' });
+    expect(p2.inbox.at(-1)).toMatchObject({ t: 'ack', id: 'cedo', ok: true, held: true });
+    h.advance(allowance + TIMERS.reactionMinMs);
+    expect(phaseOf(h)).toEqual({ kind: 'ATTACK_MAIN', player: 'p1' });
+    expect(lastState(h, p1).deadline!.at - h.now).toBe(12_000);
+  });
+
+  it('a chave de fase do LUCK_SLOT inclui a carta: outro Slot logo depois da escolha é época nova', () => {
+    const a = quinaState('A');
+    a.phase = { kind: 'LUCK_SLOT', player: 'p1', card: setup({ graveyard: ['A'] }).graveyard[0] as SpecialCard, resume: { kind: 'ATTACK_MAIN', player: 'p1' } };
+    const b = structuredClone(a);
+    (b.phase as Extract<GameState['phase'], { kind: 'LUCK_SLOT' }>).card = { ...(a.phase as Extract<GameState['phase'], { kind: 'LUCK_SLOT' }>).card, id: 'outra-carta' };
+    expect(phaseKey(a)).not.toBe(phaseKey(b));
+    expect(phaseKey(a)).toBe(phaseKey(structuredClone(a)));
+  });
+});
+
+describe('o K sorteado depois da escolha do Slot', () => {
+  it('o turno guardado pelo LUCK_SLOT sobrevive à reação que abre dele (a cadeia Roubo, nova quina, K)', async () => {
+    const { h } = await armed(setup({}));
+    const rec = h.core.record!;
+    const game = rec.game!;
+    game.state.phase = { kind: 'REACTION', responder: 'p2', trigger: 'K_PLAYED', luckResume: { kind: 'ATTACK_MAIN', player: 'p1' } };
+    game.pausedTurnMs = 12_000;
+    const ace = setup({ graveyard: ['A'] }).graveyard[0]! as SpecialCard;
+    const prev = { key: 'outra', phase: { kind: 'LUCK_SLOT' as const, player: 'p1', card: ace, resume: { kind: 'ATTACK_MAIN' as const, player: 'p1' } }, deadlineAt: h.now + 9_000 };
+    schedulePhase(rec, prev, [], h.now);
+    expect(game.pausedTurnMs).toBe(12_000);
+    expect(game.phaseDeadlineAt).toBe(h.now + TIMERS.reactionMs);
   });
 });

@@ -5,7 +5,7 @@
 // As batidas são contíguas: `startMs` da batida i+1 = `startMs + durationMs` da batida i. Não há
 // sobreposição; o número de dano, a faixa e a tremida acontecem dentro da duração da própria batida.
 import type { GameEvent, PlayerId, SpecialCard } from '@coringa/engine';
-import { HEAL_MS, INITIATIVE_BANNER_MS, MOMENT_TAIL_MS, MOMENT_TAIL_PLAYS, SCENE_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS, SUPER_STEAL_MS, mausoleumActivationMs, momentsMs, paceBeatsMs } from '@coringa/protocol';
+import { HEAL_MS, INITIATIVE_BANNER_MS, MOMENT_TAIL_MS, MOMENT_TAIL_PLAYS, SCENE_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS, SUPER_STEAL_MS, mausoleumActivationMs, momentsMs, paceBeatsMs, SLOT_INTRO_MS, SLOT_WAIT_MS, slotAllowanceMs, slotSpinMs } from '@coringa/protocol';
 import { HEAL_MOTION } from './heal-motion.ts';
 import { ROW_EXIT } from './table-motion.ts';
 import { SUPER_STEAL_AT } from './super-steal-motion.ts';
@@ -33,6 +33,9 @@ export const RARE_SCENE_MS = {
   RESURRECTED: sceneMs('Resurrected'),
   // O golpe final não é um evento: é o `DamageDealt` que acaba a partida, e a duração mora na web (sem folga no relógio).
   FINAL_BLOW: FINAL_BLOW_MS,
+  // O Slot da Sorte dura a folga dele, fora do teto das cenas, e a especial soma o extra: a batida lê `slotAllowanceMs` do evento
+  // (`buildTimeline`). Aqui fica só o registro exaustivo, com a da numérica.
+  LUCK_SLOT: slotAllowanceMs({ type: 'LuckSlotDrawn', card: { kind: 'NUM' } }),
 } as const;
 /**
  * O momento da especial do oponente (bloco A dos pontos do playtest, ponto 1): a carta vira e cresce no centro (`flipMs`), a placa diz
@@ -68,7 +71,8 @@ export type SceneKind =
   | 'REFLECT_TRIGGERED'
   | 'REFLECT_CANCELED'
   | 'RESURRECTED'
-  | 'FINAL_BLOW';
+  | 'FINAL_BLOW'
+  | 'LUCK_SLOT';
 
 /**
  * Onde, dentro da cena, a inversão acontece: no pico dela (`SCENE_MOMENTS`): o feixe que acerta o retrato, a trava do escudo, a
@@ -86,13 +90,15 @@ export const SCENE_INVERT_LEAD_MS: Record<SceneKind, number> = {
   DEVASTATION_CANCELED: 0,
   EXODIA: SCENE_MOMENTS.EXODIA.hitAt,
   FINAL_BLOW: 0,
+  LUCK_SLOT: 0,
 };
 /**
  * As cenas sem inversão: a Devastação cancelada (a terra ronca e para, sem abismo; sub-projeto 6 §7.4), o espelho que se forma e os
  * dois que trincam (§7.5: o negativo da gravura fica com o cometa que bate), a Ressurreição (§7) e o golpe final, que é um golpe comum
- * com congelamento (a inversão é das cenas raras; canvas de 2026-12-08, direção A).
+ * com congelamento (a inversão é das cenas raras; canvas de 2026-12-08, direção A). O Slot da Sorte também não inverte: a cortina sobe e
+ * desce uma vez por Slot, e a explosão da especial fica contida na moldura.
  */
-export const NO_INVERT: ReadonlySet<SceneKind> = new Set(['DEVASTATION_CANCELED', 'REFLECT_PLAYED', 'REFLECT_CANCELED', 'RESURRECTED', 'FINAL_BLOW']);
+export const NO_INVERT: ReadonlySet<SceneKind> = new Set(['DEVASTATION_CANCELED', 'REFLECT_PLAYED', 'REFLECT_CANCELED', 'RESURRECTED', 'FINAL_BLOW', 'LUCK_SLOT']);
 /**
  * As cenas de campo: acontecem sobre a fileira atingida, sem cortina nem faixa (sub-projeto 6 §7.4; escurecer a mesa esconderia o que
  * cai, como no protótipo). Os dois espelhos que trincam também acontecem na mesa, à vista, e o golpe final também (é o golpe comum: a
@@ -162,6 +168,18 @@ export interface Beat {
   fromGrave?: SpecialCard;
   /** Instante absoluto em que a Armadilha ou o Roubo de quem vê alcança o alvo desde o cemitério. */
   graveImpactAtMs?: number;
+  /**
+   * A cena do Slot da Sorte ao vivo (`LUCK_SLOT`): o índice do `LuckSlotDrawn` entre os do passo (0, 1, …, o `slot` do `spin`), o dono
+   * da quina e as três fases da folga do protocolo (a abertura, a espera do GIRAR e o giro, que na especial soma o extra). A batida dura
+   * a soma delas, fora do teto. No `catchUp` o Slot é faixa, sem isto.
+   */
+  slot?: { index: number; owner: PlayerId; introMs: number; waitMs: number; spinMs: number; special: boolean };
+  /**
+   * A jogada da especial que a roleta do Slot já levou até a zona (`reelDelivered`): a carta assenta no começo da batida, quando a cena
+   * acaba, sem o voo do cemitério nem, do outro lado, o desenho e o véu do momento. A batida segue com o tipo e a duração de sempre (o
+   * protocolo conta os mesmos tempos no servidor e no Bot): a folga fica parada.
+   */
+  reeled?: true;
 }
 
 export interface TimelineOptions {
@@ -275,6 +293,18 @@ function classify(event: GameEvent): Classified {
       return bannerMoving([event.k.id, event.a.id, event.x.id]);
     case 'DevastationCanceled':
       return scene('DEVASTATION_CANCELED');
+    case 'LuckPrizeLost':
+      // O prêmio do Slot se desfaz (a quina acabou): uma batida curta, sem carta da mesa, em que o selo esmaece na fileira (`fx.prizeLost`).
+      return move();
+    case 'LuckSlotDrawn':
+      // A roleta: ao vivo dura a folga do Slot no protocolo (`slotAllowanceMs`, em `buildTimeline`); no `catchUp`, como as outras cenas,
+      // vira a faixa com o texto. A especial sorteada é usada logo depois, nas batidas dela.
+      return scene('LUCK_SLOT');
+    case 'LuckSlotEmpty':
+      return plain('banner');
+    case 'LuckSpecialUsed':
+      // O efeito da especial tem a batida própria (`BuffPlayed`, `GuardPlayed`, `TrapUsed`...); este só diz como terminou.
+      return plain('quiet');
     case 'StealDamage':
       return plain('damage');
     case 'Healed':
@@ -316,6 +346,8 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
   const visibleEvents = !catchUp && options.skipForcedReaction
     ? events.filter((event) => event.type !== 'ReactionWindowOpened' || event.responder !== options.viewer)
     : events;
+  // Os Slots do passo, na ordem: o índice é o que o `spin` leva (os dois lados contam igual, a partir dos mesmos eventos).
+  let slots = 0;
   const items = visibleEvents.map((event, index) => {
     // A cura ao vivo (decisoes.md 2026-11-23 (9) e (10)): batida própria, sem teto, também com a vida cheia; a folga dela no relógio é
     // `healsMs` (protocolo), e no Roubo o bruto é o `value` do `StealDamage` de quem curou, mais perto antes dela no passo.
@@ -334,29 +366,36 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
         superSteal: null as { own: boolean } | null,
         teach: false,
         stealValue: steal?.type === 'StealDamage' ? steal.value : null,
+        slot: null as Beat['slot'] | null,
       };
     }
     const classified = classify(event);
     const flattened = catchUp && classified.kind === 'scene';
     const kind: Classified['kind'] = flattened ? 'banner' : classified.kind;
     const scene = flattened ? null : classified.scene;
+    // A roleta ao vivo: a abertura, a espera do GIRAR e o giro, somados à folga do protocolo (`slotAllowanceMs`). Também com movimento
+    // reduzido: o relógio segue a folga do servidor, como no pular.
+    const slot: Beat['slot'] | null = !catchUp && event.type === 'LuckSlotDrawn'
+      ? { index: slots++, owner: event.player, introMs: SLOT_INTRO_MS, waitMs: SLOT_WAIT_MS, spinMs: slotSpinMs(event), special: event.card.kind !== 'NUM' }
+      : null;
     const held = !catchUp && event.type === 'InitiativeDecided';
     const activation = event.type === 'MausoleumActivated' && !catchUp;
     const baseMs = activation ? (options.reducedMotion ? 0 : mausoleumActivationMs(event))
-      : held ? INITIATIVE_BANNER_MS : baseDuration(kind, scene) / (catchUp ? 2 : 1);
+      : slot ? slot.introMs + slot.waitMs + slot.spinMs : held ? INITIATIVE_BANNER_MS : baseDuration(kind, scene) / (catchUp ? 2 : 1);
     return {
       event,
       kind: (activation ? 'mausoleum' : kind) as Beat['kind'],
       cards: classified.cards,
       scene,
       baseMs,
-      uncapped: activation || held || scene !== null,
+      uncapped: activation || held || slot !== null || scene !== null,
       hit: null as Beat['hit'],
       absorbed: false,
       phases: null as (typeof MOMENT_MS)[keyof typeof MOMENT_MS] | null,
       superSteal: null as { own: boolean } | null,
       teach: false,
       stealValue: null as number | null,
+      slot,
     };
   });
   // A faixa que ensina a cura passiva, só ao vivo: na primeira cura da Defesa que curou algo.
@@ -463,6 +502,9 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
     for (const item of items) {
       const { event } = item;
       if (event.type === 'SpecialResurrected' && event.outcome !== 'RETURNED') back.add(event.card.id);
+      // A especial que o Slot sorteou também vem do cemitério, e não da mão. O `LuckSpecialUsed` é quem marca (como o `SpecialResurrected`):
+      // o Ás com alvo e o Selvagem chegam num `state` à parte, depois da escolha do dono, sem o `LuckSlotDrawn`.
+      if (event.type === 'LuckSpecialUsed' && event.outcome !== 'RETURNED') back.add(event.card.id);
       if ((event.type !== 'BuffPlayed' && event.type !== 'GuardPlayed') || event.player !== viewer || item.kind !== 'move') continue;
       const played = event.type === 'BuffPlayed' ? event.card : event.cards[0];
       if (played === undefined || back.delete(played.id)) continue;
@@ -525,6 +567,8 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
       : item.phases && { flyAtMs: startMs + item.phases.flipMs + item.phases.plateMs, impactAtMs: startMs + durationMs };
     const { event } = item;
     if (event.type === 'SpecialResurrected' && event.outcome !== 'RETURNED') collected.set(event.card.id, event.card);
+    // O Slot usa a especial sorteada como a Ressurreição S+: ela sai do cemitério, nunca da mão. A que volta ao cemitério não voa a lugar nenhum.
+    if (event.type === 'LuckSpecialUsed' && event.outcome !== 'RETURNED') collected.set(event.card.id, event.card);
     const playedId = event.type === 'BuffPlayed' || event.type === 'TrapUsed' ? event.card.id
       : event.type === 'GuardPlayed' ? event.cards[0]?.id
       : event.type === 'CardStolen' ? event.ace.id : undefined;
@@ -550,10 +594,52 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
       ...(options.mode === 'live' && event.type === 'RowCardKept' && event.reason === 'NO_ATTACK' && event.player === viewer ? { ribbon: true as const } : {}),
       ...(fromGrave ? { fromGrave } : {}),
       ...(graveImpactAtMs !== undefined ? { graveImpactAtMs } : {}),
+      ...(item.slot ? { slot: item.slot } : {}),
     });
     startMs += durationMs;
   }
+  const reeled = reelDelivered(beats);
+  for (const beat of beats) if (beat.fromGrave && reeled.has(beat.fromGrave.id)) beat.reeled = true;
   return beats;
+}
+
+/** Para onde a carta do Slot vai na entrega: a fileira (o número), os Bônus, a Guarda, a escolha do dono ou o cemitério. */
+export type SlotDelivery = 'ROW' | 'ATK_BUFFS' | 'DEF_BUFFS' | 'GUARD' | 'CHOICE' | 'GRAVEYARD';
+
+/**
+ * O destino da carta sorteada na batida `index` (o `LuckSlotDrawn`). A numérica vai à fileira. A especial segue o `LuckSpecialUsed` seguinte
+ * da mesma carta, pelo papel (o Selvagem como J vai aos Bônus do Ataque): J nos Bônus do Ataque, Q nos da Defesa, K na Guarda, e a devolvida
+ * (`RETURNED`) ao cemitério. Sem ele, o dono escolhe depois da cena (o Ás com alvo e o Selvagem): a escolha. O Ás usado no mesmo passo não
+ * acontece hoje (o Ás com alvo pede a escolha, e o sem alvo volta ao cemitério); se vier, também fica na escolha, o centro da roleta.
+ */
+export function slotDelivery(beats: readonly Beat[], index: number): SlotDelivery {
+  const event = beats[index]?.event;
+  if (event?.type !== 'LuckSlotDrawn' || event.card.kind === 'NUM') return 'ROW';
+  const cardId = event.card.id;
+  const used = beats.slice(index + 1).find((beat) => beat.event.type === 'LuckSpecialUsed' && beat.event.card.id === cardId)?.event;
+  if (used?.type !== 'LuckSpecialUsed') return 'CHOICE';
+  if (used.outcome === 'RETURNED') return 'GRAVEYARD';
+  switch (used.role) {
+    case 'J':
+      return 'ATK_BUFFS';
+    case 'Q':
+      return 'DEF_BUFFS';
+    case 'K':
+      return 'GUARD';
+    default:
+      return 'CHOICE';
+  }
+}
+
+/** As especiais que a cena da roleta (`LUCK_SLOT`) leva até uma zona da mesa (os Bônus ou a Guarda): as que ela voa até lá. */
+export function reelDelivered(beats: readonly Beat[]): ReadonlySet<string> {
+  const ids = new Set<string>();
+  beats.forEach((beat, index) => {
+    if (beat.scene !== 'LUCK_SLOT' || beat.event.type !== 'LuckSlotDrawn') return;
+    const delivery = slotDelivery(beats, index);
+    if (delivery === 'ATK_BUFFS' || delivery === 'DEF_BUFFS' || delivery === 'GUARD') ids.add(beat.event.card.id);
+  });
+  return ids;
 }
 
 /** Duração total da linha do tempo, em ms. */

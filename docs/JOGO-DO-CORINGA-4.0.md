@@ -103,10 +103,10 @@ termina sem ataque, e a carta da frente da Defesa do oponente **fica** (a mesa a
 
 ## 7. A conta do ataque
 
-7.1. **ATK** = (soma da Fileira de Ataque + bônus de quadra) × (1 + número de J).
+7.1. **ATK** = (soma da Fileira de Ataque + bônus de quadra + prêmio do Slot, 11.8) × (1 + número de J).
 
-7.2. **DEF** = (soma da Fileira de Defesa + bônus de quadra) × (1 + número de Q). Quem escolheu Defender (6.2) tem a DEF base
-dobrada: DEF = (soma + bônus de quadra) × 2 × (1 + número de Q).
+7.2. **DEF** = (soma da Fileira de Defesa + bônus de quadra + prêmio do Slot, 11.8) × (1 + número de Q). Quem escolheu Defender (6.2) tem a DEF base
+dobrada: DEF = (soma + bônus de quadra + prêmio do Slot) × 2 × (1 + número de Q).
 
 7.3. **Dano** = ATK − DEF, no mínimo 0.
 
@@ -301,6 +301,38 @@ A ordem num ataque (a cura conta os K que **sobram**):
 
 11.7. **Juízo Final (4 K ou mais na Guarda):** você invoca o Juízo Final e vence na hora, depois que a janela de reação da jogada de K se fecha. Na janela,
 o oponente pode quebrar K com Ás e impedir o Juízo Final.
+
+11.8. **Slot da Sorte (quina):** 5 ou mais numéricas do **mesmo valor** na **mesma fileira**, de Ataque ou de Defesa, seguidas ou
+não, formam uma **quina**. Toda quina também é uma quadra e mantém o bônus de quadra (11.4).
+- Cada quina **nova** abre um **Slot**: o jogo sorteia, com chance igual para cada carta, uma entre as **numéricas do cemitério**. Se o
+  **dono da quina** tiver um Mausoléu ativo, temporário ou permanente (11.5.1, 11.5.2), as **especiais do cemitério** também entram no
+  sorteio. O Mausoléu do oponente não conta.
+- **Numérica sorteada:** sai do cemitério e fica **presa à quina**. O valor dela soma na base da **fileira da quina**: no Ataque, antes
+  do × (1 + J); na Defesa, antes do × 2 do Defender e do × (1 + Q). Ela só conta enquanto a quina existir. Quando a fileira fica com
+  menos de 5 cartas daquele valor, a carta presa **volta ao cemitério** e o prêmio some. Essa saída **não cura**: a carta presa não é da
+  Fileira de Defesa.
+- **Especial sorteada:** é usada **na hora**, como a especial da Ressurreição S+ (11.5.3), e nunca vai para a mão. J/Q entram nos Bônus
+  sem gastar o limite da iniciativa, e a quarta Q liga a Defesa Absoluta. K vai à Guarda e abre a reação, podendo levar ao Juízo Final.
+  Ás oferece Armadilha ou Roubo comum, com os alvos usuais. O Selvagem permite escolher J, Q ou A. Sem espaço nos Bônus, sem alvo para o
+  Ás ou com o tempo da escolha esgotado, a carta volta ao cemitério.
+- **O Slot não é coleta:** funciona durante a trava de coleta (11.5), não inicia nem renova a trava, não conta para as três coletas do
+  Mausoléu temporário e não zera essa contagem.
+- **Cemitério sem carta elegível:** o Slot não abre. A quina continua valendo como quadra.
+- **Ordem:**
+  1. O Slot sorteia **ao fim da jogada que formou a quina**, nunca no meio dela. Na Ressurreição S+, a numérica e a especial escolhidas
+     entram primeiro; só então o Slot sorteia, e elas já não estão no cemitério.
+  2. Na revelação do Equipar, **todos os Slots resolvem antes de qualquer Ressurreição** (5.8): primeiro os de quem tem a iniciativa,
+     depois os do outro, e só então as janelas da Ressurreição, na ordem de sempre.
+  3. Duas quinas do mesmo jogador na mesma jogada abrem dois Slots em sequência, **Ataque antes de Defesa**. Cada sorteio só acontece com
+     o Slot anterior resolvido, inclusive a especial dele, e o cemitério do segundo já reflete o primeiro.
+  4. Um Slot na fila cuja quina se desfez antes do sorteio é **cancelado** e não sorteia nada (por exemplo, o Ás do primeiro Slot rouba
+     uma carta da quina que esperava o segundo).
+  5. Uma quina nova formada pela especial de um Slot (por exemplo, pelo Roubo do Ás) entra no fim da fila e abre o próprio Slot.
+- **Uma quina por valor e fileira:** a sexta carta igual não abre outro Slot. A quina só abre um Slot novo depois de se desfazer e se
+  formar de novo.
+
+**Exemplo.** Você tem cinco 7 no Ataque (35, mais 7 da quadra = 42) e 2 J. O Slot sorteia um 9: ATK = (42 + 9) × 3 = **153**. O ataque
+seguinte tira o 7 da frente e sobram quatro 7. A quina se desfaz, o 9 volta ao cemitério, e a quadra segue: ATK = (28 + 7) × 3 = 105.
 
 ## 12. A janela de reação
 

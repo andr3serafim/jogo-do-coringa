@@ -10,7 +10,7 @@
 // dela (a troca): `data-soltar`, com as chaves de `model/drag.ts`. A zona de dentro só vale quando o motor deixa trocar; sem isso o
 // gesto sobe até a fileira. Na do oponente (`targets`), cada carta é uma zona `carta:<id>`: o A solta ali para roubá-la (E3).
 import { flyFromTakeoff } from './equip-takeoff.ts';
-import { attackPower, defensePower, quadValues, type NumCard, type PublicPlayer } from '@coringa/engine';
+import { attackPower, defensePower, type NumCard, type PublicPlayer } from '@coringa/engine';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { cardDropKey, ROW_DROP } from '../../model/drag.ts';
 import { dustPerCard } from '../../model/table-motion.ts';
@@ -26,9 +26,9 @@ import { RowDesolation, useDesolationClosing } from './RowDesolation.tsx';
 import { DefendPin } from './DefendPin.tsx';
 import { KeptLock } from './KeptLock.tsx';
 import { TableCard } from './TableCard.tsx';
-import { useLandingHold, withoutCards } from './landing-hold.ts';
 import { useLead, useReportTotal } from './lead-store.ts';
-import { QuadSeal } from './QuadSeal.tsx';
+import { useRowBonus } from './RowBonus.tsx';
+import { SLOT_INTRO_AT } from '../../model/slot-motion.ts';
 
 export interface RowProps {
   /** Nome acessível do grupo: "Sua fileira de ataque". */
@@ -153,18 +153,19 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
   const anim = useAnim();
   const fx = useFxLayer();
   const cards: NumCard[] = kind === 'ATK' ? side.attackRow : side.defenseRow;
-  const buffs = kind === 'ATK' ? side.attackBuffs : side.defenseBuffs;
-  // O total não conta a carta que ainda vai pousar (na fileira ou nos bônus dela), e sobe no pouso.
-  const hold = useLandingHold([...cards, ...buffs].map((card) => card.id));
-  const counted = hold.pending.size === 0 ? side : withoutCards(side, hold.pending);
+  // A conta que espera os pousos e a entrega do Slot, a mesma dos selos de bônus (que moram no centro do campo, `RowBonus`).
+  const { hold, counted, quads } = useRowBonus(side, kind);
   // O Defender ×2: a Defesa dobra quando o pino assenta (`useDefendLanded`), e a regra segue no `defensePower`.
   const defendMark = anim.defending(side.id, kind === 'DEF' && side.defending === true);
   const pinned = kind === 'DEF' && defendMark.on;
   const doubled = useDefendLanded(pinned, defendMark.live);
   const total = kind === 'ATK' ? attackPower(counted) : defensePower({ ...counted, ...(doubled ? { defending: true as const } : { defending: undefined }) });
-  const rowCards = kind === 'ATK' ? counted.attackRow : counted.defenseRow;
-  const quads = quadValues(rowCards);
   const vacancies = Math.max(0, limit - cards.length);
+  // Na abertura do Slot, as numéricas da quina dele acendem em sequência (só opacidade e escala, no CSS; nada com movimento reduzido).
+  const quina = anim.fx.luckQuina;
+  const quinaValue = quina !== null && quina.player === side.id && quina.row === kind ? quina.value : null;
+  // A ordem de cada numérica dentro da quina (0, 1, 2…), não na fileira: a primeira pulsa na hora, venha de onde vier.
+  const quinaOrder = new Map(cards.filter((card) => card.value === quinaValue).map((card, order) => [card.id, order]));
   // O total mostrado espera a batida do dano e conta até o valor do motor.
   const shownTotal = useCountedNumber(total);
   // A liderança compara o total que a fileira mostra (o que espera o pouso e conta na batida do golpe; decisoes.md 2026-11-08 (2), C7).
@@ -218,6 +219,7 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
       >
         {desolated || closing ? <RowDesolation closing={closing} /> : null}
         {cards.map((card, index) => {
+          const pulse = quinaOrder.get(card.id);
           // O cadeado da carta que ficou (regra 8): só na fileira e no dono dele, e a partir da batida dele (`anim.kept`).
           const lock = kept?.get(card.id);
           const locked = lock !== undefined && lock.player === side.id && lock.row === kind && anim.kept(card.id, true);
@@ -227,8 +229,13 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
               data-soltar={
                 droppable && index === cards.length - 1 ? ROW_DROP[kind].last : targets ? cardDropKey(card.id) : undefined
               }
+              data-quina-acesa={pulse === undefined ? undefined : ''}
               className="relative min-w-0 [--soltar-folga:-4px]"
-              style={{ '--ordem': index } as CSSProperties}
+              style={
+                pulse === undefined
+                  ? ({ '--ordem': index } as CSSProperties)
+                  : ({ '--ordem': index, '--quina-atraso': `${pulse * SLOT_INTRO_AT.pulseStepMs}ms`, '--quina-ms': `${SLOT_INTRO_AT.pulseMs}ms` } as CSSProperties)
+              }
             >
               <TableCard card={card} size="field" front={index === 0} quad={quads.includes(card.value)} />
               {locked ? <KeptLock lock={lock} /> : null}
@@ -269,19 +276,6 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
           </span>
           {kind === 'DEF' ? <DefendPin on={pinned} animate={defendMark.live} tipId={`defender-${side.id}`} owner={owner} /> : null}
         </span>
-        {quads.length > 0 ? (
-          <span className="flex flex-wrap gap-x-2">
-            {quads.map((value) => (
-              <QuadSeal
-                key={value}
-                id={`${key}:quadra:${value}`}
-                value={value}
-                count={rowCards.filter((card) => card.value === value).length}
-                row={kind}
-              />
-            ))}
-          </span>
-        ) : null}
       </div>
     </div>
   );

@@ -32,6 +32,7 @@ import type {
   RoomInfoResponse,
   RoomMessage,
   ServerMessage,
+  SpinMessage,
   StateMessage,
 } from './messages.ts';
 
@@ -42,6 +43,8 @@ export type ConnectionEvent =
   | { type: 'chat'; message: ChatMessage }
   /** A partida gravada: a sala local do treino a emite no fim da partida e o `RoomClient` repassa a mensagem do servidor. */
   | { type: 'replay'; replay: ReplayMessage }
+  /** O GIRAR do Slot da Sorte, repassado pelo servidor aos dois assentos com o prazo novo. */
+  | { type: 'spin'; spin: SpinMessage }
   | { type: 'error'; error: ErrorMessage }
   | { type: 'closed'; code: number; final: boolean };
 
@@ -66,6 +69,8 @@ export interface RoomConnection {
   act(action: PlayerAction, options?: { auto?: boolean }): Promise<AckMessage>;
   concede(): Promise<AckMessage>;
   sendChat?(text: string): Promise<AckMessage>;
+  /** O GIRAR do Slot `slot` do passo `seq`: um aviso sem `ack`, que se perde sem erro se não houver como mandar. */
+  spin?(seq: number, slot: number): void;
   /** Tempo que falta para o prazo, pelo relógio do servidor (nunca negativo); parado até `runsFrom`. */
   remainingMs(deadline: Deadline): number;
 }
@@ -106,6 +111,8 @@ export class RoomClient implements RoomConnection {
   #playerId: PlayerId | null = null;
   #room: RoomMessage | null = null;
   #chatReady = false;
+  /** O `room` da conexão atual anunciou o `spin`: um servidor antigo não o recebe. */
+  #spinReady = false;
   #state: StateMessage | null = null;
 
   readonly #options: RoomClientOptions;
@@ -232,6 +239,12 @@ export class RoomClient implements RoomConnection {
     return this.#request((id) => ({ t: 'chat', id, text }));
   }
 
+  /** Sem `#request`: um aviso visual não justifica dar o socket por morto se o `ack` não vier. */
+  spin(seq: number, slot: number): void {
+    if (!this.#spinReady) return;
+    this.#send({ t: 'spin', seq, slot });
+  }
+
   remainingMs(deadline: Deadline): number {
     // Parado durante a folga de cena: até `runsFrom`, o tempo mostrado é o da decisão inteira.
     const serverNow = this.#now() + this.#clockOffset;
@@ -315,6 +328,7 @@ export class RoomClient implements RoomConnection {
 
   #openSocket(): void {
     this.#chatReady = false;
+    this.#spinReady = false;
     const Impl = this.#options.WebSocketImpl ?? globalThis.WebSocket;
     const ws = new Impl(this.#wsUrl()) as EventSocket;
     this.#ws = ws;
@@ -360,6 +374,7 @@ export class RoomClient implements RoomConnection {
       case 'room':
         this.#room = msg;
         this.#chatReady = msg.chat === true;
+        this.#spinReady = msg.spin === true;
         this.#emit({ type: 'room', room: msg });
         break;
       case 'chat':
@@ -386,6 +401,14 @@ export class RoomClient implements RoomConnection {
         // Só repassa: não guarda estado (quem decide a que partida pertence é a camada de cima, pelo `gameNo`).
         if (typeof msg.gameNo !== 'number' || typeof msg.replay !== 'object' || msg.replay === null) return;
         this.#emit({ type: 'replay', replay: msg });
+        break;
+      case 'spin':
+        // Como o chat: só depois de o `room` desta conexão anunciar o `spin`. Um servidor que não anuncia não o repassa, então o
+        // descarte não perde nada; ele só fecha a porta a um frame solto antes do `room`. O `deadline` vai direto ao relógio da mesa:
+        // `null` ou um objeto com `at` numérico, a forma mínima que o relógio lê.
+        if (!this.#spinReady || typeof msg.seq !== 'number' || typeof msg.slot !== 'number') return;
+        if (msg.deadline !== null && (typeof msg.deadline !== 'object' || typeof msg.deadline.at !== 'number')) return;
+        this.#emit({ type: 'spin', spin: msg });
         break;
       case 'error':
         this.#emit({ type: 'error', error: msg });

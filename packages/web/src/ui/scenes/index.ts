@@ -6,6 +6,7 @@ import { AbsoluteDefense } from './AbsoluteDefense.tsx';
 import { Devastation } from './Devastation.tsx';
 import { FinalBlow } from './FinalBlow.tsx';
 import { FinalJudgment } from './FinalJudgment.tsx';
+import { LuckSlot } from './LuckSlot.tsx';
 import { ReflectCanceled } from './ReflectCanceled.tsx';
 import { ReflectPlayed } from './ReflectPlayed.tsx';
 import { ReflectTriggered } from './ReflectTriggered.tsx';
@@ -28,4 +29,5 @@ export const SCENES: SceneModule = {
   RESURRECTED: Resurrection,
   FINAL_BLOW: FinalBlow,
   EXODIA: FinalJudgment,
+  LUCK_SLOT: LuckSlot,
 };

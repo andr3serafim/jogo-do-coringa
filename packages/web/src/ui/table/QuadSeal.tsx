@@ -23,7 +23,7 @@ export function QuadSeal({ id, value, count, row }: QuadSealProps) {
   const text = quadSealText(value, count);
 
   return (
-    <span className="relative mt-1 inline-flex">
+    <span className="relative inline-flex">
       <button
         ref={button}
         type="button"

@@ -39,15 +39,24 @@
 // O momento da especial do oponente (bloco A dos pontos do playtest, ponto 1) sobe a cortina leve (o véu, `veil`), pela mesma trava; com
 // movimento reduzido, não. A máquina guarda a conta dos momentos do turno (`momentsMs`) para a seguinte, que encolhe o segundo; o
 // `resync` zera.
+//
+// O Slot da Sorte é uma barreira (`model/slot-segments.ts`): a linha do tempo é tocada em segmentos, cortados depois de cada batida de
+// Slot, e o segmento seguinte só é agendado quando o Slot termina (no fim do giro, ou no salto do pular). Todo tempo de dentro de um
+// segmento conta da abertura dele (`anchorOf`, e `localMs` nos leitores do palco). Na batida do Slot, a abertura leva ao GIRAR (`wait`);
+// o giro (`spin`: o clique do dono, o automático depois de `slotAutoMs`, ou o repassado pelo servidor) agenda a entrega, a descida da
+// cortina e a abertura do segmento seguinte. O pular no giro (`skipSlot`) só reagenda esses três; o pulo geral numa batida antes do Slot
+// para na espera do GIRAR, em vez de encerrar a linha do tempo. Sem Slot no passo, há um segmento só, que começa em 0: o player é o de antes.
 import type { PlayerId } from '@coringa/engine';
-import { momentsMs, type StateMessage } from '@coringa/protocol';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { momentsMs, SLOT_WAIT_MS, type StateMessage } from '@coringa/protocol';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { blowOf } from '../../model/blow.ts';
 import { BLOW_MS, lightFits, lightOf, type BlowLight, type Shining } from '../../model/blow-motion.ts';
 import { bannerBeatAt, damageBeatIndex, dealsOf, delaysOf, plannedBannerSwitches, type Deals } from '../../model/effects.ts';
 import { SCENE_MOMENTS } from '../../model/scene-moments.ts';
 import { FIELD_SCENES, RIBBON_SCENES } from '../../model/timeline.ts';
 import { FLASH_WINDOW_MS, FlashLock } from '../../model/flash.ts';
+import { SLOT_INTRO_AT, slotSkipTo } from '../../model/slot-motion.ts';
+import { idsOfSegment, segmentAtMs, segmentsOf, skipTimes, slotPhaseMs, type Segment, type SlotPhase } from '../../model/slot-segments.ts';
 import { arrivalsOf, flightsOf, landingsOf, leavingOf, recoilsOf, reshuffleOf, revealsOf, shiftDelaysOf, TABLE_MOTION, type Landing, type Leaving, type Reshuffle } from '../../model/table-motion.ts';
 import { buildTimeline, quietOnly, timelineMs, type Beat, type TimelineOptions } from '../../model/timeline.ts';
 
@@ -95,6 +104,8 @@ export interface Run {
   reshuffle: Reshuffle | null;
   /** As cartas que voam num tempo próprio (ms), no lugar da mola: a roubada do Roubo S+ (`flightsOf`), só ao vivo. */
   flights: ReadonlyMap<string, number>;
+  /** Os segmentos da barreira do Slot (`segmentsOf`): sem Slot, um só, que começa em 0. */
+  segments: Segment[];
 }
 
 const NOTHING = new Map<string, never>();
@@ -122,6 +133,8 @@ interface Machine {
   ownMoments: number;
   /** Batida de agora (índice em `run.beats`), ou -1 sem batida com duração. */
   index: number;
+  /** O segmento aberto (`run.segments`): o player só agenda as batidas dele. */
+  segment: number;
   done: boolean;
   /** O último `state` quieto que chegou com as batidas no ar (`absorbs`): a linha do tempo de `run` seguiu tocando. */
   absorbed: StateMessage | null;
@@ -155,6 +168,31 @@ function release(prev: Released, ended: Run | null, next: Run | null): Released 
   return { marks, instant, serial: prev.serial + 1, batch: new Set(ended.moved) };
 }
 
+/**
+ * O pulo antes do Slot encerra só as transições do segmento `s` (as cartas que ele mexe), como `release`: as que um segmento seguinte também
+ * mexe remontam, mas se animam de verdade quando ele abrir.
+ */
+function releaseSegment(prev: Released, run: Run, s: number): Released {
+  const ended = [...idsOfSegment(run, run.segments, s)].filter((id) => run.moved.has(id));
+  const later = new Set<string>();
+  for (let next = s + 1; next < run.segments.length; next++) for (const id of idsOfSegment(run, run.segments, next)) later.add(id);
+  const marks = new Map(prev.marks);
+  const instant = new Set<string>();
+  for (const id of ended) {
+    marks.set(id, (marks.get(id) ?? 0) + 1);
+    if (!later.has(id)) instant.add(id);
+  }
+  return { marks, instant, serial: prev.serial + 1, batch: new Set(ended) };
+}
+
+/** Um segmento abre: as cartas dele remontam (uma marca nova, sem `instant`), e o Motion recomeça a transição com o atraso contado dali. */
+function openSegment(prev: Released, ids: ReadonlySet<string>): Released {
+  if (ids.size === 0) return prev;
+  const marks = new Map(prev.marks);
+  for (const id of ids) marks.set(id, (marks.get(id) ?? 0) + 1);
+  return { ...prev, marks };
+}
+
 function makeMachine(state: StateMessage | null, options: TimelineOptions | null, draftShown = false, before: Run['before'] = null): Machine {
   const beats = state !== null && options !== null ? buildTimeline(state.events, options) : [];
   const viewer = options?.viewer ?? null;
@@ -185,8 +223,38 @@ function makeMachine(state: StateMessage | null, options: TimelineOptions | null
     reveals,
     reshuffle: live && !options.reducedMotion ? reshuffleOf(beats, before?.graveyard.at(-1) ?? null) : null,
     flights: live ? flightsOf(beats) : NOTHING,
+    segments: segmentsOf(beats),
   };
-  return { run, index: beats.findIndex((beat) => beat.durationMs > 0), done: run.totalMs === 0, absorbed: null, moments, ownMoments };
+  return { run, index: beats.findIndex((beat) => beat.durationMs > 0), segment: 0, done: run.totalMs === 0, absorbed: null, moments, ownMoments };
+}
+
+/** A primeira batida com duração do segmento (onde ele começa a tocar); sem nenhuma, a primeira dele. */
+function firstBeat(run: Run, segment: Segment): number {
+  for (let i = segment.from; i <= segment.to; i++) if (run.beats[i]!.durationMs > 0) return i;
+  return segment.from;
+}
+
+/** De onde veio o giro: o clique do dono, o automático do fim da espera, ou o repassado pelo servidor (o do oponente). */
+export type SpinSource = 'click' | 'auto' | 'relay';
+
+/** O Slot do segmento aberto, no player: a fase dele e o giro. */
+interface SlotRun {
+  run: Run;
+  /** O segmento que ele fecha. */
+  segment: number;
+  beat: Beat;
+  stage: 'intro' | 'wait' | 'spin';
+  /** O relógio em que o giro começou, deslocado pelo pular: `clock() − spunAt` é sempre o tempo do giro que a cena mostra. */
+  spunAt: number | null;
+  source: SpinSource | null;
+  /** Um giro que chegou antes da espera (o repassado, na abertura): gira assim que o GIRAR apareceria. */
+  pending: SpinSource | null;
+  /** O alvo do último pular (`slotSkipTo`), ou `null`. */
+  skippedTo: number | null;
+  /** Na espera, o relógio em que o giro automático dispara (o timer armado em `enterWait`); `null` fora dela. */
+  autoAt: number | null;
+  phase: SlotPhase;
+  reduced: boolean;
 }
 
 /** O `state` ao vivo que chega com as batidas no ar, na mesma época e só com eventos quietos, não troca a linha do tempo. */
@@ -251,6 +319,33 @@ export interface BeatPlayer {
   blowLight: { light: BlowLight | null } | null;
   /** A luz do golpe que está acesa agora: segue até o fim dela, mesmo depois do pulo ou de um passo novo. */
   shining: Shining | null;
+  /**
+   * A batida de Slot de agora: a fase (`intro` até o GIRAR, `wait` com ele à vista, `spin` depois do giro), o relógio do giro (`spunAt`,
+   * deslocado pelo pular: `performance.now() − spunAt` é o tempo do giro), de onde ele veio e o alvo do último pular. `null` fora dela.
+   */
+  slot: {
+    beat: Beat;
+    stage: 'intro' | 'wait' | 'spin';
+    spunAt: number | null;
+    source: SpinSource | null;
+    skippedTo: number | null;
+    /** Na espera, o prazo do giro automático: o relógio em que ele dispara (`at`) e a espera inteira (`totalMs`). `null` fora dela. */
+    auto: { at: number; totalMs: number } | null;
+  } | null;
+  /** O segmento aberto e os segmentos da linha do tempo (a barreira do Slot): os leitores de tempo do palco contam dele (`localMs`). */
+  segment: number;
+  segments: readonly Segment[];
+  /**
+   * O pulo antes do Slot encerrou as batidas até este instante (ms desde o começo da linha do tempo): o que acontece antes dele é como
+   * pulado (o pouso, as cópias, o voo). 0 sem isso.
+   */
+  skippedBefore: number;
+  /** Gira o Slot `slot` (o índice do `LuckSlotDrawn` no passo): `true` só no giro que começou agora. Na abertura, guarda o giro. */
+  spin(slot: number, source: SpinSource): boolean;
+  /** O pular no giro: o 1º vai à trava, o 2º à entrega, o 3º não faz nada; antes do giro, nada. Só neste aparelho. */
+  skipSlot(): void;
+  /** As batidas de Slot que já entregaram (o número pousou no total). */
+  delivered: ReadonlySet<Beat>;
 }
 
 interface BlowDecision {
@@ -262,10 +357,11 @@ interface BlowDecision {
 /**
  * A batida sobe a cortina: toda cena, menos as de campo (a Devastação acontece na mesa, à vista), e o momento da especial do oponente,
  * com o véu leve. O véu também é troca de luminância (spec da web §10.4): passa pela mesma trava, e com movimento reduzido não sobe. O seu
- * Roubo S+ (`moment.own`) não tem véu: a mesa fica à vista e a faixa diz o roubo (spec 2026-12-03-roubo-s-mais §7.2).
+ * Roubo S+ (`moment.own`) não tem véu: a mesa fica à vista e a faixa diz o roubo (spec 2026-12-03-roubo-s-mais §7.2). Nem a especial que a
+ * roleta do Slot já levou até a zona (`reeled`): o momento dela não desenha nada.
  */
 const curtained = (beat: Beat, reduced: boolean): boolean =>
-  (beat.kind === 'scene' && beat.scene !== null && !FIELD_SCENES.has(beat.scene)) || (beat.kind === 'moment' && !reduced && beat.moment?.own !== true);
+  (beat.kind === 'scene' && beat.scene !== null && !FIELD_SCENES.has(beat.scene)) || (beat.kind === 'moment' && !reduced && beat.moment?.own !== true && !beat.reeled);
 
 /**
  * Uma batida com cortina (`curtained`) começa antes de a luz `light` da batida `index` acabar mais a janela da regra de flash? Então a luz não
@@ -290,13 +386,29 @@ export interface BeatPlayerOptions {
   holdOwnMoments?: boolean;
   /** Este `state` trouxe a primeira cura passiva da partida (`TimelineOptions.teachHeal`). */
   teachHeal?: boolean;
+  /** Quanto o Slot de `owner` espera pelo GIRAR antes de girar sozinho, em ms (padrão `SLOT_WAIT_MS`). */
+  slotAutoMs?: (owner: PlayerId) => number;
+  /** Os giros que o servidor repassou, do passo `seq`: o do passo da linha do tempo gira; o de outro passo é ignorado. */
+  relayedSpins?: { seq: number; slots: readonly number[] } | null;
 }
 
 const NO_READING = (): number => 0;
+const SLOT_WAIT = (): number => SLOT_WAIT_MS;
+const NO_BEATS: ReadonlySet<Beat> = new Set();
 
 export function useBeatPlayer(
   state: StateMessage | null,
-  { reducedMotion, decisionPending, skipForcedReaction = false, bannerReadMs = NO_READING, draftShown = false, holdOwnMoments = false, teachHeal = false }: BeatPlayerOptions,
+  {
+    reducedMotion,
+    decisionPending,
+    skipForcedReaction = false,
+    bannerReadMs = NO_READING,
+    draftShown = false,
+    holdOwnMoments = false,
+    teachHeal = false,
+    slotAutoMs = SLOT_WAIT,
+    relayedSpins = null,
+  }: BeatPlayerOptions,
   onSettled?: () => void,
 ): BeatPlayer {
   // O `state` com que a mesa abre (recarregar a página, entrar na partida) já está feito: não há de onde animar. A exceção é o primeiro
@@ -552,14 +664,148 @@ export function useBeatPlayer(
   const [arrived, setArrived] = useState<{ run: Run; index: number } | null>(null);
   /** A linha do tempo cujos timers ainda valem: o pulo a solta, e o que ela agendou deixa de acontecer. */
   const live = useRef<Run | null>(null);
-  /** Onde a linha do tempo de agora começou, no relógio da trava. */
-  const runStart = useRef<{ run: Run; at: number } | null>(null);
+  /**
+   * Onde cada segmento da linha do tempo de agora começou, no relógio da trava, menos o `originMs` dele (`anchorOf`): o instante `ms` de uma
+   * batida do segmento cai em `âncora + ms`. Sem Slot, a âncora do segmento 0 é o começo da linha do tempo.
+   */
+  const anchors = useRef<{ run: Run; at: Map<number, number> } | null>(null);
+  const setAnchor = (of: Run, segment: number, at: number) => {
+    if (anchors.current?.run !== of) anchors.current = { run: of, at: new Map() };
+    anchors.current.at.set(segment, at);
+  };
+  /** A âncora do segmento da batida `of`, ou `null` (uma batida de outra linha do tempo, ou de um segmento que ainda não abriu). */
+  const anchorOf = useCallback((of: Beat): number | null => {
+    const now = anchors.current;
+    if (now === null || !now.run.beats.includes(of)) return null;
+    return now.at.get(segmentAtMs(now.run.segments, of.startMs)) ?? null;
+  }, []);
+
+  // --- O Slot ---
+  /** O Slot do segmento aberto: a verdade fica na ref (os timers e o clique a leem na hora), e o desenho lê a cópia em `slotShown`. */
+  const slotRef = useRef<SlotRun | null>(null);
+  const [slotShown, setSlotShown] = useState<SlotRun | null>(null);
+  const setSlot = (next: SlotRun | null) => {
+    slotRef.current = next;
+    setSlotShown(next);
+  };
+  /** Os timers do Slot (o giro automático, a entrega, a descida da cortina e a abertura do segmento seguinte): o pular só reagenda estes. */
+  const slotTimers = useRef<number[]>([]);
+  const clearSlotTimers = () => {
+    slotTimers.current.forEach((timer) => window.clearTimeout(timer));
+    slotTimers.current = [];
+  };
+  const [delivered, setDelivered] = useState<{ run: Run; beats: ReadonlySet<Beat> } | null>(null);
+  /** O pulo antes do Slot: até onde a linha do tempo `run` ficou como pulada. */
+  const [skippedBefore, setSkippedBefore] = useState<{ run: Run; ms: number } | null>(null);
+  const autoMs = useRef(slotAutoMs);
+  useEffect(() => {
+    autoMs.current = slotAutoMs;
+  }, [slotAutoMs]);
+
+  /** Agenda `action` daqui a `ms` entre os timers do Slot, se o Slot `of` ainda for o de agora. */
+  const slotAt = (of: SlotRun, ms: number, action: () => void) =>
+    slotTimers.current.push(
+      window.setTimeout(() => {
+        if (live.current === of.run && slotRef.current?.beat === of.beat) action();
+      }, ms),
+    );
+
+  /** O Slot termina: abre o segmento seguinte (as batidas dele contam daqui), ou, no último, encerra a linha do tempo. */
+  const openNext = (of: SlotRun) => {
+    const { run: ran, segment } = of;
+    const next = ran.segments[segment + 1];
+    if (next === undefined) {
+      setMachine((m) => (m.run === ran && !m.done ? { ...m, done: true } : m));
+      return;
+    }
+    const index = firstBeat(ran, next);
+    setMachine((m) => (m.run === ran && !m.done && m.segment === segment ? { ...m, segment: segment + 1, index } : m));
+    setReleased((prev) => openSegment(prev, idsOfSegment(ran, ran.segments, segment + 1)));
+  };
+
+  /** Agenda o fim do giro a partir de agora: a entrega, a descida da cortina e a abertura do segmento seguinte. */
+  const armSpin = (of: SlotRun, { deliverIn, curtainIn, spinEndIn }: { deliverIn: number; curtainIn: number; spinEndIn: number }) => {
+    slotAt(of, deliverIn, () =>
+      setDelivered((prev) => ({ run: of.run, beats: new Set([...(prev?.run === of.run ? prev.beats : []), of.beat]) })),
+    );
+    slotAt(of, curtainIn, () => lowerCurtain(CURTAIN_MIN_HOLD_MS));
+    slotAt(of, spinEndIn, () => openNext(of));
+  };
+
+  const startSpin = (of: SlotRun, source: SpinSource) => {
+    clearSlotTimers();
+    const spun: SlotRun = { ...of, stage: 'spin', spunAt: clock(), source, pending: null, autoAt: null };
+    setSlot(spun);
+    armSpin(spun, skipTimes(spun.phase, 0));
+  };
+
+  /** O GIRAR aparece: o giro guardado gira já; senão, o automático fica armado daqui a `slotAutoMs`. */
+  const enterWait = (of: SlotRun) => {
+    if (of.pending !== null) {
+      const waiting: SlotRun = { ...of, stage: 'wait' };
+      setSlot(waiting);
+      startSpin(waiting, of.pending);
+      return;
+    }
+    // O temporizador do GIRAR (`SlotControl`) lê o `autoAt`: o mesmo prazo deste timer, nunca um relógio à parte.
+    const waitMs = of.phase.autoAt - of.phase.waitAt;
+    const waiting: SlotRun = { ...of, stage: 'wait', autoAt: clock() + waitMs };
+    setSlot(waiting);
+    const index = of.beat.slot!.index;
+    slotAt(waiting, waitMs, () => control.current.spin(index, 'auto'));
+  };
+
+  const spin = (index: number, source: SpinSource): boolean => {
+    const now = slotRef.current;
+    if (now === null || live.current !== now.run || now.beat.slot?.index !== index) return false;
+    if (now.stage === 'intro') {
+      if (now.pending === null) slotRef.current = { ...now, pending: source };
+      return false;
+    }
+    if (now.stage !== 'wait') return false;
+    startSpin(now, source);
+    return true;
+  };
+
+  const skipSlot = () => {
+    const now = slotRef.current;
+    if (now === null || live.current !== now.run || now.stage !== 'spin' || now.spunAt === null || now.reduced) return;
+    const target = slotSkipTo(clock() - now.spunAt, now.beat.slot?.special ?? false);
+    if (target === null) return;
+    clearSlotTimers();
+    const skipped: SlotRun = { ...now, spunAt: clock() - target, skippedTo: target };
+    setSlot(skipped);
+    armSpin(skipped, skipTimes(skipped.phase, target));
+  };
+
+  // Os timers e quem chama de fora leem as funções do Slot por aqui. Elas só usam refs e setters estáveis: as da primeira renderização
+  // valem sempre.
+  const control = useRef({ spin, skipSlot, enterWait });
+  const spinNow = useCallback((index: number, source: SpinSource) => control.current.spin(index, source), []);
+  const skipSlotNow = useCallback(() => control.current.skipSlot(), []);
+
+  // Um `state` novo (ou sair da mesa) cancela a barreira: o giro automático e o fim do giro deixam de acontecer.
+  useEffect(
+    () => () => {
+      slotTimers.current.forEach((timer) => window.clearTimeout(timer));
+      slotTimers.current = [];
+      slotRef.current = null;
+    },
+    [run],
+  );
+
+  const segment = current.segment;
   useEffect(() => {
     if (run.totalMs === 0) return;
+    const seg = run.segments[segment];
+    if (seg === undefined) return;
     live.current = run;
-    // O começo da linha do tempo no relógio da trava: o fim de cada cena se mede nele, mesmo com timers atrasados.
+    // O começo do segmento no relógio da trava: o fim de cada cena se mede nele, mesmo com timers atrasados. Os instantes da linha do
+    // tempo contam da abertura do segmento (`local`); sem Slot, do começo dela.
     const startedAt = clock();
-    runStart.current = { run, at: startedAt };
+    const anchor = startedAt - seg.originMs;
+    setAnchor(run, segment, anchor);
+    const local = (ms: number) => ms - seg.originMs;
     const mine: number[] = [];
     const at = (ms: number, action: () => void) =>
       mine.push(
@@ -567,13 +813,14 @@ export function useBeatPlayer(
           if (live.current === run) action();
         }, ms),
       );
-    run.beats.forEach((beat, i) => {
-      if (beat.durationMs > 0 && beat.startMs > 0) {
-        at(beat.startMs, () => setMachine((m) => (m.run === run && !m.done ? { ...m, index: i } : m)));
+    for (let i = seg.from; i <= seg.to; i++) {
+      const beat = run.beats[i]!;
+      if (beat.durationMs > 0 && local(beat.startMs) > 0) {
+        at(local(beat.startMs), () => setMachine((m) => (m.run === run && !m.done ? { ...m, index: i } : m)));
       }
       if (beat.invert) {
         const { atMs, holdMs } = beat.invert;
-        const sceneEnd = startedAt + beat.startMs + beat.durationMs;
+        const sceneEnd = anchor + beat.startMs + beat.durationMs;
         // A inversão que a conta recusa espera o primeiro instante em que cabe, desde que acabe dentro da cena. A espera confere
         // de novo na hora em que dispara: um timer atrasado não leva o desligar para depois da cena.
         const tryInvert = (delayMs: number, waited: boolean) =>
@@ -582,34 +829,72 @@ export function useBeatPlayer(
             const waitMs = invert(holdMs);
             if (waitMs !== null && waitMs > 0 && clock() + waitMs + holdMs <= sceneEnd) tryInvert(waitMs, true);
           });
-        tryInvert(atMs, false);
+        tryInvert(local(atMs), false);
       }
       // O golpe que a cena do Ataque Absoluto absorveu acende no impacto do feixe (sub-projeto 6 §7.1), no mesmo relógio da inversão.
-      if (beat.hit) at(beat.hit.atMs, () => setLanded({ run, index: i }));
-      if (beat.heal) at(beat.heal.arriveAtMs, () => setArrived({ run, index: i }));
+      if (beat.hit) at(local(beat.hit.atMs), () => setLanded({ run, index: i }));
+      if (beat.heal) at(local(beat.heal.arriveAtMs), () => setArrived({ run, index: i }));
       if (curtained(beat, reduced.current)) {
         // A cortina recusada tenta de novo quando a regra deixa, se ainda faltar bastante cena: numa cena longa, ela não fica de fora só
         // porque a anterior acabou há pouco. A espera confere o relógio de novo: um timer atrasado não a sobe no fim.
         // O Juízo Final pede a cortina cheia só na primeira tentativa: a nova tentativa sobe a de sempre, e a cena fica no painel.
-        const sceneEnd = startedAt + beat.startMs + beat.durationMs;
+        const sceneEnd = anchor + beat.startMs + beat.durationMs;
         const judgment = beat.kind === 'scene' && beat.scene === 'EXODIA';
         const tryRaise = (delayMs: number, full: boolean) =>
           at(delayMs, () => {
             const waitMs = raiseCurtain(beat.kind === 'moment' ? 'moment' : 'scene', full);
             if (waitMs !== null && clock() + waitMs + CURTAIN_RETRY_LEFT_MS <= sceneEnd) tryRaise(waitMs, false);
           });
-        tryRaise(beat.startMs, judgment);
-        if (judgment) at(beat.startMs + SCENE_MOMENTS.EXODIA.videoEnd, passFullCurtain);
-        at(beat.startMs + beat.durationMs, () => lowerCurtain(CURTAIN_MIN_HOLD_MS));
+        if (beat.slot) {
+          // O Slot sobe a cortina depois de as cartas da quina pulsarem à vista, e a desce o giro (`curtainDownAt`): a entrega fica à
+          // vista. A duração da batida é a máxima, não o fim dela.
+          tryRaise(local(beat.startMs) + SLOT_INTRO_AT.curtainAt, false);
+        } else {
+          tryRaise(local(beat.startMs), judgment);
+          if (judgment) at(local(beat.startMs + SCENE_MOMENTS.EXODIA.videoEnd), passFullCurtain);
+          at(local(beat.startMs + beat.durationMs), () => lowerCurtain(CURTAIN_MIN_HOLD_MS));
+        }
       }
-    });
-    at(run.totalMs, () => setMachine((m) => (m.run === run && !m.done ? { ...m, done: true } : m)));
+    }
+    if (seg.slot === null) {
+      slotRef.current = null;
+      at(local(run.totalMs), () => setMachine((m) => (m.run === run && !m.done ? { ...m, done: true } : m)));
+    } else {
+      // O segmento fecha num Slot: a abertura, o GIRAR em `waitAt` e o giro (o automático, o clique ou o repassado) abrem o seguinte.
+      const slotBeat = run.beats[seg.slot]!;
+      const opening: SlotRun = {
+        run,
+        segment,
+        beat: slotBeat,
+        stage: 'intro',
+        spunAt: null,
+        source: null,
+        pending: null,
+        skippedTo: null,
+        autoAt: null,
+        phase: slotPhaseMs(slotBeat, autoMs.current(slotBeat.slot!.owner), reduced.current),
+        reduced: reduced.current,
+      };
+      slotRef.current = opening;
+      setSlotShown(opening);
+      at(local(slotBeat.startMs) + opening.phase.waitAt, () => {
+        const now = slotRef.current;
+        if (now?.beat === slotBeat && now.stage === 'intro') control.current.enterWait(now);
+      });
+    }
     timers.current = mine;
     return () => {
       mine.forEach((timer) => window.clearTimeout(timer));
       if (live.current === run) live.current = null;
     };
-  }, [run, invert, raiseCurtain, passFullCurtain, lowerCurtain]);
+  }, [run, segment, invert, raiseCurtain, passFullCurtain, lowerCurtain]);
+
+  // Os giros que o servidor repassou: só os do passo desta linha do tempo (um `spin` atrasado de outro passo não gira nada).
+  const slotStage = slotShown?.run === run ? slotShown.stage : null;
+  useEffect(() => {
+    if (relayedSpins === null || run.state === null || relayedSpins.seq !== run.state.seq) return;
+    for (const index of relayedSpins.slots) control.current.spin(index, 'relay');
+  }, [relayedSpins, run, segment, slotStage]);
 
   // --- A luz do golpe (impacto no combate §7) ---
   // Cada golpe comum decide, uma vez, se a luz dele acende: ao vivo, sem movimento reduzido, se ela cabe inteira na batida, se nenhuma cena
@@ -638,7 +923,8 @@ export function useBeatPlayer(
       light !== null && shineTimer.current === null && lightFits(light, beat.durationMs) && !curtainSoon(run.beats, decidedIndex, light, reduced.current)
         ? light
         : null;
-    const start = runStart.current?.run === run ? runStart.current.at : clock() - beat.startMs;
+    // O começo do segmento da batida (a âncora), no relógio da trava: as trocas da faixa e o fim da luz se medem nele.
+    const start = anchorOf(beat) ?? clock() - (beat.startMs - (run.segments[segmentAtMs(run.segments, beat.startMs)]?.originMs ?? 0));
     // O par vai à trava no instante em que a luz acende de fato (agora, mais o atraso dela), e não no planejado: num aparelho lento o timer
     // da batida dispara tarde, e a luz tarde gravada cedo deixaria a conta ver trocas que já passaram. As trocas da faixa seguem no relógio
     // da linha do tempo, como a faixa as pede.
@@ -666,7 +952,7 @@ export function useBeatPlayer(
       },
       Math.max(0, onAt + BLOW_MS[granted].durationMs - clock()),
     );
-  }, [run, decidedIndex, lock]);
+  }, [run, decidedIndex, lock, anchorOf]);
   useEffect(
     () => () => {
       if (shineTimer.current !== null) window.clearTimeout(shineTimer.current);
@@ -694,6 +980,36 @@ export function useBeatPlayer(
 
   const [cutRun, setCutRun] = useState<Run | null>(null);
   const skip = useCallback(() => {
+    // Numa batida antes do Slot do segmento, o pulo encerra as batidas de antes dele e para na espera do GIRAR: a roleta não some.
+    const ran = current.run;
+    const slotIndex = ran.segments[current.segment]?.slot ?? null;
+    const opening = slotRef.current;
+    if (!current.done && slotIndex !== null && current.index < slotIndex && opening?.run === ran && opening.stage === 'intro' && live.current === ran) {
+      setReleased((prev) => releaseSegment(prev, ran, current.segment));
+      timers.current.forEach((timer) => window.clearTimeout(timer));
+      timers.current = [];
+      setMachine((m) => (m.run === ran && !m.done ? { ...m, index: slotIndex } : m));
+      setSkippedBefore({ run: ran, ms: opening.beat.startMs });
+      setLingering(null);
+      cutInversion();
+      // O relógio do segmento passa a dizer que o GIRAR aparece agora (a cena e o `sinceBeat` contam daí).
+      setAnchor(ran, current.segment, clock() - (opening.beat.startMs + opening.phase.waitAt));
+      // A cortina do Slot sobe já: a da cena de antes fica no ar (a subida cancela a descida marcada), e a recusada espera a regra. A nova
+      // tentativa fica nos timers do segmento, não nos do Slot: o GIRAR (e o pular do giro) apagam os do Slot, e a cortina tem de subir
+      // mesmo assim. Ela desiste se o Slot já passou da hora de descer a cortina (o giro pulado até a revelação).
+      const raise = () => {
+        const now = slotRef.current;
+        if (live.current !== ran || now?.beat !== opening.beat) return;
+        if (now.stage === 'spin' && now.spunAt !== null && clock() - now.spunAt >= now.phase.curtainDownAt) return;
+        const waitMs = raiseCurtain('scene', false);
+        if (waitMs !== null) timers.current.push(window.setTimeout(raise, waitMs));
+      };
+      raise();
+      control.current.enterWait(opening);
+      return;
+    }
+    clearSlotTimers();
+    slotRef.current = null;
     if (!current.done) setReleased((prev) => release(prev, current.run, null));
     setCutRun(current.run);
     timers.current.forEach((timer) => window.clearTimeout(timer));
@@ -704,7 +1020,7 @@ export function useBeatPlayer(
     cutInversion();
     // Sem a espera mínima da cena: o jogador pulou. A regra de flash ainda vale, e a cortina só desce quando ela deixa.
     lowerCurtain(0);
-  }, [current, cutInversion, lowerCurtain]);
+  }, [current, cutInversion, lowerCurtain, raiseCurtain]);
 
   // Avisa quem espera o fim das batidas (o painel de fim de partida), no fim natural ou no pulo.
   const settled = useRef(onSettled);
@@ -718,10 +1034,29 @@ export function useBeatPlayer(
     settled.current?.();
   }, [current.done, run]);
 
-  const sinceBeat = useCallback((of: Beat): number => {
-    const start = runStart.current;
-    return start !== null && start.run.beats.includes(of) ? clock() - (start.at + of.startMs) : 0;
-  }, []);
+  const slotNow = !current.done && slotShown !== null && slotShown.run === run && slotShown.beat === beat ? slotShown : null;
+  const slot = useMemo(
+    () =>
+      slotNow === null
+        ? null
+        : {
+            beat: slotNow.beat,
+            stage: slotNow.stage,
+            spunAt: slotNow.spunAt,
+            source: slotNow.source,
+            skippedTo: slotNow.skippedTo,
+            auto: slotNow.autoAt === null ? null : { at: slotNow.autoAt, totalMs: slotNow.phase.autoAt - slotNow.phase.waitAt },
+          },
+    [slotNow],
+  );
+
+  const sinceBeat = useCallback(
+    (of: Beat): number => {
+      const anchor = anchorOf(of);
+      return anchor !== null ? clock() - (anchor + of.startMs) : 0;
+    },
+    [anchorOf],
+  );
 
   return {
     run,
@@ -742,5 +1077,12 @@ export function useBeatPlayer(
     skip,
     blowLight: !current.done && decision !== null && decision.run === run && decision.index === current.index ? { light: decision.light } : null,
     shining,
+    slot,
+    segment: current.segment,
+    segments: run.segments,
+    skippedBefore: skippedBefore?.run === run ? skippedBefore.ms : 0,
+    spin: spinNow,
+    skipSlot: skipSlotNow,
+    delivered: delivered?.run === run ? delivered.beats : NO_BEATS,
   };
 }

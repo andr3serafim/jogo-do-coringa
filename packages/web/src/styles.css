@@ -634,6 +634,30 @@
     gap: 0.375rem;
   }
 
+  /*
+   * Os selos de bônus de uma fileira (prévia do autor, 2026-12-21: no centro do campo, junto aos efeitos): a figura da fileira num medalhão
+   * da cor do total (a espada no vermelho, o escudo no azul), sem texto, e os selos ao lado. No vão estreito do PC, o grupo quebra linha
+   * dentro dele (nunca passa por cima das vagas nem do total).
+   */
+  .campo-selos {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    max-width: 100%;
+    gap: 0.25rem;
+  }
+
+  /* Compacta (24 px), para o prêmio e uma quadra caberem numa linha no vão mais estreito do PC (~140 px). */
+  .campo-selos-figura {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    flex: none;
+    border: 2px solid var(--color-tinta);
+    border-radius: 9999px;
+  }
+
   /* Só no campo do oponente: a mão dele, a presença ou o Equipar, e os botões do celular (histórico e menu). */
   .campo-info {
     display: grid;
@@ -1204,6 +1228,96 @@ li[data-joga]::after {
   animation-name: fileira-apara;
   animation-duration: 420ms;
   animation-timing-function: ease-out;
+}
+
+/*
+ * A abertura do Slot da Sorte: as numéricas da quina do sorteio acendem uma a uma e voltam. Os tempos vêm do modelo (`SLOT_INTRO_AT`), pela
+ * `Row`: `--quina-atraso` (a ordem na quina × `pulseStepMs`) e `--quina-ms` (`pulseMs`). Só `scale` e `opacity` nas cartas, nada acende a
+ * tela; com movimento reduzido, nenhum pulso.
+ */
+.fileira-golpe > ul > li[data-quina-acesa] {
+  animation: quina-acesa var(--quina-ms) ease-out both;
+  animation-delay: var(--quina-atraso);
+}
+
+@keyframes quina-acesa {
+  40% {
+    scale: 1.08;
+    opacity: 0.85;
+  }
+  100% {
+    scale: 1;
+    opacity: 1;
+  }
+}
+
+[data-movimento-reduzido] .fileira-golpe > ul > li[data-quina-acesa] {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fileira-golpe > ul > li[data-quina-acesa] {
+    animation: none;
+  }
+}
+
+/*
+ * O prêmio do Slot que se desfaz (a quina acabou): a cópia do selo esmaece e encolhe na batida do `LuckPrizeLost`. A duração vem da batida,
+ * por `--desfazer-ms`; com movimento reduzido, a `Row` nem a desenha.
+ */
+.premio-desfazendo {
+  animation: premio-desfaz var(--desfazer-ms) ease-in both;
+}
+
+@keyframes premio-desfaz {
+  from {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 0.85;
+  }
+}
+
+/*
+ * O pulso do GIRAR (`SlotControl`): só `scale`, sem mudar a luz do botão; o ciclo e quantos cabem na espera vêm do modelo, por `--girar-pulso`
+ * e `--girar-pulsos` (não é sem fim: a espera acaba no giro automático). O `data-pulsa` só existe sem movimento reduzido.
+ */
+[data-girar][data-pulsa] {
+  animation: girar-pulso var(--girar-pulso) ease-in-out var(--girar-pulsos);
+}
+
+@keyframes girar-pulso {
+  50% {
+    scale: 1.07;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-girar][data-pulsa] {
+    animation: none;
+  }
+}
+
+/*
+ * O temporizador do GIRAR (`SlotControl`, prévia do autor, 2026-12-21): o anel em volta do botão esvazia até o giro automático, numa
+ * volta só, sem piscar. Quem o anda é o `SlotControl` (Web Animations, no prazo do player); com movimento reduzido, o anel fica no degrau
+ * que o React desenha. Aqui, só a aparência.
+ */
+.girar-anel,
+.girar-anel-trilho {
+  fill: none;
+  stroke-width: 4px;
+}
+
+.girar-anel-trilho {
+  stroke: color-mix(in srgb, var(--color-papel) 30%, transparent);
+}
+
+.girar-anel {
+  stroke: var(--color-papel);
+  stroke-linecap: round;
 }
 
 /* O ataque defendido bate e volta (spec 2026-12-14-impacto-no-combate §3, §4); a duração vem do modelo, por `--ricochete-ms`. */

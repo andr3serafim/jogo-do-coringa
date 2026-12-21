@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { DAMAGE_BANDS } from '../../src/model/impact.ts';
 import { cueOf, type Cue } from '../../src/model/sound.ts';
 import { buildTimeline, type Beat, type TimelineOptions } from '../../src/model/timeline.ts';
+import { SoundController } from '../../src/sound/controller.ts';
 
 const num = (id: string): NumCard => ({ id, kind: 'NUM', value: 5, suit: 'copas' });
 const face = (id: string, kind: 'J' | 'Q' | 'K' | 'A' = 'K'): SpecialCard => ({ id, kind, suit: 'ouros' });
@@ -63,6 +64,10 @@ const SAMPLES: { [T in GameEvent['type']]: Extract<GameEvent, { type: T }> } = {
   RowCardKept: { type: 'RowCardKept', player: 'p1', row: 'ATK', card: num('n1'), reason: 'EMPTY_DEFENSE' },
   QuadFormed: { type: 'QuadFormed', player: 'p1', quad: { row: 'ATK', value: 7 } },
   QuadBroken: { type: 'QuadBroken', player: 'p1', quad: { row: 'ATK', value: 7 } },
+  LuckPrizeLost: { type: 'LuckPrizeLost', player: 'p1', row: 'ATK', value: 7, card: num('n9') },
+  LuckSlotDrawn: { type: 'LuckSlotDrawn', player: 'p1', row: 'ATK', value: 7, card: num('n9'), pool: ['n9'] },
+  LuckSlotEmpty: { type: 'LuckSlotEmpty', player: 'p1', row: 'ATK', value: 7 },
+  LuckSpecialUsed: { type: 'LuckSpecialUsed', player: 'p1', card: face('j3', 'J'), role: 'J', outcome: 'EQUIPPED' },
   Resurrected: { type: 'Resurrected', player: 'p1', card: num('n4'), row: 'ATK' },
   SpecialResurrected: { type: 'SpecialResurrected', player: 'p1', card: face('j3', 'J'), role: 'J', outcome: 'EQUIPPED' },
   MausoleumActivated: { type: 'MausoleumActivated', player: 'p1', source: 'COLLECTIONS', previousPermanentOwner: null, temporaryThroughRound: 11 },
@@ -109,8 +114,8 @@ describe('o golpe que a cena do Ataque Absoluto absorve (sub-projeto 6 fatia 2)'
 });
 
 describe('cueOf: o mapa batida → pista dos sons', () => {
-  it('a amostra cobre todos os 44 tipos de evento do motor', () => {
-    expect(Object.keys(SAMPLES)).toHaveLength(44);
+  it('a amostra cobre todos os 48 tipos de evento do motor', () => {
+    expect(Object.keys(SAMPLES)).toHaveLength(48);
   });
 
   it('o corte da iniciativa (regra 9) soa como a queimada do limite da mão, dos dois lados', () => {
@@ -329,7 +334,7 @@ describe('cueOf: o mapa batida → pista dos sons', () => {
     const silent = (Object.keys(SAMPLES) as GameEvent['type'][]).filter((type) => !SOUNDING.has(type));
 
     it('a lista dos mudos tem os tipos restantes', () => {
-      expect(silent).toHaveLength(44 - SOUNDING.size);
+      expect(silent).toHaveLength(48 - SOUNDING.size);
     });
 
     it.each(silent)('%s', (type) => {
@@ -351,5 +356,54 @@ describe('o som da cura (decisoes.md 2026-11-23 (10); spec da cura §4.5)', () =
 
   it('na reconexão a cura é muda, como antes', () => {
     expect(cueOf(buildTimeline([healed('p1')], { ...LIVE, mode: 'catchUp' })[0]!, 'p1')).toBeNull();
+  });
+});
+
+describe('a especial que a roleta do Slot entrega', () => {
+  it('para quem assiste, a Guarda do dono só assenta: sem a virada do momento, que não é desenhado', () => {
+    const king = face('k1');
+    const beats = buildTimeline(
+      [
+        { type: 'LuckSlotDrawn', player: 'p1', row: 'ATK', value: 7, card: king, pool: ['k1', 'n2'] },
+        { type: 'LuckSpecialUsed', player: 'p1', card: king, role: 'K', outcome: 'EQUIPPED' },
+        { type: 'GuardPlayed', player: 'p1', cards: [king] },
+      ],
+      { ...LIVE, viewer: 'p2' },
+    );
+    expect(cueOf(beats.at(-1)!, 'p2')).toBe('pouso');
+  });
+});
+
+describe('as pistas do Slot da Sorte', () => {
+  it('a batida LUCK_SLOT não tem pista: quem toca é a cena', () => {
+    const beat = beatOf(SAMPLES.LuckSlotDrawn);
+    expect(beat.scene).toBe('LUCK_SLOT');
+    expect(cueOf(beat, 'p1')).toBeNull();
+    expect(cueOf(beat, 'p2')).toBeNull();
+  });
+
+  it('as fanfarras abaixam a música', async () => {
+    // O controlador de verdade, com um contexto, um tocador e um documento de mentira: só conta os `duck`.
+    const ducks: Cue[] = [];
+    let current: Cue | null = null;
+    const target = Object.assign(new EventTarget(), { visibilityState: 'visible' as DocumentVisibilityState });
+    const controller = new SoundController(
+      {
+        createContext: () => ({ state: 'running', resume: () => Promise.resolve(), suspend: () => Promise.resolve() }),
+        loadSynth: () => Promise.resolve({ play() {} }),
+        loadMusic: () => Promise.resolve({ setMood() {}, setVolume() {}, duck: () => void ducks.push(current!) }),
+      },
+      true,
+      true,
+    );
+    controller.attach(target);
+    target.dispatchEvent(new Event('click'));
+    controller.music('calma');
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    for (const cue of ['slot-alavanca', 'slot-trava', 'slot-giro', 'slot-fanfarra', 'slot-fanfarra-especial'] as const) {
+      current = cue;
+      controller.play(cue);
+    }
+    expect(ducks).toEqual(['slot-giro', 'slot-fanfarra', 'slot-fanfarra-especial']);
   });
 });

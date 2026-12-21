@@ -1,9 +1,10 @@
 import { DEFAULT_CONFIG, type GameEvent } from '@coringa/engine';
-import type { AckCode, AckMessage, ReplayMessage, RoomMessage } from '@coringa/protocol';
+import type { AckCode, AckMessage, ConnectionEvent, Deadline, ReplayMessage, RoomMessage } from '@coringa/protocol';
 import { describe, expect, it } from 'vitest';
 import { legalFor } from '../../src/model/plays.ts';
 import {
   ackOutcome,
+  liveDeadline,
   Session,
   stopReasonFor,
   type SessionDeps,
@@ -909,5 +910,75 @@ describe('Session: a escolha retida da fusão (choiceHeld)', () => {
     expect(session.snapshot().choiceHeld).toBe(true);
     connection.emitState(stateMessage(attack, { seq: 5, resync: true, fusionChoiceReceived: true }));
     expect(session.snapshot().choiceHeld).toBe(false);
+  });
+});
+
+describe('Session: o spin do Slot da Sorte', () => {
+  const TURN_DEADLINE: Deadline = { kind: 'TURN', at: 40_000, players: ['p2'], runsFrom: 20_000 };
+  const spinOf = (seq: number, slot: number, deadline: Deadline | null): ConnectionEvent => ({ type: 'spin', spin: { t: 'spin', seq, slot, deadline } });
+
+  it('o spin repassado vai a slotSpins e o prazo novo vale para o state do mesmo seq', () => {
+    const { connection, session } = setup({ room: ROOM });
+    const state = stateMessage(viewAt(), { seq: 5, deadline: TURN_DEADLINE });
+    connection.emitState(state);
+    expect(session.snapshot()).toMatchObject({ slotSpins: null, deadlineOverride: null });
+    expect(liveDeadline(session.snapshot())).toBe(TURN_DEADLINE);
+
+    const shorter: Deadline = { ...TURN_DEADLINE, at: 36_000, runsFrom: 16_000 };
+    connection.emit(spinOf(5, 0, shorter));
+    // O mesmo `state`: a linha do tempo da mesa não troca.
+    expect(session.snapshot().state).toBe(state);
+    expect(session.snapshot().slotSpins).toEqual({ seq: 5, slots: [0] });
+    expect(session.snapshot().deadlineOverride).toEqual({ seq: 5, deadline: shorter });
+    expect(liveDeadline(session.snapshot())).toBe(shorter);
+
+    const shortest: Deadline = { ...TURN_DEADLINE, at: 33_000, runsFrom: 13_000 };
+    connection.emit(spinOf(5, 1, shortest));
+    expect(session.snapshot().slotSpins).toEqual({ seq: 5, slots: [0, 1] });
+    expect(liveDeadline(session.snapshot())).toBe(shortest);
+
+    // Um spin atrasado de outro passo não muda nada (o servidor só encurta o relógio no passo do Slot).
+    const before = session.snapshot();
+    connection.emit(spinOf(4, 0, TURN_DEADLINE));
+    expect(session.snapshot()).toBe(before);
+  });
+
+  it('sem state, o spin é ignorado; um override de outro seq não vale', () => {
+    const { connection, session } = setup({ room: ROOM });
+    const before = session.snapshot();
+    connection.emit(spinOf(1, 0, TURN_DEADLINE));
+    expect(session.snapshot()).toBe(before);
+    const state = stateMessage(viewAt(), { seq: 5, deadline: TURN_DEADLINE });
+    expect(liveDeadline({ ...before, state, deadlineOverride: { seq: 4, deadline: null } })).toBe(TURN_DEADLINE);
+    expect(liveDeadline({ ...before, state, deadlineOverride: { seq: 5, deadline: null } })).toBeNull();
+    expect(liveDeadline(before)).toBeNull();
+  });
+
+  it('um state novo zera slotSpins e o override', () => {
+    const { connection, session } = setup({ room: ROOM });
+    connection.emitState(stateMessage(viewAt(), { seq: 5, deadline: TURN_DEADLINE }));
+    connection.emit(spinOf(5, 0, { ...TURN_DEADLINE, at: 36_000 }));
+    expect(session.snapshot().slotSpins).not.toBeNull();
+    const next = stateMessage(viewAt(), { seq: 6, deadline: TURN_DEADLINE });
+    connection.emitState(next);
+    expect(session.snapshot()).toMatchObject({ slotSpins: null, deadlineOverride: null });
+    expect(liveDeadline(session.snapshot())).toBe(TURN_DEADLINE);
+  });
+
+  it('o envio antecipado do Equipar segue o prazo encurtado', () => {
+    const view = viewAt({ phase: { kind: 'EQUIP' }, self: { pending: [5, 6, 4], attackRow: [2], defenseRow: [3] } });
+    const equip: Deadline = { kind: 'EQUIP', at: 20_000, players: ['p1', 'p2'] };
+    // O relógio do servidor em 2 s: faltam 18 s; o envio sairia em 16,5 s (local 17 500).
+    const { connection, clock, session } = setup({ room: ROOM, now: 2_000 });
+    connection.emitState(stateMessage(view, { seq: 3, epoch: 7, deadline: equip }));
+    session.equipChoose('DEF');
+    expect(connection.sent).toHaveLength(0);
+    // O Slot girou: o prazo vai a 15 s. Faltam 13 s, e o envio sai 1 500 ms antes disso (local 12 500).
+    connection.emit(spinOf(3, 0, { ...equip, at: 15_000 }));
+    clock.advance(11_499);
+    expect(connection.sent).toHaveLength(0);
+    clock.advance(1);
+    expect(connection.sent).toHaveLength(1);
+    expect(connection.sent[0]).toMatchObject({ type: 'act', options: undefined });
   });
 });

@@ -32,6 +32,8 @@ describe('config', () => {
       defendChoice: true,
       // Regras 17: a Armadilha mira J, Q ou K na janela da jogada de K.
       kingReactionAnyTarget: true,
+      // Regras 18: a quina numérica abre o Slot da Sorte.
+      luckSlot: true,
     });
   });
 

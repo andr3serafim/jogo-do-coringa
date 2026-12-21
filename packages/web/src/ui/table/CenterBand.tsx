@@ -12,6 +12,7 @@
 import type { PlayerView } from '@coringa/engine';
 import type { ReactNode } from 'react';
 import type { ClockFace } from '../../model/clock.ts';
+import { pausedTurnShown } from '../../model/clock.ts';
 import { GRAVEYARD_EMPTY_TIP, pausedTurnText, REPLAY_BAND_TEXT, TIMES_UP_TEXT, trainingBandText, TUTORIAL_BAND_TEXT } from '../../model/copy.ts';
 import type { TrainingLevel } from '../../model/local-room.ts';
 import { DROP } from '../../model/drag.ts';
@@ -49,8 +50,9 @@ export interface CenterBandProps {
 export function CenterBand({ view, names, face, live, training, replay, tutorial, onOpenGraveyard, guide }: CenterBandProps) {
   const note = face?.expired
     ? TIMES_UP_TEXT
-    : // O turno de quem espera fica congelado durante a janela de reação do outro; na coleta da fusão, o Ataque congelado é o do dono da janela.
-      face && face.pausedTurnSeconds !== null && face.mine === (view.phase.kind === 'RESURRECTION' && view.phase.source === 'FUSION')
+    : // O turno de quem espera fica congelado durante a janela de reação do outro; na coleta da fusão, o Ataque congelado é o do dono da janela;
+      // no Slot da Sorte, o de quem estava no turno quando o Slot abriu (`pausedTurnShown`).
+      face && face.pausedTurnSeconds !== null && pausedTurnShown(view, face)
       ? pausedTurnText(face.pausedTurnSeconds)
       : null;
   const noteText = note ? (

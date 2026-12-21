@@ -33,7 +33,7 @@ import { RIBBON_SCENES, SCENE_INVERT_LEAD_MS, type Beat, type SceneKind } from '
 import { Card } from '../cards/Card.tsx';
 import { CORDEL_LOOKS, LooksContext } from '../cards/looks-context.ts';
 import { useSceneBox } from './scene-box.ts';
-import { useScenes } from './scenes-loader.ts';
+import { useScenes, type SceneSlot } from './scenes-loader.ts';
 
 export interface BeatOverlayProps {
   /** A cena que o painel mostra (a de agora, ou a última enquanto a cortina segura). */
@@ -58,6 +58,8 @@ export interface BeatOverlayProps {
   rising?: RisingInfo | null;
   /** O que a mesa diz do golpe final. */
   blow?: FinalBlowInfo | null;
+  /** A roleta do Slot da Sorte, na batida dele. */
+  slot?: SceneSlot | null;
 }
 
 /** A sobreposição da cena de agora, ou nada (a camada fica, só esmaece). */
@@ -92,6 +94,7 @@ function SceneLayer({
   field = null,
   rising = null,
   blow = null,
+  slot = null,
 }: BeatOverlayProps) {
   const layer = useRef<HTMLDivElement>(null);
   const box = useSceneBox(layer, scene !== null || curtain);
@@ -155,6 +158,7 @@ function SceneLayer({
           rising={rising}
           blow={blow}
           sinceBeat={sinceBeat}
+          slot={slot}
         />
       ) : null}
       {/* Sempre montado: até o primeiro aparecer é um esmaecimento, não um pulo de opacidade. */}

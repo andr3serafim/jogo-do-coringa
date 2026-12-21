@@ -16,7 +16,7 @@
 // - "Tocar" avança um passo quando passaram 700 ms E o palco assentou. Um passo sem batida (o Equipar do oponente, um Equipar
 //   vazio) nunca avisa que assentou, então a pergunta "está ocupado?" é feita ao palco quando os 700 ms acabam: se não está,
 //   avança; se está, espera o `onSettled`. Pausar, navegar na mão ou sair da tela cancelam o timer e a espera.
-import { DEFAULT_LOOK, type Look, type RoomMessage, type SeatInfo, type StateMessage } from '@coringa/protocol';
+import { DEFAULT_LOOK, SLOT_BOT_WAIT_MS, type Look, type RoomMessage, type SeatInfo, type StateMessage } from '@coringa/protocol';
 import { RULES_VERSION, type PlayerId } from '@coringa/engine';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DIVERGED_TEXT, myName, opponentName, OTHER_RULES_VERSION_TEXT, replayStoppedText } from '../../model/past-games-copy.ts';
@@ -37,6 +37,9 @@ import { useViewportCut } from '../useViewportCut.ts';
 
 /** Quanto "Tocar" espera entre um passo e o seguinte (além de o palco assentar). */
 const PLAY_STEP_MS = 700;
+
+/** O replay gira o Slot como o Bot do treino, 1 s depois de o GIRAR apareceria: quem assiste vê a moldura aberta antes do giro. */
+const replaySlotAuto = (): number => SLOT_BOT_WAIT_MS;
 
 /** A mesa do replay não tem relógio: nenhum prazo chega a ela. */
 const remainingMs = (): number => 0;
@@ -238,7 +241,7 @@ function Playback({ game, track, prefs }: ReplayViewerProps) {
     <div ref={root} className="contents">
       {/* As aparências gravadas com a partida (decks e raças, fatia 2, G3): cada lado com a do dono. */}
       <LooksProvider look={looks.look} owners={looks.owners}>
-        <Stage snapshot={snapshot} reducedMotion={reducedMotion} onSettled={onSettled}>
+        <Stage snapshot={snapshot} reducedMotion={reducedMotion} onSettled={onSettled} slotAutoMs={replaySlotAuto}>
           <Table
             snapshot={snapshot}
             remainingMs={remainingMs}

@@ -1,4 +1,4 @@
-import type { PlayerId } from '@coringa/engine';
+import type { PlayerId, PlayerView } from '@coringa/engine';
 import type { Deadline, DeadlineKind, PlayerAction, StateMessage } from '@coringa/protocol';
 
 /** Faltando isto ou menos, o relógio entra em urgência (cor e forma). */
@@ -65,6 +65,7 @@ const CUE_KIND: Partial<Record<StateMessage['view']['phase']['kind'], DeadlineKi
   ATTACK_MAIN: 'TURN',
   REACTION: 'REACTION',
   RESURRECTION: 'RESURRECTION',
+  LUCK_SLOT: 'LUCK_SLOT',
 };
 
 /**
@@ -77,4 +78,15 @@ export function turnCue(state: StateMessage | null, legal: readonly PlayerAction
   if (state === null || legal.length === 0) return null;
   const kind = CUE_KIND[state.view.phase.kind];
   return kind === undefined ? null : { key: `${state.epoch}:${kind}`, kind };
+}
+
+/**
+ * O turno congelado (`pausedTurnSeconds`) é de quem esperava a vez: na janela de reação do outro, de quem não reage; na coleta da fusão,
+ * do dono da janela; no Slot da Sorte aberto no meio do turno (`resume` é o `ATTACK_MAIN`), de quem era dono dele, que pode não ser o
+ * dono da especial. O Slot da revelação do Equipar (`resume` não é o `ATTACK_MAIN`) não congela turno nenhum.
+ */
+export function pausedTurnShown(view: Pick<PlayerView, 'me' | 'phase'>, face: Pick<ClockFace, 'mine'>): boolean {
+  const { phase } = view;
+  if (phase.kind === 'LUCK_SLOT') return phase.resume.kind === 'ATTACK_MAIN' && phase.resume.player === view.me;
+  return face.mine === (phase.kind === 'RESURRECTION' && phase.source === 'FUSION');
 }

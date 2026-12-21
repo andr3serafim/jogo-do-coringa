@@ -22,7 +22,7 @@
 // foi continuada com greedy × greedy após o passo 130, mantendo o seu golpe final do 168 para o 169 (rodada 35, 114 de dano).
 // A `absolutos.json` passou a terminar do passo 89 para o 90 (rodada 19), quando o golpe comum do Bot causa 132 de dano em você.
 import { expect, test, type Page } from '@playwright/test';
-import { failOnConsoleErrors, placar, replayControl, replayCounter } from './helpers.ts';
+import { failOnConsoleErrors, openAt, placar, replayControl, watchInversion } from './helpers.ts';
 import { fixtureText } from './fixtures.ts';
 
 const ABSOLUTES = fixtureText('absolutos');
@@ -30,41 +30,13 @@ const SLICE_3 = fixtureText('exodia-devastacao');
 const REFLECT = fixtureText('reflect');
 const SPECIALS = fixtureText('especiais');
 
-/** Abre o replay parado no passo `step` (a rodada `round` é o atalho até perto dele). */
-async function openAt(page: Page, round: number, step: number, game: { id: string; fixture: string } = { id: 'absolutos', fixture: ABSOLUTES }): Promise<void> {
-  await page.addInitScript((games) => window.localStorage.setItem('coringa:partidas', games), game.fixture);
-  await page.goto(`/partidas/${game.id}`);
-  await page.getByRole('combobox', { name: 'Rodada' }).selectOption(String(round));
-  const next = replayControl(page, 'Próximo passo');
-  for (let i = 0; i < 30; i++) {
-    const text = (await replayCounter(page).textContent()) ?? '';
-    if (Number(/^Passo (\d+)/.exec(text)?.[1]) >= step) break;
-    await next.click();
-  }
-  await expect(replayCounter(page)).toHaveText(new RegExp(`^Passo ${step} de \\d+$`));
-  await expect(page.locator('[data-palco]:not([data-ocupado])')).toHaveCount(1);
-}
-
+const ABSOLUTES_GAME = { id: 'absolutos', fixture: ABSOLUTES };
 const SLICE_3_GAME = { id: 'exodia-devastacao', fixture: SLICE_3 };
 const REFLECT_GAME = { id: 'reflect', fixture: REFLECT };
 const SPECIALS_GAME = { id: 'especiais', fixture: SPECIALS };
 
 /** O id da carta que a jogada do passo `step` da `exodia-devastacao.json` ressuscita. */
 const revivedAt = (step: number): string => (JSON.parse(SLICE_3) as Array<{ replay: { steps: Array<{ action: { cardId: string } }> } }>)[0]!.replay.steps[step]!.action.cardId;
-
-/** A partir daqui, a própria página anota, a cada quadro, se a tela inverteu: as consultas de fora poderiam cair entre duas trocas. */
-async function watchInversion(page: Page): Promise<() => Promise<boolean>> {
-  await page.evaluate(() => {
-    const flags = window as unknown as { inverteu: boolean };
-    flags.inverteu = false;
-    const look = () => {
-      if (document.querySelector('[data-palco][data-invertido]')) flags.inverteu = true;
-      requestAnimationFrame(look);
-    };
-    look();
-  });
-  return () => page.evaluate(() => (window as unknown as { inverteu: boolean }).inverteu);
-}
 
 /** O elemento inteiro dentro da janela. */
 async function expectInView(page: Page, selector: string): Promise<void> {
@@ -125,7 +97,7 @@ function finalBlowTests(): void {
 
   test('o golpe final do Bot: o número no seu retrato, sem carimbo, e o toque pula para o seu retrato rachado e a vida 0', async ({ page }) => {
     const guard = failOnConsoleErrors(page);
-    await openAt(page, 19, 89);
+    await openAt(page, 19, 89, ABSOLUTES_GAME);
     await replayControl(page, 'Próximo passo').click();
     await expect(page.locator('[data-cena="FINAL_BLOW"]')).toHaveCount(1);
     await expect(page.locator('[data-golpe-final] [data-alvo]')).toHaveAttribute('data-alvo', 'voce');
@@ -150,7 +122,7 @@ for (const viewport of [
 
     test('o Ataque Absoluto do Bot: a cena com as tarjas, sem rolar de lado, e o toque pula para a vida final', async ({ page }) => {
       const guard = failOnConsoleErrors(page);
-      await openAt(page, 11, 50);
+      await openAt(page, 11, 50, ABSOLUTES_GAME);
       await replayControl(page, 'Próximo passo').click();
       await expect(page.locator('[data-cena="ABSOLUTE_ATTACK"]')).toHaveCount(1);
       await expect(page.locator('[data-faixa-cena="ABSOLUTE_ATTACK"] [data-tarja]')).toHaveCount(2);
@@ -164,7 +136,7 @@ for (const viewport of [
 
     test('a sua Defesa Absoluta: a cena, sem rolar de lado, e o toque pula para a insígnia no seu retrato', async ({ page }) => {
       const guard = failOnConsoleErrors(page);
-      await openAt(page, 13, 58);
+      await openAt(page, 13, 58, ABSOLUTES_GAME);
       await replayControl(page, 'Próximo passo').click();
       await expect(page.locator('[data-cena="ABSOLUTE_DEFENSE"]')).toHaveCount(1);
       await expect(page.locator('[data-faixa-cena="ABSOLUTE_DEFENSE"] [data-tarja]')).toHaveCount(2);

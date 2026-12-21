@@ -112,7 +112,8 @@ export function MomentLayer({ run, beat, cut, view, names, reduced }: MomentLaye
   // instantes dele contam da montagem e sairiam do passo da mesa.
   const [shown, setShown] = useState<{ beat: Beat; serial: number; done: boolean; late: boolean } | null>(null);
   let next = shown;
-  if (beat?.kind === 'moment' && beat.moment !== null && shown?.beat !== beat) {
+  // A especial que a roleta do Slot já levou até a zona (`reeled`) não tem momento: a carta voaria do cemitério uma segunda vez.
+  if (beat?.kind === 'moment' && beat.moment !== null && !beat.reeled && shown?.beat !== beat) {
     next = { beat, serial: (shown?.serial ?? 0) + 1, done: false, late: beat.event.type === 'BuffStolen' && drawings === null };
   }
   else if (shown !== null && (cut || !run.beats.includes(shown.beat))) next = null;

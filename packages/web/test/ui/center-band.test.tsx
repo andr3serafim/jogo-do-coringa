@@ -245,3 +245,23 @@ describe('faixa do centro: turno de ataque suspenso pela coleta', () => {
     else expect(note).not.toBeInTheDocument();
   });
 });
+
+describe('faixa do centro: turno de ataque suspenso pelo Slot da Sorte', () => {
+  // O Slot abriu no turno de `owner`; a especial é de `player`, e o relógio do Slot é dele.
+  const slot = (view: ReturnType<typeof viewOf>, player: 'p1' | 'p2', owner: 'p1' | 'p2') => ({
+    ...view,
+    phase: { kind: 'LUCK_SLOT' as const, player, card: { id: 'as-slot', kind: 'A' as const, suit: 'copas' as const }, resume: { kind: 'ATTACK_MAIN' as const, player: owner } },
+  });
+  const face = (mine: boolean): ClockFace => ({ kind: 'LUCK_SLOT', mine, seconds: 12, urgent: false, expired: false, pausedTurnSeconds: 18 });
+
+  it.each([
+    ['dono da especial e do turno', 'p1', 'p1', true, true],
+    ['dono do turno, vendo o oponente escolher', 'p2', 'p1', false, true],
+    ['dono da especial, mas o turno era do oponente', 'p1', 'p2', true, false],
+  ] as const)('%s', (_label, player, owner, mine, shown) => {
+    band({ view: slot(viewOf(DRAFT.graveyard), player, owner), face: face(mine) });
+    const note = within(region()).queryByText('seu turno: 18 s, pausado');
+    if (shown) expect(note).toBeVisible();
+    else expect(note).not.toBeInTheDocument();
+  });
+});
