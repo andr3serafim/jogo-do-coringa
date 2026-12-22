@@ -32,7 +32,7 @@ import { DEFAULT_PREFS, type Prefs } from './storage.ts';
 
 const isFusionWindow = (state: StateMessage): boolean => state.view.phase.kind === 'RESURRECTION' && state.view.phase.source === 'FUSION';
 export type ConnStatus = 'connecting' | 'open' | 'reconnecting' | 'stopped';
-export type StopReason = 'ROOM_GONE' | 'PROTOCOL' | 'AUTH' | 'OTHER_TAB' | 'LEFT';
+export type StopReason = 'ROOM_GONE' | 'PROTOCOL' | 'AUTH' | 'OTHER_TAB' | 'LEFT' | 'NO_SHOW';
 
 export interface Notice {
   kind: 'rate' | 'rule' | 'autoPass' | 'storage';
@@ -147,6 +147,7 @@ const STOP_BY_CODE: Record<number, StopReason> = {
   4001: 'PROTOCOL',
   4003: 'AUTH',
   4009: 'OTHER_TAB',
+  4010: 'NO_SHOW',
   1000: 'LEFT',
 };
 

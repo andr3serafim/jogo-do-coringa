@@ -108,6 +108,7 @@ describe('stopReasonFor', () => {
     expect(stopReasonFor(4001)).toBe('PROTOCOL');
     expect(stopReasonFor(4003)).toBe('AUTH');
     expect(stopReasonFor(4009)).toBe('OTHER_TAB');
+    expect(stopReasonFor(4010)).toBe('NO_SHOW');
     expect(stopReasonFor(1000)).toBe('LEFT');
   });
 

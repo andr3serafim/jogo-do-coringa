@@ -7,6 +7,8 @@ import { forgetReload, openReloadMarks, reloadOnce } from '../../app/reload-once
 import type { RoomApi } from '../../app/room-api.ts';
 import { navigate } from '../../app/router.ts';
 import { sentLook } from '../../model/looks.ts';
+import { OTHER_OPPONENT_LABEL, PREPARING_LINE } from '../../model/queue-copy.ts';
+import { requestSearch } from '../../model/queue-intent.ts';
 import type { Session } from '../../model/session.ts';
 import {
   forgetSeat,
@@ -291,6 +293,12 @@ function Online({ code, seat, api, store, marks, reload, onAuth }: OnlineProps) 
         case 'LEFT':
           navigate('/');
           return;
+        case 'NO_SHOW':
+          // A sala da busca que não largou: volta à fila, e a volta não conta como busca nova.
+          forgetSeat(store, code);
+          requestSearch({ fresh: false, notice: 'NO_SHOW' });
+          navigate('/buscar', { replace: true });
+          return;
         case 'OTHER_TAB':
           return;
       }
@@ -329,6 +337,12 @@ function Connecting() {
 
 /** "Nova sala": sair da tela da sala desmonta `Online`, cujo efeito descarta a sessão e fecha a conexão. */
 const goPlay = (): void => navigate('/jogar');
+
+/** "Buscar outro oponente", no fim da partida da busca. */
+const goSearch = (): void => {
+  requestSearch({ fresh: true });
+  navigate('/buscar');
+};
 
 interface OnlineRoomProps {
   session: Session;
@@ -390,20 +404,23 @@ function OnlineRoom({ session, code, api, store, reload }: OnlineRoomProps) {
   const banner = status === 'reconnecting' ? <ConnectionBanner slowRetry={snapshot.slowRetry} /> : null;
 
   const lobby = room.status === 'LOBBY';
+  // A sala da busca larga sozinha e não tem convite: os dois já confirmaram na fila.
+  const queued = room.origin === 'QUEUE';
   const unread = chatOpen || !snapshot.chatConnected ? 0 : snapshot.chatReceived - chatReadThrough;
   const screen = lobby ? (
     <Screen>
       {banner}
-      <Lobby session={session} />
+      {queued ? <p role="status">{PREPARING_LINE}</p> : <Lobby session={session} />}
     </Screen>
   ) : snapshot.state === null ? <Connecting /> : (
     <PlayTable
       session={session}
       store={store}
-      inviteLink={roomLink(window.location.origin, code)}
+      inviteLink={queued ? undefined : roomLink(window.location.origin, code)}
       loadVersion={api.version}
       // "Nova sala" leva direto ao formulário de criar (o Início virou um menu, decisoes.md 2026-11-18 (2)).
-      onNewRoom={goPlay}
+      onNewRoom={queued ? goSearch : goPlay}
+      newRoomLabel={queued ? OTHER_OPPONENT_LABEL : undefined}
     />
   );
   return (

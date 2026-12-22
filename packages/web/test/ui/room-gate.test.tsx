@@ -9,9 +9,10 @@ import { urls as bestiario } from '../../src/looks/bestiario/index.ts';
 import { urls as celestial } from '../../src/looks/celestial/index.ts';
 import { portrait, urls as egipcio } from '../../src/looks/egipcio/index.ts';
 import { resetPacks } from '../../src/looks/load.ts';
+import { currentNotice, forgetIntent, requestSearch, takeFresh } from '../../src/model/queue-intent.ts';
 import { RoomGate } from '../../src/ui/screens/RoomGate.tsx';
 import { SoundContext, type SoundApi } from '../../src/ui/sound-context.ts';
-import { FakeConnection, stateMessage, viewAt } from '../fixtures.ts';
+import { FakeConnection, scenarioAt, stateMessage, viewAt } from '../fixtures.ts';
 import { CODE, fakeApi, info, joined, memoryStore, roomMessage, seat, seriousViolations, TOKEN } from './support.tsx';
 
 beforeEach(() => {
@@ -541,6 +542,74 @@ describe('sessão online', () => {
     expect(await seriousViolations(container)).toEqual([]);
     act(() => api.connections[0]!.emitState(stateMessage(viewAt(), { seq: 2 })));
     expect(await seriousViolations(container)).toEqual([]);
+  });
+});
+
+describe('a sala da busca (spec 2026-12-22-busca-casual §2.4)', () => {
+  beforeEach(forgetIntent);
+
+  it('no lobby, larga sozinha: "Preparando a partida…", sem código, convite, pronto nem saída', () => {
+    const { api } = setup({ seated: true });
+    act(() => api.connections[0]!.emitRoom(roomMessage({ origin: 'QUEUE' })));
+    expect(screen.getByRole('status')).toHaveTextContent('Preparando a partida…');
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByText(CODE)).toBeNull();
+    act(() => api.connections[0]!.emitClosed(1006, false));
+    expect(screen.getByText(/Reconectando/)).toBeInTheDocument();
+  });
+
+  it('4010 (o oponente não chegou): apaga o assento e volta à busca com o aviso, sem contar busca nova nem recarregar', () => {
+    const { api, store, reload } = setup({ seated: true });
+    requestSearch({ fresh: true });
+    act(() => api.connections[0]!.emitRoom(roomMessage({ origin: 'QUEUE' })));
+    const before = window.history.length;
+    act(() => api.connections[0]!.emitClosed(4010, true));
+    expect(loadSeat(store, CODE)).toBeNull();
+    expect(window.location.pathname).toBe('/buscar');
+    expect(window.history.length).toBe(before);
+    expect(currentNotice()).toBe('NO_SHOW');
+    expect(takeFresh()).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  function finished(origin?: 'QUEUE') {
+    const all = setup({ seated: true });
+    const result = { kind: 'WIN', winner: 'p1', reason: 'HP' } as const;
+    act(() => {
+      all.api.connections[0]!.emitRoom(
+        roomMessage({ status: 'FINISHED', gameNo: 1, outcome: { gameNo: 1, result, cause: 'NORMAL' }, ...(origin ? { origin } : {}) }),
+      );
+      all.api.connections[0]!.emitState(stateMessage(scenarioAt({ me: 'p1', phase: { kind: 'GAME_OVER', result } }).view, { seq: 2 }));
+    });
+    return all;
+  }
+
+  it('no fim, "Buscar outro oponente" é uma busca nova', async () => {
+    const { user } = finished('QUEUE');
+    expect(screen.queryByRole('button', { name: 'Nova sala' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Buscar outro oponente' }));
+    expect(window.location.pathname).toBe('/buscar');
+    expect(takeFresh()).toBe(true);
+  });
+
+  it('na sala por link, o fim segue com "Nova sala"', async () => {
+    const { user } = finished();
+    expect(screen.queryByRole('button', { name: 'Buscar outro oponente' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Nova sala' }));
+    expect(window.location.pathname).toBe('/jogar');
+  });
+
+  it.each([
+    ['QUEUE', 0],
+    [undefined, 1],
+  ] as const)('o "Copiar link da sala" do menu: origem %s, %i botão', async (origin, count) => {
+    const { api, user } = setup({ seated: true });
+    act(() => {
+      api.connections[0]!.emitRoom(roomMessage({ status: 'PLAYING', gameNo: 1, ...(origin ? { origin } : {}) }));
+      api.connections[0]!.emitState(stateMessage(viewAt(), { seq: 2 }));
+    });
+    await user.click(screen.getByRole('button', { name: 'Menu da partida' }));
+    expect(screen.queryAllByRole('button', { name: 'Copiar link da sala' })).toHaveLength(count);
   });
 });
 

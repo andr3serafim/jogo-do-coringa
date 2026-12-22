@@ -26,6 +26,10 @@ export const USE_HERE_LABEL = 'Usar aqui';
 
 export const FOUND_TITLE = 'Oponente encontrado!';
 export const PLAY_LABEL = 'Jogar';
+/** Na sala da busca, que larga sozinha: os dois acabaram de confirmar. */
+export const PREPARING_LINE = 'Preparando a partida…';
+/** No fim da partida da busca, no lugar de "Nova sala". */
+export const OTHER_OPPONENT_LABEL = 'Buscar outro oponente';
 export const waitingFor = (nickname: string): string => `Esperando ${nickname}…`;
 
 /** Quanto tempo o aviso de um par que falhou fica no lugar da linha de estado. */
