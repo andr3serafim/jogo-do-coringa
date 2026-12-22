@@ -1,6 +1,6 @@
 # Busca casual de partidas
 
-**Estado:** aprovado pelo autor em 2026-12-22, com seis ajustes já incorporados e marcados **[A]**: som ao achar o oponente, limite de 3 min,
+**Estado:** etapa 1 (servidor) implementada; aprovado pelo autor em 2026-12-22, com seis ajustes já incorporados e marcados **[A]**: som ao achar o oponente, limite de 3 min,
 sem Workers Paid por enquanto, a tela "André × Duda" com a localidade, dicas durante a espera e a abertura com os decks. O **protótipo das
 três telas e os textos das 25 dicas também foram aprovados** em 2026-12-22 e estão marcados **[V]**. Nada foi implementado.
 
