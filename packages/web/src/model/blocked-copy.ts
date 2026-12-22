@@ -46,6 +46,8 @@ export function cardBalloonText(card: SpecialCard, reason: NoPlayReason | null, 
     // Regras 21 (o texto do autor, 2026-12-22): uma especial em cada uma das duas primeiras rodadas.
     case 'OPENING_LIMIT':
       return 'Só é possível equipar uma especial em cada rodada inicial.';
+    case 'OPENING_DONE':
+      return 'Você já fechou o Equipar desta rodada.';
     case 'OPENING_KIND':
       return 'Nas rodadas iniciais, só J, Q e K se equipam.';
     case 'FUSION_COLLECTION':

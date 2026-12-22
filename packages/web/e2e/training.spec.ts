@@ -57,12 +57,12 @@ test('treino: três rodadas determinísticas pela interface, sem relógio', asyn
   await expect(history(page)).toContainText('Bot confirmou o Equipar');
 
   // Rodada 3 (Ataque): o Bot tem a iniciativa e ataca primeiro (regras 16: a outra opção é Defender, e ele tem dano). Na vez dele o
-  // Bot rouba duas numéricas suas com os A (o dano e a cura do Roubo, E3) e ataca com J e Q.
+  // Bot rouba duas numéricas suas com os A (o dano e a cura do Roubo, E3), as põe no Ataque e ataca com o J do Equipar (regras 21: uma só).
   await expect(history(page)).toContainText('Bot escolheu atacar primeiro');
   await expect(history(page)).toContainText('Bot roubou 9♦ da fileira de Ataque de você com A♠');
   // Você passa a janela de reação, o golpe dele resolve, e você ataca depois.
   await actionBar(page).getByRole('button', { name: 'Passar', exact: true }).click();
-  await expect(history(page)).toContainText('Ataque de Bot: 50 contra 0 → 50 de dano');
+  await expect(history(page)).toContainText('Ataque de Bot: 68 contra 0 → 68 de dano');
   // A sua Defesa estava vazia: o 10♥ do Bot fica no Ataque (regra 8, decisoes.md 2026-11-30 (1)).
   await expect(history(page)).toContainText('Defesa vazia: 10♥ de Bot fica no Ataque');
   await expect(actionBar(page).getByRole('button', { name: ATTACK_BUTTON })).toBeEnabled();
@@ -73,12 +73,12 @@ test('treino: três rodadas determinísticas pela interface, sem relógio', asyn
   await expect(page.locator('[data-fileira="p2:ATK"] [data-cadeado-fica="EMPTY_DEFENSE"]')).toHaveCount(1);
   await axe(page);
   await playUntil(page, async (p) => (await roundNumber(p).catch(() => 0)) >= 4);
-  // O seu 7♠ e 7♣ (14) contra o 9♦ roubado com a Q do Bot (18): nada passa.
-  await expect(history(page)).toContainText('Ataque de você: 14 contra 18 → 0 de dano');
-  await expect(history(page)).toContainText('Bot causou mais dano (50 × 0) e segue com a iniciativa');
-  await expect.poll(() => lives(page)).toEqual([433, 500]);
+  // O seu 7♠ e 7♣ (14) contra a Defesa vazia do Bot: passa tudo.
+  await expect(history(page)).toContainText('Ataque de você: 14 contra 0 → 14 de dano');
+  await expect(history(page)).toContainText('Bot causou mais dano (68 × 14) e segue com a iniciativa');
+  await expect.poll(() => lives(page)).toEqual([415, 486]);
   // O cadeado do 10♥ saiu com o fim do seu turno.
-  await expect(locks).toHaveCount(0);
+  await expect(page.locator('[data-fileira="p2:ATK"] [data-cadeado-fica]')).toHaveCount(0);
 
   guard.expectClean();
 });

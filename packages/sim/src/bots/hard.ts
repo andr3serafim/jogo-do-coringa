@@ -91,7 +91,13 @@ function orderCandidates(state: GameState, seat: PlayerId, legal: Action[], seed
   const scored = rest
     .filter(isEquip)
     .map((action) => ({ action, value: boardScore(placeEquip(view, action), view.opponent) }));
-  return [...head, ...scored.sort((a, b) => b.value - a.value).map((s) => s.action)];
+  const sorted = scored.sort((a, b) => b.value - a.value).map((s) => s.action);
+  // No Equipar do começo cabe uma especial só (regras 21): a melhor montagem de cada tipo (J, Q, K) vem antes do corte, porque a avaliação da
+  // mesa não conta o K, e só os rollouts dizem se ele vale mais.
+  const kindOf = (a: Action | undefined) => (a?.type === 'EQUIP' && a.specials?.length === 1 ? view.self.hand.find((c) => c.id === a.specials![0])?.kind : undefined);
+  const tried = new Set([undefined, kindOf(head[0])]);
+  const perKind = sorted.filter((a) => !tried.has(kindOf(a)) && tried.add(kindOf(a)));
+  return [...head, ...perKind, ...sorted.filter((a) => !perKind.includes(a))];
 }
 
 /**

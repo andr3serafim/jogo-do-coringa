@@ -61,7 +61,7 @@ describe('noPlayReason: por que a carta da mão não tem jogada (B2)', () => {
     const after = act(before, P1, { type: 'FUSE_ACES', aceIds }).state;
     expect(after.roundKind).toBe('ATTACK');
     expect(reasonOf(after, P1, 'J')).toBe('FUSION_COLLECTION');
-    expect(reason({ round: 2, roundKind: 'EQUIP', phase: { kind: 'RESURRECTION', player: P1, next: null }, p1: { hand: ['J'] } }, 'J')).toBe('OPENING_LIMIT');
+    expect(reason({ round: 2, roundKind: 'EQUIP', phase: { kind: 'RESURRECTION', player: P1, next: null }, p1: { hand: ['J'] } }, 'J')).toBe('OPENING_DONE');
     expect(reason({ round: 4, roundKind: 'EQUIP', phase: { kind: 'RESURRECTION', player: P1, next: null }, p1: { hand: ['J'] } }, 'J')).toBe('EQUIP_ROUND');
   });
 
@@ -71,6 +71,9 @@ describe('noPlayReason: por que a carta da mão não tem jogada (B2)', () => {
       for (const kind of ['J', 'Q', 'K'] as const) expect(reason(opening(round), kind)).toBe('OPENING_LIMIT');
       for (const kind of ['A', 'WILD'] as const) expect(reason(opening(round), kind)).toBe('OPENING_KIND');
     }
+    const sent = act(setup({ ...opening(1), p1: { hand: ['J', 'A'], pending: [5] }, p2: { pending: [3] } }), P1, { type: 'EQUIP', destinations: ['ATK'] }).state;
+    expect(reasonOf(sent, P1, 'J')).toBe('OPENING_DONE');
+    expect(reasonOf(sent, P1, 'A')).toBe('OPENING_KIND');
     expect(reason(opening(1, { openingSingleSpecial: undefined }), 'J')).toBe('EQUIP_ROUND');
   });
 
