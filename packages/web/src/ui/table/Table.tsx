@@ -8,7 +8,7 @@ import type { Deadline, StateMessage } from '@coringa/protocol';
 import * as m from 'motion/react-m';
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { turnCue } from '../../model/clock.ts';
-import { botTitle, equipOpponentText, scoreText, thinkingText } from '../../model/copy.ts';
+import { botTitle, equipOpponentText, scoreText } from '../../model/copy.ts';
 import { opponentDeciding } from '../../model/thinking.ts';
 import { FINAL_JUDGMENT_PREFETCH_GUARD } from '../../model/final-judgment.ts';
 import { completeDraft, draftBoard, draftSpecials } from '../../model/equip.ts';
@@ -238,7 +238,7 @@ function TableView({
   };
 
   const theirs = room?.seats.find((seat) => seat.playerId !== me);
-  // O balão "está pensando" (2026-12-21): a decisão pendente é do oponente, ele está na sala e a mesa está parada; fora do replay.
+  // A nuvem de pensamento no retrato dele (2026-12-22): a decisão pendente é do oponente, ele está na sala e a mesa está parada; fora do replay.
   const thinking = !replay && !busy && theirs?.connected !== false && opponentDeciding(view);
   const names = tableNames(room, me);
   // O relógio: o número mora no placar; "Tempo esgotado", o turno pausado e os anúncios, na faixa do meio.
@@ -289,6 +289,7 @@ function TableView({
               face={face}
               deadline={deadline}
               keyDeadline={state.deadline}
+              thinking={thinking}
               opponentTitle={training !== undefined && !tutorial ? botTitle(names.opponent, training) : undefined}
             />
             {/* A dica do tutorial no PC: a faixa por cima do placar (tapa as barras de vida enquanto aberta). */}
@@ -318,8 +319,8 @@ function TableView({
               player={view.opponent}
               name={names.opponent}
               away={theirs?.connected === false}
-              equip={equipping && !thinking ? equipOpponentText(view.opponent.pendingCount, view.opponent.equipSubmitted, equipIsAutomaticByCount(view.config, view.round, view.opponent.pendingCount, view.opponent.handCount)) : undefined}
-              thinking={thinking ? thinkingText(names.opponent) : undefined}
+              equip={equipping ? equipOpponentText(view.opponent.pendingCount, view.opponent.equipSubmitted, equipIsAutomaticByCount(view.config, view.round, view.opponent.pendingCount, view.opponent.handCount)) : undefined}
+              thinking={thinking}
               tool={
                 <div className="flex items-center gap-2">
                   <HistoryButton

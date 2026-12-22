@@ -1,4 +1,4 @@
-// O balão "está pensando" no campo do oponente (pedido do autor, 2026-12-21). Puro: só lê de quem é a decisão pendente na `view`.
+// Quando a nuvem de pensamento aparece no retrato do oponente (pedido do autor, 2026-12-21 e 2026-12-22). Puro: só lê de quem é a decisão pendente na `view`.
 import { equipIsAutomaticByCount, type PlayerView } from '@coringa/engine';
 
 /** O oponente tem uma decisão pendente: o Equipar dele por montar, a vez dele, a reação dele, a ordem, a Ressurreição ou o Slot da Sorte. */

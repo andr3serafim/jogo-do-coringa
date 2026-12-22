@@ -1,4 +1,4 @@
-// O balão "está pensando" (2026-12-21): só quando a decisão pendente é do oponente.
+// A nuvem de pensamento (2026-12-22): só quando a decisão pendente é do oponente.
 import { describe, expect, it } from 'vitest';
 import { equipOpponentText } from '../../src/model/copy.ts';
 import { opponentDeciding } from '../../src/model/thinking.ts';
@@ -40,7 +40,7 @@ describe('opponentDeciding', () => {
   });
 });
 
-describe('equipOpponentText: o estado do Equipar dele, quando o balão não aparece', () => {
+describe('equipOpponentText: o estado do Equipar dele, quando a nuvem não aparece', () => {
   it('pronto quando confirmou ou sai sozinho; montando enquanto escolhe, mesmo sem numéricas (regras 19)', () => {
     expect(equipOpponentText(2, false)).toBe('montando 2 cartas…');
     expect(equipOpponentText(0, false)).toBe('pronto');

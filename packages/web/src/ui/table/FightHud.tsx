@@ -10,7 +10,7 @@ import type { PlayerView, PublicPlayer } from '@coringa/engine';
 import type { Deadline } from '@coringa/protocol';
 import { useEffect, useRef, useState } from 'react';
 import type { ClockFace } from '../../model/clock.ts';
-import { CLOCK_LABEL, CLOCK_URGENT_LABEL } from '../../model/copy.ts';
+import { CLOCK_LABEL, CLOCK_URGENT_LABEL, thinkingText } from '../../model/copy.ts';
 import { zoneKey, type MarkZone } from '../../model/marks.ts';
 import { useAnim, type Anim } from '../anim/context.ts';
 import { DamageNumber, InkSplat, ShieldBreak } from '../anim/Effects.tsx';
@@ -28,6 +28,7 @@ import { InitiativeSword, SWORD_FLIGHT_MS, type SwordMove, type SwordSide } from
 import { initiativeTier } from '../../model/initiative-aura.ts';
 import { initiativeScore, initiativeScoreText, initiativeText, phaseShortText, type TableNames } from './labels.ts';
 import { MausoleumProgress } from './MausoleumProgress.tsx';
+import { ThinkingCloud } from './ThinkingCloud.tsx';
 import { deadlineKey } from './useClock.ts';
 
 export interface FightHudProps {
@@ -47,9 +48,11 @@ export interface FightHudProps {
    * Só o `<h2>`; a vida ("Vida de Bot") e os textos do leitor de tela seguem com `names`.
    */
   opponentTitle?: string | undefined;
+  /** A decisão pendente é do oponente e a mesa está parada: a nuvem de pensamento no retrato dele. */
+  thinking?: boolean;
 }
 
-export function FightHud({ view, names, face, deadline, keyDeadline = deadline, opponentTitle }: FightHudProps) {
+export function FightHud({ view, names, face, deadline, keyDeadline = deadline, opponentTitle, thinking = false }: FightHudProps) {
   // A urgência soa uma vez por prazo (o `deadlineKey` do prazo de origem identifica o prazo), e só no prazo do jogador.
   const sound = useSound();
   const urgentKey = face?.urgent && face.mine ? deadlineKey(keyDeadline) : null;
@@ -103,7 +106,7 @@ export function FightHud({ view, names, face, deadline, keyDeadline = deadline, 
         <p className="sr-only">{initiativeScoreText(view, names)}</p>
       </div>
       <LookZone owner={view.opponent.id}>
-        <Side side="oponente" view={view} player={view.opponent} name={names.opponent} title={opponentTitle} holder={sword.shown === 'oponente'} aura={auraOf('oponente')} />
+        <Side side="oponente" view={view} player={view.opponent} name={names.opponent} title={opponentTitle} holder={sword.shown === 'oponente'} aura={auraOf('oponente')} thinking={thinking} />
       </LookZone>
       <InitiativeSword holder={sword.shown} move={sword.move} reduced={anim.reduced} busy={anim.busy} hud={hud} />
       <RibbonLayer ribbon={anim.ribbon} reduced={anim.reduced} />
@@ -202,6 +205,8 @@ interface SideProps {
   holder: boolean;
   /** A aura da iniciativa deste lado: a sequência (0 sem aura) e o sopro (0, nenhum). */
   aura: { streak: number; puff: number };
+  /** A nuvem de pensamento no retrato (só no do oponente). */
+  thinking?: boolean;
 }
 
 /**
@@ -214,7 +219,7 @@ function PortraitFace() {
   return <img src={url} alt="" draggable={false} decoding="async" className="size-[82%] object-cover" />;
 }
 
-function Side({ side, view, player, name, title, holder, aura }: SideProps) {
+function Side({ side, view, player, name, title, holder, aura, thinking = false }: SideProps) {
   const self = side === 'voce';
   const zone: MarkZone = self ? 'selfHp' : 'opponentHp';
   const { zones, onSeen } = useTableUi();
@@ -285,6 +290,7 @@ function Side({ side, view, player, name, title, holder, aura }: SideProps) {
         ) : null}
       </span>
       <StreakSeal streak={aura.streak} side={side} />
+      {thinking ? <ThinkingCloud text={thinkingText(name)} reduced={anim.reduced} /> : null}
       </span>
       {/* Posicionado, o nome e a barra ficam por cima da aura da iniciativa (que é posicionada e vem antes): a aura não cobre a vida. */}
       <div className="placar-info relative">
