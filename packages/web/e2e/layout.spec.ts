@@ -210,63 +210,65 @@ for (const viewport of [
   });
 }
 
-// O balão "está pensando" (pedido do autor, 2026-12-22): no PC, inteiro e no vão livre em cima das fileiras do oponente, mesmo com o apelido
-// mais comprido (20 letras largas). A partir de ~920 px o campo já fica em colunas, e vale o mesmo; no celular segue na linha dele, embaixo
-// da mão. O Bot pensa 1,2 s: a medida sai no mesmo quadro em que o balão aparece.
+// A nuvem de pensamento (pedido do autor, 2026-12-22): no canto de cima, à direita, do retrato do oponente, inteira e por cima de tudo. O balão
+// de antes ficava no campo dele, atrás da fita das batidas, que desce logo abaixo do placar. O Bot pensa 1,2 s: a medida sai no mesmo quadro em
+// que a nuvem aparece, sem as animações.
 for (const viewport of [
-  { width: 960, height: 700 },
+  { width: 360, height: 740 },
+  { width: 390, height: 844 },
+  { width: 844, height: 390 },
   { width: 1024, height: 768 },
   { width: 1366, height: 657 },
-  { width: 1536, height: 695 },
   { width: 1915, height: 920 },
-  { width: 390, height: 844 },
 ]) {
-  test(`o balão "está pensando" em ${viewport.width} × ${viewport.height}: o texto inteiro, no lugar dele`, async ({ page }) => {
+  test(`a nuvem de pensamento em ${viewport.width} × ${viewport.height}: no canto do retrato do oponente, inteira e à vista`, async ({ page }) => {
     const guard = failOnConsoleErrors(page);
     await page.setViewportSize(viewport);
     await page.goto('/treino?semente=e2e2631-1&nivel=medio');
     const handle = await page.waitForFunction(() => {
-      const balloon = document.querySelector<HTMLElement>('[data-pensando]');
-      const text = balloon?.lastElementChild;
-      const field = balloon?.closest('.campo');
-      if (!balloon || !text || !field) return null;
+      const cloud = document.querySelector<HTMLElement>('[data-pensando]');
+      const drawing = cloud?.querySelector('svg');
+      if (!cloud || !drawing) return null;
+      // O surgimento no fim: o quadro da medida pode ser o primeiro dele, com a nuvem ainda pequena.
+      for (const animation of cloud.getAnimations()) animation.finish();
       const box = (el: Element) => {
         const { top, bottom, left, right } = el.getBoundingClientRect();
         return { top, bottom, left, right };
       };
-      const measure = () => ({ cut: text.scrollWidth - text.clientWidth, cloud: box(balloon.firstElementChild!), text: box(text) });
-      const bot = measure();
-      const node = text.firstChild as Text;
-      const before = node.data;
-      node.data = `${'W'.repeat(20)} está pensando.`;
-      const long = measure();
-      node.data = before;
+      const at = box(drawing);
+      // O selo "×N" mais largo que aparece, no lugar dele: a semente não chega a uma sequência do Bot.
+      const seal = document.createElement('span');
+      seal.dataset.seloSequencia = '';
+      seal.style.transition = 'none';
+      seal.className = 'absolute -top-2 -right-2 z-20 border-2 border-papel px-1 font-texto text-[10px] font-extrabold leading-tight tabular-nums pc:text-[13px]';
+      seal.textContent = '×10';
+      cloud.before(seal);
+      const sealAt = box(seal);
+      seal.remove();
+      // O que está por cima no meio da nuvem: ela não pega o toque, então liga só para perguntar.
+      cloud.style.pointerEvents = 'auto';
+      const onTop = document.elementFromPoint((at.left + at.right) / 2, at.top + (at.bottom - at.top) * 0.45);
+      cloud.style.pointerEvents = '';
       return {
-        bot,
-        long,
-        floating: getComputedStyle(balloon).position === 'absolute',
-        fontSize: getComputedStyle(text).fontSize,
-        field: box(field),
-        hand: box(field.querySelector('.area-mao')!),
-        rows: box(field.querySelector('[data-fileira]')!),
+        cloud: at,
+        seal: sealAt,
+        portrait: box(document.querySelector('[data-retrato="oponente"]')!),
+        hud: box(document.querySelector('[data-placar]')!),
+        visible: onTop !== null && cloud.contains(onTop),
       };
     });
-    const seen = (await handle.jsonValue())!;
-    const columns = viewport.width >= 960;
-    expect(seen.floating).toBe(columns);
-    expect(seen.fontSize).toBe(columns ? '18px' : '12px');
-    expect(seen.bot.cut, 'o texto do Bot inteiro').toBeLessThanOrEqual(0);
-    if (columns) {
-      expect(seen.long.cut, 'o texto do apelido comprido inteiro').toBeLessThanOrEqual(0);
-      for (const { cloud, text } of [seen.bot, seen.long]) {
-        expect(Math.min(cloud.top, text.top), 'dentro do campo').toBeGreaterThanOrEqual(seen.field.top - 0.5);
-        expect(Math.max(cloud.bottom, text.bottom), 'acima das fileiras').toBeLessThanOrEqual(seen.rows.top + 0.5);
-        expect(cloud.left, 'dentro do campo').toBeGreaterThanOrEqual(seen.field.left - 0.5);
-        expect(text.right, 'antes da mão do oponente').toBeLessThanOrEqual(seen.hand.left + 0.5);
-      }
-    } else {
-      expect(seen.bot.cloud.top, 'embaixo da mão').toBeGreaterThanOrEqual(seen.hand.bottom - 0.5);
-    }
+    const { cloud, seal, portrait, hud, visible } = (await handle.jsonValue())!;
+    expect(visible, 'nada por cima da nuvem').toBe(true);
+    expect(cloud.left, 'do lado direito do retrato').toBeGreaterThan(portrait.left);
+    expect(cloud.right, 'passa da borda direita do retrato').toBeGreaterThan(portrait.right);
+    expect(cloud.top, 'passa da borda de cima do retrato').toBeLessThan(portrait.top);
+    expect(cloud.top, 'inteira na tela').toBeGreaterThanOrEqual(0);
+    expect(cloud.right, 'inteira na tela').toBeLessThanOrEqual(viewport.width);
+    // O corpo da nuvem ocupa os 70% de cima do desenho; o resto, à esquerda, é o rabo.
+    expect(seal.top, 'o selo embaixo do corpo da nuvem').toBeGreaterThanOrEqual(cloud.top + (cloud.bottom - cloud.top) * 0.7);
+    expect(seal.bottom, 'o selo no retrato').toBeLessThanOrEqual(portrait.bottom);
+    // A fita das batidas começa onde o placar acaba.
+    expect(cloud.bottom, 'dentro do placar, acima da fita').toBeLessThanOrEqual(hud.bottom);
     guard.expectClean();
   });
 }

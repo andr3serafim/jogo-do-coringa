@@ -340,13 +340,13 @@ export const quadSealText = (value: number, count: number): string =>
 export const leavingText = (card: Card): string => ` (sai ${cardText(card)})`;
 
 /**
- * O que o oponente está fazendo no Equipar, no campo dele: "pronto" depois de montar; antes, o balão "está pensando" e, quando o balão
+ * O que o oponente está fazendo no Equipar, no campo dele: "pronto" depois de montar; antes, a nuvem de pensamento no retrato e, quando ela
  * não aparece (no replay e durante as batidas), "montando N cartas…".
  */
 export const equipOpponentText = (pendingCount: number, submitted: boolean, automatic = pendingCount === 0): string =>
   submitted || automatic ? 'pronto' : pendingCount === 0 ? 'montando…' : `montando ${pendingCount} ${pendingCount === 1 ? 'carta' : 'cartas'}…`;
 
-/** O balão do campo do oponente enquanto a decisão é dele (pedido do autor, 2026-12-21): "André está pensando." */
+/** O que o leitor de tela ouve da nuvem de pensamento do oponente, enquanto a decisão é dele: "André está pensando." */
 export const thinkingText = (name: string): string => `${name} está pensando.`;
 
 /** A carta já posicionada no resumo: "7♥ → Fileira de Ataque". */

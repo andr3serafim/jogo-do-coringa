@@ -33,7 +33,6 @@ import { Row } from './Row.tsx';
 import { rowHasBonus, RowBonus } from './RowBonus.tsx';
 import { useLandingHold, withoutCards } from './landing-hold.ts';
 import { TableCard } from './TableCard.tsx';
-import { ThinkingBalloon } from './ThinkingBalloon.tsx';
 import { MirrorMark } from './MirrorMark.tsx';
 import { ZonePower } from './ZonePower.tsx';
 
@@ -45,15 +44,15 @@ export interface PlayerFieldProps {
   name: string;
   /** Oponente fora da sala (só no campo dele). */
   away?: boolean;
-  /** O que ele faz no Equipar: "pronto" ou, sem o balão (replay, batidas), "montando 3 cartas…" (só no campo dele, só no Equipar). */
+  /** O que ele faz no Equipar: "pronto" ou, sem a nuvem de pensamento (replay, batidas), "montando 3 cartas…" (só no campo dele, só no Equipar). */
   equip?: string;
-  /** O balão "está pensando" (só no campo dele, enquanto a decisão é dele e a mesa está parada). */
-  thinking?: string | undefined;
+  /** A nuvem de pensamento dele está no placar: o `equip` some, mas guarda a linha (o campo não muda de altura quando o "pronto" chega). */
+  thinking?: boolean;
   /** Controles do cabeçalho do oponente no celular (o botão do histórico). */
   tool?: ReactNode;
 }
 
-export function PlayerField({ side, view, player, name, away = false, equip, thinking, tool }: PlayerFieldProps) {
+export function PlayerField({ side, view, player, name, away = false, equip, thinking = false, tool }: PlayerFieldProps) {
   const self = side === 'self';
   const { hintZone, desolated: desolatedRows } = useTableUi();
   const anim = useAnim();
@@ -141,7 +140,7 @@ interface InfoProps {
   name: string;
   away: boolean;
   equip: string | undefined;
-  thinking: string | undefined;
+  thinking: boolean;
   tool: ReactNode;
 }
 
@@ -172,11 +171,10 @@ function Info({ player, name, away, equip, thinking, tool }: InfoProps) {
           ))}
         </span>
       </div>
-      {away || equip || thinking ? (
+      {away || equip ? (
         <div className="area-nome min-w-0">
           {away ? <p className="text-xs font-bold">fora da sala</p> : null}
-          {equip ? <p className="text-xs font-bold">{equip}</p> : null}
-          {thinking ? <ThinkingBalloon text={thinking} /> : null}
+          {equip ? <p className={`text-xs font-bold ${thinking ? 'invisible' : ''}`}>{equip}</p> : null}
         </div>
       ) : null}
       {tool ? <div className="area-ferr">{tool}</div> : null}
