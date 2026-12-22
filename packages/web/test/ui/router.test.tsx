@@ -44,6 +44,8 @@ describe('parseRoute', () => {
     ['/jogar/x', { name: 'notFound' }],
     ['/treinar', { name: 'practice' }],
     ['/treinar/', { name: 'practice' }],
+    ['/buscar', { name: 'search' }],
+    ['/buscar/', { name: 'search' }],
     ['/opcoes', { name: 'options' }],
     ['/opcoes/', { name: 'options' }],
     ['/opções', { name: 'notFound' }],

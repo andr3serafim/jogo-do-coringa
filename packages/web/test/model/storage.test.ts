@@ -4,6 +4,7 @@ import {
   diagnostic,
   forgetSeat,
   introSkipped,
+  loadBrowserId,
   loadNickname,
   loadPrefs,
   loadSeat,
@@ -510,5 +511,33 @@ describe('a abertura: a marca dos testes de ponta a ponta (decisoes.md 2026-11-1
     const raw = memoryStorage();
     raw.setItem('coringa:abertura', 'true');
     expect(introSkipped(safeStore(raw).store)).toBe(false);
+  });
+});
+
+describe('id do navegador (a busca)', () => {
+  const bytes = (fill: number) => (n: number) => new Uint8Array(n).fill(fill);
+
+  it('sorteia uma vez e devolve sempre o mesmo, em 32 hexadecimais', () => {
+    const { store } = safeStore(memoryStorage());
+    const id = loadBrowserId(store, bytes(0x0a));
+    expect(id).toBe('0a'.repeat(16));
+    expect(id).toMatch(/^[0-9a-f]{32}$/);
+    expect(loadBrowserId(store, bytes(0xff))).toBe(id);
+  });
+
+  it('um valor guardado fora do formato é refeito', () => {
+    const { store } = safeStore(memoryStorage());
+    store.set('coringa:navegador', 'x');
+    expect(loadBrowserId(store, bytes(0xff))).toBe('ff'.repeat(16));
+    expect(store.get('coringa:navegador')).toBe('ff'.repeat(16));
+  });
+
+  it('sem onde guardar, ainda devolve um id', () => {
+    const broken: KeyValueStore = {
+      get: () => { throw new Error('bloqueado'); },
+      set: () => { throw new Error('bloqueado'); },
+      remove: () => undefined,
+    };
+    expect(loadBrowserId(broken, bytes(1))).toBe('01'.repeat(16));
   });
 });

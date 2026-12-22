@@ -181,6 +181,8 @@ function Routes({ api, store }: { api: RoomApi; store: KeyValueStore }) {
           <ReplayScreen key={route.id} store={store} id={route.id} />
         </LazyRoute>
       );
+    // A tela da busca entra na tarefa 4.
+    case 'search':
     case 'notFound':
       return <NotFound />;
   }

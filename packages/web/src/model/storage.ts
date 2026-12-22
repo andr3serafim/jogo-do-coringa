@@ -202,6 +202,27 @@ export function saveNickname(store: KeyValueStore, nickname: string): void {
   writeValue(store, NICKNAME_KEY, nickname);
 }
 
+// --- Id do navegador (a busca) ---
+
+const BROWSER_KEY = 'coringa:navegador';
+const BROWSER_ID = /^[0-9a-f]{32}$/;
+
+/**
+ * O id aleatório deste navegador, que a fila da busca usa para ele não jogar contra si (spec 2026-12-22-busca-casual §4.3). Não identifica
+ * ninguém e só vai na mensagem `enter`: nunca a URL, log ou diagnóstico. Sorteado na primeira busca; um valor fora do formato é refeito.
+ */
+export function loadBrowserId(store: KeyValueStore, randomBytes: (n: number) => Uint8Array): string {
+  try {
+    const saved = store.get(BROWSER_KEY);
+    if (saved !== null && BROWSER_ID.test(saved)) return saved;
+  } catch {
+    // Sem leitura: sorteia um para esta visita.
+  }
+  const id = Array.from(randomBytes(16), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  writeValue(store, BROWSER_KEY, id);
+  return id;
+}
+
 // --- Nível do treino ---
 
 const LEVEL_KEY = 'coringa:nivel';
