@@ -229,15 +229,18 @@ test('fase principal: o K arrasta até a Guarda; a zona errada e fora de zona n�
   await expect(hand(page).getByRole('button')).toHaveCount(4);
   expect(await css(k, 'cursor'), 'a carta que arrasta mostra a mãozinha').toBe('grab');
   expect(await css(k, 'touchAction')).toBe('none');
-  // O A não tem alvo para a Armadilha, mas rouba (E3): arrasta, e no ar as zonas dele são as numéricas do Bot. Solto fora de zona, nada.
+  // O A rouba (E3) e, com as especiais que o Bot equipou no começo (regras 19), arma a Armadilha: no ar, as zonas dele são as numéricas e
+  // as especiais do Bot (cada carta do campo dele é uma zona). Solto fora de zona, nada.
   const ace = handCard(page, ACE);
   expect(await css(ace, 'touchAction')).toBe('none');
   expect(await css(ace, 'cursor')).toBe('grab');
   const numerics = await theirNumerics(page).count();
   expect(numerics, 'o Bot tem numéricas para roubar').toBeGreaterThan(0);
+  const targets = await page.getByRole('region', { name: 'Campo de Bot' }).locator('[data-soltar^="carta:"]').count();
+  expect(targets).toBeGreaterThanOrEqual(numerics);
   await pickUp(page, ace);
   await carryTo(page, await hitPoint(roundHeading(page)));
-  await expect(valid(page)).toHaveCount(numerics);
+  await expect(valid(page)).toHaveCount(targets);
   await letGo(page);
   await expect(ghost(page)).toHaveCount(0);
   await expect(hand(page).getByRole('button')).toHaveCount(4);

@@ -29,7 +29,7 @@ const TUTORIAL_KEY = 'coringa:tutorial';
 
 /** Os textos das dicas 1, 3 e 4 por inteiro (as mais longas são a 1 e a 4) e o começo das outras: o plano da fatia 4, "Textos finais das dicas". */
 const EQUIP_HINT =
-  'Suas numéricas vão para o campo na ordem que quiser: toque numa carta e depois no destino, a espada (Ataque) ou o escudo (Defesa) (ou arraste a carta até a fileira). Cada fileira é uma fila: quando você ataca, a primeira carta do seu Ataque vai para o cemitério (contra a Defesa vazia, ela fica); quando defende, a primeira da sua Defesa. Nas duas primeiras rodadas, toque num J, Q ou K da mão para equipá-lo também (o efeito dele só vale a partir da 3ª rodada); o Ás e o Selvagem ficam na mão, e cada especial na mão é uma carta a menos no próximo Equipar.';
+  'Suas numéricas vão para o campo na ordem que quiser: toque numa carta e depois no destino, a espada (Ataque) ou o escudo (Defesa) (ou arraste a carta até a fileira). Cada fileira é uma fila: quando você ataca, a primeira carta do seu Ataque vai para o cemitério (contra a Defesa vazia, ela fica); quando defende, a primeira da sua Defesa. Nas duas primeiras rodadas, toque num J, Q ou K para equipá-lo; cada especial na mão é uma carta a menos no próximo Equipar.';
 const ORDER_HINT =
   'Quem tem a iniciativa escolhe atacar primeiro ou defender (quem defende não ataca nem reage na rodada, mas a Defesa base dele dobra). Depois de cada rodada de Ataque, ela fica com quem causou mais dano; no empate, não muda.';
 const FIRST_ATTACK_HINT =

@@ -24,9 +24,10 @@ import {
 const TRAINING = '/treino?semente=e2e2631-1&nivel=medio';
 /**
  * A semente da mesa do Equipar à fileira cheia (compra reduzida da regra 15): a rodada 3 é sua com o cemitério vazio (você escolhe a
- * ordem), e a ordem da rodada 5 também, já com a fileira de Ataque cheia (8 cartas). Achada simulando o treino como o E2E o joga.
+ * ordem), e a ordem da rodada 5 também, já com a fileira de Ataque cheia (8 cartas). Achada simulando o treino como o E2E o joga (de novo
+ * com as especiais no Equipar do começo, regras 19).
  */
-const FULL_ROW_TRAINING = '/treino?semente=e2e-movel-18&nivel=medio';
+const FULL_ROW_TRAINING = '/treino?semente=e2e-movel-13&nivel=medio';
 const MIN_TARGET = 44;
 
 /** Todo botão que `buttons` encontra tem pelo menos 44 × 44 px (`boundingBox`). Devolve quantos conferiu: zero seria uma conferência vazia. */

@@ -27,9 +27,9 @@ const TRAINING = '/treino?semente=e2e2631-1&nivel=medio';
 /**
  * A semente do teste do axe por estado (regras de 2026-10-31): com as numéricas da rodada 1 na Defesa, a rodada 3 é sua (você
  * escolhe "Atacar primeiro"), a mão tem J, Q e K (o Reflect na reação ao ataque do Bot) e a Defesa perde carta no ataque dele; a ordem
- * da rodada 5 também é sua. Achada simulando o treino como o E2E o joga (de novo na compra reduzida da regra 15).
+ * da rodada 5 também é sua. Achada simulando o treino como o E2E o joga (de novo com as especiais no Equipar do começo, regras 19).
  */
-const AXE_TRAINING = '/treino?semente=e2e-axe-1773&nivel=medio';
+const AXE_TRAINING = '/treino?semente=e2e-axe-2618&nivel=medio';
 
 const history = (page: Page) => page.getByRole('complementary', { name: 'Histórico da partida' });
 const levelGroup = (page: Page) => page.getByRole('group', { name: 'Nível do bot' });
@@ -330,7 +330,8 @@ for (const size of [
       // Rodada 3: o Bot ataca primeiro (regras 16). A janela de reação ao ataque dele: o gatilho com a prévia (só para o leitor de tela,
       // decisoes.md 2026-11-28 (7)) e o Passar.
       await expect(roundHeading(page)).toHaveText('Rodada 3');
-      await expect(page.locator('[data-gatilho]')).toHaveClass(/sr-only/);
+      // Até o ataque, o Bot pensa 1,2 s em cada jogada (o balão "está pensando") e rouba duas vezes, com as cenas: mais que os 15 s de praxe.
+      await expect(page.locator('[data-gatilho]')).toHaveClass(/sr-only/, { timeout: 30_000 });
       await expect(page.locator('[data-gatilho]')).toContainText(/Bot declarou ataque/);
       const pass = actionBar(page).getByRole('button', { name: 'Passar', exact: true });
       await expect(pass).toBeEnabled();

@@ -2585,7 +2585,8 @@ span:has(> [data-total]) > svg {
 
   /* O balão "está pensando" no campo do oponente (2026-12-21): surge devagar; os pontos são os do "Enviando". */
   .balao-pensando {
-    animation: balao-pensando-surge 240ms ease-out both;
+    /* `backwards`: terminado, o surgimento sai da lista de animações (a espera do axe olha só as que têm fim). */
+    animation: balao-pensando-surge 240ms ease-out backwards;
   }
 
   .balao-pensando-rabo {
