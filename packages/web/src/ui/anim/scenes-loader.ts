@@ -11,6 +11,7 @@ import type { Beat, SceneKind } from '../../model/timeline.ts';
 import type { SceneBox } from './scene-box.ts';
 import type { SuperStealMomentProps } from './SuperStealMoment.tsx';
 import type { CollectedSpecialFlightProps, MausoleumMomentProps } from './MausoleumMoment.tsx';
+import type { TrioThreadsProps } from './TrioThreads.tsx';
 
 /**
  * O que a cena da roleta (`LUCK_SLOT`) desenha: a fase do player (`intro`, `wait`, `spin`), o relógio do giro (`spunAt`, já deslocado pelo
@@ -63,6 +64,7 @@ export interface MomentDrawings {
   BuffStolen: ComponentType<SuperStealMomentProps>;
   MausoleumActivated: ComponentType<MausoleumMomentProps>;
   CollectedSpecialFlight: ComponentType<CollectedSpecialFlightProps>;
+  TrioThreads: ComponentType<TrioThreadsProps>;
 }
 let drawings: MomentDrawings | null = null;
 let pending: Promise<SceneModule> | null = null;
@@ -75,7 +77,7 @@ export function loadScenes(): Promise<SceneModule> {
   pending ??= import('../scenes/index.ts').then(
     (module) => {
       loaded = module.SCENES;
-      drawings = { BuffStolen: module.SuperStealMoment, MausoleumActivated: module.MausoleumMoment, CollectedSpecialFlight: module.CollectedSpecialFlight };
+      drawings = { BuffStolen: module.SuperStealMoment, MausoleumActivated: module.MausoleumMoment, CollectedSpecialFlight: module.CollectedSpecialFlight, TrioThreads: module.TrioThreads };
       prefetchVideo = module.prefetchFinalJudgment;
       for (const listener of listeners) listener();
       return module.SCENES;

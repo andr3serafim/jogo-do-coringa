@@ -215,10 +215,13 @@ describe('Slot da Sorte: a cena da roleta', () => {
     }
   });
 
-  it('a numérica da Compra extra: a faixa com a carta e, na fileira, a entrada vinda do monte', () => {
+  it('a carta da Compra extra: ao vivo, o momento no centro dos dois lados, com a faixa; na reconexão, só a faixa; depois, a entrada na fileira', () => {
     const card = num('n9');
-    const [drew] = buildTimeline([{ type: 'ExtraDrawn', player: 'p1', row: 'ATK', value: 7, card }], { ...LIVE, viewer: 'p2' });
-    expect(drew).toMatchObject({ kind: 'banner', cards: [] });
+    const drawn: GameEvent = { type: 'ExtraDrawn', player: 'p1', row: 'ATK', value: 7, card };
+    for (const viewer of ['p1', 'p2'] as const) {
+      expect(buildTimeline([drawn], { ...LIVE, viewer })[0]).toMatchObject({ kind: 'moment', cards: [], durationMs: PACE_MS.ExtraDrawn, moment: { own: true, impactAtMs: PACE_MS.ExtraDrawn } });
+    }
+    expect(buildTimeline([drawn], { ...LIVE, mode: 'catchUp', viewer: 'p2' })[0]).toMatchObject({ kind: 'banner', moment: null });
     const placed = buildTimeline([{ type: 'ExtraPlaced', player: 'p1', card, row: 'DEF' }], { ...LIVE, viewer: 'p2' });
     expect(placed[0]).toMatchObject({ kind: 'move', cards: ['n9'] });
   });

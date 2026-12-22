@@ -64,7 +64,7 @@ export function reevaluateQuads(s: GameState, p: PlayerState, ev: GameEvent[]): 
     p.resurrections.length = previousResurrectionCount;
   }
   if (s.config.luckSlot === true) reevaluateQuinas(s, p, ev);
-  if (s.config.extraDraw === true) reevaluateTrios(s, p);
+  if (s.config.extraDraw === true) reevaluateTrios(s, p, ev);
 }
 
 /** Vale enquanto a quadra existir, com garantia mínima de `resurrectMinRounds` rodadas (spec §1.8). */

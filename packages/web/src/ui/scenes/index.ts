@@ -15,6 +15,8 @@ import { Resurrection } from './Resurrection.tsx';
 /** A Lâmina do Roubo S+ (spec 2026-12-03-roubo-s-mais §8.1) também mora aqui, fora do JavaScript inicial: a mesa a recebe com as cenas. */
 export { SuperStealMoment } from '../anim/SuperStealMoment.tsx';
 export { CollectedSpecialFlight, MausoleumMoment } from '../anim/MausoleumMoment.tsx';
+/** Os fios de luz da trinca que vale uma Compra extra (regras 20). */
+export { TrioThreads } from '../anim/TrioThreads.tsx';
 /** O vídeo do Juízo Final baixado antes da cena (spec 2026-12-09 §6.2): a mesa o pede por `prefetchFinalJudgmentVideo`. */
 export { prefetchFinalJudgment } from './final-judgment-media.ts';
 

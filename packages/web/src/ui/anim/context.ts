@@ -105,6 +105,8 @@ export interface Anim {
    * selo só o contam no pouso do número, na entrega do Slot.
    */
   prizeHeld(cardId: string): boolean;
+  /** Quantas Compras extras de `player` ainda esperam os fios de luz da trinca chegarem ao monte (`extraDrawsHeld` de `effects.ts`). */
+  extraDrawsHeld(player: PlayerId): number;
   /** O último encerramento na hora de transições (pulo, `state` novo): quais cartas remontaram. A mesa devolve o foco. */
   remounted: { serial: number; ids: ReadonlySet<string> };
   /** `key` do elemento com este `layoutId`: muda quando as transições dele são encerradas na hora (pulo, `state` novo). */
@@ -184,6 +186,7 @@ export const IDLE_ANIM: Anim = {
   dealAt: () => null,
   backsAt: () => null,
   prizeHeld: () => false,
+  extraDrawsHeld: () => 0,
   remounted: { serial: 0, ids: new Set() },
   markOf: () => 0,
   instant: () => false,

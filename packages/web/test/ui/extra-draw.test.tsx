@@ -3,7 +3,8 @@
 import { applyAction, type NumCard, type SpecialCard } from '@coringa/engine';
 import { screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { PlayerAction } from '@coringa/protocol';
+import { PACE_MS, type PlayerAction } from '@coringa/protocol';
+import { EXTRA_AT } from '../../src/model/extra-motion.ts';
 import { advance, banner, cleanup, emit, MINE, mount } from './anim-harness.tsx';
 import { seriousViolations } from './support.tsx';
 import type { ViewSpec } from '../fixtures.ts';
@@ -96,6 +97,64 @@ describe('Compra extra', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     advance(3_000);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('a carta comprada aparece grande no centro, dos dois lados, e voa de lá até a fileira escolhida', () => {
+    const m = mount(TRIO);
+    emit(m, bought(nine), [{ type: 'ExtraDrawn', player: 'p1', row: 'ATK', value: 7, card: nine }]);
+    advance(10);
+    expect(m.container.querySelector('[data-momento]')).toHaveTextContent('9');
+    advance(PACE_MS.ExtraDrawn!);
+    expect(m.container.querySelector('[data-momento]')).toBeNull();
+    const placed: ViewSpec = { ...TRIO, self: { ...TRIO.self, extraDraws: [] } };
+    emit(m, placed, [{ type: 'ExtraPlaced', player: 'p1', card: nine, row: 'DEF' }]);
+    advance(10);
+    expect(m.container.querySelectorAll('[data-voo-especial-recolhida]')).toHaveLength(1);
+    advance(PACE_MS.ExtraPlaced!);
+    expect(m.container.querySelector('[data-voo-especial-recolhida]')).toBeNull();
+  });
+
+  it('com movimento reduzido, a carta aparece parada no centro e não voa', () => {
+    const m = mount(TRIO, { prefs: { reduceMotion: true } });
+    emit(m, bought(nine), [{ type: 'ExtraDrawn', player: 'p1', row: 'ATK', value: 7, card: nine }]);
+    advance(10);
+    expect(m.container.querySelector('[data-momento]')).toHaveTextContent('9');
+    advance(PACE_MS.ExtraDrawn!);
+    emit(m, { ...TRIO, self: { ...TRIO.self, extraDraws: [] } }, [{ type: 'ExtraPlaced', player: 'p1', card: nine, row: 'DEF' }]);
+    advance(10);
+    expect(m.container.querySelector('[data-voo-especial-recolhida]')).toBeNull();
+  });
+
+  /** A trinca se forma: as três cartas da fileira de Ataque. */
+  const form = (m: ReturnType<typeof mount>) => {
+    const cards = m.game.players.find((p) => p.id === 'p1')!.attackRow;
+    emit(m, TRIO, [{ type: 'ExtraDrawEarned', player: 'p1', row: 'ATK', value: 7, cards }]);
+    advance(10);
+  };
+  const button = () => screen.queryByRole('button', { name: /^Compra extra/ });
+
+  it('a trinca que se forma brilha, solta os fios de luz e só então libera o botão, em até 2 s', () => {
+    const m = mount({ ...TRIO, self: { ...TRIO.self, extraDraws: [] } });
+    form(m);
+    expect(m.container.querySelectorAll('[data-fx-overlay="trio"]')).toHaveLength(3);
+    expect(m.container.querySelector('[data-fios-trinca]')).toBeInTheDocument();
+    expect(button()).not.toBeInTheDocument();
+    advance(EXTRA_AT.rise);
+    expect(m.container.querySelectorAll('[data-fio-carta]')).toHaveLength(3);
+    advance(EXTRA_AT.end - EXTRA_AT.rise);
+    expect(EXTRA_AT.end).toBeLessThanOrEqual(2_000);
+    expect(m.container.querySelector('[data-fios-trinca], [data-fx-overlay="trio"]')).toBeNull();
+    expect(button()).toBeEnabled();
+    expect(m.container.querySelectorAll('[data-luz-compra]')).toHaveLength(1);
+  });
+
+  it('com movimento reduzido, as cartas acendem sem fios, e o botão não tem a luz que gira', () => {
+    const m = mount({ ...TRIO, self: { ...TRIO.self, extraDraws: [] } }, { prefs: { reduceMotion: true } });
+    form(m);
+    expect(m.container.querySelector('[data-fios-trinca]')).toBeNull();
+    advance(2_000);
+    expect(button()).toBeEnabled();
+    expect(m.container.querySelector('[data-luz-compra]')).toBeNull();
   });
 
   it('sem violações sérias de acessibilidade', async () => {

@@ -27,6 +27,7 @@ function ready(top: CardSpec, spec: Setup = {}): { s: GameState; card: Card } {
 
 const draw: Action = { type: 'EXTRA_DRAW' };
 const types = (s: GameState, id: PlayerId): string[] => legalActions(viewFor(s, id)).map((a) => a.type);
+const earned = (events: readonly GameEvent[]): GameEvent[] => events.filter((e) => e.type === 'ExtraDrawEarned');
 const steal = (s: GameState, value: Rank, row: 'ATK' | 'DEF' = 'ATK'): Action => ({
   type: 'STEAL',
   cardId: handId(s, P1, 'A'),
@@ -47,12 +48,16 @@ describe('Compra extra: a trinca que a libera', () => {
     const r = act(s, P1, steal(s, 7));
     expect(player(r.state, P1).extraDraws).toEqual([{ row: 'ATK', value: 7 }]);
     expect(types(r.state, P1)).toEqual(expect.arrayContaining(['EXTRA_DRAW', 'DECLARE_ATTACK']));
+    // A mesa acende as três cartas: o evento as leva, na ordem da fileira.
+    expect(earned(r.events)).toEqual([{ type: 'ExtraDrawEarned', player: P1, row: 'ATK', value: 7, cards: player(r.state, P1).attackRow }]);
+    expect(player(r.state, P1).attackRow).toHaveLength(3);
   });
 
   it('quem tem a iniciativa não ganha a compra', () => {
     const s = on({ initiative: P1, p1: { hand: ['A'], attack: [7, 7] }, p2: { attack: [7, 2] } });
     const r = act(s, P1, steal(s, 7));
     expect(player(r.state, P1).extraDraws).toEqual([]);
+    expect(earned(r.events)).toEqual([]);
     expect(actErr(r.state, P1, draw)).toBe('NO_EXTRA_DRAW');
   });
 
@@ -60,6 +65,7 @@ describe('Compra extra: a trinca que a libera', () => {
     const s = on({ round: 4, roundKind: 'EQUIP', phase: { kind: 'EQUIP' }, p1: { hand: ['A'], pending: [7], attack: [7, 7] }, p2: { defense: [7, 2] } });
     let r = act(s, P1, { type: 'EQUIP', destinations: ['ATK'] });
     r = act(r.state, P2, { type: 'EQUIP', destinations: [] });
+    expect(earned(r.events)).toEqual([]);
     expect(currentTrios(player(r.state, P1))).toEqual([{ row: 'ATK', value: 7 }]);
     expect(player(r.state, P1).extraDraws).toEqual([]);
     r = act(r.state, P2, { type: 'CHOOSE_ORDER', first: true });
@@ -83,6 +89,7 @@ describe('Compra extra: a trinca que a libera', () => {
     const s = on({ p1: { hand: ['A', 'A'], attack: [7, 7, 7] }, p2: { attack: [7, 7] } });
     const four = act(s, P1, steal(s, 7));
     expect(player(four.state, P1).extraDraws).toEqual([]);
+    expect(earned(four.events)).toEqual([]);
 
     const again = on({ p1: { hand: ['A'], attack: [7, 7, 7] }, p2: { attack: [7, 2] } });
     const p1 = player(again, P1);

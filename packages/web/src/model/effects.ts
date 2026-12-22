@@ -15,7 +15,7 @@ export const rowKey = (player: PlayerId, row: RowName): string => `${player}:${r
  * O efeito numa carta: a carta do escudo do Reflect, a carta da quadra que acende. A carta que quebra (o K da Guarda, o alvo da Armadilha e
  * do Sacrifício) não tem efeito aqui: quem racha e estoura é a cópia dela, no lugar antigo (`ui/anim/Leaving.tsx`, sub-projeto 6 §8).
  */
-export type CardFx = 'shield' | 'light' | 'cause';
+export type CardFx = 'shield' | 'light' | 'cause' | 'trio';
 
 export interface BeatEffects {
   cards: ReadonlyMap<string, CardFx>;
@@ -117,6 +117,9 @@ function effectsOfEvent(event: GameEvent, view: PlayerView): Partial<BeatEffects
       return { initiative: { holder: event.player, changed: event.changed, streak: event.streak } };
     case 'ReflectPlayed':
       return { cards: fxMap([event.reflect.k.id, event.reflect.j.id, event.reflect.q.id], 'shield') };
+    // As três cartas da trinca que vale uma Compra extra brilham no começo da batida (`EXTRA_AT.glow`).
+    case 'ExtraDrawEarned':
+      return { cards: fxMap(event.cards.map((card) => card.id), 'trio') };
     case 'QuadFormed':
     case 'QuadBroken':
       return { cards: fxMap(quadCards(view, event.player, event.quad.row, event.quad.value), 'light') };
@@ -235,6 +238,14 @@ export function prizeHeld(beats: readonly Beat[], index: number, cardId: string,
   return index <= at && !delivered.has(beats[at]!);
 }
 
+/**
+ * Quantas Compras extras de `player` a mesa ainda não mostra na batida `index`: a `view` já as tem, mas o botão só aparece quando os fios de
+ * luz da trinca chegam ao monte (o fim da batida do `ExtraDrawEarned`).
+ */
+export function extraDrawsHeld(beats: readonly Beat[], index: number, player: PlayerId): number {
+  return beats.filter((beat, i) => i >= index && beat.event.type === 'ExtraDrawEarned' && beat.event.player === player).length;
+}
+
 // O destino da carta do Slot mora na linha do tempo (`reelDelivered` marca as batidas com ele); daqui segue exportado para a mesa e as cenas.
 export { slotDelivery, type SlotDelivery } from './timeline.ts';
 
@@ -309,7 +320,7 @@ export function delaysOf(beats: readonly Beat[]): ReadonlyMap<string, number> {
 }
 
 export interface Deals {
-  /** Cartas com id que entram (as suas e a numérica da Compra extra): id → quando, em ms (o início da batida, em leque). */
+  /** Cartas com id que entram (as suas): id → quando, em ms (o início da batida do `CardsDealt`, em leque). */
   cards: ReadonlyMap<string, number>;
   /** Cartas sem id (o verso na mão do oponente): quantas entram, quando entra a primeira e o intervalo do leque. */
   backs: ReadonlyMap<PlayerId, { count: number; startMs: number; staggerMs: number }>;
@@ -330,8 +341,6 @@ export function dealsOf(beats: readonly Beat[]): Deals {
   const cards = new Map<string, number>();
   const backs = new Map<PlayerId, { count: number; startMs: number; staggerMs: number }>();
   for (const beat of beats) {
-    // A numérica da Compra extra entra na fileira vinda do monte (regras 20).
-    if (beat.event.type === 'ExtraPlaced' && beat.event.row) cards.set(beat.event.card.id, beat.startMs);
     if (beat.event.type !== 'CardsDealt') continue;
     const { player, count, cards: dealt } = beat.event;
     if (dealt) {

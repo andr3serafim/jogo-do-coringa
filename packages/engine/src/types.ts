@@ -483,6 +483,8 @@ export type GameEvent =
    * Sem `role` só quando ninguém escolheu o papel: o Selvagem no tempo esgotado.
    */
   | { type: 'LuckSpecialUsed'; player: PlayerId; card: SpecialCard; role?: ResurrectionRole; outcome: 'EQUIPPED' | 'USED' | 'RETURNED'; source?: 'EXTRA_DRAW' }
+  /** A trinca que `player` formou no turno dele, sem a iniciativa, e que vale uma Compra extra (regras 20): as três cartas dela. */
+  | { type: 'ExtraDrawEarned'; player: PlayerId; row: RowName; value: Rank; cards: NumCard[] }
   /** Compra extra (regras 20): `player` usou a trinca de `row` e `value` e comprou `card` do monte, à vista dos dois. */
   | { type: 'ExtraDrawn'; player: PlayerId; row: RowName; value: Rank; card: Card }
   /** A numérica da Compra extra entrou no fim de `row`; sem `row`, foi ao cemitério (nenhuma fileira a aceitou, ou o tempo com as duas cheias). */

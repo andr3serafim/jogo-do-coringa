@@ -65,8 +65,9 @@ const RULES_DIGESTS: Record<number, string> = {
   // (`openingSpecials`), sem efeito até a 3ª rodada. As onze partidas de referência foram regravadas: os bots equipam o que cabe.
   19: '7b6ddd9cbe6287d28434a1ea892c666e0924d1eaf80b778b667ed8a9f187585e',
   // 20 (spec 2026-12-22-compra-extra-design.md): a trinca formada no turno de quem está sem a iniciativa vale uma Compra extra
-  // (`extraDraw`). As onze partidas foram regravadas com a chave; só mudaram as três com `ExtraDrawn` (greedy-0, greedy-1 e turtle-0).
-  20: 'c042851dbbddec4d2be23a0a6e010234bc4d285f2bdf5c36a2ac23cb9c853dad',
+  // (`extraDraw`). As onze partidas foram regravadas com a chave; só mudaram greedy-0, greedy-1 e turtle-0, com `ExtraDrawn`, e random-0,
+  // só com a trinca que valeu (`ExtraDrawEarned`) e não foi usada.
+  20: 'd8175b81c7af4b4ce072d76cb0b53b3889d156fbfae206bb591b7d0a85c58cf3',
 };
 
 const GOLDEN_DIR = new URL('./__snapshots__/golden/', import.meta.url);

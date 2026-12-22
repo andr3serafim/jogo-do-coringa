@@ -90,6 +90,7 @@ export function cueOf(beat: Beat, me: PlayerId): Cue | null {
   if (beat.kind === 'moment' && event.type === 'BuffStolen') return 'carta';
   // A especial que a roleta do Slot já levou até a zona: sem momento, ela só assenta.
   if (beat.reeled) return 'pouso';
+  if (beat.kind === 'moment' && event.type === 'ExtraDrawn') return 'compra';
   if (beat.kind === 'moment') return 'momento';
   // A cura ao vivo (a batida `heal`), dos dois lados e também com a vida cheia; a da reconexão (o "+N" de antes) é muda.
   if (beat.kind === 'heal') return 'cura';

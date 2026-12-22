@@ -262,6 +262,8 @@ export function eventText(e: GameEvent, names: Names): string | null {
       return `Slot da Sorte: saiu ${cardText(e.card)}${e.card.kind === 'NUM' ? ` (+${e.card.value} ${e.row === 'ATK' ? 'no Ataque' : 'na Defesa'}, enquanto a quina de ${e.value} durar)` : ''} para ${who(e.player)}`;
     case 'LuckSlotEmpty':
       return `O Slot da Sorte ${de(e.player)} não tinha carta para sortear`;
+    case 'ExtraDrawEarned':
+      return `${who(e.player)} formou uma trinca de ${e.value} ${IN_ROW[e.row]}: vale uma Compra extra`;
     case 'ExtraDrawn':
       return `Compra extra: ${who(e.player)} comprou ${cardText(e.card)} pela trinca de ${e.value} ${IN_ROW[e.row]}`;
     case 'ExtraPlaced':

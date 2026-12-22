@@ -266,10 +266,12 @@ describe('o voo da especial que você equipa (2026-12-12)', () => {
     expect(SPECIAL_EQUIP_MS).toBeLessThanOrEqual(SPECIAL_MOMENT_MS.next);
   });
 
-  it('a do Slot da Sorte e a da Compra extra não saem da mão: sem voo, sem folga', () => {
+  it('a do Slot da Sorte não sai da mão: sem voo, sem folga; a da Compra extra voa do centro da mesa, e conta', () => {
     const played = buff('p1');
     if (played.type !== 'BuffPlayed') throw new Error('esperava BuffPlayed');
-    expect(stepAllowanceMs([{ type: 'LuckSpecialUsed', player: 'p1', card: played.card, role: 'J', outcome: 'EQUIPPED' }, played], 'p1')).toBe(0);
+    const used = (source?: 'EXTRA_DRAW'): GameEvent => ({ type: 'LuckSpecialUsed', player: 'p1', card: played.card, role: 'J', outcome: 'EQUIPPED', ...(source && { source }) });
+    expect(stepAllowanceMs([used(), played], 'p1')).toBe(0);
+    expect(stepAllowanceMs([used('EXTRA_DRAW'), played], 'p1')).toBe(SPECIAL_EQUIP_MS);
   });
 });
 
@@ -321,6 +323,18 @@ describe('o ritmo de leitura (2026-12-14)', () => {
   it('a tabela tem os pontos de partida da spec', () => {
     expect(PACE_MS).toMatchObject({ RoundStarted: 900, TurnStarted: 900, OrderChosen: 1_100, ReactionWindowOpened: 900, AttackDeclared: 500, DamageDealt: 1_100, GuardBroken: 700, DefenseBuffsBroken: 700, RowCardKept: 900, InitiativeDecided: 1_200 });
     expect([REVEAL_FLIGHT_MS, REVEAL_STAGGER_MS, RESHUFFLE_MS, PACE_CAP_MS, INITIATIVE_BANNER_MS]).toEqual([740, 70, 1_400, 6_000, 1_200]);
+  });
+
+  it('a Compra extra: a trinca acende em até 2 s, a carta comprada aparece, e o voo dela até a mesa (ou o cemitério) tem folga', () => {
+    const cards = ['n1', 'n2', 'n3'].map((id) => ({ id, kind: 'NUM', suit: 'copas', value: 7 }) as const);
+    const allowed = (event: GameEvent) => (['p1', 'p2', null] as const).map((viewer) => stepAllowanceMs([event], viewer));
+    expect(allowed({ type: 'ExtraDrawEarned', player: 'p1', row: 'ATK', value: 7, cards })).toEqual([1_800, 1_800, 1_800]);
+    expect(PACE_MS.ExtraDrawEarned).toBeLessThanOrEqual(2_000);
+    expect(allowed({ type: 'ExtraDrawn', player: 'p1', row: 'ATK', value: 7, card: cards[0] })).toEqual([1_600, 1_600, 1_600]);
+    expect(allowed({ type: 'ExtraPlaced', player: 'p1', card: cards[0], row: 'DEF' })).toEqual([800, 800, 800]);
+    const back: GameEvent = { type: 'LuckSpecialUsed', player: 'p1', card: { id: 'q1', kind: 'Q', suit: 'copas' }, role: 'Q', outcome: 'RETURNED' };
+    expect(allowed({ ...back, source: 'EXTRA_DRAW' })).toEqual([800, 800, 800]);
+    expect(allowed(back)).toEqual([0, 0, 0]);
   });
 
   it('cada evento da tabela rende o seu ritmo; o resto, 0', () => {

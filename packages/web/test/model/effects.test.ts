@@ -15,6 +15,7 @@ import {
   finalBlowInfo,
   insigniaShown,
   NO_EFFECTS,
+  extraDrawsHeld,
   prizeHeld,
   resurrectionInfo,
   rowKey,
@@ -1112,6 +1113,13 @@ describe('o Slot da Sorte nos efeitos', () => {
     expect(prizeHeld(beats, 1, nine.id, new Set([beats[1]!]))).toBe(false);
     expect(prizeHeld(beats, 0, 'outra', new Set())).toBe(false);
     expect(prizeHeld(beats, 1, 'outra', new Set())).toBe(false);
+  });
+
+  it('a trinca que vale uma Compra extra acende as três cartas, e a compra fica segura até o fim da batida dela', () => {
+    const earned = (player: 'p1' | 'p2', id: string): GameEvent => ({ type: 'ExtraDrawEarned', player, row: 'ATK', value: 7, cards: ['a', 'b', 'c'].map((n) => ({ ...nine, id: `${id}-${n}`, value: 7 })) });
+    const beats = beatsOf(earned('p1', 'um'), earned('p2', 'dele'), earned('p1', 'dois'));
+    expect([...effectsOf(beats[0]!, view).cards]).toEqual([['um-a', 'trio'], ['um-b', 'trio'], ['um-c', 'trio']]);
+    expect([0, 1, 2, 3].map((index) => extraDrawsHeld(beats, index, 'p1'))).toEqual([2, 1, 1, 0]);
   });
 
   it('a mesma numérica sorteada duas vezes no passo: vale o Slot dela mais perto, a partir da batida', () => {

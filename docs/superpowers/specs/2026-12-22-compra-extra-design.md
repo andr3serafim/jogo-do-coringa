@@ -34,6 +34,18 @@ aba aberta antes do deploy recarrega uma vez. O manual (11.9) traz a regra por i
 - Mesa: o botão "Compra extra" na barra, e o painel e o diálogo do Slot, com a escolha da fileira.
 - Bots: usam sempre, antes da Ressurreição, e põem a numérica onde a mesa ganha mais.
 
+## Os três efeitos (pedido do autor, 2026-12-22, depois da regra)
+
+1. **A luz do botão** (`.carimbo-luz`): um ponto de luz com rastro leve dá a volta na borda, no sentido horário. É da família da faísca do Ataque
+   Absoluto, sem a moldura parada nem cor chapada. Some com o botão travado.
+2. **A carta comprada**: sai do monte, vira e fica grande no centro, dos dois lados (`ExtraDrawn` é momento, com a faixa). Depois voa do centro ao
+   lugar dela. J, Q e K vão sozinhos; a numérica, depois da escolha da fileira; a que não coube, ao cemitério.
+3. **A trinca** (`ExtraDrawEarned`, só a que vale uma Compra extra): as três cartas brilham 500 ms, um fio de luz sobe de cada uma, os três se unem
+   e o fio único voa até o monte. O botão só aparece no fim (`extraDrawsHeld`), aos 1,8 s; o teto do autor é 2 s. Dos dois lados e no replay.
+
+Os tempos são ritmo do protocolo (`PACE_MS`): o relógio do turno e o da escolha esperam por eles. Com movimento reduzido, a carta aparece parada no
+centro, as cartas da trinca só acendem, e não há fios, voo nem luz girando.
+
 ## Fica para depois
 
 - `pnpm sim:dificil --recomecar` (job à parte): a regra é nova. Medida com 2000 partidas entre bots, a trinca no próprio turno sem a

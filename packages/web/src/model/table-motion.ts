@@ -2,7 +2,7 @@
 // (e se estoura em cacos) e quais vizinhas esperam a batida da saída para deslizar. Puro: sem React nem DOM, como `effects.ts`. Nada daqui
 // muda a linha do tempo: os efeitos correm por cima das batidas, presos ao início de cada uma.
 import type { Card, GameEvent, PlayerId, PlayerView, PublicPlayer, SpecialCard } from '@coringa/engine';
-import { REVEAL_STAGGER_MS, ROW_EXIT_MS } from '@coringa/protocol';
+import { isReturnedExtra, PACE_MS, REVEAL_STAGGER_MS, ROW_EXIT_MS } from '@coringa/protocol';
 import { GRAVE_ACE_RETURN_MS } from './mausoleum-motion.ts';
 import type { Beat } from './timeline.ts';
 
@@ -68,6 +68,23 @@ export const touchMs = (beat: Beat): number => beat.moment?.impactAtMs ?? beat.g
 
 export function collectedAceTarget(event: GameEvent): string | undefined {
   return event.type === 'TrapUsed' ? event.target.id : event.type === 'CardStolen' ? event.card.id : undefined;
+}
+
+/**
+ * A carta da Compra extra que voa do centro da mesa neste evento: a numérica, até a fileira dela (ou o cemitério, sem fileira), e a especial
+ * que não coube, até o cemitério. A que equipa ou é usada voa na batida da jogada dela (`Beat.fromDeck`).
+ */
+export function extraCardOf(event: GameEvent): Card | null {
+  if (event.type === 'ExtraPlaced') return event.card;
+  return event.type === 'LuckSpecialUsed' && isReturnedExtra(event) ? event.card : null;
+}
+
+/**
+ * Quanto dura o voo da carta recolhida: a batida inteira; na Compra extra, no máximo `PACE_MS.ExtraPlaced` (online, a sua especial segura a
+ * batida pelo momento que o oponente vê, e o voo não se arrasta com ela).
+ */
+export function centerFlightMs(beat: Beat): number {
+  return beat.fromDeck || extraCardOf(beat.event) ? Math.min(beat.durationMs, PACE_MS.ExtraPlaced!) : beat.durationMs;
 }
 
 /** As cartas que saem da mão de quem jogou, neste evento. */
@@ -195,7 +212,7 @@ export function landingsOf(beats: readonly Beat[], me: PlayerId, draftShown: boo
           // com ela, dos dois lados: no fim, a zona ficaria vazia a batida inteira.
           if (beat.reeled && beat.fromGrave?.id === card.id) here.push([card.id, { atMs: startMs, drop: false, snap: true }]);
           else if (beat.moment) here.push([card.id, { atMs: beat.moment.impactAtMs, drop: false, snap: true }]);
-          else if (beat.fromGrave?.id === card.id) here.push([card.id, { atMs: startMs + beat.durationMs, drop: false, snap: true }]);
+          else if (beat.fromGrave?.id === card.id) here.push([card.id, { atMs: startMs + centerFlightMs(beat), drop: false, snap: true }]);
           else here.push([card.id, mine ? { atMs: startMs + recoilMs + landAfterMs, drop: false } : { atMs: startMs + dropMs, drop: true }]);
         }
         break;
@@ -204,8 +221,9 @@ export function landingsOf(beats: readonly Beat[], me: PlayerId, draftShown: boo
         for (const { card } of event.placements) here.push([card.id, { atMs: startMs + dropMs, drop: event.player !== me || !draftShown }]);
         break;
       case 'ExtraPlaced':
-        // A numérica da Compra extra voa do monte (`dealsOf`) e entra na conta da fileira quando chega.
-        if (event.row) here.push([event.card.id, { atMs: startMs + TABLE_MOTION.dealFlightMs, drop: false }]);
+      case 'LuckSpecialUsed':
+        // A carta da Compra extra voa do centro (`CollectedSpecialFlight`) até a fileira ou o cemitério: a de verdade aparece quando ela chega.
+        if (extraCardOf(event)) here.push([event.card.id, { atMs: startMs + centerFlightMs(beat), drop: false, snap: true }]);
         break;
       case 'CardStolen':
         here.push([event.card.id, { atMs: touchMs(beat) + landAfterMs, drop: false }]);

@@ -1,10 +1,10 @@
 import type { GameEvent, PlayerId } from '@coringa/engine';
 import { useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react';
 import { GRAVE_ACE_RETURN_MS, MAUSOLEUM_AT } from '../../model/mausoleum-motion.ts';
-import { collectedAceTarget } from '../../model/table-motion.ts';
+import { centerFlightMs, collectedAceTarget, extraCardOf } from '../../model/table-motion.ts';
 import type { Beat } from '../../model/timeline.ts';
 import { Card } from '../cards/Card.tsx';
-import { MomentBack } from './Moment.tsx';
+import { MomentBack, momentScale } from './Moment.tsx';
 import type { MausoleumPoses } from './MausoleumOrigins.tsx';
 import { Sparkle } from '../table/MausoleumArt.tsx';
 import './MausoleumMoment.css';
@@ -140,20 +140,27 @@ export interface CollectedSpecialFlightProps {
   poses: RefObject<MausoleumPoses>;
 }
 
-/** A especial recolhida por quem vê. O evento normal cuida do pouso ou da reação do alvo. */
+/**
+ * A carta que entra na mesa sem sair da mão: a especial recolhida por quem vê parte do cemitério; a da Compra extra (a especial e a numérica),
+ * do centro da mesa, do tamanho em que apareceu, até a vaga ou, se não coube, o cemitério. O evento normal cuida do pouso ou da reação do alvo.
+ */
 export function CollectedSpecialFlight({ beat, poses }: CollectedSpecialFlightProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const { fromGrave: card, event } = beat;
+  const probe = useRef<HTMLSpanElement>(null);
+  const { event } = beat;
+  const extra = extraCardOf(event);
+  const card = extra ?? beat.fromGrave;
+  const discarded = extra !== null && !(event.type === 'ExtraPlaced' && event.row);
+  const bought = extra !== null || beat.fromDeck === true;
   const targetId = collectedAceTarget(event);
   useLayoutEffect(() => {
     const copy = ref.current;
     const layer = copy?.parentElement;
     const stage = layer?.closest('[data-palco]');
     const pile = stage?.querySelector('[data-cemiterio]');
-    // A especial da Compra extra parte do monte; o Ás usado termina no cemitério, como sempre.
-    const source = beat.fromDeck ? stage?.querySelector('[data-monte]') : pile;
+    const source = bought ? (stage?.querySelector('[data-campos]') ?? layer) : pile;
     const id = targetId ?? card?.id;
-    const target = id ? stage?.querySelector(`[data-card-id="${CSS.escape(id)}"]`) : undefined;
+    const target = discarded ? pile : id ? stage?.querySelector(`[data-card-id="${CSS.escape(id)}"]`) : undefined;
     const lastPose = targetId ? poses.current.get(targetId) : undefined;
     const dst = lastPose ?? target?.getBoundingClientRect();
     if (!copy || !layer || !source || !dst) return;
@@ -161,24 +168,28 @@ export function CollectedSpecialFlight({ beat, poses }: CollectedSpecialFlightPr
     const src = source.getBoundingClientRect();
     const from = center(src, area);
     const to = center(dst, area);
-    const w = Math.max(20, targetId ? Math.min(48, dst.width) : dst.width);
+    const w = Math.max(20, targetId || discarded ? Math.min(48, dst.width) : dst.width);
+    // Do tamanho da carta grande do centro ao da vaga; a do cemitério sai pequena, como sempre.
+    const startScale = bought ? ((probe.current?.offsetWidth ?? 0) * momentScale(layer)) / w || 1 : 0.7;
     copy.style.setProperty('--mausoleu-largura', `${w}px`);
     const impact = beat.graveImpactAtMs === undefined ? beat.durationMs : beat.graveImpactAtMs - beat.startMs;
-    const duration = targetId ? Math.min(beat.durationMs, impact + GRAVE_ACE_RETURN_MS) : beat.durationMs;
-    const arrival = duration > 0 ? impact / duration : 1;
+    const duration = targetId ? Math.min(beat.durationMs, impact + GRAVE_ACE_RETURN_MS) : centerFlightMs(beat);
+    const arrival = targetId && duration > 0 ? impact / duration : 1;
+    const middle = bought ? (1 + startScale) / 2 : 1.15;
     const frames: Keyframe[] = [
-      { offset: 0, transform: transformAt(from, 0.7), opacity: 1 },
-      { offset: arrival / 2, transform: transformAt({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 - 22 }, 1.15), opacity: 1 },
-      { offset: arrival, transform: transformAt(to), opacity: 1 },
+      { offset: 0, transform: transformAt(from, startScale), opacity: 1 },
+      { offset: arrival / 2, transform: transformAt({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 - 22 }, middle), opacity: 1 },
+      { offset: arrival, transform: transformAt(to, discarded ? 0.7 : 1), opacity: 1 },
     ];
     if (targetId) frames.push({ offset: 1, transform: transformAt(pile ? center(pile.getBoundingClientRect(), area) : from, 0.7), opacity: 0 });
     const motion = copy.animate?.(frames, { duration, fill: 'both' });
     return () => motion?.cancel();
-  }, [beat, card, targetId, poses]);
+  }, [beat, card, targetId, poses, bought, discarded]);
   if (!card) return null;
   const role = card.kind === 'WILD' ? event.type === 'BuffPlayed' ? event.as : targetId ? 'A' : undefined : undefined;
   return (
     <div aria-hidden="true" className="mausoleu-camada">
+      <span ref={probe} className="invisible absolute w-[var(--hand-w)]" />
       <div ref={ref} data-voo-especial-recolhida data-voo-alvo={targetId} className="mausoleu-as">
         <div className="mausoleu-as-face"><Card card={card} size="mini" as={role} animated={false} ghost /></div>
       </div>

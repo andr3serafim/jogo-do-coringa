@@ -24,6 +24,7 @@
     "DamageDealt": 31,
     "DeckReshuffled": 1,
     "EquipSubmitted": 52,
+    "ExtraDrawEarned": 1,
     "ExtraDrawn": 1,
     "ExtraPlaced": 1,
     "GameOver": 1,

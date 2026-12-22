@@ -1,7 +1,7 @@
 import type { GameEvent, NumCard, SpecialCard } from '@coringa/engine';
 import { MOMENT_TAIL_MS, PACE_MS, RESHUFFLE_MS, REVEAL_FLIGHT_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS } from '@coringa/protocol';
 import { describe, expect, it } from 'vitest';
-import { arrivalEndMs, arrivalsOf, arrivalTouchMs, dustPerCard, landingsOf, leavingOf, recoilsOf, RESHUFFLE, reshuffleOf, REVEAL, revealEndMs, revealsOf, ROW_EXIT, shardsPerCard, shiftDelaysOf, TABLE_MOTION } from '../../src/model/table-motion.ts';
+import { arrivalEndMs, arrivalsOf, arrivalTouchMs, dustPerCard, extraCardOf, landingsOf, leavingOf, recoilsOf, RESHUFFLE, reshuffleOf, REVEAL, revealEndMs, revealsOf, ROW_EXIT, shardsPerCard, shiftDelaysOf, TABLE_MOTION } from '../../src/model/table-motion.ts';
 import { delaysOf } from '../../src/model/effects.ts';
 import { BEAT_MS, buildTimeline, DECISION_CAP_MS, timelineMs, type Beat } from '../../src/model/timeline.ts';
 import { scenarioAt } from '../fixtures.ts';
@@ -55,11 +55,21 @@ describe('o pouso (§8)', () => {
     expect(landingsOf(beatsOf(placed), 'p1', true).get('n2')).toMatchObject({ atMs: TABLE_MOTION.dropMs, drop: true });
   });
 
-  it('a numérica da Compra extra só entra na conta quando chega do monte, depois da que sai; a que foi ao cemitério não pousa', () => {
-    const beats = beatsOf({ type: 'CardsRemovedFromRow', player: 'p1', row: 'DEF', cards: [num('sai')] }, { type: 'ExtraPlaced', player: 'p1', card: num('n9'), row: 'DEF' });
+  it('a carta da Compra extra só aparece quando a cópia chega do centro, depois da que sai: na fileira ou no cemitério', () => {
+    const paced = (...events: GameEvent[]) => buildTimeline(events, { ...LIVE, viewer: 'p1' });
+    const beats = paced({ type: 'CardsRemovedFromRow', player: 'p1', row: 'DEF', cards: [num('sai')] }, { type: 'ExtraPlaced', player: 'p1', card: num('n9'), row: 'DEF' });
     expect(beats[1]!.startMs).toBeGreaterThan(0);
-    expect(landingsOf(beats, 'p1', false).get('n9')).toMatchObject({ atMs: beats[1]!.startMs + TABLE_MOTION.dealFlightMs, drop: false });
-    expect(landingsOf(beatsOf({ type: 'ExtraPlaced', player: 'p1', card: num('n9') }), 'p1', false).size).toBe(0);
+    expect(landingsOf(beats, 'p1', false).get('n9')).toMatchObject({ atMs: beats[1]!.startMs + PACE_MS.ExtraPlaced!, drop: false, snap: true });
+    const toGrave: GameEvent[] = [
+      { type: 'ExtraPlaced', player: 'p1', card: num('n9') },
+      { type: 'LuckSpecialUsed', player: 'p2', card: face('q9', 'Q'), role: 'Q', outcome: 'RETURNED', source: 'EXTRA_DRAW' },
+    ];
+    for (const event of toGrave) {
+      expect(extraCardOf(event)).not.toBeNull();
+      expect([...landingsOf(paced(event), 'p1', false).values()]).toEqual([expect.objectContaining({ atMs: PACE_MS.ExtraPlaced, snap: true })]);
+    }
+    // A do Slot que voltou não sai do centro: a cena dele já a mostrou.
+    expect(extraCardOf({ type: 'LuckSpecialUsed', player: 'p2', card: face('q9', 'Q'), role: 'Q', outcome: 'RETURNED' })).toBeNull();
   });
 
   it('a numérica roubada voa da fileira do outro e pousa depois da mola, sem recuo', () => {

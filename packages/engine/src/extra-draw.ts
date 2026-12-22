@@ -6,7 +6,7 @@ import { enterRow } from './actions/resurrection.ts';
 import { requireMain } from './actions/main.ts';
 import { fail } from './errors.ts';
 import { resolveLuckSpecial } from './luck-slot.ts';
-import { reevaluateQuads, repeatedValues, resurrectionRows } from './quads.ts';
+import { reevaluateQuads, repeatedValues, resurrectionRows, rowCards } from './quads.ts';
 import { draw, getPlayer, toGraveyard } from './state.ts';
 import type { GameEvent, GameState, NumCard, PlayerId, PlayerState, PlayerView, Quad, RowName } from './types.ts';
 
@@ -22,13 +22,17 @@ export function currentTrios(p: Pick<PlayerState, 'attackRow' | 'defenseRow'>): 
  * Compara as trincas de agora com as guardadas: a nova, formada no próprio turno por quem está sem a iniciativa, libera uma Compra extra. A
  * quarta igual não é trinca nova (a chave é a fileira e o valor), e a trinca que se desfaz leva a compra que ainda não foi usada.
  */
-export function reevaluateTrios(s: GameState, p: PlayerState): void {
+export function reevaluateTrios(s: GameState, p: PlayerState, ev: GameEvent[]): void {
   const now = currentTrios(p);
   const before = new Set((p.trios ?? []).map(trioKey));
   const after = new Set(now.map(trioKey));
   const kept = (p.extraDraws ?? []).filter((t) => after.has(trioKey(t)));
   const earns = s.initiative !== p.id && s.roundKind === 'ATTACK' && s.turnOrder[s.turnIndex] === p.id;
-  p.extraDraws = earns ? [...kept, ...now.filter((t) => !before.has(trioKey(t)))] : kept;
+  const earned = earns ? now.filter((t) => !before.has(trioKey(t))) : [];
+  for (const { row, value } of earned) {
+    ev.push({ type: 'ExtraDrawEarned', player: p.id, row, value, cards: rowCards(p, row).filter((c) => c.value === value) });
+  }
+  p.extraDraws = [...kept, ...earned];
   p.trios = now;
 }
 
