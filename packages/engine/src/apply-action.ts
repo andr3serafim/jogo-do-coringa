@@ -17,6 +17,7 @@ import { chooseOrder, handleChooseOrder, handleDefend } from './actions/order.ts
 import { cancelReflect, closeReaction, pass, reactReflect, reactTrap } from './actions/reaction.ts';
 import { advanceResurrection, fuseAces, passResurrection, resurrect, resurrectPlus } from './actions/resurrection.ts';
 import { fail, RuleViolation } from './errors.ts';
+import { extraDraw, placeExtra } from './extra-draw.ts';
 import { settleLuckSlots, timeoutLuckSlot, useLuckSpecial } from './luck-slot.ts';
 import { finishGame, getPlayer, opponentOf } from './state.ts';
 import type { Action, ActionResult, GameEvent, GameState, PlayerId } from './types.ts';
@@ -132,6 +133,10 @@ function applyPlayer(s: GameState, player: PlayerId, action: Action, ev: GameEve
       return superSteal(s, requireMain(s, player), action.aceIds, action.targetId, ev);
     case 'USE_LUCK_SPECIAL':
       return useLuckSpecial(s, player, action.special, ev);
+    case 'EXTRA_DRAW':
+      return extraDraw(s, player, ev);
+    case 'PLACE_EXTRA':
+      return placeExtra(s, player, action.row, ev);
     case 'PASS':
       if (s.phase.kind === 'RESURRECTION') return passResurrection(s, player, ev);
       return pass(s, player, ev);

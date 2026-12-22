@@ -68,6 +68,8 @@ const SAMPLES: { [T in GameEvent['type']]: Extract<GameEvent, { type: T }> } = {
   LuckSlotDrawn: { type: 'LuckSlotDrawn', player: 'p1', row: 'ATK', value: 7, card: num('n9'), pool: ['n9'] },
   LuckSlotEmpty: { type: 'LuckSlotEmpty', player: 'p1', row: 'ATK', value: 7 },
   LuckSpecialUsed: { type: 'LuckSpecialUsed', player: 'p1', card: face('j3', 'J'), role: 'J', outcome: 'EQUIPPED' },
+  ExtraDrawn: { type: 'ExtraDrawn', player: 'p1', row: 'ATK', value: 7, card: num('n5') },
+  ExtraPlaced: { type: 'ExtraPlaced', player: 'p1', card: num('n5'), row: 'ATK' },
   Resurrected: { type: 'Resurrected', player: 'p1', card: num('n4'), row: 'ATK' },
   SpecialResurrected: { type: 'SpecialResurrected', player: 'p1', card: face('j3', 'J'), role: 'J', outcome: 'EQUIPPED' },
   MausoleumActivated: { type: 'MausoleumActivated', player: 'p1', source: 'COLLECTIONS', previousPermanentOwner: null, temporaryThroughRound: 11 },
@@ -114,8 +116,8 @@ describe('o golpe que a cena do Ataque Absoluto absorve (sub-projeto 6 fatia 2)'
 });
 
 describe('cueOf: o mapa batida → pista dos sons', () => {
-  it('a amostra cobre todos os 48 tipos de evento do motor', () => {
-    expect(Object.keys(SAMPLES)).toHaveLength(48);
+  it('a amostra cobre todos os 50 tipos de evento do motor', () => {
+    expect(Object.keys(SAMPLES)).toHaveLength(50);
   });
 
   it('o corte da iniciativa (regra 9) soa como a queimada do limite da mão, dos dois lados', () => {
@@ -330,11 +332,13 @@ describe('cueOf: o mapa batida → pista dos sons', () => {
       'InitiativeCapPenalty',
       'BuffRemoved',
       'MausoleumActivated',
+      'ExtraDrawn',
+      'ExtraPlaced',
     ]);
     const silent = (Object.keys(SAMPLES) as GameEvent['type'][]).filter((type) => !SOUNDING.has(type));
 
     it('a lista dos mudos tem os tipos restantes', () => {
-      expect(silent).toHaveLength(48 - SOUNDING.size);
+      expect(silent).toHaveLength(50 - SOUNDING.size);
     });
 
     it.each(silent)('%s', (type) => {

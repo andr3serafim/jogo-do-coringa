@@ -204,6 +204,8 @@ export const PACE_MS: Readonly<Partial<Record<GameEvent['type'], number>>> = {
   DefenseBuffsBroken: 700,
   RowCardKept: 900,
   InitiativeDecided: 1_200,
+  // A carta da Compra extra (regras 20), que os dois leem na faixa antes de ela entrar no jogo.
+  ExtraDrawn: 1_600,
 };
 
 /** A faixa da decisão da iniciativa (autor, 2026-10-31); desde 2026-12-14 com folga, como o resto do ritmo. */

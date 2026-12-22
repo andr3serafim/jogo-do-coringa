@@ -143,6 +143,8 @@ export function openReaction(
 export function endTurn(s: GameState, ev: GameEvent[], attacked: boolean): void {
   const current = s.turnOrder[s.turnIndex];
   if (s.config.resurrectSameTurn === true) getPlayer(s, current).resurrections = [];
+  // A Compra extra que não foi usada no turno se perde (regras 20).
+  if (s.config.extraDraw === true) getPlayer(s, current).extraDraws = [];
   expireEffects(s, opponentOf(s, current), attacked, ev);
   // Com alguém defendendo (regras 16), a rodada tem um turno só: o do oponente de quem defende.
   const defended = s.players.some((p) => p.defending === true);

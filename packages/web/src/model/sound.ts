@@ -98,6 +98,9 @@ export function cueOf(beat: Beat, me: PlayerId): Cue | null {
     case 'BuffPlayed':
     case 'GuardPlayed':
       return event.player === me ? 'carta' : 'pouso';
+    case 'ExtraDrawn':
+      return 'compra';
+    case 'ExtraPlaced':
     case 'CardsPlaced':
       return 'pouso';
     case 'CardsDealt':

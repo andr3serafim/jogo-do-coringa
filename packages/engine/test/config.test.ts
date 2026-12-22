@@ -34,6 +34,7 @@ describe('config', () => {
       kingReactionAnyTarget: true,
       // Regras 18: a quina numérica abre o Slot da Sorte.
       luckSlot: true,
+      extraDraw: true,
       // Regras 19: J, Q e K também se equipam nas duas rodadas de Equipar do começo.
       openingSpecials: true,
     });

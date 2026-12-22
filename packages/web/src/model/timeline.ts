@@ -166,6 +166,8 @@ export interface Beat {
   ribbon?: true;
   /** A carta desta jogada veio do cemitério, identificada no evento de coleta. */
   fromGrave?: SpecialCard;
+  /** A especial de `fromGrave` veio do monte (a Compra extra, regras 20): o voo parte dele. */
+  fromDeck?: true;
   /** Instante absoluto em que a Armadilha ou o Roubo de quem vê alcança o alvo desde o cemitério. */
   graveImpactAtMs?: number;
   /**
@@ -302,6 +304,11 @@ function classify(event: GameEvent): Classified {
       return scene('LUCK_SLOT');
     case 'LuckSlotEmpty':
       return plain('banner');
+    case 'ExtraDrawn':
+      // A faixa diz a carta comprada; a carta entra no jogo na batida seguinte (`ExtraPlaced`, ou a da especial).
+      return plain('banner');
+    case 'ExtraPlaced':
+      return move([event.card.id]);
     case 'LuckSpecialUsed':
       // O efeito da especial tem a batida própria (`BuffPlayed`, `GuardPlayed`, `TrapUsed`...); este só diz como terminou.
       return plain('quiet');
@@ -541,6 +548,7 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
   const reflected = items.some((item) => item.scene === 'REFLECT_TRIGGERED');
   const beats: Beat[] = [];
   const collected = new Map<string, SpecialCard>();
+  const bought = new Set<string>();
   let startMs = 0;
   let lastInvertEndMs = -Infinity;
   for (const item of items) {
@@ -568,7 +576,10 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
     const { event } = item;
     if (event.type === 'SpecialResurrected' && event.outcome !== 'RETURNED') collected.set(event.card.id, event.card);
     // O Slot usa a especial sorteada como a Ressurreição S+: ela sai do cemitério, nunca da mão. A que volta ao cemitério não voa a lugar nenhum.
-    if (event.type === 'LuckSpecialUsed' && event.outcome !== 'RETURNED') collected.set(event.card.id, event.card);
+    if (event.type === 'LuckSpecialUsed' && event.outcome !== 'RETURNED') {
+      collected.set(event.card.id, event.card);
+      if (event.source === 'EXTRA_DRAW') bought.add(event.card.id);
+    }
     const playedId = event.type === 'BuffPlayed' || event.type === 'TrapUsed' ? event.card.id
       : event.type === 'GuardPlayed' ? event.cards[0]?.id
       : event.type === 'CardStolen' ? event.ace.id : undefined;
@@ -592,7 +603,7 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
       teach: item.teach,
       heal: item.kind === 'heal' ? { arriveAtMs: startMs + HEAL_MOTION.arriveAt, stealValue: item.stealValue } : null,
       ...(options.mode === 'live' && event.type === 'RowCardKept' && event.reason === 'NO_ATTACK' && event.player === viewer ? { ribbon: true as const } : {}),
-      ...(fromGrave ? { fromGrave } : {}),
+      ...(fromGrave ? { fromGrave, ...(bought.has(fromGrave.id) ? { fromDeck: true as const } : {}) } : {}),
       ...(graveImpactAtMs !== undefined ? { graveImpactAtMs } : {}),
       ...(item.slot ? { slot: item.slot } : {}),
     });

@@ -64,6 +64,9 @@ const RULES_DIGESTS: Record<number, string> = {
   // 19 (spec 2026-12-21-especiais-no-equipar-do-comeco-design.md): J, Q e K também se equipam nas duas rodadas de Equipar do começo
   // (`openingSpecials`), sem efeito até a 3ª rodada. As onze partidas de referência foram regravadas: os bots equipam o que cabe.
   19: '7b6ddd9cbe6287d28434a1ea892c666e0924d1eaf80b778b667ed8a9f187585e',
+  // 20 (spec 2026-12-22-compra-extra-design.md): a trinca formada no turno de quem está sem a iniciativa vale uma Compra extra
+  // (`extraDraw`). As onze partidas foram regravadas com a chave; só mudaram as três com `ExtraDrawn` (greedy-0, greedy-1 e turtle-0).
+  20: 'c042851dbbddec4d2be23a0a6e010234bc4d285f2bdf5c36a2ac23cb9c853dad',
 };
 
 const GOLDEN_DIR = new URL('./__snapshots__/golden/', import.meta.url);

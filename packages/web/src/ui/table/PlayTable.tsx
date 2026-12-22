@@ -235,8 +235,8 @@ function PlayTableView({
   const ordering = phase === 'ORDER_CHOICE' && legal.some((a) => a.type === 'CHOOSE_ORDER');
   // A janela da Ressurreição (ponto 16): é a sua quando a lista legal tem o passe (guardar) e a Ressurreição.
   const resurrecting = phase === 'RESURRECTION' && legal.some((a) => a.type === 'PASS');
-  // A especial que o Slot da Sorte sorteou e pede escolha: é a sua quando a lista legal tem `USE_LUCK_SPECIAL`.
-  const luckChoosing = phase === 'LUCK_SLOT' && legal.some((a) => a.type === 'USE_LUCK_SPECIAL');
+  // A especial que o Slot da Sorte sorteou, ou a carta da Compra extra, que pede escolha: é a sua quando a lista legal a traz.
+  const luckChoosing = phase === 'LUCK_SLOT' && legal.some((a) => a.type === 'USE_LUCK_SPECIAL' || a.type === 'PLACE_EXTRA');
   const plays = useMemo(() => tablePlays(view, legal), [view, legal]);
 
   const [selection, setSelection] = useState<Selection | null>(null);
@@ -664,6 +664,7 @@ function PlayTableView({
     panel = (
       <LuckPanel
         names={names}
+        extra={view.phase.kind === 'LUCK_SLOT' && view.phase.source === 'EXTRA_DRAW' ? view.phase.card : null}
         deciding={luckChoosing}
         disabled={locked}
         notice={snapshot.notice}
@@ -729,7 +730,7 @@ function PlayTableView({
           plus: plays.resurrectionPlus,
           onConfirm: confirmCollection,
         }}
-        luck={{ view, disabled: locked, special: plays.luckSpecial, onConfirm: confirmCollection }}
+        luck={{ view, disabled: locked, special: plays.luckSpecial, rows: plays.extraRows, onConfirm: confirmCollection }}
         onPick={(cardId, row) => confirmCollection({ type: 'RESURRECT', cardId, row })}
         onClose={() => setGraveyardChoice(null)}
       />

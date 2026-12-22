@@ -43,12 +43,13 @@ import {
   waitingText,
 } from '../../model/copy.ts';
 import { blockedText, RESURRECT_BOTH_PROTECTED_TEXT, superStealBlockedText } from '../../model/blocked-copy.ts';
+import { EXTRA_DRAW_DETAIL, EXTRA_DRAW_LABEL } from '../../model/resurrection-copy.ts';
 import { previewsOf, previewsWithout, type Previews } from '../../model/preview.ts';
 import { blockedRole, fusionWildCountOf, kingCountOf, type CardPlay, type Target, type TablePlays } from '../../model/plays.ts';
 import type { Notice } from '../../model/session.ts';
 import { useAnim } from '../anim/context.ts';
 import { MAIN_ICON, TileButton } from './controls.tsx';
-import { AttackIcon, CancelIcon, CancelReflectIcon, DefenseIcon, DevastateIcon, EmptyHandIcon, EndTurnIcon, ReflectIcon } from './icons.tsx';
+import { AttackIcon, CancelIcon, CancelReflectIcon, DefenseIcon, DevastateIcon, EmptyHandIcon, EndTurnIcon, ExtraDrawIcon, ReflectIcon } from './icons.tsx';
 import { resurrectDetailText, type TableNames } from './labels.ts';
 import { PlayArt } from './PlayArt.tsx';
 import { PassButton, ReactionNotice } from './ReactionPanel.tsx';
@@ -439,7 +440,7 @@ function TargetList({ view, names, targets, before, disabled, marked, described,
 }
 
 /**
- * Reflect, Anular o Reflect, Devastação e Ressuscitar: as jogadas de várias cartas, quando são possíveis. Cada uma é o retângulo de tinta do
+ * Reflect, Anular o Reflect, Devastação, Compra extra e Ressuscitar: as jogadas de várias cartas, quando são possíveis. Cada uma é o retângulo de tinta do
  * Atacar, com o desenho dela, o título em ouro e o detalhe na tira (decisoes.md 2026-11-26 (8), item 4). Quadrados na mesma linha, à
  * esquerda do Atacar, que cresce e ocupa o resto (2026-12-08); sem espaço, quebram em linhas acima dele. Uma linha só delas tirava ~76 px
  * dos campos num celular baixo.
@@ -491,6 +492,7 @@ function OwnPlays({ view, names, plays, disabled, onSend, onResurrect }: ActionB
       add(`devastate-${devastate.row}`, devastateLabel(devastate.row), leavesText(cards, 'hand'), () => onSend(devastate), icon, blocked);
     }
   }
+  if (plays.extraDraw) add('extra-draw', EXTRA_DRAW_LABEL, EXTRA_DRAW_DETAIL, () => onSend({ type: 'EXTRA_DRAW' }), <ExtraDrawIcon className={MAIN_ICON} />);
   // Com as duas fileiras protegidas pela quadra (ponto 16) não há jogada, mas o botão fica, barrado, e diz por quê.
   if (plays.resurrect.length > 0 || plays.resurrectionPlus.size > 0 || plays.resurrectBlocked.length === 2) {
     // A arte da Ressurreição (U2): a carta que sobe da lápide; a linha de baixo diz de onde ela vem e o que há para trazer.

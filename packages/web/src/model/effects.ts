@@ -309,7 +309,7 @@ export function delaysOf(beats: readonly Beat[]): ReadonlyMap<string, number> {
 }
 
 export interface Deals {
-  /** Cartas com id que entram (as suas): id → quando, em ms (o início da batida do `CardsDealt`, em leque). */
+  /** Cartas com id que entram (as suas e a numérica da Compra extra): id → quando, em ms (o início da batida, em leque). */
   cards: ReadonlyMap<string, number>;
   /** Cartas sem id (o verso na mão do oponente): quantas entram, quando entra a primeira e o intervalo do leque. */
   backs: ReadonlyMap<PlayerId, { count: number; startMs: number; staggerMs: number }>;
@@ -330,6 +330,8 @@ export function dealsOf(beats: readonly Beat[]): Deals {
   const cards = new Map<string, number>();
   const backs = new Map<PlayerId, { count: number; startMs: number; staggerMs: number }>();
   for (const beat of beats) {
+    // A numérica da Compra extra entra na fileira vinda do monte (regras 20).
+    if (beat.event.type === 'ExtraPlaced' && beat.event.row) cards.set(beat.event.card.id, beat.startMs);
     if (beat.event.type !== 'CardsDealt') continue;
     const { player, count, cards: dealt } = beat.event;
     if (dealt) {
@@ -459,6 +461,7 @@ export function bannerText(event: GameEvent, names: Names): string | null {
     case 'MausoleumActivated':
     case 'MausoleumExpired':
     case 'SpecialResurrected':
+    case 'ExtraDrawn':
     case 'InitiativeCapPenalty': // o corte da iniciativa (regra 9): a mesma frase do histórico
       return eventText(event, names);
     default:

@@ -30,7 +30,8 @@
    "defendChoice": true,
    "kingReactionAnyTarget": true,
    "luckSlot": true,
-   "openingSpecials": true
+   "openingSpecials": true,
+   "extraDraw": true
   },
   "seed": "ouro-g0",
   "players": [
@@ -795,6 +796,19 @@
    {
     "player": "p1",
     "action": {
+     "type": "EXTRA_DRAW"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "PLACE_EXTRA",
+     "row": "ATK"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
      "type": "PLAY_K",
      "cardIds": [
       "b2-ouros-K"
@@ -813,8 +827,8 @@
      "type": "EQUIP",
      "destinations": [
       "ATK",
-      "DISCARD",
-      "REPLACE_LAST_ATK"
+      "REPLACE_LAST_ATK",
+      "REPLACE_LAST_DEF"
      ]
     }
    },
@@ -854,6 +868,8 @@
      "type": "EQUIP",
      "destinations": [
       "ATK",
+      "DISCARD",
+      "REPLACE_LAST_DEF",
       "REPLACE_LAST_ATK"
      ]
     }
@@ -862,33 +878,13 @@
     "player": "p2",
     "action": {
      "type": "EQUIP",
-     "destinations": [
-      "DEF"
-     ]
+     "destinations": []
     }
    },
    {
     "player": "p2",
     "action": {
      "type": "DEFEND"
-    }
-   },
-   {
-    "player": "p1",
-    "action": {
-     "type": "STEAL",
-     "cardId": "b1-paus-A",
-     "targetId": "b1-copas-10",
-     "row": "ATK"
-    }
-   },
-   {
-    "player": "p1",
-    "action": {
-     "type": "STEAL",
-     "cardId": "selvagem-1",
-     "targetId": "b1-ouros-8",
-     "row": "DEF"
     }
    },
    {
@@ -903,9 +899,9 @@
      "type": "EQUIP",
      "destinations": [
       "ATK",
+      "REPLACE_LAST_ATK",
       "DISCARD",
-      "DISCARD",
-      "REPLACE_LAST_ATK"
+      "REPLACE_LAST_DEF"
      ]
     }
    },
@@ -984,7 +980,8 @@
      "type": "EQUIP",
      "destinations": [
       "ATK",
-      "DEF"
+      "DEF",
+      "DISCARD"
      ]
     }
    },
@@ -994,6 +991,529 @@
      "type": "EQUIP",
      "destinations": [
       "DEF",
+      "DEF"
+     ]
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "RESURRECT",
+     "cardId": "b2-paus-10",
+     "row": "DEF"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "CHOOSE_ORDER",
+     "first": true
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "STEAL",
+     "cardId": "b1-espadas-A",
+     "targetId": "b1-copas-10",
+     "row": "DEF"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "DECLARE_ATTACK"
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "TRAP",
+     "cardId": "b1-ouros-A",
+     "targetId": "b2-copas-J"
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "PASS"
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "STEAL",
+     "cardId": "b2-espadas-A",
+     "targetId": "b1-paus-10",
+     "row": "ATK"
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "DECLARE_ATTACK"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "PASS"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "EQUIP",
+     "destinations": [
+      "DEF",
+      "ATK"
+     ]
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "EQUIP",
+     "destinations": [
+      "ATK",
+      "DEF"
+     ]
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "CHOOSE_ORDER",
+     "first": true
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "STEAL",
+     "cardId": "b2-copas-A",
+     "targetId": "b2-ouros-9",
+     "row": "ATK"
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "RESURRECT",
+     "cardId": "b2-espadas-10",
+     "row": "DEF"
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "PLAY_K",
+     "cardIds": [
+      "b2-copas-K"
+     ]
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "PASS"
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "DECLARE_ATTACK"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "TRAP",
+     "cardId": "b2-paus-A",
+     "targetId": "b1-ouros-J"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "PASS"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "PLAY_Q",
+     "cardId": "b2-copas-Q"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "DECLARE_ATTACK"
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "PASS"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "EQUIP",
+     "destinations": [
+      "ATK",
+      "ATK",
+      "DEF",
+      "ATK"
+     ]
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "EQUIP",
+     "destinations": [
+      "DEF",
+      "DEF",
+      "ATK"
+     ]
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "DEFEND"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "DECLARE_ATTACK"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "EQUIP",
+     "destinations": [
+      "ATK",
+      "REPLACE_LAST_ATK",
+      "REPLACE_LAST_DEF"
+     ]
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "EQUIP",
+     "destinations": [
+      "DEF"
+     ]
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "DEFEND"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "PLAY_Q",
+     "cardId": "b1-copas-Q"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "DECLARE_ATTACK"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "EQUIP",
+     "destinations": [
+      "ATK",
+      "DISCARD",
+      "REPLACE_LAST_ATK",
+      "REPLACE_LAST_DEF"
+     ]
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "EQUIP",
+     "destinations": [
+      "DEF"
+     ]
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "DEFEND"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "DECLARE_ATTACK"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "EQUIP",
+     "destinations": [
+      "ATK",
+      "DISCARD",
+      "DISCARD"
+     ]
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "EQUIP",
+     "destinations": []
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "DEFEND"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "PLAY_J",
+     "cardId": "b1-espadas-J"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "DECLARE_ATTACK"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "EQUIP",
+     "destinations": [
+      "ATK",
+      "DISCARD"
+     ]
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "EQUIP",
+     "destinations": []
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "DEFEND"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "PLAY_K",
+     "cardIds": [
+      "b1-ouros-K",
+      "b1-paus-K"
+     ]
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "DECLARE_ATTACK"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "EQUIP",
+     "destinations": [
+      "ATK",
+      "REPLACE_LAST_ATK",
+      "REPLACE_LAST_DEF"
+     ]
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "EQUIP",
+     "destinations": []
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "DEFEND"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "PLAY_Q",
+     "cardId": "b2-ouros-Q"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "DECLARE_ATTACK"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "EQUIP",
+     "destinations": [
+      "ATK",
+      "REPLACE_LAST_ATK",
+      "DISCARD"
+     ]
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "EQUIP",
+     "destinations": []
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "DEFEND"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "STEAL",
+     "cardId": "b2-copas-A",
+     "targetId": "b1-copas-7",
+     "row": "DEF"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "DECLARE_ATTACK"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "EQUIP",
+     "destinations": [
+      "ATK"
+     ]
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "EQUIP",
+     "destinations": []
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "CHOOSE_ORDER",
+     "first": true
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "STEAL",
+     "cardId": "b1-copas-A",
+     "targetId": "b1-paus-10",
+     "row": "ATK"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "PLAY_J",
+     "cardId": "b1-paus-J"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "DECLARE_ATTACK"
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "REFLECT",
+     "kId": "b1-copas-K",
+     "jId": "b2-ouros-J",
+     "qId": "selvagem-2"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "PASS"
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "STEAL",
+     "cardId": "b1-paus-A",
+     "targetId": "b1-paus-10",
+     "row": "DEF"
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "DECLARE_ATTACK"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "PASS"
+    }
+   },
+   {
+    "player": "p1",
+    "action": {
+     "type": "EQUIP",
+     "destinations": [
+      "ATK",
+      "DEF",
+      "DISCARD"
+     ]
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "EQUIP",
+     "destinations": [
       "DEF",
       "DEF"
      ]
@@ -1009,26 +1529,14 @@
    {
     "player": "p1",
     "action": {
-     "type": "SUPER_STEAL",
-     "aceIds": [
-      "b1-espadas-A",
-      "b2-paus-A"
-     ],
-     "targetId": "b1-ouros-J"
+     "type": "PLAY_J",
+     "cardId": "b1-ouros-J"
     }
    },
    {
     "player": "p1",
     "action": {
      "type": "DECLARE_ATTACK"
-    }
-   },
-   {
-    "player": "p2",
-    "action": {
-     "type": "TRAP",
-     "cardId": "b1-ouros-A",
-     "targetId": "b1-ouros-J"
     }
    },
    {
@@ -1070,7 +1578,8 @@
    "defendChoice": true,
    "kingReactionAnyTarget": true,
    "luckSlot": true,
-   "openingSpecials": true
+   "openingSpecials": true,
+   "extraDraw": true
   },
   "seed": "ouro-g1",
   "players": [
@@ -2167,6 +2676,32 @@
    {
     "player": "p2",
     "action": {
+     "type": "EXTRA_DRAW"
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "PLACE_EXTRA",
+     "row": "DEF"
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "EXTRA_DRAW"
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "PLACE_EXTRA",
+     "row": "DEF"
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
      "type": "PLAY_K",
      "cardIds": [
       "b2-ouros-K"
@@ -2183,9 +2718,7 @@
     "player": "p1",
     "action": {
      "type": "EQUIP",
-     "destinations": [
-      "DEF"
-     ]
+     "destinations": []
     }
    },
    {
@@ -2194,7 +2727,8 @@
      "type": "EQUIP",
      "destinations": [
       "ATK",
-      "DEF"
+      "DISCARD",
+      "REPLACE_LAST_ATK"
      ]
     }
    },
@@ -2202,15 +2736,6 @@
     "player": "p1",
     "action": {
      "type": "DEFEND"
-    }
-   },
-   {
-    "player": "p2",
-    "action": {
-     "type": "STEAL",
-     "cardId": "b1-copas-A",
-     "targetId": "b1-espadas-10",
-     "row": "ATK"
     }
    },
    {
@@ -2232,9 +2757,7 @@
     "player": "p1",
     "action": {
      "type": "EQUIP",
-     "destinations": [
-      "DEF"
-     ]
+     "destinations": []
     }
    },
    {
@@ -2243,8 +2766,7 @@
      "type": "EQUIP",
      "destinations": [
       "ATK",
-      "DISCARD",
-      "REPLACE_LAST_DEF"
+      "REPLACE_LAST_ATK"
      ]
     }
    },
@@ -2252,6 +2774,23 @@
     "player": "p1",
     "action": {
      "type": "DEFEND"
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "STEAL",
+     "cardId": "selvagem-2",
+     "targetId": "b1-ouros-9",
+     "row": "ATK"
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "RESURRECT",
+     "cardId": "b1-paus-10",
+     "row": "DEF"
     }
    },
    {
@@ -2286,14 +2825,6 @@
     }
    },
    {
-    "player": "p2",
-    "action": {
-     "type": "RESURRECT",
-     "cardId": "b1-paus-10",
-     "row": "DEF"
-    }
-   },
-   {
     "player": "p1",
     "action": {
      "type": "DEFEND"
@@ -2325,7 +2856,7 @@
      "type": "EQUIP",
      "destinations": [
       "ATK",
-      "DISCARD",
+      "REPLACE_LAST_DEF",
       "REPLACE_LAST_ATK"
      ]
     }
@@ -2365,7 +2896,7 @@
      "aceIds": [
       "b1-paus-A",
       "b2-espadas-A",
-      "selvagem-2"
+      "b1-copas-A"
      ]
     }
    },
@@ -2480,7 +3011,8 @@
    "defendChoice": true,
    "kingReactionAnyTarget": true,
    "luckSlot": true,
-   "openingSpecials": true
+   "openingSpecials": true,
+   "extraDraw": true
   },
   "seed": "ouro-g2",
   "players": [
@@ -3072,7 +3604,8 @@
    "defendChoice": true,
    "kingReactionAnyTarget": true,
    "luckSlot": true,
-   "openingSpecials": true
+   "openingSpecials": true,
+   "extraDraw": true
   },
   "seed": "ouro-g3",
   "players": [
@@ -3874,7 +4407,8 @@
    "defendChoice": true,
    "kingReactionAnyTarget": true,
    "luckSlot": true,
-   "openingSpecials": true
+   "openingSpecials": true,
+   "extraDraw": true
   },
   "seed": "ouro-t0",
   "players": [
@@ -5049,6 +5583,19 @@
    {
     "player": "p2",
     "action": {
+     "type": "EXTRA_DRAW"
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
+     "type": "PLACE_EXTRA",
+     "row": "DEF"
+    }
+   },
+   {
+    "player": "p2",
+    "action": {
      "type": "PLAY_K",
      "cardIds": [
       "b2-ouros-K"
@@ -5074,75 +5621,8 @@
      "type": "EQUIP",
      "destinations": [
       "ATK",
-      "REPLACE_LAST_ATK",
-      "REPLACE_LAST_DEF",
-      "DISCARD"
-     ]
-    }
-   },
-   {
-    "player": "p2",
-    "action": {
-     "type": "CHOOSE_ORDER",
-     "first": true
-    }
-   },
-   {
-    "player": "p2",
-    "action": {
-     "type": "DECLARE_ATTACK"
-    }
-   },
-   {
-    "player": "p1",
-    "action": {
-     "type": "TRAP",
-     "cardId": "b1-ouros-A",
-     "targetId": "b2-copas-J"
-    }
-   },
-   {
-    "player": "p1",
-    "action": {
-     "type": "PASS"
-    }
-   },
-   {
-    "player": "p1",
-    "action": {
-     "type": "SACRIFICE",
-     "cardId": "b1-paus-Q",
-     "targetId": "b1-espadas-Q"
-    }
-   },
-   {
-    "player": "p1",
-    "action": {
-     "type": "DECLARE_ATTACK"
-    }
-   },
-   {
-    "player": "p2",
-    "action": {
-     "type": "PASS"
-    }
-   },
-   {
-    "player": "p1",
-    "action": {
-     "type": "EQUIP",
-     "destinations": [
-      "DEF",
-      "DEF"
-     ]
-    }
-   },
-   {
-    "player": "p2",
-    "action": {
-     "type": "EQUIP",
-     "destinations": [
-      "ATK"
+      "DISCARD",
+      "REPLACE_LAST_DEF"
      ]
     }
    },
@@ -5158,36 +5638,22 @@
     "action": {
      "type": "STEAL",
      "cardId": "b1-espadas-A",
-     "targetId": "b1-copas-8",
+     "targetId": "b2-espadas-5",
      "row": "DEF"
     }
    },
    {
     "player": "p2",
     "action": {
-     "type": "PLAY_K",
-     "cardIds": [
-      "b1-ouros-K"
-     ]
+     "type": "DECLARE_ATTACK"
     }
    },
    {
     "player": "p1",
     "action": {
-     "type": "PASS"
-    }
-   },
-   {
-    "player": "p2",
-    "action": {
-     "type": "PLAY_J",
-     "cardId": "b1-espadas-J"
-    }
-   },
-   {
-    "player": "p2",
-    "action": {
-     "type": "DECLARE_ATTACK"
+     "type": "TRAP",
+     "cardId": "b1-ouros-A",
+     "targetId": "b2-copas-J"
     }
    },
    {
@@ -5229,7 +5695,8 @@
    "defendChoice": true,
    "kingReactionAnyTarget": true,
    "luckSlot": true,
-   "openingSpecials": true
+   "openingSpecials": true,
+   "extraDraw": true
   },
   "seed": "ouro-t1",
   "players": [
@@ -5856,7 +6323,8 @@
    "defendChoice": true,
    "kingReactionAnyTarget": true,
    "luckSlot": true,
-   "openingSpecials": true
+   "openingSpecials": true,
+   "extraDraw": true
   },
   "seed": "ouro-r0",
   "players": [
@@ -7111,7 +7579,8 @@
    "defendChoice": true,
    "kingReactionAnyTarget": true,
    "luckSlot": true,
-   "openingSpecials": true
+   "openingSpecials": true,
+   "extraDraw": true
   },
   "seed": "ouro-r1",
   "players": [
@@ -9777,7 +10246,8 @@
    "defendChoice": true,
    "kingReactionAnyTarget": true,
    "luckSlot": true,
-   "openingSpecials": true
+   "openingSpecials": true,
+   "extraDraw": true
   },
   "seed": "ouro-e",
   "players": [
@@ -10143,7 +10613,8 @@
    "defendChoice": true,
    "kingReactionAnyTarget": true,
    "luckSlot": true,
-   "openingSpecials": true
+   "openingSpecials": true,
+   "extraDraw": true
   },
   "seed": "ouro-s",
   "players": [
@@ -11471,7 +11942,8 @@
    "defendChoice": true,
    "kingReactionAnyTarget": true,
    "luckSlot": true,
-   "openingSpecials": true
+   "openingSpecials": true,
+   "extraDraw": true
   },
   "seed": "ouro-x",
   "players": [

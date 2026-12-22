@@ -1,6 +1,7 @@
 import { applyAction } from '../src/apply-action.ts';
 import { makeConfig, type ConfigOverrides } from '../src/config.ts';
 import { createGame } from '../src/create-game.ts';
+import { currentTrios } from '../src/extra-draw.ts';
 import { currentQuinas } from '../src/luck-slot.ts';
 import { currentQuads } from '../src/quads.ts';
 import { getPlayer } from '../src/state.ts';
@@ -102,6 +103,8 @@ export function setup(spec: Setup = {}): GameState {
     p.quads = currentQuads(p);
     p.quinas = currentQuinas(p);
     p.luckPrizes = [];
+    p.trios = currentTrios(p);
+    p.extraDraws = [];
     p.resurrections = [];
     p.damageThisRound = 0;
   }

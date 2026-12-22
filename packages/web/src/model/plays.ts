@@ -90,6 +90,10 @@ export interface TablePlays {
   resurrectionPlus: ReadonlyMap<string, SpecialCollections>;
   /** A especial que o Slot da Sorte sorteou: as escolhas do dono (`USE_LUCK_SPECIAL`), por carta; vazio fora da fase `LUCK_SLOT`. */
   luckSpecial: SpecialCollections;
+  /** Há Compra extra a usar (regras 20). */
+  extraDraw: boolean;
+  /** A numérica da Compra extra: as fileiras que aceitam, com a que sai e o total, como na Ressurreição; vazio fora dela. */
+  extraRows: ResurrectRowOption[];
   /** As fileiras que não aceitam porque a última é da quadra (`resurrectionRows`): a carta que não sai. */
   resurrectBlocked: { row: RowName; last: NumCard }[];
   finish: { type: 'DECLARE_ATTACK' } | { type: 'END_TURN' } | null;
@@ -170,6 +174,8 @@ export function roleKey(action: PlayerAction, view: PlayerView): string {
       return `RESURRECT_PLUS|${numericCollectionKey(action.numeric)}|${specialCollectionKey(action.special)}`;
     case 'USE_LUCK_SPECIAL':
       return `USE_LUCK_SPECIAL|${specialCollectionKey(action.special)}`;
+    case 'PLACE_EXTRA':
+      return `PLACE_EXTRA|${action.row}`;
     case 'FUSE_ACES':
       return `FUSE_ACES|${action.aceIds.map(role).sort().join(',')}`;
     case 'STEAL':
@@ -185,6 +191,7 @@ export function roleKey(action: PlayerAction, view: PlayerView): string {
     case 'DEFEND':
     case 'DECLARE_ATTACK':
     case 'END_TURN':
+    case 'EXTRA_DRAW':
     case 'PASS':
       return action.type;
   }
@@ -472,22 +479,27 @@ export function tablePlays(view: PlayerView, legal: PlayerAction[]): TablePlays 
   const rowsNow = resurrectionRows(view.config, view.self);
   const power = (row: RowName, cards: NumCard[]): number =>
     row === 'ATK' ? attackPower({ ...view.self, attackRow: cards }) : defensePower({ ...view.self, defenseRow: cards });
+  /** A numérica `card` na fileira `row`: a que sai na troca e o total da mesa antes e depois. */
+  const rowOption = (card: NumCard, row: RowName): ResurrectRowOption => {
+    const now = row === 'ATK' ? view.self.attackRow : view.self.defenseRow;
+    const there = rowsNow[row];
+    const leaving = there.kind === 'REPLACE' ? there.leaving : null;
+    const after = [...(leaving ? now.slice(0, -1) : now), card];
+    return { row, leaving, total: { before: power(row, now), after: power(row, after) } };
+  };
   const resurrect = new Map<string, { cardId: string; value: Rank; rows: ResurrectRowOption[] }>();
   for (const entry of standard) {
     if (entry.type !== 'RESURRECT') continue;
     const card = graveyard.get(entry.cardId);
     if (card?.kind !== 'NUM') continue;
     const item = resurrect.get(entry.cardId) ?? { cardId: entry.cardId, value: card.value, rows: [] };
-    const now = entry.row === 'ATK' ? view.self.attackRow : view.self.defenseRow;
-    const there = rowsNow[entry.row];
-    const leaving = there.kind === 'REPLACE' ? there.leaving : null;
-    const after = [...(leaving ? now.slice(0, -1) : now), card];
-    item.rows.push({ row: entry.row, leaving, total: { before: power(entry.row, now), after: power(entry.row, after) } });
+    item.rows.push(rowOption(card, entry.row));
     resurrect.set(entry.cardId, item);
   }
-  // Só com a Ressurreição na mão: sem ela, nada a dizer sobre as fileiras.
+  // Só com a Ressurreição na mão, ou com a numérica da Compra extra a pôr: sem elas, nada a dizer sobre as fileiras.
+  const extra = view.phase.kind === 'LUCK_SLOT' && view.phase.card.kind === 'NUM' ? view.phase.card : null;
   const resurrectBlocked =
-    view.self.resurrections.length === 0
+    view.self.resurrections.length === 0 && extra === null
       ? []
       : (['ATK', 'DEF'] as const).flatMap((row) => {
           const there = rowsNow[row];
@@ -505,6 +517,8 @@ export function tablePlays(view: PlayerView, legal: PlayerAction[]): TablePlays 
     resurrect: [...resurrect.values()],
     resurrectionPlus: new Map([...plus].map(([key, choices]) => [key, groupSpecialCollections(choices)])),
     luckSpecial: groupSpecialCollections(standard.flatMap((entry) => (entry.type === 'USE_LUCK_SPECIAL' ? [entry.special] : []))),
+    extraDraw: has('EXTRA_DRAW'),
+    extraRows: extra === null ? [] : standard.flatMap((entry) => (entry.type === 'PLACE_EXTRA' ? [rowOption(extra, entry.row)] : [])),
     resurrectBlocked,
     finish: has('DECLARE_ATTACK') ? { type: 'DECLARE_ATTACK' } : has('END_TURN') ? { type: 'END_TURN' } : null,
     pass: has('PASS'),

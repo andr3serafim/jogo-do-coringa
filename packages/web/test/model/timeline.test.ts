@@ -203,6 +203,25 @@ describe('Slot da Sorte: a cena da roleta', () => {
     expect(beats.find((beat) => beat.event.type === 'BuffPlayed')!.fromGrave).toBeUndefined();
   });
 
+  it('a especial da Compra extra parte do monte, e não do cemitério (`fromDeck`)', () => {
+    for (const source of ['EXTRA_DRAW', undefined] as const) {
+      const played = buildTimeline([
+        { type: 'LuckSpecialUsed', player: 'p1', card: j, role: 'J', outcome: 'EQUIPPED', ...(source ? { source } : {}) },
+        { type: 'BuffPlayed', player: 'p1', card: j, as: 'J' },
+      ], { ...LIVE, viewer: 'p1' }).find((beat) => beat.event.type === 'BuffPlayed')!;
+      expect(played.fromGrave).toEqual(j);
+      expect(played.fromDeck).toBe(source ? true : undefined);
+    }
+  });
+
+  it('a numérica da Compra extra: a faixa com a carta e, na fileira, a entrada vinda do monte', () => {
+    const card = num('n9');
+    const [drew] = buildTimeline([{ type: 'ExtraDrawn', player: 'p1', row: 'ATK', value: 7, card }], { ...LIVE, viewer: 'p2' });
+    expect(drew).toMatchObject({ kind: 'banner', cards: [] });
+    const placed = buildTimeline([{ type: 'ExtraPlaced', player: 'p1', card, row: 'DEF' }], { ...LIVE, viewer: 'p2' });
+    expect(placed[0]!.cards).toEqual(['n9']);
+  });
+
   it('a numérica sorteada fica presa à quina: nenhuma carta voa até a mesa', () => {
     const beats = buildTimeline([drawn(num('n9'))], { ...LIVE, viewer: 'p1' });
     expect(beats[0]!.cards).toEqual([]);

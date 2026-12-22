@@ -149,7 +149,9 @@ export function CollectedSpecialFlight({ beat, poses }: CollectedSpecialFlightPr
     const copy = ref.current;
     const layer = copy?.parentElement;
     const stage = layer?.closest('[data-palco]');
-    const source = stage?.querySelector('[data-cemiterio]');
+    const pile = stage?.querySelector('[data-cemiterio]');
+    // A especial da Compra extra parte do monte; o Ás usado termina no cemitério, como sempre.
+    const source = beat.fromDeck ? stage?.querySelector('[data-monte]') : pile;
     const id = targetId ?? card?.id;
     const target = id ? stage?.querySelector(`[data-card-id="${CSS.escape(id)}"]`) : undefined;
     const lastPose = targetId ? poses.current.get(targetId) : undefined;
@@ -169,7 +171,7 @@ export function CollectedSpecialFlight({ beat, poses }: CollectedSpecialFlightPr
       { offset: arrival / 2, transform: transformAt({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 - 22 }, 1.15), opacity: 1 },
       { offset: arrival, transform: transformAt(to), opacity: 1 },
     ];
-    if (targetId) frames.push({ offset: 1, transform: transformAt(from, 0.7), opacity: 0 });
+    if (targetId) frames.push({ offset: 1, transform: transformAt(pile ? center(pile.getBoundingClientRect(), area) : from, 0.7), opacity: 0 });
     const motion = copy.animate?.(frames, { duration, fill: 'both' });
     return () => motion?.cancel();
   }, [beat, card, targetId, poses]);

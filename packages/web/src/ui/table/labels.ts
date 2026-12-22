@@ -53,6 +53,7 @@ export function turnText(view: PlayerView, names: TableNames): string {
     case 'REACTION':
       return `${kind} · ${phase.responder === view.me ? 'sua reação' : `${names.opponent} pode reagir`}`;
     case 'LUCK_SLOT':
+      if (phase.source === 'EXTRA_DRAW') return `${kind} · ${phase.player === view.me ? 'sua Compra extra' : `Compra extra de ${names.opponent}`}`;
       return `${kind} · ${phase.player === view.me ? 'sua especial do Slot' : `${names.opponent} usa a especial do Slot`}`;
     case 'GAME_OVER':
       return 'Fim de jogo';
@@ -101,7 +102,7 @@ const PHASE_SHORT: Record<PlayerView['phase']['kind'], string> = {
 
 /** A fase na placa do placar, numa palavra (a faixa do meio diz por extenso, com de quem é a vez). */
 export const phaseShortText = ({ phase }: PlayerView): string =>
-  phase.kind === 'RESURRECTION' && phase.source === 'FUSION' ? 'Mausoléu' : PHASE_SHORT[phase.kind];
+  phase.kind === 'RESURRECTION' && phase.source === 'FUSION' ? 'Mausoléu' : phase.kind === 'LUCK_SLOT' && phase.source === 'EXTRA_DRAW' ? 'Compra' : PHASE_SHORT[phase.kind];
 
 /** "sorteada no início", "mais dano na última rodada (14 × 9)", "empate na última rodada (5 × 5)": a última decisão do motor. */
 export function initiativeReasonText(view: PlayerView): string {

@@ -214,7 +214,7 @@ function MomentShow({ beat, view, names, reduced, onDone }: MomentShowProps) {
     const el = card.current;
     if (el === null || center === null || reduced || moves.current.length > 0) return;
     const player = 'player' in event ? event.player : null;
-    const source = beat.fromGrave ? palco()?.querySelector('[data-cemiterio]')
+    const source = beat.fromGrave ? palco()?.querySelector(beat.fromDeck ? '[data-monte]' : '[data-cemiterio]')
       : player === null ? null : palco()?.querySelector(`[data-campo="${player}"] .area-mao`);
     const from = source ? local(source.getBoundingClientRect()) : { x: center.x, y: 0 };
     const dx = from.x - center.x;
@@ -228,7 +228,7 @@ function MomentShow({ beat, view, names, reduced, onDone }: MomentShowProps) {
         { duration: phases.flipMs, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'forwards' },
       ),
     );
-  }, [center, scale, event, phases, reduced, beat.fromGrave]);
+  }, [center, scale, event, phases, reduced, beat.fromGrave, beat.fromDeck]);
 
   // O voo: o destino é medido agora, com a mesa assentada.
   useEffect(() => {

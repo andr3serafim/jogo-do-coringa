@@ -1,4 +1,5 @@
 import { totalCards } from '../src/deck.ts';
+import { currentTrios } from '../src/extra-draw.ts';
 import { legalActions } from '../src/legal-actions.ts';
 import { currentQuinas } from '../src/luck-slot.ts';
 import { guardLimit } from '../src/opening.ts';
@@ -34,12 +35,21 @@ export function checkInvariants(before: GameState, after: GameState, events: Gam
       : hasResurrectPlay(after, getPlayer(after, player));
     if (!playable) throw new Error('janela da Ressurreição sem jogada');
   }
-  // Slot da Sorte: a fase `LUCK_SLOT` só existe com uma escolha legal, e todo prêmio preso aponta para uma quina de agora.
+  // Slot da Sorte e Compra extra: a fase `LUCK_SLOT` só existe com uma escolha legal, e todo prêmio preso aponta para uma quina de agora.
   if (after.phase.kind === 'LUCK_SLOT') {
-    const { player } = after.phase;
-    if (!legalActions(viewFor(after, player)).some((action) => action.type === 'USE_LUCK_SPECIAL')) {
-      throw new Error('fase LUCK_SLOT sem USE_LUCK_SPECIAL legal');
+    const { player, card } = after.phase;
+    const choice = card.kind === 'NUM' ? 'PLACE_EXTRA' : 'USE_LUCK_SPECIAL';
+    if (!legalActions(viewFor(after, player)).some((action) => action.type === choice)) throw new Error(`fase LUCK_SLOT sem ${choice} legal`);
+  }
+  // Compra extra (regras 20): só de trinca que existe, no turno de Ataque do dono, e nunca de quem tem a iniciativa.
+  for (const p of after.players) {
+    const trios = currentTrios(p);
+    for (const t of p.extraDraws ?? []) {
+      if (!trios.some((now) => now.row === t.row && now.value === t.value)) throw new Error(`Compra extra sem trinca: ${t.row} ${t.value}`);
     }
+    if ((p.extraDraws ?? []).length === 0) continue;
+    if (after.initiative === p.id) throw new Error('Compra extra de quem tem a iniciativa');
+    if (after.roundKind !== 'ATTACK' || after.turnOrder[after.turnIndex] !== p.id) throw new Error('Compra extra fora do turno do dono');
   }
   for (const p of after.players) {
     const quinas = currentQuinas(p);

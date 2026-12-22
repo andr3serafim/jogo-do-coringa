@@ -1,0 +1,107 @@
+// A Compra extra na mesa (regras 20): o botão do turno, a fileira da numérica comprada, a escolha da especial e o que o oponente vê. A mesa é a
+// `PlayTable` sobre uma `Session` de verdade, com `FakeConnection` e timers falsos (`anim-harness`).
+import { applyAction, type NumCard, type SpecialCard } from '@coringa/engine';
+import { screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { PlayerAction } from '@coringa/protocol';
+import { advance, banner, cleanup, emit, MINE, mount } from './anim-harness.tsx';
+import { seriousViolations } from './support.tsx';
+import type { ViewSpec } from '../fixtures.ts';
+
+afterEach(cleanup);
+
+const nine: NumCard = { id: 'nove-comprado', kind: 'NUM', value: 9, suit: 'copas' };
+const wild: SpecialCard = { id: 'selvagem-comprado', kind: 'WILD' };
+const acts = (m: ReturnType<typeof mount>): PlayerAction[] => m.connection.sent.flatMap((s) => (s.type === 'act' ? [s.action] : []));
+
+/** O meu turno, sem a iniciativa, com a trinca de 7 que vale uma compra. */
+const TRIO: ViewSpec = {
+  ...MINE,
+  initiative: 'opponent',
+  self: { ...MINE.self, attackRow: [7, 7, 7], extraDraws: [{ row: 'ATK', value: 7 }] },
+};
+const bought = (card: NumCard | SpecialCard, player: 'p1' | 'p2' = 'p1', self: ViewSpec['self'] = {}): ViewSpec => ({
+  ...TRIO,
+  self: { ...TRIO.self, extraDraws: [], ...self },
+  phase: { kind: 'LUCK_SLOT', player, card, resume: { kind: 'ATTACK_MAIN', player }, source: 'EXTRA_DRAW' },
+});
+
+describe('Compra extra', () => {
+  it('o botão aparece no meu turno só com a trinca que vale, e manda EXTRA_DRAW', async () => {
+    const m = mount(TRIO);
+    await m.user.click(screen.getByRole('button', { name: /^Compra extra/ }));
+    expect(acts(m)).toEqual([{ type: 'EXTRA_DRAW' }]);
+    expect(applyAction(m.game, 'p1', acts(m)[0]!).ok).toBe(true);
+  });
+
+  it('sem a compra, não há botão', () => {
+    mount({ ...TRIO, self: { ...TRIO.self, extraDraws: [] } });
+    expect(screen.queryByRole('button', { name: /^Compra extra/ })).not.toBeInTheDocument();
+  });
+
+  it('a numérica pede a fileira, com o total de cada uma, e o toque manda PLACE_EXTRA', async () => {
+    const m = mount(bought(nine));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByRole('heading', { name: 'Compra extra' })).toBeInTheDocument();
+    expect(dialog.getByText('Você comprou 9♥. Escolha a fileira dela.')).toBeInTheDocument();
+    const rows = within(dialog.getByRole('list', { name: 'Fileiras' })).getAllByRole('button');
+    expect(rows).toHaveLength(2);
+    await m.user.click(rows[1]!);
+    expect(acts(m)).toEqual([{ type: 'PLACE_EXTRA', row: 'DEF' }]);
+    expect(applyAction(m.game, 'p1', acts(m)[0]!).ok).toBe(true);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('com as duas cheias, cada fileira diz a carta que sai; a protegida pela quadra não se oferece', () => {
+    mount(bought(nine, 'p1', { attackRow: [7, 7, 7, 8, 2, 3, 4], defenseRow: [8, 2, 3, 5, 5, 5, 5] }));
+    const dialog = within(screen.getByRole('dialog'));
+    const rows = within(dialog.getByRole('list', { name: 'Fileiras' })).getAllByRole('button');
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.closest('li')).toHaveTextContent(/4/);
+    expect(dialog.getByText(/quadra/i)).toBeInTheDocument();
+  });
+
+  it('o painel reabre a escolha fechada', async () => {
+    const m = mount(bought(nine));
+    await m.user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await m.user.click(within(screen.getByRole('region', { name: 'Compra extra' })).getByRole('button', { name: 'Usar a carta' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('o Selvagem comprado pergunta o papel e é usado na hora', async () => {
+    const m = mount(bought(wild));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByRole('heading', { name: 'Compra extra' })).toBeInTheDocument();
+    expect(dialog.queryByText(/Slot da Sorte/)).not.toBeInTheDocument();
+    await m.user.click(dialog.getByRole('button', { name: /Selvagem/ }));
+    await m.user.click(dialog.getByRole('button', { name: 'Usar como J' }));
+    expect(acts(m)).toEqual([{ type: 'USE_LUCK_SPECIAL', special: { cardId: wild.id, wildAs: 'J' } }]);
+    expect(applyAction(m.game, 'p1', acts(m)[0]!).ok).toBe(true);
+  });
+
+  it('o oponente vê a carta comprada e a espera, sem botões', () => {
+    mount(bought(nine, 'p2'));
+    const panel = within(screen.getByRole('region', { name: 'Compra extra' }));
+    expect(panel.getByText('Duda comprou 9♥ na Compra extra e decide a fileira dela.')).toBeInTheDocument();
+    expect(panel.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('a faixa diz quem comprou e a carta, e a escolha abre depois dela', () => {
+    const m = mount(TRIO);
+    emit(m, bought(nine), [{ type: 'ExtraDrawn', player: 'p1', row: 'ATK', value: 7, card: nine }]);
+    advance(10);
+    expect(banner(m.container)!.getAttribute('data-faixa')).toMatch(/Compra extra.*9♥/);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    advance(3_000);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('sem violações sérias de acessibilidade', async () => {
+    const m = mount(bought(nine));
+    // O axe espera por timers de verdade.
+    vi.useRealTimers();
+    expect(await seriousViolations(m.container)).toEqual([]);
+  });
+});
