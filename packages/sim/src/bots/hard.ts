@@ -1,7 +1,7 @@
 import { actingPlayers, applyAction, legalActions, viewFor, type Action, type GameState, type Phase, type PlayerId } from '@coringa/engine';
 import { determinize } from '../experiments/determinize.ts';
 import { createRng, type Rng } from '../rng.ts';
-import { boardScore, placeAll } from './eval.ts';
+import { boardScore, placeEquip } from './eval.ts';
 import { greedyBot } from './greedy.ts';
 import type { StateBot } from './types.ts';
 
@@ -90,7 +90,7 @@ function orderCandidates(state: GameState, seat: PlayerId, legal: Action[], seed
   if (view.phase.kind !== 'EQUIP') return [...head, ...rest];
   const scored = rest
     .filter(isEquip)
-    .map((action) => ({ action, value: boardScore(placeAll(view.self, view.self.pending, action.destinations), view.opponent) }));
+    .map((action) => ({ action, value: boardScore(placeEquip(view, action), view.opponent) }));
   return [...head, ...scored.sort((a, b) => b.value - a.value).map((s) => s.action)];
 }
 

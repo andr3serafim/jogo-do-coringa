@@ -43,6 +43,11 @@ export function cardBalloonText(card: SpecialCard, reason: NoPlayReason | null, 
   switch (reason) {
     case 'EQUIP_ROUND':
       return 'Especiais só nas rodadas de Ataque.';
+    // Regras 21 (o texto do autor, 2026-12-22): uma especial em cada uma das duas primeiras rodadas.
+    case 'OPENING_LIMIT':
+      return 'Só é possível equipar uma especial em cada rodada inicial.';
+    case 'OPENING_KIND':
+      return 'Nas rodadas iniciais, só J, Q e K se equipam.';
     case 'FUSION_COLLECTION':
       return 'Escolha a especial do Mausoléu primeiro.';
     case 'LUCK_SLOT_CHOICE':

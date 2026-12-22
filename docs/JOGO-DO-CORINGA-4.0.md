@@ -55,7 +55,7 @@ desses limites: o J, a Q ou o K que não cabe fica na mão, ou volta ao cemitér
 4.1. O ciclo é: **Equipar, Equipar, Ataque, Equipar, Ataque, Equipar, Ataque…** (duas de Equipar no começo, depois alternando).
 
 4.2. As especiais só se jogam nas rodadas de **Ataque**. No Equipar elas ficam na mão, com uma exceção: nas **duas rodadas de Equipar do
-começo**, J, Q e K também se equipam (5.9).
+começo**, você também equipa **uma** especial (J, Q ou K) por rodada (5.9).
 
 ## 5. A rodada de Equipar
 
@@ -79,13 +79,14 @@ com as duas cheias.
 5.8. Depois da revelação, quem formou uma **quadra** (11.4) pode usar a Ressurreição na hora (11.5). Quem tem a iniciativa
 decide primeiro.
 
-5.9. **As especiais no Equipar do começo** (regra 19, `RULES_VERSION` 19): nas duas primeiras rodadas, você também pode pôr da mão
-**J nos Bônus de Ataque, Q nos Bônus de Defesa e K na Guarda**, em segredo, junto com as numéricas; elas aparecem na revelação. O Ás e o
-Selvagem ficam na mão. Valem o limite dos Bônus (4) e o da iniciativa (quem a tem põe 1 J e 1 Q por rodada). Nada acontece nesse
-momento: não há janela de reação, e os efeitos só valem a partir da 3ª rodada:
+5.9. **As especiais no Equipar do começo** (regras 19 e 21, `RULES_VERSION` 21): em cada uma das duas primeiras rodadas, você também pode pôr da
+mão **uma especial, e só uma**: um J nos Bônus de Ataque, uma Q nos Bônus de Defesa ou um K na Guarda. O limite é o mesmo para os dois
+jogadores, com ou sem a iniciativa. Ela vai em segredo, junto com as numéricas, e aparece na revelação; as outras esperam na mão. O Ás e o
+Selvagem não se equipam nessas rodadas. A carta que o Slot da Sorte ou a coleta da Ressurreição trouxer na revelação não conta nesse limite.
+Nada acontece nesse momento: não há janela de reação, e os efeitos só valem a partir da 3ª rodada:
 - com 4 Q, o escudo da Defesa Absoluta liga no começo da 3ª rodada;
 - a cura passiva (2 K ou mais) fica ativa, mas só começa a valer na 3ª rodada;
-- com 4 K na Guarda nas duas primeiras rodadas (do Equipar, ou de um K do Slot ou da coleta na revelação), **não há Juízo Final**: ele só
+- com 4 K na Guarda nas duas primeiras rodadas (o que só o Slot e a coleta na revelação ainda podem completar), **não há Juízo Final**: ele só
   vale se a sua Guarda cair para menos de 4 K e voltar a 4 da 3ª rodada em diante.
   Um selo com o cadeado no seu campo explica isso.
 - Com especiais na mão, o Equipar sem numéricas não sai sozinho nessas rodadas: você confirma.

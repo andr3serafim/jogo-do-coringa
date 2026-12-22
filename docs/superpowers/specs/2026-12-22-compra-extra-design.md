@@ -42,6 +42,8 @@ aba aberta antes do deploy recarrega uma vez. O manual (11.9) traz a regra por i
    lugar dela. J, Q e K vão sozinhos; a numérica, depois da escolha da fileira; a que não coube, ao cemitério.
 3. **A trinca** (`ExtraDrawEarned`, só a que vale uma Compra extra): as três cartas brilham 500 ms, um fio de luz sobe de cada uma, os três se unem
    e o fio único voa até o monte. O botão só aparece no fim (`extraDrawsHeld`), aos 1,8 s; o teto do autor é 2 s. Dos dois lados e no replay.
+4. **"Compra extra +1"** (`ExtraDrawNote`, pedido de 2026-12-22 à tarde): abre sobre o monte quando o fio chega nele e fica 1,8 s, só para quem ganhou.
+   Não alonga a batida: segue por cima do dano e da cura que vêm depois, e a jogada seguinte o tira. O pulo o mostra na hora.
 
 Os tempos são ritmo do protocolo (`PACE_MS`): o relógio do turno e o da escolha esperam por eles. Com movimento reduzido, a carta aparece parada no
 centro, as cartas da trinca só acendem, e não há fios, voo nem luz girando.

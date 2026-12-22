@@ -132,6 +132,10 @@ export function noPlayReasonText(card: SpecialCard, reason: NoPlayReason | null,
       return 'a partida acabou';
     case 'EQUIP_ROUND':
       return 'no Equipar as especiais esperam na mão; elas se jogam nas rodadas de Ataque, no seu turno';
+    case 'OPENING_LIMIT':
+      return 'só é possível equipar uma especial (J, Q ou K) em cada uma das duas rodadas iniciais; as outras esperam na mão';
+    case 'OPENING_KIND':
+      return 'nas duas rodadas iniciais só J, Q e K se equipam; o Ás e o Selvagem se jogam nas rodadas de Ataque, no seu turno';
     case 'FUSION_COLLECTION':
       return 'a fusão abriu a coleta de uma especial; escolha no Mausoléu ou dispense, e o turno segue';
     case 'LUCK_SLOT_CHOICE':

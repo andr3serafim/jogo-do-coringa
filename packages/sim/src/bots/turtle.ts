@@ -1,5 +1,5 @@
 import type { Action } from '@coringa/engine';
-import { best, defenseBase, placeAll } from './eval.ts';
+import { best, defenseBase, placeEquip } from './eval.ts';
 import { greedyBot, mostSpecials } from './greedy.ts';
 import type { Bot } from './types.ts';
 
@@ -25,7 +25,7 @@ export const turtleBot: Bot = (view, legal, rng) => {
     if (options.length === 0) return greedyBot(view, legal, rng);
     return best(
       mostSpecials(options),
-      (a) => defenseBase(placeAll(view.self, view.self.pending, a.destinations)) - 1000 * attackPlacements(a),
+      (a) => defenseBase(placeEquip(view, a)) - 1000 * attackPlacements(a),
       (ties) => rng.pick(ties),
     );
   }

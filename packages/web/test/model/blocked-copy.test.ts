@@ -33,6 +33,8 @@ describe('cardBalloonText: o balão curto da carta com cadeado (spec §4.1)', ()
 
   it('cada motivo', () => {
     expect(text('EQUIP_ROUND')).toBe('Especiais só nas rodadas de Ataque.');
+    expect(text('OPENING_LIMIT')).toBe('Só é possível equipar uma especial em cada rodada inicial.');
+    expect(text('OPENING_KIND')).toBe('Nas rodadas iniciais, só J, Q e K se equipam.');
     expect(text('ORDER_CHOICE')).toBe('Espere a escolha da ordem.');
     expect(text('OPPONENT_TURN')).toBe('Espere a sua vez.');
     expect(text('REACTION_TRAP_ONLY')).toBe('Na reação, só o A responde.');

@@ -1,8 +1,9 @@
 // Regras 19 (autor em 2026-12-21): nas duas rodadas de Equipar do começo, J, Q e K da mão também se equipam (J nos Bônus de Ataque, Q nos de
 // Defesa, K na Guarda), em segredo, junto com as numéricas, e revelados com elas. Nenhum efeito acontece nesse momento: sem janela de reação,
 // sem escudo da Defesa Absoluta (liga no começo da 3ª rodada), sem Juízo Final (travado: `exodiaLocked`) e sem cura passiva até a 3ª rodada.
-// Ás e Selvagem ficam na mão. Valem o limite dos Bônus (`buffLimit`), o limite da iniciativa (1 J e 1 Q por rodada para quem a tem) e o
-// da Guarda (até `exodiaGuard` K).
+// Ás e Selvagem ficam na mão. Regras 21 (autor em 2026-12-22): uma especial só por rodada, para os dois (`openingSingleSpecial`). Valem também o
+// limite dos Bônus (`buffLimit`) e o da Guarda (até `exodiaGuard` K). Sem a chave nova (replays das regras 19 e 20), quantas couberem, com o
+// limite da iniciativa (1 J e 1 Q por rodada para quem a tem).
 import { fail } from './errors.ts';
 import type { PlayerId, RulesConfig, SpecialCard } from './types.ts';
 
@@ -19,6 +20,11 @@ export const OPENING_ROUNDS = 2;
 /** O Equipar do começo com as especiais ligadas (regras 19); nele, os efeitos (cura passiva, escudo, Juízo Final) esperam a 3ª rodada. */
 export function openingSpecialsOn(config: Pick<RulesConfig, 'openingSpecials'>, round: number): boolean {
   return config.openingSpecials === true && round <= OPENING_ROUNDS;
+}
+
+/** Quantas especiais da mão cada jogador equipa numa rodada de Equipar do começo: uma (regras 21); sem a chave, quantas couberem. */
+export function openingLimit(config: Pick<RulesConfig, 'openingSingleSpecial'>): number {
+  return config.openingSingleSpecial === true ? 1 : Infinity;
 }
 
 export type OpeningKind = 'J' | 'Q' | 'K';
@@ -54,10 +60,10 @@ export function openingRoom(
 
 /**
  * Confere as especiais escolhidas para o Equipar do começo e as devolve como cartas da mão, na ordem dada. Recusa fora do começo, carta
- * repetida, fora da mão, Ás ou Selvagem, e J, Q ou K além do que cabe (`openingRoom`).
+ * repetida, fora da mão, Ás ou Selvagem, mais de uma por rodada (`openingLimit`), e J, Q ou K além do que cabe (`openingRoom`).
  */
 export function checkOpeningSpecials(
-  config: Pick<RulesConfig, 'openingSpecials' | 'buffLimit' | 'initiativeBuffCap' | 'exodiaGuard'>,
+  config: Pick<RulesConfig, 'openingSpecials' | 'openingSingleSpecial' | 'buffLimit' | 'initiativeBuffCap' | 'exodiaGuard'>,
   round: number,
   side: OpeningSide,
   player: PlayerId,
@@ -73,6 +79,7 @@ export function checkOpeningSpecials(
     if (!isOpeningSpecial(card)) fail('INVALID_CARD', 'no Equipar do começo só se equipam J, Q e K');
     return card;
   });
+  if (cards.length > openingLimit(config)) fail('BUFF_LIMIT', 'só cabe uma especial em cada rodada de Equipar do começo');
   const room = openingRoom(config, side, player === initiative);
   for (const role of ['J', 'Q', 'K'] as const) {
     const count = cards.filter((c) => c.kind === role).length;

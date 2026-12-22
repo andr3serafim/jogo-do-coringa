@@ -1204,6 +1204,72 @@ li[data-joga]::after {
   animation: brilho-trinca 500ms ease-in-out;
 }
 
+/* "Compra extra +1" (`ExtraDrawNote`): as letras em ouro, sem placa, sobem um pouco do monte, ficam e somem (a duração vem do componente). */
+.ganho-compra {
+  position: absolute;
+  z-index: 53;
+  translate: -50% -100%;
+  margin: 0;
+  background: linear-gradient(#fff3c4, #f5c238 55%, #c98a1b);
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 0 var(--color-tinta)) drop-shadow(0 0 2px var(--color-tinta)) drop-shadow(0 0 2px var(--color-tinta))
+    drop-shadow(0 0 12px rgb(245 194 56 / 0.55));
+  font-family: var(--font-madeira);
+  font-size: 26px;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: ganho-compra 1800ms ease-out both;
+}
+
+.ganho-compra strong {
+  font-size: 1.25em;
+  font-weight: inherit;
+}
+
+@media (width >= theme(--breakpoint-pc)) {
+  .ganho-compra {
+    font-size: 44px;
+  }
+}
+
+@keyframes ganho-compra {
+  0% {
+    opacity: 0;
+    transform: translateY(40%) scale(0.6);
+  }
+  14% {
+    opacity: 1;
+    transform: translateY(-14%) scale(1.06);
+  }
+  22%,
+  80% {
+    opacity: 1;
+    transform: translateY(-10%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-45%) scale(1);
+  }
+}
+
+/* Com movimento reduzido, o texto só aparece e some. */
+[data-movimento-reduzido] .ganho-compra {
+  animation-name: ganho-compra-parado;
+}
+
+@keyframes ganho-compra-parado {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  12%,
+  88% {
+    opacity: 1;
+  }
+}
+
 @keyframes brilho-quadra {
   0%,
   62% {

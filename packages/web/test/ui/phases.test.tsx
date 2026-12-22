@@ -1502,9 +1502,21 @@ describe('as especiais no Equipar do começo (regras 19)', () => {
     expect(action.type === 'EQUIP' ? action.specials : undefined).toEqual([m.view.self.hand.find((c) => c.kind === 'K')!.id]);
   });
 
+  it('uma especial por rodada inicial (regras 21): com um J posto, os outros e o K ficam, e o toque diz por quê', async () => {
+    const m = mount({ ...OPENING, self: { ...OPENING.self, hand: ['J', 'J', 'J', 'K'] } });
+    await m.user.click(handList().getAllByRole('button', { name: /^J, Bônus de ataque, de / })[0]!);
+    expect(m.session.snapshot().equipSpecials).toHaveLength(1);
+    await m.user.click(handList().getAllByRole('button', { name: /^J, Bônus de ataque, de / })[0]!);
+    expect(screen.getByText('Só é possível equipar uma especial em cada rodada inicial.')).toBeInTheDocument();
+    await m.user.click(handCard(/^K, Guarda, de /));
+    expect(screen.getByText('Só é possível equipar uma especial em cada rodada inicial.')).toBeInTheDocument();
+    expect(m.session.snapshot().equipSpecials).toHaveLength(1);
+  });
+
   it('o Ás fica na mão: o toque só explica', async () => {
     const m = mount(OPENING);
     await m.user.click(handCard(/^A, Armadilha, de /));
+    expect(screen.getByText('Nas rodadas iniciais, só J, Q e K se equipam.')).toBeInTheDocument();
     expect(handCard(/^A, Armadilha, de /)).toBeInTheDocument();
     expect(m.session.snapshot().equipSpecials).toEqual([]);
   });
