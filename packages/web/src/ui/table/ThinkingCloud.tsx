@@ -12,7 +12,7 @@ export function ThinkingCloud({ text, reduced }: { text: string; reduced: boolea
   return (
     <span data-pensando className="nuvem-pensando">
       <m.svg
-        viewBox="0 0 56 46"
+        viewBox="0 0 53 46"
         aria-hidden="true"
         focusable="false"
         className="block w-full overflow-visible"

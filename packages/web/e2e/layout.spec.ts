@@ -228,7 +228,8 @@ for (const viewport of [
     const handle = await page.waitForFunction(() => {
       const cloud = document.querySelector<HTMLElement>('[data-pensando]');
       const drawing = cloud?.querySelector('svg');
-      if (!cloud || !drawing) return null;
+      const body = cloud?.querySelector('path');
+      if (!cloud || !drawing || !body) return null;
       // O surgimento no fim: o quadro da medida pode ser o primeiro dele, com a nuvem ainda pequena.
       for (const animation of cloud.getAnimations()) animation.finish();
       const box = (el: Element) => {
@@ -236,37 +237,48 @@ for (const viewport of [
         return { top, bottom, left, right };
       };
       const at = box(drawing);
-      // O selo "×N" mais largo que aparece, no lugar dele: a semente não chega a uma sequência do Bot.
+      // O selo "×N" mais largo que aparece e a insígnia da Defesa Absoluta acima dele, com as classes da mesa: a semente não chega a eles.
       const seal = document.createElement('span');
       seal.dataset.seloSequencia = '';
-      seal.style.transition = 'none';
-      seal.className = 'absolute -top-2 -right-2 z-20 border-2 border-papel px-1 font-texto text-[10px] font-extrabold leading-tight tabular-nums pc:text-[13px]';
+      seal.className = 'absolute -bottom-1.5 -right-2 z-20 border-2 border-papel px-1 font-texto text-[10px] font-extrabold leading-tight tabular-nums pc:text-[13px]';
       seal.textContent = '×10';
       cloud.before(seal);
       const sealAt = box(seal);
       seal.remove();
+      const insignia = document.createElement('span');
+      insignia.className = 'absolute h-[20px] w-[17px] pc:h-[32px] pc:w-[27px] bottom-[9px] pc:bottom-3 pc-baixo:h-[26px] pc-baixo:w-[22px] -right-2 pc:-right-3';
+      document.querySelector('[data-retrato="oponente"]')!.append(insignia);
+      const insigniaAt = box(insignia);
+      insignia.remove();
       // O que está por cima no meio da nuvem: ela não pega o toque, então liga só para perguntar.
       cloud.style.pointerEvents = 'auto';
       const onTop = document.elementFromPoint((at.left + at.right) / 2, at.top + (at.bottom - at.top) * 0.45);
       cloud.style.pointerEvents = '';
       return {
         cloud: at,
+        body: box(body),
         seal: sealAt,
+        insignia: insigniaAt,
         portrait: box(document.querySelector('[data-retrato="oponente"]')!),
         hud: box(document.querySelector('[data-placar]')!),
+        sideScroll: document.querySelector('main')!.scrollWidth - document.querySelector('main')!.clientWidth,
         visible: onTop !== null && cloud.contains(onTop),
       };
     });
-    const { cloud, seal, portrait, hud, visible } = (await handle.jsonValue())!;
+    const { cloud, body, seal, insignia, portrait, hud, sideScroll, visible } = (await handle.jsonValue())!;
     expect(visible, 'nada por cima da nuvem').toBe(true);
     expect(cloud.left, 'do lado direito do retrato').toBeGreaterThan(portrait.left);
-    expect(cloud.right, 'passa da borda direita do retrato').toBeGreaterThan(portrait.right);
-    expect(cloud.top, 'passa da borda de cima do retrato').toBeLessThan(portrait.top);
-    expect(cloud.top, 'inteira na tela').toBeGreaterThanOrEqual(0);
+    // O corpo passa da moldura, para cima e para fora; a caixa dele não conta o contorno (até 1,5 px).
+    expect(body.right, 'passa da borda direita do retrato').toBeGreaterThan(portrait.right + 4);
+    expect(body.top, 'passa da borda de cima do retrato').toBeLessThan(portrait.top - 2);
+    expect(body.top - 1.5, 'inteira na tela').toBeGreaterThanOrEqual(0);
     expect(cloud.right, 'inteira na tela').toBeLessThanOrEqual(viewport.width);
-    // O corpo da nuvem ocupa os 70% de cima do desenho; o resto, à esquerda, é o rabo.
-    expect(seal.top, 'o selo embaixo do corpo da nuvem').toBeGreaterThanOrEqual(cloud.top + (cloud.bottom - cloud.top) * 0.7);
-    expect(seal.bottom, 'o selo no retrato').toBeLessThanOrEqual(portrait.bottom);
+    expect(sideScroll, 'a mesa não ganha rolagem de lado').toBe(0);
+    // O selo mora fixo no pé do retrato, longe da nuvem (o rabo incluído), e a insígnia fica acima dele.
+    expect(seal.top, 'o selo embaixo da nuvem').toBeGreaterThanOrEqual(cloud.bottom);
+    expect(seal.bottom, 'o selo no placar').toBeLessThanOrEqual(hud.bottom);
+    expect(insignia.bottom, 'a insígnia acima do selo').toBeLessThanOrEqual(seal.top + 0.5);
+    expect(insignia.top + 1.5, 'a insígnia embaixo do corpo da nuvem').toBeGreaterThanOrEqual(body.bottom);
     // A fita das batidas começa onde o placar acaba.
     expect(cloud.bottom, 'dentro do placar, acima da fita').toBeLessThanOrEqual(hud.bottom);
     guard.expectClean();
