@@ -43,12 +43,13 @@ import {
   waitingText,
 } from '../../model/copy.ts';
 import { blockedText, RESURRECT_BOTH_PROTECTED_TEXT, superStealBlockedText } from '../../model/blocked-copy.ts';
+import { EXTRA_DRAW_DETAIL, EXTRA_DRAW_LABEL } from '../../model/resurrection-copy.ts';
 import { previewsOf, previewsWithout, type Previews } from '../../model/preview.ts';
 import { blockedRole, fusionWildCountOf, kingCountOf, type CardPlay, type Target, type TablePlays } from '../../model/plays.ts';
 import type { Notice } from '../../model/session.ts';
 import { useAnim } from '../anim/context.ts';
 import { MAIN_ICON, TileButton } from './controls.tsx';
-import { AttackIcon, CancelIcon, CancelReflectIcon, DefenseIcon, DevastateIcon, EmptyHandIcon, EndTurnIcon, ReflectIcon } from './icons.tsx';
+import { AttackIcon, CancelIcon, CancelReflectIcon, DefenseIcon, DevastateIcon, EmptyHandIcon, EndTurnIcon, ExtraDrawIcon, ReflectIcon } from './icons.tsx';
 import { resurrectDetailText, type TableNames } from './labels.ts';
 import { PlayArt } from './PlayArt.tsx';
 import { PassButton, ReactionNotice } from './ReactionPanel.tsx';
@@ -439,12 +440,13 @@ function TargetList({ view, names, targets, before, disabled, marked, described,
 }
 
 /**
- * Reflect, Anular o Reflect, Devastação e Ressuscitar: as jogadas de várias cartas, quando são possíveis. Cada uma é o retângulo de tinta do
+ * Reflect, Anular o Reflect, Devastação, Compra extra e Ressuscitar: as jogadas de várias cartas, quando são possíveis. Cada uma é o retângulo de tinta do
  * Atacar, com o desenho dela, o título em ouro e o detalhe na tira (decisoes.md 2026-11-26 (8), item 4). Quadrados na mesma linha, à
  * esquerda do Atacar, que cresce e ocupa o resto (2026-12-08); sem espaço, quebram em linhas acima dele. Uma linha só delas tirava ~76 px
  * dos campos num celular baixo.
  */
 function OwnPlays({ view, names, plays, disabled, onSend, onResurrect }: ActionBarProps) {
+  const anim = useAnim();
   const own = ownCardsById(view);
   const items: ReactNode[] = [];
   // As barradas por regra vão depois das que valem.
@@ -490,6 +492,24 @@ function OwnPlays({ view, names, plays, disabled, onSend, onResurrect }: ActionB
       const blocked = plays.devastateBlocked.includes(devastate) ? shield : undefined;
       add(`devastate-${devastate.row}`, devastateLabel(devastate.row), leavesText(cards, 'hand'), () => onSend(devastate), icon, blocked);
     }
+  }
+  // A da trinca que acabou de se formar só aparece quando os fios de luz chegam ao monte. A luz que gira na borda é da mesma família da faísca do
+  // Ataque Absoluto, mais discreta: some com movimento reduzido e com o botão travado.
+  if (plays.extraDraw && (view.self.extraDraws ?? []).length > anim.extraDrawsHeld(view.me)) {
+    items.push(
+      <div key="extra-draw" className="relative flex">
+        <TileButton
+          tone="especial"
+          label={EXTRA_DRAW_LABEL}
+          detail={EXTRA_DRAW_DETAIL}
+          icon={<ExtraDrawIcon className={MAIN_ICON} />}
+          disabled={disabled}
+          onClick={() => onSend({ type: 'EXTRA_DRAW' })}
+          data-especial="extra-draw"
+        />
+        {anim.reduced || disabled ? null : <span aria-hidden="true" data-luz-compra className="carimbo-luz" />}
+      </div>,
+    );
   }
   // Com as duas fileiras protegidas pela quadra (ponto 16) não há jogada, mas o botão fica, barrado, e diz por quê.
   if (plays.resurrect.length > 0 || plays.resurrectionPlus.size > 0 || plays.resurrectBlocked.length === 2) {

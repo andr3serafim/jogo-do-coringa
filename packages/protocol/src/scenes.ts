@@ -171,14 +171,15 @@ export const SPECIAL_EQUIP_MS = 1_030;
 
 /**
  * O voo das especiais que `viewer` equipou da mão (com `viewer` `null`, o momento já conta para os dois lados). A que voltou do cemitério
- * no mesmo passo (`SpecialResurrected`) não sai da mão: não voa.
+ * no mesmo passo (`SpecialResurrected`), ou que o Slot da Sorte trouxe (`LuckSpecialUsed`), não sai da mão: não voa. A da Compra extra voa
+ * do centro da mesa, onde os dois a viram, até a vaga, e conta.
  */
 function ownEquipsMs(events: readonly GameEvent[], viewer: PlayerId | null): number {
   if (viewer === null) return 0;
   const fromGrave = new Set<string>();
   let flights = 0;
   for (const event of events) {
-    if (event.type === 'SpecialResurrected') fromGrave.add(event.card.id);
+    if (event.type === 'SpecialResurrected' || (event.type === 'LuckSpecialUsed' && event.source !== 'EXTRA_DRAW')) fromGrave.add(event.card.id);
     if ((event.type !== 'BuffPlayed' && event.type !== 'GuardPlayed') || event.player !== viewer) continue;
     const played = event.type === 'BuffPlayed' ? event.card : event.cards[0];
     if (played && !fromGrave.has(played.id)) flights += 1;
@@ -204,6 +205,11 @@ export const PACE_MS: Readonly<Partial<Record<GameEvent['type'], number>>> = {
   DefenseBuffsBroken: 700,
   RowCardKept: 900,
   InitiativeDecided: 1_200,
+  // A trinca que vale uma Compra extra (regras 20; autor, 2026-12-22: até 2 s): as cartas brilham e os fios de luz vão ao monte.
+  ExtraDrawEarned: 1_800,
+  // A carta comprada, grande no centro da mesa e na faixa, antes de ela entrar no jogo; depois, o voo dela até a fileira (ou o cemitério).
+  ExtraDrawn: 1_600,
+  ExtraPlaced: 800,
 };
 
 /** A faixa da decisão da iniciativa (autor, 2026-10-31); desde 2026-12-14 com folga, como o resto do ritmo. */
@@ -215,6 +221,10 @@ export const REVEAL_STAGGER_MS = 70;
 export const RESHUFFLE_MS = 1_400;
 /** Teto do ritmo de um passo: acima dele, as batidas de ritmo encolhem na proporção (para não ficar entediante). */
 export const PACE_CAP_MS = 6_000;
+
+/** A especial da Compra extra que voltou ao cemitério: sem vaga, sem alvo ou no tempo esgotado. */
+export const isReturnedExtra = (event: GameEvent): boolean =>
+  event.type === 'LuckSpecialUsed' && event.source === 'EXTRA_DRAW' && event.outcome === 'RETURNED';
 
 /** O ritmo de um evento para quem vê do lado `viewer` (sem o teto). */
 function eventPaceMs(event: GameEvent, viewer: PlayerId, absorbed: ReadonlySet<PlayerId>): number {
@@ -230,6 +240,9 @@ function eventPaceMs(event: GameEvent, viewer: PlayerId, absorbed: ReadonlySet<P
     case 'DamageDealt':
       // O golpe do Ataque Absoluto acontece dentro da cena dele, que já dá o tempo.
       return absorbed.has(event.attacker) ? 0 : PACE_MS.DamageDealt!;
+    case 'LuckSpecialUsed':
+      // A especial da Compra extra que não coube voa do centro ao cemitério, como a numérica.
+      return isReturnedExtra(event) ? PACE_MS.ExtraPlaced! : 0;
     case 'DeckReshuffled':
       return RESHUFFLE_MS;
     default:

@@ -16,6 +16,7 @@ function publicPart(s: GameState, p: PlayerState): PublicPlayer {
     ...(p.defending === true ? { defending: true } : {}),
     quads: p.quads,
     ...(s.config.luckSlot === true ? { luckPrizes: p.luckPrizes ?? [] } : {}),
+    ...(s.config.extraDraw === true ? { extraDraws: p.extraDraws ?? [] } : {}),
     resurrectionCount: validResurrections(s, p).length,
     ...(s.config.resurrectSameTurn === true ? { numericResurrectionProgress: p.numericResurrectionProgress ?? 0 } : {}),
     ...(p.collectionBlockedThroughRound === undefined ? {} : { collectionBlockedThroughRound: p.collectionBlockedThroughRound }),

@@ -2,6 +2,7 @@
 // React, DOM nem Audio. Quem toca é a interface (o `Stage`, que chama `cueOf` na hora de tocar a batida); o que cada pista
 // é (síntese, volume, quando fica mudo) é problema do player de áudio, não deste módulo.
 import type { PlayerId } from '@coringa/engine';
+import { isReturnedExtra } from '@coringa/protocol';
 import { impactForce } from './impact.ts';
 import type { Beat } from './timeline.ts';
 
@@ -90,6 +91,7 @@ export function cueOf(beat: Beat, me: PlayerId): Cue | null {
   if (beat.kind === 'moment' && event.type === 'BuffStolen') return 'carta';
   // A especial que a roleta do Slot já levou até a zona: sem momento, ela só assenta.
   if (beat.reeled) return 'pouso';
+  if (beat.kind === 'moment' && event.type === 'ExtraDrawn') return 'compra';
   if (beat.kind === 'moment') return 'momento';
   // A cura ao vivo (a batida `heal`), dos dois lados e também com a vida cheia; a da reconexão (o "+N" de antes) é muda.
   if (beat.kind === 'heal') return 'cura';
@@ -98,8 +100,14 @@ export function cueOf(beat: Beat, me: PlayerId): Cue | null {
     case 'BuffPlayed':
     case 'GuardPlayed':
       return event.player === me ? 'carta' : 'pouso';
+    case 'ExtraDrawn':
+      return 'compra';
+    case 'ExtraPlaced':
     case 'CardsPlaced':
       return 'pouso';
+    // A especial da Compra extra que não coube assenta no cemitério, como a numérica.
+    case 'LuckSpecialUsed':
+      return isReturnedExtra(event) ? 'pouso' : null;
     case 'CardsDealt':
       return event.player === me ? 'compra' : null;
     case 'GuardBroken':

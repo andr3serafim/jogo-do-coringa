@@ -120,8 +120,12 @@ const rowsSum = (p: PublicPlayer): number => [...p.attackRow, ...p.defenseRow].r
  */
 export function resurrectionGain(view: PlayerView, action: Extract<Action, { type: 'RESURRECT' }>): [board: number, sum: number] {
   const card = view.graveyard.find((c) => c.id === action.cardId);
-  if (card?.kind !== 'NUM') return [-Infinity, -Infinity];
-  const after = resurrectPlace(view.self, card, action.row, view.config);
+  return card?.kind === 'NUM' ? placeGain(view, card, action.row) : [-Infinity, -Infinity];
+}
+
+/** O mesmo, para uma numérica que não vem do cemitério (a da Compra extra). */
+export function placeGain(view: PlayerView, card: NumCard, row: RowName): [board: number, sum: number] {
+  const after = resurrectPlace(view.self, card, row, view.config);
   return [boardScore(after, view.opponent) - boardScore(view.self, view.opponent), rowsSum(after) - rowsSum(view.self)];
 }
 

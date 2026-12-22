@@ -37,6 +37,8 @@ export const DEFAULT_CONFIG: RulesConfig = {
   luckSlot: true,
   // Regras 19 (autor em 2026-12-21): J, Q e K também se equipam nas duas rodadas de Equipar do começo, sem efeito até a 3ª rodada.
   openingSpecials: true,
+  // Regras 20 (autor em 2026-12-22): a trinca numérica formada no turno de quem está sem a iniciativa vale uma Compra extra.
+  extraDraw: true,
 };
 
 export type ConfigOverrides = Partial<Omit<RulesConfig, 'deck'>> & {
@@ -128,6 +130,7 @@ export function validateConfig(c: RulesConfig): ConfigError | null {
     [c.defendChoice === undefined || typeof c.defendChoice === 'boolean', 'defendChoice deve ser verdadeiro ou falso'],
     [c.luckSlot === undefined || typeof c.luckSlot === 'boolean', 'luckSlot deve ser verdadeiro ou falso'],
     [c.openingSpecials === undefined || typeof c.openingSpecials === 'boolean', 'openingSpecials deve ser verdadeiro ou falso'],
+    [c.extraDraw === undefined || typeof c.extraDraw === 'boolean', 'extraDraw deve ser verdadeiro ou falso'],
     [
       c.kingReactionAnyTarget === undefined || typeof c.kingReactionAnyTarget === 'boolean',
       'kingReactionAnyTarget deve ser verdadeiro ou falso',

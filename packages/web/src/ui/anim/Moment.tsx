@@ -11,7 +11,7 @@
 // - O som do impacto: o pouso (que bate `dropMs` depois de começar) ou a quebra. O pulo, a linha do tempo nova e a desmontagem o calam.
 // - Com movimento reduzido: a carta e a placa aparecem e somem no centro, sem virada, voo nem véu.
 // - Só `transform` e `opacity` animam (§11 da direção visual).
-import type { GameEvent, PlayerView, SpecialCard } from '@coringa/engine';
+import type { Card as EngineCard, GameEvent, PlayerView } from '@coringa/engine';
 import { SPECIAL_MOMENT_MS } from '@coringa/protocol';
 import type { Names } from '@coringa/sim/text';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -29,6 +29,7 @@ import type { Run } from './useBeatPlayer.ts';
 /** A escala da carta grande sobre o tamanho da mão: no PC (a partir de 768 px de mesa) e no celular. */
 const SCALE = { pc: 1.6, phone: 1.25 } as const;
 const PC_MIN_PX = 768;
+export const momentScale = (layer: Element): number => (layer.getBoundingClientRect().width >= PC_MIN_PX ? SCALE.pc : SCALE.phone);
 /** Os K jogados juntos abrem em leque, a esta distância um do outro (px) e com esta inclinação (graus). */
 const FAN_PX = 18;
 const FAN_DEG = 6;
@@ -39,12 +40,13 @@ const PLATE_GAP_PX = 10;
 
 type Phase = 'flip' | 'plate' | 'fly' | 'exit';
 
-/** As cartas que a especial tira da mão do oponente: elas é que aparecem grandes. */
-function cardsOf(event: GameEvent): SpecialCard[] {
+/** As cartas que aparecem grandes: as que a especial tira da mão do oponente, ou a que a Compra extra tira do monte. */
+function cardsOf(event: GameEvent): EngineCard[] {
   switch (event.type) {
     case 'BuffPlayed':
     case 'TrapUsed':
     case 'Sacrificed':
+    case 'ExtraDrawn':
       return [event.card];
     case 'GuardPlayed':
       return event.cards;
@@ -206,7 +208,7 @@ function MomentShow({ beat, view, names, reduced, onDone }: MomentShowProps) {
     if (layer === null) return;
     const fields = palco()?.querySelector('[data-campos]');
     setCenter(local((fields ?? layer).getBoundingClientRect()));
-    setScale(layer.getBoundingClientRect().width >= PC_MIN_PX ? SCALE.pc : SCALE.phone);
+    setScale(momentScale(layer));
   }, []);
 
   // A virada: a carta sai da mão dele (os versos no campo dele), de costas, e cresce até o centro.
@@ -214,7 +216,14 @@ function MomentShow({ beat, view, names, reduced, onDone }: MomentShowProps) {
     const el = card.current;
     if (el === null || center === null || reduced || moves.current.length > 0) return;
     const player = 'player' in event ? event.player : null;
+    // A especial da Compra extra já estava grande no centro (o `ExtraDrawn` a tirou do monte): segue de lá, sem viagem.
+    if (beat.fromDeck) {
+      const still = { transform: `translate(0px, 0px) scale(${scale}) rotateY(0deg)`, opacity: 1 };
+      moves.current.push(el.animate?.([still, still], { duration: phases.flipMs, fill: 'forwards' }));
+      return;
+    }
     const source = beat.fromGrave ? palco()?.querySelector('[data-cemiterio]')
+      : event.type === 'ExtraDrawn' ? palco()?.querySelector('[data-monte]')
       : player === null ? null : palco()?.querySelector(`[data-campo="${player}"] .area-mao`);
     const from = source ? local(source.getBoundingClientRect()) : { x: center.x, y: 0 };
     const dx = from.x - center.x;
@@ -228,7 +237,7 @@ function MomentShow({ beat, view, names, reduced, onDone }: MomentShowProps) {
         { duration: phases.flipMs, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'forwards' },
       ),
     );
-  }, [center, scale, event, phases, reduced, beat.fromGrave]);
+  }, [center, scale, event, phases, reduced, beat.fromGrave, beat.fromDeck]);
 
   // O voo: o destino é medido agora, com a mesa assentada.
   useEffect(() => {

@@ -29,6 +29,15 @@ export const LUCK_PANEL_TEXT = 'Uma especial saiu no sorteio. Escolha como usá-
 export const LUCK_CHOOSE_LABEL = 'Escolher a especial';
 export const luckWaitingText = (name: string): string => `${name} tirou uma especial no Slot da Sorte e decide como usá-la.`;
 
+/** A Compra extra (regras 20; nome do autor, 2026-12-22): o botão do turno, o painel, o diálogo e a espera de quem vê a do outro. */
+export const EXTRA_DRAW_LABEL = 'Compra extra';
+export const EXTRA_DRAW_DETAIL = 'Sua trinca vale 1 carta do monte, usada agora, antes do ataque';
+export const EXTRA_CHOOSE_LABEL = 'Usar a carta';
+export const extraPanelText = (card: Card): string =>
+  card.kind === 'NUM' ? `Você comprou ${cardText(card)}. Escolha a fileira dela.` : `Você comprou ${cardText(card)}. Escolha como usá-la.`;
+export const extraWaitingText = (name: string, card: Card): string =>
+  `${name} comprou ${cardText(card)} na Compra extra e decide ${card.kind === 'NUM' ? 'a fileira dela' : 'como usá-la'}.`;
+
 /** Consequência de uma coleta permitida que devolve a carta à pilha. */
 export function specialReturnText(view: PlayerView, card: Card, choice: SpecialResurrectionChoice): string | undefined {
   const role = choice.wildAs ?? card.kind;
@@ -37,7 +46,7 @@ export function specialReturnText(view: PlayerView, card: Card, choice: SpecialR
     : role === 'K' && buffBlock(view, 'K') === 'BUFF_LIMIT' ? 'A Guarda já está no limite de K.'
     : undefined;
   if (!reason) return undefined;
-  // O Slot da Sorte não é coleta: não consome oportunidade nem inicia a trava (spec do Slot, item 5).
+  // O Slot da Sorte e a Compra extra não são coleta: não consome oportunidade nem inicia a trava (spec do Slot, item 5).
   if (view.phase.kind === 'LUCK_SLOT') return `${reason} A especial volta ao cemitério.`;
   // A coleta da fusão não inicia a trava (spec §3); a da quadra, sim.
   const fusion = view.phase.kind === 'RESURRECTION' && view.phase.source === 'FUSION';
@@ -56,6 +65,7 @@ export const resurrectProtectedText = (row: RowName, card: Card): string =>
 
 /** O passo do papel do Selvagem recolhido (o modal de coleta, 2026-12-15). */
 export const WILD_ROLE_PROMPT = 'Como o Selvagem volta?';
+export const EXTRA_WILD_PROMPT = 'Como usar o Selvagem?';
 
 /** A linha do que cada jogada imediata do Ás recolhido faz, ao lado do botão. */
 export const ACE_ACTION_LINE = {

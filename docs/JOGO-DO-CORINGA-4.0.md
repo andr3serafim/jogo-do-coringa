@@ -106,7 +106,7 @@ muda de mão.
 **Exemplo.** Sua Defesa soma 30 e você tem 2 Q. Defendendo, a DEF é 30 × 2 × (1 + 2) = **180**.
 
 6.3. Cada jogador tem **um turno**. No seu turno você joga as especiais que quiser, quantas quiser e na ordem que quiser
-(J, Q, K, Armadilha, Roubo, Roubo S+, Sacrifício, Ressurreição, Devastação). **Exceção, a iniciativa:** quem tem a iniciativa (6.1) põe nos
+(J, Q, K, Armadilha, Roubo, Roubo S+, Sacrifício, Ressurreição, Compra extra, Devastação). **Exceção, a iniciativa:** quem tem a iniciativa (6.1) põe nos
 Bônus no máximo **1 J e 1 Q por turno**, em toda a partida. O Selvagem conta pelo papel (como J ou como Q). O segundo J (ou a segunda Q)
 não pode ser jogado: fica na mão para o próximo turno. O J e a Q gastos num combo (Sacrifício, Devastação, Reflect) não contam. O J ou a Q do Roubo S+ não contam. Quem
 não tem a iniciativa não tem esse limite.
@@ -347,6 +347,22 @@ não, formam uma **quina**. Toda quina também é uma quadra e mantém o bônus 
 **Exemplo.** Você tem cinco 7 no Ataque (35, mais 7 da quadra = 42) e 2 J. O Slot sorteia um 9: ATK = (42 + 9) × 3 = **153**. O ataque
 seguinte tira o 7 da frente e sobram quatro 7. A quina se desfaz, o 9 volta ao cemitério, e a quadra segue: ATK = (28 + 7) × 3 = 105.
 
+11.9. **Compra extra (trinca)** (regra 20, `RULES_VERSION` 20): 3 ou mais numéricas do **mesmo valor** na **mesma fileira**, seguidas ou
+não, formam uma **trinca**. A trinca **não soma valor** à fileira: só a quadra soma (11.4).
+- **Quando vale:** se você está **sem a iniciativa** (6.1) e forma uma trinca nova **no seu turno**, por Roubo, por Ressurreição ou pela
+  própria Compra extra, ganha **1 Compra extra**. A trinca formada no Equipar não vale, nem quando o turno começa. A quarta carta igual
+  não é trinca nova: ela só vale de novo depois de se desfazer e se formar outra vez.
+- **Ativou, usou:** no mesmo turno e antes do ataque, você compra **1 carta do monte**, à vista dos dois, e ela entra no jogo na hora;
+  nunca vai para a mão. Sem usar até o fim do turno, ou se a trinca se desfizer antes, a compra se perde.
+- **Numérica comprada:** entra no fim da fileira que você escolher, com vaga. Com as **duas fileiras cheias**, sai a última carta da
+  fileira escolhida, que vai ao cemitério, e a comprada entra no lugar; se a que sai é da Defesa, aplica a cura passiva usual. Uma última
+  carta com o valor de uma quadra da própria fileira não sai (11.5); se for assim nas duas fileiras, a comprada vai ao cemitério.
+- **Especial comprada:** é usada **na hora**, como a especial do Slot da Sorte (11.8). Sem espaço, sem alvo para o Ás ou com o tempo da
+  escolha esgotado, vai ao cemitério.
+- **Em sequência:** se a carta comprada formar outra trinca, ela dá outra Compra extra. Se completar uma quadra ou uma quina, valem a
+  Ressurreição (11.5) e o Slot (11.8) de sempre.
+- Não é coleta: funciona durante a trava (11.5) e não a inicia.
+
 ## 12. A janela de reação
 
 12.1. Ela abre para o oponente quando você **declara o ataque**, **joga K** ou **lança uma Devastação**, mesmo que ele não
@@ -367,6 +383,7 @@ tenha resposta.
 | Equipar | 40 s | A carta vai para a fileira com menos cartas (no empate, a Defesa). Com as duas cheias, é descartada. |
 | Escolha da ordem | 10 s | Quem tem a iniciativa ataca primeiro. |
 | Janela da Ressurreição | 15 s por jogador, após a animação | Perde a oportunidade. Na escolha pós-fusão, retorna ao mesmo turno de Ataque. |
+| Carta do Slot da Sorte ou da Compra extra | 15 s, com o turno parado | A especial vai ao cemitério. A numérica da Compra extra vai para a fileira com menos cartas (no empate, a Defesa); com as duas cheias, ao cemitério. |
 | Turno | 30 s | Declara o ataque, se houver carta no Ataque. Senão, termina o turno. |
 | Janela de reação | 8 s | Passa. |
 

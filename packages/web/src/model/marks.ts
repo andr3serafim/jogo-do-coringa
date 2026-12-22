@@ -35,7 +35,8 @@ function fieldCards(player: PublicPlayer): Card[] {
  * - o J que o seu Ataque Absoluto gasta: o primeiro `BuffRemoved` seu depois daquela carta (ou do `RowCardKept` dela, contra a Defesa
  *   vazia), num ataque com `AbsoluteAttack` seu. O motor anuncia o Absoluto antes de tudo;
  * - a carta da sua fileira que o seu próprio Equipar trocou (o `replaced` do seu `CardsPlaced`);
- * - a última da sua Defesa que a sua Ressurreição trocou (ponto 16: o seu `CardsRemovedFromRow` logo antes do seu `Resurrected`).
+ * - a última da sua Defesa que a sua Ressurreição ou a sua Compra extra trocou (ponto 16: o seu `CardsRemovedFromRow` logo antes do seu
+ *   `Resurrected` ou `ExtraPlaced`).
  *
  * A §10.5 só marca no cemitério o que o oponente destruiu; essas vão para lá por jogada ou efeito seu, e o passe do oponente
  * (que não move a base) as deixaria marcadas até a sua próxima jogada voluntária. Um `state` de `resync` não traz eventos: nele
@@ -52,7 +53,7 @@ export function ownSpentIds(events: readonly GameEvent[], me: PlayerId): string[
     const swapped: string[] | null = defenseOut;
     defenseOut = null;
     if (swapped && event.type === 'Healed' && event.player === me) defenseOut = swapped;
-    else if (swapped && event.type === 'Resurrected' && event.player === me) ids.push(...swapped);
+    else if (swapped && (event.type === 'Resurrected' || event.type === 'ExtraPlaced') && event.player === me) ids.push(...swapped);
     if (event.type === 'CardsRemovedFromRow' && event.player === me && event.row === 'DEF') defenseOut = event.cards.map((card) => card.id);
     if (event.type === 'CardsRemovedFromRow' && event.player === me && event.row === 'ATK') {
       ids.push(...event.cards.map((card) => card.id));

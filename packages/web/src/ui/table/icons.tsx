@@ -691,6 +691,30 @@ export function QuadIcon({ className }: ArtProps) {
   );
 }
 
+/** A Compra extra (regras 20): a trinca em leque, de papel, e o disco de ouro com o mais. */
+export function ExtraDrawIcon({ className }: ArtProps) {
+  return (
+    <Art name="compra-extra" className={className}>
+      {[-22, 0, 22].map((angle) => (
+        <rect
+          key={angle}
+          x="7.4"
+          y="3.4"
+          width="8"
+          height="11.6"
+          rx="1"
+          transform={`rotate(${angle} 11.4 18)`}
+          fill="var(--color-papel)"
+          stroke="var(--color-tinta)"
+          strokeWidth="1.3"
+        />
+      ))}
+      <circle cx="17.6" cy="17.6" r="5" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="1.3" />
+      <path d="M17.6 14.9v5.4M14.9 17.6h5.4" stroke="var(--color-tinta)" strokeWidth="1.8" strokeLinecap="square" />
+    </Art>
+  );
+}
+
 /**
  * A consulta de ataques especiais (spec 2026-12-15-consulta-especiais): o livro aberto de papel, com a lombada de ouro e o espelho do Reflect
  * na página da direita.

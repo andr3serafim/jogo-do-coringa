@@ -23,7 +23,8 @@ export function phaseText(view: PlayerView): string {
     case 'ATTACK_MAIN':
       return 'Sua vez: fase principal do turno de ataque';
     case 'LUCK_SLOT':
-      return 'Sua vez: usar a especial sorteada pelo Slot da Sorte';
+      if (phase.card.kind === 'NUM') return 'Sua vez: escolher a fileira da carta da Compra extra';
+      return phase.source === 'EXTRA_DRAW' ? 'Sua vez: usar a especial da Compra extra' : 'Sua vez: usar a especial sorteada pelo Slot da Sorte';
     case 'REACTION':
       return `Janela de reação: ${TRIGGER_TEXT[phase.trigger]}`;
     case 'GAME_OVER':

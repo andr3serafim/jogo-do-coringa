@@ -4,6 +4,7 @@ import {
   actingPlayers,
   applyAction,
   currentQuinas,
+  currentTrios,
   createGame,
   legalActions,
   makeConfig,
@@ -144,6 +145,8 @@ export interface SideSpec {
   damageThisRound?: number;
   /** Os prêmios do Slot da Sorte presos às quinas: a fileira e o valor da quina, e o valor da numérica sorteada. */
   luckPrizes?: Array<{ row: RowName; value: Rank; prize: Rank }>;
+  /** As trincas que ainda valem uma Compra extra (regras 20). */
+  extraDraws?: Array<{ row: RowName; value: Rank }>;
 }
 
 export interface ViewSpec {
@@ -237,6 +240,8 @@ export function scenarioAt(spec: ViewSpec = {}): { state: GameState; view: Playe
       card: { id: `x-${owner}-premio-${i}`, kind: 'NUM' as const, value: prize, suit: SUITS[i % SUITS.length]! },
     }));
     p.quinas = currentQuinas(p);
+    p.trios = currentTrios(p);
+    p.extraDraws = side.extraDraws ?? [];
   };
 
   state.round = spec.round ?? 10;

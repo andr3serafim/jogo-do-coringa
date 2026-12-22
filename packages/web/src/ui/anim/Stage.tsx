@@ -23,7 +23,7 @@ import { LazyMotion, MotionConfig } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import type { Ribbon } from '../../model/copy.ts';
 import { healRibbon } from '../../model/copy.ts';
-import { bannerRibbon, defeatShown, prizeHeld, slotDelivery, desolationShown, effectsOf, keptShown, fieldTarget, finalBlowInfo, insigniaShown, lifeChange, NO_EFFECTS, resurrectionInfo, ribbonText } from '../../model/effects.ts';
+import { bannerRibbon, defeatShown, prizeHeld, slotDelivery, desolationShown, effectsOf, extraDrawsHeld, keptShown, fieldTarget, finalBlowInfo, insigniaShown, lifeChange, NO_EFFECTS, resurrectionInfo, ribbonText } from '../../model/effects.ts';
 import { defendingShown } from '../../model/defend-mark.ts';
 import { HEAL_MOTION } from '../../model/heal-motion.ts';
 import { MAUSOLEUM_AT, mausoleumTally, type MausoleumPile, type MausoleumPose, type MausoleumTally } from '../../model/mausoleum-motion.ts';
@@ -32,7 +32,7 @@ import { roomNames } from '../../model/history.ts';
 import type { SessionSnapshot } from '../../model/session.ts';
 import type { ImpactForce } from '../../model/impact.ts';
 import { bannerReadMs } from '../../model/reading.ts';
-import { arrivalEndMs, reshuffleReleaseMs, revealEndMs } from '../../model/table-motion.ts';
+import { arrivalEndMs, centerFlightMs, discardHeld, extraCardOf, reshuffleReleaseMs, revealEndMs, TABLE_MOTION } from '../../model/table-motion.ts';
 import { SLOT_AT } from '../../model/slot-motion.ts';
 import { localMs, segmentAtMs } from '../../model/slot-segments.ts';
 import { SCENE_MOMENTS } from '../../model/scene-moments.ts';
@@ -176,6 +176,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
   const drawings = useMomentDrawings();
   const Mausoleum = drawings?.MausoleumActivated;
   const CollectedFlight = drawings?.CollectedSpecialFlight;
+  const Threads = drawings?.TrioThreads;
   const activation = beat?.kind === 'mausoleum' && beat.event.type === 'MausoleumActivated' && !reducedMotion && !cut ? beat.event : null;
   const [revealed, setRevealed] = useState<Beat | null>(null);
   useEffect(() => {
@@ -336,8 +337,15 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       cued.current = beat;
       if (cue !== null) sound.play(cue);
     };
-    if (beat.event.type === 'TrapUsed' && beat.graveImpactAtMs !== undefined && !reducedMotion) {
-      const timer = window.setTimeout(play, beat.graveImpactAtMs - beat.startMs);
+    // A Armadilha recolhida soa quando alcança o alvo; a carta da Compra extra, quando chega do centro (a batida do `pouso` vem `dropMs` depois).
+    const waitMs =
+      beat.event.type === 'TrapUsed' && beat.graveImpactAtMs !== undefined
+        ? beat.graveImpactAtMs - beat.startMs
+        : extraCardOf(beat.event)
+          ? centerFlightMs(beat) - TABLE_MOTION.dropMs
+          : 0;
+    if (waitMs > 0 && !reducedMotion) {
+      const timer = window.setTimeout(play, waitMs);
       return () => window.clearTimeout(timer);
     }
     play();
@@ -396,7 +404,12 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
     return () => window.clearTimeout(timer);
   }, [run, reshuffle]);
   const holding = held !== null && busy && graveFreed !== run;
-  const graveHold = useMemo(() => (holding && held !== null ? { top: held.graveTop, count: held.graveCount } : null), [holding, held]);
+  // A carta da Compra extra que não coube: a lápide segue com a de antes até ela chegar.
+  const discard = useMemo(
+    () => (busy && !cut && !run.catchUp ? discardHeld(run.beats, index, run.state?.view.graveyard ?? [], reducedMotion) : null),
+    [busy, cut, run, index, reducedMotion],
+  );
+  const graveHold = useMemo(() => (holding && held !== null ? { top: held.graveTop, count: held.graveCount } : discard), [holding, held, discard]);
   // As cartas da quina pulsam só na abertura do Slot: depois, a cortina sobe e a roleta é a cena.
   const quinaLit = slot?.stage === 'intro';
   const fx = useMemo(() => {
@@ -466,6 +479,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
         return deal === undefined || cutAt(deal.startMs) ? null : backsOf(deal, localOf(deal.startMs), segmentAtMs(segments, deal.startMs), segment);
       },
       prizeHeld: (id) => busy && !cut && prizeHeld(run.beats, index, id, delivered),
+      extraDrawsHeld: (player) => (busy && !cut && index >= 0 ? extraDrawsHeld(run.beats, index, player) : 0),
       remounted,
       markOf: (id) => released.marks.get(id) ?? 0,
       // O `resync` troca a mesa de uma vez: uma carta que está nos dois quadros (o salto do replay, a volta da reconexão) não desliza.
@@ -700,6 +714,11 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
               (beat.event.type === 'BuffPlayed' || beat.event.type === 'GuardPlayed' || beat.graveImpactAtMs !== undefined) ? (
                 <LookZone owner={me}><CollectedFlight key={beat.startMs} beat={beat} poses={mausoleumPoses} /></LookZone>
               ) : null}
+            {/* A carta da Compra extra, dos dois lados: do centro à fileira ou ao cemitério. */}
+            {!reducedMotion && !cut && !run.catchUp && CollectedFlight && beat && extraCardOf(beat.event) && 'player' in beat.event ? (
+              <LookZone owner={beat.event.player}><CollectedFlight key={beat.startMs} beat={beat} poses={mausoleumPoses} /></LookZone>
+            ) : null}
+            {!reducedMotion && !cut && !run.catchUp && Threads && beat?.event.type === 'ExtraDrawEarned' ? <Threads key={beat.startMs} event={beat.event} /> : null}
           </div>
         </AnimContext>
       </MotionConfig>

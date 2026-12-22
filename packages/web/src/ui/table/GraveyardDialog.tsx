@@ -31,6 +31,9 @@ import {
   resurrectTotalText,
   specialReturnText,
   FUSION_COLLECTION_LABEL,
+  EXTRA_DRAW_LABEL,
+  EXTRA_WILD_PROMPT,
+  extraPanelText,
   LUCK_DIALOG_TITLE,
   LUCK_PICK_TEXT,
   LUCK_SPECIAL_LABEL,
@@ -65,11 +68,15 @@ export interface GraveyardDialogProps {
     plus: TablePlays['resurrectionPlus'];
     onConfirm: (action: PlayerAction) => void;
   };
-  /** O Slot da Sorte sorteou uma especial que pede escolha (`mode` `luck`): as escolhas do dono, por carta. */
+  /**
+   * O Slot da Sorte sorteou uma especial que pede escolha (`mode` `luck`): as escolhas do dono, por carta. Na Compra extra (regras 20), a
+   * mesma escolha, ou a fileira da numérica (`rows`).
+   */
   luck?: {
     view: PlayerView;
     disabled: boolean;
     special: SpecialCollections;
+    rows: readonly ResurrectRowOption[];
     onConfirm: (action: PlayerAction) => void;
   };
   mausoleum?: boolean;
@@ -129,7 +136,8 @@ export function GraveyardDialog({ mode, graveyard, options, blocked, rowCounts, 
   const phase = collection?.view.phase;
   const fusion = mode === 'resurrect' && phase?.kind === 'RESURRECTION' && phase.source === 'FUSION';
   const collecting = mode === 'resurrect' && collection && collection.plus.size > 0;
-  const title = mode === 'luck' ? LUCK_DIALOG_TITLE : mode === 'resurrect' ? fusion || collecting ? 'Ressurreição S+' : RESURRECT_TITLE : mausoleum ? 'Mausoléu' : GRAVEYARD_TITLE;
+  const extra = luck?.view.phase.kind === 'LUCK_SLOT' && luck.view.phase.source === 'EXTRA_DRAW';
+  const title = mode === 'luck' ? extra ? EXTRA_DRAW_LABEL : LUCK_DIALOG_TITLE : mode === 'resurrect' ? fusion || collecting ? 'Ressurreição S+' : RESURRECT_TITLE : mausoleum ? 'Mausoléu' : GRAVEYARD_TITLE;
   const { theme } = useMenuTheme();
   const { reduced } = useMenuMotion();
   const figure = fusion || mausoleum ? <MausoleumIcon className="size-7 tablet:size-9" /> : mode === 'resurrect' ? <ResurrectIcon className="size-7 tablet:size-9" /> : null;
@@ -165,7 +173,9 @@ export function GraveyardDialog({ mode, graveyard, options, blocked, rowCounts, 
           {mode === 'view' ? (
             <ViewBody graveyard={graveyard} />
           ) : mode === 'luck' ? (
-            luck ? <LuckChoice luck={luck} /> : null
+            luck?.view.phase.kind === 'LUCK_SLOT' && luck.view.phase.card.kind === 'NUM' ? (
+              <ExtraRow luck={luck} card={luck.view.phase.card} blocked={blocked} rowCounts={rowCounts} rowLimit={rowLimit} />
+            ) : luck ? <LuckChoice luck={luck} extra={extra} /> : null
           ) : collection && fusion ? (
             <FusionCollection collection={collection} />
           ) : collection && collecting ? (
@@ -228,15 +238,42 @@ export function GraveyardDialog({ mode, graveyard, options, blocked, rowCounts, 
   );
 }
 
-/** A especial que o Slot da Sorte sorteou (spec do Slot, item 4): o dono só escolhe como usá-la, e a jogada sai na hora da última escolha. */
-function LuckChoice({ luck }: { luck: NonNullable<GraveyardDialogProps['luck']> }) {
+/** A numérica da Compra extra (regras 20): a carta comprada e as fileiras que a aceitam; o toque na fileira manda a jogada. */
+function ExtraRow({ luck, card, blocked, rowCounts, rowLimit }: Pick<GraveyardDialogProps, 'blocked' | 'rowCounts' | 'rowLimit'> & {
+  luck: NonNullable<GraveyardDialogProps['luck']>;
+  card: EngineCard;
+}) {
+  return (
+    <fieldset data-step className="flex flex-col gap-3" disabled={luck.disabled}>
+      <legend className="sr-only">{EXTRA_DRAW_LABEL}</legend>
+      <div className="flex items-center gap-2.5 [--mini-h:67px] [--mini-w:48px]">
+        <span aria-hidden="true"><Card card={card} size="mini" animated={false} /></span>
+        <p>{extraPanelText(card)}</p>
+      </div>
+      <ul role="list" aria-label="Fileiras" className="flex list-none flex-wrap gap-2 p-1.5">
+        {luck.rows.map((option) => (
+          <li key={option.row}>
+            <RowButton option={option} count={rowCounts[option.row]} limit={rowLimit} onClick={() => luck.onConfirm({ type: 'PLACE_EXTRA', row: option.row })} />
+          </li>
+        ))}
+      </ul>
+      <Protected blocked={blocked} />
+    </fieldset>
+  );
+}
+
+/**
+ * A especial que o Slot da Sorte sorteou (spec do Slot, item 4), ou a da Compra extra: o dono só escolhe como usá-la, e a jogada sai na hora
+ * da última escolha.
+ */
+function LuckChoice({ luck, extra }: { luck: NonNullable<GraveyardDialogProps['luck']>; extra: boolean }) {
   const { view, disabled, special, onConfirm } = luck;
   const cards = new Map([...(view.phase.kind === 'LUCK_SLOT' ? [view.phase.card] : [])].map((card) => [card.id, card]));
   return (
     <fieldset data-step className="flex flex-col gap-2" disabled={disabled}>
-      <legend><StepTitle step={1}>{LUCK_SPECIAL_LABEL}</StepTitle></legend>
-      <p>{LUCK_PICK_TEXT}</p>
-      <SpecialPicker label="Especial sorteada" available={special} cards={cards} view={view} direct choose={(choice) => {
+      <legend><StepTitle step={1}>{extra ? 'Especial comprada' : LUCK_SPECIAL_LABEL}</StepTitle></legend>
+      <p>{extra ? extraPanelText([...cards.values()][0]!) : LUCK_PICK_TEXT}</p>
+      <SpecialPicker label={extra ? 'Especial comprada' : 'Especial sorteada'} wildPrompt={extra ? EXTRA_WILD_PROMPT : undefined} available={special} cards={cards} view={view} direct choose={(choice) => {
         if (choice) onConfirm({ type: 'USE_LUCK_SPECIAL', special: choice });
       }} />
     </fieldset>
@@ -395,7 +432,7 @@ type SpecialKind = 'TRAP' | 'STEAL:ATK' | 'STEAL:DEF';
 const aceKind = (choice: SpecialResurrectionChoice): SpecialKind | undefined => choice.aceAction?.type === 'STEAL' ? `STEAL:${choice.aceAction.row}` : choice.aceAction?.type;
 const SPECIAL_TEXT: Record<SpecialKind, string> = { TRAP: PLAY_TEXT.TRAP, 'STEAL:ATK': 'Roubo para o Ataque', 'STEAL:DEF': 'Roubo para a Defesa' };
 
-function SpecialPicker({ available, cards, view, chosen, choose, onChosen, direct, label = 'Especiais que podem voltar' }: {
+function SpecialPicker({ available, cards, view, chosen, choose, onChosen, direct, label = 'Especiais que podem voltar', wildPrompt = WILD_ROLE_PROMPT }: {
   available: SpecialCollections;
   cards: ReadonlyMap<string, EngineCard>;
   view: PlayerView;
@@ -404,6 +441,7 @@ function SpecialPicker({ available, cards, view, chosen, choose, onChosen, direc
   onChosen?: () => void;
   direct?: boolean;
   label?: string;
+  wildPrompt?: string;
 }) {
   const [id, setId] = useState<string>();
   const [role, setRole] = useState<SpecialResurrectionChoice['wildAs']>();
@@ -464,7 +502,7 @@ function SpecialPicker({ available, cards, view, chosen, choose, onChosen, direc
     <div ref={step} className="flex flex-col gap-2">
       {card?.kind === 'WILD' && !role ? (
         <>
-          <p className="font-bold">{WILD_ROLE_PROMPT}</p>
+          <p className="font-bold">{wildPrompt}</p>
           <div role="group" aria-label="Papel do Selvagem" className="flex flex-wrap gap-3">
             {[...new Set(pending.map(({ wildAs }) => wildAs))].map((wildAs) => {
               const immediate = immediateChoice(pending.filter((choice) => choice.wildAs === wildAs));

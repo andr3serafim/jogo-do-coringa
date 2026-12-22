@@ -1,4 +1,4 @@
-import { specialResurrectionChoices, type Action, type Card, type PlayerView, type ReactionTrigger, type SpecialCard } from '@coringa/engine';
+import { specialResurrectionChoices, type Action, type Card, type NumCard, type PlayerView, type ReactionTrigger, type SpecialCard } from '@coringa/engine';
 import type { Rng } from '../rng.ts';
 import {
   attackBase,
@@ -10,6 +10,7 @@ import {
   hpDamage,
   net,
   placeAll,
+  placeGain,
   reflectedDamage,
   resurrectionGain,
   stealValue,
@@ -157,6 +158,18 @@ function bestLuckSpecial(view: PlayerView, legal: Action[], card: SpecialCard, r
   return best(options, (a) => specialChoiceGain(view, cards, a.special), (ties) => rng.pick(ties));
 }
 
+/** A numérica da Compra extra: a fileira de maior ganho, como na Ressurreição (mesa e, no empate, a soma). */
+function bestExtraRow(view: PlayerView, legal: Action[], card: NumCard, rng: Rng): Action {
+  return best(
+    ofType(legal, 'PLACE_EXTRA'),
+    (a) => {
+      const [board, sum] = placeGain(view, card, a.row);
+      return board * 1000 + sum;
+    },
+    (ties) => rng.pick(ties),
+  );
+}
+
 /** Avalia cada carta e destino uma vez antes de comparar as combinações legais. */
 function bestMausoleum(view: PlayerView, legal: Action[], rng: Rng): Action | null {
   const options = legal.filter((action) => action.type === 'RESURRECT_PLUS' || action.type === 'FUSE_ACES');
@@ -203,6 +216,9 @@ function mainPhase(view: PlayerView, legal: Action[], rng: Rng): Action {
   if (allKings && self.guard.length + allKings.cardIds.length >= config.exodiaGuard) return allKings;
   const mausoleum = bestMausoleum(view, legal, rng);
   if (mausoleum) return mausoleum;
+  // A Compra extra é sempre carta a mais: vem antes da Ressurreição, porque a numérica pode fechar uma quadra.
+  const extra = legal.find((a) => a.type === 'EXTRA_DRAW');
+  if (extra) return extra;
   // 2. Ressurreição, no lugar que mais melhora a mesa, se não a piora (no fim de uma fileira, sempre).
   const resurrection = bestResurrection(view, legal, rng);
   if (resurrection) return resurrection;
@@ -303,7 +319,7 @@ export const greedyBot: Bot = (view, legal, rng) => {
     case 'REACTION':
       return reaction(view, legal, phase.trigger, rng);
     case 'LUCK_SLOT':
-      return bestLuckSpecial(view, legal, phase.card, rng);
+      return phase.card.kind === 'NUM' ? bestExtraRow(view, legal, phase.card, rng) : bestLuckSpecial(view, legal, phase.card, rng);
     case 'GAME_OVER':
       throw new Error('bot chamado depois do fim da partida');
   }

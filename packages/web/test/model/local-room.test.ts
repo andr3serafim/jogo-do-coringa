@@ -482,8 +482,8 @@ describe('LocalRoom', () => {
       // (procuradas de novo no ponto 16, com o greedy na janela da Ressurreição, e no Roubo com o buff da fileira, 2026-11-16: as partidas
       // mudaram; e na compra reduzida da regra 15, quando a `diag-20` saiu e a `diag-99` entrou, a que tem o vazio logo depois de uma cena;
       // nas regras 16 (Defender) a `diag-99` deu lugar à `diag-157`, com o mesmo vazio depois de cena; nas regras 19, as especiais no
-      // Equipar do começo, as três deram lugar a `diag-2`, `diag-52` e `diag-192`).
-      for (const seed of ['diag-2', 'diag-52', 'diag-192']) {
+      // Equipar do começo, as três deram lugar a `diag-2`, `diag-52` e `diag-192`; na Compra extra, regras 20, a `diag-52` deu lugar à `diag-284`).
+      for (const seed of ['diag-2', 'diag-284', 'diag-192']) {
         const { room, timers } = setup(seed);
         room.connect();
         const rng = createRng(`${seed}/me`);

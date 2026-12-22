@@ -1,6 +1,7 @@
 import { equipGuard } from './actions/main.ts';
 import { advanceResurrection, applyCollectedSpecial } from './actions/resurrection.ts';
 import { fail } from './errors.ts';
+import { timeoutExtra } from './extra-draw.ts';
 import { ownsMausoleum, resurrectionAceActions } from './mausoleum.ts';
 import { guardLimit } from './opening.ts';
 import { hasResurrectPlay } from './quads.ts';
@@ -125,11 +126,13 @@ export function settleLuckSlots(s: GameState, ev: GameEvent[]): void {
 
 /**
  * A especial sorteada, usada na hora (spec do Slot, item 4): J, Q e o Ás sem alvo resolvem direto; o K vai à Guarda e abre a reação,
- * que volta a esta fase; o Ás com alvo e o Selvagem abrem a escolha do dono (`LUCK_SLOT`).
+ * que volta a esta fase; o Ás com alvo e o Selvagem abrem a escolha do dono (`LUCK_SLOT`). A especial da Compra extra (regras 20) segue o
+ * mesmo caminho, com `source`.
  */
-export function resolveLuckSpecial(s: GameState, p: PlayerState, card: SpecialCard, ev: GameEvent[]): void {
+export function resolveLuckSpecial(s: GameState, p: PlayerState, card: SpecialCard, ev: GameEvent[], source?: 'EXTRA_DRAW'): void {
+  const from = source ? { source } : {};
   const report = (role: ResurrectionRole, outcome: 'EQUIPPED' | 'USED' | 'RETURNED'): void => {
-    ev.push({ type: 'LuckSpecialUsed', player: p.id, card, role, outcome });
+    ev.push({ type: 'LuckSpecialUsed', player: p.id, card, role, outcome, ...from });
   };
   if (card.kind === 'K') {
     // Com a Guarda cheia (`exodiaGuard` K), o K volta ao cemitério, como o J e a Q sem espaço.
@@ -143,7 +146,7 @@ export function resolveLuckSpecial(s: GameState, p: PlayerState, card: SpecialCa
     return;
   }
   if (card.kind === 'WILD' || (card.kind === 'A' && resurrectionAceActions(opponentOf(s, p.id)).length > 0)) {
-    s.phase = { kind: 'LUCK_SLOT', player: p.id, card, resume: s.phase };
+    s.phase = { kind: 'LUCK_SLOT', player: p.id, card, resume: s.phase, ...from };
     return;
   }
   applyCollectedSpecial(s, p, card, { cardId: card.id }, ev, report);
@@ -161,18 +164,27 @@ export function useLuckSpecial(s: GameState, playerId: PlayerId, special: Specia
   if (phase.player !== playerId) fail('NOT_YOUR_TURN', 'a especial do Slot é do oponente');
   if (!special || special.cardId !== phase.card.id) fail('INVALID_CARD', 'use a carta sorteada pelo Slot');
   const p = getPlayer(s, playerId);
-  const { card } = phase;
+  const { card, source } = phase;
+  if (card.kind === 'NUM') fail('INVALID_ACTION', 'a numérica comprada vai para uma fileira');
   s.phase = phase.resume;
   applyCollectedSpecial(s, p, card, special, ev, (role, outcome) => {
-    ev.push({ type: 'LuckSpecialUsed', player: p.id, card, role, outcome });
+    ev.push({ type: 'LuckSpecialUsed', player: p.id, card, role, outcome, ...(source ? { source } : {}) });
   });
 }
 
 /** No tempo esgotado, a especial volta ao cemitério e a fase retoma. O Selvagem sai sem papel: ninguém o escolheu. */
 export function timeoutLuckSlot(s: GameState, ev: GameEvent[]): void {
   const phase = requireLuckSlot(s);
-  const { card } = phase;
+  const { card, source } = phase;
+  if (card.kind === 'NUM') return timeoutExtra(s, phase.player, card, ev);
   s.phase = phase.resume;
-  ev.push({ type: 'LuckSpecialUsed', player: phase.player, card, ...(card.kind === 'WILD' ? {} : { role: card.kind }), outcome: 'RETURNED' });
+  ev.push({
+    type: 'LuckSpecialUsed',
+    player: phase.player,
+    card,
+    ...(card.kind === 'WILD' ? {} : { role: card.kind }),
+    outcome: 'RETURNED',
+    ...(source ? { source } : {}),
+  });
   toGraveyard(s, [card]);
 }

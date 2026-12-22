@@ -1060,6 +1060,43 @@ describe('o Slot da Sorte (prazo, turno guardado e folga)', () => {
   });
 });
 
+describe('a Compra extra (o prazo e o turno guardado do Slot da Sorte)', () => {
+  async function bought(spent = 18_000) {
+    const state = setup({ initiative: 'p2', p1: { attack: [7, 7, 7], defense: [2] } });
+    state.players.find((p) => p.id === 'p1')!.extraDraws = [{ row: 'ATK', value: 7 }];
+    const top = state.deck.findIndex((c) => c.kind === 'NUM' && c.value === 9);
+    state.deck.unshift(...state.deck.splice(top, 1));
+    const room = await armed(state);
+    room.h.advance(spent);
+    await act(room.h, room.p1, 'compra', { type: 'EXTRA_DRAW' });
+    return room;
+  }
+
+  it('a numérica comprada dá 15 s para a fileira, com o turno guardado, e a escolha devolve os 12 s', async () => {
+    const { h, p1, p2 } = await bought();
+    expect(phaseOf(h)).toMatchObject({ kind: 'LUCK_SLOT', player: 'p1', source: 'EXTRA_DRAW', card: { kind: 'NUM', value: 9 } });
+    for (const sock of [p1, p2]) {
+      const st = lastState(h, sock);
+      const allowance = stepAllowanceMs(st.events, null);
+      expect(st.deadline).toEqual({ kind: 'LUCK_SLOT', at: h.now + TIMERS.luckSlotMs + allowance, players: ['p1'], runsFrom: h.now + allowance });
+      expect(st.pausedTurnMs).toBe(12_000);
+    }
+    await act(h, p1, 'fileira', { type: 'PLACE_EXTRA', row: 'DEF' });
+    expect(phaseOf(h)).toEqual({ kind: 'ATTACK_MAIN', player: 'p1' });
+    const st = lastState(h, p1);
+    expect(st.deadline!.at - st.serverNow).toBe(12_000 + stepAllowanceMs(st.events, null));
+  });
+
+  it('no tempo esgotado, a carta vai para a fileira com menos cartas e o turno volta, sem contar estouro', async () => {
+    const { h, p1 } = await bought();
+    h.advance(stepAllowanceMs(lastState(h, p1).events, null) + TIMERS.luckSlotMs + TIMERS.graceMs);
+    const game = h.core.record!.game!;
+    expect(phaseOf(h)).toEqual({ kind: 'ATTACK_MAIN', player: 'p1' });
+    expect(game.state.players.find((p) => p.id === 'p1')!.defenseRow.map((c) => c.value)).toEqual([2, 9]);
+    expect(game.strikes).toEqual({ p1: 0, p2: 0 });
+  });
+});
+
 describe('o K sorteado depois da escolha do Slot', () => {
   it('o turno guardado pelo LUCK_SLOT sobrevive à reação que abre dele (a cadeia Roubo, nova quina, K)', async () => {
     const { h } = await armed(setup({}));

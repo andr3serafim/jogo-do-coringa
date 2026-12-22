@@ -1,4 +1,5 @@
 import { reevaluateQuinas } from './luck-slot.ts';
+import { reevaluateTrios } from './extra-draw.ts';
 import { canCollectSpecial } from './mausoleum.ts';
 import type {
   GameEvent,
@@ -17,14 +18,19 @@ export function rowCards(p: PlayerState, row: RowName): NumCard[] {
   return row === 'ATK' ? p.attackRow : p.defenseRow;
 }
 
-/** Valores com 4+ cópias na fileira (spec §1.8: não precisam estar seguidas). */
-export function quadValues(cards: readonly NumCard[]): Rank[] {
+/** Valores com `min` ou mais cópias na fileira, em qualquer posição. */
+export function repeatedValues(cards: readonly NumCard[], min: number): Rank[] {
   const counts = new Map<Rank, number>();
   for (const c of cards) counts.set(c.value, (counts.get(c.value) ?? 0) + 1);
   return [...counts.entries()]
-    .filter(([, count]) => count >= 4)
+    .filter(([, count]) => count >= min)
     .map(([value]) => value)
     .sort((a, b) => a - b);
+}
+
+/** Valores com 4+ cópias na fileira (spec §1.8: não precisam estar seguidas). */
+export function quadValues(cards: readonly NumCard[]): Rank[] {
+  return repeatedValues(cards, 4);
 }
 
 /** Bônus de quadra: + valor da carta, uma vez por quadra. */
@@ -58,6 +64,7 @@ export function reevaluateQuads(s: GameState, p: PlayerState, ev: GameEvent[]): 
     p.resurrections.length = previousResurrectionCount;
   }
   if (s.config.luckSlot === true) reevaluateQuinas(s, p, ev);
+  if (s.config.extraDraw === true) reevaluateTrios(s, p, ev);
 }
 
 /** Vale enquanto a quadra existir, com garantia mínima de `resurrectMinRounds` rodadas (spec §1.8). */

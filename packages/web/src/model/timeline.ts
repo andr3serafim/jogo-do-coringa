@@ -5,7 +5,7 @@
 // As batidas são contíguas: `startMs` da batida i+1 = `startMs + durationMs` da batida i. Não há
 // sobreposição; o número de dano, a faixa e a tremida acontecem dentro da duração da própria batida.
 import type { GameEvent, PlayerId, SpecialCard } from '@coringa/engine';
-import { HEAL_MS, INITIATIVE_BANNER_MS, MOMENT_TAIL_MS, MOMENT_TAIL_PLAYS, SCENE_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS, SUPER_STEAL_MS, mausoleumActivationMs, momentsMs, paceBeatsMs, SLOT_INTRO_MS, SLOT_WAIT_MS, slotAllowanceMs, slotSpinMs } from '@coringa/protocol';
+import { HEAL_MS, INITIATIVE_BANNER_MS, MOMENT_TAIL_MS, MOMENT_TAIL_PLAYS, SCENE_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS, SUPER_STEAL_MS, isReturnedExtra, mausoleumActivationMs, momentsMs, paceBeatsMs, SLOT_INTRO_MS, SLOT_WAIT_MS, slotAllowanceMs, slotSpinMs } from '@coringa/protocol';
 import { HEAL_MOTION } from './heal-motion.ts';
 import { ROW_EXIT } from './table-motion.ts';
 import { SUPER_STEAL_AT } from './super-steal-motion.ts';
@@ -146,7 +146,8 @@ export interface Beat {
    * (`impactAtMs`, o fim da batida), absolutos como `startMs`. O pouso, a saída das cartas e os atrasos de layout contam do impacto.
    * No Roubo S+ (a Lâmina, `SUPER_STEAL_AT`), o voo é o da carta fundida e o impacto é o golpe, no meio da batida: a carta roubada
    * atravessa a mesa depois dele, num voo próprio, e chega aos Bônus de quem roubou em `arriveAtMs`. Ele é momento dos dois lados, e o de
-   * quem roubou tem `own` (a faixa fica com ele; a vítima tem a placa). `null` fora do momento.
+   * quem roubou tem `own` (a faixa fica com ele; a vítima tem a placa). A carta da Compra extra também tem `own`, dos dois lados: é a faixa
+   * que diz o que ela é. `null` fora do momento.
    */
   moment: { flyAtMs: number; impactAtMs: number; arriveAtMs?: number; own?: true } | null;
   /**
@@ -166,6 +167,8 @@ export interface Beat {
   ribbon?: true;
   /** A carta desta jogada veio do cemitério, identificada no evento de coleta. */
   fromGrave?: SpecialCard;
+  /** A especial de `fromGrave` veio do monte (a Compra extra, regras 20): o voo parte do centro da mesa, onde ela apareceu grande. */
+  fromDeck?: true;
   /** Instante absoluto em que a Armadilha ou o Roubo de quem vê alcança o alvo desde o cemitério. */
   graveImpactAtMs?: number;
   /**
@@ -302,9 +305,19 @@ function classify(event: GameEvent): Classified {
       return scene('LUCK_SLOT');
     case 'LuckSlotEmpty':
       return plain('banner');
+    case 'ExtraDrawEarned':
+      // As três cartas brilham e os fios de luz vão ao monte (`TrioThreads`): nenhuma carta sai do lugar.
+      return move();
+    case 'ExtraDrawn':
+      // A faixa diz a carta comprada; ao vivo ela aparece grande no centro (o momento, abaixo) e entra no jogo na batida seguinte.
+      return plain('banner');
+    case 'ExtraPlaced':
+      // Sem fileira que a aceite, ela vai ao cemitério, e a faixa diz.
+      return event.row ? move([event.card.id]) : bannerMoving([event.card.id]);
     case 'LuckSpecialUsed':
-      // O efeito da especial tem a batida própria (`BuffPlayed`, `GuardPlayed`, `TrapUsed`...); este só diz como terminou.
-      return plain('quiet');
+      // O efeito da especial tem a batida própria (`BuffPlayed`, `GuardPlayed`, `TrapUsed`...); este só diz como terminou. Na Compra extra,
+      // sem a cena do Slot, a que volta ao cemitério diz isso na faixa.
+      return plain(isReturnedExtra(event) ? 'banner' : 'quiet');
     case 'StealDamage':
       return plain('damage');
     case 'Healed':
@@ -419,6 +432,11 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
         item.uncapped = true;
         item.phases = seen.ms === SPECIAL_MOMENT_MS.first ? MOMENT_MS.first : MOMENT_MS.next;
       }
+      // A carta da Compra extra sai do monte e fica grande no centro, dos dois lados, com a faixa e sem véu; a duração é a do ritmo.
+      if (item.event.type === 'ExtraDrawn') {
+        item.kind = 'moment';
+        item.phases = MOMENT_MS.first;
+      }
       // O Roubo S+ (spec 2026-12-03-roubo-s-mais §6.1): a Lâmina toca dos dois lados, com as fases dela; quem roubou também assiste.
       if (item.event.type === 'BuffStolen') {
         item.kind = 'moment';
@@ -503,8 +521,9 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
       const { event } = item;
       if (event.type === 'SpecialResurrected' && event.outcome !== 'RETURNED') back.add(event.card.id);
       // A especial que o Slot sorteou também vem do cemitério, e não da mão. O `LuckSpecialUsed` é quem marca (como o `SpecialResurrected`):
-      // o Ás com alvo e o Selvagem chegam num `state` à parte, depois da escolha do dono, sem o `LuckSlotDrawn`.
-      if (event.type === 'LuckSpecialUsed' && event.outcome !== 'RETURNED') back.add(event.card.id);
+      // o Ás com alvo e o Selvagem chegam num `state` à parte, depois da escolha do dono, sem o `LuckSlotDrawn`. A da Compra extra voa do
+      // centro da mesa, com a mesma folga da que sai da mão.
+      if (event.type === 'LuckSpecialUsed' && event.outcome !== 'RETURNED' && event.source !== 'EXTRA_DRAW') back.add(event.card.id);
       if ((event.type !== 'BuffPlayed' && event.type !== 'GuardPlayed') || event.player !== viewer || item.kind !== 'move') continue;
       const played = event.type === 'BuffPlayed' ? event.card : event.cards[0];
       if (played === undefined || back.delete(played.id)) continue;
@@ -541,6 +560,7 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
   const reflected = items.some((item) => item.scene === 'REFLECT_TRIGGERED');
   const beats: Beat[] = [];
   const collected = new Map<string, SpecialCard>();
+  const bought = new Set<string>();
   let startMs = 0;
   let lastInvertEndMs = -Infinity;
   for (const item of items) {
@@ -564,11 +584,18 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
           arriveAtMs: startMs + SUPER_STEAL_AT.arriveAt,
           ...(item.superSteal.own ? { own: true as const } : {}),
         }
-      : item.phases && { flyAtMs: startMs + item.phases.flipMs + item.phases.plateMs, impactAtMs: startMs + durationMs };
+      : item.phases && {
+          flyAtMs: startMs + item.phases.flipMs + item.phases.plateMs,
+          impactAtMs: startMs + durationMs,
+          ...(item.event.type === 'ExtraDrawn' ? { own: true as const } : {}),
+        };
     const { event } = item;
     if (event.type === 'SpecialResurrected' && event.outcome !== 'RETURNED') collected.set(event.card.id, event.card);
     // O Slot usa a especial sorteada como a Ressurreição S+: ela sai do cemitério, nunca da mão. A que volta ao cemitério não voa a lugar nenhum.
-    if (event.type === 'LuckSpecialUsed' && event.outcome !== 'RETURNED') collected.set(event.card.id, event.card);
+    if (event.type === 'LuckSpecialUsed' && event.outcome !== 'RETURNED') {
+      collected.set(event.card.id, event.card);
+      if (event.source === 'EXTRA_DRAW') bought.add(event.card.id);
+    }
     const playedId = event.type === 'BuffPlayed' || event.type === 'TrapUsed' ? event.card.id
       : event.type === 'GuardPlayed' ? event.cards[0]?.id
       : event.type === 'CardStolen' ? event.ace.id : undefined;
@@ -592,7 +619,7 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
       teach: item.teach,
       heal: item.kind === 'heal' ? { arriveAtMs: startMs + HEAL_MOTION.arriveAt, stealValue: item.stealValue } : null,
       ...(options.mode === 'live' && event.type === 'RowCardKept' && event.reason === 'NO_ATTACK' && event.player === viewer ? { ribbon: true as const } : {}),
-      ...(fromGrave ? { fromGrave } : {}),
+      ...(fromGrave ? { fromGrave, ...(bought.has(fromGrave.id) ? { fromDeck: true as const } : {}) } : {}),
       ...(graveImpactAtMs !== undefined ? { graveImpactAtMs } : {}),
       ...(item.slot ? { slot: item.slot } : {}),
     });

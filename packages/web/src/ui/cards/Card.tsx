@@ -10,6 +10,7 @@ import type { Card as EngineCard } from '@coringa/engine';
 import * as m from 'motion/react-m';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { CardFx } from '../../model/effects.ts';
+import { EXTRA_AT } from '../../model/extra-motion.ts';
 import { TABLE_MOTION } from '../../model/table-motion.ts';
 import { useAnim } from '../anim/context.ts';
 import { useFxLayer } from '../anim/FxLayer.tsx';
@@ -473,6 +474,8 @@ function FxOverlay({ fx, ms }: { fx: CardFx; ms: number }) {
     animate: { opacity: [0, 1, 1, 0] },
     transition: { duration: ms / 1000, times: [0, 0.2, 0.8, 1], ease: 'linear' as const },
   };
+  // A trinca que vale uma Compra extra (regras 20): um brilho curto, com a duração dele no CSS (`.brilho-trinca`).
+  if (fx === 'trio') return <span aria-hidden data-fx-overlay={fx} className="brilho-trinca" style={{ animationDuration: `${EXTRA_AT.glow}ms` }} />;
   if (fx === 'light') return <m.span {...motion} className="pointer-events-none absolute inset-0 bg-ouro/70" />;
   // Os K da Guarda que causam a cura passiva (bloco A dos pontos do playtest, ponto 9): o halo verde da cura.
   if (fx === 'cause') return <m.span {...motion} className="pointer-events-none absolute -inset-1 rounded-[8px] border-4 border-cura bg-cura/35" />;

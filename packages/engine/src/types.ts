@@ -136,6 +136,11 @@ export interface RulesConfig {
    * mão no Equipar e a Guarda não tem limite.
    */
   openingSpecials?: boolean;
+  /**
+   * Regras 20 (autor em 2026-12-22): a trinca numérica (3 iguais na mesma fileira) que quem está sem a iniciativa forma no próprio turno
+   * vale uma Compra extra, antes do ataque. Sem a chave (replays de antes), a trinca não vale nada.
+   */
+  extraDraw?: boolean;
 }
 
 export type Destination = 'ATK' | 'DEF' | 'REPLACE_LAST_ATK' | 'REPLACE_LAST_DEF' | 'DISCARD';
@@ -232,6 +237,10 @@ export interface PlayerState {
   quinas?: Quad[];
   /** Os prêmios numéricos do Slot presos às quinas; sem o campo, vazio. */
   luckPrizes?: LuckPrize[];
+  /** As trincas de agora (3+ iguais numa fileira; regras 20); sem o campo, vazio. */
+  trios?: Quad[];
+  /** As trincas novas que ainda valem uma Compra extra (regras 20); zeradas no fim do turno do dono. */
+  extraDraws?: Quad[];
   resurrections: Resurrection[];
   numericResurrectionProgress?: number;
   /** As coletas deste jogador ficam bloqueadas até o fim desta rodada, inclusive. */
@@ -284,8 +293,11 @@ export type Phase =
     resurrection?: ResurrectionWindow;
     luckResume?: Phase;
   }
-  /** O dono escolhe como usar o Ás ou o Selvagem sorteado pelo Slot da Sorte; `card` fica na fase e `resume` é a fase a retomar. */
-  | { kind: 'LUCK_SLOT'; player: PlayerId; card: SpecialCard; resume: Phase }
+  /**
+   * O dono escolhe como usar o Ás ou o Selvagem sorteado pelo Slot da Sorte; `card` fica na fase e `resume` é a fase a retomar. Com origem
+   * `EXTRA_DRAW` (regras 20), a carta veio da Compra extra, e a numérica (só dela) espera a fileira (`PLACE_EXTRA`).
+   */
+  | { kind: 'LUCK_SLOT'; player: PlayerId; card: Card; resume: Phase; source?: 'EXTRA_DRAW' }
   | { kind: 'GAME_OVER'; result: GameResult };
 
 export type RngState = [number, number, number, number];
@@ -373,6 +385,10 @@ export type Action =
   | { type: 'END_TURN' }
   /** Na fase `LUCK_SLOT`: como usar a especial sorteada pelo Slot da Sorte. `special.cardId` é o da carta sorteada. */
   | { type: 'USE_LUCK_SPECIAL'; special: SpecialResurrectionChoice }
+  /** Compra extra (regras 20): só na fase principal, com uma trinca que a liberou. */
+  | { type: 'EXTRA_DRAW' }
+  /** Na fase `LUCK_SLOT` com a numérica da Compra extra: a fileira em que ela entra. */
+  | { type: 'PLACE_EXTRA'; row: RowName }
   | { type: 'PASS' }
   | { type: 'TIMEOUT' }
   | { type: 'FORFEIT'; loser: PlayerId };
@@ -466,7 +482,13 @@ export type GameEvent =
    * A especial sorteada pelo Slot da Sorte, usada na hora: equipada, usada pelo Ás ou devolvida ao cemitério (sem vaga, sem alvo, tempo).
    * Sem `role` só quando ninguém escolheu o papel: o Selvagem no tempo esgotado.
    */
-  | { type: 'LuckSpecialUsed'; player: PlayerId; card: SpecialCard; role?: ResurrectionRole; outcome: 'EQUIPPED' | 'USED' | 'RETURNED' }
+  | { type: 'LuckSpecialUsed'; player: PlayerId; card: SpecialCard; role?: ResurrectionRole; outcome: 'EQUIPPED' | 'USED' | 'RETURNED'; source?: 'EXTRA_DRAW' }
+  /** A trinca que `player` formou no turno dele, sem a iniciativa, e que vale uma Compra extra (regras 20): as três cartas dela. */
+  | { type: 'ExtraDrawEarned'; player: PlayerId; row: RowName; value: Rank; cards: NumCard[] }
+  /** Compra extra (regras 20): `player` usou a trinca de `row` e `value` e comprou `card` do monte, à vista dos dois. */
+  | { type: 'ExtraDrawn'; player: PlayerId; row: RowName; value: Rank; card: Card }
+  /** A numérica da Compra extra entrou no fim de `row`; sem `row`, foi ao cemitério (nenhuma fileira a aceitou, ou o tempo com as duas cheias). */
+  | { type: 'ExtraPlaced'; player: PlayerId; card: NumCard; row?: RowName }
   | { type: 'Resurrected'; player: PlayerId; card: NumCard; row: RowName }
   | { type: 'SpecialResurrected'; player: PlayerId; card: SpecialCard; role: ResurrectionRole; outcome: 'EQUIPPED' | 'USED' | 'RETURNED' }
   | ({ type: 'MausoleumActivated' } & MausoleumActivation)
@@ -497,6 +519,7 @@ export type RuleErrorCode =
   | 'INVALID_DESTINATIONS'
   | 'ALREADY_SUBMITTED'
   | 'NO_RESURRECTION'
+  | 'NO_EXTRA_DRAW'
   | 'ROW_FULL'
   | 'QUAD_PROTECTED'
   | 'ATTACK_ROW_EMPTY'
@@ -538,6 +561,8 @@ export interface PublicPlayer {
   quads: Quad[];
   /** O prêmio do Slot preso às quinas; só com `luckSlot` ligado. */
   luckPrizes?: LuckPrize[];
+  /** As trincas que valem uma Compra extra agora (regras 20); presente só com a chave `extraDraw`. */
+  extraDraws?: Quad[];
   resurrectionCount: number;
   numericResurrectionProgress?: number;
   collectionBlockedThroughRound?: number;

@@ -15,7 +15,7 @@ export const rowKey = (player: PlayerId, row: RowName): string => `${player}:${r
  * O efeito numa carta: a carta do escudo do Reflect, a carta da quadra que acende. A carta que quebra (o K da Guarda, o alvo da Armadilha e
  * do Sacrifício) não tem efeito aqui: quem racha e estoura é a cópia dela, no lugar antigo (`ui/anim/Leaving.tsx`, sub-projeto 6 §8).
  */
-export type CardFx = 'shield' | 'light' | 'cause';
+export type CardFx = 'shield' | 'light' | 'cause' | 'trio';
 
 export interface BeatEffects {
   cards: ReadonlyMap<string, CardFx>;
@@ -117,6 +117,9 @@ function effectsOfEvent(event: GameEvent, view: PlayerView): Partial<BeatEffects
       return { initiative: { holder: event.player, changed: event.changed, streak: event.streak } };
     case 'ReflectPlayed':
       return { cards: fxMap([event.reflect.k.id, event.reflect.j.id, event.reflect.q.id], 'shield') };
+    // As três cartas da trinca que vale uma Compra extra brilham no começo da batida (`EXTRA_AT.glow`).
+    case 'ExtraDrawEarned':
+      return { cards: fxMap(event.cards.map((card) => card.id), 'trio') };
     case 'QuadFormed':
     case 'QuadBroken':
       return { cards: fxMap(quadCards(view, event.player, event.quad.row, event.quad.value), 'light') };
@@ -233,6 +236,14 @@ export function prizeHeld(beats: readonly Beat[], index: number, cardId: string,
   const at = beats.findIndex((beat, i) => i >= index && beat.event.type === 'LuckSlotDrawn' && beat.event.card.kind === 'NUM' && beat.event.card.id === cardId);
   if (at < 0 || beats[at]!.scene !== 'LUCK_SLOT') return false;
   return index <= at && !delivered.has(beats[at]!);
+}
+
+/**
+ * Quantas Compras extras de `player` a mesa ainda não mostra na batida `index`: a `view` já as tem, mas o botão só aparece quando os fios de
+ * luz da trinca chegam ao monte (o fim da batida do `ExtraDrawEarned`).
+ */
+export function extraDrawsHeld(beats: readonly Beat[], index: number, player: PlayerId): number {
+  return beats.filter((beat, i) => i >= index && beat.event.type === 'ExtraDrawEarned' && beat.event.player === player).length;
 }
 
 // O destino da carta do Slot mora na linha do tempo (`reelDelivered` marca as batidas com ele); daqui segue exportado para a mesa e as cenas.
@@ -459,6 +470,9 @@ export function bannerText(event: GameEvent, names: Names): string | null {
     case 'MausoleumActivated':
     case 'MausoleumExpired':
     case 'SpecialResurrected':
+    case 'ExtraDrawn':
+    case 'ExtraPlaced': // só a que nenhuma fileira aceitou tem faixa (`timeline.ts`)
+    case 'LuckSpecialUsed': // só a da Compra extra que volta ao cemitério (idem)
     case 'InitiativeCapPenalty': // o corte da iniciativa (regra 9): a mesma frase do histórico
       return eventText(event, names);
     default:

@@ -111,7 +111,16 @@ export function actionText(action: Action, view: PlayerView): string {
     case 'RESURRECT_PLUS':
       return `Ressurreição S+: ${action.numeric ? `${t(action.numeric.cardId)} na fileira de ${ROW_NAME[action.numeric.row]} e ` : ''}${specialChoiceText(action.special, view)}`;
     case 'USE_LUCK_SPECIAL':
-      return `Especial do Slot: ${specialChoiceText(action.special, view)}`;
+      return `${view.phase.kind === 'LUCK_SLOT' && view.phase.source === 'EXTRA_DRAW' ? 'Especial da Compra extra' : 'Especial do Slot'}: ${specialChoiceText(action.special, view)}`;
+    case 'EXTRA_DRAW':
+      return 'Compra extra: comprar 1 carta do monte e usar agora';
+    case 'PLACE_EXTRA': {
+      const card = view.phase.kind === 'LUCK_SLOT' ? cardText(view.phase.card) : 'a carta';
+      const entry = resurrectionRows(view.config, view.self)[action.row];
+      return entry.kind === 'REPLACE'
+        ? `Pôr ${card} no lugar de ${cardText(entry.leaving)}, a última da fileira de ${ROW_NAME[action.row]} (que vai ao cemitério)`
+        : `Pôr ${card} no fim da fileira de ${ROW_NAME[action.row]}`;
+    }
     case 'FUSE_ACES':
       return `Mausoléu: fundir ${action.aceIds.map(t).join(' + ')} e escolher depois uma especial`;
     case 'SUPER_STEAL':
@@ -253,6 +262,12 @@ export function eventText(e: GameEvent, names: Names): string | null {
       return `Slot da Sorte: saiu ${cardText(e.card)}${e.card.kind === 'NUM' ? ` (+${e.card.value} ${e.row === 'ATK' ? 'no Ataque' : 'na Defesa'}, enquanto a quina de ${e.value} durar)` : ''} para ${who(e.player)}`;
     case 'LuckSlotEmpty':
       return `O Slot da Sorte ${de(e.player)} não tinha carta para sortear`;
+    case 'ExtraDrawEarned':
+      return `${who(e.player)} formou uma trinca de ${e.value} ${IN_ROW[e.row]}: vale uma Compra extra`;
+    case 'ExtraDrawn':
+      return `Compra extra: ${who(e.player)} comprou ${cardText(e.card)} pela trinca de ${e.value} ${IN_ROW[e.row]}`;
+    case 'ExtraPlaced':
+      return e.row ? `${who(e.player)} pôs ${cardText(e.card)} na fileira de ${ROW_NAME[e.row]}` : `${cardText(e.card)} ${de(e.player)} foi ao cemitério: não coube nas fileiras`;
     case 'Resurrected':
       return `${who(e.player)} ressuscitou ${cardText(e.card)} na fileira de ${ROW_NAME[e.row]}`;
     case 'AbsoluteDefenseStarted':
@@ -276,7 +291,7 @@ export function eventText(e: GameEvent, names: Names): string | null {
     case 'SpecialResurrected':
       return `${who(e.player)} recolheu ${cardText(e.card)} com Ressurreição S+: ${e.outcome === 'RETURNED' ? 'voltou ao cemitério' : e.outcome === 'USED' ? 'usada imediatamente' : 'equipada'}`;
     case 'LuckSpecialUsed':
-      return `A especial do Slot ${de(e.player)}, ${cardText(e.card)}: ${e.outcome === 'RETURNED' ? 'voltou ao cemitério' : e.outcome === 'USED' ? 'usada na hora' : 'equipada'}`;
+      return `A especial ${e.source === 'EXTRA_DRAW' ? 'da Compra extra' : 'do Slot'} ${de(e.player)}, ${cardText(e.card)}: ${e.outcome === 'RETURNED' ? `${e.source === 'EXTRA_DRAW' ? 'foi' : 'voltou'} ao cemitério` : e.outcome === 'USED' ? 'usada na hora' : 'equipada'}`;
     case 'GameOver':
       return resultText(e.result, names);
   }

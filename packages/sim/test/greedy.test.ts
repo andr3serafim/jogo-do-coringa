@@ -36,6 +36,19 @@ describe('reflectedDamage (regra 7)', () => {
 });
 
 describe('greedy', () => {
+  it('usa a Compra extra antes de tudo e põe a numérica onde a mesa ganha mais', () => {
+    const s = setup({ initiative: P2, p1: { attack: [7, 7, 7], attackBuffs: ['J', 'J'], defense: [2] } });
+    s.players[0]!.extraDraws = [{ row: 'ATK', value: 7 }];
+    const nine = s.deck.findIndex((c) => c.kind === 'NUM' && c.value === 9);
+    s.deck.unshift(...s.deck.splice(nine, 1));
+    const action = decide(greedyBot, s);
+    expect(action).toEqual({ type: 'EXTRA_DRAW' });
+    const bought = applyAction(s, P1, action);
+    if (!bought.ok) throw new Error(bought.error.message);
+    // 9 × 3 no Ataque contra 9 na Defesa.
+    expect(decide(greedyBot, bought.state)).toEqual({ type: 'PLACE_EXTRA', row: 'ATK' });
+  });
+
   it('usa a fusão para recuperar o Mausoléu e depois recolher o K que completa Exódia', () => {
     const s = setup({ config: { resurrectSameTurn: true }, p1: { hand: ['A', 'A', 'A'], guard: 3 }, graveyard: ['K'] });
     const action = decide(greedyBot, s);

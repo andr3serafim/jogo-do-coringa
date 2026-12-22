@@ -10,9 +10,11 @@ import type {
   Card,
   GameEvent,
   GameState,
+  NumCard,
   PlayerId,
   PlayerState,
   ResurrectionRole,
+  ResurrectionRow,
   RowName,
   SpecialCard,
   SpecialResurrectionChoice,
@@ -95,16 +97,20 @@ function takeFromGraveyard(s: GameState, cardId: string): Card {
   return card;
 }
 
-/** Uma numérica entra no fim, ou substitui a última quando a regra permite. */
-function collectNumeric(s: GameState, p: PlayerState, cardId: string, row: RowName, ev: GameEvent[]): void {
+/** Onde a numérica entra na fileira `row` (`resurrectionRows`), ou a recusa. */
+function requireRow(s: GameState, p: PlayerState, row: RowName): Exclude<ResurrectionRow, { kind: 'BLOCKED' }> {
   if (row !== 'ATK' && row !== 'DEF') fail('INVALID_TARGET', 'fileira inválida');
   const entry = resurrectionRows(s.config, p)[row];
   if (entry.kind === 'BLOCKED') {
     if (entry.reason === 'QUAD') fail('QUAD_PROTECTED', 'a última carta da fileira é da quadra e não sai');
     fail('ROW_FULL', 'a fileira escolhida está cheia');
   }
-  const card = takeFromGraveyard(s, cardId);
-  if (card.kind !== 'NUM') fail('INVALID_CARD', 'só cartas numéricas cabem nas fileiras');
+  return entry;
+}
+
+/** Uma numérica entra no fim, ou substitui a última quando a regra permite (a Ressurreição e a Compra extra). */
+export function enterRow(s: GameState, p: PlayerState, card: NumCard, row: RowName, ev: GameEvent[]): void {
+  const entry = requireRow(s, p, row);
   const target = rowCards(p, row);
   if (entry.kind === 'REPLACE') {
     const displaced = target.splice(target.length - 1, 1);
@@ -112,9 +118,16 @@ function collectNumeric(s: GameState, p: PlayerState, cardId: string, row: RowNa
     ev.push({ type: 'CardsRemovedFromRow', player: p.id, row, cards: displaced });
     if (row === 'DEF') healFromDefense(s, p, displaced, ev);
   }
+  target.push(card);
+}
+
+function collectNumeric(s: GameState, p: PlayerState, cardId: string, row: RowName, ev: GameEvent[]): void {
+  requireRow(s, p, row);
+  const card = takeFromGraveyard(s, cardId);
+  if (card.kind !== 'NUM') fail('INVALID_CARD', 'só cartas numéricas cabem nas fileiras');
+  enterRow(s, p, card, row, ev);
   const [used] = validResurrections(s, p);
   p.resurrections = p.resurrections.filter((r) => r !== used);
-  target.push(card);
   ev.push({ type: 'Resurrected', player: p.id, card, row });
   recordNumericCollection(s, p, ev);
 }
