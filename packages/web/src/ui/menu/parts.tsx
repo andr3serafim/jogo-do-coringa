@@ -6,6 +6,7 @@ import {
   useImperativeHandle,
   useRef,
   type ComponentPropsWithoutRef,
+  type ComponentPropsWithRef,
   type CSSProperties,
   type MouseEvent,
   type ReactNode,
@@ -121,7 +122,7 @@ export function MenuField({
   hint,
   error,
   ...rest
-}: Omit<ComponentPropsWithoutRef<'input'>, 'id' | 'className'> & { label: string; hint?: string; error?: string | null }) {
+}: Omit<ComponentPropsWithRef<'input'>, 'id' | 'className'> & { label: string; hint?: string; error?: string | null }) {
   const id = useId();
   const hintId = `${id}-dica`;
   const errorId = `${id}-erro`;

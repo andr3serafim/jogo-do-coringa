@@ -33,7 +33,7 @@ describe('início: o menu', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Jogo do Coringa' })).toBeInTheDocument();
     const links = within(menu()).getAllByRole('link');
     expect(links.map((link) => link.textContent)).toEqual([
-      'Jogar online Criar sala ou entrar numa sala',
+      'Jogar online Buscar oponente ou criar sala',
       'Treinar Jogar com o bot ou aprender jogando',
       'Partidas anteriores Reveja as partidas jogadas',
       'Opções Aparência e preferências',
@@ -43,7 +43,7 @@ describe('início: o menu', () => {
 
   it('o nome de cada link é o texto visível inteiro, a entrada e a linha (WCAG 2.5.3)', () => {
     setup();
-    expect(screen.getByRole('link', { name: 'Jogar online Criar sala ou entrar numa sala' })).toHaveAttribute('href', '/jogar');
+    expect(screen.getByRole('link', { name: 'Jogar online Buscar oponente ou criar sala' })).toHaveAttribute('href', '/jogar');
   });
 
   it.each([

@@ -3,7 +3,7 @@
 // (a logo e a intro, `ui/intro/Intro.tsx`) é uma camada por cima do Início, só quando a página abre nele, e chega num pedaço à parte
 // (`intro-loader.ts`): até ele chegar, uma capa escura cobre o menu.
 import { Suspense, useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react';
-import { LEARN_LABEL, SCREEN_LOADING_TEXT } from '../model/copy.ts';
+import { LEARN_LABEL, SCREEN_LOADING_TEXT, SEARCH_TITLE } from '../model/copy.ts';
 import { skipsIntro } from '../model/intro.ts';
 import { introSkipped, loadPrefs, type KeyValueStore } from '../model/storage.ts';
 import { SoundController, browserSoundDeps } from '../sound/controller.ts';
@@ -20,12 +20,14 @@ import { Options } from '../ui/screens/Options.tsx';
 import { PlayOnline } from '../ui/screens/PlayOnline.tsx';
 import { Practice } from '../ui/screens/Practice.tsx';
 import type { RoomGateProps } from '../ui/screens/RoomGate.tsx';
+import type { SearchProps } from '../ui/screens/Search.tsx';
 import type { TrainingProps } from '../ui/screens/Training.tsx';
 import { SoundContext } from '../ui/sound-context.ts';
 import { STORAGE_WARNING } from '../ui/text.ts';
 import { openStore } from './browser-store.ts';
 import { ErrorBoundary } from './ErrorBoundary.tsx';
 import { lazyScreen, ScreenBoundary } from './lazy-screen.tsx';
+import type { QueueApi } from './queue-api.ts';
 import { createRoomApi, type RoomApi } from './room-api.ts';
 import { parseRoute, useRoute } from './router.ts';
 
@@ -37,11 +39,14 @@ const ReplayScreen = lazyScreen(() => import('../ui/screens/ReplayScreen.tsx'));
 const Tutorial = lazyScreen(() => import('../ui/screens/Tutorial.tsx'));
 // As rotas de partida dividem a mesa em um pedaço carregado após sair do menu.
 const RoomGate = lazyScreen<RoomGateProps>(async () => ({ default: (await import('../ui/screens/RoomGate.tsx')).RoomGate }));
+const Search = lazyScreen<SearchProps>(async () => ({ default: (await import('../ui/screens/Search.tsx')).Search }));
 const Training = lazyScreen<TrainingProps>(async () => ({ default: (await import('../ui/screens/Training.tsx')).Training }));
 
 export interface AppProps {
   /** Troca o HTTP e a conexão (testes). O padrão fala com o próprio site. */
   api?: RoomApi;
+  /** Troca a conexão com a fila da busca (testes). */
+  queue?: QueueApi;
   /**
    * Mostra a abertura do jogo (decisoes.md 2026-11-16 (5)) quando a página abre no Início. Só o `main.tsx` liga: nos testes, e num
    * `App` solto, o padrão é sem ela.
@@ -49,7 +54,7 @@ export interface AppProps {
   intro?: boolean;
 }
 
-export function App({ api: injected, intro = false }: AppProps = {}) {
+export function App({ api: injected, queue, intro = false }: AppProps = {}) {
   const [{ store, available }] = useState(() => openStore('local'));
   const [api] = useState(() => injected ?? createRoomApi({ store }));
   const [warned, setWarned] = useState(!available);
@@ -122,7 +127,7 @@ export function App({ api: injected, intro = false }: AppProps = {}) {
           ) : null}
           {/* O tema e o movimento das telas fora da mesa (rosa ou verde), uma vez para o site inteiro. */}
           <MenuThemeProvider store={store}>
-            <Routes api={api} store={store} />
+            <Routes api={api} queue={queue} store={store} />
           </MenuThemeProvider>
         </div>
         {introOpen && introScreen !== null ? (
@@ -139,7 +144,7 @@ export function App({ api: injected, intro = false }: AppProps = {}) {
   );
 }
 
-function Routes({ api, store }: { api: RoomApi; store: KeyValueStore }) {
+function Routes({ api, queue, store }: { api: RoomApi; queue: QueueApi | undefined; store: KeyValueStore }) {
   const route = useRoute();
   switch (route.name) {
     case 'home':
@@ -181,8 +186,12 @@ function Routes({ api, store }: { api: RoomApi; store: KeyValueStore }) {
           <ReplayScreen key={route.id} store={store} id={route.id} />
         </LazyRoute>
       );
-    // A tela da busca entra na tarefa 4.
     case 'search':
+      return (
+        <LazyRoute key="search" title={SEARCH_TITLE}>
+          <Search queue={queue} store={store} />
+        </LazyRoute>
+      );
     case 'notFound':
       return <NotFound />;
   }

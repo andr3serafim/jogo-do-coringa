@@ -2,8 +2,8 @@
 // partida (painel, revanche) e o menu da partida moram na própria mesa (`PlayTable`).
 import { DEFAULT_LOOK, HttpError, normalizeCode, normalizeLook, normalizeNickname, parseTarget, roomLink } from '@coringa/protocol';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { openStore } from '../../app/browser-store.ts';
 import { clearDiagnosticContext, setDiagnosticContext } from '../../app/diagnostic-context.ts';
+import { forgetReload, openReloadMarks, reloadOnce } from '../../app/reload-once.ts';
 import type { RoomApi } from '../../app/room-api.ts';
 import { navigate } from '../../app/router.ts';
 import { sentLook } from '../../model/looks.ts';
@@ -28,9 +28,6 @@ import { PlayTable } from '../table/PlayTable.tsx';
 import { Lobby } from './Lobby.tsx';
 import { RoomChat } from './RoomChat.tsx';
 import { Stopped } from './Stopped.tsx';
-
-/** Marca no `sessionStorage`: a página já recarregou uma vez por causa de uma versão nova (spec §6.3, 4001). */
-const RELOAD_MARK = 'coringa:recarregou';
 
 const defaultReload = (): void => window.location.reload();
 
@@ -133,11 +130,7 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
   const [nicknameError, setNicknameError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // Sem `sessionStorage` de verdade a marca não sobrevive à recarga: `null` quer dizer "não recarregue" (spec §6.3).
-  const [reloadMarks] = useState<KeyValueStore | null>(() => {
-    if (marks) return marks;
-    const session = openStore('session');
-    return session.available ? session.store : null;
-  });
+  const [reloadMarks] = useState(() => openReloadMarks(marks));
 
   // Sem token salvo: a sala existe, está no lobby e tem vaga?
   useEffect(() => {
@@ -262,19 +255,6 @@ interface OnlineProps {
   onAuth: () => void;
 }
 
-/** Recarrega uma vez só por versão nova (4001). Sem onde guardar a marca, não recarrega. */
-function reloadOnce(marks: KeyValueStore | null, reload: () => void): void {
-  if (marks === null) return;
-  try {
-    if (marks.get(RELOAD_MARK) !== null) return;
-    marks.set(RELOAD_MARK, '1');
-    if (marks.get(RELOAD_MARK) === null) return;
-  } catch {
-    return;
-  }
-  reload();
-}
-
 function Online({ code, seat, api, store, marks, reload, onAuth }: OnlineProps) {
   const [session, setSession] = useState<Session | null>(null);
 
@@ -290,13 +270,7 @@ function Online({ code, seat, api, store, marks, reload, onAuth }: OnlineProps) 
       const snapshot = created.snapshot();
       // A marca só sai com a prova de que o servidor aceitou o `hello` (a primeira `room` ou `state`). O `open` do
       // socket vem antes do `hello`, e o 4001 é a resposta a ele: limpar no `open` reabriria o laço de recargas.
-      if (marks !== null && (snapshot.room !== null || snapshot.state !== null)) {
-        try {
-          marks.remove(RELOAD_MARK);
-        } catch {
-          // Sem `sessionStorage`: a marca nunca existiu.
-        }
-      }
+      if (snapshot.room !== null || snapshot.state !== null) forgetReload(marks);
       if (snapshot.stop === null) {
         handled = false;
         return;

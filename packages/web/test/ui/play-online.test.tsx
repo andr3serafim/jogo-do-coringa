@@ -4,12 +4,14 @@ import { HttpError } from '@coringa/protocol';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { DEFAULT_PREFS, loadNickname, loadSeat, savePrefs } from '../../src/model/storage.ts';
+import { forgetIntent, takeFresh } from '../../src/model/queue-intent.ts';
+import { DEFAULT_PREFS, loadNickname, loadSeat, savePrefs, saveTutorialState } from '../../src/model/storage.ts';
 import { PlayOnline } from '../../src/ui/screens/PlayOnline.tsx';
 import { CODE, created, fakeApi, memoryStore, seriousViolations, TOKEN } from './support.tsx';
 
 beforeEach(() => {
   window.history.replaceState(null, '', '/jogar');
+  forgetIntent();
 });
 
 function setup() {
@@ -29,6 +31,60 @@ async function fill(user: ReturnType<typeof userEvent.setup>, label: string | Re
     await user.paste(text);
   }
 }
+
+// A busca de oponente (spec 2026-12-22-busca-casual §2.1).
+describe('jogar online: buscar oponente', () => {
+  it('o apelido vem antes dos painéis, um só para a busca e a criação', () => {
+    setup();
+    const field = screen.getByLabelText('Seu apelido');
+    for (const name of ['Buscar oponente', 'Criar sala', 'Entrar numa sala']) {
+      const panel = screen.getByRole('region', { name });
+      expect(panel).not.toContainElement(field);
+      expect(field.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    }
+  });
+
+  it('com apelido: guarda, marca a busca como nova e vai para a espera', async () => {
+    const { store, user } = setup();
+    await fill(user, 'Seu apelido', '  Duda ');
+    await user.click(screen.getByRole('button', { name: 'Buscar' }));
+    expect(window.location.pathname).toBe('/buscar');
+    expect(loadNickname(store)).toBe('Duda');
+    expect(takeFresh()).toBe(true);
+  });
+
+  it('o Enter no apelido busca, a ação principal', async () => {
+    const { user } = setup();
+    await user.type(screen.getByLabelText('Seu apelido'), 'Duda{Enter}');
+    expect(window.location.pathname).toBe('/buscar');
+  });
+
+  it('sem apelido: erro no campo, que recebe o foco, e não sai da tela', async () => {
+    const { user } = setup();
+    await user.click(screen.getByRole('button', { name: 'Buscar' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Apelido inválido');
+    expect(screen.getByLabelText('Seu apelido')).toHaveFocus();
+    expect(window.location.pathname).toBe('/jogar');
+    expect(takeFresh()).toBe(false);
+  });
+
+  it('avisa que o país e o estado aparecem para o oponente', () => {
+    setup();
+    expect(within(screen.getByRole('region', { name: 'Buscar oponente' })).getByText('Seu país e estado aparecem para o oponente.')).toBeVisible();
+  });
+
+  it('quem ainda não fez nem pulou o tutorial vê o convite; quem já fez, não', async () => {
+    const { user, unmount } = setup();
+    await user.click(screen.getByRole('link', { name: 'Primeira vez? Aprenda jogando' }));
+    expect(window.location.pathname).toBe('/tutorial');
+    unmount();
+
+    const store = memoryStore();
+    saveTutorialState(store, 'skipped');
+    render(<PlayOnline api={fakeApi()} store={store} />);
+    expect(screen.queryByRole('link', { name: /Primeira vez/ })).toBeNull();
+  });
+});
 
 describe('jogar online: criar sala', () => {
   it('cria com o apelido, guarda o token e vai para a sala', async () => {

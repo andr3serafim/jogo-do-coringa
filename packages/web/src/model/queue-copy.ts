@@ -2,7 +2,6 @@
 // `copy.ts`: só eles entram no JavaScript inicial.
 import type { QueueEndReason } from '@coringa/protocol';
 
-export const SEARCH_TITLE = 'Buscar oponente';
 export const SEARCHING_TITLE = 'Procurando oponente…';
 export const RECONNECTING_TITLE = 'Reconectando…';
 export const SLOW_LINE = 'Está demorando. Pode não haver ninguém agora.';

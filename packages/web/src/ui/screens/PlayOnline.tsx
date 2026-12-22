@@ -1,20 +1,35 @@
-// Jogar online (`/jogar`; spec 2026-11-18-menus-folheto-design.md §2): criar sala e entrar numa sala, os formulários que eram do Início
-// (spec da web §2.1). O apelido fica lembrado; a aparência que vai junto na criação é a das Opções (fatia 3 dos decks, H1).
+// Jogar online (`/jogar`; spec 2026-11-18-menus-folheto-design.md §2): buscar um oponente (spec 2026-12-22-busca-casual §2.1), criar sala e
+// entrar numa sala, os formulários que eram do Início (spec da web §2.1). O apelido fica lembrado; a aparência que vai junto na criação é a das Opções (fatia 3 dos decks, H1).
 import { DEFAULT_CONFIG } from '@coringa/engine';
 import { DEFAULT_LOOK, HttpError, normalizeNickname, parseTarget } from '@coringa/protocol';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import type { RoomApi } from '../../app/room-api.ts';
 import { navigate } from '../../app/router.ts';
-import { PLAY_ONLINE_LABEL, PLAY_ONLINE_LINE } from '../../model/copy.ts';
+import {
+  FIRST_TIME_LABEL,
+  PLAY_ONLINE_LABEL,
+  PLAY_ONLINE_LINE,
+  SEARCH_LABEL,
+  SEARCH_LINE,
+  SEARCH_PLACE_NOTE,
+  SEARCH_TITLE,
+} from '../../model/copy.ts';
 import { sentLook } from '../../model/looks.ts';
-import { loadNickname, loadPrefs, saveNickname, saveSeat, type KeyValueStore } from '../../model/storage.ts';
+import { requestSearch } from '../../model/queue-intent.ts';
+import { loadNickname, loadPrefs, loadTutorialState, saveNickname, saveSeat, type KeyValueStore } from '../../model/storage.ts';
 import { HpChoice } from '../HpChoice.tsx';
 import { MenuScreen } from '../menu/MenuScreen.tsx';
-import { BackHome, MenuField, MenuPanel, MenuTitle, StampButton } from '../menu/parts.tsx';
+import { BackHome, followLink, MenuField, MenuPanel, MenuTitle, StampButton } from '../menu/parts.tsx';
 import { NICKNAME_ERROR, OFFLINE, TOO_MANY } from '../text.ts';
 
 const TARGET_ERROR = 'Digite o código de 6 caracteres ou o link da sala.';
 
+const SEARCH_ICON = (
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="10.5" cy="10.5" r="6.5" />
+    <path d="M15.5 15.5L21 21" />
+  </svg>
+);
 const CREATE_ICON = (
   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
     <rect x="5" y="3" width="14" height="18" rx="2" />
@@ -40,16 +55,31 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
   const [busy, setBusy] = useState(false);
   const [target, setTarget] = useState('');
   const [targetError, setTargetError] = useState<string | null>(null);
+  const [tutorialPending] = useState(() => loadTutorialState(store) === null);
+  const nicknameField = useRef<HTMLInputElement>(null);
+
+  /** O apelido válido, ou `null` com o erro no campo; o foco vai até ele, que pode estar fora da tela. */
+  function readNickname(): string | null {
+    const valid = normalizeNickname(nickname);
+    setNicknameError(valid === null ? NICKNAME_ERROR : null);
+    if (valid === null) nicknameField.current?.focus();
+    return valid;
+  }
+
+  function search(event: FormEvent) {
+    event.preventDefault();
+    const valid = readNickname();
+    if (valid === null) return;
+    saveNickname(store, valid);
+    requestSearch({ fresh: true });
+    navigate('/buscar');
+  }
 
   async function create(event: FormEvent) {
     event.preventDefault();
     setCreateError(null);
-    const valid = normalizeNickname(nickname);
-    if (valid === null) {
-      setNicknameError(NICKNAME_ERROR);
-      return;
-    }
-    setNicknameError(null);
+    const valid = readNickname();
+    if (valid === null) return;
     setBusy(true);
     try {
       // Fora do padrão, a aparência das Opções vai junto (fatia 3, H1); no padrão, a chamada é a de antes.
@@ -89,9 +119,11 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
       <MenuTitle card="online" line={PLAY_ONLINE_LINE} focusOnMount>
         {PLAY_ONLINE_LABEL}
       </MenuTitle>
-      <MenuPanel title="Criar sala" icon={CREATE_ICON} order={1}>
-        <form onSubmit={(event) => void create(event)} className="flex flex-col gap-4" noValidate>
+      {/* O apelido serve à busca e à criação; o Enter nele busca, a ação principal. */}
+      <form onSubmit={search} className="flex flex-col gap-5" noValidate>
+        <div className="menu-campo-solto">
           <MenuField
+            ref={nicknameField}
             label="Seu apelido"
             hint="De 1 a 20 caracteres."
             value={nickname}
@@ -101,18 +133,34 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
             autoCapitalize="words"
             enterKeyHint="go"
           />
+        </div>
+        <MenuPanel title={SEARCH_TITLE} icon={SEARCH_ICON} order={1}>
+          <p>{SEARCH_LINE}</p>
+          <StampButton type="submit" tone="gold" disabled={busy}>
+            {SEARCH_LABEL}
+          </StampButton>
+          <p className="menu-dica">{SEARCH_PLACE_NOTE}</p>
+          {tutorialPending ? (
+            <a href="/tutorial" onClick={followLink('/tutorial')} className="menu-link">
+              {FIRST_TIME_LABEL}
+            </a>
+          ) : null}
+        </MenuPanel>
+      </form>
+      <MenuPanel title="Criar sala" icon={CREATE_ICON} order={2}>
+        <form onSubmit={(event) => void create(event)} className="flex flex-col gap-4" noValidate>
           <HpChoice value={hp} onChange={setHp} skin="menu" />
           {createError ? (
             <p role="alert" className="menu-erro">
               {createError}
             </p>
           ) : null}
-          <StampButton type="submit" tone="gold" disabled={busy}>
+          <StampButton type="submit" disabled={busy}>
             Criar sala
           </StampButton>
         </form>
       </MenuPanel>
-      <MenuPanel title="Entrar numa sala" icon={JOIN_ICON} order={2}>
+      <MenuPanel title="Entrar numa sala" icon={JOIN_ICON} order={3}>
         <form onSubmit={join} className="flex flex-col gap-4" noValidate>
           <MenuField
             label="Código ou link da sala"
