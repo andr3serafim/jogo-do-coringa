@@ -1,8 +1,9 @@
 # Busca casual de partidas
 
-**Estado:** etapa 1 (servidor) implementada; aprovado pelo autor em 2026-12-22, com seis ajustes já incorporados e marcados **[A]**: som ao achar o oponente, limite de 3 min,
+**Estado:** aprovado pelo autor em 2026-12-22, com seis ajustes já incorporados e marcados **[A]**: som ao achar o oponente, limite de 3 min,
 sem Workers Paid por enquanto, a tela "André × Duda" com a localidade, dicas durante a espera e a abertura com os decks. O **protótipo das
-três telas e os textos das 25 dicas também foram aprovados** em 2026-12-22 e estão marcados **[V]**. Nada foi implementado.
+três telas e os textos das 25 dicas também foram aprovados** em 2026-12-22 e estão marcados **[V]**. A **etapa 1** (servidor)
+está implementada; a web ainda não a usa.
 
 **A referência visual** é `2026-12-22-busca-casual-direcoes/prototipo.html` (abre sozinho no navegador; a fonte é `fonte.html`, e o
 `montar.mjs` o regera). Onde este texto e o protótipo divergirem no visual, vale o protótipo; nas regras, vale este texto.
