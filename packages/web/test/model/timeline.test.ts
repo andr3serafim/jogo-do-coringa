@@ -23,10 +23,11 @@ import {
   type TimelineOptions,
 } from '../../src/model/timeline.ts';
 import { FINAL_BLOW_MS, SCENE_MOMENTS } from '../../src/model/scene-moments.ts';
-import { damageBeatIndex, delaysOf } from '../../src/model/effects.ts';
+import { bannerText, damageBeatIndex, delaysOf } from '../../src/model/effects.ts';
 import { leavingOf, ROW_EXIT } from '../../src/model/table-motion.ts';
 import { BOTS, type BotName } from '@coringa/sim/bots';
 import { createRng } from '@coringa/sim/rng';
+import type { Names } from '@coringa/sim/text';
 import { seededSteps } from '../fixtures.ts';
 
 const num = (id: string): NumCard => ({ id, kind: 'NUM', value: 5, suit: 'copas' });
@@ -219,7 +220,15 @@ describe('Slot da Sorte: a cena da roleta', () => {
     const [drew] = buildTimeline([{ type: 'ExtraDrawn', player: 'p1', row: 'ATK', value: 7, card }], { ...LIVE, viewer: 'p2' });
     expect(drew).toMatchObject({ kind: 'banner', cards: [] });
     const placed = buildTimeline([{ type: 'ExtraPlaced', player: 'p1', card, row: 'DEF' }], { ...LIVE, viewer: 'p2' });
-    expect(placed[0]!.cards).toEqual(['n9']);
+    expect(placed[0]).toMatchObject({ kind: 'move', cards: ['n9'] });
+  });
+
+  it('a comprada que não entrou no jogo diz na faixa que foi ao cemitério; a do Slot segue quieta (a cena já mostrou)', () => {
+    const names: Names = { me: 'p1', of: (id) => (id === 'p1' ? 'Você' : 'Duda'), de: (id) => (id === 'p1' ? 'sua' : 'de Duda') };
+    const ribbon = (event: GameEvent) => buildTimeline([event], { ...LIVE, viewer: 'p1' }).map((beat) => [beat.kind, bannerText(beat.event, names)])[0];
+    expect(ribbon({ type: 'ExtraPlaced', player: 'p2', card: num('n9') })).toEqual(['banner', expect.stringMatching(/^5♥ .*Duda foi ao cemitério/)]);
+    expect(ribbon({ type: 'LuckSpecialUsed', player: 'p2', card: j, role: 'J', outcome: 'RETURNED', source: 'EXTRA_DRAW' })).toEqual(['banner', expect.stringMatching(/Compra extra .*Duda, .*foi ao cemitério/)]);
+    expect(ribbon({ type: 'LuckSpecialUsed', player: 'p2', card: j, role: 'J', outcome: 'RETURNED' })![0]).toBe('quiet');
   });
 
   it('a numérica sorteada fica presa à quina: nenhuma carta voa até a mesa', () => {

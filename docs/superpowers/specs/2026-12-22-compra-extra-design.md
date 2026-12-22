@@ -1,6 +1,7 @@
 # A Compra extra da trinca (regras 20)
 
-Pedido do autor, 2026-12-22. `RULES_VERSION` 20, chave `extraDraw` (ligada no `DEFAULT_CONFIG`). O manual (11.9) traz a regra por inteiro.
+Pedido do autor, 2026-12-22. `RULES_VERSION` 20, chave `extraDraw` (ligada no `DEFAULT_CONFIG`). `PROTOCOL_VERSION` 9: ações e eventos novos, e a
+aba aberta antes do deploy recarrega uma vez. O manual (11.9) traz a regra por inteiro.
 
 ## A regra
 

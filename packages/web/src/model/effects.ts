@@ -462,6 +462,8 @@ export function bannerText(event: GameEvent, names: Names): string | null {
     case 'MausoleumExpired':
     case 'SpecialResurrected':
     case 'ExtraDrawn':
+    case 'ExtraPlaced': // só a que nenhuma fileira aceitou tem faixa (`timeline.ts`)
+    case 'LuckSpecialUsed': // só a da Compra extra que volta ao cemitério (idem)
     case 'InitiativeCapPenalty': // o corte da iniciativa (regra 9): a mesma frase do histórico
       return eventText(event, names);
     default:

@@ -62,6 +62,14 @@ describe('turtle', () => {
     expect(action.type === 'PLAY_K' && action.cardIds).toHaveLength(3);
   });
 
+  it('na frente, a numérica da Compra extra vai para a Defesa quando ela aceita', () => {
+    const s = setup({ initiative: 'p2', p1: { ...ahead.p1, attackBuffs: ['J', 'J', 'J'], defense: [7, 7, 7] }, p2: ahead.p2 });
+    const card = s.deck.splice(s.deck.findIndex((c) => c.kind === 'NUM' && c.value === 9), 1)[0]!;
+    s.phase = { kind: 'LUCK_SLOT', player: 'p1', card, resume: s.phase, source: 'EXTRA_DRAW' };
+    expect(decide('greedy', s)).toEqual({ type: 'PLACE_EXTRA', row: 'ATK' });
+    expect(decide('turtle', s)).toEqual({ type: 'PLACE_EXTRA', row: 'DEF' });
+  });
+
   it('atrás ou empatado em vida, joga exatamente como o greedy', () => {
     const s = setup({ p1: { hp: 50, hand: ['J', 'K'], attack: [5, 6] }, p2: { hp: 70, attack: [4] } });
     expect(decide('turtle', s)).toEqual(decide('greedy', s));

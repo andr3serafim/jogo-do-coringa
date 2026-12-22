@@ -265,6 +265,12 @@ describe('o voo da especial que você equipa (2026-12-12)', () => {
     expect(stepAllowanceMs([guard('p2')], null)).toBe(SPECIAL_MOMENT_MS.first);
     expect(SPECIAL_EQUIP_MS).toBeLessThanOrEqual(SPECIAL_MOMENT_MS.next);
   });
+
+  it('a do Slot da Sorte e a da Compra extra não saem da mão: sem voo, sem folga', () => {
+    const played = buff('p1');
+    if (played.type !== 'BuffPlayed') throw new Error('esperava BuffPlayed');
+    expect(stepAllowanceMs([{ type: 'LuckSpecialUsed', player: 'p1', card: played.card, role: 'J', outcome: 'EQUIPPED' }, played], 'p1')).toBe(0);
+  });
 });
 
 describe('o momento do Roubo S+ (spec 2026-12-03-roubo-s-mais §6)', () => {

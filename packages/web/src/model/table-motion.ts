@@ -203,6 +203,10 @@ export function landingsOf(beats: readonly Beat[], me: PlayerId, draftShown: boo
       case 'CardsPlaced':
         for (const { card } of event.placements) here.push([card.id, { atMs: startMs + dropMs, drop: event.player !== me || !draftShown }]);
         break;
+      case 'ExtraPlaced':
+        // A numérica da Compra extra voa do monte (`dealsOf`) e entra na conta da fileira quando chega.
+        if (event.row) here.push([event.card.id, { atMs: startMs + TABLE_MOTION.dealFlightMs, drop: false }]);
+        break;
       case 'CardStolen':
         here.push([event.card.id, { atMs: touchMs(beat) + landAfterMs, drop: false }]);
         // No momento, o Ás vem da mão do oponente e fica no topo do cemitério (sem numérica deslocada): aparece quando a cópia chega lá.

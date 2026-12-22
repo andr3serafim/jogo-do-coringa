@@ -55,6 +55,13 @@ describe('o pouso (§8)', () => {
     expect(landingsOf(beatsOf(placed), 'p1', true).get('n2')).toMatchObject({ atMs: TABLE_MOTION.dropMs, drop: true });
   });
 
+  it('a numérica da Compra extra só entra na conta quando chega do monte, depois da que sai; a que foi ao cemitério não pousa', () => {
+    const beats = beatsOf({ type: 'CardsRemovedFromRow', player: 'p1', row: 'DEF', cards: [num('sai')] }, { type: 'ExtraPlaced', player: 'p1', card: num('n9'), row: 'DEF' });
+    expect(beats[1]!.startMs).toBeGreaterThan(0);
+    expect(landingsOf(beats, 'p1', false).get('n9')).toMatchObject({ atMs: beats[1]!.startMs + TABLE_MOTION.dealFlightMs, drop: false });
+    expect(landingsOf(beatsOf({ type: 'ExtraPlaced', player: 'p1', card: num('n9') }), 'p1', false).size).toBe(0);
+  });
+
   it('a numérica roubada voa da fileira do outro e pousa depois da mola, sem recuo', () => {
     const stolen: GameEvent = { type: 'CardStolen', player: 'p1', from: 'p2', card: num('n3'), fromRow: 'ATK', toRow: 'ATK', ace: face('a1', 'A') };
     expect(landingsOf(beatsOf(stolen), 'p1', false).get('n3')).toMatchObject({ atMs: TABLE_MOTION.landAfterMs, drop: false });

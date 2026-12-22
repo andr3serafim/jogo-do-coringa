@@ -289,7 +289,7 @@ export function eventText(e: GameEvent, names: Names): string | null {
     case 'SpecialResurrected':
       return `${who(e.player)} recolheu ${cardText(e.card)} com Ressurreição S+: ${e.outcome === 'RETURNED' ? 'voltou ao cemitério' : e.outcome === 'USED' ? 'usada imediatamente' : 'equipada'}`;
     case 'LuckSpecialUsed':
-      return `A especial ${e.source === 'EXTRA_DRAW' ? 'da Compra extra' : 'do Slot'} ${de(e.player)}, ${cardText(e.card)}: ${e.outcome === 'RETURNED' ? 'voltou ao cemitério' : e.outcome === 'USED' ? 'usada na hora' : 'equipada'}`;
+      return `A especial ${e.source === 'EXTRA_DRAW' ? 'da Compra extra' : 'do Slot'} ${de(e.player)}, ${cardText(e.card)}: ${e.outcome === 'RETURNED' ? `${e.source === 'EXTRA_DRAW' ? 'foi' : 'voltou'} ao cemitério` : e.outcome === 'USED' ? 'usada na hora' : 'equipada'}`;
     case 'GameOver':
       return resultText(e.result, names);
   }

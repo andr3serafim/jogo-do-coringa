@@ -171,14 +171,14 @@ export const SPECIAL_EQUIP_MS = 1_030;
 
 /**
  * O voo das especiais que `viewer` equipou da mão (com `viewer` `null`, o momento já conta para os dois lados). A que voltou do cemitério
- * no mesmo passo (`SpecialResurrected`) não sai da mão: não voa.
+ * no mesmo passo (`SpecialResurrected`), ou que o Slot da Sorte ou a Compra extra trouxe (`LuckSpecialUsed`), não sai da mão: não voa.
  */
 function ownEquipsMs(events: readonly GameEvent[], viewer: PlayerId | null): number {
   if (viewer === null) return 0;
   const fromGrave = new Set<string>();
   let flights = 0;
   for (const event of events) {
-    if (event.type === 'SpecialResurrected') fromGrave.add(event.card.id);
+    if (event.type === 'SpecialResurrected' || event.type === 'LuckSpecialUsed') fromGrave.add(event.card.id);
     if ((event.type !== 'BuffPlayed' && event.type !== 'GuardPlayed') || event.player !== viewer) continue;
     const played = event.type === 'BuffPlayed' ? event.card : event.cards[0];
     if (played && !fromGrave.has(played.id)) flights += 1;

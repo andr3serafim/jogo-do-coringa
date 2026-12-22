@@ -308,10 +308,12 @@ function classify(event: GameEvent): Classified {
       // A faixa diz a carta comprada; a carta entra no jogo na batida seguinte (`ExtraPlaced`, ou a da especial).
       return plain('banner');
     case 'ExtraPlaced':
-      return move([event.card.id]);
+      // Sem fileira que a aceite, ela vai ao cemitério, e a faixa diz.
+      return event.row ? move([event.card.id]) : bannerMoving([event.card.id]);
     case 'LuckSpecialUsed':
-      // O efeito da especial tem a batida própria (`BuffPlayed`, `GuardPlayed`, `TrapUsed`...); este só diz como terminou.
-      return plain('quiet');
+      // O efeito da especial tem a batida própria (`BuffPlayed`, `GuardPlayed`, `TrapUsed`...); este só diz como terminou. Na Compra extra,
+      // sem a cena do Slot, a que volta ao cemitério diz isso na faixa.
+      return plain(event.source === 'EXTRA_DRAW' && event.outcome === 'RETURNED' ? 'banner' : 'quiet');
     case 'StealDamage':
       return plain('damage');
     case 'Healed':
