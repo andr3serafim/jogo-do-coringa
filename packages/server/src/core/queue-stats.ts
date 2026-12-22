@@ -1,4 +1,5 @@
 import type { OutcomeCause } from '@coringa/protocol';
+import type { LogLine } from './types.ts';
 
 /** Nomes, faixas e chaves dos contadores da busca (spec 2026-12-22-busca-casual §6): só contagem por hora, nada de quem é a pessoa. */
 
@@ -27,6 +28,13 @@ export function waitBucket(ms: number): WaitBucket {
   if (ms < 60_000) return 'lt60';
   if (ms < 120_000) return 'lt120';
   return 'lt180';
+}
+
+/** O que uma linha de log da sala soma: só a da busca (`origin`), e da revanche em diante só a largada. */
+export function metricsOf(line: LogLine): Metric[] {
+  if ((line.evt !== 'game.started' && line.evt !== 'game.ended') || line.origin !== 'QUEUE') return [];
+  if (line.evt === 'game.started') return [line.gameNo === 1 ? 'started' : 'rematch'];
+  return line.gameNo === 1 ? [`ended_${line.cause}`] : [];
 }
 
 /** A hora em UTC: `2026-12-22T23`. */

@@ -7,6 +7,8 @@ import type {
   CreateRoomResponse,
   JoinRoomResponse,
   PlayerAction,
+  QueueClientMessage,
+  QueueServerMessage,
   RoomMessage,
   ServerMessage,
   StateMessage,
@@ -46,12 +48,11 @@ export async function makeRoom(): Promise<TestRoom> {
   return { code: ana.code, tokens: { p1: ana.token, p2: bia.token } };
 }
 
-/** Ponta do cliente de um WebSocket: guarda o que chegou e como fechou. */
-export class TestSocket {
-  readonly messages: ServerMessage[] = [];
+/** Ponta do cliente de um WebSocket: guarda o que chegou e como fechou. `In` é o que o servidor manda; `Out`, o que o cliente manda. */
+class SocketEnd<In extends { t: string }, Out> {
+  readonly messages: In[] = [];
   pongs = 0;
   closed: { code: number; reason: string } | null = null;
-  #ids = 0;
   readonly ws: WebSocket;
 
   constructor(ws: WebSocket) {
@@ -61,7 +62,7 @@ export class TestSocket {
         this.pongs += 1;
         return;
       }
-      this.messages.push(JSON.parse(String(event.data)) as ServerMessage);
+      this.messages.push(JSON.parse(String(event.data)) as In);
     });
     ws.addEventListener('close', (event) => {
       this.closed = { code: event.code, reason: event.reason };
@@ -69,8 +70,8 @@ export class TestSocket {
     ws.accept();
   }
 
-  send(message: ClientMessage | 'ping'): void {
-    this.ws.send(message === 'ping' ? message : JSON.stringify(message));
+  send(message: Out | 'ping'): void {
+    this.ws.send(message === 'ping' ? 'ping' : JSON.stringify(message));
   }
 
   async waitFor<T>(find: () => T | undefined | null | false, what: string, ms = 4000): Promise<T> {
@@ -87,9 +88,30 @@ export class TestSocket {
     return this.waitFor(() => this.closed, 'fechamento');
   }
 
-  of<T extends ServerMessage['t']>(t: T): Extract<ServerMessage, { t: T }>[] {
-    return this.messages.filter((message): message is Extract<ServerMessage, { t: T }> => message.t === t);
+  of<T extends In['t']>(t: T): Extract<In, { t: T }>[] {
+    return this.messages.filter((message): message is Extract<In, { t: T }> => message.t === t);
   }
+}
+
+/** Ponta do cliente na fila da busca. */
+export class QueueTestSocket extends SocketEnd<QueueServerMessage, QueueClientMessage> {
+  /** Entra na fila como uma pessoa nova (um navegador por apelido). */
+  enter(nickname: string): void {
+    this.send({ t: 'enter', protocol: PROTOCOL_VERSION, nickname, browser: `navegador-de-teste-${nickname}`, fresh: true });
+  }
+
+  next<T extends QueueServerMessage['t']>(t: T): Promise<Extract<QueueServerMessage, { t: T }>> {
+    return this.waitFor(() => this.of(t).at(-1), t);
+  }
+
+  async confirm(): Promise<void> {
+    this.send({ t: 'confirm', match: (await this.next('found')).match });
+  }
+}
+
+/** Ponta do cliente na sala. */
+export class TestSocket extends SocketEnd<ServerMessage, ClientMessage> {
+  #ids = 0;
 
   get state(): StateMessage | undefined {
     return this.of('state').at(-1);
@@ -137,6 +159,16 @@ export async function open(code: string, headers: Record<string, string> = {}): 
   });
   if (res.status !== 101 || !res.webSocket) throw new Error(`upgrade devolveu ${res.status}`);
   return new TestSocket(res.webSocket);
+}
+
+/** Abre o WebSocket da fila da busca pelo Worker. */
+export async function openQueue(headers: Record<string, string> = {}, cf?: Record<string, string>): Promise<QueueTestSocket> {
+  const res = await SELF.fetch('https://x/api/queue/ws', {
+    headers: { Upgrade: 'websocket', 'cf-connecting-ip': uniqueIp(), ...headers },
+    ...(cf ? { cf } : {}),
+  });
+  if (res.status !== 101 || !res.webSocket) throw new Error(`upgrade devolveu ${res.status}`);
+  return new QueueTestSocket(res.webSocket);
 }
 
 /** Duas pontas autenticadas e a partida em PLAYING (Equipar). */

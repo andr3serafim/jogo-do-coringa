@@ -1,9 +1,11 @@
 import { DurableObject } from 'cloudflare:workers';
 import type { CreateRoomResponse, JoinRoomResponse, RoomInfoResponse } from '@coringa/protocol';
 import { emptyEffects, mergeEffects } from '../core/effects.ts';
+import { metricsOf } from '../core/queue-stats.ts';
 import { RoomCore } from '../core/room-core.ts';
 import { joinRecord, splitRecord, STORAGE_KEYS } from '../core/storage-layout.ts';
-import type { CoreDeps, Effects, LookInput, SeatId, SocketInfo } from '../core/types.ts';
+import type { CoreDeps, Effects, LookInput, MatchedRoom, MatchedSeat, SeatId, SocketInfo } from '../core/types.ts';
+import { QUEUE_NAME } from './queue.ts';
 
 export type RpcResult<T, E extends string> = { ok: true; value: T } | { ok: false; error: E };
 
@@ -180,6 +182,19 @@ export class Room extends DurableObject<Env> {
     }
 
     for (const line of effects.logs) console.log(JSON.stringify(line));
+    this.#report(effects);
+  }
+
+  /** Avisa a fila da busca do que ela conta. Fora do caminho da partida: ela nunca espera nem falha por causa de um contador. */
+  #report(effects: Effects): void {
+    const metrics = effects.logs.flatMap(metricsOf);
+    if (metrics.length === 0) return;
+    const reported = this.env.QUEUE.getByName(QUEUE_NAME).report(metrics);
+    this.ctx.waitUntil(
+      reported.catch((error: unknown) => {
+        console.log(JSON.stringify({ evt: 'error', code: '', message: `contador da busca: ${String(error)}` }));
+      }),
+    );
   }
 
   async create(
@@ -190,6 +205,15 @@ export class Room extends DurableObject<Env> {
   ): Promise<RpcResult<CreateRoomResponse, 'EXISTS' | 'BAD_NICKNAME'>> {
     return this.#enter(async (core, now) => {
       const result = await core.create(code, nickname, now, hp, look);
+      await this.#apply(core, result.effects);
+      return result.ok ? { ok: true, value: result.value } : { ok: false, error: result.error };
+    });
+  }
+
+  /** A sala do par que a fila da busca formou, já com os dois assentos. */
+  async createMatched(code: string, seats: [MatchedSeat, MatchedSeat]): Promise<RpcResult<MatchedRoom, 'EXISTS' | 'BAD_NICKNAME'>> {
+    return this.#enter(async (core, now) => {
+      const result = await core.createMatched(code, seats, now);
       await this.#apply(core, result.effects);
       return result.ok ? { ok: true, value: result.value } : { ok: false, error: result.error };
     });

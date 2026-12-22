@@ -4,7 +4,7 @@ import type { Place, QueueServerMessage } from '@coringa/protocol';
 import { describe, expect, it } from 'vitest';
 import { onQueueAlarm, onQueueClose, onQueueMessage, onRoomResult, QUEUE } from '../../src/core/queue-core.ts';
 import type { QueueContext, QueueEffects, QueueSocket, RoomRequest } from '../../src/core/queue-core.ts';
-import { dayKey, hourKey, waitBucket } from '../../src/core/queue-stats.ts';
+import { dayKey, hourKey, metricsOf, waitBucket } from '../../src/core/queue-stats.ts';
 import type { Metric } from '../../src/core/queue-stats.ts';
 import type { MatchedRoom } from '../../src/core/types.ts';
 
@@ -467,5 +467,24 @@ describe('contadores', () => {
     const at = Date.UTC(2026, 11, 22, 23, 59);
     expect(hourKey(at)).toBe('2026-12-22T23');
     expect(dayKey(at)).toBe('2026-12-22');
+  });
+});
+
+describe('contadores que vêm da sala', () => {
+  const code = 'K7M2QX';
+  const ended = (gameNo: number, origin?: 'QUEUE') =>
+    ({ evt: 'game.ended', code, gameNo, result: null, cause: 'ABANDONED', rounds: 1, durationMs: 1, steps: 1, ...(origin ? { origin } : {}) }) as const;
+
+  it('a primeira partida conta a largada e a causa do fim; as seguintes, só a revanche', () => {
+    expect(metricsOf({ evt: 'game.started', code, gameNo: 1, origin: 'QUEUE' })).toEqual(['started']);
+    expect(metricsOf(ended(1, 'QUEUE'))).toEqual(['ended_ABANDONED']);
+    expect(metricsOf({ evt: 'game.started', code, gameNo: 2, origin: 'QUEUE' })).toEqual(['rematch']);
+    expect(metricsOf(ended(2, 'QUEUE'))).toEqual([]);
+  });
+
+  it('a sala por link e as outras linhas não contam', () => {
+    expect(metricsOf({ evt: 'game.started', code, gameNo: 1 })).toEqual([]);
+    expect(metricsOf(ended(1))).toEqual([]);
+    expect(metricsOf({ evt: 'room.created', code, playerId: 'p1' })).toEqual([]);
   });
 });
