@@ -73,6 +73,9 @@ export interface WelcomeMessage {
   serverNow: number;
 }
 
+/** De onde veio a sala: a busca casual. Sala sem origem é a de link. */
+export type RoomOrigin = 'QUEUE';
+
 export interface RoomMessage {
   t: 'room';
   code: string;
@@ -84,6 +87,8 @@ export interface RoomMessage {
   expiresAt: number;
   /** A vida inicial que a sala escolheu na criação (sub-projeto 5); sem ela, a padrão do motor. */
   hp?: number;
+  /** Presente na sala da busca, que larga sozinha e não tem chat; ausente na sala por link. */
+  origin?: RoomOrigin;
   /** Presente quando o servidor oferece o chat ao vivo. */
   chat?: true;
   /** Presente quando o servidor aceita o `spin` do Slot da Sorte: sem ele, o cliente não manda. */
