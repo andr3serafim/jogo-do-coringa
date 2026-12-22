@@ -1,5 +1,5 @@
 import type { GameEvent, GameResult, GameState, PlayerId, Replay, ReplayStep } from '@coringa/engine';
-import type { AckMessage, Look, Outcome, OutcomeCause, PlayerAction, RoomStatus, Score, ServerMessage } from '@coringa/protocol';
+import type { AckMessage, Look, Outcome, OutcomeCause, PlayerAction, RoomOrigin, RoomStatus, Score, ServerMessage } from '@coringa/protocol';
 
 export type SeatId = 'p1' | 'p2';
 
@@ -23,6 +23,18 @@ export interface SeatRecord {
 export interface LookInput {
   deck: string;
   race: string;
+}
+
+/** Um lado do par que a fila da busca formou, para a sala que nasce com os dois assentos. */
+export interface MatchedSeat {
+  nickname: string;
+  look?: LookInput;
+}
+
+/** A sala da busca recém-criada: o código e o token de cada assento (o único momento em que os tokens existem em claro). */
+export interface MatchedRoom {
+  code: string;
+  tokens: Record<SeatId, string>;
 }
 
 /** O formato da partida gravada vem do motor; reexportado para o resto do núcleo do servidor. */
@@ -73,6 +85,8 @@ export type AgendaItem =
   | { kind: 'reactionMin'; at: number; epoch: number }
   | { kind: 'reconnect'; at: number; seat: SeatId; gameNo: number }
   | { kind: 'presenceSweep'; at: number; gameNo: number }
+  /** Só na sala da busca: se os dois não conectarem até aqui, ela fecha com 4010. */
+  | { kind: 'arrival'; at: number }
   | { kind: 'idleExpiry'; at: number }
   | { kind: 'hardExpiry'; at: number };
 
@@ -90,6 +104,8 @@ export interface RoomRecord {
   game: GameRecord | null;
   /** A vida inicial que a sala escolheu (sub-projeto 5); sem ela (salas de antes), a padrão do motor. */
   hp?: number;
+  /** De onde a sala veio: a busca casual. Sem ela, a sala é a de link. */
+  origin?: RoomOrigin;
   agenda: AgendaItem[];
 }
 
@@ -104,7 +120,7 @@ export interface SocketInfo {
 export type LogLine =
   | { evt: 'room.created'; code: string; playerId: PlayerId }
   | { evt: 'room.joined'; code: string; playerId: PlayerId }
-  | { evt: 'game.started'; code: string; gameNo: number }
+  | { evt: 'game.started'; code: string; gameNo: number; origin?: RoomOrigin }
   | {
       evt: 'game.ended';
       code: string;
@@ -114,6 +130,7 @@ export type LogLine =
       rounds: number;
       durationMs: number;
       steps: number;
+      origin?: RoomOrigin;
     }
   | { evt: 'game.replay'; code: string; gameNo: number; replay: Replay }
   | { evt: 'player.disconnected'; code: string; playerId: PlayerId; gameNo: number }

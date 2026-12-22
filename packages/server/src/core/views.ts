@@ -53,7 +53,8 @@ export function roomMessage(record: RoomRecord, sockets: SocketInfo[], now: numb
     gameNo: record.gameNo,
     expiresAt,
     hp: record.hp ?? DEFAULT_CONFIG.hp,
-    chat: true,
+    // A sala da busca diz de onde veio e não oferece chat entre desconhecidos.
+    ...(record.origin === 'QUEUE' ? { origin: record.origin } : { chat: true as const }),
     spin: true,
   };
   if (record.outcome) message.outcome = { ...record.outcome };

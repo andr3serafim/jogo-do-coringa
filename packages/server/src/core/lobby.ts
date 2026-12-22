@@ -1,5 +1,6 @@
 import { CLOSE, LIMITS, PROTOCOL_VERSION } from '@coringa/protocol';
-import { autoSteps, startGame } from './game.ts';
+import { withoutKinds } from './agenda.ts';
+import { autoSteps, originOf, startGame } from './game.ts';
 import { TokenBucket } from './limiter.ts';
 import { markOffline, markOnline, missedEvents, syncIdle } from './presence.ts';
 import { ROOM_LIMITS, TIMERS } from './timers.ts';
@@ -92,6 +93,13 @@ export function hello(
     if (begun.started) return;
     live = begun.live;
   }
+  // A sala da busca larga sozinha. O pronto só é marcado com os dois conectados: o `beginGame` o tira de quem ainda não tem socket.
+  if (record.origin === 'QUEUE' && record.status === 'LOBBY' && record.seats.every((seat) => seat.offlineSince === null)) {
+    for (const seat of record.seats) seat.ready = true;
+    const begun = beginGame(effects, record, live, deps, now, 'ready');
+    if (begun.started) return;
+    live = begun.live;
+  }
   sendRoom(effects, record, live, now);
   // Volta com eventos perdidos (spec §4.7): `catchUp` com os passos que faltam ou, fora do anel, `resync`.
   if (record.game) {
@@ -147,7 +155,9 @@ export function beginGame(
   if (!start) return { started: false, live };
 
   const steps = [startGame(record, deps, now)];
-  effects.logs.push({ evt: 'game.started', code: record.code, gameNo: record.gameNo });
+  // O prazo de chegada da sala da busca acaba na largada.
+  record.agenda = withoutKinds(record.agenda, ['arrival']);
+  effects.logs.push({ evt: 'game.started', code: record.code, gameNo: record.gameNo, ...originOf(record) });
   steps.push(...autoSteps(record, now));
   sendRoom(effects, record, live, now);
   deliverSteps(effects, steps, live);

@@ -203,6 +203,15 @@ export class Harness {
     return { h, p1, p2, tokens: { p1: ana.token, p2: bia.token } };
   }
 
+  /** A sala da busca casual, com os dois assentos (Ana e Bia) e nenhum socket aberto. */
+  static async matched(seed?: string): Promise<{ h: Harness; tokens: Record<SeatId, string> }> {
+    const h = new Harness(seed);
+    const r = await h.core.createMatched(CODE, [{ nickname: 'Ana', look: { deck: 'celestial', race: 'real' } }, { nickname: 'Bia' }], h.now);
+    h.apply(r.effects);
+    if (!r.ok) throw new Error(`createMatched falhou: ${r.error}`);
+    return { h, tokens: r.value.tokens };
+  }
+
   /** O lobby com os dois prontos: a partida já começou. */
   static async playing(seed?: string, gameSeed?: string, hp?: number): Promise<Room> {
     const room = await Harness.lobby(seed, gameSeed, hp);
