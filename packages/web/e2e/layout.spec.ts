@@ -209,3 +209,64 @@ for (const viewport of [
     guard.expectClean();
   });
 }
+
+// O balão "está pensando" (pedido do autor, 2026-12-22): no PC, inteiro e no vão livre em cima das fileiras do oponente, mesmo com o apelido
+// mais comprido (20 letras largas). A partir de ~920 px o campo já fica em colunas, e vale o mesmo; no celular segue na linha dele, embaixo
+// da mão. O Bot pensa 1,2 s: a medida sai no mesmo quadro em que o balão aparece.
+for (const viewport of [
+  { width: 960, height: 700 },
+  { width: 1024, height: 768 },
+  { width: 1366, height: 657 },
+  { width: 1536, height: 695 },
+  { width: 1915, height: 920 },
+  { width: 390, height: 844 },
+]) {
+  test(`o balão "está pensando" em ${viewport.width} × ${viewport.height}: o texto inteiro, no lugar dele`, async ({ page }) => {
+    const guard = failOnConsoleErrors(page);
+    await page.setViewportSize(viewport);
+    await page.goto('/treino?semente=e2e2631-1&nivel=medio');
+    const handle = await page.waitForFunction(() => {
+      const balloon = document.querySelector<HTMLElement>('[data-pensando]');
+      const text = balloon?.lastElementChild;
+      const field = balloon?.closest('.campo');
+      if (!balloon || !text || !field) return null;
+      const box = (el: Element) => {
+        const { top, bottom, left, right } = el.getBoundingClientRect();
+        return { top, bottom, left, right };
+      };
+      const measure = () => ({ cut: text.scrollWidth - text.clientWidth, cloud: box(balloon.firstElementChild!), text: box(text) });
+      const bot = measure();
+      const node = text.firstChild as Text;
+      const before = node.data;
+      node.data = `${'W'.repeat(20)} está pensando.`;
+      const long = measure();
+      node.data = before;
+      return {
+        bot,
+        long,
+        floating: getComputedStyle(balloon).position === 'absolute',
+        fontSize: getComputedStyle(text).fontSize,
+        field: box(field),
+        hand: box(field.querySelector('.area-mao')!),
+        rows: box(field.querySelector('[data-fileira]')!),
+      };
+    });
+    const seen = (await handle.jsonValue())!;
+    const columns = viewport.width >= 960;
+    expect(seen.floating).toBe(columns);
+    expect(seen.fontSize).toBe(columns ? '18px' : '12px');
+    expect(seen.bot.cut, 'o texto do Bot inteiro').toBeLessThanOrEqual(0);
+    if (columns) {
+      expect(seen.long.cut, 'o texto do apelido comprido inteiro').toBeLessThanOrEqual(0);
+      for (const { cloud, text } of [seen.bot, seen.long]) {
+        expect(Math.min(cloud.top, text.top), 'dentro do campo').toBeGreaterThanOrEqual(seen.field.top - 0.5);
+        expect(Math.max(cloud.bottom, text.bottom), 'acima das fileiras').toBeLessThanOrEqual(seen.rows.top + 0.5);
+        expect(cloud.left, 'dentro do campo').toBeGreaterThanOrEqual(seen.field.left - 0.5);
+        expect(text.right, 'antes da mão do oponente').toBeLessThanOrEqual(seen.hand.left + 0.5);
+      }
+    } else {
+      expect(seen.bot.cloud.top, 'embaixo da mão').toBeGreaterThanOrEqual(seen.hand.bottom - 0.5);
+    }
+    guard.expectClean();
+  });
+}

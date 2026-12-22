@@ -10,6 +10,8 @@ Pedido do autor, 2026-12-21 (respostas às perguntas 1 a 4 e 8 a 10 do plano).
 - É a nuvem de pensamento com os três pontos que pulsam (os do "Enviando"; parados com movimento reduzido) e o texto à vista
   "{apelido} está pensando." (exceção à regra do texto à vista, registrada no `packages/web/CLAUDE.md`). No Equipar, toma o lugar do
   "montando N cartas…"; o "pronto" fica.
+- No PC (o campo em colunas, contêiner de 56rem ou mais), ele fica maior e no alto do campo, no vão livre em cima das fileiras do
+  oponente: na coluna da mão o texto era cortado e passava despercebido (pedido do autor, 2026-12-22). No celular segue como estava.
 - O bot do treino pensa 1,2 s (era 600 ms), para o balão ser lido. Na janela de reação ele segue sem pensar.
 
 ## O escudo espectral
