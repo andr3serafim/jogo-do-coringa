@@ -10,7 +10,9 @@ Pedido do autor, 2026-12-21 (respostas às perguntas 1 a 4 e 8 a 10 do plano).
   Slot da Sorte) e a mesa está parada (sem batida no ar). Fora do replay.
 - É só desenho: surge do retrato num estalo, flutua devagar, e os três pontos saltam um depois do outro (parada com movimento reduzido). O
   "{apelido} está pensando." é do leitor de tela. No Equipar, o "montando N cartas…" não aparece junto dela (só guarda a linha); o "pronto" fica.
-- O selo "×N" da iniciativa mora no mesmo canto: enquanto a nuvem está à vista, ele desce para baixo dela.
+- Passa um pouco da moldura, para cima e para fora, como por cima do quadro (pedido do autor, 2026-12-22).
+- O selo "×N" da iniciativa mora fixo no pé do retrato, no canto de fora, nos dois lados (pedido do autor, 2026-12-22; era o canto de cima, o
+  da nuvem). A insígnia da Defesa Absoluta, do mesmo canto, fica logo acima dele quando os dois estão à vista.
 - O bot do treino pensa 1,2 s (era 600 ms), para a nuvem ser vista. Na janela de reação ele segue sem pensar.
 
 ## O escudo espectral
