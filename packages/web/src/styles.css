@@ -2589,6 +2589,19 @@ span:has(> [data-total]) > svg {
     animation: balao-pensando-surge 240ms ease-out backwards;
   }
 
+  /* Com o campo em colunas, o balão sai da coluna da mão (estreita, cortava o texto) para o vão livre em cima das fileiras do oponente,
+     centrado na largura delas e rente ao alto, longe dos efeitos ativos, que podem passar das fileiras (pedido do autor, 2026-12-22). Fora
+     do fluxo, ele também não empurra as zonas quando surge. */
+  @container (min-width: 56rem) {
+    .balao-pensando {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: calc(var(--coluna-zonas) + 1.75rem);
+      justify-content: center;
+    }
+  }
+
   .balao-pensando-rabo {
     border: 2px solid var(--color-tinta);
     border-radius: 9999px;
