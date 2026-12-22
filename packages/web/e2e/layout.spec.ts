@@ -230,8 +230,24 @@ for (const viewport of [
       const drawing = cloud?.querySelector('svg');
       const body = cloud?.querySelector('path');
       if (!cloud || !drawing || !body) return null;
-      // O surgimento no fim: o quadro da medida pode ser o primeiro dele, com a nuvem ainda pequena.
-      for (const animation of cloud.getAnimations()) animation.finish();
+      // O surgimento inteiro, de 10 em 10 ms, recomeçado aqui para não depender do quadro em que a nuvem foi vista: em nenhum instante ela
+      // passa da borda da mesa (o excesso do estalo dava 1 px de rolagem de lado). Depois, no fim, para medir o lugar dela.
+      const main = document.querySelector('main')!;
+      const sideScroll = () => main.scrollWidth - main.clientWidth;
+      cloud.style.animation = 'none';
+      cloud.getBoundingClientRect();
+      cloud.style.animation = '';
+      const surge = cloud.getAnimations();
+      const surgeScroll: number[] = [];
+      for (const animation of surge) {
+        animation.pause();
+        const end = Number(animation.effect!.getComputedTiming().endTime);
+        for (let ms = 0; ms < end; ms += 10) {
+          animation.currentTime = ms;
+          surgeScroll.push(sideScroll());
+        }
+        animation.finish();
+      }
       const box = (el: Element) => {
         const { top, bottom, left, right } = el.getBoundingClientRect();
         return { top, bottom, left, right };
@@ -261,11 +277,12 @@ for (const viewport of [
         insignia: insigniaAt,
         portrait: box(document.querySelector('[data-retrato="oponente"]')!),
         hud: box(document.querySelector('[data-placar]')!),
-        sideScroll: document.querySelector('main')!.scrollWidth - document.querySelector('main')!.clientWidth,
+        surgeScroll,
+        sideScroll: sideScroll(),
         visible: onTop !== null && cloud.contains(onTop),
       };
     });
-    const { cloud, body, seal, insignia, portrait, hud, sideScroll, visible } = (await handle.jsonValue())!;
+    const { cloud, body, seal, insignia, portrait, hud, surgeScroll, sideScroll, visible } = (await handle.jsonValue())!;
     expect(visible, 'nada por cima da nuvem').toBe(true);
     expect(cloud.left, 'do lado direito do retrato').toBeGreaterThan(portrait.left);
     // O corpo passa da moldura, para cima e para fora; a caixa dele não conta o contorno (até 1,5 px).
@@ -274,6 +291,8 @@ for (const viewport of [
     expect(body.top - 1.5, 'inteira na tela').toBeGreaterThanOrEqual(0);
     expect(cloud.right, 'inteira na tela').toBeLessThanOrEqual(viewport.width);
     expect(sideScroll, 'a mesa não ganha rolagem de lado').toBe(0);
+    expect(surgeScroll.length, 'o surgimento foi medido').toBeGreaterThan(20);
+    expect(Math.max(...surgeScroll), 'nem no pico do surgimento').toBe(0);
     // O selo mora fixo no pé do retrato, longe da nuvem (o rabo incluído), e a insígnia fica acima dele.
     expect(seal.top, 'o selo embaixo da nuvem').toBeGreaterThanOrEqual(cloud.bottom);
     expect(seal.bottom, 'o selo no placar').toBeLessThanOrEqual(hud.bottom);
