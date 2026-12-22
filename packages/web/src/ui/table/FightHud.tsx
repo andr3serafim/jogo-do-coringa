@@ -25,7 +25,7 @@ import { useTableUi } from './context.ts';
 import { Insignia } from './Insignia.tsx';
 import { InitiativeAura, StreakSeal } from './InitiativeAura.tsx';
 import { InitiativeSword, SWORD_FLIGHT_MS, type SwordMove, type SwordSide } from './InitiativeSword.tsx';
-import { initiativeTier } from '../../model/initiative-aura.ts';
+import { initiativeTier, streakSealShown } from '../../model/initiative-aura.ts';
 import { initiativeScore, initiativeScoreText, initiativeText, phaseShortText, type TableNames } from './labels.ts';
 import { MausoleumProgress } from './MausoleumProgress.tsx';
 import { ThinkingCloud } from './ThinkingCloud.tsx';
@@ -263,9 +263,11 @@ function Side({ side, view, player, name, title, holder, aura, thinking = false 
       >
         <PortraitFace />
         {defeated ? <PortraitCrack reduced={anim.reduced} /> : null}
-        {/* A insígnia da Defesa Absoluta (sub-projeto 6 §7.2), no canto de baixo, por fora: a espada da iniciativa fica no de cima. */}
+        {/* A insígnia da Defesa Absoluta (sub-projeto 6 §7.2), no canto de baixo, por fora: a espada da iniciativa fica no de cima.
+            Com o selo "×N", que mora no mesmo canto, ela fica logo acima dele (na mesa compacta, menor, para caber
+            embaixo da nuvem de pensamento). */}
         {anim.insignia(player.id, player.absoluteDefense) ? (
-          <Insignia className={`absolute -bottom-2 z-10 h-[20px] w-[17px] drop-shadow-[1px_1px_0_var(--color-tinta)] pc:-bottom-3 pc:h-[32px] pc:w-[27px] ${self ? '-left-2 pc:-left-3' : '-right-2 pc:-right-3'}`} />
+          <Insignia className={`absolute z-10 h-[20px] w-[17px] drop-shadow-[1px_1px_0_var(--color-tinta)] pc:h-[32px] pc:w-[27px] ${streakSealShown(aura.streak) ? 'bottom-[9px] pc:bottom-3 pc-baixo:h-[26px] pc-baixo:w-[22px]' : '-bottom-2 pc:-bottom-3'} ${self ? '-left-2 pc:-left-3' : '-right-2 pc:-right-3'}`} />
         ) : null}
         {anim.fx.shieldBreak === player.id ? <ShieldBreak ms={anim.beatMs} reduced={anim.reduced} /> : null}
         {impact ? <InkSplat force={impact.force} ms={anim.beatMs} reduced={anim.reduced} /> : null}

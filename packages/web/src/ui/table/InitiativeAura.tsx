@@ -129,7 +129,7 @@ export function InitiativeAura({ streak, reduced, busy, puff }: InitiativeAuraPr
   );
 }
 
-/** O selo "×N" ao lado do retrato (a partir de 2 rodadas) e a frase do leitor de tela. */
+/** O selo "×N" no pé do retrato, no canto de fora (a partir de 2 rodadas; o autor, 2026-12-22), e a frase do leitor de tela. */
 export function StreakSeal({ streak, side }: { streak: number; side: 'voce' | 'oponente' }) {
   if (!streakSealShown(streak)) return null;
   const blaze = initiativeTier(streak) === 3;
@@ -138,7 +138,7 @@ export function StreakSeal({ streak, side }: { streak: number; side: 'voce' | 'o
       <span
         aria-hidden="true"
         data-selo-sequencia=""
-        className={`absolute -top-2 z-20 border-2 border-papel px-1 font-texto text-[10px] font-extrabold leading-tight tabular-nums pc:text-[13px] ${side === 'voce' ? '-left-2' : '-right-2'} ${blaze ? 'bg-vermelho text-papel' : 'bg-ouro text-tinta'}`}
+        className={`absolute -bottom-1.5 z-20 border-2 border-papel px-1 font-texto text-[10px] font-extrabold leading-tight tabular-nums pc:text-[13px] ${side === 'voce' ? '-left-2' : '-right-2'} ${blaze ? 'bg-vermelho text-papel' : 'bg-ouro text-tinta'}`}
       >
         ×{streak}
       </span>

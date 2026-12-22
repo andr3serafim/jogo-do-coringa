@@ -380,6 +380,17 @@ describe('mesa: a insígnia da Defesa Absoluta (sub-projeto 6 §7.2)', () => {
     expect(portrait('oponente').querySelector('[data-insignia]')).not.toBeNull();
     expect(portrait('voce').querySelector('[data-insignia]')).toBeNull();
   });
+
+  it('no canto de baixo; com o selo "×N", que mora ali, sobe para cima dele', () => {
+    const withStreak = (streak: number) =>
+      mount({ ...DRAFT, opponent: { ...DRAFT.opponent, absoluteDefense: true }, initiative: 'opponent', lastInitiative: { holder: 'opponent', changed: false, self: 0, opponent: 9, streak } });
+    const one = withStreak(1);
+    expect(portrait('oponente').querySelector('[data-insignia]')).toHaveClass('-bottom-2');
+    one.unmount();
+    withStreak(2);
+    expect(portrait('oponente').querySelector('[data-insignia]')).toHaveClass('bottom-[9px]');
+    expect(portrait('oponente').querySelector('[data-insignia]')).not.toHaveClass('-bottom-2');
+  });
 });
 
 describe('mesa: as figuras no lugar do texto (decisoes.md 2026-11-01 (1))', () => {
@@ -866,7 +877,10 @@ describe('mesa: o placar de luta (sub-projeto 6 §3)', () => {
     one.unmount();
     const two = mount({ ...DRAFT, initiative: 'opponent', lastInitiative: { holder: 'opponent', changed: false, self: 0, opponent: 9, streak: 2 } });
     expect(two.container.querySelector('[data-aura-iniciativa]')).toBeNull();
-    expect(two.container.querySelector('[data-lado="oponente"] [data-selo-sequencia]')).toHaveTextContent('×2');
+    const seal = two.container.querySelector('[data-lado="oponente"] [data-selo-sequencia]')!;
+    expect(seal).toHaveTextContent('×2');
+    // Fixo no pé do retrato (2026-12-22): o canto de cima é da nuvem de pensamento.
+    expect(seal).toHaveClass('-bottom-1.5');
   });
 
   it('o golpe que passa da vida que restava mostra 0, e não a vida negativa do motor (bloco B do playtest: a vida zera)', () => {

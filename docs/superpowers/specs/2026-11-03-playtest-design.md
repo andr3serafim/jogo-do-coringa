@@ -221,7 +221,7 @@ escolhas estão no `diario.md` 2026-11-08 (1), e a medição em `docs/memoria/no
   referência, e o texto do `pnpm play` não mudou: `RULES_VERSION` fica. `STATE_SCHEMA` 6.
 - **Um relógio e um agendador só para a mesa** (`ui/anim/table-clock.ts`): as auras que fervem trocam de forma por atributo, fora do React,
   a cada 70 ms, num intervalo só; os raios saem um por vez, a cada 340 ms, somando a mesa inteira. Os dois param nas batidas e nas cenas.
-- **A aura da iniciativa** fica atrás do retrato, e o nome e a barra por cima dela; o selo "×N" no canto de cima, por fora, a partir de 2.
+- **A aura da iniciativa** fica atrás do retrato, e o nome e a barra por cima dela; o selo "×N" no canto de baixo, por fora, a partir de 2 (era o de cima até 2026-12-22).
 - **Os níveis das zonas** saem da config e das marcas do motor; uma carta só nunca acende. Como o total e o ouro, o nível acompanha a mesa
   que toca: a carta que ainda voa até a zona só conta no pouso (a vaga dela não acende), e o escudo de ouro dos Q chega e sai com a insígnia
   do retrato. As cartas e o título de cada zona ficam por cima de toda camada de poder (a aura dos 4 J sobe até a Guarda de cima e, no
