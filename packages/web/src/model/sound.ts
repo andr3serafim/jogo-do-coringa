@@ -2,6 +2,7 @@
 // React, DOM nem Audio. Quem toca é a interface (o `Stage`, que chama `cueOf` na hora de tocar a batida); o que cada pista
 // é (síntese, volume, quando fica mudo) é problema do player de áudio, não deste módulo.
 import type { PlayerId } from '@coringa/engine';
+import { isReturnedExtra } from '@coringa/protocol';
 import { impactForce } from './impact.ts';
 import type { Beat } from './timeline.ts';
 
@@ -104,6 +105,9 @@ export function cueOf(beat: Beat, me: PlayerId): Cue | null {
     case 'ExtraPlaced':
     case 'CardsPlaced':
       return 'pouso';
+    // A especial da Compra extra que não coube assenta no cemitério, como a numérica.
+    case 'LuckSpecialUsed':
+      return isReturnedExtra(event) ? 'pouso' : null;
     case 'CardsDealt':
       return event.player === me ? 'compra' : null;
     case 'GuardBroken':

@@ -217,7 +217,7 @@ function makeMachine(state: StateMessage | null, options: TimelineOptions | null
     damageIndex: damageBeatIndex(beats),
     deals: dealsOf(beats),
     recoils,
-    landings: live ? without(without(landingsOf(beats, me, draftShown), arrivals), reveals) : NOTHING,
+    landings: live ? without(without(landingsOf(beats, me, draftShown, options.reducedMotion), arrivals), reveals) : NOTHING,
     leaving: live ? leavingOf(beats) : NOTHING,
     arrivals,
     reveals,

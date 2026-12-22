@@ -1,7 +1,7 @@
 import type { GameEvent, NumCard, SpecialCard } from '@coringa/engine';
 import { MOMENT_TAIL_MS, PACE_MS, RESHUFFLE_MS, REVEAL_FLIGHT_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS } from '@coringa/protocol';
 import { describe, expect, it } from 'vitest';
-import { arrivalEndMs, arrivalsOf, arrivalTouchMs, dustPerCard, extraCardOf, landingsOf, leavingOf, recoilsOf, RESHUFFLE, reshuffleOf, REVEAL, revealEndMs, revealsOf, ROW_EXIT, shardsPerCard, shiftDelaysOf, TABLE_MOTION } from '../../src/model/table-motion.ts';
+import { arrivalEndMs, arrivalsOf, arrivalTouchMs, discardHeld, dustPerCard, extraCardOf, landingsOf, leavingOf, recoilsOf, RESHUFFLE, reshuffleOf, REVEAL, revealEndMs, revealsOf, ROW_EXIT, shardsPerCard, shiftDelaysOf, TABLE_MOTION } from '../../src/model/table-motion.ts';
 import { delaysOf } from '../../src/model/effects.ts';
 import { BEAT_MS, buildTimeline, DECISION_CAP_MS, timelineMs, type Beat } from '../../src/model/timeline.ts';
 import { scenarioAt } from '../fixtures.ts';
@@ -55,7 +55,7 @@ describe('o pouso (§8)', () => {
     expect(landingsOf(beatsOf(placed), 'p1', true).get('n2')).toMatchObject({ atMs: TABLE_MOTION.dropMs, drop: true });
   });
 
-  it('a carta da Compra extra só aparece quando a cópia chega do centro, depois da que sai: na fileira ou no cemitério', () => {
+  it('a carta da Compra extra só aparece quando a cópia chega do centro, depois da que sai; a que vai ao cemitério não pousa, a lápide a segura', () => {
     const paced = (...events: GameEvent[]) => buildTimeline(events, { ...LIVE, viewer: 'p1' });
     const beats = paced({ type: 'CardsRemovedFromRow', player: 'p1', row: 'DEF', cards: [num('sai')] }, { type: 'ExtraPlaced', player: 'p1', card: num('n9'), row: 'DEF' });
     expect(beats[1]!.startMs).toBeGreaterThan(0);
@@ -66,8 +66,10 @@ describe('o pouso (§8)', () => {
     ];
     for (const event of toGrave) {
       expect(extraCardOf(event)).not.toBeNull();
-      expect([...landingsOf(paced(event), 'p1', false).values()]).toEqual([expect.objectContaining({ atMs: PACE_MS.ExtraPlaced, snap: true })]);
+      expect(landingsOf(paced(event), 'p1', false).size).toBe(0);
     }
+    // Com movimento reduzido nada voa: a carta de verdade já está lá no começo da batida.
+    expect(landingsOf(paced({ type: 'ExtraPlaced', player: 'p1', card: num('n9'), row: 'DEF' }), 'p1', false, true).get('n9')).toMatchObject({ atMs: 0, snap: true });
     // A do Slot que voltou não sai do centro: a cena dele já a mostrou.
     expect(extraCardOf({ type: 'LuckSpecialUsed', player: 'p2', card: face('q9', 'Q'), role: 'Q', outcome: 'RETURNED' })).toBeNull();
   });
@@ -75,6 +77,25 @@ describe('o pouso (§8)', () => {
   it('a numérica roubada voa da fileira do outro e pousa depois da mola, sem recuo', () => {
     const stolen: GameEvent = { type: 'CardStolen', player: 'p1', from: 'p2', card: num('n3'), fromRow: 'ATK', toRow: 'ATK', ace: face('a1', 'A') };
     expect(landingsOf(beatsOf(stolen), 'p1', false).get('n3')).toMatchObject({ atMs: TABLE_MOTION.landAfterMs, drop: false });
+  });
+});
+
+describe('a carta da Compra extra que não coube (regras 20)', () => {
+  const drawn: GameEvent = { type: 'ExtraDrawn', player: 'p1', row: 'ATK', value: 7, card: num('n9') };
+  const before = num('antes');
+
+  it('a lápide segue com a carta e a conta de antes até a comprada chegar', () => {
+    const beats = beatsOf(drawn, { type: 'ExtraPlaced', player: 'p1', card: num('n9') });
+    const pile = [num('fundo'), before, num('n9')];
+    expect([0, 1, 2].map((index) => discardHeld(beats, index, pile, false))).toEqual([{ top: before, count: 2 }, { top: before, count: 2 }, null]);
+    expect([0, 1].map((index) => discardHeld(beats, index, pile, true))).toEqual([{ top: before, count: 2 }, null]);
+    expect(discardHeld(beats, 0, [num('n9')], false)).toEqual({ top: null, count: 0 });
+  });
+
+  it('a que entrou na fileira não segura nada, e o cemitério vazio também não', () => {
+    const beats = beatsOf(drawn, { type: 'ExtraPlaced', player: 'p1', card: num('n9'), row: 'DEF' });
+    expect(discardHeld(beats, 0, [before, num('n9')], false)).toBeNull();
+    expect(discardHeld(beats, 0, [], false)).toBeNull();
   });
 });
 

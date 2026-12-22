@@ -87,6 +87,17 @@ export function centerFlightMs(beat: Beat): number {
   return beat.fromDeck || extraCardOf(beat.event) ? Math.min(beat.durationMs, PACE_MS.ExtraPlaced!) : beat.durationMs;
 }
 
+/**
+ * O cemitério como a mesa o mostra enquanto a carta da Compra extra que não coube ainda não chegou nele: a `view` já a tem no topo, e a lápide
+ * segue com a de antes e a conta dela até o fim do voo (com movimento reduzido, até a batida em que ela iria). `null` quando não há o que segurar.
+ */
+export function discardHeld(beats: readonly Beat[], index: number, graveyard: readonly Card[], reduced: boolean): { top: Card | null; count: number } | null {
+  const last = graveyard.at(-1);
+  const at = beats.findIndex(({ event }) => extraCardOf(event)?.id === last?.id && !(event.type === 'ExtraPlaced' && event.row));
+  if (last === undefined || at < 0 || index < 0 || index > at || (reduced && index === at)) return null;
+  return { top: graveyard.at(-2) ?? null, count: graveyard.length - 1 };
+}
+
 /** As cartas que saem da mão de quem jogou, neste evento. */
 function handCards(event: GameEvent): { player: PlayerId; cards: SpecialCard[] } | null {
   switch (event.type) {
@@ -189,9 +200,11 @@ export const dustPerCard = (count: number): number => Math.min(TABLE_MOTION.dust
 /**
  * Quando cada carta que chega pousa. A sua, da mão, depois do recuo e da mola; a do oponente cai no destino na batida dela; as do Equipar
  * pousam todas em `dropMs`, e as suas só não caem se o rascunho estava à vista (`draftShown`: você confirmou nesta página). A numérica
- * roubada voa de uma fileira para a outra, sem recuo.
+ * roubada voa de uma fileira para a outra, sem recuo. Com movimento reduzido (`reduced`) a carta da Compra extra não voa: a de verdade aparece
+ * no começo da batida, sem deixar a vaga vazia.
  */
-export function landingsOf(beats: readonly Beat[], me: PlayerId, draftShown: boolean): ReadonlyMap<string, Landing> {
+export function landingsOf(beats: readonly Beat[], me: PlayerId, draftShown: boolean, reduced = false): ReadonlyMap<string, Landing> {
+  const boughtAt = (beat: Beat) => beat.startMs + (reduced ? 0 : centerFlightMs(beat));
   const { recoilMs, landAfterMs, dropMs, exitMs } = TABLE_MOTION;
   const landings = new Map<string, Landing>();
   for (const beat of plainBeats(beats)) {
@@ -212,7 +225,7 @@ export function landingsOf(beats: readonly Beat[], me: PlayerId, draftShown: boo
           // com ela, dos dois lados: no fim, a zona ficaria vazia a batida inteira.
           if (beat.reeled && beat.fromGrave?.id === card.id) here.push([card.id, { atMs: startMs, drop: false, snap: true }]);
           else if (beat.moment) here.push([card.id, { atMs: beat.moment.impactAtMs, drop: false, snap: true }]);
-          else if (beat.fromGrave?.id === card.id) here.push([card.id, { atMs: startMs + centerFlightMs(beat), drop: false, snap: true }]);
+          else if (beat.fromGrave?.id === card.id) here.push([card.id, { atMs: beat.fromDeck ? boughtAt(beat) : startMs + beat.durationMs, drop: false, snap: true }]);
           else here.push([card.id, mine ? { atMs: startMs + recoilMs + landAfterMs, drop: false } : { atMs: startMs + dropMs, drop: true }]);
         }
         break;
@@ -221,9 +234,9 @@ export function landingsOf(beats: readonly Beat[], me: PlayerId, draftShown: boo
         for (const { card } of event.placements) here.push([card.id, { atMs: startMs + dropMs, drop: event.player !== me || !draftShown }]);
         break;
       case 'ExtraPlaced':
-      case 'LuckSpecialUsed':
-        // A carta da Compra extra voa do centro (`CollectedSpecialFlight`) até a fileira ou o cemitério: a de verdade aparece quando ela chega.
-        if (extraCardOf(event)) here.push([event.card.id, { atMs: startMs + centerFlightMs(beat), drop: false, snap: true }]);
+        // A numérica da Compra extra voa do centro (`CollectedSpecialFlight`) até a fileira: a de verdade aparece quando ela chega. A que vai ao
+        // cemitério não tem pouso: a lápide segue com a de antes até o fim do voo (`discardHeld`), e só então a carta dela monta.
+        if (event.row) here.push([event.card.id, { atMs: boughtAt(beat), drop: false, snap: true }]);
         break;
       case 'CardStolen':
         here.push([event.card.id, { atMs: touchMs(beat) + landAfterMs, drop: false }]);

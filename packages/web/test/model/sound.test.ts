@@ -121,6 +121,14 @@ describe('cueOf: o mapa batida → pista dos sons', () => {
     expect(Object.keys(SAMPLES)).toHaveLength(51);
   });
 
+  it('a Compra extra: o sopro da compra no centro e o assentar de quem entra ou volta ao cemitério', () => {
+    const back: GameEvent = { type: 'LuckSpecialUsed', player: 'p2', card: face('q9', 'Q'), role: 'Q', outcome: 'RETURNED' };
+    expect(cueFor({ type: 'ExtraDrawn', player: 'p2', row: 'ATK', value: 7, card: num('n9') })).toBe('compra');
+    expect(cueFor({ type: 'ExtraPlaced', player: 'p1', card: num('n9'), row: 'DEF' })).toBe('pouso');
+    expect(cueFor({ ...back, source: 'EXTRA_DRAW' })).toBe('pouso');
+    expect(cueFor(back)).toBeNull();
+  });
+
   it('o corte da iniciativa (regra 9) soa como a queimada do limite da mão, dos dois lados', () => {
     for (const player of ['p1', 'p2'] as const) {
       const burn = { ...SAMPLES.HandLimitPenalty, player, cards: [face('j1', 'J')] };

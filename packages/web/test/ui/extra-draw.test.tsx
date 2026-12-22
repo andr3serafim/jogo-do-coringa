@@ -7,7 +7,7 @@ import { PACE_MS, type PlayerAction } from '@coringa/protocol';
 import { EXTRA_AT } from '../../src/model/extra-motion.ts';
 import { advance, banner, cleanup, emit, MINE, mount } from './anim-harness.tsx';
 import { seriousViolations } from './support.tsx';
-import type { ViewSpec } from '../fixtures.ts';
+import { scenarioAt, type ViewSpec } from '../fixtures.ts';
 
 afterEach(cleanup);
 
@@ -123,6 +123,21 @@ describe('Compra extra', () => {
     emit(m, { ...TRIO, self: { ...TRIO.self, extraDraws: [] } }, [{ type: 'ExtraPlaced', player: 'p1', card: nine, row: 'DEF' }]);
     advance(10);
     expect(m.container.querySelector('[data-voo-especial-recolhida]')).toBeNull();
+  });
+
+  it('a comprada que não coube deixa a lápide como estava até chegar nela', () => {
+    const m = mount(TRIO);
+    const pile = () => m.container.querySelector('[data-cemiterio] [data-numero]')!.textContent;
+    const before = Number(pile());
+    const spec: ViewSpec = { ...TRIO, self: { ...TRIO.self, extraDraws: [] }, graveyard: [...TRIO.graveyard!, 9] };
+    const card = scenarioAt(spec).view.graveyard.at(-1) as NumCard;
+    emit(m, spec, [{ type: 'ExtraDrawn', player: 'p1', row: 'ATK', value: 7, card }, { type: 'ExtraPlaced', player: 'p1', card }]);
+    advance(PACE_MS.ExtraDrawn! + 100);
+    expect(Number(pile())).toBe(before);
+    advance(PACE_MS.ExtraPlaced!);
+    expect(Number(pile())).toBe(before + 1);
+    // A carta de verdade já aparece com a chegada, sem outra espera.
+    expect(m.container.querySelector(`[data-cemiterio] [data-card-id="${card.id}"]`)).not.toHaveAttribute('data-entra');
   });
 
   /** A trinca se forma: as três cartas da fileira de Ataque. */

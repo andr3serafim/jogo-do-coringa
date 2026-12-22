@@ -6,8 +6,8 @@ import { PACE_MS } from '@coringa/protocol';
 export const EXTRA_AT = {
   /** As cartas voltam ao normal. */
   glow: 500,
-  /** Os fios saem, com o brilho ainda no fim. */
-  rise: 400,
+  /** Os fios saem, com o brilho no fim e a carta roubada já assentada na fileira (`TABLE_MOTION.landAfterMs`). */
+  rise: 450,
   /** As três pontas se encontram. */
   meet: 950,
   /** O fio único chega ao monte, que acende uma vez. */

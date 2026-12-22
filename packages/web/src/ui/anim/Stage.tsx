@@ -32,7 +32,7 @@ import { roomNames } from '../../model/history.ts';
 import type { SessionSnapshot } from '../../model/session.ts';
 import type { ImpactForce } from '../../model/impact.ts';
 import { bannerReadMs } from '../../model/reading.ts';
-import { arrivalEndMs, extraCardOf, reshuffleReleaseMs, revealEndMs } from '../../model/table-motion.ts';
+import { arrivalEndMs, centerFlightMs, discardHeld, extraCardOf, reshuffleReleaseMs, revealEndMs, TABLE_MOTION } from '../../model/table-motion.ts';
 import { SLOT_AT } from '../../model/slot-motion.ts';
 import { localMs, segmentAtMs } from '../../model/slot-segments.ts';
 import { SCENE_MOMENTS } from '../../model/scene-moments.ts';
@@ -337,8 +337,15 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       cued.current = beat;
       if (cue !== null) sound.play(cue);
     };
-    if (beat.event.type === 'TrapUsed' && beat.graveImpactAtMs !== undefined && !reducedMotion) {
-      const timer = window.setTimeout(play, beat.graveImpactAtMs - beat.startMs);
+    // A Armadilha recolhida soa quando alcança o alvo; a carta da Compra extra, quando chega do centro (a batida do `pouso` vem `dropMs` depois).
+    const waitMs =
+      beat.event.type === 'TrapUsed' && beat.graveImpactAtMs !== undefined
+        ? beat.graveImpactAtMs - beat.startMs
+        : extraCardOf(beat.event)
+          ? centerFlightMs(beat) - TABLE_MOTION.dropMs
+          : 0;
+    if (waitMs > 0 && !reducedMotion) {
+      const timer = window.setTimeout(play, waitMs);
       return () => window.clearTimeout(timer);
     }
     play();
@@ -397,7 +404,12 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
     return () => window.clearTimeout(timer);
   }, [run, reshuffle]);
   const holding = held !== null && busy && graveFreed !== run;
-  const graveHold = useMemo(() => (holding && held !== null ? { top: held.graveTop, count: held.graveCount } : null), [holding, held]);
+  // A carta da Compra extra que não coube: a lápide segue com a de antes até ela chegar.
+  const discard = useMemo(
+    () => (busy && !cut && !run.catchUp ? discardHeld(run.beats, index, run.state?.view.graveyard ?? [], reducedMotion) : null),
+    [busy, cut, run, index, reducedMotion],
+  );
+  const graveHold = useMemo(() => (holding && held !== null ? { top: held.graveTop, count: held.graveCount } : discard), [holding, held, discard]);
   // As cartas da quina pulsam só na abertura do Slot: depois, a cortina sobe e a roleta é a cena.
   const quinaLit = slot?.stage === 'intro';
   const fx = useMemo(() => {
