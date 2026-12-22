@@ -5,8 +5,9 @@ import { openResurrectionWindow } from './resurrection.ts';
 import { orderLuckQueue, settleLuckSlots } from '../luck-slot.ts';
 import { reevaluateQuads } from '../quads.ts';
 import { discardsOwed } from '../config.ts';
+import { checkOpeningSpecials } from '../opening.ts';
 import { assertDistinct, getPlayer, removeById, toGraveyard } from '../state.ts';
-import type { Destination, GameEvent, GameState, NumCard, Placement, PlayerId, PlayerState, RulesConfig } from '../types.ts';
+import type { Destination, GameEvent, GameState, NumCard, Placement, PlayerId, PlayerState, RulesConfig, SpecialCard } from '../types.ts';
 
 const DESTINATIONS: readonly Destination[] = ['ATK', 'DEF', 'REPLACE_LAST_ATK', 'REPLACE_LAST_DEF', 'DISCARD'];
 
@@ -72,15 +73,26 @@ function submit(p: PlayerState, destinations: Destination[], ev: GameEvent[]): v
   ev.push({ type: 'EquipSubmitted', player: p.id });
 }
 
-export function handleEquip(s: GameState, playerId: PlayerId, destinations: Destination[], order: string[] | undefined, ev: GameEvent[]): void {
+export function handleEquip(
+  s: GameState,
+  playerId: PlayerId,
+  destinations: Destination[],
+  order: string[] | undefined,
+  ev: GameEvent[],
+  specials: string[] = [],
+): void {
   if (s.phase.kind !== 'EQUIP') fail('WRONG_PHASE', 'não é a rodada de Equipar');
   const p = getPlayer(s, playerId);
   if (p.equipSubmitted) fail('ALREADY_SUBMITTED', 'você já confirmou o Equipar desta rodada');
   const owed = discardsOwed(s.config, p.hand.length);
   if (owed > 0) fail('HAND_LIMIT', `descarte ${owed} especial${owed === 1 ? '' : 'is'} da mão antes de confirmar`);
   validateDestinations(s.config, p, destinations);
+  // As especiais do começo (regras 19) ficam na mão, em segredo, até a revelação.
+  const chosen = checkOpeningSpecials(s.config, s.round, p, p.id, s.initiative, specials);
   // A revelação casa `destinations[i]` com `pending[i]`: confirmar com `order` deixa as pendentes na ordem escolhida.
   p.pending = orderedPending(p, order);
+  if (chosen.length > 0) p.submittedSpecials = chosen.map((c) => c.id);
+  else delete p.submittedSpecials;
   submit(p, destinations, ev);
   if (s.players.every((pl) => pl.equipSubmitted)) resolveEquip(s, ev);
 }
@@ -151,6 +163,7 @@ function resolveEquip(s: GameState, ev: GameEvent[]): void {
     p.submittedDestinations = null;
     ev.push({ type: 'CardsPlaced', player: p.id, placements });
     healFromDefense(s, p, leftDefense, ev);
+    placeOpeningSpecials(s, p, ev);
   }
   const before = ev.length;
   for (const p of s.players) reevaluateQuads(s, p, ev);
@@ -176,4 +189,28 @@ export function withQuadFormers(s: GameState, formed: readonly PlayerId[], event
 export function finishReveal(s: GameState, formed: PlayerId[], ev: GameEvent[]): void {
   if (s.config.resurrectOnQuad !== true) return startRound(s, ev);
   openResurrectionWindow(s, formed, ev);
+}
+
+/**
+ * As especiais do Equipar do começo (regras 19) saem da mão para a mesa na revelação, sem nenhum efeito: o J e a Q não passam pelo escudo
+ * (ele liga no começo da 3ª rodada, `flow.ts`) e o K não abre janela de reação. Com a Guarda em `exodiaGuard`, o Juízo Final fica travado.
+ */
+function placeOpeningSpecials(s: GameState, p: PlayerState, ev: GameEvent[]): void {
+  const ids = p.submittedSpecials ?? [];
+  delete p.submittedSpecials;
+  const kings: SpecialCard[] = [];
+  for (const id of ids) {
+    const card = removeById(p.hand, id);
+    if (!card) continue;
+    if (card.kind === 'K') kings.push(card);
+    else {
+      const role = card.kind === 'J' ? 'J' : 'Q';
+      (role === 'J' ? p.attackBuffs : p.defenseBuffs).push(card);
+      ev.push({ type: 'BuffPlayed', player: p.id, card, as: role });
+    }
+  }
+  if (kings.length === 0) return;
+  p.guard.push(...kings);
+  ev.push({ type: 'GuardPlayed', player: p.id, cards: kings });
+  if (p.guard.length >= s.config.exodiaGuard) p.exodiaLocked = true;
 }

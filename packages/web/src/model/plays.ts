@@ -428,10 +428,14 @@ function blockedPlays(
   return out;
 }
 
-/** O J ou a Q que a barrada poria nos Bônus: o J e a Q pelo tipo; o Roubo S+ pela zona dos alvos (com J e Q, nenhum). */
-export function blockedRole(play: BlockedPlay): 'J' | 'Q' | null {
+/**
+ * O J ou a Q que a barrada poria nos Bônus, ou o K que poria na Guarda: J, Q e K pelo tipo; o Roubo S+ pela zona dos alvos (com J e Q,
+ * nenhum).
+ */
+export function blockedRole(play: BlockedPlay): 'J' | 'Q' | 'K' | null {
   if (play.key === 'PLAY_J') return 'J';
   if (play.key === 'PLAY_Q') return 'Q';
+  if (play.key.startsWith('PLAY_K')) return 'K';
   if (play.key !== 'SUPER_STEAL' || !play.targets) return null;
   const zones = new Set(play.targets.map((t) => t.zone));
   if (zones.size !== 1) return null;

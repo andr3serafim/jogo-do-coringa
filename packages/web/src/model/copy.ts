@@ -5,6 +5,7 @@ import {
   defenseHealActive,
   defenseHealOf,
   defensePower,
+  openingSpecialsOn,
   type AttackPreview,
   type Card,
   type GameEvent,
@@ -146,6 +147,7 @@ export function noPlayReasonText(card: SpecialCard, reason: NoPlayReason | null,
     case 'REACTION_DEVASTATION':
       return 'contra a Devastação, só o Reflect (K + J + Q da mão)';
     case 'BUFF_LIMIT':
+      if (card.kind === 'K') return 'sua Guarda já está no limite de K; não cabe mais um';
       return card.kind === 'Q'
         ? `seus Bônus de defesa já têm ${buffLimit} Q, o limite`
         : `seus Bônus de ataque já têm ${buffLimit} J, o limite`;
@@ -337,9 +339,15 @@ export const quadSealText = (value: number, count: number): string =>
 /** O que sai da fileira numa troca: " (sai 9♠)". */
 export const leavingText = (card: Card): string => ` (sai ${cardText(card)})`;
 
-/** O que o oponente está fazendo no Equipar, no campo dele. */
-export const equipOpponentText = (pendingCount: number, submitted: boolean): string =>
-  submitted || pendingCount === 0 ? 'pronto' : `montando ${pendingCount} ${pendingCount === 1 ? 'carta' : 'cartas'}…`;
+/**
+ * O que o oponente está fazendo no Equipar, no campo dele: "pronto" depois de montar; antes, o balão "está pensando" e, quando o balão
+ * não aparece (no replay e durante as batidas), "montando N cartas…".
+ */
+export const equipOpponentText = (pendingCount: number, submitted: boolean, automatic = pendingCount === 0): string =>
+  submitted || automatic ? 'pronto' : pendingCount === 0 ? 'montando…' : `montando ${pendingCount} ${pendingCount === 1 ? 'carta' : 'cartas'}…`;
+
+/** O balão do campo do oponente enquanto a decisão é dele (pedido do autor, 2026-12-21): "André está pensando." */
+export const thinkingText = (name: string): string => `${name} está pensando.`;
 
 /** A carta já posicionada no resumo: "7♥ → Fileira de Ataque". */
 export const placedText = (card: Card, destination: string): string => `${cardText(card)} → ${destination}`;
@@ -468,7 +476,7 @@ export function healRibbon(event: Extract<GameEvent, { type: 'Healed' }>, view: 
 }
 
 /** As placas de estado do Coringa (bloco A dos pontos do playtest, ponto 6) e a zona do Reflect. */
-export type PlateKind = 'cura' | 'res' | 'defesa' | 'fortaleza' | 'ataque' | 'reflect';
+export type PlateKind = 'cura' | 'res' | 'defesa' | 'fortaleza' | 'ataque' | 'reflect' | 'juizo';
 
 /**
  * O que cada marca faz, para quem nunca jogou (pedido do autor, 2026-12-07): frases inteiras, sem jargão, com a condição que a liga e,
@@ -496,6 +504,11 @@ const PLATE_LINE: Record<PlateKind, (config: PlayerView['config']) => readonly [
     `Com ${j} J, o próximo ataque dele quebra todos os seus K e passa até pela Defesa Absoluta.`,
   ],
   reflect: () => ['O próximo ataque dele volta contra ele.', 'O seu próximo ataque volta contra você.'],
+  // Regras 19 (autor em 2026-12-21): os K da Guarda que chegaram ao limite no Equipar do começo não invocam o Juízo Final.
+  juizo: ({ exodiaGuard: k }) => [
+    `Os seus ${k} K vieram nas duas primeiras rodadas, então não invocam o Juízo Final. Ele só vale se a sua Guarda cair para menos de ${k} K e voltar a ${k} da 3ª rodada em diante.`,
+    `Os ${k} K dele vieram nas duas primeiras rodadas, então não invocam o Juízo Final. Ele só vale se a Guarda dele cair para menos de ${k} K e voltar a ${k} da 3ª rodada em diante.`,
+  ],
 };
 
 /** A linha do caso de borda, em que o golpe que a marca promete não é o que o motor dá (decisoes.md 2026-11-04 (1) e 2026-11-06 (1)). */
@@ -545,6 +558,8 @@ export function plateLine(kind: PlateKind, self: boolean, view: PlayerView): str
   const side = self ? 0 : 1;
   if (plateEdge(kind, owner, other, view)) return PLATE_EDGE[kind]![side];
   if (kind === 'cura' && healAtMinimum(owner, view)) return healAtMinimumLine(self, owner.guard.length);
+  // Ativa desde o Equipar do começo, a cura só começa a valer na 3ª rodada (regras 19).
+  if (kind === 'cura' && openingSpecialsOn(view.config, view.round)) return `${PLATE_LINE.cura(view.config)[side]} Começa a valer na 3ª rodada.`;
   return PLATE_LINE[kind](view.config)[side];
 }
 

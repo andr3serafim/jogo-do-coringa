@@ -3,14 +3,15 @@
 // capa rosa, embaixo, com a mão; e o histórico numa gaveta (no PC, pela direita, por cima da mesa: decisoes.md 2026-11-26 (8), D1). É só vista: as interações chegam por props (`onSelectCard`, `onSelectTarget`, `onSeen`, `onOpenGraveyard`,
 // `onOpenMenu`) e a barra de ação entra pelo `actionBar`. Quem liga isso à sessão é a `PlayTable`. A textura de xilogravura vai só nos títulos e no grão do papel, por baixo
 // do conteúdo (spec §10.7). No tutorial, o `hint` traz o painel da dica (no PC, a faixa por cima do placar; no celular e no tablet, no alto dos campos) e a zona de que ela fala, que ganha o contorno parado (`data-dica`, desenhado em `styles.css`).
-import type { PlayerId } from '@coringa/engine';
+import { equipIsAutomaticByCount, type PlayerId } from '@coringa/engine';
 import type { Deadline, StateMessage } from '@coringa/protocol';
 import * as m from 'motion/react-m';
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { turnCue } from '../../model/clock.ts';
-import { botTitle, equipOpponentText, scoreText } from '../../model/copy.ts';
+import { botTitle, equipOpponentText, scoreText, thinkingText } from '../../model/copy.ts';
+import { opponentDeciding } from '../../model/thinking.ts';
 import { FINAL_JUDGMENT_PREFETCH_GUARD } from '../../model/final-judgment.ts';
-import { completeDraft, draftBoard } from '../../model/equip.ts';
+import { completeDraft, draftBoard, draftSpecials } from '../../model/equip.ts';
 import { newLineCount, type HistoryLine } from '../../model/history.ts';
 import { findInspectable, type Inspectable } from '../../model/inspect.ts';
 import type { TrainingLevel } from '../../model/local-room.ts';
@@ -104,6 +105,7 @@ export interface TableProps {
 
 const NO_TARGETS: ReadonlySet<string> = new Set();
 const NO_DRAFT: ReadonlySet<string> = new Set();
+const NO_SPECIALS: readonly string[] = [];
 
 /** Sem `state` ainda não há o que desenhar. */
 export function Table(props: TableProps) {
@@ -144,7 +146,7 @@ function TableView({
   const panelId = useId();
   const [historyOpen, setHistoryOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
-  const { reduced } = useAnim();
+  const { reduced, busy } = useAnim();
   const pc = useMediaQuery(PC_QUERY);
   // A consulta de ataques especiais (spec 2026-12-15-consulta-especiais), só na partida online e no treino (fora do tutorial e do replay). Sem
   // tirar largura da mão nem cobrir carta: no PC, no canto de cima da faixa de baixo; abaixo dele, flutuando no canto esquerdo do trilho de madeira (no
@@ -199,11 +201,14 @@ function TableView({
         ? snapshot.equipDraft
         : [];
   const board = moves.length > 0 ? draftBoard(view, moves) : null;
-  const self = board ? { ...view.self, attackRow: board.attackRow, defenseRow: board.defenseRow } : view.self;
-  const draftIds = board ? new Set(moves.map((pick) => pick.cardId)) : NO_DRAFT;
+  // As especiais do Equipar do começo (regras 19): saem da mão e entram nos Bônus e na Guarda como rascunho, até a revelação.
+  const specials = equipping && snapshot.equipConfirmed !== 'earlier' ? snapshot.equipSpecials : NO_SPECIALS;
+  const withRows = board ? { ...view.self, attackRow: board.attackRow, defenseRow: board.defenseRow } : view.self;
+  const self = specials.length > 0 ? { ...withRows, ...draftSpecials(withRows, specials) } : withRows;
+  const draftIds = board || specials.length > 0 ? new Set([...moves.map((pick) => pick.cardId), ...specials]) : NO_DRAFT;
 
   // No celular a mesa rola por dentro e a sua fileira pode estar fora da vista: a última carta posta vem para a vista.
-  const draftKey = moves.map((pick) => `${pick.cardId}:${pick.destination}`).join(',');
+  const draftKey = [...moves.map((pick) => `${pick.cardId}:${pick.destination}`), ...specials].join(',');
   useEffect(() => {
     if (draftKey === '') return;
     const drafts = document.querySelectorAll('[data-rascunho]');
@@ -233,6 +238,8 @@ function TableView({
   };
 
   const theirs = room?.seats.find((seat) => seat.playerId !== me);
+  // O balão "está pensando" (2026-12-21): a decisão pendente é do oponente, ele está na sala e a mesa está parada; fora do replay.
+  const thinking = !replay && !busy && theirs?.connected !== false && opponentDeciding(view);
   const names = tableNames(room, me);
   // O relógio: o número mora no placar; "Tempo esgotado", o turno pausado e os anúncios, na faixa do meio.
   // O prazo mostrado é o encurtado pelo giro do Slot (`liveDeadline`); a chave do anúncio e da urgência segue no `state.deadline`.
@@ -311,7 +318,8 @@ function TableView({
               player={view.opponent}
               name={names.opponent}
               away={theirs?.connected === false}
-              equip={equipping ? equipOpponentText(view.opponent.pendingCount, view.opponent.equipSubmitted) : undefined}
+              equip={equipping && !thinking ? equipOpponentText(view.opponent.pendingCount, view.opponent.equipSubmitted, equipIsAutomaticByCount(view.config, view.round, view.opponent.pendingCount, view.opponent.handCount)) : undefined}
+              thinking={thinking ? thinkingText(names.opponent) : undefined}
               tool={
                 <div className="flex items-center gap-2">
                   <HistoryButton
@@ -350,7 +358,7 @@ function TableView({
           <div data-faixa-baixo data-reserva-chat={room?.chat && !replay ? '' : undefined} className="relative flex flex-none flex-col pb-[env(safe-area-inset-bottom)] pc:grid pc:flex-1 pc:grid-cols-[35fr_65fr] pc:content-center pc:items-center pc:px-6 pc:pb-2 pc:text-papel">
             {/* A consulta de ataques especiais no PC: no canto de cima da faixa, por cima dela (abaixo do PC ela mora no trilho). */}
             {pc && guide ? <div className="absolute left-4 top-3 z-10">{guide}</div> : null}
-            <Hand cards={view.self.hand} />
+            <Hand cards={self.hand} />
             {actionBar ? (
               <div
                 data-dica={BAR_ZONES.has(hintZone) ? hintZone : undefined}

@@ -1,4 +1,6 @@
+import { startShieldIfFull } from './actions/main.ts';
 import { continueAfterReaction } from './actions/reaction.ts';
+import { OPENING_ROUNDS } from './opening.ts';
 import { expireMausoleum } from './mausoleum.ts';
 import { pruneResurrections } from './quads.ts';
 import { shuffle } from './rng.ts';
@@ -86,6 +88,8 @@ function startEquipRound(s: GameState, ev: GameEvent[]): void {
 
 function startAttackRound(s: GameState, ev: GameEvent[]): void {
   for (const p of s.players) p.damageThisRound = 0;
+  // Os 4 Q do Equipar do começo (regras 19): o escudo da Defesa Absoluta, preso até agora, liga no começo do primeiro Ataque.
+  if (s.config.openingSpecials === true && s.round === OPENING_ROUNDS + 1) for (const p of s.players) startShieldIfFull(s, p, ev);
   if (s.config.initiativeChoice) {
     s.phase = { kind: 'ORDER_CHOICE', player: s.initiative };
   } else {

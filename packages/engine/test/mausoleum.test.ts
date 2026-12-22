@@ -182,6 +182,15 @@ describe('Mausoléu', () => {
     expect(events).toContainEqual(expect.objectContaining({ type: 'SpecialResurrected', outcome: 'RETURNED' }));
   });
 
+  it('um K recolhido com a Guarda cheia (4 K) volta ao cemitério: nunca 5 K', () => {
+    const s = withQuad({ p1: { defense: [7, 7, 7, 7], guard: 4 }, graveyard: ['K'], round: 10 });
+    s.mausoleum = { permanentOwner: P1 };
+    const { state, events } = act(s, P1, { type: 'RESURRECT_PLUS', special: { cardId: graveId(s, 'K') } });
+    expect(player(state, P1).guard).toHaveLength(4);
+    expect(state.graveyard).toEqual(s.graveyard);
+    expect(events).toContainEqual(expect.objectContaining({ type: 'SpecialResurrected', outcome: 'RETURNED' }));
+  });
+
   it('o dono pode dispensar a numérica e recolher somente uma especial', () => {
     const s = withQuad({ graveyard: [5, 'J'], p1: { defense: [7, 7, 7, 7] } });
     player(s, P1).temporaryMausoleumThroughRound = 3;

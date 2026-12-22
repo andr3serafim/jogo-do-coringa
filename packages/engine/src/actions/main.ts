@@ -1,3 +1,4 @@
+import { guardLimit, openingSpecialsOn } from '../opening.ts';
 import { initiativeBlocks } from '../config.ts';
 import { fail } from '../errors.ts';
 import { endTurn, openReaction } from '../flow.ts';
@@ -32,9 +33,13 @@ export function playQ(s: GameState, p: PlayerState, cardId: string, ev: GameEven
 }
 
 export function equipBuff(s: GameState, p: PlayerState, card: SpecialCard, role: 'J' | 'Q', ev: GameEvent[]): void {
-  (role === 'J' ? p.attackBuffs : p.defenseBuffs).push(card);
+  const zone = role === 'J' ? p.attackBuffs : p.defenseBuffs;
+  // A última trava: quem chama já confere; os Bônus nunca passam de `buffLimit` (o autor, 2026-12-21).
+  if (zone.length >= s.config.buffLimit) fail('BUFF_LIMIT', `os Bônus cabem ${s.config.buffLimit} ${role}`);
+  zone.push(card);
   ev.push({ type: 'BuffPlayed', player: p.id, card, as: role });
-  if (role === 'Q') startShieldIfFull(s, p, ev);
+  // Nas duas primeiras rodadas (regras 19), a quarta Q não liga o escudo: ele liga no começo da 3ª (`flow.ts`).
+  if (role === 'Q' && !openingSpecialsOn(s.config, s.round)) startShieldIfFull(s, p, ev);
 }
 
 /** Todo quarto Q que entra nos Bônus de Defesa liga o escudo da Defesa Absoluta (11.1): pelo `playQ` e pelo Roubo S+. */
@@ -99,13 +104,21 @@ export type TargetZone = 'attackBuffs' | 'defenseBuffs' | 'guard';
 
 export function playK(s: GameState, p: PlayerState, cardIds: string[], ev: GameEvent[]): void {
   if (!Array.isArray(cardIds) || cardIds.length === 0) fail('INVALID_CARD', 'escolha pelo menos um K');
+  // A Guarda cabe até `exodiaGuard` K (o autor, 2026-12-21: nunca 5 ou mais); o que passa fica na mão.
+  if (p.guard.length + cardIds.length > guardLimit(s.config)) fail('BUFF_LIMIT', `a Guarda cabe ${s.config.exodiaGuard} K`);
   assertDistinct(cardIds);
   equipGuard(s, p, cardIds.map((id) => takeFromHand(p, id, ['K'])), ev);
 }
 
 /** `luckResume`: o K veio do Slot da Sorte, e a reação volta a essa fase. */
 export function equipGuard(s: GameState, p: PlayerState, cards: SpecialCard[], ev: GameEvent[], luckResume?: Phase): void {
+  // A última trava: quem chama já confere; a Guarda nunca passa do limite (o autor, 2026-12-21: nunca 5 K ou mais).
+  if (p.guard.length + cards.length > guardLimit(s.config)) fail('BUFF_LIMIT', `a Guarda cabe ${s.config.exodiaGuard} K`);
+  // O Juízo Final travado pelo Equipar do começo (regras 19) volta a valer quando a Guarda, abaixo do limite, chega a ele de novo da 3ª
+  // rodada em diante; a Guarda que chega ao limite nas duas primeiras (um K do Slot ou da coleta na revelação) também fica travada.
+  if (p.guard.length < s.config.exodiaGuard) delete p.exodiaLocked;
   p.guard.push(...cards);
+  if (openingSpecialsOn(s.config, s.round) && p.guard.length >= s.config.exodiaGuard) p.exodiaLocked = true;
   ev.push({ type: 'GuardPlayed', player: p.id, cards });
   openReaction(s, opponentOf(s, p.id).id, 'K_PLAYED', ev, undefined, luckResume);
 }

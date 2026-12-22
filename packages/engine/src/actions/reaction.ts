@@ -63,7 +63,7 @@ export function continueAfterReaction(s: GameState, ev: GameEvent[]): void {
     // Quem foi refletido não respondeu com outro Reflect: o golpe dele volta (o Reflect está na mesa do outro).
     resolveAttack(s, phase.responder, ev);
     if (!isGameOver(s)) endTurn(s, ev, true);
-  } else if (phase.trigger === 'K_PLAYED' && actor.guard.length >= s.config.exodiaGuard) {
+  } else if (phase.trigger === 'K_PLAYED' && actor.guard.length >= s.config.exodiaGuard && actor.exodiaLocked !== true) {
     ev.push({ type: 'Exodia', player: actor.id });
     finishGame(s, { kind: 'WIN', winner: actor.id, reason: 'EXODIA' }, ev);
   } else if (phase.trigger === 'K_PLAYED' && phase.luckResume) {

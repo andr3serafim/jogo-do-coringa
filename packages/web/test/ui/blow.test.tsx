@@ -1,5 +1,5 @@
 // As peças do golpe na mesa (spec 2026-12-14-impacto-no-combate): as luzes da tela e as marcas no campo.
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BLOW_MS, GLOW_PEAK, VIGNETTE_PEAK } from '../../src/model/blow-motion.ts';
 import type { Shining } from '../../src/model/blow-motion.ts';
@@ -134,10 +134,39 @@ describe('BlowMarks: as marcas no campo (impacto no combate §2, §3, §4)', () 
     expect(defended.container.querySelector('[data-fantasma]')).toBeNull();
   });
 
-  it('numa batida curta, as peças locais encolhem (fitPiece): o fantasma em 550 ms dura 500', () => {
+  it('o escudo-fantasma não encolhe na batida curta: dura o tempo dele (autor, 2026-12-21)', () => {
     const { field } = fields(view('guarded', 'p1'), { beatMs: 550 });
     const ghost = field('p1').querySelector('[data-fantasma]');
-    expect(calls.find((call) => call.el === ghost)?.options).toMatchObject({ duration: 500, delay: 50 });
+    expect(calls.find((call) => call.el === ghost)?.options).toMatchObject({ duration: BLOW_MS.ghost.durationMs, delay: BLOW_MS.ghost.startMs });
+  });
+
+  it('o escudo-fantasma segue depois de a batida acabar, até o fim dele, sem segurar a mesa', () => {
+    vi.useFakeTimers();
+    try {
+      const { container, rerenderWith, anim } = fields(view('guarded', 'p1'));
+      rerenderWith({ ...anim, blow: null });
+      expect(container.querySelector('[data-fantasma]')).not.toBeNull();
+      act(() => vi.advanceTimersByTime(BLOW_MS.ghost.startMs + BLOW_MS.ghost.durationMs));
+      expect(container.querySelector('[data-fantasma]')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('o mesmo golpe no ar por mais tempo não monta o escudo de novo; com movimento reduzido, ele sai', () => {
+    vi.useFakeTimers();
+    try {
+      const { container, rerenderWith, anim } = fields(view('guarded', 'p1'));
+      act(() => vi.advanceTimersByTime(BLOW_MS.ghost.startMs + BLOW_MS.ghost.durationMs));
+      rerenderWith({ ...anim });
+      expect(container.querySelector('[data-fantasma]')).toBeNull();
+      const again = fields(view('guarded', 'p1', { id: 2 }));
+      expect(again.container.querySelector('[data-fantasma]')).not.toBeNull();
+      again.rerenderWith({ ...again.anim, reduced: true });
+      expect(again.container.querySelector('[data-fantasma]')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('o fio e o rasgo nos tempos da tabela, só com transform e opacidade', () => {

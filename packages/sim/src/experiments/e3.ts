@@ -170,12 +170,16 @@ export function paired(config: RulesConfig, base: Bot, variant: Bot, games: numb
 
 /**
  * O acumulador de K (o caso que o autor descreveu: "o player fica juntando K até fazer o exódia"): joga como o greedy, mas só põe
- * K na Guarda quando a mão tem os K que fecham a Exódia de uma vez, e não gasta K em Reflect nem em Devastação.
+ * K na Guarda quando a mão tem os K que fecham a Exódia de uma vez (nem no Equipar do começo), e não gasta K em Reflect nem em Devastação.
  */
 export const hoarder: Bot = (view, legal, rng) => {
   const kings = view.self.hand.filter((c) => c.kind === 'K').length;
   const need = view.config.exodiaGuard - view.self.guard.length;
-  const keep = legal.filter((a) => a.type !== 'PLAY_K' || kings >= need);
+  // No Equipar do começo (regras 19) também guarda os K na mão: equipá-los ali não fecha a Exódia (o Juízo Final fica travado).
+  const kingIds = new Set(view.self.hand.filter((c) => c.kind === 'K').map((c) => c.id));
+  const keep = legal.filter(
+    (a) => (a.type !== 'PLAY_K' || kings >= need) && (a.type !== 'EQUIP' || !(a.specials ?? []).some((id) => kingIds.has(id))),
+  );
   const noKingSpent = keep.filter((a) => a.type !== 'REFLECT' && a.type !== 'CANCEL_REFLECT' && a.type !== 'DEVASTATE');
   return BOTS.greedy(view, noKingSpent.length > 0 ? noKingSpent : keep, rng);
 };

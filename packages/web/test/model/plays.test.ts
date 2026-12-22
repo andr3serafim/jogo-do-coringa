@@ -640,4 +640,13 @@ describe('blockedRole: o papel do botão barrado', () => {
     });
     expect(blockedRole(both.plays.blockedByCard.get(handCard(both.view, 'A').id)!.find((p) => p.key === 'SUPER_STEAL')!)).toBeNull();
   });
+
+  it('o K com a Guarda cheia (4 K) fica barrado pelo limite: nunca 5 K (regras 19)', () => {
+    const full = setup({ config: { openingSpecials: true }, self: { hand: ['K'], guard: ['K', 'K', 'K', 'K'] } });
+    const king = handCard(full.view, 'K').id;
+    expect((full.plays.byCard.get(king) ?? []).some((p) => p.key.startsWith('PLAY_K'))).toBe(false);
+    const blocked = full.plays.blockedByCard.get(king)!.find((p) => p.key.startsWith('PLAY_K'))!;
+    expect(blocked.reason).toBe('BUFF_LIMIT');
+    expect(blockedRole(blocked)).toBe('K');
+  });
 });

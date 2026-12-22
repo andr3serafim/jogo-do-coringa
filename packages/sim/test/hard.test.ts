@@ -164,11 +164,12 @@ describe('bot Difícil', () => {
   it('o gerador cede uma vez por rollout: min(candidatas, maxCandidates) × rolloutsPerCandidate', () => {
     const s = equip();
     const legal = legalOf(s);
-    expect(legal).toHaveLength(8);
+    // 8 montagens × (com ou sem as especiais do começo, regras 19).
+    expect(legal).toHaveLength(16);
     const yieldsFor = (maxCandidates: number, rolloutsPerCandidate: number): number =>
       drain(hardSearch(s, P1, legal, createRng('c'), { ...HARD_DEFAULTS, maxCandidates, rolloutsPerCandidate })).yields;
     expect(yieldsFor(2, 3)).toBe(2 * 3);
-    expect(yieldsFor(20, 2)).toBe(8 * 2);
+    expect(yieldsFor(20, 2)).toBe(16 * 2);
     expect(yieldsFor(HARD_DEFAULTS.maxCandidates, 1)).toBe(Math.min(legal.length, HARD_DEFAULTS.maxCandidates));
   });
 

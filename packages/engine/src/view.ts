@@ -23,6 +23,7 @@ function publicPart(s: GameState, p: PlayerState): PublicPlayer {
     handCount: p.hand.length,
     pendingCount: p.pending.length,
     equipSubmitted: p.equipSubmitted,
+    ...(p.exodiaLocked === true ? { exodiaLocked: true } : {}),
     damageThisRound: p.damageThisRound,
   };
 }

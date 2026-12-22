@@ -3,10 +3,14 @@
 import type { BlockReason, NoPlayReason, SpecialCard } from '@coringa/engine';
 import { noPlayReasonText } from './copy.ts';
 
-/** `role` é o papel posto nos Bônus (J ou Q); o escudo não depende dele. */
-export function blockedText(reason: BlockReason, role: 'J' | 'Q' | null, opponent: string, buffLimit: number): string {
+/** O balão do K com a Guarda cheia (regras 19: a Guarda nunca passa do limite de K). */
+export const GUARD_FULL_TEXT = 'A Guarda já está no limite de K.';
+
+/** `role` é o papel posto nos Bônus (J ou Q) ou na Guarda (K); o escudo não depende dele. */
+export function blockedText(reason: BlockReason, role: 'J' | 'Q' | 'K' | null, opponent: string, buffLimit: number): string {
   switch (reason) {
     case 'BUFF_LIMIT':
+      if (role === 'K') return GUARD_FULL_TEXT;
       return role === 'J' ? `Ataque Absoluto: os ${buffLimit} J já estão nos Bônus.` : `Os ${buffLimit} ${role} já estão nos Bônus.`;
     case 'INITIATIVE_LIMIT':
       return `Com a iniciativa: só 1 ${role} por turno.`;
@@ -24,7 +28,7 @@ export function blockedText(reason: BlockReason, role: 'J' | 'Q' | null, opponen
  * O Roubo S+ barrado (spec 2026-12-03-roubo-s-mais §7.1): a zona sua cheia do papel dos alvos (`role`; com J e Q, `null`: as duas), ou
  * o escudo, com o texto de hoje.
  */
-export function superStealBlockedText(reason: BlockReason, role: 'J' | 'Q' | null, opponent: string, buffLimit: number): string {
+export function superStealBlockedText(reason: BlockReason, role: 'J' | 'Q' | 'K' | null, opponent: string, buffLimit: number): string {
   if (reason !== 'BUFF_LIMIT') return blockedText(reason, role, opponent, buffLimit);
   if (role === 'J') return `Seus Bônus de ataque já têm ${buffLimit} J.`;
   if (role === 'Q') return `Seus Bônus de defesa já têm ${buffLimit} Q.`;
@@ -60,10 +64,10 @@ export function cardBalloonText(card: SpecialCard, reason: NoPlayReason | null, 
       return blockedText(reason, null, opponent, buffLimit);
     case 'NO_ROLE':
       return 'O Selvagem não tem uso agora.';
-    // O motor só dá estes dois ao J e à Q.
+    // O motor dá estes ao J e à Q; ao K, só a Guarda cheia.
     case 'BUFF_LIMIT':
     case 'INITIATIVE_LIMIT':
-      return blockedText(reason, card.kind === 'Q' ? 'Q' : 'J', opponent, buffLimit);
+      return blockedText(reason, card.kind === 'Q' ? 'Q' : card.kind === 'K' ? 'K' : 'J', opponent, buffLimit);
     case 'GAME_OVER':
     case null:
       return noPlayReasonText(card, reason, opponent, buffLimit);

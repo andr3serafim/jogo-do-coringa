@@ -6,10 +6,10 @@
 // A troca da última carta não aparece no E2E: o jogador do `playOnce` põe toda numérica no Ataque e ataca em todo turno, então o
 // Ataque perde a carta da frente a cada rodada e nunca fica cheio junto com a Defesa (em 200 sementes, nenhuma janela com as duas
 // fileiras cheias). A troca e a fileira protegida ficam nos testes da mesa (`test/ui/resurrection-window.test.tsx`).
-import { legalActions, nextEquipDestinations, type Action, type Destination, type PlayerView } from '@coringa/engine';
+import { equipIsAutomatic, legalActions, nextEquipDestinations, type Action, type Destination, type PlayerView } from '@coringa/engine';
 import type { PlayerAction } from '@coringa/protocol';
 import { describe, expect, it } from 'vitest';
-import { RESURRECTION_E2E_SEED } from '../../e2e/seeds.ts';
+import { RESURRECTION_E2E_ROUND, RESURRECTION_E2E_SEED } from '../../e2e/seeds.ts';
 import { LOCAL_ME, LocalRoom } from '../../src/model/local-room.ts';
 import { tablePlays } from '../../src/model/plays.ts';
 
@@ -43,7 +43,8 @@ function e2eMove(view: PlayerView): Action | null {
   if (legal.length === 0) return null;
   switch (view.phase.kind) {
     case 'EQUIP': {
-      if (view.self.pending.length === 0) return null;
+      // Sem numéricas, o Equipar sai sozinho; no começo, com especiais na mão (regras 19), o `playOnce` confirma sem equipá-las.
+      if (view.self.pending.length === 0) return equipIsAutomatic(view.config, view.round, view.self) ? null : { type: 'EQUIP', destinations: [] };
       const chosen: Destination[] = [];
       for (let i = 0; i < view.self.pending.length; i += 1) chosen.push(nextEquipDestinations(view, chosen)[0]!);
       return { type: 'EQUIP', destinations: chosen };
@@ -106,8 +107,9 @@ export async function findResurrectionSeed(tries: number): Promise<string | null
 }
 
 describe('a semente do E2E da janela da Ressurreição', () => {
-  it(`${RESURRECTION_E2E_SEED}: a janela abre para o jogador na rodada 4, a primeira revelação depois do 1º ataque`, async () => {
-    expect(await firstWindow(RESURRECTION_E2E_SEED)).toEqual({ round: 4, swap: false });
+
+  it(`${RESURRECTION_E2E_SEED}: a janela abre para o jogador na rodada ${RESURRECTION_E2E_ROUND}`, async () => {
+    expect(await firstWindow(RESURRECTION_E2E_SEED)).toEqual({ round: RESURRECTION_E2E_ROUND, swap: false });
   });
 });
 

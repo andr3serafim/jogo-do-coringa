@@ -21,6 +21,7 @@ export const PlayerActionSchema = z.discriminatedUnion('type', [
     type: z.literal('EQUIP'),
     destinations: z.array(destination).max(LIMITS.destinations),
     order: z.array(cardId).max(LIMITS.destinations).optional(),
+    specials: z.array(cardId).max(LIMITS.equipSpecials).optional(),
   }),
   z.strictObject({ type: z.literal('DISCARD'), cardIds: z.array(cardId).min(1).max(LIMITS.discardCards) }),
   z.strictObject({ type: z.literal('CHOOSE_ORDER'), first: z.boolean() }),

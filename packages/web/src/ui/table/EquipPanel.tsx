@@ -20,7 +20,7 @@
 // dela ou no cemitério, as chaves de `equipDropZones`). A soltura escolhe aquela carta e aquele destino pelo mesmo `onChoose` dos
 // botões, que seguem como sempre.
 import { markTakeoff } from './equip-takeoff.ts';
-import type { Destination, NumCard, PlayerView } from '@coringa/engine';
+import { equipIsAutomatic, type Destination, type NumCard, type PlayerView } from '@coringa/engine';
 import type { PlayerAction } from '@coringa/protocol';
 import { DESTINATION_TEXT } from '@coringa/sim/text';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
@@ -58,6 +58,8 @@ export interface EquipPanelProps {
   legal: PlayerAction[];
   /** As escolhas feitas (carta e destino), na ordem em que entram (`snapshot.equipDraft`). */
   draft: EquipPick[];
+  /** As especiais do começo já postas no rascunho (regras 19): contam para o Desfazer e o Recomeçar. */
+  specials: readonly string[];
   confirmed: SessionSnapshot['equipConfirmed'];
   /** Uma jogada em voo: o painel diz "Enviando…". */
   pending: boolean;
@@ -156,8 +158,9 @@ export function EquipPanel(props: EquipPanelProps) {
   const opponent = names.opponent;
   const total = view.self.pending.length;
 
-  // Sem numéricas o servidor envia o Equipar por você: não há o que montar (spec §3.5).
-  if (total === 0) {
+  // Sem numéricas o servidor envia o Equipar por você: não há o que montar (spec §3.5). No começo, com especiais na mão (regras 19), quem
+  // confirma é você, que pode equipá-las.
+  if (total === 0 && equipIsAutomatic(view.config, view.round, view.self)) {
     return (
       <Panel panelRef={panelRef}>
         <NoCardsArt waiting={!view.opponent.equipSubmitted} waitingText={equipWaitingText(opponent)} />
@@ -258,7 +261,7 @@ function PendingCard({
   );
 }
 
-function Choosing({ view, legal, draft, pending, notice, disabled, onChoose, onUndo, onReset, onConfirm, panelRef }: EquipPanelProps) {
+function Choosing({ view, legal, draft, specials, pending, notice, disabled, onChoose, onUndo, onReset, onConfirm, panelRef }: EquipPanelProps) {
   const cards = view.self.pending;
   const remaining = remainingCards(view, draft);
   const complete = remaining.length === 0;
@@ -347,7 +350,7 @@ function Choosing({ view, legal, draft, pending, notice, disabled, onChoose, onU
             icon={<UndoIcon className={MAIN_ICON} />}
             label={UNDO_LABEL}
             disabled={disabled}
-            blocked={draft.length === 0 ? NOTHING_TO_UNDO_TEXT : undefined}
+            blocked={draft.length + specials.length === 0 ? NOTHING_TO_UNDO_TEXT : undefined}
             blockedIn="descricao"
             onClick={onUndo}
           />
@@ -391,7 +394,7 @@ function Choosing({ view, legal, draft, pending, notice, disabled, onChoose, onU
             icon={<ResetIcon className={MAIN_ICON} />}
             label={RESET_LABEL}
             disabled={disabled}
-            blocked={draft.length === 0 ? NOTHING_TO_RESET_TEXT : undefined}
+            blocked={draft.length + specials.length === 0 ? NOTHING_TO_RESET_TEXT : undefined}
             blockedIn="descricao"
             onClick={onReset}
           />

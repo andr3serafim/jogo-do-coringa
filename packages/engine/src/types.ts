@@ -128,6 +128,14 @@ export interface RulesConfig {
    * ataque. Sem a chave (replays de antes), só o K da Guarda.
    */
   kingReactionAnyTarget?: boolean;
+  /**
+   * Regras 19 (autor em 2026-12-21): nas duas rodadas de Equipar do começo, J, Q e K da mão também se equipam (J nos Bônus de Ataque, Q nos
+   * de Defesa, K na Guarda), em segredo, com as numéricas, sem nenhum efeito na hora: sem janela de reação, sem escudo, sem Juízo Final e
+   * sem cura passiva até a 3ª rodada. Com ela, a Guarda também passa a caber `exodiaGuard` K em todo o jogo (nunca 5 ou mais; o K que
+   * passa fica na mão, ou volta ao cemitério quando vem do Slot ou de uma coleta). Sem a chave (replays de antes), as especiais ficam na
+   * mão no Equipar e a Guarda não tem limite.
+   */
+  openingSpecials?: boolean;
 }
 
 export type Destination = 'ATK' | 'DEF' | 'REPLACE_LAST_ATK' | 'REPLACE_LAST_DEF' | 'DISCARD';
@@ -197,6 +205,13 @@ export interface PlayerState {
   pending: NumCard[];
   equipSubmitted: boolean;
   submittedDestinations: Destination[] | null;
+  /** As especiais (J, Q, K) da mão que entram na revelação do Equipar do começo (regras 19); só existe enquanto há alguma. */
+  submittedSpecials?: string[];
+  /**
+   * Os K da Guarda chegaram a `exodiaGuard` no Equipar do começo (regras 19): o Juízo Final fica travado até a Guarda cair abaixo disso e
+   * voltar a ele com um K jogado no Ataque. Só existe quando verdadeiro.
+   */
+  exodiaLocked?: boolean;
   attackRow: NumCard[];
   defenseRow: NumCard[];
   /** J ou Selvagem no papel de J. */
@@ -325,9 +340,9 @@ export interface InitiativeDecision {
 export type Action =
   /**
    * `destinations[i]` vale para a carta `order[i]` (ids das numéricas pendentes, na ordem em que entram: E2 do sub-projeto 5).
-   * Sem `order`, a ordem de compra.
+   * Sem `order`, a ordem de compra. `specials`: os J, Q e K da mão que entram no Equipar do começo (regras 19).
    */
-  | { type: 'EQUIP'; destinations: Destination[]; order?: string[] }
+  | { type: 'EQUIP'; destinations: Destination[]; order?: string[]; specials?: string[] }
   | { type: 'CHOOSE_ORDER'; first: boolean }
   /** Defender (regras 16, `defendChoice`): no lugar de atacar em segundo, só na escolha da ordem. */
   | { type: 'DEFEND' }
@@ -530,6 +545,8 @@ export interface PublicPlayer {
   handCount: number;
   pendingCount: number;
   equipSubmitted: boolean;
+  /** O Juízo Final travado pelos K do Equipar do começo (regras 19). Só existe quando verdadeiro. */
+  exodiaLocked?: boolean;
   /** O dano causado nesta rodada de Ataque, que decide a iniciativa (o do Roubo não conta). */
   damageThisRound: number;
 }

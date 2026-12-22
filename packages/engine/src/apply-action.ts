@@ -91,7 +91,7 @@ function applySystem(s: GameState, action: Action, ev: GameEvent[]): void {
 function applyPlayer(s: GameState, player: PlayerId, action: Action, ev: GameEvent[]): void {
   switch (action.type) {
     case 'EQUIP':
-      return handleEquip(s, player, action.destinations, action.order, ev);
+      return handleEquip(s, player, action.destinations, action.order, ev, action.specials);
     case 'DISCARD':
       return handleDiscard(s, player, action.cardIds, ev);
     case 'CHOOSE_ORDER':

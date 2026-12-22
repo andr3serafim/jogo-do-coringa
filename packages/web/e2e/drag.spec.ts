@@ -99,13 +99,14 @@ async function drag(page: Page, card: Locator, target: Locator): Promise<void> {
 }
 
 /**
- * O 1º Equipar pelos destinos oferecidos (o 2º vem vazio: com 3 especiais na mão, a compra reduzida da regra 15 dá só o A, e ele sai
- * sozinho) e a escolha da ordem: chega na fase principal, na sua vez de atacar.
+ * O 1º Equipar pelos destinos oferecidos (o 2º vem sem numéricas: com 3 especiais na mão, a compra reduzida da regra 15 dá só o A; com
+ * especiais na mão no começo, regras 19, ele espera o Confirmar) e a escolha da ordem: chega na fase principal, na sua vez de atacar.
  */
 async function toMainPhase(page: Page): Promise<void> {
   await page.goto(TRAINING);
   await expect(table(page)).toBeVisible();
   await expect(roundHeading(page)).toHaveText('Rodada 1');
+  await equipByUi(page);
   await equipByUi(page);
   await expect(roundHeading(page)).toHaveText('Rodada 3');
   await orderPanel(page).getByRole('button', { name: 'Atacar primeiro' }).click();
@@ -228,15 +229,18 @@ test('fase principal: o K arrasta até a Guarda; a zona errada e fora de zona n�
   await expect(hand(page).getByRole('button')).toHaveCount(4);
   expect(await css(k, 'cursor'), 'a carta que arrasta mostra a mãozinha').toBe('grab');
   expect(await css(k, 'touchAction')).toBe('none');
-  // O A não tem alvo para a Armadilha, mas rouba (E3): arrasta, e no ar as zonas dele são as numéricas do Bot. Solto fora de zona, nada.
+  // O A rouba (E3) e, com as especiais que o Bot equipou no começo (regras 19), arma a Armadilha: no ar, as zonas dele são as numéricas e
+  // as especiais do Bot (cada carta do campo dele é uma zona). Solto fora de zona, nada.
   const ace = handCard(page, ACE);
   expect(await css(ace, 'touchAction')).toBe('none');
   expect(await css(ace, 'cursor')).toBe('grab');
   const numerics = await theirNumerics(page).count();
   expect(numerics, 'o Bot tem numéricas para roubar').toBeGreaterThan(0);
+  const targets = await page.getByRole('region', { name: 'Campo de Bot' }).locator('[data-soltar^="carta:"]').count();
+  expect(targets).toBeGreaterThanOrEqual(numerics);
   await pickUp(page, ace);
   await carryTo(page, await hitPoint(roundHeading(page)));
-  await expect(valid(page)).toHaveCount(numerics);
+  await expect(valid(page)).toHaveCount(targets);
   await letGo(page);
   await expect(ghost(page)).toHaveCount(0);
   await expect(hand(page).getByRole('button')).toHaveCount(4);

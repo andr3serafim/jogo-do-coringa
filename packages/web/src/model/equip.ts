@@ -8,6 +8,8 @@
 import {
   attackPower,
   autoDestinations,
+  checkOpeningSpecials,
+  openingSpecialsOn,
   defensePower,
   nextEquipDestinations,
   quadValues,
@@ -16,6 +18,7 @@ import {
   type PlayerView,
   type Rank,
   type RowName,
+  type SpecialCard,
 } from '@coringa/engine';
 import type { PlayerAction } from '@coringa/protocol';
 
@@ -129,9 +132,46 @@ export function completeDraft(view: PlayerView, picks: readonly EquipPick[]): Eq
   return [...made, ...rest.map((card, i): EquipPick => ({ cardId: card.id, destination: auto[i]! }))];
 }
 
-/** A jogada do Equipar: os destinos e a ordem das cartas (`order`), na ordem das escolhas. */
-export function equipAction(picks: readonly EquipPick[]): PlayerAction {
-  return { type: 'EQUIP', destinations: picks.map((pick) => pick.destination), order: picks.map((pick) => pick.cardId) };
+/** A jogada do Equipar: os destinos e a ordem das cartas (`order`), na ordem das escolhas, e as especiais do começo (regras 19). */
+export function equipAction(picks: readonly EquipPick[], specials: readonly string[] = []): PlayerAction {
+  const action: PlayerAction = { type: 'EQUIP', destinations: picks.map((pick) => pick.destination), order: picks.map((pick) => pick.cardId) };
+  return specials.length > 0 ? { ...action, specials: [...specials] } : action;
+}
+
+/**
+ * As especiais da mão que o toque põe ou tira no Equipar do começo (regras 19): as já escolhidas e as que a regra do motor ainda aceita
+ * (`checkOpeningSpecials`: J, Q e K, o limite dos Bônus e o da iniciativa). Fora do começo, ou sem `EQUIP` legal, nenhuma.
+ */
+export function openingSpecialIds(view: PlayerView, legal: readonly PlayerAction[], chosen: readonly string[]): ReadonlySet<string> {
+  if (!legal.some((a) => a.type === 'EQUIP') || !openingSpecialsOn(view.config, view.round)) return NO_IDS;
+  const ids = new Set(chosen);
+  for (const card of view.self.hand) {
+    if (ids.has(card.id)) continue;
+    try {
+      checkOpeningSpecials(view.config, view.round, view.self, view.me, view.initiative, [...chosen, card.id]);
+      ids.add(card.id);
+    } catch {
+      // A regra recusa: a carta fica na mão.
+    }
+  }
+  return ids;
+}
+
+const NO_IDS: ReadonlySet<string> = new Set();
+
+/** A mesa com as especiais do rascunho do começo: elas saem da mão e entram nos Bônus e na Guarda, como na revelação. */
+export function draftSpecials(
+  self: { hand: SpecialCard[]; attackBuffs: SpecialCard[]; defenseBuffs: SpecialCard[]; guard: SpecialCard[] },
+  specials: readonly string[],
+): { hand: SpecialCard[]; attackBuffs: SpecialCard[]; defenseBuffs: SpecialCard[]; guard: SpecialCard[] } {
+  const chosen = specials.map((id) => self.hand.find((c) => c.id === id)).filter((c): c is SpecialCard => c !== undefined);
+  if (chosen.length === 0) return self;
+  return {
+    hand: self.hand.filter((c) => !specials.includes(c.id)),
+    attackBuffs: [...self.attackBuffs, ...chosen.filter((c) => c.kind === 'J')],
+    defenseBuffs: [...self.defenseBuffs, ...chosen.filter((c) => c.kind === 'Q')],
+    guard: [...self.guard, ...chosen.filter((c) => c.kind === 'K')],
+  };
 }
 
 /** Envio antecipado: só com ≤ 1500 ms, ao menos uma escolha, sem confirmar e sem ter enviado. */

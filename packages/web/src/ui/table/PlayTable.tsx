@@ -36,6 +36,7 @@ import { rowKey } from '../../model/effects.ts';
 import type { TrainingLevel } from '../../model/local-room.ts';
 import type { PastLooks } from '../../model/past-games.ts';
 import { isLegal, liveHandIds, tablePlays, type CardPlay } from '../../model/plays.ts';
+import { openingSpecialIds } from '../../model/equip.ts';
 import { pileFor } from '../../model/pile.ts';
 import { readingMs } from '../../model/reading.ts';
 import { liveDeadline, type Session, type SessionSnapshot } from '../../model/session.ts';
@@ -292,9 +293,15 @@ function PlayTableView({
   const passed = phase === 'REACTION' && (passedEpoch === state.epoch || snapshot.notice?.kind === 'autoPass');
   // A mão que diz o que joga agora (bloco A dos pontos do playtest, ponto 2): da lista legal, não do `locked` das batidas. Depois do passe
   // a lista ainda traz a Armadilha, mas o servidor segura o passe e a mão não escolhe: todas apagam. No fim da partida, nenhuma.
+  // As especiais que o toque põe no Equipar do começo (regras 19): as da mão que a regra ainda aceita. Elas respiram como as que jogam.
+  const openingIds = useMemo(
+    () => (equipping ? openingSpecialIds(view, legal, snapshot.equipSpecials) : NO_LIVE),
+    [equipping, view, legal, snapshot.equipSpecials],
+  );
   const liveCards = useMemo(
-    () => (phase === 'GAME_OVER' ? null : passed ? NO_LIVE : liveHandIds(view, legal, plays)),
-    [phase, passed, view, legal, plays],
+    () =>
+      phase === 'GAME_OVER' ? null : passed ? NO_LIVE : openingIds.size > 0 ? new Set([...liveHandIds(view, legal, plays), ...openingIds]) : liveHandIds(view, legal, plays),
+    [phase, passed, view, legal, plays, openingIds],
   );
 
   const moveFocus = useCallback((el: HTMLElement | null, options?: FocusOptions) => {
@@ -412,6 +419,13 @@ function PlayTableView({
     }
     setPointedId(null);
     setSelection(cardId === id ? null : { epoch: state.epoch, cardId: id, playKey: null });
+  };
+
+  /** No Equipar do começo (regras 19), o toque numa J, Q ou K que cabe a põe na mesa como rascunho; nas outras, explica. */
+  const equipSpecial = (id: string) => {
+    if (locked) return;
+    if (openingIds.has(id)) session.equipAddSpecial(id);
+    else explainCard(id);
   };
 
   /** A soltura de uma carta da mão (as zonas e a lista legal são as do último `state`, lidas na hora da soltura). */
@@ -612,6 +626,7 @@ function PlayTableView({
         names={names}
         legal={legal}
         draft={snapshot.equipDraft}
+        specials={snapshot.equipSpecials}
         confirmed={snapshot.equipConfirmed}
         pending={pending}
         notice={snapshot.notice}
@@ -682,7 +697,7 @@ function PlayTableView({
         selectedCardId={cardId}
         targetIds={targetIds}
         tableTargets={tableTargets}
-        onSelectCard={acting && !passed ? selectCard : undefined}
+        onSelectCard={acting && !passed ? selectCard : openingIds.size > 0 ? equipSpecial : undefined}
         onExplainCard={explaining ? explainCard : undefined}
         handNote={!passed && phase !== 'GAME_OVER' ? handNote : null}
         onCloseNote={() => setExplained(null)}

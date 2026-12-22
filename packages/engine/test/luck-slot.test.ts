@@ -321,6 +321,13 @@ describe('Slot da Sorte: a especial sorteada', () => {
     expect(allCards(state)).toHaveLength(allCards(before).length);
   });
 
+  it('K com a Guarda cheia (4 K) volta ao cemitério: nunca 5 K', () => {
+    const { state, events } = specialDraw('K', { p1: { guard: 4 } });
+    expect(usedOf(events)).toMatchObject({ role: 'K', outcome: 'RETURNED' });
+    expect(state.graveyard.map((c) => c.kind)).toEqual(['K']);
+    expect(player(state, P1).guard).toHaveLength(4);
+  });
+
   it('Q com 4 Q nos Bônus volta ao cemitério', () => {
     const { state, events } = specialDraw('Q', { p1: { defenseBuffs: ['Q', 'Q', 'Q', 'Q'] } });
     expect(usedOf(events)).toMatchObject({ role: 'Q', outcome: 'RETURNED' });
@@ -451,8 +458,8 @@ describe('Slot da Sorte: a especial na revelação do Equipar', () => {
     expect(r.state.pendingReveal).toBeUndefined();
   });
 
-  it('K da Exódia na revelação termina a partida e limpa a revelação suspensa', () => {
-    const r = act(revealWith('K', { p1: { guard: 3 } }), P2, { type: 'PASS' });
+  it('K da Exódia na revelação termina a partida e limpa a revelação suspensa (antes das regras 19)', () => {
+    const r = act(revealWith('K', { p1: { guard: 3 }, config: { openingSpecials: false } }), P2, { type: 'PASS' });
     expect(r.state.phase).toMatchObject({ kind: 'GAME_OVER', result: { reason: 'EXODIA' } });
     expect(r.state.pendingReveal).toBeUndefined();
   });
@@ -585,6 +592,35 @@ describe('Slot da Sorte: a ordem dos ramos em continueAfterReaction', () => {
     const passed = act(first.state, P2, { type: 'PASS' });
     expect(passed.state.phase).toMatchObject({ kind: 'RESURRECTION', player: P1 });
     checkInvariants(first.state, passed.state, passed.events);
+  });
+
+  it('regras 19: o K do Slot que leva a Guarda a 4 na 2ª rodada trava o Juízo Final (nenhum efeito antes da 3ª)', () => {
+    const s = on({ round: 2, roundKind: 'EQUIP', p1: { attack: [7, 7, 7, 7], guard: 3 }, graveyard: [7, 'K'], config: { resurrectSameTurn: true } });
+    s.mausoleum = { permanentOwner: P1 };
+    s.phase = { kind: 'RESURRECTION', player: P1, next: null };
+    player(s, P1).resurrections = [{ row: 'ATK', value: 7, formedAtRound: s.round }];
+    const first = act(s, P1, { type: 'RESURRECT', cardId: graveOf(s, 'NUM', 7), row: 'ATK' });
+    expect(first.events.find((e) => e.type === 'LuckSlotDrawn')).toMatchObject({ card: { kind: 'K' } });
+    expect(player(first.state, P1).guard).toHaveLength(4);
+    expect(player(first.state, P1).exodiaLocked).toBe(true);
+    const passed = act(first.state, P2, { type: 'PASS' });
+    expect(passed.events.some((e) => e.type === 'Exodia')).toBe(false);
+    expect(passed.state.phase.kind).not.toBe('GAME_OVER');
+    checkInvariants(first.state, passed.state, passed.events);
+  });
+
+  it('regras 19: a Q do Slot que fecha 4 Q na 2ª rodada não liga o escudo antes da 3ª', () => {
+    const s = on({ round: 2, roundKind: 'EQUIP', p1: { attack: [7, 7, 7, 7], defenseBuffs: ['Q', 'Q', 'Q'] }, graveyard: [7, 'Q'], config: { resurrectSameTurn: true } });
+    s.mausoleum = { permanentOwner: P1 };
+    s.phase = { kind: 'RESURRECTION', player: P1, next: null };
+    player(s, P1).resurrections = [{ row: 'ATK', value: 7, formedAtRound: s.round }];
+    const { state, events } = act(s, P1, { type: 'RESURRECT', cardId: graveOf(s, 'NUM', 7), row: 'ATK' });
+    expect(player(state, P1).defenseBuffs).toHaveLength(4);
+    // O escudo só liga depois que a 3ª rodada começa.
+    const types = events.map((e) => e.type);
+    const started = types.indexOf('AbsoluteDefenseStarted');
+    expect(started).toBeGreaterThan(events.findIndex((e) => e.type === 'RoundStarted' && e.round === 3));
+    expect(events.findIndex((e) => e.type === 'RoundStarted' && e.round === 3)).toBeGreaterThan(types.indexOf('LuckSpecialUsed'));
   });
 
   it('na produção (`resurrectSameTurn`), a coleta trava a janela, que espera o Slot e fecha depois do passe', () => {

@@ -18,6 +18,8 @@ export const LIMITS = {
   kCards: 8,
   /** O descarte do limite de especiais (CHOOSE, E3): o excesso da mão; 8 cobre qualquer mão. */
   discardCards: 8,
+  /** As especiais do Equipar do começo (regras 19): a mão inteira; 8 cobre qualquer mão. */
+  equipSpecials: 8,
   nicknameLength: 20,
   chatLength: 300,
   /** Os Slots da Sorte de um passo: o `slot` do `spin` vai de 0 a 7. */

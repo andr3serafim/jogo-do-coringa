@@ -1,6 +1,7 @@
 import { totalCards } from '../src/deck.ts';
 import { legalActions } from '../src/legal-actions.ts';
 import { currentQuinas } from '../src/luck-slot.ts';
+import { guardLimit } from '../src/opening.ts';
 import { hasResurrectPlay } from '../src/quads.ts';
 import { getPlayer } from '../src/state.ts';
 import { viewEvents, viewFor } from '../src/view.ts';
@@ -21,6 +22,9 @@ export function checkInvariants(before: GameState, after: GameState, events: Gam
   // Ponto 16: nenhuma fileira passa do limite, a janela da Ressurreição só existe com jogada e a Ressurreição nunca desfaz quadra.
   for (const p of after.players) {
     if (p.attackRow.length > after.config.rowLimit || p.defenseRow.length > after.config.rowLimit) throw new Error('fileira acima do limite');
+    // Nenhuma zona de especiais passa do limite, por nenhum caminho (regras 19: a Guarda cabe `exodiaGuard` K, nunca 5 ou mais).
+    if (p.attackBuffs.length > after.config.buffLimit || p.defenseBuffs.length > after.config.buffLimit) throw new Error('Bônus acima do limite');
+    if (p.guard.length > guardLimit(after.config)) throw new Error('Guarda acima do limite');
   }
   // A janela da fusão não depende de quadra nem da trava: a jogada dela é a coleta de uma especial (os Ases fundidos já estão na pilha).
   if (after.phase.kind === 'RESURRECTION') {

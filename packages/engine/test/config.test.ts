@@ -34,6 +34,8 @@ describe('config', () => {
       kingReactionAnyTarget: true,
       // Regras 18: a quina numérica abre o Slot da Sorte.
       luckSlot: true,
+      // Regras 19: J, Q e K também se equipam nas duas rodadas de Equipar do começo.
+      openingSpecials: true,
     });
   });
 
@@ -94,6 +96,11 @@ describe('a Ressurreição da quadra na config (ponto 16)', () => {
   it('superSteal: sem o campo vale (sem o Roubo S+); com ele, verdadeiro ou falso', () => {
     expect(validateConfig({ ...makeConfig(), superSteal: undefined })).toBeNull();
     expect(validateConfig({ ...makeConfig(), superSteal: 1 } as unknown as RulesConfig)?.code).toBe('INVALID_CONFIG');
+  });
+
+  it('openingSpecials (regras 19): sem o campo vale (a regra de antes); com ele, verdadeiro ou falso', () => {
+    expect(validateConfig({ ...makeConfig(), openingSpecials: undefined })).toBeNull();
+    expect(validateConfig({ ...makeConfig(), openingSpecials: 'true' } as unknown as RulesConfig)?.code).toBe('INVALID_CONFIG');
   });
 
   it('resurrectOnQuad: sem o campo vale (a regra de antes); com ele, verdadeiro ou falso', () => {

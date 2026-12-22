@@ -1,4 +1,4 @@
-import { DEFAULT_CONFIG, discardsOwed, actingPlayers, applyAction, createGame, makeConfig } from '@coringa/engine';
+import { DEFAULT_CONFIG, discardsOwed, actingPlayers, applyAction, createGame, equipIsAutomatic, makeConfig } from '@coringa/engine';
 import type { Action, GameEvent, GameResult, GameState } from '@coringa/engine';
 import { SLOT_INTRO_MS, slotLeadMs, slotRemainingMs, slotSpinMs } from '@coringa/protocol';
 import type { AckMessage, OutcomeCause, PlayerAction, SpinMessage, StateMessage } from '@coringa/protocol';
@@ -210,8 +210,8 @@ export function walkover(record: RoomRecord, loser: SeatId, cause: 'AFK' | 'RECO
  * Passos automáticos (spec §5), cada um como passo próprio, repetidos até nada mais disparar:
  * - W.O. por estouros (§7.3): quem chegou a 3 perde (`FORFEIT`, causa `AFK`, log `wo.applied`). Com o outro fora,
  *   ou com os dois chegando a 3 no mesmo passo, não há vencedor: a partida é abandonada (§7.2).
- * - Equipar sem numéricas: quem recebeu zero tem `EQUIP { destinations: [] }` aplicado em seu nome. A quantidade
- *   de pendentes já é pública, então nada se revela. Não conta como jogada voluntária (os estouros ficam como estão).
+ * - Equipar sem numéricas: quem recebeu zero tem `EQUIP { destinations: [] }` aplicado em seu nome (no começo, com as regras 19, só
+ *   com a mão vazia: `equipIsAutomatic`). As quantidades de pendentes e da mão já são públicas, então nada se revela. Não conta como jogada voluntária (os estouros ficam como estão).
  */
 export function autoSteps(record: RoomRecord, now: number): StateStep[] {
   const game = requireGame(record);
@@ -226,8 +226,10 @@ export function autoSteps(record: RoomRecord, now: number): StateStep[] {
     }
     if (state.phase.kind !== 'EQUIP') return steps;
     // Quem passou do limite de especiais (CHOOSE, E3) ainda tem o descarte a fazer: o Equipar vazio dele não sai sozinho.
+    // No começo (regras 19), quem tem especiais na mão escolhe se as equipa: o Equipar vazio dele também não sai sozinho.
     const idle = state.players.find(
-      (player) => !player.equipSubmitted && player.pending.length === 0 && discardsOwed(state.config, player.hand.length) === 0,
+      (player) =>
+        !player.equipSubmitted && equipIsAutomatic(state.config, state.round, player) && discardsOwed(state.config, player.hand.length) === 0,
     );
     if (!idle) return steps;
     steps.push(injectStep(record, idle.id as SeatId, { type: 'EQUIP', destinations: [] }, now, { automatic: true }));

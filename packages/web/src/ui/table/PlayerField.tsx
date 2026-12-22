@@ -19,6 +19,7 @@ import {
   FortressIcon,
   GuardIcon,
   HealIcon,
+  LockIcon,
   ReflectIcon,
   VACANCY_ART_CLASS,
   VacancyArt,
@@ -32,6 +33,7 @@ import { Row } from './Row.tsx';
 import { rowHasBonus, RowBonus } from './RowBonus.tsx';
 import { useLandingHold, withoutCards } from './landing-hold.ts';
 import { TableCard } from './TableCard.tsx';
+import { ThinkingBalloon } from './ThinkingBalloon.tsx';
 import { MirrorMark } from './MirrorMark.tsx';
 import { ZonePower } from './ZonePower.tsx';
 
@@ -43,13 +45,15 @@ export interface PlayerFieldProps {
   name: string;
   /** Oponente fora da sala (só no campo dele). */
   away?: boolean;
-  /** O que ele faz no Equipar: "montando 3 cartas…" ou "pronto" (só no campo dele, só na rodada de Equipar). */
+  /** O que ele faz no Equipar: "pronto" ou, sem o balão (replay, batidas), "montando 3 cartas…" (só no campo dele, só no Equipar). */
   equip?: string;
+  /** O balão "está pensando" (só no campo dele, enquanto a decisão é dele e a mesa está parada). */
+  thinking?: string | undefined;
   /** Controles do cabeçalho do oponente no celular (o botão do histórico). */
   tool?: ReactNode;
 }
 
-export function PlayerField({ side, view, player, name, away = false, equip, tool }: PlayerFieldProps) {
+export function PlayerField({ side, view, player, name, away = false, equip, thinking, tool }: PlayerFieldProps) {
   const self = side === 'self';
   const { hintZone, desolated: desolatedRows } = useTableUi();
   const anim = useAnim();
@@ -89,7 +93,7 @@ export function PlayerField({ side, view, player, name, away = false, equip, too
     return anim.desolated(key, desolatedRows.has(key));
   });
   // No seu campo não sobra nada do Coringa: a mão é a de baixo e a vida mora no placar.
-  const info = self ? null : <Info player={player} name={name} away={away} equip={equip} tool={tool} />;
+  const info = self ? null : <Info player={player} name={name} away={away} equip={equip} thinking={thinking} tool={tool} />;
   const zones = <Zones player={player} name={name} view={view} self={self} />;
 
   return (
@@ -137,10 +141,11 @@ interface InfoProps {
   name: string;
   away: boolean;
   equip: string | undefined;
+  thinking: string | undefined;
   tool: ReactNode;
 }
 
-function Info({ player, name, away, equip, tool }: InfoProps) {
+function Info({ player, name, away, equip, thinking, tool }: InfoProps) {
   const anim = useAnim();
   const dealtBacks = anim.backs(player.id);
   const flyingBacks = anim.backsAt(player.id);
@@ -167,10 +172,11 @@ function Info({ player, name, away, equip, tool }: InfoProps) {
           ))}
         </span>
       </div>
-      {away || equip ? (
+      {away || equip || thinking ? (
         <div className="area-nome min-w-0">
           {away ? <p className="text-xs font-bold">fora da sala</p> : null}
           {equip ? <p className="text-xs font-bold">{equip}</p> : null}
+          {thinking ? <ThinkingBalloon text={thinking} /> : null}
         </div>
       ) : null}
       {tool ? <div className="area-ferr">{tool}</div> : null}
@@ -235,6 +241,9 @@ function Zones({ player, name, view, self }: { player: PublicPlayer; name: strin
     plates.push(mark('res', resurrectionsText(player.resurrectionCount), <ResurrectIcon className={markIcon} />, player.resurrectionCount));
   }
   if (absoluteAttackArmed(player, view.config)) plates.push(mark('ataque', 'Ataque Absoluto armado', <AbsoluteAttackIcon className={markIcon} />));
+  // Os K das duas primeiras rodadas (regras 19) que chegaram ao limite: o Juízo Final travado, explicado na dica. Com a Guarda já abaixo
+  // do limite, o selo sai (a trava só se desfaz no motor quando entra o próximo K).
+  if (player.exodiaLocked === true && player.guard.length >= view.config.exodiaGuard) plates.push(mark('juizo', 'Juízo Final travado', <LockIcon className={markIcon} />));
 
   // Os bônus em escala acompanham a mesa que toca, como o total e o ouro de quem lidera: a carta que ainda voa até a zona só conta no pouso
   // dela, e o escudo de ouro dos Q (a Defesa Absoluta) chega e sai com a insígnia do retrato.

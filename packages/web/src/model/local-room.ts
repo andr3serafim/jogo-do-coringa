@@ -6,6 +6,7 @@ import {
   actingPlayers,
   applyAction,
   createGame,
+  equipIsAutomatic,
   legalActions,
   makeConfig,
   viewEvents,
@@ -48,7 +49,7 @@ import { createRng, type Rng } from '@coringa/sim/rng';
 export const LOCAL_ME: PlayerId = 'p1';
 const BOT_SEAT: PlayerId = 'p2';
 
-const DEFAULT_THINK_MS = 600;
+const DEFAULT_THINK_MS = 1_200;
 /** A espera do GIRAR de cada Slot, como a mesa a toca: o Bot gira em 1 s; o jogador, no clique ou em 5 s (o `spin` encurta). */
 const slotWait: SlotWait = (owner) => (owner === BOT_SEAT ? SLOT_BOT_WAIT_MS : SLOT_WAIT_MS);
 /** Quanto de uma tarefa do navegador a busca do Difícil ocupa por vez (medido por `now`): as batidas e os timers não esperam mais que isto. */
@@ -81,7 +82,7 @@ export interface LocalRoomOptions {
   hp?: number;
   /** O nível do bot (padrão `medio`); a revanche o mantém. */
   level?: TrainingLevel;
-  /** Quanto o bot "pensa" antes de jogar (padrão 600 ms). Na janela de reação ele responde sem esperar. */
+  /** Quanto o bot "pensa" antes de jogar (padrão 1,2 s; o autor, 2026-12-21: o balão "está pensando" fica à vista). Na janela de reação ele responde sem esperar. */
   thinkMs?: number;
   setTimer(fn: () => void, ms: number): unknown;
   clearTimer(h: unknown): void;
@@ -429,10 +430,10 @@ export class LocalRoom implements RoomConnection {
     }, delay);
   }
 
-  /** O jogador está no Equipar sem numéricas e ainda não confirmou. */
+  /** O jogador está no Equipar sem numéricas (no começo, também sem especiais na mão: regras 19) e ainda não confirmou. */
   #owesEmptyEquip(): boolean {
     const player = this.#game.players.find((candidate) => candidate.id === LOCAL_ME);
-    return this.#game.phase.kind === 'EQUIP' && player !== undefined && !player.equipSubmitted && player.pending.length === 0;
+    return this.#game.phase.kind === 'EQUIP' && player !== undefined && !player.equipSubmitted && equipIsAutomatic(this.#game.config, this.#game.round, player);
   }
 
   #autoEquip(): void {

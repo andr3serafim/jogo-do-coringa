@@ -8,6 +8,7 @@ describe('esquemas do cliente', () => {
     const ok: PlayerAction[] = [
       { type: 'EQUIP', destinations: ['ATK', 'DEF', 'DISCARD'] },
       { type: 'EQUIP', destinations: ['ATK', 'DEF'], order: ['b1-copas-7', 'b1-ouros-3'] },
+      { type: 'EQUIP', destinations: ['ATK'], specials: ['b1-copas-J', 'b1-ouros-K'] },
       { type: 'DISCARD', cardIds: ['k', 'q'] },
       { type: 'CHOOSE_ORDER', first: true },
       { type: 'DEFEND' },
@@ -56,6 +57,7 @@ describe('esquemas do cliente', () => {
       JSON.stringify({ t: 'act', id: 'a', epoch: 1, action: { type: 'EQUIP', destinations: ['ATK'], order: Array(17).fill('n') } }),
       JSON.stringify({ t: 'act', id: 'a', epoch: 1, action: { type: 'EQUIP', destinations: ['ATK'], order: [''] } }),
       JSON.stringify({ t: 'act', id: 'a', epoch: 1, action: { type: 'EQUIP', destinations: ['ATK'], order: 'n' } }),
+      JSON.stringify({ t: 'act', id: 'a', epoch: 1, action: { type: 'EQUIP', destinations: ['ATK'], specials: Array(9).fill('n') } }),
       JSON.stringify({ t: 'act', id: 'a', epoch: 1, action: { type: 'EQUIP', destinations: ['ATK'], ordem: ['n'] } }),
       JSON.stringify({ t: 'act', id: 'a', epoch: 1, action: { type: 'PLAY_K', cardIds: Array(9).fill('k') } }),
       JSON.stringify({ t: 'act', id: 'a', epoch: 1, action: { type: 'PLAY_K', cardIds: [] } }),

@@ -156,9 +156,10 @@ describe('askChoice e o jogo offline com AbortSignal', () => {
     // Regra 13: a Ressurreição expira na própria janela, e a coleta usa o Mausoléu quando disponível. Na 14 só a saída: a mesa
     // mostra a trava e o temporário de cada jogador. Na 15 (a compra reduzida) mudaram a compra, as jogadas e a saída. Na 16 (Reflect que
     // quebra os Q e Defender) mudaram as jogadas e a saída: o Bot defende com o Ataque vazio ou sem dano.
-    expect(sha(game.output.join('\n'))).toBe('e7ab461e3a516e69e43386c1b5822007b30240f5eaf0241aa73aa4bff0251aea');
-    expect(sha(JSON.stringify(outcome.replay.steps))).toBe('f8d60986d05138367fa9d7594a0cdc696355a45041d0ef31c5daf7e669027e2d');
-    expect(outcome.replay.steps).toHaveLength(193);
+    // Na 19 (as especiais no Equipar do começo) mudaram as jogadas e a saída: o Bot equipa J, Q e K nas duas primeiras rodadas.
+    expect(sha(game.output.join('\n'))).toBe('dc3b158cfc4abb31b24073fc152f299b74c0c5ba784be4d49b96f096a512bff0');
+    expect(sha(JSON.stringify(outcome.replay.steps))).toBe('054b3c7265b274f20b2e740ffed4248ba3b1d6fa3b2e3de3bb38e01b01d202cd');
+    expect(outcome.replay.steps).toHaveLength(348);
   });
 
   it('askAction cancela a pergunta do Equipar e do menu pelo sinal', async () => {

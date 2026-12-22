@@ -1,3 +1,4 @@
+import { guardLimit } from '../opening.ts';
 import { healFromDefense } from '../combat.ts';
 import { fail } from '../errors.ts';
 import { startRound } from '../flow.ts';
@@ -170,9 +171,9 @@ export function applyCollectedSpecial(
     if (action?.type === 'STEAL') return stealWithAce(s, p, () => card, action.targetId, action.row, ev);
     fail('INVALID_ACTION', 'a jogada imediata do Ás deve ser Armadilha ou Roubo');
   }
-  if (role !== 'K') {
-    const buffs = role === 'J' ? p.attackBuffs : p.defenseBuffs;
-    if (buffs.length >= s.config.buffLimit) return returned();
+  // Sem espaço na zona, a especial volta ao cemitério: os Bônus cabem `buffLimit`, a Guarda `exodiaGuard` K (nunca 5 ou mais).
+  if (role === 'K' ? p.guard.length >= guardLimit(s.config) : (role === 'J' ? p.attackBuffs : p.defenseBuffs).length >= s.config.buffLimit) {
+    return returned();
   }
   report(role, 'EQUIPPED');
   if (role === 'K') equipGuard(s, p, [card], ev);

@@ -100,15 +100,38 @@ async function equipByUi(user: User) {
   await user.click(equipPanel().getByRole('button', { name: 'Confirmar' }));
 }
 
+type Clock = Pick<ReturnType<typeof fakeClock>, 'advance' | 'user'>;
+
+/** O Confirmar do 2º Equipar, sem numéricas e com especiais na mão: ligado depois das batidas da revelação do 1º. */
+const secondConfirm = (): HTMLElement | null => {
+  const panel = screen.queryByRole('region', { name: 'Equipar' });
+  if (panel === null || within(panel).queryByRole('list', { name: 'Destinos' }) !== null) return null;
+  const button = within(panel).queryByRole('button', { name: 'Confirmar' });
+  return button !== null && !(button as HTMLButtonElement).disabled ? button : null;
+};
+
 /**
- * Os dois Equipares do começo (o bot confirma o dele sozinho), até a escolha da ordem. O 2º vem vazio para o jogador: com A e K na mão,
- * a compra reduzida (regra 15) dá 2 cartas, o J e o Selvagem, e o Equipar sem numéricas sai sozinho.
+ * O 2º Equipar: o jogador não recebe numéricas (com A e K na mão, a compra reduzida da regra 15 dá o J e o Selvagem), mas, com especiais
+ * na mão, ele não sai sozinho no começo (regras 19): o painel só tem o Confirmar, e o jogador confirma sem equipá-las. Em passos curtos,
+ * porque cada `advance` é um `act` só, e a corrente (o Bot pensa, o `state` chega, as batidas tocam) precisa de vários.
  */
-async function toOrder({ advance, user }: Pick<ReturnType<typeof fakeClock>, 'advance' | 'user'>) {
-  await equipByUi(user);
-  // Até as batidas acabarem (com o ritmo de leitura de 2026-12-14, ~5,2 s): o clique que termina uma batida é engolido pelo palco. Em passos
-  // curtos, porque cada `advance` é um `act` só, e a corrente (o Bot pensa, o `state` chega, as batidas tocam) precisa de vários.
-  for (let t = 0; t < 6_000; t += 250) advance(250);
+async function secondEquip({ advance, user }: Clock) {
+  for (let t = 0; t < 10_000 && secondConfirm() === null; t += 100) advance(100);
+  await user.click(secondConfirm()!);
+}
+
+/** Até a escolha da ordem chegar (a revelação do 2º Equipar e as faixas, com o ritmo de leitura de 2026-12-14). */
+function untilOrder({ advance }: Clock) {
+  for (let t = 0; t < 10_000 && screen.queryByRole('region', { name: 'Escolha da ordem' }) === null; t += 100) advance(100);
+}
+
+/** Os dois Equipares do começo (o bot confirma o dele sozinho), até a escolha da ordem. */
+async function toOrder(clock: Clock) {
+  await equipByUi(clock.user);
+  await secondEquip(clock);
+  untilOrder(clock);
+  // Até as batidas acabarem: o clique que termina uma batida é engolido pelo palco.
+  for (let t = 0; t < 4_000; t += 250) clock.advance(250);
   expect(screen.getByRole('region', { name: 'Escolha da ordem' })).toBeInTheDocument();
 }
 
@@ -192,7 +215,7 @@ describe('/tutorial: a rota e a partida', () => {
     view.unmount();
     const seq = room.state!.seq;
     advance(10_000);
-    // O bot teria confirmado o Equipar dele em 600 ms.
+    // O bot teria confirmado o Equipar dele em 1,2 s.
     expect(room.state!.seq).toBe(seq);
   });
 });
@@ -239,9 +262,9 @@ describe('/tutorial: o painel da dica', () => {
     // O Equipar foi confirmado: a dica segue (ninguém deu "Entendi"), mas o painel do Equipar já não é a situação dela.
     expect(hint().getByText(EQUIP_HINT)).toBeInTheDocument();
     expect(outlined()).toEqual([]);
-    clock.advance(2_000);
-    // O 2º Equipar, vazio, sai sozinho (`toOrder`).
-    clock.advance(2_000);
+    // O 2º Equipar, sem numéricas, espera o Confirmar (`secondEquip`).
+    await secondEquip(clock);
+    untilOrder(clock);
     // A escolha da ordem tomou o painel, com o contorno da ordem.
     expect(hint().queryByText(EQUIP_HINT)).not.toBeInTheDocument();
     expect(hint().getByText(ORDER_HINT)).toBeInTheDocument();
@@ -263,13 +286,14 @@ describe('/tutorial: o painel da dica', () => {
   });
 
   // A dica vista que não volta numa situação repetida (outro Equipar) fica em `test/model/tutorial.test.ts`: no tutorial, o 2º Equipar
-  // vem vazio pela compra reduzida (regra 15), e o próximo com numéricas é depois do primeiro ataque.
-  it('o 2º Equipar, vazio pela compra reduzida, sai sozinho: a escolha da ordem vem direto, e a dica do Equipar não volta', async () => {
+  // vem sem numéricas pela compra reduzida (regra 15), e o próximo com numéricas é depois do primeiro ataque.
+  it('o 2º Equipar, sem numéricas, espera o Confirmar (as especiais do começo, regras 19); a escolha da ordem vem depois, e a dica do Equipar não volta', async () => {
     const clock = await openTutorial();
     await clock.user.click(hint().getByRole('button', { name: 'Entendi' }));
     await equipByUi(clock.user);
-    // A escolha da ordem chega depois da revelação do Equipar do Bot e das faixas (o ritmo de leitura, 2026-12-14).
-    clock.advance(3_500);
+    await secondEquip(clock);
+    // A escolha da ordem chega depois da revelação do Equipar e das faixas (o ritmo de leitura, 2026-12-14).
+    untilOrder(clock);
     expect(screen.queryByRole('region', { name: 'Equipar' })).not.toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Escolha da ordem' })).toBeInTheDocument();
     // A compra reduzida não tem dica própria (quem a diz é a do Equipar): a da ordem é a seguinte.
@@ -448,8 +472,9 @@ describe('/tutorial: o painel da dica', () => {
   it('um clique em "Entendi" no meio das batidas é só dele: a dica some e as batidas seguem', async () => {
     const clock = await openTutorial();
     await equipByUi(clock.user);
-    clock.advance(3_500);
-    // O 2º Equipar, vazio, sai sozinho (`toOrder`): a escolha da ordem chegou, com a cena do começo da rodada ainda em curso.
+    await secondEquip(clock);
+    untilOrder(clock);
+    // A escolha da ordem chegou, com a cena do começo da rodada ainda em curso.
     expect(hint().getByText(ORDER_HINT)).toBeInTheDocument();
     const stage = document.querySelector('[data-palco]')!;
     expect(stage).toHaveAttribute('data-ocupado', 'true');
@@ -621,7 +646,7 @@ describe('/tutorial: o contorno é parado', () => {
 });
 
 describe('/tutorial: acessibilidade', () => {
-  // O axe usa timers de verdade (o bot joga por eles, 600 ms, e a mesa continua válida): estes testes não usam o relógio falso.
+  // O axe usa timers de verdade (o bot joga por eles, 1,2 s, e a mesa continua válida): estes testes não usam o relógio falso.
   it('axe: a mesa com a dica do Equipar não tem violações sérias', async () => {
     const { container } = render(<Tutorial store={memoryStore()} load={capture().load} />);
     await screen.findByRole('main', { name: 'Mesa' });

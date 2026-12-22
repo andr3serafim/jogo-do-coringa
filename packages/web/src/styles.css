@@ -2583,6 +2583,35 @@ span:has(> [data-total]) > svg {
     animation: none;
   }
 
+  /* O balão "está pensando" no campo do oponente (2026-12-21): surge devagar; os pontos são os do "Enviando". */
+  .balao-pensando {
+    /* `backwards`: terminado, o surgimento sai da lista de animações (a espera do axe olha só as que têm fim). */
+    animation: balao-pensando-surge 240ms ease-out backwards;
+  }
+
+  .balao-pensando-rabo {
+    border: 2px solid var(--color-tinta);
+    border-radius: 9999px;
+    background: var(--color-papel);
+  }
+
+  @keyframes balao-pensando-surge {
+    from {
+      opacity: 0;
+      translate: 0 3px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .balao-pensando {
+      animation: none;
+    }
+  }
+
+  [data-movimento-reduzido] .balao-pensando {
+    animation: none;
+  }
+
   .carimbo:active:not(:disabled) {
     translate: var(--carimbo-sombra) var(--carimbo-sombra);
     box-shadow: 0 0 0 var(--color-madeira);
@@ -2943,13 +2972,13 @@ span:has(> [data-total]) > svg {
   background: #fffdf2;
 }
 
-/* O escudo-fantasma, centrado no campo de quem defendeu. */
+/* O escudo-fantasma, centrado no campo de quem defendeu: 1,6× o de antes (autor, 2026-12-21), sem passar da altura do campo. */
 .marca-fantasma {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 112px;
-  height: 124px;
+  height: min(198px, 95%);
+  aspect-ratio: 112 / 124;
   translate: -50% -50%;
   opacity: 0;
 }

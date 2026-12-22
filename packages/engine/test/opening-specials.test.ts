@@ -1,0 +1,154 @@
+// Regras 19 (autor em 2026-12-21): J, Q e K também se equipam nas duas rodadas de Equipar do começo, em segredo, com as numéricas, e sem
+// nenhum efeito até a 3ª rodada (sem janela de reação, escudo, Juízo Final nem cura passiva).
+import { describe, expect, it } from 'vitest';
+import { healFromDefense } from '../src/combat.ts';
+import { legalActions } from '../src/legal-actions.ts';
+import type { GameState, NumCard } from '../src/types.ts';
+import { viewFor } from '../src/view.ts';
+import { P1, P2, act, actErr, handId, player, setup, steps, type PlayerSetup } from './helpers.ts';
+
+/** Rodada `round` de Equipar, P1 com a iniciativa. Cada um tem uma numérica por montar. */
+function opening(p1: PlayerSetup, options: { round?: number; p2?: PlayerSetup; config?: Record<string, unknown> } = {}): GameState {
+  return setup({
+    config: options.config,
+    round: options.round ?? 1,
+    roundKind: 'EQUIP',
+    phase: { kind: 'EQUIP' },
+    p1: { pending: [5], ...p1 },
+    p2: { pending: [3], ...options.p2 },
+  });
+}
+
+const ids = (s: GameState, kinds: Array<'J' | 'Q' | 'K' | 'A' | 'W'>): string[] => {
+  const seen: Record<string, number> = {};
+  return kinds.map((k) => handId(s, P1, k === 'W' ? 'WILD' : k, (seen[k] = (seen[k] ?? -1) + 1)));
+};
+
+describe('regras 19: as especiais no Equipar do começo', () => {
+  it('J, Q e K ficam na mão em segredo e entram na revelação, sem janela de reação', () => {
+    const s = opening({ hand: ['J', 'Q', 'K', 'A'] });
+    const specials = ids(s, ['J', 'Q', 'K']);
+    const sent = act(s, P1, { type: 'EQUIP', destinations: ['ATK'], specials });
+    // Antes da revelação, nada sai da mão: o outro vê a mesma contagem.
+    expect(player(sent.state, P1).hand).toHaveLength(4);
+    expect(viewFor(sent.state, P2).opponent.handCount).toBe(4);
+    const { state, events } = act(sent.state, P2, { type: 'EQUIP', destinations: ['DEF'] });
+    const p1 = player(state, P1);
+    expect(p1.attackBuffs.map((c) => c.kind)).toEqual(['J']);
+    expect(p1.defenseBuffs.map((c) => c.kind)).toEqual(['Q']);
+    expect(p1.guard.map((c) => c.kind)).toEqual(['K']);
+    expect(p1.hand.map((c) => c.kind)).toEqual(expect.arrayContaining(['A']));
+    expect(events.filter((e) => e.type === 'BuffPlayed' || e.type === 'GuardPlayed').map((e) => e.type)).toEqual(['BuffPlayed', 'BuffPlayed', 'GuardPlayed']);
+    expect(events.some((e) => e.type === 'ReactionWindowOpened')).toBe(false);
+    // A revelação segue para o 2º Equipar.
+    expect(state.round).toBe(2);
+    expect(state.phase.kind).toBe('EQUIP');
+  });
+
+  it('só no começo, só J, Q e K, e só com a chave ligada', () => {
+    const third = opening({ hand: ['J'] }, { round: 3 });
+    expect(actErr(third, P1, { type: 'EQUIP', destinations: ['ATK'], specials: ids(third, ['J']) })).toBe('WRONG_PHASE');
+    const ace = opening({ hand: ['A', 'W'] });
+    expect(actErr(ace, P1, { type: 'EQUIP', destinations: ['ATK'], specials: ids(ace, ['A']) })).toBe('INVALID_CARD');
+    expect(actErr(ace, P1, { type: 'EQUIP', destinations: ['ATK'], specials: ids(ace, ['W']) })).toBe('INVALID_CARD');
+    const off = opening({ hand: ['J'] }, { config: { openingSpecials: undefined } });
+    expect(actErr(off, P1, { type: 'EQUIP', destinations: ['ATK'], specials: ids(off, ['J']) })).toBe('WRONG_PHASE');
+    const twice = opening({ hand: ['K'] });
+    const [k] = ids(twice, ['K']);
+    expect(actErr(twice, P1, { type: 'EQUIP', destinations: ['ATK'], specials: [k!, k!] })).toBe('INVALID_CARD');
+  });
+
+  it('o limite da iniciativa vale: 1 J e 1 Q por rodada para quem a tem; o outro põe quantos couberem', () => {
+    const s = opening({ hand: ['J', 'J'] }, { p2: { hand: ['J', 'J'] } });
+    expect(actErr(s, P1, { type: 'EQUIP', destinations: ['ATK'], specials: ids(s, ['J', 'J']) })).toBe('INITIATIVE_LIMIT');
+    const theirs = [handId(s, P2, 'J', 0), handId(s, P2, 'J', 1)];
+    expect(() => act(s, P2, { type: 'EQUIP', destinations: ['ATK'], specials: theirs })).not.toThrow();
+  });
+
+  it('a Guarda cabe até 4 K: o que passa fica na mão', () => {
+    const s = opening({ hand: ['K', 'K'], guard: 3 });
+    expect(actErr(s, P1, { type: 'EQUIP', destinations: ['ATK'], specials: ids(s, ['K', 'K']) })).toBe('BUFF_LIMIT');
+    const equips = legalActions(viewFor(s, P1)).filter((a) => a.type === 'EQUIP');
+    expect(Math.max(...equips.map((a) => (a.type === 'EQUIP' ? (a.specials ?? []).length : 0)))).toBe(1);
+  });
+
+  it('o limite dos Bônus vale', () => {
+    const s = opening({ hand: ['J'], attackBuffs: ['J', 'J', 'J', 'J'] }, { p2: {} });
+    s.initiative = P2;
+    expect(actErr(s, P1, { type: 'EQUIP', destinations: ['ATK'], specials: ids(s, ['J']) })).toBe('BUFF_LIMIT');
+  });
+
+  it('a lista legal traz uma variante por quantidade de J, Q e K, além da montagem sem especiais', () => {
+    const s = opening({ hand: ['J', 'K', 'K', 'A'] });
+    const equips = legalActions(viewFor(s, P1)).filter((a) => a.type === 'EQUIP');
+    const shapes = new Set(equips.map((a) => (a.type === 'EQUIP' ? (a.specials ?? []).length : -1)));
+    expect(shapes).toEqual(new Set([0, 1, 2, 3]));
+    // 2 montagens (Ataque ou Defesa) × 2 (J ou não) × 3 (0, 1 ou 2 K).
+    expect(equips).toHaveLength(12);
+    const later = legalActions(viewFor(opening({ hand: ['J'] }, { round: 3 }), P1));
+    expect(later.every((a) => a.type !== 'EQUIP' || a.specials === undefined)).toBe(true);
+  });
+
+  it('4 K no começo: ficam na Guarda, sem Juízo Final; ele volta a valer quando a Guarda cai e chega a 4 de novo no jogo', () => {
+    const s = opening({ hand: ['K', 'K'], guard: 2 });
+    const { state } = steps(s, [
+      [P1, { type: 'EQUIP', destinations: ['ATK'], specials: ids(s, ['K', 'K']) }],
+      [P2, { type: 'EQUIP', destinations: ['DEF'] }],
+    ]);
+    const p1 = player(state, P1);
+    expect(p1.guard).toHaveLength(4);
+    expect(p1.exodiaLocked).toBe(true);
+    expect(viewFor(state, P2).opponent.exodiaLocked).toBe(true);
+    expect(state.phase.kind).not.toBe('GAME_OVER');
+
+    // No Ataque, um 5º K não entra: a Guarda cabe 4 K (o autor, 2026-12-21), e o K fica na mão.
+    const later = setup({ p1: { hand: ['K', 'K'], guard: 4 } });
+    player(later, P1).exodiaLocked = true;
+    expect(actErr(later, P1, { type: 'PLAY_K', cardIds: [handId(later, P1, 'K')] })).toBe('BUFF_LIMIT');
+    expect(legalActions(viewFor(later, P1)).some((a) => a.type === 'PLAY_K')).toBe(false);
+    // Com a Guarda abaixo de 4, o K que a leva a 4 no jogo invoca.
+    const dropped = setup({ p1: { hand: ['K'], guard: 3 } });
+    player(dropped, P1).exodiaLocked = true;
+    const played = act(dropped, P1, { type: 'PLAY_K', cardIds: [handId(dropped, P1, 'K')] });
+    const done = act(played.state, P2, { type: 'PASS' });
+    expect(done.state.phase).toMatchObject({ kind: 'GAME_OVER', result: { reason: 'EXODIA', winner: P1 } });
+  });
+
+  it('nunca 5 K na Guarda: no Ataque, só entram os que cabem; os outros ficam na mão', () => {
+    const s = setup({ p1: { hand: ['K', 'K'], guard: 3 } });
+    expect(actErr(s, P1, { type: 'PLAY_K', cardIds: [handId(s, P1, 'K', 0), handId(s, P1, 'K', 1)] })).toBe('BUFF_LIMIT');
+    const kings = legalActions(viewFor(s, P1)).filter((a) => a.type === 'PLAY_K');
+    expect(kings.map((a) => (a.type === 'PLAY_K' ? a.cardIds.length : 0))).toEqual([1]);
+    // Sem as regras 19 (replays de antes), a Guarda segue sem limite.
+    const old = setup({ config: { openingSpecials: undefined }, p1: { hand: ['K', 'K'], guard: 3 } });
+    expect(() => act(old, P1, { type: 'PLAY_K', cardIds: [handId(old, P1, 'K', 0), handId(old, P1, 'K', 1)] })).not.toThrow();
+  });
+
+  it('4 Q no começo: o escudo da Defesa Absoluta só liga no começo da 3ª rodada', () => {
+    const s = opening({ hand: ['Q'], defenseBuffs: ['Q', 'Q', 'Q'] }, { round: 2 });
+    s.initiative = P2;
+    const { state, events } = steps(s, [
+      [P1, { type: 'EQUIP', destinations: ['ATK'], specials: ids(s, ['Q']) }],
+      [P2, { type: 'EQUIP', destinations: ['DEF'] }],
+    ]);
+    expect(player(state, P1).defenseBuffs).toHaveLength(4);
+    expect(state.round).toBe(3);
+    // A revelação não liga o escudo; o começo do Ataque, sim.
+    const started = events.findIndex((e) => e.type === 'AbsoluteDefenseStarted');
+    const attack = events.findIndex((e) => e.type === 'RoundStarted' && e.kind === 'ATTACK');
+    expect(started).toBeGreaterThan(attack);
+    expect(player(state, P1).absoluteDefense).toBe(true);
+  });
+
+  it('a cura passiva, ativa com 2 K, só vale a partir da 3ª rodada', () => {
+    const s = opening({ guard: 2, defense: [4] }, { round: 2 });
+    const card = player(s, P1).defenseRow[0] as NumCard;
+    const events: Parameters<typeof healFromDefense>[3] = [];
+    player(s, P1).hp = 50;
+    healFromDefense(s, player(s, P1), [card], events);
+    expect(events).toEqual([]);
+    s.round = 3;
+    healFromDefense(s, player(s, P1), [card], events);
+    expect(events.some((e) => e.type === 'Healed')).toBe(true);
+  });
+});

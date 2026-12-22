@@ -232,7 +232,8 @@ export async function watchInversion(page: Page): Promise<() => Promise<boolean>
 
 /**
  * Equipar pelos destinos oferecidos (o primeiro de cada carta, ou o primeiro que casa com `preferred`) e Confirmar. Quem não
- * recebeu numéricas não tem o que confirmar: o servidor envia o Equipar vazio por ele. Devolve quantas cartas foram montadas.
+ * recebeu numéricas não tem o que confirmar: o servidor envia o Equipar vazio por ele (no começo, com especiais na mão, só o Confirmar,
+ * sem equipá-las). Devolve quantas cartas foram montadas.
  */
 /** O cabeçalho do painel do Equipar com `left` numéricas por pôr (o `equipLeftText` da web). */
 export const equipLeft = (left: number): string => (left === 1 ? 'Falta 1 carta' : `Faltam ${left} cartas`);
@@ -241,8 +242,14 @@ export async function equipByUi(page: Page, preferred?: RegExp): Promise<number>
   const panel = equipPanel(page);
   const destinations = panel.getByRole('list', { name: 'Destinos' });
   const none = panel.getByText('Você não recebeu numéricas nesta rodada');
-  await expect(destinations.or(none)).toBeVisible();
+  const confirm = panel.getByRole('button', { name: 'Confirmar', exact: true });
+  await expect(destinations.or(none).or(confirm)).toBeVisible();
   if (await none.isVisible()) return 0;
+  // Sem numéricas, no começo e com especiais na mão (regras 19), o painel só tem o Confirmar: confirma sem equipá-las.
+  if (!(await destinations.isVisible())) {
+    await confirm.click();
+    return 0;
+  }
 
   const total = Number(/Faltam? (\d+) cartas?/.exec(await panel.innerText())?.[1]);
   expect(total, 'o painel do Equipar diz quantas cartas faltam montar').toBeGreaterThan(0);
