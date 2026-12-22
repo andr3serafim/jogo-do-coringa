@@ -311,12 +311,13 @@ describe('LocalRoom', () => {
   });
 
   it('o bot espera a folga das cenas raras antes de pensar: a jogada dele não corta a cena (decisoes.md 2026-11-01 (3))', async () => {
-    // Na semente `cena-0`, com o jogador jogando como o greedy, o Bot joga logo depois de cenas raras (a `cena-74` deixou de ter duas com a
-    // compra reduzida da regra 15, e a `cena-4` com as especiais no Equipar do começo, regras 19).
+    // Na semente `cena-9`, com o jogador jogando como o greedy, o Bot joga logo depois de cenas raras (a `cena-74` deixou de ter duas com a
+    // compra reduzida da regra 15, a `cena-4` com as especiais no Equipar do começo, regras 19, e a
+    // `cena-0` com uma só por rodada, regras 21).
     const scheduled: Array<{ delay: number; allowance: number }> = [];
     let published: ConnectionEvent[] = [];
     let base: FakeTimers['setTimer'] = () => undefined;
-    const { room, timers, events } = setup('cena-0', {
+    const { room, timers, events } = setup('cena-9', {
       setTimer: (fn, ms) => {
         const last = states(published).at(-1);
         scheduled.push({ delay: ms, allowance: last ? sceneAllowanceMs(last.events) : 0 });
@@ -326,7 +327,7 @@ describe('LocalRoom', () => {
     published = events;
     base = timers.setTimer;
     room.connect();
-    const rng = createRng('cena-0/me');
+    const rng = createRng('cena-9/me');
     for (let i = 0; i < 6000 && room.room?.status !== 'FINISHED'; i++) {
       const view = room.state!.view;
       if (myTurn(view) && (view.phase.kind !== 'EQUIP' || !equipIsAutomatic(view.config, view.round, view.self))) {
@@ -482,8 +483,9 @@ describe('LocalRoom', () => {
       // (procuradas de novo no ponto 16, com o greedy na janela da Ressurreição, e no Roubo com o buff da fileira, 2026-11-16: as partidas
       // mudaram; e na compra reduzida da regra 15, quando a `diag-20` saiu e a `diag-99` entrou, a que tem o vazio logo depois de uma cena;
       // nas regras 16 (Defender) a `diag-99` deu lugar à `diag-157`, com o mesmo vazio depois de cena; nas regras 19, as especiais no
-      // Equipar do começo, as três deram lugar a `diag-2`, `diag-52` e `diag-192`; na Compra extra, regras 20, a `diag-52` deu lugar à `diag-284`).
-      for (const seed of ['diag-2', 'diag-284', 'diag-192']) {
+      // Equipar do começo, as três deram lugar a `diag-2`, `diag-52` e `diag-192`; na Compra extra, regras 20, a `diag-52` deu lugar à `diag-284`; com uma especial por
+      // rodada inicial, regras 21, ficou a `diag-192` e entraram a `diag-17` e a `diag-47`, as três com o vazio depois de cena).
+      for (const seed of ['diag-17', 'diag-47', 'diag-192']) {
         const { room, timers } = setup(seed);
         room.connect();
         const rng = createRng(`${seed}/me`);
@@ -1105,7 +1107,7 @@ describe('LocalRoom: o Slot da Sorte', () => {
 
   it('o Slot do Bot conta 1 s de espera', async () => {
     const checked: Array<{ delay: number; expected: number }> = [];
-    for (const seed of ['slot-32', 'slot-72', 'slot-97']) {
+    for (const seed of ['slot-2', 'slot-6', 'slot-7']) {
       let published: ConnectionEvent[] = [];
       let base: FakeTimers['setTimer'] = () => undefined;
       const { room, timers, events } = setup(seed, {

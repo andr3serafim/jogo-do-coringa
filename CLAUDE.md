@@ -24,6 +24,7 @@ Tudo menos `packages/web` roda direto no Node ≥ 24.2:
 
 - Replays em `packages/engine/test/fixtures/golden-replays.json`; regravar: `pnpm --filter @coringa/sim record-golden`.
 - Mudou o resultado de uma partida: revise o diff dos snapshots, aceite com `pnpm --filter @coringa/engine exec vitest run -u`, suba `RULES_VERSION` (`engine/src/version.ts`), registre o digest em `RULES_DIGESTS` (`engine/test/rules-version.test.ts`) e diga no commit qual regra mudou.
+- Subiu `RULES_VERSION`: suba também o `rulesVersion` de `packages/web/e2e/fixtures/{mausoleu,slot-da-sorte}.json` (se as partidas seguem iguais); sem isso, o aviso de outra versão ocupa a tela e o E2E do Mausoléu a 390 px falha.
 
 ## Idioma
 

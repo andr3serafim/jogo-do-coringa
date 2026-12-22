@@ -1,5 +1,5 @@
 import { buffBlock } from './buff-block.ts';
-import { guardLimit, openingRoom, openingSpecialsOn } from './opening.ts';
+import { guardLimit, openingLimit, openingRoom, openingSpecialsOn } from './opening.ts';
 import { discardsOwed } from './config.ts';
 import { canExtraDraw } from './extra-draw.ts';
 import { canCollectSpecial, specialResurrectionChoices } from './mausoleum.ts';
@@ -127,7 +127,7 @@ function equipOptions(view: PlayerView): Destination[][] {
 
 /**
  * As escolhas de especiais do Equipar do começo (regras 19), uma por quantidade de J, Q e K, das primeiras da mão de cada tipo: de nenhuma
- * até o que cabe (`openingRoom`). Fora do começo, só a escolha vazia.
+ * até o que cabe (`openingRoom`) e, nas regras 21, no máximo uma ao todo (`openingLimit`). Fora do começo, só a escolha vazia.
  */
 export function openingChoices(view: PlayerView): string[][] {
   if (!openingSpecialsOn(view.config, view.round)) return [[]];
@@ -136,7 +136,9 @@ export function openingChoices(view: PlayerView): string[][] {
   const ofKind = (kind: 'J' | 'Q' | 'K') => self.hand.filter((c) => c.kind === kind).map((c) => c.id);
   const limit = room;
   const counts = (kind: 'J' | 'Q' | 'K') => Array.from({ length: Math.min(limit[kind], ofKind(kind).length) + 1 }, (_, n) => ofKind(kind).slice(0, n));
-  return counts('J').flatMap((js) => counts('Q').flatMap((qs) => counts('K').map((ks) => [...js, ...qs, ...ks])));
+  return counts('J')
+    .flatMap((js) => counts('Q').flatMap((qs) => counts('K').map((ks) => [...js, ...qs, ...ks])))
+    .filter((ids) => ids.length <= openingLimit(view.config));
 }
 
 /**

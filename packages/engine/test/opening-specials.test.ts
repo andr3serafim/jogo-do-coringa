@@ -1,4 +1,4 @@
-// Regras 19 (autor em 2026-12-21): J, Q e K também se equipam nas duas rodadas de Equipar do começo, em segredo, com as numéricas, e sem
+// Regras 19 (autor em 2026-12-21) e 21 (2026-12-22, uma especial por rodada): J, Q e K também se equipam nas duas rodadas de Equipar do começo, em segredo, com as numéricas, e sem
 // nenhum efeito até a 3ª rodada (sem janela de reação, escudo, Juízo Final nem cura passiva).
 import { describe, expect, it } from 'vitest';
 import { healFromDefense } from '../src/combat.ts';
@@ -6,6 +6,9 @@ import { legalActions } from '../src/legal-actions.ts';
 import type { GameState, NumCard } from '../src/types.ts';
 import { viewFor } from '../src/view.ts';
 import { P1, P2, act, actErr, handId, player, setup, steps, type PlayerSetup } from './helpers.ts';
+
+/** As regras 19 e 20, antes do limite de uma especial por rodada inicial: quantas couberem (os replays delas). */
+const MANY = { openingSingleSpecial: undefined };
 
 /** Rodada `round` de Equipar, P1 com a iniciativa. Cada um tem uma numérica por montar. */
 function opening(p1: PlayerSetup, options: { round?: number; p2?: PlayerSetup; config?: Record<string, unknown> } = {}): GameState {
@@ -24,9 +27,49 @@ const ids = (s: GameState, kinds: Array<'J' | 'Q' | 'K' | 'A' | 'W'>): string[] 
   return kinds.map((k) => handId(s, P1, k === 'W' ? 'WILD' : k, (seen[k] = (seen[k] ?? -1) + 1)));
 };
 
+describe('regras 21: uma especial por rodada inicial', () => {
+  it('nas duas rodadas, com ou sem a iniciativa, só uma entra, do mesmo tipo ou não; as outras ficam na mão', () => {
+    for (const round of [1, 2]) {
+      for (const initiative of [P1, P2]) {
+        const s = opening({ hand: ['J', 'J', 'J', 'K'] }, { round });
+        s.initiative = initiative;
+        for (const pair of [['J', 'J'], ['J', 'K']] as const) {
+          expect(actErr(s, P1, { type: 'EQUIP', destinations: ['ATK'], specials: ids(s, [...pair]) })).toBe('BUFF_LIMIT');
+        }
+        const { state } = steps(s, [
+          [P1, { type: 'EQUIP', destinations: ['ATK'], specials: ids(s, ['J']) }],
+          [P2, { type: 'EQUIP', destinations: ['DEF'] }],
+        ]);
+        expect(player(state, P1).attackBuffs).toHaveLength(1);
+        // A 2ª rodada pode ter dado cartas novas: as três que esperaram seguem na mão.
+        expect(player(state, P1).hand.filter((c) => s.players[0]!.hand.some((h) => h.id === c.id))).toHaveLength(3);
+      }
+    }
+  });
+
+  it('uma por rodada: na 2ª entra mais uma', () => {
+    const s = opening({ hand: ['J', 'J', 'J'] });
+    const { state } = steps(s, [
+      [P1, { type: 'EQUIP', destinations: ['ATK'], specials: ids(s, ['J']) }],
+      [P2, { type: 'EQUIP', destinations: ['DEF'] }],
+    ]);
+    expect(state.round).toBe(2);
+    const equip = legalActions(viewFor(state, P1)).find((a) => a.type === 'EQUIP' && a.specials?.length === 1);
+    expect(player(act(state, P1, equip!).state, P1).submittedSpecials).toHaveLength(1);
+  });
+
+  it('a lista legal traz a montagem sem especiais e uma por tipo', () => {
+    const s = opening({ hand: ['J', 'Q', 'K', 'K', 'A'] });
+    const equips = legalActions(viewFor(s, P1)).filter((a) => a.type === 'EQUIP');
+    // 2 montagens (Ataque ou Defesa) × 4 (nenhuma, J, Q ou K).
+    expect(equips).toHaveLength(8);
+    expect(equips.every((a) => (a.specials ?? []).length <= 1)).toBe(true);
+  });
+});
+
 describe('regras 19: as especiais no Equipar do começo', () => {
   it('J, Q e K ficam na mão em segredo e entram na revelação, sem janela de reação', () => {
-    const s = opening({ hand: ['J', 'Q', 'K', 'A'] });
+    const s = opening({ hand: ['J', 'Q', 'K', 'A'] }, { config: MANY });
     const specials = ids(s, ['J', 'Q', 'K']);
     const sent = act(s, P1, { type: 'EQUIP', destinations: ['ATK'], specials });
     // Antes da revelação, nada sai da mão: o outro vê a mesma contagem.
@@ -58,8 +101,8 @@ describe('regras 19: as especiais no Equipar do começo', () => {
     expect(actErr(twice, P1, { type: 'EQUIP', destinations: ['ATK'], specials: [k!, k!] })).toBe('INVALID_CARD');
   });
 
-  it('o limite da iniciativa vale: 1 J e 1 Q por rodada para quem a tem; o outro põe quantos couberem', () => {
-    const s = opening({ hand: ['J', 'J'] }, { p2: { hand: ['J', 'J'] } });
+  it('sem a chave das regras 21, o limite da iniciativa vale: 1 J e 1 Q por rodada para quem a tem; o outro põe quantos couberem', () => {
+    const s = opening({ hand: ['J', 'J'] }, { p2: { hand: ['J', 'J'] }, config: MANY });
     expect(actErr(s, P1, { type: 'EQUIP', destinations: ['ATK'], specials: ids(s, ['J', 'J']) })).toBe('INITIATIVE_LIMIT');
     const theirs = [handId(s, P2, 'J', 0), handId(s, P2, 'J', 1)];
     expect(() => act(s, P2, { type: 'EQUIP', destinations: ['ATK'], specials: theirs })).not.toThrow();
@@ -78,8 +121,8 @@ describe('regras 19: as especiais no Equipar do começo', () => {
     expect(actErr(s, P1, { type: 'EQUIP', destinations: ['ATK'], specials: ids(s, ['J']) })).toBe('BUFF_LIMIT');
   });
 
-  it('a lista legal traz uma variante por quantidade de J, Q e K, além da montagem sem especiais', () => {
-    const s = opening({ hand: ['J', 'K', 'K', 'A'] });
+  it('sem a chave das regras 21, a lista legal traz uma variante por quantidade de J, Q e K, além da montagem sem especiais', () => {
+    const s = opening({ hand: ['J', 'K', 'K', 'A'] }, { config: MANY });
     const equips = legalActions(viewFor(s, P1)).filter((a) => a.type === 'EQUIP');
     const shapes = new Set(equips.map((a) => (a.type === 'EQUIP' ? (a.specials ?? []).length : -1)));
     expect(shapes).toEqual(new Set([0, 1, 2, 3]));
@@ -90,9 +133,9 @@ describe('regras 19: as especiais no Equipar do começo', () => {
   });
 
   it('4 K no começo: ficam na Guarda, sem Juízo Final; ele volta a valer quando a Guarda cai e chega a 4 de novo no jogo', () => {
-    const s = opening({ hand: ['K', 'K'], guard: 2 });
+    const s = opening({ hand: ['K'], guard: 3 });
     const { state } = steps(s, [
-      [P1, { type: 'EQUIP', destinations: ['ATK'], specials: ids(s, ['K', 'K']) }],
+      [P1, { type: 'EQUIP', destinations: ['ATK'], specials: ids(s, ['K']) }],
       [P2, { type: 'EQUIP', destinations: ['DEF'] }],
     ]);
     const p1 = player(state, P1);

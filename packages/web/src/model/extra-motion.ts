@@ -14,3 +14,6 @@ export const EXTRA_AT = {
   deck: 1_500,
   end: PACE_MS.ExtraDrawEarned!,
 } as const;
+
+/** Quanto fica no ar o "Compra extra +1", desde que o fio chega ao monte (`EXTRA_AT.deck`): dá para ler com folga. */
+export const EXTRA_NOTE_MS = 1_800;

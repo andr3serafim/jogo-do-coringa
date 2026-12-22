@@ -1,7 +1,7 @@
 import { actingPlayers, applyAction, legalActions, viewFor, type Action, type GameState, type Phase, type PlayerId } from '@coringa/engine';
 import { determinize } from '../experiments/determinize.ts';
 import { createRng, type Rng } from '../rng.ts';
-import { boardScore, placeAll } from './eval.ts';
+import { boardScore, placeEquip } from './eval.ts';
 import { greedyBot } from './greedy.ts';
 import type { StateBot } from './types.ts';
 
@@ -90,8 +90,14 @@ function orderCandidates(state: GameState, seat: PlayerId, legal: Action[], seed
   if (view.phase.kind !== 'EQUIP') return [...head, ...rest];
   const scored = rest
     .filter(isEquip)
-    .map((action) => ({ action, value: boardScore(placeAll(view.self, view.self.pending, action.destinations), view.opponent) }));
-  return [...head, ...scored.sort((a, b) => b.value - a.value).map((s) => s.action)];
+    .map((action) => ({ action, value: boardScore(placeEquip(view, action), view.opponent) }));
+  const sorted = scored.sort((a, b) => b.value - a.value).map((s) => s.action);
+  // No Equipar do começo cabe uma especial só (regras 21): a melhor montagem de cada tipo (J, Q, K) vem antes do corte, porque a avaliação da
+  // mesa não conta o K, e só os rollouts dizem se ele vale mais.
+  const kindOf = (a: Action | undefined) => (a?.type === 'EQUIP' && a.specials?.length === 1 ? view.self.hand.find((c) => c.id === a.specials![0])?.kind : undefined);
+  const tried = new Set([undefined, kindOf(head[0])]);
+  const perKind = sorted.filter((a) => !tried.has(kindOf(a)) && tried.add(kindOf(a)));
+  return [...head, ...perKind, ...sorted.filter((a) => !perKind.includes(a))];
 }
 
 /**
