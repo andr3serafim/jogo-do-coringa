@@ -27,7 +27,9 @@ import type { QueueSession, QueueSnapshot } from '../../model/queue-session.ts';
 import { loadNickname, loadPrefs, saveSeat, type KeyValueStore } from '../../model/storage.ts';
 import { loadScenes } from '../anim/scenes-loader.ts';
 import { LooksProvider } from '../cards/LooksProvider.tsx';
+import { useMenuMotion } from '../menu/menu-theme.tsx';
 import { StampButton } from '../menu/parts.tsx';
+import { Found } from '../search/Found.tsx';
 import { SearchOver, Waiting, type Exit } from '../search/Waiting.tsx';
 import { TOO_MANY } from '../text.ts';
 import { useWakeLock } from '../useWakeLock.ts';
@@ -128,6 +130,7 @@ function Searching({ queue, nickname, store, marks, reload }: SearchingProps) {
 
   const subscribe = useCallback((listener: () => void) => session?.subscribe(listener) ?? (() => undefined), [session]);
   const snapshot = useSyncExternalStore(subscribe, () => session?.snapshot() ?? CONNECTING);
+  const { reduced } = useMenuMotion();
   useWakeLock(snapshot.kind !== 'ended' && snapshot.kind !== 'stopped');
 
   const leave = (to: Exit) => {
@@ -150,7 +153,6 @@ function Searching({ queue, nickname, store, marks, reload }: SearchingProps) {
     case 'connecting':
     case 'reconnecting':
     case 'waiting':
-    case 'found':
       return (
         <LooksProvider look={look}>
           <Waiting
@@ -162,6 +164,8 @@ function Searching({ queue, nickname, store, marks, reload }: SearchingProps) {
           />
         </LooksProvider>
       );
+    case 'found':
+      return <Found snapshot={snapshot} reduced={reduced} onConfirm={() => session?.confirm()} />;
     case 'seat':
       return null;
     case 'ended': {

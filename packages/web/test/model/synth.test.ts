@@ -215,6 +215,7 @@ const ALL_CUES: Record<Cue, true> = {
   'slot-trava': true,
   'slot-fanfarra': true,
   'slot-fanfarra-especial': true,
+  oponente: true,
 };
 const CUES = Object.keys(ALL_CUES) as Cue[];
 
@@ -269,6 +270,23 @@ describe('os sons das jogadas comuns seguem o movimento delas (sub-projeto 6 §8
   it('compra: quatro estalos de papel, 40 ms um depois do outro', () => {
     const times = startsAt(setup().play('compra'));
     expect([...new Set(times)].sort((a, b) => a - b)).toEqual([0, 0.04, 0.08, 0.12]);
+  });
+});
+
+describe('o oponente encontrado (spec 2026-12-22-busca-casual §2.3)', () => {
+  it('dois tambores graves e quatro notas que sobem, com o brilho na última', () => {
+    const tones = setup({ random: () => 0.5 }).play('oponente').filter((node): node is FakeOscillator => node instanceof FakeOscillator);
+    const at = (node: FakeOscillator) => Number((node.startedAt! - NOW).toFixed(2));
+    const notes = tones.map((node) => [at(node), Math.round(node.frequency.scheduled[0]!)]);
+    expect(notes).toEqual([
+      [0, 130],
+      [0.2, 130],
+      [0.42, 587],
+      [0.52, 740],
+      [0.62, 880],
+      [0.72, 1175],
+      [0.72, 3520],
+    ]);
   });
 });
 
@@ -503,6 +521,8 @@ describe('createSynth', () => {
     cura: HEAL_MOTION.beatMs / 1000,
     // A da sua especial em curva (2026-12-12) acompanha o voo: o assentar no toque da vaga, antes do fim da batida.
     'carta-curva': SPECIAL_EQUIP_MS / 1000,
+    // O oponente encontrado: os tambores, as quatro notas e a última que fica no ar. Chama quem largou o celular na mesa.
+    oponente: 1.42,
     // O giro do Slot: os tiques, a tensão e o coração, e o silêncio da pausa quase alinhada (nada soa depois de `pauseEnd`).
     'slot-giro': SLOT_AT.pauseEnd / 1000,
     // As fanfarras tocam na trava e acabam antes do fim da batida do Slot.

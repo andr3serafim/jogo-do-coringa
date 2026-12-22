@@ -455,3 +455,379 @@
 .menu[data-movimento-reduzido] :is(.busca-verso > i:nth-child(n + 2):not(:only-child), .busca-dica-tempo i) {
   opacity: 0;
 }
+
+/* ===== "André × Duda" ===== */
+.achou {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  height: 100dvh;
+  min-height: 460px;
+  overflow: hidden;
+  background: var(--color-tinta);
+}
+
+.achou-titulo {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 auto;
+  padding: 16px 12px 14px;
+  border-bottom: 5px solid var(--color-ouro);
+  background: var(--color-tinta);
+  color: var(--color-ouro);
+  font-family: var(--font-madeira);
+  font-size: clamp(19px, 5.8vw, 32px);
+  line-height: 1.05;
+  letter-spacing: 0.03em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.achou-titulo > span {
+  display: inline-block;
+}
+
+.achou-canto {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.achou-canto[data-lado='opponent'] {
+  padding: 78px 24px 62px;
+  background: radial-gradient(120% 95% at 50% 100%, #2b8a5c 0%, #1d6b47 50%, #124a31 100%);
+  color: var(--color-papel);
+}
+
+.achou-canto[data-lado='me'] {
+  padding: 62px 24px 118px;
+  background: radial-gradient(120% 95% at 50% 0%, #fcd3df 0%, #eda4b9 52%, #d98aa2 100%);
+  color: var(--color-tinta);
+}
+
+/* A largura que o carimbo pode ocupar: o `NameStamp` a mede. */
+.achou-nome {
+  display: flex;
+  justify-content: center;
+  width: min(82vw, 100%);
+}
+
+.nome-carimbo {
+  flex: none;
+  /* Em cima, o espaço do acento. */
+  padding: 0.24em 0.32em 0.2em;
+  border: 5px solid currentcolor;
+  font-family: var(--font-madeira);
+  line-height: 1;
+  letter-spacing: 0.03em;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+  rotate: -4deg;
+}
+
+.nome-carimbo[data-lado='opponent'] {
+  rotate: 3deg;
+}
+
+.nome-carimbo > span {
+  display: block;
+}
+
+.achou-lugar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.achou-lugar img {
+  flex: none;
+  width: 42px;
+  height: 29px;
+  border: 2px solid var(--color-tinta);
+  object-fit: cover;
+}
+
+.achou-lugar :is(b, small) {
+  display: block;
+}
+
+.achou-lugar b {
+  font-size: 18px;
+  line-height: 1.15;
+}
+
+.achou-lugar small {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.achou-versus {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  translate: -50% -50%;
+  border: 5px solid var(--color-ouro);
+  border-radius: 50%;
+  background: var(--color-tinta);
+  color: var(--color-ouro);
+  font-family: var(--font-madeira);
+  font-size: 60px;
+  line-height: 1;
+}
+
+.achou-versus span {
+  translate: 0 -5%;
+}
+
+.achou-jogar {
+  position: absolute;
+  z-index: 3;
+  bottom: 24px;
+  left: 50%;
+  width: min(340px, 100% - 52px);
+  translate: -50% 0;
+}
+
+.achou-jogar .menu-carimbo {
+  min-height: 64px;
+  font-size: 24px;
+}
+
+.achou-resta {
+  font-family: var(--font-texto, 'Archivo Variable', sans-serif);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.achou-barra {
+  height: 6px;
+  margin-top: 10px;
+  background: rgb(23 18 15 / 0.24);
+}
+
+.achou-barra i {
+  display: block;
+  height: 100%;
+  background: var(--color-tinta);
+  transform-origin: left;
+  animation: achou-esvazia linear both;
+}
+
+.achou-espera {
+  display: grid;
+  place-items: center;
+  min-height: 64px;
+  overflow: hidden;
+  border: 3px solid var(--color-tinta);
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  font-family: var(--font-madeira);
+  font-size: 17px;
+  letter-spacing: 0.02em;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.achou-espera:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+@media (width >= 700px) {
+  .achou {
+    grid-template-rows: none;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .achou-canto {
+    gap: 26px;
+  }
+
+  .achou-canto[data-lado='me'] {
+    order: -1;
+    padding: 90px 70px 150px 30px;
+    background: radial-gradient(95% 120% at 100% 50%, #fcd3df 0%, #eda4b9 52%, #d98aa2 100%);
+  }
+
+  .achou-canto[data-lado='opponent'] {
+    padding: 90px 30px 150px 70px;
+    background: radial-gradient(95% 120% at 0% 50%, #2b8a5c 0%, #1d6b47 50%, #124a31 100%);
+  }
+
+  .achou-nome {
+    width: min(36vw, 100%);
+  }
+
+  .achou-versus {
+    top: calc(50% - 30px);
+    width: 132px;
+    height: 132px;
+    font-size: 88px;
+  }
+
+  .achou-jogar {
+    bottom: 44px;
+    padding: 16px 16px 14px;
+    border: 5px solid var(--color-ouro);
+    background: var(--color-tinta);
+  }
+
+  .achou-jogar .menu-carimbo {
+    --carimbo-sombra: 0px;
+  }
+
+  .achou-barra {
+    background: rgb(255 255 255 / 0.18);
+  }
+
+  .achou-barra i {
+    background: var(--color-ouro);
+  }
+
+  .achou-lugar img {
+    width: 56px;
+    height: 39px;
+  }
+
+  .achou-lugar b {
+    font-size: 22px;
+  }
+
+  .achou-lugar small {
+    font-size: 16px;
+  }
+}
+
+/* O celular deitado: tudo menor, para o botão nunca sair da tela. */
+@media (height < 560px) and (width >= 560px) {
+  .achou {
+    min-height: 320px;
+    grid-template-rows: none;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .achou-titulo {
+    padding-block: 8px;
+    border-bottom-width: 3px;
+    font-size: 19px;
+  }
+
+  .achou-canto {
+    gap: 12px;
+  }
+
+  .achou-canto[data-lado='me'] {
+    order: -1;
+    padding: 44px 48px 92px 20px;
+  }
+
+  .achou-canto[data-lado='opponent'] {
+    padding: 44px 20px 92px 48px;
+  }
+
+  .achou-versus {
+    top: calc(50% - 26px);
+    width: 72px;
+    height: 72px;
+    font-size: 46px;
+  }
+
+  .achou-jogar {
+    bottom: 12px;
+    padding: 8px;
+    border-width: 3px;
+    background: var(--color-tinta);
+  }
+
+  .achou-jogar .menu-carimbo,
+  .achou-espera {
+    min-height: 48px;
+  }
+
+  .achou-barra {
+    margin-top: 6px;
+  }
+}
+
+/* A entrada: os dois lados chegam das bordas, os carimbos batem e a localidade aparece por último. */
+.achou:not([data-movimento-reduzido]) {
+  --achou-de: 0 -100%;
+
+  .achou-canto {
+    animation: achou-entra 380ms cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
+  }
+
+  .achou-canto[data-lado='me'] {
+    --achou-de: 0 100%;
+  }
+
+  .nome-carimbo,
+  .achou-versus {
+    animation: achou-carimba 340ms cubic-bezier(0.2, 1.5, 0.4, 1) 420ms backwards;
+  }
+
+  .achou-versus {
+    animation-delay: 620ms;
+  }
+
+  .nome-carimbo[data-lado='opponent'] {
+    animation-delay: 820ms;
+  }
+
+  .achou-lugar {
+    animation: achou-sobe 260ms ease 1080ms backwards;
+  }
+}
+
+@media (width >= 700px) {
+  .achou:not([data-movimento-reduzido]) {
+    --achou-de: 100% 0;
+
+    .achou-canto[data-lado='me'] {
+      --achou-de: -100% 0;
+    }
+  }
+}
+
+@keyframes achou-entra {
+  from {
+    translate: var(--achou-de);
+  }
+}
+
+@keyframes achou-carimba {
+  from {
+    scale: 1.7;
+    opacity: 0;
+  }
+}
+
+@keyframes achou-sobe {
+  from {
+    translate: 0 10px;
+    opacity: 0;
+  }
+}
+
+@keyframes achou-esvazia {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}

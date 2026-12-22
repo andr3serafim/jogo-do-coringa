@@ -243,6 +243,15 @@ const A5 = 880;
  * curto, original e sem pico. Golpes mais pesados são mais graves, mais longos e mais cheios.
  */
 const RECIPES: Record<Cue, (voices: Voices) => void> = {
+  // O oponente encontrado (spec 2026-12-22-busca-casual §2.3): dois tambores de chamada, quatro notas que sobem e um brilho na última. Precisa
+  // chamar quem largou o celular na mesa: é mais longa e mais aberta que as pistas das jogadas.
+  oponente: ({ tone }) => {
+    for (const at of [0, 0.2]) tone({ wave: 'sine', from: 130, to: 55, at, length: 0.22, peak: 0.5 });
+    [587, 740, 880, 1175].forEach((from, i) => {
+      tone({ wave: 'triangle', from, at: 0.42 + i * 0.1, length: i === 3 ? 0.7 : 0.2, peak: 0.22 });
+    });
+    tone({ wave: 'sine', from: 3520, at: 0.72, length: 0.5, peak: 0.05 });
+  },
   // A sua carta sai da mão (sub-projeto 6 §8): o sopro do papel no voo, e o estalo e a batida seca quando ela assenta (depois do recuo e da mola).
   // Sons premium (§5.4): a gravação do voo e a do cartão que assenta por cima; a síntese vira o corpo (um "tum" grave e macio) e o ar.
   carta: ({ tone, noise, sample }) => {
@@ -676,6 +685,7 @@ const SEND: Record<Cue, number> = {
   'slot-trava': 0.06,
   'slot-fanfarra': 0.3,
   'slot-fanfarra-especial': 0.4,
+  oponente: 0.25,
 };
 
 /** Os desvios de cada `play` (spec §5.3): altura da síntese ±2%, da amostra ±3%; volume só para baixo (o pico da receita é o teto). */

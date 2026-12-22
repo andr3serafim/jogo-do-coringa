@@ -63,7 +63,9 @@ export type Cue =
   /** A fanfarra da numérica, na trava. */
   | 'slot-fanfarra'
   /** A da especial: mais longa e mais cheia. */
-  | 'slot-fanfarra-especial';
+  | 'slot-fanfarra-especial'
+  /** O oponente encontrado na busca (spec 2026-12-22-busca-casual §2.3): não vem de batida, quem a toca é a tela do par. */
+  | 'oponente';
 
 /** A pista do golpe de `damage` pontos, pelo peso dele (`impactForce`, o mesmo do tremor); dano zero (a defesa segurou tudo) é mudo. */
 function strikeCue(damage: number): Cue | null {

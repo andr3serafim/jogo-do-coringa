@@ -29,6 +29,12 @@ Os sons são sintetizados em código (`src/sound/synth.ts`), com uma camada de a
 (`src/sound/samples/`). As amostras vêm de Kenney Vleugels (kenney.nl), pacotes Casino Audio 1.1, Impact Sounds e RPG Audio, em **CC0 1.0** (domínio público): uso comercial livre, sem atribuição obrigatória. Foram recortadas e normalizadas
 por nós; a tabela arquivo → original está em `src/sound/samples/LEIAME.md`.
 
+## Bandeiras
+
+As bandeiras da busca de oponente (`public/bandeiras/`) vêm do pacote `country-flag-icons` 1.6.20 (formato 3×2), de @catamphetamine, sob a
+licença **MIT**, cujo texto acompanha os arquivos em `public/bandeiras/LICENSE.txt`. Foram copiadas sem modificação, só com o nome em
+minúsculas; o pacote não é dependência do projeto.
+
 ## Música
 
 As duas faixas da música de fundo (`src/sound/music/`) são de RandomMind (OpenGameArt): "Medieval: The Old Tower Inn" e

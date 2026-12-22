@@ -346,6 +346,16 @@ describe('os encerramentos', () => {
 });
 
 describe('a passagem à sala', () => {
+  it('o oponente encontrado: o toque em Jogar confirma o par na fila, uma vez, e a tela espera por ele', () => {
+    const { queue, receive } = setup();
+    receive(found());
+    fireEvent.click(screen.getByRole('button', { name: 'Jogar' }));
+    expect(queue.last().sent.filter((text) => text.includes('confirm')).map((text) => JSON.parse(text) as unknown)).toEqual([{ t: 'confirm', match: 'm1' }]);
+    expect(screen.getByRole('status')).toHaveTextContent('Esperando Duda…');
+    expect(screen.getByRole('status')).toHaveFocus();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
   it('guarda o assento antes de ir, e o histórico não guarda a busca', () => {
     const { store, receive } = setup();
     receive(found());
