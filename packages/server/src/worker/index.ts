@@ -1,5 +1,6 @@
 import { acceptAndClose, handle } from './router.ts';
 
+export { Queue } from './queue.ts';
 export { Room } from './room.ts';
 
 /** Fechamento de um upgrade que deu erro no servidor: o cliente reconecta (não está em FINAL_CLOSE_CODES). */

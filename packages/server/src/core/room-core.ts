@@ -20,7 +20,18 @@ import type { Connection } from './lobby.ts';
 import { ROOM_LIMITS, STATE_SCHEMA, TIMERS } from './timers.ts';
 import { base64url, sha256Hex } from './tokens.ts';
 import { ackFail, deliverSteps, sendReplay, sendRoom } from './views.ts';
-import type { CoreDeps, CoreResult, Effects, LookInput, RoomRecord, SeatId, SeatRecord, SocketInfo } from './types.ts';
+import type {
+  CoreDeps,
+  CoreResult,
+  Effects,
+  LookInput,
+  MatchedRoom,
+  MatchedSeat,
+  RoomRecord,
+  SeatId,
+  SeatRecord,
+  SocketInfo,
+} from './types.ts';
 
 /** Função à parte para o TypeScript não fixar o `status` depois de um `continue` no laço do alarme. */
 const isFinished = (record: RoomRecord): boolean => record.status === 'FINISHED';
@@ -120,6 +131,56 @@ export class RoomCore {
     effects.persist = true;
     effects.logs.push({ evt: 'room.created', code, playerId: 'p1' });
     return { ok: true, value: { code, token, playerId: 'p1' }, effects };
+  }
+
+  /**
+   * A sala da busca casual (spec 2026-12-22-busca-casual §4.2): nasce com os dois assentos, o primeiro da lista em `p1`, e larga sozinha
+   * quando os dois conectam (`lobby.hello`). Se isso não acontece até o `arrival`, fecha com 4010. A vida é a padrão do motor.
+   */
+  async createMatched(
+    code: string,
+    seats: readonly [MatchedSeat, MatchedSeat],
+    now: number,
+  ): Promise<CoreResult<MatchedRoom, 'EXISTS' | 'BAD_NICKNAME'>> {
+    const names = seats.map((seat) => normalizeNickname(seat.nickname));
+    const [first, second] = names;
+    if (!first || !second) return this.#fail('BAD_NICKNAME');
+    const [one, two] = [await this.#newToken(), await this.#newToken()];
+
+    // Sem `await` daqui até o fim: leitura e gravação do registro são atômicas.
+    if (this.#record) return this.#fail('EXISTS');
+    const seat = (id: SeatId, nickname: string, tokenHash: string, look: LookInput | undefined): SeatRecord => ({
+      id,
+      nickname,
+      tokenHash,
+      ready: false,
+      wantsRematch: false,
+      offlineSince: now,
+      ...seatLook(look),
+    });
+    this.#record = {
+      schema: STATE_SCHEMA,
+      code,
+      createdAt: now,
+      status: 'LOBBY',
+      seats: [seat('p1', first, one.tokenHash, seats[0].look), seat('p2', second, two.tokenHash, seats[1].look)],
+      score: { p1: 0, p2: 0 },
+      gameNo: 0,
+      outcome: null,
+      seq: 0,
+      epoch: 0,
+      game: null,
+      origin: 'QUEUE',
+      agenda: [
+        { kind: 'arrival', at: now + TIMERS.arrivalMs },
+        { kind: 'idleExpiry', at: now + TIMERS.idleExpiryMs },
+        { kind: 'hardExpiry', at: now + TIMERS.hardExpiryMs },
+      ],
+    };
+    const effects = this.#effects();
+    effects.persist = true;
+    effects.logs.push({ evt: 'room.created', code, playerId: 'p1' }, { evt: 'room.joined', code, playerId: 'p2' });
+    return { ok: true, value: { code, tokens: { p1: one.token, p2: two.token } }, effects };
   }
 
   async join(
@@ -370,16 +431,24 @@ export class RoomCore {
       case 'hello':
         return reply({ t: 'error', code: 'BAD_MESSAGE', message: 'hello repetido' });
       case 'ready':
-        if (record.status !== 'LOBBY') return wrongStatus();
+        // A sala da busca larga sozinha: não há pronto a marcar.
+        if (record.status !== 'LOBBY' || record.origin === 'QUEUE') return wrongStatus();
         return lobby.ready(effects, record, seat, message.ready, sockets, this.#deps, now);
       case 'leave':
         if (record.status !== 'LOBBY') return wrongStatus();
+        // Na sala da busca o assento não vaga (alguém com o código entraria): quem sai é como quem não chegou, e a sala acaba.
+        if (record.origin === 'QUEUE') {
+          this.#close(effects, socketId, CLOSE.LEAVE, 'saiu da sala');
+          return this.#expire(effects, record, 'NO_SHOW', sockets.filter((socket) => socket.socketId !== socketId), now);
+        }
         return lobby.leave(effects, record, seat, sockets, now);
       case 'act':
         return this.#play(effects, record, socketId, sockets, now, game.playerAct(record, seat, message, now));
       case 'concede':
         return this.#play(effects, record, socketId, sockets, now, game.concede(record, seat, message.id, now));
       case 'chat': {
+        // Entre desconhecidos não há chat (o `room` também não o oferece).
+        if (record.origin === 'QUEUE') return reply(ackFail(message.id, 'CHAT_UNAVAILABLE', 'Esta partida não tem chat.'));
         const author = record.seats.find((candidate) => candidate.id === seat);
         const other = sockets.some((socket) => socket.seat !== null && socket.seat !== seat);
         if (!author || !other) {
@@ -464,6 +533,11 @@ export class RoomCore {
             if (item.kind === 'idleExpiry' && record.seats.some((seat) => seat.offlineSince === null)) break;
             this.#expire(effects, record, item.kind === 'idleExpiry' ? 'IDLE' : 'HARD', sockets, now);
             return effects;
+          case 'arrival':
+            // Vale só antes da largada, que já o tira da agenda; a conferência cobre o alarme repetido.
+            if (record.status !== 'LOBBY') break;
+            this.#expire(effects, record, 'NO_SHOW', sockets, now);
+            return effects;
           case 'presenceSweep':
             presence.sweepDue(record, item, sockets, now, effects);
             break;
@@ -502,7 +576,7 @@ export class RoomCore {
    * que seguem abertos recebem o `room` com o desfecho e o `replay` até o último passo: a casca aplica `send` antes de
    * `close` e de `deleteAll`, então chegam antes do 4000. Quem a varredura já fechou nesta rodada não recebe nada.
    */
-  #expire(effects: Effects, record: RoomRecord, reason: 'IDLE' | 'HARD', sockets: SocketInfo[], now: number): void {
+  #expire(effects: Effects, record: RoomRecord, reason: presence.ExpireReason, sockets: SocketInfo[], now: number): void {
     const playing = record.status === 'PLAYING';
     const closing = new Set(effects.close.map((entry) => entry.socketId));
     const expired = presence.expire(record, reason, sockets, now);

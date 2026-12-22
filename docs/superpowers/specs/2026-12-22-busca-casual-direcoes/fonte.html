@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Protótipo: busca, oponente encontrado e abertura</title>
+<style>
+@font-face { font-family: 'Alfa Slab One'; src: url('__ALFA__') format('woff2'); }
+@font-face { font-family: 'Archivo Variable'; font-weight: 100 900; font-stretch: 62% 125%; src: url('__ARCHIVO__') format('woff2'); }
+@font-face { font-family: 'Cinzel'; font-weight: 900; src: url('__CINZEL__') format('woff2'); }
+
+:root {
+  --tinta: #17120f; --papel: #f1f0ea; --vermelho: #b8261c; --ouro: #f5c238; --madeira: #8a5a2b; --madeira-escura: #1d120b;
+  --madeira-fonte: 'Alfa Slab One', serif;
+  --fio: #d9b25a;
+  --grao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .07 0 0 0 0 .06 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { font-family: 'Archivo Variable', sans-serif; color: var(--papel); background: #2b2724; display: grid; grid-template-columns: 264px minmax(0, 1fr); overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ouro); box-shadow: 0 0 0 6px var(--tinta); }
+.textura { filter: url(#aspera); }
+
+/* ===== Controles do protótipo (não fazem parte do jogo) ===== */
+.controles { height: 100dvh; overflow-y: auto; padding: 16px; background: #211e1b; font-size: 14px; display: flex; flex-direction: column; gap: 14px; }
+.controles h1 { font-size: 15px; font-weight: 700; }
+.controles p { color: #bdb6ab; line-height: 1.4; font-size: 13px; }
+.controles fieldset { border: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.controles legend { font-weight: 650; margin-bottom: 6px; padding: 0; font-size: 13px; }
+.controles button { min-height: 36px; padding: 4px 10px; border-radius: 6px; border: 1px solid #57504a; background: #322d29; font-size: 13px; }
+.controles button[aria-pressed='true'] { background: var(--papel); color: var(--tinta); border-color: var(--papel); font-weight: 650; }
+.abre-controles { display: none; }
+
+.area { height: 100dvh; display: grid; place-items: center; overflow: hidden; }
+.palco { position: relative; container: palco / size; width: 100%; height: 100%; overflow: hidden; background: var(--madeira-escura); isolation: isolate; }
+.area[data-moldura='celular'] .palco { width: 390px; height: min(844px, 100dvh - 24px); border-radius: 26px; box-shadow: 0 0 0 7px #0d0b0a; }
+.tela { position: absolute; inset: 0; overflow: hidden auto; }
+
+@media (width < 760px) {
+  body { display: block; }
+  .area, .area[data-moldura='celular'] .palco { width: 100%; height: 100dvh; border-radius: 0; box-shadow: none; }
+  .controles { position: fixed; inset: auto 0 0; height: auto; max-height: 70dvh; z-index: 20; padding-bottom: 68px; border-top: 3px solid var(--ouro); }
+  .controles:not([data-aberto]) { display: none; }
+  .controles .so-pc { display: none; }
+  .abre-controles { display: grid; place-items: center; position: fixed; right: 4px; bottom: 4px; z-index: 21; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--papel); background: rgb(23 18 15 / 0.82); }
+}
+
+/* ===== Carimbos do jogo ===== */
+.carimbo {
+  --face: var(--papel); --s: 4px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 54px; padding: 6px 18px; border: 3px solid var(--tinta); color: var(--tinta);
+  font-family: var(--madeira-fonte); font-size: 17px; letter-spacing: 0.04em; text-transform: uppercase;
+  background: var(--grao) 0 0 / 180px 180px, linear-gradient(180deg, color-mix(in oklab, var(--face) 78%, white), var(--face) 75%, color-mix(in oklab, var(--face) 88%, var(--tinta)));
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.5), inset 0 -2px 0 rgb(23 18 15 / 0.2), var(--s) var(--s) 0 var(--madeira);
+  transition: translate 120ms ease-out, box-shadow 120ms ease-out;
+}
+.carimbo.ouro { --face: var(--ouro); }
+.carimbo.pequeno { --s: 3px; min-height: 44px; font-size: 14px; padding: 4px 14px; }
+.carimbo:active { translate: var(--s) var(--s); box-shadow: none; }
+.carimbo[disabled] { cursor: default; }
+
+/* ===== Cartas ===== */
+.carta { position: relative; display: block; flex: none; width: var(--w, 60px); aspect-ratio: 0.72; border-radius: calc(var(--w, 60px) * 0.09); }
+.carta > * { position: absolute; }
+.carta .face { inset: 0; border-radius: inherit; overflow: hidden; }
+.carta .face.arte { border: 1.5px solid var(--metal); }
+.carta .face.arte img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.carta .face.cordel { background: var(--papel); border: calc(var(--w, 60px) * 0.045) solid var(--tinta); }
+.carta .valor { left: 7%; top: 3%; line-height: 1; font: 900 calc(var(--w, 60px) * 0.36) / 1 'Cinzel', serif; color: var(--metal); text-shadow: -1px 0 0 rgb(23 18 15 / .9), 1px 0 0 rgb(23 18 15 / .9), 0 -1px 0 rgb(23 18 15 / .9), 0 1px 0 rgb(23 18 15 / .9), 0 0 4px rgb(23 18 15 / .75); }
+.carta .cordel ~ .valor { font: 400 calc(var(--w, 60px) * 0.42) / 1.1 var(--madeira-fonte); color: var(--cor); text-shadow: none; }
+.carta .naipe { right: 7%; bottom: 5%; width: 27%; color: var(--metal); fill: currentColor; stroke: var(--tinta); stroke-width: 2.5px; stroke-linejoin: round; paint-order: stroke; }
+.carta .cordel ~ .naipe { color: var(--cor); stroke: none; width: 34%; }
+.carta .coringa { inset: 12% 10% auto; width: 80%; }
+.verso { inset: 0; border-radius: inherit; border: 2px solid var(--fio); }
+.verso[data-deck='cordel'] { border-color: var(--tinta); background: repeating-linear-gradient(45deg, var(--tinta) 0 3px, var(--papel) 3px 6px); }
+.verso[data-deck='bestiario'] { background: repeating-linear-gradient(45deg, #2b1640 0 3px, #4a2a6b 3px 6px); }
+.verso[data-deck='celestial'] { background: repeating-linear-gradient(45deg, #14305c 0 3px, #2c5a96 3px 6px); }
+.verso[data-deck='humano'] { background: repeating-linear-gradient(45deg, #3a0e12 0 3px, #6b1c22 3px 6px); }
+
+/* ===== 1. A espera, no Folheto ===== */
+.espera { color: var(--txt); background: var(--fundo); }
+.palco[data-tema='rosa'] { --txt: var(--tinta); --txt2: rgb(23 18 15 / 0.8); --linha: rgb(23 18 15 / 0.3); --fundo: radial-gradient(110% 70% at 50% 28%, #fcd3df 0%, #f0abbf 50%, #e594ab 100%); }
+.palco[data-tema='verde'] { --txt: var(--papel); --txt2: rgb(241 240 234 / 0.86); --linha: rgb(245 194 56 / 0.36); --fundo: radial-gradient(110% 70% at 50% 30%, #23805a 0%, #175f42 50%, #0c3b29 100%); }
+.moldura { position: absolute; inset: 12px; border: 1.5px solid var(--linha); pointer-events: none; }
+.palco[data-tema='verde'] .moldura { border-radius: 40px; }
+.coluna { position: relative; min-height: 100%; max-width: 30rem; margin: 0 auto; padding: 30px 26px; display: flex; flex-direction: column; justify-content: center; gap: clamp(12px, 2.4cqh, 22px); }
+.espera header { text-align: center; }
+.espera h2 { font: 400 clamp(23px, 7cqw, 32px) / 1.05 var(--madeira-fonte); text-transform: uppercase; letter-spacing: 0.02em; text-wrap: balance; }
+.relogio { margin-top: 6px; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.aviso { margin: 4px -8px 0; min-height: 21px; font-size: 15px; letter-spacing: -0.01em; font-weight: 600; color: var(--txt2); }
+
+.duelo { display: flex; align-items: center; justify-content: center; gap: 18px; --w: clamp(62px, 13.5cqh, 104px); perspective: 700px; }
+.duelo .lado { display: grid; justify-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+.duelo .vezes { font: 400 34px/1 var(--madeira-fonte); color: var(--vermelho); margin-bottom: 26px; }
+.palco[data-tema='verde'] .duelo .vezes { color: var(--ouro); }
+.duelo .minha { rotate: -5deg; filter: drop-shadow(0 6px 5px rgb(0 0 0 / 0.28)); }
+.duelo .dela { rotate: 5deg; filter: drop-shadow(0 6px 5px rgb(0 0 0 / 0.28)); }
+.duelo .dela .carta { animation: procura 2.4s ease-in-out infinite; }
+.duelo .interroga { inset: 0; display: grid; place-items: center; font: 400 calc(var(--w) * 0.62) / 1 var(--madeira-fonte); color: var(--papel); -webkit-text-stroke: 6px var(--tinta); paint-order: stroke fill; }
+@keyframes procura { 0%, 62% { transform: rotateY(0); } 81% { transform: rotateY(90deg); } 81.01% { transform: rotateY(-90deg); } 100% { transform: rotateY(0); } }
+.espera[data-estado='fim'] .dela { opacity: 0.45; }
+.espera[data-estado='fim'] .dela .carta { animation: none; }
+
+.painel { border: 3px solid var(--tinta); background: var(--papel); color: var(--tinta); box-shadow: 5px 5px 0 rgb(23 18 15 / 0.88); }
+.painel-tit { display: flex; align-items: center; justify-content: space-between; padding: 5px 6px 5px 16px; border-bottom: 2px solid var(--tinta); font: 400 17px/1 var(--madeira-fonte); text-transform: uppercase; letter-spacing: 0.04em; }
+.setas { display: flex; gap: 2px; }
+.setas button { width: 44px; height: 44px; border: 0; background: none; display: grid; place-items: center; }
+.setas button:hover { background: rgb(23 18 15 / 0.09); }
+.dica { padding: 14px 16px 12px; min-height: 226px; }
+@container palco (height < 780px) { .coluna { padding-block: 24px; gap: 10px; } .duelo { --w: 58px; } .duelo .vezes { margin-bottom: 20px; } .dica .cartas { --w: 40px; height: 56px; } .dica { min-height: 218px; padding-block: 10px; } .dica h3 { margin-top: 8px; } .saidas { gap: 2px; } .carimbo { min-height: 48px; } .espera h2 { font-size: 22px; } }
+.dica .cartas { --w: 50px; display: flex; gap: 6px; height: 70px; }
+.dica h3, .lista h3 { font: 400 19px/1.15 var(--madeira-fonte); margin: 12px 0 5px; }
+.dica p, .lista p { font-size: 16px; line-height: 1.4; text-wrap: pretty; }
+@container palco (width < 372px) { .coluna { padding: 18px 24px; } .duelo { --w: 48px; } .aviso { font-size: 14px; letter-spacing: -0.02em; } .dica p { font-size: 15px; } .coluna .dupla { gap: 10px; } .coluna .dupla .carimbo { font-size: 14px; padding-inline: 8px; } }
+.tempo-dica { height: 4px; background: rgb(23 18 15 / 0.14); }
+.tempo-dica i { display: block; height: 100%; background: var(--vermelho); transform-origin: left; }
+.saidas { text-align: center; font-size: 15px; color: var(--txt2); font-weight: 600; display: grid; gap: 8px; }
+.saidas .links { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 20px; }
+.saidas a { color: var(--txt); font-weight: 750; min-height: 32px; display: inline-flex; align-items: center; text-decoration: underline 2px var(--vermelho); text-underline-offset: 0.22em; }
+.palco[data-tema='verde'] .saidas a { text-decoration-color: var(--ouro); }
+.botoes { display: grid; gap: 14px; }
+.dupla { display: flex; gap: 14px; }
+.dupla .carimbo { flex: 1 1 auto; padding-inline: 10px; font-size: 15px; white-space: nowrap; }
+
+@container palco (width >= 900px) {
+  .espera .coluna { max-width: 60rem; display: grid; grid-template-columns: 1fr 1.1fr; column-gap: 56px; align-content: center; align-items: center; }
+  .espera header { grid-column: 1 / -1; margin-bottom: 14px; }
+  .espera h2 { font-size: 42px; }
+  .espera .duelo { grid-row: 2 / span 2; --w: 148px; }
+  .espera .duelo .lado { font-size: 18px; }
+  .espera .botoes { grid-column: 2; }
+  .espera[data-estado='fim'] .duelo { grid-row: 2; }
+}
+
+/* ===== 2. André × Duda ===== */
+.achou { overflow: hidden; display: grid; grid-template-rows: 1fr 1fr; background: var(--tinta); }
+.canto { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; overflow: hidden; }
+.canto.op { background: radial-gradient(120% 95% at 50% 100%, #2b8a5c 0%, #1d6b47 50%, #124a31 100%); color: var(--papel); padding-top: 78px; padding-bottom: 62px; }
+.canto.eu { background: radial-gradient(120% 95% at 50% 0%, #fcd3df 0%, #eda4b9 52%, #d98aa2 100%); color: var(--tinta); padding-top: 62px; padding-bottom: 118px; }
+.nome { font-family: var(--madeira-fonte); text-transform: uppercase; line-height: 1; letter-spacing: 0.03em; border: 5px solid currentColor; padding: 0.12em 0.32em 0.2em; white-space: nowrap; text-align: center; rotate: -4deg; font-size: var(--fs); }
+.canto.op .nome { rotate: 3deg; }
+.lugar-de { display: flex; align-items: center; gap: 12px; }
+.lugar-de svg { width: 42px; height: 29px; border: 2px solid var(--tinta); flex: none; }
+.lugar-de b { display: block; font-size: 18px; line-height: 1.15; }
+.lugar-de small { font-size: 14px; font-weight: 600; }
+.achou h2 { position: absolute; z-index: 3; top: 0; left: 0; right: 0; padding: 16px 12px 14px; text-align: center; background: var(--tinta); border-bottom: 5px solid var(--ouro); color: var(--ouro); font: 400 clamp(19px, 5.8cqw, 32px)/1.05 var(--madeira-fonte); text-transform: uppercase; letter-spacing: 0.03em; }
+.versus { position: absolute; z-index: 3; left: 50%; top: 50%; translate: -50% -50%; width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; background: var(--tinta); border: 5px solid var(--ouro); color: var(--ouro); font: 400 60px/1 var(--madeira-fonte); }
+.versus span { translate: 0 -5%; }
+.jogar { position: absolute; z-index: 3; left: 50%; bottom: 24px; translate: -50% 0; width: min(340px, 100% - 52px); }
+.jogar .carimbo { width: 100%; min-height: 64px; font-size: 24px; }
+.jogar .resta { font: 700 20px/1 'Archivo Variable', sans-serif; font-variant-numeric: tabular-nums; }
+.jogar .barra { height: 6px; margin-top: 10px; background: rgb(23 18 15 / 0.24); }
+.jogar .barra i { display: block; height: 100%; background: var(--tinta); transform-origin: left; }
+
+@container palco (width >= 700px) {
+  .achou { grid-template-rows: none; grid-template-columns: 1fr 1fr; }
+  .canto.eu { order: -1; padding: 90px 70px 150px 30px; background: radial-gradient(95% 120% at 100% 50%, #fcd3df 0%, #eda4b9 52%, #d98aa2 100%); }
+  .canto.op { padding: 90px 30px 150px 70px; background: radial-gradient(95% 120% at 0% 50%, #2b8a5c 0%, #1d6b47 50%, #124a31 100%); }
+  .canto { gap: 26px; }
+  .versus { width: 132px; height: 132px; font-size: 88px; top: calc(50% - 30px); }
+  .jogar { bottom: 44px; padding: 16px 16px 14px; background: var(--tinta); border: 5px solid var(--ouro); }
+  .jogar .carimbo { --s: 0px; }
+  .jogar .barra { background: rgb(255 255 255 / 0.18); }
+  .jogar .barra i { background: var(--ouro); }
+  .lugar-de svg { width: 56px; height: 39px; }
+  .lugar-de b { font-size: 22px; }
+  .lugar-de small { font-size: 16px; }
+}
+
+/* ===== 3. A abertura, na mesa ===== */
+.abertura { overflow: hidden; cursor: pointer; --w: clamp(62px, min(20cqw, 15.5cqh), 138px); }
+.sacode { position: absolute; inset: 0; }
+.campo { position: absolute; left: 0; right: 0; height: 50%; }
+.campo.op { top: 0; background: radial-gradient(120% 95% at 50% 100%, #2b8a5c 0%, #1d6b47 50%, #124a31 100%); }
+.campo.eu { bottom: 0; background: radial-gradient(120% 95% at 50% 0%, #bd6c8b 0%, #a45274 52%, #86405f 100%); }
+.trilho { position: absolute; z-index: 2; left: 0; right: 0; top: 50%; height: 30px; translate: 0 -50%; background: linear-gradient(180deg, #5a3720, #43281a 55%, #2f1c11); box-shadow: inset 0 2px 0 rgb(245 194 56 / 0.5), inset 0 -2px 0 rgb(245 194 56 / 0.5); }
+.quem { position: absolute; left: 0; right: 0; display: grid; justify-items: center; gap: 10px; color: var(--papel); }
+.campo.op .quem { top: 4.6cqh; }
+.campo.eu .quem { bottom: max(5cqh, 40px); }
+.quem .nome { border-width: 4px; }
+.quem .deck { font-size: 17px; font-weight: 700; text-align: center; text-shadow: 0 1px 0 rgb(0 0 0 / 0.45); }
+.leque { position: absolute; left: 50%; width: 0; height: 0; z-index: 3; perspective: 900px; }
+.campo.op .leque { bottom: calc(24px + var(--w) * 0.76); }
+.campo.eu .leque { top: calc(24px + var(--w) * 0.76); }
+.posto { position: absolute; left: calc(var(--w) / -2); top: calc(var(--w) / -1.44); transform: translate(calc(var(--i) * var(--w) * 0.8), calc(var(--y) * var(--w))) rotate(calc(var(--i) * var(--giro))); }
+.campo.eu .posto { --giro: 7deg; --y: calc(var(--a) * 0.1); }
+.campo.op .posto { --giro: -7deg; --y: calc(var(--a) * -0.1); }
+.posto.centro { z-index: 4; }
+.posto.centro .carta { --w: calc(var(--wb) * 1.22); margin: calc(var(--wb) * -0.153) 0 0 calc(var(--wb) * -0.11); }
+.abertura .leque { --wb: var(--w); }
+.voo, .avanco { display: block; }
+.gira { display: block; position: relative; transform-style: preserve-3d; }
+.gira > .carta { backface-visibility: hidden; box-shadow: 0 5px 0 rgb(0 0 0 / 0.24); }
+.gira > .costas { position: absolute; inset: 0; transform: rotateY(180deg); }
+.peleja { position: absolute; z-index: 6; left: 0; right: 0; top: 50%; translate: 0 -50%; text-align: center; background: var(--tinta); border-block: 5px solid var(--ouro); padding: 12px 8px 14px; color: var(--ouro); font: 400 clamp(24px, 7.6cqw, 58px)/1 var(--madeira-fonte); text-transform: uppercase; letter-spacing: 0.03em; }
+.peleja b, .peleja span { display: inline-block; font-weight: 400; }
+.choque { position: absolute; z-index: 5; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.choque i { position: absolute; left: -4px; top: -20px; width: 8px; height: 40px; background: var(--ouro); border: 1.5px solid var(--tinta); opacity: 0; clip-path: polygon(50% 0, 100% 60%, 50% 100%, 0 60%); }
+.pular { position: absolute; z-index: 7; left: 0; right: 0; text-align: center; bottom: 10px; font-size: 14px; font-weight: 700; color: var(--papel); text-shadow: 0 1px 2px #000; }
+
+@container palco (width >= 900px) {
+  .quem { width: 32cqw; gap: 16px; }
+  .campo.eu .quem { left: 3cqw; right: auto; bottom: 26%; }
+  .campo.op .quem { right: 3cqw; left: auto; top: 26%; }
+  .quem .deck { font-size: 21px; }
+  .abertura { --w: clamp(84px, 17cqh, 150px); }
+  .campo.eu .leque { left: 60%; }
+  .campo.op .leque { left: 40%; }
+}
+
+/* ===== A mesa, só um esboço ===== */
+.mesa { overflow: hidden; }
+.mesa .vagas { position: absolute; left: 50%; translate: -50% 0; display: grid; grid-template-columns: repeat(8, clamp(29px, 8cqw, 60px)); gap: 5px; }
+.mesa .campo.op .vagas { bottom: 60px; }
+.mesa .campo.eu .vagas { top: 60px; }
+.mesa .vagas i { aspect-ratio: 0.72; border: 1.5px dashed rgb(241 240 234 / 0.42); border-radius: 4px; }
+.mesa .nota { position: absolute; left: 50%; bottom: 7cqh; translate: -50% 0; z-index: 4; width: min(360px, 100% - 40px); padding: 16px; text-align: center; display: grid; gap: 12px; }
+.mesa .nota p { font-size: 16px; line-height: 1.4; }
+
+/* ===== Textos das dicas ===== */
+.lista { background: var(--papel); color: var(--tinta); padding: 28px 24px 60px; }
+.lista > h2 { font: 400 26px/1.1 var(--madeira-fonte); text-align: center; }
+.lista > p { max-width: 46rem; margin: 10px auto 0; text-align: center; }
+.lista ol { list-style: none; padding: 0; max-width: 66rem; margin: 26px auto 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 30px 34px; }
+.lista .cartas { --w: 44px; display: flex; gap: 5px; height: 62px; }
+.lista .n { font-variant-numeric: tabular-nums; color: var(--vermelho); margin-right: 6px; }
+.lista em { display: block; margin-top: 6px; font-style: normal; font-weight: 700; font-size: 14px; color: var(--vermelho); }
+
+.palco[data-reduzido] *, .palco[data-reduzido] *::before { animation: none !important; transition: none !important; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="aspera"><feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" result="r"/><feDisplacementMap in="SourceGraphic" in2="r" scale="2.4"/></filter></svg>
+
+<aside class="controles" aria-label="Controles do protótipo">
+  <h1>Controles do protótipo</h1>
+  <p>Esta barra não existe no jogo. Serve para ver cada tela e cada caso.</p>
+  <fieldset><legend>Tela</legend><div data-grupo="tela" style="display:contents">
+    <button data-v="espera">1. Espera</button><button data-v="achou">2. André × Duda</button><button data-v="abertura">3. Abertura</button><button data-v="lista">Textos das dicas</button></div></fieldset>
+  <fieldset><legend>Tempo da espera</legend><button data-pulo="0">0:00</button><button data-pulo="28">0:28</button><button data-pulo="177">2:57</button></fieldset>
+  <fieldset class="so-pc"><legend>Tamanho</legend><div data-grupo="moldura" style="display:contents"><button data-v="pc">Computador</button><button data-v="celular">Celular</button></div></fieldset>
+  <fieldset><legend>Fundo do menu</legend><div data-grupo="tema" style="display:contents"><button data-v="rosa">Rosa</button><button data-v="verde">Verde</button></div></fieldset>
+  <fieldset><legend>Seu deck</legend><div data-grupo="meu" style="display:contents"></div></fieldset>
+  <fieldset><legend>Deck do oponente</legend><div data-grupo="dela" style="display:contents"></div></fieldset>
+  <fieldset><legend>Localidade do oponente</legend><div data-grupo="local" style="display:contents"><button data-v="estado">País e estado</button><button data-v="pais">Só país</button><button data-v="nada">Sem dado</button></div></fieldset>
+  <fieldset><legend>Apelidos</legend><div data-grupo="nomes" style="display:contents"><button data-v="curtos">Curtos</button><button data-v="longos">Longos</button></div></fieldset>
+  <fieldset><legend>Velocidade da abertura</legend><div data-grupo="vel" style="display:contents"><button data-v="1">Normal</button><button data-v="0.4">Lenta</button></div></fieldset>
+  <fieldset><legend>Movimento</legend><div data-grupo="mov" style="display:contents"><button data-v="normal">Normal</button><button data-v="reduzido">Reduzido</button></div></fieldset>
+  <fieldset><legend>Som</legend><div data-grupo="som" style="display:contents"><button data-v="sim">Ligado</button><button data-v="nao">Desligado</button></div></fieldset>
+</aside>
+<button class="abre-controles" aria-label="Controles do protótipo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+<main class="area"><div class="palco"></div></main>
+
+<script>
+const ART = __ART__;
+const NAIPES = {
+  copas: 'M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.6 4.5c2.1 0 3.6 1.1 5.4 3.1 1.8-2 3.3-3.1 5.4-3.1 3.6 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z',
+  ouros: 'M12 2 20 12 12 22 4 12z',
+  espadas: 'M12 2s-8 6.2-8 11.2C4 16 6 18 8.5 18c1.4 0 2.6-.6 3.1-1.4-.3 2-1.2 3.6-2.6 4.9h6c-1.4-1.3-2.3-2.9-2.6-4.9.5.8 1.7 1.4 3.1 1.4C18 18 20 16 20 13.2 20 8.2 12 2 12 2z',
+  paus: 'M12 3a3.6 3.6 0 0 0-3.4 4.8A3.6 3.6 0 1 0 9.7 15c.7 0 1.4-.2 1.9-.6-.3 2.6-1.2 4.6-2.6 6.1h6c-1.4-1.5-2.3-3.5-2.6-6.1.5.4 1.2.6 1.9.6a3.6 3.6 0 1 0 1.1-7.2A3.6 3.6 0 0 0 12 3z',
+};
+const NP = ['copas', 'espadas', 'ouros', 'paus'];
+const METAL = { bestiario: { '04': '#d6e2f2', '07': '#ffe2b0', '08': '#f0e0a0', '09': '#f0d995', 10: '#e8e2ff' }, celestial: { '02': '#d6e6ff', '07': '#ffe9a8', '08': '#ffe9b8', 10: '#ffe27a' }, humano: { '07': '#fff0c8', '08': '#f4e6c0', '09': '#ffe6a0', 10: '#ffd98c' }, egipcio: '#ffd98a', real: '#f6d47e' };
+const DECKS = { cordel: ['Cordel', 'bufao'], bestiario: ['Bestiário', 'egipcio'], celestial: ['Celestial', 'egipcio'], humano: ['Humano', 'real'] };
+const RACAS = { bufao: 'Coringa Bufão', egipcio: 'Coringa Egípcio', real: 'Coringa Corte Real' };
+const LEQUE = { cordel: ['04', '07', '09', '10'], bestiario: ['04', '07', '09', '10'], celestial: ['02', '07', '08', '10'], humano: ['07', '08', '09', '10'] };
+const CORINGA = `<svg class="coringa" viewBox="0 0 64 64"><path fill="#17120f" d="M14 31C10 23 6 17 4 10c8 2 14 6 18 12 2-8 6-14 10-18 4 4 8 10 10 18 4-6 10-10 18-12-2 7-6 13-10 21z"/><path stroke="#f1f0ea" fill="none" stroke-width="1.6" d="M10 16c4 2 7 5 9 9M32 10v14M54 16c-4 2-7 5-9 9"/><g fill="#f1f0ea" stroke="#17120f"><circle cx="4" cy="10" r="3.4" stroke-width="2"/><circle cx="32" cy="4" r="3.4" stroke-width="2"/><circle cx="60" cy="10" r="3.4" stroke-width="2"/><circle cx="32" cy="40" r="12" stroke-width="2.6"/></g><path stroke="#17120f" fill="none" stroke-width="2.2" stroke-linecap="round" d="M26 37.5l3-2M35 35.5l3 2M25.5 43c3.5 5.5 9.5 5.5 13 0"/><g fill="#b8261c"><circle cx="24.5" cy="41" r="1.8"/><circle cx="39.5" cy="41" r="1.8"/></g><path fill="#17120f" d="M16 54l6-6 5 6 5-6 5 6 5-6 6 6-2 9H18z"/></svg>`;
+const ESPADA = `<svg viewBox="0 0 24 24" style="position:absolute;inset:18%"><path fill="#b7bfc9" stroke="#17120f" stroke-width="1.6" stroke-linejoin="round" d="M12 1.5 14.6 5v10H9.4V5z"/><path fill="#f5c238" stroke="#17120f" stroke-width="1.6" stroke-linejoin="round" d="M5.5 15h13v2.6h-13z"/><path fill="#8a5a2b" stroke="#17120f" stroke-width="1.6" d="M10.4 17.6h3.2v4.6h-3.2z"/></svg>`;
+const ESCUDO = `<svg viewBox="0 0 24 24" style="position:absolute;inset:16%"><path fill="#2f5fb0" stroke="#17120f" stroke-width="1.8" stroke-linejoin="round" d="M12 2 21 5v7c0 5.4-4 8.6-9 10.4C7 20.600 3 17.400 3 12V5z"/><path fill="none" stroke="#f1f0ea" stroke-width="1.8" d="M12 6v12M7 10.500h10"/></svg>`;
+
+function carta(key, naipe, deck) {
+  if (key === 'ESPADA' || key === 'ESCUDO') return `<span class="carta"><span class="face cordel"></span>${key === 'ESPADA' ? ESPADA : ESCUDO}</span>`;
+  if (key === 'VERSO') return `<span class="carta"><span class="verso" data-deck="${deck}"></span></span>`;
+  const num = /^\d/.test(key), pack = num ? deck : DECKS[deck][1], url = ART[pack]?.[key], n = num ? Number(key) : key;
+  const metal = num ? METAL[pack]?.[key] : METAL[pack], cor = naipe === 'copas' || naipe === 'ouros' ? 'var(--vermelho)' : 'var(--tinta)';
+  const marca = key === 'WILD' ? '' : `<span class="valor">${n}</span><svg class="naipe" viewBox="0 0 24 24"><path d="${NAIPES[naipe]}"/></svg>`;
+  return `<span class="carta" style="--metal:${metal};--cor:${cor}">${url ? `<span class="face arte"><img src="${url}" alt=""></span>` : `<span class="face cordel"></span>${key === 'WILD' ? CORINGA : ''}`}${marca}</span>`;
+}
+const cartas = (ks, deck) => ks.map((k, i) => carta(k, NP[i % 4], deck)).join('');
+
+/* As dicas: cartas, nome e texto. Conferidas em docs/JOGO-DO-CORINGA-4.0.md. */
+const R = (k, n) => Array(n).fill(k);
+const DICAS = [
+  /* As sete combinações: o texto aprovado da consulta de ataques especiais (`specials-guide-copy.ts`). */
+  [['K', 'J', 'Q'], 'Reflect', '<b>Na janela de reação.</b> Devolve o ataque a quem atacou, que perde todas as Q. Contra a Devastação, ela volta para quem a lançou.'],
+  [['K', 'A', 'J'], 'Devastação', '<b>No seu turno.</b> Esvazia a fileira de Ataque (com J) ou a de Defesa (com Q) do oponente. Só o Reflect responde.'],
+  [['A', 'A'], 'Roubo S+', '<b>No seu turno.</b> Leva um J dos Bônus de Ataque ou uma Q dos Bônus de Defesa do oponente para os seus.'],
+  [['A', 'A', 'A'], 'Mausoléu permanente', '<b>No seu turno.</b> Os 3 Ases vão ao cemitério e você recolhe 1 especial. Daí em diante, cada quadra sua recolhe também 1 especial.'],
+  [R('J', 4), 'Ataque Absoluto', '<b>4 J nos Bônus de Ataque.</b> Ataque × 5 e quebra todos os K do alvo. Depois do ataque, 1 J vai ao cemitério.'],
+  [R('Q', 4), 'Defesa Absoluta', '<b>4 Q nos Bônus de Defesa.</b> Defesa × 5 e escudo: imune a dano e às especiais do oponente até o próximo ataque dele; só o Ataque Absoluto fura.'],
+  [R('K', 4), 'Juízo Final', '<b>4 K na Guarda.</b> Você vence na hora, depois da janela de reação.'],
+  [R('07', 4), 'Quadra', 'Quatro cartas do mesmo valor na mesma fileira somam esse valor mais uma vez e dão uma Ressurreição: uma numérica volta do cemitério.'],
+  [R('07', 5), 'Slot da Sorte', 'Cinco cartas iguais na mesma fileira sorteiam uma carta do cemitério. Se for numérica, ela soma na fileira enquanto a quina durar.'],
+  [['10', '07', '08'], 'Mausoléu temporário', 'A terceira numérica que você recolhe do cemitério ergue um Mausoléu. Enquanto ele durar, cada quadra traz também uma especial.'],
+  [['J', 'J'], 'J, bônus de ataque', 'Cada J soma 1 ao multiplicador do seu ataque: com 2 J, ele vale × 3. Cabem 4.'],
+  [['Q', 'Q'], 'Q, bônus de defesa', 'Cada Q soma 1 ao multiplicador da sua defesa: com 2 Q, ela vale × 3. Cabem 4.'],
+  [['K'], 'K, a Guarda', 'Um K na Guarda segura sozinho o dano inteiro de um ataque, e quebra.'],
+  [['K', 'K'], 'Cura', 'Com 2 K ou mais na Guarda, cada numérica que sai da sua Defesa para o cemitério cura você.'],
+  [['A', '10'], 'Roubo', 'No seu turno, o Ás rouba uma numérica. O oponente perde o valor dela, com o bônus da fileira, e você cura o mesmo tanto.'],
+  [['A', 'J'], 'Armadilha', 'Guarde um Ás para a vez do oponente: quando ele atacar, destrua um J, uma Q ou um K dele antes da conta.'],
+  [['WILD'], 'Coringa Selvagem', 'Vale como J, Q ou A, à sua escolha. Nunca como K.'],
+  [['J', 'J'], 'Sacrifício', 'Descarte um J para destruir um J do oponente, ou uma Q para destruir uma Q dele.'],
+  [R('Q', 4), 'Fortaleza', 'Com as 4 Q nos Bônus, a carta da frente da sua Defesa não sai depois dos ataques. Só com a fileira cheia ela volta a sair.'],
+  [['ESCUDO'], 'Defender', 'Quem tem a iniciativa pode defender em vez de atacar: a Defesa base dobra até o fim da rodada, mas você não reage.'],
+  [['ESPADA'], 'Iniciativa', 'Ela fica com quem causou mais dano na rodada. O dano do Roubo não conta.'],
+  [['10', '07'], 'A fila', 'A primeira carta da fileira é a primeira a sair. Pense na ordem antes de confirmar o Equipar.'],
+  [['J', 'Q', 'K', 'A'], 'Mão cheia', 'Você guarda no máximo 4 especiais. E cada uma na mão é uma carta a menos no próximo Equipar.'],
+  [['10'], 'Defesa vazia', 'Atacou uma Defesa vazia? A carta da frente do seu Ataque fica na fileira.'],
+  [R('07', 3), 'Compra extra', 'Sem a iniciativa, forme uma trinca no seu turno, por Roubo ou Ressurreição, e ganhe uma carta do monte.', 'Só entra depois que as regras 20 forem para a main.'],
+];
+
+const BR = `<svg viewBox="0 0 28 20" preserveAspectRatio="none" aria-hidden="true"><path fill="#009c3b" d="M0 0h28v20H0z"/><path fill="#ffdf00" d="M14 2 26 10 14 18 2 10z"/><circle cx="14" cy="10" r="4.300" fill="#002776"/><path d="M9.900 9.100c3-.5 6 .4 8.200 2.400" stroke="#fff" stroke-width=".9" fill="none"/></svg>`;
+const PT = `<svg viewBox="0 0 28 20" preserveAspectRatio="none" aria-hidden="true"><path fill="#da291c" d="M0 0h28v20H0z"/><path fill="#046a38" d="M0 0h11v20H0z"/><circle cx="11" cy="10" r="4" fill="#ffe900"/><path fill="#fff" stroke="#da291c" stroke-width="1" d="M8.800 7.700h4.400v3c0 1.400-1 2.200-2.200 2.200s-2.200-.8-2.200-2.200z"/></svg>`;
+
+const st = { tela: 'espera', moldura: 'pc', tema: 'rosa', meu: 'celestial', dela: 'humano', local: 'estado', nomes: 'curtos', vel: '1', mov: 'normal', som: 'sim' };
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const palco = $('.palco');
+const reduz = () => st.mov === 'reduzido' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const nomes = () => (st.nomes === 'longos' ? ['Severino do Agreste', 'Dona Mariquinha 1974'] : ['André', 'Duda']);
+/* O apelido encolhe conforme o tamanho, para caber numa linha. */
+const fs = (nome, max, larg) => `--fs:min(${max}, calc(${larg} / ${(nome.length * 0.8 + 0.9).toFixed(2)}))`;
+/* No confronto, um apelido comprido com espaço vai em duas linhas, quebrado perto do meio. */
+function linhas(nome) {
+  const cortes = [...nome.matchAll(/ /g)].map((m) => m.index).sort((a, b) => Math.abs(a - nome.length / 2) - Math.abs(b - nome.length / 2));
+  return nome.length > 11 && cortes.length ? [nome.slice(0, cortes[0]), nome.slice(cortes[0] + 1)] : [nome];
+}
+const carimboNome = (nome, max, larg) => { const l = linhas(nome); return `<div class="nome textura" style="${fs(l.reduce((a, b) => (b.length > a.length ? b : a)), max, larg)}">${l.join('<br>')}</div>`; };
+let vivos = [], anims = [], fila = [], pos = 0, inicio = 0;
+const depois = (f, ms) => vivos.push(setTimeout(f, ms));
+const cada = (f, ms) => vivos.push(setInterval(f, ms));
+function limpa() { vivos.forEach((t) => { clearTimeout(t); clearInterval(t); }); anims.forEach((a) => a.cancel()); vivos = []; anims = []; }
+
+/* ----- Som, todo sintetizado ----- */
+let ac;
+function nota(f, t, d, tipo = 'triangle', v = 0.2, fim) {
+  const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + t;
+  o.type = tipo; o.frequency.setValueAtTime(f, t0); if (fim) o.frequency.exponentialRampToValueAtTime(fim, t0 + d);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+  o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + d + 0.05);
+}
+function som(qual) {
+  if (st.som !== 'sim') return;
+  try { ac ??= new AudioContext(); ac.resume(); } catch { return; }
+  if (ac.state !== 'running' && !navigator.userActivation?.hasBeenActive) return;
+  if (qual === 'achou') { nota(130, 0, 0.22, 'sine', 0.5, 55); nota(130, 0.2, 0.22, 'sine', 0.5, 55); [587, 740, 880, 1175].forEach((f, i) => nota(f, 0.42 + i * 0.1, i === 3 ? 0.7 : 0.2, 'triangle', 0.22)); nota(3520, 0.72, 0.5, 'sine', 0.05); }
+  if (qual === 'pano') nota(95, 0, 0.25, 'sine', 0.45, 45);
+  if (qual === 'carta') nota(900, 0, 0.05, 'triangle', 0.05, 300);
+  if (qual === 'choque') { nota(110, 0, 0.5, 'sine', 0.6, 36); nota(1900, 0, 0.35, 'square', 0.03, 1300); nota(2650, 0, 0.5, 'sine', 0.07); }
+}
+
+/* ----- 1. Espera ----- */
+function proxima(d) {
+  pos = (pos + d + fila.length) % fila.length;
+  const [ks, nome, texto] = DICAS[fila[pos]];
+  $('.dica').innerHTML = `<div class="cartas" aria-hidden="true">${cartas(ks, st.meu)}</div><h3>${nome}</h3><p>${texto}</p>`;
+  clearTimeout(proxima.t); proxima.t = setTimeout(() => proxima(1), 8000); vivos.push(proxima.t);
+  const b = $('.tempo-dica i'); b.getAnimations().forEach((a) => a.cancel());
+  if (!reduz()) b.animate({ transform: ['scaleX(0)', 'scaleX(1)'] }, { duration: 8000, fill: 'both' });
+}
+function espera(seg = 0) {
+  const versos = ['bestiario', 'cordel', 'humano', 'celestial']; let v = 0;
+  fila = DICAS.map((_, i) => i).filter((i) => !DICAS[i][3]).sort(() => Math.random() - 0.5); pos = -1;
+  palco.innerHTML = `<section class="tela espera"><div class="moldura"></div><div class="coluna">
+    <header><h2 class="textura">Procurando oponente…</h2><p class="relogio">0:00</p><p class="aviso" role="status"></p></header>
+    <div class="duelo" aria-hidden="true"><div class="lado"><div class="minha">${carta('WILD', '', st.meu)}</div>${nomes()[0]}</div><div class="vezes">×</div>
+      <div class="lado"><div class="dela"><span class="carta"><span class="verso" data-deck="${versos[0]}"></span><span class="interroga">?</span></span></div>Quem será?</div></div>
+    <div class="painel dicas"><div class="painel-tit"><span class="textura">Você sabia?</span><div class="setas">
+      <button aria-label="Dica anterior"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.400"><path d="M15 5l-7 7 7 7"/></svg></button><button aria-label="Próxima dica"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.400"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
+      <div class="dica"></div><div class="tempo-dica"><i></i></div></div>
+    <div class="botoes"><div class="dupla"><button class="carimbo ouro treinar" hidden>Sair e treinar</button><button class="carimbo cancelar">Cancelar</button></div>
+    <div class="saidas"><span>Enquanto isso, você pode sair da busca e:</span><span class="links"><a href="#" class="treino">Treinar com o bot</a><a href="#">Chamar um amigo</a></span></div></div></div></section>`;
+  const [a, b] = $$('.setas button'); a.onclick = () => proxima(-1); b.onclick = () => proxima(1);
+  $$('.saidas a').forEach((l) => (l.onclick = (e) => e.preventDefault()));
+  $('.cancelar').onclick = () => fim('Busca cancelada', 'No jogo, volta para Jogar online.');
+  proxima(1);
+  inicio = Date.now() - seg * 1000;
+  const bate = () => {
+    const s = Math.floor((Date.now() - inicio) / 1000);
+    if (s >= 180) return fim('Ninguém apareceu desta vez', 'Você procurou por 3 minutos.');
+    $('.relogio').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    if (s >= 30 && $('.treinar').hidden) { $('.aviso').textContent = 'Está demorando. Pode não haver ninguém agora.'; $('.treinar').hidden = false; $('.treino').hidden = true; $('.saidas > span').hidden = true; $('.links a:last-child').textContent = 'Sair da busca e chamar um amigo'; }
+  };
+  bate(); cada(bate, 250);
+  if (!reduz()) depois(function troca() { v = (v + 1) % 4; $('.dela .verso').dataset.deck = versos[v]; depois(troca, 2400); }, 1944);
+}
+function fim(titulo, linha) {
+  limpa();
+  palco.innerHTML = `<section class="tela espera" data-estado="fim"><div class="moldura"></div><div class="coluna">
+    <header><h2 class="textura">${titulo}</h2><p class="aviso">${linha}</p></header>
+    <div class="duelo" aria-hidden="true"><div class="lado"><div class="minha">${carta('WILD', '', st.meu)}</div>${nomes()[0]}</div><div class="vezes">×</div><div class="lado"><div class="dela">${carta('VERSO', '', 'cordel')}</div>Ninguém</div></div>
+    <div class="botoes"><button class="carimbo ouro">Buscar de novo</button><button class="carimbo">Treinar com o bot</button><button class="carimbo">Chamar um amigo</button></div></div></section>`;
+  $('.botoes .ouro').onclick = () => vai('espera');
+}
+
+/* ----- 2. André × Duda ----- */
+function lugarDe(eu) {
+  if (!eu && st.local === 'nada') return '';
+  const [band, pais, uf] = eu ? [BR, 'Brasil', 'São Paulo'] : st.local === 'pais' ? [PT, 'Portugal', ''] : [BR, 'Brasil', 'Bahia'];
+  return `<div class="lugar-de">${band}<div><b>${pais}</b>${uf ? `<small>${uf}</small>` : ''}</div></div>`;
+}
+function achou() {
+  const [eu, op] = nomes(), larg = palco.clientWidth >= 700 ? '36cqw' : '82cqw', max = palco.clientWidth >= 700 ? '92px' : '64px';
+  palco.innerHTML = `<section class="tela achou"><h2 role="alert"><span class="textura" style="display:inline-block">Oponente encontrado!</span></h2>
+    <div class="canto op">${carimboNome(op, max, larg)}${lugarDe(false)}</div>
+    <div class="versus"><span>×</span></div>
+    <div class="canto eu">${carimboNome(eu, max, larg)}${lugarDe(true)}</div>
+    <div class="jogar"><button class="carimbo ouro"><span class="rotulo">Jogar</span><span class="resta">0:15</span></button><div class="barra"><i></i></div></div></section>`;
+  som('achou'); navigator.userActivation?.hasBeenActive && navigator.vibrate?.([60, 60, 120]);
+  const t0 = Date.now(); let foi = false;
+  cada(() => {
+    if (foi) return;
+    const r = 15 - Math.floor((Date.now() - t0) / 1000);
+    if (r <= 0) return fim('Você saiu da busca', 'O tempo para tocar em Jogar acabou.');
+    $('.resta').textContent = `0:${String(r).padStart(2, '0')}`;
+  }, 200);
+  const barra = $('.jogar .barra i').animate({ transform: ['scaleX(1)', 'scaleX(0)'] }, { duration: 15000, fill: 'both' }); anims.push(barra);
+  $('.jogar button').onclick = () => {
+    if (foi) return; foi = true; barra.pause();
+    $('.jogar button').disabled = true; $('.jogar button').style.fontSize = '17px';
+    $('.rotulo').textContent = `Esperando ${op.split(' ')[0]}…`; $('.resta').hidden = true;
+    depois(() => vai('abertura'), 1100);
+  };
+  if (reduz()) return;
+  const pc = palco.clientWidth >= 700, bate = 'cubic-bezier(.2,1.5,.4,1)';
+  const entra = (s, de, delay) => anims.push($(s).animate({ transform: [de, 'none'] }, { duration: 380, delay, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' }));
+  entra('.canto.op', pc ? 'translateX(100%)' : 'translateY(-100%)', 0); entra('.canto.eu', pc ? 'translateX(-100%)' : 'translateY(100%)', 0);
+  const carimba = (s, delay) => anims.push($(s).animate({ scale: [1.7, 1], opacity: [0, 1] }, { duration: 340, delay, easing: bate, fill: 'backwards' }));
+  carimba('.canto.eu .nome', 420); carimba('.versus', 620); carimba('.canto.op .nome', 820);
+  $$('.lugar-de').forEach((l) => anims.push(l.animate({ opacity: [0, 1], translate: ['0 10px', '0 0'] }, { duration: 260, delay: 1080, fill: 'backwards' })));
+}
+
+/* ----- 3. Abertura ----- */
+function campo(quem, nome, deck, larg, max) {
+  const n = LEQUE[deck], ordem = [n[0], n[2], 'WILD', n[3], n[1]];
+  const leque = ordem.map((k, j) => { const i = j - 2; return `<span class="posto ${i ? '' : 'centro'}" style="--i:${i};--a:${i * i};z-index:${4 - Math.abs(i)}"><span class="voo"><span class="avanco"><span class="gira">${carta(k, NP[j % 4], deck)}<span class="carta costas"><span class="verso" data-deck="${deck}"></span></span></span></span></span></span>`; }).join('');
+  return `<div class="campo ${quem}"><div class="quem"><div class="nome textura" style="${fs(nome, max, larg)}">${nome}</div><div class="deck">${DECKS[deck][0]} · ${RACAS[DECKS[deck][1]]}</div></div><div class="leque">${leque}</div></div>`;
+}
+function abertura() {
+  const [eu, op] = nomes(), pc = palco.clientWidth >= 900, larg = pc ? '28cqw' : '74cqw', max = pc ? '68px' : '44px';
+  palco.innerHTML = `<section class="tela abertura"><div class="sacode">${campo('op', op, st.dela, larg, max)}${campo('eu', eu, st.meu, larg, max)}<div class="trilho"></div></div>
+    <div class="choque">${Array.from({ length: 14 }, (_, i) => `<i style="rotate:${i * 25.7}deg"></i>`).join('')}</div>
+    <div class="peleja"><b><span class="textura">Começa a peleja!</span></b></div><div class="pular">Toque para pular</div></section>`;
+  const fimCena = () => vai('mesa');
+  $('.abertura').onclick = fimCena;
+  if (reduz()) { depois(fimCena, 2600); return; }
+  const v = Number(st.vel), sai = 'cubic-bezier(.2,.9,.25,1)';
+  const A = (el, kf, delay, duration, easing = sai, fill = 'backwards') => { const a = el.animate(kf, { delay, duration, easing, fill }); a.playbackRate = v; anims.push(a); return a; };
+  const toca = (q, ms) => depois(() => som(q), ms / v);
+  const H = palco.clientHeight;
+  /* 0,0 a 0,5 s: os dois panos fecham a mesa. */
+  A($('.campo.op'), { transform: ['translateY(-100%)', 'none'] }, 0, 420, 'cubic-bezier(.5,0,.3,1)');
+  A($('.campo.eu'), { transform: ['translateY(100%)', 'none'] }, 0, 420, 'cubic-bezier(.5,0,.3,1)');
+  A($('.trilho'), { transform: ['scaleX(0)', 'none'] }, 340, 260); toca('pano', 400);
+  for (const [lado, sinal] of [['op', -1], ['eu', 1]]) {
+    const c = $(`.campo.${lado}`), atraso = lado === 'op' ? 0 : 110;
+    /* 0,45 a 1,5 s: as cartas chegam de costas, uma a uma, e viram. */
+    $$('.posto', c).forEach((p, j) => {
+      const d = 460 + atraso + j * 90;
+      A($('.voo', p), { transform: [`translateY(${sinal * H * 0.5}px) rotate(${sinal * 24}deg)`, 'none'] }, d, 420);
+      A($('.gira', p), { transform: ['rotateY(180deg)', 'rotateY(180deg)', 'none'] }, d, 640, 'ease-in-out'); toca('carta', d + 300);
+    });
+    /* 1,35 s: o apelido e o deck. */
+    A($('.nome', c), { scale: [1.7, 1], opacity: [0, 1] }, 1350 + atraso, 320, 'cubic-bezier(.2,1.5,.4,1)');
+    A($('.deck', c), { opacity: [0, 1], translate: ['0 8px', '0 0'] }, 1600 + atraso, 260);
+    /* 2,45 a 2,95 s: os dois Coringas recuam, avançam e batem no meio. */
+    const centro = $('.centro .avanco', c), dx = pc ? -sinal * palco.clientWidth * 0.1 : 0, vao = parseFloat(getComputedStyle($('.leque', c))[lado === 'op' ? 'bottom' : 'top']);
+    const meio = `translate(${dx}px, ${-sinal * (vao - $('.centro .carta', c).offsetHeight * 0.42)}px)`;
+    A(centro, [{ transform: 'none', easing: 'ease-out' }, { transform: `translateY(${sinal * 26}px) scale(1.04)`, offset: 0.36, easing: 'cubic-bezier(.7,0,.9,.5)' }, { transform: `${meio} rotate(9deg) scale(1.12)`, offset: 0.62, easing: sai }, { transform: 'none' }], 2350, 900, 'linear');
+    $$('.posto:not(.centro) .avanco', c).forEach((el, j) => A(el, [{ transform: 'none' }, { transform: `translate(${(j < 2 ? -1 : 1) * 16}px, ${sinal * 20}px) rotate(${(j < 2 ? -1 : 1) * 6}deg)`, offset: 0.3 }, { transform: 'none' }], 2900, 500));
+    /* 4,05 s: as cartas saem para a mão de cada um. */
+    A($('.leque', c), { transform: ['none', `translateY(${sinal * H * 0.55}px)`], opacity: [1, 1] }, 4050 + atraso * 0.4, 330, 'cubic-bezier(.6,0,.9,.6)', 'forwards');
+    A($('.quem', c), { opacity: [1, 0] }, 4050, 220, 'linear', 'forwards');
+  }
+  /* 2,9 s: a batida. */
+  toca('choque', 2890);
+  A($('.sacode'), { translate: ['0 0', '0 9px', '0 -7px', '0 4px', '0 0'] }, 2905, 260, 'linear');
+  $$('.choque i').forEach((el, i) => A(el, { transform: ['translateY(-20px) scale(.6)', `translateY(${-(pc ? 190 : 120) - (i % 3) * 34}px) scale(1.100)`], opacity: [1, 0] }, 2900, 460, 'cubic-bezier(.1,.8,.4,1)', 'none'));
+  /* 3,05 s: a faixa. */
+  A($('.peleja'), { transform: ['scaleY(0)', 'none'] }, 3050, 200); A($('.peleja span'), { scale: [1.6, 1], opacity: [0, 1] }, 3140, 300, 'cubic-bezier(.2,1.5,.4,1)');
+  A($('.peleja .textura').parentElement, { opacity: [1, 0] }, 4060, 90, 'linear', 'forwards'); A($('.peleja'), { transform: ['none', 'scaleY(0)'] }, 4120, 200, 'ease-in', 'forwards');
+  depois(fimCena, 4450 / v);
+}
+function mesa() {
+  const vagas = `<div class="vagas">${'<i></i>'.repeat(8)}</div>`;
+  palco.innerHTML = `<section class="tela mesa"><div class="campo op">${vagas}</div><div class="campo eu">${vagas}</div><div class="trilho"></div>
+    <div class="painel nota"><p>Aqui a mesa do jogo abre no Equipar, e o relógio começa a contar.</p><button class="carimbo ouro pequeno">Rever a abertura</button></div></section>`;
+  $('.nota button').onclick = () => vai('abertura');
+}
+function lista() {
+  palco.innerHTML = `<section class="tela lista"><h2>Textos das dicas</h2><p>${DICAS.length} dicas, em ordem sorteada na espera. As cartas aparecem com o deck de quem está esperando.</p><ol>${DICAS.map(([ks, n, t, obs], i) => `<li><div class="cartas" aria-hidden="true">${cartas(ks, st.meu)}</div><h3><span class="n">${i + 1}</span>${n}</h3><p>${t}</p>${obs ? `<em>${obs}</em>` : ''}</li>`).join('')}</ol></section>`;
+}
+
+const TELAS = { espera, achou, abertura, mesa, lista };
+function pinta() {
+  $('.area').dataset.moldura = st.moldura; palco.dataset.tema = st.tema; palco.toggleAttribute('data-reduzido', reduz());
+  $$('[data-grupo]').forEach((g) => $$('button', g).forEach((b) => b.setAttribute('aria-pressed', String(st[g.dataset.grupo] === b.dataset.v))));
+}
+function vai(tela, arg) { limpa(); st.tela = tela; pinta(); TELAS[tela](arg); }
+for (const g of ['meu', 'dela']) $(`[data-grupo='${g}']`).innerHTML = Object.entries(DECKS).map(([k, [n]]) => `<button data-v="${k}">${n}</button>`).join('');
+$$('[data-grupo]').forEach((g) => g.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  st[g.dataset.grupo] = b.dataset.v; $('.controles').removeAttribute('data-aberto'); pinta();
+  if (g.dataset.grupo === 'som') return;
+  vai(st.tela === 'mesa' ? 'abertura' : st.tela);
+}));
+$$('[data-pulo]').forEach((b) => (b.onclick = () => { $('.controles').removeAttribute('data-aberto'); vai('espera', Number(b.dataset.pulo)); }));
+$('.abre-controles').onclick = () => $('.controles').toggleAttribute('data-aberto');
+if (innerWidth < 760) st.moldura = 'pc';
+vai(location.hash.slice(1) in TELAS ? location.hash.slice(1) : 'espera');
+</script>
+</body>
+</html>

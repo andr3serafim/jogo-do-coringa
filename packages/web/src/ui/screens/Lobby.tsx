@@ -84,9 +84,10 @@ export function Lobby({ session }: { session: Session }) {
 
       <Panel>
         <h2 className="font-madeira text-xl uppercase">{seats.length < 2 ? 'Chame o outro jogador' : 'Convite'}</h2>
-        <div>
+        {/* O código segue a largura da folha, até 3rem: o mais largo (seis W) mede quase 7,9 vezes a fonte e cabe a 12,5cqw. */}
+        <div className="[container-type:inline-size]">
           <p className="text-sm font-bold uppercase tracking-wide">Código da sala</p>
-          <p className="font-madeira text-5xl leading-tight tracking-widest">{room.code}</p>
+          <p className="font-madeira text-[length:min(3rem,12.5cqw)] leading-tight tracking-widest">{room.code}</p>
         </div>
         <div>
           <p className="text-sm font-bold uppercase tracking-wide">Link da sala</p>
