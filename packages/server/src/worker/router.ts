@@ -1,7 +1,10 @@
 import { CLOSE, HP_CHOICES, LIMITS, generateCode, normalizeCode, normalizeNickname } from '@coringa/protocol';
 import { CreateRoomBodySchema, JoinRoomBodySchema } from '@coringa/protocol/schemas';
+import { encodePlace, PLACE_HEADER, placeFrom } from '../core/place.ts';
 import { ROOM_LIMITS } from '../core/timers.ts';
+import { sha256Hex } from '../core/tokens.ts';
 import type { LogLine, LookInput } from '../core/types.ts';
+import { QUEUE_NAME } from './queue.ts';
 
 /**
  * Roteador HTTP do Worker (spec §3, §8.2, §8.5): limite por IP, validação do corpo, origem do WebSocket e a
@@ -153,24 +156,57 @@ async function roomInfo(env: Env, code: string): Promise<Response> {
 }
 
 /**
- * Upgrade do WebSocket. Toda recusa depois do `Upgrade` vira fechamento com código (4003 origem, 4000 sala,
- * 4029 limite); só a falta do cabeçalho é um 426 de verdade.
+ * O que todo upgrade confere antes de chegar a um objeto; `null` se pode seguir. Toda recusa depois do `Upgrade` vira fechamento com
+ * código (4029 limite, 4003 origem); só a falta do cabeçalho é um 426 de verdade.
  */
-async function openSocket(request: Request, env: Env, url: URL, rawCode: string, ip: string): Promise<Response> {
+async function refuseUpgrade(request: Request, env: Env, url: URL, limiter: RateLimit, ip: string, code: string): Promise<Response | null> {
   if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
     return fail(426, 'UPGRADE_REQUIRED', 'esperava um WebSocket');
   }
   // O limite vem antes das outras recusas: todas criam um WebSocketPair, e a de origem ainda escreve uma linha de log.
-  if (!(await env.JOIN_LIMITER.limit({ key: ip })).success) return acceptAndClose(CLOSE.LIMITED, 'limite');
-  const code = normalizeCode(rawCode);
+  if (!(await limiter.limit({ key: ip })).success) return acceptAndClose(CLOSE.LIMITED, 'limite');
   // Sem `Origin` (cliente de terminal) passa: só navegador faz sequestro de WebSocket entre sites.
   const origin = request.headers.get('Origin');
   if (origin !== null && !isOriginAllowed(origin, url.origin, String(env.ALLOWED_ORIGINS ?? ''))) {
-    log({ evt: 'protocol.violation', code: code ?? '', kind: 'ORIGIN' });
+    log({ evt: 'protocol.violation', code, kind: 'ORIGIN' });
     return acceptAndClose(CLOSE.AUTH, 'origem');
   }
+  return null;
+}
+
+/** Upgrade do WebSocket da sala; código que não existe fecha com 4000. */
+async function openSocket(request: Request, env: Env, url: URL, rawCode: string, ip: string): Promise<Response> {
+  const code = normalizeCode(rawCode);
+  const refused = await refuseUpgrade(request, env, url, env.JOIN_LIMITER, ip, code ?? '');
+  if (refused) return refused;
   if (code === null) return acceptAndClose(CLOSE.ROOM_GONE, 'sala inexistente');
   return env.ROOMS.getByName(code).fetch(request);
+}
+
+/** Upgrade do WebSocket da fila da busca. A localidade vai num cabeçalho interno, e o que o cliente mandou com esse nome é sempre apagado. */
+async function openQueue(request: Request, env: Env, url: URL, ip: string): Promise<Response> {
+  const refused = await refuseUpgrade(request, env, url, env.QUEUE_LIMITER, ip, '');
+  if (refused) return refused;
+  const headers = new Headers(request.headers);
+  headers.delete(PLACE_HEADER);
+  const place = placeFrom(request.cf as IncomingRequestCfProperties | undefined);
+  if (place) headers.set(PLACE_HEADER, encodePlace(place));
+  return env.QUEUE.getByName(QUEUE_NAME).fetch(new Request(request, { headers }));
+}
+
+/**
+ * Os contadores da busca, só para o autor. `STATS_TOKEN` é um segredo do Worker (`wrangler secret put`), fora do `wrangler.jsonc` e dos tipos
+ * gerados. Sem ele, ou com o token errado, a rota não existe.
+ */
+async function queueStats(request: Request, env: Env & { STATS_TOKEN?: string }, url: URL, ip: string): Promise<Response> {
+  if (!(await env.JOIN_LIMITER.limit({ key: ip })).success) return tooMany();
+  const secret = env.STATS_TOKEN;
+  const given = /^Bearer (.+)$/.exec(request.headers.get('Authorization') ?? '')?.[1];
+  // Pelo hash: a comparação não revela, pelo tempo, quanto do segredo foi acertado.
+  if (!secret || !given || (await sha256Hex(given)) !== (await sha256Hex(secret))) return notFound();
+  const days = Number(url.searchParams.get('days') ?? '');
+  if (!Number.isInteger(days) || days < 1 || days > 60) return fail(400, 'BAD_DAYS', 'days vai de 1 a 60');
+  return json(await env.QUEUE.getByName(QUEUE_NAME).stats(days), 200);
 }
 
 export async function handle(request: Request, env: Env): Promise<Response> {
@@ -182,6 +218,12 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   }
   if (url.pathname === '/api/rooms') {
     return request.method === 'POST' ? createRoom(request, env, ip) : notFound();
+  }
+  if (url.pathname === '/api/queue/ws') {
+    return request.method === 'GET' ? openQueue(request, env, url, ip) : notFound();
+  }
+  if (url.pathname === '/api/queue/stats') {
+    return request.method === 'GET' ? queueStats(request, env, url, ip) : notFound();
   }
   const match = /^\/api\/rooms\/([^/]+)(?:\/(join|ws))?$/.exec(url.pathname);
   if (!match) return notFound();

@@ -15,6 +15,8 @@ export const TIMERS = {
   presenceSweepMs: 20_000,
   silentDropMs: 45_000,
   helloTimeoutMs: 10_000,
+  /** Quanto a sala da busca espera os dois conectarem antes de fechar com 4010. */
+  arrivalMs: 20_000,
   idleExpiryMs: 1_800_000,
   hardExpiryMs: 86_400_000,
 } as const;

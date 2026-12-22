@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { LIMITS } from './constants.ts';
 import type { ClientMessage } from './messages.ts';
+import type { QueueClientMessage } from './queue.ts';
 
 const cardId = z.string().min(1).max(LIMITS.cardIdLength);
 const destination = z.enum(['ATK', 'DEF', 'REPLACE_LAST_ATK', 'REPLACE_LAST_DEF', 'DISCARD']);
@@ -86,6 +87,34 @@ export function parseClientMessage(raw: string): ClientMessage | null {
   try {
     const parsed = ClientMessageSchema.safeParse(JSON.parse(raw));
     return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * As mensagens da fila da busca casual. A aparência chega só com a forma conferida (o núcleo a normaliza), por isso o esquema não é
+ * anotado com o tipo da mensagem.
+ */
+export const QueueClientMessageSchema = z.discriminatedUnion('t', [
+  z.strictObject({
+    t: z.literal('enter'),
+    protocol: counter,
+    nickname: z.string().max(64),
+    look: LookBodySchema.optional(),
+    browser: z.string().regex(/^[A-Za-z0-9-]{16,64}$/),
+    fresh: z.boolean(),
+  }),
+  z.strictObject({ t: z.literal('confirm'), match: messageId }),
+]);
+
+/** Texto de um frame da fila → mensagem validada, ou `null` para JSON quebrado ou fora do esquema. */
+export function parseQueueMessage(raw: string): QueueClientMessage | null {
+  try {
+    const parsed = QueueClientMessageSchema.safeParse(JSON.parse(raw));
+    if (!parsed.success) return null;
+    // Id de deck ou raça desconhecido não é erro: a fila o normaliza (`normalizeLook`) antes de usar.
+    return parsed.data as QueueClientMessage;
   } catch {
     return null;
   }

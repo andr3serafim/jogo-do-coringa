@@ -167,23 +167,27 @@ export function missedEvents(
   return { events: [], flags: { resync: true } };
 }
 
+/** `NO_SHOW`: a sala da busca não largou a tempo, ou um dos dois saiu antes da largada. */
+export type ExpireReason = 'IDLE' | 'HARD' | 'NO_SHOW';
+
 /**
- * Apagar a sala (spec §2.5): fecha todos os sockets com 4000. No meio de uma partida, o registro dela termina como
+ * Apagar a sala (spec §2.5): fecha todos os sockets com 4000 (4010 no `NO_SHOW`: o cliente volta à busca). No meio de uma partida, o registro dela termina como
  * abandonada (`game.ended` e `game.replay`) antes do `room.expired`, que leva o status de antes.
  */
 export function expire(
   record: RoomRecord,
-  reason: 'IDLE' | 'HARD',
+  reason: ExpireReason,
   sockets: SocketInfo[],
   now: number,
 ): { close: Closes; logs: LogLine[] } {
   const status = record.status;
   const logs = status === 'PLAYING' ? finishGame(record, 'ABANDONED', now) : [];
   logs.push({ evt: 'room.expired', code: record.code, status, reason });
+  if (reason === 'NO_SHOW') return { close: closeAll(sockets, 'o oponente não chegou', CLOSE.NO_SHOW), logs };
   return { close: closeAll(sockets, 'sala encerrada'), logs };
 }
 
-/** Fechamento 4000 de todos os sockets (sala apagada ou reiniciada). */
-export function closeAll(sockets: SocketInfo[], reason: string): Closes {
-  return sockets.map((socket) => ({ socketId: socket.socketId, code: CLOSE.ROOM_GONE, reason }));
+/** Fechamento de todos os sockets (sala apagada ou reiniciada); sem `code`, 4000. */
+export function closeAll(sockets: SocketInfo[], reason: string, code: number = CLOSE.ROOM_GONE): Closes {
+  return sockets.map((socket) => ({ socketId: socket.socketId, code, reason }));
 }

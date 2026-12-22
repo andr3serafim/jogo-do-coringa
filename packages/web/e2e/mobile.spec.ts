@@ -50,6 +50,21 @@ async function expectTouchTargets(buttons: Locator): Promise<number> {
 }
 
 /**
+ * Troca o código sorteado da sala, no elemento, pelo mais largo que o sorteio pode dar (o W é a letra mais larga da fonte dos títulos) e
+ * confere que ele cabe. Com o código sorteado, só alguns estouravam a largura (o `XMJSW7`, na CI), e o teste passava ou falhava por sorte.
+ */
+async function expectWidestCodeFits(code: Locator): Promise<void> {
+  const overflow = await code.evaluate((el) => {
+    const drawn = [...el.childNodes].find((node) => /^[A-Z0-9]{6}$/.test(node.nodeValue ?? ''));
+    if (!drawn) throw new Error('o elemento não mostra o código da sala');
+    drawn.nodeValue = 'WWWWWW';
+    return el.scrollWidth - el.clientWidth;
+  });
+  expect(overflow, 'o código mais largo cabe na caixa dele').toBe(0);
+  await expectNoHorizontalScroll(code.page());
+}
+
+/**
  * O alvo do botão do cemitério (spec §3.2). O botão em si é só o texto "Cemitério 3": ele é esticado sobre a caixa inteira por um
  * `::after` (`after:inset-0`), e é a caixa que tem de medir pelo menos 44 × 44 px. A guarda é geométrica: a caixa mede o mínimo, e o
  * clique no centro, no desenho da carta de cima e perto dos quatro cantos cai no botão (`elementFromPoint`).
@@ -111,6 +126,7 @@ for (const size of [
       await expect(page.getByRole('heading', { name: 'Sala de espera' })).toBeVisible();
       // O código grande (5xl, espaçado) e o link comprido são os candidatos a estourar a largura.
       await expectNoHorizontalScroll(page);
+      await expectWidestCodeFits(page.getByText(/^[A-Z0-9]{6}$/));
       await expectTouchTargets(page.getByRole('main').getByRole('button'));
       await axe(page);
 
@@ -123,6 +139,7 @@ for (const size of [
         await guest.goto(link);
         await expect(guest.getByRole('heading', { name: /^Entrar na sala [A-Z0-9]{6}$/ })).toBeVisible();
         await expectNoHorizontalScroll(guest);
+        await expectWidestCodeFits(guest.getByRole('heading', { name: /^Entrar na sala / }));
         await expectTouchTargets(guest.getByRole('main').getByRole('button'));
         await axe(guest);
         guestGuard.expectClean();

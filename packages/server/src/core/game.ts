@@ -156,9 +156,15 @@ export function finishGame(record: RoomRecord, cause: OutcomeCause, now: number)
       rounds: game.state.round,
       durationMs: now - game.startedAt,
       steps: game.steps.length,
+      ...originOf(record),
     },
     { evt: 'game.replay', code: record.code, gameNo: record.gameNo, replay: replayOf(record) },
   ];
+}
+
+/** A origem da sala nas linhas de log da partida, só quando ela tem uma: é por ela que a casca conta as partidas da busca. */
+export function originOf(record: RoomRecord): Pick<RoomRecord, 'origin'> {
+  return record.origin === undefined ? {} : { origin: record.origin };
 }
 
 const SEATS: readonly SeatId[] = ['p1', 'p2'];

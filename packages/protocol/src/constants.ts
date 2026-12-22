@@ -38,11 +38,13 @@ export const CLOSE = {
   AUTH: 4003,
   HELLO: 4008,
   OTHER_TAB: 4009,
+  /** A sala da busca não largou: o oponente não chegou a tempo. Quem estava nela volta à busca. */
+  NO_SHOW: 4010,
   LIMITED: 4029,
 } as const;
 
 /** Fechamentos depois dos quais o cliente não reconecta. */
-export const FINAL_CLOSE_CODES: readonly number[] = [1000, 4000, 4001, 4003, 4009];
+export const FINAL_CLOSE_CODES: readonly number[] = [1000, 4000, 4001, 4003, 4009, 4010];
 
 /** Fechamentos depois dos quais o cliente espera `SLOW_RETRY_MS` antes de reconectar. */
 export const SLOW_RETRY_CODES: readonly number[] = [1008, 4029];

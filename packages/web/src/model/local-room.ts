@@ -82,7 +82,7 @@ export interface LocalRoomOptions {
   hp?: number;
   /** O nível do bot (padrão `medio`); a revanche o mantém. */
   level?: TrainingLevel;
-  /** Quanto o bot "pensa" antes de jogar (padrão 1,2 s; o autor, 2026-12-21: o balão "está pensando" fica à vista). Na janela de reação ele responde sem esperar. */
+  /** Quanto o bot "pensa" antes de jogar (padrão 1,2 s; o autor, 2026-12-21: a nuvem de pensamento fica à vista). Na janela de reação ele responde sem esperar. */
   thinkMs?: number;
   setTimer(fn: () => void, ms: number): unknown;
   clearTimer(h: unknown): void;

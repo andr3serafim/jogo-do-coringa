@@ -472,29 +472,40 @@ describe('Equipar (spec §3.5; livre desde a E2 do sub-projeto 5)', () => {
     expect(inEquip().getByText('Esperando Duda montar…')).toBeInTheDocument();
   });
 
-  it('o oponente montando aparece com o balão "Duda está pensando."; depois de confirmar, "pronto"', () => {
+  it('o oponente montando aparece com a nuvem de pensamento no retrato; depois de confirmar, "pronto"', () => {
     const waiting = mount(EQUIP);
     const field = () => within(screen.getByRole('region', { name: 'Campo de Duda' }));
-    expect(field().getByText('Duda está pensando.')).toBeInTheDocument();
+    // Uma só, no retrato dele, com três pontos; o texto é do leitor de tela.
+    const expectCloud = () => {
+      const cloud = document.querySelectorAll('[data-pensando]');
+      expect(cloud).toHaveLength(1);
+      expect(cloud[0]!.parentElement!.querySelector('[data-retrato="oponente"]')).not.toBeNull();
+      expect(cloud[0]!.querySelectorAll('circle[fill="var(--color-tinta)"]')).toHaveLength(3);
+      expect(within(cloud[0] as HTMLElement).getByText('Duda está pensando.')).toHaveClass('sr-only');
+    };
+    const expectNoCloud = () => expect(document.querySelector('[data-pensando]')).toBeNull();
+    expectCloud();
     expect(field().queryByText('pronto')).not.toBeInTheDocument();
+    // O "montando…" guarda a linha do "pronto", sem aparecer: o campo não muda de altura quando ele confirma.
+    expect(field().getByText(/^montando/)).toHaveClass('invisible');
     waiting.unmount();
     const ready = mount({ ...EQUIP, opponent: { ...EQUIP.opponent, equipSubmitted: true } });
-    expect(field().getByText('pronto')).toBeInTheDocument();
-    expect(field().queryByText(/está pensando/)).not.toBeInTheDocument();
+    expect(field().getByText('pronto')).not.toHaveClass('invisible');
+    expectNoCloud();
     ready.unmount();
     // Na sua vez, nenhum dos dois aparece.
     const mine = mount();
     expect(field().queryByText('pronto')).not.toBeInTheDocument();
-    expect(field().queryByText(/está pensando/)).not.toBeInTheDocument();
+    expectNoCloud();
     mine.unmount();
-    // Na vez dele, o balão.
+    // Na vez dele, a nuvem.
     const theirs = mount({ ...DRAFT, phase: { kind: 'ATTACK_MAIN', player: 'p2' } });
-    expect(field().getByText('Duda está pensando.')).toBeInTheDocument();
+    expectCloud();
     theirs.unmount();
-    // Fora da sala, sem o balão.
+    // Fora da sala, sem a nuvem.
     mount({ ...DRAFT, phase: { kind: 'ATTACK_MAIN', player: 'p2' } }, { room: { seats: [seatOf('p1', 'André'), seatOf('p2', 'Duda', { connected: false })] } });
     expect(field().getByText('fora da sala')).toBeInTheDocument();
-    expect(field().queryByText(/está pensando/)).not.toBeInTheDocument();
+    expectNoCloud();
   });
 
   it('o oponente não recebeu numéricas: aparece "pronto"', () => {
