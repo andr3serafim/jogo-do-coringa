@@ -43,97 +43,101 @@ async function expectQueued(page: Page): Promise<void> {
   await expect(page.getByText('0:02', { exact: true })).toBeVisible();
 }
 
-test.beforeEach(async ({ browser }) => {
-  const probe = await newPlayer(browser);
-  await search(probe.page, 'Sonda');
-  await expectQueued(probe.page);
-  await closeAll();
-});
+test.describe('com a fila do servidor', () => {
+  // A fila começa vazia: se a sonda achar alguém, o teste anterior deixou um contexto aberto.
+  test.beforeEach(async ({ browser }) => {
+    const probe = await newPlayer(browser);
+    await search(probe.page, 'Sonda');
+    await expectQueued(probe.page);
+    await closeAll();
+  });
 
-test('dois desconhecidos se acham, jogam sem lobby, e o fim leva a outra busca', async ({ browser }) => {
-  const ana = await newPlayer(browser);
-  const duda = await newPlayer(browser);
+  test('dois desconhecidos se acham, jogam sem lobby, e o fim leva a outra busca', async ({ browser }) => {
+    const ana = await newPlayer(browser);
+    const duda = await newPlayer(browser);
 
-  await test.step('Ana busca e espera', async () => {
-    await ana.page.goto('/jogar');
-    await axe(ana.page);
+    await test.step('Ana busca e espera', async () => {
+      await ana.page.goto('/jogar');
+      await axe(ana.page);
+      await search(ana.page, 'Ana');
+      await expectQueued(ana.page);
+      await axe(ana.page);
+    });
+
+    await test.step('Duda busca, e os dois se veem', async () => {
+      await search(duda.page, 'Duda');
+      for (const [player, other] of [
+        [ana, 'Duda'],
+        [duda, 'Ana'],
+      ] as const) {
+        await expect(found(player.page)).toBeVisible();
+        await expect(player.page.getByRole('region', { name: 'Oponente' })).toContainText(other);
+        await expect(play(player.page)).toBeFocused();
+        await expect(player.page).toHaveTitle('Oponente encontrado!');
+      }
+      await axe(ana.page);
+    });
+
+    await test.step('os dois tocam em Jogar e caem no Equipar, sem lobby', async () => {
+      await play(ana.page).click();
+      await expect(ana.page.getByRole('status')).toHaveText('Esperando Duda…');
+      await play(duda.page).click();
+      for (const { page } of [ana, duda]) {
+        await expect(table(page)).toBeVisible();
+        await expect(equipPanel(page)).toBeVisible();
+        await expect(page).toHaveURL(/\/s\/[A-Z0-9]{6}$/);
+        await expect(page).not.toHaveTitle('Oponente encontrado!');
+      }
+    });
+
+    await test.step('Ana desiste e busca outro; o Voltar vai à sala, e não à fila', async () => {
+      const menu = await openMenu(ana.page);
+      await expect(menu.getByRole('button', { name: 'Copiar link da sala' })).toHaveCount(0);
+      await ana.page.getByRole('button', { name: 'Desistir', exact: true }).click();
+      await ana.page.getByRole('button', { name: 'Confirmar', exact: true }).click();
+      await expect(endPanel(duda.page)).toContainText('Você venceu');
+      await endPanel(ana.page).getByRole('button', { name: 'Buscar outro oponente' }).click();
+      await expect(ana.page).toHaveURL(/\/buscar$/);
+      await expectQueued(ana.page);
+      await ana.page.goBack();
+      await expect(ana.page).toHaveURL(/\/s\/[A-Z0-9]{6}$/);
+      await ana.page.goBack();
+      await expect(ana.page).toHaveURL(/\/jogar$/);
+    });
+
+    ana.console.expectClean();
+    duda.console.expectClean();
+  });
+
+  test('quem cancela sai da fila, e o Voltar não o põe de volta', async ({ browser }) => {
+    const ana = await newPlayer(browser);
+    const duda = await newPlayer(browser);
     await search(ana.page, 'Ana');
     await expectQueued(ana.page);
-    await axe(ana.page);
-  });
-
-  await test.step('Duda busca, e os dois se veem', async () => {
-    await search(duda.page, 'Duda');
-    for (const [player, other] of [
-      [ana, 'Duda'],
-      [duda, 'Ana'],
-    ] as const) {
-      await expect(found(player.page)).toBeVisible();
-      await expect(player.page.getByRole('region', { name: 'Oponente' })).toContainText(other);
-      await expect(play(player.page)).toBeFocused();
-      await expect(player.page).toHaveTitle('Oponente encontrado!');
-    }
-    await axe(ana.page);
-  });
-
-  await test.step('os dois tocam em Jogar e caem no Equipar, sem lobby', async () => {
-    await play(ana.page).click();
-    await expect(ana.page.getByRole('status')).toHaveText('Esperando Duda…');
-    await play(duda.page).click();
-    for (const { page } of [ana, duda]) {
-      await expect(table(page)).toBeVisible();
-      await expect(equipPanel(page)).toBeVisible();
-      await expect(page).toHaveURL(/\/s\/[A-Z0-9]{6}$/);
-      await expect(page).not.toHaveTitle('Oponente encontrado!');
-    }
-  });
-
-  await test.step('Ana desiste e busca outro; o Voltar vai à sala, e não à fila', async () => {
-    const menu = await openMenu(ana.page);
-    await expect(menu.getByRole('button', { name: 'Copiar link da sala' })).toHaveCount(0);
-    await ana.page.getByRole('button', { name: 'Desistir', exact: true }).click();
-    await ana.page.getByRole('button', { name: 'Confirmar', exact: true }).click();
-    await expect(endPanel(duda.page)).toContainText('Você venceu');
-    await endPanel(ana.page).getByRole('button', { name: 'Buscar outro oponente' }).click();
-    await expect(ana.page).toHaveURL(/\/buscar$/);
-    await expectQueued(ana.page);
-    await ana.page.goBack();
-    await expect(ana.page).toHaveURL(/\/s\/[A-Z0-9]{6}$/);
-    await ana.page.goBack();
+    await ana.page.getByRole('button', { name: 'Cancelar' }).click();
     await expect(ana.page).toHaveURL(/\/jogar$/);
+
+    await search(duda.page, 'Duda');
+    await expectQueued(duda.page);
+    await ana.page.goBack();
+    await expect(ana.page).not.toHaveURL(/\/buscar$/);
+    await expect(duda.page.getByText('0:05', { exact: true })).toBeVisible();
+    await expect(waiting(duda.page)).toBeVisible();
   });
 
-  ana.console.expectClean();
-  duda.console.expectClean();
-});
+  test('um não responde: quem confirmou continua na fila e lê o porquê', async ({ browser }) => {
+    const ana = await newPlayer(browser);
+    const duda = await newPlayer(browser);
+    await search(ana.page, 'Ana');
+    await expectQueued(ana.page);
+    await search(duda.page, 'Duda');
+    await play(ana.page).click();
+    await expect(waiting(ana.page)).toBeVisible({ timeout: 25_000 });
+    await expect(ana.page.getByRole('status')).toHaveText('O oponente não respondeu. Procurando outro…');
+    await expect(duda.page.getByRole('heading', { level: 1, name: 'Você saiu da busca' })).toBeVisible();
+    await axe(duda.page);
+  });
 
-test('quem cancela sai da fila, e o Voltar não o põe de volta', async ({ browser }) => {
-  const ana = await newPlayer(browser);
-  const duda = await newPlayer(browser);
-  await search(ana.page, 'Ana');
-  await expectQueued(ana.page);
-  await ana.page.getByRole('button', { name: 'Cancelar' }).click();
-  await expect(ana.page).toHaveURL(/\/jogar$/);
-
-  await search(duda.page, 'Duda');
-  await expectQueued(duda.page);
-  await ana.page.goBack();
-  await expect(ana.page).not.toHaveURL(/\/buscar$/);
-  await expect(duda.page.getByText('0:05', { exact: true })).toBeVisible();
-  await expect(waiting(duda.page)).toBeVisible();
-});
-
-test('um não responde: quem confirmou continua na fila e lê o porquê', async ({ browser }) => {
-  const ana = await newPlayer(browser);
-  const duda = await newPlayer(browser);
-  await search(ana.page, 'Ana');
-  await expectQueued(ana.page);
-  await search(duda.page, 'Duda');
-  await play(ana.page).click();
-  await expect(waiting(ana.page)).toBeVisible({ timeout: 25_000 });
-  await expect(ana.page.getByRole('status')).toHaveText('O oponente não respondeu. Procurando outro…');
-  await expect(duda.page.getByRole('heading', { level: 1, name: 'Você saiu da busca' })).toBeVisible();
-  await axe(duda.page);
 });
 
 const SIZES = [
@@ -177,25 +181,26 @@ for (const viewport of SIZES) {
     await expect(page.getByRole('button', { name: 'Sair e treinar' })).toBeVisible();
     await fits('a demora');
 
-    const now = Date.now();
-    const place = { country: 'BR', region: 'Rio Grande do Norte', regionCode: 'RN' };
-    const player = { nickname: 'W'.repeat(20), place };
-    send({ t: 'found', match: 'm1', me: player, opponent: player, deadlineAt: now + 15_000, serverNow: now });
-    await expect(found(page)).toBeVisible();
-    await settled(page);
-    await fits('o encontro');
-    // Nenhum apelido sai do lado dele nem passa por baixo do botão.
-    const boxes = await page.evaluate(() => {
-      const button = document.querySelector('.achou-jogar')!.getBoundingClientRect();
-      return [...document.querySelectorAll('.nome-carimbo')].map((el) => {
-        const { left, right, bottom } = el.getBoundingClientRect();
-        return { inside: left >= 0 && right <= innerWidth, clear: bottom <= button.top };
+    // O apelido mais largo, e o mais alto: duas linhas curtas, com a letra grande.
+    for (const nickname of ['W'.repeat(20), 'Lucas Santos', 'Ana Beatriz S']) {
+      const now = Date.now();
+      const player = { nickname, place: { country: 'BR', region: 'Rio Grande do Norte', regionCode: 'RN' } };
+      send({ t: 'found', match: nickname, me: player, opponent: player, deadlineAt: now + 15_000, serverNow: now });
+      await expect(page.getByRole('region', { name: 'Você' })).toContainText(nickname.split(' ')[0]!.slice(0, 10));
+      await settled(page);
+      await fits(`o encontro de ${nickname}`);
+      // Nada sai da tela nem fica embaixo do título, do medalhão ou do botão.
+      const covered = await page.evaluate(() => {
+        const box = (el: Element) => el.getBoundingClientRect();
+        const over = ['.achou-titulo', '.achou-versus', '.achou-jogar'].map((name) => ({ name, at: box(document.querySelector(name)!) }));
+        return [...document.querySelectorAll('.nome-carimbo, .achou-lugar')].flatMap((el) => {
+          const at = box(el);
+          const hits = over.filter((o) => at.left < o.at.right && at.right > o.at.left && at.top < o.at.bottom && at.bottom > o.at.top).map((o) => o.name);
+          return at.left < 0 || at.right > innerWidth ? [...hits, 'fora da tela'] : hits;
+        });
       });
-    });
-    expect(boxes).toEqual([
-      { inside: true, clear: true },
-      { inside: true, clear: true },
-    ]);
+      expect(covered, nickname).toEqual([]);
+    }
 
     send({ t: 'ended', reason: 'TIMEOUT' });
     await expect(page.getByRole('heading', { level: 1, name: 'Ninguém apareceu desta vez' })).toBeVisible();

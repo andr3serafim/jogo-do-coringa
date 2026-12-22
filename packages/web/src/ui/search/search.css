@@ -510,11 +510,16 @@
   color: var(--color-tinta);
 }
 
-/* A largura que o carimbo pode ocupar: o `NameStamp` a mede. */
+/*
+ * O que o carimbo pode ocupar: o `NameStamp` lê a largura e o `max-height`. A altura é a do lado sem os espaços de cima e de baixo, a
+ * localidade e a folga da inclinação: muda com os `padding` do `.achou-canto`.
+ */
 .achou-nome {
   display: flex;
+  align-items: center;
   justify-content: center;
   width: min(82vw, 100%);
+  max-height: calc(50dvh - 262px);
 }
 
 .nome-carimbo {
@@ -647,6 +652,44 @@
   box-shadow: none;
 }
 
+/* O celular baixo: o medalhão e o botão encolhem para o apelido ter lugar. */
+@media (height < 780px) and (width < 700px) {
+  .achou-canto {
+    gap: 10px;
+  }
+
+  .achou-canto[data-lado='opponent'] {
+    padding-block: 66px 40px;
+  }
+
+  .achou-canto[data-lado='me'] {
+    padding-block: 40px 96px;
+  }
+
+  .achou-nome {
+    max-height: calc(50dvh - 212px);
+  }
+
+  .achou-versus {
+    width: 64px;
+    height: 64px;
+    font-size: 42px;
+  }
+
+  .achou-jogar {
+    bottom: 14px;
+  }
+
+  .achou-jogar .menu-carimbo,
+  .achou-espera {
+    min-height: 54px;
+  }
+
+  .achou-barra {
+    margin-top: 8px;
+  }
+}
+
 @media (width >= 700px) {
   .achou {
     grid-template-rows: none;
@@ -670,6 +713,7 @@
 
   .achou-nome {
     width: min(36vw, 100%);
+    max-height: calc(100dvh - 350px);
   }
 
   .achou-versus {
@@ -737,6 +781,10 @@
 
   .achou-canto[data-lado='opponent'] {
     padding: 44px 20px 92px 48px;
+  }
+
+  .achou-nome {
+    max-height: calc(100dvh - 214px);
   }
 
   .achou-versus {
