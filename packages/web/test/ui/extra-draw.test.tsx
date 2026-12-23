@@ -1,10 +1,10 @@
 // A Compra extra na mesa (regras 20): o botão do turno, a fileira da numérica comprada, a escolha da especial e o que o oponente vê. A mesa é a
 // `PlayTable` sobre uma `Session` de verdade, com `FakeConnection` e timers falsos (`anim-harness`).
 import { applyAction, type NumCard, type SpecialCard } from '@coringa/engine';
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PACE_MS, type PlayerAction } from '@coringa/protocol';
-import { EXTRA_AT } from '../../src/model/extra-motion.ts';
+import { EXTRA_AT, EXTRA_NOTE_MS } from '../../src/model/extra-motion.ts';
 import { advance, banner, cleanup, emit, MINE, mount } from './anim-harness.tsx';
 import { seriousViolations } from './support.tsx';
 import { scenarioAt, type ViewSpec } from '../fixtures.ts';
@@ -161,6 +161,34 @@ describe('Compra extra', () => {
     expect(m.container.querySelector('[data-fios-trinca], [data-fx-overlay="trio"]')).toBeNull();
     expect(button()).toBeEnabled();
     expect(m.container.querySelectorAll('[data-luz-compra]')).toHaveLength(1);
+  });
+
+  it('quando o fio chega ao monte, abre o "Compra extra +1" de quem ganhou, que passa do fim da batida e some', () => {
+    const m = mount({ ...TRIO, self: { ...TRIO.self, extraDraws: [] } });
+    const note = () => m.container.querySelector('[data-ganho-compra]');
+    form(m);
+    advance(EXTRA_AT.deck - 50);
+    expect(note()).toBeNull();
+    advance(100);
+    expect(note()).toHaveTextContent('Compra extra +1');
+    advance(EXTRA_AT.end - EXTRA_AT.deck + 200);
+    expect(button()).toBeEnabled();
+    expect(note()).toBeInTheDocument();
+    advance(EXTRA_NOTE_MS);
+    expect(note()).toBeNull();
+  });
+
+  it('a trinca do oponente não abre o aviso; o pulo mostra o meu na hora', () => {
+    const m = mount({ ...TRIO, self: { ...TRIO.self, extraDraws: [] } });
+    const cards = m.game.players.find((p) => p.id === 'p1')!.attackRow;
+    emit(m, { ...TRIO, self: { ...TRIO.self, extraDraws: [] } }, [{ type: 'ExtraDrawEarned', player: 'p2', row: 'ATK', value: 7, cards }]);
+    advance(2_000);
+    expect(m.container.querySelector('[data-ganho-compra]')).toBeNull();
+    form(m);
+    fireEvent.click(m.container.querySelector('[data-palco]')!);
+    advance(20);
+    expect(m.container.querySelector('[data-ganho-compra]')).toBeInTheDocument();
+    expect(button()).toBeEnabled();
   });
 
   it('com movimento reduzido, as cartas acendem sem fios, e o botão não tem a luz que gira', () => {

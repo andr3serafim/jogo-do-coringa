@@ -177,6 +177,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
   const Mausoleum = drawings?.MausoleumActivated;
   const CollectedFlight = drawings?.CollectedSpecialFlight;
   const Threads = drawings?.TrioThreads;
+  const EarnedNote = drawings?.ExtraDrawNote;
   const activation = beat?.kind === 'mausoleum' && beat.event.type === 'MausoleumActivated' && !reducedMotion && !cut ? beat.event : null;
   const [revealed, setRevealed] = useState<Beat | null>(null);
   useEffect(() => {
@@ -719,6 +720,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
               <LookZone owner={beat.event.player}><CollectedFlight key={beat.startMs} beat={beat} poses={mausoleumPoses} /></LookZone>
             ) : null}
             {!reducedMotion && !cut && !run.catchUp && Threads && beat?.event.type === 'ExtraDrawEarned' ? <Threads key={beat.startMs} event={beat.event} /> : null}
+            {EarnedNote && state ? <EarnedNote run={run} beat={beat} me={me} cut={cut} /> : null}
           </div>
         </AnimContext>
       </MotionConfig>

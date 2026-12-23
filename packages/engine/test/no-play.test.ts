@@ -48,7 +48,7 @@ describe('noPlayReason: por que a carta da mão não tem jogada (B2)', () => {
 
   it('Equipar, escolha da ordem e fim da partida', () => {
     const hand: Setup['p1'] = { hand: ['J', 'K'] };
-    expect(reason({ round: 1, roundKind: 'EQUIP', phase: { kind: 'EQUIP' }, p1: hand }, 'K')).toBe('EQUIP_ROUND');
+    expect(reason({ round: 4, roundKind: 'EQUIP', phase: { kind: 'EQUIP' }, p1: hand }, 'K')).toBe('EQUIP_ROUND');
     expect(reason({ phase: { kind: 'ORDER_CHOICE', player: P1 }, p1: hand }, 'J')).toBe('ORDER_CHOICE');
     expect(reason({ phase: { kind: 'ORDER_CHOICE', player: P2 }, p1: hand }, 'J')).toBe('ORDER_CHOICE');
     const over = { kind: 'GAME_OVER' as const, result: { kind: 'WIN' as const, winner: P2, reason: 'HP' as const } };
@@ -61,7 +61,20 @@ describe('noPlayReason: por que a carta da mão não tem jogada (B2)', () => {
     const after = act(before, P1, { type: 'FUSE_ACES', aceIds }).state;
     expect(after.roundKind).toBe('ATTACK');
     expect(reasonOf(after, P1, 'J')).toBe('FUSION_COLLECTION');
-    expect(reason({ round: 2, roundKind: 'EQUIP', phase: { kind: 'RESURRECTION', player: P1, next: null }, p1: { hand: ['J'] } }, 'J')).toBe('EQUIP_ROUND');
+    expect(reason({ round: 2, roundKind: 'EQUIP', phase: { kind: 'RESURRECTION', player: P1, next: null }, p1: { hand: ['J'] } }, 'J')).toBe('OPENING_DONE');
+    expect(reason({ round: 4, roundKind: 'EQUIP', phase: { kind: 'RESURRECTION', player: P1, next: null }, p1: { hand: ['J'] } }, 'J')).toBe('EQUIP_ROUND');
+  });
+
+  it('no Equipar do começo (regras 21), o motivo é o limite de uma especial; o Ás e o Selvagem não se equipam', () => {
+    const opening = (round: number, config?: Setup['config']): Setup => ({ config, round, roundKind: 'EQUIP', phase: { kind: 'EQUIP' }, p1: { hand: ['J', 'Q', 'K', 'A', 'W'] } });
+    for (const round of [1, 2]) {
+      for (const kind of ['J', 'Q', 'K'] as const) expect(reason(opening(round), kind)).toBe('OPENING_LIMIT');
+      for (const kind of ['A', 'WILD'] as const) expect(reason(opening(round), kind)).toBe('OPENING_KIND');
+    }
+    const sent = act(setup({ ...opening(1), p1: { hand: ['J', 'A'], pending: [5] }, p2: { pending: [3] } }), P1, { type: 'EQUIP', destinations: ['ATK'] }).state;
+    expect(reasonOf(sent, P1, 'J')).toBe('OPENING_DONE');
+    expect(reasonOf(sent, P1, 'A')).toBe('OPENING_KIND');
+    expect(reason(opening(1, { openingSingleSpecial: undefined }), 'J')).toBe('EQUIP_ROUND');
   });
 
   it('a escolha da especial do Slot da Sorte: o dono aguarda a escolha; o oponente, a vez do outro', () => {

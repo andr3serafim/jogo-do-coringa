@@ -17,6 +17,7 @@ export { SuperStealMoment } from '../anim/SuperStealMoment.tsx';
 export { CollectedSpecialFlight, MausoleumMoment } from '../anim/MausoleumMoment.tsx';
 /** Os fios de luz da trinca que vale uma Compra extra (regras 20). */
 export { TrioThreads } from '../anim/TrioThreads.tsx';
+export { ExtraDrawNote } from '../anim/ExtraDrawNote.tsx';
 /** O vídeo do Juízo Final baixado antes da cena (spec 2026-12-09 §6.2): a mesa o pede por `prefetchFinalJudgmentVideo`. */
 export { prefetchFinalJudgment } from './final-judgment-media.ts';
 

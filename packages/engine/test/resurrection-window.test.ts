@@ -202,13 +202,13 @@ describe('a janela da Ressurreição (ponto 16)', () => {
     expect(passed.state.round).toBe(2);
   });
 
-  it('na janela as especiais esperam (EQUIP_ROUND), e só quem decide joga', () => {
+  it('na janela as especiais esperam (no começo, o Equipar já fechou: regras 21), e só quem decide joga', () => {
     const r = reveal({ p1: { attack: [7, 7, 7], pending: [7], hand: ['J'] }, graveyard: [5] });
     const j = player(r.state, P1).hand[0];
     expect(actErr(r.state, P1, { type: 'PLAY_J', cardId: j.id })).toBe('WRONG_PHASE');
     expect(actErr(r.state, P2, { type: 'PASS' })).toBe('NOT_YOUR_TURN');
     expect(actErr(r.state, P2, resurrectFirst(r.state, 'DEF'))).toBe('NOT_YOUR_TURN');
-    expect(noPlayReason(viewFor(r.state, P1), j)).toBe('EQUIP_ROUND');
+    expect(noPlayReason(viewFor(r.state, P1), j)).toBe('OPENING_DONE');
   });
 
   it('sem resurrectOnQuad, a mesma revelação vai direto à rodada seguinte', () => {

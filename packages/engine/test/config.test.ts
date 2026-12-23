@@ -37,6 +37,8 @@ describe('config', () => {
       extraDraw: true,
       // Regras 19: J, Q e K também se equipam nas duas rodadas de Equipar do começo.
       openingSpecials: true,
+      // Regras 21: uma só em cada uma dessas rodadas.
+      openingSingleSpecial: true,
     });
   });
 
@@ -102,6 +104,11 @@ describe('a Ressurreição da quadra na config (ponto 16)', () => {
   it('openingSpecials (regras 19): sem o campo vale (a regra de antes); com ele, verdadeiro ou falso', () => {
     expect(validateConfig({ ...makeConfig(), openingSpecials: undefined })).toBeNull();
     expect(validateConfig({ ...makeConfig(), openingSpecials: 'true' } as unknown as RulesConfig)?.code).toBe('INVALID_CONFIG');
+  });
+
+  it('openingSingleSpecial (regras 21): sem o campo vale (a regra de antes); com ele, verdadeiro ou falso', () => {
+    expect(validateConfig({ ...makeConfig(), openingSingleSpecial: undefined })).toBeNull();
+    expect(validateConfig({ ...makeConfig(), openingSingleSpecial: 1 } as unknown as RulesConfig)?.code).toBe('INVALID_CONFIG');
   });
 
   it('resurrectOnQuad: sem o campo vale (a regra de antes); com ele, verdadeiro ou falso', () => {

@@ -208,6 +208,16 @@ describe('bot Difícil', () => {
   });
 });
 
+describe('o Difícil no Equipar do começo (regras 21)', () => {
+  it('compara uma montagem de cada tipo de especial, e não só as do J', () => {
+    const s = setup({ round: 1, roundKind: 'EQUIP', phase: { kind: 'EQUIP' }, p1: { hand: ['J', 'Q', 'K'], pending: [9, 8, 7, 6] }, p2: { pending: [3] } });
+    const legal = legalActions(viewFor(s, P1));
+    const { candidates } = drain(hardSearchTotals(s, P1, legal, createRng('uma'), { ...HARD_DEFAULTS, rolloutsPerCandidate: 1 })).value;
+    const kinds = candidates.map((a) => (a.type === 'EQUIP' && a.specials ? s.players[0].hand.find((c) => c.id === a.specials![0])!.kind : null));
+    expect(new Set(kinds)).toEqual(new Set(['J', 'Q', 'K', ...(kinds.includes(null) ? [null] : [])]));
+  });
+});
+
 describe('o Difícil e o Roubo S+', () => {
   it('numa mesa com Roubo S+ legal, devolve uma ação da lista', () => {
     const s = setup({ p1: { hand: ['A', 'A'], attack: [10, 10] }, p2: { attack: [7], attackBuffs: ['J', 'J', 'J', 'J'] } });

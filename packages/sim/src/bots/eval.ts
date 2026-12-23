@@ -49,6 +49,19 @@ export function boardScore(self: PublicPlayer, opponent: PublicPlayer): number {
   return net(self, opponent) - net(opponent, self);
 }
 
+/** Campo depois do `EQUIP`: as numéricas nos destinos e as especiais do começo (regras 19 e 21) nos Bônus e na Guarda. */
+export function placeEquip(view: PlayerView, action: Extract<Action, { type: 'EQUIP' }>): PlayerView['self'] {
+  const placed = placeAll(view.self, view.self.pending, action.destinations);
+  const chosen = view.self.hand.filter((card) => action.specials?.includes(card.id));
+  if (chosen.length === 0) return placed;
+  return {
+    ...placed,
+    attackBuffs: [...placed.attackBuffs, ...chosen.filter((card) => card.kind === 'J')],
+    defenseBuffs: [...placed.defenseBuffs, ...chosen.filter((card) => card.kind === 'Q')],
+    guard: [...placed.guard, ...chosen.filter((card) => card.kind === 'K')],
+  };
+}
+
 /** Campo depois de aplicar os destinos do Equipar às numéricas `pending`, na ordem de compra. */
 export function placeAll<T extends PublicPlayer>(p: T, pending: NumCard[], destinations: Destination[]): T {
   const attackRow = [...p.attackRow];

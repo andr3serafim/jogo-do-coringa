@@ -68,6 +68,9 @@ const RULES_DIGESTS: Record<number, string> = {
   // (`extraDraw`). As onze partidas foram regravadas com a chave; só mudaram greedy-0, greedy-1 e turtle-0, com `ExtraDrawn`, e random-0,
   // só com a trinca que valeu (`ExtraDrawEarned`) e não foi usada.
   20: 'd8175b81c7af4b4ce072d76cb0b53b3889d156fbfae206bb591b7d0a85c58cf3',
+  // 21 (autor em 2026-12-22): uma especial só em cada rodada de Equipar do começo, para os dois jogadores (`openingSingleSpecial`), e os bots
+  // põem a que mais vale na mesa. Mudaram 8 das 11 partidas (random-0, greedy-1 e turtle-0, não); o vencedor trocou em random-1 e sem-selvagens.
+  21: 'bfd2756fdd5dc5e7bc1738badacc6b788116a46cc7bdc6903076e1b4648b388f',
 };
 
 const GOLDEN_DIR = new URL('./__snapshots__/golden/', import.meta.url);

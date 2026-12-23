@@ -137,6 +137,11 @@ export interface RulesConfig {
    */
   openingSpecials?: boolean;
   /**
+   * Regras 21 (autor em 2026-12-22): em cada rodada de Equipar do começo, cada jogador equipa no máximo uma especial da mão (J, Q ou K), com ou
+   * sem a iniciativa. Só vale com `openingSpecials`. Sem a chave (replays das regras 19 e 20), quantas couberem.
+   */
+  openingSingleSpecial?: boolean;
+  /**
    * Regras 20 (autor em 2026-12-22): a trinca numérica (3 iguais na mesma fileira) que quem está sem a iniciativa forma no próprio turno
    * vale uma Compra extra, antes do ataque. Sem a chave (replays de antes), a trinca não vale nada.
    */
