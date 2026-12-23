@@ -1,0 +1,97 @@
+// A conta de ponta a ponta (desenho das contas, 2026-12-23), sem projeto real: o Google e o Supabase são de mentira (`mockAccount`), e o
+// resto é o site construído, com a política de segurança valendo.
+import { expect, test } from '@playwright/test';
+import { failOnConsoleErrors, mockAccount, settled } from './helpers.ts';
+
+const enter = { name: 'Entrar com Google' };
+const avatar = { name: 'Sua conta' };
+
+test('entra, segue na conta ao recarregar, leva o apelido e sai', async ({ page }) => {
+  const guard = failOnConsoleErrors(page);
+  await mockAccount(page);
+  await page.goto('/');
+  await page.getByRole('button', enter).click();
+  await expect(page.getByRole('button', avatar)).toBeVisible();
+  await expect(page).toHaveURL('/');
+  // A foto abre sob a política de segurança.
+  await expect.poll(() => page.locator('button.conta-avatar img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+
+  await page.reload();
+  await page.getByRole('button', avatar).click();
+  await expect(page.locator('.conta-menu')).toContainText('Duda');
+  await expect(page.locator('body')).not.toContainText('Maria');
+
+  await page.getByRole('link', { name: /^Jogar online/ }).click();
+  await expect(page.getByLabel('Seu apelido')).toHaveValue('Duda');
+  await page.getByRole('link', { name: 'Início' }).click();
+
+  await page.getByRole('button', avatar).click();
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await expect(page.getByRole('button', enter)).toBeFocused();
+  guard.expectClean();
+});
+
+test('exclui a conta só depois de confirmar', async ({ page }) => {
+  const guard = failOnConsoleErrors(page);
+  const { calls } = await mockAccount(page);
+  await page.goto('/');
+  await page.getByRole('button', enter).click();
+  await page.getByRole('button', avatar).click();
+  await page.getByRole('button', { name: 'Excluir conta' }).click();
+  expect(calls).not.toContain('/rest/v1/rpc/delete_my_account');
+  await page.getByRole('dialog').getByRole('button', { name: 'Excluir conta' }).click();
+  await expect(page.getByRole('button', enter)).toBeVisible();
+  expect(calls).toContain('/rest/v1/rpc/delete_my_account');
+  guard.expectClean();
+});
+
+test('cancelar no Google volta ao Início sem aviso', async ({ page }) => {
+  await mockAccount(page, { cancel: true });
+  await page.goto('/');
+  await page.getByRole('button', enter).click();
+  await expect(page).toHaveURL('/');
+  await expect(page.getByRole('button', enter)).toBeEnabled();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('com o serviço fora do ar, avisa, e o jogo segue', async ({ page }) => {
+  await mockAccount(page, { down: true });
+  await page.goto('/');
+  await page.getByRole('button', enter).click();
+  await expect(page.getByRole('alert')).toHaveText('Não deu para entrar agora. Você pode jogar como convidado.');
+  await page.getByRole('link', { name: 'Início' }).click();
+  await page.getByRole('link', { name: 'Política de privacidade' }).click();
+  await expect(page.getByRole('region', { name: 'O que guardamos' })).toBeVisible();
+  await page.getByRole('link', { name: 'Início' }).click();
+  await page.getByRole('link', { name: /^Treinar/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Treinar' })).toBeVisible();
+});
+
+test('o Início cabe sem rolar, e os botões dos cantos não cobrem o menu, como convidado e na conta', async ({ page }) => {
+  await mockAccount(page);
+  await page.goto('/');
+  // Os três primeiros são celulares com a barra do navegador aberta. A 320 × 568 o convidado rola 18 px enquanto a lista tiver quatro itens
+  // (até "Partidas anteriores" ir para o menu da pessoa).
+  const sizes = [[360, 520], [360, 560], [390, 664], [360, 640], [390, 844], [1366, 657], [320, 568]] as const;
+  const measure = async (who: 'convidado' | 'na conta') => {
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height });
+      await settled(page);
+      const { scroll, covered } = await page.evaluate(() => {
+        const box = (el: Element) => el.getBoundingClientRect();
+        const corners = [...document.querySelectorAll('.menu-tema, button.conta-avatar')].map(box);
+        const items = [...document.querySelectorAll('.menu-item')].map(box);
+        return {
+          scroll: document.documentElement.scrollHeight - document.documentElement.clientHeight,
+          covered: corners.some((c) => items.some((i) => c.left < i.right && c.right > i.left && c.top < i.bottom && c.bottom > i.top)),
+        };
+      });
+      expect(scroll, `${who} em ${width}×${height}: rolagem`).toBeLessThanOrEqual(who === 'convidado' && width === 320 ? 24 : 0);
+      expect(covered, `${who} em ${width}×${height}: item coberto`).toBe(false);
+    }
+  };
+  await measure('convidado');
+  await page.getByRole('button', enter).click();
+  await expect(page.getByRole('button', avatar)).toBeVisible();
+  await measure('na conta');
+});

@@ -142,8 +142,8 @@
    três intervalos; a altura do item vem de `--item-alto`, a mesma que o `.menu-item` usa, nunca um número solto), mais uma margem
    para a sombra do último item, e nunca passa do tamanho de sempre. Desde a logo com as cartas e o letreiro, os itens do Início são
    mais baixos (a mini carta menor), para a arte ficar com a altura. Em tela baixa (o notebook com a escala do Windows), as folgas
-   apertam antes, para o emblema encolher menos; abaixo de 640 px a lista encolhe mais (o item e a mini carta); e abaixo de 500 px o
-   emblema sai, porque nem assim a lista e o emblema caberiam. */
+   apertam antes, para o emblema encolher menos; abaixo de 640 px a lista encolhe mais (o item e a mini carta) e o emblema sai
+   (`account.css`), porque com o bloco da conta a lista e ele não caberiam. */
 .menu[data-inicio] .menu-coluna {
   --inicio-folga: 34px;
   --inicio-vao: 18px;
@@ -153,7 +153,9 @@
   --mini-altura: 68px;
   --mini-coluna: 52px;
   --lista-alto: calc(4 * var(--item-alto) + 3 * var(--item-vao) + 6px);
-  --emblema-alto: calc(100dvh - 2 * var(--inicio-folga) - var(--inicio-vao) - var(--lista-alto));
+  /* O bloco da conta embaixo da lista (`account.css`), com o vão dele. */
+  --conta-alto: 32px;
+  --emblema-alto: calc(100dvh - 2 * var(--inicio-folga) - 2 * var(--inicio-vao) - var(--lista-alto) - var(--conta-alto));
   min-height: 100dvh;
   max-width: 33rem;
   justify-content: center;
@@ -195,17 +197,11 @@
   }
 }
 
-@media (height < 500px) {
-  .menu[data-inicio] .menu-emblema {
-    display: none;
-  }
-}
-
-/* O controle discreto do tema: uma bolinha da outra cor no canto, num alvo de 44 px. */
+/* O controle discreto do tema: uma bolinha da outra cor no canto esquerdo (o direito é do avatar), num alvo de 44 px. */
 .menu-tema {
   position: fixed;
   top: 22px;
-  right: 22px;
+  left: 22px;
   z-index: 2;
   display: grid;
   place-items: center;

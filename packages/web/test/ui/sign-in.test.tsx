@@ -1,0 +1,110 @@
+// A volta do Google em `/entrar` e a política de privacidade (desenho das contas, 2026-12-23).
+import { render, screen, waitFor, within } from '@testing-library/react';
+import { StrictMode } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AccountController } from '../../src/app/account.ts';
+import { App } from '../../src/app/App.tsx';
+import { ACCOUNT_KEY } from '../../src/model/account.ts';
+import { AccountContext } from '../../src/ui/account-context.ts';
+import Privacy from '../../src/ui/screens/Privacy.tsx';
+import SignIn from '../../src/ui/screens/SignIn.tsx';
+import { fakeApi, memoryStore, seriousViolations } from './support.tsx';
+
+const SESSION = JSON.stringify({ user: { id: 'u1', user_metadata: {} } });
+const FAILED = 'Não deu para entrar agora. Você pode jogar como convidado.';
+
+function setup(url: string, options: { signedIn?: boolean; exchange?: () => Promise<void> } = {}) {
+  window.history.replaceState(null, '', url);
+  const store = memoryStore();
+  if (options.signedIn) store.set(ACCOUNT_KEY, SESSION);
+  const exchange = vi.fn<(code: string) => Promise<void>>(() => {
+    // O código já saiu do endereço quando a troca começa.
+    expect(window.location.search).toBe('');
+    return options.exchange?.() ?? Promise.resolve(store.set(ACCOUNT_KEY, SESSION));
+  });
+  const nothing = () => Promise.resolve();
+  const auth = { signIn: nothing, exchange, signOut: nothing, deleteAccount: nothing, setNickname: nothing };
+  const controller = new AccountController({ store, loadAuth: () => Promise.resolve(auth), origin: 'https://jogo.test' });
+  const depth = window.history.length;
+  const view = render(
+    <StrictMode>
+      <AccountContext value={controller}>
+        <SignIn />
+      </AccountContext>
+    </StrictMode>,
+  );
+  return { controller, exchange, depth, ...view };
+}
+
+describe('/entrar', () => {
+  it('troca o código uma vez, mesmo no modo estrito, e vai ao Início sem deixar rastro no Voltar', async () => {
+    const { controller, exchange, depth } = setup('/entrar?code=abc');
+    expect(screen.getByRole('status')).toHaveTextContent('Entrando…');
+    await waitFor(() => expect(window.location.pathname).toBe('/'));
+    expect(exchange).toHaveBeenCalledExactlyOnceWith('abc');
+    expect(controller.getSnapshot()?.id).toBe('u1');
+    expect(window.history.length).toBe(depth);
+  });
+
+  it.each(['/entrar', '/entrar?error=access_denied', '/entrar#error=access_denied'])('%s: vai ao Início sem mensagem', async (url) => {
+    const { exchange } = setup(url);
+    await waitFor(() => expect(window.location.pathname).toBe('/'));
+    expect(exchange).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('a troca que falha avisa, com a saída para o Início, e não tenta de novo sozinha', async () => {
+    const { exchange, container } = setup('/entrar?code=usado', { exchange: () => Promise.reject(new Error('usado')) });
+    expect(await screen.findByRole('alert')).toHaveTextContent(FAILED);
+    expect(screen.getByRole('link', { name: 'Início' })).toHaveAttribute('href', '/');
+    expect(exchange).toHaveBeenCalledOnce();
+    expect(window.location.href).not.toContain('usado');
+    expect(await seriousViolations(container)).toEqual([]);
+  });
+
+  it('o erro do serviço avisa na hora', () => {
+    setup('/entrar?error=server_error');
+    expect(screen.getByRole('alert')).toHaveTextContent(FAILED);
+  });
+
+  it('com a conta já aberta, um código velho só leva ao Início', async () => {
+    setup('/entrar?code=velho', { signedIn: true, exchange: () => Promise.reject(new Error('usado')) });
+    await waitFor(() => expect(window.location.pathname).toBe('/'));
+  });
+});
+
+describe('as rotas no app', () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it('voltar do Google não toca a abertura do jogo', async () => {
+    window.history.replaceState(null, '', '/entrar');
+    const { container } = render(<App api={fakeApi()} intro />);
+    expect(await screen.findByRole('button', { name: 'Entrar com Google' })).toBeVisible();
+    expect(container.querySelector('[data-abertura-capa]')).toBeNull();
+  });
+
+  it('/privacidade abre sem conta', async () => {
+    window.history.replaceState(null, '', '/privacidade');
+    render(<App api={fakeApi()} />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Privacidade' })).toBeVisible();
+  });
+});
+
+describe('/privacidade', () => {
+  it('diz com quem falar, com o e-mail pronto para abrir', () => {
+    render(<Privacy />);
+    const email = within(screen.getByRole('region', { name: 'Contato' })).getByRole('link');
+    expect(email).toHaveAttribute('href', `mailto:${email.textContent}`);
+  });
+
+  it('diz o que é guardado, para quê, quem vê, onde fica e como apagar', async () => {
+    const { container } = render(<Privacy />);
+    const text = container.textContent;
+    for (const part of ['nome, e-mail e foto', 'apelido', 'quem administra o jogo', 'país e estado', 'Supabase', 'São Paulo', 'Excluir conta', 'sem conta']) {
+      expect(text).toContain(part);
+    }
+    // As partidas só vão para a conta no próximo passo: até lá, a página não promete isso.
+    expect(text).not.toMatch(/partidas/i);
+    expect(await seriousViolations(container)).toEqual([]);
+  });
+});

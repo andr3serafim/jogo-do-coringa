@@ -18,6 +18,7 @@
  *   nenhum nome de imagem de `src/looks/` (lidos da pasta, o retrato incluído) no JavaScript inicial.
  *   E mais duas: o `index.html` não pré-carrega nenhuma imagem `.webp`, e o CSS que ele pede não traz a fonte Cinzel, que só existe
  *   num CSS de chunk (`src/looks/font.css`, pedido junto com o pacote).
+ * - o cliente das contas (`@supabase/supabase-js`) também: entra por `import()` (`src/app/supabase.ts`), quando a pessoa age na conta. Mesma dupla.
  * - o favicon (decisoes.md 2026-11-23 (1)): o `index.html` aponta para o `favicon.svg` e o `apple-touch-icon.png`, e os dois estão no `dist`.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -97,6 +98,9 @@ const TUTORIAL_SCREEN_MARKS = [
   { screen: 'o texto da dica do fim do tutorial', mark: 'Chame alguém para uma sala.' },
   { screen: 'o painel das dicas do tutorial', mark: 'Pular o tutorial' },
 ];
+
+/** Marca do cliente das contas: o caminho que ele pede para trocar o código pela sessão, um literal que sobrevive à minificação. */
+const ACCOUNTS_MARK = 'grant_type=pkce';
 
 const dist = join(import.meta.dirname, '..', 'dist');
 const indexPath = join(dist, 'index.html');
@@ -179,6 +183,9 @@ for (const url of initial) {
   }
   if (source.includes(SCENES_MARK)) {
     problems.push(`${url} contém as cenas do sub-projeto 6 ("${SCENES_MARK}"): elas têm que entrar por import() dinâmico, fora do inicial`);
+  }
+  if (source.includes(ACCOUNTS_MARK)) {
+    problems.push(`${url} contém o cliente das contas ("${ACCOUNTS_MARK}"): ele tem que entrar por import() dinâmico, fora do inicial`);
   }
   if (source.includes(INTRO_MARK)) {
     problems.push(`${url} contém a abertura do jogo ("${INTRO_MARK}"): ela tem que entrar por import() dinâmico, fora do inicial`);
@@ -289,6 +296,14 @@ if (sceneChunks.length === 0) {
   problems.push(`as cenas do sub-projeto 6 ("${SCENES_MARK}") não estão em nenhum chunk carregado sob demanda: o import() dinâmico sumiu, ou a marca mudou`);
 } else {
   console.log(`Cenas do sub-projeto 6 (fora do inicial): ${sceneChunks.map(fromDist).join(', ')}`);
+}
+
+// O cliente das contas também.
+const accountsChunks = all.filter((path) => !initialPaths.has(path) && readFileSync(path).includes(ACCOUNTS_MARK));
+if (accountsChunks.length === 0) {
+  problems.push(`o cliente das contas ("${ACCOUNTS_MARK}") não está em nenhum chunk carregado sob demanda: o import() dinâmico sumiu, ou a marca mudou`);
+} else {
+  console.log(`Cliente das contas (fora do inicial): ${accountsChunks.map(fromDist).join(', ')}`);
 }
 
 // A abertura do jogo também.

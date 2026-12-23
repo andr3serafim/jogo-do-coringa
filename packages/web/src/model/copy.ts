@@ -935,6 +935,22 @@ export const PREFERENCES_LABEL = 'Preferências';
 export const MENU_THEME_LABEL = 'Fundo verde';
 
 // ---------------------------------------------------------------------------------------------
+// A conta (desenho das contas, 2026-12-23)
+
+export const SIGN_IN_LABEL = 'Entrar com Google';
+export const SIGN_IN_BUSY = 'Abrindo o Google…';
+export const SIGN_IN_FAILED = 'Não deu para entrar agora. Você pode jogar como convidado.';
+export const PRIVACY_LABEL = 'Política de privacidade';
+export const USER_MENU_LABEL = 'Sua conta';
+/** No lugar do apelido, enquanto a conta não tem um: leva a Jogar online, onde ele é pedido. */
+export const CHOOSE_NICKNAME_LABEL = 'Escolher apelido';
+export const SIGN_OUT_LABEL = 'Sair';
+export const DELETE_ACCOUNT_LABEL = 'Excluir conta';
+export const DELETE_ACCOUNT_TITLE = 'Excluir conta?';
+export const DELETE_ACCOUNT_TEXT = 'Sua conta e tudo o que ela guarda somem. Não dá para desfazer.';
+export const DELETE_ACCOUNT_FAILED = 'Não deu para excluir a conta. Tente de novo.';
+
+// ---------------------------------------------------------------------------------------------
 // Partidas anteriores (spec do polimento §4.3): a lista local e o replay, telas que chegam sob demanda
 
 /** O botão da tela inicial e o título da lista. */

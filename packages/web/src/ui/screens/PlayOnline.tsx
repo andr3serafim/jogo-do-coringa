@@ -1,5 +1,5 @@
 // Jogar online (`/jogar`; spec 2026-11-18-menus-folheto-design.md §2): buscar um oponente (spec 2026-12-22-busca-casual §2.1), criar sala e
-// entrar numa sala, os formulários que eram do Início (spec da web §2.1). O apelido fica lembrado; a aparência que vai junto na criação é a das Opções (fatia 3 dos decks, H1).
+// entrar numa sala, os formulários que eram do Início (spec da web §2.1). O apelido fica lembrado, e na conta de quem entrou; a aparência que vai junto na criação é a das Opções (fatia 3 dos decks, H1).
 import { DEFAULT_CONFIG } from '@coringa/engine';
 import { DEFAULT_LOOK, HttpError, normalizeNickname, parseTarget } from '@coringa/protocol';
 import { useRef, useState, type FormEvent } from 'react';
@@ -17,6 +17,7 @@ import {
 import { sentLook } from '../../model/looks.ts';
 import { requestSearch } from '../../model/queue-intent.ts';
 import { loadNickname, loadPrefs, loadTutorialState, saveNickname, saveSeat, type KeyValueStore } from '../../model/storage.ts';
+import { useAccount } from '../account-context.ts';
 import { HpChoice } from '../HpChoice.tsx';
 import { MenuScreen } from '../menu/MenuScreen.tsx';
 import { BackHome, followLink, MenuField, MenuPanel, MenuTitle, StampButton } from '../menu/parts.tsx';
@@ -56,6 +57,7 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
   const [target, setTarget] = useState('');
   const [targetError, setTargetError] = useState<string | null>(null);
   const [tutorialPending] = useState(() => loadTutorialState(store) === null);
+  const { controller } = useAccount();
   const nicknameField = useRef<HTMLInputElement>(null);
 
   /** O apelido válido, ou `null` com o erro no campo; o foco vai até ele, que pode estar fora da tela. */
@@ -66,11 +68,16 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
     return valid;
   }
 
+  function keepNickname(valid: string) {
+    saveNickname(store, valid);
+    void controller?.keepNickname(valid);
+  }
+
   function search(event: FormEvent) {
     event.preventDefault();
     const valid = readNickname();
     if (valid === null) return;
-    saveNickname(store, valid);
+    keepNickname(valid);
     requestSearch({ fresh: true });
     navigate('/buscar');
   }
@@ -85,7 +92,7 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
       // Fora do padrão, a aparência das Opções vai junto (fatia 3, H1); no padrão, a chamada é a de antes.
       const sent = sentLook(loadPrefs(store).look ?? DEFAULT_LOOK);
       const room = await (sent === undefined ? api.create(valid, hp) : api.create(valid, hp, sent));
-      saveNickname(store, valid);
+      keepNickname(valid);
       saveSeat(store, room.code, { token: room.token, playerId: room.playerId, nickname: valid });
       navigate(`/s/${room.code}`);
     } catch (error) {

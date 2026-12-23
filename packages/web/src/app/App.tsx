@@ -3,10 +3,11 @@
 // (a logo e a intro, `ui/intro/Intro.tsx`) é uma camada por cima do Início, só quando a página abre nele, e chega num pedaço à parte
 // (`intro-loader.ts`): até ele chegar, uma capa escura cobre o menu.
 import { Suspense, useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react';
-import { LEARN_LABEL, SCREEN_LOADING_TEXT, SEARCH_TITLE } from '../model/copy.ts';
+import { LEARN_LABEL, PRIVACY_LABEL, SCREEN_LOADING_TEXT, SEARCH_TITLE, SIGN_IN_LABEL } from '../model/copy.ts';
 import { skipsIntro } from '../model/intro.ts';
 import { introSkipped, loadPrefs, type KeyValueStore } from '../model/storage.ts';
 import { SoundController, browserSoundDeps } from '../sound/controller.ts';
+import { AccountContext } from '../ui/account-context.ts';
 import { attachUiSounds } from '../ui/ui-sounds.ts';
 import { useReducedMotion } from '../ui/anim/useReducedMotion.ts';
 import type { IntroProps } from '../ui/intro/Intro.tsx';
@@ -24,12 +25,14 @@ import type { SearchProps } from '../ui/screens/Search.tsx';
 import type { TrainingProps } from '../ui/screens/Training.tsx';
 import { SoundContext } from '../ui/sound-context.ts';
 import { STORAGE_WARNING } from '../ui/text.ts';
+import { AccountController } from './account.ts';
 import { openStore } from './browser-store.ts';
 import { ErrorBoundary } from './ErrorBoundary.tsx';
 import { lazyScreen, ScreenBoundary } from './lazy-screen.tsx';
 import type { QueueApi } from './queue-api.ts';
 import { createRoomApi, type RoomApi } from './room-api.ts';
 import { parseRoute, useRoute } from './router.ts';
+import { loadAuth } from './supabase.ts';
 
 // A lista das partidas e o visualizador do replay chegam sob demanda: nada deles pesa no JavaScript inicial (`scripts/smoke.ts`).
 // Se o `import()` falhar, a rota mostra o aviso com "Atualizar" (`lazy-screen.tsx`), e não o erro genérico do app.
@@ -37,6 +40,9 @@ const PastGames = lazyScreen(() => import('../ui/screens/PastGames.tsx'));
 const ReplayScreen = lazyScreen(() => import('../ui/screens/ReplayScreen.tsx'));
 // O tutorial (o painel das dicas, os textos e a semente) também: um pedaço só dele, fora do JavaScript inicial.
 const Tutorial = lazyScreen(() => import('../ui/screens/Tutorial.tsx'));
+// A volta do Google e a política de privacidade.
+const SignIn = lazyScreen(() => import('../ui/screens/SignIn.tsx'));
+const Privacy = lazyScreen(() => import('../ui/screens/Privacy.tsx'));
 // As rotas de partida dividem a mesa em um pedaço carregado após sair do menu.
 const RoomGate = lazyScreen<RoomGateProps>(async () => ({ default: (await import('../ui/screens/RoomGate.tsx')).RoomGate }));
 const Search = lazyScreen<SearchProps>(async () => ({ default: (await import('../ui/screens/Search.tsx')).Search }));
@@ -64,6 +70,8 @@ export function App({ api: injected, queue, intro = false }: AppProps = {}) {
     return new SoundController(browserSoundDeps, prefs.sound, prefs.music, prefs.musicVolume);
   });
   useEffect(() => sound.attach(document), [sound]);
+  const [account] = useState(() => new AccountController({ store, loadAuth: () => loadAuth(store), origin: window.location.origin }));
+  useEffect(() => account.attach(window), [account]);
   // Os sons de foco e de clique (spec dos sons premium §5.4): um ouvinte só, no `document`, depois do de ativação do áudio.
   useEffect(() => attachUiSounds(document, sound), [sound]);
   // A abertura só toca quando a página ABRE no Início: um link de sala, a reconexão, o treino e o replay abrem direto (ninguém espera
@@ -126,9 +134,11 @@ export function App({ api: injected, queue, intro = false }: AppProps = {}) {
             </aside>
           ) : null}
           {/* O tema e o movimento das telas fora da mesa (rosa ou verde), uma vez para o site inteiro. */}
-          <MenuThemeProvider store={store}>
-            <Routes api={api} queue={queue} store={store} />
-          </MenuThemeProvider>
+          <AccountContext value={account}>
+            <MenuThemeProvider store={store}>
+              <Routes api={api} queue={queue} store={store} />
+            </MenuThemeProvider>
+          </AccountContext>
         </div>
         {introOpen && introScreen !== null ? (
           <IntroBoundary onError={closeIntro}>
@@ -190,6 +200,18 @@ function Routes({ api, queue, store }: { api: RoomApi; queue: QueueApi | undefin
       return (
         <LazyRoute key="search" title={SEARCH_TITLE}>
           <Search queue={queue} store={store} />
+        </LazyRoute>
+      );
+    case 'signIn':
+      return (
+        <LazyRoute key="signIn" title={SIGN_IN_LABEL}>
+          <SignIn />
+        </LazyRoute>
+      );
+    case 'privacy':
+      return (
+        <LazyRoute key="privacy" title={PRIVACY_LABEL}>
+          <Privacy />
         </LazyRoute>
       );
     case 'notFound':

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>/*__CSS__*/</style>
+<style>
+/* ===== O que é novo ===== */
+[hidden] { display: none !important; }
+.menu .menu-tema { right: auto; left: 22px; }
+.menu[data-inicio] .menu-coluna {
+  --itens: 3;
+  --conta-alto: 92px;
+  --lista-alto: calc(var(--itens) * var(--item-alto) + (var(--itens) - 1) * var(--item-vao) + 6px);
+  --emblema-alto: calc(100dvh - 2 * var(--inicio-folga) - 2 * var(--inicio-vao) - var(--lista-alto) - var(--conta-alto));
+}
+.menu[data-etapa='1'] .menu-coluna { --itens: 4; }
+.menu[data-conta='sim'] .menu-coluna { --conta-alto: 32px; }
+.menu:not([data-etapa='1']) .menu-item[href='/partidas'] { display: none; }
+/* A mensagem de falha tira espaço do emblema, não da lista. */
+.menu[data-erro] .menu-coluna { --conta-alto: 172px; }
+/* Celular baixo: o bloco aperta e, com os quatro itens do PR 1 ou com a falha, o emblema sai. */
+@media (height < 640px) { .menu[data-etapa='1'] .menu-emblema, .menu[data-erro] .menu-emblema { display: none; } }
+@media (height < 700px) { .menu[data-etapa='1'][data-erro] .menu-emblema { display: none; } }
+
+.conta-bloco { display: flex; flex-direction: column; align-items: stretch; gap: 10px; animation: menu-sobe .5s cubic-bezier(.2,.9,.25,1.1) .58s backwards; }
+.conta-entrar { min-height: 50px; font-size: 16px; }
+.conta-g { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #fff; flex: none; }
+.conta-g svg { width: 18px; height: 18px; }
+/* Opção B: a placa do feltro, mais discreta. */
+.menu[data-botao='placa'] .conta-entrar {
+  border: 0; border-radius: 4px; color: var(--menu-texto); background: var(--menu-placa);
+  box-shadow: inset 0 2px 0 color-mix(in oklab, white 28%, transparent), inset 0 -2px 0 var(--menu-pe), 0 3px 0 var(--menu-sombra);
+}
+.conta-privacidade { align-self: center; min-height: 32px; display: inline-flex; align-items: center; padding: 0 12px; font-size: 14px; font-weight: 600; color: var(--menu-texto-2); }
+.conta-erro { padding: 8px 12px; background: var(--color-papel); color: var(--color-tinta); border: 3px solid var(--color-vermelho); font-size: 15px; font-weight: 600; }
+
+@media (height < 640px) { .conta-bloco { gap: 4px; } .conta-entrar { min-height: 44px; } }
+@media (height < 600px) { .menu[data-etapa='1'] .conta-bloco { gap: 2px; } .menu[data-etapa='1'] .conta-privacidade { min-height: 24px; margin-bottom: -4px; } }
+/* Sem o emblema, a lista começa abaixo dos botões dos cantos. */
+@media (height < 640px) { .menu[data-etapa='1'] .menu-lista, .menu[data-erro] .menu-lista { margin-top: 40px; } }
+@media (height < 700px) { .menu[data-etapa='1'][data-erro] .menu-lista { margin-top: 40px; } }
+@media (width < 360px) { .conta-entrar { font-size: 14px; letter-spacing: 0; padding-inline: 8px; white-space: nowrap; } }
+.conta-canto { position: fixed; top: 22px; right: 22px; z-index: 5; }
+.conta-avatar { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--color-tinta); background: var(--color-ouro); color: var(--color-tinta); box-shadow: 0 0 0 2px var(--color-papel), 0 4px 0 2px rgb(0 0 0 / .25); overflow: hidden; cursor: pointer; font-family: var(--font-madeira); font-size: 19px; line-height: 1; flex: none; }
+.conta-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.conta-menu { position: absolute; top: 56px; right: 0; width: min(280px, calc(100vw - 44px)); background: var(--color-papel); color: var(--color-tinta); border: 3px solid var(--color-tinta); box-shadow: 5px 5px 0 color-mix(in oklab, var(--color-tinta) 88%, transparent); animation: conta-abre .16s ease-out; transform-origin: 90% 0; }
+@keyframes conta-abre { from { opacity: 0; transform: translateY(-6px) scale(.97); } }
+.conta-quem { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 2px solid var(--color-tinta); }
+.conta-quem .conta-avatar { cursor: default; box-shadow: none; }
+.conta-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 750; font-size: 17px; }
+.conta-linha { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 14px; font-weight: 650; font-size: 16px; text-align: left; cursor: pointer; }
+.conta-linha svg { width: 20px; height: 20px; flex: none; }
+.conta-linha:hover { background: color-mix(in oklab, var(--color-ouro) 30%, transparent); }
+.conta-linha + .conta-linha { border-top: 1px solid color-mix(in oklab, var(--color-tinta) 18%, transparent); }
+.conta-linha.perigo { color: var(--color-vermelho); }
+
+.veu { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgb(23 18 15 / .6); padding: 16px; }
+.dialogo { width: min(92vw, 26rem); display: flex; flex-direction: column; gap: 16px; padding: 20px; background: var(--color-papel); color: var(--color-tinta); border: 4px solid var(--color-tinta); }
+.dialogo h2 { font-family: var(--font-madeira); font-size: 24px; line-height: 1.15; text-transform: uppercase; }
+.dialogo div { display: flex; justify-content: flex-end; gap: 12px; }
+.dialogo button { min-height: 44px; padding: 6px 16px; border: 2px solid var(--color-tinta); font-weight: 700; cursor: pointer; }
+.dialogo button.perigo { border-color: var(--color-vermelho); background: var(--color-vermelho); color: var(--color-papel); }
+
+.texto-longo { display: flex; flex-direction: column; gap: 12px; }
+.texto-longo h2 { font-weight: 800; font-size: 18px; margin-top: 4px; }
+.texto-longo ul { list-style: disc; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.entrando { min-height: 60dvh; display: grid; place-content: center; justify-items: center; gap: 16px; text-align: center; }
+.entrando p { font-size: 20px; font-weight: 700; }
+</style>
+</head>
+<body>
+<main class="menu" data-tema="green" data-inicio data-conta="nao" data-botao="carimbo">
+  <div class="menu-fundo" aria-hidden="true">
+    <div class="menu-grao grao"></div>
+    <div class="menu-moldura"><i></i><i></i><i></i><i></i></div><div class="menu-trilho"></div><div class="menu-vinheta"></div>
+    <svg width="0" height="0"><filter id="textura-aspera"><feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" result="ruido"/><feDisplacementMap in="SourceGraphic" in2="ruido" scale="2.4"/></filter></svg>
+  </div>
+  <div class="menu-coluna" id="inicio">
+    <button type="button" class="menu-tema" aria-label="Fundo verde" title="Fundo verde"><span></span></button>
+    <div class="conta-canto" id="canto">
+      <button type="button" class="conta-avatar" id="avatar" aria-label="Sua conta" aria-expanded="false" data-foto></button>
+      <div class="conta-menu" id="menu" hidden>
+        <div class="conta-quem"><span class="conta-avatar" data-foto></span><span class="conta-nome" id="nome"></span></div>
+        <button type="button" class="conta-linha" id="partidas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12M6 21h12M7 3c0 4.5 4 6 4 9s-4 4.5-4 9M17 3c0 4.5-4 6-4 9s4 4.5 4 9"/></svg>Partidas anteriores</button>
+        <button type="button" class="conta-linha" id="sair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5v16h5M9 12h11M16 8l4 4-4 4"/></svg>Sair</button>
+        <button type="button" class="conta-linha perigo" id="excluir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>Excluir conta</button>
+      </div>
+    </div>
+    __INICIO__
+    <div class="conta-bloco">
+      <p class="conta-erro" id="erro" role="alert" hidden>Não deu para entrar agora. Você pode jogar como convidado.</p>
+      <button type="button" class="carimbo carimbo-papel carimbo-grande menu-carimbo conta-entrar" id="entrar">
+        <span class="conta-g"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></span>
+        <span id="entrar-texto">Entrar com Google</span>
+      </button>
+      <a class="conta-privacidade" href="#" id="ver-privacidade">Política de privacidade</a>
+    </div>
+  </div>
+
+  <div class="menu-coluna" id="volta" hidden>
+    <div class="entrando"><p role="status" id="volta-texto">Entrando…</p><button type="button" class="carimbo carimbo-papel menu-carimbo" data-inicio-ir id="volta-botao" hidden>Início</button></div>
+  </div>
+
+  <div class="menu-coluna" id="privacidade" hidden>
+    <button type="button" class="carimbo carimbo-papel menu-carimbo menu-voltar" data-inicio-ir>Início</button>
+    <header class="menu-titulo"><h1 class="menu-titulo-nome textura">Privacidade</h1></header>
+    <section class="menu-painel"><div class="texto-longo">
+      <p>Você pode jogar tudo sem conta. Isto vale para quem entra com o Google.</p>
+      <h2>O que guardamos</h2>
+      <ul><li>Seu nome, e-mail e foto da conta Google.</li><li class="so-final">Suas 10 últimas partidas, com o apelido usado por você e pelo oponente.</li></ul>
+      <h2>Para quê</h2>
+      <p>Para reconhecer você ao entrar<span class="so-final"> e mostrar suas partidas em qualquer aparelho</span>. Não vendemos nem usamos seus dados em anúncios.</p>
+      <h2>Quem vê</h2>
+      <p>Você e quem administra o jogo. O oponente vê apenas o apelido que você digita, e na busca, o seu país e estado.</p>
+      <h2>Onde fica</h2>
+      <p>No Supabase, em servidores em São Paulo. A entrada é feita pelo Google.</p>
+      <h2>Como apagar</h2>
+      <p>No Início, toque na sua foto e em “Excluir conta”. Tudo é apagado na hora e não dá para desfazer.</p>
+      <h2>Contato</h2>
+      <p>[contato a definir pelo autor]</p>
+    </div></section>
+  </div>
+</main>
+<div class="veu" id="confirma" hidden><div class="dialogo" role="dialog" aria-modal="true" aria-labelledby="ct"><h2 id="ct">Excluir conta?</h2><p>Sua conta e tudo o que ela guarda somem. Não dá para desfazer.</p><div><button type="button" id="cancela">Cancelar</button><button type="button" class="perigo" id="confirma-sim">Excluir conta</button></div></div></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const main = document.querySelector('main');
+const FOTO = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44"><rect width="44" height="44" fill="#7da7c9"/><circle cx="22" cy="17" r="8" fill="#f3d3b8"/><path d="M14 16c0-7 16-8 16 0-3-4-12-4-16 0z" fill="#3b2a20"/><path d="M6 44c1-12 9-16 16-16s15 4 16 16z" fill="#2c4a63"/></svg>');
+let s = { conta: false, tema: 'green', etapa: 'final', botao: 'carimbo', foto: true, tela: 'inicio', nomeLongo: false };
+let timer;
+function desenha() {
+  main.dataset.tema = s.tema; main.dataset.conta = s.conta ? 'sim' : 'nao'; main.dataset.botao = s.botao; main.dataset.etapa = s.etapa;
+  main.toggleAttribute('data-inicio', s.tela === 'inicio');
+  document.querySelector('.menu-moldura').hidden = s.tema !== 'pink'; document.querySelector('.menu-trilho').hidden = s.tema !== 'green';
+  $('inicio').hidden = s.tela !== 'inicio'; $('volta').hidden = !s.tela.startsWith('volta'); $('privacidade').hidden = s.tela !== 'privacidade';
+  $('volta-texto').textContent = s.tela === 'volta-falha' ? 'Não deu para entrar agora. Você pode jogar como convidado.' : 'Entrando…';
+  $('volta-botao').hidden = s.tela !== 'volta-falha';
+  $('canto').hidden = !s.conta; $('entrar').hidden = s.conta; $('partidas').hidden = s.etapa === '1';
+  if (!s.conta) menu(false);
+  const nome = s.nomeLongo ? 'Maria Aparecida Fernandes de Albuquerque Cavalcanti' : 'Duda Lima';
+  $('nome').textContent = nome; $('nome').title = nome;
+  document.querySelectorAll('[data-foto]').forEach((e) => { e.innerHTML = s.foto ? `<img alt="" src="${FOTO}">` : nome[0]; });
+  document.querySelectorAll('.so-final').forEach((e) => { e.hidden = s.etapa === '1'; });
+}
+function menu(abre) { $('menu').hidden = !abre; $('avatar').setAttribute('aria-expanded', String(abre)); }
+function ocupado(on) { $('entrar').disabled = on; $('entrar-texto').textContent = on ? 'Abrindo o Google…' : 'Entrar com Google'; }
+document.querySelector('.menu-tema').onclick = () => { s.tema = s.tema === 'green' ? 'pink' : 'green'; desenha(); parent.postMessage({ tema: s.tema }, '*'); };
+$('avatar').onclick = () => menu($('menu').hidden);
+document.addEventListener('pointerdown', (e) => { if (!$('canto').contains(e.target)) menu(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('confirma').hidden = true; if (!$('menu').hidden) { menu(false); $('avatar').focus(); } } });
+function falha(on) { $('erro').hidden = !on; main.toggleAttribute('data-erro', on); }
+$('entrar').onclick = () => { falha(false); ocupado(true); timer = setTimeout(() => { ocupado(false); s.tela = 'volta'; desenha(); timer = setTimeout(() => { s.tela = 'inicio'; s.conta = true; desenha(); parent.postMessage({ conta: true }, '*'); }, 1100); }, 1000); };
+$('sair').onclick = () => { s.conta = false; desenha(); parent.postMessage({ conta: false }, '*'); };
+$('excluir').onclick = () => { menu(false); $('confirma').hidden = false; $('cancela').focus(); };
+$('cancela').onclick = () => { $('confirma').hidden = true; $('avatar').focus(); };
+$('confirma-sim').onclick = () => { $('confirma').hidden = true; $('sair').onclick(); };
+$('ver-privacidade').onclick = (e) => { e.preventDefault(); s.tela = 'privacidade'; desenha(); scrollTo(0, 0); };
+document.querySelectorAll('[data-inicio-ir]').forEach((e) => { e.onclick = () => { s.tela = 'inicio'; desenha(); }; });
+document.querySelectorAll('.menu-item').forEach((e) => e.addEventListener('click', (ev) => ev.preventDefault()));
+window.aplica = (m) => { clearTimeout(timer); Object.assign(s, m.estado); desenha(); ocupado(m.ocupado === true); falha(m.erro === true); menu(m.menu === true); $('confirma').hidden = m.confirma !== true; };
+addEventListener('message', (e) => { if (e.source === parent && e.data?.estado) aplica(e.data); });
+desenha(); parent.postMessage({ pronto: true }, '*');
+</script>
+</body>
+</html>

@@ -69,9 +69,10 @@ for (let step = 0; step < MAX_STEPS; step += 1) {
   if (!action) fail(`sem ação legal para ${seat}`);
   // O balde da conexão repõe 10 fichas por segundo e o PASS só vale depois do piso da janela de reação. A escolha da
   // Ressurreição por fusão fica guardada até o fim da animação da cena (`clockRunsFrom`): sem esperar por ela, a
-  // jogada repetida volta como ALREADY_PASSED (acontecia em ~1% das partidas, conforme o sorteio do baralho).
+  // jogada repetida volta como ALREADY_PASSED. O mesmo vale para o PASS na janela aberta por uma especial do Mausoléu, do cemitério
+  // ou do Slot (`passHeldUntil`: a cena e mais o piso), que derrubava ~11% das partidas, conforme o sorteio do baralho.
   const advance = state.phase.kind === 'REACTION' ? 200 + TIMERS.reactionMinMs : 200;
-  now = Math.max(now + advance, record.game!.clockRunsFrom ?? 0);
+  now = Math.max(now + advance, record.game!.clockRunsFrom ?? 0, record.game!.passHeldUntil ?? 0);
   for (const socket of sockets) socket.lastSeenAt = now;
   const raw = JSON.stringify({ t: 'act', id: `smoke-${step}`, epoch: record.epoch, action });
   const effects = apply(await core.onMessage(ids[seat], raw, sockets, now));
