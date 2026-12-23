@@ -15,12 +15,22 @@ interface Player {
   finished: string[];
 }
 
-async function newPlayer(browser: Browser, look: { deck: string; race: string }, reducedMotion: 'reduce' | 'no-preference' = 'no-preference'): Promise<Player> {
+async function newPlayer(browser: Browser, prefs: { look: { deck: string; race: string }; reduceMotion?: boolean }): Promise<Player> {
   // Sem a marca do armazenamento: como para quem joga.
-  const context = await browser.newContext({ storageState: { cookies: [], origins: [] }, reducedMotion });
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   contexts.push(context);
   const page = await context.newPage();
-  await page.addInitScript((worn) => localStorage.setItem('coringa:prefs', JSON.stringify({ look: worn })), look);
+  await page.addInitScript((kept) => {
+    localStorage.setItem('coringa:prefs', JSON.stringify(kept));
+    // Quando a cena entrou e saiu, no relógio da página.
+    const marks = { in: 0, out: 0 };
+    (window as unknown as { __peleja: typeof marks }).__peleja = marks;
+    new MutationObserver(() => {
+      const on = document.querySelector('[data-peleja]') !== null;
+      if (on && marks.in === 0) marks.in = performance.now();
+      if (!on && marks.in !== 0 && marks.out === 0) marks.out = performance.now();
+    }).observe(document, { childList: true, subtree: true });
+  }, prefs);
   const finished: string[] = [];
   page.on('requestfinished', (request) => void finished.push(request.url()));
   return { page, console: failOnConsoleErrors(page), finished };
@@ -86,28 +96,39 @@ function misfits(page: Page): Promise<string[]> {
 }
 
 test('a abertura cabe em toda tela; quem pula vai à mesa sem encurtar a do outro, e recarregar não a repete', async ({ browser }) => {
-  const ana = await newPlayer(browser, { deck: 'celestial', race: 'egipcio' });
-  const duda = await newPlayer(browser, { deck: 'humano', race: 'real' }, 'reduce');
+  const ana = await newPlayer(browser, { look: { deck: 'celestial', race: 'egipcio' } });
+  const duda = await newPlayer(browser, { look: { deck: 'humano', race: 'real' }, reduceMotion: true });
   // O relógio da página da Ana, para segurar a cena enquanto a tela muda de tamanho.
   await ana.page.clock.install();
   await openRoom(ana, 'W'.repeat(20), duda, 'Lucas Santos');
   await ready(duda.page).click();
   await ready(ana.page).click();
 
-  await test.step('com movimento reduzido, um quadro parado; uma tecla leva à mesa', async () => {
+  // As duas cenas correm ao mesmo tempo: a da Ana é segurada enquanto a Duda olha a dela, ou acabaria antes.
+  const held = (async () => {
+    await expect(scene(ana.page)).toHaveAttribute('data-peleja', 'full');
+    // As cartas já entraram, em tempo de verdade.
+    await ana.page.waitForFunction(() => document.querySelector('.peleja-voo')?.getAnimations().length === 0);
+    await ana.page.clock.pauseAt(await ana.page.evaluate(() => Date.now() + 100));
+  })();
+  const skipped = test.step('com "Reduzir animações", um quadro parado; uma tecla leva à mesa', async () => {
     await expect(scene(duda.page)).toHaveAttribute('data-peleja', 'still');
-    expect(await duda.page.evaluate(() => document.getAnimations().length)).toBe(0);
-    await expect(duda.page.getByRole('button', { name: 'Toque para pular' })).toBeFocused();
+    // Numa leitura só: o quadro dura 2,6 s.
+    const still = await duda.page.evaluate(() => ({
+      moving: document.getAnimations().length,
+      focus: document.activeElement?.textContent,
+      chat: [...document.querySelectorAll('.atalho-chat')].filter((one) => one.getClientRects().length > 0).length,
+    }));
+    expect(still).toEqual({ moving: 0, focus: 'Toque para pular', chat: 0 });
     await duda.page.keyboard.press('Space');
     await expect(scene(duda.page)).toHaveCount(0);
     await expect(equipPanel(duda.page)).toBeVisible();
+    await expect(duda.page.getByRole('button', { name: 'Chat', exact: true })).toBeVisible();
   });
+  await Promise.all([held, skipped]);
 
   await test.step('do outro lado ela segue, e cabe em toda tela', async () => {
-    await expect(scene(ana.page)).toHaveAttribute('data-peleja', 'full');
-    // As cartas já entraram, em tempo de verdade.
-    await ana.page.waitForFunction(() => document.querySelector('.peleja-voo')!.getAnimations().length === 0);
-    await ana.page.clock.pauseAt(await ana.page.evaluate(() => Date.now() + 100));
+    await expect(scene(ana.page)).toHaveCount(1);
     await expect(ana.page.locator('.peleja-leque[data-sem-arte]')).toHaveCount(0);
     // O fim do CSS: as cartas no leque, a faixa aberta, nada de saída.
     await ana.page.evaluate(() => {
@@ -136,23 +157,21 @@ test('a abertura cabe em toda tela; quem pula vai à mesa sem encurtar a do outr
 });
 
 test('a abertura toca inteira dos dois lados ao mesmo tempo, sem comer o relógio do Equipar', async ({ browser }) => {
-  const ana = await newPlayer(browser, { deck: 'cordel', race: 'bufao' });
-  const duda = await newPlayer(browser, { deck: 'bestiario', race: 'egipcio' });
+  const ana = await newPlayer(browser, { look: { deck: 'cordel', race: 'bufao' } });
+  const duda = await newPlayer(browser, { look: { deck: 'bestiario', race: 'egipcio' } });
   await openRoom(ana, 'Ana', duda, 'Duda');
   await ready(duda.page).click();
   await ready(ana.page).click();
-  await Promise.all([ana, duda].map(({ page }) => scene(page).waitFor()));
-  const started = Date.now();
   await expect(ana.page.getByRole('button', { name: 'Toque para pular' })).toHaveAccessibleDescription('Ana, deck Cordel, contra Duda, deck Bestiário. Fight!');
-  const lasted = await Promise.all([ana, duda].map(({ page }) => scene(page).waitFor({ state: 'detached' }).then(() => Date.now() - started)));
-  for (const ms of lasted) {
-    expect(ms).toBeGreaterThan(3_500);
-    expect(ms).toBeLessThan(6_000);
-  }
-  for (const { page, console: guard } of [ana, duda]) {
-    await expect(equipPanel(page)).toBeVisible();
-    // O prazo inteiro do Equipar da rodada 1, menos o que o teste demorou a olhar.
-    expect(await secondsLeft(page)).toBeGreaterThanOrEqual(FULL_EQUIP_S - 3);
-    guard.expectClean();
-  }
+  await Promise.all(
+    [ana, duda].map(async ({ page, console: guard }) => {
+      await expect(equipPanel(page)).toBeVisible();
+      // O prazo inteiro do Equipar da rodada 1, menos o que o teste demorou a olhar. Sem a folga da abertura, seriam 35 s ou menos.
+      expect(await secondsLeft(page)).toBeGreaterThanOrEqual(FULL_EQUIP_S - 3);
+      const { in: from, out: to } = await page.evaluate(() => (window as unknown as { __peleja: { in: number; out: number } }).__peleja);
+      expect(to - from).toBeGreaterThan(4_300);
+      expect(to - from).toBeLessThan(6_000);
+      guard.expectClean();
+    }),
+  );
 });
