@@ -897,8 +897,9 @@
     width: 34px;
     pointer-events: none;
     transform-origin: 15% 100%;
-    /* `backwards`: terminado, o surgimento sai da lista de animações (a espera do axe olha só as que têm fim). */
-    animation: nuvem-pensando-surge 320ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+    /* A curva não passa do tamanho final: o excesso saía da borda da mesa e dava 1 px de rolagem de lado. `backwards`: terminado, o
+       surgimento sai da lista de animações (a espera do axe olha só as que têm fim). */
+    animation: nuvem-pensando-surge 320ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
   }
 
   @keyframes nuvem-pensando-surge {
