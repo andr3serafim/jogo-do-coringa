@@ -1176,8 +1176,8 @@
  * placas de estado (bloco A dos pontos do playtest, ponto 6) e as marcas do poder que cresce (bloco C: o pulso e a brasa dos K e o
  * brilho do ouro de quem lidera), são as únicas animações sem fim da folha (o teste do relógio confere): pouco
  * movimento, em área pequena, sem trocar a luminância da tela; a faísca do carimbo do Atacar com o Ataque Absoluto armado (bloco D, ponto 5)
- * e a luz que dá a volta no botão da Compra extra entram na mesma conta. Com movimento reduzido a mesa não põe as marcas (`data-respira`,
- * `.brilho-quadra`, `data-gesto`, `data-anima`, `data-brilho-lider`, `data-faisca`, `data-luz-compra`).
+ * e a luz que dá a volta nos botões das jogadas especiais entram na mesma conta. Com movimento reduzido a mesa não põe as marcas (`data-respira`,
+ * `.brilho-quadra`, `data-gesto`, `data-anima`, `data-brilho-lider`, `data-faisca`, `data-luz-especial`).
  */
 @keyframes respira {
   0%,
@@ -2777,11 +2777,12 @@ span:has(> [data-total]) > svg {
     animation: faisca-carimbo 2.8s linear infinite;
   }
 
-  /* A luz do botão da Compra extra (pedido do autor, 2026-12-22): um ponto de luz com um rastro leve dá a volta na borda, no sentido horário.
-     Quem gira é o cone de luz, por baixo de uma máscara que só deixa a borda à vista: só `rotate`, sem cor chapada nem moldura parada. */
+  /* A luz das jogadas especiais (pedidos do autor, 2026-12-22 e 23): um ponto de luz com um rastro leve dá a volta na borda, no sentido horário.
+     Quem gira é o cone de luz, por baixo de uma máscara que só deixa a borda à vista: só `rotate`, sem cor chapada nem moldura parada. O
+     `inset` negativo cobre a borda do carimbo; o cone é um quadrado que passa da diagonal também do botão largo. */
   .carimbo-luz {
     position: absolute;
-    inset: 0;
+    inset: -3px;
     padding: 3px;
     overflow: hidden;
     pointer-events: none;
@@ -2793,7 +2794,11 @@ span:has(> [data-total]) > svg {
   .carimbo-luz::before {
     content: '';
     position: absolute;
-    inset: -25%;
+    top: 50%;
+    left: 50%;
+    width: 150%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
     background: conic-gradient(
       transparent 0 58%,
       rgb(245 194 56 / 0.12) 68%,
@@ -2801,10 +2806,10 @@ span:has(> [data-total]) > svg {
       rgb(255 240 190 / 0.95) 97%,
       transparent 100%
     );
-    animation: luz-compra 3.6s linear infinite;
+    animation: luz-especial 3.6s linear infinite;
   }
 
-  @keyframes luz-compra {
+  @keyframes luz-especial {
     to {
       rotate: 1turn;
     }

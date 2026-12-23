@@ -158,7 +158,7 @@ describe('askChoice e o jogo offline com AbortSignal', () => {
     // quebra os Q e Defender) mudaram as jogadas e a saída: o Bot defende com o Ataque vazio ou sem dano.
     // Na 19 (as especiais no Equipar do começo) mudaram as jogadas e a saída: o Bot equipa J, Q e K nas duas primeiras rodadas.
     // Na 22 (a trinca do Equipar vale a Compra extra) mudaram as jogadas e a saída: o Bot usa a compra, e a partida acaba antes.
-    expect(sha(game.output.join('\n'))).toBe('14e9d43c2592186ea3558880e7ffa1cb0cf11d67c08e43ff95738f7bb7f8a8d4');
+    expect(sha(game.output.join('\n'))).toBe('15094e94e7b53cbf489fb244af63f2ea8b85655058be65c90e5006b04486de4e');
     expect(sha(JSON.stringify(outcome.replay.steps))).toBe('ed103130d19609eb4c4fc9e43ef83a80306904402521b322c6175f9c29168883');
     expect(outcome.replay.steps).toHaveLength(110);
   });

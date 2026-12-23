@@ -1,6 +1,6 @@
 // "Compra extra +1" (pedido do autor, 2026-12-22): o aviso de quem ganhou a compra, aberto sobre o monte quando o fio de luz da trinca chega nele.
-// Só para o dono. Ele passa do fim da batida e segue por cima das seguintes (o dano do Roubo, a cura); o pulo o mostra na hora, e a jogada
-// seguinte o tira. Com movimento reduzido, só aparece e some. O leitor de tela lê o ganho no histórico.
+// Só para o dono. Ele passa do fim da batida e segue por cima das seguintes (o dano do Roubo, a cura) e da jogada do oponente logo depois
+// do Equipar (regras 23); o pulo o mostra na hora, e usar ou perder a compra o tira. Com movimento reduzido, só aparece e some. O leitor de tela lê o ganho no histórico.
 import type { PlayerId } from '@coringa/engine';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { EXTRA_NOTE_MS, extraAt } from '../../model/extra-motion.ts';
@@ -18,16 +18,27 @@ export interface ExtraDrawNoteProps {
 interface Noted {
   run: Run;
   beat: Beat;
+  /** Um número por aviso: dois seguidos são dois textos, cada um com a animação dele. */
+  id: number;
 }
 
 const EDGE_PX = 8;
+
+/** A linha do tempo `run`, que veio depois do ganho, ainda o deixa no ar: ao vivo, sem usar a compra e com ela de pé. */
+function outlives(run: Run, me: PlayerId): boolean {
+  if (run.catchUp || run.state === null || run.state.resync) return false;
+  return (run.state.view.self.extraDraws ?? []).length > 0 && !run.beats.some(({ event }) => event.type === 'ExtraDrawn' && event.player === me);
+}
 
 export function ExtraDrawNote({ run, beat, me, cut }: ExtraDrawNoteProps) {
   const earned = (b: Beat | null | undefined): b is Beat => b?.event.type === 'ExtraDrawEarned' && b.event.player === me;
   const now = run.catchUp ? null : earned(beat) ? beat : cut ? (run.beats.findLast(earned) ?? null) : null;
   const [queued, setQueued] = useState<Noted | null>(null);
-  if (now !== null && queued?.beat !== now) setQueued({ run, beat: now });
   const [shown, setShown] = useState<Noted | null>(null);
+  const over = (noted: Noted | null) => noted !== null && noted.run !== run && !outlives(run, me);
+  if (now !== null && queued?.beat !== now) setQueued({ run, beat: now, id: (queued?.id ?? 0) + 1 });
+  else if (over(queued)) setQueued(null);
+  if (over(shown)) setShown(null);
   const seen = useRef<Noted | null>(null);
   const waitMs = cut || queued === null ? 0 : extraAt(queued.beat.durationMs).deck;
   useEffect(() => {
@@ -43,7 +54,7 @@ export function ExtraDrawNote({ run, beat, me, cut }: ExtraDrawNoteProps) {
     const timer = window.setTimeout(() => setShown(null), EXTRA_NOTE_MS);
     return () => window.clearTimeout(timer);
   }, [shown]);
-  return shown !== null && shown.run === run ? <Note key={shown.beat.startMs} /> : null;
+  return shown !== null ? <Note key={shown.id} /> : null;
 }
 
 /** O texto, centrado no monte e sem sair da mesa. */

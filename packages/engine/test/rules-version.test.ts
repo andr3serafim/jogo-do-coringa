@@ -74,6 +74,9 @@ const RULES_DIGESTS: Record<number, string> = {
   // 22 (autor em 2026-12-23): a trinca que quem está sem a iniciativa forma no Equipar da rodada 4 em diante também vale uma Compra extra, usada
   // no turno de Ataque (`extraDrawFromEquip`). Mudaram as onze partidas: todas têm pelo menos uma Compra extra.
   22: '65d5373ce849bb89050fc1ba5ff38b48c4f8688715f6aad5db82dd452b8aecbf',
+  // 23 (autor em 2026-12-23): a trinca do Equipar ativa a Compra extra na hora em que se forma, e não mais no começo do turno; o uso segue no turno
+  // do dono. Em greedy-3 e random-tudo-desligado contam agora as que o oponente desfez antes da vez do dono; nenhum resultado mudou.
+  23: 'a4e6df4ddb792513d27ef70e797bc75036d975fec2b9ae03d0c3efcecad7dc6f',
 };
 
 const GOLDEN_DIR = new URL('./__snapshots__/golden/', import.meta.url);

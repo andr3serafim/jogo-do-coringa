@@ -4,6 +4,7 @@
 // são quadrados só com a figura, todos do mesmo tamanho (`TileButton`, decisoes.md 2026-11-28 (5)). Alvo de toque ≥ 44 px (spec §3.2).
 import { useId, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import type { Notice } from '../../model/session.ts';
+import { useAnim } from '../anim/context.ts';
 import { BlockedSeal, useBlockedTip } from '../tip/useBlockedTip.tsx';
 
 const OFF = 'disabled:cursor-wait disabled:opacity-60';
@@ -16,6 +17,9 @@ const OFF = 'disabled:cursor-wait disabled:opacity-60';
  *
  * Barrado por regra (`blocked`, o motivo), ele continua tocável, mas não manda nada: apagado, com o selo do cadeado, diz o motivo no nome
  * (ou na descrição) e abre a dica ou o balão. A trava curta (`disabled`: batidas, envio, reconexão, prazo) vale por cima.
+ *
+ * Toda jogada especial que se pode usar tem a luz que gira na borda (pedido do autor, 2026-12-23): some com o botão barrado ou travado e com movimento
+ * reduzido.
  */
 const TILE = `carimbo carimbo-grande carimbo-botao ${OFF}`;
 const TILE_TONE = { ataque: 'carimbo-atacar', especial: 'carimbo-tinta', ouro: 'carimbo-ouro', papel: 'carimbo-papel' } as const;
@@ -53,6 +57,8 @@ export function TileButton({
   const detailId = useId();
   const reasonId = useId();
   const refusal = blocked !== undefined && !rest.disabled ? blocked : null;
+  const { reduced } = useAnim();
+  const lit = tone === 'especial' && blocked === undefined && !rest.disabled && !reduced;
   const { anchorRef, open, handlers, tip } = useBlockedTip<HTMLButtonElement>(refusal);
   const named = [labelId, detail ? detailId : null, refusal && blockedIn === 'nome' ? reasonId : null];
   const described = [rest['aria-describedby'], refusal && blockedIn === 'descricao' ? reasonId : null];
@@ -75,6 +81,7 @@ export function TileButton({
       aria-describedby={described.filter(Boolean).join(' ') || undefined}
     >
       {icon}
+      {lit ? <span aria-hidden="true" data-luz-especial className="carimbo-luz" /> : null}
       <span id={labelId} className="sr-only">
         {label}
       </span>

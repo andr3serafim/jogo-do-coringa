@@ -68,15 +68,19 @@ describe('Compra extra: a trinca que a libera', () => {
     return act(r.state, P2, { type: 'EQUIP', destinations: [] });
   };
 
-  it('a formada no Equipar libera a compra quando o turno de Ataque começa, e a quarta igual não dá outra', () => {
+  it('a formada no Equipar ativa a compra na hora, espera o turno do dono, e a quarta igual não dá outra', () => {
     let r = equipped();
-    expect(earned(r.events)).toEqual([]);
-    expect(player(r.state, P1).extraDraws).toEqual([]);
+    expect(earned(r.events)).toEqual([{ type: 'ExtraDrawEarned', player: P1, row: 'ATK', value: 7, cards: player(r.state, P1).attackRow }]);
+    expect(player(r.state, P1).extraDraws).toEqual([{ row: 'ATK', value: 7 }]);
+    expect(types(r.state, P1)).not.toContain('EXTRA_DRAW');
     r = act(r.state, P2, { type: 'CHOOSE_ORDER', first: true });
-    expect(earned(r.events)).toEqual([]);
+    // Ativada, mas na vez de quem tem a iniciativa: ainda não dá para usar.
+    expect(r.state.phase).toEqual({ kind: 'ATTACK_MAIN', player: P2 });
+    expect(types(r.state, P1)).not.toContain('EXTRA_DRAW');
+    expect(actErr(r.state, P1, draw)).toBe('NOT_YOUR_TURN');
     r = act(r.state, P2, { type: 'END_TURN' });
     expect(r.state.phase).toEqual({ kind: 'ATTACK_MAIN', player: P1 });
-    expect(earned(r.events)).toEqual([{ type: 'ExtraDrawEarned', player: P1, row: 'ATK', value: 7, cards: player(r.state, P1).attackRow }]);
+    expect(earned(r.events)).toEqual([]);
     expect(types(r.state, P1)).toContain('EXTRA_DRAW');
     const targetId = player(r.state, P2).defenseRow[0]!.id;
     const four = act(r.state, P1, { type: 'STEAL', cardId: handId(r.state, P1, 'A'), targetId, row: 'ATK' });
@@ -84,27 +88,37 @@ describe('Compra extra: a trinca que a libera', () => {
     expect(player(four.state, P1).extraDraws).toHaveLength(1);
   });
 
-  it('a do Equipar que se desfaz antes do turno não vale, e a que não foi usada não volta no turno seguinte', () => {
+  it('a do Equipar se perde se o oponente a desfaz antes do turno do dono, por ataque ou por captura', () => {
     // O ataque de P2 leva a 7 da frente da Defesa de P1.
     const placed = on({ round: 4, roundKind: 'EQUIP', phase: { kind: 'EQUIP' }, p1: { pending: [7], defense: [7, 7] }, p2: { attack: [9] } });
     let r = act(act(placed, P1, { type: 'EQUIP', destinations: ['DEF'] }).state, P2, { type: 'EQUIP', destinations: [] });
+    expect(player(r.state, P1).extraDraws).toEqual([{ row: 'DEF', value: 7 }]);
     r = act(r.state, P2, { type: 'CHOOSE_ORDER', first: true });
     r = act(r.state, P2, { type: 'DECLARE_ATTACK' });
     if (r.state.phase.kind === 'REACTION') r = act(r.state, P1, { type: 'PASS' });
     expect(r.state.phase).toEqual({ kind: 'ATTACK_MAIN', player: P1 });
     expect(types(r.state, P1)).not.toContain('EXTRA_DRAW');
 
+    // O Roubo de P2 captura uma das três.
+    let stolen = equipped({ p2: { hand: ['A'], defense: [9, 2] } });
+    stolen = act(stolen.state, P2, { type: 'CHOOSE_ORDER', first: true });
+    const target = player(stolen.state, P1).attackRow[0]!.id;
+    stolen = act(stolen.state, P2, { type: 'STEAL', cardId: handId(stolen.state, P2, 'A'), targetId: target, row: 'ATK' });
+    expect(player(stolen.state, P1).extraDraws).toEqual([]);
+  });
+
+  it('a do Equipar que não foi usada no turno não volta no seguinte', () => {
     let late = act(act(equipped().state, P2, { type: 'CHOOSE_ORDER', first: true }).state, P2, { type: 'END_TURN' });
     late = act(late.state, P1, { type: 'DECLARE_ATTACK' });
     if (late.state.phase.kind === 'REACTION') late = act(late.state, P2, { type: 'PASS' });
     expect(late.state.round).toBe(6);
     expect(player(late.state, P1).extraDraws).toEqual([]);
-    expect(player(late.state, P1).equipTrios).toEqual([]);
   });
 
   it('a das duas rodadas de Equipar do começo não vale', () => {
     let r = equipped({ round: 2 });
     expect(currentTrios(player(r.state, P1))).toEqual([{ row: 'ATK', value: 7 }]);
+    expect(earned(r.events)).toEqual([]);
     r = act(act(r.state, P2, { type: 'CHOOSE_ORDER', first: true }).state, P2, { type: 'END_TURN' });
     expect(r.state.round).toBe(3);
     expect(types(r.state, P1)).not.toContain('EXTRA_DRAW');
@@ -112,7 +126,8 @@ describe('Compra extra: a trinca que a libera', () => {
 
   it('a do Equipar de quem tem a iniciativa não vale, nem se ele a perder depois', () => {
     const r = equipped({ initiative: P1 });
-    expect(player(r.state, P1).equipTrios).toEqual([]);
+    expect(earned(r.events)).toEqual([]);
+    expect(player(r.state, P1).extraDraws).toEqual([]);
   });
 
   it('sem a chave das regras 22, a do Equipar não vale', () => {

@@ -9,9 +9,9 @@ export const RESURRECTION_E2E_SEED = 'e2e-quadra-47';
 export const RESURRECTION_E2E_ROUND = 6;
 
 /**
- * Os treinos da Compra extra (regras 20 e 22) de ponta a ponta, no `extra-draw.spec.ts`: o jogador, sem a iniciativa e jogando como o `playOnce`,
+ * Os treinos da Compra extra (regras 20 a 23) de ponta a ponta, no `extra-draw.spec.ts`: o jogador, sem a iniciativa e jogando como o `playOnce`,
  * chega ao turno da rodada `round`. No `steal`, rouba com o Ás a numérica que fecha a trinca e compra outra numérica. No `equip`, a trinca nasceu no
- * Equipar da rodada anterior, a compra já vem liberada, e a carta é um J ou uma Q, que vai sozinha aos Bônus. Conferidos por
+ * Equipar da rodada anterior, que já ativou a compra (regras 23), e a carta é um J ou uma Q, que vai sozinha aos Bônus. Conferidos por
  * `test/model/extra-draw-seed.test.ts`, que diz como procurar outros.
  */
 export const EXTRA_DRAW_E2E = {
