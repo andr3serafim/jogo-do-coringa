@@ -983,3 +983,44 @@ describe('Session: o spin do Slot da Sorte', () => {
     expect(connection.sent[0]).toMatchObject({ type: 'act', options: undefined });
   });
 });
+
+describe('a abertura com os decks (spec 2026-12-22-busca-casual §2.4)', () => {
+  const live = () => stateMessage(viewAt(), { seq: 1, opening: true });
+  function opened() {
+    const all = setup({ room: roomOf(1) });
+    all.connection.emitState(live());
+    expect(all.session.snapshot().opening).toBe(true);
+    return all;
+  }
+
+  it('só a marca do servidor a liga; os passos seguintes não a desligam', () => {
+    const { connection, session } = setup({ room: roomOf(1) });
+    expect(session.snapshot().opening).toBe(false);
+    connection.emitState(stateMessage(viewAt(), { seq: 1 }));
+    expect(session.snapshot().opening).toBe(false);
+    connection.emitState(live());
+    connection.emitState(stateMessage(viewAt(), { seq: 2 }));
+    connection.emitRoom(roomOf(1));
+    expect(session.snapshot()).toMatchObject({ opening: true, state: { seq: 2 } });
+  });
+
+  it('endOpening() a encerra, e ela não volta', () => {
+    const { connection, session } = opened();
+    session.endOpening();
+    expect(session.snapshot().opening).toBe(false);
+    connection.emitState(stateMessage(viewAt(), { seq: 2 }));
+    expect(session.snapshot().opening).toBe(false);
+  });
+
+  it.each<[string, (connection: FakeConnection) => void]>([
+    ['a queda que reconecta', (c) => c.emitClosed(1006)],
+    ['o fechamento final', (c) => c.emitClosed(4009, true)],
+    ['a volta com catchUp', (c) => c.emitState(stateMessage(viewAt(), { seq: 2, catchUp: true }))],
+    ['a volta com resync', (c) => c.emitState(stateMessage(viewAt(), { seq: 2, resync: true }))],
+    ['o fim da partida', (c) => c.emitRoom({ ...roomOf(1), status: 'FINISHED' })],
+  ])('%s a encerra', (_name, happen) => {
+    const { connection, session } = opened();
+    happen(connection);
+    expect(session.snapshot().opening).toBe(false);
+  });
+});

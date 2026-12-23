@@ -2,8 +2,7 @@
 
 **Estado:** aprovado pelo autor em 2026-12-22, com seis ajustes já incorporados e marcados **[A]**: som ao achar o oponente, limite de 3 min,
 sem Workers Paid por enquanto, a tela "André × Duda" com a localidade, dicas durante a espera e a abertura com os decks. O **protótipo das
-três telas e os textos das 25 dicas também foram aprovados** em 2026-12-22 e estão marcados **[V]**. As **etapas 1** (servidor)
-**e 3** (telas) estão implementadas; falta a **etapa 4**, a abertura com os decks.
+três telas e os textos das 25 dicas também foram aprovados** em 2026-12-22 e estão marcados **[V]**. As **etapas 1** (servidor), **3** (telas) e **4** (a abertura com os decks) estão implementadas.
 
 **A referência visual** é `2026-12-22-busca-casual-direcoes/prototipo.html` (abre sozinho no navegador; a fonte é `fonte.html`, e o
 `montar.mjs` o regera). Onde este texto e o protótipo divergirem no visual, vale o protótipo; nas regras, vale este texto.
@@ -135,7 +134,7 @@ navegador. Para esses casos, só push resolveria.
 - Ao abrir a mesa, uma cena curta apresenta os dois lados: apelido, deck e raça do Coringa de cada um, com as cartas de verdade se
   enfrentando. Depois dela, o Equipar.
 - **[V] A sequência:** os dois panos fecham a mesa; cinco cartas de cada lado chegam de costas e viram, com o Coringa no meio; entram o apelido
-  e o nome do deck; os dois Coringas recuam, avançam e batem; a faixa "Começa a peleja!" abre; as cartas saem para as mãos.
+  e o nome do deck; os dois Coringas recuam, avançam e batem; a faixa "Hora do Duelo!" abre (era "Começa a peleja!"; pedido do autor, 2026-12-22); as cartas saem para as mãos.
 - **[V]** Dura **4,45 s**; com movimento reduzido, um quadro parado de **2,6 s**. O relógio dos dois fica parado até o fim dela, com a folga de cena que o servidor
   já usa. Um toque pula só para quem tocou.
 - **[P]** Vale na primeira partida de toda sala online, da busca e por link. Não se repete na revanche nem aparece no treino.

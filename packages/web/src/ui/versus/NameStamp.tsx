@@ -2,6 +2,7 @@
 // caber no pai, na largura dele e no `max-height`, se ele tiver: mede o texto de verdade, porque "WWWW" e "iiii" não ocupam o mesmo espaço.
 import { useLayoutEffect, useRef, useState } from 'react';
 import { fitFontPx, halveWord, splitNickname } from '../../model/fit-text.ts';
+import './name-stamp.css';
 
 /** Menor que isto não se lê: a palavra quebra ao meio. */
 const MIN_PX = 16;

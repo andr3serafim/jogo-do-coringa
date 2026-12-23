@@ -271,7 +271,8 @@ const INTRO_KEY = 'coringa:abertura';
 /**
  * `true` se a abertura não deve tocar neste navegador. É a marca dos testes de ponta a ponta (o `playwright.config.ts` grava
  * `pular`, para cada teste que abre no Início não esperar a abertura); o jogo nunca grava esta chave, e não há "já vi" guardado:
- * para quem joga, a abertura toca inteira em toda abertura (decisoes.md 2026-11-16 (5)).
+ * para quem joga, a abertura toca inteira em toda abertura (decisoes.md 2026-11-16 (5)). Vale também para a abertura com os decks, antes da
+ * partida (spec 2026-12-22-busca-casual §2.4).
  */
 export function introSkipped(store: KeyValueStore): boolean {
   try {

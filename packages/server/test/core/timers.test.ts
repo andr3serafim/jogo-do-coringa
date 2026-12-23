@@ -1,6 +1,6 @@
 import { actingPlayers, applyAction, createGame, legalActions, viewFor } from '@coringa/engine';
 import type { GameState, SpecialCard } from '@coringa/engine';
-import { MAUSOLEUM_FUSION_MS, MOMENT_TAIL_MS, ROW_EXIT_MS, SCENE_MS, SPECIAL_MOMENT_MS, PACE_MS, paceMs, slotAllowanceMs, stepAllowanceMs } from '@coringa/protocol';
+import { MAUSOLEUM_FUSION_MS, MOMENT_TAIL_MS, OPENING_MS, ROW_EXIT_MS, SCENE_MS, SPECIAL_MOMENT_MS, PACE_MS, paceMs, slotAllowanceMs, stepAllowanceMs } from '@coringa/protocol';
 import type { PlayerAction, StateMessage } from '@coringa/protocol';
 import { describe, expect, it } from 'vitest';
 import { handId, setup, values, type PlayerSetup, type Setup } from '@coringa/engine/testing';
@@ -147,11 +147,11 @@ describe('prazo mostrado e margem de rede (§6.6)', () => {
   it('o prazo enviado é o mostrado; o estouro só vem 500 ms depois', async () => {
     const { h, p1 } = await Harness.playing();
     const at = lastState(h, p1).deadline!.at;
-    expect(at).toBe(h.now + 40_000);
+    expect(at).toBe(h.now + OPENING_MS + 40_000);
     // O prazo da fase é o `at` mais a margem; a varredura (20 s) vem antes, então o alarme é o dela.
     expect(h.core.record!.agenda).toContainEqual({ kind: 'phase', at: at + TIMERS.graceMs, epoch: h.core.record!.epoch });
     expect(h.alarm).toBe(h.now + TIMERS.presenceSweepMs);
-    h.advance(40_400);
+    h.advance(OPENING_MS + 40_400);
     expect(h.core.record!.game!.state.phase.kind).toBe('EQUIP');
     expect(h.core.record!.game!.state.round).toBe(1);
     h.advance(100);

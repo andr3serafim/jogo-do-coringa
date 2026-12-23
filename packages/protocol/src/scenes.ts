@@ -48,6 +48,13 @@ export function sceneAllowanceMs(events: readonly (SlotEvent & { source?: string
 }
 
 /**
+ * A abertura com os decks (spec 2026-12-22-busca-casual §2.4): na partida 1 de toda sala online, os dois lados se apresentam antes do
+ * Equipar. Fica fora do `stepAllowanceMs` de propósito: não vem de evento, e o treino, que lê a mesma conta, não tem abertura. O servidor a
+ * soma à folga da largada e marca o `state` (`opening`); a web a toca inteira neste tempo (`model/opening.ts`).
+ */
+export const OPENING_MS = 4_450;
+
+/**
  * O momento da jogada especial do oponente (bloco A dos pontos do playtest, ponto 1; `decisoes.md` 2026-11-03 (4) e (5)): quem não
  * jogou vê a carta grande no centro da mesa e uma placa com o que ela fez. O primeiro do turno dura `first`; os seguintes, no mesmo
  * turno, `next` (o Bot joga em média 1,1 especial por turno, e um quarto dos turnos tem duas).

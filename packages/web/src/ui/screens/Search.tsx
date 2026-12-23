@@ -26,6 +26,7 @@ import { currentNotice, forgetIntent, requestSearch } from '../../model/queue-in
 import type { QueueSession, QueueSnapshot } from '../../model/queue-session.ts';
 import { loadNickname, loadPrefs, saveSeat, type KeyValueStore } from '../../model/storage.ts';
 import { loadScenes } from '../anim/scenes-loader.ts';
+import { loadOpening } from '../opening/opening-loader.ts';
 import { LooksProvider } from '../cards/LooksProvider.tsx';
 import { useMenuMotion } from '../menu/menu-theme.tsx';
 import { StampButton } from '../menu/parts.tsx';
@@ -60,10 +61,11 @@ export function Search({ queue: given, store, reload = defaultReload, marks }: S
   return <Searching queue={queue} nickname={nickname} store={store} marks={reloadMarks} reload={reload} />;
 }
 
-/** O que a sala precisa, enquanto a pessoa espera: a mesa e as cenas. Se não chegarem, a sala pede de novo. */
+/** O que a sala precisa, enquanto a pessoa espera: a mesa, as cenas e a abertura com os decks. Se não chegarem, a sala pede de novo. */
 function preloadRoom(): void {
   void import('./RoomGate.tsx').catch(() => undefined);
   void loadScenes();
+  void loadOpening().catch(() => undefined);
 }
 
 interface SearchingProps {

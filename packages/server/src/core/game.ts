@@ -1,6 +1,6 @@
 import { DEFAULT_CONFIG, discardsOwed, actingPlayers, applyAction, createGame, equipIsAutomatic, makeConfig } from '@coringa/engine';
 import type { Action, GameEvent, GameResult, GameState } from '@coringa/engine';
-import { SLOT_INTRO_MS, slotLeadMs, slotRemainingMs, slotSpinMs } from '@coringa/protocol';
+import { OPENING_MS, SLOT_INTRO_MS, slotLeadMs, slotRemainingMs, slotSpinMs } from '@coringa/protocol';
 import type { AckMessage, OutcomeCause, PlayerAction, SpinMessage, StateMessage } from '@coringa/protocol';
 import { withItem, withoutKinds } from './agenda.ts';
 import { phaseKey } from './epoch.ts';
@@ -47,7 +47,8 @@ function requireGame(record: RoomRecord): GameRecord {
 
 /**
  * Começa uma partida na sala (primeira ou revanche): semente nova, estado novo, `ready`/`wantsRematch`/`outcome`
- * zerados. `seq` e `epoch` só sobem, nunca voltam (spec §4.5). Muda o registro e devolve o primeiro passo.
+ * zerados. `seq` e `epoch` só sobem, nunca voltam (spec §4.5). Muda o registro e devolve o primeiro passo. A partida 1 abre com os decks dos
+ * dois (spec 2026-12-22-busca-casual §2.4): o relógio espera `OPENING_MS`, e só este `state` leva a marca (a volta à sala monta o dela).
  */
 export function startGame(record: RoomRecord, deps: CoreDeps, now: number): StateStep {
   // O número da partida que está começando: o `gameNo` só sobe mais abaixo.
@@ -57,6 +58,7 @@ export function startGame(record: RoomRecord, deps: CoreDeps, now: number): Stat
   if (!created.ok) throw new Error(`configuração inválida: ${created.error.message}`);
 
   record.gameNo += 1;
+  const opens = record.gameNo === 1;
   record.status = 'PLAYING';
   record.outcome = null;
   for (const seat of record.seats) {
@@ -81,14 +83,16 @@ export function startGame(record: RoomRecord, deps: CoreDeps, now: number): Stat
     acks: { p1: [], p2: [] },
     cause: null,
   };
-  schedulePhase(record, { key: '', phase: created.state.phase, deadlineAt: null }, created.events, now);
+  schedulePhase(record, { key: '', phase: created.state.phase, deadlineAt: null }, created.events, now, opens ? OPENING_MS : 0);
   // A varredura de presença existe só em PLAYING (spec §7.1); `finishGame` a tira.
   record.agenda = withItem(record.agenda, {
     kind: 'presenceSweep',
     at: now + TIMERS.presenceSweepMs,
     gameNo: record.gameNo,
   });
-  return makeStep(record, created.events, now);
+  const step = makeStep(record, created.events, now);
+  if (opens && step.messages) for (const message of Object.values(step.messages)) message.opening = true;
+  return step;
 }
 
 /**

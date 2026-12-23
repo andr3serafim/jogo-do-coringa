@@ -34,6 +34,19 @@ as tabelas `LEQUE`, `DECKS` e `RACAS`. Tempos, distâncias e curvas saem dali.
 - JavaScript inicial ≤ **205 KB** gzip: a cena e o CSS dela ficam fora.
 - Nunca `--no-verify` nem `SKIP_SIMPLE_GIT_HOOKS=1`. Branch `feat/abertura-decks`, em worktree próprio a partir da `main`.
 
+## Ajustes na execução
+
+- **O CSS do carimbo** do apelido saiu do `search.css` para o `ui/versus/name-stamp.css`, importado pelo `NameStamp`: sem isso, na sala por link,
+  que não passa pela busca, ele ficaria sem estilo.
+- **O texto visível** é o do protótipo, sem a palavra "Deck": "Celestial · Coringa Egípcio". Ela fica só na frase do leitor de tela.
+- **A faixa** diz "Hora do Duelo!", no lugar de "Começa a peleja!" (pedido do autor, 2026-12-22).
+- **O 10 trocou de lugar no leque** (à esquerda do Coringa): à direita, com o "1" coberto, lia-se "0".
+- **O layout lateral** vale para toda tela deitada, o celular inclusive (no protótipo, só a partir de 900 px): em pé, o leque não cabe na altura.
+- **Tocar ou não** é decidido no ouvinte da sessão, antes do primeiro desenho do `state`; num efeito, a mesa piscaria antes da cena.
+- **O pedaço da cena** é pedido ao abrir a sala, antes do apelido: pedido só no lobby, quem largava em 1 s ficava sem ela.
+- **Flashes**, medidos quadro a quadro (30 por segundo) pelo portão do Juízo Final, a 390×844 e 1440×900, com Celestial × Humano e Cordel ×
+  Bestiário: uma troca só (o escuro que vira pano, em ~270 ms), nenhum salto.
+
 ## Review Focus
 
 1. **Um pula e confirma o Equipar enquanto o outro ainda assiste:** a cena do outro segue, e a mesa dele abre no estado mais novo (Task 2).

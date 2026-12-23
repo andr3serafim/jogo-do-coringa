@@ -527,6 +527,18 @@ const RECIPES: Record<Cue, (voices: Voices) => void> = {
     tone({ wave: 'sine', from: 1174.66, at: hit + 0.12, length: 0.7, peak: 0.08 });
     noise({ filter: 'highpass', from: 6000, at: hit, length: 0.07, peak: 0.16 });
   },
+  // A abertura com os decks (spec 2026-12-22-busca-casual §2.4): o baque surdo dos dois panos que se encontram, com um sopro de tecido.
+  'peleja-pano': ({ tone, noise }) => {
+    tone({ wave: 'sine', from: 95, to: 45, attack: 0.012, length: 0.25, peak: 0.45 });
+    noise({ filter: 'lowpass', from: 900, to: 180, length: 0.16, peak: 0.12 });
+  },
+  // Os dois Coringas que batem: o baque grave, a lasca de metal que cai e o tinido que fica.
+  'peleja-choque': ({ tone, noise }) => {
+    tone({ wave: 'sine', from: 110, to: 36, attack: 0.012, length: 0.5, peak: 0.5 });
+    noise({ filter: 'lowpass', from: 2400, to: 200, length: 0.2, peak: 0.26 });
+    tone({ wave: 'square', from: 1900, to: 1300, attack: 0.012, length: 0.35, peak: 0.03 });
+    tone({ wave: 'sine', from: 2650, attack: 0.012, length: 0.5, peak: 0.07 });
+  },
   // Os sons novos (spec dos sons premium §5.4). O baralho reembaralhado: a gravação do embaralhar, e um sopro de papel por baixo (o que
   // fica sem o banco).
   embaralhar: ({ noise, sample }) => {
@@ -674,6 +686,8 @@ const SEND: Record<Cue, number> = {
   cura: 0.15,
   'golpe-final': 0.2,
   'abertura-titulo': 0.4,
+  'peleja-pano': 0.1,
+  'peleja-choque': 0.25,
   embaralhar: 0.05,
   descarte: 0.08,
   mausoleu: 0.4,

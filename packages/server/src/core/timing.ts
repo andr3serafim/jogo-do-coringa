@@ -30,12 +30,13 @@ export interface PhaseSnapshot {
  * bloco A dos pontos do playtest, a especial também dá a folga do momento que o oponente vê (`stepAllowanceMs`). Ela vale para os dois
  * lados (`decisoes.md` 2026-11-03 (5), A9a): quem jogou espera o momento do outro, e o relógio dele para junto. A conta do turno não é
  * guardada aqui: a folga é sempre a do momento inteiro (A1). Na mesma época (a Defesa Absoluta no próprio turno), o prazo que já existia cresce e o
- * alarme o acompanha; numa época nova, a folga entra na duração da fase.
+ * alarme o acompanha; numa época nova, a folga entra na duração da fase. `extraMs` é a folga que não vem de evento: a abertura com os decks,
+ * na largada da partida 1.
  */
-export function schedulePhase(record: RoomRecord, prev: PhaseSnapshot, events: GameEvent[], now: number): void {
+export function schedulePhase(record: RoomRecord, prev: PhaseSnapshot, events: GameEvent[], now: number, extraMs = 0): void {
   const game = record.game;
   if (!game) throw new Error('schedulePhase sem partida');
-  const allowance = stepAllowanceMs(events, null);
+  const allowance = stepAllowanceMs(events, null) + extraMs;
   if (phaseKey(game.state) === prev.key) {
     if (allowance > 0 && game.phaseDeadlineAt !== null) {
       game.phaseDeadlineAt += allowance;

@@ -1,0 +1,22 @@
+/* O apelido em carimbo (`NameStamp.tsx`): a moldura grossa e torta, na letra de madeira. O tamanho da letra é medido no componente. */
+.nome-carimbo {
+  flex: none;
+  /* Em cima, o espaço do acento. */
+  padding: 0.24em 0.32em 0.2em;
+  border: 5px solid currentcolor;
+  font-family: var(--font-madeira);
+  line-height: 1;
+  letter-spacing: 0.03em;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+  rotate: -4deg;
+}
+
+.nome-carimbo[data-lado='opponent'] {
+  rotate: 3deg;
+}
+
+.nome-carimbo > span {
+  display: block;
+}
