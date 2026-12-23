@@ -138,12 +138,11 @@
   padding: 28px 22px 40px;
 }
 
-/* O Início cabe na altura da tela sem rolar: o emblema fica com a altura que sobra das folgas, do vão e da lista (quatro itens e
-   três intervalos; a altura do item vem de `--item-alto`, a mesma que o `.menu-item` usa, nunca um número solto), mais uma margem
+/* O Início cabe na altura da tela sem rolar: o emblema fica com a altura que sobra das folgas, do vão e da lista (três itens e
+   dois intervalos; a altura do item vem de `--item-alto`, a mesma que o `.menu-item` usa, nunca um número solto), mais uma margem
    para a sombra do último item, e nunca passa do tamanho de sempre. Desde a logo com as cartas e o letreiro, os itens do Início são
    mais baixos (a mini carta menor), para a arte ficar com a altura. Em tela baixa (o notebook com a escala do Windows), as folgas
-   apertam antes, para o emblema encolher menos; abaixo de 640 px a lista encolhe mais (o item e a mini carta) e o emblema sai
-   (`account.css`), porque com o bloco da conta a lista e ele não caberiam. */
+   apertam antes, para o emblema encolher menos; abaixo de 640 px a lista encolhe mais (o item e a mini carta). */
 .menu[data-inicio] .menu-coluna {
   --inicio-folga: 34px;
   --inicio-vao: 18px;
@@ -152,7 +151,7 @@
   --mini-largura: 49px;
   --mini-altura: 68px;
   --mini-coluna: 52px;
-  --lista-alto: calc(4 * var(--item-alto) + 3 * var(--item-vao) + 6px);
+  --lista-alto: calc(3 * var(--item-alto) + 2 * var(--item-vao) + 6px);
   /* O bloco da conta embaixo da lista (`account.css`), com o vão dele. */
   --conta-alto: 32px;
   --emblema-alto: calc(100dvh - 2 * var(--inicio-folga) - 2 * var(--inicio-vao) - var(--lista-alto) - var(--conta-alto));

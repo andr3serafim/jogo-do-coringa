@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { fixtureGames } from './fixtures.ts';
-import { axe, expectNoHorizontalScroll, expectWhollyInView, failOnConsoleErrors } from './helpers.ts';
+import { axe, expectNoHorizontalScroll, expectWhollyInView, failOnConsoleErrors, mockAccount } from './helpers.ts';
 
 async function atStep(page: Page, seat: 'p1' | 'p2', round: string, target: number): Promise<void> {
   const games = fixtureGames('mausoleu').map((game) => ({ ...game, seat }));
-  await page.addInitScript((records) => localStorage.setItem('coringa:partidas', JSON.stringify(records)), games);
+  await mockAccount(page, { signedIn: true, games });
   await page.goto('/partidas/mausoleu');
   await page.getByRole('combobox', { name: 'Rodada' }).selectOption(round);
   const next = page.getByRole('button', { name: 'Próximo passo' });

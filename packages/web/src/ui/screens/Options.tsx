@@ -1,8 +1,10 @@
 // Opções (`/opcoes`; spec 2026-11-18-menus-folheto-design.md §2): a aparência das cartas e as preferências que o jogo guarda — o som, o
-// movimento reduzido, as mesmas chaves do menu da partida, no mesmo `coringa:prefs`. Gravar nunca apaga as outras.
+// movimento reduzido, as mesmas chaves do menu da partida. Gravar nunca apaga as outras. As de quem entrou ficam na conta; as do convidado,
+// no navegador (`useKeep`).
 import { DEFAULT_LOOK, type Look } from '@coringa/protocol';
-import { useState } from 'react';
+import { useReducer } from 'react';
 import {
+  CHOICES_NOT_SAVED_TEXT,
   LOOK_ONLINE_NOTE,
   LOOK_PANEL_LABEL,
   MUSIC_LABEL,
@@ -14,7 +16,8 @@ import {
   REDUCE_MOTION_SYSTEM_HINT,
   SOUND_LABEL,
 } from '../../model/copy.ts';
-import { loadPrefs, savePrefs, type KeyValueStore, type Prefs } from '../../model/storage.ts';
+import { loadPrefs, type KeyValueStore, type Prefs } from '../../model/storage.ts';
+import { useAccount, useKeep, useUnsaved } from '../account-context.ts';
 import { useSystemReducedMotion } from '../anim/useReducedMotion.ts';
 import { LookChoice } from '../LookChoice.tsx';
 import { useMenuMotion } from '../menu/menu-theme.tsx';
@@ -28,14 +31,17 @@ export function Options({ store }: { store: KeyValueStore }) {
   const sound = useSound();
   const systemReduced = useSystemReducedMotion();
   const { reduceMotion, setReduceMotion } = useMenuMotion();
-  const [prefs, setPrefs] = useState<Prefs>(() => loadPrefs(store));
+  // Lidas a cada desenho: mudam também com a conta (a escolha feita em outro aparelho, a saída em outra aba).
+  useAccount();
+  const unsaved = useUnsaved();
+  const keep = useKeep(store);
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
+  const prefs = loadPrefs(store);
   const look = prefs.look ?? DEFAULT_LOOK;
 
-  /** Lê de novo antes de gravar (o tema, trocado no Início, também mora lá) e mostra o que gravou. */
   function save(change: Partial<Prefs>) {
-    const next = { ...loadPrefs(store), ...change };
-    savePrefs(store, next);
-    setPrefs(next);
+    keep(change);
+    redraw();
   }
 
   return (
@@ -44,6 +50,11 @@ export function Options({ store }: { store: KeyValueStore }) {
       <MenuTitle card="options" line={OPTIONS_LINE} focusOnMount>
         {OPTIONS_LABEL}
       </MenuTitle>
+      {unsaved ? (
+        <p role="alert" className="menu-erro">
+          {CHOICES_NOT_SAVED_TEXT}
+        </p>
+      ) : null}
       <MenuPanel
         title={LOOK_PANEL_LABEL}
         order={1}
@@ -98,10 +109,7 @@ export function Options({ store }: { store: KeyValueStore }) {
           disabled={systemReduced}
           why={REDUCE_MOTION_SYSTEM_HINT}
           hint={systemReduced ? REDUCE_MOTION_SYSTEM_HINT : undefined}
-          onChange={(on) => {
-            setReduceMotion(on);
-            setPrefs((current) => ({ ...current, reduceMotion: on }));
-          }}
+          onChange={setReduceMotion}
         />
       </MenuPanel>
     </MenuScreen>

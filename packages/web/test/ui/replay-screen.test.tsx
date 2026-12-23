@@ -11,7 +11,7 @@ import { portrait, urls as egipcioUrls } from '../../src/looks/egipcio/index.ts'
 import { loadPack, resetPacks } from '../../src/looks/load.ts';
 import { GRAVEYARD_EMPTY_TEXT } from '../../src/model/copy.ts';
 import { EMPTY_HISTORY, roomNames } from '../../src/model/history.ts';
-import { recordPastGame, type PastGame } from '../../src/model/past-games.ts';
+import type { PastGame } from '../../src/model/past-games.ts';
 import { buildTrack, type ReplayTrack } from '../../src/model/replay-track.ts';
 import { DEFAULT_PREFS, savePrefs } from '../../src/model/storage.ts';
 import { buildTimeline, timelineMs } from '../../src/model/timeline.ts';
@@ -32,7 +32,8 @@ import {
   THEIRS,
   watchMany,
 } from './anim-harness.tsx';
-import { memoryStore, seriousViolations } from './support.tsx';
+import { fakeAccount } from './account-harness.tsx';
+import { seriousViolations } from './support.tsx';
 
 beforeEach(() => {
   window.history.replaceState(null, '', '/partidas');
@@ -61,7 +62,6 @@ const FINAL = (() => {
 
 type Entry = Omit<PastGame, 'id'>;
 
-// A data é a do relógio do teste (falso ou de verdade): a lista esconde as partidas com mais de 30 dias, e uma data fixa venceria.
 const entry = (extra: Partial<Entry> = {}): Entry => ({
   date: Date.now(),
   mode: { kind: 'training', level: 'medio' },
@@ -94,9 +94,9 @@ function fakeUi() {
  */
 function open(extra: Partial<Entry> = {}, { fake = true }: { fake?: boolean } = {}) {
   const user = fake ? fakeUi() : userEvent.setup();
-  const store = memoryStore();
-  const game = recordPastGame(store, entry(extra), 1_000)!;
-  const view = render(<ReplayScreen store={store} id={game.id} />);
+  const { store, history, wrapper } = fakeAccount();
+  const game = history.record({ ...entry(extra), id: 'aberta' })!;
+  const view = render(<ReplayScreen store={store} id={game.id} />, { wrapper });
   return { user, store, game, ...view };
 }
 
@@ -500,9 +500,9 @@ describe('<ReplayScreen />: tocar e pausar', () => {
   it('desmontar a tela enquanto espera o palco assentar cancela os timers (nenhum fica para trás)', async () => {
     const user = fakeUi();
     const baseline = vi.getTimerCount();
-    const store = memoryStore();
-    const game = recordPastGame(store, entry(), 1_000)!;
-    const view = render(<ReplayScreen store={store} id={game.id} />);
+    const { store, history, wrapper } = fakeAccount();
+    const game = history.record({ ...entry(), id: 'aberta' })!;
+    const view = render(<ReplayScreen store={store} id={game.id} />, { wrapper });
 
     await user.click(next());
     await user.click(control('Tocar'));
@@ -607,13 +607,32 @@ describe('<ReplayScreen />: avisos', () => {
     expect(window.location.pathname).toBe('/partidas');
   });
 
-  it('um id que não está no armazenamento: "Esta partida não está mais neste navegador."', async () => {
+  it('um id que não está na conta: "Esta partida não está mais na sua conta."', async () => {
     const user = userEvent.setup();
-    const { container } = render(<ReplayScreen store={memoryStore()} id="zzz" />);
-    expect(screen.getByText('Esta partida não está mais neste navegador.')).toBeInTheDocument();
+    const { store, wrapper } = fakeAccount();
+    const { container } = render(<ReplayScreen store={store} id="zzz" />, { wrapper });
+    expect(screen.getByRole('status')).toHaveTextContent('Carregando…');
+    expect(await screen.findByText('Esta partida não está mais na sua conta.')).toBeInTheDocument();
     expect(await seriousViolations(container)).toEqual([]);
     await user.click(screen.getByRole('link', { name: 'Voltar à lista' }));
     expect(window.location.pathname).toBe('/partidas');
+  });
+
+  it('a partida que só está na conta abre quando a lista chega; sem conexão, o aviso e "Tentar de novo"', async () => {
+    const { store, auth, wrapper } = fakeAccount({ games: [{ ...entry(), id: 'da-conta' }] });
+    auth.listGames.mockRejectedValueOnce(new Error('sem rede'));
+    const { container } = render(<ReplayScreen store={store} id="da-conta" />, { wrapper });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não deu para carregar suas partidas. Verifique a conexão.');
+    expect(await seriousViolations(container)).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(await screen.findByRole('main', { name: 'Mesa' })).toBeInTheDocument();
+  });
+
+  it('o convidado vê o convite, sem pedir nada ao banco', () => {
+    const { store, load, wrapper } = fakeAccount({ signedIn: false });
+    render(<ReplayScreen store={store} id="da-conta" />, { wrapper });
+    expect(screen.getByText('Entre para guardar e rever suas próximas partidas.')).toBeInTheDocument();
+    expect(load).not.toHaveBeenCalled();
   });
 
   it('uma partida sem replay: "Esta partida não tem replay."', async () => {
@@ -784,8 +803,10 @@ describe('<ReplayScreen />: o foco', () => {
     expect(screen.getByRole('heading', { name: 'Mesa da partida' })).toHaveFocus();
   });
 
-  it('uma tela sem mesa abre com o foco no título dela', () => {
-    render(<ReplayScreen store={memoryStore()} id="zzz" />);
+  it('uma tela sem mesa abre com o foco no título dela', async () => {
+    const { store, wrapper } = fakeAccount();
+    render(<ReplayScreen store={store} id="zzz" />, { wrapper });
+    await screen.findByText('Esta partida não está mais na sua conta.');
     expect(screen.getByRole('heading', { name: 'Partidas anteriores' })).toHaveFocus();
     unmountAll();
     open({ replay: undefined });
@@ -1022,10 +1043,10 @@ describe('o replay e a aparência (decks e raças, fatia 1)', () => {
   // A F4 da fatia 1 (a aparência de agora) saiu com a G3 da fatia 2: o replay veste as aparências gravadas com a partida.
   it('com as aparências gravadas na partida, o replay mostra as cartas com arte', async () => {
     fakeUi();
-    const store = memoryStore();
+    const { store, history, wrapper } = fakeAccount();
     const fantasy = { deck: 'bestiario', race: 'egipcio' } as const;
-    const game = recordPastGame(store, entry({ looks: { me: fantasy, opponent: fantasy } }), 1_000)!;
-    render(<ReplayScreen store={store} id={game.id} />);
+    const game = history.record({ ...entry({ looks: { me: fantasy, opponent: fantasy } }), id: 'aberta' })!;
+    render(<ReplayScreen store={store} id={game.id} />, { wrapper });
     await act(async () => vi.dynamicImportSettled());
     await act(async () => vi.dynamicImportSettled());
     const images = [...document.querySelectorAll('[data-card-id] img')].map((img) => img.getAttribute('src') ?? '');
@@ -1058,10 +1079,10 @@ describe('o replay com as aparências gravadas (decks e raças, fatia 2, G3)', (
   /** Abre a partida gravada e vai à rodada 3, com cartas nos dois campos. */
   async function openAtRound3(extra: Partial<Entry>, prefsLook?: { deck: 'bestiario' | 'celestial'; race: 'bufao' | 'egipcio' }) {
     const user = fakeUi();
-    const store = memoryStore();
+    const { store, history, wrapper } = fakeAccount();
     if (prefsLook) savePrefs(store, { ...DEFAULT_PREFS, look: prefsLook });
-    const game = recordPastGame(store, entry(extra), 1_000)!;
-    const view = render(<ReplayScreen store={store} id={game.id} />);
+    const game = history.record({ ...entry(extra), id: 'aberta' })!;
+    const view = render(<ReplayScreen store={store} id={game.id} />, { wrapper });
     const equip = srcs(document);
     await user.selectOptions(screen.getByLabelText('Rodada'), '3');
     return { ...view, equip, user };

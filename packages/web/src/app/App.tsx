@@ -72,6 +72,20 @@ export function App({ api: injected, queue, intro = false }: AppProps = {}) {
   useEffect(() => sound.attach(document), [sound]);
   const [account] = useState(() => new AccountController({ store, loadAuth: () => loadAuth(store), origin: window.location.origin }));
   useEffect(() => account.attach(window), [account]);
+  useEffect(() => void account.sync(), [account]);
+  // Entrar, sair ou a escolha feita em outro aparelho mudam as preferências: o som as segue já.
+  useEffect(
+    () =>
+      account.subscribe(() => {
+        const prefs = loadPrefs(store);
+        sound.setEnabled(prefs.sound);
+        sound.setMusicEnabled(prefs.music);
+        sound.setMusicVolume(prefs.musicVolume);
+      }),
+    [account, store, sound],
+  );
+  // As partidas que o jogo guardava no navegador até as contas: agora elas ficam só na conta (desenho das contas, 2026-12-23).
+  useEffect(() => store.remove('coringa:partidas'), [store]);
   // Os sons de foco e de clique (spec dos sons premium §5.4): um ouvinte só, no `document`, depois do de ativação do áudio.
   useEffect(() => attachUiSounds(document, sound), [sound]);
   // A abertura só toca quando a página ABRE no Início: um link de sala, a reconexão, o treino e o replay abrem direto (ninguém espera
@@ -187,7 +201,7 @@ function Routes({ api, queue, store }: { api: RoomApi; queue: QueueApi | undefin
     case 'pastGames':
       return (
         <LazyRoute key="pastGames">
-          <PastGames store={store} />
+          <PastGames />
         </LazyRoute>
       );
     case 'pastGame':

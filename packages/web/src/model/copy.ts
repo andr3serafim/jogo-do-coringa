@@ -760,6 +760,9 @@ export const SHOW_RESULT_LABEL = 'Mostrar o resultado';
 export const SCORE_LABEL = 'Placar';
 /** No painel de fim, quando a partida ficou guardada com replay: leva ao visualizador. */
 export const REVIEW_GAME_LABEL = 'Rever a partida';
+/** No lugar dele, para o convidado. "Próximas": a que acabou não vai para a conta. */
+export const REVIEW_INVITE_TEXT = 'Entre pelo Início para guardar e rever as próximas partidas.';
+export const GAME_NOT_SAVED_TEXT = 'Não deu para guardar esta partida.';
 
 /** Quem é o jogador `id` na frase: "Você" ou o apelido do oponente. */
 const whoText = (id: PlayerId, me: PlayerId, names: OutcomeNames): string => (id === me ? 'Você' : names.opponent);
@@ -922,7 +925,6 @@ export const SEARCH_PLACE_NOTE = 'Seu país e estado aparecem para o oponente.';
 export const FIRST_TIME_LABEL = 'Primeira vez? Aprenda jogando';
 export const PRACTICE_LABEL = 'Treinar';
 export const PRACTICE_LINE = 'Jogar com o bot ou aprender jogando';
-export const PAST_GAMES_LINE = 'Reveja as partidas jogadas';
 export const OPTIONS_LABEL = 'Opções';
 export const OPTIONS_LINE = 'Aparência e preferências';
 /** As duas escolhas de Treinar. */
@@ -944,6 +946,8 @@ export const PRIVACY_LABEL = 'Política de privacidade';
 export const USER_MENU_LABEL = 'Sua conta';
 /** No lugar do apelido, enquanto a conta não tem um: leva a Jogar online, onde ele é pedido. */
 export const CHOOSE_NICKNAME_LABEL = 'Escolher apelido';
+/** Nas Opções e no menu da partida, quando a conta não respondeu. */
+export const CHOICES_NOT_SAVED_TEXT = 'Não deu para salvar na sua conta. Suas escolhas valem até você fechar a página.';
 export const SIGN_OUT_LABEL = 'Sair';
 export const DELETE_ACCOUNT_LABEL = 'Excluir conta';
 export const DELETE_ACCOUNT_TITLE = 'Excluir conta?';
@@ -951,9 +955,9 @@ export const DELETE_ACCOUNT_TEXT = 'Sua conta e tudo o que ela guarda somem. Nã
 export const DELETE_ACCOUNT_FAILED = 'Não deu para excluir a conta. Tente de novo.';
 
 // ---------------------------------------------------------------------------------------------
-// Partidas anteriores (spec do polimento §4.3): a lista local e o replay, telas que chegam sob demanda
+// Partidas anteriores (spec do polimento §4.3; na conta desde 2026-12-23): a lista e o replay, telas que chegam sob demanda
 
-/** O botão da tela inicial e o título da lista. */
+/** O item do menu da pessoa e o título da lista. */
 export const PAST_GAMES_LABEL = 'Partidas anteriores';
 /** Do visualizador de volta à lista. */
 export const BACK_TO_LIST_LABEL = 'Voltar à lista';

@@ -12,6 +12,30 @@ export interface Account {
   /** O apelido salvo na conta, ou `null` enquanto a pessoa não jogou online com ela. */
   nickname: string | null;
   photo: string | null;
+  /** As escolhas da pessoa como a conta as guarda, ainda por validar (`model/storage.ts`). Vazio: a conta ainda não tem nenhuma. */
+  saved: Record<string, unknown>;
+}
+
+/** O começo das chaves das escolhas nos dados da pessoa: o Google não manda nada com ele, e entrar de novo não as apaga. */
+export const SAVED_PREFIX = 'coringa_';
+
+/** O que mudou e ainda não chegou à conta (ou não conseguiu chegar): já vale nesta página, só para o dono. */
+const held = new WeakMap<KeyValueStore, { owner: string; data: Record<string, unknown> }>();
+
+export function heldData(store: KeyValueStore, owner: string): Record<string, unknown> | null {
+  const mine = held.get(store);
+  return mine?.owner === owner ? mine.data : null;
+}
+
+export function holdData(store: KeyValueStore, owner: string, data: Record<string, unknown>): void {
+  held.set(store, { owner, data: { ...heldData(store, owner), ...data } });
+}
+
+/** `sent` chegou à conta. O que mudou de novo enquanto isso continua à espera. */
+export function releaseData(store: KeyValueStore, owner: string, sent: Record<string, unknown>): void {
+  const left = Object.entries(heldData(store, owner) ?? {}).filter(([key, value]) => sent[key] !== value);
+  if (left.length === 0) held.delete(store);
+  else held.set(store, { owner, data: Object.fromEntries(left) });
 }
 
 /** O único endereço de fotos que a política de segurança do site deixa abrir (`public/_headers`). */
@@ -30,9 +54,18 @@ export function readAccount(store: KeyValueStore): Account | null {
   }
   const user = record(record(session)?.user);
   if (typeof user?.id !== 'string' || user.id === '') return null;
-  const data = record(user.user_metadata) ?? {};
+  const data = { ...record(user.user_metadata), ...heldData(store, user.id) };
   const photo = [data.avatar_url, data.picture].find((url) => typeof url === 'string' && url.startsWith(PHOTO_ORIGIN));
-  return { id: user.id, nickname: normalizeNickname(data.apelido), photo: (photo as string | undefined) ?? null };
+  return {
+    id: user.id,
+    nickname: normalizeNickname(data.apelido),
+    photo: (photo as string | undefined) ?? null,
+    saved: Object.fromEntries(
+      Object.entries(data)
+        .filter(([key]) => key.startsWith(SAVED_PREFIX))
+        .map(([key, value]) => [key.slice(SAVED_PREFIX.length), value]),
+    ),
+  };
 }
 
 /** A primeira letra (ou figura) do apelido, para o avatar sem foto. */

@@ -3,10 +3,9 @@
 // padrão. A Sala de espera e a tela de entrar no verde ficam no `online.spec.ts` (a Duda abre a sala no verde), sem sala a mais aqui: o
 // limite é de 10 salas por minuto por IP.
 import { expect, test } from '@playwright/test';
-import { axe, failOnConsoleErrors } from './helpers.ts';
+import { axe, failOnConsoleErrors, mockAccount } from './helpers.ts';
 
 const HOUR = 60 * 60 * 1000;
-// Datas de agora: a lista esconde as partidas com mais de 30 dias (decisoes.md 2026-11-24 (7)).
 const base = { mode: { kind: 'training', level: 'medio' }, seat: 'p1', names: { me: 'Você', opponent: 'Bot' }, rounds: 30, score: { p1: 0, p2: 0 }, rulesVersion: 7 };
 /** Uma vitória, uma derrota online e um empate, sem replay (só a linha conta aqui). */
 const GAMES = [
@@ -16,10 +15,10 @@ const GAMES = [
 ];
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript((games) => {
+  await mockAccount(page, { signedIn: true, games: GAMES });
+  await page.addInitScript(() => {
     if (localStorage.getItem('coringa:prefs') === null) localStorage.setItem('coringa:prefs', JSON.stringify({ menuTheme: 'green' }));
-    if (localStorage.getItem('coringa:partidas') === null) localStorage.setItem('coringa:partidas', JSON.stringify(games));
-  }, GAMES);
+  });
 });
 
 test('no tema verde, as telas do menu passam no axe (o contraste do texto de cada uma)', async ({ page }) => {

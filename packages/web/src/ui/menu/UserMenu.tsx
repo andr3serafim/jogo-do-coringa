@@ -1,5 +1,5 @@
 // O avatar no canto do Início e o menu da pessoa (desenho das contas, 2026-12-23). Mostra o apelido, nunca o nome do Google. É um botão que
-// abre um painel de botões comuns: fecha com Esc (o foco volta ao avatar), com um toque fora ou quando o foco sai.
+// abre um painel com um link e botões comuns: fecha com Esc (o foco volta ao avatar), com um toque fora ou quando o foco sai.
 import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import type { AccountController } from '../../app/account.ts';
 import { initialOf, type Account } from '../../model/account.ts';
@@ -9,6 +9,7 @@ import {
   DELETE_ACCOUNT_LABEL,
   DELETE_ACCOUNT_TEXT,
   DELETE_ACCOUNT_TITLE,
+  PAST_GAMES_LABEL,
   SIGN_OUT_LABEL,
   USER_MENU_LABEL,
 } from '../../model/copy.ts';
@@ -123,6 +124,12 @@ export function UserMenu({ account, controller }: { account: Account; controller
                 {DELETE_ACCOUNT_FAILED}
               </p>
             ) : null}
+            <a href="/partidas" onClick={followLink('/partidas')} className="conta-linha">
+              <svg {...ICON}>
+                <path d="M6 3h12M6 21h12M7 3c0 4.5 4 6 4 9s-4 4.5-4 9M17 3c0 4.5-4 6-4 9s4 4.5 4 9" />
+              </svg>
+              {PAST_GAMES_LABEL}
+            </a>
             <button type="button" className="conta-linha" disabled={busy} onClick={leave}>
               <svg {...ICON}>
                 <path d="M10 4H5v16h5M9 12h11M16 8l4 4-4 4" />

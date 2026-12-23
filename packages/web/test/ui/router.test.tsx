@@ -27,7 +27,7 @@ describe('parseRoute', () => {
     ['/partidas/lz3k9a', { name: 'pastGame', id: 'lz3k9a' }],
     ['/partidas/lz3k9a/', { name: 'pastGame', id: 'lz3k9a' }],
     ['/partidas/lz3k9a-1', { name: 'pastGame', id: 'lz3k9a-1' }],
-    // O id tem o formato de `recordPastGame` (base 36 minúsculo, com sufixo `-n`): o resto não é uma partida.
+    // O id tem o formato de `useRecordPastGame` (minúsculas e números, com `-` no meio): o resto não é uma partida.
     ['/partidas/LZ3K9A', { name: 'notFound' }],
     ['/partidas/a_b', { name: 'notFound' }],
     ['/partidas/a.b', { name: 'notFound' }],

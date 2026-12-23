@@ -16,8 +16,8 @@ import {
 } from '../../model/copy.ts';
 import { sentLook } from '../../model/looks.ts';
 import { requestSearch } from '../../model/queue-intent.ts';
-import { loadNickname, loadPrefs, loadTutorialState, saveNickname, saveSeat, type KeyValueStore } from '../../model/storage.ts';
-import { useAccount } from '../account-context.ts';
+import { loadNickname, loadPrefs, loadTutorialState, saveSeat, type KeyValueStore } from '../../model/storage.ts';
+import { useKeep } from '../account-context.ts';
 import { HpChoice } from '../HpChoice.tsx';
 import { MenuScreen } from '../menu/MenuScreen.tsx';
 import { BackHome, followLink, MenuField, MenuPanel, MenuTitle, StampButton } from '../menu/parts.tsx';
@@ -57,7 +57,7 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
   const [target, setTarget] = useState('');
   const [targetError, setTargetError] = useState<string | null>(null);
   const [tutorialPending] = useState(() => loadTutorialState(store) === null);
-  const { controller } = useAccount();
+  const keep = useKeep(store);
   const nicknameField = useRef<HTMLInputElement>(null);
 
   /** O apelido válido, ou `null` com o erro no campo; o foco vai até ele, que pode estar fora da tela. */
@@ -69,8 +69,7 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
   }
 
   function keepNickname(valid: string) {
-    saveNickname(store, valid);
-    void controller?.keepNickname(valid);
+    keep({ nickname: valid });
   }
 
   function search(event: FormEvent) {

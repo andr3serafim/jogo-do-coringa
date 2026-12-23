@@ -25,11 +25,15 @@
 ## Conta
 
 - Nada do jogo espera pela conta, e o convidado joga tudo. Quem entrou é lido da sessão guardada (`model/account.ts`), sem rede; o cliente do
-  Supabase só chega por `import()` (`app/supabase.ts`), quando a pessoa age.
-- Na tela vale o apelido, nunca o nome do Google. O apelido segue obrigatório antes de jogar online, e `keepNickname` o guarda na conta.
+  Supabase só chega por `import()` (`app/supabase.ts`): ao abrir, para quem está na conta (`sync`); para o convidado, só se ele entrar.
+- Na tela vale o apelido, nunca o nome do Google. O apelido segue obrigatório antes de jogar online.
+- Escolha da pessoa (apelido, tema, som, deck, Coringa, nível…) se guarda sempre por `useKeep(store)`, nunca direto no `store`: vai para a conta
+  de quem entrou e para o navegador do convidado. Quem lê usa `loadPrefs` e companhia, que já sabem de onde.
+- As partidas anteriores só existem na conta (`app/history.ts`, 10 no máximo): nada delas no navegador. O dono pode forjá-las: nunca servem para
+  level ou ranking.
 - Endereço novo de fora do site: `public/_headers` e `assets-config.test.ts` juntos; script de fora, nunca. Mudou o que a conta guarda: mude a
   `/privacidade` no mesmo PR. Banco: `supabase/LEIAME.md`.
-- No E2E use `mockAccount`: nenhum teste fala com o projeto real.
+- No E2E use `mockAccount` (`signedIn`, `games`), e nos testes de tela `fakeAccount` (`test/ui/account-harness.tsx`): nenhum fala com o projeto real.
 
 ## Interface
 

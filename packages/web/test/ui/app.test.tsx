@@ -7,18 +7,25 @@ import { App } from '../../src/app/App.tsx';
 import { ErrorBoundary } from '../../src/app/ErrorBoundary.tsx';
 import { lazyScreen, ScreenBoundary } from '../../src/app/lazy-screen.tsx';
 import { navigate } from '../../src/app/router.ts';
-import { recordPastGame } from '../../src/model/past-games.ts';
+import { ACCOUNT_KEY } from '../../src/model/account.ts';
+import type { PastGame } from '../../src/model/past-games.ts';
 import { INTRO, INTRO_REDUCED } from '../../src/model/intro.ts';
 import { safeStore } from '../../src/model/storage.ts';
 import { forgetIntro, loadIntro } from '../../src/ui/intro/intro-loader.ts';
 import { STORAGE_WARNING } from '../../src/ui/text.ts';
 import { realReplay } from '../fixtures.ts';
+import { fakeAccount, sessionOf } from './account-harness.tsx';
 import { CODE, fakeApi, seriousViolations } from './support.tsx';
+
+// O App monta o próprio controlador: aqui o cliente do Supabase é o de mentira, e nenhum teste fala com o projeto real.
+let account: ReturnType<typeof fakeAccount> | null = null;
+vi.mock('../../src/app/supabase.ts', () => ({ loadAuth: () => (account === null ? Promise.reject(new Error('sem conta')) : Promise.resolve(account.auth)) }));
 
 beforeEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
   window.history.replaceState(null, '', '/');
+  account = null;
 });
 
 afterEach(() => {
@@ -69,6 +76,7 @@ describe('<App />: rotas', () => {
   });
 
   it('/partidas e /partidas/<id> chegam pelo carregamento sob demanda, com "Carregando…" até a tela chegar', async () => {
+    account = fakeAccount({ store: safeStore(window.localStorage).store });
     window.history.replaceState(null, '', '/partidas');
     const { container } = render(<App api={fakeApi()} />);
     expect(screen.getByRole('status')).toHaveTextContent('Carregando…');
@@ -76,6 +84,7 @@ describe('<App />: rotas', () => {
     expect(await seriousViolations(container)).toEqual([]);
 
     act(() => navigate('/partidas/lz3k9a'));
+    expect(await screen.findByText('Esta partida não está mais na sua conta.')).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: 'Voltar à lista' })).toBeInTheDocument();
     expect(await seriousViolations(container)).toEqual([]);
 
@@ -84,27 +93,39 @@ describe('<App />: rotas', () => {
     expect(await screen.findByRole('heading', { name: 'Partidas anteriores' })).toBeInTheDocument();
   });
 
+  it('ao abrir, apaga as partidas antigas do navegador e traz da conta o que mudou em outro aparelho; o convidado não carrega a conta', async () => {
+    window.localStorage.setItem('coringa:partidas', '[]');
+    const guest = render(<App api={fakeApi()} />);
+    expect(window.localStorage.getItem('coringa:partidas')).toBeNull();
+    guest.unmount();
+
+    account = fakeAccount({ store: safeStore(window.localStorage).store, data: { coringa_menuTheme: 'green' } });
+    const { store, auth } = account;
+    auth.refresh.mockImplementationOnce(() => Promise.resolve(store.set(ACCOUNT_KEY, sessionOf('u1', { coringa_menuTheme: 'pink' }))));
+    const { container } = render(<App api={fakeApi()} />);
+    const theme = () => container.querySelector('[data-tema]')?.getAttribute('data-tema') ?? document.documentElement.getAttribute('data-tema');
+    const before = theme();
+    await waitFor(() => expect(auth.refresh).toHaveBeenCalledOnce());
+    await waitFor(() => expect(theme()).not.toBe(before));
+  });
+
   it('/partidas lista a partida guardada, "Rever" abre o replay dela, e outro id recomeça do passo 0', async () => {
-    const store = safeStore(window.localStorage).store;
     const replay = realReplay('app-1');
-    const game = (name: string, now: number) =>
-      recordPastGame(
-        store,
-        {
-          date: Date.now(),
-          mode: { kind: 'training', level: 'medio' },
-          seat: 'p1',
-          names: { me: 'Ana', opponent: name },
-          outcome: { gameNo: 1, cause: 'NORMAL', result: { kind: 'WIN', winner: 'p1', reason: 'HP' } },
-          rounds: 9,
-          score: { p1: 1, p2: 0 },
-          rulesVersion: RULES_VERSION,
-          replay,
-        },
-        now,
-      )!;
-    const first = game('Duda', 1_000);
-    const second = game('Bia', 2_000);
+    const game = (name: string, id: string): PastGame => ({
+      id,
+      date: Date.now(),
+      mode: { kind: 'training', level: 'medio' },
+      seat: 'p1',
+      names: { me: 'Ana', opponent: name },
+      outcome: { gameNo: 1, cause: 'NORMAL', result: { kind: 'WIN', winner: 'p1', reason: 'HP' } },
+      rounds: 9,
+      score: { p1: 1, p2: 0 },
+      rulesVersion: RULES_VERSION,
+      replay,
+    });
+    const first = game('Duda', 'primeira');
+    const second = game('Bia', 'segunda');
+    account = fakeAccount({ store: safeStore(window.localStorage).store, games: [second, first] });
     window.history.replaceState(null, '', '/partidas');
     render(<App api={fakeApi()} />);
 
@@ -315,8 +336,8 @@ describe('<App intro />: a abertura (decisoes.md 2026-11-16 (5))', () => {
     const { container } = render(<App api={fakeApi()} intro />);
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(overlay(container)).toBeNull());
-    await userEvent.click(screen.getByRole('link', { name: /^Partidas anteriores/ }));
-    expect(window.location.pathname).toBe('/partidas');
+    await userEvent.click(screen.getByRole('link', { name: /^Opções/ }));
+    expect(window.location.pathname).toBe('/opcoes');
   });
 
   it.each(['/s/oi', '/partidas', '/treino?nivel=medio&semente=abertura', '/rota-que-nao-existe', '/jogar', '/treinar', '/opcoes'])('abrindo direto em %s, não há abertura', (path) => {

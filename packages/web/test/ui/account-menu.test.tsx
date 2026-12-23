@@ -1,29 +1,19 @@
 // A conta no Início (desenho das contas, 2026-12-23): o botão de entrar, o avatar com o menu da pessoa e o apelido que fica na conta.
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
-import { AccountController, type AuthPort } from '../../src/app/account.ts';
-import { ACCOUNT_KEY } from '../../src/model/account.ts';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { AccountContext } from '../../src/ui/account-context.ts';
 import { MenuThemeProvider } from '../../src/ui/menu/menu-theme.tsx';
 import { Home } from '../../src/ui/screens/Home.tsx';
 import { PlayOnline } from '../../src/ui/screens/PlayOnline.tsx';
+import { fakeAccount } from './account-harness.tsx';
 import { fakeApi, memoryStore, seriousViolations } from './support.tsx';
 
 const PHOTO = 'https://lh3.googleusercontent.com/a/foto=s96-c';
-const session = (user_metadata: object) => JSON.stringify({ access_token: 't', user: { id: 'u1', user_metadata } });
 
 function setup(options: { data?: object; online?: boolean } = {}) {
   const store = memoryStore();
-  if (options.data) store.set(ACCOUNT_KEY, session(options.data));
-  const auth: { [K in keyof AuthPort]: Mock<AuthPort[K]> } = {
-    signIn: vi.fn(() => Promise.resolve()),
-    exchange: vi.fn(() => Promise.resolve()),
-    signOut: vi.fn(() => Promise.resolve(store.remove(ACCOUNT_KEY))),
-    deleteAccount: vi.fn(() => Promise.resolve(store.remove(ACCOUNT_KEY))),
-    setNickname: vi.fn((apelido: string) => Promise.resolve(store.set(ACCOUNT_KEY, session({ ...options.data, apelido })))),
-  };
-  const controller = new AccountController({ store, loadAuth: () => Promise.resolve(auth), origin: 'https://jogo.test' });
+  const { auth, controller } = fakeAccount({ signedIn: options.data !== undefined, data: options.data, store });
   const api = fakeApi();
   const view = render(
     <AccountContext value={controller}>
@@ -45,7 +35,7 @@ describe('convidado', () => {
     setup();
     const menu = screen.getByRole('navigation', { name: 'Menu' });
     expect(menu.compareDocumentPosition(enter()) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-    expect(within(menu).getAllByRole('link')).toHaveLength(4);
+    expect(within(menu).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/jogar', '/treinar', '/opcoes']);
     expect(screen.queryByRole('button', { name: 'Sua conta' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Política de privacidade' })).toHaveAttribute('href', '/privacidade');
   });
@@ -72,6 +62,14 @@ describe('convidado', () => {
 });
 
 describe('quem entrou', () => {
+  it('"Partidas anteriores" fica no menu da conta, e não no do Início', async () => {
+    const { user } = setup({ data: { apelido: 'Duda' } });
+    expect(within(screen.getByRole('navigation', { name: 'Menu' })).queryByRole('link', { name: /Partidas/ })).toBeNull();
+    await user.click(avatar());
+    await user.click(screen.getByRole('link', { name: 'Partidas anteriores' }));
+    expect(window.location.pathname).toBe('/partidas');
+  });
+
   it('o menu abre com o apelido, nunca com o nome do Google', async () => {
     const { user } = setup({ data: { full_name: 'Maria Souza', apelido: 'Duda', avatar_url: PHOTO } });
     expect(screen.queryByRole('button', { name: 'Entrar com Google' })).toBeNull();
@@ -114,6 +112,7 @@ describe('quem entrou', () => {
     expect(screen.queryByRole('button', { name: 'Sair' })).toBeNull();
 
     await user.click(avatar());
+    await user.tab();
     await user.tab();
     await user.tab();
     await user.tab();
@@ -172,13 +171,13 @@ describe('o apelido fica na conta', () => {
     await user.click(screen.getByRole('button', { name: 'Criar sala' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Apelido inválido');
     expect(api.create).not.toHaveBeenCalled();
-    expect(auth.setNickname).not.toHaveBeenCalled();
+    expect(auth.updateData).not.toHaveBeenCalled();
   });
 
   it.each(['Buscar', 'Criar sala'])('"%s" guarda o apelido na conta', async (button) => {
     const { auth, user } = setup({ data: { full_name: 'Maria Souza' }, online: true });
     await user.type(screen.getByLabelText('Seu apelido'), ' Duda ');
     await user.click(screen.getByRole('button', { name: button }));
-    await waitFor(() => expect(auth.setNickname).toHaveBeenCalledExactlyOnceWith('Duda'));
+    await waitFor(() => expect(auth.updateData).toHaveBeenCalledExactlyOnceWith({ apelido: 'Duda' }));
   });
 });

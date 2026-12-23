@@ -30,7 +30,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { navigate } from '../../app/router.ts';
 import { isNoReplyReaction, isPassOnlyReaction } from '../../model/automation.ts';
 import { cardBalloonText } from '../../model/blocked-copy.ts';
-import { isRowZone, LOOK_ROOM_FIXED, noPlaysText, stealEffectText } from '../../model/copy.ts';
+import { GAME_NOT_SAVED_TEXT, isRowZone, LOOK_ROOM_FIXED, noPlaysText, REVIEW_INVITE_TEXT, stealEffectText } from '../../model/copy.ts';
 import { playDropZones, resolvePlayDrop, type DropKey } from '../../model/drag.ts';
 import { rowKey } from '../../model/effects.ts';
 import type { TrainingLevel } from '../../model/local-room.ts';
@@ -40,7 +40,8 @@ import { openingSpecialIds } from '../../model/equip.ts';
 import { pileFor } from '../../model/pile.ts';
 import { readingMs } from '../../model/reading.ts';
 import { liveDeadline, type Session, type SessionSnapshot } from '../../model/session.ts';
-import { savePrefs, type KeyValueStore, type Prefs } from '../../model/storage.ts';
+import type { KeyValueStore, Prefs } from '../../model/storage.ts';
+import { useKeep } from '../account-context.ts';
 import { useAnim, useBoardBusy } from '../anim/context.ts';
 import { Stage } from '../anim/Stage.tsx';
 import { LooksProvider } from '../cards/LooksProvider.tsx';
@@ -224,9 +225,9 @@ function PlayTableView({
   // O painel de fim (spec §2.5) só vem com a sala em FINISHED e a mesa quieta: não cobre o golpe final nem a cena da Exódia.
   const outcome = room?.status === 'FINISHED' ? room.outcome : undefined;
   const showEnd = room !== null && outcome !== undefined && !busy;
-  // A partida terminada fica na lista local assim que a sala vira FINISHED; com o replay (o treino já o traz, e online ele é
-  // acrescentado à linha quando chega), o painel oferece "Rever a partida".
-  const pastGame = useRecordPastGame(snapshot, view, names, store, training, looks);
+  // A partida terminada vai para a conta assim que a sala vira FINISHED; com o replay (o treino já o traz, e online ele é
+  // acrescentado quando chega), o painel oferece "Rever a partida". O convidado vê o convite para entrar.
+  const { game: pastGame, guest, failed: notSaved } = useRecordPastGame(snapshot, view, names, training, looks);
 
   // A barra existe nas fases de jogada; o Equipar e a escolha da ordem têm painéis próprios.
   const barPhase = phase === 'ATTACK_MAIN' || phase === 'REACTION';
@@ -573,10 +574,13 @@ function PlayTableView({
     [tableOnly, play, view, names.opponent],
   );
 
-  /** O menu troca as preferências: vão para o armazenamento (se há), para o som e para a sessão, que as aplica já. */
+  const keep = useKeep(store);
+  /** O menu troca as preferências: vão para a conta ou o navegador, para o som e para a sessão, que as aplica já. */
   const changePrefs = useCallback(
     (prefs: Prefs) => {
-      if (store) savePrefs(store, prefs);
+      // Só o que mudou: o resto pode ter mudado em outro aparelho desde que a mesa abriu.
+      const old = session.snapshot().prefs;
+      keep(Object.fromEntries(Object.entries(prefs).filter(([key, value]) => old[key as keyof Prefs] !== value)));
       // Já, e não só pelo efeito da mesa: o clique na chave "Som" chega ao ouvinte do documento depois do React, e é
       // esse ouvinte que ativa o áudio. Não depende de o React esvaziar os efeitos antes de o clique chegar lá.
       sound.setEnabled(prefs.sound);
@@ -584,7 +588,7 @@ function PlayTableView({
       sound.setMusicVolume(prefs.musicVolume);
       session.setPrefs(prefs);
     },
-    [store, session, sound],
+    [keep, session, sound],
   );
 
   let panel: ReactNode;
@@ -779,6 +783,7 @@ function PlayTableView({
               ? undefined
               : () => navigate(`/partidas/${pastGame.id}`, { replace: training !== undefined })
           }
+          saveNote={guest ? REVIEW_INVITE_TEXT : notSaved ? GAME_NOT_SAVED_TEXT : undefined}
         />
       ) : null}
     </>

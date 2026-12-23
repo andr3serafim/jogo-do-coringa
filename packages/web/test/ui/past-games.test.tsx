@@ -1,25 +1,18 @@
 // A lista das partidas anteriores (`/partidas`, spec do polimento §4.3): vazia, na ordem, o resultado do ponto de vista do seu
-// assento, o modo e o "Rever" só quando há replay.
+// assento, o modo e o "Rever" só quando há replay. As partidas são as da conta: o convidado vê o convite, e a falta de conexão, um aviso.
 import { RULES_VERSION, type PlayerId } from '@coringa/engine';
 import type { Outcome } from '@coringa/protocol';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadPastGames, PAST_GAMES_KEY, recordPastGame, type PastGame, type StoredOutcome } from '../../src/model/past-games.ts';
-import { safeStore } from '../../src/model/storage.ts';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PastGame, StoredOutcome } from '../../src/model/past-games.ts';
 import PastGames from '../../src/ui/screens/PastGames.tsx';
 import { realReplay } from '../fixtures.ts';
-import { memoryStore, seriousViolations } from './support.tsx';
+import { fakeAccount } from './account-harness.tsx';
+import { seriousViolations } from './support.tsx';
 
 beforeEach(() => {
   window.history.replaceState(null, '', '/partidas');
-  // As datas das partidas são de outubro de 2026, e a lista esconde as com mais de 30 dias: o relógio fica no dia seguinte a elas.
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date(2026, 9, 26, 12, 0));
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 const REPLAY = realReplay('lista-1');
@@ -42,39 +35,72 @@ function entry(extra: Partial<Entry> = {}): Entry {
   };
 }
 
-/** Grava as partidas na ordem dada (a última gravada fica no topo) e devolve o armazenamento. */
+/** Uma conta com as partidas, na ordem em que foram jogadas (a última fica no topo). */
 function stored(...entries: Entry[]) {
-  const store = memoryStore();
-  const games = entries.map((item, i) => recordPastGame(store, item, 1_000 + i)!);
-  return { store, games };
+  const games = entries.map((item, i): PastGame => ({ ...item, id: `p${i}` }));
+  return { games, account: fakeAccount({ games: games.toReversed() }) };
+}
+
+/** Abre a tela e espera a lista chegar. */
+async function show(account = fakeAccount()) {
+  const view = render(<PastGames />, { wrapper: account.wrapper });
+  await waitFor(() => expect(screen.queryByText('Carregando…')).not.toBeInTheDocument());
+  return view;
 }
 
 const rows = () => within(screen.getByRole('list')).getAllByRole('listitem');
 
 describe('<PastGames />: a lista', () => {
   it('sem partidas: o texto de vazia e o caminho de volta', async () => {
-    render(<PastGames store={memoryStore()} />);
+    await show();
     expect(screen.getByRole('heading', { name: 'Partidas anteriores' })).toBeInTheDocument();
-    expect(screen.getByText('Nenhuma partida terminada neste navegador.')).toBeInTheDocument();
+    expect(screen.getByText('Nenhuma partida guardada ainda. As 10 últimas que você terminar aparecem aqui.')).toBeInTheDocument();
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Voltar ao início' }));
     expect(window.location.pathname).toBe('/');
   });
 
-  it('um armazenamento estragado também é lista vazia, sem quebrar', () => {
-    const store = memoryStore();
-    store.set(PAST_GAMES_KEY, '{isto não é JSON');
-    render(<PastGames store={store} />);
-    expect(screen.getByText('Nenhuma partida terminada neste navegador.')).toBeInTheDocument();
+  it('o convidado vê o convite e o botão de entrar, com o foco no título', async () => {
+    const account = fakeAccount({ signedIn: false });
+    const { container } = await show(account);
+    expect(screen.getByRole('heading', { name: 'Partidas anteriores' })).toHaveFocus();
+    expect(screen.getByText('Entre para guardar e rever suas próximas partidas.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Início' })).toHaveAttribute('href', '/');
+    expect(account.load).not.toHaveBeenCalled();
+    expect(await seriousViolations(container)).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar com Google' }));
+    expect(account.auth.signIn).toHaveBeenCalledOnce();
   });
 
-  it('as linhas vêm da mais nova para a mais velha, cada uma com data, adversário, resultado e modo', () => {
-    const { store } = stored(
+  it('enquanto a lista não chega, "Carregando…"; sem conexão, o aviso e "Tentar de novo", que devolve o foco ao título', async () => {
+    const { account } = stored(entry());
+    account.auth.listGames.mockRejectedValueOnce(new Error('sem rede'));
+    const { container } = render(<PastGames />, { wrapper: account.wrapper });
+    expect(screen.getByRole('status')).toHaveTextContent('Carregando…');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não deu para carregar suas partidas. Verifique a conexão.');
+    expect(screen.queryByRole('button', { name: 'Apagar o histórico' })).not.toBeInTheDocument();
+    expect(await seriousViolations(container)).toEqual([]);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(await screen.findByRole('list')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Partidas anteriores' })).toHaveFocus();
+  });
+
+  it('sair da conta com a lista aberta troca a tela pelo convite', async () => {
+    const { account } = stored(entry());
+    await show(account);
+    await act(() => account.controller.signOut());
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    expect(screen.getByText('Entre para guardar e rever suas próximas partidas.')).toBeInTheDocument();
+  });
+
+  it('as linhas vêm da mais nova para a mais velha, cada uma com data, adversário, resultado e modo', async () => {
+    const { account } = stored(
       entry({ date: new Date(2026, 9, 24, 9, 5).getTime(), names: { me: 'Ana', opponent: 'Bia' }, mode: { kind: 'training', level: 'facil' } }),
       entry({ date: new Date(2026, 9, 25, 14, 30).getTime(), names: { me: 'Ana', opponent: 'Duda' }, mode: { kind: 'online', code: 'ABC234' }, outcome: WIN('p2') }),
     );
-    render(<PastGames store={store} />);
+    await show(account);
 
     const [newest, oldest] = rows();
     expect(newest).toHaveTextContent('25/10, 14:30');
@@ -88,14 +114,14 @@ describe('<PastGames />: a lista', () => {
     expect(rows()).toHaveLength(2);
   });
 
-  it('o resultado é do ponto de vista do seu assento: no p2, a vitória do p2 é sua', () => {
-    const { store } = stored(
+  it('o resultado é do ponto de vista do seu assento: no p2, a vitória do p2 é sua', async () => {
+    const { account } = stored(
       entry({ seat: 'p2', outcome: WIN('p2') }),
       entry({ seat: 'p2', outcome: WIN('p1') }),
       entry({ seat: 'p2', outcome: { gameNo: 1, cause: 'NORMAL', result: { kind: 'DRAW', reason: 'ANTI_STALL' } } }),
       entry({ seat: 'p2', outcome: { gameNo: 1, cause: 'ABANDONED', result: null } }),
     );
-    render(<PastGames store={store} />);
+    await show(account);
     // Do mais novo para o mais velho: sem resultado, empate, derrota, vitória.
     const [none, draw, loss, win] = rows();
     expect(none).toHaveTextContent('Sem resultado');
@@ -105,8 +131,8 @@ describe('<PastGames />: a lista', () => {
   });
 
   it('"Rever" só existe nas partidas com replay, e leva ao visualizador', async () => {
-    const { store, games } = stored(entry(), entry({ replay: REPLAY }));
-    render(<PastGames store={store} />);
+    const { account, games } = stored(entry(), entry({ replay: REPLAY }));
+    await show(account);
     const [withReplay, without] = rows();
     expect(within(without!).queryByRole('button', { name: 'Rever' })).not.toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Rever' })).toHaveLength(1);
@@ -115,32 +141,32 @@ describe('<PastGames />: a lista', () => {
     expect(window.location.pathname).toBe(`/partidas/${games[1]!.id}`);
   });
 
-  it('o "Rever" é descrito pela linha: o leitor de tela sabe de qual partida é', () => {
-    const { store } = stored(entry({ replay: REPLAY }));
-    render(<PastGames store={store} />);
+  it('o "Rever" é descrito pela linha: o leitor de tela sabe de qual partida é', async () => {
+    const { account } = stored(entry({ replay: REPLAY }));
+    await show(account);
     expect(screen.getByRole('button', { name: 'Rever' })).toHaveAccessibleDescription(/25\/10, 14:30.*Duda/);
   });
 
-  it('a lista cheia (10) mostra as 10, sem quebrar', () => {
-    const { store } = stored(...Array.from({ length: 10 }, (_, i) => entry({ names: { me: 'Ana', opponent: `Bot${i}` } })));
-    render(<PastGames store={store} />);
+  it('a lista cheia (10) mostra as 10, sem quebrar', async () => {
+    const { account } = stored(...Array.from({ length: 10 }, (_, i) => entry({ names: { me: 'Ana', opponent: `Bot${i}` } })));
+    await show(account);
     expect(rows()).toHaveLength(10);
     expect(rows()[0]).toHaveTextContent('contra Bot9');
   });
 
-  it('um apelido vazio (entrada estragada) vira "Oponente"', () => {
-    const { store } = stored(entry({ names: { me: '', opponent: '' } }));
-    render(<PastGames store={store} />);
+  it('um apelido vazio (entrada estragada) vira "Oponente"', async () => {
+    const { account } = stored(entry({ names: { me: '', opponent: '' } }));
+    await show(account);
     expect(rows()[0]).toHaveTextContent('contra Oponente');
   });
 
   it('sem violações sérias de acessibilidade, vazia ou cheia', async () => {
-    const empty = render(<PastGames store={memoryStore()} />);
+    const empty = await show();
     expect(await seriousViolations(empty.container)).toEqual([]);
     empty.unmount();
 
-    const { store } = stored(entry({ replay: REPLAY }), entry());
-    const full = render(<PastGames store={store} />);
+    const { account } = stored(entry({ replay: REPLAY }), entry());
+    const full = await show(account);
     expect(await seriousViolations(full.container)).toEqual([]);
   });
 });
@@ -148,31 +174,31 @@ describe('<PastGames />: a lista', () => {
 describe('<PastGames />: o foco', () => {
   const title = () => screen.getByRole('heading', { name: 'Partidas anteriores' });
 
-  it('abre com o foco no título da tela, vazia ou cheia', () => {
-    const empty = render(<PastGames store={memoryStore()} />);
+  it('abre com o foco no título da tela, vazia ou cheia', async () => {
+    const empty = await show();
     expect(title()).toHaveFocus();
     empty.unmount();
 
-    const { store } = stored(entry({ replay: REPLAY }), entry());
-    render(<PastGames store={store} />);
+    const { account } = stored(entry({ replay: REPLAY }), entry());
+    await show(account);
     expect(title()).toHaveFocus();
   });
 
-  it('o título só é focável por código (fora da ordem do Tab) e o foco não rola a página', () => {
+  it('o título só é focável por código (fora da ordem do Tab) e o foco não rola a página', async () => {
     const focus = vi.spyOn(HTMLElement.prototype, 'focus');
-    render(<PastGames store={memoryStore()} />);
+    await show();
     expect(title()).toHaveAttribute('tabindex', '-1');
     expect(focus).toHaveBeenCalledWith({ preventScroll: true });
     focus.mockRestore();
   });
 
   it('redesenhar a lista não devolve o foco ao título', async () => {
-    const { store } = stored(entry({ replay: REPLAY }));
-    const { rerender } = render(<PastGames store={store} />);
+    const { account } = stored(entry({ replay: REPLAY }));
+    const { rerender } = await show(account);
     const button = screen.getByRole('button', { name: 'Voltar ao início' });
     button.focus();
     expect(button).toHaveFocus();
-    rerender(<PastGames store={store} />);
+    rerender(<PastGames />);
     expect(button).toHaveFocus();
     expect(title()).not.toHaveFocus();
   });
@@ -186,27 +212,27 @@ describe('<PastGames />: apagar', () => {
   /** Três partidas, contra A (a mais velha), B e C (a mais nova, no topo). */
   const three = () => stored(...['A', 'B', 'C'].map((opponent) => entry({ names: { me: 'Ana', opponent } })));
 
-  it('cada linha tem "Apagar", descrito pela linha; "Apagar o histórico" só existe com partidas', () => {
-    const empty = render(<PastGames store={memoryStore()} />);
+  it('cada linha tem "Apagar", descrito pela linha; "Apagar o histórico" só existe com partidas', async () => {
+    const empty = await show();
     expect(screen.queryByRole('button', { name: 'Apagar o histórico' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Apagar' })).not.toBeInTheDocument();
     empty.unmount();
 
-    const { store } = stored(entry({ replay: REPLAY }), entry());
-    render(<PastGames store={store} />);
+    const { account } = stored(entry({ replay: REPLAY }), entry());
+    await show(account);
     expect(screen.getAllByRole('button', { name: 'Apagar' })).toHaveLength(2);
     expect(deleteIn(rows()[0]!)).toHaveAccessibleDescription(/25\/10, 14:30.*Duda/);
     expect(screen.getByRole('button', { name: 'Apagar o histórico' })).toBeInTheDocument();
   });
 
   it('"Apagar" pede confirmação dizendo qual partida é; Cancelar não apaga nada, e o foco volta ao botão', async () => {
-    const { store } = stored(entry({ replay: REPLAY }));
-    render(<PastGames store={store} />);
+    const { account } = stored(entry({ replay: REPLAY }));
+    await show(account);
     const button = deleteIn(rows()[0]!);
     await userEvent.click(button);
     const confirm = dialog('Apagar esta partida?');
     expect(confirm).toHaveAccessibleDescription(
-      'A partida contra Duda de 25/10, 14:30 (Vitória) some deste navegador, junto com o replay. Não dá para desfazer.',
+      'A partida contra Duda de 25/10, 14:30 (Vitória) some da sua conta, junto com o replay. Não dá para desfazer.',
     );
     // O foco cai no gesto seguro.
     expect(within(confirm).getByRole('button', { name: 'Cancelar' })).toHaveFocus();
@@ -214,36 +240,36 @@ describe('<PastGames />: apagar', () => {
     await userEvent.click(within(confirm).getByRole('button', { name: 'Cancelar' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(rows()).toHaveLength(1);
-    expect(loadPastGames(store, Date.now())).toHaveLength(1);
+    expect(account.saved()).toHaveLength(1);
     expect(button).toHaveFocus();
   });
 
   it('o Esc também cancela', async () => {
-    const { store } = stored(entry());
-    render(<PastGames store={store} />);
+    const { account } = stored(entry());
+    await show(account);
     await userEvent.click(deleteIn(rows()[0]!));
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(loadPastGames(store, Date.now())).toHaveLength(1);
+    expect(account.saved()).toHaveLength(1);
   });
 
   it('confirmar apaga só aquela partida, avisa e leva o foco ao "Apagar" da linha que tomou o lugar dela', async () => {
-    const { store } = three();
-    render(<PastGames store={store} />);
+    const { account } = three();
+    await show(account);
     expect(opponents()).toEqual(['contra C', 'contra B', 'contra A']);
 
     await userEvent.click(deleteIn(rows()[1]!));
     await userEvent.click(within(dialog('Apagar esta partida?')).getByRole('button', { name: 'Apagar' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(opponents()).toEqual(['contra C', 'contra A']);
-    expect(loadPastGames(store, Date.now()).map((game) => game.names.opponent)).toEqual(['C', 'A']);
+    expect(account.saved().map((game) => game.names.opponent)).toEqual(['C', 'A']);
     expect(screen.getByRole('status')).toHaveTextContent('Partida apagada.');
     expect(deleteIn(rows()[1]!)).toHaveFocus();
   });
 
   it('apagar a última linha leva o foco à anterior; apagar a única, ao título', async () => {
-    const { store } = stored(entry({ names: { me: 'Ana', opponent: 'A' } }), entry({ names: { me: 'Ana', opponent: 'B' } }));
-    render(<PastGames store={store} />);
+    const { account } = stored(entry({ names: { me: 'Ana', opponent: 'A' } }), entry({ names: { me: 'Ana', opponent: 'B' } }));
+    await show(account);
     await userEvent.click(deleteIn(rows()[1]!));
     await userEvent.click(within(dialog('Apagar esta partida?')).getByRole('button', { name: 'Apagar' }));
     expect(opponents()).toEqual(['contra B']);
@@ -251,21 +277,20 @@ describe('<PastGames />: apagar', () => {
 
     await userEvent.click(deleteIn(rows()[0]!));
     await userEvent.click(within(dialog('Apagar esta partida?')).getByRole('button', { name: 'Apagar' }));
-    expect(screen.getByText('Nenhuma partida terminada neste navegador.')).toBeInTheDocument();
+    expect(screen.getByText('Nenhuma partida guardada ainda. As 10 últimas que você terminar aparecem aqui.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Apagar o histórico' })).not.toBeInTheDocument();
     expect(title()).toHaveFocus();
-    expect(store.get(PAST_GAMES_KEY)).toBeNull();
+    expect(account.saved()).toEqual([]);
   });
 
   it('"Apagar o histórico": Cancelar guarda tudo; confirmar esvazia a lista, avisa e leva o foco ao título', async () => {
-    const { store } = three();
-    store.set('coringa:tutorial', 'done');
-    render(<PastGames store={store} />);
+    const { account } = three();
+    await show(account);
     const clear = screen.getByRole('button', { name: 'Apagar o histórico' });
 
     await userEvent.click(clear);
     expect(dialog('Apagar o histórico?')).toHaveAccessibleDescription(
-      'As 3 partidas guardadas neste navegador somem. Não dá para desfazer.',
+      'As 3 partidas guardadas na sua conta somem. Não dá para desfazer.',
     );
     await userEvent.click(within(dialog('Apagar o histórico?')).getByRole('button', { name: 'Cancelar' }));
     expect(rows()).toHaveLength(3);
@@ -274,57 +299,52 @@ describe('<PastGames />: apagar', () => {
     await userEvent.click(clear);
     await userEvent.click(within(dialog('Apagar o histórico?')).getByRole('button', { name: 'Apagar' }));
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
-    expect(screen.getByText('Nenhuma partida terminada neste navegador.')).toBeInTheDocument();
+    expect(screen.getByText('Nenhuma partida guardada ainda. As 10 últimas que você terminar aparecem aqui.')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Histórico apagado.');
     expect(title()).toHaveFocus();
-    expect(store.get(PAST_GAMES_KEY)).toBeNull();
-    // Só a lista sai: o resto do que o jogo guarda fica.
-    expect(store.get('coringa:tutorial')).toBe('done');
+    expect(account.saved()).toEqual([]);
   });
 
-  it('o navegador que recusa a escrita: a partida continua na tela e no armazenamento, e o aviso diz que não deu', async () => {
-    const disk = new Map<string, string>();
-    let refuse = false;
-    const raw: Storage = {
-      get length() {
-        return disk.size;
-      },
-      clear: () => disk.clear(),
-      key: (index) => [...disk.keys()][index] ?? null,
-      getItem: (key) => disk.get(key) ?? null,
-      removeItem(key) {
-        if (refuse && key === PAST_GAMES_KEY) throw new DOMException('bloqueado', 'SecurityError');
-        disk.delete(key);
-      },
-      setItem(key, value) {
-        if (refuse && key === PAST_GAMES_KEY) throw new DOMException('cheio', 'QuotaExceededError');
-        disk.set(key, value);
-      },
-    };
-    const { store } = safeStore(raw);
-    recordPastGame(store, entry({ names: { me: 'Ana', opponent: 'A' } }), 1);
-    recordPastGame(store, entry({ names: { me: 'Ana', opponent: 'B' } }), 2);
-    refuse = true;
-    render(<PastGames store={store} />);
+  it('a linha só sai quando a conta apagou; enquanto isso diz "Apagando…" e não abre outra confirmação', async () => {
+    const { account } = three();
+    let answer = () => undefined as void;
+    account.auth.deleteGame.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    await show(account);
+    const button = deleteIn(rows()[0]!);
+    await userEvent.click(button);
+    await userEvent.click(within(dialog('Apagar esta partida?')).getByRole('button', { name: 'Apagar' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Apagando…');
+    expect(rows()).toHaveLength(3);
+    expect(button).toHaveFocus();
+    await userEvent.click(deleteIn(rows()[1]!));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await act(async () => answer());
+    await waitFor(() => expect(opponents()).toEqual(['contra B', 'contra A']));
+    expect(deleteIn(rows()[0]!)).toHaveFocus();
+  });
+
+  it('sem conexão para apagar: a partida continua na tela, e o aviso diz que não deu', async () => {
+    const { account } = three();
+    account.auth.deleteGame.mockRejectedValue(new Error('sem rede'));
+    account.auth.clearGames.mockRejectedValue(new Error('sem rede'));
+    await show(account);
 
     const button = deleteIn(rows()[0]!);
     await userEvent.click(button);
     await userEvent.click(within(dialog('Apagar esta partida?')).getByRole('button', { name: 'Apagar' }));
-    expect(opponents()).toEqual(['contra B', 'contra A']);
-    expect(screen.getByRole('status')).toHaveTextContent('O navegador não deixou apagar. Tente de novo.');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Não deu para apagar. Verifique a conexão e tente de novo.'));
+    expect(opponents()).toEqual(['contra C', 'contra B', 'contra A']);
     expect(button).toHaveFocus();
 
     await userEvent.click(screen.getByRole('button', { name: 'Apagar o histórico' }));
     await userEvent.click(within(dialog('Apagar o histórico?')).getByRole('button', { name: 'Apagar' }));
-    expect(rows()).toHaveLength(2);
-    expect(screen.getByRole('status')).toHaveTextContent('O navegador não deixou apagar. Tente de novo.');
-    // O que a tela mostra é o que um recarregar mostraria.
-    expect(loadPastGames(safeStore(raw).store, Date.now())).toHaveLength(2);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Não deu para apagar.'));
+    expect(rows()).toHaveLength(3);
   });
 
   it('abrir uma confirmação nova tira o aviso da anterior', async () => {
-    const { store } = three();
-    render(<PastGames store={store} />);
+    const { account } = three();
+    await show(account);
     await userEvent.click(deleteIn(rows()[0]!));
     await userEvent.click(within(dialog('Apagar esta partida?')).getByRole('button', { name: 'Apagar' }));
     expect(screen.getByRole('status')).toHaveTextContent('Partida apagada.');
@@ -333,8 +353,8 @@ describe('<PastGames />: apagar', () => {
   });
 
   it('sem violações sérias de acessibilidade com a confirmação aberta', async () => {
-    const { store } = stored(entry({ replay: REPLAY }), entry());
-    const view = render(<PastGames store={store} />);
+    const { account } = stored(entry({ replay: REPLAY }), entry());
+    const view = await show(account);
     await userEvent.click(deleteIn(rows()[0]!));
     expect(await seriousViolations(view.container)).toEqual([]);
     await userEvent.click(within(dialog('Apagar esta partida?')).getByRole('button', { name: 'Cancelar' }));
@@ -344,10 +364,10 @@ describe('<PastGames />: apagar', () => {
 });
 
 describe('<PastGames />: o resultado pela cor (decisoes.md 2026-11-23 (9) e (10))', () => {
-  it('cada linha tem a cor de texto da tinta (no tema verde ela herdava o papel) e o data-resultado do seu assento', () => {
+  it('cada linha tem a cor de texto da tinta (no tema verde ela herdava o papel) e o data-resultado do seu assento', async () => {
     const DRAW: StoredOutcome = { gameNo: 1, cause: 'NORMAL', result: { kind: 'DRAW', reason: 'ANTI_STALL' } };
-    const { store } = stored(entry({ outcome: DRAW }), entry({ outcome: WIN('p2') }), entry({ outcome: WIN('p1') }));
-    render(<PastGames store={store} />);
+    const { account } = stored(entry({ outcome: DRAW }), entry({ outcome: WIN('p2') }), entry({ outcome: WIN('p1') }));
+    await show(account);
     expect(rows().map((row) => row.getAttribute('data-resultado'))).toEqual(['vitoria', 'derrota', 'neutro']);
     for (const row of rows()) expect(row.className).toContain('text-tinta');
   });

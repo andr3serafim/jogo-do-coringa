@@ -62,17 +62,7 @@
   font-weight: 600;
 }
 
-/* Com quatro itens na lista (até "Partidas anteriores" ir para o menu da pessoa), a tela baixa não tem altura para o emblema: ele sai, o
-   bloco aperta e a lista começa abaixo dos botões dos cantos, que senão cobririam o primeiro item. */
 @media (height < 640px) {
-  .menu[data-inicio] .menu-emblema-inclina {
-    display: none;
-  }
-
-  .menu[data-inicio] .menu-lista {
-    margin-top: 48px;
-  }
-
   .conta-bloco,
   .conta-entrada {
     gap: 4px;
@@ -80,16 +70,6 @@
 
   .menu-carimbo.conta-entrar {
     min-height: 44px;
-  }
-}
-
-@media (height < 700px) {
-  .menu[data-inicio] .menu-coluna:has(.conta-erro) .menu-emblema-inclina {
-    display: none;
-  }
-
-  .menu[data-inicio] .menu-coluna:has(.conta-erro) .menu-lista {
-    margin-top: 48px;
   }
 }
 

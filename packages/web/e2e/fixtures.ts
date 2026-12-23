@@ -1,5 +1,4 @@
-// As partidas gravadas de `e2e/fixtures/`, prontas para a chave `coringa:partidas`. Cada uma sai com a data de agora: a lista esconde
-// as partidas com mais de 30 dias (decisoes.md 2026-11-24 (7)), e a data gravada no arquivo um dia passaria disso.
+// As partidas gravadas de `e2e/fixtures/`, prontas para a conta de mentira (`mockAccount`). Cada uma sai com a data de agora.
 import { readFileSync } from 'node:fs';
 
 export type FixtureGame = Record<string, unknown>;
@@ -11,5 +10,5 @@ export function fixtureGames(name: string): FixtureGame[] {
   return games.map((game) => ({ ...game, date: now }));
 }
 
-/** O texto da chave `coringa:partidas` com as partidas da fixture `name`. */
+/** As partidas da fixture `name`, em texto. */
 export const fixtureText = (name: string): string => JSON.stringify(fixtureGames(name));

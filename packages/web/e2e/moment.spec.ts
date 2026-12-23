@@ -6,14 +6,14 @@
 // J e, do 11 para o 12, outro J no mesmo turno; do 51 para o 52 (rodada 13), um K na Guarda; do 105 para o 106 (rodada 23), uma Armadilha com o Selvagem (na regra 7 a fixture
 // foi continuada a partir do passo 85).
 import { expect, test, type Page } from '@playwright/test';
-import { equipPanel, expectNoHorizontalScroll, failOnConsoleErrors, replayControl, replayCounter } from './helpers.ts';
+import { equipPanel, expectNoHorizontalScroll, failOnConsoleErrors, mockAccount, replayControl, replayCounter } from './helpers.ts';
 import { fixtureText } from './fixtures.ts';
 
 const SPECIALS = fixtureText('especiais');
 
 /** Abre o replay parado no passo `step` (a rodada `round` é o atalho até perto dele). */
 async function openAt(page: Page, round: number, step: number): Promise<void> {
-  await page.addInitScript((games) => window.localStorage.setItem('coringa:partidas', games), SPECIALS);
+  await mockAccount(page, { signedIn: true, games: SPECIALS });
   await page.goto('/partidas/especiais');
   await page.getByRole('combobox', { name: 'Rodada' }).selectOption(String(round));
   const next = replayControl(page, 'Próximo passo');

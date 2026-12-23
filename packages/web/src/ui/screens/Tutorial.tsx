@@ -12,9 +12,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BACK_HOME_LABEL, TRAINING_CONCEDE_WARNING } from '../../model/copy.ts';
 import type { TrainingLevel } from '../../model/local-room.ts';
 import type { Session } from '../../model/session.ts';
-import { saveTutorialState, type KeyValueStore } from '../../model/storage.ts';
+import type { KeyValueStore } from '../../model/storage.ts';
 import { TUTORIAL_FAILED_TITLE, TUTORIAL_LOADING_TEXT } from '../../model/tutorial-copy.ts';
 import { acknowledgeHint, advanceHint, hintHolding, NO_HINT, type HintFlow } from '../../model/tutorial.ts';
+import { useKeep } from '../account-context.ts';
 import { EndHintNote, HintPanel } from '../table/HintPanel.tsx';
 import { PlayTable } from '../table/PlayTable.tsx';
 import type { TableHint } from '../table/Table.tsx';
@@ -90,6 +91,7 @@ interface TutorialTableProps {
 }
 
 function TutorialTable({ session, seedOf, store }: TutorialTableProps) {
+  const keep = useKeep(store);
   useGameDiagnostic(session, 'TUTORIAL', LEVEL, seedOf);
   const { state } = useSession(session);
   // A dica no painel e as vistas moram só aqui (recarregar recomeça); a cada `state` novo o fluxo avança (ajuste durante o
@@ -110,7 +112,7 @@ function TutorialTable({ session, seedOf, store }: TutorialTableProps) {
   // nesse momento, sem "Entendi". Sem o painel de fim aberto (as batidas ainda tocam, ou a pessoa recolheu o painel), a nota não
   // existe, e o tutorial só fica concluído quando ela aparece.
   const current = flow.current;
-  const markDone = useCallback(() => saveTutorialState(store, 'done'), [store]);
+  const markDone = useCallback(() => keep({ tutorial: 'done' }), [keep]);
 
   // O contorno só vale enquanto a situação da dica vale: uma dica que ficou no painel depois de a situação passar não contorna
   // (por exemplo, a do Equipar não contorna o painel da ordem).
@@ -132,7 +134,7 @@ function TutorialTable({ session, seedOf, store }: TutorialTableProps) {
               if (state !== null) setFlow(acknowledgeHint(flow, state.view, state.events, state.epoch));
             }}
             onSkip={() => {
-              saveTutorialState(store, 'skipped');
+              keep({ tutorial: 'skipped' });
               setSkipped(true);
             }}
           />

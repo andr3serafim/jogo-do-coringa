@@ -203,7 +203,7 @@ export async function replaySteps(page: Page): Promise<{ step: number; total: nu
   return { step: Number(match![1]), total: Number(match![2]) };
 }
 
-/** Uma partida de "partidas anteriores" para o replay: o `id` dela e o texto da chave `coringa:partidas` (`fixtureText`). */
+/** Uma partida de "partidas anteriores" para o replay: o `id` dela e as partidas da conta (`fixtureText`). */
 export interface ReplayGame {
   id: string;
   fixture: string;
@@ -211,7 +211,7 @@ export interface ReplayGame {
 
 /** Abre o replay de `game` parado no passo `step` (a rodada `round` é o atalho até perto dele). */
 export async function openAt(page: Page, round: number, step: number, game: ReplayGame): Promise<void> {
-  await page.addInitScript((games) => window.localStorage.setItem('coringa:partidas', games), game.fixture);
+  await mockAccount(page, { signedIn: true, games: game.fixture });
   await page.goto(`/partidas/${game.id}`);
   await page.getByRole('combobox', { name: 'Rodada' }).selectOption(String(round));
   const next = replayControl(page, 'Próximo passo');
@@ -399,20 +399,47 @@ export async function controlSocket(page: Page): Promise<SocketControl> {
 const ACCOUNTS_URL = 'https://ixzazahwpjkhyhbemieo.supabase.co';
 const PHOTO_URL = 'https://lh3.googleusercontent.com/a/foto';
 
+interface AccountOptions {
+  /** A pessoa desiste na tela do Google. */
+  cancel?: boolean;
+  /** O serviço não responde. */
+  down?: boolean;
+  /** A página já abre com a conta aberta, sem passar pelo Google. */
+  signedIn?: boolean;
+  /** O apelido na conta (padrão: Duda). */
+  nickname?: string;
+  /** As partidas da conta, da mais nova para a mais velha (ou o texto de `fixtureText`). */
+  games?: string | Record<string, unknown>[];
+}
+
 /**
- * O Google e o Supabase de mentira: nenhum teste fala com o projeto real. A pessoa se chama Maria Souza no Google e Duda no jogo. Devolve
- * os caminhos pedidos ao serviço, na ordem.
+ * O Google e o Supabase de mentira, com o banco em memória: nenhum teste fala com o projeto real. A pessoa se chama Maria Souza no Google e
+ * Duda no jogo. Devolve os caminhos pedidos ao serviço, na ordem.
  */
-export async function mockAccount(page: Page, options: { cancel?: boolean; down?: boolean } = {}): Promise<{ calls: string[] }> {
+export async function mockAccount(page: Page, options: AccountOptions = {}): Promise<{ calls: string[] }> {
   const calls: string[] = [];
+  const games = typeof options.games === 'string' ? (JSON.parse(options.games) as Record<string, unknown>[]) : (options.games ?? []);
+  let rows = games.map((data) => ({ id: String(data.id), data }));
   const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
   const user = {
     id: '00000000-0000-4000-8000-000000000001',
     aud: 'authenticated',
     app_metadata: {},
-    user_metadata: { full_name: 'Maria Souza', avatar_url: PHOTO_URL, apelido: 'Duda' },
+    user_metadata: { full_name: 'Maria Souza', avatar_url: PHOTO_URL, apelido: options.nickname ?? 'Duda' } as Record<string, unknown>,
     created_at: '2026-12-23T00:00:00Z',
   };
+  const session = () => {
+    const expires_in = 3600;
+    return { access_token: 'e30.e30.e2e', refresh_token: 'e2e', token_type: 'bearer', expires_in, expires_at: Math.floor(Date.now() / 1000) + expires_in, user };
+  };
+  if (options.signedIn) {
+    // Uma vez por aba: sair da conta e recarregar não entra de novo.
+    await page.addInitScript((text) => {
+      if (sessionStorage.getItem('e2e:conta') !== null) return;
+      sessionStorage.setItem('e2e:conta', '1');
+      localStorage.setItem('coringa:conta', text);
+    }, JSON.stringify(session()));
+  }
   await page.route(`${PHOTO_URL}**`, (route) =>
     route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="#7da7c9"/></svg>' }),
   );
@@ -427,9 +454,28 @@ export async function mockAccount(page: Page, options: { cancel?: boolean; down?
     } else if (options.down) {
       await route.abort();
     } else if (url.pathname === '/auth/v1/token') {
-      const expires_in = 3600;
-      const session = { access_token: 'e30.e30.e2e', refresh_token: 'e2e', token_type: 'bearer', expires_in, expires_at: Math.floor(Date.now() / 1000) + expires_in, user };
-      await route.fulfill({ json: session, headers });
+      await route.fulfill({ json: session(), headers });
+    } else if (url.pathname === '/auth/v1/user' && route.request().method() === 'PUT') {
+      Object.assign(user.user_metadata, (route.request().postDataJSON() as { data: object }).data);
+      await route.fulfill({ json: user, headers });
+    } else if (url.pathname === '/rest/v1/partidas') {
+      const method = route.request().method();
+      const id = url.searchParams.get('id')?.replace(/^eq\./, '');
+      if (method === 'GET') {
+        await route.fulfill({ json: rows, headers });
+      } else if (method === 'POST') {
+        const game = route.request().postDataJSON() as (typeof rows)[number];
+        const fresh = rows.every((row) => row.id !== game.id);
+        if (fresh) rows = [{ id: game.id, data: game.data }, ...rows].slice(0, 10);
+        await route.fulfill({ status: 201, json: fresh ? [{ id: game.id }] : [], headers });
+      } else {
+        if (method === 'DELETE') rows = id === undefined ? [] : rows.filter((row) => row.id !== id);
+        else if (method === 'PATCH') {
+          const { data } = route.request().postDataJSON() as (typeof rows)[number];
+          rows = rows.map((row) => (row.id === id && row.data.replay === undefined ? { ...row, data } : row));
+        }
+        await route.fulfill({ status: 204, headers });
+      }
     } else {
       await route.fulfill({ status: 204, headers });
     }

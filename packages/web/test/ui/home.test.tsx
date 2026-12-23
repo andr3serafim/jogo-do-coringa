@@ -1,5 +1,5 @@
 // O Início no Folheto (decisoes.md 2026-11-18 (2) a (5); spec 2026-11-18-menus-folheto-design.md §2, §3): o emblema, o menu em lista de
-// mini cartas com as quatro entradas e o controle discreto do tema. Os formulários de criar e entrar moram em `/jogar`
+// mini cartas com as três entradas e o controle discreto do tema. Os formulários de criar e entrar moram em `/jogar`
 // (`play-online.test.tsx`); a aparência e as preferências, em `/opcoes` (`options.test.tsx`).
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -27,7 +27,7 @@ const menu = () => screen.getByRole('navigation', { name: 'Menu' });
 const seal = (name: string) => within(menu()).getByRole('link', { name: new RegExp(`^${name}`) }).querySelector('[data-selo-tutorial]');
 
 describe('início: o menu', () => {
-  it('o título da tela e as quatro entradas, na ordem, cada uma com a sua rota', () => {
+  it('o título da tela e as três entradas, na ordem, cada uma com a sua rota', () => {
     setup();
     expect(screen.getByRole('main')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Jogo do Coringa' })).toBeInTheDocument();
@@ -35,10 +35,9 @@ describe('início: o menu', () => {
     expect(links.map((link) => link.textContent)).toEqual([
       'Jogar online Buscar oponente ou criar sala',
       'Treinar Jogar com o bot ou aprender jogando',
-      'Partidas anteriores Reveja as partidas jogadas',
       'Opções Aparência e preferências',
     ]);
-    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/jogar', '/treinar', '/partidas', '/opcoes']);
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/jogar', '/treinar', '/opcoes']);
   });
 
   it('o nome de cada link é o texto visível inteiro, a entrada e a linha (WCAG 2.5.3)', () => {
@@ -49,7 +48,6 @@ describe('início: o menu', () => {
   it.each([
     ['Jogar online', '/jogar'],
     ['Treinar', '/treinar'],
-    ['Partidas anteriores', '/partidas'],
     ['Opções', '/opcoes'],
   ])('o clique simples em "%s" navega para %s sem recarregar', async (name, path) => {
     const { user } = setup();

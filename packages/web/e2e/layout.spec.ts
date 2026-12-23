@@ -8,7 +8,7 @@
 // Ressurreição. Com o Reflect reativo (F2), a zona do Reflect só existe
 // na janela de reação e nenhuma partida a junta com o resto: ela saiu da conta. O replay abre direto em `/partidas/especiais`.
 import { expect, test, type Page } from '@playwright/test';
-import { failOnConsoleErrors, replayControl, replayCounter } from './helpers.ts';
+import { failOnConsoleErrors, mockAccount, replayControl, replayCounter } from './helpers.ts';
 import { fixtureText } from './fixtures.ts';
 
 const FIXTURE = fixtureText('especiais');
@@ -73,7 +73,7 @@ function columnBoxes(page: Page): Promise<ColumnBoxes[]> {
 }
 
 async function openAtStep(page: Page): Promise<void> {
-  await page.addInitScript((games) => window.localStorage.setItem('coringa:partidas', games), FIXTURE);
+  await mockAccount(page, { signedIn: true, games: FIXTURE });
   await page.goto('/partidas/especiais');
   await page.getByRole('combobox', { name: 'Rodada' }).selectOption('21');
   const next = replayControl(page, 'Próximo passo');

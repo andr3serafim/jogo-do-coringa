@@ -14,6 +14,7 @@ import {
   expectNoHorizontalScroll,
   expectWhollyInView,
   failOnConsoleErrors,
+  mockAccount,
   openMenu,
   replayControl,
   replayCounter,
@@ -61,6 +62,7 @@ async function concedeTraining(page: Page): Promise<Locator> {
 
 test('treino: desistir, "Rever a partida", andar e voltar pelos passos, e achar a partida na lista com "Rever"', async ({ page }) => {
   const guard = failOnConsoleErrors(page);
+  await mockAccount(page, { signedIn: true });
   const end = await concedeTraining(page);
   await axe(page);
 
@@ -162,13 +164,15 @@ test('treino: desistir, "Rever a partida", andar e voltar pelos passos, e achar 
   guard.expectClean();
 });
 
-test('a tela inicial leva às partidas anteriores; vazia, a lista diz que não há nenhuma, e um id desconhecido não quebra', async ({ page }) => {
+test('o menu da conta leva às partidas anteriores; vazia, a lista diz que não há nenhuma, e um id desconhecido não quebra', async ({ page }) => {
   const guard = failOnConsoleErrors(page);
+  await mockAccount(page, { signedIn: true });
   await page.goto('/');
+  await page.getByRole('button', { name: 'Sua conta' }).click();
   await page.getByRole('link', { name: 'Partidas anteriores' }).click();
   await expect(page).toHaveURL(/\/partidas$/);
   await expect(page.getByRole('heading', { name: 'Partidas anteriores' })).toBeVisible();
-  await expect(page.getByText('Nenhuma partida terminada neste navegador.')).toBeVisible();
+  await expect(page.getByText('Nenhuma partida guardada ainda.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Rever', exact: true })).toHaveCount(0);
   await axe(page);
 
@@ -176,7 +180,7 @@ test('a tela inicial leva às partidas anteriores; vazia, a lista diz que não h
   await expect(page).toHaveURL(/\/$/);
 
   await page.goto('/partidas/zzz');
-  await expect(page.getByText('Esta partida não está mais neste navegador.')).toBeVisible();
+  await expect(page.getByText('Esta partida não está mais na sua conta.')).toBeVisible();
   await axe(page);
   await page.getByRole('link', { name: 'Voltar à lista' }).click();
   await expect(page).toHaveURL(/\/partidas$/);
@@ -185,17 +189,11 @@ test('a tela inicial leva às partidas anteriores; vazia, a lista diz que não h
 
 /**
  * Duas partidas guardadas (a entrada de `fixtures/especiais.json`, com o replay), contra Ana e contra Bia (a mais nova, no topo).
- * Gravadas uma vez, com `page.evaluate` depois do primeiro `goto`: um `addInitScript` rodaria de novo a cada `reload` e repovoaria a
- * lista que o teste acabou de apagar.
  */
 async function seedTwoGames(page: Page): Promise<void> {
-  await page.goto('/');
-  await page.evaluate((text) => {
-    const [game] = JSON.parse(text) as Record<string, unknown>[];
-    const copy = (id: string, opponent: string, date: number) => ({ ...game, id, date, names: { me: 'Você', opponent } });
-    const games = [copy('bia', 'Bia', 2_000_000_000_000), copy('ana', 'Ana', 1_900_000_000_000)];
-    window.localStorage.setItem('coringa:partidas', JSON.stringify(games));
-  }, FIXTURE);
+  const [game] = JSON.parse(FIXTURE) as Record<string, unknown>[];
+  const copy = (id: string, opponent: string, date: number) => ({ ...game, id, date, names: { me: 'Você', opponent } });
+  await mockAccount(page, { signedIn: true, games: [copy('bia', 'Bia', 2_000_000_000_000), copy('ana', 'Ana', 1_900_000_000_000)] });
   await page.goto('/partidas');
 }
 
@@ -224,7 +222,7 @@ test('apagar uma partida e o histórico inteiro, com confirmação; recarregar n
   await page.reload();
   await expect(games).toHaveCount(1);
   await page.goto('/partidas/bia');
-  await expect(page.getByText('Esta partida não está mais neste navegador.')).toBeVisible();
+  await expect(page.getByText('Esta partida não está mais na sua conta.')).toBeVisible();
   await page.getByRole('link', { name: 'Voltar à lista' }).click();
   await expect(page).toHaveURL(/\/partidas$/);
 
@@ -232,7 +230,7 @@ test('apagar uma partida e o histórico inteiro, com confirmação; recarregar n
   const clear = page.getByRole('button', { name: 'Apagar o histórico' });
   const confirmAll = page.getByRole('dialog', { name: 'Apagar o histórico?' });
   await clear.click();
-  await expect(confirmAll).toContainText('A partida guardada neste navegador some.');
+  await expect(confirmAll).toContainText('A partida guardada na sua conta some.');
   await confirmAll.getByRole('button', { name: 'Cancelar' }).click();
   await expect(confirmAll).toBeHidden();
   await expect(games).toHaveCount(1);
@@ -240,13 +238,12 @@ test('apagar uma partida e o histórico inteiro, com confirmação; recarregar n
 
   await clear.click();
   await confirmAll.getByRole('button', { name: 'Apagar', exact: true }).click();
-  await expect(page.getByText('Nenhuma partida terminada neste navegador.')).toBeVisible();
+  await expect(page.getByText('Nenhuma partida guardada ainda.')).toBeVisible();
   await expect(status).toHaveText('Histórico apagado.');
   await expect(page.getByRole('heading', { name: 'Partidas anteriores' })).toBeFocused();
   await axe(page);
   await page.reload();
-  await expect(page.getByText('Nenhuma partida terminada neste navegador.')).toBeVisible();
-  expect(await page.evaluate(() => window.localStorage.getItem('coringa:partidas'))).toBeNull();
+  await expect(page.getByText('Nenhuma partida guardada ainda.')).toBeVisible();
   guard.expectClean();
 });
 
@@ -259,6 +256,9 @@ test.describe('celular baixo, 360 × 640: o fim de partida na Faixa de feira', (
     await expectNoHorizontalScroll(page);
     await expect(end.locator('[data-carimbo-fim]')).toBeInViewport({ ratio: 1 });
     await expect(end.getByRole('button', { name: 'Revanche' })).toBeInViewport({ ratio: 1 });
+    // Convidado: o convite no lugar do "Rever a partida".
+    await expect(end).toContainText('Entre pelo Início para guardar e rever as próximas partidas.');
+    await expect(end.getByRole('button', { name: 'Rever a partida' })).toHaveCount(0);
     await axe(page);
     guard.expectClean();
   });
@@ -269,6 +269,7 @@ test.describe('celular em pé, 390 × 844', () => {
 
   test('o replay cabe na tela: sem rolagem lateral, e o contador e os controles inteiros à vista', async ({ page }) => {
     const guard = failOnConsoleErrors(page);
+    await mockAccount(page, { signedIn: true });
     const end = await concedeTraining(page);
     await end.getByRole('button', { name: 'Rever a partida' }).click();
     await expect(replayCounter(page)).toBeVisible();

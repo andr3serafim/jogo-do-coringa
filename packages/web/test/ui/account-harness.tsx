@@ -1,0 +1,58 @@
+// A conta de mentira dos testes: um `AuthPort` com o banco em memória, o `AccountController` de verdade por cima dele e o provedor das telas.
+import type { ReactNode } from 'react';
+import { vi, type Mock } from 'vitest';
+import { AccountController, type AuthPort, type GameRow } from '../../src/app/account.ts';
+import { historyOf } from '../../src/app/history.ts';
+import { ACCOUNT_KEY } from '../../src/model/account.ts';
+import type { PastGame } from '../../src/model/past-games.ts';
+import { safeStore, type KeyValueStore } from '../../src/model/storage.ts';
+import { AccountContext } from '../../src/ui/account-context.ts';
+
+export const sessionOf = (id = 'u1', user_metadata: object = {}): string => JSON.stringify({ access_token: 't', user: { id, user_metadata } });
+
+export type FakeAuth = { [K in keyof AuthPort]: Mock<AuthPort[K]> };
+
+export interface AccountOptions {
+  /** `false`: convidado. */
+  signedIn?: boolean;
+  data?: object;
+  store?: KeyValueStore;
+  /** As partidas que já estão na conta, da mais nova para a mais velha. */
+  games?: PastGame[];
+}
+
+export function fakeAccount({ signedIn = true, data = {}, store = safeStore(undefined).store, games = [] }: AccountOptions = {}) {
+  if (signedIn) store.set(ACCOUNT_KEY, sessionOf('u1', data));
+  /** As linhas da conta, da mais nova para a mais velha. */
+  const rows: GameRow[] = games.map((game) => ({ id: game.id, data: game }));
+  const drop = (keep: (row: GameRow) => boolean) => void rows.splice(0, rows.length, ...rows.filter(keep));
+  const auth: FakeAuth = {
+    signIn: vi.fn(() => Promise.resolve()),
+    exchange: vi.fn(() => Promise.resolve(store.set(ACCOUNT_KEY, sessionOf('u1', data)))),
+    signOut: vi.fn(() => Promise.resolve(store.remove(ACCOUNT_KEY))),
+    deleteAccount: vi.fn(() => Promise.resolve(store.remove(ACCOUNT_KEY))),
+    refresh: vi.fn(() => Promise.resolve()),
+    updateData: vi.fn((patch: Record<string, unknown>) => {
+      const { user } = JSON.parse(store.get(ACCOUNT_KEY)!) as { user: { id: string; user_metadata: object } };
+      return Promise.resolve(store.set(ACCOUNT_KEY, sessionOf(user.id, { ...user.user_metadata, ...patch })));
+    }),
+    listGames: vi.fn(() => Promise.resolve([...rows])),
+    saveGame: vi.fn((_owner: string, game: PastGame) => {
+      const known = rows.find((row) => row.id === game.id);
+      if (known === undefined) rows.unshift({ id: game.id, data: game });
+      else if (game.replay !== undefined && (known.data as PastGame).replay === undefined) known.data = game;
+      return Promise.resolve();
+    }),
+    deleteGame: vi.fn((_owner: string, id: string) => Promise.resolve(drop((row) => row.id !== id))),
+    clearGames: vi.fn(() => Promise.resolve(drop(() => false))),
+  };
+  const load = vi.fn(() => Promise.resolve(auth as AuthPort));
+  const controller = new AccountController({ store, loadAuth: load, origin: 'https://jogo.test' });
+  const wrapper = ({ children }: { children: ReactNode }) => <AccountContext value={controller}>{children}</AccountContext>;
+  return { store, auth, load, controller, history: historyOf(controller), rows, saved: () => rows.map((row) => row.data as PastGame), wrapper };
+}
+
+/** Deixa as promessas em curso acabarem, sem depender dos relógios (que podem ser falsos). */
+export async function flush(): Promise<void> {
+  for (let i = 0; i < 40; i++) await Promise.resolve();
+}

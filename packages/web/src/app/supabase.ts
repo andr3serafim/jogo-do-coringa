@@ -12,9 +12,19 @@ function check({ error }: { error: Error | null }): void {
   if (error !== null) throw error;
 }
 
+/**
+ * O limite de pedidos (429) e o projeto pausado (540) passam. O cliente só sabe esperar pelos 5xx comuns: com os outros ele apagaria a sessão
+ * vencida, e quem abrisse o jogo nessa hora sairia da conta.
+ */
+const patientFetch: typeof fetch = async (input, init) => {
+  const response = await fetch(input, init);
+  return response.status === 429 || response.status > 530 ? new Response(null, { status: 503 }) : response;
+};
+
 export async function loadAuth(store: KeyValueStore): Promise<AuthPort> {
   const { createClient } = await import('@supabase/supabase-js');
   const client = createClient(SUPABASE_URL, PUBLISHABLE_KEY, {
+    global: { fetch: patientFetch },
     auth: {
       // A volta traz um código que só este navegador troca pela sessão; o token nunca passa pelo endereço. Quem lê o código é `/entrar`.
       flowType: 'pkce',
@@ -35,6 +45,7 @@ export async function loadAuth(store: KeyValueStore): Promise<AuthPort> {
   });
   // Só este aparelho: sair no celular não derruba o PC.
   const signOut = async () => check(await client.auth.signOut({ scope: 'local' }));
+  const games = () => client.from('partidas');
   return {
     signIn: async (redirectTo) => check(await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } })),
     exchange: async (code) => check(await client.auth.exchangeCodeForSession(code)),
@@ -43,7 +54,26 @@ export async function loadAuth(store: KeyValueStore): Promise<AuthPort> {
       check(await client.rpc('delete_my_account'));
       await signOut();
     },
-    // Nos dados da pessoa, com chave própria, que o Google não manda: entrar de novo atualiza as dele e deve manter esta.
-    setNickname: async (nickname) => check(await client.auth.updateUser({ data: { apelido: nickname } })),
+    // A sessão renovada vem com os dados de agora da pessoa.
+    refresh: async () => check(await client.auth.refreshSession()),
+    // Nos dados da pessoa, com chaves próprias, que o Google não manda: entrar de novo atualiza as dele e mantém estas.
+    updateData: async (data) => check(await client.auth.updateUser({ data })),
+    listGames: async (owner) => {
+      const answer = await games().select('id, data').eq('user_id', owner).order('created_at', { ascending: false }).order('id', { ascending: false });
+      check(answer);
+      return answer.data ?? [];
+    },
+    saveGame: async (owner, game) => {
+      const answer = await games()
+        .upsert({ user_id: owner, id: game.id, data: game }, { onConflict: 'user_id,id', ignoreDuplicates: true })
+        .select('id');
+      check(answer);
+      // Já estava lá: só falta o replay, se a linha ainda está sem ele.
+      if (answer.data?.length === 0 && game.replay !== undefined) {
+        check(await games().update({ data: game }).eq('user_id', owner).eq('id', game.id).is('data->replay', null));
+      }
+    },
+    deleteGame: async (owner, id) => check(await games().delete().eq('user_id', owner).eq('id', id)),
+    clearGames: async (owner) => check(await games().delete().eq('user_id', owner)),
   };
 }

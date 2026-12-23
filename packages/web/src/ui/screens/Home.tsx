@@ -1,14 +1,12 @@
 // O Início no Folheto (decisoes.md 2026-11-18 (2) a (5); spec 2026-11-18-menus-folheto-design.md §2): o emblema do Coringa e o menu em
-// lista de mini cartas — Jogar online, Treinar, Partidas anteriores e Opções —, cada entrada com a sua rota. O controle discreto do tema
-// fica no canto esquerdo. Embaixo da lista, o convidado pode entrar com Google; quem entrou tem o avatar no canto direito (desenho das
-// contas, 2026-12-23). Enquanto o tutorial não foi feito nem pulado, a carta do Treinar leva o selo (dentro, "Aprender jogando" vem em ouro).
+// lista de mini cartas — Jogar online, Treinar e Opções —, cada entrada com a sua rota. O controle discreto do tema
+// fica no canto esquerdo. Embaixo da lista, o convidado pode entrar com Google; quem entrou tem o avatar no canto direito, com as
+// partidas anteriores no menu dele (desenho das contas, 2026-12-23). Enquanto o tutorial não foi feito nem pulado, a carta do Treinar leva o selo (dentro, "Aprender jogando" vem em ouro).
 import { useState } from 'react';
 import {
   MENU_NAV_LABEL,
   OPTIONS_LABEL,
   OPTIONS_LINE,
-  PAST_GAMES_LABEL,
-  PAST_GAMES_LINE,
   PLAY_ONLINE_LABEL,
   PLAY_ONLINE_LINE,
   PRACTICE_LABEL,
@@ -44,8 +42,7 @@ export function Home({ store }: HomeProps) {
       <nav aria-label={MENU_NAV_LABEL} className="menu-lista">
         <MenuItem to="/jogar" kind="online" name={PLAY_ONLINE_LABEL} line={PLAY_ONLINE_LINE} index={0} />
         <MenuItem to="/treinar" kind="practice" name={PRACTICE_LABEL} line={PRACTICE_LINE} seal={tutorialPending} index={1} />
-        <MenuItem to="/partidas" kind="pastGames" name={PAST_GAMES_LABEL} line={PAST_GAMES_LINE} index={2} />
-        <MenuItem to="/opcoes" kind="options" name={OPTIONS_LABEL} line={OPTIONS_LINE} index={3} />
+        <MenuItem to="/opcoes" kind="options" name={OPTIONS_LABEL} line={OPTIONS_LINE} index={2} />
       </nav>
       <div className="conta-bloco">
         {account === null ? <SignInButton focusOnMount={cameIn} /> : null}
