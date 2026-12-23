@@ -872,7 +872,7 @@ describe('níveis do bot', () => {
         tasks += 1;
         expect(tasks).toBeLessThan(200);
       }
-      // 32 rollouts (4 candidatas × 8) a 3 ms a leitura, em fatias de 8 ms: umas dez tarefas.
+      // Até 96 rollouts a 3 ms a leitura, em fatias de 8 ms: umas trinta tarefas.
       expect(tasks).toBeGreaterThan(5);
       expect(room.state!.seq).toBe(before + 1);
       const want = expected(SEED, hard(SEED));
@@ -982,10 +982,11 @@ describe('níveis do bot', () => {
       expect(timers.delays.at(-1)).toBe(0);
     });
 
-    it('uma partida inteira termina; a ordem do ataque e a reação não têm busca e saem numa tarefa só', { timeout: 60_000 }, async () => {
-      const { room, timers } = setup('treino-1', { level: 'dificil', now: steppedClock() });
+    it('uma partida inteira termina; a ordem do ataque e a reação também buscam, e a janela em que só resta passar demora o mesmo', { timeout: 60_000 }, async () => {
+      const { room, timers } = setup('treino-2', { level: 'dificil', now: steppedClock() });
       room.connect();
-      let searched = 0;
+      /** Por fase, em quantas tarefas saiu cada decisão do bot. */
+      const tasksIn: Partial<Record<string, number[]>> = {};
       for (let i = 0; i < 5000 && room.room?.status !== 'FINISHED'; i++) {
         const view = room.state!.view;
         if (myTurn(view)) {
@@ -997,11 +998,14 @@ describe('níveis do bot', () => {
         let tasks = 0;
         while (room.state!.seq === seq && timers.runNext()) tasks += 1;
         expect(room.state!.seq, 'o bot jogou').toBeGreaterThan(seq);
-        if (kind === 'REACTION' || kind === 'ORDER_CHOICE') expect(tasks, kind).toBe(1);
-        else if (tasks > 1) searched += 1;
+        (tasksIn[kind] ??= []).push(tasks);
       }
       expect(room.room?.status).toBe('FINISHED');
-      expect(searched, 'houve decisões com busca').toBeGreaterThan(3);
+      expect(Math.min(...tasksIn.ORDER_CHOICE!)).toBeGreaterThan(1);
+      // Se o passe sem resposta saísse na hora, a demora contaria ao jogador que o bot tem um Ás ou um Reflect.
+      expect(tasksIn.REACTION!.length).toBeGreaterThan(2);
+      expect(Math.min(...tasksIn.REACTION!)).toBeGreaterThan(20);
+      expect(tasksIn.ATTACK_MAIN!.filter((n) => n > 1).length, 'houve decisões com busca').toBeGreaterThan(3);
     });
   });
 

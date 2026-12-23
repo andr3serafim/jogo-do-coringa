@@ -111,11 +111,12 @@ modelo da web. **[decisão minha]** As pistas:
   **[decisão minha]** Para caber no navegador, os rollouts são **truncados** e avaliados pela heurística do `eval.ts` (vida e
   mesa), e as candidatas são **podadas**. Os valores saíram do portão (§3.2; medidas em `packages/sim/reports/dificil.md`):
   - o rollout vai até o fim da 2ª rodada de Ataque, quando a decisão é no Equipar, e até o fim da 3ª, contando a atual,
-    quando é na fase principal do Ataque. O horizonte de uma só rodada de Ataque, o primeiro tentado, não passava do `greedy`;
-  - são 4 candidatas, com a escolha do `greedy` em primeiro, e 8 rollouts por candidata, nos mesmos mundos sorteados para todas;
-  - na escolha da ordem do ataque e na reação não há busca: vale a jogada do `greedy`, porque buscar ali não melhorou nada.
+    na ordem, no Ataque e na reação. O horizonte de uma só rodada de Ataque, o primeiro tentado, não passava do `greedy`;
+  - **Desde 2026-12-23** (`2026-12-23-bot-dificil-mais-forte-design.md`): até 12 candidatas, uma por efeito, com a escolha do `greedy` em
+    primeiro, e 96 rollouts por decisão, em etapas que cortam a metade pior. Antes eram as 4 primeiras da lista, 8 rollouts cada, e não havia
+    busca na ordem do ataque nem na reação.
 
-  Medido no Node: uma partida inteira `greedy × greedy` leva ~20 ms, um assento tem ~26 decisões com mais de uma opção (até
+  Medido no Node em outubro (os tempos de agora estão no relatório): uma partida inteira `greedy × greedy` leva ~20 ms, um assento tem ~26 decisões com mais de uma opção (até
   30 opções no Equipar), e a decisão do Difícil leva 97 ms na mediana e 198 ms no p95 (rodada 3 do portão, as decisões com 2 ou
   mais ações; só nas fases com busca, 117 e 207 ms). Esses tempos variam com a carga da máquina: a confirmação em sementes novas,
   rodada junto com outra carga, deu p95 de 172 ms e máximo de 752 ms.

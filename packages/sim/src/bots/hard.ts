@@ -1,18 +1,18 @@
-import { actingPlayers, applyAction, legalActions, viewFor, type Action, type GameState, type Phase, type PlayerId } from '@coringa/engine';
+import { actingPlayers, applyInPlace, legalActions, liveView, viewFor, type Action, type GameState, type Phase, type PlayerId, type PlayerView } from '@coringa/engine';
 import { determinize } from '../experiments/determinize.ts';
 import { createRng, type Rng } from '../rng.ts';
-import { boardScore, placeEquip } from './eval.ts';
+import { boardScore, placeEquip, resurrectionGain, stealValue } from './eval.ts';
 import { greedyBot } from './greedy.ts';
 import type { StateBot } from './types.ts';
 
 type EquipAction = Extract<Action, { type: 'EQUIP' }>;
 const isEquip = (a: Action): a is EquipAction => a.type === 'EQUIP';
 
-/** Limites da busca do Difícil. Mais rollouts e candidatas deixam o bot mais forte e a decisão mais lenta. */
+/** Limites da busca do Difícil. Mais rollouts deixam a decisão mais lenta; o que fica mais forte está em `reports/dificil.md`. */
 export interface HardOptions {
-  /** Rollouts por candidata. Cada um joga num mundo sorteado (`determinize`), o mesmo para todas as candidatas. */
-  rolloutsPerCandidate: number;
-  /** Quantas ações a busca avalia, na ordem do greedy (a escolha dele primeiro). */
+  /** Rollouts por decisão, repartidos entre as candidatas em etapas (ver `hardSearchTotals`). */
+  rollouts: number;
+  /** Quantas ações a busca avalia, no máximo (ver `orderCandidates`; a escolha do greedy é sempre a primeira). */
   maxCandidates: number;
   /**
    * Onde a busca roda e até onde cada rollout joga: por fase da decisão, quantas rodadas de Ataque terminam no rollout (a atual,
@@ -22,10 +22,17 @@ export interface HardOptions {
 }
 
 /**
- * Valores do portão (reports/dificil.md). O Equipar olha 2 rodadas de Ataque e a fase principal do Ataque, 3; a ordem do
- * ataque e a reação ficam com o greedy, porque a busca não melhorou nenhuma das duas na medição e só gastava tempo.
+ * Valores do portão (reports/dificil.md; spec 2026-12-23). O Equipar olha 2 rodadas de Ataque; a ordem, o Ataque e a reação, 3. Um horizonte
+ * maior não melhorou. A Ressurreição e o Slot da Sorte ficam com o greedy.
  */
-export const HARD_DEFAULTS: HardOptions = { rolloutsPerCandidate: 8, maxCandidates: 4, horizon: { EQUIP: 2, ATTACK_MAIN: 3 } };
+export const HARD_DEFAULTS: HardOptions = {
+  rollouts: 96,
+  maxCandidates: 12,
+  horizon: { EQUIP: 2, ORDER_CHOICE: 3, ATTACK_MAIN: 3, REACTION: 3 },
+};
+
+/** Quantos Roubos e quantas Ressurreições (as listas longas, uma por carta e fileira) entram nas candidatas: os de maior ganho. */
+const RANKED_KEEP = 3;
 
 /** Valor de ganhar ou perder a partida no rollout; empate vale 0. Ordens de grandeza acima de qualquer avaliação de mesa. */
 const GAME_VALUE = 1000;
@@ -39,42 +46,107 @@ function evaluate(final: GameState, seat: PlayerId): number {
   if (phase.kind === 'GAME_OVER') {
     return phase.result.winner === seat ? GAME_VALUE : -GAME_VALUE;
   }
-  const view = viewFor(final, seat);
+  const view = liveView(final, seat);
   return view.self.hp - view.opponent.hp + boardScore(view.self, view.opponent);
 }
 
-/** Uma rodada de Ataque acabou neste passo (a rodada seguinte já começou). */
-const attackRoundEnded = (before: GameState, after: GameState): boolean => before.roundKind === 'ATTACK' && after.round > before.round;
-
 /**
- * Joga `action` por `seat` no mundo sorteado e segue com greedy × greedy até o horizonte. `world` nunca é alterado
- * (`applyAction` copia), então todas as candidatas partem do mesmo mundo. Os dois greedy recebem sempre as mesmas
- * sementes derivadas de `seed`: as candidatas só diferem no que fazem de diferente. Para no fim da partida ou quando `horizon`
- * rodadas de Ataque terminaram.
+ * Joga `action` por `seat` no mundo sorteado e segue com greedy × greedy até o horizonte. `world` nunca é alterado (o rollout joga numa cópia,
+ * uma só, com `applyInPlace`), então todas as candidatas partem do mesmo mundo. Os dois greedy recebem sempre as mesmas sementes derivadas de
+ * `seed`: as candidatas só diferem no que fazem de diferente. Para no fim da partida ou quando `horizon` rodadas de Ataque terminaram.
  */
 function rollout(world: GameState, seat: PlayerId, action: Action, seed: string, horizon: number): number {
-  const rngs: Record<string, Rng> = Object.fromEntries(world.players.map((p) => [p.id, createRng(`${seed}/${p.id}`)]));
-  let before = world;
+  const s = structuredClone(world);
+  const rngs: Record<string, Rng> = Object.fromEntries(s.players.map((p) => [p.id, createRng(`${seed}/${p.id}`)]));
   let actor = seat;
   let next = action;
   let attackRounds = 0;
   for (let steps = 0; steps < ROLLOUT_STEP_CAP; steps += 1) {
-    const result = applyAction(before, actor, next);
-    if (!result.ok) throw new Error(`ação ilegal no rollout (${result.error.code}): ${JSON.stringify(next)}`);
-    if (result.state.phase.kind === 'GAME_OVER') return evaluate(result.state, seat);
-    if (attackRoundEnded(before, result.state)) attackRounds += 1;
-    if (attackRounds >= horizon) return evaluate(result.state, seat);
-    before = result.state;
-    actor = actingPlayers(before)[0];
-    const view = viewFor(before, actor);
+    const { round, roundKind } = s;
+    try {
+      applyInPlace(s, actor, next);
+    } catch (error) {
+      throw new Error(`ação ilegal no rollout (${(error as Error).message}): ${JSON.stringify(next)}`, { cause: error });
+    }
+    if (s.phase.kind === 'GAME_OVER') break;
+    // Uma rodada de Ataque acabou neste passo (a seguinte já começou).
+    if (roundKind === 'ATTACK' && s.round > round) attackRounds += 1;
+    if (attackRounds >= horizon) break;
+    actor = actingPlayers(s)[0];
+    const view = liveView(s, actor);
     next = greedyBot(view, legalActions(view), rngs[actor]);
   }
-  return evaluate(before, seat);
+  return evaluate(s, seat);
+}
+
+/**
+ * O que a jogada faz, para não gastar rollouts com duas iguais: numa Armadilha, num Sacrifício ou num Roubo S+, o alvo conta pela zona (toda Q
+ * dos Bônus vale o mesmo), e o Selvagem no papel de uma carta que está na mão é a mesma jogada (`legalActions` traz a carta de verdade antes).
+ */
+function effectOf(view: PlayerView, action: Action): string {
+  switch (action.type) {
+    case 'PLAY_J':
+    case 'PLAY_Q':
+    case 'REFLECT':
+    case 'CANCEL_REFLECT':
+    case 'FUSE_ACES':
+      return action.type;
+    case 'DEVASTATE':
+      return `${action.type} ${action.row}`;
+    case 'TRAP':
+    case 'SACRIFICE':
+    case 'SUPER_STEAL': {
+      const { attackBuffs, defenseBuffs } = view.opponent;
+      const zone = attackBuffs.some((c) => c.id === action.targetId) ? 'J' : defenseBuffs.some((c) => c.id === action.targetId) ? 'Q' : 'K';
+      return `${action.type} ${zone}`;
+    }
+    default:
+      return JSON.stringify(action);
+  }
+}
+
+/** Os `RANKED_KEEP` de maior `score`; empate na ordem da lista. */
+const topRanked = <A extends Action>(actions: A[], score: (a: A) => number): A[] =>
+  actions
+    .map((action) => ({ action, value: score(action) }))
+    .sort((a, b) => b.value - a.value)
+    .slice(0, RANKED_KEEP)
+    .map((x) => x.action);
+
+/** As jogadas que gastam várias cartas ou compram: raras, e no fim da lista de `legalActions`. */
+const COMBOS: ReadonlySet<Action['type']> = new Set(['DEVASTATE', 'SUPER_STEAL', 'FUSE_ACES', 'EXTRA_DRAW']);
+
+/**
+ * As outras candidatas fora do Equipar, uma por efeito (`effectOf`), numa ordem em que o corte só tira o que já tem um parecido antes. Encerrar o
+ * turno vem primeiro: é guardar as especiais, e na lista de `legalActions` é a última (até 2026-12-23 o corte a deixava de fora, e o Difícil
+ * gastava o Ás por não saber que podia esperar). Depois, os combos, o melhor Roubo, a melhor Ressurreição e uma jogada de cada tipo; por fim, os
+ * outros números de K e os Roubos e Ressurreições seguintes. A coleta do Mausoléu só entra quando é a escolha do greedy, que já compara todas.
+ */
+function otherPlays(view: PlayerView, legal: Action[]): Action[] {
+  const steals = topRanked(legal.filter((a) => a.type === 'STEAL'), (a) => stealValue(view, a));
+  // A mesa decide, e a soma das fileiras desempata (a mesma ordem do greedy).
+  const resurrections = topRanked(legal.filter((a) => a.type === 'RESURRECT'), (a) => {
+    const [board, sum] = resurrectionGain(view, a);
+    return board * 1000 + sum;
+  });
+  const isEnd = (a: Action) => a.type === 'DECLARE_ATTACK' || a.type === 'END_TURN';
+  const plays = legal.filter((a) => !isEnd(a) && !COMBOS.has(a.type) && a.type !== 'STEAL' && a.type !== 'RESURRECT' && a.type !== 'RESURRECT_PLUS');
+  const moreKings = (a: Action) => a.type === 'PLAY_K' && a.cardIds.length > 1;
+  return [
+    ...legal.filter(isEnd),
+    ...legal.filter((a) => COMBOS.has(a.type)),
+    ...steals.slice(0, 1),
+    ...resurrections.slice(0, 1),
+    ...plays.filter((a) => !moreKings(a)),
+    ...plays.filter(moreKings),
+    ...steals.slice(1),
+    ...resurrections.slice(1),
+  ];
 }
 
 /**
  * As candidatas em ordem de prioridade: a escolha do greedy primeiro; no Equipar, as outras pela avaliação de mesa
- * que a montagem deixa (maior primeiro, empate na ordem da lista); nas demais fases, as outras na ordem da lista.
+ * que a montagem deixa (maior primeiro, empate na ordem da lista); nas demais fases, uma de cada efeito (`otherPlays`).
  */
 function orderCandidates(state: GameState, seat: PlayerId, legal: Action[], seed: string): Action[] {
   const view = viewFor(state, seat);
@@ -87,7 +159,13 @@ function orderCandidates(state: GameState, seat: PlayerId, legal: Action[], seed
   }
   const rest = legal.filter((_, i) => i !== at);
   const head = at < 0 ? [] : [legal[at]];
-  if (view.phase.kind !== 'EQUIP') return [...head, ...rest];
+  if (view.phase.kind !== 'EQUIP') {
+    const seen = new Set<string>();
+    return [...head, ...otherPlays(view, rest)].filter((a) => {
+      const effect = effectOf(view, a);
+      return !seen.has(effect) && seen.add(effect);
+    });
+  }
   const scored = rest
     .filter(isEquip)
     .map((action) => ({ action, value: boardScore(placeEquip(view, action), view.opponent) }));
@@ -101,16 +179,18 @@ function orderCandidates(state: GameState, seat: PlayerId, legal: Action[], seed
 }
 
 /**
- * O trabalho da busca do Difícil (spec da fatia 1): as candidatas (ver `orderCandidates`, cortadas em `maxCandidates`) e,
- * para cada uma, a soma dos valores de `rolloutsPerCandidate` rollouts em mundos sorteados com a informação oculta
- * reamostrada (`determinize`), cada um até o horizonte da fase (`options.horizon`). Numa fase sem horizonte, a única
- * candidata é a escolha do greedy, sem rollouts. Separada de `hardSearch` para os testes compararem os totais, e não só
- * a ação escolhida. O gerador cede depois de cada rollout.
+ * O trabalho da busca do Difícil (specs 2026-10-22 e 2026-12-23): as candidatas (ver `orderCandidates`, cortadas em `maxCandidates`), a soma
+ * dos valores dos rollouts de cada uma e o índice da escolhida (`winner`). Cada rollout joga num mundo sorteado, com a informação oculta
+ * reamostrada (`determinize`), até o horizonte da fase (`options.horizon`). Numa fase sem horizonte, a única candidata é a escolha do greedy,
+ * sem rollouts. Separada de `hardSearch` para os testes compararem os totais, e não só a ação escolhida. O gerador cede depois de cada rollout.
+ *
+ * Os rollouts saem em etapas de mesmo orçamento: depois de cada uma, só a metade melhor segue, e as que sobram ganham mais rollouts. Assim uma
+ * jogada ruim custa pouco, e dá para comparar todas em vez das primeiras da lista. Empate, a primeira na ordem das candidatas.
  *
  * Sem trapaça: do `state`, só se lê o que `seat` vê (a visão) e o que `determinize` reamostra.
- * Mundos compartilhados: o rollout `j` de todas as candidatas usa o mesmo mundo e as mesmas sementes dos greedy,
- * então a comparação entre elas não depende da sorte do sorteio. Gasta uma única chamada do `rng`, e nenhuma
- * quando há uma só ação legal (a única candidata, sem rollouts).
+ * Mundos compartilhados: o rollout `j` de todas as candidatas usa o mesmo mundo e as mesmas sementes dos greedy, e as que seguem têm sempre o
+ * mesmo número de rollouts, então a comparação entre elas não depende da sorte do sorteio. Gasta uma única chamada do `rng`, e nenhuma quando há
+ * uma só ação legal (a única candidata, sem rollouts).
  */
 export function* hardSearchTotals(
   state: GameState,
@@ -118,27 +198,36 @@ export function* hardSearchTotals(
   legal: Action[],
   rng: Rng,
   options: HardOptions = HARD_DEFAULTS,
-): Generator<void, { candidates: Action[]; totals: number[] }> {
+): Generator<void, { candidates: Action[]; totals: number[]; winner: number }> {
   if (legal.length === 0) throw new Error('hardSearch sem ação legal');
-  if (legal.length === 1) return { candidates: legal, totals: [0] };
+  if (legal.length === 1) return { candidates: legal, totals: [0], winner: 0 };
   const base = `hard-${rng.int(2 ** 31)}`;
   const candidates = orderCandidates(state, seat, legal, base).slice(0, Math.max(1, options.maxCandidates));
   const horizon = options.horizon[state.phase.kind];
-  if (horizon === undefined) return { candidates: candidates.slice(0, 1), totals: [0] };
+  if (horizon === undefined || candidates.length === 1) return { candidates: candidates.slice(0, 1), totals: [0], winner: 0 };
   const totals = candidates.map(() => 0);
-  for (let j = 0; j < options.rolloutsPerCandidate; j += 1) {
-    const world = determinize(state, seat, `${base}/mundo/${j}`);
-    for (const [c, action] of candidates.entries()) {
-      totals[c] += rollout(world, seat, action, `${base}/jogo/${j}`, horizon);
-      yield;
+  const stages = Math.ceil(Math.log2(candidates.length));
+  let alive = candidates.map((_, c) => c);
+  let played = 0;
+  while (alive.length > 1) {
+    const until = played + Math.max(1, Math.floor(options.rollouts / (stages * alive.length)));
+    for (; played < until; played += 1) {
+      const world = determinize(state, seat, `${base}/mundo/${played}`);
+      for (const c of alive) {
+        totals[c] += rollout(world, seat, candidates[c], `${base}/jogo/${played}`, horizon);
+        yield;
+      }
     }
+    alive = alive.toSorted((a, b) => totals[b] - totals[a] || a - b).slice(0, Math.ceil(alive.length / 2));
   }
-  return { candidates, totals };
+  return { candidates, totals, winner: alive[0] };
 }
 
 /**
- * Busca do Difícil: escolhe a candidata de maior soma (`hardSearchTotals`); empate, a primeira na ordem das candidatas.
- * O gerador cede depois de cada rollout, para a interface fatiar a busca em quadros; o retorno é a ação escolhida.
+ * Busca do Difícil: a candidata que vence as etapas (`hardSearchTotals`). O gerador cede depois de cada rollout, para a interface fatiá-la em
+ * quadros.
+ *
+ * Na reação, a demora não pode contar ao jogador se o bot tem um Ás ou um Reflect: quando só resta passar, joga os mesmos rollouts à toa e passa.
  */
 export function* hardSearch(
   state: GameState,
@@ -147,18 +236,23 @@ export function* hardSearch(
   rng: Rng,
   options: HardOptions = HARD_DEFAULTS,
 ): Generator<void, Action> {
-  const { candidates, totals } = yield* hardSearchTotals(state, seat, legal, rng, options);
-  let best = 0;
-  for (let c = 1; c < candidates.length; c += 1) {
-    if (totals[c] > totals[best]) best = c;
+  const horizon = options.horizon.REACTION;
+  if (state.phase.kind === 'REACTION' && legal.length === 1 && horizon !== undefined) {
+    const world = determinize(state, seat, 'so-resta-passar');
+    for (let j = 0; j < options.rollouts; j += 1) {
+      rollout(world, seat, legal[0], `so-resta-passar/${j}`, horizon);
+      yield;
+    }
+    return legal[0];
   }
-  return candidates[best];
+  const { candidates, winner } = yield* hardSearchTotals(state, seat, legal, rng, options);
+  return candidates[winner];
 }
 
-/** A busca inteira de uma vez (o simulador e os testes). */
+/** A busca inteira de uma vez (o simulador e os testes): a mesma jogada de `hardSearch`, sem a demora à toa da reação sem resposta. */
 export const runHard: StateBot = (state, seat, legal, rng) => {
-  const search = hardSearch(state, seat, legal, rng);
+  const search = hardSearchTotals(state, seat, legal, rng);
   let step = search.next();
   while (!step.done) step = search.next();
-  return step.value;
+  return step.value.candidates[step.value.winner];
 };

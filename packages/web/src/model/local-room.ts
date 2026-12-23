@@ -82,7 +82,7 @@ export interface LocalRoomOptions {
   hp?: number;
   /** O nível do bot (padrão `medio`); a revanche o mantém. */
   level?: TrainingLevel;
-  /** Quanto o bot "pensa" antes de jogar (padrão 1,2 s; o autor, 2026-12-21: a nuvem de pensamento fica à vista). Na janela de reação ele responde sem esperar. */
+  /** Quanto o bot "pensa" antes de jogar (padrão 1,2 s; o autor, 2026-12-21: a nuvem de pensamento fica à vista). Na janela de reação ele responde sem esperar (o Difícil, só o tempo da busca). */
   thinkMs?: number;
   setTimer(fn: () => void, ms: number): unknown;
   clearTimer(h: unknown): void;
@@ -501,8 +501,8 @@ export class LocalRoom implements RoomConnection {
    * raras que estão no ar (a folga de cena): um `state` novo troca a linha do tempo da mesa, e a jogada dele em 600 ms cortava a
    * cena do Ataque Absoluto de quem o atacou (decisoes.md 2026-11-01 (3)). Na janela, depois do momento de um Ás dele, ele espera também o
    * impacto (`MOMENT_TAIL_MS`): o passe ou o segundo Ás no fim da batida cortava o alvo quebrando e a ida do Ás ao cemitério. Um timer por vez. O Difícil começa
-   * a busca quando esse timer dispara e a continua em fatias (`#searchSlice`); na reação e na ordem do ataque não há busca, e a
-   * decisão sai na primeira fatia.
+   * a busca quando esse timer dispara e a continua em fatias (`#searchSlice`), também na ordem do ataque e na reação. A janela em
+   * que só resta passar demora o mesmo, para o tempo não contar ao jogador se o bot tem resposta.
    */
   #scheduleBot(): void {
     if (this.#closed || this.#botTimer !== null) return;
@@ -535,7 +535,7 @@ export class LocalRoom implements RoomConnection {
   /**
    * Uma fatia da busca do Difícil: avança o gerador até `SLICE_MS` (pelo `now` injetado) e, se não terminou, agenda a próxima
    * em outra tarefa (0 ms), para as batidas, os timers e a `FlashLock` não esperarem a decisão inteira. O gerador pode terminar
-   * já no primeiro passo (um só lance legal; ordem e reação, sem busca). Só joga quando ele devolve a ação.
+   * já no primeiro passo (um só lance legal, ou uma fase sem busca). Só joga quando ele devolve a ação.
    */
   #searchSlice(): void {
     const search = this.#search;
