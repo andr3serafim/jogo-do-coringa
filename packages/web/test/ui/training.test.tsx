@@ -17,10 +17,14 @@ import { getDiagnosticContext } from '../../src/app/diagnostic-context.ts';
 import { navigate } from '../../src/app/router.ts';
 import { readyPack, resetPacks } from '../../src/looks/load.ts';
 import * as localRoomModule from '../../src/model/local-room.ts';
-import { loadPastGames } from '../../src/model/past-games.ts';
 import { DEFAULT_PREFS, loadPrefs, savePrefs } from '../../src/model/storage.ts';
 import { Training, type LocalRoomModule } from '../../src/ui/screens/Training.tsx';
+import { fakeAccount } from './account-harness.tsx';
 import { fakeApi, memoryStore, seriousViolations } from './support.tsx';
+
+// O App monta o próprio controlador: aqui o cliente do Supabase é o de mentira, e nenhum teste fala com o projeto real.
+let account: ReturnType<typeof fakeAccount> | null = null;
+vi.mock('../../src/app/supabase.ts', () => ({ loadAuth: () => (account === null ? Promise.reject(new Error('sem conta')) : Promise.resolve(account.auth)) }));
 
 /** A semente fixa e o nível Médio na URL: o `?nivel=` pula a escolha, e a mesa dos testes nasce direto. */
 const SEED = '?semente=t1&nivel=medio';
@@ -746,7 +750,14 @@ describe('/treino: a sala nasce e morre com a tela', () => {
   });
 });
 
-describe('/treino: a partida terminada vai para a lista', () => {
+describe('/treino: a partida terminada vai para a conta', () => {
+  beforeEach(() => {
+    account = fakeAccount({ store: openStore('local').store });
+  });
+  afterEach(() => {
+    account = null;
+  });
+
   /** Desiste pelo menu (o treino acaba com o Bot vencendo) e deixa o `room` em FINISHED chegar. */
   async function concede(user: ReturnType<typeof fakeClock>['user'], advance: (ms: number) => void) {
     advance(5_000);
@@ -756,16 +767,19 @@ describe('/treino: a partida terminada vai para a lista', () => {
     advance(5_000);
     expect(screen.getByRole('dialog', { name: 'Bot venceu' })).toBeInTheDocument();
   }
-  const saved = () => loadPastGames(openStore('local').store, Date.now());
+  const saved = async () => {
+    await settle();
+    return account!.saved();
+  };
 
   it('grava uma linha com o replay da partida, e "Rever a partida" leva a /partidas/<id>', async () => {
     const { advance, user } = fakeClock();
     render(<App api={fakeApi()} />);
     await settle();
-    expect(saved()).toEqual([]);
+    expect(await saved()).toEqual([]);
 
     await concede(user, advance);
-    const [row, ...others] = saved();
+    const [row, ...others] = await saved();
     expect(others).toEqual([]);
     expect(row).toMatchObject({
       mode: { kind: 'training', level: 'medio' },
@@ -776,7 +790,6 @@ describe('/treino: a partida terminada vai para a lista', () => {
       rulesVersion: RULES_VERSION,
       replay: { name: 'treino-t1', seed: 't1', players: ['p1', 'p2'] },
     });
-    expect(row).not.toHaveProperty('key');
     expect(row!.replay!.steps.length).toBeGreaterThan(0);
 
     await user.click(screen.getByRole('button', { name: 'Rever a partida' }));
@@ -794,7 +807,7 @@ describe('/treino: a partida terminada vai para a lista', () => {
     );
     await settle();
     await concede(user, advance);
-    expect(saved()).toHaveLength(1);
+    expect(await saved()).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Rever a partida' })).toBeInTheDocument();
   });
 
@@ -810,7 +823,7 @@ describe('/treino: a partida terminada vai para a lista', () => {
     await settle();
     await concede(user, advance);
 
-    const rows = saved();
+    const rows = await saved();
     expect(rows).toHaveLength(2);
     expect(rows.map((row) => row.outcome.gameNo)).toEqual([1, 1]);
     expect(rows.map((row) => row.mode)).toEqual([
@@ -821,6 +834,17 @@ describe('/treino: a partida terminada vai para a lista', () => {
     expect(rows.every((row) => row.replay !== undefined)).toBe(true);
   });
 
+  it('o convidado não guarda nada: o fim traz o convite, e não o "Rever a partida"', async () => {
+    window.localStorage.clear();
+    const { advance, user } = fakeClock();
+    render(<App api={fakeApi()} />);
+    await settle();
+    await concede(user, advance);
+    expect(await saved()).toEqual([]);
+    expect(screen.getByText('Entre pelo Início para guardar e rever as próximas partidas.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Rever a partida' })).not.toBeInTheDocument();
+  });
+
   it('a revanche é outra linha, com o replay da sua própria partida', async () => {
     const { advance, user } = fakeClock();
     render(<App api={fakeApi()} />);
@@ -829,7 +853,7 @@ describe('/treino: a partida terminada vai para a lista', () => {
     await user.click(within(screen.getByRole('dialog', { name: 'Bot venceu' })).getByRole('button', { name: 'Revanche' }));
     await concede(user, advance);
 
-    const rows = saved();
+    const rows = await saved();
     expect(rows.map((row) => row.outcome.gameNo)).toEqual([2, 1]);
     expect(rows.map((row) => row.replay?.seed)).toEqual(['t1-2', 't1']);
     expect(rows[0]!.score).toEqual({ p1: 0, p2: 2 });

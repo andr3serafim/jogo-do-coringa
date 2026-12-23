@@ -29,7 +29,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { fixtureText } from './fixtures.ts';
-import { replayControl, replayCounter } from './helpers.ts';
+import { mockAccount, replayControl, replayCounter } from './helpers.ts';
 
 function required(name: string): string {
   const value = process.env[name];
@@ -93,7 +93,7 @@ for (const { looks: gameLooks, prefix } of runs) {
     test(`${prefix}${viewport.width} × ${viewport.height}`, async ({ page, browser }) => {
       test.setTimeout(90_000);
       await page.setViewportSize(viewport);
-      await page.addInitScript((games) => window.localStorage.setItem('coringa:partidas', games), fixtureWith(gameLooks));
+      await mockAccount(page, { signedIn: true, games: fixtureWith(gameLooks) });
       await page.goto(`/partidas/${gameId}`);
       await page.getByRole('combobox', { name: 'Rodada' }).selectOption(round);
       const next = replayControl(page, 'Próximo passo');

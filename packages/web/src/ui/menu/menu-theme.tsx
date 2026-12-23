@@ -1,9 +1,10 @@
-// O tema e o movimento das telas fora da mesa (decisoes.md 2026-11-18 (5)). O tema é rosa (o padrão) ou verde e mora nas preferências
-// (`menuTheme`); só o menu o troca. O movimento reduzido é o da chave (`reduceMotion`) ou o do sistema; a chave também muda no menu da
-// partida, então cada tela do menu a lê do armazenamento ao abrir (e de novo quando as Opções a trocam). Os dois chegam às telas por um
-// provedor que o `App` monta uma vez; gravar nunca apaga as outras preferências.
-import { createContext, useCallback, useContext, useMemo, useReducer, useState, type ReactNode } from 'react';
-import { loadPrefs, menuThemeOf, savePrefs, type KeyValueStore, type MenuTheme } from '../../model/storage.ts';
+// O tema e o movimento das telas fora da mesa (decisoes.md 2026-11-18 (5)). O tema é rosa ou verde (o padrão) e mora nas preferências
+// (`menuTheme`: na conta de quem entrou, no navegador do convidado); só o menu o troca. O movimento reduzido é o da
+// chave (`reduceMotion`) ou o do sistema; a chave também muda no menu da partida, então cada tela do menu a lê do armazenamento ao abrir (e
+// de novo quando as Opções a trocam). Os dois chegam às telas por um provedor que o `App` monta uma vez; gravar nunca apaga as outras preferências.
+import { createContext, useCallback, useContext, useMemo, useReducer, type ReactNode } from 'react';
+import { loadPrefs, menuThemeOf, type KeyValueStore, type MenuTheme } from '../../model/storage.ts';
+import { useAccount, useKeep } from '../account-context.ts';
 import { useReducedMotion } from '../anim/useReducedMotion.ts';
 
 export interface MenuThemeValue {
@@ -39,28 +40,31 @@ export function useMenuMotion(): MenuMotionValue {
   // A `version` no contexto faz quem lê redesenhar quando o menu troca a chave; a leitura é a cada desenho (um JSON pequeno): o valor
   // que o menu da partida gravou também vale ao voltar ao menu.
   const { store, setReduceMotion } = useContext(MenuMotionContext);
+  useAccount();
   const reduceMotion = store === null ? false : loadPrefs(store).reduceMotion;
   const reduced = useReducedMotion(reduceMotion);
   return { reduced, reduceMotion, setReduceMotion };
 }
 
 export function MenuThemeProvider({ store, children }: { store: KeyValueStore; children: ReactNode }) {
-  const [theme, setThemeState] = useState<MenuTheme>(() => menuThemeOf(loadPrefs(store)));
+  // Entrar, sair ou trocar o tema em outro aparelho muda a conta, e o tema com ela: lido a cada desenho.
+  useAccount();
+  const keep = useKeep(store);
   const [version, bump] = useReducer((n: number) => n + 1, 0);
-  // Lê de novo antes de gravar: outra tela (o menu da partida) pode ter mudado outra preferência desde a abertura.
+  const theme = menuThemeOf(loadPrefs(store));
   const setTheme = useCallback(
     (next: MenuTheme) => {
-      setThemeState(next);
-      savePrefs(store, { ...loadPrefs(store), menuTheme: next });
+      keep({ menuTheme: next });
+      bump();
     },
-    [store],
+    [keep],
   );
   const setReduceMotion = useCallback(
     (on: boolean) => {
-      savePrefs(store, { ...loadPrefs(store), reduceMotion: on });
+      keep({ reduceMotion: on });
       bump();
     },
-    [store],
+    [keep],
   );
   const themeValue = useMemo(() => ({ theme, setTheme }), [theme, setTheme]);
   const motionValue = useMemo(() => ({ store, version, setReduceMotion }), [store, version, setReduceMotion]);

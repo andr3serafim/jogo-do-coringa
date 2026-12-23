@@ -41,8 +41,8 @@ async function expectMenuWorks(page: Page): Promise<void> {
   await expect(overlay(page)).toHaveCount(0);
   await expect(menuTitle(page)).toBeVisible();
   await expect(page.locator('[inert]')).toHaveCount(0);
-  await page.getByRole('link', { name: 'Partidas anteriores' }).click();
-  await expect(page).toHaveURL(/\/partidas$/);
+  await page.getByRole('link', { name: /^Opções/ }).click();
+  await expect(page).toHaveURL(/\/opcoes$/);
 }
 
 test('a abertura toca inteira ao abrir no início: as cartas e o Coringa, de 2 a 3,5 s, e termina no menu, sem erro no console', async ({ page }) => {

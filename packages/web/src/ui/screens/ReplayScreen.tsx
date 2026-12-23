@@ -1,25 +1,31 @@
 // A tela do replay de uma partida da lista (`/partidas/<id>`, spec do polimento §4.3): acha a partida, confere que dá para
-// revê-la e monta a trilha (o motor re-executado, `replay-track.ts`), uma vez, ao abrir. Quem navega pela trilha é o
-// `ReplayViewer`. Os casos sem mesa (id que não está mais no navegador, partida sem replay, replay que nem começa) mostram o
-// motivo e o caminho de volta à lista, e nunca quebram a tela. Ao abrir, o foco vai ao título (o da tela sem mesa, ou o da mesa).
+// revê-la e monta a trilha (o motor re-executado, `replay-track.ts`), uma vez. A que acabou de ser jogada está na memória da página e abre
+// sem rede; as outras vêm da conta. Quem navega pela trilha é o `ReplayViewer`. Os casos sem mesa (id que não está mais na conta, partida
+// sem replay, replay que nem começa, sem conexão) mostram o motivo e o caminho de volta à lista, e nunca quebram a tela. Ao abrir, o foco
+// vai ao título (o da tela sem mesa, ou o da mesa). O convidado vê o convite para entrar.
 //
 // Entra por `React.lazy` (`App.tsx`), com `key={id}` (outro id é outra partida): fica fora do JavaScript inicial, e por isso a
 // exportação é a `default`.
-import { useState } from 'react';
-import { BACK_TO_LIST_LABEL, PAST_GAMES_LABEL } from '../../model/copy.ts';
+import { useEffect, useState, type ReactNode } from 'react';
+import { historyOf, type GameHistory } from '../../app/history.ts';
+import { BACK_TO_LIST_LABEL, PAST_GAMES_LABEL, SCREEN_LOADING_TEXT } from '../../model/copy.ts';
 import { roomNames } from '../../model/history.ts';
-import { findPastGame, type PastGame } from '../../model/past-games.ts';
+import type { PastGame } from '../../model/past-games.ts';
 import {
   myName,
   NO_REPLAY_TEXT,
   opponentName,
+  PAST_GAMES_OFFLINE_TEXT,
   replayStoppedText,
+  RETRY_LABEL,
   UNKNOWN_GAME_TEXT,
 } from '../../model/past-games-copy.ts';
 import { buildTrack, type ReplayTrack } from '../../model/replay-track.ts';
 import { loadPrefs, type KeyValueStore, type Prefs } from '../../model/storage.ts';
+import { useAccount } from '../account-context.ts';
 import { requestLook } from '../cards/LooksProvider.tsx';
-import { AppLink, Panel, Screen, Title } from '../parts.tsx';
+import { AppLink, Button, Panel, Screen, Title } from '../parts.tsx';
+import { GuestGames } from './GuestGames.tsx';
 import { ReplayViewer } from './ReplayViewer.tsx';
 
 export interface ReplayScreenProps {
@@ -28,10 +34,9 @@ export interface ReplayScreenProps {
   id: string;
 }
 
-type Loaded = { kind: 'text'; text: string } | { kind: 'viewer'; game: PastGame; track: ReplayTrack; prefs: Prefs };
+type Loaded = { kind: 'loading' } | { kind: 'offline' } | { kind: 'text'; text: string } | { kind: 'viewer'; game: PastGame; track: ReplayTrack; prefs: Prefs };
 
-function load(store: KeyValueStore, id: string): Loaded {
-  const game = findPastGame(store, id, Date.now());
+function prepare(store: KeyValueStore, game: PastGame | null): Loaded {
   if (game === null) return { kind: 'text', text: UNKNOWN_GAME_TEXT };
   const { replay } = game;
   // Uma entrada estragada pode guardar um assento que não joga o replay: sem ele a vista não existe.
@@ -54,18 +59,53 @@ function load(store: KeyValueStore, id: string): Loaded {
 }
 
 export default function ReplayScreen({ store, id }: ReplayScreenProps) {
-  const [loaded] = useState(() => load(store, id));
-  if (loaded.kind === 'text') return <Message text={loaded.text} />;
+  const { account, controller } = useAccount();
+  if (account === null || controller === null) return <GuestGames />;
+  return <AccountReplay key={account.id} history={historyOf(controller)} store={store} id={id} />;
+}
+
+function AccountReplay({ history, store, id }: ReplayScreenProps & { history: GameHistory }) {
+  const [loaded, setLoaded] = useState<Loaded>(() => {
+    const game = history.peek(id);
+    return game === null ? { kind: 'loading' } : prepare(store, game);
+  });
+  useEffect(() => {
+    if (loaded.kind !== 'loading') return;
+    let live = true;
+    history.find(id).then(
+      (game) => {
+        if (live) setLoaded(prepare(store, game));
+      },
+      () => {
+        if (live) setLoaded({ kind: 'offline' });
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [history, store, id, loaded]);
+
+  // Uma chave por aviso: o título do novo recebe o foco, que estava no botão que saiu.
+  if (loaded.kind === 'loading') return <Message key="loading" text={SCREEN_LOADING_TEXT} role="status" />;
+  if (loaded.kind === 'offline') {
+    return (
+      <Message key="offline" text={PAST_GAMES_OFFLINE_TEXT} role="alert">
+        <Button onClick={() => setLoaded({ kind: 'loading' })}>{RETRY_LABEL}</Button>
+      </Message>
+    );
+  }
+  if (loaded.kind === 'text') return <Message key="text" text={loaded.text} />;
   return <ReplayViewer game={loaded.game} track={loaded.track} prefs={loaded.prefs} />;
 }
 
 /** Uma tela sem mesa: o motivo e o caminho de volta. */
-function Message({ text }: { text: string }) {
+function Message({ text, role, children }: { text: string; role?: 'status' | 'alert'; children?: ReactNode }) {
   return (
     <Screen>
       <Title focusOnMount>{PAST_GAMES_LABEL}</Title>
       <Panel>
-        <p>{text}</p>
+        <p role={role}>{text}</p>
+        {children}
         <AppLink to="/partidas">{BACK_TO_LIST_LABEL}</AppLink>
       </Panel>
     </Screen>

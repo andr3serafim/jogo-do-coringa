@@ -17,12 +17,11 @@ import {
   loadNickname,
   loadPrefs,
   loadSeat,
-  saveNickname,
   saveSeat,
   type KeyValueStore,
   type SeatSession,
 } from '../../model/storage.ts';
-import { useAccount } from '../account-context.ts';
+import { useKeep } from '../account-context.ts';
 import { useReducedMotion } from '../anim/useReducedMotion.ts';
 import { requestLook } from '../cards/LooksProvider.tsx';
 import { IntroBoundary } from '../intro/IntroBoundary.tsx';
@@ -137,7 +136,7 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
   });
   const [nickname, setNickname] = useState(() => loadNickname(store));
   const [nicknameError, setNicknameError] = useState<string | null>(null);
-  const { controller } = useAccount();
+  const keep = useKeep(store);
   const [busy, setBusy] = useState(false);
   // Sem `sessionStorage` de verdade a marca não sobrevive à recarga: `null` quer dizer "não recarregue" (spec §6.3).
   const [reloadMarks] = useState(() => openReloadMarks(marks));
@@ -182,8 +181,7 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
       const sent = sentLook(loadPrefs(store).look ?? DEFAULT_LOOK);
       const joined = await (sent === undefined ? api.join(code, valid) : api.join(code, valid, sent));
       const seat: SeatSession = { token: joined.token, playerId: joined.playerId, nickname: valid };
-      saveNickname(store, valid);
-      void controller?.keepNickname(valid);
+      keep({ nickname: valid });
       saveSeat(store, code, seat);
       setStep({ kind: 'online', seat });
     } catch (error) {

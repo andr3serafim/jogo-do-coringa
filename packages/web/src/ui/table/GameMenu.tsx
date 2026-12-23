@@ -8,6 +8,7 @@
 import type { Look } from '@coringa/protocol';
 import { useEffect, useId, useState } from 'react';
 import {
+  CHOICES_NOT_SAVED_TEXT,
   CONCEDE_LABEL,
   CONCEDE_TITLE,
   CONCEDE_WARNING,
@@ -29,6 +30,7 @@ import {
 } from '../../model/copy.ts';
 import type { TrainingLevel } from '../../model/local-room.ts';
 import type { Prefs } from '../../model/storage.ts';
+import { useUnsaved } from '../account-context.ts';
 import { useSystemReducedMotion } from '../anim/useReducedMotion.ts';
 import { copyText } from '../clipboard.ts';
 import { LookChoice } from '../LookChoice.tsx';
@@ -126,6 +128,7 @@ export function GameMenu({
 }: GameMenuProps) {
   const titleId = useId();
   const systemReduced = useSystemReducedMotion();
+  const unsaved = useUnsaved();
   const [rulesOpen, setRulesOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
@@ -226,6 +229,11 @@ export function GameMenu({
               <LookChoice value={look.value} onChange={look.onChange} />
             </div>
           )}
+          {unsaved ? (
+            <p role="alert" className="font-bold">
+              {CHOICES_NOT_SAVED_TEXT}
+            </p>
+          ) : null}
         </section>
 
         {version === null ? null : (

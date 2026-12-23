@@ -6,11 +6,11 @@ import { act, cleanup as unmountAll, render, screen } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { LAYOUT_SPRING } from '../../src/ui/anim/motion.ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { recordPastGame, type PastGame } from '../../src/model/past-games.ts';
+import type { PastGame } from '../../src/model/past-games.ts';
 import ReplayScreen from '../../src/ui/screens/ReplayScreen.tsx';
 import { realReplay } from '../fixtures.ts';
 import { advance, cleanup } from './anim-harness.tsx';
-import { memoryStore } from './support.tsx';
+import { fakeAccount } from './account-harness.tsx';
 
 vi.mock('motion/react-m', async () => {
   const React = await import('react');
@@ -47,7 +47,6 @@ const REPLAY = realReplay('ui-1');
 
 type Entry = Omit<PastGame, 'id'>;
 
-// Uma data fixa venceria (a lista esconde as partidas com mais de 30 dias): a de agora, lida com o relógio falso, fica no futuro.
 const ENTRY: Entry = {
   date: Date.now(),
   mode: { kind: 'training', level: 'medio' },
@@ -70,9 +69,9 @@ function open() {
   };
   vi.stubGlobal('jest', { advanceTimersByTime: advanceInAct });
   const user = userEvent.setup({ advanceTimers: advanceInAct });
-  const store = memoryStore();
-  const game = recordPastGame(store, ENTRY, 1_000)!;
-  const view = render(<ReplayScreen store={store} id={game.id} />);
+  const { store, history, wrapper } = fakeAccount();
+  const game = history.record({ ...ENTRY, id: 'aberta' })!;
+  const view = render(<ReplayScreen store={store} id={game.id} />, { wrapper });
   return { user, ...view };
 }
 

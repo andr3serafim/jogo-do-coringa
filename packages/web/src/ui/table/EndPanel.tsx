@@ -1,6 +1,6 @@
 // O fim da partida (spec §2.5): um painel sobre a mesa final, que continua à vista e só para ver. Diz o resultado, o motivo
 // (do motor, ou da `cause` do servidor nos W.O.) e o placar da sala, e tem **Revanche** (alterna), **Ver a mesa** (recolhe),
-// **Rever a partida** (só quando ela ficou guardada com replay) e **Nova sala**. É um `<dialog>` modal; recolhido, vira uma
+// **Rever a partida** (só para quem está na conta, com o replay) e **Nova sala**. É um `<dialog>` modal; recolhido, vira uma
 // faixa no pé da tela com o resultado, o estado da revanche e o botão que o abre de novo, para a revanche não ficar fora de
 // alcance.
 //
@@ -60,6 +60,8 @@ export interface EndPanelProps {
   newRoomLabel?: string;
   /** Abre o replay da partida que acabou. Sem ele (partida sem replay guardado) o botão "Rever a partida" não existe. */
   onReview?: () => void;
+  /** O que dizer sobre guardar a partida: o convite ao convidado, ou a falha. */
+  saveNote?: string;
   /**
    * Uma nota dentro do diálogo, entre o placar e os botões (o tutorial põe aqui a dica do fim). Tem que ser aqui: o diálogo é
    * modal, e uma dica fora dele fica inerte (sem clique, sem foco e fora da árvore de acessibilidade) atrás dele. A nota também
@@ -81,6 +83,7 @@ export function EndPanel({
   onNewRoom,
   newRoomLabel = NEW_ROOM_LABEL,
   onReview,
+  saveNote,
   note,
 }: EndPanelProps) {
   const titleId = useId();
@@ -204,6 +207,10 @@ export function EndPanel({
                 </Button>
               ) : null}
             </div>
+            {/* Vazio e já na página: o leitor de tela só anuncia a falha, que chega depois, numa região que já existia. */}
+            <p aria-live="polite" data-guardar className="text-center text-sm font-bold empty:hidden">
+              {saveNote}
+            </p>
           </div>
         </section>
       </Modal>

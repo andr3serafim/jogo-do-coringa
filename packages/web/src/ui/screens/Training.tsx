@@ -25,7 +25,8 @@ import {
 import type { TrainingLevel } from '../../model/local-room.ts';
 import { botLook } from '../../model/looks.ts';
 import type { Session } from '../../model/session.ts';
-import { loadLevel, loadPrefs, saveLevel, type KeyValueStore } from '../../model/storage.ts';
+import { loadLevel, loadPrefs, type KeyValueStore } from '../../model/storage.ts';
+import { useKeep } from '../account-context.ts';
 import { requestLook } from '../cards/LooksProvider.tsx';
 import { HpChoice } from '../HpChoice.tsx';
 import { Button, Screen, Title } from '../parts.tsx';
@@ -46,7 +47,7 @@ import {
 export type { LocalRoomModule };
 
 export interface TrainingProps {
-  /** Onde as preferências do menu (passe automático, movimento reduzido) ficam guardadas. */
+  /** Onde as preferências do convidado ficam guardadas; as de quem entrou ficam na conta. */
   store: KeyValueStore;
   /** Carrega o módulo da sala local (os testes trocam). Tem que ser estável entre renderizações. */
   load?: () => Promise<LocalRoomModule>;
@@ -77,6 +78,7 @@ type Step =
 
 export function Training({ store, load = loadLocalRoom, reload = defaultReload }: TrainingProps) {
   const [step, setStep] = useState<Step>({ kind: 'loading' });
+  const keep = useKeep(store);
 
   useEffect(() => {
     let live = true;
@@ -119,7 +121,7 @@ export function Training({ store, load = loadLocalRoom, reload = defaultReload }
           choose: (level, hp) => {
             // Uma sala só: o segundo clique antes de a mesa aparecer não cria outra.
             if (!live || dispose !== null) return;
-            saveLevel(store, level);
+            keep({ level });
             try {
               begin(module, level, hp);
             } catch {
@@ -133,7 +135,7 @@ export function Training({ store, load = loadLocalRoom, reload = defaultReload }
       live = false;
       dispose?.();
     };
-  }, [load, store]);
+  }, [keep, load, store]);
 
   switch (step.kind) {
     case 'loading':

@@ -6,9 +6,9 @@ import { failOnConsoleErrors, mockAccount, settled } from './helpers.ts';
 const enter = { name: 'Entrar com Google' };
 const avatar = { name: 'Sua conta' };
 
-test('entra, segue na conta ao recarregar, leva o apelido e sai', async ({ page }) => {
+test('entra, segue na conta ao recarregar, leva o apelido e as escolhas e sai', async ({ page }) => {
   const guard = failOnConsoleErrors(page);
-  await mockAccount(page);
+  const { calls } = await mockAccount(page);
   await page.goto('/');
   await page.getByRole('button', enter).click();
   await expect(page.getByRole('button', avatar)).toBeVisible();
@@ -25,9 +25,21 @@ test('entra, segue na conta ao recarregar, leva o apelido e sai', async ({ page 
   await expect(page.getByLabel('Seu apelido')).toHaveValue('Duda');
   await page.getByRole('link', { name: 'Início' }).click();
 
+  // O tema escolhido na conta fica nela, e não no navegador: volta ao recarregar, e sai junto com a pessoa.
+  const theme = () => page.locator('main.menu').getAttribute('data-tema');
+  const guest = await theme();
+  await page.locator('.menu-tema').click();
+  await expect.poll(theme).not.toBe(guest);
+  const chosen = await theme();
+  await expect.poll(() => calls.includes('/auth/v1/user')).toBe(true);
+  expect(await page.evaluate(() => localStorage.getItem('coringa:prefs'))).toBeNull();
+  await page.reload();
+  await expect.poll(theme).toBe(chosen);
+
   await page.getByRole('button', avatar).click();
   await page.getByRole('button', { name: 'Sair' }).click();
   await expect(page.getByRole('button', enter)).toBeFocused();
+  expect(await theme()).toBe(guest);
   guard.expectClean();
 });
 
@@ -70,8 +82,7 @@ test('com o serviço fora do ar, avisa, e o jogo segue', async ({ page }) => {
 test('o Início cabe sem rolar, e os botões dos cantos não cobrem o menu, como convidado e na conta', async ({ page }) => {
   await mockAccount(page);
   await page.goto('/');
-  // Os três primeiros são celulares com a barra do navegador aberta. A 320 × 568 o convidado rola 18 px enquanto a lista tiver quatro itens
-  // (até "Partidas anteriores" ir para o menu da pessoa).
+  // Os três primeiros são celulares com a barra do navegador aberta.
   const sizes = [[360, 520], [360, 560], [390, 664], [360, 640], [390, 844], [1366, 657], [320, 568]] as const;
   const measure = async (who: 'convidado' | 'na conta') => {
     for (const [width, height] of sizes) {
@@ -86,7 +97,7 @@ test('o Início cabe sem rolar, e os botões dos cantos não cobrem o menu, como
           covered: corners.some((c) => items.some((i) => c.left < i.right && c.right > i.left && c.top < i.bottom && c.bottom > i.top)),
         };
       });
-      expect(scroll, `${who} em ${width}×${height}: rolagem`).toBeLessThanOrEqual(who === 'convidado' && width === 320 ? 24 : 0);
+      expect(scroll, `${who} em ${width}×${height}: rolagem`).toBe(0);
       expect(covered, `${who} em ${width}×${height}: item coberto`).toBe(false);
     }
   };

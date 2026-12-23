@@ -75,16 +75,16 @@ describe('apagar', () => {
   };
 
   it('a confirmação de todas diz quantas são, no singular e no plural', () => {
-    expect(clearPastGamesText(1)).toBe('A partida guardada neste navegador some. Não dá para desfazer.');
-    expect(clearPastGamesText(5)).toBe('As 5 partidas guardadas neste navegador somem. Não dá para desfazer.');
+    expect(clearPastGamesText(1)).toBe('A partida guardada na sua conta some. Não dá para desfazer.');
+    expect(clearPastGamesText(5)).toBe('As 5 partidas guardadas na sua conta somem. Não dá para desfazer.');
   });
 
   it('a confirmação de uma diz qual é, e fala do replay só quando ela tem um', () => {
     expect(deletePastGameText(game, false)).toBe(
-      'A partida contra Duda de 25/10, 14:30 (Vitória) some deste navegador. Não dá para desfazer.',
+      'A partida contra Duda de 25/10, 14:30 (Vitória) some da sua conta. Não dá para desfazer.',
     );
     expect(deletePastGameText({ ...game, outcome: win('p2') }, true)).toBe(
-      'A partida contra Duda de 25/10, 14:30 (Derrota) some deste navegador, junto com o replay. Não dá para desfazer.',
+      'A partida contra Duda de 25/10, 14:30 (Derrota) some da sua conta, junto com o replay. Não dá para desfazer.',
     );
   });
 });

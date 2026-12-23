@@ -8,7 +8,11 @@ import type { PastGameMode, StoredOutcome } from './past-games.ts';
 
 // --- A lista ---
 
-export const PAST_GAMES_EMPTY_TEXT = 'Nenhuma partida terminada neste navegador.';
+export const PAST_GAMES_EMPTY_TEXT = 'Nenhuma partida guardada ainda. As 10 últimas que você terminar aparecem aqui.';
+/** O convidado que abre a lista ou um replay por um link. */
+export const PAST_GAMES_GUEST_TEXT = 'Entre para guardar e rever suas próximas partidas.';
+export const PAST_GAMES_OFFLINE_TEXT = 'Não deu para carregar suas partidas. Verifique a conexão.';
+export const RETRY_LABEL = 'Tentar de novo';
 /** O botão de cada linha com replay. O nome é só este; o resto da linha o descreve (`aria-describedby`). */
 export const REVIEW_LABEL = 'Rever';
 
@@ -59,8 +63,8 @@ export const DELETE_PAST_GAME_TITLE = 'Apagar esta partida?';
 
 export const clearPastGamesText = (count: number): string =>
   count === 1
-    ? 'A partida guardada neste navegador some. Não dá para desfazer.'
-    : `As ${count} partidas guardadas neste navegador somem. Não dá para desfazer.`;
+    ? 'A partida guardada na sua conta some. Não dá para desfazer.'
+    : `As ${count} partidas guardadas na sua conta somem. Não dá para desfazer.`;
 
 /** Diz qual partida é (adversário, data e resultado), e fala do replay só quando ela tem um. */
 export function deletePastGameText(
@@ -68,13 +72,13 @@ export function deletePastGameText(
   withReplay: boolean,
 ): string {
   const which = `${againstText(game.names.opponent)} de ${pastGameDateText(game.date)} (${pastGameResultText(game.outcome, game.seat)})`;
-  return `A partida ${which} some deste navegador${withReplay ? ', junto com o replay' : ''}. Não dá para desfazer.`;
+  return `A partida ${which} some da sua conta${withReplay ? ', junto com o replay' : ''}. Não dá para desfazer.`;
 }
 
+export const DELETING_TEXT = 'Apagando…';
 export const PAST_GAME_DELETED_TEXT = 'Partida apagada.';
 export const PAST_GAMES_CLEARED_TEXT = 'Histórico apagado.';
-/** O armazenamento recusou (bloqueio, aba privada): a lista na tela é a que continua guardada. */
-export const DELETE_FAILED_TEXT = 'O navegador não deixou apagar. Tente de novo.';
+export const DELETE_FAILED_TEXT = 'Não deu para apagar. Verifique a conexão e tente de novo.';
 
 // --- O visualizador ---
 
@@ -105,5 +109,5 @@ const withoutFinalDot = (message: string): string => message.trim().replace(/\.+
 export const replayStoppedText = (step: number, message: string): string =>
   step === 0 ? `O replay não pôde começar: ${withoutFinalDot(message)}.` : `O replay parou no passo ${step}: ${withoutFinalDot(message)}.`;
 
-export const UNKNOWN_GAME_TEXT = 'Esta partida não está mais neste navegador.';
+export const UNKNOWN_GAME_TEXT = 'Esta partida não está mais na sua conta.';
 export const NO_REPLAY_TEXT = 'Esta partida não tem replay.';

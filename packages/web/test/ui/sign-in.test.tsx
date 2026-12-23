@@ -2,12 +2,12 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AccountController } from '../../src/app/account.ts';
 import { App } from '../../src/app/App.tsx';
 import { ACCOUNT_KEY } from '../../src/model/account.ts';
 import { AccountContext } from '../../src/ui/account-context.ts';
 import Privacy from '../../src/ui/screens/Privacy.tsx';
 import SignIn from '../../src/ui/screens/SignIn.tsx';
+import { fakeAccount } from './account-harness.tsx';
 import { fakeApi, memoryStore, seriousViolations } from './support.tsx';
 
 const SESSION = JSON.stringify({ user: { id: 'u1', user_metadata: {} } });
@@ -16,15 +16,13 @@ const FAILED = 'Não deu para entrar agora. Você pode jogar como convidado.';
 function setup(url: string, options: { signedIn?: boolean; exchange?: () => Promise<void> } = {}) {
   window.history.replaceState(null, '', url);
   const store = memoryStore();
-  if (options.signedIn) store.set(ACCOUNT_KEY, SESSION);
   const exchange = vi.fn<(code: string) => Promise<void>>(() => {
     // O código já saiu do endereço quando a troca começa.
     expect(window.location.search).toBe('');
     return options.exchange?.() ?? Promise.resolve(store.set(ACCOUNT_KEY, SESSION));
   });
-  const nothing = () => Promise.resolve();
-  const auth = { signIn: nothing, exchange, signOut: nothing, deleteAccount: nothing, setNickname: nothing };
-  const controller = new AccountController({ store, loadAuth: () => Promise.resolve(auth), origin: 'https://jogo.test' });
+  const { auth, controller } = fakeAccount({ signedIn: options.signedIn ?? false, store });
+  auth.exchange.mockImplementation(exchange);
   const depth = window.history.length;
   const view = render(
     <StrictMode>
@@ -100,11 +98,9 @@ describe('/privacidade', () => {
   it('diz o que é guardado, para quê, quem vê, onde fica e como apagar', async () => {
     const { container } = render(<Privacy />);
     const text = container.textContent;
-    for (const part of ['nome, e-mail e foto', 'apelido', 'quem administra o jogo', 'país e estado', 'Supabase', 'São Paulo', 'Excluir conta', 'sem conta']) {
+    for (const part of ['nome, e-mail e foto', 'apelido', 'deck', 'Coringa', 'tema', 'som', 'nível do treino', '10 últimas partidas', 'Partidas anteriores', 'quem administra o jogo', 'país e estado', 'Supabase', 'São Paulo', 'Excluir conta', 'sem conta']) {
       expect(text).toContain(part);
     }
-    // As partidas só vão para a conta no próximo passo: até lá, a página não promete isso.
-    expect(text).not.toMatch(/partidas/i);
     expect(await seriousViolations(container)).toEqual([]);
   });
 });

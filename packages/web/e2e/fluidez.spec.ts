@@ -10,7 +10,7 @@
 //
 // Os cacos e a poeira duram menos de meio segundo: quem os procura é a própria página, a cada quadro (como em `scenes.spec.ts`).
 import { expect, test, type Page } from '@playwright/test';
-import { failOnConsoleErrors, replayControl, replayCounter } from './helpers.ts';
+import { failOnConsoleErrors, mockAccount, replayControl, replayCounter } from './helpers.ts';
 import { fixtureGames, fixtureText } from './fixtures.ts';
 
 const SPECIALS = fixtureText('especiais');
@@ -18,7 +18,7 @@ const GAME_ID = (JSON.parse(SPECIALS) as Array<{ id: string }>)[0]!.id;
 
 /** Abre o replay parado no passo `step` (a rodada `round` é o atalho até perto dele). */
 async function openAt(page: Page, round: number, step: number): Promise<void> {
-  await page.addInitScript((games) => window.localStorage.setItem('coringa:partidas', games), SPECIALS);
+  await mockAccount(page, { signedIn: true, games: SPECIALS });
   await page.goto(`/partidas/${GAME_ID}`);
   await page.getByRole('combobox', { name: 'Rodada' }).selectOption(String(round));
   const next = replayControl(page, 'Próximo passo');
@@ -131,7 +131,7 @@ test.describe('360 × 640, a rolagem dos campos', () => {
 
   test('a Devastação rola os campos até a fileira atingida, e nenhuma carta é animada pela rolagem', async ({ page }) => {
     const guard = failOnConsoleErrors(page);
-    await page.addInitScript((games) => window.localStorage.setItem('coringa:partidas', games), DEVASTATION.json);
+    await mockAccount(page, { signedIn: true, games: DEVASTATION.json });
     await page.goto(`/partidas/${DEVASTATION.id}`);
     // Rodada 43, passo 210 → 211: a sua Devastação derruba a Defesa do Bot.
     await page.getByRole('combobox', { name: 'Rodada' }).selectOption('43');

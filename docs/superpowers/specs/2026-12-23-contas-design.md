@@ -4,6 +4,9 @@
 
 **Mudança do autor, 2026-12-23:** mesmo na conta, o jogo exige um apelido antes de buscar ou criar sala; ele fica salvo na conta e aparece no lugar do nome do Google, em toda parte deste documento que fala em nome.
 
+**Mudança do autor, 2026-12-23 (PR 2):** as escolhas de quem entrou (deck, Coringa, tema, som, música, volume, movimento reduzido, passe
+automático, nível do treino, tutorial feito e apelido) também ficam na conta, e não no navegador. As do convidado continuam no navegador. Ver §4.4.
+
 As decisões do autor (2026-12-23) estão marcadas com **[A]**. O que está marcado com **[P]** é proposta deste documento, e ele pode trocar.
 
 ## 1. Para quê
@@ -18,7 +21,7 @@ prepara a base de level, patente, ranking e pet, que ficam para depois.
 - Não piorar nada para quem joga como convidado, fora o histórico, que passa a ser de quem entrou **[A]**.
 
 **Fora desta fase:** entrada por e-mail **[A]**, level, patente, ranking, pet, perfil público, trocar foto, mostrar a conta ao oponente,
-apelido preso à conta, preferências sincronizadas.
+apelido preso à conta.
 
 **O que seria um fracasso mesmo funcionando:** alguém ser obrigado a entrar para jogar; a mesa travar ou demorar porque o banco caiu; a
 pessoa entrar no fim de uma partida esperando salvá-la e perdê-la.
@@ -102,7 +105,7 @@ Fecha com Esc, com toque fora e ao escolher; o foco volta ao avatar.
 
 ### 3.6 Privacidade [P]
 
-- Página curta `/privacidade`, ligada no Início: o que é guardado (nome, e-mail e foto do Google e as 10 últimas partidas, com o apelido dos dois),
+- Página curta `/privacidade`, ligada no Início: o que é guardado (nome, e-mail e foto do Google, as escolhas no jogo e as 10 últimas partidas, com o apelido dos dois),
   para quê, onde, e como apagar. O Google a exige para verificar a marca, e a LGPD pede as informações.
 - "Excluir conta" apaga na hora a conta e as partidas, com confirmação.
 - Nome, e-mail e foto do Google **nunca** aparecem para o oponente. O apelido continua sendo o que a pessoa digita e não é preenchido com o
@@ -118,16 +121,15 @@ Uma tabela, `partidas`, com uma linha por partida:
 
 | Coluna | Conteúdo |
 |---|---|
-| `id` | Identificador curto usado em `/partidas/<id>`, gerado no navegador |
+| `id` | Usado em `/partidas/<id>`: online, a sala e o número da partida (`abc234-3`); no treino, a hora e um sorteio |
 | `user_id` | Dono; apagar a conta apaga as partidas |
-| `key` | Identifica a partida: `sala:<código>:<n>` online, um valor único no treino |
 | `created_at` | Hora do banco; define a ordem e quem sai na 11ª |
 | `data` | A partida no formato `PastGame` de hoje, com o replay |
 
 O banco, e não o navegador, garante:
 
 - cada um só lê, grava, altera e apaga as próprias partidas (RLS nas quatro operações);
-- a mesma partida não entra duas vezes (`user_id` + `key` único), para quem volta a uma sala terminada;
+- a mesma partida não entra duas vezes (`user_id` + `id` é a chave da tabela), para quem volta a uma sala terminada;
 - o máximo de 10 por pessoa (gatilho depois de inserir);
 - um tamanho máximo por partida. As partidas de exemplo do repositório têm de 6 a 40 KB; **[P]** teto de 200 KB.
 
@@ -142,8 +144,8 @@ O SQL fica versionado em `supabase/migrations/`. Vai ao banco antes do deploy da
 - **Volta do Google com PKCE**, para o token não vir na URL. O padrão do cliente puro é outro, então precisa ser configurado.
 - **Um módulo de histórico** com listar, buscar, gravar e apagar substitui o acesso ao navegador em `useRecordPastGame`, `PastGames` e
   `ReplayScreen`, que hoje são síncronos. A conferência dos dados lidos (`past-games.ts`) continua.
-- **Gravação em dois tempos**, como hoje: a linha entra quando a partida acaba, e o replay, que online chega logo depois, a completa. As duas usam a
-  mesma `key`, então repetir não duplica.
+- **Gravação em dois tempos**, como hoje: a linha entra quando a partida acaba, e o replay, que online chega logo depois, a completa. As duas usam o
+  mesmo `id`, então repetir não duplica.
 - **O dono é quem está na conta quando a partida acaba.** Sair da conta limpa a memória do histórico.
 - **Limpeza:** a chave antiga `coringa:partidas` é apagada ao abrir o jogo.
 - **Banco fora do ar ou pausado:** nada na mesa, no menu ou no fim de partida espera por ele.
@@ -154,6 +156,16 @@ O SQL fica versionado em `supabase/migrations/`. Vai ao banco antes do deploy da
   do Google, em `img-src` (a confirmar com uma conta real). `script-src` continua fechado. O teste `assets-config.test.ts` muda junto, de propósito.
 - O repositório é público: o endereço do projeto e a chave **pública** podem estar nele, porque vão ao navegador de todos e quem protege é o RLS.
   A chave de serviço e o segredo do Google nunca entram no repositório nem na conversa.
+
+### 4.4 As escolhas de quem entrou
+
+- Ficam nos dados da pessoa (`user_metadata`), com o começo `coringa_`, sem tabela nova. A pessoa pode mudá-las: servem para mostrar, nunca para
+  permitir algo. Vêm junto com a sessão, então o Início já abre com o tema certo, sem rede.
+- Trocar vale na hora; o envio segue por trás, um por vez, cada um com tudo o que ainda não chegou. Se falhar, a escolha vale até fechar a
+  página, com aviso nas Opções e no menu da partida, e vai junto no envio seguinte.
+- A conta que ainda não guardou nada começa com as escolhas do navegador em que a pessoa entrou. Ao sair, o aparelho volta às de convidado.
+- Ao abrir o jogo com alguém na conta, a sessão é renovada para trazer o que mudou em outro aparelho. Por isso o cliente do Supabase é carregado
+  nessa hora, ainda fora do JavaScript inicial; o convidado não o carrega.
 
 ## 5. Caminhos considerados
 

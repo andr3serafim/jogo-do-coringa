@@ -19,6 +19,7 @@ import {
   equipPanel,
   expectHudFits,
   failOnConsoleErrors,
+  mockAccount,
   handIds,
   openDialog,
   openMenu,
@@ -411,6 +412,7 @@ test('partida online terminada: as duas telas oferecem "Rever a partida", o repl
   const ana = await newPlayer(browser, 'Ana');
   const duda = await newPlayer(browser, 'Duda');
   const players = [ana, duda];
+  for (const player of players) await mockAccount(player.page, { signedIn: true, nickname: player.name });
   const code = await startOnlineGame(ana, duda);
 
   // Um Equipar de cada um antes de desistir: o replay tem passos para andar (desistindo logo na largada ele poderia ter zero).

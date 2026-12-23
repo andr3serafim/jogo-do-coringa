@@ -14,10 +14,11 @@ export default function Privacy() {
         Privacidade
       </MenuTitle>
       <MenuPanel title="O que guardamos" order={1}>
-        <p>Seu nome, e-mail e foto da conta Google, e o apelido com que você joga. O jogo mostra só o apelido e, para você, a sua foto.</p>
+        <p>Seu nome, e-mail e foto da conta Google, e as suas escolhas no jogo: apelido, deck, Coringa, tema, som e nível do treino. O jogo mostra só o apelido e, para você, a sua foto.</p>
+        <p>Também as suas 10 últimas partidas, com as jogadas e os apelidos dos dois jogadores.</p>
       </MenuPanel>
       <MenuPanel title="Para quê" order={2}>
-        <p>Para reconhecer você ao entrar e lembrar o seu apelido em qualquer aparelho. Não vendemos seus dados nem os usamos em anúncios.</p>
+        <p>Para reconhecer você ao entrar, lembrar as suas escolhas e deixar você rever as suas partidas, em qualquer aparelho. Não vendemos seus dados nem os usamos em anúncios.</p>
       </MenuPanel>
       <MenuPanel title="Quem vê" order={3}>
         <p>Você e quem administra o jogo. O oponente vê só o seu apelido e, na busca, o seu país e estado.</p>
@@ -26,7 +27,7 @@ export default function Privacy() {
         <p>No Supabase, o serviço que guarda as contas, em servidores em São Paulo. A entrada é feita pelo Google.</p>
       </MenuPanel>
       <MenuPanel title="Como apagar" order={5}>
-        <p>No Início, toque na sua foto e em “Excluir conta”. Tudo é apagado na hora, e não dá para desfazer.</p>
+        <p>As partidas, em “Partidas anteriores”, uma a uma ou todas. Tudo de uma vez: no Início, toque na sua foto e em “Excluir conta”. É apagado na hora, e não dá para desfazer.</p>
       </MenuPanel>
       <MenuPanel title="Contato" order={6}>
         <p>Dúvidas sobre os seus dados? Escreva para:</p>

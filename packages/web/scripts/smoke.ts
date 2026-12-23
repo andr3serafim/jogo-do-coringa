@@ -84,7 +84,7 @@ const CINZEL_MARK = 'cinzel-latin-900';
  *   independente do chunk de textos: um `import` estático desse modelo no código inicial seria pego mesmo com os textos no lugar.
  */
 const PAST_GAMES_SCREEN_MARKS = [
-  { screen: 'a lista das partidas', mark: 'Nenhuma partida terminada neste navegador.' },
+  { screen: 'a lista das partidas', mark: 'Nenhuma partida guardada ainda.' },
   { screen: 'o visualizador do replay', mark: 'jogada malformada' },
 ];
 

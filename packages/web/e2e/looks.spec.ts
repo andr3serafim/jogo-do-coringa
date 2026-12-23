@@ -3,7 +3,7 @@
 // o bot com a aparência dele (os versos, o retrato e o campo) e o replay com as aparências gravadas na partida; na fatia 3, a sala online
 // de duas pessoas, cada tela com cada lado na aparência do assento.
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
-import { axe, equipByUi, expectNoHorizontalScroll, failOnConsoleErrors, openMenu, roundHeading, table } from './helpers.ts';
+import { axe, equipByUi, expectNoHorizontalScroll, failOnConsoleErrors, mockAccount, openMenu, roundHeading, table } from './helpers.ts';
 import { fixtureGames } from './fixtures.ts';
 
 // A semente da aparência é dela (antes pegava a do E2E da Ressurreição emprestada). Na `e2e-quadra-47` a iniciativa nasce com o Bot, e a
@@ -200,7 +200,7 @@ for (const size of [
   test(`aparência: o replay veste as aparências gravadas na partida, cada lado com a sua (${size.width} × ${size.height})`, async ({ page }) => {
     const guard = failOnConsoleErrors(page);
     await page.setViewportSize(size);
-    await page.addInitScript((games) => window.localStorage.setItem('coringa:partidas', games), ESPECIAIS.json);
+    await mockAccount(page, { signedIn: true, games: ESPECIAIS.json });
     await page.goto(`/partidas/${ESPECIAIS.id}`);
     await expect(table(page)).toBeVisible();
     await page.getByRole('combobox', { name: 'Rodada' }).selectOption('9');

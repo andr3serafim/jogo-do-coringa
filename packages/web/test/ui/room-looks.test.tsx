@@ -11,11 +11,11 @@ import { urls as celestial } from '../../src/looks/celestial/index.ts';
 import { portrait, urls as egipcio } from '../../src/looks/egipcio/index.ts';
 import { loadPack, resetPacks } from '../../src/looks/load.ts';
 import { LOOK_ROOM_FIXED } from '../../src/model/copy.ts';
-import { loadPastGames } from '../../src/model/past-games.ts';
 import { PlayTable } from '../../src/ui/table/PlayTable.tsx';
 import { useTableLooks, type TableLooksMode } from '../../src/ui/table/useTableLooks.ts';
+import { fakeAccount, flush } from './account-harness.tsx';
 import { cleanup, connect, MINE, seatOf, THEIRS } from './anim-harness.tsx';
-import { memoryStore, roomMessage, seriousViolations } from './support.tsx';
+import { roomMessage, seriousViolations } from './support.tsx';
 
 const BESTIARIO_EGIPCIO: Look = { deck: 'bestiario', race: 'egipcio' };
 const CELESTIAL_BUFAO: Look = { deck: 'celestial', race: 'bufao' };
@@ -226,10 +226,10 @@ describe('o menu da partida (H3)', () => {
 });
 
 describe('a partida online guardada (H5)', () => {
-  function finishWith(seats: RoomMessage['seats']) {
+  async function finishWith(seats: RoomMessage['seats']) {
     const base = connect(THEIRS, { room: { seats } });
-    const store = memoryStore();
-    render(<PlayTable session={base.session} store={store} onNewRoom={() => undefined} />);
+    const { store, saved, wrapper } = fakeAccount();
+    render(<PlayTable session={base.session} store={store} onNewRoom={() => undefined} />, { wrapper });
     act(() =>
       base.connection.emitRoom(
         roomMessage({
@@ -241,22 +241,23 @@ describe('a partida online guardada (H5)', () => {
         }),
       ),
     );
-    return loadPastGames(store, Date.now());
+    await act(flush);
+    return saved();
   }
 
-  it('leva as aparências dos assentos do fim, vistas de quem guardou', () => {
-    const rows = finishWith(SEATS_WITH_LOOKS);
+  it('leva as aparências dos assentos do fim, vistas de quem guardou', async () => {
+    const rows = await finishWith(SEATS_WITH_LOOKS);
     expect(rows).toHaveLength(1);
     expect(rows[0]!.looks).toEqual({ me: BESTIARIO_EGIPCIO, opponent: CELESTIAL_BUFAO });
   });
 
-  it('só um fora do padrão: as duas, com o padrão do outro lado', () => {
-    const rows = finishWith([seatOf('p1', 'André'), { ...seatOf('p2', 'Duda'), look: CELESTIAL_EGIPCIO }]);
+  it('só um fora do padrão: as duas, com o padrão do outro lado', async () => {
+    const rows = await finishWith([seatOf('p1', 'André'), { ...seatOf('p2', 'Duda'), look: CELESTIAL_EGIPCIO }]);
     expect(rows[0]!.looks).toEqual({ me: DEFAULT_LOOK, opponent: CELESTIAL_EGIPCIO });
   });
 
-  it('os dois sem look: a linha de hoje, sem aparências', () => {
-    const rows = finishWith([seatOf('p1', 'André'), seatOf('p2', 'Duda')]);
+  it('os dois sem look: a linha de hoje, sem aparências', async () => {
+    const rows = await finishWith([seatOf('p1', 'André'), seatOf('p2', 'Duda')]);
     expect(rows).toHaveLength(1);
     expect(rows[0]).not.toHaveProperty('looks');
   });

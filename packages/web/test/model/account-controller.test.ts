@@ -1,37 +1,32 @@
 // @vitest-environment jsdom
-// O controlador da conta: publica quem está na conta, e só carrega o cliente do Supabase quando a pessoa age.
-import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';
+// O controlador da conta: publica quem está na conta, guarda as escolhas dela na conta e só carrega o cliente do Supabase para quem entrou.
+import type { Look } from '@coringa/protocol';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AccountController, type AuthPort } from '../../src/app/account.ts';
 import { loadAuth } from '../../src/app/supabase.ts';
 import { ACCOUNT_KEY, readAccount } from '../../src/model/account.ts';
-import { loadNickname, safeStore, saveNickname, type KeyValueStore } from '../../src/model/storage.ts';
+import type { PastGame } from '../../src/model/past-games.ts';
+import { loadLevel, loadNickname, loadPrefs, loadTutorialState, safeStore, saveChoices, saveNickname, type KeyValueStore } from '../../src/model/storage.ts';
+import { fakeAccount, sessionOf as session } from '../ui/account-harness.tsx';
 
-const session = (id = 'u1', user_metadata: object = {}) => JSON.stringify({ access_token: 't', user: { id, user_metadata } });
+const LOOK: Look = { deck: 'bestiario', race: 'egipcio' };
 
-type FakeAuth = { [K in keyof AuthPort]: Mock<AuthPort[K]> };
-
-function setup(options: { signedIn?: string; auth?: (store: KeyValueStore) => Partial<AuthPort> } = {}) {
+function setup(options: { signedIn?: string; auth?: (store: KeyValueStore) => Partial<AuthPort>; before?: (store: KeyValueStore) => void } = {}) {
   const { store } = safeStore(undefined);
+  options.before?.(store);
   if (options.signedIn !== undefined) store.set(ACCOUNT_KEY, options.signedIn);
-  const auth: FakeAuth = {
-    signIn: vi.fn<AuthPort['signIn']>(() => Promise.resolve()),
-    exchange: vi.fn<AuthPort['exchange']>(() => Promise.resolve(store.set(ACCOUNT_KEY, session()))),
-    signOut: vi.fn<AuthPort['signOut']>(() => Promise.resolve(store.remove(ACCOUNT_KEY))),
-    deleteAccount: vi.fn<AuthPort['deleteAccount']>(() => Promise.resolve(store.remove(ACCOUNT_KEY))),
-    setNickname: vi.fn<AuthPort['setNickname']>((apelido) => Promise.resolve(store.set(ACCOUNT_KEY, session('u1', { apelido })))),
-  };
-  for (const [name, action] of Object.entries(options.auth?.(store) ?? {})) auth[name as 'exchange'].mockImplementation(action as AuthPort['exchange']);
-  const load = vi.fn(() => Promise.resolve<AuthPort>(auth));
-  const controller = new AccountController({ store, loadAuth: load, origin: 'https://jogo.test' });
+  const fake = fakeAccount({ signedIn: false, store });
+  for (const [name, action] of Object.entries(options.auth?.(store) ?? {})) fake.auth[name as 'exchange'].mockImplementation(action as AuthPort['exchange']);
+  const controller = options.signedIn === undefined ? fake.controller : new AccountController({ store, loadAuth: fake.load, origin: 'https://jogo.test' });
   const heard = vi.fn();
   controller.subscribe(heard);
-  return { store, auth, load, controller, heard };
+  return { store, auth: fake.auth, load: fake.load, controller, heard };
 }
 
 describe('AccountController', () => {
   it('com sessão guardada, publica a conta sem carregar o cliente, e o objeto não muda à toa', () => {
     const { controller, load } = setup({ signedIn: session() });
-    expect(controller.getSnapshot()).toEqual({ id: 'u1', nickname: null, photo: null });
+    expect(controller.getSnapshot()).toEqual({ id: 'u1', nickname: null, photo: null, saved: {} });
     expect(controller.getSnapshot()).toBe(controller.getSnapshot());
     expect(load).not.toHaveBeenCalled();
   });
@@ -59,11 +54,13 @@ describe('AccountController', () => {
     expect(controller.getSnapshot()?.id).toBe('u1');
   });
 
-  it('ao entrar, o apelido da conta passa a ser o deste aparelho; conta sem apelido não mexe no que há', async () => {
+  it('com alguém na conta vale o apelido dela, e o do convidado volta na saída; conta sem apelido usa o deste navegador', async () => {
     const withName = setup({ auth: (store) => ({ exchange: () => Promise.resolve(store.set(ACCOUNT_KEY, session('u1', { apelido: 'Duda' }))) }) });
     saveNickname(withName.store, 'Outro');
     await withName.controller.finish('abc');
     expect(loadNickname(withName.store)).toBe('Duda');
+    await withName.controller.signOut();
+    expect(loadNickname(withName.store)).toBe('Outro');
 
     const without = setup();
     saveNickname(without.store, 'Bia');
@@ -71,19 +68,115 @@ describe('AccountController', () => {
     expect(loadNickname(without.store)).toBe('Bia');
   });
 
-  it('o apelido usado vai para a conta só quando há conta e ele mudou, e a falha não aparece no jogo', async () => {
+  it('o apelido vai para a conta só quando há conta e ele mudou; se não chegar, vale nesta página e vai no próximo envio', async () => {
     const guest = setup();
-    await guest.controller.keepNickname('Duda');
+    await guest.controller.keep({ nickname: 'Duda' });
     expect(guest.load).not.toHaveBeenCalled();
 
-    const { controller, auth } = setup({ signedIn: session() });
-    await controller.keepNickname('Duda');
+    const { controller, auth, store } = setup({ signedIn: session() });
+    await controller.keep({ nickname: 'Duda' });
     expect(controller.getSnapshot()?.nickname).toBe('Duda');
-    await controller.keepNickname('Duda');
-    expect(auth.setNickname).toHaveBeenCalledExactlyOnceWith('Duda');
-    auth.setNickname.mockRejectedValueOnce(new Error('sem rede'));
-    await expect(controller.keepNickname('Bia')).resolves.toBeUndefined();
-    expect(controller.getSnapshot()?.nickname).toBe('Duda');
+    await controller.keep({ nickname: 'Duda' });
+    expect(auth.updateData).toHaveBeenCalledExactlyOnceWith({ apelido: 'Duda' });
+
+    auth.updateData.mockRejectedValueOnce(new Error('sem rede'));
+    await controller.keep({ nickname: 'Bia' });
+    expect(controller.unsaved()).toBe(true);
+    expect(loadNickname(store)).toBe('Bia');
+    await controller.keep({ sound: false });
+    expect(auth.updateData).toHaveBeenLastCalledWith({ apelido: 'Bia', coringa_sound: false });
+    expect(controller.unsaved()).toBe(false);
+    expect(readAccount(store)).toMatchObject({ nickname: 'Bia', saved: { sound: false } });
+  });
+
+  it('as escolhas de quem entrou ficam na conta, e as do convidado seguem intactas no navegador', async () => {
+    const { controller, auth, store } = setup({
+      signedIn: session('u1', { coringa_menuTheme: 'pink' }),
+      before: (kept) => saveChoices(kept, { menuTheme: 'green', level: 'facil' }),
+    });
+    const before = store.get('coringa:prefs');
+    expect(loadPrefs(store).menuTheme).toBe('pink');
+    await controller.keep({ look: LOOK, musicVolume: 0.2, level: 'dificil', tutorial: 'done' });
+    expect(auth.updateData).toHaveBeenCalledExactlyOnceWith({ coringa_look: LOOK, coringa_musicVolume: 0.2, coringa_level: 'dificil', coringa_tutorial: 'done' });
+    expect(loadPrefs(store)).toMatchObject({ menuTheme: 'pink', look: LOOK, musicVolume: 0.2 });
+    expect(loadLevel(store)).toBe('dificil');
+    expect(loadTutorialState(store)).toBe('done');
+    expect(store.get('coringa:prefs')).toBe(before);
+
+    await controller.signOut();
+    expect(loadPrefs(store)).toMatchObject({ menuTheme: 'green' });
+    expect(loadPrefs(store).look).toBeUndefined();
+    expect(loadLevel(store)).toBe('facil');
+    expect(loadTutorialState(store)).toBeNull();
+  });
+
+  it('a conta nova começa com as escolhas deste navegador; a que já tem as suas não muda', async () => {
+    const fresh = setup({ before: (store) => saveChoices(store, { look: LOOK, sound: false, level: 'facil' }) });
+    await fresh.controller.finish('abc');
+    await fresh.controller.keep({});
+    expect(fresh.auth.updateData).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ coringa_look: LOOK, coringa_sound: false, coringa_level: 'facil' }));
+
+    const known = setup({
+      before: (store) => saveChoices(store, { look: LOOK }),
+      auth: (store) => ({ exchange: () => Promise.resolve(store.set(ACCOUNT_KEY, session('u1', { coringa_sound: true }))) }),
+    });
+    await known.controller.finish('abc');
+    await known.controller.keep({});
+    expect(known.auth.updateData).not.toHaveBeenCalled();
+    expect(loadPrefs(known.store).look).toBeUndefined();
+
+    const untouched = setup();
+    await untouched.controller.finish('abc');
+    await untouched.controller.keep({});
+    expect(untouched.auth.updateData).not.toHaveBeenCalled();
+  });
+
+  it('muitas trocas seguidas viram poucos envios, e a última é a que fica', async () => {
+    const { controller, auth, store } = setup({ signedIn: session('u1', { coringa_sound: true }) });
+    let answer = () => undefined as void;
+    const update = auth.updateData.getMockImplementation()!;
+    auth.updateData.mockImplementationOnce(async (data) => {
+      await new Promise<void>((resolve) => (answer = resolve));
+      await update(data);
+    });
+    const first = controller.keep({ musicVolume: 0.1 });
+    await vi.waitFor(() => expect(auth.updateData).toHaveBeenCalledOnce());
+    let last = first;
+    for (const musicVolume of [0.2, 0.3, 0.4]) last = controller.keep({ musicVolume });
+    // A resposta do primeiro envio não desfaz o que mudou depois.
+    answer();
+    await first;
+    expect(loadPrefs(store).musicVolume).toBe(0.4);
+    await last;
+    expect(auth.updateData.mock.calls).toEqual([[{ coringa_musicVolume: 0.1 }], [{ coringa_musicVolume: 0.4 }]]);
+    expect(readAccount(store)?.saved).toEqual({ sound: true, musicVolume: 0.4 });
+  });
+
+  it('ao abrir, traz o que mudou em outro aparelho; sem rede, segue com o que tinha; convidado não carrega nada', async () => {
+    const guest = setup();
+    await guest.controller.sync();
+    expect(guest.load).not.toHaveBeenCalled();
+
+    const { controller, auth, store, heard } = setup({
+      signedIn: session('u1', { coringa_menuTheme: 'green' }),
+      auth: (kept) => ({ refresh: () => Promise.resolve(kept.set(ACCOUNT_KEY, session('u1', { coringa_menuTheme: 'pink' }))) }),
+    });
+    await controller.sync();
+    expect(heard).toHaveBeenCalledOnce();
+    expect(loadPrefs(store).menuTheme).toBe('pink');
+    auth.refresh.mockRejectedValueOnce(new Error('sem rede'));
+    await expect(controller.sync()).resolves.toBeUndefined();
+    expect(loadPrefs(store).menuTheme).toBe('pink');
+  });
+
+  it('o que não chegou à conta de um não vale para o outro', async () => {
+    const { controller, auth, store } = setup({ signedIn: session('u1', { coringa_sound: true }) });
+    auth.updateData.mockRejectedValueOnce(new Error('sem rede'));
+    await controller.keep({ menuTheme: 'pink' });
+    store.set(ACCOUNT_KEY, session('u2', { coringa_sound: true }));
+    controller.attach(window)();
+    expect(loadPrefs(store).menuTheme).toBeUndefined();
+    expect(readAccount(store)?.saved).toEqual({ sound: true });
   });
 
   it('sair sempre sai deste aparelho, mesmo se o cliente não chegar', async () => {
@@ -135,9 +228,10 @@ describe('AccountController', () => {
 describe('loadAuth (o supabase-js de verdade)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('troca o código, guarda o que `readAccount` lê, grava o apelido, apaga a conta e sai', async () => {
+  it('troca o código, guarda o que `readAccount` lê, grava as escolhas e as partidas, renova, apaga a conta e sai', async () => {
     const { store } = safeStore(undefined);
-    const calls: { method: string; path: string; body: unknown }[] = [];
+    const calls: { method: string; path: string; query: string; body: unknown; prefer: string | null }[] = [];
+    let inserted: unknown[] = [{ id: 'abc234-1' }];
     let metadata: Record<string, unknown> = { full_name: 'Maria Souza' };
     const user = () => ({ id: 'u1', aud: 'authenticated', app_metadata: {}, user_metadata: metadata, created_at: '2026-12-23T00:00:00Z' });
     const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -145,7 +239,7 @@ describe('loadAuth (o supabase-js de verdade)', () => {
       const request = new Request(input, init);
       const url = new URL(request.url);
       const text = await request.text();
-      calls.push({ method: request.method, path: url.pathname, body: text === '' ? null : JSON.parse(text) });
+      calls.push({ method: request.method, path: url.pathname, query: decodeURIComponent(url.search), body: text === '' ? null : JSON.parse(text), prefer: request.headers.get('prefer') });
       if (url.pathname === '/auth/v1/token') {
         return json({ access_token: 'a.b.c', refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user: user() });
       }
@@ -153,6 +247,8 @@ describe('loadAuth (o supabase-js de verdade)', () => {
         metadata = { ...metadata, ...(JSON.parse(text) as { data: object }).data };
         return json(user());
       }
+      if (url.pathname === '/rest/v1/partidas' && request.method === 'POST') return json(inserted, 201);
+      if (url.pathname === '/rest/v1/partidas' && request.method === 'GET') return json([{ id: 'abc234-1', data: { rounds: 7 } }]);
       return new Response(null, { status: 204 });
     });
     const auth = await loadAuth(store);
@@ -160,11 +256,44 @@ describe('loadAuth (o supabase-js de verdade)', () => {
     store.set(`${ACCOUNT_KEY}-code-verifier`, JSON.stringify('verificador'));
     await auth.exchange('abc');
     expect(calls[0]).toMatchObject({ method: 'POST', path: '/auth/v1/token', body: { auth_code: 'abc', code_verifier: 'verificador' } });
-    expect(readAccount(store)).toEqual({ id: 'u1', nickname: null, photo: null });
+    expect(readAccount(store)).toEqual({ id: 'u1', nickname: null, photo: null, saved: {} });
 
-    await auth.setNickname('Duda');
-    expect(calls.at(-1)).toMatchObject({ method: 'PUT', path: '/auth/v1/user', body: { data: { apelido: 'Duda' } } });
-    expect(readAccount(store)?.nickname).toBe('Duda');
+    await auth.updateData({ apelido: 'Duda', coringa_look: LOOK });
+    expect(calls.at(-1)).toMatchObject({ method: 'PUT', path: '/auth/v1/user', body: { data: { apelido: 'Duda', coringa_look: LOOK } } });
+    expect(readAccount(store)).toMatchObject({ nickname: 'Duda', saved: { look: LOOK } });
+
+    metadata = { ...metadata, coringa_menuTheme: 'pink' };
+    await auth.refresh();
+    expect(calls.at(-1)).toMatchObject({ method: 'POST', path: '/auth/v1/token', query: '?grant_type=refresh_token' });
+    expect(readAccount(store)?.saved).toEqual({ look: LOOK, menuTheme: 'pink' });
+
+    const rest = (from: number) => calls.slice(from).map(({ method, query, body }) => ({ method, query, body }));
+    let from = calls.length;
+    expect(await auth.listGames('u1')).toEqual([{ id: 'abc234-1', data: { rounds: 7 } }]);
+    expect(rest(from)).toEqual([{ method: 'GET', query: '?select=id,data&user_id=eq.u1&order=created_at.desc,id.desc', body: null }]);
+
+    const replay = { name: 'r', steps: [] };
+    const game = { id: 'abc234-1', rounds: 7, replay } as unknown as PastGame;
+    from = calls.length;
+    await auth.saveGame('u1', game);
+    expect(rest(from)).toEqual([{ method: 'POST', query: '?on_conflict=user_id,id&select=id', body: { user_id: 'u1', id: 'abc234-1', data: game } }]);
+    expect(calls.at(-1)?.prefer).toContain('resolution=ignore-duplicates');
+    // Já estava lá: só completa a linha que ainda está sem o replay.
+    inserted = [];
+    from = calls.length;
+    await auth.saveGame('u1', game);
+    expect(rest(from).slice(1)).toEqual([{ method: 'PATCH', query: '?user_id=eq.u1&id=eq.abc234-1&data->replay=is.null', body: { data: game } }]);
+    from = calls.length;
+    await auth.saveGame('u1', { id: 'abc234-1', rounds: 7 } as unknown as PastGame);
+    expect(rest(from)).toHaveLength(1);
+
+    from = calls.length;
+    await auth.deleteGame('u1', 'abc234-1');
+    await auth.clearGames('u1');
+    expect(rest(from)).toEqual([
+      { method: 'DELETE', query: '?user_id=eq.u1&id=eq.abc234-1', body: null },
+      { method: 'DELETE', query: '?user_id=eq.u1', body: null },
+    ]);
 
     await auth.deleteAccount();
     expect(calls.map((call) => call.path)).toContain('/rest/v1/rpc/delete_my_account');

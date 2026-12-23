@@ -8,7 +8,7 @@
 // - `exodia-devastacao.json`: o Bot segura a iniciativa por 10 rodadas até o passo 236 (rodada 47) e a perde no 237 (rodada 48); no 618
 //   (rodada 125) os 3 K do Bot (a brasa), antes do Juízo Final.
 import { expect, test, type Page } from '@playwright/test';
-import { failOnConsoleErrors, replayControl, replayCounter } from './helpers.ts';
+import { failOnConsoleErrors, mockAccount, replayControl, replayCounter } from './helpers.ts';
 import { fixtureText } from './fixtures.ts';
 
 const SPECIALS = fixtureText('especiais');
@@ -16,7 +16,7 @@ const SLICE_3 = fixtureText('exodia-devastacao');
 
 /** Abre o replay parado no passo `step` (a rodada `round` é o atalho até perto dele). */
 async function openAt(page: Page, game: { id: string; fixture: string }, round: number, step: number): Promise<void> {
-  await page.addInitScript((games) => window.localStorage.setItem('coringa:partidas', games), game.fixture);
+  await mockAccount(page, { signedIn: true, games: game.fixture });
   await page.goto(`/partidas/${game.id}`);
   await page.getByRole('combobox', { name: 'Rodada' }).selectOption(String(round));
   const next = replayControl(page, 'Próximo passo');

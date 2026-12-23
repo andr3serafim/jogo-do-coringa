@@ -2,7 +2,7 @@
 // operação fica num try/catch. O token é segredo e nunca sai daqui para o diagnóstico.
 import type { PlayerId } from '@coringa/engine';
 import { normalizeLook, type Look } from '@coringa/protocol';
-import type { TrainingLevel } from './local-room.ts';
+import { readAccount } from './account.ts';
 import { DEFAULT_MUSIC_VOLUME } from './music.ts';
 
 export interface KeyValueStore {
@@ -172,8 +172,10 @@ export const menuThemeOf = (prefs: Prefs): MenuTheme => prefs.menuTheme ?? 'gree
 const PREFS_KEY = 'coringa:prefs';
 const NICKNAME_KEY = 'coringa:apelido';
 
+/** As de quem entrou vêm da conta; as do convidado, e as de uma conta que ainda não guardou nada, deste navegador. */
 export function loadPrefs(store: KeyValueStore): Prefs {
-  const value = readJson(store, PREFS_KEY);
+  const saved = readAccount(store)?.saved ?? {};
+  const value = Object.keys(saved).length > 0 ? saved : readJson(store, PREFS_KEY);
   const prefs: Prefs = { ...DEFAULT_PREFS };
   if (!isRecord(value)) return prefs;
   if (typeof value.autoPass === 'boolean') prefs.autoPass = value.autoPass;
@@ -192,7 +194,7 @@ export function savePrefs(store: KeyValueStore, prefs: Prefs): void {
 
 export function loadNickname(store: KeyValueStore): string {
   try {
-    return store.get(NICKNAME_KEY) ?? '';
+    return readAccount(store)?.nickname ?? store.get(NICKNAME_KEY) ?? '';
   } catch {
     return '';
   }
@@ -200,6 +202,33 @@ export function loadNickname(store: KeyValueStore): string {
 
 export function saveNickname(store: KeyValueStore, nickname: string): void {
   writeValue(store, NICKNAME_KEY, nickname);
+}
+
+/** Tudo o que a pessoa escolhe e o jogo lembra. */
+export interface Choices extends Partial<Prefs> {
+  nickname?: string;
+  /** O último nível do treino. */
+  level?: string;
+  tutorial?: TutorialState;
+}
+
+/** Guarda as escolhas do convidado neste navegador, sem apagar as outras. As de quem entrou vão para a conta: quem decide é o `useKeep`. */
+export function saveChoices(store: KeyValueStore, { nickname, level, tutorial, ...prefs }: Choices): void {
+  if (nickname !== undefined) saveNickname(store, nickname);
+  if (level !== undefined) saveLevel(store, level);
+  if (tutorial !== undefined) saveTutorialState(store, tutorial);
+  if (Object.keys(prefs).length > 0) savePrefs(store, { ...loadPrefs(store), ...prefs });
+}
+
+/** As que já estão neste navegador, menos o apelido: a conta que ainda não guardou nada começa com elas. */
+export function browserChoices(store: KeyValueStore): Choices {
+  const choices: Choices = {};
+  const level = store.get(LEVEL_KEY);
+  const tutorial = store.get(TUTORIAL_KEY);
+  if (level !== null) choices.level = level;
+  if (tutorial === 'done' || tutorial === 'skipped') choices.tutorial = tutorial;
+  // Só se a pessoa já mexeu em alguma: o padrão não é uma escolha.
+  return store.get(PREFS_KEY) === null ? choices : { ...loadPrefs(store), ...choices };
 }
 
 // --- Id do navegador (a busca) ---
@@ -233,13 +262,14 @@ const LEVEL_KEY = 'coringa:nivel';
  */
 export function loadLevel(store: KeyValueStore): string | null {
   try {
-    return store.get(LEVEL_KEY);
+    const saved = readAccount(store)?.saved.level;
+    return typeof saved === 'string' ? saved : store.get(LEVEL_KEY);
   } catch {
     return null;
   }
 }
 
-export function saveLevel(store: KeyValueStore, level: TrainingLevel): void {
+export function saveLevel(store: KeyValueStore, level: string): void {
   writeValue(store, LEVEL_KEY, level);
 }
 
@@ -253,7 +283,7 @@ const TUTORIAL_KEY = 'coringa:tutorial';
 /** O que ficou guardado do tutorial, ou `null` (nunca feito, ou um valor que não é um estado). */
 export function loadTutorialState(store: KeyValueStore): TutorialState | null {
   try {
-    const value = store.get(TUTORIAL_KEY);
+    const value = readAccount(store)?.saved.tutorial ?? store.get(TUTORIAL_KEY);
     return value === 'done' || value === 'skipped' ? value : null;
   } catch {
     return null;

@@ -8,16 +8,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/app/App.tsx';
 import { navigate } from '../../src/app/router.ts';
 import { UNKNOWN_GAME_TEXT } from '../../src/model/past-games-copy.ts';
+import { ACCOUNT_KEY } from '../../src/model/account.ts';
+import { fakeAccount, sessionOf } from './account-harness.tsx';
 import { fakeApi } from './support.tsx';
 
 vi.mock('../../src/ui/screens/PastGames.tsx', () => {
   throw new Error('Failed to fetch dynamically imported module: PastGames');
 });
 
+// Com conta: o convidado vê o mesmo convite nas duas telas.
+vi.mock('../../src/app/supabase.ts', () => ({ loadAuth: () => Promise.resolve(fakeAccount().auth) }));
+
 const LOAD_FAILED = 'Não deu para abrir esta tela. Atualize a página.';
 
 beforeEach(() => {
   window.localStorage.clear();
+  window.localStorage.setItem(ACCOUNT_KEY, sessionOf());
   window.history.replaceState(null, '', '/');
   // O React registra o erro capturado no console; o teste não precisa dele.
   vi.spyOn(console, 'error').mockImplementation(() => undefined);

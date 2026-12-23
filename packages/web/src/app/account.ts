@@ -1,9 +1,17 @@
 // O controlador da conta (desenho das contas, 2026-12-23): um só, criado no `App`, publica quem entrou às telas (`ui/account-context.ts`).
-// Ao nascer só lê a sessão guardada; o cliente do Supabase chega quando a pessoa entra, sai, exclui a conta ou joga com um apelido novo.
+// Ao nascer só lê a sessão guardada, e o menu já abre com as escolhas da conta. Com alguém na conta, o cliente do Supabase chega logo depois
+// (`sync`), para trazer o que mudou em outro aparelho; para o convidado, só se ele entrar.
 // Nada do jogo espera por ele. Depois de toda operação, com sucesso ou falha, relê a sessão: o cliente pode tê-la apagado no meio (sessão
 // vencida), e o evento `storage` não dispara na própria aba.
-import { ACCOUNT_KEY, readAccount, type Account } from '../model/account.ts';
-import { saveNickname, type KeyValueStore } from '../model/storage.ts';
+import { ACCOUNT_KEY, heldData, holdData, readAccount, releaseData, SAVED_PREFIX, type Account } from '../model/account.ts';
+import type { PastGame } from '../model/past-games.ts';
+import { browserChoices, type Choices, type KeyValueStore } from '../model/storage.ts';
+
+/** Uma partida como o banco a devolve: `data` ainda por validar. */
+export interface GameRow {
+  id: string;
+  data: unknown;
+}
 
 /** O que o jogo usa do serviço de contas; cada chamada rejeita se der errado. */
 export interface AuthPort {
@@ -12,7 +20,16 @@ export interface AuthPort {
   exchange(code: string): Promise<void>;
   signOut(): Promise<void>;
   deleteAccount(): Promise<void>;
-  setNickname(nickname: string): Promise<void>;
+  /** Traz da conta o que mudou em outro aparelho. */
+  refresh(): Promise<void>;
+  /** Junta `data` aos dados da pessoa, sem mexer nas outras chaves. */
+  updateData(data: Record<string, unknown>): Promise<void>;
+  /** As partidas de `owner`, da mais nova para a mais velha. */
+  listGames(owner: string): Promise<GameRow[]>;
+  /** Grava a partida; se ela já está lá sem replay e esta o tem, completa a linha. Repetir não duplica. */
+  saveGame(owner: string, game: PastGame): Promise<void>;
+  deleteGame(owner: string, id: string): Promise<void>;
+  clearGames(owner: string): Promise<void>;
 }
 
 export interface AccountDeps {
@@ -26,6 +43,8 @@ export class AccountController {
   readonly #listeners = new Set<() => void>();
   #account: Account | null;
   #auth: Promise<AuthPort> | null = null;
+  #unsaved = false;
+  #saving: Promise<void> = Promise.resolve();
   #finishing: { code: string; done: Promise<void> } | null = null;
 
   constructor(deps: AccountDeps) {
@@ -50,7 +69,7 @@ export class AccountController {
   }
 
   signIn(): Promise<void> {
-    return this.#run((auth) => auth.signIn(`${this.#deps.origin}/entrar`));
+    return this.run((auth) => auth.signIn(`${this.#deps.origin}/entrar`));
   }
 
   /** Troca o código da volta do Google pela sessão. O código serve uma vez: pedir de novo o mesmo devolve a mesma troca. */
@@ -60,15 +79,21 @@ export class AccountController {
   }
 
   async #exchange(code: string): Promise<void> {
-    await this.#run((auth) => auth.exchange(code));
-    // O apelido da conta vale neste aparelho: é ele que os campos de jogar online mostram.
-    if (this.#account?.nickname) saveNickname(this.#deps.store, this.#account.nickname);
+    await this.run((auth) => auth.exchange(code));
+    // A conta nova começa com as escolhas que a pessoa já tinha neste navegador. Entrar não espera por isso.
+    void this.keep({});
+  }
+
+  /** Ao abrir o jogo com alguém na conta: traz as escolhas feitas em outro aparelho. Sem rede, valem as da última vez. */
+  async sync(): Promise<void> {
+    if (this.#account === null) return;
+    await this.run((auth) => auth.refresh()).catch(() => undefined);
   }
 
   /** Sai deste aparelho. Não falha: sem rede, a sessão some daqui do mesmo jeito. */
   async signOut(): Promise<void> {
     try {
-      await this.#run((auth) => auth.signOut());
+      await this.run((auth) => auth.signOut());
     } catch {
       this.#deps.store.remove(ACCOUNT_KEY);
       this.#refresh();
@@ -76,23 +101,67 @@ export class AccountController {
   }
 
   deleteAccount(): Promise<void> {
-    return this.#run((auth) => auth.deleteAccount());
+    return this.run((auth) => auth.deleteAccount());
   }
 
-  /** O apelido com que a pessoa acabou de jogar fica na conta. Por melhor esforço: a partida não espera nem mostra a falha. */
-  async keepNickname(nickname: string): Promise<void> {
-    if (this.#account === null || this.#account.nickname === nickname) return;
-    await this.#run((auth) => auth.setNickname(nickname)).catch(() => undefined);
+  /** A última mudança não chegou à conta: vale só até fechar a página. */
+  readonly unsaved = (): boolean => this.#unsaved;
+
+  /**
+   * Guarda as escolhas na conta: o apelido, o tema, o som, o deck, o Coringa… Valem na hora, antes de o banco responder. Os envios vão um por
+   * vez, cada um com tudo o que ainda não chegou: uma barra arrastada não vira dezenas de pedidos, e o que falhou vai junto no próximo. Sem
+   * conta não faz nada.
+   */
+  keep(choices: Choices): Promise<void> {
+    const owner = this.#account;
+    if (owner === null) return Promise.resolve();
+    const { store } = this.#deps;
+    const { nickname, ...rest } = Object.keys(owner.saved).length === 0 ? { ...browserChoices(store), ...choices } : choices;
+    const data: Record<string, unknown> = {};
+    if (nickname !== undefined && nickname !== owner.nickname) data.apelido = nickname;
+    for (const [key, value] of Object.entries(rest)) {
+      if (JSON.stringify(value) !== JSON.stringify(owner.saved[key])) data[SAVED_PREFIX + key] = value;
+    }
+    if (Object.keys(data).length > 0) holdData(store, owner.id, data);
+    else if (heldData(store, owner.id) === null) return Promise.resolve();
+    this.#setUnsaved(false);
+    this.#refresh();
+    this.#saving = this.#saving.then(() => this.#send(owner.id));
+    return this.#saving;
   }
 
-  async #run(action: (auth: AuthPort) => Promise<void>): Promise<void> {
+  async #send(owner: string): Promise<void> {
+    const { store } = this.#deps;
+    const mine = () => (this.#account?.id === owner ? heldData(store, owner) : null);
+    if (mine() === null) return;
+    try {
+      await this.run(async (auth) => {
+        const data = mine();
+        if (data === null) return;
+        await auth.updateData(data);
+        releaseData(store, owner, data);
+      });
+      this.#setUnsaved(false);
+    } catch {
+      if (mine() !== null) this.#setUnsaved(true);
+    }
+  }
+
+  #setUnsaved(unsaved: boolean): void {
+    if (this.#unsaved === unsaved) return;
+    this.#unsaved = unsaved;
+    for (const listener of this.#listeners) listener();
+  }
+
+  /** Faz um pedido com o cliente da conta, que chega aqui se ainda não chegou. */
+  async run<T>(action: (auth: AuthPort) => Promise<T>): Promise<T> {
     try {
       this.#auth ??= this.#deps.loadAuth();
       const auth = await this.#auth.catch((error: unknown) => {
         this.#auth = null;
         throw error;
       });
-      await action(auth);
+      return await action(auth);
     } finally {
       this.#refresh();
     }

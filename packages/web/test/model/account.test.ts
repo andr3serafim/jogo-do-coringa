@@ -18,8 +18,9 @@ describe('readAccount', () => {
       id: 'u1',
       nickname: 'Duda',
       photo: PHOTO,
+      saved: {},
     });
-    expect(readAccount(withSession(user({ full_name: 'Maria Souza', name: 'Maria' })))).toEqual({ id: 'u1', nickname: null, photo: null });
+    expect(readAccount(withSession(user({ full_name: 'Maria Souza', name: 'Maria' })))).toEqual({ id: 'u1', nickname: null, photo: null, saved: {} });
   });
 
   it('um apelido que o jogo recusaria conta como nenhum', () => {
@@ -40,7 +41,7 @@ describe('readAccount', () => {
     for (const broken of ['{', '[]', 'null', '"x"', {}, { user: null }, { user: {} }, { user: { id: '' } }, { user: { id: 3 } }]) {
       expect(readAccount(withSession(broken))).toBeNull();
     }
-    expect(readAccount(withSession({ user: { id: 'u1' } }))).toEqual({ id: 'u1', nickname: null, photo: null });
+    expect(readAccount(withSession({ user: { id: 'u1' } }))).toEqual({ id: 'u1', nickname: null, photo: null, saved: {} });
   });
 });
 
