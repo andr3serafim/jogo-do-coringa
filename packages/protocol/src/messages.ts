@@ -109,6 +109,8 @@ export interface StateMessage {
   serverNow: number;
   catchUp?: true;
   resync?: true;
+  /** Só no `state` ao vivo que começa a partida 1: a abertura com os decks toca antes da mesa (`OPENING_MS`). Quem volta no meio não o recebe. */
+  opening?: true;
 }
 
 /**

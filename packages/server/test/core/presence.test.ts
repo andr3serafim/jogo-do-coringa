@@ -1,6 +1,6 @@
 import { legalActions, viewEvents, viewFor } from '@coringa/engine';
 import type { GameEvent } from '@coringa/engine';
-import type { PlayerAction } from '@coringa/protocol';
+import { OPENING_MS, type PlayerAction } from '@coringa/protocol';
 import { describe, expect, it } from 'vitest';
 import { setup } from '@coringa/engine/testing';
 import { RoomCore } from '../../src/core/room-core.ts';
@@ -411,7 +411,7 @@ describe('volta com eventos perdidos', () => {
     // p2 equipa (passo 2) e o Equipar de p1 estoura (passo 3, com a rodada nova e as cartas dela).
     const equip = legalActions(viewFor(h.core.record!.game!.state, 'p2')).find((a) => a.type === 'EQUIP')!;
     await h.send(p2, { t: 'act', id: 'eq', epoch: h.core.record!.epoch, action: equip as PlayerAction });
-    h.advance(TIMERS.equipMs + TIMERS.graceMs + 1);
+    h.advance(OPENING_MS + TIMERS.equipMs + TIMERS.graceMs + 1);
     h.advance(1_000);
     return { h, tokens };
   }
