@@ -15,5 +15,14 @@ export const EXTRA_AT = {
   end: PACE_MS.ExtraDrawEarned!,
 } as const;
 
+/**
+ * Os instantes numa batida de `durationMs`: com três trincas do Equipar no começo do mesmo turno (regras 22), o ritmo do passo encolhe para caber no
+ * teto do protocolo, e os fios e o aviso encolhem junto, para cada trinca chegar ao monte dentro da batida dela.
+ */
+export function extraAt(durationMs: number): Record<keyof typeof EXTRA_AT, number> {
+  const scale = Math.min(1, durationMs / EXTRA_AT.end);
+  return { glow: EXTRA_AT.glow * scale, rise: EXTRA_AT.rise * scale, meet: EXTRA_AT.meet * scale, deck: EXTRA_AT.deck * scale, end: EXTRA_AT.end * scale };
+}
+
 /** Quanto fica no ar o "Compra extra +1", desde que o fio chega ao monte (`EXTRA_AT.deck`): dá para ler com folga. */
 export const EXTRA_NOTE_MS = 1_800;

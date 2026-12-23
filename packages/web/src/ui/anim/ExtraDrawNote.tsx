@@ -3,7 +3,7 @@
 // seguinte o tira. Com movimento reduzido, só aparece e some. O leitor de tela lê o ganho no histórico.
 import type { PlayerId } from '@coringa/engine';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { EXTRA_AT, EXTRA_NOTE_MS } from '../../model/extra-motion.ts';
+import { EXTRA_NOTE_MS, extraAt } from '../../model/extra-motion.ts';
 import { EXTRA_DRAW_LABEL } from '../../model/resurrection-copy.ts';
 import type { Beat } from '../../model/timeline.ts';
 import type { Run } from './useBeatPlayer.ts';
@@ -29,7 +29,7 @@ export function ExtraDrawNote({ run, beat, me, cut }: ExtraDrawNoteProps) {
   if (now !== null && queued?.beat !== now) setQueued({ run, beat: now });
   const [shown, setShown] = useState<Noted | null>(null);
   const seen = useRef<Noted | null>(null);
-  const waitMs = cut ? 0 : EXTRA_AT.deck;
+  const waitMs = cut || queued === null ? 0 : extraAt(queued.beat.durationMs).deck;
   useEffect(() => {
     if (queued === null || seen.current === queued) return;
     const timer = window.setTimeout(() => {

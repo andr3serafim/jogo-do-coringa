@@ -95,7 +95,7 @@ export const SEARCH_TIPS: readonly SearchTip[] = [
     id: 'EXTRA_DRAW',
     name: 'Compra extra',
     cards: [7, 7, 7],
-    text: 'Sem a iniciativa, forme uma trinca no seu turno, por Roubo ou Ressurreição, e ganhe uma carta do monte.',
+    text: 'Sem a iniciativa, forme uma trinca no turno ou no Equipar, da rodada 4 em diante, e ganhe uma carta do monte.',
   },
 ];
 

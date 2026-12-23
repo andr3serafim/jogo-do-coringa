@@ -30,7 +30,8 @@
     "luckSlot": true,
     "openingSpecials": true,
     "openingSingleSpecial": true,
-    "extraDraw": true
+    "extraDraw": true,
+    "extraDrawFromEquip": true
   },
   "seedPrefix": "dificil",
   "seeds": 100,
@@ -57,46 +58,46 @@
       "easyBlunder": 0.7,
       "hardVsGreedy": {
         "games": 200,
-        "rate": 0.88,
-        "se": 0.022978250586152115,
-        "wins": 176,
-        "losses": 24,
+        "rate": 0.82,
+        "se": 0.027166155414412252,
+        "wins": 164,
+        "losses": 36,
         "unfinished": 0,
         "withInitiative": {
           "games": 100,
-          "rate": 0.85
+          "rate": 0.83
         },
         "withoutInitiative": {
           "games": 100,
-          "rate": 0.91
+          "rate": 0.81
         }
       },
       "greedyVsEasy": {
         "games": 200,
-        "rate": 0.905,
-        "se": 0.02073342711661533,
-        "wins": 181,
-        "losses": 19,
+        "rate": 0.895,
+        "se": 0.021676600286945368,
+        "wins": 179,
+        "losses": 21,
         "unfinished": 0,
         "withInitiative": {
           "games": 100,
-          "rate": 0.92
+          "rate": 0.93
         },
         "withoutInitiative": {
           "games": 100,
-          "rate": 0.89
+          "rate": 0.86
         }
       },
       "timing": {
-        "decisions": 8062,
-        "p50Ms": 59.487369999988005,
-        "p95Ms": 129.79803999999422,
-        "maxMs": 571.9254440000004,
+        "decisions": 7934,
+        "p50Ms": 43.48298500000965,
+        "p95Ms": 83.71763899998041,
+        "maxMs": 539.3808709999994,
         "searching": {
-          "decisions": 7863,
-          "p50Ms": 60.26183900004253,
-          "p95Ms": 130.96328899999935,
-          "maxMs": 571.9254440000004
+          "decisions": 7660,
+          "p50Ms": 44.049208000004,
+          "p95Ms": 84.20214499998838,
+          "maxMs": 539.3808709999994
         }
       },
       "passes": {
@@ -105,7 +106,7 @@
         "p95": true
       },
       "approved": true,
-      "seconds": 542.7389957299999
+      "seconds": 379.562970674
     }
   ]
 }

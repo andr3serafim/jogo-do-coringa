@@ -9,11 +9,12 @@ export const RESURRECTION_E2E_SEED = 'e2e-quadra-47';
 export const RESURRECTION_E2E_ROUND = 6;
 
 /**
- * Os treinos em que o jogador, sem a iniciativa e jogando como o `playOnce`, forma uma trinca roubando com o Ás na rodada `round`, a primeira de
- * Ataque: a Compra extra (regras 20) de ponta a ponta, no `extra-draw.spec.ts`. Conferidos por `test/model/extra-draw-seed.test.ts`, que diz como
- * procurar outros. Um compra uma numérica (você escolhe a fileira); o outro, uma Q (vai sozinha aos Bônus de defesa).
+ * Os treinos da Compra extra (regras 20 e 22) de ponta a ponta, no `extra-draw.spec.ts`: o jogador, sem a iniciativa e jogando como o `playOnce`,
+ * chega ao turno da rodada `round`. No `steal`, rouba com o Ás a numérica que fecha a trinca e compra outra numérica. No `equip`, a trinca nasceu no
+ * Equipar da rodada anterior, a compra já vem liberada, e a carta é um J ou uma Q, que vai sozinha aos Bônus. Conferidos por
+ * `test/model/extra-draw-seed.test.ts`, que diz como procurar outros.
  */
 export const EXTRA_DRAW_E2E = {
-  numeric: { seed: 'e2e-trinca-28', round: 3, ace: 'b2-espadas-A', target: 'b1-paus-10', trio: ['b2-ouros-10', 'b2-espadas-10', 'b1-paus-10'], drawn: 'b2-espadas-3' },
-  special: { seed: 'e2e-trinca-115', round: 3, ace: 'b1-paus-A', target: 'b2-copas-3', trio: ['b1-copas-3', 'b2-ouros-3', 'b2-copas-3'], drawn: 'b1-espadas-Q' },
+  steal: { seed: 'e2e-trinca-28', round: 3, ace: 'b2-espadas-A', target: 'b1-paus-10', trio: ['b2-ouros-10', 'b2-espadas-10', 'b1-paus-10'], drawn: 'b2-espadas-3' },
+  equip: { seed: 'e2e-trinca-221', round: 5, trio: ['b1-ouros-7', 'b2-ouros-7', 'b2-paus-7'], drawn: 'b1-ouros-Q' },
 } as const;

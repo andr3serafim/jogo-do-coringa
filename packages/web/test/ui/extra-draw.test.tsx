@@ -5,7 +5,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PACE_MS, type PlayerAction } from '@coringa/protocol';
 import { EXTRA_AT, EXTRA_NOTE_MS } from '../../src/model/extra-motion.ts';
-import { advance, banner, cleanup, emit, MINE, mount } from './anim-harness.tsx';
+import { advance, banner, cleanup, emit, HIT, MINE, mount } from './anim-harness.tsx';
 import { seriousViolations } from './support.tsx';
 import { scenarioAt, type ViewSpec } from '../fixtures.ts';
 
@@ -176,6 +176,26 @@ describe('Compra extra', () => {
     expect(note()).toBeInTheDocument();
     advance(EXTRA_NOTE_MS);
     expect(note()).toBeNull();
+  });
+
+  it('três trincas do Equipar no começo do turno (regras 22): o ritmo encolhe, e cada uma chega ao monte e abre o seu aviso', () => {
+    const m = mount({ ...TRIO, self: { ...TRIO.self, extraDraws: [] } });
+    const cards = m.game.players.find((p) => p.id === 'p1')!.attackRow;
+    const trios = ([7, 5, 3] as const).map((value) => ({ row: 'ATK' as const, value }));
+    emit(m, { ...TRIO, self: { ...TRIO.self, extraDraws: trios } }, [
+      // O golpe do oponente fecha o turno dele no mesmo passo: com as três trincas, passa do teto do ritmo.
+      HIT,
+      { type: 'TurnStarted', player: 'p1' },
+      ...trios.map((trio) => ({ type: 'ExtraDrawEarned' as const, player: 'p1' as const, ...trio, cards })),
+    ]);
+    const notes = new Set<Element>();
+    for (let t = 0; t < 8_000; t += 20) {
+      advance(20);
+      const note = m.container.querySelector('[data-ganho-compra]');
+      if (note) notes.add(note);
+    }
+    expect(notes.size).toBe(3);
+    expect(button()).toBeEnabled();
   });
 
   it('a trinca do oponente não abre o aviso; o pulo mostra o meu na hora', () => {
