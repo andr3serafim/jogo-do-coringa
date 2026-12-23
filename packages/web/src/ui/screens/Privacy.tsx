@@ -3,6 +3,9 @@
 import { MenuScreen } from '../menu/MenuScreen.tsx';
 import { BackHome, MenuPanel, MenuTitle } from '../menu/parts.tsx';
 
+/** O contato público, escolhido pelo autor (2026-12-23). */
+const CONTACT_EMAIL = 'contato.andremoreira@gmail.com';
+
 export default function Privacy() {
   return (
     <MenuScreen>
@@ -24,6 +27,12 @@ export default function Privacy() {
       </MenuPanel>
       <MenuPanel title="Como apagar" order={5}>
         <p>No Início, toque na sua foto e em “Excluir conta”. Tudo é apagado na hora, e não dá para desfazer.</p>
+      </MenuPanel>
+      <MenuPanel title="Contato" order={6}>
+        <p>Dúvidas sobre os seus dados? Escreva para:</p>
+        <a href={`mailto:${CONTACT_EMAIL}`} className="inline-flex min-h-11 items-center font-bold wrap-anywhere underline">
+          {CONTACT_EMAIL}
+        </a>
       </MenuPanel>
     </MenuScreen>
   );

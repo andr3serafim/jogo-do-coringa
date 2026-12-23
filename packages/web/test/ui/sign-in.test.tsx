@@ -1,5 +1,5 @@
 // A volta do Google em `/entrar` e a política de privacidade (desenho das contas, 2026-12-23).
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccountController } from '../../src/app/account.ts';
@@ -91,6 +91,12 @@ describe('as rotas no app', () => {
 });
 
 describe('/privacidade', () => {
+  it('diz com quem falar, com o e-mail pronto para abrir', () => {
+    render(<Privacy />);
+    const email = within(screen.getByRole('region', { name: 'Contato' })).getByRole('link');
+    expect(email).toHaveAttribute('href', `mailto:${email.textContent}`);
+  });
+
   it('diz o que é guardado, para quê, quem vê, onde fica e como apagar', async () => {
     const { container } = render(<Privacy />);
     const text = container.textContent;
