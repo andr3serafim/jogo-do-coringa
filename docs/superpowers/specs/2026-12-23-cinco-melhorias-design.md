@@ -30,3 +30,20 @@ fileira, e o contorno marcava o painel inteiro, não a carta.
 
 **Conferência.** O E2E joga só o que acende, do Equipar ao J, no PC e a 360 × 640, onde a frase, a mão, os destinos e as duas fileiras ficam
 inteiros à vista.
+
+### 1.1 A partida do tutorial
+
+**O problema.** A semente anterior (`tutorial-381`) enchia a mão de especiais cedo e dava 5 e 2 no Ataque contra uma Defesa de 38: o primeiro
+golpe tirava 0, com ou sem o J, e o Bot respondia tirando vida.
+
+**O critério novo** (`sim/src/tutorial-seed.ts`), uma coisa por vez:
+
+- A iniciativa é do jogador.
+- O 1º Equipar vem só com numéricas, as quatro.
+- No 2º chegam um J e um A, e mais nenhuma especial.
+- O Bot recebe no máximo uma especial no 1º Equipar. Com duas, ele compra menos no 2º (regra 15), sai da roda da compra antes, e as cartas do
+  jogador mudariam com o que ele jogou. Com uma, são sempre as mesmas.
+
+`tutorial-10` é a primeira que cumpre tudo. Quem segue o que acende joga o J (20 para 40), rouba o 10 dele com o A (10 de vida e a Defesa de 20
+para 10) e ataca com 60 contra 10: 50 de vida. O Bot responde com 12 contra 22 e não tira nada. O teste da web joga essa sequência contra o
+Fácil, frase por frase, e confere que o golpe tira o que a frase prometeu.

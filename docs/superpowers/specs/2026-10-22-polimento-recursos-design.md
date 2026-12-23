@@ -258,7 +258,8 @@ modelo da web. **[decisão minha]** As pistas:
 
 ### 5.3 Como ficou (entregue na fatia 4)
 
-- **Semente:** `TUTORIAL_SEED = 'tutorial-381'` desde 2026-10-31 (o critério novo está no item do bloco E3, abaixo; antes,
+- **Semente:** desde 2026-12-23 é outra partida, com outro critério (`2026-12-23-cinco-melhorias-design.md` §1.1). `TUTORIAL_SEED =
+  'tutorial-381'` valeu desde 2026-10-31 (o critério novo está no item do bloco E3, abaixo; antes,
   `tutorial-2431` e, na origem, `tutorial-132`). O que segue é o desenho original. A semente vem de `@coringa/sim/tutorial`, sem
   `node:*` (a web a importa), e foi achada por
   `pnpm sim:tutorial` (job à parte, nunca no `pnpm check`), que percorre `tutorial-0`, `tutorial-1`, … e para na primeira em que
