@@ -311,13 +311,13 @@ describe('LocalRoom', () => {
   });
 
   it('o bot espera a folga das cenas raras antes de pensar: a jogada dele não corta a cena (decisoes.md 2026-11-01 (3))', async () => {
-    // Na semente `cena-9`, com o jogador jogando como o greedy, o Bot joga logo depois de cenas raras (a `cena-74` deixou de ter duas com a
+    // Na semente `cena-2`, com o jogador jogando como o greedy, o Bot joga logo depois de cenas raras (a `cena-74` deixou de ter duas com a
     // compra reduzida da regra 15, a `cena-4` com as especiais no Equipar do começo, regras 19, e a
-    // `cena-0` com uma só por rodada, regras 21).
+    // `cena-0` com uma só por rodada, regras 21, e a `cena-9` com a Compra extra do Equipar, regras 22).
     const scheduled: Array<{ delay: number; allowance: number }> = [];
     let published: ConnectionEvent[] = [];
     let base: FakeTimers['setTimer'] = () => undefined;
-    const { room, timers, events } = setup('cena-9', {
+    const { room, timers, events } = setup('cena-2', {
       setTimer: (fn, ms) => {
         const last = states(published).at(-1);
         scheduled.push({ delay: ms, allowance: last ? sceneAllowanceMs(last.events) : 0 });
@@ -327,7 +327,7 @@ describe('LocalRoom', () => {
     published = events;
     base = timers.setTimer;
     room.connect();
-    const rng = createRng('cena-9/me');
+    const rng = createRng('cena-2/me');
     for (let i = 0; i < 6000 && room.room?.status !== 'FINISHED'; i++) {
       const view = room.state!.view;
       if (myTurn(view) && (view.phase.kind !== 'EQUIP' || !equipIsAutomatic(view.config, view.round, view.self))) {
@@ -393,7 +393,7 @@ describe('LocalRoom', () => {
     const checked: Array<{ delay: number; expected: number }> = [];
     let published: ConnectionEvent[] = [];
     let base: FakeTimers['setTimer'] = () => undefined;
-    const { room, timers, events } = setup('cena-4', {
+    const { room, timers, events } = setup('cena-5', {
       setTimer: (fn, ms) => {
         const expected = expectedWait(states(published));
         if (expected !== null) checked.push({ delay: ms, expected });
@@ -403,7 +403,7 @@ describe('LocalRoom', () => {
     published = events;
     base = timers.setTimer;
     room.connect();
-    const rng = createRng('cena-4/me');
+    const rng = createRng('cena-5/me');
     for (let i = 0; i < 6000 && room.room?.status !== 'FINISHED'; i++) {
       const view = room.state!.view;
       if (myTurn(view) && (view.phase.kind !== 'EQUIP' || !equipIsAutomatic(view.config, view.round, view.self))) {
@@ -1111,7 +1111,7 @@ describe('LocalRoom: o Slot da Sorte', () => {
 
   it('o Slot do Bot conta 1 s de espera', async () => {
     const checked: Array<{ delay: number; expected: number }> = [];
-    for (const seed of ['slot-2', 'slot-6', 'slot-7']) {
+    for (const seed of ['slot-1', 'slot-33', 'slot-36']) {
       let published: ConnectionEvent[] = [];
       let base: FakeTimers['setTimer'] = () => undefined;
       const { room, timers, events } = setup(seed, {

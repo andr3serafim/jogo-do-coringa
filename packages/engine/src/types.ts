@@ -146,6 +146,11 @@ export interface RulesConfig {
    * vale uma Compra extra, antes do ataque. Sem a chave (replays de antes), a trinca não vale nada.
    */
   extraDraw?: boolean;
+  /**
+   * Regras 22 (autor em 2026-12-23): a trinca que quem está sem a iniciativa forma no Equipar da rodada 4 em diante também vale uma Compra
+   * extra, liberada quando o turno de Ataque dele começa, se ela ainda existir. Só vale com `extraDraw`. Sem a chave (replays das regras 20 e 21), só a do próprio turno.
+   */
+  extraDrawFromEquip?: boolean;
 }
 
 export type Destination = 'ATK' | 'DEF' | 'REPLACE_LAST_ATK' | 'REPLACE_LAST_DEF' | 'DISCARD';
@@ -244,6 +249,8 @@ export interface PlayerState {
   luckPrizes?: LuckPrize[];
   /** As trincas de agora (3+ iguais numa fileira; regras 20); sem o campo, vazio. */
   trios?: Quad[];
+  /** As trincas novas do Equipar (regras 22), à espera do turno do dono; a que se desfaz antes sai. */
+  equipTrios?: Quad[];
   /** As trincas novas que ainda valem uma Compra extra (regras 20); zeradas no fim do turno do dono. */
   extraDraws?: Quad[];
   resurrections: Resurrection[];
@@ -488,7 +495,10 @@ export type GameEvent =
    * Sem `role` só quando ninguém escolheu o papel: o Selvagem no tempo esgotado.
    */
   | { type: 'LuckSpecialUsed'; player: PlayerId; card: SpecialCard; role?: ResurrectionRole; outcome: 'EQUIPPED' | 'USED' | 'RETURNED'; source?: 'EXTRA_DRAW' }
-  /** A trinca que `player` formou no turno dele, sem a iniciativa, e que vale uma Compra extra (regras 20): as três cartas dela. */
+  /**
+   * A trinca de `player`, sem a iniciativa, que passa a valer uma Compra extra: a formada no turno dele (regras 20), na hora, ou a do Equipar
+   * (regras 22), no começo do turno. As três cartas dela.
+   */
   | { type: 'ExtraDrawEarned'; player: PlayerId; row: RowName; value: Rank; cards: NumCard[] }
   /** Compra extra (regras 20): `player` usou a trinca de `row` e `value` e comprou `card` do monte, à vista dos dois. */
   | { type: 'ExtraDrawn'; player: PlayerId; row: RowName; value: Rank; card: Card }

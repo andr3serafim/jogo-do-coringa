@@ -351,8 +351,11 @@ seguinte tira o 7 da frente e sobram quatro 7. A quina se desfaz, o 9 volta ao c
 11.9. **Compra extra (trinca)** (regra 20, `RULES_VERSION` 20): 3 ou mais numéricas do **mesmo valor** na **mesma fileira**, seguidas ou
 não, formam uma **trinca**. A trinca **não soma valor** à fileira: só a quadra soma (11.4).
 - **Quando vale:** se você está **sem a iniciativa** (6.1) e forma uma trinca nova **no seu turno**, por Roubo, por Ressurreição ou pela
-  própria Compra extra, ganha **1 Compra extra**. A trinca formada no Equipar não vale, nem quando o turno começa. A quarta carta igual
-  não é trinca nova: ela só vale de novo depois de se desfazer e se formar outra vez.
+  própria Compra extra, ganha **1 Compra extra**. A quarta carta igual não é trinca nova: ela só vale de novo depois de se desfazer e se
+  formar outra vez.
+- **No Equipar** (regra 22, `RULES_VERSION` 22): a trinca nova que você forma no Equipar **da rodada 4 em diante**, sem a iniciativa, também
+  vale. A compra é liberada quando o seu turno de Ataque começa, se a trinca ainda existir (o ataque do oponente pode desfazê-la antes). A
+  das duas rodadas de Equipar do começo não vale.
 - **Ativou, usou:** no mesmo turno e antes do ataque, você compra **1 carta do monte**, à vista dos dois, e ela entra no jogo na hora;
   nunca vai para a mão. Sem usar até o fim do turno, ou se a trinca se desfizer antes, a compra se perde.
 - **Numérica comprada:** entra no fim da fileira que você escolher, com vaga. Com as **duas fileiras cheias**, sai a última carta da

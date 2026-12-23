@@ -41,6 +41,8 @@ export const DEFAULT_CONFIG: RulesConfig = {
   openingSingleSpecial: true,
   // Regras 20 (autor em 2026-12-22): a trinca numérica formada no turno de quem está sem a iniciativa vale uma Compra extra.
   extraDraw: true,
+  // Regras 22 (autor em 2026-12-23): a trinca do Equipar da rodada 4 em diante também vale, usada no turno de Ataque.
+  extraDrawFromEquip: true,
 };
 
 export type ConfigOverrides = Partial<Omit<RulesConfig, 'deck'>> & {
@@ -137,6 +139,10 @@ export function validateConfig(c: RulesConfig): ConfigError | null {
       'openingSingleSpecial deve ser verdadeiro ou falso',
     ],
     [c.extraDraw === undefined || typeof c.extraDraw === 'boolean', 'extraDraw deve ser verdadeiro ou falso'],
+    [
+      c.extraDrawFromEquip === undefined || typeof c.extraDrawFromEquip === 'boolean',
+      'extraDrawFromEquip deve ser verdadeiro ou falso',
+    ],
     [
       c.kingReactionAnyTarget === undefined || typeof c.kingReactionAnyTarget === 'boolean',
       'kingReactionAnyTarget deve ser verdadeiro ou falso',

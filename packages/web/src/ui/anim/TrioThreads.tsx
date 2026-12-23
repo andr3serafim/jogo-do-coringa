@@ -3,10 +3,12 @@
 // em que eles saem, com as cartas já no lugar. Instantes em `model/extra-motion.ts`. Dos dois lados e no replay; nada com movimento reduzido.
 import type { GameEvent } from '@coringa/engine';
 import { useEffect, useRef, useState } from 'react';
-import { EXTRA_AT } from '../../model/extra-motion.ts';
+import { extraAt } from '../../model/extra-motion.ts';
 
 export interface TrioThreadsProps {
   event: Extract<GameEvent, { type: 'ExtraDrawEarned' }>;
+  /** A duração da batida: encolhe com muitas trincas no mesmo passo (`extraAt`). */
+  durationMs: number;
 }
 
 interface Point {
@@ -55,13 +57,13 @@ function routeOf(layer: Element, event: TrioThreadsProps['event']): Route | null
   };
 }
 
-export function TrioThreads({ event }: TrioThreadsProps) {
+export function TrioThreads({ event, durationMs }: TrioThreadsProps) {
   const root = useRef<SVGSVGElement>(null);
   const [route, setRoute] = useState<Route | null>(null);
   useEffect(() => {
-    const timer = window.setTimeout(() => setRoute(root.current && routeOf(root.current, event)), EXTRA_AT.rise);
+    const timer = window.setTimeout(() => setRoute(root.current && routeOf(root.current, event)), extraAt(durationMs).rise);
     return () => window.clearTimeout(timer);
-  }, [event]);
+  }, [event, durationMs]);
   useEffect(() => {
     const svg = root.current;
     if (svg === null || route === null) return;
@@ -75,8 +77,9 @@ export function TrioThreads({ event }: TrioThreadsProps) {
           fill: 'both',
         });
       });
-    const meet = EXTRA_AT.meet - EXTRA_AT.rise;
-    const arrive = EXTRA_AT.deck - EXTRA_AT.rise;
+    const times = extraAt(durationMs);
+    const meet = times.meet - times.rise;
+    const arrive = times.deck - times.rise;
     const moves = [
       ...flow('[data-fio-carta] path', 0, meet),
       ...flow('[data-fio-unido] path', meet, arrive - meet),
@@ -86,11 +89,11 @@ export function TrioThreads({ event }: TrioThreadsProps) {
           { transform: 'scale(1)', opacity: 1, offset: 0.35 },
           { transform: 'scale(1.35)', opacity: 0 },
         ],
-        { duration: EXTRA_AT.end - EXTRA_AT.deck, delay: arrive, easing: 'ease-out', fill: 'both' },
+        { duration: times.end - times.deck, delay: arrive, easing: 'ease-out', fill: 'both' },
       ),
     ];
     return () => moves.forEach((move) => move?.cancel());
-  }, [route]);
+  }, [route, durationMs]);
   const thread = (d: string) =>
     THREAD.map(({ length, width, color }) => (
       <path key={length} d={d} pathLength={1} data-fio={length} stroke={color} strokeWidth={width} strokeDasharray={`${length} 3`} strokeDashoffset={length} />

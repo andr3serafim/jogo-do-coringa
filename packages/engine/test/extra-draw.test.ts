@@ -61,21 +61,64 @@ describe('Compra extra: a trinca que a libera', () => {
     expect(actErr(r.state, P1, draw)).toBe('NO_EXTRA_DRAW');
   });
 
-  it('a formada no Equipar não vale: nem na hora, nem no turno seguinte, nem com a quarta igual', () => {
-    const s = on({ round: 4, roundKind: 'EQUIP', phase: { kind: 'EQUIP' }, p1: { hand: ['A'], pending: [7], attack: [7, 7] }, p2: { defense: [7, 2] } });
-    let r = act(s, P1, { type: 'EQUIP', destinations: ['ATK'] });
-    r = act(r.state, P2, { type: 'EQUIP', destinations: [] });
+  /** P1, sem a iniciativa, fecha a trinca de 7 no Equipar da rodada 4; P2 ainda não escolheu a ordem. */
+  const equipped = (extra: Partial<Parameters<typeof on>[0]> = {}) => {
+    const s = on({ round: 4, roundKind: 'EQUIP', phase: { kind: 'EQUIP' }, p1: { hand: ['A'], pending: [7], attack: [7, 7] }, p2: { defense: [7, 2] }, ...extra });
+    const r = act(s, P1, { type: 'EQUIP', destinations: ['ATK'] });
+    return act(r.state, P2, { type: 'EQUIP', destinations: [] });
+  };
+
+  it('a formada no Equipar libera a compra quando o turno de Ataque começa, e a quarta igual não dá outra', () => {
+    let r = equipped();
     expect(earned(r.events)).toEqual([]);
-    expect(currentTrios(player(r.state, P1))).toEqual([{ row: 'ATK', value: 7 }]);
     expect(player(r.state, P1).extraDraws).toEqual([]);
     r = act(r.state, P2, { type: 'CHOOSE_ORDER', first: true });
+    expect(earned(r.events)).toEqual([]);
     r = act(r.state, P2, { type: 'END_TURN' });
     expect(r.state.phase).toEqual({ kind: 'ATTACK_MAIN', player: P1 });
-    expect(types(r.state, P1)).not.toContain('EXTRA_DRAW');
+    expect(earned(r.events)).toEqual([{ type: 'ExtraDrawEarned', player: P1, row: 'ATK', value: 7, cards: player(r.state, P1).attackRow }]);
+    expect(types(r.state, P1)).toContain('EXTRA_DRAW');
     const targetId = player(r.state, P2).defenseRow[0]!.id;
     const four = act(r.state, P1, { type: 'STEAL', cardId: handId(r.state, P1, 'A'), targetId, row: 'ATK' });
     expect(values(player(four.state, P1).attackRow)).toEqual([7, 7, 7, 7]);
-    expect(player(four.state, P1).extraDraws).toEqual([]);
+    expect(player(four.state, P1).extraDraws).toHaveLength(1);
+  });
+
+  it('a do Equipar que se desfaz antes do turno não vale, e a que não foi usada não volta no turno seguinte', () => {
+    // O ataque de P2 leva a 7 da frente da Defesa de P1.
+    const placed = on({ round: 4, roundKind: 'EQUIP', phase: { kind: 'EQUIP' }, p1: { pending: [7], defense: [7, 7] }, p2: { attack: [9] } });
+    let r = act(act(placed, P1, { type: 'EQUIP', destinations: ['DEF'] }).state, P2, { type: 'EQUIP', destinations: [] });
+    r = act(r.state, P2, { type: 'CHOOSE_ORDER', first: true });
+    r = act(r.state, P2, { type: 'DECLARE_ATTACK' });
+    if (r.state.phase.kind === 'REACTION') r = act(r.state, P1, { type: 'PASS' });
+    expect(r.state.phase).toEqual({ kind: 'ATTACK_MAIN', player: P1 });
+    expect(types(r.state, P1)).not.toContain('EXTRA_DRAW');
+
+    let late = act(act(equipped().state, P2, { type: 'CHOOSE_ORDER', first: true }).state, P2, { type: 'END_TURN' });
+    late = act(late.state, P1, { type: 'DECLARE_ATTACK' });
+    if (late.state.phase.kind === 'REACTION') late = act(late.state, P2, { type: 'PASS' });
+    expect(late.state.round).toBe(6);
+    expect(player(late.state, P1).extraDraws).toEqual([]);
+    expect(player(late.state, P1).equipTrios).toEqual([]);
+  });
+
+  it('a das duas rodadas de Equipar do começo não vale', () => {
+    let r = equipped({ round: 2 });
+    expect(currentTrios(player(r.state, P1))).toEqual([{ row: 'ATK', value: 7 }]);
+    r = act(act(r.state, P2, { type: 'CHOOSE_ORDER', first: true }).state, P2, { type: 'END_TURN' });
+    expect(r.state.round).toBe(3);
+    expect(types(r.state, P1)).not.toContain('EXTRA_DRAW');
+  });
+
+  it('a do Equipar de quem tem a iniciativa não vale, nem se ele a perder depois', () => {
+    const r = equipped({ initiative: P1 });
+    expect(player(r.state, P1).equipTrios).toEqual([]);
+  });
+
+  it('sem a chave das regras 22, a do Equipar não vale', () => {
+    let r = equipped({ config: { extraDrawFromEquip: undefined } });
+    r = act(act(r.state, P2, { type: 'CHOOSE_ORDER', first: true }).state, P2, { type: 'END_TURN' });
+    expect(types(r.state, P1)).not.toContain('EXTRA_DRAW');
   });
 
   it('a formada no turno por uma Ressurreição libera a compra', () => {

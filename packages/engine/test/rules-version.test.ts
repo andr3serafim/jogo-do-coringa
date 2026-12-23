@@ -71,6 +71,9 @@ const RULES_DIGESTS: Record<number, string> = {
   // 21 (autor em 2026-12-22): uma especial só em cada rodada de Equipar do começo, para os dois jogadores (`openingSingleSpecial`), e os bots
   // põem a que mais vale na mesa. Mudaram 8 das 11 partidas (random-0, greedy-1 e turtle-0, não); o vencedor trocou em random-1 e sem-selvagens.
   21: 'bfd2756fdd5dc5e7bc1738badacc6b788116a46cc7bdc6903076e1b4648b388f',
+  // 22 (autor em 2026-12-23): a trinca que quem está sem a iniciativa forma no Equipar da rodada 4 em diante também vale uma Compra extra, usada
+  // no turno de Ataque (`extraDrawFromEquip`). Mudaram as onze partidas: todas têm pelo menos uma Compra extra.
+  22: '65d5373ce849bb89050fc1ba5ff38b48c4f8688715f6aad5db82dd452b8aecbf',
 };
 
 const GOLDEN_DIR = new URL('./__snapshots__/golden/', import.meta.url);

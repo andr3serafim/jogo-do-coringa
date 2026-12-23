@@ -157,9 +157,10 @@ describe('askChoice e o jogo offline com AbortSignal', () => {
     // mostra a trava e o temporário de cada jogador. Na 15 (a compra reduzida) mudaram a compra, as jogadas e a saída. Na 16 (Reflect que
     // quebra os Q e Defender) mudaram as jogadas e a saída: o Bot defende com o Ataque vazio ou sem dano.
     // Na 19 (as especiais no Equipar do começo) mudaram as jogadas e a saída: o Bot equipa J, Q e K nas duas primeiras rodadas.
-    expect(sha(game.output.join('\n'))).toBe('dc3b158cfc4abb31b24073fc152f299b74c0c5ba784be4d49b96f096a512bff0');
-    expect(sha(JSON.stringify(outcome.replay.steps))).toBe('054b3c7265b274f20b2e740ffed4248ba3b1d6fa3b2e3de3bb38e01b01d202cd');
-    expect(outcome.replay.steps).toHaveLength(348);
+    // Na 22 (a trinca do Equipar vale a Compra extra) mudaram as jogadas e a saída: o Bot usa a compra, e a partida acaba antes.
+    expect(sha(game.output.join('\n'))).toBe('14e9d43c2592186ea3558880e7ffa1cb0cf11d67c08e43ff95738f7bb7f8a8d4');
+    expect(sha(JSON.stringify(outcome.replay.steps))).toBe('ed103130d19609eb4c4fc9e43ef83a80306904402521b322c6175f9c29168883');
+    expect(outcome.replay.steps).toHaveLength(110);
   });
 
   it('askAction cancela a pergunta do Equipar e do menu pelo sinal', async () => {

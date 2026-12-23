@@ -229,6 +229,7 @@ describe('partidas com bots pelo núcleo', () => {
     const linhas = 4 * trace.persists + trace.alarmChanges;
     console.log(`linhas por partida: ${linhas} (passos ${trace.finalRecord.game!.steps.length}, gravações ${trace.persists}, alarmes ${trace.alarmChanges})`);
     expect(trace.persists).toBeGreaterThan(0);
-    expect(linhas).toBeLessThan(1_500);
+    // Era 1 500: com a Compra extra do Equipar (regras 22) esta partida ficou mais longa (1610 linhas), dentro do que o turtle já gravava.
+    expect(linhas).toBeLessThan(2_000);
   });
 });

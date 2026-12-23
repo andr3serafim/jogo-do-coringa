@@ -719,7 +719,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
             {!reducedMotion && !cut && !run.catchUp && CollectedFlight && beat && extraCardOf(beat.event) && 'player' in beat.event ? (
               <LookZone owner={beat.event.player}><CollectedFlight key={beat.startMs} beat={beat} poses={mausoleumPoses} /></LookZone>
             ) : null}
-            {!reducedMotion && !cut && !run.catchUp && Threads && beat?.event.type === 'ExtraDrawEarned' ? <Threads key={beat.startMs} event={beat.event} /> : null}
+            {!reducedMotion && !cut && !run.catchUp && Threads && beat?.event.type === 'ExtraDrawEarned' ? <Threads key={beat.startMs} event={beat.event} durationMs={beat.durationMs} /> : null}
             {EarnedNote && state ? <EarnedNote run={run} beat={beat} me={me} cut={cut} /> : null}
           </div>
         </AnimContext>
