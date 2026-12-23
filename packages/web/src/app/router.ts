@@ -6,6 +6,8 @@ export type Route =
   | { name: 'home' }
   /** As entradas do menu do Início (decisoes.md 2026-11-18 (2) e (5)): `/jogar`, `/treinar` e `/opcoes`. */
   | { name: 'play' }
+  /** `/buscar`: a espera por um oponente (spec 2026-12-22-busca-casual §2.2). */
+  | { name: 'search' }
   | { name: 'practice' }
   | { name: 'options' }
   | { name: 'room'; code: string | null }
@@ -25,6 +27,7 @@ export function parseRoute(pathname: string): Route {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   if (path === '/' || path === '') return { name: 'home' };
   if (path === '/jogar') return { name: 'play' };
+  if (path === '/buscar') return { name: 'search' };
   if (path === '/treinar') return { name: 'practice' };
   if (path === '/opcoes') return { name: 'options' };
   if (path === '/treino') return { name: 'training' };

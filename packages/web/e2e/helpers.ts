@@ -56,17 +56,28 @@ export async function expectNoHorizontalScroll(page: Page): Promise<void> {
   expect(overflow, 'rolagem lateral').toEqual({ width: overflow.width, document: 0, body: 0, main: 0, outside: [] });
 }
 
+/** As barras que contam o tempo de uma dica e do Jogar (`search.css`): duram o que o relógio dura, e não são a entrada de nada. */
+const CLOCK_BARS = ['busca-enche', 'achou-esvazia'];
+
+/** Espera as animações com fim acabarem, menos as barras de tempo. */
+export async function settled(page: Page): Promise<void> {
+  await page.waitForFunction(
+    (bars) =>
+      document
+        .getAnimations()
+        .every((one) => one.effect?.getComputedTiming().iterations === Infinity || bars.includes((one as CSSAnimation).animationName)),
+    CLOCK_BARS,
+    { timeout: 5_000 },
+  );
+}
+
 /** O axe sobre a tela aberta: nenhuma violação `serious` ou `critical` (spec §7), com todas as regras ligadas. */
 export async function axe(page: Page): Promise<void> {
   // As batidas (opacidade, movimento) mudam o contraste que o axe calcula: ele olha a tela parada. Uma animação infinita (um
   // spinner de amanhã) nunca para: só as que têm fim contam. Antes, a mesa sem batida: com o ritmo de leitura (2026-12-14) a virada da
   // rodada passa dos 5 s, e o que se espera é o estado, nunca o tempo (fora da mesa não há palco, e nada espera).
   await expect(page.locator('[data-palco][data-ocupado]')).toHaveCount(0);
-  await page.waitForFunction(
-    () => document.getAnimations().every((animation) => animation.effect?.getComputedTiming().iterations === Infinity),
-    undefined,
-    { timeout: 5_000 },
-  );
+  await settled(page);
   const { violations } = await new AxeBuilder({ page }).analyze();
   const blocking = violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')

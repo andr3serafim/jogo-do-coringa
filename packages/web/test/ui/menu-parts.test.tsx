@@ -16,7 +16,7 @@ function item(reduceMotion = false) {
   render(
     <MenuThemeProvider store={store}>
       <MenuScreen>
-        <MenuItem to="/jogar" kind="online" name="Jogar online" line="Criar sala ou entrar numa sala" index={0} />
+        <MenuItem to="/jogar" kind="online" name="Jogar online" line="Buscar oponente ou criar sala" index={0} />
       </MenuScreen>
     </MenuThemeProvider>,
   );

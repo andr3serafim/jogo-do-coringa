@@ -34,6 +34,14 @@
 - Mudou a duração da cura: mude no protocolo (`HEAL_MS`, `healsMs` em `stepAllowanceMs`, que servidor e treino leem), nunca só na web. O mesmo vale para a saída de fileira ao cemitério (`ROW_EXIT_MS`, `rowExitsMs`; `ROW_EXIT.beatMs` o lê). Instantes em `model/heal-motion.ts`; os da intro em `model/intro.ts`, nunca no CSS.
 - Animação só com `translate`/`scale`/`opacity` na cura; sem `filter` nem sombra com desfoque.
 
+## Busca de oponente (`/buscar`)
+
+- Abrir a tela **é** entrar na fila: quem leva a ela chama `requestSearch` antes, e toda saída usa `replace`. A intenção (`queue-intent.ts`) mora
+  na memória de propósito: recarregar não conta como busca nova.
+- As bandeiras (`public/bandeiras/`) são servidas, nunca importadas: o Vite embutiria as pequenas no JavaScript.
+- No E2E a fila é uma só: feche todo contexto que abriu `/buscar` (um esquecido vira o oponente do teste seguinte). Para medir a tela, use a
+  fila de mentira do `busca.spec.ts`. O limite é de 20 conexões por minuto.
+
 ## Invioláveis
 
 - Fotossensibilidade: no máximo 1 inversão de tela por cena, mantida ≥ 300 ms; nunca mais de 3 transições claro ↔ escuro em 1 s; com movimento reduzido, nenhuma. Não afrouxe os testes.

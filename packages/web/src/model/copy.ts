@@ -913,7 +913,13 @@ export const MENU_NAV_LABEL = 'Menu';
 /** O carimbo que volta ao Início nas telas de cada entrada. */
 export const HOME_LABEL = 'Início';
 export const PLAY_ONLINE_LABEL = 'Jogar online';
-export const PLAY_ONLINE_LINE = 'Criar sala ou entrar numa sala';
+export const PLAY_ONLINE_LINE = 'Buscar oponente ou criar sala';
+/** O painel Buscar, em Jogar online (spec 2026-12-22-busca-casual §2.1). O resto da busca mora no `queue-copy.ts`, que chega com a tela dela. */
+export const SEARCH_TITLE = 'Buscar oponente';
+export const SEARCH_LINE = 'Jogue com quem estiver online.';
+export const SEARCH_LABEL = 'Buscar';
+export const SEARCH_PLACE_NOTE = 'Seu país e estado aparecem para o oponente.';
+export const FIRST_TIME_LABEL = 'Primeira vez? Aprenda jogando';
 export const PRACTICE_LABEL = 'Treinar';
 export const PRACTICE_LINE = 'Jogar com o bot ou aprender jogando';
 export const PAST_GAMES_LINE = 'Reveja as partidas jogadas';

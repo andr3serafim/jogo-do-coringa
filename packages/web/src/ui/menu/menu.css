@@ -785,6 +785,27 @@
   color: color-mix(in oklab, var(--color-tinta) 76%, transparent);
 }
 
+/* O campo fora de um painel, direto no fundo da tela: a dica na cor do texto do tema, e o erro numa tira de papel, para o vermelho se ler. */
+.menu-campo-solto .menu-dica {
+  color: var(--menu-texto-2);
+}
+
+.menu-campo-solto .menu-erro {
+  padding: 4px 10px;
+  background: var(--color-papel);
+}
+
+/* O link solto dentro de um painel. */
+.menu-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 750;
+  text-decoration: underline 2px var(--color-vermelho);
+  text-underline-offset: 0.22em;
+}
+
 .menu-erro {
   font-size: 14px;
   font-weight: 700;
