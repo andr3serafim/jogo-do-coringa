@@ -60,7 +60,7 @@ describe('o que ela mostra', () => {
     expect(side(main, 'opponent')).toHaveTextContent('DudaHumano · Coringa Corte Real');
     for (const name of ['me', 'opponent'] as const) expect(fan(main, name).querySelectorAll('.peleja-frente')).toHaveLength(5);
     expect(main.querySelectorAll('[data-card-id]')).toHaveLength(0);
-    expect(main.querySelector('.peleja-faixa')).toHaveTextContent('Fight!');
+    expect(main.querySelector('.peleja-faixa')).toHaveTextContent('Hora do Duelo!');
   });
 
   it('o leitor de tela ouve uma frase só, com o foco no botão de pular; a cena é só para os olhos', async () => {
@@ -68,7 +68,7 @@ describe('o que ela mostra', () => {
     await wait(0);
     const skip = screen.getByRole('button', { name: 'Toque para pular' });
     expect(skip).toHaveFocus();
-    expect(skip).toHaveAccessibleDescription('André, deck Celestial, contra Duda, deck Humano. Fight!');
+    expect(skip).toHaveAccessibleDescription('André, deck Celestial, contra Duda, deck Humano. Hora do Duelo!');
     expect(main.querySelector('.peleja-cena')).toHaveAttribute('aria-hidden', 'true');
     vi.useRealTimers();
     expect(await seriousViolations(container)).toEqual([]);

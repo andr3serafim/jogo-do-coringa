@@ -188,7 +188,7 @@
   border-block: 5px solid var(--color-ouro);
   background: var(--color-tinta);
   color: var(--color-ouro);
-  font: 400 clamp(40px, min(14vw, 13dvh), 92px) / 1 var(--font-madeira);
+  font: 400 clamp(24px, min(7.6vw, 11dvh), 58px) / 1 var(--font-madeira);
   letter-spacing: 0.03em;
   text-align: center;
   text-transform: uppercase;

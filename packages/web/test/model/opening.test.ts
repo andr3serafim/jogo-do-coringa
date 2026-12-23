@@ -56,6 +56,6 @@ describe('os textos', () => {
   it('a frase do leitor de tela', () => {
     const me = { nickname: 'André', look: { deck: 'celestial', race: 'egipcio' } } as const;
     const opponent = { nickname: 'Duda', look: { deck: 'humano', race: 'real' } } as const;
-    expect(openingLine(me, opponent)).toBe('André, deck Celestial, contra Duda, deck Humano. Fight!');
+    expect(openingLine(me, opponent)).toBe('André, deck Celestial, contra Duda, deck Humano. Hora do Duelo!');
   });
 });

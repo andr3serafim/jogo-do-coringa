@@ -39,7 +39,7 @@ as tabelas `LEQUE`, `DECKS` e `RACAS`. Tempos, distâncias e curvas saem dali.
 - **O CSS do carimbo** do apelido saiu do `search.css` para o `ui/versus/name-stamp.css`, importado pelo `NameStamp`: sem isso, na sala por link,
   que não passa pela busca, ele ficaria sem estilo.
 - **O texto visível** é o do protótipo, sem a palavra "Deck": "Celestial · Coringa Egípcio". Ela fica só na frase do leitor de tela.
-- **A faixa** diz "Fight!", com a letra maior, no lugar de "Começa a peleja!" (pedido do autor, 2026-12-22).
+- **A faixa** diz "Hora do Duelo!", no lugar de "Começa a peleja!" (pedido do autor, 2026-12-22).
 - **O 10 trocou de lugar no leque** (à esquerda do Coringa): à direita, com o "1" coberto, lia-se "0".
 - **O layout lateral** vale para toda tela deitada, o celular inclusive (no protótipo, só a partir de 900 px): em pé, o leque não cabe na altura.
 - **Tocar ou não** é decidido no ouvinte da sessão, antes do primeiro desenho do `state`; num efeito, a mesa piscaria antes da cena.

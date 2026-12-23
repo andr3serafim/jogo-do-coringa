@@ -94,7 +94,7 @@ export function openingFan({ deck }: Look): readonly (Rank | 'WILD')[] {
 /** "Celestial · Coringa Egípcio". */
 export const openingLookText = ({ deck, race }: Look): string => `${DECK_LABEL[deck]} · Coringa ${RACE_LABEL[race]}`;
 
-export const OPENING_BANNER = 'Fight!';
+export const OPENING_BANNER = 'Hora do Duelo!';
 export const OPENING_SKIP = 'Toque para pular';
 
 /** Um lado da abertura. */

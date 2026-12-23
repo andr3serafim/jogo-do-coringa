@@ -1,5 +1,5 @@
 // A abertura com os decks (spec 2026-12-22-busca-casual §2.4): antes da partida 1 de uma sala online, os dois panos fecham a tela, as cartas
-// de cada deck chegam de costas e viram, os dois Coringas batem no meio e a faixa abre com o "Fight!". No fim, a mesa.
+// de cada deck chegam de costas e viram, os dois Coringas batem no meio e a faixa abre com o "Hora do Duelo!". No fim, a mesa.
 //
 // Os instantes moram no modelo (`model/opening.ts`), e o CSS (`opening.css`) os lê pelas variáveis que esta tela entrega. Daqui saem o som, o
 // fim e o pulo. O fim é um temporizador do total, nunca o fim de uma animação: a mesa abre mesmo se o CSS não animar.
