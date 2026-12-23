@@ -164,6 +164,9 @@ O SQL fica versionado em `supabase/migrations/`. Vai ao banco antes do deploy da
 - Trocar vale na hora; o envio segue por trás, um por vez, cada um com tudo o que ainda não chegou. Se falhar, a escolha vale até fechar a
   página, com aviso nas Opções e no menu da partida, e vai junto no envio seguinte.
 - A conta que ainda não guardou nada começa com as escolhas do navegador em que a pessoa entrou. Ao sair, o aparelho volta às de convidado.
+- Quem já estava na conta antes de ela guardar escolhas (o PR 1 vai ao ar primeiro) leva as do navegador ao abrir o jogo, uma vez, e só depois de
+  a renovação da sessão confirmar que a conta não tem nenhuma.
+- Limite de pedidos (429) e projeto pausado (540) não tiram ninguém da conta: `app/supabase.ts` os trata como falha passageira.
 - Ao abrir o jogo com alguém na conta, a sessão é renovada para trazer o que mudou em outro aparelho. Por isso o cliente do Supabase é carregado
   nessa hora, ainda fora do JavaScript inicial; o convidado não o carrega.
 

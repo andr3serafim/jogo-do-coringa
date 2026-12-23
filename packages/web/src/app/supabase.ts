@@ -12,9 +12,19 @@ function check({ error }: { error: Error | null }): void {
   if (error !== null) throw error;
 }
 
+/**
+ * O limite de pedidos (429) e o projeto pausado (540) passam. O cliente só sabe esperar pelos 5xx comuns: com os outros ele apagaria a sessão
+ * vencida, e quem abrisse o jogo nessa hora sairia da conta.
+ */
+const patientFetch: typeof fetch = async (input, init) => {
+  const response = await fetch(input, init);
+  return response.status === 429 || response.status > 530 ? new Response(null, { status: 503 }) : response;
+};
+
 export async function loadAuth(store: KeyValueStore): Promise<AuthPort> {
   const { createClient } = await import('@supabase/supabase-js');
   const client = createClient(SUPABASE_URL, PUBLISHABLE_KEY, {
+    global: { fetch: patientFetch },
     auth: {
       // A volta traz um código que só este navegador troca pela sessão; o token nunca passa pelo endereço. Quem lê o código é `/entrar`.
       flowType: 'pkce',

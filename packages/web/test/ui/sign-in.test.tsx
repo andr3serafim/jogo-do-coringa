@@ -98,7 +98,7 @@ describe('/privacidade', () => {
   it('diz o que é guardado, para quê, quem vê, onde fica e como apagar', async () => {
     const { container } = render(<Privacy />);
     const text = container.textContent;
-    for (const part of ['nome, e-mail e foto', 'apelido', 'deck', 'Coringa', 'tema', 'som', 'nível do treino', '10 últimas partidas', 'Partidas anteriores', 'quem administra o jogo', 'país e estado', 'Supabase', 'São Paulo', 'Excluir conta', 'sem conta']) {
+    for (const part of ['nome, e-mail e foto', 'apelido', 'deck', 'Coringa', 'tema', 'som', 'música', 'movimento reduzido', 'passe automático', 'nível do treino', 'tutorial', '10 últimas partidas', 'Partidas anteriores', 'quem administra o jogo', 'país e estado', 'Supabase', 'São Paulo', 'Excluir conta', 'sem conta']) {
       expect(text).toContain(part);
     }
     expect(await seriousViolations(container)).toEqual([]);

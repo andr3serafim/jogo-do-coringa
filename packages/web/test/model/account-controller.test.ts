@@ -169,12 +169,40 @@ describe('AccountController', () => {
     expect(loadPrefs(store).menuTheme).toBe('pink');
   });
 
+  it('ao sair, o aviso de que não deu para salvar sai junto', async () => {
+    const { controller, auth } = setup({ signedIn: session('u1', { coringa_sound: true }) });
+    auth.updateData.mockRejectedValueOnce(new Error('sem rede'));
+    await controller.keep({ menuTheme: 'pink' });
+    expect(controller.unsaved()).toBe(true);
+    await controller.signOut();
+    expect(controller.unsaved()).toBe(false);
+  });
+
+  it('quem já estava na conta antes de ela guardar escolhas: ao abrir, as deste navegador sobem uma vez', async () => {
+    const before = (store: KeyValueStore) => saveChoices(store, { look: LOOK });
+    const old = setup({ signedIn: session('u1', { apelido: 'Duda' }), before });
+    await old.controller.sync();
+    await old.controller.sync();
+    expect(old.auth.updateData).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ coringa_look: LOOK }));
+
+    // A outra já tem as suas, que a renovação traz; e sem rede não dá para saber: nada sobe.
+    const known = setup({ signedIn: session(), before, auth: (store) => ({ refresh: () => Promise.resolve(store.set(ACCOUNT_KEY, session('u1', { coringa_sound: true }))) }) });
+    await known.controller.sync();
+    expect(known.auth.updateData).not.toHaveBeenCalled();
+    const offline = setup({ signedIn: session(), before, auth: () => ({ refresh: () => Promise.reject(new Error('sem rede')) }) });
+    await offline.controller.sync();
+    expect(offline.auth.updateData).not.toHaveBeenCalled();
+  });
+
   it('o que não chegou à conta de um não vale para o outro', async () => {
     const { controller, auth, store } = setup({ signedIn: session('u1', { coringa_sound: true }) });
     auth.updateData.mockRejectedValueOnce(new Error('sem rede'));
     await controller.keep({ menuTheme: 'pink' });
+    expect(controller.unsaved()).toBe(true);
     store.set(ACCOUNT_KEY, session('u2', { coringa_sound: true }));
-    controller.attach(window)();
+    await controller.sync();
+    expect(controller.getSnapshot()?.id).toBe('u2');
+    expect(controller.unsaved()).toBe(false);
     expect(loadPrefs(store).menuTheme).toBeUndefined();
     expect(readAccount(store)?.saved).toEqual({ sound: true });
   });
@@ -226,7 +254,23 @@ describe('AccountController', () => {
 
 // Com o cliente de verdade e a rede falsa: avisa se uma versão nova do `supabase-js` mudar o que guarda ou o que pede.
 describe('loadAuth (o supabase-js de verdade)', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it.each([429, 500, 503, 540])('com a sessão vencida e o serviço respondendo %i (limite, falha, projeto pausado), ninguém sai da conta', async (status) => {
+    vi.useFakeTimers();
+    const { store } = safeStore(undefined);
+    store.set(ACCOUNT_KEY, JSON.stringify({ access_token: 'e30.e30.e2e', refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: 1, user: { id: 'u1', user_metadata: {} } }));
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ message: 'indisponível' }), { status })));
+    const auth = await loadAuth(store);
+    const refused = expect(auth.refresh()).rejects.toThrow();
+    await vi.advanceTimersByTimeAsync(60_000);
+    await refused;
+    expect(fetch).toHaveBeenCalled();
+    expect(readAccount(store)?.id).toBe('u1');
+  });
 
   it('troca o código, guarda o que `readAccount` lê, grava as escolhas e as partidas, renova, apaga a conta e sai', async () => {
     const { store } = safeStore(undefined);

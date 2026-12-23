@@ -84,10 +84,18 @@ export class AccountController {
     void this.keep({});
   }
 
-  /** Ao abrir o jogo com alguém na conta: traz as escolhas feitas em outro aparelho. Sem rede, valem as da última vez. */
+  /**
+   * Ao abrir o jogo com alguém na conta: traz as escolhas feitas em outro aparelho e, se a conta ainda não tem nenhuma, leva as deste navegador.
+   * Sem rede, valem as da última vez, e nada sobe: a conta pode ter escolhas que este aparelho ainda não viu.
+   */
   async sync(): Promise<void> {
     if (this.#account === null) return;
-    await this.run((auth) => auth.refresh()).catch(() => undefined);
+    try {
+      await this.run((auth) => auth.refresh());
+    } catch {
+      return;
+    }
+    await this.keep({});
   }
 
   /** Sai deste aparelho. Não falha: sem rede, a sessão some daqui do mesmo jeito. */
@@ -104,8 +112,8 @@ export class AccountController {
     return this.run((auth) => auth.deleteAccount());
   }
 
-  /** A última mudança não chegou à conta: vale só até fechar a página. */
-  readonly unsaved = (): boolean => this.#unsaved;
+  /** A última mudança de quem está na conta não chegou a ela: vale só até fechar a página. */
+  readonly unsaved = (): boolean => this.#unsaved && this.#account !== null && heldData(this.#deps.store, this.#account.id) !== null;
 
   /**
    * Guarda as escolhas na conta: o apelido, o tema, o som, o deck, o Coringa… Valem na hora, antes de o banco responder. Os envios vão um por
