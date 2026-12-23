@@ -17,6 +17,9 @@ export type Route =
   | { name: 'pastGames' }
   /** `/partidas/<id>`: o replay de uma partida da lista local. O id é só o formato; se a partida existe, quem diz é a tela. */
   | { name: 'pastGame'; id: string }
+  /** `/entrar`: a volta do Google (desenho das contas, 2026-12-23). O código vem na busca, que a tela lê e apaga. */
+  | { name: 'signIn' }
+  | { name: 'privacy' }
   | { name: 'notFound' };
 
 /** O id de uma partida guardada (`recordPastGame`): o instante em base 36 e, no mesmo milissegundo, um sufixo `-n`. Sem `%`, sem maiúsculas. */
@@ -32,6 +35,8 @@ export function parseRoute(pathname: string): Route {
   if (path === '/opcoes') return { name: 'options' };
   if (path === '/treino') return { name: 'training' };
   if (path === '/tutorial') return { name: 'tutorial' };
+  if (path === '/entrar') return { name: 'signIn' };
+  if (path === '/privacidade') return { name: 'privacy' };
   if (path === '/partidas') return { name: 'pastGames' };
   const pastGame = PAST_GAME_PATH.exec(path);
   if (pastGame) return { name: 'pastGame', id: pastGame[1]! };

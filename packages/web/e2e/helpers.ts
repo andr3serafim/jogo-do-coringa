@@ -392,3 +392,47 @@ export async function controlSocket(page: Page): Promise<SocketControl> {
     },
   };
 }
+
+// ---------------------------------------------------------------------------------------------
+// A conta
+
+const ACCOUNTS_URL = 'https://ixzazahwpjkhyhbemieo.supabase.co';
+const PHOTO_URL = 'https://lh3.googleusercontent.com/a/foto';
+
+/**
+ * O Google e o Supabase de mentira: nenhum teste fala com o projeto real. A pessoa se chama Maria Souza no Google e Duda no jogo. Devolve
+ * os caminhos pedidos ao serviço, na ordem.
+ */
+export async function mockAccount(page: Page, options: { cancel?: boolean; down?: boolean } = {}): Promise<{ calls: string[] }> {
+  const calls: string[] = [];
+  const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+  const user = {
+    id: '00000000-0000-4000-8000-000000000001',
+    aud: 'authenticated',
+    app_metadata: {},
+    user_metadata: { full_name: 'Maria Souza', avatar_url: PHOTO_URL, apelido: 'Duda' },
+    created_at: '2026-12-23T00:00:00Z',
+  };
+  await page.route(`${PHOTO_URL}**`, (route) =>
+    route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="#7da7c9"/></svg>' }),
+  );
+  await page.route(`${ACCOUNTS_URL}/**`, async (route) => {
+    const url = new URL(route.request().url());
+    calls.push(url.pathname);
+    if (url.pathname === '/auth/v1/authorize') {
+      const back = new URL(url.searchParams.get('redirect_to')!);
+      if (options.cancel) back.searchParams.set('error', 'access_denied');
+      else back.searchParams.set('code', 'e2e');
+      await route.fulfill({ contentType: 'text/html', body: `<!doctype html><script>location.replace(${JSON.stringify(back.href)})</script>` });
+    } else if (options.down) {
+      await route.abort();
+    } else if (url.pathname === '/auth/v1/token') {
+      const expires_in = 3600;
+      const session = { access_token: 'e30.e30.e2e', refresh_token: 'e2e', token_type: 'bearer', expires_in, expires_at: Math.floor(Date.now() / 1000) + expires_in, user };
+      await route.fulfill({ json: session, headers });
+    } else {
+      await route.fulfill({ status: 204, headers });
+    }
+  });
+  return { calls };
+}

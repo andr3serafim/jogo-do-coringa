@@ -1,0 +1,238 @@
+/*
+ * A conta no Início (desenho das contas, 2026-12-23; protótipo em `docs/superpowers/specs/2026-12-23-contas-direcoes/`): o botão de entrar e
+ * o link da privacidade embaixo da lista, o avatar no canto direito e o menu da pessoa. `--conta-alto` é o que este bloco tira da altura do
+ * emblema (a conta está no `menu.css`): só o link, para quem entrou; o botão também, para o convidado; e a mensagem de falha.
+ */
+.menu[data-inicio] .menu-coluna:has(.conta-entrar) {
+  --conta-alto: 92px;
+}
+
+.menu[data-inicio] .menu-coluna:has(.conta-erro) {
+  --conta-alto: 172px;
+}
+
+.conta-bloco,
+.conta-entrada {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.conta-bloco {
+  animation: menu-sobe 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.1) 0.58s backwards;
+}
+
+.menu-carimbo.conta-entrar {
+  min-height: 50px;
+  font-size: 16px;
+}
+
+.conta-google {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: white;
+}
+
+.conta-google svg {
+  width: 18px;
+  height: 18px;
+}
+
+.conta-privacidade {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--menu-texto-2);
+}
+
+.conta-erro {
+  padding: 8px 12px;
+  border: 3px solid var(--color-vermelho);
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Com quatro itens na lista (até "Partidas anteriores" ir para o menu da pessoa), a tela baixa não tem altura para o emblema: ele sai, o
+   bloco aperta e a lista começa abaixo dos botões dos cantos, que senão cobririam o primeiro item. */
+@media (height < 640px) {
+  .menu[data-inicio] .menu-emblema-inclina {
+    display: none;
+  }
+
+  .menu[data-inicio] .menu-lista {
+    margin-top: 48px;
+  }
+
+  .conta-bloco,
+  .conta-entrada {
+    gap: 4px;
+  }
+
+  .menu-carimbo.conta-entrar {
+    min-height: 44px;
+  }
+}
+
+@media (height < 700px) {
+  .menu[data-inicio] .menu-coluna:has(.conta-erro) .menu-emblema-inclina {
+    display: none;
+  }
+
+  .menu[data-inicio] .menu-coluna:has(.conta-erro) .menu-lista {
+    margin-top: 48px;
+  }
+}
+
+@media (height < 600px) {
+  .conta-bloco {
+    gap: 2px;
+  }
+
+  .conta-privacidade {
+    min-height: 24px;
+    margin-bottom: -4px;
+  }
+}
+
+@media (width < 360px) {
+  .menu-carimbo.conta-entrar {
+    padding-inline: 8px;
+    font-size: 14px;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+}
+
+/* O avatar e o menu da pessoa. */
+.conta-canto {
+  position: fixed;
+  top: 22px;
+  right: 22px;
+  z-index: 5;
+}
+
+.conta-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border: 3px solid var(--color-tinta);
+  border-radius: 50%;
+  background: var(--color-ouro);
+  color: var(--color-tinta);
+  font-family: var(--font-madeira);
+  font-size: 19px;
+  line-height: 1;
+}
+
+.conta-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+button.conta-avatar {
+  cursor: pointer;
+}
+
+button.conta-avatar:not(:focus-visible) {
+  box-shadow:
+    0 0 0 2px var(--color-papel),
+    0 4px 0 2px rgb(0 0 0 / 0.25);
+}
+
+.conta-menu {
+  position: absolute;
+  top: 56px;
+  right: 0;
+  width: min(280px, calc(100vw - 44px));
+  border: 3px solid var(--color-tinta);
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  box-shadow: 5px 5px 0 color-mix(in oklab, var(--color-tinta) 88%, transparent);
+  transform-origin: 90% 0;
+  animation: conta-abre 0.16s ease-out;
+}
+
+@keyframes conta-abre {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+
+.conta-quem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 2px solid var(--color-tinta);
+}
+
+.conta-nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  font-weight: 750;
+}
+
+a.conta-nome {
+  padding: 10px 0;
+}
+
+.conta-linha {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 14px;
+  font-size: 16px;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+
+.conta-linha + .conta-linha {
+  border-top: 1px solid color-mix(in oklab, var(--color-tinta) 18%, transparent);
+}
+
+.conta-linha svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.conta-linha:hover {
+  background: color-mix(in oklab, var(--color-ouro) 30%, transparent);
+}
+
+.conta-linha:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.conta-perigo,
+.conta-falha {
+  color: var(--color-vermelho);
+}
+
+.conta-falha {
+  padding: 10px 14px 4px;
+  font-size: 15px;
+  font-weight: 650;
+}

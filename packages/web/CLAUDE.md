@@ -22,6 +22,15 @@
 - `useTableLooks` é memoizado pelos textos de deck e raça, nunca por `seats`.
 - Online, vale a aparência do assento. Id desconhecido vira o padrão (`normalizeLook`). Com a aparência padrão (Cordel) nada muda.
 
+## Conta
+
+- Nada do jogo espera pela conta, e o convidado joga tudo. Quem entrou é lido da sessão guardada (`model/account.ts`), sem rede; o cliente do
+  Supabase só chega por `import()` (`app/supabase.ts`), quando a pessoa age.
+- Na tela vale o apelido, nunca o nome do Google. O apelido segue obrigatório antes de jogar online, e `keepNickname` o guarda na conta.
+- Endereço novo de fora do site: `public/_headers` e `assets-config.test.ts` juntos; script de fora, nunca. Mudou o que a conta guarda: mude a
+  `/privacidade` no mesmo PR. Banco: `supabase/LEIAME.md`.
+- No E2E use `mockAccount`: nenhum teste fala com o projeto real.
+
 ## Interface
 
 - Botão de jogada novo: `TileButton`, quadrado só com figura (o principal da fase usa `wide`). Nome e detalhe ficam `sr-only` ligados por `aria-labelledby` (testes acham o botão por eles) e no `title`.

@@ -49,6 +49,9 @@ describe('parseRoute', () => {
     ['/opcoes', { name: 'options' }],
     ['/opcoes/', { name: 'options' }],
     ['/opções', { name: 'notFound' }],
+    ['/entrar', { name: 'signIn' }],
+    ['/entrar/', { name: 'signIn' }],
+    ['/privacidade', { name: 'privacy' }],
   ])('%s', (path, route) => {
     expect(parseRoute(path)).toEqual(route);
   });

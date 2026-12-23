@@ -22,11 +22,13 @@ describe('configuração dos assets (spec §11)', () => {
 
   // O `blob:` em `media-src` é o vídeo do Juízo Final (spec 2026-12-09 §6.2): a web o baixa inteiro e toca a URL do blob, que só um script
   // da própria origem cria. Sem ele, o navegador recusa o vídeo ("Media load rejected by URL safety check") e a cena cai no quadro parado.
-  it('o _headers da web fecha a CSP à própria origem e dá cache longo só ao /assets/*', () => {
+  // Fora da própria origem, só o serviço de contas do jogo (`connect-src`) e as fotos do Google (`img-src`); script de fora, nunca.
+  it('o _headers da web fecha a CSP à própria origem, às contas e às fotos do Google, e dá cache longo só ao /assets/*', () => {
     const headers = read('../../../web/public/_headers');
     expect(headers).toContain(
-      "Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+      "Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https://lh3.googleusercontent.com; media-src 'self' blob:; connect-src 'self' https://ixzazahwpjkhyhbemieo.supabase.co; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
     );
+    expect(read('../../../web/src/app/supabase.ts')).toContain("SUPABASE_URL = 'https://ixzazahwpjkhyhbemieo.supabase.co'");
     expect(headers).toContain('Referrer-Policy: same-origin');
     expect(headers).toContain('X-Content-Type-Options: nosniff');
     expect(headers).toMatch(/\/assets\/\*\n\s+Cache-Control: public, max-age=31536000, immutable/);
