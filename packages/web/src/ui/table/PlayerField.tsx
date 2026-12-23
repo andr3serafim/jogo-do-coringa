@@ -54,7 +54,7 @@ export interface PlayerFieldProps {
 
 export function PlayerField({ side, view, player, name, away = false, equip, thinking = false, tool }: PlayerFieldProps) {
   const self = side === 'self';
-  const { hintZone, desolated: desolatedRows } = useTableUi();
+  const { desolated: desolatedRows } = useTableUi();
   const anim = useAnim();
   const rowLabel = (kind: 'ataque' | 'defesa') => (self ? `Sua fileira de ${kind}` : `Fileira de ${kind} de ${name}`);
   const limit = view.config.rowLimit;
@@ -108,8 +108,7 @@ export function PlayerField({ side, view, player, name, away = false, equip, thi
       <div className={`campo-grade ${self ? 'campo-grade--voce' : 'campo-grade--oponente'}`} style={{ '--limite': limit } as CSSProperties}>
         {self ? (
           <>
-            {/* As fileiras da dica do tutorial (as do oponente não: a dica fala das suas). */}
-            <div className="campo-filas" data-dica={hintZone === 'rows' ? 'rows' : undefined}>
+            <div className="campo-filas">
               {attack}
               {defense}
             </div>

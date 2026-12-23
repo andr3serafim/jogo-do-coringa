@@ -1,10 +1,12 @@
-// A dica do tutorial na `Table` (plano da fatia 4, tarefa 4): onde o painel mora (no alto da coluna do histórico no PC; no fluxo
-// acima dos campos, dentro do contêiner que rola, no celular e no tablet) e qual zona ganha o contorno parado (`data-dica`).
-// O desenho do contorno é CSS (`styles.css`): o jsdom só confere de quem é o atributo. A faixa "Tutorial" também.
-import { render, screen, within } from '@testing-library/react';
+// A dica do tutorial na `Table` (spec 2026-12-23-cinco-melhorias §1): o painel mora logo acima da mão, em todas as larguras, e o que ela acende
+// (`data-acesa`) são a carta e o botão da jogada sugerida. O desenho do anel é CSS (`styles.css`): o jsdom só confere de quem é o atributo.
+// A faixa "Tutorial" também.
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Session } from '../../src/model/session.ts';
-import type { HintZone } from '../../src/model/tutorial.ts';
+import type { Lit } from '../../src/model/tutorial.ts';
+import { AnimContext, IDLE_ANIM } from '../../src/ui/anim/context.ts';
+import { useLitButton } from '../../src/ui/table/context.ts';
 import { PC_QUERY } from '../../src/ui/table/History.tsx';
 import { Table, type TableProps } from '../../src/ui/table/Table.tsx';
 import { FakeConnection, scenarioAt, stateMessage } from '../fixtures.ts';
@@ -16,86 +18,124 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function mount(props: Partial<TableProps> = {}) {
+function mount(props: Partial<TableProps> = {}, busy = false) {
   const { view } = scenarioAt({ self: { hand: ['K', 'J'], attackRow: [8, 4], defenseRow: [3] }, opponent: { attackRow: [6], defenseRow: [5] } });
   const room = roomMessage({ status: 'PLAYING', seats: [seatOf('p1', 'André'), seatOf('p2', 'Duda')] });
   const connection = new FakeConnection({ playerId: 'p1', room, state: stateMessage(view), now: 0 });
   const session = new Session(connection, { now: () => 0, setTimer: () => 0, clearTimer: () => undefined });
   return render(
-    <Table
-      snapshot={session.snapshot()}
-      remainingMs={(deadline) => session.remainingMs(deadline)}
-      actionBar={<section aria-label="Painel de baixo">a barra</section>}
-      {...props}
-    />,
+    <AnimContext value={{ ...IDLE_ANIM, busy }}>
+      <Table
+        snapshot={session.snapshot()}
+        remainingMs={(deadline) => session.remainingMs(deadline)}
+        actionBar={<section aria-label="Painel de baixo">a barra</section>}
+        {...props}
+      />
+    </AnimContext>,
   );
 }
 
 const panel = <section aria-label="Dica">o texto da dica</section>;
-const outlined = () => [...document.querySelectorAll('[data-dica]')];
+const lit = (cards: readonly string[], button = 'nenhum'): Lit => ({ cards, button, action: null });
+const glowing = () => [...document.querySelectorAll('[data-acesa]')];
+const cardIn = (group: string, index: number) =>
+  within(screen.getByRole(group === 'Sua mão' ? 'list' : 'group', { name: group })).getAllByRole('img')[index]!;
 const asPc = () =>
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === PC_QUERY, addEventListener() {}, removeEventListener() {} }));
 
-describe('a dica na mesa: o contorno de cada zona', () => {
-  it('rows: as duas fileiras suas, e nenhuma do oponente', () => {
-    mount({ hint: { zone: 'rows', panel } });
-    const [rows] = outlined();
-    expect(outlined()).toHaveLength(1);
-    expect(rows).toHaveAttribute('data-dica', 'rows');
-    expect(rows).toContainElement(screen.getByRole('group', { name: 'Sua fileira de ataque' }));
-    expect(rows).toContainElement(screen.getByRole('group', { name: 'Sua fileira de defesa' }));
-    expect(rows).not.toContainElement(screen.getByRole('group', { name: 'Fileira de ataque de Duda' }));
-  });
-
-  it('hand: a mão', () => {
-    mount({ hint: { zone: 'hand', panel } });
-    expect(outlined()).toEqual([screen.getByRole('list', { name: 'Sua mão' })]);
-    expect(outlined()[0]).toHaveAttribute('data-dica', 'hand');
-  });
-
-  it.each<HintZone>(['equip', 'order', 'actionBar', 'reaction'])('%s: o recipiente do painel de baixo, e só ele', (zone) => {
-    mount({ hint: { zone, panel } });
-    expect(outlined()).toHaveLength(1);
-    expect(outlined()[0]).toHaveAttribute('data-dica', zone);
-    expect(outlined()[0]).toContainElement(screen.getByRole('region', { name: 'Painel de baixo' }));
-    // O contorno vai no recipiente, e não no painel que recebe o foco por código.
-    expect(outlined()[0]).not.toBe(screen.getByRole('region', { name: 'Painel de baixo' }));
-  });
-
-  it.each([['end'], [null]] as const)('%s: nenhum contorno (o painel de fim é o diálogo; sem zona, sem destaque)', (zone) => {
-    mount({ hint: { zone, panel } });
-    expect(outlined()).toEqual([]);
-  });
-
-  it('sem `hint`, nada de painel nem de contorno', () => {
+describe('a dica na mesa: o que acende', () => {
+  it('as cartas pelo id, na mão e nas fileiras (o alvo do Roubo), e mais nenhuma', () => {
     mount();
-    expect(outlined()).toEqual([]);
+    const jack = cardIn('Sua mão', 1).dataset.cardId!;
+    const target = cardIn('Fileira de ataque de Duda', 0).dataset.cardId!;
+    cleanup();
+    mount({ hint: { lit: lit([jack, target]), panel } });
+    expect(glowing().map((el) => el.querySelector<HTMLElement>('[data-card-id]')!.dataset.cardId).sort()).toEqual([jack, target].sort());
+    // O convite não vira escolha: a carta segue como estava.
+    expect(cardIn('Sua mão', 1)).not.toHaveAttribute('aria-pressed');
+  });
+
+  it('o botão da jogada chega à barra pelo contexto', () => {
+    const Bar = () => {
+      const isLit = useLitButton();
+      return (
+        <>
+          <button data-acesa={isLit('DECLARE_ATTACK')}>Atacar</button>
+          <button data-acesa={isLit('END_TURN')}>Encerrar</button>
+        </>
+      );
+    };
+    mount({ hint: { lit: lit([], 'DECLARE_ATTACK'), panel }, actionBar: <Bar /> });
+    expect(glowing()).toEqual([screen.getByRole('button', { name: 'Atacar' })]);
+  });
+
+  it('durante as batidas nada acende: os controles estão travados', () => {
+    mount({ hint: { lit: lit([], 'DECLARE_ATTACK'), panel } });
+    const jack = cardIn('Sua mão', 1).dataset.cardId!;
+    cleanup();
+    mount({ hint: { lit: lit([jack]), panel } }, true);
+    expect(glowing()).toEqual([]);
+  });
+
+  it('sem `hint`, ou com uma frase que não pede jogada, nada acende', () => {
+    mount();
+    expect(glowing()).toEqual([]);
     expect(screen.queryByRole('region', { name: 'Dica' })).not.toBeInTheDocument();
+    cleanup();
+    mount({ hint: { lit: null, panel } });
+    expect(glowing()).toEqual([]);
   });
 });
 
 describe('a dica na mesa: o lugar do painel', () => {
-  it('celular e tablet: primeiro filho dos campos, um só, e não na coluna do histórico', () => {
-    mount({ hint: { zone: null, panel } });
-    const fields = document.querySelector('[data-campos]')!;
+  it.each([
+    ['celular e tablet', () => undefined],
+    ['PC', asPc],
+  ])('%s: logo antes da mão, na faixa de baixo, fora dos campos que rolam e da gaveta do histórico', (_, stub) => {
+    stub();
+    mount({ hint: { lit: null, panel } });
+    const hint = screen.getByRole('region', { name: 'Dica' });
     expect(screen.getAllByRole('region', { name: 'Dica' })).toHaveLength(1);
-    expect(fields.firstElementChild).toBe(screen.getByRole('region', { name: 'Dica' }));
-    expect(screen.getByRole('complementary', { name: 'Histórico da partida', hidden: true })).not.toContainElement(
-      screen.getByRole('region', { name: 'Dica' }),
-    );
+    expect(hint.parentElement).toBe(document.querySelector('[data-faixa-baixo]'));
+    expect(hint.nextElementSibling).toBe(document.querySelector('[data-mao]'));
+    expect(document.querySelector('[data-campos]')).not.toContainElement(hint);
+    expect(screen.getByRole('complementary', { name: 'Histórico da partida', hidden: true })).not.toContainElement(hint);
+  });
+});
+
+describe('a dica na mesa: a fileira da frase fica à vista', () => {
+  const scrolled: (string | null)[] = [];
+  afterEach(() => {
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    scrolled.length = 0;
+  });
+  const watch = () => {
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.getAttribute('data-fileira'));
+    };
+  };
+
+  it('a do Ataque para o J, também quando a carta tocada faz a barra crescer; a da Defesa para a Q; nas outras, nada', () => {
+    watch();
+    const hint = (button: string) => ({ lit: lit([], button), panel });
+    const { unmount } = mount({ hint: hint('PLAY_J') });
+    expect(scrolled).toEqual(['p1:ATK']);
+    unmount();
+    mount({ hint: hint('PLAY_J'), selectedCardId: 'x' });
+    expect(scrolled).toEqual(['p1:ATK', 'p1:ATK']);
+    cleanup();
+    mount({ hint: hint('PLAY_Q') });
+    expect(scrolled).toEqual(['p1:ATK', 'p1:ATK', 'p1:DEF']);
+    cleanup();
+    mount({ hint: hint('DECLARE_ATTACK') });
+    mount();
+    expect(scrolled).toHaveLength(3);
   });
 
-  it('PC: a faixa por cima do placar, fora dos campos e da gaveta do histórico (decisoes.md 2026-11-27 (1))', () => {
-    asPc();
-    mount({ hint: { zone: null, panel } });
-    expect(screen.getAllByRole('region', { name: 'Dica' })).toHaveLength(1);
-    const strip = document.querySelector('[data-dica-faixa]')!;
-    expect(strip).toHaveClass('absolute', 'top-0');
-    expect(strip).toContainElement(screen.getByRole('region', { name: 'Dica' }));
-    expect(document.querySelector('[data-campos]')).not.toContainElement(screen.getByRole('region', { name: 'Dica' }));
-    expect(screen.getByRole('complementary', { name: 'Histórico da partida', hidden: true })).not.toContainElement(
-      screen.getByRole('region', { name: 'Dica' }),
-    );
+  it('durante as batidas a mesa não rola', () => {
+    watch();
+    mount({ hint: { lit: lit([], 'PLAY_J'), panel } }, true);
+    expect(scrolled).toEqual([]);
   });
 });
 

@@ -45,6 +45,7 @@ import { useAnim } from '../anim/context.ts';
 import { useDealIn } from '../anim/useDealIn.ts';
 import { Card } from '../cards/Card.tsx';
 import { MAIN_ICON, ResetIcon, TileButton, UndoIcon } from './controls.tsx';
+import { useLitButton, useTableUi } from './context.ts';
 import { DragGhost } from './DragGhost.tsx';
 import { ConfirmedArt, MiniCard, NoCardsArt, QuadBadge, RejectedNotice, SendingDots } from './EquipArt.tsx';
 import { SELECTED_FRONT } from './Hand.tsx';
@@ -130,11 +131,13 @@ function DestinationStamp({
   const label = destinationLabel(view, draft, destination);
   const leaving = leavingCard(view, draft, destination);
   const word = DESTINATION_WORD[destination];
+  const lit = useLitButton();
   return (
     <button
       type="button"
       data-foco={first ? '' : undefined}
       data-destino={destination}
+      data-acesa={lit(destination)}
       aria-label={word ?? label}
       title={label}
       disabled={disabled}
@@ -231,9 +234,11 @@ function PendingCard({
   const enter = anim.enterDelay(card.id);
   const item = useRef<HTMLLIElement>(null);
   useDealIn(item, flight ?? enter, { fly: flight !== null, fade: true });
+  const { lit } = useTableUi();
   return (
     <li
       ref={item}
+      data-acesa={lit?.cards.includes(card.id) ? '' : undefined}
       data-entra={enter === null ? undefined : String(enter)}
       // Sem espaço, a escolhida sobe e fica na frente das vizinhas, inteira à vista (decisoes.md 2026-11-26 (7), ponto 5; substitui "só sobe",
       // de 2026-11-25 (2)). O `SELECTED_FRONT` é o mesmo da mão de especiais.
@@ -267,6 +272,8 @@ function Choosing({ view, legal, draft, specials, pending, notice, disabled, onC
   const complete = remaining.length === 0;
   // A carta escolhida pelo toque; sem toque (ou se ela já foi posta), a primeira que falta, na ordem de compra.
   const [pickedId, setPickedId] = useState<string | null>(null);
+  const { onPickNumeric } = useTableUi();
+  const lit = useLitButton();
   const selected = remaining.find((card) => card.id === pickedId) ?? remaining[0];
   const board = draftBoard(view, draft);
   const options = complete ? [] : nextDestinations(view, legal, draft);
@@ -281,6 +288,7 @@ function Choosing({ view, legal, draft, specials, pending, notice, disabled, onC
   const select = (cardId: string) => {
     if (disabled) return;
     setPickedId(cardId);
+    onPickNumeric?.(cardId);
     focusFirstStep();
   };
 
@@ -361,6 +369,7 @@ function Choosing({ view, legal, draft, specials, pending, notice, disabled, onC
               icon={<ConfirmIcon className={MAIN_ICON} />}
               label={CONFIRM_LABEL}
               data-foco=""
+              data-acesa={lit('EQUIP')}
               disabled={disabled}
               onClick={onConfirm}
             />

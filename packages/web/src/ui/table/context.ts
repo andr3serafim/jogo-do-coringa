@@ -4,7 +4,7 @@ import { createContext, useContext } from 'react';
 import type { DropKey } from '../../model/drag.ts';
 import type { KeptLocks } from '../../model/kept-locks.ts';
 import type { MarkZone } from '../../model/marks.ts';
-import type { HintZone } from '../../model/tutorial.ts';
+import type { Lit } from '../../model/tutorial.ts';
 
 /** O arrasto das cartas da mão (fatia 5): a mesa diz onde cada carta pode cair e o que a soltura faz. Sem ele, a mão não arrasta. */
 export interface HandDrag {
@@ -60,8 +60,10 @@ export interface TableUi {
   handDrag?: HandDrag;
   /** O jogador viu a carta ou a zona (`zone:<nome>`): a marca apaga. */
   onSeen?: (key: string) => void;
-  /** A zona de que a dica do tutorial fala, que ganha o contorno parado (`data-dica`); `null` fora do tutorial e sem dica valendo. */
-  hintZone: HintZone | null;
+  /** O que a dica do tutorial acende (`data-acesa`): as cartas e o botão da jogada sugerida. Só um convite: o resto segue valendo. */
+  lit?: Lit | null;
+  /** O jogador tocou uma numérica do Equipar: a dica do tutorial passa a falar dela. */
+  onPickNumeric?: (cardId: string) => void;
   /** As fileiras desoladas (`rowKey`), da sessão (sub-projeto 6 §7.4). */
   desolated: ReadonlySet<string>;
   /** Os cadeados das cartas que ficaram (regra 8), da sessão. */
@@ -75,8 +77,13 @@ export const TableUiContext = createContext<TableUi>({
   locked: false,
   selectedCardId: null,
   draftIds: new Set(),
-  hintZone: null,
   desolated: new Set(),
 });
 
 export const useTableUi = (): TableUi => useContext(TableUiContext);
+
+/** O atributo `data-acesa` de um botão de jogada, pela chave que a dica do tutorial acende (`Lit.button`). */
+export function useLitButton(): (button: string) => '' | undefined {
+  const { lit } = useTableUi();
+  return (button) => (lit?.button === button ? '' : undefined);
+}

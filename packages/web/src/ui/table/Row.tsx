@@ -174,7 +174,7 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
   const totalRef = useTrend(total, shownTotal, hold.landed, anim.busy, anim.reduced);
   const key = rowKey(side.id, kind);
   const lit = anim.fx.rows.has(key);
-  const { desolated: desolatedRows, kept } = useTableUi();
+  const { desolated: desolatedRows, kept, lit: hinted } = useTableUi();
   const desolated = anim.desolated(key, desolatedRows.has(key));
   const closing = useDesolationClosing(desolated, anim.reduced);
   // A mesa já pode estar no Equipar seguinte enquanto as batidas do último golpe da rodada tocam: o ouro fica enquanto a batida acende
@@ -230,6 +230,7 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
                 droppable && index === cards.length - 1 ? ROW_DROP[kind].last : targets ? cardDropKey(card.id) : undefined
               }
               data-quina-acesa={pulse === undefined ? undefined : ''}
+              data-acesa={hinted?.cards.includes(card.id) ? '' : undefined}
               className="relative min-w-0 [--soltar-folga:-4px]"
               style={
                 pulse === undefined
