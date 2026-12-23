@@ -1,7 +1,7 @@
 // Constrói a web e publica o Worker, que a serve como static assets (`packages/web/dist`), carimbando a versão (o
 // hash curto do commit) em `VERSION`, que o servidor devolve no /api/health e nos logs. Fica em Node e não em shell
-// porque o pnpm roda os scripts no `cmd` do Windows. Só o autor roda isto (via `pnpm deploy:server` na raiz, depois do
-// `pnpm check`): precisa do `wrangler login` feito uma vez.
+// porque o pnpm roda os scripts no `cmd` do Windows. Quem roda isto é o autor, ou o Claude a pedido dele (via
+// `pnpm deploy:server` na raiz, depois do `pnpm check`): precisa do `wrangler login` feito uma vez.
 import { spawnSync } from 'node:child_process';
 
 /** Argumentos do `wrangler deploy` para o commit `hash`. Recusa o que não for hash curto de git. */
