@@ -294,11 +294,11 @@ function renderMarkdown(report: GateReport): string {
       '## Rodadas',
       '',
       markdownTable(
-        ['Rodada', 'O que mudou', 'Rollouts', 'Candidatas', 'Horizonte', 'Fácil (erro)', '(a)', '(b)', 'p95', 'Veredito'],
+        ['Rodada', 'O que mudou', 'Rollouts por decisão', 'Candidatas (máx.)', 'Horizonte', 'Fácil (erro)', '(a)', '(b)', 'p95', 'Veredito'],
         report.rounds.map((r, i) => [
           i + 1,
           r.label,
-          r.hard.rolloutsPerCandidate,
+          r.hard.rollouts,
           r.hard.maxCandidates,
           horizonText(r.hard.horizon),
           r.easyBlunder,
@@ -357,7 +357,7 @@ function addRoundNotes(rounds: Round[], specs: string[]): void {
 }
 
 const started = performance.now();
-console.log(`… portão do Difícil: ${seeds} sementes × 2 assentos, rollouts ${HARD_DEFAULTS.rolloutsPerCandidate} × candidatas ${HARD_DEFAULTS.maxCandidates}, Fácil errando com ${EASY_BLUNDER}`);
+console.log(`… portão do Difícil: ${seeds} sementes × 2 assentos, ${HARD_DEFAULTS.rollouts} rollouts por decisão, até ${HARD_DEFAULTS.maxCandidates} candidatas, Fácil errando com ${EASY_BLUNDER}`);
 const earlier = adjust === undefined ? [] : previousRounds();
 addRoundNotes(earlier, values['nota-rodada'] ?? []);
 if (earlier.length >= MAX_ROUNDS) console.log(`… atenção: já são ${earlier.length} rodadas gravadas; o plano previa a inicial e duas de ajuste.`);

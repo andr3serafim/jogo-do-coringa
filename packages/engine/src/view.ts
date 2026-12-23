@@ -31,8 +31,13 @@ function publicPart(s: GameState, p: PlayerState): PublicPlayer {
 
 /** Visão de um jogador (spec §2.6): nunca inclui semente, monte, mão ou pendentes do oponente. */
 export function viewFor(s: GameState, playerId: PlayerId): PlayerView {
+  return structuredClone(liveView(s, playerId));
+}
+
+/** A visão sem cópia: aponta para as cartas do próprio `s` e muda com ele. Só para ler na hora e descartar (os rollouts do Difícil). */
+export function liveView(s: GameState, playerId: PlayerId): PlayerView {
   const me = getPlayer(s, playerId);
-  const view: PlayerView = {
+  return {
     me: me.id,
     config: s.config,
     round: s.round,
@@ -49,7 +54,6 @@ export function viewFor(s: GameState, playerId: PlayerId): PlayerView {
     self: { ...publicPart(s, me), hand: me.hand, pending: me.pending, resurrections: validResurrections(s, me) },
     opponent: publicPart(s, opponentOf(s, playerId)),
   };
-  return structuredClone(view);
 }
 
 /** O oponente vê "comprou N cartas", nunca quais. */

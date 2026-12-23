@@ -34,30 +34,38 @@ export function applyAction(state: GameState, player: PlayerId | 'system', actio
     return { ok: false, error: { code: 'GAME_OVER', message: 'a partida já terminou' } };
   }
   const s = structuredClone(state);
-  const ev: GameEvent[] = [];
   try {
-    if (player === 'system') {
-      applySystem(s, action, ev);
-    } else {
-      getPlayer(s, player);
-      applyPlayer(s, player, action, ev);
-    }
-    if (s.config.luckSlot === true) {
-      settleLuckSlots(s, ev);
-      // A revelação do Equipar suspensa por um Slot termina quando a fila se esvazia e a fase volta ao Equipar. A quadra que a especial
-      // do Slot formou nesta jogada (o Roubo do Ás) entra na lista, mesmo que outro Slot suspenda a revelação de novo.
-      if (s.pendingReveal) s.pendingReveal = withQuadFormers(s, s.pendingReveal, ev);
-      const formed = s.pendingReveal;
-      if (formed && (s.phase.kind === 'GAME_OVER' || (s.phase.kind === 'EQUIP' && (s.luckQueue ?? []).length === 0))) {
-        delete s.pendingReveal;
-        if (s.phase.kind === 'EQUIP') finishReveal(s, formed, ev);
-      }
-    }
+    return { ok: true, state: s, events: structuredClone(applyInPlace(s, player, action)) };
   } catch (e) {
     if (e instanceof RuleViolation) return { ok: false, error: { code: e.code, message: e.message } };
     throw e;
   }
-  return { ok: true, state: s, events: structuredClone(ev) };
+}
+
+/**
+ * A mesma ação de `applyAction`, aplicada no próprio `s`, sem cópia: só para quem é dono do estado e o descarta depois (os rollouts do
+ * Difícil, em que copiar a cada passo custava mais da metade do tempo). Uma recusa lança `RuleViolation` e deixa `s` pela metade: não o use mais.
+ */
+export function applyInPlace(s: GameState, player: PlayerId | 'system', action: Action): GameEvent[] {
+  const ev: GameEvent[] = [];
+  if (player === 'system') {
+    applySystem(s, action, ev);
+  } else {
+    getPlayer(s, player);
+    applyPlayer(s, player, action, ev);
+  }
+  if (s.config.luckSlot === true) {
+    settleLuckSlots(s, ev);
+    // A revelação do Equipar suspensa por um Slot termina quando a fila se esvazia e a fase volta ao Equipar. A quadra que a especial
+    // do Slot formou nesta jogada (o Roubo do Ás) entra na lista, mesmo que outro Slot suspenda a revelação de novo.
+    if (s.pendingReveal) s.pendingReveal = withQuadFormers(s, s.pendingReveal, ev);
+    const formed = s.pendingReveal;
+    if (formed && (s.phase.kind === 'GAME_OVER' || (s.phase.kind === 'EQUIP' && (s.luckQueue ?? []).length === 0))) {
+      delete s.pendingReveal;
+      if (s.phase.kind === 'EQUIP') finishReveal(s, formed, ev);
+    }
+  }
+  return ev;
 }
 
 function applySystem(s: GameState, action: Action, ev: GameEvent[]): void {
