@@ -48,6 +48,11 @@ aba aberta antes do deploy recarrega uma vez. O manual (11.9) traz a regra por i
 Os tempos são ritmo do protocolo (`PACE_MS`): o relógio do turno e o da escolha esperam por eles. Com movimento reduzido, a carta aparece parada no
 centro, as cartas da trinca só acendem, e não há fios, voo nem luz girando.
 
+## A partida de verdade no E2E (2026-12-23)
+
+`e2e/extra-draw.spec.ts` joga dois treinos inteiros até a trinca, no build de produção: um Roubo no PC (numérica, com a escolha da fileira) e um no
+celular (uma Q, que vai sozinha). Em 600 partidas entre bots, 87% das trincas de quem está sem a iniciativa nascem no Equipar, que não vale.
+
 ## Fica para depois
 
 - `pnpm sim:dificil --recomecar` (job à parte): a regra é nova. Medida com 2000 partidas entre bots, a trinca no próprio turno sem a
