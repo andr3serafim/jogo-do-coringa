@@ -1,5 +1,5 @@
-// A Compra extra (regras 20 e 22) numa partida de treino de verdade, no build de produção, sem a iniciativa. No PC, você rouba com o Ás a numérica
-// que fecha a trinca; no celular, a trinca nasceu no Equipar da rodada 4, e a compra vem quando o seu turno começa. A mesa mostra tudo, das cartas
+// A Compra extra (regras 20 a 23) numa partida de treino de verdade, no build de produção, sem a iniciativa. No PC, você rouba com o Ás a numérica
+// que fecha a trinca; no celular, a trinca nasce no Equipar da rodada 4 e ativa a compra ali mesmo; o botão espera a sua vez. A mesa mostra tudo, das cartas
 // brilhando à carta comprada no lugar dela. As cenas montadas dos testes da mesa não provam o caminho inteiro (a configuração do treino, o bot, a
 // barra, o chunk das cenas). As sementes e as cartas estão em `seeds.ts`.
 import { expect, test, type Page } from '@playwright/test';
@@ -19,6 +19,7 @@ async function watchTrio(page: Page): Promise<() => Promise<string[]>> {
         brilho: document.querySelectorAll('[data-fx-overlay="trio"]').length === 3,
         fios: document.querySelector('[data-fio-unido]') !== null,
         aviso: document.querySelector('[data-ganho-compra]') !== null,
+        vez: document.querySelector('.carimbo-atacar') !== null,
         botao: document.querySelector('[data-especial="extra-draw"]') !== null,
       };
       for (const [name, there] of Object.entries(now)) if (there && !seen.includes(name)) seen.push(name);
@@ -36,10 +37,10 @@ async function toMyTurn(page: Page, round: number): Promise<void> {
   await playUntil(page, async (p) => (await roundNumber(p).catch(() => 0)) === round && (await attack.isVisible()), { timeoutMs: 100_000 });
 }
 
-/** A trinca brilhou, os fios saíram, o aviso abriu e só então o botão veio, livre e inteiro à vista. */
-async function expectEarned(page: Page, seen: () => Promise<string[]>, trio: readonly string[]): Promise<void> {
+/** A mesa mostrou `shown`, nesta ordem, com o botão por último, livre e inteiro à vista. */
+async function expectEarned(page: Page, seen: () => Promise<string[]>, trio: readonly string[], shown: readonly string[]): Promise<void> {
   await expect(extraDraw(page)).toBeEnabled();
-  expect(await seen(), 'o que a mesa mostrou, na ordem').toEqual(['brilho', 'fios', 'aviso', 'botao']);
+  expect(await seen(), 'o que a mesa mostrou, na ordem').toEqual(shown);
   for (const id of trio) await expect(page.locator('[data-campo="p1"]').locator(card(page, id))).toHaveCount(1);
   await expectNoHorizontalScroll(page);
   await expectWhollyInView(page, { 'Compra extra': extraDraw(page) });
@@ -63,7 +64,8 @@ test('no PC, a trinca do Roubo vale uma numérica, que entra na fileira escolhid
   await actionBar(page).getByRole('button', { name: 'Capturar para o seu Ataque' }).click();
   const seen = await watchTrio(page);
   await card(page, game.target).click();
-  await expectEarned(page, seen, game.trio);
+  // A trinca se forma na sua vez, com o Atacar já na barra.
+  await expectEarned(page, seen, game.trio, ['vez', 'brilho', 'fios', 'aviso', 'botao']);
   await extraDraw(page).click();
   const dialog = page.getByRole('dialog', { name: 'Compra extra' });
   await expect(dialog).toBeVisible();
@@ -76,13 +78,15 @@ test('no PC, a trinca do Roubo vale uma numérica, que entra na fileira escolhid
 test.describe('no celular', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test('a trinca do Equipar vale uma Q quando o seu turno começa, e ela vai sozinha aos Bônus de defesa', async ({ page }) => {
+  test('a trinca do Equipar ativa a compra na hora, o botão vem na sua vez, e a Q vai sozinha aos Bônus de defesa', async ({ page }) => {
     const guard = failOnConsoleErrors(page);
     const game = EXTRA_DRAW_E2E.equip;
     await page.goto(`/treino?semente=${game.seed}&nivel=medio`);
+    await playUntil(page, async (p) => (await roundNumber(p).catch(() => 0)) === game.round - 1, { timeoutMs: 100_000 });
     const seen = await watchTrio(page);
     await toMyTurn(page, game.round);
-    await expectEarned(page, seen, game.trio);
+    // O brilho, os fios e o aviso são do Equipar; na sua vez, só o botão.
+    await expectEarned(page, seen, game.trio, ['brilho', 'fios', 'aviso', 'vez', 'botao']);
     await extraDraw(page).tap();
     await expect(page.getByRole('region', { name: 'Seu campo' }).getByRole('list', { name: 'Bônus de defesa' }).locator(`[data-card-id="${game.drawn}"]`)).toBeVisible();
     await expectUsed(page);

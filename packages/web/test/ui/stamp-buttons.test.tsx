@@ -250,3 +250,38 @@ describe('carimbos: os pingos do toque', () => {
     expect(drops().length).toBe(0);
   });
 });
+
+describe('a luz das jogadas especiais (pedido do autor, 2026-12-23)', () => {
+  /** Sem a iniciativa: as duas Devastações (K, Ás e Selvagem), a Compra extra da trinca e a Ressurreição da quadra. */
+  const SPECIALS: ViewSpec = {
+    ...DRAFT,
+    initiative: 'opponent',
+    self: { ...DRAFT.self, hand: ['K', 'A', 'WILD', 'Q'], attackRow: [7, 7, 7], extraDraws: [{ row: 'ATK', value: 7 }], defenseRow: [3, 3, 3, 3], resurrections: [{ row: 'DEF', value: 3 }] },
+  };
+  const lit = (el: Element) => el.querySelectorAll('[data-luz-especial]').length === 1;
+  const own = () => within(inBar().getByRole('group', { name: 'Outras jogadas' })).getAllByRole('button');
+
+  it('gira em toda jogada especial que se pode usar, e em nenhum outro botão', () => {
+    const m = mount(SPECIALS);
+    expect(own().map((el) => el.getAttribute('data-especial'))).toEqual(['devastate-ATK', 'devastate-DEF', 'extra-draw', 'resurrect']);
+    expect(own().every(lit)).toBe(true);
+    expect(lit(inBar().getByRole('button', { name: ATTACK_BUTTON }))).toBe(false);
+    // As jogadas da carta escolhida também: o Ás captura ou arma a armadilha.
+    fireEvent.click(m.container.querySelector(`[data-card-id="${m.view.self.hand[1]!.id}"]`)!);
+    const plays = within(inBar().getByRole('list', { name: 'Jogadas' })).getAllByRole('button');
+    expect(plays.length).toBeGreaterThan(0);
+    for (const play of plays) expect(lit(play)).toBe(!play.hasAttribute('data-barrado'));
+  });
+
+  it('some na jogada barrada por regra', () => {
+    mount({ ...SPECIALS, opponent: { ...SPECIALS.opponent, absoluteDefense: true } });
+    const barred = own().filter((el) => el.hasAttribute('data-barrado'));
+    expect(barred.length).toBeGreaterThan(0);
+    expect(barred.some(lit)).toBe(false);
+  });
+
+  it('some com movimento reduzido', () => {
+    const m = mount(SPECIALS, { reduceMotion: true });
+    expect(m.container.querySelector('[data-luz-especial]')).toBeNull();
+  });
+});

@@ -160,7 +160,7 @@ describe('Compra extra', () => {
     expect(EXTRA_AT.end).toBeLessThanOrEqual(2_000);
     expect(m.container.querySelector('[data-fios-trinca], [data-fx-overlay="trio"]')).toBeNull();
     expect(button()).toBeEnabled();
-    expect(m.container.querySelectorAll('[data-luz-compra]')).toHaveLength(1);
+    expect(button()!.querySelector('[data-luz-especial]')).toBeInTheDocument();
   });
 
   it('quando o fio chega ao monte, abre o "Compra extra +1" de quem ganhou, que passa do fim da batida e some', () => {
@@ -178,12 +178,66 @@ describe('Compra extra', () => {
     expect(note()).toBeNull();
   });
 
-  it('três trincas do Equipar no começo do turno (regras 22): o ritmo encolhe, e cada uma chega ao monte e abre o seu aviso', () => {
+  it('a trinca do Equipar (regras 23): os efeitos e o aviso na hora, sem botão na vez do oponente; ele vem na minha vez, sem repetir nada', () => {
+    const theirs: ViewSpec = { ...TRIO, phase: 'WAITING' };
+    const m = mount({ ...theirs, self: { ...theirs.self, extraDraws: [] } });
+    const cards = m.game.players.find((p) => p.id === 'p1')!.attackRow;
+    const note = () => m.container.querySelector('[data-ganho-compra]');
+    emit(m, theirs, [{ type: 'ExtraDrawEarned', player: 'p1', row: 'ATK', value: 7, cards }]);
+    advance(EXTRA_AT.rise + 10);
+    expect(m.container.querySelector('[data-fios-trinca]')).toBeInTheDocument();
+    advance(EXTRA_AT.end - EXTRA_AT.rise);
+    expect(note()).toHaveTextContent('Compra extra +1');
+    expect(button()).not.toBeInTheDocument();
+    // A jogada do oponente não tira o aviso antes da hora.
+    emit(m, theirs, [HIT]);
+    advance(100);
+    expect(note()).toBeInTheDocument();
+    advance(EXTRA_NOTE_MS);
+    expect(note()).toBeNull();
+    expect(button()).not.toBeInTheDocument();
+    emit(m, TRIO, [{ type: 'TurnStarted', player: 'p1' }]);
+    advance(10);
+    expect(m.container.querySelector('[data-fios-trinca], [data-ganho-compra]')).toBeNull();
+    advance(5_000);
+    expect(button()).toBeEnabled();
+  });
+
+  it('a trinca que o oponente desfaz logo depois leva o aviso, também o que ainda ia abrir', () => {
+    const theirs: ViewSpec = { ...TRIO, phase: 'WAITING' };
+    const broken: ViewSpec = { ...theirs, self: { ...theirs.self, attackRow: [7, 7], extraDraws: [] } };
+    for (const wait of [300, EXTRA_AT.end]) {
+      const m = mount({ ...theirs, self: { ...theirs.self, extraDraws: [] } });
+      const cards = m.game.players.find((p) => p.id === 'p1')!.attackRow;
+      emit(m, theirs, [{ type: 'ExtraDrawEarned', player: 'p1', row: 'ATK', value: 7, cards }]);
+      advance(wait);
+      emit(m, broken, [HIT]);
+      for (let t = 0; t < 3_000; t += 100) {
+        advance(100);
+        expect(m.container.querySelector('[data-ganho-compra]')).toBeNull();
+      }
+      m.unmount();
+    }
+  });
+
+  it('usar a compra tira o aviso', () => {
+    const m = mount({ ...TRIO, self: { ...TRIO.self, extraDraws: [] } });
+    form(m);
+    advance(EXTRA_AT.end);
+    expect(m.container.querySelector('[data-ganho-compra]')).toBeInTheDocument();
+    emit(m, bought(nine), [{ type: 'ExtraDrawn', player: 'p1', row: 'ATK', value: 7, card: nine }]);
+    advance(10);
+    expect(m.container.querySelector('[data-ganho-compra]')).toBeNull();
+    advance(100);
+    expect(m.container.querySelector('[data-ganho-compra]')).toBeNull();
+  });
+
+  it('três trincas no mesmo Equipar (regras 22): o ritmo encolhe, e cada uma chega ao monte e abre o seu aviso', () => {
     const m = mount({ ...TRIO, self: { ...TRIO.self, extraDraws: [] } });
     const cards = m.game.players.find((p) => p.id === 'p1')!.attackRow;
     const trios = ([7, 5, 3] as const).map((value) => ({ row: 'ATK' as const, value }));
     emit(m, { ...TRIO, self: { ...TRIO.self, extraDraws: trios } }, [
-      // O golpe do oponente fecha o turno dele no mesmo passo: com as três trincas, passa do teto do ritmo.
+      // Com o resto do passo, as três trincas passam do teto do ritmo.
       HIT,
       { type: 'TurnStarted', player: 'p1' },
       ...trios.map((trio) => ({ type: 'ExtraDrawEarned' as const, player: 'p1' as const, ...trio, cards })),
@@ -217,7 +271,7 @@ describe('Compra extra', () => {
     expect(m.container.querySelector('[data-fios-trinca]')).toBeNull();
     advance(2_000);
     expect(button()).toBeEnabled();
-    expect(m.container.querySelector('[data-luz-compra]')).toBeNull();
+    expect(button()!.querySelector('[data-luz-especial]')).toBeNull();
   });
 
   it('sem violações sérias de acessibilidade', async () => {

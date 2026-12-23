@@ -1,6 +1,5 @@
 import { startShieldIfFull } from './actions/main.ts';
 import { continueAfterReaction } from './actions/reaction.ts';
-import { earnEquipTrios } from './extra-draw.ts';
 import { OPENING_ROUNDS } from './opening.ts';
 import { expireMausoleum } from './mausoleum.ts';
 import { pruneResurrections } from './quads.ts';
@@ -110,7 +109,6 @@ export function startTurn(s: GameState, index: 0 | 1, ev: GameEvent[]): void {
   const current = s.turnOrder[index];
   s.phase = { kind: 'ATTACK_MAIN', player: current };
   ev.push({ type: 'TurnStarted', player: current });
-  if (s.config.extraDrawFromEquip === true) earnEquipTrios(getPlayer(s, current), ev);
 }
 
 export function openReaction(

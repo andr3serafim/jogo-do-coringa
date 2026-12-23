@@ -148,7 +148,7 @@ export interface RulesConfig {
   extraDraw?: boolean;
   /**
    * Regras 22 (autor em 2026-12-23): a trinca que quem está sem a iniciativa forma no Equipar da rodada 4 em diante também vale uma Compra
-   * extra, liberada quando o turno de Ataque dele começa, se ela ainda existir. Só vale com `extraDraw`. Sem a chave (replays das regras 20 e 21), só a do próprio turno.
+   * extra, ativada na hora (regras 23) e usada no turno dele, se ela ainda existir. Só vale com `extraDraw`. Sem a chave (replays das regras 20 e 21), só a do próprio turno.
    */
   extraDrawFromEquip?: boolean;
 }
@@ -249,8 +249,6 @@ export interface PlayerState {
   luckPrizes?: LuckPrize[];
   /** As trincas de agora (3+ iguais numa fileira; regras 20); sem o campo, vazio. */
   trios?: Quad[];
-  /** As trincas novas do Equipar (regras 22), à espera do turno do dono; a que se desfaz antes sai. */
-  equipTrios?: Quad[];
   /** As trincas novas que ainda valem uma Compra extra (regras 20); zeradas no fim do turno do dono. */
   extraDraws?: Quad[];
   resurrections: Resurrection[];
@@ -496,8 +494,8 @@ export type GameEvent =
    */
   | { type: 'LuckSpecialUsed'; player: PlayerId; card: SpecialCard; role?: ResurrectionRole; outcome: 'EQUIPPED' | 'USED' | 'RETURNED'; source?: 'EXTRA_DRAW' }
   /**
-   * A trinca de `player`, sem a iniciativa, que passa a valer uma Compra extra: a formada no turno dele (regras 20), na hora, ou a do Equipar
-   * (regras 22), no começo do turno. As três cartas dela.
+   * A trinca de `player`, sem a iniciativa, ativou uma Compra extra na hora em que se formou: no turno dele (regras 20), usada já, ou no Equipar
+   * (regras 22 e 23), usada no turno dele. As cartas dela.
    */
   | { type: 'ExtraDrawEarned'; player: PlayerId; row: RowName; value: Rank; cards: NumCard[] }
   /** Compra extra (regras 20): `player` usou a trinca de `row` e `value` e comprou `card` do monte, à vista dos dois. */

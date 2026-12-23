@@ -16,7 +16,7 @@ export const EXTRA_AT = {
 } as const;
 
 /**
- * Os instantes numa batida de `durationMs`: com três trincas do Equipar no começo do mesmo turno (regras 22), o ritmo do passo encolhe para caber no
+ * Os instantes numa batida de `durationMs`: com três trincas no mesmo Equipar (regras 22), o ritmo do passo encolhe para caber no
  * teto do protocolo, e os fios e o aviso encolhem junto, para cada trinca chegar ao monte dentro da batida dela.
  */
 export function extraAt(durationMs: number): Record<keyof typeof EXTRA_AT, number> {

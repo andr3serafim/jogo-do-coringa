@@ -493,23 +493,9 @@ function OwnPlays({ view, names, plays, disabled, onSend, onResurrect }: ActionB
       add(`devastate-${devastate.row}`, devastateLabel(devastate.row), leavesText(cards, 'hand'), () => onSend(devastate), icon, blocked);
     }
   }
-  // A da trinca que acabou de se formar só aparece quando os fios de luz chegam ao monte. A luz que gira na borda é da mesma família da faísca do
-  // Ataque Absoluto, mais discreta: some com movimento reduzido e com o botão travado.
+  // A da trinca que acabou de se formar só aparece quando os fios de luz chegam ao monte.
   if (plays.extraDraw && (view.self.extraDraws ?? []).length > anim.extraDrawsHeld(view.me)) {
-    items.push(
-      <div key="extra-draw" className="relative flex">
-        <TileButton
-          tone="especial"
-          label={EXTRA_DRAW_LABEL}
-          detail={EXTRA_DRAW_DETAIL}
-          icon={<ExtraDrawIcon className={MAIN_ICON} />}
-          disabled={disabled}
-          onClick={() => onSend({ type: 'EXTRA_DRAW' })}
-          data-especial="extra-draw"
-        />
-        {anim.reduced || disabled ? null : <span aria-hidden="true" data-luz-compra className="carimbo-luz" />}
-      </div>,
-    );
+    add('extra-draw', EXTRA_DRAW_LABEL, EXTRA_DRAW_DETAIL, () => onSend({ type: 'EXTRA_DRAW' }), <ExtraDrawIcon className={MAIN_ICON} />);
   }
   // Com as duas fileiras protegidas pela quadra (ponto 16) não há jogada, mas o botão fica, barrado, e diz por quê.
   if (plays.resurrect.length > 0 || plays.resurrectionPlus.size > 0 || plays.resurrectBlocked.length === 2) {

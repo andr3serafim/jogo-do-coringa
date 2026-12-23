@@ -353,11 +353,11 @@ não, formam uma **trinca**. A trinca **não soma valor** à fileira: só a quad
 - **Quando vale:** se você está **sem a iniciativa** (6.1) e forma uma trinca nova **no seu turno**, por Roubo, por Ressurreição ou pela
   própria Compra extra, ganha **1 Compra extra**. A quarta carta igual não é trinca nova: ela só vale de novo depois de se desfazer e se
   formar outra vez.
-- **No Equipar** (regra 22, `RULES_VERSION` 22): a trinca nova que você forma no Equipar **da rodada 4 em diante**, sem a iniciativa, também
-  vale. A compra é liberada quando o seu turno de Ataque começa, se a trinca ainda existir (o ataque do oponente pode desfazê-la antes). A
-  das duas rodadas de Equipar do começo não vale.
-- **Ativou, usou:** no mesmo turno e antes do ataque, você compra **1 carta do monte**, à vista dos dois, e ela entra no jogo na hora;
-  nunca vai para a mão. Sem usar até o fim do turno, ou se a trinca se desfizer antes, a compra se perde.
+- **No Equipar** (regras 22 e 23, `RULES_VERSION` 23): a trinca nova que você forma no Equipar **da rodada 4 em diante**, sem a iniciativa, também
+  vale, e **ativa a compra na hora**. Você só a usa na sua vez de atacar: se o oponente desfizer a trinca antes (por captura, ou levando uma das
+  cartas ao cemitério), a compra se perde. A das duas rodadas de Equipar do começo não vale.
+- **Ativou, usou:** no seu turno (o mesmo, se a trinca se formou nele) e antes do ataque, você compra **1 carta do monte**, à vista dos
+  dois, e ela entra no jogo na hora; nunca vai para a mão. Sem usar até o fim do seu turno, ou se a trinca se desfizer antes, a compra se perde.
 - **Numérica comprada:** entra no fim da fileira que você escolher, com vaga. Com as **duas fileiras cheias**, sai a última carta da
   fileira escolhida, que vai ao cemitério, e a comprada entra no lugar; se a que sai é da Defesa, aplica a cura passiva usual. Uma última
   carta com o valor de uma quadra da própria fileira não sai (11.5); se for assim nas duas fileiras, a comprada vai ao cemitério.

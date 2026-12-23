@@ -1,5 +1,7 @@
 // Compra extra (regras 20, autor em 2026-12-22): a trinca numérica que quem está sem a iniciativa forma no próprio turno vale uma carta do
-// monte, antes do ataque. A formada no Equipar da rodada 4 em diante também vale, a partir do começo do turno de Ataque dele (regras 22, autor em 2026-12-23). A numérica entra na fileira que ele escolher, como na Ressurreição; a especial é usada na hora, como a do Slot da Sorte.
+// monte, antes do ataque. A formada no Equipar da rodada 4 em diante também vale
+// (regras 22) e ativa a compra na hora em que se forma (regras 23, autor em 2026-12-23): ele a usa no turno dele, se a trinca chegar até lá. A
+// numérica entra na fileira que ele escolher, como na Ressurreição; a especial é usada na hora, como a do Slot da Sorte.
 // A trinca em si não soma nada à fileira (só a quadra soma).
 import { autoDestinations } from './actions/equip.ts';
 import { enterRow } from './actions/resurrection.ts';
@@ -20,40 +22,27 @@ export function currentTrios(p: Pick<PlayerState, 'attackRow' | 'defenseRow'>): 
 }
 
 /**
- * Compara as trincas de agora com as guardadas: a nova, formada no próprio turno por quem está sem a iniciativa, libera uma Compra extra; a
- * formada no Equipar espera o turno dele (`earnEquipTrios`). A quarta igual não é trinca nova (a chave é a fileira e o valor), e a trinca que se desfaz leva a compra que ainda não foi usada.
+ * Compara as trincas de agora com as guardadas: a nova de quem está sem a iniciativa ativa uma Compra extra na hora, no próprio turno ou no Equipar
+ * da rodada 4 em diante. A do Equipar espera a fase principal dele para ser usada (`requireMain`). A quarta igual não é trinca nova (a chave é a
+ * fileira e o valor), e a trinca que se desfaz, também no turno do oponente, leva a compra que ainda não foi usada.
  */
 export function reevaluateTrios(s: GameState, p: PlayerState, ev: GameEvent[]): void {
   const now = currentTrios(p);
   const before = new Set((p.trios ?? []).map(trioKey));
   const after = new Set(now.map(trioKey));
   const kept = (p.extraDraws ?? []).filter((t) => after.has(trioKey(t)));
-  const earns = s.initiative !== p.id && s.roundKind === 'ATTACK' && s.turnOrder[s.turnIndex] === p.id;
-  const fresh = now.filter((t) => !before.has(trioKey(t)));
+  const fresh = s.initiative !== p.id && earnsNow(s, p.id) ? now.filter((t) => !before.has(trioKey(t))) : [];
   p.trios = now;
-  if (s.config.extraDrawFromEquip === true) {
-    const waiting = (p.equipTrios ?? []).filter((t) => after.has(trioKey(t)));
-    // A das duas rodadas de Equipar do começo não vale (o autor, 2026-12-23: "só da rodada 4").
-    const waits = s.roundKind === 'EQUIP' && s.round > OPENING_ROUNDS && s.initiative !== p.id;
-    p.equipTrios = waits ? [...waiting, ...fresh] : waiting;
-  }
-  p.extraDraws = kept;
-  if (earns) earn(p, fresh, ev);
-}
-
-/** No começo do turno de Ataque, as trincas do Equipar que sobreviveram até ele liberam a compra (regras 22). */
-export function earnEquipTrios(p: PlayerState, ev: GameEvent[]): void {
-  const waiting = p.equipTrios ?? [];
-  if (waiting.length === 0) return;
-  p.equipTrios = [];
-  earn(p, waiting, ev);
-}
-
-function earn(p: PlayerState, trios: readonly Quad[], ev: GameEvent[]): void {
-  for (const { row, value } of trios) {
+  p.extraDraws = [...kept, ...fresh];
+  for (const { row, value } of fresh) {
     ev.push({ type: 'ExtraDrawEarned', player: p.id, row, value, cards: rowCards(p, row).filter((c) => c.value === value) });
   }
-  p.extraDraws = [...(p.extraDraws ?? []), ...trios];
+}
+
+/** O momento em que uma trinca nova vale: o próprio turno, ou o Equipar depois das duas rodadas do começo (o autor, 2026-12-23: "só da rodada 4"). */
+function earnsNow(s: GameState, id: PlayerId): boolean {
+  if (s.roundKind === 'EQUIP') return s.config.extraDrawFromEquip === true && s.round > OPENING_ROUNDS;
+  return s.roundKind === 'ATTACK' && s.turnOrder[s.turnIndex] === id;
 }
 
 /** Há Compra extra a usar: a trinca liberou e existe carta para comprar (com o monte vazio, o cemitério vira monte). */

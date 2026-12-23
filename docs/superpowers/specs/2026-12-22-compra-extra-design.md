@@ -1,4 +1,4 @@
-# A Compra extra da trinca (regras 20 e 22)
+# A Compra extra da trinca (regras 20, 22 e 23)
 
 Pedido do autor, 2026-12-22. `RULES_VERSION` 20, chave `extraDraw` (ligada no `DEFAULT_CONFIG`). `PROTOCOL_VERSION` 9: ações e eventos novos, e a
 aba aberta antes do deploy recarrega uma vez. O manual (11.9) traz a regra por inteiro. Regras 22: chave `extraDrawFromEquip`, mesmo protocolo.
@@ -9,8 +9,11 @@ aba aberta antes do deploy recarrega uma vez. O manual (11.9) traz a regra por i
 - Quem está **sem a iniciativa** e forma uma trinca nova **no próprio turno** ganha uma compra do monte, usada no mesmo turno e antes do
   ataque ("ativou, usou").
 - **Regras 22** (o autor, 2026-12-23, depois de jogar: "sim, uso no meu turno" e "só da rodada 4"): a trinca nova do Equipar da rodada 4 em diante
-  também vale, para quem está sem a iniciativa. A compra é liberada no começo do turno de Ataque dele, se a trinca ainda existir. Até as regras 21,
+  também vale, para quem está sem a iniciativa. Até as regras 21,
   a do Equipar não valia ("não, só a formada no turno"), e quase toda trinca nasce nele.
+- **Regras 23** (o autor, 2026-12-23, corrigindo a 22, que só a liberava no começo do turno): a trinca do Equipar **ativa a compra na hora em que se
+  forma**, com os efeitos ali. O uso espera a vez do dono de atacar: "se a trinca sobreviver até minha vez eu uso a compra extra". Se o oponente
+  capturar uma das cartas, ou ela for ao cemitério, a compra se perde.
 - Numérica: o jogador escolhe a fileira; com as duas cheias, sai a última da escolhida, como na Ressurreição.
 - Especial: usada na hora, como a do Slot da Sorte; sem espaço ou sem alvo, vai ao cemitério. Nunca há 5 J, Q ou K.
 - Toda trinca nova vale, inclusive a formada pela carta comprada.
@@ -34,23 +37,23 @@ aba aberta antes do deploy recarrega uma vez. O manual (11.9) traz a regra por i
 
 - Motor: `extra-draw.ts`. `reevaluateQuads` compara as trincas de agora com as guardadas (`trios`) e libera as compras (`extraDraws`),
   zeradas no fim do turno. A entrada na fileira (`enterRow`) é a da Ressurreição.
-- Regras 22: a trinca nova do Equipar espera em `equipTrios`, e o começo do turno (`startTurn`) a libera, com o mesmo `ExtraDrawEarned`: os fios
-  de luz tocam ali, no instante em que o botão passa a valer.
+- Regras 23: a do Equipar vai direto a `extraDraws`, com o mesmo `ExtraDrawEarned`; `requireMain` e `legalActions` a seguram até o turno do dono. A
+  mesa não precisa de nada a mais: o botão só existe na vez dele. A chave segue a mesma (`extraDrawFromEquip`): nenhum resultado de partida muda.
 - Mesa: o botão "Compra extra" na barra, e o painel e o diálogo do Slot, com a escolha da fileira.
 - Bots: usam sempre, antes da Ressurreição, e põem a numérica onde a mesa ganha mais.
 
 ## Os três efeitos (pedido do autor, 2026-12-22, depois da regra)
 
-1. **A luz do botão** (`.carimbo-luz`): um ponto de luz com rastro leve dá a volta na borda, no sentido horário. É da família da faísca do Ataque
-   Absoluto, sem a moldura parada nem cor chapada. Some com o botão travado.
+1. **A luz do botão** (`.carimbo-luz`; desde 2026-12-23, em todas as jogadas especiais, pelo `TileButton`): um ponto de luz com rastro leve dá a volta na borda, no sentido horário. É da família da faísca do Ataque
+   Absoluto, sem a moldura parada nem cor chapada. Some com o botão travado ou barrado.
 2. **A carta comprada**: sai do monte, vira e fica grande no centro, dos dois lados (`ExtraDrawn` é momento, com a faixa). Depois voa do centro ao
    lugar dela. J, Q e K vão sozinhos; a numérica, depois da escolha da fileira; a que não coube, ao cemitério.
 3. **A trinca** (`ExtraDrawEarned`, só a que vale uma Compra extra): as três cartas brilham 500 ms, um fio de luz sobe de cada uma, os três se unem
    e o fio único voa até o monte. O botão só aparece no fim (`extraDrawsHeld`), aos 1,8 s; o teto do autor é 2 s. Dos dois lados e no replay.
 4. **"Compra extra +1"** (`ExtraDrawNote`, pedido de 2026-12-22 à tarde): abre sobre o monte quando o fio chega nele e fica 1,8 s, só para quem ganhou.
-   Não alonga a batida: segue por cima do dano e da cura que vêm depois, e a jogada seguinte o tira. O pulo o mostra na hora.
+   Não alonga a batida: segue por cima do que vem depois, também da jogada do oponente logo após o Equipar, e usar a compra o tira. O pulo o mostra na hora.
 
-Com várias trincas do Equipar no mesmo começo de turno, o passo passa do teto do ritmo e encolhe; os fios e o aviso encolhem junto (`extraAt`).
+Com várias trincas no mesmo Equipar, o passo passa do teto do ritmo e encolhe; os fios e o aviso encolhem junto (`extraAt`).
 
 Os tempos são ritmo do protocolo (`PACE_MS`): o relógio do turno e o da escolha esperam por eles. Com movimento reduzido, a carta aparece parada no
 centro, as cartas da trinca só acendem, e não há fios, voo nem luz girando.
