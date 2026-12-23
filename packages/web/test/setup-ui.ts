@@ -5,6 +5,7 @@ import { cleanup } from '@testing-library/react';
 import { afterEach, beforeAll } from 'vitest';
 import { loadScenes } from '../src/ui/anim/scenes-loader.ts';
 import { loadIntro } from '../src/ui/intro/intro-loader.ts';
+import { loadOpening } from '../src/ui/opening/opening-loader.ts';
 
 afterEach(() => {
   cleanup();
@@ -17,6 +18,8 @@ beforeAll(async () => {
   // A abertura também mora num pedaço à parte; aqui ela já chega carregada, e o `App` a desenha no primeiro quadro, como as cenas.
   // O arquivo que finge o pedaço que falha (`app-chunk-intro-fails.test.tsx`) troca o módulo inteiro, e a carga falha: ele segue sem ela.
   await loadIntro().catch(() => undefined);
+  // A abertura com os decks, idem: a sala a desenha assim que o `state` da largada chega.
+  await loadOpening().catch(() => undefined);
 });
 
 // O jsdom não implementa estes dois; o `navigate` rola para o topo e o axe sonda o canvas. Sem o aviso no log.

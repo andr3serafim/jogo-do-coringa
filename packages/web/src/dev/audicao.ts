@@ -44,6 +44,8 @@ const CUES: Record<Cue, string> = {
   ressurreicao: 'cena: Ressurreição',
   'golpe-final': 'cena: golpe final',
   'abertura-titulo': 'a abertura do jogo',
+  'peleja-pano': 'antes da partida: os dois panos',
+  'peleja-choque': 'antes da partida: os Coringas batem',
   'slot-alavanca': 'Slot da Sorte: a alavanca que solta o rolo',
   'slot-giro': 'Slot da Sorte: o giro (os tiques, a tensão, o coração e a pausa)',
   'slot-trava': 'Slot da Sorte: o baque da trava',

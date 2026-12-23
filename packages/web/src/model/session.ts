@@ -55,6 +55,12 @@ export interface SessionSnapshot {
   chatReceived: number;
   state: StateMessage | null;
   /**
+   * A abertura com os decks está no ar (spec 2026-12-22-busca-casual §2.4): o `state` da largada, ao vivo, veio com a marca do servidor. Os
+   * passos seguintes não a encerram (o outro pode ter pulado e jogado); encerram-na `endOpening()`, a queda, o `state` da volta e o fim da
+   * partida. O treino e o tutorial nunca a ligam.
+   */
+  opening: boolean;
+  /**
    * O replay da partida em curso na sala (o `gameNo` dele é o do `room`): chega no fim da partida. O treino o entrega antes
    * do `room` em `FINISHED`; online o servidor manda o `room` e só depois o `replay` (e na volta do `hello` com a sala
    * terminada, o `room`, o `state` e o `replay`, nessa ordem). Volta a `null` quando começa outra partida. Um replay de
@@ -262,6 +268,7 @@ export class Session {
       chatMessages: [],
       chatReceived: 0,
       state,
+      opening: state?.opening === true,
       replay: null,
       legal: state ? legalFor(state.view) : [],
       choiceHeld: state !== null && isFusionWindow(state) && state.fusionChoiceReceived === true,
@@ -309,6 +316,11 @@ export class Session {
    */
   async play(action: PlayerAction, options?: { auto?: boolean }): Promise<void> {
     await this.#send(() => this.#connection.act(action, options), { voluntary: options?.auto !== true });
+  }
+
+  /** A abertura acabou, foi pulada ou não vai tocar: a mesa assume. */
+  endOpening(): void {
+    this.#update({ opening: false });
   }
 
   ready(value: boolean): void {
@@ -473,7 +485,12 @@ export class Session {
         if (note !== null) this.#history = appendNote(this.#history, note);
         // Outra partida: o replay da anterior não vale mais (o `room` em FINISHED da mesma partida o mantém).
         const stale = this.#snapshot.replay !== null && this.#snapshot.replay.gameNo !== event.room.gameNo;
-        this.#update({ room: event.room, chatConnected: event.room.chat === true, ...(stale ? { replay: null } : {}) });
+        this.#update({
+          room: event.room,
+          chatConnected: event.room.chat === true,
+          ...(stale ? { replay: null } : {}),
+          ...(event.room.status === 'PLAYING' ? {} : { opening: false }),
+        });
         return;
       }
       case 'chat':
@@ -524,6 +541,7 @@ export class Session {
         const notice = this.#snapshot.notice;
         this.#update({
           state,
+          opening: state.opening === true || (this.#snapshot.opening && !state.catchUp && !state.resync),
           legal: legalFor(state.view),
           // Só dentro da janela da fusão: aplicada a escolha (de volta ao Ataque, com ou sem época nova), os controles voltam.
           choiceHeld: isFusionWindow(state) && (state.fusionChoiceReceived === true || (this.#snapshot.choiceHeld && !newEpoch)),
@@ -542,9 +560,9 @@ export class Session {
         return;
       case 'closed':
         if (event.final) {
-          this.#update({ status: 'stopped', stop: stopReasonFor(event.code) ?? 'PROTOCOL', slowRetry: false, chatConnected: false, chatMessages: [] });
+          this.#update({ status: 'stopped', stop: stopReasonFor(event.code) ?? 'PROTOCOL', slowRetry: false, chatConnected: false, chatMessages: [], opening: false });
         } else {
-          this.#update({ status: 'reconnecting', slowRetry: SLOW_RETRY_CODES.includes(event.code), chatConnected: false, chatMessages: [] });
+          this.#update({ status: 'reconnecting', slowRetry: SLOW_RETRY_CODES.includes(event.code), chatConnected: false, chatMessages: [], opening: false });
         }
         return;
     }

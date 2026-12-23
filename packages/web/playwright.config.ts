@@ -11,7 +11,7 @@ const HOST = '127.0.0.1';
 
 /*
  * O limite de criação de salas do Worker (`CREATE_LIMITER`, no `wrangler.jsonc`) é de 10 por minuto por IP, e o E2E usa um IP só:
- * uma execução cria 5 salas (três no `online.spec.ts`, a partida inteira, o chat e o replay, e uma por tamanho de tela no
+ * uma execução cria 7 salas (duas no `peleja.spec.ts`, três no `online.spec.ts`, a partida inteira, o chat e o replay, e uma por tamanho de tela no
  * `mobile.spec.ts`; o treino e o tutorial jogam contra o bot no próprio navegador e não criam sala). Reaproveitar um servidor
  * já no ar (`reuseExistingServer`) ou repetir tudo (`--repeat-each`) soma salas no mesmo minuto e pode estourar o limite (429
  * ao criar): para repetir, rode a execução inteira de novo, que sobe um servidor com o limitador zerado.
@@ -59,13 +59,14 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     // A abertura do jogo (a logo e a intro, ~5 s) toca sempre que a página abre no Início. Os testes abrem direto no menu: esta
     // marca no armazenamento a desliga (`introSkipped`, no `storage.ts`), em todo contexto, inclusive os de `browser.newContext()`.
-    // Só o `abertura.spec.ts` a tira, para ver a abertura tocar.
+    // Só o `abertura.spec.ts` a tira, para ver a abertura tocar. A mesma marca desliga a abertura com os decks, antes da partida: só o
+    // `peleja.spec.ts` a vê.
     storageState: { cookies: [], origins: [{ origin: `http://${HOST}:${PORT}`, localStorage: [{ name: 'coringa:abertura', value: 'pular' }] }] },
   },
   projects: [
     {
       name: 'desktop',
-      testMatch: ['abertura.spec.ts', 'online.spec.ts', 'training.spec.ts', 'replay.spec.ts', 'sound.spec.ts', 'tutorial.spec.ts', 'drag.spec.ts', 'layout.spec.ts', 'scenes.spec.ts', 'fluidez.spec.ts', 'moment.spec.ts', 'resurrection.spec.ts', 'mausoleum.spec.ts', 'slot.spec.ts', 'power.spec.ts', 'looks.spec.ts', 'menu-verde.spec.ts', 'blocked.spec.ts', 'busca.spec.ts'],
+      testMatch: ['abertura.spec.ts', 'online.spec.ts', 'training.spec.ts', 'replay.spec.ts', 'sound.spec.ts', 'tutorial.spec.ts', 'drag.spec.ts', 'layout.spec.ts', 'scenes.spec.ts', 'fluidez.spec.ts', 'moment.spec.ts', 'resurrection.spec.ts', 'mausoleum.spec.ts', 'slot.spec.ts', 'power.spec.ts', 'looks.spec.ts', 'menu-verde.spec.ts', 'blocked.spec.ts', 'busca.spec.ts', 'peleja.spec.ts'],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
     },
     {

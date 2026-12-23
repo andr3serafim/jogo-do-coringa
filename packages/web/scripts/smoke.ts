@@ -13,6 +13,7 @@
  * - as cenas refeitas no sub-projeto 6 (`src/ui/scenes/`) também: entram por `import()` dinâmico (`loadScenes`). Mesma dupla.
  * - a abertura do jogo (`src/ui/intro/`: as cartas que sobem, o carimbo do título e o CSS dela) também: entra por `import()` dinâmico
  *   (`loadIntro`). Mesma dupla.
+ * - a abertura com os decks, antes da partida (`src/ui/opening/`) também: entra por `import()` dinâmico (`loadOpening`). Mesma dupla.
  * - os pacotes de arte dos decks e das raças (`src/looks/<pacote>/index.ts`) também: entram por `import()` (`loadPack`). Mesma dupla, e
  *   nenhum nome de imagem de `src/looks/` (lidos da pasta, o retrato incluído) no JavaScript inicial.
  *   E mais duas: o `index.html` não pré-carrega nenhuma imagem `.webp`, e o CSS que ele pede não traz a fonte Cinzel, que só existe
@@ -39,6 +40,8 @@ const BOT_MARKS = [BOT_NAME_MARK, BOT_TEXT_MARK, HARD_TEXT_MARK];
 const SCENES_MARK = 'data-palco-cena';
 /** Marca da abertura do jogo: a classe do palco das cartas (`Intro.tsx`), um literal que sobrevive à minificação. */
 const INTRO_MARK = 'abertura-palco';
+/** Marca da abertura com os decks: a classe do chão da cena (`Opening.tsx`), idem. */
+const OPENING_MARK = 'peleja-chao';
 /**
  * Marcas do sintetizador. Nenhuma sobrevive só no nome de um identificador nosso (o minificador renomeia): `createDynamicsCompressor`
  * é o método do Web Audio que monta o limitador (nome de propriedade do navegador, que não se renomeia) e `sawtooth` é um literal de
@@ -180,6 +183,9 @@ for (const url of initial) {
   if (source.includes(INTRO_MARK)) {
     problems.push(`${url} contém a abertura do jogo ("${INTRO_MARK}"): ela tem que entrar por import() dinâmico, fora do inicial`);
   }
+  if (source.includes(OPENING_MARK)) {
+    problems.push(`${url} contém a abertura com os decks ("${OPENING_MARK}"): ela tem que entrar por import() dinâmico, fora do inicial`);
+  }
   for (const { pack, mark } of LOOK_PACK_MARKS) {
     if (source.includes(mark)) problems.push(`${url} contém ${pack} ("${mark}"): o pacote de arte tem que entrar por import(), fora do inicial`);
   }
@@ -291,6 +297,14 @@ if (introChunks.length === 0) {
   problems.push(`a abertura do jogo ("${INTRO_MARK}") não está em nenhum chunk carregado sob demanda: o import() dinâmico sumiu, ou a marca mudou`);
 } else {
   console.log(`Abertura do jogo (fora do inicial): ${introChunks.map(fromDist).join(', ')}`);
+}
+
+// A abertura com os decks também.
+const openingChunks = all.filter((path) => !initialPaths.has(path) && readFileSync(path).includes(OPENING_MARK));
+if (openingChunks.length === 0) {
+  problems.push(`a abertura com os decks ("${OPENING_MARK}") não está em nenhum chunk carregado sob demanda: o import() dinâmico sumiu, ou a marca mudou`);
+} else {
+  console.log(`Abertura com os decks (fora do inicial): ${openingChunks.map(fromDist).join(', ')}`);
 }
 
 // Os pacotes de arte têm que existir em algum chunk que não é o inicial, pelo mesmo motivo.

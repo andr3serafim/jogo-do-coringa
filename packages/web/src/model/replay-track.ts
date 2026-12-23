@@ -160,6 +160,7 @@ export function replaySnapshot(track: ReplayTrack, message: StateMessage, frame:
     chatMessages: [],
     chatReceived: 0,
     state: message,
+    opening: false,
     replay: null,
     legal: [],
     pending: false,

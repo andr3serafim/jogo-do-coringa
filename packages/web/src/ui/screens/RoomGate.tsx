@@ -1,17 +1,19 @@
 // Entrar numa sala (spec §2.2) e viver nela (§6.2, §6.3). O lobby e a mesa são as telas de verdade; o fim de
 // partida (painel, revanche) e o menu da partida moram na própria mesa (`PlayTable`).
-import { DEFAULT_LOOK, HttpError, normalizeCode, normalizeLook, normalizeNickname, parseTarget, roomLink } from '@coringa/protocol';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import type { PlayerId, PlayerView } from '@coringa/engine';
+import { DEFAULT_LOOK, HttpError, normalizeCode, normalizeLook, normalizeNickname, parseTarget, roomLink, type RoomMessage } from '@coringa/protocol';
+import { createElement, useCallback, useEffect, useState, type FormEvent } from 'react';
 import { clearDiagnosticContext, setDiagnosticContext } from '../../app/diagnostic-context.ts';
 import { forgetReload, openReloadMarks, reloadOnce } from '../../app/reload-once.ts';
 import type { RoomApi } from '../../app/room-api.ts';
 import { navigate } from '../../app/router.ts';
-import { sentLook } from '../../model/looks.ts';
+import { roomLooks, sentLook } from '../../model/looks.ts';
 import { OTHER_OPPONENT_LABEL, PREPARING_LINE } from '../../model/queue-copy.ts';
 import { requestSearch } from '../../model/queue-intent.ts';
 import type { Session } from '../../model/session.ts';
 import {
   forgetSeat,
+  introSkipped,
   loadNickname,
   loadPrefs,
   loadSeat,
@@ -20,7 +22,11 @@ import {
   type KeyValueStore,
   type SeatSession,
 } from '../../model/storage.ts';
+import { useReducedMotion } from '../anim/useReducedMotion.ts';
 import { requestLook } from '../cards/LooksProvider.tsx';
+import { IntroBoundary } from '../intro/IntroBoundary.tsx';
+import type { OpeningProps } from '../opening/Opening.tsx';
+import { loadedOpening, loadOpening } from '../opening/opening-loader.ts';
 import { Button, Panel, Screen, TextField, Title } from '../parts.tsx';
 import { ConnectionBanner } from '../table/Banners.tsx';
 import { NICKNAME_ERROR, OFFLINE, ROOM_FULL, ROOM_MISSING, TOO_MANY } from '../text.ts';
@@ -133,6 +139,11 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
   const [busy, setBusy] = useState(false);
   // Sem `sessionStorage` de verdade a marca não sobrevive à recarga: `null` quer dizer "não recarregue" (spec §6.3).
   const [reloadMarks] = useState(() => openReloadMarks(marks));
+
+  // A abertura com os decks: pedida já aqui, antes do apelido, para ter chegado quando a partida largar.
+  useEffect(() => {
+    loadOpening().catch(() => undefined);
+  }, []);
 
   // Sem token salvo: a sala existe, está no lobby e tem vaga?
   useEffect(() => {
@@ -267,9 +278,18 @@ function Online({ code, seat, api, store, marks, reload, onAuth }: OnlineProps) 
     // eslint-disable-next-line react-hooks/set-state-in-effect -- publica o recurso criado por este efeito; é o único jeito de a árvore enxergá-lo
     setSession(created);
     let handled = false;
+    let opening = false;
 
     const onChange = () => {
       const snapshot = created.snapshot();
+      // A abertura toca se dá para tocar agora: senão a mesa abre direto. É decidido aqui, antes de a tela desenhar o `state` (este ouvinte
+      // vem antes do dela), e uma vez só: a cena nunca entra por cima de uma mesa que já apareceu.
+      const starting = snapshot.opening && !opening;
+      opening = snapshot.opening;
+      if (starting && (loadedOpening() === null || document.hidden || introSkipped(store))) {
+        created.endOpening();
+        return;
+      }
       // A marca só sai com a prova de que o servidor aceitou o `hello` (a primeira `room` ou `state`). O `open` do
       // socket vem antes do `hello`, e o 4001 é a resposta a ele: limpar no `open` reabriria o laço de recargas.
       if (snapshot.room !== null || snapshot.state !== null) forgetReload(marks);
@@ -344,6 +364,13 @@ const goSearch = (): void => {
   navigate('/buscar');
 };
 
+/** Os dois lados da abertura: o apelido e a aparência de cada assento. */
+function openingSides({ seats }: RoomMessage, { me, opponent }: PlayerView): Pick<OpeningProps, 'me' | 'opponent'> {
+  const { mine, theirs } = roomLooks(seats, me, opponent.id);
+  const nickname = (id: PlayerId) => seats.find((seat) => seat.playerId === id)?.nickname ?? '';
+  return { me: { nickname: nickname(me), look: mine }, opponent: { nickname: nickname(opponent.id), look: theirs } };
+}
+
 interface OnlineRoomProps {
   session: Session;
   code: string;
@@ -357,6 +384,8 @@ function OnlineRoom({ session, code, api, store, reload }: OnlineRoomProps) {
   const sound = useSound();
   const [chatOpen, setChatOpen] = useState(false);
   const [chatReadThrough, setChatReadThrough] = useState(0);
+  const reduced = useReducedMotion(snapshot.prefs.reduceMotion);
+  const endOpening = useCallback(() => session.endOpening(), [session]);
   const seq = snapshot.state?.seq ?? null;
   const epoch = snapshot.state?.epoch ?? null;
 
@@ -406,13 +435,20 @@ function OnlineRoom({ session, code, api, store, reload }: OnlineRoomProps) {
   const lobby = room.status === 'LOBBY';
   // A sala da busca larga sozinha e não tem convite: os dois já confirmaram na fila.
   const queued = room.origin === 'QUEUE';
-  const unread = chatOpen || !snapshot.chatConnected ? 0 : snapshot.chatReceived - chatReadThrough;
+  const opening = snapshot.opening && !lobby && snapshot.state !== null ? loadedOpening() : null;
+  // Durante a abertura o chat fechou: o que chega conta como não lido.
+  const chatShown = chatOpen && opening === null;
+  const unread = chatShown || !snapshot.chatConnected ? 0 : snapshot.chatReceived - chatReadThrough;
   const screen = lobby ? (
     <Screen>
       {banner}
       {queued ? <p role="status">{PREPARING_LINE}</p> : <Lobby session={session} />}
     </Screen>
-  ) : snapshot.state === null ? <Connecting /> : (
+  ) : snapshot.state === null ? <Connecting /> : opening !== null ? (
+    <IntroBoundary onError={endOpening}>
+      {createElement(opening, { ...openingSides(room, snapshot.state.view), reduced, onDone: endOpening })}
+    </IntroBoundary>
+  ) : (
     <PlayTable
       session={session}
       store={store}
@@ -426,21 +462,24 @@ function OnlineRoom({ session, code, api, store, reload }: OnlineRoomProps) {
   return (
     <>
       {screen}
+      {/* Durante a abertura, o chat só se esconde: o rascunho fica. */}
       {room.chat ? (
-        <RoomChat
-          open={chatOpen}
-          unread={unread}
-          messages={snapshot.chatMessages}
-          me={snapshot.me}
-          connected={snapshot.chatConnected}
-          opponentConnected={room.seats.some((seat) => seat.playerId !== snapshot.me && seat.connected)}
-          onOpen={() => setChatOpen(true)}
-          onClose={() => {
-            setChatOpen(false);
-            setChatReadThrough(snapshot.chatReceived);
-          }}
-          onSend={(text) => session.sendChat(text)}
-        />
+        <div hidden={opening !== null} className="contents">
+          <RoomChat
+            open={chatShown}
+            unread={unread}
+            messages={snapshot.chatMessages}
+            me={snapshot.me}
+            connected={snapshot.chatConnected}
+            opponentConnected={room.seats.some((seat) => seat.playerId !== snapshot.me && seat.connected)}
+            onOpen={() => setChatOpen(true)}
+            onClose={() => {
+              setChatOpen(false);
+              setChatReadThrough(snapshot.chatReceived);
+            }}
+            onSend={(text) => session.sendChat(text)}
+          />
+        </div>
       ) : null}
     </>
   );

@@ -522,28 +522,6 @@
   max-height: calc(50dvh - 262px);
 }
 
-.nome-carimbo {
-  flex: none;
-  /* Em cima, o espaço do acento. */
-  padding: 0.24em 0.32em 0.2em;
-  border: 5px solid currentcolor;
-  font-family: var(--font-madeira);
-  line-height: 1;
-  letter-spacing: 0.03em;
-  text-align: center;
-  text-transform: uppercase;
-  white-space: nowrap;
-  rotate: -4deg;
-}
-
-.nome-carimbo[data-lado='opponent'] {
-  rotate: 3deg;
-}
-
-.nome-carimbo > span {
-  display: block;
-}
-
 .achou-lugar {
   display: flex;
   align-items: center;

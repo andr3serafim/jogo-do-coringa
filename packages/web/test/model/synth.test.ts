@@ -205,6 +205,8 @@ const ALL_CUES: Record<Cue, true> = {
   cura: true,
   'golpe-final': true,
   'abertura-titulo': true,
+  'peleja-pano': true,
+  'peleja-choque': true,
   embaralhar: true,
   descarte: true,
   mausoleu: true,

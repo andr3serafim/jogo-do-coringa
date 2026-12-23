@@ -43,6 +43,10 @@ export type Cue =
   | 'golpe-final'
   /** A da abertura do jogo (`model/intro.ts`): não vem de batida nenhuma, quem a toca é a tela da abertura. */
   | 'abertura-titulo'
+  /** Os dois panos que fecham a tela na abertura com os decks, antes da partida (`model/opening.ts`): quem toca é a cena dela. */
+  | 'peleja-pano'
+  /** Os dois Coringas que batem no meio, na mesma cena. */
+  | 'peleja-choque'
   /** O baralho reembaralhado (spec dos sons premium §5.4). */
   | 'embaralhar'
   /** As cartas que vão ao cemitério por penalidade ou remoção (spec dos sons premium §5.4). */
