@@ -115,7 +115,7 @@ function Deck({ count }: { count: number }) {
       </span>
       <span className="flex flex-col items-start">
         {/* No celular a pilha de versos com o número já diz que é o monte: o rótulo fica só para o leitor de tela. */}
-        <span className="text-[10px] font-bold uppercase tracking-[0.12em] max-tablet:sr-only pc:text-[11px]">Monte</span>{' '}
+        <span className="text-[10px] font-bold uppercase tracking-[0.12em] max-tablet:sr-only pc:text-[13px]">Monte</span>{' '}
         <span data-numero className="font-texto text-[15px] font-bold tabular-nums pc:text-xl">
           {count}
         </span>
@@ -178,7 +178,7 @@ function Graveyard({ view, onOpen }: { view: PlayerView; onOpen: (() => void) | 
   );
   const label = (
     <span className="flex flex-col items-start">
-      <span className={mausoleum ? 'sr-only' : 'lapide-gravado text-[9px] font-bold uppercase tracking-[0.1em] pc:text-[11px] pc:tracking-[0.12em]'}>{mausoleum ? 'Mausoléu' : 'Cemitério'}</span>
+      <span className={mausoleum ? 'sr-only' : 'lapide-gravado text-[9px] font-bold uppercase tracking-[0.1em] pc:text-xs pc:tracking-[0.05em]'}>{mausoleum ? 'Mausoléu' : 'Cemitério'}</span>
       {/* Entre itens de flex o espaço some (o layout não muda), mas separa as palavras do texto visível: "Cemitério vazio", e não "Cemitériovazio". */}{' '}
       <span className="flex items-center gap-1.5">
         {mausoleum ? null : top ? (

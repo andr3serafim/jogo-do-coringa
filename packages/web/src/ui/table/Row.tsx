@@ -214,7 +214,7 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
     >
       <ul
         role="list"
-        className="relative grid min-w-0 flex-1 list-none gap-1 p-0 pl-[10px] pc:gap-1.5 pc:pl-[14px]"
+        className="relative grid min-w-0 flex-1 list-none gap-1 p-0 pl-[10px] pc:gap-(--card-vao) pc:pl-[14px]"
         style={{ gridTemplateColumns: `repeat(${limit}, minmax(0, var(--card-w)))` }}
       >
         {desolated || closing ? <RowDesolation closing={closing} /> : null}
@@ -255,7 +255,7 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
         ))}
       </ul>
       {/* Tudo alinhado à esquerda: a figura e a quadra partem da mesma vertical em todas as fileiras (a figura tem tamanho fixo), em vez de andar com os dígitos do total. */}
-      <div className="flex w-[66px] shrink-0 flex-col items-start text-left pc:w-28">
+      <div className="flex w-[66px] shrink-0 flex-col items-start text-left pc:w-(--total-w)">
         {/* O selo do total (pedido do autor, 2026-12-11, direção A): vermelho no Ataque, azul na Defesa, com a palavra à vista em cima e a
             figura e o número embaixo. A palavra substitui o `sr-only` de antes, para o total não ser anunciado duas vezes. */}
         <span data-selo-total={kind} className={`selo-total ${kind === 'ATK' ? 'selo-total--atk' : 'selo-total--def'}`}>
@@ -265,11 +265,11 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
             {pinned ? <span className="sr-only">, dobrada: escolheu Defender</span> : null}
           </span>
           <span className="flex items-center gap-1 pc:gap-2">
-            <Figure className="size-5 pc:size-8" />
+            <Figure className="size-5 pc:size-[calc(var(--total-w)*0.28)]" />
             <span
               ref={totalRef}
               data-total
-              className="total-fileira font-texto text-[19px] font-extrabold leading-[1.1] tabular-nums pc:text-3xl"
+              className="total-fileira font-texto text-[19px] font-extrabold leading-[1.1] tabular-nums pc:text-[length:var(--total-f)]"
             >
               {shownTotal}
             </span>
