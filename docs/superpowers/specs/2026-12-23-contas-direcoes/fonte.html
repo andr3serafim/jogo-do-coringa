@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipo: conta no Início</title>
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { height: 100dvh; display: grid; grid-template-columns: 272px minmax(0, 1fr); background: #2b2724; color: #f1f0ea; font: 14px/1.4 system-ui, sans-serif; }
+aside { overflow-y: auto; padding: 16px; background: #211e1b; display: flex; flex-direction: column; gap: 14px; }
+h1 { font-size: 15px; } p { color: #bdb6ab; font-size: 13px; }
+fieldset { border: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; } legend { font-weight: 650; margin-bottom: 6px; font-size: 13px; padding: 0; }
+button { min-height: 36px; padding: 4px 10px; border-radius: 6px; border: 1px solid #57504a; background: #322d29; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+button[aria-pressed='true'] { background: #f1f0ea; color: #17120f; font-weight: 650; }
+:focus-visible { outline: 3px solid #f5c238; }
+.area { display: grid; place-items: center; overflow: auto; padding: 14px; }
+iframe { border: 0; background: #175f42; border-radius: 14px; box-shadow: 0 0 0 6px #0d0b0a; }
+@media (width < 760px) { body { display: flex; flex-direction: column; } aside { order: 2; max-height: 34dvh; border-top: 3px solid #f5c238; } .area { flex: 1; padding: 0; } iframe { width: 100% !important; height: 100% !important; border-radius: 0; box-shadow: none; } .so-pc { display: none; } }
+</style>
+</head>
+<body>
+<aside>
+  <div><h1>Conta no Início</h1><p>Esta barra não existe no jogo. A tela ao lado responde ao toque: entre, abra o menu, troque o fundo.</p></div>
+  <fieldset data-grupo="cena"><legend>Momento</legend></fieldset>
+  <fieldset data-grupo="botao"><legend>Botão de entrar</legend></fieldset>
+  <fieldset data-grupo="etapa"><legend>Entrega</legend></fieldset>
+  <fieldset data-grupo="tema"><legend>Fundo</legend></fieldset>
+  <fieldset data-grupo="foto"><legend>Avatar</legend></fieldset>
+  <fieldset data-grupo="tamanho" class="so-pc"><legend>Tamanho</legend></fieldset>
+</aside>
+<div class="area"><iframe title="Início do jogo"></iframe></div>
+<script>
+const TELA = __TELA__;
+const CENAS = {
+  Convidado: { estado: { conta: false, tela: 'inicio' } },
+  'Abrindo o Google': { estado: { conta: false, tela: 'inicio' }, ocupado: true },
+  'Falha ao abrir': { estado: { conta: false, tela: 'inicio' }, erro: true },
+  'Volta do Google': { estado: { conta: false, tela: 'volta' } },
+  'Falha na volta': { estado: { conta: false, tela: 'volta-falha' } },
+  'Na conta': { estado: { conta: true, tela: 'inicio' } },
+  'Menu aberto': { estado: { conta: true, tela: 'inicio' }, menu: true },
+  'Excluir conta': { estado: { conta: true, tela: 'inicio' }, confirma: true },
+  Privacidade: { estado: { tela: 'privacidade' } },
+};
+const GRUPOS = {
+  cena: Object.fromEntries(Object.keys(CENAS).map((k) => [k, k])),
+  botao: { 'A. Carimbo': 'carimbo', 'B. Placa': 'placa' },
+  etapa: { 'Final (PR 2)': 'final', 'Só o PR 1': '1' },
+  tema: { Verde: 'green', Rosa: 'pink' },
+  foto: { Foto: 'sim', 'Sem foto': 'nao', 'Nome comprido': 'longo' },
+  tamanho: { '390 × 844': '390x844', '360 × 640': '360x640', '320 × 568': '320x568', '1366 × 768': '1366x768' },
+};
+const e = { cena: 'Convidado', botao: 'carimbo', etapa: 'final', tema: 'green', foto: 'sim', tamanho: '390x844' };
+const frame = document.querySelector('iframe');
+function manda() {
+  const cena = CENAS[e.cena];
+  frame.contentWindow.postMessage({ ...cena, estado: { ...cena.estado, botao: e.botao, etapa: e.etapa, tema: e.tema, foto: e.foto !== 'nao', nomeLongo: e.foto === 'longo' } }, '*');
+}
+function marca() {
+  const [w, h] = e.tamanho.split('x'); frame.style.width = w + 'px'; frame.style.height = h + 'px';
+  document.querySelectorAll('[data-valor]').forEach((b) => b.setAttribute('aria-pressed', String(e[b.dataset.de] === b.dataset.valor)));
+}
+for (const [grupo, itens] of Object.entries(GRUPOS)) for (const [nome, valor] of Object.entries(itens)) {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = nome; b.dataset.de = grupo; b.dataset.valor = valor;
+  b.onclick = () => { e[grupo] = valor; marca(); if (grupo !== 'tamanho') manda(); };
+  document.querySelector(`[data-grupo="${grupo}"]`).append(b);
+}
+addEventListener('message', ({ source, data }) => {
+  if (source !== frame.contentWindow) return;
+  if (data.pronto) manda();
+  if (data.tema) e.tema = data.tema;
+  if (data.conta !== undefined) e.cena = data.conta ? 'Na conta' : 'Convidado';
+  marca();
+});
+marca(); frame.srcdoc = TELA;
+</script>
+</body>
+</html>
