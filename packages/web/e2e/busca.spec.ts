@@ -103,6 +103,8 @@ test.describe('com a fila do servidor', () => {
       await expect(ana.page.getByRole('alert')).toHaveText('Aqui não passam links, e-mails nem telefones.');
       await expect(field(ana.page)).toHaveValue('joga em www.exemplo.com');
       await axe(ana.page);
+      await say(ana.page, 'que b.o.s.t.a de carta');
+      await expect(ana.page.getByRole('alert')).toHaveText('Essa mensagem não passa aqui. Escreva de outro jeito.');
       await say(ana.page, 'Boa sorte!');
       await expect(field(ana.page)).toHaveValue('');
       await expect(balloon(duda.page)).toContainText('Boa sorte!');
@@ -110,12 +112,14 @@ test.describe('com a fila do servidor', () => {
       await duda.page.getByRole('button', { name: 'Silenciar Ana' }).click();
       await expect(duda.page.getByRole('log')).toHaveText('Você silenciou Ana.');
       await axe(duda.page);
-      await button(duda.page).click();
       await say(ana.page, 'Oi?');
       await expect(ana.page.getByRole('log')).toContainText('Oi?');
+      // A resposta da Duda volta depois do "Oi?" pela mesma conexão: quando ela aparece, o "Oi?" já chegou.
+      await say(duda.page, 'Aqui');
+      await expect(duda.page.getByRole('log').getByRole('listitem')).toHaveText('Você: Aqui');
       await expect(balloon(duda.page)).toHaveCount(0);
+      for (const { page } of [ana, duda]) await button(page).click();
       await expect(button(duda.page)).toHaveAccessibleName('Chat');
-      await button(ana.page).click();
     });
 
     await test.step('Ana desiste e busca outro; o Voltar vai à sala, e não à fila', async () => {

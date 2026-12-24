@@ -4,6 +4,7 @@ import { LIMITS } from '@coringa/protocol';
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useMediaQuery } from '../useMediaQuery.ts';
 import { useChat, type RoomChat } from './chat-context.ts';
+import { revealTalk } from './reveal.ts';
 import './chat.css';
 
 export function ChatTalk({ place }: { place: 'mesa' | 'sala' }) {
@@ -32,6 +33,7 @@ function Talk({ chat, place }: { chat: RoomChat; place: 'mesa' | 'sala' }) {
   const mouse = useMediaQuery('(hover: hover) and (pointer: fine)');
 
   useEffect(() => {
+    revealTalk();
     if (mouse) field.current?.focus({ preventScroll: true });
   }, [mouse]);
 

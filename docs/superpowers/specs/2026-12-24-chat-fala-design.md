@@ -25,7 +25,8 @@ olha; e, no celular, tomava uma coluna ao lado da mão.
   toque fecha o diálogo.
 - **[P]** Outra mensagem durante o balão troca o texto e o faz pular de novo. A que chega na abertura com os decks espera a mesa.
 - Toca o som `chat`, e o celular vibra onde o navegador deixa. Com o chat aberto, a mensagem entra na conversa com o mesmo som, sem o balão.
-- **[P]** Com o chat aberto mas coberto por um diálogo ou uma cena, o balão aparece do mesmo jeito: a mensagem sempre está à vista.
+- **[P]** Com o chat aberto mas fora da vista (atrás de um diálogo ou de uma cena, ou rolado para fora da tela no celular), o balão aparece do
+  mesmo jeito, e o toque traz a conversa de volta.
 - Com movimento reduzido, o balão só esmaece, e o retrato fica parado.
 
 ### 2.2 O chat aberto
@@ -44,14 +45,16 @@ olha; e, no celular, tomava uma coluna ao lado da mão.
 
 ### 2.3 No lobby
 
-- **[P]** O mesmo botão mora na linha do outro jogador, e a conversa abre embaixo dela. O balão sai da linha dele. O chat fecha quando a partida larga.
+- **[P]** O mesmo botão mora na linha do outro jogador, e a conversa abre embaixo dela. O balão sai da linha dele. O chat fecha quando a partida larga
+  e quando o outro sai: quem entra no lugar não vê a conversa anterior.
 
 ### 2.4 Na busca
 
 - **[V]** Texto livre, com três proteções: filtro de palavrão, links barrados e um botão que silencia o oponente.
 - **[P]** Telefones e e-mails também são barrados.
 - **[P]** A mensagem barrada não sai: quem escreveu lê o porquê em cima do campo, e o texto fica para corrigir. O oponente não fica sabendo.
-- **[P]** Silenciar vale para a sala inteira, revanches incluídas, e sobrevive à recarga. O oponente não é avisado, e dá para voltar atrás.
+- **[P]** Silenciar vale para a sala inteira, revanches incluídas, e sobrevive à recarga. O oponente não é avisado. Dá para voltar atrás,
+  e o que ele escreveu no silêncio não aparece depois.
 - O filtro falha às vezes: é a primeira barreira, não moderação. Denúncia e bloqueio de verdade ficam para depois.
 - Nas salas por link, entre amigos, não há filtro nem silenciar.
 

@@ -481,6 +481,8 @@ export class Session {
           chatConnected: event.room.chat === true,
           ...(stale ? { replay: null } : {}),
           ...(event.room.status === 'PLAYING' ? {} : { opening: false }),
+          // O assento vago do lobby é de quem entrar: a conversa era com quem saiu.
+          ...(event.room.seats.length < 2 ? { chatMessages: [] } : {}),
         });
         return;
       }

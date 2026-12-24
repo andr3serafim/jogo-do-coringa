@@ -8,6 +8,7 @@ import { createPortal } from 'react-dom';
 import { readingMs } from '../../model/reading.ts';
 import type { ChatEntry } from '../../model/session.ts';
 import { useChat, type RoomChat } from './chat-context.ts';
+import { revealTalk } from './reveal.ts';
 import './chat.css';
 
 /** O que o autor viu nas imagens: cerca de 5 s. Só a frase longa fica mais (`readingMs`). */
@@ -43,13 +44,21 @@ interface Place {
 }
 
 const openDialogs = (): HTMLDialogElement[] => [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')];
+const currentHost = (): Element => openDialogs().at(-1) ?? document.body;
 
 function Balloon({ chat, entry, anchor }: { chat: RoomChat; entry: ChatEntry; anchor: string }) {
   const { settle, setOpen, reduced } = chat;
   const layer = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLButtonElement>(null);
-  const [host] = useState<Element>(() => openDialogs().at(-1) ?? document.body);
+  const [host, setHost] = useState(currentHost);
   const [place, setPlace] = useState<Place | null>(null);
+
+  // Um diálogo que abre ou fecha com o balão no ar (o fim da partida, sobre a cena final) o leva junto.
+  useEffect(() => {
+    const observer = new MutationObserver(() => setHost(currentHost()));
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['open'] });
+    return () => observer.disconnect();
+  }, []);
 
   useLayoutEffect(() => {
     layer.current?.showPopover?.();
@@ -73,7 +82,7 @@ function Balloon({ chat, entry, anchor }: { chat: RoomChat; entry: ChatEntry; an
       window.removeEventListener('resize', measure);
       window.removeEventListener('scroll', measure, { capture: true });
     };
-  }, [anchor]);
+  }, [anchor, host]);
 
   // O salto de quem falou: por cima do que o retrato já estiver fazendo.
   useEffect(() => {
@@ -99,6 +108,12 @@ function Balloon({ chat, entry, anchor }: { chat: RoomChat; entry: ChatEntry; an
   const at: CSSProperties = place ? { left: place.left, top: place.top } : { visibility: 'hidden' };
   return createPortal(
     <div ref={layer} popover="manual" data-fala data-parada={reduced ? '' : undefined} className="fala-camada">
+      {/* A região que anuncia mora na mesa, inerte atrás de um diálogo. */}
+      {host === document.body ? null : (
+        <span role="alert" className="sr-only">
+          {nickname} disse: {text}
+        </span>
+      )}
       {place && !place.loose ? <span aria-hidden="true" className="fala-anel" style={place.ring} /> : null}
       <button
         type="button"
@@ -111,6 +126,7 @@ function Balloon({ chat, entry, anchor }: { chat: RoomChat; entry: ChatEntry; an
           for (const dialog of openDialogs()) dialog.close();
           settle(serial);
           setOpen(true);
+          revealTalk();
         }}
         className="fala"
       >

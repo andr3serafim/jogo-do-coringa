@@ -397,8 +397,10 @@ test('chat do lobby à mesa: o balão, a conversa sem janela, e a reconexão sem
   });
 
   await test.step('na mesa, o balão sai do retrato, inteiro na tela, e o toque nele abre a conversa', async () => {
-    await sendChat(duda.page, 'Vai encarar?');
-    await expect(balloon(ana.page)).toContainText('Vai encarar?');
+    // Uma frase comprida: o balão fica mais tempo, e as medidas cabem nele também numa máquina lenta.
+    const long = 'Vai encarar? Eu guardei a minha melhor carta para agora, e ela combina com tudo o que você acabou de pôr na mesa.';
+    await sendChat(duda.page, long);
+    await expect(balloon(ana.page)).toContainText(long);
     await settled(ana.page);
     const portrait = (await ana.page.locator('[data-retrato="oponente"]').boundingBox())!;
     const box = (await balloon(ana.page).boundingBox())!;

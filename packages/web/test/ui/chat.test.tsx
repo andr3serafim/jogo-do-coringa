@@ -121,9 +121,37 @@ describe('a mensagem que chega', () => {
     expect(document.querySelector('dialog[open]')).toBeNull();
     expect(talk()).toBeInTheDocument();
   });
+
+  it('o diálogo que abre ou fecha com o balão no ar o leva junto, e o anúncio sai dentro dele', async () => {
+    const { say } = setup(playing());
+    say('Oi');
+    expect(document.querySelector('[data-fala]')!.parentElement).toBe(document.body);
+    fireEvent.click(screen.getByRole('button', { name: /menu/i }));
+    await act(async () => {});
+    const dialog = document.querySelector<HTMLDialogElement>('dialog[open]')!;
+    expect(dialog.contains(balloon())).toBe(true);
+    expect(within(dialog).getByRole('alert', { hidden: true })).toHaveTextContent('Duda disse: Oi');
+    act(() => dialog.close());
+    await act(async () => {});
+    expect(document.querySelector('[data-fala]')!.parentElement).toBe(document.body);
+    act(() => void vi.advanceTimersByTime(5_100));
+    expect(balloon()).toBeNull();
+  });
 });
 
 describe('a conversa aberta, mas coberta', () => {
+  it('rolada para fora da tela, a mensagem sai no balão, e o toque a traz de volta', () => {
+    const { say } = setup(playing());
+    fireEvent.click(button());
+    const reveal = vi.fn();
+    Object.assign(talk()!, { scrollIntoView: reveal });
+    vi.spyOn(screen.getByRole('log'), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -90, 300, 60));
+    say('Oi');
+    fireEvent.click(balloon()!);
+    expect(reveal).toHaveBeenCalledExactlyOnceWith({ block: 'nearest' });
+    expect(balloon()).toBeNull();
+  });
+
   it('atrás de um diálogo, a mensagem sai no balão por cima dele; fechado o diálogo, ela já está na conversa', () => {
     const { say } = setup(playing());
     fireEvent.click(button());
@@ -212,6 +240,20 @@ describe('a conversa', () => {
     expect(button()).toHaveAccessibleName('Chat');
   });
 
+  it('quem sai do lobby leva a conversa e o rascunho: quem entra no lugar começa do zero', () => {
+    const { say, enter } = setup(lobby());
+    say('Oi');
+    fireEvent.click(button());
+    fireEvent.change(field(), { target: { value: 'Oi, Duda' } });
+    enter(lobby({ seats: [SEATS[0]!] }));
+    enter(lobby({ seats: [SEATS[0]!, { ...SEATS[1]!, nickname: 'Caio' }] }));
+    expect(button()).toHaveAccessibleName('Chat');
+    expect(talk()).toBeNull();
+    fireEvent.click(button());
+    expect(lines()).toEqual([]);
+    expect(field()).toHaveValue('');
+  });
+
   it('sozinho no lobby, sem o chat do servidor, ou no treino: nada do chat', () => {
     const { enter } = setup(lobby({ seats: [SEATS[0]!] }));
     expect(screen.queryByRole('button', { name: /^Chat/ })).toBeNull();
@@ -254,6 +296,7 @@ describe('silenciar', () => {
     fireEvent.click(button());
     expect(lines()).toEqual([]);
     fireEvent.click(mute()!);
+    expect(lines()).toEqual([]);
     fireEvent.click(button());
     expect(balloon()).toBeNull();
     say('Voltei');
