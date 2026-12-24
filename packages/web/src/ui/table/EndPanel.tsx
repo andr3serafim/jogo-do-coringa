@@ -139,7 +139,8 @@ export function EndPanel({
             <ResultFace mood={MOOD[kind]} />
           </m.div>
           <div className="flex min-w-0 flex-col gap-3">
-            <div className="flex flex-col gap-2">
+            {/* O respiro embaixo: a ponta do carimbo inclinado não encosta na linha da história. */}
+            <div className="flex flex-col gap-2 pb-2">
               <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-papel">{END_EYEBROW}</p>
               <h2 id={titleId} className="m-0">
                 <span className="sr-only">{title}</span>
