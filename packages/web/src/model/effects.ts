@@ -342,14 +342,14 @@ export function dealsOf(beats: readonly Beat[]): Deals {
 }
 
 /**
- * A batida em que a vida e os totais contam até o valor novo (o dano, o dano devolvido pelo Reflect, o dano ou a cura do Roubo, a
- * cura pela Defesa); -1 sem ela.
+ * A batida que mexe na vida, que os totais das fileiras esperam (`totalsAt`): o dano (também o que a cena do Ataque Absoluto absorveu), o
+ * devolvido pelo Reflect, o do Roubo ou a cura; -1 sem ela.
  */
 export function damageBeatIndex(beats: readonly Beat[]): number {
   const counts = new Set<GameEvent['type']>(['DamageDealt', 'ReflectTriggered', 'StealDamage', 'Healed']);
   // A cura de 0 (a vida já cheia) toca ao vivo (decisoes.md 2026-11-23 (10)), mas não mexe na vida: não é ela que conta.
   return beats.findIndex(
-    (beat) => counts.has(beat.event.type) && beat.kind !== 'quiet' && !(beat.event.type === 'Healed' && beat.event.amount === 0),
+    (beat) => counts.has(beat.event.type) && (beat.kind !== 'quiet' || beat.absorbed) && !(beat.event.type === 'Healed' && beat.event.amount === 0),
   );
 }
 

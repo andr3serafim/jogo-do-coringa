@@ -32,6 +32,7 @@ import { roomNames } from '../../model/history.ts';
 import type { SessionSnapshot } from '../../model/session.ts';
 import type { ImpactForce } from '../../model/impact.ts';
 import { bannerReadMs } from '../../model/reading.ts';
+import { IDLE_TOTALS, plateAt, totalsAt, type TotalsClock } from '../../model/scoreboard.ts';
 import { arrivalEndMs, centerFlightMs, discardHeld, extraCardOf, reshuffleReleaseMs, revealEndMs, TABLE_MOTION } from '../../model/table-motion.ts';
 import { SLOT_AT } from '../../model/slot-motion.ts';
 import { localMs, segmentAtMs } from '../../model/slot-segments.ts';
@@ -40,7 +41,7 @@ import { cueOf } from '../../model/sound.ts';
 import type { Beat } from '../../model/timeline.ts';
 import { useSound } from '../sound-context.ts';
 import { LookZone } from '../cards/LooksProvider.tsx';
-import { AnimContext, IDLE_LIFE, type Anim, type BlowView, type CountPhase, type LifeCount } from './context.ts';
+import { AnimContext, IDLE_LIFE, type Anim, type BlowView, type LifeCount } from './context.ts';
 import { useMomentDrawings, useScenes } from './scenes-loader.ts';
 import { FxLayer } from './FxLayer.tsx';
 import { BlowLights } from './BlowLights.tsx';
@@ -218,17 +219,16 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
   );
   const fused = useMemo(() => new Set(run.beats.flatMap(({ event }) => event.type === 'MausoleumActivated' ? event.aces?.map((card) => card.id) ?? [] : [])), [run]);
   const collected = useMemo(() => new Set(run.beats.flatMap(({ fromGrave }) => fromGrave?.id ?? [])), [run]);
-  // O prêmio numérico do Slot conta na entrega (o número pousa no total), na mesma renderização em que `prizeHeld` o solta: com `idle`, o
-  // total saltaria direto ao valor novo. O `count` é da batida de agora: o golpe conta na batida dele, como sempre.
+  // O prêmio numérico do Slot conta na entrega (o número pousa no total), na mesma renderização em que `prizeHeld` o solta: parado, o total
+  // saltaria direto ao valor novo. No golpe, os totais param na conta dele (`totalsAt`). Com movimento reduzido nada conta: o novo entra de uma vez.
+  // Na reconexão, os totais e a placa são os de agora.
   const slotCounting = !reducedMotion && slot !== null && slot.beat.slot?.special === false && delivered.has(slot.beat);
-  const count: CountPhase = slotCounting
-    ? 'count'
-    : !busy || reducedMotion || run.damageIndex < 0 || index > run.damageIndex
-      ? 'idle'
-      : index === run.damageIndex
-        ? 'count'
-        : 'hold';
-  const countMs = slotCounting ? SLOT_AT.countEnd - SLOT_AT.flyEnd : (run.beats[run.damageIndex]?.durationMs ?? 0);
+  const totals = useMemo<TotalsClock>(() => {
+    if (slotCounting) return { phase: 'count', ms: SLOT_AT.countEnd - SLOT_AT.flyEnd, blow: null };
+    const now = busy && !run.catchUp ? totalsAt(run.beats, index, run.damageIndex) : IDLE_TOTALS;
+    return reducedMotion && now.phase === 'count' ? IDLE_TOTALS : now;
+  }, [slotCounting, busy, run, index, reducedMotion]);
+  const plate = useMemo(() => (busy && !run.catchUp && run.before && view ? plateAt(run.beats, index, run.before, view) : null), [busy, run, index, view]);
   // A cena desenhada (o módulo das cenas já chegou) mostra o número do golpe que absorveu: o placar fica embaixo dela.
   const scenes = useScenes();
   const drawnScene = beat?.scene ? scenes?.[beat.scene] !== undefined : false;
@@ -514,8 +514,8 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       shining: reducedMotion ? null : shining,
       ribbon,
       beatMs: beat?.durationMs ?? 0,
-      count,
-      countMs,
+      totals,
+      plate,
       life,
       insignia,
       defeated,
@@ -544,8 +544,8 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       segments,
       segment,
       ribbon,
-      count,
-      countMs,
+      totals,
+      plate,
       life,
       insignia,
       defeated,

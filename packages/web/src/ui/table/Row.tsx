@@ -17,6 +17,7 @@ import { dustPerCard } from '../../model/table-motion.ts';
 import { rowKey } from '../../model/effects.ts';
 import { fitPiece } from '../../model/blow-motion.ts';
 import { DEFEND_PIN } from '../../model/defend-mark.ts';
+import { accountOf } from '../../model/scoreboard.ts';
 import { useAnim } from '../anim/context.ts';
 import { useFxLayer } from '../anim/FxLayer.tsx';
 import { useCountedNumber } from '../anim/useCountedNumber.ts';
@@ -166,9 +167,9 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
   const quinaValue = quina !== null && quina.player === side.id && quina.row === kind ? quina.value : null;
   // A ordem de cada numérica dentro da quina (0, 1, 2…), não na fileira: a primeira pulsa na hora, venha de onde vier.
   const quinaOrder = new Map(cards.filter((card) => card.value === quinaValue).map((card, order) => [card.id, order]));
-  // O total mostrado espera a batida do dano e conta até o valor do motor.
-  const shownTotal = useCountedNumber(total);
-  // A liderança compara o total que a fileira mostra (o que espera o pouso e conta na batida do golpe; decisoes.md 2026-11-08 (2), C7).
+  // O total mostrado para na conta do golpe até ele acabar, e conta até o valor do motor.
+  const shownTotal = useCountedNumber(total, accountOf(anim.totals.blow, side.id, kind));
+  // A liderança compara o total que a fileira mostra (o que espera o pouso e o golpe; decisoes.md 2026-11-08 (2), C7).
   useReportTotal(side.id, kind, shownTotal);
   const leading = useLead(side.id, kind);
   const totalRef = useTrend(total, shownTotal, hold.landed, anim.busy, anim.reduced);

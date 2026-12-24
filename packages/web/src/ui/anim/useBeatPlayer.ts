@@ -83,7 +83,7 @@ export interface Run {
    * a batida da saída ficam montadas (o foco do teclado não se perde) e deslizam no tempo delas.
    */
   moved: ReadonlySet<string>;
-  /** Índice da batida do dano (onde a vida e os totais contam), ou -1. */
+  /** Índice da batida do dano (`damageBeatIndex`), que os totais das fileiras esperam, ou -1. */
   damageIndex: number;
   /** As cartas que entram na batida do `CardsDealt`. */
   deals: Deals;

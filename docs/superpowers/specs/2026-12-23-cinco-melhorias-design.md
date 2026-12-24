@@ -74,3 +74,19 @@ longe de onde se olhava.
 - **Movimento reduzido:** nada voa. O número aparece e some, parado, no campo.
 
 O Roubo usa a mesma tabela de instantes, com o contato em zero: fica como estava.
+
+## 3. Placar no tempo certo
+
+**O problema.** O `state` que traz o golpe já traz o depois: a rodada seguinte no topo e os totais sem as cartas gastas. Num golpe de 90 contra
+36, o placar mostrava 82 e 32 no meio, e a conta não fechava com o −54.
+
+**O desenho** (`model/scoreboard.ts`)
+
+- **Ataque e Defesa param na conta do golpe** até ele acabar: o Ataque de quem bate e a Defesa de quem apanha mostram os números do evento, que
+  incluem o J recém-jogado. Eles descem depois, enquanto as cartas gastas saem.
+- **A placa do meio espera o golpe.** A rodada, a fase e o dano da rodada são os dele. O dano dele entra na conta quando ele acaba, e a rodada
+  nova entra junto com a faixa "Rodada N". No golpe final, "Fim" também espera.
+- **O relógio não espera**, porque o prazo é de verdade. **O leitor de tela** lê sempre o estado de agora.
+- **No pulo e na reconexão** vale o estado na hora. Com movimento reduzido, a conta também fica até o golpe acabar, e o número novo entra de uma
+  vez.
+- O Roubo segue contando na batida dele.

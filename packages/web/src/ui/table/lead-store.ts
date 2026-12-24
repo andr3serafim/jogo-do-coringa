@@ -1,6 +1,6 @@
 // A liderança da mesa (bloco C dos pontos do playtest, ponto 13; spec §5.3): quem tem o Ataque maior ganha o ouro na espada do total, e quem tem a
 // Defesa maior, no escudo. Compara Ataque com Ataque e Defesa com Defesa (decisoes.md 2026-11-03 (4)), pelos totais que as fileiras mostram: os que
-// esperam a carta pousar e contam na batida do golpe (C7). No empate, inclusive 0 × 0, ninguém.
+// esperam a carta pousar e o golpe acabar (C7). No empate, inclusive 0 × 0, ninguém.
 //
 // Um armazém por mesa, fora do estado do React: cada fileira informa o total dela e assina só a liderança do tipo dela (Ataque ou Defesa), então um
 // total que muda redesenha, no máximo, as fileiras daquele tipo, e só quando a liderança troca (a fatia 5 mediu ~100 ms de estilo recalculado com a
