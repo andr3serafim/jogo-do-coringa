@@ -68,7 +68,9 @@ export function FightHud({ view, names, face, deadline, keyDeadline = deadline, 
   const sword = useSword(view, anim);
   const aura = useInitiativeAura(view, anim);
   const auraOf = (side: SwordSide) => ({ streak: aura.holder === side ? aura.streak : 0, puff: aura.puff?.side === side ? aura.puff.serial : 0 });
-  const score = initiativeScore(view);
+  // Enquanto o golpe toca, a placa é a da rodada dele (`plateAt`); o relógio não espera, porque o prazo é de verdade.
+  const plate = anim.plate ?? view;
+  const score = initiativeScore(plate);
   return (
     <section ref={hud} aria-label="Placar" data-placar className="placar madeira-escura filete-ouro-baixo relative flex-none text-papel">
       {/* Cada lado no lugar do dono (decks e raças, fatia 2): o retrato veste a raça dele. O LookZone não põe nó no DOM. */}
@@ -80,16 +82,16 @@ export function FightHud({ view, names, face, deadline, keyDeadline = deadline, 
         <h2 className="text-[9px] font-bold uppercase leading-[1.15] tracking-[0.16em] text-papel/70 pc:text-xs">
           Rodada{' '}
           {face ? (
-            view.round
+            <Shown seen={plate.round} real={view.round} />
           ) : (
             <span data-rodada-grande className="block font-madeira text-[26px] leading-none tracking-normal text-papel pc:text-[34px]">
-              {view.round}
+              <Shown seen={plate.round} real={view.round} />
             </span>
           )}
         </h2>
         {face ? <ClockBlock face={face} /> : null}
         <p data-fase-curta className="text-[9px] font-bold uppercase leading-[1.15] tracking-[0.12em] text-ouro pc:text-xs">
-          {phaseShortText(view)}
+          <Shown seen={phaseShortText(plate)} real={phaseShortText(view)} />
         </p>
         {score ? (
           <p
@@ -111,6 +113,17 @@ export function FightHud({ view, names, face, deadline, keyDeadline = deadline, 
       <InitiativeSword holder={sword.shown} move={sword.move} reduced={anim.reduced} busy={anim.busy} hud={hud} />
       <RibbonLayer ribbon={anim.ribbon} reduced={anim.reduced} />
     </section>
+  );
+}
+
+/** O que a tela mostra enquanto espera o golpe acabar; o leitor de tela já lê o de verdade. */
+function Shown({ seen, real }: { seen: string | number; real: string | number }) {
+  if (seen === real) return seen;
+  return (
+    <>
+      <span aria-hidden="true">{seen}</span>
+      <span className="sr-only">{real}</span>
+    </>
   );
 }
 
@@ -245,7 +258,8 @@ function Side({ side, view, player, name, title, holder, aura, thinking = false 
   const impact = anim.fx.impact?.target === player.id ? anim.fx.impact : null;
   // O golpe defendido (impacto no combate §3, §4): o "0" riscado no retrato de quem defendeu, também com movimento reduzido e na reconexão.
   const defended = anim.blow !== null && anim.blow.defender === player.id && (anim.blow.kind === 'guarded' || anim.blow.kind === 'blocked');
-  const zeroTiming = fitPiece('zero', anim.beatMs);
+  const contactMs = anim.blow?.contactMs ?? 0;
+  const zeroTiming = fitPiece('zero', anim.beatMs, contactMs);
   const hpName = `Vida de ${name}`;
   // A cura chegou e a vida sobe (spec da cura §4.2): o número pulsa uma vez. Com movimento reduzido, nada.
   const rising = !anim.reduced && hpTarget > shownHp;
@@ -270,7 +284,7 @@ function Side({ side, view, player, name, title, holder, aura, thinking = false 
           <Insignia className={`absolute z-10 h-[20px] w-[17px] drop-shadow-[1px_1px_0_var(--color-tinta)] pc:h-[32px] pc:w-[27px] ${streakSealShown(aura.streak) ? 'bottom-[9px] pc:bottom-3 pc-baixo:h-[26px] pc-baixo:w-[22px]' : '-bottom-2 pc:-bottom-3'} ${self ? '-left-2 pc:-left-3' : '-right-2 pc:-right-3'}`} />
         ) : null}
         {anim.fx.shieldBreak === player.id ? <ShieldBreak ms={anim.beatMs} reduced={anim.reduced} /> : null}
-        {impact ? <InkSplat force={impact.force} ms={anim.beatMs} reduced={anim.reduced} /> : null}
+        {impact ? <InkSplat force={impact.force} ms={anim.beatMs} delayMs={contactMs} reduced={anim.reduced} /> : null}
         {damage ? (
           <DamageNumber
             amount={damage.amount}

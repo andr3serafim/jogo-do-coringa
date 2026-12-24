@@ -1,162 +1,258 @@
-// As dicas do tutorial (plano da fatia 4, tarefa 2). Estados de verdade: o builder do motor (`setup`) e a partida da semente do
-// tutorial; os eventos saem do `applyAction`, redigidos para quem vê (`viewEvents`), como chegam na mensagem `state`.
+// As dicas do tutorial (spec 2026-12-23-cinco-melhorias §1). Estados de verdade: o builder do motor (`setup`) e a partida do tutorial
+// contra o Fácil; os eventos saem do `applyAction`, redigidos para quem vê (`viewEvents`), como chegam na mensagem `state`.
 import {
-  applyAction,
-  createGame,
-  DEFAULT_CONFIG,
-  legalActions,
   viewEvents,
   viewFor,
-  type Action,
   type GameEvent,
   type GameState,
   type PlayerId,
 } from '@coringa/engine';
 import { act, P1, P2, setup, type Setup } from '@coringa/engine/testing';
+import type { PlayerAction } from '@coringa/protocol';
 import { TUTORIAL_SEED } from '@coringa/sim/tutorial';
 import { describe, expect, it } from 'vitest';
+import { equipAction, type EquipPick } from '../../src/model/equip.ts';
+import { LocalRoom } from '../../src/model/local-room.ts';
+import { legalFor } from '../../src/model/plays.ts';
 import {
   acknowledgeHint,
   advanceHint,
-  hintHolding,
+  currentHint,
   NO_HINT,
-  tutorialHint,
+  tutorialOver,
   type Hint,
   type HintFlow,
   type HintId,
+  type Situation,
 } from '../../src/model/tutorial.ts';
 
-const ALL: readonly HintId[] = [
-  'equip',
-  'quad',
-  'resurrectionWindow',
-  'order',
-  'firstAttack',
-  'buffs',
-  'steal',
-  'superSteal',
-  'trap',
-  'wild',
-  'devastation',
-  'reflect',
-  'initiativeCap',
-  'limit',
-  'end',
-];
-
-/** A dica de P1 (ou de `me`) para o estado, com os eventos da última jogada e as já vistas. */
-function hintFor(
-  state: GameState,
-  { events = [], seen = [], me = P1 }: { events?: GameEvent[]; seen?: readonly HintId[]; me?: PlayerId } = {},
-): Hint | null {
-  return tutorialHint(viewFor(state, me), viewEvents(events, me), new Set(seen));
+/** O que a tela junta do `state` e do rascunho, para P1. */
+function situation(state: GameState, events: GameEvent[] = [], extra: Partial<Situation> = {}): Situation {
+  const view = viewFor(state, P1);
+  return { view, events: viewEvents(events, P1), legal: legalFor(view), draft: [], picked: null, confirmed: view.self.equipSubmitted, ...extra };
 }
 
-/** As dicas na ordem em que aparecem num mesmo estado, marcando cada uma como vista ("Entendi"), até não sobrar nenhuma. */
-function drain(state: GameState, events: GameEvent[] = []): Hint[] {
-  const seen = new Set<HintId>();
-  const shown: Hint[] = [];
-  // Limitado ao total de dicas: uma dica que voltasse depois de vista reprova o teste em vez de travar.
-  for (let i = 0; i <= ALL.length; i += 1) {
-    const hint = tutorialHint(viewFor(state, P1), viewEvents(events, P1), seen);
-    if (hint === null) break;
-    shown.push(hint);
-    seen.add(hint.id);
-  }
-  return shown;
+interface Options {
+  events?: GameEvent[];
+  seen?: readonly HintId[];
+  draft?: EquipPick[];
+  picked?: string;
+  confirmed?: boolean;
+}
+
+/** A dica de P1 para o estado, com as que já passaram. */
+function hintFor(state: GameState, { events = [], seen = [], ...extra }: Options = {}): Hint | null {
+  const s = situation(state, events, extra);
+  return currentHint(advanceHint({ ...NO_HINT, seen: new Set(seen) }, s), s);
 }
 
 /** Vez do oponente, nada de especial na mesa: nenhuma dica vale. */
 const quiet = (extra: Setup = {}): GameState =>
   setup({ phase: { kind: 'ATTACK_MAIN', player: P2 }, p1: { attack: [5, 6] }, p2: { attack: [7] }, ...extra });
 
-const equipRound = (extra: Setup = {}): GameState =>
-  setup({ roundKind: 'EQUIP', round: 2, phase: { kind: 'EQUIP' }, ...extra });
+const equipRound = (extra: Setup = {}): GameState => setup({ roundKind: 'EQUIP', round: 2, phase: { kind: 'EQUIP' }, ...extra });
 
-describe('tutorialHint: cada dica na sua situação', () => {
-  it('uma mesa quieta (vez do oponente, sem nada de novo) não tem dica', () => {
-    expect(hintFor(quiet())).toBeNull();
+const over = (extra: Setup = {}): GameState =>
+  setup({ phase: { kind: 'GAME_OVER', result: { kind: 'WIN', winner: P1, reason: 'HP' } }, ...extra });
+
+const handId = (state: GameState, kind: string, who: PlayerId = P1): string =>
+  state.players.find((p) => p.id === who)!.hand.find((c) => c.kind === kind)!.id;
+
+/** As frases do primeiro ataque já vistas: sobra o que o teste quer ver. */
+const ATTACKS: readonly HintId[] = ['attackHits', 'attackHeld', 'attackGuarded'];
+
+describe('o Equipar, carta a carta', () => {
+  const start = (): GameState => equipRound({ p1: { pending: [7, 10, 9] } });
+  const pending = (state: GameState) => state.players[0]!.pending;
+
+  it('a primeira carta vai ao Ataque; a seguinte, à Defesa: a fileira com menos cartas é a da vez', () => {
+    const state = start();
+    const [seven, ten, nine] = pending(state);
+    expect(hintFor(state)).toMatchObject({ id: 'equip', text: 'Ponha o 7 no Ataque: toque na espada.', lit: { cards: [seven!.id], button: 'ATK' } });
+    const one: EquipPick[] = [{ cardId: seven!.id, destination: 'ATK' }];
+    expect(hintFor(state, { draft: one })).toMatchObject({ text: 'Agora o 10 na Defesa: toque no escudo.', lit: { cards: [ten!.id], button: 'DEF' } });
+    // Quem não seguiu a sugestão não fica preso a ela: a conta é refeita com o que está na mesa.
+    const own: EquipPick[] = [{ cardId: seven!.id, destination: 'DEF' }];
+    expect(hintFor(state, { draft: own })).toMatchObject({ text: 'Ponha o 10 no Ataque: toque na espada.', lit: { button: 'ATK' } });
+    const two: EquipPick[] = [...one, { cardId: ten!.id, destination: 'DEF' }];
+    expect(hintFor(state, { draft: two })).toMatchObject({ text: 'Ponha o 9 no Ataque: toque na espada.', lit: { cards: [nine!.id] } });
   });
 
-  it('equip: no Equipar, com numéricas pendentes e sem ter confirmado', () => {
-    expect(hintFor(equipRound({ p1: { pending: [4, 5, 6] } }))).toEqual({ id: 'equip', zone: 'equip' });
+  it('a frase fala da carta que o jogador tocou, a mesma que o toque no destino põe', () => {
+    const state = start();
+    const nine = pending(state)[2]!.id;
+    expect(hintFor(state, { picked: nine })).toMatchObject({ text: 'Ponha o 9 no Ataque: toque na espada.', lit: { cards: [nine] } });
+    // Uma que já foi posta não conta: vale a primeira que falta.
+    expect(hintFor(state, { picked: nine, draft: [{ cardId: nine, destination: 'ATK' }] })?.text).toBe('Agora o 7 na Defesa: toque no escudo.');
   });
 
-  it('equip: não depois de confirmar, nem sem numéricas pendentes, nem fora do Equipar', () => {
-    const state = equipRound({ p1: { pending: [4, 5, 6] }, p2: { pending: [7] } });
-    const confirmed = act(state, P1, { type: 'EQUIP', destinations: ['ATK', 'ATK', 'DEF'] }).state;
-    expect(hintFor(confirmed)).toBeNull();
-    expect(hintFor(equipRound({ p1: { pending: [] } }))).toBeNull();
+  it('com tudo posto, o Confirmar; com a montagem enviada (inclusive em voo), nada', () => {
+    const state = start();
+    const draft = pending(state).map((card): EquipPick => ({ cardId: card.id, destination: 'ATK' }));
+    expect(hintFor(state, { draft })).toMatchObject({ text: 'Confirme para revelar as cartas dos dois.', lit: { cards: [], button: 'EQUIP' } });
+    expect(hintFor(state, { draft, confirmed: true })).toBeNull();
+    const sent = act(equipRound({ p1: { pending: [4, 5, 6] }, p2: { pending: [7] } }), P1, { type: 'EQUIP', destinations: ['ATK', 'ATK', 'DEF'] }).state;
+    expect(hintFor(sent)).toBeNull();
+  });
+
+  it('guia os dois Equipares do começo, e mais nenhum', () => {
+    expect(hintFor(equipRound({ round: 1, p1: { pending: [4] } }))?.id).toBe('equip');
+    expect(hintFor(equipRound({ round: 2, p1: { pending: [4] } }))?.id).toBe('equip');
+    expect(hintFor(equipRound({ round: 4, p1: { pending: [4] } }))).toBeNull();
+    // Fora do Equipar, as pendentes não contam.
     expect(hintFor(setup({ p1: { pending: [4] } }))?.id).not.toBe('equip');
   });
 
-  it('quad: uma quadra no seu campo', () => {
-    expect(hintFor(quiet({ p1: { attack: [5, 5, 5, 5] } }))).toEqual({ id: 'quad', zone: 'rows' });
+  it('não sugere pôr especial no Equipar do começo: o J fica para o turno de ataque, onde o total dobra à vista', () => {
+    const state = equipRound({ config: { openingSpecials: true }, p1: { pending: [4], hand: ['J', 'K'] } });
+    expect(hintFor(state)?.lit?.cards).toEqual([pending(state)[0]!.id]);
+  });
+});
+
+describe('a escolha da ordem e a janela da Ressurreição', () => {
+  it('a ordem é sua: atacar primeiro; do oponente, nada', () => {
+    expect(hintFor(setup({ phase: { kind: 'ORDER_CHOICE', player: P1 } }))).toMatchObject({
+      id: 'order',
+      text: 'Ataque primeiro. Defender dobra a sua Defesa, mas você não ataca.',
+      lit: { button: 'CHOOSE_ORDER', action: { type: 'CHOOSE_ORDER', first: true } },
+    });
+    expect(hintFor(setup({ phase: { kind: 'ORDER_CHOICE', player: P2 } }))).toBeNull();
   });
 
-  it('quad: o QuadFormed do oponente, nos eventos, também vale; a quadra dele no campo, sem o evento, não', () => {
-    const state = equipRound({ p1: { equipSubmitted: true }, p2: { pending: [5], attack: [5, 5, 5] } });
-    const { state: next, events } = act(state, P2, { type: 'EQUIP', destinations: ['ATK'] });
-    expect(events.some((e) => e.type === 'QuadFormed' && e.player === P2)).toBe(true);
-    expect(hintFor(next, { events })).toEqual({ id: 'quad', zone: 'rows' });
-    // O mesmo estado sem os eventos (a quadra do oponente não está no seu campo): só a escolha da ordem.
-    expect(hintFor(next)?.id).toBe('order');
-  });
-
-  it('resurrectionWindow (ponto 16): a janela da Ressurreição é sua e você pode ressuscitar; a do oponente não tem dica', () => {
+  it('a janela da Ressurreição é sua e você pode ressuscitar; a do oponente não tem dica', () => {
     const window = (player: PlayerId): GameState => {
       const s = setup({ phase: { kind: 'RESURRECTION', player, next: null }, roundKind: 'EQUIP', p1: { attack: [7, 7, 7, 7] }, graveyard: [5] });
       s.players[0]!.resurrections = [{ row: 'ATK', value: 7, formedAtRound: s.round }];
       return s;
     };
-    expect(hintFor(window(P1), { seen: ['quad'] })).toEqual({ id: 'resurrectionWindow', zone: 'actionBar' });
-    expect(hintFor(window(P2), { seen: ['quad'] })).toBeNull();
+    expect(hintFor(window(P1))).toMatchObject({ id: 'resurrection', text: 'Traga uma carta do cemitério de volta antes do ataque.', lit: { button: 'RESURRECT' } });
+    expect(hintFor(window(P2))).toBeNull();
+  });
+});
+
+describe('os bônus na sua vez, com os números do motor', () => {
+  it('J: "dobra" com o primeiro, "sobe" com mais de um', () => {
+    const one = setup({ p1: { attack: [8, 9, 7], hand: ['J'] } });
+    expect(hintFor(one)).toMatchObject({ id: 'playJ', text: 'Jogue o J: seu Ataque dobra, de 24 para 48.', lit: { cards: [handId(one, 'J')], button: 'PLAY_J' } });
+    const second = setup({ p1: { attack: [8, 9, 7], hand: ['J'], attackBuffs: ['J'] } });
+    expect(hintFor(second)?.text).toBe('Jogue o J: seu Ataque sobe de 48 para 72.');
   });
 
-  it('order: a escolha da ordem é sua', () => {
-    const state = setup({ phase: { kind: 'ORDER_CHOICE', player: P1 } });
-    expect(hintFor(state)).toEqual({ id: 'order', zone: 'order' });
-    expect(hintFor(setup({ phase: { kind: 'ORDER_CHOICE', player: P2 } }))).toBeNull();
+  it('Q: só depois do J, e só quando a Defesa sobe', () => {
+    const both = setup({ p1: { attack: [5], defense: [10, 8], hand: ['Q', 'J'] } });
+    expect(hintFor(both)?.id).toBe('playJ');
+    expect(hintFor(both, { seen: ['playJ'] })).toMatchObject({ id: 'playQ', text: 'Jogue a Q: sua Defesa sobe de 18 para 36.' });
+    // Com a fileira vazia não há o que dobrar.
+    expect(hintFor(setup({ p1: { hand: ['J', 'Q'] } }))).toBeNull();
   });
 
-  it('firstAttack: sua vez, com cartas no Ataque (DECLARE_ATTACK legal)', () => {
-    expect(hintFor(setup({ p1: { attack: [5] } }))).toEqual({ id: 'firstAttack', zone: 'actionBar' });
+  it('K: segura um golpe inteiro, um K por vez', () => {
+    const state = setup({ p1: { hand: ['K', 'K'] } });
+    expect(hintFor(state)).toMatchObject({ id: 'playK', text: 'Jogue o K: ele segura um golpe inteiro.', lit: { button: 'PLAY_K:1' } });
+    expect(hintFor(state)?.lit?.cards).toHaveLength(1);
   });
 
-  it('firstAttack: não com o Ataque vazio (só dá para passar a vez), nem na vez do oponente', () => {
+  it('só pelo que as ações legais deixam jogar: limite de J atingido, vez do oponente', () => {
+    expect(hintFor(setup({ config: { buffLimit: 1 }, p1: { attack: [5], hand: ['J'], attackBuffs: ['J'] } }), { seen: ATTACKS })).toBeNull();
+    expect(hintFor(quiet({ p1: { attack: [5], hand: ['J', 'Q', 'K'] } }))).toBeNull();
+  });
+
+  it('o Selvagem jogável como J, Q ou A não vira "Jogue o J" nem "Use o A": a frase dele é outra', () => {
+    const state = setup({ p1: { attack: [5], hand: ['W'] }, p2: { attack: [9], attackBuffs: ['J'] } });
+    expect(hintFor(state, { seen: ATTACKS })).toEqual({ id: 'wild', text: 'O Selvagem vale como J, Q ou A.', lit: null });
+  });
+});
+
+describe('o Atacar, pela prévia do motor', () => {
+  it('passa: a conta inteira', () => {
+    expect(hintFor(setup({ p1: { attack: [8, 9, 7], attackBuffs: ['J'] }, p2: { defense: [10] } }))).toMatchObject({
+      id: 'attackHits',
+      text: 'Ataque: 48 contra a Defesa 10 tira 38 de vida.',
+      lit: { cards: [], button: 'DECLARE_ATTACK', action: { type: 'DECLARE_ATTACK' } },
+    });
+  });
+
+  it('a Defesa segura; o K segura e quebra', () => {
+    expect(hintFor(setup({ p1: { attack: [5] }, p2: { defense: [10] } }))).toMatchObject({
+      id: 'attackHeld',
+      text: 'A Defesa dele segura, mas com cartas no Ataque você precisa atacar.',
+    });
+    expect(hintFor(setup({ p1: { attack: [5] }, p2: { defense: [10], absoluteDefense: true } }))?.id).toBe('attackHeld');
+    expect(hintFor(setup({ p1: { attack: [10] }, p2: { defense: [5], guard: 1 } }))).toMatchObject({
+      id: 'attackGuarded',
+      text: 'O K dele segura este golpe e quebra.',
+    });
+  });
+
+  it('não com o Ataque vazio (só dá para passar a vez), nem na vez do oponente', () => {
     expect(hintFor(setup({ p1: { attack: [] } }))).toBeNull();
     expect(hintFor(quiet())).toBeNull();
   });
+});
 
-  it('buffs: sua vez, com J, Q ou K jogável', () => {
-    for (const card of ['J', 'Q', 'K'] as const) {
-      expect(hintFor(setup({ p1: { hand: [card] } }))).toEqual({ id: 'buffs', zone: 'hand' });
-    }
+describe('o A: Roubo na sua vez, Armadilha na janela de reação', () => {
+  it('o Roubo: a carta que mais tira vida, com o dano e a cura do motor', () => {
+    const state = setup({ p1: { hand: ['A'], hp: 50 }, p2: { attack: [5, 9], defense: [7] } });
+    const nine = state.players[1]!.attackRow[1]!.id;
+    expect(hintFor(state)).toMatchObject({
+      id: 'steal',
+      text: 'Use o A para roubar o 9 dele: ele perde 9, você cura 9.',
+      lit: { cards: [handId(state, 'A'), nine], button: 'STEAL:ATK', action: { type: 'STEAL', targetId: nine, row: 'ATK' } },
+    });
+    // Com os J dele, o dano é o da carta com o bônus da fileira de onde ela sai.
+    const buffed = setup({ config: { stealBuffed: true }, p1: { hand: ['A'], hp: 50 }, p2: { attack: [9], attackBuffs: ['J'] } });
+    expect(hintFor(buffed)?.text).toBe('Use o A para roubar o 9 dele: ele perde 18, você cura 18.');
   });
 
-  it('buffs: só pelo que as ações legais deixam jogar (limite de J atingido, vez do oponente, só A na mão)', () => {
-    const jLimit = setup({ config: { buffLimit: 1 }, p1: { hand: ['J'], attackBuffs: ['J'] } });
-    expect(hintFor(jLimit)).toBeNull();
-    expect(hintFor(quiet({ p1: { attack: [5], hand: ['J', 'Q', 'K'] } }))).toBeNull();
+  it('com a vida cheia a frase não promete cura; quase cheia, diz o que entra de fato', () => {
+    expect(hintFor(setup({ p1: { hand: ['A'] }, p2: { attack: [9] } }))?.text).toBe('Use o A para roubar o 9 dele: ele perde 9.');
+    expect(hintFor(setup({ p1: { hand: ['A'], hp: 96 }, p2: { attack: [9] } }))?.text).toBe('Use o A para roubar o 9 dele: ele perde 9, você cura 4.');
+  });
+
+  it('o Roubo vai para a fileira com vaga: no Ataque cheio, a última carta sairia', () => {
+    const full = setup().config.rowLimit;
+    const atk = (count: number) => Array.from({ length: count }, (_, i) => ((i % 9) + 2) as never);
+    const to = (p1: Setup['p1']) => hintFor(setup({ p1: { hand: ['A'], ...p1 }, p2: { attack: [9] } }))?.lit?.button;
+    expect(to({ attack: atk(full - 1) })).toBe('STEAL:ATK');
+    expect(to({ attack: atk(full) })).toBe('STEAL:DEF');
+    expect(to({ attack: atk(full), defense: atk(full) })).toMatch(/^STEAL:/);
+  });
+
+  it('sem numérica do oponente, sem Roubo; na vez dele, nada', () => {
     expect(hintFor(setup({ p1: { hand: ['A'] } }))).toBeNull();
+    expect(hintFor(quiet({ p1: { attack: [5], hand: ['A'] } }))).toBeNull();
   });
 
-  it('trap: janela de reação com um A que pode destruir algo do oponente', () => {
-    const state = setup({
-      phase: { kind: 'REACTION', responder: P1, trigger: 'ATTACK' },
-      p1: { hand: ['A'] },
-      p2: { attack: [5], attackBuffs: ['J'] },
+  it('o Roubo S+: com 2 A e um J ou uma Q dele', () => {
+    expect(hintFor(setup({ p1: { hand: ['A', 'A'] }, p2: { attackBuffs: ['J'] } }))).toMatchObject({
+      id: 'superSteal',
+      text: 'Com 2 A, você rouba um J ou uma Q dele.',
+      lit: { button: 'SUPER_STEAL', action: { type: 'SUPER_STEAL' } },
     });
-    expect(hintFor(state)).toEqual({ id: 'trap', zone: 'reaction' });
-    const guardOnly = setup({
-      phase: { kind: 'REACTION', responder: P1, trigger: 'K_PLAYED' },
-      p1: { hand: ['A'] },
-      p2: { guard: 1 },
-    });
-    expect(hintFor(guardOnly)?.id).toBe('trap');
+    expect(hintFor(setup({ p1: { hand: ['A'] }, p2: { attackBuffs: ['J'] } }))).toBeNull();
   });
 
-  it('trap: não sem A, sem alvo, contra Defesa Absoluta, nem no Reflect do oponente', () => {
+  it('a Armadilha contra o ataque: o J dele antes da Q e do K, com o nome do alvo', () => {
+    const reaction = { kind: 'REACTION', responder: P1, trigger: 'ATTACK' } as const;
+    const all = setup({ phase: reaction, p1: { hand: ['A'] }, p2: { attack: [5], attackBuffs: ['J'], defenseBuffs: ['Q'], guard: 1 } });
+    expect(hintFor(all)).toMatchObject({
+      id: 'trap',
+      text: 'Ele vai atacar: use o A para destruir o J dele, ou passe.',
+      lit: { cards: [handId(all, 'A'), all.players[1]!.attackBuffs[0]!.id], button: 'TRAP' },
+    });
+    expect(hintFor(setup({ phase: reaction, p1: { hand: ['A'] }, p2: { attack: [5], defenseBuffs: ['Q'], guard: 1 } }))?.text).toContain('destruir a Q dele');
+    expect(hintFor(setup({ phase: reaction, p1: { hand: ['A'] }, p2: { attack: [5], guard: 1 } }))?.text).toContain('destruir o K dele');
+  });
+
+  it('a Armadilha contra o K que ele acabou de pôr', () => {
+    const state = setup({ phase: { kind: 'REACTION', responder: P1, trigger: 'K_PLAYED' }, p1: { hand: ['A'] }, p2: { guard: 1 } });
+    expect(hintFor(state)).toMatchObject({ id: 'trap', text: 'Ele pôs um K na Guarda: use o A para destruí-lo, ou passe.' });
+    // Com J e Q dele na mesa, o que acende segue sendo o K da frase.
+    const full = setup({ phase: { kind: 'REACTION', responder: P1, trigger: 'K_PLAYED' }, p1: { hand: ['A'] }, p2: { attackBuffs: ['J'], defenseBuffs: ['Q'], guard: 1 } });
+    expect(hintFor(full)?.lit?.cards).toEqual([handId(full, 'A'), full.players[1]!.guard[0]!.id]);
+  });
+
+  it('a Armadilha: não sem A, sem alvo, contra a Defesa Absoluta, nem na resposta a um Reflect', () => {
     const reaction = { kind: 'REACTION', responder: P1, trigger: 'ATTACK' } as const;
     expect(hintFor(setup({ phase: reaction, p2: { attackBuffs: ['J'] } }))).toBeNull();
     expect(hintFor(setup({ phase: reaction, p1: { hand: ['A'] } }))).toBeNull();
@@ -164,462 +260,293 @@ describe('tutorialHint: cada dica na sua situação', () => {
     const reflectPlayed = { kind: 'REACTION', responder: P1, trigger: 'REFLECT_PLAYED' } as const;
     expect(hintFor(setup({ phase: reflectPlayed, p1: { hand: ['A'] }, p2: { attackBuffs: ['J'] } }))).toBeNull();
   });
+});
 
-  it('trap: o A na sua vez não é a dica da reação', () => {
-    expect(hintFor(setup({ p1: { hand: ['A'] }, p2: { attackBuffs: ['J'] } }))).toBeNull();
+describe('as combinações', () => {
+  it('a Devastação: as cartas de verdade e a fileira', () => {
+    const seen: HintId[] = ['playK', 'steal', ...ATTACKS];
+    expect(hintFor(setup({ p1: { hand: ['K', 'A', 'J'] }, p2: { attack: [5] } }), { seen })).toMatchObject({
+      id: 'devastation',
+      text: 'K, A e J juntos esvaziam o Ataque dele.',
+      lit: { button: 'DEVASTATE:ATK', action: { type: 'DEVASTATE', row: 'ATK' } },
+    });
+    expect(hintFor(setup({ p1: { hand: ['K', 'A', 'Q'] }, p2: { defense: [5] } }), { seen })?.text).toBe('K, A e Q juntos esvaziam a Defesa dele.');
+    expect(hintFor(setup({ p1: { hand: ['K', 'A', 'W'] }, p2: { attack: [5] } }), { seen })?.text).toBe('K, A e Selvagem juntos esvaziam o Ataque dele.');
+    expect(hintFor(setup({ p1: { hand: ['K', 'A', 'J'] } }), { seen })).toBeNull();
   });
 
-  it('steal: na sua vez, com um A e uma numérica do oponente (o Roubo jogável)', () => {
-    expect(hintFor(setup({ p1: { hand: ['A'] }, p2: { attack: [5] } }))).toEqual({ id: 'steal', zone: 'hand' });
+  const attacked = (extra: Setup = {}): GameState =>
+    setup({ phase: { kind: 'REACTION', responder: P1, trigger: 'ATTACK' }, turnOrder: [P2, P1], p1: { hand: ['K', 'J', 'Q'] }, p2: { attack: [5] }, ...extra });
+
+  it('o Reflect, só na janela do ataque, com o Selvagem quando ele entra; vem antes da Armadilha, que aparece mais vezes', () => {
+    expect(hintFor(attacked())).toMatchObject({ id: 'reflect', text: 'K, J e Q juntos devolvem o golpe para ele.', lit: { button: 'REFLECT', action: { type: 'REFLECT' } } });
+    expect(hintFor(attacked({ p1: { hand: ['K', 'J', 'W'] } }))?.text).toBe('K, J e Selvagem juntos devolvem o golpe para ele.');
+    expect(hintFor(attacked({ p1: { hand: ['K', 'J', 'Q', 'A'] }, p2: { attack: [5], attackBuffs: ['J'] } }))?.id).toBe('reflect');
+    expect(hintFor(setup({ p1: { hand: ['K', 'J', 'Q'] } }), { seen: ['playK'] })).toBeNull();
+    // Contra a Defesa Absoluta dele nada volta: a frase não promete.
+    expect(hintFor(attacked({ p2: { attack: [5], absoluteDefense: true } }))).toBeNull();
   });
 
-  it('steal: não na vez do oponente, nem sem numérica do oponente para roubar', () => {
-    expect(hintFor(quiet({ p1: { attack: [5], hand: ['A'] } }))).toBeNull();
-    expect(hintFor(setup({ p1: { hand: ['A'] } }))).toBeNull();
+  it('o Reflect dele chega pelo evento; o seu não conta', () => {
+    const reflectIds = (state: GameState, who: PlayerId) => ({ kId: handId(state, 'K', who), jId: handId(state, 'J', who), qId: handId(state, 'Q', who) });
+    const mine = act(setup({ p2: { hand: ['K', 'J', 'Q'] }, p1: { attack: [5] } }), P1, { type: 'DECLARE_ATTACK' }).state;
+    const theirs = act(mine, P2, { type: 'REFLECT', ...reflectIds(mine, P2) });
+    expect(hintFor(theirs.state, { events: theirs.events })).toEqual({
+      id: 'reflected',
+      text: 'Ele jogou K, J e Q: o seu golpe volta para você.',
+      lit: null,
+    });
+    expect(hintFor(theirs.state)).toBeNull();
+    const own = act(attacked(), P1, { type: 'REFLECT', ...reflectIds(attacked(), P1) });
+    expect(own.events.some((e) => e.type === 'ReflectPlayed')).toBe(true);
+    expect(hintFor(own.state, { events: own.events })).toBeNull();
+  });
+});
+
+describe('as que só contam o que aconteceu', () => {
+  it('a primeira carta de cada fila: depois de um golpe que levou as duas; contra a Defesa vazia, não', () => {
+    const blow = (defense: number[]) => {
+      const state = setup({ config: { keepAttackOnEmptyDefense: true }, p1: { attack: [5, 6] }, p2: { attack: [4], defense: defense as never } });
+      const declared = act(state, P1, { type: 'DECLARE_ATTACK' });
+      if (declared.state.phase.kind !== 'REACTION') return declared;
+      const passed = act(declared.state, P2, { type: 'PASS' });
+      return { state: passed.state, events: [...declared.events, ...passed.events] };
+    };
+    const both = blow([3, 2]);
+    expect(both.events.some((e) => e.type === 'DamageDealt')).toBe(true);
+    expect(hintFor(both.state, { events: both.events })).toEqual({
+      id: 'spent',
+      text: 'A primeira carta de cada fila foi ao cemitério: é assim a cada golpe.',
+      lit: null,
+    });
+    const empty = blow([]);
+    expect(empty.events.some((e) => e.type === 'RowCardKept')).toBe(true);
+    expect(hintFor(empty.state, { events: empty.events })).toBeNull();
   });
 
-  it('devastation: na sua vez, com K + A + J na mão e a fileira de Ataque do oponente com carta', () => {
-    const state = setup({ p1: { hand: ['K', 'A', 'J'] }, p2: { attack: [5] } });
-    expect(hintFor(state, { seen: ['buffs', 'steal'] })).toEqual({ id: 'devastation', zone: 'actionBar' });
-    expect(hintFor(setup({ p1: { hand: ['K', 'A', 'J'] } }), { seen: ['buffs'] })).toBeNull();
+  it('a quadra, sua ou dele: o valor, e a Ressurreição só com alvo no cemitério', () => {
+    const formed: GameEvent[] = [{ type: 'QuadFormed', player: P1, quad: { row: 'ATK', value: 9 } }];
+    const bare = quiet({ p1: { attack: [9, 9, 9, 9] } });
+    expect(hintFor(bare, { events: formed })?.text).toBe('Quatro cartas iguais na fileira: +9.');
+    bare.players[0]!.resurrections = [{ row: 'ATK', value: 9, formedAtRound: bare.round }];
+    expect(hintFor(bare, { events: formed })?.text).toBe('Quatro cartas iguais na fileira: +9 e uma Ressurreição.');
+    const theirs = equipRound({ p1: { equipSubmitted: true }, p2: { pending: [5], attack: [5, 5, 5] } });
+    const { state: next, events } = act(theirs, P2, { type: 'EQUIP', destinations: ['ATK'] });
+    expect(events.some((e) => e.type === 'QuadFormed' && e.player === P2)).toBe(true);
+    expect(hintFor(next, { events, seen: ['order'] })?.id).toBe('quad');
+    // Só quando ela se forma: a quadra que já estava lá não chama a frase.
+    expect(hintFor(quiet({ p1: { attack: [9, 9, 9, 9] } }))).toBeNull();
   });
 
-  it('initiativeCap (regra 10): na sua vez, com a iniciativa, o J do turno já posto e outro J na mão; sem a iniciativa, não', () => {
-    const placed = (initiative: PlayerId): GameState => {
-      const s = setup({ initiative, p1: { hand: ['J', 'J'] } });
-      s.turnBuffs = { J: true, Q: false };
+  it('as especiais guardadas: a compra menor, a volta ao monte e a queimada, e só as suas', () => {
+    const penalty = (player: PlayerId, kind: 'FEWER' | 'RETURN' | 'BURN', fewer = 0): GameEvent[] => [
+      { type: 'HandLimitPenalty', player, penalty: kind, cards: kind === 'FEWER' ? [] : [{ id: 'k9', kind: 'K', suit: 'copas' }], fewer },
+    ];
+    const text = 'Cada especial guardada é uma carta a menos no próximo Equipar.';
+    expect(hintFor(quiet(), { events: penalty(P1, 'FEWER', 2) })).toEqual({ id: 'heldSpecials', text, lit: null });
+    expect(hintFor(quiet(), { events: penalty(P1, 'RETURN') })?.text).toBe(text);
+    expect(hintFor(quiet(), { events: penalty(P1, 'BURN') })?.text).toBe(text);
+    expect(hintFor(quiet(), { events: penalty(P2, 'FEWER', 2) })).toBeNull();
+  });
+
+  it('o limite da iniciativa (regra 10): o J ou a Q do turno já posto e outro na mão; sem a iniciativa, não', () => {
+    const placed = (initiative: PlayerId, role: 'J' | 'Q'): GameState => {
+      const s = setup({ initiative, p1: { hand: [role, role] } });
+      s.turnBuffs = { J: role === 'J', Q: role === 'Q' };
       return s;
     };
-    // As outras dicas já vistas: só esta pode aparecer.
-    const seen = ALL.filter((id) => id !== 'initiativeCap');
-    expect(hintFor(placed(P1), { seen })).toEqual({ id: 'initiativeCap', zone: 'hand' });
-    expect(hintFor(placed(P2), { seen })?.id).not.toBe('initiativeCap');
-    // A Q do turno já posta e uma Q na mão também.
-    const q = setup({ p1: { hand: ['Q', 'Q'] } });
-    q.turnBuffs = { J: false, Q: true };
-    expect(hintFor(q, { seen })).toEqual({ id: 'initiativeCap', zone: 'hand' });
+    expect(hintFor(placed(P1, 'J'))).toEqual({ id: 'initiativeCap', text: 'Com a iniciativa, só 1 J e 1 Q por turno.', lit: null });
+    expect(hintFor(placed(P1, 'Q'))?.id).toBe('initiativeCap');
+    expect(hintFor(placed(P2, 'J'))).toBeNull();
   });
 
-  it('limit: uma especial sua queimada pela BURN (o evento é seu); a do oponente não', () => {
-    const burned = (player: PlayerId): GameEvent[] => [
-      { type: 'HandLimitPenalty', player, penalty: 'BURN', cards: [{ id: 'k9', kind: 'K', suit: 'copas' }], fewer: 0 },
-    ];
-    const state = equipRound({ p1: { pending: [3] } });
-    expect(hintFor(state, { events: burned(P1), seen: ['equip'] })).toEqual({ id: 'limit', zone: 'hand' });
-    expect(hintFor(state, { events: burned(P2), seen: ['equip'] })).toBeNull();
-    // A RETURN (regra 15) também; a compra reduzida (FEWER, sem carta), não: quem a explica é a dica do Equipar.
-    const back: GameEvent[] = [{ type: 'HandLimitPenalty', player: P1, penalty: 'RETURN', cards: [{ id: 'k9', kind: 'K', suit: 'copas' }], fewer: 0 }];
-    expect(hintFor(state, { events: back, seen: ['equip'] })).toEqual({ id: 'limit', zone: 'hand' });
-    const fewer: GameEvent[] = [{ type: 'HandLimitPenalty', player: P1, penalty: 'FEWER', cards: [], fewer: 2 }];
-    expect(hintFor(state, { events: fewer, seen: ['equip'] })).toBeNull();
-  });
-
-  it('wild: o Coringa Selvagem na mão, na sua vez', () => {
-    expect(hintFor(setup({ p1: { hand: ['W'] } }))).toEqual({ id: 'wild', zone: 'hand' });
-  });
-
-  it('wild: não na vez do oponente', () => {
+  it('o Selvagem: na sua vez; na do oponente, não', () => {
+    expect(hintFor(setup({ p1: { hand: ['W'] } }))?.id).toBe('wild');
     expect(hintFor(quiet({ p1: { attack: [5], hand: ['W'] } }))).toBeNull();
   });
-
-  it('buffs: o Selvagem jogável como J ou Q não basta, só a carta de verdade; com as duas, buffs vem antes de wild', () => {
-    // Só o Selvagem e um A (que não é J, Q nem K): a dica é a do Selvagem, e só ela.
-    expect(hintFor(setup({ p1: { hand: ['W', 'A'] } }))).toEqual({ id: 'wild', zone: 'hand' });
-    expect(drain(setup({ p1: { hand: ['W', 'A'] } })).map((h) => h.id)).toEqual(['wild']);
-    // Com um J de verdade além do Selvagem: J/Q/K primeiro, depois o Selvagem.
-    expect(drain(setup({ p1: { hand: ['J', 'W'] } })).map((h) => h.id)).toEqual(['buffs', 'wild']);
-    // Com o limite de J atingido o J da mão não é jogável (o Selvagem ainda joga como Q, mas não conta): só a do Selvagem.
-    const jLimit = setup({ config: { buffLimit: 1 }, p1: { hand: ['J', 'W'], attackBuffs: ['J'] } });
-    expect(drain(jLimit).map((h) => h.id)).toEqual(['wild']);
-  });
-
-  it('reflect: na janela do ataque, com K + J + Q na mão (o Reflect jogável)', () => {
-    const state = setup({
-      p1: { hand: ['K', 'J', 'Q'] },
-      p2: { attack: [5] },
-      phase: { kind: 'REACTION', responder: P1, trigger: 'ATTACK' },
-      turnOrder: [P2, P1],
-    });
-    expect(hintFor(state, { seen: ['buffs'] })).toEqual({ id: 'reflect', zone: 'hand' });
-  });
-
-  it('reflect: não na fase principal (o Reflect só responde a um ataque)', () => {
-    const main = setup({ p1: { hand: ['K', 'J', 'Q'] } });
-    expect(hintFor(main, { seen: ['buffs'] })).toBeNull();
-  });
-
-  it('reflect: o ReflectPlayed do oponente, nos eventos, vale; o seu não', () => {
-    // P1 ataca e P2 responde com o Reflect: a resposta é de P1.
-    const attacked = act(setup({ p2: { hand: ['K', 'J', 'Q'] }, p1: { attack: [5] } }), P1, { type: 'DECLARE_ATTACK' }).state;
-    const { state: next, events } = act(attacked, P2, { type: 'REFLECT', ...reflectIds(attacked, P2) });
-    expect(next.phase).toEqual({ kind: 'REACTION', responder: P1, trigger: 'REFLECT_PLAYED' });
-    expect(hintFor(next, { events })).toEqual({ id: 'reflect', zone: 'hand' });
-    // Sem os eventos a janela do Reflect não tem dica (não há TRAP nem REFLECT legal): o evento é o que vale.
-    expect(hintFor(next)).toBeNull();
-
-    const mine = act(
-      setup({ p1: { hand: ['K', 'J', 'Q'] }, p2: { attack: [5] }, turnOrder: [P2, P1], phase: { kind: 'ATTACK_MAIN', player: P2 } }),
-      P2,
-      { type: 'DECLARE_ATTACK' },
-    ).state;
-    const played = act(mine, P1, { type: 'REFLECT', ...reflectIds(mine, P1) });
-    expect(played.events.some((e) => e.type === 'ReflectPlayed' && e.player === P1)).toBe(true);
-    expect(hintFor(played.state, { events: played.events })).toBeNull();
-  });
-
-  it('o turno de ataque comum não chama dica: a do anti-travamento saiu com a regra (E1 do sub-projeto 5)', () => {
-    expect(hintFor(quiet())).toBeNull();
-    expect(hintFor(quiet({ round: 9 }))).toBeNull();
-  });
-
-  it('end: partida encerrada', () => {
-    const over = setup({ phase: { kind: 'GAME_OVER', result: { kind: 'WIN', winner: P1, reason: 'HP' } } });
-    expect(hintFor(over)).toEqual({ id: 'end', zone: 'end' });
-    expect(hintFor(over, { me: P2 })).toEqual({ id: 'end', zone: 'end' });
-  });
 });
 
-/** Os ids de K, J e Q da mão de quem joga o Reflect. */
-function reflectIds(state: GameState, who: PlayerId): { kId: string; jId: string; qId: string } {
-  const hand = state.players.find((p) => p.id === who)!.hand;
-  const id = (kind: 'K' | 'J' | 'Q'): string => hand.find((c) => c.kind === kind)!.id;
-  return { kId: id('K'), jId: id('J'), qId: id('Q') };
-}
+describe('o fluxo entre um `state` e o seguinte', () => {
+  const advance = (flow: HintFlow, state: GameState, events: GameEvent[] = []) => advanceHint(flow, situation(state, events));
+  const now = (flow: HintFlow, state: GameState, events: GameEvent[] = []) => currentHint(flow, situation(state, events))?.id ?? null;
+  const attack = (hand: Setup['p1'] = {}): GameState => setup({ p1: { attack: [5], ...hand }, p2: { defense: [2] } });
 
-describe('tutorialHint: ordem, "vista" e situação que passou', () => {
-  it('no fim da partida a dica do fim vem antes de qualquer outra ainda não vista', () => {
-    const result = { kind: 'WIN', winner: P1, reason: 'HP' } as const;
-    // Quadra no seu campo: sem o fim, seria a dica `quad`.
-    const over = setup({ phase: { kind: 'GAME_OVER', result }, p1: { attack: [5, 5, 5, 5] } });
-    expect(hintFor(over)).toEqual({ id: 'end', zone: 'end' });
-    expect(drain(over).map((h) => h.id)).toEqual(['end', 'quad']);
-    // Com o QuadFormed do oponente nos eventos: o fim também vem primeiro.
-    const finished = setup({ phase: { kind: 'GAME_OVER', result } });
-    const events: GameEvent[] = [{ type: 'QuadFormed', player: P2, quad: { row: 'ATK', value: 4 } }];
-    expect(hintFor(finished, { events })).toEqual({ id: 'end', zone: 'end' });
-    expect(hintFor(finished)).toEqual({ id: 'end', zone: 'end' });
+  it('uma mesa quieta não tem dica', () => {
+    expect(advance(NO_HINT, quiet())).toEqual(NO_HINT);
+    expect(now(NO_HINT, quiet())).toBeNull();
   });
 
-  it('fora do fim a lista segue a ordem de sempre', () => {
-    expect(drain(quiet({ p1: { attack: [5, 5, 5, 5] } })).map((h) => h.id)).toEqual(['quad']);
+  it('a que pede jogada sai quando a jogada é feita, e não volta', () => {
+    const before = attack({ hand: ['J'] });
+    const flow = advance(NO_HINT, before);
+    expect(now(flow, before)).toBe('playJ');
+    const after = act(before, P1, { type: 'PLAY_J', cardId: handId(before, 'J') });
+    const next = advance(flow, after.state, after.events);
+    expect(next.seen).toEqual(new Set(['playJ']));
+    expect(now(next, after.state, after.events)).toBe('attackHits');
+    expect(now(advance(next, attack({ hand: ['J'] })), attack({ hand: ['J'] }))).not.toBe('playJ');
   });
 
-  it('a primeira da lista ganha quando duas valem (o primeiro ataque com J na mão: firstAttack, depois buffs)', () => {
-    const state = setup({ p1: { attack: [5], hand: ['J'] } });
-    expect(hintFor(state)?.id).toBe('firstAttack');
-    expect(hintFor(state, { seen: ['firstAttack'] })?.id).toBe('buffs');
+  it('com 2 J (sem a iniciativa), a frase segue para o segundo, com a conta nova', () => {
+    const before = setup({ initiative: P2, p1: { attack: [5], hand: ['J', 'J'] } });
+    const flow = advance(NO_HINT, before);
+    const after = act(before, P1, { type: 'PLAY_J', cardId: handId(before, 'J') });
+    const next = advance(flow, after.state, after.events);
+    expect(currentHint(next, situation(after.state))?.text).toBe('Jogue o J: seu Ataque sobe de 10 para 15.');
   });
 
-  it('no Equipar com uma quadra no campo: equip antes de quad', () => {
-    const state = equipRound({ p1: { pending: [3], attack: [5, 5, 5, 5] } });
-    expect(drain(state).map((h) => h.id)).toEqual(['equip', 'quad']);
+  it('ignorar a sugestão não trava nada: a vez que passa leva a frase, e a próxima é a do estado novo', () => {
+    const flow = advance(NO_HINT, attack({ hand: ['J', 'K'] }));
+    expect(flow.asking).toBe('playJ');
+    const passed = advance(flow, quiet());
+    expect(passed.asking).toBeNull();
+    expect(now(passed, quiet())).toBeNull();
+    expect(now(advance(passed, attack({ hand: ['J', 'K'] })), attack({ hand: ['J', 'K'] }))).toBe('playK');
   });
 
-  it('com várias situações valendo, as dicas saem na ordem da lista', () => {
-    // O Reflect só responde a um ataque (F2): na fase principal, a dica dele não vale.
-    const state = setup({ p1: { attack: [5, 5, 5, 5], hand: ['K', 'J', 'Q', 'W'] } });
-    expect(drain(state).map((h) => h.id)).toEqual(['quad', 'firstAttack', 'buffs', 'wild']);
+  it('o K posto antes do J abre a resposta dele, e a frase do J volta com a vez', () => {
+    const before = setup({ p1: { attack: [5], hand: ['J', 'K'] }, p2: { hand: ['A'], defense: [2] } });
+    const flow = advance(NO_HINT, before);
+    expect(flow.asking).toBe('playJ');
+    const placed = act(before, P1, { type: 'PLAY_K', cardIds: [handId(before, 'K')] });
+    expect(placed.state.phase).toMatchObject({ kind: 'REACTION', responder: P2, trigger: 'K_PLAYED' });
+    const waiting = advance(flow, placed.state, placed.events);
+    expect(now(waiting, placed.state)).toBeNull();
+    const back = act(placed.state, P2, { type: 'PASS' });
+    const next = advance(waiting, back.state, back.events);
+    expect(now(next, back.state)).toBe('playJ');
+    // A dica da própria jogada que abriu a resposta passou.
+    const only = setup({ p1: { attack: [5], hand: ['K', 'K'] }, p2: { hand: ['A'], defense: [2] } });
+    const asked = advance(NO_HINT, only);
+    expect(asked.asking).toBe('playK');
+    const played = act(only, P1, { type: 'PLAY_K', cardIds: [handId(only, 'K')] });
+    expect(advance(asked, played.state, played.events).seen).toEqual(new Set(['playK']));
   });
 
-  it('uma dica vista não volta, e o que sobra aparece; sem sobra, nada', () => {
-    const state = setup({ p1: { attack: [5], hand: ['J'] } });
-    expect(hintFor(state, { seen: ['buffs'] })?.id).toBe('firstAttack');
-    expect(hintFor(state, { seen: ['firstAttack', 'buffs'] })).toBeNull();
+  it('a do Equipar guia os dois do começo: não conta como vista ao confirmar o primeiro', () => {
+    const first = advance(NO_HINT, equipRound({ round: 1, p1: { pending: [4] } }));
+    const between = advance(first, equipRound({ round: 1, p1: { equipSubmitted: true } }));
+    expect(between.seen.size).toBe(0);
+    const second = equipRound({ round: 2, p1: { pending: [6] } });
+    expect(now(advance(between, second), second)).toBe('equip');
   });
 
-  it('nada depois de todas vistas, em qualquer situação', () => {
-    const states = [
-      equipRound({ p1: { pending: [4, 5] } }),
-      quiet({ p1: { attack: [5, 5, 5, 5] } }),
-      setup({ phase: { kind: 'ORDER_CHOICE', player: P1 } }),
-      setup({ p1: { attack: [5, 5, 5, 5], hand: ['K', 'J', 'Q', 'W'] } }),
-      setup({ phase: { kind: 'REACTION', responder: P1, trigger: 'ATTACK' }, p1: { hand: ['A'] }, p2: { attackBuffs: ['J'] } }),
-      setup({ phase: { kind: 'GAME_OVER', result: { kind: 'WIN', winner: P2, reason: 'EXODIA' } } }),
-    ];
-    for (const state of states) {
-      expect(hintFor(state)).not.toBeNull();
-      expect(hintFor(state, { seen: ALL })).toBeNull();
-    }
+  it('a que só conta algo espera a vez dela atrás das que pedem jogada, com o texto de quando aconteceu, até o "Entendi"', () => {
+    const quad: GameEvent[] = [{ type: 'QuadFormed', player: P2, quad: { row: 'ATK', value: 4 } }];
+    const order = setup({ phase: { kind: 'ORDER_CHOICE', player: P1 } });
+    const queued = advance(NO_HINT, order, quad);
+    expect(now(queued, order, quad)).toBe('order');
+    // O "Entendi" não existe na que pede jogada; a fila segue.
+    const later = advance(queued, quiet());
+    expect(currentHint(later, situation(quiet()))).toEqual({ id: 'quad', text: 'Quatro cartas iguais na fileira: +4.', lit: null });
+    // O mesmo acontecimento de novo não entra duas vezes na fila.
+    expect(advance(later, quiet(), quad).waiting).toHaveLength(1);
+    const done = acknowledgeHint(later);
+    expect(now(done, quiet())).toBeNull();
+    expect(advance(done, quiet(), quad).waiting).toEqual([]);
+    expect(acknowledgeHint(done)).toBe(done);
   });
 
-  it('uma dica cuja situação passou não aparece depois, mesmo sem ter sido vista', () => {
-    // O jogador demorou no "Entendi" do Equipar: já é a escolha da ordem, depois o ataque, e a dica do Equipar não volta.
-    for (const state of [
-      setup({ phase: { kind: 'ORDER_CHOICE', player: P1 } }),
-      setup({ p1: { attack: [5] } }),
-      quiet(),
-      setup({ phase: { kind: 'GAME_OVER', result: { kind: 'WIN', winner: P2, reason: 'HP' } } }),
-    ]) {
-      expect(hintFor(state)?.id).not.toBe('equip');
-      expect(hintFor(state, { seen: ['order'] })?.id).not.toBe('equip');
-    }
-    // E a do Reflect do oponente some quando o evento não vem mais.
-    expect(hintFor(setup({ phase: { kind: 'REACTION', responder: P1, trigger: 'REFLECT_PLAYED' } }))).toBeNull();
+  it('no fim da partida vale a do fim, que mora no painel de fim; depois dela, nem a revanche tem dica', () => {
+    const ended = advance(advance(NO_HINT, attack({ hand: ['J', 'W'] })), over({ p1: { attack: [5, 5, 5, 5] } }));
+    expect(ended.asking).toBe('end');
+    expect(now(ended, over())).toBeNull();
+    expect(tutorialOver(ended)).toBe(false);
+    const rematch = equipRound({ round: 1, p1: { pending: [4] } });
+    const again = advance(ended, rematch);
+    expect(tutorialOver(again)).toBe(true);
+    expect(now(again, rematch)).toBeNull();
+    expect(advance(again, attack({ hand: ['J'] })).asking).toBeNull();
   });
 
-  it('é pura: não muda a view, os eventos nem o conjunto de vistas', () => {
-    const state = setup({ p1: { attack: [5, 5, 5, 5], hand: ['K', 'J', 'Q', 'W'] } });
-    const view = viewFor(state, P1);
-    const events: GameEvent[] = [{ type: 'QuadFormed', player: P2, quad: { row: 'ATK', value: 4 } }];
-    const seen = new Set<HintId>(['quad']);
-    const before = JSON.stringify([view, events, [...seen]]);
-    const first = tutorialHint(view, events, seen);
-    expect(tutorialHint(view, events, seen)).toEqual(first);
-    expect(JSON.stringify([view, events, [...seen]])).toBe(before);
-  });
-});
-
-/** Uma partida da semente do tutorial, jogada como a tela vai ler: `p1` com a `view` e os eventos da última jogada. */
-describe('tutorialHint na semente do tutorial', () => {
-  const created = (): GameState => {
-    const result = createGame(DEFAULT_CONFIG, TUTORIAL_SEED, [P1, P2]);
-    if (!result.ok) throw new Error(result.error.message);
-    return result.state;
-  };
-
-  const play = (state: GameState, who: PlayerId, pick: (actions: Action[]) => Action): { state: GameState; events: GameEvent[] } => {
-    const action = pick(legalActions(viewFor(state, who)));
-    const result = applyAction(state, who, action);
-    if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`);
-    return { state: result.state, events: result.events };
-  };
-  const first = (actions: Action[]): Action => actions[0]!;
-  const ofType = (type: Action['type']) => (actions: Action[]): Action => actions.find((a) => a.type === type)!;
-
-  it('a partida abre com a dica do Equipar; depois de confirmar, nada até a próxima situação', () => {
-    const start = created();
-    expect(hintFor(start)).toEqual({ id: 'equip', zone: 'equip' });
-    const mine = play(start, P1, first);
-    expect(hintFor(mine.state, { events: mine.events })).toBeNull();
-  });
-
-  it('do 1º Equipar ao primeiro ataque: equip, order, firstAttack, buffs, steal, wild, devastation, uma por vez e sem voltar', () => {
-    const seen = new Set<HintId>();
-    const shown: HintId[] = [];
-    /** Como a tela: a cada `state`, a dica nova (se houver) é mostrada, e "Entendi" a marca vista. */
-    const read = (state: GameState, events: GameEvent[]): void => {
-      for (let i = 0; i <= ALL.length; i += 1) {
-        const hint = tutorialHint(viewFor(state, P1), viewEvents(events, P1), seen);
-        if (hint === null) return;
-        shown.push(hint.id);
-        seen.add(hint.id);
-      }
-    };
-
-    let { state, events } = { state: created(), events: [] as GameEvent[] };
-    read(state, events);
-    // Equipar 1 e 2: cada lado confirma a primeira montagem.
-    for (let equip = 0; equip < 2; equip += 1) {
-      ({ state, events } = play(state, P1, first));
-      read(state, events);
-      ({ state, events } = play(state, P2, first));
-      read(state, events);
-    }
-    // Rodada 3 de Ataque: a iniciativa é de p1, que escolhe atacar primeiro.
-    expect(state.phase).toEqual({ kind: 'ORDER_CHOICE', player: P1 });
-    ({ state, events } = play(state, P1, ofType('CHOOSE_ORDER')));
-    read(state, events);
-    expect(state.phase).toEqual({ kind: 'ATTACK_MAIN', player: P1 });
-    expect(shown).toEqual(['equip', 'order', 'firstAttack', 'buffs', 'steal', 'wild', 'devastation']);
-  });
-});
-
-
-// ---------------------------------------------------------------------------------------------
-// O painel: a dica que fica na tela entre um `state` e o seguinte (`advanceHint`, `acknowledgeHint`)
-
-describe('hintHolding: a dica de um id ainda vale agora', () => {
-  it('devolve a dica (com a zona) quando a situação vale, e null quando não', () => {
-    const attack = viewFor(setup({ p1: { attack: [5] } }), P1);
-    expect(hintHolding(attack, [], 'firstAttack')).toEqual({ id: 'firstAttack', zone: 'actionBar' });
-    expect(hintHolding(attack, [], 'equip')).toBeNull();
-    expect(hintHolding(attack, [], 'end')).toBeNull();
-  });
-
-  it('vale mesmo com uma dica de prioridade maior valendo junto (é a situação dela que se olha)', () => {
-    const view = viewFor(setup({ p1: { attack: [5], hand: ['J'] } }), P1);
-    expect(tutorialHint(view, [], new Set())?.id).toBe('firstAttack');
-    expect(hintHolding(view, [], 'buffs')).toEqual({ id: 'buffs', zone: 'hand' });
-  });
-});
-
-describe('advanceHint e acknowledgeHint', () => {
-  const viewOf = (state: GameState, events: GameEvent[] = []): [ReturnType<typeof viewFor>, GameEvent[]] => [
-    viewFor(state, P1),
-    viewEvents(events, P1),
-  ];
-  const advance = (flow: HintFlow, state: GameState, events: GameEvent[] = [], epoch = 1): HintFlow =>
-    advanceHint(flow, ...viewOf(state, events), epoch);
-  const acknowledge = (flow: HintFlow, state: GameState, events: GameEvent[] = [], epoch = 1): HintFlow =>
-    acknowledgeHint(flow, ...viewOf(state, events), epoch);
-  const over = (extra: Setup = {}): GameState =>
-    setup({ phase: { kind: 'GAME_OVER', result: { kind: 'WIN', winner: P1, reason: 'HP' } }, ...extra });
-
-  it('a primeira situação que vale entra no painel; sem situação, o painel fica vazio', () => {
-    expect(advance(NO_HINT, quiet()).current).toBeNull();
-    expect(advance(NO_HINT, equipRound({ p1: { pending: [4, 5] } })).current).toBe('equip');
-  });
-
-  it('a dica fica no painel até o "Entendi", mesmo depois de a situação passar (e não volta depois)', () => {
-    const equip = advance(NO_HINT, equipRound({ p1: { pending: [4, 5] } }));
-    // O Equipar passou, e nada de novo vale: a dica segue lá, mas já conta como vista.
-    const later = advance(equip, quiet());
-    expect(later.current).toBe('equip');
-    expect(later.seen.has('equip')).toBe(true);
-    const cleared = acknowledge(later, quiet());
-    expect(cleared.current).toBeNull();
-    // Outro Equipar: a dica não volta.
-    expect(advance(cleared, equipRound({ p1: { pending: [4, 5] } })).current).toBeNull();
-  });
-
-  it('uma dica que saiu sem "Entendi" (outra tomou o painel) é vista: não volta quando a situação se repete', () => {
-    const equip = advance(NO_HINT, equipRound({ p1: { pending: [4, 5] } }));
-    const order = advance(equip, setup({ phase: { kind: 'ORDER_CHOICE', player: P1 } }));
-    expect(order.current).toBe('order');
-    expect(order.seen.has('equip')).toBe(true);
-    const next = acknowledge(order, quiet());
-    expect(advance(next, equipRound({ p1: { pending: [4, 5] } })).current).toBeNull();
-  });
-
-  it('uma dica de prioridade maior toma o painel de uma que ainda vale, e a que saiu não é dada por vista', () => {
-    // Sua vez de atacar com um J: firstAttack, que o jogador já viu; fica a dos bônus.
-    const attack = setup({ p1: { attack: [5], hand: ['J'] } });
-    const buffs = acknowledge(advance(NO_HINT, attack), attack);
-    expect(buffs.current).toBe('buffs');
-    // Chega a quadra do oponente (o evento dela, com a sua mão ainda em condição de J): ela toma o painel, e os buffs, que ainda
-    // valem, seguem por ver.
-    const formed = equipRound({ p1: { equipSubmitted: true }, p2: { pending: [5], attack: [5, 5, 5] } });
-    const { events } = act(formed, P2, { type: 'EQUIP', destinations: ['ATK'] });
-    expect(events.some((e) => e.type === 'QuadFormed')).toBe(true);
-    const quad = advance(buffs, attack, events);
-    expect(quad.current).toBe('quad');
-    expect(quad.seen.has('buffs')).toBe(false);
-  });
-
-  it('o "Entendi" troca para a próxima que vale no mesmo estado, e o painel esvazia quando não sobra nenhuma', () => {
-    const attack = setup({ p1: { attack: [5], hand: ['J'] } });
-    const first = advance(NO_HINT, attack);
-    expect(first.current).toBe('firstAttack');
-    const second = acknowledge(first, attack);
-    expect(second.current).toBe('buffs');
-    expect(second.seen).toEqual(new Set(['firstAttack']));
-    const third = acknowledge(second, attack);
-    expect(third.current).toBeNull();
-    expect(third.seen).toEqual(new Set(['firstAttack', 'buffs']));
-    // Sem dica no painel, "Entendi" não muda nada.
-    expect(acknowledge(third, attack)).toEqual(third);
-  });
-
-  it('uma dica só de evento (a quadra do oponente) fica no painel depois de o evento passar', () => {
-    const state = equipRound({ p1: { equipSubmitted: true }, p2: { pending: [5], attack: [5, 5, 5] } });
-    const { state: next, events } = act(state, P2, { type: 'EQUIP', destinations: ['ATK'] });
-    const quad = advance(NO_HINT, next, events);
-    expect(quad.current).toBe('quad');
-    expect(advance(quad, quiet()).current).toBe('quad');
-  });
-
-  it('no fim da partida a dica do fim toma o painel; depois do "Entendi" a tela para de pedir dicas', () => {
-    const attack = setup({ p1: { attack: [5], hand: ['J'] } });
-    const ended = advance(advance(NO_HINT, attack), over());
-    expect(ended.current).toBe('end');
-    const done = acknowledge(ended, over());
-    expect(done.current).toBeNull();
-    expect(done.seen.has('end')).toBe(true);
-    // Nem a da quadra, que ainda vale no fim, volta; nem uma partida nova.
-    expect(advance(done, over({ p1: { attack: [5, 5, 5, 5] } })).current).toBeNull();
-    expect(advance(done, equipRound({ p1: { pending: [4, 5] } })).current).toBeNull();
-  });
-
-  it('a dica do fim que sai sem "Entendi" (a revanche começa) encerra o tutorial: nenhuma dica depois dela', () => {
-    const ended = advance(NO_HINT, over());
-    expect(ended.current).toBe('end');
-    const rematch = advance(ended, equipRound({ p1: { pending: [4, 5] } }));
-    expect(rematch.current).toBeNull();
-    expect(rematch.seen.has('end')).toBe(true);
-  });
-
-  it('a época em que a dica chegou: guardada na chegada, mantida enquanto ela segue no painel, trocada quando outra a toma', () => {
-    expect(NO_HINT.epoch).toBeNull();
-    const equipState = equipRound({ p1: { pending: [4, 5] } });
-    const equip = advance(NO_HINT, equipState, [], 3);
-    expect(equip).toMatchObject({ current: 'equip', epoch: 3 });
-    // A mesma dica, vista num state de outra época (o painel não mudou): segue chegada na 3.
-    expect(advance(equip, equipState, [], 4)).toBe(equip);
-    // Outra toma o painel: a época é a do state em que ela chegou.
-    const order = advance(equip, setup({ phase: { kind: 'ORDER_CHOICE', player: P1 } }), [], 5);
-    expect(order).toMatchObject({ current: 'order', epoch: 5 });
-    // A situação passou, e a dica fica no painel até o "Entendi": a época de chegada não anda.
-    expect(advance(order, quiet(), [], 6)).toMatchObject({ current: 'order', epoch: 5 });
-    // Sem dica no painel, sem época.
-    expect(advance(NO_HINT, quiet(), [], 7)).toMatchObject({ current: null, epoch: null });
-  });
-
-  it('"Entendi" que traz a próxima no mesmo state a marca com a época dele, e o painel vazio não tem época', () => {
-    const attack = setup({ p1: { attack: [5], hand: ['J'] } });
-    const first = advance(NO_HINT, attack, [], 8);
-    expect(first).toMatchObject({ current: 'firstAttack', epoch: 8 });
-    const second = acknowledge(first, attack, [], 8);
-    expect(second).toMatchObject({ current: 'buffs', epoch: 8 });
-    // Os buffs seguem por ver: o state da vez de atacar seguinte (outra época) não os traz de volta à época dele.
-    expect(advance(second, attack, [], 12)).toMatchObject({ current: 'buffs', epoch: 8 });
-    expect(acknowledge(second, attack, [], 12)).toMatchObject({ current: null, epoch: null });
-  });
-
-  it('com a dica do fim vista, o painel esvazia e não tem época', () => {
-    const ended = advance(advance(NO_HINT, over(), [], 2), over(), [], 2);
-    expect(ended.current).toBe('end');
-    expect(acknowledge(ended, over(), [], 2)).toMatchObject({ current: null, epoch: null });
-  });
-
-  it('é pura: não muda o fluxo recebido nem o conjunto de vistas', () => {
-    const attack = setup({ p1: { attack: [5], hand: ['J'] } });
-    const flow = advance(NO_HINT, attack);
-    const before = { current: flow.current, seen: [...flow.seen] };
-    acknowledge(flow, attack);
-    advance(flow, quiet());
-    expect({ current: flow.current, seen: [...flow.seen] }).toEqual(before);
+  it('é pura: não muda a situação nem o fluxo recebidos', () => {
+    const s = situation(setup({ p1: { attack: [5, 5, 5, 5], hand: ['K', 'J', 'Q', 'W'] } }), [{ type: 'QuadFormed', player: P2, quad: { row: 'ATK', value: 4 } }]);
+    const flow = advanceHint(NO_HINT, s);
+    const before = JSON.stringify([s, flow, [...flow.seen]]);
+    expect(currentHint(flow, s)).toEqual(currentHint(flow, s));
+    acknowledgeHint(flow);
+    advanceHint(flow, s);
+    expect(JSON.stringify([s, flow, [...flow.seen]])).toBe(before);
     expect(NO_HINT.seen.size).toBe(0);
   });
-
-  it('na semente do tutorial, com "Entendi" em cada uma, as dicas saem na ordem e uma só vez', () => {
-    const created = createGame(DEFAULT_CONFIG, TUTORIAL_SEED, [P1, P2]);
-    if (!created.ok) throw new Error(created.error.message);
-    const shown: HintId[] = [];
-    let flow: HintFlow = NO_HINT;
-    const read = (state: GameState, events: GameEvent[]): void => {
-      flow = advance(flow, state, events);
-      for (let i = 0; i <= ALL.length && flow.current !== null; i += 1) {
-        shown.push(flow.current);
-        flow = acknowledge(flow, state, events);
-      }
-    };
-    const step = (state: GameState, who: PlayerId, pick: (actions: Action[]) => Action): { state: GameState; events: GameEvent[] } => {
-      const applied = applyAction(state, who, pick(legalActions(viewFor(state, who))));
-      if (!applied.ok) throw new Error(applied.error.message);
-      return { state: applied.state, events: applied.events };
-    };
-    let state = created.state;
-    read(state, []);
-    for (let equip = 0; equip < 2; equip += 1) {
-      for (const who of [P1, P2]) {
-        const stepped = step(state, who, (actions) => actions[0]!);
-        state = stepped.state;
-        read(state, stepped.events);
-      }
-    }
-    const ordered = step(state, P1, (actions) => actions.find((a) => a.type === 'CHOOSE_ORDER')!);
-    read(ordered.state, ordered.events);
-    expect(shown).toEqual(['equip', 'order', 'firstAttack', 'buffs', 'steal', 'wild', 'devastation']);
-  });
 });
 
-describe('a dica do Roubo S+ (spec 2026-12-03-roubo-s-mais §7.5)', () => {
-  it('superSteal: na sua vez, quando o motor lista o Roubo S+', () => {
-    expect(hintFor(setup({ p1: { hand: ['A', 'A'] }, p2: { attackBuffs: ['J'] } }))).toEqual({ id: 'superSteal', zone: 'hand' });
-  });
+/** O relógio da mesa local: os timers do bot, na ordem. */
+function fakeTimers() {
+  let now = 1_000;
+  let serial = 0;
+  const pending = new Map<number, { at: number; run: () => void }>();
+  return {
+    now: () => now,
+    setTimer: (run: () => void, ms: number) => {
+      serial += 1;
+      pending.set(serial, { at: now + ms, run });
+      return serial;
+    },
+    clearTimer: (id: unknown) => void pending.delete(id as number),
+    /** Dispara o próximo timer. */
+    next: () => {
+      const [id, timer] = [...pending].sort((a, b) => a[1].at - b[1].at)[0] ?? [];
+      if (id === undefined || timer === undefined) throw new Error('nenhum timer: a mesa parou');
+      pending.delete(id);
+      now = Math.max(now, timer.at);
+      timer.run();
+    },
+  };
+}
 
-  it('superSteal: não com um A só, nem na vez dele', () => {
-    expect(hintFor(setup({ p1: { hand: ['A'] }, p2: { attackBuffs: ['J'] } }))).toBeNull();
-    expect(hintFor(quiet({ p1: { hand: ['A', 'A'] }, p2: { attackBuffs: ['J'] } }))).toBeNull();
+describe('seguir o que acende, na partida do tutorial, contra o Fácil', () => {
+  it('ensina uma coisa por vez, e o primeiro golpe tira vida exatamente como a frase diz', () => {
+    const timers = fakeTimers();
+    const room = new LocalRoom({ seed: TUTORIAL_SEED, level: 'facil', now: timers.now, setTimer: timers.setTimer, clearTimer: timers.clearTimer });
+    const shown: string[] = [];
+    const blows: Extract<GameEvent, { type: 'DamageDealt' }>[] = [];
+    let flow = NO_HINT;
+    let seq = -1;
+    room.connect();
+    while (blows.length === 0) {
+      const { view, events, seq: now } = room.state!;
+      const base: Situation = { view, events, legal: legalFor(view), draft: [], picked: null, confirmed: view.self.equipSubmitted };
+      if (now !== seq) {
+        seq = now;
+        flow = advanceHint(flow, base);
+        blows.push(...events.flatMap((event) => (event.type === 'DamageDealt' ? [event] : [])));
+        continue;
+      }
+      if (base.legal.length === 0) {
+        timers.next();
+        continue;
+      }
+      // Só o que acende: no Equipar, carta a carta até o Confirmar; no resto, a jogada da frase.
+      const draft: EquipPick[] = [];
+      let action: PlayerAction | null = null;
+      while (action === null) {
+        const hint = currentHint(flow, { ...base, draft });
+        if (hint?.lit == null) throw new Error(`nada aceso em ${view.phase.kind} (rodada ${view.round})`);
+        if (shown.at(-1) !== hint.text) shown.push(hint.text);
+        if (hint.lit.button === 'EQUIP') action = equipAction(draft);
+        else if (hint.id === 'equip') draft.push({ cardId: hint.lit.cards[0]!, destination: hint.lit.button as EquipPick['destination'] });
+        else action = hint.lit.action!;
+      }
+      // No Equipar a lista legal só tem o tamanho da jogada; o motor confere a ordem das cartas.
+      if (action.type !== 'EQUIP') expect(base.legal).toContainEqual(action);
+      void room.act(action);
+    }
+    room.close();
+    expect(shown).toEqual([
+      'Ponha o 7 no Ataque: toque na espada.',
+      'Agora o 10 na Defesa: toque no escudo.',
+      'Ponha o 9 no Ataque: toque na espada.',
+      'Agora o 5 na Defesa: toque no escudo.',
+      'Confirme para revelar as cartas dos dois.',
+      'Ponha o 4 no Ataque: toque na espada.',
+      'Agora o 7 na Defesa: toque no escudo.',
+      'Confirme para revelar as cartas dos dois.',
+      'Ataque primeiro. Defender dobra a sua Defesa, mas você não ataca.',
+      'Jogue o J: seu Ataque dobra, de 20 para 40.',
+      'Use o A para roubar o 10 dele: ele perde 10.',
+      'Ataque: 60 contra a Defesa 10 tira 50 de vida.',
+    ]);
+    expect(blows).toMatchObject([{ attacker: P1, attack: 60, defense: 10, damage: 50 }]);
   });
 });

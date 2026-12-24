@@ -277,11 +277,17 @@ describe('fim de partida: o resultado e o motivo', () => {
     }
   });
 
-  it('no online, quando o oponente vence, a frase diz quem venceu, e o motivo segue sendo a descrição do diálogo', () => {
-    mount({ result: win('p2', 'HP') });
-    const dialog = endDialog('Duda venceu');
-    expect(within(dialog).getByText(/^Duda venceu.$/)).toBeInTheDocument();
-    expect(dialog).toHaveAccessibleDescription('Sua vida chegou a 0');
+  it('o motivo que a mesa acabou de mostrar fica só para o leitor de tela; a desistência e o W.O. aparecem no painel', () => {
+    const shown = (options: MountOptions, title: string, reason: string) => {
+      const m = mount(options);
+      const hidden = within(endDialog(title)).getByText(reason).classList.contains('sr-only');
+      m.unmount();
+      return !hidden;
+    };
+    expect(shown({ result: win('p2', 'HP') }, 'Duda venceu', 'Sua vida chegou a 0')).toBe(false);
+    expect(shown({ result: win('p1', 'EXODIA') }, 'Você venceu', 'Você invocou o Juízo Final')).toBe(false);
+    expect(shown({ result: win('p1', 'FORFEIT'), cause: 'CONCEDE' }, 'Você venceu', 'Duda desistiu')).toBe(true);
+    expect(shown({ result: win('p2', 'FORFEIT'), cause: 'AFK' }, 'Duda venceu', 'Você estourou o tempo três vezes seguidas')).toBe(true);
   });
 
   it('mostra a duração da partida que o servidor mandou, e nada quando ela não vem', () => {
@@ -438,6 +444,58 @@ describe('fim de partida: Ver a mesa e Nova sala', () => {
     expect(within(dialog).queryByRole('button', { name: 'Nova sala' })).not.toBeInTheDocument();
     await m.user.click(within(dialog).getByRole('button', { name: 'Voltar ao início' }));
     expect(m.onNewRoom).toHaveBeenCalledTimes(1);
+  });
+
+  describe('a história da partida (spec 2026-12-23-cinco-melhorias §5)', () => {
+    const panel: EndPanelProps = {
+      outcome: { gameNo: 1, result: win('p1', 'HP'), cause: 'NORMAL', durationMs: 60_000 },
+      score: { p1: 1, p2: 0 },
+      me: 'p1',
+      names: { self: 'André', opponent: 'Duda' },
+      mineWants: false,
+      theirsWants: false,
+      away: false,
+      disabled: false,
+      onRematch: () => undefined,
+    };
+    const story: NonNullable<EndPanelProps['story']> = {
+      turn: { title: 'A virada · rodada 25', text: 'Você perdia por 47. O seu Ataque Absoluto de 85 passou à frente.' },
+      biggest: { value: 205, text: 'seu, rodada 27' },
+      damage: [600, 355],
+    };
+    const block = () => endDialog('Você venceu').querySelector<HTMLElement>('[data-historia]');
+
+    it('entra entre o motivo e a duração, com a virada, o maior golpe e o dano total', () => {
+      render(<EndPanel {...panel} story={story} />);
+      const told = block()!;
+      expect(told.querySelector('[data-virada]')).toHaveTextContent('A virada · rodada 25Você perdia por 47. O seu Ataque Absoluto de 85 passou à frente.');
+      expect(told.querySelector('[data-maior-golpe]')).toHaveTextContent('Maior golpe205seu, rodada 27');
+      expect(told.querySelector('[data-dano-total]')).toHaveTextContent('Dano total600 × 355seu × dele');
+      const duration = within(endDialog('Você venceu')).getByText('Duração');
+      expect(told.compareDocumentPosition(duration) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('sem virada (a desistência), só o maior golpe e o dano total; sem golpe nenhum, ou sem replay, o painel é o de antes', () => {
+      const { rerender } = render(<EndPanel {...panel} story={{ ...story, turn: null }} />);
+      expect(block()!.querySelector('[data-virada]')).toBeNull();
+      expect(block()!.querySelector('[data-maior-golpe]')).not.toBeNull();
+      rerender(<EndPanel {...panel} story={{ turn: null, biggest: null, damage: [0, 0] }} />);
+      expect(block()).toBeNull();
+      rerender(<EndPanel {...panel} story={null} />);
+      expect(block()).toBeNull();
+    });
+
+    it('com a dica do tutorial, a história sai do celular, para a Revanche seguir à vista', () => {
+      const { rerender } = render(<EndPanel {...panel} story={story} note={<p>a dica do fim</p>} />);
+      expect(block()).toHaveClass('max-tablet:hidden');
+      rerender(<EndPanel {...panel} story={story} />);
+      expect(block()).not.toHaveClass('max-tablet:hidden');
+    });
+
+    it('o axe não acha nada sério no painel com a história', async () => {
+      render(<EndPanel {...panel} story={story} />);
+      expect(await seriousViolations(document.body)).toEqual([]);
+    });
   });
 
   describe('o `note` (o tutorial põe a dica do fim aqui)', () => {

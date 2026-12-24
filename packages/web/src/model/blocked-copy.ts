@@ -43,9 +43,9 @@ export function cardBalloonText(card: SpecialCard, reason: NoPlayReason | null, 
   switch (reason) {
     case 'EQUIP_ROUND':
       return 'Especiais só nas rodadas de Ataque.';
-    // Regras 21 (o texto do autor, 2026-12-22): uma especial em cada uma das duas primeiras rodadas.
+    // Regras 25 (o texto do autor, 2026-12-22, com o limite de 2026-12-24): uma de cada tipo em cada uma das duas primeiras rodadas.
     case 'OPENING_LIMIT':
-      return 'Só é possível equipar uma especial em cada rodada inicial.';
+      return 'Só é possível equipar uma de cada tipo (J, Q e K) em cada rodada inicial.';
     case 'OPENING_DONE':
       return 'Você já fechou o Equipar desta rodada.';
     case 'OPENING_KIND':

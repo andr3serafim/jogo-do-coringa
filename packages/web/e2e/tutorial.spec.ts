@@ -1,10 +1,10 @@
-// E2E do tutorial (spec do polimento §5, fatia 4): `/tutorial` é uma partida de treino de verdade contra o bot Fácil, na semente do
-// tutorial, com o painel "Dica" e o contorno da zona de que a dica fala. Sem servidor e sem sala (a partida roda no navegador), e a
-// semente fixa dá sempre o mesmo começo: a mão do Equipar 1 traz J, K e A, e você tem a iniciativa na rodada 3.
+// E2E do tutorial (spec 2026-12-23-cinco-melhorias §1): `/tutorial` é uma partida de treino de verdade contra o bot Fácil, na semente do
+// tutorial, com uma frase curta por jogada e a carta certa acesa. Sem servidor e sem sala (a partida roda no navegador), e a semente fixa dá
+// sempre o mesmo começo: você tem a iniciativa na rodada 3, um J e um A na mão, e o primeiro golpe tira 50.
 //
-// Aqui entram as conferências que o jsdom não faz: o painel no lugar certo em cada largura, o axe com o contraste da tinta de verdade,
-// o diálogo modal do fim (que deixa o resto inerte) com a dica do fim DENTRO dele, e a conta de que as dicas mais longas (a 1 e a 4)
-// cabem no celular de 360 × 640 sem esconder a mão nem a barra.
+// Aqui entram as conferências que o jsdom não faz: seguir só o que acende até o primeiro golpe, o axe com o contraste da tinta de verdade, o
+// diálogo modal do fim (que deixa o resto inerte) com a dica do fim DENTRO dele, e a conta de que, no celular de 360 × 640, a frase fica inteira
+// à vista sem esconder a mão, a barra nem as suas fileiras.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   actionBar,
@@ -12,7 +12,6 @@ import {
   axe,
   band,
   endPanel,
-  equipByUi,
   equipPanel,
   expectNoHorizontalScroll,
   expectWhollyInView,
@@ -27,24 +26,20 @@ import {
 
 const TUTORIAL_KEY = 'coringa:tutorial';
 
-/** Os textos das dicas 1, 3 e 4 por inteiro (as mais longas são a 1 e a 4) e o começo das outras: o plano da fatia 4, "Textos finais das dicas". */
-const EQUIP_HINT =
-  'Suas numéricas vão para o campo na ordem que quiser: toque numa carta e depois no destino, a espada (Ataque) ou o escudo (Defesa) (ou arraste a carta até a fileira). Cada fileira é uma fila: quando você ataca, a primeira carta do seu Ataque vai para o cemitério (contra a Defesa vazia, ela fica); quando defende, a primeira da sua Defesa. Em cada uma das duas primeiras rodadas você pode equipar uma especial: toque num J, Q ou K; cada especial na mão é uma carta a menos no próximo Equipar.';
-const ORDER_HINT =
-  'Quem tem a iniciativa escolhe atacar primeiro ou defender (quem defende não ataca nem reage na rodada, mas a Defesa base dele dobra). Depois de cada rodada de Ataque, ela fica com quem causou mais dano; no empate, não muda.';
-const FIRST_ATTACK_HINT =
-  'Sua vez de atacar: o dano é o seu ATK menos a DEF do oponente, no mínimo 0. Com cartas no Ataque, atacar é obrigatório. O botão mostra a conta antes de você confirmar.';
-const BUFFS_HINT = /^Dica\s*Cada J soma 1 ao multiplicador do seu ataque, e cada Q ao da sua defesa/;
-const END_HINT = 'A partida acaba quando um Coringa chega a 0 de vida, ou quando alguém invoca o Juízo Final: 4 K na Guarda. Gostou? Chame alguém para uma sala.';
+const END_HINT = 'Você também vence com 4 K na Guarda. Gostou? Chame alguém para uma sala.';
 
-/** O painel da dica: uma região "Dica" com o texto numa região viva (`polite`) e os botões "Entendi" e "Pular o tutorial". */
+/** O painel da dica: uma região "Dica" com a frase numa região viva (`polite`) e o "Pular o tutorial". */
 const hintPanel = (page: Page): Locator => page.getByRole('region', { name: 'Dica' });
 const hintText = (page: Page): Locator => hintPanel(page).locator('[aria-live="polite"]');
 const gotIt = (page: Page): Locator => hintPanel(page).getByRole('button', { name: 'Entendi', exact: true });
 const skip = (page: Page): Locator => hintPanel(page).getByRole('button', { name: 'Pular o tutorial', exact: true });
-/** O contorno parado da zona de que a dica fala (`data-dica="<zona>"`): no máximo um por vez. */
-const outlined = (page: Page): Locator => page.locator('[data-dica]');
+/** O que a dica acende: as cartas e o botão da jogada sugerida. */
+const glowing = (page: Page): Locator => page.locator('[data-acesa]');
+const row = (page: Page, kind: 'ataque' | 'defesa'): Locator => page.getByRole('group', { name: `Sua fileira de ${kind}` });
 const hand = (page: Page): Locator => page.getByRole('list', { name: 'Sua mão' });
+/** O lugar da mão: no 1º Equipar da partida ela está vazia, e é uma figura. */
+const handPlace = (page: Page): Locator => hand(page).or(page.getByRole('img', { name: 'Sua mão está vazia' }));
+const theirHp = (page: Page): Locator => page.locator('[data-lado="oponente"] [data-hp]');
 const history = (page: Page): Locator => page.getByRole('complementary', { name: 'Histórico da partida' });
 
 /** O que o tutorial guardou no navegador (`done`, `skipped` ou nada). */
@@ -53,24 +48,52 @@ const stored = (page: Page): Promise<string | null> => page.evaluate((key) => lo
 /** Espera a mesa parar (sem batida): um toque durante as batidas só as pula e não vira clique no botão que está embaixo (spec §4.1). */
 const settle = (page: Page): Promise<void> => expect(page.locator('[data-palco]:not([data-ocupado])')).toHaveCount(1);
 
-/** Abre o tutorial e espera a mesa, a faixa "Tutorial, sem relógio" e a dica do Equipar. */
+/** Abre o tutorial e espera a mesa, a faixa "Tutorial, sem relógio" e a primeira frase. */
 async function openTutorial(page: Page): Promise<void> {
   await page.goto('/tutorial');
   await expect(table(page)).toBeVisible();
   await expect(roundHeading(page)).toHaveText('Rodada 1');
   await expect(band(page)).toContainText('Tutorial, sem relógio');
-  await expect(hintText(page)).toContainText(EQUIP_HINT);
+  await expect(hintText(page)).toHaveText(/^Ponha o \d+ no Ataque: toque na espada\.$/);
 }
 
-/**
- * Monta o 1º Equipar pelos destinos oferecidos e chega à escolha da ordem da rodada 3, que é sua. O 2º Equipar vem sem numéricas (com A e
- * K na mão, a compra reduzida da regra 15 dá só o J e o Selvagem) e, com especiais na mão no começo (regras 19), espera o Confirmar.
- */
-async function equipToOrder(page: Page): Promise<void> {
-  await equipByUi(page);
-  expect(await equipByUi(page)).toBe(0);
+/** O Equipar seguindo a dica: a carta e o destino acesos, um toque por carta, até o Confirmar aceso. */
+async function equipByGlow(page: Page, each: () => Promise<void> = async () => undefined): Promise<void> {
+  const panel = equipPanel(page);
+  await expect(hintText(page)).toHaveText(/^(Ponha|Agora|Confirme)/);
+  for (let i = 0; i < 9; i += 1) {
+    const text = await hintText(page).innerText();
+    const button = panel.locator('button[data-acesa]');
+    await expect(button).toHaveCount(1);
+    if (text.startsWith('Confirme')) {
+      await button.click();
+      return;
+    }
+    const [, value, name] = /o (\d+) n[ao] (Ataque|Defesa)/.exec(text)!;
+    await expect(panel.locator('li[data-acesa] [data-card-id]')).toHaveAccessibleName(new RegExp(`^${value} de `));
+    await expect(button).toHaveAccessibleName(name === 'Ataque' ? 'Equipar ataque' : 'Equipar defesa');
+    await each();
+    await button.click();
+    await expect(hintText(page)).not.toHaveText(text);
+  }
+  throw new Error('o Equipar guiado não chegou ao Confirmar');
+}
+
+/** A jogada acesa: a carta da mão e a opção dela na barra. As cartas da mão respiram: `force` pula só a espera pela caixa parada. */
+async function playGlowingCard(page: Page): Promise<void> {
+  await hand(page).locator('li[data-acesa] button').click({ force: true });
+  await actionBar(page).locator('button[data-acesa]').click();
+}
+
+/** Os dois Equipares do começo e a escolha da ordem da rodada 3, que é sua. */
+async function glowToOrder(page: Page, each?: () => Promise<void>): Promise<void> {
+  await equipByGlow(page, each);
+  await expect(roundHeading(page)).toHaveText('Rodada 2');
+  await settle(page);
+  await equipByGlow(page, each);
   await expect(roundHeading(page)).toHaveText('Rodada 3');
-  await expect(orderPanel(page).getByRole('button', { name: 'Atacar primeiro' })).toBeVisible();
+  await expect(hintText(page)).toHaveText(/^Ataque primeiro\./);
+  await settle(page);
 }
 
 test('a tela inicial convida (o selo no Treinar, "Aprender jogando" em ouro) e leva ao tutorial', async ({ page }) => {
@@ -94,67 +117,64 @@ test('a tela inicial convida (o selo no Treinar, "Aprender jogando" em ouro) e l
   guard.expectClean();
 });
 
-test('tutorial: a dica do Equipar, a seguinte quando a situação muda, e "Pular o tutorial"', async ({ page }) => {
+test('tutorial: seguir só o que acende leva do Equipar ao primeiro golpe; depois, "Pular o tutorial"', async ({ page }) => {
   const guard = failOnConsoleErrors(page);
   await openTutorial(page);
   expect(await stored(page), 'nada guardado antes de acabar ou pular').toBeNull();
 
-  // A dica 1: no PC, a faixa por cima do placar (decisoes.md 2026-11-27 (1)); no celular, no alto dos campos. Com os dois botões e o
-  // contorno na barra do Equipar; nunca na gaveta do histórico.
-  await expect(page.getByRole('region', { name: 'Dica' })).toBeVisible();
+  // A frase fica logo acima da mão, fora da gaveta do histórico; ela pede uma jogada, então não tem "Entendi".
   await expect(history(page).getByRole('region', { name: 'Dica' })).toHaveCount(0);
-  await expect(gotIt(page)).toBeVisible();
+  await expect(gotIt(page)).toHaveCount(0);
   await expect(skip(page)).toBeVisible();
-  await expect(outlined(page)).toHaveCount(1);
-  await expect(page.locator('[data-dica="equip"]')).toHaveCount(1);
+  await expect(glowing(page)).toHaveCount(2);
   await axe(page);
 
-  // "Entendi" fecha a dica 1, e nenhuma outra vale no Equipar: o painel esvazia e o contorno some. (A dica que fica depois de a
-  // situação passar está nos testes de unidade.)
-  await gotIt(page).click();
-  await expect(hintText(page)).toBeEmpty();
-  await expect(gotIt(page)).toHaveCount(0);
-  await expect(outlined(page)).toHaveCount(0);
-
-  // Monta a carta do Equipar 1; o 2º, sem numéricas, só pede o Confirmar. A escolha da ordem é sua: a dica seguinte (3) chega sozinha,
-  // com o contorno no painel da ordem.
-  expect(await equipByUi(page)).toBeGreaterThan(0);
-  expect(await equipByUi(page)).toBe(0);
-  await expect(roundHeading(page)).toHaveText('Rodada 3');
-  await expect(hintText(page)).toContainText(ORDER_HINT);
-  await expect(page.locator('[data-dica="order"]')).toHaveCount(1);
-  await settle(page);
+  await glowToOrder(page);
+  await expect(glowing(page)).toHaveCount(1);
   // A ordem não sai sozinha no tutorial (nem o "Atacar primeiro" aos 3 s do treino): depois de bem mais que isso, o painel segue
-  // lá, sem barra e sem falar em prazo, e a dica 3 também.
+  // lá, sem barra e sem falar em prazo, e a frase também.
   await page.waitForTimeout(4_000);
-  await expect(orderPanel(page).getByRole('button', { name: 'Atacar primeiro' })).toBeVisible();
   await expect(orderPanel(page)).not.toContainText('prazo');
   await expect(orderPanel(page).locator('[data-auto-barra]')).toHaveCount(0);
-  await expect(hintText(page)).toContainText(ORDER_HINT);
-  await orderPanel(page).getByRole('button', { name: 'Atacar primeiro' }).click();
+  await expect(hintText(page)).toHaveText(/^Ataque primeiro\./);
+  await expect(orderPanel(page).locator('button[data-acesa]')).toHaveAccessibleName('Atacar primeiro');
+  await orderPanel(page).locator('button[data-acesa]').click();
 
-  // Sua vez de atacar: a dica 4 toma o lugar sem "Entendi" (a da ordem passou). O botão mostra a conta, como a dica diz.
-  await expect(hintText(page)).toContainText(FIRST_ATTACK_HINT);
-  await expect(page.locator('[data-dica="actionBar"]')).toHaveCount(1);
-  const attack = actionBar(page).getByRole('button', { name: ATTACK_BUTTON });
-  await expect(attack).toBeEnabled();
-  await expect(attack).toContainText(/× .* · dano \d+/);
-
-  // "Entendi": a próxima que vale neste mesmo momento (J, Q ou K de verdade na mão) ocupa o painel, com o contorno na mão.
-  await gotIt(page).click();
-  await expect(hintPanel(page)).toHaveText(BUFFS_HINT);
-  await expect(page.locator('[data-dica="hand"]')).toHaveCount(1);
+  // Sua vez: o J, com a conta. O toque na carta acesa traz a jogada à barra, também acesa, e o total fica o que a frase prometeu.
+  await expect(hintText(page)).toHaveText(/^Jogue o J: seu Ataque dobra, de \d+ para \d+\.$/);
+  const doubled = /para (\d+)/.exec(await hintText(page).innerText())![1]!;
+  await settle(page);
   await axe(page);
+  await playGlowingCard(page);
+  await expect(row(page, 'ataque').locator('[data-total]')).toHaveText(doubled);
 
-  // "Pular o tutorial": o painel e o contorno somem, o valor fica guardado, e a partida segue sem dica nenhuma.
+  // O Roubo: a carta dele acende na mesa, e tocar nela é o alvo.
+  await expect(hintText(page)).toHaveText(/^Use o A para roubar o \d+ dele: ele perde \d+\.$/);
+  const stolen = Number(/perde (\d+)/.exec(await hintText(page).innerText())![1]);
+  await settle(page);
+  await playGlowingCard(page);
+  await page.locator('[data-campos] li[data-acesa] button').click({ force: true });
+  await expect(theirHp(page)).toHaveText(String(500 - stolen));
+
+  // O ataque tira a vida que a frase disse; depois, a frase que só conta algo traz o "Entendi".
+  await expect(hintText(page)).toHaveText(/^Ataque: \d+ contra a Defesa \d+ tira \d+ de vida\.$/);
+  const damage = Number(/tira (\d+)/.exec(await hintText(page).innerText())![1]);
+  expect(damage, 'o primeiro golpe tira vida').toBeGreaterThan(0);
+  await settle(page);
+  await actionBar(page).locator('button[data-acesa]').click();
+  await expect(theirHp(page)).toHaveText(String(500 - stolen - damage));
+  await expect(hintText(page)).toHaveText(/^A primeira carta de cada fila foi ao cemitério/);
+  await expect(glowing(page)).toHaveCount(0);
+  await expect(gotIt(page)).toBeVisible();
+
+  // "Pular o tutorial": o painel e o que acendia somem, o valor fica guardado, e a partida segue sem dica nenhuma.
   await skip(page).click();
   await expect(hintPanel(page)).toHaveCount(0);
-  await expect(outlined(page)).toHaveCount(0);
+  await expect(glowing(page)).toHaveCount(0);
   expect(await stored(page)).toBe('skipped');
-  await expect(attack).toBeEnabled();
-  await playUntil(page, async (p) => (await roundNumber(p).catch(() => 0)) >= 4);
+  await playUntil(page, async (p) => (await roundNumber(p).catch(() => 0)) >= 5);
   await expect(hintPanel(page)).toHaveCount(0);
-  await expect(outlined(page)).toHaveCount(0);
+  await expect(glowing(page)).toHaveCount(0);
   expect(await stored(page)).toBe('skipped');
 
   // Pulado, o selo sai do Treinar e "Aprender jogando" fica de papel (a pessoa já decidiu), e continua lá para quem quiser rever.
@@ -167,7 +187,7 @@ test('tutorial: a dica do Equipar, a seguinte quando a situação muda, e "Pular
   guard.expectClean();
 });
 
-test('tutorial, o fim: a dica do fim (a 12, com as do Roubo, da Devastação e do limite) mora DENTRO do painel de fim (diálogo modal), o leitor de tela a lê ao abrir e "Jogar com um amigo" volta ao início', async ({ page }) => {
+test('tutorial, o fim: a dica do fim mora DENTRO do painel de fim (diálogo modal), o leitor de tela a lê ao abrir e "Jogar com um amigo" volta ao início', async ({ page }) => {
   const guard = failOnConsoleErrors(page);
   await openTutorial(page);
 
@@ -182,11 +202,11 @@ test('tutorial, o fim: a dica do fim (a 12, com as do Roubo, da Devastação e d
   await expect(end).toBeVisible();
   const note = end.locator('[data-dica-nota]');
   await expect(note).toContainText(END_HINT);
-  // O diálogo modal deixa o painel da coluna inerte: a dica do fim não está lá, e a de dentro não tem "Entendi" nem "Pular".
+  // O diálogo modal deixa o resto da mesa inerte: a dica do fim não está lá, e a de dentro não tem "Entendi" nem "Pular".
   await expect(end.getByRole('button', { name: 'Entendi' })).toHaveCount(0);
   await expect(end.getByRole('button', { name: 'Pular o tutorial' })).toHaveCount(0);
   // A nota entra na descrição do diálogo: o leitor de tela lê o motivo e a dica juntos quando ele abre.
-  await expect(end).toHaveAccessibleDescription(/Você desistiu.*A partida acaba quando um Coringa chega a 0 de vida/);
+  await expect(end).toHaveAccessibleDescription(/Você desistiu.*Você também vence com 4 K na Guarda/);
   // O tutorial já conta como feito: a dica do fim apareceu.
   expect(await stored(page)).toBe('done');
   await axe(page);
@@ -202,73 +222,49 @@ test('tutorial, o fim: a dica do fim (a 12, com as do Roubo, da Devastação e d
   guard.expectClean();
 });
 
-// O celular baixo (spec §3.2): o painel é o primeiro filho dos campos, que rolam por dentro, e a mão e a barra moram fora deles. As
-// dicas mais longas (a 1, do Equipar, e a 4, do primeiro ataque) têm de caber na janela dos campos sem empurrar a mão nem a barra.
+// O celular baixo (spec §3.2): a frase, a mão e a barra moram embaixo, fora dos campos que rolam, e tiram altura deles.
 test.describe('celular baixo, 360 × 640', () => {
   test.use({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true });
 
-  /** O painel é o primeiro filho do contêiner que rola (`[data-campos]`), e nem a mão nem a barra estão dentro dele. */
-  async function expectPanelInFields(page: Page): Promise<void> {
-    const where = await hintPanel(page).evaluate((panel) => {
-      const fields = panel.closest('[data-campos]');
-      return {
-        first: fields !== null && fields.firstElementChild === panel,
-        handInside: fields?.querySelector('ul[aria-label="Sua mão"]') != null,
-        barInside: fields?.querySelector('section[aria-label="Ações"]') != null,
-      };
-    });
-    expect(where, 'o painel no alto dos campos, e a mão e a barra fora deles').toEqual({ first: true, handInside: false, barInside: false });
-  }
-
-  test('a dica 1 (Equipar) e a dica 4 (o primeiro ataque) ficam à vista por inteiro, e a mão e a barra também', async ({ page }) => {
+  test('do Equipar ao ataque, a frase fica inteira à vista, com a mão, a barra e as suas fileiras', async ({ page }) => {
     const guard = failOnConsoleErrors(page);
     await openTutorial(page);
-    await expectPanelInFields(page);
-
-    // Dica 1: o painel, os destinos do Equipar e a mão, tudo inteiro na janela e na janela dos campos.
-    const destinations = equipPanel(page).getByRole('list', { name: 'Destinos' });
-    await expect(destinations).toBeVisible();
-    await expectWhollyInView(page, {
-      'o painel da dica 1': hintPanel(page),
-      'o painel do Equipar (a barra desta fase)': equipPanel(page),
-      'os destinos do Equipar': destinations,
-      'a mão': hand(page),
-    });
-    await expect(gotIt(page)).toBeInViewport({ ratio: 1 });
     await expect(skip(page)).toBeInViewport({ ratio: 1 });
     await expectNoHorizontalScroll(page);
     await axe(page);
 
-    // Dica 4: chega na vez de atacar, com o painel à vista (a dica nova rola o painel ao alto dos campos), e a mão, a barra e o botão
-    // Atacar também. Só os campos rolam; a página não.
-    await gotIt(page).click();
-    await equipToOrder(page);
-    await expect(hintText(page)).toContainText(ORDER_HINT);
-    await expectPanelInFields(page);
+    // Cada carta do Equipar: as duas fileiras suas à vista, para ver onde ela cai.
+    const top = async () => (await handPlace(page).boundingBox())!.y;
+    await glowToOrder(page, async () => {
+      const before = await top();
+      await expectWhollyInView(page, {
+        'a frase': hintPanel(page),
+        'os destinos do Equipar': equipPanel(page).getByRole('list', { name: 'Destinos' }),
+        'a mão': handPlace(page),
+        'a sua fileira de Ataque': row(page, 'ataque'),
+        'a sua fileira de Defesa': row(page, 'defesa'),
+      });
+      expect(await top(), 'a mão não anda').toBe(before);
+    });
+    await orderPanel(page).locator('button[data-acesa]').click();
+
+    // A vez de atacar: a frase do J, a sua fileira de Ataque (a que vai dobrar), a mão e a barra. Só os campos rolam; a página não.
+    await expect(hintText(page)).toHaveText(/^Jogue o J/);
     await settle(page);
-    await orderPanel(page).getByRole('button', { name: 'Atacar primeiro' }).click();
-    await expect(hintText(page)).toContainText(FIRST_ATTACK_HINT);
-    const attack = actionBar(page).getByRole('button', { name: ATTACK_BUTTON });
-    await expect(attack).toBeEnabled();
-    await expectPanelInFields(page);
     await expectWhollyInView(page, {
-      'o painel da dica 4': hintPanel(page),
+      'a frase': hintPanel(page),
       'a mão': hand(page),
       'a barra de ações': actionBar(page),
-      'o botão Atacar': attack,
+      'o botão Atacar': actionBar(page).getByRole('button', { name: ATTACK_BUTTON }),
+      'a sua fileira de Ataque': row(page, 'ataque'),
     });
-    await expect(gotIt(page)).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight), 'a página não rola').toBe(0);
     await expectNoHorizontalScroll(page);
     await axe(page);
 
-    // "Entendi" na dica 4 (a próxima, a de J, Q e K): a mão segue à vista, e o painel esvazia por inteiro com "Pular".
-    await gotIt(page).click();
-    await expect(hintPanel(page)).toHaveText(BUFFS_HINT);
-    await expectWhollyInView(page, { 'o painel da dica 5': hintPanel(page), 'a mão': hand(page), 'a barra de ações': actionBar(page) });
     await skip(page).click();
     await expect(hintPanel(page)).toHaveCount(0);
-    await expect(attack).toBeEnabled();
+    await expect(actionBar(page).getByRole('button', { name: ATTACK_BUTTON })).toBeEnabled();
     guard.expectClean();
   });
 });

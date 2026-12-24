@@ -139,11 +139,6 @@ export interface SessionDeps {
   onSeq?(seq: number): void;
 }
 
-export interface SessionOptions {
-  /** O tutorial conduz as reações na sequência guiada. */
-  autoPass?: boolean;
-}
-
 /** Quanto tempo um aviso fica na tela. */
 export const NOTICE_MS = 4_000;
 const AUTO_PASS_RETRY_MS = 1_000;
@@ -199,7 +194,6 @@ export class Session {
   readonly #deps: SessionDeps;
   readonly #listeners = new Set<() => void>();
   readonly #unsubscribe: () => void;
-  readonly #autoPassAllowed: boolean;
   #snapshot: SessionSnapshot;
   #chatSerial = 0;
   #prefs: Prefs;
@@ -244,11 +238,10 @@ export class Session {
     value: Marks;
   } = { view: null, base: null, seen: this.#seen, spent: this.#spent, value: NO_MARKS };
 
-  constructor(connection: RoomConnection, deps: SessionDeps, prefs: Prefs = DEFAULT_PREFS, options: SessionOptions = {}) {
+  constructor(connection: RoomConnection, deps: SessionDeps, prefs: Prefs = DEFAULT_PREFS) {
     this.#connection = connection;
     this.#deps = deps;
     this.#prefs = prefs;
-    this.#autoPassAllowed = options.autoPass !== false;
     const state = connection.state;
     this.#epoch = state?.epoch ?? null;
     if (connection.room) this.#history = forGame(this.#history, connection.room.gameNo);
@@ -614,7 +607,7 @@ export class Session {
   /** Passe automático: sai assim que a janela abre, uma vez por época (spec §3.7). */
   #reconcileAutoPass(): void {
     const { state, legal, pending, status } = this.#snapshot;
-    if (this.#disposed || !this.#autoPassAllowed || !state || pending || this.#autoPassLost) return;
+    if (this.#disposed || !state || pending || this.#autoPassLost) return;
     if (status === 'reconnecting' || status === 'stopped') return;
     if (this.#autoPassEpoch === state.epoch || !isPassOnlyReaction(state.view, legal)) return;
     this.#autoPassEpoch = state.epoch;

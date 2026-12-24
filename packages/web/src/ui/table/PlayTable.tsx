@@ -51,6 +51,7 @@ import { useSession } from '../useSession.ts';
 import { ActionBar } from './ActionBar.tsx';
 import { EndPanel } from './EndPanel.tsx';
 import { EquipPanel } from './EquipPanel.tsx';
+import { ExtraDrawPanel } from './ExtraDrawPanel.tsx';
 import { GameMenu } from './GameMenu.tsx';
 import { GraveyardDialog, type GraveyardMode } from './GraveyardDialog.tsx';
 import { MatchMusic } from './MatchMusic.tsx';
@@ -62,6 +63,7 @@ import { LuckPanel } from './LuckPanel.tsx';
 import { ResurrectionPanel } from './ResurrectionPanel.tsx';
 import { Table, type TableHint } from './Table.tsx';
 import { useDeadlineExpired } from './useClock.ts';
+import { useMatchStory } from './useMatchStory.ts';
 import { useRecordPastGame } from './useRecordPastGame.ts';
 import { useTableLooks, type TableLooksMode } from './useTableLooks.ts';
 
@@ -85,7 +87,7 @@ export interface PlayTableProps {
   concedeWarning?: string;
   /** O tutorial: um treino guiado. A faixa central e o menu dizem "Tutorial" no lugar do nível do bot. Vale com `training`. */
   tutorial?: true;
-  /** A dica do tutorial (o painel e a zona de que ela fala): a mesa a põe no lugar e contorna a zona. */
+  /** A dica do tutorial (o painel e o que ela acende): a mesa a põe acima da mão. */
   hint?: TableHint;
   /** Uma nota dentro do painel de fim (o tutorial põe aqui a dica do fim: o diálogo é modal e deixa o resto da página inerte). */
   endNote?: ReactNode;
@@ -134,9 +136,9 @@ export function PlayTable(props: PlayTableProps) {
   const table = useTableLooks(looksMode(props), snapshot.prefs.look ?? DEFAULT_LOOK, snapshot.room?.seats, view?.me, view?.opponent.id);
   // Sem `state` ainda não há o que desenhar.
   if (snapshot.state === null) return null;
-  const forcedReaction = !props.tutorial && isPassOnlyReaction(snapshot.state.view, snapshot.legal);
+  const forcedReaction = isPassOnlyReaction(snapshot.state.view, snapshot.legal);
   // Sem resposta possível (com ou sem carta na mão), a janela não convida a reagir: a batida "Você pode reagir" sai.
-  const noReply = !props.tutorial && isNoReplyReaction(snapshot.state.view, snapshot.legal);
+  const noReply = isNoReplyReaction(snapshot.state.view, snapshot.legal);
   return (
     // A aparência das cartas: no treino, a sua no seu lado e no que é seu (a mão, o Equipar, o cemitério), e a do bot no lado dele (fatia
     // 2); online, a de cada assento (fatia 3); o tutorial fica em cordel. Um provedor só, em volta do palco inteiro: o momento da especial
@@ -225,6 +227,7 @@ function PlayTableView({
   // O painel de fim (spec §2.5) só vem com a sala em FINISHED e a mesa quieta: não cobre o golpe final nem a cena da Exódia.
   const outcome = room?.status === 'FINISHED' ? room.outcome : undefined;
   const showEnd = room !== null && outcome !== undefined && !busy;
+  const story = useMatchStory(snapshot.replay, outcome, view.me, names);
   // A partida terminada vai para a conta assim que a sala vira FINISHED; com o replay (o treino já o traz, e online ele é
   // acrescentado quando chega), o painel oferece "Rever a partida". O convidado vê o convite para entrar.
   const { game: pastGame, guest, failed: notSaved } = useRecordPastGame(snapshot, view, names, training, looks);
@@ -495,7 +498,7 @@ function PlayTableView({
 
   // Chegou a sua vez de jogar (época nova): o foco vai para o painel, sem roubar de quem digita ou de um diálogo. Na revanche
   // o `state` novo pode chegar antes de o painel de fim sair: quando ele sai (`showEnd`), a vez conta de novo.
-  const turnEpoch = acting || equipping || ordering || resurrecting ? state.epoch : null;
+  const turnEpoch = acting || equipping || ordering || resurrecting || plays.extraDraw ? state.epoch : null;
   useEffect(() => {
     if (turnEpoch === null) return;
     if (document.querySelector('dialog[open]') || isTextEntry(document.activeElement)) return;
@@ -508,8 +511,7 @@ function PlayTableView({
   // desce até o pé dela, com a fileira de Ataque do oponente, a faixa e a Defesa dele acima. No PC a mesa cabe, e a vida do
   // oponente tem de ficar à vista na sua vez: nada rola. Uma vez por época, como o foco, e sem brigar com o jogador: se ele mesmo
   // rolou os campos nesta época (roda, toque arrastado, teclas de rolagem), nada rola. A rolagem é sempre instantânea (nunca suave,
-  // nem sem movimento reduzido) e não mexe no foco, que segue no painel de baixo. Com a dica do tutorial aberta no alto dos campos
-  // (`hint.open`), a rolagem espera ela fechar: do contrário a dica da vez de atacar sairia da vista justo quando chega.
+  // nem sem movimento reduzido) e não mexe no foco, que segue no painel de baixo.
   const attackEpoch = acting && phase === 'ATTACK_MAIN' ? state.epoch : null;
   const scrolledEpoch = useRef<number | null>(null);
   const userScrolledEpoch = useRef<number | null>(null);
@@ -533,16 +535,15 @@ function PlayTableView({
       fields.removeEventListener('keydown', onKey);
     };
   }, [attackEpoch]);
-  const hintOpen = hint?.open === true;
   useEffect(() => {
-    if (attackEpoch === null || busy || hintOpen || scrolledEpoch.current === attackEpoch) return;
+    if (attackEpoch === null || busy || scrolledEpoch.current === attackEpoch) return;
     scrolledEpoch.current = attackEpoch;
     if (userScrolledEpoch.current === attackEpoch || window.matchMedia?.(PC_QUERY).matches) return;
     const mine = document.querySelector(`[data-fileira="${rowKey(me, 'ATK')}"]`);
     const target = document.querySelector(`[data-fileira="${rowKey(opponent, 'DEF')}"]`);
     if (!mine || (insideFields(mine) && (target === null || insideFields(target)))) return;
     mine.scrollIntoView?.({ block: 'end', behavior: 'auto' });
-  }, [attackEpoch, busy, hintOpen, me, opponent]);
+  }, [attackEpoch, busy, me, opponent]);
 
   // Depois de ressuscitar pelo diálogo, o foco vai para a barra: o botão que abriu pode já nem existir.
   useEffect(() => {
@@ -664,6 +665,8 @@ function PlayTableView({
         panelRef={barRef}
       />
     );
+  } else if (phase === 'EXTRA_DRAW') {
+    panel = <ExtraDrawPanel names={names} deciding={plays.extraDraw} disabled={locked} notice={snapshot.notice} onSend={send} panelRef={barRef} />;
   } else if (phase === 'LUCK_SLOT') {
     panel = (
       <LuckPanel
@@ -768,6 +771,7 @@ function PlayTableView({
           score={room.score}
           me={view.me}
           names={names}
+          story={story}
           mineWants={room.seats.find((seat) => seat.playerId === view.me)?.wantsRematch ?? false}
           theirsWants={room.seats.find((seat) => seat.playerId !== view.me)?.wantsRematch ?? false}
           away={room.seats.find((seat) => seat.playerId !== view.me)?.connected === false}

@@ -5,8 +5,9 @@ import type { PlayerId, RulesConfig } from '@coringa/engine';
 import type { Names } from '@coringa/sim/text';
 import { useSyncExternalStore, type ComponentType } from 'react';
 import type { Cut } from '../../model/final-judgment.ts';
-import type { FieldTarget, FinalBlowInfo, RisingInfo, SlotDelivery } from '../../model/effects.ts';
+import type { FieldTarget, RisingInfo, SlotDelivery } from '../../model/effects.ts';
 import type { LuckSlotDrawnEvent } from '../../model/slot-motion.ts';
+import type { SceneCast } from '../../model/scene-cast.ts';
 import type { Beat, SceneKind } from '../../model/timeline.ts';
 import type { SceneBox } from './scene-box.ts';
 import type { SuperStealMomentProps } from './SuperStealMoment.tsx';
@@ -44,10 +45,10 @@ export interface SceneProps {
   box: SceneBox;
   /** A fileira das cenas de campo (a Devastação); `null` nas outras, ou sem ela. */
   field: FieldTarget | null;
+  /** As cartas que fizeram a jogada (o Reflect e os Absolutos); `null` ou nada nas outras, ou sem elas na mesa. */
+  cast?: SceneCast | null;
   /** O que a mesa diz da Ressurreição; `null` ou nada nas outras. */
   rising?: RisingInfo | null;
-  /** O que a mesa diz do golpe final (bloco B dos pontos do playtest, ponto 15); `null` ou nada nas outras. */
-  blow?: FinalBlowInfo | null;
   /**
    * Quanto tempo (ms) passou desde o começo de `beat` no relógio das batidas, o da inversão (`useBeatPlayer`). A cena monta quando a
    * cortina sobe, e numa CPU lenta isso atrasa: quem precisa do relógio da inversão (o vídeo do Juízo Final) acerta o seu por aqui.

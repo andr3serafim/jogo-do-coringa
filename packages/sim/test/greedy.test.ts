@@ -49,6 +49,12 @@ describe('greedy', () => {
     expect(decide(greedyBot, bought.state)).toEqual({ type: 'PLACE_EXTRA', row: 'ATK' });
   });
 
+  it('na janela da Compra extra (regras 24), compra sempre', () => {
+    const s = setup({ round: 4, roundKind: 'EQUIP', phase: { kind: 'EXTRA_DRAW', player: P1 }, initiative: P2, p1: { attack: [7, 7, 7] } });
+    s.players[0]!.extraDraws = [{ row: 'ATK', value: 7 }];
+    for (const bot of [greedyBot, turtleBot]) expect(decide(bot, s)).toEqual({ type: 'EXTRA_DRAW' });
+  });
+
   it('usa a fusão para recuperar o Mausoléu e depois recolher o K que completa Exódia', () => {
     const s = setup({ config: { resurrectSameTurn: true }, p1: { hand: ['A', 'A', 'A'], guard: 3 }, graveyard: ['K'] });
     const action = decide(greedyBot, s);

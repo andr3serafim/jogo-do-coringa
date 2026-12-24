@@ -42,8 +42,8 @@ export function checkInvariants(before: GameState, after: GameState, events: Gam
     const choice = card.kind === 'NUM' ? 'PLACE_EXTRA' : 'USE_LUCK_SPECIAL';
     if (!legalActions(viewFor(after, player)).some((action) => action.type === choice)) throw new Error(`fase LUCK_SLOT sem ${choice} legal`);
   }
-  // Compra extra (regras 20 a 23): só de trinca que existe, nunca de quem tem a iniciativa, na rodada de Ataque e até o fim do turno do dono. Antes do
-  // turno dele, só a do Equipar da rodada 4 em diante.
+  // Compra extra (regras 20 a 24): só de trinca que existe, nunca de quem tem a iniciativa, e até o fim do turno do dono. Antes do turno dele, só a do
+  // Equipar da rodada 4 em diante, e com a janela (regras 24) ela não passa do Equipar.
   for (const p of after.players) {
     const trios = currentTrios(p);
     for (const t of p.extraDraws ?? []) {
@@ -55,6 +55,7 @@ export function checkInvariants(before: GameState, after: GameState, events: Gam
     const beforeTurns = after.roundKind === 'EQUIP' || after.phase.kind === 'ORDER_CHOICE';
     if (after.phase.kind === 'EQUIP') throw new Error('Compra extra que passou da rodada de Ataque');
     if (!beforeTurns && after.turnOrder[after.turnIndex] === p.id) continue;
+    if (after.config.extraDrawWindow === true && after.roundKind !== 'EQUIP') throw new Error('Compra extra do Equipar que passou da janela');
     if (after.config.extraDrawFromEquip !== true || after.round <= OPENING_ROUNDS) throw new Error('Compra extra fora do turno do dono');
     if (!beforeTurns && after.turnIndex === 1) throw new Error('Compra extra depois do turno do dono');
   }

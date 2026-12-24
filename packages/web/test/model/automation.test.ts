@@ -100,15 +100,6 @@ describe('Session: passe automático (spec §3.7)', () => {
     expect(connection.sent).toEqual([{ type: 'act', id: 'fake-1', action: PASS, options: { auto: true } }]);
   });
 
-  it('no tutorial, o jogador passa à mão quando a sequência guiada pede', async () => {
-    const connection = new FakeConnection();
-    const session = new Session(connection, fakeDeps().deps, DEFAULT_PREFS, { autoPass: false });
-    connection.emitState(stateMessage(passOnlyView(), { epoch: 3 }));
-    expect(connection.sent).toHaveLength(0);
-    await session.play(PASS);
-    expect(connection.sent).toEqual([{ type: 'act', id: 'fake-1', action: PASS, options: undefined }]);
-  });
-
   it('passa mesmo com a antiga preferência desligada', () => {
     const { connection } = setup({}, { ...DEFAULT_PREFS, autoPass: false });
     connection.emitState(stateMessage(passOnlyView(), { epoch: 3 }));

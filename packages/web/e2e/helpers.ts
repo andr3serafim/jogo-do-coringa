@@ -71,14 +71,18 @@ export async function settled(page: Page): Promise<void> {
   );
 }
 
-/** O axe sobre a tela aberta: nenhuma violação `serious` ou `critical` (spec §7), com todas as regras ligadas. */
-export async function axe(page: Page): Promise<void> {
+/**
+ * O axe sobre a tela aberta: nenhuma violação `serious` ou `critical` (spec §7), com todas as regras ligadas. Ele junta o resultado numa página
+ * em branco, que abre e fecha no mesmo contexto. Quem anda o relógio (`clock.runFor`, que roda em todas as páginas do contexto) enquanto ele
+ * olha passa `samePage`: sem ela, o relógio às vezes pega essa página fechando, e o teste cai com "Target page … has been closed".
+ */
+export async function axe(page: Page, { samePage = false } = {}): Promise<void> {
   // As batidas (opacidade, movimento) mudam o contraste que o axe calcula: ele olha a tela parada. Uma animação infinita (um
   // spinner de amanhã) nunca para: só as que têm fim contam. Antes, a mesa sem batida: com o ritmo de leitura (2026-12-14) a virada da
   // rodada passa dos 5 s, e o que se espera é o estado, nunca o tempo (fora da mesa não há palco, e nada espera).
   await expect(page.locator('[data-palco][data-ocupado]')).toHaveCount(0);
   await settled(page);
-  const { violations } = await new AxeBuilder({ page }).analyze();
+  const { violations } = await new AxeBuilder({ page }).setLegacyMode(samePage).analyze();
   const blocking = violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
     .map((violation) => {
@@ -316,8 +320,9 @@ async function playOnce(page: Page, options: PlayOptions): Promise<string | null
   const destination = equip.getByRole('list', { name: 'Destinos' }).getByRole('button').first();
   const confirm = equip.getByRole('button', { name: 'Confirmar', exact: true });
   const order = orderPanel(page).getByRole('button').first();
-  // A janela da Ressurreição (ponto 16): o `playOnce` guarda (passa), como passa a reação.
+  // As janelas da Ressurreição (ponto 16) e da Compra extra (regras 24): o `playOnce` passa, como passa a reação.
   const keep = page.getByRole('region', { name: 'Janela da Ressurreição' }).getByRole('button', { name: /^(Guardar|Dispensar)$/ });
+  const dismiss = page.getByRole('region', { name: 'Compra extra' }).getByRole('button', { name: 'Dispensar', exact: true });
   const bar = actionBar(page);
   const pass = bar.getByRole('button', { name: 'Passar', exact: true });
   const attack = bar.getByRole('button', { name: ATTACK_BUTTON });
@@ -328,6 +333,7 @@ async function playOnce(page: Page, options: PlayOptions): Promise<string | null
     (await attempt('Confirmar o Equipar', confirm)) ??
     (options.order === 'leave' ? null : await attempt('ordem', order)) ??
     (await attempt('Guardar a Ressurreição', keep)) ??
+    (await attempt('Dispensar a Compra extra', dismiss)) ??
     (await attempt('Passar', pass)) ??
     (await attempt('Atacar', attack)) ??
     (await attempt('Encerrar turno', endTurn))

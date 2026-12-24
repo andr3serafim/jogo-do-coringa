@@ -1,9 +1,9 @@
 // Regras 19 (autor em 2026-12-21): nas duas rodadas de Equipar do começo, J, Q e K da mão também se equipam (J nos Bônus de Ataque, Q nos de
 // Defesa, K na Guarda), em segredo, junto com as numéricas, e revelados com elas. Nenhum efeito acontece nesse momento: sem janela de reação,
 // sem escudo da Defesa Absoluta (liga no começo da 3ª rodada), sem Juízo Final (travado: `exodiaLocked`) e sem cura passiva até a 3ª rodada.
-// Ás e Selvagem ficam na mão. Regras 21 (autor em 2026-12-22): uma especial só por rodada, para os dois (`openingSingleSpecial`). Valem também o
-// limite dos Bônus (`buffLimit`) e o da Guarda (até `exodiaGuard` K). Sem a chave nova (replays das regras 19 e 20), quantas couberem, com o
-// limite da iniciativa (1 J e 1 Q por rodada para quem a tem).
+// Ás e Selvagem ficam na mão. Regras 25 (autor em 2026-12-24): até uma de cada tipo por rodada, para os dois (`openingOnePerKind`). Valem também o
+// limite dos Bônus (`buffLimit`) e o da Guarda (até `exodiaGuard` K). Nos replays de antes: uma só ao todo (regras 21, `openingSingleSpecial`) ou
+// quantas couberem (regras 19 e 20), com o limite da iniciativa (1 J e 1 Q por rodada para quem a tem).
 import { fail } from './errors.ts';
 import type { PlayerId, RulesConfig, SpecialCard } from './types.ts';
 
@@ -22,7 +22,7 @@ export function openingSpecialsOn(config: Pick<RulesConfig, 'openingSpecials'>, 
   return config.openingSpecials === true && round <= OPENING_ROUNDS;
 }
 
-/** Quantas especiais da mão cada jogador equipa numa rodada de Equipar do começo: uma (regras 21); sem a chave, quantas couberem. */
+/** Quantas especiais da mão, ao todo, cada jogador equipa numa rodada de Equipar do começo: uma nas regras 21; fora delas, quantas couberem (`openingRoom`). */
 export function openingLimit(config: Pick<RulesConfig, 'openingSingleSpecial'>): number {
   return config.openingSingleSpecial === true ? 1 : Infinity;
 }
@@ -41,29 +41,35 @@ export interface OpeningSide {
   guard: readonly SpecialCard[];
 }
 
+/** O Equipar do começo limita quantas especiais entram por rodada (regras 21 ou 25), e não só o espaço da mesa. */
+export function openingIsLimited(config: Pick<RulesConfig, 'openingSingleSpecial' | 'openingOnePerKind'>): boolean {
+  return config.openingSingleSpecial === true || config.openingOnePerKind === true;
+}
+
 /**
- * Quantos J, Q e K ainda cabem: o limite dos Bônus e, para quem tem a iniciativa, 1 J e 1 Q por rodada; na Guarda, até `exodiaGuard` K (o
- * autor, 2026-12-21: o máximo são 4, e o que passa fica na mão).
+ * Quantos J, Q e K ainda cabem nesta rodada: o limite dos Bônus; na Guarda, até `exodiaGuard` K (o autor, 2026-12-21: o máximo são 4, e o que
+ * passa fica na mão); e um de cada (regras 25), ou, antes delas, 1 J e 1 Q para quem tem a iniciativa.
  */
 export function openingRoom(
-  config: Pick<RulesConfig, 'buffLimit' | 'initiativeBuffCap' | 'exodiaGuard' | 'openingSpecials'>,
+  config: Pick<RulesConfig, 'buffLimit' | 'initiativeBuffCap' | 'exodiaGuard' | 'openingSpecials' | 'openingOnePerKind'>,
   side: OpeningSide,
   hasInitiative: boolean,
 ): { J: number; Q: number; K: number } {
-  const cap = config.initiativeBuffCap === true && hasInitiative ? 1 : Infinity;
+  const each = config.openingOnePerKind === true ? 1 : Infinity;
+  const cap = config.initiativeBuffCap === true && hasInitiative ? 1 : each;
   return {
     J: Math.max(0, Math.min(cap, config.buffLimit - side.attackBuffs.length)),
     Q: Math.max(0, Math.min(cap, config.buffLimit - side.defenseBuffs.length)),
-    K: Math.max(0, guardLimit(config) - side.guard.length),
+    K: Math.max(0, Math.min(each, guardLimit(config) - side.guard.length)),
   };
 }
 
 /**
  * Confere as especiais escolhidas para o Equipar do começo e as devolve como cartas da mão, na ordem dada. Recusa fora do começo, carta
- * repetida, fora da mão, Ás ou Selvagem, mais de uma por rodada (`openingLimit`), e J, Q ou K além do que cabe (`openingRoom`).
+ * repetida, fora da mão, Ás ou Selvagem, mais de uma ao todo nas regras 21 (`openingLimit`), e J, Q ou K além do que cabe (`openingRoom`).
  */
 export function checkOpeningSpecials(
-  config: Pick<RulesConfig, 'openingSpecials' | 'openingSingleSpecial' | 'buffLimit' | 'initiativeBuffCap' | 'exodiaGuard'>,
+  config: Pick<RulesConfig, 'openingSpecials' | 'openingSingleSpecial' | 'openingOnePerKind' | 'buffLimit' | 'initiativeBuffCap' | 'exodiaGuard'>,
   round: number,
   side: OpeningSide,
   player: PlayerId,
@@ -86,7 +92,7 @@ export function checkOpeningSpecials(
     if (count <= room[role]) continue;
     const zone = role === 'J' ? side.attackBuffs : role === 'Q' ? side.defenseBuffs : side.guard;
     const limit = role === 'K' ? config.exodiaGuard : config.buffLimit;
-    fail(room[role] < limit - zone.length ? 'INITIATIVE_LIMIT' : 'BUFF_LIMIT', `cabem ${room[role]} ${role} nesta rodada`);
+    fail(config.openingOnePerKind !== true && room[role] < limit - zone.length ? 'INITIATIVE_LIMIT' : 'BUFF_LIMIT', `cabem ${room[role]} ${role} nesta rodada`);
   }
   return cards;
 }

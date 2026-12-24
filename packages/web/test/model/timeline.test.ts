@@ -622,9 +622,9 @@ describe('o golpe dentro do Ataque Absoluto (sub-projeto 6 §7.1)', () => {
     expect(absorbed!.absorbed).toBe(true);
   });
 
-  it('a batida que conta os totais não é a do golpe absorvido', () => {
+  it('os totais esperam também o golpe absorvido', () => {
     const beats = buildTimeline([ABS_ATTACK, HIT, REMOVED], LIVE);
-    expect(damageBeatIndex(beats)).toBe(-1);
+    expect(damageBeatIndex(beats)).toBe(1);
   });
 });
 

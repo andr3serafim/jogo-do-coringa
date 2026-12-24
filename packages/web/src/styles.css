@@ -335,7 +335,7 @@
 /*
  * Soltura do arrasto (spec do polimento, §6): enquanto uma carta está no ar, o gesto marca as zonas onde ela pode cair
  * (`data-soltar-ativo`) e a que está sob o dedo (`data-soltar-sob`). A válida ganha um contorno PARADO, ouro tracejado entre duas
- * linhas de tinta (a mesma família do destaque da dica, que é cheio); a que está sob o dedo, um cheio e mais grosso, com um véu de ouro.
+ * linhas de tinta (a mesma família do que a dica acende, que é cheio); a que está sob o dedo, um cheio e mais grosso, com um véu de ouro.
  * Sem animação nem transição, e igual com movimento reduzido (spec §10.4: nada de piscar). É uma camada de `::before` que não pega o
  * mouse: o `::after` é do destaque da dica, e o `outline` e o `box-shadow` do próprio elemento são do halo de foco e do anel de alvo das
  * cartas (a zona `carta:<id>` é uma carta-alvo). O anel fica dentro da zona, ou por fora em até 6 px nas zonas pequenas e nas fileiras (`--soltar-folga` negativa): o respiro do campo (10 px ou mais em volta) o deixa passar sem o corte dos campos, que rolam por dentro.
@@ -532,42 +532,100 @@
 }
 
 /*
- * O destaque da dica do tutorial (spec do polimento, §5): a zona de que a dica fala (`data-dica`) ganha um contorno PARADO, ouro com
- * borda de tinta (tinta por fora e por dentro, para o ouro ler sobre a capa rosa, a verde e a tinta). Sem animação nem transição, e
- * igual com movimento reduzido (spec §10.4: nada de piscar). É uma camada de `::after` que não pega o mouse, e não o `outline` ou o
- * `box-shadow` do próprio elemento: o painel de baixo recebe foco por código (`:focus-visible` usa os dois) e os campos rolam por
- * dentro, onde um anel de fora, num filho que encosta na borda, seria cortado. O anel fica dentro da zona (no respiro dela); nas fileiras,
- * e no PC também na mão e no painel de baixo, que têm folga em volta e não têm respiro, fica por fora (`--dica-folga` negativa), para
- * não tapar o valor das cartas. Abaixo das camadas da cena e da faixa.
+ * A dica do tutorial (spec 2026-12-23-cinco-melhorias §1). O que ela acende (`data-acesa`): a carta e o botão da jogada sugerida ganham um anel
+ * PARADO de ouro com borda de tinta e um halo. Sem animação nem transição, e igual com movimento reduzido (spec §10.4: nada de piscar). É uma
+ * camada de `::after`, e não o `outline` ou o `box-shadow` do próprio elemento, que são do foco e do anel de alvo; feito de sombra, o anel não
+ * conta como rolagem nas listas que rolam. Na mão, ele toma o lugar do fio de ouro de quem joga, que diria o mesmo. Tem a altura da carta, e não
+ * a do item (que sobra embaixo do botão), e sobe os 14 px da carta escolhida.
  */
 @layer components {
-  [data-dica] {
-    position: relative;
+  li[data-acesa] {
+    z-index: 14;
   }
 
-  [data-dica]::after {
+  [data-acesa]::after {
     content: '';
     position: absolute;
     z-index: 1;
-    inset: var(--dica-folga, 3px);
+    inset: 0;
     pointer-events: none;
-    border: 3px solid var(--color-ouro);
-    outline: 2px solid var(--color-tinta);
-    box-shadow: inset 0 0 0 2px var(--color-tinta);
+    border-radius: 4px;
+    box-shadow:
+      0 0 0 3px var(--color-ouro),
+      0 0 0 5px var(--color-tinta),
+      0 0 16px 10px rgb(245 194 56 / 0.6);
   }
 
-  [data-dica='rows'] {
-    --dica-folga: -8px;
+  /* No botão a camada cobre a borda, e segue sendo alvo do toque (a do carimbo que afunda, `:active::after`, é a mesma). */
+  .carimbo[data-acesa]::after {
+    inset: -3px;
+    pointer-events: auto;
+    border-radius: 0;
   }
 
-  /* No PC a mão e o painel de baixo não têm respiro em volta (dividem a linha): o anel fica por fora, na folga entre os dois. */
+  li[data-acesa]::after {
+    bottom: auto;
+    aspect-ratio: 0.72;
+  }
+
+  :is([data-mao], [data-step='cartas']) li[data-acesa]::after {
+    aspect-ratio: auto;
+    height: var(--hand-h);
+  }
+
+  li[data-acesa]:has([aria-pressed='true'])::after {
+    translate: 0 -14px;
+  }
+
+  /*
+   * O lugar do painel, sempre reservado e da mesma altura enquanto o tutorial dura: a mão não anda quando a frase chega ou sai. A mais alta
+   * (a que só conta algo, com o "Entendi" do lado) cresce para cima, sobre a borda do campo.
+   */
+  .dica-lugar {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    height: 62px;
+    padding: 6px 12px 0;
+  }
+
+  .dica-frase {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    max-width: 44rem;
+    border: 3px solid var(--color-tinta);
+    outline: 2px solid var(--color-ouro);
+    background: var(--color-papel);
+    padding: 6px 10px;
+    color: var(--color-tinta);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  .dica-frase[data-conta] {
+    font-size: 13px;
+  }
+
   @media (width >= theme(--breakpoint-pc)) {
-    [data-dica='hand'],
-    [data-dica='equip'],
-    [data-dica='order'],
-    [data-dica='actionBar'],
-    [data-dica='reaction'] {
-      --dica-folga: -8px;
+    .dica-lugar {
+      grid-column: 1 / -1;
+      align-items: center;
+      height: 66px;
+      padding: 0 0 12px;
+    }
+
+    .dica-frase,
+    .dica-frase[data-conta] {
+      width: auto;
+      gap: 18px;
+      padding: 8px 18px;
+      font-size: 18px;
     }
   }
 }
@@ -1301,7 +1359,7 @@ li[data-sem-jogada][data-parado] {
   transition: none;
 }
 
-li[data-joga]::after {
+li[data-joga]:not([data-acesa])::after {
   content: '';
   position: absolute;
   left: 14%;
@@ -1428,7 +1486,7 @@ li[data-joga]::after {
  * então mesmo a oitava (7 × 15 ms de atraso) já assentou quando a batida acaba.
  */
 .fileira-golpe[data-golpe] > ul > li:not([data-vaga]) {
-  animation-delay: calc(var(--ordem, 0) * 15ms);
+  animation-delay: calc(var(--golpe-atraso, 0ms) + var(--ordem, 0) * 15ms);
   animation-fill-mode: both;
 }
 
@@ -3153,6 +3211,11 @@ span:has(> [data-total]) > svg {
   z-index: 10;
 }
 
+/* A carta que cruza a mesa voa como cópia: a de onde ela saiu fica escondida, mesmo se o Motion devolver o `visibility` dela. */
+[data-golpeando-escondida] {
+  visibility: hidden !important;
+}
+
 /* O corte fica no recorte do campo dele, a 21° (menos deitado que o protótipo, pedido do autor). */
 .marcas-golpe-recorte {
   position: absolute;
@@ -3193,6 +3256,22 @@ span:has(> [data-total]) > svg {
   opacity: 0;
   background: linear-gradient(180deg, #ffe3a3 0 7%, #5a120a 16%, #120404 32%, #000 50%, #120404 68%, #5a120a 84%, #ffe3a3 93% 100%);
   clip-path: polygon(0 50%, 6% 44%, 12% 41%, 19% 35%, 26% 32%, 33% 26%, 41% 22%, 50% 17%, 58% 22%, 66% 25%, 74% 32%, 81% 34%, 88% 41%, 94% 45%, 100% 50%, 94% 55%, 88% 60%, 81% 64%, 74% 69%, 66% 74%, 58% 79%, 50% 83%, 41% 78%, 33% 73%, 26% 68%, 19% 64%, 12% 58%, 6% 56%);
+}
+
+/* O número do golpe (spec 2026-12-23-cinco-melhorias §2): o lugar e o tamanho são medidos (`StrikeFlight.tsx`), e os instantes, do modelo. */
+.numero-golpe {
+  position: absolute;
+  border: 0.05em solid var(--color-tinta);
+  background: var(--color-vermelho);
+  padding: 0.08em 0.22em;
+  color: var(--color-papel);
+  font-family: var(--font-texto);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0.06em 0.06em 0 var(--color-tinta);
+  opacity: 0;
 }
 
 /* A piscada: clara, mas não branca total (o pico de 38% mora no modelo). */

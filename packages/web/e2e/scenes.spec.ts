@@ -75,15 +75,14 @@ async function tapTable(page: Page): Promise<void> {
 
 /** O golpe final (bloco B dos pontos do playtest, ponto 15), nos dois lados: roda em cada tamanho, inclusive no PC baixo. */
 function finalBlowTests(): void {
-  test('o seu golpe final é o golpe comum com congelamento: a fileira investe, o número no retrato do Bot, sem tarjas, inversão nem carimbo, e o retrato dele racha', async ({ page }) => {
+  test('o seu golpe final é o golpe comum com congelamento: a carta cruza a mesa, o número no campo do Bot, sem tarjas, inversão nem carimbo, e o retrato dele racha', async ({ page }) => {
     const guard = failOnConsoleErrors(page);
     await openAt(page, 35, 168, SPECIALS_GAME);
     const inverted = await watchInversion(page);
     await replayControl(page, 'Próximo passo').click();
     await expect(page.locator('[data-cena="FINAL_BLOW"]')).toHaveCount(1);
     await expect(page.locator('[data-fileira][data-golpe="investe"]')).toHaveCount(1);
-    await expect(page.locator('[data-golpe-final] [data-alvo]')).toHaveAttribute('data-alvo', 'oponente');
-    await expectInView(page, '[data-golpe-final] [data-dano]');
+    await expectInView(page, '[data-dano-golpe="p2"]');
     await expect(page.locator('[data-cortina][data-ativa]')).toHaveCount(0);
     await expect(page.locator('[data-golpe-final] [data-tarja], [data-corte], [data-carimbo]')).toHaveCount(0);
     await expectNoSideScroll(page);
@@ -95,13 +94,12 @@ function finalBlowTests(): void {
     guard.expectClean();
   });
 
-  test('o golpe final do Bot: o número no seu retrato, sem carimbo, e o toque pula para o seu retrato rachado e a vida 0', async ({ page }) => {
+  test('o golpe final do Bot: o número no seu campo, sem carimbo, e o toque pula para o seu retrato rachado e a vida 0', async ({ page }) => {
     const guard = failOnConsoleErrors(page);
     await openAt(page, 19, 89, ABSOLUTES_GAME);
     await replayControl(page, 'Próximo passo').click();
     await expect(page.locator('[data-cena="FINAL_BLOW"]')).toHaveCount(1);
-    await expect(page.locator('[data-golpe-final] [data-alvo]')).toHaveAttribute('data-alvo', 'voce');
-    await expectInView(page, '[data-golpe-final] [data-dano]');
+    await expectInView(page, '[data-dano-golpe="p1"]');
     await expect(page.locator('[data-carimbo]')).toHaveCount(0);
     await expectNoSideScroll(page);
     await tapTable(page);

@@ -133,7 +133,7 @@ export function noPlayReasonText(card: SpecialCard, reason: NoPlayReason | null,
     case 'EQUIP_ROUND':
       return 'no Equipar as especiais esperam na mão; elas se jogam nas rodadas de Ataque, no seu turno';
     case 'OPENING_LIMIT':
-      return 'só é possível equipar uma especial (J, Q ou K) em cada uma das duas rodadas iniciais; as outras esperam na mão';
+      return 'só é possível equipar uma de cada tipo (um J, uma Q e um K) em cada uma das duas rodadas iniciais; as repetidas esperam na mão';
     case 'OPENING_DONE':
       return 'o seu Equipar desta rodada já está fechado; a especial espera na mão';
     case 'OPENING_KIND':
@@ -423,6 +423,7 @@ const CLOCK_START_TEXT: Record<DeadlineKind, string> = {
   EQUIP: 'Monte suas cartas',
   ORDER: 'Escolha a ordem',
   RESURRECTION: 'Sua Ressurreição',
+  EXTRA_DRAW: 'Sua Compra extra',
   LUCK_SLOT: 'Escolha o uso da carta',
 };
 
@@ -768,6 +769,10 @@ export const GAME_NOT_SAVED_TEXT = 'Não deu para guardar esta partida.';
 const whoText = (id: PlayerId, me: PlayerId, names: OutcomeNames): string => (id === me ? 'Você' : names.opponent);
 
 export const DURATION_LABEL = 'Duração';
+export const BIGGEST_LABEL = 'Maior golpe';
+export const TOTAL_DAMAGE_LABEL = 'Dano total';
+/** De quem é cada número do dano total, na ordem. */
+export const TOTAL_DAMAGE_NOTE = 'seu × dele';
 
 /** A escolha da vida inicial, na criação da sala e no treino (sub-projeto 5, R3). */
 export const HP_CHOICE_LABEL = 'Vida inicial';
@@ -990,7 +995,7 @@ export const RULES_SECTIONS: readonly RulesSection[] = [
     items: [
       'O ciclo é Equipar, Equipar, Ataque, Equipar, Ataque, e assim por diante.',
       'Equipar: cada jogador recebe 4 cartas, uma a menos por especial que já tem na mão (com 4 especiais, nenhuma). As especiais (J, Q, K, A e Coringa Selvagem) vão para a mão. As numéricas vão para o campo: você vê todas de uma vez e você escolhe a fileira e a ordem de cada uma, Ataque ou Defesa (8 cartas no máximo em cada); a primeira que você põe numa fileira fica na frente da fila. Com as duas cheias, a nova carta substitui a última de uma fileira (a antiga vai para o cemitério) ou é descartada. Os dois montam ao mesmo tempo, em segredo.',
-      'Nas duas primeiras rodadas (as de Equipar do começo), cada jogador também pode equipar uma especial da mão em cada uma, e só uma: um J, uma Q ou um K, em segredo, junto com as numéricas. Os efeitos valem a partir da 3ª rodada. O Ás e o Coringa Selvagem esperam o Ataque.',
+      'Nas duas primeiras rodadas (as de Equipar do começo), cada jogador também pode equipar especiais da mão, até uma de cada tipo por rodada: um J, uma Q e um K, em segredo, junto com as numéricas. Os efeitos valem a partir da 3ª rodada. O Ás e o Coringa Selvagem esperam o Ataque.',
       'A mão guarda no máximo 4 especiais: a que passaria disso volta ao monte, que é embaralhado.',
       'Ataque: quem tem a iniciativa escolhe atacar primeiro ou defender. Cada jogador tem um turno: joga as especiais que quiser e declara o ataque, que é obrigatório se a fileira de Ataque tiver cartas. Quem defende abre mão do turno e das reações da rodada; em troca, a Defesa base dele dobra antes dos Q (30 com 2 Q: 30 × 2 × 3 = 180).',
       'Iniciativa: começa sorteada. No fim de cada rodada de Ataque, fica com quem causou mais dano nela (o dano devolvido por um Reflect conta para quem o lançou; o do Roubo, não). No empate, inclusive 0 a 0, não muda. Durante o Ataque, a faixa do centro mostra o dano de cada um na rodada.',
@@ -1039,7 +1044,7 @@ export const RULES_SECTIONS: readonly RulesSection[] = [
       'Quina e Slot da Sorte: 5 ou mais numéricas do mesmo valor na mesma fileira formam uma quina, que também é quadra e mantém o bônus dela. Cada quina nova, ao fim da jogada que a formou, sorteia 1 carta do cemitério (na revelação do Equipar, antes da Ressurreição, primeiro quem tem a iniciativa). Com a quina que se desfaz antes do sorteio, nada sai; a sexta carta igual não abre outro Slot.',
       'Numérica sorteada: sai do cemitério e fica presa à quina; o valor dela soma na base da fileira, antes do multiplicador (Defesa ×2 do Defender incluído). Quando a quina se desfaz, a carta presa volta ao cemitério, sem curar. Com o Mausoléu de quem formou a quina (temporário ou permanente), as especiais do cemitério também entram no sorteio; sem carta elegível, a mesa avisa e a quina segue valendo como quadra.',
       'Especial sorteada: é usada na hora, como na Ressurreição S+, e nunca vai para a mão. J e Q entram nos Bônus sem gastar o limite da iniciativa; K vai para a Guarda e abre reação; o Ás e o Selvagem pedem a sua escolha (o tempo esgotado devolve a carta ao cemitério). Sem espaço nos Bônus ou sem alvo para o Ás, a carta volta ao cemitério. O Slot não é coleta: funciona na trava e não a inicia nem renova.',
-      'Compra extra: 3 ou mais numéricas do mesmo valor na mesma fileira formam uma trinca, que não soma valor. Se você está sem a iniciativa, cada trinca nova ativa na hora uma compra de 1 carta do monte, usada no seu turno, antes do ataque. Vale a que formar no turno, por Roubo ou Ressurreição, e a que formar no Equipar, da rodada 4 em diante, que espera a sua vez. Se a trinca se desfizer antes, ou sem usar até o fim do seu turno, a compra se perde. A numérica entra na fileira que você escolher; com as duas cheias, no lugar da última, que vai ao cemitério (a da quadra fica). A especial é usada na hora, como a do Slot da Sorte. Se a carta comprada formar outra trinca, vale outra Compra extra.',
+      'Compra extra: 3 ou mais numéricas do mesmo valor na mesma fileira formam uma trinca, que não soma valor. Se você está sem a iniciativa, cada trinca nova vale 1 carta do monte, comprada assim que ela se forma. Vale a do seu turno, por Roubo ou Ressurreição, usada até o ataque, e a do Equipar, da rodada 4 em diante, usada logo depois da revelação. Sem usar na hora, ou se a trinca se desfizer antes, a compra se perde. A numérica entra na fileira que você escolher; com as duas cheias, no lugar da última, que vai ao cemitério (a da quadra fica). A especial é usada na hora, como a do Slot da Sorte. Se a carta comprada formar outra trinca, vale outra Compra extra.',
       'Defesa Absoluta (4 Q): o 4º Q liga o escudo. Até o fim do primeiro turno do oponente que termina com ataque, você é imune a dano, a Armadilha, a Roubo, a Roubo S+, a Sacrifício e a Devastação; só o Ataque Absoluto fura a imunidade a dano (quebra os seus K e causa o dano normal). Enquanto você tiver os 4 Q, a DEF segue × 5. A Fortaleza vale durante o escudo e depois dele. Após um ataque, a carta da frente da Defesa fica se a fileira tiver menos de 8 cartas. Com a fileira cheia, a frente vai para o cemitério. Quando o escudo acaba, os 4 Q ficam e podem ser alvo de Armadilha, Sacrifício e Roubo S+. Todo 4º Q que entra liga o escudo de novo.',
       'Ataque Absoluto (4 J): multiplicador 5× e quebra todos os K do alvo. Depois do ataque, 1 J vai para o cemitério.',
       'Juízo Final (4 K na Guarda): vence na hora, depois da janela de reação.',

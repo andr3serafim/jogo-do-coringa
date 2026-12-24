@@ -59,7 +59,7 @@ function pointerSpot(event: PointerEvent<HTMLElement>): { x: number; y: number }
 }
 
 export function Hand({ cards }: { cards: SpecialCard[] }) {
-  const { selectedCardId, hintZone, onSelectCard, handNote } = useTableUi();
+  const { selectedCardId, onSelectCard, handNote } = useTableUi();
   if (cards.length === 0) {
     // A mão vazia é figura (decisoes.md 2026-11-25 (4)): três cartas apagadas em leque; o texto fica para o leitor de tela.
     return (
@@ -86,8 +86,6 @@ export function Hand({ cards }: { cards: SpecialCard[] }) {
       <ul
         role="list"
         aria-label="Sua mão"
-        // O contorno da dica do tutorial (`styles.css`, `[data-dica]`) fica folgado: o convite a olhar a mão, sem tapar nenhuma carta.
-        data-dica={hintZone === 'hand' ? 'hand' : undefined}
         className="flex w-full list-none justify-center px-3 pb-2 pt-[18px] pc:px-0 pc:pb-0 pc:pt-3.5"
       >
         {cards.map((card, index) => (
@@ -113,7 +111,7 @@ interface HandCardProps {
 }
 
 function HandCard({ card, index, count, selected }: HandCardProps) {
-  const { onSelectCard, handDrag, locked, liveCards = null, barredCards, handNote, onCloseNote } = useTableUi();
+  const { onSelectCard, handDrag, locked, liveCards = null, barredCards, handNote, onCloseNote, lit } = useTableUi();
   const item = useRef<HTMLLIElement>(null);
   const note = handNote?.cardId === card.id ? handNote.balloon : null;
   // O balão da mão fecha como os outros; o estado dele mora na mesa (o tempo de leitura, o segundo toque, o `state` novo).
@@ -186,6 +184,7 @@ function HandCard({ card, index, count, selected }: HandCardProps) {
       data-sem-jogada={idle ? '' : undefined}
       data-barrada={barred ? '' : undefined}
       data-joga={live ? '' : undefined}
+      data-acesa={lit?.cards.includes(card.id) ? '' : undefined}
       data-parado={reduced ? '' : undefined}
     >
       <span

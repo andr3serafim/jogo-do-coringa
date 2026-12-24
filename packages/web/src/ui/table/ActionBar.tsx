@@ -48,6 +48,7 @@ import { previewsOf, previewsWithout, type Previews } from '../../model/preview.
 import { blockedRole, fusionWildCountOf, kingCountOf, type CardPlay, type Target, type TablePlays } from '../../model/plays.ts';
 import type { Notice } from '../../model/session.ts';
 import { useAnim } from '../anim/context.ts';
+import { useLitButton, useTableUi } from './context.ts';
 import { MAIN_ICON, TileButton } from './controls.tsx';
 import { AttackIcon, CancelIcon, CancelReflectIcon, DefenseIcon, DevastateIcon, EmptyHandIcon, EndTurnIcon, ExtraDrawIcon, ReflectIcon } from './icons.tsx';
 import { resurrectDetailText, type TableNames } from './labels.ts';
@@ -135,6 +136,7 @@ export function ActionBar(props: ActionBarProps) {
   const attacking = plays.finish?.type === 'DECLARE_ATTACK';
   const armed = attacking && previews.mine.absolute;
   const { reduced } = useAnim();
+  const lit = useLitButton();
 
   return (
     <section
@@ -174,6 +176,7 @@ export function ActionBar(props: ActionBarProps) {
                 detail={option.key === 'SUPER_STEAL' ? SUPER_STEAL_DETAIL : undefined}
                 icon={<PlayArt play={option} kingCount={kingCountOf(option, cardPlays)} fusionWildCount={fusionWildCountOf(option, cardPlays)} />}
                 disabled={disabled}
+                data-acesa={lit(option.key)}
                 onClick={() => props.onPlay(option)}
               />
             </li>
@@ -249,6 +252,7 @@ export function ActionBar(props: ActionBarProps) {
                     detail={attackPreviewText(previews.mine, opponent, previews.lives)}
                     icon={<AttackIcon className={MAIN_ICON} />}
                     data-absoluto={armed ? '' : undefined}
+                    data-acesa={lit('DECLARE_ATTACK')}
                     disabled={disabled}
                     onClick={() => props.onSend(plays.finish!)}
                   />
@@ -384,6 +388,7 @@ interface TargetListProps {
  */
 function TargetList({ view, names, targets, before, disabled, marked, described, onSeen, onPoint, onTarget }: TargetListProps) {
   const opponent = names.opponent;
+  const { lit } = useTableUi();
   const cards = useMemo(() => {
     const { attackBuffs, defenseBuffs, guard } = view.opponent;
     return new Map<string, SpecialCard>([...attackBuffs, ...defenseBuffs, ...guard].map((c) => [c.id, c]));
@@ -419,6 +424,7 @@ function TargetList({ view, names, targets, before, disabled, marked, described,
         };
         const pointer = {
           disabled,
+          'data-acesa': lit?.cards.includes(target.id) ? '' : undefined,
           'aria-describedby': described?.id === target.id ? described.by : undefined,
           onClick: () => onTarget(target.id),
           onPointerEnter: point,
@@ -447,11 +453,12 @@ function TargetList({ view, names, targets, before, disabled, marked, described,
  */
 function OwnPlays({ view, names, plays, disabled, onSend, onResurrect }: ActionBarProps) {
   const anim = useAnim();
+  const lit = useLitButton();
   const own = ownCardsById(view);
   const items: ReactNode[] = [];
   // As barradas por regra vão depois das que valem.
   const refused: ReactNode[] = [];
-  const add = (key: string, title: string, detail: string, onClick: () => void, icon: ReactNode, blocked?: string) =>
+  const add = (key: string, title: string, detail: string, onClick: () => void, icon: ReactNode, blocked?: string, acesa?: '') =>
     (blocked === undefined ? items : refused).push(
       <TileButton
         key={key}
@@ -463,6 +470,7 @@ function OwnPlays({ view, names, plays, disabled, onSend, onResurrect }: ActionB
         blocked={blocked}
         onClick={onClick}
         data-especial={key}
+        data-acesa={acesa}
       />,
     );
 
@@ -470,7 +478,7 @@ function OwnPlays({ view, names, plays, disabled, onSend, onResurrect }: ActionB
   // Uma carta que não está na mão nem no campo não pode ser descrita: sem a lista de quem sai, o botão não aparece.
   if (reflect?.type === 'REFLECT') {
     const cards = pickCards(own, [reflect.kId, reflect.jId, reflect.qId]);
-    if (cards) add('reflect', REFLECT_LABEL, leavesText(cards, 'hand'), () => onSend(reflect), <ReflectIcon className={MAIN_ICON} />);
+    if (cards) add('reflect', REFLECT_LABEL, leavesText(cards, 'hand'), () => onSend(reflect), <ReflectIcon className={MAIN_ICON} />, undefined, lit('REFLECT'));
   }
   if (cancelReflect?.type === 'CANCEL_REFLECT') {
     const cards = pickCards(own, [cancelReflect.kId, cancelReflect.jId, cancelReflect.qId]);
@@ -490,7 +498,7 @@ function OwnPlays({ view, names, plays, disabled, onSend, onResurrect }: ActionB
         </span>
       );
       const blocked = plays.devastateBlocked.includes(devastate) ? shield : undefined;
-      add(`devastate-${devastate.row}`, devastateLabel(devastate.row), leavesText(cards, 'hand'), () => onSend(devastate), icon, blocked);
+      add(`devastate-${devastate.row}`, devastateLabel(devastate.row), leavesText(cards, 'hand'), () => onSend(devastate), icon, blocked, lit(`DEVASTATE:${devastate.row}`));
     }
   }
   // A da trinca que acabou de se formar só aparece quando os fios de luz chegam ao monte.

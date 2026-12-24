@@ -28,6 +28,8 @@ describe('opponentDeciding', () => {
     expect(deciding({ phase: { kind: 'ORDER_CHOICE', player: 'p1' } })).toBe(false);
     expect(deciding({ phase: { kind: 'RESURRECTION', player: 'p2', next: null } })).toBe(true);
     expect(deciding({ phase: { kind: 'RESURRECTION', player: 'p1', next: null } })).toBe(false);
+    expect(deciding({ phase: { kind: 'EXTRA_DRAW', player: 'p2' } })).toBe(true);
+    expect(deciding({ phase: { kind: 'EXTRA_DRAW', player: 'p1' } })).toBe(false);
   });
 
   it('na janela de reação, quem responde; no Slot da Sorte, o dono', () => {

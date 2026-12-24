@@ -25,7 +25,8 @@ describe('medição E3', () => {
 
   it('o bot sem uma jogada nunca a escolhe; os pareados dão pontos entre 0 e 1', () => {
     const noSteal = without(BOTS.greedy, ['STEAL']);
-    const { stats } = measureSeries(makeConfig(), [noSteal, noSteal], 6, 'e3-teste-sem-roubo');
+    // Sem o Slot nem a Compra extra: o Ás que sai deles se usa na hora, e às vezes o Roubo é o único uso legal.
+    const { stats } = measureSeries(makeConfig({ luckSlot: undefined, extraDraw: undefined }), [noSteal, noSteal], 6, 'e3-teste-sem-roubo');
     expect(stats.steals).toBe(0);
     const pair = paired(makeConfig(), BOTS.greedy, noSteal, 6, 'e3-teste-par');
     expect(pair.score).toBeGreaterThanOrEqual(0);

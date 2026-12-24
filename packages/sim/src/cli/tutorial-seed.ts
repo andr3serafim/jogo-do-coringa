@@ -1,7 +1,7 @@
 /**
  * `pnpm sim:tutorial`: procura a semente do tutorial (job à parte, nunca entra no `pnpm check`). Percorre `tutorial-0`,
- * `tutorial-1`, … e imprime a primeira que cumpre o critério (até o 2º Equipar, sem queimada: o K, o A, o Selvagem e um J ou
- * um Q), com a distribuição. A constante `TUTORIAL_SEED` (`src/tutorial-seed.ts`) tem que ser essa; o teste confere.
+ * `tutorial-1`, … e imprime a primeira que cumpre o critério (`meetsTutorialCriterion`), com a distribuição. A constante
+ * `TUTORIAL_SEED` (`src/tutorial-seed.ts`) tem que ser essa; o teste confere.
  */
 import { meetsTutorialCriterion, TUTORIAL_SEED, tutorialDeal, tutorialSeedAt } from '../tutorial-seed.ts';
 import { parseArgs, positiveInt } from './args.ts';
@@ -14,8 +14,7 @@ for (let index = 0; index < limit; index += 1) {
   const result = tutorialDeal(seed);
   if (!meetsTutorialCriterion(result)) continue;
   console.log(`semente: ${seed} (a ${index + 1}ª candidata)`);
-  console.log(`especial → Equipar em que p1 o recebe: ${JSON.stringify(result.firstEquipWithSpecial)}`);
-  console.log(`Reflect na mão no Equipar: ${result.reflectByEquip}`);
+  console.log(`numéricas no 1º Equipar: ${result.numericsInEquip1}; especiais na mão no 2º: ${result.handInEquip2.join(', ')}`);
   console.log(seed === TUTORIAL_SEED ? 'TUTORIAL_SEED já é esta.' : `TUTORIAL_SEED (src/tutorial-seed.ts) é "${TUTORIAL_SEED}": troque por "${seed}".`);
   process.exit(seed === TUTORIAL_SEED ? 0 : 1);
 }

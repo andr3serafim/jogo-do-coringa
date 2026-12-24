@@ -275,19 +275,6 @@ export function resurrectionInfo(event: GameEvent, view: PlayerView): RisingInfo
   return { landIndex, quad: null };
 }
 
-/** O que a cena do golpe final lê da mesa: quem bate e de que lado está o retrato atingido. */
-export interface FinalBlowInfo {
-  attacker: PlayerId;
-  target: 'voce' | 'oponente';
-}
-
-/** Lê da `view` o golpe final (bloco B dos pontos do playtest, ponto 15). `null` fora da cena do golpe final. */
-export function finalBlowInfo(beat: Beat, view: PlayerView): FinalBlowInfo | null {
-  if (beat.scene !== 'FINAL_BLOW' || beat.event.type !== 'DamageDealt') return null;
-  const { attacker } = beat.event;
-  return { attacker, target: attacker === view.me ? 'oponente' : 'voce' };
-}
-
 /** A fileira onde a cena de campo acontece. */
 export interface FieldTarget {
   player: PlayerId;
@@ -355,14 +342,14 @@ export function dealsOf(beats: readonly Beat[]): Deals {
 }
 
 /**
- * A batida em que a vida e os totais contam até o valor novo (o dano, o dano devolvido pelo Reflect, o dano ou a cura do Roubo, a
- * cura pela Defesa); -1 sem ela.
+ * A batida que mexe na vida, que os totais das fileiras esperam (`totalsAt`): o dano (também o que a cena do Ataque Absoluto absorveu), o
+ * devolvido pelo Reflect, o do Roubo ou a cura; -1 sem ela.
  */
 export function damageBeatIndex(beats: readonly Beat[]): number {
   const counts = new Set<GameEvent['type']>(['DamageDealt', 'ReflectTriggered', 'StealDamage', 'Healed']);
   // A cura de 0 (a vida já cheia) toca ao vivo (decisoes.md 2026-11-23 (10)), mas não mexe na vida: não é ela que conta.
   return beats.findIndex(
-    (beat) => counts.has(beat.event.type) && beat.kind !== 'quiet' && !(beat.event.type === 'Healed' && beat.event.amount === 0),
+    (beat) => counts.has(beat.event.type) && (beat.kind !== 'quiet' || beat.absorbed) && !(beat.event.type === 'Healed' && beat.event.amount === 0),
   );
 }
 

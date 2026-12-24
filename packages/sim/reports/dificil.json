@@ -29,9 +29,10 @@
     "kingReactionAnyTarget": true,
     "luckSlot": true,
     "openingSpecials": true,
-    "openingSingleSpecial": true,
+    "openingOnePerKind": true,
     "extraDraw": true,
-    "extraDrawFromEquip": true
+    "extraDrawFromEquip": true,
+    "extraDrawWindow": true
   },
   "seedPrefix": "dificil",
   "seeds": 100,
@@ -40,7 +41,7 @@
     "greedyVsEasy": 0.65,
     "p95Ms": 300
   },
-  "machine": "Node v24.24.0, linux x64, Intel(R) Xeon(R) Processor @ 2.30GHz (4 núcleos)",
+  "machine": "Node v24.24.0, linux x64, Intel(R) Xeon(R) Processor @ 2.10GHz (4 núcleos)",
   "rounds": [
     {
       "label": "inicial",
@@ -58,46 +59,46 @@
       "easyBlunder": 0.7,
       "hardVsGreedy": {
         "games": 200,
-        "rate": 0.82,
-        "se": 0.027166155414412252,
-        "wins": 164,
-        "losses": 36,
+        "rate": 0.86,
+        "se": 0.024535688292770596,
+        "wins": 172,
+        "losses": 28,
         "unfinished": 0,
         "withInitiative": {
           "games": 100,
-          "rate": 0.83
+          "rate": 0.84
         },
         "withoutInitiative": {
           "games": 100,
-          "rate": 0.81
+          "rate": 0.88
         }
       },
       "greedyVsEasy": {
         "games": 200,
-        "rate": 0.895,
-        "se": 0.021676600286945368,
-        "wins": 179,
-        "losses": 21,
+        "rate": 0.885,
+        "se": 0.022558257911461158,
+        "wins": 177,
+        "losses": 23,
         "unfinished": 0,
         "withInitiative": {
           "games": 100,
-          "rate": 0.93
+          "rate": 0.9
         },
         "withoutInitiative": {
           "games": 100,
-          "rate": 0.86
+          "rate": 0.87
         }
       },
       "timing": {
-        "decisions": 7934,
-        "p50Ms": 43.20439900000929,
-        "p95Ms": 82.52477000000363,
-        "maxMs": 535.643379000001,
+        "decisions": 8325,
+        "p50Ms": 64.49432399999932,
+        "p95Ms": 136.30343199998606,
+        "maxMs": 422.8754279999994,
         "searching": {
-          "decisions": 7660,
-          "p50Ms": 43.72730800000136,
-          "p95Ms": 82.90830199999618,
-          "maxMs": 535.643379000001
+          "decisions": 7637,
+          "p50Ms": 67.60765299998457,
+          "p95Ms": 139.44994099999894,
+          "maxMs": 422.8754279999994
         }
       },
       "passes": {
@@ -106,7 +107,7 @@
         "p95": true
       },
       "approved": true,
-      "seconds": 374.861654229
+      "seconds": 584.965350599
     }
   ]
 }

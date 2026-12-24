@@ -46,6 +46,7 @@ function e2eMove(view: PlayerView): Action | null {
       return legal.find((a) => a.type === 'DECLARE_ATTACK' || a.type === 'END_TURN') ?? null;
     case 'REACTION':
     case 'RESURRECTION':
+    case 'EXTRA_DRAW':
       return { type: 'PASS' };
     default:
       return null;

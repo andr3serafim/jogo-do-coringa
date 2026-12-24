@@ -8,9 +8,7 @@ import type { Blow } from '../../model/blow.ts';
 import type { BlowLight, Shining } from '../../model/blow-motion.ts';
 import { NO_EFFECTS, type BeatEffects } from '../../model/effects.ts';
 import type { MausoleumPile, MausoleumPose, MausoleumTally } from '../../model/mausoleum-motion.ts';
-
-/** Fase da contagem dos totais das fileiras: a espera pela batida do dano, a contagem e o valor novo. */
-export type CountPhase = 'idle' | 'hold' | 'count';
+import { IDLE_TOTALS, type TotalsClock } from '../../model/scoreboard.ts';
 
 /**
  * A vida de um jogador na linha do tempo (decisoes.md 2026-11-01 (1)): cada um conta na batida que mexe na vida dele, o golpe
@@ -40,6 +38,8 @@ export interface BlowView extends Blow {
   layers: boolean;
   /** A luz concedida a este golpe, ou `null` (recusada, que não cabe, ou sem luz). */
   light: BlowLight | null;
+  /** O contato da carta que cruza a mesa, em ms do começo da batida: as peças do golpe contam dele. 0 sem ela (o Roubo, o golpe que um K já segurou). */
+  contactMs: number;
   /** O campo que treme: o de quem apanhou no seu acerto; o seu, no dano em você só sem a vinheta; nenhum na defesa. */
   shake: PlayerId | null;
 }
@@ -135,9 +135,10 @@ export interface Anim {
   ribbon: Ribbon | null;
   /** Duração, em ms, da batida de agora (os efeitos acendem e apagam dentro dela). */
   beatMs: number;
-  count: CountPhase;
-  /** Duração, em ms, da batida do dano (a contagem dos totais). */
-  countMs: number;
+  /** Os totais das fileiras (`model/scoreboard.ts`): se esperam, contam ou já são os da `view`, e a conta do golpe que mostram. */
+  totals: TotalsClock;
+  /** A mesa que a placa do meio mostra enquanto o golpe toca (a rodada, a fase e o dano dela), ou `null` para a `view`. */
+  plate: PlayerView | null;
   /** A vida de `player` na linha do tempo. */
   life(player: PlayerId): LifeCount;
   /**
@@ -196,8 +197,8 @@ export const IDLE_ANIM: Anim = {
   shining: null,
   ribbon: null,
   beatMs: 0,
-  count: 'idle',
-  countMs: 0,
+  totals: IDLE_TOTALS,
+  plate: null,
   life: () => IDLE_LIFE,
   insignia: (_player, active) => active,
   defeated: (_player, lost) => lost,

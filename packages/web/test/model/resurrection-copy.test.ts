@@ -14,6 +14,13 @@ describe('os textos da janela da Ressurreição (ponto 16)', () => {
     expect(phaseShortText(mine)).toBe('Quadra');
   });
 
+  it('a janela da Compra extra (regras 24): de quem ela é, na faixa e na placa', () => {
+    const window = (player: 'p1' | 'p2') => ({ ...scenarioAt({ phase: { kind: 'EXTRA_DRAW', player } }).view, roundKind: 'EQUIP' as const });
+    expect(turnText(window('p1'), names)).toBe('Equipar · sua Compra extra');
+    expect(turnText(window('p2'), names)).toBe('Equipar · Compra extra de Bot');
+    expect(phaseShortText(window('p1'))).toBe('Compra');
+  });
+
   it('a troca, o total e a fileira protegida', () => {
     const card = { id: 'x', kind: 'NUM', value: 7, suit: 'copas' } as const;
     expect(resurrectionWaitingText('Bot')).toBe('Bot formou quadra e decide se ressuscita agora');

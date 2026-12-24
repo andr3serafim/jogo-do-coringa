@@ -58,6 +58,7 @@ import { FLASH_WINDOW_MS, FlashLock } from '../../model/flash.ts';
 import { SLOT_INTRO_AT, slotSkipTo } from '../../model/slot-motion.ts';
 import { idsOfSegment, segmentAtMs, segmentsOf, skipTimes, slotPhaseMs, type Segment, type SlotPhase } from '../../model/slot-segments.ts';
 import { arrivalsOf, flightsOf, landingsOf, leavingOf, recoilsOf, reshuffleOf, revealsOf, shiftDelaysOf, TABLE_MOTION, type Landing, type Leaving, type Reshuffle } from '../../model/table-motion.ts';
+import { strikesOf, type Strike } from '../../model/strike.ts';
 import { buildTimeline, quietOnly, timelineMs, type Beat, type TimelineOptions } from '../../model/timeline.ts';
 
 /** A cortina fica no ar pelo menos 1 s: a subida e a descida não cabem numa janela de 1 s com a inversão no meio. */
@@ -82,7 +83,7 @@ export interface Run {
    * a batida da saída ficam montadas (o foco do teclado não se perde) e deslizam no tempo delas.
    */
   moved: ReadonlySet<string>;
-  /** Índice da batida do dano (onde a vida e os totais contam), ou -1. */
+  /** Índice da batida do dano (`damageBeatIndex`), que os totais das fileiras esperam, ou -1. */
   damageIndex: number;
   /** As cartas que entram na batida do `CardsDealt`. */
   deals: Deals;
@@ -104,6 +105,8 @@ export interface Run {
   reshuffle: Reshuffle | null;
   /** As cartas que voam num tempo próprio (ms), no lugar da mola: a roubada do Roubo S+ (`flightsOf`), só ao vivo. */
   flights: ReadonlyMap<string, number>;
+  /** A carta que cruza a mesa em cada golpe das fileiras (`strikesOf`), só ao vivo e com movimento: o contato rege as peças da batida. */
+  strikes: ReadonlyMap<Beat, Strike>;
   /** Os segmentos da barreira do Slot (`segmentsOf`): sem Slot, um só, que começa em 0. */
   segments: Segment[];
 }
@@ -206,6 +209,7 @@ function makeMachine(state: StateMessage | null, options: TimelineOptions | null
   const arrivals = live && !options.reducedMotion ? arrivalsOf(beats, me) : NOTHING;
   const reveals = live && !options.reducedMotion ? revealsOf(beats, me) : NOTHING;
   const recoils = live ? without(recoilsOf(beats, me), arrivals) : NOTHING;
+  const strikes = live && !options.reducedMotion ? strikesOf(beats, before) : new Map<Beat, Strike>();
   const run: Run = {
     state,
     before,
@@ -218,11 +222,12 @@ function makeMachine(state: StateMessage | null, options: TimelineOptions | null
     deals: dealsOf(beats),
     recoils,
     landings: live ? without(without(landingsOf(beats, me, draftShown, options.reducedMotion), arrivals), reveals) : NOTHING,
-    leaving: live ? leavingOf(beats) : NOTHING,
+    leaving: live ? leavingOf(beats, strikes) : NOTHING,
     arrivals,
     reveals,
     reshuffle: live && !options.reducedMotion ? reshuffleOf(beats, before?.graveyard.at(-1) ?? null) : null,
     flights: live ? flightsOf(beats) : NOTHING,
+    strikes,
     segments: segmentsOf(beats),
   };
   return { run, index: beats.findIndex((beat) => beat.durationMs > 0), segment: 0, done: run.totalMs === 0, absorbed: null, moments, ownMoments };
@@ -281,6 +286,8 @@ export interface BeatPlayer {
   index: number;
   /** O golpe que a cena do Ataque Absoluto absorveu já acendeu (o feixe acertou; sub-projeto 6 §7.1). */
   hitLanded: boolean;
+  /** A carta que cruza a mesa já bateu no campo (`Run.strikes`): a vida conta a partir daí. */
+  struck: boolean;
   /**
    * A gota da batida de cura já chegou à barra (`Beat.heal.arriveAtMs`; spec da cura §4.2): a vida conta a partir dela. Marca própria, e
    * não o `hitLanded`, que o retrato que racha e a cena também leem.
@@ -367,9 +374,9 @@ const curtained = (beat: Beat, reduced: boolean): boolean =>
  * Uma batida com cortina (`curtained`) começa antes de a luz `light` da batida `index` acabar mais a janela da regra de flash? Então a luz não
  * toca: a cortina e a inversão da cena têm prioridade (impacto no combate §7).
  */
-function curtainSoon(beats: readonly Beat[], index: number, light: BlowLight, reduced: boolean): boolean {
+function curtainSoon(beats: readonly Beat[], index: number, light: BlowLight, contact: number, reduced: boolean): boolean {
   const beat = beats[index]!;
-  const until = beat.startMs + BLOW_MS[light].startMs + BLOW_MS[light].durationMs + FLASH_WINDOW_MS;
+  const until = beat.startMs + contact + BLOW_MS[light].startMs + BLOW_MS[light].durationMs + FLASH_WINDOW_MS;
   return beats.some((other, i) => i > index && other.durationMs > 0 && other.startMs < until && curtained(other, reduced));
 }
 
@@ -660,6 +667,8 @@ export function useBeatPlayer(
   const timers = useRef<number[]>([]);
   /** O golpe absorvido que já acendeu: o da batida `index` da linha do tempo `run`. */
   const [landed, setLanded] = useState<{ run: Run; index: number } | null>(null);
+  /** A carta que cruza a mesa e já bateu: a da batida `index` da linha do tempo `run`. */
+  const [hitting, setHitting] = useState<{ run: Run; index: number } | null>(null);
   /** A gota da cura que já chegou: a da batida `index` da linha do tempo `run`. */
   const [arrived, setArrived] = useState<{ run: Run; index: number } | null>(null);
   /** A linha do tempo cujos timers ainda valem: o pulo a solta, e o que ela agendou deixa de acontecer. */
@@ -834,6 +843,8 @@ export function useBeatPlayer(
       // O golpe que a cena do Ataque Absoluto absorveu acende no impacto do feixe (sub-projeto 6 §7.1), no mesmo relógio da inversão.
       if (beat.hit) at(local(beat.hit.atMs), () => setLanded({ run, index: i }));
       if (beat.heal) at(local(beat.heal.arriveAtMs), () => setArrived({ run, index: i }));
+      const strike = run.strikes.get(beat);
+      if (strike) at(local(beat.startMs + strike.hitMs), () => setHitting({ run, index: i }));
       if (curtained(beat, reduced.current)) {
         // A cortina recusada tenta de novo quando a regra deixa, se ainda faltar bastante cena: numa cena longa, ela não fica de fora só
         // porque a anterior acabou há pouco. A espera confere o relógio de novo: um timer atrasado não a sobe no fim.
@@ -906,6 +917,8 @@ export function useBeatPlayer(
   const [shining, setShining] = useState<Shining | null>(null);
   const asked = useRef<{ run: Run; index: number } | null>(null);
   const shineTimer = useRef<number | null>(null);
+  /** Quando a luz de `shineTimer` acende (ms, no relógio da trava): o contato do golpe dela. */
+  const shineAt = useRef(0);
   const shineSerial = useRef(0);
   const decidedIndex = current.done ? -1 : current.index;
   useEffect(() => {
@@ -917,10 +930,12 @@ export function useBeatPlayer(
     if (blow === null) return;
     asked.current = { run, index: decidedIndex };
     const light = run.catchUp || reduced.current ? null : lightOf(blow);
+    // A luz conta do contato da carta que cruza a mesa.
+    const contact = run.strikes.get(beat)?.hitMs ?? 0;
     // Uma luz ainda acesa (de um golpe de antes, num passo novo) segue até o fim dela: a nova não a corta e não toca (o dano em você cai no
     // tremor do seu campo).
     const granted =
-      light !== null && shineTimer.current === null && lightFits(light, beat.durationMs) && !curtainSoon(run.beats, decidedIndex, light, reduced.current)
+      light !== null && shineTimer.current === null && lightFits(light, beat.durationMs, contact) && !curtainSoon(run.beats, decidedIndex, light, contact, reduced.current)
         ? light
         : null;
     // O começo do segmento da batida (a âncora), no relógio da trava: as trocas da faixa e o fim da luz se medem nele.
@@ -928,7 +943,7 @@ export function useBeatPlayer(
     // O par vai à trava no instante em que a luz acende de fato (agora, mais o atraso dela), e não no planejado: num aparelho lento o timer
     // da batida dispara tarde, e a luz tarde gravada cedo deixaria a conta ver trocas que já passaram. As trocas da faixa seguem no relógio
     // da linha do tempo, como a faixa as pede.
-    const onAt = granted === null ? 0 : clock() + BLOW_MS[granted].startMs;
+    const onAt = granted === null ? 0 : clock() + contact + BLOW_MS[granted].startMs;
     // A troca da faixa que a trava recusou e espera a vez dela (subida ou descida) também fica reservada: a luz não toma a vaga e não
     // a atrasa mais. A partir dela, a faixa conta como já trocada.
     const pending = bannerWanted.current !== bannerUp.current;
@@ -945,6 +960,7 @@ export function useBeatPlayer(
     shineSerial.current += 1;
     setShining({ serial: shineSerial.current, light: granted, force: blow.force, defender: blow.defender, onAt });
     const serial = shineSerial.current;
+    shineAt.current = onAt;
     shineTimer.current = window.setTimeout(
       () => {
         shineTimer.current = null;
@@ -953,6 +969,17 @@ export function useBeatPlayer(
       Math.max(0, onAt + BLOW_MS[granted].durationMs - clock()),
     );
   }, [run, decidedIndex, lock, anchorOf]);
+  // O pulo ou um passo novo antes do contato: a luz que ainda não acendeu não acende mais, porque o golpe dela já saiu da mesa. O par segue
+  // gravado na trava: contar trocas que não houve só deixa a conta mais apertada.
+  useEffect(
+    () => () => {
+      if (shineTimer.current === null || clock() >= shineAt.current) return;
+      window.clearTimeout(shineTimer.current);
+      shineTimer.current = null;
+      setShining(null);
+    },
+    [run, decidedIndex],
+  );
   useEffect(
     () => () => {
       if (shineTimer.current !== null) window.clearTimeout(shineTimer.current);
@@ -1063,6 +1090,7 @@ export function useBeatPlayer(
     beat,
     index: current.done ? -1 : current.index,
     hitLanded: !current.done && landed !== null && landed.run === run && landed.index === current.index,
+    struck: !current.done && hitting !== null && hitting.run === run && hitting.index === current.index,
     healArrived: !current.done && arrived !== null && arrived.run === run && arrived.index === current.index,
     busy: !current.done,
     inverted,

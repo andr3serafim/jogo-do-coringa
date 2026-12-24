@@ -39,8 +39,8 @@ export interface Score {
 }
 
 /** `RESURRECTION`: a janela da Ressurreição depois da revelação do Equipar (ponto 16). `LUCK_SLOT`: a escolha da especial sorteada pelo Slot da Sorte, ou o
- * destino da carta da Compra extra (regras 20). */
-export type DeadlineKind = 'EQUIP' | 'ORDER' | 'TURN' | 'REACTION' | 'RESURRECTION' | 'LUCK_SLOT';
+ * destino da carta da Compra extra (regras 20). `EXTRA_DRAW`: a janela da Compra extra da trinca do Equipar (regras 24). */
+export type DeadlineKind = 'EQUIP' | 'ORDER' | 'TURN' | 'REACTION' | 'RESURRECTION' | 'EXTRA_DRAW' | 'LUCK_SLOT';
 
 export interface Deadline {
   kind: DeadlineKind;

@@ -65,6 +65,7 @@ const CUE_KIND: Partial<Record<StateMessage['view']['phase']['kind'], DeadlineKi
   ATTACK_MAIN: 'TURN',
   REACTION: 'REACTION',
   RESURRECTION: 'RESURRECTION',
+  EXTRA_DRAW: 'EXTRA_DRAW',
   LUCK_SLOT: 'LUCK_SLOT',
 };
 

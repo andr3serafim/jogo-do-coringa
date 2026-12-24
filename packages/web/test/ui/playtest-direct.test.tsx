@@ -2,6 +2,7 @@
 // ordem automática, "Bônus" no lugar de "Buff" e o total da fileira que cresce quando sobe; e o ponto 18 (2026-11-03 (1) e (2)): o total
 // que sobe fica em ouro, com contorno de tinta, e o que desce encolhe na cor de sempre.
 import type { GameEvent, NumCard, SpecialCard } from '@coringa/engine';
+import { PACE_MS } from '@coringa/protocol';
 import { act, screen, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -162,10 +163,11 @@ describe('18. o total que desce encolhe, na cor de sempre', () => {
 
   const total = (container: HTMLElement, key: string) => container.querySelector(`[data-fileira="${key}"] [data-total]`)!;
   const dips = (el: Element) => calls.filter((call) => call.el === el && call.frames.some((frame) => frame.scale === TREND.fall));
-  /** O golpe de Duda tira a carta da frente da sua Defesa: o total conta para baixo na batida do dano. */
+  /** O golpe de Duda tira a carta da frente da sua Defesa: o total espera o golpe e conta para baixo enquanto ela sai. */
   const HIT: GameEvent[] = [
     { type: 'AttackDeclared', player: 'p2' },
     { type: 'DamageDealt', attacker: 'p2', defender: 'p1', attack: 100, defense: 50, damage: 50 },
+    { type: 'CardsRemovedFromRow', player: 'p1', row: 'DEF', cards: [{ id: 'x-p1-DEF-0', kind: 'NUM', value: 3, suit: 'copas' }] },
   ];
   const HIT_VIEW: ViewSpec = { ...THEIRS, self: { ...THEIRS.self, defenseRow: [6, 9, 5] } };
 
@@ -175,8 +177,11 @@ describe('18. o total que desce encolhe, na cor de sempre', () => {
     emit(m, HIT_VIEW, HIT);
     const el = total(m.container, 'p1:DEF');
     expect(el).not.toHaveAttribute('data-desceu');
-    // A batida do dano conta o número para baixo, quadro a quadro.
-    for (let i = 0; i < 40 && Number(el.textContent) === before; i++) advance(50);
+    // A conta do golpe fica até ele acabar; aí o número desce, quadro a quadro.
+    advance(PACE_MS.AttackDeclared!);
+    advance(PACE_MS.DamageDealt! - 1);
+    expect(el).toHaveTextContent('50');
+    for (let i = 0; i < 40 && Number(el.textContent) >= before; i++) advance(50);
     expect(Number(el.textContent)).toBeLessThan(before);
     expect(el).toHaveAttribute('data-desceu');
     expect(el).not.toHaveAttribute('data-subiu');

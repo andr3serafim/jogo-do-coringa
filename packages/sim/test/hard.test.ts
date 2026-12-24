@@ -211,9 +211,18 @@ describe('bot Difícil', () => {
   });
 });
 
-describe('o Difícil no Equipar do começo (regras 21)', () => {
-  it('compara uma montagem de cada tipo de especial, e não só as do J', () => {
-    const s = setup({ round: 1, roundKind: 'EQUIP', phase: { kind: 'EQUIP' }, p1: { hand: ['J', 'Q', 'K'], pending: [9, 8, 7, 6] }, p2: { pending: [3] } });
+describe('o Difícil no Equipar do começo', () => {
+  it('com uma de cada tipo (regras 25), só compara montagens que equipam as três: o K, que a avaliação da mesa não conta, não fica de fora', () => {
+    const s = setup({ round: 1, roundKind: 'EQUIP', phase: { kind: 'EQUIP' }, p1: { hand: ['J', 'Q', 'K', 'K'], pending: [9, 8, 7, 6] }, p2: { pending: [3] } });
+    const legal = legalActions(viewFor(s, P1));
+    const { candidates } = drain(hardSearchTotals(s, P1, legal, createRng('uma'), { ...HARD_DEFAULTS, rollouts: 1 })).value;
+    expect(candidates.length).toBeGreaterThan(1);
+    expect(candidates.map((a) => (a.type === 'EQUIP' ? (a.specials ?? []).length : 0))).toEqual(candidates.map(() => 3));
+  });
+
+  it('com uma só ao todo (regras 21, as salas de antes), compara uma montagem de cada tipo de especial, e não só as do J', () => {
+    const config = { openingOnePerKind: undefined, openingSingleSpecial: true };
+    const s = setup({ config, round: 1, roundKind: 'EQUIP', phase: { kind: 'EQUIP' }, p1: { hand: ['J', 'Q', 'K'], pending: [9, 8, 7, 6] }, p2: { pending: [3] } });
     const legal = legalActions(viewFor(s, P1));
     const { candidates } = drain(hardSearchTotals(s, P1, legal, createRng('uma'), { ...HARD_DEFAULTS, rollouts: 1 })).value;
     const kinds = candidates.map((a) => (a.type === 'EQUIP' && a.specials ? s.players[0].hand.find((c) => c.id === a.specials![0])!.kind : null));

@@ -2,7 +2,7 @@
 // bot veste a dele (`botLook`, G1), calculada da sua a cada desenho (G2): os campos dele, a Guarda e os bônus, os versos da mão e o retrato; a
 // mão, o Equipar e o cemitério vestem a de quem olha; o momento da especial e as cópias das cenas, a de quem a cena fala. Com o padrão, nada
 // muda (nenhuma imagem, os versos de listras, o Coringa no placar). O tutorial e o online seguem em cordel (G4).
-import type { DevastationState, GameEvent, NumCard, SpecialCard } from '@coringa/engine';
+import type { DevastationState, GameEvent, NumCard, PlayerId, SpecialCard } from '@coringa/engine';
 import type { Look } from '@coringa/protocol';
 import { act, render, screen, within } from '@testing-library/react';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,15 +12,18 @@ import { portrait, urls as egipcio } from '../../src/looks/egipcio/index.ts';
 import { loadPack, resetPacks } from '../../src/looks/load.ts';
 import { fieldTarget, type RisingInfo } from '../../src/model/effects.ts';
 import { roomNames } from '../../src/model/history.ts';
+import { sceneCast } from '../../src/model/scene-cast.ts';
 import { SCENE_MOMENTS } from '../../src/model/scene-moments.ts';
 import { buildTimeline } from '../../src/model/timeline.ts';
 import type { SceneBox } from '../../src/ui/anim/scene-box.ts';
 import { BeatOverlay } from '../../src/ui/anim/Scene.tsx';
+import type { LooksValue } from '../../src/ui/cards/looks-context.ts';
 import { LooksProvider } from '../../src/ui/cards/LooksProvider.tsx';
 import { Devastation } from '../../src/ui/scenes/Devastation.tsx';
+import { ReflectPlayed } from '../../src/ui/scenes/ReflectPlayed.tsx';
 import { Resurrection } from '../../src/ui/scenes/Resurrection.tsx';
 import { PlayTable } from '../../src/ui/table/PlayTable.tsx';
-import { stateMessage } from '../fixtures.ts';
+import { stateMessage, viewAt } from '../fixtures.ts';
 import { cleanup, connect, emit, MINE, mount, THEIRS } from './anim-harness.tsx';
 import { seriousViolations } from './support.tsx';
 
@@ -243,7 +246,43 @@ describe('as cópias das cenas vestem a aparência de quem a cena fala', () => {
     expect(srcs(document, '[data-carta-caindo] img')).toEqual([celestial['05'], celestial['07']]);
   });
 
-  // A §3 da spec: as cenas raras seguem em cordel. As quatro cartas da figura (o painel de reserva) não vestem a aparência de ninguém.
+  // Pedido do autor (2026-12-23, "Cinco melhorias" §4): o Reflect e os Absolutos mostram as cartas jogadas, com a arte da raça do dono.
+  const REFLECT = { k: { id: 'k', kind: 'K', suit: 'copas' }, j: { id: 'w', kind: 'WILD' }, q: { id: 'q', kind: 'Q', suit: 'ouros' } } as const;
+  const reflectScene = (owners: Partial<Record<PlayerId, Look>>, packs = PACKS as LooksValue['packs']) => {
+    const event: GameEvent = { type: 'ReflectPlayed', player: 'p2', reflect: REFLECT, against: 'ATTACK' };
+    const [beat] = buildTimeline([event], { mode: 'live', reducedMotion: true, decisionPending: false });
+    render(
+      <LooksProvider look={BESTIARIO_EGIPCIO} owners={owners} packs={packs}>
+        <div data-palco>
+          <div data-campos />
+          <ReflectPlayed beat={beat!} names={roomNames('p1', [])} reduced me="p1" hitLanded={false} box={box} field={null} cast={sceneCast(event, null, viewAt())} />
+        </div>
+      </LooksProvider>,
+    );
+    act(() => {
+      vi.advanceTimersByTime(SCENE_MOMENTS.REFLECT_PLAYED.mirrorAt);
+    });
+    return [...document.querySelectorAll('[data-carta-cena]')];
+  };
+
+  it('o Reflect: as cartas jogadas, com a arte da raça de quem jogou, e o Selvagem no lugar do J', () => {
+    const cards = reflectScene(OWNERS);
+    expect(srcs(document, '[data-carta-cena] img')).toEqual([egipcio.K, egipcio.WILD, egipcio.Q]);
+    expect(cards.map((card) => card.textContent)).toEqual(['K', 'J', 'Q']);
+    // São cópias: nenhum seletor da carta de verdade as pega.
+    expect(document.querySelector('[data-carta-cena] [data-card-id]')).toBeNull();
+  });
+
+  it.each([
+    ['com o Bufão, que não tem arte das especiais', { ...OWNERS, p2: { deck: 'cordel', race: 'bufao' } as Look }, PACKS],
+    ['com a imagem que ainda não chegou', OWNERS, {}],
+  ])('%s, as cartas simples da mesa', (_, owners, packs) => {
+    const cards = reflectScene(owners, packs);
+    expect(srcs(document, '[data-carta-cena] img')).toEqual([]);
+    expect(cards.map((card) => card.querySelector('[role="img"]')?.getAttribute('aria-label'))).toEqual(['K de copas', 'Coringa Selvagem como J', 'Q de ouros']);
+  });
+
+  // A §3 da spec: a figura do painel de reserva, que só aparece enquanto o desenho da cena não chega, segue em cordel. As quatro cartas dela não vestem a aparência de ninguém.
   it('a figura da cena rara fica em cordel, mesmo dentro do provedor com arte', () => {
     const [beat] = buildTimeline([{ type: 'Exodia', player: 'p2' }], { mode: 'live', reducedMotion: true, decisionPending: false });
     render(

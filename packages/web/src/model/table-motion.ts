@@ -301,8 +301,11 @@ function rowExitCurves(beats: readonly Beat[]): ReadonlyMap<Beat, LeavingCurve> 
   return curves;
 }
 
-/** As cartas que vão ao cemitério numa batida que não é cena: id → a batida e se estoura. */
-export function leavingOf(beats: readonly Beat[]): ReadonlyMap<string, Leaving> {
+/**
+ * As cartas que vão ao cemitério numa batida que não é cena: id → a batida e se estoura. O K que segura o golpe quebra no contato da carta que
+ * cruza a mesa (`strikes`, `model/strike.ts`), e não no começo da batida.
+ */
+export function leavingOf(beats: readonly Beat[], strikes: ReadonlyMap<Beat, { hitMs: number }> = new Map()): ReadonlyMap<string, Leaving> {
   const leaving = new Map<string, Leaving>();
   const curves = rowExitCurves(beats);
   // A trocada do Equipar não tem batida longa: o voo encolhe para pousar até o fim da linha do tempo (com os controles de volta, nada voa).
@@ -314,8 +317,8 @@ export function leavingOf(beats: readonly Beat[]): ReadonlyMap<string, Leaving> 
     const startMs = touchMs(beat);
     // No momento, a carta que o oponente usou vem da mão dele (versos sem id): quem a leva ao cemitério é a camada do momento.
     const opponentHand = beat.kind === 'moment';
-    const add = (cards: readonly { id: string }[], shatter: boolean, curve?: LeavingCurve) => {
-      for (const card of cards) leaving.set(card.id, curve ? { startMs, shatter, curve } : { startMs, shatter });
+    const add = (cards: readonly { id: string }[], shatter: boolean, curve?: LeavingCurve, delayMs = 0) => {
+      for (const card of cards) leaving.set(card.id, { startMs: startMs + delayMs, shatter, ...(curve ? { curve } : {}) });
     };
     switch (event.type) {
       case 'CardsRemovedFromRow':
@@ -346,6 +349,8 @@ export function leavingOf(beats: readonly Beat[]): ReadonlyMap<string, Leaving> 
         add([event.target], true);
         break;
       case 'GuardBroken':
+        add(event.cards, true, undefined, strikes.get(beat)?.hitMs);
+        break;
       case 'DefenseBuffsBroken':
         add(event.cards, true);
         break;

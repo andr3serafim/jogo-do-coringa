@@ -1118,24 +1118,9 @@ describe('barra de ação: foco e a sessão (spec §7)', () => {
       expect(scrolled(spy)).toEqual([]);
     });
 
-    it('com a dica do tutorial aberta no alto dos campos, a rolagem espera ela fechar (e rola, uma vez, quando fecha)', () => {
-      const panel = <section aria-label="Dica">o texto</section>;
-      const m = mount({ ...DRAFT, phase: 'WAITING' }, { hint: { zone: 'actionBar', panel, open: true } });
-      // A mesma árvore do `mount` (o fragmento com o `before`): um outro formato remontaria a mesa.
-      const hintIs = (open: boolean) =>
-        m.rerender(
-          <>
-            {undefined}
-            <PlayTable session={m.session} hint={{ zone: null, panel, open }} />
-          </>,
-        );
+    it('com a dica do tutorial na mesa rola do mesmo jeito: ela mora acima da mão, fora dos campos', () => {
+      const m = mount({ ...DRAFT, phase: 'WAITING' }, { hint: { lit: null, panel: <section aria-label="Dica">o texto</section> } });
       act(() => m.connection.emitState(stateMessage(myTurn(), { seq: 2, epoch: 2 })));
-      expect(scrolled(spy)).toEqual([]);
-      // Uma dica que ficou no painel mas já não vale (`open` falso) não segura a rolagem.
-      hintIs(false);
-      expect(scrolled(spy)).toEqual(['p1:ATK']);
-      hintIs(true);
-      hintIs(false);
       expect(scrolled(spy)).toEqual(['p1:ATK']);
     });
 

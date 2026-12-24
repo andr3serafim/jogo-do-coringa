@@ -46,6 +46,8 @@ export function turnText(view: PlayerView, names: TableNames): string {
     case 'RESURRECTION':
       if (phase.source === 'FUSION') return `${kind} · ${phase.player === view.me ? 'sua coleta especial' : `${names.opponent} decide a coleta especial`}`;
       return `${kind} · ${phase.player === view.me ? 'sua Ressurreição' : `${names.opponent} decide a Ressurreição`}`;
+    case 'EXTRA_DRAW':
+      return `${kind} · ${phase.player === view.me ? 'sua Compra extra' : `Compra extra de ${names.opponent}`}`;
     case 'ORDER_CHOICE':
       return `${kind} · ${phase.player === view.me ? 'você escolhe' : `${names.opponent} escolhe`} a ordem`;
     case 'ATTACK_MAIN':
@@ -93,6 +95,7 @@ export function initiativeScore(view: PlayerView): [number, number] | null {
 const PHASE_SHORT: Record<PlayerView['phase']['kind'], string> = {
   EQUIP: 'Equipar',
   RESURRECTION: 'Quadra',
+  EXTRA_DRAW: 'Compra',
   ORDER_CHOICE: 'Ordem',
   ATTACK_MAIN: 'Ataque',
   REACTION: 'Reação',

@@ -7,6 +7,7 @@ import { actionText } from '@coringa/sim/text';
 import type { RefObject } from 'react';
 import { DEFEND_TIP, orderQuestionText, orderWaitingText } from '../../model/copy.ts';
 import type { Notice } from '../../model/session.ts';
+import { useLitButton } from './context.ts';
 import { MAIN_ICON, NoticeLine, TileButton } from './controls.tsx';
 import { AttackIcon, DefenseIcon } from './icons.tsx';
 import { orderReasonText, type TableNames } from './labels.ts';
@@ -29,6 +30,7 @@ export type OrderAction = Extract<Action, { type: 'CHOOSE_ORDER' | 'DEFEND' }>;
 const FIRST: OrderAction = { type: 'CHOOSE_ORDER', first: true };
 
 export function OrderPanel({ view, names, choosing, disabled, notice, onChoose, panelRef }: OrderPanelProps) {
+  const lit = useLitButton();
   // Com Defender (regras 16), o escudo é Defender no lugar de atacar em segundo.
   const other: OrderAction = view.config.defendChoice === true ? { type: 'DEFEND' } : { type: 'CHOOSE_ORDER', first: false };
   if (!choosing) {
@@ -61,6 +63,7 @@ export function OrderPanel({ view, names, choosing, disabled, notice, onChoose, 
           label={actionText(FIRST, view)}
           icon={<AttackIcon className={MAIN_ICON} />}
           data-preselecionada=""
+          data-acesa={lit('CHOOSE_ORDER')}
           disabled={disabled}
           onClick={() => onChoose(FIRST)}
         />

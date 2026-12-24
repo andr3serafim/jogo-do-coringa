@@ -4,7 +4,7 @@
 // o de mentira. A conta falhar nunca pode quebrar o painel de fim.
 import { RULES_VERSION, makeConfig, type GameResult, type PlayerId, type Replay } from '@coringa/engine';
 import type { Look, RoomMessage, Score } from '@coringa/protocol';
-import { act, render, renderHook, screen } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { StrictMode, type ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { TrainingLevel } from '../../src/model/local-room.ts';
@@ -13,7 +13,7 @@ import { saveSeat } from '../../src/model/storage.ts';
 import { RoomGate } from '../../src/ui/screens/RoomGate.tsx';
 import { PlayTable, type PlayTableProps } from '../../src/ui/table/PlayTable.tsx';
 import { useRecordPastGame } from '../../src/ui/table/useRecordPastGame.ts';
-import { stateMessage, viewAt } from '../fixtures.ts';
+import { realReplay, stateMessage, viewAt } from '../fixtures.ts';
 import { advance, cleanup, connect, emit, EXODIA, EXODIA_OVER, seatOf, THEIRS } from './anim-harness.tsx';
 import { fakeAccount, flush } from './account-harness.tsx';
 import { CODE, fakeApi, memoryStore, roomMessage, seat } from './support.tsx';
@@ -123,6 +123,15 @@ async function rows({ account }: Pick<Mounted, 'account'>): Promise<PastGame[]> 
 const INVITE = 'Entre pelo Início para guardar e rever as próximas partidas.';
 const NOT_SAVED = 'Não deu para guardar esta partida.';
 const reviewButton = () => screen.queryByRole('button', { name: 'Rever a partida' });
+
+describe('a história da partida no painel de fim (spec 2026-12-23-cinco-melhorias §5)', () => {
+  it('vem do replay que a conexão entrega, também para quem não entrou na conta', async () => {
+    const m = mount();
+    finish(m, { replay: realReplay('historia-1'), result: win('p2') });
+    await waitFor(() => expect(document.querySelector('[data-historia] [data-virada]')).toHaveTextContent(/passou à frente\.|Sem virada|O Juízo Final decidiu\./));
+    expect(document.querySelector('[data-historia] [data-maior-golpe]')).toHaveTextContent(/^Maior golpe\d+(seu|dele), rodada \d+$/);
+  });
+});
 
 describe('a mesa grava a partida terminada', () => {
   it('no treino: uma linha com o replay, o nível, o assento, os apelidos, o placar e a versão das regras', async () => {

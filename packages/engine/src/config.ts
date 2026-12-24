@@ -37,12 +37,14 @@ export const DEFAULT_CONFIG: RulesConfig = {
   luckSlot: true,
   // Regras 19 (autor em 2026-12-21): J, Q e K também se equipam nas duas rodadas de Equipar do começo, sem efeito até a 3ª rodada.
   openingSpecials: true,
-  // Regras 21 (autor em 2026-12-22): uma especial só em cada uma dessas duas rodadas, para os dois jogadores.
-  openingSingleSpecial: true,
+  // Regras 25 (autor em 2026-12-24): em cada uma dessas duas rodadas, até uma de cada tipo, para os dois jogadores (nas regras 21, uma só ao todo).
+  openingOnePerKind: true,
   // Regras 20 (autor em 2026-12-22): a trinca numérica formada no turno de quem está sem a iniciativa vale uma Compra extra.
   extraDraw: true,
-  // Regras 22 (autor em 2026-12-23): a trinca do Equipar da rodada 4 em diante também vale: ativa na hora e é usada no turno de Ataque.
+  // Regras 22 (autor em 2026-12-23): a trinca do Equipar da rodada 4 em diante também vale.
   extraDrawFromEquip: true,
+  // Regras 24 (autor em 2026-12-24): a do Equipar é usada na hora, numa janela logo depois da revelação, como a Ressurreição.
+  extraDrawWindow: true,
 };
 
 export type ConfigOverrides = Partial<Omit<RulesConfig, 'deck'>> & {
@@ -138,11 +140,13 @@ export function validateConfig(c: RulesConfig): ConfigError | null {
       c.openingSingleSpecial === undefined || typeof c.openingSingleSpecial === 'boolean',
       'openingSingleSpecial deve ser verdadeiro ou falso',
     ],
+    [c.openingOnePerKind === undefined || typeof c.openingOnePerKind === 'boolean', 'openingOnePerKind deve ser verdadeiro ou falso'],
     [c.extraDraw === undefined || typeof c.extraDraw === 'boolean', 'extraDraw deve ser verdadeiro ou falso'],
     [
       c.extraDrawFromEquip === undefined || typeof c.extraDrawFromEquip === 'boolean',
       'extraDrawFromEquip deve ser verdadeiro ou falso',
     ],
+    [c.extraDrawWindow === undefined || typeof c.extraDrawWindow === 'boolean', 'extraDrawWindow deve ser verdadeiro ou falso'],
     [
       c.kingReactionAnyTarget === undefined || typeof c.kingReactionAnyTarget === 'boolean',
       'kingReactionAnyTarget deve ser verdadeiro ou falso',

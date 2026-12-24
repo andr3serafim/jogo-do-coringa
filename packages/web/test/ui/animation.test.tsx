@@ -15,7 +15,7 @@ import { DEFAULT_PREFS } from '../../src/model/storage.ts';
 import { BEAT_MS, buildTimeline, INVERT_COOLDOWN_MS, INVERT_MIN_HOLD_MS, NO_INVERT, RARE_SCENE_MS, type SceneKind } from '../../src/model/timeline.ts';
 import { AURA_BOIL_MS } from '../../src/ui/anim/aura.ts';
 import { HEAL_MOTION } from '../../src/model/heal-motion.ts';
-import { BLOW_MS, SHAKE_START_MS } from '../../src/model/blow-motion.ts';
+import { BLOW_MS, SHAKE_START_MS, STRIKE_MS } from '../../src/model/blow-motion.ts';
 import { RESHUFFLE, reshuffleReleaseMs, REVEAL, revealEndMs, ROW_EXIT } from '../../src/model/table-motion.ts';
 import { SCENE_MOMENTS } from '../../src/model/scene-moments.ts';
 import { SCENES } from '../../src/ui/scenes/index.ts';
@@ -1154,17 +1154,17 @@ describe('efeitos da batida (spec §4.2)', () => {
     expect(theirsAtk).not.toHaveAttribute('data-aceso');
   });
 
-  it('o número do dano sobe no Coringa que apanhou (o retrato dele no placar), na batida do dano', () => {
+  it('o número do dano sai no campo de quem apanhou, na batida do dano (2026-12-23, "Golpe com peso")', () => {
     const m = mount(MINE);
-    const field = () => within(m.container.querySelector<HTMLElement>('[data-retrato="voce"]')!);
+    const number = () => m.container.querySelector('[data-dano-golpe="p1"]');
     emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [ATTACK, HIT]);
     expect(m.container.querySelector('[data-dano]')).toBeNull();
     advance(ATTACK_MS);
-    expect(field().getByText('−50')).toBeInTheDocument();
+    expect(number()).toHaveTextContent('−50');
     expect(m.container.querySelectorAll('[data-dano]')).toHaveLength(1);
     // O número fica à vista até o fim da batida do golpe (o ritmo de leitura, 2026-12-14).
     advance(HIT_MS - 1);
-    expect(field().getByText('−50')).toBeInTheDocument();
+    expect(number()).toHaveTextContent('−50');
     advance(1);
     expect(m.container.querySelector('[data-dano]')).toBeNull();
   });
@@ -1182,11 +1182,15 @@ describe('efeitos da batida (spec §4.2)', () => {
     advance(ATTACK_MS - 1);
     expect(hp()).toBe(187);
     // O `act` só desenha no fim: um passo até o início da batida do dano, e então a contagem anda.
+    // A conta espera a carta que cruza a mesa bater.
+    advance(1);
+    advance(STRIKE_MS.contact - 1);
+    expect(hp()).toBe(187);
     advance(1);
     advance(150);
     expect(hp()).toBeLessThan(187);
     expect(hp()).toBeGreaterThan(137);
-    advance(HIT_MS - 150);
+    advance(HIT_MS - STRIKE_MS.contact - 150);
     expect(hp()).toBe(137);
     advance(1_000);
     expect(hp()).toBe(137);
@@ -1218,14 +1222,14 @@ describe('efeitos da batida (spec §4.2)', () => {
     expect(m.container.querySelector('[data-respingo]')).toBeNull();
   });
 
-  it('o número do dano fica preso à borda de dentro do retrato: não sai da tela no canto (sub-projeto 6 §5)', () => {
+  it('o número do dano no retrato (na reconexão, por exemplo) fica preso à borda de dentro dele: não sai da tela no canto (sub-projeto 6 §5)', () => {
     const m = mount(MINE);
-    emit(m, { ...MINE, self: { ...MINE.self, hp: 30 } }, [{ type: 'DamageDealt', attacker: 'p2', defender: 'p1', attack: 200, defense: 43, damage: 157 }]);
+    emit(m, { ...MINE, self: { ...MINE.self, hp: 30 } }, [{ type: 'DamageDealt', attacker: 'p2', defender: 'p1', attack: 200, defense: 43, damage: 157 }], { catchUp: true });
     const mine = m.container.querySelector('[data-retrato="voce"] [data-dano]')!;
     expect(mine.className).toMatch(/(^| )left-0( |$)/);
     expect(mine.className).not.toContain('left-1/2');
     const theirs = mount(MINE);
-    emit(theirs, { ...MINE, opponent: { ...MINE.opponent, hp: 60 } }, [{ type: 'DamageDealt', attacker: 'p1', defender: 'p2', attack: 200, defense: 46, damage: 154 }]);
+    emit(theirs, { ...MINE, opponent: { ...MINE.opponent, hp: 60 } }, [{ type: 'DamageDealt', attacker: 'p1', defender: 'p2', attack: 200, defense: 46, damage: 154 }], { catchUp: true });
     expect(theirs.container.querySelector('[data-retrato="oponente"] [data-dano]')!.className).toMatch(/(^| )right-0( |$)/);
   });
 
@@ -1282,7 +1286,7 @@ describe('efeitos da batida (spec §4.2)', () => {
       expect(stage(m.container).getAttribute('style') ?? '').not.toContain('--tremor');
       expect(calls.map((call) => call.target)).toEqual(['campo:p2']);
       expect(calls[0]!.frames[1]).toMatchObject({ translate: '-4px 2px' });
-      expect(calls[0]!.options).toMatchObject({ duration: 200, delay: SHAKE_START_MS });
+      expect(calls[0]!.options).toMatchObject({ duration: 200, delay: STRIKE_MS.contact });
     });
 
     it('dois golpes seguidos do mesmo peso tremem duas vezes', () => {
@@ -1357,11 +1361,26 @@ describe('efeitos da batida (spec §4.2)', () => {
       const m = mount(MINE);
       const calls = recordShakes(m.container);
       emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [HIT]);
-      advance(200);
+      advance(STRIKE_MS.contact + 200);
       emit(m, { ...MINE, self: { ...MINE.self, hp: 107 } }, [steal]);
       expect(calls.map((call) => call.target)).toEqual(['campo:p1']);
       expect(m.container.querySelector('[data-luz="vinheta"]')).not.toBeNull();
       advance(BLOW_MS.vignette.durationMs);
+      expect(m.container.querySelector('[data-luz]')).toBeNull();
+    });
+
+    it('o pulo ou um passo novo antes de a carta bater: a luz do golpe que saiu da mesa não acende', () => {
+      const m = mount(MINE);
+      emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [HIT]);
+      advance(STRIKE_MS.contact - 20);
+      expect(m.container.querySelector('[data-luz]')).not.toBeNull();
+      fireEvent.click(stage(m.container));
+      expect(m.container.querySelector('[data-luz]')).toBeNull();
+      advance(2_000);
+      emit(m, { ...MINE, self: { ...MINE.self, hp: 87 } }, [HIT]);
+      advance(STRIKE_MS.contact - 20);
+      expect(m.container.querySelector('[data-luz]')).not.toBeNull();
+      emit(m, { ...MINE, self: { ...MINE.self, hp: 57 } }, [steal]);
       expect(m.container.querySelector('[data-luz]')).toBeNull();
     });
 
@@ -1384,7 +1403,7 @@ describe('efeitos da batida (spec §4.2)', () => {
       emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [HIT]);
       expect(m.container.querySelector('[data-campo="p1"] [data-rasgo]')).not.toBeNull();
       expect(m.container.querySelector('[data-campo="p2"] [data-rasgo], [data-piscada]')).toBeNull();
-      advance(100);
+      advance(STRIKE_MS.contact + 100);
       fireEvent.click(stage(m.container));
       expect(busy(m.container)).toBe(false);
       expect(m.container.querySelector('[data-rasgo]')).toBeNull();
@@ -1440,13 +1459,13 @@ describe('efeitos da batida (spec §4.2)', () => {
     expect(width('[data-rastro]')).toBeCloseTo(pct(187));
     emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [ATTACK, HIT]);
     advance(ATTACK_MS);
-    advance(1);
+    advance(STRIKE_MS.contact);
     advance(300);
     // A vida já caiu (conta na batida do dano); o rastro ainda marca a vida de antes.
     expect(width('[data-vida]')).toBeLessThan(pct(187));
     expect(width('[data-rastro]')).toBeCloseTo(pct(187));
     // O resto da contagem (a batida do golpe) e a mesma margem de 800 ms para o rastro escorrer.
-    advance(HIT_MS - 300 + 800);
+    advance(HIT_MS - STRIKE_MS.contact - 300 + 800);
     expect(width('[data-vida]')).toBeCloseTo(pct(137));
     expect(width('[data-rastro]')).toBeCloseTo(pct(137));
   });
@@ -1463,11 +1482,11 @@ describe('efeitos da batida (spec §4.2)', () => {
     expect(screen.getByRole('meter', { name: 'Vida de André' }).querySelector('[data-rastro]')).not.toHaveAttribute('data-rastro-claro');
   });
 
-  it('o total da fileira também espera o dano e conta até o valor do motor', () => {
+  it('o total da fileira também espera o golpe e muda para o valor do motor quando ele acaba', () => {
     const m = mount(MINE);
     const total = () => Number(screen.getByRole('group', { name: 'Sua fileira de defesa' }).querySelector('[data-total]')!.textContent);
     const before = total();
-    emit(m, { ...MINE, self: { ...MINE.self, defenseRow: [3, 6, 9] } }, [ATTACK, HIT]);
+    emit(m, { ...MINE, self: { ...MINE.self, defenseRow: [3, 6, 9] } }, [ATTACK, { ...HIT, defense: before } as GameEvent]);
     expect(total()).toBe(before);
     advance(ATTACK_MS + HIT_MS);
     expect(total()).toBeLessThan(before);
@@ -1704,7 +1723,7 @@ describe('efeitos da batida (spec §4.2)', () => {
       const m = mount(THEIRS);
       emit(m, { ...THEIRS, self: { ...THEIRS.self, hp: 137 } }, [ATTACK, HIT]);
       advance(ATTACK_MS);
-      advance(1);
+      advance(STRIKE_MS.contact);
       advance(300);
       const midway = hp();
       expect(midway).toBeLessThan(187);
@@ -1722,9 +1741,9 @@ describe('efeitos da batida (spec §4.2)', () => {
       const kill: GameEvent = { type: 'DamageDealt', attacker: 'p2', defender: 'p1', attack: 300, defense: 100, damage: 200 };
       emit(m, { ...THEIRS, self: { ...THEIRS.self, hp: -13 } }, [ATTACK, kill]);
       advance(ATTACK_MS);
-      advance(1);
+      advance(STRIKE_MS.contact);
       // Perto do fim da batida a contagem já chegou a 0; a vida em repouso também é 0, então nada salta no fim (o que tirou o primeiro corte, f16057a).
-      advance(HIT_MS - 20);
+      advance(HIT_MS - STRIKE_MS.contact - 20);
       expect(hp()).toBe(0);
       advance(100);
       expect(hp()).toBe(0);
@@ -2617,12 +2636,12 @@ describe('CardsDealt e Reflect (spec §4.2)', () => {
     expect(mark()).not.toBeInTheDocument();
   });
 
-  it('o total da fileira espera a batida do dano para cair', () => {
+  it('o total da fileira espera o golpe acabar para cair', () => {
     const m = mount(THEIRS);
     const row = () => screen.getByRole('group', { name: 'Sua fileira de defesa' });
     expect(row().querySelector('[data-total]')).toHaveTextContent('46');
-    // O Q dos bônus de defesa some: o total do motor cai para 23, mas só na batida do dano.
-    emit(m, { ...THEIRS, self: { ...THEIRS.self, defenseBuffs: [] } }, [TURN, ATTACK, HIT]);
+    // O Q dos bônus de defesa some: o total do motor cai para 23, mas só depois do golpe.
+    emit(m, { ...THEIRS, self: { ...THEIRS.self, defenseBuffs: [] } }, [TURN, ATTACK, { ...HIT, defense: 46 } as GameEvent]);
     expect(row().querySelector('[data-total]')).toHaveTextContent('46');
     advance(TURN_MS + ATTACK_MS + HIT_MS);
     expect(row().querySelector('[data-total]')).toHaveTextContent('23');
@@ -2641,13 +2660,13 @@ describe('CardsDealt e Reflect (spec §4.2)', () => {
     expect(note()).toBeNull();
   });
 
-  it('a carta da frente que sai no ataque só baixa o total na batida do dano', () => {
+  it('a carta da frente que sai no ataque só baixa o total depois do golpe', () => {
     // Defesa 9 + 3 + 6 + 5 = 23 com 1 Q: 46. O golpe tira o 9 da frente: 14 × 2 = 28.
     const spec: ViewSpec = { ...THEIRS, self: { ...THEIRS.self, defenseRow: [9, 3, 6, 5] } };
     const m = mount(spec);
     const row = () => screen.getByRole('group', { name: 'Sua fileira de defesa' });
     expect(row().querySelector('[data-total]')).toHaveTextContent('46');
-    emit(m, { ...spec, self: { ...spec.self, defenseRow: [3, 6, 5] } }, [TURN, ATTACK, HIT]);
+    emit(m, { ...spec, self: { ...spec.self, defenseRow: [3, 6, 5] } }, [TURN, ATTACK, { ...HIT, defense: 46 } as GameEvent]);
     expect(row().querySelector('[data-total]')).toHaveTextContent('46');
     advance(TURN_MS + ATTACK_MS + HIT_MS);
     expect(row().querySelector('[data-total]')).toHaveTextContent('28');
@@ -2923,7 +2942,7 @@ describe('o golpe e a faixa: nunca mais de 3 trocas de luz em 1 s (impacto no co
     const trace = watchMany([...probes(m.container), () => curtainState(m.container)]);
     emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [HIT]);
     trace.sample();
-    trace.run(300);
+    trace.run(STRIKE_MS.contact + 300);
     expect(m.container.querySelector('[data-luz="vinheta"]')).not.toBeNull();
     emit(m, { ...MINE, self: { ...MINE.self, hp: 137 } }, [SCENE]);
     trace.sample();
@@ -2980,7 +2999,7 @@ describe('a luz conta o instante real e não corta a acesa; o tremor cabe na bat
     advance(1);
     expect(m.container.querySelector('[data-luz="vinheta"]')).toBe(lit);
     expect(calls.map((call) => call.target)).toEqual(['campo:p1']);
-    advance(BLOW_MS.vignette.durationMs - 450);
+    advance(STRIKE_MS.contact + BLOW_MS.vignette.durationMs - 450);
     expect(m.container.querySelector('[data-luz]')).toBeNull();
   });
 
