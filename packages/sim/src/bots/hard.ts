@@ -2,7 +2,7 @@ import { actingPlayers, applyInPlace, legalActions, liveView, viewFor, type Acti
 import { determinize } from '../experiments/determinize.ts';
 import { createRng, type Rng } from '../rng.ts';
 import { boardScore, placeEquip, resurrectionGain, stealValue } from './eval.ts';
-import { greedyBot } from './greedy.ts';
+import { greedyBot, mostSpecials } from './greedy.ts';
 import type { StateBot } from './types.ts';
 
 type EquipAction = Extract<Action, { type: 'EQUIP' }>;
@@ -170,12 +170,13 @@ function orderCandidates(state: GameState, seat: PlayerId, legal: Action[], seed
     .filter(isEquip)
     .map((action) => ({ action, value: boardScore(placeEquip(view, action), view.opponent) }));
   const sorted = scored.sort((a, b) => b.value - a.value).map((s) => s.action);
-  // No Equipar do começo cabe uma especial só (regras 21): a melhor montagem de cada tipo (J, Q, K) vem antes do corte, porque a avaliação da
-  // mesa não conta o K, e só os rollouts dizem se ele vale mais.
+  // No Equipar do começo, as montagens que equipam tudo o que cabe (`mostSpecials`) vêm antes do corte: a avaliação da mesa não conta o K, e sem isso
+  // a mesma montagem sem ele tomaria o lugar de outra. A melhor de cada tipo sai primeiro, para quando só cabe uma especial (regras 21).
+  const full = mostSpecials(sorted);
   const kindOf = (a: Action | undefined) => (a?.type === 'EQUIP' && a.specials?.length === 1 ? view.self.hand.find((c) => c.id === a.specials![0])?.kind : undefined);
   const tried = new Set([undefined, kindOf(head[0])]);
-  const perKind = sorted.filter((a) => !tried.has(kindOf(a)) && tried.add(kindOf(a)));
-  return [...head, ...perKind, ...sorted.filter((a) => !perKind.includes(a))];
+  const perKind = full.filter((a) => !tried.has(kindOf(a)) && tried.add(kindOf(a)));
+  return [...head, ...new Set([...perKind, ...full, ...sorted])];
 }
 
 /**

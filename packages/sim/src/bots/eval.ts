@@ -49,7 +49,7 @@ export function boardScore(self: PublicPlayer, opponent: PublicPlayer): number {
   return net(self, opponent) - net(opponent, self);
 }
 
-/** Campo depois do `EQUIP`: as numéricas nos destinos e as especiais do começo (regras 19 e 21) nos Bônus e na Guarda. */
+/** Campo depois do `EQUIP`: as numéricas nos destinos e as especiais do começo (regras 19 e 25) nos Bônus e na Guarda. */
 export function placeEquip(view: PlayerView, action: Extract<Action, { type: 'EQUIP' }>): PlayerView['self'] {
   const placed = placeAll(view.self, view.self.pending, action.destinations);
   const chosen = view.self.hand.filter((card) => action.specials?.includes(card.id));

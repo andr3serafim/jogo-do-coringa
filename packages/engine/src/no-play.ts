@@ -1,14 +1,14 @@
 import { buffBlock } from './buff-block.ts';
 import { legalActions } from './legal-actions.ts';
-import { guardLimit, isOpeningSpecial, openingSpecialsOn } from './opening.ts';
+import { guardLimit, isOpeningSpecial, openingIsLimited, openingSpecialsOn } from './opening.ts';
 import type { Action, PlayerView, SpecialCard, SpecialKind } from './types.ts';
 
 /**
  * Por que uma carta da mão não tem jogada agora (B2 do sub-projeto 5): a interface só traduz o código.
  * - `GAME_OVER`: a partida acabou.
  * - `EQUIP_ROUND`: rodada de Equipar (também a janela da quadra formada nela); as especiais da mão aguardam o Ataque.
- * - `OPENING_LIMIT`: no Equipar do começo (regras 21), só uma especial (J, Q ou K) entra em cada rodada; as outras esperam na mão.
- * - `OPENING_DONE`: no Equipar do começo (regras 21), o jogador já confirmou, ou a janela da quadra já abriu: J, Q e K esperam na mão.
+ * - `OPENING_LIMIT`: no Equipar do começo (regras 25), só uma de cada tipo (J, Q e K) entra em cada rodada; as repetidas esperam na mão.
+ * - `OPENING_DONE`: no Equipar do começo (regras 21 e 25), o jogador já confirmou, ou a janela da quadra já abriu: J, Q e K esperam na mão.
  * - `OPENING_KIND`: no Equipar do começo, o Ás e o Selvagem não se equipam.
  * - `FUSION_COLLECTION`: a fusão abriu a escolha de uma especial do cemitério; a mão aguarda essa coleta ou a dispensa.
  * - `LUCK_SLOT_CHOICE`: o Slot da Sorte sorteou uma especial que pede escolha; a mão aguarda essa escolha.
@@ -63,9 +63,9 @@ function singleCardIds(action: Action): string[] {
   }
 }
 
-/** Na rodada de Equipar a mão espera: no começo, com uma especial por rodada (regras 21), o motivo diz esse limite ou que o Equipar já fechou. */
+/** Na rodada de Equipar a mão espera: no começo, com o limite por rodada (regras 21 e 25), o motivo diz esse limite ou que o Equipar já fechou. */
 function equipReason(view: PlayerView, card: SpecialCard): NoPlayReason {
-  if (view.config.openingSingleSpecial !== true || !openingSpecialsOn(view.config, view.round)) return 'EQUIP_ROUND';
+  if (!openingIsLimited(view.config) || !openingSpecialsOn(view.config, view.round)) return 'EQUIP_ROUND';
   if (!isOpeningSpecial(card)) return 'OPENING_KIND';
   return view.phase.kind === 'EQUIP' && !view.self.equipSubmitted ? 'OPENING_LIMIT' : 'OPENING_DONE';
 }

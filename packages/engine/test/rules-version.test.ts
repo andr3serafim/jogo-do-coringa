@@ -81,6 +81,10 @@ const RULES_DIGESTS: Record<number, string> = {
   // perde (`extraDrawWindow`). As onze partidas foram regravadas, e todas abrem a janela; mudaram 8 snapshots (greedy-1, greedy-2 e turtle-0, não), e o
   // vencedor trocou em random-tudo-desligado.
   24: '58ec29729263d9cd84bc130235b0684acf5c1a1f4ff1f801879afd4e1873771c',
+  // 25 (autor em 2026-12-24): em cada rodada de Equipar do começo, até uma especial de cada tipo (`openingOnePerKind`), e não mais uma ao todo. As
+  // onze partidas foram regravadas; mudaram 4 snapshots (greedy-0, greedy-2, random-tudo-desligado e sem-selvagens), e o vencedor trocou em
+  // greedy-0 e em sem-selvagens.
+  25: '27b398ddfa791c79262530bc9cd00b8cd9a48090cda31a2d628878b137e6e371',
 };
 
 const GOLDEN_DIR = new URL('./__snapshots__/golden/', import.meta.url);

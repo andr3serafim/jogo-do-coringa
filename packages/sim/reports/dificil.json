@@ -29,7 +29,7 @@
     "kingReactionAnyTarget": true,
     "luckSlot": true,
     "openingSpecials": true,
-    "openingSingleSpecial": true,
+    "openingOnePerKind": true,
     "extraDraw": true,
     "extraDrawFromEquip": true,
     "extraDrawWindow": true
@@ -59,46 +59,46 @@
       "easyBlunder": 0.7,
       "hardVsGreedy": {
         "games": 200,
-        "rate": 0.865,
-        "se": 0.024163505540380516,
-        "wins": 173,
-        "losses": 27,
+        "rate": 0.86,
+        "se": 0.024535688292770596,
+        "wins": 172,
+        "losses": 28,
         "unfinished": 0,
         "withInitiative": {
           "games": 100,
-          "rate": 0.82
+          "rate": 0.84
         },
         "withoutInitiative": {
           "games": 100,
-          "rate": 0.91
+          "rate": 0.88
         }
       },
       "greedyVsEasy": {
         "games": 200,
-        "rate": 0.87,
-        "se": 0.02378024390118823,
-        "wins": 174,
-        "losses": 26,
+        "rate": 0.885,
+        "se": 0.022558257911461158,
+        "wins": 177,
+        "losses": 23,
         "unfinished": 0,
         "withInitiative": {
           "games": 100,
-          "rate": 0.88
+          "rate": 0.9
         },
         "withoutInitiative": {
           "games": 100,
-          "rate": 0.86
+          "rate": 0.87
         }
       },
       "timing": {
-        "decisions": 8667,
-        "p50Ms": 72.25985600001877,
-        "p95Ms": 162.77589600000647,
-        "maxMs": 964.7574570000288,
+        "decisions": 8325,
+        "p50Ms": 64.49432399999932,
+        "p95Ms": 136.30343199998606,
+        "maxMs": 422.8754279999994,
         "searching": {
-          "decisions": 7941,
-          "p50Ms": 76.08565200003795,
-          "p95Ms": 165.61747800000012,
-          "maxMs": 964.7574570000288
+          "decisions": 7637,
+          "p50Ms": 67.60765299998457,
+          "p95Ms": 139.44994099999894,
+          "maxMs": 422.8754279999994
         }
       },
       "passes": {
@@ -107,7 +107,7 @@
         "p95": true
       },
       "approved": true,
-      "seconds": 701.3365276979999
+      "seconds": 584.965350599
     }
   ]
 }

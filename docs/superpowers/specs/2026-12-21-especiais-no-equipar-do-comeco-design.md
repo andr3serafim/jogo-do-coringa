@@ -2,7 +2,13 @@
 
 Pedido do autor, 2026-12-21. `RULES_VERSION` 19, chave `openingSpecials` (ligada no `DEFAULT_CONFIG`).
 
-> **Regras 21 (autor, 2026-12-22): uma especial por rodada inicial.** Em cada uma das duas rodadas, cada jogador equipa no máximo uma especial da
+> **Regras 25 (autor, 2026-12-24): até uma de cada tipo por rodada inicial.** Nas palavras do autor: "tirei Q, K, J e A. posso equipar todas menos
+> o A que fica presa até a rodada de ataque ou reção. não posso equipar 2 J, 2 k ou 2 Q de vez nas rodadas iniciais". Cada jogador equipa, em cada
+> uma das duas rodadas, no máximo um J, uma Q e um K, com ou sem a iniciativa. Chave `openingOnePerKind`, no lugar da `openingSingleSpecial` das
+> regras 21 (abaixo), que segue para os replays delas. O balão da repetida diz "Só é possível equipar uma de cada tipo (J, Q e K) em cada rodada
+> inicial." O resto das regras 21 continua: o Slot e a coleta não contam, e os bots põem todas as que cabem.
+
+> **Regras 21 (autor, 2026-12-22, trocada pelas 25): uma especial por rodada inicial.** Em cada uma das duas rodadas, cada jogador equipa no máximo uma especial da
 > mão (J, Q ou K), com ou sem a iniciativa. Chave `openingSingleSpecial`; sem ela (replays das regras 19 e 20) valem os limites abaixo. A carta
 > tocada além do limite responde "Só é possível equipar uma especial em cada rodada inicial." (`OPENING_LIMIT`), e o Ás e o Selvagem, "Nas
 > rodadas iniciais, só J, Q e K se equipam." (`OPENING_KIND`). A especial do Slot e a da coleta na revelação não contam: não saem da mão. Com

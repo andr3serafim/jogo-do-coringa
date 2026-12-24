@@ -84,7 +84,7 @@ function chooseEquip(view: PlayerView, legal: Action[], rng: Rng): Action {
   );
 }
 
-/** No Equipar do começo (regras 19 e 21), o bot nunca deixa de equipar a especial que cabe: fica com as montagens de mais especiais. */
+/** No Equipar do começo (regras 19 e 25), o bot nunca deixa de equipar a especial que cabe: fica com as montagens de mais especiais. */
 export function mostSpecials<T extends Extract<Action, { type: 'EQUIP' }>>(options: T[]): T[] {
   const most = Math.max(0, ...options.map((a) => a.specials?.length ?? 0));
   return options.filter((a) => (a.specials?.length ?? 0) === most);

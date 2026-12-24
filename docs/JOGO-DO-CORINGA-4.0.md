@@ -79,10 +79,10 @@ com as duas cheias.
 5.8. Depois da revelação, quem formou uma **quadra** (11.4) pode usar a Ressurreição na hora (11.5). Quem tem a iniciativa
 decide primeiro. Antes disso, quem formou uma **trinca** sem a iniciativa, da rodada 4 em diante, usa a Compra extra (11.9).
 
-5.9. **As especiais no Equipar do começo** (regras 19 e 21, `RULES_VERSION` 21): em cada uma das duas primeiras rodadas, você também pode pôr da
-mão **uma especial, e só uma**: um J nos Bônus de Ataque, uma Q nos Bônus de Defesa ou um K na Guarda. O limite é o mesmo para os dois
-jogadores, com ou sem a iniciativa. Ela vai em segredo, junto com as numéricas, e aparece na revelação; as outras esperam na mão. O Ás e o
-Selvagem não se equipam nessas rodadas. A carta que o Slot da Sorte ou a coleta da Ressurreição trouxer na revelação não conta nesse limite.
+5.9. **As especiais no Equipar do começo** (regras 19 e 25, `RULES_VERSION` 25): em cada uma das duas primeiras rodadas, você também pode pôr da
+mão **até uma especial de cada tipo**: um J nos Bônus de Ataque, uma Q nos Bônus de Defesa e um K na Guarda, mas nunca duas do mesmo tipo na mesma
+rodada. O limite é o mesmo para os dois jogadores, com ou sem a iniciativa. Elas vão em segredo, junto com as numéricas, e aparecem na
+revelação; as repetidas esperam na mão. O Ás e o Selvagem não se equipam nessas rodadas: o Ás espera a rodada de Ataque ou uma reação. A carta que o Slot da Sorte ou a coleta da Ressurreição trouxer na revelação não conta nesse limite.
 Nada acontece nesse momento: não há janela de reação, e os efeitos só valem a partir da 3ª rodada:
 - com 4 Q, o escudo da Defesa Absoluta liga no começo da 3ª rodada;
 - a cura passiva (2 K ou mais) fica ativa, mas só começa a valer na 3ª rodada;
