@@ -254,6 +254,9 @@ test.describe('celular baixo, 360 × 640: o fim de partida na Faixa de feira', (
     const guard = failOnConsoleErrors(page);
     const end = await concedeTraining(page);
     await expectNoHorizontalScroll(page);
+    // A história da partida (spec 2026-12-23-cinco-melhorias §5): o Bot já roubou, então há maior golpe e dano total; a desistência não tem virada.
+    await expect(end.locator('[data-historia] [data-maior-golpe]')).toHaveText(/^Maior golpe\d+dele, rodada 3$/);
+    await expect(end.locator('[data-historia] [data-virada]')).toHaveCount(0);
     await expect(end.locator('[data-carimbo-fim]')).toBeInViewport({ ratio: 1 });
     await expect(end.getByRole('button', { name: 'Revanche' })).toBeInViewport({ ratio: 1 });
     // Convidado: o convite no lugar do "Rever a partida".

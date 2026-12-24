@@ -62,6 +62,7 @@ import { LuckPanel } from './LuckPanel.tsx';
 import { ResurrectionPanel } from './ResurrectionPanel.tsx';
 import { Table, type TableHint } from './Table.tsx';
 import { useDeadlineExpired } from './useClock.ts';
+import { useMatchStory } from './useMatchStory.ts';
 import { useRecordPastGame } from './useRecordPastGame.ts';
 import { useTableLooks, type TableLooksMode } from './useTableLooks.ts';
 
@@ -225,6 +226,7 @@ function PlayTableView({
   // O painel de fim (spec §2.5) só vem com a sala em FINISHED e a mesa quieta: não cobre o golpe final nem a cena da Exódia.
   const outcome = room?.status === 'FINISHED' ? room.outcome : undefined;
   const showEnd = room !== null && outcome !== undefined && !busy;
+  const story = useMatchStory(snapshot.replay, outcome, view.me, names);
   // A partida terminada vai para a conta assim que a sala vira FINISHED; com o replay (o treino já o traz, e online ele é
   // acrescentado quando chega), o painel oferece "Rever a partida". O convidado vê o convite para entrar.
   const { game: pastGame, guest, failed: notSaved } = useRecordPastGame(snapshot, view, names, training, looks);
@@ -766,6 +768,7 @@ function PlayTableView({
           score={room.score}
           me={view.me}
           names={names}
+          story={story}
           mineWants={room.seats.find((seat) => seat.playerId === view.me)?.wantsRematch ?? false}
           theirsWants={room.seats.find((seat) => seat.playerId !== view.me)?.wantsRematch ?? false}
           away={room.seats.find((seat) => seat.playerId !== view.me)?.connected === false}

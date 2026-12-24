@@ -768,6 +768,10 @@ export const GAME_NOT_SAVED_TEXT = 'Não deu para guardar esta partida.';
 const whoText = (id: PlayerId, me: PlayerId, names: OutcomeNames): string => (id === me ? 'Você' : names.opponent);
 
 export const DURATION_LABEL = 'Duração';
+export const BIGGEST_LABEL = 'Maior golpe';
+export const TOTAL_DAMAGE_LABEL = 'Dano total';
+/** De quem é cada número do dano total, na ordem. */
+export const TOTAL_DAMAGE_NOTE = 'seu × dele';
 
 /** A escolha da vida inicial, na criação da sala e no treino (sub-projeto 5, R3). */
 export const HP_CHOICE_LABEL = 'Vida inicial';

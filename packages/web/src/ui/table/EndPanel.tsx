@@ -18,6 +18,7 @@ import type { Outcome, Score } from '@coringa/protocol';
 import * as m from 'motion/react-m';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
+  BIGGEST_LABEL,
   DURATION_LABEL,
   durationText,
   resultStamp,
@@ -32,9 +33,12 @@ import {
   SCORE_LABEL,
   scoreText,
   SHOW_RESULT_LABEL,
+  TOTAL_DAMAGE_LABEL,
+  TOTAL_DAMAGE_NOTE,
   VIEW_TABLE_LABEL,
   type OutcomeNames,
 } from '../../model/copy.ts';
+import type { StoryTexts } from '../../model/match-story.ts';
 import { useAnim } from '../anim/context.ts';
 import { Button } from '../parts.tsx';
 import { Modal } from './Modal.tsx';
@@ -62,6 +66,8 @@ export interface EndPanelProps {
   onReview?: () => void;
   /** O que dizer sobre guardar a partida: o convite ao convidado, ou a falha. */
   saveNote?: string;
+  /** A virada, o maior golpe e o dano total (`useMatchStory`); `null` sem replay, ou enquanto ele não chega. */
+  story?: StoryTexts | null;
   /**
    * Uma nota dentro do diálogo, entre o placar e os botões (o tutorial põe aqui a dica do fim). Tem que ser aqui: o diálogo é
    * modal, e uma dica fora dele fica inerte (sem clique, sem foco e fora da árvore de acessibilidade) atrás dele. A nota também
@@ -84,6 +90,7 @@ export function EndPanel({
   newRoomLabel = NEW_ROOM_LABEL,
   onReview,
   saveNote,
+  story = null,
   note,
 }: EndPanelProps) {
   const titleId = useId();
@@ -127,7 +134,7 @@ export function EndPanel({
             initial={reduced ? false : { scale: 0.6, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={reduced ? { duration: 0 } : { type: 'spring', bounce: 0.4, visualDuration: 0.4 }}
-            className={`mx-auto size-[140px] overflow-hidden rounded-full border-[5px] border-ouro shadow-[0_0_0_4px_var(--color-tinta),0_0_0_7px_var(--color-ouro)] tablet:size-[190px] ${MEDAL_BG[kind]}`}
+            className={`mx-auto size-24 overflow-hidden rounded-full border-[5px] border-ouro shadow-[0_0_0_4px_var(--color-tinta),0_0_0_7px_var(--color-ouro)] tablet:size-[190px] ${MEDAL_BG[kind]}`}
           >
             <ResultFace mood={MOOD[kind]} />
           </m.div>
@@ -152,6 +159,9 @@ export function EndPanel({
                 <span id={reasonId}>{reason}</span>
               </p>
             </div>
+
+            {/* No celular, a dica do tutorial fica com o lugar da história: com as duas, a Revanche sairia da tela. */}
+            {story ? <Story story={story} className={note ? 'max-tablet:hidden' : ''} /> : null}
 
             <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 max-tablet:justify-center">
               {outcome.durationMs !== undefined ? (
@@ -238,6 +248,42 @@ export function EndPanel({
         </section>
       ) : null}
     </>
+  );
+}
+
+const STORY_LABEL = 'text-[11px] font-bold uppercase tracking-[0.12em] text-ouro';
+
+/** A história da partida (spec 2026-12-23-cinco-melhorias §5): a virada em cima, o maior golpe e o dano total lado a lado. */
+function Story({ story: { turn, biggest, damage }, className }: { story: StoryTexts; className: string }) {
+  if (turn === null && biggest === null) return null;
+  return (
+    <dl data-historia className={`m-0 grid grid-cols-2 gap-x-4 gap-y-2 border-y-2 border-papel/25 py-2 text-left ${className}`}>
+      {turn ? (
+        <div data-virada className="col-span-2">
+          <dt className={STORY_LABEL}>{turn.title}</dt>
+          <dd className="m-0 font-bold leading-snug">{turn.text}</dd>
+        </div>
+      ) : null}
+      {biggest ? (
+        <div data-maior-golpe>
+          <dt className={STORY_LABEL}>{BIGGEST_LABEL}</dt>
+          <StoryNumber value={String(biggest.value)} text={biggest.text} />
+        </div>
+      ) : null}
+      <div data-dano-total>
+        <dt className={STORY_LABEL}>{TOTAL_DAMAGE_LABEL}</dt>
+        <StoryNumber value={damage.join(' × ')} text={TOTAL_DAMAGE_NOTE} />
+      </div>
+    </dl>
+  );
+}
+
+function StoryNumber({ value, text }: { value: string; text: string }) {
+  return (
+    <dd className="m-0 flex flex-wrap items-baseline gap-x-2">
+      <span className="font-texto text-2xl font-extrabold leading-none tabular-nums">{value}</span>
+      <span className="text-sm font-bold">{text}</span>
+    </dd>
   );
 }
 

@@ -440,6 +440,58 @@ describe('fim de partida: Ver a mesa e Nova sala', () => {
     expect(m.onNewRoom).toHaveBeenCalledTimes(1);
   });
 
+  describe('a história da partida (spec 2026-12-23-cinco-melhorias §5)', () => {
+    const panel: EndPanelProps = {
+      outcome: { gameNo: 1, result: win('p1', 'HP'), cause: 'NORMAL', durationMs: 60_000 },
+      score: { p1: 1, p2: 0 },
+      me: 'p1',
+      names: { self: 'André', opponent: 'Duda' },
+      mineWants: false,
+      theirsWants: false,
+      away: false,
+      disabled: false,
+      onRematch: () => undefined,
+    };
+    const story: NonNullable<EndPanelProps['story']> = {
+      turn: { title: 'A virada · rodada 25', text: 'Você perdia por 47. O seu Ataque Absoluto de 85 passou à frente.' },
+      biggest: { value: 205, text: 'seu, rodada 27' },
+      damage: [600, 355],
+    };
+    const block = () => endDialog('Você venceu').querySelector<HTMLElement>('[data-historia]');
+
+    it('entra entre o motivo e a duração, com a virada, o maior golpe e o dano total', () => {
+      render(<EndPanel {...panel} story={story} />);
+      const told = block()!;
+      expect(told.querySelector('[data-virada]')).toHaveTextContent('A virada · rodada 25Você perdia por 47. O seu Ataque Absoluto de 85 passou à frente.');
+      expect(told.querySelector('[data-maior-golpe]')).toHaveTextContent('Maior golpe205seu, rodada 27');
+      expect(told.querySelector('[data-dano-total]')).toHaveTextContent('Dano total600 × 355seu × dele');
+      const duration = within(endDialog('Você venceu')).getByText('Duração');
+      expect(told.compareDocumentPosition(duration) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('sem virada (a desistência), só o maior golpe e o dano total; sem golpe nenhum, ou sem replay, o painel é o de antes', () => {
+      const { rerender } = render(<EndPanel {...panel} story={{ ...story, turn: null }} />);
+      expect(block()!.querySelector('[data-virada]')).toBeNull();
+      expect(block()!.querySelector('[data-maior-golpe]')).not.toBeNull();
+      rerender(<EndPanel {...panel} story={{ turn: null, biggest: null, damage: [0, 0] }} />);
+      expect(block()).toBeNull();
+      rerender(<EndPanel {...panel} story={null} />);
+      expect(block()).toBeNull();
+    });
+
+    it('com a dica do tutorial, a história sai do celular, para a Revanche seguir à vista', () => {
+      const { rerender } = render(<EndPanel {...panel} story={story} note={<p>a dica do fim</p>} />);
+      expect(block()).toHaveClass('max-tablet:hidden');
+      rerender(<EndPanel {...panel} story={story} />);
+      expect(block()).not.toHaveClass('max-tablet:hidden');
+    });
+
+    it('o axe não acha nada sério no painel com a história', async () => {
+      render(<EndPanel {...panel} story={story} />);
+      expect(await seriousViolations(document.body)).toEqual([]);
+    });
+  });
+
   describe('o `note` (o tutorial põe a dica do fim aqui)', () => {
     const panel: EndPanelProps = {
       outcome: { gameNo: 1, result: win('p1', 'HP'), cause: 'NORMAL' },
