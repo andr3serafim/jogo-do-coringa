@@ -7,6 +7,7 @@ import type { GameEvent, SpecialCard } from '@coringa/engine';
 import { PACE_MS } from '@coringa/protocol';
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { STRIKE_MS } from '../../src/model/blow-motion.ts';
 import { SCENE_MOMENTS } from '../../src/model/scene-moments.ts';
 import { buildTimeline, timelineMs } from '../../src/model/timeline.ts';
 import { useAnim } from '../../src/ui/anim/context.ts';
@@ -84,12 +85,14 @@ describe('o state quieto não corta as batidas em curso (ponto 17, online)', () 
     emit(m, AUTO_EQUIPPED, MY_EMPTY_EQUIP);
     expect(busy(m.container)).toBe(true);
     expect(hp()).toBe(187);
+    // A vida desce a partir do contato da carta que cruza a mesa.
+    advance(STRIKE_MS.contact);
     advance(300);
     expect(hp()).toBeLessThan(187);
     // Duda pulou e confirmou: o `state` dele só traz `EquipSubmitted`.
     emit(m, { ...AUTO_EQUIPPED, opponent: { ...AUTO_EQUIPPED.opponent, equipSubmitted: true } }, [{ type: 'EquipSubmitted', player: 'p2' }]);
     expect(busy(m.container)).toBe(true);
-    advance(blowMs(PLAIN_BLOW) - 300 - 20);
+    advance(blowMs(PLAIN_BLOW) - STRIKE_MS.contact - 300 - 20);
     expect(busy(m.container)).toBe(true);
     advance(40);
     expect(busy(m.container)).toBe(false);

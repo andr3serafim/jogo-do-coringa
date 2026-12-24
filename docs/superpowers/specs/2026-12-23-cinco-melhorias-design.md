@@ -47,3 +47,30 @@ golpe tirava 0, com ou sem o J, e o Bot respondia tirando vida.
 `tutorial-10` é a primeira que cumpre tudo. Quem segue o que acende joga o J (20 para 40), rouba o 10 dele com o A (10 de vida e a Defesa de 20
 para 10) e ataca com 60 contra 10: 50 de vida. O Bot responde com 12 contra 22 e não tira nada. O teste da web joga essa sequência contra o
 Fácil, frase por frase, e confere que o golpe tira o que a frase prometeu.
+
+## 2. Golpe com peso
+
+**O problema.** O golpe era um corte no campo e um número pequeno no retrato, no canto: nada saía da fileira de quem atacou, e o dano aparecia
+longe de onde se olhava.
+
+**O desenho**
+
+- **A carta que o golpe gasta cruza a mesa.** A primeira da fileira de Ataque recua, voa até o campo de quem apanha, bate, fica parada um
+  instante e volta para a fila. Depois sai como sempre. As outras investem como antes.
+- **Tudo conta do contato** (0,29 s): o corte, a piscada, a vinheta, o brilho, os respingos, o tremor, a Defesa que apara, o som e a vida que
+  desce. Os instantes moram em `model/blow-motion.ts` (`STRIKE_MS`, `BLOW_MS`) e em `model/strike.ts`.
+- **O número do dano sai grande no campo de quem apanhou (decisão 3a)**, ao lado de onde a carta bate, no lugar do pequeno do retrato. Um número
+  largo encolhe para caber entre a carta e os totais, e ele ocupa 70% do lugar que tem: cheio, era grande demais (ajuste do autor no teste local). O pequeno continua onde não há carta cruzando: Roubo, Reflect, Ataque Absoluto, reconexão.
+- **O golpe mira a parte à vista do campo.** No celular os campos rolam por dentro. Se quase nada do campo atingido aparece (o seu, a 360 × 640,
+  na vez dele), a carta bate no retrato de quem apanha, com o número embaixo dele. A mesa não rola sozinha no meio do golpe.
+- **Defendido:** a carta bate no escudo-fantasma. **Um K segura:** ela vai até ele, e ele quebra no contato; a travessia é a da batida do K, que
+  vem antes da do golpe. **Defesa vazia:** a carta não é gasta e volta para o lugar.
+- **O golpe final** é o golpe comum com o congelamento: a carta para no campo, com o número parado, e tudo solta junto. Contato em 0,29 s,
+  soltura em 0,51 s, dentro do 1,4 s de sempre. A cena passa a cuidar só da investida das outras cartas (`FinalBlow.tsx`).
+- **Nada fica mais lento.** Tudo cabe na batida de 1,1 s do golpe (0,7 s na do K). Protocolo, servidor e bots não mudam.
+- **A carta que voa é uma cópia** na camada dos efeitos (`StrikeFlight.tsx`). A de onde ela saiu fica escondida até ela voltar, e reaparece no
+  pulo e no passo seguinte.
+- **As luzes são as mesmas**, e a trava de flash continua decidindo. A que ainda não acendeu quando o golpe é pulado não acende mais.
+- **Movimento reduzido:** nada voa. O número aparece e some, parado, no campo.
+
+O Roubo usa a mesma tabela de instantes, com o contato em zero: fica como estava.

@@ -104,7 +104,7 @@ interface Snapshots {
 }
 
 /** A carta de verdade no palco, nunca o fantasma do arrasto (ele é um clone com o mesmo `data-card-id`). */
-function realCard(stage: HTMLElement, id: string): HTMLElement | null {
+export function realCard(stage: HTMLElement, id: string): HTMLElement | null {
   for (const el of stage.querySelectorAll<HTMLElement>(`[data-card-id="${CSS.escape(id)}"]`)) if (el.closest('[data-fantasma]') === null) return el;
   return null;
 }
@@ -130,13 +130,16 @@ function crackOver(copy: HTMLElement): void {
 }
 
 /** O clone vira cópia: sem os ids da carta de verdade, sem o que o Motion deixou no estilo, preso ao lugar antigo na camada. */
-function asCopy(clone: HTMLElement, id: string, rect: Box, layer: DOMRect, mark: 'saindo' | 'chegando' | 'revelando' = 'saindo'): HTMLElement {
+export function asCopy(clone: HTMLElement, id: string, rect: Box, layer: DOMRect, mark: 'saindo' | 'chegando' | 'revelando' | 'golpeando' = 'saindo'): HTMLElement {
   for (const el of [clone, ...clone.querySelectorAll<HTMLElement>('[data-card-id]')]) el.removeAttribute('data-card-id');
   // O clone de uma carta ainda escondida (o topo do cemitério de um voo anterior) levaria a marca, e a regra `!important` a esconderia.
   for (const el of [clone, ...clone.querySelectorAll<HTMLElement>('[data-saindo-escondida], [data-chegando-escondida]')]) {
     el.removeAttribute('data-saindo-escondida');
     el.removeAttribute('data-chegando-escondida');
   }
+  // A que cruza a mesa no golpe pode ser o clone da cópia parada da que sai (`StrikeFlight`): a marca dela não vai junto.
+  clone.removeAttribute('data-saindo');
+  clone.removeAttribute('data-saindo-id');
   clone.removeAttribute('id');
   clone.removeAttribute('tabindex');
   // A chegada e a revelação levam a marca delas: o momento e os testes procuram `data-saindo-id` nas cartas que vão ao cemitério.

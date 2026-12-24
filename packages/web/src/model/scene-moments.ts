@@ -120,7 +120,7 @@ export interface ResurrectedMoments {
  * congelamento no contato (direção A do canvas de 2026-12-08), na mesa, sem cortina, tarjas, inversão nem carimbo. 1,4 s (`FINAL_BLOW_MS`).
  */
 export interface FinalBlowMoments {
-  /** A investida da fileira de Ataque de quem bate chega ao pico e congela ali; o número do golpe aparece grande, parado. */
+  /** A carta que cruza a mesa bate no campo dele, a investida da fileira chega ao pico e tudo congela; o número aparece grande, parado. */
   contactAt: number;
   /** O congelamento solta: o tremor, os respingos, a Defesa que apara, o número que assenta, a vida que zera e o retrato que racha. */
   hitAt: number;
@@ -156,7 +156,7 @@ export const SCENE_MOMENTS: {
   REFLECT_PLAYED: { cardsAt: [0, 120, 240], mirrorAt: 440, settledAt: 740, shrinkAt: 1_100, doneAt: 1_400 },
   REFLECT_TRIGGERED: { launchAt: 540, slowAt: 840, slowUntil: 1_890, mirrorHitAt: 1_980, returnHitAt: 2_300, titleAt: 2_300 },
   REFLECT_CANCELED: { crackAt: 500, fadeAt: 900 },
-  FINAL_BLOW: { contactAt: 100, hitAt: 320, endAt: 1_400 },
+  FINAL_BLOW: { contactAt: 290, hitAt: 510, endAt: 1_400 },
   RESURRECTED: { threadsAt: 200, portalAt: 620, columnAt: 1_000, riseAt: 1_380, colorAt: 2_360, titleAt: 2_360, flightAt: 3_010, landAt: 3_530, fadeAt: 4_030 },
 };
 

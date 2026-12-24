@@ -1,5 +1,5 @@
-// Os instantes do golpe (spec 2026-12-14-impacto-no-combate §5): os valores do protótipo aprovado pelo autor, em ms contados do começo da
-// batida do golpe. Moram aqui, e não no CSS: o CSS guarda só a forma. As luzes (a vinheta, a piscada e o brilho) nunca encolhem: espremida,
+// Os instantes do golpe (spec 2026-12-14-impacto-no-combate §5; spec 2026-12-23-cinco-melhorias §2): em ms contados do contato, o instante em
+// que a carta que cruza a mesa bate no campo dele (no Roubo, que não tem carta cruzando, é o começo da batida). Moram aqui, e não no CSS: o CSS guarda só a forma. As luzes (a vinheta, a piscada e o brilho) nunca encolhem: espremida,
 // uma luz viraria um pulso curto de cor saturada; ela não toca. As peças locais encolhem para caber, como os respingos.
 import type { PlayerId } from '@coringa/engine';
 import type { Blow } from './blow.ts';
@@ -14,17 +14,24 @@ export type BlowLight = 'vignette' | 'flash' | 'glow';
 export const BLOW_MS: Record<Exclude<BlowPiece, 'shake'>, { startMs: number; durationMs: number }> = {
   vignette: { startMs: 0, durationMs: 620 },
   edge: { startMs: 0, durationMs: 170 },
-  tear: { startMs: 90, durationMs: 420 },
-  flash: { startMs: 70, durationMs: 110 },
+  tear: { startMs: 60, durationMs: 420 },
+  flash: { startMs: 10, durationMs: 110 },
   // O escudo-fantasma dura além da batida (autor, 2026-12-21): não encolhe com ela e não atrasa o jogo nem o relógio.
-  ghost: { startMs: 100, durationMs: 1800 },
+  ghost: { startMs: 0, durationMs: 1800 },
   glow: { startMs: 0, durationMs: 760 },
+  // As outras cartas da fileira, desde o começo da batida: não esperam o contato.
   ricochet: { startMs: 0, durationMs: 620 },
-  zero: { startMs: 200, durationMs: 900 },
+  zero: { startMs: 0, durationMs: 810 },
 };
 
-/** Quando o campo de quem apanhou começa a tremer (a duração e o deslocamento são os de hoje, `SHAKE_MS` e `SHAKE_PX`). */
+/** Quando o campo de quem perdeu vida no Roubo treme, do começo da batida; no golpe das fileiras ele treme no contato. A duração e o deslocamento são `SHAKE_MS` e `SHAKE_PX`. */
 export const SHAKE_START_MS = 140;
+
+/** A carta que cruza a mesa: bate em `contact`, fica parada por `hold`, volta em `back` e assenta em `settle`. Cabe na batida do golpe (1,1 s). */
+export const STRIKE_MS = { contact: 290, hold: 180, back: 330, settle: 200 } as const;
+
+/** O contato numa batida de `beatMs`: sempre o mesmo ao vivo (a do golpe, de 1,1 s, e a do K que quebra, de 0,7 s); mais cedo numa mais curta. */
+export const contactMs = (beatMs: number): number => Math.min(STRIKE_MS.contact, Math.round(beatMs * 0.42));
 
 /** O pico da vinheta vermelha pelo peso do dano (§1). */
 export const VIGNETTE_PEAK: Record<ImpactForce, number> = { leve: 0.45, medio: 0.75, forte: 1 };
@@ -50,14 +57,15 @@ export function lightOf(blow: Blow): BlowLight | null {
 
 const endOf = (piece: Exclude<BlowPiece, 'shake'>): number => BLOW_MS[piece].startMs + BLOW_MS[piece].durationMs;
 
-/** A luz cabe inteira numa batida de `beatMs`? Sem caber, ela não toca (§5). */
-export function lightFits(light: BlowLight, beatMs: number): boolean {
-  return endOf(light) <= beatMs;
+/** A luz do golpe com o contato em `contact` cabe inteira numa batida de `beatMs`? Sem caber, ela não toca (§5). */
+export function lightFits(light: BlowLight, beatMs: number, contact = 0): boolean {
+  return contact + endOf(light) <= beatMs;
 }
 
-/** O início e a duração de uma peça local numa batida de `beatMs`: os da tabela, ou encolhidos na mesma razão para terminar nela. */
-export function fitPiece(piece: Exclude<BlowPiece, BlowLight | 'shake' | 'ghost'>, beatMs: number): { startMs: number; durationMs: number } {
-  return fitTiming(BLOW_MS[piece], beatMs);
+/** O início e a duração de uma peça local, do começo de uma batida de `beatMs` com o contato em `contact`, encolhidos para terminar nela. */
+export function fitPiece(piece: Exclude<BlowPiece, BlowLight | 'shake' | 'ghost'>, beatMs: number, contact = 0): { startMs: number; durationMs: number } {
+  const { startMs, durationMs } = BLOW_MS[piece];
+  return fitTiming({ startMs: contact + startMs, durationMs }, beatMs);
 }
 
 /** Encolhe um instante (começo e duração) na proporção para caber em `beatMs`; o que já cabe fica igual. O tremor usa com os tempos dele. */

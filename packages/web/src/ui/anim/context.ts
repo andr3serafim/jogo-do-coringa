@@ -40,6 +40,8 @@ export interface BlowView extends Blow {
   layers: boolean;
   /** A luz concedida a este golpe, ou `null` (recusada, que não cabe, ou sem luz). */
   light: BlowLight | null;
+  /** O contato da carta que cruza a mesa, em ms do começo da batida: as peças do golpe contam dele. 0 sem ela (o Roubo, o golpe que um K já segurou). */
+  contactMs: number;
   /** O campo que treme: o de quem apanhou no seu acerto; o seu, no dano em você só sem a vinheta; nenhum na defesa. */
   shake: PlayerId | null;
 }

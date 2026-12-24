@@ -1,7 +1,7 @@
 // As peças do golpe na mesa (spec 2026-12-14-impacto-no-combate): as luzes da tela e as marcas no campo.
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BLOW_MS, GLOW_PEAK, VIGNETTE_PEAK } from '../../src/model/blow-motion.ts';
+import { BLOW_MS, GLOW_PEAK, STRIKE_MS, VIGNETTE_PEAK } from '../../src/model/blow-motion.ts';
 import type { Shining } from '../../src/model/blow-motion.ts';
 import { BlowLights } from '../../src/ui/anim/BlowLights.tsx';
 import { BlowMarks } from '../../src/ui/anim/BlowMarks.tsx';
@@ -76,6 +76,7 @@ describe('BlowMarks: as marcas no campo (impacto no combate §2, §3, §4)', () 
     sword: true,
     layers: true,
     light: null,
+    contactMs: 0,
     shake: null,
     ...extra,
   });
@@ -146,7 +147,7 @@ describe('BlowMarks: as marcas no campo (impacto no combate §2, §3, §4)', () 
       const { container, rerenderWith, anim } = fields(view('guarded', 'p1'));
       rerenderWith({ ...anim, blow: null });
       expect(container.querySelector('[data-fantasma]')).not.toBeNull();
-      act(() => vi.advanceTimersByTime(BLOW_MS.ghost.startMs + BLOW_MS.ghost.durationMs));
+      act(() => vi.advanceTimersByTime(STRIKE_MS.contact + BLOW_MS.ghost.durationMs));
       expect(container.querySelector('[data-fantasma]')).toBeNull();
     } finally {
       vi.useRealTimers();
@@ -157,7 +158,7 @@ describe('BlowMarks: as marcas no campo (impacto no combate §2, §3, §4)', () 
     vi.useFakeTimers();
     try {
       const { container, rerenderWith, anim } = fields(view('guarded', 'p1'));
-      act(() => vi.advanceTimersByTime(BLOW_MS.ghost.startMs + BLOW_MS.ghost.durationMs));
+      act(() => vi.advanceTimersByTime(STRIKE_MS.contact + BLOW_MS.ghost.durationMs));
       rerenderWith({ ...anim });
       expect(container.querySelector('[data-fantasma]')).toBeNull();
       const again = fields(view('guarded', 'p1', { id: 2 }));
@@ -178,6 +179,16 @@ describe('BlowMarks: as marcas no campo (impacto no combate §2, §3, §4)', () 
     for (const call of [edge, tear]) {
       expect(call.frames.every((frame) => Object.keys(frame).every((key) => ['transform', 'opacity', 'offset'].includes(key)))).toBe(true);
     }
+  });
+
+  it('com a carta que cruza a mesa, o fio, o rasgo e o escudo esperam o contato', () => {
+    const cut = fields(view('hit', 'p2', { contactMs: 290 }));
+    const delayOf = (el: Element | null) => calls.find((call) => call.el === el)?.options.delay;
+    expect(delayOf(cut.field('p2').querySelector('[data-corte]'))).toBe(290);
+    expect(delayOf(cut.field('p2').querySelector('[data-rasgo]'))).toBe(290 + BLOW_MS.tear.startMs);
+    cut.unmount();
+    const defended = fields(view('blocked', 'p2', { contactMs: 290 }));
+    expect(delayOf(defended.field('p2').querySelector('[data-fantasma]'))).toBe(290);
   });
 
   it('o golpe que sai (pulo ou passo novo) tira as marcas; a piscada acesa segue com a licença dela', () => {

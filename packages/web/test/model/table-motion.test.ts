@@ -304,6 +304,9 @@ describe('a carta que sai da fileira voa em curva (2026-12-11, saída ao cemité
   it('o K da Guarda segue estourando, sem curva', () => {
     const leaving = leavingOf(beatsOf(TURN, { type: 'GuardBroken', player: 'p2', cards: [face('k1')] }));
     expect(leaving.get('k1')).toEqual({ startMs: BEAT_MS.banner, shatter: true });
+    // O K que segura o golpe quebra no contato da carta que cruza a mesa.
+    const beats = beatsOf(TURN, { type: 'GuardBroken', player: 'p2', cards: [face('k1')] });
+    expect(leavingOf(beats, new Map([[beats[1]!, { hitMs: 290 }]])).get('k1')).toEqual({ startMs: BEAT_MS.banner + 290, shatter: true });
   });
 
   it('com decisão pendente, a saída fica fora do teto: o voo é inteiro (pace 1)', () => {

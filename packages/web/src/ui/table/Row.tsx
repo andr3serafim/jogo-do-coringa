@@ -210,7 +210,12 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
       data-desolada={desolated ? '' : undefined}
       data-soltar={droppable ? ROW_DROP[kind].row : undefined}
       className="fileira-golpe relative flex items-center gap-2 [--soltar-folga:-2px]"
-      style={ricochet ? ({ '--ricochete-ms': `${fitPiece('ricochet', anim.beatMs).durationMs}ms` } as CSSProperties) : undefined}
+      style={
+        ricochet ? ({ '--ricochete-ms': `${fitPiece('ricochet', anim.beatMs).durationMs}ms` } as CSSProperties)
+        // A Defesa apara quando a carta que cruza a mesa bate, e não no começo da batida.
+        : lit && kind === 'DEF' && blow !== null ? ({ '--golpe-atraso': `${blow.contactMs}ms` } as CSSProperties)
+        : undefined
+      }
     >
       <ul
         role="list"
