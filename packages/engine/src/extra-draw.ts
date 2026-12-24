@@ -1,7 +1,7 @@
 // Compra extra (regras 20, autor em 2026-12-22): a trinca numérica que quem está sem a iniciativa forma no próprio turno vale uma carta do
-// monte, antes do ataque. A formada no Equipar da rodada 4 em diante também vale
-// (regras 22) e ativa a compra na hora em que se forma (regras 23, autor em 2026-12-23): ele a usa no turno dele, se a trinca chegar até lá. A
-// numérica entra na fileira que ele escolher, como na Ressurreição; a especial é usada na hora, como a do Slot da Sorte.
+// monte, antes do ataque. A formada no Equipar da rodada 4 em diante também vale (regras 22), e é usada na hora: uma janela abre logo depois da
+// revelação, antes da Ressurreição (regras 24, autor em 2026-12-24: "usar assim que formar, senão perde"). A numérica entra na fileira que ele
+// escolher, como na Ressurreição; a especial é usada na hora, como a do Slot da Sorte.
 // A trinca em si não soma nada à fileira (só a quadra soma).
 import { autoDestinations } from './actions/equip.ts';
 import { enterRow } from './actions/resurrection.ts';
@@ -23,8 +23,8 @@ export function currentTrios(p: Pick<PlayerState, 'attackRow' | 'defenseRow'>): 
 
 /**
  * Compara as trincas de agora com as guardadas: a nova de quem está sem a iniciativa ativa uma Compra extra na hora, no próprio turno ou no Equipar
- * da rodada 4 em diante. A do Equipar espera a fase principal dele para ser usada (`requireMain`). A quarta igual não é trinca nova (a chave é a
- * fileira e o valor), e a trinca que se desfaz, também no turno do oponente, leva a compra que ainda não foi usada.
+ * da rodada 4 em diante. A do Equipar é usada na janela dela (`openExtraWindow`); sem a chave da janela (regras 22 e 23), espera a fase principal
+ * dele. A quarta igual não é trinca nova (a chave é a fileira e o valor), e a trinca que se desfaz leva a compra que ainda não foi usada.
  */
 export function reevaluateTrios(s: GameState, p: PlayerState, ev: GameEvent[]): void {
   const now = currentTrios(p);
@@ -50,9 +50,37 @@ export function canExtraDraw(view: PlayerView): boolean {
   return (view.self.extraDraws ?? []).length > 0 && view.deckCount + view.graveyard.length > 0;
 }
 
-/** Usa uma Compra extra na fase principal: a carta sai do monte à vista dos dois e entra no jogo no mesmo turno. */
+/**
+ * Abre a janela da Compra extra (regras 24) para quem formou trinca no Equipar e ainda não a usou; `false` se não há janela a abrir. Enquanto ela
+ * está aberta, a revelação espera em `pendingReveal`, como num Slot que pede escolha.
+ */
+export function openExtraWindow(s: GameState): boolean {
+  const p = s.config.extraDrawWindow === true ? s.players.find((one) => (one.extraDraws ?? []).length > 0) : undefined;
+  if (!p) return false;
+  if (s.deck.length + s.graveyard.length === 0) {
+    p.extraDraws = [];
+    return false;
+  }
+  s.phase = { kind: 'EXTRA_DRAW', player: p.id };
+  return true;
+}
+
+/** Sai da janela: a revelação segue no gancho de `applyAction`, que abre a janela da trinca seguinte, a da Ressurreição ou a rodada. */
+function leaveExtraWindow(s: GameState, playerId: PlayerId): PlayerState {
+  if (s.phase.kind !== 'EXTRA_DRAW') fail('WRONG_PHASE', 'não há janela da Compra extra aberta');
+  if (s.phase.player !== playerId) fail('NOT_YOUR_TURN', 'a Compra extra é do oponente');
+  s.phase = { kind: 'EQUIP' };
+  return getPlayer(s, playerId);
+}
+
+/** Dispensar, ou deixar o tempo acabar, perde a Compra extra. */
+export function passExtra(s: GameState, playerId: PlayerId): void {
+  leaveExtraWindow(s, playerId).extraDraws = [];
+}
+
+/** Usa uma Compra extra, na janela dela ou na fase principal: a carta sai do monte à vista dos dois e entra no jogo na hora. */
 export function extraDraw(s: GameState, playerId: PlayerId, ev: GameEvent[]): void {
-  const p = requireMain(s, playerId);
+  const p = s.phase.kind === 'EXTRA_DRAW' ? leaveExtraWindow(s, playerId) : requireMain(s, playerId);
   const trio = p.extraDraws?.shift();
   if (!trio) fail('NO_EXTRA_DRAW', 'você não tem Compra extra disponível');
   if (s.deck.length + s.graveyard.length === 0) fail('NO_EXTRA_DRAW', 'não há carta para comprar');

@@ -40,6 +40,38 @@ describe('Compra extra', () => {
     expect(screen.queryByRole('button', { name: /^Compra extra/ })).not.toBeInTheDocument();
   });
 
+  describe('a janela depois do Equipar (regras 24)', () => {
+    const WINDOW: ViewSpec = { ...TRIO, round: 4, phase: { kind: 'EXTRA_DRAW', player: 'p1' } };
+    const region = () => screen.getByRole('region', { name: 'Compra extra' });
+
+    it.each([
+      ['Compra extra', { type: 'EXTRA_DRAW' }],
+      ['Dispensar', { type: 'PASS' }],
+    ] as const)('o painel ocupa o lugar da barra, recebe o foco, e "%s" manda a jogada', async (label, action) => {
+      const m = mount(WINDOW);
+      expect(region()).toHaveFocus();
+      expect(region()).toHaveTextContent('Sua trinca vale 1 carta do monte. Compre agora, ou a oportunidade se perde.');
+      await m.user.click(within(region()).getByRole('button', { name: label }));
+      expect(acts(m)).toEqual([action]);
+      expect(applyAction(m.game, 'p1', action).ok).toBe(true);
+    });
+
+    it('os botões só destravam quando a luz da trinca chega ao monte', () => {
+      const m = mount({ ...WINDOW, phase: { kind: 'EQUIP' }, self: { ...TRIO.self, extraDraws: [] } });
+      emit(m, WINDOW, [{ type: 'ExtraDrawEarned', player: 'p1', row: 'ATK', value: 7, cards: m.game.players[0]!.attackRow }]);
+      advance(PACE_MS.ExtraDrawEarned! - 50);
+      expect(within(region()).getByRole('button', { name: 'Compra extra' })).toBeDisabled();
+      advance(1_000);
+      expect(within(region()).getByRole('button', { name: 'Compra extra' })).toBeEnabled();
+    });
+
+    it('quem espera vê a frase, sem botões', () => {
+      mount({ ...WINDOW, initiative: 'self', self: MINE.self, phase: { kind: 'EXTRA_DRAW', player: 'p2' } });
+      expect(region()).toHaveTextContent('Duda formou trinca e decide se usa a Compra extra');
+      expect(within(region()).queryAllByRole('button')).toHaveLength(0);
+    });
+  });
+
   it('a numérica pede a fileira, com o total de cada uma, e o toque manda PLACE_EXTRA', async () => {
     const m = mount(bought(nine));
     const dialog = within(screen.getByRole('dialog'));
@@ -178,7 +210,7 @@ describe('Compra extra', () => {
     expect(note()).toBeNull();
   });
 
-  it('a trinca do Equipar (regras 23): os efeitos e o aviso na hora, sem botão na vez do oponente; ele vem na minha vez, sem repetir nada', () => {
+  it('numa sala de antes da janela (regras 23), a do Equipar mostra os efeitos na hora, e o botão vem na minha vez, sem repetir nada', () => {
     const theirs: ViewSpec = { ...TRIO, phase: 'WAITING' };
     const m = mount({ ...theirs, self: { ...theirs.self, extraDraws: [] } });
     const cards = m.game.players.find((p) => p.id === 'p1')!.attackRow;
@@ -274,8 +306,11 @@ describe('Compra extra', () => {
     expect(button()!.querySelector('[data-luz-especial]')).toBeNull();
   });
 
-  it('sem violações sérias de acessibilidade', async () => {
-    const m = mount(bought(nine));
+  it.each([
+    ['na escolha da fileira', bought(nine)],
+    ['na janela do Equipar', { ...TRIO, round: 4, phase: { kind: 'EXTRA_DRAW', player: 'p1' } } satisfies ViewSpec],
+  ])('sem violações sérias de acessibilidade %s', async (_, spec) => {
+    const m = mount(spec);
     // O axe espera por timers de verdade.
     vi.useRealTimers();
     expect(await seriousViolations(m.container)).toEqual([]);

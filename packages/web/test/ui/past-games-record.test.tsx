@@ -127,7 +127,7 @@ const reviewButton = () => screen.queryByRole('button', { name: 'Rever a partida
 describe('a história da partida no painel de fim (spec 2026-12-23-cinco-melhorias §5)', () => {
   it('vem do replay que a conexão entrega, também para quem não entrou na conta', async () => {
     const m = mount();
-    finish(m, { replay: realReplay('historia-1'), result: win('p1') });
+    finish(m, { replay: realReplay('historia-1'), result: win('p2') });
     await waitFor(() => expect(document.querySelector('[data-historia] [data-virada]')).toHaveTextContent(/passou à frente\.|Sem virada|O Juízo Final decidiu\./));
     expect(document.querySelector('[data-historia] [data-maior-golpe]')).toHaveTextContent(/^Maior golpe\d+(seu|dele), rodada \d+$/);
   });

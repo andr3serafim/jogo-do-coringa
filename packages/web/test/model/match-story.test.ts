@@ -68,7 +68,7 @@ describe('a partida re-executada', () => {
     const lead = ([one, two]: [number, number]) => (winner === 'p1' ? one - two : two - one);
     const leads = [0, ...line.map(({ hp }) => lead(hp))];
     const at = leads.findLastIndex((value) => value <= 0);
-    expect(turn.behind).toBe(-leads[at]!);
+    expect(turn.behind).toBe(0 - leads[at]!);
     expect(line[at]!.round).toBe(turn.stroke.round);
   });
 

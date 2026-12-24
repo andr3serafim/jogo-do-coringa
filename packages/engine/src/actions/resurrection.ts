@@ -1,6 +1,7 @@
 import { guardLimit } from '../opening.ts';
 import { healFromDefense } from '../combat.ts';
 import { fail } from '../errors.ts';
+import { openExtraWindow } from '../extra-draw.ts';
 import { startRound } from '../flow.ts';
 import { activateMausoleum, canCollectSpecial, recordNumericCollection, resurrectionAceActions } from '../mausoleum.ts';
 import { graveyardIsBlocked, hasResurrectPlay, reevaluateQuads, resurrectionRows, rowCards, validResurrections } from '../quads.ts';
@@ -24,9 +25,14 @@ import { equipBuff, equipGuard, requireMain, stealWithAce, trapWithAce } from '.
 /**
  * A janela da Ressurreição (spec §1.8, ponto 16): depois da revelação do Equipar, quem formou quadra nela pode ressuscitar antes da
  * rodada seguinte. `formed` vem na ordem da iniciativa: decide primeiro quem a tem. Só abre para quem tem jogada (tudo o que decide é
- * público, e pular não revela nada); sem ninguém, a rodada segue.
+ * público, e pular não revela nada); sem ninguém, a rodada segue. A Compra extra de uma trinca do Equipar vem antes (regras 24), também a da
+ * trinca que uma Ressurreição desta janela formou.
  */
 export function openResurrectionWindow(s: GameState, formed: PlayerId[], ev: GameEvent[]): void {
+  if (openExtraWindow(s)) {
+    s.pendingReveal = formed;
+    return;
+  }
   const [first, second] = formed;
   if (first !== undefined && hasResurrectPlay(s, getPlayer(s, first))) {
     s.phase = { kind: 'RESURRECTION', player: first, next: second ?? null };

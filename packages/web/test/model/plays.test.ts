@@ -423,6 +423,7 @@ describe('propriedade: toda jogada montada pela mesa é aceita pelo motor', () =
     for (const r of plays.resurrect) for (const { row } of r.rows) actions.push({ type: 'RESURRECT', cardId: r.cardId, row });
     if (plays.extraDraw) actions.push({ type: 'EXTRA_DRAW' });
     for (const { row } of plays.extraRows) actions.push({ type: 'PLACE_EXTRA', row });
+    for (const choices of plays.luckSpecial.values()) for (const special of choices) actions.push({ type: 'USE_LUCK_SPECIAL', special });
     if (plays.pass) actions.push({ type: 'PASS' });
     return actions;
   }

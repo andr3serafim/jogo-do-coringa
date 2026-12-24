@@ -17,7 +17,7 @@ import { chooseOrder, handleChooseOrder, handleDefend } from './actions/order.ts
 import { cancelReflect, closeReaction, pass, reactReflect, reactTrap } from './actions/reaction.ts';
 import { advanceResurrection, fuseAces, passResurrection, resurrect, resurrectPlus } from './actions/resurrection.ts';
 import { fail, RuleViolation } from './errors.ts';
-import { extraDraw, placeExtra } from './extra-draw.ts';
+import { extraDraw, passExtra, placeExtra } from './extra-draw.ts';
 import { settleLuckSlots, timeoutLuckSlot, useLuckSpecial } from './luck-slot.ts';
 import { finishGame, getPlayer, opponentOf } from './state.ts';
 import type { Action, ActionResult, GameEvent, GameState, PlayerId } from './types.ts';
@@ -54,16 +54,14 @@ export function applyInPlace(s: GameState, player: PlayerId | 'system', action: 
     getPlayer(s, player);
     applyPlayer(s, player, action, ev);
   }
-  if (s.config.luckSlot === true) {
-    settleLuckSlots(s, ev);
-    // A revelação do Equipar suspensa por um Slot termina quando a fila se esvazia e a fase volta ao Equipar. A quadra que a especial
-    // do Slot formou nesta jogada (o Roubo do Ás) entra na lista, mesmo que outro Slot suspenda a revelação de novo.
-    if (s.pendingReveal) s.pendingReveal = withQuadFormers(s, s.pendingReveal, ev);
-    const formed = s.pendingReveal;
-    if (formed && (s.phase.kind === 'GAME_OVER' || (s.phase.kind === 'EQUIP' && (s.luckQueue ?? []).length === 0))) {
-      delete s.pendingReveal;
-      if (s.phase.kind === 'EQUIP') finishReveal(s, formed, ev);
-    }
+  if (s.config.luckSlot === true) settleLuckSlots(s, ev);
+  // A revelação do Equipar suspensa por um Slot ou pela Compra extra termina quando a fila se esvazia e a fase volta ao Equipar. A quadra que a
+  // carta deles formou nesta jogada entra na lista, mesmo que outro Slot suspenda a revelação de novo.
+  if (s.pendingReveal) s.pendingReveal = withQuadFormers(s, s.pendingReveal, ev);
+  const formed = s.pendingReveal;
+  if (formed && (s.phase.kind === 'GAME_OVER' || (s.phase.kind === 'EQUIP' && (s.luckQueue ?? []).length === 0))) {
+    delete s.pendingReveal;
+    if (s.phase.kind === 'EQUIP') finishReveal(s, formed, ev);
   }
   return ev;
 }
@@ -81,6 +79,8 @@ function applySystem(s: GameState, action: Action, ev: GameEvent[]): void {
       return timeoutEquip(s, ev);
     case 'RESURRECTION':
       return advanceResurrection(s, ev);
+    case 'EXTRA_DRAW':
+      return passExtra(s, phase.player);
     case 'ORDER_CHOICE':
       return chooseOrder(s, true, ev);
     case 'ATTACK_MAIN': {
@@ -147,6 +147,7 @@ function applyPlayer(s: GameState, player: PlayerId, action: Action, ev: GameEve
       return placeExtra(s, player, action.row, ev);
     case 'PASS':
       if (s.phase.kind === 'RESURRECTION') return passResurrection(s, player, ev);
+      if (s.phase.kind === 'EXTRA_DRAW') return passExtra(s, player);
       return pass(s, player, ev);
     case 'TIMEOUT':
     case 'FORFEIT':

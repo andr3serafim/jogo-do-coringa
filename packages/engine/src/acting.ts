@@ -7,6 +7,7 @@ export function actingPlayers(s: GameState): PlayerId[] {
     case 'EQUIP':
       return s.players.filter((p) => !p.equipSubmitted).map((p) => p.id);
     case 'RESURRECTION':
+    case 'EXTRA_DRAW':
     case 'ORDER_CHOICE':
     case 'ATTACK_MAIN':
     case 'LUCK_SLOT':

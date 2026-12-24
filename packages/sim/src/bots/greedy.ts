@@ -311,6 +311,8 @@ export const greedyBot: Bot = (view, legal, rng) => {
     case 'RESURRECTION':
       // A janela da Ressurreição (ponto 16): a mesma escolha da fase principal; sem uma que não piore, guarda.
       return bestMausoleum(view, legal, rng) ?? bestResurrection(view, legal, rng) ?? { type: 'PASS' };
+    case 'EXTRA_DRAW':
+      return { type: 'EXTRA_DRAW' };
     case 'ORDER_CHOICE':
       if (legal.some((a) => a.type === 'DEFEND')) return prefersDefend(view) ? { type: 'DEFEND' } : { type: 'CHOOSE_ORDER', first: true };
       return { type: 'CHOOSE_ORDER', first: prefersFirst(view) };

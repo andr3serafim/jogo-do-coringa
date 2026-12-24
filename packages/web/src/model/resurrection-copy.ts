@@ -32,6 +32,9 @@ export const luckWaitingText = (name: string): string => `${name} tirou uma espe
 /** A Compra extra (regras 20; nome do autor, 2026-12-22): o botão do turno, o painel, o diálogo e a espera de quem vê a do outro. */
 export const EXTRA_DRAW_LABEL = 'Compra extra';
 export const EXTRA_DRAW_DETAIL = 'Sua trinca vale 1 carta do monte, usada agora, antes do ataque';
+/** A janela dela logo depois da revelação do Equipar (regras 24): o painel do dono e a espera de quem vê a do outro. */
+export const EXTRA_WINDOW_TEXT = 'Sua trinca vale 1 carta do monte. Compre agora, ou a oportunidade se perde.';
+export const extraWindowWaitingText = (name: string): string => `${name} formou trinca e decide se usa a Compra extra`;
 export const EXTRA_CHOOSE_LABEL = 'Usar a carta';
 export const extraPanelText = (card: Card): string =>
   card.kind === 'NUM' ? `Você comprou ${cardText(card)}. Escolha a fileira dela.` : `Você comprou ${cardText(card)}. Escolha como usá-la.`;

@@ -1,6 +1,6 @@
 // "Compra extra +1" (pedido do autor, 2026-12-22): o aviso de quem ganhou a compra, aberto sobre o monte quando o fio de luz da trinca chega nele.
-// Só para o dono. Ele passa do fim da batida e segue por cima das seguintes (o dano do Roubo, a cura) e da jogada do oponente logo depois
-// do Equipar (regras 23); o pulo o mostra na hora, e usar ou perder a compra o tira. Com movimento reduzido, só aparece e some. O leitor de tela lê o ganho no histórico.
+// Só para o dono. Ele passa do fim da batida e segue por cima das seguintes (o dano do Roubo, a cura) e da janela que abre logo depois
+// do Equipar (regras 24); o pulo o mostra na hora, e usar ou perder a compra o tira. Com movimento reduzido, só aparece e some. O leitor de tela lê o ganho no histórico.
 import type { PlayerId } from '@coringa/engine';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { EXTRA_NOTE_MS, extraAt } from '../../model/extra-motion.ts';

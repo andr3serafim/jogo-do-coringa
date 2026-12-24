@@ -163,6 +163,7 @@ describe('turnCue: a vez do jogador quando não há prazo (treino)', () => {
       graveyard: [5],
     };
     expect(cue(window)?.kind).toBe('RESURRECTION');
+    expect(cue({ phase: { kind: 'EXTRA_DRAW', player: 'p1' } })?.kind).toBe('EXTRA_DRAW');
   });
 
   it('a especial do Slot que eu escolho é a vez de LUCK_SLOT, e a do oponente não é', () => {

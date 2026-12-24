@@ -23,7 +23,7 @@ export interface HardOptions {
 
 /**
  * Valores do portão (reports/dificil.md; spec 2026-12-23). O Equipar olha 2 rodadas de Ataque; a ordem, o Ataque e a reação, 3. Um horizonte
- * maior não melhorou. A Ressurreição e o Slot da Sorte ficam com o greedy.
+ * maior não melhorou. A Ressurreição, a janela da Compra extra e o Slot da Sorte ficam com o greedy.
  */
 export const HARD_DEFAULTS: HardOptions = {
   rollouts: 96,

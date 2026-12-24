@@ -20,6 +20,9 @@ export function phaseKey(state: GameState): string {
     // com prazo e época próprios, e não a continuação da anterior.
     case 'LUCK_SLOT':
       return JSON.stringify([state.round, 'LUCK_SLOT', phase.player, phase.card.id]);
+    // Uma especial sem escolha (J, Q) leva de uma janela da Compra extra à da trinca seguinte: o que resta usar as distingue.
+    case 'EXTRA_DRAW':
+      return JSON.stringify([state.round, 'EXTRA_DRAW', phase.player, state.players.find((p) => p.id === phase.player)?.extraDraws?.length ?? 0]);
     case 'REACTION':
       return JSON.stringify([state.round, 'REACTION', phase.responder, phase.trigger]);
     case 'GAME_OVER':

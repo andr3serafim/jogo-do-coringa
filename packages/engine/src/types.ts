@@ -148,9 +148,14 @@ export interface RulesConfig {
   extraDraw?: boolean;
   /**
    * Regras 22 (autor em 2026-12-23): a trinca que quem está sem a iniciativa forma no Equipar da rodada 4 em diante também vale uma Compra
-   * extra, ativada na hora (regras 23) e usada no turno dele, se ela ainda existir. Só vale com `extraDraw`. Sem a chave (replays das regras 20 e 21), só a do próprio turno.
+   * extra. Só vale com `extraDraw`. Sem a chave (replays das regras 20 e 21), só a do próprio turno.
    */
   extraDrawFromEquip?: boolean;
+  /**
+   * Regras 24 (autor em 2026-12-24): a Compra extra da trinca do Equipar é usada na hora, numa janela logo depois da revelação e antes da
+   * Ressurreição; passar, ou deixar o tempo acabar, a perde. Sem a chave (replays das regras 22 e 23), ela espera a vez do dono de atacar.
+   */
+  extraDrawWindow?: boolean;
 }
 
 export type Destination = 'ATK' | 'DEF' | 'REPLACE_LAST_ATK' | 'REPLACE_LAST_DEF' | 'DISCARD';
@@ -289,6 +294,8 @@ export type Phase =
    * Com origem `FUSION`, oferece só uma especial e depois retoma o Ataque do mesmo jogador.
    */
   | ({ kind: 'RESURRECTION' } & ResurrectionWindow)
+  /** A janela da Compra extra (regras 24): a trinca de `player` nasceu no Equipar, e ele a usa agora ou a perde (`PASS`). */
+  | { kind: 'EXTRA_DRAW'; player: PlayerId }
   | { kind: 'ORDER_CHOICE'; player: PlayerId }
   | { kind: 'ATTACK_MAIN'; player: PlayerId }
   /**
@@ -332,8 +339,8 @@ export interface GameState {
   /** Os Slots esperando o sorteio, na ordem em que as quinas se formaram. */
   luckQueue?: LuckTicket[];
   /**
-   * A revelação do Equipar suspensa por um Slot (a escolha do Ás ou do Selvagem, ou a reação ao K): quem formou quadra nela, quem tem
-   * a iniciativa primeiro. Resolvidos os Slots, a revelação termina (`finishReveal`).
+   * A revelação do Equipar suspensa por um Slot (a escolha do Ás ou do Selvagem, ou a reação ao K) ou pela janela da Compra extra: quem
+   * formou quadra nela, quem tem a iniciativa primeiro. Resolvidos os dois, a revelação termina (`finishReveal`).
    */
   pendingReveal?: PlayerId[];
   phase: Phase;
@@ -395,7 +402,7 @@ export type Action =
   | { type: 'END_TURN' }
   /** Na fase `LUCK_SLOT`: como usar a especial sorteada pelo Slot da Sorte. `special.cardId` é o da carta sorteada. */
   | { type: 'USE_LUCK_SPECIAL'; special: SpecialResurrectionChoice }
-  /** Compra extra (regras 20): só na fase principal, com uma trinca que a liberou. */
+  /** Compra extra (regras 20): na fase principal ou na janela dela (regras 24), com uma trinca que a liberou. */
   | { type: 'EXTRA_DRAW' }
   /** Na fase `LUCK_SLOT` com a numérica da Compra extra: a fileira em que ela entra. */
   | { type: 'PLACE_EXTRA'; row: RowName }
@@ -494,8 +501,8 @@ export type GameEvent =
    */
   | { type: 'LuckSpecialUsed'; player: PlayerId; card: SpecialCard; role?: ResurrectionRole; outcome: 'EQUIPPED' | 'USED' | 'RETURNED'; source?: 'EXTRA_DRAW' }
   /**
-   * A trinca de `player`, sem a iniciativa, ativou uma Compra extra na hora em que se formou: no turno dele (regras 20), usada já, ou no Equipar
-   * (regras 22 e 23), usada no turno dele. As cartas dela.
+   * A trinca de `player`, sem a iniciativa, ativou uma Compra extra na hora em que se formou: no turno dele (regras 20), usada até o ataque, ou no
+   * Equipar (regras 22), usada na janela dela (regras 24). As cartas dela.
    */
   | { type: 'ExtraDrawEarned'; player: PlayerId; row: RowName; value: Rank; cards: NumCard[] }
   /** Compra extra (regras 20): `player` usou a trinca de `row` e `value` e comprou `card` do monte, à vista dos dois. */

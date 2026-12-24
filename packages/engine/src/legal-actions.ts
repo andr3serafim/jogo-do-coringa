@@ -315,6 +315,8 @@ export function legalActions(view: PlayerView): Action[] {
         return [{ type: 'PASS' }, ...specialResurrectionChoices(view.graveyard, view.opponent).map((special): Action => ({ type: 'RESURRECT_PLUS', special }))];
       }
       return [{ type: 'PASS' }, ...resurrectOptions(view)];
+    case 'EXTRA_DRAW':
+      return phase.player === view.me ? [{ type: 'PASS' }, { type: 'EXTRA_DRAW' }] : [];
     case 'ORDER_CHOICE':
       if (phase.player !== view.me) return [];
       // Com Defender (regras 16), ele toma o lugar de atacar em segundo.

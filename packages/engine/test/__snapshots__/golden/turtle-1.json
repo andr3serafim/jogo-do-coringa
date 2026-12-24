@@ -8,14 +8,14 @@
   "rounds": 27,
   "finalHp": {
     "p1": 72,
-    "p2": -84
+    "p2": -95
   },
   "events": {
     "AttackDeclared": 25,
     "BuffPlayed": 8,
     "CardsDealt": 26,
     "CardsPlaced": 28,
-    "CardsRemovedFromRow": 45,
+    "CardsRemovedFromRow": 46,
     "CardStolen": 9,
     "DamageDealt": 25,
     "DeckReshuffled": 1,

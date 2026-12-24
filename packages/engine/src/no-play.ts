@@ -87,6 +87,8 @@ export function noPlayReason(view: PlayerView, card: SpecialCard): NoPlayReason 
       return equipReason(view, card);
     case 'RESURRECTION':
       return phase.source === 'FUSION' ? 'FUSION_COLLECTION' : equipReason(view, card);
+    case 'EXTRA_DRAW':
+      return equipReason(view, card);
     case 'ORDER_CHOICE':
       return 'ORDER_CHOICE';
     case 'LUCK_SLOT':

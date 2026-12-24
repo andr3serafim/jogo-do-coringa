@@ -51,6 +51,7 @@ import { useSession } from '../useSession.ts';
 import { ActionBar } from './ActionBar.tsx';
 import { EndPanel } from './EndPanel.tsx';
 import { EquipPanel } from './EquipPanel.tsx';
+import { ExtraDrawPanel } from './ExtraDrawPanel.tsx';
 import { GameMenu } from './GameMenu.tsx';
 import { GraveyardDialog, type GraveyardMode } from './GraveyardDialog.tsx';
 import { MatchMusic } from './MatchMusic.tsx';
@@ -497,7 +498,7 @@ function PlayTableView({
 
   // Chegou a sua vez de jogar (época nova): o foco vai para o painel, sem roubar de quem digita ou de um diálogo. Na revanche
   // o `state` novo pode chegar antes de o painel de fim sair: quando ele sai (`showEnd`), a vez conta de novo.
-  const turnEpoch = acting || equipping || ordering || resurrecting ? state.epoch : null;
+  const turnEpoch = acting || equipping || ordering || resurrecting || plays.extraDraw ? state.epoch : null;
   useEffect(() => {
     if (turnEpoch === null) return;
     if (document.querySelector('dialog[open]') || isTextEntry(document.activeElement)) return;
@@ -664,6 +665,8 @@ function PlayTableView({
         panelRef={barRef}
       />
     );
+  } else if (phase === 'EXTRA_DRAW') {
+    panel = <ExtraDrawPanel names={names} deciding={plays.extraDraw} disabled={locked} notice={snapshot.notice} onSend={send} panelRef={barRef} />;
   } else if (phase === 'LUCK_SLOT') {
     panel = (
       <LuckPanel

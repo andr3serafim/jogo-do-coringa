@@ -14,7 +14,8 @@ const earnedBy = (room: LocalRoom) =>
   room.state!.events.find((event): event is Of<'ExtraDrawEarned'> => event.type === 'ExtraDrawEarned' && event.player === LOCAL_ME);
 
 /** A trinca que valeu e a carta que a compra dela traz. */
-async function useExtraDraw(room: LocalRoom, earned = earnedBy(room)) {
+async function useExtraDraw(room: LocalRoom) {
+  const earned = earnedBy(room);
   await room.act({ type: 'EXTRA_DRAW' });
   const drawn = room.state!.events.find((event): event is Of<'ExtraDrawn'> => event.type === 'ExtraDrawn');
   return { trio: earned?.cards.map((card) => card.id), drawn: drawn?.card.id };
@@ -38,13 +39,11 @@ function findSteal(seed: string, wanted: (steal: Steal) => boolean = () => true)
   });
 }
 
-/** O primeiro turno do jogador que já começa com a Compra extra ativada por uma trinca do Equipar. */
+/** A primeira janela da Compra extra do jogador, logo depois da revelação do Equipar. */
 function findEquip(seed: string) {
-  let earned: Of<'ExtraDrawEarned'> | undefined;
   return playTraining(seed, async (view, room) => {
-    earned = earnedBy(room) ?? earned;
-    if (view.phase.kind !== 'ATTACK_MAIN' || view.phase.player !== LOCAL_ME || (view.self.extraDraws ?? []).length === 0) return null;
-    return { round: view.round, ...(await useExtraDraw(room, earned)) };
+    if (view.phase.kind !== 'EXTRA_DRAW' || view.phase.player !== LOCAL_ME) return null;
+    return { round: view.round, ...(await useExtraDraw(room)) };
   });
 }
 
@@ -56,7 +55,7 @@ export async function findExtraDrawSeeds(tries: number) {
     const steal = found.steal ? null : await findSteal(seed);
     if (steal?.round === 3 && /-\d+$/.test(steal.drawn ?? '')) found.steal = { seed, ...steal };
     const equip = found.equip ? null : await findEquip(seed);
-    if (equip?.round === 5 && /-[JQ]$/.test(equip.drawn ?? '')) found.equip = { seed, ...equip };
+    if (equip?.round === 4 && /-[JQ]$/.test(equip.drawn ?? '')) found.equip = { seed, ...equip };
   }
   return found;
 }
@@ -67,7 +66,7 @@ describe('as sementes do E2E da Compra extra', () => {
     expect(await findSteal(seed, (steal) => steal.targetId === expected.target && steal.cardId === expected.ace)).toEqual(expected);
   });
 
-  it('a trinca do Equipar ativa a compra na hora, usada no turno seguinte', async () => {
+  it('a trinca do Equipar abre a janela na hora', async () => {
     const { seed, ...expected } = EXTRA_DRAW_E2E.equip;
     expect(await findEquip(seed)).toEqual(expected);
   });

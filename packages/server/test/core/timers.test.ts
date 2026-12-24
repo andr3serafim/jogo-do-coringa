@@ -1097,6 +1097,49 @@ describe('a Compra extra (o prazo e o turno guardado do Slot da Sorte)', () => {
   });
 });
 
+describe('a janela da Compra extra (regras 24)', () => {
+  /** A revelação do Equipar da rodada 4: P1, sem a iniciativa, fecha uma trinca em cada fileira; `top` é a primeira carta do monte. */
+  async function revealed(top: 'J' | number) {
+    const state = setup({
+      round: 4, roundKind: 'EQUIP', phase: { kind: 'EQUIP' }, initiative: 'p2', config: { luckSlot: true },
+      p1: { attack: [7, 7], defense: [5, 5], pending: [7, 5] }, p2: { pending: [2] },
+    });
+    const at = state.deck.findIndex((c) => (typeof top === 'number' ? c.kind === 'NUM' && c.value === top : c.kind === top));
+    state.deck.unshift(...state.deck.splice(at, 1));
+    const room = await armed(state);
+    await act(room.h, room.p1, 'e1', { type: 'EQUIP', destinations: ['ATK', 'DEF'] });
+    await act(room.h, room.p2, 'e2', { type: 'EQUIP', destinations: ['ATK'] });
+    return room;
+  }
+
+  it('15 s depois da luz das trincas, para os dois; o tempo esgotado perde a compra, sem estouro', async () => {
+    const { h, p1, p2 } = await revealed(9);
+    expect(phaseOf(h)).toEqual({ kind: 'EXTRA_DRAW', player: 'p1' });
+    for (const sock of [p1, p2]) {
+      const st = lastState(h, sock);
+      expect(st.deadline).toEqual(pacedDeadline(st, 'EXTRA_DRAW', h.now, TIMERS.resurrectionMs, ['p1']));
+    }
+    h.advance(paced(lastState(h, p1)) + TIMERS.resurrectionMs + TIMERS.graceMs);
+    expect(phaseOf(h)).toEqual({ kind: 'ORDER_CHOICE', player: 'p2' });
+    expect(h.core.record!.game!.strikes).toEqual({ p1: 0, p2: 0 });
+    expect(h.core.record!.game!.state.players.find((p) => p.id === 'p1')!.extraDraws).toEqual([]);
+  });
+
+  it('a especial sem escolha leva à janela da trinca seguinte: época nova, com o prazo cheio', async () => {
+    const { h, p1 } = await revealed('J');
+    const rec = h.core.record!;
+    const epoch = rec.epoch;
+    h.advance(paced(lastState(h, p1)) + 10_000);
+    await act(h, p1, 'compra', { type: 'EXTRA_DRAW' });
+    expect(phaseOf(h)).toEqual({ kind: 'EXTRA_DRAW', player: 'p1' });
+    expect(rec.epoch).toBe(epoch + 1);
+    const st = lastState(h, p1);
+    // A folga inteira do passo, com o voo da carta até os Bônus.
+    const allowance = stepAllowanceMs(st.events, null);
+    expect(st.deadline).toEqual({ kind: 'EXTRA_DRAW', at: h.now + TIMERS.resurrectionMs + allowance, players: ['p1'], runsFrom: h.now + allowance });
+  });
+});
+
 describe('o K sorteado depois da escolha do Slot', () => {
   it('o turno guardado pelo LUCK_SLOT sobrevive à reação que abre dele (a cadeia Roubo, nova quina, K)', async () => {
     const { h } = await armed(setup({}));
