@@ -1,7 +1,8 @@
-# A Compra extra da trinca (regras 20, 22 e 23)
+# A Compra extra da trinca (regras 20, 22, 23 e 24)
 
 Pedido do autor, 2026-12-22. `RULES_VERSION` 20, chave `extraDraw` (ligada no `DEFAULT_CONFIG`). `PROTOCOL_VERSION` 9: ações e eventos novos, e a
 aba aberta antes do deploy recarrega uma vez. O manual (11.9) traz a regra por inteiro. Regras 22: chave `extraDrawFromEquip`, mesmo protocolo.
+Regras 24: chave `extraDrawWindow`, fase `EXTRA_DRAW` e `PROTOCOL_VERSION` 10.
 
 ## A regra
 
@@ -12,8 +13,11 @@ aba aberta antes do deploy recarrega uma vez. O manual (11.9) traz a regra por i
   também vale, para quem está sem a iniciativa. Até as regras 21,
   a do Equipar não valia ("não, só a formada no turno"), e quase toda trinca nasce nele.
 - **Regras 23** (o autor, 2026-12-23, corrigindo a 22, que só a liberava no começo do turno): a trinca do Equipar **ativa a compra na hora em que se
-  forma**, com os efeitos ali. O uso espera a vez do dono de atacar: "se a trinca sobreviver até minha vez eu uso a compra extra". Se o oponente
-  capturar uma das cartas, ou ela for ao cemitério, a compra se perde.
+  forma**, com os efeitos ali, e o uso esperava a vez do dono de atacar. **Substituída pela 24.**
+- **Regras 24** (o autor, 2026-12-24, depois de jogar: "trinca deve ser igual ressurreição, usar assim que formar, senão perde"): quem formou trinca no
+  Equipar **a usa ali**, numa janela logo depois da revelação e dos Slots, antes das Ressurreições e da rodada seguinte; dispensar, ou deixar os 15 s
+  acabarem, a perde. O caso dele: a trinca nasceu no Equipar da rodada 38, e ele perdeu a partida antes da vez de atacar. A do próprio turno segue
+  como a Ressurreição no turno: o botão fica na barra até o ataque. As duas rodadas do começo continuam de fora.
 - Numérica: o jogador escolhe a fileira; com as duas cheias, sai a última da escolhida, como na Ressurreição.
 - Especial: usada na hora, como a do Slot da Sorte; sem espaço ou sem alvo, vai ao cemitério. Nunca há 5 J, Q ou K.
 - Toda trinca nova vale, inclusive a formada pela carta comprada.
@@ -37,9 +41,14 @@ aba aberta antes do deploy recarrega uma vez. O manual (11.9) traz a regra por i
 
 - Motor: `extra-draw.ts`. `reevaluateQuads` compara as trincas de agora com as guardadas (`trios`) e libera as compras (`extraDraws`),
   zeradas no fim do turno. A entrada na fileira (`enterRow`) é a da Ressurreição.
-- Regras 23: a do Equipar vai direto a `extraDraws`, com o mesmo `ExtraDrawEarned`; `requireMain` e `legalActions` a seguram até o turno do dono. A
-  mesa não precisa de nada a mais: o botão só existe na vez dele. A chave segue a mesma (`extraDrawFromEquip`): nenhum resultado de partida muda.
-- Mesa: o botão "Compra extra" na barra, e o painel e o diálogo do Slot, com a escolha da fileira.
+- Regras 23: a do Equipar vai direto a `extraDraws`, com o mesmo `ExtraDrawEarned`; `requireMain` e `legalActions` a seguram até o turno do dono (só
+  nos replays sem a chave da janela).
+- Regras 24: a janela é a fase `EXTRA_DRAW` (`{ kind, player }`), com `EXTRA_DRAW` e `PASS` legais. `openExtraWindow` abre no começo de
+  `openResurrectionWindow`, então vale também para a trinca que uma Ressurreição daquela revelação formou. Enquanto ela está aberta, a revelação espera
+  em `pendingReveal`, o mesmo mecanismo do Slot: usar ou dispensar volta a `EQUIP`, e o gancho de `applyAction` abre a janela seguinte (outra trinca, a
+  Ressurreição) ou a rodada. Uma fase própria, e não um caso da `RESURRECTION`: o TypeScript aponta cada lugar que precisa tratá-la.
+- Sala: 15 s, o tempo da Ressurreição. A chave da época leva quantas compras restam: um J ou uma Q comprados passam direto de uma janela à outra.
+- Mesa: o botão "Compra extra" na barra (no turno) ou no `ExtraDrawPanel` (na janela, com Dispensar), e o painel e o diálogo do Slot, com a escolha da fileira.
 - Bots: usam sempre, antes da Ressurreição, e põem a numérica onde a mesa ganha mais.
 
 ## Os três efeitos (pedido do autor, 2026-12-22, depois da regra)
@@ -51,7 +60,7 @@ aba aberta antes do deploy recarrega uma vez. O manual (11.9) traz a regra por i
 3. **A trinca** (`ExtraDrawEarned`, só a que vale uma Compra extra): as três cartas brilham 500 ms, um fio de luz sobe de cada uma, os três se unem
    e o fio único voa até o monte. O botão só aparece no fim (`extraDrawsHeld`), aos 1,8 s; o teto do autor é 2 s. Dos dois lados e no replay.
 4. **"Compra extra +1"** (`ExtraDrawNote`, pedido de 2026-12-22 à tarde): abre sobre o monte quando o fio chega nele e fica 1,8 s, só para quem ganhou.
-   Não alonga a batida: segue por cima do que vem depois, também da jogada do oponente logo após o Equipar, e usar a compra o tira. O pulo o mostra na hora.
+   Não alonga a batida: segue por cima do que vem depois, e usar a compra o tira. O pulo o mostra na hora.
 
 Com várias trincas no mesmo Equipar, o passo passa do teto do ritmo e encolhe; os fios e o aviso encolhem junto (`extraAt`).
 
@@ -61,9 +70,12 @@ centro, as cartas da trinca só acendem, e não há fios, voo nem luz girando.
 ## A partida de verdade no E2E (2026-12-23)
 
 `e2e/extra-draw.spec.ts` joga dois treinos inteiros até a trinca, no build de produção: um Roubo no PC (numérica, com a escolha da fileira) e um no
-celular (uma Q, que vai sozinha). Em 600 partidas entre bots, 87% das trincas de quem está sem a iniciativa nasciam no Equipar: daí as regras 22.
+celular (a janela do Equipar, com uma Q, que vai sozinha). Em 600 partidas entre bots, 87% das trincas de quem está sem a iniciativa nasciam no Equipar: daí as regras 22.
 
 ## Medidas
 
 - Regras 20: em 2000 partidas entre bots, a trinca no próprio turno sem a iniciativa aparecia em cerca de 1 a cada 3 partidas.
 - Regras 22: em 600 partidas, ~4 Compras extras por partida, somando os dois lados. O Difícil foi remedido (`packages/sim/reports/dificil.md`).
+- Regras 24: nas mesmas 600 partidas entre bots médios, com e sem a janela, as compras usadas vão de 2,5 a 3,0 por partida (2,7 delas na janela), a
+  partida segue com ~31 rodadas, e quem começa com a iniciativa vence 48% nos dois casos. O Difícil foi remedido; a máquina também rodava outros testes, e os
+  tempos por decisão saíram maiores que os de antes.

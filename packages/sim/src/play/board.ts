@@ -18,6 +18,8 @@ export function phaseText(view: PlayerView): string {
       return view.config.resurrectSameTurn
         ? 'Sua vez: Janela da Ressurreição (ressuscitar agora ou dispensar a oportunidade)'
         : 'Sua vez: Janela da Ressurreição (ressuscitar agora, antes do ataque, ou guardar)';
+    case 'EXTRA_DRAW':
+      return 'Sua vez: Compra extra da trinca (comprar 1 carta do monte agora ou dispensar)';
     case 'ORDER_CHOICE':
       return 'Sua vez: Escolha da iniciativa';
     case 'ATTACK_MAIN':

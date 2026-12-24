@@ -134,6 +134,7 @@ export function actionText(action: Action, view: PlayerView): string {
     case 'END_TURN':
       return 'Encerrar o turno (Ataque vazio, sem ataque)';
     case 'PASS':
+      if (view.phase.kind === 'EXTRA_DRAW') return 'Dispensar a Compra extra';
       return view.phase.kind === 'RESURRECTION' ? (view.config.resurrectSameTurn ? 'Dispensar a Ressurreição' : 'Guardar a Ressurreição') : 'Passar';
     case 'TIMEOUT':
       return 'Tempo esgotado';

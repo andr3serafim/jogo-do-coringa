@@ -105,3 +105,27 @@ O Roubo usa a mesma tabela de instantes, com o contato em zero: fica como estava
 - **O Bufão** ainda não tem arte das especiais: com ele, e com a imagem que ainda não chegou, aparece a carta simples da mesa.
 - **De onde elas saem** (`model/scene-cast.ts`): as do Reflect jogado vêm no evento; as do Reflect que devolve e as dos Absolutos, da mesa do
   passo. Sem elas (a reconexão), fica a letra.
+
+## 5. Fim de partida com história
+
+**O problema.** O painel dizia quem venceu e por quê, e nada do que aconteceu na partida.
+
+**O motivo** (pedido do autor, 2026-12-24): a frase "Bot venceu. Sua vida chegou a 0" saiu do painel, que já traz o carimbo, e fica só para o leitor de
+tela. A desistência e o W.O. continuam à vista, porque nada mais na tela os conta.
+
+**O desenho.** Entre o carimbo e a duração entra um bloco:
+
+- **A virada**, com a rodada: "Você perdia por 47. O seu Ataque Absoluto de 85 passou à frente." É o último lance (golpe, Roubo, Reflect ou
+  cura) depois do qual o vencedor não perdeu mais a frente na vida. O dano e a cura do Roubo são um lance só. Quem perdeu lê do lado dele.
+  - O vencedor nunca esteve atrás: "Sem virada: você liderou desde a rodada 3."
+  - O Juízo Final com menos vida: "Você perdia por 40. O Juízo Final decidiu."
+  - Desistência e W.O.: sem virada.
+- **O maior golpe:** o valor, de quem e em que rodada.
+- **O dano total**, o seu e o dele, como o motor o registra, com o que passou da vida que restava.
+
+**Como.** Tudo sai do replay, re-executado no motor (`model/match-story.ts`, por `import()`): o treino e o servidor já o entregam no fim, também
+para quem não entrou na conta. A conta começa quando ele chega, enquanto o golpe final toca, em fatias que não seguram um quadro. Sem replay, ou se
+a conta terminar com outro vencedor (o replay de outra versão das regras), o painel é o de antes.
+
+**No celular (decisão 5a),** o medalhão desce de 140 para 96 px. A 390 × 844 o painel cabe sem rolar, e a 360 × 640 a Revanche fica à vista.
+No fim do tutorial, a dica fica com o lugar da história: com as duas, a Revanche sairia da tela.

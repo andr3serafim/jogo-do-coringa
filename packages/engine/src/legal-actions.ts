@@ -127,7 +127,7 @@ function equipOptions(view: PlayerView): Destination[][] {
 
 /**
  * As escolhas de especiais do Equipar do começo (regras 19), uma por quantidade de J, Q e K, das primeiras da mão de cada tipo: de nenhuma
- * até o que cabe (`openingRoom`) e, nas regras 21, no máximo uma ao todo (`openingLimit`). Fora do começo, só a escolha vazia.
+ * até o que cabe (`openingRoom`: uma de cada, nas regras 25) e, nas regras 21, no máximo uma ao todo (`openingLimit`). Fora do começo, só a escolha vazia.
  */
 export function openingChoices(view: PlayerView): string[][] {
   if (!openingSpecialsOn(view.config, view.round)) return [[]];
@@ -315,6 +315,8 @@ export function legalActions(view: PlayerView): Action[] {
         return [{ type: 'PASS' }, ...specialResurrectionChoices(view.graveyard, view.opponent).map((special): Action => ({ type: 'RESURRECT_PLUS', special }))];
       }
       return [{ type: 'PASS' }, ...resurrectOptions(view)];
+    case 'EXTRA_DRAW':
+      return phase.player === view.me ? [{ type: 'PASS' }, { type: 'EXTRA_DRAW' }] : [];
     case 'ORDER_CHOICE':
       if (phase.player !== view.me) return [];
       // Com Defender (regras 16), ele toma o lugar de atacar em segundo.

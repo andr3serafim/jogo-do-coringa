@@ -1513,15 +1513,30 @@ describe('as especiais no Equipar do começo (regras 19)', () => {
     expect(action.type === 'EQUIP' ? action.specials : undefined).toEqual([m.view.self.hand.find((c) => c.kind === 'K')!.id]);
   });
 
-  it('uma especial por rodada inicial (regras 21): com um J posto, os outros e o K ficam, e o toque diz por quê', async () => {
-    const m = mount({ ...OPENING, self: { ...OPENING.self, hand: ['J', 'J', 'J', 'K'] } });
-    await m.user.click(handList().getAllByRole('button', { name: /^J, Bônus de ataque, de / })[0]!);
-    expect(m.session.snapshot().equipSpecials).toHaveLength(1);
-    await m.user.click(handList().getAllByRole('button', { name: /^J, Bônus de ataque, de / })[0]!);
-    expect(screen.getByText('Só é possível equipar uma especial em cada rodada inicial.')).toBeInTheDocument();
+  it('uma de cada tipo por rodada inicial (regras 25): o J, a Q e o K entram juntos, e o Confirmar manda os três', async () => {
+    const m = mount(OPENING);
+    await m.user.click(handCard(/^Q, Bônus de defesa, de /));
     await m.user.click(handCard(/^K, Guarda, de /));
-    expect(screen.getByText('Só é possível equipar uma especial em cada rodada inicial.')).toBeInTheDocument();
+    await m.user.click(handCard(/^J, Bônus de ataque, de /));
+    expect(document.querySelectorAll('[data-campo="p1"] [data-rascunho]')).toHaveLength(3);
+    await choose(m, 'Equipar ataque');
+    await m.user.click(inEquip().getByRole('button', { name: 'Confirmar' }));
+    const action = sentAction(m);
+    const idOf = (kind: 'J' | 'Q' | 'K') => m.view.self.hand.find((c) => c.kind === kind)!.id;
+    expect(action.type === 'EQUIP' ? action.specials : undefined).toEqual([idOf('Q'), idOf('K'), idOf('J')]);
+  });
+
+  it('nunca duas iguais na mesma rodada (regras 25): com um J posto, o outro J fica, e o toque diz por quê; o K ainda entra', async () => {
+    const m = mount({ ...OPENING, self: { ...OPENING.self, hand: ['J', 'J', 'K', 'K'] } });
+    await m.user.click(handList().getAllByRole('button', { name: /^J, Bônus de ataque, de / })[0]!);
     expect(m.session.snapshot().equipSpecials).toHaveLength(1);
+    await m.user.click(handCard(/^J, Bônus de ataque, de /));
+    expect(screen.getByText('Só é possível equipar uma de cada tipo (J, Q e K) em cada rodada inicial.')).toBeInTheDocument();
+    expect(m.session.snapshot().equipSpecials).toHaveLength(1);
+    await m.user.click(handList().getAllByRole('button', { name: /^K, Guarda, de / })[0]!);
+    expect(m.session.snapshot().equipSpecials).toHaveLength(2);
+    await m.user.click(handCard(/^K, Guarda, de /));
+    expect(m.session.snapshot().equipSpecials).toHaveLength(2);
   });
 
   it('o Ás fica na mão: o toque só explica', async () => {

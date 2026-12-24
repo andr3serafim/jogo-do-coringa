@@ -199,4 +199,13 @@ describe('BlowMarks: as marcas no campo (impacto no combate §2, §3, §4)', () 
     rerenderWith({ ...anim, blow: null, shining: null });
     expect(container.querySelector('[data-piscada]')).toBeNull();
   });
+
+  it('o corte e a piscada do mesmo golpe convivem: os dois números iguais não repetem a chave', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { container } = fields(view('hit', 'p2', { light: 'flash', id: 1 }), { shining: { ...flash, serial: 1 } });
+    expect(container.querySelector('[data-corte]')).not.toBeNull();
+    expect(container.querySelector('[data-piscada]')).not.toBeNull();
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
 });

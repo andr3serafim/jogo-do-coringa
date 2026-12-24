@@ -1,6 +1,5 @@
 import { healFromDefense } from '../combat.ts';
 import { fail } from '../errors.ts';
-import { startRound } from '../flow.ts';
 import { openResurrectionWindow } from './resurrection.ts';
 import { orderLuckQueue, settleLuckSlots } from '../luck-slot.ts';
 import { reevaluateQuads } from '../quads.ts';
@@ -185,10 +184,9 @@ export function withQuadFormers(s: GameState, formed: readonly PlayerId[], event
   return [s.initiative, ...s.players.map((p) => p.id).filter((id) => id !== s.initiative)].filter((id) => quads.has(id));
 }
 
-/** O fim da revelação, depois dos Slots: a janela da Ressurreição (ponto 16) para `formed`, na ordem, ou a rodada seguinte. */
+/** O fim da revelação, depois dos Slots: a janela da Compra extra e a da Ressurreição (ponto 16) para `formed`, na ordem, ou a rodada seguinte. */
 export function finishReveal(s: GameState, formed: PlayerId[], ev: GameEvent[]): void {
-  if (s.config.resurrectOnQuad !== true) return startRound(s, ev);
-  openResurrectionWindow(s, formed, ev);
+  openResurrectionWindow(s, s.config.resurrectOnQuad === true ? formed : [], ev);
 }
 
 /**

@@ -36,10 +36,11 @@ describe('config', () => {
       luckSlot: true,
       extraDraw: true,
       extraDrawFromEquip: true,
+      extraDrawWindow: true,
       // Regras 19: J, Q e K também se equipam nas duas rodadas de Equipar do começo.
       openingSpecials: true,
-      // Regras 21: uma só em cada uma dessas rodadas.
-      openingSingleSpecial: true,
+      // Regras 25: até uma de cada tipo em cada uma dessas rodadas.
+      openingOnePerKind: true,
     });
   });
 
@@ -110,6 +111,11 @@ describe('a Ressurreição da quadra na config (ponto 16)', () => {
   it('openingSingleSpecial (regras 21): sem o campo vale (a regra de antes); com ele, verdadeiro ou falso', () => {
     expect(validateConfig({ ...makeConfig(), openingSingleSpecial: undefined })).toBeNull();
     expect(validateConfig({ ...makeConfig(), openingSingleSpecial: 1 } as unknown as RulesConfig)?.code).toBe('INVALID_CONFIG');
+  });
+
+  it('openingOnePerKind (regras 25): sem o campo vale (a regra de antes); com ele, verdadeiro ou falso', () => {
+    expect(validateConfig({ ...makeConfig(), openingOnePerKind: undefined, openingSingleSpecial: true })).toBeNull();
+    expect(validateConfig({ ...makeConfig(), openingOnePerKind: 1 } as unknown as RulesConfig)?.code).toBe('INVALID_CONFIG');
   });
 
   it('resurrectOnQuad: sem o campo vale (a regra de antes); com ele, verdadeiro ou falso', () => {

@@ -7,7 +7,7 @@
   },
   "rounds": 11,
   "finalHp": {
-    "p1": 280,
+    "p1": 264,
     "p2": -4
   },
   "events": {
@@ -27,8 +27,8 @@
     "GuardPlayed": 4,
     "InitiativeDecided": 4,
     "OrderChosen": 5,
-    "ReactionWindowClosed": 13,
-    "ReactionWindowOpened": 13,
+    "ReactionWindowClosed": 12,
+    "ReactionWindowOpened": 12,
     "RoundStarted": 10,
     "RowCardKept": 2,
     "TrapUsed": 2,

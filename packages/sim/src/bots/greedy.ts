@@ -84,7 +84,7 @@ function chooseEquip(view: PlayerView, legal: Action[], rng: Rng): Action {
   );
 }
 
-/** No Equipar do começo (regras 19 e 21), o bot nunca deixa de equipar a especial que cabe: fica com as montagens de mais especiais. */
+/** No Equipar do começo (regras 19 e 25), o bot nunca deixa de equipar a especial que cabe: fica com as montagens de mais especiais. */
 export function mostSpecials<T extends Extract<Action, { type: 'EQUIP' }>>(options: T[]): T[] {
   const most = Math.max(0, ...options.map((a) => a.specials?.length ?? 0));
   return options.filter((a) => (a.specials?.length ?? 0) === most);
@@ -311,6 +311,8 @@ export const greedyBot: Bot = (view, legal, rng) => {
     case 'RESURRECTION':
       // A janela da Ressurreição (ponto 16): a mesma escolha da fase principal; sem uma que não piore, guarda.
       return bestMausoleum(view, legal, rng) ?? bestResurrection(view, legal, rng) ?? { type: 'PASS' };
+    case 'EXTRA_DRAW':
+      return { type: 'EXTRA_DRAW' };
     case 'ORDER_CHOICE':
       if (legal.some((a) => a.type === 'DEFEND')) return prefersDefend(view) ? { type: 'DEFEND' } : { type: 'CHOOSE_ORDER', first: true };
       return { type: 'CHOOSE_ORDER', first: prefersFirst(view) };

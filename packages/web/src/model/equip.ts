@@ -140,7 +140,7 @@ export function equipAction(picks: readonly EquipPick[], specials: readonly stri
 
 /**
  * As especiais da mão que o toque põe ou tira no Equipar do começo (regras 19): as já escolhidas e as que a regra do motor ainda aceita
- * (`checkOpeningSpecials`: J, Q e K, uma por rodada nas regras 21, e o limite dos Bônus). Fora do começo, ou sem `EQUIP` legal, nenhuma.
+ * (`checkOpeningSpecials`: J, Q e K, uma de cada por rodada, e o limite dos Bônus). Fora do começo, ou sem `EQUIP` legal, nenhuma.
  */
 export function openingSpecialIds(view: PlayerView, legal: readonly PlayerAction[], chosen: readonly string[]): ReadonlySet<string> {
   if (!legal.some((a) => a.type === 'EQUIP') || !openingSpecialsOn(view.config, view.round)) return NO_IDS;

@@ -1,6 +1,6 @@
-// A Compra extra (regras 20 a 23) numa partida de treino de verdade, no build de produção, sem a iniciativa. No PC, você rouba com o Ás a numérica
-// que fecha a trinca; no celular, a trinca nasce no Equipar da rodada 4 e ativa a compra ali mesmo; o botão espera a sua vez. A mesa mostra tudo, das cartas
-// brilhando à carta comprada no lugar dela. As cenas montadas dos testes da mesa não provam o caminho inteiro (a configuração do treino, o bot, a
+// A Compra extra (regras 20 a 24) numa partida de treino de verdade, no build de produção, sem a iniciativa. No PC, você rouba com o Ás a numérica
+// que fecha a trinca; no celular, a trinca nasce no Equipar da rodada 4, e a janela abre ali mesmo, antes da rodada seguinte. A mesa mostra tudo, das
+// cartas brilhando à carta comprada no lugar dela. As cenas montadas dos testes da mesa não provam o caminho inteiro (a configuração do treino, o bot, a
 // barra, o chunk das cenas). As sementes e as cartas estão em `seeds.ts`.
 import { expect, test, type Page } from '@playwright/test';
 import { actionBar, ATTACK_BUTTON, expectNoHorizontalScroll, expectWhollyInView, failOnConsoleErrors, playUntil, roundNumber } from './helpers.ts';
@@ -46,12 +46,6 @@ async function expectEarned(page: Page, seen: () => Promise<string[]>, trio: rea
   await expectWhollyInView(page, { 'Compra extra': extraDraw(page) });
 }
 
-/** Ativou, usou: o botão some, e o ataque do turno segue disponível. */
-async function expectUsed(page: Page): Promise<void> {
-  await expect(actionBar(page).getByRole('button', { name: ATTACK_BUTTON })).toBeEnabled();
-  await expect(extraDraw(page)).toHaveCount(0);
-}
-
 test('no PC, a trinca do Roubo vale uma numérica, que entra na fileira escolhida', async ({ page }) => {
   const guard = failOnConsoleErrors(page);
   const game = EXTRA_DRAW_E2E.steal;
@@ -71,25 +65,35 @@ test('no PC, a trinca do Roubo vale uma numérica, que entra na fileira escolhid
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: /^Defesa/ }).click();
   await expect(page.locator(`[data-fileira="p1:DEF"] [data-card-id="${game.drawn}"]`)).toBeVisible();
-  await expectUsed(page);
+  // Ativou, usou: o botão some, e o ataque do turno segue disponível.
+  await expect(actionBar(page).getByRole('button', { name: ATTACK_BUTTON })).toBeEnabled();
+  await expect(extraDraw(page)).toHaveCount(0);
   guard.expectClean();
 });
 
 test.describe('no celular', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test('a trinca do Equipar ativa a compra na hora, o botão vem na sua vez, e a Q vai sozinha aos Bônus de defesa', async ({ page }) => {
+  test('a trinca do Equipar abre a janela na hora, a Q vai sozinha aos Bônus de defesa, e a rodada segue', async ({ page }) => {
     const guard = failOnConsoleErrors(page);
     const game = EXTRA_DRAW_E2E.equip;
     await page.goto(`/treino?semente=${game.seed}&nivel=medio`);
-    await playUntil(page, async (p) => (await roundNumber(p).catch(() => 0)) === game.round - 1, { timeoutMs: 100_000 });
+    await playUntil(page, async (p) => (await roundNumber(p).catch(() => 0)) === game.round, { timeoutMs: 100_000 });
     const seen = await watchTrio(page);
-    await toMyTurn(page, game.round);
-    // O brilho, os fios e o aviso são do Equipar; na sua vez, só o botão.
-    await expectEarned(page, seen, game.trio, ['brilho', 'fios', 'aviso', 'vez', 'botao']);
-    await extraDraw(page).tap();
+    const panel = page.getByRole('region', { name: 'Compra extra' });
+    await playUntil(page, async () => panel.isVisible());
+    const buy = panel.getByRole('button', { name: 'Compra extra' });
+    // O botão só destrava depois da luz, com o aviso no monte.
+    await expect(buy).toBeEnabled();
+    expect(await seen(), 'o que a mesa mostrou, na ordem').toEqual(['brilho', 'fios', 'aviso']);
+    for (const id of game.trio) await expect(page.locator('[data-campo="p1"]').locator(card(page, id))).toHaveCount(1);
+    await expectNoHorizontalScroll(page);
+    await expectWhollyInView(page, { 'Compra extra': buy, Dispensar: panel.getByRole('button', { name: 'Dispensar' }) });
+    await buy.tap();
     await expect(page.getByRole('region', { name: 'Seu campo' }).getByRole('list', { name: 'Bônus de defesa' }).locator(`[data-card-id="${game.drawn}"]`)).toBeVisible();
-    await expectUsed(page);
+    // A janela fecha, e a rodada seguinte começa.
+    await expect(panel).toHaveCount(0);
+    await playUntil(page, async (p) => (await roundNumber(p).catch(() => 0)) === game.round + 1);
     guard.expectClean();
   });
 });

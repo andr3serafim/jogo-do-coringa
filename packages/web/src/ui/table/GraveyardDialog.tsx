@@ -399,7 +399,7 @@ function StepTitle({ step, children }: { step: number; children: ReactNode }) {
 
 function CardChoices({ label, ids, cards, onPick, returnText }: {
   label: string;
-  ids: Iterable<string>;
+  ids: readonly string[];
   cards: ReadonlyMap<string, EngineCard>;
   onPick: (id: string) => void;
   returnText?: (card: EngineCard) => string | undefined;
@@ -409,7 +409,7 @@ function CardChoices({ label, ids, cards, onPick, returnText }: {
   return (
     <>
       <ul role="list" aria-label={label} className={CARDS}>
-        {[...ids].map((id) => {
+        {ids.map((id) => {
           const card = cards.get(id);
           if (!card) return null;
           const warning = returnText?.(card);
@@ -486,7 +486,7 @@ function SpecialPicker({ available, cards, view, chosen, choose, onChosen, direc
     );
   }
   if (!pending || !id) return (
-    <CardChoices label={label} ids={available.keys()} cards={cards} onPick={start} returnText={direct ? (card) => {
+    <CardChoices label={label} ids={[...available.keys()]} cards={cards} onPick={start} returnText={direct ? (card) => {
       const immediate = card.kind !== 'WILD' && immediateChoice(available.get(card.id) ?? []);
       return immediate ? specialReturnText(view, card, immediate) : undefined;
     } : undefined} />
