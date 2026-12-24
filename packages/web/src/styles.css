@@ -1486,7 +1486,7 @@ li[data-joga]:not([data-acesa])::after {
  * então mesmo a oitava (7 × 15 ms de atraso) já assentou quando a batida acaba.
  */
 .fileira-golpe[data-golpe] > ul > li:not([data-vaga]) {
-  animation-delay: calc(var(--ordem, 0) * 15ms);
+  animation-delay: calc(var(--golpe-atraso, 0ms) + var(--ordem, 0) * 15ms);
   animation-fill-mode: both;
 }
 
@@ -3211,6 +3211,11 @@ span:has(> [data-total]) > svg {
   z-index: 10;
 }
 
+/* A carta que cruza a mesa voa como cópia: a de onde ela saiu fica escondida, mesmo se o Motion devolver o `visibility` dela. */
+[data-golpeando-escondida] {
+  visibility: hidden !important;
+}
+
 /* O corte fica no recorte do campo dele, a 21° (menos deitado que o protótipo, pedido do autor). */
 .marcas-golpe-recorte {
   position: absolute;
@@ -3251,6 +3256,22 @@ span:has(> [data-total]) > svg {
   opacity: 0;
   background: linear-gradient(180deg, #ffe3a3 0 7%, #5a120a 16%, #120404 32%, #000 50%, #120404 68%, #5a120a 84%, #ffe3a3 93% 100%);
   clip-path: polygon(0 50%, 6% 44%, 12% 41%, 19% 35%, 26% 32%, 33% 26%, 41% 22%, 50% 17%, 58% 22%, 66% 25%, 74% 32%, 81% 34%, 88% 41%, 94% 45%, 100% 50%, 94% 55%, 88% 60%, 81% 64%, 74% 69%, 66% 74%, 58% 79%, 50% 83%, 41% 78%, 33% 73%, 26% 68%, 19% 64%, 12% 58%, 6% 56%);
+}
+
+/* O número do golpe (spec 2026-12-23-cinco-melhorias §2): o lugar e o tamanho são medidos (`StrikeFlight.tsx`), e os instantes, do modelo. */
+.numero-golpe {
+  position: absolute;
+  border: 0.05em solid var(--color-tinta);
+  background: var(--color-vermelho);
+  padding: 0.08em 0.22em;
+  color: var(--color-papel);
+  font-family: var(--font-texto);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0.06em 0.06em 0 var(--color-tinta);
+  opacity: 0;
 }
 
 /* A piscada: clara, mas não branca total (o pico de 38% mora no modelo). */

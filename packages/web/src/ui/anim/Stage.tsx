@@ -23,7 +23,7 @@ import { LazyMotion, MotionConfig } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import type { Ribbon } from '../../model/copy.ts';
 import { healRibbon } from '../../model/copy.ts';
-import { bannerRibbon, defeatShown, prizeHeld, slotDelivery, desolationShown, effectsOf, extraDrawsHeld, keptShown, fieldTarget, finalBlowInfo, insigniaShown, lifeChange, NO_EFFECTS, resurrectionInfo, ribbonText } from '../../model/effects.ts';
+import { bannerRibbon, defeatShown, prizeHeld, slotDelivery, desolationShown, effectsOf, extraDrawsHeld, keptShown, fieldTarget, insigniaShown, lifeChange, NO_EFFECTS, resurrectionInfo, ribbonText } from '../../model/effects.ts';
 import { defendingShown } from '../../model/defend-mark.ts';
 import { HEAL_MOTION } from '../../model/heal-motion.ts';
 import { MAUSOLEUM_AT, mausoleumTally, type MausoleumPile, type MausoleumPose, type MausoleumTally } from '../../model/mausoleum-motion.ts';
@@ -52,6 +52,7 @@ import { MomentLayer } from './Moment.tsx';
 import { MausoleumOrigins, type MausoleumPoses } from './MausoleumOrigins.tsx';
 import { BeatOverlay } from './Scene.tsx';
 import { SlotControl } from './SlotControl.tsx';
+import { StrikeFlight, type StrikeNumber } from './StrikeFlight.tsx';
 import { useBeatPlayer, type Run } from './useBeatPlayer.ts';
 
 /** Quanto o clique do gesto que pulou pode demorar depois do `pointerup` (o toque no celular chega em outra tarefa). */
@@ -91,6 +92,17 @@ function beatId(beat: Beat | null): number {
   }
   return id;
 }
+/** O número grande do golpe das fileiras, com o contato em `contact`; `null` nas outras batidas e no golpe zerado. */
+function strikeNumber(beat: Beat, contact: number, reduced: boolean): StrikeNumber | null {
+  const { event } = beat;
+  if (event.type !== 'DamageDealt' || beat.absorbed || event.damage <= 0) return null;
+  const { contactAt, hitAt } = SCENE_MOMENTS.FINAL_BLOW;
+  const final = beat.scene === 'FINAL_BLOW';
+  // Com movimento reduzido nada congela: no golpe final, o número aparece no impacto, junto da vida.
+  const startMs = final ? (reduced ? hitAt : contactAt) : contact;
+  return { id: beatId(beat), defender: event.defender, amount: event.damage, startMs, frozenMs: final && !reduced ? hitAt - contactAt : 0, durationMs: beat.durationMs - startMs };
+}
+
 /**
  * Os versos que a compra traz, como a mesa os lê: o atraso já visto do segmento. Os de um segmento depois do Slot levam o número dele quando
  * ele abre (`segment`), e a mão os remonta: o esmaecer recomeça contado da abertura, e não do atraso estacionado.
@@ -165,7 +177,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
     },
     onSettled,
   );
-  const { run, beat, index, busy, inverted, curtain, veil, curtainFull, sinceBeat, bannerBeat, banner, released, skip, hitLanded, healArrived, cut, blowLight, shining } = player;
+  const { run, beat, index, busy, inverted, curtain, veil, curtainFull, sinceBeat, bannerBeat, banner, released, skip, hitLanded, struck, healArrived, cut, blowLight, shining } = player;
   const { slot, segment, segments, skippedBefore, delivered, spin, skipSlot } = player;
   // A barreira do Slot (`model/slot-segments.ts`): todo instante de um mapa de movimento é lido do segmento dele (`localMs`), e o que vem
   // antes do pulo que parou no GIRAR conta como pulado. Sem Slot, um segmento só: `localOf(ms) === ms` e `cutAt(ms) === cut`.
@@ -243,11 +255,13 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       const heal = run.beats[index]?.heal ?? null;
       // Na cena com golpe, a vida espera o feixe acertar e desce em `HIT_COUNT_MS`; na cura, espera a gota chegar à barra e sobe em
       // `HEAL_MOTION.countMs` (spec da cura §4.2).
-      const step = now?.player === who && (hit === null || hitLanded) && (heal === null || healArrived) ? now.delta : 0;
-      const ms = reducedMotion ? 0 : heal !== null ? HEAL_MOTION.countMs : hit === null ? (run.beats[index]?.durationMs ?? 0) : HIT_COUNT_MS;
+      // No golpe das fileiras, ela espera a carta que cruza a mesa bater, e desce no que resta da batida.
+      const contact = hit === null ? (run.strikes.get(run.beats[index]!)?.hitMs ?? null) : null;
+      const step = now?.player === who && (hit === null || hitLanded) && (contact === null || struck) && (heal === null || healArrived) ? now.delta : 0;
+      const ms = reducedMotion ? 0 : heal !== null ? HEAL_MOTION.countMs : hit === null ? (run.beats[index]?.durationMs ?? 0) - (contact ?? 0) : HIT_COUNT_MS;
       return { playing: true, done, step, ms, total };
     },
-    [busy, reducedMotion, sceneHit, lifeSteps, index, run, hitLanded, healArrived],
+    [busy, reducedMotion, sceneHit, lifeSteps, index, run, hitLanded, struck, healArrived],
   );
   const insignia = useCallback(
     (who: PlayerId, active: boolean): boolean => (busy && index >= 0 ? insigniaShown(run.beats, index, who, active) : active),
@@ -338,9 +352,12 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       cued.current = beat;
       if (cue !== null) sound.play(cue);
     };
-    // A Armadilha recolhida soa quando alcança o alvo; a carta da Compra extra, quando chega do centro (a batida do `pouso` vem `dropMs` depois).
-    const waitMs =
-      beat.event.type === 'TrapUsed' && beat.graveImpactAtMs !== undefined
+    // A Armadilha recolhida soa quando alcança o alvo; a carta da Compra extra, quando chega do centro (a batida do `pouso` vem `dropMs` depois);
+    // o golpe e o K que o segura, no contato da carta que cruza a mesa (a pista do golpe final já conta os instantes da cena).
+    const contact = beat.scene === null ? run.strikes.get(beat)?.hitMs : undefined;
+    const waitMs = contact !== undefined
+      ? contact
+      : beat.event.type === 'TrapUsed' && beat.graveImpactAtMs !== undefined
         ? beat.graveImpactAtMs - beat.startMs
         : extraCardOf(beat.event)
           ? centerFlightMs(beat) - TABLE_MOTION.dropMs
@@ -350,7 +367,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       return () => window.clearTimeout(timer);
     }
     play();
-  }, [beat, run.catchUp, run.arrivals, me, reducedMotion, sound]);
+  }, [beat, run.catchUp, run.arrivals, run.strikes, me, reducedMotion, sound]);
 
   // A cena em curso e a última que passou: a cortina segura o painel da última até descer (e o pulo o apaga já). Só a cortina da cena: o
   // véu do momento do oponente é a mesma cortina, e com ele a última cena (até a de outra partida) remontava e tocava de novo (o bug de
@@ -413,10 +430,13 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
   const graveHold = useMemo(() => (holding && held !== null ? { top: held.graveTop, count: held.graveCount } : discard), [holding, held, discard]);
   // As cartas da quina pulsam só na abertura do Slot: depois, a cortina sobe e a roleta é a cena.
   const quinaLit = slot?.stage === 'intro';
+  const strike = beat === null || cut || reducedMotion ? null : (run.strikes.get(beat) ?? null);
+  const bigNumber = useMemo(() => (beat === null || run.catchUp ? null : strikeNumber(beat, run.strikes.get(beat)?.hitMs ?? 0, reducedMotion)), [beat, run, reducedMotion]);
   const fx = useMemo(() => {
     const now = state ? effectsOf(beat, state.view, hitLanded, drawnScene) : NO_EFFECTS;
-    return now.luckQuina !== null && !quinaLit ? { ...now, luckQuina: null } : now;
-  }, [state, beat, hitLanded, drawnScene, quinaLit]);
+    // O número grande do golpe, no lugar do pequeno do retrato.
+    return { ...now, ...(quinaLit ? {} : { luckQuina: null }), ...(bigNumber === null ? {} : { damage: null }) };
+  }, [state, beat, hitLanded, drawnScene, quinaLit, bigNumber]);
   // O golpe comum como a mesa o mostra (impacto no combate): as peças novas só ao vivo e sem movimento reduzido; a luz, a que a trava
   // concedeu a esta batida; o tremor, no campo de quem apanhou (no dano em você, só quando a vinheta não acende).
   const decided = blowLight !== null;
@@ -429,8 +449,9 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       : fx.blow.kind === 'hit' ? fx.blow.defender
       : fx.blow.kind === 'hurt' && decided && light === null ? fx.blow.defender
       : null;
-    return { ...fx.blow, id: beatId(beat), layers, light, shake };
-  }, [fx, beat, reducedMotion, run.catchUp, cut, decided, grantedLight]);
+    const contactMs = beat === null ? 0 : (run.strikes.get(beat)?.hitMs ?? 0);
+    return { ...fx.blow, id: beatId(beat), layers, light, contactMs, shake };
+  }, [fx, beat, reducedMotion, run, cut, decided, grantedLight]);
   const anim = useMemo<Anim>(
     () => ({
       busy,
@@ -566,7 +587,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
     if (fieldShake === null || fieldForce === null) return;
     const field = palco.current.querySelector<HTMLElement>(`[data-campo="${fieldShake}"]`);
     // Numa batida curta (o teto de decisão), o tremor encolhe para caber nela, como as outras peças locais (impacto no combate §5).
-    const { startMs, durationMs } = fitTiming({ startMs: SHAKE_START_MS, durationMs: SHAKE_MS[fieldForce] }, anim.beatMs);
+    const { startMs, durationMs } = fitTiming({ startMs: anim.blow?.contactMs || SHAKE_START_MS, durationMs: SHAKE_MS[fieldForce] }, anim.beatMs);
     const shake = field?.animate?.(shakeKeyframes(fieldForce), { duration: durationMs, delay: startMs, easing: 'linear' });
     return () => shake?.cancel();
     // O `beatMs` é o da batida de agora: muda junto com ela.
@@ -671,6 +692,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
             <FxLayer reduced={reducedMotion}>
               {children}
               <Leaving run={run} cut={cut} reduced={reducedMotion} segments={segments} open={segment} skippedBefore={skippedBefore} />
+              <StrikeFlight strike={strike} number={bigNumber} me={me} reduced={reducedMotion} />
               <ReshuffleLayer reshuffle={reshuffle} />
               <BlowLights shining={reducedMotion ? null : shining} />
               <MausoleumOrigins run={run} poses={mausoleumPoses} />
@@ -689,7 +711,6 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
               hitLanded={hitLanded}
               field={scene && state ? fieldTarget(scene.event, lastCast, state.view.me, state.view.opponent.id) : null}
               rising={scene && state ? resurrectionInfo(scene.event, state.view) : null}
-              blow={scene && state ? finalBlowInfo(scene, state.view) : null}
               slot={sceneSlot}
             />
             {/* O GIRAR e a espera do oponente moram fora da sobreposição `aria-hidden` (funcionam também sem o chunk das cenas). */}

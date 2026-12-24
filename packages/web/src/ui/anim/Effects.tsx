@@ -71,13 +71,14 @@ const DROPS: Record<ImpactForce, number> = { leve: 5, medio: 7, forte: 10 };
 
 /**
  * Os respingos de tinta do golpe (sub-projeto 6 §5): pingos que saem do retrato de quem apanhou, se espalham e caem. Posições
- * fixas (sem sorteio), para o desenho ser o mesmo em toda batida. Cabem na batida (`ms`, até 0,9 s). Nada com movimento reduzido.
+ * fixas (sem sorteio), para o desenho ser o mesmo em toda batida. Cabem na batida (`ms`, até 0,9 s) e esperam `delayMs` (o contato da carta que
+ * cruza a mesa). Nada com movimento reduzido.
  *
  * Animados pelo próprio navegador (Web Animations, só `transform` e `opacity`), e não pelo Motion: assim correm no compositor,
  * sem trabalho no fio principal a cada quadro. Com a CPU 4× mais lenta, os pingos quadro a quadro em JavaScript, somados ao
  * tremor e ao rastro, derrubavam o golpe para ~37 quadros por segundo.
  */
-export function InkSplat({ force, ms, reduced }: { force: ImpactForce; ms: number; reduced: boolean }) {
+export function InkSplat({ force, ms, delayMs = 0, reduced }: { force: ImpactForce; ms: number; delayMs?: number; reduced: boolean }) {
   const box = useRef<HTMLSpanElement>(null);
   const count = DROPS[force];
   useEffect(() => {
@@ -93,11 +94,11 @@ export function InkSplat({ force, ms, reduced }: { force: ImpactForce; ms: numbe
           { transform: `translate(${dx}px, ${dy}px) scale(1)`, opacity: 1, offset: 0.35 },
           { transform: `translate(${dx * 1.15}px, ${dy * 1.15 + 18}px) scale(0.9)`, opacity: 0 },
         ],
-        { duration: Math.min(900, ms), easing: 'cubic-bezier(0.1, 0.8, 0.3, 1)', fill: 'forwards' },
+        { duration: Math.min(900, ms - delayMs), delay: delayMs, easing: 'cubic-bezier(0.1, 0.8, 0.3, 1)', fill: 'forwards' },
       );
     });
     return () => animations.forEach((animation) => animation?.cancel());
-  }, [count, ms]);
+  }, [count, ms, delayMs]);
   if (reduced) return null;
   return (
     <span ref={box} aria-hidden="true" data-respingo className="pointer-events-none absolute inset-0 z-20">
@@ -108,7 +109,7 @@ export function InkSplat({ force, ms, reduced }: { force: ImpactForce; ms: numbe
             key={i}
             data-pingo
             className="absolute left-1/2 top-1/2 rounded-full bg-tinta"
-            style={{ width: size, height: size, marginLeft: -size / 2, marginTop: -size / 2, transform: 'scale(0.2)' }}
+            style={{ width: size, height: size, marginLeft: -size / 2, marginTop: -size / 2, transform: 'scale(0.2)', opacity: 0 }}
           />
         );
       })}

@@ -12,7 +12,6 @@ import {
   effectsOf,
   keptShown,
   fieldTarget,
-  finalBlowInfo,
   insigniaShown,
   NO_EFFECTS,
   extraDrawsHeld,
@@ -891,11 +890,6 @@ describe('o golpe final na mesa (bloco B do playtest, ponto 15)', () => {
   const over = (winner: 'p1' | 'p2'): GameEvent => ({ type: 'GameOver', result: { kind: 'WIN', winner, reason: 'HP' } });
   const sceneOf = (attacker: 'p1' | 'p2'): Beat => beatsOf(blow(attacker), over(attacker))[0]!;
 
-  it('quem bate e quem leva', () => {
-    expect(finalBlowInfo(sceneOf('p1'), view)).toEqual({ attacker: 'p1', target: 'oponente' });
-    expect(finalBlowInfo(sceneOf('p2'), view)).toEqual({ attacker: 'p2', target: 'voce' });
-  });
-
   it('como no golpe comum, a fileira de Ataque de quem bate investe desde o começo; no golpe, somam-se a Defesa, o tremor e o número', () => {
     const scene = sceneOf('p2');
     expect(effectsOf(scene, view, false)).toMatchObject({ rows: new Set([rowKey('p2', 'ATK')]), impact: null, damage: null });
@@ -904,13 +898,8 @@ describe('o golpe final na mesa (bloco B do playtest, ponto 15)', () => {
       impact: { target: 'p1', force: 'forte' },
       damage: { target: 'p1', amount: 195 },
     });
-    // A cena desenhada mostra o número ela mesma, parado no contato.
+    // Com a cena desenhada, o placar não o repete: ele nasce no campo, parado no contato.
     expect(effectsOf(scene, view, true, true).damage).toBeNull();
-  });
-
-  it('fora da cena do golpe final, nada', () => {
-    expect(finalBlowInfo(beatsOf(blow('p1'))[0]!, view)).toBeNull();
-    expect(finalBlowInfo(beatsOf({ type: 'TurnStarted', player: 'p1' })[0]!, view)).toBeNull();
   });
 
   it('o título é de quem vê: GOLPE FINAL! para quem bate, DERROTA para quem leva', () => {

@@ -275,19 +275,6 @@ export function resurrectionInfo(event: GameEvent, view: PlayerView): RisingInfo
   return { landIndex, quad: null };
 }
 
-/** O que a cena do golpe final lê da mesa: quem bate e de que lado está o retrato atingido. */
-export interface FinalBlowInfo {
-  attacker: PlayerId;
-  target: 'voce' | 'oponente';
-}
-
-/** Lê da `view` o golpe final (bloco B dos pontos do playtest, ponto 15). `null` fora da cena do golpe final. */
-export function finalBlowInfo(beat: Beat, view: PlayerView): FinalBlowInfo | null {
-  if (beat.scene !== 'FINAL_BLOW' || beat.event.type !== 'DamageDealt') return null;
-  const { attacker } = beat.event;
-  return { attacker, target: attacker === view.me ? 'oponente' : 'voce' };
-}
-
 /** A fileira onde a cena de campo acontece. */
 export interface FieldTarget {
   player: PlayerId;

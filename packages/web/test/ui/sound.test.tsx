@@ -7,6 +7,7 @@ import { PACE_MS, type Deadline } from '@coringa/protocol';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { STRIKE_MS } from '../../src/model/blow-motion.ts';
 import type { Cue } from '../../src/model/sound.ts';
 import { App } from '../../src/app/App.tsx';
 import { loadPrefs, savePrefs, type KeyValueStore } from '../../src/model/storage.ts';
@@ -86,12 +87,15 @@ describe('o pulo de uma cena corta o som dela (sub-projeto 6 §10)', () => {
 });
 
 describe('as batidas tocam a pista delas', () => {
-  it('ao vivo, [a sua vez, golpe de 120] toca "vez" e depois "golpe-forte", uma pista por batida', () => {
+  it('ao vivo, [a sua vez, golpe de 120] toca "vez" e depois "golpe-forte", que espera a carta bater, uma pista por batida', () => {
     const m = mountTable();
     emit(m, THEIRS, BOTH);
     // A primeira batida (a faixa da vez) começa no mesmo desenho do `state`; a do golpe, quando a primeira acaba.
     expect(m.sound.played).toEqual(['vez']);
     advance(PACE_MS.TurnStarted! - 1);
+    expect(m.sound.played).toEqual(['vez']);
+    advance(1);
+    advance(STRIKE_MS.contact - 1);
     expect(m.sound.played).toEqual(['vez']);
     advance(1);
     expect(m.sound.played).toEqual(['vez', 'golpe-forte']);
@@ -110,6 +114,7 @@ describe('as batidas tocam a pista delas', () => {
   it('o golpe contra uma Defesa toca "golpe" e depois "quebra", em batidas vizinhas', () => {
     const m = mountTable();
     emit(m, THEIRS, [strike(30), DEF_BROKEN]);
+    advance(STRIKE_MS.contact);
     expect(m.sound.played).toEqual(['golpe-leve']);
     run(3_000);
     expect(m.sound.played).toEqual(['golpe-leve', 'quebra']);
@@ -149,9 +154,19 @@ describe('as batidas tocam a pista delas', () => {
     emit(m, THEIRS, BOTH);
     run(100);
     emit(m, THEIRS, [strike(10)]);
+    advance(STRIKE_MS.contact);
     expect(m.sound.played).toEqual(['vez', 'golpe-leve']);
     run(5_000);
     expect(m.sound.played).toEqual(['vez', 'golpe-leve']);
+  });
+
+  it('o golpe pulado antes de a carta bater é mudo', () => {
+    const m = mountTable();
+    emit(m, THEIRS, [strike(120)]);
+    advance(STRIKE_MS.contact - 1);
+    act(() => stage(m.container).click());
+    run(3_000);
+    expect(m.sound.played).toEqual([]);
   });
 });
 

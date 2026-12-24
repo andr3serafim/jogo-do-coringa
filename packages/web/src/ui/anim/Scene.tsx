@@ -28,7 +28,7 @@ import type { PlayerId, SpecialCard, Suit } from '@coringa/engine';
 import type { Names } from '@coringa/sim/text';
 import * as m from 'motion/react-m';
 import { useRef, useState, type ReactNode } from 'react';
-import { sceneText, type FieldTarget, type FinalBlowInfo, type RisingInfo } from '../../model/effects.ts';
+import { sceneText, type FieldTarget, type RisingInfo } from '../../model/effects.ts';
 import { RIBBON_SCENES, SCENE_INVERT_LEAD_MS, type Beat, type SceneKind } from '../../model/timeline.ts';
 import { Card } from '../cards/Card.tsx';
 import { CORDEL_LOOKS, LooksContext } from '../cards/looks-context.ts';
@@ -56,8 +56,6 @@ export interface BeatOverlayProps {
   field?: FieldTarget | null;
   /** O que a mesa diz da Ressurreição. */
   rising?: RisingInfo | null;
-  /** O que a mesa diz do golpe final. */
-  blow?: FinalBlowInfo | null;
   /** A roleta do Slot da Sorte, na batida dele. */
   slot?: SceneSlot | null;
 }
@@ -93,7 +91,6 @@ function SceneLayer({
   hitLanded,
   field = null,
   rising = null,
-  blow = null,
   slot = null,
 }: BeatOverlayProps) {
   const layer = useRef<HTMLDivElement>(null);
@@ -156,7 +153,6 @@ function SceneLayer({
           box={box}
           field={field}
           rising={rising}
-          blow={blow}
           sinceBeat={sinceBeat}
           slot={slot}
         />

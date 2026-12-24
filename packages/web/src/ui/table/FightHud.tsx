@@ -245,7 +245,8 @@ function Side({ side, view, player, name, title, holder, aura, thinking = false 
   const impact = anim.fx.impact?.target === player.id ? anim.fx.impact : null;
   // O golpe defendido (impacto no combate §3, §4): o "0" riscado no retrato de quem defendeu, também com movimento reduzido e na reconexão.
   const defended = anim.blow !== null && anim.blow.defender === player.id && (anim.blow.kind === 'guarded' || anim.blow.kind === 'blocked');
-  const zeroTiming = fitPiece('zero', anim.beatMs);
+  const contactMs = anim.blow?.contactMs ?? 0;
+  const zeroTiming = fitPiece('zero', anim.beatMs, contactMs);
   const hpName = `Vida de ${name}`;
   // A cura chegou e a vida sobe (spec da cura §4.2): o número pulsa uma vez. Com movimento reduzido, nada.
   const rising = !anim.reduced && hpTarget > shownHp;
@@ -270,7 +271,7 @@ function Side({ side, view, player, name, title, holder, aura, thinking = false 
           <Insignia className={`absolute z-10 h-[20px] w-[17px] drop-shadow-[1px_1px_0_var(--color-tinta)] pc:h-[32px] pc:w-[27px] ${streakSealShown(aura.streak) ? 'bottom-[9px] pc:bottom-3 pc-baixo:h-[26px] pc-baixo:w-[22px]' : '-bottom-2 pc:-bottom-3'} ${self ? '-left-2 pc:-left-3' : '-right-2 pc:-right-3'}`} />
         ) : null}
         {anim.fx.shieldBreak === player.id ? <ShieldBreak ms={anim.beatMs} reduced={anim.reduced} /> : null}
-        {impact ? <InkSplat force={impact.force} ms={anim.beatMs} reduced={anim.reduced} /> : null}
+        {impact ? <InkSplat force={impact.force} ms={anim.beatMs} delayMs={contactMs} reduced={anim.reduced} /> : null}
         {damage ? (
           <DamageNumber
             amount={damage.amount}
