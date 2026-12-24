@@ -140,7 +140,7 @@ test('a abertura cabe em toda tela; quem pula vai à mesa sem encurtar a do outr
     }
     // O axe usa temporizadores: o relógio parado anda de 1 em 1 ms enquanto ele olha.
     let looking = true;
-    const looked = axe(ana.page).finally(() => (looking = false));
+    const looked = axe(ana.page, { samePage: true }).finally(() => (looking = false));
     while (looking) await ana.page.clock.runFor(1);
     await looked;
     await expect(scene(ana.page)).toHaveCount(1);
