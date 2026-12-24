@@ -1482,11 +1482,11 @@ describe('efeitos da batida (spec §4.2)', () => {
     expect(screen.getByRole('meter', { name: 'Vida de André' }).querySelector('[data-rastro]')).not.toHaveAttribute('data-rastro-claro');
   });
 
-  it('o total da fileira também espera o dano e conta até o valor do motor', () => {
+  it('o total da fileira também espera o golpe e muda para o valor do motor quando ele acaba', () => {
     const m = mount(MINE);
     const total = () => Number(screen.getByRole('group', { name: 'Sua fileira de defesa' }).querySelector('[data-total]')!.textContent);
     const before = total();
-    emit(m, { ...MINE, self: { ...MINE.self, defenseRow: [3, 6, 9] } }, [ATTACK, HIT]);
+    emit(m, { ...MINE, self: { ...MINE.self, defenseRow: [3, 6, 9] } }, [ATTACK, { ...HIT, defense: before } as GameEvent]);
     expect(total()).toBe(before);
     advance(ATTACK_MS + HIT_MS);
     expect(total()).toBeLessThan(before);
@@ -2636,12 +2636,12 @@ describe('CardsDealt e Reflect (spec §4.2)', () => {
     expect(mark()).not.toBeInTheDocument();
   });
 
-  it('o total da fileira espera a batida do dano para cair', () => {
+  it('o total da fileira espera o golpe acabar para cair', () => {
     const m = mount(THEIRS);
     const row = () => screen.getByRole('group', { name: 'Sua fileira de defesa' });
     expect(row().querySelector('[data-total]')).toHaveTextContent('46');
-    // O Q dos bônus de defesa some: o total do motor cai para 23, mas só na batida do dano.
-    emit(m, { ...THEIRS, self: { ...THEIRS.self, defenseBuffs: [] } }, [TURN, ATTACK, HIT]);
+    // O Q dos bônus de defesa some: o total do motor cai para 23, mas só depois do golpe.
+    emit(m, { ...THEIRS, self: { ...THEIRS.self, defenseBuffs: [] } }, [TURN, ATTACK, { ...HIT, defense: 46 } as GameEvent]);
     expect(row().querySelector('[data-total]')).toHaveTextContent('46');
     advance(TURN_MS + ATTACK_MS + HIT_MS);
     expect(row().querySelector('[data-total]')).toHaveTextContent('23');
@@ -2660,13 +2660,13 @@ describe('CardsDealt e Reflect (spec §4.2)', () => {
     expect(note()).toBeNull();
   });
 
-  it('a carta da frente que sai no ataque só baixa o total na batida do dano', () => {
+  it('a carta da frente que sai no ataque só baixa o total depois do golpe', () => {
     // Defesa 9 + 3 + 6 + 5 = 23 com 1 Q: 46. O golpe tira o 9 da frente: 14 × 2 = 28.
     const spec: ViewSpec = { ...THEIRS, self: { ...THEIRS.self, defenseRow: [9, 3, 6, 5] } };
     const m = mount(spec);
     const row = () => screen.getByRole('group', { name: 'Sua fileira de defesa' });
     expect(row().querySelector('[data-total]')).toHaveTextContent('46');
-    emit(m, { ...spec, self: { ...spec.self, defenseRow: [3, 6, 5] } }, [TURN, ATTACK, HIT]);
+    emit(m, { ...spec, self: { ...spec.self, defenseRow: [3, 6, 5] } }, [TURN, ATTACK, { ...HIT, defense: 46 } as GameEvent]);
     expect(row().querySelector('[data-total]')).toHaveTextContent('46');
     advance(TURN_MS + ATTACK_MS + HIT_MS);
     expect(row().querySelector('[data-total]')).toHaveTextContent('28');

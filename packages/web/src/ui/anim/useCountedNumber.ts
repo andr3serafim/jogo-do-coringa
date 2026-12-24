@@ -1,6 +1,6 @@
-// A vida e os totais contam até o valor novo na batida do dano (spec §4.1: "a vida desce" espera o evento que a causou).
-// A `view` já traz o valor de depois; este hook só decide o que a tela mostra: o número velho até a batida do dano, a
-// contagem durante ela e o valor novo em seguida (ou na hora, se não há batida de dano, com movimento reduzido ou no pulo).
+// A vida e os totais contam até o valor novo na hora deles (spec §4.1; spec 2026-12-23-cinco-melhorias §3): a vida, na batida que a muda; os
+// totais, quando o golpe acaba. A `view` já traz o valor de depois; estes ganchos só decidem o que a tela mostra: o número parado até a hora,
+// a contagem, e o valor novo em seguida (ou na hora, sem batida de dano, com movimento reduzido ou no pulo).
 import type { PlayerId } from '@coringa/engine';
 import { useEffect, useState } from 'react';
 import { SCENE_MOMENTS } from '../../model/scene-moments.ts';
@@ -9,20 +9,29 @@ import { useAnim } from './context.ts';
 /** A vida do perdedor da Exódia escorre de `drainAt` até a rachadura do retrato. */
 const DRAIN_MS = SCENE_MOMENTS.EXODIA.crackAt - SCENE_MOMENTS.EXODIA.drainAt;
 
-export function useCountedNumber(value: number): number {
-  const { count, countMs } = useAnim();
-  // O número de antes: o último que a mesa mostrou parada.
-  const [before, setBefore] = useState(value);
+/**
+ * O total de uma fileira como a tela mostra. `account` é o número que a conta do golpe usou nela (`accountOf`): enquanto o golpe toca vale
+ * ele, e não o último da mesa parada, que pode ser de antes do J recém-jogado.
+ */
+export function useCountedNumber(value: number, account: number | null = null): number {
+  const { phase, ms } = useAnim().totals;
+  // O último número parado: é dele que a contagem parte.
+  const [still, setStill] = useState(value);
   const [tween, setTween] = useState<number | null>(null);
-  if (count === 'idle' && before !== value) setBefore(value);
+  // Aonde a contagem em curso vai: cortada por um passo novo, o número assenta ali, sem voltar para onde ela partiu.
+  const [goal, setGoal] = useState<number | null>(null);
+  const next = phase === 'idle' ? value : phase === 'hold' ? (account ?? goal ?? still) : still;
+  if (next !== still) setStill(next);
+  const target = phase === 'count' ? value : null;
+  if (target !== goal) setGoal(target);
 
   useEffect(() => {
-    if (count !== 'count' || before === value) return;
+    if (phase !== 'count' || still === value) return;
     const start = performance.now();
     let frame = 0;
     const step = () => {
-      const t = Math.min(1, (performance.now() - start) / Math.max(1, countMs));
-      setTween(Math.round(before + (value - before) * t));
+      const t = Math.min(1, (performance.now() - start) / Math.max(1, ms));
+      setTween(Math.round(still + (value - still) * t));
       if (t < 1) frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
@@ -30,11 +39,9 @@ export function useCountedNumber(value: number): number {
       cancelAnimationFrame(frame);
       setTween(null);
     };
-  }, [count, countMs, before, value]);
+  }, [phase, ms, still, value]);
 
-  if (count === 'idle') return value;
-  if (count === 'hold') return before;
-  return tween ?? before;
+  return phase === 'count' ? (tween ?? still) : next;
 }
 
 /**
