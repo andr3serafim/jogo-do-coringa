@@ -21,7 +21,8 @@ referência antes de aplicar qualquer coisa.
 Uma vez por semana, as contas e tudo o que há em `public` e `private` são copiados para o repositório privado `jogo-do-coringa-copias`, trancados com
 uma frase que só o autor tem. Cada cópia some em 8 semanas. Lá ficam os roteiros, os testes e o guia de restauração.
 
-- Quem copia é o papel `backup_reader`, que só lê. Tabela nova de `public` ou `private` entra sozinha; um esquema novo reprova a cópia.
+- Quem copia é o papel `backup_reader`, que só lê. Tabela nova de `public` ou `private` entra sozinha; tabela, gatilho ou regra de acesso
+  fora dos dois reprovam a cópia, porque sumiriam na restauração.
 - **Antes de toda migração**, veja o dia da última cópia, rode os testes de lá com a branch da migração e faça uma cópia nova:
   `gh workflow run testes.yml -f branch=<branch> --repo andr3serafim/jogo-do-coringa-copias` e `gh workflow run copia.yml --repo …`.
 - **Depois de aplicar**, faça outra cópia e, com ela verde, rode o ensaio de restauração, que usa a mais nova: `gh workflow run ensaio.yml --repo …`.
