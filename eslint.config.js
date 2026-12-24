@@ -34,6 +34,9 @@ export default defineConfig(
       // Os worktrees que o app do Claude cria dentro do repositório: cada um tem a própria config e o próprio `tsconfig`, e um
       // worktree sem `pnpm install` faz o typescript-eslint achar duas raízes e reprovar todos os arquivos.
       '.claude/**',
+      // A pasta de trabalho das skills do Claude, fora do Git: guarda, entre outros, relatórios de cobertura com `eslint-disable`
+      // sobrando, que viravam avisos no `pnpm check` e no deploy.
+      '.superpowers/**',
     ],
   },
   {
