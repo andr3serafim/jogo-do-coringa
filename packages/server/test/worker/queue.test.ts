@@ -67,8 +67,7 @@ describe('da busca à mesa', () => {
     const p2 = await sit(seats.bia);
     for (const socket of [p1, p2]) {
       await socket.waitFor(() => socket.state, 'state');
-      expect(socket.room).toMatchObject({ status: 'PLAYING', origin: 'QUEUE' });
-      expect(socket.room).not.toHaveProperty('chat');
+      expect(socket.room).toMatchObject({ status: 'PLAYING', origin: 'QUEUE', chat: true });
     }
     await until(async () => (await counts()).started === 1, 'contador started');
     expect(await counts()).toEqual({ search: 2, pair: 1, paired_lt10: 2, room: 1, started: 1 });

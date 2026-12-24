@@ -104,6 +104,8 @@ export interface SeatSession {
   playerId: PlayerId;
   nickname: string;
   lastSeq?: number;
+  /** O chat do oponente está silenciado nesta sala (só na busca). */
+  muted?: true;
 }
 
 const seatKey = (code: string): string => `coringa:sala:${code}`;
@@ -111,11 +113,12 @@ const seatKey = (code: string): string => `coringa:sala:${code}`;
 export function loadSeat(store: KeyValueStore, code: string): SeatSession | null {
   const value = readJson(store, seatKey(code));
   if (!isRecord(value)) return null;
-  const { token, playerId, nickname, lastSeq } = value;
+  const { token, playerId, nickname, lastSeq, muted } = value;
   if (typeof token !== 'string' || token === '') return null;
   if (typeof playerId !== 'string' || typeof nickname !== 'string') return null;
   const seat: SeatSession = { token, playerId, nickname };
   if (typeof lastSeq === 'number' && Number.isInteger(lastSeq) && lastSeq >= 0) seat.lastSeq = lastSeq;
+  if (muted === true) seat.muted = true;
   return seat;
 }
 

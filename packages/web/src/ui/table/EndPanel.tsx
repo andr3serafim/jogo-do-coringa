@@ -109,7 +109,8 @@ export function EndPanel({
   // Recolhido, o foco vai para a faixa (o diálogo fechado devolveria o foco a quem estava na página antes, que pode já
   // nem existir). Na abertura da partida o painel nasce aberto, então este efeito não roda.
   useEffect(() => {
-    if (collapsed) showRef.current?.focus();
+    // Quem recolheu tocando no balão do chat já está com o foco no campo de escrever.
+    if (collapsed && !(document.activeElement instanceof HTMLInputElement)) showRef.current?.focus();
   }, [collapsed]);
 
   return (

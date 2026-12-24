@@ -21,7 +21,7 @@ O jogo nasceu para amigos, por link. A busca deixa jogar quem não tem com quem.
 - Nunca prender alguém: a saída para o treino ou para o link está sempre à vista.
 - Saber, com números, se há movimento que justifique contas e ranking.
 
-**Fora desta fase:** conta, login, ranking, level, pareamento por nível, notificação push, chat ou frases prontas entre desconhecidos,
+**Fora desta fase:** conta, login, ranking, level, pareamento por nível, notificação push, frases prontas entre desconhecidos,
 denúncia, treinar enquanto a busca continua, espectadores.
 
 **O que seria um fracasso mesmo funcionando:** alguém olhar uma tela parada sem saber o que fazer; achar que joga com uma pessoa e ser um
@@ -147,7 +147,8 @@ navegador. Para esses casos, só push resolveria.
 ### 2.5 A partida e o fim
 
 - Regras, relógio, reconexão de 60 s e W.O. são os de hoje. Vida inicial: a padrão (500).
-- **Sem chat.** O item de copiar o convite some do menu da partida: a sala já está cheia.
+- **Com chat**, desde 2026-12-24, a pedido do autor (antes, "Sem chat"): texto livre com filtro, links barrados e silenciar
+  (`2026-12-24-chat-fala-design.md` §2.4). O item de copiar o convite some do menu da partida: a sala já está cheia.
 - O painel de fim mantém a Revanche e troca "Nova sala" por **"Buscar outro oponente"**, que volta a `/buscar`.
 - Dois jogadores podem se reencontrar em seguida. Com pouca gente, evitar a repetição só aumentaria a espera.
 
@@ -206,7 +207,7 @@ navegador. Para esses casos, só push resolveria.
   o cliente tentaria reconectar a uma sala apagada). Quem estava nela volta sozinho à busca, no fim da fila, com o aviso "O oponente não
   chegou. Procurando outro…". Não conta como W.O.
 - Até largar, a tela é "Preparando a partida…", e não o lobby.
-- **O chat é recusado no servidor** (`CHAT_UNAVAILABLE`), além de não aparecer na tela.
+- **O chat passa pelo filtro do servidor** (`CHAT_BLOCKED`), que a sala por link não tem (`2026-12-24-chat-fala-design.md` §4).
 
 ### 4.3 Abuso
 
@@ -249,7 +250,7 @@ navegador. Para esses casos, só push resolveria.
 
 - **Núcleo da fila:** ordem, par, confirmação, prazo, lugar conservado, mesmo navegador, limite de 3 min, tetos, queda entre `found` e
   `confirm`, falha ao criar a sala.
-- **Núcleo da sala:** larga com os dois conectados em qualquer ordem, um cai e volta antes da largada, ninguém chega, chat recusado, revanche;
+- **Núcleo da sala:** larga com os dois conectados em qualquer ordem, um cai e volta antes da largada, ninguém chega, chat filtrado, revanche;
   a sala de link segue igual.
 - **Worker:** hibernação no meio da espera e do par; origem e limite por IP.
 - **Localidade:** sem país, Tor, sem estado, cabeçalho forjado pelo cliente.

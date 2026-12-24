@@ -158,7 +158,6 @@ export function replaySnapshot(track: ReplayTrack, message: StateMessage, frame:
     room,
     chatConnected: false,
     chatMessages: [],
-    chatReceived: 0,
     state: message,
     opening: false,
     replay: null,

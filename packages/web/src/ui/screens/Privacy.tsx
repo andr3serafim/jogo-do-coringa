@@ -16,6 +16,7 @@ export default function Privacy() {
       <MenuPanel title="O que guardamos" order={1}>
         <p>Seu nome, e-mail e foto da conta Google, e as suas escolhas no jogo: apelido, deck, Coringa, tema, som, música, movimento reduzido, passe automático, nível do treino e se já fez o tutorial. O jogo mostra só o apelido e, para você, a sua foto.</p>
         <p>Também as suas 10 últimas partidas, com as jogadas e os apelidos dos dois jogadores.</p>
+        <p>O que você escreve no chat, com ou sem conta, só passa pelo servidor até o outro jogador: não guardamos.</p>
       </MenuPanel>
       <MenuPanel title="Para quê" order={2}>
         <p>Para reconhecer você ao entrar, lembrar as suas escolhas e deixar você rever as suas partidas, em qualquer aparelho. Não vendemos seus dados nem os usamos em anúncios.</p>

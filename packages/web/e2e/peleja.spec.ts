@@ -117,7 +117,7 @@ test('a abertura cabe em toda tela; quem pula vai à mesa sem encurtar a do outr
     const still = await duda.page.evaluate(() => ({
       moving: document.getAnimations().length,
       focus: document.activeElement?.textContent,
-      chat: [...document.querySelectorAll('.atalho-chat')].filter((one) => one.getClientRects().length > 0).length,
+      chat: [...document.querySelectorAll('[data-chat-botao]')].filter((one) => one.getClientRects().length > 0).length,
     }));
     expect(still).toEqual({ moving: 0, focus: 'Toque para pular', chat: 0 });
     await duda.page.keyboard.press('Space');

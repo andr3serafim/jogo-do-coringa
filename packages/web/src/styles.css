@@ -737,7 +737,9 @@
     }
   }
 
+  /* `relative`: a conversa do chat (`chat.css`) se posiciona por ela. */
   .campo-grade {
+    position: relative;
     display: grid;
     gap: 0.5rem;
   }
@@ -825,7 +827,6 @@
       --coluna-zonas: max(228px, calc(var(--rotulo-w, 5.9rem) + 0.625rem + 4 * var(--mini-w) + 9px));
       /* A altura das duas fileiras (cartas na proporção 0,72 e o vão entre elas, o `gap` do `.campo-filas` logo abaixo). */
       --filas-h: calc(2 * var(--card-w) / 0.72 + 1rem);
-      position: relative;
       grid-template-columns: minmax(0, 1fr) var(--coluna-zonas);
       column-gap: 1.75rem;
     }

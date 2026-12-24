@@ -1,0 +1,41 @@
+/**
+ * Filtro do chat entre desconhecidos (spec 2026-12-24-chat-fala §2.4): só na sala da busca; a sala por link, entre amigos, não o usa. A lista e a
+ * leitura das palavras são as do filtro de apelidos. Falha às vezes: é a primeira barreira, não moderação.
+ */
+import { hasOffense, hasTextDirection } from './nickname-filter.ts';
+
+/** Os finais de endereço mais comuns. Ficam de fora os que são palavra em português ou se confundem com o fim de uma frase sem espaço (`me`, `to`). */
+const TLD = 'com|net|org|br|gg|io|app|dev|xyz|info|link|site|online|club|shop|store|tv|ru|biz|cc';
+
+const CONTACTS: readonly RegExp[] = [
+  // `https://…`, `www.…`
+  /\bhttps?:|\bwww\./iu,
+  // `jogo.com`, `eu@mail.com`; com caminho, qualquer final: `t.me/x`.
+  new RegExp(`[\\p{L}\\d-]\\.(?:${TLD})(?![\\p{L}\\d])`, 'iu'),
+  /[\p{L}\d-]\.\p{L}{2,}\/\S/iu,
+  // `jogo ponto com`
+  /\bponto\s+(?:com|net|br)\b/iu,
+  // Telefone: 8 ou 9 dígitos, juntos ou em dois blocos. As contas do jogo ("300 x 212") não chegam a isso.
+  /(?<!\d)\d{4,5}[-.\s]?\d{4}(?!\d)/u,
+];
+
+export type ChatRefusal = 'OFFENSE' | 'CONTACT';
+
+/** O que lê quem escreveu, embaixo do campo: pede outra frase, sem acusar. */
+export const CHAT_REFUSAL_TEXT: Readonly<Record<ChatRefusal, string>> = {
+  OFFENSE: 'Essa mensagem não passa aqui. Escreva de outro jeito.',
+  CONTACT: 'Aqui não passam links, e-mails nem telefones.',
+};
+
+/** Por que a mensagem não passa entre desconhecidos, ou `null` se passa. */
+export function chatRefusal(text: string): ChatRefusal | null {
+  if (CONTACTS.some((pattern) => pattern.test(text))) return 'CONTACT';
+  if (hasTextDirection(text) || hasOffense(text)) return 'OFFENSE';
+  // "merdaaa": a letra esticada vale por uma ou por duas.
+  const once = text.replace(/(\p{L})\1{2,}/giu, '$1');
+  const twice = text.replace(/(\p{L})\1{2,}/giu, '$1$1');
+  if (hasOffense(once) || hasOffense(twice)) return 'OFFENSE';
+  // "vai a m e r d a": três letras soltas ou mais, em seguida, valem juntas.
+  const spelled = text.replace(/(?<![\p{L}\d])[\p{L}\d@$](?:[^\p{L}\d]+[\p{L}\d@$](?![\p{L}\d])){2,}/gu, (run) => run.replace(/[^\p{L}\d@$]+/gu, ''));
+  return spelled !== text && hasOffense(spelled) ? 'OFFENSE' : null;
+}

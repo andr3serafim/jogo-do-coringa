@@ -21,6 +21,10 @@ import type { Lit } from '../../model/tutorial.ts';
 import { useAnim } from '../anim/context.ts';
 import { loadScenes, prefetchFinalJudgmentVideo } from '../anim/scenes-loader.ts';
 import { LookZone } from '../cards/LooksProvider.tsx';
+import { useChat } from '../chat/chat-context.ts';
+import { ChatBalloon } from '../chat/ChatBalloon.tsx';
+import { ChatButton } from '../chat/ChatButton.tsx';
+import { ChatTalk } from '../chat/ChatTalk.tsx';
 import { Banners } from './Banners.tsx';
 import { CenterBand } from './CenterBand.tsx';
 import { TableUiContext, type HandDrag, type TableUi, type HandNote } from './context.ts';
@@ -250,6 +254,19 @@ function TableView({
   const deadline = liveDeadline(snapshot);
   const { face, live } = useClock(deadline, remainingMs, me, state.pausedTurnMs, turnCue(state, snapshot.legal), state.deadline);
 
+  // O chat e a gaveta do histórico, um de cada vez: ela cobriria a conversa no celular e o botão do chat no PC.
+  const chat = useChat();
+  const chatOpen = chat?.open ?? false;
+  const [chatWasOpen, setChatWasOpen] = useState(chatOpen);
+  if (chatOpen !== chatWasOpen) {
+    setChatWasOpen(chatOpen);
+    if (chatOpen) setHistoryOpen(false);
+  }
+
+  const openHistory = () => {
+    chat?.setOpen(false);
+    setHistoryOpen(true);
+  };
   const closeHistory = () => {
     setHistoryOpen(false);
     toggleRef.current?.focus();
@@ -322,16 +339,18 @@ function TableView({
               thinking={thinking}
               tool={
                 <div className="flex items-center gap-2">
+                  <ChatButton />
                   <HistoryButton
                     panelId={panelId}
                     open={historyOpen}
                     count={newLineCount(history, marksBaseSeq, seenCount)}
-                    onToggle={() => (historyOpen ? closeHistory() : setHistoryOpen(true))}
+                    onToggle={historyOpen ? closeHistory : openHistory}
                     buttonRef={toggleRef}
                   />
                   {onOpenMenu ? <MenuButton onClick={onOpenMenu} tone="papel" /> : null}
                 </div>
               }
+              talk={<ChatTalk place="mesa" />}
             />
             </LookZone>
             <CenterBand
@@ -355,7 +374,7 @@ function TableView({
               são a folga do que desce além da caixa: a carta sem jogada (8 px), o fio de ouro da que joga (4 px, e ele respira), a faísca do
               Atacar armado e o afundar do carimbo. Quando os campos rolam por dentro, esta faixa fica no mínimo, colada no pé da tela; sem a
               folga, esse movimento contava como rolagem do `<main>`, e a barra de rolagem piscava no ritmo da respiração das cartas. */}
-          <div data-faixa-baixo data-reserva-chat={room?.chat && !replay ? '' : undefined} className="relative flex flex-none flex-col pb-[env(safe-area-inset-bottom)] pc:grid pc:flex-1 pc:grid-cols-[35fr_65fr] pc:content-center pc:items-center pc:px-6 pc:pb-2 pc:text-papel">
+          <div data-faixa-baixo className="relative flex flex-none flex-col pb-[env(safe-area-inset-bottom)] pc:grid pc:flex-1 pc:grid-cols-[35fr_65fr] pc:content-center pc:items-center pc:px-6 pc:pb-2 pc:text-papel">
             {/* A consulta de ataques especiais no PC: no canto de cima da faixa, por cima dela (abaixo do PC ela mora no trilho). */}
             {pc && guide ? <div className="absolute left-4 top-3 z-10">{guide}</div> : null}
             {hint?.panel}
@@ -380,6 +399,7 @@ function TableView({
           baseSeq={marksBaseSeq}
           footer={room ? <RoomFooter room={room} me={me} names={names} /> : null}
         />
+        <ChatBalloon anchor='[data-retrato="oponente"]' />
         {holding ? <InspectHoldBar hold={holding} /> : null}
         <InspectCard target={inspected} onClose={() => setInspected(null)} />
       </main>

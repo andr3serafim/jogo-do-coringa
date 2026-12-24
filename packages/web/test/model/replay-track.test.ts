@@ -382,7 +382,6 @@ describe('replaySnapshot', () => {
       room: room(1),
       chatConnected: false,
       chatMessages: [],
-      chatReceived: 0,
       state: message,
       opening: false,
       replay: null,
