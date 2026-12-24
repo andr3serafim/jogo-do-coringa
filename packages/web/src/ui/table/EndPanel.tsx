@@ -154,9 +154,10 @@ export function EndPanel({
                   {stamp}
                 </m.span>
               </h2>
-              <p className="font-bold">
-                <span aria-hidden="true">{title}. </span>
-                <span id={reasonId}>{reason}</span>
+              {/* O que a mesa acabou de mostrar (a vida a 0, o Juízo Final) fica só para o leitor de tela (pedido do autor, 2026-12-24); a desistência
+                  e o W.O. não aparecem em nenhum outro lugar. */}
+              <p id={reasonId} className={outcome.cause === 'NORMAL' ? 'sr-only' : 'font-bold'}>
+                {reason}
               </p>
             </div>
 

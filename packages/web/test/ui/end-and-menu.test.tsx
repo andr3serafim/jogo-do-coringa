@@ -277,11 +277,17 @@ describe('fim de partida: o resultado e o motivo', () => {
     }
   });
 
-  it('no online, quando o oponente vence, a frase diz quem venceu, e o motivo segue sendo a descrição do diálogo', () => {
-    mount({ result: win('p2', 'HP') });
-    const dialog = endDialog('Duda venceu');
-    expect(within(dialog).getByText(/^Duda venceu.$/)).toBeInTheDocument();
-    expect(dialog).toHaveAccessibleDescription('Sua vida chegou a 0');
+  it('o motivo que a mesa acabou de mostrar fica só para o leitor de tela; a desistência e o W.O. aparecem no painel', () => {
+    const shown = (options: MountOptions, title: string, reason: string) => {
+      const m = mount(options);
+      const hidden = within(endDialog(title)).getByText(reason).classList.contains('sr-only');
+      m.unmount();
+      return !hidden;
+    };
+    expect(shown({ result: win('p2', 'HP') }, 'Duda venceu', 'Sua vida chegou a 0')).toBe(false);
+    expect(shown({ result: win('p1', 'EXODIA') }, 'Você venceu', 'Você invocou o Juízo Final')).toBe(false);
+    expect(shown({ result: win('p1', 'FORFEIT'), cause: 'CONCEDE' }, 'Você venceu', 'Duda desistiu')).toBe(true);
+    expect(shown({ result: win('p2', 'FORFEIT'), cause: 'AFK' }, 'Duda venceu', 'Você estourou o tempo três vezes seguidas')).toBe(true);
   });
 
   it('mostra a duração da partida que o servidor mandou, e nada quando ela não vem', () => {

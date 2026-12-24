@@ -110,7 +110,10 @@ O Roubo usa a mesma tabela de instantes, com o contato em zero: fica como estava
 
 **O problema.** O painel dizia quem venceu e por quê, e nada do que aconteceu na partida.
 
-**O desenho.** Entre o motivo e a duração entra um bloco:
+**O motivo** (pedido do autor, 2026-12-24): a frase "Bot venceu. Sua vida chegou a 0" saiu do painel, que já traz o carimbo, e fica só para o leitor de
+tela. A desistência e o W.O. continuam à vista, porque nada mais na tela os conta.
+
+**O desenho.** Entre o carimbo e a duração entra um bloco:
 
 - **A virada**, com a rodada: "Você perdia por 47. O seu Ataque Absoluto de 85 passou à frente." É o último lance (golpe, Roubo, Reflect ou
   cura) depois do qual o vencedor não perdeu mais a frente na vida. O dano e a cura do Roubo são um lance só. Quem perdeu lê do lado dele.

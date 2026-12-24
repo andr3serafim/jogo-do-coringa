@@ -20,9 +20,9 @@ export function BlowMarks({ player }: { player: PlayerId }) {
   if (!cut && ghost === null && !flash) return null;
   return (
     <div aria-hidden="true" data-marcas-golpe className="marcas-golpe">
-      {cut ? <Cut key={blow.id} beatMs={beatMs} contactMs={contactMs} /> : null}
-      {ghost !== null ? <Ghost key={ghost} contactMs={contactMs} /> : null}
-      {flash ? <Flash key={shining.serial} onAt={shining.onAt} /> : null}
+      {cut ? <Cut key={`corte-${blow.id}`} beatMs={beatMs} contactMs={contactMs} /> : null}
+      {ghost !== null ? <Ghost key={`escudo-${ghost}`} contactMs={contactMs} /> : null}
+      {flash ? <Flash key={`clarao-${shining.serial}`} onAt={shining.onAt} /> : null}
     </div>
   );
 }
