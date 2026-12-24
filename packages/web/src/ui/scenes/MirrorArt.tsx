@@ -33,9 +33,7 @@ export function MirrorArt({ children }: { children?: ReactNode }) {
   );
 }
 
-/** As cópias do K, do J e do Q nas pontas do espelho (§7: as cartas da cena são desenhos dela). */
+/** O K, o J e a Q nas pontas do espelho (`SceneCard`). O voo, quem anima é a cena. */
 export const MIRROR_CARDS = ['K', 'J', 'Q'] as const;
 /** O tamanho da cópia no espelho de 300 px; ela encolhe junto com ele. */
 export const mirrorCardSize = (size: number): { w: number; h: number } => ({ w: Math.round(46 * (size / 300)), h: Math.round(64 * (size / 300)) });
-/** A cópia, centrada no ponto. O voo, quem anima é a cena. */
-export const MIRROR_CARD_CLASS = 'absolute grid place-items-center rounded-[2px] border-[2.5px] border-tinta bg-papel font-madeira text-xl leading-none text-tinta';

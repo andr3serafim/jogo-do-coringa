@@ -90,3 +90,18 @@ O Roubo usa a mesma tabela de instantes, com o contato em zero: fica como estava
 - **No pulo e na reconexão** vale o estado na hora. Com movimento reduzido, a conta também fica até o golpe acabar, e o número novo entra de uma
   vez.
 - O Roubo segue contando na batida dele.
+
+## 4. Reflect com a sua arte
+
+**O problema.** O K, o J e a Q do espelho eram retângulos brancos com a letra, também com um deck de arte na mesa.
+
+**O desenho**
+
+- **As cartas da cena são as jogadas de verdade**, com a arte da raça de quem jogou e o Selvagem quando ele entrou no lugar do J ou da Q. O
+  tamanho, o voo e os tempos não mudam.
+- **O Ataque Absoluto e a Defesa Absoluta entram juntos (decisão 4a):** os quatro J em volta do Coringa e as quatro Q que fecham o escudo. Nas
+  três cenas, isto substitui o "seguem em cordel" da spec dos decks e raças (§3). O painel de reserva, que só aparece enquanto o desenho da cena
+  não chega, continua em cordel.
+- **O Bufão** ainda não tem arte das especiais: com ele, e com a imagem que ainda não chegou, aparece a carta simples da mesa.
+- **De onde elas saem** (`model/scene-cast.ts`): as do Reflect jogado vêm no evento; as do Reflect que devolve e as dos Absolutos, da mesa do
+  passo. Sem elas (a reconexão), fica a letra.

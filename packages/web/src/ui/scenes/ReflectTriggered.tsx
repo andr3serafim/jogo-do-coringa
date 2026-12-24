@@ -15,7 +15,8 @@ import type { ScenePoint } from '../anim/scene-box.ts';
 import type { SceneProps } from '../anim/scenes-loader.ts';
 import { HitNumber } from './AbsoluteAttack.tsx';
 import { useMeasuredBox } from './measured-box.ts';
-import { MIRROR_CARD_CLASS, MIRROR_CARDS, MirrorArt, mirrorCardSize } from './MirrorArt.tsx';
+import { MIRROR_CARDS, MirrorArt, mirrorCardSize } from './MirrorArt.tsx';
+import { SceneCard } from './SceneCard.tsx';
 import { cometStops, mirrorLayout, mirrorTips, reflectFrom } from './mirror.ts';
 import { rng, shakeFrames, sparks, spawn } from '../anim/particles.ts';
 import { STAMP_SIZE, Stamp } from './SceneFrame.tsx';
@@ -87,7 +88,7 @@ export function ReflectTriggered(props: SceneProps) {
   );
 }
 
-function CometStrike({ beat, me, reduced, hitLanded, box }: SceneProps) {
+function CometStrike({ beat, me, reduced, hitLanded, box, cast }: SceneProps) {
   const { event } = beat;
   const owner = event.type === 'ReflectTriggered' ? event.owner : me;
   const attacker = event.type === 'ReflectTriggered' ? event.attacker : me;
@@ -343,10 +344,10 @@ function CometStrike({ beat, me, reduced, hitLanded, box }: SceneProps) {
             cards.current[i] = node;
           }}
           data-carta-cena={letter}
-          className={MIRROR_CARD_CLASS}
-          style={{ left: `${tips[i]!.x - card.w / 2}px`, top: `${tips[i]!.y - card.h / 2}px`, width: `${card.w}px`, height: `${card.h}px` }}
+          className="absolute"
+          style={{ left: `${tips[i]!.x - card.w / 2}px`, top: `${tips[i]!.y - card.h / 2}px` }}
         >
-          {letter}
+          <SceneCard cast={cast} index={i} letter={letter} w={card.w} h={card.h} />
         </div>
       ))}
       {charging ? (

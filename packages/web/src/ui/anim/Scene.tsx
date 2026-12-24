@@ -29,6 +29,7 @@ import type { Names } from '@coringa/sim/text';
 import * as m from 'motion/react-m';
 import { useRef, useState, type ReactNode } from 'react';
 import { sceneText, type FieldTarget, type RisingInfo } from '../../model/effects.ts';
+import type { SceneCast } from '../../model/scene-cast.ts';
 import { RIBBON_SCENES, SCENE_INVERT_LEAD_MS, type Beat, type SceneKind } from '../../model/timeline.ts';
 import { Card } from '../cards/Card.tsx';
 import { CORDEL_LOOKS, LooksContext } from '../cards/looks-context.ts';
@@ -54,6 +55,8 @@ export interface BeatOverlayProps {
   hitLanded: boolean;
   /** A fileira das cenas de campo (a Devastação). */
   field?: FieldTarget | null;
+  /** As cartas que fizeram a jogada (o Reflect e os Absolutos). */
+  cast?: SceneCast | null;
   /** O que a mesa diz da Ressurreição. */
   rising?: RisingInfo | null;
   /** A roleta do Slot da Sorte, na batida dele. */
@@ -90,6 +93,7 @@ function SceneLayer({
   me,
   hitLanded,
   field = null,
+  cast = null,
   rising = null,
   slot = null,
 }: BeatOverlayProps) {
@@ -152,6 +156,7 @@ function SceneLayer({
           hitLanded={hitLanded}
           box={box}
           field={field}
+          cast={cast}
           rising={rising}
           sinceBeat={sinceBeat}
           slot={slot}
