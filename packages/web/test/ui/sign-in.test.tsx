@@ -103,4 +103,13 @@ describe('/privacidade', () => {
     }
     expect(await seriousViolations(container)).toEqual([]);
   });
+
+  it('fala da cópia de segurança: onde fica e quando some dela o que foi apagado', () => {
+    render(<Privacy />);
+    const where = screen.getByRole('region', { name: 'Onde fica' });
+    for (const part of ['Uma vez por semana', 'cópia de segurança', 'trancada com senha', 'GitHub', 'fora do Brasil', '8 semanas']) {
+      expect(where).toHaveTextContent(part);
+    }
+    expect(screen.getByRole('region', { name: 'Como apagar' })).toHaveTextContent('Das cópias de segurança, some em até 8 semanas.');
+  });
 });
