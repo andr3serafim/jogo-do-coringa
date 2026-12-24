@@ -1,9 +1,6 @@
-// As dicas do tutorial (spec 2026-12-23-cinco-melhorias §1). Estados de verdade: o builder do motor (`setup`) e a partida da semente do
-// tutorial; os eventos saem do `applyAction`, redigidos para quem vê (`viewEvents`), como chegam na mensagem `state`.
+// As dicas do tutorial (spec 2026-12-23-cinco-melhorias §1). Estados de verdade: o builder do motor (`setup`) e a partida do tutorial
+// contra o Fácil; os eventos saem do `applyAction`, redigidos para quem vê (`viewEvents`), como chegam na mensagem `state`.
 import {
-  applyAction,
-  createGame,
-  DEFAULT_CONFIG,
   viewEvents,
   viewFor,
   type GameEvent,
@@ -15,6 +12,7 @@ import type { PlayerAction } from '@coringa/protocol';
 import { TUTORIAL_SEED } from '@coringa/sim/tutorial';
 import { describe, expect, it } from 'vitest';
 import { equipAction, type EquipPick } from '../../src/model/equip.ts';
+import { LocalRoom } from '../../src/model/local-room.ts';
 import { legalFor } from '../../src/model/plays.ts';
 import {
   acknowledgeHint,
@@ -473,41 +471,82 @@ describe('o fluxo entre um `state` e o seguinte', () => {
   });
 });
 
-describe('seguir o que acende, na semente do tutorial', () => {
-  it('leva do 1º Equipar ao primeiro golpe, e toda jogada acesa é da lista legal', () => {
-    const created = createGame(DEFAULT_CONFIG, TUTORIAL_SEED, [P1, P2]);
-    if (!created.ok) throw new Error(created.error.message);
-    let state: GameState = created.state;
+/** O relógio da mesa local: os timers do bot, na ordem. */
+function fakeTimers() {
+  let now = 1_000;
+  let serial = 0;
+  const pending = new Map<number, { at: number; run: () => void }>();
+  return {
+    now: () => now,
+    setTimer: (run: () => void, ms: number) => {
+      serial += 1;
+      pending.set(serial, { at: now + ms, run });
+      return serial;
+    },
+    clearTimer: (id: unknown) => void pending.delete(id as number),
+    /** Dispara o próximo timer. */
+    next: () => {
+      const [id, timer] = [...pending].sort((a, b) => a[1].at - b[1].at)[0] ?? [];
+      if (id === undefined || timer === undefined) throw new Error('nenhum timer: a mesa parou');
+      pending.delete(id);
+      now = Math.max(now, timer.at);
+      timer.run();
+    },
+  };
+}
+
+describe('seguir o que acende, na partida do tutorial, contra o Fácil', () => {
+  it('ensina uma coisa por vez, e o primeiro golpe tira vida exatamente como a frase diz', () => {
+    const timers = fakeTimers();
+    const room = new LocalRoom({ seed: TUTORIAL_SEED, level: 'facil', now: timers.now, setTimer: timers.setTimer, clearTimer: timers.clearTimer });
+    const shown: string[] = [];
+    const blows: Extract<GameEvent, { type: 'DamageDealt' }>[] = [];
     let flow = NO_HINT;
-    const shown: HintId[] = [];
-    const apply = (who: PlayerId, action: PlayerAction): void => {
-      const result = applyAction(state, who, action);
-      if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`);
-      state = result.state;
-      flow = advanceHint(flow, situation(state, result.events));
-    };
-    /** A jogada acesa: no Equipar, carta a carta até o Confirmar. */
-    const follow = (): PlayerAction => {
-      const draft: EquipPick[] = [];
-      for (;;) {
-        const s = situation(state, [], { draft });
-        const hint = currentHint(flow, s);
-        if (hint?.lit == null) throw new Error(`nada aceso em ${state.phase.kind} (rodada ${state.round})`);
-        if (shown.at(-1) !== hint.id) shown.push(hint.id);
-        if (hint.lit.button === 'EQUIP') return equipAction(draft);
-        if (hint.id !== 'equip') {
-          expect(s.legal).toContainEqual(hint.lit.action);
-          return hint.lit.action!;
-        }
-        draft.push({ cardId: hint.lit.cards[0]!, destination: hint.lit.button as EquipPick['destination'] });
+    let seq = -1;
+    room.connect();
+    while (blows.length === 0) {
+      const { view, events, seq: now } = room.state!;
+      const base: Situation = { view, events, legal: legalFor(view), draft: [], picked: null, confirmed: view.self.equipSubmitted };
+      if (now !== seq) {
+        seq = now;
+        flow = advanceHint(flow, base);
+        blows.push(...events.flatMap((event) => (event.type === 'DamageDealt' ? [event] : [])));
+        continue;
       }
-    };
-    flow = advanceHint(flow, situation(state));
-    while (!shown.some((id) => ATTACKS.includes(id))) {
-      const mine = situation(state).legal.length > 0;
-      if (mine) apply(P1, follow());
-      else apply(P2, legalFor(viewFor(state, P2)).find((a) => a.type === 'PASS' || a.type === 'EQUIP')!);
+      if (base.legal.length === 0) {
+        timers.next();
+        continue;
+      }
+      // Só o que acende: no Equipar, carta a carta até o Confirmar; no resto, a jogada da frase.
+      const draft: EquipPick[] = [];
+      let action: PlayerAction | null = null;
+      while (action === null) {
+        const hint = currentHint(flow, { ...base, draft });
+        if (hint?.lit == null) throw new Error(`nada aceso em ${view.phase.kind} (rodada ${view.round})`);
+        if (shown.at(-1) !== hint.text) shown.push(hint.text);
+        if (hint.lit.button === 'EQUIP') action = equipAction(draft);
+        else if (hint.id === 'equip') draft.push({ cardId: hint.lit.cards[0]!, destination: hint.lit.button as EquipPick['destination'] });
+        else action = hint.lit.action!;
+      }
+      // No Equipar a lista legal só tem o tamanho da jogada; o motor confere a ordem das cartas.
+      if (action.type !== 'EQUIP') expect(base.legal).toContainEqual(action);
+      void room.act(action);
     }
-    expect(shown.slice(0, 3)).toEqual(['equip', 'order', 'playJ']);
+    room.close();
+    expect(shown).toEqual([
+      'Ponha o 7 no Ataque: toque na espada.',
+      'Agora o 10 na Defesa: toque no escudo.',
+      'Ponha o 9 no Ataque: toque na espada.',
+      'Agora o 5 na Defesa: toque no escudo.',
+      'Confirme para revelar as cartas dos dois.',
+      'Ponha o 4 no Ataque: toque na espada.',
+      'Agora o 7 na Defesa: toque no escudo.',
+      'Confirme para revelar as cartas dos dois.',
+      'Ataque primeiro. Defender dobra a sua Defesa, mas você não ataca.',
+      'Jogue o J: seu Ataque dobra, de 20 para 40.',
+      'Use o A para roubar o 10 dele: ele perde 10.',
+      'Ataque: 60 contra a Defesa 10 tira 50 de vida.',
+    ]);
+    expect(blows).toMatchObject([{ attacker: P1, attack: 60, defense: 10, damage: 50 }]);
   });
 });

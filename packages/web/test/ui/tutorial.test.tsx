@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { TUTORIAL_SEED } from '@coringa/sim/tutorial';
 import type { StateMessage } from '@coringa/protocol';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -543,7 +543,8 @@ describe('/tutorial: a rolagem da vez de atacar (celular e tablet) e a dica do p
     const { rooms, load } = scripted(stateMessage(turn(true), { seq: 1, epoch: 2 }));
     render(<Tutorial store={memoryStore()} load={load} />);
     await screen.findByRole('main', { name: 'Mesa' });
-    expect(rowScrolls()).toEqual(['p1:ATK']);
+    // A rolagem sai num efeito, que pode vir logo depois de a mesa aparecer.
+    await waitFor(() => expect(rowScrolls()).toEqual(['p1:ATK']));
     expect(hintText()).toMatch(/^Ataque: \d+ contra a Defesa/);
     act(() => rooms[0]!.emitState(stateMessage(turn(false), { seq: 2, epoch: 3 })));
     expect(hintText()).toBe(WILD_HINT);
@@ -564,7 +565,8 @@ describe('/tutorial: o lugar do painel', () => {
     const panel = hintPanel();
     expect(screen.getAllByRole('region', { name: 'Dica' })).toHaveLength(1);
     expect(panel.parentElement).toBe(document.querySelector('[data-faixa-baixo]'));
-    expect(panel.nextElementSibling).toContainElement(screen.getByRole('list', { name: 'Sua mão' }));
+    // A partida do tutorial começa sem especial nenhuma: a mão é a figura vazia.
+    expect(panel.nextElementSibling).toContainElement(screen.getByRole('img', { name: 'Sua mão está vazia' }));
     expect(panel.closest('aside')).toBeNull();
     // Fora dos campos que rolam: não os empurra nem cobre as fileiras.
     expect(document.querySelector('[data-campos]')).not.toContainElement(panel);

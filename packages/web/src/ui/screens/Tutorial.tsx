@@ -1,5 +1,5 @@
-// O tutorial (`/tutorial`, spec do polimento, fatia 4): uma partida de treino de verdade contra o bot Fácil, na semente em que as
-// especiais aparecem cedo (`TUTORIAL_SEED`), com uma frase curta por jogada e a carta certa acesa. É a mesma mesa do treino (`local-game.tsx`
+// O tutorial (`/tutorial`, spec do polimento, fatia 4): uma partida de treino de verdade contra o bot Fácil, na semente cujo
+// começo ensina uma coisa por vez (`TUTORIAL_SEED`), com uma frase curta por jogada e a carta certa acesa. É a mesma mesa do treino (`local-game.tsx`
 // cria a sala e a sessão), com a faixa "Tutorial" e o painel de dica. Não é um roteiro: o jogador joga o que quiser, e a frase certa
 // aparece quando a situação acontece (`currentHint`, no modelo). Como em toda partida, a ordem não sai sozinha: quem lê a dica da ordem
 // escolhe sem pressa.

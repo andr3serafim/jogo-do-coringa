@@ -1,6 +1,6 @@
 // E2E do tutorial (spec 2026-12-23-cinco-melhorias §1): `/tutorial` é uma partida de treino de verdade contra o bot Fácil, na semente do
 // tutorial, com uma frase curta por jogada e a carta certa acesa. Sem servidor e sem sala (a partida roda no navegador), e a semente fixa dá
-// sempre o mesmo começo: você tem a iniciativa na rodada 3 e um J na mão.
+// sempre o mesmo começo: você tem a iniciativa na rodada 3, um J e um A na mão, e o primeiro golpe tira 50.
 //
 // Aqui entram as conferências que o jsdom não faz: seguir só o que acende até o primeiro golpe, o axe com o contraste da tinta de verdade, o
 // diálogo modal do fim (que deixa o resto inerte) com a dica do fim DENTRO dele, e a conta de que, no celular de 360 × 640, a frase fica inteira
@@ -37,6 +37,9 @@ const skip = (page: Page): Locator => hintPanel(page).getByRole('button', { name
 const glowing = (page: Page): Locator => page.locator('[data-acesa]');
 const row = (page: Page, kind: 'ataque' | 'defesa'): Locator => page.getByRole('group', { name: `Sua fileira de ${kind}` });
 const hand = (page: Page): Locator => page.getByRole('list', { name: 'Sua mão' });
+/** O lugar da mão: no 1º Equipar da partida ela está vazia, e é uma figura. */
+const handPlace = (page: Page): Locator => hand(page).or(page.getByRole('img', { name: 'Sua mão está vazia' }));
+const theirHp = (page: Page): Locator => page.locator('[data-lado="oponente"] [data-hp]');
 const history = (page: Page): Locator => page.getByRole('complementary', { name: 'Histórico da partida' });
 
 /** O que o tutorial guardou no navegador (`done`, `skipped` ou nada). */
@@ -74,6 +77,12 @@ async function equipByGlow(page: Page, each: () => Promise<void> = async () => u
     await expect(hintText(page)).not.toHaveText(text);
   }
   throw new Error('o Equipar guiado não chegou ao Confirmar');
+}
+
+/** A jogada acesa: a carta da mão e a opção dela na barra. As cartas da mão respiram: `force` pula só a espera pela caixa parada. */
+async function playGlowingCard(page: Page): Promise<void> {
+  await hand(page).locator('li[data-acesa] button').click({ force: true });
+  await actionBar(page).locator('button[data-acesa]').click();
 }
 
 /** Os dois Equipares do começo e a escolha da ordem da rodada 3, que é sua. */
@@ -136,20 +145,34 @@ test('tutorial: seguir só o que acende leva do Equipar ao primeiro golpe; depoi
   const doubled = /para (\d+)/.exec(await hintText(page).innerText())![1]!;
   await settle(page);
   await axe(page);
-  // As cartas da mão respiram: `force` pula só a espera pela caixa parada.
-  await hand(page).locator('li[data-acesa] button').click({ force: true });
-  await actionBar(page).locator('button[data-acesa]').click();
+  await playGlowingCard(page);
   await expect(row(page, 'ataque').locator('[data-total]')).toHaveText(doubled);
-  await expect(hintText(page)).not.toHaveText(/^Jogue o J/);
+
+  // O Roubo: a carta dele acende na mesa, e tocar nela é o alvo.
+  await expect(hintText(page)).toHaveText(/^Use o A para roubar o \d+ dele: ele perde \d+\.$/);
+  const stolen = Number(/perde (\d+)/.exec(await hintText(page).innerText())![1]);
   await settle(page);
+  await playGlowingCard(page);
+  await page.locator('[data-campos] li[data-acesa] button').click({ force: true });
+  await expect(theirHp(page)).toHaveText(String(500 - stolen));
+
+  // O ataque tira a vida que a frase disse; depois, a frase que só conta algo traz o "Entendi".
+  await expect(hintText(page)).toHaveText(/^Ataque: \d+ contra a Defesa \d+ tira \d+ de vida\.$/);
+  const damage = Number(/tira (\d+)/.exec(await hintText(page).innerText())![1]);
+  expect(damage, 'o primeiro golpe tira vida').toBeGreaterThan(0);
+  await settle(page);
+  await actionBar(page).locator('button[data-acesa]').click();
+  await expect(theirHp(page)).toHaveText(String(500 - stolen - damage));
+  await expect(hintText(page)).toHaveText(/^A primeira carta de cada fila foi ao cemitério/);
+  await expect(glowing(page)).toHaveCount(0);
+  await expect(gotIt(page)).toBeVisible();
 
   // "Pular o tutorial": o painel e o que acendia somem, o valor fica guardado, e a partida segue sem dica nenhuma.
   await skip(page).click();
   await expect(hintPanel(page)).toHaveCount(0);
   await expect(glowing(page)).toHaveCount(0);
   expect(await stored(page)).toBe('skipped');
-  await expect(actionBar(page).getByRole('button', { name: ATTACK_BUTTON })).toBeEnabled();
-  await playUntil(page, async (p) => (await roundNumber(p).catch(() => 0)) >= 4);
+  await playUntil(page, async (p) => (await roundNumber(p).catch(() => 0)) >= 5);
   await expect(hintPanel(page)).toHaveCount(0);
   await expect(glowing(page)).toHaveCount(0);
   expect(await stored(page)).toBe('skipped');
@@ -211,13 +234,13 @@ test.describe('celular baixo, 360 × 640', () => {
     await axe(page);
 
     // Cada carta do Equipar: as duas fileiras suas à vista, para ver onde ela cai.
-    const top = async () => (await hand(page).boundingBox())!.y;
+    const top = async () => (await handPlace(page).boundingBox())!.y;
     await glowToOrder(page, async () => {
       const before = await top();
       await expectWhollyInView(page, {
         'a frase': hintPanel(page),
         'os destinos do Equipar': equipPanel(page).getByRole('list', { name: 'Destinos' }),
-        'a mão': hand(page),
+        'a mão': handPlace(page),
         'a sua fileira de Ataque': row(page, 'ataque'),
         'a sua fileira de Defesa': row(page, 'defesa'),
       });
