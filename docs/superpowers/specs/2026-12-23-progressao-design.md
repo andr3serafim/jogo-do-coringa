@@ -1162,6 +1162,17 @@ Não mexa em nada das outras etapas.
 
 Quem vence mais por saber jogar não aparece aqui: são robôs iguais dos dois lados.
 
+**Partidas de verdade** (produção, últimos 7 dias; o online vem do log do servidor, e o treino, das partidas guardadas nas contas):
+
+| Medido em | Online | Por dia | Foram até o fim | Duração mediana das que foram até o fim | Treinos até o fim |
+|---|---|---|---|---|---|
+| 24/12/2026 | 6 | 0,9 | 0 | sem amostra | 1, de 16 min |
+
+- As 6 online acabaram antes: 5 desistências, com mediana de 28 segundos, e 1 abandono. Ainda não dizem quanto dura uma partida.
+- O treino conta menos do que se joga: só o de quem entrou com o Google, e só as 10 últimas partidas de cada um.
+- Para medir de novo: `supabase/consultas/numeros-do-jogo.sql`, que explica as duas fontes. A próxima medição é a partir de 31/12/2026, e outra
+  vem antes da E3, para calibrar os preços.
+
 **Fontes**
 
 - **Estimativas das conquistas:** `packages/sim/reports/calibracao.md`, robô contra robô, somando os dois jogadores. Aqui estão divididas

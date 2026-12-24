@@ -12,7 +12,7 @@ documentos, num PR e num deploy.
 
 **Spec:** `docs/superpowers/specs/2026-12-23-progressao-design.md` (§2, §12.5, §12.6 e E0 no §15.3) e `2026-12-23-contas-design.md` (§5 a §7).
 
-**Execução:** nesta sessão, uma tarefa por vez, parando em cada passo do autor. Nenhum código, banco ou repositório muda antes de ele aprovar este plano.
+**Execução:** nesta sessão, uma tarefa por vez, parando em cada passo do autor. Ele aprovou as quatro decisões em 24/12/2026.
 
 ## O que o autor decide
 
@@ -120,14 +120,18 @@ atalho pronto, `pg_read_all_data`, leria também as sessões de login, e quem as
 
 - [ ] **Step 2: Provar** num bloco `do` que termina em `raise exception`: lê contas, identidades e partidas; `INSERT`, `UPDATE` e `DELETE` negados, também
   numa tabela criada depois; `auth.sessions` e `auth.refresh_tokens` recusados; `anon` e `authenticated` não chamam as funções.
-- [ ] **Step 3: Aplicar** com `apply_migration`, nome `papel_da_copia`; dar ao arquivo o número do banco; `get_advisors` (security) sem aviso novo.
+- [ ] **Step 3: Aplicar** com `apply_migration`, nome `papel_da_copia`, só depois de os testes da Tarefa 3 ficarem verdes com esta migração; dar ao
+  arquivo o número do banco; `get_advisors` (security) sem aviso novo.
 - [ ] **Step 4: Commit** `feat(supabase): papel só de leitura para a cópia de segurança`
 
 ### Task 3: A cópia e o ensaio de restauração
 
 **Files** (todos no repositório privado):
-- Create: `.github/workflows/copia.yml`, `.github/workflows/ensaio.yml`
-- Create: `scripts/senha.ts`, `scripts/lib.sh`, `scripts/copiar.sh`, `scripts/restaurar.sh`, `scripts/conferir.sql`, `certs/supabase-ca.crt`, `LEIAME.md`
+- Create: `.github/workflows/copia.yml`, `ensaio.yml` e `testes.yml` (o caminho inteiro com contas de mentira, a cada mudança)
+- Create: `scripts/senha.ts`, `lib.sh`, `pg.sh` (roda na imagem do Postgres), `copiar.sh` e `.sql`, `cofre.sh` (tranca e abre), `descartavel.sh` (o Supabase
+  de mentira), `restaurar.sh`, `conferir.sh` e `.sql`, `entrar.sh`
+- Create: `certs/supabase-ca.crt`, `LEIAME.md`, `package.json` com a CLI do Supabase travada
+- Test: `test/rapidos.sh`, `test/copia.sh`, `test/volta.sh`, `test/senha.test.ts`
 
 **Interfaces:**
 - Consumes: a Tarefa 2. Segredos do repositório: `DB_PASSWORD` e `BACKUP_PASSPHRASE`.
@@ -138,18 +142,19 @@ atalho pronto, `pg_read_all_data`, leria também as sessões de login, e quem as
   o `alter role … password 'SCRAM-SHA-256$4096:…'` para ele colar no editor SQL. O banco registra em log todo comando desse tipo: a senha em claro ficaria lá.
 - [ ] **Step 3: O autor** baixa o certificado do banco no painel do Supabase, cria uma frase longa no gerenciador de senhas dele e a cola no GitHub como
   `BACKUP_PASSPHRASE`. Sem essa frase, nenhuma cópia abre.
-- [ ] **Step 4: `scripts/copiar.sh`**, na imagem oficial `postgres:17` fixada por digest:
+- [ ] **Step 4: `scripts/copiar.sh`**, na imagem oficial `postgres:17.12` fixada por digest:
   - usuário `backup_reader.ixzazahwpjkhyhbemieo`, `PGSSLMODE=verify-full` com o certificado do painel, senha só por `PGPASSWORD`;
   - uma fotografia só (`pg_export_snapshot`): `pg_dump -Fc --snapshot` de `public` e `private`, e `COPY` das contas e das identidades sem as colunas
     geradas (`users.confirmed_at` e `identities.email`);
-  - `manifesto.json`: data, versão do banco, última migração, contagem e hash de cada tabela;
-  - reprova com zero conta, conta sem identidade, partida sem conta, ou tabela do `postgres` fora de `public`, `private` e `supabase_migrations`.
+  - `manifesto.txt`: data, versão do banco, última migração e totais; `conferencia.txt`: linhas e hash de cada tabela e contador;
+  - reprova com zero conta, conta sem identidade, partida sem conta, ou tabela do `postgres` fora de `public`, `private` e `supabase_migrations`;
+  - reprova com mais de uma conta (`MAX_CONTAS: 1`) enquanto a `/privacidade` nova não estiver no ar.
 - [ ] **Step 5: `copia.yml`**, por enquanto só à mão, com `permissions: contents: read`. Cifra com `gpg --symmetric --cipher-algo AES256`, abre o que cifrou
   e compara antes de guardar com `retention-days: 56`. O resumo diz data, contas, partidas e o dia em que a cópia some. A entrada `falhar` a reprova de
   propósito.
 - [ ] **Step 6: `scripts/restaurar.sh`**, para um Supabase vazio: cria o papel; carrega contas e identidades com os gatilhos desligados
   (`session_replication_role = replica`); roda `pg_restore --single-transaction --exit-on-error --no-owner` por uma lista sem o `CREATE SCHEMA public` e sem as
-  permissões padrão do `supabase_admin`; compara contagens e hashes com o manifesto.
+  permissões padrão do `supabase_admin`; compara linhas, hashes e estrutura com a cópia. Recusa um banco que não esteja vazio.
 - [ ] **Step 7: `ensaio.yml`**, separado para nunca derrubar a cópia, com `actions: read`: baixa a última, abre, sobe um Supabase descartável na máquina do
   GitHub, restaura e **entra na conta restaurada** (`admin/generate_link` e `verify`, sem mandar e-mail). Pela mesma API do jogo, ela lê as partidas dela e
   nenhuma outra.
@@ -200,15 +205,8 @@ select coalesce(modo, 'todas') as modo, count(*) as partidas, count(*) filter (w
 from jogo group by rollup (modo) order by 1;
 ```
 
-- [ ] **Step 5: Anexo B, "Partidas de verdade"**, com a data e o tamanho da amostra:
-
-| Medido em | Online em 7 dias | Completas | Mediana das completas | Por dia | Treinos completos na conta |
-|---|---|---|---|---|---|
-| 24/12/2026 | 6 | 0 | sem amostra | 0,9 | 1, de 16 min |
-
-  E três avisos: as online foram 5 desistências e 1 abandono, então não dizem quanto dura uma partida; a tabela conta menos do que se joga (só quem
-  entrou, só as 10 últimas de cada um) e inclui testes; no online, a fonte é o log do Worker, que dura 7 dias (`evt` = `game.ended`, contagem e mediana
-  de `durationMs`, por `cause`).
+- [ ] **Step 5: Anexo B, "Partidas de verdade"**, com a data, o tamanho da amostra e o que ela não diz. O online vem do log do Worker, que dura 7 dias;
+  o treino, das partidas guardadas nas contas.
 - [ ] **Step 6: Commits** `feat(web): a política de privacidade fala da cópia de segurança` e `docs: os números do jogo e a cópia de segurança`
 - [ ] **Step 7: Revisão** com o advisor, push e PR para a `main`. Merge com `check` e `e2e` verdes.
 
@@ -219,7 +217,8 @@ from jogo group by rollup (modo) order by 1;
   plano, com o app aberto (a tentativa de 23/12 foi interrompida no meio da checagem).
 - [ ] **Step 3: Conferir:** `/api/health` responde o commit da `main`; `/privacidade` fala da cópia; treino, sala por link e busca abrem; nenhum erro novo nos
   logs em 30 minutos. Se algo quebrar, `wrangler rollback` para a versão anotada.
-- [ ] **Step 4: Ligar os agendamentos** no privado: a cópia, segunda às 4h17 de Brasília; o ensaio, dia 1 de cada mês às 5h23.
+- [ ] **Step 4: Ligar os agendamentos** no privado: a cópia, segunda às 4h17 de Brasília; o ensaio, dia 1 de cada mês às 5h23. No mesmo commit, sai o
+  `MAX_CONTAS`; e a variável `BRANCH_DO_JOGO` é apagada, para os testes lerem a `main`.
 - [ ] **Step 5: Apagar** o worktree e a branch `feat/contas-no-ar`, com o PR mesclado e o deploy conferido. O fechamento usa outros.
 
 ### Task 6: Fechamento, a partir de 31/12
