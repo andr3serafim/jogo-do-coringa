@@ -238,7 +238,7 @@ describe('onde o golpe bate e o tamanho do número', () => {
     const box = show([0, 150, 360, 280], { number: { amount } });
     expect(box.left).toBeGreaterThan(contact().x);
     expect(box.right).toBeLessThanOrEqual(PHONE.total[0] - 15);
-    expect(box.size).toBeGreaterThan(24);
+    expect(box.size).toBeGreaterThan(20);
   });
 
   it('o campo fora da vista: a carta bate no retrato de quem apanha, com o número embaixo dele, dentro da tela', () => {

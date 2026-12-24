@@ -60,7 +60,7 @@ longe de onde se olhava.
 - **Tudo conta do contato** (0,29 s): o corte, a piscada, a vinheta, o brilho, os respingos, o tremor, a Defesa que apara, o som e a vida que
   desce. Os instantes moram em `model/blow-motion.ts` (`STRIKE_MS`, `BLOW_MS`) e em `model/strike.ts`.
 - **O número do dano sai grande no campo de quem apanhou (decisão 3a)**, ao lado de onde a carta bate, no lugar do pequeno do retrato. Um número
-  largo encolhe para caber entre a carta e os totais. O pequeno continua onde não há carta cruzando: Roubo, Reflect, Ataque Absoluto, reconexão.
+  largo encolhe para caber entre a carta e os totais, e ele ocupa 70% do lugar que tem: cheio, era grande demais (ajuste do autor no teste local). O pequeno continua onde não há carta cruzando: Roubo, Reflect, Ataque Absoluto, reconexão.
 - **O golpe mira a parte à vista do campo.** No celular os campos rolam por dentro. Se quase nada do campo atingido aparece (o seu, a 360 × 640,
   na vez dele), a carta bate no retrato de quem apanha, com o número embaixo dele. A mesa não rola sozinha no meio do golpe.
 - **Defendido:** a carta bate no escudo-fantasma. **Um K segura:** ela vai até ele, e ele quebra no contato; a travessia é a da batida do K, que

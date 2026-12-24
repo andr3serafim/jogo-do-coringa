@@ -2,7 +2,7 @@
 // batidas, o aviso de versão, a parada no passo que o motor recusa e os casos sem partida ou sem replay. A partida de teste é uma
 // de verdade (greedy × greedy, semente fixa); a cena de Ataque Absoluto em passos seguidos vem de uma trilha montada à mão.
 import { makeConfig, RULES_VERSION, type PlayerId } from '@coringa/engine';
-import { act, cleanup as unmountAll, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup as unmountAll, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { urls as bestiarioUrls } from '../../src/looks/bestiario/index.ts';
@@ -807,7 +807,8 @@ describe('<ReplayScreen />: o foco', () => {
     const { store, wrapper } = fakeAccount();
     render(<ReplayScreen store={store} id="zzz" />, { wrapper });
     await screen.findByText('Esta partida não está mais na sua conta.');
-    expect(screen.getByRole('heading', { name: 'Partidas anteriores' })).toHaveFocus();
+    // O foco vem num efeito do React, que pode rodar um instante depois de o texto entrar.
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Partidas anteriores' })).toHaveFocus());
     unmountAll();
     open({ replay: undefined });
     expect(screen.getByRole('heading', { name: 'Partidas anteriores' })).toHaveFocus();

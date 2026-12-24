@@ -84,7 +84,8 @@ describe('<PastGames />: a lista', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
     expect(await screen.findByRole('list')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Partidas anteriores' })).toHaveFocus();
+    // O foco vem num efeito do React, que pode rodar um instante depois de a lista entrar.
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Partidas anteriores' })).toHaveFocus());
   });
 
   it('sair da conta com a lista aberta troca a tela pelo convite', async () => {

@@ -34,6 +34,8 @@ const MIN_SIGHT = 96;
 const NARROW = 700;
 /** A folga entre a carta e o número, e entre o número e os totais (px). */
 const GAP = 8;
+/** Quanto o número ocupa do lugar que tem no campo: o que caberia ali era grande demais na tela (pedido do autor, 2026-12-23). */
+const NUMBER_PART = 0.7;
 /** O número no retrato (px): perto do tamanho do pequeno, que mora ali nos outros danos. */
 const PORTRAIT_NUMBER = 30;
 
@@ -147,16 +149,17 @@ function BigNumber({ number, card, me, reduced }: { number: StrikeNumber; card: 
     if (el === null || layer === null || !stage || aim === null) return;
     const from = card === null ? undefined : onTable(layer, stage, card)?.getBoundingClientRect();
     const spot = aim.number;
+    const onField = spot.left === aim.x;
     // No campo, ao lado da carta parada; no retrato, embaixo dele.
-    const left = spot.left === aim.x && from ? aim.x + (from.width * scaleAt(aim, from.height)) / 2 + 2 * GAP : spot.left;
+    const left = onField && from ? aim.x + (from.width * scaleAt(aim, from.height)) / 2 + 2 * GAP : spot.left;
     el.style.fontSize = `${spot.size}px`;
-    const size = spot.size * Math.min(1, (spot.right - left) / Math.max(1, el.offsetWidth));
+    const size = spot.size * Math.min(1, (spot.right - left) / Math.max(1, el.offsetWidth)) * (onField ? NUMBER_PART : 1);
     el.style.fontSize = `${size}px`;
     const origin = layer.getBoundingClientRect();
     el.style.left = `${(spot.end ? spot.right - el.offsetWidth : left) - origin.left}px`;
     el.style.top = `${spot.y - el.offsetHeight / 2 - origin.top}px`;
     // No canto do retrato, o carimbo cresce para dentro da tela.
-    if (spot.left !== aim.x) el.style.transformOrigin = spot.end ? '100% 0' : '0 0';
+    if (!onField) el.style.transformOrigin = spot.end ? '100% 0' : '0 0';
     const { startMs, frozenMs, durationMs } = number;
     const animation = el.animate?.(numberFrames(frozenMs, durationMs, reduced), { duration: durationMs, delay: startMs, easing: 'linear', fill: 'both' });
     return () => animation?.cancel();
