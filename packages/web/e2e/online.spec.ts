@@ -337,7 +337,7 @@ async function expectTalkFits(page: Page): Promise<void> {
   const { covered, log, field, width } = await talk(page).evaluate((section) => {
     const parts = [...section.children].map((one) => one.getBoundingClientRect());
     const own = (one: Element) => section.contains(one);
-    const targets = [...document.querySelectorAll('[data-total], [data-retrato], .area-ferr button, [aria-label="Sua mão"] button')];
+    const targets = [...document.querySelectorAll('[data-total], [data-retrato], [data-chat-botao], .area-ferr button, [aria-label="Sua mão"] button')];
     return {
       covered: targets
         .filter((one) => !own(one))
@@ -347,7 +347,7 @@ async function expectTalkFits(page: Page): Promise<void> {
         })
         .map((one) => one.getAttribute('aria-label') ?? one.textContent),
       log: section.querySelector('[role="log"]')!.clientHeight,
-      field: section.querySelector('input')!.getBoundingClientRect().toJSON() as DOMRect,
+      field: section.querySelector('textarea')!.getBoundingClientRect().toJSON() as DOMRect,
       width: innerWidth,
     };
   });
@@ -390,6 +390,12 @@ test('chat do lobby à mesa: o balão, a conversa sem janela, e a reconexão sem
       await expect(roundHeading(page)).toHaveText('Rodada 1');
       await expect(talk(page)).toHaveCount(0);
     }
+    // A tela do autor (2026-12-24): o botão do chat no campo do oponente apertava a linha dele em duas, e os campos rolavam 16 px.
+    const before = ana.page.viewportSize()!;
+    await ana.page.setViewportSize({ width: 1536, height: 730 });
+    await settled(ana.page);
+    expect(await ana.page.locator('[data-campos]').evaluate((el) => el.scrollHeight - el.clientHeight), 'os campos não rolam').toBe(0);
+    await ana.page.setViewportSize(before);
     await chatButton(duda.page).click();
     await expect(chatLog(duda.page)).toContainText(message);
     await expectTalkFits(duda.page);
@@ -415,11 +421,24 @@ test('chat do lobby à mesa: o balão, a conversa sem janela, e a reconexão sem
     await axe(ana.page);
   });
 
-  await test.step('a mesa segue jogável com a conversa aberta', async () => {
+  await test.step('a frase que passa da largura do campo quebra a linha, e o campo cresce com ela', async () => {
+    const field = chatField(ana.page);
+    const height = async () => (await field.boundingBox())!.height;
+    const one = await height();
+    await field.fill('Esta frase não cabe numa linha só do campo de escrever');
+    expect(await height()).toBeGreaterThan(one);
+    expect(await field.evaluate((el) => el.scrollHeight - el.clientHeight), 'tudo à vista').toBe(0);
+    await expectTalkFits(ana.page);
+    await field.fill('');
+    expect(await height()).toBe(one);
+  });
+
+  await test.step('clicar fora fecha a conversa, e o clique já joga', async () => {
     await Promise.all([equipByUi(ana.page), equipByUi(duda.page)]);
     for (const { page } of [ana, duda]) {
       await expect(roundHeading(page)).toHaveText('Rodada 2');
-      await expect(talk(page)).toBeVisible();
+      await expect(talk(page)).toHaveCount(0);
+      await chatButton(page).click();
     }
   });
 
@@ -470,6 +489,8 @@ test('partida online terminada: as duas telas oferecem "Rever a partida", o repl
   // A mensagem que chega com o resultado na tela sai por cima dele, e o toque nela abre a conversa.
   const viewport = duda.page.viewportSize()!;
   await duda.page.setViewportSize({ width: 360, height: 640 });
+  // Os quatro botões do fim cabem no celular pequeno: a saída não fica escondida embaixo.
+  await expect(endPanel(duda.page).getByRole('button', { name: 'Voltar ao início' })).toBeInViewport({ ratio: 1 });
   await endPanel(ana.page).getByRole('button', { name: 'Ver a mesa' }).click();
   await chatButton(ana.page).click();
   await sendChat(ana.page, 'Boa partida!');

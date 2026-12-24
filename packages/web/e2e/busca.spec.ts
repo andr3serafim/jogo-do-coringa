@@ -128,6 +128,8 @@ test.describe('com a fila do servidor', () => {
       await ana.page.getByRole('button', { name: 'Desistir', exact: true }).click();
       await ana.page.getByRole('button', { name: 'Confirmar', exact: true }).click();
       await expect(endPanel(duda.page)).toContainText('Você venceu');
+      await endPanel(duda.page).getByRole('button', { name: 'Voltar ao início' }).click();
+      await expect(duda.page).toHaveURL(/:\d+\/$/);
       await endPanel(ana.page).getByRole('button', { name: 'Buscar outro oponente' }).click();
       await expect(ana.page).toHaveURL(/\/buscar$/);
       await expectQueued(ana.page);

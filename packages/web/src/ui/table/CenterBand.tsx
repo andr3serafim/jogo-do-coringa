@@ -41,7 +41,7 @@ export interface CenterBandProps {
   tutorial?: true;
   onOpenGraveyard?: () => void;
   /**
-   * O carimbo da consulta de ataques especiais, abaixo do PC: flutua no canto esquerdo, fora da grade. O aviso do relógio (só online) passa
+   * O carimbo da consulta de ataques especiais (e, online, o do chat ao lado), abaixo do PC: flutua no canto esquerdo, fora da grade. O aviso do relógio (só online) passa
    * então para a coluna da direita, que online fica vazia: ao lado do carimbo sobrariam ~24 px, e ele invadiria o monte.
    */
   guide?: ReactNode;
@@ -65,7 +65,8 @@ export function CenterBand({ view, names, face, live, training, replay, tutorial
   return (
     <section
       aria-label="Situação da rodada"
-      className="relative grid flex-none grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 trilho-madeira px-3 py-1.5 text-papel pc:gap-x-7 pc:px-6 pc:py-1"
+      // Com os dois carimbos (96 px), a coluna da esquerda não encolhe até eles: o monte e o cemitério cedem uns pixels para a direita.
+      className="relative grid flex-none grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] has-data-chat-botao:grid-cols-[minmax(6rem,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 trilho-madeira px-3 py-1.5 text-papel pc:gap-x-7 pc:px-6 pc:py-1"
     >
       <div className="flex min-w-0 flex-col">
         {/* A fase e a vez só para o leitor de tela (decisoes.md 2026-11-28 (7)): a mesa já mostra de quem é a vez (o relógio, a barra, o placar). */}

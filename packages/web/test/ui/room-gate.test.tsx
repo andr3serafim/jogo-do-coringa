@@ -599,6 +599,12 @@ describe('a sala da busca (spec 2026-12-22-busca-casual §2.4)', () => {
     expect(window.location.pathname).toBe('/jogar');
   });
 
+  it.each(['QUEUE', undefined] as const)('no fim, "Voltar ao início" leva ao menu: origem %s', async (origin) => {
+    const { user } = finished(origin);
+    await user.click(screen.getByRole('button', { name: 'Voltar ao início' }));
+    expect(window.location.pathname).toBe('/');
+  });
+
   it.each([
     ['QUEUE', 0],
     [undefined, 1],

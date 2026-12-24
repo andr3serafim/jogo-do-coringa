@@ -1,6 +1,6 @@
 // O fim da partida (spec §2.5): um painel sobre a mesa final, que continua à vista e só para ver. Diz o resultado, o motivo
 // (do motor, ou da `cause` do servidor nos W.O.) e o placar da sala, e tem **Revanche** (alterna), **Ver a mesa** (recolhe),
-// **Rever a partida** (só para quem está na conta, com o replay) e **Nova sala**. É um `<dialog>` modal; recolhido, vira uma
+// **Rever a partida** (só para quem está na conta, com o replay), **Nova sala** e, online, **Voltar ao início**. É um `<dialog>` modal; recolhido, vira uma
 // faixa no pé da tela com o resultado, o estado da revanche e o botão que o abre de novo, para a revanche não ficar fora de
 // alcance.
 //
@@ -18,6 +18,7 @@ import type { Outcome, Score } from '@coringa/protocol';
 import * as m from 'motion/react-m';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
+  BACK_HOME_LABEL,
   BIGGEST_LABEL,
   DURATION_LABEL,
   durationText,
@@ -62,6 +63,8 @@ export interface EndPanelProps {
   onNewRoom?: () => void;
   /** O rótulo do botão (padrão "Nova sala"); o treino diz "Voltar ao início". */
   newRoomLabel?: string;
+  /** "Voltar ao início", quando o botão de cima leva a outro lugar (online). */
+  onHome?: () => void;
   /** Abre o replay da partida que acabou. Sem ele (partida sem replay guardado) o botão "Rever a partida" não existe. */
   onReview?: () => void;
   /** O que dizer sobre guardar a partida: o convite ao convidado, ou a falha. */
@@ -88,6 +91,7 @@ export function EndPanel({
   onRematch,
   onNewRoom,
   newRoomLabel = NEW_ROOM_LABEL,
+  onHome,
   onReview,
   saveNote,
   story = null,
@@ -110,7 +114,7 @@ export function EndPanel({
   // nem existir). Na abertura da partida o painel nasce aberto, então este efeito não roda.
   useEffect(() => {
     // Quem recolheu tocando no balão do chat já está com o foco no campo de escrever.
-    if (collapsed && !(document.activeElement instanceof HTMLInputElement)) showRef.current?.focus();
+    if (collapsed && !document.activeElement?.closest('[data-conversa]')) showRef.current?.focus();
   }, [collapsed]);
 
   return (
@@ -205,7 +209,14 @@ export function EndPanel({
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-3">
+            {/* Até três, numa linha; os quatro de uma partida online com replay, em duas de dois. Online, a letra é menor no celular, para o último
+                caber na tela de 360 × 640. */}
+            <div
+              data-saidas
+              className={`gap-3 ${onReview && onNewRoom && onHome ? 'grid grid-cols-2' : 'flex flex-wrap'} ${
+                onHome ? 'max-tablet:[&>button]:px-2 max-tablet:[&>button]:text-sm max-tablet:[&>button]:leading-tight' : ''
+              }`}
+            >
               <Button variant="secondary" className="flex-1" onClick={() => setCollapsed(true)}>
                 {VIEW_TABLE_LABEL}
               </Button>
@@ -217,6 +228,11 @@ export function EndPanel({
               {onNewRoom ? (
                 <Button variant="secondary" className="flex-1" onClick={onNewRoom}>
                   {newRoomLabel}
+                </Button>
+              ) : null}
+              {onHome ? (
+                <Button variant="secondary" className="flex-1" onClick={onHome}>
+                  {BACK_HOME_LABEL}
                 </Button>
               ) : null}
             </div>

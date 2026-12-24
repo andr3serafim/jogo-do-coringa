@@ -164,7 +164,7 @@ function Info({ player, name, away, equip, thinking, tool }: InfoProps) {
         <span aria-hidden="true" className="text-[10px] font-bold uppercase tracking-[0.12em] pc:text-[13px]">
           Mão
         </span>
-        {/* Sem lugar para todos (a mão cheia ao lado de três botões), os versos se sobrepõem em leque: a vaga de cada um encolhe, menos a do último. */}
+        {/* Sem lugar para todos (a mão cheia ao lado dos botões), os versos se sobrepõem em leque: a vaga de cada um encolhe, menos a do último. */}
         <span role="img" aria-label={handCountText(name, player.handCount)} className="flex min-w-0 items-center gap-[3px]">
           {Array.from({ length: player.handCount }, (_, index) => (
             // As cartas que o `CardsDealt` traz (as últimas da mão) esmaecem na batida dela, em leque, e voam do monte (fatia 5). As que chegam

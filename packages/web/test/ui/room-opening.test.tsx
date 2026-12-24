@@ -138,10 +138,10 @@ describe('a abertura no lugar da mesa', () => {
     const { connection, start } = setup();
     act(() => connection.emitRoom(roomMessage({ chat: true, seats: [...SEATS] })));
     act(() => screen.getByRole('button', { name: 'Chat' }).click());
-    const field = () => screen.getByLabelText<HTMLInputElement>('Mensagem');
+    const field = () => screen.getByLabelText<HTMLTextAreaElement>('Mensagem');
     act(() => {
       const input = field();
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'boa sorte');
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(input, 'boa sorte');
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
     start({ chat: true });

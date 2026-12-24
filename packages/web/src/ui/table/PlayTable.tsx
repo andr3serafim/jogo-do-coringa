@@ -79,6 +79,8 @@ export interface PlayTableProps {
   onNewRoom?: () => void;
   /** O rótulo desse botão (padrão "Nova sala"); o treino diz "Voltar ao início". */
   newRoomLabel?: string;
+  /** "Voltar ao início" no painel de fim, para quem o botão acima leva a outro lugar (online). */
+  onHome?: () => void;
   /** Treino contra o bot, e o nível dele (spec §2.6): a faixa central e o menu dizem o nível, a faixa diz que não há relógio, e a vez do jogador é anunciada sem prazo. */
   training?: TrainingLevel;
   /** "Sair do treino", no menu da partida. Sem ele o item não existe. */
@@ -206,6 +208,7 @@ function PlayTableView({
   loadVersion,
   onNewRoom,
   newRoomLabel,
+  onHome,
   training,
   onExit,
   concedeWarning,
@@ -780,6 +783,7 @@ function PlayTableView({
           note={endNote}
           onNewRoom={onNewRoom}
           newRoomLabel={newRoomLabel}
+          onHome={onHome}
           // No treino a entrada do histórico é trocada (o Voltar do replay vai ao início, não a um treino novo da mesma URL);
           // online ela é empilhada (o Voltar volta à sala).
           onReview={
