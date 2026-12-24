@@ -32,6 +32,7 @@ import { roomNames } from '../../model/history.ts';
 import type { SessionSnapshot } from '../../model/session.ts';
 import type { ImpactForce } from '../../model/impact.ts';
 import { bannerReadMs } from '../../model/reading.ts';
+import { sceneCast, type SceneCast } from '../../model/scene-cast.ts';
 import { IDLE_TOTALS, plateAt, totalsAt, type TotalsClock } from '../../model/scoreboard.ts';
 import { arrivalEndMs, centerFlightMs, discardHeld, extraCardOf, reshuffleReleaseMs, revealEndMs, TABLE_MOTION } from '../../model/table-motion.ts';
 import { SLOT_AT } from '../../model/slot-motion.ts';
@@ -393,9 +394,10 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
           },
     [slot, slotEvent, run, reducedMotion, state, onSpin],
   );
-  const [lastScene, setLastScene] = useState<Beat | null>(null);
-  if (sceneNow !== null && sceneNow !== lastScene) setLastScene(sceneNow);
-  const scene = sceneNow ?? (curtain && veil === 'scene' && busy ? lastScene : null);
+  // As cartas da cena são as de quando ela começou: a que a cortina segura não as troca pelas da mesa de um `state` novo.
+  const [lastScene, setLastScene] = useState<{ beat: Beat; cast: SceneCast | null } | null>(null);
+  if (sceneNow !== null && sceneNow !== lastScene?.beat) setLastScene({ beat: sceneNow, cast: view === null ? null : sceneCast(sceneNow.event, run.before, view) });
+  const scene = sceneNow ?? (curtain && veil === 'scene' && busy ? (lastScene?.beat ?? null) : null);
 
   // A fita (sub-projeto 6 §4): a trava pode segurá-la no ar depois da batida dela, então fica a última que passou. O objeto só
   // troca quando o texto troca (o `anim` não muda a cada desenho por causa dela).
@@ -710,6 +712,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
               me={me}
               hitLanded={hitLanded}
               field={scene && state ? fieldTarget(scene.event, lastCast, state.view.me, state.view.opponent.id) : null}
+              cast={lastScene?.cast ?? null}
               rising={scene && state ? resurrectionInfo(scene.event, state.view) : null}
               slot={sceneSlot}
             />

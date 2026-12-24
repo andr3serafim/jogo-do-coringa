@@ -19,6 +19,7 @@ import type { ScenePoint, SceneBox } from '../anim/scene-box.ts';
 import type { SceneProps } from '../anim/scenes-loader.ts';
 import { Coringa } from '../cards/Coringa.tsx';
 import { AURA_BOIL_MS, auraVariants, BOLT_FADE_MS, BOLT_HOLD_MS, boltTimes } from '../anim/aura.ts';
+import { SceneCard } from './SceneCard.tsx';
 import { SceneFrame, stageFit } from './SceneFrame.tsx';
 
 const M = SCENE_MOMENTS.ABSOLUTE_ATTACK;
@@ -80,7 +81,7 @@ function spawn(timers: number[], parent: Element, node: Element, keyframes: Keyf
   timers.push(window.setTimeout(() => node.remove(), lifeMs));
 }
 
-export function AbsoluteAttack({ beat, me, reduced, box, hitLanded }: SceneProps) {
+export function AbsoluteAttack({ beat, me, reduced, box, hitLanded, cast }: SceneProps) {
   const mine = beat.event.type === 'AbsoluteAttack' && beat.event.player === me;
   const layout = attackLayout(box, mine);
   const { cx } = layout;
@@ -289,10 +290,10 @@ export function AbsoluteAttack({ beat, me, reduced, box, hitLanded }: SceneProps
               <div
                 key={i}
                 data-carta-cena="J"
-                className={`absolute -left-[19px] -top-[27px] grid h-[54px] w-[38px] place-items-center rounded-[2px] border-[2.5px] border-tinta bg-papel font-madeira text-xl ${i % 2 ? 'text-vermelho' : 'text-tinta'}`}
+                className="absolute -left-[19px] -top-[27px]"
                 style={reduced ? { transform: `rotate(${i * 90}deg) translateY(-110px) rotate(${-i * 90}deg)` } : undefined}
               >
-                J
+                <SceneCard cast={cast} index={i} letter="J" w={38} h={54} tone={i % 2 ? 'text-vermelho' : 'text-tinta'} />
               </div>
             ))}
           </div>

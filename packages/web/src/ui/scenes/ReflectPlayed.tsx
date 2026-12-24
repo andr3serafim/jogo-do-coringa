@@ -9,7 +9,8 @@ import { useEffect, useRef, useState } from 'react';
 import { SCENE_MOMENTS } from '../../model/scene-moments.ts';
 import type { SceneProps } from '../anim/scenes-loader.ts';
 import { useMeasuredBox } from './measured-box.ts';
-import { MIRROR_CARD_CLASS, MIRROR_CARDS, MirrorArt, mirrorCardSize } from './MirrorArt.tsx';
+import { MIRROR_CARDS, MirrorArt, mirrorCardSize } from './MirrorArt.tsx';
+import { SceneCard } from './SceneCard.tsx';
 import { mirrorLayout, mirrorTips, otherPlayer, reflectFrom } from './mirror.ts';
 import { rng, shakeFrames, sparks } from '../anim/particles.ts';
 
@@ -31,7 +32,7 @@ export function ReflectPlayed(props: SceneProps) {
   );
 }
 
-function MirrorForming({ beat, me, reduced, box }: SceneProps) {
+function MirrorForming({ beat, me, reduced, box, cast }: SceneProps) {
   const owner = beat.event.type === 'ReflectPlayed' ? beat.event.player : me;
   const { origin, target } = reflectFrom(box, owner, otherPlayer(owner), me);
   const { center, size } = mirrorLayout(origin, target, box.band);
@@ -147,10 +148,10 @@ function MirrorForming({ beat, me, reduced, box }: SceneProps) {
               }}
               data-carta-cena={letter}
               data-voo={reduced ? undefined : ''}
-              className={MIRROR_CARD_CLASS}
-              style={{ left: `${tips[i]!.x - card.w / 2}px`, top: `${tips[i]!.y - card.h / 2}px`, width: `${card.w}px`, height: `${card.h}px` }}
+              className="absolute"
+              style={{ left: `${tips[i]!.x - card.w / 2}px`, top: `${tips[i]!.y - card.h / 2}px` }}
             >
-              {letter}
+              <SceneCard cast={cast} index={i} letter={letter} w={card.w} h={card.h} />
             </div>
           ) : null,
         )}

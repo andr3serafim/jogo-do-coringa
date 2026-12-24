@@ -16,6 +16,7 @@ import { SCENE_MOMENTS } from '../../model/scene-moments.ts';
 import type { ScenePoint } from '../anim/scene-box.ts';
 import type { SceneProps } from '../anim/scenes-loader.ts';
 import { FORT_FIELD, FORT_SHIELD, Insignia } from '../table/Insignia.tsx';
+import { SceneCard } from './SceneCard.tsx';
 import { SceneFrame, stageFit } from './SceneFrame.tsx';
 
 const M = SCENE_MOMENTS.ABSOLUTE_DEFENSE;
@@ -119,7 +120,7 @@ function wallPath(): string {
   return `${d} V150 Z`;
 }
 
-export function AbsoluteDefense({ beat, me, reduced, box }: SceneProps) {
+export function AbsoluteDefense({ beat, me, reduced, box, cast }: SceneProps) {
   const mine = beat.event.type === 'AbsoluteDefenseStarted' && beat.event.player === me;
   const [shield, setShield] = useState<'off' | 'falling' | 'landed'>('off');
   const [queens, setQueens] = useState(0);
@@ -221,7 +222,7 @@ export function AbsoluteDefense({ beat, me, reduced, box }: SceneProps) {
             <FortShield queens={queens} rivets={rivets} locked={locked} reduced={reduced} />
           </div>
         ) : null}
-        {flying !== null ? <FlyingQueen index={flying} /> : null}
+        {flying !== null ? <FlyingQueen index={flying} cast={cast} /> : null}
         {locked && !reduced ? (
           <svg viewBox="0 0 1000 360" className="absolute inset-0 size-full overflow-visible">
             <circle cx={SHIELD_CENTER.x} cy={SHIELD_CENTER.y} r="20" fill="none" stroke="var(--color-ouro)" strokeWidth="10" className="origin-center animate-[onda-cena_900ms_cubic-bezier(.1,.8,.3,1)_forwards] [transform-box:fill-box]" />
@@ -317,7 +318,7 @@ function FortShield({ queens, rivets, locked, reduced }: { queens: number; rivet
 }
 
 /** Um Q que vem voando de um canto e crava no quarto dele. */
-function FlyingQueen({ index }: { index: number }) {
+function FlyingQueen({ index, cast }: { index: number; cast: SceneProps['cast'] }) {
   const ref = useRef<HTMLDivElement>(null);
   const [qx, qy] = QUARTERS[index]!;
   const kx = SHIELD_W / 220;
@@ -336,10 +337,10 @@ function FlyingQueen({ index }: { index: number }) {
     <div
       ref={ref}
       data-carta-cena="Q"
-      className={`absolute -ml-[15px] -mt-[21px] grid h-[42px] w-[30px] place-items-center rounded-[2px] border-[2.5px] border-tinta bg-papel font-madeira text-[15px] ${index === 1 || index === 2 ? 'text-vermelho' : 'text-tinta'}`}
+      className="absolute -ml-[15px] -mt-[21px]"
       style={{ left: `${tx}px`, top: `${ty}px` }}
     >
-      Q
+      <SceneCard cast={cast} index={index} letter="Q" w={30} h={42} tone={index === 1 || index === 2 ? 'text-vermelho' : 'text-tinta'} />
     </div>
   );
 }
