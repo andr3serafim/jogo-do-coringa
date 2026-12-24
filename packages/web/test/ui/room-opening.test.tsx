@@ -134,7 +134,7 @@ describe('a abertura no lugar da mesa', () => {
     expect(screen.getByRole('button', { name: 'Chat, 1 mensagem não lida' })).toBeInTheDocument();
   });
 
-  it('o chat aberto no lobby fecha para a cena e reabre depois, com o rascunho', () => {
+  it('o chat aberto no lobby fecha na largada, e o rascunho fica', () => {
     const { connection, start } = setup();
     act(() => connection.emitRoom(roomMessage({ chat: true, seats: [...SEATS] })));
     act(() => screen.getByRole('button', { name: 'Chat' }).click());
@@ -145,9 +145,9 @@ describe('a abertura no lugar da mesa', () => {
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
     start({ chat: true });
-    expect(document.querySelector('dialog[open]')).toBeNull();
     act(() => props!.onDone());
-    expect(document.querySelector('dialog[open]')).not.toBeNull();
+    expect(screen.queryByRole('region', { name: 'Chat' })).toBeNull();
+    act(() => screen.getByRole('button', { name: 'Chat' }).click());
     expect(field()).toHaveValue('boa sorte');
   });
 

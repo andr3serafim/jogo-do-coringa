@@ -50,9 +50,11 @@ export interface PlayerFieldProps {
   thinking?: boolean;
   /** Controles do cabeçalho do oponente no celular (o botão do histórico). */
   tool?: ReactNode;
+  /** A conversa aberta (`ChatTalk`), por cima do campo dele sem mudar o tamanho de nada. */
+  talk?: ReactNode;
 }
 
-export function PlayerField({ side, view, player, name, away = false, equip, thinking = false, tool }: PlayerFieldProps) {
+export function PlayerField({ side, view, player, name, away = false, equip, thinking = false, tool, talk }: PlayerFieldProps) {
   const self = side === 'self';
   const { desolated: desolatedRows } = useTableUi();
   const anim = useAnim();
@@ -118,6 +120,7 @@ export function PlayerField({ side, view, player, name, away = false, equip, thi
         ) : (
           <>
             {info}
+            {talk}
             {zones}
             <div className="campo-filas">
               {defense}
@@ -157,16 +160,19 @@ function Info({ player, name, away, equip, thinking, tool }: InfoProps) {
   return (
     <div className="campo-info">
       {/* A âncora de onde sai a numérica revelada no Equipar dele (o voo da revelação, 2026-12-14). */}
-      <div data-area-mao={player.id} className="area-mao flex items-center gap-1.5">
+      <div data-area-mao={player.id} className="area-mao flex min-w-0 items-center gap-1.5">
         <span aria-hidden="true" className="text-[10px] font-bold uppercase tracking-[0.12em] pc:text-[13px]">
           Mão
         </span>
-        <span role="img" aria-label={handCountText(name, player.handCount)} className="flex items-center gap-[3px]">
+        {/* Sem lugar para todos (a mão cheia ao lado de três botões), os versos se sobrepõem em leque: a vaga de cada um encolhe, menos a do último. */}
+        <span role="img" aria-label={handCountText(name, player.handCount)} className="flex min-w-0 items-center gap-[3px]">
           {Array.from({ length: player.handCount }, (_, index) => (
             // As cartas que o `CardsDealt` traz (as últimas da mão) esmaecem na batida dela, em leque, e voam do monte (fatia 5). As que chegam
             // depois de um Slot remontam quando o segmento delas abre: o esmaecer conta dali. A chave lê o voo primeiro: ele dura além do fim
             // das batidas (o `busy`), e uma chave que voltasse ao segmento 0 ali remontaria as cartas e tocaria o voo do monte outra vez.
-            <CardBack key={`${index}:${(flyingBacks ?? dealtBacks)?.segment ?? 0}`} enter={backAt(dealtBacks, index)} fly={backAt(flyingBacks, index)} />
+            <span key={`${index}:${(flyingBacks ?? dealtBacks)?.segment ?? 0}`} className="flex min-w-[5px] last:flex-none">
+              <CardBack enter={backAt(dealtBacks, index)} fly={backAt(flyingBacks, index)} />
+            </span>
           ))}
         </span>
       </div>

@@ -1,6 +1,6 @@
 /**
- * Filtro de apelidos da busca casual (spec 2026-12-22-busca-casual §4.3): só entre desconhecidos; a sala por link não o usa. Compara palavras
- * inteiras, para não barrar nomes comuns (Picasso, Computador). Falha às vezes: é a primeira barreira, não moderação.
+ * Filtro de apelidos da busca casual (spec 2026-12-22-busca-casual §4.3): só entre desconhecidos; a sala por link não o usa. O do chat
+ * (`chat-filter.ts`) usa a mesma lista. Compara palavras inteiras, para não barrar nomes comuns (Picasso, Computador). Falha às vezes: é a primeira barreira, não moderação.
  */
 
 /** Controles de direção do texto: embaralham a tela de quem lê. */
@@ -25,17 +25,29 @@ const BLOCKED: ReadonlySet<string> = new Set(
     .split(/\s+/),
 );
 
-export function isNicknameAllowed(nickname: string): boolean {
-  if (DIRECTION.test(nickname)) return false;
-  const plain = nickname
+/** O texto traz um controle de direção. */
+export const hasTextDirection = (text: string): boolean => DIRECTION.test(text);
+
+/** As palavras do texto, sem acento, em caixa baixa e com as trocas comuns desfeitas. */
+function plainWords(text: string): string[] {
+  const plain = text
     .toLowerCase()
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .replace(/[013457@$]/g, (char) => SWAPS[char] ?? char);
-  const words = plain.split(/[^\p{L}]+/u).filter((word) => word !== '');
-  // O pássaro ("Pica-Pau") não é ofensa; "pica" sozinha é.
-  const judged = words.filter((word, i) => !(word === 'pica' && words[i + 1] === 'pau'));
-  if (judged.some((word) => BLOCKED.has(word))) return false;
+  return plain.split(/[^\p{L}]+/u).filter((word) => word !== '');
+}
+
+/** Alguma palavra inteira do texto está na lista. O pássaro ("Pica-Pau") não é ofensa; "pica" sozinha é. */
+export function hasOffense(text: string): boolean {
+  return plainWords(text)
+    .filter((word, i, words) => !(word === 'pica' && words[i + 1] === 'pau'))
+    .some((word) => BLOCKED.has(word));
+}
+
+export function isNicknameAllowed(nickname: string): boolean {
+  if (hasTextDirection(nickname) || hasOffense(nickname)) return false;
   // Letras soltas ("m e r d a") só valem juntas quando o apelido inteiro é assim.
+  const words = plainWords(nickname);
   return !(words.every((word) => [...word].length === 1) && BLOCKED.has(words.join('')));
 }

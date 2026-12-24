@@ -88,7 +88,7 @@ export interface RoomMessage {
   expiresAt: number;
   /** A vida inicial que a sala escolheu na criação (sub-projeto 5); sem ela, a padrão do motor. */
   hp?: number;
-  /** Presente na sala da busca, que larga sozinha e não tem chat; ausente na sala por link. */
+  /** Presente na sala da busca, que larga sozinha e filtra o chat; ausente na sala por link. */
   origin?: RoomOrigin;
   /** Presente quando o servidor oferece o chat ao vivo. */
   chat?: true;
@@ -149,6 +149,7 @@ export type AckCode =
   | 'STALE_EPOCH'
   | 'ALREADY_PASSED'
   | 'CHAT_UNAVAILABLE'
+  | 'CHAT_BLOCKED'
   | 'DISCONNECTED';
 
 export type AckMessage =

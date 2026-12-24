@@ -52,7 +52,6 @@ export interface SessionSnapshot {
   room: RoomMessage | null;
   chatConnected: boolean;
   chatMessages: readonly ChatEntry[];
-  chatReceived: number;
   state: StateMessage | null;
   /**
    * A abertura com os decks está no ar (spec 2026-12-22-busca-casual §2.4): o `state` da largada, ao vivo, veio com a marca do servidor. Os
@@ -259,7 +258,6 @@ export class Session {
       room: connection.room,
       chatConnected: false,
       chatMessages: [],
-      chatReceived: 0,
       state,
       opening: state?.opening === true,
       replay: null,
@@ -483,6 +481,8 @@ export class Session {
           chatConnected: event.room.chat === true,
           ...(stale ? { replay: null } : {}),
           ...(event.room.status === 'PLAYING' ? {} : { opening: false }),
+          // O assento vago do lobby é de quem entrar: a conversa era com quem saiu.
+          ...(event.room.seats.length < 2 ? { chatMessages: [] } : {}),
         });
         return;
       }
@@ -491,7 +491,6 @@ export class Session {
           const previous = this.#snapshot.chatMessages.slice(1 - CHAT_VISIBLE_LIMIT);
           this.#update({
             chatMessages: [...previous, { ...event.message, serial: ++this.#chatSerial }],
-            chatReceived: this.#snapshot.chatReceived + (event.message.playerId === this.#connection.playerId ? 0 : 1),
           });
         }
         return;

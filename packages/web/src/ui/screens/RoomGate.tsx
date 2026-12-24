@@ -24,6 +24,8 @@ import {
 import { useKeep } from '../account-context.ts';
 import { useReducedMotion } from '../anim/useReducedMotion.ts';
 import { requestLook } from '../cards/LooksProvider.tsx';
+import { ChatContext } from '../chat/chat-context.ts';
+import { useRoomChat } from '../chat/useRoomChat.ts';
 import { IntroBoundary } from '../intro/IntroBoundary.tsx';
 import type { OpeningProps } from '../opening/Opening.tsx';
 import { loadedOpening, loadOpening } from '../opening/opening-loader.ts';
@@ -31,10 +33,8 @@ import { Button, Panel, Screen, TextField, Title } from '../parts.tsx';
 import { ConnectionBanner } from '../table/Banners.tsx';
 import { NICKNAME_ERROR, OFFLINE, ROOM_FULL, ROOM_MISSING, TOO_MANY } from '../text.ts';
 import { useSession } from '../useSession.ts';
-import { useSound } from '../sound-context.ts';
 import { PlayTable } from '../table/PlayTable.tsx';
 import { Lobby } from './Lobby.tsx';
-import { RoomChat } from './RoomChat.tsx';
 import { Stopped } from './Stopped.tsx';
 
 const defaultReload = (): void => window.location.reload();
@@ -382,26 +382,11 @@ interface OnlineRoomProps {
 
 function OnlineRoom({ session, code, api, store, reload }: OnlineRoomProps) {
   const snapshot = useSession(session);
-  const sound = useSound();
-  const [chatOpen, setChatOpen] = useState(false);
-  const [chatReadThrough, setChatReadThrough] = useState(0);
   const reduced = useReducedMotion(snapshot.prefs.reduceMotion);
+  const chat = useRoomChat(session, snapshot, code, store, reduced);
   const endOpening = useCallback(() => session.endOpening(), [session]);
   const seq = snapshot.state?.seq ?? null;
   const epoch = snapshot.state?.epoch ?? null;
-
-  useEffect(() => {
-    let received = session.snapshot().chatReceived;
-    return session.subscribe(() => {
-      const current = session.snapshot();
-      if (current.chatReceived > received && current.chatConnected) sound.play('chat');
-      received = current.chatReceived;
-    });
-  }, [session, sound]);
-
-  if (!snapshot.chatConnected && chatReadThrough !== snapshot.chatReceived) {
-    setChatReadThrough(snapshot.chatReceived);
-  }
 
   // O diagnóstico copiável da fronteira de erro sabe em que sala e em que `seq` a tela estava.
   useEffect(() => {
@@ -437,9 +422,6 @@ function OnlineRoom({ session, code, api, store, reload }: OnlineRoomProps) {
   // A sala da busca larga sozinha e não tem convite: os dois já confirmaram na fila.
   const queued = room.origin === 'QUEUE';
   const opening = snapshot.opening && !lobby && snapshot.state !== null ? loadedOpening() : null;
-  // Durante a abertura o chat fechou: o que chega conta como não lido.
-  const chatShown = chatOpen && opening === null;
-  const unread = chatShown || !snapshot.chatConnected ? 0 : snapshot.chatReceived - chatReadThrough;
   const screen = lobby ? (
     <Screen>
       {banner}
@@ -460,28 +442,6 @@ function OnlineRoom({ session, code, api, store, reload }: OnlineRoomProps) {
       newRoomLabel={queued ? OTHER_OPPONENT_LABEL : undefined}
     />
   );
-  return (
-    <>
-      {screen}
-      {/* Durante a abertura, o chat só se esconde: o rascunho fica. */}
-      {room.chat ? (
-        <div hidden={opening !== null} className="contents">
-          <RoomChat
-            open={chatShown}
-            unread={unread}
-            messages={snapshot.chatMessages}
-            me={snapshot.me}
-            connected={snapshot.chatConnected}
-            opponentConnected={room.seats.some((seat) => seat.playerId !== snapshot.me && seat.connected)}
-            onOpen={() => setChatOpen(true)}
-            onClose={() => {
-              setChatOpen(false);
-              setChatReadThrough(snapshot.chatReceived);
-            }}
-            onSend={(text) => session.sendChat(text)}
-          />
-        </div>
-      ) : null}
-    </>
-  );
+  // A mesa e o lobby põem o chat no lugar dele. Na abertura com os decks não há nenhum dos dois: o que chega espera a mesa.
+  return <ChatContext value={chat}>{screen}</ChatContext>;
 }

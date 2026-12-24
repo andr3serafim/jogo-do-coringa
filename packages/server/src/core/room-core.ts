@@ -10,6 +10,7 @@ import type {
 } from '@coringa/protocol';
 import { parseClientMessage } from '@coringa/protocol/schemas';
 import { dueItems, nextAlarm } from './agenda.ts';
+import { CHAT_REFUSAL_TEXT, chatRefusal } from './chat-filter.ts';
 import { emptyEffects } from './effects.ts';
 import * as game from './game.ts';
 import type { StateStep } from './game.ts';
@@ -447,8 +448,6 @@ export class RoomCore {
       case 'concede':
         return this.#play(effects, record, socketId, sockets, now, game.concede(record, seat, message.id, now));
       case 'chat': {
-        // Entre desconhecidos não há chat (o `room` também não o oferece).
-        if (record.origin === 'QUEUE') return reply(ackFail(message.id, 'CHAT_UNAVAILABLE', 'Esta partida não tem chat.'));
         const author = record.seats.find((candidate) => candidate.id === seat);
         const other = sockets.some((socket) => socket.seat !== null && socket.seat !== seat);
         if (!author || !other) {
@@ -457,6 +456,9 @@ export class RoomCore {
         if (!this.#connection(socketId, now).chatBucket.take(now)) {
           return reply(ackFail(message.id, 'RATE_LIMITED', 'Aguarde um instante antes de enviar outra mensagem.'));
         }
+        // Entre desconhecidos, o filtro (spec 2026-12-24-chat-fala §2.4): quem escreveu lê o porquê, e o outro não fica sabendo.
+        const refusal = record.origin === 'QUEUE' ? chatRefusal(message.text) : null;
+        if (refusal !== null) return reply(ackFail(message.id, 'CHAT_BLOCKED', CHAT_REFUSAL_TEXT[refusal]));
         const chat: ChatMessage = { t: 'chat', playerId: seat, nickname: author.nickname, text: message.text };
         for (const socket of sockets) {
           if (socket.seat !== null) effects.send.push({ socketId: socket.socketId, message: chat });

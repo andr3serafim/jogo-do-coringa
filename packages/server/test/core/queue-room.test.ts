@@ -4,7 +4,7 @@ import { TIMERS } from '../../src/core/timers.ts';
 import { CODE, Harness } from './harness.ts';
 import type { FakeSocket } from './harness.ts';
 
-/** A sala da busca casual (spec 2026-12-22 §4.2): nasce com os dois assentos, larga sozinha e não tem chat. */
+/** A sala da busca casual (spec 2026-12-22 §4.2): nasce com os dois assentos, larga sozinha e filtra o chat. */
 
 const ORDERS: [SeatId, SeatId][] = [
   ['p1', 'p2'],
@@ -159,24 +159,39 @@ describe('largada', () => {
 });
 
 describe('a partida', () => {
-  it('chat recusado, e o oponente não recebe nada', async () => {
+  it('o chat chega aos dois; o que o filtro barra só volta a quem escreveu, sem log nem registro', async () => {
     const { h, p1, p2 } = await started();
-    await h.send(p1, { t: 'chat', id: 'c1', text: 'oi' });
-    expect(h.messages(p1, 'ack').at(-1)).toMatchObject({ id: 'c1', ok: false, code: 'CHAT_UNAVAILABLE' });
-    expect(h.messages(p2, 'chat')).toEqual([]);
+    await h.send(p1, { t: 'chat', id: 'c1', text: 'Boa sorte!' });
+    const passed = { t: 'chat', playerId: 'p1', nickname: 'Ana', text: 'Boa sorte!' };
+    expect(h.messages(p1, 'chat')).toEqual([passed]);
+    expect(h.messages(p2, 'chat')).toEqual([passed]);
+
+    const before = JSON.stringify(h.core.record);
+    for (const [id, text, message] of [
+      ['c2', 'vai a merda', 'Essa mensagem não passa aqui. Escreva de outro jeito.'],
+      ['c3', 'entra em golpe.com', 'Aqui não passam links, e-mails nem telefones.'],
+    ] as const) {
+      const effects = await h.core.onMessage(p1.id, JSON.stringify({ t: 'chat', id, text }), h.sockets, h.now);
+      expect(effects.logs).toEqual([]);
+      expect(effects.persist).toBe(false);
+      h.apply(effects);
+      expect(h.messages(p1, 'ack').at(-1)).toEqual({ t: 'ack', id, ok: false, code: 'CHAT_BLOCKED', message });
+    }
+    expect(h.messages(p2, 'chat')).toHaveLength(1);
+    expect(JSON.stringify(h.core.record)).toBe(before);
   });
 
-  it('o room diz a origem e não oferece chat; o da sala por link segue como era', async () => {
+  it('o room diz a origem; o da sala por link não a tem, e nela nada é filtrado', async () => {
     const { h, p1 } = await started();
     const room = h.messages(p1, 'room').at(-1)!;
-    expect(room.origin).toBe('QUEUE');
-    expect(room).not.toHaveProperty('chat');
-    expect(room.spin).toBe(true);
+    expect(room).toMatchObject({ origin: 'QUEUE', chat: true, spin: true });
 
     const link = await Harness.playing();
     const other = link.h.messages(link.p1, 'room').at(-1)!;
     expect(other).not.toHaveProperty('origin');
     expect(other.chat).toBe(true);
+    await link.h.send(link.p1, { t: 'chat', id: 'c1', text: 'merda, olha golpe.com' });
+    expect(link.h.messages(link.p2, 'chat')).toHaveLength(1);
   });
 
   it('a revanche larga na mesma sala', async () => {

@@ -21,7 +21,8 @@ export const LIMITS = {
   /** As especiais do Equipar do começo (regras 19): a mão inteira; 8 cobre qualquer mão. */
   equipSpecials: 8,
   nicknameLength: 20,
-  chatLength: 300,
+  /** Cabe inteira no balão do celular (spec 2026-12-24-chat-fala). */
+  chatLength: 120,
   /** Os Slots da Sorte de um passo: o `slot` do `spin` vai de 0 a 7. */
   slotsPerStep: 8,
   tokenLength: 43,

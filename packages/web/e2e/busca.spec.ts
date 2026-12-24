@@ -90,6 +90,38 @@ test.describe('com a fila do servidor', () => {
       }
     });
 
+    await test.step('os dois conversam: o servidor barra link e ofensa, e dá para silenciar', async () => {
+      const button = (page: Page) => page.getByRole('button', { name: /^Chat/ });
+      const field = (page: Page) => page.getByRole('textbox', { name: 'Mensagem' });
+      const balloon = (page: Page) => page.locator('[data-fala]');
+      const say = async (page: Page, text: string) => {
+        await field(page).fill(text);
+        await field(page).press('Enter');
+      };
+      await button(ana.page).click();
+      await say(ana.page, 'joga em www.exemplo.com');
+      await expect(ana.page.getByRole('alert')).toHaveText('Aqui não passam links, e-mails nem telefones.');
+      await expect(field(ana.page)).toHaveValue('joga em www.exemplo.com');
+      await axe(ana.page);
+      await say(ana.page, 'que b.o.s.t.a de carta');
+      await expect(ana.page.getByRole('alert')).toHaveText('Essa mensagem não passa aqui. Escreva de outro jeito.');
+      await say(ana.page, 'Boa sorte!');
+      await expect(field(ana.page)).toHaveValue('');
+      await expect(balloon(duda.page)).toContainText('Boa sorte!');
+      await balloon(duda.page).getByRole('button').click();
+      await duda.page.getByRole('button', { name: 'Silenciar Ana' }).click();
+      await expect(duda.page.getByRole('log')).toHaveText('Você silenciou Ana.');
+      await axe(duda.page);
+      await say(ana.page, 'Oi?');
+      await expect(ana.page.getByRole('log')).toContainText('Oi?');
+      // A resposta da Duda volta depois do "Oi?" pela mesma conexão: quando ela aparece, o "Oi?" já chegou.
+      await say(duda.page, 'Aqui');
+      await expect(duda.page.getByRole('log').getByRole('listitem')).toHaveText('Você: Aqui');
+      await expect(balloon(duda.page)).toHaveCount(0);
+      for (const { page } of [ana, duda]) await button(page).click();
+      await expect(button(duda.page)).toHaveAccessibleName('Chat');
+    });
+
     await test.step('Ana desiste e busca outro; o Voltar vai à sala, e não à fila', async () => {
       const menu = await openMenu(ana.page);
       await expect(menu.getByRole('button', { name: 'Copiar link da sala' })).toHaveCount(0);

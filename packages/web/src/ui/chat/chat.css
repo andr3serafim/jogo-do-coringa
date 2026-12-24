@@ -1,0 +1,268 @@
+/* O chat em falas (spec 2026-12-24-chat-fala): balões de papel com o contorno de tinta e a sombra dura da mesa, sem janela. */
+
+/* ---- O balão que chega ---- */
+
+/* A camada do topo cobre a tela sem tomar o toque de nada: só o balão recebe. O resto desfaz o estilo padrão do `popover`. */
+.fala-camada {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--color-tinta);
+  pointer-events: none;
+}
+
+.fala {
+  --bico: 14px;
+  position: absolute;
+  width: max-content;
+  max-width: min(300px, calc(100vw - 16px));
+  padding: 10px 15px 11px;
+  border: 3px solid var(--color-tinta);
+  border-radius: 13px;
+  background: var(--color-papel);
+  box-shadow: 3.5px 4.5px 0 rgb(23 18 15 / 0.85);
+  font: 700 16px/1.28 var(--font-texto);
+  text-align: left;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  transform-origin: var(--bico-x) calc(-1 * var(--bico));
+  cursor: pointer;
+  pointer-events: auto;
+  animation: fala-pula 520ms ease-out backwards;
+}
+
+.fala-bico {
+  position: absolute;
+  bottom: calc(100% - 1px);
+  left: calc(var(--bico-x) - 23px);
+  width: 28px;
+  height: calc(var(--bico) + 2px);
+}
+
+.fala[data-solta] .fala-bico {
+  display: none;
+}
+
+.fala-anel {
+  position: absolute;
+  box-sizing: content-box;
+  margin: -3px;
+  padding: 3px;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 4px var(--color-ouro),
+    0 0 0 6px var(--color-tinta);
+  animation: fala-anel 600ms ease-out backwards;
+}
+
+@media (width >= 1024px) {
+  .fala {
+    --bico: 21px;
+    max-width: 380px;
+    padding: 12px 18px 13px;
+    font-size: 19px;
+  }
+}
+
+@keyframes fala-pula {
+  0% { opacity: 0; transform: scale(0.35); }
+  30% { opacity: 1; transform: scale(1.14, 0.88); }
+  50% { transform: scale(0.94, 1.08); }
+  68% { transform: scale(1.05, 0.97); }
+  84% { transform: scale(0.99, 1.01); }
+  100% { transform: none; }
+}
+
+@keyframes fala-anel {
+  0% { opacity: 0; transform: scale(1.5); }
+  60% { opacity: 1; transform: scale(0.97); }
+  100% { transform: none; }
+}
+
+@keyframes fala-surge {
+  from { opacity: 0; }
+}
+
+.fala-camada[data-parada] :is(.fala, .fala-anel) {
+  animation: fala-surge 160ms ease-out backwards;
+}
+
+/* A nuvem de pensamento sai enquanto ele fala: é o mesmo canto do retrato. */
+:root:has([data-fala]) .nuvem-pensando {
+  visibility: hidden;
+}
+
+/* ---- A conversa aberta ---- */
+
+.conversa {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 7px;
+  font: 700 14px/1.28 var(--font-texto);
+  color: var(--color-tinta);
+}
+
+/*
+ * Na mesa ela fica por cima, e a área da grade em que está é o lugar dela: no celular, a dos especiais do oponente, entre os botões e as
+ * fileiras. Com poucos especiais essa faixa é baixa demais para ler e escrever, e cresce enquanto a conversa está aberta: cobrir a fileira
+ * da Defesa e o total dele tiraria da vista o que se olha para jogar.
+ */
+@container (max-width: 55.99rem) {
+  .campo-grade:has(> .conversa) > .campo-zonas {
+    align-content: flex-start;
+    min-height: 8rem;
+  }
+}
+
+.conversa[data-conversa='mesa'] {
+  position: absolute;
+  z-index: 5;
+  grid-area: 2 / 1 / 3 / 2;
+  inset: -6px 0 -2px;
+  /* Acima da lista e do campo, o toque é da carta que está atrás. */
+  pointer-events: none;
+}
+
+.conversa[data-conversa='mesa'] > * {
+  pointer-events: auto;
+}
+
+/*
+ * No PC, o vão entre as vagas das fileiras e os totais, pela altura do campo: a mesma conta do lugar dos efeitos (`.campo-estado`, no
+ * `styles.css`). Onde o vão é estreito, ela avança por cima das últimas vagas, nunca dos totais.
+ */
+@container (min-width: 56rem) {
+  .conversa[data-conversa='mesa'] {
+    --vao-direita: calc(var(--coluna-zonas) + 1.75rem + var(--total-w) + 0.5rem + 10px);
+    --vao-esquerda: calc(14px + var(--limite, 8) * var(--card-w) + (var(--limite, 8) - 1) * var(--card-vao) + 10px);
+    grid-area: auto;
+    inset: 0 var(--vao-direita) 0 auto;
+    width: max(17rem, calc(100% - var(--vao-esquerda) - var(--vao-direita)));
+  }
+}
+
+/* No lobby, uma linha inteira embaixo do apelido. */
+.conversa[data-conversa='sala'] {
+  width: 100%;
+}
+
+.conversa[data-conversa='sala'] .conversa-falas {
+  max-height: 15rem;
+}
+
+/* A lista rola, com o respiro das pontas e da sombra dentro dela; a fala que passa do alto some aos poucos, em vez de cortada ao meio. */
+.conversa-falas {
+  flex: 0 1 auto;
+  min-height: 0;
+  padding: 12px 16px 5px;
+  mask-image: linear-gradient(transparent, #000 12px);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.conversa-falas ol {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.conversa-falas li {
+  --balao: var(--color-papel);
+  position: relative;
+  align-self: flex-end;
+  width: fit-content;
+  max-width: 86%;
+  padding: 5px 12px 6px;
+  border: 2.5px solid var(--color-tinta);
+  border-radius: 11px;
+  background: var(--balao);
+  box-shadow: 3px 3.5px 0 rgb(23 18 15 / 0.85);
+  overflow-wrap: anywhere;
+}
+
+.conversa-falas li[data-minha] {
+  --balao: color-mix(in oklab, var(--color-capa-voce) 55%, var(--color-papel));
+  align-self: flex-start;
+}
+
+.conversa-bico {
+  position: absolute;
+  top: 3px;
+  left: calc(100% - 1px);
+  width: 13px;
+  height: 15px;
+}
+
+/* A sua ponta sai do pé, para o outro lado. */
+[data-minha] > .conversa-bico {
+  top: auto;
+  right: calc(100% - 1px);
+  bottom: 3px;
+  left: auto;
+  rotate: 180deg;
+}
+
+.conversa-aviso {
+  align-self: center;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 3px 10px 4px;
+  background: var(--color-tinta);
+  color: var(--color-papel);
+  font-size: 13px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.conversa form {
+  display: flex;
+  flex: none;
+  gap: 9px;
+  padding-right: 3px;
+}
+
+.conversa input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border: 3px solid var(--color-tinta);
+  background: var(--color-papel);
+  box-shadow:
+    inset 0 3px 0 rgb(23 18 15 / 0.12),
+    3px 3px 0 var(--color-madeira);
+  /* 16 px: menor que isso, o iPhone aproxima a página ao focar. */
+  font: 600 16px var(--font-texto);
+  text-overflow: ellipsis;
+}
+
+.conversa input::placeholder {
+  color: color-mix(in oklab, var(--color-tinta) 68%, var(--color-papel));
+  opacity: 1;
+}
+
+.conversa input:focus-visible {
+  outline: 3px solid var(--color-ouro);
+  outline-offset: 0;
+}
+
+/* Sem conexão: apagado, mas opaco, porque ele fica por cima da mesa. */
+.conversa form button:disabled {
+  filter: saturate(0.3) brightness(0.8);
+}
+
+@media (width >= 1024px) {
+  .conversa {
+    gap: 9px;
+    font-size: 15px;
+  }
+}

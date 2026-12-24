@@ -21,7 +21,6 @@ import {
   failOnConsoleErrors,
   mockAccount,
   handIds,
-  openDialog,
   openMenu,
   orderPanel,
   placar,
@@ -31,6 +30,7 @@ import {
   replaySteps,
   roundHeading,
   roundNumber,
+  settled,
   table,
   type ConsoleGuard,
   type SocketControl,
@@ -318,93 +318,129 @@ async function startOnlineGame(ana: Player, duda: Player): Promise<string> {
   return code;
 }
 
-const chatDialog = (page: Page) => page.getByRole('dialog', { name: 'Chat' });
 const chatButton = (page: Page) => page.getByRole('button', { name: /^Chat/ });
-const chatLog = (page: Page) => chatDialog(page).getByRole('log');
-const closeChat = (page: Page) => chatDialog(page).getByRole('button', { name: 'Fechar chat' });
+const talk = (page: Page) => page.getByRole('region', { name: 'Chat' });
+const chatLog = (page: Page) => talk(page).getByRole('log');
+const chatField = (page: Page) => talk(page).getByRole('textbox', { name: 'Mensagem' });
+const balloon = (page: Page) => page.locator('[data-fala] button');
 
 async function sendChat(page: Page, text: string): Promise<void> {
-  const field = chatDialog(page).getByRole('textbox', { name: 'Mensagem' });
+  const field = chatField(page);
   await field.fill(text);
   await field.press('Enter');
   await expect(field).toHaveValue('');
 }
 
-async function expectChatCorner(page: Page): Promise<void> {
-  const box = (await chatButton(page).boundingBox())!;
-  expect(box.x).toBeLessThanOrEqual(24);
-  expect(page.viewportSize()!.height - box.y - box.height).toBeLessThanOrEqual(24);
-  expect(box.width).toBeGreaterThanOrEqual(44);
-  expect(box.height).toBeGreaterThanOrEqual(44);
-  const covered = await page.locator('[data-reserva-chat] :is(button, [data-card-id]), [data-reserva-chat-lobby] button').evaluateAll((elements, trigger) =>
-    elements.filter((element) => {
-      const box = element.getBoundingClientRect();
-      return box.width > 0 && box.height > 0 &&
-        box.left < trigger.x + trigger.width && box.right > trigger.x &&
-        box.top < trigger.y + trigger.height && box.bottom > trigger.y;
-    }).map((element) => element.getAttribute('aria-label') ?? element.textContent),
-  box);
-  expect(covered, 'o balão não cobre cartas, consulta ou ações').toEqual([]);
+/** A conversa aberta não cobre os totais, os botões do campo nem a sua mão, e cabe nela uma fala inteira e o campo de escrever. */
+async function expectTalkFits(page: Page): Promise<void> {
+  await settled(page);
+  const { covered, log, field, width } = await talk(page).evaluate((section) => {
+    const parts = [...section.children].map((one) => one.getBoundingClientRect());
+    const own = (one: Element) => section.contains(one);
+    const targets = [...document.querySelectorAll('[data-total], [data-retrato], .area-ferr button, [aria-label="Sua mão"] button')];
+    return {
+      covered: targets
+        .filter((one) => !own(one))
+        .filter((one) => {
+          const box = one.getBoundingClientRect();
+          return parts.some((part) => box.width > 0 && box.left < part.right - 1 && box.right > part.left + 1 && box.top < part.bottom - 1 && box.bottom > part.top + 1);
+        })
+        .map((one) => one.getAttribute('aria-label') ?? one.textContent),
+      log: section.querySelector('[role="log"]')!.clientHeight,
+      field: section.querySelector('input')!.getBoundingClientRect().toJSON() as DOMRect,
+      width: innerWidth,
+    };
+  });
+  expect(covered, 'a conversa não cobre totais, botões nem a mão').toEqual([]);
+  expect(log, 'cabe pelo menos uma fala inteira').toBeGreaterThanOrEqual(44);
+  expect(field.height).toBeGreaterThanOrEqual(44);
+  expect(field.left).toBeGreaterThanOrEqual(0);
+  expect(field.right).toBeLessThanOrEqual(width);
 }
 
-test('chat do convite à mesa, com texto livre e sem histórico na reconexão', async ({ browser }) => {
+test('chat do lobby à mesa: o balão, a conversa sem janela, e a reconexão sem histórico', async ({ browser }) => {
   const ana = await newPlayer(browser, 'Ana');
   const duda = await newPlayer(browser, 'Duda');
   await duda.page.setViewportSize({ width: 390, height: 844 });
   const socket = await controlSocket(duda.page);
   await joinOnlineRoom(ana, duda);
-  await expectChatCorner(duda.page);
-  await openDialog(chatButton(ana.page), chatDialog(ana.page));
-  await expect(chatDialog(ana.page).getByRole('heading')).toHaveCount(0);
-  await expect(chatDialog(ana.page).locator('.painel-chat')).toHaveCSS('background-color', 'rgba(42, 34, 30, 0.16)');
-  const field = chatDialog(ana.page).getByRole('textbox', { name: 'Mensagem' });
-  await expect(field).toHaveCSS('background-color', 'rgb(49, 39, 34)');
-  expect(await field.getAttribute('placeholder')).toBeNull();
   const message = 'Boa partida! <b>Olá</b>';
-  await sendChat(ana.page, message);
-  await expect(chatButton(duda.page)).toHaveAccessibleName('Chat, 1 mensagem não lida');
-  await expect(chatButton(duda.page).locator('.chat-nao-lido')).toHaveText('1');
-  await openDialog(chatButton(duda.page), chatDialog(duda.page));
-  await expect(chatLog(duda.page).getByRole('listitem')).toHaveText(`Ana: ${message}`);
-  await axe(duda.page);
-  await chatDialog(duda.page).getByRole('button', { name: 'Recolher chat' }).click();
-  await expect(chatButton(duda.page)).toBeFocused();
-  await field.press('Escape');
-  await expect(chatButton(ana.page)).toBeFocused();
-  await readyButton(ana.page).click();
-  await openDialog(chatButton(ana.page), chatDialog(ana.page));
-  await readyButton(duda.page).click();
-  await expect(ana.page.locator('[data-palco]')).toBeVisible();
-  await expect(chatLog(ana.page)).toContainText(message);
-  await closeChat(ana.page).click();
-  await expect(chatButton(ana.page)).toBeFocused();
-  for (const { page } of [ana, duda]) {
-    await expect(roundHeading(page)).toHaveText('Rodada 1');
-    await openDialog(chatButton(page), chatDialog(page));
-    await expect(chatLog(page)).toContainText(message);
-  }
-  await socket.drop();
-  await expect(chatLog(duda.page)).not.toContainText(message);
-  await expect(chatDialog(duda.page).getByRole('status')).toHaveText('Sem conexão com o chat.');
-  socket.release();
-  await expect(chatDialog(duda.page).getByRole('status')).toHaveCount(0);
-  await expect(chatDialog(ana.page).getByRole('status')).toHaveCount(0);
-  await sendChat(ana.page, 'Bem-vinda de volta!');
-  await expect(chatLog(duda.page).getByRole('listitem')).toHaveCount(1);
-  await expect(chatLog(duda.page)).toContainText('Bem-vinda de volta!');
-  for (const { page } of [ana, duda]) await closeChat(page).click();
-  await Promise.all([equipByUi(ana.page), equipByUi(duda.page)]);
-  await expect(roundHeading(ana.page)).toHaveText('Rodada 2');
-  const cards = ana.page.locator('[data-area-mao] [data-verso]');
-  await expect(cards).toHaveCount(4);
-  await axe(ana.page);
-  await ana.page.setViewportSize({ width: 1024, height: 768 });
-  await duda.page.setViewportSize({ width: 360, height: 640 });
-  for (const { page } of [ana, duda]) await expectChatCorner(page);
-  await duda.page.getByRole('button', { name: /^Histórico/ }).click();
-  await expect(chatButton(duda.page)).toBeHidden();
-  await history(duda.page).getByRole('button', { name: 'Fechar o histórico' }).click();
-  await expect(chatButton(duda.page)).toBeVisible();
+
+  await test.step('no lobby, a mensagem sai do apelido de quem falou', async () => {
+    await chatButton(ana.page).click();
+    await expect(chatField(ana.page)).toBeFocused();
+    await sendChat(ana.page, message);
+    await expect(balloon(duda.page)).toContainText(message);
+    await expect(chatButton(duda.page)).toHaveAccessibleName('Chat, 1 mensagem não lida');
+    await axe(duda.page);
+    await expect(balloon(duda.page)).toHaveCount(0);
+    await expect(chatButton(duda.page)).toHaveAccessibleName('Chat, 1 mensagem não lida');
+    await chatButton(duda.page).click();
+    await expect(chatLog(duda.page).getByRole('listitem')).toHaveText(`Ana: ${message}`);
+    await axe(duda.page);
+    await chatField(ana.page).press('Escape');
+    await expect(talk(ana.page)).toHaveCount(0);
+    await expect(chatButton(ana.page)).toBeFocused();
+  });
+
+  await test.step('a partida começa com o chat fechado e a conversa guardada', async () => {
+    await readyButton(ana.page).click();
+    await readyButton(duda.page).click();
+    for (const { page } of [ana, duda]) {
+      await expect(roundHeading(page)).toHaveText('Rodada 1');
+      await expect(talk(page)).toHaveCount(0);
+    }
+    await chatButton(duda.page).click();
+    await expect(chatLog(duda.page)).toContainText(message);
+    await expectTalkFits(duda.page);
+    await axe(duda.page);
+  });
+
+  await test.step('na mesa, o balão sai do retrato, inteiro na tela, e o toque nele abre a conversa', async () => {
+    // Uma frase comprida: o balão fica mais tempo, e as medidas cabem nele também numa máquina lenta.
+    const long = 'Vai encarar? Eu guardei a minha melhor carta para agora, e ela combina com tudo o que você acabou de pôr na mesa.';
+    await sendChat(duda.page, long);
+    await expect(balloon(ana.page)).toContainText(long);
+    await settled(ana.page);
+    const portrait = (await ana.page.locator('[data-retrato="oponente"]').boundingBox())!;
+    const box = (await balloon(ana.page).boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(portrait.y + portrait.height);
+    expect(box.x).toBeLessThan(portrait.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(ana.page.viewportSize()!.width);
+    // Sem axe aqui: ele leva mais que os 5 s do balão (o do lobby já o confere).
+    await balloon(ana.page).click();
+    await expect(balloon(ana.page)).toHaveCount(0);
+    await expect(chatField(ana.page)).toBeFocused();
+    await expectTalkFits(ana.page);
+    await axe(ana.page);
+  });
+
+  await test.step('a mesa segue jogável com a conversa aberta', async () => {
+    await Promise.all([equipByUi(ana.page), equipByUi(duda.page)]);
+    for (const { page } of [ana, duda]) {
+      await expect(roundHeading(page)).toHaveText('Rodada 2');
+      await expect(talk(page)).toBeVisible();
+    }
+  });
+
+  await test.step('a queda esvazia a conversa e diz o porquê; a volta a reabre para escrever', async () => {
+    await socket.drop();
+    await expect(chatLog(duda.page)).not.toContainText(message);
+    await expect(talk(duda.page).getByRole('status')).toHaveText('Sem conexão com o chat.');
+    socket.release();
+    await expect(talk(duda.page).getByRole('status')).toHaveCount(0);
+    await expect(talk(ana.page).getByRole('status')).toHaveCount(0);
+    await sendChat(ana.page, 'Bem-vinda de volta!');
+    await expect(chatLog(duda.page).getByRole('listitem')).toHaveText('Ana: Bem-vinda de volta!');
+  });
+
+  await test.step('cabe no PC estreito e no celular pequeno, e cede o lugar ao Histórico', async () => {
+    await ana.page.setViewportSize({ width: 1024, height: 768 });
+    await duda.page.setViewportSize({ width: 360, height: 640 });
+    for (const { page } of [ana, duda]) await expectTalkFits(page);
+    await duda.page.getByRole('button', { name: /^Histórico/ }).click();
+    await expect(talk(duda.page)).toHaveCount(0);
+  });
   for (const { console } of [ana, duda]) console.expectClean();
 });
 
@@ -431,18 +467,18 @@ test('partida online terminada: as duas telas oferecem "Rever a partida", o repl
   await axe(ana.page);
   await axe(duda.page);
 
-  // O chat segue disponível ao recolher o resultado, inclusive no celular estreito.
+  // A mensagem que chega com o resultado na tela sai por cima dele, e o toque nela abre a conversa.
   const viewport = duda.page.viewportSize()!;
   await duda.page.setViewportSize({ width: 360, height: 640 });
-  await endPanel(duda.page).getByRole('button', { name: 'Ver a mesa' }).click();
-  const result = duda.page.getByRole('region', { name: 'Resultado da partida' });
-  const winner = result.getByText('Você venceu', { exact: true });
-  await expect(winner).toBeVisible();
-  const shortcut = (await chatButton(duda.page).boundingBox())!;
-  expect((await winner.boundingBox())!.x).toBeGreaterThanOrEqual(shortcut.x + shortcut.width);
-  await openDialog(chatButton(duda.page), chatDialog(duda.page));
-  await closeChat(duda.page).click();
-  await result.getByRole('button', { name: 'Mostrar o resultado' }).click();
+  await endPanel(ana.page).getByRole('button', { name: 'Ver a mesa' }).click();
+  await chatButton(ana.page).click();
+  await sendChat(ana.page, 'Boa partida!');
+  await balloon(duda.page).click();
+  await expect(endPanel(duda.page)).toHaveCount(0);
+  await expect(chatLog(duda.page)).toContainText('Boa partida!');
+  await expect(chatField(duda.page)).toBeFocused();
+  await expectTalkFits(duda.page);
+  await duda.page.getByRole('region', { name: 'Resultado da partida' }).getByRole('button', { name: 'Mostrar o resultado' }).click();
   await duda.page.setViewportSize(viewport);
 
   // Duda (a vencedora) abre o replay: a mesa só de vista, no começo, com passos para andar.

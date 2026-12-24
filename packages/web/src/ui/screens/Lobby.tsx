@@ -3,6 +3,9 @@
 import { roomLink, type SeatInfo } from '@coringa/protocol';
 import { useId, useState } from 'react';
 import type { Session } from '../../model/session.ts';
+import { ChatBalloon } from '../chat/ChatBalloon.tsx';
+import { ChatButton } from '../chat/ChatButton.tsx';
+import { ChatTalk } from '../chat/ChatTalk.tsx';
 import { copyText } from '../clipboard.ts';
 import { Button, Panel, Title } from '../parts.tsx';
 import { COPY_FAILED, LINK_COPIED, LOBBY_DROPPED, LOBBY_WO_NOTICE, SHARE_FAILED } from '../text.ts';
@@ -79,7 +82,7 @@ export function Lobby({ session }: { session: Session }) {
   }
 
   return (
-    <section aria-label="Sala" data-reserva-chat-lobby={room.chat ? '' : undefined} className="flex flex-col gap-5">
+    <section aria-label="Sala" className="flex flex-col gap-5">
       <Title>Sala de espera</Title>
 
       <Panel>
@@ -117,6 +120,7 @@ export function Lobby({ session }: { session: Session }) {
             <li className="border-4 border-dashed border-tinta px-4 py-3 font-bold">Esperando alguém entrar</li>
           ) : null}
         </ul>
+        <ChatBalloon anchor="[data-chat-apelido]" />
       </Panel>
 
       <Panel>
@@ -156,10 +160,11 @@ export function Lobby({ session }: { session: Session }) {
 function SeatItem({ seat, you }: { seat: SeatLike; you: boolean }) {
   return (
     // A cor do texto é a da tinta: no menu verde a linha herdaria o papel (decisoes.md 2026-11-23 (7)).
-    <li className="flex items-center justify-between gap-3 border-4 border-tinta bg-papel px-4 py-3 text-tinta">
-      <div className="min-w-0">
+    <li className="flex flex-wrap items-center gap-3 border-4 border-tinta bg-papel px-4 py-3 text-tinta">
+      <div className="min-w-0 flex-1">
         <p className="break-words text-lg font-bold">
-          {seat.nickname}
+          {/* O balão do chat sai do apelido dele. */}
+          <span data-chat-apelido={you ? undefined : ''}>{seat.nickname}</span>
           {you ? <span className="font-normal"> (você)</span> : null}
         </p>
         <p className="flex items-center gap-2 text-sm">
@@ -174,6 +179,12 @@ function SeatItem({ seat, you }: { seat: SeatLike; you: boolean }) {
       <p className={`border-2 border-tinta px-2 py-1 text-sm font-bold uppercase ${seat.ready ? 'bg-ouro' : 'bg-papel'}`}>
         {seat.ready ? 'Pronto' : 'Não pronto'}
       </p>
+      {you ? null : (
+        <>
+          <ChatButton />
+          <ChatTalk place="sala" />
+        </>
+      )}
     </li>
   );
 }
