@@ -1,17 +1,19 @@
-// O painel da dica do tutorial (spec do polimento, §5): a dica do momento, com "Entendi" (marca vista) e "Pular o tutorial". Não é
-// modal e não prende o foco: são botões comuns, na ordem do documento, e nada leva o foco para cá (nem `autoFocus`). Quem o põe no
-// lugar é a `Table`: no PC, a faixa por cima do placar (decisoes.md 2026-11-27 (1)), numa linha (o texto, depois Entendi e Pular); no
-// celular e no tablet, no fluxo acima dos campos, sem `z-index` nem posição fixa. Nunca cobre a mão nem a barra.
+// O painel da dica do tutorial (spec 2026-12-23-cinco-melhorias §1): uma frase curta logo acima da mão, com "Pular" ao lado e "Entendi" só na
+// que não pede jogada (a que pede sai quando a jogada é feita). Não é modal e não prende o foco: são botões comuns, na ordem do documento, e
+// nada leva o foco para cá (nem `autoFocus`). Quem o põe no lugar é a `Table`.
+//
+// O lugar do painel fica reservado enquanto o tutorial dura, com ou sem frase, e a frase mais alta cresce para cima dele: a mão e a barra não
+// andam a cada jogada.
+//
+// Durante as batidas a frase nova espera: ela chega com a mesa quieta, junto com a carta acesa. A que já estava à vista e só conta algo
+// fica, para quem está lendo.
 //
 // A região viva (`polite`) fica sempre montada, como a dos anúncios da faixa: uma região criada já preenchida pode não ser lida. Ela
-// nasce VAZIA (o primeiro desenho não traz dica nenhuma) e a dica entra no desenho seguinte, já com a região na página; sem dica
-// ela fica vazia e fora da vista (`sr-only`). Só o texto está na região viva (os botões, não): o leitor de tela lê a dica, e não a
-// lista de botões a cada troca. O conteúdo não é chaveado pela dica: na troca de uma para a próxima os botões são os mesmos, e o
-// foco que estava em "Entendi" continua lá. Quando o painel esvazia com o foco nele ("Entendi" na última dica) ou some ("Pular"),
-// o foco vai ao painel de baixo da mesa (`[data-painel]`) ou, sem ele, ao título da mesa: nunca cai na página.
-//
-// No celular e no tablet o painel é o primeiro filho dos campos, que rolam por dentro: uma dica nova leva o painel à vista
-// (`scrollIntoView`, instantâneo e só o que falta), senão ela chegaria fora da janela se os campos já estivessem rolados.
+// nasce VAZIA (o primeiro desenho não traz dica nenhuma) e a dica entra no desenho seguinte, já com a região na página. Só o texto está na
+// região viva (os botões, não): o leitor de tela lê a dica, e não a lista de botões a cada troca. O conteúdo não é chaveado pela dica: na
+// troca de uma para a próxima os botões são os mesmos, e o foco que estava em "Entendi" continua lá. Quando o botão com o foco sai da
+// página ("Entendi" na última dica, "Pular"), o foco vai ao painel de baixo da mesa (`[data-painel]`) ou, sem ele, ao título da mesa: nunca
+// cai na página.
 //
 // `data-sem-pulo`: o painel mora dentro do palco, que termina as batidas com um toque na mesa e engole o clique desse gesto. Os
 // botões daqui não mandam jogada nenhuma, então o toque neles é só deles (como nos controles do replay).
@@ -25,15 +27,16 @@ import {
   HINT_GOT_IT_LABEL,
   HINT_PANEL_LABEL,
   HINT_SKIP_LABEL,
-  hintParagraphs,
+  HINT_SKIP_SHORT,
 } from '../../model/tutorial-copy.ts';
-import type { HintId } from '../../model/tutorial.ts';
+import type { Hint } from '../../model/tutorial.ts';
+import { useAnim } from '../anim/context.ts';
 import { AppLink, Button } from '../parts.tsx';
 
 export interface HintPanelProps {
-  /** A dica no painel; `null`: nada a mostrar (a região viva segue montada, vazia). A do fim vai no painel de fim, e não aqui. */
-  hint: Exclude<HintId, 'end'> | null;
-  /** "Entendi": a dica fica vista, e a próxima que valer ocupa o painel. */
+  /** A dica de agora; `null`: nada a mostrar (a região viva segue montada, vazia, e o lugar segue reservado). */
+  hint: Hint | null;
+  /** "Entendi": a dica fica vista, e a próxima da fila ocupa o painel. */
   onGotIt: () => void;
   /** "Pular o tutorial": grava `skipped` e esconde o painel; a partida segue. */
   onSkip: () => void;
@@ -47,73 +50,58 @@ function focusTable(): void {
 }
 
 export function HintPanel({ hint, onGotIt, onSkip }: HintPanelProps) {
-  const focusInside = useRef(false);
-  const root = useRef<HTMLElement>(null);
+  const { busy } = useAnim();
+  /** O botão do painel que tem o foco, ou nenhum. */
+  const focused = useRef<Element | null>(null);
   // O primeiro desenho vai sem dica: a região viva já está na página quando o texto entra.
   const [ready, setReady] = useState(false);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- é a ideia: o desenho seguinte ao primeiro (com a região viva já na página) leva a dica
     setReady(true);
   }, []);
-  const shown = ready ? hint : null;
+  // A última que apareceu com a mesa quieta: a única que segue à vista durante as batidas, e só se não pede jogada.
+  const [settled, setSettled] = useState<Hint['id'] | null>(null);
+  if (!busy && settled !== (hint?.id ?? null)) setSettled(hint?.id ?? null);
+  const shown = ready && hint !== null && (!busy || (hint.lit === null && hint.id === settled)) ? hint : null;
 
-  // Uma dica nova toma o painel: ele vem à vista (os campos podem estar rolados). Uma vez por dica, e nunca com o painel vazio.
   useLayoutEffect(() => {
-    if (shown !== null) root.current?.scrollIntoView?.({ block: 'nearest', behavior: 'auto' });
-  }, [shown]);
-
-  // O painel esvaziou com o foco nele: o botão que o tinha saiu da página.
-  useLayoutEffect(() => {
-    if (shown !== null || !focusInside.current) return;
-    focusInside.current = false;
+    if (focused.current === null || focused.current.isConnected) return;
+    focused.current = null;
     focusTable();
   }, [shown]);
   // O painel inteiro saiu ("Pular"): o mesmo. A limpeza roda depois de o botão sair da página, e a ref guarda onde o foco estava.
   useEffect(
     () => () => {
-      if (focusInside.current) focusTable();
+      if (focused.current !== null) focusTable();
     },
     [],
   );
 
   return (
     <section
-      ref={root}
       aria-label={HINT_PANEL_LABEL}
       data-dica-painel
       data-sem-pulo
-      onFocus={() => (focusInside.current = true)}
-      onBlur={() => (focusInside.current = false)}
-      className={
-        shown === null
-          ? 'sr-only'
-          : // No celular baixo (abaixo de 700 px de altura) o painel aperta: o placar do topo (sub-projeto 6 §3) tira 64 px da janela
-            // dos campos, e a dica mais longa tem de caber nela inteira.
-            'flex flex-col gap-2 border-4 border-tinta bg-papel p-3 text-tinta max-pc:mx-3 max-pc:mb-1 max-pc:mt-2 max-pc:[@media(height<700px)]:mt-1 max-pc:[@media(height<700px)]:gap-1 max-pc:[@media(height<700px)]:p-2 pc:flex-row pc:items-center pc:gap-6 pc:border-x-0 pc:border-t-0 pc:px-6 pc:py-2.5'
-      }
+      onFocus={(event) => (focused.current = event.target)}
+      onBlur={(event) => {
+        // O botão que sai da página perde o foco sem o jogador o tirar de lá: quem devolve o foco é o efeito acima.
+        if (event.target.isConnected) focused.current = null;
+      }}
+      className="dica-lugar"
     >
-      <div aria-live="polite" aria-atomic="true" className="flex flex-col gap-2 max-pc:[@media(height<700px)]:gap-1 pc:min-w-0 pc:flex-1 pc:gap-1">
+      <div data-conta={shown !== null && shown.lit === null ? '' : undefined} className={shown === null ? 'sr-only' : 'dica-frase'}>
+        <p aria-live="polite" aria-atomic="true" className="min-w-0 flex-1">
+          {shown?.text}
+        </p>
         {shown === null ? null : (
           <>
-            <p aria-hidden="true" className="font-madeira text-sm uppercase leading-none tracking-wide">
-              {HINT_PANEL_LABEL}
-            </p>
-            {hintParagraphs(shown).map((text) => (
-              <p key={text} className="text-[14px] leading-snug max-pc:[@media(height<700px)]:text-[13px] max-pc:[@media(height<700px)]:leading-tight">
-                {text}
-              </p>
-            ))}
+            {shown.lit === null ? <Button onClick={onGotIt}>{HINT_GOT_IT_LABEL}</Button> : null}
+            <button type="button" onClick={onSkip} aria-label={HINT_SKIP_LABEL} className="-my-2 -mr-2 min-h-11 flex-none px-2 text-xs font-bold underline pc:text-sm">
+              {HINT_SKIP_SHORT}
+            </button>
           </>
         )}
       </div>
-      {shown === null ? null : (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pc:flex-none pc:flex-nowrap">
-          <Button onClick={onGotIt}>{HINT_GOT_IT_LABEL}</Button>
-          <button type="button" onClick={onSkip} className="min-h-11 px-1 text-sm font-bold underline">
-            {HINT_SKIP_LABEL}
-          </button>
-        </div>
-      )}
     </section>
   );
 }

@@ -1,79 +1,60 @@
-// Os textos do tutorial: uma dica por id, um parágrafo cada. A dica do anti-travamento saiu com a regra (E1 do sub-projeto 5).
+// Os textos do tutorial (spec 2026-12-23-cinco-melhorias §1): frases curtas, com os números que o modelo lhes dá.
 import { describe, expect, it } from 'vitest';
-import { hintParagraphs } from '../../src/model/tutorial-copy.ts';
-import type { HintId } from '../../src/model/tutorial.ts';
+import { END_HINT, HINT_TEXT } from '../../src/model/tutorial-copy.ts';
 
-const IDS: readonly HintId[] = ['equip', 'quad', 'order', 'firstAttack', 'buffs', 'trap', 'wild', 'reflect', 'end'];
+const TRIO = ['K', 'J', 'Q'];
+/** Cada frase, com números de dois e três dígitos onde ela leva números. */
+const ALL: Record<keyof typeof HINT_TEXT, string> = {
+  equipAttack: HINT_TEXT.equipAttack(10),
+  equipDefense: HINT_TEXT.equipDefense(10),
+  equipConfirm: HINT_TEXT.equipConfirm,
+  order: HINT_TEXT.order,
+  playJ: HINT_TEXT.playJ(120, 180),
+  playQ: HINT_TEXT.playQ(18, 36),
+  playK: HINT_TEXT.playK,
+  attackHits: HINT_TEXT.attackHits(148, 110, 38),
+  attackHeld: HINT_TEXT.attackHeld,
+  attackGuarded: HINT_TEXT.attackGuarded,
+  spent: HINT_TEXT.spent,
+  trapAttack: HINT_TEXT.trapAttack('o J'),
+  trapGuard: HINT_TEXT.trapGuard,
+  steal: HINT_TEXT.steal(10, 40, 40),
+  superSteal: HINT_TEXT.superSteal,
+  wild: HINT_TEXT.wild,
+  devastation: HINT_TEXT.devastation(['K', 'A', 'J'], 'o Ataque'),
+  reflect: HINT_TEXT.reflect(TRIO, 'o golpe'),
+  reflected: HINT_TEXT.reflected(TRIO, 'o seu golpe'),
+  quad: HINT_TEXT.quad(9, true),
+  resurrection: HINT_TEXT.resurrection,
+  initiativeCap: HINT_TEXT.initiativeCap,
+  heldSpecials: HINT_TEXT.heldSpecials,
+};
 
-describe('hintParagraphs', () => {
-  it('toda dica tem texto, e as dicas são todas diferentes', () => {
-    const texts = IDS.map((id) => hintParagraphs(id).join(' '));
-    for (const text of texts) expect(text.trim()).not.toBe('');
-    expect(new Set(texts).size).toBe(IDS.length);
+describe('as frases do tutorial', () => {
+  it('são curtas (até 15 palavras), diferentes e terminam em ponto', () => {
+    const texts = Object.values(ALL);
+    for (const text of texts) {
+      expect(text.split(/\s+/).length, text).toBeLessThanOrEqual(15);
+      expect(text).toMatch(/\.$/);
+    }
+    expect(new Set(texts).size).toBe(texts.length);
   });
 
-  it('toda dica tem um parágrafo só', () => {
-    for (const id of IDS) expect(hintParagraphs(id)).toHaveLength(1);
+  it('nenhuma fala das regras que saíram (anti-travamento, Pressão da mesa)', () => {
+    for (const text of [...Object.values(ALL), END_HINT]) expect(text).not.toMatch(/travamento|Pressão|sem ninguém perder vida/);
   });
 
-  it('nenhuma dica fala do anti-travamento nem da Pressão da mesa (as duas regras saíram no sub-projeto 5)', () => {
-    for (const id of IDS) expect(hintParagraphs(id).join(' ')).not.toMatch(/travamento|Pressão|sem ninguém perder vida/);
+  it('as do Equipar nomeiam as figuras dos destinos, que não têm palavra à vista (decisoes.md 2026-11-25 (4))', () => {
+    expect(ALL.equipAttack).toBe('Ponha o 10 no Ataque: toque na espada.');
+    expect(ALL.equipDefense).toBe('Agora o 10 na Defesa: toque no escudo.');
   });
 
-  it('a dica do Equipar nomeia as figuras dos destinos, que perderam a palavra (decisoes.md 2026-11-25 (4))', () => {
-    const [equip] = hintParagraphs('equip');
-    expect(equip).toContain('no destino, a espada (Ataque) ou o escudo (Defesa)');
+  it('o J "dobra" só quando dobra mesmo', () => {
+    expect(HINT_TEXT.playJ(24, 48)).toBe('Jogue o J: seu Ataque dobra, de 24 para 48.');
+    expect(HINT_TEXT.playJ(48, 72)).toBe('Jogue o J: seu Ataque sobe de 48 para 72.');
   });
 
-  it('a dica do Reflect diz as regras 16: volta menos a Defesa base dele, os Q quebram e 1 K segura', () => {
-    const [reflect] = hintParagraphs('reflect');
-    expect(reflect).toContain('menos a Defesa base dele; ele perde os Q, e 1 K dele segura o dano (o Ataque Absoluto fura todos)');
-    expect(reflect).not.toMatch(/K e Q/);
-  });
-
-  it('a dica 1 diz que você escolhe a ordem das numéricas (Equipar livre, E2 do sub-projeto 5)', () => {
-    const [equip] = hintParagraphs('equip');
-    expect(equip).toContain('na ordem que quiser');
-    // A compra reduzida (regra 15) é dita aqui: a dica do limite não a mostra.
-    expect(equip).toContain('cada especial na mão é uma carta a menos no próximo Equipar');
-    expect(equip).not.toMatch(/ordem em que saíram/);
-  });
-
-  it('a dica da Armadilha diz que, contra um K jogado, o A só destrói um K da Guarda, e que no seu turno ele também rouba', () => {
-    expect(hintParagraphs('trap')).toEqual([
-      'Janela de reação: quando o oponente ataca, você pode responder com um A, que destrói um J, Q ou K dele; quando ele joga K, o A só destrói um K da Guarda. Ou passar. No seu turno, o A vale como Armadilha ou como Roubo.',
-    ]);
-  });
-
-  it('a dica do Roubo diz o dano que o K anula e que nunca mata, e a cura do mesmo valor', () => {
-    const [steal] = hintParagraphs('steal');
-    expect(steal).toContain('um 10 com 3 J vale 40; o K não anula, e o roubo nunca mata');
-    expect(steal).toContain('você cura o mesmo valor');
-  });
-
-  it('a dica do limite da iniciativa diz 1 J e 1 Q por turno e que o outro espera na mão (regra 10)', () => {
-    expect(hintParagraphs('initiativeCap')).toEqual([
-      'Com a iniciativa, você põe só 1 J e 1 Q por turno nos Bônus; o outro espera na mão o próximo turno.',
-    ]);
-  });
-
-  it('a dica do limite diz os 4 especiais e a volta ao monte (regra 15)', () => {
-    expect(hintParagraphs('limit')).toEqual([
-      'Sua mão guarda no máximo 4 especiais: a que passaria disso volta ao monte, que é embaralhado. Jogue as especiais para abrir espaço.',
-    ]);
-  });
-
-  it('a dica do fim fala da Exódia e do convite para uma sala (o link "Jogar com um amigo" é da tela)', () => {
-    const [end] = hintParagraphs('end');
-    expect(end).toContain('Juízo Final: 4 K na Guarda');
-    expect(end).toContain('Chame alguém para uma sala.');
-  });
-});
-
-describe('a dica do Roubo S+', () => {
-  it('o texto da spec §7.5', () => {
-    expect(hintParagraphs('superSteal')).toEqual([
-      'Roubo S+: com 2 A na mão (o Selvagem vale como A), você rouba um J ou uma Q do oponente, que entra nos seus Bônus sem contar no limite da iniciativa. Toque no A, escolha o Roubo S+ e toque no J ou na Q dele.',
-    ]);
+  it('a do fim fala dos 4 K e chama para uma sala (o link "Jogar com um amigo" é da tela)', () => {
+    expect(END_HINT).toBe('Você também vence com 4 K na Guarda. Gostou? Chame alguém para uma sala.');
   });
 });

@@ -2,7 +2,7 @@
 // (sub-projeto 6 §3: os Coringas, as vidas e o relógio); o oponente na capa verde, em cima; a faixa central de tinta; você na
 // capa rosa, embaixo, com a mão; e o histórico numa gaveta (no PC, pela direita, por cima da mesa: decisoes.md 2026-11-26 (8), D1). É só vista: as interações chegam por props (`onSelectCard`, `onSelectTarget`, `onSeen`, `onOpenGraveyard`,
 // `onOpenMenu`) e a barra de ação entra pelo `actionBar`. Quem liga isso à sessão é a `PlayTable`. A textura de xilogravura vai só nos títulos e no grão do papel, por baixo
-// do conteúdo (spec §10.7). No tutorial, o `hint` traz o painel da dica (no PC, a faixa por cima do placar; no celular e no tablet, no alto dos campos) e a zona de que ela fala, que ganha o contorno parado (`data-dica`, desenhado em `styles.css`).
+// do conteúdo (spec §10.7). No tutorial, o `hint` traz o painel da dica (logo acima da mão, em todas as larguras) e o que ela acende: a carta e o botão da jogada sugerida (`data-acesa`, desenhado em `styles.css`).
 import { equipIsAutomaticByCount, type PlayerId } from '@coringa/engine';
 import type { Deadline, StateMessage } from '@coringa/protocol';
 import * as m from 'motion/react-m';
@@ -12,11 +12,12 @@ import { botTitle, equipOpponentText, scoreText } from '../../model/copy.ts';
 import { opponentDeciding } from '../../model/thinking.ts';
 import { FINAL_JUDGMENT_PREFETCH_GUARD } from '../../model/final-judgment.ts';
 import { completeDraft, draftBoard, draftSpecials } from '../../model/equip.ts';
+import { rowKey } from '../../model/effects.ts';
 import { newLineCount, type HistoryLine } from '../../model/history.ts';
 import { findInspectable, type Inspectable } from '../../model/inspect.ts';
 import type { TrainingLevel } from '../../model/local-room.ts';
 import { liveDeadline, type SessionSnapshot } from '../../model/session.ts';
-import type { HintZone } from '../../model/tutorial.ts';
+import type { Lit } from '../../model/tutorial.ts';
 import { useAnim } from '../anim/context.ts';
 import { loadScenes, prefetchFinalJudgmentVideo } from '../anim/scenes-loader.ts';
 import { LookZone } from '../cards/LooksProvider.tsx';
@@ -39,21 +40,13 @@ import { useClock } from './useClock.ts';
 import { useMediaQuery } from '../useMediaQuery.ts';
 import { useViewportCut } from '../useViewportCut.ts';
 
-/** A dica do tutorial: o painel (a tela o monta) e a zona de que ela fala, que ganha o contorno parado (`null`: sem contorno). */
+/** A dica do tutorial: o painel (a tela o monta) e o que ela acende (`null`: nada). */
 export interface TableHint {
-  zone: HintZone | null;
+  lit: Lit | null;
   panel: ReactNode;
-  /**
-   * O painel mostra uma dica que acabou de chegar: a situação dela ainda vale e ela tomou o painel na época (`state.epoch`) em curso.
-   * Uma que ficou lá de épocas anteriores (ninguém a marcou, e a situação voltou a valer) não conta. O painel mora no alto dos
-   * campos, que rolam: a rolagem da vez de atacar (`PlayTable`) espera a dica recém-chegada fechar, para o texto
-   * não sair da vista justo quando chega.
-   */
-  open?: boolean;
+  /** O jogador tocou uma numérica do Equipar: a frase passa a falar dela. */
+  onPickNumeric?: (cardId: string) => void;
 }
-
-/** As zonas da dica que moram no painel de baixo (Equipar, ordem, barra de ação e a janela de reação): o contorno vai no recipiente dele. */
-const BAR_ZONES: ReadonlySet<HintZone | null> = new Set(['equip', 'order', 'actionBar', 'reaction']);
 
 export interface TableProps {
   snapshot: SessionSnapshot;
@@ -94,9 +87,8 @@ export interface TableProps {
   /** O tutorial (um treino guiado): a faixa central diz "Tutorial, sem relógio", e não o nível do bot. */
   tutorial?: true;
   /**
-   * A dica do tutorial. No PC, a faixa por cima do placar (decisoes.md 2026-11-27 (1)): não empurra nada, e no PC os campos não rolam
-   * (empurrados, cortavam a sua Defesa). No celular e no tablet, no fluxo acima dos campos, dentro do contêiner que rola: empurra os
-   * campos e nunca é camada sobre a mão ou a barra. Um lugar só, nunca os dois. A zona ganha o contorno parado, sem animação.
+   * A dica do tutorial: logo acima da mão, perto da carta acesa e sem tapar as fileiras (autor, 2026-12-23; antes, a faixa por cima do placar
+   * no PC e o alto dos campos no celular).
    */
   hint?: TableHint;
   /** O título da mesa (só para leitor de tela): com a ref, ele fica focável por código, e a tela leva o foco a ele ao abrir. */
@@ -152,7 +144,6 @@ function TableView({
   // tirar largura da mão nem cobrir carta: no PC, no canto de cima da faixa de baixo; abaixo dele, flutuando no canto esquerdo do trilho de madeira (no
   // canto da faixa, a mão cheia do celular cobriria a primeira carta; na borda do campo, a fileira de defesa).
   const guide = replay || tutorial ? null : <SpecialsGuideButton />;
-  const hintZone = hint?.zone ?? null;
 
   // Segurar qualquer carta aberta a inspeciona (spec 2026-12-10, parte 4): o gancho só sabe de `[data-card-id]`; quem diz se a carta está
   // na `view`, de quem é e o papel do Selvagem é o `findInspectable`. A carta aberta é a foto de quando abriu, até fechar.
@@ -215,6 +206,17 @@ function TableView({
     drafts[drafts.length - 1]?.scrollIntoView?.({ block: 'nearest' });
   }, [draftKey]);
 
+  // No tutorial, a fileira de que a frase fala fica à vista: as suas a cada Equipar, e a que o J ou a Q aumenta, também quando a opção da
+  // carta tocada faz a barra crescer. A rolagem parte do alto, para a sobra do Equipar não esconder o campo dele.
+  const guidedRow = hint === undefined || busy ? null : equipping || hint.lit?.button === 'PLAY_Q' ? 'DEF' : hint.lit?.button === 'PLAY_J' ? 'ATK' : null;
+  useEffect(() => {
+    if (guidedRow === null) return;
+    const row = document.querySelector(`[data-fileira="${rowKey(me, guidedRow)}"]`);
+    const fields = row?.closest('[data-campos]');
+    if (fields) fields.scrollTop = 0;
+    row?.scrollIntoView?.({ block: 'nearest' });
+  }, [guidedRow, view.round, selectedCardId, me]);
+
   const ui: TableUi = {
     marked: marks.cards,
     zones: marks.zones,
@@ -232,7 +234,9 @@ function TableView({
     onSelectTarget,
     handDrag,
     onSeen,
-    hintZone,
+    // Durante as batidas nada convida: os controles estão travados.
+    lit: busy ? null : hint?.lit,
+    onPickNumeric: hint?.onPickNumeric,
     desolated: snapshot.desolated,
     kept: snapshot.kept,
   };
@@ -294,12 +298,6 @@ function TableView({
               thinking={thinking}
               opponentTitle={training !== undefined && !tutorial ? botTitle(names.opponent, training) : undefined}
             />
-            {/* A dica do tutorial no PC: a faixa por cima do placar (tapa as barras de vida enquanto aberta). */}
-            {pc && hint ? (
-              <div data-dica-faixa className="absolute inset-x-0 top-0 z-20">
-                {hint.panel}
-              </div>
-            ) : null}
           </div>
           {/* Em telas baixas os campos e a faixa rolam por dentro; a mão e a barra de ação ficam sempre à vista, e a sua vez (o foco
               no painel de baixo) não rola nada. No PC eles não crescem além do que pedem (a sobra fica com a mão e a barra). O `layoutScroll` diz ao Motion que este contêiner rola: sem ele, a rolagem
@@ -312,7 +310,6 @@ function TableView({
           >
             {/* A liderança (bloco C, ponto 13): as fileiras dos dois campos informam os totais num armazém só (não põe nó no DOM). */}
             <LeadProvider>
-            {pc ? null : hint?.panel}
             {/* Cada campo veste a aparência do dono (decks e raças, fatia 2): o `LookZone` não põe nó no DOM. */}
             <LookZone owner={view.opponent.id}>
             <PlayerField
@@ -361,10 +358,10 @@ function TableView({
           <div data-faixa-baixo data-reserva-chat={room?.chat && !replay ? '' : undefined} className="relative flex flex-none flex-col pb-[env(safe-area-inset-bottom)] pc:grid pc:flex-1 pc:grid-cols-[35fr_65fr] pc:content-center pc:items-center pc:px-6 pc:pb-2 pc:text-papel">
             {/* A consulta de ataques especiais no PC: no canto de cima da faixa, por cima dela (abaixo do PC ela mora no trilho). */}
             {pc && guide ? <div className="absolute left-4 top-3 z-10">{guide}</div> : null}
+            {hint?.panel}
             <Hand cards={self.hand} />
             {actionBar ? (
               <div
-                data-dica={BAR_ZONES.has(hintZone) ? hintZone : undefined}
                 // Os pingos do carimbo (bloco D do playtest, ponto 5): um ouvinte só, aqui, para todos os carimbos da barra e dos painéis.
                 onPointerUp={reduced ? undefined : stampInk}
                 className="madeira-escura px-3 pb-3.5 pt-2.5 text-papel pc:min-w-0 pc:bg-none pc:px-0 pc:pb-0 pc:pt-0"

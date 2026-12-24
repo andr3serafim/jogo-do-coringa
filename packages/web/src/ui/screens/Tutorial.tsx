@@ -1,20 +1,20 @@
 // O tutorial (`/tutorial`, spec do polimento, fatia 4): uma partida de treino de verdade contra o bot Fácil, na semente em que as
-// especiais aparecem cedo (`TUTORIAL_SEED`), com dicas por situação num painel. É a mesma mesa do treino (`local-game.tsx` cria a
-// sala e a sessão), com a faixa "Tutorial" e o painel de dica. Não é um roteiro: o jogador joga o que quiser, e a dica certa
-// aparece quando a situação acontece (`tutorialHint`, no modelo). Como em toda partida, a ordem não sai sozinha: quem lê a dica da ordem
+// especiais aparecem cedo (`TUTORIAL_SEED`), com uma frase curta por jogada e a carta certa acesa. É a mesma mesa do treino (`local-game.tsx`
+// cria a sala e a sessão), com a faixa "Tutorial" e o painel de dica. Não é um roteiro: o jogador joga o que quiser, e a frase certa
+// aparece quando a situação acontece (`currentHint`, no modelo). Como em toda partida, a ordem não sai sozinha: quem lê a dica da ordem
 // escolhe sem pressa.
 //
 // Esta tela chega por `React.lazy` (`App.tsx`), e é a única que importa o painel, os textos e a semente: nada disso pesa no
 // JavaScript inicial (`scripts/smoke.ts` confere). A semente é sempre a do tutorial, nunca a da URL, e as dicas recomeçam a cada
 // vez que a tela abre (o que fica guardado é só `coringa:tutorial`: `done` quando a dica do fim aparece, `skipped` no "Pular").
 import { TUTORIAL_SEED } from '@coringa/sim/tutorial';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { BACK_HOME_LABEL, TRAINING_CONCEDE_WARNING } from '../../model/copy.ts';
 import type { TrainingLevel } from '../../model/local-room.ts';
 import type { Session } from '../../model/session.ts';
 import type { KeyValueStore } from '../../model/storage.ts';
 import { TUTORIAL_FAILED_TITLE, TUTORIAL_LOADING_TEXT } from '../../model/tutorial-copy.ts';
-import { acknowledgeHint, advanceHint, hintHolding, NO_HINT, type HintFlow } from '../../model/tutorial.ts';
+import { acknowledgeHint, advanceHint, currentHint, NO_HINT, tutorialOver, type HintFlow, type Situation } from '../../model/tutorial.ts';
 import { useKeep } from '../account-context.ts';
 import { EndHintNote, HintPanel } from '../table/HintPanel.tsx';
 import { PlayTable } from '../table/PlayTable.tsx';
@@ -59,7 +59,7 @@ export default function Tutorial({ store, load = loadLocalRoom, reload = default
     load()
       .then((module) => {
         if (!live) return;
-        const game = openLocalRoom(module, { seed: TUTORIAL_SEED, level: LEVEL, store, tutorial: true });
+        const game = openLocalRoom(module, { seed: TUTORIAL_SEED, level: LEVEL, store });
         dispose = game.dispose;
         setStep({ kind: 'playing', session: game.session, seedOf: game.seedOf });
       })
@@ -93,46 +93,36 @@ interface TutorialTableProps {
 function TutorialTable({ session, seedOf, store }: TutorialTableProps) {
   const keep = useKeep(store);
   useGameDiagnostic(session, 'TUTORIAL', LEVEL, seedOf);
-  const { state } = useSession(session);
-  // A dica no painel e as vistas moram só aqui (recarregar recomeça); a cada `state` novo o fluxo avança (ajuste durante o
-  // desenho, como a `Table` faz com as linhas do histórico: sem um desenho a mais com a dica velha).
+  const { state, legal, equipDraft, equipConfirmed } = useSession(session);
+  const [picked, setPicked] = useState<string | null>(null);
+  const situation: Situation | null =
+    state === null ? null : { view: state.view, events: state.events, legal, draft: equipDraft, picked, confirmed: equipConfirmed !== 'none' };
+  // As vistas e a fila moram só aqui (recarregar recomeça); a cada `state` novo o fluxo avança (ajuste durante o desenho, como a `Table` faz
+  // com as linhas do histórico: sem um desenho a mais com a dica velha).
   const [flow, setFlow] = useState<HintFlow>(NO_HINT);
   const [lastState, setLastState] = useState<typeof state>(null);
   if (state !== lastState) {
     setLastState(state);
-    if (state !== null) setFlow(advanceHint(flow, state.view, state.events, state.epoch));
+    if (situation !== null) setFlow(advanceHint(flow, situation));
   }
   const [skipped, setSkipped] = useState(false);
-  // Com a dica do fim vista (ou saída do painel), o tutorial acabou: nada depois dela.
-  const finished = flow.current === null && flow.seen.has('end');
-  const shown = !skipped && !finished;
+  const shown = !skipped && !tutorialOver(flow);
+  const current = shown && situation !== null ? currentHint(flow, situation) : null;
 
   // A dica do fim vai dentro do painel de fim da partida (o `EndPanel` é um diálogo modal: uma dica fora dele ficaria inerte atrás
   // dele, sem clique, sem foco e fora da árvore de acessibilidade). Aparecer ali é chegar ao fim do tutorial: `done` fica guardado
   // nesse momento, sem "Entendi". Sem o painel de fim aberto (as batidas ainda tocam, ou a pessoa recolheu o painel), a nota não
   // existe, e o tutorial só fica concluído quando ela aparece.
-  const current = flow.current;
   const markDone = useCallback(() => keep({ tutorial: 'done' }), [keep]);
 
-  // O contorno só vale enquanto a situação da dica vale: uma dica que ficou no painel depois de a situação passar não contorna
-  // (por exemplo, a do Equipar não contorna o painel da ordem).
-  const holding = useMemo(
-    () => (state !== null && current !== null ? hintHolding(state.view, state.events, current) : null),
-    [state, current],
-  );
-
-  // `open` (que segura a rolagem da vez de atacar, no celular) é só da dica que chegou nesta época: uma que ficou no painel e cuja
-  // situação voltou a valer vários turnos depois (o Selvagem na mão, os buffs) não prende a rolagem para sempre.
   const hint: TableHint | undefined = shown
     ? {
-        zone: holding?.zone ?? null,
-        open: holding !== null && current !== 'end' && flow.epoch === state?.epoch,
+        lit: current?.lit ?? null,
+        onPickNumeric: setPicked,
         panel: (
           <HintPanel
-            hint={current === 'end' ? null : current}
-            onGotIt={() => {
-              if (state !== null) setFlow(acknowledgeHint(flow, state.view, state.events, state.epoch));
-            }}
+            hint={current}
+            onGotIt={() => setFlow(acknowledgeHint(flow))}
             onSkip={() => {
               keep({ tutorial: 'skipped' });
               setSkipped(true);
@@ -149,7 +139,7 @@ function TutorialTable({ session, seedOf, store }: TutorialTableProps) {
       training={LEVEL}
       tutorial
       hint={hint}
-      endNote={shown && current === 'end' ? <EndHintNote onShown={markDone} /> : undefined}
+      endNote={shown && flow.asking === 'end' ? <EndHintNote onShown={markDone} /> : undefined}
       onNewRoom={goHome}
       newRoomLabel={BACK_HOME_LABEL}
       onExit={goHome}

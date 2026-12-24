@@ -847,8 +847,4 @@ describe('o contorno das zonas de soltura (styles.css)', () => {
       if (/\b(outline|box-shadow)\s*:/.test(body)) expect(selector).toContain('::before');
     }
   });
-
-  it('o bloco da dica do tutorial continua onde o teste dele o procura (a soltura vem antes dele)', () => {
-    expect(css.indexOf('[data-soltar] {')).toBeLessThan(css.indexOf('[data-dica] {'));
-  });
 });

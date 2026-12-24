@@ -1,189 +1,360 @@
-// As dicas do tutorial (plano da fatia 4). Puro: escolhe qual dica a tela mostra agora; quem guarda as vistas e escreve os
-// textos é a tela. Nenhuma regra aqui: a situação de cada dica sai da `view`, dos eventos da mensagem `state` e das ações
-// legais do motor (`legalActions`).
-import { initiativeBlocks, legalActions, type Action, type GameEvent, type PlayerView } from '@coringa/engine';
+// As dicas do tutorial (spec 2026-12-23-cinco-melhorias §1). Puro: a frase de agora e o que acende na mesa; quem guarda as vistas e desenha é
+// a tela. Nenhuma regra aqui: a jogada sugerida é sempre uma da lista legal, e os números saem do motor (`previewAttack`, `attackPower`,
+// `stealPreview`).
+//
+// Dois tipos de frase. A que pede uma jogada (`lit` preenchido) acende a carta e o botão dela e sai sozinha quando a jogada é feita, ou quando a
+// vez passa: a carta acesa é só um convite, e a frase é refeita a cada estado, nunca de um roteiro. A que só conta algo que aconteceu
+// (`lit` nulo) espera o "Entendi", numa fila atrás das que pedem jogada. Cada uma aparece uma vez; só a do Equipar guia os dois do começo.
+import {
+  attackPower,
+  defensePower,
+  equipIsAutomatic,
+  initiativeBlocks,
+  OPENING_ROUNDS,
+  previewAttack,
+  stealPreview,
+  type GameEvent,
+  type PlayerView,
+  type SpecialCard,
+} from '@coringa/engine';
+import type { PlayerAction } from '@coringa/protocol';
+import { draftBoard, nextDestinations, remainingCards, type EquipPick } from './equip.ts';
+import { tablePlays } from './plays.ts';
+import { HINT_TEXT } from './tutorial-copy.ts';
 
-/** As dicas, na ordem de prioridade: com duas valendo ao mesmo tempo, a primeira da lista sai e a outra espera. */
 export type HintId =
   | 'equip'
-  | 'quad'
-  | 'resurrectionWindow'
+  | 'resurrection'
   | 'order'
-  | 'firstAttack'
-  | 'buffs'
+  | 'playJ'
+  | 'playQ'
+  | 'playK'
   | 'steal'
   | 'superSteal'
-  | 'trap'
-  | 'wild'
   | 'devastation'
   | 'reflect'
+  | 'trap'
+  | 'attackHits'
+  | 'attackHeld'
+  | 'attackGuarded'
+  | 'spent'
+  | 'reflected'
+  | 'quad'
+  | 'wild'
   | 'initiativeCap'
-  | 'limit'
+  | 'heldSpecials'
   | 'end';
 
-/** A zona da mesa de que a dica fala (a tela a destaca). */
-export type HintZone = 'equip' | 'rows' | 'order' | 'actionBar' | 'hand' | 'reaction' | 'end';
+/** O que acende na mesa: as cartas, pelo id, e o botão da jogada. */
+export interface Lit {
+  cards: readonly string[];
+  /** O destino do Equipar (`ATK`, `DEF`), a chave da jogada da carta (`CardPlay.key`: `PLAY_J`, `STEAL:ATK`) ou o tipo da ação (`DECLARE_ATTACK`). */
+  button: string;
+  /** A jogada sugerida, da lista legal. No Equipar, que se monta carta a carta, não há uma. */
+  action: PlayerAction | null;
+}
 
 export interface Hint {
   id: HintId;
-  zone: HintZone;
+  text: string;
+  /** `null`: a frase não pede jogada, e o painel mostra "Entendi". */
+  lit: Lit | null;
 }
 
-/** O que a situação de uma dica pode olhar: a vista de quem joga, os eventos do `state` atual e as jogadas que ele tem. */
-interface Situation {
+/** O que as dicas olham: o último `state` e o rascunho do Equipar. */
+export interface Situation {
   view: PlayerView;
+  /** Os eventos do `state` atual, já redigidos para `view.me`. */
   events: readonly GameEvent[];
-  legal: readonly Action[];
+  legal: readonly PlayerAction[];
+  /** As escolhas do Equipar até aqui. */
+  draft: readonly EquipPick[];
+  /** A numérica que o jogador tocou no Equipar; sem toque, a primeira que falta. */
+  picked: string | null;
+  /** A montagem do Equipar já saiu (inclusive a que ainda está em voo). */
+  confirmed: boolean;
 }
 
-const canDo = (legal: readonly Action[], ...types: Action['type'][]): boolean => legal.some((action) => types.includes(action.type));
+type Rule = { id: HintId; hint: (s: Situation) => Hint | null };
 
-/** A fase principal do ataque, na vez de quem vê (fora dela a lista de ações legais é vazia). */
+const ask = (id: HintId, text: string, button: string, cards: readonly string[] = [], action: PlayerAction | null = null): Hint => ({
+  id,
+  text,
+  lit: { cards, button, action },
+});
+const tell = (id: HintId, text: string): Hint => ({ id, text, lit: null });
+
 const inMyTurn = ({ view }: Situation): boolean => view.phase.kind === 'ATTACK_MAIN' && view.phase.player === view.me;
 
-/** Há um J, Q ou K da mão que as ações legais deixam jogar (o K é sempre de verdade; no J e no Q, o Selvagem não vale). */
-const playsRealBuff = ({ view, legal }: Situation): boolean =>
-  legal.some(
-    (action) =>
-      action.type === 'PLAY_K' ||
-      ((action.type === 'PLAY_J' || action.type === 'PLAY_Q') &&
-        view.self.hand.some((card) => card.id === action.cardId && card.kind !== 'WILD')),
-  );
+type ActionOf<T extends PlayerAction['type']> = Extract<PlayerAction, { type: T }>;
+const legalOf = <T extends PlayerAction['type']>({ legal }: Situation, type: T): ActionOf<T>[] =>
+  legal.filter((action): action is ActionOf<T> => action.type === type);
 
-/**
- * Em ordem de prioridade. Cada situação vale só enquanto a coisa acontece: ao mudar de fase ou de vez, a dica de antes não
- * volta, mesmo sem ter sido vista.
- */
-const HINTS: ReadonlyArray<Hint & { holds: (situation: Situation) => boolean }> = [
-  {
-    id: 'equip',
-    zone: 'equip',
-    holds: ({ view }) => view.phase.kind === 'EQUIP' && view.self.pending.length > 0 && !view.self.equipSubmitted,
-  },
-  {
-    // Uma quadra que se formou agora (de qualquer lado) ou que já está no seu campo.
-    id: 'quad',
-    zone: 'rows',
-    holds: ({ view, events }) => events.some((event) => event.type === 'QuadFormed') || view.self.quads.length > 0,
-  },
-  // A janela da Ressurreição (ponto 16): a sua, com a Ressurreição para usar antes do ataque.
-  {
-    id: 'resurrectionWindow',
-    zone: 'actionBar',
-    holds: ({ view, legal }) => view.phase.kind === 'RESURRECTION' && view.phase.source !== 'FUSION'
-      && (canDo(legal, 'RESURRECT') || canDo(legal, 'RESURRECT_PLUS')),
-  },
-  { id: 'order', zone: 'order', holds: ({ view, legal }) => view.phase.kind === 'ORDER_CHOICE' && canDo(legal, 'CHOOSE_ORDER') },
-  { id: 'firstAttack', zone: 'actionBar', holds: (situation) => inMyTurn(situation) && canDo(situation.legal, 'DECLARE_ATTACK') },
-  {
-    // Só com um J, Q ou K de verdade jogável: o Selvagem que joga como J ou Q (o motor o oferece) não conta, a dica dele é a `wild`.
-    id: 'buffs',
-    zone: 'hand',
-    holds: (situation) => inMyTurn(situation) && playsRealBuff(situation),
-  },
-  // O Roubo (E3): o A na sua vez, com uma numérica do oponente para levar.
-  { id: 'steal', zone: 'hand', holds: (situation) => inMyTurn(situation) && canDo(situation.legal, 'STEAL') },
-  // O Roubo S+ (spec 2026-12-03-roubo-s-mais §7.5): 2 Ases na sua vez, com um J ou uma Q dele que cabe nos seus Bônus.
-  { id: 'superSteal', zone: 'hand', holds: (situation) => inMyTurn(situation) && canDo(situation.legal, 'SUPER_STEAL') },
-  { id: 'trap', zone: 'reaction', holds: ({ view, legal }) => view.phase.kind === 'REACTION' && canDo(legal, 'TRAP') },
-  {
-    id: 'wild',
-    zone: 'hand',
-    holds: (situation) => inMyTurn(situation) && situation.view.self.hand.some((card) => card.kind === 'WILD'),
-  },
-  // A Devastação (F3): o botão dela aparece na barra de ação quando o motor a oferece.
-  { id: 'devastation', zone: 'actionBar', holds: (situation) => inMyTurn(situation) && canDo(situation.legal, 'DEVASTATE') },
-  {
-    // Você pode responder a um ataque com o seu, ou o oponente acabou de responder com o dele (os eventos vêm redigidos para você).
-    id: 'reflect',
-    zone: 'hand',
-    holds: ({ view, events, legal }) =>
-      canDo(legal, 'REFLECT') || events.some((event) => event.type === 'ReflectPlayed' && event.player !== view.me),
-  },
-  // O limite da iniciativa (regra 10): na sua vez, com a iniciativa, você já pôs o J (ou a Q) do turno e tem outro na mão, sem o Bônus.
-  {
-    id: 'initiativeCap',
-    zone: 'hand',
-    holds: (situation) =>
-      inMyTurn(situation) &&
-      (['J', 'Q'] as const).some(
-        (role) => initiativeBlocks(situation.view, situation.view.me, role) && situation.view.self.hand.some((card) => card.kind === role),
-      ),
-  },
-  // O limite de 4 especiais (E3): uma especial sua acabou de sair da mão (de volta ao monte na RETURN da regra 15, ao cemitério na BURN). A
-  // compra reduzida (FEWER, sem carta) não conta: no tutorial ela vem no 2º Equipar, vazio, que sai sozinho e a ordem toma o painel logo
-  // depois; quem a explica é a dica do Equipar.
-  {
-    id: 'limit',
-    zone: 'hand',
-    holds: ({ view, events }) =>
-      events.some((event) => event.type === 'HandLimitPenalty' && event.player === view.me && event.cards.length > 0),
-  },
-  { id: 'end', zone: 'end', holds: ({ view }) => view.phase.kind === 'GAME_OVER' },
-];
+/** A carta da mão com esse id, se for de verdade (as frases do J, da Q, do K e do A não falam do Selvagem). */
+const realInHand = ({ view }: Situation, id: string): SpecialCard | null =>
+  view.self.hand.find((card) => card.id === id && card.kind !== 'WILD') ?? null;
 
-/** No fim da partida a dica do fim vem antes das outras: é a que convida a jogar com um amigo e fecha o tutorial. */
-const AT_GAME_OVER: typeof HINTS = [...HINTS.filter((hint) => hint.id === 'end'), ...HINTS.filter((hint) => hint.id !== 'end')];
+/** O nome das cartas de uma jogada combinada, na frase: "K, J e Selvagem". */
+const names = (cards: readonly SpecialCard[]): string[] => cards.map((card) => (card.kind === 'WILD' ? 'Selvagem' : card.kind));
+const handNames = ({ view }: Situation, ids: readonly string[]): string[] =>
+  names(ids.flatMap((id) => view.self.hand.filter((card) => card.id === id)));
 
-/**
- * A dica do momento: a primeira da lista cuja situação vale agora e que ainda não está em `seen`; `null` se não há. Só no
- * fim da partida a do fim passa na frente. Uma dica cuja situação passou não é devolvida depois, e uma já vista não volta.
- * `events` são os do `state` atual, já redigidos para `view.me`.
- */
-export function tutorialHint(view: PlayerView, events: readonly GameEvent[], seen: ReadonlySet<HintId>): Hint | null {
-  const situation: Situation = { view, events, legal: legalActions(view) };
-  for (const hint of view.phase.kind === 'GAME_OVER' ? AT_GAME_OVER : HINTS) {
-    if (!seen.has(hint.id) && hint.holds(situation)) return { id: hint.id, zone: hint.zone };
+/** O Equipar do começo, carta a carta: a fileira com menos cartas é a da vez, e no empate é o Ataque. */
+function equip(s: Situation): Hint | null {
+  const { view, draft, picked } = s;
+  if (view.phase.kind !== 'EQUIP' || view.round > OPENING_ROUNDS || s.confirmed || legalOf(s, 'EQUIP').length === 0) return null;
+  if (view.self.pending.length === 0 && equipIsAutomatic(view.config, view.round, view.self)) return null;
+  const left = remainingCards(view, draft);
+  const card = left.find((candidate) => candidate.id === picked) ?? left[0];
+  if (card === undefined) return ask('equip', HINT_TEXT.equipConfirm, 'EQUIP');
+  const board = draftBoard(view, draft);
+  const row = board.attackRow.length <= board.defenseRow.length ? 'ATK' : 'DEF';
+  if (!nextDestinations(view, [...s.legal], draft).includes(row)) return null;
+  return ask('equip', (row === 'ATK' ? HINT_TEXT.equipAttack : HINT_TEXT.equipDefense)(card.value), row, [card.id]);
+}
+
+function resurrection(s: Situation): Hint | null {
+  const { phase } = s.view;
+  if (phase.kind !== 'RESURRECTION' || phase.source === 'FUSION') return null;
+  const action = legalOf(s, 'RESURRECT')[0] ?? legalOf(s, 'RESURRECT_PLUS')[0];
+  return action ? ask('resurrection', HINT_TEXT.resurrection, 'RESURRECT', [], action) : null;
+}
+
+function order(s: Situation): Hint | null {
+  const first = legalOf(s, 'CHOOSE_ORDER').find((action) => action.first);
+  return first ? ask('order', HINT_TEXT.order, 'CHOOSE_ORDER', [], first) : null;
+}
+
+/** O J e a Q de verdade, só quando o total da fileira sobe (com a fileira vazia, não há o que dobrar). */
+function buff(s: Situation, id: 'playJ' | 'playQ'): Hint | null {
+  if (!inMyTurn(s)) return null;
+  const type = id === 'playJ' ? 'PLAY_J' : 'PLAY_Q';
+  const { self } = s.view;
+  for (const action of legalOf(s, type)) {
+    const card = realInHand(s, action.cardId);
+    if (card === null) continue;
+    const [before, after] =
+      type === 'PLAY_J'
+        ? [attackPower(self), attackPower({ ...self, attackBuffs: [...self.attackBuffs, card] })]
+        : [defensePower(self), defensePower({ ...self, defenseBuffs: [...self.defenseBuffs, card] })];
+    if (after > before) return ask(id, HINT_TEXT[id](before, after), type, [card.id], action);
   }
   return null;
 }
 
-/**
- * A dica `id` ainda vale nesta `view` e nestes eventos? Devolve a dica (com a zona) ou `null`. Olha só a situação dela: uma dica de
- * prioridade maior valendo junto não a esconde (`tutorialHint` é quem escolhe qual sai).
- */
-export function hintHolding(view: PlayerView, events: readonly GameEvent[], id: HintId): Hint | null {
-  const hint = HINTS.find((candidate) => candidate.id === id);
-  if (!hint || !hint.holds({ view, events, legal: legalActions(view) })) return null;
-  return { id: hint.id, zone: hint.zone };
+function playK(s: Situation): Hint | null {
+  const action = inMyTurn(s) ? legalOf(s, 'PLAY_K').find(({ cardIds }) => cardIds.length === 1) : undefined;
+  return action ? ask('playK', HINT_TEXT.playK, 'PLAY_K:1', action.cardIds, action) : null;
 }
 
-/** O que o painel guarda entre uma mensagem `state` e a seguinte. */
+/** O Roubo que mais tira vida; no empate, para uma fileira com vaga (na cheia, a última carta sairia) e, com as duas livres, para o Ataque. */
+function steal(s: Situation): Hint | null {
+  if (!inMyTurn(s)) return null;
+  const { self, config } = s.view;
+  const fit = { ATK: self.attackRow.length < config.rowLimit ? 2 : 0, DEF: self.defenseRow.length < config.rowLimit ? 1 : 0 };
+  let best: { action: ActionOf<'STEAL'>; value: number; damage: number; heal: number } | null = null;
+  for (const action of legalOf(s, 'STEAL')) {
+    const outcome = realInHand(s, action.cardId) ? stealPreview(s.view, action.targetId) : null;
+    if (outcome === null || outcome.damage === 0) continue;
+    const better = best === null || outcome.damage > best.damage || (outcome.damage === best.damage && fit[action.row] > fit[best.action.row]);
+    if (!better) continue;
+    const card = [...s.view.opponent.attackRow, ...s.view.opponent.defenseRow].find(({ id }) => id === action.targetId)!;
+    best = { action, value: card.value, damage: outcome.damage, heal: outcome.heal };
+  }
+  if (best === null) return null;
+  const { action, value, damage, heal } = best;
+  return ask('steal', HINT_TEXT.steal(value, damage, heal), `STEAL:${action.row}`, [action.cardId, action.targetId], action);
+}
+
+function superSteal(s: Situation): Hint | null {
+  const action = inMyTurn(s) ? legalOf(s, 'SUPER_STEAL')[0] : undefined;
+  return action ? ask('superSteal', HINT_TEXT.superSteal, 'SUPER_STEAL', [...action.aceIds, action.targetId], action) : null;
+}
+
+function devastation(s: Situation): Hint | null {
+  const action = inMyTurn(s) ? tablePlays(s.view, [...s.legal]).devastate[0] : undefined;
+  if (action?.type !== 'DEVASTATE') return null;
+  const cards = handNames(s, [action.kId, action.aId, action.xId]);
+  const row = action.row === 'ATK' ? 'o Ataque' : 'a Defesa';
+  return ask('devastation', HINT_TEXT.devastation(cards, row), `DEVASTATE:${action.row}`, [], action);
+}
+
+const BACK = { ATTACK: 'o golpe', DEVASTATION: 'a Devastação' } as const;
+
+/** Contra a Defesa Absoluta dele, nada volta: a frase não promete. */
+function reflect(s: Situation): Hint | null {
+  const { phase, opponent } = s.view;
+  if (phase.kind !== 'REACTION' || opponent.absoluteDefense || legalOf(s, 'REFLECT').length === 0) return null;
+  const action = tablePlays(s.view, [...s.legal]).reflect;
+  if (action?.type !== 'REFLECT') return null;
+  const back = BACK[phase.trigger === 'DEVASTATION' ? 'DEVASTATION' : 'ATTACK'];
+  return ask('reflect', HINT_TEXT.reflect(handNames(s, [action.kId, action.jId, action.qId]), back), 'REFLECT', [], action);
+}
+
+/** A Armadilha na janela de reação: contra o ataque, o J dele vem antes da Q e do K; contra o K que ele pôs, é o K. */
+function trap(s: Situation): Hint | null {
+  const { phase, opponent } = s.view;
+  if (phase.kind !== 'REACTION' || (phase.trigger !== 'ATTACK' && phase.trigger !== 'K_PLAYED')) return null;
+  const traps = legalOf(s, 'TRAP').filter((action) => realInHand(s, action.cardId) !== null);
+  const king = ['o K', opponent.guard] as const;
+  const zones = phase.trigger === 'K_PLAYED' ? [king] : [['o J', opponent.attackBuffs] as const, ['a Q', opponent.defenseBuffs] as const, king];
+  for (const [target, cards] of zones) {
+    const action = traps.find(({ targetId }) => cards.some((card) => card.id === targetId));
+    if (action === undefined) continue;
+    const text = phase.trigger === 'K_PLAYED' ? HINT_TEXT.trapGuard : HINT_TEXT.trapAttack(target);
+    return ask('trap', text, 'TRAP', [action.cardId, action.targetId], action);
+  }
+  return null;
+}
+
+/** O Atacar, com a frase do que a prévia do motor diz que acontece. */
+function attack(s: Situation, id: 'attackHits' | 'attackHeld' | 'attackGuarded'): Hint | null {
+  const action = inMyTurn(s) ? legalOf(s, 'DECLARE_ATTACK')[0] : undefined;
+  if (action === undefined) return null;
+  const { outcome, attack: power, defense, damage } = previewAttack(s.view, 'self');
+  const now =
+    outcome === 'GUARD_ABSORBS' ? 'attackGuarded'
+    : outcome === 'ABSOLUTE_DEFENSE' || (outcome === 'DAMAGE' && damage === 0) ? 'attackHeld'
+    : outcome === 'DAMAGE' ? 'attackHits'
+    : null;
+  if (now !== id) return null;
+  return ask(id, id === 'attackHits' ? HINT_TEXT.attackHits(power, defense, damage) : HINT_TEXT[id], 'DECLARE_ATTACK', [], action);
+}
+
+/** As que pedem jogada, em ordem: com duas valendo, a primeira sai e a outra espera. O básico antes das combinações, e o Atacar por último. */
+const ASKS: readonly Rule[] = [
+  { id: 'equip', hint: equip },
+  { id: 'resurrection', hint: resurrection },
+  { id: 'order', hint: order },
+  { id: 'reflect', hint: reflect },
+  { id: 'trap', hint: trap },
+  { id: 'playJ', hint: (s) => buff(s, 'playJ') },
+  { id: 'playQ', hint: (s) => buff(s, 'playQ') },
+  { id: 'playK', hint: playK },
+  { id: 'steal', hint: steal },
+  { id: 'superSteal', hint: superSteal },
+  { id: 'devastation', hint: devastation },
+  { id: 'attackHits', hint: (s) => attack(s, 'attackHits') },
+  { id: 'attackHeld', hint: (s) => attack(s, 'attackHeld') },
+  { id: 'attackGuarded', hint: (s) => attack(s, 'attackGuarded') },
+];
+
+/** O golpe levou a frente das duas fileiras (contra a Defesa vazia, ou com os 4 Q, uma delas fica, e a frase não valeria). */
+function spent({ events }: Situation): Hint | null {
+  if (!events.some((event) => event.type === 'DamageDealt')) return null;
+  const left = (row: 'ATK' | 'DEF') => events.some((event) => event.type === 'CardsRemovedFromRow' && event.row === row);
+  return left('ATK') && left('DEF') ? tell('spent', HINT_TEXT.spent) : null;
+}
+
+function reflected({ view, events }: Situation): Hint | null {
+  for (const event of events) {
+    if (event.type !== 'ReflectPlayed' || event.player === view.me) continue;
+    const { k, j, q } = event.reflect;
+    const back = event.against === 'DEVASTATION' ? 'a sua Devastação' : 'o seu golpe';
+    return tell('reflected', HINT_TEXT.reflected(names([k, j, q]), back));
+  }
+  return null;
+}
+
+/** Uma quadra que se formou agora, de qualquer lado. Sem alvo no cemitério, ela não dá a Ressurreição. */
+function quad({ view, events }: Situation): Hint | null {
+  for (const event of events) {
+    if (event.type !== 'QuadFormed') continue;
+    const count = event.player === view.me ? view.self.resurrectionCount : view.opponent.resurrectionCount;
+    return tell('quad', HINT_TEXT.quad(event.quad.value, count > 0));
+  }
+  return null;
+}
+
+const wild = (s: Situation): Hint | null =>
+  inMyTurn(s) && s.view.self.hand.some((card) => card.kind === 'WILD') ? tell('wild', HINT_TEXT.wild) : null;
+
+/** O limite da iniciativa (regra 10): você já pôs o J (ou a Q) do turno e tem outro na mão. */
+const initiativeCap = (s: Situation): Hint | null =>
+  inMyTurn(s) &&
+  (['J', 'Q'] as const).some((role) => initiativeBlocks(s.view, s.view.me, role) && s.view.self.hand.some((card) => card.kind === role))
+    ? tell('initiativeCap', HINT_TEXT.initiativeCap)
+    : null;
+
+/** A compra veio menor pelas especiais guardadas (regra 15). */
+const heldSpecials = ({ view, events }: Situation): Hint | null =>
+  events.some((event) => event.type === 'HandLimitPenalty' && event.player === view.me && (event.fewer > 0 || event.cards.length > 0))
+    ? tell('heldSpecials', HINT_TEXT.heldSpecials)
+    : null;
+
+/** As que só contam o que aconteceu: entram na fila quando acontecem. */
+const TELLS: readonly Rule[] = [
+  { id: 'spent', hint: spent },
+  { id: 'reflected', hint: reflected },
+  { id: 'quad', hint: quad },
+  { id: 'heldSpecials', hint: heldSpecials },
+  { id: 'initiativeCap', hint: initiativeCap },
+  { id: 'wild', hint: wild },
+];
+
+/** O que o tutorial guarda entre um `state` e o seguinte. */
 export interface HintFlow {
-  /** A dica que está no painel (`null`: nenhuma). Fica até o "Entendi" ou até outra tomar o lugar. */
-  current: HintId | null;
-  /** As que a pessoa já viu: com "Entendi", ou que saíram do painel depois de a situação passar (cada uma aparece uma vez). */
+  /** A que pede jogada, no último `state` (`end` com a partida encerrada). */
+  asking: HintId | null;
+  /** As que só contam algo e ninguém marcou com "Entendi", com o texto de quando aconteceram. */
+  waiting: readonly Hint[];
+  /** As que já passaram: cada uma aparece uma vez. */
   seen: ReadonlySet<HintId>;
-  /**
-   * A época (`state.epoch`) do `state` em que `current` tomou o painel; `null` sem dica. Não anda enquanto a mesma dica segue lá:
-   * a tela só a trata como "recém-chegada" (e segura a rolagem da vez de atacar) na época em que ela chegou.
-   */
-  epoch: number | null;
 }
 
-/** O começo do tutorial: nada no painel, nada visto. */
-export const NO_HINT: HintFlow = { current: null, seen: new Set(), epoch: null };
+export const NO_HINT: HintFlow = { asking: null, waiting: [], seen: new Set() };
 
-const withSeen = (seen: ReadonlySet<HintId>, id: HintId): ReadonlySet<HintId> => (seen.has(id) ? seen : new Set([...seen, id]));
+const withSeen = (seen: ReadonlySet<HintId>, id: HintId): ReadonlySet<HintId> => new Set([...seen, id]);
+
+/** A primeira que pede jogada agora e ainda não passou. */
+function asked(s: Situation, seen: ReadonlySet<HintId>): Hint | null {
+  for (const { id, hint } of ASKS) {
+    const now = seen.has(id) ? null : hint(s);
+    if (now !== null) return now;
+  }
+  return null;
+}
+
+const holds = (id: HintId, s: Situation): boolean =>
+  id === 'end' ? s.view.phase.kind === 'GAME_OVER' : ASKS.some((rule) => rule.id === id && rule.hint(s) !== null);
+
+/** A sua jogada que abre a resposta dele no meio da sua vez: a dica dela passou, e as outras esperam a vez voltar. */
+const OPENS = { K_PLAYED: 'playK', DEVASTATION: 'devastation' } as const;
+
+/** A dica que pedia uma jogada passou: a jogada foi feita, ou a vez acabou. */
+function passed(asking: HintId, s: Situation): boolean {
+  const { phase, me } = s.view;
+  if (phase.kind === 'REACTION' && phase.responder !== me && (phase.trigger === 'K_PLAYED' || phase.trigger === 'DEVASTATION')) {
+    return asking === OPENS[phase.trigger];
+  }
+  return !holds(asking, s);
+}
 
 /**
- * Chegou um `state`. Duas coisas: a dica que está no painel e cuja situação passou conta como vista (ela fica na tela até o
- * "Entendi", mas não volta quando a situação se repetir); e, se vale uma dica nova, ela toma o painel. Se a dica do fim já foi vista
- * (com "Entendi", ou saindo do painel porque outra partida começou), o tutorial acabou e o painel esvazia: nada depois do fim. Uma
- * dica só de evento do oponente (a quadra dele) entra neste `state` e fica até o "Entendi": o modelo só a vê aqui. `epoch` é a do
- * `state`: a dica que toma o painel guarda a época em que chegou.
+ * Chegou um `state`: a dica cuja jogada foi feita (ou cuja vez passou) sai e não volta, a do Equipar segue pelos dois do começo, e as que só
+ * contam algo entram na fila. No fim da partida vale a do fim; depois dela (a revanche), o tutorial acabou.
  */
-export function advanceHint(flow: HintFlow, view: PlayerView, events: readonly GameEvent[], epoch: number): HintFlow {
-  let seen = flow.seen;
-  if (flow.current !== null && hintHolding(view, events, flow.current) === null) seen = withSeen(seen, flow.current);
-  if (seen.has('end')) return { current: null, seen, epoch: null };
-  const next = tutorialHint(view, events, seen);
-  if (next === null || next.id === flow.current) return seen === flow.seen ? flow : { current: flow.current, seen, epoch: flow.epoch };
-  return { current: next.id, seen, epoch };
+export function advanceHint(flow: HintFlow, s: Situation): HintFlow {
+  const { asking } = flow;
+  const seen = asking !== null && asking !== 'equip' && passed(asking, s) ? withSeen(flow.seen, asking) : flow.seen;
+  if (tutorialOver({ ...flow, seen })) return { asking: null, waiting: [], seen };
+  if (s.view.phase.kind === 'GAME_OVER') return { asking: 'end', waiting: [], seen };
+  const queued = new Set(flow.waiting.map(({ id }) => id));
+  const waiting = [...flow.waiting, ...TELLS.flatMap(({ id, hint }) => (seen.has(id) || queued.has(id) ? [] : (hint(s) ?? [])))];
+  return { asking: asked(s, seen)?.id ?? null, waiting, seen };
 }
 
-/** "Entendi": a dica do painel fica vista, e o painel mostra a próxima que vale neste mesmo `state`, se houver. */
-export function acknowledgeHint(flow: HintFlow, view: PlayerView, events: readonly GameEvent[], epoch: number): HintFlow {
-  if (flow.current === null) return flow;
-  return advanceHint({ current: null, seen: withSeen(flow.seen, flow.current), epoch: null }, view, events, epoch);
+/** "Entendi": a da frente da fila não volta. */
+export function acknowledgeHint(flow: HintFlow): HintFlow {
+  const [first, ...rest] = flow.waiting;
+  return first ? { ...flow, waiting: rest, seen: withSeen(flow.seen, first.id) } : flow;
 }
+
+/** A dica no painel agora: a que pede jogada, com o rascunho do Equipar de agora, ou a primeira da fila. A do fim mora no painel de fim. */
+export function currentHint(flow: HintFlow, s: Situation): Hint | null {
+  if (flow.asking === 'end' || tutorialOver(flow)) return null;
+  return asked(s, flow.seen) ?? flow.waiting[0] ?? null;
+}
+
+/** A dica do fim já apareceu: nada depois dela. */
+export const tutorialOver = (flow: HintFlow): boolean => flow.seen.has('end');

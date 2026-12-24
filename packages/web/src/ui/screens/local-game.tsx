@@ -37,13 +37,13 @@ export interface LocalGame {
 }
 
 /**
- * Cria a sala local e a sessão sobre ela, e a abre. No tutorial, a sequência guiada conduz as reações.
+ * Cria a sala local e a sessão sobre ela, e a abre.
  * A sessão ouve a sala antes de ela abrir: o `open`, o `room` e o primeiro `state` saem dentro do `connect()`. Se algo lançar no meio
  * (a sala conectada já agendou o bot), o que chegou a nascer é solto antes de a exceção seguir: nenhum timer vaza.
  */
 export function openLocalRoom(
   module: LocalRoomModule,
-  options: { seed: string; level: TrainingLevel; store: KeyValueStore; hp?: number; tutorial?: boolean },
+  options: { seed: string; level: TrainingLevel; store: KeyValueStore; hp?: number },
 ): LocalGame {
   const timers = {
     now: () => Date.now(),
@@ -58,7 +58,7 @@ export function openLocalRoom(
     room.close();
   };
   try {
-    session = new Session(room, timers, loadPrefs(store), { autoPass: !options.tutorial });
+    session = new Session(room, timers, loadPrefs(store));
     room.connect();
   } catch (error) {
     dispose();

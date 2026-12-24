@@ -1,5 +1,5 @@
-// O tutorial (`/tutorial`, spec do polimento, fatia 4): a mesa do treino contra o Fácil na semente do tutorial, com o painel da dica
-// e o contorno da zona. O bot joga por timers, então os testes usam timers falsos; a semente é a do tutorial, sempre a mesma partida.
+// O tutorial (`/tutorial`, spec 2026-12-23-cinco-melhorias §1): a mesa do treino contra o Fácil na semente do tutorial, com uma frase curta por
+// jogada e a carta certa acesa. O bot joga por timers, então os testes usam timers falsos; a semente é a do tutorial, sempre a mesma partida.
 //
 // O módulo da sala local é importado aqui, no topo, antes de qualquer timer falso (como no `training.test.tsx`): o `import()` da tela
 // sai do cache de módulos na hora. Os testes da tela passam o `load` (um `Spy` que guarda a sala e as opções); o da rota usa o `App`.
@@ -21,12 +21,13 @@ import type { LocalRoomModule } from '../../src/ui/screens/local-game.tsx';
 import { FakeConnection, scenarioAt, stateMessage } from '../fixtures.ts';
 import { ATTACK_BUTTON, fakeApi, memoryStore, roomMessage, seriousViolations, startsWith } from './support.tsx';
 
-const EQUIP_HINT = /^Suas numéricas vão para o campo na ordem que quiser/;
-const ORDER_HINT = /^Quem tem a iniciativa escolhe atacar primeiro ou defender/;
-const ATTACK_HINT = /^Sua vez de atacar: o dano é o seu ATK menos a DEF do oponente/;
-const BUFFS_HINT = /^Cada J soma 1 ao multiplicador do seu ataque/;
-const LIMIT_HINT = /^Cada especial na sua mão é uma carta a menos no Equipar/;
-const END_HINT = /^A partida acaba quando um Coringa chega a 0 de vida/;
+const EQUIP_HINT = /^Ponha o \d+ no Ataque: toque na espada\.$/;
+const DEFENSE_HINT = /^Agora o \d+ na Defesa: toque no escudo\.$/;
+const CONFIRM_HINT = 'Confirme para revelar as cartas dos dois.';
+const ORDER_HINT = /^Ataque primeiro\. Defender dobra a sua Defesa/;
+const J_HINT = /^Jogue o J: seu Ataque dobra, de \d+ para \d+\.$/;
+const WILD_HINT = 'O Selvagem vale como J, Q ou A.';
+const END_HINT = /^Você também vence com 4 K na Guarda/;
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -81,43 +82,35 @@ async function openTutorial(store = memoryStore()) {
   return { ...clock, ...captured, store, view };
 }
 
-type User = ReturnType<typeof fakeClock>['user'];
-
 const hintPanel = () => screen.getByRole('region', { name: 'Dica' });
 const hint = () => within(hintPanel());
-const equipPanel = () => within(screen.getByRole('region', { name: 'Equipar' }));
-/** As zonas contornadas agora (o valor do `data-dica`), na ordem do documento. */
-const outlined = () => [...document.querySelectorAll('[data-dica]')].map((el) => el.getAttribute('data-dica'));
+/** O nome de tudo o que está aceso agora: as cartas (o item da mão, do Equipar ou da fileira) e os botões. */
+const glowing = () =>
+  [...document.querySelectorAll<HTMLElement>('[data-acesa]')].map((el) => (el.matches('li') ? el.querySelector('[data-card-id]')! : el)).map((el) => el.getAttribute('aria-label') ?? el.textContent ?? '');
+/** O texto do painel (vazio sem dica). */
+const hintText = () => hintPanel().querySelector('[aria-live]')!.textContent;
 const band = () => within(screen.getByRole('region', { name: 'Situação da rodada' }));
-
-/** Equipar pela interface: o primeiro destino de cada carta e Confirmar. */
-async function equipByUi(user: User) {
-  for (let i = 0; i < 8; i++) {
-    const list = equipPanel().queryByRole('list', { name: 'Destinos' });
-    if (list === null) break;
-    await user.click(within(list).getAllByRole('button')[0]!);
-  }
-  await user.click(equipPanel().getByRole('button', { name: 'Confirmar' }));
-}
 
 type Clock = Pick<ReturnType<typeof fakeClock>, 'advance' | 'user'>;
 
-/** O Confirmar do 2º Equipar, sem numéricas e com especiais na mão: ligado depois das batidas da revelação do 1º. */
-const secondConfirm = (): HTMLElement | null => {
+/** O Confirmar, ou o primeiro destino da carta da vez: o que o painel do Equipar oferece agora, já destravado. */
+function equipStep(): HTMLElement | null {
   const panel = screen.queryByRole('region', { name: 'Equipar' });
-  if (panel === null || within(panel).queryByRole('list', { name: 'Destinos' }) !== null) return null;
-  const button = within(panel).queryByRole('button', { name: 'Confirmar' });
+  if (panel === null) return null;
+  const list = within(panel).queryByRole('list', { name: 'Destinos' });
+  const button = list === null ? within(panel).queryByRole('button', { name: 'Confirmar' }) : within(list).getAllByRole('button')[0]!;
   return button !== null && !(button as HTMLButtonElement).disabled ? button : null;
-};
+}
 
-/**
- * O 2º Equipar: o jogador não recebe numéricas (com A e K na mão, a compra reduzida da regra 15 dá o J e o Selvagem), mas, com especiais
- * na mão, ele não sai sozinho no começo (regras 19): o painel só tem o Confirmar, e o jogador confirma sem equipá-las. Em passos curtos,
- * porque cada `advance` é um `act` só, e a corrente (o Bot pensa, o `state` chega, as batidas tocam) precisa de vários.
- */
-async function secondEquip({ advance, user }: Clock) {
-  for (let t = 0; t < 10_000 && secondConfirm() === null; t += 100) advance(100);
-  await user.click(secondConfirm()!);
+/** Um Equipar pela interface: o primeiro destino de cada carta e o Confirmar, em passos curtos (o Bot pensa, o `state` chega, as batidas tocam). */
+async function equipByUi({ advance, user }: Clock) {
+  for (let t = 0; t < 10_000 && equipStep() === null; t += 100) advance(100);
+  for (let i = 0; i < 9; i++) {
+    const step = equipStep()!;
+    const confirming = step.textContent?.includes('Confirmar');
+    await user.click(step);
+    if (confirming) return;
+  }
 }
 
 /** Até a escolha da ordem chegar (a revelação do 2º Equipar e as faixas, com o ritmo de leitura de 2026-12-14). */
@@ -125,10 +118,10 @@ function untilOrder({ advance }: Clock) {
   for (let t = 0; t < 10_000 && screen.queryByRole('region', { name: 'Escolha da ordem' }) === null; t += 100) advance(100);
 }
 
-/** Os dois Equipares do começo (o bot confirma o dele sozinho), até a escolha da ordem. */
+/** Os dois Equipares do começo (o bot confirma o dele sozinho), até a escolha da ordem com a mesa quieta. */
 async function toOrder(clock: Clock) {
-  await equipByUi(clock.user);
-  await secondEquip(clock);
+  await equipByUi(clock);
+  await equipByUi(clock);
   untilOrder(clock);
   // Até as batidas acabarem: o clique que termina uma batida é engolido pelo palco.
   for (let t = 0; t < 4_000; t += 250) clock.advance(250);
@@ -136,14 +129,14 @@ async function toOrder(clock: Clock) {
 }
 
 /** Escolhe "Atacar primeiro" e deixa as batidas passarem: a vez de atacar. */
-async function toAttack(clock: Pick<ReturnType<typeof fakeClock>, 'advance' | 'user'>) {
+async function toAttack(clock: Clock) {
   await clock.user.click(screen.getByRole('button', { name: startsWith('Atacar primeiro') }));
   clock.advance(5_000);
   expect(screen.getByRole('button', { name: ATTACK_BUTTON })).toBeInTheDocument();
 }
 
 /** Desiste pelo menu: a partida acaba na hora, com a vitória do Bot. */
-async function concede(clock: Pick<ReturnType<typeof fakeClock>, 'advance' | 'user'>) {
+async function concede(clock: Clock) {
   await clock.user.click(screen.getAllByRole('button', { name: 'Menu da partida' })[0]!);
   const menu = within(screen.getByRole('dialog', { name: 'Menu da partida' }));
   await clock.user.click(menu.getByRole('button', { name: 'Desistir' }));
@@ -221,92 +214,95 @@ describe('/tutorial: a rota e a partida', () => {
 });
 
 describe('/tutorial: o painel da dica', () => {
-  it('abre com a dica do Equipar, com "Entendi" e "Pular o tutorial", e o painel do Equipar contornado', async () => {
+  it('abre mandando a primeira carta para o Ataque, com a carta e a espada acesas, e sem "Entendi" (a frase sai com a jogada)', async () => {
     await openTutorial();
-    expect(hint().getByText(EQUIP_HINT)).toBeInTheDocument();
-    expect(hint().getByRole('button', { name: 'Entendi' })).toBeInTheDocument();
+    expect(hintText()).toMatch(EQUIP_HINT);
+    expect(hint().queryByRole('button', { name: 'Entendi' })).not.toBeInTheDocument();
     expect(hint().getByRole('button', { name: 'Pular o tutorial' })).toBeInTheDocument();
-    // O contorno vai no recipiente do painel de baixo, e só nele.
-    expect(outlined()).toEqual(['equip']);
-    expect(screen.getByRole('region', { name: 'Equipar' }).closest('[data-dica]')).toBe(document.querySelector('[data-dica]'));
+    const value = /\d+/.exec(hintText())![0];
+    expect(glowing()).toEqual([expect.stringMatching(new RegExp(`^${value} de `)), 'Equipar ataque']);
+  });
+
+  it('a frase anda com o rascunho: a Defesa, o Confirmar, e de volta com o Desfazer', async () => {
+    const { user } = await openTutorial();
+    const equip = within(screen.getByRole('region', { name: 'Equipar' }));
+    await user.click(equip.getByRole('button', { name: 'Equipar ataque' }));
+    expect(hintText()).toMatch(DEFENSE_HINT);
+    expect(glowing()).toContain('Equipar defesa');
+    await user.click(equip.getByRole('button', { name: 'Desfazer' }));
+    expect(hintText()).toMatch(EQUIP_HINT);
+    while (equip.queryByRole('list', { name: 'Destinos' })) await user.click(equip.getByRole('button', { name: 'Equipar ataque' }));
+    expect(hintText()).toBe(CONFIRM_HINT);
+    expect(glowing()).toEqual(['Confirmar']);
+  });
+
+  it('tocar outra numérica muda a frase e a carta acesa: o destino põe a carta de que a frase fala', async () => {
+    const { user } = await openTutorial();
+    const cards = within(screen.getByRole('list', { name: 'Suas numéricas' })).getAllByRole('button');
+    const second = cards[1]!.getAttribute('aria-label')!;
+    await user.click(cards[1]!);
+    expect(hintText()).toBe(`Ponha o ${/^\d+/.exec(second)![0]} no Ataque: toque na espada.`);
+    expect(glowing()).toEqual([second, 'Equipar ataque']);
+    await user.click(screen.getByRole('button', { name: 'Equipar ataque' }));
+    expect(within(screen.getByRole('group', { name: 'Sua fileira de ataque' })).getByRole('img', { name: new RegExp(`^${second}`) })).toBeInTheDocument();
   });
 
   it('a região é aria-live="polite", montada mesmo sem dica (vazia e fora da vista), e só o texto está nela', async () => {
-    const { user } = await openTutorial();
+    const clock = await openTutorial();
     const live = hintPanel().querySelector('[aria-live]')!;
     expect(live).toHaveAttribute('aria-live', 'polite');
-    expect(live).toHaveTextContent('Suas numéricas vão para o campo na ordem que quiser');
-    expect(live).not.toContainElement(hint().getByRole('button', { name: 'Entendi' }));
-
-    await user.click(hint().getByRole('button', { name: 'Entendi' }));
+    expect(live).not.toContainElement(hint().getByRole('button', { name: 'Pular o tutorial' }));
+    await equipByUi(clock);
     // Sem dica valendo, a região segue lá, vazia: o texto da próxima entra numa região que o leitor de tela já conhece.
     expect(hintPanel().querySelector('[aria-live]')).toBe(live);
     expect(live).toBeEmptyDOMElement();
-    expect(hintPanel()).toHaveClass('sr-only');
+    expect(live.parentElement).toHaveClass('sr-only');
+    expect(glowing()).toEqual([]);
   });
 
-  it('"Entendi" esconde a dica e o contorno; a próxima aparece quando a situação dela vale', async () => {
+  it('do 2º Equipar ao primeiro ataque: a ordem, e o J com a conta, cada uma na sua vez', async () => {
     const clock = await openTutorial();
-    await clock.user.click(hint().getByRole('button', { name: 'Entendi' }));
-    expect(hint().queryByText(EQUIP_HINT)).not.toBeInTheDocument();
-    expect(outlined()).toEqual([]);
-
-    await toOrder(clock);
-    expect(hint().getByText(ORDER_HINT)).toBeInTheDocument();
-    expect(outlined()).toEqual(['order']);
-  });
-
-  it('a dica que ninguém marcou fica na tela até outra a tomar, e o contorno só vale enquanto a situação dela vale', async () => {
-    const clock = await openTutorial();
-    await equipByUi(clock.user);
-    // O Equipar foi confirmado: a dica segue (ninguém deu "Entendi"), mas o painel do Equipar já não é a situação dela.
-    expect(hint().getByText(EQUIP_HINT)).toBeInTheDocument();
-    expect(outlined()).toEqual([]);
-    // O 2º Equipar, sem numéricas, espera o Confirmar (`secondEquip`).
-    await secondEquip(clock);
+    await equipByUi(clock);
+    for (let t = 0; t < 10_000 && equipStep() === null; t += 100) clock.advance(100);
+    // O 2º Equipar do começo também é guiado.
+    expect(hintText()).toMatch(/^(Ponha|Agora|Confirme)/);
+    await equipByUi(clock);
     untilOrder(clock);
-    // A escolha da ordem tomou o painel, com o contorno da ordem.
-    expect(hint().queryByText(EQUIP_HINT)).not.toBeInTheDocument();
-    expect(hint().getByText(ORDER_HINT)).toBeInTheDocument();
-    expect(outlined()).toEqual(['order']);
+    for (let t = 0; t < 4_000; t += 250) clock.advance(250);
+    expect(hintText()).toMatch(ORDER_HINT);
+    expect(glowing()).toEqual(['Atacar primeiro']);
+
+    await toAttack(clock);
+    expect(hintText()).toMatch(J_HINT);
+    expect(glowing()).toEqual([expect.stringMatching(/^J, Bônus de ataque/)]);
+    // O toque na carta traz as jogadas dela à barra, e a jogada também acende.
+    await clock.user.click(within(screen.getByRole('list', { name: 'Sua mão' })).getByRole('button', { name: /^J, Bônus de ataque/ }));
+    const play = within(screen.getByRole('list', { name: 'Jogadas' })).getAllByRole('button').find((el) => el.hasAttribute('data-acesa'))!;
+    const [, before, after] = /de (\d+) para (\d+)/.exec(hintText())!;
+    await clock.user.click(play);
+    clock.advance(5_000);
+    // A jogada feita leva a frase; o total é o que ela prometeu.
+    expect(hintText()).not.toMatch(J_HINT);
+    expect(screen.getByRole('group', { name: 'Sua fileira de ataque' }).querySelector('[data-total]')).toHaveTextContent(after!);
+    expect(Number(after)).toBe(2 * Number(before));
   });
 
-  it('o primeiro turno de ataque: a dica da barra (contorno na barra) e, com "Entendi", a dos bônus no mesmo estado (contorno na mão)', async () => {
+  it('a sugestão é só um convite: quem ataca direto ataca, e a frase do J não volta', async () => {
     const clock = await openTutorial();
     await toOrder(clock);
     await toAttack(clock);
-    expect(hint().getByText(ATTACK_HINT)).toBeInTheDocument();
-    expect(outlined()).toEqual(['actionBar']);
-    expect(screen.getByRole('region', { name: 'Ações' }).closest('[data-dica]')).toBe(document.querySelector('[data-dica]'));
-
-    await clock.user.click(hint().getByRole('button', { name: 'Entendi' }));
-    expect(hint().getByText(BUFFS_HINT)).toBeInTheDocument();
-    expect(outlined()).toEqual(['hand']);
-    expect(screen.getByRole('list', { name: 'Sua mão' })).toHaveAttribute('data-dica', 'hand');
-  });
-
-  // A dica vista que não volta numa situação repetida (outro Equipar) fica em `test/model/tutorial.test.ts`: no tutorial, o 2º Equipar
-  // vem sem numéricas pela compra reduzida (regra 15), e o próximo com numéricas é depois do primeiro ataque.
-  it('o 2º Equipar, sem numéricas, espera o Confirmar (as especiais do começo, regras 19); a escolha da ordem vem depois, e a dica do Equipar não volta', async () => {
-    const clock = await openTutorial();
-    await clock.user.click(hint().getByRole('button', { name: 'Entendi' }));
-    await equipByUi(clock.user);
-    await secondEquip(clock);
-    // A escolha da ordem chega depois da revelação do Equipar e das faixas (o ritmo de leitura, 2026-12-14).
-    untilOrder(clock);
-    expect(screen.queryByRole('region', { name: 'Equipar' })).not.toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Escolha da ordem' })).toBeInTheDocument();
-    // A compra reduzida não tem dica própria (quem a diz é a do Equipar): a da ordem é a seguinte.
-    expect(hint().queryByText(EQUIP_HINT)).not.toBeInTheDocument();
-    expect(hint().queryByText(LIMIT_HINT)).not.toBeInTheDocument();
-    expect(hint().getByText(ORDER_HINT)).toBeInTheDocument();
+    expect(hintText()).toMatch(J_HINT);
+    await clock.user.click(screen.getByRole('button', { name: ATTACK_BUTTON }));
+    clock.advance(1_000);
+    expect(hintText()).not.toMatch(J_HINT);
+    expect(clock.rooms[0]!.state!.view.phase.kind).not.toBe('ATTACK_MAIN');
   });
 
   it('"Pular o tutorial" esconde o painel e o contorno, grava skipped e a partida segue sem dicas', async () => {
     const clock = await openTutorial();
     await clock.user.click(hint().getByRole('button', { name: 'Pular o tutorial' }));
     expect(screen.queryByRole('region', { name: 'Dica' })).not.toBeInTheDocument();
-    expect(outlined()).toEqual([]);
+    expect(glowing()).toEqual([]);
     expect(loadTutorialState(clock.store)).toBe('skipped');
 
     // A partida segue: o Equipar confirma, a escolha da ordem vem e o ataque também, e nenhuma dica reaparece.
@@ -314,7 +310,7 @@ describe('/tutorial: o painel da dica', () => {
     expect(screen.queryByRole('region', { name: 'Dica' })).not.toBeInTheDocument();
     await toAttack(clock);
     expect(screen.queryByRole('region', { name: 'Dica' })).not.toBeInTheDocument();
-    expect(outlined()).toEqual([]);
+    expect(glowing()).toEqual([]);
     expect(loadTutorialState(clock.store)).toBe('skipped');
   });
 
@@ -331,7 +327,7 @@ describe('/tutorial: o painel da dica', () => {
     expect(hint().queryByText(EQUIP_HINT)).not.toBeInTheDocument();
     expect(hint().queryByRole('button')).not.toBeInTheDocument();
     expect(document.querySelectorAll('[data-dica-nota]')).toHaveLength(1);
-    expect(outlined()).toEqual([]);
+    expect(glowing()).toEqual([]);
     expect(loadTutorialState(clock.store)).toBe('done');
   });
 
@@ -339,7 +335,7 @@ describe('/tutorial: o painel da dica', () => {
     const clock = await openTutorial();
     await concede(clock);
     const dialog = screen.getByRole('dialog', { name: 'Bot venceu' });
-    expect(dialog).toHaveAccessibleDescription(/Você desistiu.*A partida acaba quando um Coringa chega a 0 de vida/);
+    expect(dialog).toHaveAccessibleDescription(/Você desistiu.*Você também vence com 4 K na Guarda/);
   });
 
   it('o tutorial só fica concluído quando a dica do fim aparece no diálogo (nem antes, nem se foi pulado)', async () => {
@@ -379,7 +375,7 @@ describe('/tutorial: o painel da dica', () => {
     clock.advance(5_000);
     expect(screen.getByRole('region', { name: 'Equipar' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Dica' })).not.toBeInTheDocument();
-    expect(outlined()).toEqual([]);
+    expect(glowing()).toEqual([]);
   });
 
   it('"Jogar com um amigo", dentro do painel de fim, leva a Jogar online', async () => {
@@ -389,22 +385,14 @@ describe('/tutorial: o painel da dica', () => {
     expect(window.location.pathname).toBe('/jogar');
   });
 
-  it('uma dica nova leva o painel à vista (os campos rolam por dentro no celular e no tablet)', async () => {
+  it('cada Equipar começa com as suas fileiras à vista (os campos rolam por dentro no celular)', async () => {
     const scrolled = vi.fn<(this: Element, arg?: boolean | ScrollIntoViewOptions) => void>();
     Element.prototype.scrollIntoView = scrolled;
     try {
-      const clock = await openTutorial();
-      const panelAt = (call: number) => scrolled.mock.contexts[call];
-      // A primeira dica (a do Equipar) já vem à vista; um novo desenho com ela não rola de novo.
+      await openTutorial();
       expect(scrolled).toHaveBeenCalledOnce();
-      expect(panelAt(0)).toBe(hintPanel());
-      await clock.user.click(hint().getByRole('button', { name: 'Entendi' }));
-      expect(scrolled).toHaveBeenCalledOnce();
-      // A escolha da ordem toma o painel: ele vem à vista de novo.
-      await toOrder(clock);
-      expect(hint().getByText(ORDER_HINT)).toBeInTheDocument();
-      expect(scrolled.mock.contexts.filter((el) => el === hintPanel()).length).toBe(2);
-      expect(scrolled).toHaveBeenLastCalledWith({ block: 'nearest', behavior: 'auto' });
+      expect(scrolled.mock.contexts[0]).toBe(screen.getByRole('group', { name: 'Sua fileira de defesa' }));
+      expect(scrolled).toHaveBeenCalledWith({ block: 'nearest' });
     } finally {
       delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
     }
@@ -420,8 +408,8 @@ describe('/tutorial: o painel da dica', () => {
 
     const second = await openTutorial(store);
     expect(second.options[0]).toMatchObject({ seed: TUTORIAL_SEED });
-    expect(hint().getByText(EQUIP_HINT)).toBeInTheDocument();
-    expect(outlined()).toEqual(['equip']);
+    expect(hintText()).toMatch(EQUIP_HINT);
+    expect(glowing()).toHaveLength(2);
     // O que ficou guardado segue valendo até o fim da próxima rodada do tutorial.
     expect(loadTutorialState(store)).toBe('skipped');
   });
@@ -430,37 +418,15 @@ describe('/tutorial: o painel da dica', () => {
     const { user } = await openTutorial();
     // O foco da vez vai ao painel de baixo (o Equipar), e não à dica.
     expect(hintPanel()).not.toContainElement(document.activeElement as HTMLElement);
-    const gotIt = hint().getByRole('button', { name: 'Entendi' });
     const skip = hint().getByRole('button', { name: 'Pular o tutorial' });
-    gotIt.focus();
-    await user.tab();
-    expect(skip).toHaveFocus();
+    skip.focus();
     await user.tab();
     expect(hintPanel()).not.toContainElement(document.activeElement as HTMLElement);
-    gotIt.focus();
+    skip.focus();
     await user.tab({ shift: true });
     expect(hintPanel()).not.toContainElement(document.activeElement as HTMLElement);
     expect(hintPanel().closest('dialog')).toBeNull();
     expect(hintPanel()).not.toHaveAttribute('aria-modal');
-  });
-
-  it('"Entendi" na última dica do painel devolve o foco ao painel de baixo, e não o deixa cair na página', async () => {
-    const { user } = await openTutorial();
-    const gotIt = hint().getByRole('button', { name: 'Entendi' });
-    await user.click(gotIt);
-    expect(gotIt).not.toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Equipar' })).toHaveFocus();
-  });
-
-  it('"Entendi" que traz a próxima dica no mesmo estado mantém o foco no botão', async () => {
-    const clock = await openTutorial();
-    await toOrder(clock);
-    await toAttack(clock);
-    const gotIt = hint().getByRole('button', { name: 'Entendi' });
-    await clock.user.click(gotIt);
-    expect(hint().getByText(BUFFS_HINT)).toBeInTheDocument();
-    expect(hint().getByRole('button', { name: 'Entendi' })).toBe(gotIt);
-    expect(gotIt).toHaveFocus();
   });
 
   it('"Pular" devolve o foco ao painel de baixo', async () => {
@@ -469,27 +435,27 @@ describe('/tutorial: o painel da dica', () => {
     expect(screen.getByRole('region', { name: 'Equipar' })).toHaveFocus();
   });
 
-  it('um clique em "Entendi" no meio das batidas é só dele: a dica some e as batidas seguem', async () => {
+  it('a frase nova espera as batidas: chega com a mesa quieta, junto com o que acende', async () => {
     const clock = await openTutorial();
-    await equipByUi(clock.user);
-    await secondEquip(clock);
+    await equipByUi(clock);
+    await equipByUi(clock);
     untilOrder(clock);
     // A escolha da ordem chegou, com a cena do começo da rodada ainda em curso.
-    expect(hint().getByText(ORDER_HINT)).toBeInTheDocument();
     const stage = document.querySelector('[data-palco]')!;
     expect(stage).toHaveAttribute('data-ocupado', 'true');
-    expect(hintPanel()).toHaveAttribute('data-sem-pulo');
-
-    await clock.user.click(hint().getByRole('button', { name: 'Entendi' }));
-    expect(hint().queryByText(ORDER_HINT)).not.toBeInTheDocument();
-    expect(stage).toHaveAttribute('data-ocupado', 'true');
+    expect(hintText()).toBe('');
+    expect(glowing()).toEqual([]);
+    for (let t = 0; t < 4_000; t += 250) clock.advance(250);
+    expect(stage).not.toHaveAttribute('data-ocupado');
+    expect(hintText()).toMatch(ORDER_HINT);
+    expect(glowing()).toEqual(['Atacar primeiro']);
   });
 });
 
 describe('/tutorial: a ordem é sempre sua escolha', () => {
   const ordering = (room: localRoomModule.LocalRoom) => room.state!.view.phase.kind === 'ORDER_CHOICE';
 
-  it('"Atacar primeiro" não sai sozinho: bem depois das batidas e dos 3 s nada é enviado, a dica 3 segue no painel e não há barra', async () => {
+  it('"Atacar primeiro" não sai sozinho: bem depois das batidas e dos 3 s nada é enviado, a frase segue no painel e não há barra', async () => {
     const clock = await openTutorial();
     const room = clock.rooms[0]!;
     await toOrder(clock);
@@ -505,8 +471,8 @@ describe('/tutorial: a ordem é sempre sua escolha', () => {
     expect(ordering(room)).toBe(true);
     expect(room.state!.seq).toBe(seq);
     expect(screen.getByRole('region', { name: 'Escolha da ordem' })).toBeInTheDocument();
-    expect(hint().getByText(ORDER_HINT)).toBeInTheDocument();
-    expect(outlined()).toEqual(['order']);
+    expect(hintText()).toMatch(ORDER_HINT);
+    expect(glowing()).toEqual(['Atacar primeiro']);
     // A escolha à mão segue valendo.
     await toAttack({ advance: clock.advance, user: clock.user });
     expect(room.state!.view.phase.kind).toBe('ATTACK_MAIN');
@@ -566,63 +532,43 @@ describe('/tutorial: a rolagem da vez de atacar (celular e tablet) e a dica do p
     return { rooms, load };
   }
 
-  /** Sua vez de atacar com o Selvagem na mão (a dica 4 e, com "Entendi", a do Selvagem), ou a vez do oponente. */
+  /** Sua vez de atacar com o Selvagem na mão, ou a vez do oponente. */
   const turn = (mine: boolean) =>
     scenarioAt({
       phase: mine ? 'MAIN' : 'WAITING',
-      // O oponente sem numéricas: o Selvagem não rouba (a dica do Roubo viria antes da dele).
       self: { hand: ['WILD'], attackRow: [5], defenseRow: [3] },
     }).view;
 
-  it('a dica que chegou nesta época segura a rolagem; uma que ficou no painel de épocas anteriores, não', async () => {
+  it('a dica não segura a rolagem (mora acima da mão), e a que só conta algo fica à vista até o "Entendi", mesmo com a vez dele', async () => {
     const { rooms, load } = scripted(stateMessage(turn(true), { seq: 1, epoch: 2 }));
     render(<Tutorial store={memoryStore()} load={load} />);
     await screen.findByRole('main', { name: 'Mesa' });
-    // A dica 4 chegou agora, no começo da vez: a rolagem espera ela fechar.
-    expect(await hint().findByText(ATTACK_HINT)).toBeInTheDocument();
-    expect(rowScrolls()).toEqual([]);
-    // "Entendi": a do Selvagem toma o painel neste mesmo `state` (mesma época) e segura do mesmo jeito.
-    await userEvent.setup().click(hint().getByRole('button', { name: 'Entendi' }));
-    expect(hint().getByText(/^O Coringa Selvagem vale como J, Q ou A/)).toBeInTheDocument();
-    expect(rowScrolls()).toEqual([]);
-
-    // Vez do oponente, e a do jogador de novo: a dica do Selvagem ainda está lá (ninguém a marcou) e a situação dela volta a valer,
-    // mas ela chegou numa época anterior: não segura mais, e a fileira desce.
-    act(() => rooms[0]!.emitState(stateMessage(turn(false), { seq: 2, epoch: 3 })));
-    expect(hint().getByText(/^O Coringa Selvagem vale como J, Q ou A/)).toBeInTheDocument();
-    expect(rowScrolls()).toEqual([]);
-    act(() => rooms[0]!.emitState(stateMessage(turn(true), { seq: 3, epoch: 4 })));
-    expect(hint().getByText(/^O Coringa Selvagem vale como J, Q ou A/)).toBeInTheDocument();
     expect(rowScrolls()).toEqual(['p1:ATK']);
-    expect(scrollSpy).toHaveBeenCalledWith({ block: 'end', behavior: 'auto' });
+    expect(hintText()).toMatch(/^Ataque: \d+ contra a Defesa/);
+    act(() => rooms[0]!.emitState(stateMessage(turn(false), { seq: 2, epoch: 3 })));
+    expect(hintText()).toBe(WILD_HINT);
+    act(() => rooms[0]!.emitState(stateMessage(turn(true), { seq: 3, epoch: 4 })));
+    expect(hintText()).toBe(WILD_HINT);
+    // "Entendi" esvazia o painel, e o foco vai ao painel de baixo: não cai na página.
+    const gotIt = hint().getByRole('button', { name: 'Entendi' });
+    await userEvent.setup().click(gotIt);
+    expect(gotIt).not.toBeInTheDocument();
+    expect(hintText()).toBe('');
+    expect(screen.getByRole('region', { name: 'Ações' })).toHaveFocus();
   });
 });
 
 describe('/tutorial: o lugar do painel', () => {
-  it('celular e tablet: o painel é o primeiro filho dos campos (o contêiner que rola), no fluxo, sem camada nem posição fixa, e é um só', async () => {
+  it('logo antes da mão, no fluxo, sem camada nem posição fixa, e é um só', async () => {
     await openTutorial();
     const panel = hintPanel();
-    const fields = document.querySelector('[data-campos]')!;
     expect(screen.getAllByRole('region', { name: 'Dica' })).toHaveLength(1);
-    expect(panel.parentElement).toBe(fields);
-    expect(fields.firstElementChild).toBe(panel);
+    expect(panel.parentElement).toBe(document.querySelector('[data-faixa-baixo]'));
+    expect(panel.nextElementSibling).toContainElement(screen.getByRole('list', { name: 'Sua mão' }));
     expect(panel.closest('aside')).toBeNull();
-    // Nada de camada: nenhuma classe de posição ou de z-index (ele empurra os campos, não cobre a mão nem a barra).
-    expect(panel.className).not.toMatch(/\b(?:max-pc:|pc:)?(?:fixed|absolute|sticky|z-)/);
-    // O painel do Equipar (embaixo) e a mão moram fora dos campos que rolam: o painel só empurra os campos.
-    expect(fields).not.toContainElement(screen.getByRole('region', { name: 'Equipar' }));
-    expect(fields).not.toContainElement(screen.getByRole('list', { name: 'Sua mão' }));
-  });
-
-  it('PC: o painel vai na faixa por cima do placar, e não nos campos nem na gaveta do histórico (decisoes.md 2026-11-27 (1))', async () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === PC_QUERY, addEventListener() {}, removeEventListener() {} }));
-    await openTutorial();
-    const aside = screen.getByRole('complementary', { name: 'Histórico da partida', hidden: true });
-    const panel = hintPanel();
-    expect(screen.getAllByRole('region', { name: 'Dica' })).toHaveLength(1);
-    expect(aside).not.toContainElement(panel);
+    // Fora dos campos que rolam: não os empurra nem cobre as fileiras.
     expect(document.querySelector('[data-campos]')).not.toContainElement(panel);
-    expect(document.querySelector('[data-dica-faixa]')).toContainElement(panel);
+    expect(panel.className).not.toMatch(/\b(?:max-pc:|pc:)?(?:fixed|absolute|sticky|z-)/);
   });
 
   it('o painel não tem nenhuma aria-live aninhada na lista do histórico (cada região é uma)', async () => {
@@ -633,14 +579,14 @@ describe('/tutorial: o lugar do painel', () => {
   });
 });
 
-describe('/tutorial: o contorno é parado', () => {
-  it('as regras do [data-dica] não têm animação nem transição, nem @keyframes, e não dependem de movimento reduzido', async () => {
+describe('/tutorial: o que acende é parado', () => {
+  it('as regras do [data-acesa] e do painel não têm animação nem transição, nem @keyframes, e não dependem de movimento reduzido', () => {
     const css = readFileSync(resolve(import.meta.dirname, '../../src/styles.css'), 'utf8');
-    const start = css.indexOf('[data-dica] {');
+    const start = css.indexOf('li[data-acesa] {');
     expect(start).toBeGreaterThan(-1);
     // O bloco do destaque vai até o comentário do arranjo dos campos, que vem logo depois.
     const block = css.slice(start, css.indexOf('Arranjo dos campos', start));
-    expect(block).toContain('[data-dica]::after');
+    expect(block).toContain('[data-acesa]::after');
     expect(block).not.toMatch(/animation|transition|@keyframes|prefers-reduced-motion/);
   });
 });
