@@ -96,7 +96,7 @@ export function FightHud({ view, names, face, deadline, keyDeadline = deadline, 
             aria-hidden="true"
             data-numero
             data-placar-iniciativa
-            className="font-texto text-[10px] font-semibold leading-[1.1] tabular-nums text-papel/85 pc:text-[11px]"
+            className="font-texto text-[10px] font-semibold leading-[1.1] tabular-nums text-papel/85 pc:text-[13px]"
           >
             {score[0]} × {score[1]}
           </p>
@@ -315,10 +315,10 @@ function Side({ side, view, player, name, title, holder, aura, thinking = false 
           <MausoleumProgress view={view} player={player} self={self} />
         </div>
         <p className="flex items-baseline gap-1 leading-none" onPointerEnter={seen} onPointerDown={seen}>
-          <span data-hp data-vida-pulsa={rising ? '' : undefined} className="font-texto text-[13px] font-extrabold tabular-nums pc:text-lg">
+          <span data-hp data-vida-pulsa={rising ? '' : undefined} className="font-texto text-[13px] font-extrabold tabular-nums pc:text-xl">
             {shownHp}
           </span>
-          <span aria-hidden="true" className="font-texto text-[10px] font-semibold tabular-nums text-papel/65 pc:text-[13px]">
+          <span aria-hidden="true" className="font-texto text-[10px] font-semibold tabular-nums text-papel/65 pc:text-sm">
             /{max}
           </span>
         </p>

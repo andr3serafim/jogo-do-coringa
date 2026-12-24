@@ -101,7 +101,7 @@ export function PlayerField({ side, view, player, name, away = false, equip, thi
       data-campo={player.id}
       data-apagado={apagado ? '' : undefined}
       // O pano de feltro do dono (a mesa no Feltro, spec 2026-11-19 §5): rosa o seu, verde o do oponente; o texto do campo em papel.
-      className={`campo feltro relative isolate px-3 py-2.5 text-papel pc:min-h-[286px] pc:px-6 pc:py-5 pc-baixo:min-h-0 pc-baixo:py-2.5 ${self ? 'feltro-voce' : 'pc:flex pc:flex-col pc:justify-end feltro-oponente'}`}
+      className={`campo feltro relative isolate px-3 py-2.5 text-papel pc:min-h-[286px] pc:px-6 pc:py-5 pc-baixo:min-h-0 pc-baixo:py-(--campo-py) ${self ? 'feltro-voce' : 'pc:flex pc:flex-col pc:justify-end feltro-oponente'}`}
     >
       <span aria-hidden="true" data-grao className="grao pointer-events-none absolute inset-0 -z-10 opacity-30 mix-blend-multiply" />
       {/* `--limite`: as vagas de uma fileira, para o CSS achar o vão entre elas e os totais (onde ficam os efeitos ativos no PC). */}
@@ -159,7 +159,7 @@ function Info({ player, name, away, equip, thinking, tool }: InfoProps) {
     <div className="campo-info">
       {/* A âncora de onde sai a numérica revelada no Equipar dele (o voo da revelação, 2026-12-14). */}
       <div data-area-mao={player.id} className="area-mao flex items-center gap-1.5">
-        <span aria-hidden="true" className="text-[10px] font-bold uppercase tracking-[0.12em] pc:text-[11px]">
+        <span aria-hidden="true" className="text-[10px] font-bold uppercase tracking-[0.12em] pc:text-[13px]">
           Mão
         </span>
         <span role="img" aria-label={handCountText(name, player.handCount)} className="flex items-center gap-[3px]">
@@ -395,11 +395,11 @@ function Zone({ label, icon, listLabel, cards, wildAs, count = false, mark, drop
         <div className="zona-titulo relative z-[1] flex flex-col gap-0.5">
           <div className="flex items-center gap-1">
             {icon}
-            <span id={labelId} className="text-[10px] font-bold uppercase tracking-[0.12em] pc:text-[11px]">
+            <span id={labelId} className="text-[10px] font-bold uppercase tracking-[0.12em] pc:text-[length:var(--rotulo-f)] pc:leading-tight pc:tracking-[0.06em]">
               {label}
             </span>
             {count && cards.length > 0 ? (
-              <span data-numero className="font-texto text-[11px] font-bold tabular-nums">
+              <span data-numero className="font-texto text-[11px] font-bold tabular-nums pc:text-[15px]">
                 {cards.length}
               </span>
             ) : null}

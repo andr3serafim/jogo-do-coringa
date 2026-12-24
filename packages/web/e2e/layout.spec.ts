@@ -1,5 +1,5 @@
 // E2E do arranjo da coluna dos especiais no PC (sub-projeto 5, F5): no notebook de 1536 × 695 do autor (mesa compacta, altura
-// abaixo de 920 px), a Guarda, os buffs e as marcas de estado ("Ataque Absoluto armado", "1 Ressurreição
+// abaixo de 1060 px), a Guarda, os buffs e as marcas de estado ("Ataque Absoluto armado", "1 Ressurreição
 // disponível") não podem encolher, se sobrepor nem sair do campo. É o que o jsdom não prova: a conta de verdade do flex e do grid.
 //
 // A partida vem de `fixtures/especiais.json`, uma entrada de "partidas anteriores" com o replay de uma partida greedy × greedy do
@@ -90,6 +90,9 @@ for (const viewport of [
   { width: 1536, height: 695 },
   { width: 1366, height: 657 },
   { width: 1440, height: 920 },
+  { width: 1488, height: 900 },
+  { width: 1915, height: 900 },
+  { width: 1920, height: 1080 },
 ]) {
   test(`especiais no PC de ${viewport.width} × ${viewport.height}: Guarda, buffs e marcas sem encolher nem se sobrepor`, async ({
     page,
@@ -188,12 +191,14 @@ test('a mesa no PC de 1366 × 657, com os campos rolando: a página não ganha b
 });
 
 // A tela do autor (1915 × 900, 2026-12-03): com o limite da mesa compacta em 900 px, a de 900 px ficava na mesa grande, que pede ~910 px, e
-// os campos rolavam 10 px já no primeiro Equipar (a barra aparecia ao lado deles). Na largura que for, de 900 a 919 px de altura a mesa é a
-// compacta, e a de 920 px já cabe a grande.
+// os campos rolavam 10 px já no primeiro Equipar (a barra aparecia ao lado deles). As cartas crescem com a tela (spec 2026-12-23-mesa-maior), e a
+// mesa compacta vai até 1059 px: nem ela, nem a grande logo acima, podem rolar.
 for (const viewport of [
   { width: 1915, height: 900 },
   { width: 1366, height: 905 },
   { width: 1915, height: 920 },
+  { width: 1920, height: 1059 },
+  { width: 1920, height: 1060 },
 ]) {
   test(`a mesa no PC de ${viewport.width} × ${viewport.height}, no primeiro Equipar: os campos não rolam`, async ({ page }) => {
     const guard = failOnConsoleErrors(page);
@@ -206,6 +211,22 @@ for (const viewport of [
       return fields ? fields.scrollHeight - fields.clientHeight : -1;
     });
     expect(over, 'os campos não rolam').toBe(0);
+    guard.expectClean();
+  });
+}
+
+// A carta da fileira cresce com a tela do PC (aprovado pelo autor, 2026-12-23): 84 px na tela dele, e os 48 de sempre no notebook baixo.
+for (const { viewport, card } of [
+  { viewport: { width: 1366, height: 657 }, card: 48 },
+  { viewport: { width: 1915, height: 900 }, card: 84 },
+]) {
+  test(`a mesa no PC de ${viewport.width} × ${viewport.height}: a carta da fileira tem ${card} px`, async ({ page }) => {
+    const guard = failOnConsoleErrors(page);
+    await page.setViewportSize(viewport);
+    await page.goto('/treino?semente=e2e2631-1&nivel=medio');
+    const slot = page.locator('[data-fileira] [data-vaga]').first();
+    await expect(slot).toBeVisible();
+    expect(Math.round((await slot.boundingBox())!.width)).toBe(card);
     guard.expectClean();
   });
 }

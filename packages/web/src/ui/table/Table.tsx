@@ -256,6 +256,8 @@ function TableView({
       <main
         aria-label="Mesa"
         data-historico-aberto={historyOpen ? '' : undefined}
+        // As cartas do replay são menores no PC: a faixa de baixo dele é mais alta (`--altura-util`, no `styles.css`).
+        data-mesa-replay={replay ? '' : undefined}
         className="relative isolate flex h-dvh flex-col overflow-y-auto overflow-x-hidden overscroll-none feltro-voce pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] text-tinta pc:flex-row pc:justify-center pc:madeira-escura pc:px-[min(7vw,max(0px,calc((100vw-1280px)/2)))]"
       >
         <svg width="0" height="0" aria-hidden="true" focusable="false" className="absolute">

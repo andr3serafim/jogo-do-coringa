@@ -47,12 +47,12 @@
 }
 
 /*
- * PC de pouca altura (spec §3.3): os notebooks comuns têm janelas de 657 a 800 px de altura, e a mesa do PC pede ~910 px nos
- * estados comuns (o Equipar é o mais alto). Abaixo de 920 px ela fica compacta (cartas do tablet, menos respiro), e cabe
- * inteira em 1366 × 657 sem rolar. Quando ainda não cabe, só os campos rolam por dentro, como no celular (`Table.tsx`). O limite era
- * 900 px, e a tela de 900 px do autor ficava na mesa grande com os campos rolando 10 px (2026-12-03; `e2e/layout.spec.ts`).
+ * PC de pouca altura (spec §3.3): abaixo de 1060 px de janela (os notebooks, e o 1080p com a barra do navegador) a mesa fica compacta:
+ * placar menor e menos respiro, para a altura ir para as cartas, que crescem com a tela (`--card-w`, mais abaixo). Em 1366 × 657 as cartas são
+ * as do tablet. Quando ainda não cabe, só os campos rolam por dentro, como no celular (`Table.tsx`). O limite era 920 px, com as cartas em
+ * dois tamanhos fixos (spec 2026-12-23-mesa-maior; `e2e/layout.spec.ts`).
  */
-@custom-variant pc-baixo (@media (width >= theme(--breakpoint-pc)) and (height < 920px));
+@custom-variant pc-baixo (@media (width >= theme(--breakpoint-pc)) and (height < 1060px));
 
 /* O navegador também fala a língua da Peleja (spec §10.2): seleção, cursor, foco, rolagem e sublinhado. */
 /* As cores do verso de cada deck de arte (decks e raças, fatia 2): o verso da mão (`BACK_CLASS`, no `catalog.ts`) e o da carta do
@@ -65,6 +65,10 @@
   --verso-humano-1: #3a0e12;
   --verso-humano-2: #6b1c22;
   --verso-fio: #d9b25a;
+  /* O veio da madeira do trilho do centro e da bandeja da mão. */
+  --veio-madeira: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='120'%3E%3Cfilter id='v'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .18' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .05 0 0 0 0 .02 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23v)'/%3E%3C/svg%3E");
+  /* O pelo do pano dos campos: fibras escuras e claras, bem fracas, numa imagem parada que se repete. */
+  --trama-feltro: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='e' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.62 .44' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.1 0 0 0 -.42'/%3E%3C/filter%3E%3Cfilter id='c' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.44 .62' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 .95 1.1 0 0 0 -.44'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23e)' opacity='.42'/%3E%3Crect width='256' height='256' filter='url(%23c)' opacity='.27'/%3E%3C/svg%3E");
 }
 
 @layer base {
@@ -120,6 +124,9 @@
     --card-h: clamp(40px, calc(40px + (100vw - 360px) * 0.2), 60px);
     --mini-w: 30px;
     --mini-h: 42px;
+    /* O vão entre as cartas e a coluna do total, na conta do lugar dos efeitos (`.campo-estado`); no PC crescem com a tela. */
+    --card-vao: 6px;
+    --total-w: 7rem;
     /* A mão acompanha a altura da tela: 108 px em 844 de altura, menos em telas baixas. */
     --hand-h: clamp(84px, 12.8dvh, 108px);
     --hand-w: calc(var(--hand-h) * 0.7222);
@@ -134,25 +141,43 @@
     }
   }
 
+  /*
+   * No PC as cartas crescem com a tela, em vez de dois degraus fixos (spec 2026-12-23-mesa-maior): mandam a altura da janela e a largura da
+   * mesa (`--mesa-l`, a conta do `Table.tsx`: até 1600 px, com a moldura de madeira dos lados), a menor das duas. A 1915 × 900 a carta da
+   * fileira tem 84 px; a 1366 × 657, os 48 de antes. As inclinações pela largura deixam sempre lugar para três medalhões de efeito por linha
+   * entre as vagas e os totais (`.campo-estado`): mudou uma, refaça a conta e rode o `e2e/layout.spec.ts`.
+   */
   @media (width >= theme(--breakpoint-pc)) {
     :root {
-      --card-w: 56px;
-      --card-h: 78px;
-      --mini-w: 38px;
-      --mini-h: 54px;
-      --hand-h: 144px;
-      --hand-w: 104px;
+      --altura-util: 100dvh;
     }
-  }
 
-  :root {
-    @variant pc-baixo {
-      --card-w: 48px;
-      --card-h: 67px;
-      --mini-w: 34px;
-      --mini-h: 48px;
-      --hand-h: 112px;
-      --hand-w: 81px;
+    /* No replay a faixa de baixo leva os controles e, no Equipar, também as numéricas recebidas: ela pede ~230 px a mais, e a conta das
+       cartas se refaz na mesa com a altura que sobra (a 900 px de altura, os tamanhos de antes). */
+    [data-mesa-replay] {
+      --altura-util: calc(100dvh - 230px);
+    }
+
+    :root,
+    [data-mesa-replay] {
+      --mesa-l: min(1600px, 100vw - 2 * min(7vw, max(0px, (100vw - 1280px) / 2)));
+      --card-w: max(48px, min(48px + (var(--altura-util) - 700px) * 0.18, 48px + (var(--mesa-l) - 1024px) * 0.088));
+      --card-h: calc(var(--card-w) / 0.72);
+      --card-vao: calc(6px + (var(--mesa-l) - 1024px) * 0.007);
+      --mini-w: max(34px, min(34px + (var(--altura-util) - 700px) * 0.05, 34px + (var(--mesa-l) - 1024px) * 0.02));
+      --mini-h: calc(var(--mini-w) * 1.4118);
+      /* As cartas dos especiais com o Reflect ativo: são quatro zonas na coluna, e o campo não pode passar a rolar. */
+      --mini-reflect-w: max(34px, min(var(--mini-w), 34px + (var(--altura-util) - 900px) * 0.06));
+      --hand-h: clamp(112px, 112px + (var(--altura-util) - 700px) * 0.16, 152px);
+      --hand-w: calc(var(--hand-h) * 0.7222);
+      /* O respiro de cima e de baixo do campo na mesa compacta: os 10 px de antes nas telas baixas, para não rolar mais do que rolava. */
+      --campo-py: clamp(10px, 10px + (var(--altura-util) - 700px) * 0.02, 14px);
+      /* A coluna do total e o número dele. */
+      --total-w: max(112px, min(112px + (var(--altura-util) - 700px) * 0.16, 112px + (var(--mesa-l) - 1024px) * 0.055));
+      --total-f: calc(var(--total-w) * 0.27);
+      /* O título das zonas de especiais e a coluna dele. */
+      --rotulo-f: calc(11px + (var(--mesa-l) - 1024px) * 0.0035);
+      --rotulo-w: calc(5.9rem + (var(--mesa-l) - 1024px) * 0.02);
     }
   }
 
@@ -185,18 +210,21 @@
  * O pano de cada campo: a luz do lado de dentro da mesa (no alto do seu, embaixo do do oponente) e a borda mais escura.
  */
 @utility feltro-voce {
-  background: radial-gradient(120% 95% at 50% 0%, #bd6c8b 0%, var(--color-feltro-voce) 52%, #86405f 100%);
+  background:
+    var(--trama-feltro) 0 0 / 128px 128px,
+    radial-gradient(120% 95% at 50% 0%, #bd6c8b 0%, var(--color-feltro-voce) 52%, #86405f 100%);
 }
 
 @utility feltro-oponente {
-  background: radial-gradient(120% 95% at 50% 100%, #2b8a5c 0%, var(--color-feltro-oponente) 50%, #124a31 100%);
+  background:
+    var(--trama-feltro) 0 0 / 128px 128px,
+    radial-gradient(120% 95% at 50% 100%, #2b8a5c 0%, var(--color-feltro-oponente) 50%, #124a31 100%);
 }
 
 /* O trilho de madeira entre os dois panos (a faixa do centro): o veio parado e o filete de ouro em cima e embaixo. */
 @utility trilho-madeira {
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='120'%3E%3Cfilter id='v'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .18' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .05 0 0 0 0 .02 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23v)'/%3E%3C/svg%3E")
-      0 0 / 600px 120px,
+    var(--veio-madeira) 0 0 / 600px 120px,
     linear-gradient(180deg, #5a3720 0%, #43281a 55%, #2f1c11 100%);
   box-shadow:
     inset 0 2px 0 color-mix(in oklab, var(--color-ouro) 45%, transparent),
@@ -237,6 +265,39 @@
     inset 0 2px 0 rgb(255 255 255 / 0.9),
     inset 2px 0 0 rgb(255 255 255 / 0.5),
     inset 0 -2px 0 rgb(0 0 0 / 0.2);
+}
+
+/*
+ * A sombra da carta no pano: o que a tira do plano. Num `::before` atrás dela, para não disputar o `box-shadow` da carta (do foco e do anel de
+ * ouro); a sombra só pinta por fora da caixa. No celular ela é dura, sem desfoque (a Devastação com arte já está no limite lá); no PC ganha
+ * um desfoque curto. Só nas cartas dos campos: a da mão já tem o `drop-shadow` dela. Parada, e viaja com a carta.
+ */
+.campo [data-card-id] {
+  isolation: isolate;
+}
+
+.campo [data-card-id]::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -2px;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.38);
+}
+
+@media (width >= theme(--breakpoint-pc)) {
+  .campo [data-card-id]::before {
+    inset: -3px;
+    box-shadow:
+      0 2px 0 rgb(0 0 0 / 0.5),
+      0 7px 9px -1px rgb(0 0 0 / 0.5);
+  }
+}
+
+/* No alvo e no foco a sombra sai: o `::before` pinta por cima do `box-shadow` da carta, e escureceria o pé do anel de ouro e do halo. */
+.campo [data-card-id]:is([data-alvo], :focus-visible)::before {
+  box-shadow: none;
 }
 
 /*
@@ -384,12 +445,12 @@
 
   @media (width >= theme(--breakpoint-pc)) {
     .selo-total {
-      padding: 3px 7px 4px;
-      gap: 6px;
+      padding: 4px 8px 5px;
+      gap: 5px;
     }
 
     .selo-total-palavra {
-      font-size: 11px;
+      font-size: calc(var(--total-w) * 0.098);
     }
   }
 
@@ -455,6 +516,18 @@
 
   .vaga--def {
     border-color: color-mix(in oklab, #a0beff 65%, transparent);
+  }
+
+  /*
+   * Só a próxima vaga (a primeira vazia, onde a carta cai) fica com o tracejado da cor da fileira e a figura à vista; as seguintes recuam
+   * para o encaixe no pano, com um fio de papel e a figura mais fraca (aprovado pelo autor, 2026-12-23). O número de vagas segue legível.
+   */
+  [data-vaga] ~ [data-vaga] {
+    border-color: color-mix(in oklab, currentColor 8%, transparent);
+  }
+
+  [data-vaga] ~ [data-vaga] > svg {
+    opacity: 0.45;
   }
 }
 
@@ -594,7 +667,11 @@
       inset: 0;
       z-index: -1;
       pointer-events: none;
-      background: rgb(0 0 0 / 0.3);
+      /* O veio do trilho do centro, fraco, para a bandeja ser madeira e não um vazio preto. */
+      background:
+        linear-gradient(180deg, rgb(20 11 6 / 0.62), rgb(16 9 5 / 0.8)),
+        var(--veio-madeira) 0 0 / 600px 120px,
+        #43281a;
       box-shadow:
         inset 0 5px 0 rgb(0 0 0 / 0.4),
         inset 3px 0 0 rgb(0 0 0 / 0.2),
@@ -687,7 +764,7 @@
      * (na regra 7 os 4 Q ficam na mesa depois do escudo).
      */
     .campo-grade {
-      --coluna-zonas: max(228px, calc(5.9rem + 0.625rem + 4 * var(--mini-w) + 9px));
+      --coluna-zonas: max(228px, calc(var(--rotulo-w, 5.9rem) + 0.625rem + 4 * var(--mini-w) + 9px));
       /* A altura das duas fileiras (cartas na proporção 0,72 e o vão entre elas, o `gap` do `.campo-filas` logo abaixo). */
       --filas-h: calc(2 * var(--card-w) / 0.72 + 1rem);
       position: relative;
@@ -743,6 +820,17 @@
       justify-content: flex-end;
     }
 
+    /* O Reflect é a única zona sem `data-poder`: com ele na coluna, as cartas dela encolhem (`--mini-reflect-w`; fora do PC, nada muda). */
+    .campo-zonas:has(> .campo-zona:not([data-poder])) {
+      --mini-w: var(--mini-reflect-w, 34px);
+      --mini-h: calc(var(--mini-w) * 1.4118);
+    }
+
+    /* No seu campo as três zonas se espalham pela altura das fileiras, cada uma perto da fileira dela. */
+    .campo-grade--voce > .campo-zonas {
+      justify-content: space-between;
+    }
+
     /*
      * Na coluna, nenhuma zona encolhe abaixo das próprias cartas: com o Reflect ativo e as marcas, a coluna cresce e o campo
      * cresce junto (na mesa compacta, o `min-height: 0` deixaria a Guarda e os buffs se espremerem uns sobre os outros).
@@ -767,7 +855,7 @@
 
     /* A figura do título (decisoes.md 2026-11-01 (1)) ganha a sua largura: "Bônus de ataque" segue em duas linhas. */
     .campo-zona > .zona-titulo {
-      width: 5.9rem;
+      width: var(--rotulo-w, 5.9rem);
       flex: none;
     }
   }
@@ -775,18 +863,18 @@
   /*
    * Os efeitos ativos (pedido do autor, 2026-12-07): no PC, no vão vazio entre as vagas das fileiras e os totais, centrados na altura das
    * duas fileiras (o desenho do autor), só os que valem e discretos: medalhão de 40 px (`--marca`, `--marca-figura`; `MarkFigure large`),
-   * 44 px no vão largo. O vão vai do fim das vagas (o recuo de 14 px, `--limite` cartas e os vãos de 6 px) ao começo dos totais (a coluna
-   * dos especiais, o espaço entre as colunas, os 7rem do total e o vão de 0,5rem antes dele). Ele passa dos 148 px (três medalhões por
-   * linha, com folga: os seis efeitos possíveis em duas linhas, dentro das fileiras) a partir de 61rem com as cartas de 48 px
-   * (`pc-baixo`) e de 66rem com as de 56 px. Abaixo disso as marcas seguem na coluna dos especiais; no celular, na linha inteira, junto
+   * 44 px no vão largo. O vão vai do fim das vagas (o recuo de 14 px, `--limite` cartas e os vãos `--card-vao`) ao começo dos totais (a
+   * coluna dos especiais, o espaço entre as colunas, o `--total-w` e o vão de 0,5rem antes dele). Ele tem lugar para três medalhões por
+   * linha (os seis efeitos possíveis em duas linhas, dentro das fileiras) a partir de 61rem na mesa compacta (`pc-baixo`) e de 66rem na
+   * grande: as cartas crescem com a largura da tela mais devagar que o vão. Abaixo disso as marcas seguem na coluna dos especiais; no celular, na linha inteira, junto
    * da Guarda e dos buffs. O `z-index` as põe acima das fileiras: no campo do oponente elas vêm depois na árvore, e a lista de vagas
    * (`flex-1`, que atravessa o vão) roubaria o toque. A dica sai num portal, e o `translate` não a desloca.
    */
   @container (min-width: 61rem) {
     .campo-grade > .campo-zonas > .campo-estado {
       top: calc(var(--filas-h) / 2);
-      left: calc(14px + var(--limite, 8) * var(--card-w) + (var(--limite, 8) - 1) * 6px);
-      right: calc(var(--coluna-zonas) + 1.75rem + 7rem + 0.5rem);
+      left: calc(14px + var(--limite, 8) * var(--card-w) + (var(--limite, 8) - 1) * var(--card-vao));
+      right: calc(var(--coluna-zonas) + 1.75rem + var(--total-w) + 0.5rem);
       align-content: flex-start;
 
       @variant pc-baixo {
