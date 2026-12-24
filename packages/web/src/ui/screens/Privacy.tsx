@@ -26,9 +26,10 @@ export default function Privacy() {
       </MenuPanel>
       <MenuPanel title="Onde fica" order={4}>
         <p>No Supabase, o serviço que guarda as contas, em servidores em São Paulo. A entrada é feita pelo Google.</p>
+        <p>Uma vez por semana, guardamos uma cópia de segurança, trancada com senha, no GitHub, que pode mantê-la fora do Brasil. Cada cópia é apagada depois de 8&nbsp;semanas.</p>
       </MenuPanel>
       <MenuPanel title="Como apagar" order={5}>
-        <p>As partidas, em “Partidas anteriores”, uma a uma ou todas. Tudo de uma vez: no Início, toque na sua foto e em “Excluir conta”. É apagado na hora, e não dá para desfazer.</p>
+        <p>As partidas, em “Partidas anteriores”, uma a uma ou todas. Tudo de uma vez: no Início, toque na sua foto e em “Excluir conta”. É apagado na hora, e não dá para desfazer. Das cópias de segurança, some em até 8&nbsp;semanas.</p>
       </MenuPanel>
       <MenuPanel title="Contato" order={6}>
         <p>Dúvidas sobre os seus dados? Escreva para:</p>
