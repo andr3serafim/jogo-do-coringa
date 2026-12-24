@@ -1,7 +1,7 @@
 // A conversa aberta (spec 2026-12-24-chat-fala §2.2): balões soltos sobre o pano, sem janela, com o campo de escrever embaixo. Na mesa ela mora na
 // grade do campo do oponente (`chat.css` acha o lugar dela); no lobby, na linha dele. Não é modal: a mesa segue jogável.
 import { LIMITS } from '@coringa/protocol';
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useMediaQuery } from '../useMediaQuery.ts';
 import { useChat, type RoomChat } from './chat-context.ts';
 import { revealTalk } from './reveal.ts';
@@ -25,7 +25,7 @@ function Talk({ chat, place }: { chat: RoomChat; place: 'mesa' | 'sala' }) {
   const { opponent, entries, draft, send, unavailable, mute, setOpen } = chat;
   const errorId = useId();
   const log = useRef<HTMLDivElement>(null);
-  const field = useRef<HTMLInputElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState(draft.get);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,12 +37,51 @@ function Talk({ chat, place }: { chat: RoomChat; place: 'mesa' | 'sala' }) {
     if (mouse) field.current?.focus({ preventScroll: true });
   }, [mouse]);
 
+  // Clicar em qualquer outro lugar fecha a conversa, e o clique segue para o que estava embaixo dele. É o `click`, e não o `pointerdown`: rolar os
+  // campos com o dedo não a fecha, e a mesa do celular, que encolhe ao fechar, não se mexe entre o toque e o soltar. O gesto que começou nela
+  // (selecionar o texto e soltar fora) não conta, nem o clique num diálogo: o do fim da partida cobre a conversa, que segue aberta atrás.
+  const pressedInside = useRef(false);
+  useEffect(() => {
+    const inside = ({ target }: Event) => target instanceof Element && target.closest('[data-conversa], [data-chat-botao], [data-fala], dialog') !== null;
+    const onPress = (event: Event) => {
+      pressedInside.current = inside(event);
+    };
+    const onClick = (event: Event) => {
+      if (!pressedInside.current && !inside(event)) setOpen(false);
+      pressedInside.current = false;
+    };
+    document.addEventListener('pointerdown', onPress, { capture: true });
+    document.addEventListener('click', onClick, { capture: true });
+    return () => {
+      document.removeEventListener('pointerdown', onPress, { capture: true });
+      document.removeEventListener('click', onClick, { capture: true });
+    };
+  }, [setOpen]);
+
+  // O campo cresce com o texto; o teto, e a rolagem depois dele, são do CSS. Quem está no fim da conversa segue no fim.
+  useLayoutEffect(() => {
+    const fit = () => {
+      const el = field.current;
+      const list = log.current;
+      if (!el || !list) return;
+      const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 8;
+      el.style.height = 'auto';
+      el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+      if (atEnd) list.scrollTop = list.scrollHeight;
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [text]);
+
   const newest = entries.at(-1)?.serial;
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [newest]);
 
-  function write(next: string) {
+  function write(value: string) {
+    // As linhas são só da largura do campo: a mensagem é uma linha só, também a colada.
+    const next = value.replace(/\s*\n\s*/g, ' ');
     draft.set(next);
     setText(next);
     setError(null);
@@ -71,6 +110,14 @@ function Talk({ chat, place }: { chat: RoomChat; place: 'mesa' | 'sala' }) {
     if (event.key !== 'Escape') return;
     event.preventDefault();
     setOpen(false);
+    document.querySelector<HTMLElement>('[data-chat-botao]')?.focus({ preventScroll: true });
+  }
+
+  // O Enter manda, menos o que só confirma a palavra num teclado de composição (229: o do Safari, que já não vem como composição).
+  function onEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    event.currentTarget.form?.requestSubmit();
   }
 
   return (
@@ -103,9 +150,9 @@ function Talk({ chat, place }: { chat: RoomChat; place: 'mesa' | 'sala' }) {
             <MuteIcon />
           </button>
         ) : null}
-        <input
+        <textarea
           ref={field}
-          type="text"
+          rows={1}
           aria-label="Mensagem"
           placeholder={`Escreva para ${opponent}`}
           value={text}
@@ -115,6 +162,7 @@ function Talk({ chat, place }: { chat: RoomChat; place: 'mesa' | 'sala' }) {
           readOnly={sending}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
+          onKeyDown={onEnter}
           onChange={(event) => write(event.target.value)}
         />
         <button

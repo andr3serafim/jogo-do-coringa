@@ -1,12 +1,13 @@
 // O chat da sala, a Fala (spec 2026-12-24-chat-fala): o balão que sai do retrato, a conversa sobre a mesa e o silenciar da busca. O desenho e
 // o lugar de cada coisa o jsdom não mede: isso é do E2E.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { AckMessage, RoomMessage } from '@coringa/protocol';
+import { SPECIALS_GUIDE_LABEL } from '../../src/model/specials-guide-copy.ts';
 import { loadSeat, saveSeat } from '../../src/model/storage.ts';
 import { RoomGate } from '../../src/ui/screens/RoomGate.tsx';
 import { SoundContext, type SoundApi } from '../../src/ui/sound-context.ts';
-import { stateMessage, viewAt } from '../fixtures.ts';
+import { scenarioAt, stateMessage, viewAt } from '../fixtures.ts';
 import { CODE, fakeApi, memoryStore, roomMessage, seat, seriousViolations } from './support.tsx';
 
 const SEATS: RoomMessage['seats'] = [
@@ -42,7 +43,7 @@ function setup(room: RoomMessage, store = memoryStore()) {
 
 const button = () => screen.getByRole('button', { name: /^Chat/ });
 const talk = () => screen.queryByRole('region', { name: 'Chat' });
-const field = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Mensagem' });
+const field = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Mensagem' });
 const lines = () => within(screen.getByRole('log')).queryAllByRole('listitem').map((one) => one.textContent);
 const balloon = () => document.querySelector<HTMLButtonElement>('[data-fala] button');
 
@@ -152,12 +153,31 @@ describe('a conversa aberta, mas coberta', () => {
     expect(balloon()).toBeNull();
   });
 
-  it('atrás de um diálogo, a mensagem sai no balão por cima dele; fechado o diálogo, ela já está na conversa', () => {
+  it('o painel de fim abre sobre ela: os cliques nele não a fecham, e "Ver a mesa" mostra o que chegou', () => {
+    const { connection, say } = setup(playing());
+    fireEvent.click(button());
+    const result = { kind: 'WIN', winner: 'p1', reason: 'HP' } as const;
+    act(() => {
+      connection.emitRoom(playing({ status: 'FINISHED', outcome: { gameNo: 1, result, cause: 'NORMAL' } }));
+      connection.emitState(stateMessage(scenarioAt({ me: 'p1', phase: { kind: 'GAME_OVER', result } }).view, { seq: 2, resync: true }));
+    });
+    act(() => void vi.advanceTimersByTime(10_000));
+    const end = screen.getByRole('dialog', { name: 'Você venceu' });
+    say('Boa partida!');
+    act(() => void vi.advanceTimersByTime(10_000));
+    expect(balloon()).toBeNull();
+    fireEvent.click(within(end).getByRole('button', { name: 'Ver a mesa' }));
+    expect(lines()).toEqual(['Duda: Boa partida!']);
+  });
+
+  it('atrás de um diálogo que abre sozinho, a mensagem sai no balão por cima dele; fechado, ela já está na conversa', () => {
     const { say } = setup(playing());
     fireEvent.click(button());
-    fireEvent.click(screen.getByRole('button', { name: /menu/i }));
+    const dialog = document.body.appendChild(document.createElement('dialog'));
+    onTestFinished(() => dialog.remove());
+    dialog.showModal();
     say('Boa!');
-    expect(document.querySelector('dialog[open]')!.contains(balloon())).toBe(true);
+    expect(dialog.contains(balloon())).toBe(true);
     fireEvent.click(balloon()!);
     expect(document.querySelector('dialog[open]')).toBeNull();
     expect(balloon()).toBeNull();
@@ -178,6 +198,53 @@ describe('a conversa', () => {
     expect(field()).toHaveValue('');
     say('Boa partida!', 'p1');
     expect(lines()).toEqual(['Você: Boa partida!']);
+  });
+
+  it('o Enter manda, sem quebrar a linha; a palavra em composição não vai, e o texto colado vira uma linha só', async () => {
+    const { sendChat } = setup(playing());
+    fireEvent.click(button());
+    fireEvent.change(field(), { target: { value: 'Boa\npartida,\r\n Duda' } });
+    expect(field()).toHaveValue('Boa partida, Duda');
+    fireEvent.keyDown(field(), { key: 'Enter', isComposing: true });
+    expect(sendChat).not.toHaveBeenCalled();
+    await act(async () => void expect(fireEvent.keyDown(field(), { key: 'Enter' })).toBe(false));
+    expect(sendChat).toHaveBeenCalledExactlyOnceWith('Boa partida, Duda');
+  });
+
+  it('clicar fora fecha, o clique vale para o que estava embaixo, e o rascunho fica; dentro dela, não fecha', () => {
+    setup(playing({ origin: 'QUEUE' }));
+    fireEvent.click(button());
+    fireEvent.change(field(), { target: { value: 'pela metade' } });
+    fireEvent.click(field());
+    fireEvent.click(screen.getByRole('log'));
+    fireEvent.click(screen.getByRole('button', { name: 'Silenciar Duda' }));
+    expect(talk()).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /menu/i }));
+    expect(talk()).toBeNull();
+    expect(document.querySelector('dialog[open]')).not.toBeNull();
+    act(() => document.querySelector<HTMLDialogElement>('dialog[open]')!.close());
+    fireEvent.click(button());
+    expect(field()).toHaveValue('pela metade');
+    fireEvent.click(screen.getByRole('main', { name: 'Mesa' }));
+    expect(talk()).toBeNull();
+  });
+
+  it('o gesto que começa na conversa e termina fora (selecionar o texto) não a fecha; o seguinte, fora, fecha', () => {
+    setup(playing());
+    fireEvent.click(button());
+    const table = screen.getByRole('main', { name: 'Mesa' });
+    fireEvent.pointerDown(field());
+    fireEvent.click(table);
+    expect(talk()).toBeInTheDocument();
+    fireEvent.pointerDown(table);
+    fireEvent.click(table);
+    expect(talk()).toBeNull();
+  });
+
+  it('o botão mora junto do da consulta, no canto da mão, e não no campo do oponente', () => {
+    setup(playing());
+    expect(button().parentElement).toContainElement(screen.getByRole('button', { name: SPECIALS_GUIDE_LABEL }));
+    expect(button().closest('.campo')).toBeNull();
   });
 
   it('a recusa do servidor aparece no lugar, com o texto guardado para corrigir', async () => {

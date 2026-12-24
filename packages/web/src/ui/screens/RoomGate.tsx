@@ -358,6 +358,7 @@ function Connecting() {
 
 /** "Nova sala": sair da tela da sala desmonta `Online`, cujo efeito descarta a sessão e fecha a conexão. */
 const goPlay = (): void => navigate('/jogar');
+const goHome = (): void => navigate('/');
 
 /** "Buscar outro oponente", no fim da partida da busca. */
 const goSearch = (): void => {
@@ -440,6 +441,7 @@ function OnlineRoom({ session, code, api, store, reload }: OnlineRoomProps) {
       // "Nova sala" leva direto ao formulário de criar (o Início virou um menu, decisoes.md 2026-11-18 (2)).
       onNewRoom={queued ? goSearch : goPlay}
       newRoomLabel={queued ? OTHER_OPPONENT_LABEL : undefined}
+      onHome={goHome}
     />
   );
   // A mesa e o lobby põem o chat no lugar dele. Na abertura com os decks não há nenhum dos dois: o que chega espera a mesa.

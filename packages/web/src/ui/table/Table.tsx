@@ -147,7 +147,13 @@ function TableView({
   // A consulta de ataques especiais (spec 2026-12-15-consulta-especiais), só na partida online e no treino (fora do tutorial e do replay). Sem
   // tirar largura da mão nem cobrir carta: no PC, no canto de cima da faixa de baixo; abaixo dele, flutuando no canto esquerdo do trilho de madeira (no
   // canto da faixa, a mão cheia do celular cobriria a primeira carta; na borda do campo, a fileira de defesa).
-  const guide = replay || tutorial ? null : <SpecialsGuideButton />;
+  // O botão do chat (só online) mora junto: embaixo dele no PC e, no trilho do celular, que não tem altura para dois, ao lado.
+  const corner = replay || tutorial ? null : (
+    <div className="flex gap-2 pc:flex-col">
+      <SpecialsGuideButton />
+      <ChatButton />
+    </div>
+  );
 
   // Segurar qualquer carta aberta a inspeciona (spec 2026-12-10, parte 4): o gancho só sabe de `[data-card-id]`; quem diz se a carta está
   // na `view`, de quem é e o papel do Selvagem é o `findInspectable`. A carta aberta é a foto de quando abriu, até fechar.
@@ -254,7 +260,7 @@ function TableView({
   const deadline = liveDeadline(snapshot);
   const { face, live } = useClock(deadline, remainingMs, me, state.pausedTurnMs, turnCue(state, snapshot.legal), state.deadline);
 
-  // O chat e a gaveta do histórico, um de cada vez: ela cobriria a conversa no celular e o botão do chat no PC.
+  // O chat e a gaveta do histórico, um de cada vez: ela cobriria a conversa no celular.
   const chat = useChat();
   const chatOpen = chat?.open ?? false;
   const [chatWasOpen, setChatWasOpen] = useState(chatOpen);
@@ -339,7 +345,6 @@ function TableView({
               thinking={thinking}
               tool={
                 <div className="flex items-center gap-2">
-                  <ChatButton />
                   <HistoryButton
                     panelId={panelId}
                     open={historyOpen}
@@ -362,7 +367,7 @@ function TableView({
               replay={replay}
               tutorial={tutorial}
               onOpenGraveyard={onOpenGraveyard}
-              guide={pc ? undefined : guide}
+              guide={pc ? undefined : corner}
             />
             <LookZone owner={self.id}>
               <PlayerField side="self" view={view} player={self} name={names.self} />
@@ -376,7 +381,7 @@ function TableView({
               folga, esse movimento contava como rolagem do `<main>`, e a barra de rolagem piscava no ritmo da respiração das cartas. */}
           <div data-faixa-baixo className="relative flex flex-none flex-col pb-[env(safe-area-inset-bottom)] pc:grid pc:flex-1 pc:grid-cols-[35fr_65fr] pc:content-center pc:items-center pc:px-6 pc:pb-2 pc:text-papel">
             {/* A consulta de ataques especiais no PC: no canto de cima da faixa, por cima dela (abaixo do PC ela mora no trilho). */}
-            {pc && guide ? <div className="absolute left-4 top-3 z-10">{guide}</div> : null}
+            {pc && corner ? <div className="absolute left-4 top-3 z-10">{corner}</div> : null}
             {hint?.panel}
             <Hand cards={self.hand} />
             {actionBar ? (

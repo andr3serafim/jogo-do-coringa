@@ -61,6 +61,8 @@
 - Quem tem o chat é a sala (`useRoomChat`, no `RoomGate`); a mesa e o lobby leem o `ChatContext`. Sem sala é `null`, e nada aparece.
 - O balão sai do `anchor` (o retrato na mesa, o apelido no lobby) e vai para a camada do topo (`popover`), ou para dentro do diálogo aberto. Tela
   nova que cubra a mesa sem ser `<dialog>` nem cena entra no `covered()`, ou a mensagem que chega com o chat aberto passa despercebida.
+- O botão mora com o da consulta (`corner`, no `Table.tsx`). No campo do oponente ele quebra a linha do Equipar em duas, e os campos rolam no PC
+  de 1536 × 730. Clicar fora fecha a conversa; clique em `<dialog>` não conta.
 - O filtro e a recusa são do servidor (`core/chat-filter.ts`), só na busca. A web mostra o texto do `ack`.
 
 ## Invioláveis

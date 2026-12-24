@@ -3,6 +3,9 @@
 **Estado:** direção escolhida pelo autor em 2026-12-24 ("Fala, com texto livre"), entre três: Fala, Bilhete e Placa. As três estão em
 `2026-12-24-chat-fala-direcoes/`. **[V]** é o que ele viu e aprovou nas imagens; **[P]** é escolha deste documento, que ele pode trocar.
 
+**Ajustes do autor depois de jogar (2026-12-24):** o botão mora junto do da consulta; o campo de escrever quebra a linha; clicar fora fecha a
+conversa; a mesa não ganha barra de rolagem; o fim da partida online tem "Voltar ao início". As imagens das direções mostram a versão de antes.
+
 ## 1. Para quê
 
 O chat entre pessoas nasceu como protótipo: uma bola creme no canto que abria um diálogo por cima da mesa. O autor não gostou e pediu três coisas:
@@ -31,7 +34,9 @@ olha; e, no celular, tomava uma coluna ao lado da mão.
 
 ### 2.2 O chat aberto
 
-- **[V]** O botão é um carimbo ao lado do Histórico e do Menu. A bola creme e a coluna reservada do celular saem.
+- **[V]** O botão é um carimbo igual ao da consulta de ataques, embaixo dele no canto da mão (PC). **[P]** No celular, ao lado dele, no trilho de
+  madeira, que não tem altura para dois. No campo do oponente, onde nasceu, ele apertava a linha "montando 3 cartas…" em duas, e os campos
+  passavam a rolar no PC de 1536 × 730. A bola creme e a coluna reservada do celular saem.
 - **[V]** Não é janela: são balões sobre o pano do oponente, os dele em papel à direita e os seus em rosa à esquerda, com o campo de escrever
   embaixo. A mesa não escurece, e dá para jogar com ele aberto.
 - **[V]** No PC ele ocupa o vão entre as fileiras e os totais. No celular, fica por cima dos especiais do oponente, e as fileiras e os totais
@@ -39,7 +44,10 @@ olha; e, no celular, tomava uma coluna ao lado da mão.
   aberto.
 - **[P]** No PC estreito (perto de 1024 px), ele avança por cima das últimas vagas das fileiras do oponente, nunca dos totais.
 - **[P]** O chat e o Histórico, um de cada vez.
-- Esc e o próprio botão fecham. Enter manda. O rascunho fica guardado enquanto a sala está aberta.
+- **[V]** Clicar fora da conversa a fecha. **[P]** O mesmo clique já vale para o que estava embaixo: escolher uma carta fecha o chat e escolhe a
+  carta. Rolar os campos com o dedo não fecha.
+- **[V]** A frase que passa da largura do campo quebra a linha, e ele cresce com ela. **[P]** No celular, até quatro linhas; depois, rola.
+- Esc e o próprio botão também fecham. Enter manda, e a mensagem é sempre uma linha só. O rascunho fica guardado enquanto a sala está aberta.
 - **[P]** Ao abrir, o foco vai para o campo só onde há mouse. No toque, não: o teclado do celular cobriria a mão de quem só quer ler.
 - A mesa nunca tira o foco de quem digita (já era assim: `isTextEntry`).
 
@@ -57,6 +65,10 @@ olha; e, no celular, tomava uma coluna ao lado da mão.
   e o que ele escreveu no silêncio não aparece depois.
 - O filtro falha às vezes: é a primeira barreira, não moderação. Denúncia e bloqueio de verdade ficam para depois.
 - Nas salas por link, entre amigos, não há filtro nem silenciar.
+
+### 2.5 O fim da partida
+
+- **[V]** O painel de fim ganha "Voltar ao início", na busca e na sala por link. Com os quatro botões, eles ficam em duas linhas de dois.
 
 ## 3. Caminhos considerados
 

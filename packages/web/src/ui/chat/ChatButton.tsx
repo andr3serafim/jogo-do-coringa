@@ -1,6 +1,5 @@
-// O botão do chat (spec 2026-12-24-chat-fala §2.2): um carimbo como o do Histórico e o do Menu. Com mensagem não lida fica de ouro, com o número;
-// aberto, afunda.
-import { useEffect, useRef } from 'react';
+// O botão do chat (spec 2026-12-24-chat-fala §2.2): um carimbo igual ao da consulta, e junto dele na mesa. Com mensagem não lida fica de ouro, com
+// o número; aberto, afunda.
 import { useChat } from './chat-context.ts';
 import './chat.css';
 
@@ -19,21 +18,11 @@ function SpeechIcon() {
 
 export function ChatButton() {
   const chat = useChat();
-  const ref = useRef<HTMLButtonElement>(null);
-  const open = chat?.open ?? false;
-  // Fechou com o foco dentro da conversa (que sai da página): o foco volta para cá.
-  const wasOpen = useRef(open);
-  useEffect(() => {
-    if (wasOpen.current && !open && document.activeElement === document.body) ref.current?.focus({ preventScroll: true });
-    wasOpen.current = open;
-  }, [open]);
-
   if (chat === null) return null;
-  const { unread } = chat;
+  const { open, unread } = chat;
   return (
     <button
       type="button"
-      ref={ref}
       data-chat-botao
       data-sem-pulo
       data-marcada={open ? '' : undefined}

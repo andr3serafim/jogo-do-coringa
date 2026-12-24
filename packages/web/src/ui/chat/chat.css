@@ -99,13 +99,32 @@
   visibility: hidden;
 }
 
+/* ---- O botão na mesa ---- */
+
+/*
+ * No PC ele fica embaixo do da consulta, no canto da faixa de baixo, e a mão cheia, que encosta naquele canto, começa depois dos dois. Com a mão
+ * que cabe, nada muda: ela segue no centro da coluna.
+ */
+@media (width >= 1024px) {
+  /* Os dois carimbos e o respiro: com a mão vazia, numa tela baixa, a faixa ficaria menor que eles, e a página rolaria. */
+  [data-faixa-baixo]:has([data-chat-botao]) {
+    min-height: 7.25rem;
+  }
+
+  [data-faixa-baixo]:has([data-chat-botao]) > [data-mao] {
+    --recuo: 2.75rem;
+    justify-self: start;
+    max-width: calc(100% - var(--recuo));
+    margin-left: max(var(--recuo), (100% - var(--mao-natural)) / 2);
+  }
+}
+
 /* ---- A conversa aberta ---- */
 
 .conversa {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  gap: 7px;
   font: 700 14px/1.28 var(--font-texto);
   color: var(--color-tinta);
 }
@@ -118,7 +137,7 @@
 @container (max-width: 55.99rem) {
   .campo-grade:has(> .conversa) > .campo-zonas {
     align-content: flex-start;
-    min-height: 8rem;
+    min-height: 10rem;
   }
 }
 
@@ -214,7 +233,7 @@
 .conversa-aviso {
   align-self: center;
   width: fit-content;
-  margin-inline: auto;
+  margin: 7px auto 0;
   padding: 3px 10px 4px;
   background: var(--color-tinta);
   color: var(--color-papel);
@@ -225,32 +244,39 @@
 
 .conversa form {
   display: flex;
+  align-items: flex-end;
   flex: none;
   gap: 9px;
-  padding-right: 3px;
+  /* O vão até a lista é do formulário: errar o campo por poucos pixels não é clicar fora. */
+  padding: 7px 3px 0 0;
 }
 
-.conversa input {
+.conversa textarea {
   flex: 1;
   min-width: 0;
-  height: 44px;
-  padding: 0 12px;
+  /* No celular, até quatro linhas, e sobra lugar para uma fala; daí em diante, rola. No PC cabe a mensagem inteira. */
+  max-height: 104px;
+  padding: 9px 12px;
   border: 3px solid var(--color-tinta);
   background: var(--color-papel);
   box-shadow:
     inset 0 3px 0 rgb(23 18 15 / 0.12),
     3px 3px 0 var(--color-madeira);
   /* 16 px: menor que isso, o iPhone aproxima a página ao focar. */
-  font: 600 16px var(--font-texto);
-  text-overflow: ellipsis;
+  font: 600 16px/20px var(--font-texto);
+  resize: none;
+  scrollbar-width: none;
 }
 
-.conversa input::placeholder {
+.conversa textarea::placeholder {
   color: color-mix(in oklab, var(--color-tinta) 68%, var(--color-papel));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   opacity: 1;
 }
 
-.conversa input:focus-visible {
+.conversa textarea:focus-visible {
   outline: 3px solid var(--color-ouro);
   outline-offset: 0;
 }
@@ -262,7 +288,10 @@
 
 @media (width >= 1024px) {
   .conversa {
-    gap: 9px;
     font-size: 15px;
+  }
+
+  .conversa textarea {
+    max-height: 164px;
   }
 }
