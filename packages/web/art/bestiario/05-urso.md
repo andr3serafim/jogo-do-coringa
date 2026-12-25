@@ -1,23 +1,31 @@
 # Bestiário 5: Urso
 
 - **Faixa:** 2 (maior, recorte de luz forte). **Metal do valor e do naipe:** `#ead9a8` (`src/looks/catalog.ts`).
-- **Arquivos:** `05-urso.svg` (origem em camadas, gerada por `art/gerador/bestiario/05-urso.ts`), `src/looks/bestiario/05-urso.webp`
-  (jogo, 416 × 582).
-- **Camadas do SVG:** `fundo` (`b05-fundo-longe`: o céu, a floresta de pinheiros na névoa e o bafo vermelho da fúria atrás do urso;
-  `b05-fundo-meio`: o rio, a margem e a luz da tocha), `criatura` (sombra, corpo com os braços, as patas e a cabeça, detalhe com o
-  rosto, a boca e as cicatrizes, luz de recorte), `primeiro-plano` (a água na frente da cintura, os respingos e a tocha na margem),
-  `efeitos` (brasas da tocha e da fúria), `moldura`, `guia-valor` (escondida). Ids com o prefixo `b05-`.
+- **Arquivos:** `05-urso.svg` (origem em camadas, gerada por `art/gerador/bestiario/05-urso.ts`; o pelo vem de `art/gerador/pelo.ts`),
+  `src/looks/bestiario/05-urso.webp` (jogo, 416 × 582).
+- **Camadas do SVG:** `fundo` (`b05-fundo-longe`: o céu, os pinheiros em duas distâncias com a névoa entre eles e o bafo vermelho da
+  fúria; `b05-fundo-meio`: a margem de lá, o rio com os reflexos da tocha e do luar), `criatura` (`-sombra`: o escuro por
+  baixo dos braços; `-corpo`: o pelo do tronco e dos braços, as patas, as orelhas, as cicatrizes, os lábios e a cabeça; `-detalhe`: a boca,
+  o pelo do queixo, o focinho e o nariz; `-luz`: os olhos em brasa e a sobrancelha), `primeiro-plano` (a água que ele levantou, as
+  pedras da margem, a tocha), `efeitos` (brasas da tocha e da fúria, o grão), `moldura`, `guia-valor` (escondida). Ids com o prefixo
+  `b05-`.
 
 ## A cena
 
-- **Criatura e pose:** o urso-pardo berserk, de frente e simétrico, erguido no meio do rio, os dois braços abertos para o alto com as
-  palmas e as garras à mostra, rugindo (caninos, língua, o focinho franzido); os olhos em brasa sob a testa pesada; o pelo eriçado nos
-  ombros e nas bochechas; três cicatrizes de garra no peito.
-- **Cena:** um rio de montanha à noite, floresta de pinheiros na névoa.
-- **Luz e poder:** uma tocha na margem esquerda acende o urso por baixo em laranja; o luar do alto à direita faz o recorte frio; um
-  bafo de fúria vermelho atrás dele.
-- **Paleta:** castanho, laranja de tocha, vermelho de brasa, azul-noite na água.
-- **Leitura:** a silhueta frontal com os braços abertos e os olhos acesos. Cantos: céu escuro em cima; água escura embaixo à direita.
+- **Criatura e pose:** o urso-pardo berserk, de frente, erguido no meio do rio, os dois braços abertos e os antebraços em pé, com as
+  palmas e as garras à mostra, rugindo: o focinho claro avança, os quatro caninos descem por baixo do pelo do beiço, a garganta é
+  escura e a língua, rosa; os olhos em brasa, de pupila em fenda, debaixo da sobrancelha pesada; três talhos de garra no peito.
+- **Pelo:** o corpo é um relevo de massas (crânio, focinho, bochechas, mandíbula, peito, braços). Cada tufo é uma sombra e seis fios
+  desfiados, claros do lado da luz e escuros do outro, na cor da luz que chega à raiz. Curto no focinho e na testa, comprido na
+  bochecha e nos ombros, molhado junto da água.
+- **Cena:** um rio de montanha à noite, floresta de pinheiros na névoa, a tocha fincada entre as pedras da margem esquerda, nuvens baixas.
+- **Luz e poder:** a tocha acende o urso por baixo, à esquerda, em laranja, até o braço do outro lado; o luar, alto à direita, deixa cor de
+  osso a testa, o focinho, a bochecha e o flanco; um bafo de fúria vermelho, discreto, atrás dele.
+- **Paleta:** castanho, laranja de tocha, osso do luar, vermelho de brasa, cinza-verde de névoa na água e no céu.
+- **Água:** o pelo escurece molhado na linha d'água, a espuma abraça a cintura, os jatos saem baixos dos dois lados e o rio devolve o
+  castanho do urso em lascas.
+- **Leitura:** a silhueta frontal com os braços abertos, a boca e os olhos acesos. Cantos: céu escuro em cima; água escura embaixo à
+  direita.
 
 ## Pedido para a versão pintada (inglês)
 
