@@ -22,9 +22,10 @@ export type QueueEndReason = 'NO_ANSWER' | 'TIMEOUT' | 'FULL' | 'DAY_LIMIT' | 'B
 export type QueueClientMessage =
   /**
    * `browser` é um id aleatório guardado no navegador (o mesmo navegador não joga contra si). `fresh`: a pessoa tocou em Buscar, e conta
-   * como busca; a recarga, a reconexão e a volta automática mandam `false`.
+   * como busca; a recarga, a reconexão e a volta automática mandam `false`. `login` é o token de quem está na conta: o navegador não põe
+   * cabeçalho num WebSocket, e no endereço ele iria parar em logs. Quem passa de `LIMITS.loginBytes` não o manda.
    */
-  | { t: 'enter'; protocol: number; nickname: string; look?: Look; browser: string; fresh: boolean }
+  | { t: 'enter'; protocol: number; nickname: string; look?: Look; browser: string; fresh: boolean; login?: string }
   | { t: 'confirm'; match: string };
 
 /** Fila → cliente. Os instantes são do relógio do servidor. */

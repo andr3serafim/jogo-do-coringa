@@ -1,5 +1,6 @@
 import type { GameEvent, GameResult, GameState, PlayerId, Replay, ReplayStep } from '@coringa/engine';
 import type { AckMessage, Look, Outcome, OutcomeCause, PlayerAction, RoomOrigin, RoomStatus, Score, ServerMessage } from '@coringa/protocol';
+import type { LoginRefusal } from './login.ts';
 
 export type SeatId = 'p1' | 'p2';
 
@@ -17,6 +18,8 @@ export interface SeatRecord {
    * registro de antes do deploy), o padrão: o Cordel.
    */
   look?: Look;
+  /** O identificador da conta de quem criou ou entrou com o login conferido. Só serve ao recibo: nunca vai a mensagem nem a log. */
+  account?: string;
 }
 
 /** A aparência como o corpo a traz: a forma já conferida pelo esquema, o id ainda não (o núcleo normaliza). */
@@ -29,6 +32,7 @@ export interface LookInput {
 export interface MatchedSeat {
   nickname: string;
   look?: LookInput;
+  account?: string;
 }
 
 /** A sala da busca recém-criada: o código e o token de cada assento (o único momento em que os tokens existem em claro). */
@@ -138,6 +142,8 @@ export type LogLine =
   | { evt: 'wo.applied'; code: string; gameNo: number; loser: PlayerId; cause: OutcomeCause }
   | { evt: 'room.expired'; code: string; status: RoomStatus; reason: string }
   | { evt: 'room.reset'; code: string; status: RoomStatus; reason: string }
+  /** O login não valeu, e a pessoa joga como convidada. Só o motivo: nem o token nem a conta. */
+  | { evt: 'login.refused'; code: string; reason: LoginRefusal }
   | { evt: 'protocol.violation'; code: string; kind: 'MALFORMED' | 'RATE' | 'ORIGIN' | 'AUTH' }
   | { evt: 'error'; code: string; message: string; stack?: string };
 

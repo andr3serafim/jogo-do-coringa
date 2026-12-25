@@ -22,10 +22,10 @@ export function uniqueIp(): string {
   return `10.1.${Math.floor(ipCounter / 250)}.${(ipCounter % 250) + 1}`;
 }
 
-export function post(path: string, body: unknown, ip: string = uniqueIp()): Promise<Response> {
+export function post(path: string, body: unknown, ip: string = uniqueIp(), headers: Record<string, string> = {}): Promise<Response> {
   return SELF.fetch(`https://x${path}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip },
+    headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip, ...headers },
     body: typeof body === 'string' ? body : JSON.stringify(body),
   });
 }
@@ -96,8 +96,9 @@ class SocketEnd<In extends { t: string }, Out> {
 /** Ponta do cliente na fila da busca. */
 export class QueueTestSocket extends SocketEnd<QueueServerMessage, QueueClientMessage> {
   /** Entra na fila como uma pessoa nova (um navegador por apelido). */
-  enter(nickname: string): void {
-    this.send({ t: 'enter', protocol: PROTOCOL_VERSION, nickname, browser: `navegador-de-teste-${nickname}`, fresh: true });
+  enter(nickname: string, login?: string): void {
+    const player = { nickname, browser: `navegador-de-teste-${nickname}`, ...(login === undefined ? {} : { login }) };
+    this.send({ t: 'enter', protocol: PROTOCOL_VERSION, fresh: true, ...player });
   }
 
   next<T extends QueueServerMessage['t']>(t: T): Promise<Extract<QueueServerMessage, { t: T }>> {

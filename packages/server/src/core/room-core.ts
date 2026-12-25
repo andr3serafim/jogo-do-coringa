@@ -94,6 +94,7 @@ export class RoomCore {
     hp?: number,
     /** A aparência de quem cria (fatia 3); só a forma foi conferida. Sem ela, o assento fica sem a chave (H1). */
     look?: LookInput,
+    account?: string,
   ): Promise<CoreResult<CreateRoomResponse, 'EXISTS' | 'BAD_NICKNAME'>> {
     const clean = normalizeNickname(nickname);
     if (clean === null) return this.#fail('BAD_NICKNAME');
@@ -109,6 +110,7 @@ export class RoomCore {
       wantsRematch: false,
       offlineSince: now,
       ...seatLook(look),
+      ...(account === undefined ? {} : { account }),
     };
     this.#record = {
       schema: STATE_SCHEMA,
@@ -150,7 +152,7 @@ export class RoomCore {
 
     // Sem `await` daqui até o fim: leitura e gravação do registro são atômicas.
     if (this.#record) return this.#fail('EXISTS');
-    const seat = (id: SeatId, nickname: string, tokenHash: string, look: LookInput | undefined): SeatRecord => ({
+    const seat = (id: SeatId, nickname: string, tokenHash: string, { look, account }: MatchedSeat): SeatRecord => ({
       id,
       nickname,
       tokenHash,
@@ -158,13 +160,14 @@ export class RoomCore {
       wantsRematch: false,
       offlineSince: now,
       ...seatLook(look),
+      ...(account === undefined ? {} : { account }),
     });
     this.#record = {
       schema: STATE_SCHEMA,
       code,
       createdAt: now,
       status: 'LOBBY',
-      seats: [seat('p1', first, one.tokenHash, seats[0].look), seat('p2', second, two.tokenHash, seats[1].look)],
+      seats: [seat('p1', first, one.tokenHash, seats[0]), seat('p2', second, two.tokenHash, seats[1])],
       score: { p1: 0, p2: 0 },
       gameNo: 0,
       outcome: null,
@@ -190,6 +193,7 @@ export class RoomCore {
     now: number,
     /** A aparência de quem entra (fatia 3); só a forma foi conferida. Sem ela, o assento fica sem a chave (H1). */
     look?: LookInput,
+    account?: string,
   ): Promise<CoreResult<JoinRoomResponse, 'NOT_FOUND' | 'FULL' | 'BAD_NICKNAME'>> {
     const clean = normalizeNickname(nickname);
     if (clean === null) return this.#fail('BAD_NICKNAME');
@@ -208,6 +212,7 @@ export class RoomCore {
       wantsRematch: false,
       offlineSince: now,
       ...seatLook(look),
+      ...(account === undefined ? {} : { account }),
     };
     record.seats = [...record.seats, seat].sort((a, b) => a.id.localeCompare(b.id));
     const effects = this.#effects();

@@ -130,15 +130,15 @@ export class Harness {
     }
   }
 
-  async create(nickname = 'Ana', hp?: number, look?: LookInput): Promise<CreateRoomResponse> {
-    const r = await this.core.create(CODE, nickname, this.now, hp, look);
+  async create(nickname = 'Ana', hp?: number, look?: LookInput, account?: string): Promise<CreateRoomResponse> {
+    const r = await this.core.create(CODE, nickname, this.now, hp, look, account);
     this.apply(r.effects);
     if (!r.ok) throw new Error(`create falhou: ${r.error}`);
     return r.value;
   }
 
-  async join(nickname = 'Bia', look?: LookInput): Promise<JoinRoomResponse> {
-    const r = await this.core.join(nickname, this.sockets, this.now, look);
+  async join(nickname = 'Bia', look?: LookInput, account?: string): Promise<JoinRoomResponse> {
+    const r = await this.core.join(nickname, this.sockets, this.now, look, account);
     this.apply(r.effects);
     if (!r.ok) throw new Error(`join falhou: ${r.error}`);
     return r.value;

@@ -104,6 +104,8 @@ export const QueueClientMessageSchema = z.discriminatedUnion('t', [
     look: LookBodySchema.optional(),
     browser: z.string().regex(/^[A-Za-z0-9-]{16,64}$/),
     fresh: z.boolean(),
+    // Sem teto próprio: o login grande demais vira convidado, e não conexão fechada. Quem limita é o frame.
+    login: z.string().optional(),
   }),
   z.strictObject({ t: z.literal('confirm'), match: messageId }),
 ]);

@@ -2,12 +2,13 @@ import { DurableObject } from 'cloudflare:workers';
 import { generateCode } from '@coringa/protocol';
 import type { Place } from '@coringa/protocol';
 import { decodePlace, PLACE_HEADER } from '../core/place.ts';
-import { onQueueAlarm, onQueueClose, onQueueMessage, onRoomResult } from '../core/queue-core.ts';
+import { loginOf, onQueueAlarm, onQueueClose, onQueueMessage, onRoomResult } from '../core/queue-core.ts';
 import type { QueueContext, QueueEffects, QueueEntry, QueueSocket, RoomRequest } from '../core/queue-core.ts';
 import { dayKey, hourKey } from '../core/queue-stats.ts';
 import type { Metric } from '../core/queue-stats.ts';
 import { ROOM_LIMITS } from '../core/timers.ts';
 import type { MatchedRoom } from '../core/types.ts';
+import { accountFrom } from './login-keys.ts';
 
 /** O nome do único objeto da fila. */
 export const QUEUE_NAME = 'casual';
@@ -206,12 +207,15 @@ export class Queue extends DurableObject<Env> {
   }
 
   override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
+    // Antes da vez dela: a fila é uma só, e buscar uma chave nova não pode parar a busca de todo mundo.
+    const login = loginOf(message);
+    const account = login === null ? undefined : await accountFrom(login, this.env, Date.now());
     await this.#enter(async (now) => {
       const attachment = attachmentOf(ws);
       // Mensagem que estava no ar de um socket que a fila já fechou.
       if (!attachment || !isOpen(ws)) return;
       ws.serializeAttachment({ ...attachment, lastMessageAt: now } satisfies Attachment);
-      await this.#apply(onQueueMessage(this.#sockets(), attachment.socketId, message, attachment.place, this.#context(now)));
+      await this.#apply(onQueueMessage(this.#sockets(), attachment.socketId, message, attachment.place, this.#context(now), account));
     });
   }
 

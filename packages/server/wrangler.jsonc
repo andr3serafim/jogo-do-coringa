@@ -13,5 +13,12 @@
   "routes": [{ "pattern": "jogodocoringa.com.br", "custom_domain": true }],
   "assets": { "directory": "../web/dist", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
   "observability": { "enabled": true },
-  "vars": { "ALLOWED_ORIGINS": "http://localhost:*", "VERSION": "dev", "E2E_SEED": "" }
+  // As contas: o projeto do Supabase e a chave pública com que ele assina os logins (a do JWKS dele). Se ele a trocar, o servidor busca a nova.
+  "vars": {
+    "ALLOWED_ORIGINS": "http://localhost:*",
+    "VERSION": "dev",
+    "E2E_SEED": "",
+    "SUPABASE_URL": "https://ixzazahwpjkhyhbemieo.supabase.co",
+    "LOGIN_KEYS": "[{\"kid\":\"cd38208b-a0c8-4955-8c3d-9acb24931dd3\",\"x\":\"HIaHAi1Jwz4Q8Q7ociuRCyY2GlE65PXJYU_KFwzh2ac\",\"y\":\"sfXpnzGuMVES-OE7Ax20lEnQjpohbJornNgW_2AjL9U\"}]"
+  }
 }

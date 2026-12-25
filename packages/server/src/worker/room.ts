@@ -202,9 +202,10 @@ export class Room extends DurableObject<Env> {
     nickname: string,
     hp?: number,
     look?: LookInput,
+    account?: string,
   ): Promise<RpcResult<CreateRoomResponse, 'EXISTS' | 'BAD_NICKNAME'>> {
     return this.#enter(async (core, now) => {
-      const result = await core.create(code, nickname, now, hp, look);
+      const result = await core.create(code, nickname, now, hp, look, account);
       await this.#apply(core, result.effects);
       return result.ok ? { ok: true, value: result.value } : { ok: false, error: result.error };
     });
@@ -219,9 +220,13 @@ export class Room extends DurableObject<Env> {
     });
   }
 
-  async join(nickname: string, look?: LookInput): Promise<RpcResult<JoinRoomResponse, 'NOT_FOUND' | 'FULL' | 'BAD_NICKNAME'>> {
+  async join(
+    nickname: string,
+    look?: LookInput,
+    account?: string,
+  ): Promise<RpcResult<JoinRoomResponse, 'NOT_FOUND' | 'FULL' | 'BAD_NICKNAME'>> {
     return this.#enter(async (core, now) => {
-      const result = await core.join(nickname, this.sockets(), now, look);
+      const result = await core.join(nickname, this.sockets(), now, look, account);
       await this.#apply(core, result.effects);
       return result.ok ? { ok: true, value: result.value } : { ok: false, error: result.error };
     });
