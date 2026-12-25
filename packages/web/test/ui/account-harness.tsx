@@ -8,7 +8,8 @@ import type { PastGame } from '../../src/model/past-games.ts';
 import { safeStore, type KeyValueStore } from '../../src/model/storage.ts';
 import { AccountContext } from '../../src/ui/account-context.ts';
 
-export const sessionOf = (id = 'u1', user_metadata: object = {}): string => JSON.stringify({ access_token: 't', user: { id, user_metadata } });
+export const sessionOf = (id = 'u1', user_metadata: object = {}, email?: string): string =>
+  JSON.stringify({ access_token: 't', user: { id, email, user_metadata } });
 
 export type FakeAuth = { [K in keyof AuthPort]: Mock<AuthPort[K]> };
 
@@ -16,25 +17,26 @@ export interface AccountOptions {
   /** `false`: convidado. */
   signedIn?: boolean;
   data?: object;
+  email?: string;
   store?: KeyValueStore;
   /** As partidas que já estão na conta, da mais nova para a mais velha. */
   games?: PastGame[];
 }
 
-export function fakeAccount({ signedIn = true, data = {}, store = safeStore(undefined).store, games = [] }: AccountOptions = {}) {
-  if (signedIn) store.set(ACCOUNT_KEY, sessionOf('u1', data));
+export function fakeAccount({ signedIn = true, data = {}, email, store = safeStore(undefined).store, games = [] }: AccountOptions = {}) {
+  if (signedIn) store.set(ACCOUNT_KEY, sessionOf('u1', data, email));
   /** As linhas da conta, da mais nova para a mais velha. */
   const rows: GameRow[] = games.map((game) => ({ id: game.id, data: game }));
   const drop = (keep: (row: GameRow) => boolean) => void rows.splice(0, rows.length, ...rows.filter(keep));
   const auth: FakeAuth = {
     signIn: vi.fn(() => Promise.resolve()),
-    exchange: vi.fn(() => Promise.resolve(store.set(ACCOUNT_KEY, sessionOf('u1', data)))),
+    exchange: vi.fn(() => Promise.resolve(store.set(ACCOUNT_KEY, sessionOf('u1', data, email)))),
     signOut: vi.fn(() => Promise.resolve(store.remove(ACCOUNT_KEY))),
     deleteAccount: vi.fn(() => Promise.resolve(store.remove(ACCOUNT_KEY))),
     refresh: vi.fn(() => Promise.resolve()),
     updateData: vi.fn((patch: Record<string, unknown>) => {
       const { user } = JSON.parse(store.get(ACCOUNT_KEY)!) as { user: { id: string; user_metadata: object } };
-      return Promise.resolve(store.set(ACCOUNT_KEY, sessionOf(user.id, { ...user.user_metadata, ...patch })));
+      return Promise.resolve(store.set(ACCOUNT_KEY, sessionOf(user.id, { ...user.user_metadata, ...patch }, email)));
     }),
     listGames: vi.fn(() => Promise.resolve([...rows])),
     saveGame: vi.fn((_owner: string, game: PastGame) => {

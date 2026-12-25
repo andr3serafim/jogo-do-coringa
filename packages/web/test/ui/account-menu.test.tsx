@@ -10,10 +10,11 @@ import { fakeAccount } from './account-harness.tsx';
 import { fakeApi, memoryStore, seriousViolations } from './support.tsx';
 
 const PHOTO = 'https://lh3.googleusercontent.com/a/foto=s96-c';
+const EMAIL = 'maria.souza@exemplo.test';
 
-function setup(options: { data?: object; online?: boolean } = {}) {
+function setup(options: { data?: object; email?: string; online?: boolean } = {}) {
   const store = memoryStore();
-  const { auth, controller } = fakeAccount({ signedIn: options.data !== undefined, data: options.data, store });
+  const { auth, controller } = fakeAccount({ signedIn: options.data !== undefined, data: options.data, email: options.email, store });
   const api = fakeApi();
   const view = render(
     <AccountContext value={controller}>
@@ -155,10 +156,51 @@ describe('quem entrou', () => {
     await waitFor(() => expect(enter()).toBeVisible());
   });
 
-  it('axe: sem violações sérias, com o menu fechado e aberto', async () => {
-    const { container, user } = setup({ data: { apelido: 'Duda', avatar_url: PHOTO } });
+  describe('a confirmação de excluir diz qual conta é', () => {
+    async function ask(options: { data: object; email?: string }) {
+      const view = setup(options);
+      await view.user.click(avatar());
+      await view.user.click(screen.getByRole('button', { name: 'Excluir conta' }));
+      return { ...view, dialog: screen.getByRole('dialog', { name: 'Excluir conta?' }) };
+    }
+
+    it('com a foto, o apelido e o e-mail, lidos antes do aviso', async () => {
+      const { dialog } = await ask({ data: { full_name: 'Maria Souza', apelido: 'Duda', avatar_url: PHOTO }, email: EMAIL });
+      expect(dialog.querySelector('img')).toHaveAttribute('src', PHOTO);
+      expect(within(dialog).getByText('Duda')).toBeVisible();
+      expect(within(dialog).getByText(EMAIL)).toBeVisible();
+      expect(dialog).toHaveAccessibleDescription(`Duda ${EMAIL} Sua conta e tudo o que ela guarda somem. Não dá para desfazer.`);
+      expect(dialog).not.toHaveTextContent('Maria Souza');
+    });
+
+    it('sem apelido, com o e-mail; sem e-mail, com o apelido; sem os dois, só o aviso', async () => {
+      const only = await ask({ data: {}, email: EMAIL });
+      expect(only.dialog).toHaveAccessibleDescription(`${EMAIL} Sua conta e tudo o que ela guarda somem. Não dá para desfazer.`);
+      only.unmount();
+      const nameless = await ask({ data: { apelido: 'Duda' } });
+      expect(nameless.dialog).toHaveAccessibleDescription('Duda Sua conta e tudo o que ela guarda somem. Não dá para desfazer.');
+      nameless.unmount();
+      const { dialog } = await ask({ data: { avatar_url: PHOTO } });
+      expect(dialog).toHaveAccessibleDescription('Sua conta e tudo o que ela guarda somem. Não dá para desfazer.');
+      expect(dialog.querySelector('.conta-avatar')).toBeNull();
+    });
+
+    it('o e-mail só aparece ali, e não no menu', async () => {
+      const { user } = setup({ data: { apelido: 'Duda' }, email: EMAIL });
+      await user.click(avatar());
+      expect(document.body).not.toHaveTextContent(EMAIL);
+      await user.click(screen.getByRole('button', { name: 'Excluir conta' }));
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar' }));
+      expect(document.body).not.toHaveTextContent(EMAIL);
+    });
+  });
+
+  it('axe: sem violações sérias, com o menu fechado, aberto e na confirmação', async () => {
+    const { container, user } = setup({ data: { apelido: 'Duda', avatar_url: PHOTO }, email: EMAIL });
     expect(await seriousViolations(container)).toEqual([]);
     await user.click(avatar());
+    expect(await seriousViolations(container)).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Excluir conta' }));
     expect(await seriousViolations(container)).toEqual([]);
   });
 });

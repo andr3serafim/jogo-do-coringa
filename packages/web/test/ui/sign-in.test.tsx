@@ -104,6 +104,11 @@ describe('/privacidade', () => {
     expect(await seriousViolations(container)).toEqual([]);
   });
 
+  it('diz o que o jogo mostra: o apelido e, só para o dono, a foto e o e-mail', () => {
+    render(<Privacy />);
+    expect(screen.getByRole('region', { name: 'O que guardamos' })).toHaveTextContent('O jogo mostra só o apelido e, para você, a sua foto e o seu e-mail.');
+  });
+
   it('fala da cópia de segurança: onde fica e quando some dela o que foi apagado', () => {
     render(<Privacy />);
     const where = screen.getByRole('region', { name: 'Onde fica' });

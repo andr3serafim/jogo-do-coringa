@@ -107,7 +107,8 @@ Fecha com Esc, com toque fora e ao escolher; o foco volta ao avatar.
 
 - Página curta `/privacidade`, ligada no Início: o que é guardado (nome, e-mail e foto do Google, as escolhas no jogo e as 10 últimas partidas, com o apelido dos dois),
   para quê, onde, e como apagar. O Google a exige para verificar a marca, e a LGPD pede as informações.
-- "Excluir conta" apaga na hora a conta e as partidas, com confirmação.
+- "Excluir conta" apaga na hora a conta e as partidas, com confirmação. Ela mostra a foto, o apelido e o e-mail da conta (2026-12-24), para quem
+  tem duas não apagar a errada, como aconteceu no teste com login real. É o único lugar do jogo com o e-mail.
 - Nome, e-mail e foto do Google **nunca** aparecem para o oponente. O apelido continua sendo o que a pessoa digita e não é preenchido com o
   nome real.
 

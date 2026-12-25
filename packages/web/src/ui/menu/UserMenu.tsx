@@ -35,6 +35,29 @@ function Photo({ account }: { account: Account }) {
   return <img src={account.photo} alt="" referrerPolicy="no-referrer" onError={() => setBroken(account.photo)} />;
 }
 
+/** De qual conta a confirmação fala: quem tem duas não apaga a errada. O e-mail vai inteiro e, se não couber na linha, quebra antes do `@`. */
+function WhichAccount({ account }: { account: Account }) {
+  const email = account.email ?? '';
+  const at = Math.max(email.lastIndexOf('@'), 0);
+  return (
+    <div className="conta-qual">
+      <span className="conta-avatar">
+        <Photo account={account} />
+      </span>
+      <div>
+        {account.nickname === null ? null : <p className="font-bold">{account.nickname}</p>}
+        {email === '' ? null : (
+          <p>
+            {email.slice(0, at)}
+            <wbr />
+            {email.slice(at)}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function UserMenu({ account, controller }: { account: Account; controller: AccountController }) {
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -152,7 +175,9 @@ export function UserMenu({ account, controller }: { account: Account; controller
         confirmLabel={DELETE_ACCOUNT_LABEL}
         onCancel={() => setConfirming(false)}
         onConfirm={() => void remove()}
-      />
+      >
+        {account.nickname === null && account.email === null ? null : <WhichAccount account={account} />}
+      </ConfirmDialog>
     </>
   );
 }

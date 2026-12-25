@@ -10,22 +10,30 @@ function withSession(session: unknown) {
   store.set(ACCOUNT_KEY, typeof session === 'string' ? session : JSON.stringify(session));
   return store;
 }
-const user = (user_metadata: unknown) => ({ access_token: 't', user: { id: 'u1', user_metadata } });
+const user = (user_metadata: unknown, email?: unknown) => ({ access_token: 't', user: { id: 'u1', email, user_metadata } });
 
 describe('readAccount', () => {
   it('o apelido é o da conta, nunca o nome do Google', () => {
     expect(readAccount(withSession(user({ full_name: 'Maria Souza', name: 'Maria', apelido: 'Duda', avatar_url: PHOTO })))).toEqual({
       id: 'u1',
       nickname: 'Duda',
+      email: null,
       photo: PHOTO,
       saved: {},
     });
-    expect(readAccount(withSession(user({ full_name: 'Maria Souza', name: 'Maria' })))).toEqual({ id: 'u1', nickname: null, photo: null, saved: {} });
+    expect(readAccount(withSession(user({ full_name: 'Maria Souza', name: 'Maria' })))).toEqual({ id: 'u1', nickname: null, email: null, photo: null, saved: {} });
   });
 
   it('um apelido que o jogo recusaria conta como nenhum', () => {
     for (const apelido of ['', '   ', 'a'.repeat(21), 7, null]) {
       expect(readAccount(withSession(user({ apelido })))?.nickname).toBeNull();
+    }
+  });
+
+  it('o e-mail é o que o serviço guarda para a conta, nunca o dos dados que a pessoa pode mudar', () => {
+    expect(readAccount(withSession(user({ email: 'outra@exemplo.test' }, 'maria@exemplo.test')))?.email).toBe('maria@exemplo.test');
+    for (const email of [undefined, null, '', 7]) {
+      expect(readAccount(withSession(user({ email: 'outra@exemplo.test' }, email)))?.email).toBeNull();
     }
   });
 
@@ -41,7 +49,7 @@ describe('readAccount', () => {
     for (const broken of ['{', '[]', 'null', '"x"', {}, { user: null }, { user: {} }, { user: { id: '' } }, { user: { id: 3 } }]) {
       expect(readAccount(withSession(broken))).toBeNull();
     }
-    expect(readAccount(withSession({ user: { id: 'u1' } }))).toEqual({ id: 'u1', nickname: null, photo: null, saved: {} });
+    expect(readAccount(withSession({ user: { id: 'u1' } }))).toEqual({ id: 'u1', nickname: null, email: null, photo: null, saved: {} });
   });
 });
 
