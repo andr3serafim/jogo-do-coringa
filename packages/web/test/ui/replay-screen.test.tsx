@@ -1111,7 +1111,7 @@ describe('o replay com as aparências gravadas (decks e raças, fatia 2, G3)', (
     for (const src of grave) expect(BESTIARIO.has(src) || EGIPCIO.has(src), src).toBe(true);
   });
 
-  it('a preferência de agora não entra: com ela em Celestial, a partida gravada em Bestiário segue em Bestiário', async () => {
+  it('a preferência de agora não entra: com ela em Celestial, a partida gravada em Bestial segue em Bestial', async () => {
     await openAtRound3({ looks: LOOKS }, { deck: 'celestial', race: 'egipcio' });
     const own = srcs(mine());
     expect(own.some((src) => BESTIARIO.has(src))).toBe(true);

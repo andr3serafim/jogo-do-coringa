@@ -64,8 +64,8 @@ beforeEach(() => resetPacks());
 afterEach(cleanup);
 afterAll(() => resetPacks());
 
-describe('o treino com Bestiário + Egípcio (o bot em Celestial + Egípcio)', () => {
-  it('os campos do bot (fileiras, Guarda, bônus) vestem a Celestial; os seus, a mão e o cemitério, o Bestiário', async () => {
+describe('o treino com Bestial + Egípcio (o bot em Celestial + Egípcio)', () => {
+  it('os campos do bot (fileiras, Guarda, bônus) vestem a Celestial; os seus, a mão e o cemitério, o Bestial', async () => {
     await allPacks();
     mount(MINE, { training: 'medio', prefs: { look: BESTIARIO_EGIPCIO } });
     // O lado do bot: as numéricas da Celestial e as especiais (Guarda, bônus) do Egípcio dele.
@@ -73,7 +73,7 @@ describe('o treino com Bestiário + Egípcio (o bot em Celestial + Egípcio)', (
     expectFrom(theirs, CELESTIAL, EGIPCIO);
     expect(theirs.some((src) => CELESTIAL.has(src))).toBe(true);
     expect(theirs.some((src) => EGIPCIO.has(src))).toBe(true);
-    // O seu lado: as numéricas do Bestiário.
+    // O seu lado: as numéricas do Bestial.
     const mine = srcs(myField());
     expectFrom(mine, BESTIARIO, EGIPCIO);
     expect(mine.some((src) => BESTIARIO.has(src))).toBe(true);
@@ -101,7 +101,7 @@ describe('o treino com Bestiário + Egípcio (o bot em Celestial + Egípcio)', (
   });
 });
 
-describe('o treino com Bestiário + Bufão', () => {
+describe('o treino com Bestial + Bufão', () => {
   it('o seu retrato é o Coringa de cordel; o do bot, o Anúbis', async () => {
     await allPacks();
     mount(MINE, { training: 'medio', prefs: { look: BESTIARIO_BUFAO } });
@@ -133,7 +133,7 @@ describe('o treino padrão fica como hoje', () => {
 });
 
 describe('a troca no menu (G2): o bot acompanha a sua', () => {
-  it('de Bestiário para Celestial, o lado do bot passa ao Bestiário, sem remontar a mesa nem tocar batida; no Cordel, tudo em cordel', async () => {
+  it('de Bestial para Celestial, o lado do bot passa ao Bestial, sem remontar a mesa nem tocar batida; no Cordel, tudo em cordel', async () => {
     await allPacks();
     const m = mount(MINE, { training: 'medio', prefs: { look: BESTIARIO_EGIPCIO } });
     const table = screen.getByRole('main', { name: 'Mesa' });

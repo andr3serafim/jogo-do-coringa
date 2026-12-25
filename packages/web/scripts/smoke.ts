@@ -54,7 +54,7 @@ const SYNTH_MARKS = ['createDynamicsCompressor', 'sawtooth'];
  * da imagem fica no chunk do pacote como texto). Uma num `.js` inicial reprova, e cada uma tem que estar num chunk à parte.
  */
 const LOOK_PACK_MARKS = [
-  { pack: 'o deck Bestiário', mark: '02-morcego' },
+  { pack: 'o deck Bestial', mark: '02-morcego' },
   { pack: 'o deck Celestial', mark: '02-borboleta' },
   { pack: 'a raça Egípcia', mark: 'k-mascara' },
   { pack: 'o deck Humano', mark: '02-guerreiro' },

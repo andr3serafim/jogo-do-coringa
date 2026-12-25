@@ -23,7 +23,7 @@ const ALL_FILES = Object.values(
 
 describe('o catálogo das aparências (spec dos decks §2.3 e §4.4)', () => {
   it('os rótulos dos decks e das raças', () => {
-    expect(DECK_LABEL).toEqual({ cordel: 'Cordel', bestiario: 'Bestiário', celestial: 'Celestial', humano: 'Humano', egito: 'Egípcio' });
+    expect(DECK_LABEL).toEqual({ cordel: 'Cordel', bestiario: 'Bestial', celestial: 'Celestial', humano: 'Humano', egito: 'Egípcio' });
     expect(RACE_LABEL).toEqual({ bufao: 'Bufão', egipcio: 'Egípcio', real: 'Corte Real' });
   });
 

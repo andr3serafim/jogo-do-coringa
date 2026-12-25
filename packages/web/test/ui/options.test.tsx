@@ -39,12 +39,12 @@ describe('opções: a aparência', () => {
 
   it('a troca fica no armazenamento, com as outras preferências, e volta ao reabrir', async () => {
     const { store, user, unmount } = setup();
-    await user.click(screen.getByRole('radio', { name: 'Bestiário' }));
+    await user.click(screen.getByRole('radio', { name: 'Bestial' }));
     await user.click(coringa().getByRole('radio', { name: 'Egípcio' }));
     expect(loadPrefs(store)).toEqual({ ...DEFAULT_PREFS, look: { deck: 'bestiario', race: 'egipcio' } });
     unmount();
     setup(store);
-    expect(screen.getByRole('radio', { name: 'Bestiário' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Bestial' })).toBeChecked();
     expect(coringa().getByRole('radio', { name: 'Egípcio' })).toBeChecked();
   });
 
