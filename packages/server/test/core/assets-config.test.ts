@@ -16,6 +16,12 @@ describe('configuração dos assets (spec §11)', () => {
     });
   });
 
+  it('o servidor confere os logins do mesmo projeto de contas que a web usa, com a chave pública dele', () => {
+    const vars = wrangler.vars as Record<string, string>;
+    expect(read('../../../web/src/app/supabase.ts')).toContain(`SUPABASE_URL = '${vars.SUPABASE_URL}'`);
+    expect(JSON.parse(vars.LOGIN_KEYS!)).toEqual([{ kid: expect.any(String), x: expect.any(String), y: expect.any(String) }]);
+  });
+
   it('o Worker atende o domínio do jogo (decisoes.md 2026-11-16 (3)); o www redireciona por regra da zona, fora daqui', () => {
     expect(wrangler.routes).toEqual([{ pattern: 'jogodocoringa.com.br', custom_domain: true }]);
   });

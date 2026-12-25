@@ -7,6 +7,7 @@ import type { QueueContext, QueueEffects, QueueSocket, RoomRequest } from '../..
 import { dayKey, hourKey, metricsOf, waitBucket } from '../../src/core/queue-stats.ts';
 import type { Metric } from '../../src/core/queue-stats.ts';
 import type { MatchedRoom } from '../../src/core/types.ts';
+import { MARIA } from './login-kit.ts';
 
 /** Uma pessoa na fila, vista de fora: o que recebeu e como fechou. */
 interface Person {
@@ -21,6 +22,7 @@ interface EnterOptions {
   look?: { deck: string; race: string };
   fresh?: boolean;
   protocol?: number;
+  account?: string;
 }
 
 const ROOM: MatchedRoom = { code: 'K7M2QX', tokens: { p1: 'token-1', p2: 'token-2' } };
@@ -79,15 +81,15 @@ class Queue {
     return person;
   }
 
-  send(person: Person, message: object | string | ArrayBuffer, place?: Place): void {
+  send(person: Person, message: object | string | ArrayBuffer, place?: Place, account?: string): void {
     const raw = typeof message === 'string' || message instanceof ArrayBuffer ? message : JSON.stringify(message);
     this.sockets = this.sockets.map((s) => (s.socketId === person.id ? { ...s, lastSeenAt: this.now } : s));
-    this.apply(onQueueMessage(this.sockets, person.id, raw, place, this.ctx));
+    this.apply(onQueueMessage(this.sockets, person.id, raw, place, this.ctx, account));
   }
 
   enter(nickname: string, o: EnterOptions = {}): Person {
     const person = this.open();
-    this.send(person, enterMessage(nickname, { browser: `navegador-da-pessoa-${person.id}`, ...o }), o.place);
+    this.send(person, enterMessage(nickname, { browser: `navegador-da-pessoa-${person.id}`, ...o }), o.place, o.account);
     return person;
   }
 
@@ -153,6 +155,27 @@ function paired(): { q: Queue; ana: Person; bia: Person; since: number } {
   const bia = q.enter('Bia');
   return { q, ana, bia, since };
 }
+
+describe('a conta', () => {
+  it('vai com a pessoa até a sala, e o par não a vê', () => {
+    const q = new Queue();
+    const ana = q.enter('Ana', { account: MARIA });
+    const bia = q.enter('Bia');
+    q.confirm(ana);
+    q.confirm(bia);
+    expect(q.room!.seats).toEqual([{ nickname: 'Ana', account: MARIA }, { nickname: 'Bia' }]);
+    q.answer(ROOM);
+    expect(JSON.stringify(q.people)).not.toContain(MARIA);
+  });
+
+  it('o login vai dentro do enter, e um grande demais não fecha a conexão', () => {
+    const q = new Queue();
+    const ana = q.open();
+    q.send(ana, { ...enterMessage('Ana'), login: 'x'.repeat(LIMITS.loginBytes + 1) });
+    expect(last(ana)).toMatchObject({ t: 'waiting' });
+    expect(q.sockets[0]!.entry).not.toHaveProperty('login');
+  });
+});
 
 describe('espera e par', () => {
   it('um só espera, com o prazo de 3 min no alarme', () => {

@@ -28,6 +28,8 @@ export interface QueueEntry {
   place?: Place;
   /** Id aleatório do navegador: só impede a pessoa de jogar contra si. Nunca vai a log. */
   browser: string;
+  /** O identificador da conta, com o login conferido. Vai à sala; nunca ao par nem a log. */
+  account?: string;
   enteredAt: number;
   match: { id: string; opponentId: string; deadlineAt: number; confirmed: boolean } | null;
 }
@@ -194,17 +196,25 @@ function playerOf({ nickname, place, look }: QueueEntry): QueuePlayer {
   return { nickname, ...(place ? { place } : {}), ...(look ? { look } : {}) };
 }
 
-function seatOf({ nickname, look }: QueueEntry): MatchedSeat {
-  return { nickname, ...(look ? { look } : {}) };
+function seatOf({ nickname, look, account }: QueueEntry): MatchedSeat {
+  return { nickname, ...(look ? { look } : {}), ...(account === undefined ? {} : { account }) };
 }
 
-/** `sockets` inclui quem enviou. `place` é a localidade que a casca guardou na abertura, usada só no `enter`. */
+/** O login que veio no `enter`, para a casca o conferir antes de chamar `onQueueMessage`; `null` em qualquer outra mensagem. */
+export function loginOf(raw: string | ArrayBuffer): string | null {
+  if (typeof raw !== 'string' || raw.length > LIMITS.frameBytes) return null;
+  const message = parseQueueMessage(raw);
+  return message?.t === 'enter' ? (message.login ?? null) : null;
+}
+
+/** `sockets` inclui quem enviou. Só o `enter` usa `place`, a localidade que a casca guardou na abertura, e `account`, do login conferido. */
 export function onQueueMessage(
   sockets: QueueSocket[],
   socketId: string,
   raw: string | ArrayBuffer,
   place: Place | undefined,
   ctx: QueueContext,
+  account?: string,
 ): QueueEffects {
   const round = new Round(sockets, ctx);
   const me = round.find(socketId);
@@ -256,6 +266,7 @@ export function onQueueMessage(
     ...(message.look ? { look: normalizeLook(message.look) } : {}),
     ...(place ? { place } : {}),
     browser: message.browser,
+    ...(account === undefined ? {} : { account }),
     enteredAt: ctx.now,
     match: null,
   });

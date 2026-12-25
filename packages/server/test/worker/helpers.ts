@@ -22,10 +22,10 @@ export function uniqueIp(): string {
   return `10.1.${Math.floor(ipCounter / 250)}.${(ipCounter % 250) + 1}`;
 }
 
-export function post(path: string, body: unknown, ip: string = uniqueIp()): Promise<Response> {
+export function post(path: string, body: unknown, ip: string = uniqueIp(), headers: Record<string, string> = {}): Promise<Response> {
   return SELF.fetch(`https://x${path}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip },
+    headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip, ...headers },
     body: typeof body === 'string' ? body : JSON.stringify(body),
   });
 }
@@ -39,11 +39,16 @@ export interface TestRoom {
   tokens: { p1: string; p2: string };
 }
 
+/** O login de cada um; quem não tem é convidado. */
+export type Logins = Partial<Record<'p1' | 'p2', string>>;
+
+const bearer = (login: string | undefined): Record<string, string> => (login === undefined ? {} : { authorization: `Bearer ${login}` });
+
 /** Sala com os dois assentos ocupados, criada e preenchida pelo HTTP. */
-export async function makeRoom(): Promise<TestRoom> {
-  const created = await post('/api/rooms', { nickname: 'Ana' });
+export async function makeRoom(logins: Logins = {}): Promise<TestRoom> {
+  const created = await post('/api/rooms', { nickname: 'Ana' }, undefined, bearer(logins.p1));
   const ana = (await created.json()) as CreateRoomResponse;
-  const joined = await post(`/api/rooms/${ana.code}/join`, { nickname: 'Bia' });
+  const joined = await post(`/api/rooms/${ana.code}/join`, { nickname: 'Bia' }, undefined, bearer(logins.p2));
   const bia = (await joined.json()) as JoinRoomResponse;
   return { code: ana.code, tokens: { p1: ana.token, p2: bia.token } };
 }
@@ -96,8 +101,9 @@ class SocketEnd<In extends { t: string }, Out> {
 /** Ponta do cliente na fila da busca. */
 export class QueueTestSocket extends SocketEnd<QueueServerMessage, QueueClientMessage> {
   /** Entra na fila como uma pessoa nova (um navegador por apelido). */
-  enter(nickname: string): void {
-    this.send({ t: 'enter', protocol: PROTOCOL_VERSION, nickname, browser: `navegador-de-teste-${nickname}`, fresh: true });
+  enter(nickname: string, login?: string): void {
+    const player = { nickname, browser: `navegador-de-teste-${nickname}`, ...(login === undefined ? {} : { login }) };
+    this.send({ t: 'enter', protocol: PROTOCOL_VERSION, fresh: true, ...player });
   }
 
   next<T extends QueueServerMessage['t']>(t: T): Promise<Extract<QueueServerMessage, { t: T }>> {
@@ -172,8 +178,8 @@ export async function openQueue(headers: Record<string, string> = {}, cf?: Recor
 }
 
 /** Duas pontas autenticadas e a partida em PLAYING (Equipar). */
-export async function startGame(): Promise<{ room: TestRoom; p1: TestSocket; p2: TestSocket }> {
-  const room = await makeRoom();
+export async function startGame(logins: Logins = {}): Promise<{ room: TestRoom; p1: TestSocket; p2: TestSocket }> {
+  const room = await makeRoom(logins);
   const p1 = await open(room.code);
   const p2 = await open(room.code);
   await p1.hello(room.tokens.p1);

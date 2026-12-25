@@ -14,6 +14,8 @@ import type {
 import { BOTS } from '../../../sim/src/bots/index.ts';
 import type { BotName } from '../../../sim/src/bots/index.ts';
 import { createRng } from '../../../sim/src/rng.ts';
+import { emptyFeats } from '../../src/core/feats.ts';
+import type { Receipt } from '../../src/core/receipts.ts';
 import { RoomCore } from '../../src/core/room-core.ts';
 import { nextAlarm } from '../../src/core/agenda.ts';
 import { splitRecord } from '../../src/core/storage-layout.ts';
@@ -66,6 +68,8 @@ export class Harness {
   trackParts = false;
   /** Maior `JSON.stringify` entre as quatro partes gravadas, medido depois de cada entrada que grava. */
   maxPartBytes = 0;
+  /** Os recibos que o núcleo emitiu, na ordem. */
+  receipts: Receipt[] = [];
   sent: Effects['send'] = [];
   closed: Effects['close'] = [];
   attached: Effects['attach'] = [];
@@ -102,6 +106,7 @@ export class Harness {
   /** Entrega os efeitos como a casca faria: mensagens, attach e, por último, os fechamentos (com o `onClose` que o runtime dispara depois). */
   apply(e: Effects): void {
     this.logs.push(...e.logs);
+    this.receipts.push(...e.receipts);
     if (e.alarm !== this.alarm) this.alarmChanges += 1;
     this.alarm = e.alarm;
     if (e.deleteAll) this.deleted = true;
@@ -130,15 +135,15 @@ export class Harness {
     }
   }
 
-  async create(nickname = 'Ana', hp?: number, look?: LookInput): Promise<CreateRoomResponse> {
-    const r = await this.core.create(CODE, nickname, this.now, hp, look);
+  async create(nickname = 'Ana', hp?: number, look?: LookInput, account?: string): Promise<CreateRoomResponse> {
+    const r = await this.core.create(CODE, nickname, this.now, hp, look, account);
     this.apply(r.effects);
     if (!r.ok) throw new Error(`create falhou: ${r.error}`);
     return r.value;
   }
 
-  async join(nickname = 'Bia', look?: LookInput): Promise<JoinRoomResponse> {
-    const r = await this.core.join(nickname, this.sockets, this.now, look);
+  async join(nickname = 'Bia', look?: LookInput, account?: string): Promise<JoinRoomResponse> {
+    const r = await this.core.join(nickname, this.sockets, this.now, look, account);
     this.apply(r.effects);
     if (!r.ok) throw new Error(`join falhou: ${r.error}`);
     return r.value;
@@ -245,6 +250,7 @@ export class Harness {
       strikes: { p1: 0, p2: 0 },
       acks: { p1: [], p2: [] },
       cause: null,
+      feats: { p1: emptyFeats(state.config.hp), p2: emptyFeats(state.config.hp) },
     };
     return room;
   }

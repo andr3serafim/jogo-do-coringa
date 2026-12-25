@@ -26,6 +26,8 @@ export const LIMITS = {
   /** Os Slots da Sorte de um passo: o `slot` do `spin` vai de 0 a 7. */
   slotsPerStep: 8,
   tokenLength: 43,
+  /** O login da conta (JWT do Supabase): cabe no frame da busca com o resto do `enter`. Quem passa disso joga como convidado. */
+  loginBytes: 3072,
 } as const;
 
 /** Códigos de fechamento do WebSocket (spec §4.2). */

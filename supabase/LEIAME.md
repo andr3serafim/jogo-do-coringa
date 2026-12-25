@@ -12,6 +12,11 @@ referência antes de aplicar qualquer coisa.
 - O apelido (`user_metadata.apelido`) e as escolhas (`user_metadata.coringa_*`) ficam nos dados da pessoa, que ela mesma pode mudar: servem
   para mostrar, nunca para permitir algo.
 - `partidas`: as 10 últimas de cada um, gravadas pelo navegador do dono. Servem para rever, nunca para level ou ranking.
+- `private.receipts`: o registro oficial das partidas online (progressão, E1), um recibo por conta e por partida. É dele que saem level e ranking.
+  Só o servidor do jogo grava, por `public.record_receipt`; a API não mostra a tabela a ninguém, nem ao dono, porque ela traz a conta do adversário.
+- O servidor do jogo entra com uma chave secreta só dele, `servidor_do_jogo` (**Settings → API keys**), que abre o banco inteiro. Ela mora só na
+  Cloudflare, no segredo `SUPABASE_SECRET_KEY`. Para trocar: crie outra no painel, rode `pnpm exec wrangler secret put SUPABASE_SECRET_KEY` em
+  `packages/server`, cole a nova e apague a velha. No meio da troca nada se perde: o recibo espera até 7 dias.
 - Painel: só o Google ligado (Email desligado); Site URL `https://jogodocoringa.com.br`; Redirect URLs `https://jogodocoringa.com.br/entrar`
   e `http://localhost:5173/entrar`.
 - A URL e a chave `sb_publishable_…` são públicas. A chave de serviço e o segredo do Google nunca entram no repositório.

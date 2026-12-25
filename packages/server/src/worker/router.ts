@@ -4,6 +4,7 @@ import { encodePlace, PLACE_HEADER, placeFrom } from '../core/place.ts';
 import { ROOM_LIMITS } from '../core/timers.ts';
 import { sha256Hex } from '../core/tokens.ts';
 import type { LogLine, LookInput } from '../core/types.ts';
+import { accountFrom, bearerOf } from './login-keys.ts';
 import { QUEUE_NAME } from './queue.ts';
 
 /**
@@ -126,9 +127,10 @@ async function createRoom(request: Request, env: Env, ip: string): Promise<Respo
   if (!(await env.CREATE_LIMITER.limit({ key: ip })).success) return tooMany();
   const read = await readCreate(request);
   if ('error' in read) return read.error;
+  const account = await accountFrom(bearerOf(request), env, Date.now());
   for (let attempt = 0; attempt < ROOM_LIMITS.createAttempts; attempt += 1) {
     const code = generateCode((n) => crypto.getRandomValues(new Uint8Array(n)));
-    const result = await env.ROOMS.getByName(code).create(code, read.nickname, read.hp, read.look);
+    const result = await env.ROOMS.getByName(code).create(code, read.nickname, read.hp, read.look, account);
     if (result.ok) return json(result.value, 201);
     if (result.error === 'BAD_NICKNAME') return fail(400, 'BAD_NICKNAME', 'apelido inválido');
   }
@@ -138,7 +140,8 @@ async function createRoom(request: Request, env: Env, ip: string): Promise<Respo
 async function joinRoom(request: Request, env: Env, code: string): Promise<Response> {
   const read = await readJoin(request);
   if ('error' in read) return read.error;
-  const result = await env.ROOMS.getByName(code).join(read.nickname, read.look);
+  const account = await accountFrom(bearerOf(request), env, Date.now());
+  const result = await env.ROOMS.getByName(code).join(read.nickname, read.look, account);
   if (result.ok) return json(result.value, 200);
   switch (result.error) {
     case 'NOT_FOUND':
@@ -201,7 +204,7 @@ async function openQueue(request: Request, env: Env, url: URL, ip: string): Prom
 async function queueStats(request: Request, env: Env & { STATS_TOKEN?: string }, url: URL, ip: string): Promise<Response> {
   if (!(await env.JOIN_LIMITER.limit({ key: ip })).success) return tooMany();
   const secret = env.STATS_TOKEN;
-  const given = /^Bearer (.+)$/.exec(request.headers.get('Authorization') ?? '')?.[1];
+  const given = bearerOf(request);
   // Pelo hash: a comparação não revela, pelo tempo, quanto do segredo foi acertado.
   if (!secret || !given || (await sha256Hex(given)) !== (await sha256Hex(secret))) return notFound();
   const days = Number(url.searchParams.get('days') ?? '');
