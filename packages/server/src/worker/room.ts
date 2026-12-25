@@ -198,7 +198,7 @@ export class Room extends DurableObject<Env> {
         log({ evt: 'card.failed', code, status: result.status, ...(result.code === undefined ? {} : { reason: result.code }) });
         return;
       }
-      await this.#enter(async (core, now) => this.#apply(core, core.setCard(seat, account, result.card, this.sockets(), now)));
+      await this.#enter(async (core, now) => this.#apply(core, core.setCard(seat, account, result.value, this.sockets(), now)));
     };
     // Se a sala falhar ao recebê-lo, `#enter` já registrou o erro.
     this.ctx.waitUntil(ask().catch(() => undefined));

@@ -9,6 +9,9 @@ export type RoomStatus = 'LOBBY' | 'PLAYING' | 'FINISHED';
 
 export type OutcomeCause = 'NORMAL' | 'RECONNECT_TIMEOUT' | 'AFK' | 'CONCEDE' | 'ABANDONED';
 
+/** Como a partida foi vencida no jogo. */
+export type FinalBlow = 'ATTACK' | 'ABSOLUTE_ATTACK' | 'REFLECT' | 'EXODIA';
+
 export interface Outcome {
   gameNo: number;
   /** `null` quando a partida acabou sem resultado (`ABANDONED`). */
@@ -16,6 +19,8 @@ export interface Outcome {
   cause: OutcomeCause;
   /** Quanto a partida durou, em ms, do começo ao fim (o painel de fim mostra, U5 do sub-projeto 5). Sem ele, o painel não diz. */
   durationMs?: number;
+  /** Só quando houve golpe: falta na desistência e no W.O. (progressão, E2). */
+  finalBlow?: FinalBlow;
 }
 
 export interface SeatInfo {
@@ -173,6 +178,11 @@ export interface CreateRoomResponse {
   code: string;
   token: string;
   playerId: PlayerId;
+}
+
+/** `POST /api/nickname`. */
+export interface NicknameResponse {
+  nickname: string;
 }
 
 export interface JoinRoomResponse {

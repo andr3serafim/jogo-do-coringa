@@ -3,6 +3,7 @@
  * contado aqui não terá volta: na dúvida entre dois sentidos, há dois contadores.
  */
 import type { GameEvent, GameResult, GameState } from '@coringa/engine';
+import type { FinalBlow } from '@coringa/protocol';
 import type { SeatId } from './types.ts';
 
 export interface Feats {
@@ -38,7 +39,7 @@ export interface Feats {
 
 export type SeatFeats = Record<SeatId, Feats>;
 
-export type FinalBlow = 'ATTACK' | 'ABSOLUTE_ATTACK' | 'REFLECT' | 'EXODIA';
+export type { FinalBlow };
 
 export function emptyFeats(hp: number): Feats {
   return {

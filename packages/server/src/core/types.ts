@@ -162,6 +162,8 @@ export type LogLine =
   | { evt: 'receipt.failed'; code: string; gameNo: number; status: number; reason?: string }
   /** O nível de uma cadeira não veio, e a partida corre sem ele. `status` 0: o banco nem chegou a responder. */
   | { evt: 'card.failed'; code: string; status: number; reason?: string }
+  /** Uma pergunta ao banco feita por uma rota HTTP não teve resposta que sirva. `status` 0: ele nem chegou a responder. */
+  | { evt: 'bank.failed'; code: string; fn: string; status: number; reason?: string }
   /** O recibo saiu da fila sem o banco o receber. */
   | { evt: 'receipt.dropped'; code: string; gameNo: number }
   | { evt: 'protocol.violation'; code: string; kind: 'MALFORMED' | 'RATE' | 'ORIGIN' | 'AUTH' }

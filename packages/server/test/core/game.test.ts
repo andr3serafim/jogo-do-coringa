@@ -252,7 +252,8 @@ describe('fim de partida', () => {
     expect(rec.status).toBe('FINISHED');
     const phase = game.state.phase;
     if (phase.kind !== 'GAME_OVER') throw new Error('a fase devia ser GAME_OVER');
-    expect(rec.outcome).toEqual({ gameNo: 1, result: phase.result, cause: 'NORMAL', durationMs: expect.any(Number) });
+    expect(game.finalBlow).toBeDefined();
+    expect(rec.outcome).toEqual({ gameNo: 1, result: phase.result, cause: 'NORMAL', durationMs: expect.any(Number), finalBlow: game.finalBlow });
     expect(game.cause).toBe('NORMAL');
     expect(rec.score).toEqual({ p1: phase.result.winner === 'p1' ? 1 : 0, p2: phase.result.winner === 'p2' ? 1 : 0 });
 
@@ -304,7 +305,7 @@ describe('fim de partida', () => {
     h.now += TIMERS.reactionMinMs;
     await h.send(p2, { t: 'act', id: 'pass', epoch: rec.epoch, action: { type: 'PASS' } });
     expect(rec.status).toBe('FINISHED');
-    expect(rec.outcome).toMatchObject({ cause: 'NORMAL', result: { kind: 'WIN', winner: 'p1', reason: 'HP' } });
+    expect(rec.outcome).toMatchObject({ cause: 'NORMAL', result: { kind: 'WIN', winner: 'p1', reason: 'HP' }, finalBlow: 'ATTACK' });
     expect(rec.score.p1).toBe(1);
     expect(p2.inbox.slice(-4).map((m) => m.t)).toEqual(['state', 'ack', 'room', 'replay']);
     expect(p1.inbox.slice(-3).map((m) => m.t)).toEqual(['state', 'room', 'replay']);
