@@ -100,12 +100,12 @@ quando a conta não existe mais.
 | `opponent` | `uuid`, `auth.users`, `on delete set null`, com índice |
 | `against_guest` | `boolean not null`: decidido no fim da partida, não muda se a conta do adversário for excluída |
 | `origin` | `INVITE` ou `QUEUE` |
-| `hp`, `hp_left`, `rounds`, `duration_ms`, `rules_version` | `int not null`, ≥ 0 |
+| `hp`, `hp_left`, `rounds`, `rules_version` | `int not null`, ≥ 0 |
 | `result` | `WIN`, `LOSS` ou `NONE` |
 | `cause` | `NORMAL`, `CONCEDE`, `RECONNECT_TIMEOUT`, `AFK` ou `ABANDONED` |
 | `final_blow` | `ATTACK`, `ABSOLUTE_ATTACK`, `REFLECT`, `EXODIA` ou nulo |
 | `left_by` | `SELF`, `OPPONENT` ou nulo |
-| `started_at`, `ended_at` | `timestamptz not null`, do relógio do servidor do jogo |
+| `started_at`, `ended_at` | `timestamptz not null`, do relógio do servidor do jogo; a duração é a diferença |
 | `received_at` | `timestamptz not null default now()` |
 | `look` | `jsonb`, nulo na aparência padrão |
 | `feats` | `jsonb not null`, objeto de até 4 KB |
@@ -258,7 +258,6 @@ export interface Receipt {
   rounds: number;
   startedAt: number;
   endedAt: number;
-  durationMs: number;
   rulesVersion: number;
   look: Look | null;
   feats: Feats;
