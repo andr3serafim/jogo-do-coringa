@@ -68,11 +68,24 @@ export interface Neck {
   to?: number;
   /** Onde não pintar: o que fica escondido atrás de outra peça. */
   skip?: (x: number, y: number) => boolean;
+  /** O passo do arredondamento da cor (14): em couro escuro, um passo menor não deixa o matiz pular de escama para escama. */
+  fine?: number;
+  /** A luz lê a forma do mapa de massas (músculo), e não a de um cilindro. */
+  flesh?: boolean;
+  /** O quanto a cor varia de uma escama para outra, e o tamanho de cada uma: abaixo de 1 abre a folga, acima se sobrepõe (com `split`). */
+  vary?: number;
+  fit?: number;
+  /** As fileiras ímpares numa camada à parte (`over`), por cima: com um relevo em cada uma, as escamas se sobrepõem sem se fundir. */
+  split?: boolean;
 }
 
+/** Uma semente tirada do lugar da peça. */
+const seedOf = (ks: readonly Knot[]): number => Math.round(ks[0]!.p[0] * 31 + ks[0]!.p[1] * 17);
+
 /** As escamas e as placas de um pescoço. A ponta livre olha para o corpo (o começo da espinha). */
-export function scaly(o: Neck): { plates: string; scales: string } {
+export function scaly(o: Neck): { plates: string; scales: string; over: string } {
   const tiles = new Tiles();
+  const upper = o.split ? new Tiles() : tiles;
   const plates = new Tiles();
   const ks = o.arm.ks;
   const len = [0];
@@ -87,12 +100,15 @@ export function scaly(o: Neck): { plates: string; scales: string } {
     return { p: mix(a.p, b.p), t: mix(a.t, b.t), n: mix(a.n, b.n), u: a.u + (b.u - a.u) * w };
   };
   const wide = o.wide ?? 36;
+  const dice = rng(seedOf(o.arm.ks));
+  const fit = o.fit ?? 1;
   const rad = Math.PI / 180;
   const shade = (k: Knot, th: number, tint: Vec, tilt: number): string => {
     const w = o.arm.w(k.u);
     const [x, y] = off(k, Math.sin(th) * w * 0.94);
     const n = unit([k.n[0] * Math.sin(th) - k.t[0] * tilt, k.n[1] * Math.sin(th) - k.t[1] * tilt, Math.max(0.04, Math.cos(th))]);
-    return coarse(lit(tint, o.light(x, y, n), 1, 0.7));
+    const v = o.vary ? 1 + between(dice, -o.vary, o.vary) : 1;
+    return coarse(lit([tint[0] * v, tint[1] * v, tint[2] * v], o.light(x, y, o.flesh ? undefined : n), 1, 0.7), o.fine);
   };
   // ---- as costas e os lados
   let row = 0;
@@ -110,7 +126,7 @@ export function scaly(o: Neck): { plates: string; scales: string } {
       if (tight < 0.52 && row % 2) continue;
       const [x, y] = off(k, Math.sin(th) * w);
       if (o.skip?.(x, y)) continue;
-      tiles.add(shade(k, th, o.tint(k.u, deg, x, y), 0.16), scute(x, y, [-k.t[0], -k.t[1]], size * 0.71 * Math.min(1.35, tight < 0.52 ? Math.max(0.4, tight * 2) : tight), Math.max(0.2, size * 0.475 * Math.cos(th))));
+      (row % 2 ? upper : tiles).add(shade(k, th, o.tint(k.u, deg, x, y), 0.16), scute(x, y, [-k.t[0], -k.t[1]], size * 0.71 * fit * Math.min(1.35, tight < 0.52 ? Math.max(0.4, tight * 2) : tight), Math.max(0.2, size * 0.475 * fit * Math.cos(th))));
     }
     s += size * 0.8;
   }
@@ -135,14 +151,16 @@ export function scaly(o: Neck): { plates: string; scales: string } {
     plates.add(shade(k, Math.max(-80, Math.min(80, o.turn * 0.8)) * rad, o.belly, 0.3), path(pts, []));
     s += h;
   }
-  return { plates: plates.toString(), scales: tiles.toString() };
+  return { plates: plates.toString(), scales: tiles.toString(), over: o.split ? upper.toString() : '' };
 }
 
 /**
  * As escamas da cabeça: fileiras alternadas do focinho à nuca, no sistema de coordenadas da própria cabeça (`to` leva um ponto dele à carta), e
  * que crescem com `size`.
  */
-export function mask(o: { from: number; to: number; ys: readonly [number, number]; mid: number; size: (x: number) => number; map: (p: Pt) => Pt; where: (x: number, y: number) => boolean; light: Light; tint: (x: number, y: number) => Vec; gloss?: number }): string {
+export function mask(o: { from: number; to: number; ys: readonly [number, number]; mid: number; size: (x: number) => number; map: (p: Pt) => Pt; where: (x: number, y: number) => boolean; light: Light; tint: (x: number, y: number) => Vec; gloss?: number; fine?: number; vary?: number; fit?: number }): string {
+  const dice = rng(907);
+  const fit = o.fit ?? 1;
   const tiles = new Tiles();
   let row = 0;
   for (let x = o.from; x > o.to; row++) {
@@ -157,7 +175,9 @@ export function mask(o: { from: number; to: number; ys: readonly [number, number
       const [b, c] = [o.map([x - 1, y]), o.map([x, y + 1])];
       const l = Math.hypot(b[0] - px, b[1] - py);
       const wide = Math.hypot(c[0] - px, c[1] - py);
-      tiles.add(coarse(lit(o.tint(px, py), o.light(px, py), 1, o.gloss ?? 0.7)), scute(px, py, [(b[0] - px) / l, (b[1] - py) / l], s * 0.71 * l, s * 0.475 * wide));
+      const v = o.vary ? 1 + between(dice, -o.vary, o.vary) : 1;
+      const c0 = o.tint(px, py);
+      tiles.add(coarse(lit([c0[0] * v, c0[1] * v, c0[2] * v], o.light(px, py), 1, o.gloss ?? 0.7), o.fine), scute(px, py, [(b[0] - px) / l, (b[1] - py) / l], s * 0.71 * fit * l, s * 0.475 * fit * wide));
     }
     x -= s * 0.8;
   }
