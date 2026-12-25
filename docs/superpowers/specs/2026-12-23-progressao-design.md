@@ -72,8 +72,8 @@ nível.
 | Amigos | Por código, por apelido ou no fim da partida. Apelido único por conta | §7 |
 | Ranking | Dois: vitórias (semana e geral) e nível. Todos com conta. Abre com 10 pessoas na semana | §8 |
 | Pets | 20, em ovo surpresa, com três formas, bônus e poder. Sem comida, fogem ou morrem | §9 |
-| Prêmios de nível | Ovo no 5, ovo raro ou melhor no 30, deck exclusivo no 50. Todos com guizos | §10 |
-| Decks por nível | Quem começa tem o Cordel e o Bufão. Bestial no 3, Celestial no 6, Humano no 10, Egípcio no 12 e Cosmic no 15, cada um com o Coringa dele. Só quando o nível estiver consolidado; até lá, os decks de hoje são livres | §10 |
+| Prêmios de nível | Ovo no 5, Cosmic no 15, ovo raro ou melhor no 30, deck exclusivo no 50. Todos com guizos | §10 |
+| Decks por nível | Quem começa tem o Cordel e o Bufão. Bestial no 3, Celestial no 6, Humano no 10 e Egípcio no 12, cada um com o Coringa dele. Só quando o nível estiver consolidado; até lá, são livres | §10 |
 | Deck novo | Cosmic: seres extraterrestres e intergalácticos | §11 |
 | Roadmap | Nível no ar assim que ficar pronto; amigos e ranking antes dos pets; poderes depois deles | §15 |
 
@@ -618,11 +618,11 @@ Os poderes ficam para a sessão da E9, com a medição ao lado de cada um.
 
 | Nível | Patente | Prêmio principal | Guizos | Estado |
 |---|---|---|---|---|
-| **3** | Aprendiz | Deck Bestial e o Coringa dele | 30 | **[A]** |
+| **3** | Aprendiz | Deck Bestial e o Coringa dele | 30 | **[A]**, o deck só quando a trava entrar |
 | **5** | Brincante | Ovo surpresa | 50 | **[A]** |
-| **6** | Brincante | Deck Celestial e o Coringa dele | 60 | **[A]** |
-| **10** | Saltimbanco | Deck Humano e o Coringa da Corte Real | 100 | **[A]** |
-| **12** | Saltimbanco | Deck Egípcio e o Coringa Egípcio | 120 | **[A]** |
+| **6** | Brincante | Deck Celestial e o Coringa dele | 60 | **[A]**, o deck só quando a trava entrar |
+| **10** | Saltimbanco | Deck Humano e o Coringa da Corte Real | 100 | **[A]**, o deck só quando a trava entrar |
+| **12** | Saltimbanco | Deck Egípcio e o Coringa Egípcio | 120 | **[A]**, o deck só quando a trava entrar |
 | **15** | Valete | Deck Cosmic e o bufão dele | 150 | **[A]** |
 | **20** | Dama | — | 200 | O autor decide no dia |
 | **30** | Rei | Ovo raro ou melhor | 300 | **[A]** |
@@ -641,7 +641,8 @@ O autor decidiu em 25/12/2026: quem começa, no nível 1, joga com o deck Cordel
 um com o Coringa dele.
 
 **Isso fica para o futuro.** Por enquanto, os decks de hoje seguem livres para todos. A trava só entra quando o ganho de XP e a subida de nível
-estiverem bem consolidados, numa etapa própria (§15.3), e quem diz a hora é o autor.
+estiverem bem consolidados, numa etapa própria (§15.3), e quem diz a hora é o autor. O Cosmic não espera por ela: é novo, e abre no nível 15
+desde a estreia, na E10.
 
 | Nível | Deck | Coringa | XP total | Partidas | Casual (4 por semana) | Regular (10) | Assíduo (35) |
 |---|---|---|---|---|---|---|---|
@@ -662,7 +663,8 @@ estiverem bem consolidados, numa etapa própria (§15.3), e quem diz a hora é o
   experimentar um deck trancado, como na loja (§4.4), decide-se no protótipo da etapa.
 - **[A]** **Quem joga sem conta** fica com o Cordel e o Bufão, como o nível 1. Com todos os decks abertos ao convidado, criar a conta tiraria
   decks da pessoa.
-- **[A]** **As contas criadas antes da trava** ficam com todos os decks e Coringas que eram livres até ela. A trava vale para usuários novos.
+- **As contas de antes** ficam com todos os decks e Coringas de hoje; a trava vale para usuários novos. **[A]** para as criadas antes da E2. **[P, a
+  confirmar]** Também para as criadas entre a E2 e a trava, que já jogavam com tudo aberto.
 - **[P]** Os guizos dos níveis 3, 6, 10 e 12 não esperam a trava: valem desde a E3, como na tabela acima.
 
 **Ideias para os níveis em aberto [P]**
@@ -960,10 +962,10 @@ Tamanho: **P** é 1 PR, **M** são 2, **G** são 3 ou mais.
 
 - **Objetivo:** o jogador vê que está crescendo.
 - **Entra, em três entregas:**
-  1. no banco: a régua do §3, os limites do dia, a punição, o perfil e o apelido único;
+  1. no banco: a régua do §3, os limites do dia, a punição, o perfil, com o maior nível alcançado, e o apelido único;
   2. na web: a Jornada, o XP no fim da partida, o nível no avatar e na abertura, o aviso a quem saiu e o convite ao convidado;
   3. o XP do treino, com o teto do dia.
-- **Não entra:** prêmio, moeda, ranking, nem a trava dos decks: eles seguem livres (§10). O perfil já guarda o maior nível e a data da conta.
+- **Não entra:** prêmio, moeda, ranking, nem a trava dos decks: eles seguem livres (§10).
 - **Depende de:** E1.
 - **Pacotes:** `supabase`, `protocol`, `server` e `web`.
 - **Só o autor:** aprovar o protótipo das telas e as oito molduras de patente.
@@ -1119,7 +1121,7 @@ Tamanho: **P** é 1 PR, **M** são 2, **G** são 3 ou mais.
 - **Objetivo:** cada deck ilustrado vira uma conquista de quem joga.
 - **Começa quando** o autor disser que o ganho de XP e a subida de nível estão bem consolidados. Até lá, nada é trancado.
 - **Entra:** a posse por nível (§10), conferida pelo servidor ao montar a cadeira; os decks trancados à vista, com o nível que os abre; o aviso quando
-  um abre; e a entrega de todos os de hoje às contas criadas antes da trava.
+  um abre; e a entrega de todos os de hoje às contas de antes (§10).
 - **Não entra:** vender esses decks.
 - **Depende de:** E2 (o nível) e E5 (a posse conferida). Os Coringas do Bestial e do Celestial, de preferência, já prontos.
 - **Pacotes:** `supabase`, `protocol`, `server` e `web`.
@@ -1127,7 +1129,7 @@ Tamanho: **P** é 1 PR, **M** são 2, **G** são 3 ou mais.
 - **Riscos:** trancar um deck de quem tinha direito, por erro ou com o banco fora do ar; o convidado que já jogava com outro deck passar ao Cordel sem
   entender por quê.
 - **Pronto quando:** cada deck abre no nível dele, com o Coringa; pedir online um deck trancado dá o Cordel; cair de nível não tranca; conta de antes
-  da trava continua com tudo; o convidado fica com o Cordel e o Bufão, e a tela diz como abrir os outros.
+  (§10) continua com tudo; o convidado fica com o Cordel e o Bufão, e a tela diz como abrir os outros.
 - **Ler antes:** §10; `packages/protocol/src/looks.ts`; `packages/web/src/looks/catalog.ts`; `packages/server/src/core/room-core.ts` (`seatLook`).
 
 ### 15.4 A trilha da arte
