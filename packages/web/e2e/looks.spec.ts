@@ -16,6 +16,7 @@ const TRAINING = '/treino?semente=e2e-quadra-36&nivel=medio';
 const BESTIARIO = /(morcego|aranha|lobo|urso|grifo|fenix|hidra|kraken|dragao)-[^/]*\.webp$/;
 const CELESTIAL = /(borboleta|beija-flor|cervo-branco|unicornio|pegaso|leao-alado|aguia-gigante|baleia-celeste|arcanjo)-[^/]*\.webp$/;
 const EGIPCIO = /(mascara|khopesh|escudo|adaga|anubis)-[^/]*\.webp$/;
+const EGITO = /(escaravelho|escorpiao-negro|mumia|apofis|isis|escorpiao-rei|08-anubis|horus|10-ra)-[^/]*\.webp$/;
 
 /** As imagens das cartas do jogo (fora da amostra do seletor), com o estado do carregamento de cada uma. */
 function cardImages(page: Page) {
@@ -43,7 +44,7 @@ test('aparência: escolhida nas Opções por teclado, guardada, e a mesa do trei
   const guard = failOnConsoleErrors(page);
   await page.goto('/opcoes');
   const panel = page.getByRole('region', { name: 'Aparência' });
-  await expect(panel.getByRole('radio', { name: 'Egípcio' })).toBeDisabled();
+  await expect(panel.getByRole('group', { name: 'Coringa' }).getByRole('radio', { name: 'Egípcio' })).toBeDisabled();
 
   // Por teclado: a seta anda no grupo e marca a opção (o rádio desligado fica de fora).
   await panel.getByRole('radio', { name: 'Cordel' }).focus();
@@ -51,13 +52,13 @@ test('aparência: escolhida nas Opções por teclado, guardada, e a mesa do trei
   await expect(panel.getByRole('radio', { name: 'Bestiário' })).toBeChecked();
   await panel.getByRole('radio', { name: 'Bufão' }).focus();
   await page.keyboard.press('ArrowRight');
-  await expect(panel.getByRole('radio', { name: 'Egípcio' })).toBeChecked();
+  await expect(panel.getByRole('group', { name: 'Coringa' }).getByRole('radio', { name: 'Egípcio' })).toBeChecked();
   // A amostra do painel já mostra a arte.
   await expect(panel.locator('[data-amostra] img')).toHaveCount(3);
 
   await page.reload();
   await expect(page.getByRole('region', { name: 'Aparência' }).getByRole('radio', { name: 'Bestiário' })).toBeChecked();
-  await expect(page.getByRole('region', { name: 'Aparência' }).getByRole('radio', { name: 'Egípcio' })).toBeChecked();
+  await expect(page.getByRole('region', { name: 'Aparência' }).getByRole('group', { name: 'Coringa' }).getByRole('radio', { name: 'Egípcio' })).toBeChecked();
   await axe(page);
 
   await page.goto(TRAINING);
@@ -95,11 +96,17 @@ test('aparência: a troca no menu do treino troca as imagens, e o Cordel trava o
   const celestial = await loadedCardImages(page);
   expect(celestial.filter((src) => BESTIARIO.test(src))).toEqual([]);
 
+  // O deck Egípcio, que tem o mesmo nome do Coringa: escolhe-se no grupo do deck.
+  await menu.getByRole('group', { name: 'Deck' }).locator('label').filter({ hasText: /^Egípcio$/ }).click();
+  await expect.poll(async () => (await cardImages(page)).some((image) => EGITO.test(image.src))).toBe(true);
+  const egito = await loadedCardImages(page);
+  expect(egito.filter((src) => CELESTIAL.test(src))).toEqual([]);
+
   await option('Cordel').click();
   await expect.poll(async () => (await cardImages(page)).length).toBe(0);
   // Com o Cordel, o Egípcio não se marca: o Coringa volta ao Bufão e fica travado nele.
   await expect(menu.getByRole('radio', { name: 'Bufão' })).toBeChecked();
-  await expect(menu.getByRole('radio', { name: 'Egípcio' })).toBeDisabled();
+  await expect(menu.getByRole('group', { name: 'Coringa' }).getByRole('radio', { name: 'Egípcio' })).toBeDisabled();
   // O motivo fica só para o leitor de tela (2026-12-16): não aparece à vista.
   await expect(menu.getByText('O deck Cordel joga com o Coringa Bufão.')).toHaveClass(/sr-only/);
   guard.expectClean();
@@ -269,7 +276,7 @@ test('aparência: na sala online, cada tela veste cada lado com a aparência do 
     await expect(panel.getByRole('radio', { name: 'Bestiário' })).toBeChecked();
     await panel.getByRole('radio', { name: 'Bufão' }).focus();
     await ana.page.keyboard.press('ArrowRight');
-    await expect(panel.getByRole('radio', { name: 'Egípcio' })).toBeChecked();
+    await expect(panel.getByRole('group', { name: 'Coringa' }).getByRole('radio', { name: 'Egípcio' })).toBeChecked();
     await ana.page.getByRole('link', { name: 'Início' }).click();
     await ana.page.getByRole('link', { name: 'Jogar online' }).click();
     await ana.page.getByLabel('Seu apelido').fill('Ana');

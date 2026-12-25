@@ -19,6 +19,7 @@ const LOADERS: Loaders = {
   bestiario: () => import('./bestiario/index.ts'),
   celestial: () => import('./celestial/index.ts'),
   egipcio: () => import('./egipcio/index.ts'),
+  egito: () => import('./egito/index.ts'),
   humano: () => import('./humano/index.ts'),
   real: () => import('./real/index.ts'),
 };

@@ -15,18 +15,20 @@ export const DECK_LABEL: Record<DeckId, string> = {
   bestiario: 'Bestiário',
   celestial: 'Celestial',
   humano: 'Humano',
+  egito: 'Egípcio',
 };
 
 /**
  * O verso de cada deck (spec §4.3), nas cartas da mão do oponente: duas cores e uma borda, em classes, sem imagem. O do Cordel é o de hoje
- * (as listras de tinta e papel); o Bestiário, violeta escuro com fio de ouro; o Celestial, azul com fio de ouro; o Humano, vinho com fio de ouro. As cores moram em variáveis
- * do `styles.css` (`--verso-*`), que o verso da carta do momento também usa.
+ * (as listras de tinta e papel); os outros têm fio de ouro: o Bestiário, violeta escuro; o Celestial, azul; o Humano, vinho; o Egípcio,
+ * verde de faiança. As cores moram em variáveis do `styles.css` (`--verso-*`), que o verso da carta do momento também usa.
  */
 export const BACK_CLASS: Record<DeckId, string> = {
   cordel: 'border-tinta bg-[repeating-linear-gradient(45deg,var(--color-tinta)_0_2px,var(--color-papel)_2px_4px)]',
   bestiario: 'border-[color:var(--verso-fio)] bg-[repeating-linear-gradient(45deg,var(--verso-bestiario-1)_0_2px,var(--verso-bestiario-2)_2px_4px)]',
   celestial: 'border-[color:var(--verso-fio)] bg-[repeating-linear-gradient(45deg,var(--verso-celestial-1)_0_2px,var(--verso-celestial-2)_2px_4px)]',
   humano: 'border-[color:var(--verso-fio)] bg-[repeating-linear-gradient(45deg,var(--verso-humano-1)_0_2px,var(--verso-humano-2)_2px_4px)]',
+  egito: 'border-[color:var(--verso-fio)] bg-[repeating-linear-gradient(45deg,var(--verso-egito-1)_0_2px,var(--verso-egito-2)_2px_4px)]',
 };
 export const RACE_LABEL: Record<RaceId, string> = { bufao: 'Bufão', egipcio: 'Egípcio', real: 'Corte Real' };
 
@@ -74,6 +76,17 @@ export const ART_META: Record<PackId, Partial<Record<ArtKey, CardMeta>>> = {
     '08': { name: 'Arquimago', metal: '#f4e6c0' },
     '09': { name: 'Paladino', metal: '#ffe6a0' },
     '10': { name: 'O Imortal', metal: '#ffd98c' },
+  },
+  egito: {
+    '02': { name: 'Escaravelho Amaldiçoado', metal: '#d6ecc4' },
+    '03': { name: 'Escorpião Negro', metal: '#f6dcb8' },
+    '04': { name: 'Múmia', metal: '#efe4cc' },
+    '05': { name: 'Serpente Apófis', metal: '#ffd6bc' },
+    '06': { name: 'Ísis', metal: '#d2f6ea' },
+    '07': { name: 'Escorpião Rei', metal: '#ffe2a6' },
+    '08': { name: 'Anúbis', metal: '#e8edf2' },
+    '09': { name: 'Hórus', metal: '#ffe9b0' },
+    '10': { name: 'Rá', metal: '#ffe07a' },
   },
   real: {
     K: { name: 'Coroa do Rei', metal: ROYAL_GOLD },

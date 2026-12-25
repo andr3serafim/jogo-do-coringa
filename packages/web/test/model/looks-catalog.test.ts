@@ -1,18 +1,20 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { DECK_IDS } from '@coringa/protocol';
 import type { ArtKey, PackId } from '../../src/model/looks.ts';
 import { readFileSync } from 'node:fs';
 import { ART_META, BACK_CLASS, DECK_LABEL, RACE_LABEL } from '../../src/looks/catalog.ts';
 import { urls as bestiario } from '../../src/looks/bestiario/index.ts';
 import { urls as celestial } from '../../src/looks/celestial/index.ts';
 import { portrait, urls as egipcio } from '../../src/looks/egipcio/index.ts';
+import { urls as egito } from '../../src/looks/egito/index.ts';
 import { urls as humano } from '../../src/looks/humano/index.ts';
 import { portrait as realPortrait, urls as real } from '../../src/looks/real/index.ts';
 import { loadPack, readyPack, readyPortrait, resetPacks } from '../../src/looks/load.ts';
 
 const NUMBERS: ArtKey[] = ['02', '03', '04', '05', '06', '07', '08', '09', '10'];
 const SPECIALS: ArtKey[] = ['K', 'J', 'Q', 'A', 'WILD'];
-const URLS: Record<PackId, Partial<Record<ArtKey, string>>> = { bestiario, celestial, humano, egipcio, real };
-const KEYS: Record<PackId, ArtKey[]> = { bestiario: NUMBERS, celestial: NUMBERS, humano: NUMBERS, egipcio: SPECIALS, real: SPECIALS };
+const URLS: Record<PackId, Partial<Record<ArtKey, string>>> = { bestiario, celestial, humano, egito, egipcio, real };
+const KEYS: Record<PackId, ArtKey[]> = { bestiario: NUMBERS, celestial: NUMBERS, humano: NUMBERS, egito: NUMBERS, egipcio: SPECIALS, real: SPECIALS };
 
 /** Todo `.webp` de `src/looks/`, pelo mesmo caminho do Vite que os pacotes usam. */
 const ALL_FILES = Object.values(
@@ -21,7 +23,7 @@ const ALL_FILES = Object.values(
 
 describe('o catálogo das aparências (spec dos decks §2.3 e §4.4)', () => {
   it('os rótulos dos decks e das raças', () => {
-    expect(DECK_LABEL).toEqual({ cordel: 'Cordel', bestiario: 'Bestiário', celestial: 'Celestial', humano: 'Humano' });
+    expect(DECK_LABEL).toEqual({ cordel: 'Cordel', bestiario: 'Bestiário', celestial: 'Celestial', humano: 'Humano', egito: 'Egípcio' });
     expect(RACE_LABEL).toEqual({ bufao: 'Bufão', egipcio: 'Egípcio', real: 'Corte Real' });
   });
 
@@ -72,6 +74,17 @@ describe('o catálogo das aparências (spec dos decks §2.3 e §4.4)', () => {
       'Paladino',
       'O Imortal',
     ]);
+    expect(NUMBERS.map((key) => ART_META.egito[key]?.name)).toEqual([
+      'Escaravelho Amaldiçoado',
+      'Escorpião Negro',
+      'Múmia',
+      'Serpente Apófis',
+      'Ísis',
+      'Escorpião Rei',
+      'Anúbis',
+      'Hórus',
+      'Rá',
+    ]);
     expect(SPECIALS.map((key) => ART_META.real[key]?.name)).toEqual([
       'Coroa do Rei',
       'Espada do Paladino',
@@ -102,6 +115,8 @@ describe('o catálogo das aparências (spec dos decks §2.3 e §4.4)', () => {
     expect(portrait).toMatch(/retrato-anubis\.webp$/);
     expect(humano['04']).toMatch(/04-assassino\.webp$/);
     expect(humano['10']).toMatch(/10-imortal\.webp$/);
+    expect(egito['02']).toMatch(/02-escaravelho\.webp$/);
+    expect(egito['10']).toMatch(/10-ra\.webp$/);
     expect(real.K).toMatch(/k-coroa\.webp$/);
     expect(real.A).toMatch(/a-laminas\.webp$/);
     expect(real.WILD).toMatch(/coringa-bufao-real\.webp$/);
@@ -111,7 +126,7 @@ describe('o catálogo das aparências (spec dos decks §2.3 e §4.4)', () => {
   it('toda URL termina em .webp, e nenhum .webp de src/looks/ fica sem chave', () => {
     const mapped = [...Object.values(URLS).flatMap((urls) => Object.values(urls)), portrait, realPortrait];
     for (const url of mapped) expect(url).toMatch(/\.webp$/);
-    expect(ALL_FILES.length).toBe(39);
+    expect(ALL_FILES.length).toBe(48);
     expect([...mapped].sort()).toEqual([...ALL_FILES].sort());
   });
 
@@ -123,7 +138,7 @@ describe('o catálogo das aparências (spec dos decks §2.3 e §4.4)', () => {
 });
 
 describe('as cores do verso (fatia 2, revisão)', () => {
-  it.each(['bestiario', 'celestial', 'humano'] as const)('o verso do %s mora em variáveis do styles.css, que o da mão e o do momento usam', (deck) => {
+  it.each(['bestiario', 'celestial', 'humano', 'egito'] as const)('o verso do %s mora em variáveis do styles.css, que o da mão e o do momento usam', (deck) => {
     const css = readFileSync(new URL('../../src/styles.css', import.meta.url), 'utf8');
     expect(BACK_CLASS[deck]).not.toMatch(/#[0-9a-f]{3,6}/i);
     const names = [...BACK_CLASS[deck].matchAll(/var\((--verso-[a-z0-9-]+)\)/g)].map((match) => match[1]!);
@@ -131,6 +146,18 @@ describe('as cores do verso (fatia 2, revisão)', () => {
     for (const name of names) expect(css).toMatch(new RegExp(`${name}:\\s*#`));
     const rule = new RegExp(`\\.momento-verso\\[data-verso-deck='${deck}'\\]\\s*\\{[^}]*\\}`).exec(css)?.[0] ?? '';
     for (const name of names) expect(rule).toContain(`var(${name})`);
+  });
+
+  it('na busca, o revezamento dos versos cobre a volta inteira, um deck de cada vez', () => {
+    const css = readFileSync(new URL('../../src/ui/search/search.css', import.meta.url), 'utf8');
+    const total = Number(/busca-reveza ([\d.]+)s/.exec(css)?.[1]);
+    const share = Number(/@keyframes busca-reveza \{\s*0%,\s*([\d.]+)%/.exec(css)?.[1]) / 100;
+    const delays = [...css.matchAll(/\.busca-verso > i:nth-child\((\d+)\) \{\s*animation-delay: (-[\d.]+)s/g)];
+    expect(delays.map((found) => Number(found[1]))).toEqual(DECK_IDS.map((_, i) => i + 1));
+    expect(share * DECK_IDS.length).toBeCloseTo(1);
+    const starts = delays.map((found) => Number(found[2]) * -1);
+    // Cada verso entra quando o anterior sai: o atraso de um é o do anterior menos a fatia, dando a volta.
+    for (let i = 1; i < starts.length; i += 1) expect((starts[i - 1]! - starts[i]! + total) % total).toBeCloseTo(total * share);
   });
 });
 

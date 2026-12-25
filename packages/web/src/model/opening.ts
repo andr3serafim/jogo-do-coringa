@@ -83,6 +83,8 @@ const FAN: Record<DeckId, readonly [Rank, Rank, Rank, Rank]> = {
   bestiario: [4, 7, 9, 10],
   celestial: [2, 7, 8, 10],
   humano: [7, 8, 9, 10],
+  // Sem o Anúbis (8): ao lado do Coringa Egípcio, que também é ele, o leque repetiria a figura.
+  egito: [6, 7, 9, 10],
 };
 
 /** As cinco cartas do leque, da esquerda para a direita, com o Coringa no meio. O 10 fica à esquerda dele: à direita, coberto, lia-se "0". */
