@@ -231,3 +231,38 @@ export function pine(r: () => number, x: number, y: number, h: number, lit: -1 |
   const tree = `M${f(x)} ${f(y - h - 4)}` + [...side(1), [x + 1.4, y] as Pt, [x - 1.4, y] as Pt, ...side(-1).reverse()].map(([a, b]) => `L${f(a)} ${f(b)}`).join('') + 'Z';
   return { tree, snow };
 }
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// Raio
+
+/** Quebra uma linha em ziguezague: a cada passada, o meio de cada trecho sai do lugar. */
+export function jag(r: () => number, pts: readonly Pt[], n = 3, amp = 0.16): Pt[] {
+  let line = [...pts];
+  for (let k = 0; k < n; k++) {
+    line = line.flatMap((p, i): Pt[] => {
+      const q = line[i + 1];
+      if (!q) return [p];
+      const l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      const t = between(r, 0.35, 0.65);
+      const d = between(r, -1, 1) * l * amp;
+      return [p, [p[0] + (q[0] - p[0]) * t - ((q[1] - p[1]) / l) * d, p[1] + (q[1] - p[1]) * t + ((q[0] - p[0]) / l) * d]];
+    });
+  }
+  return line;
+}
+
+/** Um raio de espessura viva: o tronco (de `wide[0]` a `wide[1]`) e os galhos, que afinam até sumir. */
+export function lightning(seed: number, trunk: readonly Pt[], forks: readonly (readonly Pt[])[], wide: readonly [number, number] = [1, 0.6]): string {
+  const r = rng(seed);
+  const vein = (pts: readonly Pt[], w0: number, w1: number): string => {
+    const side = (s: number): string[] =>
+      pts.map((p, i) => {
+        const [a, b] = [pts[Math.max(0, i - 1)]!, pts[Math.min(pts.length - 1, i + 1)]!];
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        const w = (w0 + ((w1 - w0) * i) / (pts.length - 1)) * s;
+        return `${f(p[0] - ((b[1] - a[1]) / l) * w)} ${f(p[1] + ((b[0] - a[0]) / l) * w)}`;
+      });
+    return `M${[...side(1), ...side(-1).reverse()].join('L')}Z`;
+  };
+  return vein(jag(r, trunk), wide[0], wide[1]) + forks.map((p) => vein(jag(r, p, 3, 0.18), wide[0] * 0.46, 0.1)).join('');
+}

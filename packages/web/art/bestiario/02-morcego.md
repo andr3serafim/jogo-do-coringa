@@ -1,21 +1,25 @@
 # Bestiário 2: Morcego-vampiro
 
 - **Faixa:** 1 (criatura menor). **Metal do valor e do naipe:** `#d9cdb8` (`src/looks/catalog.ts`).
-- **Arquivos:** `02-morcego.svg` (origem em camadas), `src/looks/bestiario/02-morcego.webp` (jogo, 416 × 582).
+- **Arquivos:** `02-morcego.svg` (origem em camadas, gerada por `art/gerador/bestiario/02-morcego.ts`),
+  `src/looks/bestiario/02-morcego.webp` (jogo, 416 × 582).
 - **Camadas do SVG:** `fundo` (`b02-fundo-longe`: céu, lua, nuvens, morcegos distantes; `b02-fundo-meio`: serra, pinheiros,
-  paredes, teto e chão da caverna), `criatura` (sombra, corpo, detalhe, luz), `primeiro-plano` (estalactites e pedras desfocadas,
-  névoa), `efeitos` (poeira no luar), `moldura` (fio de ferro), `guia-valor` (escondida).
+  paredes, teto e chão da caverna, estalactites, estalagmites e a sombra das asas na pedra), `criatura` (sombra, corpo, detalhe, luz),
+  `primeiro-plano` (vazia), `efeitos` (poeira no luar), `moldura` (fio de ferro), `guia-valor` (escondida).
 
 ## A cena
 
 - **Criatura e pose:** um morcego-vampiro de frente, mergulhando na direção de quem olha, com as asas abertas e assimétricas (a da
-  direita um pouco em escorço). As orelhas são largas e abrem para os lados. Olhos acesos em brasa, boca aberta num chiado, presas à
-  mostra, gola de pelo no pescoço, garras do polegar nos pulsos.
+  direita um pouco em escorço). As orelhas são largas, com pregas na concha, e abrem para os lados. Nariz em folha, olhos acesos em
+  brasa, boca aberta num chiado, presas à mostra, gola de pelo no pescoço. O braço peludo vira osso no cotovelo; no pulso, o polegar com
+  a garra; nos pés, cinco dedos com unha.
 - **Cena:** a boca de uma caverna à noite. Estalactites gotejando no teto, paredes de pedra dos dois lados, chão com estalagmites. Lá
   fora, uma serra de pinheiros na névoa.
-- **Luz:** uma lua de sangue, grande e baixa, bem atrás do morcego. Ela atravessa a membrana das asas, que fica translúcida e mostra
-  as fibras e os ossos dos dedos, e faz a luz de recorte no pelo e nas orelhas. As bordas de pedra voltadas para a boca da caverna
-  recebem o luar vermelho.
+- **Luz:** uma lua de sangue, grande e baixa, bem atrás do morcego. Ela atravessa a membrana das asas, que fica translúcida perto dela e
+  cor de vinho nas pontas, mostra as pregas, as veias e os ossos dos dedos, e acende uma franja de pelo em volta do corpo escuro. Só a
+  beira da pedra voltada para a boca da caverna recebe o luar vermelho.
+- **Matéria:** o pelo é de `gerador/pelo.ts`; a membrana é pintada ponto a ponto (`hide`, de `gerador/molhado.ts`); a caverna, de
+  `gerador/natureza.ts`.
 - **Paleta:** preto-musgo e carvão na rocha; violeta do crepúsculo no céu; vermelho, laranja e creme na lua.
 - **Leitura:** a silhueta escura do morcego contra o disco vermelho. Os três cantos ficam na rocha escura: em cima à esquerda, em cima
   à direita e embaixo à direita.
