@@ -1,7 +1,8 @@
 # Progressão: níveis, guizos, conquistas, amigos, ranking, pets e o deck Cosmic
 
 > **Estado:** decidido com o autor em 23 e 24/12/2026. Nada foi implementado. Cada etapa do §15 vira um plano e um ou mais PRs, em outra
-> sessão. Em 25/12/2026, o autor decidiu os decks por nível (§10).
+> sessão. Em 25/12/2026, o autor decidiu os decks por nível (§10), para mais
+> adiante: por enquanto, todos seguem livres.
 >
 > **Marcas:** **[A]** é decisão do autor e não muda sem ele. **[P]** é complemento deste documento, para a regra fechar; a sessão da etapa
 > pode propor outra coisa. **(calibrar)** é número estimado. A marca no título vale para a seção inteira, menos onde houver outra.
@@ -39,8 +40,8 @@ Continua a busca casual (`2026-12-22-busca-casual-design.md`) e as contas (`2026
 **As regras que sustentam o resto [A]**
 
 - **Só partida completa vale.** Se alguém sai, ninguém ganha nada, e quem saiu perde XP.
-- **Nível, guizos, amigos, ranking e pets pedem conta.** Quem joga sem conta continua jogando como hoje, com o
-  deck Cordel e o Bufão **[P, a confirmar]** (§10).
+- **Nível, guizos, amigos, ranking e pets pedem conta.** Quem joga sem conta continua jogando como hoje. Quando
+  os decks passarem a abrir por nível, joga com o Cordel e o Bufão (§10).
 - **Guizo é uma moeda só, e rara.** O autor ajusta preços e ganhos com o tempo.
 - **Deck e Coringa são aparência** e não mudam a partida. **Poder de pet muda**, com limite medido: o mais forte vence 62 em cada 100.
 
@@ -72,7 +73,7 @@ nível.
 | Ranking | Dois: vitórias (semana e geral) e nível. Todos com conta. Abre com 10 pessoas na semana | §8 |
 | Pets | 20, em ovo surpresa, com três formas, bônus e poder. Sem comida, fogem ou morrem | §9 |
 | Prêmios de nível | Ovo no 5, ovo raro ou melhor no 30, deck exclusivo no 50. Todos com guizos | §10 |
-| Decks por nível | Quem começa tem o Cordel e o Bufão. Bestial no 3, Celestial no 6, Humano no 10, Egípcio no 12 e Cosmic no 15, cada um com o Coringa dele | §10 |
+| Decks por nível | Quem começa tem o Cordel e o Bufão. Bestial no 3, Celestial no 6, Humano no 10, Egípcio no 12 e Cosmic no 15, cada um com o Coringa dele. Só quando o nível estiver consolidado; até lá, os decks de hoje são livres | §10 |
 | Deck novo | Cosmic: seres extraterrestres e intergalácticos | §11 |
 | Roadmap | Nível no ar assim que ficar pronto; amigos e ranking antes dos pets; poderes depois deles | §15 |
 
@@ -81,7 +82,7 @@ nível.
 | O quê | Quando |
 |---|---|
 | Os prêmios dos níveis 20 e 40, e a confirmação do 50 | Antes da E11. Com a E2 no ar, quem joga 5 por dia chega ao 20 em 26 dias e ao 40 em 91 |
-| Decks por nível: o que vale para quem joga sem conta e para as contas de antes (§10) | Antes da E2 |
+| O dia em que os decks passam a abrir por nível (§10) | Quando o ganho de XP e a subida de nível estiverem bem consolidados, a critério do autor |
 | Os Coringas do Bestial e do Celestial | Numa sessão própria (§15.4) |
 | Os 20 pets: nomes, desenhos, bônus e poderes | Na sessão que abre a E8 e na que abre a E9 |
 | As nove cartas do Cosmic e o bufão dele | No dia da E10 |
@@ -263,7 +264,7 @@ Com o banco fora do ar, a aparência escolhida vale assim mesmo: é só visual, 
 ### 4.5 O que a loja vende [A]
 
 - **Abre com** três molduras e três títulos. Ovo, comida e itens entram com os pets, na E8.
-- Os decks e Coringas de hoje não são vendidos: abrem por nível (§10). Até 25/12/2026, a decisão era deixá-los livres para todos.
+- Os decks e Coringas de hoje continuam livres para todos, com ou sem conta, até a etapa dos decks por nível (§10). Não são vendidos.
 - Prêmio de nível nunca é vendido. Os preços de deck e Coringa do §4.2 são para os que vierem depois.
 
 ### 4.6 Dinheiro real, no futuro
@@ -634,10 +635,13 @@ Os poderes ficam para a sessão da E9, com a medição ao lado de cada um.
 - **[P]** A tela só mostra o que existe. Nada de "em breve".
 - **O Livro das Lendas** é a página, aberta a todos, com quem chegou ao 50, na ordem de chegada.
 
-**Os decks por nível**
+**Os decks por nível [A]**
 
-O autor decidiu em 25/12/2026 **[A]**: quem começa, no nível 1, joga com o deck Cordel e o Coringa Bufão. Os decks ilustrados abrem
-aos poucos, cada um com o Coringa dele.
+O autor decidiu em 25/12/2026: quem começa, no nível 1, joga com o deck Cordel e o Coringa Bufão. Os decks ilustrados abrem aos poucos, cada
+um com o Coringa dele.
+
+**Isso fica para o futuro.** Por enquanto, os decks de hoje seguem livres para todos. A trava só entra quando o ganho de XP e a subida de nível
+estiverem bem consolidados, numa etapa própria (§15.3), e quem diz a hora é o autor.
 
 | Nível | Deck | Coringa | XP total | Partidas | Casual (4 por semana) | Regular (10) | Assíduo (35) |
 |---|---|---|---|---|---|---|---|
@@ -650,16 +654,16 @@ aos poucos, cada um com o Coringa dele.
 
 - **[A]** O deck "Bestiário" passa a se chamar **Bestial**. **[P]** Só o nome na tela muda: no código, o identificador `bestiario` fica,
   porque salas, replays e escolhas guardadas o usam. A troca não depende de nenhuma etapa.
-- **[A]** O Bestial e o Celestial ainda não têm Coringa próprio. Os dois são feitos em outra sessão (§15.4). **[P]** Até lá, esses decks abrem com
-  o Bufão, e quem já passou do nível recebe o Coringa no dia em que ele estrear.
+- **[A]** O Bestial e o Celestial ainda não têm Coringa próprio. Os dois são feitos em outra sessão (§15.4). **[P]** Se a trava entrar antes deles,
+  esses decks abrem com o Bufão, e quem já passou do nível recebe o Coringa na estreia.
 - **[P]** Um Coringa aberto combina com qualquer deck ilustrado já aberto, como hoje. O Cordel segue só com o Bufão.
 - **[P]** Vale o maior nível já alcançado: cair de nível não tranca nada.
 - **[P]** Todos continuam vendo os decks que ainda não têm: no oponente, no robô do treino e na lista, com o nível que os abre. Se o treino deixa
-  experimentar um deck trancado, como na loja (§4.4), decide-se no protótipo da E2.
-- **[P] A confirmar: quem joga sem conta** fica com o Cordel e o Bufão, como o nível 1. Com todos os decks abertos ao convidado, criar a conta tiraria
+  experimentar um deck trancado, como na loja (§4.4), decide-se no protótipo da etapa.
+- **[A]** **Quem joga sem conta** fica com o Cordel e o Bufão, como o nível 1. Com todos os decks abertos ao convidado, criar a conta tiraria
   decks da pessoa.
-- **[P] A confirmar: as contas de antes** da estreia da E2 ficam com os quatro decks e os dois Coringas de hoje, que já usavam. A decisão fala de
-  usuários novos.
+- **[A]** **As contas criadas antes da trava** ficam com todos os decks e Coringas que eram livres até ela. A trava vale para usuários novos.
+- **[P]** Os guizos dos níveis 3, 6, 10 e 12 não esperam a trava: valem desde a E3, como na tabela acima.
 
 **Ideias para os níveis em aberto [P]**
 
@@ -851,7 +855,7 @@ São consequências das decisões, não motivos para reabri-las. A coluna da dir
 |---|---|---|
 | Ninguém ganha quando alguém sai | Quem está vencendo perde tudo, e o convidado que sai não tem punição | Mais de 1 em cada 10 partidas acabar em saída |
 | XP igual em qualquer vida | A sala de 300 acaba em 6 de cada 10 ações da de 500 e paga quase o mesmo | A maioria das salas por link virar de 300 |
-| Decks ilustrados só a partir do nível 3 | Quem chega vê primeiro o deck sem ilustração, e o convidado nunca joga com os outros | Muita gente nova parar antes da 5ª partida |
+| Decks ilustrados só a partir do nível 3, no futuro | Quem chega vê primeiro o deck sem ilustração, e o convidado nunca joga com os outros | Muita gente nova parar antes da 5ª partida |
 | Nível no ar sem medir antes | A curva pode precisar mudar com gente já nela | O nível 5 sair em menos de 8 ou mais de 15 vitórias |
 | Treino sem conferência | 100 de XP por dia podem ser inventados | Contas só de treino chegarem ao topo do ranking de nível |
 | Limite por par de contas | Cada conta combinada rende até 3 vitórias por dia | O pódio repetir os mesmos pares |
@@ -893,7 +897,7 @@ níveis 5 e 10, e se a proporção de saídas não subiu.
 
 | Marco | Etapas | O que o jogador passa a ter |
 |---|---|---|
-| **1. Um nível** | E0, E1, E2 | Nível, patente, XP no fim da partida e um deck novo já no nível 3 |
+| **1. Um nível** | E0, E1, E2 | Nível, patente e XP no fim da partida |
 | **2. Um motivo para voltar** | E3, E4, E5 | Guizos, Carta do dia, conquistas e loja |
 | **3. Uma turma** | E6, E7 | Amigos e ranking |
 | **4. Um companheiro** | E8, E9, levas 2 e 3 | Pets, com bônus e poder |
@@ -914,7 +918,7 @@ níveis 5 e 10, e se a proporção de saídas não subiu.
 - Uma etapa por sessão, com branch e PR próprios. Etapa **G** se divide nas entregas indicadas. Banco e servidor vão ao ar antes da web.
 - Tela nova começa por protótipo aprovado pelo autor.
 - Telas novas por `import()`: o JavaScript inicial tem teto de 205 KB.
-- Nada na mesa, no menu ou no fim da partida espera o banco. O convidado não nota diferença, fora os decks (§10).
+- Nada na mesa, no menu ou no fim da partida espera o banco. O convidado não nota diferença, até a etapa dos decks por nível.
 - Cenas novas (subir de nível, chocar, evoluir, fugir) seguem a regra de fotossensibilidade e o movimento reduzido.
 - Todo valor mora na tabela do §4.4. Nenhum fica no código.
 - Todo sorteio é do banco e fica guardado.
@@ -955,23 +959,19 @@ Tamanho: **P** é 1 PR, **M** são 2, **G** são 3 ou mais.
 #### E2 — XP, níveis e patentes (G)
 
 - **Objetivo:** o jogador vê que está crescendo.
-- **Entra, em quatro entregas:**
+- **Entra, em três entregas:**
   1. no banco: a régua do §3, os limites do dia, a punição, o perfil e o apelido único;
   2. na web: a Jornada, o XP no fim da partida, o nível no avatar e na abertura, o aviso a quem saiu e o convite ao convidado;
-  3. o XP do treino, com o teto do dia;
-  4. os decks por nível (§10): a posse conferida pelo servidor ao montar a cadeira, os trancados à vista com o nível que os abre, e o aviso quando um
-     abre. Vai ao ar junto com o nível, e não depois: quem começasse com tudo aberto perderia decks mais tarde.
-- **Não entra:** os outros prêmios, moeda, ranking.
+  3. o XP do treino, com o teto do dia.
+- **Não entra:** prêmio, moeda, ranking, nem a trava dos decks: eles seguem livres (§10). O perfil já guarda o maior nível e a data da conta.
 - **Depende de:** E1.
 - **Pacotes:** `supabase`, `protocol`, `server` e `web`.
-- **Só o autor:** aprovar o protótipo das telas e as oito molduras de patente; confirmar os dois pontos abertos dos decks (§10).
-- **Riscos:** o painel do fim crescer demais no celular; a tela esperar o banco; dois donos para o mesmo apelido; trancar um deck de quem já tinha
-  direito a ele, por erro ou com o banco fora do ar.
+- **Só o autor:** aprovar o protótipo das telas e as oito molduras de patente.
+- **Riscos:** o painel do fim crescer demais no celular; a tela esperar o banco; dois donos para o mesmo apelido.
 - **Pronto quando:** os níveis batem com o Anexo A; cada linha do §3 foi provada com um recibo de exemplo; os limites viram à 0h de Brasília; as
-  partidas jogadas desde a E1 já contam, mas saída de antes da E2 não pune; duas contas pedindo o mesmo apelido ao mesmo tempo, só uma
-  leva; cada deck abre no nível do §10, com o Coringa dele; pedir online um deck trancado dá o Cordel; cair de nível não tranca.
-- **Ler antes:** `packages/protocol/src/looks.ts`, `packages/web/src/looks/catalog.ts`; `packages/web/src/ui/table/EndPanel.tsx`,
-  `ui/screens/Home.tsx`, `model/opening.ts`, `model/local-room.ts`; `packages/server/src/core/nickname-filter.ts`; §3, §7 e §10.
+  partidas jogadas desde a E1 já contam, mas saída de antes da E2 não pune; duas contas pedindo o mesmo apelido ao mesmo tempo, só uma leva.
+- **Ler antes:** `packages/web/src/ui/table/EndPanel.tsx`, `ui/screens/Home.tsx`, `model/opening.ts`, `model/local-room.ts`;
+  `packages/server/src/core/nickname-filter.ts`; §3 e §7.
 
 #### E3 — Guizos e Carta do dia (M)
 
@@ -1011,9 +1011,9 @@ Tamanho: **P** é 1 PR, **M** são 2, **G** são 3 ou mais.
 - **Depende de:** E3.
 - **Pacotes:** `supabase`, `protocol`, `server` e `web`.
 - **Só o autor:** aprovar os preços, as três molduras, os três títulos e o protótipo.
-- **Riscos:** cobrar sem entregar; trancar por engano um deck que a pessoa já abriu por nível.
-- **Pronto quando:** toque duplo cobra uma vez; se o preço mudou, a compra é recusada; os decks abertos por nível continuam
-  abertos; quem não tem o item não consegue usá-lo online; o autor muda um preço sem deploy.
+- **Riscos:** cobrar sem entregar; trancar por engano uma aparência que era livre.
+- **Pronto quando:** toque duplo cobra uma vez; se o preço mudou, a compra é recusada; convidado continua com todas as aparências de hoje; quem
+  não tem o item não consegue usá-lo online; o autor muda um preço sem deploy.
 - **Ler antes:** `packages/server/src/core/room-core.ts` (`seatLook`), `packages/protocol/src/looks.ts`; §4.
 
 #### E6 — Amigos (G)
@@ -1114,6 +1114,22 @@ Tamanho: **P** é 1 PR, **M** são 2, **G** são 3 ou mais.
 - **Pronto quando:** cada prêmio chegou, uma vez, a quem já tinha o nível; o Livro mostra a ordem certa de chegada.
 - **Ler antes:** §10 e §11.
 
+#### Decks por nível (M), sem data
+
+- **Objetivo:** cada deck ilustrado vira uma conquista de quem joga.
+- **Começa quando** o autor disser que o ganho de XP e a subida de nível estão bem consolidados. Até lá, nada é trancado.
+- **Entra:** a posse por nível (§10), conferida pelo servidor ao montar a cadeira; os decks trancados à vista, com o nível que os abre; o aviso quando
+  um abre; e a entrega de todos os de hoje às contas criadas antes da trava.
+- **Não entra:** vender esses decks.
+- **Depende de:** E2 (o nível) e E5 (a posse conferida). Os Coringas do Bestial e do Celestial, de preferência, já prontos.
+- **Pacotes:** `supabase`, `protocol`, `server` e `web`.
+- **Só o autor:** dizer a hora e aprovar o protótipo.
+- **Riscos:** trancar um deck de quem tinha direito, por erro ou com o banco fora do ar; o convidado que já jogava com outro deck passar ao Cordel sem
+  entender por quê.
+- **Pronto quando:** cada deck abre no nível dele, com o Coringa; pedir online um deck trancado dá o Cordel; cair de nível não tranca; conta de antes
+  da trava continua com tudo; o convidado fica com o Cordel e o Bufão, e a tela diz como abrir os outros.
+- **Ler antes:** §10; `packages/protocol/src/looks.ts`; `packages/web/src/looks/catalog.ts`; `packages/server/src/core/room-core.ts` (`seatLook`).
+
 ### 15.4 A trilha da arte
 
 | Peça | Quantidade | Etapa |
@@ -1125,7 +1141,7 @@ Tamanho: **P** é 1 PR, **M** são 2, **G** são 3 ou mais.
 | Coroa e insígnias do pódio | 3 | E7 |
 | Itens contra a fome | 5 ícones | E8 |
 | **Pets** | **24, 18 e 18 imagens**, e um ovo | E8 e levas 2 e 3 |
-| **Coringas do Bestial e do Celestial** | **5 cartas** e o retrato de cada um | Sessão própria. O ideal é antes da E2, que abre os dois decks |
+| **Coringas do Bestial e do Celestial** | **5 cartas** e o retrato de cada um | Sessão própria. O ideal é antes dos decks por nível |
 | **Deck Cosmic e bufão** | **9 cartas**, o verso, **5 cartas** e o retrato | E10 |
 | **Deck do nível 50 e bufão** | **9 cartas**, o verso, **5 cartas** e o retrato | E11 |
 
