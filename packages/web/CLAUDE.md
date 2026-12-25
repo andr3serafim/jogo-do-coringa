@@ -34,6 +34,8 @@
   level ou ranking.
 - Endereço novo de fora do site: `public/_headers` e `assets-config.test.ts` juntos; script de fora, nunca. Mudou o que a conta guarda: mude a
   `/privacidade` no mesmo PR. Banco: `supabase/LEIAME.md`.
+- Quem fala com o servidor do jogo recebe o login por `AccountController.login`, nunca lê o token direto: ele renova o que vai vencer, espera no
+  máximo 2 s e nunca rejeita. Cabeçalho ao criar e entrar; na busca, a primeira mensagem. Nunca no endereço.
 - No E2E use `mockAccount` (`signedIn`, `games`), e nos testes de tela `fakeAccount` (`test/ui/account-harness.tsx`): nenhum fala com o projeto real.
 
 ## Interface

@@ -28,7 +28,14 @@ class FakeSocket implements QueueSocket {
 
 const BROWSER = 'ab'.repeat(16);
 
-function setup({ start = 1_000_000, fresh = [true] as boolean[], random = 0.5 } = {}) {
+interface Options {
+  start?: number;
+  fresh?: boolean[];
+  random?: number;
+  login?: () => Promise<string | null>;
+}
+
+function setup({ start = 1_000_000, fresh = [true], random = 0.5, login }: Options = {}) {
   let now = start;
   let nextId = 1;
   const timers = new Map<number, { at: number; fn: () => void }>();
@@ -49,6 +56,7 @@ function setup({ start = 1_000_000, fresh = [true] as boolean[], random = 0.5 } 
       clearTimer: (handle) => void timers.delete(handle as number),
       random: () => random,
       takeFresh,
+      ...(login ? { login } : {}),
     },
     { nickname: 'Ana', look: { deck: 'celestial', race: 'egipcio' }, browser: BROWSER },
   );
@@ -135,6 +143,63 @@ describe('entrar na fila', () => {
     off();
     t.last().receive(found(t.now()));
     expect(listener).toHaveBeenCalledOnce();
+  });
+});
+
+describe('o login de quem está na conta', () => {
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  /** Cada pedido de login fica esperando, na ordem. */
+  function held() {
+    const answers: ((login: string | null) => void)[] = [];
+    return { answers, login: () => new Promise<string | null>((resolve) => void answers.push(resolve)) };
+  }
+
+  it('vai no `enter`, que espera por ele; o do convidado não o leva', async () => {
+    const { answers, login } = held();
+    const t = setup({ login, fresh: [true, false] });
+    t.last().onopen?.();
+    await flush();
+    expect(t.last().messages).toEqual([]);
+    expect(t.takeFresh).not.toHaveBeenCalled();
+    answers[0]!('a.b.c');
+    await flush();
+    expect(t.last().messages).toMatchObject([{ t: 'enter', fresh: true, login: 'a.b.c' }]);
+
+    t.last().onclose?.(1006);
+    t.advance(RECONNECT_DELAYS_MS[0]);
+    t.last().onopen?.();
+    answers[1]!(null);
+    await flush();
+    expect(t.last().messages).toMatchObject([{ t: 'enter', fresh: false }]);
+    expect(t.last().messages[0]).not.toHaveProperty('login');
+  });
+
+  it('se a conexão cai enquanto ele não vem, só a nova entra, com o seu', async () => {
+    const { answers, login } = held();
+    const t = setup({ login });
+    const dead = t.last();
+    dead.onopen?.();
+    dead.onclose?.(1006);
+    t.advance(RECONNECT_DELAYS_MS[0]);
+    t.last().onopen?.();
+    answers[0]!('velho');
+    answers[1]!('novo');
+    await flush();
+    expect(dead.messages).toEqual([]);
+    expect(t.last().messages).toMatchObject([{ t: 'enter', fresh: true, login: 'novo' }]);
+    expect(t.takeFresh).toHaveBeenCalledOnce();
+  });
+
+  it('descartada enquanto ele não vem, não manda nada', async () => {
+    const { answers, login } = held();
+    const t = setup({ login });
+    const socket = t.last();
+    socket.onopen?.();
+    t.session.dispose();
+    answers[0]!('a.b.c');
+    await flush();
+    expect(socket.messages).toEqual([]);
+    expect(t.takeFresh).not.toHaveBeenCalled();
   });
 });
 

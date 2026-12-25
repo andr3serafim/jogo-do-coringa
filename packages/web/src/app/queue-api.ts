@@ -29,9 +29,16 @@ function openSocket(url: string): QueueSocket {
 /** `crypto.randomUUID` não existe em `http://` na rede local; o `getRandomValues`, sim. */
 const randomBytes = (n: number): Uint8Array => crypto.getRandomValues(new Uint8Array(n));
 
-export function createQueueApi({ store, server }: { store: KeyValueStore; server?: string }): QueueApi {
+export interface QueueApiOptions {
+  store: KeyValueStore;
+  server?: string;
+  /** O login de quem está na conta (`AccountController.login`), lido a cada entrada na fila. Sem ele, é convidado. */
+  login?: () => Promise<string | null>;
+}
+
+export function createQueueApi({ store, server, login }: QueueApiOptions): QueueApi {
   const origin = server ?? window.location.origin;
-  // Nada da pessoa vai no endereço: o apelido e o id seguem na mensagem.
+  // Nada da pessoa vai no endereço: o apelido, o id e o login seguem na mensagem.
   const url = `${origin.replace(/\/+$/, '').replace(/^http/, 'ws')}/api/queue/ws`;
   return {
     connect: (player) =>
@@ -43,6 +50,7 @@ export function createQueueApi({ store, server }: { store: KeyValueStore; server
           clearTimer: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
           random: Math.random,
           takeFresh,
+          ...(login ? { login } : {}),
         },
         { ...player, browser: loadBrowserId(store, randomBytes) },
       ),

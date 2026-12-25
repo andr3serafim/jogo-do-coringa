@@ -468,7 +468,15 @@ test('partida online terminada: as duas telas oferecem "Rever a partida", o repl
   const duda = await newPlayer(browser, 'Duda');
   const players = [ana, duda];
   for (const player of players) await mockAccount(player.page, { signedIn: true, nickname: player.name });
+  const logins: Promise<string | null>[] = [];
+  for (const { page } of players) {
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && new URL(request.url()).pathname.startsWith('/api/rooms')) logins.push(request.headerValue('authorization'));
+    });
+  }
   const code = await startOnlineGame(ana, duda);
+  // O login de mentira vai, e não vale para o servidor: a partida corre igual, com os dois como convidados.
+  expect(await Promise.all(logins)).toEqual(['Bearer e30.e30.e2e', 'Bearer e30.e30.e2e']);
 
   // Um Equipar de cada um antes de desistir: o replay tem passos para andar (desistindo logo na largada ele poderia ter zero).
   await Promise.all([equipByUi(ana.page), equipByUi(duda.page)]);

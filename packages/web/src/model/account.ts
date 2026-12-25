@@ -47,14 +47,24 @@ function record(value: unknown): Record<string, unknown> | null {
   return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
 }
 
-export function readAccount(store: KeyValueStore): Account | null {
-  let session: unknown;
+function readSession(store: KeyValueStore): Record<string, unknown> | null {
   try {
-    session = JSON.parse(store.get(ACCOUNT_KEY) ?? 'null');
+    return record(JSON.parse(store.get(ACCOUNT_KEY) ?? 'null'));
   } catch {
     return null;
   }
-  const user = record(record(session)?.user);
+}
+
+/** O token que prova ao servidor do jogo quem está na conta. Quem fala com ele usa o `AccountController.login()`, que o renova. */
+export function readLogin(store: KeyValueStore): { token: string; expiresAt: number } | null {
+  const session = readSession(store);
+  const token = session?.access_token;
+  if (typeof token !== 'string' || token === '') return null;
+  return { token, expiresAt: typeof session?.expires_at === 'number' ? session.expires_at * 1000 : 0 };
+}
+
+export function readAccount(store: KeyValueStore): Account | null {
+  const user = record(readSession(store)?.user);
   if (typeof user?.id !== 'string' || user.id === '') return null;
   const data = { ...record(user.user_metadata), ...heldData(store, user.id) };
   const photo = [data.avatar_url, data.picture].find((url) => typeof url === 'string' && url.startsWith(PHOTO_ORIGIN));
