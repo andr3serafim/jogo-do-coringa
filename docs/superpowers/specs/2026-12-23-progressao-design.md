@@ -738,7 +738,7 @@ tudo. **Recalibrar nunca tira** nível, item nem guizo já dado: se a curva fica
 | Tentativa | O que impede |
 |---|---|
 | Inventar partida ou resultado | Só o servidor do jogo grava recibo |
-| Mandar o mesmo recibo duas vezes | Sala + partida + conta é chave única |
+| Mandar o mesmo recibo duas vezes | Sala + partida + conta é chave única. "Sala" é o código com a hora em que ela nasceu: o código se repete |
 | Jogar contra si em aba anônima | Convidados somam no máximo 100 de XP por dia e não contam no ranking |
 | Jogar contra si com duas contas | O limite de 3 vitórias por dia segura, mas não zera (§14) |
 | Inventar vitória no treino | Só o teto de 100 de XP por dia. É o único número que o servidor não confere |
@@ -907,7 +907,8 @@ Tamanho: **P** é 1 PR, **M** são 2, **G** são 3 ou mais.
 - **Não entra:** XP, nível, tela.
 - **Pacotes:** `protocol`, `server`, `web` (só mandar o login) e `supabase`.
 - **Só o autor:** guardar a chave do banco no servidor; aprovar a `/privacidade`; pedir o deploy.
-- **Riscos:** o login não cabe no corpo de 1 KB dos pedidos, então vai em cabeçalho, nunca no endereço; sala apagada com recibo pendente; a
+- **Riscos:** o login não cabe no corpo de 1 KB dos pedidos, então vai em cabeçalho, nunca no endereço (na busca, que é um WebSocket e não
+  aceita cabeçalho, vai na primeira mensagem); sala apagada com recibo pendente; a
   revanche apaga o resultado anterior, então os recibos esperam numa fila própria, com prazo de 7 dias; conta aparecendo em log.
 - **Pronto quando:** conta contra conta grava dois recibos; contra convidado, um; a mesma conta dos dois lados, nenhum; reenviar não duplica;
   cada jeito de acabar do §3 aparece certo no recibo; com o banco desligado, a partida corre igual e o recibo chega depois.

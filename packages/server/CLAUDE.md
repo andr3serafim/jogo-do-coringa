@@ -9,3 +9,8 @@
 - A fila da busca casual (`Queue`) é um objeto global: o teste que abre um socket nela precisa fechá-lo, senão ele pareia com o teste seguinte.
 - Apelido, IP, localidade e id do navegador nunca vão a log, storage da fila ou contador; a localidade também não entra na sala.
 - `STATS_TOKEN` (contadores em `/api/queue/stats`) só por `wrangler secret put`: nunca em arquivo nem como `var` no `wrangler.jsonc`.
+- A conta de quem joga (`SeatRecord.account`) vem do login conferido (`core/login.ts`; o que não vale é convidado, nunca erro) e só serve ao recibo: nunca vai a mensagem, `info()`, log ou contador. `test/core/account.test.ts` confere.
+- Recibo (`core/receipts.ts`): um por conta em cada fim de partida, entregue ao banco por `record_receipt`. Espera em `outbox`, chave fora do registro da sala, por até 7 dias. Mudou a forma dele: a função do banco precisa aceitar a nova e a antiga **antes** do deploy.
+- Mecânica nova que mereça conquista: conte em `core/feats.ts`. O que não for contado não tem volta.
+- `SUPABASE_SECRET_KEY` só por `wrangler secret put`, como o `STATS_TOKEN`. Sem ela o jogo corre igual, e os recibos esperam. Do erro do banco, só o código vai ao log: o texto pode trazer a conta.
+- Prazo de `fetch` dentro de um Durable Object: `withDeadline` (`worker/deadline.ts`), nunca `AbortSignal.timeout`, que segue contando depois da resposta e segura o objeto acordado.

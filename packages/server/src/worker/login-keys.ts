@@ -1,6 +1,7 @@
 import { checkLogin } from '../core/login.ts';
 import type { LoginKey } from '../core/login.ts';
 import type { LogLine } from '../core/types.ts';
+import { withDeadline } from './deadline.ts';
 
 const TIMEOUT_MS = 2_000;
 /** Um login assinado por uma chave desconhecida não pode virar um pedido de rede cada. */
@@ -18,9 +19,10 @@ async function refetch(url: string, now: number): Promise<boolean> {
   if (now - lastFetch < REFETCH_MS) return false;
   lastFetch = now;
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-    if (!res.ok) return false;
-    const { keys } = (await res.json()) as { keys: Record<string, unknown>[] };
+    const { keys } = await withDeadline(TIMEOUT_MS, async (signal) => {
+      const res = await fetch(url, { signal });
+      return (await res.json()) as { keys: Record<string, unknown>[] };
+    });
     const usable = keys.filter(isSigningKey) as unknown as LoginKey[];
     if (usable.length === 0) return false;
     fetched = usable.map(({ kid, x, y }) => ({ kid, x, y }));
