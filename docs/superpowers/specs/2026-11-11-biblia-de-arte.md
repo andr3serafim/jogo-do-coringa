@@ -111,7 +111,7 @@ cena inteira, as camadas e o pedido em inglês.
 | `j-khopesh` | J | Bônus de ataque | Khopesh de Rá inclinada num suporte de ébano, hieróglifos na lâmina, fio aceso; o disco solar de Rá atrás |
 | `q-escudo` | Q | Bônus de defesa | Escudo de Hórus encostado num sarcófago: o udjat fiel em ouro e faiança, o falcão de asas abertas gravado |
 | `a-adaga` | A | Armadilha ou Roubo | Adaga de Set flutuando de ponta para baixo sobre um poço de luz vermelha; lâmina de obsidiana, duas serpentes na guarda |
-| `coringa-anubis` | Selvagem | o Coringa | Ídolo de Anúbis: busto de basalto e ouro, cabeça de chacal de perfil, olho de ouro aceso; vasos canópicos aos lados |
+| `coringa-anubis` | Selvagem | o Coringa | Ídolo de Anúbis: busto de basalto e ouro, cabeça de chacal de perfil, olho de ouro aceso, escaravelho alado no peito; vasos canópicos aos lados (refeito em 2026-12-25 com o relevo do deck Egípcio) |
 | `retrato-anubis` | (placar) | o retrato | Recorte quadrado (256 × 256) da cabeça do Ídolo, gravado pelo `render.ts` |
 
 ### Humano (`humano/`), "Lendas dos homens"
@@ -131,6 +131,24 @@ de acabamento.
 | `08-arquimago` | 8 | 4 | `#f4e6c0` | Arquimago sem rosto sob o capuz, manto marfim com espirais de ouro, palma erguida, diante dos anéis arcanos como rodas de relógio |
 | `09-paladino` | 9 | 4 | `#ffe6a0` | Paladino veterano de cabelo prateado e rosto na contraluz, armadura de prata com sóis de ouro, espada acesa de ponta para baixo diante do sol |
 | `10-imortal` | 10 | 5 | `#ffd98c` | O Imortal: armadura negra rachada de ouro, máscara mortuária, de pé sobre crânios e coroas caídas |
+
+### Egípcio (`egito/`), "O livro dos mortos"
+
+Do bicho da tumba ao deus sol. Cada carta tem uma cor e uma fonte de luz só dela (veneno, brasa, linho e ciano, carmim, turquesa, violeta,
+prata, azul, ouro). O volume é de objeto, de metal e quitina, pelo relevo de `gerador/egito/comum.ts`: por isso mão, pescoço e pé precisam
+estar certos, porque o relevo mostra todo erro de anatomia. O id é `egito`; `egipcio` é o da raça.
+
+| Arquivo | Carta | Faixa | Metal | A cena |
+|---|---|---|---|---|
+| `02-escaravelho` | 2 | 1 | `#d6ecc4` | Escaravelho visto de cima, carapaça esmeralda partida, empurrando uma esfera morta que queima em verde sobre um selo gravado |
+| `03-escorpiao-negro` | 3 | 1 | `#f6dcb8` | Escorpião de obsidiana visto de cima na areia, a cauda enrolada para o lado, aceso por uma lamparina caída |
+| `04-mumia` | 4 | 2 | `#efe4cc` | Múmia de frente saindo do sarcófago, crânio entre as faixas, olhos e amuleto em ciano |
+| `05-apofis` | 5 | 2 | `#ffd6bc` | A serpente do caos de perfil, erguida do rio, com o sol em brasa na boca; a barca solar minúscula |
+| `06-isis` | 6 | 3 | `#d2f6ea` | Ísis no templo alagado, asas em três fileiras de penas, rosto na contraluz, o disco aceso entre os chifres |
+| `07-escorpiao-rei` | 7 | 3 | `#ffe2a6` | Escorpião de frente, pinças erguidas em ouro, coroa de duas plumas, ferrão de ametista na tempestade violeta |
+| `08-anubis` | 8 | 4 | `#e8edf2` | O juiz dos mortos, colossal, de frente, em negro e prata, pesando o coração contra a pena |
+| `09-horus` | 9 | 4 | `#ffe9b0` | O falcão do céu de asas abertas, coroa dupla, o sol e a lua nas garras, entre o dia e a noite |
+| `10-ra` | 10 | 5 | `#ffe07a` | Rá de pé na barca solar, gancho e mangual cruzados, o disco aceso cercado pela naja atrás da cabeça |
 
 ### Raça Corte Real (`real/`), "Relíquias da corte", metal `#f6d47e` nas cinco
 

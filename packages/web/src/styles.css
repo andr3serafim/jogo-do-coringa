@@ -64,6 +64,8 @@
   --verso-celestial-2: #2c5a96;
   --verso-humano-1: #3a0e12;
   --verso-humano-2: #6b1c22;
+  --verso-egito-1: #0c3a3c;
+  --verso-egito-2: #1d6a63;
   --verso-fio: #d9b25a;
   /* O veio da madeira do trilho do centro e da bandeja da mão. */
   --veio-madeira: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='120'%3E%3Cfilter id='v'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .18' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .05 0 0 0 0 .02 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23v)'/%3E%3C/svg%3E");
@@ -2220,6 +2222,11 @@ span:has(> [data-total]) > svg {
 .momento-verso[data-verso-deck='humano'] {
   border-color: var(--verso-fio);
   background: repeating-linear-gradient(45deg, var(--verso-humano-1) 0 3px, var(--verso-humano-2) 3px 6px);
+}
+
+.momento-verso[data-verso-deck='egito'] {
+  border-color: var(--verso-fio);
+  background: repeating-linear-gradient(45deg, var(--verso-egito-1) 0 3px, var(--verso-egito-2) 3px 6px);
 }
 
 

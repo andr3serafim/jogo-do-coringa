@@ -23,7 +23,7 @@ const WEB = join(import.meta.dirname, '..', '..');
 const ART = join(WEB, 'art');
 const OUT = join(ART, '_render');
 const LOOKS = join(WEB, 'src', 'looks');
-const DECKS = ['bestiario', 'celestial', 'egipcio', 'humano', 'real'] as const;
+const DECKS = ['bestiario', 'celestial', 'egipcio', 'egito', 'humano', 'real'] as const;
 
 const args = process.argv.slice(2);
 const sheetOnly = args.includes('--folha');

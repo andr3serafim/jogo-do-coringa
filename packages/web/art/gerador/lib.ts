@@ -14,7 +14,7 @@ export const W = 300;
 export const H = 420;
 
 export type Tier = 1 | 2 | 3 | 4 | 5;
-export type Deck = 'bestiario' | 'celestial' | 'egipcio' | 'humano' | 'real';
+export type Deck = 'bestiario' | 'celestial' | 'egipcio' | 'humano' | 'real' | 'egito';
 
 /** Um número curto para o SVG (uma casa decimal, sem zero sobrando). */
 export const f = (n: number): string => (Math.round(n * 10) / 10).toString();
@@ -205,6 +205,14 @@ const METAL: Record<Deck, Record<Tier, MetalRamp>> = {
     4: { stops: ['#2a1a06', '#6e4c16', '#caa040', '#f6dc96'], gem: ['#5a0a12', '#ff4a5a'] },
     5: { stops: ['#2e2006', '#7e5c12', '#e2b43c', '#fff4b8'], gem: ['#5a0a12', '#ff5a6a'] },
   },
+  // Deck Egípcio: do cobre da oficina ao ouro branco do sol, com a gema em turquesa, lápis e, no 10, cornalina.
+  egito: {
+    1: { stops: ['#1a100a', '#4e3020', '#a06c48', '#dcae8a'], gem: ['#0e6e66', '#4fe0d0'] },
+    2: { stops: ['#1e160a', '#5e4624', '#ae8e50', '#e6d09a'], gem: ['#0e6e66', '#4fe0d0'] },
+    3: { stops: ['#2a1c06', '#7a5a18', '#e2b04a', '#fff0b8'], gem: ['#0e6e66', '#4fe0d0'] },
+    4: { stops: ['#2a1c06', '#80601c', '#e8b850', '#fff4c4'], gem: ['#14288a', '#6aa0ff'] },
+    5: { stops: ['#3a2408', '#94701e', '#f4c856', '#fffbe0'], gem: ['#8a1408', '#ff7a3a'] },
+  },
   // Corte Real: o ouro da coroa nas cinco, com rubi.
   real: {
     1: { stops: ['#2a1806', '#7a5414', '#e0ac40', '#fff2b8'], gem: ['#5a0a12', '#ff4a5a'] },
@@ -314,7 +322,7 @@ function runes(x0: number, y0: number, x1: number, y1: number, count: number, se
       `M${f(x + s * 0.8)} ${f(y)}a${f(s * 0.8)} ${f(s * 0.8)} 0 1 0 0 .01M${f(x + 0.3)} ${f(y)}a.3 .3 0 1 0 0 .01`,
       `M${f(x)} ${f(y - s)}L${f(x + s * 0.7)} ${f(y)}L${f(x)} ${f(y + s)}L${f(x - s * 0.7)} ${f(y)}Z`,
     ];
-    const g = (deck === 'celestial' ? celestial : deck === 'egipcio' ? egipcio : deck === 'humano' || deck === 'real' ? heraldica : bestiario)[shape]!;
+    const g = (deck === 'celestial' ? celestial : deck === 'egipcio' || deck === 'egito' ? egipcio : deck === 'humano' || deck === 'real' ? heraldica : bestiario)[shape]!;
     void vertical;
     out += `<path d="${g}" fill="none" stroke="#000" stroke-opacity=".8" stroke-width=".9" stroke-linecap="round" transform="translate(.4 .5)"/><path d="${g}" fill="none" stroke="${ramp.stops[2]}" stroke-width=".7" stroke-linecap="round"/>`;
   }
@@ -399,6 +407,13 @@ export function frame(deck: Deck, tier: Tier, p: string, override?: MetalRamp, c
           const len = 13 - Math.abs(k) * 2;
           body += `<path d="${leaf([x, y], [x - side * Math.cos(a) * len, y + Math.sin(a) * len], 1.9, 0.2)}"/>`;
         }
+      } else if (deck === 'egito') {
+        // Um lótus aberto: sete pétalas em leque, a do meio maior, saindo da gema para dentro da carta.
+        for (const k of [-3, 3, -2, 2, -1, 1, 0]) {
+          const a = (k * 25 * Math.PI) / 180;
+          const len = 13.5 - Math.abs(k) * 1.6;
+          body += `<path d="${leaf([x, y], [x - side * Math.cos(a) * len, y + Math.sin(a) * len], 2.3)}"/>`;
+        }
       } else {
         for (const k of [-1, 0, 1]) {
           body += `<path d="M${f(x)} ${f(y + k * 9)}q${f(-side * 7)} ${f(-3 + k * 2)} ${f(-side * 11)} ${f(k * 4 + 1)}q${f(side * 5)} ${f(-1.5)} ${f(side * 11)} ${f(-k * 4 + 2)}z"/>`;
@@ -431,6 +446,10 @@ export function frame(deck: Deck, tier: Tier, p: string, override?: MetalRamp, c
       const cy = H - 10;
       body += metalStroke(`M${f(cx - 26)} ${f(cy)}C${f(cx - 16)} ${f(cy)} ${f(cx - 12)} ${f(cy - 10)} ${f(cx)} ${f(cy - 11)}C${f(cx + 12)} ${f(cy - 10)} ${f(cx + 16)} ${f(cy)} ${f(cx + 26)} ${f(cy)}`, p, 1.6, ramp);
       body += crown(cx, cy - 4, 1, p, ramp);
+      return { defs, body };
+    }
+    if (deck === 'egito') {
+      body += sunDisk(W / 2, H - 13, p, ramp);
       return { defs, body };
     }
     // O olho de dragão no pé, no meio (no topo, ficaria atrás do "10"): gema oval com a pupila em fenda, num arco de metal.
@@ -472,6 +491,27 @@ function crown(cx: number, cy: number, s: number, p: string, ramp: MetalRamp): s
     pearls +
     `<path d="M${f(cx - 13 * s)} ${f(cy + 2.4 * s)}H${f(cx + 13 * s)}" stroke="${ramp.stops[0]}" stroke-width="${f(0.6 * s)}"/>` +
     gem(cx, cy + 0.6 * s, 2.2 * s, p, ramp)
+  );
+}
+
+/** O disco solar alado no pé da carta 10 do deck Egípcio: a gema redonda entre duas asas de três fileiras de penas e duas najas. */
+function sunDisk(cx: number, cy: number, p: string, ramp: MetalRamp): string {
+  let wings = '';
+  for (const side of [-1, 1]) {
+    for (const [row, len, w] of [[2, 38, 2.3], [1, 29, 2.1], [0, 19, 1.9]] as const) {
+      for (let k = 0; k < 4; k++) {
+        const y0 = cy - 2 + row * 1.6;
+        wings += `<path d="${leaf([cx + side * 6, y0], [cx + side * (len - k * 2.4), y0 - 5 + row * 2.6 + k * 2.3], w)}"/>`;
+      }
+    }
+  }
+  const cobras = [-1, 1]
+    .map((s) => `M${f(cx + s * 5)} ${f(cy + 6)}C${f(cx + s * 12)} ${f(cy + 8)} ${f(cx + s * 12)} ${f(cy + 1)} ${f(cx + s * 8.5)} ${f(cy - 1.5)}`)
+    .join('');
+  return (
+    `<g fill="url(#${p}-metal)" stroke="#000" stroke-opacity=".6" stroke-width=".45">${wings}</g>` +
+    metalStroke(cobras, p, 1.5, ramp) +
+    `<circle cx="${f(cx + 0.5)}" cy="${f(cy + 0.7)}" r="7.6" fill="#000" fill-opacity=".6"/><circle cx="${f(cx)}" cy="${f(cy)}" r="7.4" fill="url(#${p}-metal)"/><circle cx="${f(cx)}" cy="${f(cy)}" r="5.6" fill="url(#${p}-gema)"/>`
   );
 }
 

@@ -41,6 +41,7 @@ describe('as cartas do leque', () => {
   it('cinco, na ordem desenhada, com o Coringa no meio', () => {
     expect(openingFan({ deck: 'celestial', race: 'egipcio' })).toEqual([2, 10, 'WILD', 8, 7]);
     expect(openingFan({ deck: 'humano', race: 'real' })).toEqual([7, 10, 'WILD', 9, 8]);
+    expect(openingFan({ deck: 'egito', race: 'egipcio' })).toEqual([6, 10, 'WILD', 9, 7]);
     expect(openingFan({ deck: 'bestiario', race: 'real' })).toEqual([4, 10, 'WILD', 9, 7]);
     expect(openingFan({ deck: 'cordel', race: 'bufao' })).toEqual([4, 10, 'WILD', 9, 7]);
   });
@@ -50,6 +51,7 @@ describe('os textos', () => {
   it('o deck e a raça, com os rótulos do catálogo, para toda aparência', () => {
     expect(openingLookText({ deck: 'celestial', race: 'egipcio' })).toBe('Celestial · Coringa Egípcio');
     expect(openingLookText({ deck: 'humano', race: 'real' })).toBe('Humano · Coringa Corte Real');
+    expect(openingLookText({ deck: 'egito', race: 'egipcio' })).toBe('Egípcio · Coringa Egípcio');
     for (const deck of DECK_IDS) for (const race of RACE_IDS) expect(openingLookText(normalizeLook({ deck, race }))).toMatch(/^\S+ · Coringa \S/);
   });
 

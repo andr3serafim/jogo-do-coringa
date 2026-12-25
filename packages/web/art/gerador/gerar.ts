@@ -33,6 +33,15 @@ import { khopesh } from './egipcio/j-khopesh.ts';
 import { escudo } from './egipcio/q-escudo.ts';
 import { adaga } from './egipcio/a-adaga.ts';
 import { anubis } from './egipcio/coringa-anubis.ts';
+import { escaravelho } from './egito/02-escaravelho.ts';
+import { escorpiao } from './egito/03-escorpiao-negro.ts';
+import { mumia } from './egito/04-mumia.ts';
+import { apofis } from './egito/05-apofis.ts';
+import { isis } from './egito/06-isis.ts';
+import { escorpiaoRei } from './egito/07-escorpiao-rei.ts';
+import { anubisJuiz } from './egito/08-anubis.ts';
+import { horus } from './egito/09-horus.ts';
+import { ra } from './egito/10-ra.ts';
 import { guerreiro } from './humano/02-guerreiro.ts';
 import { reiBarbaro } from './humano/06-rei-barbaro.ts';
 import { imortal } from './humano/10-imortal.ts';
@@ -48,7 +57,7 @@ import { escudoPaladino } from './real/q-escudo.ts';
 import { espada } from './real/j-espada.ts';
 import { coroa } from './real/k-coroa.ts';
 
-export const CARDS: readonly CardSpec[] = [morcego, aranha, lobo, urso, grifo, fenix, hidra, kraken, dragao, borboleta, beijaFlor, cervo, unicornio, pegaso, leaoAlado, aguia, baleia, arcanjo, mascara, khopesh, escudo, adaga, anubis, guerreiro, reiBarbaro, imortal, bufaoReal, coroa, espada, escudoPaladino, laminas, arqueiro, assassino, cavaleiroNegro, sacerdotisa, arquimago, paladino];
+export const CARDS: readonly CardSpec[] = [morcego, aranha, lobo, urso, grifo, fenix, hidra, kraken, dragao, borboleta, beijaFlor, cervo, unicornio, pegaso, leaoAlado, aguia, baleia, arcanjo, mascara, khopesh, escudo, adaga, anubis, escaravelho, escorpiao, mumia, apofis, isis, escorpiaoRei, anubisJuiz, horus, ra, guerreiro, reiBarbaro, imortal, bufaoReal, coroa, espada, escudoPaladino, laminas, arqueiro, assassino, cavaleiroNegro, sacerdotisa, arquimago, paladino];
 
 const ART = join(import.meta.dirname, '..');
 

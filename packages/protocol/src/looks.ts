@@ -4,7 +4,7 @@
  * aparência válida, e id desconhecido não é erro, vira o padrão daquele campo.
  */
 
-export const DECK_IDS = ['cordel', 'bestiario', 'celestial', 'humano'] as const;
+export const DECK_IDS = ['cordel', 'bestiario', 'celestial', 'humano', 'egito'] as const;
 export const RACE_IDS = ['bufao', 'egipcio', 'real'] as const;
 export type DeckId = (typeof DECK_IDS)[number];
 export type RaceId = (typeof RACE_IDS)[number];

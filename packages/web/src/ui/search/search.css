@@ -122,9 +122,10 @@
   border-radius: calc(var(--mini-w) * 0.09);
 }
 
-/* Os quatro versos se revezam: cada um aparece por 2,4 s e some quando a carta está de lado, aos 81% do giro (1,944 s). */
+/* Um verso por deck (`DECK_IDS`), em revezamento: cada um aparece por 2,4 s e some quando a carta está de lado, aos 81% do giro (1,944 s).
+   Deck novo: some 2,4 s à volta, um atraso a mais aqui e a fatia de cada um no `busca-reveza`. */
 .busca-verso > i:not(:only-child) {
-  animation: busca-reveza 9.6s linear infinite backwards;
+  animation: busca-reveza 12s linear infinite backwards;
 }
 
 .busca-verso > i:nth-child(1) {
@@ -132,14 +133,18 @@
 }
 
 .busca-verso > i:nth-child(2) {
-  animation-delay: -7.656s;
+  animation-delay: -10.056s;
 }
 
 .busca-verso > i:nth-child(3) {
-  animation-delay: -5.256s;
+  animation-delay: -7.656s;
 }
 
 .busca-verso > i:nth-child(4) {
+  animation-delay: -5.256s;
+}
+
+.busca-verso > i:nth-child(5) {
   animation-delay: -2.856s;
 }
 
@@ -173,10 +178,10 @@
 
 @keyframes busca-reveza {
   0%,
-  25% {
+  20% {
     opacity: 1;
   }
-  25.01%,
+  20.01%,
   100% {
     opacity: 0;
   }

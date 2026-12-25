@@ -52,7 +52,7 @@ ancestrais, de poderes sobrenaturais; 8–9 criaturas colossais; 10 entidade ún
 Mora em `@coringa/protocol` (sem Zod), porque a web e o servidor usam os dois:
 
 ```ts
-export const DECK_IDS = ['cordel', 'bestiario', 'celestial', 'humano'] as const;
+export const DECK_IDS = ['cordel', 'bestiario', 'celestial', 'humano', 'egito'] as const;
 export const RACE_IDS = ['bufao', 'egipcio', 'real'] as const;
 export type DeckId = (typeof DECK_IDS)[number];
 export type RaceId = (typeof RACE_IDS)[number];
@@ -78,6 +78,7 @@ decks aceitam qualquer raça. `normalizeLook({ deck: 'cordel', race: 'egipcio' }
 | `bestiario` | Morcego | Aranha | Lobo | Urso | Grifo | Fênix | Hidra | Kraken | Lusacan |
 | `celestial` | Borboleta | Beija-flor | Cervo Branco | Unicórnio | Pégaso | Leão Alado | Águia Gigante | Baleia Celeste | Arcanjo |
 | `humano` | Guerreiro | Arqueiro | Assassino | Cavaleiro Negro | Rei Bárbaro | Alta Sacerdotisa | Arquimago | Paladino | O Imortal |
+| `egito` (Egípcio) | Escaravelho Amaldiçoado | Escorpião Negro | Múmia | Serpente Apófis | Ísis | Escorpião Rei | Anúbis | Hórus | Rá |
 
 | Raça | K (Guarda) | J (bônus de ataque) | Q (bônus de defesa) | A (Armadilha ou Roubo) | Selvagem e retrato |
 |---|---|---|---|---|---|
@@ -184,21 +185,22 @@ packages/web/art/                    as origens (SVG), fora do bundle, com o LEI
   egipcio/     k-mascara, j-khopesh, q-escudo, a-adaga, coringa-anubis (.svg)
   humano/      02-guerreiro, 03-arqueiro, 04-assassino, 05-cavaleiro-negro, 06-rei-barbaro, 07-alta-sacerdotisa, 08-arquimago,
                09-paladino, 10-imortal (.svg)
+  egito/       02-escaravelho, 03-escorpiao-negro, 04-mumia, 05-apofis, 06-isis, 07-escorpiao-rei, 08-anubis, 09-horus, 10-ra (.svg)
   real/        k-coroa, j-espada, q-escudo, a-laminas, coringa-bufao-real (.svg)
 packages/web/src/looks/
   catalog.ts                         o que é pequeno e síncrono: nomes, cores de metal, cores do verso   (a fazer, fatia 1)
   bestiario/   os nove .webp, com os nomes das origens; o index.ts com as URLs (import.meta.glob) é da fatia 1
   celestial/   idem
   egipcio/     os cinco .webp e o retrato-anubis.webp (256 × 256)
-  humano/      os nove .webp (182 KB ao todo)
+  humano/      os nove .webp (199 KB ao todo)
+  egito/       os nove .webp (370 KB ao todo: o relevo tem mais detalhe)
   real/        os cinco .webp e o retrato-bufao-real.webp (105 KB ao todo)
   art.css                            a fonte Cinzel e os estilos da ArtFace, no chunk das aparências    (a fazer, fatia 1)
 ```
 
 - **Uma imagem por carta**, WebP de 416 × 582 px (a carta da mão do computador a 3×, com folga). Medido nos arquivos como estão no disco: o
-  Bestiário inteiro tem 182 KB, o Celestial 234 KB e a raça Egípcia 108 KB (com o retrato); a carta mais pesada tem 35 KB. Cada
-  arquivo leva cerca de 6 KB de credencial de conteúdo (C2PA), embutida quando a conversa do app o gravou; sem ela seriam 131, 182 e
-  74 KB. Não muda o desenho e some quando a arte for reexportada.
+  Bestiário inteiro tem 164 KB, o Celestial 172 KB, o Humano 199 KB, o deck Egípcio 370 KB e a raça Egípcia 115 KB (com o retrato); a carta
+  mais pesada é a Ísis, com 60 KB.
 - **Carregamento:** o chunk de um deck ou de uma raça é pedido por `import()` quando a sala (ou as preferências, no treino) o cita. A
   mesa espera o chunk, que é pequeno; as imagens entram por cima de um fundo escuro do tamanho da carta, sem pulo de layout, e são
   aquecidas (`new Image()`) assim que o chunk chega. **Nada disso entra no JavaScript inicial.**

@@ -23,6 +23,9 @@ function setup(store = memoryStore()) {
   return { store, user, ...view };
 }
 
+/** "Egípcio" é nome de deck e de Coringa: cada opção se procura no grupo dela. */
+const coringa = () => within(screen.getByRole('group', { name: 'Coringa' }));
+
 describe('opções: a aparência', () => {
   it('o painel com o deck, o Coringa e a nota da sala online, antes das preferências', () => {
     setup();
@@ -37,12 +40,12 @@ describe('opções: a aparência', () => {
   it('a troca fica no armazenamento, com as outras preferências, e volta ao reabrir', async () => {
     const { store, user, unmount } = setup();
     await user.click(screen.getByRole('radio', { name: 'Bestiário' }));
-    await user.click(screen.getByRole('radio', { name: 'Egípcio' }));
+    await user.click(coringa().getByRole('radio', { name: 'Egípcio' }));
     expect(loadPrefs(store)).toEqual({ ...DEFAULT_PREFS, look: { deck: 'bestiario', race: 'egipcio' } });
     unmount();
     setup(store);
     expect(screen.getByRole('radio', { name: 'Bestiário' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Egípcio' })).toBeChecked();
+    expect(coringa().getByRole('radio', { name: 'Egípcio' })).toBeChecked();
   });
 
   it('sem nada guardado, o Cordel e o Bufão, e nada é gravado só por abrir a tela', () => {

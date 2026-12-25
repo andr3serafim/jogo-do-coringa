@@ -814,9 +814,9 @@
   gap: 10px;
 }
 
-/* Quatro opções (os decks): 2 × 2, para nenhuma sobrar sozinha numa linha. */
-.menu-opcoes[data-pares] {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+/* Cinco opções (os decks): três por linha no máximo, 3 + 2, para nenhuma sobrar sozinha onde caberiam quatro. */
+.menu-opcoes:has(> :nth-child(5):last-child) {
+  grid-template-columns: repeat(auto-fit, minmax(max(5.5rem, (100% - 21px) / 3), 1fr));
 }
 
 .menu-opcao {
