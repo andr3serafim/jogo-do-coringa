@@ -336,13 +336,13 @@ Sem o PR 2 nada é gravado: nenhum navegador manda o login. Por isso a `/privaci
   `authorization: Bearer <login>`; sem ele, o pedido de hoje.
 - `readLogin(store: KeyValueStore): { token: string; expiresAt: number } | null` em `model/account.ts`.
 - `AccountController.login(): Promise<string | null>`: convidado → `null` na hora; faltando mais de 60 s → o guardado, sem rede; senão renova, com prazo de 2 s,
-  e relê; falhou, ou passou de `LIMITS.loginBytes` → `null`. Nunca rejeita.
+  e relê; falhou ou demorou → o que há, e o servidor decide; passou de `LIMITS.loginBytes` → `null`. Nunca rejeita.
 - `createRoomApi({ …, login? })` e `createQueueApi({ …, login? })`, com `login?: () => Promise<string | null>`; `QueueSessionDeps.login?` igual, lido a cada
   `enter`, inclusive na reconexão. Sem `login`, o `enter` sai no `onopen`, como hoje.
 
 - [ ] **Step 1:** testes:
   - convidado: `login()` é `null`, sem chamar o serviço de contas; token com 61 s → ele mesmo, sem rede; com 59 s → renova e devolve o novo; a renovação que
-    demora 2 s ou falha → `null`; token de 3073 bytes → `null`;
+    demora 2 s ou falha → o que há; token de 3073 bytes → `null`;
   - `createRoom` e `joinRoom` mandam o cabeçalho só com login; o corpo é igual nos dois casos;
   - a busca: o `enter` leva `login`; se a conexão cai enquanto o login é renovado, nada é mandado na conexão morta e a nova manda o seu; `takeFresh` é gasto uma
     vez só;
@@ -350,7 +350,7 @@ Sem o PR 2 nada é gravado: nenhum navegador manda o login. Por isso a `/privaci
 - [ ] **Step 2:** rodar os arquivos de teste da tarefa. Esperado: falham. **Step 3:** implementar. **Step 4:** rodar. Esperado: passam.
 - [ ] **Step 5:** `/privacidade`, com o texto que o autor aprovar:
   - **O que guardamos**, parágrafo novo: "De cada partida online que você joga com a conta, guardamos também um registro: contra quem foi, o resultado, como
-    acabou, quanto durou, a aparência que você usou e o que você fez nela, como quadras, roubos e Armadilhas."
+    acabou, quando foi, quanto durou, a aparência que você usou e o que você fez nela, como quadras, roubos e Armadilhas."
   - **Para quê**, frase nova: "O registro das partidas vai servir para os níveis e as conquistas."
   - **Quem vê**, frase nova: "O registro das partidas, por enquanto, só quem administra o jogo vê."
   - **Onde fica**, parágrafo novo: "Se o serviço das contas estiver fora do ar, o registro da partida espera no servidor do jogo, na Cloudflare, por até

@@ -114,7 +114,7 @@ describe('/privacidade', () => {
     const says = (name: string, ...parts: string[]) => {
       for (const part of parts) expect(screen.getByRole('region', { name })).toHaveTextContent(part);
     };
-    says('O que guardamos', 'De cada partida online que você joga com a conta', 'contra quem foi', 'como acabou', 'quadras, roubos e Armadilhas');
+    says('O que guardamos', 'De cada partida online que você joga com a conta', 'contra quem foi', 'como acabou', 'quando foi', 'quanto durou', 'quadras, roubos e Armadilhas');
     says('Para quê', 'para os níveis e as conquistas');
     says('Quem vê', 'O registro das partidas, por enquanto, só quem administra o jogo vê.');
     says('Onde fica', 'Cloudflare', 'por até 7 dias');
