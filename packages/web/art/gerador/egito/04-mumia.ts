@@ -23,9 +23,10 @@ ${zones.defs}${grain.defs}
 ${radial(`${P}-fundo`, [138, 196], 250, [[0, '#d8a868'], [0.22, '#94663a'], [0.5, '#4a2e1c'], [0.78, '#1c110b'], [1, '#080504']])}
 ${radial(`${P}-frio`, [150, 330], 150, [[0, '#8af6ff', 0.75], [0.25, '#2ab8d0', 0.42], [0.6, '#0a5a78', 0.16], [1, '#04202c', 0]], 0.7)}
 ${radial(`${P}-olho`, [0, 0], 9, [[0, '#ffffff'], [0.22, '#c8fbff'], [0.5, '#2ad8f0', 0.75], [1, '#0a7a9a', 0]])}
-${linear(`${P}-ouro`, [30, 330], [270, 330], [[0, '#8a6424'], [0.22, '#f0cc78'], [0.4, '#b8862e'], [0.62, '#7a541a'], [1, '#1c1206']])}
-${linear(`${P}-pedra`, [20, 0], [280, 0], [[0, '#8a7050'], [0.3, '#a88c64'], [0.62, '#57452f'], [1, '#17110b']])}
-${linear(`${P}-tinta`, [20, 0], [280, 0], [[0, '#fff', 0.85], [0.45, '#fff', 0.7], [0.75, '#fff', 0.2], [1, '#fff', 0.05]])}
+${linear(`${P}-ouro`, [30, 330], [270, 330], [[0, '#8a6424'], [0.2, '#f0cc78'], [0.36, '#b8862e'], [0.52, '#6a4816'], [0.7, '#34220c'], [1, '#140c05']])}
+${linear(`${P}-resina`, [20, 0], [280, 0], [[0, '#4a3626'], [0.3, '#5c4430'], [0.62, '#32241a'], [1, '#17100c']])}
+${radial(`${P}-queda`, [262, 372], 170, [[0, '#0a0606', 0.66], [0.42, '#0c0706', 0.54], [0.72, '#120a08', 0.28], [1, '#120a08', 0]], 0.92)}
+${linear(`${P}-tinta`, [20, 0], [280, 0], [[0, '#fff', 0.85], [0.45, '#fff', 0.75], [0.75, '#fff', 0.42], [1, '#fff', 0.24]])}
 <mask id="${P}-tinta-m" maskUnits="userSpaceOnUse" x="0" y="300" width="300" height="120"><rect y="300" width="300" height="120" fill="url(#${P}-tinta)"/></mask>
 ${relief(`${P}-volume`, { soft: 9, height: 24, from: 222, elevation: 38, light: '#ffe4b8', diffuse: 1.55, ambient: 0.1, spec: 0.12, shine: 6, specColor: '#ffd8a0' })}
 ${radial(`${P}-torax`, [128, 256], 104, [[0, '#fff', 0], [0.42, '#8a5a30', 0.12], [0.75, '#2a1408', 0.62], [1, '#0a0402', 0.9]], 1.2)}
@@ -254,7 +255,7 @@ ${relief(`${P}-joia`, { soft: 1.6, height: 5, from: 240, elevation: 38, light: '
     }
   }
   const coffin =
-    el(FRONT, `fill="url(#${P}-pedra)" filter="url(#${P}-parede)"`) +
+    el(FRONT, `fill="url(#${P}-resina)" filter="url(#${P}-parede)"`) +
     `<g mask="url(#${P}-tinta-m)">` +
     el('M-8 350H308M-8 374H308', `fill="none" stroke="url(#${P}-ouro)" stroke-width="2.4"`) +
     el(fluting, 'fill="none" stroke="#2a6a8a" stroke-width="7"') +
@@ -282,7 +283,9 @@ ${relief(`${P}-joia`, { soft: 1.6, height: 5, from: 240, elevation: 38, light: '
     group(`${P}-criatura-corpo`, corpo) +
     group(`${P}-criatura-detalhe`, eyes) +
     group(`${P}-criatura-luz`, under);
-  const primeiroPlano = coffin + strip([[60, 306], [50, 324], [54, 344], [46, 368]], 3.8, '#c8b080') + hand(70, 326, false, 0) + hand(231, 326, true, 0.22);
+  const primeiroPlano = coffin + strip([[60, 306], [50, 324], [54, 344], [46, 368]], 3.8, '#c8b080') + hand(70, 326, false, 0) + hand(231, 326, true, 0.5) +
+    // A tocha está à esquerda: a luz cai pelo caixão, e a mão de lá entra na sombra do corpo. É ali que o naipe pousa no campo.
+    `<rect y="200" width="300" height="220" fill="url(#${P}-queda)"/>`;
   const dust = `<g fill="#ffe0b0">${motes(41, 60, 150, 220, 130, 120, 0.3, 0.9)}</g><g fill="#7af0ff">${motes(42, 34, 150, 280, 110, 70, 0.4, 1.1)}</g><g fill="#4ae0f8" filter="url(#${P}-b1)">${motes(43, 14, 150, 270, 100, 60, 0.8, 1.8)}</g>`;
   return { defs, fundo: group(`${P}-fundo-longe`, longe) + group(`${P}-fundo-meio`, meio), figura, primeiroPlano, efeitos: dust + grain.body };
 }

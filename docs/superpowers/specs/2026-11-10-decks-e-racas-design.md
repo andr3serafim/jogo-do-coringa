@@ -193,13 +193,13 @@ packages/web/src/looks/
   celestial/   idem
   egipcio/     os cinco .webp e o retrato-anubis.webp (256 × 256)
   humano/      os nove .webp (199 KB ao todo)
-  egito/       os nove .webp (370 KB ao todo: o relevo tem mais detalhe)
+  egito/       os nove .webp (363 KB ao todo: o relevo tem mais detalhe)
   real/        os cinco .webp e o retrato-bufao-real.webp (105 KB ao todo)
   art.css                            a fonte Cinzel e os estilos da ArtFace, no chunk das aparências    (a fazer, fatia 1)
 ```
 
 - **Uma imagem por carta**, WebP de 416 × 582 px (a carta da mão do computador a 3×, com folga). Medido nos arquivos como estão no disco: o
-  Bestiário inteiro tem 164 KB, o Celestial 172 KB, o Humano 199 KB, o deck Egípcio 370 KB e a raça Egípcia 115 KB (com o retrato); a carta
+  Bestiário inteiro tem 164 KB, o Celestial 172 KB, o Humano 199 KB, o deck Egípcio 363 KB e a raça Egípcia 115 KB (com o retrato); a carta
   mais pesada é a Ísis, com 60 KB.
 - **Carregamento:** o chunk de um deck ou de uma raça é pedido por `import()` quando a sala (ou as preferências, no treino) o cita. A
   mesa espera o chunk, que é pequeno; as imagens entram por cima de um fundo escuro do tamanho da carta, sem pulo de layout, e são

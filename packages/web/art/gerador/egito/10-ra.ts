@@ -22,18 +22,24 @@ function draw() {
   const defs = `
 ${blurs(P)}
 ${zones.defs}${grain.defs}
-${radial(`${P}-ceu`, SUN, 270, [[0, '#fff6c8'], [0.3, '#ffd868'], [0.42, '#f8a034'], [0.56, '#c85a1e'], [0.74, '#5a1e10'], [1, '#140504']])}
+${radial(`${P}-ceu`, SUN, 270, [[0, '#fff6c8'], [0.28, '#ffd868'], [0.31, '#e88a2a'], [0.37, '#a84416'], [0.5, '#5a1e10'], [0.7, '#260c08'], [1, '#0e0403']])}
 ${radial(`${P}-disco`, [SUN[0], SUN[1]], R, [[0, '#ffffff'], [0.55, '#fffbe4'], [0.8, '#ffeb9a'], [0.95, '#ffcc50'], [1, '#ffa52a']])}
 ${radial(`${P}-feixe`, SUN, 200, [[0, '#fff6d0', 0.9], [0.42, '#ffe89a', 0.8], [0.7, '#ffc050', 0.35], [1, '#ff9a30', 0]])}
-${radial(`${P}-halo`, SUN, 150, [[0, '#fff8d8', 1], [0.5, '#ffe07a', 0.9], [0.68, '#ffb040', 0.5], [1, '#f07020', 0]])}
+${radial(`${P}-halo`, SUN, 128, [[0, '#fff8d8', 1], [0.58, '#ffe07a', 0.9], [0.72, '#ffa838', 0.42], [1, '#f07020', 0]])}
 ${linear(`${P}-ouro`, [0, 120], [0, 410], [[0, '#fff6cc'], [0.4, '#f0bc50'], [1, '#8a5414']])}
-${linear(`${P}-pele`, [90, 0], [210, 0], [[0, '#c8783a'], [0.35, '#a85a2a'], [0.7, '#8a4420'], [1, '#5a280e']])}
+${linear(`${P}-pele`, [90, 0], [240, 0], [[0, '#c8783a'], [0.28, '#a85a2a'], [0.56, '#8a4420'], [0.78, '#5a280e'], [1, '#30140a']])}
+${radial(`${P}-queda`, [246, 366], 104, [[0, '#120503', 0.74], [0.45, '#140604', 0.6], [0.75, '#180804', 0.3], [1, '#180804', 0]], 0.8)}
+${radial(`${P}-aurora`, [150, 226], 196, [[0, '#ffd060', 0.9], [0.45, '#f8942c', 0.74], [0.75, '#c8501a', 0.4], [1, '#8a2a10', 0]], 0.46)}
+${radial(`${P}-conves`, [96, 342], 96, [[0, '#ffc860', 0.85], [0.5, '#e8802a', 0.5], [1, '#a03c14', 0]], 0.34)}
+${linear(`${P}-lapis-t`, [36, 0], [264, 0], [[0, '#1c3a9a'], [0.6, '#1c3a9a'], [0.76, '#101f52'], [1, '#0a1230']])}
+${linear(`${P}-cornalina-t`, [36, 0], [264, 0], [[0, '#d8462a'], [0.6, '#d8462a'], [0.76, '#6e2212'], [1, '#3a120a']])}
+${linear(`${P}-saio`, [100, 0], [200, 0], [[0, '#d89a38'], [0.35, '#f0bc50'], [0.6, '#a86c22'], [0.84, '#4e2a0e'], [1, '#2e1608']])}
 ${linear(`${P}-cabeca`, [180, 140], [120, 196], [[0, '#ffe6a0'], [0.45, '#d8952e'], [1, '#6a3408']])}
 ${linear(`${P}-bico`, [128, 152], [108, 184], [[0, '#8a5a34'], [0.5, '#4a2814'], [1, '#1a0c06']])}
 ${linear(`${P}-lapis`, [0, 140], [0, 260], [[0, '#2f58c8'], [1, '#12236a']])}
-${linear(`${P}-casco`, [20, 0], [280, 0], [[0, '#d88a30'], [0.3, '#f6c05a'], [0.58, '#b8702a'], [0.8, '#5a2c10'], [1, '#2a120a']])}
-${linear(`${P}-agua`, [0, 352], [0, 420], [[0, '#e8902e'], [0.35, '#8a3c14'], [1, '#240c06']])}
-${linear(`${P}-ouro-t`, [40, 0], [260, 0], [[0, '#fff0b8'], [0.6, '#e8b04a'], [0.85, '#8a5418'], [1, '#4a280c']])}
+${linear(`${P}-casco`, [20, 0], [280, 0], [[0, '#5a2a10'], [0.28, '#8a4a1c'], [0.5, '#54260f'], [0.68, '#2c1208'], [1, '#120704']])}
+${linear(`${P}-agua`, [0, 352], [0, 420], [[0, '#9a4a18'], [0.35, '#4a1c0c'], [1, '#180806']])}
+${linear(`${P}-ouro-t`, [40, 0], [260, 0], [[0, '#fff0b8'], [0.42, '#e8b04a'], [0.62, '#8a5418'], [0.78, '#4a280c'], [1, '#241206']])}
 <radialGradient id="${P}-olho"><stop offset="0" stop-color="#ffffff"/><stop offset=".4" stop-color="#fff0a0"/><stop offset=".8" stop-color="#ffa820"/><stop offset="1" stop-color="#a84a08"/></radialGradient>
 ${lit('aurea', 266)}${lit('fina', 268, { soft: 1, height: 3, spec: 0.5 })}
 ${lit('volume', 264, { soft: 5, height: 13, spec: 0.5, shine: 10 })}
@@ -45,7 +51,7 @@ ${relief(`${P}-pedra`, { soft: 1.6, height: 5, from: 0, elevation: 44, light: '#
 <filter id="${P}-plasma" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feTurbulence type="turbulence" baseFrequency=".035" numOctaves="4" seed="9"/><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 .55  0 0 0 0 .1  2.4 0 0 0 -.62"/><feComposite in2="SourceGraphic" operator="in"/></filter>
 <filter id="${P}-nuvem" filterUnits="userSpaceOnUse" x="0" y="0" width="300" height="420" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".008 .03" numOctaves="5" seed="37"/><feColorMatrix type="matrix" values="0 0 0 0 .24  0 0 0 0 .07  0 0 0 0 .03  0 3.6 0 0 -1.6"/></filter>
 <filter id="${P}-ondas" filterUnits="userSpaceOnUse" x="0" y="350" width="300" height="70" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".016 .19" numOctaves="3" seed="16" result="t"/><feColorMatrix in="t" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.6 0 0 0 -.3" result="h"/><feSpecularLighting in="h" surfaceScale="5" specularConstant="1.2" specularExponent="13" lighting-color="#ffe08a"><fePointLight x="128" y="340" z="60"/></feSpecularLighting></filter>
-<mask id="${P}-alto" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="420"><linearGradient id="${P}-alto-g" gradientUnits="userSpaceOnUse" x1="0" y1="96" x2="0" y2="150"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#fff"/></linearGradient><rect width="300" height="420" fill="url(#${P}-alto-g)"/></mask>
+<mask id="${P}-alto" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="420"><linearGradient id="${P}-alto-g" gradientUnits="userSpaceOnUse" x1="0" y1="114" x2="0" y2="172"><stop offset="0" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#fff"/></linearGradient><rect width="300" height="420" fill="url(#${P}-alto-g)"/></mask>
 <clipPath id="${P}-abas"><path d="M80 262V214L118 206L134 222V262ZM220 262V214L182 206L166 222V262Z"/></clipPath>
 <clipPath id="${P}-peruca"><path d="M150 142C126 142 112 156 110 176C108 200 106 222 100 246H132C136 226 138 206 137 186H163C162 206 164 226 168 246H200C194 222 192 200 190 176C188 156 174 142 150 142Z"/></clipPath>`;
 
@@ -96,6 +102,8 @@ ${relief(`${P}-pedra`, { soft: 1.6, height: 5, from: 0, elevation: 44, light: '#
   const longe =
     `<rect width="300" height="420" fill="url(#${P}-ceu)"/><rect width="300" height="420" filter="url(#${P}-nuvem)" opacity=".7"/>` +
     zones.body +
+    // O ouro do céu fica na altura do disco, dos lados: em cima e embaixo é noite, para o número e o naipe.
+    `<rect width="300" height="420" fill="url(#${P}-aurora)"/><rect width="300" height="420" filter="url(#${P}-nuvem)" opacity=".45"/>` +
     `<g mask="url(#${P}-alto)"><rect width="300" height="420" fill="url(#${P}-halo)" style="mix-blend-mode:screen"/>${el(shafts, `fill="#ffe08a" fill-opacity=".34" filter="url(#${P}-b3)"`)}${el(flames, `fill="#ffc040" filter="url(#${P}-chama)"`)}</g>`;
 
   // A naja que dá a volta no disco: corpo escamado de ouro, a cabeça erguida no alto.
@@ -124,7 +132,9 @@ ${relief(`${P}-pedra`, { soft: 1.6, height: 5, from: 0, elevation: 44, light: '#
   const meio =
     both(obelisk) +
     `<rect y="352" width="300" height="68" fill="url(#${P}-agua)"/><rect y="352" width="300" height="68" filter="url(#${P}-ondas)" style="mix-blend-mode:screen"/><path d="M0 352Q150 346 300 352V357Q150 351 0 357Z" fill="#ffe08a" fill-opacity=".8" filter="url(#${P}-b1)"/>` +
-    el(rays, `fill="url(#${P}-feixe)" filter="url(#${P}-b1)" style="mix-blend-mode:screen"`) ;
+    el(rays, `fill="url(#${P}-feixe)" filter="url(#${P}-b1)" style="mix-blend-mode:screen"`) +
+    // O clarão do horizonte atrás do convés, que recorta os devotos.
+    `<rect width="300" height="356" fill="url(#${P}-conves)" style="mix-blend-mode:screen"/>`;
 
   // ---- o corpo, do convés para cima, com os braços cruzados
   const TORSO = 'M96 238C92 262 102 288 110 312C113 324 114 336 113 348H187C186 336 187 324 190 312C198 288 208 262 204 238C180 226 120 226 96 238Z';
@@ -193,7 +203,7 @@ ${relief(`${P}-pedra`, { soft: 1.6, height: 5, from: 0, elevation: 44, light: '#
     both((flip) => gold(X('M58 285C65 293 80 297 91 292L89 304C78 308 63 304 55 297Z', flip)) + el(X('M57.4 292C65 299 79 302 90 298.4', flip), 'fill="none" stroke="#1c3a9a" stroke-width="2.8" stroke-dasharray="3.6 1.6"')) +
     gold('M108 322C126 330 174 330 192 322L194 334C174 342 126 342 106 334Z') +
     el('M112 329.6C128 336 172 336 188 329.6', 'fill="none" stroke="#1c3a9a" stroke-width="3.4" stroke-dasharray="4.4 1.8"') +
-    el('M106 333C126 342 174 342 194 333L200 366H100Z', `fill="url(#${P}-ouro)" filter="url(#${P}-volume)"`);
+    el('M106 333C126 342 174 342 194 333L200 366H100Z', `fill="url(#${P}-saio)" filter="url(#${P}-volume)"`);
   // O braço de lá, e o de cá por cima dele.
   const arms = regalia + forearm(true) + forearm(false);
 
@@ -214,7 +224,7 @@ ${relief(`${P}-pedra`, { soft: 1.6, height: 5, from: 0, elevation: 44, light: '#
   // Um devoto: ajoelhado, de perfil, os braços erguidos para o sol.
   const devotee = (x: number, y: number, k: number, flip: boolean): string => {
     const m = place(x, y, 0, k, flip);
-    return el(move('M-1 -15C1.4 -15 2.4 -13 2 -11C1.8 -9.8 1 -9.2 1.2 -8.4L7 -13.6L9.6 -18L11 -17.2L9.6 -12L3.4 -5.6C3.6 -3 4 -1 4.6 0H8.4C9.4 0.6 9.4 2.4 8.4 3H-7C-8.6 1 -6.6 -1.6 -4.6 -3C-4.6 -5.4 -4 -7.4 -2.6 -8.6C-3.2 -9.6 -3.8 -11 -3.4 -12.8C-3.2 -14.2 -2.2 -15 -1 -15Z', m), 'fill="#2a0e06"') + el(move('M2 -13C2.4 -11 1.4 -9.6 1.2 -8.4L7 -13.6L9.6 -18M3.4 -5.6C3.6 -3 4 -1 4.6 0', m), 'fill="none" stroke="#ffd870" stroke-width="1" stroke-linecap="round"');
+    return el(move('M-1 -15C1.4 -15 2.4 -13 2 -11C1.8 -9.8 1 -9.2 1.2 -8.4L7 -13.6L9.6 -18L11 -17.2L9.6 -12L3.4 -5.6C3.6 -3 4 -1 4.6 0H8.4C9.4 0.6 9.4 2.4 8.4 3H-7C-8.6 1 -6.6 -1.6 -4.6 -3C-4.6 -5.4 -4 -7.4 -2.6 -8.6C-3.2 -9.6 -3.8 -11 -3.4 -12.8C-3.2 -14.2 -2.2 -15 -1 -15Z', m), 'fill="#2a0e06"') + el(move('M2 -13C2.4 -11 1.4 -9.6 1.2 -8.4L7 -13.6L9.6 -18M3.4 -5.6C3.6 -3 4 -1 4.6 0', m), `fill="none" stroke="${flip ? '#8a5626' : '#ffd870'}" stroke-width="1" stroke-linecap="round"`);
   };
   const crew = both((flip) => ([[54, 338, 1.02], [72, 345, 1.12], [92, 349, 1.04]] as const).map(([x, y, k]) => devotee(flip ? 300 - x : x, y, k, flip)).join(''));
   const barca =
@@ -222,13 +232,15 @@ ${relief(`${P}-pedra`, { soft: 1.6, height: 5, from: 0, elevation: 44, light: '#
     finial +
     el(HULL, `fill="url(#${P}-casco)" filter="url(#${P}-volume)"`) +
     el(BODY, `fill="url(#${P}-casco)" filter="url(#${P}-volume)"`) +
-    el(planks, 'fill="none" stroke="#4a2008" stroke-width="1.3" stroke-opacity=".7"') +
-    el(planks, 'fill="none" stroke="#ffe8a0" stroke-width=".5" stroke-opacity=".5" transform="translate(0 1.2)"') +
+    el(planks, 'fill="none" stroke="#1c0a04" stroke-width="1.5" stroke-opacity=".8"') +
+    el(planks, 'fill="none" stroke="#ffd078" stroke-width=".5" stroke-opacity=".45" transform="translate(0 1.3)"') +
+    // A quilha e a linha d'água, em filete de ouro.
+    `<g filter="url(#${P}-aurea)">${el('M41 347C66 380 106 390.6 150 390.6C194 390.6 234 380 259 347M36.6 340C62 361.6 104 365.4 150 365.4C196 365.4 238 361.6 263.4 340', `fill="none" stroke="url(#${P}-ouro-t)" stroke-width="2.6"`)}</g>` +
     `<g filter="url(#${P}-aurea)">${el(lashings, `fill="none" stroke="url(#${P}-ouro-t)" stroke-width="5"`)}</g>` + el(lashings, 'fill="none" stroke="#1c3a9a" stroke-width="2"') +
     // A amurada, em ouro, lápis e cornalina.
     `<g filter="url(#${P}-aurea)">${el('M32 334C62 351 104 356 150 356C196 356 238 351 268 334', `fill="none" stroke="url(#${P}-ouro-t)" stroke-width="7.6"`)}</g>` +
-    el('M36 336.4C66 351.4 106 356 150 356C194 356 234 351.4 264 336.4', 'fill="none" stroke="#1c3a9a" stroke-width="3.4" stroke-dasharray="6 6"') +
-    el('M36 336.4C66 351.4 106 356 150 356C194 356 234 351.4 264 336.4', 'fill="none" stroke="#d8462a" stroke-width="3.4" stroke-dasharray="4 8" stroke-dashoffset="-7"') +
+    el('M36 336.4C66 351.4 106 356 150 356C194 356 234 351.4 264 336.4', `fill="none" stroke="url(#${P}-lapis-t)" stroke-width="3.4" stroke-dasharray="6 6"`) +
+    el('M36 336.4C66 351.4 106 356 150 356C194 356 234 351.4 264 336.4', `fill="none" stroke="url(#${P}-cornalina-t)" stroke-width="3.4" stroke-dasharray="4 8" stroke-dashoffset="-7"`) +
     // O sol alado no meio do casco.
     gold('M150 364C156 364 160.6 368.4 160.6 374C160.6 379.6 156 384 150 384C144 384 139.4 379.6 139.4 374C139.4 368.4 144 364 150 364Z') +
     el('M150 367.4C154 367.4 157 370.4 157 374C157 377.6 154 380.6 150 380.6C146 380.6 143 377.6 143 374C143 370.4 146 367.4 150 367.4Z', `fill="#e04a24" filter="url(#${P}-aurea)"`);
@@ -264,7 +276,8 @@ ${relief(`${P}-pedra`, { soft: 1.6, height: 5, from: 0, elevation: 44, light: '#
     group(`${P}-criatura-detalhe`, '') +
     group(`${P}-criatura-luz`, rims);
 
-  const primeiroPlano = crew + barca + `<ellipse cx="112" cy="404" rx="70" ry="6" fill="#ffd870" fill-opacity=".35" filter="url(#${P}-b3)"/>`;
+  // O sol está atrás dele: a proa de cá pega o reflexo da água, e a popa entra na sombra do próprio casco. É ali que o naipe pousa no campo.
+  const primeiroPlano = crew + barca + `<rect y="270" width="300" height="150" fill="url(#${P}-queda)"/><ellipse cx="112" cy="404" rx="70" ry="6" fill="#ffd870" fill-opacity=".35" filter="url(#${P}-b3)"/>`;
   const glow = `<g fill="#fff8d8">${motes(101, 90, 150, 230, 140, 140, 0.3, 1.2)}</g><g fill="#ffd860" filter="url(#${P}-b1)">${motes(102, 30, 150, 220, 120, 120, 0.9, 2.2)}</g>`;
   return { defs, fundo: group(`${P}-fundo-longe`, longe) + group(`${P}-fundo-meio`, meio), figura, primeiroPlano, efeitos: glow + grain.body };
 }
