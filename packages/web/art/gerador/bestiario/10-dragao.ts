@@ -282,9 +282,7 @@ function obsidian(): { tail: string; hind: string; hips: string; torso: string; 
     `<path d="${d}" fill="none" stroke="url(#${P}-beira)" stroke-width="${w}" filter="url(#${P}-b1)"/><path d="${d}" fill="none" stroke="url(#${P}-fio)" stroke-width=".8" filter="url(#${P}-b05)"/>`;
   const tail =
     inside('cauda', `<g ${plate}>${tailCoat.plates}</g><g ${plate}>${tailCoat.scales}</g><g ${plate}>${tailCoat.over}</g>` + round(TAIL, 2.6).replace(`url(#${P}-beira)`, '#04020a').replace(`url(#${P}-fio)`, '#8d82c4')) +
-    el('M223.4 360.4L239.4 356.4L231.4 367.8L223.4 364.8Z', `fill="#322c4c" ${plate}`) + el('M223 364.6L231.6 367.8L235.4 379L222.2 369.8Z', `fill="#1e1932" ${plate}`) +
-    // As varetas do leque da ponta.
-    `<g fill="none" stroke-linecap="round"><path d="M224 362.6L236.4 357.6M224 363.6L233.4 362.4M223.6 366.6L232.6 372M223.4 367.6L234 377.4" stroke="#07050e" stroke-width="1" stroke-opacity=".8"/><path d="M224 362L236.4 357M224 363L233.4 361.8M223.6 366L232.8 371.2M223.4 367L234.2 376.6" stroke="#8d84b4" stroke-width=".4" stroke-opacity=".7"/></g>`;
+    el('M223.4 360.4L239.4 356.4L231.4 367.8L223.4 364.8Z', `fill="#322c4c" ${plate}`) + el('M223 364.6L231.6 367.8L235.4 379L222.2 369.8Z', `fill="#1e1932" ${plate}`);
 
   const hind = [hindL, hindR].map((a, i) => coat(a, thigh(i === 1), (u) => 5.4 + u * 1.4, 0.62)).join('') + el(both('M100.4 292Q100 298 99.4 301.8Q104.4 299.6 106 292ZM105.6 292Q105.6 301 107 305.8Q111.6 301 112.4 292ZM111.8 292Q113.6 301 116.9 304.8Q118.6 299 118.4 292Z'), `fill="#40395c" filter="url(#${P}-garra)"`) +
     `<g ${plate}>${[1, -1].map((s) => [[103.4, 292.6, -0.3], [109, 293.6, 0], [115.2, 293.4, 0.15]].map(([x, y, t]) => el(scute(CX + s * (x! - CX), y!, [s * t!, 1], 3.6, 3), 'fill="#2c2645"')).join('')).join('')}</g>` +

@@ -30,7 +30,7 @@ assinatura dele.
   - Braços, coxas e cauda são escama por escama (`gerador/escama.ts`), maiores no ombro e miúdas no punho. São três planos: o
     braço na frente e mais claro, a coxa atrás, o flanco no fundo, de escama miúda. Vincos e luz separam ombro, braço e antebraço.
   - O ventre tem placas largas em arco, do pescoço ao quadril, que o selo tinge de violeta. As patas têm quatro dedos em nós e garras
-    polidas. O leque da ponta da cauda tem varetas.
+    polidas. A ponta da cauda é uma lâmina de duas facetas.
 - **Torre:** alvenaria no mesmo contorno de sempre. O alto quebrado, a cornija de laje e arquinhos caída em dois lugares, a parede em
   fiadas de juntas desencontradas e um contraforte de cada lado. Cada bloco tem tom, chanfro e lascas próprios. Há fendas, pedras que caíram e
   escorridos de chuva. A luz vem da esquerda e do alto, e a pedra afunda no escuro para a direita, onde mora o naipe do campo.
