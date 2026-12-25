@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // O controlador da conta: publica quem está na conta, guarda as escolhas dela na conta e só carrega o cliente do Supabase para quem entrou.
-import type { Look } from '@coringa/protocol';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { LIMITS, type Look } from '@coringa/protocol';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccountController, type AuthPort } from '../../src/app/account.ts';
 import { loadAuth } from '../../src/app/supabase.ts';
 import { ACCOUNT_KEY, readAccount } from '../../src/model/account.ts';
@@ -348,5 +348,56 @@ describe('loadAuth (o supabase-js de verdade)', () => {
     const { store } = safeStore(undefined);
     vi.stubGlobal('fetch', () => Promise.reject(new Error('não devia pedir')));
     await expect((await loadAuth(store)).exchange('abc')).rejects.toThrow();
+  });
+});
+
+describe('o login para o servidor do jogo', () => {
+  const NOW = 1_800_000_000_000;
+  /** A sessão com um token que vence daqui a `seconds`. */
+  const expiring = (seconds: number, token = 'velho') => JSON.stringify({ ...JSON.parse(session()), access_token: token, expires_at: NOW / 1000 + seconds });
+
+  beforeEach(() => void vi.useFakeTimers({ now: NOW }));
+  afterEach(() => void vi.useRealTimers());
+
+  it('convidado: nenhum, sem carregar o cliente', async () => {
+    const { controller, load } = setup();
+    expect(await controller.login()).toBeNull();
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it('com mais de um minuto pela frente, é o guardado, sem rede', async () => {
+    const { controller, load } = setup({ signedIn: expiring(61) });
+    expect(await controller.login()).toBe('velho');
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it('quase vencido, renova antes e manda o novo', async () => {
+    const { controller, auth } = setup({ signedIn: expiring(59), auth: (store) => ({ refresh: () => Promise.resolve(store.set(ACCOUNT_KEY, expiring(3600, 'novo'))) }) });
+    expect(await controller.login()).toBe('novo');
+    expect(auth.refresh).toHaveBeenCalledOnce();
+  });
+
+  it('a renovação que falha, ou que passa de 2 s, não segura ninguém: vai o que há, e o servidor decide', async () => {
+    const failing = setup({ signedIn: expiring(-5), auth: () => ({ refresh: () => Promise.reject(new Error('fora do ar')) }) });
+    expect(await failing.controller.login()).toBe('velho');
+
+    const slow = setup({ signedIn: expiring(59), auth: () => ({ refresh: () => new Promise(() => undefined) }) });
+    const settled = vi.fn();
+    void slow.controller.login().then(settled);
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(settled).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(settled).toHaveBeenCalledExactlyOnceWith('velho');
+  });
+
+  it('a sessão que some na renovação vira convidado', async () => {
+    const { controller } = setup({ signedIn: expiring(-5), auth: (store) => ({ refresh: () => Promise.resolve(store.remove(ACCOUNT_KEY)) }) });
+    expect(await controller.login()).toBeNull();
+  });
+
+  it('um login que o servidor nem leria não é mandado', async () => {
+    const at = (bytes: number) => setup({ signedIn: expiring(3600, 'x'.repeat(bytes)) }).controller.login();
+    expect(await at(LIMITS.loginBytes)).toHaveLength(LIMITS.loginBytes);
+    expect(await at(LIMITS.loginBytes + 1)).toBeNull();
   });
 });

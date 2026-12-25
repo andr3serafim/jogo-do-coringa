@@ -1,6 +1,6 @@
 // A conta lida da sessão que o cliente do Supabase guarda no navegador, e o que a volta do Google traz no endereço.
 import { describe, expect, it } from 'vitest';
-import { ACCOUNT_KEY, initialOf, parseSignInReturn, readAccount } from '../../src/model/account.ts';
+import { ACCOUNT_KEY, initialOf, parseSignInReturn, readAccount, readLogin } from '../../src/model/account.ts';
 import { safeStore } from '../../src/model/storage.ts';
 
 const PHOTO = 'https://lh3.googleusercontent.com/a/foto=s96-c';
@@ -11,6 +11,23 @@ function withSession(session: unknown) {
   return store;
 }
 const user = (user_metadata: unknown, email?: unknown) => ({ access_token: 't', user: { id: 'u1', email, user_metadata } });
+
+describe('readLogin', () => {
+  it('é o token da sessão, com a hora em que vence em milissegundos', () => {
+    expect(readLogin(withSession({ access_token: 'a.b.c', expires_at: 1_800_000_000 }))).toEqual({ token: 'a.b.c', expiresAt: 1_800_000_000_000 });
+  });
+
+  it('sem a hora, vale como vencido', () => {
+    for (const expires_at of [undefined, null, 'amanhã']) {
+      expect(readLogin(withSession({ access_token: 'a.b.c', expires_at }))).toEqual({ token: 'a.b.c', expiresAt: 0 });
+    }
+  });
+
+  it('sem sessão, ou com uma que não se lê, é nenhum', () => {
+    expect(readLogin(safeStore(undefined).store)).toBeNull();
+    for (const session of ['{', 'null', '[]', {}, { access_token: '' }, { access_token: 7 }]) expect(readLogin(withSession(session))).toBeNull();
+  });
+});
 
 describe('readAccount', () => {
   it('o apelido é o da conta, nunca o nome do Google', () => {
