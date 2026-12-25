@@ -25,7 +25,9 @@ beforeEach(() => {
   answer = up;
   saved = [];
   logs = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-  fetched = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+  fetched = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+    // O cartão da cadeira é de outro teste (`card.test.ts`).
+    if (String(url).endsWith('/seat_card')) return Response.json({ level: null, nickname: null });
     const { receipt } = JSON.parse(String(init!.body)) as { receipt: Receipt };
     const res = await answer();
     if (res.ok) saved.push(receipt);
@@ -41,6 +43,9 @@ afterEach(() => {
   expect(lines).not.toContain(MARIA);
   expect(lines).not.toContain(JOAO);
 });
+
+/** As chamadas ao banco que levam recibo. */
+const deliveries = () => fetched.mock.calls.filter(([url]) => String(url).endsWith('/record_receipt'));
 
 const lines = (evt: string): object[] =>
   logs.mock.calls.map((call) => JSON.parse(String(call[0])) as { evt: string }).filter((line) => line.evt === evt);
@@ -77,7 +82,7 @@ describe('o recibo vai ao banco', () => {
       [MARIA, JOAO, 'LOSS', 'SELF'],
       [JOAO, MARIA, 'WIN', 'OPPONENT'],
     ]);
-    const [url, init] = fetched.mock.calls[0]!;
+    const [url, init] = deliveries()[0]!;
     expect(String(url)).toBe('https://contas.test/rest/v1/rpc/record_receipt');
     expect(new Headers(init!.headers).get('apikey')).toBe('segredo-de-mentira');
     // O alarme volta a ser só o da sala.
@@ -103,7 +108,7 @@ describe('o recibo vai ao banco', () => {
     await later(room.code, 10_000);
     await until(async () => saved.length === 2 && !(await waiting(room.code)));
     await later(room.code, 60_000);
-    expect(fetched).toHaveBeenCalledTimes(4);
+    expect(deliveries()).toHaveLength(4);
   });
 
   it('a revanche não espera a entrega, e no fim chegam os recibos das duas partidas', async () => {

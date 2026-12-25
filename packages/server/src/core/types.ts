@@ -20,8 +20,16 @@ export interface SeatRecord {
    * registro de antes do deploy), o padrão: o Cordel.
    */
   look?: Look;
-  /** O identificador da conta de quem criou ou entrou com o login conferido. Só serve ao recibo: nunca vai a mensagem nem a log. */
+  /** O identificador da conta de quem criou ou entrou com o login conferido. Só serve ao recibo e ao cartão: nunca vai a mensagem nem a log. */
   account?: string;
+  /** O nível da conta, do cartão que o banco mandou. Falta no convidado, com o XP desligado e enquanto o banco não responde. */
+  level?: number;
+}
+
+/** O que o banco diz de uma conta para a cadeira. `level` nulo: o XP está desligado. `nickname` nulo: ela ainda não reservou um. */
+export interface Card {
+  level: number | null;
+  nickname: string | null;
 }
 
 /** A aparência como o corpo a traz: a forma já conferida pelo esquema, o id ainda não (o núcleo normaliza). */
@@ -152,6 +160,8 @@ export type LogLine =
   | { evt: 'login.refused'; code: string; reason: LoginRefusal }
   /** O banco não confirmou o recibo, que segue na fila de saída. `status` 0: nem chegou a responder. */
   | { evt: 'receipt.failed'; code: string; gameNo: number; status: number; reason?: string }
+  /** O nível de uma cadeira não veio, e a partida corre sem ele. `status` 0: o banco nem chegou a responder. */
+  | { evt: 'card.failed'; code: string; status: number; reason?: string }
   /** O recibo saiu da fila sem o banco o receber. */
   | { evt: 'receipt.dropped'; code: string; gameNo: number }
   | { evt: 'protocol.violation'; code: string; kind: 'MALFORMED' | 'RATE' | 'ORIGIN' | 'AUTH' }

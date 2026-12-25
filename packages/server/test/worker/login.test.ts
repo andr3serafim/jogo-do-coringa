@@ -1,6 +1,6 @@
 import { env, runInDurableObject } from 'cloudflare:test';
 import type { CreateRoomResponse } from '@coringa/protocol';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RoomRecord } from '../../src/core/types.ts';
 import { accountFrom } from '../../src/worker/login-keys.ts';
 import { JOAO, MARIA, newSigner } from '../core/login-kit.ts';
@@ -20,6 +20,8 @@ async function create(headers: Record<string, string>): Promise<string> {
   return ((await res.json()) as CreateRoomResponse).code;
 }
 
+// Quem entra com a conta faz a sala perguntar o cartão ao banco (`card.test.ts`): aqui ele não diz nada, e ninguém sai para a rede.
+beforeEach(() => void vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ level: null, nickname: null })));
 afterEach(() => void vi.restoreAllMocks());
 
 describe('o login ao criar, entrar e buscar', () => {

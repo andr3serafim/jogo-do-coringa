@@ -23,6 +23,7 @@ import { ROOM_LIMITS, STATE_SCHEMA, TIMERS } from './timers.ts';
 import { base64url, sha256Hex } from './tokens.ts';
 import { ackFail, deliverSteps, sendReplay, sendRoom } from './views.ts';
 import type {
+  Card,
   CoreDeps,
   CoreResult,
   Effects,
@@ -221,6 +222,26 @@ export class RoomCore {
     effects.logs.push({ evt: 'room.joined', code: record.code, playerId: free });
     sendRoom(effects, record, sockets, now);
     return { ok: true, value: { token, playerId: free }, effects };
+  }
+
+  /**
+   * O cartão que o banco mandou para uma cadeira. Chega solto, a qualquer hora: só vale se ela ainda é daquela conta. O alarme volta sempre, também
+   * quando nada muda: sem ele, a casca apagaria o relógio da jogada.
+   */
+  setCard(id: SeatId, account: string, card: Card, sockets: SocketInfo[], now: number): Effects {
+    const effects = this.#effects();
+    const record = this.#record;
+    const seat = record?.seats.find((candidate) => candidate.id === id);
+    if (!record || !seat || seat.account !== account) return effects;
+    const level = card.level ?? undefined;
+    const nickname = (card.nickname === null ? null : normalizeNickname(card.nickname)) ?? seat.nickname;
+    if (level === seat.level && nickname === seat.nickname) return effects;
+    if (level === undefined) delete seat.level;
+    else seat.level = level;
+    seat.nickname = nickname;
+    effects.persist = true;
+    sendRoom(effects, record, sockets, now);
+    return effects;
   }
 
   #connection(socketId: string, now: number): Connection {

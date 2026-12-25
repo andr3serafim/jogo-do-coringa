@@ -31,6 +31,8 @@ export interface SeatInfo {
    * estava no padrão, ou a sala de antes do deploy), o padrão.
    */
   look?: Look;
+  /** O nível da conta (progressão, E2), fora do lobby. Falta no convidado e quando o banco ainda não o disse. */
+  level?: number;
 }
 
 export interface Score {

@@ -9,7 +9,7 @@ import type { Receipt } from '../core/receipts.ts';
 import { RoomCore } from '../core/room-core.ts';
 import { joinRecord, splitRecord, STORAGE_KEYS } from '../core/storage-layout.ts';
 import type { CoreDeps, Effects, LogLine, LookInput, MatchedRoom, MatchedSeat, SeatId, SocketInfo } from '../core/types.ts';
-import { deliver } from './bank.ts';
+import { deliver, seatCard } from './bank.ts';
 import { QUEUE_NAME } from './queue.ts';
 
 export type RpcResult<T, E extends string> = { ok: true; value: T } | { ok: false; error: E };
@@ -186,6 +186,24 @@ export class Room extends DurableObject<Env> {
     });
   }
 
+  /**
+   * Pergunta ao banco o nível e o apelido oficial de quem acabou de sentar, fora da fila de entradas: quem cria ou entra não espera por eles, e sem
+   * eles a sala corre igual.
+   */
+  #askCard(code: string, seat: SeatId, account: string | undefined): void {
+    if (account === undefined) return;
+    const ask = async (): Promise<void> => {
+      const result = await seatCard(account, this.env);
+      if (!result.ok) {
+        log({ evt: 'card.failed', code, status: result.status, ...(result.code === undefined ? {} : { reason: result.code }) });
+        return;
+      }
+      await this.#enter(async (core, now) => this.#apply(core, core.setCard(seat, account, result.card, this.sockets(), now)));
+    };
+    // Se a sala falhar ao recebê-lo, `#enter` já registrou o erro.
+    this.ctx.waitUntil(ask().catch(() => undefined));
+  }
+
   /** A sala acabou: apaga tudo ou, com recibo esperando, só as chaves dela. O último entregue chama de novo. */
   async #erase(): Promise<void> {
     const { storage } = this.ctx;
@@ -273,6 +291,7 @@ export class Room extends DurableObject<Env> {
     return this.#enter(async (core, now) => {
       const result = await core.create(code, nickname, now, hp, look, account);
       await this.#apply(core, result.effects);
+      if (result.ok) this.#askCard(code, 'p1', account);
       return result.ok ? { ok: true, value: result.value } : { ok: false, error: result.error };
     });
   }
@@ -282,6 +301,10 @@ export class Room extends DurableObject<Env> {
     return this.#enter(async (core, now) => {
       const result = await core.createMatched(code, seats, now);
       await this.#apply(core, result.effects);
+      if (result.ok) {
+        this.#askCard(code, 'p1', seats[0].account);
+        this.#askCard(code, 'p2', seats[1].account);
+      }
       return result.ok ? { ok: true, value: result.value } : { ok: false, error: result.error };
     });
   }
@@ -294,6 +317,7 @@ export class Room extends DurableObject<Env> {
     return this.#enter(async (core, now) => {
       const result = await core.join(nickname, this.sockets(), now, look, account);
       await this.#apply(core, result.effects);
+      if (result.ok) this.#askCard(core.record!.code, result.value.playerId as SeatId, account);
       return result.ok ? { ok: true, value: result.value } : { ok: false, error: result.error };
     });
   }
