@@ -60,7 +60,8 @@ insert into private.game_values (key, since, value) values
   ('curve', '-infinity', '[0, 100, 300, 600, 1000, 1400, 1800, 2200, 2600, 3000, 3600, 4200, 4800, 5400, 6000, 6600, 7200, 7800, 8400, 9000, 9900,
     10800, 11700, 12600, 13500, 14400, 15300, 16200, 17100, 18000, 19300, 20600, 21900, 23200, 24500, 25800, 27100, 28400, 29700, 31000, 32900,
     34800, 36700, 38600, 40500, 42400, 44300, 46200, 48100, 50000]'),
-  ('level_step', '-infinity', '2000');
+  ('level_step', '-infinity', '2000'),
+  ('nickname_days', '-infinity', '30');
 
 create function private.value_of(key text, at timestamptz default now()) returns jsonb
 language sql stable security definer set search_path = '' as $$
@@ -271,6 +272,112 @@ revoke all on function
   private.apply_pending(uuid), private.save_receipt(jsonb)
 from public, anon, authenticated;
 
+-- O apelido único. A chave é o que faz dois apelidos serem o mesmo: sem caixa, acento, espaço nem letra invisível. Pontuação e emoji diferenciam.
+create function private.nickname_key(nickname text) returns text
+language sql immutable security definer set search_path = '' as $$
+  select regexp_replace(
+    normalize(lower(normalize(nickname, NFKD)), NFKD),
+    '[\u0300-\u036f\s\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufe00-\ufe0f\ufeff]', '', 'g'
+  )
+$$;
+
+-- As mesmas regras de `normalizeNickname`, do protocolo, mais a chave, que não pode ser vazia.
+create function private.nickname_ok(nickname text) returns boolean
+language sql immutable security definer set search_path = '' as $$
+  select coalesce(
+    char_length(nickname) between 1 and 20 and nickname !~ '[\u0001-\u001f\u007f-\u009f]' and private.nickname_key(nickname) <> '', false
+  )
+$$;
+
+-- Um dono por chave, e um apelido em uso por conta. O que a pessoa solta fica com ela por `nickname_days`, para ninguém se passar por ela.
+create table private.nicknames (
+  key text primary key,
+  account uuid not null references auth.users (id) on delete cascade,
+  nickname text not null,
+  -- Nulo: em uso.
+  released_at timestamptz
+);
+create unique index nicknames_in_use_idx on private.nicknames (account) where released_at is null;
+create index nicknames_account_idx on private.nicknames (account);
+
+alter table private.nicknames enable row level security;
+revoke all on private.nicknames from public, anon, authenticated, service_role;
+
+create function private.nickname_of(player uuid) returns text
+language sql stable security definer set search_path = '' as $$
+  select n.nickname from private.nicknames as n where n.account = player and n.released_at is null
+$$;
+
+-- Quando a conta pode trocar de apelido; nulo: já. A primeira escolha não solta nenhum, e por isso não conta.
+create function private.nickname_free_at(player uuid) returns timestamptz
+language sql stable security definer set search_path = '' as $$
+  select max(f.free_at)
+  from (
+    select n.released_at + make_interval(days => private.number_of('nickname_days')) as free_at from private.nicknames as n where n.account = player
+  ) as f
+  where f.free_at > now()
+$$;
+
+-- Quem decide a disputa é a chave primária, e não uma consulta antes. O filtro de palavras é do servidor do jogo, o único que chama esta função.
+create function private.claim_nickname(account uuid, nickname text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  player uuid := claim_nickname.account;
+  wanted text := claim_nickname.nickname;
+  wanted_key text := private.nickname_key(wanted);
+  hold interval := make_interval(days => private.number_of('nickname_days'));
+  profile private.profiles;
+  free_at timestamptz;
+begin
+  if not private.nickname_ok(wanted) then
+    return jsonb_build_object('ok', false, 'error', 'EMPTY');
+  end if;
+  profile := private.lock_profile(player);
+  if profile.account is null then
+    return jsonb_build_object('ok', false, 'error', 'NO_ACCOUNT');
+  end if;
+
+  update private.nicknames as n set nickname = wanted where n.account = player and n.key = wanted_key and n.released_at is null;
+  if found then
+    return jsonb_build_object('ok', true, 'nickname', wanted);
+  end if;
+  free_at := private.nickname_free_at(player);
+  if free_at is not null then
+    return jsonb_build_object('ok', false, 'error', 'TOO_SOON', 'until', free_at);
+  end if;
+
+  -- Num bloco próprio: se o novo é de outro, o antigo volta.
+  begin
+    update private.nicknames as n set released_at = now() where n.account = player and n.released_at is null;
+    insert into private.nicknames as n (key, account, nickname) values (wanted_key, player, wanted)
+    on conflict (key) do update set account = excluded.account, nickname = excluded.nickname, released_at = null
+      where n.released_at <= now() - hold;
+    if not found then
+      raise unique_violation;
+    end if;
+  exception when unique_violation then
+    return jsonb_build_object('ok', false, 'error', 'TAKEN');
+  end;
+  return jsonb_build_object('ok', true, 'nickname', wanted);
+end $$;
+
+-- Dá a cada conta sem apelido o que ela já usava, a mais antiga primeiro, e pula os inválidos e os tomados. Quem a chama é a entrega das telas, no
+-- dia dela. O apelido de antes é escrito pela própria pessoa: passe a lista pelo filtro de palavras antes.
+create function private.seed_nicknames() returns integer
+language plpgsql security definer set search_path = '' as $$
+declare
+  seeded integer;
+begin
+  insert into private.nicknames (key, account, nickname)
+  select private.nickname_key(old.nickname), old.account, old.nickname
+  from (select u.id as account, u.created_at, u.raw_user_meta_data ->> 'apelido' as nickname from auth.users as u) as old
+  where private.nickname_ok(old.nickname) and private.nickname_of(old.account) is null
+  order by old.created_at, old.account
+  on conflict (key) do nothing;
+  get diagnostics seeded = row_count;
+  return seeded;
+end $$;
+
 -- Uma linha do extrato, como a web a vê: a sala só pelo código, e nada de quem era o adversário.
 create function private.game_json(line private.xp_log) returns jsonb
 language sql stable security definer set search_path = '' as $$
@@ -322,8 +429,8 @@ begin
     'have', profile.xp - floor_xp,
     'need', private.level_start(current_level + 1) - floor_xp,
     'nextLoss', case when private.value_of('leave_on') = '1' then private.leave_cost(player, now()) end,
-    'nickname', null,
-    'nicknameFreeAt', null,
+    'nickname', private.nickname_of(player),
+    'nicknameFreeAt', private.nickname_free_at(player),
     'games', (
       select coalesce(jsonb_agg(private.game_json(g) order by g.ended_at desc, g.applied_at desc), '[]')
       from (select l.* from private.xp_log as l where l.account = player order by l.ended_at desc, l.applied_at desc limit 10) as g
@@ -384,7 +491,7 @@ language sql stable security definer set search_path = '' as $$
       when private.value_of('xp_on') = '1'
       then private.level_of(coalesce((select p.xp from private.profiles as p where p.account = seat_card.account), 0))
     end,
-    'nickname', null
+    'nickname', private.nickname_of(seat_card.account)
   )
 $$;
 
@@ -407,14 +514,21 @@ create function public.seat_card(account uuid) returns jsonb
 language sql stable security invoker set search_path = '' as $$ select private.seat_card(account) $$;
 create function public.xp_table() returns jsonb
 language sql stable security invoker set search_path = '' as $$ select private.xp_table() $$;
+create function public.claim_nickname(account uuid, nickname text) returns jsonb
+language sql security invoker set search_path = '' as $$ select private.claim_nickname(account, nickname) $$;
 
 revoke all on function
-  private.game_json(private.xp_log), private.me(),
+  private.nickname_key(text), private.nickname_ok(text), private.nickname_of(uuid), private.nickname_free_at(uuid),
+  private.claim_nickname(uuid, text), private.seed_nicknames(), private.game_json(private.xp_log), private.me(),
   private.my_progress(), private.dismiss_losses(timestamptz), private.record_training(text, text), private.seat_card(uuid), private.xp_table(),
-  public.my_progress(), public.dismiss_losses(timestamptz), public.record_training(text, text), public.seat_card(uuid), public.xp_table()
+  public.my_progress(), public.dismiss_losses(timestamptz), public.record_training(text, text), public.seat_card(uuid), public.xp_table(),
+  public.claim_nickname(uuid, text)
 from public, anon, authenticated, service_role;
 grant execute on function
   private.my_progress(), private.dismiss_losses(timestamptz), private.record_training(text, text),
   public.my_progress(), public.dismiss_losses(timestamptz), public.record_training(text, text)
 to authenticated;
-grant execute on function private.seat_card(uuid), private.xp_table(), public.seat_card(uuid), public.xp_table() to service_role;
+grant execute on function
+  private.seat_card(uuid), private.xp_table(), private.claim_nickname(uuid, text),
+  public.seat_card(uuid), public.xp_table(), public.claim_nickname(uuid, text)
+to service_role;

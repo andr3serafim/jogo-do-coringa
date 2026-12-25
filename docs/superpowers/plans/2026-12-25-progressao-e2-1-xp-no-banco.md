@@ -23,6 +23,8 @@ recibo. O servidor do jogo busca o nível em segundo plano ao montar a cadeira, 
 
 ## O que o autor decide
 
+O autor aprovou as dez em 25/12/2026.
+
 | # | Decisão | Recomendação | Por quê |
 |---|---|---|---|
 | 1 | Quando sair da partida começa a custar XP | Só quando as telas da entrega 2 estiverem no ar | Antes disso, a pessoa perderia XP sem ver por quê |
@@ -91,7 +93,8 @@ recibo. O servidor do jogo busca o nível em segundo plano ao montar a cadeira, 
 **Interfaces — Produces:**
 
 `private.game_values (key text, since timestamptz default now(), value jsonb, primary key (key, since))`. Mudar um valor é inserir outra linha.
-`private.value_of(key text, at timestamptz default now()) returns jsonb` devolve a última com `since <= at`, ou nulo.
+`private.value_of(key text, at timestamptz default now()) returns jsonb` devolve a última com `since <= at`, ou nulo. Os números valem na hora em que a partida **acabou**; se um falta,
+é erro, e o recibo espera (`private.number_of`).
 
 | Chave | Valor inicial |
 |---|---|
@@ -120,7 +123,7 @@ recibo. O servidor do jogo busca o nível em segundo plano ao montar a cadeira, 
 | `pool` | `PEOPLE`, `GUEST` ou `TRAINING`: de qual limite ela gasta |
 | `full_xp`, `xp` | Quanto valeria e quanto entrou de fato |
 | `level_before`, `level_after` | `int not null` |
-| `applied_at` | `timestamptz not null default now()` |
+| `applied_at` | A hora de escrever a linha, em milissegundos: quem esperou a trava fica depois, e o navegador a devolve igual |
 
 `private.apply_pending(player uuid) returns void`:
 1. `xp_on` diferente de 1: volta sem fazer nada.
@@ -139,12 +142,12 @@ recibo. O servidor do jogo busca o nível em segundo plano ao montar a cadeira, 
 `private.save_receipt` (`create or replace`, mesma assinatura) chama `apply_pending` depois do `insert`, num bloco que engole a falha com `raise warning`. O
 recibo fica gravado de qualquer jeito. A migração **não** paga os recibos que já existem: com o XP desligado eles esperam, e a Tarefa 8 os paga.
 
-- [ ] **Step 1:** `@electric-sql/pglite` `0.4.6`, versão fixa, em `devDependencies` do servidor; `test/bank/**/*.test.ts` no `include` do Vitest e `test/bank` no do
+- [x] **Step 1:** `@electric-sql/pglite` `0.4.6`, versão fixa, em `devDependencies` do servidor; `test/bank/**/*.test.ts` no `include` do Vitest e `test/bank` no do
   `tsconfig.json`. Em `bank.ts`, `openBank(): Promise<Bank>` monta o mínimo do Supabase, copiado de
   `D:/andr3/jogo-coringa/.superpowers/sdd/2026-12-25-progressao-e1-registro-oficial/prova-migracao.mjs`, que está fora do git (papéis, `auth.users` com `created_at`,
   `auth.uid()` lendo `request.jwt.claim.sub`) aplica todas as migrações e liga o `xp_on`. A 0.4.6 é a última com o Postgres 17, o
   da produção: o primeiro teste confere `server_version_num` entre 170000 e 179999.
-- [ ] **Step 2:** os testes de `xp.test.ts`, cada um com um recibo de exemplo entregue por `public.record_receipt` como `service_role`:
+- [x] **Step 2:** os testes de `xp.test.ts`, cada um com um recibo de exemplo entregue por `public.record_receipt` como `service_role`:
 
 | Teste | Esperado |
 |---|---|
@@ -170,7 +173,7 @@ recibo fica gravado de qualquer jeito. A migração **não** paga os recibos que
 | Excluir a conta | somem o perfil e o extrato dela |
 | Em todos | `profiles.xp` é igual à soma de `xp_log.xp` |
 
-- [ ] **Step 3:** `pnpm --filter @coringa/server exec vitest run test/bank/xp.test.ts`. Esperado: falha, sem as tabelas. **Step 4:** escrever a migração
+- [x] **Step 3:** `pnpm --filter @coringa/server exec vitest run test/bank/xp.test.ts`. Esperado: falha, sem as tabelas. **Step 4:** escrever a migração
   (número provisório). **Step 5:** rodar de novo. Esperado: passa. **Step 6:** commit.
 
 ### Task 2: o que se pergunta ao banco
@@ -226,7 +229,7 @@ A web acha a partida que acabou por `code` e `gameNo`, a mais nova. Nenhuma fun�
 `record_training` usa o relógio do banco; `id` no formato de `public.partidas.id`; `level` precisa existir em `xp_training`; repetir o `id` não paga de novo e devolve o XP já dado; com
 `training_cap` gasto ou o XP desligado, não grava linha.
 
-- [ ] **Step 1:** testes:
+- [x] **Step 1:** testes:
   - `anon` recebe `42501` nas cinco; `authenticated`, em `seat_card` e `xp_table`; ninguém lê as tabelas direto, nem `service_role`;
   - `my_progress` de conta nova: `level` 1, `have` 0, `need` 100, listas vazias; com 1.320 de XP: `level` 5, `have` 320, `need` 400; com 50.500: 50, 500 e 2.000;
   - `my_progress` paga o recibo que estava pendente; o resultado não contém o identificador do adversário (procurar no texto inteiro);
@@ -234,7 +237,7 @@ A web acha a partida que acabou por `code` e `gameNo`, a mais nova. Nenhuma fun�
   - a perda do primeiro recibo de uma conta aparece em `losses`; toda perda aparece até `dismiss_losses(appliedAt)`; uma perda aplicada depois desse instante continua aparecendo;
   - treino: 40, 40 e 40 no dia dão 40, 40 e 20; o quarto não cria linha; o mesmo `id` duas vezes paga uma e devolve
     o mesmo número nas duas; `level` desconhecido é recusado com `22023`.
-- [ ] **Step 2:** rodar `test/bank/progress.test.ts`. Esperado: falha. **Step 3:** implementar. **Step 4:** rodar. Esperado: passa. **Step 5:** commit.
+- [x] **Step 2:** rodar `test/bank/progress.test.ts`. Esperado: falha. **Step 3:** implementar. **Step 4:** rodar. Esperado: passa. **Step 5:** commit.
 
 ### Task 3: o apelido único, e a migração no ar
 
@@ -255,7 +258,7 @@ A web acha a partida que acabou por `code` e `gameNo`, a mais nova. Nenhuma fun�
 numa subtransação, solta o antigo e faz o `insert … on conflict (key) do update` só quando a linha foi solta há mais de `nickname_days`; sem linha afetada, desfaz tudo
 e devolve `TAKEN`. Quem decide a disputa é a chave primária, e não uma consulta antes.
 
-- [ ] **Step 1:** testes:
+- [x] **Step 1:** testes:
   - `André`, ` AN dre` e `an\u200bdre` têm a mesma chave; `🔥🔥` vale; `a_b-c` e `abc` são diferentes, e `Duda` e `Duda.` também; só `\u200b` dá `EMPTY`;
   - `anon` e `authenticated` recebem `42501` em `claim_nickname`, `apply_pending` e `seed_nicknames`: sem isso, qualquer um trocaria o apelido dos outros, sem o filtro;
   - a segunda conta a pedir recebe `TAKEN`, e fica com o apelido que já tinha;
@@ -264,7 +267,7 @@ e devolve `TAKEN`. Quem decide a disputa é a chave primária, e não uma consul
   - o apelido solto é `TAKEN` para os outros por 30 dias, e livre no 31º; excluir a conta o solta na hora;
   - `seed_nicknames`: na repetição, fica com a conta mais antiga; rodar de novo não muda nada;
   - `seat_card` e `my_progress` devolvem o apelido em uso.
-- [ ] **Step 2:** rodar `test/bank/nicknames.test.ts`. Esperado: falha. **Step 3:** implementar. **Step 4:** rodar. Esperado: passa.
+- [x] **Step 2:** rodar `test/bank/nicknames.test.ts`. Esperado: falha. **Step 3:** implementar. **Step 4:** rodar. Esperado: passa.
 - [ ] **Step 5:** `supabase/LEIAME.md`: o extrato e o perfil; como mudar um valor (`insert into private.game_values (key, value) …`), menos
   `curve` e `level_step`, que baixariam o nível de quem já subiu e pedem um plano (§12.2); como desligar o XP e a
   punição; que regra
@@ -384,5 +387,6 @@ Vira plano próprio, e só começa a ser escrita em código com o protótipo apr
    aberta jogou como convidado, e a tela não pode prometer XP a ele.
 3. **O apelido** é gravado hoje por quatro caminhos: `PlayOnline`, `RoomGate`, `AccountController.keep` e a primeira entrada (`#exchange`). Os quatro passam pela
    reserva; `user_metadata.apelido` fica só como cópia para mostrar sem rede.
-4. **A virada**, no dia do deploy dela e nesta ordem: `select private.seed_nicknames()`, o deploy, e `leave_on` igual a 1.
+4. **A virada**, no dia do deploy dela e nesta ordem: passar pelo filtro de palavras os apelidos que a semente daria
+   (a pessoa mesma os escreve, sem o servidor ver), `select private.seed_nicknames()`, o deploy, e `leave_on` igual a 1.
 5. O JavaScript inicial tem teto de 205 KB: Jornada, molduras e avisos entram por `import()` ou como imagem.
