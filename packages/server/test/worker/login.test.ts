@@ -87,6 +87,27 @@ describe('a troca da chave que assina os logins', () => {
     expect(await accountFrom(await signer.sign(MARIA, now), env, now)).toBeUndefined();
   });
 
+  it('quem fecha a busca enquanto a chave nova não chega não fica na fila', async () => {
+    vi.setSystemTime(Date.now() + 30 * DAY);
+    let release!: () => void;
+    const held = new Promise<Response>((resolve) => (release = () => resolve(new Response(null, { status: 503 }))));
+    const fetched = vi.spyOn(globalThis, 'fetch').mockImplementation(() => held);
+    const gone = await openQueue();
+    gone.enter('Maria', await (await newSigner('mais-nova')).sign(MARIA, Date.now()));
+    await vi.waitFor(() => expect(fetched).toHaveBeenCalledTimes(1));
+    gone.ws.close(1000, 'desistiu');
+    await gone.waitClosed();
+    release();
+    const bia = await openQueue();
+    bia.enter('Bia');
+    await bia.next('waiting');
+    vi.useRealTimers();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(bia.of('found')).toEqual([]);
+    bia.ws.close(1000, 'fim');
+    await bia.waitClosed();
+  });
+
   it('a troca do `fetch` vale também para o Worker e para a sala', async () => {
     const other = await newSigner('desconhecida');
     const fetched = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(null, { status: 503 }));

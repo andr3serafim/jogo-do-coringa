@@ -80,7 +80,7 @@ const COUNTERS = {
   ExtraDrawn: 'extraDraws',
 } as const satisfies Partial<Record<GameEvent['type'], keyof Feats>>;
 
-const isCounter = (type: string): type is keyof typeof COUNTERS => type in COUNTERS;
+const isCounter = (event: GameEvent): event is Extract<GameEvent, { type: keyof typeof COUNTERS }> => event.type in COUNTERS;
 
 function countEvent(feats: SeatFeats, event: GameEvent): void {
   switch (event.type) {
@@ -100,7 +100,7 @@ function countEvent(feats: SeatFeats, event: GameEvent): void {
       if (event.outcome !== 'RETURNED') feats[event.player as SeatId].specialResurrections += 1;
       return;
     default:
-      if (isCounter(event.type)) feats[(event as { player: SeatId }).player][COUNTERS[event.type]] += 1;
+      if (isCounter(event)) feats[event.player as SeatId][COUNTERS[event.type]] += 1;
   }
 }
 

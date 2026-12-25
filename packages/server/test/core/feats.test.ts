@@ -1,8 +1,10 @@
 import { applyAction, createGame, DEFAULT_CONFIG } from '@coringa/engine';
 import type { GameEvent, GameState } from '@coringa/engine';
+import { act, handId, setup } from '@coringa/engine/testing';
 import { describe, expect, it } from 'vitest';
 import { countFeats, emptyFeats, finalBlowOf } from '../../src/core/feats.ts';
 import type { Feats, SeatFeats } from '../../src/core/feats.ts';
+import type { SeatId } from '../../src/core/types.ts';
 import { Harness } from './harness.ts';
 
 /** Um evento com o que a contagem lê; o resto do evento não importa aqui. */
@@ -81,6 +83,32 @@ describe('o golpe final', () => {
   it('Juízo Final', () => expect(finalBlowOf({ ...hp, reason: 'EXODIA' }, [event('Exodia', { player: 'p1' }), over])).toBe('EXODIA'));
 
   it('quem saiu não levou golpe', () => expect(finalBlowOf({ ...hp, reason: 'FORFEIT' }, [over])).toBeNull());
+});
+
+describe('a Devastação, com o motor de verdade', () => {
+  /** p1 lança a Devastação no Ataque de p2, que está na janela de resposta. */
+  function cast(): GameState {
+    const state = setup({ p1: { hand: ['K', 'A', 'J'], attack: [9, 9] }, p2: { hand: ['K', 'J', 'Q'], attack: [5, 6] } });
+    return act(state, 'p1', { type: 'DEVASTATE', kId: handId(state, 'p1', 'K'), aId: handId(state, 'p1', 'A'), xId: handId(state, 'p1', 'J'), row: 'ATK' }).state;
+  }
+
+  /** O que `player` conta e o que o outro conta, depois de ele passar. */
+  function afterPass(state: GameState, player: SeatId): [Partial<Feats>, Partial<Feats>] {
+    const { events, state: after } = act(state, player, { type: 'PASS' });
+    const feats = fresh();
+    countFeats(feats, events, after);
+    return [feats.p1, feats.p2];
+  }
+
+  it('sem resposta, o feito é de quem lançou', () => {
+    expect(afterPass(cast(), 'p2')).toMatchObject([{ devastations: 1 }, { devastations: 0, reflectedDevastations: 0 }]);
+  });
+
+  it('devolvida, o feito é de quem devolveu', () => {
+    const state = cast();
+    const reflect = { type: 'REFLECT', kId: handId(state, 'p2', 'K'), jId: handId(state, 'p2', 'J'), qId: handId(state, 'p2', 'Q') } as const;
+    expect(afterPass(act(state, 'p2', reflect).state, 'p1')).toMatchObject([{ devastations: 0, reflectedDevastations: 0 }, { devastations: 0, reflectedDevastations: 1 }]);
+  });
 });
 
 describe('na partida', () => {
