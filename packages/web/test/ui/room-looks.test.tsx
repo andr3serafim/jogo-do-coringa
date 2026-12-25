@@ -41,7 +41,7 @@ const portraitOf = (side: 'voce' | 'oponente') => document.querySelector<HTMLEle
 const portraitImage = (side: 'voce' | 'oponente') => portraitOf(side).querySelector('img');
 const menuButton = () => screen.getAllByRole('button', { name: 'Menu da partida' })[0]!;
 
-/** Os assentos da sala: André (p1) em Bestiário + Egípcio, Duda (p2) em Celestial + Bufão. */
+/** Os assentos da sala: André (p1) em Bestial + Egípcio, Duda (p2) em Celestial + Bufão. */
 const SEATS_WITH_LOOKS: RoomMessage['seats'] = [
   { ...seatOf('p1', 'André'), look: BESTIARIO_EGIPCIO },
   { ...seatOf('p2', 'Duda'), look: CELESTIAL_BUFAO },
@@ -56,7 +56,7 @@ afterEach(cleanup);
 afterAll(() => resetPacks());
 
 describe('a mesa online veste cada lado com a aparência do assento', () => {
-  it('vista do p1: as suas cartas do Bestiário e do Egípcio; o lado de Duda da Celestial, com os versos dela e o Coringa', async () => {
+  it('vista do p1: as suas cartas do Bestial e do Egípcio; o lado de Duda da Celestial, com os versos dela e o Coringa', async () => {
     await allPacks();
     const base = connect(MINE, { room: { seats: SEATS_WITH_LOOKS } });
     render(<PlayTable session={base.session} />);

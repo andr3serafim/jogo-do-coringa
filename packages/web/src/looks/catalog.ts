@@ -10,9 +10,10 @@ export interface CardMeta {
   metal: string;
 }
 
+/** O nome na tela. O Bestial já se chamou Bestiário, e o id ficou: salas, replays e escolhas guardadas o usam. */
 export const DECK_LABEL: Record<DeckId, string> = {
   cordel: 'Cordel',
-  bestiario: 'Bestiário',
+  bestiario: 'Bestial',
   celestial: 'Celestial',
   humano: 'Humano',
   egito: 'Egípcio',
@@ -20,7 +21,7 @@ export const DECK_LABEL: Record<DeckId, string> = {
 
 /**
  * O verso de cada deck (spec §4.3), nas cartas da mão do oponente: duas cores e uma borda, em classes, sem imagem. O do Cordel é o de hoje
- * (as listras de tinta e papel); os outros têm fio de ouro: o Bestiário, violeta escuro; o Celestial, azul; o Humano, vinho; o Egípcio,
+ * (as listras de tinta e papel); os outros têm fio de ouro: o Bestial, violeta escuro; o Celestial, azul; o Humano, vinho; o Egípcio,
  * verde de faiança. As cores moram em variáveis do `styles.css` (`--verso-*`), que o verso da carta do momento também usa.
  */
 export const BACK_CLASS: Record<DeckId, string> = {

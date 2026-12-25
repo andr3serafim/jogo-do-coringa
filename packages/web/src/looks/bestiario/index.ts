@@ -1,4 +1,4 @@
-// O pacote do deck Bestiário: as URLs das nove imagens, por chave. Chega por `import()` (`../load.ts`), nunca pelo JavaScript inicial.
+// O pacote do deck Bestial: as URLs das nove imagens, por chave. Chega por `import()` (`../load.ts`), nunca pelo JavaScript inicial.
 import { urlsByKey } from '../pack-urls.ts';
 
 const files = import.meta.glob<string>('./*.webp', { eager: true, query: '?url', import: 'default' });

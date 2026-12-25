@@ -897,7 +897,7 @@ describe('/treino: a aparência (decks e raças, fatia 1)', () => {
     return { ...clock, ...captured, store };
   }
 
-  it('com o Bestiário e o Egípcio nas preferências, as cartas da mesa têm a arte deles', async () => {
+  it('com o Bestial e o Egípcio nas preferências, as cartas da mesa têm a arte deles', async () => {
     await openWithLook();
     expect(cardImages().length).toBeGreaterThan(0);
     for (const src of cardImages()) expect(src).toMatch(/\/looks\/(bestiario|egipcio)\//);
@@ -944,7 +944,7 @@ describe('/treino: os pacotes pedidos junto com a sala (decks e raças, fatia 2,
     expect(screen.queryByRole('main', { name: 'Mesa' })).not.toBeInTheDocument();
   });
 
-  it('os do bot também (fatia 2, G1): com o Bestiário, a Celestial dele', async () => {
+  it('os do bot também (fatia 2, G1): com o Bestial, a Celestial dele', async () => {
     const store = memoryStore();
     savePrefs(store, { ...DEFAULT_PREFS, look: { deck: 'bestiario', race: 'bufao' } });
     render(<Training store={store} load={never} />);

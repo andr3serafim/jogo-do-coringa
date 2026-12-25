@@ -303,7 +303,7 @@
 }
 
 /*
- * Nas cartas de arte (o Bestiário, o Celestial: as que têm o `[data-anel-arte]`), o fio branco cortava o número do canto (decisoes.md
+ * Nas cartas de arte (o Bestial, o Celestial: as que têm o `[data-anel-arte]`), o fio branco cortava o número do canto (decisoes.md
  * 2026-12-01 (22)): o fio fica fino e fraco, e o número e o naipe passam para a frente do relevo. O Cordel fica como está.
  */
 [data-card-id]:has([data-anel-arte])::after {
