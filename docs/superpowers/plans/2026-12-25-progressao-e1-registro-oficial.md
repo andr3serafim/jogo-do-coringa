@@ -14,11 +14,13 @@ ninguém espere. Se o banco falhar, o alarme da sala tenta de novo por até 7 di
 
 ## O que o autor decide
 
+As seis foram aprovadas em 25/12/2026.
+
 | # | Decisão | Recomendação | Por quê |
 |---|---|---|---|
 | 1 | A chave com que o servidor escreve no banco | Uma chave secreta do Supabase só para o servidor do jogo (`servidor_do_jogo`), guardada no cofre da Cloudflare | É a forma oficial, e dá para trocá-la sem mexer em mais nada. Ela abre o banco inteiro: se vazasse, daria para ler e apagar tudo, por isso só o autor a vê, uma vez |
 | 2 | Como o login vai na busca | Na primeira mensagem da conexão, e não em cabeçalho, como o documento previa | O navegador não deixa pôr cabeçalho nessa conexão. No endereço, nunca |
-| 3 | Login a menos de 1 minuto de vencer | Esperar até 2 segundos pela renovação e, se ela não vier, entrar como convidado | Sem a espera, a partida ficaria sem registro. Só acontece com o jogo aberto há muito tempo |
+| 3 | Login a menos de 1 minuto de vencer | Esperar até 2 segundos pela renovação e, se ela não vier, mandar o login que há: o servidor decide | Sem a espera, a partida ficaria sem registro. Só acontece com o jogo aberto há muito tempo |
 | 4 | O texto novo da `/privacidade` | O da Tarefa 8 | O §12.5 pede, e o texto é do autor |
 | 5 | Criar a tabela no banco de verdade | Sim, com cópia de segurança antes e depois | Sem ela não há onde gravar |
 | 6 | Guardar a chave **depois** do deploy, com uma partida jogada no meio | Sim | Prova, em produção e sem derrubar nada, que o recibo espera o banco e chega depois |
