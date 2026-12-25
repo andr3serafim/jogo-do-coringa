@@ -485,8 +485,9 @@ describe('LocalRoom', () => {
       // mudaram; e na compra reduzida da regra 15, quando a `diag-20` saiu e a `diag-99` entrou, a que tem o vazio logo depois de uma cena;
       // nas regras 16 (Defender) a `diag-99` deu lugar à `diag-157`, com o mesmo vazio depois de cena; nas regras 19, as especiais no
       // Equipar do começo, as três deram lugar a `diag-2`, `diag-52` e `diag-192`; na Compra extra, regras 20, a `diag-52` deu lugar à `diag-284`; com uma especial por
-      // rodada inicial, regras 21, ficou a `diag-192` e entraram a `diag-17` e a `diag-47`, as três com o vazio depois de cena).
-      for (const seed of ['diag-17', 'diag-47', 'diag-192']) {
+      // rodada inicial, regras 21, ficou a `diag-192` e entraram a `diag-17` e a `diag-47`, as três com o vazio depois de cena; com o Selvagem
+      // nas rodadas iniciais, regras 26, as três deram lugar a `diag-6`, `diag-9` e `diag-41`, também com o vazio depois de cena).
+      for (const seed of ['diag-6', 'diag-9', 'diag-41']) {
         const { room, timers } = setup(seed);
         room.connect();
         const rng = createRng(`${seed}/me`);
@@ -1038,7 +1039,7 @@ describe('níveis do bot', () => {
     }
 
     it.each([
-      ['facil', ['rev', 'x4'], 10],
+      ['facil', ['x1', 'x4'], 10],
       ['medio', ['rev', 'x4'], 10],
       ['dificil', ['rev', 'x4', 'c2', 'x2'], 8],
     ] as const)('%s: a partida 2 por revanche joga o mesmo que a sala nova com <semente>-2', { timeout: 60_000 }, async (level, seeds, botMoves) => {
@@ -1112,7 +1113,7 @@ describe('LocalRoom: o Slot da Sorte', () => {
 
   it('o Slot do Bot conta 1 s de espera', async () => {
     const checked: Array<{ delay: number; expected: number }> = [];
-    for (const seed of ['slot-6', 'slot-33', 'slot-51']) {
+    for (const seed of ['slot-23', 'slot-49', 'slot-75']) {
       let published: ConnectionEvent[] = [];
       let base: FakeTimers['setTimer'] = () => undefined;
       const { room, timers, events } = setup(seed, {

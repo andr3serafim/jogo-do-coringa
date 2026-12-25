@@ -4,9 +4,9 @@ import { openResurrectionWindow } from './resurrection.ts';
 import { orderLuckQueue, settleLuckSlots } from '../luck-slot.ts';
 import { reevaluateQuads } from '../quads.ts';
 import { discardsOwed } from '../config.ts';
-import { checkOpeningSpecials } from '../opening.ts';
+import { checkOpeningSpecials, equipSpecialId } from '../opening.ts';
 import { assertDistinct, getPlayer, removeById, toGraveyard } from '../state.ts';
-import type { Destination, GameEvent, GameState, NumCard, Placement, PlayerId, PlayerState, RulesConfig, SpecialCard } from '../types.ts';
+import type { Destination, EquipSpecial, GameEvent, GameState, NumCard, Placement, PlayerId, PlayerState, RulesConfig, SpecialCard } from '../types.ts';
 
 const DESTINATIONS: readonly Destination[] = ['ATK', 'DEF', 'REPLACE_LAST_ATK', 'REPLACE_LAST_DEF', 'DISCARD'];
 
@@ -78,7 +78,7 @@ export function handleEquip(
   destinations: Destination[],
   order: string[] | undefined,
   ev: GameEvent[],
-  specials: string[] = [],
+  specials: EquipSpecial[] = [],
 ): void {
   if (s.phase.kind !== 'EQUIP') fail('WRONG_PHASE', 'não é a rodada de Equipar');
   const p = getPlayer(s, playerId);
@@ -87,10 +87,10 @@ export function handleEquip(
   if (owed > 0) fail('HAND_LIMIT', `descarte ${owed} especial${owed === 1 ? '' : 'is'} da mão antes de confirmar`);
   validateDestinations(s.config, p, destinations);
   // As especiais do começo (regras 19) ficam na mão, em segredo, até a revelação.
-  const chosen = checkOpeningSpecials(s.config, s.round, p, p.id, s.initiative, specials);
+  checkOpeningSpecials(s.config, s.round, p, p.id, s.initiative, specials);
   // A revelação casa `destinations[i]` com `pending[i]`: confirmar com `order` deixa as pendentes na ordem escolhida.
   p.pending = orderedPending(p, order);
-  if (chosen.length > 0) p.submittedSpecials = chosen.map((c) => c.id);
+  if (specials.length > 0) p.submittedSpecials = structuredClone(specials);
   else delete p.submittedSpecials;
   submit(p, destinations, ev);
   if (s.players.every((pl) => pl.equipSubmitted)) resolveEquip(s, ev);
@@ -194,15 +194,16 @@ export function finishReveal(s: GameState, formed: PlayerId[], ev: GameEvent[]):
  * (ele liga no começo da 3ª rodada, `flow.ts`) e o K não abre janela de reação. Com a Guarda em `exodiaGuard`, o Juízo Final fica travado.
  */
 function placeOpeningSpecials(s: GameState, p: PlayerState, ev: GameEvent[]): void {
-  const ids = p.submittedSpecials ?? [];
+  const specials = p.submittedSpecials ?? [];
   delete p.submittedSpecials;
   const kings: SpecialCard[] = [];
-  for (const id of ids) {
-    const card = removeById(p.hand, id);
+  for (const special of specials) {
+    const card = removeById(p.hand, equipSpecialId(special));
     if (!card) continue;
     if (card.kind === 'K') kings.push(card);
     else {
-      const role = card.kind === 'J' ? 'J' : 'Q';
+      // O Selvagem (regras 26) entra no papel escolhido, como o que se joga no Ataque.
+      const role = typeof special === 'string' ? (card.kind === 'J' ? 'J' : 'Q') : special.wildAs;
       (role === 'J' ? p.attackBuffs : p.defenseBuffs).push(card);
       ev.push({ type: 'BuffPlayed', player: p.id, card, as: role });
     }

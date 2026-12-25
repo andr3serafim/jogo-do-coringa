@@ -1,7 +1,7 @@
 // Medição do bloco E3 + F2 + F3 (plano 1, sub-projeto 5): o que a spec pede para levar ao autor junto com a forma da penalidade do
 // limite de especiais. Séries por forma (sem limite, BURN, CHOOSE, FEWER), pareados de bots sem Roubo ou sem Devastação e a cura
 // ligada contra desligada. Sementes pareadas entre as variantes (o mesmo prefixo dá as mesmas partidas e os mesmos bots).
-import { makeConfig, type Action, type ConfigOverrides, type PlayerId, type RulesConfig } from '@coringa/engine';
+import { equipSpecialId, makeConfig, type Action, type ConfigOverrides, type PlayerId, type RulesConfig } from '@coringa/engine';
 import { stealValue } from '../bots/eval.ts';
 import { BOTS, type Bot, type BotName } from '../bots/index.ts';
 import { PLAYERS, runGame, type GameRecord } from '../match.ts';
@@ -178,7 +178,7 @@ export const hoarder: Bot = (view, legal, rng) => {
   // No Equipar do começo (regras 19) também guarda os K na mão: equipá-los ali não fecha a Exódia (o Juízo Final fica travado).
   const kingIds = new Set(view.self.hand.filter((c) => c.kind === 'K').map((c) => c.id));
   const keep = legal.filter(
-    (a) => (a.type !== 'PLAY_K' || kings >= need) && (a.type !== 'EQUIP' || !(a.specials ?? []).some((id) => kingIds.has(id))),
+    (a) => (a.type !== 'PLAY_K' || kings >= need) && (a.type !== 'EQUIP' || !(a.specials ?? []).some((special) => kingIds.has(equipSpecialId(special)))),
   );
   const noKingSpent = keep.filter((a) => a.type !== 'REFLECT' && a.type !== 'CANCEL_REFLECT' && a.type !== 'DEVASTATE');
   return BOTS.greedy(view, noKingSpent.length > 0 ? noKingSpent : keep, rng);

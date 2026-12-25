@@ -30,6 +30,7 @@
     "luckSlot": true,
     "openingSpecials": true,
     "openingOnePerKind": true,
+    "openingWild": true,
     "extraDraw": true,
     "extraDrawFromEquip": true,
     "extraDrawWindow": true
@@ -66,39 +67,39 @@
         "unfinished": 0,
         "withInitiative": {
           "games": 100,
-          "rate": 0.84
-        },
-        "withoutInitiative": {
-          "games": 100,
-          "rate": 0.88
-        }
-      },
-      "greedyVsEasy": {
-        "games": 200,
-        "rate": 0.885,
-        "se": 0.022558257911461158,
-        "wins": 177,
-        "losses": 23,
-        "unfinished": 0,
-        "withInitiative": {
-          "games": 100,
-          "rate": 0.9
+          "rate": 0.85
         },
         "withoutInitiative": {
           "games": 100,
           "rate": 0.87
         }
       },
+      "greedyVsEasy": {
+        "games": 200,
+        "rate": 0.895,
+        "se": 0.021676600286945368,
+        "wins": 179,
+        "losses": 21,
+        "unfinished": 0,
+        "withInitiative": {
+          "games": 100,
+          "rate": 0.89
+        },
+        "withoutInitiative": {
+          "games": 100,
+          "rate": 0.9
+        }
+      },
       "timing": {
-        "decisions": 8325,
-        "p50Ms": 64.49432399999932,
-        "p95Ms": 136.30343199998606,
-        "maxMs": 422.8754279999994,
+        "decisions": 8077,
+        "p50Ms": 61.753337000031024,
+        "p95Ms": 130.32418399999733,
+        "maxMs": 663.8648069999763,
         "searching": {
-          "decisions": 7637,
-          "p50Ms": 67.60765299998457,
-          "p95Ms": 139.44994099999894,
-          "maxMs": 422.8754279999994
+          "decisions": 7428,
+          "p50Ms": 64.40286100003868,
+          "p95Ms": 132.86069900001166,
+          "maxMs": 663.8648069999763
         }
       },
       "passes": {
@@ -107,7 +108,7 @@
         "p95": true
       },
       "approved": true,
-      "seconds": 584.965350599
+      "seconds": 553.4309814190001
     }
   ]
 }

@@ -122,6 +122,8 @@ export const devastateLabel = (row: RowName): string => (row === 'ATK' ? 'Devast
 export const RESURRECT_LABEL = 'Ressuscitar';
 
 export const chooseCardText = (card: SpecialCard): string => `${cardText(card)}: escolha a jogada`;
+/** No Equipar do começo (regras 26), a escolha do Selvagem tocado. */
+export const WILD_ROLE_TEXT = 'Selvagem: escolha se ele entra como J ou como Q';
 /**
  * Por que a carta não tem jogada agora (B2 do sub-projeto 5). O motivo é do motor (`noPlayReason`); aqui só o texto. O limite
  * de buffs vem da config da partida.
@@ -133,11 +135,13 @@ export function noPlayReasonText(card: SpecialCard, reason: NoPlayReason | null,
     case 'EQUIP_ROUND':
       return 'no Equipar as especiais esperam na mão; elas se jogam nas rodadas de Ataque, no seu turno';
     case 'OPENING_LIMIT':
-      return 'só é possível equipar uma de cada tipo (um J, uma Q e um K) em cada uma das duas rodadas iniciais; as repetidas esperam na mão';
+      return card.kind === 'WILD'
+        ? 'nas duas rodadas iniciais o Selvagem entra como J ou como Q, na vaga desse papel, e as duas já estão ocupadas; ele espera na mão'
+        : 'só é possível equipar uma de cada tipo (um J, uma Q e um K) em cada uma das duas rodadas iniciais; as repetidas esperam na mão';
     case 'OPENING_DONE':
       return 'o seu Equipar desta rodada já está fechado; a especial espera na mão';
     case 'OPENING_KIND':
-      return 'nas duas rodadas iniciais só J, Q e K se equipam; o Ás e o Selvagem se jogam nas rodadas de Ataque, no seu turno';
+      return `nas duas rodadas iniciais ${card.kind === 'A' ? 'o Ás não se equipa; ele se joga' : 'só J, Q e K se equipam; o Selvagem se joga'} nas rodadas de Ataque, no seu turno`;
     case 'FUSION_COLLECTION':
       return 'a fusão abriu a coleta de uma especial; escolha no Mausoléu ou dispense, e o turno segue';
     case 'LUCK_SLOT_CHOICE':
@@ -995,7 +999,7 @@ export const RULES_SECTIONS: readonly RulesSection[] = [
     items: [
       'O ciclo é Equipar, Equipar, Ataque, Equipar, Ataque, e assim por diante.',
       'Equipar: cada jogador recebe 4 cartas, uma a menos por especial que já tem na mão (com 4 especiais, nenhuma). As especiais (J, Q, K, A e Coringa Selvagem) vão para a mão. As numéricas vão para o campo: você vê todas de uma vez e você escolhe a fileira e a ordem de cada uma, Ataque ou Defesa (8 cartas no máximo em cada); a primeira que você põe numa fileira fica na frente da fila. Com as duas cheias, a nova carta substitui a última de uma fileira (a antiga vai para o cemitério) ou é descartada. Os dois montam ao mesmo tempo, em segredo.',
-      'Nas duas primeiras rodadas (as de Equipar do começo), cada jogador também pode equipar especiais da mão, até uma de cada tipo por rodada: um J, uma Q e um K, em segredo, junto com as numéricas. Os efeitos valem a partir da 3ª rodada. O Ás e o Coringa Selvagem esperam o Ataque.',
+      'Nas duas primeiras rodadas (as de Equipar do começo), cada jogador também pode equipar especiais da mão, até uma de cada tipo por rodada: um J, uma Q e um K, em segredo, junto com as numéricas. O Coringa Selvagem entra como J ou como Q, à sua escolha, e ocupa a vaga dessa carta. Os efeitos valem a partir da 3ª rodada. O Ás espera o Ataque.',
       'A mão guarda no máximo 4 especiais: a que passaria disso volta ao monte, que é embaralhado.',
       'Ataque: quem tem a iniciativa escolhe atacar primeiro ou defender. Cada jogador tem um turno: joga as especiais que quiser e declara o ataque, que é obrigatório se a fileira de Ataque tiver cartas. Quem defende abre mão do turno e das reações da rodada; em troca, a Defesa base dele dobra antes dos Q (30 com 2 Q: 30 × 2 × 3 = 180).',
       'Iniciativa: começa sorteada. No fim de cada rodada de Ataque, fica com quem causou mais dano nela (o dano devolvido por um Reflect conta para quem o lançou; o do Roubo, não). No empate, inclusive 0 a 0, não muda. Durante o Ataque, a faixa do centro mostra o dano de cada um na rodada.',

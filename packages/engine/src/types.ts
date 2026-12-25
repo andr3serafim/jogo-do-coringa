@@ -148,6 +148,11 @@ export interface RulesConfig {
    */
   openingOnePerKind?: boolean;
   /**
+   * Regras 26 (autor em 2026-12-24): o Selvagem também se equipa nas rodadas de Equipar do começo, como J ou como Q (quem equipa escolhe), e
+   * ocupa a vaga desse papel na rodada. Só vale com `openingSpecials`. Sem a chave (replays de antes), ele fica na mão.
+   */
+  openingWild?: boolean;
+  /**
    * Regras 20 (autor em 2026-12-22): a trinca numérica (3 iguais na mesma fileira) que quem está sem a iniciativa forma no próprio turno
    * vale uma Compra extra, antes do ataque. Sem a chave (replays de antes), a trinca não vale nada.
    */
@@ -231,8 +236,8 @@ export interface PlayerState {
   pending: NumCard[];
   equipSubmitted: boolean;
   submittedDestinations: Destination[] | null;
-  /** As especiais (J, Q, K) da mão que entram na revelação do Equipar do começo (regras 19); só existe enquanto há alguma. */
-  submittedSpecials?: string[];
+  /** As especiais da mão que entram na revelação do Equipar do começo (regras 19 e 26); só existe enquanto há alguma. */
+  submittedSpecials?: EquipSpecial[];
   /**
    * Os K da Guarda chegaram a `exodiaGuard` no Equipar do começo (regras 19): o Juízo Final fica travado até a Guarda cair abaixo disso e
    * voltar a ele com um K jogado no Ataque. Só existe quando verdadeiro.
@@ -372,12 +377,15 @@ export interface InitiativeDecision {
   streak: number;
 }
 
+/** Uma especial do Equipar do começo: o id do J, da Q ou do K; o Selvagem vai com o papel escolhido (regras 26). */
+export type EquipSpecial = string | { cardId: string; wildAs: 'J' | 'Q' };
+
 export type Action =
   /**
    * `destinations[i]` vale para a carta `order[i]` (ids das numéricas pendentes, na ordem em que entram: E2 do sub-projeto 5).
-   * Sem `order`, a ordem de compra. `specials`: os J, Q e K da mão que entram no Equipar do começo (regras 19).
+   * Sem `order`, a ordem de compra. `specials`: as especiais da mão que entram no Equipar do começo (regras 19 e 26).
    */
-  | { type: 'EQUIP'; destinations: Destination[]; order?: string[]; specials?: string[] }
+  | { type: 'EQUIP'; destinations: Destination[]; order?: string[]; specials?: EquipSpecial[] }
   | { type: 'CHOOSE_ORDER'; first: boolean }
   /** Defender (regras 16, `defendChoice`): no lugar de atacar em segundo, só na escolha da ordem. */
   | { type: 'DEFEND' }

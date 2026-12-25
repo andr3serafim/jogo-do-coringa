@@ -20,11 +20,13 @@
 // dela ou no cemitério, as chaves de `equipDropZones`). A soltura escolhe aquela carta e aquele destino pelo mesmo `onChoose` dos
 // botões, que seguem como sempre.
 import { markTakeoff } from './equip-takeoff.ts';
-import { equipIsAutomatic, type Destination, type NumCard, type PlayerView } from '@coringa/engine';
+import { equipIsAutomatic, type Destination, type EquipSpecial, type NumCard, type PlayerView } from '@coringa/engine';
 import type { PlayerAction } from '@coringa/protocol';
 import { DESTINATION_TEXT } from '@coringa/sim/text';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
+  asRoleText,
+  CANCEL_LABEL,
   CONFIRM_LABEL,
   EQUIP_ATTACK_LABEL,
   EQUIP_DEFENSE_LABEL,
@@ -34,12 +36,14 @@ import {
   equipWaitingText,
   leavingText,
   placedText,
+  PLAY_TEXT,
   RESET_LABEL,
   UNDO_LABEL,
+  WILD_ROLE_TEXT,
 } from '../../model/copy.ts';
-import { NOTHING_TO_RESET_TEXT, NOTHING_TO_UNDO_TEXT } from '../../model/blocked-copy.ts';
+import { NOTHING_TO_RESET_TEXT, NOTHING_TO_UNDO_TEXT, OPENING_LIMIT_TEXT } from '../../model/blocked-copy.ts';
 import { equipDropZones, type DropKey } from '../../model/drag.ts';
-import { draftBoard, nextDestinations, remainingCards, type EquipPick } from '../../model/equip.ts';
+import { draftBoard, nextDestinations, remainingCards, type EquipPick, type WildRole } from '../../model/equip.ts';
 import type { Notice, SessionSnapshot } from '../../model/session.ts';
 import { useAnim } from '../anim/context.ts';
 import { useDealIn } from '../anim/useDealIn.ts';
@@ -49,7 +53,7 @@ import { useLitButton, useTableUi } from './context.ts';
 import { DragGhost } from './DragGhost.tsx';
 import { ConfirmedArt, MiniCard, NoCardsArt, QuadBadge, RejectedNotice, SendingDots } from './EquipArt.tsx';
 import { SELECTED_FRONT } from './Hand.tsx';
-import { ConfirmIcon, DefenseIcon, DiscardIcon, SwapIcon, UprightSwordIcon } from './icons.tsx';
+import { CancelIcon, CardLetterIcon, ConfirmIcon, DefenseIcon, DiscardIcon, SwapIcon, UprightSwordIcon } from './icons.tsx';
 import type { TableNames } from './labels.ts';
 import { useCardDrag } from './useCardDrag.ts';
 
@@ -60,7 +64,7 @@ export interface EquipPanelProps {
   /** As escolhas feitas (carta e destino), na ordem em que entram (`snapshot.equipDraft`). */
   draft: EquipPick[];
   /** As especiais do começo já postas no rascunho (regras 19): contam para o Desfazer e o Recomeçar. */
-  specials: readonly string[];
+  specials: readonly EquipSpecial[];
   confirmed: SessionSnapshot['equipConfirmed'];
   /** Uma jogada em voo: o painel diz "Enviando…". */
   pending: boolean;
@@ -68,6 +72,10 @@ export interface EquipPanelProps {
   notice: Notice | null;
   /** Controles desligados: jogada em voo, reconexão ou prazo esgotado. */
   disabled: boolean;
+  /** O Selvagem tocado na mão (regras 26): enquanto ele espera o papel, o J e a Q ficam no lugar dos destinos, e o Cancelar, no do Desfazer. */
+  wild: WildChoice | null;
+  /** O jogador voltou às numéricas (tocou ou pôs uma): a escolha do Selvagem fecha. */
+  onPick: () => void;
   /** Põe a carta no destino (sem carta, a primeira que falta). */
   onChoose: (destination: Destination, cardId?: string) => void;
   onUndo: () => void;
@@ -75,6 +83,13 @@ export interface EquipPanelProps {
   onConfirm: () => void;
   /** O próprio painel, para a mesa levar o foco a ele quando a rodada abre. */
   panelRef: RefObject<HTMLElement | null>;
+}
+
+export interface WildChoice {
+  /** `fits`: a vaga do papel nesta rodada está livre. */
+  roles: ReadonlyArray<{ as: WildRole; fits: boolean }>;
+  onChoose: (as: WildRole) => void;
+  onCancel: () => void;
 }
 
 /** A figura do destino (decisoes.md 2026-11-01 (1) e 2026-11-23 (1)): a fileira; na troca, a fileira com o disco da troca; o descarte, a lápide. */
@@ -266,7 +281,28 @@ function PendingCard({
   );
 }
 
-function Choosing({ view, legal, draft, specials, pending, notice, disabled, onChoose, onUndo, onReset, onConfirm, panelRef }: EquipPanelProps) {
+/** Os dois papéis do Selvagem, com a figura e o nome das jogadas dele na rodada de Ataque; o que já foi equipado na rodada fica barrado e explica. */
+function WildRoles({ wild, disabled }: { wild: WildChoice; disabled: boolean }) {
+  return (
+    <ul role="list" aria-label="Jogadas" data-step="plays" className="carimbo-vao botoes-cresce list-none p-0">
+      {wild.roles.map(({ as, fits }) => (
+        <li key={as}>
+          <TileButton
+            tone="especial"
+            wide
+            icon={<CardLetterIcon letter={as} className={MAIN_ICON} />}
+            label={asRoleText(as, as === 'J' ? PLAY_TEXT.PLAY_J : PLAY_TEXT.PLAY_Q)}
+            disabled={disabled}
+            blocked={fits ? undefined : OPENING_LIMIT_TEXT}
+            onClick={() => wild.onChoose(as)}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Choosing({ view, legal, draft, specials, pending, notice, disabled, wild, onPick, onChoose, onUndo, onReset, onConfirm, panelRef }: EquipPanelProps) {
   const cards = view.self.pending;
   const remaining = remainingCards(view, draft);
   const complete = remaining.length === 0;
@@ -282,32 +318,39 @@ function Choosing({ view, legal, draft, specials, pending, notice, disabled, onC
   const dropZones = () => new Set(equipDropZones(view, legal, draft).keys());
   const dropCard = (cardId: string) => (key: DropKey | null) => {
     const destination = key === null ? undefined : equipDropZones(view, legal, draft).get(key);
-    if (destination !== undefined) onChoose(destination, cardId);
+    if (destination === undefined) return;
+    onPick();
+    onChoose(destination, cardId);
   };
+  const placed = draft.length + specials.length;
+  const lastPlaced = useRef(placed);
   /** O toque na carta a escolhe e leva o foco ao primeiro destino, o passo seguinte. */
   const select = (cardId: string) => {
     if (disabled) return;
+    // Com a escolha do Selvagem aberta, os destinos só voltam no próximo desenho: o foco vai a eles pelo efeito abaixo.
+    if (wild) lastPlaced.current = -1;
+    onPick();
     setPickedId(cardId);
     onPickNumeric?.(cardId);
     focusFirstStep();
   };
 
-  // Depois de cada escolha (ou de desfazer) o foco vai ao primeiro passo útil: o primeiro destino, ou o Confirmar.
-  const lastLength = useRef(draft.length);
+  // Depois de cada escolha (ou de desfazer) o foco vai ao primeiro passo útil: o primeiro destino, ou o Confirmar. As especiais também contam: a
+  // carta tocada, ou o papel do Selvagem, some com o foco que tinha.
   useEffect(() => {
-    if (lastLength.current === draft.length) return;
-    lastLength.current = draft.length;
+    if (wild || lastPlaced.current === placed) return;
+    lastPlaced.current = placed;
     panelRef.current?.querySelector<HTMLElement>('[data-foco]:not(:disabled)')?.focus();
-  }, [draft.length, panelRef]);
+  }, [placed, wild, panelRef]);
 
   const width = `calc(${remaining.length} * var(--hand-w) + ${Math.max(0, remaining.length - 1)} * 8px)`;
   const rejected = notice !== null && (notice.kind === 'rate' || notice.kind === 'rule') ? notice.text : null;
 
   return (
     <Panel panelRef={panelRef}>
-      {/* Para o leitor de tela: quantas faltam e, com tudo posto, a montagem (à vista, as cartas já estão nas fileiras como rascunho). */}
+      {/* Para o leitor de tela: a escolha do Selvagem ou quantas faltam e, com tudo posto, a montagem (à vista, as cartas já estão nas fileiras). */}
       <p aria-live="polite" className="sr-only">
-        {complete ? EQUIP_READY_TEXT : equipLeftText(remaining.length)}
+        {wild ? WILD_ROLE_TEXT : complete ? EQUIP_READY_TEXT : equipLeftText(remaining.length)}
       </p>
       {complete ? (
         <ol role="list" aria-label="Sua montagem" data-step="resumo" className="sr-only">
@@ -336,7 +379,8 @@ function Choosing({ view, legal, draft, specials, pending, notice, disabled, onC
                 index={index}
                 count={remaining.length}
                 card={card}
-                selected={card.id === selected?.id}
+                // Com o Selvagem esperando o papel, a carta escolhida é ele: nenhuma numérica fica em destaque.
+                selected={!wild && card.id === selected?.id}
                 enabled={!disabled && options.length > 0}
                 locked={disabled}
                 zones={dropZones}
@@ -353,16 +397,22 @@ function Choosing({ view, legal, draft, specials, pending, notice, disabled, onC
           data-botoes-principais
           className="botoes-linha pc:col-start-2 pc:justify-self-center"
         >
-          <TileButton
-            tone="papel"
-            icon={<UndoIcon className={MAIN_ICON} />}
-            label={UNDO_LABEL}
-            disabled={disabled}
-            blocked={draft.length + specials.length === 0 ? NOTHING_TO_UNDO_TEXT : undefined}
-            blockedIn="descricao"
-            onClick={onUndo}
-          />
-          {complete ? (
+          {wild ? (
+            <TileButton tone="papel" icon={<CancelIcon className={MAIN_ICON} />} label={CANCEL_LABEL} data-cancelar="" onClick={wild.onCancel} />
+          ) : (
+            <TileButton
+              tone="papel"
+              icon={<UndoIcon className={MAIN_ICON} />}
+              label={UNDO_LABEL}
+              disabled={disabled}
+              blocked={placed === 0 ? NOTHING_TO_UNDO_TEXT : undefined}
+              blockedIn="descricao"
+              onClick={onUndo}
+            />
+          )}
+          {wild ? (
+            <WildRoles wild={wild} disabled={disabled} />
+          ) : complete ? (
             <TileButton
               tone="ouro"
               wide
@@ -403,7 +453,7 @@ function Choosing({ view, legal, draft, specials, pending, notice, disabled, onC
             icon={<ResetIcon className={MAIN_ICON} />}
             label={RESET_LABEL}
             disabled={disabled}
-            blocked={draft.length + specials.length === 0 ? NOTHING_TO_RESET_TEXT : undefined}
+            blocked={placed === 0 ? NOTHING_TO_RESET_TEXT : undefined}
             blockedIn="descricao"
             onClick={onReset}
           />

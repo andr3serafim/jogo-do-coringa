@@ -220,6 +220,14 @@ describe('o Difícil no Equipar do começo', () => {
     expect(candidates.map((a) => (a.type === 'EQUIP' ? (a.specials ?? []).length : 0))).toEqual(candidates.map(() => 3));
   });
 
+  it('com o Selvagem sozinho na mão (regras 26), compara os dois papéis, sempre equipado', () => {
+    const s = setup({ round: 1, roundKind: 'EQUIP', phase: { kind: 'EQUIP' }, p1: { hand: ['W'], pending: [9, 8, 7] }, p2: { pending: [3] } });
+    const legal = legalActions(viewFor(s, P1));
+    const { candidates } = drain(hardSearchTotals(s, P1, legal, createRng('uma'), { ...HARD_DEFAULTS, rollouts: 1 })).value;
+    const roles = candidates.map((a) => (a.type === 'EQUIP' && typeof a.specials?.[0] === 'object' ? a.specials[0].wildAs : null));
+    expect(new Set(roles)).toEqual(new Set(['J', 'Q']));
+  });
+
   it('com uma só ao todo (regras 21, as salas de antes), compara uma montagem de cada tipo de especial, e não só as do J', () => {
     const config = { openingOnePerKind: undefined, openingSingleSpecial: true };
     const s = setup({ config, round: 1, roundKind: 'EQUIP', phase: { kind: 'EQUIP' }, p1: { hand: ['J', 'Q', 'K'], pending: [9, 8, 7, 6] }, p2: { pending: [3] } });

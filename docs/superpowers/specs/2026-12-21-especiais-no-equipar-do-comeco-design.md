@@ -2,6 +2,17 @@
 
 Pedido do autor, 2026-12-21. `RULES_VERSION` 19, chave `openingSpecials` (ligada no `DEFAULT_CONFIG`).
 
+> **Regras 26 (autor, 2026-12-24): o Selvagem entra como J ou como Q.** Nas palavras do autor: "era pra ser possível usar o selvagem como J ou Q nas
+> rodadas iniciais". Chave `openingWild`; sem ela (replays e salas de antes), ele fica na mão. Quem equipa escolhe o papel, e ele ocupa a vaga desse
+> papel na rodada: como J, não cabe outro J; dois Selvagens entram, no máximo, um como J e outro como Q. Só o Ás segue preso.
+>
+> - **Ação:** `specials` aceita, além do id, `{ cardId, wildAs: 'J' | 'Q' }`. O formato antigo segue valendo, então o protocolo não muda de versão.
+> - **Na mesa:** o toque no Selvagem o levanta e põe os botões do J e da Q (os mesmos da rodada de Ataque) no lugar dos destinos, com o Cancelar no
+>   lugar do Desfazer. Outro toque nele, Esc, o Cancelar ou uma numérica fecham a escolha. O papel já ocupado fica barrado e explica; com os dois
+>   ocupados, o toque diz "O Selvagem entra como J ou Q, e os dois já foram equipados nesta rodada."
+> - **Bots:** seguem equipando todas as que cabem, e o Selvagem só ocupa a vaga que o J ou a Q da mão não ocupam. O Difícil compara os dois papéis.
+> - O balão do Ás passa a dizer "Nas rodadas iniciais, o Ás não se equipa."
+
 > **Regras 25 (autor, 2026-12-24): até uma de cada tipo por rodada inicial.** Nas palavras do autor: "tirei Q, K, J e A. posso equipar todas menos
 > o A que fica presa até a rodada de ataque ou reção. não posso equipar 2 J, 2 k ou 2 Q de vez nas rodadas iniciais". Cada jogador equipa, em cada
 > uma das duas rodadas, no máximo um J, uma Q e um K, com ou sem a iniciativa. Chave `openingOnePerKind`, no lugar da `openingSingleSpecial` das

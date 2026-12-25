@@ -3,6 +3,9 @@
 import type { BlockReason, NoPlayReason, SpecialCard } from '@coringa/engine';
 import { noPlayReasonText } from './copy.ts';
 
+/** O balão da segunda do mesmo tipo no Equipar do começo (o texto do autor, 2026-12-22, com o limite de 2026-12-24); também o papel já ocupado, no Selvagem. */
+export const OPENING_LIMIT_TEXT = 'Só é possível equipar uma de cada tipo (J, Q e K) em cada rodada inicial.';
+
 /** O balão do K com a Guarda cheia (regras 19: a Guarda nunca passa do limite de K). */
 export const GUARD_FULL_TEXT = 'A Guarda já está no limite de K.';
 
@@ -43,13 +46,14 @@ export function cardBalloonText(card: SpecialCard, reason: NoPlayReason | null, 
   switch (reason) {
     case 'EQUIP_ROUND':
       return 'Especiais só nas rodadas de Ataque.';
-    // Regras 25 (o texto do autor, 2026-12-22, com o limite de 2026-12-24): uma de cada tipo em cada uma das duas primeiras rodadas.
+    // Regras 25: uma de cada tipo em cada uma das duas primeiras rodadas. O Selvagem (regras 26) só chega aqui com as vagas do J e da Q ocupadas.
     case 'OPENING_LIMIT':
-      return 'Só é possível equipar uma de cada tipo (J, Q e K) em cada rodada inicial.';
+      return card.kind === 'WILD' ? 'O Selvagem entra como J ou Q, e os dois já foram equipados nesta rodada.' : OPENING_LIMIT_TEXT;
     case 'OPENING_DONE':
       return 'Você já fechou o Equipar desta rodada.';
     case 'OPENING_KIND':
-      return 'Nas rodadas iniciais, só J, Q e K se equipam.';
+      // O Selvagem só cai aqui nas partidas de antes das regras 26.
+      return card.kind === 'A' ? 'Nas rodadas iniciais, o Ás não se equipa.' : 'Nas rodadas iniciais, só J, Q e K se equipam.';
     case 'FUSION_COLLECTION':
       return 'Escolha a especial do Mausoléu primeiro.';
     case 'LUCK_SLOT_CHOICE':

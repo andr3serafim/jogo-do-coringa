@@ -7,7 +7,7 @@
 //
 // Automações (spec §3.5, §3.6, §3.7): o passe automático, a ordem automática e o envio antecipado do
 // Equipar saem daqui, sempre por `deps.setTimer`/`deps.clearTimer`. Só o passe e a ordem levam `auto`.
-import type { Destination, PlayerId, PlayerView } from '@coringa/engine';
+import type { Destination, EquipSpecial, PlayerId, PlayerView } from '@coringa/engine';
 import {
   SLOW_RETRY_CODES,
   type AckMessage,
@@ -22,7 +22,7 @@ import {
 } from '@coringa/protocol';
 import { isPassOnlyReaction } from './automation.ts';
 import { AUTO_PASS_NOTICE, RATE_NOTICE } from './copy.ts';
-import { completeDraft, equipAction, EQUIP_AUTO_SEND_MS, nextDestinations, openingSpecialIds, remainingCards, shouldAutoSendEquip, type EquipPick } from './equip.ts';
+import { completeDraft, equipAction, EQUIP_AUTO_SEND_MS, nextDestinations, openingAccepts, remainingCards, shouldAutoSendEquip, type EquipPick } from './equip.ts';
 import { desolationAfter } from './desolation.ts';
 import { keptLocksAfter, NO_KEPT, type KeptLocks } from './kept-locks.ts';
 import { appendHistory, appendNote, EMPTY_HISTORY, forGame, returnNote, roomNames, type HistoryState } from './history.ts';
@@ -80,8 +80,8 @@ export interface SessionSnapshot {
   receivedAt: number;
   /** As escolhas do Equipar (carta e destino), na ordem em que as cartas entram. Zera quando a época muda. */
   equipDraft: EquipPick[];
-  /** As especiais da mão (J, Q, K) que entram no Equipar do começo (regras 19), na ordem dos toques. Zera quando a época muda. */
-  equipSpecials: string[];
+  /** As especiais da mão que entram no Equipar do começo (regras 19 e 26), na ordem dos toques. Zera quando a época muda. */
+  equipSpecials: EquipSpecial[];
   /** `thisPage`: esta página confirmou; `earlier`: a `view` já diz que sim (página recarregada). */
   equipConfirmed: 'none' | 'thisPage' | 'earlier';
   /** O que mudou na mesa desde a sua última jogada voluntária e ainda não foi visto. */
@@ -204,7 +204,7 @@ export class Session {
 
   // Equipar
   #draft: EquipPick[] = [];
-  #specials: string[] = [];
+  #specials: EquipSpecial[] = [];
   /** A ordem dos toques do Equipar (numérica ou especial), para o Desfazer tirar o último. */
   #equipSteps: Array<'card' | 'special'> = [];
   #equipSentEpoch: number | null = null;
@@ -382,14 +382,13 @@ export class Session {
   }
 
   /**
-   * Põe uma especial da mão no rascunho do Equipar do começo (regras 19). Só as que a regra do motor aceita (`openingSpecialIds`); a
-   * escolhida sai da mão desenhada, e o Desfazer ou o Recomeçar a devolvem.
+   * Põe uma especial da mão no rascunho do Equipar do começo (regras 19; o Selvagem vai com o papel, regras 26). Só as que a regra do motor
+   * aceita (`openingAccepts`); a escolhida sai da mão desenhada, e o Desfazer ou o Recomeçar a devolvem.
    */
-  equipAddSpecial(cardId: string): void {
+  equipAddSpecial(special: EquipSpecial): void {
     const { state, legal } = this.#snapshot;
-    if (!state || !this.#canEquip() || this.#specials.includes(cardId)) return;
-    if (!openingSpecialIds(state.view, legal, this.#specials).has(cardId)) return;
-    this.#specials = [...this.#specials, cardId];
+    if (!state || !this.#canEquip() || !openingAccepts(state.view, legal, this.#specials, special)) return;
+    this.#specials = [...this.#specials, special];
     this.#equipSteps = [...this.#equipSteps, 'special'];
     this.#update({});
     this.#reconcileEquip();

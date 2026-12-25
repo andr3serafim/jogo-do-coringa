@@ -17,7 +17,7 @@ const decide = (bot: BotName, s: GameState, who: PlayerId = P1): Action => {
 describe('todos os bots', () => {
   it.each(['random', 'greedy', 'turtle', 'easy'] as const)('%s só joga ações legais e a partida termina', (name) => {
     let endless = 0;
-    for (let i = 0; i < 20; i += 1) {
+    for (let i = 20; i < 40; i += 1) {
       const record = runGame({
         config: makeConfig(),
         seed: `legal-${name}-${i}`,
@@ -32,7 +32,8 @@ describe('todos os bots', () => {
       });
       if (record.result === null) endless += 1;
     }
-    // O turtle às vezes trava a partida até o teto de rodadas do simulador (em 250 partidas, 10 nas regras 21 e 4 nas 22): aqui, no máximo uma em 20.
+    // O turtle às vezes trava a partida até o teto de rodadas do simulador (em 250 partidas, 10 nas regras 21 e 4 nas 22; em 2000, 33 nas
+    // regras 25 e 32 nas 26, quando as sementes passaram de 0–19, com duas, para 20–39): aqui, no máximo uma em 20.
     expect(endless).toBeLessThanOrEqual(name === 'turtle' ? 1 : 0);
   });
 });

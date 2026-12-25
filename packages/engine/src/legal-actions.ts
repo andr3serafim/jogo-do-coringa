@@ -4,7 +4,7 @@ import { discardsOwed } from './config.ts';
 import { canExtraDraw } from './extra-draw.ts';
 import { canCollectSpecial, specialResurrectionChoices } from './mausoleum.ts';
 import { graveyardIsBlocked, resurrectionRows } from './quads.ts';
-import type { Action, Destination, PlayerView, ReactionTrigger, RowName, SpecialCard, SpecialKind } from './types.ts';
+import type { Action, Destination, EquipSpecial, PlayerView, ReactionTrigger, RowName, SpecialCard, SpecialKind } from './types.ts';
 
 const firstOf = (cards: SpecialCard[], kind: SpecialKind): SpecialCard | undefined => cards.find((c) => c.kind === kind);
 const defined = (c: SpecialCard | undefined): c is SpecialCard => c !== undefined;
@@ -126,19 +126,32 @@ function equipOptions(view: PlayerView): Destination[][] {
 }
 
 /**
- * As escolhas de especiais do Equipar do começo (regras 19), uma por quantidade de J, Q e K, das primeiras da mão de cada tipo: de nenhuma
- * até o que cabe (`openingRoom`: uma de cada, nas regras 25) e, nas regras 21, no máximo uma ao todo (`openingLimit`). Fora do começo, só a escolha vazia.
+ * As escolhas de especiais do Equipar do começo (regras 19), uma por quantidade de J, Q e K e de Selvagens em cada papel (regras 26), das
+ * primeiras da mão de cada tipo: de nenhuma até o que cabe (`openingRoom`: uma de cada, nas regras 25) e, nas regras 21, no máximo uma ao todo
+ * (`openingLimit`). Fora do começo, só a escolha vazia.
  */
-export function openingChoices(view: PlayerView): string[][] {
+export function openingChoices(view: PlayerView): EquipSpecial[][] {
   if (!openingSpecialsOn(view.config, view.round)) return [[]];
   const self = view.self;
   const room = openingRoom(view.config, self, view.initiative === view.me);
-  const ofKind = (kind: 'J' | 'Q' | 'K') => self.hand.filter((c) => c.kind === kind).map((c) => c.id);
-  const limit = room;
-  const counts = (kind: 'J' | 'Q' | 'K') => Array.from({ length: Math.min(limit[kind], ofKind(kind).length) + 1 }, (_, n) => ofKind(kind).slice(0, n));
-  return counts('J')
-    .flatMap((js) => counts('Q').flatMap((qs) => counts('K').map((ks) => [...js, ...qs, ...ks])))
-    .filter((ids) => ids.length <= openingLimit(view.config));
+  const ofKind = (kind: SpecialKind) => self.hand.filter((c) => c.kind === kind).map((c) => c.id);
+  const wilds = view.config.openingWild === true ? ofKind('WILD') : [];
+  const upTo = (max: number) => Array.from({ length: max + 1 }, (_, n) => n);
+  const kings = ofKind('K');
+  const kingChoices = upTo(Math.min(room.K, kings.length)).map((n) => kings.slice(0, n));
+  /** As escolhas de um papel com os `free` Selvagens que sobram: as cartas dele e, na vaga que restar, os Selvagens. */
+  const ofRole = (role: 'J' | 'Q', free: string[]) => {
+    const cards = ofKind(role);
+    return upTo(Math.min(room[role], cards.length)).flatMap((n) =>
+      upTo(Math.min(room[role] - n, free.length)).map((w) => ({
+        specials: [...cards.slice(0, n), ...free.slice(0, w).map((cardId): EquipSpecial => ({ cardId, wildAs: role }))],
+        free: free.slice(w),
+      })),
+    );
+  };
+  return ofRole('J', wilds)
+    .flatMap((js) => ofRole('Q', js.free).flatMap((qs) => kingChoices.map((ks) => [...js.specials, ...qs.specials, ...ks])))
+    .filter((specials) => specials.length <= openingLimit(view.config));
 }
 
 /**
@@ -303,7 +316,7 @@ export function legalActions(view: PlayerView): Action[] {
       const owed = discardsOwed(view.config, view.self.hand.length);
       if (owed > 0) return discardOptions(view.self.hand, owed);
       const arrangements = equipOptions(view);
-      // As especiais do começo (regras 19): uma variante por quantidade de J, Q e K (as cartas do mesmo tipo dão o mesmo resultado).
+      // As especiais do começo (regras 19 e 26): uma variante por quantidade em cada papel (as cartas do mesmo tipo dão o mesmo resultado).
       return openingChoices(view).flatMap((specials) =>
         arrangements.map((destinations): Action => (specials.length > 0 ? { type: 'EQUIP', destinations, specials } : { type: 'EQUIP', destinations })),
       );

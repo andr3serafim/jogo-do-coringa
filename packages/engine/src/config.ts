@@ -39,6 +39,8 @@ export const DEFAULT_CONFIG: RulesConfig = {
   openingSpecials: true,
   // Regras 25 (autor em 2026-12-24): em cada uma dessas duas rodadas, até uma de cada tipo, para os dois jogadores (nas regras 21, uma só ao todo).
   openingOnePerKind: true,
+  // Regras 26 (autor em 2026-12-24): nelas o Selvagem também se equipa, como J ou como Q, na vaga desse papel.
+  openingWild: true,
   // Regras 20 (autor em 2026-12-22): a trinca numérica formada no turno de quem está sem a iniciativa vale uma Compra extra.
   extraDraw: true,
   // Regras 22 (autor em 2026-12-23): a trinca do Equipar da rodada 4 em diante também vale.
@@ -141,6 +143,7 @@ export function validateConfig(c: RulesConfig): ConfigError | null {
       'openingSingleSpecial deve ser verdadeiro ou falso',
     ],
     [c.openingOnePerKind === undefined || typeof c.openingOnePerKind === 'boolean', 'openingOnePerKind deve ser verdadeiro ou falso'],
+    [c.openingWild === undefined || typeof c.openingWild === 'boolean', 'openingWild deve ser verdadeiro ou falso'],
     [c.extraDraw === undefined || typeof c.extraDraw === 'boolean', 'extraDraw deve ser verdadeiro ou falso'],
     [
       c.extraDrawFromEquip === undefined || typeof c.extraDrawFromEquip === 'boolean',

@@ -3,7 +3,7 @@
 // capa rosa, embaixo, com a mão; e o histórico numa gaveta (no PC, pela direita, por cima da mesa: decisoes.md 2026-11-26 (8), D1). É só vista: as interações chegam por props (`onSelectCard`, `onSelectTarget`, `onSeen`, `onOpenGraveyard`,
 // `onOpenMenu`) e a barra de ação entra pelo `actionBar`. Quem liga isso à sessão é a `PlayTable`. A textura de xilogravura vai só nos títulos e no grão do papel, por baixo
 // do conteúdo (spec §10.7). No tutorial, o `hint` traz o painel da dica (logo acima da mão, em todas as larguras) e o que ela acende: a carta e o botão da jogada sugerida (`data-acesa`, desenhado em `styles.css`).
-import { equipIsAutomaticByCount, type PlayerId } from '@coringa/engine';
+import { equipIsAutomaticByCount, equipSpecialId, type EquipSpecial, type PlayerId } from '@coringa/engine';
 import type { Deadline, StateMessage } from '@coringa/protocol';
 import * as m from 'motion/react-m';
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
@@ -101,7 +101,7 @@ export interface TableProps {
 
 const NO_TARGETS: ReadonlySet<string> = new Set();
 const NO_DRAFT: ReadonlySet<string> = new Set();
-const NO_SPECIALS: readonly string[] = [];
+const NO_SPECIALS: readonly EquipSpecial[] = [];
 
 /** Sem `state` ainda não há o que desenhar. */
 export function Table(props: TableProps) {
@@ -206,10 +206,11 @@ function TableView({
   const specials = equipping && snapshot.equipConfirmed !== 'earlier' ? snapshot.equipSpecials : NO_SPECIALS;
   const withRows = board ? { ...view.self, attackRow: board.attackRow, defenseRow: board.defenseRow } : view.self;
   const self = specials.length > 0 ? { ...withRows, ...draftSpecials(withRows, specials) } : withRows;
-  const draftIds = board || specials.length > 0 ? new Set([...moves.map((pick) => pick.cardId), ...specials]) : NO_DRAFT;
+  const specialIds = specials.map(equipSpecialId);
+  const draftIds = board || specials.length > 0 ? new Set([...moves.map((pick) => pick.cardId), ...specialIds]) : NO_DRAFT;
 
   // No celular a mesa rola por dentro e a sua fileira pode estar fora da vista: a última carta posta vem para a vista.
-  const draftKey = [...moves.map((pick) => `${pick.cardId}:${pick.destination}`), ...specials].join(',');
+  const draftKey = [...moves.map((pick) => `${pick.cardId}:${pick.destination}`), ...specialIds].join(',');
   useEffect(() => {
     if (draftKey === '') return;
     const drafts = document.querySelectorAll('[data-rascunho]');

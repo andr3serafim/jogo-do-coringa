@@ -35,6 +35,28 @@ describe('reflectedDamage (regra 7)', () => {
   });
 });
 
+describe('greedy no Equipar do começo (regras 26)', () => {
+  const equip = (hand: PlayerSetup['hand'], theirs: PlayerSetup = {}, mine: PlayerSetup = {}) => {
+    const s = setup({ round: 2, roundKind: 'EQUIP', phase: { kind: 'EQUIP' }, p1: { hand, attack: [9, 8], defense: [2], pending: [5], ...mine }, p2: { pending: [3], ...theirs } });
+    const action = decide(greedyBot, s);
+    if (action.type !== 'EQUIP') throw new Error(action.type);
+    // O papel com que cada especial entra: o tipo da carta ou, no Selvagem, `W` e o papel.
+    return (action.specials ?? []).map((x) => (typeof x === 'string' ? s.players[0].hand.find((c) => c.id === x)!.kind : `W${x.wildAs}`)).toSorted();
+  };
+
+  it('equipa o Selvagem no papel que vale mais na mesa', () => {
+    // Ataque forte contra Defesa curta: o J. Fileiras só de Defesa contra um Ataque grande: a Q.
+    expect(equip(['W'], { defense: [4] })).toEqual(['WJ']);
+    expect(equip(['W'], { attack: [10, 10, 9] }, { attack: [], defense: [9, 8], pending: [] })).toEqual(['WQ']);
+  });
+
+  it('o Selvagem só ocupa a vaga que o J ou a Q da mão deixam: com os dois, ele fica', () => {
+    expect(equip(['J', 'Q', 'K', 'W'], { defense: [4] })).toEqual(['J', 'K', 'Q']);
+    expect(equip(['J', 'W'], { defense: [4] })).toEqual(['J', 'WQ']);
+    expect(equip(['W', 'W'], { defense: [4] })).toEqual(['WJ', 'WQ']);
+  });
+});
+
 describe('greedy', () => {
   it('usa a Compra extra antes de tudo e põe a numérica onde a mesa ganha mais', () => {
     const s = setup({ initiative: P2, p1: { attack: [7, 7, 7], attackBuffs: ['J', 'J'], defense: [2] } });

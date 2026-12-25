@@ -16,7 +16,7 @@ import { REVEAL } from '../../src/model/table-motion.ts';
 import { DEFAULT_PREFS, type Prefs } from '../../src/model/storage.ts';
 import { PlayTable } from '../../src/ui/table/PlayTable.tsx';
 import { pickCards } from '../../src/ui/table/ActionBar.tsx';
-import { deferredAck, FakeConnection, scenarioAt, stateMessage, type ViewSpec } from '../fixtures.ts';
+import { deferredAck, FakeConnection, scenarioAt, stateMessage, type CardSpec, type ViewSpec } from '../fixtures.ts';
 import { ATTACK_BUTTON, roomMessage, seriousViolations, startsWith } from './support.tsx';
 
 const seatOf = (playerId: 'p1' | 'p2', nickname: string, extra: { connected?: boolean; woAt?: number } = {}) => ({
@@ -1542,9 +1542,128 @@ describe('as especiais no Equipar do começo (regras 19)', () => {
   it('o Ás fica na mão: o toque só explica', async () => {
     const m = mount(OPENING);
     await m.user.click(handCard(/^A, Armadilha, de /));
-    expect(screen.getByText('Nas rodadas iniciais, só J, Q e K se equipam.')).toBeInTheDocument();
+    expect(screen.getByText('Nas rodadas iniciais, o Ás não se equipa.')).toBeInTheDocument();
     expect(handCard(/^A, Armadilha, de /)).toBeInTheDocument();
     expect(m.session.snapshot().equipSpecials).toEqual([]);
+  });
+
+  describe('o Selvagem (regras 26)', () => {
+    const withHand = (...hand: CardSpec[]): ViewSpec => ({ ...OPENING, self: { ...OPENING.self, hand } });
+    const AS_J = 'como J: Bônus de ataque';
+    const AS_Q = 'como Q: Bônus de defesa';
+    const wildCard = () => handCard(/^Coringa Selvagem/);
+    const role = (name: string) => inEquip().getByRole('button', { name });
+    const wildId = (m: ReturnType<typeof mount>) => m.view.self.hand.find((c) => c.kind === 'WILD')!.id;
+
+    it.each([
+      ['J', AS_J],
+      ['Q', AS_Q],
+    ] as const)('o toque abre os dois papéis no lugar dos destinos; como %s, ele entra na mesa como rascunho e vai no Confirmar', async (as, name) => {
+      const m = mount(withHand('WILD', 'K'));
+      await m.user.click(wildCard());
+      expect(wildCard()).toHaveAttribute('aria-pressed', 'true');
+      expect(role(AS_J)).toHaveFocus();
+      expect(role(AS_Q)).toBeEnabled();
+      expect(inEquip().queryByRole('button', { name: 'Equipar ataque' })).not.toBeInTheDocument();
+      expect(m.session.snapshot().equipSpecials).toEqual([]);
+
+      await m.user.click(role(name));
+      expect(handList().queryByRole('button', { name: /^Coringa Selvagem/ })).not.toBeInTheDocument();
+      const draft = document.querySelectorAll('[data-campo="p1"] [data-rascunho]');
+      expect(draft).toHaveLength(1);
+      expect(document.querySelectorAll(`[data-campo="p1"] [aria-label^="Coringa Selvagem como ${as}"]`)).toHaveLength(1);
+      expect(role('Equipar ataque')).toHaveFocus();
+      await choose(m, 'Equipar ataque');
+      await m.user.click(role('Confirmar'));
+      const action = sentAction(m);
+      expect(action.type === 'EQUIP' ? action.specials : undefined).toEqual([{ cardId: wildId(m), wildAs: as }]);
+    });
+
+    it('o Desfazer o devolve à mão, e ele pode entrar no outro papel', async () => {
+      const m = mount(withHand('WILD'));
+      await m.user.click(wildCard());
+      await m.user.click(role(AS_J));
+      await m.user.click(role('Desfazer'));
+      await m.user.click(wildCard());
+      await m.user.click(role(AS_Q));
+      expect(m.session.snapshot().equipSpecials).toEqual([{ cardId: wildId(m), wildAs: 'Q' }]);
+    });
+
+    it('Cancelar, Esc, outro toque nele ou uma numérica fecham a escolha sem equipar nada', async () => {
+      const m = mount(withHand('WILD'));
+      const open = () => m.user.click(wildCard());
+      const closed = () => {
+        expect(inEquip().queryByRole('button', { name: AS_J })).not.toBeInTheDocument();
+        expect(role('Desfazer')).toBeInTheDocument();
+        expect(role('Equipar ataque')).toBeInTheDocument();
+        expect(m.session.snapshot().equipSpecials).toEqual([]);
+      };
+      await open();
+      await m.user.click(role('Cancelar'));
+      closed();
+      await open();
+      await m.user.keyboard('{Escape}');
+      closed();
+      await open();
+      await open();
+      closed();
+      await open();
+      await m.user.click(within(inEquip().getByRole('list', { name: 'Suas numéricas' })).getByRole('button'));
+      closed();
+      // Como em qualquer toque numa numérica, o foco vai ao primeiro destino.
+      expect(role('Equipar ataque')).toHaveFocus();
+    });
+
+    it('com o J posto, o papel de J fica barrado e explica; com o J e a Q, o toque no Selvagem só explica', async () => {
+      const m = mount(withHand('J', 'Q', 'WILD'));
+      await m.user.click(handCard(/^J, Bônus de ataque, de /));
+      await m.user.click(wildCard());
+      const barred = role(`${AS_J} Só é possível equipar uma de cada tipo (J, Q e K) em cada rodada inicial.`);
+      expect(barred).toHaveAttribute('aria-disabled', 'true');
+      expect(role(AS_Q)).toHaveFocus();
+      await m.user.click(barred);
+      expect(m.session.snapshot().equipSpecials).toHaveLength(1);
+
+      await m.user.click(handCard(/^Q, Bônus de defesa, de /));
+      expect(m.session.snapshot().equipSpecials).toHaveLength(2);
+      expect(inEquip().queryByRole('button', { name: AS_Q })).not.toBeInTheDocument();
+      await m.user.click(wildCard());
+      expect(screen.getByText('O Selvagem entra como J ou Q, e os dois já foram equipados nesta rodada.')).toBeInTheDocument();
+      expect(m.session.snapshot().equipSpecials).toHaveLength(2);
+    });
+
+    it('ele ocupa a vaga: como J, o J da mão passa a explicar; dois Selvagens entram um em cada papel', async () => {
+      const m = mount(withHand('J', 'WILD', 'WILD'));
+      await m.user.click(handList().getAllByRole('button', { name: /^Coringa Selvagem/ })[0]!);
+      await m.user.click(role(AS_J));
+      await m.user.click(handCard(/^J, Bônus de ataque, de /));
+      expect(screen.getByText('Só é possível equipar uma de cada tipo (J, Q e K) em cada rodada inicial.')).toBeInTheDocument();
+      await m.user.click(wildCard());
+      await m.user.click(role(AS_Q));
+      expect(m.session.snapshot().equipSpecials).toMatchObject([{ wildAs: 'J' }, { wildAs: 'Q' }]);
+    });
+
+    it('sem numéricas, a escolha toma o lugar do Confirmar e ele volta depois', async () => {
+      const m = mount({ ...OPENING, self: { ...OPENING.self, pending: [], hand: ['WILD'] } });
+      await m.user.click(wildCard());
+      expect(inEquip().queryByRole('button', { name: 'Confirmar' })).not.toBeInTheDocument();
+      await m.user.click(role(AS_J));
+      expect(role('Confirmar')).toHaveFocus();
+    });
+
+    it('numa sala de antes das regras 26, ele segue na mão e o toque explica', async () => {
+      const m = mount({ ...withHand('WILD', 'J'), config: { openingSpecials: true, openingWild: undefined } });
+      await m.user.click(wildCard());
+      expect(screen.getByText('Nas rodadas iniciais, só J, Q e K se equipam.')).toBeInTheDocument();
+      expect(inEquip().queryByRole('button', { name: AS_J })).not.toBeInTheDocument();
+    });
+
+    it('axe: com a escolha aberta e com um papel barrado', async () => {
+      const m = mount(withHand('J', 'WILD'));
+      await m.user.click(handCard(/^J, Bônus de ataque, de /));
+      await m.user.click(wildCard());
+      expect(await seriousViolations(m.container)).toEqual([]);
+    });
   });
 
   it('fora do começo, as especiais seguem na mão', async () => {
