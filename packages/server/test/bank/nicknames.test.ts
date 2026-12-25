@@ -49,6 +49,11 @@ describe('o que é o mesmo apelido', () => {
     expect(new Set(same)).toEqual(new Set(['andre']));
   });
 
+  it.each(['\u3164', '\uffa0', '\u115f', '\u1160', '\u2800', '\u180e', '\u061c', '\u034f', '\u17b4'])('a letra invisível %j não faz um segundo apelido igual na tela', async (blank) => {
+    expect(await keys(`Du${blank}da`)).toEqual(['duda']);
+    expect(await claim(ana, blank)).toEqual({ ok: false, error: 'EMPTY' });
+  });
+
   it('pontuação e emoji diferenciam', async () => {
     const other = await keys('Duda', 'Duda.', 'a_b-c', 'abc', '🔥🔥', '🔥');
     expect(new Set(other).size).toBe(6);

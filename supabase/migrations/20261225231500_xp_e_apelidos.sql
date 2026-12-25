@@ -277,7 +277,7 @@ create function private.nickname_key(nickname text) returns text
 language sql immutable security definer set search_path = '' as $$
   select regexp_replace(
     normalize(lower(normalize(nickname, NFKD)), NFKD),
-    '[\u0300-\u036f\s\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufe00-\ufe0f\ufeff]', '', 'g'
+    '[\u0300-\u036f\s\u00ad\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u2800\ufe00-\ufe0f\ufeff]', '', 'g'
   )
 $$;
 
