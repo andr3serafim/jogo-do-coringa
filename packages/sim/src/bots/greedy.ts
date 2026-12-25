@@ -84,10 +84,16 @@ function chooseEquip(view: PlayerView, legal: Action[], rng: Rng): Action {
   );
 }
 
-/** No Equipar do começo (regras 19 e 25), o bot nunca deixa de equipar a especial que cabe: fica com as montagens de mais especiais. */
+/**
+ * No Equipar do começo (regras 19, 25 e 26), o bot nunca deixa de equipar a especial que cabe: fica com as montagens de mais especiais e, entre
+ * elas, com as de menos Selvagens (com um J na mão, o Selvagem não toma a vaga dele).
+ */
 export function mostSpecials<T extends Extract<Action, { type: 'EQUIP' }>>(options: T[]): T[] {
+  const wilds = (a: T) => (a.specials ?? []).filter((special) => typeof special !== 'string').length;
   const most = Math.max(0, ...options.map((a) => a.specials?.length ?? 0));
-  return options.filter((a) => (a.specials?.length ?? 0) === most);
+  const full = options.filter((a) => (a.specials?.length ?? 0) === most);
+  const fewest = Math.min(...full.map(wilds));
+  return full.filter((a) => wilds(a) === fewest);
 }
 
 /** Escolha da ordem pela situação de vida: 1º com letal; senão, 1º só se estiver atrás. */

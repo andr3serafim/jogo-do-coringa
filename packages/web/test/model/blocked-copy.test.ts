@@ -35,7 +35,10 @@ describe('cardBalloonText: o balão curto da carta com cadeado (spec §4.1)', ()
     expect(text('EQUIP_ROUND')).toBe('Especiais só nas rodadas de Ataque.');
     expect(text('OPENING_LIMIT')).toBe('Só é possível equipar uma de cada tipo (J, Q e K) em cada rodada inicial.');
     expect(text('OPENING_DONE')).toBe('Você já fechou o Equipar desta rodada.');
-    expect(text('OPENING_KIND')).toBe('Nas rodadas iniciais, só J, Q e K se equipam.');
+    expect(text('OPENING_LIMIT', { id: 'w', kind: 'WILD' })).toBe('O Selvagem entra como J ou Q, e os dois já foram equipados nesta rodada.');
+    expect(text('OPENING_KIND')).toBe('Nas rodadas iniciais, o Ás não se equipa.');
+    // As partidas de antes das regras 26.
+    expect(text('OPENING_KIND', { id: 'w', kind: 'WILD' })).toBe('Nas rodadas iniciais, só J, Q e K se equipam.');
     expect(text('ORDER_CHOICE')).toBe('Espere a escolha da ordem.');
     expect(text('OPPONENT_TURN')).toBe('Espere a sua vez.');
     expect(text('REACTION_TRAP_ONLY')).toBe('Na reação, só o A responde.');

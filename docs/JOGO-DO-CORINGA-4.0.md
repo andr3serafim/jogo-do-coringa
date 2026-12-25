@@ -55,7 +55,7 @@ desses limites: o J, a Q ou o K que não cabe fica na mão, ou volta ao cemitér
 4.1. O ciclo é: **Equipar, Equipar, Ataque, Equipar, Ataque, Equipar, Ataque…** (duas de Equipar no começo, depois alternando).
 
 4.2. As especiais só se jogam nas rodadas de **Ataque**. No Equipar elas ficam na mão, com uma exceção: nas **duas rodadas de Equipar do
-começo**, você também equipa **uma** especial (J, Q ou K) por rodada (5.9).
+começo**, você também equipa até **uma de cada tipo** (J, Q e K; o Selvagem entra como J ou como Q) por rodada (5.9).
 
 ## 5. A rodada de Equipar
 
@@ -79,10 +79,11 @@ com as duas cheias.
 5.8. Depois da revelação, quem formou uma **quadra** (11.4) pode usar a Ressurreição na hora (11.5). Quem tem a iniciativa
 decide primeiro. Antes disso, quem formou uma **trinca** sem a iniciativa, da rodada 4 em diante, usa a Compra extra (11.9).
 
-5.9. **As especiais no Equipar do começo** (regras 19 e 25, `RULES_VERSION` 25): em cada uma das duas primeiras rodadas, você também pode pôr da
+5.9. **As especiais no Equipar do começo** (regras 19, 25 e 26, `RULES_VERSION` 26): em cada uma das duas primeiras rodadas, você também pode pôr da
 mão **até uma especial de cada tipo**: um J nos Bônus de Ataque, uma Q nos Bônus de Defesa e um K na Guarda, mas nunca duas do mesmo tipo na mesma
 rodada. O limite é o mesmo para os dois jogadores, com ou sem a iniciativa. Elas vão em segredo, junto com as numéricas, e aparecem na
-revelação; as repetidas esperam na mão. O Ás e o Selvagem não se equipam nessas rodadas: o Ás espera a rodada de Ataque ou uma reação. A carta que o Slot da Sorte ou a coleta da Ressurreição trouxer na revelação não conta nesse limite.
+revelação; as repetidas esperam na mão. O **Selvagem** também se equipa, como J ou como Q, à sua escolha, e ocupa a vaga dessa carta: como J, não cabe
+outro J na mesma rodada. Só o Ás não se equipa nessas rodadas: ele espera a rodada de Ataque ou uma reação. A carta que o Slot da Sorte ou a coleta da Ressurreição trouxer na revelação não conta nesse limite.
 Nada acontece nesse momento: não há janela de reação, e os efeitos só valem a partir da 3ª rodada:
 - com 4 Q, o escudo da Defesa Absoluta liga no começo da 3ª rodada;
 - a cura passiva (2 K ou mais) fica ativa, mas só começa a valer na 3ª rodada;

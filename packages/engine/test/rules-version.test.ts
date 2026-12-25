@@ -85,6 +85,10 @@ const RULES_DIGESTS: Record<number, string> = {
   // onze partidas foram regravadas; mudaram 4 snapshots (greedy-0, greedy-2, random-tudo-desligado e sem-selvagens), e o vencedor trocou em
   // greedy-0 e em sem-selvagens.
   25: '27b398ddfa791c79262530bc9cd00b8cd9a48090cda31a2d628878b137e6e371',
+  // 26 (autor em 2026-12-24): nas rodadas de Equipar do começo, o Selvagem também se equipa, como J ou como Q, na vaga desse papel (`openingWild`), e
+  // os bots o equipam quando a vaga sobra. As onze partidas foram regravadas; mudaram 2 snapshots (turtle-0 e random-1), e o vencedor trocou em
+  // random-1.
+  26: 'e81587324473268517bac362b6ecff1d0c4d27ab1d8bbb83a1b8cbdece470993',
 };
 
 const GOLDEN_DIR = new URL('./__snapshots__/golden/', import.meta.url);

@@ -164,11 +164,11 @@ for (const viewport of [
 // A faixa de baixo no PC (a mão e os botões) fica no mínimo, colada no pé da tela, quando os campos rolam por dentro (tela baixa, ou as
 // marcas de estado e as zonas crescendo a coluna dos especiais). O que desce além da caixa (a carta sem jogada, 8 px; o fio de ouro da que
 // joga, 4 px, que respira; a faísca do Atacar armado) contava como rolagem do `<main>`, e a barra aparecia, fixa ou piscando no ritmo da
-// respiração das cartas. No treino da semente dos E2E, a 1366 × 657, o primeiro Equipar tem o J sem jogada na mão e os campos rolando.
+// respiração das cartas. No treino da semente dos E2E, a 1366 × 657, o primeiro Equipar tem o Ás sem jogada na mão e os campos rolando.
 test('a mesa no PC de 1366 × 657, com os campos rolando: a página não ganha barra de rolagem', async ({ page }) => {
   const guard = failOnConsoleErrors(page);
   await page.setViewportSize({ width: 1366, height: 657 });
-  await page.goto('/treino?semente=e2e2631-1&nivel=medio');
+  await page.goto('/treino?semente=e2e2631&nivel=medio');
   const main = page.getByRole('main', { name: 'Mesa' });
   await expect(main.locator('li[data-sem-jogada]')).toHaveCount(1);
   const fieldsScroll = await page.evaluate(() => {
@@ -203,7 +203,7 @@ for (const viewport of [
   test(`a mesa no PC de ${viewport.width} × ${viewport.height}, no primeiro Equipar: os campos não rolam`, async ({ page }) => {
     const guard = failOnConsoleErrors(page);
     await page.setViewportSize(viewport);
-    await page.goto('/treino?semente=e2e2631-1&nivel=medio');
+    await page.goto('/treino?semente=e2e2631&nivel=medio');
     const main = page.getByRole('main', { name: 'Mesa' });
     await expect(main.locator('li[data-sem-jogada]')).toHaveCount(1);
     const over = await page.evaluate(() => {

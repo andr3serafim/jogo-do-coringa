@@ -171,12 +171,16 @@ function orderCandidates(state: GameState, seat: PlayerId, legal: Action[], seed
     .map((action) => ({ action, value: boardScore(placeEquip(view, action), view.opponent) }));
   const sorted = scored.sort((a, b) => b.value - a.value).map((s) => s.action);
   // No Equipar do começo, as montagens que equipam tudo o que cabe (`mostSpecials`) vêm antes do corte: a avaliação da mesa não conta o K, e sem isso
-  // a mesma montagem sem ele tomaria o lugar de outra. A melhor de cada tipo sai primeiro, para quando só cabe uma especial (regras 21).
+  // a mesma montagem sem ele tomaria o lugar de outra. Com uma especial só, a melhor de cada papel sai primeiro (regras 21; o Selvagem como J e como Q).
   const full = mostSpecials(sorted);
-  const kindOf = (a: Action | undefined) => (a?.type === 'EQUIP' && a.specials?.length === 1 ? view.self.hand.find((c) => c.id === a.specials![0])?.kind : undefined);
-  const tried = new Set([undefined, kindOf(head[0])]);
-  const perKind = full.filter((a) => !tried.has(kindOf(a)) && tried.add(kindOf(a)));
-  return [...head, ...new Set([...perKind, ...full, ...sorted])];
+  const roleOf = (a: Action | undefined) => {
+    const [special, ...others] = a?.type === 'EQUIP' ? (a.specials ?? []) : [];
+    if (special === undefined || others.length > 0) return undefined;
+    return typeof special === 'string' ? view.self.hand.find((c) => c.id === special)?.kind : special.wildAs;
+  };
+  const tried = new Set([undefined, roleOf(head[0])]);
+  const perRole = full.filter((a) => !tried.has(roleOf(a)) && tried.add(roleOf(a)));
+  return [...head, ...new Set([...perRole, ...full, ...sorted])];
 }
 
 /**

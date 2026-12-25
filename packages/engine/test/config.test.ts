@@ -41,6 +41,8 @@ describe('config', () => {
       openingSpecials: true,
       // Regras 25: até uma de cada tipo em cada uma dessas rodadas.
       openingOnePerKind: true,
+      // Regras 26: o Selvagem entra nelas como J ou como Q.
+      openingWild: true,
     });
   });
 
@@ -116,6 +118,11 @@ describe('a Ressurreição da quadra na config (ponto 16)', () => {
   it('openingOnePerKind (regras 25): sem o campo vale (a regra de antes); com ele, verdadeiro ou falso', () => {
     expect(validateConfig({ ...makeConfig(), openingOnePerKind: undefined, openingSingleSpecial: true })).toBeNull();
     expect(validateConfig({ ...makeConfig(), openingOnePerKind: 1 } as unknown as RulesConfig)?.code).toBe('INVALID_CONFIG');
+  });
+
+  it('openingWild (regras 26): sem o campo vale (a regra de antes); com ele, verdadeiro ou falso', () => {
+    expect(validateConfig({ ...makeConfig(), openingWild: undefined })).toBeNull();
+    expect(validateConfig({ ...makeConfig(), openingWild: 'J' } as unknown as RulesConfig)?.code).toBe('INVALID_CONFIG');
   });
 
   it('resurrectOnQuad: sem o campo vale (a regra de antes); com ele, verdadeiro ou falso', () => {

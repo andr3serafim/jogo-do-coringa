@@ -24,7 +24,7 @@
 // Fora da sua vez (Equipar, escolha da ordem, vez do oponente), tocar uma carta da mão não escolhe nada: o balão sobre a mão diz por
 // que ela não tem jogada agora (B2, o motivo é do motor: `noPlayReason`) e some sozinho depois do tempo de leitura, ou com outro toque
 // na mesma carta. Depois do passe, e no fim da partida, a mão fica só de vista.
-import { noPlayReason, stealPreview, type PlayerId, type SpecialCard } from '@coringa/engine';
+import { noPlayReason, stealPreview, type EquipSpecial, type PlayerId, type SpecialCard } from '@coringa/engine';
 import { DEFAULT_LOOK, SLOT_BOT_WAIT_MS, SLOT_WAIT_MS, type Deadline, type PlayerAction, type StateMessage } from '@coringa/protocol';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { navigate } from '../../app/router.ts';
@@ -36,7 +36,7 @@ import { rowKey } from '../../model/effects.ts';
 import type { TrainingLevel } from '../../model/local-room.ts';
 import type { PastLooks } from '../../model/past-games.ts';
 import { isLegal, liveHandIds, tablePlays, type CardPlay } from '../../model/plays.ts';
-import { openingSpecialIds } from '../../model/equip.ts';
+import { openingAccepts, openingSpecialIds, WILD_ROLES } from '../../model/equip.ts';
 import { pileFor } from '../../model/pile.ts';
 import { readingMs } from '../../model/reading.ts';
 import { liveDeadline, type Session, type SessionSnapshot } from '../../model/session.ts';
@@ -305,6 +305,15 @@ function PlayTableView({
     () => (equipping ? openingSpecialIds(view, legal, snapshot.equipSpecials) : NO_LIVE),
     [equipping, view, legal, snapshot.equipSpecials],
   );
+  /** O Selvagem tocado no Equipar do começo (regras 26): o painel mostra os dois papéis, e a vaga já ocupada fica barrada. */
+  const openingWildId = equipping && card?.kind === 'WILD' && openingIds.has(card.id) ? card.id : null;
+  const wildRoles = useMemo(
+    () =>
+      openingWildId === null
+        ? null
+        : WILD_ROLES.map((as) => ({ as, fits: openingAccepts(view, legal, snapshot.equipSpecials, { cardId: openingWildId, wildAs: as }) })),
+    [openingWildId, view, legal, snapshot.equipSpecials],
+  );
   const liveCards = useMemo(
     () =>
       phase === 'GAME_OVER' ? null : passed ? NO_LIVE : openingIds.size > 0 ? new Set([...liveHandIds(view, legal, plays), ...openingIds]) : liveHandIds(view, legal, plays),
@@ -428,11 +437,22 @@ function PlayTableView({
     setSelection(cardId === id ? null : { epoch: state.epoch, cardId: id, playKey: null });
   };
 
-  /** No Equipar do começo (regras 19), o toque numa J, Q ou K que cabe a põe na mesa como rascunho; nas outras, explica. */
+  /** Põe a especial na mesa como rascunho (o foco segue no painel, que o leva ao passo seguinte). */
+  const addSpecial = (special: EquipSpecial) => {
+    if (locked) return;
+    clear();
+    session.equipAddSpecial(special);
+  };
+
+  /**
+   * No Equipar do começo (regras 19), o toque numa J, Q ou K que cabe a põe na mesa como rascunho; no Selvagem (regras 26), abre a escolha do papel
+   * no painel (outro toque a fecha); nas outras, explica.
+   */
   const equipSpecial = (id: string) => {
     if (locked) return;
-    if (openingIds.has(id)) session.equipAddSpecial(id);
-    else explainCard(id);
+    if (!openingIds.has(id)) explainCard(id);
+    else if (view.self.hand.find((c) => c.id === id)?.kind === 'WILD') setSelection(cardId === id ? null : { epoch: state.epoch, cardId: id, playKey: null });
+    else addSpecial(id);
   };
 
   /** A soltura de uma carta da mão (as zonas e a lista legal são as do último `state`, lidas na hora da soltura). */
@@ -639,6 +659,12 @@ function PlayTableView({
         pending={pending}
         notice={snapshot.notice}
         disabled={locked}
+        wild={
+          openingWildId === null || wildRoles === null
+            ? null
+            : { roles: wildRoles, onChoose: (wildAs) => addSpecial({ cardId: openingWildId, wildAs }), onCancel: cancel }
+        }
+        onPick={clear}
         onChoose={(destination, cardId) => {
           if (!locked) session.equipChoose(destination, cardId);
         }}
@@ -646,7 +672,9 @@ function PlayTableView({
           if (!locked) session.equipUndo();
         }}
         onReset={() => {
-          if (!locked) session.equipReset();
+          if (locked) return;
+          clear();
+          session.equipReset();
         }}
         onConfirm={() => {
           if (!locked) void session.equipConfirm().catch(noop);
@@ -705,7 +733,7 @@ function PlayTableView({
         locked={locked}
         liveCards={liveCards}
         barredCards={barredCards}
-        selectedCardId={cardId}
+        selectedCardId={phase === 'EQUIP' ? openingWildId : cardId}
         targetIds={targetIds}
         tableTargets={tableTargets}
         onSelectCard={acting && !passed ? selectCard : openingIds.size > 0 ? equipSpecial : undefined}

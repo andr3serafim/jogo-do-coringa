@@ -6,7 +6,7 @@ export { createGame } from './create-game.ts';
 export { applyAction, applyInPlace } from './apply-action.ts';
 export { liveView, viewEvents, viewFor } from './view.ts';
 export { legalActions, nextEquipDestinations, openingChoices } from './legal-actions.ts';
-export { checkOpeningSpecials, equipIsAutomatic, equipIsAutomaticByCount, guardLimit, isOpeningSpecial, OPENING_ROUNDS, openingIsLimited, openingLimit, openingRoom, openingSpecialsOn, type OpeningKind } from './opening.ts';
+export { checkOpeningSpecials, equipIsAutomatic, equipIsAutomaticByCount, equipSpecialId, guardLimit, isOpeningSpecial, OPENING_ROUNDS, openingIsLimited, openingLimit, openingRoom, openingSpecialsOn, type OpeningKind, type OpeningPick } from './opening.ts';
 export { noPlayReason, type NoPlayReason } from './no-play.ts';
 export { buffBlock, type BuffBlock } from './buff-block.ts';
 export { blockedActions, type BlockedAction, type BlockReason } from './blocked-actions.ts';

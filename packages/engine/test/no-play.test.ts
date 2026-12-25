@@ -65,11 +65,12 @@ describe('noPlayReason: por que a carta da mão não tem jogada (B2)', () => {
     expect(reason({ round: 4, roundKind: 'EQUIP', phase: { kind: 'RESURRECTION', player: P1, next: null }, p1: { hand: ['J'] } }, 'J')).toBe('EQUIP_ROUND');
   });
 
-  it('no Equipar do começo (regras 25), o motivo é o limite por tipo; o Ás e o Selvagem não se equipam', () => {
+  it('no Equipar do começo (regras 25), o motivo é o limite por tipo, também para o Selvagem (regras 26); o Ás não se equipa', () => {
     const opening = (round: number, config?: Setup['config']): Setup => ({ config, round, roundKind: 'EQUIP', phase: { kind: 'EQUIP' }, p1: { hand: ['J', 'Q', 'K', 'A', 'W'] } });
     for (const round of [1, 2]) {
-      for (const kind of ['J', 'Q', 'K'] as const) expect(reason(opening(round), kind)).toBe('OPENING_LIMIT');
-      for (const kind of ['A', 'WILD'] as const) expect(reason(opening(round), kind)).toBe('OPENING_KIND');
+      for (const kind of ['J', 'Q', 'K', 'WILD'] as const) expect(reason(opening(round), kind)).toBe('OPENING_LIMIT');
+      expect(reason(opening(round), 'A')).toBe('OPENING_KIND');
+      expect(reason(opening(round, { openingWild: undefined }), 'WILD')).toBe('OPENING_KIND');
     }
     const sent = act(setup({ ...opening(1), p1: { hand: ['J', 'A'], pending: [5] }, p2: { pending: [3] } }), P1, { type: 'EQUIP', destinations: ['ATK'] }).state;
     expect(reasonOf(sent, P1, 'J')).toBe('OPENING_DONE');

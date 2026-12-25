@@ -9,11 +9,13 @@ import {
   attackPower,
   autoDestinations,
   checkOpeningSpecials,
+  equipSpecialId,
   openingSpecialsOn,
   defensePower,
   nextEquipDestinations,
   quadValues,
   type Destination,
+  type EquipSpecial,
   type NumCard,
   type PlayerView,
   type Rank,
@@ -133,44 +135,55 @@ export function completeDraft(view: PlayerView, picks: readonly EquipPick[]): Eq
 }
 
 /** A jogada do Equipar: os destinos e a ordem das cartas (`order`), na ordem das escolhas, e as especiais do começo (regras 19). */
-export function equipAction(picks: readonly EquipPick[], specials: readonly string[] = []): PlayerAction {
+export function equipAction(picks: readonly EquipPick[], specials: readonly EquipSpecial[] = []): PlayerAction {
   const action: PlayerAction = { type: 'EQUIP', destinations: picks.map((pick) => pick.destination), order: picks.map((pick) => pick.cardId) };
   return specials.length > 0 ? { ...action, specials: [...specials] } : action;
 }
 
-/**
- * As especiais da mão que o toque põe ou tira no Equipar do começo (regras 19): as já escolhidas e as que a regra do motor ainda aceita
- * (`checkOpeningSpecials`: J, Q e K, uma de cada por rodada, e o limite dos Bônus). Fora do começo, ou sem `EQUIP` legal, nenhuma.
- */
-export function openingSpecialIds(view: PlayerView, legal: readonly PlayerAction[], chosen: readonly string[]): ReadonlySet<string> {
-  if (!legal.some((a) => a.type === 'EQUIP') || !openingSpecialsOn(view.config, view.round)) return NO_IDS;
-  const ids = new Set(chosen);
-  for (const card of view.self.hand) {
-    if (ids.has(card.id)) continue;
-    try {
-      checkOpeningSpecials(view.config, view.round, view.self, view.me, view.initiative, [...chosen, card.id]);
-      ids.add(card.id);
-    } catch {
-      // A regra recusa: a carta fica na mão.
-    }
+/** Os papéis do Selvagem no Equipar do começo (regras 26). */
+export const WILD_ROLES = ['J', 'Q'] as const;
+export type WildRole = (typeof WILD_ROLES)[number];
+
+/** A regra do motor (`checkOpeningSpecials`) aceita `special` junto com as já escolhidas. Fora do começo, ou sem `EQUIP` legal, nunca. */
+export function openingAccepts(view: PlayerView, legal: readonly PlayerAction[], chosen: readonly EquipSpecial[], special: EquipSpecial): boolean {
+  if (!legal.some((a) => a.type === 'EQUIP') || !openingSpecialsOn(view.config, view.round)) return false;
+  try {
+    checkOpeningSpecials(view.config, view.round, view.self, view.me, view.initiative, [...chosen, special]);
+    return true;
+  } catch {
+    // A regra recusa: a carta fica na mão.
+    return false;
   }
-  return ids;
 }
 
-const NO_IDS: ReadonlySet<string> = new Set();
+/**
+ * As especiais da mão que o toque põe no Equipar do começo (regras 19): as já escolhidas e as que a regra ainda aceita. J, Q e K, uma de cada por
+ * rodada, até o limite dos Bônus; e o Selvagem, se a vaga do J ou a da Q está livre (regras 26).
+ */
+export function openingSpecialIds(view: PlayerView, legal: readonly PlayerAction[], chosen: readonly EquipSpecial[]): ReadonlySet<string> {
+  const fits = (card: SpecialCard) =>
+    card.kind === 'WILD'
+      ? WILD_ROLES.some((wildAs) => openingAccepts(view, legal, chosen, { cardId: card.id, wildAs }))
+      : openingAccepts(view, legal, chosen, card.id);
+  return new Set([...chosen.map(equipSpecialId), ...view.self.hand.filter(fits).map((card) => card.id)]);
+}
 
 /** A mesa com as especiais do rascunho do começo: elas saem da mão e entram nos Bônus e na Guarda, como na revelação. */
 export function draftSpecials(
   self: { hand: SpecialCard[]; attackBuffs: SpecialCard[]; defenseBuffs: SpecialCard[]; guard: SpecialCard[] },
-  specials: readonly string[],
+  specials: readonly EquipSpecial[],
 ): { hand: SpecialCard[]; attackBuffs: SpecialCard[]; defenseBuffs: SpecialCard[]; guard: SpecialCard[] } {
-  const chosen = specials.map((id) => self.hand.find((c) => c.id === id)).filter((c): c is SpecialCard => c !== undefined);
+  const chosen = specials.flatMap((special) => {
+    const card = self.hand.find((c) => c.id === equipSpecialId(special));
+    return card ? [{ card, role: typeof special === 'string' ? card.kind : special.wildAs }] : [];
+  });
   if (chosen.length === 0) return self;
+  const as = (role: SpecialCard['kind']) => chosen.filter((c) => c.role === role).map((c) => c.card);
   return {
-    hand: self.hand.filter((c) => !specials.includes(c.id)),
-    attackBuffs: [...self.attackBuffs, ...chosen.filter((c) => c.kind === 'J')],
-    defenseBuffs: [...self.defenseBuffs, ...chosen.filter((c) => c.kind === 'Q')],
-    guard: [...self.guard, ...chosen.filter((c) => c.kind === 'K')],
+    hand: self.hand.filter((c) => !chosen.some(({ card }) => card.id === c.id)),
+    attackBuffs: [...self.attackBuffs, ...as('J')],
+    defenseBuffs: [...self.defenseBuffs, ...as('Q')],
+    guard: [...self.guard, ...as('K')],
   };
 }
 

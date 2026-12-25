@@ -236,6 +236,30 @@ for (const width of [360, 390, 430]) {
 test.describe('celular baixo, 360 × 640', () => {
   test.use({ viewport: { width: 360, height: 640 } });
 
+  test('o Selvagem no Equipar do começo (regras 26): o toque abre os papéis J e Q, e ele entra no escolhido', async ({ page }) => {
+    const guard = failOnConsoleErrors(page);
+    await page.goto(TRAINING);
+    await expect(table(page)).toBeVisible();
+    // A mão desta semente é só o Selvagem.
+    const wild = page.getByRole('button', { name: /^Coringa Selvagem/ });
+    const roles = equipPanel(page).getByRole('list', { name: 'Jogadas' }).getByRole('button');
+    await wild.click({ force: true });
+    await expect(roles).toHaveCount(2);
+    await expectTouchTargets(equipPanel(page).getByRole('button'));
+    await expectNoHorizontalScroll(page);
+    // Sem o axe aqui: a letra dos botões J e Q é desenho (`aria-hidden`), e ele a lê como texto à vista fora do nome (label-content-name-mismatch).
+
+    await roles.first().click();
+    await expect(wild).toHaveCount(0);
+    await expect(page.locator('[data-campo="p1"] [data-rascunho]')).toHaveCount(1);
+    await axe(page);
+    await equipByUi(page);
+    await expect(roundHeading(page)).toHaveText('Rodada 2');
+    await expect(page.locator('[data-campo="p1"] [aria-label^="Coringa Selvagem como J"]')).toHaveCount(1);
+    await expectNoHorizontalScroll(page);
+    guard.expectClean();
+  });
+
   test('na sua vez de atacar, a sua fileira de Ataque, a Defesa do Bot (o alvo) e o botão principal ficam à vista', async ({ page }) => {
     const guard = failOnConsoleErrors(page);
     await page.goto(TRAINING);

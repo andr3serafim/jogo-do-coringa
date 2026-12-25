@@ -1,9 +1,10 @@
-// Regras 19 (autor em 2026-12-21) e 25 (2026-12-24, até uma de cada tipo por rodada): J, Q e K também se equipam nas duas rodadas de Equipar do começo, em segredo, com as numéricas, e sem
-// nenhum efeito até a 3ª rodada (sem janela de reação, escudo, Juízo Final nem cura passiva).
+// Regras 19 (autor em 2026-12-21), 25 (2026-12-24, até uma de cada tipo por rodada) e 26 (2026-12-24, o Selvagem como J ou Q): as especiais também
+// se equipam nas duas rodadas de Equipar do começo, em segredo, com as numéricas, e sem nenhum efeito até a 3ª rodada (sem janela de reação,
+// escudo, Juízo Final nem cura passiva).
 import { describe, expect, it } from 'vitest';
 import { healFromDefense } from '../src/combat.ts';
 import { legalActions } from '../src/legal-actions.ts';
-import type { GameState, NumCard } from '../src/types.ts';
+import type { EquipSpecial, GameState, NumCard } from '../src/types.ts';
 import { viewFor } from '../src/view.ts';
 import { P1, P2, act, actErr, handId, player, setup, steps, type PlayerSetup } from './helpers.ts';
 
@@ -73,6 +74,98 @@ describe('regras 25: até uma de cada tipo por rodada inicial', () => {
   });
 });
 
+describe('regras 26: o Selvagem entra como J ou como Q', () => {
+  const wild = (s: GameState, wildAs: 'J' | 'Q', nth = 0) => ({ cardId: handId(s, P1, 'WILD', nth), wildAs });
+  const kinds = (s: GameState) => {
+    const p1 = player(s, P1);
+    return [p1.attackBuffs, p1.defenseBuffs, p1.guard].map((zone) => zone.map((c) => c.kind));
+  };
+
+  it('nas duas rodadas, com ou sem a iniciativa, ele vai para os Bônus do papel escolhido, em segredo até a revelação e sem reação', () => {
+    for (const round of [1, 2]) {
+      for (const initiative of [P1, P2]) {
+        for (const role of ['J', 'Q'] as const) {
+          const s = opening({ hand: ['W'] }, { round });
+          s.initiative = initiative;
+          const sent = act(s, P1, { type: 'EQUIP', destinations: ['ATK'], specials: [wild(s, role)] });
+          expect(sent.events.map((e) => e.type)).toEqual(['EquipSubmitted']);
+          expect(viewFor(sent.state, P2).opponent).toMatchObject({ handCount: 1, attackBuffs: [], defenseBuffs: [] });
+          expect(JSON.stringify(viewFor(sent.state, P2))).not.toContain('wildAs');
+          const { state, events } = act(sent.state, P2, { type: 'EQUIP', destinations: ['DEF'] });
+          expect(kinds(state)).toEqual(role === 'J' ? [['WILD'], [], []] : [[], ['WILD'], []]);
+          expect(events.filter((e) => e.type === 'BuffPlayed')).toMatchObject([{ player: P1, card: { kind: 'WILD' }, as: role }]);
+          expect(events.some((e) => e.type === 'ReactionWindowOpened')).toBe(false);
+          expect(player(state, P1).submittedSpecials).toBeUndefined();
+        }
+      }
+    }
+  });
+
+  it('ocupa a vaga do papel: com um J na rodada, ele não entra como J, mas entra como Q; dois Selvagens entram um em cada papel', () => {
+    const s = opening({ hand: ['J', 'Q', 'K', 'W', 'W'] });
+    const equip = (specials: EquipSpecial[]) => ({ type: 'EQUIP' as const, destinations: ['ATK' as const], specials });
+    const [j, q, k] = ids(s, ['J', 'Q', 'K']);
+    expect(actErr(s, P1, equip([j!, wild(s, 'J')]))).toBe('BUFF_LIMIT');
+    expect(actErr(s, P1, equip([q!, wild(s, 'Q')]))).toBe('BUFF_LIMIT');
+    expect(actErr(s, P1, equip([wild(s, 'J'), wild(s, 'J', 1)]))).toBe('BUFF_LIMIT');
+    const reveal = (specials: EquipSpecial[]) => kinds(steps(s, [[P1, equip(specials)], [P2, { type: 'EQUIP', destinations: ['DEF'] }]]).state);
+    expect(reveal([j!, wild(s, 'Q'), k!])).toEqual([['J'], ['WILD'], ['K']]);
+    expect(reveal([wild(s, 'J'), wild(s, 'Q', 1)])).toEqual([['WILD'], ['WILD'], []]);
+  });
+
+  it('o papel é só J ou Q, e só do Selvagem; a mesma carta não vale nos dois; na 3ª rodada, nenhum', () => {
+    const s = opening({ hand: ['W', 'J', 'A'] });
+    const err = (specials: EquipSpecial[], state = s) => actErr(state, P1, { type: 'EQUIP', destinations: ['ATK'], specials });
+    const w = handId(s, P1, 'WILD');
+    expect(err([w])).toBe('INVALID_CARD');
+    expect(err([{ cardId: w, wildAs: 'K' as 'J' }])).toBe('INVALID_CARD');
+    expect(err([{ cardId: handId(s, P1, 'J'), wildAs: 'Q' }])).toBe('INVALID_CARD');
+    expect(err([{ cardId: handId(s, P1, 'A'), wildAs: 'J' }])).toBe('INVALID_CARD');
+    // Itens malformados (o protocolo já os barra): recusa, e não erro solto nem carta no bônus errado.
+    expect(err([{ cardId: handId(s, P1, 'J') } as EquipSpecial])).toBe('INVALID_CARD');
+    expect(err([null as unknown as EquipSpecial])).toBe('INVALID_CARD');
+    expect(err([wild(s, 'J'), wild(s, 'Q')])).toBe('INVALID_CARD');
+    expect(err([{ cardId: 'de-ninguem', wildAs: 'J' }])).toBe('CARD_NOT_IN_HAND');
+    const third = opening({ hand: ['W'] }, { round: 3 });
+    expect(err([wild(third, 'J')], third)).toBe('WRONG_PHASE');
+  });
+
+  it('a lista legal traz o Selvagem em cada papel vago, e toda montagem dela é aceita', () => {
+    const count = (hand: PlayerSetup['hand']) => {
+      const s = opening({ hand });
+      const equips = legalActions(viewFor(s, P1)).filter((a) => a.type === 'EQUIP');
+      for (const equip of equips) expect(() => act(s, P1, equip)).not.toThrow();
+      expect(new Set(equips.map((a) => JSON.stringify(a))).size).toBe(equips.length);
+      // 2 montagens da numérica (Ataque ou Defesa) para cada escolha de especiais.
+      return equips.length / 2;
+    };
+    // Fora, como J ou como Q.
+    expect(count(['W'])).toBe(3);
+    // Por papel: nada, a carta ou o Selvagem, sem o mesmo Selvagem nos dois.
+    expect(count(['J', 'Q', 'W'])).toBe(8);
+    // Com dois, cabe um em cada papel.
+    expect(count(['W', 'W'])).toBe(4);
+    expect(count(['J', 'Q', 'K', 'W', 'W'])).toBe(18);
+  });
+
+  it('com 3 Q nos Bônus, o Selvagem como a 4ª liga o escudo só no começo da 3ª rodada', () => {
+    const s = opening({ hand: ['W'], defenseBuffs: ['Q', 'Q', 'Q'] }, { round: 2 });
+    const { state, events } = steps(s, [
+      [P1, { type: 'EQUIP', destinations: ['ATK'], specials: [wild(s, 'Q')] }],
+      [P2, { type: 'EQUIP', destinations: ['DEF'] }],
+    ]);
+    const at = (type: string) => events.findIndex((e) => e.type === type && (e.type !== 'RoundStarted' || e.kind === 'ATTACK'));
+    expect(at('AbsoluteDefenseStarted')).toBeGreaterThan(at('RoundStarted'));
+    expect(player(state, P1).absoluteDefense).toBe(true);
+  });
+
+  it('sem a chave (as regras 25 e as salas de antes), ele fica na mão e fora da lista legal', () => {
+    const s = opening({ hand: ['W', 'J'] }, { config: { openingWild: undefined } });
+    expect(actErr(s, P1, { type: 'EQUIP', destinations: ['ATK'], specials: [wild(s, 'J')] })).toBe('INVALID_CARD');
+    expect(legalActions(viewFor(s, P1)).every((a) => a.type !== 'EQUIP' || (a.specials ?? []).every((x) => typeof x === 'string'))).toBe(true);
+  });
+});
+
 describe('regras 21 (replays delas): uma especial ao todo por rodada inicial', () => {
   it('nas duas rodadas, com ou sem a iniciativa, só uma entra, do mesmo tipo ou não; as outras ficam na mão', () => {
     for (const round of [1, 2]) {
@@ -134,12 +227,11 @@ describe('regras 19: as especiais no Equipar do começo', () => {
     expect(state.phase.kind).toBe('EQUIP');
   });
 
-  it('só no começo, só J, Q e K, e só com a chave ligada', () => {
+  it('só no começo, nunca o Ás, e só com a chave ligada', () => {
     const third = opening({ hand: ['J'] }, { round: 3 });
     expect(actErr(third, P1, { type: 'EQUIP', destinations: ['ATK'], specials: ids(third, ['J']) })).toBe('WRONG_PHASE');
-    const ace = opening({ hand: ['A', 'W'] });
+    const ace = opening({ hand: ['A'] });
     expect(actErr(ace, P1, { type: 'EQUIP', destinations: ['ATK'], specials: ids(ace, ['A']) })).toBe('INVALID_CARD');
-    expect(actErr(ace, P1, { type: 'EQUIP', destinations: ['ATK'], specials: ids(ace, ['W']) })).toBe('INVALID_CARD');
     const off = opening({ hand: ['J'] }, { config: { openingSpecials: undefined } });
     expect(actErr(off, P1, { type: 'EQUIP', destinations: ['ATK'], specials: ids(off, ['J']) })).toBe('WRONG_PHASE');
     const twice = opening({ hand: ['K'] });
