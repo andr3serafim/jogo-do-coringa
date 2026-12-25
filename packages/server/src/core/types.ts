@@ -1,5 +1,6 @@
 import type { GameEvent, GameResult, GameState, PlayerId, Replay, ReplayStep } from '@coringa/engine';
 import type { AckMessage, Look, Outcome, OutcomeCause, PlayerAction, RoomOrigin, RoomStatus, Score, ServerMessage } from '@coringa/protocol';
+import type { FinalBlow, SeatFeats } from './feats.ts';
 import type { LoginRefusal } from './login.ts';
 
 export type SeatId = 'p1' | 'p2';
@@ -82,6 +83,10 @@ export interface GameRecord {
   strikes: Record<SeatId, number>;
   acks: Record<SeatId, AckMessage[]>;
   cause: OutcomeCause | null;
+  /** Os feitos de cada um até aqui. Opcional: a partida que já corria no deploy que os trouxe não os tem. */
+  feats?: SeatFeats;
+  /** Como a partida foi vencida; falta enquanto ela corre e quando ninguém levou golpe. */
+  finalBlow?: FinalBlow;
 }
 
 export type AgendaItem =

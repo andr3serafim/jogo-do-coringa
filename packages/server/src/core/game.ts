@@ -4,6 +4,7 @@ import { OPENING_MS, SLOT_INTRO_MS, slotLeadMs, slotRemainingMs, slotSpinMs } fr
 import type { AckMessage, OutcomeCause, PlayerAction, SpinMessage, StateMessage } from '@coringa/protocol';
 import { withItem, withoutKinds } from './agenda.ts';
 import { phaseKey } from './epoch.ts';
+import { countFeats, emptyFeats, finalBlowOf } from './feats.ts';
 import { armPhaseAlarm, schedulePhase } from './timing.ts';
 import { ROOM_LIMITS, TIMERS } from './timers.ts';
 import { hex } from './tokens.ts';
@@ -82,6 +83,7 @@ export function startGame(record: RoomRecord, deps: CoreDeps, now: number): Stat
     strikes: { p1: 0, p2: 0 },
     acks: { p1: [], p2: [] },
     cause: null,
+    feats: { p1: emptyFeats(created.state.config.hp), p2: emptyFeats(created.state.config.hp) },
   };
   schedulePhase(record, { key: '', phase: created.state.phase, deadlineAt: null }, created.events, now, opens ? OPENING_MS : 0);
   // A varredura de presença existe só em PLAYING (spec §7.1); `finishGame` a tira.
@@ -123,8 +125,12 @@ export function commitStep(
   if (result.events.some((event) => event.type === 'LuckSlotDrawn')) game.slotSpins = { seq: record.seq, stepAt: now, spunAt: [] };
   if (actor !== 'system' && !options.automatic) game.strikes[actor] = 0;
   schedulePhase(record, before, result.events, now);
-  const logs = result.state.phase.kind === 'GAME_OVER' ? finishGame(record, game.cause ?? 'NORMAL', now) : [];
-  return makeStep(record, result.events, now, logs);
+  if (game.feats) countFeats(game.feats, result.events, result.state);
+  const { phase } = result.state;
+  if (phase.kind !== 'GAME_OVER') return makeStep(record, result.events, now, []);
+  const finalBlow = finalBlowOf(phase.result, result.events);
+  if (finalBlow) game.finalBlow = finalBlow;
+  return makeStep(record, result.events, now, finishGame(record, game.cause ?? 'NORMAL', now));
 }
 
 /**
