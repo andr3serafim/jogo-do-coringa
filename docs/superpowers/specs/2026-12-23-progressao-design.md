@@ -663,8 +663,8 @@ desde a estreia, na E10.
   experimentar um deck trancado, como na loja (§4.4), decide-se no protótipo da etapa.
 - **[A]** **Quem joga sem conta** fica com o Cordel e o Bufão, como o nível 1. Com todos os decks abertos ao convidado, criar a conta tiraria
   decks da pessoa.
-- **As contas de antes** ficam com todos os decks e Coringas de hoje; a trava vale para usuários novos. **[A]** para as criadas antes da E2. **[P, a
-  confirmar]** Também para as criadas entre a E2 e a trava, que já jogavam com tudo aberto.
+- **[A]** **As contas criadas antes da trava** ficam com todos os decks e Coringas de hoje, também as criadas depois da E2. A trava vale só para
+  usuários novos.
 - **[P]** Os guizos dos níveis 3, 6, 10 e 12 não esperam a trava: valem desde a E3, como na tabela acima.
 
 **Ideias para os níveis em aberto [P]**
@@ -1121,7 +1121,7 @@ Tamanho: **P** é 1 PR, **M** são 2, **G** são 3 ou mais.
 - **Objetivo:** cada deck ilustrado vira uma conquista de quem joga.
 - **Começa quando** o autor disser que o ganho de XP e a subida de nível estão bem consolidados. Até lá, nada é trancado.
 - **Entra:** a posse por nível (§10), conferida pelo servidor ao montar a cadeira; os decks trancados à vista, com o nível que os abre; o aviso quando
-  um abre; e a entrega de todos os de hoje às contas de antes (§10).
+  um abre; e a entrega de todos os de hoje às contas criadas antes da trava.
 - **Não entra:** vender esses decks.
 - **Depende de:** E2 (o nível) e E5 (a posse conferida). Os Coringas do Bestial e do Celestial, de preferência, já prontos.
 - **Pacotes:** `supabase`, `protocol`, `server` e `web`.
@@ -1129,7 +1129,7 @@ Tamanho: **P** é 1 PR, **M** são 2, **G** são 3 ou mais.
 - **Riscos:** trancar um deck de quem tinha direito, por erro ou com o banco fora do ar; o convidado que já jogava com outro deck passar ao Cordel sem
   entender por quê.
 - **Pronto quando:** cada deck abre no nível dele, com o Coringa; pedir online um deck trancado dá o Cordel; cair de nível não tranca; conta de antes
-  (§10) continua com tudo; o convidado fica com o Cordel e o Bufão, e a tela diz como abrir os outros.
+  da trava continua com tudo; o convidado fica com o Cordel e o Bufão, e a tela diz como abrir os outros.
 - **Ler antes:** §10; `packages/protocol/src/looks.ts`; `packages/web/src/looks/catalog.ts`; `packages/server/src/core/room-core.ts` (`seatLook`).
 
 ### 15.4 A trilha da arte
