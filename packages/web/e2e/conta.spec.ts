@@ -1,7 +1,7 @@
 // A conta de ponta a ponta (desenho das contas, 2026-12-23), sem projeto real: o Google e o Supabase são de mentira (`mockAccount`), e o
 // resto é o site construído, com a política de segurança valendo.
 import { expect, test } from '@playwright/test';
-import { failOnConsoleErrors, mockAccount, settled } from './helpers.ts';
+import { axe, expectNoHorizontalScroll, failOnConsoleErrors, mockAccount, settled } from './helpers.ts';
 
 const enter = { name: 'Entrar com Google' };
 const avatar = { name: 'Sua conta' };
@@ -43,18 +43,37 @@ test('entra, segue na conta ao recarregar, leva o apelido e as escolhas e sai', 
   guard.expectClean();
 });
 
-test('exclui a conta só depois de confirmar', async ({ page }) => {
+test('exclui a conta só depois de confirmar, com a foto e o e-mail dela à vista', async ({ page }) => {
   const guard = failOnConsoleErrors(page);
   const { calls } = await mockAccount(page);
   await page.goto('/');
   await page.getByRole('button', enter).click();
   await page.getByRole('button', avatar).click();
   await page.getByRole('button', { name: 'Excluir conta' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Excluir conta?' });
+  await expect(dialog.getByText('maria@exemplo.test')).toBeVisible();
+  await expect.poll(() => dialog.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   expect(calls).not.toContain('/rest/v1/rpc/delete_my_account');
-  await page.getByRole('dialog').getByRole('button', { name: 'Excluir conta' }).click();
+  await dialog.getByRole('button', { name: 'Excluir conta' }).click();
   await expect(page.getByRole('button', enter)).toBeVisible();
   expect(calls).toContain('/rest/v1/rpc/delete_my_account');
   guard.expectClean();
+});
+
+test('num celular pequeno, a confirmação mostra inteiro um e-mail comprido, e os dois botões ficam à mão', async ({ page }) => {
+  const email = 'maria.aparecida.de.souza.e.albuquerque.junqueira@um-provedor-de-exemplo.test';
+  await page.setViewportSize({ width: 320, height: 568 });
+  await mockAccount(page, { signedIn: true, email });
+  await page.goto('/');
+  await page.getByRole('button', avatar).click();
+  await page.getByRole('button', { name: 'Excluir conta' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Excluir conta?' });
+  await expect(dialog.getByText(email)).toBeVisible();
+  // Nada cortado nem escondido por rolagem, de lado ou para baixo.
+  expect(await dialog.evaluate((el) => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight])).toEqual([0, 0]);
+  for (const name of ['Cancelar', 'Excluir conta']) await expect(dialog.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+  await expectNoHorizontalScroll(page);
+  await axe(page);
 });
 
 test('cancelar no Google volta ao Início sem aviso', async ({ page }) => {

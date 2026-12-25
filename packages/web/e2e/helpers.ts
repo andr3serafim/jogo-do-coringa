@@ -414,6 +414,8 @@ interface AccountOptions {
   signedIn?: boolean;
   /** O apelido na conta (padrão: Duda). */
   nickname?: string;
+  /** O e-mail da conta (padrão: maria@exemplo.test). */
+  email?: string;
   /** As partidas da conta, da mais nova para a mais velha (ou o texto de `fixtureText`). */
   games?: string | Record<string, unknown>[];
 }
@@ -430,6 +432,7 @@ export async function mockAccount(page: Page, options: AccountOptions = {}): Pro
   const user = {
     id: '00000000-0000-4000-8000-000000000001',
     aud: 'authenticated',
+    email: options.email ?? 'maria@exemplo.test',
     app_metadata: {},
     user_metadata: { full_name: 'Maria Souza', avatar_url: PHOTO_URL, apelido: options.nickname ?? 'Duda' } as Record<string, unknown>,
     created_at: '2026-12-23T00:00:00Z',

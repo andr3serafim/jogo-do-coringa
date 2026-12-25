@@ -1,7 +1,7 @@
-// A confirmação de uma ação sem volta: desistir da partida (o menu) e apagar partidas guardadas (`/partidas`). Um `Modal` com o
-// título, o texto do que se perde e dois botões. O "Cancelar" vem primeiro: é nele que o foco cai ao abrir (o gesto seguro), e o
+// A confirmação de uma ação sem volta: desistir da partida (o menu), apagar partidas guardadas (`/partidas`) e excluir a conta. Um `Modal`
+// com o título, o texto do que se perde e dois botões. O "Cancelar" vem primeiro: é nele que o foco cai ao abrir (o gesto seguro), e o
 // de confirmar é o vermelho. Com `felt` (o menu da partida, 2026-12-16) ela veste o feltro do menu (`FeltDialog`) e os carimbos dele.
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { CANCEL_LABEL } from '../../model/copy.ts';
 import { FeltDialog } from './FeltDialog.tsx';
 import { Modal } from './Modal.tsx';
@@ -22,11 +22,16 @@ export interface ConfirmDialogProps {
   onConfirm: () => void;
   /** A moldura de feltro do menu da partida; sem ela, o papel (a tela das partidas guardadas). */
   felt?: boolean;
+  /** O que some, à vista entre o título e o texto (a conta); lido antes do texto ao abrir. */
+  children?: ReactNode;
 }
 
-export function ConfirmDialog({ open, title, text, confirmLabel, onCancel, onConfirm, felt = false }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, title, text, confirmLabel, onCancel, onConfirm, felt = false, children = null }: ConfirmDialogProps) {
   const titleId = useId();
   const textId = useId();
+  const subjectId = useId();
+  const describedBy = children === null ? textId : `${subjectId} ${textId}`;
+  const subject = children === null ? null : <div id={subjectId}>{children}</div>;
   const buttons = (
     <div className="flex flex-wrap justify-end gap-3">
       <button type="button" className={felt ? FELT_CANCEL : CANCEL} onClick={onCancel}>
@@ -44,21 +49,23 @@ export function ConfirmDialog({ open, title, text, confirmLabel, onCancel, onCon
         onClose={onCancel}
         title={title}
         titleId={titleId}
-        describedBy={textId}
+        describedBy={describedBy}
         width="w-[min(94vw,26rem)]"
         closeButton={false}
       >
+        {subject}
         <p id={textId}>{text}</p>
         {buttons}
       </FeltDialog>
     );
   }
   return (
-    <Modal open={open} onClose={onCancel} labelledBy={titleId} describedBy={textId} className="w-[min(92vw,26rem)]">
+    <Modal open={open} onClose={onCancel} labelledBy={titleId} describedBy={describedBy} className="w-[min(92vw,26rem)]">
       <div className="flex flex-col gap-4">
         <h2 id={titleId} className="textura font-madeira text-2xl uppercase leading-tight">
           {title}
         </h2>
+        {subject}
         <p id={textId}>{text}</p>
         {buttons}
       </div>

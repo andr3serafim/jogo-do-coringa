@@ -1,6 +1,6 @@
 // Quem está na conta (desenho das contas, 2026-12-23), lido da sessão que o cliente do Supabase guarda no navegador: abrir o jogo não pede
-// rede nem carrega o cliente. Só serve para mostrar; quem decide o que a pessoa pode ler ou gravar é o banco. O nome e o e-mail do Google
-// não saem daqui: na tela vale o apelido.
+// rede nem carrega o cliente. Só serve para mostrar; quem decide o que a pessoa pode ler ou gravar é o banco. O nome do Google não sai
+// daqui: na tela vale o apelido.
 import { normalizeNickname } from '@coringa/protocol';
 import type { KeyValueStore } from './storage.ts';
 
@@ -11,6 +11,8 @@ export interface Account {
   id: string;
   /** O apelido salvo na conta, ou `null` enquanto a pessoa não jogou online com ela. */
   nickname: string | null;
+  /** Só para o dono, e só na confirmação de excluir a conta: é o que distingue duas contas. */
+  email: string | null;
   photo: string | null;
   /** As escolhas da pessoa como a conta as guarda, ainda por validar (`model/storage.ts`). Vazio: a conta ainda não tem nenhuma. */
   saved: Record<string, unknown>;
@@ -59,6 +61,7 @@ export function readAccount(store: KeyValueStore): Account | null {
   return {
     id: user.id,
     nickname: normalizeNickname(data.apelido),
+    email: typeof user.email === 'string' && user.email !== '' ? user.email : null,
     photo: (photo as string | undefined) ?? null,
     saved: Object.fromEntries(
       Object.entries(data)

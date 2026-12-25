@@ -26,7 +26,7 @@ function setup(options: { signedIn?: string; auth?: (store: KeyValueStore) => Pa
 describe('AccountController', () => {
   it('com sessão guardada, publica a conta sem carregar o cliente, e o objeto não muda à toa', () => {
     const { controller, load } = setup({ signedIn: session() });
-    expect(controller.getSnapshot()).toEqual({ id: 'u1', nickname: null, photo: null, saved: {} });
+    expect(controller.getSnapshot()).toEqual({ id: 'u1', nickname: null, email: null, photo: null, saved: {} });
     expect(controller.getSnapshot()).toBe(controller.getSnapshot());
     expect(load).not.toHaveBeenCalled();
   });
@@ -277,7 +277,7 @@ describe('loadAuth (o supabase-js de verdade)', () => {
     const calls: { method: string; path: string; query: string; body: unknown; prefer: string | null }[] = [];
     let inserted: unknown[] = [{ id: 'abc234-1' }];
     let metadata: Record<string, unknown> = { full_name: 'Maria Souza' };
-    const user = () => ({ id: 'u1', aud: 'authenticated', app_metadata: {}, user_metadata: metadata, created_at: '2026-12-23T00:00:00Z' });
+    const user = () => ({ id: 'u1', aud: 'authenticated', email: 'maria@exemplo.test', app_metadata: {}, user_metadata: metadata, created_at: '2026-12-23T00:00:00Z' });
     const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = new Request(input, init);
@@ -300,16 +300,16 @@ describe('loadAuth (o supabase-js de verdade)', () => {
     store.set(`${ACCOUNT_KEY}-code-verifier`, JSON.stringify('verificador'));
     await auth.exchange('abc');
     expect(calls[0]).toMatchObject({ method: 'POST', path: '/auth/v1/token', body: { auth_code: 'abc', code_verifier: 'verificador' } });
-    expect(readAccount(store)).toEqual({ id: 'u1', nickname: null, photo: null, saved: {} });
+    expect(readAccount(store)).toEqual({ id: 'u1', nickname: null, email: 'maria@exemplo.test', photo: null, saved: {} });
 
     await auth.updateData({ apelido: 'Duda', coringa_look: LOOK });
     expect(calls.at(-1)).toMatchObject({ method: 'PUT', path: '/auth/v1/user', body: { data: { apelido: 'Duda', coringa_look: LOOK } } });
-    expect(readAccount(store)).toMatchObject({ nickname: 'Duda', saved: { look: LOOK } });
+    expect(readAccount(store)).toMatchObject({ nickname: 'Duda', email: 'maria@exemplo.test', saved: { look: LOOK } });
 
     metadata = { ...metadata, coringa_menuTheme: 'pink' };
     await auth.refresh();
     expect(calls.at(-1)).toMatchObject({ method: 'POST', path: '/auth/v1/token', query: '?grant_type=refresh_token' });
-    expect(readAccount(store)?.saved).toEqual({ look: LOOK, menuTheme: 'pink' });
+    expect(readAccount(store)).toMatchObject({ email: 'maria@exemplo.test', saved: { look: LOOK, menuTheme: 'pink' } });
 
     const rest = (from: number) => calls.slice(from).map(({ method, query, body }) => ({ method, query, body }));
     let from = calls.length;
