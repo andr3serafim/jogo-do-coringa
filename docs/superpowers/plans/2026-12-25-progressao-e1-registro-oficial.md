@@ -117,19 +117,19 @@ Chave primária `(account, room, game_no)`. Sem coluna de pet: ela chega com a E
 com `on conflict do nothing`; se a conta não existe em `auth.users`, volta sem gravar; se o adversário não existe, grava `opponent` nulo com
 `against_guest` falso. `against_guest` é `true` só quando o recibo chega com `opponent` nulo.
 
-- [ ] **Step 1:** escrever a migração e a prova, numa transação que termina em `rollback`, com contas de mentira. A prova confere:
+- [x] **Step 1:** escrever a migração e a prova, numa transação que termina em `rollback`, com contas de mentira. A prova confere:
   - `anon` e `authenticated` recebem `42501` ao chamar a função e ao ler a tabela; `service_role` grava e não lê a tabela direto;
   - o mesmo recibo duas vezes deixa uma linha; a mesma sala e partida com outra conta deixa duas;
   - conta que não existe: nenhuma linha e nenhum erro; adversário que não existe: `opponent` nulo e `against_guest` falso;
   - excluir a conta apaga os recibos dela; o do adversário fica com `opponent` nulo e `against_guest` falso;
   - `cause` desconhecida e `feats` que não é objeto são recusados com `23514`.
-- [ ] **Step 2:** rodar a prova no projeto `ixzazahwpjkhyhbemieo` e conferir que nada ficou (`private.receipts` não existe depois do `rollback`).
-- [ ] **Step 3:** commit e push da branch; `gh workflow run testes.yml -f branch=feat/registro-oficial --repo andr3serafim/jogo-do-coringa-copias`.
+- [x] **Step 2:** rodar a prova no projeto `ixzazahwpjkhyhbemieo` e conferir que nada ficou (`private.receipts` não existe depois do `rollback`).
+- [x] **Step 3:** commit e push da branch; `gh workflow run testes.yml -f branch=feat/registro-oficial --repo andr3serafim/jogo-do-coringa-copias`.
   Esperado: verde. Depois `gh workflow run copia.yml --repo …`. Esperado: verde, com a data de hoje.
-- [ ] **Step 4:** aplicar a migração, renomear o arquivo com o número que o banco deu e rodar `get_advisors` (segurança). Esperado: nenhum aviso novo
+- [x] **Step 4:** aplicar a migração, renomear o arquivo com o número que o banco deu e rodar `get_advisors` (segurança). Esperado: nenhum aviso novo
   além de "RLS ligada sem regra" em `private.receipts`, que é de propósito.
-- [ ] **Step 5:** outra `copia.yml` e, com ela verde, `ensaio.yml`. Esperado: verdes.
-- [ ] **Step 6:** `supabase/LEIAME.md`: o que é a tabela, quem grava, que a chave `servidor_do_jogo` mora só na Cloudflare e como trocá-la. Commit.
+- [x] **Step 5:** outra `copia.yml` e, com ela verde, `ensaio.yml`. Esperado: verdes.
+- [x] **Step 6:** `supabase/LEIAME.md`: o que é a tabela, quem grava, que a chave `servidor_do_jogo` mora só na Cloudflare e como trocá-la. Commit.
 
 ### Task 2: conferir o login
 
