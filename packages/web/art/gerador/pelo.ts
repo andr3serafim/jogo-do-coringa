@@ -188,7 +188,7 @@ export const hexOf = (c: Vec): string =>
   '#' + c.map((v) => Math.round(255 * clamp(v < 0.55 ? v : 0.55 + 0.45 * (1 - Math.exp(-(v - 0.55) / 0.45))) ** (1 / 2.2)).toString(16).padStart(2, '0')).join('');
 
 /** A sombra que o relevo `by` joga em `p` na direção da luz, de 0 (tapado) a 1 (livre). */
-function visible(by: Bulk, p: Vec, to: Vec, far: number): number {
+export function visible(by: Bulk, p: Vec, to: Vec, far: number): number {
   let open = 1;
   const flat = Math.hypot(to[0], to[1]) || 0.001;
   for (let t = 3; t < far; t += 2) {
