@@ -18,6 +18,7 @@ import * as lobby from './lobby.ts';
 import * as presence from './presence.ts';
 import { peekMessageId, SEAT_IDS } from './lobby.ts';
 import type { Connection } from './lobby.ts';
+import { receiptsOf } from './receipts.ts';
 import { ROOM_LIMITS, STATE_SCHEMA, TIMERS } from './timers.ts';
 import { base64url, sha256Hex } from './tokens.ts';
 import { ackFail, deliverSteps, sendReplay, sendRoom } from './views.ts';
@@ -505,10 +506,14 @@ export class RoomCore {
     if (outcome.steps.length > 0 && record.status === 'FINISHED') this.#announceEnd(effects, record, sockets, now);
   }
 
-  /** O fim da partida a quem está aberto: o `room` com o desfecho e, só depois dele, o `replay` (spec 2 §8.4). */
+  /**
+   * O fim da partida a quem está aberto: o `room` com o desfecho e, só depois dele, o `replay` (spec 2 §8.4). Todo fim passa por aqui, uma vez:
+   * é daqui que saem os recibos.
+   */
   #announceEnd(effects: Effects, record: RoomRecord, live: SocketInfo[], now: number): void {
     sendRoom(effects, record, live, now);
     sendReplay(effects, record, live);
+    effects.receipts.push(...receiptsOf(record));
   }
 
   /**

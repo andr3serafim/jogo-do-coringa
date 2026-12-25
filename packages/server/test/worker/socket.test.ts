@@ -284,6 +284,7 @@ describe('Durable Object da sala', () => {
         persist: false,
         alarm: null,
         deleteAll: false,
+        receipts: [],
         logs: [],
       });
       let threw = false;

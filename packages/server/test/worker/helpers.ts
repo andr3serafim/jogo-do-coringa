@@ -39,11 +39,16 @@ export interface TestRoom {
   tokens: { p1: string; p2: string };
 }
 
+/** O login de cada um; quem não tem é convidado. */
+export type Logins = Partial<Record<'p1' | 'p2', string>>;
+
+const bearer = (login: string | undefined): Record<string, string> => (login === undefined ? {} : { authorization: `Bearer ${login}` });
+
 /** Sala com os dois assentos ocupados, criada e preenchida pelo HTTP. */
-export async function makeRoom(): Promise<TestRoom> {
-  const created = await post('/api/rooms', { nickname: 'Ana' });
+export async function makeRoom(logins: Logins = {}): Promise<TestRoom> {
+  const created = await post('/api/rooms', { nickname: 'Ana' }, undefined, bearer(logins.p1));
   const ana = (await created.json()) as CreateRoomResponse;
-  const joined = await post(`/api/rooms/${ana.code}/join`, { nickname: 'Bia' });
+  const joined = await post(`/api/rooms/${ana.code}/join`, { nickname: 'Bia' }, undefined, bearer(logins.p2));
   const bia = (await joined.json()) as JoinRoomResponse;
   return { code: ana.code, tokens: { p1: ana.token, p2: bia.token } };
 }
@@ -173,8 +178,8 @@ export async function openQueue(headers: Record<string, string> = {}, cf?: Recor
 }
 
 /** Duas pontas autenticadas e a partida em PLAYING (Equipar). */
-export async function startGame(): Promise<{ room: TestRoom; p1: TestSocket; p2: TestSocket }> {
-  const room = await makeRoom();
+export async function startGame(logins: Logins = {}): Promise<{ room: TestRoom; p1: TestSocket; p2: TestSocket }> {
+  const room = await makeRoom(logins);
   const p1 = await open(room.code);
   const p2 = await open(room.code);
   await p1.hello(room.tokens.p1);

@@ -4,6 +4,7 @@ import { dueItems, nextAlarm, withItem, withoutKinds } from '../../src/core/agen
 import { emptyEffects, mergeEffects } from '../../src/core/effects.ts';
 import { phaseKey } from '../../src/core/epoch.ts';
 import { TokenBucket } from '../../src/core/limiter.ts';
+import type { Receipt } from '../../src/core/receipts.ts';
 import { joinRecord, splitRecord, STORAGE_KEYS } from '../../src/core/storage-layout.ts';
 import { ROOM_LIMITS, STATE_SCHEMA, TIMERS } from '../../src/core/timers.ts';
 import { base64url, hex, sha256Hex } from '../../src/core/tokens.ts';
@@ -157,10 +158,12 @@ describe('effects', () => {
       persist: false,
       alarm: null,
       deleteAll: false,
+      receipts: [],
       logs: [],
     });
     const a = {
       ...emptyEffects(),
+      receipts: [{ gameNo: 1 } as Receipt],
       send: [{ socketId: 's1', message: { t: 'error', code: 'BAD_MESSAGE', message: 'x' } as const }],
       persist: true,
       alarm: 10,
@@ -168,6 +171,7 @@ describe('effects', () => {
     };
     const b = {
       ...emptyEffects(),
+      receipts: [{ gameNo: 2 } as Receipt],
       close: [{ socketId: 's2', code: 1000, reason: 'ok' }],
       attach: [{ socketId: 's3', seat: 'p2' as const }],
       deleteAll: true,
@@ -178,6 +182,7 @@ describe('effects', () => {
     expect(m.close).toHaveLength(1);
     expect(m.attach).toEqual([{ socketId: 's3', seat: 'p2' }]);
     expect(m.persist).toBe(true);
+    expect(m.receipts).toEqual([{ gameNo: 1 }, { gameNo: 2 }]);
     expect(m.deleteAll).toBe(true);
     expect(m.alarm).toBe(20);
     expect(m.logs).toHaveLength(1);

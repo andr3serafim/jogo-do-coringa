@@ -2,6 +2,7 @@ import type { GameEvent, GameResult, GameState, PlayerId, Replay, ReplayStep } f
 import type { AckMessage, Look, Outcome, OutcomeCause, PlayerAction, RoomOrigin, RoomStatus, Score, ServerMessage } from '@coringa/protocol';
 import type { FinalBlow, SeatFeats } from './feats.ts';
 import type { LoginRefusal } from './login.ts';
+import type { Receipt } from './receipts.ts';
 
 export type SeatId = 'p1' | 'p2';
 
@@ -149,6 +150,10 @@ export type LogLine =
   | { evt: 'room.reset'; code: string; status: RoomStatus; reason: string }
   /** O login não valeu, e a pessoa joga como convidada. Só o motivo: nem o token nem a conta. */
   | { evt: 'login.refused'; code: string; reason: LoginRefusal }
+  /** O banco não confirmou o recibo, que segue na fila de saída. `status` 0: nem chegou a responder. */
+  | { evt: 'receipt.failed'; code: string; gameNo: number; status: number; reason?: string }
+  /** O recibo saiu da fila sem o banco o receber. */
+  | { evt: 'receipt.dropped'; code: string; gameNo: number }
   | { evt: 'protocol.violation'; code: string; kind: 'MALFORMED' | 'RATE' | 'ORIGIN' | 'AUTH' }
   | { evt: 'error'; code: string; message: string; stack?: string };
 
@@ -161,6 +166,8 @@ export interface Effects {
   /** Alarme desejado (`nextAlarm(agenda)`); a casca só chama `setAlarm` quando ele muda. */
   alarm: number | null;
   deleteAll: boolean;
+  /** Os recibos da partida que acabou agora: a casca os guarda na fila de saída, que sobrevive à revanche e à sala. */
+  receipts: Receipt[];
   logs: LogLine[];
 }
 

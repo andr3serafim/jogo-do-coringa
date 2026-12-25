@@ -14,6 +14,7 @@ export default defineConfig({
           SUPABASE_URL: 'https://contas.test',
           LOGIN_KEYS: JSON.stringify([{ kid: 'chave-de-teste', x: signer.x, y: signer.y }]),
           TEST_SIGNER: JSON.stringify(signer),
+          SUPABASE_SECRET_KEY: 'segredo-de-mentira',
         },
       },
     }),
