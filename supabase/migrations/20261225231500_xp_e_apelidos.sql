@@ -1,0 +1,272 @@
+-- XP, nível e apelido único (progressão, E2). Tudo é conta feita em cima dos recibos: cada recibo ganha uma linha no extrato, mesmo quando vale
+-- zero, e recibo sem linha está pendente. Nenhuma tabela aparece na API; cada pessoa lê só o que é dela, por função.
+
+-- Os números do jogo, com a data em que passam a valer. Mudar um valor é inserir outra linha; nenhum mora no código.
+create table private.game_values (
+  key text not null,
+  since timestamptz not null default now(),
+  value jsonb not null,
+  primary key (key, since)
+);
+
+create table private.profiles (
+  account uuid primary key references auth.users (id) on delete cascade,
+  xp integer not null default 0 check (xp >= 0),
+  top_level integer not null default 1 check (top_level >= 1),
+  -- Até onde a pessoa já viu o que perdeu por sair.
+  losses_seen_at timestamptz not null default '-infinity'
+);
+
+create table private.xp_log (
+  account uuid not null references auth.users (id) on delete cascade,
+  -- A sala do recibo; no treino, `treino:` e o número da partida.
+  source text not null,
+  game_no integer not null,
+  ended_at timestamptz not null,
+  -- O dia em Brasília, da hora em que a partida acabou.
+  day date not null,
+  reason text not null check (reason in ('WIN', 'LOSS', 'LEFT', 'LEFT_FREE', 'OPPONENT_LEFT', 'NO_RESULT', 'TRAINING')),
+  -- De qual limite do dia ela gasta.
+  pool text not null check (pool in ('PEOPLE', 'GUEST', 'TRAINING')),
+  -- Quanto valeria sem os limites, e quanto entrou de fato.
+  full_xp integer not null,
+  xp integer not null,
+  level_before integer not null check (level_before >= 1),
+  level_after integer not null check (level_after >= 1),
+  -- A hora de escrever, e não a do começo da transação: quem esperou a trava fica depois. Em milissegundos, para o navegador devolvê-la igual.
+  applied_at timestamptz not null default date_trunc('milliseconds', clock_timestamp()),
+  primary key (account, source, game_no)
+);
+create index xp_log_day_idx on private.xp_log (account, day);
+
+alter table private.game_values enable row level security;
+alter table private.profiles enable row level security;
+alter table private.xp_log enable row level security;
+revoke all on private.game_values, private.profiles, private.xp_log from public, anon, authenticated, service_role;
+
+-- O XP e a punição nascem desligados.
+insert into private.game_values (key, since, value) values
+  ('xp_on', '-infinity', '0'),
+  ('leave_on', '-infinity', '0'),
+  ('xp_win', '-infinity', '100'),
+  ('xp_special', '-infinity', '150'),
+  ('xp_final', '-infinity', '300'),
+  ('xp_loss', '-infinity', '20'),
+  ('xp_training', '-infinity', '{"facil": 10, "medio": 20, "dificil": 40}'),
+  ('leave_xp', '-infinity', '[50, 100, 150]'),
+  ('pair_wins', '-infinity', '3'),
+  ('guest_cap', '-infinity', '100'),
+  ('training_cap', '-infinity', '100'),
+  ('curve', '-infinity', '[0, 100, 300, 600, 1000, 1400, 1800, 2200, 2600, 3000, 3600, 4200, 4800, 5400, 6000, 6600, 7200, 7800, 8400, 9000, 9900,
+    10800, 11700, 12600, 13500, 14400, 15300, 16200, 17100, 18000, 19300, 20600, 21900, 23200, 24500, 25800, 27100, 28400, 29700, 31000, 32900,
+    34800, 36700, 38600, 40500, 42400, 44300, 46200, 48100, 50000]'),
+  ('level_step', '-infinity', '2000');
+
+create function private.value_of(key text, at timestamptz default now()) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select v.value from private.game_values as v where v.key = value_of.key and v.since <= value_of.at order by v.since desc limit 1
+$$;
+
+-- Um número do jogo. Se falta, é erro: o recibo espera o conserto, em vez de valer zero para sempre.
+create function private.number_of(key text, at timestamptz default now()) returns integer
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  number integer := (private.value_of(number_of.key, number_of.at))::integer;
+begin
+  if number is null then
+    raise exception 'falta o valor %', number_of.key using errcode = 'no_data_found';
+  end if;
+  return number;
+end $$;
+
+create function private.game_day(at timestamptz) returns date
+language sql stable security definer set search_path = '' as $$ select (at at time zone 'America/Sao_Paulo')::date $$;
+
+-- `curve` é o XP em que cada nível começa; depois do último, `level_step` por nível, sem fim.
+create function private.level_of(xp integer) returns integer
+language sql stable security definer set search_path = '' as $$
+  select (count(*) filter (where c.start <= level_of.xp))::integer
+    + greatest(0, (level_of.xp - max(c.start)) / private.number_of('level_step'))
+  from (select e.value::integer as start from jsonb_array_elements_text(private.value_of('curve')) as e) as c
+$$;
+
+create function private.level_start(level integer) returns integer
+language sql stable security definer set search_path = '' as $$
+  select (c.curve ->> (least(level_start.level, c.levels) - 1))::integer
+    + greatest(0, level_start.level - c.levels) * private.number_of('level_step')
+  from (select v.curve, jsonb_array_length(v.curve) as levels from (select private.value_of('curve') as curve) as v) as c
+$$;
+
+-- O perfil nasce no primeiro uso, e não num gatilho em `auth.users`, que reprovaria a cópia de segurança. Travado, é a única trava da conta: duas
+-- entregas correm uma depois da outra. Conta que não existe mais volta nula.
+create function private.lock_profile(player uuid) returns private.profiles
+language plpgsql security definer set search_path = '' as $$
+declare
+  profile private.profiles;
+begin
+  insert into private.profiles (account) select u.id from auth.users as u where u.id = player on conflict (account) do nothing;
+  select * into profile from private.profiles as p where p.account = player for update;
+  return profile;
+end $$;
+
+-- Escreve a linha do extrato e atualiza o perfil, já travado por quem chama. Devolve o que entrou: a perda para no zero.
+create function private.write_xp(
+  player uuid, source text, game_no integer, ended_at timestamptz, reason text, pool text, full_xp integer, gain integer
+) returns integer
+language plpgsql security definer set search_path = '' as $$
+declare
+  old_xp integer := (select p.xp from private.profiles as p where p.account = player);
+  new_xp integer := greatest(0, old_xp + gain);
+  new_level integer := private.level_of(new_xp);
+begin
+  insert into private.xp_log (account, source, game_no, ended_at, day, reason, pool, full_xp, xp, level_before, level_after)
+  values (player, source, game_no, ended_at, private.game_day(ended_at), reason, pool, full_xp, new_xp - old_xp, private.level_of(old_xp), new_level);
+  update private.profiles as p set xp = new_xp, top_level = greatest(p.top_level, new_level) where p.account = player;
+  return new_xp - old_xp;
+end $$;
+
+-- Quanto custa a próxima saída da conta naquele dia.
+create function private.leave_cost(player uuid, at timestamptz) returns integer
+language sql stable security definer set search_path = '' as $$
+  select (c.costs ->> least(n.leaves, jsonb_array_length(c.costs) - 1))::integer
+  from (select private.value_of('leave_xp', leave_cost.at) as costs) as c,
+    (
+      select count(*)::integer as leaves from private.xp_log as l
+      where l.account = player and l.day = private.game_day(leave_cost.at) and l.reason = 'LEFT'
+    ) as n
+$$;
+
+-- O que ainda cabe no limite do dia. O que a pessoa perde não devolve limite.
+create function private.room_left(player uuid, pool text, cap text, at timestamptz) returns integer
+language sql stable security definer set search_path = '' as $$
+  select greatest(0, private.number_of(cap, room_left.at) - coalesce(sum(l.xp), 0)::integer) from private.xp_log as l
+  where l.account = player and l.day = private.game_day(room_left.at) and l.pool = room_left.pool and l.xp > 0
+$$;
+
+-- A régua do §3, para um recibo. Valem os números da hora em que a partida acabou, e nunca os da hora em que o recibo chegou.
+create function private.apply_receipt(receipt private.receipts) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  played_at timestamptz := receipt.ended_at;
+  pool text := case when receipt.against_guest then 'GUEST' else 'PEOPLE' end;
+  reason text;
+  full_xp integer := 0;
+  gain integer;
+begin
+  if receipt.result = 'NONE' then
+    reason := 'NO_RESULT';
+  elsif receipt.left_by = 'SELF' then
+    if private.value_of('leave_on', played_at) = '1' then
+      reason := 'LEFT';
+      full_xp := -private.leave_cost(receipt.account, played_at);
+    else
+      reason := 'LEFT_FREE';
+    end if;
+  elsif receipt.left_by = 'OPPONENT' then
+    reason := 'OPPONENT_LEFT';
+  else
+    reason := receipt.result;
+    full_xp := private.number_of(
+      case
+        when receipt.result = 'LOSS' then 'xp_loss'
+        when receipt.final_blow = 'EXODIA' then 'xp_final'
+        when receipt.final_blow in ('ABSOLUTE_ATTACK', 'REFLECT') then 'xp_special'
+        else 'xp_win'
+      end,
+      played_at
+    );
+  end if;
+
+  gain := full_xp;
+  if reason in ('WIN', 'LOSS') then
+    if receipt.against_guest then
+      gain := least(full_xp, private.room_left(receipt.account, 'GUEST', 'guest_cap', played_at));
+    elsif (
+      -- Só os recibos da própria conta, já pagos ou zerados: o do adversário pode nem ter chegado.
+      select greatest(count(*) filter (where r.result = 'WIN'), count(*) filter (where r.result = 'LOSS')) >= private.number_of('pair_wins', played_at)
+      from private.receipts as r
+      join private.xp_log as l on l.account = r.account and l.source = r.room and l.game_no = r.game_no
+      where r.account = receipt.account and r.opponent = receipt.opponent and r.cause = 'NORMAL' and l.day = private.game_day(played_at)
+    ) then
+      gain := 0;
+    end if;
+  end if;
+  perform private.write_xp(receipt.account, receipt.room, receipt.game_no, played_at, reason, pool, full_xp, gain);
+end $$;
+
+-- Paga os recibos da conta que ainda não têm linha no extrato: o que acabou de chegar, os de antes de ligar o XP e os que falharam. Cada um num
+-- bloco próprio: o que falha espera a próxima vez, sem segurar os outros. No aviso, só o código do erro, nunca a conta.
+create function private.apply_pending(player uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  profile private.profiles;
+  receipt private.receipts;
+begin
+  if private.value_of('xp_on') is distinct from '1' then
+    return;
+  end if;
+  profile := private.lock_profile(player);
+  if profile.account is null then
+    return;
+  end if;
+  for receipt in
+    select r.* from private.receipts as r
+    where r.account = player
+      and not exists (select from private.xp_log as l where l.account = r.account and l.source = r.room and l.game_no = r.game_no)
+    order by r.ended_at, r.room, r.game_no
+  loop
+    begin
+      perform private.apply_receipt(receipt);
+    exception when others then
+      raise warning 'recibo sem XP: %', sqlstate;
+    end;
+  end loop;
+end $$;
+
+-- A de antes, mais a conta do XP no fim. Se a conta falhar, o recibo fica, e é pago depois.
+create or replace function private.save_receipt(receipt jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  player uuid := (receipt ->> 'account')::uuid;
+  rival uuid := (receipt ->> 'opponent')::uuid;
+begin
+  if not exists (select from auth.users where id = player) then
+    return;
+  end if;
+  insert into private.receipts (
+    account, room, game_no, opponent, against_guest, origin, hp, result, cause, final_blow, hp_left, left_by, rounds, started_at, ended_at,
+    rules_version, look, feats
+  ) values (
+    player,
+    receipt ->> 'room',
+    (receipt ->> 'gameNo')::integer,
+    (select id from auth.users where id = rival),
+    rival is null,
+    receipt ->> 'origin',
+    (receipt ->> 'hp')::integer,
+    receipt ->> 'result',
+    receipt ->> 'cause',
+    receipt ->> 'finalBlow',
+    (receipt ->> 'hpLeft')::integer,
+    receipt ->> 'leftBy',
+    (receipt ->> 'rounds')::integer,
+    to_timestamp((receipt ->> 'startedAt')::numeric / 1000),
+    to_timestamp((receipt ->> 'endedAt')::numeric / 1000),
+    (receipt ->> 'rulesVersion')::integer,
+    nullif(receipt -> 'look', 'null'::jsonb),
+    receipt -> 'feats'
+  )
+  on conflict (account, room, game_no) do nothing;
+  begin
+    perform private.apply_pending(player);
+  exception when others then
+    raise warning 'XP pendente: %', sqlstate;
+  end;
+end $$;
+
+revoke all on function
+  private.value_of(text, timestamptz), private.number_of(text, timestamptz), private.game_day(timestamptz), private.level_of(integer), private.level_start(integer),
+  private.lock_profile(uuid), private.write_xp(uuid, text, integer, timestamptz, text, text, integer, integer),
+  private.leave_cost(uuid, timestamptz), private.room_left(uuid, text, text, timestamptz), private.apply_receipt(private.receipts),
+  private.apply_pending(uuid), private.save_receipt(jsonb)
+from public, anon, authenticated;
