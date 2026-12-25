@@ -4,6 +4,7 @@ import type { Receipt } from '../../src/core/receipts.ts';
 
 /** O mínimo do Supabase de que as migrações precisam: os papéis, as contas e quem está pedindo. */
 const SUPABASE = `
+  set timezone = 'UTC';
   create role anon; create role authenticated; create role service_role bypassrls;
   create schema auth; create schema supabase_migrations;
   create table auth.users (id uuid primary key, raw_user_meta_data jsonb, created_at timestamptz not null default now());

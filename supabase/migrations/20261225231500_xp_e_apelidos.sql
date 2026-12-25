@@ -270,3 +270,151 @@ revoke all on function
   private.leave_cost(uuid, timestamptz), private.room_left(uuid, text, text, timestamptz), private.apply_receipt(private.receipts),
   private.apply_pending(uuid), private.save_receipt(jsonb)
 from public, anon, authenticated;
+
+-- Uma linha do extrato, como a web a vê: a sala só pelo código, e nada de quem era o adversário.
+create function private.game_json(line private.xp_log) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'code', case when line.pool <> 'TRAINING' then split_part(line.source, '-', 1) end,
+    'gameNo', line.game_no,
+    'endedAt', line.ended_at,
+    'appliedAt', line.applied_at,
+    'reason', line.reason,
+    'pool', line.pool,
+    'fullXp', line.full_xp,
+    'xp', line.xp,
+    'levelBefore', line.level_before,
+    'levelAfter', line.level_after
+  )
+$$;
+
+-- Quem está com a sessão aberta. Sem sessão, recusa.
+create function private.me() returns uuid
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  player uuid := (select auth.uid());
+begin
+  if player is null then
+    raise exception 'sem sessão' using errcode = '42501';
+  end if;
+  return player;
+end $$;
+
+-- O progresso de quem pede, já com os recibos que esperavam.
+create function private.my_progress() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  player uuid := private.me();
+  profile private.profiles;
+  current_level integer;
+  floor_xp integer;
+begin
+  perform private.apply_pending(player);
+  select * into profile from private.profiles as p where p.account = player;
+  profile.xp := coalesce(profile.xp, 0);
+  current_level := private.level_of(profile.xp);
+  floor_xp := private.level_start(current_level);
+  return jsonb_build_object(
+    'on', private.value_of('xp_on') is not distinct from '1',
+    'xp', profile.xp,
+    'level', current_level,
+    'topLevel', coalesce(profile.top_level, current_level),
+    'have', profile.xp - floor_xp,
+    'need', private.level_start(current_level + 1) - floor_xp,
+    'nextLoss', case when private.value_of('leave_on') = '1' then private.leave_cost(player, now()) end,
+    'nickname', null,
+    'nicknameFreeAt', null,
+    'games', (
+      select coalesce(jsonb_agg(private.game_json(g) order by g.ended_at desc, g.applied_at desc), '[]')
+      from (select l.* from private.xp_log as l where l.account = player order by l.ended_at desc, l.applied_at desc limit 10) as g
+    ),
+    'losses', (
+      select coalesce(jsonb_agg(private.game_json(l) order by l.applied_at), '[]') from private.xp_log as l
+      where l.account = player and l.reason = 'LEFT' and l.applied_at > coalesce(profile.losses_seen_at, '-infinity')
+    )
+  );
+end $$;
+
+-- A pessoa viu o que perdeu, até aquela linha. Nunca além de agora, nem para trás; e hora vazia não cala nada (`least` a ignoraria).
+create function private.dismiss_losses(until timestamptz) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  player uuid := private.me();
+begin
+  if until is null then
+    return;
+  end if;
+  perform private.lock_profile(player);
+  update private.profiles as p set losses_seen_at = greatest(p.losses_seen_at, least(until, now())) where p.account = player;
+end $$;
+
+-- A vitória no treino, que o navegador declara: é o único número que o servidor não confere, e por isso o limite do dia. A hora é a do banco.
+create function private.record_training(id text, level text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  player uuid := private.me();
+  profile private.profiles;
+  full_xp integer := (private.value_of('xp_training') ->> level)::integer;
+  gain integer;
+begin
+  if full_xp is null or id is null or id !~ '^[0-9a-z]+(-[0-9a-z]+)*$' or length(id) > 40 then
+    raise exception 'treino inválido' using errcode = '22023';
+  end if;
+  if private.value_of('xp_on') is distinct from '1' then
+    return jsonb_build_object('xp', 0);
+  end if;
+  profile := private.lock_profile(player);
+  select l.xp into gain from private.xp_log as l where l.account = player and l.source = 'treino:' || id and l.game_no = 1;
+  if gain is null then
+    gain := least(full_xp, private.room_left(player, 'TRAINING', 'training_cap', now()));
+    if gain > 0 and profile.account is not null then
+      gain := private.write_xp(player, 'treino:' || id, 1, now(), 'TRAINING', 'TRAINING', full_xp, gain);
+    else
+      gain := 0;
+    end if;
+  end if;
+  return jsonb_build_object('xp', gain);
+end $$;
+
+-- O que o servidor do jogo mostra na cadeira. Com o XP desligado não há nível a mostrar.
+create function private.seat_card(account uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'level', case
+      when private.value_of('xp_on') = '1'
+      then private.level_of(coalesce((select p.xp from private.profiles as p where p.account = seat_card.account), 0))
+    end,
+    'nickname', null
+  )
+$$;
+
+-- Quanto uma partida vale, para dizer ao convidado.
+create function private.xp_table() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select case when private.value_of('xp_on') = '1' then jsonb_build_object(
+    'win', private.number_of('xp_win'), 'special', private.number_of('xp_special'), 'final', private.number_of('xp_final'),
+    'loss', private.number_of('xp_loss')
+  ) end
+$$;
+
+create function public.my_progress() returns jsonb
+language sql security invoker set search_path = '' as $$ select private.my_progress() $$;
+create function public.dismiss_losses(until timestamptz) returns void
+language sql security invoker set search_path = '' as $$ select private.dismiss_losses(until) $$;
+create function public.record_training(id text, level text) returns jsonb
+language sql security invoker set search_path = '' as $$ select private.record_training(id, level) $$;
+create function public.seat_card(account uuid) returns jsonb
+language sql stable security invoker set search_path = '' as $$ select private.seat_card(account) $$;
+create function public.xp_table() returns jsonb
+language sql stable security invoker set search_path = '' as $$ select private.xp_table() $$;
+
+revoke all on function
+  private.game_json(private.xp_log), private.me(),
+  private.my_progress(), private.dismiss_losses(timestamptz), private.record_training(text, text), private.seat_card(uuid), private.xp_table(),
+  public.my_progress(), public.dismiss_losses(timestamptz), public.record_training(text, text), public.seat_card(uuid), public.xp_table()
+from public, anon, authenticated, service_role;
+grant execute on function
+  private.my_progress(), private.dismiss_losses(timestamptz), private.record_training(text, text),
+  public.my_progress(), public.dismiss_losses(timestamptz), public.record_training(text, text)
+to authenticated;
+grant execute on function private.seat_card(uuid), private.xp_table(), public.seat_card(uuid), public.xp_table() to service_role;
