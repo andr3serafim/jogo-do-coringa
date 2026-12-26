@@ -67,6 +67,7 @@ import { useConcedeWarning } from './useConcedeWarning.tsx';
 import { useGameXp } from './useGameXp.ts';
 import { useMatchStory } from './useMatchStory.ts';
 import { useRecordPastGame } from './useRecordPastGame.ts';
+import { useTrainingXp } from './useTrainingXp.ts';
 import { useTableLooks, type TableLooksMode } from './useTableLooks.ts';
 import { XpResult } from './XpResult.tsx';
 
@@ -240,7 +241,10 @@ function PlayTableView({
   // A partida terminada vai para a conta assim que a sala vira FINISHED; com o replay (o treino já o traz, e online ele é
   // acrescentado quando chega), o painel oferece "Rever a partida". O convidado vê o convite para entrar.
   const { game: pastGame, guest, failed: notSaved } = useRecordPastGame(snapshot, view, names, training, looks);
-  const gameXp = useGameXp(snapshot, { me: view.me, store, loadTable: loadXpTable, training: training !== undefined });
+  const onlineXp = useGameXp(snapshot, { me: view.me, store, loadTable: loadXpTable, training: training !== undefined });
+  // O tutorial também é um treino para a mesa, mas não vale XP.
+  const trainingXp = useTrainingXp(snapshot, { me: view.me, level: tutorial ? undefined : training, gameId: pastGame?.id ?? null });
+  const gameXp = onlineXp ?? trainingXp;
 
   // A barra existe nas fases de jogada; o Equipar e a escolha da ordem têm painéis próprios.
   const barPhase = phase === 'ATTACK_MAIN' || phase === 'REACTION';

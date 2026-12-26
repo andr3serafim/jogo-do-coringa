@@ -1,7 +1,7 @@
 # Progressão: níveis, guizos, conquistas, amigos, ranking, pets e o deck Cosmic
 
-> **Estado:** decidido com o autor em 23 e 24/12/2026. Nada foi implementado. Cada etapa do §15 vira um plano e um ou mais PRs, em outra
-> sessão. Em 25/12/2026, o autor decidiu os decks por nível (§10), para mais
+> **Estado:** decidido com o autor em 23 e 24/12/2026. No ar em 26/12/2026: a E0 (falta ver a cópia automática rodar), a E1 e as entregas 1 e 2 da
+> E2. A entrega 3 já foi programada. Cada etapa do §15 vira um plano e um ou mais PRs. Em 25/12/2026, o autor decidiu os decks por nível (§10), para mais
 > adiante: por enquanto, todos seguem livres.
 >
 > **Marcas:** **[A]** é decisão do autor e não muda sem ele. **[P]** é complemento deste documento, para a regra fechar; a sessão da etapa
@@ -972,7 +972,7 @@ Tamanho: **P** é 1 PR, **M** são 2, **G** são 3 ou mais.
   1. no banco: a régua do §3, os limites do dia, a punição, o perfil, com o maior nível alcançado, e o apelido único;
   2. na web: a Jornada, o XP no fim da partida, o nível no avatar e na abertura, o aviso a quem saiu e o convite ao convidado;
   3. o XP do treino, com o teto do dia.
-- **Planos:** a entrega 1 é a `2026-12-25-progressao-e2-1-xp-no-banco.md`; a 2 e a 3 ganham os seus depois do protótipo aprovado.
+- **Planos:** `2026-12-25-progressao-e2-1-xp-no-banco.md`, `2026-12-26-progressao-e2-2-telas.md` e `2026-12-26-progressao-e2-3-treino.md`.
 - **Não entra:** prêmio, moeda, ranking, nem a trava dos decks: eles seguem livres (§10).
 - **Depende de:** E1.
 - **Pacotes:** `supabase`, `protocol`, `server` e `web`.

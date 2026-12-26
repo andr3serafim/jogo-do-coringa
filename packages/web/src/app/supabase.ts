@@ -81,5 +81,10 @@ export async function loadAuth(store: KeyValueStore): Promise<AuthPort> {
       return answer.data as unknown;
     },
     dismissLosses: async (until) => check(await client.rpc('dismiss_losses', { until })),
+    recordTraining: async (id, level) => {
+      const answer = await client.rpc('record_training', { id, level });
+      check(answer);
+      return answer.data as unknown;
+    },
   };
 }

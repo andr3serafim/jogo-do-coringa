@@ -43,6 +43,9 @@
 - Todo número vem do banco (`my_progress`, por `useProgress()`): a web não tem curva, preço nem limite. A tabela de `/api/xp` só diz ao convidado
   quanto a partida valeria (`worthOf`) e preenche o "Quanto vale" da Jornada.
 - Nenhuma tela espera pelo XP. No fim da partida, a pergunta começa quando a sala vira `FINISHED` e casa por sala e número (`useGameXp`).
+- O treino é o único XP que a web declara (`useTrainingXp`, `ProgressStore.recordTraining`): só a vitória até o fim, fora do tutorial (que também
+  passa `training` à mesa). O `id` é o da partida guardada, o mesmo em toda tentativa: outro sorteio pagaria de novo. Se nenhuma entrar, o XP
+  se perde, e a tela diz isso.
 - O assento guarda de que conta é (`owner`): sem isso, quem entra na conta com a sala aberta leria uma promessa falsa. Lugar novo que chame
   `saveSeat` grava a conta de quando o pedido saiu; campo novo do assento entra no `loadSeat`, que só devolve o que conhece.
 - `appliedAt` volta ao banco como veio, em texto: `Date` corta os microssegundos, e o aviso calado reapareceria.

@@ -1,8 +1,9 @@
 // O nível e o XP de quem está na conta: a última resposta do banco, dividida pelas telas (o Início, a Jornada, a mesa). Nada espera por ela, e
 // nenhum pedido daqui rejeita. Trocar ou sair da conta esvazia a memória. Não passa pela fila do histórico: o XP não espera a gravação do replay.
 import type { NicknameResponse } from '@coringa/protocol';
+import type { TrainingLevel } from '../model/local-room.ts';
 import { settleNickname, type Claim } from '../model/nickname-claim.ts';
-import { parseProgress, type Progress, type XpGame } from '../model/progress.ts';
+import { parseProgress, parseTrainingXp, type Progress, type XpGame } from '../model/progress.ts';
 import type { AccountController } from './account.ts';
 import { limited } from './limited.ts';
 
@@ -21,6 +22,21 @@ export const GAME_WAITS_MS: readonly number[] = [300, 1_200, 2_500, 5_000];
 /** Quanto a pessoa espera, no máximo, pela reserva do apelido antes de jogar. */
 export const CLAIM_LIMIT_MS = 2_000;
 
+/** As tentativas de registrar a vitória no treino: na hora, e depois destas esperas. */
+export const TRAINING_WAITS_MS: readonly number[] = [0, 2_000, 5_000];
+
+/** O que o banco respondeu à vitória no treino. */
+export type TrainingAnswer =
+  | { kind: 'line'; line: XpGame; progress: Progress }
+  /** O limite do dia já estava gasto: ela não vale nada, e não há linha dela. */
+  | { kind: 'capped'; progress: Progress }
+  /** O XP entrou, mas o nível de agora não veio. */
+  | { kind: 'late' }
+  /** Não entrou. */
+  | { kind: 'failed' }
+  /** O XP está desligado, ou não dá para saber. */
+  | { kind: 'off' };
+
 const EMPTY: ProgressSnapshot = { status: 'loading', progress: null };
 
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
@@ -30,6 +46,8 @@ export class ProgressStore {
   readonly #listeners = new Set<() => void>();
   /** As saídas que a pessoa já viu nesta página: uma resposta que saiu antes do "Entendi" não as traz de volta. */
   readonly #seen = new Set<string>();
+  /** Os treinos já pedidos nesta página. Trocar de conta não os esquece: a mesma vitória nunca é pedida de novo, nem por outra pessoa. */
+  readonly #trainings = new Map<string, Promise<TrainingAnswer>>();
   #snapshot = EMPTY;
   #owner: string | null = null;
   /** O apelido reservado nesta página, mais novo que o do `progress`. */
@@ -82,6 +100,46 @@ export class ProgressStore {
       if (game !== undefined) return game;
     }
     return null;
+  }
+
+  /**
+   * A vitória no treino `id`: o único XP que o navegador declara. Ninguém mais sabe dela, e por isso se tenta algumas vezes, sempre com o mesmo
+   * `id`: a tentativa que estourou o tempo pode já ter pago.
+   */
+  recordTraining(id: string, level: TrainingLevel): Promise<TrainingAnswer> {
+    const answer = this.#trainings.get(id) ?? this.#record(id, level);
+    this.#trainings.set(id, answer);
+    return answer;
+  }
+
+  async #record(id: string, level: TrainingLevel): Promise<TrainingAnswer> {
+    const owner = this.#sync();
+    if (owner === null) return { kind: 'failed' };
+    let gained: number | null = null;
+    for (const ms of TRAINING_WAITS_MS) {
+      if (ms > 0) await wait(ms);
+      if (this.#sync() !== owner) return { kind: 'failed' };
+      try {
+        const request = this.#controller.run((port) => {
+          // O banco paga a quem está na conta neste instante, e o cliente pode ter demorado a chegar.
+          if (this.#sync() !== owner) throw new Error('a conta mudou');
+          return port.recordTraining(id, level);
+        });
+        gained = parseTrainingXp(await limited(request));
+      } catch {
+        // Tenta de novo, até acabarem as esperas.
+      }
+      if (gained !== null) break;
+    }
+    if (gained === null) return { kind: 'failed' };
+    await this.refresh();
+    if (this.#sync() !== owner) return { kind: 'failed' };
+    const { status, progress } = this.#snapshot;
+    // Sem linha, o nível não mudou: o que já se sabia ainda vale.
+    if (gained === 0) return progress?.on ? { kind: 'capped', progress } : { kind: 'off' };
+    // A linha não diz de que partida é: vale a mais nova do treino, se o valor é o que acabou de entrar.
+    const line = progress?.games.find(({ pool }) => pool === 'TRAINING');
+    return status === 'ready' && progress !== null && line?.xp === gained ? { kind: 'line', line, progress } : { kind: 'late' };
   }
 
   /** A pessoa viu o que perdeu, até a saída de `until` (o `appliedAt` dela, como veio). Some na hora; se o banco não souber, o aviso volta outro dia. */

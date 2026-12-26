@@ -5,6 +5,7 @@
 // vencida), e o evento `storage` não dispara na própria aba.
 import { LIMITS } from '@coringa/protocol';
 import { ACCOUNT_KEY, heldData, holdData, readAccount, readLogin, releaseData, SAVED_PREFIX, type Account } from '../model/account.ts';
+import type { TrainingLevel } from '../model/local-room.ts';
 import type { PastGame } from '../model/past-games.ts';
 import { browserChoices, type Choices, type KeyValueStore } from '../model/storage.ts';
 
@@ -35,6 +36,8 @@ export interface AuthPort {
   progress(): Promise<unknown>;
   /** A pessoa viu o que perdeu ao sair, até a hora `until`, que vai como veio do banco. */
   dismissLosses(until: string): Promise<void>;
+  /** A vitória no treino `id`, contra o bot de `level`. Repetir o mesmo `id` não paga de novo. A resposta vem por validar (`model/progress.ts`). */
+  recordTraining(id: string, level: TrainingLevel): Promise<unknown>;
 }
 
 /** Com menos que isto pela frente, o login é renovado antes de ir. */
