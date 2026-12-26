@@ -6,10 +6,10 @@
  * Vêm junto as mãos de luva fechadas num cabo: os dedos são membros de verdade, com a dobra, a costura e a sombra de um sobre o outro.
  */
 import { f, sample, type Pt } from './lib.ts';
-import { at as put, el, move, place, relief, ribbon, spine, type Matrix } from './egito/comum.ts';
+import { at as put, el, move, place, relief, ribbon, spine, type Knot, type Matrix } from './egito/comum.ts';
 import { flatten } from './insignias/forja.ts';
 import { fbm } from './natureza.ts';
-import { bulk, contour, limb, mass, type Crease, type Part, type Vec } from './pelo.ts';
+import { bulk, contour, limb, mass, type Bulk, type Crease, type Part, type Vec } from './pelo.ts';
 import { hide, wetLight, type WetLamp } from './molhado.ts';
 import { dots, type Box } from './tecido.ts';
 
@@ -123,6 +123,20 @@ export function barrel(a: Pt, b: Pt, r0: number, r1: number, flat = 1): Height {
   };
 }
 
+/** Uma vara redonda ao longo de uma espinha (o arco, uma correia, uma volta de pano): `w` é a meia-largura, `flat` achata a frente. */
+export function rod(ks: readonly Knot[], w: (u: number) => number, flat = 1): Height {
+  return (x, y) => {
+    let [best, near] = [1e9, ks[0]!];
+    for (const k of ks) {
+      const q = (x - k.p[0]) ** 2 + (y - k.p[1]) ** 2;
+      if (q < best) [best, near] = [q, k];
+    }
+    const r = w(near.u);
+    const q = ((x - near.p[0]) * near.n[0] + (y - near.p[1]) * near.n[1]) / r;
+    return (Math.abs(q) < 0.98 ? Math.sqrt(1 - q * q) : 0.2 - (Math.abs(q) - 0.98) * 5) * r * flat;
+  };
+}
+
 export const add = (...hs: readonly Height[]): Height => (x, y) => hs.reduce((s, h) => s + h(x, y), 0);
 /** A altura do outro lado da carta. */
 export const flipped = (h: Height, cx = 150): Height => (x, y) => h(cx * 2 - x, y);
@@ -187,6 +201,8 @@ export interface PlateLook {
 
 export interface Forge {
   plate: (d: string, o?: PlateLook) => string;
+  /** Um corpo de massas (`bulk`) vestido de pano, couro ou metal, com a sombra das dobras dele. */
+  dress: (b: Bulk, o?: PlateLook) => string;
   /** O ouro em relevo: um caminho cheio, com a sombra dele. */
   gold: (d: string, drop?: number) => string;
   /** Uma pedra redonda no engaste. */
@@ -263,6 +279,8 @@ export function forge(P: string, o: { scene: Scene; metal: Metal; step?: number;
 
   return {
     plate,
+    dress: (b, p = {}) =>
+      plate(contour(b, [-6, -6, 306, 426], -0.3, 1.4), { bevel: 1, lip: 0.5, ...p, form: p.form ? add(b.z, p.form) : b.z, open: (x, y) => (1 - 0.75 * b.hollow(x, y)) * (p.open?.(x, y) ?? 1) }),
     gold: (d, drop = 0.8) => (drop ? el(d, `transform="translate(0 1.3)" fill="#0a0508" fill-opacity="${drop}" filter="url(#${P}-b05)"`) : '') + el(d, `fill="url(#${P}-ouro)" stroke="#2a1606" stroke-width=".5" filter="url(#${P}-debrum)"`),
     gem: (x, y, r) =>
       `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r + 1)}" fill="url(#${P}-ouro)" filter="url(#${P}-debrum)"/><circle cx="${f(x)}" cy="${f(y)}" r="${f(r + 0.25)}" fill="#0a0a20"/><circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="url(#${P}-pedra)"/>` +
@@ -324,6 +342,8 @@ export interface Fist {
   s?: number;
   /** O polegar por cima do cabo, apontado para o pomo (a mão de cima); sem isto, ele fica atrás da outra mão. */
   thumb?: boolean;
+  /** A mão vista pelo lado da palma: o polegar cruza o cabo, e as pontas dos dedos dão a volta e voltam para quem olha. */
+  palm?: boolean;
 }
 
 /** Quanto o mapa das mãos é maior que a carta: um dedo tem 6 unidades, e o relevo tem um ponto por unidade. */
@@ -359,6 +379,23 @@ export function gloves(id: string, o: Hands): { defs: string; body: string; outl
     const pt = (x: number, y: number): Pt => local(put(m, [x, y]));
     const L = (...pts: readonly (readonly [number, number, number, number])[]): Part => limb(pts.map(([x, y, z, r]) => { const [a, b] = pt(x, y); return [a, b, z * ZOOM * s, r * ZOOM * s] as const; }));
     const M = (x: number, y: number, z: number, rx: number, ry: number, rz: number): Part => { const [a, b] = pt(x, y); const k = ZOOM * s; return mass([a, b, z * k], [rx * k, ry * k, rz * k], (h.deg ?? 0) * 1); };
+    if (h.palm) {
+      parts.push(L([-27, 0.8, -3, 6.8], [-20, 0.4, -1.4, 7.2]), M(-12, 1, -2.4, 9.4, 9.6, 5), M(-11.4, -4.6, -0.6, 7.4, 5.4, 4.8));
+      for (const [y, r, k] of [[-2.6, 2.8, 0], [2.9, 2.75, 0.7], [7.9, 2.35, -0.9]] as const) {
+        parts.push(L([7 + k, y - 0.3, -3.4, r * 0.86], [8.6 + k, y - 0.2, 1.2, r], [6.4, y, 5.4, r * 1.04], [1.8, y + 0.2, 7.2, r * 0.98], [-2.6, y + 0.4, 6.4, r * 0.94], [-5, y + 0.5, 4.4, r * 0.84]));
+        creases.push({ line: [pt(3.8, y - r), pt(4.2, y), pt(3.8, y + r)], width: 1.7 * s, depth: 2.6 * s });
+        creases.push({ line: [pt(-1.6, y - r * 0.9), pt(-1.2, y), pt(-1.6, y + r * 0.9)], width: 1.5 * s, depth: 1.6 * s });
+        // A ponta do dedo pousa na palma: a linha dela dá a volta.
+        clefts += ribbon(spine([[-3.6, y - r * 0.98], [-6.4, y - r * 0.7], [-7.5, y + 0.4], [-6.4, y + r * 0.86], [-3.8, y + r * 1.04]].map(([a, b]) => put(m, [a!, b!])), 14), (u) => (0.12 + 0.42 * Math.sin(Math.PI * u)) * s);
+      }
+      for (const y of [0.15, 5.4]) clefts += ribbon(spine([[-6, y + 0.4], [-2, y + 0.3], [3, y + 0.1], [9, y - 0.2]].map(([a, b]) => put(m, [a!, b!])), 14), (u) => (0.16 + 0.5 * Math.sin(Math.PI * Math.min(1, u * 0.9 + 0.1)) ** 0.5) * s);
+      // O polegar passa por cima do cabo e aponta para o alvo; o indicador fica por baixo dele.
+      parts.push(L([-9, -6, 4.4, 3.8], [-2, -8, 7.2, 3.2], [4.4, -8.4, 6.6, 2.9], [9.6, -7.8, 3, 2.6]));
+      creases.push({ line: [pt(1, -11), pt(1.6, -8), pt(1, -5.2)], width: 1.6 * s, depth: 2.2 * s });
+      clefts += ribbon(spine([[-4, -4.8], [2, -5.2], [9.4, -5]].map(([a, b]) => put(m, [a!, b!])), 14), (u) => (0.2 + 0.45 * Math.sin(Math.PI * Math.min(1, u * 0.9 + 0.1)) ** 0.5) * s);
+      for (const x of [-19.4, -21.6, -23.6]) creases.push({ line: [pt(x, -6.6), pt(x + 0.8, 0), pt(x, 7)], width: 1.6 * s, depth: 2.2 * s });
+      continue;
+    }
     // O punho e as costas da mão.
     parts.push(L([-27, 0.4, -3, 7.2], [-20, 0, -1.6, 7.6]), M(-13, -0.4, -0.8, 10.4, 10, 5.6));
     // De cada dedo: a altura, a grossura e onde fica o nó (o do meio é o mais adiante). Do nó à dobra ele é curto: atravessa o cabo e vira para trás.
