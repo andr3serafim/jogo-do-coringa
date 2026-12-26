@@ -111,7 +111,7 @@ cena inteira, as camadas e o pedido em inglês.
 | `j-khopesh` | J | Bônus de ataque | Khopesh de Rá inclinada num suporte de ébano, hieróglifos na lâmina, fio aceso; o disco solar de Rá atrás |
 | `q-escudo` | Q | Bônus de defesa | Escudo de Hórus encostado num sarcófago: o udjat fiel em ouro e faiança, o falcão de asas abertas gravado |
 | `a-adaga` | A | Armadilha ou Roubo | Adaga de Set flutuando de ponta para baixo sobre um poço de luz vermelha; lâmina de obsidiana, duas serpentes na guarda |
-| `coringa-anubis` | Selvagem | o Coringa | Ídolo de Anúbis: busto de basalto e ouro, cabeça de chacal de perfil, olho de ouro aceso, escaravelho alado no peito; vasos canópicos aos lados (refeito em 2026-12-25 com o relevo do deck Egípcio) |
+| `coringa-anubis` | Selvagem | o Coringa | Ídolo de Anúbis: busto de basalto e ouro, cabeça de chacal de perfil, olho de ouro aceso, escaravelho alado no peito; vasos canópicos aos lados (refeito em 2026-12-25 com o relevo do deck Egípcio e polido no mesmo dia: a peruca listrada cinge a testa e cai na frente do colar) |
 | `retrato-anubis` | (placar) | o retrato | Recorte quadrado (256 × 256) da cabeça do Ídolo, gravado pelo `render.ts` |
 
 ### Humano (`humano/`), "Lendas dos homens"
