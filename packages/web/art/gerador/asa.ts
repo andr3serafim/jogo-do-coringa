@@ -54,6 +54,8 @@ export interface Wing {
   side?: 1 | -1;
   /** A cor de uma pena: a fileira (0 é voo), o tom sorteado (0 a 1), a raiz e a ponta dela. */
   paint: (row: number, k: number, base: Pt, tip: Pt) => Plume;
+  /** A penugem do bordo de ataque se deita na direção do osso em cada ponto (o osso que faz curva), e não na da ponta da asa. */
+  follow?: boolean;
   flight?: { n: number; len: (t: number) => number; w?: (hand: number) => number };
   rows?: readonly Row[];
 }
@@ -72,6 +74,12 @@ export function wing(o: Wing): { defs: string; body: string } {
   const side = o.side ?? 1;
   const bone = spine(o.bone, 120);
   const along = (t: number): Pt => bone[Math.round(clamp(t) * 119)]!.p;
+  const heading = (t: number): number => {
+    const [a, b] = [along(t - 0.06), along(t + 0.06)];
+    const d = (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
+    // O giro mais curto a partir da direção da pena.
+    return o.angle(t) + ((((d - o.angle(t)) % 360) + 540) % 360) - 180;
+  };
   let [defs, body, count] = ['', '', 0];
   const one = (row: number, t: number, off: number, deg: number, len: number, tone: number, a: Omit<Feather, 'filter' | 'fill'>): void => {
     const base = spanTo(along(t), deg, off);
@@ -90,7 +98,7 @@ export function wing(o: Wing): { defs: string; body: string } {
     for (let i = 0; i < row.n; i++) {
       const t = (i / (row.n - 1)) * row.to;
       // Perto do bordo de ataque a pena se deita ao longo do osso; na ponta da mão o osso afina.
-      const up = o.angle(1) + 8 * side;
+      const up = o.follow ? heading(t) : o.angle(1) + 8 * side;
       const deg = o.angle(t) + (up - o.angle(t)) * row.lean + between(q, -3, 3);
       one(j + 1, t, row.off * (row.off < 0 ? 1.5 - t * 1.1 : 1), deg, row.len * (0.92 + 0.2 * Math.sin(t * 3)) * between(q, 0.92, 1.08), clamp(row.k + between(q, -0.14, 0.14)), { seed: o.seed * 1000 + j * 100 + i, w: row.w, sharp: 0.14, narrow: 0.8, bend: 1.2, splits: 0, from: 0.5 });
     }
