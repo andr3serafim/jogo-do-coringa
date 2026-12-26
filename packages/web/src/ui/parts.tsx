@@ -2,7 +2,7 @@
 // `MenuScreen` do Folheto, spec 2026-11-18-menus-folheto-design.md §5) elas vestem o Folheto: o título com a textura, o painel de papel,
 // os carimbos da mesa, o campo e a chave do menu. Fora dela — o fim, a dica e o menu da partida — a roupa de antes (os botões e a
 // tipografia da partida ficam para depois, decisoes.md 2026-11-18 (4)). Alvos de toque ≥ 44 px; campos de texto com 16 px.
-import { useEffect, useId, useImperativeHandle, useRef, type ComponentPropsWithoutRef, type ReactNode, type Ref } from 'react';
+import { useEffect, useId, useImperativeHandle, useRef, type ComponentPropsWithoutRef, type ComponentPropsWithRef, type ReactNode, type Ref } from 'react';
 import { navigate } from '../app/router.ts';
 import { SWITCH_OFF, SWITCH_ON } from '../model/copy.ts';
 import { useInMenu } from './menu/menu-theme.tsx';
@@ -126,7 +126,7 @@ export function TextField({
   hint,
   error,
   ...rest
-}: Omit<ComponentPropsWithoutRef<'input'>, 'id' | 'className'> & { label: string; hint?: string; error?: string | null }) {
+}: Omit<ComponentPropsWithRef<'input'>, 'id' | 'className'> & { label: string; hint?: string; error?: string | null }) {
   const inMenu = useInMenu();
   const id = useId();
   const hintId = `${id}-hint`;

@@ -1,8 +1,8 @@
 // Jogar online (`/jogar`; spec 2026-11-18-menus-folheto-design.md §2): buscar um oponente (spec 2026-12-22-busca-casual §2.1), criar sala e
 // entrar numa sala, os formulários que eram do Início (spec da web §2.1). O apelido fica lembrado, e na conta de quem entrou; a aparência que vai junto na criação é a das Opções (fatia 3 dos decks, H1).
 import { DEFAULT_CONFIG } from '@coringa/engine';
-import { DEFAULT_LOOK, HttpError, normalizeNickname, parseTarget } from '@coringa/protocol';
-import { useRef, useState, type FormEvent } from 'react';
+import { DEFAULT_LOOK, HttpError, parseTarget } from '@coringa/protocol';
+import { useState, type FormEvent } from 'react';
 import type { RoomApi } from '../../app/room-api.ts';
 import { navigate } from '../../app/router.ts';
 import {
@@ -16,12 +16,14 @@ import {
 } from '../../model/copy.ts';
 import { sentLook } from '../../model/looks.ts';
 import { requestSearch } from '../../model/queue-intent.ts';
-import { loadNickname, loadPrefs, loadTutorialState, saveSeat, type KeyValueStore } from '../../model/storage.ts';
+import { loadPrefs, loadTutorialState, saveSeat, type KeyValueStore } from '../../model/storage.ts';
 import { useAccount, useKeep } from '../account-context.ts';
 import { HpChoice } from '../HpChoice.tsx';
 import { MenuScreen } from '../menu/MenuScreen.tsx';
 import { BackHome, followLink, MenuField, MenuPanel, MenuTitle, StampButton } from '../menu/parts.tsx';
+import { NicknameField } from '../NicknameField.tsx';
 import { NICKNAME_ERROR, OFFLINE, TOO_MANY } from '../text.ts';
+import { useNickname } from '../useNickname.ts';
 
 const TARGET_ERROR = 'Digite o código de 6 caracteres ou o link da sala.';
 
@@ -49,9 +51,8 @@ export interface PlayOnlineProps {
 }
 
 export function PlayOnline({ api, store }: PlayOnlineProps) {
-  const [nickname, setNickname] = useState(() => loadNickname(store));
+  const nickname = useNickname(api, store);
   const [hp, setHp] = useState(DEFAULT_CONFIG.hp);
-  const [nicknameError, setNicknameError] = useState<string | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [target, setTarget] = useState('');
@@ -59,25 +60,14 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
   const [tutorialPending] = useState(() => loadTutorialState(store) === null);
   const keep = useKeep(store);
   const { controller } = useAccount();
-  const nicknameField = useRef<HTMLInputElement>(null);
 
-  /** O apelido válido, ou `null` com o erro no campo; o foco vai até ele, que pode estar fora da tela. */
-  function readNickname(): string | null {
-    const valid = normalizeNickname(nickname);
-    setNicknameError(valid === null ? NICKNAME_ERROR : null);
-    if (valid === null) nicknameField.current?.focus();
-    return valid;
-  }
-
-  function keepNickname(valid: string) {
-    keep({ nickname: valid });
-  }
-
-  function search(event: FormEvent) {
+  async function search(event: FormEvent) {
     event.preventDefault();
-    const valid = readNickname();
+    setBusy(true);
+    const valid = await nickname.settle();
+    setBusy(false);
     if (valid === null) return;
-    keepNickname(valid);
+    keep({ nickname: valid });
     requestSearch({ fresh: true });
     navigate('/buscar');
   }
@@ -85,21 +75,24 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
   async function create(event: FormEvent) {
     event.preventDefault();
     setCreateError(null);
-    const valid = readNickname();
-    if (valid === null) return;
     setBusy(true);
+    const valid = await nickname.settle();
+    if (valid === null) {
+      setBusy(false);
+      return;
+    }
     try {
       // Fora do padrão, a aparência das Opções vai junto (fatia 3, H1); no padrão, a chamada é a de antes.
       const sent = sentLook(loadPrefs(store).look ?? DEFAULT_LOOK);
       // De quem é o assento: a conta de quando o pedido saiu, que é a que o servidor vê.
       const owner = controller?.getSnapshot()?.id ?? null;
       const room = await (sent === undefined ? api.create(valid, hp) : api.create(valid, hp, sent));
-      keepNickname(valid);
+      keep({ nickname: valid });
       saveSeat(store, room.code, { token: room.token, playerId: room.playerId, nickname: valid, owner });
       navigate(`/s/${room.code}`);
     } catch (error) {
       setBusy(false);
-      if (error instanceof HttpError && error.status === 400) setNicknameError(NICKNAME_ERROR);
+      if (error instanceof HttpError && error.status === 400) nickname.refuse(NICKNAME_ERROR);
       else if (error instanceof HttpError && error.status === 429) setCreateError(TOO_MANY);
       else if (error instanceof HttpError) setCreateError('Não deu para criar a sala. Tente de novo.');
       else setCreateError(`${OFFLINE}. Confira a internet e tente de novo.`);
@@ -129,19 +122,9 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
         {PLAY_ONLINE_LABEL}
       </MenuTitle>
       {/* O apelido serve à busca e à criação; o Enter nele busca, a ação principal. */}
-      <form onSubmit={search} className="flex flex-col gap-5" noValidate>
+      <form onSubmit={(event) => void search(event)} className="flex flex-col gap-5" noValidate>
         <div className="menu-campo-solto">
-          <MenuField
-            ref={nicknameField}
-            label="Seu apelido"
-            hint="De 1 a 20 caracteres."
-            value={nickname}
-            onChange={(event) => setNickname(event.target.value)}
-            error={nicknameError}
-            autoComplete="nickname"
-            autoCapitalize="words"
-            enterKeyHint="go"
-          />
+          <NicknameField nickname={nickname} busy={busy} hint="De 1 a 20 caracteres." enterKeyHint="go" />
         </div>
         <MenuPanel title={SEARCH_TITLE} icon={SEARCH_ICON} order={1}>
           <p>{SEARCH_LINE}</p>

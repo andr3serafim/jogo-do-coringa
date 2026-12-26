@@ -1,7 +1,7 @@
 // Entrar numa sala (spec §2.2) e viver nela (§6.2, §6.3). O lobby e a mesa são as telas de verdade; o fim de
 // partida (painel, revanche) e o menu da partida moram na própria mesa (`PlayTable`).
 import type { PlayerId, PlayerView } from '@coringa/engine';
-import { DEFAULT_LOOK, HttpError, normalizeCode, normalizeLook, normalizeNickname, parseTarget, roomLink, type RoomMessage } from '@coringa/protocol';
+import { DEFAULT_LOOK, HttpError, normalizeCode, normalizeLook, parseTarget, roomLink, type RoomMessage } from '@coringa/protocol';
 import { createElement, useCallback, useEffect, useState, type FormEvent } from 'react';
 import { clearDiagnosticContext, setDiagnosticContext } from '../../app/diagnostic-context.ts';
 import { forgetReload, openReloadMarks, reloadOnce } from '../../app/reload-once.ts';
@@ -14,7 +14,6 @@ import type { Session } from '../../model/session.ts';
 import {
   forgetSeat,
   introSkipped,
-  loadNickname,
   loadPrefs,
   loadSeat,
   saveSeat,
@@ -31,7 +30,9 @@ import type { OpeningProps } from '../opening/Opening.tsx';
 import { loadedOpening, loadOpening } from '../opening/opening-loader.ts';
 import { Button, Panel, Screen, TextField, Title } from '../parts.tsx';
 import { ConnectionBanner } from '../table/Banners.tsx';
+import { NicknameField } from '../NicknameField.tsx';
 import { NICKNAME_ERROR, OFFLINE, ROOM_FULL, ROOM_MISSING, TOO_MANY } from '../text.ts';
+import { useNickname } from '../useNickname.ts';
 import { useSession } from '../useSession.ts';
 import { PlayTable } from '../table/PlayTable.tsx';
 import { Lobby } from './Lobby.tsx';
@@ -134,8 +135,7 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
     const seat = loadSeat(store, code);
     return seat === null ? { kind: 'checking' } : { kind: 'online', seat };
   });
-  const [nickname, setNickname] = useState(() => loadNickname(store));
-  const [nicknameError, setNicknameError] = useState<string | null>(null);
+  const nickname = useNickname(api, store);
   const keep = useKeep(store);
   const { controller } = useAccount();
   const [busy, setBusy] = useState(false);
@@ -170,13 +170,12 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
 
   async function join(event: FormEvent) {
     event.preventDefault();
-    const valid = normalizeNickname(nickname);
+    setBusy(true);
+    const valid = await nickname.settle();
     if (valid === null) {
-      setNicknameError(NICKNAME_ERROR);
+      setBusy(false);
       return;
     }
-    setNicknameError(null);
-    setBusy(true);
     try {
       // A aparência das preferências, lida na hora de entrar (a entrada por link não mostra o painel); no padrão, a chamada é a de hoje (H1).
       const sent = sentLook(loadPrefs(store).look ?? DEFAULT_LOOK);
@@ -188,7 +187,7 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
       saveSeat(store, code, seat);
       setStep({ kind: 'online', seat });
     } catch (error) {
-      if (error instanceof HttpError && error.status === 400) setNicknameError(NICKNAME_ERROR);
+      if (error instanceof HttpError && error.status === 400) nickname.refuse(NICKNAME_ERROR);
       else setStep(failure(error));
     } finally {
       setBusy(false);
@@ -212,15 +211,7 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
           <Title>Entrar na sala {code}</Title>
           <Panel>
             <form onSubmit={(event) => void join(event)} className="flex flex-col gap-4" noValidate>
-              <TextField
-                label="Seu apelido"
-                hint="De 1 a 20 caracteres."
-                value={nickname}
-                onChange={(event) => setNickname(event.target.value)}
-                error={nicknameError}
-                autoComplete="nickname"
-                autoCapitalize="words"
-              />
+              <NicknameField nickname={nickname} busy={busy} hint="De 1 a 20 caracteres." />
               <Button type="submit" disabled={busy}>
                 Entrar
               </Button>

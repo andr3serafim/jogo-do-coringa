@@ -1,12 +1,15 @@
 // Jogar online (`/jogar`, spec 2026-11-18-menus-folheto-design.md §2): os formulários de criar e entrar que eram do Início, com as mesmas
 // garantias (os casos vieram do `home.test.tsx`).
 import { HttpError } from '@coringa/protocol';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { progressOf } from '../../src/app/progress.ts';
 import { forgetIntent, takeFresh } from '../../src/model/queue-intent.ts';
 import { DEFAULT_PREFS, loadNickname, loadSeat, savePrefs, saveTutorialState } from '../../src/model/storage.ts';
 import { PlayOnline } from '../../src/ui/screens/PlayOnline.tsx';
+import { progressOfLevel9 } from '../progress-fixtures.ts';
+import { fakeAccount } from './account-harness.tsx';
 import { CODE, created, fakeApi, memoryStore, seriousViolations, TOKEN } from './support.tsx';
 
 beforeEach(() => {
@@ -199,6 +202,176 @@ describe('jogar online: criar sala', () => {
     await fill(user, 'Seu apelido', 'Duda');
     await user.click(screen.getByRole('button', { name: 'Criar sala' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Não deu para criar a sala');
+  });
+});
+
+// O apelido de quem está na conta é só dele (progressão, §7): a reserva vem antes de buscar ou criar.
+describe('jogar online: o apelido da conta', () => {
+  const refusal = (code: string, extra: object = {}) => new HttpError(code === 'BLOCKED' ? 400 : 409, undefined, { code, ...extra });
+
+  async function signedIn({ nickname = 'Bia' as string | null } = {}) {
+    const account = fakeAccount({ data: { apelido: 'Bia' }, progress: progressOfLevel9({ nickname }) });
+    await progressOf(account.controller).refresh();
+    const claim = vi.fn((wanted: string) => Promise.resolve({ nickname: wanted }));
+    const api = { ...fakeApi(), claim };
+    const user = userEvent.setup();
+    const show = () => render(<PlayOnline api={api} store={account.store} />, { wrapper: account.wrapper });
+    return { ...account, api, claim, user, show, ...show() };
+  }
+  const field = () => screen.getByLabelText('Seu apelido');
+  const search = () => screen.getByRole('button', { name: 'Buscar' });
+  const create = () => screen.getByRole('button', { name: 'Criar sala' });
+
+  it('o que já é da conta joga sem perguntar', async () => {
+    const { claim, user } = await signedIn();
+    expect(field()).toHaveValue('Bia');
+    await user.click(search());
+    expect(window.location.pathname).toBe('/buscar');
+    expect(claim).not.toHaveBeenCalled();
+  });
+
+  it('o novo é reservado antes de criar, e a cópia da conta acompanha', async () => {
+    const { api, auth, claim, store, user } = await signedIn();
+    await fill(user, 'Seu apelido', 'Bia Souza');
+    await user.click(create());
+    expect(claim).toHaveBeenCalledExactlyOnceWith('Bia Souza');
+    expect(api.create).toHaveBeenCalledExactlyOnceWith('Bia Souza', 500);
+    expect(claim.mock.invocationCallOrder[0]).toBeLessThan(api.create.mock.invocationCallOrder[0]!);
+    expect(auth.updateData).toHaveBeenCalledWith({ apelido: 'Bia Souza' });
+    expect(loadSeat(store, CODE)).toMatchObject({ nickname: 'Bia Souza', owner: 'u1' });
+  });
+
+  it('a conta ainda sem apelido no banco reserva o que já usava', async () => {
+    const { claim, user } = await signedIn({ nickname: null });
+    await user.click(search());
+    expect(claim).toHaveBeenCalledExactlyOnceWith('Bia');
+    expect(window.location.pathname).toBe('/buscar');
+  });
+
+  it.each([
+    ['TAKEN', refusal('TAKEN'), 'Esse apelido já tem dono. Escolha outro.'],
+    ['TOO_SOON', refusal('TOO_SOON', { until: '2027-01-25T15:00:00+00:00' }), 'Você trocou de apelido há pouco. A próxima troca abre em 25 de janeiro.'],
+    ['BLOCKED', refusal('BLOCKED'), 'Esse apelido não pode. Escolha outro.'],
+  ])('recusado (%s): o motivo no campo, com o foco, e nada é criado nem buscado', async (_code, error, text) => {
+    const { api, claim, user } = await signedIn();
+    claim.mockRejectedValue(error);
+    await fill(user, 'Seu apelido', 'Coringa');
+    for (const button of [create, search]) {
+      await user.click(button());
+      expect(await screen.findByRole('alert')).toHaveTextContent(text);
+      expect(field()).toHaveFocus();
+      expect(field()).toHaveValue('Coringa');
+      expect(button()).toBeEnabled();
+    }
+    expect(api.create).not.toHaveBeenCalled();
+    expect(window.location.pathname).toBe('/jogar');
+    expect(takeFresh()).toBe(false);
+  });
+
+  it('banco fora: o campo volta ao apelido da conta e a tela avisa; o próximo toque joga com ele', async () => {
+    const { container, claim, user } = await signedIn();
+    claim.mockRejectedValue(new HttpError(503));
+    await fill(user, 'Seu apelido', 'Bia Souza');
+    await user.click(search());
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não deu para guardar o apelido novo agora. Você joga como Bia, e pode tentar de novo depois.',
+    );
+    expect(field()).toHaveValue('Bia');
+    expect(window.location.pathname).toBe('/jogar');
+    expect(await seriousViolations(container)).toEqual([]);
+    await user.click(search());
+    expect(window.location.pathname).toBe('/buscar');
+    expect(claim).toHaveBeenCalledOnce();
+  });
+
+  it('banco fora e nenhum apelido confirmado: joga com o digitado, sem dizer que é dele', async () => {
+    const { api, claim, user } = await signedIn({ nickname: null });
+    claim.mockRejectedValue(new TypeError('Failed to fetch'));
+    await fill(user, 'Seu apelido', 'Bia Souza');
+    await user.click(create());
+    expect(api.create).toHaveBeenCalledExactlyOnceWith('Bia Souza', 500);
+    expect(screen.queryByText(/só seu/)).toBeNull();
+  });
+
+  it('a reserva que dá certo depois do aviso vale: o campo mostra o novo, o aviso sai, e joga-se com ele sem pedir outra vez', async () => {
+    const { claim, user } = await signedIn();
+    let answer: (value: { nickname: string }) => void = () => undefined;
+    claim.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    await fill(user, 'Seu apelido', 'Bia Souza');
+    await user.click(search());
+    expect(await screen.findByRole('alert', {}, { timeout: 3_000 })).toHaveTextContent('Você joga como Bia,');
+    expect(field()).toHaveValue('Bia');
+    answer({ nickname: 'Bia Souza' });
+    await waitFor(() => expect(field()).toHaveValue('Bia Souza'));
+    expect(screen.queryByRole('alert')).toBeNull();
+    await user.click(search());
+    expect(window.location.pathname).toBe('/buscar');
+    expect(claim).toHaveBeenCalledOnce();
+  });
+
+  it('quem sai da tela durante a espera não é puxado para a busca, e a cópia da conta acompanha a reserva', async () => {
+    const { auth, claim, unmount, user } = await signedIn();
+    let answer: (value: { nickname: string }) => void = () => undefined;
+    claim.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    await fill(user, 'Seu apelido', 'Bia Souza');
+    await user.click(search());
+    expect(search()).toBeDisabled();
+    unmount();
+    window.history.replaceState(null, '', '/');
+    answer({ nickname: 'Bia Souza' });
+    await waitFor(() => expect(auth.updateData).toHaveBeenCalledWith({ apelido: 'Bia Souza' }));
+    expect(window.location.pathname).toBe('/');
+    expect(takeFresh()).toBe(false);
+  });
+
+  it('avisa antes de trocar que a troca é rara, e na volta diz que o apelido é da pessoa', async () => {
+    const { show, unmount, user } = await signedIn();
+    expect(field()).toHaveAccessibleDescription('De 1 a 20 caracteres.');
+    await fill(user, 'Seu apelido', 'Bia Souza');
+    expect(field()).toHaveAccessibleDescription('De 1 a 20 caracteres. Troca só a cada 30 dias.');
+    await user.click(search());
+    unmount();
+    show();
+    expect(field()).toHaveValue('Bia Souza');
+    expect(field()).toHaveAccessibleDescription('De 1 a 20 caracteres.');
+    expect(screen.getByText('Esse apelido agora é só seu.')).toBeVisible();
+  });
+
+  it('quem abre a tela direto também fica sabendo qual é o apelido da conta', async () => {
+    const account = fakeAccount({ data: { apelido: 'Antiga' }, progress: progressOfLevel9() });
+    const claim = vi.fn((wanted: string) => Promise.resolve({ nickname: wanted }));
+    const user = userEvent.setup();
+    render(<PlayOnline api={{ ...fakeApi(), claim }} store={account.store} />, { wrapper: account.wrapper });
+    expect(field()).toHaveValue('Antiga');
+    await waitFor(() => expect(field()).toHaveValue('Bia'));
+    await user.click(search());
+    expect(claim).not.toHaveBeenCalled();
+    expect(account.auth.updateData).toHaveBeenCalledWith({ apelido: 'Bia' });
+  });
+
+  it('quem toca antes de a tela saber qual é o apelido da conta joga com ele, e não troca nada', async () => {
+    const account = fakeAccount({ data: { apelido: 'Antiga' } });
+    let answer: (value: unknown) => void = () => undefined;
+    account.auth.progress.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const claim = vi.fn((wanted: string) => Promise.resolve({ nickname: wanted }));
+    const api = { ...fakeApi(), claim };
+    const user = userEvent.setup();
+    render(<PlayOnline api={api} store={account.store} />, { wrapper: account.wrapper });
+    await user.click(create());
+    expect(api.create).not.toHaveBeenCalled();
+    answer(progressOfLevel9());
+    await waitFor(() => expect(api.create).toHaveBeenCalledExactlyOnceWith('Bia', 500));
+    expect(claim).not.toHaveBeenCalled();
+  });
+
+  it('o convidado segue com o apelido livre', async () => {
+    const claim = vi.fn((wanted: string) => Promise.resolve({ nickname: wanted }));
+    const user = userEvent.setup();
+    render(<PlayOnline api={{ ...fakeApi(), claim }} store={memoryStore()} />);
+    await fill(user, 'Seu apelido', 'Duda');
+    await user.click(search());
+    expect(window.location.pathname).toBe('/buscar');
+    expect(claim).not.toHaveBeenCalled();
   });
 });
 

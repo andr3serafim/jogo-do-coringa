@@ -17,6 +17,7 @@ export default function Privacy() {
         <p>Seu nome, e-mail e foto da conta Google, e as suas escolhas no jogo: apelido, deck, Coringa, tema, som, música, movimento reduzido, passe automático, nível do treino e se já fez o tutorial. O jogo mostra só o apelido e, para você, a sua foto e o seu <span className="whitespace-nowrap">e-mail</span>.</p>
         <p>Também as suas 10 últimas partidas, com as jogadas e os apelidos dos dois jogadores.</p>
         <p>De cada partida online que você joga com a conta, guardamos também um registro: contra quem foi, o resultado, como acabou, quando foi, quanto durou, a aparência que você usou e o que você fez nela, como quadras, roubos e Armadilhas. Dele saem o seu XP e o seu nível, que guardamos junto, com quanto cada partida valeu.</p>
+        <p>O apelido da conta é só seu. Se você trocar, guardamos também o antigo, e por 30&nbsp;dias ninguém mais pode usá-lo.</p>
         <p>O que você escreve no chat, com ou sem conta, só passa pelo servidor até o outro jogador: não guardamos.</p>
       </MenuPanel>
       <MenuPanel title="Para quê" order={2}>

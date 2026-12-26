@@ -77,6 +77,44 @@ test('num celular pequeno, a confirmação mostra inteiro um e-mail comprido, e 
   await axe(page);
 });
 
+test('o apelido recusado e o banco fora se explicam no celular pequeno, e nada é criado', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  let answer = { status: 409, json: { error: 'TAKEN' } as object };
+  await mockAccount(page, { signedIn: true, nickname: 'Bia', progress: () => progressOfLevel9(), claim: () => answer });
+  const rooms: string[] = [];
+  page.on('request', (request) => void (request.url().endsWith('/api/rooms') && rooms.push(request.url())));
+  await page.goto('/jogar');
+  const field = page.getByLabel('Seu apelido');
+  const create = page.getByRole('button', { name: 'Criar sala' });
+  await expect(field).toHaveValue('Bia');
+
+  const refused = [
+    [{ status: 409, json: { error: 'TAKEN' } }, 'Esse apelido já tem dono. Escolha outro.'],
+    [{ status: 409, json: { error: 'TOO_SOON', until: '2027-01-25T15:00:00+00:00' } }, 'Você trocou de apelido há pouco. A próxima troca abre em 25 de janeiro.'],
+    [{ status: 400, json: { error: 'BLOCKED' } }, 'Esse apelido não pode. Escolha outro.'],
+  ] as const;
+  for (const [reply, text] of refused) {
+    answer = reply;
+    await field.fill('Bia Souza');
+    await create.click();
+    await expect(page.getByRole('alert')).toHaveText(text);
+    await expect(field).toBeFocused();
+    // O campo e o motivo à vista, mesmo para quem tocou num botão lá embaixo.
+    await expect(field).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 });
+    await expectNoHorizontalScroll(page);
+  }
+
+  answer = { status: 503, json: { error: 'UNAVAILABLE' } };
+  await create.click();
+  await expect(page.getByRole('alert')).toHaveText('Não deu para guardar o apelido novo agora. Você joga como Bia, e pode tentar de novo depois.');
+  await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 });
+  await expect(field).toHaveValue('Bia');
+  await settled(page);
+  await axe(page);
+  expect(rooms).toEqual([]);
+});
+
 test('cancelar no Google volta ao Início sem aviso', async ({ page }) => {
   await mockAccount(page, { cancel: true });
   await page.goto('/');

@@ -2,7 +2,7 @@
 // O progresso de quem está na conta: a última resposta do banco, sem misturar duas contas e sem esperar para sempre.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { REQUEST_LIMIT_MS } from '../../src/app/limited.ts';
-import { GAME_WAITS_MS, progressOf } from '../../src/app/progress.ts';
+import { CLAIM_LIMIT_MS, GAME_WAITS_MS, progressOf } from '../../src/app/progress.ts';
 import { ACCOUNT_KEY } from '../../src/model/account.ts';
 import { progressOfLevel9, xpGame } from '../progress-fixtures.ts';
 import { fakeAccount, flush, sessionOf } from '../ui/account-harness.tsx';
@@ -149,5 +149,93 @@ describe('ProgressStore', () => {
     expect(store.getSnapshot().progress?.losses).toEqual([newer]);
     await store.refresh();
     expect(store.getSnapshot().progress?.losses).toEqual([newer]);
+  });
+
+  describe('o apelido da conta', () => {
+    it('é o do banco, e depois o da última reserva; a cópia guardada na conta não conta', async () => {
+      const { controller } = fakeAccount({ data: { apelido: 'Cópia' }, progress: progressOfLevel9() });
+      const store = progressOf(controller);
+      expect(store.confirmedNickname()).toBeNull();
+      await store.refresh();
+      expect(store.confirmedNickname()).toBe('Bia');
+      expect(store.claimedNickname()).toBeNull();
+
+      const heard = vi.fn();
+      store.subscribe(heard);
+      const before = store.getSnapshot();
+      expect(await store.claimNickname('Bia Souza', (nickname) => Promise.resolve({ nickname }))).toEqual({ kind: 'play', nickname: 'Bia Souza' });
+      expect(store.confirmedNickname()).toBe('Bia Souza');
+      expect(store.claimedNickname()).toBe('Bia Souza');
+      expect(heard).toHaveBeenCalled();
+      expect(store.getSnapshot()).not.toBe(before);
+    });
+
+    it('a reserva espera pouco; se a resposta boa chegar depois, ela vale', async () => {
+      const { auth, controller } = fakeAccount({ progress: progressOfLevel9() });
+      const store = progressOf(controller);
+      await store.refresh();
+      let answer: (value: { nickname: string }) => void = () => undefined;
+      const claim = store.claimNickname('Bia Souza', () => new Promise((resolve) => (answer = resolve)));
+      await tick(CLAIM_LIMIT_MS);
+      expect(await claim).toEqual({ kind: 'kept', nickname: 'Bia' });
+      answer({ nickname: 'Bia Souza' });
+      await flush();
+      expect(store.confirmedNickname()).toBe('Bia Souza');
+      expect(auth.updateData).toHaveBeenCalledWith({ apelido: 'Bia Souza' });
+    });
+
+    describe('sem mexer no campo, antes de saber qual é o da conta', () => {
+      const ask = () => vi.fn((nickname: string) => Promise.resolve({ nickname }));
+
+      it('o banco tem um: joga com ele, e a cópia velha não é reservada', async () => {
+        const { controller } = fakeAccount({ progress: progressOfLevel9() });
+        const claim = ask();
+        expect(await progressOf(controller).claimNickname('Antiga', claim, false)).toEqual({ kind: 'play', nickname: 'Bia' });
+        expect(claim).not.toHaveBeenCalled();
+      });
+
+      it('o banco diz que não tem nenhum: reserva a cópia', async () => {
+        const { controller } = fakeAccount({ progress: progressOfLevel9({ nickname: null }) });
+        const claim = ask();
+        expect(await progressOf(controller).claimNickname('Antiga', claim, false)).toEqual({ kind: 'play', nickname: 'Antiga' });
+        expect(claim).toHaveBeenCalledExactlyOnceWith('Antiga');
+      });
+
+      it('o banco não responde: joga com a cópia, sem reservar, e a espera é uma só', async () => {
+        const { controller, auth } = fakeAccount();
+        auth.progress.mockReturnValue(new Promise(() => undefined));
+        const claim = ask();
+        const playing = progressOf(controller).claimNickname('Antiga', claim, false);
+        await tick(CLAIM_LIMIT_MS);
+        expect(await playing).toEqual({ kind: 'play', nickname: 'Antiga' });
+        expect(claim).not.toHaveBeenCalled();
+      });
+
+      it('perguntar e reservar cabem juntos no mesmo limite', async () => {
+        const { controller, auth } = fakeAccount();
+        auth.progress.mockImplementation(() => new Promise((resolve) => setTimeout(resolve, 1_500, progressOfLevel9({ nickname: null }))));
+        const playing = progressOf(controller).claimNickname('Antiga', () => new Promise(() => undefined), false);
+        await tick(1_500);
+        await tick(CLAIM_LIMIT_MS - 1_500);
+        expect(await playing).toEqual({ kind: 'play', nickname: 'Antiga' });
+      });
+    });
+
+    it('trocar de conta esquece a reserva, também a que ainda vinha', async () => {
+      const { controller, store: keys } = fakeAccount();
+      const store = progressOf(controller);
+      await store.claimNickname('Bia', (nickname) => Promise.resolve({ nickname }));
+      let answer: (value: { nickname: string }) => void = () => undefined;
+      void store.claimNickname('Bia Souza', () => new Promise((resolve) => (answer = resolve)));
+      // Outra aba entrou com outra conta.
+      const detach = controller.attach(window);
+      keys.set(ACCOUNT_KEY, sessionOf('u2'));
+      window.dispatchEvent(new StorageEvent('storage', { key: ACCOUNT_KEY }));
+      detach();
+      expect(store.confirmedNickname()).toBeNull();
+      answer({ nickname: 'Bia Souza' });
+      await flush();
+      expect(store.confirmedNickname()).toBeNull();
+    });
   });
 });

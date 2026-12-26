@@ -1,6 +1,7 @@
 // A porta da interface para o servidor: HTTP (criar, entrar, consultar) e a conexão da sala. As telas só
 // conhecem `RoomApi`; os testes trocam o HTTP e a conexão por falsos (spec §9).
 import {
+  claimNickname,
   createRoom,
   joinRoom,
   roomInfo,
@@ -8,6 +9,7 @@ import {
   type CreateRoomResponse,
   type JoinRoomResponse,
   type Look,
+  type NicknameResponse,
   type RoomClientOptions,
   type RoomConnection,
   type RoomInfoResponse,
@@ -28,6 +30,8 @@ export interface RoomApi {
   version?: () => Promise<string | null>;
   /** Quanto vale cada fim de partida; `null` se não deu para saber. Opcional, pelo mesmo motivo. */
   xpTable?: () => Promise<XpTable | null>;
+  /** Reserva o apelido de quem está na conta; a recusa rejeita com `HttpError`, e o `code` diz o motivo. Opcional, pelo mesmo motivo. */
+  claim?: (nickname: string) => Promise<NicknameResponse>;
   /**
    * Abre a conexão da sala com o assento salvo e devolve a sessão dela. Quem recebe a sessão chama
    * `dispose()` ao sair: isso também fecha a conexão (veja `RoomSession`).
@@ -103,6 +107,11 @@ export function createRoomApi({ store, server, makeClient, fetchImpl, login }: R
     info: (code) => roomInfo(origin, code, fetchImpl),
     version: () => fetchVersion(origin, fetchImpl),
     xpTable: () => fetchXpTable(origin, fetchImpl),
+    claim: async (nickname) => {
+      const token = await login?.();
+      if (!token) throw new Error('sem login');
+      return claimNickname(origin, nickname, token, fetchImpl);
+    },
     connect(code, seat) {
       const client = build({
         server: origin,

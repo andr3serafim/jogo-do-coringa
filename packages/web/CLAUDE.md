@@ -28,7 +28,7 @@
   Supabase só chega por `import()` (`app/supabase.ts`): ao abrir, para quem está na conta (`sync`); para o convidado, só se ele entrar.
 - Na tela vale o apelido, nunca o nome do Google. O apelido segue obrigatório antes de jogar online. O e-mail só aparece na confirmação de
   excluir a conta, para o dono: é o que distingue duas contas.
-- Escolha da pessoa (apelido, tema, som, deck, Coringa, nível…) se guarda sempre por `useKeep(store)`, nunca direto no `store`: vai para a conta
+- Escolha da pessoa (tema, som, deck, Coringa, nível…) se guarda sempre por `useKeep(store)`, nunca direto no `store`: vai para a conta
   de quem entrou e para o navegador do convidado. Quem lê usa `loadPrefs` e companhia, que já sabem de onde.
 - As partidas anteriores só existem na conta (`app/history.ts`, 10 no máximo): nada delas no navegador. O dono pode forjá-las: nunca servem para
   level ou ranking.
@@ -46,6 +46,9 @@
 - O assento guarda de que conta é (`owner`): sem isso, quem entra na conta com a sala aberta leria uma promessa falsa. Lugar novo que chame
   `saveSeat` grava a conta de quando o pedido saiu; campo novo do assento entra no `loadSeat`, que só devolve o que conhece.
 - `appliedAt` volta ao banco como veio, em texto: `Date` corta os microssegundos, e o aviso calado reapareceria.
+- O apelido da conta é único, e quem decide é o banco: as duas telas que o gravam (`PlayOnline`, `RoomGate`) passam por `useNickname`, que o
+  reserva antes de jogar e espera no máximo 2 s. Confirmado é o do `ProgressStore`, nunca o `account.nickname`, que é só a cópia. Quem
+  não mexeu no campo não pede troca. O convidado segue com o apelido livre.
 
 ## Interface
 
