@@ -142,6 +142,42 @@ export const add = (...hs: readonly Height[]): Height => (x, y) => hs.reduce((s,
 export const flipped = (h: Height, cx = 150): Height => (x, y) => h(cx * 2 - x, y);
 export const flipPts = (pts: readonly Pt[], cx = 150): Pt[] => pts.map(([x, y]) => [cx * 2 - x, y]);
 
+/** O caminho de uma peça de braço ou de perna, de `a` a `b`, com a meia-largura em cada ponta e a boca arredondada: vai com `barrel`. */
+export function sleeve(a: Pt, b: Pt, w0: number, w1: number): string {
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const m = place(a[0], a[1], (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI);
+  return move(`M0 ${f(-w0)}C${f(L * 0.35)} ${f(-w0 * 1.06)} ${f(L * 0.7)} ${f(-w1 * 1.14)} ${f(L)} ${f(-w1)}C${f(L + w1 * 0.4)} ${f(-w1 * 0.5)} ${f(L + w1 * 0.4)} ${f(w1 * 0.5)} ${f(L)} ${f(w1)}C${f(L * 0.7)} ${f(w1 * 1.14)} ${f(L * 0.35)} ${f(w0 * 1.06)} 0 ${f(w0)}Z`, m);
+}
+
+/** Um espinho, da base `a` à ponta `b`, com `w` de meia-largura na base; `foot` é o anel em que ele nasce. */
+export function thorn(a: Pt, b: Pt, w: number): { spike: string; foot: string } {
+  const [x, y] = a;
+  const [dx, dy] = [b[0] - x, b[1] - y];
+  const l = Math.hypot(dx, dy);
+  const [nx, ny] = [-dy / l, dx / l];
+  return {
+    spike: `M${f(x + nx * w)} ${f(y + ny * w)}Q${f(x + dx * 0.4 + nx * w * 0.5)} ${f(y + dy * 0.4 + ny * w * 0.5)} ${f(b[0])} ${f(b[1])}Q${f(x + dx * 0.4 - nx * w * 0.5)} ${f(y + dy * 0.4 - ny * w * 0.5)} ${f(x - nx * w)} ${f(y - ny * w)}Q${f(x - dx * 0.08)} ${f(y - dy * 0.08)} ${f(x + nx * w)} ${f(y + ny * w)}Z`,
+    foot: `M${f(x + nx * (w + 2))} ${f(y + ny * (w + 2))}Q${f(x - dx * 0.1)} ${f(y - dy * 0.1)} ${f(x - nx * (w + 2))} ${f(y - ny * (w + 2))}L${f(x - nx * (w + 1.4) + dx * 0.1)} ${f(y - ny * (w + 1.4) + dy * 0.1)}Q${f(x + dx * 0.02)} ${f(y + dy * 0.02)} ${f(x + nx * (w + 1.4) + dx * 0.1)} ${f(y + ny * (w + 1.4) + dy * 0.1)}Z`,
+  };
+}
+
+/**
+ * A malha de ferro: fileiras de elos em telha, dentro de `d` (o recorte é o `clip`, que já existe). `light` diz o quanto cada ponto recebe, de 0
+ * a 1, e `tones` as cores do fundo ao brilho; `lean` entorta as fileiras com o corpo (quanto a fileira desce em cada x).
+ */
+export function chain(o: { clip: string; d: string; box: Box; light: Height; tones: readonly string[]; lean?: (x: number) => number; size?: number }): string {
+  const s = o.size ?? 1;
+  const rows = o.tones.map(() => '');
+  for (let y = o.box[1], i = 0; y <= o.box[3]; y += 1.75 * s, i++) {
+    for (let x = o.box[0] + (i % 2 ? 1.25 * s : 0); x <= o.box[2]; x += 2.5 * s) {
+      const q = y + (o.lean?.(x) ?? 0);
+      const k = Math.min(o.tones.length - 1, Math.max(0, Math.round(o.light(x, q) * (o.tones.length - 1))));
+      rows[k] += `M${f(x - 1 * s)} ${f(q - 0.4 * s)}q${f(1 * s)} ${f(2 * s)} ${f(2 * s)} 0`;
+    }
+  }
+  return `<g clip-path="url(#${o.clip})">${el(o.d, `fill="${o.tones[0]}"`)}${rows.map((d, i) => (d ? el(d, `fill="none" stroke="${o.tones[i]}" stroke-width="${f(0.9 * s)}" stroke-linecap="round"`) : '')).join('')}</g>`;
+}
+
 // ---------------------------------------------------------------------------------------------------------------------------------
 // O contorno
 
