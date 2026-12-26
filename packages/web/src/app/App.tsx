@@ -5,6 +5,7 @@
 import { Suspense, useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { LEARN_LABEL, PRIVACY_LABEL, SCREEN_LOADING_TEXT, SEARCH_TITLE, SIGN_IN_LABEL } from '../model/copy.ts';
 import { skipsIntro } from '../model/intro.ts';
+import { JOURNEY_LABEL } from '../model/progress-copy.ts';
 import { introSkipped, loadPrefs, type KeyValueStore } from '../model/storage.ts';
 import { SoundController, browserSoundDeps } from '../sound/controller.ts';
 import { AccountContext } from '../ui/account-context.ts';
@@ -20,6 +21,7 @@ import { NotFound } from '../ui/screens/NotFound.tsx';
 import { Options } from '../ui/screens/Options.tsx';
 import { PlayOnline } from '../ui/screens/PlayOnline.tsx';
 import { Practice } from '../ui/screens/Practice.tsx';
+import type { JourneyProps } from '../ui/screens/Journey.tsx';
 import type { RoomGateProps } from '../ui/screens/RoomGate.tsx';
 import type { SearchProps } from '../ui/screens/Search.tsx';
 import type { TrainingProps } from '../ui/screens/Training.tsx';
@@ -40,6 +42,8 @@ const PastGames = lazyScreen(() => import('../ui/screens/PastGames.tsx'));
 const ReplayScreen = lazyScreen(() => import('../ui/screens/ReplayScreen.tsx'));
 // O tutorial (o painel das dicas, os textos e a semente) também: um pedaço só dele, fora do JavaScript inicial.
 const Tutorial = lazyScreen(() => import('../ui/screens/Tutorial.tsx'));
+// O nível, as patentes e o XP.
+const Journey = lazyScreen<JourneyProps>(() => import('../ui/screens/Journey.tsx'));
 // A volta do Google e a política de privacidade.
 const SignIn = lazyScreen(() => import('../ui/screens/SignIn.tsx'));
 const Privacy = lazyScreen(() => import('../ui/screens/Privacy.tsx'));
@@ -196,6 +200,12 @@ function Routes({ api, queue, store }: { api: RoomApi; queue: QueueApi | undefin
       return (
         <LazyRoute key="tutorial" title={LEARN_LABEL}>
           <Tutorial store={store} />
+        </LazyRoute>
+      );
+    case 'journey':
+      return (
+        <LazyRoute key="journey" title={JOURNEY_LABEL}>
+          <Journey loadTable={api.xpTable} />
         </LazyRoute>
       );
     case 'pastGames':

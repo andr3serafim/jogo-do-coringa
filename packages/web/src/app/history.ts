@@ -4,21 +4,12 @@
 import type { Replay } from '@coringa/engine';
 import { parsePastGame, type PastGame } from '../model/past-games.ts';
 import type { AccountController, AuthPort } from './account.ts';
+import { limited } from './limited.ts';
 
 /** As tentativas de gravar: na hora, e depois destas esperas (ms). */
 export const SAVE_DELAYS_MS = [0, 2_000, 5_000];
-/** Passando disto, um pedido conta como falho: a rede pendurada não prende a fila nem a tela da lista. */
-export const REQUEST_LIMIT_MS = 10_000;
 
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
-
-/** `request`, ou a rejeição se ele passar do limite. */
-function limited<T>(request: Promise<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('sem resposta do banco')), REQUEST_LIMIT_MS);
-    request.then(resolve, reject).finally(() => clearTimeout(timer));
-  });
-}
 
 /** A partida como ela volta do banco, ou `null` se a forma está errada. */
 const asStored = (game: unknown): PastGame | null => parsePastGame(JSON.parse(JSON.stringify(game)));

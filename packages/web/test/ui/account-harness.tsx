@@ -21,9 +21,11 @@ export interface AccountOptions {
   store?: KeyValueStore;
   /** As partidas que já estão na conta, da mais nova para a mais velha. */
   games?: PastGame[];
+  /** O que `my_progress` responde (padrão: nada que dê para mostrar). */
+  progress?: unknown;
 }
 
-export function fakeAccount({ signedIn = true, data = {}, email, store = safeStore(undefined).store, games = [] }: AccountOptions = {}) {
+export function fakeAccount({ signedIn = true, data = {}, email, store = safeStore(undefined).store, games = [], progress = null }: AccountOptions = {}) {
   if (signedIn) store.set(ACCOUNT_KEY, sessionOf('u1', data, email));
   /** As linhas da conta, da mais nova para a mais velha. */
   const rows: GameRow[] = games.map((game) => ({ id: game.id, data: game }));
@@ -47,6 +49,8 @@ export function fakeAccount({ signedIn = true, data = {}, email, store = safeSto
     }),
     deleteGame: vi.fn((_owner: string, id: string) => Promise.resolve(drop((row) => row.id !== id))),
     clearGames: vi.fn(() => Promise.resolve(drop(() => false))),
+    progress: vi.fn(() => Promise.resolve(progress)),
+    dismissLosses: vi.fn(() => Promise.resolve()),
   };
   const load = vi.fn(() => Promise.resolve(auth as AuthPort));
   const controller = new AccountController({ store, loadAuth: load, origin: 'https://jogo.test' });

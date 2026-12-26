@@ -2,7 +2,8 @@
 // O histórico na conta: grava sem travar a mesa, tenta três vezes, anexa o replay que chega depois e nunca mistura duas contas.
 import { makeConfig, type Replay } from '@coringa/engine';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { historyOf, REQUEST_LIMIT_MS } from '../../src/app/history.ts';
+import { historyOf } from '../../src/app/history.ts';
+import { REQUEST_LIMIT_MS } from '../../src/app/limited.ts';
 import { ACCOUNT_KEY } from '../../src/model/account.ts';
 import type { PastGame } from '../../src/model/past-games.ts';
 import { fakeAccount, flush, sessionOf } from '../ui/account-harness.tsx';

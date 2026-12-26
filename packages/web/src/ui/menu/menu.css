@@ -196,6 +196,25 @@
   }
 }
 
+/* Quem está na conta tem quatro itens (a Jornada): a conta da altura é com eles, e no celular baixo cada um fica menor. */
+.menu[data-inicio] .menu-coluna:has([data-itens='4']) {
+  --lista-alto: calc(4 * var(--item-alto) + 3 * var(--item-vao) + 6px);
+}
+
+@media (height <= 700px) and (width < 600px) {
+  .menu[data-inicio] .menu-coluna:has([data-itens='4']) {
+    --item-alto: 64px;
+    --item-vao: 9px;
+    --mini-largura: 38px;
+    --mini-altura: 52px;
+  }
+
+  [data-itens='4'] .menu-item-linha {
+    font-size: 13px;
+    line-height: 1.2;
+  }
+}
+
 /* O controle discreto do tema: uma bolinha da outra cor no canto esquerdo (o direito é do avatar), num alvo de 44 px. */
 .menu-tema {
   position: fixed;

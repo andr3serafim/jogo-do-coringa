@@ -418,6 +418,8 @@ interface AccountOptions {
   email?: string;
   /** As partidas da conta, da mais nova para a mais velha (ou o texto de `fixtureText`). */
   games?: string | Record<string, unknown>[];
+  /** O que `my_progress` responde a cada pergunta (padrão: nada, e a tela fica sem o nível). */
+  progress?: () => Record<string, unknown> | null;
 }
 
 /**
@@ -467,6 +469,8 @@ export async function mockAccount(page: Page, options: AccountOptions = {}): Pro
     } else if (url.pathname === '/auth/v1/user' && route.request().method() === 'PUT') {
       Object.assign(user.user_metadata, (route.request().postDataJSON() as { data: object }).data);
       await route.fulfill({ json: user, headers });
+    } else if (url.pathname === '/rest/v1/rpc/my_progress') {
+      await route.fulfill({ json: options.progress?.() ?? null, headers });
     } else if (url.pathname === '/rest/v1/partidas') {
       const method = route.request().method();
       const id = url.searchParams.get('id')?.replace(/^eq\./, '');

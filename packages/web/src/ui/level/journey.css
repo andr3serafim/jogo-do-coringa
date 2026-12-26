@@ -1,0 +1,99 @@
+/* A Jornada (`/jornada`): o seu nível no alto, as oito patentes, as últimas partidas e quanto cada fim vale. */
+.jornada-topo {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 4vw, 24px);
+  padding: 10px 0 8px 4px;
+}
+
+.jornada-patente {
+  font-family: var(--font-madeira);
+  font-size: clamp(16px, 5.2vw, 32px);
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+.jornada-nivel {
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.jornada-conta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.jornada-patentes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px 4px;
+  padding-top: 6px;
+}
+
+.jornada-patentes li {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.jornada-patentes b {
+  margin-top: 9px;
+  font-size: 13px;
+}
+
+.jornada-patentes [data-estado='falta'] .nivel-moldura {
+  filter: grayscale(1);
+  opacity: 0.42;
+}
+
+.jornada-patentes [data-estado='atual'] > span:last-child {
+  padding: 0 7px;
+  background: var(--color-ouro);
+  color: var(--color-tinta);
+  font-weight: 750;
+}
+
+.jornada-linhas {
+  display: grid;
+}
+
+.jornada-linhas li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.jornada-linhas li + li {
+  border-top: 1px solid color-mix(in oklab, var(--color-tinta) 20%, transparent);
+}
+
+.jornada-linhas small {
+  display: block;
+  font-size: 13px;
+  color: color-mix(in oklab, var(--color-tinta) 76%, transparent);
+}
+
+.jornada-valor {
+  flex: none;
+  font-size: 19px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-cura);
+}
+
+.jornada-valor[data-perda] {
+  color: var(--color-vermelho);
+}
+
+.jornada-valor[data-zero] {
+  color: color-mix(in oklab, var(--color-tinta) 70%, transparent);
+}

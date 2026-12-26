@@ -2,7 +2,7 @@
 // abre um painel com um link e botões comuns: fecha com Esc (o foco volta ao avatar), com um toque fora ou quando o foco sai.
 import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import type { AccountController } from '../../app/account.ts';
-import { initialOf, type Account } from '../../model/account.ts';
+import type { Account } from '../../model/account.ts';
 import {
   CHOOSE_NICKNAME_LABEL,
   DELETE_ACCOUNT_FAILED,
@@ -13,7 +13,10 @@ import {
   SIGN_OUT_LABEL,
   USER_MENU_LABEL,
 } from '../../model/copy.ts';
+import { accountLevelLabel } from '../../model/progress-copy.ts';
+import { LevelFrame } from '../level/LevelFrame.tsx';
 import { ConfirmDialog } from '../table/ConfirmDialog.tsx';
+import { AccountPhoto } from './AccountPhoto.tsx';
 import { followLink } from './parts.tsx';
 
 const ICON = {
@@ -27,14 +30,6 @@ const ICON = {
   strokeLinejoin: 'round',
 } as const;
 
-/** A foto da conta; sem ela, ou se ela não abrir, a inicial do apelido. */
-function Photo({ account }: { account: Account }) {
-  const [broken, setBroken] = useState<string | null>(null);
-  if (account.photo === null || account.photo === broken) return <span aria-hidden="true">{initialOf(account.nickname)}</span>;
-  // Sem o endereço do jogo no pedido: o Google recusa algumas fotos pedidas com ele.
-  return <img src={account.photo} alt="" referrerPolicy="no-referrer" onError={() => setBroken(account.photo)} />;
-}
-
 /** De qual conta a confirmação fala: quem tem duas não apaga a errada. O e-mail vai inteiro e, se não couber na linha, quebra antes do `@`. */
 function WhichAccount({ account }: { account: Account }) {
   const email = account.email ?? '';
@@ -42,7 +37,7 @@ function WhichAccount({ account }: { account: Account }) {
   return (
     <div className="conta-qual">
       <span className="conta-avatar">
-        <Photo account={account} />
+        <AccountPhoto account={account} />
       </span>
       <div>
         {account.nickname === null ? null : <p className="font-bold">{account.nickname}</p>}
@@ -58,7 +53,14 @@ function WhichAccount({ account }: { account: Account }) {
   );
 }
 
-export function UserMenu({ account, controller }: { account: Account; controller: AccountController }) {
+export interface UserMenuProps {
+  account: Account;
+  controller: AccountController;
+  /** O nível: com ele, a foto vai na insígnia da patente. */
+  level?: number;
+}
+
+export function UserMenu({ account, controller, level }: UserMenuProps) {
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -66,6 +68,7 @@ export function UserMenu({ account, controller }: { account: Account; controller
   const corner = useRef<HTMLDivElement>(null);
   const avatar = useRef<HTMLButtonElement>(null);
   const panelId = useId();
+  const label = level === undefined ? USER_MENU_LABEL : accountLevelLabel(level);
 
   useEffect(() => {
     if (!open || confirming) return;
@@ -110,27 +113,33 @@ export function UserMenu({ account, controller }: { account: Account; controller
 
   return (
     <>
-      <div ref={corner} className="conta-canto" onKeyDown={onKeyDown} onBlur={onBlur}>
+      <div ref={corner} className="conta-canto" data-nivel={level} onKeyDown={onKeyDown} onBlur={onBlur}>
         <button
           ref={avatar}
           type="button"
-          className="conta-avatar"
-          aria-label={USER_MENU_LABEL}
+          className={level === undefined ? 'conta-avatar' : 'conta-insignia'}
+          aria-label={label}
           aria-expanded={open}
           aria-controls={open ? panelId : undefined}
-          title={USER_MENU_LABEL}
+          title={label}
           onClick={() => {
             setFailed(false);
             setOpen(!open);
           }}
         >
-          <Photo account={account} />
+          {level === undefined ? (
+            <AccountPhoto account={account} />
+          ) : (
+            <LevelFrame level={level} size="corner" plate>
+              <AccountPhoto account={account} />
+            </LevelFrame>
+          )}
         </button>
         {open ? (
           <div id={panelId} className="conta-menu">
             <div className="conta-quem">
               <span className="conta-avatar">
-                <Photo account={account} />
+                <AccountPhoto account={account} />
               </span>
               {account.nickname === null ? (
                 <a href="/jogar" onClick={followLink('/jogar')} className="conta-nome">
