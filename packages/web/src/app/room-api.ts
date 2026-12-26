@@ -86,14 +86,16 @@ export interface RoomApiOptions {
   /** Cria o cliente da conexão; os testes entregam uma conexão falsa. */
   makeClient?: (options: RoomClientOptions) => RoomConnection;
   fetchImpl?: typeof fetch;
+  /** O login de quem está na conta (`AccountController.login`), lido a cada sala. Sem ele, todo mundo é convidado. */
+  login?: () => Promise<string | null>;
 }
 
-export function createRoomApi({ store, server, makeClient, fetchImpl }: RoomApiOptions): RoomApi {
+export function createRoomApi({ store, server, makeClient, fetchImpl, login }: RoomApiOptions): RoomApi {
   const origin = server ?? window.location.origin;
   const build = makeClient ?? ((options: RoomClientOptions): RoomConnection => new ReopenableClient(options));
   return {
-    create: (nickname, hp, look) => createRoom(origin, nickname, fetchImpl, hp, look),
-    join: (code, nickname, look) => joinRoom(origin, code, nickname, fetchImpl, look),
+    create: async (nickname, hp, look) => createRoom(origin, nickname, fetchImpl, hp, look, (await login?.()) ?? undefined),
+    join: async (code, nickname, look) => joinRoom(origin, code, nickname, fetchImpl, look, (await login?.()) ?? undefined),
     info: (code) => roomInfo(origin, code, fetchImpl),
     version: () => fetchVersion(origin, fetchImpl),
     connect(code, seat) {

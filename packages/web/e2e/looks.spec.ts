@@ -49,7 +49,7 @@ test('aparência: escolhida nas Opções por teclado, guardada, e a mesa do trei
   // Por teclado: a seta anda no grupo e marca a opção (o rádio desligado fica de fora).
   await panel.getByRole('radio', { name: 'Cordel' }).focus();
   await page.keyboard.press('ArrowRight');
-  await expect(panel.getByRole('radio', { name: 'Bestiário' })).toBeChecked();
+  await expect(panel.getByRole('radio', { name: 'Bestial' })).toBeChecked();
   await panel.getByRole('radio', { name: 'Bufão' }).focus();
   await page.keyboard.press('ArrowRight');
   await expect(panel.getByRole('group', { name: 'Coringa' }).getByRole('radio', { name: 'Egípcio' })).toBeChecked();
@@ -57,7 +57,7 @@ test('aparência: escolhida nas Opções por teclado, guardada, e a mesa do trei
   await expect(panel.locator('[data-amostra] img')).toHaveCount(3);
 
   await page.reload();
-  await expect(page.getByRole('region', { name: 'Aparência' }).getByRole('radio', { name: 'Bestiário' })).toBeChecked();
+  await expect(page.getByRole('region', { name: 'Aparência' }).getByRole('radio', { name: 'Bestial' })).toBeChecked();
   await expect(page.getByRole('region', { name: 'Aparência' }).getByRole('group', { name: 'Coringa' }).getByRole('radio', { name: 'Egípcio' })).toBeChecked();
   await axe(page);
 
@@ -193,7 +193,7 @@ test('aparência: no treino, o bot veste a dele (Celestial + Egípcio): os verso
   guard.expectClean();
 });
 
-/** A fixture `especiais` com as aparências gravadas na partida (você em Bestiário + Egípcio, o Bot em Celestial + Bufão). */
+/** A fixture `especiais` com as aparências gravadas na partida (você em Bestial + Egípcio, o Bot em Celestial + Bufão). */
 const ESPECIAIS = (() => {
   const games = fixtureGames('especiais');
   games[0] = { ...games[0], looks: { me: { deck: 'bestiario', race: 'egipcio' }, opponent: { deck: 'celestial', race: 'bufao' } } };
@@ -261,19 +261,19 @@ function portraitLoaded(page: Page, side: 'voce' | 'oponente') {
 
 const ALL = (...packs: RegExp[]) => new RegExp(packs.map((pack) => pack.source).join('|'));
 
-test('aparência: na sala online, cada tela veste cada lado com a aparência do assento (Ana em Bestiário + Egípcio, Duda em Celestial + Bufão)', async ({
+test('aparência: na sala online, cada tela veste cada lado com a aparência do assento (Ana em Bestial + Egípcio, Duda em Celestial + Bufão)', async ({
   browser,
 }) => {
   const ana = await newPerson(browser);
   const duda = await newPerson(browser);
 
-  await test.step('Ana escolhe Bestiário + Egípcio nas Opções e cria a sala', async () => {
+  await test.step('Ana escolhe Bestial + Egípcio nas Opções e cria a sala', async () => {
     await ana.page.goto('/opcoes');
     const panel = ana.page.getByRole('region', { name: 'Aparência' });
     await expect(panel.getByText('Na sala online, vale a que você tinha ao entrar.')).toBeVisible();
     await panel.getByRole('radio', { name: 'Cordel' }).focus();
     await ana.page.keyboard.press('ArrowRight');
-    await expect(panel.getByRole('radio', { name: 'Bestiário' })).toBeChecked();
+    await expect(panel.getByRole('radio', { name: 'Bestial' })).toBeChecked();
     await panel.getByRole('radio', { name: 'Bufão' }).focus();
     await ana.page.keyboard.press('ArrowRight');
     await expect(panel.getByRole('group', { name: 'Coringa' }).getByRole('radio', { name: 'Egípcio' })).toBeChecked();
@@ -303,7 +303,7 @@ test('aparência: na sala online, cada tela veste cada lado com a aparência do 
   });
 
   await test.step('no Equipar: as suas cartas com a sua, os versos e o retrato do outro com a dele', async () => {
-    // Ana: as cartas dela do Bestiário (as especiais, do Egípcio); os versos de Duda da Celestial; o Anúbis dela e o Coringa de Duda.
+    // Ana: as cartas dela do Bestial (as especiais, do Egípcio); os versos de Duda da Celestial; o Anúbis dela e o Coringa de Duda.
     const anaImages = await loadedCardImages(ana.page);
     for (const src of anaImages) expect(src).toMatch(ALL(BESTIARIO, EGIPCIO));
     expect(anaImages.some((src) => BESTIARIO.test(src))).toBe(true);
@@ -321,7 +321,7 @@ test('aparência: na sala online, cada tela veste cada lado com a aparência do 
     await axe(duda.page);
   });
 
-  await test.step('depois da revelação: as fileiras de Ana com o Bestiário e as de Duda com a Celestial, nas duas telas', async () => {
+  await test.step('depois da revelação: as fileiras de Ana com o Bestial e as de Duda com a Celestial, nas duas telas', async () => {
     await Promise.all([equipByUi(ana.page), equipByUi(duda.page)]);
     for (const { page } of [ana, duda]) await expect(roundHeading(page)).toHaveText('Rodada 2');
 

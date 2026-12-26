@@ -38,7 +38,7 @@ describe('o seletor da aparência', () => {
     render(<Harness />);
     expect(deck().getAllByRole('radio').map((radio) => radio.closest('label')?.textContent)).toEqual([
       'Cordel',
-      'Bestiário',
+      'Bestial',
       'Celestial',
       'Humano',
       'Egípcio',
@@ -48,13 +48,13 @@ describe('o seletor da aparência', () => {
     expect(race().getByRole('radio', { name: 'Bufão' })).toBeChecked();
   });
 
-  it('escolher o Bestiário avisa com a aparência nova', async () => {
+  it('escolher o Bestial avisa com a aparência nova', async () => {
     const onChange = vi.fn();
     const user = userEvent.setup();
     render(<Harness onChange={onChange} />);
-    await user.click(deck().getByRole('radio', { name: 'Bestiário' }));
+    await user.click(deck().getByRole('radio', { name: 'Bestial' }));
     expect(onChange).toHaveBeenLastCalledWith({ deck: 'bestiario', race: 'bufao' });
-    expect(deck().getByRole('radio', { name: 'Bestiário' })).toBeChecked();
+    expect(deck().getByRole('radio', { name: 'Bestial' })).toBeChecked();
   });
 
   it('as setas trocam a opção do grupo', async () => {
@@ -63,7 +63,7 @@ describe('o seletor da aparência', () => {
     render(<Harness onChange={onChange} />);
     deck().getByRole('radio', { name: 'Cordel' }).focus();
     await user.keyboard('{ArrowRight}');
-    expect(deck().getByRole('radio', { name: 'Bestiário' })).toBeChecked();
+    expect(deck().getByRole('radio', { name: 'Bestial' })).toBeChecked();
     expect(onChange).toHaveBeenLastCalledWith({ deck: 'bestiario', race: 'bufao' });
     await user.keyboard('{ArrowRight}');
     expect(onChange).toHaveBeenLastCalledWith({ deck: 'celestial', race: 'bufao' });
@@ -114,7 +114,7 @@ describe('o seletor da aparência', () => {
   });
 
   // Fatia 2, Minor 6: passar pelo Cordel não desfaz a raça escolhida enquanto o seletor está aberto.
-  it('Bestiário + Egípcio → Cordel → Celestial devolve o Egípcio', async () => {
+  it('Bestial + Egípcio → Cordel → Celestial devolve o Egípcio', async () => {
     const onChange = vi.fn();
     const user = userEvent.setup();
     render(<Harness initial={{ deck: 'bestiario', race: 'egipcio' }} onChange={onChange} />);

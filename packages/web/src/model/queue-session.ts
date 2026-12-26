@@ -48,6 +48,8 @@ export interface QueueSessionDeps {
   random(): number;
   /** A pessoa tocou em Buscar desde o último `enter`? Lido na hora de mandar: uma conexão descartada antes de abrir não o gasta. */
   takeFresh(): boolean;
+  /** O login de quem está na conta, ou `null`. Nunca rejeita. O `enter` espera por ele; sem esta porta, sai assim que o socket abre. */
+  login?(): Promise<string | null>;
 }
 
 export interface QueueEntrant {
@@ -161,12 +163,20 @@ export class QueueSession {
     this.#socket = socket;
     socket.onopen = () => {
       this.#open = true;
-      const { nickname, look, browser } = this.#player;
-      this.#send({ t: 'enter', protocol: PROTOCOL_VERSION, nickname, ...(look ? { look } : {}), browser, fresh: this.#deps.takeFresh() });
       this.#armPing();
+      const login = this.#deps.login?.();
+      if (login === undefined) this.#enter(null);
+      // A conexão pode ter caído, ou a pessoa saído, enquanto ele não vinha.
+      else void login.then((token) => this.#socket === socket && this.#enter(token));
     };
     socket.onmessage = (data) => this.#receive(data);
     socket.onclose = (code) => this.#closed(code);
+  }
+
+  #enter(login: string | null): void {
+    const { nickname, look, browser } = this.#player;
+    const player = { nickname, ...(look ? { look } : {}), browser, ...(login === null ? {} : { login }) };
+    this.#send({ t: 'enter', protocol: PROTOCOL_VERSION, ...player, fresh: this.#deps.takeFresh() });
   }
 
   /** Solta o socket de agora: os handlers saem, para um evento atrasado dele não mexer no próximo. */

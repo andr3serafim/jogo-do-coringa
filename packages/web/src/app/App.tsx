@@ -62,7 +62,8 @@ export interface AppProps {
 
 export function App({ api: injected, queue, intro = false }: AppProps = {}) {
   const [{ store, available }] = useState(() => openStore('local'));
-  const [api] = useState(() => injected ?? createRoomApi({ store }));
+  const [account] = useState(() => new AccountController({ store, loadAuth: () => loadAuth(store), origin: window.location.origin }));
+  const [api] = useState(() => injected ?? createRoomApi({ store, login: account.login }));
   const [warned, setWarned] = useState(!available);
   // Um controlador só, com a preferência guardada. Sem gesto não há contexto de áudio nem sintetizador (`controller.ts`).
   const [sound] = useState(() => {
@@ -70,7 +71,6 @@ export function App({ api: injected, queue, intro = false }: AppProps = {}) {
     return new SoundController(browserSoundDeps, prefs.sound, prefs.music, prefs.musicVolume);
   });
   useEffect(() => sound.attach(document), [sound]);
-  const [account] = useState(() => new AccountController({ store, loadAuth: () => loadAuth(store), origin: window.location.origin }));
   useEffect(() => account.attach(window), [account]);
   useEffect(() => void account.sync(), [account]);
   // Entrar, sair ou a escolha feita em outro aparelho mudam as preferências: o som as segue já.

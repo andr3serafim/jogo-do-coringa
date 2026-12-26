@@ -3,7 +3,8 @@
 // (`sync`), para trazer o que mudou em outro aparelho; para o convidado, só se ele entrar.
 // Nada do jogo espera por ele. Depois de toda operação, com sucesso ou falha, relê a sessão: o cliente pode tê-la apagado no meio (sessão
 // vencida), e o evento `storage` não dispara na própria aba.
-import { ACCOUNT_KEY, heldData, holdData, readAccount, releaseData, SAVED_PREFIX, type Account } from '../model/account.ts';
+import { LIMITS } from '@coringa/protocol';
+import { ACCOUNT_KEY, heldData, holdData, readAccount, readLogin, releaseData, SAVED_PREFIX, type Account } from '../model/account.ts';
 import type { PastGame } from '../model/past-games.ts';
 import { browserChoices, type Choices, type KeyValueStore } from '../model/storage.ts';
 
@@ -31,6 +32,11 @@ export interface AuthPort {
   deleteGame(owner: string, id: string): Promise<void>;
   clearGames(owner: string): Promise<void>;
 }
+
+/** Com menos que isto pela frente, o login é renovado antes de ir. */
+const LOGIN_MARGIN_MS = 60_000;
+/** O quanto a pessoa espera pela renovação antes de criar a sala, entrar ou buscar. */
+const LOGIN_WAIT_MS = 2_000;
 
 export interface AccountDeps {
   store: KeyValueStore;
@@ -111,6 +117,21 @@ export class AccountController {
   deleteAccount(): Promise<void> {
     return this.run((auth) => auth.deleteAccount());
   }
+
+  /**
+   * O login que vai ao servidor do jogo, ou `null` para o convidado. Nunca rejeita, e não segura a pessoa: se a renovação falhar ou demorar, vai
+   * o que há, e o servidor, que tem a hora certa, decide. Com um que não vale, joga-se como convidado.
+   */
+  readonly login = async (): Promise<string | null> => {
+    if (this.#account === null) return null;
+    const { store } = this.#deps;
+    if ((readLogin(store)?.expiresAt ?? 0) - Date.now() <= LOGIN_MARGIN_MS) {
+      const renewed = this.run((auth) => auth.refresh()).catch(() => undefined);
+      await Promise.race([renewed, new Promise((resolve) => setTimeout(resolve, LOGIN_WAIT_MS))]);
+    }
+    const token = readLogin(store)?.token ?? null;
+    return token === null || token.length > LIMITS.loginBytes ? null : token;
+  };
 
   /** A última mudança de quem está na conta não chegou a ela: vale só até fechar a página. */
   readonly unsaved = (): boolean => this.#unsaved && this.#account !== null && heldData(this.#deps.store, this.#account.id) !== null;

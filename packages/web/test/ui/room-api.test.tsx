@@ -179,4 +179,18 @@ describe('createRoomApi(): criar e entrar levam a aparência (decks e raças, fa
       { nickname: 'Bia' },
     ]);
   });
+
+  it('o login é lido a cada pedido; o convidado não manda nenhum', async () => {
+    const sent: (string | null)[] = [];
+    const impl = ((_url: string, init?: RequestInit) => {
+      sent.push(new Headers(init?.headers).get('authorization'));
+      return Promise.resolve(new Response(JSON.stringify({ code: CODE, token: TOKEN, playerId: 'p1' }), { status: 201 }));
+    }) as typeof fetch;
+    const logins = ['um', 'dois', null];
+    const api = createRoomApi({ store: memoryStore(), server: 'http://s', fetchImpl: impl, login: () => Promise.resolve(logins.shift()!) });
+    await api.create('Ana', 500);
+    await api.join(CODE, 'Bia');
+    await api.create('Ana', 500);
+    expect(sent).toEqual(['Bearer um', 'Bearer dois', null]);
+  });
 });

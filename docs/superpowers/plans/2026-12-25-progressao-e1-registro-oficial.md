@@ -14,11 +14,13 @@ ninguém espere. Se o banco falhar, o alarme da sala tenta de novo por até 7 di
 
 ## O que o autor decide
 
+As seis foram aprovadas em 25/12/2026.
+
 | # | Decisão | Recomendação | Por quê |
 |---|---|---|---|
 | 1 | A chave com que o servidor escreve no banco | Uma chave secreta do Supabase só para o servidor do jogo (`servidor_do_jogo`), guardada no cofre da Cloudflare | É a forma oficial, e dá para trocá-la sem mexer em mais nada. Ela abre o banco inteiro: se vazasse, daria para ler e apagar tudo, por isso só o autor a vê, uma vez |
 | 2 | Como o login vai na busca | Na primeira mensagem da conexão, e não em cabeçalho, como o documento previa | O navegador não deixa pôr cabeçalho nessa conexão. No endereço, nunca |
-| 3 | Login a menos de 1 minuto de vencer | Esperar até 2 segundos pela renovação e, se ela não vier, entrar como convidado | Sem a espera, a partida ficaria sem registro. Só acontece com o jogo aberto há muito tempo |
+| 3 | Login a menos de 1 minuto de vencer | Esperar até 2 segundos pela renovação e, se ela não vier, mandar o login que há: o servidor decide | Sem a espera, a partida ficaria sem registro. Só acontece com o jogo aberto há muito tempo |
 | 4 | O texto novo da `/privacidade` | O da Tarefa 8 | O §12.5 pede, e o texto é do autor |
 | 5 | Criar a tabela no banco de verdade | Sim, com cópia de segurança antes e depois | Sem ela não há onde gravar |
 | 6 | Guardar a chave **depois** do deploy, com uma partida jogada no meio | Sim | Prova, em produção e sem derrubar nada, que o recibo espera o banco e chega depois |
@@ -336,13 +338,13 @@ Sem o PR 2 nada é gravado: nenhum navegador manda o login. Por isso a `/privaci
   `authorization: Bearer <login>`; sem ele, o pedido de hoje.
 - `readLogin(store: KeyValueStore): { token: string; expiresAt: number } | null` em `model/account.ts`.
 - `AccountController.login(): Promise<string | null>`: convidado → `null` na hora; faltando mais de 60 s → o guardado, sem rede; senão renova, com prazo de 2 s,
-  e relê; falhou, ou passou de `LIMITS.loginBytes` → `null`. Nunca rejeita.
+  e relê; falhou ou demorou → o que há, e o servidor decide; passou de `LIMITS.loginBytes` → `null`. Nunca rejeita.
 - `createRoomApi({ …, login? })` e `createQueueApi({ …, login? })`, com `login?: () => Promise<string | null>`; `QueueSessionDeps.login?` igual, lido a cada
   `enter`, inclusive na reconexão. Sem `login`, o `enter` sai no `onopen`, como hoje.
 
 - [ ] **Step 1:** testes:
   - convidado: `login()` é `null`, sem chamar o serviço de contas; token com 61 s → ele mesmo, sem rede; com 59 s → renova e devolve o novo; a renovação que
-    demora 2 s ou falha → `null`; token de 3073 bytes → `null`;
+    demora 2 s ou falha → o que há; token de 3073 bytes → `null`;
   - `createRoom` e `joinRoom` mandam o cabeçalho só com login; o corpo é igual nos dois casos;
   - a busca: o `enter` leva `login`; se a conexão cai enquanto o login é renovado, nada é mandado na conexão morta e a nova manda o seu; `takeFresh` é gasto uma
     vez só;
@@ -350,7 +352,7 @@ Sem o PR 2 nada é gravado: nenhum navegador manda o login. Por isso a `/privaci
 - [ ] **Step 2:** rodar os arquivos de teste da tarefa. Esperado: falham. **Step 3:** implementar. **Step 4:** rodar. Esperado: passam.
 - [ ] **Step 5:** `/privacidade`, com o texto que o autor aprovar:
   - **O que guardamos**, parágrafo novo: "De cada partida online que você joga com a conta, guardamos também um registro: contra quem foi, o resultado, como
-    acabou, quanto durou, a aparência que você usou e o que você fez nela, como quadras, roubos e Armadilhas."
+    acabou, quando foi, quanto durou, a aparência que você usou e o que você fez nela, como quadras, roubos e Armadilhas."
   - **Para quê**, frase nova: "O registro das partidas vai servir para os níveis e as conquistas."
   - **Quem vê**, frase nova: "O registro das partidas, por enquanto, só quem administra o jogo vê."
   - **Onde fica**, parágrafo novo: "Se o serviço das contas estiver fora do ar, o registro da partida espera no servidor do jogo, na Cloudflare, por até

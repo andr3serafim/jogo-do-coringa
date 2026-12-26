@@ -919,6 +919,23 @@ describe('chamadas HTTP', () => {
     expect(JSON.parse(ok.calls[0]!.init?.body as string)).toEqual({ nickname: 'Beto', look: { deck: 'celestial', race: 'bufao' } });
   });
 
+  it('o login vai no cabeçalho, nunca no corpo nem no endereço, e só quando vem', async () => {
+    const a = fakeFetch(201, { code: 'ABC234', token: TOKEN, playerId: 'p1' });
+    await createRoom('http://s', 'Ana', a.impl, undefined, undefined, 'a.b.c');
+    const b = fakeFetch(200, { token: TOKEN, playerId: 'p2' });
+    await joinRoom('http://s', 'ABC234', 'Beto', b.impl, undefined, 'a.b.c');
+    for (const [{ calls }, nickname, url] of [[a, 'Ana', 'http://s/api/rooms'], [b, 'Beto', 'http://s/api/rooms/ABC234/join']] as const) {
+      expect(new Headers(calls[0]!.init?.headers).get('authorization')).toBe('Bearer a.b.c');
+      expect(new Headers(calls[0]!.init?.headers).get('content-type')).toBe('application/json');
+      expect(JSON.parse(calls[0]!.init?.body as string)).toEqual({ nickname });
+      expect(calls[0]!.url).toBe(url);
+    }
+
+    const guest = fakeFetch(201, { code: 'ABC234', token: TOKEN, playerId: 'p1' });
+    await createRoom('http://s', 'Ana', guest.impl);
+    expect(new Headers(guest.calls[0]!.init?.headers).has('authorization')).toBe(false);
+  });
+
   it('roomInfo: GET sem corpo; 404 vira HttpError', async () => {
     const ok = fakeFetch(200, { code: 'ABC234', status: 'LOBBY', nicknames: ['Ana'], full: false });
     await expect(roomInfo('http://s', 'ABC234', ok.impl)).resolves.toMatchObject({ full: false });

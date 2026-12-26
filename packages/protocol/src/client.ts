@@ -491,7 +491,7 @@ export class HttpError extends Error {
 async function call<T>(
   fetchImpl: typeof fetch | undefined,
   url: string,
-  init?: { method: string; nickname: string; hp?: number; look?: Look },
+  init?: { method: string; nickname: string; hp?: number; look?: Look; login?: string },
 ): Promise<T> {
   const doFetch = fetchImpl ?? globalThis.fetch;
   const res = await doFetch(
@@ -499,7 +499,8 @@ async function call<T>(
     init
       ? {
           method: init.method,
-          headers: { 'content-type': 'application/json' },
+          // O login vai aqui: no corpo não cabe, e no endereço iria parar em logs.
+          headers: { 'content-type': 'application/json', ...(init.login === undefined ? {} : { authorization: `Bearer ${init.login}` }) },
           // Só as chaves que vieram: sem a vida e sem a aparência, o corpo é o de sempre (`{ nickname }`).
           body: JSON.stringify({
             nickname: init.nickname,
@@ -519,7 +520,7 @@ function baseOf(server: string): string {
 
 /**
  * Cria a sala; `hp` é a vida inicial escolhida (uma de `HP_CHOICES`), e sem ele vale a padrão. `look` é a aparência de quem cria
- * (decks e raças, fatia 3); quem está no padrão não a manda.
+ * (decks e raças, fatia 3); quem está no padrão não a manda. `login` é o token de quem está na conta; o convidado não o manda.
  */
 export function createRoom(
   server: string,
@@ -527,27 +528,31 @@ export function createRoom(
   fetchImpl?: typeof fetch,
   hp?: number,
   look?: Look,
+  login?: string,
 ): Promise<CreateRoomResponse> {
   return call(fetchImpl, `${baseOf(server)}/api/rooms`, {
     method: 'POST',
     nickname,
     ...(hp === undefined ? {} : { hp }),
     ...(look === undefined ? {} : { look }),
+    ...(login === undefined ? {} : { login }),
   });
 }
 
-/** Entra na sala; `look` é a aparência de quem entra (fatia 3), e quem está no padrão não a manda. */
+/** Entra na sala; `look` é a aparência de quem entra (fatia 3), e quem está no padrão não a manda. `login` como no `createRoom`. */
 export function joinRoom(
   server: string,
   code: string,
   nickname: string,
   fetchImpl?: typeof fetch,
   look?: Look,
+  login?: string,
 ): Promise<JoinRoomResponse> {
   return call(fetchImpl, `${baseOf(server)}/api/rooms/${encodeURIComponent(code)}/join`, {
     method: 'POST',
     nickname,
     ...(look === undefined ? {} : { look }),
+    ...(login === undefined ? {} : { login }),
   });
 }
 

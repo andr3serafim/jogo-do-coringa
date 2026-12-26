@@ -25,6 +25,7 @@ import {
 import { currentNotice, forgetIntent, requestSearch } from '../../model/queue-intent.ts';
 import type { QueueSession, QueueSnapshot } from '../../model/queue-session.ts';
 import { loadNickname, loadPrefs, saveSeat, type KeyValueStore } from '../../model/storage.ts';
+import { useAccount } from '../account-context.ts';
 import { loadScenes } from '../anim/scenes-loader.ts';
 import { loadOpening } from '../opening/opening-loader.ts';
 import { LooksProvider } from '../cards/LooksProvider.tsx';
@@ -50,7 +51,8 @@ export interface SearchProps {
 }
 
 export function Search({ queue: given, store, reload = defaultReload, marks }: SearchProps) {
-  const [queue] = useState(() => given ?? createQueueApi({ store }));
+  const { controller } = useAccount();
+  const [queue] = useState(() => given ?? createQueueApi({ store, ...(controller ? { login: controller.login } : {}) }));
   const [nickname] = useState(() => normalizeNickname(loadNickname(store)));
   const [reloadMarks] = useState(() => openReloadMarks(marks));
   // Quem abre o endereço direto, sem nunca ter dito o apelido, diz em Jogar online.

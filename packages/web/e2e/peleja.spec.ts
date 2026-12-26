@@ -162,7 +162,7 @@ test('a abertura toca inteira dos dois lados ao mesmo tempo, sem comer o relógi
   await openRoom(ana, 'Ana', duda, 'Duda');
   await ready(duda.page).click();
   await ready(ana.page).click();
-  await expect(ana.page.getByRole('button', { name: 'Toque para pular' })).toHaveAccessibleDescription('Ana, deck Cordel, contra Duda, deck Bestiário. Hora do Duelo!');
+  await expect(ana.page.getByRole('button', { name: 'Toque para pular' })).toHaveAccessibleDescription('Ana, deck Cordel, contra Duda, deck Bestial. Hora do Duelo!');
   await Promise.all(
     [ana, duda].map(async ({ page, console: guard }) => {
       await expect(equipPanel(page)).toBeVisible();

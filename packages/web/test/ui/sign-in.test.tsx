@@ -109,6 +109,18 @@ describe('/privacidade', () => {
     expect(screen.getByRole('region', { name: 'O que guardamos' })).toHaveTextContent('O jogo mostra só o apelido e, para você, a sua foto e o seu e-mail.');
   });
 
+  it('fala do registro das partidas: o que ele tem, para quê, quem vê, onde espera e como some', () => {
+    render(<Privacy />);
+    const says = (name: string, ...parts: string[]) => {
+      for (const part of parts) expect(screen.getByRole('region', { name })).toHaveTextContent(part);
+    };
+    says('O que guardamos', 'De cada partida online que você joga com a conta', 'contra quem foi', 'como acabou', 'quando foi', 'quanto durou', 'quadras, roubos e Armadilhas');
+    says('Para quê', 'para os níveis e as conquistas');
+    says('Quem vê', 'O registro das partidas, por enquanto, só quem administra o jogo vê.');
+    says('Onde fica', 'Cloudflare', 'por até 7 dias');
+    says('Como apagar', 'ele só sai com a conta', 'sem dizer que era você');
+  });
+
   it('fala da cópia de segurança: onde fica e quando some dela o que foi apagado', () => {
     render(<Privacy />);
     const where = screen.getByRole('region', { name: 'Onde fica' });
