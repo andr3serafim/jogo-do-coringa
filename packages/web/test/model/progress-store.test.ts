@@ -2,8 +2,11 @@
 // O progresso de quem está na conta: a última resposta do banco, sem misturar duas contas e sem esperar para sempre.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { REQUEST_LIMIT_MS } from '../../src/app/limited.ts';
-import { CLAIM_LIMIT_MS, GAME_WAITS_MS, progressOf } from '../../src/app/progress.ts';
+import { CLAIM_LIMIT_MS, GAME_WAITS_MS, progressOf, TRAINING_WAITS_MS } from '../../src/app/progress.ts';
+import type { AccountController } from '../../src/app/account.ts';
 import { ACCOUNT_KEY } from '../../src/model/account.ts';
+import type { XpGame } from '../../src/model/progress.ts';
+import type { KeyValueStore } from '../../src/model/storage.ts';
 import { progressOfLevel9, xpGame } from '../progress-fixtures.ts';
 import { fakeAccount, flush, sessionOf } from '../ui/account-harness.tsx';
 
@@ -122,6 +125,141 @@ describe('ProgressStore', () => {
       await tick(60_000);
       expect(await found).toBeNull();
       expect(auth.progress).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('a vitória no treino', () => {
+    const training = (extra: Partial<XpGame> = {}) => xpGame({ code: null, reason: 'TRAINING', pool: 'TRAINING', xp: 40, fullXp: 40, ...extra });
+    const total = TRAINING_WAITS_MS.reduce((sum, ms) => sum + ms, 0);
+    /** Outra aba entrou com outra conta. */
+    const enter = (keys: KeyValueStore, controller: AccountController, id: string) => {
+      const detach = controller.attach(window);
+      keys.set(ACCOUNT_KEY, sessionOf(id));
+      window.dispatchEvent(new StorageEvent('storage', { key: ACCOUNT_KEY }));
+      detach();
+    };
+
+    it('o banco paga: devolve a linha nova e o nível de agora', async () => {
+      const progress = progressOfLevel9({ games: [xpGame(), training({ appliedAt: '2026-12-26T00:41:00+00:00' })] });
+      const { controller, auth } = fakeAccount({ progress, training: { xp: 40 } });
+      const answer = progressOf(controller).recordTraining('mb2x-9f', 'dificil');
+      await tick(0);
+      expect(await answer).toEqual({ kind: 'line', line: progress.games[1], progress });
+      expect(auth.recordTraining).toHaveBeenCalledExactlyOnceWith('mb2x-9f', 'dificil');
+      expect(auth.recordTraining.mock.invocationCallOrder[0]).toBeLessThan(auth.progress.mock.invocationCallOrder[0]!);
+    });
+
+    it('o banco paga, mas o nível não vem, ou a linha é de outro treino: vai aparecer na Jornada', async () => {
+      const { controller, auth } = fakeAccount({ training: { xp: 40 }, progress: progressOfLevel9({ games: [training({ xp: 10, fullXp: 10 }), training()] }) });
+      const store = progressOf(controller);
+      auth.progress.mockRejectedValueOnce(new Error('sem rede'));
+      const [first, second] = [store.recordTraining('a1', 'dificil'), tick(0).then(() => store.recordTraining('a2', 'dificil'))];
+      await tick(0);
+      expect([await first, await second]).toEqual([{ kind: 'late' }, { kind: 'late' }]);
+    });
+
+    it('zero com o XP ligado é o limite do dia, também com o nível que já se sabia', async () => {
+      const { controller, auth } = fakeAccount({ progress: progressOfLevel9() });
+      const store = progressOf(controller);
+      const first = store.recordTraining('a1', 'facil');
+      await tick(0);
+      expect(await first).toEqual({ kind: 'capped', progress: progressOfLevel9() });
+      auth.progress.mockRejectedValueOnce(new Error('sem rede'));
+      const second = store.recordTraining('a2', 'facil');
+      await tick(0);
+      expect(await second).toEqual({ kind: 'capped', progress: progressOfLevel9() });
+    });
+
+    it('zero com o XP desligado, ou sem saber se ele está ligado: nada a dizer', async () => {
+      for (const progress of [progressOfLevel9({ on: false }), null]) {
+        const { controller } = fakeAccount({ progress });
+        const answer = progressOf(controller).recordTraining('a1', 'facil');
+        await tick(0);
+        expect(await answer).toEqual({ kind: 'off' });
+      }
+    });
+
+    it('a rede falha duas vezes: o mesmo pedido vai três, e a resposta ilegível conta como falha', async () => {
+      const { controller, auth } = fakeAccount({ progress: progressOfLevel9({ games: [training()] }), training: { xp: 40 } });
+      auth.recordTraining.mockRejectedValueOnce(new Error('sem rede')).mockResolvedValueOnce(null);
+      const answer = progressOf(controller).recordTraining('a1', 'dificil');
+      for (const ms of TRAINING_WAITS_MS) await tick(ms);
+      expect((await answer).kind).toBe('line');
+      expect(auth.recordTraining.mock.calls).toEqual(Array(3).fill(['a1', 'dificil']));
+    });
+
+    it('três falhas: não entrou, e não se pergunta o nível', async () => {
+      const { controller, auth } = fakeAccount({ progress: progressOfLevel9() });
+      auth.recordTraining.mockRejectedValue(new Error('sem rede'));
+      const answer = progressOf(controller).recordTraining('a1', 'dificil');
+      for (const ms of TRAINING_WAITS_MS) await tick(ms);
+      expect(await answer).toEqual({ kind: 'failed' });
+      expect(auth.recordTraining).toHaveBeenCalledTimes(3);
+      expect(auth.progress).not.toHaveBeenCalled();
+    });
+
+    it('o pedido pendurado conta como falha', async () => {
+      const { controller, auth } = fakeAccount({ progress: progressOfLevel9({ games: [training()] }), training: { xp: 40 } });
+      auth.recordTraining.mockReturnValueOnce(new Promise(() => undefined));
+      const answer = progressOf(controller).recordTraining('a1', 'dificil');
+      await tick(REQUEST_LIMIT_MS);
+      await tick(TRAINING_WAITS_MS[1]!);
+      expect((await answer).kind).toBe('line');
+    });
+
+    it('a mesma partida duas vezes é um pedido só', async () => {
+      const { controller, auth } = fakeAccount({ progress: progressOfLevel9({ games: [training()] }), training: { xp: 40 } });
+      const store = progressOf(controller);
+      const [one, two] = [store.recordTraining('a1', 'dificil'), store.recordTraining('a1', 'dificil')];
+      await tick(0);
+      expect(await one).toEqual(await two);
+      await store.recordTraining('a1', 'dificil');
+      expect(auth.recordTraining).toHaveBeenCalledTimes(1);
+    });
+
+    it('trocou de conta entre as tentativas: a outra não recebe, e a volta à primeira não repete', async () => {
+      const { controller, auth, store: keys } = fakeAccount({ progress: progressOfLevel9(), training: { xp: 40 } });
+      const store = progressOf(controller);
+      auth.recordTraining.mockRejectedValueOnce(new Error('sem rede'));
+      const answer = store.recordTraining('a1', 'dificil');
+      await tick(0);
+      enter(keys, controller, 'u2');
+      await tick(total);
+      expect(await answer).toEqual({ kind: 'failed' });
+      enter(keys, controller, 'u1');
+      expect(await store.recordTraining('a1', 'dificil')).toEqual({ kind: 'failed' });
+      expect(auth.recordTraining).toHaveBeenCalledTimes(1);
+    });
+
+    it('trocou de conta enquanto o serviço de contas ainda chegava: a outra não recebe', async () => {
+      const { controller, auth, load, store: keys } = fakeAccount({ training: { xp: 40 } });
+      let arrive: () => void = () => undefined;
+      load.mockReturnValueOnce(new Promise((resolve) => (arrive = () => resolve(auth))));
+      const answer = progressOf(controller).recordTraining('a1', 'dificil');
+      await tick(0);
+      enter(keys, controller, 'u2');
+      arrive();
+      await tick(total);
+      expect(await answer).toEqual({ kind: 'failed' });
+      expect(auth.recordTraining).not.toHaveBeenCalled();
+    });
+
+    it('trocou de conta depois de o XP entrar: quem volta não lê que ele se perdeu', async () => {
+      const { controller, auth, store: keys } = fakeAccount({ training: { xp: 40 } });
+      let level: (value: unknown) => void = () => undefined;
+      auth.progress.mockReturnValueOnce(new Promise((resolve) => (level = resolve)));
+      const answer = progressOf(controller).recordTraining('a1', 'dificil');
+      await tick(0);
+      enter(keys, controller, 'u2');
+      level(progressOfLevel9());
+      await tick(0);
+      expect(await answer).toEqual({ kind: 'late' });
+    });
+
+    it('o convidado não pede nada', async () => {
+      const { controller, load } = fakeAccount({ signedIn: false });
+      expect(await progressOf(controller).recordTraining('a1', 'dificil')).toEqual({ kind: 'failed' });
+      expect(load).not.toHaveBeenCalled();
     });
   });
 

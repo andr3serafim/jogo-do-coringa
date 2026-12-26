@@ -64,6 +64,9 @@ function parseGame(value: unknown): XpGame | null {
 
 const parseGames = (value: unknown): XpGame[] => (Array.isArray(value) ? value.map(parseGame).filter((game) => game !== null) : []);
 
+/** O XP que o banco deu à vitória no treino (`record_training`); `null` se a resposta não dá para ler. */
+export const parseTrainingXp = (value: unknown): number | null => (isRecord(value) && isCount(value.xp) ? value.xp : null);
+
 /** A resposta do banco, ou `null` se ela não dá para mostrar. Uma linha estragada sai, e as boas ficam. */
 export function parseProgress(value: unknown): Progress | null {
   if (!isRecord(value)) return null;

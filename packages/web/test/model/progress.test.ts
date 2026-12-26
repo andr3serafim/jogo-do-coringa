@@ -1,6 +1,6 @@
 // A resposta de `my_progress`, como o banco a manda: o que vale passa inteiro, e o que veio estragado não derruba a tela.
 import { describe, expect, it } from 'vitest';
-import { parseProgress } from '../../src/model/progress.ts';
+import { parseProgress, parseTrainingXp } from '../../src/model/progress.ts';
 import { progressOfLevel9, xpGame } from '../progress-fixtures.ts';
 
 const answer = progressOfLevel9();
@@ -45,5 +45,15 @@ describe('parseProgress', () => {
   it('a linha do treino vem sem sala', () => {
     const training = xpGame({ code: null, reason: 'TRAINING', pool: 'TRAINING' });
     expect(parseProgress({ ...answer, games: [training] })?.games).toEqual([training]);
+  });
+});
+
+describe('o XP que o banco deu ao treino', () => {
+  it('é o número da resposta, também o zero do limite gasto', () => {
+    expect([parseTrainingXp({ xp: 40 }), parseTrainingXp({ xp: 0 })]).toEqual([40, 0]);
+  });
+
+  it.each([[null], ['40'], [{}], [{ xp: '40' }], [{ xp: -1 }], [{ xp: 1.5 }]])('não lê %j', (value) => {
+    expect(parseTrainingXp(value)).toBeNull();
   });
 });

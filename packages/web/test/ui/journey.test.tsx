@@ -82,9 +82,26 @@ describe('a Jornada', () => {
     expect(lines[2]).toMatch(/^Você saiuHoje, \d+h\d\d−50 XP$/);
   });
 
+  it('dois treinos são duas linhas, e o que alcançou o limite diz por quê', async () => {
+    const errors = vi.spyOn(console, 'error');
+    const endedAt = new Date().toISOString();
+    const training = { code: null, reason: 'TRAINING', pool: 'TRAINING', endedAt, fullXp: 40 } as const;
+    await setup({
+      progress: progressOfLevel9({
+        games: [xpGame({ ...training, xp: 30, appliedAt: '2026-12-26T20:10:00.2+00:00' }), xpGame({ ...training, xp: 40, appliedAt: '2026-12-26T20:00:00.1+00:00' })],
+      }),
+    });
+    const lines = texts('Últimas partidas');
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatch(/^TreinoHoje, \d+h\d\d · Limite do dia no treino\+30 XP$/);
+    expect(lines[1]).toMatch(/^TreinoHoje, \d+h\d\d\+40 XP$/);
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
   it('sem partida ainda, diz como começar', async () => {
     await setup({ progress: progressOfLevel9({ xp: 0, level: 1, have: 0, need: 100, games: [] }) });
-    expect(panel('Últimas partidas')).toHaveTextContent('Nenhuma ainda. Jogue online até o fim e o XP aparece aqui.');
+    expect(panel('Últimas partidas')).toHaveTextContent('Nenhuma ainda. Jogue online até o fim, ou vença no treino, e o XP aparece aqui.');
   });
 
   it('quanto vale vem do servidor; sem ele, fica só a explicação', async () => {
@@ -94,6 +111,7 @@ describe('a Jornada', () => {
     await setup({}, () => Promise.resolve(null));
     expect(within(panel('Quanto vale')).queryAllByRole('listitem')).toEqual([]);
     expect(panel('Quanto vale')).toHaveTextContent('Só vale partida jogada até o fim.');
+    expect(panel('Quanto vale')).toHaveTextContent('No treino, só a vitória vale, e o bot mais difícil paga mais. São até 100 XP por dia.');
   });
 
   it('sem resposta, diz que nada se perdeu e tenta de novo', async () => {
