@@ -132,6 +132,7 @@ e os guizos dela inteiros; as seguintes, nada. Partida que não valeu XP também
 - O nível pode cair. O XP nunca fica abaixo de zero, e prêmio já ganho não é tirado nem entregue de novo.
 - Se o servidor cair, ou se os dois caírem juntos, ninguém perde.
 - **[P]** Sair do treino não pune. Quem saiu vê, ao abrir o jogo, quanto perdeu e por quê.
+- A punição só é ligada com as telas da entrega 2 da E2 no ar, e a confirmação do "Desistir" diz antes quanto custa (autor, 25/12/2026).
 
 ### 3.4 A curva [A]
 
@@ -755,8 +756,9 @@ tudo. **Recalibrar nunca tira** nível, item nem guizo já dado: se a curva fica
 | O quê | Conteúdo | Etapa |
 |---|---|---|
 | **Recibo** | Sala e número da partida, conta, adversário (conta ou "convidado"), origem, vida inicial, resultado, como acabou, golpe final, vida que sobrou, quem saiu, rodadas, duração, versão das regras, aparência, pet e feitos | E1 |
-| **Perfil** | XP, nível, maior nível alcançado, apelido único, código de amigo, título e moldura em uso | E2 |
-| **Dia** | Vitórias por par de contas, XP contra convidados, XP de treino e saídas | E2 |
+| **Perfil** | XP, maior nível alcançado e apelido único. Depois, o código de amigo (E6), o título (E4) e a moldura em uso (E5) | E2 |
+| **Extrato de XP** | Uma linha por recibo ou treino: o dia, o motivo, quanto valeria e quanto entrou. Dele saem os limites do dia | E2 |
+| **Números do jogo** | Quanto vale cada coisa, os limites e a curva, com a data em que cada valor passa a valer | E2 |
 | **Extrato e saldo** | Guizos, com o motivo e a origem (ganho ou comprado) de cada linha | E3 |
 | **Mochila** | Itens e a origem de cada um | E3 |
 | **Carta do dia** | Conta e dia, uma por dia | E3 |
@@ -965,6 +967,7 @@ Tamanho: **P** é 1 PR, **M** são 2, **G** são 3 ou mais.
   1. no banco: a régua do §3, os limites do dia, a punição, o perfil, com o maior nível alcançado, e o apelido único;
   2. na web: a Jornada, o XP no fim da partida, o nível no avatar e na abertura, o aviso a quem saiu e o convite ao convidado;
   3. o XP do treino, com o teto do dia.
+- **Planos:** a entrega 1 é a `2026-12-25-progressao-e2-1-xp-no-banco.md`; a 2 e a 3 ganham os seus depois do protótipo aprovado.
 - **Não entra:** prêmio, moeda, ranking, nem a trava dos decks: eles seguem livres (§10).
 - **Depende de:** E1.
 - **Pacotes:** `supabase`, `protocol`, `server` e `web`.

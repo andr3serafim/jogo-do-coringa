@@ -16,14 +16,14 @@ export default function Privacy() {
       <MenuPanel title="O que guardamos" order={1}>
         <p>Seu nome, e-mail e foto da conta Google, e as suas escolhas no jogo: apelido, deck, Coringa, tema, som, música, movimento reduzido, passe automático, nível do treino e se já fez o tutorial. O jogo mostra só o apelido e, para você, a sua foto e o seu <span className="whitespace-nowrap">e-mail</span>.</p>
         <p>Também as suas 10 últimas partidas, com as jogadas e os apelidos dos dois jogadores.</p>
-        <p>De cada partida online que você joga com a conta, guardamos também um registro: contra quem foi, o resultado, como acabou, quando foi, quanto durou, a aparência que você usou e o que você fez nela, como quadras, roubos e Armadilhas.</p>
+        <p>De cada partida online que você joga com a conta, guardamos também um registro: contra quem foi, o resultado, como acabou, quando foi, quanto durou, a aparência que você usou e o que você fez nela, como quadras, roubos e Armadilhas. Dele saem o seu XP e o seu nível, que guardamos junto, com quanto cada partida valeu.</p>
         <p>O que você escreve no chat, com ou sem conta, só passa pelo servidor até o outro jogador: não guardamos.</p>
       </MenuPanel>
       <MenuPanel title="Para quê" order={2}>
-        <p>Para reconhecer você ao entrar, lembrar as suas escolhas e deixar você rever as suas partidas, em qualquer aparelho. O registro das partidas vai servir para os níveis e as conquistas. Não vendemos seus dados nem os usamos em anúncios.</p>
+        <p>Para reconhecer você ao entrar, lembrar as suas escolhas e deixar você rever as suas partidas, em qualquer aparelho. O registro das partidas serve para o seu XP e o seu nível, e vai servir para as conquistas. Não vendemos seus dados nem os usamos em anúncios.</p>
       </MenuPanel>
       <MenuPanel title="Quem vê" order={3}>
-        <p>Você e quem administra o jogo. O oponente vê só o seu apelido e, na busca, o seu país e estado. O registro das partidas, por enquanto, só quem administra o jogo vê.</p>
+        <p>Você e quem administra o jogo. O oponente vê o seu apelido, o seu nível e, na busca, o seu país e estado. O registro das partidas, por enquanto, só quem administra o jogo vê.</p>
       </MenuPanel>
       <MenuPanel title="Onde fica" order={4}>
         <p>No Supabase, o serviço que guarda as contas, em servidores em São Paulo. A entrada é feita pelo Google.</p>

@@ -27,6 +27,7 @@ import type {
   Deadline,
   ErrorMessage,
   JoinRoomResponse,
+  NicknameResponse,
   PlayerAction,
   ReplayMessage,
   RoomInfoResponse,
@@ -480,12 +481,27 @@ export class RoomClient implements RoomConnection {
 /** Resposta HTTP que não é 2xx. */
 export class HttpError extends Error {
   status: number;
+  /** O motivo que o servidor deu (`TAKEN`, `TOO_SOON`…); falta quando quem respondeu não foi ele. */
+  code?: string;
+  /** Quando dá para tentar de novo (`TOO_SOON`), em ISO 8601. */
+  until?: string;
 
-  constructor(status: number, message?: string) {
+  constructor(status: number, message?: string, details: { code?: string; until?: string } = {}) {
     super(message ?? `HTTP ${status}`);
     this.name = 'HttpError';
     this.status = status;
+    if (details.code !== undefined) this.code = details.code;
+    if (details.until !== undefined) this.until = details.until;
   }
+}
+
+/** O motivo e a data que vêm no corpo de uma recusa. */
+async function detailsOf(res: Response): Promise<{ code?: string; until?: string }> {
+  const body = (await res.json().catch(() => null)) as { error?: unknown; until?: unknown } | null;
+  return {
+    ...(typeof body?.error === 'string' ? { code: body.error } : {}),
+    ...(typeof body?.until === 'string' ? { until: body.until } : {}),
+  };
 }
 
 async function call<T>(
@@ -510,7 +526,7 @@ async function call<T>(
         }
       : { method: 'GET' },
   );
-  if (!res.ok) throw new HttpError(res.status);
+  if (!res.ok) throw new HttpError(res.status, undefined, await detailsOf(res));
   return (await res.json()) as T;
 }
 
@@ -554,6 +570,11 @@ export function joinRoom(
     ...(look === undefined ? {} : { look }),
     ...(login === undefined ? {} : { login }),
   });
+}
+
+/** Reserva o apelido da conta. A recusa rejeita com `HttpError`, e o `code` diz o motivo. */
+export function claimNickname(server: string, nickname: string, login: string, fetchImpl?: typeof fetch): Promise<NicknameResponse> {
+  return call(fetchImpl, `${baseOf(server)}/api/nickname`, { method: 'POST', nickname, login });
 }
 
 export function roomInfo(server: string, code: string, fetchImpl?: typeof fetch): Promise<RoomInfoResponse> {

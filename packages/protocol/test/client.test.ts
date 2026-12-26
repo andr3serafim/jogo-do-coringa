@@ -7,6 +7,7 @@ import {
   PROTOCOL_VERSION,
   RoomClient,
   SLOW_RETRY_MS,
+  claimNickname,
   createRoom,
   joinRoom,
   roomInfo,
@@ -895,6 +896,27 @@ describe('chamadas HTTP', () => {
     expect(err).toBeInstanceOf(HttpError);
     expect(err).toBeInstanceOf(Error);
     expect((err as HttpError).status).toBe(409);
+  });
+
+  it('claimNickname: o login vai no cabeçalho; a recusa vira HttpError com o motivo e a data', async () => {
+    const ok = fakeFetch(200, { nickname: 'Ana' });
+    await expect(claimNickname('http://s/', 'Ana', 'a.b.c', ok.impl)).resolves.toEqual({ nickname: 'Ana' });
+    expect(ok.calls[0]!.url).toBe('http://s/api/nickname');
+    expect(ok.calls[0]!.init?.method).toBe('POST');
+    expect(JSON.parse(ok.calls[0]!.init?.body as string)).toEqual({ nickname: 'Ana' });
+    expect(new Headers(ok.calls[0]!.init?.headers).get('authorization')).toBe('Bearer a.b.c');
+
+    const soon = fakeFetch(409, { error: 'TOO_SOON', message: 'x', until: '2027-01-24T20:00:00+00:00' });
+    const err = await claimNickname('http://s', 'Ana', 'a.b.c', soon.impl).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(HttpError);
+    expect(err).toMatchObject({ status: 409, code: 'TOO_SOON', until: '2027-01-24T20:00:00+00:00' });
+  });
+
+  it('HttpError: a resposta sem JSON fica só com o status', async () => {
+    const impl = (async () => new Response('<html>', { status: 502 })) as typeof fetch;
+    const err = await createRoom('http://s', 'Ana', impl).catch((e: unknown) => e);
+    expect(err).toMatchObject({ status: 502 });
+    expect((err as HttpError).code).toBeUndefined();
   });
 
   it('createRoom: a aparência vai no corpo só quando vem (com e sem a vida)', async () => {

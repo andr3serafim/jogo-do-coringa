@@ -1,9 +1,13 @@
 import { CLOSE, HP_CHOICES, LIMITS, generateCode, normalizeCode, normalizeNickname } from '@coringa/protocol';
-import { CreateRoomBodySchema, JoinRoomBodySchema } from '@coringa/protocol/schemas';
+import type { XpTable } from '@coringa/protocol';
+import { CreateRoomBodySchema, JoinRoomBodySchema, NicknameBodySchema } from '@coringa/protocol/schemas';
+import { isNicknameAllowed } from '../core/nickname-filter.ts';
 import { encodePlace, PLACE_HEADER, placeFrom } from '../core/place.ts';
 import { ROOM_LIMITS } from '../core/timers.ts';
 import { sha256Hex } from '../core/tokens.ts';
-import type { LogLine, LookInput } from '../core/types.ts';
+import type { LogLine } from '../core/types.ts';
+import { claimNickname, xpTable } from './bank.ts';
+import type { BankFailure } from './bank.ts';
 import { accountFrom, bearerOf } from './login-keys.ts';
 import { QUEUE_NAME } from './queue.ts';
 
@@ -18,6 +22,12 @@ const json = (body: unknown, status: number, headers?: Record<string, string>): 
 const fail = (status: number, error: string, message: string): Response => json({ error, message }, status);
 
 const notFound = (): Response => fail(404, 'NOT_FOUND', 'não encontrado');
+
+const badNickname = (): Response => fail(400, 'BAD_NICKNAME', 'apelido inválido');
+
+const noLogin = (): Response => fail(401, 'NO_LOGIN', 'entre na conta de novo');
+
+const unavailable = (): Response => fail(503, 'UNAVAILABLE', 'tente de novo daqui a pouco');
 
 const tooMany = (): Response => json({ error: 'LIMITED', message: 'muitas requisições, espere um pouco' }, 429, { 'retry-after': '60' });
 
@@ -79,35 +89,16 @@ async function readBody(request: Request): Promise<string | null> {
   return new TextDecoder().decode(bytes);
 }
 
-/**
- * O corpo da criação: o apelido normalizado, a vida inicial (uma de `HP_CHOICES`) e a aparência como veio (o núcleo a normaliza), ou a
- * resposta de erro.
- */
-async function readCreate(
-  request: Request,
-): Promise<{ nickname: string; hp?: number; look?: LookInput } | { error: Response }> {
-  const text = await readBody(request);
-  if (text === null) return { error: fail(413, 'TOO_BIG', 'corpo grande demais') };
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    return { error: fail(400, 'BAD_BODY', 'corpo inválido') };
-  }
-  const body = CreateRoomBodySchema.safeParse(parsed);
-  const nickname = body.success ? normalizeNickname(body.data.nickname) : null;
-  if (nickname === null) return { error: fail(400, 'BAD_NICKNAME', 'apelido inválido') };
-  const hp = body.success ? body.data.hp : undefined;
-  if (hp !== undefined && !HP_CHOICES.includes(hp)) return { error: fail(400, 'BAD_HP', 'vida inicial inválida') };
-  const look = body.success ? body.data.look : undefined;
-  return { nickname, ...(hp === undefined ? {} : { hp }), ...(look === undefined ? {} : { look }) };
+/** O que os esquemas do corpo têm em comum para o roteador. */
+interface BodySchema<T> {
+  safeParse(value: unknown): { success: true; data: T } | { success: false };
 }
 
 /**
- * O corpo da entrada `{ nickname, look? }`: o apelido normalizado e a aparência como veio (o núcleo a normaliza), ou a resposta de erro
- * (413 corpo grande, 400 corpo ou apelido inválido; a aparência fora da forma também é `BAD_NICKNAME`, como qualquer corpo fora do esquema).
+ * O corpo conferido pelo esquema, com o apelido normalizado, ou a resposta de erro: 413 corpo grande, 400 `BAD_BODY` o que não é JSON, e 400
+ * `BAD_NICKNAME` o apelido inválido ou qualquer outra coisa fora do esquema. A aparência vai como veio: quem a normaliza é o núcleo.
  */
-async function readJoin(request: Request): Promise<{ nickname: string; look?: LookInput } | { error: Response }> {
+async function readNicknamed<T extends { nickname: string }>(request: Request, schema: BodySchema<T>): Promise<T | { error: Response }> {
   const text = await readBody(request);
   if (text === null) return { error: fail(413, 'TOO_BIG', 'corpo grande demais') };
   let parsed: unknown;
@@ -116,29 +107,28 @@ async function readJoin(request: Request): Promise<{ nickname: string; look?: Lo
   } catch {
     return { error: fail(400, 'BAD_BODY', 'corpo inválido') };
   }
-  const body = JoinRoomBodySchema.safeParse(parsed);
+  const body = schema.safeParse(parsed);
   const nickname = body.success ? normalizeNickname(body.data.nickname) : null;
-  if (nickname === null) return { error: fail(400, 'BAD_NICKNAME', 'apelido inválido') };
-  const look = body.success ? body.data.look : undefined;
-  return look === undefined ? { nickname } : { nickname, look };
+  return body.success && nickname !== null ? { ...body.data, nickname } : { error: badNickname() };
 }
 
 async function createRoom(request: Request, env: Env, ip: string): Promise<Response> {
   if (!(await env.CREATE_LIMITER.limit({ key: ip })).success) return tooMany();
-  const read = await readCreate(request);
+  const read = await readNicknamed(request, CreateRoomBodySchema);
   if ('error' in read) return read.error;
+  if (read.hp !== undefined && !HP_CHOICES.includes(read.hp)) return fail(400, 'BAD_HP', 'vida inicial inválida');
   const account = await accountFrom(bearerOf(request), env, Date.now());
   for (let attempt = 0; attempt < ROOM_LIMITS.createAttempts; attempt += 1) {
     const code = generateCode((n) => crypto.getRandomValues(new Uint8Array(n)));
     const result = await env.ROOMS.getByName(code).create(code, read.nickname, read.hp, read.look, account);
     if (result.ok) return json(result.value, 201);
-    if (result.error === 'BAD_NICKNAME') return fail(400, 'BAD_NICKNAME', 'apelido inválido');
+    if (result.error === 'BAD_NICKNAME') return badNickname();
   }
   return fail(503, 'UNAVAILABLE', 'não consegui reservar um código, tente de novo');
 }
 
 async function joinRoom(request: Request, env: Env, code: string): Promise<Response> {
-  const read = await readJoin(request);
+  const read = await readNicknamed(request, JoinRoomBodySchema);
   if ('error' in read) return read.error;
   const account = await accountFrom(bearerOf(request), env, Date.now());
   const result = await env.ROOMS.getByName(code).join(read.nickname, read.look, account);
@@ -149,7 +139,7 @@ async function joinRoom(request: Request, env: Env, code: string): Promise<Respo
     case 'FULL':
       return fail(409, 'FULL', 'sala cheia');
     case 'BAD_NICKNAME':
-      return fail(400, 'BAD_NICKNAME', 'apelido inválido');
+      return badNickname();
   }
 }
 
@@ -212,6 +202,53 @@ async function queueStats(request: Request, env: Env & { STATS_TOKEN?: string },
   return json(await env.QUEUE.getByName(QUEUE_NAME).stats(days), 200);
 }
 
+function bankDown(fn: string, { status, code }: BankFailure): Response {
+  log({ evt: 'bank.failed', code: '', fn, status, ...(code === undefined ? {} : { reason: code }) });
+  return unavailable();
+}
+
+/** A última tabela boa: muda raramente, e assim o convidado não custa uma ida ao banco. */
+let xp: { table: XpTable; at: number } | null = null;
+const XP_TTL_MS = 600_000;
+
+/** Quanto cada fim de partida vale, para dizer ao convidado (progressão, E2). Com o XP desligado, 503. */
+async function xpWorth(env: Env, ip: string): Promise<Response> {
+  if (!(await env.JOIN_LIMITER.limit({ key: ip })).success) return tooMany();
+  const now = Date.now();
+  if (!xp || now - xp.at >= XP_TTL_MS) {
+    const reply = await xpTable(env);
+    if (!reply.ok) return bankDown('xp_table', reply);
+    if (!reply.value) return unavailable();
+    xp = { table: reply.value, at: now };
+  }
+  return json(xp.table, 200);
+}
+
+/** Reserva o apelido da conta (progressão, E2): aqui se conferem a forma e as palavras, e o banco decide a disputa. */
+async function reserveNickname(request: Request, env: Env, ip: string): Promise<Response> {
+  if (!(await env.JOIN_LIMITER.limit({ key: ip })).success) return tooMany();
+  const read = await readNicknamed(request, NicknameBodySchema);
+  if ('error' in read) return read.error;
+  const { nickname } = read;
+  if (!isNicknameAllowed(nickname)) return fail(400, 'BLOCKED', 'esse apelido não pode');
+  const account = await accountFrom(bearerOf(request), env, Date.now());
+  if (account === undefined) return noLogin();
+  const reply = await claimNickname(account, nickname, env);
+  if (!reply.ok) return bankDown('claim_nickname', reply);
+  const claim = reply.value;
+  if (claim.ok) return json({ nickname: claim.nickname }, 200);
+  switch (claim.error) {
+    case 'EMPTY':
+      return badNickname();
+    case 'NO_ACCOUNT':
+      return noLogin();
+    case 'TAKEN':
+      return fail(409, 'TAKEN', 'esse apelido já tem dono');
+    case 'TOO_SOON':
+      return json({ error: 'TOO_SOON', message: 'ainda não dá para trocar de apelido', until: claim.until }, 409);
+  }
+}
+
 export async function handle(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const ip = request.headers.get('cf-connecting-ip') ?? 'local';
@@ -221,6 +258,12 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   }
   if (url.pathname === '/api/rooms') {
     return request.method === 'POST' ? createRoom(request, env, ip) : notFound();
+  }
+  if (url.pathname === '/api/nickname') {
+    return request.method === 'POST' ? reserveNickname(request, env, ip) : notFound();
+  }
+  if (url.pathname === '/api/xp') {
+    return request.method === 'GET' ? xpWorth(env, ip) : notFound();
   }
   if (url.pathname === '/api/queue/ws') {
     return request.method === 'GET' ? openQueue(request, env, url, ip) : notFound();

@@ -82,6 +82,9 @@ export const CreateRoomBodySchema = z.strictObject({
 /** O corpo da entrada (`POST /api/rooms/:code/join`): o apelido e, se quiser, a aparência. Sem `hp` (a vida é da sala). */
 export const JoinRoomBodySchema = z.strictObject({ nickname: z.string().max(64), look: LookBodySchema.optional() });
 
+/** O corpo da reserva do apelido (`POST /api/nickname`). */
+export const NicknameBodySchema = z.strictObject({ nickname: z.string().max(64) });
+
 /** Texto de um frame → mensagem validada, ou `null` para JSON quebrado ou fora do esquema. */
 export function parseClientMessage(raw: string): ClientMessage | null {
   try {
