@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<div id="raiz"></div>
+<script>
+const raiz = document.getElementById('raiz');
+// O apelido da abertura encolhe até caber, como no `NameStamp`.
+function carimbos() {
+  const max = matchMedia('(orientation: landscape) and (height >= 560px)').matches ? 68 : 44;
+  for (const c of raiz.querySelectorAll('.peleja .nome-carimbo')) {
+    let px = max; c.style.fontSize = px + 'px';
+    while (px > 16 && (c.offsetWidth > c.parentElement.clientWidth || c.offsetHeight > parseFloat(getComputedStyle(c.parentElement).maxHeight))) c.style.fontSize = --px + 'px';
+  }
+}
+addEventListener('message', ({ data }) => {
+  if (!data.html) return;
+  raiz.innerHTML = data.html;
+  const menu = raiz.querySelector('.menu'); if (menu) menu.dataset.tema = data.tema;
+  // O diálogo de feltro segue o fundo do menu, como no `FeltDialog`.
+  raiz.querySelectorAll('[data-moldura]').forEach((m) => { m.classList.toggle('feltro-voce', data.tema === 'pink'); m.classList.toggle('feltro-oponente', data.tema !== 'pink'); });
+  raiz.querySelectorAll('dialog').forEach((d) => d.showModal());
+  document.activeElement?.blur(); scrollTo(0, 0);
+  document.fonts.ready.then(carimbos); carimbos();
+});
+addEventListener('resize', carimbos);
+// Nada aqui navega nem envia: os botões só fecham o aviso.
+addEventListener('click', (ev) => { const alvo = ev.target.closest('a, button'); if (!alvo) return; ev.preventDefault(); if (alvo.textContent.trim() === 'Entendi') alvo.closest('dialog').close(); }, true);
+addEventListener('cancel', (ev) => ev.preventDefault(), true);
+parent.postMessage({ pronto: true }, '*');
+</script>
+</body>
+</html>

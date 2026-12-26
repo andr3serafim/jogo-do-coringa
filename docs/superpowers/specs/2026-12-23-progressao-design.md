@@ -166,15 +166,18 @@ Quanto tempo isso leva **(calibrar)**:
 
 | 1 a 4 | 5 a 9 | 10 a 14 | 15 a 19 | 20 a 29 | 30 a 39 | 40 a 49 | 50 em diante |
 |---|---|---|---|---|---|---|---|
-| Aprendiz | Brincante | Saltimbanco | Valete | Dama | Rei | Ás | Coringa |
+| Aprendiz | Escudeiro | Cavaleiro | Barão | Dama | Rei | Ás | Coringa |
 
-**[P]** Cada uma tem uma moldura própria em volta do retrato.
+Os nomes dos níveis 5, 10 e 15 são de 26/12/2026, na aprovação do protótipo (antes: Brincante, Saltimbanco e Valete).
+
+**[A]** Cada uma tem uma insígnia própria em volta do retrato. **[P]** O desenho das oito, refeito em 26/12/2026 a pedido do autor: sobe de couro a
+ouro e gemas, com silhueta diferente em cada uma. Saem de `packages/web/art/gerador/insignias.ts` para `packages/web/src/assets/patentes/`.
 
 ### 3.6 Na tela [P]
 
 ```
  INÍCIO (quem entrou)                     JORNADA
- (tema)                (foto · nível 9)   Nível 9 · Brincante
+ (tema)                (foto · nível 9)   Nível 9 · Escudeiro
          [emblema]   (pet)                ▓▓▓▓▓▓▓▓░░  320 de 400 XP
    ♥ Jogar online                         Faltam 80 XP para o nível 10
    ♠ Treinar
@@ -193,6 +196,8 @@ Quanto tempo isso leva **(calibrar)**:
 - **Fim de partida:** enquanto o banco não confirma, a linha diz "XP a caminho". Nada espera por ela.
 - **Abertura da partida:** apelido, nível e patente dos dois. O nível **não** aparece na confirmação da busca, para ninguém recusar adversário
   forte.
+- **Protótipo** da E2: `2026-12-26-progressao-telas-direcoes/prototipo.html`. **[A]** em 26/12/2026: as telas, os textos e os nomes das patentes. As
+  insígnias estavam reprovadas nos níveis 10 e 20 e foram todas refeitas depois.
 
 ## 4. Guizos e loja
 
@@ -620,11 +625,11 @@ Os poderes ficam para a sessão da E9, com a medição ao lado de cada um.
 | Nível | Patente | Prêmio principal | Guizos | Estado |
 |---|---|---|---|---|
 | **3** | Aprendiz | Deck Bestial e o Coringa dele | 30 | **[A]**, o deck só quando a trava entrar |
-| **5** | Brincante | Ovo surpresa | 50 | **[A]** |
-| **6** | Brincante | Deck Celestial e o Coringa dele | 60 | **[A]**, o deck só quando a trava entrar |
-| **10** | Saltimbanco | Deck Humano e o Coringa da Corte Real | 100 | **[A]**, o deck só quando a trava entrar |
-| **12** | Saltimbanco | Deck Egípcio e o Coringa Egípcio | 120 | **[A]**, o deck só quando a trava entrar |
-| **15** | Valete | Deck Cosmic e o bufão dele | 150 | **[A]** |
+| **5** | Escudeiro | Ovo surpresa | 50 | **[A]** |
+| **6** | Escudeiro | Deck Celestial e o Coringa dele | 60 | **[A]**, o deck só quando a trava entrar |
+| **10** | Cavaleiro | Deck Humano e o Coringa da Corte Real | 100 | **[A]**, o deck só quando a trava entrar |
+| **12** | Cavaleiro | Deck Egípcio e o Coringa Egípcio | 120 | **[A]**, o deck só quando a trava entrar |
+| **15** | Barão | Deck Cosmic e o bufão dele | 150 | **[A]** |
 | **20** | Dama | — | 200 | O autor decide no dia |
 | **30** | Rei | Ovo raro ou melhor | 300 | **[A]** |
 | **40** | Ás | — | 400 | O autor vai pensar |

@@ -362,18 +362,19 @@ e devolve `TAKEN`. Quem decide a disputa é a chave primária, e não uma consul
 - [x] **Step 2:** `packages/server/CLAUDE.md`: a conta na cadeira agora serve ao recibo e ao cartão (nível e apelido), e segue fora de mensagem e log; `callBank` é a única
   porta para o banco. Na spec: a E2 em três entregas com os planos, o código de amigo, o título e a moldura em uso na etapa de cada um (§12.3), e a punição ligada
   só na entrega 2 (§3.3).
-- [ ] **Step 3:** advisor; push; PR para a `main`, com imagem da `/privacidade` no PC e no celular. Esperado: `check` e `e2e` verdes. Merge (squash), com o sim do autor.
+- [x] **Step 3:** advisor; push; PR para a `main`, com imagem da `/privacidade` no PC e no celular. Esperado: `check` e `e2e` verdes. Merge (squash), com o sim do autor.
+  (O PR levou o texto no lugar das imagens: elas mostram o e-mail de contato, e o repositório é público.)
 
 ### Task 8: pôr no ar e provar
 
-- [ ] **Step 1 (autor pede o deploy):** conferir que `/api/health` não mudou no meio e que não há outro deploy correndo; `pnpm deploy:server`.
-- [ ] **Step 2 (liga o XP):** com a `/privacidade` nova no ar, inserir `xp_on` igual a 1 e chamar `apply_pending` para cada conta que tem recibo. Conferir, só com
+- [x] **Step 1 (autor pede o deploy):** conferir que `/api/health` não mudou no meio e que não há outro deploy correndo; `pnpm deploy:server`.
+- [x] **Step 2 (liga o XP):** com a `/privacidade` nova no ar, inserir `xp_on` igual a 1 e chamar `apply_pending` para cada conta que tem recibo. Conferir, só com
   totais, e se nada mais foi jogado: uma linha de 100 (a vitória de 25/12, 15h54) e uma de 0 (`OPPONENT_LEFT`, 19h07), e o perfil com 100 de XP e nível 2. É a prova
   de que o recibo pendente é pago depois.
-- [ ] **Step 3:** `GET /api/xp` devolve `{ win: 100, special: 150, final: 300, loss: 20 }`; `POST /api/nickname` sem login dá 401.
+- [x] **Step 3:** `GET /api/xp` devolve `{ win: 100, special: 150, final: 300, loss: 20 }`; `POST /api/nickname` sem login dá 401.
 - [ ] **Step 4 (autor joga):** uma partida online com a conta, contra um convidado, até o fim. Esperado: nada diferente na tela; em segundos, uma linha nova em
   `xp_log`, com o valor certo e o limite de 100 do convidado respeitado; nenhum `receipt.failed` nem `card.failed`; nenhum identificador nos registros.
-- [ ] **Step 5:** apagar worktrees e branches, aqui e no repositório das cópias.
+- [x] **Step 5:** apagar worktrees e branches, aqui e no repositório das cópias.
 
 ---
 
@@ -384,6 +385,7 @@ Vira plano próprio, e só começa a ser escrita em código com o protótipo apr
 1. **O protótipo**, em 360 × 640, 390 × 844 e PC, com: o Início com o nível no avatar e o item Jornada (♣, só para quem entrou); a Jornada só com o que já existe; o
    fim da partida com "XP a caminho", ganho, limite do dia, subida de nível, adversário que saiu, convidado e o painel cheio no menor celular; a abertura com nível e
    patente, e sem eles; o aviso a quem saiu; o "Desistir" com o custo; a escolha do apelido (livre, tomado, cedo demais, banco fora). Junto, as **oito molduras**.
+   Feito em `docs/superpowers/specs/2026-12-26-progressao-telas-direcoes/prototipo.html`; espera o autor.
 2. **O XP no fim** é perguntado a `my_progress` com novas tentativas curtas. Se não vier, a linha diz que ele aparece na Jornada. Quem entrou na conta com a sala já
    aberta jogou como convidado, e a tela não pode prometer XP a ele.
 3. **O apelido** é gravado hoje por quatro caminhos: `PlayOnline`, `RoomGate`, `AccountController.keep` e a primeira entrada (`#exchange`). Os quatro passam pela
