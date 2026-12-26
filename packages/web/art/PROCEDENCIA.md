@@ -21,9 +21,11 @@ imagem entregue pelo autor do jogo, que não informou a ferramenta nem o modelo 
 |---|---|---|---|
 | Abertura | o fundo das cartas dos naipes da abertura (`humano/fundo-carta-humano.webp`, 1248 × 1746; no jogo, `src/assets/abertura/fundo-carta.webp`, 520 × 728, qualidade 82) | derivado do Coringa Humano: a moldura original da arte (os fios, a coroinha e os ornamentos, entre 24 e 49 px da borda, remendada com trechos dela mesma onde a fita e a haste a cruzam) sobre o miolo refeito em SVG com a treliça (losangos de 150 × 200, vértice em 149, 100) e o brilho medidos na arte; montado com sharp | 2026-12-16 |
 | Abertura | o Coringa do deck Humano revelado na abertura (`humano/coringa-humano.webp`, 1248 × 1746; no jogo, `src/assets/abertura/coringa-humano.webp`, 520 × 728, qualidade 82) | imagem entregue pelo autor do jogo (ferramenta e modelo não informados), sem metadados além do perfil de cor | 2026-12-16 |
+| Bestiário (Bestial, no jogo) | 2 a 10, refeitas na execução (a mesma criatura, a mesma cena, a mesma família de cor); no 10, só a matéria do corpo e a torre | gerador em código (`gerador/bestiario/`) | 2026-12-25 |
 | Bestiário | 2 a 10 | gerador em código (`gerador/bestiario/`) | 2026-12-09 |
 | Celestial | 2 a 10 | gerador em código (`gerador/celestial/`) | 2026-12-09 |
 | Deck Egípcio | 2 a 10 | gerador em código (`gerador/egito/`) | 2026-12-25 |
+| Raça Egípcia | o Coringa e o retrato, polidos: a pedra pintada pela luz, a peruca que cinge a cabeça, joias, vasos e chão novos | gerador em código (`gerador/egipcio/`) | 2026-12-25 |
 | Raça Egípcia | o Coringa e o retrato, refeitos com o relevo do deck Egípcio | gerador em código (`gerador/egipcio/`) | 2026-12-25 |
 | Raça Egípcia | K, J, Q, A, Coringa e o retrato | gerador em código (`gerador/egipcio/`) | 2026-12-09 |
 | Humano | 2 a 10 | gerador em código (`gerador/humano/`) | 2026-12-11 |

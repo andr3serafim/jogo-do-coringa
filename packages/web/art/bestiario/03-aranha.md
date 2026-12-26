@@ -1,19 +1,23 @@
 # Bestiário 3: Aranha (viúva-negra)
 
 - **Faixa:** 1 (pequeno, só luz natural). **Metal do valor e do naipe:** `#cfdad6` (`src/looks/catalog.ts`).
-- **Arquivos:** `03-aranha.svg` (origem em camadas, gerada por `art/gerador/bestiario/03-aranha.ts`),
+- **Arquivos:** `03-aranha.svg` (origem em camadas, gerada por `art/gerador/bestiario/03-aranha.ts`; a casca dos
+  galhos vem de `art/gerador/casca.ts`),
   `src/looks/bestiario/03-aranha.webp` (jogo, 416 × 582).
-- **Camadas do SVG:** `fundo` (`b03-fundo-longe`: noite de luar e névoa; `b03-fundo-meio`: troncos e os dois galhos mortos), `criatura`
-  (sombra, corpo, detalhe, luz), `primeiro-plano` (um fio desfocado com gotas), `efeitos` (orvalho e poeira ao luar), `moldura`,
-  `guia-valor` (escondida). Ids com o prefixo `b03-`.
+- **Camadas do SVG:** `fundo` (`b03-fundo-longe`: a lua, a névoa acesa e as árvores mortas em duas distâncias; `b03-fundo-meio`: a sombra dos
+  cantos e os galhos), `criatura` (sombra; corpo com a teia, as pernas em seis peças, a frente e o abdome; detalhe com a ampulheta e o
+  reflexo; luz com o verde da névoa), `primeiro-plano` (um fio com gotas grandes), `efeitos` (poeira ao luar e o grão),
+  `moldura`, `guia-valor` (escondida). Ids com o prefixo `b03-`.
 
 ## A cena
 
-- **Criatura e pose:** uma viúva-negra pendurada de cabeça para baixo no meio da teia, mostrando a barriga com a ampulheta vermelha;
-  oito patas articuladas, abdômen lustroso.
-- **Cena:** a teia esticada entre dois galhos mortos, numa mata escura de noite.
-- **Luz e poder:** luar de trás, à esquerda: acende os fios, as gotas de orvalho e o brilho do abdômen. Nada de poder: é um bicho
-  pequeno e real.
+- **Criatura e pose:** uma viúva-negra pendurada de cabeça para baixo no meio da teia, mostrando a barriga: o esterno com as oito
+  ancas em volta, o abdome de laca preta com a ampulheta vermelha e as fiandeiras no alto, de onde sai o fio. Cada perna tem anca, trocanter,
+  fêmur, joelho, tíbia, metatarso e a garra, que puxa os fios da teia.
+- **Cena:** a teia, com moldura e orvalho em contas na espiral, presa a galhos mortos de casca partida e ponta quebrada, numa mata escura de
+  noite.
+- **Luz e poder:** luar de trás, à esquerda: acende a névoa, os fios, as gotas e o brilho do abdome; do outro lado, um reflexo
+  verde-frio. É a névoa clara que recorta o bicho preto. Nada de poder: é um bicho pequeno e real.
 - **Paleta:** preto-azulado, prata do luar nos fios, vermelho da ampulheta.
 - **Leitura:** a silhueta da aranha no centro da teia radial. Cantos: noite escura em cima; o galho em sombra embaixo à direita.
 

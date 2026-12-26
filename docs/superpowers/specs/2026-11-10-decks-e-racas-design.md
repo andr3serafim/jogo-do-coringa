@@ -199,8 +199,8 @@ packages/web/src/looks/
 ```
 
 - **Uma imagem por carta**, WebP de 416 × 582 px (a carta da mão do computador a 3×, com folga). Medido nos arquivos como estão no disco: o
-  Bestiário inteiro tem 164 KB, o Celestial 172 KB, o Humano 199 KB, o deck Egípcio 370 KB e a raça Egípcia 115 KB (com o retrato); a carta
-  mais pesada é a Ísis, com 60 KB.
+  Bestiário inteiro tem 285 KB (eram 164 antes de ser refeito, em 2026-12-25), o Celestial 172 KB, o Humano 199 KB, o deck Egípcio 370 KB e a
+  raça Egípcia 121 KB (com o retrato); a carta mais pesada é a Ísis, com 60 KB.
 - **Carregamento:** o chunk de um deck ou de uma raça é pedido por `import()` quando a sala (ou as preferências, no treino) o cita. A
   mesa espera o chunk, que é pequeno; as imagens entram por cima de um fundo escuro do tamanho da carta, sem pulo de layout, e são
   aquecidas (`new Image()`) assim que o chunk chega. **Nada disso entra no JavaScript inicial.**

@@ -28,6 +28,10 @@ node art/gerador/render.ts --folha egipcio      # só a folha de contato
   do Egípcio. `humano/comum.ts` tem as texturas, as partículas e a sombra das zonas calmas do Humano e da Corte Real; `real/salao.ts`, o
   salão comum das relíquias da Corte Real. `egito/comum.ts` tem o relevo do deck Egípcio e do Coringa Anúbis: um filtro que lê a silhueta de
   cada peça como altura e a ilumina (`relief`), e as contas que giram e espelham o caminho sem girar a luz (`place`, `move`, `mirror`).
+- As matérias do Bestiário (2026-12-25), cada uma no seu módulo: `pelo.ts` (o corpo como relevo de massas, `bulk`, e o pelo mecha a mecha),
+  `molhado.ts` (a pele lisa pintada ponto a ponto pela luz da cena, `hide`; também o basalto do Coringa Anúbis), `escama.ts` (couro de
+  réptil), `pena.ts`, `fogo.ts`, `casca.ts` (madeira morta) e `natureza.ts` (rocha, serra nevada, pinheiros). Pelo e pena pesam no SVG (até
+  1,3 MB); o WebP do jogo não passa de 42 KB.
 - `render.ts` desenha o SVG no Chromium do Playwright (dependência da web): grava o WebP do jogo (416 × 582, qualidade 0,82) em
   `src/looks/<deck>/`, o PNG 3× (1248 × 1746) e a folha de contato em `art/_render/` (fora do git). Ao exportar
   `egipcio/coringa-anubis`, grava também o retrato do placar (`src/looks/egipcio/retrato-anubis.webp`, 256 × 256, a cabeça do Ídolo); o mesmo com
