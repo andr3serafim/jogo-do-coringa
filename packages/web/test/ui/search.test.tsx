@@ -369,7 +369,7 @@ describe('a passagem à sala', () => {
     window.removeEventListener('coringa:navigate', onArrival);
     expect(window.location.pathname).toBe(`/s/${CODE}`);
     expect(window.history.length).toBe(before);
-    expect(seatOnArrival).toEqual({ token: TOKEN, playerId: 'p2', nickname: 'Ana' });
+    expect(seatOnArrival).toEqual({ token: TOKEN, playerId: 'p2', nickname: 'Ana', owner: null });
   });
 });
 

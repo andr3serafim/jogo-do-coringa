@@ -7,16 +7,17 @@ import { navigate } from '../../app/router.ts';
 import { suitPath } from '../cards/Suit.tsx';
 import { useMenuTilt } from './useMenuTilt.ts';
 
-export type MiniCardKind = 'online' | 'practice' | 'options';
+export type MiniCardKind = 'online' | 'practice' | 'journey' | 'options';
 
-/** O naipe de cada entrada (♥ ♠ ♦) e se é vermelho. */
+/** O naipe de cada entrada (♥ ♠ ♣ ♦) e se é vermelho. */
 const SUIT = {
   online: ['copas', true],
   practice: ['espadas', false],
+  journey: ['paus', false],
   options: ['ouros', true],
 } as const;
 
-/** Os símbolos: o globo, as espadas cruzadas e a regulagem (traço de 24 × 24). */
+/** Os símbolos: o globo, as espadas cruzadas, a trilha com a bandeira e a regulagem (traço de 24 × 24). */
 export function EntryIcon({ kind, className }: { kind: MiniCardKind; className?: string }) {
   return (
     <svg
@@ -37,6 +38,8 @@ export function EntryIcon({ kind, className }: { kind: MiniCardKind; className?:
         </>
       ) : kind === 'practice' ? (
         <path d="M4 4l10 10M12 16l4-4M14 14l4.5 4.5M20 4L10 14M8 12l4 4M10 14l-4.5 4.5" />
+      ) : kind === 'journey' ? (
+        <path d="M4 21h9a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h4M15 11V2.5l5.5 2.6L15 7.6" />
       ) : (
         <>
           <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />

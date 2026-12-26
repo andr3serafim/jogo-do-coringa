@@ -38,6 +38,15 @@
   máximo 2 s e nunca rejeita. Cabeçalho ao criar e entrar; na busca, a primeira mensagem. Nunca no endereço.
 - No E2E use `mockAccount` (`signedIn`, `games`), e nos testes de tela `fakeAccount` (`test/ui/account-harness.tsx`): nenhum fala com o projeto real.
 
+## Nível e XP
+
+- Todo número vem do banco (`my_progress`, por `useProgress()`): a web não tem curva, preço nem limite. A tabela de `/api/xp` só diz ao convidado
+  quanto a partida valeria (`worthOf`) e preenche o "Quanto vale" da Jornada.
+- Nenhuma tela espera pelo XP. No fim da partida, a pergunta começa quando a sala vira `FINISHED` e casa por sala e número (`useGameXp`).
+- O assento guarda de que conta é (`owner`): sem isso, quem entra na conta com a sala aberta leria uma promessa falsa. Lugar novo que chame
+  `saveSeat` grava a conta de quando o pedido saiu; campo novo do assento entra no `loadSeat`, que só devolve o que conhece.
+- `appliedAt` volta ao banco como veio, em texto: `Date` corta os microssegundos, e o aviso calado reapareceria.
+
 ## Interface
 
 - Botão de jogada novo: `TileButton`, quadrado só com figura (o principal da fase usa `wide`). Nome e detalhe ficam `sr-only` ligados por `aria-labelledby` (testes acham o botão por eles) e no `title`.

@@ -8,6 +8,7 @@ import { OPENING_MS, type DeckId, type Look } from '@coringa/protocol';
 import { DECK_LABEL, RACE_LABEL } from '../looks/catalog.ts';
 import type { Cue } from './sound.ts';
 import { TABLE_MOTION } from './table-motion.ts';
+import { rankLevelText } from './progress-copy.ts';
 
 /** Os instantes (`…At`) e as durações (`…Ms`) da cena, em ms desde que ela aparece. */
 export const OPENING = {
@@ -103,10 +104,13 @@ export const OPENING_SKIP = 'Toque para pular';
 export interface OpeningSide {
   nickname: string;
   look: Look;
+  /** O nível da conta, que o servidor pôs no assento. Falta no convidado. */
+  level?: number;
 }
 
 /** A frase única que o leitor de tela ouve: a cena é só para os olhos. */
 export function openingLine(me: OpeningSide, opponent: OpeningSide): string {
-  const side = ({ nickname, look }: OpeningSide) => `${nickname}, deck ${DECK_LABEL[look.deck]}`;
+  const side = ({ nickname, look, level }: OpeningSide) =>
+    `${nickname}, ${level === undefined ? '' : `${rankLevelText(level)}, `}deck ${DECK_LABEL[look.deck]}`;
   return `${side(me)}, contra ${side(opponent)}. ${OPENING_BANNER}`;
 }

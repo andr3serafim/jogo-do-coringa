@@ -1,0 +1,116 @@
+// A Jornada (`/jornada`; progressão, §3.6): o nível, as patentes, as últimas partidas e quanto cada fim vale.
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import Journey from '../../src/ui/screens/Journey.tsx';
+import { progressOfLevel9, xpGame } from '../progress-fixtures.ts';
+import { fakeAccount, flush, type AccountOptions } from './account-harness.tsx';
+import { memoryStore, seriousViolations } from './support.tsx';
+import { MenuThemeProvider } from '../../src/ui/menu/menu-theme.tsx';
+
+const table = { win: 100, special: 150, final: 300, loss: 20 };
+
+async function setup(options: AccountOptions = {}, loadTable: (() => Promise<typeof table | null>) | undefined = () => Promise.resolve(table)) {
+  const fake = fakeAccount({ progress: progressOfLevel9(), ...options });
+  const { wrapper: Account } = fake;
+  const view = render(
+    <Account>
+      <MenuThemeProvider store={memoryStore()}>
+        <Journey loadTable={loadTable} />
+      </MenuThemeProvider>
+    </Account>,
+  );
+  await act(flush);
+  return { ...fake, ...view };
+}
+
+const panel = (name: string) => screen.getByRole('region', { name });
+const texts = (name: string) =>
+  within(panel(name))
+    .getAllByRole('listitem')
+    .map((item) => item.textContent);
+
+describe('a Jornada', () => {
+  it('diz o nível, a patente e quanto falta para a próxima', async () => {
+    const { container } = await setup();
+    expect(screen.getByRole('heading', { level: 1, name: 'Jornada' })).toHaveFocus();
+    const mine = panel('Seu nível');
+    expect(mine).toHaveTextContent('Escudeiro');
+    expect(mine).toHaveTextContent('Nível 9');
+    expect(mine).toHaveTextContent('320 de 400 XP');
+    expect(mine).toHaveTextContent('2.920 no total');
+    expect(mine).toHaveTextContent('Faltam 80 XP para o nível 10, e você vira Cavaleiro.');
+    expect(await seriousViolations(container)).toEqual([]);
+  });
+
+  it('quando o nível seguinte não muda a patente, só diz quanto falta', async () => {
+    await setup({ progress: progressOfLevel9({ level: 23, xp: 12_200, have: 500, need: 900 }) });
+    expect(panel('Seu nível')).toHaveTextContent('Faltam 400 XP para o nível 24.');
+    expect(panel('Seu nível')).not.toHaveTextContent('você vira');
+  });
+
+  it('mostra as oito patentes, com a sua marcada', async () => {
+    await setup();
+    expect(texts('Patentes')).toEqual([
+      'AprendizNível 1',
+      'EscudeiroA sua',
+      'CavaleiroNível 10',
+      'BarãoNível 15',
+      'DamaNível 20',
+      'ReiNível 30',
+      'ÁsNível 40',
+      'CoringaNível 50',
+    ]);
+    const states = within(panel('Patentes')).getAllByRole('listitem').map((item) => item.dataset.estado);
+    expect(states).toEqual(['feita', 'atual', 'falta', 'falta', 'falta', 'falta', 'falta', 'falta']);
+  });
+
+  it('lista as últimas partidas, com o motivo de cada uma', async () => {
+    const endedAt = new Date().toISOString();
+    await setup({
+      progress: progressOfLevel9({
+        games: [
+          xpGame({ endedAt, xp: 150, fullXp: 150 }),
+          xpGame({ endedAt, gameNo: 2, reason: 'OPPONENT_LEFT', xp: 0, fullXp: 0 }),
+          xpGame({ endedAt, gameNo: 3, reason: 'LEFT', xp: -50, fullXp: -50 }),
+        ],
+      }),
+    });
+    const lines = texts('Últimas partidas');
+    expect(lines[0]).toMatch(/^Vitória com golpe especialHoje, \d+h\d\d\+150 XP$/);
+    expect(lines[1]).toMatch(/^O adversário saiuHoje, \d+h\d\d · Partida incompleta não vale XP0 XP$/);
+    expect(lines[2]).toMatch(/^Você saiuHoje, \d+h\d\d−50 XP$/);
+  });
+
+  it('sem partida ainda, diz como começar', async () => {
+    await setup({ progress: progressOfLevel9({ xp: 0, level: 1, have: 0, need: 100, games: [] }) });
+    expect(panel('Últimas partidas')).toHaveTextContent('Nenhuma ainda. Jogue online até o fim e o XP aparece aqui.');
+  });
+
+  it('quanto vale vem do servidor; sem ele, fica só a explicação', async () => {
+    const { unmount } = await setup();
+    expect(texts('Quanto vale')).toEqual(['Vitória+100 XP', 'Com golpe especial+150 XP', 'Com o Juízo Final+300 XP', 'Derrota até o fim+20 XP']);
+    unmount();
+    await setup({}, () => Promise.resolve(null));
+    expect(within(panel('Quanto vale')).queryAllByRole('listitem')).toEqual([]);
+    expect(panel('Quanto vale')).toHaveTextContent('Só vale partida jogada até o fim.');
+  });
+
+  it('sem resposta, diz que nada se perdeu e tenta de novo', async () => {
+    const { auth } = await setup({ progress: null });
+    expect(panel('Sem resposta')).toHaveTextContent('Não deu para buscar o seu nível agora. O que você ganhou está guardado.');
+    auth.progress.mockResolvedValue(progressOfLevel9());
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    await act(flush);
+    expect(panel('Seu nível')).toHaveTextContent('Nível 9');
+  });
+
+  it('o convidado vê o convite para entrar, e nada é pedido', async () => {
+    const loadTable = vi.fn(() => Promise.resolve(table));
+    const { load } = await setup({ signedIn: false }, loadTable);
+    expect(screen.getByText('Entre com a sua conta para ganhar XP e subir de patente.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Entrar com Google' })).toBeInTheDocument();
+    expect(load).not.toHaveBeenCalled();
+    expect(loadTable).not.toHaveBeenCalled();
+  });
+});

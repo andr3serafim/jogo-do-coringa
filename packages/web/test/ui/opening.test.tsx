@@ -17,7 +17,15 @@ const CSS = readFileSync(resolve(import.meta.dirname, '../../src/ui/opening/open
 const CELESTIAL: Look = { deck: 'celestial', race: 'egipcio' };
 const HUMANO: Look = { deck: 'humano', race: 'real' };
 
-function mount({ reduced = false, strict = false, fanReady = () => Promise.resolve() }: { reduced?: boolean; strict?: boolean; fanReady?: (look: Look) => Promise<void> } = {}) {
+interface MountOptions {
+  reduced?: boolean;
+  strict?: boolean;
+  fanReady?: (look: Look) => Promise<void>;
+  /** O meu nível; sem ele, joguei como convidado. */
+  level?: number;
+}
+
+function mount({ reduced = false, strict = false, fanReady = () => Promise.resolve(), level }: MountOptions = {}) {
   const played: Cue[] = [];
   const cut = vi.fn();
   const sound: SoundApi = {
@@ -31,7 +39,7 @@ function mount({ reduced = false, strict = false, fanReady = () => Promise.resol
   const onDone = vi.fn();
   const scene = (
     <SoundContext value={sound}>
-      <Opening me={{ nickname: 'André', look: CELESTIAL }} opponent={{ nickname: 'Duda', look: HUMANO }} reduced={reduced} onDone={onDone} fanReady={fanReady} />
+      <Opening me={{ nickname: 'André', look: CELESTIAL, level }} opponent={{ nickname: 'Duda', look: HUMANO }} reduced={reduced} onDone={onDone} fanReady={fanReady} />
     </SoundContext>
   );
   const view = render(strict ? <StrictMode>{scene}</StrictMode> : scene);
@@ -61,6 +69,15 @@ describe('o que ela mostra', () => {
     for (const name of ['me', 'opponent'] as const) expect(fan(main, name).querySelectorAll('.peleja-frente')).toHaveLength(5);
     expect(main.querySelectorAll('[data-card-id]')).toHaveLength(0);
     expect(main.querySelector('.peleja-faixa')).toHaveTextContent('Hora do Duelo!');
+  });
+
+  it('quem está na conta traz a insígnia com o número e a patente; o convidado, só o deck', async () => {
+    const { main } = mount({ level: 9 });
+    await wait(0);
+    expect(side(main, 'me').querySelector('.nivel-retrato')).toHaveAttribute('data-patente', 'escudeiro');
+    expect(side(main, 'me')).toHaveTextContent('André9Escudeiro, nível 9Celestial · Coringa Egípcio');
+    expect(side(main, 'opponent').querySelector('.nivel-retrato')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Toque para pular' })).toHaveAccessibleDescription(/^André, Escudeiro, nível 9, deck Celestial, contra Duda, deck Humano\./);
   });
 
   it('o leitor de tela ouve uma frase só, com o foco no botão de pular; a cena é só para os olhos', async () => {

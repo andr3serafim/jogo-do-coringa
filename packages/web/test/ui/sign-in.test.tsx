@@ -118,7 +118,7 @@ describe('/privacidade', () => {
     says('O que guardamos', 'Dele saem o seu XP e o seu nível, que guardamos junto, com quanto cada partida valeu.');
     says('Para quê', 'O registro das partidas serve para o seu XP e o seu nível, e vai servir para as conquistas.');
     says('Quem vê', 'O oponente vê o seu apelido, o seu nível e, na busca, o seu país e estado.');
-    says('Quem vê', 'O registro das partidas, por enquanto, só quem administra o jogo vê.');
+    says('Quem vê', 'O registro das partidas, por enquanto, só quem administra o jogo vê; você vê, na Jornada, quanto XP cada uma das 10 últimas valeu.');
     says('Onde fica', 'Cloudflare', 'por até 7 dias');
     says('Como apagar', 'ele só sai com a conta', 'sem dizer que era você');
   });

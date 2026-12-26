@@ -31,6 +31,10 @@ export interface AuthPort {
   saveGame(owner: string, game: PastGame): Promise<void>;
   deleteGame(owner: string, id: string): Promise<void>;
   clearGames(owner: string): Promise<void>;
+  /** O nível, o XP e as últimas partidas de quem está na conta, ainda por validar (`model/progress.ts`). */
+  progress(): Promise<unknown>;
+  /** A pessoa viu o que perdeu ao sair, até a hora `until`, que vai como veio do banco. */
+  dismissLosses(until: string): Promise<void>;
 }
 
 /** Com menos que isto pela frente, o login é renovado antes de ir. */

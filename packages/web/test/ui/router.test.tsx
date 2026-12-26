@@ -52,6 +52,8 @@ describe('parseRoute', () => {
     ['/entrar', { name: 'signIn' }],
     ['/entrar/', { name: 'signIn' }],
     ['/privacidade', { name: 'privacy' }],
+    ['/jornada', { name: 'journey' }],
+    ['/jornada/', { name: 'journey' }],
   ])('%s', (path, route) => {
     expect(parseRoute(path)).toEqual(route);
   });

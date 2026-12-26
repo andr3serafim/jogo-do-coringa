@@ -1,0 +1,84 @@
+// O nível, o XP e as últimas partidas de quem está na conta, como o banco os devolve (`my_progress`, `supabase/migrations/`). A web só mostra:
+// a curva, os limites do dia e o que cada partida valeu são contas dele.
+import { isRecord } from './storage.ts';
+
+const REASONS = ['WIN', 'LOSS', 'LEFT', 'LEFT_FREE', 'OPPONENT_LEFT', 'NO_RESULT', 'TRAINING'] as const;
+const POOLS = ['PEOPLE', 'GUEST', 'TRAINING'] as const;
+
+/** Como a partida acabou, para o XP. `LEFT_FREE`: saiu enquanto sair não custava. */
+export type XpReason = (typeof REASONS)[number];
+/** Contra quem: gente com conta, convidado ou o bot. */
+export type XpPool = (typeof POOLS)[number];
+
+export interface XpGame {
+  /** O código da sala; `null` no treino. */
+  code: string | null;
+  gameNo: number;
+  endedAt: string;
+  /** Quando o XP entrou. Volta ao banco como veio, com os microssegundos: passar por `Date` os corta, e o aviso de saída voltaria sempre. */
+  appliedAt: string;
+  reason: XpReason;
+  pool: XpPool;
+  /** O que a partida valeria sem os limites do dia. */
+  fullXp: number;
+  /** O que ela valeu. */
+  xp: number;
+  levelBefore: number;
+  levelAfter: number;
+}
+
+export interface Progress {
+  /** O XP está ligado. */
+  on: boolean;
+  xp: number;
+  level: number;
+  /** O XP dentro do nível, e quanto o nível pede. */
+  have: number;
+  need: number;
+  /** Quanto custa sair da próxima partida; `null` enquanto sair não custa. */
+  nextLoss: number | null;
+  /** O apelido reservado da conta. */
+  nickname: string | null;
+  /** Quando ela pode trocá-lo; `null`: já pode. */
+  nicknameFreeAt: string | null;
+  /** As últimas partidas, da mais nova para a mais velha. */
+  games: XpGame[];
+  /** As saídas que a pessoa ainda não viu, da mais velha para a mais nova. */
+  losses: XpGame[];
+}
+
+const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
+const isLevel = (value: unknown): value is number => isCount(value) && value >= 1;
+const isTime = (value: unknown): value is string => typeof value === 'string' && !Number.isNaN(Date.parse(value));
+const textOr = (value: unknown): string | null => (typeof value === 'string' ? value : null);
+
+function parseGame(value: unknown): XpGame | null {
+  if (!isRecord(value)) return null;
+  const { gameNo, endedAt, appliedAt, fullXp, xp, levelBefore, levelAfter } = value;
+  const reason = REASONS.find((known) => known === value.reason);
+  const pool = POOLS.find((known) => known === value.pool);
+  if (reason === undefined || pool === undefined || !isLevel(gameNo) || !isLevel(levelBefore) || !isLevel(levelAfter)) return null;
+  if (!isTime(endedAt) || !isTime(appliedAt) || !Number.isSafeInteger(fullXp) || !Number.isSafeInteger(xp)) return null;
+  return { code: textOr(value.code), gameNo, endedAt, appliedAt, reason, pool, fullXp: fullXp as number, xp: xp as number, levelBefore, levelAfter };
+}
+
+const parseGames = (value: unknown): XpGame[] => (Array.isArray(value) ? value.map(parseGame).filter((game) => game !== null) : []);
+
+/** A resposta do banco, ou `null` se ela não dá para mostrar. Uma linha estragada sai, e as boas ficam. */
+export function parseProgress(value: unknown): Progress | null {
+  if (!isRecord(value)) return null;
+  const { on, xp, level, have, need, nextLoss } = value;
+  if (typeof on !== 'boolean' || !isCount(xp) || !isLevel(level) || !isCount(have) || !isLevel(need) || have >= need) return null;
+  return {
+    on,
+    xp,
+    level,
+    have,
+    need,
+    nextLoss: isLevel(nextLoss) ? nextLoss : null,
+    nickname: textOr(value.nickname),
+    nicknameFreeAt: isTime(value.nicknameFreeAt) ? value.nicknameFreeAt : null,
+    games: parseGames(value.games),
+    losses: parseGames(value.losses),
+  };
+}

@@ -1,0 +1,50 @@
+// O que o fim da partida diz sobre o XP: de quem é o assento e a nota de cada linha (progressão, §3.1 a §3.3 e §3.6).
+import type { Outcome } from '@coringa/protocol';
+import { describe, expect, it } from 'vitest';
+import { levelStart, ownershipOf, xpNote } from '../../src/model/game-xp.ts';
+import { xpGame } from '../progress-fixtures.ts';
+
+const outcome = (extra: Partial<Outcome> = {}): Outcome => ({ gameNo: 1, result: { kind: 'WIN', winner: 'p1', reason: 'HP' }, cause: 'NORMAL', finalBlow: 'ATTACK', ...extra });
+
+describe('ownershipOf', () => {
+  it.each([
+    ['a mesma conta, e o servidor disse o nível', 'u1', 'u1', 9, 'mine'],
+    ['a mesma conta, sem o nível', 'u1', 'u1', undefined, 'unproven'],
+    ['um assento de antes de guardar de quem era', 'u1', undefined, undefined, 'unproven'],
+    ['um assento de antes, com o nível', 'u1', undefined, 9, 'unproven'],
+    ['sentou como convidado e entrou na conta depois', 'u1', null, undefined, 'other'],
+    ['sentou com outra conta', 'u1', 'u2', 9, 'other'],
+  ] as const)('%s', (_, account, owner, level, expected) => {
+    expect(ownershipOf(account, owner, level)).toBe(expected);
+  });
+});
+
+describe('xpNote', () => {
+  it.each([
+    ['vitória comum', {}, {}, null],
+    ['derrota', { reason: 'LOSS', xp: 20, fullXp: 20 }, {}, null],
+    ['Ataque Absoluto', { xp: 150, fullXp: 150 }, { finalBlow: 'ABSOLUTE_ATTACK' }, 'Vitória com golpe especial'],
+    ['Reflect', { xp: 150, fullXp: 150 }, { finalBlow: 'REFLECT' }, 'Vitória com golpe especial'],
+    ['Juízo Final', { xp: 300, fullXp: 300 }, { finalBlow: 'EXODIA' }, 'Vitória com o Juízo Final'],
+    ['derrota para um golpe especial', { reason: 'LOSS', xp: 20, fullXp: 20 }, { finalBlow: 'REFLECT' }, null],
+    ['limite dos convidados', { pool: 'GUEST', xp: 40 }, {}, 'Você chegou ao limite de hoje contra convidados'],
+    ['limite dos convidados, já no fim', { pool: 'GUEST', xp: 0 }, {}, 'Você chegou ao limite de hoje contra convidados'],
+    ['limite da mesma pessoa', { xp: 0 }, { finalBlow: 'EXODIA' }, 'Limite de hoje com Caio: esta não vale XP'],
+    ['o adversário saiu', { reason: 'OPPONENT_LEFT', xp: 0, fullXp: 0 }, { cause: 'CONCEDE' }, 'Partida incompleta não vale XP'],
+    ['sem resultado', { reason: 'NO_RESULT', xp: 0, fullXp: 0 }, { result: null }, 'Partida incompleta não vale XP'],
+    ['saiu enquanto sair não custava', { reason: 'LEFT_FREE', xp: 0, fullXp: 0 }, { cause: 'CONCEDE' }, 'Partida incompleta não vale XP'],
+    ['saiu', { reason: 'LEFT', xp: -50, fullXp: -50 }, { cause: 'CONCEDE' }, 'Sair antes do fim custa XP'],
+  ] as const)('%s', (_, line, end, note) => {
+    expect(xpNote(xpGame(line), outcome(end), 'Caio')).toBe(note);
+  });
+});
+
+describe('levelStart: de onde a barra saiu', () => {
+  it('no mesmo nível, do que havia antes; mudando de nível, da ponta', () => {
+    expect(levelStart(xpGame({ xp: 100 }), 320, 400)).toBe(220);
+    expect(levelStart(xpGame({ xp: -50 }), 180, 400)).toBe(230);
+    expect(levelStart(xpGame({ xp: 100, levelBefore: 8, levelAfter: 9 }), 30, 400)).toBe(0);
+    expect(levelStart(xpGame({ xp: -50, levelBefore: 9, levelAfter: 8 }), 380, 400)).toBe(400);
+    expect(levelStart(xpGame({ xp: 0 }), 320, 400)).toBeUndefined();
+  });
+});

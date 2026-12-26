@@ -75,5 +75,11 @@ export async function loadAuth(store: KeyValueStore): Promise<AuthPort> {
     },
     deleteGame: async (owner, id) => check(await games().delete().eq('user_id', owner).eq('id', id)),
     clearGames: async (owner) => check(await games().delete().eq('user_id', owner)),
+    progress: async () => {
+      const answer = await client.rpc('my_progress');
+      check(answer);
+      return answer.data as unknown;
+    },
+    dismissLosses: async (until) => check(await client.rpc('dismiss_losses', { until })),
   };
 }

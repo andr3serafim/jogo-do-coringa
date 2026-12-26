@@ -1,0 +1,163 @@
+/*
+ * O nível e o XP (progressão, §3.6; protótipo em `docs/superpowers/specs/2026-12-26-progressao-telas-direcoes/`): o retrato na insígnia, a barra
+ * e o aviso a quem saiu. A imagem da insígnia passa 12,5% do retrato em cada lado, e a foto entra no buraco dela.
+ */
+.nivel-retrato {
+  --lado: 68px;
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--lado);
+  height: var(--lado);
+}
+
+.nivel-retrato[data-tamanho='medium'] {
+  --lado: 76px;
+}
+
+.nivel-retrato[data-tamanho='large'] {
+  --lado: clamp(84px, 26vw, 124px);
+}
+
+.nivel-retrato[data-tamanho='medal'] {
+  --lado: 52px;
+}
+
+.nivel-retrato[data-tamanho='sample'] {
+  --lado: 62px;
+}
+
+.nivel-moldura {
+  position: absolute;
+  inset: -12.5%;
+  width: 125%;
+  max-width: none;
+  height: 125%;
+  user-select: none;
+}
+
+.nivel-foto {
+  position: absolute;
+  inset: 20.4%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: calc(var(--lado) * 0.028) solid var(--color-tinta);
+  border-radius: 50%;
+  background: var(--color-ouro);
+  color: var(--color-tinta);
+  font-family: var(--font-madeira);
+  font-size: calc(var(--lado) * 0.27);
+  line-height: 1;
+}
+
+.nivel-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+[data-tamanho='medal'] .nivel-foto {
+  background: var(--color-papel);
+  font: 800 17px/1 var(--font-texto);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-tamanho='sample'] .nivel-foto {
+  background: color-mix(in oklab, var(--color-tinta) 14%, var(--color-papel));
+}
+
+.nivel-placa {
+  position: absolute;
+  bottom: -7%;
+  left: 50%;
+  min-width: 26px;
+  padding: 1px 5px;
+  translate: -50% 0;
+  border: 2px solid var(--color-tinta);
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  font: 800 13px/1.25 var(--font-texto);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+[data-tamanho='large'] .nivel-placa {
+  bottom: -3%;
+  padding: 2px 9px;
+  font-size: 19px;
+}
+
+.nivel-barra {
+  position: relative;
+  display: block;
+  height: 14px;
+  overflow: hidden;
+  border: 2.5px solid var(--color-tinta);
+  background: color-mix(in oklab, var(--color-tinta) 14%, var(--color-papel));
+}
+
+.nivel-barra i,
+.nivel-barra b {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+}
+
+.nivel-barra i {
+  background: var(--color-ouro);
+}
+
+.nivel-barra b {
+  background: var(--color-cura);
+}
+
+.nivel-barra b[data-perda] {
+  background: repeating-linear-gradient(-45deg, var(--color-vermelho) 0 4px, var(--color-papel) 4px 7px);
+}
+
+/* O aviso a quem saiu de uma partida. */
+.nivel-aviso {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 6px 4px 10px;
+}
+
+.nivel-aviso-conta {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+
+.nivel-perdeu {
+  font-family: var(--font-madeira);
+  font-size: 26px;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--color-vermelho);
+}
+
+/* O aviso de quem saiu de uma partida. */
+.saida-nivel {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 6px 4px 10px;
+}
+
+.saida-nivel > div {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+
+.saida-xp {
+  font-family: var(--font-madeira);
+  font-size: 26px;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--color-vermelho);
+}

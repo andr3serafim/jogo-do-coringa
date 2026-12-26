@@ -6,15 +6,16 @@ import { AccountContext } from '../../src/ui/account-context.ts';
 import { MenuThemeProvider } from '../../src/ui/menu/menu-theme.tsx';
 import { Home } from '../../src/ui/screens/Home.tsx';
 import { PlayOnline } from '../../src/ui/screens/PlayOnline.tsx';
-import { fakeAccount } from './account-harness.tsx';
+import { progressOfLevel9 } from '../progress-fixtures.ts';
+import { fakeAccount, flush } from './account-harness.tsx';
 import { fakeApi, memoryStore, seriousViolations } from './support.tsx';
 
 const PHOTO = 'https://lh3.googleusercontent.com/a/foto=s96-c';
 const EMAIL = 'maria.souza@exemplo.test';
 
-function setup(options: { data?: object; email?: string; online?: boolean } = {}) {
+function setup(options: { data?: object; email?: string; online?: boolean; progress?: unknown } = {}) {
   const store = memoryStore();
-  const { auth, controller } = fakeAccount({ signedIn: options.data !== undefined, data: options.data, email: options.email, store });
+  const { auth, controller } = fakeAccount({ signedIn: options.data !== undefined, data: options.data, email: options.email, progress: options.progress, store });
   const api = fakeApi();
   const view = render(
     <AccountContext value={controller}>
@@ -29,6 +30,38 @@ const avatar = () => screen.getByRole('button', { name: 'Sua conta' });
 
 beforeEach(() => {
   window.history.replaceState(null, '', '/');
+});
+
+describe('o nível no Início', () => {
+  it('quem está na conta tem a Jornada entre o Treinar e as Opções', () => {
+    setup({ data: { apelido: 'Bia' } });
+    const menu = screen.getByRole('navigation', { name: 'Menu' });
+    expect(menu).toHaveAttribute('data-itens', '4');
+    expect(within(menu).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/jogar', '/treinar', '/jornada', '/opcoes']);
+    expect(screen.getByRole('link', { name: 'Jornada Seu nível e suas patentes' })).toBeInTheDocument();
+  });
+
+  it('com a resposta do banco, o avatar veste a insígnia e diz o nível', async () => {
+    const { container, user } = setup({ data: { apelido: 'Bia', avatar_url: PHOTO }, progress: progressOfLevel9() });
+    expect(avatar()).toHaveAccessibleName('Sua conta');
+    await act(flush);
+    const button = screen.getByRole('button', { name: 'Sua conta: nível 9, Escudeiro' });
+    expect(button.querySelector('.nivel-placa')).toHaveTextContent('9');
+    expect(button.querySelector('.nivel-foto img')).toHaveAttribute('src', PHOTO);
+    expect(await seriousViolations(container)).toEqual([]);
+    await user.click(button);
+    expect(screen.getByRole('link', { name: 'Partidas anteriores' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['sem resposta', null],
+    ['com o XP desligado no banco', progressOfLevel9({ on: false })],
+  ])('%s, o avatar é o de sempre', async (_, progress) => {
+    const { auth } = setup({ data: { apelido: 'Bia' }, progress });
+    await act(flush);
+    expect(auth.progress).toHaveBeenCalledOnce();
+    expect(avatar()).toHaveAccessibleName('Sua conta');
+  });
 });
 
 describe('convidado', () => {

@@ -101,6 +101,28 @@
   z-index: 5;
 }
 
+/* Com o nível, a foto vai na insígnia da patente (`ui/level/LevelFrame.tsx`), que é maior e passa do retrato. */
+.conta-canto[data-nivel] {
+  top: 18px;
+  right: 14px;
+}
+
+.conta-canto[data-nivel] .conta-menu {
+  top: 82px;
+}
+
+.conta-insignia {
+  display: block;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+@media (height <= 700px) and (width < 600px) {
+  .conta-insignia .nivel-retrato {
+    --lado: 60px;
+  }
+}
+
 .conta-avatar {
   display: grid;
   place-items: center;

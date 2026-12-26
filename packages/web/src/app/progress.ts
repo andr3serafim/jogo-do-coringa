@@ -1,0 +1,115 @@
+// O nível e o XP de quem está na conta: a última resposta do banco, dividida pelas telas (o Início, a Jornada, a mesa). Nada espera por ela, e
+// nenhum pedido daqui rejeita. Trocar ou sair da conta esvazia a memória. Não passa pela fila do histórico: o XP não espera a gravação do replay.
+import { parseProgress, type Progress, type XpGame } from '../model/progress.ts';
+import type { AccountController } from './account.ts';
+import { limited } from './limited.ts';
+
+export interface ProgressSnapshot {
+  /** `failed`: a última pergunta não deu certo; o `progress` é o que já se sabia. */
+  status: 'loading' | 'ready' | 'failed';
+  progress: Progress | null;
+}
+
+/**
+ * As esperas antes de cada pergunta pelo XP de uma partida que acabou. O servidor do jogo entrega o recibo ao banco no fim dela, quase sempre em
+ * menos de um segundo, e o painel do fim só abre depois da cena.
+ */
+export const GAME_WAITS_MS: readonly number[] = [300, 1_200, 2_500, 5_000];
+
+const EMPTY: ProgressSnapshot = { status: 'loading', progress: null };
+
+const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+export class ProgressStore {
+  readonly #controller: AccountController;
+  readonly #listeners = new Set<() => void>();
+  /** As saídas que a pessoa já viu nesta página: uma resposta que saiu antes do "Entendi" não as traz de volta. */
+  readonly #seen = new Set<string>();
+  #snapshot = EMPTY;
+  #owner: string | null = null;
+  /** O número do pedido mais novo que já respondeu, e o do último que saiu. */
+  #answered = 0;
+  #asked = 0;
+
+  constructor(controller: AccountController) {
+    this.#controller = controller;
+  }
+
+  readonly subscribe = (listener: () => void): (() => void) => {
+    this.#listeners.add(listener);
+    return () => void this.#listeners.delete(listener);
+  };
+
+  readonly getSnapshot = (): ProgressSnapshot => {
+    this.#sync();
+    return this.#snapshot;
+  };
+
+  /** Pergunta de novo. `null` sem conta, sem resposta ou se a conta trocou no caminho. */
+  async refresh(): Promise<Progress | null> {
+    const owner = this.#sync();
+    if (owner === null) return null;
+    const turn = ++this.#asked;
+    let progress: Progress | null = null;
+    try {
+      progress = parseProgress(await limited(this.#controller.run((port) => port.progress())));
+    } catch {
+      // Sem resposta: fica o que já se sabia.
+    }
+    if (this.#sync() !== owner || turn < this.#answered) return null;
+    this.#answered = turn;
+    if (progress !== null) progress = { ...progress, losses: progress.losses.filter(({ appliedAt }) => !this.#seen.has(appliedAt)) };
+    this.#publish(progress === null ? { status: 'failed', progress: this.#snapshot.progress } : { status: 'ready', progress });
+    return progress;
+  }
+
+  /** Pergunta até o XP daquela partida aparecer. `null` se as esperas acabarem, com o XP desligado, ou quando `live` disser que ninguém mais quer saber. */
+  async waitForGame(code: string, gameNo: number, live: () => boolean): Promise<XpGame | null> {
+    const room = code.toUpperCase();
+    for (const ms of GAME_WAITS_MS) {
+      await wait(ms);
+      if (!live()) return null;
+      const progress = await this.refresh();
+      if (progress?.on === false) return null;
+      const game = progress?.games.find((line) => line.code?.toUpperCase() === room && line.gameNo === gameNo);
+      if (game !== undefined) return game;
+    }
+    return null;
+  }
+
+  /** A pessoa viu o que perdeu, até a saída de `until` (o `appliedAt` dela, como veio). Some na hora; se o banco não souber, o aviso volta outro dia. */
+  dismissLosses(until: string): void {
+    this.#sync();
+    const { progress } = this.#snapshot;
+    const last = progress?.losses.findIndex(({ appliedAt }) => appliedAt === until) ?? -1;
+    if (progress === null || last < 0) return;
+    for (const { appliedAt } of progress.losses.slice(0, last + 1)) this.#seen.add(appliedAt);
+    this.#publish({ ...this.#snapshot, progress: { ...progress, losses: progress.losses.slice(last + 1) } });
+    this.#controller.run((port) => port.dismissLosses(until)).catch(() => undefined);
+  }
+
+  /** Quem está na conta agora. Se mudou, o que está na memória era de outra pessoa e sai. */
+  #sync(): string | null {
+    const id = this.#controller.getSnapshot()?.id ?? null;
+    if (id !== this.#owner) {
+      this.#owner = id;
+      this.#seen.clear();
+      this.#snapshot = EMPTY;
+    }
+    return id;
+  }
+
+  #publish(snapshot: ProgressSnapshot): void {
+    this.#snapshot = snapshot;
+    for (const listener of this.#listeners) listener();
+  }
+}
+
+const stores = new WeakMap<AccountController, ProgressStore>();
+
+/** O progresso desta conta: um por controlador, que é um por página. */
+export function progressOf(controller: AccountController): ProgressStore {
+  const known = stores.get(controller) ?? new ProgressStore(controller);
+  stores.set(controller, known);
+  return known;
+}

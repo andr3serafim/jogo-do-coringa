@@ -10,6 +10,7 @@
  *   está no inicial, e o `synth.ts` entra por `import()` dinâmico no primeiro gesto. Mesma dupla de conferências do bot.
  * - as duas telas das partidas anteriores (a lista e o visualizador do replay) também: entram por `React.lazy`. Mesma dupla.
  * - a tela do tutorial (o painel, os textos das dicas e a semente) também: entra por `React.lazy`. Mesma dupla.
+ * - a tela da Jornada (o nível e as patentes) também: entra por `React.lazy`. Mesma dupla.
  * - as cenas refeitas no sub-projeto 6 (`src/ui/scenes/`) também: entram por `import()` dinâmico (`loadScenes`). Mesma dupla.
  * - a abertura do jogo (`src/ui/intro/`: as cartas que sobem, o carimbo do título e o CSS dela) também: entra por `import()` dinâmico
  *   (`loadIntro`). Mesma dupla.
@@ -99,6 +100,9 @@ const TUTORIAL_SCREEN_MARKS = [
   { screen: 'o painel das dicas do tutorial', mark: 'Pular o tutorial' },
 ];
 
+/** Marca da tela da Jornada: uma classe que só ela usa (`src/ui/screens/Journey.tsx`), um literal que sobrevive à minificação. */
+const JOURNEY_MARK = 'jornada-topo';
+
 /** Marca do cliente das contas: o caminho que ele pede para trocar o código pela sessão, um literal que sobrevive à minificação. */
 const ACCOUNTS_MARK = 'grant_type=pkce';
 
@@ -183,6 +187,9 @@ for (const url of initial) {
   }
   if (source.includes(SCENES_MARK)) {
     problems.push(`${url} contém as cenas do sub-projeto 6 ("${SCENES_MARK}"): elas têm que entrar por import() dinâmico, fora do inicial`);
+  }
+  if (source.includes(JOURNEY_MARK)) {
+    problems.push(`${url} contém a tela da Jornada ("${JOURNEY_MARK}"): ela tem que entrar por React.lazy, fora do inicial`);
   }
   if (source.includes(ACCOUNTS_MARK)) {
     problems.push(`${url} contém o cliente das contas ("${ACCOUNTS_MARK}"): ele tem que entrar por import() dinâmico, fora do inicial`);
@@ -288,6 +295,14 @@ for (const { screen, mark } of TUTORIAL_SCREEN_MARKS) {
   } else {
     console.log(`Tutorial, ${screen} (fora do inicial): ${chunks.map(fromDist).join(', ')}`);
   }
+}
+
+// A tela da Jornada tem que existir em algum chunk que não é o inicial, pelo mesmo motivo.
+const journeyChunks = all.filter((path) => !initialPaths.has(path) && readFileSync(path).includes(JOURNEY_MARK));
+if (journeyChunks.length === 0) {
+  problems.push(`a tela da Jornada ("${JOURNEY_MARK}") não está em nenhum chunk carregado sob demanda: o React.lazy sumiu, ou a marca mudou`);
+} else {
+  console.log(`Jornada (fora do inicial): ${journeyChunks.map(fromDist).join(', ')}`);
 }
 
 // As cenas do sub-projeto 6 têm que existir em algum chunk que não é o inicial, pelo mesmo motivo.

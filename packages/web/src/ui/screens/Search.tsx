@@ -80,6 +80,7 @@ interface SearchingProps {
 
 function Searching({ queue, nickname, store, marks, reload }: SearchingProps) {
   const [look] = useState(() => loadPrefs(store).look ?? DEFAULT_LOOK);
+  const { controller } = useAccount();
   const [session, setSession] = useState<QueueSession | null>(null);
   const [notice, setNotice] = useState(() =>
     currentNotice() === 'NO_SHOW' ? { line: NO_SHOW_LINE, until: Date.now() + NOTICE_LINE_MS } : null,
@@ -88,6 +89,8 @@ function Searching({ queue, nickname, store, marks, reload }: SearchingProps) {
   // A conexão nasce e morre com este efeito, como a da sala (`RoomGate`): o modo estrito monta duas vezes e sobra uma só.
   useEffect(() => {
     const created = queue.connect({ nickname, look: sentLook(look) });
+    // De quem é o assento: a conta de quando a busca abriu, que é a que a fila vê.
+    const owner = controller?.getSnapshot()?.id ?? null;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- publica o recurso criado por este efeito; é o único jeito de a árvore enxergá-lo
     setSession(created);
 
@@ -104,7 +107,7 @@ function Searching({ queue, nickname, store, marks, reload }: SearchingProps) {
           return;
         case 'seat':
           // O assento primeiro: a sala o lê ao abrir.
-          saveSeat(store, snapshot.code, { token: snapshot.token, playerId: snapshot.playerId, nickname: snapshot.nickname });
+          saveSeat(store, snapshot.code, { token: snapshot.token, playerId: snapshot.playerId, nickname: snapshot.nickname, owner });
           forgetIntent();
           navigate(`/s/${snapshot.code}`, { replace: true });
           return;
@@ -130,7 +133,7 @@ function Searching({ queue, nickname, store, marks, reload }: SearchingProps) {
       unsubscribe();
       created.dispose();
     };
-  }, [queue, nickname, look, store, marks, reload]);
+  }, [queue, nickname, look, store, marks, reload, controller]);
 
   const subscribe = useCallback((listener: () => void) => session?.subscribe(listener) ?? (() => undefined), [session]);
   const snapshot = useSyncExternalStore(subscribe, () => session?.snapshot() ?? CONNECTING);

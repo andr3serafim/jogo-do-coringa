@@ -1,8 +1,8 @@
 // O Início no Folheto (decisoes.md 2026-11-18 (2) a (5); spec 2026-11-18-menus-folheto-design.md §2): o emblema do Coringa e o menu em
-// lista de mini cartas — Jogar online, Treinar e Opções —, cada entrada com a sua rota. O controle discreto do tema
-// fica no canto esquerdo. Embaixo da lista, o convidado pode entrar com Google; quem entrou tem o avatar no canto direito, com as
-// partidas anteriores no menu dele (desenho das contas, 2026-12-23). Enquanto o tutorial não foi feito nem pulado, a carta do Treinar leva o selo (dentro, "Aprender jogando" vem em ouro).
-import { useState } from 'react';
+// lista de mini cartas — Jogar online, Treinar, a Jornada (só para quem está na conta) e Opções —, cada entrada com a sua rota. O controle
+// discreto do tema fica no canto esquerdo. Embaixo da lista, o convidado pode entrar com Google; quem entrou tem o avatar no canto direito, na
+// insígnia da patente e com o nível, e as partidas anteriores no menu dele (desenho das contas, 2026-12-23; progressão, §3.6). Enquanto o tutorial não foi feito nem pulado, a carta do Treinar leva o selo (dentro, "Aprender jogando" vem em ouro).
+import { useEffect, useState } from 'react';
 import {
   MENU_NAV_LABEL,
   OPTIONS_LABEL,
@@ -13,6 +13,7 @@ import {
   PRACTICE_LINE,
   PRIVACY_LABEL,
 } from '../../model/copy.ts';
+import { JOURNEY_LABEL, JOURNEY_LINE } from '../../model/progress-copy.ts';
 import { loadTutorialState, type KeyValueStore } from '../../model/storage.ts';
 import { useAccount } from '../account-context.ts';
 import { Emblem } from '../menu/Emblem.tsx';
@@ -22,27 +23,36 @@ import { followLink } from '../menu/parts.tsx';
 import { SignInButton } from '../menu/SignInButton.tsx';
 import { ThemeToggle } from '../menu/ThemeToggle.tsx';
 import { UserMenu } from '../menu/UserMenu.tsx';
+import { LeaveNotice } from '../level/LeaveNotice.tsx';
+import { useProgress } from '../progress-context.ts';
 import '../menu/account.css';
 
 export interface HomeProps {
   store: KeyValueStore;
+  /** A abertura do jogo está por cima: o aviso de quem saiu espera ela acabar. */
+  covered?: boolean;
 }
 
-export function Home({ store }: HomeProps) {
+export function Home({ store, covered = false }: HomeProps) {
   const [tutorialPending] = useState(() => loadTutorialState(store) === null);
   const { account, controller } = useAccount();
   // Abriu com a conta e virou convidado: a pessoa saiu aqui, e o foco estava no avatar, que some.
   const [cameIn] = useState(account !== null);
+  // O nível é perguntado a cada volta ao Início: uma partida pode ter acabado. Até ele chegar, o avatar é o de sempre.
+  const { store: levels, progress } = useProgress();
+  useEffect(() => void levels?.refresh(), [levels]);
+  const signedIn = account !== null;
   return (
     <MenuScreen home>
       <h1 className="sr-only">Jogo do Coringa</h1>
       <ThemeToggle />
-      {account !== null && controller !== null ? <UserMenu account={account} controller={controller} /> : null}
+      {account !== null && controller !== null ? <UserMenu account={account} controller={controller} level={progress?.level} /> : null}
       <Emblem />
-      <nav aria-label={MENU_NAV_LABEL} className="menu-lista">
+      <nav aria-label={MENU_NAV_LABEL} className="menu-lista" data-itens={signedIn ? 4 : 3}>
         <MenuItem to="/jogar" kind="online" name={PLAY_ONLINE_LABEL} line={PLAY_ONLINE_LINE} index={0} />
         <MenuItem to="/treinar" kind="practice" name={PRACTICE_LABEL} line={PRACTICE_LINE} seal={tutorialPending} index={1} />
-        <MenuItem to="/opcoes" kind="options" name={OPTIONS_LABEL} line={OPTIONS_LINE} index={2} />
+        {signedIn ? <MenuItem to="/jornada" kind="journey" name={JOURNEY_LABEL} line={JOURNEY_LINE} index={2} /> : null}
+        <MenuItem to="/opcoes" kind="options" name={OPTIONS_LABEL} line={OPTIONS_LINE} index={signedIn ? 3 : 2} />
       </nav>
       <div className="conta-bloco">
         {account === null ? <SignInButton focusOnMount={cameIn} /> : null}
@@ -50,6 +60,7 @@ export function Home({ store }: HomeProps) {
           {PRIVACY_LABEL}
         </a>
       </div>
+      {covered ? null : <LeaveNotice />}
     </MenuScreen>
   );
 }

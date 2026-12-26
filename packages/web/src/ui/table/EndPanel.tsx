@@ -69,6 +69,8 @@ export interface EndPanelProps {
   onReview?: () => void;
   /** O que dizer sobre guardar a partida: o convite ao convidado, ou a falha. */
   saveNote?: string;
+  /** O XP da partida (`XpResult`), logo abaixo do carimbo. Só online. */
+  xp?: ReactNode;
   /** A virada, o maior golpe e o dano total (`useMatchStory`); `null` sem replay, ou enquanto ele não chega. */
   story?: StoryTexts | null;
   /**
@@ -94,6 +96,7 @@ export function EndPanel({
   onHome,
   onReview,
   saveNote,
+  xp,
   story = null,
   note,
 }: EndPanelProps) {
@@ -131,6 +134,7 @@ export function EndPanel({
         <section
           data-faixa
           data-resultado={kind}
+          data-xp={xp ? '' : undefined}
           className="grid items-center gap-x-6 gap-y-4 border-y-[5px] border-ouro bg-tinta px-6 py-5 text-papel max-tablet:grid-cols-1 max-tablet:px-4 max-tablet:pb-6 max-tablet:text-center tablet:grid-cols-[auto_minmax(0,36rem)] tablet:justify-center"
         >
           <m.div
@@ -166,6 +170,8 @@ export function EndPanel({
                 {reason}
               </p>
             </div>
+
+            {xp}
 
             {/* No celular, a dica do tutorial fica com o lugar da história: com as duas, a Revanche sairia da tela. */}
             {story ? <Story story={story} className={note ? 'max-tablet:hidden' : ''} /> : null}

@@ -1,0 +1,49 @@
+// A resposta de `my_progress`, como o banco a manda: o que vale passa inteiro, e o que veio estragado não derruba a tela.
+import { describe, expect, it } from 'vitest';
+import { parseProgress } from '../../src/model/progress.ts';
+import { progressOfLevel9, xpGame } from '../progress-fixtures.ts';
+
+const answer = progressOfLevel9();
+
+describe('parseProgress', () => {
+  it('lê a resposta inteira', () => {
+    expect(parseProgress(JSON.parse(JSON.stringify(answer)))).toEqual(answer);
+  });
+
+  it('o que o banco manda a mais não passa, e o que pode faltar vira null', () => {
+    const { nextLoss, nickname, nicknameFreeAt, ...rest } = answer;
+    expect([nextLoss, nickname, nicknameFreeAt]).toEqual([50, 'Bia', null]);
+    expect(parseProgress({ ...rest, topLevel: 12, novo: true })).toEqual({ ...answer, nextLoss: null, nickname: null });
+  });
+
+  it.each([
+    ['nada', null],
+    ['texto', 'oi'],
+    ['uma lista', []],
+    ['sem ligado', { ...answer, on: undefined }],
+    ['nível 0', { ...answer, level: 0 }],
+    ['nível quebrado', { ...answer, level: 9.5 }],
+    ['XP negativo', { ...answer, xp: -1 }],
+    ['nível que não custa nada', { ...answer, need: 0 }],
+    ['mais XP do que o nível pede', { ...answer, have: 401 }],
+    ['XP em texto', { ...answer, have: '320' }],
+  ])('recusa %s', (_, value) => {
+    expect(parseProgress(value)).toBeNull();
+  });
+
+  it('uma linha estragada sai, e as boas ficam', () => {
+    const good = xpGame({ gameNo: 2 });
+    const bad = [null, xpGame({ reason: 'OUTRO' as never }), xpGame({ pool: 'X' as never }), xpGame({ xp: 1.5 }), xpGame({ endedAt: 'ontem' }), xpGame({ gameNo: 0 })];
+    expect(parseProgress({ ...answer, games: [...bad, good], losses: 'nada' })).toEqual({ ...answer, games: [good], losses: [] });
+  });
+
+  it('a hora volta com os microssegundos do banco: é com ela que o aviso de saída se cala', () => {
+    const loss = xpGame({ reason: 'LEFT', xp: -50, appliedAt: '2026-12-26T01:02:03.123456+00:00' });
+    expect(parseProgress({ ...answer, losses: [loss] })?.losses[0]?.appliedAt).toBe('2026-12-26T01:02:03.123456+00:00');
+  });
+
+  it('a linha do treino vem sem sala', () => {
+    const training = xpGame({ code: null, reason: 'TRAINING', pool: 'TRAINING' });
+    expect(parseProgress({ ...answer, games: [training] })?.games).toEqual([training]);
+  });
+});

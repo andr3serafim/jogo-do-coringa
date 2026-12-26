@@ -11,10 +11,12 @@ import {
   type RoomClientOptions,
   type RoomConnection,
   type RoomInfoResponse,
+  type XpTable,
 } from '@coringa/protocol';
 import { Session, type SessionDeps } from '../model/session.ts';
 import { loadPrefs, saveLastSeq, type KeyValueStore, type SeatSession } from '../model/storage.ts';
 import { fetchVersion } from './health.ts';
+import { fetchXpTable } from './xp-table.ts';
 
 export interface RoomApi {
   /** Cria a sala; `hp` é a vida inicial escolhida (sem ele, a padrão); `look`, a aparência de quem cria (fora do padrão, fatia 3). */
@@ -24,6 +26,8 @@ export interface RoomApi {
   info(code: string): Promise<RoomInfoResponse>;
   /** A versão publicada, de `/api/health` (spec §2.4); `null` se não deu para saber. Opcional: os falsos de teste não têm. */
   version?: () => Promise<string | null>;
+  /** Quanto vale cada fim de partida; `null` se não deu para saber. Opcional, pelo mesmo motivo. */
+  xpTable?: () => Promise<XpTable | null>;
   /**
    * Abre a conexão da sala com o assento salvo e devolve a sessão dela. Quem recebe a sessão chama
    * `dispose()` ao sair: isso também fecha a conexão (veja `RoomSession`).
@@ -98,6 +102,7 @@ export function createRoomApi({ store, server, makeClient, fetchImpl, login }: R
     join: async (code, nickname, look) => joinRoom(origin, code, nickname, fetchImpl, look, (await login?.()) ?? undefined),
     info: (code) => roomInfo(origin, code, fetchImpl),
     version: () => fetchVersion(origin, fetchImpl),
+    xpTable: () => fetchXpTable(origin, fetchImpl),
     connect(code, seat) {
       const client = build({
         server: origin,

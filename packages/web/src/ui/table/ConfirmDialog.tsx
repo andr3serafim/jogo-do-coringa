@@ -16,7 +16,7 @@ export interface ConfirmDialogProps {
   open: boolean;
   title: string;
   /** O que se perde ao confirmar; lido junto com o título ao abrir. */
-  text: string;
+  text: ReactNode;
   confirmLabel: string;
   onCancel: () => void;
   onConfirm: () => void;

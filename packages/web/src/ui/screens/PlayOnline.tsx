@@ -17,7 +17,7 @@ import {
 import { sentLook } from '../../model/looks.ts';
 import { requestSearch } from '../../model/queue-intent.ts';
 import { loadNickname, loadPrefs, loadTutorialState, saveSeat, type KeyValueStore } from '../../model/storage.ts';
-import { useKeep } from '../account-context.ts';
+import { useAccount, useKeep } from '../account-context.ts';
 import { HpChoice } from '../HpChoice.tsx';
 import { MenuScreen } from '../menu/MenuScreen.tsx';
 import { BackHome, followLink, MenuField, MenuPanel, MenuTitle, StampButton } from '../menu/parts.tsx';
@@ -58,6 +58,7 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
   const [targetError, setTargetError] = useState<string | null>(null);
   const [tutorialPending] = useState(() => loadTutorialState(store) === null);
   const keep = useKeep(store);
+  const { controller } = useAccount();
   const nicknameField = useRef<HTMLInputElement>(null);
 
   /** O apelido válido, ou `null` com o erro no campo; o foco vai até ele, que pode estar fora da tela. */
@@ -90,9 +91,11 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
     try {
       // Fora do padrão, a aparência das Opções vai junto (fatia 3, H1); no padrão, a chamada é a de antes.
       const sent = sentLook(loadPrefs(store).look ?? DEFAULT_LOOK);
+      // De quem é o assento: a conta de quando o pedido saiu, que é a que o servidor vê.
+      const owner = controller?.getSnapshot()?.id ?? null;
       const room = await (sent === undefined ? api.create(valid, hp) : api.create(valid, hp, sent));
       keepNickname(valid);
-      saveSeat(store, room.code, { token: room.token, playerId: room.playerId, nickname: valid });
+      saveSeat(store, room.code, { token: room.token, playerId: room.playerId, nickname: valid, owner });
       navigate(`/s/${room.code}`);
     } catch (error) {
       setBusy(false);

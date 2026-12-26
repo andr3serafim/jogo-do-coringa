@@ -14,6 +14,8 @@ export type Route =
   | { name: 'training' }
   /** `/tutorial`: uma partida de treino guiada, com dicas por situação (spec do polimento, fatia 4). */
   | { name: 'tutorial' }
+  /** `/jornada`: o nível, as patentes e o XP das últimas partidas (progressão, §3.6). */
+  | { name: 'journey' }
   | { name: 'pastGames' }
   /** `/partidas/<id>`: o replay de uma partida da lista local. O id é só o formato; se a partida existe, quem diz é a tela. */
   | { name: 'pastGame'; id: string }
@@ -37,6 +39,7 @@ export function parseRoute(pathname: string): Route {
   if (path === '/tutorial') return { name: 'tutorial' };
   if (path === '/entrar') return { name: 'signIn' };
   if (path === '/privacidade') return { name: 'privacy' };
+  if (path === '/jornada') return { name: 'journey' };
   if (path === '/partidas') return { name: 'pastGames' };
   const pastGame = PAST_GAME_PATH.exec(path);
   if (pastGame) return { name: 'pastGame', id: pastGame[1]! };
