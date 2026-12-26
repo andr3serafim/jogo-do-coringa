@@ -244,6 +244,18 @@ describe('ProgressStore', () => {
       expect(auth.recordTraining).not.toHaveBeenCalled();
     });
 
+    it('trocou de conta depois de o XP entrar: quem volta não lê que ele se perdeu', async () => {
+      const { controller, auth, store: keys } = fakeAccount({ training: { xp: 40 } });
+      let level: (value: unknown) => void = () => undefined;
+      auth.progress.mockReturnValueOnce(new Promise((resolve) => (level = resolve)));
+      const answer = progressOf(controller).recordTraining('a1', 'dificil');
+      await tick(0);
+      enter(keys, controller, 'u2');
+      level(progressOfLevel9());
+      await tick(0);
+      expect(await answer).toEqual({ kind: 'late' });
+    });
+
     it('o convidado não pede nada', async () => {
       const { controller, load } = fakeAccount({ signedIn: false });
       expect(await progressOf(controller).recordTraining('a1', 'dificil')).toEqual({ kind: 'failed' });

@@ -133,7 +133,7 @@ export class ProgressStore {
     }
     if (gained === null) return { kind: 'failed' };
     await this.refresh();
-    if (this.#sync() !== owner) return { kind: 'failed' };
+    if (this.#sync() !== owner) return { kind: gained > 0 ? 'late' : 'off' };
     const { status, progress } = this.#snapshot;
     // Sem linha, o nível não mudou: o que já se sabia ainda vale.
     if (gained === 0) return progress?.on ? { kind: 'capped', progress } : { kind: 'off' };
