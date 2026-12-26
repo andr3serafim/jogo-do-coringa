@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipo: nível, XP e Jornada</title>
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { height: 100dvh; display: grid; grid-template-columns: 288px minmax(0, 1fr); background: #2b2724; color: #f1f0ea; font: 14px/1.4 system-ui, sans-serif; }
+aside { overflow-y: auto; padding: 16px; background: #211e1b; display: flex; flex-direction: column; gap: 14px; }
+h1 { font-size: 16px; } p { color: #cfc8bd; font-size: 13px; }
+fieldset { border: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; } legend { font-weight: 650; margin-bottom: 6px; font-size: 13px; padding: 0; }
+button { min-height: 36px; padding: 4px 10px; border-radius: 6px; border: 1px solid #6b635b; background: #322d29; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+button[aria-pressed='true'] { background: #f1f0ea; color: #17120f; font-weight: 650; }
+:focus-visible { outline: 3px solid #f5c238; }
+.area { display: grid; place-items: center; overflow: auto; padding: 14px; }
+iframe { border: 0; background: #175f42; border-radius: 14px; box-shadow: 0 0 0 6px #0d0b0a; }
+@media (width < 760px) { body { display: flex; flex-direction: column; } aside { order: 2; max-height: 36dvh; padding-bottom: 64px; border-top: 3px solid #f5c238; } button { min-height: 44px; } .area { flex: 1; min-height: 0; padding: 0; } iframe { width: 100% !important; height: 100% !important; border-radius: 0; box-shadow: none; } .so-pc { display: none; } body[data-cheia] aside { display: none; } .barra { position: fixed; right: 8px; bottom: 8px; z-index: 1; opacity: 0.85; } }
+@media (width >= 760px) { .barra { display: none; } }
+</style>
+</head>
+<body>
+<aside>
+  <div><h1>Nível, XP e Jornada</h1><p class="so-pc">Esta barra não existe no jogo. Escolha a tela e o momento; as setas ← e → passam os momentos.</p></div>
+  <fieldset data-grupo="tela"><legend>Tela</legend></fieldset>
+  <fieldset data-grupo="momento"><legend>Momento</legend></fieldset>
+  <fieldset data-grupo="tema"><legend>Fundo do menu</legend></fieldset>
+  <fieldset data-grupo="tamanho" class="so-pc"><legend>Tamanho</legend></fieldset>
+</aside>
+<button type="button" class="barra">Esconder a barra</button>
+<div class="area"><iframe title="Tela do jogo"></iframe></div>
+<script>
+const TELA = __TELA__;
+const CENAS = __CENAS__;
+const FIXOS = { tela: Object.keys(CENAS), tema: ['Verde', 'Rosa'], tamanho: ['390 × 844', '390 × 664', '360 × 640', '360 × 560', '1366 × 768'] };
+const e = { tela: FIXOS.tela[0], momento: Object.keys(CENAS[FIXOS.tela[0]])[0], tema: 'Verde', tamanho: '390 × 844' };
+const pedido = decodeURIComponent(location.hash.slice(1)).split('/');
+if (CENAS[pedido[0]]) { e.tela = pedido[0]; e.momento = CENAS[pedido[0]][pedido[1]] ? pedido[1] : Object.keys(CENAS[pedido[0]])[0]; }
+const frame = document.querySelector('iframe');
+const manda = () => frame.contentWindow.postMessage({ html: CENAS[e.tela][e.momento], tema: e.tema === 'Rosa' ? 'pink' : 'green' }, '*');
+function escolhe(grupo, valor) {
+  e[grupo] = valor; if (grupo === 'tela') e.momento = Object.keys(CENAS[valor])[0];
+  desenha(); if (grupo !== 'tamanho') manda();
+}
+function desenha() {
+  const [w, h] = e.tamanho.split(' × '); frame.style.width = w + 'px'; frame.style.height = h + 'px';
+  for (const grupo of ['tela', 'momento', 'tema', 'tamanho']) {
+    const caixa = document.querySelector(`[data-grupo="${grupo}"]`), foco = caixa.contains(document.activeElement);
+    caixa.querySelectorAll('button').forEach((b) => b.remove());
+    for (const valor of grupo === 'momento' ? Object.keys(CENAS[e.tela]) : FIXOS[grupo]) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = valor; b.setAttribute('aria-pressed', String(e[grupo] === valor)); b.onclick = () => escolhe(grupo, valor); caixa.append(b);
+      if (foco && e[grupo] === valor) b.focus();
+    }
+  }
+}
+document.querySelector('.barra').onclick = (ev) => { const cheia = document.body.toggleAttribute('data-cheia'); ev.target.textContent = cheia ? 'Barra' : 'Esconder a barra'; };
+addEventListener('keydown', (ev) => {
+  const passo = { ArrowRight: 1, ArrowLeft: -1 }[ev.key]; if (!passo) return;
+  const todos = Object.keys(CENAS[e.tela]); escolhe('momento', todos.at((todos.indexOf(e.momento) + passo) % todos.length));
+});
+addEventListener('message', ({ source, data }) => { if (source === frame.contentWindow && data.pronto) manda(); });
+desenha(); frame.srcdoc = TELA;
+</script>
+</body>
+</html>

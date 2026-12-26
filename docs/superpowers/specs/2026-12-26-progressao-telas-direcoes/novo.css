@@ -1,0 +1,112 @@
+/* As peças novas da progressão. Prefixo `px-`: só do protótipo. */
+.px-retrato { --lado: 68px; position: relative; display: block; flex: none; width: var(--lado); height: var(--lado); }
+.px-retrato > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.px-foto { position: absolute; inset: 20.4%; display: grid; place-items: center; border: calc(var(--lado) * 0.028) solid var(--color-tinta); border-radius: 50%; background: var(--color-ouro); color: var(--color-tinta); font-family: var(--font-madeira); font-size: calc(var(--lado) * 0.27); line-height: 1; }
+.px-placa { position: absolute; bottom: -7%; left: 50%; min-width: 26px; padding: 1px 5px; translate: -50% 0; border: 2px solid var(--color-tinta); background: var(--color-papel); color: var(--color-tinta); font: 800 13px/1.25 var(--font-texto); font-variant-numeric: tabular-nums; text-align: center; }
+.px-medio { --lado: 76px; }
+.px-grande { --lado: clamp(84px, 26vw, 124px); }
+.px-grande .px-placa { bottom: -3%; padding: 2px 9px; font-size: 19px; }
+.px-medalha { --lado: 52px; }
+.px-medalha .px-foto { background: var(--color-papel); font: 800 17px/1 var(--font-texto); font-variant-numeric: tabular-nums; }
+.px-mostra { --lado: 62px; }
+.px-mostra .px-foto { background: color-mix(in oklab, var(--color-tinta) 14%, var(--color-papel)); }
+
+.conta-canto.px-canto { top: 18px; right: 14px; }
+/* Quatro itens: a conta da altura do emblema passa a ser com eles, e no celular baixo cada um fica menor. */
+.menu[data-inicio] .menu-coluna:has([data-itens='4']) { --lista-alto: calc(4 * var(--item-alto) + 3 * var(--item-vao) + 6px); }
+@media (height <= 700px) and (width < 600px) {
+  .menu[data-inicio] .menu-coluna:has([data-itens='4']) { --item-alto: 64px; --item-vao: 9px; --mini-largura: 38px; --mini-altura: 52px; }
+  [data-itens='4'] .menu-item-linha { font-size: 13px; line-height: 1.2; }
+  .px-canto { --lado: 60px; }
+}
+.px-botao { display: block; border-radius: 50%; cursor: pointer; filter: none; }
+
+.px-barra { position: relative; display: block; height: 14px; overflow: hidden; border: 2.5px solid var(--color-tinta); background: color-mix(in oklab, var(--color-tinta) 14%, var(--color-papel)); }
+.px-barra i, .px-barra b { position: absolute; inset-block: 0; left: 0; }
+.px-barra i { background: var(--color-ouro); }
+.px-barra b { background: var(--color-cura); }
+.px-barra b[data-perda] { background: repeating-linear-gradient(-45deg, var(--color-vermelho) 0 4px, var(--color-papel) 4px 7px); }
+
+/* A Jornada. */
+.px-topo { display: flex; align-items: center; gap: clamp(14px, 4vw, 24px); padding: 10px 0 8px 4px; }
+.px-patente { font-family: var(--font-madeira); font-size: clamp(14px, 4.5vw, 30px); line-height: 1.05; text-transform: uppercase; }
+.px-nivel { font-size: 17px; font-weight: 700; }
+.px-conta { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.px-patentes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 4px; padding-top: 6px; }
+.px-patentes li { display: grid; justify-items: center; text-align: center; font-size: 12px; line-height: 1.25; }
+.px-patentes b { margin-top: 9px; font-size: 13px; }
+.px-patentes [data-estado='falta'] svg { filter: grayscale(1); opacity: 0.38; }
+.px-patentes [data-estado='atual'] span:last-child { padding: 0 7px; background: var(--color-ouro); font-weight: 750; }
+.px-partidas { display: grid; }
+.px-partidas li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; }
+.px-partidas li + li { border-top: 1px solid color-mix(in oklab, var(--color-tinta) 20%, transparent); }
+.px-partidas small { display: block; font-size: 13px; color: color-mix(in oklab, var(--color-tinta) 76%, transparent); }
+.px-valor { flex: none; font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--color-cura); }
+.px-valor[data-perda] { color: var(--color-vermelho); }
+.px-valor[data-zero] { color: color-mix(in oklab, var(--color-tinta) 70%, transparent); }
+
+/* O aviso a quem saiu. */
+.px-aviso { display: flex; align-items: center; gap: 18px; padding: 6px 4px 10px; }
+.px-aviso-conta { display: grid; flex: 1; gap: 4px; min-width: 0; }
+.px-ganho { font-family: var(--font-madeira); font-size: 26px; line-height: 1; white-space: nowrap; }
+.px-ganho[data-perda] { color: var(--color-vermelho); }
+/* No feltro o vermelho some: o custo vai em ouro, como os títulos de seção da consulta. */
+.px-custo { color: var(--color-ouro); font-weight: 800; white-space: nowrap; }
+
+/* O fim da partida, na faixa de tinta. */
+.px-partida { position: relative; min-height: 100dvh; background: var(--color-madeira-escura); }
+.px-mesa { position: fixed; inset: 10px; display: grid; grid-template-rows: 1fr 1fr; overflow: hidden; border-radius: 24px; }
+.px-mesa i { background: radial-gradient(90% 90% at 50% 50%, color-mix(in oklab, var(--color-feltro-oponente) 84%, white), var(--color-feltro-oponente)); }
+.px-mesa i + i { background: radial-gradient(90% 90% at 50% 50%, color-mix(in oklab, var(--color-feltro-voce) 84%, white), var(--color-feltro-voce)); }
+.px-fim { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 16px; text-align: left; }
+.px-fim .px-ganho { color: #6fd07f; }
+.px-fim .px-ganho[data-perda] { color: #ff6b5a; }
+.px-fim .px-ganho[data-zero] { color: var(--color-papel); }
+.px-fim-nivel { display: grid; gap: 4px; }
+.px-fim-nivel p { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.px-fim .px-barra { border-color: var(--color-papel); background: #3a332e; }
+.px-fim .px-barra b { background: #6fd07f; }
+.px-fim .px-barra b[data-perda] { background: repeating-linear-gradient(-45deg, #ff6b5a 0 4px, #3a332e 4px 7px); }
+.px-nota { grid-column: 1 / -1; font-size: 14px; font-weight: 600; line-height: 1.35; }
+.px-nota[data-lado] { grid-column: auto; }
+.px-nota u { color: var(--color-ouro); font-weight: 750; text-underline-offset: 3px; }
+.px-mais { color: #6fd07f; font-weight: 800; }
+.px-fim[data-estado='subiu'], .px-fim[data-estado='patente'] { padding: 4px 0 8px 4px; }
+.px-fim .px-subiu { justify-content: start; font-family: var(--font-madeira); font-size: 19px; line-height: 1.1; color: var(--color-ouro); }
+.px-pontos { display: flex; gap: 7px; }
+.px-pontos i { width: 9px; height: 9px; border-radius: 50%; background: var(--color-ouro); animation: px-pisca 1.2s ease-in-out infinite alternate; }
+.px-pontos i:nth-child(2) { animation-delay: 0.3s; }
+.px-pontos i:nth-child(3) { animation-delay: 0.6s; }
+@keyframes px-pisca { from { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .px-pontos i { animation: none; } }
+
+/* Em pé, a faixa pode subir mais: com o nível novo, os quatro botões seguem à vista. */
+@media (width < 600px) { .px-novo dialog { max-height: 96dvh; } }
+/* No celular baixo, com o XP: o medalhão ao lado do carimbo e a faixa mais alta, para a Revanche e as saídas ficarem à vista. */
+@media (height < 760px) and (width < 600px) {
+  .px-novo [data-faixa] { grid-template-columns: 84px minmax(0, 1fr); gap: 6px 12px; padding: 12px 16px; }
+  .px-novo [data-faixa] > div:last-child { display: contents; }
+  .px-novo [data-faixa] > div:last-child > * { grid-column: 1 / -1; }
+  .px-novo [data-faixa] > div:last-child > :first-child { grid-column: 2; gap: 6px; }
+  .px-novo [data-medalhao] { width: 76px; height: 76px; }
+  .px-novo [data-carimbo-fim] { font-size: 34px; }
+}
+
+@media (height < 600px) and (width < 600px) { .px-novo [data-medalhao] { width: 60px; height: 60px; } .px-novo [data-carimbo-fim] { font-size: 28px; } }
+/* "A virada" só sai onde ela não cabe com os quatro botões à vista. */
+@media (height < 660px) and (width < 600px) { .px-novo [data-virada] { display: none; } }
+
+/* A abertura. */
+.px-abre { display: flex; align-items: center; gap: 12px; text-align: left; line-height: 1.25; text-shadow: 0 1px 0 rgb(0 0 0 / 0.45); }
+.px-abre b { display: block; font-size: 17px; }
+.px-abre small { display: block; font-size: 14px; font-weight: 600; }
+@media (height < 700px) { .px-abre { margin-block: -4px; } .px-abre .px-medalha { --lado: 42px; } .px-abre .px-foto { font-size: 14px; } }
+
+/* O apelido. */
+.px-certo, .px-falha { margin-top: 6px; font-size: 15px; font-weight: 650; }
+.px-falha { padding: 8px 12px; border: 3px solid var(--color-tinta); background: var(--color-papel); color: var(--color-tinta); }
+
+.px-galeria { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 12px; margin: auto 0; padding: 24px 0; }
+.px-galeria li { display: grid; justify-items: center; }
+.px-galeria b { margin-top: 18px; font-family: var(--font-madeira); font-size: 18px; font-weight: 400; text-transform: uppercase; }
+@media (width >= 600px) { .px-galeria { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 56px 8px; } .px-galeria .px-grande { --lado: 92px; } .px-galeria b { font-size: 14px; } }

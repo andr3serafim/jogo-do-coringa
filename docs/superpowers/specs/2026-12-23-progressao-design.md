@@ -193,6 +193,7 @@ Quanto tempo isso leva **(calibrar)**:
 - **Fim de partida:** enquanto o banco não confirma, a linha diz "XP a caminho". Nada espera por ela.
 - **Abertura da partida:** apelido, nível e patente dos dois. O nível **não** aparece na confirmação da busca, para ninguém recusar adversário
   forte.
+- **Protótipo** da E2, com as oito molduras: `2026-12-26-progressao-telas-direcoes/prototipo.html`. Nada dele está aprovado ainda.
 
 ## 4. Guizos e loja
 
