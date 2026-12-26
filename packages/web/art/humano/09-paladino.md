@@ -3,21 +3,24 @@
 - **Faixa:** 4 (herói lendário). **Metal do valor e do naipe:** `#ffe6a0` (`src/looks/catalog.ts`).
 - **Arquivos:** `09-paladino.svg` (origem em camadas, gerada por `art/gerador/humano/09-paladino.ts`), `src/looks/humano/09-paladino.webp`
   (jogo, 416 × 582).
-- **Camadas do SVG:** `fundo` (`h09-fundo-longe`: o céu cinza-azulado, as torres na bruma, o sol e a mandala de ouro; `h09-fundo-meio`: os
-  raios ondulados do sol), `criatura` (sombra, corpo, luz de recorte), `primeiro-plano` (a sombra das zonas calmas), `efeitos` (brasas no
-  vento, bokeh, pó de ouro, brilhos no aço e na lâmina), `moldura`, `guia-valor` (escondida). Ids com o prefixo `h09-`.
+- **Camadas do SVG:** `fundo` (`h09-fundo-longe`: o céu cinza-azulado, as torres na bruma e a mandala de ouro; `h09-fundo-meio`: o sol de raios
+  ondulados), `criatura` (sombra; corpo; detalhe, com os braços, a espada e as mãos; e a luz do sol que transborda), `primeiro-plano` (o escuro
+  do naipe e, por cima dele, a ponta da lâmina com os fios de luz), `efeitos` (brasas e grão), `moldura`, `guia-valor` (escondida). Ids com o prefixo `h09-`.
+- **Feita com:** `art/gerador/armadura.ts` (placas, ouro, pedras, pano liso e as mãos de luva no cabo), pintada pela cena que ela reflete.
 
 ## A cena
 
 - **Figura e pose:** de frente, da coxa para cima, sereno e duro: o veterano de cabelo prateado jogado para trás, barba branca aparada, o
-  rosto na contraluz do sol de trás: escuro, sem traço à mostra, só contornado pela luz. As duas mãos de luva de couro, uma sobre a outra,
-  fecham no punho da espada à altura do peito; a espada desce em pé, de ponta para baixo, diante do corpo.
+  rosto na contraluz do sol de trás: escuro, sem olhos à mostra, só a sobrancelha e o nariz na penumbra. As duas mãos de luva de couro, uma sobre a outra,
+  fecham no punho da espada à altura do peito, com o polegar da de cima no cabo; a espada desce em pé, de ponta para baixo, diante do corpo.
 - **Roupa:** armadura de prata gravada, com o sol de ouro no peito e nas ombreiras de três lâminas (com safira), o cachecol branco enrolado,
   a capa branca aberta atrás, o tabardo branco com a barra de ouro, o cinto de couro com as fivelas, a bolsa e o pingente.
-- **Espada:** guarda de ouro em pontas com a safira, punho enrolado, lâmina acesa em branco e ouro com fios de luz como raios.
+- **Espada:** guarda de ouro em barra, que abre nas pontas, com o escudo da safira no meio; punho enrolado; lâmina de quatro faces, acesa em
+  branco e ouro, com o fio de luz por dentro e os raios que saem dela.
 - **Cena:** o sol de raios ondulados atrás da cabeça, dentro da mandala de ouro com os oito sóis pequenos; longe, as torres de um castelo na
   bruma.
-- **Luz:** o sol de trás recorta o cabelo, a face e o aço; a lâmina brilha por conta própria.
+- **Luz:** o sol de trás esquenta a beira do cabelo, das ombreiras e da capa; a lâmina acende de baixo as luvas e o peito, e dos lados o tabardo e
+  as escarcelas. O tabardo fica mais escuro que ela.
 - **Paleta:** prata, branco e ouro sobre o céu cinza-azulado.
 - **Leitura:** a espada vertical no eixo do corpo e o sol atrás da cabeça. Os três cantos ficam escuros: em cima à esquerda, em cima à
   direita e embaixo à direita.
