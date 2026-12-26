@@ -14,12 +14,27 @@ referência antes de aplicar qualquer coisa.
 - `partidas`: as 10 últimas de cada um, gravadas pelo navegador do dono. Servem para rever, nunca para level ou ranking.
 - `private.receipts`: o registro oficial das partidas online (progressão, E1), um recibo por conta e por partida. É dele que saem level e ranking.
   Só o servidor do jogo grava, por `public.record_receipt`; a API não mostra a tabela a ninguém, nem ao dono, porque ela traz a conta do adversário.
+- `private.xp_log` e `private.profiles`: o extrato de XP e o perfil (progressão, E2). Cada recibo vira uma linha do extrato, mesmo quando vale zero;
+  recibo sem linha está pendente, e `private.apply_pending(conta)` paga todos os da conta. O XP do perfil é sempre a soma do extrato.
+- `private.nicknames`: o apelido único. O que a pessoa solta fica guardado por 30 dias.
 - O servidor do jogo entra com uma chave secreta só dele, `servidor_do_jogo` (**Settings → API keys**), que abre o banco inteiro. Ela mora só na
   Cloudflare, no segredo `SUPABASE_SECRET_KEY`. Para trocar: crie outra no painel, rode `pnpm exec wrangler secret put SUPABASE_SECRET_KEY` em
   `packages/server`, cole a nova e apague a velha. No meio da troca nada se perde: o recibo espera até 7 dias.
 - Painel: só o Google ligado (Email desligado); Site URL `https://jogodocoringa.com.br`; Redirect URLs `https://jogodocoringa.com.br/entrar`
   e `http://localhost:5173/entrar`.
 - A URL e a chave `sb_publishable_…` são públicas. A chave de serviço e o segredo do Google nunca entram no repositório.
+
+## Os números do jogo
+
+Moram em `private.game_values`, cada um com a data em que passa a valer. Vale o número da hora em que a partida **acabou**, mesmo que o recibo
+chegue dias depois. Para mudar um, insira outra linha: nunca edite nem apague a antiga.
+
+- Um valor: `insert into private.game_values (key, value) values ('xp_win', '120');`
+- Desligar ou ligar o XP: `xp_on`, '0' ou '1'. Desligado, os recibos esperam, e nenhum se perde. A punição por sair: `leave_on`.
+- `curve` e `level_step`, não: baixariam o nível de quem já subiu. Mudar a curva pede um plano (progressão, §12.2).
+- Se um número falta, o recibo espera o conserto, em vez de valer zero.
+
+Regra nova de XP ou de apelido nasce com teste em `packages/server/test/bank`, que roda estas migrações num Postgres descartável.
 
 ## Cópia de segurança
 
