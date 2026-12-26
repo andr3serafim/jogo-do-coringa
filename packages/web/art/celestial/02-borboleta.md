@@ -1,17 +1,20 @@
 # Celestial 2: Borboleta
 
 - **Faixa:** 1 (pequeno, só luz natural). **Metal do valor e do naipe:** `#d6e6ff` (`src/looks/catalog.ts`).
-- **Arquivos:** `02-borboleta.svg` (origem em camadas, gerada por `art/gerador/celestial/02-borboleta.ts`),
-  `src/looks/celestial/02-borboleta.webp` (jogo, 416 × 582).
-- **Camadas do SVG:** `fundo` (`c02-fundo-longe`: a noite verde-petróleo e a luz do lírio; `c02-fundo-meio`: juncos, névoa e bokeh),
-  `criatura` (sombra, corpo com as quatro asas, detalhe com as nervuras e os olhos das asas, luz de recorte ciano), `primeiro-plano` (o
-  lírio-d’água aceso e o reflexo no lago), `efeitos` (poeira de luz subindo do lírio), `moldura`, `guia-valor` (escondida). Ids com o
-  prefixo `c02-`.
+- **Arquivos:** `02-borboleta.svg` (origem em camadas, gerada por `art/gerador/celestial/02-borboleta.ts`, com as matérias de
+  `tecido.ts` e `pelo.ts`), `src/looks/celestial/02-borboleta.webp` (jogo, 416 × 582).
+- **Camadas do SVG:** `fundo` (`c02-fundo-longe`: a noite verde-petróleo, a luz do lírio e o bokeh; `c02-fundo-meio`: a mata ao longe, a
+  água com o reflexo das asas e a névoa), `criatura` (sombra, com o halo azul; corpo com as quatro asas, o tórax e o abdome; detalhe com a
+  cabeça, as antenas e os olhos; luz de recorte ciano), `primeiro-plano` (o lírio-d’água aceso e os juncos de perto), `efeitos` (poeira de
+  luz subindo do lírio e vaga-lumes), `moldura`, `guia-valor` (escondida). Ids com o prefixo `c02-`.
 
 ## A cena
 
 - **Criatura e pose:** uma morfo azul de frente, simétrica, as asas abertas de ponta a ponta da carta, pairando sobre um lírio-d’água;
   nervuras finas, escamas iridescentes e a fileira de pontos na borda das asas.
+- **Asas e corpo:** cada asa é um relevo: as nervuras levantam a membrana, o azul muda com a inclinação, como na morfo de verdade, e
+  as escamas correm em fileiras por cima. As quatro nascem do tórax, por baixo dele. O corpo tem pelo curto, anéis no abdome e olhos
+  facetados; o lírio, pétalas em concha e estames; a água, anéis e reflexo.
 - **Cena:** um lago à noite, juncos escuros nos lados, névoa sobre a água.
 - **Luz e poder:** faixa 1: só a luz do lugar. O lírio acende a borboleta por baixo e recorta a borda das asas em ciano; poeira de luz
   sobe do lírio.

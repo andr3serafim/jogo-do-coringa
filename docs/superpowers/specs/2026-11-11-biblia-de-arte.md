@@ -99,7 +99,7 @@ cena inteira, as camadas e o pedido em inglês.
 | `05-unicornio` | 5 | 2 | `#f2e0ff` | Unicórnio de perfil, cabeça e pescoço, chifre aceso, crina em fitas sob a aurora boreal |
 | `06-pegaso` | 6 | 3 | `#f2f6ff` | Pégaso de corpo inteiro saltando de perfil, asas em V; o sol nasce atrás do mar de nuvens, céu safira |
 | `07-leao-alado` | 7 | 3 | `#ffe9a8` | Leão alado de corpo inteiro, sentado de perfil num rochedo, asa erguida, diante da lua cheia |
-| `08-aguia-gigante` | 8 | 4 | `#ffe9b8` | Águia gigante de perfil, cabeça e pescoço em escamas de cobre e bronze, encarando o sol do poente |
+| `08-aguia-gigante` | 8 | 4 | `#ffe9b8` | Águia gigante de perfil, cabeça e pescoço de penas de cobre e bronze, encarando o sol do poente |
 | `09-baleia-celeste` | 9 | 4 | `#dfe9ff` | Jubarte nadando pelo céu da noite, estrelas no dorso; Via Láctea atrás, lua à esquerda, mar embaixo |
 | `10-arcanjo` | 10 | 5 | `#ffe27a` | Arcanjo de figura inteira diante de um rasgo de luz nas nuvens, armadura de bronze e ouro, capa azul, espada acesa de ponta para baixo |
 

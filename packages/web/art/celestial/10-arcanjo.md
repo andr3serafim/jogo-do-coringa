@@ -1,17 +1,21 @@
 # Celestial 10: Arcanjo
 
 - **Faixa:** 5 (quase divino: raios a partir do centro). **Metal do valor e do naipe:** `#ffe27a` (`src/looks/catalog.ts`).
-- **Arquivos:** `10-arcanjo.svg` (origem em camadas, gerada por `art/gerador/celestial/10-arcanjo.ts`),
-  `src/looks/celestial/10-arcanjo.webp` (jogo, 416 × 582).
-- **Camadas do SVG:** `fundo` (`c10-fundo-longe`: o céu em ouro, o rasgo de luz e os raios; `c10-fundo-meio`: as nuvens dos lados),
-  `criatura` (sombra, corpo com as asas, a capa, a armadura e a espada, detalhe com o rosto, o cabelo e os braceletes, luz de recorte),
-  `primeiro-plano` (o mar de nuvens embaixo, aceso no meio e escuro no canto do naipe), `efeitos` (centelhas de ouro e plumas soltas),
-  `moldura`, `guia-valor` (escondida). Ids com o prefixo `c10-`.
+- **Arquivos:** `10-arcanjo.svg` (origem em camadas, gerada por `art/gerador/celestial/10-arcanjo.ts`, com as matérias de `asa.ts`,
+  `tecido.ts` e `nuvem.ts`), `src/looks/celestial/10-arcanjo.webp` (jogo, 416 × 582).
+- **Camadas do SVG:** `fundo` (`c10-fundo-longe`: o céu em ouro e os raios; `c10-fundo-meio`: o rasgo de luz e as nuvens dos lados),
+  `criatura` (corpo com o halo, as asas, a capa, a armadura, o rosto e o cabelo, detalhe com a estrela do peito, os braços, a espada, as
+  manoplas e as gemas; as camadas de sombra e de luz ficam vazias: ele paira na contraluz, e a luz da espada vai no primeiro plano),
+  `primeiro-plano` (o mar de nuvens embaixo, aceso no meio e escuro no canto do naipe, e por cima dele a metade de baixo da lâmina com a
+  estrela da ponta), `efeitos` (centelhas de ouro e plumas soltas), `moldura`, `guia-valor` (escondida). Ids com o prefixo `c10-`.
 
 ## A cena
 
 - **Criatura e pose:** o arcanjo de figura inteira, pairando sobre o mar de nuvens, visto um pouco de baixo; armadura de bronze e ouro, capa
   azul-real aberta ao vento, asas brancas com o lado de dentro em sombra azul; as mãos no punho da espada, de ponta para baixo, acesa.
+- **Armadura, capa e asas:** a armadura é montada placa por placa, cada uma com bisel e rebordo, escura no meio e acesa nas beiras; os
+  braços têm cotoveleira e antebraço, e as duas manoplas fecham no punho da espada, uma acima da outra. A capa cai em pregas; as asas
+  têm penas de voo e coberteiras em fileiras; as nuvens são as paredes do rasgo. O rosto segue apagado.
 - **Cena:** as nuvens se rasgam atrás dele num corte de luz dourada que domina a carta.
 - **Luz e poder:** faixa 5: raios divinos saem do rasgo. Ele fica na contraluz: a armadura escurece no meio e acende nas bordas. O halo fica
   a ~35% da altura, abaixo do "10".

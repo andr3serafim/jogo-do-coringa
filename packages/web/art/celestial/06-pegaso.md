@@ -1,17 +1,20 @@
 # Celestial 6: Pégaso
 
 - **Faixa:** 3 (ser ancestral, com poder sobrenatural). **Metal do valor e do naipe:** `#f2f6ff` (`src/looks/catalog.ts`).
-- **Arquivos:** `06-pegaso.svg` (origem em camadas, gerada por `art/gerador/celestial/06-pegaso.ts`),
-  `src/looks/celestial/06-pegaso.webp` (jogo, 416 × 582).
-- **Camadas do SVG:** `fundo` (`c06-fundo-longe`: o céu safira, a tempestade se abrindo, o sol baixo e os raios; `c06-fundo-meio`: as
-  faixas de nuvem mais longe, com a borda dourada), `criatura` (sombra, corpo com as duas asas, as pernas, a crina e a cauda, detalhe
-  com o rosto, os músculos e as hastes das penas, luz de recorte âmbar), `primeiro-plano` (a faixa de nuvem mais perto, escura no canto
-  do naipe), `efeitos` (poeira dourada), `moldura`, `guia-valor` (escondida). Ids com o prefixo `c06-`.
+- **Arquivos:** `06-pegaso.svg` (origem em camadas, gerada por `art/gerador/celestial/06-pegaso.ts`, com as matérias de `pelo.ts`,
+  `asa.ts` e `nuvem.ts`), `src/looks/celestial/06-pegaso.webp` (jogo, 416 × 582).
+- **Camadas do SVG:** `fundo` (`c06-fundo-longe`: o céu safira, a tempestade se abrindo e os raios; `c06-fundo-meio`: o sol baixo e as
+  faixas de nuvem mais longe, com a beira acesa), `criatura` (sombra, corpo com as duas asas, as pernas, os cascos e a cauda, detalhe com
+  a crina, o topete e o rosto; a camada de luz fica vazia: o recorte âmbar nasce do próprio relevo), `primeiro-plano` (a faixa de nuvem
+  mais perto, escura no canto do naipe), `efeitos` (poeira dourada), `moldura`, `guia-valor` (escondida). Ids com o prefixo `c06-`.
 
 ## A cena
 
 - **Criatura e pose:** o pégaso branco de corpo inteiro, de perfil, saltando em diagonal para o alto e para a direita: as patas da
   frente dobradas sob o peito, as de trás esticadas, as duas asas erguidas em V acima da cernelha; cabeça em cunha, pescoço arqueado.
+- **Corpo, asas e nuvens:** o corpo é um relevo só, do focinho ao jarrete, com o pelo curto por cima, e as pernas têm joelho, boleto,
+  quartela e casco. Cada asa nasce do ombro, com penas de voo e cinco fileiras de coberteiras; a crina e a cauda são tufos. As nuvens
+  têm volume e a beira acesa pelo sol.
 - **Cena:** acima de um mar de nuvens em faixas; o sol nasce bem embaixo do cavalo.
 - **Luz e poder:** faixa 3: o poder visível. A contraluz de baixo faz o recorte âmbar no ventre, nas pernas e nas penas.
 - **Paleta:** safira e âmbar; o cavalo branco-pérola com a sombra azul-acinzentada.
