@@ -30,6 +30,8 @@ export interface Feather {
   plain?: boolean;
   /** De onde as barbas começam (o que fica debaixo da fileira de cima não precisa delas). */
   from?: number;
+  /** As barbas: cor, opacidade e distância entre elas (preto, 0,3 e 2,3 por padrão); na pena branca, um azul claro e miúdo. */
+  barb?: { color: string; opacity: number; gap?: number };
 }
 
 const g = (n: number): string => (Math.round(n * 10) / 10).toString();
@@ -85,13 +87,13 @@ export function feather(base: Pt, tip: Pt, o: Feather): string {
     out += el(line([at(from - 0.05, 0), ...tail.map((u) => at(u, -half(u) * kl * 0.96)), ...tail.map((u) => at(u, half(u) * kr * 0.96)).reverse()], true), `fill="${o.end}" fill-opacity=".8"`);
   }
   let barbs = '';
-  for (let u = o.plain ? 1 : (o.from ?? 0.3); u < 0.93; u += 2.3 / L) {
+  for (let u = o.plain ? 1 : (o.from ?? 0.3); u < 0.93; u += (o.barb?.gap ?? 2.3) / L) {
     const n = u + 0.075;
     const j = between(r, 0.8, 0.95);
     const [a, b, c] = [at(u, 0), at(n, -Math.min(half(u), half(n)) * kl * j), at(n, Math.min(half(u), half(n)) * kr * j)];
     barbs += `M${g(b[0])} ${g(b[1])}L${g(a[0])} ${g(a[1])}L${g(c[0])} ${g(c[1])}`;
   }
-  if (barbs) out += el(barbs, 'fill="none" stroke="#000" stroke-width=".3" stroke-opacity=".3"');
+  if (barbs) out += el(barbs, `fill="none" stroke="${o.barb?.color ?? '#000'}" stroke-width=".3" stroke-opacity="${o.barb ? g(o.barb.opacity) : '.3'}"`);
   if (cut) out += el(cut, 'fill="#070405" fill-opacity=".72"');
   if (o.edge) out += el(line(run(kr * 0.95).slice(2)), `fill="none" stroke="${o.edge}" stroke-width=".55" stroke-opacity=".75" stroke-linecap="round"`);
   const shaft = us.slice(0, 15);

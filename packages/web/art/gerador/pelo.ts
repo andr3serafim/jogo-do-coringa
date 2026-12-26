@@ -538,3 +538,151 @@ export function sleek(o: Sleek): string {
   }
   return `${under}<g fill="none" stroke-linecap="round" stroke-width="${o.width ?? 0.45}">${body}</g>`;
 }
+
+/** O pente que se deita ao longo da beira: a menos de `reach` dela, o fio corre com o contorno, e a silhueta fica lisa (o cavalo não é felpudo). */
+export function hug(base: Comb, body: Bulk, reach = 5): Comb {
+  return (x, y) => {
+    const c = base(x, y);
+    const k = clamp(1 + body.edge(x, y) / reach);
+    if (k <= 0) return c;
+    const [gx, gy] = [body.edge(x + 1, y) - body.edge(x - 1, y), body.edge(x, y + 1) - body.edge(x, y - 1)];
+    const l = Math.hypot(gx, gy);
+    if (l < 0.05) return c;
+    let [tx, ty] = [-gy / l, gx / l];
+    if (tx * Math.cos(c.dir) + ty * Math.sin(c.dir) < 0) [tx, ty] = [-tx, -ty];
+    // Um pouco para dentro: a ponta não passa da beira.
+    [tx, ty] = [tx - (gx / l) * 0.12, ty - (gy / l) * 0.12];
+    return { dir: Math.atan2(Math.sin(c.dir) * (1 - k) + ty * k, Math.cos(c.dir) * (1 - k) + tx * k), s: c.s };
+  };
+}
+
+/** O contorno do corpo como caminho, na altura `level` da distância à beira: para recortar o pelo curto numa silhueta limpa. */
+export function contour(body: Bulk, box: readonly [number, number, number, number], level = -0.8, step = 1.5): string {
+  const [nx, ny] = [Math.ceil((box[2] - box[0]) / step) + 1, Math.ceil((box[3] - box[1]) / step) + 1];
+  const v = (i: number, j: number): number => (i <= 0 || j <= 0 || i >= nx || j >= ny ? 9 : body.edge(box[0] + i * step, box[1] + j * step) - level);
+  const next = new Map<string, { to: string; p: Pt }>();
+  const cut = (i: number, j: number, k: number, l: number): { id: string; p: Pt } => {
+    const [a, b] = [v(i, j), v(k, l)];
+    const t = a / (a - b);
+    const first = i < k || j < l;
+    return { id: first ? `${i},${j},${k},${l}` : `${k},${l},${i},${j}`, p: [box[0] + (i + (k - i) * t) * step, box[1] + (j + (l - j) * t) * step] };
+  };
+  for (let j = 0; j < ny; j++) {
+    for (let i = 0; i < nx; i++) {
+      // Anda pela célula no sentido do relógio: cada entrada (fora → dentro) se liga à saída seguinte.
+      const c: [number, number][] = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
+      const inside = c.map(([x, y]) => v(x, y) < 0);
+      for (let s = 0; s < 4; s++) {
+        if (inside[s] || !inside[(s + 1) % 4]) continue;
+        let q = (s + 1) % 4;
+        while (inside[(q + 1) % 4]) q = (q + 1) % 4;
+        const from = cut(...c[s]!, ...c[(s + 1) % 4]!);
+        const to = cut(...c[q]!, ...c[(q + 1) % 4]!);
+        next.set(from.id, { to: to.id, p: from.p });
+      }
+    }
+  }
+  let out = '';
+  while (next.size) {
+    const start = next.keys().next().value!;
+    const loop: Pt[] = [];
+    for (let id = start; next.has(id); ) {
+      const n = next.get(id)!;
+      next.delete(id);
+      loop.push(n.p);
+      id = n.to;
+    }
+    if (loop.length < 8) continue;
+    // Meio de cada lado como ponto, canto como controle: a escada da grade some.
+    const mid = loop.map((p, i): Pt => { const n = loop[(i + 1) % loop.length]!; return [(p[0] + n[0]) / 2, (p[1] + n[1]) / 2]; });
+    out += `M${f(mid.at(-1)![0])} ${f(mid.at(-1)![1])}` + loop.map((p, i) => `Q${f(p[0])} ${f(p[1])} ${f(mid[i]![0])} ${f(mid[i]![1])}`).join('') + 'Z';
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// Crina e cauda
+
+/** Uma mecha comprida: a linha do meio, a meia-largura na parte mais cheia e o tom dela (de -1, na sombra, a 1, na luz). */
+export interface Lock {
+  path: readonly Pt[];
+  w: number;
+  tone?: number;
+}
+
+/**
+ * Cabelo comprido (crina, cauda): cada mecha é um corpo que nasce fino, enche e acaba em ponta, com fios por cima que correm com ela, do lado da
+ * sombra para o lado da luz, e se soltam no fim. `paint` dá a cor do ponto `x, y` para um tom de 0 (fundo) a 1 (brilho). A primeira fica embaixo.
+ */
+export function tress(seed: number, locks: readonly Lock[], paint: (x: number, y: number, k: number) => string, o: { strands?: number; width?: number; lit?: 1 | -1 } = {}): string {
+  const r = rng(seed);
+  const n = o.strands ?? 7;
+  const lit = o.lit ?? 1;
+  let out = '';
+  for (const lock of locks) {
+    const c = sample(lock.path, 10);
+    const count = lock.w < 1.5 ? 8 : 12;
+    const pts = Array.from({ length: count }, (_, i) => c[Math.round((i / (count - 1)) * (c.length - 1))]!);
+    const nrm = pts.map((_, i): Pt => {
+      const [a, b] = [pts[Math.max(0, i - 1)]!, pts[Math.min(count - 1, i + 1)]!];
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
+    });
+    const wide = (u: number): number => lock.w * (0.2 + 0.8 * Math.sin(Math.PI * Math.min(0.5, u * 1.3))) * Math.max(0, 1 - u ** 2.2) ** 0.8;
+    const side = (q: (u: number) => number): Pt[] => pts.map((p, i) => { const u = i / (count - 1); return [p[0] + nrm[i]![0] * q(u), p[1] + nrm[i]![1] * q(u)]; });
+    const curve = (line: readonly Pt[], from = 0): string =>
+      line.slice(from).map(([x, y], i, all) => (i === 0 ? `M${f(x)} ${f(y)}` : i < all.length - 1 ? `Q${f(x)} ${f(y)} ${f((x + all[i + 1]![0]) / 2)} ${f((y + all[i + 1]![1]) / 2)}` : `L${f(x)} ${f(y)}`)).join('');
+    const mid = pts[Math.floor(count / 3)]!;
+    const tone = (lock.tone ?? 0) * 0.16;
+    const [a, b] = [side((u) => wide(u)), side((u) => -wide(u)).reverse()];
+    out += `<path d="${curve(a)}${curve(b).replace('M', 'L')}Z" fill="${paint(mid[0], mid[1], clamp((lock.w < 1.5 ? 0.42 : 0.3) + tone))}"/>`;
+    const own = lock.w < 1.5 ? Math.min(n, 1) : n;
+    for (let i = 0; i < own; i++) {
+      const q = ((i + 0.5) / own) * 2 - 1 + between(r, -0.1, 0.1);
+      const wave = between(r, -0.18, 0.18);
+      const phase = between(r, 0, 6);
+      // No fim da mecha o fio se solta um pouco para fora dela.
+      const free = q * lock.w * between(r, 0.1, 0.5);
+      const line = side((u) => wide(u) * (q * 0.92 + wave * Math.sin(u * 5 + phase)) + free * u ** 3);
+      const stop = count - Math.floor(between(r, 0, 3));
+      const k = clamp(0.36 + tone + q * lit * 0.3 + between(r, -0.2, 0.26));
+      out += `<path d="${curve(line.slice(0, stop))}" fill="none" stroke="${paint(mid[0], mid[1], k)}" stroke-width="${f((o.width ?? 0.7) * between(r, 0.6, 1.3))}" stroke-linecap="round"/>`;
+    }
+  }
+  return out;
+}
+
+/**
+ * O cabelo comprido em tufos: cada tufo nasce espalhado pela raiz e as mechas dele se juntam na ponta. `lane` dá o caminho do tufo em `t` (de 0 a 1 ao
+ * longo da raiz); `span` é o quanto da raiz um tufo ocupa. De um lado do tufo fica a sombra, do outro a luz.
+ */
+export function tufts(seed: number, o: { n: number; per: number; span: number; lane: (t: number, r: () => number) => Pt[]; w: number; gather?: number; lit?: 1 | -1; order?: (t: number) => number }): Lock[] {
+  const r = rng(seed);
+  const gather = o.gather ?? 0.85;
+  const lit = o.lit ?? 1;
+  const all: { key: number; locks: Lock[] }[] = [];
+  for (let i = 0; i < o.n; i++) {
+    const t = clamp((i + between(r, 0.2, 0.8)) / o.n);
+    const own = between(r, 0, 1);
+    const still = (): number => own;
+    const mid = o.lane(t, still);
+    const [a, b] = [o.lane(clamp(t - o.span), still)[0]!, o.lane(clamp(t + o.span), still)[0]!];
+    const locks: Lock[] = [{ path: mid, w: o.w * 2.1, tone: -1.6 }];
+    const back: Lock[] = [];
+    for (let j = 0; j < o.per; j++) {
+      const s = ((j + between(r, 0.1, 0.9)) / o.per) * 2 - 1;
+      const off: Pt = s < 0 ? [(a[0] - mid[0]![0]) * -s, (a[1] - mid[0]![1]) * -s] : [(b[0] - mid[0]![0]) * s, (b[1] - mid[0]![1]) * s];
+      const long = between(r, 0.78, 1.04);
+      const loose = between(r, -1, 1);
+      const path = mid.map((p, k): Pt => {
+        const u = k / (mid.length - 1);
+        const open = 1 - gather * Math.min(1, u * 1.35) ** 0.8;
+        const [x, y] = [mid[0]![0] + (p[0] - mid[0]![0]) * long, mid[0]![1] + (p[1] - mid[0]![1]) * long];
+        return [x + off[0] * open + loose * u * o.w * 0.5, y + off[1] * open + loose * u * o.w * 1.1];
+      });
+      back.push({ path, w: o.w * between(r, 0.35, 0.95), tone: s * lit * 1.5 + between(r, -0.7, 0.7) });
+    }
+    all.push({ key: o.order ? o.order(t) : t, locks: [...locks, ...back.sort((p, q) => p.tone! - q.tone!)] });
+  }
+  return all.sort((p, q) => p.key - q.key).flatMap((g) => g.locks);
+}
