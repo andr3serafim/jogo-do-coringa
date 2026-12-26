@@ -23,7 +23,7 @@ export default function Privacy() {
         <p>Para reconhecer você ao entrar, lembrar as suas escolhas e deixar você rever as suas partidas, em qualquer aparelho. O registro das partidas serve para o seu XP e o seu nível, e vai servir para as conquistas. Não vendemos seus dados nem os usamos em anúncios.</p>
       </MenuPanel>
       <MenuPanel title="Quem vê" order={3}>
-        <p>Você e quem administra o jogo. O oponente vê o seu apelido, o seu nível e, na busca, o seu país e estado. O registro das partidas, por enquanto, só quem administra o jogo vê.</p>
+        <p>Você e quem administra o jogo. O oponente vê o seu apelido, o seu nível e, na busca, o seu país e estado. O registro das partidas, por enquanto, só quem administra o jogo vê; você vê, na Jornada, quanto XP cada uma das 10 últimas valeu.</p>
       </MenuPanel>
       <MenuPanel title="Onde fica" order={4}>
         <p>No Supabase, o serviço que guarda as contas, em servidores em São Paulo. A entrada é feita pelo Google.</p>

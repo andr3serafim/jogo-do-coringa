@@ -419,7 +419,7 @@ interface AccountOptions {
   /** As partidas da conta, da mais nova para a mais velha (ou o texto de `fixtureText`). */
   games?: string | Record<string, unknown>[];
   /** O que `my_progress` responde a cada pergunta (padrão: nada, e a tela fica sem o nível). */
-  progress?: () => Record<string, unknown> | null;
+  progress?: () => object | null;
 }
 
 /**

@@ -220,6 +220,12 @@ describe('o convidado', () => {
     expect(screen.getByText(/Entre pelo Início/)).toBeInTheDocument();
   });
 
+  it('só pede a tabela quando a partida acabou no jogo', async () => {
+    const m = mount({ signedIn: false, owner: null, level: null });
+    await m.finish({ cause: 'CONCEDE' });
+    expect(m.loadXpTable).not.toHaveBeenCalled();
+  });
+
   it('saiu da conta com a sala aberta: a partida vale para ela, e nada é dito', async () => {
     const m = mount({ signedIn: false, owner: 'u1', level: 9 });
     await m.finish();

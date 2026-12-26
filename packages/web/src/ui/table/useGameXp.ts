@@ -63,7 +63,8 @@ export function useGameXp({ room }: SessionSnapshot, { me, store, loadTable, tra
   // O convidado de verdade: quem saiu da conta com a sala aberta ainda ganha o XP dela, e aqui não se diz nada.
   const guest = ownership === null && owner === null;
   useEffect(() => {
-    if (key === null || outcome === undefined || !guest || loadTable === undefined) return;
+    // Só vale a que acabou no jogo (`worthOf`): nas outras não há o que perguntar.
+    if (key === null || outcome?.cause !== 'NORMAL' || !guest || loadTable === undefined) return;
     let live = true;
     void loadTable().then((table) => {
       const worth = table === null ? null : worthOf(table, outcome, me);

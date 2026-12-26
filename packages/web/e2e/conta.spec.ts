@@ -1,6 +1,7 @@
 // A conta de ponta a ponta (desenho das contas, 2026-12-23), sem projeto real: o Google e o Supabase são de mentira (`mockAccount`), e o
 // resto é o site construído, com a política de segurança valendo.
 import { expect, test } from '@playwright/test';
+import { progressOfLevel9 } from '../test/progress-fixtures.ts';
 import { axe, expectNoHorizontalScroll, failOnConsoleErrors, mockAccount, settled } from './helpers.ts';
 
 const enter = { name: 'Entrar com Google' };
@@ -98,18 +99,19 @@ test('com o serviço fora do ar, avisa, e o jogo segue', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Treinar' })).toBeVisible();
 });
 
-test('o Início cabe sem rolar, e os botões dos cantos não cobrem o menu, como convidado e na conta', async ({ page }) => {
-  await mockAccount(page);
+test('o Início cabe sem rolar, e os botões dos cantos não cobrem o menu, como convidado, na conta e com o nível', async ({ page }) => {
+  let progress: object | null = null;
+  await mockAccount(page, { progress: () => progress });
   await page.goto('/');
   // Os três primeiros são celulares com a barra do navegador aberta.
   const sizes = [[360, 520], [360, 560], [390, 664], [360, 640], [390, 844], [1366, 657], [320, 568]] as const;
-  const measure = async (who: 'convidado' | 'na conta') => {
+  const measure = async (who: 'convidado' | 'na conta' | 'com o nível') => {
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height });
       await settled(page);
       const { scroll, covered } = await page.evaluate(() => {
         const box = (el: Element) => el.getBoundingClientRect();
-        const corners = [...document.querySelectorAll('.menu-tema, button.conta-avatar')].map(box);
+        const corners = [...document.querySelectorAll('.menu-tema, button.conta-avatar, .conta-insignia .nivel-moldura')].map(box);
         const items = [...document.querySelectorAll('.menu-item')].map(box);
         return {
           scroll: document.documentElement.scrollHeight - document.documentElement.clientHeight,
@@ -124,4 +126,8 @@ test('o Início cabe sem rolar, e os botões dos cantos não cobrem o menu, como
   await page.getByRole('button', enter).click();
   await expect(page.getByRole('button', avatar)).toBeVisible();
   await measure('na conta');
+  progress = progressOfLevel9();
+  await page.reload();
+  await expect(page.locator('.conta-insignia')).toBeVisible();
+  await measure('com o nível');
 });
