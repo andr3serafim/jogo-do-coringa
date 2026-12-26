@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { moldura, PATENTES } from './molduras.mjs';
+import { estilos, moldura, PATENTES } from './molduras.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const web = join(here, '../../../../packages/web');
@@ -192,7 +192,7 @@ const dist = join(web, 'dist'), assets = join(dist, 'assets');
 const folhas = readdirSync(assets).filter((name) => /^(index|parts|NameStamp|Opening)-.*\.css$/.test(name)).sort((a, b) => Number(b.startsWith('index')) - Number(a.startsWith('index')));
 const css = folhas.map((name) => readFileSync(join(assets, name), 'utf8')).join('\n')
   .replace(/url\((\/assets\/[^)]+\.woff2)\)/g, (all, url) => (/latin-(?:ext|\d|wdth|standard|full)/.test(url) && !/latin-ext/.test(url) ? `url(data:font/woff2;base64,${readFileSync(join(dist, url)).toString('base64')})` : 'url(data:,)'));
-const tela = readFileSync(join(here, 'tela.html'), 'utf8').replace('/*__CSS__*/', () => css + '\n' + readFileSync(join(here, 'novo.css'), 'utf8'));
+const tela = readFileSync(join(here, 'tela.html'), 'utf8').replace('/*__CSS__*/', () => css + '\n' + readFileSync(join(here, 'novo.css'), 'utf8') + estilos());
 const out = readFileSync(join(here, 'fonte.html'), 'utf8').replace('__TELA__', () => JSON.stringify(tela).replaceAll('</', '<\\/')).replace('__CENAS__', () => JSON.stringify(telas).replaceAll('</', '<\\/'));
 writeFileSync(join(here, 'prototipo.html'), out);
 console.log(`prototipo.html: ${Math.round(out.length / 1024)} KB, ${Object.values(telas).reduce((n, m) => n + Object.keys(m).length, 0)} momentos (${folhas.join(', ')})`);

@@ -36,6 +36,9 @@ node art/gerador/render.ts --folha egipcio      # só a folha de contato
   `src/looks/<deck>/`, o PNG 3× (1248 × 1746) e a folha de contato em `art/_render/` (fora do git). Ao exportar
   `egipcio/coringa-anubis`, grava também o retrato do placar (`src/looks/egipcio/retrato-anubis.webp`, 256 × 256, a cabeça do Ídolo); o mesmo com
   `real/coringa-bufao-real` (`src/looks/real/retrato-bufao-real.webp`, a cabeça do Bufão Real).
+- `insignias.ts` desenha as oito insígnias das patentes sem SVG: `insignias/forja.ts` é um pintor de relevo (cada peça é uma silhueta com um
+  perfil, que vira altura e reflete um estúdio de mentira) e `insignias/patentes.ts`, os desenhos. Grava `src/assets/patentes/*.webp` (384 × 384,
+  qualidade 0,85) e o PNG grande em `art/_render/insignias/`; `--rascunho` faz só o PNG, em 1 a 2 s por peça.
 - A folha de contato monta cada carta como o `ArtFace` (Cinzel 900, cor de metal, aura da faixa) na mão, no campo, na mini e a 44 px.
   É ali que se confere a leitura do número e do naipe.
 

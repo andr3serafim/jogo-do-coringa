@@ -30,6 +30,7 @@ imagem entregue pelo autor do jogo, que não informou a ferramenta nem o modelo 
 | Raça Egípcia | K, J, Q, A, Coringa e o retrato | gerador em código (`gerador/egipcio/`) | 2026-12-09 |
 | Humano | 2 a 10 | gerador em código (`gerador/humano/`) | 2026-12-11 |
 | Raça Corte Real | K, J, Q, A, Coringa e o retrato | gerador em código (`gerador/real/`) | 2026-12-11 |
+| Patentes | as oito insígnias dos níveis | gerador em código (`gerador/insignias/`) | 2026-12-26 |
 
 ## Antes
 

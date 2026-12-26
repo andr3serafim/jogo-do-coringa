@@ -1,6 +1,6 @@
 /* As peças novas da progressão. Prefixo `px-`: só do protótipo. */
 .px-retrato { --lado: 68px; position: relative; display: block; flex: none; width: var(--lado); height: var(--lado); }
-.px-retrato > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.px-moldura { position: absolute; inset: -12.5%; background: center / contain no-repeat; }
 .px-foto { position: absolute; inset: 20.4%; display: grid; place-items: center; border: calc(var(--lado) * 0.028) solid var(--color-tinta); border-radius: 50%; background: var(--color-ouro); color: var(--color-tinta); font-family: var(--font-madeira); font-size: calc(var(--lado) * 0.27); line-height: 1; }
 .px-placa { position: absolute; bottom: -7%; left: 50%; min-width: 26px; padding: 1px 5px; translate: -50% 0; border: 2px solid var(--color-tinta); background: var(--color-papel); color: var(--color-tinta); font: 800 13px/1.25 var(--font-texto); font-variant-numeric: tabular-nums; text-align: center; }
 .px-medio { --lado: 76px; }
@@ -29,13 +29,13 @@
 
 /* A Jornada. */
 .px-topo { display: flex; align-items: center; gap: clamp(14px, 4vw, 24px); padding: 10px 0 8px 4px; }
-.px-patente { font-family: var(--font-madeira); font-size: clamp(14px, 4.5vw, 30px); line-height: 1.05; text-transform: uppercase; }
+.px-patente { font-family: var(--font-madeira); font-size: clamp(16px, 5.2vw, 32px); line-height: 1.05; text-transform: uppercase; }
 .px-nivel { font-size: 17px; font-weight: 700; }
 .px-conta { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; font-size: 14px; font-variant-numeric: tabular-nums; }
 .px-patentes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 4px; padding-top: 6px; }
 .px-patentes li { display: grid; justify-items: center; text-align: center; font-size: 12px; line-height: 1.25; }
 .px-patentes b { margin-top: 9px; font-size: 13px; }
-.px-patentes [data-estado='falta'] svg { filter: grayscale(1); opacity: 0.38; }
+.px-patentes [data-estado='falta'] .px-moldura { filter: grayscale(1); opacity: 0.42; }
 .px-patentes [data-estado='atual'] span:last-child { padding: 0 7px; background: var(--color-ouro); font-weight: 750; }
 .px-partidas { display: grid; }
 .px-partidas li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; }
@@ -71,7 +71,7 @@
 .px-nota[data-lado] { grid-column: auto; }
 .px-nota u { color: var(--color-ouro); font-weight: 750; text-underline-offset: 3px; }
 .px-mais { color: #6fd07f; font-weight: 800; }
-.px-fim[data-estado='subiu'], .px-fim[data-estado='patente'] { padding: 4px 0 8px 4px; }
+.px-fim[data-estado='subiu'], .px-fim[data-estado='patente'] { padding: 9px 0 8px 5px; }
 .px-fim .px-subiu { justify-content: start; font-family: var(--font-madeira); font-size: 19px; line-height: 1.1; color: var(--color-ouro); }
 .px-pontos { display: flex; gap: 7px; }
 .px-pontos i { width: 9px; height: 9px; border-radius: 50%; background: var(--color-ouro); animation: px-pisca 1.2s ease-in-out infinite alternate; }
