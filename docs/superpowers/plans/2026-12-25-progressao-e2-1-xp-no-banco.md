@@ -281,7 +281,7 @@ e devolve `TAKEN`. Quem decide a disputa é a chave primária, e não uma consul
 - [x] **Step 8:** `copia.yml`, verde. Aplicar a migração e renomear o arquivo com o número do banco. Conferir: `private.xp_log` e `private.profiles` vazias, com o XP
   desligado. `get_advisors` de segurança: só "RLS ligada sem
   regra" nas tabelas novas, de propósito.
-- [ ] **Step 9:** outra `copia.yml` e, com ela verde, `ensaio.yml`. Esperado: verdes. Merge dos dois PRs, com o sim do autor.
+- [x] **Step 9:** outra `copia.yml` e, com ela verde, `ensaio.yml`. Esperado: verdes. Merge dos dois PRs, com o sim do autor.
 
 ---
 
@@ -307,13 +307,13 @@ e devolve `TAKEN`. Quem decide a disputa é a chave primária, e não uma consul
 `create`, `join` e `createMatched` disparam a busca em `waitUntil`, fora da fila de entradas, para cada cadeira com conta. O `room` só leva `level` com `status` diferente de
 `LOBBY`: na busca, ninguém pode recusar adversário forte (§3.6).
 
-- [ ] **Step 1:** testes:
+- [x] **Step 1:** testes:
   - núcleo: `setCard` grava e reenvia o `room`; no `LOBBY` o `room` não tem `level`, e em `PLAYING` tem; convidado nunca tem; a cadeira que trocou de dono ignora o
     cartão do anterior; `nickname` nulo mantém o digitado; o nível fica na revanche; o alarme é o mesmo antes e depois de um cartão aceito e de um ignorado;
   - `account.test.ts` continua sem achar o identificador em nada, agora com o cartão;
   - Worker, com o banco de mentira: a criação responde antes de o banco responder; com o banco em 500, pendurado ou sem chave, a partida corre igual e sai uma
     linha `card.failed` sem o identificador; pela fila, os dois níveis chegam no `room` da largada.
-- [ ] **Step 2:** rodar os três arquivos. Esperado: falham. **Step 3:** implementar. **Step 4:** rodar com `test/worker/receipts.test.ts`. Esperado: passam. **Step 5:** commit.
+- [x] **Step 2:** rodar os três arquivos. Esperado: falham. **Step 3:** implementar. **Step 4:** rodar com `test/worker/receipts.test.ts`. Esperado: passam. **Step 5:** commit.
 
 ### Task 5: quanto a partida vale, para o convidado
 
@@ -326,9 +326,9 @@ e devolve `TAKEN`. Quem decide a disputa é a chave primária, e não uma consul
   `cause` não é `NORMAL`.
 - `GET /api/xp` → 200 com `XpTable`, ou 503 `UNAVAILABLE`, também com o XP desligado (`xp_table` nulo). Usa `JOIN_LIMITER` e guarda a resposta boa por 10 minutos na instância. A falha não é guardada.
 
-- [ ] **Step 1:** testes: `worthOf` com os quatro golpes, a derrota, `CONCEDE` e `ABANDONED`; `outcome.finalBlow` numa partida que acaba por vida e ausente na
+- [x] **Step 1:** testes: `worthOf` com os quatro golpes, a derrota, `CONCEDE` e `ABANDONED`; `outcome.finalBlow` numa partida que acaba por vida e ausente na
   desistência; `/api/xp` com dez pedidos faz uma chamada ao banco; com o banco fora, 503, e o pedido seguinte tenta de novo; `POST` dá 404.
-- [ ] **Step 2:** rodar. Esperado: falham. **Step 3:** implementar. **Step 4:** rodar com `packages/web/test/model/past-games.test.ts`. Esperado: passam.
+- [x] **Step 2:** rodar. Esperado: falham. **Step 3:** implementar. **Step 4:** rodar com `packages/web/test/model/past-games.test.ts`. Esperado: passam.
   **Step 5:** commit.
 
 ### Task 6: reservar o apelido
@@ -350,16 +350,16 @@ e devolve `TAKEN`. Quem decide a disputa é a chave primária, e não uma consul
 
   E `claimNickname(server, nickname, login, fetchImpl?)` em `protocol/src/client.ts`, que rejeita com `HttpError`, como `createRoom`.
 
-- [ ] **Step 1:** um teste por linha da tabela; mais um que confere que nem o apelido nem o identificador saem no console. **Step 2:** rodar. Esperado: falham.
+- [x] **Step 1:** um teste por linha da tabela; mais um que confere que nem o apelido nem o identificador saem no console. **Step 2:** rodar. Esperado: falham.
   **Step 3:** implementar. **Step 4:** rodar. Esperado: passam. **Step 5:** commit.
 
 ### Task 7: a `/privacidade` e o fechamento do PR
 
-- [ ] **Step 1:** `/privacidade`, com o texto que o autor aprovar:
+- [x] **Step 1:** `/privacidade`, com o texto que o autor aprovar:
   - **O que guardamos**, no fim do parágrafo do registro: "Dele saem o seu XP e o seu nível, que guardamos junto, com quanto cada partida valeu."
   - **Para quê**: "O registro das partidas serve para o seu XP e o seu nível, e vai servir para as conquistas."
   - **Quem vê**: "O oponente vê o seu apelido, o seu nível e, na busca, o seu país e estado."
-- [ ] **Step 2:** `packages/server/CLAUDE.md`: a conta na cadeira agora serve ao recibo e ao cartão (nível e apelido), e segue fora de mensagem e log; `callBank` é a única
+- [x] **Step 2:** `packages/server/CLAUDE.md`: a conta na cadeira agora serve ao recibo e ao cartão (nível e apelido), e segue fora de mensagem e log; `callBank` é a única
   porta para o banco. Na spec: a E2 em três entregas com os planos, o código de amigo, o título e a moldura em uso na etapa de cada um (§12.3), e a punição ligada
   só na entrega 2 (§3.3).
 - [ ] **Step 3:** advisor; push; PR para a `main`, com imagem da `/privacidade` no PC e no celular. Esperado: `check` e `e2e` verdes. Merge (squash), com o sim do autor.
