@@ -154,10 +154,14 @@ describe('o XP no fim da partida', () => {
     expect(box()).toHaveTextContent('+100 XP');
   });
 
-  it('entrou na conta com a sala aberta: diz que esta não vale, e não pergunta', async () => {
+  it('entrou na conta com a sala aberta: diz que nela não vale, também depois da revanche, e não pergunta', async () => {
     const m = mount({ owner: null, level: null });
     await m.finish();
-    expect(box()).toHaveTextContent('Você entrou na conta com a partida aberta: esta não vale XP. A próxima já vale.');
+    const text = 'Você entrou na conta com a sala aberta: as partidas dela não valem XP. Numa sala nova, já valem.';
+    expect(box()).toHaveTextContent(text);
+    // O servidor grava a conta do assento só ao criar, entrar ou buscar: a revanche segue sem ela.
+    await m.finish({ gameNo: 2 });
+    expect(box()).toHaveTextContent(text);
     await m.ask(all);
     expect(m.auth.progress).not.toHaveBeenCalled();
   });
@@ -255,6 +259,16 @@ describe('Desistir diz quanto custa', () => {
     m.answers({ nextLoss });
     const dialog = await warning(m);
     expect(dialog).toHaveAccessibleDescription(text);
+  });
+
+  it('quem tem menos XP que o preço perde só o que tem; quem não tem nada, nada', async () => {
+    const poor = mount();
+    poor.answers({ nextLoss: 100, xp: 20 });
+    expect(await warning(poor)).toHaveAccessibleDescription('Você perde a partida por W.O. e 20 de XP.');
+    poor.unmount();
+    const broke = mount();
+    broke.answers({ nextLoss: 50, xp: 0 });
+    expect(await warning(broke)).toHaveAccessibleDescription(TODAY);
   });
 
   it('sem resposta do banco, avisa que pode custar', async () => {

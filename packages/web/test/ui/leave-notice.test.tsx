@@ -82,6 +82,11 @@ describe('o aviso de quem saiu', () => {
     expect(dialog()).not.toBeNull();
   });
 
+  it('quem saiu sem ter XP a perder não é avisado de "0 XP"', async () => {
+    await setup({ xp: 0, level: 1, have: 0, need: 120, losses: [left({ xp: 0, levelBefore: 1, levelAfter: 1 })] });
+    expect(dialog()).toBeNull();
+  });
+
   it('sem saída por ver, não há aviso', async () => {
     await setup({});
     expect(dialog()).toBeNull();

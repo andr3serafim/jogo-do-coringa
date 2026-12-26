@@ -26,9 +26,12 @@ export function useConcedeWarning({ room }: SessionSnapshot, { me, store, menuOp
 
   if (!costs || progress?.nextLoss === null) return undefined;
   if (progress === null) return `${CONCEDE_START} pode perder XP.`;
+  // A perda para no zero: quem tem menos que o preço perde só o que tem.
+  const loss = Math.min(progress.nextLoss, progress.xp);
+  if (loss === 0) return undefined;
   return (
     <>
-      {CONCEDE_START} <b className="whitespace-nowrap font-extrabold text-ouro">{numberText(progress.nextLoss)} de XP</b>.{concedeExtra(progress.nextLoss)}
+      {CONCEDE_START} <b className="whitespace-nowrap font-extrabold text-ouro">{numberText(loss)} de XP</b>.{concedeExtra(loss)}
     </>
   );
 }

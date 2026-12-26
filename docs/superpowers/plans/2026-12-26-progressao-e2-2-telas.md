@@ -155,7 +155,7 @@ sem ler `owner` ali, ele some no primeiro `saveLastSeq`.
 | Ninguém | uma conta, ou sem o campo | Nada |
 | Alguém | a mesma, com `level` no próprio assento | "XP a caminho", a linha, ou "O XP desta partida vai aparecer na sua Jornada." |
 | Alguém | a mesma sem `level`, ou sem o campo | "XP a caminho" e a linha; se não vier, nada |
-| Alguém | `null` ou outra | "Você entrou na conta com a partida aberta: esta não vale XP. A próxima já vale." |
+| Alguém | `null` ou outra | "Você entrou na conta com a sala aberta: as partidas dela não valem XP. Numa sala nova, já valem." (a frase do protótipo prometia a próxima, mas a revanche segue no mesmo assento) |
 
 **Entrega:**
 

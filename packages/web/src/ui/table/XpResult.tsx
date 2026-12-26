@@ -51,7 +51,7 @@ function Content({ xp, outcome, opponent }: XpResultProps) {
     case 'late':
       return <p className="xp-nota">O XP desta partida vai aparecer na sua Jornada.</p>;
     case 'midway':
-      return <p className="xp-nota">Você entrou na conta com a partida aberta: esta não vale XP. A próxima já vale.</p>;
+      return <p className="xp-nota">Você entrou na conta com a sala aberta: as partidas dela não valem XP. Numa sala nova, já valem.</p>;
     case 'guest':
       return <GuestXp worth={xp.worth} won={xp.won} />;
     case 'line':

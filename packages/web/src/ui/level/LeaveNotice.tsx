@@ -30,6 +30,8 @@ export function LeaveNotice() {
 
   const { losses, level, have, need } = progress;
   const total = losses.reduce((sum, { xp }) => sum + xp, 0);
+  // Saiu sem ter XP a perder (a perda para no zero): não há o que contar.
+  if (total === 0) return null;
   const understood = () => store.dismissLosses(last.appliedAt);
   return (
     <Modal open onClose={understood} labelledBy={titleId} describedBy={textId} className="w-[min(92vw,26rem)]">
