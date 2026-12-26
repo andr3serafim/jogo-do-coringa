@@ -75,6 +75,8 @@ export interface Hide {
   /** O desfoque que junta os pontos e o filtro da textura, por cima de tudo. */
   haze: string;
   grain?: string;
+  /** O passo do arredondamento da cor (10): em pedra lisa e escura, um passo menor não deixa a sombra listrar. */
+  fine?: number;
 }
 
 /** A pele: pontos da cor da luz, juntados e recortados. */
@@ -89,7 +91,7 @@ export function hide(o: Hide): string {
       run = '';
     };
     for (let x = o.box[0] + (row % 2 ? o.step / 2 : 0); x <= o.box[2]; x += o.step) {
-      const c = o.where(x, y) ? coarse(lit(o.tint(x, y), o.light(x, y), 1, 1), 10) : '';
+      const c = o.where(x, y) ? coarse(lit(o.tint(x, y), o.light(x, y), 1, 1), o.fine ?? 10) : '';
       if (c !== run) flush();
       if (c && !run) [run, x0] = [c, x];
       x1 = x;
