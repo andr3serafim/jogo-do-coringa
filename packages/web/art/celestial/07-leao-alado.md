@@ -1,8 +1,8 @@
 # Celestial 7: Leão Alado
 
 - **Faixa:** 3 (ser ancestral, com poder sobrenatural). **Metal do valor e do naipe:** `#ffe9a8` (`src/looks/catalog.ts`).
-- **Arquivos:** `07-leao-alado.svg` (origem em camadas, gerada por `art/gerador/celestial/07-leao-alado.ts`),
-  `src/looks/celestial/07-leao-alado.webp` (jogo, 416 × 582).
+- **Arquivos:** `07-leao-alado.svg` (origem em camadas, gerada por `art/gerador/celestial/07-leao-alado.ts`, com as matérias de
+  `pelo.ts`, `asa.ts` e `natureza.ts`), `src/looks/celestial/07-leao-alado.webp` (jogo, 416 × 582).
 - **Camadas do SVG:** `fundo` (`c07-fundo-longe`: o céu ametista, estrelas e a lua cheia enorme com crateras; `c07-fundo-meio`: o
   brilho da lua atrás da figura), `criatura` (sombra, corpo com a asa erguida, a juba e o babado da cara, detalhe com o rosto, os dedos
   e a coxa, luz de recorte de ouro), `primeiro-plano` (o rochedo), `efeitos` (poeira de ouro em volta da lua), `moldura`, `guia-valor`
@@ -12,6 +12,9 @@
 
 - **Criatura e pose:** o leão alado de corpo inteiro, sentado de perfil no alto de um rochedo, virado para a esquerda, a cabeça
   erguida e séria; a asa aberta para o alto; a juba cheia desce em mechas até o peito e escurece para o ametista nas pontas.
+- **Pelo, juba e pedra:** a cabeça e o corpo são relevos com o pelo curto por cima; a juba nasce na margem da face e cai em tufos, do
+  ouro à ametista. As asas vão pena a pena, com o lado de cá em sombra ametista e a beira acesa pela lua; aparecem as duas patas de
+  trás, com dedos e garras. O rochedo é pedra em facetas, com poucas rachaduras.
 - **Cena:** o alto de um rochedo à noite, diante de uma lua cheia enorme.
 - **Luz e poder:** faixa 3: recorte de ouro. A lua acende o contorno por trás; as penas têm a borda de ouro.
 - **Paleta:** ametista e ouro.

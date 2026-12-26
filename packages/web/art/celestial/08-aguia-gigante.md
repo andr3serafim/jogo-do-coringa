@@ -1,8 +1,8 @@
 # Celestial 8: Águia Gigante
 
 - **Faixa:** 4 (colosso: o ambiente inteiro se curva em volta). **Metal do valor e do naipe:** `#ffe9b8` (`src/looks/catalog.ts`).
-- **Arquivos:** `08-aguia-gigante.svg` (origem em camadas, gerada por `art/gerador/celestial/08-aguia-gigante.ts`),
-  `src/looks/celestial/08-aguia-gigante.webp` (jogo, 416 × 582).
+- **Arquivos:** `08-aguia-gigante.svg` (origem em camadas, gerada por `art/gerador/celestial/08-aguia-gigante.ts`, com as matérias de
+  `pelo.ts`), `src/looks/celestial/08-aguia-gigante.webp` (jogo, 416 × 582).
 - **Camadas do SVG:** `fundo` (`c08-fundo-longe`: o poente, o sol baixo e as faixas de nuvem acesas por baixo; `c08-fundo-meio`: a
   serra), `criatura` (sombra, corpo com a cabeça, o bico e as penas do pescoço em escamas, detalhe com o olho e a sobrancelha, luz de
   recorte de ouro), `primeiro-plano` (o escuro que sobe pelo pé do pescoço), `efeitos` (brasas no ar do poente), `moldura`, `guia-valor`
@@ -11,7 +11,10 @@
 ## A cena
 
 - **Criatura e pose:** retrato de perfil da águia gigante, virada para a esquerda, a cabeça e o pescoço enchendo a carta: o bico em
-  gancho, o olho âmbar sob a sobrancelha de osso, as penas do pescoço em escamas do ouro da nuca ao bronze escuro do peito.
+  gancho, o olho âmbar sob a sobrancelha de osso, as penas do pescoço do cobre aceso da frente ao bronze escuro das costas.
+- **Penas e bico:** a cabeça e o pescoço são um relevo só, vestido de penas em lança: miúdas na cera, maiores para o peito, eriçadas e
+  inteiras na nuca. O sol acende a beira da frente pena por pena, e as costas caem no escuro. O bico, aberto, tem cera com narina,
+  estrias, língua e canto de boca; no céu, nuvens finas em faixas e três serras.
 - **Cena:** o poente sobre uma serra; ela encara o sol baixo.
 - **Luz e poder:** faixa 4: o sol acende o bico e a frente do peito por baixo; recorte de ouro.
 - **Paleta:** cobre e bronze.

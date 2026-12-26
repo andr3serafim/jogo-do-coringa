@@ -1,8 +1,8 @@
 # Celestial 4: Cervo Branco
 
 - **Faixa:** 2 (maior, recorte de luz forte). **Metal do valor e do naipe:** `#f0e6b8` (`src/looks/catalog.ts`).
-- **Arquivos:** `04-cervo-branco.svg` (origem em camadas, gerada por `art/gerador/celestial/04-cervo-branco.ts`),
-  `src/looks/celestial/04-cervo-branco.webp` (jogo, 416 × 582).
+- **Arquivos:** `04-cervo-branco.svg` (origem em camadas, gerada por `art/gerador/celestial/04-cervo-branco.ts`, com as matérias de
+  `pelo.ts` e `natureza.ts`), `src/looks/celestial/04-cervo-branco.webp` (jogo, 416 × 582).
 - **Camadas do SVG:** `fundo` (`c04-fundo-longe`: a floresta escura e a luz atrás da cabeça; `c04-fundo-meio`: raios de sol entre os
   troncos e a névoa), `criatura` (sombra, corpo com a cabeça, o pescoço e a galhada de luz, detalhe com os olhos e o focinho, luz de
   recorte de ouro), `primeiro-plano` (samambaias escuras nos dois cantos de baixo), `efeitos` (vaga-lumes e poeira de luz), `moldura`,
@@ -12,6 +12,9 @@
 
 - **Criatura e pose:** o cervo branco de frente, cabeça e peito, simétrico; a galhada é de luz, aberta para os dois lados como um par
   de asas, com folhas e estrelas nas pontas.
+- **Pelo e osso:** a cabeça e o pescoço são um relevo de massas: testa, arcada sobre o olho, osso do nariz, bochecha e gola. O pelo
+  branco é curto e assentado no rosto e longo na gola; a sombra é verde-azulada. A galhada é de luz e nasce do pelo, com base; os
+  troncos têm casca, e os raios saem de trás da testa.
 - **Cena:** uma floresta funda na névoa; o sol atravessa os troncos logo atrás da cabeça.
 - **Luz e poder:** faixa 2: recorte de ouro forte. Os raios saem de trás da cabeça; o pelo branco tem a sombra verde-azulada.
 - **Paleta:** esmeralda profundo e ouro.

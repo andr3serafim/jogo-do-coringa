@@ -32,6 +32,9 @@ node art/gerador/render.ts --folha egipcio      # só a folha de contato
   `molhado.ts` (a pele lisa pintada ponto a ponto pela luz da cena, `hide`; também o basalto do Coringa Anúbis), `escama.ts` (couro de
   réptil), `pena.ts`, `fogo.ts`, `casca.ts` (madeira morta) e `natureza.ts` (rocha, serra nevada, pinheiros). Pelo e pena pesam no SVG (até
   1,3 MB); o WebP do jogo não passa de 42 KB.
+- As matérias que o Celestial somou (2026-12-26): em `pelo.ts`, o pelo curto e assentado (`sleek`, com `hug` para ele seguir a beira e `contour`
+  para recortá-lo), a crina em fitas (`tress`) e em tufos (`tufts`); `asa.ts`, a asa inteira, do osso às penas de voo; `nuvem.ts`, a nuvem com
+  volume; `tecido.ts`, o pano em pregas. A Baleia usa a pele de `molhado.ts`.
 - `render.ts` desenha o SVG no Chromium do Playwright (dependência da web): grava o WebP do jogo (416 × 582, qualidade 0,82) em
   `src/looks/<deck>/`, o PNG 3× (1248 × 1746) e a folha de contato em `art/_render/` (fora do git). Ao exportar
   `egipcio/coringa-anubis`, grava também o retrato do placar (`src/looks/egipcio/retrato-anubis.webp`, 256 × 256, a cabeça do Ídolo); o mesmo com

@@ -4,7 +4,7 @@ De onde veio cada imagem das aparências. Uma linha por troca: quando uma carta 
 um ilustrador), a linha nova entra no topo da tabela do deck, com a ferramenta, o modelo, a data, o pedido usado e a página dos termos
 de uso (bíblia de arte, §6).
 
-## Estado atual (2026-12-25)
+## Estado atual (2026-12-26)
 
 As 46 cartas e os dois retratos do placar são desenho original do projeto, feito por código numa conversa com o Claude (Anthropic), sem
 modelo de imagem, sem decalque e sem imagem de terceiros. A exceção é o Coringa do deck Humano que a abertura revela (2026-12-16): uma
@@ -23,6 +23,7 @@ imagem entregue pelo autor do jogo, que não informou a ferramenta nem o modelo 
 | Abertura | o Coringa do deck Humano revelado na abertura (`humano/coringa-humano.webp`, 1248 × 1746; no jogo, `src/assets/abertura/coringa-humano.webp`, 520 × 728, qualidade 82) | imagem entregue pelo autor do jogo (ferramenta e modelo não informados), sem metadados além do perfil de cor | 2026-12-16 |
 | Bestiário (Bestial, no jogo) | 2 a 10, refeitas na execução (a mesma criatura, a mesma cena, a mesma família de cor); no 10, só a matéria do corpo e a torre | gerador em código (`gerador/bestiario/`) | 2026-12-25 |
 | Bestiário | 2 a 10 | gerador em código (`gerador/bestiario/`) | 2026-12-09 |
+| Celestial | 2 a 10, refeitas na execução (a mesma criatura, a mesma cena, a mesma família de cor) | gerador em código (`gerador/celestial/`) | 2026-12-26 |
 | Celestial | 2 a 10 | gerador em código (`gerador/celestial/`) | 2026-12-09 |
 | Deck Egípcio | 2 a 10 | gerador em código (`gerador/egito/`) | 2026-12-25 |
 | Raça Egípcia | o Coringa e o retrato, polidos: a pedra pintada pela luz, a peruca que cinge a cabeça, joias, vasos e chão novos | gerador em código (`gerador/egipcio/`) | 2026-12-25 |
