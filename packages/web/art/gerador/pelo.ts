@@ -318,6 +318,8 @@ export interface Coat {
   loose?: boolean;
   /** A variação de cor de mecha para mecha. */
   vary?: number;
+  /** A força da sombra do tufo e do subpelo (0,34 e 0,36 por padrão): no pelo branco, mais clara, ou o branco vira cinza. */
+  deep?: number;
 }
 
 /** Sorteia raízes que não se encostam (disco de Poisson), sempre as mesmas para a mesma semente. */
@@ -385,13 +387,14 @@ export function fur(o: Coat): string {
   locks.sort((a, b) => b.s - a.s);
   // O subpelo: pontos largos da cor local, bem mais escura, juntados por tom. Nenhum buraco entre as mechas, e nada passa da beira.
   const step = Math.max(1.8, Math.min(...locks.slice(0, 400).map((k) => gapOf(k.x, k.y))) * 1.15);
+  const under0 = (o.deep ?? 0.34) + 0.02;
   const dots = new Map<string, string>();
   for (let y = o.loose ? 1e9 : o.box[1]; y <= o.box[3]; y += step) {
     for (let x = o.box[0]; x <= o.box[2]; x += step) {
       if (o.body.edge(x, y) > -step * 1.5 || ![0, step, -step].every((k) => o.where(x + k, y) && o.where(x, y + k))) continue;
       const at = o.light(x, y, o.comb(x, y).dir).diffuse;
       const t = o.tint(x, y);
-      const c = hexOf([t[0] * at[0] * 0.36, t[1] * at[1] * 0.36, t[2] * at[2] * 0.36]).replace(/[0-9a-f]{2}/g, (h) => Math.min(255, Math.round(Number.parseInt(h, 16) / 7) * 7).toString(16).padStart(2, '0'));
+      const c = hexOf([t[0] * at[0] * under0, t[1] * at[1] * under0, t[2] * at[2] * under0]).replace(/[0-9a-f]{2}/g, (h) => Math.min(255, Math.round(Number.parseInt(h, 16) / 7) * 7).toString(16).padStart(2, '0'));
       dots.set(c, (dots.get(c) ?? '') + `M${f(x)} ${f(y)}h0`);
     }
   }
@@ -419,7 +422,7 @@ export function fur(o: Coat): string {
     const v = 1 + (between(r, -1, 1) + patch(x, y) * 0.8) * (o.vary ?? 0.26);
     const sheen = clamp((t[0] + t[1] + t[2]) / 0.3);
     const tone = (k: number, gl: number): string => hexOf([0, 1, 2].map((c) => (t[c]! * at.diffuse[c]! * k + at.gloss[c]! * gl * sheen + at.halo[c]! * gl) * v) as unknown as Vec);
-    body += `<path d="${lens(x, y, ux * L * 0.94, uy * L * 0.94, bow, w * 1.9)}" fill="${tone(0.34, 0)}"/>`;
+    body += `<path d="${lens(x, y, ux * L * 0.94, uy * L * 0.94, bow, w * 1.9)}" fill="${tone(o.deep ?? 0.34, 0)}"/>`;
     // O tufo tem corpo: os fios do lado da luz são claros; os do outro lado, escuros. De dois em dois, no mesmo tom.
     const lit = -uy * at.from[0] + ux * at.from[1] >= 0 ? 1 : -1;
     const tones = Math.ceil(n / 2);
@@ -450,4 +453,88 @@ export function within(poly: readonly Pt[], x: number, y: number): boolean {
     if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) hit = !hit;
   }
   return hit;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// O pelo curto
+
+export interface Sleek {
+  seed: number;
+  where: (x: number, y: number) => boolean;
+  box: readonly [number, number, number, number];
+  comb: Comb;
+  body: Bulk;
+  light: ReturnType<typeof lighting>;
+  tint: (x: number, y: number) => Vec;
+  length: (x: number, y: number) => number;
+  /** A distância entre fios e a espessura deles. */
+  gap: number;
+  width?: number;
+  wild?: number;
+  lift?: number;
+  haze?: string;
+  /** A diferença de fio para fio, e a de região para região. */
+  vary?: number;
+  patchy?: number;
+  /** Só os fios, sem a pele por baixo. */
+  loose?: boolean;
+}
+
+/**
+ * O pelo curto e assentado (o rosto do cervo, o corpo do cavalo): a pele lisa, já com a luz do corpo, e por cima fios finos da mesma cor, um pouco
+ * mais claros ou mais escuros. Quem dá a forma é a luz; o fio só dá a direção e quebra a beira. Pesa muito menos que os tufos do `fur`.
+ */
+export function sleek(o: Sleek): string {
+  const r = rng(o.seed + 11);
+  const wild = o.wild ?? 0.16;
+  const vary = o.vary ?? 0.16;
+  const patchy = o.patchy ?? 0.07;
+  const drift = (x: number, y: number): number => Math.sin(x * 0.15 + y * 0.06 + o.seed) * 0.5 + Math.sin(y * 0.19 - x * 0.08 + o.seed * 2) * 0.5;
+  const patch = (x: number, y: number): number => Math.sin(x * 0.37 + Math.sin(y * 0.21 + o.seed) * 1.7) * Math.sin(y * 0.29 + Math.sin(x * 0.23 - o.seed) * 1.9);
+  const paint = (x: number, y: number, dir: number, v: number, gl: number): string => {
+    const at = o.light(x, y, dir);
+    const t = o.tint(x, y);
+    const c = [0, 1, 2].map((i) => (t[i]! * at.diffuse[i]! + (at.gloss[i]! + at.halo[i]!) * gl) * v) as unknown as Vec;
+    return hexOf(c).replace(/[0-9a-f]{2}/g, (h) => Math.min(255, Math.round(Number.parseInt(h, 16) / 6) * 6).toString(16).padStart(2, '0'));
+  };
+  let under = '';
+  if (!o.loose) {
+    const step = 1.7;
+    const dots = new Map<string, string>();
+    for (let y = o.box[1]; y <= o.box[3]; y += step) {
+      for (let x = o.box[0]; x <= o.box[2]; x += step) {
+        if (o.body.edge(x, y) > -step || !o.where(x, y)) continue;
+        const c = paint(x, y, o.comb(x, y).dir, 0.88, 0);
+        dots.set(c, (dots.get(c) ?? '') + `M${f(x)} ${f(y)}h0`);
+      }
+    }
+    under = `<g fill="none" stroke-linecap="round" stroke-width="${f(step * 2.2)}"${o.haze ? ` filter="url(#${o.haze})"` : ''}>${[...dots].map(([c, d]) => `<path d="${d}" stroke="${c}"/>`).join('')}</g>`;
+  }
+  const hairs = roots(o.seed, o.box, o.gap, o.where).map(([x, y]) => {
+    const c = o.comb(x, y);
+    const n = o.body.normal(x, y);
+    const out = Math.hypot(n[0], n[1]) * (o.lift ?? 0.12);
+    const dir = Math.atan2(Math.sin(c.dir) + n[1] * out, Math.cos(c.dir) + n[0] * out) + (between(r, -1, 1) * 0.7 + drift(x, y) * 0.6) * wild;
+    return { x, y, dir, s: c.s + between(r, -3, 3) };
+  });
+  hairs.sort((a, b) => b.s - a.s);
+  // Em telha, por faixas: dentro de cada faixa, os fios do mesmo tom são um caminho só.
+  const band = Math.max(60, Math.ceil(hairs.length / 14));
+  let body = '';
+  for (let i = 0; i < hairs.length; i += band) {
+    const tones = new Map<string, string>();
+    for (const h of hairs.slice(i, i + band)) {
+      const L = o.length(h.x, h.y) * between(r, 0.65, 1.3);
+      // Quem nasce na beira recua a raiz: fio nenhum fica solto no ar.
+      const back = o.loose ? 0 : 0.35 * L * clamp(1 + o.body.edge(h.x, h.y) / 4);
+      const [ux, uy] = [Math.cos(h.dir) * L, Math.sin(h.dir) * L];
+      const bow = between(r, -0.09, 0.09);
+      const u = between(r, -1, 1);
+      const c = paint(h.x, h.y, h.dir, 1 + u * vary + patch(h.x, h.y) * patchy, Math.max(0, u));
+      const [x, y] = [h.x - (ux * back) / L, h.y - (uy * back) / L];
+      tones.set(c, (tones.get(c) ?? '') + `M${f(x)} ${f(y)}q${f(ux * 0.5 - uy * bow)} ${f(uy * 0.5 + ux * bow)} ${f(ux)} ${f(uy)}`.replace(/ -/g, '-').replace(/(^|[^\d.])0\./g, '$1.'));
+    }
+    body += [...tones].map(([c, d]) => `<path d="${d}" stroke="${c}"/>`).join('');
+  }
+  return `${under}<g fill="none" stroke-linecap="round" stroke-width="${o.width ?? 0.45}">${body}</g>`;
 }
