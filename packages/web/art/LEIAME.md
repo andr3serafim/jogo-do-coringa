@@ -38,6 +38,8 @@ node art/gerador/render.ts --folha egipcio      # só a folha de contato
 - O que o Humano somou (2026-12-26): `armadura.ts`, a placa que reflete a cena da carta (`shine`, `forge`), o pano liso aceso pela mesma cena
   (`fabric`) e as mãos de luva fechadas num cabo (`gloves`; com `palm`, a mão do arco, vista pela palma); `dress` veste um corpo de massas
   (manga, bota, capuz) e `rod` arredonda uma vara (o arco, uma correia). As placas não leem o comando `A` do caminho: use `disc` para círculo.
+  Com `bare`, a mão é nua, sem costura. `escultura.ts` modela ampliado o que é pequeno na carta (`clay`) e pinta (`flesh`): crânio, chifre, máscara
+  e o rosto que fica no escuro (`faceParts`).
 - `render.ts` desenha o SVG no Chromium do Playwright (dependência da web): grava o WebP do jogo (416 × 582, qualidade 0,82) em
   `src/looks/<deck>/`, o PNG 3× (1248 × 1746) e a folha de contato em `art/_render/` (fora do git). Ao exportar
   `egipcio/coringa-anubis`, grava também o retrato do placar (`src/looks/egipcio/retrato-anubis.webp`, 256 × 256, a cabeça do Ídolo); o mesmo com

@@ -357,6 +357,8 @@ export interface Hands {
   ambient: Vec;
   /** A cor do couro (linear). */
   tint: Vec;
+  /** A mão nua: sem as costuras da luva. */
+  bare?: boolean;
   /** Ids do desfoque e do couro (`leather`). */
   haze: string;
   grain?: string;
@@ -444,6 +446,6 @@ export function gloves(id: string, o: Hands): { defs: string; body: string; outl
   return {
     defs: '',
     outline,
-    body: skin + (contact && el(contact, `fill="none" stroke="#0c0503" stroke-width="2.4" stroke-opacity=".6" filter="url(#${o.haze})" transform="translate(0 1.3)"`) + el(contact, 'fill="#0c0503"')) + el(clefts, `fill="#0c0503" fill-opacity=".55" filter="url(#${o.haze})" transform="translate(0 .3)"`) + el(clefts, 'fill="#120704" fill-opacity=".85"') + el(seams, 'fill="none" stroke="#120804" stroke-width=".55" stroke-opacity=".7" stroke-dasharray="1.1 .8"'),
+    body: skin + (contact && el(contact, `fill="none" stroke="#0c0503" stroke-width="2.4" stroke-opacity=".6" filter="url(#${o.haze})" transform="translate(0 1.3)"`) + el(contact, 'fill="#0c0503"')) + el(clefts, `fill="#0c0503" fill-opacity=".55" filter="url(#${o.haze})" transform="translate(0 .3)"`) + el(clefts, 'fill="#120704" fill-opacity=".85"') + (o.bare ? '' : el(seams, 'fill="none" stroke="#120804" stroke-width=".55" stroke-opacity=".7" stroke-dasharray="1.1 .8"')),
   };
 }
