@@ -1,8 +1,22 @@
 // O nível e o XP de ponta a ponta (progressão, §3.6), com o banco de mentira (`mockAccount`): o Início e a Jornada nos três tamanhos, o aviso de
-// quem saiu e o XP no fim de uma partida online de verdade.
+// quem saiu e o XP no fim de uma partida online e de um treino de verdade.
 import { expect, test, type Page } from '@playwright/test';
 import { progressOfLevel9, xpGame } from '../test/progress-fixtures.ts';
-import { axe, endPanel, expectNoHorizontalScroll, expectWhollyInView, failOnConsoleErrors, mockAccount, openMenu, settled, table } from './helpers.ts';
+import {
+  actionBar,
+  ATTACK_BUTTON,
+  axe,
+  endPanel,
+  expectNoHorizontalScroll,
+  expectWhollyInView,
+  failOnConsoleErrors,
+  mockAccount,
+  openMenu,
+  playUntil,
+  roundNumber,
+  settled,
+  table,
+} from './helpers.ts';
 
 const avatar = (page: Page) => page.getByRole('button', { name: 'Sua conta: nível 9, Escudeiro' });
 
@@ -114,4 +128,50 @@ test('o XP chega depois do fim da partida, e a Revanche e as saídas seguem à v
   } finally {
     await Promise.all([duda.close(), ana.close()]);
   }
+});
+
+/**
+ * Uma partida de treino vencida pela interface: a primeira jogada que a mesa oferece, e um J na rodada 3. O Bot cai na rodada 7. A semente foi
+ * achada simulando o treino como o `playUntil` o joga; só atacando, quase nenhuma vence.
+ */
+async function winTraining(page: Page): Promise<void> {
+  await page.goto('/treino?semente=e2e-xp-1710&nivel=facil&vida=300');
+  const attack = actionBar(page).getByRole('button', { name: ATTACK_BUTTON });
+  // À vista, e não liberado: a faixa "Sua vez" ainda o trava, então o `playUntil` para antes de poder atacar.
+  await playUntil(page, async (p) => (await roundNumber(p).catch(() => 0)) === 3 && (await attack.isVisible()));
+  await expect(attack).toBeEnabled();
+  // A carta da mão respira: sem `force`, o clique esperaria ela parar.
+  await page.getByRole('list', { name: 'Sua mão' }).getByRole('button', { name: /^J, Bônus de ataque/ }).first().click({ force: true });
+  await actionBar(page).getByRole('button', { name: /^Bônus de ataque/ }).click();
+  await expect(page.locator('[data-campo="p1"]').getByRole('list', { name: 'Bônus de ataque' }).getByRole('img')).not.toHaveCount(0);
+  await playUntil(page, () => endPanel(page).isVisible(), { timeoutMs: 80_000 });
+}
+
+test('vencer o Bot no treino dá XP, e a Revanche e as saídas seguem à vista no celular pequeno', async ({ page }) => {
+  const guard = failOnConsoleErrors(page);
+  const wins: { id: string; level: string }[] = [];
+  await mockAccount(page, {
+    signedIn: true,
+    training: (win) => {
+      wins.push(win);
+      return { xp: 10 };
+    },
+    progress: () => progressOfLevel9({ games: wins.map(() => xpGame({ code: null, reason: 'TRAINING', pool: 'TRAINING', xp: 10, fullXp: 10 })) }),
+  });
+  await winTraining(page);
+  const end = endPanel(page);
+  await expect(end).toContainText('+10 XP');
+  await expect(end).toContainText('Nível 9');
+  expect(wins).toEqual([{ id: expect.stringMatching(/^[0-9a-z]+-[0-9a-z]+$/), level: 'facil' }]);
+
+  await page.setViewportSize({ width: 360, height: 640 });
+  await settled(page);
+  await expectNoHorizontalScroll(page);
+  await expectWhollyInView(page, {
+    revanche: end.getByRole('button', { name: 'Revanche' }),
+    rever: end.getByRole('button', { name: 'Rever a partida' }),
+    início: end.getByRole('button', { name: 'Voltar ao início' }),
+  });
+  await axe(page);
+  guard.expectClean();
 });
