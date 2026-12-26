@@ -83,14 +83,14 @@ function draw() {
   const glow = (d: string, c: string, o: number, blur: string): string => el(d, `fill="${c}" fill-opacity="${o}" filter="url(#${P}-${blur})"`);
   // O redondo do peito: a luz de cima nos dois peitorais, o escuro embaixo deles e nas laterais.
   const pecs =
-    glow('M116 202C126 214 141 214 150 208C159 214 174 214 184 202L180 226L150 236L120 226Z', '#2a1108', 0.62, 'b2') +
-    glow('M112 176L124 178C120 192 118 204 124 224L112 214ZM188 176L176 178C180 192 182 204 176 224L188 214Z', '#2a1108', 0.6, 'b2') +
+    glow('M116 202C126 214 141 214 150 208C159 214 174 214 184 202L180 226L150 236L120 226Z', '#2a1108', 0.42, 'b2') +
+    glow('M112 176L124 178C120 192 118 204 124 224L112 214ZM188 176L176 178C180 192 182 204 176 224L188 214Z', '#2a1108', 0.46, 'b2') +
     glow('M125 188C129 183 139 184 144 190C142 199 131 202 125 197Z', '#ffc870', 0.6, 'b2') + glow('M157 189C162 184 171 184 174 188C175 196 166 201 158 197Z', '#f0b060', 0.42, 'b2') +
     glow('M127 187C130 184.6 135 184.6 138 186C135 188 130 190 127 191Z', '#fff4d0', 0.85, 'b05') +
-    glow('M128 208H172V236H128Z', '#120608', 0.6, 'b3');
+    glow('M128 210H172V236H128Z', '#120608', 0.42, 'b3');
   const dome = (x: number, y: number): string => glow(`M${x - 10} ${y}C${x - 6} ${y - 9} ${x + 4} ${y - 11} ${x + 10} ${y - 8}C${x + 5} ${y - 3} ${x - 4} ${y + 1} ${x - 10} ${y}Z`, '#ffeab4', 0.75, 'b2');
   const chest = steel('M127.6 171.6C134 176 142 178.6 150 178.6C158 178.6 166 176 172.4 171.6L184 177C180.4 186 181 195 185.4 202C184.4 212 179 221 171 228C164 232 157 233.6 150 234.6C143 233.6 136 232 129 228C121 221 115.6 212 114.6 202C119 195 119.6 186 116 177Z', {
-    fill: 'fundo',
+    fill: 'peito',
     trim: 2.1,
     sheen: pecs,
     grooves: 'M118 205C127 214.6 141 213.6 150 207.4C159 213.6 173 214.6 182 205M150 210V232M126 181C134 187 142 189.4 150 189.4C158 189.4 166 187 174 181',
@@ -141,11 +141,13 @@ function draw() {
   // ---- a espada: pomo, punho de couro, guarda e lâmina numa peça só
   const BLADE = 'M145.6 245L154.4 245L153.6 350L150 372L146.4 350Z';
   const GUARD = 'M150 240C142 240 134 238.4 124.6 232C126.4 240 134.6 246 143.4 247L150 250.6L156.6 247C165.4 246 173.6 240 175.4 232C166 238.4 158 240 150 240Z';
+  const blade =
+    `<path d="M145.6 245L150 245L150 372L146.4 350Z" fill="url(#${P}-gume-e)"/><path d="M150 245L154.4 245L153.6 350L150 372Z" fill="url(#${P}-gume-d)"/>` +
+    `<path d="M149 247L151 247L150.6 338L150 344L149.4 338Z" fill="#e2b45c" fill-opacity=".5"/>`;
   const sword =
     `<path d="${BLADE}" fill="#ffe6a0" fill-opacity=".9" filter="url(#${P}-b6)"/>` +
     `<path d="${BLADE}" fill="#fff6d8" stroke="#ffe9ac" stroke-width="3" stroke-opacity=".55" filter="url(#${P}-b1)"/>` +
-    `<path d="M145.6 245L150 245L150 372L146.4 350Z" fill="url(#${P}-gume-e)"/><path d="M150 245L154.4 245L153.6 350L150 372Z" fill="url(#${P}-gume-d)"/>` +
-    `<path d="M149 247L151 247L150.6 338L150 344L149.4 338Z" fill="#e2b45c" fill-opacity=".5"/>` +
+    blade +
     `<path d="M146.8 205H153.2V243H146.8Z" fill="#2a1a16"/>` +
     steel(GUARD, { fill: 'claro', trim: 1.1 }) + steel('M150 198.6C153.2 198.6 155.4 200.8 155.4 203.8C155.4 206.8 153.2 209 150 209C146.8 209 144.6 206.8 144.6 203.8C144.6 200.8 146.8 198.6 150 198.6Z', { fill: 'claro', trim: 0.9 });
   const gem = (x: number, y: number, k: number): string =>
@@ -304,6 +306,7 @@ ${radial(`${P}-rasgo`, RIFT, 130, [[0, '#ffffff'], [0.4, '#fff4c4'], [0.75, '#ff
 ${radial(`${P}-raio`, RIFT, 240, [[0, '#fff2c0', 0.75], [0.45, '#ffe09a', 0.4], [1, '#ffd890', 0]])}
 <radialGradient id="${P}-bronze" cx=".5" cy=".46" r=".62"><stop offset="0" stop-color="#6e3f18"/><stop offset=".5" stop-color="#a4682a"/><stop offset=".85" stop-color="#e2a84a"/><stop offset="1" stop-color="#ffd884"/></radialGradient>
 <radialGradient id="${P}-fundo" cx=".5" cy=".46" r=".62"><stop offset="0" stop-color="#361c0e"/><stop offset=".5" stop-color="#5e3617"/><stop offset=".85" stop-color="#a06a2c"/><stop offset="1" stop-color="#dca850"/></radialGradient>
+<radialGradient id="${P}-peito" cx=".5" cy=".36" r=".66"><stop offset="0" stop-color="#b87a34"/><stop offset=".45" stop-color="#a5692a"/><stop offset=".85" stop-color="#d89c44"/><stop offset="1" stop-color="#ffd884"/></radialGradient>
 <radialGradient id="${P}-claro" cx=".5" cy=".5" r=".62"><stop offset="0" stop-color="#b47a34"/><stop offset=".6" stop-color="#e6b256"/><stop offset="1" stop-color="#ffe6a4"/></radialGradient>
 <radialGradient id="${P}-aco" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#221a30"/><stop offset=".7" stop-color="#4a3a4c"/><stop offset="1" stop-color="#a8805a"/></radialGradient>
 <linearGradient id="${P}-ouro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0be"/><stop offset=".5" stop-color="#efbc58"/><stop offset="1" stop-color="#b9782c"/></linearGradient>
@@ -313,6 +316,7 @@ ${linear(`${P}-pescoco`, [0, 158], [0, 178], [[0, '#0e070c'], [1, '#3e2626']])}
 ${relief(`${P}-chapa`, { soft: 2.4, height: 7.5, from: 236, elevation: 42, light: '#fff2dc', diffuse: 1.4, ambient: 0.26, spec: 0.75, shine: 20, specColor: '#ffeec0' })}
 ${relief(`${P}-debrum`, { soft: 0.8, height: 2.6, from: 236, elevation: 42, light: '#fff6e0', diffuse: 1.35, ambient: 0.28, spec: 0.8, shine: 16, specColor: '#fff0c4' })}
 ${relief(`${P}-dedo`, { soft: 0.9, height: 3.2, from: 240, elevation: 42, light: '#fff2dc', diffuse: 1.4, ambient: 0.24, spec: 0.8, shine: 16, specColor: '#ffeec0' })}
+${linear(`${P}-ponta-g`, [0, 270], [0, 306], [[0, '#000'], [1, '#fff']])}<mask id="${P}-ponta-m" maskUnits="userSpaceOnUse" x="130" y="260" width="40" height="130"><rect x="130" y="260" width="40" height="130" fill="url(#${P}-ponta-g)"/></mask>
 ${linear(`${P}-gume-e`, [146, 0], [150, 0], [[0, '#fff3cc'], [0.5, '#ffffff'], [1, '#ffe8ae']])}
 ${linear(`${P}-gume-d`, [150, 0], [154, 0], [[0, '#fffbe8'], [0.6, '#fff0c0'], [1, '#ffd98a']])}
 <radialGradient id="${P}-safira" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#bfe0ff"/><stop offset=".4" stop-color="#3f7be8"/><stop offset="1" stop-color="#0d1c6a"/></radialGradient>
@@ -333,16 +337,22 @@ ${relief(`${P}-pena`, { soft: 1.5, height: 2.4, from: 250, elevation: 56, light:
     `<circle cx="${HALO[0]}" cy="${HALO[1]}" r="23" fill="none" stroke="#ffd264" stroke-width=".8"/>` +
     el(Array.from({ length: 24 }, (_, i) => { const a = (i / 24) * Math.PI * 2; const [c, s] = [Math.cos(a), Math.sin(a)]; const q = i % 2 ? 29.8 : 32; return `M${f(HALO[0] + c * 28.2)} ${f(HALO[1] + s * 28.2)}L${f(HALO[0] + c * q)} ${f(HALO[1] + s * q)}`; }).join(''), 'fill="none" stroke="#ffeeb8" stroke-width=".9" stroke-linecap="round" stroke-opacity=".85"');
   const corpo = halo + lining(-1) + lining(1) + left.body + right.body + capeAll + legs + kiltAll + skirt + belly + chest + upperArm + pauldron + hairBack + throat + collar + head + hairFront;
+  // Barriga, braços, saiote e pernas descem um tom, para as manoplas, a guarda e a lâmina saltarem em miniatura.
+  const hush =
+    `<g style="mix-blend-mode:multiply"><path d="M118 214C130 208 170 208 182 214L212 236C206 262 190 288 172 298L170 372H130L128 298C110 288 94 262 88 236Z" fill="#6a4038" fill-opacity=".62" filter="url(#${P}-b6)"/>` +
+    `<path d="M126 212H174L182 250H118Z" fill="#5a3430" fill-opacity=".5" filter="url(#${P}-b3)"/></g>`;
   const detalhe =
     // A estrela gravada no peito, solta do pomo.
     el(star8(150, 190.6, 8.6, 2.6), `fill="#1a0a06" fill-opacity=".7" filter="url(#${P}-b1)" transform="translate(0 1)"`) + el(star8(150, 190.6, 8, 2.4), `fill="url(#${P}-ouro)" filter="url(#${P}-debrum)"`) +
-    arms + elbow + sword + hands + gem(150, 203.8, 2.4) + gem(150, 244.4, 2.2) + gem(112, 187, 2.8) + gem(188, 187, 2.8);
+    arms + elbow + hush + sword + hands + gem(150, 203.8, 2.4) + gem(150, 244.4, 2.2) + gem(112, 187, 2.8) + gem(188, 187, 2.8);
   const luz =
     `<path d="${star8(150, 371, 17, 2)}" fill="#fff8e0" filter="url(#${P}-b05)"/><path d="${star8(150, 371, 11, 1.6)}" fill="#fff"/><circle cx="150" cy="370" r="10" fill="#fff6d0" fill-opacity=".6" filter="url(#${P}-b6)"/>` +
     `<path d="M150 242V364" stroke="#fff4cc" stroke-width="12" stroke-opacity=".16" stroke-linecap="round" filter="url(#${P}-b6)"/>`;
-  const figura = group(`${P}-criatura-sombra`, '') + group(`${P}-criatura-corpo`, corpo) + group(`${P}-criatura-detalhe`, detalhe) + group(`${P}-criatura-luz`, luz);
+  const figura = group(`${P}-criatura-sombra`, '') + group(`${P}-criatura-corpo`, corpo) + group(`${P}-criatura-detalhe`, detalhe) + group(`${P}-criatura-luz`, '');
 
-  const primeiroPlano = sea + corner.body;
+  // A metade de baixo da lâmina e a estrela da ponta voltam por cima do escuro do naipe, que chega até o meio da carta.
+  const tip = `<g mask="url(#${P}-ponta-m)"><path d="${BLADE}" fill="#ffe6a0" fill-opacity=".8" filter="url(#${P}-b3)"/>${blade}</g>` + luz;
+  const primeiroPlano = sea + corner.body + tip;
   // As plumas soltas, escolhidas uma a uma, e a poeira de ouro.
   let loose = '';
   let looseDefs = '';

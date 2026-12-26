@@ -3,10 +3,11 @@
 - **Faixa:** 3 (ser ancestral, com poder sobrenatural). **Metal do valor e do naipe:** `#ffe9a8` (`src/looks/catalog.ts`).
 - **Arquivos:** `07-leao-alado.svg` (origem em camadas, gerada por `art/gerador/celestial/07-leao-alado.ts`, com as matérias de
   `pelo.ts`, `asa.ts` e `natureza.ts`), `src/looks/celestial/07-leao-alado.webp` (jogo, 416 × 582).
-- **Camadas do SVG:** `fundo` (`c07-fundo-longe`: o céu ametista, estrelas e a lua cheia enorme com crateras; `c07-fundo-meio`: o
-  brilho da lua atrás da figura), `criatura` (sombra, corpo com a asa erguida, a juba e o babado da cara, detalhe com o rosto, os dedos
-  e a coxa, luz de recorte de ouro), `primeiro-plano` (o rochedo), `efeitos` (poeira de ouro em volta da lua), `moldura`, `guia-valor`
-  (escondida). Ids com o prefixo `c07-`.
+- **Camadas do SVG:** `fundo` (`c07-fundo-longe`: o céu ametista, estrelas e a lua cheia enorme com crateras; `c07-fundo-meio`: os fiapos
+  de nuvem; por cima dos dois, o rochedo e a sombra do leão nele), `criatura` (corpo com as asas, a cauda, as pernas e as garras, detalhe
+  com a juba, a cabeça e o rosto; as camadas de sombra e de luz ficam vazias: a sombra está na pedra, e o recorte da lua, no pelo),
+  `primeiro-plano` (o canto escuro do naipe), `efeitos` (poeira de ouro em volta da lua), `moldura`, `guia-valor` (escondida). Ids com o
+  prefixo `c07-`.
 
 ## A cena
 

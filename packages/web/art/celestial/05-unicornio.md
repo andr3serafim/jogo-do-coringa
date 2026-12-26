@@ -3,10 +3,10 @@
 - **Faixa:** 2 (maior, recorte de luz forte). **Metal do valor e do naipe:** `#f2e0ff` (`src/looks/catalog.ts`).
 - **Arquivos:** `05-unicornio.svg` (origem em camadas, gerada por `art/gerador/celestial/05-unicornio.ts`, com as matérias de
   `pelo.ts` e `natureza.ts`), `src/looks/celestial/05-unicornio.webp` (jogo, 416 × 582).
-- **Camadas do SVG:** `fundo` (`c05-fundo-longe`: a noite violeta e as cortinas da aurora boreal; `c05-fundo-meio`: estrelas e um
-  brilho verde no chão), `criatura` (sombra, corpo com a cabeça, o pescoço, a crina em fitas e o chifre, detalhe com o olho e o focinho,
-  luz de recorte perolado), `primeiro-plano` (névoa de menta embaixo e os cantos escuros), `efeitos` (faíscas que descem do chifre e
-  poeira de aurora), `moldura`, `guia-valor` (escondida). Ids com o prefixo `c05-`.
+- **Camadas do SVG:** `fundo` (`c05-fundo-longe`: a noite violeta, as estrelas e as cortinas da aurora boreal; `c05-fundo-meio`: a mata de
+  pinheiros e o brilho verde no chão), `criatura` (sombra, corpo com a cabeça, o pescoço e a crina em fitas, detalhe com o olho e o
+  focinho, luz com o chifre, o topete e o clarão da ponta), `primeiro-plano` (névoa de menta embaixo e o canto escuro do naipe), `efeitos`
+  (faíscas que descem do chifre e poeira de aurora), `moldura`, `guia-valor` (escondida). Ids com o prefixo `c05-`.
 
 ## A cena
 

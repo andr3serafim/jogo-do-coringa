@@ -3,10 +3,11 @@
 - **Faixa:** 4 (colosso: o ambiente inteiro se curva em volta). **Metal do valor e do naipe:** `#dfe9ff` (`src/looks/catalog.ts`).
 - **Arquivos:** `09-baleia-celeste.svg` (origem em camadas, gerada por `art/gerador/celestial/09-baleia-celeste.ts`, com as matérias
   de `pelo.ts` e `molhado.ts`), `src/looks/celestial/09-baleia-celeste.webp` (jogo, 416 × 582).
-- **Camadas do SVG:** `fundo` (`c09-fundo-longe`: a noite, a Via Láctea em diagonal, a nebulosa e a lua à esquerda; `c09-fundo-meio`:
-  o mar escuro lá embaixo, com os reflexos), `criatura` (sombra, corpo com a nadadeira comprida, detalhe com as pregas, as verrugas, as
-  cracas e as estrelas do dorso, luz de recorte de prata), `primeiro-plano` (um rastro de estrelas atrás da cauda e as gotas que caem da
-  nadadeira), `efeitos` (poeira de prata), `moldura`, `guia-valor` (escondida). Ids com o prefixo `c09-`.
+- **Camadas do SVG:** `fundo` (`c09-fundo-longe`: a noite, as estrelas e a Via Láctea em diagonal; `c09-fundo-meio`: o núcleo aceso dela,
+  a lua à esquerda e o mar escuro com os reflexos), `criatura` (sombra, corpo com a nadadeira de lá e a cauda, detalhe com as pregas, a
+  boca, o olho, os tubérculos, as estrelas por dentro da pele, a nadadeira comprida e as cracas, luz de recorte de prata e a constelação
+  do dorso), `primeiro-plano` (um rastro de estrelas atrás da cauda e as gotas que caem da nadadeira), `efeitos` (poeira de prata),
+  `moldura`, `guia-valor` (escondida). Ids com o prefixo `c09-`.
 
 ## A cena
 

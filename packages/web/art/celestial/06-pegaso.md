@@ -3,10 +3,10 @@
 - **Faixa:** 3 (ser ancestral, com poder sobrenatural). **Metal do valor e do naipe:** `#f2f6ff` (`src/looks/catalog.ts`).
 - **Arquivos:** `06-pegaso.svg` (origem em camadas, gerada por `art/gerador/celestial/06-pegaso.ts`, com as matérias de `pelo.ts`,
   `asa.ts` e `nuvem.ts`), `src/looks/celestial/06-pegaso.webp` (jogo, 416 × 582).
-- **Camadas do SVG:** `fundo` (`c06-fundo-longe`: o céu safira, a tempestade se abrindo, o sol baixo e os raios; `c06-fundo-meio`: as
-  faixas de nuvem mais longe, com a borda dourada), `criatura` (sombra, corpo com as duas asas, as pernas, a crina e a cauda, detalhe
-  com o rosto, os músculos e as hastes das penas, luz de recorte âmbar), `primeiro-plano` (a faixa de nuvem mais perto, escura no canto
-  do naipe), `efeitos` (poeira dourada), `moldura`, `guia-valor` (escondida). Ids com o prefixo `c06-`.
+- **Camadas do SVG:** `fundo` (`c06-fundo-longe`: o céu safira, a tempestade se abrindo e os raios; `c06-fundo-meio`: o sol baixo e as
+  faixas de nuvem mais longe, com a beira acesa), `criatura` (sombra, corpo com as duas asas, as pernas, os cascos e a cauda, detalhe com
+  a crina, o topete e o rosto; a camada de luz fica vazia: o recorte âmbar nasce do próprio relevo), `primeiro-plano` (a faixa de nuvem
+  mais perto, escura no canto do naipe), `efeitos` (poeira dourada), `moldura`, `guia-valor` (escondida). Ids com o prefixo `c06-`.
 
 ## A cena
 

@@ -3,10 +3,11 @@
 - **Faixa:** 5 (quase divino: raios a partir do centro). **Metal do valor e do naipe:** `#ffe27a` (`src/looks/catalog.ts`).
 - **Arquivos:** `10-arcanjo.svg` (origem em camadas, gerada por `art/gerador/celestial/10-arcanjo.ts`, com as matérias de `asa.ts`,
   `tecido.ts` e `nuvem.ts`), `src/looks/celestial/10-arcanjo.webp` (jogo, 416 × 582).
-- **Camadas do SVG:** `fundo` (`c10-fundo-longe`: o céu em ouro, o rasgo de luz e os raios; `c10-fundo-meio`: as nuvens dos lados),
-  `criatura` (sombra, corpo com as asas, a capa, a armadura e a espada, detalhe com o rosto, o cabelo e os braceletes, luz de recorte),
-  `primeiro-plano` (o mar de nuvens embaixo, aceso no meio e escuro no canto do naipe), `efeitos` (centelhas de ouro e plumas soltas),
-  `moldura`, `guia-valor` (escondida). Ids com o prefixo `c10-`.
+- **Camadas do SVG:** `fundo` (`c10-fundo-longe`: o céu em ouro e os raios; `c10-fundo-meio`: o rasgo de luz e as nuvens dos lados),
+  `criatura` (corpo com o halo, as asas, a capa, a armadura, o rosto e o cabelo, detalhe com a estrela do peito, os braços, a espada, as
+  manoplas e as gemas; as camadas de sombra e de luz ficam vazias: ele paira na contraluz, e a luz da espada vai no primeiro plano),
+  `primeiro-plano` (o mar de nuvens embaixo, aceso no meio e escuro no canto do naipe, e por cima dele a metade de baixo da lâmina com a
+  estrela da ponta), `efeitos` (centelhas de ouro e plumas soltas), `moldura`, `guia-valor` (escondida). Ids com o prefixo `c10-`.
 
 ## A cena
 

@@ -4,9 +4,10 @@
 - **Arquivos:** `03-beija-flor.svg` (origem em camadas, gerada por `art/gerador/celestial/03-beija-flor.ts`, com as matérias de
   `pelo.ts`, `pena.ts` e `asa.ts`), `src/looks/celestial/03-beija-flor.webp` (jogo, 416 × 582).
 - **Camadas do SVG:** `fundo` (`c03-fundo-longe`: o céu da aurora, do verde-petróleo ao rosa e ao coral, e o sol nascendo baixo;
-  `c03-fundo-meio`: folhas ao longe e bokeh rosado), `criatura` (sombra, corpo com as asas, a cauda e a flor-trombeta, detalhe com as
-  escamas e o olho, luz de recorte coral), `primeiro-plano` (folhas grandes e escuras nos cantos de baixo), `efeitos` (pólen dourado em
-  volta da flor e poeira de luz), `moldura`, `guia-valor` (escondida). Ids com o prefixo `c03-`.
+  `c03-fundo-meio`: o bokeh rosado e as folhas ao longe, em contraluz), `criatura` (sombra, corpo com a flor-trombeta, as asas, a cauda, o
+  bico e as penas miúdas, detalhe com o olho e a faixa escura da face, luz da boca da flor no bico), `primeiro-plano` (folhas grandes e
+  escuras nos cantos de baixo), `efeitos` (pólen dourado em volta da flor e poeira de luz), `moldura`, `guia-valor` (escondida). Ids com o
+  prefixo `c03-`.
 
 ## A cena
 

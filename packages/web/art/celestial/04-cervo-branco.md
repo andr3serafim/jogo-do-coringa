@@ -3,10 +3,10 @@
 - **Faixa:** 2 (maior, recorte de luz forte). **Metal do valor e do naipe:** `#f0e6b8` (`src/looks/catalog.ts`).
 - **Arquivos:** `04-cervo-branco.svg` (origem em camadas, gerada por `art/gerador/celestial/04-cervo-branco.ts`, com as matérias de
   `pelo.ts` e `natureza.ts`), `src/looks/celestial/04-cervo-branco.webp` (jogo, 416 × 582).
-- **Camadas do SVG:** `fundo` (`c04-fundo-longe`: a floresta escura e a luz atrás da cabeça; `c04-fundo-meio`: raios de sol entre os
-  troncos e a névoa), `criatura` (sombra, corpo com a cabeça, o pescoço e a galhada de luz, detalhe com os olhos e o focinho, luz de
-  recorte de ouro), `primeiro-plano` (samambaias escuras nos dois cantos de baixo), `efeitos` (vaga-lumes e poeira de luz), `moldura`,
-  `guia-valor` (escondida). Ids com o prefixo `c04-`.
+- **Camadas do SVG:** `fundo` (`c04-fundo-longe`: a floresta escura, a luz atrás da cabeça e os raios de sol; `c04-fundo-meio`: os troncos
+  com casca, a névoa e o bokeh), `criatura` (sombra, corpo com o pescoço, a gola e as orelhas, detalhe com a cabeça, os olhos e o focinho,
+  luz com a galhada, as folhas e as estrelas dela), `primeiro-plano` (samambaias escuras nos dois cantos de baixo), `efeitos` (vaga-lumes
+  e poeira de luz), `moldura`, `guia-valor` (escondida). Ids com o prefixo `c04-`.
 
 ## A cena
 

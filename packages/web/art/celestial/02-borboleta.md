@@ -3,10 +3,10 @@
 - **Faixa:** 1 (pequeno, só luz natural). **Metal do valor e do naipe:** `#d6e6ff` (`src/looks/catalog.ts`).
 - **Arquivos:** `02-borboleta.svg` (origem em camadas, gerada por `art/gerador/celestial/02-borboleta.ts`, com as matérias de
   `tecido.ts` e `pelo.ts`), `src/looks/celestial/02-borboleta.webp` (jogo, 416 × 582).
-- **Camadas do SVG:** `fundo` (`c02-fundo-longe`: a noite verde-petróleo e a luz do lírio; `c02-fundo-meio`: juncos, névoa e bokeh),
-  `criatura` (sombra, corpo com as quatro asas, detalhe com as nervuras e os olhos das asas, luz de recorte ciano), `primeiro-plano` (o
-  lírio-d’água aceso e o reflexo no lago), `efeitos` (poeira de luz subindo do lírio), `moldura`, `guia-valor` (escondida). Ids com o
-  prefixo `c02-`.
+- **Camadas do SVG:** `fundo` (`c02-fundo-longe`: a noite verde-petróleo, a luz do lírio e o bokeh; `c02-fundo-meio`: a mata ao longe, a
+  água com o reflexo das asas e a névoa), `criatura` (sombra, com o halo azul; corpo com as quatro asas, o tórax e o abdome; detalhe com a
+  cabeça, as antenas e os olhos; luz de recorte ciano), `primeiro-plano` (o lírio-d’água aceso e os juncos de perto), `efeitos` (poeira de
+  luz subindo do lírio e vaga-lumes), `moldura`, `guia-valor` (escondida). Ids com o prefixo `c02-`.
 
 ## A cena
 
