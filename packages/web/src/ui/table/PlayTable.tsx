@@ -25,7 +25,7 @@
 // que ela não tem jogada agora (B2, o motivo é do motor: `noPlayReason`) e some sozinho depois do tempo de leitura, ou com outro toque
 // na mesma carta. Depois do passe, e no fim da partida, a mão fica só de vista.
 import { noPlayReason, stealPreview, type EquipSpecial, type PlayerId, type SpecialCard } from '@coringa/engine';
-import { DEFAULT_LOOK, SLOT_BOT_WAIT_MS, SLOT_WAIT_MS, type Deadline, type PlayerAction, type StateMessage } from '@coringa/protocol';
+import { DEFAULT_LOOK, SLOT_BOT_WAIT_MS, SLOT_WAIT_MS, type Deadline, type PlayerAction, type StateMessage, type XpTable } from '@coringa/protocol';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { navigate } from '../../app/router.ts';
 import { isNoReplyReaction, isPassOnlyReaction } from '../../model/automation.ts';
@@ -63,9 +63,12 @@ import { LuckPanel } from './LuckPanel.tsx';
 import { ResurrectionPanel } from './ResurrectionPanel.tsx';
 import { Table, type TableHint } from './Table.tsx';
 import { useDeadlineExpired } from './useClock.ts';
+import { useConcedeWarning } from './useConcedeWarning.tsx';
+import { useGameXp } from './useGameXp.ts';
 import { useMatchStory } from './useMatchStory.ts';
 import { useRecordPastGame } from './useRecordPastGame.ts';
 import { useTableLooks, type TableLooksMode } from './useTableLooks.ts';
+import { XpResult } from './XpResult.tsx';
 
 export interface PlayTableProps {
   session: Session;
@@ -75,6 +78,8 @@ export interface PlayTableProps {
   inviteLink?: string;
   /** Busca a versão publicada ao abrir o menu. Tem que ser estável entre renderizações; sem ele a linha não existe. */
   loadVersion?: () => Promise<string | null>;
+  /** Quanto vale cada fim, para dizer ao convidado o que a partida valeria. Tem que ser estável; sem ele (treino) nada é dito. */
+  loadXpTable?: () => Promise<XpTable | null>;
   /** "Nova sala" no painel de fim: fecha a conexão e volta ao início. Sem ele o botão não existe. */
   onNewRoom?: () => void;
   /** O rótulo desse botão (padrão "Nova sala"); o treino diz "Voltar ao início". */
@@ -206,6 +211,7 @@ function PlayTableView({
   store,
   inviteLink,
   loadVersion,
+  loadXpTable,
   onNewRoom,
   newRoomLabel,
   onHome,
@@ -234,6 +240,7 @@ function PlayTableView({
   // A partida terminada vai para a conta assim que a sala vira FINISHED; com o replay (o treino já o traz, e online ele é
   // acrescentado quando chega), o painel oferece "Rever a partida". O convidado vê o convite para entrar.
   const { game: pastGame, guest, failed: notSaved } = useRecordPastGame(snapshot, view, names, training, looks);
+  const gameXp = useGameXp(snapshot, { me: view.me, store, loadTable: loadXpTable, training: training !== undefined });
 
   // A barra existe nas fases de jogada; o Equipar e a escolha da ordem têm painéis próprios.
   const barPhase = phase === 'ATTACK_MAIN' || phase === 'REACTION';
@@ -258,6 +265,7 @@ function PlayTableView({
     if (mode !== 'view' || !graveyardBlocked) setGraveyardChoice({ mode, epoch: state.epoch });
   };
   const [menuOpen, setMenuOpen] = useState(false);
+  const xpWarning = useConcedeWarning(snapshot, { me: view.me, store, menuOpen, training: training !== undefined });
   // A escolha da especial do Slot abre sozinha, uma vez por época, e só com a mesa quieta: `locked` inclui a cena do sorteio (`busy`), então
   // ela não aparece por cima do giro. Chega por cima de um menu aberto, como o painel de fim: o menu sai, para ficar um diálogo só.
   // Fechada, o painel a reabre.
@@ -789,7 +797,7 @@ function PlayTableView({
         }
         // Online, a aparência da sala é a do assento (H2): no lugar do seletor, a linha que diz isso (H3).
         lookNote={training === undefined ? LOOK_ROOM_FIXED : undefined}
-        concedeWarning={concedeWarning}
+        concedeWarning={xpWarning ?? concedeWarning}
         canConcede={room?.status === 'PLAYING' && phase !== 'GAME_OVER'}
         concedeDisabled={snapshot.status === 'reconnecting'}
         onConcede={() => void session.concede().catch(noop)}
@@ -819,7 +827,9 @@ function PlayTableView({
               ? undefined
               : () => navigate(`/partidas/${pastGame.id}`, { replace: training !== undefined })
           }
-          saveNote={guest ? REVIEW_INVITE_TEXT : notSaved ? GAME_NOT_SAVED_TEXT : undefined}
+          xp={gameXp === null ? undefined : <XpResult xp={gameXp} outcome={outcome} opponent={names.opponent} />}
+          // Um convite só: o do XP já chama o convidado para entrar.
+          saveNote={guest && gameXp === null ? REVIEW_INVITE_TEXT : notSaved ? GAME_NOT_SAVED_TEXT : undefined}
         />
       ) : null}
     </>

@@ -154,7 +154,7 @@ export function App({ api: injected, queue, intro = false }: AppProps = {}) {
           {/* O tema e o movimento das telas fora da mesa (rosa ou verde), uma vez para o site inteiro. */}
           <AccountContext value={account}>
             <MenuThemeProvider store={store}>
-              <Routes api={api} queue={queue} store={store} />
+              <Routes api={api} queue={queue} store={store} covered={introOpen} />
             </MenuThemeProvider>
           </AccountContext>
         </div>
@@ -172,11 +172,19 @@ export function App({ api: injected, queue, intro = false }: AppProps = {}) {
   );
 }
 
-function Routes({ api, queue, store }: { api: RoomApi; queue: QueueApi | undefined; store: KeyValueStore }) {
+interface RoutesProps {
+  api: RoomApi;
+  queue: QueueApi | undefined;
+  store: KeyValueStore;
+  /** A abertura do jogo está por cima. */
+  covered: boolean;
+}
+
+function Routes({ api, queue, store, covered }: RoutesProps) {
   const route = useRoute();
   switch (route.name) {
     case 'home':
-      return <Home store={store} />;
+      return <Home store={store} covered={covered} />;
     case 'play':
       return <PlayOnline api={api} store={store} />;
     case 'practice':

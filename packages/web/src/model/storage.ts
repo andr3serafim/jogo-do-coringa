@@ -106,6 +106,8 @@ export interface SeatSession {
   lastSeq?: number;
   /** O chat do oponente está silenciado nesta sala (só na busca). */
   muted?: true;
+  /** A conta de quem sentou (`null`: convidado). É dela o XP da partida, quem quer que esteja na conta depois. Falta nos assentos de antes. */
+  owner?: string | null;
 }
 
 const seatKey = (code: string): string => `coringa:sala:${code}`;
@@ -113,12 +115,13 @@ const seatKey = (code: string): string => `coringa:sala:${code}`;
 export function loadSeat(store: KeyValueStore, code: string): SeatSession | null {
   const value = readJson(store, seatKey(code));
   if (!isRecord(value)) return null;
-  const { token, playerId, nickname, lastSeq, muted } = value;
+  const { token, playerId, nickname, lastSeq, muted, owner } = value;
   if (typeof token !== 'string' || token === '') return null;
   if (typeof playerId !== 'string' || typeof nickname !== 'string') return null;
   const seat: SeatSession = { token, playerId, nickname };
   if (typeof lastSeq === 'number' && Number.isInteger(lastSeq) && lastSeq >= 0) seat.lastSeq = lastSeq;
   if (muted === true) seat.muted = true;
+  if (owner === null || typeof owner === 'string') seat.owner = owner;
   return seat;
 }
 

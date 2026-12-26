@@ -102,6 +102,40 @@
   text-shadow: 0 1px 0 rgb(0 0 0 / 0.45);
 }
 
+/* Quem está na conta: a insígnia da patente com o número no meio, e o deck embaixo da patente. */
+.peleja-nivel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  line-height: 1.25;
+  text-align: left;
+}
+
+.peleja-nivel b {
+  display: block;
+  font-size: 17px;
+}
+
+.peleja-nivel small {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (height < 700px) {
+  .peleja-nivel {
+    margin-block: -4px;
+  }
+
+  .peleja-nivel .nivel-retrato {
+    --lado: 42px;
+  }
+
+  .peleja-nivel .nivel-foto {
+    font-size: 14px;
+  }
+}
+
 .peleja-leque {
   position: absolute;
   z-index: 3;

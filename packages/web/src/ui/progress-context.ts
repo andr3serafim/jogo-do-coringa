@@ -7,12 +7,18 @@ const NOBODY: ProgressSnapshot = { status: 'loading', progress: null };
 const nobody = (): ProgressSnapshot => NOBODY;
 const silent = () => () => undefined;
 
-export function useProgress(): ProgressSnapshot & { store: ProgressStore | null } {
+export interface ProgressState extends ProgressSnapshot {
+  store: ProgressStore | null;
+  /** O XP está desligado no banco. */
+  off: boolean;
+}
+
+export function useProgress(): ProgressState {
   const { account, controller } = useAccount();
   const store = controller === null || account === null ? null : progressOf(controller);
   const snapshot = useSyncExternalStore(store?.subscribe ?? silent, store?.getSnapshot ?? nobody);
   return useMemo(
-    () => (snapshot.progress?.on === false ? { store, status: 'failed', progress: null } : { store, ...snapshot }),
+    () => (snapshot.progress?.on === false ? { store, status: 'failed', progress: null, off: true } : { store, ...snapshot, off: false }),
     [store, snapshot],
   );
 }

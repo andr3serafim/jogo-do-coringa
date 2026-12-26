@@ -138,3 +138,26 @@
   white-space: nowrap;
   color: var(--color-vermelho);
 }
+
+/* O aviso de quem saiu de uma partida. */
+.saida-nivel {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 6px 4px 10px;
+}
+
+.saida-nivel > div {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+
+.saida-xp {
+  font-family: var(--font-madeira);
+  font-size: 26px;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--color-vermelho);
+}

@@ -1,0 +1,137 @@
+// O XP na faixa do fim da partida, logo abaixo do carimbo (progressão, §3.6): quanto entrou ou saiu, o nível e a barra; ao subir, o retrato na
+// insígnia. É uma região viva: o número costuma chegar depois de o painel abrir.
+import type { Outcome } from '@coringa/protocol';
+import { useEffect, useState } from 'react';
+import { SIGN_IN_FAILED, SIGN_IN_LABEL } from '../../model/copy.ts';
+import { guestNote, levelStart, xpNote, type GameXp } from '../../model/game-xp.ts';
+import { levelText, numberText, xpText } from '../../model/progress-copy.ts';
+import { rankOf } from '../../model/ranks.ts';
+import { useAccount } from '../account-context.ts';
+import { useAnim } from '../anim/context.ts';
+import { LevelBar } from '../level/LevelBar.tsx';
+import { LevelFrame } from '../level/LevelFrame.tsx';
+import { AccountPhoto } from '../menu/AccountPhoto.tsx';
+import { useProgress } from '../progress-context.ts';
+import './xp-result.css';
+
+export interface XpResultProps {
+  xp: GameXp;
+  outcome: Outcome;
+  /** O apelido do oponente, para o limite do dia com a mesma pessoa. */
+  opponent: string;
+}
+
+export function XpResult({ xp, outcome, opponent }: XpResultProps) {
+  const { reduced } = useAnim();
+  return (
+    <div role="status" data-xp-fim className="xp-fim" data-estado={stateOf(xp)} data-parado={reduced ? '' : undefined}>
+      <Content xp={xp} outcome={outcome} opponent={opponent} />
+    </div>
+  );
+}
+
+const STATE = { waiting: 'espera', late: 'nota', midway: 'nota', guest: 'convite', line: 'linha' } as const;
+const stateOf = (xp: GameXp): string => (xp.kind === 'line' && xp.line.levelAfter > xp.line.levelBefore ? 'subiu' : STATE[xp.kind]);
+
+function Content({ xp, outcome, opponent }: XpResultProps) {
+  switch (xp.kind) {
+    case 'waiting':
+      return (
+        <>
+          <p className="xp-ganho" data-zero="">
+            XP a caminho
+          </p>
+          <span className="xp-pontos" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+        </>
+      );
+    case 'late':
+      return <p className="xp-nota">O XP desta partida vai aparecer na sua Jornada.</p>;
+    case 'midway':
+      return <p className="xp-nota">Você entrou na conta com a partida aberta: esta não vale XP. A próxima já vale.</p>;
+    case 'guest':
+      return <GuestXp worth={xp.worth} won={xp.won} />;
+    case 'line':
+      return <Line xp={xp} outcome={outcome} opponent={opponent} />;
+  }
+}
+
+function GuestXp({ worth, won }: { worth: number; won: boolean }) {
+  const { controller } = useAccount();
+  const [step, setStep] = useState<'idle' | 'busy' | 'failed'>('idle');
+  async function enter() {
+    setStep('busy');
+    try {
+      await controller?.signIn();
+    } catch {
+      setStep('failed');
+    }
+  }
+  return (
+    <>
+      <p className="xp-ganho" data-zero="">
+        {xpText(worth)}
+      </p>
+      <p className="xp-nota" data-lado="">
+        {step === 'failed' ? SIGN_IN_FAILED : guestNote(won)}{' '}
+        <button type="button" disabled={step === 'busy'} onClick={() => void enter()}>
+          {SIGN_IN_LABEL}
+        </button>
+      </p>
+    </>
+  );
+}
+
+function Line({ xp: { line, level, have, need }, outcome, opponent }: { xp: Extract<GameXp, { kind: 'line' }>; outcome: Outcome; opponent: string }) {
+  const { account } = useAccount();
+  const { store, progress } = useProgress();
+  // A saída vista aqui não volta como aviso no Início. Se há uma mais velha por ver, o aviso fica: ele conta as duas.
+  const seen = line.reason === 'LEFT' && progress?.losses[0]?.appliedAt === line.appliedAt;
+  useEffect(() => {
+    if (seen) store?.dismissLosses(line.appliedAt);
+  }, [seen, store, line.appliedAt]);
+
+  const bar = <LevelBar have={have} need={need} from={levelStart(line, have, need)} />;
+  const count = (
+    <span>
+      {numberText(have)} de {numberText(need)}
+    </span>
+  );
+  if (line.levelAfter > line.levelBefore) {
+    const rank = rankOf(line.levelAfter);
+    return (
+      <>
+        <LevelFrame level={line.levelAfter} size="medium" plate>
+          {account === null ? null : <AccountPhoto account={account} />}
+        </LevelFrame>
+        <div className="xp-nivel">
+          <p className="xp-subiu textura">{rank === rankOf(line.levelBefore) ? `${levelText(line.levelAfter)}!` : `Você virou ${rank.name}!`}</p>
+          {bar}
+          <p>
+            <b className="xp-mais">{xpText(line.xp)}</b>
+            {count}
+          </p>
+        </div>
+      </>
+    );
+  }
+  const note = xpNote(line, outcome, opponent);
+  return (
+    <>
+      <p className="xp-ganho" data-perda={line.xp < 0 ? '' : undefined} data-zero={line.xp === 0 ? '' : undefined}>
+        {xpText(line.xp)}
+      </p>
+      <div className="xp-nivel">
+        <p>
+          <b>{levelText(level)}</b>
+          {count}
+        </p>
+        {bar}
+      </div>
+      {note === null ? null : <p className="xp-nota">{note}</p>}
+    </>
+  );
+}

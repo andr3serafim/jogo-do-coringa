@@ -83,6 +83,7 @@ export function gameNote({ reason, pool, xp, fullXp }: XpGame): string | null {
   return reason !== 'LEFT' && xp < fullXp ? LIMIT_NOTES[pool] : null;
 }
 
+export const CONCEDE_START = 'Você perde a partida por W.O. e';
 /** O que vem depois do preço, na confirmação de desistir. Um preço que não é nenhum dos três fica sem explicação. */
 export const concedeExtra = (cost: number): string =>
   cost === 100 ? ' É a segunda saída de hoje: a primeira custa 50.' : cost === 150 ? ' Da terceira saída do dia em diante, custa 150.' : '';

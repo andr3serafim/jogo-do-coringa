@@ -63,13 +63,15 @@ export class ProgressStore {
     return progress;
   }
 
-  /** Pergunta até o XP daquela partida aparecer. `null` se as esperas acabarem, ou quando `live` disser que ninguém mais quer saber. */
+  /** Pergunta até o XP daquela partida aparecer. `null` se as esperas acabarem, com o XP desligado, ou quando `live` disser que ninguém mais quer saber. */
   async waitForGame(code: string, gameNo: number, live: () => boolean): Promise<XpGame | null> {
     const room = code.toUpperCase();
     for (const ms of GAME_WAITS_MS) {
       await wait(ms);
       if (!live()) return null;
-      const game = (await this.refresh())?.games.find((line) => line.code?.toUpperCase() === room && line.gameNo === gameNo);
+      const progress = await this.refresh();
+      if (progress?.on === false) return null;
+      const game = progress?.games.find((line) => line.code?.toUpperCase() === room && line.gameNo === gameNo);
       if (game !== undefined) return game;
     }
     return null;

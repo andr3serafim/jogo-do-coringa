@@ -23,14 +23,17 @@ import { followLink } from '../menu/parts.tsx';
 import { SignInButton } from '../menu/SignInButton.tsx';
 import { ThemeToggle } from '../menu/ThemeToggle.tsx';
 import { UserMenu } from '../menu/UserMenu.tsx';
+import { LeaveNotice } from '../level/LeaveNotice.tsx';
 import { useProgress } from '../progress-context.ts';
 import '../menu/account.css';
 
 export interface HomeProps {
   store: KeyValueStore;
+  /** A abertura do jogo está por cima: o aviso de quem saiu espera ela acabar. */
+  covered?: boolean;
 }
 
-export function Home({ store }: HomeProps) {
+export function Home({ store, covered = false }: HomeProps) {
   const [tutorialPending] = useState(() => loadTutorialState(store) === null);
   const { account, controller } = useAccount();
   // Abriu com a conta e virou convidado: a pessoa saiu aqui, e o foco estava no avatar, que some.
@@ -57,6 +60,7 @@ export function Home({ store }: HomeProps) {
           {PRIVACY_LABEL}
         </a>
       </div>
+      {covered ? null : <LeaveNotice />}
     </MenuScreen>
   );
 }

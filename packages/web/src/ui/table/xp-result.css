@@ -1,0 +1,186 @@
+/*
+ * O XP na faixa do fim da partida (progressão, §3.6; protótipo em `docs/superpowers/specs/2026-12-26-progressao-telas-direcoes/`), sobre a tinta. As
+ * medidas do celular baixo só valem com ele na faixa (`data-xp`): a Revanche e as saídas seguem à vista de 360 × 640 para cima.
+ */
+.xp-fim {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 16px;
+  text-align: left;
+}
+
+.xp-fim[data-estado='subiu'] {
+  padding: 9px 0 8px 5px;
+}
+
+.xp-ganho {
+  font-family: var(--font-madeira);
+  font-size: 26px;
+  line-height: 1;
+  white-space: nowrap;
+  color: #6fd07f;
+}
+
+.xp-ganho[data-perda] {
+  color: #ff6b5a;
+}
+
+.xp-ganho[data-zero] {
+  color: var(--color-papel);
+}
+
+.xp-nivel {
+  display: grid;
+  gap: 4px;
+}
+
+.xp-nivel p {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.xp-nivel .xp-subiu {
+  justify-content: start;
+  font-family: var(--font-madeira);
+  font-size: 19px;
+  line-height: 1.1;
+  color: var(--color-ouro);
+}
+
+.xp-mais {
+  color: #6fd07f;
+  font-weight: 800;
+}
+
+.xp-nota {
+  grid-column: 1 / -1;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.xp-nota[data-lado] {
+  grid-column: auto;
+}
+
+.xp-nota button {
+  min-height: 24px;
+  color: var(--color-ouro);
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.xp-fim .nivel-barra {
+  border-color: var(--color-papel);
+  background: #3a332e;
+}
+
+.xp-fim .nivel-barra b {
+  background: #6fd07f;
+  transform-origin: left;
+  animation: xp-enche 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) 0.25s backwards;
+}
+
+.xp-fim .nivel-barra b[data-perda] {
+  background: repeating-linear-gradient(-45deg, #ff6b5a 0 4px, #3a332e 4px 7px);
+  transform-origin: right;
+}
+
+.xp-pontos {
+  display: flex;
+  gap: 7px;
+}
+
+.xp-pontos i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-ouro);
+  animation: xp-pisca 1.2s ease-in-out infinite alternate;
+}
+
+.xp-pontos i:nth-child(2) {
+  animation-delay: 0.3s;
+}
+
+.xp-pontos i:nth-child(3) {
+  animation-delay: 0.6s;
+}
+
+.xp-fim[data-parado] :is(.xp-pontos i, .nivel-barra b) {
+  animation: none;
+}
+
+@keyframes xp-enche {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes xp-pisca {
+  from {
+    opacity: 0.25;
+  }
+}
+
+/* Em pé, a faixa pode subir mais: com o nível novo, os quatro botões seguem à vista. */
+@media (width < 600px) {
+  dialog:has(> [data-faixa][data-xp]) {
+    max-height: 96dvh;
+  }
+}
+
+/* No celular baixo, o medalhão ao lado do carimbo e a faixa mais apertada. */
+@media (height < 760px) and (width < 600px) {
+  [data-faixa][data-xp] {
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 6px 12px;
+    padding: 12px 16px;
+  }
+
+  [data-faixa][data-xp] > div:last-child {
+    display: contents;
+  }
+
+  [data-faixa][data-xp] > div:last-child > * {
+    grid-column: 1 / -1;
+  }
+
+  [data-faixa][data-xp] > div:last-child > :first-child {
+    grid-column: 2;
+    gap: 6px;
+  }
+
+  [data-xp] [data-medalhao] {
+    width: 76px;
+    height: 76px;
+  }
+
+  [data-xp] [data-carimbo-fim] {
+    font-size: 34px;
+  }
+}
+
+/* "A virada" só sai onde ela não cabe com os quatro botões à vista. */
+@media (height < 660px) and (width < 600px) {
+  [data-xp] [data-virada] {
+    display: none;
+  }
+}
+
+@media (height < 600px) and (width < 600px) {
+  [data-xp] [data-medalhao] {
+    width: 60px;
+    height: 60px;
+  }
+
+  [data-xp] [data-carimbo-fim] {
+    font-size: 28px;
+  }
+}

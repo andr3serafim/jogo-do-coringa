@@ -123,7 +123,7 @@ describe('entrada: sem token', () => {
 
     expect(api.join).toHaveBeenCalledExactlyOnceWith(CODE, 'Duda');
     expect(await screen.findByRole('region', { name: 'Sala' })).toBeInTheDocument();
-    expect(loadSeat(store, CODE)).toEqual({ token: TOKEN, playerId: 'p2', nickname: 'Duda' });
+    expect(loadSeat(store, CODE)).toEqual({ token: TOKEN, playerId: 'p2', nickname: 'Duda', owner: null });
     expect(api.connect).toHaveBeenCalledExactlyOnceWith(CODE, loadSeat(store, CODE));
   });
 

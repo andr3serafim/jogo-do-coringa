@@ -21,7 +21,7 @@ import {
   type KeyValueStore,
   type SeatSession,
 } from '../../model/storage.ts';
-import { useKeep } from '../account-context.ts';
+import { useAccount, useKeep } from '../account-context.ts';
 import { useReducedMotion } from '../anim/useReducedMotion.ts';
 import { requestLook } from '../cards/LooksProvider.tsx';
 import { ChatContext } from '../chat/chat-context.ts';
@@ -137,6 +137,7 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
   const [nickname, setNickname] = useState(() => loadNickname(store));
   const [nicknameError, setNicknameError] = useState<string | null>(null);
   const keep = useKeep(store);
+  const { controller } = useAccount();
   const [busy, setBusy] = useState(false);
   // Sem `sessionStorage` de verdade a marca não sobrevive à recarga: `null` quer dizer "não recarregue" (spec §6.3).
   const [reloadMarks] = useState(() => openReloadMarks(marks));
@@ -179,8 +180,10 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
     try {
       // A aparência das preferências, lida na hora de entrar (a entrada por link não mostra o painel); no padrão, a chamada é a de hoje (H1).
       const sent = sentLook(loadPrefs(store).look ?? DEFAULT_LOOK);
+      // De quem é o assento: a conta de quando o pedido saiu, que é a que o servidor vê.
+      const owner = controller?.getSnapshot()?.id ?? null;
       const joined = await (sent === undefined ? api.join(code, valid) : api.join(code, valid, sent));
-      const seat: SeatSession = { token: joined.token, playerId: joined.playerId, nickname: valid };
+      const seat: SeatSession = { token: joined.token, playerId: joined.playerId, nickname: valid, owner };
       keep({ nickname: valid });
       saveSeat(store, code, seat);
       setStep({ kind: 'online', seat });
@@ -369,8 +372,11 @@ const goSearch = (): void => {
 /** Os dois lados da abertura: o apelido e a aparência de cada assento. */
 function openingSides({ seats }: RoomMessage, { me, opponent }: PlayerView): Pick<OpeningProps, 'me' | 'opponent'> {
   const { mine, theirs } = roomLooks(seats, me, opponent.id);
-  const nickname = (id: PlayerId) => seats.find((seat) => seat.playerId === id)?.nickname ?? '';
-  return { me: { nickname: nickname(me), look: mine }, opponent: { nickname: nickname(opponent.id), look: theirs } };
+  const who = (id: PlayerId) => {
+    const seat = seats.find(({ playerId }) => playerId === id);
+    return { nickname: seat?.nickname ?? '', level: seat?.level };
+  };
+  return { me: { ...who(me), look: mine }, opponent: { ...who(opponent.id), look: theirs } };
 }
 
 interface OnlineRoomProps {
@@ -438,6 +444,7 @@ function OnlineRoom({ session, code, api, store, reload }: OnlineRoomProps) {
       store={store}
       inviteLink={queued ? undefined : roomLink(window.location.origin, code)}
       loadVersion={api.version}
+      loadXpTable={api.xpTable}
       // "Nova sala" leva direto ao formulário de criar (o Início virou um menu, decisoes.md 2026-11-18 (2)).
       onNewRoom={queued ? goSearch : goPlay}
       newRoomLabel={queued ? OTHER_OPPONENT_LABEL : undefined}

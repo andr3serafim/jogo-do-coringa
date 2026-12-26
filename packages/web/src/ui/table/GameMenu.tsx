@@ -6,7 +6,7 @@
 // Não conhece a sessão, o armazenamento nem o HTTP: recebe as preferências e os ouvintes por props, e o que depende da
 // sala (o link, a versão) é opcional e some quando falta. Assim o treino contra o bot usa o mesmo menu.
 import type { Look } from '@coringa/protocol';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import {
   CHOICES_NOT_SAVED_TEXT,
   CONCEDE_LABEL,
@@ -88,7 +88,7 @@ export interface GameMenuProps {
   /** Só no treino: sai da partida na hora, sem resultado (a sala local não tem o que avisar a ninguém). */
   onExit?: () => void;
   /** O aviso da confirmação de Desistir (padrão: perder por W.O.). O treino não tem W.O. e diz só que a partida se perde. */
-  concedeWarning?: string;
+  concedeWarning?: ReactNode;
   /** Só no treino: o nível do bot, escrito logo abaixo do título ("Treino · Médio"). */
   trainingLevel?: TrainingLevel;
   /** O tutorial (um treino guiado): o menu diz "Tutorial" no lugar do nível do bot. */

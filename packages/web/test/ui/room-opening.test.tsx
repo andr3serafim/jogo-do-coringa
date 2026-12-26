@@ -52,6 +52,12 @@ afterEach(() => {
 });
 
 describe('a abertura no lugar da mesa', () => {
+  it('leva o nível que o servidor pôs em cada assento', () => {
+    setup().start({ seats: [{ ...SEATS[0], level: 9 }, SEATS[1]] });
+    expect(props!.me.level).toBe(9);
+    expect(props!.opponent.level).toBeUndefined();
+  });
+
   it('toca com o apelido e a aparência de cada um, sem a mesa montada; no fim, a mesa abre no estado mais novo', () => {
     const { connection, start } = setup();
     start();

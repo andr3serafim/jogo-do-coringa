@@ -59,5 +59,6 @@ describe('os textos', () => {
     const me = { nickname: 'André', look: { deck: 'celestial', race: 'egipcio' } } as const;
     const opponent = { nickname: 'Duda', look: { deck: 'humano', race: 'real' } } as const;
     expect(openingLine(me, opponent)).toBe('André, deck Celestial, contra Duda, deck Humano. Hora do Duelo!');
+    expect(openingLine({ ...me, level: 9 }, opponent)).toBe('André, Escudeiro, nível 9, deck Celestial, contra Duda, deck Humano. Hora do Duelo!');
   });
 });
