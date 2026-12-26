@@ -3,17 +3,22 @@
 - **Faixa:** 2 (combatente perigoso). **Metal do valor e do naipe:** `#e2dad2` (`src/looks/catalog.ts`).
 - **Arquivos:** `05-cavaleiro-negro.svg` (origem em camadas, gerada por `art/gerador/humano/05-cavaleiro-negro.ts`),
   `src/looks/humano/05-cavaleiro-negro.webp` (jogo, 416 × 582).
-- **Camadas do SVG:** `fundo` (`h05-fundo-longe`: o céu de tempestade em brasa, o raio e as ruínas do castelo; `h05-fundo-meio`: o chão
-  encharcado com o reflexo da fenda do elmo), `criatura` (sombra, corpo, luz de recorte), `primeiro-plano` (a chuva e as poças, a sombra das
-  zonas calmas), `efeitos` (chuva, respingos, brasas), `moldura`, `guia-valor` (escondida). Ids com o prefixo `h05-`.
+- **Camadas do SVG:** `fundo` (`h05-fundo-longe`: as nuvens da tempestade, acesas pelo raio à direita; `h05-fundo-meio`: as muralhas em
+  ruína, o entulho, o chão molhado e os anéis da chuva na poça), `criatura` (sombra, corpo e, por cima, braços, montante e manoplas),
+  `primeiro-plano` (a sombra do naipe), `efeitos` (a chuva), `moldura`, `guia-valor` (escondida). Ids com o prefixo `h05-`.
+- **Ferramentas:** `armadura.ts` (placas, luvas e capa), `pelo.ts` (a crina do penacho), `nuvem.ts` e `natureza.ts` (o raio).
 
 ## A cena
 
-- **Figura e pose:** de frente, de armadura completa de aço enegrecido com filetes carmim, o elmo fechado com a fenda acesa em vermelho e o
-  penacho carmim ao vento; as duas manoplas no punho do montante, atravessado no corpo com a ponta para baixo. A capa carmim rasgada atrás.
-- **Cena:** as ruínas de um castelo sob a tempestade, chuva, um raio ao longe.
-- **Luz:** o raio recorta o aço em branco frio; a fenda do elmo é a única luz quente.
-- **Paleta:** aço negro e carmim.
+- **Figura e pose:** de frente, dos joelhos para cima, de armadura completa de aço enegrecido: elmo fechado de viseira em quilha com a fenda
+  acesa, penacho de crina carmim ao vento, ombreiras em lâminas com dois espinhos, a estrela carmim no peito, cotoveleiras com asa, saia em
+  lâminas, escarcelas e joelheiras. As duas manoplas fecham no cabo do montante, atravessado no corpo com a ponta para baixo; o cabo aparece
+  em cima, no meio e embaixo delas. A capa carmim cai em farrapos.
+- **Cena:** as ruínas de um castelo sob a tempestade, com duas janelas acesas, chuva e um raio ao longe.
+- **Luz:** o raio, à direita, dá o reflexo frio de cada placa; quem separa o preto do preto é o céu, mais claro atrás dos ombros. A fenda do
+  elmo é a única luz quente.
+- **Paleta:** aço negro e carmim. O filete carmim fica só nas peças principais (ombreira, gola, viseira, escarcela, punho): em todas, vira
+  contorno de adesivo.
 - **Leitura:** a silhueta de ombros largos com a diagonal da espada. Os três cantos ficam escuros: em cima à esquerda, em cima à direita e
   embaixo à direita.
 
