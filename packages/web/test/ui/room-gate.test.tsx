@@ -12,6 +12,9 @@ import { resetPacks } from '../../src/looks/load.ts';
 import { currentNotice, forgetIntent, requestSearch, takeFresh } from '../../src/model/queue-intent.ts';
 import { RoomGate } from '../../src/ui/screens/RoomGate.tsx';
 import { SoundContext, type SoundApi } from '../../src/ui/sound-context.ts';
+import { progressOf } from '../../src/app/progress.ts';
+import { progressOfLevel9 } from '../progress-fixtures.ts';
+import { fakeAccount } from './account-harness.tsx';
 import { FakeConnection, scenarioAt, stateMessage, viewAt } from '../fixtures.ts';
 import { CODE, fakeApi, info, joined, memoryStore, roomMessage, seat, seriousViolations, TOKEN } from './support.tsx';
 
@@ -161,6 +164,53 @@ describe('entrada: sem token', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Apelido inválido');
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
     expect(await screen.findByRole('region', { name: 'Sala' })).toBeInTheDocument();
+  });
+});
+
+// Entrar por link também grava o apelido: a reserva vem depois do `info` e antes do `join`.
+describe('entrada: o apelido da conta', () => {
+  async function gate() {
+    const account = fakeAccount({ data: { apelido: 'Bia' }, progress: progressOfLevel9() });
+    await progressOf(account.controller).refresh();
+    const claim = vi.fn((wanted: string) => Promise.resolve({ nickname: wanted }));
+    const api = { ...fakeApi(), claim };
+    const user = userEvent.setup();
+    render(<RoomGate code={CODE} api={api} store={account.store} marks={memoryStore()} />, { wrapper: account.wrapper });
+    await screen.findByLabelText('Seu apelido');
+    return { ...account, api, claim, user };
+  }
+  const enter = () => screen.getByRole('button', { name: 'Entrar' });
+
+  it('o novo é reservado, e a pessoa entra com ele', async () => {
+    const { api, claim, store, user } = await gate();
+    await fillNickname(user, 'Bia Souza');
+    await user.click(enter());
+    expect(await screen.findByRole('region', { name: 'Sala' })).toBeInTheDocument();
+    expect(claim).toHaveBeenCalledExactlyOnceWith('Bia Souza');
+    expect(api.join).toHaveBeenCalledExactlyOnceWith(CODE, 'Bia Souza');
+    expect(loadSeat(store, CODE)).toMatchObject({ nickname: 'Bia Souza', owner: 'u1' });
+  });
+
+  it('recusado: o motivo no campo, com o foco, e não entra', async () => {
+    const { api, claim, user } = await gate();
+    claim.mockRejectedValue(new HttpError(409, undefined, { code: 'TAKEN' }));
+    await fillNickname(user, 'Coringa');
+    await user.click(enter());
+    expect(await screen.findByRole('alert')).toHaveTextContent('Esse apelido já tem dono. Escolha outro.');
+    expect(screen.getByLabelText('Seu apelido')).toHaveFocus();
+    expect(api.join).not.toHaveBeenCalled();
+    expect(enter()).toBeEnabled();
+  });
+
+  it('banco fora: volta ao apelido da conta, avisa, e o próximo toque entra com ele', async () => {
+    const { api, claim, user } = await gate();
+    claim.mockRejectedValue(new HttpError(503));
+    await fillNickname(user, 'Bia Souza');
+    await user.click(enter());
+    expect(await screen.findByRole('alert')).toHaveTextContent('Você joga como Bia');
+    expect(api.join).not.toHaveBeenCalled();
+    await user.click(enter());
+    expect(api.join).toHaveBeenCalledExactlyOnceWith(CODE, 'Bia');
   });
 });
 

@@ -418,6 +418,8 @@ interface AccountOptions {
   email?: string;
   /** As partidas da conta, da mais nova para a mais velha (ou o texto de `fixtureText`). */
   games?: string | Record<string, unknown>[];
+  /** O que `/api/nickname` responde à reserva (padrão: o apelido pedido, reservado). */
+  claim?: () => { status: number; json?: object };
   /** O que `my_progress` responde a cada pergunta (padrão: nada, e a tela fica sem o nível). */
   progress?: () => object | null;
 }
@@ -451,6 +453,11 @@ export async function mockAccount(page: Page, options: AccountOptions = {}): Pro
       localStorage.setItem('coringa:conta', text);
     }, JSON.stringify(session()));
   }
+  // A reserva é do servidor do jogo, que no E2E não tem banco.
+  await page.route('**/api/nickname', (route) => {
+    const { nickname } = route.request().postDataJSON() as { nickname: string };
+    return route.fulfill(options.claim?.() ?? { json: { nickname } });
+  });
   await page.route(`${PHOTO_URL}**`, (route) =>
     route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="#7da7c9"/></svg>' }),
   );

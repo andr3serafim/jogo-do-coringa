@@ -1,5 +1,7 @@
 // O nível e o XP de quem está na conta: a última resposta do banco, dividida pelas telas (o Início, a Jornada, a mesa). Nada espera por ela, e
 // nenhum pedido daqui rejeita. Trocar ou sair da conta esvazia a memória. Não passa pela fila do histórico: o XP não espera a gravação do replay.
+import type { NicknameResponse } from '@coringa/protocol';
+import { settleNickname, type Claim } from '../model/nickname-claim.ts';
 import { parseProgress, type Progress, type XpGame } from '../model/progress.ts';
 import type { AccountController } from './account.ts';
 import { limited } from './limited.ts';
@@ -16,6 +18,9 @@ export interface ProgressSnapshot {
  */
 export const GAME_WAITS_MS: readonly number[] = [300, 1_200, 2_500, 5_000];
 
+/** Quanto a pessoa espera, no máximo, pela reserva do apelido antes de jogar. */
+export const CLAIM_LIMIT_MS = 2_000;
+
 const EMPTY: ProgressSnapshot = { status: 'loading', progress: null };
 
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
@@ -27,6 +32,8 @@ export class ProgressStore {
   readonly #seen = new Set<string>();
   #snapshot = EMPTY;
   #owner: string | null = null;
+  /** O apelido reservado nesta página, mais novo que o do `progress`. */
+  #claimed: string | null = null;
   /** O número do pedido mais novo que já respondeu, e o do último que saiu. */
   #answered = 0;
   #asked = 0;
@@ -88,12 +95,52 @@ export class ProgressStore {
     this.#controller.run((port) => port.dismissLosses(until)).catch(() => undefined);
   }
 
+  /** O apelido que o banco já disse ser desta conta. `null`: não tem, ou ainda não se sabe. */
+  confirmedNickname(): string | null {
+    this.#sync();
+    return this.#claimed ?? this.#snapshot.progress?.nickname ?? null;
+  }
+
+  /** O que foi reservado nesta página. */
+  claimedNickname(): string | null {
+    this.#sync();
+    return this.#claimed;
+  }
+
+  /**
+   * O apelido com que jogar: reserva `wanted`, se ele ainda não é da conta. `chosen`: a pessoa mexeu no campo. Quem não mexeu não está pedindo
+   * troca: se ainda não se sabe qual apelido o banco tem, pergunta-se antes, e a cópia guardada na conta, que pode ser velha, só é reservada
+   * se ele disser que não tem nenhum. Tudo dentro do mesmo limite.
+   */
+  async claimNickname(wanted: string, ask: (nickname: string) => Promise<NicknameResponse>, chosen = true): Promise<Claim> {
+    const start = Date.now();
+    if (!chosen && this.confirmedNickname() === null && this.#snapshot.progress === null) {
+      await limited(this.refresh(), CLAIM_LIMIT_MS).catch(() => null);
+      const known = this.confirmedNickname();
+      if (known !== null || this.#snapshot.progress === null) return { kind: 'play', nickname: known ?? wanted };
+    }
+    const owner = this.#sync();
+    return settleNickname(wanted, this.confirmedNickname(), (nickname) => {
+      // A resposta boa que chega depois do limite, ou com a tela já fechada, ainda vale: o banco já o deu.
+      const answer = ask(nickname).then((response) => {
+        if (this.#sync() === owner) {
+          this.#claimed = response.nickname;
+          this.#publish({ ...this.#snapshot });
+          void this.#controller.keep({ nickname: response.nickname });
+        }
+        return response;
+      });
+      return limited(answer, Math.max(0, start + CLAIM_LIMIT_MS - Date.now()));
+    });
+  }
+
   /** Quem está na conta agora. Se mudou, o que está na memória era de outra pessoa e sai. */
   #sync(): string | null {
     const id = this.#controller.getSnapshot()?.id ?? null;
     if (id !== this.#owner) {
       this.#owner = id;
       this.#seen.clear();
+      this.#claimed = null;
       this.#snapshot = EMPTY;
     }
     return id;

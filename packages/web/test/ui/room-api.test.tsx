@@ -193,4 +193,17 @@ describe('createRoomApi(): criar e entrar levam a aparência (decks e raças, fa
     await api.create('Ana', 500);
     expect(sent).toEqual(['Bearer um', 'Bearer dois', null]);
   });
+
+  it('a reserva do apelido vai com o login; sem login, nem sai', async () => {
+    const sent: [string, string | null, unknown][] = [];
+    const impl = ((url: string, init?: RequestInit) => {
+      sent.push([url, new Headers(init?.headers).get('authorization'), init?.body]);
+      return Promise.resolve(new Response(JSON.stringify({ nickname: 'Bia' }), { status: 200 }));
+    }) as typeof fetch;
+    const logins = ['um', null];
+    const api = createRoomApi({ store: memoryStore(), server: 'http://s', fetchImpl: impl, login: () => Promise.resolve(logins.shift()!) });
+    expect(await api.claim!('Bia')).toEqual({ nickname: 'Bia' });
+    await expect(api.claim!('Bia')).rejects.toThrow();
+    expect(sent).toEqual([['http://s/api/nickname', 'Bearer um', JSON.stringify({ nickname: 'Bia' })]]);
+  });
 });
