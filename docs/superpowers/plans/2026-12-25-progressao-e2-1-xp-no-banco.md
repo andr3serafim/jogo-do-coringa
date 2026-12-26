@@ -242,11 +242,11 @@ A web acha a partida que acabou por `code` e `gameNo`, a mais nova. Nenhuma fun�
 ### Task 3: o apelido único, e a migração no ar
 
 **Files:** Modify a migração da Tarefa 1, `supabase/LEIAME.md`; Test `packages/server/test/bank/nicknames.test.ts`; no repositório das cópias,
-`test/origem.sql`, `test/copia.sh` e `test/apelido.sh` (novo).
+`test/origem.sql`, `test/copia.sh` e `test/disputa.sh` (novo).
 
 **Interfaces — Produces:**
 - `private.nickname_key(nickname text) returns text`, imutável: NFKD, caixa baixa, NFKD de novo, e fora as marcas de acento (`\u0300-\u036f`), os espaços e os
-  invisíveis (`\u00ad`, `\u200b-\u200f`, `\u202a-\u202e`, `\u2060-\u2069`, `\ufe00-\ufe0f`, `\ufeff`).
+  invisíveis, também as letras vazias que alguns jogos aceitam como nome (U+3164, U+2800). A lista exata está na migração.
 - `private.nicknames`: `key` (chave primária), `account` (`on delete cascade`), `nickname`, `released_at` nulo enquanto está em uso; índice único em `account`
   onde `released_at` é nulo.
 - `public.claim_nickname(account uuid, nickname text) returns jsonb`, só para `service_role`: `{ ok: true, nickname }` ou `{ ok: false, error, until? }`, com `error`
@@ -268,16 +268,17 @@ e devolve `TAKEN`. Quem decide a disputa é a chave primária, e não uma consul
   - `seed_nicknames`: na repetição, fica com a conta mais antiga; rodar de novo não muda nada;
   - `seat_card` e `my_progress` devolvem o apelido em uso.
 - [x] **Step 2:** rodar `test/bank/nicknames.test.ts`. Esperado: falha. **Step 3:** implementar. **Step 4:** rodar. Esperado: passa.
-- [ ] **Step 5:** `supabase/LEIAME.md`: o extrato e o perfil; como mudar um valor (`insert into private.game_values (key, value) …`), menos
+- [x] **Step 5:** `supabase/LEIAME.md`: o extrato e o perfil; como mudar um valor (`insert into private.game_values (key, value) …`), menos
   `curve` e `level_step`, que baixariam o nível de quem já subiu e pedem um plano (§12.2); como desligar o XP e a
   punição; que regra
   nova de XP nasce com teste em `packages/server/test/bank`. Commit, advisor, push e PR para a `main`. Esperado: `check` e `e2e` verdes.
-- [ ] **Step 6:** no repositório das cópias, numa branch: as tabelas novas em `test/origem.sql` e na lista de `test/copia.sh`; em `test/apelido.sh`, duas conexões de
-  verdade pedem o mesmo apelido, a primeira com a transação aberta por 2 segundos. Esperado: uma leva, a outra recebe `TAKEN`. O PGlite tem uma conexão só,
+- [x] **Step 6:** no repositório das cópias, numa branch: as tabelas novas em `test/origem.sql` e na lista de `test/copia.sh`; em `test/disputa.sh`, duas conexões de
+  verdade pedem o mesmo apelido, a primeira com a transação ainda aberta. Esperado: uma leva, a outra recebe `TAKEN`. E dois recibos da mesma conta
+  ao mesmo tempo: o limite do dia vale para os dois somados. O PGlite tem uma conexão só,
   por isso a prova mora lá. `gh workflow run testes.yml -f branch=feat/xp-no-banco --ref <branch de lá> --repo andr3serafim/jogo-do-coringa-copias`. Esperado: verde.
-- [ ] **Step 7:** no projeto de verdade, a migração inteira numa transação que termina em `rollback`, com contas de mentira e o XP ligado só dentro dela: a permissão de cada papel, uma vitória,
+- [x] **Step 7:** no projeto de verdade, a migração inteira num bloco que termina em erro e se desfaz, com contas de mentira e o XP ligado só dentro dela: a permissão de cada papel, uma vitória,
   uma saída, um limite de convidado e um apelido repetido. Esperado: tudo certo, e `private.profiles` não existe depois.
-- [ ] **Step 8:** `copia.yml`, verde. Aplicar a migração e renomear o arquivo com o número do banco. Conferir: `private.xp_log` e `private.profiles` vazias, com o XP
+- [x] **Step 8:** `copia.yml`, verde. Aplicar a migração e renomear o arquivo com o número do banco. Conferir: `private.xp_log` e `private.profiles` vazias, com o XP
   desligado. `get_advisors` de segurança: só "RLS ligada sem
   regra" nas tabelas novas, de propósito.
 - [ ] **Step 9:** outra `copia.yml` e, com ela verde, `ensaio.yml`. Esperado: verdes. Merge dos dois PRs, com o sim do autor.
