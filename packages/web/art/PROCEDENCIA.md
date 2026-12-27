@@ -29,7 +29,9 @@ imagem entregue pelo autor do jogo, que não informou a ferramenta nem o modelo 
 | Raça Egípcia | o Coringa e o retrato, polidos: a pedra pintada pela luz, a peruca que cinge a cabeça, joias, vasos e chão novos | gerador em código (`gerador/egipcio/`) | 2026-12-25 |
 | Raça Egípcia | o Coringa e o retrato, refeitos com o relevo do deck Egípcio | gerador em código (`gerador/egipcio/`) | 2026-12-25 |
 | Raça Egípcia | K, J, Q, A, Coringa e o retrato | gerador em código (`gerador/egipcio/`) | 2026-12-09 |
+| Humano | 2 a 10, refeitas na execução (a mesma personagem, a mesma cena, a mesma família de cor) | gerador em código (`gerador/humano/`) | 2026-12-26 |
 | Humano | 2 a 10 | gerador em código (`gerador/humano/`) | 2026-12-11 |
+| Raça Corte Real | o Coringa e o retrato, refeitos: o veludo em gomos, a touca que veste a cabeça, o rosto de porcelana, guizos e louros novos | gerador em código (`gerador/real/`) | 2026-12-26 |
 | Raça Corte Real | K, J, Q, A, Coringa e o retrato | gerador em código (`gerador/real/`) | 2026-12-11 |
 | Patentes | as oito insígnias dos níveis | gerador em código (`gerador/insignias/`) | 2026-12-26 |
 
