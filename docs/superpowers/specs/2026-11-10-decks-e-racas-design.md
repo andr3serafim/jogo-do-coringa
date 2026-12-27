@@ -192,15 +192,16 @@ packages/web/src/looks/
   bestiario/   os nove .webp, com os nomes das origens; o index.ts com as URLs (import.meta.glob) é da fatia 1
   celestial/   idem
   egipcio/     os cinco .webp e o retrato-anubis.webp (256 × 256)
-  humano/      os nove .webp (199 KB ao todo)
+  humano/      os nove .webp (304 KB ao todo)
   egito/       os nove .webp (370 KB ao todo: o relevo tem mais detalhe)
-  real/        os cinco .webp e o retrato-bufao-real.webp (105 KB ao todo)
+  real/        os cinco .webp e o retrato-bufao-real.webp (114 KB ao todo)
   art.css                            a fonte Cinzel e os estilos da ArtFace, no chunk das aparências    (a fazer, fatia 1)
 ```
 
 - **Uma imagem por carta**, WebP de 416 × 582 px (a carta da mão do computador a 3×, com folga). Medido nos arquivos como estão no disco: o
   Bestiário inteiro tem 285 KB (eram 164 antes de ser refeito, em 2026-12-25), o Celestial 251 KB (eram 172 antes de ser refeito, em
-  2026-12-26), o Humano 199 KB, o deck Egípcio 370 KB e a raça Egípcia 121 KB (com o retrato); a carta mais pesada é a Ísis, com 60 KB.
+  2026-12-26), o Humano 304 KB (eram 199 antes de ser refeito, também em 2026-12-26), o deck Egípcio 370 KB, a raça Egípcia 121 KB e a
+  Corte Real 114 KB (as duas com o retrato); a carta mais pesada é a Ísis, com 60 KB.
 - **Carregamento:** o chunk de um deck ou de uma raça é pedido por `import()` quando a sala (ou as preferências, no treino) o cita. A
   mesa espera o chunk, que é pequeno; as imagens entram por cima de um fundo escuro do tamanho da carta, sem pulo de layout, e são
   aquecidas (`new Image()`) assim que o chunk chega. **Nada disso entra no JavaScript inicial.**
