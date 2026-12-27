@@ -202,9 +202,9 @@ A volta que se vê em `row` e `bonus` é a da próxima carta; depois de virar a 
 
 - [x] `supabase/LEIAME.md`: `wallet_log` e a regra do saldo; os interruptores; mudar um prêmio; corrigir um saldo com `select private.deliver(<conta>, 'autor:<motivo>', 'GIFT', 50)`, nunca editando linha; prêmio de nível já pago não
   se paga de novo se o valor subir. Na spec: §12.3 (extrato e mochila numa tabela só, saldo sempre somado) e o estado da E3.
-- [ ] No repositório das cópias, numa branch: linhas de `wallet_log` em `test/origem.sql`, a tabela e os valores novos na lista de `test/copia.sh`, e em `test/disputa.sh` **duas conexões virando a mesma carta**. Esperado: as
+- [x] No repositório das cópias, numa branch (PR 3 de lá, que só entra junto com a migração): linhas de `wallet_log` em `test/origem.sql`, a tabela e os valores novos na lista de `test/copia.sh`, e em `test/disputa.sh` **duas conexões virando a mesma carta**. Esperado: as
   duas respostas trazem a mesma carta, há uma linha, e o saldo subiu uma vez. Rodar `testes.yml` com a branch da migração. Esperado: verde.
-- [ ] Advisor, push e PR para a `main`. Esperado: `check` e `e2e` verdes.
+- [x] Advisor, push e PR para a `main` (PR 123). Esperado: `check` e `e2e` verdes.
 
 ### Tarefa 5: aplicar no banco de verdade (com o sim do autor)
 
