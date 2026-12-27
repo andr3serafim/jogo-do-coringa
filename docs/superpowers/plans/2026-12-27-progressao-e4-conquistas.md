@@ -214,15 +214,21 @@ A web da E3 pula motivo e item que não conhece (`parseWallet`, `ownedItems`): o
 
 ### Tarefa 6: as telas, para o autor aprovar
 
-Em `docs/superpowers/specs/<data>-conquistas-direcoes/prototipo.html`, com os componentes do jogo, em 360 × 640, 390 × 844 e PC. Pode andar junto com o PR 1.
+Em `docs/superpowers/specs/2026-12-27-conquistas-direcoes/prototipo.html`, com os componentes do jogo, em 360 × 640, 390 × 844 e PC. Pode andar junto com o PR 1.
 
-- [ ] **A tela `/conquistas`:** o placar, os grupos do §6, cada uma com figura, nome, frase, condição, barra e prêmio; bloqueada em cinza; com uma, duas e três medalhas; secreta com "???" e depois de ganha; conta nova, tudo por
+- [x] **A tela `/conquistas`:** o placar, os grupos do §6, cada uma com figura, nome, frase, condição, barra e prêmio; bloqueada em cinza; com uma, duas e três medalhas; secreta com "???" e depois de ganha; conta nova, tudo por
   ganhar; tudo ganho; carregando e sem conexão.
-- [ ] **O painel da Jornada:** com três, com uma e com nenhuma.
-- [ ] **O fim da partida:** uma, várias, junto com nível novo e item, no treino e no treino com o limite gasto. O pior caso precisa caber em 360 × 640 com a Revanche e as saídas à vista.
-- [ ] **A Carta do dia** que completa a 7ª, e a mochila com um título: "Título “Cem Risos”. Por enquanto, guardado."
-- [ ] **As medalhas:** três fundos (bronze, prata e ouro) e 31 figuras. Treze já existem no jogo: as das cinco jogadas e as de oito proezas; as outras 18 se desenham. Arte original, sem copiar nem traçar.
-- [ ] **Os textos:** nomes, frases e condições das 31, e os quatro títulos.
+- [x] **O painel da Jornada:** com três, com uma e com nenhuma.
+- [x] **O fim da partida:** uma, várias, junto com nível novo e item, no treino e no treino com o limite gasto. O pior caso precisa caber em 360 × 640 com a Revanche e as saídas à vista.
+- [x] **A Carta do dia** que completa a 7ª, e a mochila com um título: "Título “Cem Risos”. Por enquanto, guardado."
+- [x] **As medalhas:** três fundos (bronze, prata e ouro) e 31 figuras. Treze já existem no jogo: as das cinco jogadas e as de oito proezas; as outras 18 se desenham. Arte original, sem copiar nem traçar.
+- [x] **Os textos:** nomes, frases e condições das 31, e os quatro títulos.
+
+**Feito em 27/12/2026, à espera da aprovação do autor, item a item.** Conferido em 360 × 640, 390 × 664, 390 × 844, 1366 × 650 e 1366 × 768. O que o protótipo muda ou acrescenta, e só vale com o sim dele:
+
+- **"e mais 3"** abre a lista "Medalhas desta partida" por cima do painel, em vez de levar a `/conquistas` (decisão 8): a saída pelo link tiraria a pessoa da sala e da Revanche.
+- **A história da partida** dá lugar à medalha onde os dois não cabem: primeiro "A virada", depois o resto dela.
+- **O placar** diz quantas medalhas há de cada cor, sem "de quantas": o total por cor revelaria a cor das secretas.
 
 ---
 

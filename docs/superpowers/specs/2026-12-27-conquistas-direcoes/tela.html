@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<div id="raiz"></div>
+<script>
+const IMAGENS = __IMAGENS__;
+const raiz = document.getElementById('raiz');
+addEventListener('message', ({ data }) => {
+  if (!data.html) return;
+  raiz.toggleAttribute('data-reduzido', data.reduzido);
+  raiz.innerHTML = data.html.replace(/src="(?:img:|\/src\/assets\/(?:patentes|guizos)\/)([\w-]+?)(?:\.webp)?"/g, (_, nome) => `src="${IMAGENS[nome]}"`);
+  const menu = raiz.querySelector('.menu'); if (menu) menu.dataset.tema = data.tema;
+  raiz.querySelectorAll('dialog').forEach((d) => d.showModal());
+  document.activeElement?.blur(); scrollTo(0, 0);
+  const alvo = raiz.querySelector('[data-rola]');
+  if (alvo) document.fonts.ready.then(() => scrollTo(0, alvo.getBoundingClientRect().top + scrollY - 14));
+});
+// Nada aqui navega nem envia: só a lista abre e os caminhos entre as telas do protótipo funcionam.
+const CAMINHOS = { '/conquistas': 'Conquistas/Quem já joga', '/jornada': 'Jornada/Com três' };
+addEventListener('click', (ev) => { if (ev.target.closest('summary')) return; const alvo = ev.target.closest('a, button'); if (!alvo) return; ev.preventDefault(); const vai = alvo.dataset.vai ?? CAMINHOS[alvo.getAttribute('href')]; if (vai) parent.postMessage({ vai }, '*'); }, true);
+addEventListener('cancel', (ev) => ev.preventDefault(), true);
+parent.postMessage({ pronto: true }, '*');
+</script>
+</body>
+</html>
