@@ -59,8 +59,9 @@ import { coroa } from './real/k-coroa.ts';
 import { bode } from './bestial/coringa-bode.ts';
 import { coroaAlfa } from './bestial/k-coroa.ts';
 import { presa } from './bestial/j-presa.ts';
+import { carapaca } from './bestial/q-carapaca.ts';
 
-export const CARDS: readonly CardSpec[] = [morcego, aranha, lobo, urso, grifo, fenix, hidra, kraken, dragao, borboleta, beijaFlor, cervo, unicornio, pegaso, leaoAlado, aguia, baleia, arcanjo, mascara, khopesh, escudo, adaga, anubis, escaravelho, escorpiao, mumia, apofis, isis, escorpiaoRei, anubisJuiz, horus, ra, guerreiro, reiBarbaro, imortal, bufaoReal, coroa, espada, escudoPaladino, laminas, arqueiro, assassino, cavaleiroNegro, sacerdotisa, arquimago, paladino, bode, coroaAlfa, presa];
+export const CARDS: readonly CardSpec[] = [morcego, aranha, lobo, urso, grifo, fenix, hidra, kraken, dragao, borboleta, beijaFlor, cervo, unicornio, pegaso, leaoAlado, aguia, baleia, arcanjo, mascara, khopesh, escudo, adaga, anubis, escaravelho, escorpiao, mumia, apofis, isis, escorpiaoRei, anubisJuiz, horus, ra, guerreiro, reiBarbaro, imortal, bufaoReal, coroa, espada, escudoPaladino, laminas, arqueiro, assassino, cavaleiroNegro, sacerdotisa, arquimago, paladino, bode, coroaAlfa, presa, carapaca];
 
 const ART = join(import.meta.dirname, '..');
 
