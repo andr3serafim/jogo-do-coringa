@@ -213,7 +213,7 @@ describe('a mesa grava a partida terminada', () => {
   it('uma partida em curso não grava nada', async () => {
     const m = mount({ training: 'medio' });
     startGame(m, 1);
-    expect(m.account.load).not.toHaveBeenCalled();
+    expect(m.account.auth.saveGame).not.toHaveBeenCalled();
     expect(await rows(m)).toEqual([]);
   });
 

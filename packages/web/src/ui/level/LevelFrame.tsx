@@ -7,8 +7,8 @@ import './level.css';
 
 export interface LevelFrameProps {
   level: number;
-  /** `corner`: o canto do Início; `medium`: a mesa e o aviso; `large`: a Jornada; `medal`: a abertura; `sample`: a lista das patentes. */
-  size: 'corner' | 'medium' | 'large' | 'medal' | 'sample';
+  /** `corner`: o canto do Início; `table`: o placar da mesa; `medium`: o fim da partida e o aviso; `large`: a Jornada; `medal`: a abertura; `sample`: a lista das patentes. */
+  size: 'corner' | 'table' | 'medium' | 'large' | 'medal' | 'sample';
   plate?: boolean;
   children?: ReactNode;
 }

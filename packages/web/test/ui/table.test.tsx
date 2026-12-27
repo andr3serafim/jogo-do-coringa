@@ -15,7 +15,9 @@ import { Session, type SessionSnapshot } from '../../src/model/session.ts';
 import { Card, cardName, QUAD_FACE } from '../../src/ui/cards/Card.tsx';
 import { PC_QUERY } from '../../src/ui/table/History.tsx';
 import { Table, type TableProps } from '../../src/ui/table/Table.tsx';
+import { progressOfLevel9 } from '../progress-fixtures.ts';
 import { FakeConnection, scenarioAt, stateMessage, type ViewSpec } from '../fixtures.ts';
+import { fakeAccount, flush, type AccountOptions } from './account-harness.tsx';
 import { ATTACK_BUTTON, roomMessage, seriousViolations } from './support.tsx';
 
 const seatOf = (playerId: 'p1' | 'p2', nickname: string) => ({
@@ -979,6 +981,52 @@ describe('mesa: o placar de luta (sub-projeto 6 §3)', () => {
     const theirs = mount({ ...DRAFT, initiative: 'opponent' });
     expect(theirs.container.querySelector('[data-retrato="oponente"]')).toHaveAttribute('data-dono');
     expect(theirs.container.querySelector('[data-retrato="voce"]')).not.toHaveAttribute('data-dono');
+  });
+});
+
+describe('mesa: o seu retrato com a conta aberta (autor, 2026-12-26)', () => {
+  const PHOTO = 'https://lh3.googleusercontent.com/a/foto';
+
+  async function mountAs(options: AccountOptions, props: Partial<TableProps> = {}) {
+    const fake = fakeAccount({ data: { apelido: 'Bia', avatar_url: PHOTO }, ...options });
+    const { wrapper: Account } = fake;
+    const { props: table, unmount } = mount(DRAFT, { props });
+    unmount();
+    const { container } = render(
+      <Account>
+        <Table {...table} />
+      </Account>,
+    );
+    await act(flush);
+    return { ...fake, container, mine: container.querySelector('[data-retrato="voce"]')!, theirs: container.querySelector('[data-retrato="oponente"]')! };
+  }
+
+  it('é a foto da conta, na insígnia da patente e com o nível; o do oponente não muda', async () => {
+    const { container, mine, theirs } = await mountAs({ progress: progressOfLevel9() });
+    expect(mine.querySelector('.nivel-foto img')).toHaveAttribute('src', PHOTO);
+    expect(mine.querySelector('.nivel-retrato')).toHaveAttribute('data-patente', 'escudeiro');
+    expect(mine.querySelector('.nivel-placa')).toHaveTextContent('9');
+    expect(screen.getByRole('region', { name: 'Placar' })).toHaveTextContent('Escudeiro, nível 9');
+    expect(theirs.querySelector('.nivel-retrato, .placar-foto')).toBeNull();
+    expect(await seriousViolations(container)).toEqual([]);
+  });
+
+  it('sem o nível, é a foto na moldura de sempre', async () => {
+    const { mine } = await mountAs({ progress: null });
+    expect(mine.querySelector('.placar-foto img')).toHaveAttribute('src', PHOTO);
+    expect(mine.querySelector('.nivel-retrato')).toBeNull();
+  });
+
+  it('o convidado segue com o Coringa, e nada é pedido', async () => {
+    const { mine, load } = await mountAs({ signedIn: false });
+    expect(mine.querySelector('.nivel-retrato, .placar-foto')).toBeNull();
+    expect(mine.querySelector('svg')).not.toBeNull();
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it('o replay mostra o retrato gravado com a partida', async () => {
+    const { mine } = await mountAs({ progress: progressOfLevel9() }, { replay: true });
+    expect(mine.querySelector('.nivel-retrato, .placar-foto')).toBeNull();
   });
 });
 
