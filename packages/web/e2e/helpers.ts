@@ -422,6 +422,8 @@ interface AccountOptions {
   claim?: () => { status: number; json?: object };
   /** O que `my_progress` responde a cada pergunta (padrão: nada, e a tela fica sem o nível). */
   progress?: () => object | null;
+  /** O que `record_training` responde a cada vitória no treino, com o `id` e o nível dela (padrão: o limite do dia já gasto). */
+  training?: (win: { id: string; level: string }) => object;
 }
 
 /**
@@ -478,6 +480,8 @@ export async function mockAccount(page: Page, options: AccountOptions = {}): Pro
       await route.fulfill({ json: user, headers });
     } else if (url.pathname === '/rest/v1/rpc/my_progress') {
       await route.fulfill({ json: options.progress?.() ?? null, headers });
+    } else if (url.pathname === '/rest/v1/rpc/record_training') {
+      await route.fulfill({ json: options.training?.(route.request().postDataJSON() as { id: string; level: string }) ?? { xp: 0 }, headers });
     } else if (url.pathname === '/rest/v1/partidas') {
       const method = route.request().method();
       const id = url.searchParams.get('id')?.replace(/^eq\./, '');

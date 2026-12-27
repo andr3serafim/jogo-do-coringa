@@ -1,5 +1,5 @@
 // O XP da partida que acabou (progressão, §3.6). A pergunta começa quando a sala vira `FINISHED`, e não quando o painel aparece: a cena do último
-// golpe dá o tempo de o banco responder. A mesa nunca espera por ele. Só online: o treino é outra entrega.
+// golpe dá o tempo de o banco responder. A mesa nunca espera por ele. Só online: o do treino é do `useTrainingXp`.
 import type { PlayerId } from '@coringa/engine';
 import { worthOf, type Outcome, type RoomMessage, type XpTable } from '@coringa/protocol';
 import { useEffect, useMemo, useState } from 'react';
@@ -30,7 +30,7 @@ export interface GameXpOptions {
   store: KeyValueStore | undefined;
   /** Quanto vale cada fim, para o convidado. Tem que ser estável. */
   loadTable: (() => Promise<XpTable | null>) | undefined;
-  /** O treino não tem XP. */
+  /** O treino não passa por aqui (`useTrainingXp`). */
   training: boolean;
 }
 

@@ -21,6 +21,7 @@ import {
   RANKS_TITLE,
   TRY_AGAIN_LABEL,
   whenText,
+  TRAINING_WORTH_TEXT,
   WORTH_TEXT,
   WORTH_TITLE,
   signedText,
@@ -144,6 +145,7 @@ function Worth({ table }: { table: XpTable | null }) {
         </ul>
       )}
       <p className="menu-dica">{WORTH_TEXT}</p>
+      <p className="menu-dica">{TRAINING_WORTH_TEXT}</p>
     </MenuPanel>
   );
 }

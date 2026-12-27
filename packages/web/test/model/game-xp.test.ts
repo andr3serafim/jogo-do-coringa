@@ -29,6 +29,8 @@ describe('xpNote', () => {
     ['derrota para um golpe especial', { reason: 'LOSS', xp: 20, fullXp: 20 }, { finalBlow: 'REFLECT' }, null],
     ['limite dos convidados', { pool: 'GUEST', xp: 40 }, {}, 'Você chegou ao limite de hoje contra convidados'],
     ['limite dos convidados, já no fim', { pool: 'GUEST', xp: 0 }, {}, 'Você chegou ao limite de hoje contra convidados'],
+    ['treino', { reason: 'TRAINING', pool: 'TRAINING', xp: 40, fullXp: 40 }, {}, null],
+    ['treino que alcança o limite', { reason: 'TRAINING', pool: 'TRAINING', xp: 30, fullXp: 40 }, {}, 'Você chegou ao limite de hoje no treino'],
     ['limite da mesma pessoa', { xp: 0 }, { finalBlow: 'EXODIA' }, 'Limite de hoje com Caio: esta não vale XP'],
     ['o adversário saiu', { reason: 'OPPONENT_LEFT', xp: 0, fullXp: 0 }, { cause: 'CONCEDE' }, 'Partida incompleta não vale XP'],
     ['sem resultado', { reason: 'NO_RESULT', xp: 0, fullXp: 0 }, { result: null }, 'Partida incompleta não vale XP'],

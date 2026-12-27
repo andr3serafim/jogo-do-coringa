@@ -1,6 +1,6 @@
 // O que o fim da partida diz sobre o XP (progressão, §3.6), puro. O valor é sempre o do banco; aqui só se decide a quem mostrar e com que frase.
 import type { Outcome } from '@coringa/protocol';
-import { gameNote, FINAL_WIN, SPECIAL_WIN } from './progress-copy.ts';
+import { FINAL_WIN, gameNote, SPECIAL_WIN, TRAINING_LIMIT_TEXT } from './progress-copy.ts';
 import type { XpGame } from './progress.ts';
 
 /**
@@ -24,6 +24,10 @@ export type GameXp =
   | { kind: 'midway' }
   /** O convidado: quanto a partida valeria. */
   | { kind: 'guest'; worth: number; won: boolean }
+  /** O treino, com o limite do dia já gasto: o banco não guarda linha dele. */
+  | { kind: 'capped'; level: number; have: number; need: number }
+  /** O treino que não deu para registrar. */
+  | { kind: 'lost' }
   | { kind: 'line'; line: XpGame; level: number; have: number; need: number };
 
 export const guestNote = (won: boolean): string => `É o que esta ${won ? 'vitória' : 'derrota'} valeria com a sua conta.`;
@@ -31,6 +35,7 @@ export const guestNote = (won: boolean): string => `É o que esta ${won ? 'vitó
 /** A nota embaixo do XP: por que valeu mais, menos ou nada. */
 export function xpNote(line: XpGame, outcome: Outcome, opponent: string): string | null {
   if (line.reason === 'LEFT') return 'Sair antes do fim custa XP';
+  if (line.reason === 'TRAINING') return gameNote(line) === null ? null : TRAINING_LIMIT_TEXT;
   if (gameNote(line) !== null && (line.reason === 'WIN' || line.reason === 'LOSS')) {
     return line.pool === 'GUEST' ? 'Você chegou ao limite de hoje contra convidados' : `Limite de hoje com ${opponent}: esta não vale XP`;
   }

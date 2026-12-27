@@ -14,9 +14,11 @@ export const TRY_AGAIN_LABEL = 'Tentar de novo';
 export const RANKS_TITLE = 'Patentes';
 export const MY_RANK_LABEL = 'A sua';
 export const LAST_GAMES_TITLE = 'Últimas partidas';
-export const NO_GAMES_TEXT = 'Nenhuma ainda. Jogue online até o fim e o XP aparece aqui.';
+export const NO_GAMES_TEXT = 'Nenhuma ainda. Jogue online até o fim, ou vença no treino, e o XP aparece aqui.';
 export const WORTH_TITLE = 'Quanto vale';
 export const WORTH_TEXT = 'Só vale partida jogada até o fim. Contra a mesma pessoa, até 3 vitórias por dia; contra convidados, até 100 XP por dia.';
+/** Sem os valores: eles são do banco, e `/api/xp` não os traz. */
+export const TRAINING_WORTH_TEXT = 'No treino, só a vitória vale, e o bot mais difícil paga mais. São até 100 XP por dia.';
 export const worthRows = ({ win, special, final, loss }: XpTable): [string, number][] => [
   ['Vitória', win],
   ['Com golpe especial', special],
@@ -76,6 +78,10 @@ const LIMIT_NOTES: Record<XpGame['pool'], string> = {
   PEOPLE: 'Limite do dia com esta pessoa',
   TRAINING: 'Limite do dia no treino',
 };
+
+/** No fim do treino. */
+export const TRAINING_LIMIT_TEXT = 'Você chegou ao limite de hoje no treino';
+export const TRAINING_LOST_TEXT = 'Não deu para registrar o XP deste treino.';
 
 /** Por que ela valeu menos do que valeria, ou nada. */
 export function gameNote({ reason, pool, xp, fullXp }: XpGame): string | null {

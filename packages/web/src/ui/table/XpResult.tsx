@@ -4,7 +4,7 @@ import type { Outcome } from '@coringa/protocol';
 import { useEffect, useState } from 'react';
 import { SIGN_IN_FAILED, SIGN_IN_LABEL } from '../../model/copy.ts';
 import { guestNote, levelStart, xpNote, type GameXp } from '../../model/game-xp.ts';
-import { levelText, numberText, xpText } from '../../model/progress-copy.ts';
+import { levelText, numberText, TRAINING_LIMIT_TEXT, TRAINING_LOST_TEXT, xpText } from '../../model/progress-copy.ts';
 import { rankOf } from '../../model/ranks.ts';
 import { useAccount } from '../account-context.ts';
 import { useAnim } from '../anim/context.ts';
@@ -30,7 +30,7 @@ export function XpResult({ xp, outcome, opponent }: XpResultProps) {
   );
 }
 
-const STATE = { waiting: 'espera', late: 'nota', midway: 'nota', guest: 'convite', line: 'linha' } as const;
+const STATE = { waiting: 'espera', late: 'nota', midway: 'nota', lost: 'nota', guest: 'convite', capped: 'linha', line: 'linha' } as const;
 const stateOf = (xp: GameXp): string => (xp.kind === 'line' && xp.line.levelAfter > xp.line.levelBefore ? 'subiu' : STATE[xp.kind]);
 
 function Content({ xp, outcome, opponent }: XpResultProps) {
@@ -52,6 +52,10 @@ function Content({ xp, outcome, opponent }: XpResultProps) {
       return <p className="xp-nota">O XP desta partida vai aparecer na sua Jornada.</p>;
     case 'midway':
       return <p className="xp-nota">Você entrou na conta com a sala aberta: as partidas dela não valem XP. Numa sala nova, já valem.</p>;
+    case 'lost':
+      return <p className="xp-nota">{TRAINING_LOST_TEXT}</p>;
+    case 'capped':
+      return <Gain {...xp} xp={0} note={TRAINING_LIMIT_TEXT} />;
     case 'guest':
       return <GuestXp worth={xp.worth} won={xp.won} />;
     case 'line':
@@ -85,6 +89,41 @@ function GuestXp({ worth, won }: { worth: number; won: boolean }) {
   );
 }
 
+const Count = ({ have, need }: { have: number; need: number }) => (
+  <span>
+    {numberText(have)} de {numberText(need)}
+  </span>
+);
+
+interface GainProps {
+  xp: number;
+  level: number;
+  have: number;
+  need: number;
+  /** De onde a barra saiu; sem isso, ela não se mexe. */
+  from?: number;
+  note: string | null;
+}
+
+/** Quanto entrou ou saiu, sem mudar de nível para cima. */
+function Gain({ xp, level, have, need, from, note }: GainProps) {
+  return (
+    <>
+      <p className="xp-ganho" data-perda={xp < 0 ? '' : undefined} data-zero={xp === 0 ? '' : undefined}>
+        {xpText(xp)}
+      </p>
+      <div className="xp-nivel">
+        <p>
+          <b>{levelText(level)}</b>
+          <Count have={have} need={need} />
+        </p>
+        <LevelBar have={have} need={need} from={from} />
+      </div>
+      {note === null ? null : <p className="xp-nota">{note}</p>}
+    </>
+  );
+}
+
 function Line({ xp: { line, level, have, need }, outcome, opponent }: { xp: Extract<GameXp, { kind: 'line' }>; outcome: Outcome; opponent: string }) {
   const { account } = useAccount();
   const { store, progress } = useProgress();
@@ -94,12 +133,7 @@ function Line({ xp: { line, level, have, need }, outcome, opponent }: { xp: Extr
     if (seen) store?.dismissLosses(line.appliedAt);
   }, [seen, store, line.appliedAt]);
 
-  const bar = <LevelBar have={have} need={need} from={levelStart(line, have, need)} />;
-  const count = (
-    <span>
-      {numberText(have)} de {numberText(need)}
-    </span>
-  );
+  const from = levelStart(line, have, need);
   if (line.levelAfter > line.levelBefore) {
     const rank = rankOf(line.levelAfter);
     return (
@@ -109,29 +143,14 @@ function Line({ xp: { line, level, have, need }, outcome, opponent }: { xp: Extr
         </LevelFrame>
         <div className="xp-nivel">
           <p className="xp-subiu textura">{rank === rankOf(line.levelBefore) ? `${levelText(line.levelAfter)}!` : `Você virou ${rank.name}!`}</p>
-          {bar}
+          <LevelBar have={have} need={need} from={from} />
           <p>
             <b className="xp-mais">{xpText(line.xp)}</b>
-            {count}
+            <Count have={have} need={need} />
           </p>
         </div>
       </>
     );
   }
-  const note = xpNote(line, outcome, opponent);
-  return (
-    <>
-      <p className="xp-ganho" data-perda={line.xp < 0 ? '' : undefined} data-zero={line.xp === 0 ? '' : undefined}>
-        {xpText(line.xp)}
-      </p>
-      <div className="xp-nivel">
-        <p>
-          <b>{levelText(level)}</b>
-          {count}
-        </p>
-        {bar}
-      </div>
-      {note === null ? null : <p className="xp-nota">{note}</p>}
-    </>
-  );
+  return <Gain xp={line.xp} level={level} have={have} need={need} from={from} note={xpNote(line, outcome, opponent)} />;
 }

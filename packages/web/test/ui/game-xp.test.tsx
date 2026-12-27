@@ -1,11 +1,10 @@
-// O XP no fim da partida (progressão, §3.6): a mesa inteira sobre uma sessão de verdade, com o banco de mentira. O painel nunca espera por ele.
+// O XP no fim da partida online (progressão, §3.6; o do treino está em `training-xp.test.tsx`): a mesa inteira sobre uma sessão de verdade, com o banco de mentira. O painel nunca espera por ele.
 import type { GameResult, PlayerId } from '@coringa/engine';
 import type { Outcome, RoomMessage, XpTable } from '@coringa/protocol';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GAME_WAITS_MS } from '../../src/app/progress.ts';
-import type { TrainingLevel } from '../../src/model/local-room.ts';
 import type { Progress, XpGame } from '../../src/model/progress.ts';
 import { loadSeat, saveSeat } from '../../src/model/storage.ts';
 import { PlayTable } from '../../src/ui/table/PlayTable.tsx';
@@ -29,17 +28,16 @@ interface Options {
   owner?: string | null | 'none';
   /** O nível que o servidor pôs no assento; `null`: não disse. */
   level?: number | null;
-  training?: TrainingLevel;
   table?: XpTable | null;
 }
 
-function mount({ signedIn = true, owner = 'u1', level = 9, training, table = TABLE }: Options = {}) {
+function mount({ signedIn = true, owner = 'u1', level = 9, table = TABLE }: Options = {}) {
   const m = connect(THEIRS, {});
   const account = fakeAccount({ signedIn });
   saveSeat(account.store, CODE, { ...seat(), ...(owner === 'none' ? {} : { owner }) });
   const seats: RoomMessage['seats'] = [{ ...seatOf('p1', 'Bia'), ...(level === null ? {} : { level }) }, seatOf('p2', 'Caio')];
   const loadXpTable = vi.fn(() => Promise.resolve(table));
-  const view = render(<PlayTable session={m.session} store={account.store} training={training} loadXpTable={loadXpTable} onNewRoom={() => undefined} />, {
+  const view = render(<PlayTable session={m.session} store={account.store} loadXpTable={loadXpTable} onNewRoom={() => undefined} />, {
     wrapper: account.wrapper,
   });
   const answers = (progress: Partial<Progress>) => account.auth.progress.mockResolvedValue(progressOfLevel9(progress));
@@ -184,15 +182,6 @@ describe('o XP no fim da partida', () => {
     await m.finish();
     await m.ask(1);
     expect(box()).toBeNull();
-  });
-
-  it('o treino não mostra nem pergunta nada', async () => {
-    const m = mount({ training: 'facil' });
-    await m.finish();
-    await m.ask(all);
-    expect(box()).toBeNull();
-    expect(m.auth.progress).not.toHaveBeenCalled();
-    expect(m.loadXpTable).not.toHaveBeenCalled();
   });
 });
 
