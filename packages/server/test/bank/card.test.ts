@@ -201,6 +201,21 @@ describe('o que a Jornada mostra da Carta', () => {
     await bank.set('daily_cards', [{ coins: 5 }], '-infinity');
     expect((await turn(1)).card).toMatchObject({ coins: 5 });
   });
+
+  it.each([
+    { first: { items: FRAME }, then: [{ coins: 60 }] },
+    { every: 0, first: { items: FRAME }, then: [{ coins: 60 }] },
+    { every: 28, then: [{ coins: 60 }] },
+    { every: 28, first: { item: FRAME }, then: [{ coins: 60 }] },
+  ])('o prêmio extra escrito errado (%j) é erro: a 28ª espera o conserto, e a moldura não se perde', async (broken) => {
+    const [value] = await bank.query<{ value: unknown }>(`select value from private.game_values where key = 'daily_bonus'`);
+    await veteran(27);
+    await bank.set('daily_bonus', broken, '-infinity');
+    await expect(turn(28)).rejects.toThrow('22000');
+    expect(await cards()).toHaveLength(27);
+    await bank.set('daily_bonus', value!.value, '-infinity');
+    expect((await turn(28)).card).toEqual({ number: 28, coins: 30, items: FRAME });
+  });
 });
 
 describe('os interruptores e as contas', () => {

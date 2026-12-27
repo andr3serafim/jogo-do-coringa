@@ -37,7 +37,9 @@ chegue dias depois. Para mudar um, insira outra linha: nunca edite nem apague a 
   quando ligam. A Carta também para se os guizos estão desligados.
 - Prêmio de nível: `level_coins` (os comuns), `level_prizes` e `level_items`. Insira a tabela inteira de novo, com a mudança. O que já foi pago não se
   paga de novo se o valor subir, mas um item novo num nível antigo chega a quem já passou dele.
-- A fila da Carta: `daily_cards` e `daily_bonus`. Toda carta precisa dar algo: a que não dá nada é erro, e ninguém consegue virá-la.
+- A fila da Carta: `daily_cards` e `daily_bonus`. Toda carta e todo prêmio extra precisam dar algo: o que não dá nada, ou está escrito
+  errado, é erro, e ninguém vira aquela carta até o conserto.
+- O `every` de `daily_bonus`, não: quem está no meio das 28 cartas poderia pular a moldura.
 - `curve` e `level_step`, não: baixariam o nível de quem já subiu. Mudar a curva pede um plano (progressão, §12.2).
 - Se um número falta, o recibo espera o conserto, em vez de valer zero.
 

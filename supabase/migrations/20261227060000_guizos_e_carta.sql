@@ -246,22 +246,39 @@ language sql immutable strict security definer set search_path = '' as $$
   )
 $$;
 
--- O prêmio a mais da `turn`ª vez.
+-- De quantas em quantas cartas vem o prêmio a mais. Faltando é erro: senão a carta dele pagaria só o de sempre, e a fonte já estaria gasta.
+create function private.bonus_every() returns integer
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  every integer := (private.table_of('daily_bonus') ->> 'every')::integer;
+begin
+  if every is null or every < 1 then
+    raise exception 'valor daily_bonus inválido' using errcode = 'data_exception';
+  end if;
+  return every;
+end $$;
+
+-- O prêmio a mais da `turn`ª vez. Vazio também é erro, pelo mesmo motivo.
 create function private.bonus_prize(turn integer) returns jsonb
-language sql stable security definer set search_path = '' as $$
-  select case
-    when bonus_prize.turn = 1 then b.bonus -> 'first'
-    else b.bonus -> 'then' -> ((bonus_prize.turn - 2) % jsonb_array_length(b.bonus -> 'then'))
-  end
-  from (select private.table_of('daily_bonus') as bonus) as b
-$$;
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  bonus jsonb := private.table_of('daily_bonus');
+  prize jsonb := private.sum_prizes(array[
+    case when turn = 1 then bonus -> 'first' else bonus -> 'then' -> ((turn - 2) % jsonb_array_length(bonus -> 'then')) end
+  ]);
+begin
+  if prize = '{"coins": 0, "items": {}}' then
+    raise exception 'valor daily_bonus inválido' using errcode = 'data_exception';
+  end if;
+  return prize;
+end $$;
 
 -- O que a carta `number` dá, contada desde a primeira de todas, já com o prêmio a mais.
 create function private.card_prize(number integer) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare
   cards jsonb := private.value_of('daily_cards');
-  every integer := (private.table_of('daily_bonus') ->> 'every')::integer;
+  every integer := private.bonus_every();
 begin
   if jsonb_typeof(cards) is distinct from 'array' or cards = '[]' then
     raise exception 'valor daily_cards inválido' using errcode = 'data_exception';
@@ -380,14 +397,14 @@ begin
     -- A volta que se vê é a da próxima carta. Depois de virar, a da que acabou de sair: a fila só recomeça no dia seguinte.
     shown := case when (card ->> 'open')::boolean then turned + 1 else turned end;
     size := jsonb_array_length(private.value_of('daily_cards'));
-    every := (private.table_of('daily_bonus') ->> 'every')::integer;
+    every := private.bonus_every();
     card := card || jsonb_build_object(
       'next', (private.game_day(clock_timestamp()) + 1)::timestamp at time zone 'America/Sao_Paulo',
       'row', (select jsonb_agg(private.card_prize((shown - 1) / size * size + n) order by n) from generate_series(1, size) as n),
       'bonus', jsonb_build_object(
         'every', every,
         'in', ((shown - 1) / every + 1) * every - turned,
-        'prize', private.sum_prizes(array[private.bonus_prize((shown - 1) / every + 1)])
+        'prize', private.bonus_prize((shown - 1) / every + 1)
       )
     );
   end if;
@@ -475,7 +492,8 @@ language sql security invoker set search_path = '' as $$ select private.turn_car
 
 revoke all on function
   private.deliver(uuid, text, text, integer, jsonb), private.coins_of(uuid), private.table_of(text), private.level_prize(integer), private.apply_prizes(uuid),
-  private.sum_prizes(jsonb[]), private.bonus_prize(integer), private.card_prize(integer), private.card_state(uuid), private.shown_coins(uuid),
+  private.sum_prizes(jsonb[]), private.bonus_every(), private.bonus_prize(integer), private.card_prize(integer), private.card_state(uuid),
+  private.shown_coins(uuid),
   private.prize_of_line(private.xp_log), private.my_wallet(), private.turn_card(integer), public.my_wallet(), public.turn_card(integer)
 from public, anon, authenticated, service_role;
 grant execute on function private.my_wallet(), private.turn_card(integer), public.my_wallet(), public.turn_card(integer) to authenticated;
