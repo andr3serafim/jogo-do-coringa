@@ -184,7 +184,7 @@ Resposta: `{ "card": { "number", "coins", "items" } | null, "wallet": <my_wallet
 `prize` soma as linhas `nivel:` entre `levelBefore + 1` e `levelAfter` cujo `at` é maior **ou igual** ao `applied_at` da linha de XP: as duas horas são cortadas em milissegundos e
 empatam. Sem essa condição, quem caiu e subiu de novo leria um prêmio antigo como se fosse de agora.
 
-`public.my_wallet()`, pedida só na Jornada, também chama `apply_pending` antes de ler: a tela faz as duas perguntas quase juntas, e o saldo tem de ser o mesmo. Devolve `coins`; `items`, já somados; `log`, os 20 últimos movimentos (`reason`, `level` ou `card`, `coins`, `items`, `at`), sem o código da sala; `card`, com `open`, `turned`,
+`public.my_wallet()`, pedida só na Jornada, também chama `apply_pending` antes de ler: a tela faz as duas perguntas quase juntas, e o saldo tem de ser o mesmo. Devolve `coins`; `items`, já somados; `log`, os 20 últimos movimentos (`reason`, `level` ou `card`, `won` nos de partida, `coins`, `items`, `at`), sem o código da sala; `card`, com `open`, `turned`,
 `next` (a hora em que o dia vira), `row` (os sete prêmios da volta) e `bonus` (`in` e o prêmio); `worth` (`win`, `hp`, `loss`); e `nextLevel`, o prêmio do nível seguinte.
 
 - [ ] **Testes que falham, a fila:** sete dias seguidos → 5, 3, 5, 3, 10, 3 e 30; faltar dez dias e voltar → a carta seguinte; a 8ª → 5 outra vez; a 28ª → 30 e a moldura; a 56ª → 30 mais 60; a 84ª → 30 mais 40; a 112ª → 30 mais 60.
@@ -215,7 +215,7 @@ empatam. Sem essa condição, quem caiu e subiu de novo leria um prêmio antigo 
 
 ### Tarefa 6: as telas, para o autor aprovar
 
-Em `docs/superpowers/specs/<data>-guizos-e-carta-direcoes/prototipo.html`, com o visual do protótipo da E2, em 360 × 640, 390 × 844 e PC. Nenhuma tela é programada antes da aprovação.
+Em `docs/superpowers/specs/2026-12-27-guizos-e-carta-direcoes/prototipo.html`, com os componentes do jogo, em 360 × 640, 390 × 844 e PC. Feito em 27/12/2026, antes do banco, que esperava a cópia; falta a aprovação. Nenhuma tela é programada antes da aprovação.
 
 - [ ] **A Carta do dia:** a fila com os prêmios à vista; pronta para virar; virando; virada, com "Volte amanhã"; a 7ª; a 28ª, com a moldura; já virada em outro aparelho; sem conexão; com movimento reduzido.
 - [ ] **A Jornada:** saldo, mochila com o ovo e a moldura, mochila vazia, os movimentos, quanto dá o próximo nível, e o ponto no Início.

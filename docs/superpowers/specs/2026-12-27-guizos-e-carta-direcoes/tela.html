@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<div id="raiz"></div>
+<script>
+const IMAGENS = __IMAGENS__;
+const raiz = document.getElementById('raiz');
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+let vez = 0;
+addEventListener('message', ({ data }) => {
+  if (!data.html) return;
+  vez++;
+  raiz.toggleAttribute('data-reduzido', data.reduzido);
+  raiz.innerHTML = data.html.replace(/src="(?:img:|\/src\/assets\/patentes\/)([\w-]+?)(?:\.webp)?"/g, (_, nome) => `src="${IMAGENS[nome]}"`);
+  const menu = raiz.querySelector('.menu'); if (menu) menu.dataset.tema = data.tema;
+  raiz.querySelectorAll('dialog').forEach((d) => d.showModal());
+  document.activeElement?.blur(); scrollTo(0, 0);
+  const alvo = raiz.querySelector('[data-rola]');
+  if (alvo) document.fonts.ready.then(() => scrollTo(0, alvo.getBoundingClientRect().top + scrollY - 14));
+});
+// O jogo espera o banco responder e só então vira a carta: até lá, ela só abaixa.
+async function virar() {
+  const minha = vez, painel = raiz.querySelector('.cd');
+  if (!painel || 'ocupada' in painel.dataset || !painel.dataset.ganho) return;
+  const recado = painel.querySelector('.cd-recado'), botao = painel.querySelector('.cd-pe button'), vaga = painel.querySelector('[data-estado="hoje"]');
+  painel.dataset.ocupada = ''; botao.disabled = true;
+  await espera(450);
+  if (minha !== vez) return;
+  if ('falha' in painel.dataset) { delete painel.dataset.ocupada; botao.disabled = false; botao.textContent = 'Tentar de novo'; recado.textContent = 'Sem conexão agora. A carta continua sua, e nada se perdeu.'; return; }
+  const reduzido = raiz.hasAttribute('data-reduzido'), ganho = Number(painel.dataset.ganho);
+  vaga.dataset.estado = 'agora';
+  await espera(reduzido ? 0 : 560);
+  if (minha !== vez) return;
+  delete painel.dataset.ganho; delete painel.dataset.ocupada; painel.dataset.virou = '';
+  botao.remove(); recado.textContent = painel.dataset.depois;
+  const conta = painel.querySelector('[data-conta]'); conta.textContent = Number(conta.textContent) + 1;
+  painel.querySelector('.cd-contas i:not([data-cheia])').dataset.cheia = '';
+  raiz.querySelector('.gz-saldo').dataset.tine = '';
+  const saldos = [...raiz.querySelectorAll('[data-saldo]')], de = Number(saldos[0].dataset.saldo), passos = reduzido ? 1 : Math.min(ganho, 15);
+  for (let i = 1; i <= passos; i++) { saldos.forEach((s) => { s.textContent = (de + Math.round((ganho * i) / passos)).toLocaleString('pt-BR'); }); if (i < passos) await espera(40); if (minha !== vez) return; }
+}
+// Nada aqui navega nem envia: só a carta vira e a lista abre.
+addEventListener('click', (ev) => { if (ev.target.closest('summary')) return; const alvo = ev.target.closest('a, button'); if (!alvo) return; ev.preventDefault(); if ('virar' in alvo.dataset) void virar(); }, true);
+addEventListener('cancel', (ev) => ev.preventDefault(), true);
+parent.postMessage({ pronto: true }, '*');
+</script>
+</body>
+</html>
