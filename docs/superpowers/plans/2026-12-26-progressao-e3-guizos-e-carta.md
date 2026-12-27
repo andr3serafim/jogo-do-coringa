@@ -25,7 +25,7 @@ muda. A web ganha as telas depois do protótipo aprovado.
 | Portão | Para quê | Quando dá |
 |---|---|---|
 | Uma cópia de segunda saiu sozinha | A spec a exige antes da E3: daqui em diante há saldo a perder | Desde 28/12/2026, 4h17 |
-| Medição do Anexo B | Conferir quanto se joga antes de ligar os ganhos. É a mesma que fecha a E0 | Desde 31/12/2026. Trava só a virada |
+| Medição do Anexo B | Conferir quanto se joga antes de ligar os ganhos | Desde 31/12/2026. Trava só a virada. A spec pede uma para fechar a E0 e outra antes da E3; aqui as duas viram uma, porque os preços só nascem na E5 |
 | O E2E da CI dividido em partes | Hoje ele gasta 28 dos 31 minutos, e o PR 2 traz testes novos | Antes do PR 2 |
 
 ## O que o autor decide
@@ -34,7 +34,7 @@ muda. A web ganha as telas depois do protótipo aprovado.
 |---|---|---|---|
 | 1 | O que a Carta paga até os pets existirem | Guizos no lugar da comida, pelo preço dela: 5, 3, 5, 3, 10, 3 e 30. São 59 por volta, e não 35. A tela mostra só guizos | A spec já troca comida por guizos; faltava ver a fila pronta |
 | 2 | O prêmio a cada 28 cartas | Na primeira vez, a "Moldura do Almanaque", à vista desde a estreia. Depois, 60 e 40 guizos, alternados, no lugar do Banquete e da Melatonina | A primeira pessoa chega lá no mínimo 27 dias depois: dá tempo de desenhar bem. O nome vem do almanaque de cordel |
-| 3 | O ovo do nível 5 | Aparece na mochila: "Ovo surpresa. Por enquanto, fechado." | Você decidiu que a pessoa o recebe antes dos pets. Prêmio que não se vê parece defeito |
+| 3 | O ovo do nível 5 | Aparece na mochila: "Ovo surpresa. Por enquanto, fechado." | Você decidiu que a pessoa o recebe antes dos pets. O §10 pede nada de "em breve", mas o ovo já é dela, e prêmio que não se vê parece defeito |
 | 4 | Guizos acima do nível 50 | 20 por nível, como nos níveis comuns | A tabela da spec para no 50, mas o nível não |
 | 5 | Onde fica a Carta | No alto da Jornada, com um ponto no item Jornada do Início enquanto houver carta para virar. Nunca abre sozinha, sem contagem regressiva | Quem só quer jogar não é interrompido, e a lei pede para não incentivar uso compulsivo (§13) |
 | 6 | O fim da partida | "+100 XP" e "+13 guizos" juntos. Subiu de nível: os guizos do nível aparecem à parte. No treino, só quando sobe de nível | O treino não paga guizos, mas o nível que ele dá paga |
@@ -107,7 +107,8 @@ loja até a E5, o saldo só se acumula. Quando você pedir a limpeza do banco, o
 Índice único `(account, day) where reason = 'CARD'`. Só se acrescenta linha.
 
 ```sql
--- Escreve o movimento uma vez só; `false` se aquela fonte já foi paga. Quem chama já travou o perfil.
+-- Escreve o movimento uma vez só; `false` se aquela fonte já foi paga. Sem guizos e sem item, não escreve nada e também devolve `false`: um prêmio
+-- posto em zero não pode ser erro. Quem chama já travou o perfil.
 private.deliver(player uuid, source text, reason text, coins integer, items jsonb default '{}') returns boolean
 -- O saldo: a soma do extrato, nunca guardada em outro lugar.
 private.coins_of(player uuid) returns integer
@@ -125,7 +126,7 @@ Em `apply_receipt`, logo depois de `write_xp` e dentro do mesmo bloco: se o moti
 - [ ] **Testes que falham:** vitória com 320 de vida → 13; com 99 → 10; derrota → 2; Juízo Final → os mesmos 10 mais a vida; saída minha, saída do outro e sem resultado → nada; a que alcança o limite
   dos convidados com 40 de XP → guizos inteiros; a seguinte → nada; a quarta vitória sobre a mesma conta → nada para os dois; o mesmo recibo duas vezes → uma linha.
 - [ ] **Testes que falham, o tempo:** recibo de antes de ligar → XP e nenhum guizo; recibo que chega três dias depois, com `coins_win` mudado no meio → o valor da hora da partida; `coins_win` faltando →
-  nem XP nem guizos, e os dois entram quando ele volta.
+  nem XP nem guizos, e os dois entram quando ele volta; `coins_loss` em 0 → o XP da derrota entra, sem linha no extrato.
 - [ ] **Testes que falham, acesso:** `anon` e `authenticated` recebem `42501` ao ler a tabela e ao chamar `deliver` e `coins_of`; excluir a conta apaga as linhas.
 - [ ] Rodar `test/bank/wallet.test.ts` e ver falhar; escrever; ver passar com `xp.test.ts`, que não muda. Commit.
 
@@ -144,7 +145,7 @@ depois do laço de `apply_pending` e no fim de `record_training`, cada vez num b
 
 - [ ] **Testes que falham:** do nível 1 ao 2 → 20; do 2 ao 4 de uma vez, com dois recibos que esperavam → 30 e 20; chegar ao 5 → 50 e um ovo; cair do 3 ao 2 e voltar → nada de novo; conta no nível 7 ao ligar → 20, 30, 20, 50, 60 e 20, mais um
   ovo, uma vez só; nível 51 → 20; **subir de nível no treino → os guizos do nível, e nenhum pelo treino**.
-- [ ] **Testes que falham, isolamento:** com `level_prizes` estragado, o treino devolve o XP e a partida o paga; consertado, os guizos entram na pergunta seguinte. Item novo em `level_items` no nível 3, com a conta no 7
+- [ ] **Testes que falham, isolamento:** com `level_prizes` estragado, o treino devolve o XP e a partida o paga; consertado, os guizos entram na pergunta seguinte. Com `level_coins` em 0, o nível 2 não dá nada e o 3 ainda paga 30. Item novo em `level_items` no nível 3, com a conta no 7
   → só o item, sem repetir os guizos.
 - [ ] Ver falhar, escrever, ver passar, commit.
 
@@ -163,7 +164,7 @@ A E8 só insere outra linha, com `{"items": {"broa": 1}}` no lugar dos guizos: a
 
 `public.turn_card(card integer) returns jsonb`. `card` é o número que a tela mostrava, contado desde a primeira de todas:
 
-1. Trava o perfil. **Só depois** lê o dia, com `clock_timestamp()`: `now()` é a hora em que a transação começou, e quem esperou a trava pode ter cruzado a meia-noite.
+1. Trava o perfil; conta que não existe mais recebe `card` nulo. **Só depois** lê o dia, com `clock_timestamp()`: `now()` é a hora em que a transação começou, e quem esperou a trava pode ter cruzado a meia-noite.
 2. Já existe `carta:<card>`: devolve aquela carta. É a resposta que se perdeu.
 3. `daily_on` ou `coins_on` desligado, `card` que não é a próxima, ou já há carta de hoje: `card` nulo, sem erro.
 4. Senão, entrega `carta:<card>`.
@@ -175,18 +176,20 @@ Resposta: `{ "card": { "number", "coins", "items" } | null, "wallet": <my_wallet
 | Campo | O que é |
 |---|---|
 | `coins` | O saldo; nulo com os guizos desligados |
-| `card` | `{ "open", "turned" }`: há carta para virar agora, e quantas já virou; nulo com a Carta desligada |
+| `card` | `{ "open", "turned" }`: há carta para virar agora, e quantas já virou; nulo com a Carta **ou** os guizos desligados |
 | `games[].coins` e `games[].prize` | Os guizos daquela partida, e o que ela deu ao subir de nível: `{ "coins", "items" }` ou nulo |
 
-`prize` soma as linhas `nivel:` entre `levelBefore + 1` e `levelAfter` escritas **depois** da linha de XP. Sem essa condição, quem caiu e subiu de novo leria um prêmio antigo como se fosse de agora.
+`prize` soma as linhas `nivel:` entre `levelBefore + 1` e `levelAfter` cujo `at` é maior **ou igual** ao `applied_at` da linha de XP: as duas horas são cortadas em milissegundos e
+empatam. Sem essa condição, quem caiu e subiu de novo leria um prêmio antigo como se fosse de agora.
 
-`public.my_wallet()`, pedida só na Jornada: `coins`; `items`, já somados; `log`, os 20 últimos movimentos (`reason`, `level` ou `card`, `coins`, `items`, `at`), sem o código da sala; `card`, com `open`, `turned`,
+`public.my_wallet()`, pedida só na Jornada, também chama `apply_pending` antes de ler: a tela faz as duas perguntas quase juntas, e o saldo tem de ser o mesmo. Devolve `coins`; `items`, já somados; `log`, os 20 últimos movimentos (`reason`, `level` ou `card`, `coins`, `items`, `at`), sem o código da sala; `card`, com `open`, `turned`,
 `next` (a hora em que o dia vira), `row` (os sete prêmios da volta) e `bonus` (`in` e o prêmio); `worth` (`win`, `hp`, `loss`); e `nextLevel`, o prêmio do nível seguinte.
 
 - [ ] **Testes que falham, a fila:** sete dias seguidos → 5, 3, 5, 3, 10, 3 e 30; faltar dez dias e voltar → a carta seguinte; a 8ª → 5 outra vez; a 28ª → 30 e a moldura; a 56ª → 30 mais 60; a 84ª → 30 mais 40; a 112ª → 30 mais 60.
 - [ ] **Testes que falham, uma por dia:** o mesmo pedido duas vezes → a mesma carta e uma linha; `card` + 1 no mesmo dia → nulo; carta virada às 23h59 de Brasília e pedida de novo à 0h → a mesma, sem gastar o dia novo; à 0h,
   `open` volta a ser verdadeiro. A hora do teste entra por linhas escritas com `day` e `at` de outros dias, e não por um relógio de mentira na função.
-- [ ] **Testes que falham, o resto:** desligada → `card` nulo nos dois lados; visitante sem sessão → `42501`; o prêmio de nível de uma partida aparece nela, e não na que subiu de novo; o `log` não traz sala nem conta;
+- [ ] **Testes que falham, o resto:** `daily_on` ou `coins_on` desligado → `card` nulo nos dois lados; conta com recibo pendente que chama só `my_wallet` → a partida e o nível já estão lá; conta excluída com a sessão ainda
+  aberta → `card` nulo, sem erro; visitante sem sessão → `42501`; o prêmio de nível de uma partida aparece nela, também quando as duas horas são iguais, e não na que subiu de novo; o `log` não traz sala nem conta;
   com tudo desligado, `my_progress` é igual ao de hoje, mais os campos nulos.
 - [ ] Ver falhar, escrever, ver passar, commit.
 
