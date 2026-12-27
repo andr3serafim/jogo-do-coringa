@@ -4,7 +4,7 @@ import { DECK_IDS, DEFAULT_LOOK, normalizeLook, RACE_IDS } from '../src/looks.ts
 describe('aparência (decks e raças, spec §2)', () => {
   it('as listas de ids e o padrão', () => {
     expect(DECK_IDS).toEqual(['cordel', 'bestiario', 'celestial', 'humano', 'egito']);
-    expect(RACE_IDS).toEqual(['bufao', 'egipcio', 'real']);
+    expect(RACE_IDS).toEqual(['bufao', 'egipcio', 'real', 'bestial', 'celeste']);
     expect(DEFAULT_LOOK).toEqual({ deck: 'cordel', race: 'bufao' });
     expect(Object.isFrozen(DEFAULT_LOOK)).toBe(true);
   });
@@ -26,6 +26,10 @@ describe('aparência (decks e raças, spec §2)', () => {
     { deck: 'egito', race: 'bufao' },
     { deck: 'egito', race: 'egipcio' },
     { deck: 'egito', race: 'real' },
+    { deck: 'bestiario', race: 'bestial' },
+    { deck: 'celestial', race: 'celeste' },
+    { deck: 'egito', race: 'bestial' },
+    { deck: 'humano', race: 'celeste' },
   ] as const)('a combinação válida $deck + $race passa igual', (look) => expect(normalizeLook(look)).toEqual(look));
 
   it('a raça desconhecida vira o padrão só da raça', () => {
@@ -39,6 +43,8 @@ describe('aparência (decks e raças, spec §2)', () => {
   it('a trava (§2.1): o Cordel só anda com o Bufão', () => {
     expect(normalizeLook({ deck: 'cordel', race: 'egipcio' })).toEqual({ deck: 'cordel', race: 'bufao' });
     expect(normalizeLook({ deck: 'cordel', race: 'real' })).toEqual({ deck: 'cordel', race: 'bufao' });
+    expect(normalizeLook({ deck: 'cordel', race: 'bestial' })).toEqual({ deck: 'cordel', race: 'bufao' });
+    expect(normalizeLook({ deck: 'cordel', race: 'celeste' })).toEqual({ deck: 'cordel', race: 'bufao' });
   });
 
   it('o Cordel Escuro saiu (decisoes.md 2026-11-24 (10)): o id guardado de antes vira o Cordel com o Bufão', () => {
@@ -48,6 +54,10 @@ describe('aparência (decks e raças, spec §2)', () => {
 
   it('`egito` é o deck e `egipcio` é a raça: um no lugar do outro vira o padrão', () => {
     expect(normalizeLook({ deck: 'egipcio', race: 'egito' })).toEqual(DEFAULT_LOOK);
+  });
+
+  it('`celestial` é o deck e `celeste` é a raça: um no lugar do outro vira o padrão', () => {
+    expect(normalizeLook({ deck: 'celeste', race: 'celestial' })).toEqual(DEFAULT_LOOK);
   });
 
   it('um campo a mais não aparece na saída', () => {

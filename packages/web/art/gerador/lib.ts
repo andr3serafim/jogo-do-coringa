@@ -14,7 +14,7 @@ export const W = 300;
 export const H = 420;
 
 export type Tier = 1 | 2 | 3 | 4 | 5;
-export type Deck = 'bestiario' | 'celestial' | 'egipcio' | 'humano' | 'real' | 'egito';
+export type Deck = 'bestiario' | 'celestial' | 'egipcio' | 'humano' | 'real' | 'egito' | 'bestial' | 'celeste';
 
 /** Um número curto para o SVG (uma casa decimal, sem zero sobrando). */
 export const f = (n: number): string => (Math.round(n * 10) / 10).toString();
@@ -221,6 +221,22 @@ const METAL: Record<Deck, Record<Tier, MetalRamp>> = {
     4: { stops: ['#2a1806', '#7a5414', '#e0ac40', '#fff2b8'], gem: ['#5a0a12', '#ff4a5a'] },
     5: { stops: ['#2a1806', '#7a5414', '#e0ac40', '#fff2b8'], gem: ['#5a0a12', '#ff4a5a'] },
   },
+  // Raça Celestial: a prata da faixa 2 do Celestial nas cinco, com pedra-da-lua.
+  celeste: {
+    1: { stops: ['#1a1d2e', '#606a88', '#c4cce4', '#f6f8ff'], gem: ['#3a4a9a', '#d8e4ff'] },
+    2: { stops: ['#1a1d2e', '#606a88', '#c4cce4', '#f6f8ff'], gem: ['#3a4a9a', '#d8e4ff'] },
+    3: { stops: ['#1a1d2e', '#606a88', '#c4cce4', '#f6f8ff'], gem: ['#3a4a9a', '#d8e4ff'] },
+    4: { stops: ['#1a1d2e', '#606a88', '#c4cce4', '#f6f8ff'], gem: ['#3a4a9a', '#d8e4ff'] },
+    5: { stops: ['#1a1d2e', '#606a88', '#c4cce4', '#f6f8ff'], gem: ['#3a4a9a', '#d8e4ff'] },
+  },
+  // Raça Bestial: o bronze velho da faixa 3 do Bestiário nas cinco, com âmbar.
+  bestial: {
+    1: { stops: ['#24160a', '#5a3a1c', '#b07c40', '#e8c088'], gem: ['#6a3a08', '#ffa83a'] },
+    2: { stops: ['#24160a', '#5a3a1c', '#b07c40', '#e8c088'], gem: ['#6a3a08', '#ffa83a'] },
+    3: { stops: ['#24160a', '#5a3a1c', '#b07c40', '#e8c088'], gem: ['#6a3a08', '#ffa83a'] },
+    4: { stops: ['#24160a', '#5a3a1c', '#b07c40', '#e8c088'], gem: ['#6a3a08', '#ffa83a'] },
+    5: { stops: ['#24160a', '#5a3a1c', '#b07c40', '#e8c088'], gem: ['#6a3a08', '#ffa83a'] },
+  },
 };
 
 /** Os `defs` da moldura: o degradê do metal (luz de cima à esquerda) e o da gema. */
@@ -322,7 +338,7 @@ function runes(x0: number, y0: number, x1: number, y1: number, count: number, se
       `M${f(x + s * 0.8)} ${f(y)}a${f(s * 0.8)} ${f(s * 0.8)} 0 1 0 0 .01M${f(x + 0.3)} ${f(y)}a.3 .3 0 1 0 0 .01`,
       `M${f(x)} ${f(y - s)}L${f(x + s * 0.7)} ${f(y)}L${f(x)} ${f(y + s)}L${f(x - s * 0.7)} ${f(y)}Z`,
     ];
-    const g = (deck === 'celestial' ? celestial : deck === 'egipcio' || deck === 'egito' ? egipcio : deck === 'humano' || deck === 'real' ? heraldica : bestiario)[shape]!;
+    const g = (deck === 'celestial' || deck === 'celeste' ? celestial : deck === 'egipcio' || deck === 'egito' ? egipcio : deck === 'humano' || deck === 'real' ? heraldica : bestiario)[shape]!;
     void vertical;
     out += `<path d="${g}" fill="none" stroke="#000" stroke-opacity=".8" stroke-width=".9" stroke-linecap="round" transform="translate(.4 .5)"/><path d="${g}" fill="none" stroke="${ramp.stops[2]}" stroke-width=".7" stroke-linecap="round"/>`;
   }
@@ -461,11 +477,13 @@ export function frame(deck: Deck, tier: Tier, p: string, override?: MetalRamp, c
   }
   if (crest === 'escaravelho') body += scarab(W / 2, 13, p, ramp);
   if (crest === 'coroa') body += crown(W / 2, 12, 1.25, p, ramp);
+  if (crest === 'presas') body += fangs(W / 2, 12, p, ramp);
+  if (crest === 'lua') body += moons(W / 2, 12, p, ramp);
   return { defs, body };
 }
 
 /** O ornamento do topo da moldura nas cartas sem valor no canto (os Coringas). */
-export type Crest = 'escaravelho' | 'coroa';
+export type Crest = 'escaravelho' | 'coroa' | 'presas' | 'lua';
 
 /** Uma coroa de cinco pontas, com pérolas nas pontas e o rubi no aro, centrada em `cx, cy` e na escala `s`. */
 function crown(cx: number, cy: number, s: number, p: string, ramp: MetalRamp): string {
@@ -492,6 +510,20 @@ function crown(cx: number, cy: number, s: number, p: string, ramp: MetalRamp): s
     `<path d="M${f(cx - 13 * s)} ${f(cy + 2.4 * s)}H${f(cx + 13 * s)}" stroke="${ramp.stops[0]}" stroke-width="${f(0.6 * s)}"/>` +
     gem(cx, cy + 0.6 * s, 2.2 * s, p, ramp)
   );
+}
+
+/** As presas do topo do Coringa Bestial: duas de cada lado, em arco, presas no engaste da gema de âmbar. */
+function fangs(cx: number, cy: number, p: string, ramp: MetalRamp): string {
+  const claw = (s: number, x: number, len: number, drop: number): string =>
+    `M${f(cx + s * x)} ${f(cy - 5)}C${f(cx + s * (x + len * 0.55))} ${f(cy - 6)} ${f(cx + s * (x + len))} ${f(cy - 1)} ${f(cx + s * (x + len))} ${f(cy + drop)}C${f(cx + s * (x + len * 0.72))} ${f(cy + 3)} ${f(cx + s * (x + len * 0.4))} ${f(cy + 2.4)} ${f(cx + s * x)} ${f(cy + 3.4)}Z`;
+  const all = [-1, 1].map((s) => claw(s, 9, 19, 10) + claw(s, 3, 13, 12)).join('');
+  return metalStroke(all, p, 0.8, ramp, 'fill') + gem(cx, cy, 4, p, ramp);
+}
+
+/** As fases da lua no topo do Coringa Celestial: a cheia no meio, no engaste da gema, e de cada lado um crescente e uma estrela. */
+function moons(cx: number, cy: number, p: string, ramp: MetalRamp): string {
+  const horn = (s: number): string => `M${f(cx + s * 9)} ${f(cy - 8)}C${f(cx + s * 22)} ${f(cy - 9)} ${f(cx + s * 25)} ${f(cy + 5)} ${f(cx + s * 14)} ${f(cy + 9)}C${f(cx + s * 19)} ${f(cy + 3)} ${f(cx + s * 17)} ${f(cy - 4)} ${f(cx + s * 9)} ${f(cy - 8)}Z`;
+  return metalStroke([-1, 1].map((s) => horn(s) + star8(cx + s * 30, cy, 4.6, 1.5, 4)).join(''), p, 0.8, ramp, 'fill') + gem(cx, cy, 6, p, ramp);
 }
 
 /** O disco solar alado no pé da carta 10 do deck Egípcio: a gema redonda entre duas asas de três fileiras de penas e duas najas. */

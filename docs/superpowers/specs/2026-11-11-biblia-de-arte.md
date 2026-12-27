@@ -62,8 +62,9 @@ Quem refizer uma carta entrega um arquivo que obedece a isto, e o jogo o aceita 
   ou de perfil limpo, detalhe em camadas.
 - **Rostos:** nenhuma carta mostra rosto humano às claras (pedido do autor em 2026-12-11). O rosto fica no capuz, sob o véu, na sombra
   do elmo ou da coroa, ou na contraluz, sem olhos nem boca desenhados; no máximo um brilho nos olhos, como brasa. O Bufão (cabeça de
-  boneco do Coringa) fica de fora da regra. Exceção só da Alta Sacerdotisa (Humano 7), aceita pelo autor em 2026-12-27: olhos fechados
-  e lábios aparecem através do véu, sempre com as pregas por cima; sem eles, o véu lê como um cilindro de pano.
+  boneco do Coringa) fica de fora da regra. São duas as exceções, aceitas pelo autor em 2026-12-27, e valem só para estas cartas: a Alta
+  Sacerdotisa (Humano 7), com olhos fechados e lábios através do véu, sempre com as pregas por cima (sem eles, o véu lê como um cilindro
+  de pano); e a Lua Bufona (Coringa do Celestial), uma lua de porcelana de perfil, com o olho fechado e os lábios à vista.
 - **Raça Egípcia:** não são personagens, são **artefatos lendários** sobre um pedestal, numa tumba de lápis-lazúli e ouro, com
   hieróglifos apagados ao fundo. As cinco cartas dividem fundo e moldura, para a raça ser reconhecida como conjunto.
 - **A regra dos papéis, para qualquer raça futura:** J é a arma, Q é a proteção, K é a insígnia de realeza, A é o objeto da trapaça, e
@@ -161,6 +162,28 @@ estar certos, porque o relevo mostra todo erro de anatomia. O id é `egito`; `eg
 | `a-laminas` | A | Armadilha ou Roubo | Lâminas do Assassino: duas adagas curvas cruzadas sob o feixe vermelho, sangue pingando, a vela e o veneno |
 | `coringa-bufao-real` | Selvagem | o Coringa | Bufão Real: o Coringa do jogo, só a cabeça (sem corpo, sem cortina), com chapéu de veludo bordado a ouro e diadema |
 | `retrato-bufao-real` | (placar) | o retrato | Recorte quadrado (256 × 256) da cabeça do Bufão Real, gravado pelo `render.ts` |
+
+### Raça Bestial (`bestial/`), "Relíquias da matilha", metal `#f2dcb0` nas cinco
+
+| Arquivo | Carta | Papel | O artefato |
+|---|---|---|---|
+| `k-coroa` | K | Guarda | Coroa do Alfa: presas amarradas com couro num aro de osso entalhado, forro de pelo de lobo, âmbar entre garras; numa pedra com limo |
+| `j-presa` | J | Bônus de ataque | Presa do Ancestral: sabre curvo de marfim com guarda de garras, encostado numa pedra com pintura rupestre |
+| `q-carapaca` | Q | Bônus de defesa | Escudo de Carapaça: placas de casco claro num aro de couro, com a pata da fera em cinco âmbares; no pé de uma árvore |
+| `a-armadilha` | A | Armadilha ou Roubo | Armadilha do Caçador: arcadas de ferro velho abertas no chão da mata, corrente, estaca e um âmbar de isca |
+| `coringa-bode` | Selvagem | o Coringa | Bode Bufão: a cabeça de um bode, com um guizo na ponta de cada chifre, o chapéu de pano entre eles, um raminho na boca e o cincerro |
+| `retrato-bode` | (placar) | o retrato | Recorte quadrado (256 × 256) da cabeça do Bode, gravado pelo `render.ts` |
+
+### Raça Celestial (`celeste/`), "Tesouros do céu", metal `#dfe8ff` nas cinco
+
+| Arquivo | Carta | Papel | O artefato |
+|---|---|---|---|
+| `k-coroa` | K | Guarda | Coroa da Aurora: esmalte branco e friso de ouro, estrelas nas pontas, gemas rosa e uma pedra-da-lua num crescente; num ninho de nuvens |
+| `j-lanca` | J | Bônus de ataque | Lança do Amanhecer: folha de aço polido num sol de ouro, haste branca e flâmula de seda branca; o sol nasce por trás |
+| `q-egide` | Q | Bônus de defesa | Égide da Lua: escudo alado de prata e azul, com o crescente e as fases da lua, sobre as nuvens |
+| `a-adaga` | A | Armadilha ou Roubo | Adaga do Eclipse: um sol negro com a coroa de luz na guarda, sulco de obsidiana com estrelas, ametista no pomo |
+| `coringa-lua` | Selvagem | o Coringa | Lua Bufona: um crescente de porcelana, de perfil e de olho fechado, com o gorro de três pontas e uma estrela pendurada num fio |
+| `retrato-lua` | (placar) | o retrato | Recorte quadrado (256 × 256) do rosto da Lua, gravado pelo `render.ts` |
 
 ## 5. O caminho com uma ferramenta de IA de desenho
 

@@ -25,6 +25,7 @@ function setup(store = memoryStore()) {
 
 /** "Egípcio" é nome de deck e de Coringa: cada opção se procura no grupo dela. */
 const coringa = () => within(screen.getByRole('group', { name: 'Coringa' }));
+const deck = () => within(screen.getByRole('group', { name: 'Deck' }));
 
 describe('opções: a aparência', () => {
   it('o painel com o deck, o Coringa e a nota da sala online, antes das preferências', () => {
@@ -39,12 +40,12 @@ describe('opções: a aparência', () => {
 
   it('a troca fica no armazenamento, com as outras preferências, e volta ao reabrir', async () => {
     const { store, user, unmount } = setup();
-    await user.click(screen.getByRole('radio', { name: 'Bestial' }));
+    await user.click(deck().getByRole('radio', { name: 'Bestial' }));
     await user.click(coringa().getByRole('radio', { name: 'Egípcio' }));
     expect(loadPrefs(store)).toEqual({ ...DEFAULT_PREFS, look: { deck: 'bestiario', race: 'egipcio' } });
     unmount();
     setup(store);
-    expect(screen.getByRole('radio', { name: 'Bestial' })).toBeChecked();
+    expect(deck().getByRole('radio', { name: 'Bestial' })).toBeChecked();
     expect(coringa().getByRole('radio', { name: 'Egípcio' })).toBeChecked();
   });
 
