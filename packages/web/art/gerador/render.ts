@@ -23,7 +23,7 @@ const WEB = join(import.meta.dirname, '..', '..');
 const ART = join(WEB, 'art');
 const OUT = join(ART, '_render');
 const LOOKS = join(WEB, 'src', 'looks');
-const DECKS = ['bestiario', 'celestial', 'egipcio', 'egito', 'humano', 'real'] as const;
+const DECKS = ['bestial', 'bestiario', 'celeste', 'celestial', 'egipcio', 'egito', 'humano', 'real'] as const;
 
 const args = process.argv.slice(2);
 const sheetOnly = args.includes('--folha');
@@ -57,6 +57,8 @@ function keyOf(file: string): ArtKey {
 const PORTRAIT: Record<string, { out: string; x: number; y: number; size: number }> = {
   'egipcio/coringa-anubis': { out: 'retrato-anubis.webp', x: 62, y: 44, size: 160 },
   'real/coringa-bufao-real': { out: 'retrato-bufao-real.webp', x: 48, y: 52, size: 204 },
+  'bestial/coringa-bode': { out: 'retrato-bode.webp', x: 26, y: 74, size: 248 },
+  'celeste/coringa-lua': { out: 'retrato-lua.webp', x: 36, y: 42, size: 250 },
 };
 
 const tierOf = (key: ArtKey): Tier => (/^\d+$/.test(key) ? (Math.min(5, Math.floor(Number(key) / 2)) as Tier) : 3);

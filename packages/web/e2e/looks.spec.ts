@@ -49,7 +49,7 @@ test('aparência: escolhida nas Opções por teclado, guardada, e a mesa do trei
   // Por teclado: a seta anda no grupo e marca a opção (o rádio desligado fica de fora).
   await panel.getByRole('radio', { name: 'Cordel' }).focus();
   await page.keyboard.press('ArrowRight');
-  await expect(panel.getByRole('radio', { name: 'Bestial' })).toBeChecked();
+  await expect(panel.getByRole('group', { name: 'Deck' }).getByRole('radio', { name: 'Bestial' })).toBeChecked();
   await panel.getByRole('radio', { name: 'Bufão' }).focus();
   await page.keyboard.press('ArrowRight');
   await expect(panel.getByRole('group', { name: 'Coringa' }).getByRole('radio', { name: 'Egípcio' })).toBeChecked();
@@ -57,7 +57,7 @@ test('aparência: escolhida nas Opções por teclado, guardada, e a mesa do trei
   await expect(panel.locator('[data-amostra] img')).toHaveCount(3);
 
   await page.reload();
-  await expect(page.getByRole('region', { name: 'Aparência' }).getByRole('radio', { name: 'Bestial' })).toBeChecked();
+  await expect(page.getByRole('region', { name: 'Aparência' }).getByRole('group', { name: 'Deck' }).getByRole('radio', { name: 'Bestial' })).toBeChecked();
   await expect(page.getByRole('region', { name: 'Aparência' }).getByRole('group', { name: 'Coringa' }).getByRole('radio', { name: 'Egípcio' })).toBeChecked();
   await axe(page);
 
@@ -90,14 +90,15 @@ test('aparência: a troca no menu do treino troca as imagens, e o Cordel trava o
   const menu = await openMenu(page);
   // O rádio é `sr-only` dentro do rótulo com cara de botão: quem recebe o toque é o rótulo (o `check()` no input esbarra nele).
   const option = (name: string) => menu.locator('label').filter({ hasText: new RegExp(`^${name}$`) });
-  await option('Celestial').click();
-  await expect(menu.getByRole('radio', { name: 'Celestial' })).toBeChecked();
+  // O Bestial, o Celestial e o Egípcio são nome de deck e de Coringa: escolhem-se no grupo do deck.
+  const deck = menu.getByRole('group', { name: 'Deck' });
+  await deck.locator('label').filter({ hasText: /^Celestial$/ }).click();
+  await expect(deck.getByRole('radio', { name: 'Celestial' })).toBeChecked();
   await expect.poll(async () => (await cardImages(page)).some((image) => CELESTIAL.test(image.src))).toBe(true);
   const celestial = await loadedCardImages(page);
   expect(celestial.filter((src) => BESTIARIO.test(src))).toEqual([]);
 
-  // O deck Egípcio, que tem o mesmo nome do Coringa: escolhe-se no grupo do deck.
-  await menu.getByRole('group', { name: 'Deck' }).locator('label').filter({ hasText: /^Egípcio$/ }).click();
+  await deck.locator('label').filter({ hasText: /^Egípcio$/ }).click();
   await expect.poll(async () => (await cardImages(page)).some((image) => EGITO.test(image.src))).toBe(true);
   const egito = await loadedCardImages(page);
   expect(egito.filter((src) => CELESTIAL.test(src))).toEqual([]);
@@ -273,7 +274,7 @@ test('aparência: na sala online, cada tela veste cada lado com a aparência do 
     await expect(panel.getByText('Na sala online, vale a que você tinha ao entrar.')).toBeVisible();
     await panel.getByRole('radio', { name: 'Cordel' }).focus();
     await ana.page.keyboard.press('ArrowRight');
-    await expect(panel.getByRole('radio', { name: 'Bestial' })).toBeChecked();
+    await expect(panel.getByRole('group', { name: 'Deck' }).getByRole('radio', { name: 'Bestial' })).toBeChecked();
     await panel.getByRole('radio', { name: 'Bufão' }).focus();
     await ana.page.keyboard.press('ArrowRight');
     await expect(panel.getByRole('group', { name: 'Coringa' }).getByRole('radio', { name: 'Egípcio' })).toBeChecked();

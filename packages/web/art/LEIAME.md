@@ -5,13 +5,14 @@ fora do bundle: o jogo carrega os `.webp` de `packages/web/src/looks/`.
 
 - **Desenho original do projeto**, feito em SVG por código, sem decalque nem imagem de terceiros. A direção de 2026-12-09
   (`docs/superpowers/specs/2026-12-09-arte-cartas-direcao.md`) refez as 23 cartas como peças de coleção; o deck Humano e a raça
-  Corte Real (2026-12-11) e o deck Egípcio (2026-12-25) seguem a mesma direção. Uma versão pintada pode substituir os `.webp` com os mesmos nomes.
+  Corte Real (2026-12-11), o deck Egípcio (2026-12-25) e as raças Bestial e Celestial (2026-12-27) seguem a mesma direção. Uma versão pintada pode substituir os `.webp` com os mesmos nomes.
 - Cada SVG tem 300 × 420 de `viewBox` e as camadas fixas da direção §2: `fundo`, `criatura` ou `artefato`, `primeiro-plano`, `efeitos`,
   `moldura` e `guia-valor` (escondida, com o número e o naipe só como guia). Os ids de `defs` levam o prefixo da carta (`b05-`, `c09-`,
   `ea-`, `g07-`…). As três zonas do valor e dos naipes vêm escuras; o Coringa não tem marcas nos cantos.
 - Ao lado de cada SVG, um `.md` com a cena, as camadas e o pedido em inglês para uma versão pintada.
-- `bestiario/`, `celestial/`, `humano/` e `egito/`: uma numérica por valor (`02` a `10`). `egipcio/` e `real/`: as especiais (`k`, `j`,
-  `q`, `a`) e o Coringa. O deck Egípcio mora em `egito/` porque `egipcio` já é o id da raça, e deck e raça dividem o mapa de pacotes.
+- `bestiario/`, `celestial/`, `humano/` e `egito/`: uma numérica por valor (`02` a `10`). `egipcio/`, `real/`, `bestial/` e
+  `celeste/`: as especiais (`k`, `j`, `q`, `a`) e o Coringa. O deck Egípcio mora em `egito/` porque `egipcio` já é o id da raça, e deck e raça
+  dividem o mapa de pacotes; pelo mesmo motivo, a raça Celestial é `celeste/`.
 
 ## O gerador
 
@@ -41,10 +42,16 @@ node art/gerador/render.ts --folha egipcio      # só a folha de contato
   Com `bare`, a mão é nua, sem costura. `sleeve` é o caminho de um braço ou perna para o `barrel`, `thorn` é o espinho com o pé dele e
   `chain`, a malha de ferro. Peça de `plate` ou de `fabric` nasce antes de se montarem os `defs`, ou fica sem o recorte dela. `escultura.ts`
   modela ampliado o que é pequeno na carta (`clay`) e pinta (`flesh`): crânio, chifre, máscara e o rosto que fica no escuro (`faceParts`).
+- O que as raças Bestial e Celestial somaram (2026-12-27): `talha.ts`, o entalhe de osso, couro, madeira, ferro velho, prata, ouro e porcelana. `bench`
+  abre a bancada da carta; `carve` faz uma peça e `strap`, uma tira; o `tint` muda a cor de ponto para ponto, `glow` deixa a luz atravessar e
+  `contour` dá a beira que as outras peças medem. Toda peça nasce antes de se montarem os `defs`, ou fica sem o recorte dela. `bestial/comum.ts` tem
+  a clareira de noite, o âmbar e o capim; `celeste/comum.ts`, o céu, o mar de nuvens (`sea`), a pedra-da-lua e as matérias. As relíquias pesam
+  no SVG (de 0,6 a 1,3 MB, como pelo e pena).
 - `render.ts` desenha o SVG no Chromium do Playwright (dependência da web): grava o WebP do jogo (416 × 582, qualidade 0,82) em
   `src/looks/<deck>/`, o PNG 3× (1248 × 1746) e a folha de contato em `art/_render/` (fora do git). Ao exportar
   `egipcio/coringa-anubis`, grava também o retrato do placar (`src/looks/egipcio/retrato-anubis.webp`, 256 × 256, a cabeça do Ídolo); o mesmo com
-  `real/coringa-bufao-real` (`src/looks/real/retrato-bufao-real.webp`, a cabeça do Bufão Real).
+  `real/coringa-bufao-real` (`src/looks/real/retrato-bufao-real.webp`, a cabeça do Bufão Real), `bestial/coringa-bode` (`retrato-bode.webp`) e
+  `celeste/coringa-lua` (`retrato-lua.webp`).
 - `insignias.ts` desenha as oito insígnias das patentes sem SVG: `insignias/forja.ts` é um pintor de relevo (cada peça é uma silhueta com um
   perfil, que vira altura e reflete um estúdio de mentira) e `insignias/patentes.ts`, os desenhos. Grava `src/assets/patentes/*.webp` (384 × 384,
   qualidade 0,85) e o PNG grande em `art/_render/insignias/`; `--rascunho` faz só o PNG, em 1 a 2 s por peça.

@@ -43,7 +43,7 @@ describe('o seletor da aparência', () => {
       'Humano',
       'Egípcio',
     ]);
-    expect(race().getAllByRole('radio').map((radio) => radio.closest('label')?.textContent)).toEqual(['Bufão', 'Egípcio', 'Corte Real']);
+    expect(race().getAllByRole('radio').map((radio) => radio.closest('label')?.textContent)).toEqual(['Bufão', 'Egípcio', 'Corte Real', 'Bestial', 'Celestial']);
     expect(deck().getByRole('radio', { name: 'Cordel' })).toBeChecked();
     expect(race().getByRole('radio', { name: 'Bufão' })).toBeChecked();
   });

@@ -5,7 +5,7 @@
  */
 
 export const DECK_IDS = ['cordel', 'bestiario', 'celestial', 'humano', 'egito'] as const;
-export const RACE_IDS = ['bufao', 'egipcio', 'real'] as const;
+export const RACE_IDS = ['bufao', 'egipcio', 'real', 'bestial', 'celeste'] as const;
 export type DeckId = (typeof DECK_IDS)[number];
 export type RaceId = (typeof RACE_IDS)[number];
 

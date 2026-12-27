@@ -910,7 +910,8 @@ describe('/treino: a aparência (decks e raças, fatia 1)', () => {
     const seq = rooms[0]!.state!.seq;
 
     await user.click(menuButton());
-    await user.click(within(screen.getByRole('dialog', { name: 'Menu da partida' })).getByRole('radio', { name: 'Celestial' }));
+    const deck = within(screen.getByRole('dialog', { name: 'Menu da partida' })).getByRole('group', { name: 'Deck' });
+    await user.click(within(deck).getByRole('radio', { name: 'Celestial' }));
     await settle();
     await settle();
     expect(loadPrefs(store).look).toEqual({ deck: 'celestial', race: 'egipcio' });
