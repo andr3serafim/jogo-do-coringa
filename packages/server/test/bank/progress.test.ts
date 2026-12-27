@@ -13,6 +13,8 @@ interface Game {
   xp: number;
   levelBefore: number;
   levelAfter: number;
+  coins: number;
+  prize: { coins: number; items: Record<string, number> } | null;
 }
 interface Progress {
   on: boolean;
@@ -24,6 +26,8 @@ interface Progress {
   nextLoss: number | null;
   nickname: string | null;
   nicknameFreeAt: string | null;
+  coins: number | null;
+  card: { open: boolean; turned: number } | null;
   games: Game[];
   losses: Game[];
 }
@@ -67,6 +71,8 @@ describe('quem pode chamar', () => {
     ['my_progress()', ['authenticated']],
     ['dismiss_losses(now())', ['authenticated']],
     [`record_training('a1', 'facil')`, ['authenticated']],
+    ['my_wallet()', ['authenticated']],
+    ['turn_card(1)', ['authenticated']],
     [`seat_card('00000000-0000-4000-8000-000000000000')`, ['service_role']],
     ['xp_table()', ['service_role']],
   ] as [string, Role[]][])('%s: só %s', async (fn, allowed) => {
@@ -79,7 +85,7 @@ describe('quem pode chamar', () => {
   });
 
   it('sem sessão, nada', async () => {
-    for (const fn of ['my_progress()', 'dismiss_losses(now())', `record_training('a1', 'facil')`]) {
+    for (const fn of ['my_progress()', 'dismiss_losses(now())', `record_training('a1', 'facil')`, 'my_wallet()', 'turn_card(1)']) {
       expect((await bank.as('authenticated', `select public.${fn}`)).code).toBe('42501');
     }
   });
@@ -104,6 +110,8 @@ describe('o progresso', () => {
       nextLoss: null,
       nickname: null,
       nicknameFreeAt: null,
+      coins: null,
+      card: null,
       games: [],
       losses: [],
     });
@@ -138,6 +146,8 @@ describe('o progresso', () => {
         xp: 150,
         levelBefore: 1,
         levelAfter: 2,
+        coins: 0,
+        prize: null,
       },
     ]);
     expect(JSON.stringify(seen)).not.toContain(bia);
@@ -269,5 +279,75 @@ describe('o que o servidor do jogo pergunta', () => {
     expect(await call('service_role', 'xp_table()')).toEqual({ win: 100, special: 150, final: 300, loss: 20 });
     await bank.set('xp_on', 0, '-infinity');
     expect(await call('service_role', 'xp_table()')).toBeNull();
+  });
+});
+
+describe('os guizos no progresso', () => {
+  beforeEach(async () => {
+    await bank.set('coins_on', 1, '-infinity');
+    await bank.set('daily_on', 1, '-infinity');
+  });
+
+  it('o saldo, a Carta do dia, os guizos da partida e o que ela deu ao subir de nível', async () => {
+    await bank.receipt(ana, { opponent: bia, hpLeft: 320, endedAt: '2026-12-26T12:00:00Z' });
+    await bank.receipt(ana, { opponent: bia, result: 'LOSS', hpLeft: 0, endedAt: '2026-12-26T13:00:00Z' });
+    const seen = await progress();
+    expect(seen).toMatchObject({ coins: 35, card: { open: true, turned: 0 } });
+    expect(seen.games.map(({ coins, prize }) => [coins, prize])).toEqual([
+      [2, null],
+      [13, { coins: 20, items: {} }],
+    ]);
+
+    await call('authenticated', 'turn_card(1)', [], ana);
+    expect(await progress()).toMatchObject({ coins: 40, card: { open: false, turned: 1 } });
+  });
+
+  it('com só a Carta desligada, o saldo continua', async () => {
+    await bank.set('daily_on', 0, '-infinity');
+    expect(await progress()).toMatchObject({ coins: 0, card: null });
+  });
+
+  it('dois níveis de uma vez, com o ovo: os prêmios somados', async () => {
+    await bank.give(ana, 900);
+    await bank.receipt(ana, { opponent: bia, finalBlow: 'EXODIA', endedAt: '2026-12-26T12:00:00Z' });
+    await bank.receipt(ana, { opponent: bia, finalBlow: 'EXODIA', endedAt: '2026-12-26T13:00:00Z' });
+    expect((await progress()).games.slice(0, 2).map(({ levelBefore, levelAfter, prize }) => [levelBefore, levelAfter, prize])).toEqual([
+      [5, 6, { coins: 60, items: {} }],
+      [4, 5, { coins: 50, items: { ovo: 1 } }],
+    ]);
+  });
+
+  it('o treino que sobe de nível mostra o prêmio do nível, e nenhum guizo dele', async () => {
+    await bank.give(ana, 590);
+    await train('a1', 'dificil');
+    expect((await progress()).games[0]).toMatchObject({ pool: 'TRAINING', coins: 0, prize: { coins: 20, items: {} } });
+  });
+
+  it('quem sobe, cai e sobe de novo lê o prêmio uma vez só, mesmo com tudo pago junto e na mesma hora', async () => {
+    await bank.give(ana, 205);
+    await bank.set('leave_on', 1, '-infinity');
+    await bank.set('xp_on', 0, '-infinity');
+    await bank.receipt(ana, { opponent: bia, endedAt: '2026-12-26T12:00:00Z' });
+    await leave('2026-12-26T13:00:00Z');
+    await bank.receipt(ana, { opponent: bia, endedAt: '2026-12-26T14:00:00Z' });
+    await bank.set('xp_on', 1, '-infinity');
+    const read = async (): Promise<unknown[]> =>
+      (await progress()).games.slice(0, 3).map(({ levelBefore, levelAfter, prize }) => [levelBefore, levelAfter, prize?.coins ?? null]);
+    const expected = [
+      [2, 3, null],
+      [3, 2, null],
+      [2, 3, 30],
+    ];
+    expect(await read()).toEqual(expected);
+    await bank.query(`update private.xp_log set applied_at = '2026-12-26T15:00:00Z' where source <> 'antes'`);
+    expect(await read()).toEqual(expected);
+  });
+
+  it('o prêmio que falhou na hora aparece na partida quando enfim é pago', async () => {
+    await bank.set('level_prizes', 'lixo', '-infinity');
+    await bank.receipt(ana, { opponent: bia, endedAt: '2026-12-26T12:00:00Z' });
+    expect((await progress()).games[0]).toMatchObject({ coins: 11, prize: null });
+    await bank.set('level_prizes', { 3: 30 }, '-infinity');
+    expect((await progress()).games[0]).toMatchObject({ coins: 11, prize: { coins: 20, items: {} } });
   });
 });
