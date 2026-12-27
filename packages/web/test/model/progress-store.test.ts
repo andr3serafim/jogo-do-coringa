@@ -8,7 +8,8 @@ import { ACCOUNT_KEY } from '../../src/model/account.ts';
 import type { XpGame } from '../../src/model/progress.ts';
 import type { KeyValueStore } from '../../src/model/storage.ts';
 import { progressOfLevel9, xpGame } from '../progress-fixtures.ts';
-import { fakeAccount, flush, sessionOf } from '../ui/account-harness.tsx';
+import { fakeAccount, flush, sessionOf, type FakeAuth } from '../ui/account-harness.tsx';
+import { dailyCard, walletOf } from '../wallet-fixtures.ts';
 
 const tick = async (ms: number) => {
   await vi.advanceTimersByTimeAsync(ms);
@@ -90,6 +91,59 @@ describe('ProgressStore', () => {
     first(progressOfLevel9());
     await old;
     expect(store.getSnapshot().progress?.xp).toBe(3020);
+  });
+
+  describe('a carteira acerta o saldo e o ponto do Início', () => {
+    const before = progressOfLevel9({ coins: 467, card: { open: true, turned: 9 } });
+    const after = walletOf({ coins: 470, card: dailyCard(10, false) });
+    const hang = (auth: FakeAuth) => {
+      let answer: (value: unknown) => void = () => undefined;
+      auth.progress.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+      return (value: unknown) => answer(value);
+    };
+
+    it('na hora, sem outra pergunta', async () => {
+      const { controller, auth } = fakeAccount({ progress: before });
+      const store = progressOf(controller);
+      await store.refresh();
+      store.noteWallet(after);
+      expect(store.getSnapshot().progress).toEqual({ ...before, coins: 470, card: { open: false, turned: 10 } });
+      expect(auth.progress).toHaveBeenCalledTimes(1);
+    });
+
+    it('a pergunta que saiu antes dela traz o nível, e não o ponto de volta', async () => {
+      const { controller, auth } = fakeAccount();
+      const store = progressOf(controller);
+      const answer = hang(auth);
+      const asked = store.refresh();
+      await flush();
+      store.noteWallet(after);
+      expect(store.getSnapshot()).toEqual({ status: 'loading', progress: null });
+      answer({ ...before, xp: 3_020 });
+      await asked;
+      expect(store.getSnapshot()).toEqual({ status: 'ready', progress: { ...before, xp: 3_020, coins: 470, card: { open: false, turned: 10 } } });
+    });
+
+    it('a que saiu depois vale inteira', async () => {
+      const { controller, auth } = fakeAccount({ progress: before });
+      const store = progressOf(controller);
+      store.noteWallet(after);
+      const next = progressOfLevel9({ coins: 483, card: { open: true, turned: 10 } });
+      auth.progress.mockResolvedValueOnce(next);
+      await store.refresh();
+      expect(store.getSnapshot().progress).toEqual(next);
+    });
+
+    it('trocar de conta a esquece', async () => {
+      const { controller, auth, store: keys } = fakeAccount();
+      const store = progressOf(controller);
+      store.noteWallet(after);
+      keys.set(ACCOUNT_KEY, sessionOf('u2'));
+      auth.progress.mockResolvedValue(before);
+      await store.refresh();
+      await store.refresh();
+      expect(store.getSnapshot().progress).toEqual(before);
+    });
   });
 
   describe('a espera por uma partida', () => {
