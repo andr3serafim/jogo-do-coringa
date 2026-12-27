@@ -162,6 +162,28 @@ estar certos, porque o relevo mostra todo erro de anatomia. O id é `egito`; `eg
 | `coringa-bufao-real` | Selvagem | o Coringa | Bufão Real: o Coringa do jogo, só a cabeça (sem corpo, sem cortina), com chapéu de veludo bordado a ouro e diadema |
 | `retrato-bufao-real` | (placar) | o retrato | Recorte quadrado (256 × 256) da cabeça do Bufão Real, gravado pelo `render.ts` |
 
+### Raça Bestial (`bestial/`), "Relíquias da matilha", metal `#f2dcb0` nas cinco
+
+| Arquivo | Carta | Papel | O artefato |
+|---|---|---|---|
+| `k-coroa` | K | Guarda | Coroa do Alfa: presas amarradas com couro num aro de osso entalhado, forro de pelo de lobo, âmbar entre garras; numa pedra com limo |
+| `j-presa` | J | Bônus de ataque | Presa do Ancestral: sabre curvo de marfim com guarda de garras, encostado numa pedra com pintura rupestre |
+| `q-carapaca` | Q | Bônus de defesa | Escudo de Carapaça: placas de casco claro num aro de couro, com a pata da fera em cinco âmbares; no pé de uma árvore |
+| `a-armadilha` | A | Armadilha ou Roubo | Armadilha do Caçador: arcadas de ferro velho abertas no chão da mata, corrente, estaca e um âmbar de isca |
+| `coringa-bode` | Selvagem | o Coringa | Bode Bufão: a cabeça de um bode, com um guizo na ponta de cada chifre, o chapéu de pano entre eles, um raminho na boca e o cincerro |
+| `retrato-bode` | (placar) | o retrato | Recorte quadrado (256 × 256) da cabeça do Bode, gravado pelo `render.ts` |
+
+### Raça Celestial (`celeste/`), "Tesouros do céu", metal `#dfe8ff` nas cinco
+
+| Arquivo | Carta | Papel | O artefato |
+|---|---|---|---|
+| `k-coroa` | K | Guarda | Coroa da Aurora: esmalte branco e friso de ouro, estrelas nas pontas, gemas rosa e uma pedra-da-lua num crescente; num ninho de nuvens |
+| `j-lanca` | J | Bônus de ataque | Lança do Amanhecer: folha de aço polido num sol de ouro, haste branca e flâmula de seda branca; o sol nasce por trás |
+| `q-egide` | Q | Bônus de defesa | Égide da Lua: escudo alado de prata e azul, com o crescente e as fases da lua, sobre as nuvens |
+| `a-adaga` | A | Armadilha ou Roubo | Adaga do Eclipse: um sol negro com a coroa de luz na guarda, sulco de obsidiana com estrelas, ametista no pomo |
+| `coringa-lua` | Selvagem | o Coringa | Lua Bufona: um crescente de porcelana, de perfil e de olho fechado, com o gorro de três pontas e uma estrela pendurada num fio |
+| `retrato-lua` | (placar) | o retrato | Recorte quadrado (256 × 256) do rosto da Lua, gravado pelo `render.ts` |
+
 ## 5. O caminho com uma ferramenta de IA de desenho
 
 Serve para qualquer ferramenta que aceite uma imagem de referência (imagem para imagem, referência de composição ou de estilo).
