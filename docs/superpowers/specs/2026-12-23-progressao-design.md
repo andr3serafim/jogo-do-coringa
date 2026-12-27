@@ -1,8 +1,9 @@
 # Progressão: níveis, guizos, conquistas, amigos, ranking, pets e o deck Cosmic
 
 > **Estado:** decidido com o autor em 23 e 24/12/2026. No ar em 26/12/2026: a E0 (falta ver a cópia automática rodar), a E1 e as entregas 1 e 2 da
-> E2. A entrega 3 também está no ar. Da E3, o banco está programado e ainda não foi aplicado, e as telas têm um protótipo à espera do autor. Cada etapa do §15 vira um plano e um ou mais PRs. Em 25/12/2026, o autor decidiu os decks por nível (§10), para mais
-> adiante: por enquanto, todos seguem livres.
+> E2. A entrega 3 também está no ar. Da E3, o banco está programado e ainda não foi aplicado, e o protótipo das telas foi aprovado em 27/12/2026.
+> Cada etapa do §15 vira um plano e um ou mais PRs. Em 25/12/2026, o autor decidiu os decks por nível (§10), para mais adiante: por enquanto,
+> todos seguem livres.
 >
 > **Marcas:** **[A]** é decisão do autor e não muda sem ele. **[P]** é complemento deste documento, para a regra fechar; a sessão da etapa
 > pode propor outra coisa. **(calibrar)** é número estimado. A marca no título vale para a seção inteira, menos onde houver outra.
@@ -989,7 +990,7 @@ Tamanho: **P** é 1 PR, **M** são 2, **G** são 3 ou mais.
 - **Não entra:** gastar; guizos por partidas de antes desta etapa; trocar de moldura (a da 4ª volta se usa a partir da E5).
 - **Depende de:** E2 e a cópia semanal funcionando.
 - **Pacotes:** `supabase` e `web`.
-- **Só o autor:** aprovar o protótipo da Carta do dia.
+- **Só o autor:** aprovar o protótipo da Carta do dia (aprovado em 27/12/2026).
 - **Riscos:** pagar duas vezes; saldo que não bate com o extrato.
 - **Pronto quando:** o saldo é igual à soma do extrato em toda conta; duas abas viram uma carta só; quem já tinha nível recebe o atrasado, uma
   vez; cair de nível e subir de novo não paga outra vez.

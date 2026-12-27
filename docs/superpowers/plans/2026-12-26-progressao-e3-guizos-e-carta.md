@@ -17,8 +17,8 @@ muda. A web ganha as telas depois do protótipo aprovado.
 | Parte | O que põe no ar | Onde |
 |---|---|---|
 | **PR 1. Banco** | Extrato, mochila, guizos por partida e por nível, a Carta. Tudo desligado | Este plano, Tarefas 1 a 5 |
-| **Protótipo** | As telas e os desenhos, para o autor aprovar | Este plano, Tarefa 6 |
-| **PR 2. Web** | As telas e a `/privacidade`. Depois do deploy, liga | O contrato está aqui; as tarefas entram neste arquivo com o protótipo aprovado |
+| **Protótipo** | As telas e os desenhos, aprovados pelo autor em 27/12/2026 | Este plano, Tarefa 6 |
+| **PR 2. Web** | As telas e a `/privacidade`. Depois do deploy, liga | O contrato está aqui; falta escrever as tarefas neste arquivo |
 
 ## Antes de começar
 
@@ -26,7 +26,7 @@ muda. A web ganha as telas depois do protótipo aprovado.
 |---|---|---|
 | Uma cópia de segunda saiu sozinha | A spec a exige antes da E3: daqui em diante há saldo a perder. Por isso trava a Tarefa 5, que cria a tabela no banco de verdade. Programar e testar (Tarefas 1 a 4) não toca nele | Desde 28/12/2026, 4h17 |
 | Medição do Anexo B | Conferir quanto se joga antes de ligar os ganhos | Desde 31/12/2026. Trava só a virada. A spec pede uma para fechar a E0 e outra antes da E3; aqui as duas viram uma, porque os preços só nascem na E5 |
-| O E2E da CI dividido em partes | Ele gastava 27 dos 31 minutos, e o PR 2 traz testes novos | PR 122, antes do PR 2 |
+| O E2E da CI dividido em partes | Ele gastava 27 dos 31 minutos, e o PR 2 traz testes novos | Feito: PR 122, na `main` desde 27/12/2026 |
 
 ## O que o autor decide
 
@@ -218,19 +218,22 @@ A volta que se vê em `row` e `bonus` é a da próxima carta; depois de virar a 
 
 ### Tarefa 6: as telas, para o autor aprovar
 
-Em `docs/superpowers/specs/2026-12-27-guizos-e-carta-direcoes/prototipo.html`, com os componentes do jogo, em 360 × 640, 390 × 844 e PC. Feito em 27/12/2026; falta a aprovação. Nenhuma tela é programada antes da aprovação.
+Em `docs/superpowers/specs/2026-12-27-guizos-e-carta-direcoes/prototipo.html`, com os componentes do jogo, em 360 × 640, 390 × 844 e PC. Feito em 27/12/2026.
 
-- [ ] **A Carta do dia:** a fila com os prêmios à vista; pronta para virar; virando; virada, com "Volte amanhã"; a 7ª; a 28ª, com a moldura; já virada em outro aparelho; sem conexão; com movimento reduzido.
-- [ ] **A Jornada:** saldo, mochila com o ovo e a moldura, mochila vazia, os movimentos, quanto dá o próximo nível, e o ponto no Início.
-- [ ] **O fim da partida:** XP e guizos juntos; subindo de nível; com prêmio de item; no limite do dia; no treino que sobe de nível. O pior caso precisa caber em 360 × 640 com a Revanche e as saídas à vista.
-- [ ] **Os desenhos:** o guizo (um só, em três tamanhos), o verso da carta, a Moldura do Almanaque e o ovo fechado. Arte original.
-- [ ] Virar a carta segue a regra de fotossensibilidade.
+**O autor aprovou os oito itens em 27/12/2026, como estão:** o guizo, o verso da Carta, a Moldura do Almanaque, o ovo, a Carta do dia, a Jornada, o fim da partida e o Início. As telas seguem o
+que o `prototipo.html` mostra; mudar o que ele mostra pede outro sim.
+
+- [x] **A Carta do dia:** a fila com os prêmios à vista; pronta para virar; virando; virada, com "Volte amanhã"; a 7ª; a 28ª, com a moldura; já virada em outro aparelho; sem conexão; com movimento reduzido.
+- [x] **A Jornada:** saldo, mochila com o ovo e a moldura, mochila vazia, os movimentos, quanto dá o próximo nível, e o ponto no Início.
+- [x] **O fim da partida:** XP e guizos juntos; subindo de nível; com prêmio de item; no limite do dia; no treino que sobe de nível. O pior caso precisa caber em 360 × 640 com a Revanche e as saídas à vista.
+- [x] **Os desenhos:** o guizo (um só, em três tamanhos), o verso da carta, a Moldura do Almanaque e o ovo fechado. Arte original.
+- [x] Virar a carta segue a regra de fotossensibilidade.
 
 ---
 
 # PR 2: a web (depois do protótipo)
 
-As tarefas entram aqui quando ele for aprovado. O que já está fechado:
+O protótipo está aprovado; as tarefas ainda não foram escritas. O que já está fechado:
 
 ```ts
 export interface Prize { coins: number; items: Record<string, number> }

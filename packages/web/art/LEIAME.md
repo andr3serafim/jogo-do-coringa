@@ -49,7 +49,7 @@ node art/gerador/render.ts --folha egipcio      # só a folha de contato
   perfil, que vira altura e reflete um estúdio de mentira) e `insignias/patentes.ts`, os desenhos. Grava `src/assets/patentes/*.webp` (384 × 384,
   qualidade 0,85) e o PNG grande em `art/_render/insignias/`; `--rascunho` faz só o PNG, em 1 a 2 s por peça.
 - `guizos.ts` (E3 da progressão) usa a mesma forja para o guizo, o ovo surpresa e a Moldura do Almanaque (`guizos/pecas.ts`). Por enquanto só grava o
-  PNG em `art/_render/guizos/`, que o protótipo lê; o WebP do jogo espera a aprovação do autor.
+  PNG em `art/_render/guizos/`, que o protótipo lê. O autor aprovou os desenhos em 27/12/2026: o WebP do jogo entra com as telas.
 - A folha de contato monta cada carta como o `ArtFace` (Cinzel 900, cor de metal, aura da faixa) na mão, no campo, na mini e a 44 px.
   É ali que se confere a leitura do número e do naipe.
 
