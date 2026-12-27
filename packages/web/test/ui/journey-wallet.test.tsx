@@ -156,6 +156,9 @@ describe('quando a carteira não vem', () => {
     expect(panel('Carta do dia')).toHaveTextContent('Não deu para buscar os seus guizos agora. O que você ganhou está guardado.');
     expect(panels()).toEqual(['Carta do dia', 'Seu nível', 'Patentes', 'Últimas partidas', 'Quanto vale']);
     expect(balance()).toBeNull();
+    // Quanto cada fim paga vem na carteira: sem ela, fica o XP, escrito como nas partidas.
+    expect(panel('Quanto vale').querySelector('.jornada-valor .sr-only')).toBeNull();
+    expect(texts('Quanto vale')[0]).toBe('Vitória+100 XP');
     m.auth.wallet.mockResolvedValue(walletOf());
     await m.user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
     await m.wait();

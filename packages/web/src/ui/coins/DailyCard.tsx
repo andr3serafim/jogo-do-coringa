@@ -117,10 +117,13 @@ const Title = () => (
   </h2>
 );
 
-/** Enquanto a carteira não chega, o painel já ocupa o lugar dele. As cartas em branco são só desenho: a fila de verdade vem do banco. */
-export function WaitingCard() {
+/**
+ * Enquanto a carteira não chega, o painel já ocupa o lugar dele, para a tela não pular. As cartas em branco são só desenho: a fila de verdade vem do
+ * banco. `open`: há carta para virar, e o botão vai pedir espaço.
+ */
+export function WaitingCard({ open }: { open: boolean }) {
   return (
-    <section aria-label={CARD_TITLE} className="menu-painel cd">
+    <section aria-label={CARD_TITLE} className="menu-painel cd" data-aberta={open ? '' : undefined}>
       <Title />
       <div className="cd-fila" aria-hidden="true">
         {Array.from({ length: 7 }, (_, i) => (
@@ -129,9 +132,14 @@ export function WaitingCard() {
           </span>
         ))}
       </div>
-      <p role="status" className="cd-recado cd-espera">
-        {WALLET_LOADING_TEXT}
-      </p>
+      <div className="cd-pe">
+        <p role="status" className="cd-recado cd-espera">
+          {WALLET_LOADING_TEXT}
+        </p>
+      </div>
+      <div className="cd-lua" aria-hidden="true">
+        <span className="cd-lua-img" />
+      </div>
     </section>
   );
 }

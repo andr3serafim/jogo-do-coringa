@@ -287,10 +287,11 @@
   font-weight: 750;
 }
 
+/* As duas linhas do recado que vem. */
 .cd-espera {
   display: grid;
   place-items: center;
-  min-height: 106px;
+  min-height: 2lh;
 }
 
 .cd-lua {

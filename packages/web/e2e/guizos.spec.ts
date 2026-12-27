@@ -98,3 +98,37 @@ test('virar a carta: ela gira, o saldo sobe, o ponto some, e recarregar não vir
   expect(asked).toEqual([10]);
   guard.expectClean();
 });
+
+for (const [name, open] of [
+  ['com a carta por virar', true],
+  ['com a de hoje já virada', false],
+] as const) {
+  test(`${name}, a espera guarda o lugar da Carta: nada pula quando a carteira chega`, async ({ page }) => {
+    const turned = open ? 9 : 10;
+    await mockAccount(page, {
+      signedIn: true,
+      progress: () => progressOfLevel9({ coins: 467, card: { open, turned } }),
+      wallet: () => walletOf({ card: dailyCard(turned, open) }),
+    });
+    let held: Promise<void> = Promise.resolve();
+    await page.route('**/rpc/my_wallet', async (route) => {
+      await held;
+      await route.fallback();
+    });
+    const level = page.getByRole('region', { name: 'Seu nível' });
+    const box = () => level.evaluate((el) => ({ top: Math.round(el.getBoundingClientRect().top + scrollY), height: Math.round(el.getBoundingClientRect().height) }));
+    for (const [width, height] of [SIZES[0], SIZES[2]]) {
+      let arrive: () => void = () => undefined;
+      held = new Promise((resolve) => (arrive = resolve));
+      await page.setViewportSize({ width, height });
+      await page.goto('/jornada');
+      await expect(card(page)).toContainText('Buscando os seus guizos…');
+      await settled(page);
+      const before = await box();
+      arrive();
+      await expect(card(page).getByRole('listitem')).toHaveCount(7);
+      await settled(page);
+      expect(await box()).toEqual(before);
+    }
+  });
+}

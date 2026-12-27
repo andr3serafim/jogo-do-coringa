@@ -75,7 +75,13 @@ function Value({ xp, coins }: ValueProps) {
 
 /** O que o próximo nível dá. Enquanto a carteira não chega, a linha já ocupa o lugar dela. */
 function NextLevel({ next }: { next: Wallet['nextLevel'] | null }) {
-  if (next === null) return <p className="gz-proximo">&nbsp;</p>;
+  if (next === null) {
+    return (
+      <p className="gz-proximo">
+        <span className="gz-valor">&nbsp;</span>
+      </p>
+    );
+  }
   const items = ownedItems(next.items);
   if (next.coins === 0 && items.length === 0) return null;
   return (
@@ -167,7 +173,16 @@ function LastGames({ games, table, coins, order }: { games: readonly XpGame[]; t
   );
 }
 
-function Worth({ table, coins, order }: { table: XpTable | null; coins: Wallet['worth'] | null; order: number }) {
+interface WorthProps {
+  table: XpTable | null;
+  /** Os guizos estão ligados. */
+  on: boolean;
+  /** Quanto cada fim paga; `null`: a carteira não chegou. */
+  coins: Wallet['worth'] | null;
+  order: number;
+}
+
+function Worth({ table, on, coins, order }: WorthProps) {
   return (
     <MenuPanel title={WORTH_TITLE} order={order}>
       {table === null ? null : (
@@ -175,7 +190,7 @@ function Worth({ table, coins, order }: { table: XpTable | null; coins: Wallet['
           {worthRows(table).map(([name, xp, won]) => (
             <li key={name}>
               <span>{name}</span>
-              <Value xp={xp} coins={coins === null ? null : won ? coins.win : coins.loss} />
+              <Value xp={xp} coins={!on ? null : coins === null ? 0 : won ? coins.win : coins.loss} />
             </li>
           ))}
         </ul>
@@ -259,7 +274,7 @@ function MyJourney({ loadTable }: JourneyProps) {
           {!on ? null : state.status === 'failed' ? (
             <Retry title={progress.card === null ? BAG_TITLE : CARD_TITLE} text={NO_WALLET_TEXT} ask={state.ask} order={0} />
           ) : wallet === null ? (
-            progress.card === null ? null : <WaitingCard />
+            progress.card === null ? null : <WaitingCard open={progress.card.open} />
           ) : wallet.card === null ? null : (
             <DailyCard card={wallet.card} onTurn={state.turn} onTurned={state.keep} />
           )}
@@ -267,7 +282,7 @@ function MyJourney({ loadTable }: JourneyProps) {
           {wallet === null ? null : <Backpack wallet={wallet} coins={balance.shown ?? wallet.coins} order={1} />}
           <Ranks level={progress.level} order={after + 1} />
           <LastGames games={progress.games} table={table} coins={on} order={after + 2} />
-          <Worth table={table} coins={wallet?.worth ?? null} order={after + 3} />
+          <Worth table={table} on={on} coins={wallet?.worth ?? null} order={after + 3} />
         </>
       ) : status === 'loading' ? (
         <p role="status">{JOURNEY_LOADING_TEXT}</p>

@@ -274,9 +274,9 @@ os de `montar.mjs` e `novo.css`, na pasta do protótipo: copie, não reinvente. 
 
 **Arquivos:** `art/gerador/guizos.ts`, `art/gerador/insignias.ts`, criar `art/gerador/webp.ts`; `src/assets/guizos/`; `art/LEIAME.md`.
 
-- [ ] Tirar de `insignias.ts` o trecho que faz o WebP para `webp.ts`: `saveWebp(jobs: { png: string; webp: string }[], side = 384): Promise<void>`, com a mesma qualidade (0,85). As insígnias não mudam: `git status` sem nenhuma diferença nelas depois de rodar `insignias.ts` para uma.
-- [ ] `guizos.ts` grava também `src/assets/guizos/{guizo,ovo,moldura-almanaque}.webp`; `--rascunho` segue só com o PNG. O `guizo-mini` sai: até 24 px, o guizo é vetor.
-- [ ] Olhar as três na folha, a 74 px e a 32 px. Nenhuma passa de 60 KB.
+- [x] Tirar de `insignias.ts` o trecho que faz o WebP para `webp.ts`: `saveWebp(jobs: { png: string; webp: string }[], side = 384): Promise<void>`, com a mesma qualidade (0,85). As insígnias não mudam: `git status` sem nenhuma diferença nelas depois de rodar `insignias.ts` para uma.
+- [x] `guizos.ts` grava também `src/assets/guizos/{guizo,ovo,moldura-almanaque}.webp`; `--rascunho` segue só com o PNG. O `guizo-mini` sai: até 24 px, o guizo é vetor.
+- [x] Olhar as três na folha, a 74 px e a 32 px. Nenhuma passa de 60 KB.
 
 ### Tarefa 8: a carteira na web
 
@@ -327,27 +327,27 @@ export function askTurn(controller: AccountController, card: number): Promise<Tu
 noteWallet(wallet: Wallet): void;
 ```
 
-- [ ] Testes de `progress`: a resposta de hoje, sem os campos, dá `coins: null`, `card: null` e, por partida, `coins: 0` e `prize: null`; `card` torta vira `null`; prêmio torto não derruba a linha.
-- [ ] Testes de `wallet`: a resposta inteira passa; movimento torto ou de motivo desconhecido sai e os bons ficam; `card` sem fila, com `open: false` e nenhuma virada, ou com `every` menor que 1 vira `null` e o resto fica; prêmio com número quebrado ou negativo é recusado, e o movimento de `GIFT` pode ser negativo.
-- [ ] Testes de `dealOf`: `open` e 9 viradas (2 viradas, a 3ª é a de hoje, 9 contas); fechada e 10 (a 3ª é `agora`); fechada e 28 (a 7ª é `agora`, 28 contas); `open` e 28 (fila nova, 0 contas); `open` e 0; uma fila de 5 cartas não quebra e não alarga a última.
-- [ ] Testes de `items`: "30 guizos e a Moldura do Almanaque", "1 guizo", só item, item desconhecido calado.
-- [ ] Testes de `askTurn`: manda o número pedido; a conta que mudou antes de o pedido sair não vira nada; a que mudou no caminho devolve `null`; 10 s sem resposta devolvem `null`.
-- [ ] Testes de `noteWallet`: nas duas ordens de chegada, o nível é o do `refresh` e o ponto é o da carteira; um `refresh` pedido depois dela vale inteiro; trocar de conta a esquece.
-- [ ] `supabase.ts`: `my_wallet` e `turn_card({ card })`. As contas de mentira ganham `wallet` e `turn`, desligadas por padrão.
+- [x] Testes de `progress`: a resposta de hoje, sem os campos, dá `coins: null`, `card: null` e, por partida, `coins: 0` e `prize: null`; `card` torta vira `null`; prêmio torto não derruba a linha.
+- [x] Testes de `wallet`: a resposta inteira passa; movimento torto ou de motivo desconhecido sai e os bons ficam; `card` sem fila, com `open: false` e nenhuma virada, ou com `every` menor que 1 vira `null` e o resto fica; prêmio com número quebrado ou negativo é recusado, e o movimento de `GIFT` pode ser negativo.
+- [x] Testes de `dealOf`: `open` e 9 viradas (2 viradas, a 3ª é a de hoje, 9 contas); fechada e 10 (a 3ª é `agora`); fechada e 28 (a 7ª é `agora`, 28 contas); `open` e 28 (fila nova, 0 contas); `open` e 0; uma fila de 5 cartas não quebra e não alarga a última.
+- [x] Testes de `items`: "30 guizos e a Moldura do Almanaque", "1 guizo", só item, item desconhecido calado.
+- [x] Testes de `askTurn`: manda o número pedido; a conta que mudou antes de o pedido sair não vira nada; a que mudou no caminho devolve `null`; 10 s sem resposta devolvem `null`.
+- [x] Testes de `noteWallet`: nas duas ordens de chegada, o nível é o do `refresh` e o ponto é o da carteira; um `refresh` pedido depois dela vale inteiro; trocar de conta a esquece.
+- [x] `supabase.ts`: `my_wallet` e `turn_card({ card })`. As contas de mentira ganham `wallet` e `turn`, desligadas por padrão.
 
 ### Tarefa 9: o fim da partida
 
 **Arquivos:** `src/ui/table/{XpResult.tsx,xp-result.css}`, `src/model/{game-xp,progress-copy}.ts`, `src/ui/coins/{Coin.tsx,coins.css,art.ts}`. Testes: `test/ui/{game-xp,training-xp}.test.tsx`, `test/model/game-xp.test.ts`.
 
-- [ ] Testes: "+100 XP" e "+13 guizos" juntos; a derrota com "+2 guizos"; subiu de nível: os da partida ao lado do XP e "Pelo nível: +50 guizos e um ovo"; o treino que sobe só mostra os do nível; `prize` nulo não deixa linha vazia; com os guizos ligados, "Limite de hoje com Caio: esta não vale XP nem guizos" e "Partida incompleta não vale XP nem guizos"; desligados, as frases e a marcação de hoje.
-- [ ] `xpNote(line, outcome, opponent, coins: boolean)`. A nota da Jornada (`gameNote`) não muda.
+- [x] Testes: "+100 XP" e "+13 guizos" juntos; a derrota com "+2 guizos"; subiu de nível: os da partida ao lado do XP e "Pelo nível: +50 guizos e um ovo"; o treino que sobe só mostra os do nível; `prize` nulo não deixa linha vazia; com os guizos ligados, "Limite de hoje com Caio: esta não vale XP nem guizos" e "Partida incompleta não vale XP nem guizos"; desligados, as frases e a marcação de hoje.
+- [x] `xpNote(line, outcome, opponent, coins: boolean)`. A nota da Jornada (`gameNote`) não muda.
 
 ### Tarefa 10: o Início
 
 **Arquivos:** `src/ui/screens/Home.tsx`, `src/ui/menu/MiniCard.tsx`, `src/ui/coins/coins.css`, `src/model/progress-copy.ts`. Teste: `test/ui/home.test.tsx`.
 
-- [ ] Testes: com carta, "A carta de hoje está pronta" e o ponto; sem carta hoje, "Nível, guizos e Carta do dia" sem ponto; Carta desligada, "Nível e guizos"; guizos desligados ou sem resposta, a linha de hoje; o convidado não vê a Jornada.
-- [ ] `journeyLine(progress: Progress | null): string` em `progress-copy.ts`, usada também pela Jornada.
+- [x] Testes: com carta, "A carta de hoje está pronta" e o ponto; sem carta hoje, "Nível, guizos e Carta do dia" sem ponto; Carta desligada, "Nível e guizos"; guizos desligados ou sem resposta, a linha de hoje; o convidado não vê a Jornada.
+- [x] `journeyLine(progress: Progress | null): string` em `progress-copy.ts`, usada também pela Jornada.
 
 ### Tarefa 11: a Carta do dia
 
@@ -356,33 +356,40 @@ noteWallet(wallet: Wallet): void;
 **Entrega:** `useWallet(on: boolean): { status: 'loading' | 'ready' | 'failed'; wallet: Wallet | null; ask(): Promise<void>; turn(card: number): Promise<Turn | null>; keep(wallet: Wallet): void }` e
 `<DailyCard card={…} onTurn={…} onTurned={…} />`. `FLIP_MS = 560` mora no componente e vai ao CSS por `--vira`.
 
-- [ ] Testes: a fila com nome e estado de cada carta; virar manda `turned + 1`, trava o botão, e só depois de `FLIP_MS` mostra "+5 guizos. Volte amanhã para virar a próxima."; a 7ª diz que a fila recomeça; a 28ª dá a moldura, "que já está na sua mochila"; já virada hoje, sem botão; falha: "Sem conexão agora. A carta continua sua, e nada se perdeu.", e "Tentar de novo" manda o mesmo número; a carta que já tinha sido virada em outro dia; o banco que diz que não era aquela; o foco no recado, e de volta ao botão na falha; movimento reduzido vira na hora; axe limpo.
-- [ ] A carta que vira é o mesmo elemento antes e depois (o `.cd-dentro` não remonta): trocado, ele nasceria virado, sem girar.
-- [ ] A espera: o painel já ocupa o lugar dele, com a fila fechada sem prêmios e "Buscando os seus guizos…".
-- [ ] `useWallet` numera os pedidos: o `ask` que saiu antes da virada não desfaz o `keep`. `noteWallet` corre assim que a resposta chega, e não depois do giro.
-- [ ] Um toque duplo, ou a carta e o botão juntos, mandam um pedido só.
-- [ ] Quando `card.next` chega, pergunta de novo, uma vez por valor de `next`: com o relógio do aparelho adiantado, perguntar sempre viraria laço.
+- [x] Testes: a fila com nome e estado de cada carta; virar manda `turned + 1`, trava o botão, e só depois de `FLIP_MS` mostra "+5 guizos. Volte amanhã para virar a próxima."; a 7ª diz que a fila recomeça; a 28ª dá a moldura, "que já está na sua mochila"; já virada hoje, sem botão; falha: "Sem conexão agora. A carta continua sua, e nada se perdeu.", e "Tentar de novo" manda o mesmo número; a carta que já tinha sido virada em outro dia; o banco que diz que não era aquela; o foco no recado, e de volta ao botão na falha; movimento reduzido vira na hora; axe limpo.
+- [x] A carta que vira é o mesmo elemento antes e depois (o `.cd-dentro` não remonta): trocado, ele nasceria virado, sem girar.
+- [x] A espera: o painel já ocupa o lugar dele, com a fila fechada sem prêmios e "Buscando os seus guizos…".
+- [x] `useWallet` numera os pedidos: o `ask` que saiu antes da virada não desfaz o `keep`. `noteWallet` corre assim que a resposta chega, e não depois do giro.
+- [x] Um toque duplo, ou a carta e o botão juntos, mandam um pedido só.
+- [x] Quando `card.next` chega, pergunta de novo, uma vez por valor de `next`: com o relógio do aparelho adiantado, perguntar sempre viraria laço.
 
 ### Tarefa 12: a Jornada
 
 **Arquivos:** `src/ui/screens/Journey.tsx`, `src/ui/coins/{Backpack.tsx,backpack.css,useCountUp.ts}`, `src/ui/level/journey.css`. Teste: `test/ui/journey.test.tsx`.
 
-- [ ] Testes: a ordem dos painéis (Carta do dia, Seu nível, Mochila, Patentes, Últimas partidas, Quanto vale); o saldo no alto e na mochila, iguais, também depois de virar; o ovo e a moldura; mochila sem prêmios; os movimentos com nome, hora e valor; o próximo nível com o prêmio e o ovo; guizos por partida e por fim; carteira sem resposta: o nível aparece, e a Carta diz "Não deu para buscar os seus guizos agora"; desligados, a tela de hoje e nenhum pedido; trocar de conta não mostra o saldo da outra.
-- [ ] Movimento de guizos zero (só item) não entra em "De onde vieram os guizos". `GIFT` é "Presente"; negativo, "Acerto". Partida que não diz se foi vitória é "Partida".
-- [ ] "Mais 1 guizo a cada 100 de vida": o número vem de `worth.hp`, e com 0 a frase some.
+- [x] Testes: a ordem dos painéis (Carta do dia, Seu nível, Mochila, Patentes, Últimas partidas, Quanto vale); o saldo no alto e na mochila, iguais, também depois de virar; o ovo e a moldura; mochila sem prêmios; os movimentos com nome, hora e valor; o próximo nível com o prêmio e o ovo; guizos por partida e por fim; carteira sem resposta: o nível aparece, e a Carta diz "Não deu para buscar os seus guizos agora"; desligados, a tela de hoje e nenhum pedido; trocar de conta não mostra o saldo da outra.
+- [x] Movimento de guizos zero (só item) não entra em "De onde vieram os guizos". `GIFT` é "Presente"; negativo, "Acerto". Partida que não diz se foi vitória é "Partida".
+- [x] "Mais 1 guizo a cada 100 de vida": o número vem de `worth.hp`, e com 0 a frase some.
 
 ### Tarefa 13: privacidade, limites e E2E
 
 **Arquivos:** `src/ui/screens/Privacy.tsx`, `scripts/smoke.ts`, `packages/web/CLAUDE.md`, `e2e/nivel.spec.ts`, criar `e2e/guizos.spec.ts`.
 
-- [ ] A `/privacidade`, com os três trechos abaixo.
-- [ ] Smoke: marca da Carta (`cd-fila`) fora do JavaScript inicial, que segue ≤ 205 KB.
-- [ ] E2E `guizos.spec.ts`: o ponto no Início; a Jornada em 360 × 640, 390 × 844 e 1366 × 768, sem rolagem de lado e limpa no axe, nos dois temas; virar a carta, ver o saldo subir, voltar ao Início sem o ponto e recarregar sem virar outra.
-- [ ] E2E `nivel.spec.ts`: o fim da partida online passa a subir de patente com guizos e ovo, e as saídas seguem à vista em 360 × 640.
+- [x] A `/privacidade`, com os três trechos abaixo.
+- [x] Smoke: marca da Carta (`cd-fila`) fora do JavaScript inicial, que segue ≤ 205 KB.
+- [x] E2E `guizos.spec.ts`: o ponto no Início; a Jornada em 360 × 640, 390 × 844 e 1366 × 768, sem rolagem de lado e limpa no axe, nos dois temas; virar a carta, ver o saldo subir, voltar ao Início sem o ponto e recarregar sem virar outra.
+- [x] E2E `nivel.spec.ts`: o fim da partida online passa a subir de patente com guizos e ovo, e as saídas seguem à vista em 360 × 640.
+
+### O que a execução mudou
+
+- **A carta de hoje não é um botão.** Ela vira ao toque, mas o caminho do teclado e do leitor de tela é só o botão "Virar a carta": dois botões com o mesmo efeito confundiam quem ouve a tela, e a troca de elemento tirava o giro.
+- **A espera guarda a altura exata do painel**, com a carta por virar ou já virada. Sem isso, o nível descia 101 px quando a carteira chegava.
+- **Sem a carteira, "Quanto vale" e o próximo nível ficam sem os guizos.** O protótipo os mostrava, mas os valores são do banco e vêm nela.
+- **Textos que não estavam no protótipo**, para o autor ver: "Buscando os seus guizos…"; "A fila já tinha andado. A carta de hoje é esta."; "Nível e guizos", com só a Carta desligada; e, no extrato, "Presente", "Acerto" e "Partida".
 
 ### Tarefa 14: conferir e enviar
 
-- [ ] A Jornada, o Início e o fim da partida de verdade ao lado do protótipo, nos três tamanhos e nos dois temas, e a carta virando.
+- [x] A Jornada, o Início e o fim da partida de verdade ao lado do protótipo, nos três tamanhos e nos dois temas, e a carta virando.
 - [ ] Advisor, push e PR contra `progressao/guizos`, sem mesclar. Esperado: `check` e `e2e` verdes.
 
 ### A `/privacidade`
