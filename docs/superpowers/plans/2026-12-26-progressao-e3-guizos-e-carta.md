@@ -30,6 +30,8 @@ muda. A web ganha as telas depois do protótipo aprovado.
 
 ## O que o autor decide
 
+O autor aprovou as onze em 26/12/2026, como recomendadas. Aplicar no banco, mesclar, publicar e ligar pedem um sim próprio, um a um.
+
 | # | Decisão | Recomendação | Por quê |
 |---|---|---|---|
 | 1 | O que a Carta paga até os pets existirem | Guizos no lugar da comida, pelo preço dela: 5, 3, 5, 3, 10, 3 e 30. São 59 por volta, e não 35. A tela mostra só guizos | A spec já troca comida por guizos; faltava ver a fila pronta |
