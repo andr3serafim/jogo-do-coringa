@@ -660,8 +660,8 @@ desde a estreia, na E10.
 
 - **[A]** O deck "Bestiário" passa a se chamar **Bestial**. **[P]** Só o nome na tela muda: no código, o identificador `bestiario` fica,
   porque salas, replays e escolhas guardadas o usam. A troca não depende de nenhuma etapa.
-- **[A]** O Bestial e o Celestial têm Coringa próprio desde 27/12/2026: o Bode Bufão e a Lua Bufona, cada um com as quatro relíquias (ids `bestial` e
-  `celeste`).
+- **[A]** O Bestial e o Celestial têm Coringa próprio, feito numa sessão à parte (§15.4). **[P]** São o Bode Bufão e a Lua Bufona (27/12/2026), cada um
+  com as quatro relíquias; os ids são `bestial` e `celeste`.
 - **[P]** Um Coringa aberto combina com qualquer deck ilustrado já aberto, como hoje. O Cordel segue só com o Bufão.
 - **[P]** Vale o maior nível já alcançado: cair de nível não tranca nada.
 - **[P]** Todos continuam vendo os decks que ainda não têm: no oponente, no robô do treino e na lista, com o nível que os abre. Se o treino deixa
