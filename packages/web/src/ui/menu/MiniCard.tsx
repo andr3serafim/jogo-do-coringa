@@ -5,6 +5,7 @@
 import type { CSSProperties } from 'react';
 import { navigate } from '../../app/router.ts';
 import { suitPath } from '../cards/Suit.tsx';
+import { Coin } from '../coins/Coin.tsx';
 import { useMenuTilt } from './useMenuTilt.ts';
 
 export type MiniCardKind = 'online' | 'practice' | 'journey' | 'options';
@@ -66,7 +67,15 @@ export function TutorialSeal({ className = 'menu-selo' }: { className?: string }
   );
 }
 
-export function MiniCard({ kind, seal = false }: { kind: MiniCardKind; seal?: boolean }) {
+export interface MiniCardProps {
+  kind: MiniCardKind;
+  /** O selo do tutorial por fazer. */
+  seal?: boolean;
+  /** O guizo no canto: há uma Carta do dia para virar. */
+  dot?: boolean;
+}
+
+export function MiniCard({ kind, seal = false, dot = false }: MiniCardProps) {
   const [suit, red] = SUIT[kind];
   const pip = (
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="menu-indice" fill={red ? 'var(--color-vermelho)' : 'currentColor'}>
@@ -79,22 +88,25 @@ export function MiniCard({ kind, seal = false }: { kind: MiniCardKind; seal?: bo
       {pip}
       <EntryIcon kind={kind} className="menu-mini-icone" />
       {seal ? <TutorialSeal /> : null}
+      {dot ? (
+        <span data-ponto="" className="gz-ponto">
+          <Coin size={22} />
+        </span>
+      ) : null}
     </span>
   );
 }
 
-export interface MenuItemProps {
+export interface MenuItemProps extends MiniCardProps {
   to: string;
-  kind: MiniCardKind;
   name: string;
   line: string;
-  seal?: boolean;
   /** A posição na lista: o tempo da respiração e da entrada. */
   index: number;
 }
 
 /** Uma linha do menu do Início: um link de verdade (abre em outra aba), que no clique simples navega pelo roteador. */
-export function MenuItem({ to, kind, name, line, seal = false, index }: MenuItemProps) {
+export function MenuItem({ to, kind, name, line, seal, dot, index }: MenuItemProps) {
   const { tilt, handlers } = useMenuTilt<HTMLAnchorElement>({ shadow: true });
   return (
     <a
@@ -109,7 +121,7 @@ export function MenuItem({ to, kind, name, line, seal = false, index }: MenuItem
       {...handlers}
     >
       <span ref={tilt} data-inclina="" className="menu-inclina">
-        <MiniCard kind={kind} seal={seal} />
+        <MiniCard kind={kind} seal={seal} dot={dot} />
       </span>
       <span>
         <span className="menu-item-nome">{name}</span>

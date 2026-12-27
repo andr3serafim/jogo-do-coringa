@@ -1,0 +1,36 @@
+/* O guizo pequeno, o valor em guizos e o ponto da Jornada no Início. É do JavaScript inicial: a Carta e a mochila têm as folhas delas. */
+.gz {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.22em;
+}
+
+.gz-valor {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* No fim da partida, a palavra à vista ao lado do guizo. */
+.gz-valor > span:not(.sr-only) {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.gz-ponto {
+  position: absolute;
+  top: -11px;
+  right: -11px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--color-tinta);
+  border-radius: 50%;
+  background: var(--color-papel);
+}

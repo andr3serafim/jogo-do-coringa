@@ -9,6 +9,7 @@ import type { Progress, XpGame } from '../../src/model/progress.ts';
 import { loadSeat, saveSeat } from '../../src/model/storage.ts';
 import { PlayTable } from '../../src/ui/table/PlayTable.tsx';
 import { progressOfLevel9, xpGame } from '../progress-fixtures.ts';
+import { prize } from '../wallet-fixtures.ts';
 import { cleanup, connect, seatOf, THEIRS } from './anim-harness.tsx';
 import { fakeAccount, flush } from './account-harness.tsx';
 import { CODE, roomMessage, seat, seriousViolations } from './support.tsx';
@@ -185,6 +186,73 @@ describe('o XP no fim da partida', () => {
     await m.finish();
     await m.ask(1);
     expect(box()).toBeNull();
+  });
+});
+
+describe('os guizos no fim da partida', () => {
+  const wallet = { coins: 480, card: { open: false, turned: 10 } };
+  const end = async (progress: Partial<Progress>, outcome: Partial<Outcome> = {}) => {
+    const m = mount();
+    m.answers({ ...wallet, ...progress });
+    await m.finish(outcome);
+    await m.ask(1);
+    return m;
+  };
+
+  it('vêm junto com o XP, na vitória e na derrota', async () => {
+    const m = await end(line({ coins: 13 }));
+    expect(box()?.querySelector('.gz-coluna')).toHaveTextContent('+100 XP+13 guizos');
+    expect(box()?.querySelector('.gz-nivel')).toBeNull();
+    vi.useRealTimers();
+    expect(await seriousViolations(m.container)).toEqual([]);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    m.unmount();
+    await end(line({ reason: 'LOSS', xp: 20, fullXp: 20, coins: 2 }), { result: win('p2') });
+    expect(box()?.querySelector('.gz-coluna')).toHaveTextContent('+20 XP+2 guizos');
+  });
+
+  it('subiu de nível: os da partida ao lado do XP, os do nível à parte', async () => {
+    await end({ ...line({ levelBefore: 8, levelAfter: 9, coins: 12, prize: prize(20) }), have: 30 });
+    expect(box()?.querySelector('.gz-dupla')).toHaveTextContent('+100 XP+12 guizos');
+    expect(box()?.querySelector('.gz-nivel')).toHaveTextContent(/^Pelo nível: \+20 guizos$/);
+  });
+
+  it('o ovo do nível 5 aparece pelo nome e pelo desenho', async () => {
+    await end({ ...line({ levelBefore: 4, levelAfter: 5, coins: 11, prize: prize(50, { ovo: 1 }) }), level: 5, have: 30 });
+    expect(box()).toHaveTextContent('Você virou Escudeiro!');
+    expect(box()?.querySelector('.gz-nivel')).toHaveTextContent(/^Pelo nível: \+50 guizos e um ovo$/);
+    expect(box()?.querySelector('.gz-nivel img')).toHaveAttribute('src', expect.stringContaining('ovo'));
+  });
+
+  it.each([
+    ['nível já pago antes', null],
+    ['só um item que esta web não conhece', prize(0, { broa: 1 })],
+  ])('%s: nenhuma linha vazia', async (_, won) => {
+    await end({ ...line({ levelBefore: 8, levelAfter: 9, coins: 12, prize: won }), have: 30 });
+    expect(box()).toHaveTextContent('Nível 9!');
+    expect(box()?.querySelector('.gz-nivel')).toBeNull();
+  });
+
+  it('sem valer nada, diz que os guizos também não', async () => {
+    const m = await end(line({ xp: 0 }));
+    expect(box()).toHaveTextContent('0 XP');
+    expect(box()?.querySelector('.gz-fim')).toBeNull();
+    expect(box()).toHaveTextContent('Limite de hoje com Caio: esta não vale XP nem guizos');
+    m.unmount();
+    await end(line({ reason: 'OPPONENT_LEFT', xp: 0, fullXp: 0 }), { cause: 'CONCEDE' });
+    expect(box()).toHaveTextContent('Partida incompleta não vale XP nem guizos');
+  });
+
+  it('no limite contra convidados, eles vêm inteiros', async () => {
+    await end(line({ pool: 'GUEST', xp: 40, coins: 13 }));
+    expect(box()?.querySelector('.gz-coluna')).toHaveTextContent('+40 XP+13 guizos');
+    expect(box()).toHaveTextContent('Você chegou ao limite de hoje contra convidados');
+  });
+
+  it('desligados, a palavra nem aparece', async () => {
+    await end({ ...line({ xp: 0 }), coins: null, card: null });
+    expect(box()).toHaveTextContent('Limite de hoje com Caio: esta não vale XP');
+    expect(box()).not.toHaveTextContent('guizo');
   });
 });
 

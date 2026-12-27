@@ -2,6 +2,7 @@
 // quem saiu e o XP no fim de uma partida online e de um treino de verdade.
 import { expect, test, type Page } from '@playwright/test';
 import { progressOfLevel9, xpGame } from '../test/progress-fixtures.ts';
+import { prize } from '../test/wallet-fixtures.ts';
 import {
   actionBar,
   ATTACK_BUTTON,
@@ -75,7 +76,7 @@ test('o aviso de quem saiu aparece uma vez, e calado não volta', async ({ page 
   guard.expectClean();
 });
 
-test('o XP chega depois do fim da partida, e a Revanche e as saídas seguem à vista no celular pequeno', async ({ browser }) => {
+test('o XP e os guizos chegam depois do fim da partida, e a Revanche e as saídas seguem à vista no celular pequeno', async ({ browser }) => {
   const [duda, ana] = await Promise.all([browser.newContext(), browser.newContext()]);
   try {
     const [page, other] = await Promise.all([duda.newPage(), ana.newPage()]);
@@ -85,8 +86,13 @@ test('o XP chega depois do fim da partida, e a Revanche e as saídas seguem à v
     let asked = 0;
     await mockAccount(page, {
       signedIn: true,
-      // O banco só sabe da partida na segunda pergunta depois do fim.
-      progress: () => progressOfLevel9(over && ++asked > 1 ? { games: [xpGame({ code, xp: 150, fullXp: 150, levelBefore: 8 })] } : { games: [] }),
+      // O banco só sabe da partida na segunda pergunta depois do fim. É o fim mais alto: patente nova, com os guizos da partida, os do nível e o ovo.
+      progress: () =>
+        progressOfLevel9(
+          over && ++asked > 1
+            ? { coins: 180, level: 5, have: 80, games: [xpGame({ code, xp: 150, fullXp: 150, levelBefore: 4, levelAfter: 5, coins: 13, prize: prize(50, { ovo: 1 }) })] }
+            : { coins: 117, level: 4, games: [] },
+        ),
     });
 
     await page.goto('/jogar');
@@ -115,8 +121,9 @@ test('o XP chega depois do fim da partida, e a Revanche e as saídas seguem à v
 
     const end = endPanel(page);
     await expect(end.getByRole('button', { name: 'Rever a partida' })).toBeVisible();
-    await expect(end).toContainText('Nível 9!');
-    await expect(end).toContainText('+150 XP');
+    await expect(end).toContainText('Você virou Escudeiro!');
+    await expect(end).toContainText('+150 XP+13 guizos');
+    await expect(end).toContainText('Pelo nível: +50 guizos e um ovo');
     await settled(page);
     await expectWhollyInView(page, {
       revanche: end.getByRole('button', { name: 'Revanche' }),

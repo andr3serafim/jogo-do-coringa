@@ -1,0 +1,201 @@
+// A Jornada com os guizos ligados (progressão, E3): o saldo, a Carta do dia, a mochila, de onde vieram os guizos e quanto cada fim paga.
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ACCOUNT_KEY } from '../../src/model/account.ts';
+import type { Progress } from '../../src/model/progress.ts';
+import { FLIP_MS } from '../../src/ui/coins/DailyCard.tsx';
+import { MenuThemeProvider } from '../../src/ui/menu/menu-theme.tsx';
+import Journey from '../../src/ui/screens/Journey.tsx';
+import { progressOfLevel9, xpGame } from '../progress-fixtures.ts';
+import { dailyCard, FRAME, move, prize, walletOf } from '../wallet-fixtures.ts';
+import { fakeAccount, flush, sessionOf, type AccountOptions } from './account-harness.tsx';
+import { memoryStore, seriousViolations } from './support.tsx';
+
+const table = { win: 100, special: 150, final: 300, loss: 20 };
+const on = (extra: Partial<Progress> = {}) => progressOfLevel9({ coins: 467, card: { open: true, turned: 9 }, ...extra });
+
+beforeEach(() => void vi.useFakeTimers({ shouldAdvanceTime: true }));
+afterEach(() => void vi.useRealTimers());
+
+async function setup(options: AccountOptions = {}) {
+  const fake = fakeAccount({ progress: on(), wallet: walletOf(), ...options });
+  const { wrapper: Account } = fake;
+  const loadTable = () => Promise.resolve(table);
+  const view = render(
+    <Account>
+      <MenuThemeProvider store={memoryStore()}>
+        <Journey loadTable={loadTable} />
+      </MenuThemeProvider>
+    </Account>,
+  );
+  const wait = (ms = 0) =>
+    act(async () => {
+      await vi.advanceTimersByTimeAsync(ms);
+      await flush();
+    });
+  await wait();
+  return { ...fake, ...view, wait, user: userEvent.setup({ advanceTimers: vi.advanceTimersByTime }) };
+}
+
+const panel = (name: string) => screen.getByRole('region', { name });
+const panels = () => screen.getAllByRole('region').map((each) => each.getAttribute('aria-label'));
+const texts = (name: string) => within(panel(name)).getAllByRole('listitem').map((item) => item.textContent);
+const balance = () => document.querySelector('.gz-saldo');
+const bag = () => document.querySelector('.mo-guizos');
+
+describe('a Jornada com os guizos', () => {
+  it('põe a Carta no alto, o saldo ao lado do Início e a mochila depois do nível', async () => {
+    const { container } = await setup();
+    expect(panels()).toEqual(['Carta do dia', 'Seu nível', 'Mochila', 'Patentes', 'Últimas partidas', 'Quanto vale']);
+    expect(screen.getByText('Nível, guizos e Carta do dia')).toBeInTheDocument();
+    expect(balance()).toHaveTextContent('467 guizos');
+    expect(bag()).toHaveTextContent('467guizos');
+    vi.useRealTimers();
+    expect(await seriousViolations(container)).toEqual([]);
+  });
+
+  it('virar a carta sobe os dois saldos juntos, até o valor do banco', async () => {
+    const after = walletOf({ coins: 472, card: dailyCard(10, false), log: [move({ reason: 'CARD', card: 10, won: null, coins: 5 })] });
+    const m = await setup({ turn: { card: { number: 10, ...prize(5) }, wallet: after } });
+    await m.user.click(screen.getByRole('button', { name: 'Virar a carta' }));
+    await m.wait();
+    expect(balance()).toHaveTextContent('467 guizos');
+    await m.wait(FLIP_MS);
+    await m.wait(100);
+    // No meio da subida, os dois dizem o mesmo número.
+    const midway = Number(balance()?.querySelector('b')?.textContent);
+    expect(midway).toBeGreaterThan(467);
+    expect(midway).toBeLessThan(472);
+    expect(bag()?.querySelector('b')).toHaveTextContent(String(midway));
+    await m.wait(1_000);
+    expect(balance()).toHaveTextContent('472 guizos');
+    expect(bag()).toHaveTextContent('472guizos');
+    expect(balance()).toHaveAttribute('data-tine');
+    expect(within(panel('Mochila')).getByText('Carta do dia')).toBeInTheDocument();
+  });
+
+  it('a mochila mostra os itens que a web conhece', async () => {
+    await setup({ wallet: walletOf({ items: { ovo: 2, broa: 3, ...FRAME } }) });
+    const items = [...document.querySelectorAll('.mo-itens li')].map((item) => item.textContent);
+    expect(items).toEqual(['467guizos', 'Ovo surpresa × 2Por enquanto, fechado.', 'Moldura do AlmanaquePor enquanto, guardada.']);
+  });
+
+  it('sem itens nem movimentos, diz o que vai aparecer ali', async () => {
+    await setup({ wallet: walletOf({ coins: 0, items: { broa: 1 }, log: [] }) });
+    expect(panel('Mochila')).toHaveTextContent('Os prêmios que não são guizos também ficam aqui.');
+    expect(panel('Mochila')).not.toHaveTextContent('De onde vieram os guizos');
+  });
+
+  it('de onde vieram os guizos: nome, hora e valor; o que só deu item fica fora', async () => {
+    const at = new Date().toISOString();
+    const log = [
+      move({ at, coins: 13 }),
+      move({ at, won: false, coins: 2 }),
+      move({ at, reason: 'CARD', card: 9, won: null, coins: 3 }),
+      move({ at, reason: 'LEVEL', level: 9, won: null, coins: 20 }),
+      move({ at, reason: 'LEVEL', level: 5, won: null, coins: 0, items: { ovo: 1 } }),
+      move({ at, reason: 'GIFT', won: null, coins: -50 }),
+    ];
+    await setup({ wallet: walletOf({ log }) });
+    const lines = [...document.querySelectorAll('.mo-extrato li')].map((item) => item.textContent?.replace(/\d+h\d\d/, 'HORA'));
+    expect(lines).toEqual([
+      'VitóriaHoje, HORA+13 guizos',
+      'DerrotaHoje, HORA+2 guizos',
+      'Carta do diaHoje, HORA+3 guizos',
+      'Nível 9Hoje, HORA+20 guizos',
+      'AcertoHoje, HORA−50 guizos',
+    ]);
+  });
+
+  it('o próximo nível diz o que dá', async () => {
+    const first = await setup();
+    expect(panel('Seu nível')).toHaveTextContent('Ao chegar ao nível 10+100 guizos');
+    first.unmount();
+    await setup({ wallet: walletOf({ nextLevel: { level: 5, ...prize(50, { ovo: 1 }) } }) });
+    expect(panel('Seu nível')).toHaveTextContent('Ao chegar ao nível 5+50 guizosOvo surpresa');
+  });
+
+  it('cada partida e cada fim com os dois valores', async () => {
+    const endedAt = new Date().toISOString();
+    await setup({ progress: on({ games: [xpGame({ endedAt, coins: 13 }), xpGame({ endedAt, gameNo: 2, reason: 'LEFT', xp: -50, fullXp: -50 })] }) });
+    const [first, second] = texts('Últimas partidas');
+    expect(first).toMatch(/\+100 XP\+13 guizos$/);
+    expect(second).toMatch(/−50 XP$/);
+    expect(texts('Quanto vale')).toEqual([
+      'Vitória+100 XP+10 guizos',
+      'Com golpe especial+150 XP+10 guizos',
+      'Com o Juízo Final+300 XP+10 guizos',
+      'Derrota até o fim+20 XP+2 guizos',
+    ]);
+    expect(panel('Quanto vale')).toHaveTextContent('Na vitória, mais 1 guizo a cada 100 de vida que sobrar.');
+  });
+});
+
+describe('quando a carteira não vem', () => {
+  it('o nível aparece logo, e a Carta espera no lugar dela', async () => {
+    const m = await setup();
+    m.unmount();
+    const fake = fakeAccount({ progress: on() });
+    fake.auth.wallet.mockReturnValue(new Promise(() => undefined));
+    const { wrapper: Account } = fake;
+    render(
+      <Account>
+        <Journey />
+      </Account>,
+    );
+    await m.wait();
+    expect(panels().slice(0, 2)).toEqual(['Carta do dia', 'Seu nível']);
+    expect(panel('Carta do dia')).toHaveTextContent('Buscando os seus guizos…');
+    expect(within(panel('Carta do dia')).queryAllByRole('listitem')).toEqual([]);
+    expect(balance()).toBeNull();
+  });
+
+  it('sem resposta, diz que nada se perdeu e tenta de novo; o resto da tela fica', async () => {
+    const m = await setup({ wallet: null });
+    expect(panel('Carta do dia')).toHaveTextContent('Não deu para buscar os seus guizos agora. O que você ganhou está guardado.');
+    expect(panels()).toEqual(['Carta do dia', 'Seu nível', 'Patentes', 'Últimas partidas', 'Quanto vale']);
+    expect(balance()).toBeNull();
+    m.auth.wallet.mockResolvedValue(walletOf());
+    await m.user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    await m.wait();
+    expect(balance()).toHaveTextContent('467 guizos');
+  });
+
+  it('com os guizos desligados, a tela é a de sempre, e ninguém pergunta por eles', async () => {
+    const { auth } = await setup({ progress: progressOfLevel9() });
+    expect(panels()).toEqual(['Seu nível', 'Patentes', 'Últimas partidas', 'Quanto vale']);
+    expect(document.querySelector('.menu')).not.toHaveTextContent(/guizo/i);
+    expect(auth.wallet).not.toHaveBeenCalled();
+  });
+
+  it('só com a Carta desligada, ela some, e o saldo e a mochila ficam', async () => {
+    await setup({ progress: on({ card: null }), wallet: walletOf({ card: null }) });
+    expect(panels()).toEqual(['Seu nível', 'Mochila', 'Patentes', 'Últimas partidas', 'Quanto vale']);
+    expect(screen.getByText('Nível e guizos')).toBeInTheDocument();
+    expect(balance()).toHaveTextContent('467 guizos');
+  });
+
+  it('com a Carta desligada e sem resposta, o aviso vem com o nome da mochila', async () => {
+    await setup({ progress: on({ card: null }), wallet: null });
+    expect(panel('Mochila')).toHaveTextContent('Não deu para buscar os seus guizos agora.');
+  });
+});
+
+it('trocar de conta não mostra o saldo da outra', async () => {
+  const m = await setup();
+  expect(balance()).toHaveTextContent('467 guizos');
+  m.auth.progress.mockResolvedValue(on({ coins: 5 }));
+  m.auth.wallet.mockReturnValue(new Promise(() => undefined));
+  await act(async () => {
+    const detach = m.controller.attach(window);
+    m.store.set(ACCOUNT_KEY, sessionOf('u2'));
+    window.dispatchEvent(new StorageEvent('storage', { key: ACCOUNT_KEY }));
+    detach();
+    await flush();
+  });
+  await m.wait(20);
+  expect(panel('Seu nível')).toBeInTheDocument();
+  expect(balance()).toBeNull();
+  expect(document.querySelector('.menu')).not.toHaveTextContent('467');
+});

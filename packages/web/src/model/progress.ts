@@ -66,6 +66,9 @@ export const isLevel = (value: unknown): value is number => isCount(value) && va
 export const isTime = (value: unknown): value is string => typeof value === 'string' && !Number.isNaN(Date.parse(value));
 const textOr = (value: unknown): string | null => (typeof value === 'string' ? value : null);
 
+/** Há carta para virar agora: quem diz é o banco, na última resposta. */
+export const cardReady = (progress: Progress | null): boolean => progress !== null && progress.coins !== null && progress.card?.open === true;
+
 /** Um prêmio, ou `null` se ele não dá para mostrar. */
 export function parsePrize(value: unknown): Prize | null {
   if (!isRecord(value) || !isCount(value.coins) || !isRecord(value.items)) return null;

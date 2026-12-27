@@ -18,14 +18,16 @@ export default function Privacy() {
         <p>Também as suas 10 últimas partidas, com as jogadas e os apelidos dos dois jogadores.</p>
         <p>De cada partida online que você joga com a conta, guardamos também um registro: contra quem foi, o resultado, como acabou, quando foi, quanto durou, a aparência que você usou e o que você fez nela, como quadras, roubos e Armadilhas. Dele saem o seu XP e o seu nível, que guardamos junto, com quanto cada partida valeu.</p>
         <p>De cada vitória no treino que vale XP, guardamos o dia, a hora e quanto ela valeu.</p>
+        <p>Também os seus guizos e prêmios: quanto entrou, por quê e quando, e cada Carta do dia que você virou.</p>
         <p>O apelido da conta é só seu. Se você trocar, guardamos também o antigo, e por 30&nbsp;dias ninguém mais pode usá-lo.</p>
         <p>O que você escreve no chat, com ou sem conta, só passa pelo servidor até o outro jogador: não guardamos.</p>
       </MenuPanel>
       <MenuPanel title="Para quê" order={2}>
-        <p>Para reconhecer você ao entrar, lembrar as suas escolhas e deixar você rever as suas partidas, em qualquer aparelho. O registro das partidas serve para o seu XP e o seu nível, e vai servir para as conquistas. Não vendemos seus dados nem os usamos em anúncios.</p>
+        <p>Para reconhecer você ao entrar, lembrar as suas escolhas e deixar você rever as suas partidas, em qualquer aparelho. O registro das partidas serve para o seu XP, o seu nível e os seus guizos, e vai servir para as conquistas. Não vendemos seus dados nem os usamos em anúncios.</p>
       </MenuPanel>
       <MenuPanel title="Quem vê" order={3}>
         <p>Você e quem administra o jogo. O oponente vê o seu apelido, o seu nível e, na busca, o seu país e estado. O registro das partidas, por enquanto, só quem administra o jogo vê; você vê, na Jornada, quanto XP cada uma das 10 últimas valeu.</p>
+        <p>Os seus guizos e prêmios, só você e quem administra o jogo veem.</p>
       </MenuPanel>
       <MenuPanel title="Onde fica" order={4}>
         <p>No Supabase, o serviço que guarda as contas, em servidores em São Paulo. A entrada é feita pelo Google.</p>

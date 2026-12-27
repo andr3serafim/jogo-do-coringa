@@ -1,0 +1,348 @@
+/* A Carta do dia (`DailyCard.tsx`), a do protótipo aprovado. O giro é só `rotate`, e com movimento reduzido o `menu.css` o tira. */
+.cd-fila {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  perspective: 900px;
+}
+
+.cd-vaga {
+  position: relative;
+  aspect-ratio: 0.74;
+}
+
+/* A última ocupa duas colunas, da altura das outras. */
+.cd-vaga[data-larga] {
+  grid-column: span 2;
+  aspect-ratio: auto;
+}
+
+.cd-carta {
+  position: absolute;
+  inset: 0;
+  display: block;
+  text-align: center;
+  transition: translate 0.2s ease-out;
+}
+
+.cd-dentro {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transform-style: preserve-3d;
+  transition: rotate var(--vira) cubic-bezier(0.45, 0.05, 0.3, 1);
+}
+
+.cd-verso,
+.cd-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 2.5px solid var(--color-tinta);
+  border-radius: 7px;
+  backface-visibility: hidden;
+}
+
+.cd-verso {
+  grid-auto-flow: column;
+  background: #8f1d1b;
+  box-shadow:
+    inset 0 0 0 2px var(--color-ouro),
+    0 3px 0 rgb(23 18 15 / 0.45);
+}
+
+/* Os losangos do Coringa, em vermelho sobre vermelho. */
+.cd-verso::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  background: conic-gradient(from 45deg, #a92a24 25%, #7a1416 0 50%, #a92a24 0 75%, #7a1416 0) 50% 50% / 16px 26px;
+}
+
+.cd-face {
+  align-content: center;
+  gap: 1px;
+  background: var(--color-papel);
+  rotate: y 180deg;
+}
+
+.cd-numero {
+  position: absolute;
+  top: 5px;
+  left: 8px;
+  z-index: 1;
+  font: 800 13px/1 var(--font-texto);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-papel);
+  text-shadow:
+    0 0 3px #4a0808,
+    0 1px 0 #4a0808;
+}
+
+.cd-face .cd-numero {
+  color: var(--color-tinta);
+  text-shadow: none;
+}
+
+.cd-medalha {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  margin-top: -3px;
+  border: 2.5px solid var(--color-ouro);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #3b2a20, var(--color-tinta) 70%);
+  box-shadow: 0 0 0 2px var(--color-tinta);
+}
+
+.cd-peca {
+  width: 38px;
+  height: 38px;
+  max-width: none;
+}
+
+/* A placa fica quase toda fora do medalhão: o guizo inteiro à vista. */
+.cd-medalha > .cd-peca {
+  translate: 0 -3px;
+}
+
+.cd-placa {
+  position: absolute;
+  bottom: -19px;
+  left: 50%;
+  z-index: 2;
+  min-width: 26px;
+  padding: 1px 6px;
+  translate: -50% 0;
+  border: 2px solid var(--color-tinta);
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  font: 800 15px/1.2 var(--font-texto);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-larga] .cd-medalha:not(.cd-medalha-item) {
+  grid-auto-flow: column;
+  width: 92px;
+  height: 54px;
+  border-radius: 27px;
+}
+
+.cd-monte {
+  width: 36px;
+  height: 36px;
+  margin-inline: -5px;
+}
+
+.cd-monte:nth-child(2) {
+  z-index: 1;
+  width: 42px;
+  height: 42px;
+}
+
+.cd-medalha-item,
+.cd-medalha-item .cd-peca {
+  width: 58px;
+  height: 58px;
+}
+
+/* Com o item ao lado, o monte vira um guizo só no verso, e encolhe na face. */
+.cd-vaga[data-item] .cd-verso {
+  justify-content: space-evenly;
+}
+
+.cd-vaga[data-item] .cd-medalha:not(.cd-medalha-item) {
+  width: 54px;
+}
+
+.cd-vaga[data-item] .cd-verso .cd-monte:not(:nth-child(2)) {
+  display: none;
+}
+
+.cd-face b {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.cd-junto {
+  display: flex;
+  align-items: center;
+}
+
+.cd-peca-item {
+  width: 50px;
+  height: 50px;
+  margin-left: 6px;
+}
+
+.cd-vaga[data-item] .cd-junto .cd-monte {
+  width: 27px;
+  height: 27px;
+  margin-inline: -4px;
+}
+
+.cd-vaga[data-item] .cd-junto .cd-monte:nth-child(2) {
+  width: 33px;
+  height: 33px;
+}
+
+.cd-feito {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  width: 15px;
+  height: 15px;
+  color: var(--color-cura);
+}
+
+.cd-vaga[data-item] .cd-feito {
+  top: auto;
+  bottom: 5px;
+}
+
+.cd-vaga:is([data-estado='virada'], [data-estado='agora']) .cd-dentro {
+  rotate: y 180deg;
+}
+
+/* A de hoje sai da fila e ganha o anel de ouro. As fechadas esperam mais escuras, com o prêmio aceso. */
+.cd-vaga[data-estado='hoje'] .cd-carta {
+  translate: 0 -5px;
+  cursor: pointer;
+}
+
+.cd-vaga[data-estado='hoje'] .cd-carta:hover {
+  translate: 0 -8px;
+}
+
+.cd[data-ocupada] .cd-vaga[data-estado='hoje'] .cd-carta {
+  translate: 0 0;
+}
+
+.cd-vaga[data-estado='hoje'] .cd-verso {
+  box-shadow:
+    inset 0 0 0 2px var(--color-ouro),
+    0 0 0 3px var(--color-ouro),
+    0 0 0 5.5px var(--color-tinta),
+    0 9px 0 3px rgb(23 18 15 / 0.35);
+}
+
+.cd-vaga[data-estado='fechada'] .cd-verso {
+  background: #571412;
+}
+
+.cd-vaga[data-estado='fechada'] .cd-verso::before {
+  filter: brightness(0.62) saturate(0.8);
+}
+
+.cd-vaga[data-estado='virada'] .cd-face {
+  background: color-mix(in oklab, var(--color-tinta) 9%, var(--color-papel));
+}
+
+.cd-vaga[data-estado='virada'] .cd-face .cd-peca {
+  opacity: 0.55;
+}
+
+.cd-vaga[data-estado='agora'] .cd-face {
+  box-shadow:
+    0 0 0 3px var(--color-ouro),
+    0 0 0 5px var(--color-tinta);
+}
+
+.cd-pe {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.cd-pe .carimbo {
+  width: 100%;
+}
+
+/* A altura só se guarda enquanto a carta vira: a tela não pula. Quem já virou hoje não vê o vazio. */
+.cd:is([data-aberta], [data-virou]) .cd-pe {
+  min-height: 106px;
+}
+
+.cd:not([data-aberta], [data-virou]) .cd-pe {
+  padding-block: 4px;
+}
+
+.cd-recado {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.cd[data-virou] .cd-recado {
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.cd-espera {
+  display: grid;
+  place-items: center;
+  min-height: 106px;
+}
+
+.cd-lua {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in oklab, var(--color-tinta) 20%, transparent);
+}
+
+.cd-lua-img {
+  width: 74px;
+  height: 74px;
+}
+
+.cd-lua-guizo {
+  padding: 8px;
+}
+
+.cd-lua-nome {
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.cd-lua b {
+  font-variant-numeric: tabular-nums;
+}
+
+/* As contas até o prêmio extra, uma volta da fila por grupo. */
+.cd-contas {
+  display: flex;
+  gap: 5px;
+  margin: 6px 0 5px;
+}
+
+.cd-contas > span {
+  display: flex;
+  flex: 1;
+  height: 13px;
+  border: 2px solid var(--color-tinta);
+  background: color-mix(in oklab, var(--color-tinta) 14%, var(--color-papel));
+}
+
+.cd-contas i {
+  flex: 1;
+}
+
+.cd-contas i + i {
+  border-left: 1px solid color-mix(in oklab, var(--color-tinta) 45%, transparent);
+}
+
+.cd-contas i[data-cheia] {
+  background: var(--color-ouro);
+}
