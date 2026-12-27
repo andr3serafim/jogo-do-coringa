@@ -1,7 +1,7 @@
 # Progressão: níveis, guizos, conquistas, amigos, ranking, pets e o deck Cosmic
 
 > **Estado:** decidido com o autor em 23 e 24/12/2026. No ar em 26/12/2026: a E0 (falta ver a cópia automática rodar), a E1 e as entregas 1 e 2 da
-> E2. A entrega 3 já foi programada. Cada etapa do §15 vira um plano e um ou mais PRs. Em 25/12/2026, o autor decidiu os decks por nível (§10), para mais
+> E2. A entrega 3 também está no ar. Da E3, o banco está programado e ainda não foi aplicado, e as telas têm um protótipo à espera do autor. Cada etapa do §15 vira um plano e um ou mais PRs. Em 25/12/2026, o autor decidiu os decks por nível (§10), para mais
 > adiante: por enquanto, todos seguem livres.
 >
 > **Marcas:** **[A]** é decisão do autor e não muda sem ele. **[P]** é complemento deste documento, para a regra fechar; a sessão da etapa
@@ -764,9 +764,7 @@ tudo. **Recalibrar nunca tira** nível, item nem guizo já dado: se a curva fica
 | **Perfil** | XP, maior nível alcançado e apelido único. Depois, o código de amigo (E6), o título (E4) e a moldura em uso (E5) | E2 |
 | **Extrato de XP** | Uma linha por recibo ou treino: o dia, o motivo, quanto valeria e quanto entrou. Dele saem os limites do dia | E2 |
 | **Números do jogo** | Quanto vale cada coisa, os limites e a curva, com a data em que cada valor passa a valer | E2 |
-| **Extrato e saldo** | Guizos, com o motivo e a origem (ganho ou comprado) de cada linha | E3 |
-| **Mochila** | Itens e a origem de cada um | E3 |
-| **Carta do dia** | Conta e dia, uma por dia | E3 |
+| **Extrato, mochila e Carta do dia** | Uma tabela só: cada linha é um movimento, com guizos, itens ou os dois, o motivo e a origem (ganho ou comprado). O saldo é sempre a soma dela. A Carta é uma dessas linhas, uma por dia | E3 |
 | **Conquistas** | O catálogo e o progresso de cada conta | E4 |
 | **Loja** | O catálogo e a tabela de valores | E5 |
 | **Amigos** | Pedidos, amizades, bloqueios e convites | E6 |

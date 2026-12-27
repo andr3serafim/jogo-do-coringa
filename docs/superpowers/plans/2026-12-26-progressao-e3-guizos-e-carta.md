@@ -24,9 +24,9 @@ muda. A web ganha as telas depois do protótipo aprovado.
 
 | Portão | Para quê | Quando dá |
 |---|---|---|
-| Uma cópia de segunda saiu sozinha | A spec a exige antes da E3: daqui em diante há saldo a perder | Desde 28/12/2026, 4h17 |
+| Uma cópia de segunda saiu sozinha | A spec a exige antes da E3: daqui em diante há saldo a perder. Por isso trava a Tarefa 5, que cria a tabela no banco de verdade. Programar e testar (Tarefas 1 a 4) não toca nele | Desde 28/12/2026, 4h17 |
 | Medição do Anexo B | Conferir quanto se joga antes de ligar os ganhos | Desde 31/12/2026. Trava só a virada. A spec pede uma para fechar a E0 e outra antes da E3; aqui as duas viram uma, porque os preços só nascem na E5 |
-| O E2E da CI dividido em partes | Hoje ele gasta 28 dos 31 minutos, e o PR 2 traz testes novos | Antes do PR 2 |
+| O E2E da CI dividido em partes | Ele gastava 27 dos 31 minutos, e o PR 2 traz testes novos | PR 122, antes do PR 2 |
 
 ## O que o autor decide
 
@@ -123,14 +123,14 @@ private.coins_of(player uuid) returns integer
 | `coins_hp` | `100`: a cada quantos pontos de vida que sobram vem mais 1 guizo |
 
 Em `apply_receipt`, logo depois de `write_xp` e dentro do mesmo bloco: se o motivo é `WIN` ou `LOSS`, entrou algum XP e `coins_on` valia 1 em `ended_at`, entrega `coins_loss`, ou
-`coins_win` mais `hp_left / coins_hp`, inteiro. Os guizos vão sempre inteiros, mesmo quando o limite do dia cortou o XP (§3.2). Se um valor falta, o recibo todo espera, XP e guizos juntos.
+`coins_win` mais `hp_left / coins_hp`, inteiro (`coins_hp` em 0: sem esse bônus). Os guizos vão sempre inteiros, mesmo quando o limite do dia cortou o XP (§3.2). Se um valor falta, o recibo todo espera, XP e guizos juntos.
 
-- [ ] **Testes que falham:** vitória com 320 de vida → 13; com 99 → 10; derrota → 2; Juízo Final → os mesmos 10 mais a vida; saída minha, saída do outro e sem resultado → nada; a que alcança o limite
+- [x] **Testes que falham:** vitória com 320 de vida → 13; com 99 → 10; derrota → 2; Juízo Final → os mesmos 10 mais a vida; saída minha, saída do outro e sem resultado → nada; a que alcança o limite
   dos convidados com 40 de XP → guizos inteiros; a seguinte → nada; a quarta vitória sobre a mesma conta → nada para os dois; o mesmo recibo duas vezes → uma linha.
-- [ ] **Testes que falham, o tempo:** recibo de antes de ligar → XP e nenhum guizo; recibo que chega três dias depois, com `coins_win` mudado no meio → o valor da hora da partida; `coins_win` faltando →
+- [x] **Testes que falham, o tempo:** recibo de antes de ligar → XP e nenhum guizo; recibo que chega três dias depois, com `coins_win` mudado no meio → o valor da hora da partida; `coins_win` faltando →
   nem XP nem guizos, e os dois entram quando ele volta; `coins_loss` em 0 → o XP da derrota entra, sem linha no extrato.
-- [ ] **Testes que falham, acesso:** `anon` e `authenticated` recebem `42501` ao ler a tabela e ao chamar `deliver` e `coins_of`; excluir a conta apaga as linhas.
-- [ ] Rodar `test/bank/wallet.test.ts` e ver falhar; escrever; ver passar com `xp.test.ts`, que não muda. Commit.
+- [x] **Testes que falham, acesso:** `anon` e `authenticated` recebem `42501` ao ler a tabela e ao chamar `deliver` e `coins_of`; excluir a conta apaga as linhas.
+- [x] Rodar `test/bank/wallet.test.ts` e ver falhar; escrever; ver passar com `xp.test.ts`, que não muda. Commit.
 
 ### Tarefa 2: os prêmios de nível
 
@@ -142,14 +142,14 @@ Em `apply_receipt`, logo depois de `write_xp` e dentro do mesmo bloco: se o moti
 | `level_prizes` | `{"3": 30, "5": 50, "6": 60, "10": 100, "12": 120, "15": 150, "20": 200, "30": 300, "40": 400, "50": 500}` |
 | `level_items` | `{"5": {"ovo": 1}}` |
 
-Com `coins_on` igual a 1 **agora**, percorre de 2 até o `top_level` do perfil e entrega os guizos em `nivel:<n>` e cada item em `nivel:<n>:<item>`, em chaves separadas. O que já foi pago é ignorado. É chamada
+Com `coins_on` igual a 1 **agora**, percorre de 2 até o `top_level` do perfil (`level_prizes` ou `level_items` faltando ou de outro tipo é erro, e não o valor comum, que gastaria a fonte para sempre) e entrega os guizos em `nivel:<n>` e cada item em `nivel:<n>:<item>`, em chaves separadas. O que já foi pago é ignorado. É chamada
 depois do laço de `apply_pending` e no fim de `record_training`, cada vez num bloco próprio que, se falhar, avisa só com o `sqlstate`.
 
-- [ ] **Testes que falham:** do nível 1 ao 2 → 20; do 2 ao 4 de uma vez, com dois recibos que esperavam → 30 e 20; chegar ao 5 → 50 e um ovo; cair do 3 ao 2 e voltar → nada de novo; conta no nível 7 ao ligar → 20, 30, 20, 50, 60 e 20, mais um
+- [x] **Testes que falham:** do nível 1 ao 2 → 20; do 2 ao 4 de uma vez, com dois recibos que esperavam → 30 e 20; chegar ao 5 → 50 e um ovo; cair do 3 ao 2 e voltar → nada de novo; conta no nível 7 ao ligar → 20, 30, 20, 50, 60 e 20, mais um
   ovo, uma vez só; nível 51 → 20; **subir de nível no treino → os guizos do nível, e nenhum pelo treino**.
-- [ ] **Testes que falham, isolamento:** com `level_prizes` estragado, o treino devolve o XP e a partida o paga; consertado, os guizos entram na pergunta seguinte. Com `level_coins` em 0, o nível 2 não dá nada e o 3 ainda paga 30. Item novo em `level_items` no nível 3, com a conta no 7
+- [x] **Testes que falham, isolamento:** com `level_prizes` estragado, o treino devolve o XP e a partida o paga; consertado, os guizos entram na pergunta seguinte. Com `level_coins` em 0, o nível 2 não dá nada e o 3 ainda paga 30. Item novo em `level_items` no nível 3, com a conta no 7
   → só o item, sem repetir os guizos.
-- [ ] Ver falhar, escrever, ver passar, commit.
+- [x] Ver falhar, escrever, ver passar, commit.
 
 ### Tarefa 3: a Carta do dia e o que a web lê
 
@@ -181,23 +181,26 @@ Resposta: `{ "card": { "number", "coins", "items" } | null, "wallet": <my_wallet
 | `card` | `{ "open", "turned" }`: há carta para virar agora, e quantas já virou; nulo com a Carta **ou** os guizos desligados |
 | `games[].coins` e `games[].prize` | Os guizos daquela partida, e o que ela deu ao subir de nível: `{ "coins", "items" }` ou nulo |
 
-`prize` soma as linhas `nivel:` entre `levelBefore + 1` e `levelAfter` cujo `at` é maior **ou igual** ao `applied_at` da linha de XP: as duas horas são cortadas em milissegundos e
-empatam. Sem essa condição, quem caiu e subiu de novo leria um prêmio antigo como se fosse de agora.
+`prize` soma as linhas `nivel:` dos níveis que a partida foi a **primeira** a alcançar, na ordem em que o XP entrou. Comparar horas, como este plano dizia, não bastava: com três recibos
+que esperavam, a vitória que sobe, a saída que derruba e a que sobe de novo, os prêmios saem depois das três, e apareceriam em duas partidas.
 
 `public.my_wallet()`, pedida só na Jornada, também chama `apply_pending` antes de ler: a tela faz as duas perguntas quase juntas, e o saldo tem de ser o mesmo. Devolve `coins`; `items`, já somados; `log`, os 20 últimos movimentos (`reason`, `level` ou `card`, `won` nos de partida, `coins`, `items`, `at`), sem o código da sala; `card`, com `open`, `turned`,
-`next` (a hora em que o dia vira), `row` (os sete prêmios da volta) e `bonus` (`in` e o prêmio); `worth` (`win`, `hp`, `loss`); e `nextLevel`, o prêmio do nível seguinte.
+`next` (a hora em que o dia vira), `row` (os sete prêmios da volta) e `bonus` (`every`, quantas cartas faltam em `in`, e `prize`); `worth` (`win`, `hp`, `loss`); e `nextLevel`, o prêmio do
+próximo nível **ainda não pago**, com o número dele: quem caiu do 5 ao 4 já recebeu o do 5, e a tela não pode prometê-lo outra vez.
 
-- [ ] **Testes que falham, a fila:** sete dias seguidos → 5, 3, 5, 3, 10, 3 e 30; faltar dez dias e voltar → a carta seguinte; a 8ª → 5 outra vez; a 28ª → 30 e a moldura; a 56ª → 30 mais 60; a 84ª → 30 mais 40; a 112ª → 30 mais 60.
-- [ ] **Testes que falham, uma por dia:** o mesmo pedido duas vezes → a mesma carta e uma linha; `card` + 1 no mesmo dia → nulo; carta virada às 23h59 de Brasília e pedida de novo à 0h → a mesma, sem gastar o dia novo; à 0h,
+A volta que se vê em `row` e `bonus` é a da próxima carta; depois de virar a de hoje, a da que acabou de sair. Assim a 7ª e a 28ª ficam à vista até o dia seguinte.
+
+- [x] **Testes que falham, a fila:** sete dias seguidos → 5, 3, 5, 3, 10, 3 e 30; faltar dez dias e voltar → a carta seguinte; a 8ª → 5 outra vez; a 28ª → 30 e a moldura; a 56ª → 30 mais 60; a 84ª → 30 mais 40; a 112ª → 30 mais 60.
+- [x] **Testes que falham, uma por dia:** o mesmo pedido duas vezes → a mesma carta e uma linha; `card` + 1 no mesmo dia → nulo; carta virada às 23h59 de Brasília e pedida de novo à 0h → a mesma, sem gastar o dia novo; à 0h,
   `open` volta a ser verdadeiro. A hora do teste entra por linhas escritas com `day` e `at` de outros dias, e não por um relógio de mentira na função.
-- [ ] **Testes que falham, o resto:** `daily_on` ou `coins_on` desligado → `card` nulo nos dois lados; conta com recibo pendente que chama só `my_wallet` → a partida e o nível já estão lá; conta excluída com a sessão ainda
+- [x] **Testes que falham, o resto:** `daily_on` ou `coins_on` desligado → `card` nulo nos dois lados; conta com recibo pendente que chama só `my_wallet` → a partida e o nível já estão lá; conta excluída com a sessão ainda
   aberta → `card` nulo, sem erro; visitante sem sessão → `42501`; o prêmio de nível de uma partida aparece nela, também quando as duas horas são iguais, e não na que subiu de novo; o `log` não traz sala nem conta;
   com tudo desligado, `my_progress` é igual ao de hoje, mais os campos nulos.
-- [ ] Ver falhar, escrever, ver passar, commit.
+- [x] Ver falhar, escrever, ver passar, commit.
 
 ### Tarefa 4: a prova com duas conexões e o PR
 
-- [ ] `supabase/LEIAME.md`: `wallet_log` e a regra do saldo; os interruptores; mudar um prêmio; corrigir um saldo com `select private.deliver(<conta>, 'autor:<motivo>', 'GIFT', 50)`, nunca editando linha; prêmio de nível já pago não
+- [x] `supabase/LEIAME.md`: `wallet_log` e a regra do saldo; os interruptores; mudar um prêmio; corrigir um saldo com `select private.deliver(<conta>, 'autor:<motivo>', 'GIFT', 50)`, nunca editando linha; prêmio de nível já pago não
   se paga de novo se o valor subir. Na spec: §12.3 (extrato e mochila numa tabela só, saldo sempre somado) e o estado da E3.
 - [ ] No repositório das cópias, numa branch: linhas de `wallet_log` em `test/origem.sql`, a tabela e os valores novos na lista de `test/copia.sh`, e em `test/disputa.sh` **duas conexões virando a mesma carta**. Esperado: as
   duas respostas trazem a mesma carta, há uma linha, e o saldo subiu uma vez. Rodar `testes.yml` com a branch da migração. Esperado: verde.
@@ -215,7 +218,7 @@ empatam. Sem essa condição, quem caiu e subiu de novo leria um prêmio antigo 
 
 ### Tarefa 6: as telas, para o autor aprovar
 
-Em `docs/superpowers/specs/2026-12-27-guizos-e-carta-direcoes/prototipo.html`, com os componentes do jogo, em 360 × 640, 390 × 844 e PC. Feito em 27/12/2026, antes do banco, que esperava a cópia; falta a aprovação. Nenhuma tela é programada antes da aprovação.
+Em `docs/superpowers/specs/2026-12-27-guizos-e-carta-direcoes/prototipo.html`, com os componentes do jogo, em 360 × 640, 390 × 844 e PC. Feito em 27/12/2026; falta a aprovação. Nenhuma tela é programada antes da aprovação.
 
 - [ ] **A Carta do dia:** a fila com os prêmios à vista; pronta para virar; virando; virada, com "Volte amanhã"; a 7ª; a 28ª, com a moldura; já virada em outro aparelho; sem conexão; com movimento reduzido.
 - [ ] **A Jornada:** saldo, mochila com o ovo e a moldura, mochila vazia, os movimentos, quanto dá o próximo nível, e o ponto no Início.
@@ -231,6 +234,16 @@ As tarefas entram aqui quando ele for aprovado. O que já está fechado:
 
 ```ts
 export interface Prize { coins: number; items: Record<string, number> }
+export interface Move extends Prize { reason: 'GAME' | 'LEVEL' | 'CARD' | 'GIFT'; level: number | null; card: number | null; won: boolean | null; at: string }
+export interface Wallet {
+  coins: number | null;
+  items: Record<string, number>;
+  log: Move[];
+  card: { open: boolean; turned: number; next: string; row: Prize[]; bonus: { every: number; in: number; prize: Prize } } | null;
+  worth: { win: number; hp: number; loss: number };
+  nextLevel: Prize & { level: number };
+}
+// `turnCard` devolve `{ card: (Prize & { number: number }) | null, wallet: Wallet }`.
 // Progress ganha. `null`: desligado, ou um banco que ainda não os manda.
 coins: number | null;
 card: { open: boolean; turned: number } | null;
