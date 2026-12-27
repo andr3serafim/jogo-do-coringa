@@ -83,7 +83,6 @@ nível.
 |---|---|
 | Os prêmios dos níveis 20 e 40, e a confirmação do 50 | Antes da E11. Com a E2 no ar, quem joga 5 por dia chega ao 20 em 26 dias e ao 40 em 91 |
 | O dia em que os decks passam a abrir por nível (§10) | Quando o ganho de XP e a subida de nível estiverem bem consolidados, a critério do autor |
-| Os Coringas do Bestial e do Celestial | Numa sessão própria (§15.4) |
 | Os 20 pets: nomes, desenhos, bônus e poderes | Na sessão que abre a E8 e na que abre a E9 |
 | As nove cartas do Cosmic e o bufão dele | No dia da E10 |
 | Preços e ganhos finais | Em testes, com o jogo no ar |
@@ -653,16 +652,17 @@ desde a estreia, na E10.
 | Nível | Deck | Coringa | XP total | Partidas | Casual (4 por semana) | Regular (10) | Assíduo (35) |
 |---|---|---|---|---|---|---|---|
 | **1** | Cordel | Bufão | 0 | — | — | — | — |
-| **3** | Bestial | A criar | 300 | 5 | 1 semana | 3 dias | 1 dia |
-| **6** | Celestial | A criar | 1.400 | 21 | 5 semanas | 2 semanas | 4 dias |
+| **3** | Bestial | Bestial | 300 | 5 | 1 semana | 3 dias | 1 dia |
+| **6** | Celestial | Celestial | 1.400 | 21 | 5 semanas | 2 semanas | 4 dias |
 | **10** | Humano | Corte Real | 3.000 | 45 | 11 semanas | 4 semanas e meia | 9 dias |
 | **12** | Egípcio | Egípcio | 4.200 | 62 | 15 semanas | 6 semanas | 12 dias |
 | **15** | Cosmic | O bufão dele (E10) | 6.000 | 89 | 5 meses | 9 semanas | 18 dias |
 
 - **[A]** O deck "Bestiário" passa a se chamar **Bestial**. **[P]** Só o nome na tela muda: no código, o identificador `bestiario` fica,
   porque salas, replays e escolhas guardadas o usam. A troca não depende de nenhuma etapa.
-- **[A]** O Bestial e o Celestial ainda não têm Coringa próprio. Os dois são feitos em outra sessão (§15.4). **[P]** Se a trava entrar antes deles,
-  esses decks abrem com o Bufão, e quem já passou do nível recebe o Coringa na estreia.
+- **[A]** O Bestial e o Celestial têm Coringa próprio, feito numa sessão à parte (§15.4): o Bode Bufão e a Lua Bufona, cada um com as
+  quatro relíquias e o rosto do placar; a arte foi aprovada pelo autor em 27/12/2026. **[P]** Os ids `bestial` e `celeste`, permanentes
+  depois de irem ao ar.
 - **[P]** Um Coringa aberto combina com qualquer deck ilustrado já aberto, como hoje. O Cordel segue só com o Bufão.
 - **[P]** Vale o maior nível já alcançado: cair de nível não tranca nada.
 - **[P]** Todos continuam vendo os decks que ainda não têm: no oponente, no robô do treino e na lista, com o nível que os abre. Se o treino deixa
@@ -1131,7 +1131,7 @@ Tamanho: **P** é 1 PR, **M** são 2, **G** são 3 ou mais.
 - **Entra:** a posse por nível (§10), conferida pelo servidor ao montar a cadeira; os decks trancados à vista, com o nível que os abre; o aviso quando
   um abre; e a entrega de todos os de hoje às contas criadas antes da trava.
 - **Não entra:** vender esses decks.
-- **Depende de:** E2 (o nível) e E5 (a posse conferida). Os Coringas do Bestial e do Celestial, de preferência, já prontos.
+- **Depende de:** E2 (o nível) e E5 (a posse conferida). Os Coringas do Bestial e do Celestial já estão prontos (27/12/2026).
 - **Pacotes:** `supabase`, `protocol`, `server` e `web`.
 - **Só o autor:** dizer a hora e aprovar o protótipo.
 - **Riscos:** trancar um deck de quem tinha direito, por erro ou com o banco fora do ar; o convidado que já jogava com outro deck passar ao Cordel sem
@@ -1151,7 +1151,7 @@ Tamanho: **P** é 1 PR, **M** são 2, **G** são 3 ou mais.
 | Coroa e insígnias do pódio | 3 | E7 |
 | Itens contra a fome | 5 ícones | E8 |
 | **Pets** | **24, 18 e 18 imagens**, e um ovo | E8 e levas 2 e 3 |
-| **Coringas do Bestial e do Celestial** | **5 cartas** e o retrato de cada um | Sessão própria. O ideal é antes dos decks por nível |
+| **Coringas do Bestial e do Celestial** | **5 cartas** e o retrato de cada um | Prontos em 27/12/2026 |
 | **Deck Cosmic e bufão** | **9 cartas**, o verso, **5 cartas** e o retrato | E10 |
 | **Deck do nível 50 e bufão** | **9 cartas**, o verso, **5 cartas** e o retrato | E11 |
 

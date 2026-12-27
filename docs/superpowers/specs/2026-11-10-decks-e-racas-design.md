@@ -53,7 +53,7 @@ Mora em `@coringa/protocol` (sem Zod), porque a web e o servidor usam os dois:
 
 ```ts
 export const DECK_IDS = ['cordel', 'bestiario', 'celestial', 'humano', 'egito'] as const;
-export const RACE_IDS = ['bufao', 'egipcio', 'real'] as const;
+export const RACE_IDS = ['bufao', 'egipcio', 'real', 'bestial', 'celeste'] as const;
 export type DeckId = (typeof DECK_IDS)[number];
 export type RaceId = (typeof RACE_IDS)[number];
 export interface Look { deck: DeckId; race: RaceId }
@@ -85,6 +85,11 @@ decks aceitam qualquer raça. `normalizeLook({ deck: 'cordel', race: 'egipcio' }
 | `bufao` | as cartas de cordel de hoje | idem | idem | idem | o Coringa de hoje |
 | `egipcio` | Máscara do Faraó | Khopesh de Rá | Escudo de Hórus | Adaga de Set | Ídolo de Anúbis (o Coringa Anúbis) |
 | `real` (Corte Real) | Coroa do Rei | Espada do Paladino | Escudo do Paladino | Lâminas do Assassino | Bufão Real (o Coringa de hoje, só a cabeça, vestido de ouro) |
+| `bestial` (Bestial) | Coroa do Alfa | Presa do Ancestral | Escudo de Carapaça | Armadilha do Caçador | Bode Bufão |
+| `celeste` (Celestial) | Coroa da Aurora | Lança do Amanhecer | Égide da Lua | Adaga do Eclipse | Lua Bufona |
+
+O Bestial e o Celestial (2026-12-27) são os Coringas dos decks de mesmo nome. Os ids da raça são outros (`bestial` e `celeste`) porque deck e raça
+dividem o mapa de pacotes, e `celestial` já é o deck.
 
 Uma criatura por valor: os quatro naipes do 7 mostram a mesma Fênix, e o naipe vem do símbolo.
 
@@ -160,12 +165,13 @@ Esses números são os do rascunho 3, que ele aprovou, já com os 10% a menos.
 - **O verso** (`CardBack`, 18 × 26 px na mão do oponente): duas cores e uma borda por deck, em CSS, sem imagem. Cordel: as listras de
   hoje. Bestiário: violeta escuro com fio de ouro. Celestial: azul com fio de ouro.
 - **O retrato** (`FightHud`): `bufao` usa o `<Coringa>` de hoje; `egipcio`, uma imagem quadrada do Anúbis no mesmo lugar e tamanho
-  (`size-[82%]`). A rachadura, a insígnia e os efeitos do retrato ficam por cima, como estão.
+  (`size-[82%]`). As raças que vieram depois fazem o mesmo, cada uma com o seu retrato (§5). A rachadura, a insígnia e os efeitos do retrato ficam por cima, como estão.
 
 ### 4.4 As cores de metal
 
 Cada carta com arte tem uma cor de metal no catálogo (§5). As do Bestiário: Morcego `#d9cdb8`, Aranha `#cfdad6`, Lobo `#d6e2f2`, Urso
-`#ead9a8`, Grifo `#ffe9b8`, Fênix `#ffe2b0`, Hidra `#f0e0a0`, Kraken `#f0d995`, Lusacan `#e8e2ff` (era Dragão Ancestral `#ffd75a` até 2026-12-09). A raça Egípcia: `#ffd98a` nas cinco. As do
+`#ead9a8`, Grifo `#ffe9b8`, Fênix `#ffe2b0`, Hidra `#f0e0a0`, Kraken `#f0d995`, Lusacan `#e8e2ff` (era Dragão Ancestral `#ffd75a` até 2026-12-09). A raça Egípcia: `#ffd98a` nas cinco; a
+Corte Real, `#f6d47e`; a Bestial, `#f2dcb0`; a Celestial, `#dfe8ff`. As do
 Celestial: Borboleta `#d6e6ff`, Beija-flor `#d9f2e6`, Cervo Branco `#f0e6b8`, Unicórnio `#f2e0ff`, Pégaso `#f2f6ff`, Leão Alado `#ffe9a8`,
 Águia Gigante `#ffe9b8`, Baleia Celeste `#dfe9ff`, Arcanjo `#ffe27a`. São as cores dos rascunhos que ele aprovou.
 
@@ -187,6 +193,8 @@ packages/web/art/                    as origens (SVG), fora do bundle, com o LEI
                09-paladino, 10-imortal (.svg)
   egito/       02-escaravelho, 03-escorpiao-negro, 04-mumia, 05-apofis, 06-isis, 07-escorpiao-rei, 08-anubis, 09-horus, 10-ra (.svg)
   real/        k-coroa, j-espada, q-escudo, a-laminas, coringa-bufao-real (.svg)
+  bestial/     k-coroa, j-presa, q-carapaca, a-armadilha, coringa-bode (.svg)
+  celeste/     k-coroa, j-lanca, q-egide, a-adaga, coringa-lua (.svg)
 packages/web/src/looks/
   catalog.ts                         o que é pequeno e síncrono: nomes, cores de metal, cores do verso   (a fazer, fatia 1)
   bestiario/   os nove .webp, com os nomes das origens; o index.ts com as URLs (import.meta.glob) é da fatia 1
@@ -195,13 +203,15 @@ packages/web/src/looks/
   humano/      os nove .webp (304 KB ao todo)
   egito/       os nove .webp (370 KB ao todo: o relevo tem mais detalhe)
   real/        os cinco .webp e o retrato-bufao-real.webp (114 KB ao todo)
+  bestial/     os cinco .webp e o retrato-bode.webp (172 KB ao todo)
+  celeste/     os cinco .webp e o retrato-lua.webp (139 KB ao todo)
   art.css                            a fonte Cinzel e os estilos da ArtFace, no chunk das aparências    (a fazer, fatia 1)
 ```
 
 - **Uma imagem por carta**, WebP de 416 × 582 px (a carta da mão do computador a 3×, com folga). Medido nos arquivos como estão no disco: o
   Bestiário inteiro tem 285 KB (eram 164 antes de ser refeito, em 2026-12-25), o Celestial 251 KB (eram 172 antes de ser refeito, em
-  2026-12-26), o Humano 304 KB (eram 199 antes de ser refeito, também em 2026-12-26), o deck Egípcio 370 KB, a raça Egípcia 121 KB e a
-  Corte Real 114 KB (as duas com o retrato); a carta mais pesada é a Ísis, com 60 KB.
+  2026-12-26), o Humano 304 KB (eram 199 antes de ser refeito, também em 2026-12-26), o deck Egípcio 370 KB, a raça Egípcia 121 KB, a
+  Corte Real 114 KB, a Bestial 172 KB e a Celestial 139 KB (as quatro com o retrato); a carta mais pesada é a Ísis, com 60 KB.
 - **Carregamento:** o chunk de um deck ou de uma raça é pedido por `import()` quando a sala (ou as preferências, no treino) o cita. A
   mesa espera o chunk, que é pequeno; as imagens entram por cima de um fundo escuro do tamanho da carta, sem pulo de layout, e são
   aquecidas (`new Image()`) assim que o chunk chega. **Nada disso entra no JavaScript inicial.**

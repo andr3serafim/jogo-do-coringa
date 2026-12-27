@@ -16,6 +16,8 @@ interface PackModule {
 type Loaders = Record<PackId, () => Promise<PackModule>>;
 
 const LOADERS: Loaders = {
+  bestial: () => import('./bestial/index.ts'),
+  celeste: () => import('./celeste/index.ts'),
   bestiario: () => import('./bestiario/index.ts'),
   celestial: () => import('./celestial/index.ts'),
   egipcio: () => import('./egipcio/index.ts'),
