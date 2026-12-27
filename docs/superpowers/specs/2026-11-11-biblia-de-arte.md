@@ -62,7 +62,8 @@ Quem refizer uma carta entrega um arquivo que obedece a isto, e o jogo o aceita 
   ou de perfil limpo, detalhe em camadas.
 - **Rostos:** nenhuma carta mostra rosto humano às claras (pedido do autor em 2026-12-11). O rosto fica no capuz, sob o véu, na sombra
   do elmo ou da coroa, ou na contraluz, sem olhos nem boca desenhados; no máximo um brilho nos olhos, como brasa. O Bufão (cabeça de
-  boneco do Coringa) fica de fora da regra.
+  boneco do Coringa) fica de fora da regra. Exceção só da Alta Sacerdotisa (Humano 7), aceita pelo autor em 2026-12-27: olhos fechados
+  e lábios aparecem através do véu, sempre com as pregas por cima; sem eles, o véu lê como um cilindro de pano.
 - **Raça Egípcia:** não são personagens, são **artefatos lendários** sobre um pedestal, numa tumba de lápis-lazúli e ouro, com
   hieróglifos apagados ao fundo. As cinco cartas dividem fundo e moldura, para a raça ser reconhecida como conjunto.
 - **A regra dos papéis, para qualquer raça futura:** J é a arma, Q é a proteção, K é a insígnia de realeza, A é o objeto da trapaça, e
