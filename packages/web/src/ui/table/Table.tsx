@@ -320,6 +320,7 @@ function TableView({
               deadline={deadline}
               keyDeadline={state.deadline}
               thinking={thinking}
+              replay={replay}
               opponentTitle={training !== undefined && !tutorial ? botTitle(names.opponent, training) : undefined}
             />
           </div>

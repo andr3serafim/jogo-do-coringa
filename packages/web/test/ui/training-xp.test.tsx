@@ -189,6 +189,9 @@ describe('quando o treino não vale XP', () => {
     ['o convidado', { signedIn: false }, {}],
   ] as [string, Options, Partial<Outcome>][])('%s não pede nem mostra nada', async (_, options, end) => {
     const m = mount(options);
+    // A mesa pergunta o nível uma vez ao abrir, para o retrato; o que conta aqui é o que vem depois.
+    await act(flush);
+    m.auth.progress.mockClear();
     await m.finish(end);
     expect(screen.getByRole('button', { name: 'Revanche' })).toBeEnabled();
     expect(box()).toBeNull();

@@ -1028,6 +1028,39 @@
       0 0 14px 2px color-mix(in oklab, var(--color-ouro) 45%, transparent);
   }
 
+  /* A foto da conta, na moldura de sempre enquanto o nível não chega. */
+  .placar-foto {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--color-ouro);
+    color: var(--color-tinta);
+    font-family: var(--font-madeira);
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+
+  .placar-foto > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Com o nível, a insígnia da patente é a moldura; a de quem tem a iniciativa ganha o brilho de ouro em volta. */
+  .placar-retrato[data-nivel] {
+    /* A insígnia é maior que a caixa no celular: centrada, ela sobra igual dos dois lados. */
+    place-content: center;
+    border: 0;
+    border-radius: 50%;
+  }
+
+  .placar-retrato[data-nivel][data-dono] {
+    box-shadow: 0 0 16px 8px color-mix(in oklab, var(--color-ouro) 60%, transparent);
+  }
+
   /* O perdedor da Exódia (sub-projeto 6 §7.3): o retrato racha (a fenda é desenhada) e perde a cor. */
   .placar-retrato[data-derrotado] {
     filter: grayscale(1) brightness(0.75);

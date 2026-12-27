@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextRank, rankOf, RANKS } from '../../src/model/ranks.ts';
+import { rankOf, RANKS } from '../../src/model/ranks.ts';
 
 describe('as patentes (progressão, §3.5)', () => {
   it('são as oito aprovadas, cada uma com o nível em que começa', () => {
@@ -30,11 +30,5 @@ describe('as patentes (progressão, §3.5)', () => {
     [0, 'aprendiz'],
   ])('o nível %i é %s', (level, id) => {
     expect(rankOf(level).id).toBe(id);
-  });
-
-  it('a próxima patente, ou nenhuma na última', () => {
-    expect(nextRank(9)?.name).toBe('Cavaleiro');
-    expect(nextRank(10)?.name).toBe('Barão');
-    expect(nextRank(50)).toBeNull();
   });
 });

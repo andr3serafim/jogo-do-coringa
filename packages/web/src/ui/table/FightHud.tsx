@@ -1,6 +1,6 @@
 // O placar de luta no topo da mesa (sub-projeto 6 §3): você à esquerda, o oponente à direita, como num jogo de luta; os campos
-// seguem com você embaixo. Cada lado tem o retrato (o Coringa na cor da capa do jogador; o de quem tem a iniciativa fica com a
-// moldura de ouro), o apelido, a barra de vida espelhada (encolhe na direção do retrato) e o número. No meio, a placa: a rodada,
+// seguem com você embaixo. Cada lado tem o retrato (o Coringa na cor da capa do jogador ou, no seu lado e com a conta aberta, a foto dela
+// na insígnia da patente; o de quem tem a iniciativa fica com a moldura de ouro), o apelido, a barra de vida espelhada (encolhe na direção do retrato) e o número. No meio, a placa: a rodada,
 // o relógio (o número grande; sem prazo, a rodada fica grande no lugar dele), a fase curta e, no Ataque, o placar de dano que
 // decide a iniciativa. Os números de jogo usam a fonte de texto com algarismos tabulares (spec da web §10.7). O relógio segue o de
 // antes (spec da web §3.8): urgência por cor e forma, sem piscar; na reação, maior; a pista `urgencia` toca uma vez por prazo seu.
@@ -12,6 +12,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { ClockFace } from '../../model/clock.ts';
 import { CLOCK_LABEL, CLOCK_URGENT_LABEL, thinkingText } from '../../model/copy.ts';
 import { zoneKey, type MarkZone } from '../../model/marks.ts';
+import { rankLevelText } from '../../model/progress-copy.ts';
+import { useAccount } from '../account-context.ts';
 import { useAnim, type Anim } from '../anim/context.ts';
 import { DamageNumber, InkSplat, ShieldBreak } from '../anim/Effects.tsx';
 import { fitPiece } from '../../model/blow-motion.ts';
@@ -20,6 +22,9 @@ import { useCountedLife } from '../anim/useCountedNumber.ts';
 import { Coringa } from '../cards/Coringa.tsx';
 import { LookZone } from '../cards/LooksProvider.tsx';
 import { usePortrait } from '../cards/looks-context.ts';
+import { LevelFrame } from '../level/LevelFrame.tsx';
+import { AccountPhoto } from '../menu/AccountPhoto.tsx';
+import { useProgress } from '../progress-context.ts';
 import { useSound } from '../sound-context.ts';
 import { useTableUi } from './context.ts';
 import { Insignia } from './Insignia.tsx';
@@ -50,9 +55,11 @@ export interface FightHudProps {
   opponentTitle?: string | undefined;
   /** A decisão pendente é do oponente e a mesa está parada: a nuvem de pensamento no retrato dele. */
   thinking?: boolean;
+  /** O replay: os retratos são os gravados com a partida, e não a foto da conta de agora. */
+  replay?: true | undefined;
 }
 
-export function FightHud({ view, names, face, deadline, keyDeadline = deadline, opponentTitle, thinking = false }: FightHudProps) {
+export function FightHud({ view, names, face, deadline, keyDeadline = deadline, opponentTitle, thinking = false, replay }: FightHudProps) {
   // A urgência soa uma vez por prazo (o `deadlineKey` do prazo de origem identifica o prazo), e só no prazo do jogador.
   const sound = useSound();
   const urgentKey = face?.urgent && face.mine ? deadlineKey(keyDeadline) : null;
@@ -75,7 +82,7 @@ export function FightHud({ view, names, face, deadline, keyDeadline = deadline, 
     <section ref={hud} aria-label="Placar" data-placar className="placar madeira-escura filete-ouro-baixo relative flex-none text-papel">
       {/* Cada lado no lugar do dono (decks e raças, fatia 2): o retrato veste a raça dele. O LookZone não põe nó no DOM. */}
       <LookZone owner={view.self.id}>
-        <Side side="voce" view={view} player={view.self} name={names.self} holder={sword.shown === 'voce'} aura={auraOf('voce')} />
+        <Side side="voce" view={view} player={view.self} name={names.self} holder={sword.shown === 'voce'} aura={auraOf('voce')} ownPhoto={!replay} />
       </LookZone>
       <div data-placa className="placar-placa flex flex-col items-center text-center">
         {/* Letra lisa, como no protótipo: a textura de madeira borra o rótulo nesse tamanho. O número grande é tipo de madeira. */}
@@ -220,6 +227,8 @@ interface SideProps {
   aura: { streak: number; puff: number };
   /** A nuvem de pensamento no retrato (só no do oponente). */
   thinking?: boolean;
+  /** Com a conta aberta, o retrato é a foto dela, na insígnia do nível. */
+  ownPhoto?: boolean;
 }
 
 /**
@@ -232,7 +241,19 @@ function PortraitFace() {
   return <img src={url} alt="" draggable={false} decoding="async" className="size-[82%] object-cover" />;
 }
 
-function Side({ side, view, player, name, title, holder, aura, thinking = false }: SideProps) {
+/** A conta do seu retrato e o nível dela. A mesa não espera o nível: até ele chegar (ou sem ele), a foto fica na moldura de sempre. */
+function useOwnPhoto(wanted: boolean) {
+  const { account } = useAccount();
+  const { store, progress } = useProgress();
+  // Quem abriu a mesa direto, sem passar pelo Início, ainda não perguntou o nível.
+  useEffect(() => {
+    if (wanted && store !== null && store.getSnapshot().progress === null) void store.refresh();
+  }, [wanted, store]);
+  return wanted && account !== null ? { account, level: progress?.level } : null;
+}
+
+function Side({ side, view, player, name, title, holder, aura, thinking = false, ownPhoto = false }: SideProps) {
+  const own = useOwnPhoto(ownPhoto);
   const self = side === 'voce';
   const zone: MarkZone = self ? 'selfHp' : 'opponentHp';
   const { zones, onSeen } = useTableUi();
@@ -273,9 +294,20 @@ function Side({ side, view, player, name, title, holder, aura, thinking = false 
         data-retrato={side}
         data-dono={holder ? '' : undefined}
         data-derrotado={defeated ? '' : undefined}
-        className={`placar-retrato ${self ? 'bg-capa-voce' : 'bg-capa-oponente'}`}
+        data-nivel={own?.level}
+        className={`placar-retrato ${own?.level !== undefined ? '' : self ? 'bg-capa-voce' : 'bg-capa-oponente'}`}
       >
-        <PortraitFace />
+        {own === null ? (
+          <PortraitFace />
+        ) : own.level === undefined ? (
+          <span className="placar-foto">
+            <AccountPhoto account={own.account} />
+          </span>
+        ) : (
+          <LevelFrame level={own.level} size="table" plate>
+            <AccountPhoto account={own.account} />
+          </LevelFrame>
+        )}
         {defeated ? <PortraitCrack reduced={anim.reduced} /> : null}
         {/* A insígnia da Defesa Absoluta (sub-projeto 6 §7.2), no canto de baixo, por fora: a espada da iniciativa fica no de cima.
             Com o selo "×N", que mora no mesmo canto, ela fica logo acima dele (na mesa compacta, menor, para caber
@@ -305,6 +337,7 @@ function Side({ side, view, player, name, title, holder, aura, thinking = false 
           />
         ) : null}
       </span>
+      {own?.level === undefined ? null : <span className="sr-only">{rankLevelText(own.level)}</span>}
       <StreakSeal streak={aura.streak} side={side} />
       {thinking ? <ThinkingCloud text={thinkingText(name)} reduced={anim.reduced} /> : null}
       </span>
