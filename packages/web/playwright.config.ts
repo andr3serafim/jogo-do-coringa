@@ -1,6 +1,7 @@
 /// <reference types="node" />
 // E2E (spec §9.2, §9.3): Chromium contra o `wrangler dev` servindo a web construída (API e interface na mesma origem, porta
-// 8787). Local: `pnpm e2e` (reaproveita um servidor já no ar). CI: `CI=true` sobe um servidor novo, com o build novo.
+// 8787). Local: `pnpm e2e` (reaproveita um servidor já no ar). CI: `CI=true` sobe um servidor novo, com o build novo, e a suíte corre em
+// partes (`--shard`), cada uma na sua máquina.
 //
 // `retries: 0` de propósito: um teste que só passa na segunda tentativa tem um defeito que a CI estaria escondendo.
 import { defineConfig, devices } from '@playwright/test';
@@ -32,7 +33,7 @@ const E2E_SEED = 'e2e2631';
 export default defineConfig({
   testDir: './e2e',
   retries: 0,
-  // O job da CI tem 36 min: se algo travar, o Playwright encerra a 31 e ainda sobra tempo para gerar e enviar o relatório. Era 10: a
+  // Para a suíte inteira, numa máquina só. Na CI ela corre em partes, e quem manda é o `--global-timeout` do `check.yml`. Era 10: a
   // execução da CI já levava ~545 s (2026-11-17), e a abertura do jogo (`abertura.spec.ts`) somou ~40 s. Era 13: a CI chegou a 12,7 min
   // (2026-12-11), e a saída de fileira ao cemitério ganhou 1,33 s de folga por golpe, que o bot do treino espera. Era 17: a main já
   // estourava os 1020 s em 2026-12-16 (150 passados, 2 sem rodar) e o Slot da Sorte somou ~2,3 min. Era 22: com as regras 19 (a 2ª
