@@ -19,7 +19,7 @@
   o ouro do rosto no retrato pequeno; o rosto de porcelana, com pálpebra, bochecha e lábio modelados e o losango de ouro pintado; a gola de
   veludo negro em três pontas, com o avesso carmim atrás do pescoço.
 - **Cena:** nada de cortina: o escuro, o damasco apagado e um clarão quente atrás da cabeça. Os três pingentes de rubi pendem da barra da
-  gola, cada um na sua argola, e a coroa de louros, de ouro mais velho, nasce atrás dela e se fecha embaixo.
+  gola, cada um na sua argola, e a coroa de louros, aberta e do mesmo ouro, nasce atrás dela e se fecha embaixo.
 - **Luz:** uma vela, da esquerda e um pouco de baixo; do outro lado, por trás, um recorte frio.
 - **Matérias:** veludo (`fabric`, com o brilho em duas barrigas por gomo), ouro (`forge`, com uma cena de luz só dele, mais forte: na do
   veludo ele fica fosco), porcelana (`clay` e `flesh`), rubi e pérola.
