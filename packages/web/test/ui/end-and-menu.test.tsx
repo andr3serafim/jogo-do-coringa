@@ -1252,10 +1252,10 @@ describe('o menu: a aparência só no treino (decks e raças, fatia 1)', () => {
     const m = mount({ status: 'PLAYING', props: { training: 'medio' } });
     await m.user.click(menuButton());
     const menu = within(menuDialog());
-    expect(menu.getByRole('group', { name: 'Deck' })).toBeInTheDocument();
-    await m.user.click(menu.getByRole('radio', { name: 'Celestial' }));
+    const deck = within(menu.getByRole('group', { name: 'Deck' }));
+    await m.user.click(deck.getByRole('radio', { name: 'Celestial' }));
     expect(loadPrefs(m.store).look).toEqual({ deck: 'celestial', race: 'bufao' });
-    expect(menu.getByRole('radio', { name: 'Celestial' })).toBeChecked();
+    expect(deck.getByRole('radio', { name: 'Celestial' })).toBeChecked();
   });
 
   it('na sala online, o menu não mostra o seletor, e a mesa fica em cordel mesmo com a preferência fantasy', async () => {

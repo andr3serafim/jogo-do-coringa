@@ -31,10 +31,12 @@ export const BACK_CLASS: Record<DeckId, string> = {
   humano: 'border-[color:var(--verso-fio)] bg-[repeating-linear-gradient(45deg,var(--verso-humano-1)_0_2px,var(--verso-humano-2)_2px_4px)]',
   egito: 'border-[color:var(--verso-fio)] bg-[repeating-linear-gradient(45deg,var(--verso-egito-1)_0_2px,var(--verso-egito-2)_2px_4px)]',
 };
-export const RACE_LABEL: Record<RaceId, string> = { bufao: 'Bufão', egipcio: 'Egípcio', real: 'Corte Real' };
+export const RACE_LABEL: Record<RaceId, string> = { bufao: 'Bufão', egipcio: 'Egípcio', real: 'Corte Real', bestial: 'Bestial', celeste: 'Celestial' };
 
 const EGYPT_GOLD = '#ffd98a';
 const ROYAL_GOLD = '#f6d47e';
+const MOONLIT_BONE = '#f2dcb0';
+const STARLIT_SILVER = '#dfe8ff';
 
 /** Por pacote e chave: o nome da criatura ou do artefato e a cor de metal. */
 export const ART_META: Record<PackId, Partial<Record<ArtKey, CardMeta>>> = {
@@ -95,5 +97,19 @@ export const ART_META: Record<PackId, Partial<Record<ArtKey, CardMeta>>> = {
     Q: { name: 'Escudo do Paladino', metal: ROYAL_GOLD },
     A: { name: 'Lâminas do Assassino', metal: ROYAL_GOLD },
     WILD: { name: 'Bufão Real', metal: ROYAL_GOLD },
+  },
+  bestial: {
+    K: { name: 'Coroa do Alfa', metal: MOONLIT_BONE },
+    J: { name: 'Presa do Ancestral', metal: MOONLIT_BONE },
+    Q: { name: 'Escudo de Carapaça', metal: MOONLIT_BONE },
+    A: { name: 'Armadilha do Caçador', metal: MOONLIT_BONE },
+    WILD: { name: 'Bode Bufão', metal: MOONLIT_BONE },
+  },
+  celeste: {
+    K: { name: 'Coroa da Aurora', metal: STARLIT_SILVER },
+    J: { name: 'Lança do Amanhecer', metal: STARLIT_SILVER },
+    Q: { name: 'Égide da Lua', metal: STARLIT_SILVER },
+    A: { name: 'Adaga do Eclipse', metal: STARLIT_SILVER },
+    WILD: { name: 'Lua Bufona', metal: STARLIT_SILVER },
   },
 };

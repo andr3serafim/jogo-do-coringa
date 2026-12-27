@@ -141,7 +141,7 @@ describe('a troca no menu (G2): o bot acompanha a sua', () => {
     const seq = m.session.snapshot().state!.seq;
     await m.user.click(menuButton());
     const menu = within(screen.getByRole('dialog', { name: 'Menu da partida' }));
-    await m.user.click(menu.getByRole('radio', { name: 'Celestial' }));
+    await m.user.click(within(menu.getByRole('group', { name: 'Deck' })).getByRole('radio', { name: 'Celestial' }));
     expectFrom(srcs(theirField()), BESTIARIO, EGIPCIO);
     expect(srcs(theirField()).some((src) => BESTIARIO.has(src))).toBe(true);
     expectFrom(srcs(myField()), CELESTIAL, EGIPCIO);
