@@ -176,3 +176,124 @@ describe('o extrato', () => {
     expect(await fromGames(bia)).toEqual([2]);
   });
 });
+
+describe('os prêmios de nível', () => {
+  /** O que cada nível pagou: `{ 'nivel:3': 30, 'nivel:5:ovo': { ovo: 1 } }`. */
+  const prizes = async (account: string): Promise<Record<string, unknown>> =>
+    Object.fromEntries(
+      (await bank.wallet(account)).filter(({ reason }) => reason === 'LEVEL').map(({ source, coins, items }) => [source, coins === 0 ? items : coins]),
+    );
+  /** O que acontece sempre que a web pergunta pelo progresso. */
+  const visit = (account: string): Promise<unknown> => bank.query('select private.apply_pending($1)', [account]);
+  const train = async (id: string, level = 'dificil'): Promise<unknown> =>
+    (await bank.as<{ out: unknown }>('authenticated', 'select public.record_training($1, $2) as out', [id, level], ana)).rows[0]?.out;
+  const UNTIL_7 = { 'nivel:2': 20, 'nivel:3': 30, 'nivel:4': 20, 'nivel:5': 50, 'nivel:5:ovo': { ovo: 1 }, 'nivel:6': 60, 'nivel:7': 20 };
+
+  it('chegar ao nível 2 paga 20, no mesmo recibo', async () => {
+    await bank.receipt(ana, { opponent: bia, endedAt: at('12:00:00') });
+    expect(await prizes(ana)).toEqual({ 'nivel:2': 20 });
+  });
+
+  it('quem salta níveis recebe todos', async () => {
+    await bank.give(ana, 100);
+    await visit(ana);
+    await bank.set('xp_on', 0, '-infinity');
+    for (const hour of ['12', '13']) await bank.receipt(ana, { opponent: bia, finalBlow: 'EXODIA', endedAt: at(`${hour}:00:00`) });
+    expect(await prizes(ana)).toEqual({ 'nivel:2': 20 });
+    await bank.set('xp_on', 1, '-infinity');
+    await visit(ana);
+    expect(await prizes(ana)).toEqual({ 'nivel:2': 20, 'nivel:3': 30, 'nivel:4': 20 });
+  });
+
+  it('o nível 5 dá 50 guizos e um ovo', async () => {
+    await bank.give(ana, 950);
+    await bank.receipt(ana, { opponent: bia, endedAt: at('12:00:00') });
+    expect(await prizes(ana)).toMatchObject({ 'nivel:5': 50, 'nivel:5:ovo': { ovo: 1 } });
+  });
+
+  it('cair de nível e subir de novo não paga outra vez', async () => {
+    await bank.give(ana, 310);
+    await bank.set('leave_on', 1, at('00:00:00'));
+    await visit(ana);
+    await bank.receipt(ana, { opponent: bia, result: 'LOSS', cause: 'CONCEDE', finalBlow: null, leftBy: 'SELF', endedAt: at('12:00:00') });
+    expect(await bank.profile(ana)).toMatchObject({ level: 2, top_level: 3 });
+    await bank.receipt(ana, { opponent: bia, endedAt: at('13:00:00') });
+    expect(await bank.profile(ana)).toMatchObject({ level: 3 });
+    expect(await prizes(ana)).toEqual({ 'nivel:2': 20, 'nivel:3': 30 });
+  });
+
+  it('quem já estava no nível 7 recebe o atrasado ao ligar, uma vez só, mesmo que hoje esteja abaixo', async () => {
+    await bank.set('coins_on', 0, '-infinity');
+    await bank.give(ana, 1800);
+    await bank.query('update private.profiles set xp = 0 where account = $1', [ana]);
+    await bank.query('update private.xp_log set xp = 0 where account = $1', [ana]);
+    await visit(ana);
+    expect(await bank.wallet(ana)).toEqual([]);
+    await bank.set('coins_on', 1, '-infinity');
+    await visit(ana);
+    await visit(ana);
+    expect(await prizes(ana)).toEqual(UNTIL_7);
+  });
+
+  it('acima do 50, 20 por nível', async () => {
+    await bank.give(ana, 54_000);
+    await visit(ana);
+    const paid = await prizes(ana);
+    expect(paid).toMatchObject({ 'nivel:49': 20, 'nivel:50': 500, 'nivel:51': 20, 'nivel:52': 20 });
+    // Até o 50, dez níveis têm valor próprio (§10) e 39 pagam 20; mais o 51 e o 52.
+    expect(await bank.query('select private.coins_of($1) as total', [ana])).toEqual([{ total: 1910 + 39 * 20 + 40 }]);
+  });
+
+  it('subir de nível no treino paga o nível, e nada pelo treino', async () => {
+    await bank.give(ana, 90);
+    expect(await train('a1')).toEqual({ xp: 40 });
+    expect(await bank.wallet(ana)).toMatchObject([{ source: 'nivel:2', coins: 20 }]);
+  });
+
+  it('com os guizos desligados, ninguém recebe', async () => {
+    await bank.set('coins_on', 0, '-infinity');
+    await bank.give(ana, 90);
+    await train('a1');
+    await visit(ana);
+    expect(await bank.wallet(ana)).toEqual([]);
+  });
+
+  it.each([
+    ['level_prizes', undefined],
+    ['level_prizes', 'lixo'],
+    ['level_prizes', { 3: 'abc' }],
+    ['level_items', undefined],
+    ['level_items', 'lixo'],
+    ['level_items', { 3: 'lixo' }],
+    ['level_coins', undefined],
+  ])('%s estragado (%j): o XP entra, nada é pago errado, e o conserto paga tudo', async (key, broken) => {
+    const [value] = await bank.query<{ value: unknown }>('delete from private.game_values where key = $1 returning value', [key]);
+    if (broken !== undefined) await bank.set(key, broken, '-infinity');
+    await bank.give(ana, 290);
+    expect(await train('a1')).toEqual({ xp: 40 });
+    await bank.receipt(ana, { opponent: bia, endedAt: at('12:00:00') });
+    expect(await xps(ana)).toEqual([290, 100, 40]);
+    expect(await prizes(ana)).toEqual({});
+    expect(bank.warnings.length).toBeGreaterThan(0);
+    expect(bank.warnings.join()).not.toContain(ana);
+
+    await bank.set(key, value!.value, '-infinity');
+    await visit(ana);
+    expect(await prizes(ana)).toEqual({ 'nivel:2': 20, 'nivel:3': 30 });
+  });
+
+  it('o nível comum posto em zero não paga nada, e os outros seguem', async () => {
+    await bank.set('level_coins', 0, '-infinity');
+    await bank.give(ana, 300);
+    await visit(ana);
+    expect(await prizes(ana)).toEqual({ 'nivel:3': 30 });
+  });
+
+  it('um item novo num nível já pago chega sozinho, sem repetir os guizos', async () => {
+    await bank.give(ana, 1800);
+    await visit(ana);
+    await bank.set('level_items', { 3: { chapeu: 2 }, 5: { ovo: 1 } }, '-infinity');
+    await visit(ana);
+    expect(await prizes(ana)).toEqual({ ...UNTIL_7, 'nivel:3:chapeu': { chapeu: 2 } });
+  });
+});
