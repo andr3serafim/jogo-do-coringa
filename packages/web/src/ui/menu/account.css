@@ -111,6 +111,19 @@
   top: 82px;
 }
 
+/* No PC, o avatar entra na mesa: no canto ele encostava no filete e na costura da borda. Com ou sem o nível, o centro é o mesmo. */
+@media (width >= 1024px) {
+  .conta-canto {
+    top: 58px;
+    right: 58px;
+  }
+
+  .conta-canto[data-nivel] {
+    top: 46px;
+    right: 46px;
+  }
+}
+
 .conta-insignia {
   display: block;
   border-radius: 50%;

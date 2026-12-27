@@ -28,7 +28,7 @@ import {
   worthRows,
 } from '../../model/progress-copy.ts';
 import type { Progress, XpGame } from '../../model/progress.ts';
-import { nextRank, rankOf, RANKS } from '../../model/ranks.ts';
+import { rankOf, RANKS } from '../../model/ranks.ts';
 import { useAccount } from '../account-context.ts';
 import { LevelBar } from '../level/LevelBar.tsx';
 import { LevelFrame } from '../level/LevelFrame.tsx';
@@ -51,7 +51,6 @@ function Value({ xp }: { xp: number }) {
 
 function MyLevel({ progress: { level, xp, have, need } }: { progress: Progress }) {
   const { account } = useAccount();
-  const next = nextRank(level);
   return (
     <section aria-label={MY_LEVEL_TITLE} className="menu-painel">
       <div className="jornada-topo">
@@ -72,15 +71,6 @@ function MyLevel({ progress: { level, xp, have, need } }: { progress: Progress }
           <span>{numberText(xp)} no total</span>
         </p>
       </div>
-      <p>
-        {need - have === 1 ? 'Falta' : 'Faltam'} <b>{numberText(need - have)} XP</b> para o nível {level + 1}
-        {next?.from === level + 1 ? (
-          <>
-            , e você vira <b>{next.name}</b>
-          </>
-        ) : null}
-        .
-      </p>
     </section>
   );
 }

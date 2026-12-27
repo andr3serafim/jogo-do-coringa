@@ -21,6 +21,3 @@ export const RANKS: readonly [Rank, ...Rank[]] = [
 ];
 
 export const rankOf = (level: number): Rank => RANKS.findLast(({ from }) => from <= level) ?? RANKS[0];
-
-/** A patente seguinte à de `level`; `null` na última. */
-export const nextRank = (level: number): Rank | null => RANKS.find(({ from }) => from > level) ?? null;

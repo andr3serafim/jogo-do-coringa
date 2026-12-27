@@ -11,6 +11,22 @@
   height: var(--lado);
 }
 
+.nivel-retrato[data-tamanho='table'] {
+  --lado: 44px;
+}
+
+@media (width >= 1024px) {
+  .nivel-retrato[data-tamanho='table'] {
+    --lado: 72px;
+  }
+}
+
+@media (width >= 1024px) and (height < 1060px) {
+  .nivel-retrato[data-tamanho='table'] {
+    --lado: 64px;
+  }
+}
+
 .nivel-retrato[data-tamanho='medium'] {
   --lado: 76px;
 }
@@ -80,6 +96,21 @@
   font: 800 13px/1.25 var(--font-texto);
   font-variant-numeric: tabular-nums;
   text-align: center;
+}
+
+/* No placar o pé do retrato é da espada, do selo "×N" e do escudo da Defesa Absoluta: a placa vai no canto de cima, livre. */
+[data-tamanho='table'] .nivel-placa {
+  top: -6%;
+  bottom: auto;
+  left: 14%;
+}
+
+@media (width < 1024px) {
+  [data-tamanho='table'] .nivel-placa {
+    min-width: 20px;
+    padding: 0 3px;
+    font-size: 10px;
+  }
 }
 
 [data-tamanho='large'] .nivel-placa {

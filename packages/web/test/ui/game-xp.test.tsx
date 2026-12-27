@@ -154,6 +154,9 @@ describe('o XP no fim da partida', () => {
 
   it('entrou na conta com a sala aberta: diz que nela não vale, também depois da revanche, e não pergunta', async () => {
     const m = mount({ owner: null, level: null });
+    // A mesa pergunta o nível uma vez ao abrir, para o retrato; o que conta aqui é o que vem depois.
+    await act(flush);
+    m.auth.progress.mockClear();
     await m.finish();
     const text = 'Você entrou na conta com a sala aberta: as partidas dela não valem XP. Numa sala nova, já valem.';
     expect(box()).toHaveTextContent(text);
@@ -282,6 +285,9 @@ describe('Desistir diz quanto custa', () => {
   it('cada abertura do menu pergunta de novo', async () => {
     const m = mount();
     m.answers({ nextLoss: 50 });
+    // A mesa pergunta o nível uma vez ao abrir, para o retrato; o que conta aqui é o que vem depois.
+    await act(flush);
+    m.auth.progress.mockClear();
     await warning(m);
     expect(m.auth.progress).toHaveBeenCalledOnce();
   });

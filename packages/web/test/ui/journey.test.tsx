@@ -31,7 +31,7 @@ const texts = (name: string) =>
     .map((item) => item.textContent);
 
 describe('a Jornada', () => {
-  it('diz o nível, a patente e quanto falta para a próxima', async () => {
+  it('diz o nível, a patente e o XP dela', async () => {
     const { container } = await setup();
     expect(screen.getByRole('heading', { level: 1, name: 'Jornada' })).toHaveFocus();
     const mine = panel('Seu nível');
@@ -39,14 +39,9 @@ describe('a Jornada', () => {
     expect(mine).toHaveTextContent('Nível 9');
     expect(mine).toHaveTextContent('320 de 400 XP');
     expect(mine).toHaveTextContent('2.920 no total');
-    expect(mine).toHaveTextContent('Faltam 80 XP para o nível 10, e você vira Cavaleiro.');
+    // Quanto falta, a barra e o "320 de 400" já dizem (autor, 2026-12-26).
+    expect(mine).not.toHaveTextContent('Falta');
     expect(await seriousViolations(container)).toEqual([]);
-  });
-
-  it('quando o nível seguinte não muda a patente, só diz quanto falta', async () => {
-    await setup({ progress: progressOfLevel9({ level: 23, xp: 12_200, have: 500, need: 900 }) });
-    expect(panel('Seu nível')).toHaveTextContent('Faltam 400 XP para o nível 24.');
-    expect(panel('Seu nível')).not.toHaveTextContent('você vira');
   });
 
   it('mostra as oito patentes, com a sua marcada', async () => {
