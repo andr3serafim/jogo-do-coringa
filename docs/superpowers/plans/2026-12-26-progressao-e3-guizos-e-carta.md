@@ -1,0 +1,262 @@
+# E3 da progressão: guizos e Carta do dia
+
+> **Para quem executa:** SUB-SKILL OBRIGATÓRIA: superpowers:executing-plans. Os passos usam `- [ ]`.
+
+**Objetivo:** quem está na conta ganha guizos ao jogar e ao subir de nível, vira uma carta por dia e vê o saldo e a mochila. Nada se gasta ainda.
+
+**Arquitetura:** o banco faz tudo, em cima do que a E2 já grava. Uma tabela só, `private.wallet_log`, é o extrato e a mochila: cada linha é um movimento, com guizos,
+itens ou os dois, e o saldo é a soma dela. Uma função só, `deliver`, escreve ali, e a chave da linha é o que impede pagar duas vezes. O servidor do jogo não
+muda. A web ganha as telas depois do protótipo aprovado.
+
+**Peças:** Supabase (Postgres 17, PostgREST), PGlite nos testes, React, Vitest e Playwright.
+
+**Especificação:** `docs/superpowers/specs/2026-12-23-progressao-design.md` (§4.1, §4.4, §5, §9.2, §10, §12.2 a §12.7 e a E3 no §15.3).
+
+## O mapa
+
+| Parte | O que põe no ar | Onde |
+|---|---|---|
+| **PR 1. Banco** | Extrato, mochila, guizos por partida e por nível, a Carta. Tudo desligado | Este plano, Tarefas 1 a 5 |
+| **Protótipo** | As telas e os desenhos, para o autor aprovar | Este plano, Tarefa 6 |
+| **PR 2. Web** | As telas e a `/privacidade`. Depois do deploy, liga | O contrato está aqui; as tarefas entram neste arquivo com o protótipo aprovado |
+
+## Antes de começar
+
+| Portão | Para quê | Quando dá |
+|---|---|---|
+| Uma cópia de segunda saiu sozinha | A spec a exige antes da E3: daqui em diante há saldo a perder | Desde 28/12/2026, 4h17 |
+| Medição do Anexo B | Conferir quanto se joga antes de ligar os ganhos. É a mesma que fecha a E0 | Desde 31/12/2026. Trava só a virada |
+| O E2E da CI dividido em partes | Hoje ele gasta 28 dos 31 minutos, e o PR 2 traz testes novos | Antes do PR 2 |
+
+## O que o autor decide
+
+| # | Decisão | Recomendação | Por quê |
+|---|---|---|---|
+| 1 | O que a Carta paga até os pets existirem | Guizos no lugar da comida, pelo preço dela: 5, 3, 5, 3, 10, 3 e 30. São 59 por volta, e não 35. A tela mostra só guizos | A spec já troca comida por guizos; faltava ver a fila pronta |
+| 2 | O prêmio a cada 28 cartas | Na primeira vez, a "Moldura do Almanaque", à vista desde a estreia. Depois, 60 e 40 guizos, alternados, no lugar do Banquete e da Melatonina | A primeira pessoa chega lá no mínimo 27 dias depois: dá tempo de desenhar bem. O nome vem do almanaque de cordel |
+| 3 | O ovo do nível 5 | Aparece na mochila: "Ovo surpresa. Por enquanto, fechado." | Você decidiu que a pessoa o recebe antes dos pets. Prêmio que não se vê parece defeito |
+| 4 | Guizos acima do nível 50 | 20 por nível, como nos níveis comuns | A tabela da spec para no 50, mas o nível não |
+| 5 | Onde fica a Carta | No alto da Jornada, com um ponto no item Jornada do Início enquanto houver carta para virar. Nunca abre sozinha, sem contagem regressiva | Quem só quer jogar não é interrompido, e a lei pede para não incentivar uso compulsivo (§13) |
+| 6 | O fim da partida | "+100 XP" e "+13 guizos" juntos. Subiu de nível: os guizos do nível aparecem à parte. No treino, só quando sobe de nível | O treino não paga guizos, mas o nível que ele dá paga |
+| 7 | O que a Jornada mostra | O saldo, a mochila, os 20 últimos movimentos e quanto dá o próximo nível | Saldo sem extrato gera dúvida que ninguém sabe responder |
+| 8 | O convidado | Continua vendo só o XP que teria ganho | Mostrar guizos a ele pede mudar o servidor. Pode vir na E5, com a loja |
+| 9 | Partida jogada antes de ligar os guizos, ou com eles desligados | Não paga guizos, nem depois. Os de nível são pagos ao ligar | A spec já exclui as antigas. Para um conserto, desligar vale para o que se joga dali em diante |
+| 10 | O texto da `/privacidade` | O da seção "A `/privacidade`" | O texto é do autor |
+| 11 | Criar a tabela no banco de verdade | Sim, com cópia antes e depois | Sem ela não há onde guardar |
+
+**Já decidido, não se reabre [A]:** os ganhos do §4.1, os prêmios de nível do §10, a fila de sete cartas, e faltar um dia não perde nada.
+
+**Não entra:** gastar, loja, preços, trocar de moldura, conquistas, ranking, o ovo do nível 30, chocar o ovo e aviso fora do jogo.
+
+**Efeito para saber:** a conta da spec dá uns 117 guizos por semana a quem joga 10 partidas. A comida paga em guizos soma no máximo 24 a isso, para quem vira as sete cartas. Como não há
+loja até a E5, o saldo só se acumula. Quando você pedir a limpeza do banco, os guizos e as cartas saem junto.
+
+## Regras que valem em toda tarefa
+
+- Só o projeto `ixzazahwpjkhyhbemieo`. Repositório público: nenhuma chave, e-mail, token ou identificador de conta em arquivo, log, erro ou commit.
+- Todo valor mora em `private.game_values`. Nenhum fica no código, nem na web.
+- O dia é o de Brasília e a hora é a do banco. Na partida, vale a hora em que ela **acabou**.
+- Falha nos guizos nunca derruba o XP de um treino nem o recibo de uma partida.
+- Nada na mesa, no menu ou no fim da partida espera o banco.
+- `write_xp`, `record_receipt` e `record_training` mantêm a assinatura e a resposta. Os `reason` de `xp_log` não mudam. Em `my_progress`, só campos novos.
+- Tabela nova: RLS ligada e `revoke all` de `public`, `anon`, `authenticated` e `service_role`. Função de `private` com `security definer` e `set search_path = ''`; a de
+  `public` é uma casca `security invoker`. Toda função nova leva `revoke all … from public, anon, authenticated`, e só depois os `grant`.
+- Nenhum gatilho em `auth.users`: ele reprovaria a cópia de segurança.
+- Cada teste é visto falhar antes. Localmente, só os relacionados; o resto é do pre-push e da CI. Advisor antes de cada push de PR.
+- Aplicar no banco, merge, deploy e ligar: só com o sim do autor, um a um.
+
+## Foco da revisão
+
+1. **Subir de nível no treino.** `record_training` escreve o XP sem passar por `apply_pending`: sem chamar os prêmios ali, o nível sobe e os guizos não vêm. Tarefa 2.
+2. **Cair e subir de novo.** O nível 3 pago uma vez não paga outra. Quem salta do 2 ao 4 recebe os dois. Tarefa 2.
+3. **Um prêmio novo num nível já pago.** O Cosmic entra no 15 só na E10. Se guizos e item dividissem a chave, quem já passou do 15 não o receberia. Tarefa 2.
+4. **A meia-noite no meio do pedido.** A resposta se perde às 23h59, e a nova tentativa sai às 0h. Ela não pode virar a carta seguinte sem a pessoa ver. Tarefa 3.
+5. **Duas abas ao mesmo tempo.** Viram uma carta só. O PGlite tem uma conexão, então a prova mora no repositório das cópias. Tarefa 4.
+6. **O recibo que chega dias depois.** Paga os guizos pelos valores da hora em que a partida acabou. Tarefa 1.
+
+## Arquivos do PR 1
+
+| Arquivo | O que faz |
+|---|---|
+| `supabase/migrations/<n>_guizos_e_carta.sql` | Valores, extrato e funções |
+| `packages/server/test/bank/wallet.test.ts` (novo) | Guizos por partida e por nível |
+| `packages/server/test/bank/card.test.ts` (novo) | A Carta do dia |
+| `packages/server/test/bank/bank.ts` | `wallet(account)`: as linhas do extrato, da mais velha para a mais nova |
+| `supabase/LEIAME.md` | O extrato, como mudar um valor, ligar, desligar e corrigir um saldo |
+
+---
+
+# PR 1: o banco (branch `progressao/guizos`)
+
+### Tarefa 1: o extrato e os guizos da partida
+
+**Arquivos:** a migração, `wallet.test.ts`, `bank.ts`.
+
+**Entrega.** `private.wallet_log`, com chave `(account, source)` e índice `(account, at)`:
+
+| Coluna | O que é |
+|---|---|
+| `account` | `auth.users`, `on delete cascade` |
+| `source` | De onde veio, e a trava contra pagar duas vezes: `partida:<sala>:<número>`, `nivel:<n>`, `nivel:<n>:<item>`, `carta:<n>` ou `autor:<texto>` |
+| `reason` | `GAME`, `LEVEL`, `CARD` ou `GIFT` (o autor, à mão) |
+| `coins` | `int not null default 0`. A saída, na E5, será negativa |
+| `items` | `jsonb not null default '{}'`: `{"ovo": 1}`. A linha precisa ter guizos ou item |
+| `origin` | `EARNED` ou `BOUGHT`, com `EARNED` de padrão (§4.6) |
+| `day`, `at` | O dia em Brasília e a hora de escrever, em milissegundos |
+
+Índice único `(account, day) where reason = 'CARD'`. Só se acrescenta linha.
+
+```sql
+-- Escreve o movimento uma vez só; `false` se aquela fonte já foi paga. Quem chama já travou o perfil.
+private.deliver(player uuid, source text, reason text, coins integer, items jsonb default '{}') returns boolean
+-- O saldo: a soma do extrato, nunca guardada em outro lugar.
+private.coins_of(player uuid) returns integer
+```
+
+| Chave em `game_values` | Valor inicial |
+|---|---|
+| `coins_on`, `daily_on` | `0` e `0`: os interruptores |
+| `coins_win`, `coins_loss` | `10` e `2` |
+| `coins_hp` | `100`: a cada quantos pontos de vida que sobram vem mais 1 guizo |
+
+Em `apply_receipt`, logo depois de `write_xp` e dentro do mesmo bloco: se o motivo é `WIN` ou `LOSS`, entrou algum XP e `coins_on` valia 1 em `ended_at`, entrega `coins_loss`, ou
+`coins_win` mais `hp_left / coins_hp`, inteiro. Os guizos vão sempre inteiros, mesmo quando o limite do dia cortou o XP (§3.2). Se um valor falta, o recibo todo espera, XP e guizos juntos.
+
+- [ ] **Testes que falham:** vitória com 320 de vida → 13; com 99 → 10; derrota → 2; Juízo Final → os mesmos 10 mais a vida; saída minha, saída do outro e sem resultado → nada; a que alcança o limite
+  dos convidados com 40 de XP → guizos inteiros; a seguinte → nada; a quarta vitória sobre a mesma conta → nada para os dois; o mesmo recibo duas vezes → uma linha.
+- [ ] **Testes que falham, o tempo:** recibo de antes de ligar → XP e nenhum guizo; recibo que chega três dias depois, com `coins_win` mudado no meio → o valor da hora da partida; `coins_win` faltando →
+  nem XP nem guizos, e os dois entram quando ele volta.
+- [ ] **Testes que falham, acesso:** `anon` e `authenticated` recebem `42501` ao ler a tabela e ao chamar `deliver` e `coins_of`; excluir a conta apaga as linhas.
+- [ ] Rodar `test/bank/wallet.test.ts` e ver falhar; escrever; ver passar com `xp.test.ts`, que não muda. Commit.
+
+### Tarefa 2: os prêmios de nível
+
+**Usa:** `deliver`. **Entrega:** `private.apply_prizes(player uuid) returns void`.
+
+| Chave em `game_values` | Valor inicial |
+|---|---|
+| `level_coins` | `20`, para todo nível fora da tabela, também acima do 50 |
+| `level_prizes` | `{"3": 30, "5": 50, "6": 60, "10": 100, "12": 120, "15": 150, "20": 200, "30": 300, "40": 400, "50": 500}` |
+| `level_items` | `{"5": {"ovo": 1}}` |
+
+Com `coins_on` igual a 1 **agora**, percorre de 2 até o `top_level` do perfil e entrega os guizos em `nivel:<n>` e cada item em `nivel:<n>:<item>`, em chaves separadas. O que já foi pago é ignorado. É chamada
+depois do laço de `apply_pending` e no fim de `record_training`, cada vez num bloco próprio que, se falhar, avisa só com o `sqlstate`.
+
+- [ ] **Testes que falham:** do nível 1 ao 2 → 20; do 2 ao 4 de uma vez, com dois recibos que esperavam → 30 e 20; chegar ao 5 → 50 e um ovo; cair do 3 ao 2 e voltar → nada de novo; conta no nível 7 ao ligar → 20, 30, 20, 50, 60 e 20, mais um
+  ovo, uma vez só; nível 51 → 20; **subir de nível no treino → os guizos do nível, e nenhum pelo treino**.
+- [ ] **Testes que falham, isolamento:** com `level_prizes` estragado, o treino devolve o XP e a partida o paga; consertado, os guizos entram na pergunta seguinte. Item novo em `level_items` no nível 3, com a conta no 7
+  → só o item, sem repetir os guizos.
+- [ ] Ver falhar, escrever, ver passar, commit.
+
+### Tarefa 3: a Carta do dia e o que a web lê
+
+**Arquivos:** a migração, `card.test.ts`; o caso novo de `my_progress` em `progress.test.ts`. **Entrega:**
+
+| Chave em `game_values` | Valor inicial |
+|---|---|
+| `daily_cards` | `[{"coins": 5}, {"coins": 3}, {"coins": 5}, {"coins": 3}, {"coins": 10}, {"coins": 3}, {"coins": 30}]` |
+| `daily_bonus` | `{"every": 28, "first": {"items": {"moldura-almanaque": 1}}, "then": [{"coins": 60}, {"coins": 40}]}` |
+
+A E8 só insere outra linha, com `{"items": {"broa": 1}}` no lugar dos guizos: a função já entrega os dois.
+
+`private.card_prize(n integer) returns jsonb`: a carta `(n - 1) % 7` da fila, somada ao prêmio extra quando `n` é múltiplo de `every`.
+
+`public.turn_card(card integer) returns jsonb`. `card` é o número que a tela mostrava, contado desde a primeira de todas:
+
+1. Trava o perfil. **Só depois** lê o dia, com `clock_timestamp()`: `now()` é a hora em que a transação começou, e quem esperou a trava pode ter cruzado a meia-noite.
+2. Já existe `carta:<card>`: devolve aquela carta. É a resposta que se perdeu.
+3. `daily_on` ou `coins_on` desligado, `card` que não é a próxima, ou já há carta de hoje: `card` nulo, sem erro.
+4. Senão, entrega `carta:<card>`.
+
+Resposta: `{ "card": { "number", "coins", "items" } | null, "wallet": <my_wallet> }`.
+
+`public.my_progress()` ganha três campos, e os de hoje não mudam:
+
+| Campo | O que é |
+|---|---|
+| `coins` | O saldo; nulo com os guizos desligados |
+| `card` | `{ "open", "turned" }`: há carta para virar agora, e quantas já virou; nulo com a Carta desligada |
+| `games[].coins` e `games[].prize` | Os guizos daquela partida, e o que ela deu ao subir de nível: `{ "coins", "items" }` ou nulo |
+
+`prize` soma as linhas `nivel:` entre `levelBefore + 1` e `levelAfter` escritas **depois** da linha de XP. Sem essa condição, quem caiu e subiu de novo leria um prêmio antigo como se fosse de agora.
+
+`public.my_wallet()`, pedida só na Jornada: `coins`; `items`, já somados; `log`, os 20 últimos movimentos (`reason`, `level` ou `card`, `coins`, `items`, `at`), sem o código da sala; `card`, com `open`, `turned`,
+`next` (a hora em que o dia vira), `row` (os sete prêmios da volta) e `bonus` (`in` e o prêmio); `worth` (`win`, `hp`, `loss`); e `nextLevel`, o prêmio do nível seguinte.
+
+- [ ] **Testes que falham, a fila:** sete dias seguidos → 5, 3, 5, 3, 10, 3 e 30; faltar dez dias e voltar → a carta seguinte; a 8ª → 5 outra vez; a 28ª → 30 e a moldura; a 56ª → 30 mais 60; a 84ª → 30 mais 40; a 112ª → 30 mais 60.
+- [ ] **Testes que falham, uma por dia:** o mesmo pedido duas vezes → a mesma carta e uma linha; `card` + 1 no mesmo dia → nulo; carta virada às 23h59 de Brasília e pedida de novo à 0h → a mesma, sem gastar o dia novo; à 0h,
+  `open` volta a ser verdadeiro. A hora do teste entra por linhas escritas com `day` e `at` de outros dias, e não por um relógio de mentira na função.
+- [ ] **Testes que falham, o resto:** desligada → `card` nulo nos dois lados; visitante sem sessão → `42501`; o prêmio de nível de uma partida aparece nela, e não na que subiu de novo; o `log` não traz sala nem conta;
+  com tudo desligado, `my_progress` é igual ao de hoje, mais os campos nulos.
+- [ ] Ver falhar, escrever, ver passar, commit.
+
+### Tarefa 4: a prova com duas conexões e o PR
+
+- [ ] `supabase/LEIAME.md`: `wallet_log` e a regra do saldo; os interruptores; mudar um prêmio; corrigir um saldo com `select private.deliver(<conta>, 'autor:<motivo>', 'GIFT', 50)`, nunca editando linha; prêmio de nível já pago não
+  se paga de novo se o valor subir. Na spec: §12.3 (extrato e mochila numa tabela só, saldo sempre somado) e o estado da E3.
+- [ ] No repositório das cópias, numa branch: linhas de `wallet_log` em `test/origem.sql`, a tabela e os valores novos na lista de `test/copia.sh`, e em `test/disputa.sh` **duas conexões virando a mesma carta**. Esperado: as
+  duas respostas trazem a mesma carta, há uma linha, e o saldo subiu uma vez. Rodar `testes.yml` com a branch da migração. Esperado: verde.
+- [ ] Advisor, push e PR para a `main`. Esperado: `check` e `e2e` verdes.
+
+### Tarefa 5: aplicar no banco de verdade (com o sim do autor)
+
+- [ ] A migração inteira num bloco que termina em erro e se desfaz, com contas de mentira e tudo ligado só ali dentro: uma vitória, um nível, uma carta e a permissão de cada papel. Conferir que a tabela não existe depois.
+- [ ] `copia.yml`, verde. Aplicar, e renomear o arquivo com o número do banco. Conferir: tabela vazia, interruptores em 0, `my_progress` igual ao de antes para a web que está no ar. Verificador de segurança: só "RLS ligada sem regra".
+- [ ] Outra `copia.yml` e, com ela verde, `ensaio.yml`. Merge dos dois PRs, com o sim do autor.
+
+---
+
+# O protótipo
+
+### Tarefa 6: as telas, para o autor aprovar
+
+Em `docs/superpowers/specs/<data>-guizos-e-carta-direcoes/prototipo.html`, com o visual do protótipo da E2, em 360 × 640, 390 × 844 e PC. Nenhuma tela é programada antes da aprovação.
+
+- [ ] **A Carta do dia:** a fila com os prêmios à vista; pronta para virar; virando; virada, com "Volte amanhã"; a 7ª; a 28ª, com a moldura; já virada em outro aparelho; sem conexão; com movimento reduzido.
+- [ ] **A Jornada:** saldo, mochila com o ovo e a moldura, mochila vazia, os movimentos, quanto dá o próximo nível, e o ponto no Início.
+- [ ] **O fim da partida:** XP e guizos juntos; subindo de nível; com prêmio de item; no limite do dia; no treino que sobe de nível. O pior caso precisa caber em 360 × 640 com a Revanche e as saídas à vista.
+- [ ] **Os desenhos:** o guizo (um só, em três tamanhos), o verso da carta, a Moldura do Almanaque e o ovo fechado. Arte original.
+- [ ] Virar a carta segue a regra de fotossensibilidade.
+
+---
+
+# PR 2: a web (depois do protótipo)
+
+As tarefas entram aqui quando ele for aprovado. O que já está fechado:
+
+```ts
+export interface Prize { coins: number; items: Record<string, number> }
+// Progress ganha. `null`: desligado, ou um banco que ainda não os manda.
+coins: number | null;
+card: { open: boolean; turned: number } | null;
+// XpGame ganha:
+coins: number;
+prize: Prize | null;
+// AuthPort ganha. As duas respostas vêm por validar.
+wallet(): Promise<unknown>;
+turnCard(card: number): Promise<unknown>;
+```
+
+- Item desconhecido não aparece, em vez de quebrar a tela: a web velha encontra item novo.
+- Se há carta para virar, quem diz é o banco. A hora do aparelho nunca decide.
+- Sem resposta ao virar: tenta de novo com o mesmo número. Se o banco disser que não era aquela, mostra a fila de agora.
+- O JavaScript inicial não cresce além do ponto no Início: a Carta e a mochila entram com a Jornada, que já é sob demanda.
+
+### A `/privacidade`
+
+Muda no PR 2, antes de ligar. Os trechos novos:
+
+- **O que guardamos**, depois do parágrafo do treino: "Também os seus guizos e prêmios: quanto entrou, por quê e quando, e cada Carta do dia que você virou."
+- **Para quê**: "O registro das partidas serve para o seu XP, o seu nível e os seus guizos, e vai servir para as conquistas."
+- **Quem vê**, no fim: "Os seus guizos e prêmios, só você e quem administra o jogo veem."
+
+---
+
+# A virada (só com o autor)
+
+1. Medição do Anexo B anotada, e o banco com a migração.
+2. Merge do PR 2 e `pnpm deploy:server`, na pasta principal.
+3. Com a `/privacidade` nova no ar: `coins_on` e `daily_on` iguais a 1, com cópia antes e depois.
+4. Com a conta do autor, que já autorizou os testes: abrir a Jornada (os guizos dos níveis já alcançados entram uma vez), virar a carta, recarregar e tentar de novo, e vencer um treino, que não paga guizos.
+5. Uma partida online até o fim, com o autor: os guizos na tela, no extrato e no saldo.
+6. Em `wallet_log`, só com totais: nenhuma conta com duas cartas no mesmo dia, e o saldo de `my_wallet` igual à soma das linhas.
