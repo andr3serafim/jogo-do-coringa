@@ -249,7 +249,7 @@ os de `montar.mjs` e `novo.css`, na pasta do protótipo: copie, não reinvente. 
 
 ## Foco da revisão desta parte
 
-1. **A página aberta desde ontem.** A carta 10 foi virada no celular; o PC ainda a mostra. O banco devolve a 10 de novo, e a 11 está pronta. A tela não comemora a 10: diz que ela já tinha sido virada e mostra a fila de agora. Tarefa 11.
+1. **A página aberta desde ontem.** A carta 10 foi virada no celular; o PC ainda a mostra. O banco devolve a 10 de novo, e a 11 está pronta. A tela não comemora a 10: diz que ela já tinha sido virada e mostra a fila de agora. Só comemora se `!wallet.card.open && wallet.card.turned === card.number`: o celular pode ter virado a 10 ontem e a 11 hoje. Tarefa 11.
 2. **A resposta perdida.** Virou, e a rede caiu. Tentar de novo manda o mesmo número, e não o seguinte. Tarefa 11.
 3. **O pior fim de partida.** Nível novo, patente nova, guizos, ovo, revanche pedida e falha ao guardar, em 360 × 640: a Revanche e as saídas seguem à vista. Tarefas 9 e 13.
 4. **O saldo e a mochila discordando.** Os dois leem a mesma carteira e sobem juntos, depois que a carta vira. Tarefa 12.
@@ -322,7 +322,8 @@ turnCard(card: number): Promise<unknown>;
 // app/wallet.ts: nenhum rejeita; `null` sem resposta, sem carteira ou se a conta mudou.
 export function askWallet(controller: AccountController): Promise<Wallet | null>;
 export function askTurn(controller: AccountController, card: number): Promise<Turn | null>;
-// ProgressStore ganha: a carteira mais nova acerta o saldo e o ponto do Início, sem outra pergunta.
+// ProgressStore ganha: a carteira acerta o saldo e o ponto do Início, sem outra pergunta. O `refresh` que saiu antes dela entra com o `coins` e o `card` dela.
+// Sem `progress` ainda, só guarda.
 noteWallet(wallet: Wallet): void;
 ```
 
@@ -331,6 +332,7 @@ noteWallet(wallet: Wallet): void;
 - [ ] Testes de `dealOf`: `open` e 9 viradas (2 viradas, a 3ª é a de hoje, 9 contas); fechada e 10 (a 3ª é `agora`); fechada e 28 (a 7ª é `agora`, 28 contas); `open` e 28 (fila nova, 0 contas); `open` e 0; uma fila de 5 cartas não quebra e não alarga a última.
 - [ ] Testes de `items`: "30 guizos e a Moldura do Almanaque", "1 guizo", só item, item desconhecido calado.
 - [ ] Testes de `askTurn`: manda o número pedido; a conta que mudou antes de o pedido sair não vira nada; a que mudou no caminho devolve `null`; 10 s sem resposta devolvem `null`.
+- [ ] Testes de `noteWallet`: nas duas ordens de chegada, o nível é o do `refresh` e o ponto é o da carteira; um `refresh` pedido depois dela vale inteiro; trocar de conta a esquece.
 - [ ] `supabase.ts`: `my_wallet` e `turn_card({ card })`. As contas de mentira ganham `wallet` e `turn`, desligadas por padrão.
 
 ### Tarefa 9: o fim da partida
@@ -355,15 +357,19 @@ noteWallet(wallet: Wallet): void;
 `<DailyCard card={…} onTurn={…} onTurned={…} />`. `FLIP_MS = 560` mora no componente e vai ao CSS por `--vira`.
 
 - [ ] Testes: a fila com nome e estado de cada carta; virar manda `turned + 1`, trava o botão, e só depois de `FLIP_MS` mostra "+5 guizos. Volte amanhã para virar a próxima."; a 7ª diz que a fila recomeça; a 28ª dá a moldura, "que já está na sua mochila"; já virada hoje, sem botão; falha: "Sem conexão agora. A carta continua sua, e nada se perdeu.", e "Tentar de novo" manda o mesmo número; a carta que já tinha sido virada em outro dia; o banco que diz que não era aquela; o foco no recado, e de volta ao botão na falha; movimento reduzido vira na hora; axe limpo.
+- [ ] A carta que vira é o mesmo elemento antes e depois (o `.cd-dentro` não remonta): trocado, ele nasceria virado, sem girar.
+- [ ] A espera: o painel já ocupa o lugar dele, com a fila fechada sem prêmios e "Buscando os seus guizos…".
+- [ ] `useWallet` numera os pedidos: o `ask` que saiu antes da virada não desfaz o `keep`. `noteWallet` corre assim que a resposta chega, e não depois do giro.
 - [ ] Um toque duplo, ou a carta e o botão juntos, mandam um pedido só.
-- [ ] Quando `card.next` chega, pergunta de novo, uma vez.
+- [ ] Quando `card.next` chega, pergunta de novo, uma vez por valor de `next`: com o relógio do aparelho adiantado, perguntar sempre viraria laço.
 
 ### Tarefa 12: a Jornada
 
 **Arquivos:** `src/ui/screens/Journey.tsx`, `src/ui/coins/{Backpack.tsx,backpack.css,useCountUp.ts}`, `src/ui/level/journey.css`. Teste: `test/ui/journey.test.tsx`.
 
 - [ ] Testes: a ordem dos painéis (Carta do dia, Seu nível, Mochila, Patentes, Últimas partidas, Quanto vale); o saldo no alto e na mochila, iguais, também depois de virar; o ovo e a moldura; mochila sem prêmios; os movimentos com nome, hora e valor; o próximo nível com o prêmio e o ovo; guizos por partida e por fim; carteira sem resposta: o nível aparece, e a Carta diz "Não deu para buscar os seus guizos agora"; desligados, a tela de hoje e nenhum pedido; trocar de conta não mostra o saldo da outra.
-- [ ] Movimento de guizos zero (só item) não entra em "De onde vieram os guizos". `GIFT` é "Presente"; negativo, "Acerto".
+- [ ] Movimento de guizos zero (só item) não entra em "De onde vieram os guizos". `GIFT` é "Presente"; negativo, "Acerto". Partida que não diz se foi vitória é "Partida".
+- [ ] "Mais 1 guizo a cada 100 de vida": o número vem de `worth.hp`, e com 0 a frase some.
 
 ### Tarefa 13: privacidade, limites e E2E
 
