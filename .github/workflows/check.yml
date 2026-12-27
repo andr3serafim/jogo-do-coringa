@@ -20,11 +20,18 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
 
-  # Em paralelo ao `check`. Constrói a web, sobe o `wrangler dev` (sem login, telemetria desligada) e roda o Playwright em Chromium.
-  e2e:
+  # Em paralelo ao `check`, em quatro máquinas. Cada uma constrói a web, sobe o próprio `wrangler dev` (sem login, telemetria desligada) e roda a
+  # sua parte dos arquivos em Chromium. Quem divide é o Playwright: teste novo entra sozinho em alguma parte. Para mudar o número de partes, mude
+  # só a lista.
+  e2e-parte:
+    strategy:
+      # Uma parte que falha não corta as outras: a execução mostra tudo o que está quebrado.
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3, 4]
     runs-on: ubuntu-latest
-    # O Playwright encerra a 31 min (`globalTimeout`); o resto é instalação e relatório.
-    timeout-minutes: 36
+    # A maior parte leva uns 10 min. O Playwright encerra a 16; o resto é instalação e relatório.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -34,13 +41,24 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @coringa/web exec playwright install --with-deps chromium
-      - run: pnpm e2e
+      - run: pnpm e2e --shard=${{ matrix.parte }}/${{ strategy.job-total }} --global-timeout=960000
       # Só em falha: o relatório HTML e as capturas de tela (o trace fica desligado: ele guardaria o token do assento).
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.parte }}
           path: |
             packages/web/playwright-report
             packages/web/test-results
           retention-days: 7
+
+  # O nome que a regra da `main` exige. Roda sempre: sem o `always()`, uma parte vermelha o deixaria "pulado", e pulado conta como verde.
+  e2e:
+    needs: e2e-parte
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "$PARTES" = success
+        env:
+          PARTES: ${{ needs.e2e-parte.result }}
