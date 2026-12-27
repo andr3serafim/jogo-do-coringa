@@ -25,7 +25,7 @@ recebe pela mesma `deliver` da E3. Conquista ganha é a linha paga no `wallet_lo
 
 ## O que o autor decide
 
-Aplicar no banco, mesclar, publicar e ligar pedem um sim próprio, um a um.
+O autor aprovou as dez em 27/12/2026, como recomendadas. Aplicar no banco, mesclar, publicar e ligar pedem um sim próprio, um a um.
 
 | # | Decisão | Recomendação | Por quê |
 |---|---|---|---|
