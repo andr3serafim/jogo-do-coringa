@@ -62,8 +62,9 @@ import { presa } from './bestial/j-presa.ts';
 import { carapaca } from './bestial/q-carapaca.ts';
 import { armadilha } from './bestial/a-armadilha.ts';
 import { lua } from './celeste/coringa-lua.ts';
+import { coroaAurora } from './celeste/k-coroa.ts';
 
-export const CARDS: readonly CardSpec[] = [morcego, aranha, lobo, urso, grifo, fenix, hidra, kraken, dragao, borboleta, beijaFlor, cervo, unicornio, pegaso, leaoAlado, aguia, baleia, arcanjo, mascara, khopesh, escudo, adaga, anubis, escaravelho, escorpiao, mumia, apofis, isis, escorpiaoRei, anubisJuiz, horus, ra, guerreiro, reiBarbaro, imortal, bufaoReal, coroa, espada, escudoPaladino, laminas, arqueiro, assassino, cavaleiroNegro, sacerdotisa, arquimago, paladino, bode, coroaAlfa, presa, carapaca, armadilha, lua];
+export const CARDS: readonly CardSpec[] = [morcego, aranha, lobo, urso, grifo, fenix, hidra, kraken, dragao, borboleta, beijaFlor, cervo, unicornio, pegaso, leaoAlado, aguia, baleia, arcanjo, mascara, khopesh, escudo, adaga, anubis, escaravelho, escorpiao, mumia, apofis, isis, escorpiaoRei, anubisJuiz, horus, ra, guerreiro, reiBarbaro, imortal, bufaoReal, coroa, espada, escudoPaladino, laminas, arqueiro, assassino, cavaleiroNegro, sacerdotisa, arquimago, paladino, bode, coroaAlfa, presa, carapaca, armadilha, coroaAurora, lua];
 
 const ART = join(import.meta.dirname, '..');
 
