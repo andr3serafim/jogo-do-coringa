@@ -3,21 +3,22 @@
 - **Faixa:** 4 (herói lendário). **Metal do valor e do naipe:** `#f4e6c0` (`src/looks/catalog.ts`).
 - **Arquivos:** `08-arquimago.svg` (origem em camadas, gerada por `art/gerador/humano/08-arquimago.ts`),
   `src/looks/humano/08-arquimago.webp` (jogo, 416 × 582).
-- **Camadas do SVG:** `fundo` (`h08-fundo-longe`: o templo na penumbra, as colunas e a escadaria; `h08-fundo-meio`: o reflexo dourado no
-  degrau, os anéis arcanos de ouro, os glifos e as engrenagens), `criatura` (sombra, corpo, luz de recorte), `primeiro-plano` (a sombra das
-  zonas calmas), `efeitos` (fagulhas da palma e dos anéis, glifos soltos no ar, pó de ouro, bokeh, brilhos), `moldura`, `guia-valor`
+- **Camadas do SVG:** `fundo` (`h08-fundo-longe`: as colunas de ardósia e a escadaria; `h08-fundo-meio`: os anéis, os glifos e as
+  engrenagens), `criatura` (`h08-criatura-corpo`: o manto, a estola, o cinto com as borlas, as mangas e as mãos, o medalhão e o capuz;
+  `h08-criatura-detalhe`: a centelha), `primeiro-plano` (a sombra do naipe), `efeitos` (partículas de ouro), `moldura`, `guia-valor`
   (escondida). Ids com o prefixo `h08-`.
 
 ## A cena
 
-- **Figura e pose:** de frente, no alto da escadaria: o capuz fundo sem rosto nenhum, só a sombra; a mão direita erguida de palma para cima
-  com a centelha girando sobre ela; a esquerda pendendo dentro da manga larga.
-- **Roupa:** o manto longo de marfim acinzentado com a barra de ouro em espirais, as pregas fundas com sombra e luz, a capa curta presa pela
-  faixa de ouro em espirais com os cordões e as borlas, a estola de ouro bordada de espirais descendo até o chão, a borda de ouro no capuz e
-  o medalhão de ouro com a espiral gravada no peito.
-- **Cena:** atrás dele, os anéis arcanos enormes e acesos, como as rodas de um relógio: dentes, marcas, glifos em espiral e as engrenagens
-  menores dos lados; longe, as colunas do templo.
-- **Luz:** o brilho dos anéis atrás e a centelha na palma; o rosto fica no escuro.
+- **Figura e pose:** de frente, no alto da escadaria: o capuz fundo de onde não se vê rosto nenhum, só a sombra; a mão direita erguida, de
+  palma aberta para quem olha, com a centelha girando sobre os dedos; a esquerda pende para fora da manga larga.
+- **Roupa:** o manto longo de lã marfim, o capuz que cai nos ombros com a beira e a barra de galão, o medalhão com a espiral, a estola de
+  duas faixas de ouro bordadas de espirais, o cinto com os cordões e as borlas, as mangas de sino e o bracelete.
+- **Cena:** atrás dele, os anéis como as rodas de um relógio: o aro de dentes, o das marcas com os glifos, os arcos e três engrenagens;
+  longe, as colunas do templo.
+- **Luz:** a centelha, perto e quente, na mão, na manga e no capuz; o disco dos anéis por trás; o lado de cá fica no frio do templo.
+- **Pregas:** baixas e com o vale claro. Fundas e escuras, viram listras pintadas, e na miniatura a figura perde a massa clara.
+- **Matérias:** lã (`fabric`), ouro (`forge`), pele (`flesh`) e pedra.
 - **Paleta:** marfim e ouro sobre a pedra azul-ardósia.
 - **Leitura:** o capuz escuro no centro dos anéis e a centelha à direita. Os três cantos ficam escuros: em cima à esquerda, em cima à
   direita e embaixo à direita.
@@ -25,13 +26,14 @@
 ## Pedido para a versão pintada (inglês)
 
 ```
-a faceless hooded archmage standing frontally at the top of temple steps, the face hidden in deep shadow inside the hood, a long ivory grey
-robe with gold spiral trim on the hem, a gold stole embroidered with spirals, gold rim on the hood, a gold medallion engraved with a spiral
-on the chest, one hand raised palm up with a small glowing spark orbiting above it, the other hand hanging inside a wide sleeve, huge
-glowing golden arcane rings behind him like clockwork, with teeth, tick marks, spiral glyphs and smaller gears turning at the sides, dim
-temple columns, golden particles in the air, ivory and gold on slate blue stone, fantasy trading card illustration, painterly, highly
-detailed, single centered subject with a strong clear silhouette, vertical 5:7 composition, dark empty top-left, top-right and bottom-right
-corners, no text, no numbers, no symbols, no border, no watermark
+a faceless hooded archmage standing frontally at the top of temple steps, the face hidden in deep shadow inside the hood, a long ivory
+wool robe with a gold spiral embroidered stole in two bands, gold trim on the hood and sleeves, a gold belt with two cords and tassels, a
+gold medallion engraved with a spiral on the chest, one hand raised with the open palm facing the viewer and a glowing spark orbiting above
+the fingers, wide bell sleeve falling from the wrist, the other hand hanging out of its sleeve, huge golden arcane rings behind him like
+clockwork, with teeth, tick marks, glyphs and smaller gears at the sides, dim slate temple columns, golden particles in the air, ivory and
+gold on slate blue stone, fantasy trading card illustration, painterly, highly detailed, single centered subject with a strong clear
+silhouette, vertical 5:7 composition, dark empty top-left, top-right and bottom-right corners, no text, no numbers, no symbols, no border,
+no watermark
 ```
 
 O que evitar: `text, letters, numbers, playing card suit symbols, logo, watermark, signature, frame, border, modern objects, guns, plastic
