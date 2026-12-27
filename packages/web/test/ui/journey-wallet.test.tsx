@@ -3,6 +3,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACCOUNT_KEY } from '../../src/model/account.ts';
+import { DEFAULT_PREFS, savePrefs } from '../../src/model/storage.ts';
 import type { Progress } from '../../src/model/progress.ts';
 import { FLIP_MS } from '../../src/ui/coins/DailyCard.tsx';
 import { MenuThemeProvider } from '../../src/ui/menu/menu-theme.tsx';
@@ -18,13 +19,15 @@ const on = (extra: Partial<Progress> = {}) => progressOfLevel9({ coins: 467, car
 beforeEach(() => void vi.useFakeTimers({ shouldAdvanceTime: true }));
 afterEach(() => void vi.useRealTimers());
 
-async function setup(options: AccountOptions = {}) {
+async function setup({ reduceMotion = false, ...options }: AccountOptions & { reduceMotion?: boolean } = {}) {
+  const store = memoryStore();
+  savePrefs(store, { ...DEFAULT_PREFS, reduceMotion });
   const fake = fakeAccount({ progress: on(), wallet: walletOf(), ...options });
   const { wrapper: Account } = fake;
   const loadTable = () => Promise.resolve(table);
   const view = render(
     <Account>
-      <MenuThemeProvider store={memoryStore()}>
+      <MenuThemeProvider store={store}>
         <Journey loadTable={loadTable} />
       </MenuThemeProvider>
     </Account>,
@@ -73,6 +76,17 @@ describe('a Jornada com os guizos', () => {
     expect(bag()).toHaveTextContent('472guizos');
     expect(balance()).toHaveAttribute('data-tine');
     expect(within(panel('Mochila')).getByText('Carta do dia')).toBeInTheDocument();
+  });
+
+  it('com menos movimento, a carta e os dois saldos trocam na hora', async () => {
+    const after = walletOf({ coins: 472, card: dailyCard(10, false) });
+    const m = await setup({ reduceMotion: true, turn: { card: { number: 10, ...prize(5) }, wallet: after } });
+    expect(document.querySelector('.menu')).toHaveAttribute('data-movimento-reduzido');
+    await m.user.click(screen.getByRole('button', { name: 'Virar a carta' }));
+    await m.wait();
+    expect(panel('Carta do dia')).toHaveTextContent('+5 guizos. Volte amanhã');
+    expect(balance()).toHaveTextContent('472 guizos');
+    expect(bag()).toHaveTextContent('472guizos');
   });
 
   it('a mochila mostra os itens que a web conhece', async () => {

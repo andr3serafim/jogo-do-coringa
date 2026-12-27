@@ -383,13 +383,18 @@ noteWallet(wallet: Wallet): void;
 ### O que a execução mudou
 
 - **A carta de hoje não é um botão.** Ela vira ao toque, mas o caminho do teclado e do leitor de tela é só o botão "Virar a carta": dois botões com o mesmo efeito confundiam quem ouve a tela, e a troca de elemento tirava o giro.
-- **A espera guarda a altura exata do painel**, com a carta por virar ou já virada. Sem isso, o nível descia 101 px quando a carteira chegava.
+- **A espera guarda a altura exata do painel da Carta**, por virar ou já virada. Sem isso, o nível descia 101 px quando a carteira chegava. A mochila, mais abaixo, só entra com ela.
 - **Sem a carteira, "Quanto vale" e o próximo nível ficam sem os guizos.** O protótipo os mostrava, mas os valores são do banco e vêm nela.
-- **Textos que não estavam no protótipo**, para o autor ver: "Buscando os seus guizos…"; "A fila já tinha andado. A carta de hoje é esta."; "Nível e guizos", com só a Carta desligada; e, no extrato, "Presente", "Acerto" e "Partida".
+- **O contrato foi provado com o banco de verdade.** As migrações, num Postgres descartável, responderam da carta 1 à 29, e a web leu tudo sem perder nem mudar nada: guizos desligados, só a Carta desligada, prêmios de nível, a 28ª e um acerto negativo.
+- **O que não estava no protótipo**, para o autor ver:
+  - a espera, com a fila em branco e "Buscando os seus guizos…";
+  - "A fila já tinha andado. A carta de hoje é esta.", para a carta que outro aparelho virou;
+  - com só a Carta desligada, a linha "Nível e guizos"; e, se a carteira não vier, o aviso com o título "Mochila";
+  - no extrato, "Presente", "Acerto" e "Partida"; na mochila, "Ovo surpresa × 2" para mais de um.
 
 ### Tarefa 14: conferir e enviar
 
-- [x] A Jornada, o Início e o fim da partida de verdade ao lado do protótipo, nos três tamanhos e nos dois temas, e a carta virando.
+- [x] De verdade, ao lado do protótipo: a Jornada em 390 e 1366 (verde) e em 360 (rosa), o fim da partida em 360 e 390, o Início em 390 e a carta virando. Os outros cruzamentos de tamanho e tema, só pelo E2E (rolagem lateral e axe).
 - [ ] Advisor, push e PR contra `progressao/guizos`, sem mesclar. Esperado: `check` e `e2e` verdes.
 
 ### A `/privacidade`
