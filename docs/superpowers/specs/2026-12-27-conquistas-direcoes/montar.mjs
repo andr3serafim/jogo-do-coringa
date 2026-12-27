@@ -94,7 +94,7 @@ const tela = (feito, rola) => h(MenuScreen, null, h('div', { className: 'cq-tela
     grupo.nota ? el('p', 'menu-dica', grupo.nota) : null, h('ul', { className: 'cq-lista' }, grupo.lista.map((c) => h(Conquista, { key: c.id, c, ...feito[c.id] }))))))));
 
 const COMECO = { estreia: { have: 1, quando: 'Ontem, 21h12' }, 'primeiro-riso': { have: 1, quando: 'Ontem, 21h40' }, aquecimento: { have: 1, quando: '25/12, 23h15' }, 'fregues-da-feira': { have: 4 }, 'riso-solto': { have: 2 }, embalo: { have: 1, best: 1 }, 'roda-grande': { have: 1 }, 'tres-tamanhos': { have: 1 }, 'quatro-na-mesa': { have: 2 }, 'mao-leve': { have: 11 }, armadilheiro: { have: 3 }, 'de-volta-a-mesa': { have: 1 }, 'troco-a-mais': { have: 2 }, 'terra-arrasada': { have: 1, quando: 'Ontem, 21h40' }, 'da-casa': { have: 2 } };
-const MEIO = { ...COMECO, 'roupa-nova': { have: 1, quando: '10/01, 19h30' }, 'me-da-outra': { have: 1, quando: '28/12, 22h02' }, 'achei-alguem': { have: 1, quando: '03/01, 20h15' }, 'treino-puxado': { have: 1, quando: '04/01, 18h22' }, 'fregues-da-feira': { have: 118 }, 'riso-solto': { have: 61 }, embalo: { have: 2, best: 5 }, 'roda-grande': { have: 7 }, 'tres-tamanhos': { have: 2 }, 'quatro-na-mesa': { have: 104, quando: 'Ontem, 22h31' }, 'mao-leve': { have: 412 }, armadilheiro: { have: 231, quando: '12/02, 21h08' }, 'de-volta-a-mesa': { have: 66 }, 'troco-a-mais': { have: 118 }, muralha: { have: 1, quando: '02/01, 21h55' }, 'com-tudo': { have: 1, quando: '05/01, 23h01' }, 'quinta-igual': { have: 1, quando: '08/01, 20h44' }, 'guardiao-do-mausoleu': { have: 1, quando: '09/01, 22h10' }, 'roubo-do-seculo': { have: 1, quando: '15/01, 21h37' }, 'virada-de-mesa': { have: 1, quando: '19/01, 22h50' }, 'juizo-final': { have: 1, quando: '27/01, 23h12' }, 'dois-raios': { have: 1, quando: '14/02, 22h18' }, 'da-casa': { have: 41 } };
+const MEIO = { ...COMECO, estreia: { have: 1, quando: '25/12, 21h12' }, 'primeiro-riso': { have: 1, quando: '25/12, 21h40' }, 'terra-arrasada': { have: 1, quando: '27/12, 21h40' }, 'roupa-nova': { have: 1, quando: '10/01, 19h30' }, 'me-da-outra': { have: 1, quando: '28/12, 22h02' }, 'achei-alguem': { have: 1, quando: '03/01, 20h15' }, 'treino-puxado': { have: 1, quando: '04/01, 18h22' }, 'fregues-da-feira': { have: 118 }, 'riso-solto': { have: 61 }, embalo: { have: 2, best: 5 }, 'roda-grande': { have: 7 }, 'tres-tamanhos': { have: 2 }, 'quatro-na-mesa': { have: 104, quando: 'Ontem, 22h31' }, 'mao-leve': { have: 412 }, armadilheiro: { have: 231, quando: '12/02, 21h08' }, 'de-volta-a-mesa': { have: 66 }, 'troco-a-mais': { have: 118 }, muralha: { have: 1, quando: '02/01, 21h55' }, 'com-tudo': { have: 1, quando: '05/01, 23h01' }, 'quinta-igual': { have: 1, quando: '08/01, 20h44' }, 'guardiao-do-mausoleu': { have: 1, quando: '09/01, 22h10' }, 'roubo-do-seculo': { have: 1, quando: '15/01, 21h37' }, 'virada-de-mesa': { have: 1, quando: '19/01, 22h50' }, 'juizo-final': { have: 1, quando: '27/01, 23h12' }, 'dois-raios': { have: 1, quando: '14/02, 22h18' }, 'da-casa': { have: 41 } };
 const TUDO = Object.fromEntries(TODAS.map((c) => [c.id, { have: c.metas.at(-1).goal, quando: '19/11, 22h05' }]));
 
 // ----- A Jornada -----
@@ -108,11 +108,11 @@ const Painel = ({ ganhas, ultimas }) => h(MenuPanel, { title: 'Conquistas', orde
 const ULTIMAS = [['quatro-na-mesa', 'ouro', 'Ontem'], ['dois-raios', 'prata', '14/02'], ['armadilheiro', 'ouro', '12/02']];
 
 const FILA = [5, 3, 5, 3, 10, 3, 30].map((coins) => ({ coins, items: {} }));
-const Aviso = ({ id, grau = 0, mais = 0, className = '' }) => {
+const Aviso = ({ id, grau = 0, mais = 0, abre, className = '' }) => {
   const c = de(id), meta = c.metas[grau];
   return h('div', { className: `cq-aviso ${className}`, 'data-aviso': '' }, h(Medalha, { cor: meta.medal, figura: id }),
     h('div', { className: 'min-w-0' }, el('p', 'cq-aviso-nome', h('b', null, c.nome), h(Coins, { amount: meta.coins })),
-      h('p', { className: 'cq-aviso-nota' }, meta.title ? h('span', null, h('span', { className: 'sr-only' }, `Nova medalha de ${meta.medal}. `), `E o título “${meta.title}”`) : h('span', null, `Nova medalha de ${meta.medal}`), mais ? h(Fragment, null, ' ', h('button', { type: 'button', 'data-vai': 'Fim da partida/As quatro, na lista' }, `e mais ${mais}`)) : null)));
+      h('p', { className: 'cq-aviso-nota' }, meta.title ? h('span', null, h('span', { className: 'sr-only' }, `Nova medalha de ${meta.medal}. `), `E o título “${meta.title}”`) : h('span', null, `Nova medalha de ${meta.medal}`), mais ? h(Fragment, null, ' ', h('button', { type: 'button', 'data-vai': `Fim da partida/${abre}` }, `e mais ${mais}`)) : null)));
 };
 function Carta({ viradas, conquista }) {
   const card = { open: false, turned: viradas, next: '2027-01-01T03:00:00Z', row: FILA, bonus: { every: 28, in: 28 - (viradas % 28), prize: { coins: 0, items: { 'moldura-almanaque': 1 } } } };
@@ -130,7 +130,7 @@ function Nivel({ xp }) {
     h('div', null, h(LevelBar, { have, need }), el('p', 'jornada-conta', h('span', null, h('b', null, br(have)), ` de ${br(need)} XP`), h('span', null, `${br(xp)} no total`))),
     el('p', 'gz-proximo', h('span', null, w.nextLevelText(level + 1)), el('span', 'gz-premio', h(Coins, { amount: coins }))));
 }
-const MOVIMENTOS = [['Vitória', 'Hoje, 21h40', 13], ['Conquista: Riso solto', 'Hoje, 21h40', 100], ['Conquista: Da casa', 'Hoje, 19h02', 30], ['Carta do dia', 'Hoje, 19h02', 5], ['Derrota', 'Ontem, 22h50', 2], ['Conquista: Quatro na mesa', 'Ontem, 22h31', 60], ['Vitória', 'Ontem, 22h31', 11]];
+const MOVIMENTOS = [['Vitória', 'Hoje, 21h40', 13], ['Carta do dia', 'Hoje, 19h02', 5], ['Derrota', 'Ontem, 22h50', 2], ['Conquista: Quatro na mesa', 'Ontem, 22h31', 60], ['Vitória', 'Ontem, 22h31', 11]];
 const Mochila = ({ saldo, titulos, ovo, movimentos }) => h(MenuPanel, { title: w.BAG_TITLE, order: 2 },
   h('ul', { className: 'mo-itens' }, h('li', { className: 'mo-guizos' }, h(Img, { nome: 'guizo' }), h('b', null, br(saldo)), h('span', null, 'guizos')), ovo ? h('li', null, h(Img, { nome: 'ovo' }), h('b', null, 'Ovo surpresa'), h('span', null, 'Por enquanto, fechado.')) : null,
     titulos.map((nome) => h('li', { key: nome }, h(Img, { nome: 'titulo' }), h('b', null, `Título “${nome}”`), h('span', null, 'Por enquanto, guardado.')))),
@@ -164,18 +164,22 @@ function Ganho({ antes, ganho, guizos = 0, nota, conquista }) {
     conquista ? h(Aviso, conquista) : null);
 }
 /** As medalhas da partida, por cima do painel: não sai da sala, e a Revanche continua esperando. */
-const Lista = ({ medalhas }) => h(Modal, { open: true, onClose() {}, labelledBy: 'cq-lista-tit', className: 'cq-dialogo w-[min(92vw,26rem)]' },
-  h('h2', { id: 'cq-lista-tit', className: 'cq-dialogo-tit textura' }, 'Medalhas desta partida'),
-  h('ul', { className: 'cq-lista' }, medalhas.map(([id, grau]) => { const c = de(id), meta = c.metas[grau]; return h('li', { key: id, className: 'cq' }, h(Medalha, { cor: meta.medal, figura: id }), h('div', { className: 'cq-texto' }, el('p', 'cq-topo', h('b', null, c.nome), h(Coins, { amount: meta.coins })), el('p', 'cq-frase', c.frase))); })),
-  h('button', { type: 'button', 'data-vai': 'Fim da partida/Várias de uma vez', className: 'carimbo menu-carimbo carimbo-grande carimbo-ouro' }, 'Voltar'));
-const fim = ({ cause = 'NORMAL', venceu = true, historia = HISTORIA, revanche = false, nomes = NOMES, treino, guardar, lista, ...xp }) => {
+const Lista = ({ medalhas, volta }) => h(Modal, { open: true, onClose() {}, labelledBy: 'cq-lista-tit', className: 'cq-dialogo w-[min(92vw,26rem)]' },
+  h('h2', { id: 'cq-lista-tit', className: 'cq-dialogo-tit textura' }, `${medalhas.length} medalhas nesta partida`),
+  h('ul', { className: 'cq-lista', tabIndex: 0, 'aria-labelledby': 'cq-lista-tit' }, medalhas.map(([id, grau]) => { const c = de(id), meta = c.metas[grau]; return h('li', { key: id, className: 'cq' }, h(Medalha, { cor: meta.medal, figura: id }), h('div', { className: 'cq-texto' }, el('p', 'cq-topo', h('b', null, c.nome), h(Coins, { amount: meta.coins })), el('p', 'cq-frase', c.frase), meta.title ? h(Titulo, { ganho: true }, `Título “${meta.title}”`) : null, h('span', { className: 'sr-only' }, `Medalha de ${meta.medal}`))); })),
+  h('button', { type: 'button', 'data-vai': `Fim da partida/${volta}`, className: 'carimbo menu-carimbo carimbo-grande carimbo-ouro' }, 'Voltar'));
+const fim = ({ cause = 'NORMAL', venceu = true, historia = HISTORIA, revanche = false, nomes = NOMES, treino, guardar, lista, volta, ...xp }) => {
   const result = { kind: 'WIN', winner: venceu ? 'p1' : 'p2', reason: 'HP' };
   return h('main', { className: 'px-partida' }, h('div', { className: 'px-mesa', 'aria-hidden': true }, h('i'), h('i')),
     h(AnimContext, { value: { ...IDLE_ANIM, reduced: true } }, h(EndPanel, {
       outcome: { result, cause, durationMs: 9 * 60000 + 24000 }, score: { p1: 2, p2: 1 }, me: 'p1', names: treino ? { self: 'Bia', opponent: `Bot ${treino}` } : nomes, mineWants: false, theirsWants: revanche, away: false, disabled: false,
-      onRematch() {}, onNewRoom() {}, newRoomLabel: treino ? copy.BACK_HOME_LABEL : undefined, onHome: treino ? undefined : () => {}, onReview() {}, saveNote: guardar, story: historia, xp: h(Ganho, xp) }), lista ? h(Lista, { medalhas: lista }) : null));
+      onRematch() {}, onNewRoom() {}, newRoomLabel: treino ? copy.BACK_HOME_LABEL : undefined, onHome: treino ? undefined : () => {}, onReview() {}, saveNote: guardar, story: historia, xp: h(Ganho, xp) }), lista ? h(Lista, { medalhas: lista, volta }) : null));
 };
 const PRIMEIRA = [['primeiro-riso', 0], ['estreia', 0], ['achei-alguem', 0], ['quatro-na-mesa', 0]];
+const VARIAS = { antes: 80, ganho: 100, guizos: 12, conquista: { id: 'primeiro-riso', mais: 3, abre: 'As quatro, na lista' } };
+/** O pior caso: oito de uma vez, com nível novo, nomes no limite, pedido de revanche e aviso de que não guardou. */
+const OITO = [['ultima-gargalhada', 0], ['juizo-final', 0], ['virada-de-mesa', 0], ['por-um-fio', 0], ['terra-arrasada', 0], ['riso-solto', 0], ['quatro-na-mesa', 0], ['de-volta-a-mesa', 0]];
+const CHEIO = { antes: 930, ganho: 300, guizos: 13, nomes: LONGOS, revanche: true, guardar: 'Não deu para guardar esta partida.', conquista: { id: 'ultima-gargalhada', mais: 7, abre: 'As oito, na lista' } };
 
 // ----- Os desenhos -----
 const Folha = ({ grupo }) => h('figure', null, h('figcaption', null, h('b', null, grupo.nome)), h('ul', { className: 'de-folha' }, grupo.lista.map((c) => h('li', { key: c.id }, h(Medalha, { cor: c.metas.at(-1).medal, figura: c.id }), c.nome))));
@@ -194,14 +198,14 @@ const CENAS = {
   },
   Jornada: {
     'Com três': jornada({ painel: { ganhas: ganhasEm(MEIO), ultimas: ULTIMAS }, rola: 'conquistas' }), 'Com uma': jornada({ xp: 20, saldo: 12, painel: { ganhas: 1, ultimas: [['estreia', 'bronze', 'Hoje']] }, ovo: false, movimentos: [['Conquista: Estreia', 'Hoje, 21h40', 10], ['Derrota', 'Hoje, 21h40', 2]], rola: 'conquistas' }), 'Com nenhuma': jornada({ xp: 0, saldo: 0, painel: { ganhas: 0, ultimas: [] }, ovo: false, movimentos: [], rola: 'conquistas' }),
-    'Mochila com título': jornada({ painel: { ganhas: ganhasEm(MEIO), ultimas: ULTIMAS }, titulos: ['Cem Risos'], rola: 'mochila' }), 'A 7ª Carta do dia': jornada({ xp: 700, saldo: 158, viradas: 7, ovo: false, conquista: { id: 'da-casa' }, painel: { ganhas: 9, ultimas: [['da-casa', 'bronze', 'Hoje'], ['me-da-outra', 'bronze', 'Ontem'], ['muralha', 'bronze', 'Ontem']] } }),
+    'Mochila com título': jornada({ painel: { ganhas: ganhasEm(MEIO) + 1, ultimas: [['riso-solto', 'ouro', 'Hoje'], ...ULTIMAS.slice(0, 2)] }, titulos: ['Cem Risos'], saldo: 1387, movimentos: [MOVIMENTOS[0], ['Conquista: Riso solto', 'Hoje, 21h40', 100], ...MOVIMENTOS.slice(1)], rola: 'mochila' }), 'A 7ª Carta do dia': jornada({ xp: 700, saldo: 158, viradas: 7, ovo: false, conquista: { id: 'da-casa' }, painel: { ganhas: 9, ultimas: [['da-casa', 'bronze', 'Hoje'], ['me-da-outra', 'bronze', 'Ontem'], ['muralha', 'bronze', 'Ontem']] } }),
   },
   'Fim da partida': {
-    'Uma conquista': fim({ antes: 2720, ganho: 100, guizos: 13, conquista: { id: 'por-um-fio' } }), 'Várias de uma vez': fim({ antes: 80, ganho: 100, guizos: 12, conquista: { id: 'primeiro-riso', mais: 3 } }), 'As quatro, na lista': fim({ antes: 80, ganho: 100, guizos: 12, conquista: { id: 'primeiro-riso', mais: 3 }, lista: PRIMEIRA }),
-    'Na derrota': fim({ antes: 2720, ganho: 20, guizos: 2, venceu: false, historia: PERDA, conquista: { id: 'fregues-da-feira' } }), 'Com um título': fim({ antes: 4350, ganho: 300, guizos: 14, conquista: { id: 'juizo-final' } }), 'Uma secreta': fim({ antes: 4350, ganho: 300, guizos: 11, conquista: { id: 'ultima-gargalhada', mais: 1 } }),
+    'Uma conquista': fim({ antes: 2720, ganho: 100, guizos: 13, conquista: { id: 'por-um-fio' } }), 'Várias de uma vez': fim(VARIAS), 'As quatro, na lista': fim({ ...VARIAS, lista: PRIMEIRA, volta: 'Várias de uma vez' }),
+    'Na derrota': fim({ antes: 2720, ganho: 20, guizos: 2, venceu: false, historia: PERDA, conquista: { id: 'fregues-da-feira' } }), 'Com um título': fim({ antes: 4350, ganho: 300, guizos: 14, conquista: { id: 'juizo-final' } }), 'Uma secreta': fim({ antes: 4350, ganho: 300, guizos: 11, conquista: { id: 'ultima-gargalhada' } }),
     'Com nível novo e ovo': fim({ antes: 930, ganho: 100, guizos: 11, conquista: { id: 'riso-solto' } }), 'No treino': fim({ antes: 2720, ganho: 30, treino: 'difícil', conquista: { id: 'domador-de-robos' } }), 'Treino, limite gasto': fim({ antes: 2720, ganho: 0, treino: 'difícil', nota: 'Você chegou ao limite de hoje no treino: esta vitória não vale XP nem conquista' }),
     'Mesma pessoa, limite': fim({ antes: 2720, ganho: 0, nota: 'Limite de hoje com Caio: esta não vale XP, guizos nem conquista' }),
-    'Painel mais cheio': fim({ antes: 930, ganho: 300, guizos: 13, nomes: LONGOS, revanche: true, guardar: 'Não deu para guardar esta partida.', conquista: { id: 'ultima-gargalhada', mais: 3 } }),
+    'Painel mais cheio': fim(CHEIO), 'As oito, na lista': fim({ ...CHEIO, lista: OITO, volta: 'Painel mais cheio' }),
   },
   Medalhas: { 'As 31': h(Desenhos), 'As três cores': h(Cores) },
 };

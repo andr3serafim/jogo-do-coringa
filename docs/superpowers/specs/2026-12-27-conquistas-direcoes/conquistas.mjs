@@ -48,7 +48,7 @@ export const GRUPOS = [
   ] },
   { nome: 'Secretas', lista: [
     { id: 'ultima-gargalhada', secreta: true, nome: 'Última gargalhada', frase: 'Quem ri por último chama o dragão.', faz: 'Vencer pelo Juízo Final com 25% da vida inicial ou menos', metas: uma(O, 100, 'Quem Ri por Último') },
-    { id: 'dois-raios', secreta: true, nome: 'Dois raios', frase: 'Dizem que não cai duas vezes no mesmo lugar.', faz: 'Girar o Slot da Sorte duas vezes na mesma partida', metas: uma(P, 40) },
+    { id: 'dois-raios', secreta: true, nome: 'Dois raios', frase: 'Dizem que não cai duas vezes no mesmo lugar.', faz: 'Ganhar duas cartas no Slot da Sorte na mesma partida', metas: uma(P, 40) },
   ] },
   { nome: 'Casa', lista: [
     { id: 'da-casa', nome: 'Da casa', frase: 'A porta já até conhece a sua mão.', faz: (goal) => `Virar a Carta do dia em ${goal} dias, somados`, metas: tres([7, 30, 100], [10, 30, 75]) },

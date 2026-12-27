@@ -226,8 +226,11 @@ Em `docs/superpowers/specs/2026-12-27-conquistas-direcoes/prototipo.html`, com o
 
 **Feito em 27/12/2026, à espera da aprovação do autor, item a item.** Conferido em 360 × 640, 390 × 664, 390 × 844, 1366 × 650 e 1366 × 768. O que o protótipo muda ou acrescenta, e só vale com o sim dele:
 
-- **"e mais 3"** abre a lista "Medalhas desta partida" por cima do painel, em vez de levar a `/conquistas` (decisão 8): a saída pelo link tiraria a pessoa da sala e da Revanche.
+- **"e mais 3"** abre a lista "4 medalhas nesta partida" por cima do painel, em vez de levar a `/conquistas` (decisão 8): a saída pelo link tiraria a pessoa da sala e da Revanche. Com oito, só a lista rola.
 - **A história da partida** dá lugar à medalha onde os dois não cabem: primeiro "A virada", depois o resto dela.
+- **No PC com menos de 700 px de altura**, "A virada" some também sem medalha, e o painel do fim passa a usar 96% da altura. Muda uma tela que já existe.
+- **As 31 figuras são novas.** O plano previa aproveitar 13 do jogo.
+- **Dois raios** diz "Ganhar duas cartas no Slot da Sorte na mesma partida", e **A quinta igual**, "Ganhar uma carta no Slot da Sorte": é o que o registro guarda (decisão 4). O §6 falava em girar.
 - **O placar** diz quantas medalhas há de cada cor, sem "de quantas": o total por cor revelaria a cor das secretas.
 
 ---
