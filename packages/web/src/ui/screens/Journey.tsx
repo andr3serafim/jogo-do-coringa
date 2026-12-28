@@ -38,6 +38,8 @@ import { pieceUrl } from '../coins/art.ts';
 import { Backpack } from '../coins/Backpack.tsx';
 import { Coins } from '../coins/Coin.tsx';
 import { DailyCard, WaitingCard } from '../coins/DailyCard.tsx';
+import { useMail } from '../mail-context.ts';
+import { BlockedPanel } from '../menu/BlockedNotice.tsx';
 import { useCountUp, type CountUp } from '../coins/useCountUp.ts';
 import { useWallet, type WalletState } from '../coins/useWallet.ts';
 import { LevelBar } from '../level/LevelBar.tsx';
@@ -244,9 +246,10 @@ function Top({ line, balance }: { line: string; balance: CountUp | null }) {
 /** A Jornada de uma conta. Trocou a conta, é outra (`key`): nenhum número passa de uma para a outra. */
 function MyJourney({ loadTable }: JourneyProps) {
   const { store, status, progress } = useProgress();
+  const { blocked } = useMail();
   const { reduced } = useMenuMotion();
   const [table, setTable] = useState<XpTable | null>(null);
-  const on = progress !== null && progress.coins !== null;
+  const on = !blocked && progress !== null && progress.coins !== null;
   const state = useWallet(on);
   const wallet = on ? state.wallet : null;
   const balance = useCountUp(wallet?.coins ?? null, reduced);
@@ -269,7 +272,9 @@ function MyJourney({ loadTable }: JourneyProps) {
   return (
     <>
       <Top line={journeyLine(progress)} balance={balance} />
-      {progress !== null ? (
+      {blocked ? (
+        <BlockedPanel />
+      ) : progress !== null ? (
         <>
           {!on ? null : state.status === 'failed' ? (
             <Retry title={progress.card === null ? BAG_TITLE : CARD_TITLE} text={NO_WALLET_TEXT} ask={state.ask} order={0} />

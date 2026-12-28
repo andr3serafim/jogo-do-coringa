@@ -278,6 +278,14 @@ describe('os encerramentos', () => {
     expect(window.location.pathname).toBe('/jogar');
   });
 
+  it('a conta bloqueada só pode treinar: nem buscar de novo, nem chamar um amigo', () => {
+    const { receive } = setup();
+    receive({ t: 'ended', reason: 'ACCOUNT_BLOCKED' });
+    expect(screen.getByRole('heading', { level: 1, name: 'Sua conta está bloqueada' })).toHaveFocus();
+    expect(screen.getByText('Você ainda pode treinar. Para falar com a gente, use o contato em Privacidade.')).toBeVisible();
+    expect(screen.getAllByRole('button').map((one) => one.textContent)).toEqual(['Treinar com o bot']);
+  });
+
   it('outra aba: "Usar aqui" volta à fila sem contar busca nova', () => {
     const { queue, drop, open } = setup();
     drop(4009);

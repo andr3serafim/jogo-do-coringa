@@ -2,9 +2,10 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { progressOf } from '../../src/app/progress.ts';
 import Journey from '../../src/ui/screens/Journey.tsx';
 import { progressOfLevel9, xpGame } from '../progress-fixtures.ts';
-import { fakeAccount, flush, type AccountOptions } from './account-harness.tsx';
+import { blockedError, fakeAccount, flush, type AccountOptions } from './account-harness.tsx';
 import { memoryStore, seriousViolations } from './support.tsx';
 import { MenuThemeProvider } from '../../src/ui/menu/menu-theme.tsx';
 
@@ -125,5 +126,29 @@ describe('a Jornada', () => {
     expect(screen.getByRole('button', { name: 'Entrar com Google' })).toBeInTheDocument();
     expect(load).not.toHaveBeenCalled();
     expect(loadTable).not.toHaveBeenCalled();
+  });
+
+  describe('a conta bloqueada', () => {
+    const notice = () => screen.getByRole('region', { name: 'Sua conta está bloqueada' });
+
+    it('vê o aviso, com o treino, sem "Tentar de novo"', async () => {
+      const { container } = await setup({ blocked: true });
+      expect(notice()).toHaveTextContent('Você ainda pode treinar. Para falar com a gente, use o contato em Privacidade.');
+      expect(screen.getByRole('link', { name: 'Treinar' })).toHaveAttribute('href', '/treinar');
+      expect(screen.queryByRole('button')).toBeNull();
+      expect(await seriousViolations(container)).toEqual([]);
+    });
+
+    it('também quando o nível já tinha chegado antes, e a resposta boa traz a Jornada de volta', async () => {
+      const { auth, controller } = await setup();
+      expect(panel('Seu nível')).toBeVisible();
+      auth.progress.mockRejectedValueOnce(blockedError());
+      await act(async () => void (await progressOf(controller).refresh()));
+      expect(notice()).toBeVisible();
+      expect(screen.queryByRole('region', { name: 'Seu nível' })).toBeNull();
+      await act(async () => void (await progressOf(controller).refresh()));
+      expect(panel('Seu nível')).toBeVisible();
+      expect(screen.queryByRole('region', { name: 'Sua conta está bloqueada' })).toBeNull();
+    });
   });
 });

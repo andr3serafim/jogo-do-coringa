@@ -135,8 +135,12 @@ export class ProgressStore {
           return port.recordTraining(id, level);
         });
         gained = parseTrainingXp(await limited(request));
-      } catch {
-        // Tenta de novo, até acabarem as esperas.
+      } catch (error) {
+        if (bankCode(error) === BLOCKED_CODE) {
+          if (this.#sync() === owner) mailOf(this.#controller).noteBlock(true);
+          return { kind: 'off' };
+        }
+        // O resto se tenta de novo, até acabarem as esperas.
       }
       if (gained !== null) break;
     }

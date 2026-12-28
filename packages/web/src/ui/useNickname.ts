@@ -3,6 +3,8 @@ import { normalizeNickname } from '@coringa/protocol';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { RoomApi } from '../app/room-api.ts';
 import { loadNickname, type KeyValueStore } from '../model/storage.ts';
+import { useAccount } from './account-context.ts';
+import { useMail } from './mail-context.ts';
 import { useProgress } from './progress-context.ts';
 import { keptText, NICKNAME_ERROR, refusalText } from './text.ts';
 
@@ -21,10 +23,18 @@ export interface NicknameState {
   refuse: (text: string) => void;
   /** O apelido com que jogar, ou `null`: a tela já diz por quê, ou a pessoa saiu dela durante a espera (no máximo 2 s). */
   settle: () => Promise<string | null>;
+  /** O servidor disse, nesta visita, que a conta está bloqueada: a tela troca os formulários pelo aviso. */
+  blocked: boolean;
+  /** O servidor acabou de dizer isso. */
+  block: () => void;
 }
 
 export function useNickname(api: RoomApi, store: KeyValueStore): NicknameState {
   const { store: own } = useProgress();
+  const { account, controller } = useAccount();
+  const { store: mail } = useMail();
+  /** A conta recusada. Quem entra com outra na mesma tela volta aos formulários. */
+  const [refused, setRefused] = useState<string | null>(null);
   const field = useRef<HTMLInputElement>(null);
   const [typed, setTyped] = useState<string | null>(null);
   const [saved] = useState(() => loadNickname(store));
@@ -48,6 +58,13 @@ export function useNickname(api: RoomApi, store: KeyValueStore): NicknameState {
     field.current?.focus();
   }
 
+  function block() {
+    // Trocou de conta com o pedido no ar: a recusa não é da que está aqui agora.
+    if (account === null || controller?.getSnapshot()?.id !== account.id) return;
+    setRefused(account.id);
+    mail?.noteBlock(true);
+  }
+
   async function settle(): Promise<string | null> {
     setError(null);
     setKept(null);
@@ -58,6 +75,10 @@ export function useNickname(api: RoomApi, store: KeyValueStore): NicknameState {
     if (own === null || api.claim === undefined) return valid;
     const claim = await own.claimNickname(valid, api.claim, typed !== null);
     if (!live.current) return null;
+    if (claim.kind === 'blocked') {
+      block();
+      return null;
+    }
     if (claim.kind === 'refused') {
       refuse(refusalText(claim));
       return null;
@@ -84,5 +105,7 @@ export function useNickname(api: RoomApi, store: KeyValueStore): NicknameState {
     field,
     refuse,
     settle,
+    blocked: account !== null && refused === account.id,
+    block,
   };
 }

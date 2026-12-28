@@ -7,6 +7,7 @@ import type { AccountController } from '../../src/app/account.ts';
 import { ACCOUNT_KEY } from '../../src/model/account.ts';
 import type { XpGame } from '../../src/model/progress.ts';
 import type { KeyValueStore } from '../../src/model/storage.ts';
+import { mailOf } from '../../src/app/mail.ts';
 import { progressOfLevel9, xpGame } from '../progress-fixtures.ts';
 import { fakeAccount, flush, sessionOf, type FakeAuth } from '../ui/account-harness.tsx';
 import { dailyCard, walletOf } from '../wallet-fixtures.ts';
@@ -250,6 +251,17 @@ describe('ProgressStore', () => {
       expect(await answer).toEqual({ kind: 'failed' });
       expect(auth.recordTraining).toHaveBeenCalledTimes(3);
       expect(auth.progress).not.toHaveBeenCalled();
+    });
+
+    it('conta bloqueada: um pedido só, nada a dizer, e o Início já sabe', async () => {
+      const { controller, auth } = fakeAccount({ blocked: true });
+      const answer = progressOf(controller).recordTraining('a1', 'dificil');
+      await tick(0);
+      expect(await answer).toEqual({ kind: 'off' });
+      await tick(REQUEST_LIMIT_MS);
+      expect(auth.recordTraining).toHaveBeenCalledOnce();
+      expect(auth.progress).not.toHaveBeenCalled();
+      expect(mailOf(controller).getSnapshot().blocked).toBe(true);
     });
 
     it('o pedido pendurado conta como falha', async () => {

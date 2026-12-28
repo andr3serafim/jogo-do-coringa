@@ -956,6 +956,7 @@ export const PRIVACY_LABEL = 'Política de privacidade';
 export const BLOCKED_TITLE = 'Sua conta está bloqueada';
 export const BLOCKED_TEXT = 'Você ainda pode treinar. Para falar com a gente, use o contato em';
 export const PRIVACY_WORD = 'Privacidade';
+export const BLOCKED_TRAIN_LABEL = 'Treinar';
 export const MAIL_LABEL = 'Correio';
 /** O nome do envelope do Início, com quantas cartas esperam. */
 export const mailLabel = (count: number): string => (count === 0 ? MAIL_LABEL : `${MAIL_LABEL}, ${count} por abrir`);
