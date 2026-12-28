@@ -1,5 +1,4 @@
-import type { LogLine } from '../core/types.ts';
-import { isBlocked } from './bank.ts';
+import { isBlocked, logBankFailure } from './bank.ts';
 import type { BankEnv } from './bank.ts';
 
 /**
@@ -10,7 +9,6 @@ export async function isAccountBlocked(account: string | undefined, env: BankEnv
   if (account === undefined) return false;
   const reply = await isBlocked(account, env);
   if (reply.ok) return reply.value;
-  const { status, code } = reply;
-  console.log(JSON.stringify({ evt: 'bank.failed', code: '', fn: 'is_blocked', status, ...(code === undefined ? {} : { reason: code }) } satisfies LogLine));
+  logBankFailure('is_blocked', reply);
   return false;
 }

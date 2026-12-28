@@ -1,6 +1,6 @@
 import type { XpTable } from '@coringa/protocol';
 import type { Receipt } from '../core/receipts.ts';
-import type { Card } from '../core/types.ts';
+import type { Card, LogLine } from '../core/types.ts';
 import { withDeadline } from './deadline.ts';
 
 /** `status` 0: o banco nem chegou a responder. */
@@ -95,6 +95,17 @@ export function seatCard(account: string, env: BankEnv): Promise<Reply<Card>> {
 /** Se a conta está bloqueada. É a única pergunta que segura quem quer jogar: por isso o prazo curto. */
 export function isBlocked(account: string, env: BankEnv): Promise<Reply<boolean>> {
   return ask('is_blocked', { account }, env, (value) => (typeof value === 'boolean' ? value : undefined), DOOR_TIMEOUT_MS);
+}
+
+/** Soma um aos acessos de hoje, de quem tem conta ou de quem não tem. Não leva mais nada. */
+export function countVisit(signed: boolean, env: BankEnv): Promise<Reply<null>> {
+  return ask('count_visit', { signed }, env, () => null);
+}
+
+/** Uma pergunta que ficou sem resposta: só a função e o motivo. */
+export function logBankFailure(fn: string, { status, code }: BankFailure): void {
+  const line: LogLine = { evt: 'bank.failed', code: '', fn, status, ...(code === undefined ? {} : { reason: code }) };
+  console.log(JSON.stringify(line));
 }
 
 /** Quanto cada fim de partida vale; `null` com o XP desligado. */

@@ -1,3 +1,4 @@
+import { waitUntil } from 'cloudflare:workers';
 import { CLOSE, HP_CHOICES, LIMITS, generateCode, normalizeCode, normalizeNickname } from '@coringa/protocol';
 import type { XpTable } from '@coringa/protocol';
 import { CreateRoomBodySchema, JoinRoomBodySchema, NicknameBodySchema } from '@coringa/protocol/schemas';
@@ -6,7 +7,7 @@ import { encodePlace, PLACE_HEADER, placeFrom } from '../core/place.ts';
 import { ROOM_LIMITS } from '../core/timers.ts';
 import { sha256Hex } from '../core/tokens.ts';
 import type { LogLine } from '../core/types.ts';
-import { claimNickname, xpTable } from './bank.ts';
+import { claimNickname, countVisit, logBankFailure, xpTable } from './bank.ts';
 import type { BankFailure } from './bank.ts';
 import { isAccountBlocked } from './blocked.ts';
 import { accountFrom, bearerOf } from './login-keys.ts';
@@ -214,8 +215,8 @@ async function queueStats(request: Request, env: Env & { STATS_TOKEN?: string },
   return json(await env.QUEUE.getByName(QUEUE_NAME).stats(days), 200);
 }
 
-function bankDown(fn: string, { status, code }: BankFailure): Response {
-  log({ evt: 'bank.failed', code: '', fn, status, ...(code === undefined ? {} : { reason: code }) });
+function bankDown(fn: string, failure: BankFailure): Response {
+  logBankFailure(fn, failure);
   return unavailable();
 }
 
@@ -262,6 +263,28 @@ async function reserveNickname(request: Request, env: Env, ip: string): Promise<
   }
 }
 
+/** O `signed` do corpo do acesso; `null` se ele não serve. */
+async function readSigned(request: Request): Promise<boolean | null> {
+  try {
+    const body = JSON.parse((await readBody(request)) ?? '') as { signed?: unknown } | null;
+    return typeof body?.signed === 'boolean' ? body.signed : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Um acesso ao jogo (painel, §6): só o próprio site conta, e só vai ao banco se há conta ou não. É sempre 204, sem dizer se contou e sem esperar
+ * o banco. O limite tem chave própria: abrir o jogo não gasta o de entrar em sala.
+ */
+async function visit(request: Request, env: Env, url: URL, ip: string): Promise<Response> {
+  if (request.headers.get('Origin') === url.origin && (await env.JOIN_LIMITER.limit({ key: `visit:${ip}` })).success) {
+    const signed = await readSigned(request);
+    if (signed !== null) waitUntil(countVisit(signed, env).then((reply) => (reply.ok ? undefined : logBankFailure('count_visit', reply))));
+  }
+  return new Response(null, { status: 204 });
+}
+
 export async function handle(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const ip = request.headers.get('cf-connecting-ip') ?? 'local';
@@ -281,6 +304,9 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   }
   if (url.pathname === '/api/xp') {
     return request.method === 'GET' ? xpWorth(env, ip) : notFound();
+  }
+  if (url.pathname === '/api/visit') {
+    return request.method === 'POST' ? visit(request, env, url, ip) : notFound();
   }
   if (url.pathname === '/api/queue/ws') {
     return request.method === 'GET' ? openQueue(request, env, url, ip) : notFound();
