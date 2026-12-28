@@ -6,7 +6,7 @@
  */
 .menu {
   --menu-texto: var(--color-papel);
-  --menu-texto-2: color-mix(in oklab, var(--color-papel) 80%, transparent);
+  --menu-texto-2: color-mix(in oklab, var(--color-papel) 94%, transparent);
   --menu-linha: color-mix(in oklab, var(--color-papel) 20%, transparent);
   --menu-placa: linear-gradient(180deg, #37906a, #1f6c4c 52%, #175539);
   --menu-pe: color-mix(in oklab, black 22%, transparent);
@@ -21,10 +21,10 @@
   color: var(--menu-texto);
 }
 
-/* Os dois fundos, parados: uma cor, uma luz suave no alto e um motivo só. */
+/* Os dois temas. O fundo deles é o pano (`menu-pano.css`); a cor daqui é a que aparece por trás dele. */
 .menu[data-tema='pink'] {
   --menu-texto: var(--color-tinta);
-  --menu-texto-2: color-mix(in oklab, var(--color-tinta) 76%, transparent);
+  --menu-texto-2: color-mix(in oklab, var(--color-tinta) 86%, transparent);
   --menu-linha: color-mix(in oklab, var(--color-tinta) 20%, transparent);
   /* As placas do rosa são de papel claro sobre o fundo (nada de preto por cima, que turvava o rosa): a luz em cima, o pé num rosa-vinho
      translúcido e a sombra no mesmo tom. */
@@ -36,16 +36,8 @@
   background-color: #eda4b9;
 }
 
-.menu[data-tema='pink'] .menu-fundo {
-  background: radial-gradient(110% 70% at 50% 28%, #fcd3df 0%, #f0abbf 50%, #e594ab 100%);
-}
-
 .menu[data-tema='green'] {
   background-color: #175f42;
-}
-
-.menu[data-tema='green'] .menu-fundo {
-  background: radial-gradient(110% 70% at 50% 30%, #23805a 0%, #175f42 50%, #0c3b29 100%);
 }
 
 .menu-fundo {
@@ -59,23 +51,9 @@
   position: absolute;
 }
 
-.menu-grao {
-  inset: 0;
-  opacity: 0.55;
-}
-
-.menu-vinheta {
-  inset: 0;
-  background: radial-gradient(120% 85% at 50% 40%, transparent 58%, rgb(0 0 0 / 0.3) 100%);
-}
-
-.menu[data-tema='pink'] .menu-vinheta {
-  background: radial-gradient(120% 85% at 50% 40%, transparent 66%, rgb(140 40 75 / 0.12) 100%);
-}
-
 /* Rosa: a moldura dupla da capa de folheto, com os losangos nos cantos. */
 .menu-moldura {
-  inset: 14px;
+  inset: calc(var(--pano-borda) + 8px);
   border: 1.5px solid color-mix(in oklab, var(--color-tinta) 30%, transparent);
 }
 
@@ -116,17 +94,17 @@
 
 /* Verde: o filete de ouro da borda da mesa e a costura por dentro. */
 .menu-trilho {
-  inset: 14px;
-  border: 1.5px solid color-mix(in oklab, var(--color-ouro) 32%, transparent);
-  border-radius: 44px;
+  inset: calc(var(--pano-borda) + 9px);
+  border: 1.5px solid color-mix(in oklab, var(--color-ouro) 55%, transparent);
+  border-radius: 26px;
 }
 
 .menu-trilho::after {
   content: '';
   position: absolute;
   inset: 6px;
-  border: 1.5px dashed color-mix(in oklab, var(--color-papel) 13%, transparent);
-  border-radius: 38px;
+  border: 1.5px dashed color-mix(in oklab, var(--color-papel) 26%, transparent);
+  border-radius: 20px;
 }
 
 /* A coluna de cada tela. */
@@ -138,7 +116,8 @@
   width: 100%;
   max-width: 30rem;
   margin: 0 auto;
-  padding: 28px 22px 40px;
+  /* Em cima e embaixo, a borda do pano entra na folga: o título e o fim da página nunca encostam no filete. */
+  padding: calc(28px + var(--pano-borda)) 22px calc(40px + var(--pano-borda));
 }
 
 /* A coluna das Opções abre um pouco do tablet para cima: os cinco pares da aparência lado a lado, como no menu da partida. */

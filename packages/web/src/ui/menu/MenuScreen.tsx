@@ -1,7 +1,6 @@
 // A tela fora da mesa no Folheto (spec 2026-11-18-menus-folheto-design.md §3, §4): um `<main>` sobre o fundo do tema (rosa com a
-// moldura da capa, ou verde com o filete e a costura da mesa), parado, com o grão do papel e a vinheta. No Início, o fundo é o pano com a borda e a
-// trama dos decks (`MenuWeave`). O filtro da textura dos títulos
-// (`#textura-aspera`, o mesmo da mesa) mora aqui: a mesa e o menu nunca estão montados juntos.
+// moldura da capa, ou verde com o filete e a costura da mesa), parado: a borda, o pano e a trama dos decks (`MenuWeave`), iguais em todas as
+// telas. O filtro da textura dos títulos (`#textura-aspera`, o mesmo da mesa) mora aqui: a mesa e o menu nunca estão montados juntos.
 import type { ReactNode } from 'react';
 import { InMenuContext, useMenuMotion, useMenuTheme } from './menu-theme.tsx';
 import { MenuWeave } from './MenuWeave.tsx';
@@ -18,9 +17,9 @@ export function MenuScreen({ children, home = false }: MenuScreenProps) {
   const { theme } = useMenuTheme();
   const { reduced } = useMenuMotion();
   return (
-    <main className="menu" data-tema={theme} data-inicio={home ? '' : undefined} data-pano={home ? '' : undefined} data-movimento-reduzido={reduced ? '' : undefined}>
+    <main className="menu" data-tema={theme} data-inicio={home ? '' : undefined} data-movimento-reduzido={reduced ? '' : undefined}>
       <div className="menu-fundo" aria-hidden="true">
-        {home ? <MenuWeave /> : <div className="menu-grao grao" />}
+        <MenuWeave />
         {theme === 'pink' ? (
           <div className="menu-moldura">
             <i />
@@ -31,7 +30,6 @@ export function MenuScreen({ children, home = false }: MenuScreenProps) {
         ) : (
           <div className="menu-trilho" />
         )}
-        {home ? null : <div className="menu-vinheta" />}
         <svg width="0" height="0" focusable="false">
           <filter id="textura-aspera">
             <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves={2} result="ruido" />

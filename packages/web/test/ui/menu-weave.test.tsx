@@ -1,4 +1,4 @@
-// O pano do Início (autor, 2026-12-28): "Ter regra no repositório para sempre acrescentar a trama nova quando um deck for criado". A trama sai da
+// O pano das telas do menu (autor, 2026-12-28): "Ter regra no repositório para sempre acrescentar a trama nova quando um deck for criado". A trama sai da
 // lista de decks; estes testes reprovam o deck novo que entrar em `DECK_IDS` sem emblema, com o emblema de outro ou fora do pano.
 import { DECK_IDS } from '@coringa/protocol';
 import { render } from '@testing-library/react';
@@ -20,7 +20,7 @@ function screenOf(home: boolean) {
   return container;
 }
 
-describe('a trama do pano do Início', () => {
+describe('a trama do pano dos menus', () => {
   it.each(DECK_IDS)('o deck %s tem um emblema desenhado, só dele', (deck) => {
     const drawn = renderToStaticMarkup(<svg>{DECK_SHAPE[deck]}</svg>);
     expect(drawn).toMatch(/<(path|circle|ellipse|rect|polygon)\b/);
@@ -40,9 +40,7 @@ describe('a trama do pano do Início', () => {
     }
   });
 
-  it('o pano é do Início: as outras telas do menu seguem com o fundo de papel', () => {
-    const other = screenOf(false);
-    expect(other.querySelector('.menu-pano')).toBeNull();
-    expect(other.querySelector('.menu-grao')).not.toBeNull();
+  it.each([true, false])('o pano é o fundo de toda tela do menu (Início: %s)', (home) => {
+    expect(screenOf(home).querySelectorAll('.menu-fundo > .menu-pano')).toHaveLength(1);
   });
 });

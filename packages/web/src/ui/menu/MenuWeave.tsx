@@ -1,5 +1,5 @@
-// O pano do Início (autor, 2026-12-28): a borda da mesa (madeira no verde, vinho no rosa), o pano com o emblema de cada deck tecido numa malha de
-// ogivas e a luz do alto. Parado (o fundo que se mexe dava enjoo, `decisoes.md` 2026-11-18 (4)), decorativo e discreto: a logo e a lista vêm antes.
+// O pano das telas do menu (autor, 2026-12-28): a borda da mesa (madeira no verde, vinho no rosa), o pano com o emblema de cada deck tecido numa malha de
+// ogivas e a luz do alto. Parado (o fundo que se mexe dava enjoo, `decisoes.md` 2026-11-18 (4)), decorativo e discreto: a logo, a lista e os painéis vêm antes.
 //
 // Duas camadas. O tom (`menu-trama-tom`) multiplica o pano: o detalhe é o próprio pano mais escuro, na mesma proporção no verde e no rosa, e
 // `--trama-claro` (`menu-pano.css`) é o único número da claridade. O relevo (`menu-trama-relevo`) vem por cima e não muda com ela: a sombra por

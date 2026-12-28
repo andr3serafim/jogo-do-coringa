@@ -1,5 +1,5 @@
-/* O pano do Início (`MenuWeave.tsx`): a borda da mesa, o pano e a trama dos decks. Só vale com `data-pano` no `.menu`. */
-.menu[data-pano] {
+/* O pano das telas do menu (`MenuWeave.tsx`): a borda da mesa, o pano e a trama dos decks. Fica preso à janela: só o conteúdo rola. */
+.menu {
   /* A claridade dos detalhes da trama (os emblemas e as linhas da malha): 1.1 é 10% mais clara que a da primeira mostra, a que o autor escolheu
      (2026-12-28). É o único número a mexer: o relevo e o pano não mudam com ele. */
   --trama-claro: 1.1;
@@ -7,7 +7,7 @@
 }
 
 /* `--trama-r/g/b`: quanto do pano fica em cada detalhe, de 0 a 255, com a claridade em 1. */
-.menu[data-pano][data-tema='green'] {
+.menu[data-tema='green'] {
   --trama-r: 189;
   --trama-g: 200;
   --trama-b: 199;
@@ -24,7 +24,7 @@
   --aro-sombra: rgb(0 0 0 / 0.45);
 }
 
-.menu[data-pano][data-tema='pink'] {
+.menu[data-tema='pink'] {
   --trama-r: 222;
   --trama-g: 194;
   --trama-b: 206;
@@ -39,6 +39,13 @@
   --aro-fora: #f8dfe6;
   --aro-dentro: rgb(23 18 15 / 0.33);
   --aro-sombra: rgb(140 40 75 / 0.22);
+}
+
+/* Fora do Início, quem fica no alto é o título e o texto miúdo dele, direto no pano: o verde de lá é mais fundo e sem a luz da logo, para o papel
+   se ler (contraste AA). */
+.menu[data-tema='green']:not([data-inicio]) {
+  --pano: radial-gradient(110% 80% at 50% 26%, #1a6545 0%, #175d40 46%, #0d3f2c 100%);
+  --pano-luz: radial-gradient(120% 95% at 50% 40%, transparent 55%, rgb(0 0 0 / 0.26) 100%);
 }
 
 .menu-borda {
@@ -78,7 +85,7 @@
   background: var(--pano-luz);
 }
 
-/* A trama enfraquece devagar atrás da logo e da lista. */
+/* A trama enfraquece devagar atrás da coluna. */
 .menu-trama {
   width: 100%;
   height: 100%;
@@ -130,25 +137,9 @@
   fill: var(--trama-no);
 }
 
-/* O filete e a costura da mesa (verde) e a moldura da capa (rosa), por dentro da borda. */
-.menu[data-pano] .menu-trilho {
-  inset: calc(var(--pano-borda) + 9px);
-  border-radius: 26px;
-  border-color: color-mix(in oklab, var(--color-ouro) 55%, transparent);
-}
-
-.menu[data-pano] .menu-trilho::after {
-  border-radius: 20px;
-  border-color: color-mix(in oklab, var(--color-papel) 26%, transparent);
-}
-
-.menu[data-pano] .menu-moldura {
-  inset: calc(var(--pano-borda) + 8px);
-}
-
-/* No celular a borda afina e a malha encolhe, para mais de um emblema caber em volta da lista; ali não há lado livre, e a trama não enfraquece. */
+/* No celular a borda afina e a malha encolhe, para mais de um emblema caber em volta da coluna; ali não há lado livre, e a trama não enfraquece. */
 @media (width < 700px) {
-  .menu[data-pano] {
+  .menu {
     --pano-borda: 7px;
   }
 
