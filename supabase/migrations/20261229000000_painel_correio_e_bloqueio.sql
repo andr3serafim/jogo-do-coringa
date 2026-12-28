@@ -328,6 +328,38 @@ begin
   return private.my_letters();
 end $$;
 
+-- Bloquear de novo só troca o motivo. Ninguém bloqueia a si mesmo: ficaria sem o painel, que também passa por `private.me`.
+create function private.admin_block(player uuid, reason text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  boss uuid := private.admin();
+  words text := btrim(admin_block.reason, E' \t\r\n');
+begin
+  if player is null or player = boss or words is null or char_length(words) not between 1 and 100 then
+    raise exception 'bloqueio inválido' using errcode = '22023';
+  end if;
+  insert into private.blocks (account, reason) select u.id, words from auth.users as u where u.id = player
+  on conflict (account) do update set reason = excluded.reason;
+  if not found then
+    raise exception 'conta não existe' using errcode = 'P0002';
+  end if;
+  return private.player_json(player);
+end $$;
+
+create function private.admin_unblock(player uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  sheet jsonb;
+begin
+  perform private.admin();
+  delete from private.blocks as b where b.account = player;
+  sheet := private.player_json(player);
+  if sheet is null then
+    raise exception 'conta não existe' using errcode = 'P0002';
+  end if;
+  return sheet;
+end $$;
+
 create function public.is_blocked(account uuid) returns boolean
 language sql stable security invoker set search_path = '' as $$ select private.is_blocked(account) $$;
 create function public.count_visit(signed boolean) returns void
@@ -346,19 +378,25 @@ create function public.my_letters() returns jsonb
 language sql security invoker set search_path = '' as $$ select private.my_letters() $$;
 create function public.take_gift(letter uuid) returns jsonb
 language sql security invoker set search_path = '' as $$ select private.take_gift(letter) $$;
+create function public.admin_block(player uuid, reason text) returns jsonb
+language sql security invoker set search_path = '' as $$ select private.admin_block(player, reason) $$;
+create function public.admin_unblock(player uuid) returns jsonb
+language sql security invoker set search_path = '' as $$ select private.admin_unblock(player) $$;
 
 revoke all on function
-  private.gift_waits(private.letters), private.mail_of(uuid), private.admin_send_letter(uuid, uuid, text, integer, jsonb), private.admin_undo_letter(uuid), private.my_mail(),
-  private.my_letters(), private.take_gift(uuid), public.admin_send_letter(uuid, uuid, text, integer, jsonb), public.admin_undo_letter(uuid), public.my_mail(),
-  public.my_letters(), public.take_gift(uuid),
-  private.history_of(integer), private.admin_history(), public.admin_history(),
-  private.letter_json(private.letters), private.player_json(uuid), private.admin_players(integer), public.admin_players(integer),
-  private.is_blocked(uuid), private.admin(), private.count_visit(boolean), public.is_blocked(uuid), public.count_visit(boolean)
+  private.is_blocked(uuid), private.admin(), private.count_visit(boolean), private.letter_json(private.letters), private.player_json(uuid),
+  private.admin_players(integer), private.history_of(integer), private.admin_history(), private.gift_waits(private.letters), private.mail_of(uuid),
+  private.admin_send_letter(uuid, uuid, text, integer, jsonb), private.admin_undo_letter(uuid), private.my_mail(), private.my_letters(),
+  private.take_gift(uuid), private.admin_block(uuid, text), private.admin_unblock(uuid),
+  public.is_blocked(uuid), public.count_visit(boolean), public.admin_players(integer), public.admin_history(),
+  public.admin_send_letter(uuid, uuid, text, integer, jsonb), public.admin_undo_letter(uuid), public.my_mail(), public.my_letters(),
+  public.take_gift(uuid), public.admin_block(uuid, text), public.admin_unblock(uuid)
 from public, anon, authenticated, service_role;
 grant execute on function private.is_blocked(uuid), private.count_visit(boolean), public.is_blocked(uuid), public.count_visit(boolean) to service_role;
-grant execute on function private.admin_players(integer), public.admin_players(integer) to authenticated;
-grant execute on function private.admin_history(), public.admin_history() to authenticated;
+-- As do painel também são chamadas com a sessão da pessoa: quem as recusa é `private.admin`.
 grant execute on function
-  private.admin_send_letter(uuid, uuid, text, integer, jsonb), private.admin_undo_letter(uuid), private.my_mail(), private.my_letters(), private.take_gift(uuid),
-  public.admin_send_letter(uuid, uuid, text, integer, jsonb), public.admin_undo_letter(uuid), public.my_mail(), public.my_letters(), public.take_gift(uuid)
+  private.admin_players(integer), private.admin_history(), private.admin_send_letter(uuid, uuid, text, integer, jsonb), private.admin_undo_letter(uuid),
+  private.my_mail(), private.my_letters(), private.take_gift(uuid), private.admin_block(uuid, text), private.admin_unblock(uuid),
+  public.admin_players(integer), public.admin_history(), public.admin_send_letter(uuid, uuid, text, integer, jsonb), public.admin_undo_letter(uuid),
+  public.my_mail(), public.my_letters(), public.take_gift(uuid), public.admin_block(uuid, text), public.admin_unblock(uuid)
 to authenticated;

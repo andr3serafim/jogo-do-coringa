@@ -332,6 +332,14 @@ describe('desfazer', () => {
     expect(await moves()).toHaveLength(2);
   });
 
+  it('com o saldo já negativo por um acerto à mão, desfazer não dá guizos', async () => {
+    const id = await sent({ coins: 50 });
+    await take(id);
+    await spend(60);
+    expect(await undo(id)).toMatchObject({ coins: -10 });
+    await bank.query(`select private.deliver($1, 'autor:acerto', 'GIFT', 10)`, [ana]);
+  });
+
   it('duas vezes é o mesmo que uma, mesmo que o saldo tenha subido no meio', async () => {
     const id = await sent({ coins: 50 });
     await take(id);

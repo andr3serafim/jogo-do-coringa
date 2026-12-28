@@ -52,6 +52,22 @@ describe('as tabelas', () => {
     expect([await read('anon'), await read('authenticated', ana), await read('authenticated', boss), await read('service_role')]).toEqual(REFUSED);
   });
 
+  it('de cada função nova, só chama quem deve: as internas, ninguém', async () => {
+    const rows = await bank.query<{ name: string; roles: string }>(`
+      select distinct p.pronamespace::regnamespace || '.' || p.proname as name, array_to_string(array(
+        select r from unnest(array['anon', 'authenticated', 'service_role']) as r where has_function_privilege(r, p.oid, 'execute')), ' ') as roles
+      from pg_proc as p where p.pronamespace in ('private'::regnamespace, 'public'::regnamespace)
+        and p.proname ~ '^(is_blocked|count_visit|admin|letter_json|player_json|history_of|gift_waits|mail_of|my_mail|my_letters|take_gift)'`);
+    const open = (role: string): string[] => rows.filter(({ roles }) => roles === role).map(({ name }) => name).sort();
+    const both = (names: string[]): string[] => names.flatMap((name) => [`private.${name}`, `public.${name}`]).sort();
+    expect(open('service_role')).toEqual(both(['is_blocked', 'count_visit']));
+    expect(open('authenticated')).toEqual(
+      both(['admin_players', 'admin_history', 'admin_send_letter', 'admin_undo_letter', 'admin_block', 'admin_unblock', 'my_mail', 'my_letters', 'take_gift']),
+    );
+    expect(open('')).toEqual(['admin', 'gift_waits', 'history_of', 'letter_json', 'mail_of', 'player_json'].map((name) => `private.${name}`));
+    expect(rows).toHaveLength(28);
+  });
+
   it('a migração não diz quem administra', async () => {
     const migrated = await Bank.open();
     const rows = await migrated.query('select * from private.admins');
@@ -380,5 +396,72 @@ describe('o histórico', () => {
     await bank.query('delete from private.receipts where account = $1', [bia]);
     await bank.receipt(bia, { endedAt: await at(2 * size, '23:59:59') });
     expect((await history())[period]).toMatchObject({ games: 1, earlier: 1, back: 1 });
+  });
+});
+
+describe('bloquear e desbloquear', () => {
+  const lock = (player: string, reason: string | null, who = boss): Promise<Player | string> => call<Player>(who, 'admin_block($1, $2)', [player, reason]);
+  const unlock = (player: string): Promise<Player | string> => call<Player>(boss, 'admin_unblock($1)', [player]);
+  const blocked = (account: string): Promise<unknown> => call('', 'is_blocked($1)', [account], 'service_role');
+
+  it('só quem administra', async () => {
+    expect(await refusals('admin_block($1, $2)', [bia, 'x'])).toEqual(REFUSED);
+    expect(await refusals('admin_unblock($1)', [bia])).toEqual(REFUSED);
+    expect(await blocked(bia)).toBe(false);
+  });
+
+  it('bloqueada: a ficha diz o motivo, o servidor sabe, e ela é recusada; desbloqueada, volta com tudo o que tinha', async () => {
+    await bank.receipt(bia, { hpLeft: 200, endedAt: await at(1) });
+    await bank.query(`insert into private.letters (id, account, body) values (gen_random_uuid(), $1, 'Oi')`, [bia]);
+    const before = await sheet(bia);
+    expect(await lock(bia, '  Ofendeu gente na busca ')).toMatchObject({ id: bia, blocked: { reason: 'Ofendeu gente na busca' } });
+    expect([await blocked(bia), await blocked(ana), await call(bia, 'my_progress()')]).toEqual([true, false, 'BLOCK']);
+    expect(before.blocked).toBeNull();
+    expect(await unlock(bia)).toEqual(before);
+    expect([await blocked(bia), await call(bia, 'my_mail()')]).toEqual([false, 1]);
+  });
+
+  it('de novo, com outro motivo: troca o motivo, e a data é a da primeira vez', async () => {
+    await lock(bia, 'um');
+    await bank.query(`update private.blocks set at = now() - interval '3 days'`);
+    const { blocked: old } = await sheet(bia);
+    expect(await lock(bia, 'dois')).toMatchObject({ blocked: { reason: 'dois', at: old!.at } });
+  });
+
+  it.each([
+    ['sem motivo', null],
+    ['só espaços', '  '],
+    ['só quebras de linha', '\n\n'],
+    ['101 letras', 'x'.repeat(101)],
+  ])('recusado: %s', async (_, reason) => {
+    expect(await lock(bia, reason)).toBe('22023');
+    expect(await blocked(bia)).toBe(false);
+  });
+
+  it('cabem 100 letras', async () => {
+    expect(await lock(bia, 'x'.repeat(100))).toMatchObject({ id: bia });
+  });
+
+  it('ninguém bloqueia a si mesmo, mas quem administra pode bloquear outro que administra', async () => {
+    const other = await bank.admin();
+    expect(await lock(boss, 'eu')).toBe('22023');
+    expect(await lock(other, 'outro')).toMatchObject({ id: other });
+  });
+
+  it('conta que não existe', async () => {
+    expect([await lock(crypto.randomUUID(), 'x'), await unlock(crypto.randomUUID())]).toEqual(['P0002', 'P0002']);
+  });
+
+  it('desbloquear quem não está bloqueado não é erro', async () => {
+    expect(await unlock(bia)).toMatchObject({ id: bia, blocked: null });
+  });
+
+  it('a partida da sala em que ela já estava vale: o XP e os guizos entram, e aparecem ao desbloquear', async () => {
+    expect(await lock(bia, 'x')).toMatchObject({ id: bia });
+    await bank.receipt(bia, { opponent: ana, hpLeft: 200, endedAt: await at(0, '00:00:00') });
+    expect(await sheet(bia)).toMatchObject({ games: 1, wins: 1, level: 2 });
+    await unlock(bia);
+    // 12 da partida e 20 do nível 2.
+    expect(await call(bia, 'my_progress()')).toMatchObject({ xp: 100, coins: 32 });
   });
 });
