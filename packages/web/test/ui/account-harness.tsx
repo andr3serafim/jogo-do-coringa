@@ -11,6 +11,9 @@ import { AccountContext } from '../../src/ui/account-context.ts';
 export const sessionOf = (id = 'u1', user_metadata: object = {}, email?: string): string =>
   JSON.stringify({ access_token: 't', user: { id, email, user_metadata } });
 
+/** O que o banco responde a tudo, menos às partidas, quando a conta está bloqueada. */
+export const blockedError = (): Error => Object.assign(new Error('esta conta está bloqueada'), { code: 'BLOCK' });
+
 export type FakeAuth = { [K in keyof AuthPort]: Mock<AuthPort[K]> };
 
 export interface AccountOptions {
@@ -28,12 +31,19 @@ export interface AccountOptions {
   /** O que `my_wallet` e `turn_card` respondem (padrão: nada que dê para mostrar). */
   wallet?: unknown;
   turn?: unknown;
+  /** O que `my_mail`, `my_letters` e `take_gift` respondem (padrão: nenhuma carta). */
+  mail?: unknown;
+  letters?: unknown;
+  taken?: unknown;
+  /** A conta está bloqueada: o banco recusa tudo dela, menos as partidas, sair e excluir. */
+  blocked?: boolean;
 }
 
-export function fakeAccount({ signedIn = true, data = {}, email, store = safeStore(undefined).store, games = [], progress = null, training = { xp: 0 }, wallet = null, turn = null }: AccountOptions = {}) {
+export function fakeAccount({ signedIn = true, data = {}, email, store = safeStore(undefined).store, games = [], progress = null, training = { xp: 0 }, wallet = null, turn = null, mail = 0, letters = { letters: [], coins: null }, taken = letters, blocked = false }: AccountOptions = {}) {
   if (signedIn) store.set(ACCOUNT_KEY, sessionOf('u1', data, email));
   /** As linhas da conta, da mais nova para a mais velha. */
   const rows: GameRow[] = games.map((game) => ({ id: game.id, data: game }));
+  const reply = (value: unknown) => () => (blocked ? Promise.reject(blockedError()) : Promise.resolve(value));
   const drop = (keep: (row: GameRow) => boolean) => void rows.splice(0, rows.length, ...rows.filter(keep));
   const auth: FakeAuth = {
     signIn: vi.fn(() => Promise.resolve()),
@@ -54,11 +64,14 @@ export function fakeAccount({ signedIn = true, data = {}, email, store = safeSto
     }),
     deleteGame: vi.fn((_owner: string, id: string) => Promise.resolve(drop((row) => row.id !== id))),
     clearGames: vi.fn(() => Promise.resolve(drop(() => false))),
-    progress: vi.fn(() => Promise.resolve(progress)),
-    dismissLosses: vi.fn(() => Promise.resolve()),
-    recordTraining: vi.fn(() => Promise.resolve(training)),
-    wallet: vi.fn(() => Promise.resolve(wallet)),
-    turnCard: vi.fn(() => Promise.resolve(turn)),
+    progress: vi.fn(reply(progress)),
+    dismissLosses: vi.fn(() => (blocked ? Promise.reject(blockedError()) : Promise.resolve())),
+    recordTraining: vi.fn(reply(training)),
+    wallet: vi.fn(reply(wallet)),
+    turnCard: vi.fn(reply(turn)),
+    mail: vi.fn(reply(mail)),
+    letters: vi.fn(reply(letters)),
+    takeGift: vi.fn(reply(taken)),
   };
   const load = vi.fn(() => Promise.resolve(auth as AuthPort));
   const controller = new AccountController({ store, loadAuth: load, origin: 'https://jogo.test' });

@@ -93,6 +93,110 @@
   }
 }
 
+/* O aviso da conta bloqueada. `--aviso-alto` é o que ele tira da altura do emblema: o texto quebra em quatro, três ou duas linhas. */
+.conta-bloqueio {
+  padding: 10px 14px;
+  border: 3px solid var(--color-tinta);
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.conta-bloqueio a {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.menu[data-inicio] .menu-coluna:has(.conta-bloqueio) {
+  --aviso-alto: calc(94px + var(--inicio-vao));
+}
+
+@media (width < 360px) {
+  .menu[data-inicio] .menu-coluna:has(.conta-bloqueio) {
+    --aviso-alto: calc(116px + var(--inicio-vao));
+  }
+}
+
+@media (width >= 600px) {
+  .menu[data-inicio] .menu-coluna:has(.conta-bloqueio) {
+    --aviso-alto: calc(71px + var(--inicio-vao));
+  }
+}
+
+/* O envelope do correio, à esquerda do avatar e no alto: mais embaixo ele cobriria a logo nos celulares baixos. O lugar não depende do nível,
+   que chega depois. O toque passa 2 px do desenho para cada lado: 44 px. */
+.conta-correio {
+  position: fixed;
+  top: 10px;
+  right: 92px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--color-tinta);
+  background: var(--color-papel);
+  color: var(--color-tinta);
+}
+
+.conta-correio:not(:focus-visible) {
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.25);
+}
+
+.conta-correio::before {
+  content: '';
+  position: absolute;
+  inset: -5px;
+}
+
+.conta-correio svg {
+  width: 24px;
+  height: 24px;
+}
+
+.conta-correio-numero {
+  position: absolute;
+  top: -9px;
+  left: -11px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  border: 2px solid var(--color-tinta);
+  border-radius: 11px;
+  background: var(--color-vermelho);
+  color: var(--color-papel);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (height <= 700px) and (width < 600px) {
+  .conta-correio {
+    right: 88px;
+  }
+}
+
+@media (width >= 1024px) {
+  .conta-correio {
+    top: 58px;
+    right: 130px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .conta-correio::before {
+    inset: -3px;
+  }
+
+  .conta-correio svg {
+    width: 26px;
+    height: 26px;
+  }
+}
+
 /* O avatar e o menu da pessoa. */
 .conta-canto {
   position: fixed;

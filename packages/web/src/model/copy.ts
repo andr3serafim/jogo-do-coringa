@@ -952,6 +952,13 @@ export const SIGN_IN_LABEL = 'Entrar com Google';
 export const SIGN_IN_BUSY = 'Abrindo o Google…';
 export const SIGN_IN_FAILED = 'Não deu para entrar agora. Você pode jogar como convidado.';
 export const PRIVACY_LABEL = 'Política de privacidade';
+/** A conta bloqueada (painel, §4.2). Depois do texto vem `PRIVACY_WORD`, que é o link, e o ponto. */
+export const BLOCKED_TITLE = 'Sua conta está bloqueada';
+export const BLOCKED_TEXT = 'Você ainda pode treinar. Para falar com a gente, use o contato em';
+export const PRIVACY_WORD = 'Privacidade';
+export const MAIL_LABEL = 'Correio';
+/** O nome do envelope do Início, com quantas cartas esperam. */
+export const mailLabel = (count: number): string => (count === 0 ? MAIL_LABEL : `${MAIL_LABEL}, ${count} por abrir`);
 export const USER_MENU_LABEL = 'Sua conta';
 /** No lugar do apelido, enquanto a conta não tem um: leva a Jogar online, onde ele é pedido. */
 export const CHOOSE_NICKNAME_LABEL = 'Escolher apelido';

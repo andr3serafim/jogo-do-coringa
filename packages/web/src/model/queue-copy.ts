@@ -1,6 +1,7 @@
 // Os textos da busca de oponente (spec 2026-12-22-busca-casual §2; aprovados no protótipo). Os do painel Buscar, em Jogar online, ficam no
 // `copy.ts`: só eles entram no JavaScript inicial.
 import type { QueueEndReason } from '@coringa/protocol';
+import { BLOCKED_TEXT, BLOCKED_TITLE, PRIVACY_WORD } from './copy.ts';
 
 export const SEARCHING_TITLE = 'Procurando oponente…';
 export const RECONNECTING_TITLE = 'Reconectando…';
@@ -61,7 +62,7 @@ const END: Record<QueueEndReason | 'REFUSED', EndCopy> = {
   FULL: { title: 'Muita gente buscando agora', line: 'Tente em instantes.' },
   DAY_LIMIT: { title: 'A busca atingiu o limite de hoje', line: 'Volte mais tarde ou chame um amigo pelo link.' },
   BAD_NICKNAME: { title: 'Escolha outro apelido', line: 'Este não pode ser usado na busca.' },
-  ACCOUNT_BLOCKED: { title: 'Sua conta está bloqueada', line: 'Você ainda pode treinar. Para falar com a gente, use o contato em Privacidade.' },
+  ACCOUNT_BLOCKED: { title: BLOCKED_TITLE, line: `${BLOCKED_TEXT} ${PRIVACY_WORD}.` },
   REFUSED: { title: 'Não deu para buscar agora', line: 'Tente de novo em instantes.' },
 };
 

@@ -5,8 +5,9 @@ import type { TrainingLevel } from '../model/local-room.ts';
 import { settleNickname, type Claim } from '../model/nickname-claim.ts';
 import { parseProgress, parseTrainingXp, type Progress, type XpGame } from '../model/progress.ts';
 import type { Wallet } from '../model/wallet.ts';
-import type { AccountController } from './account.ts';
+import { BLOCKED_CODE, bankCode, type AccountController } from './account.ts';
 import { limited } from './limited.ts';
+import { mailOf } from './mail.ts';
 
 export interface ProgressSnapshot {
   /** `failed`: a última pergunta não deu certo; o `progress` é o que já se sabia. */
@@ -79,13 +80,16 @@ export class ProgressStore {
     if (owner === null) return null;
     const turn = ++this.#asked;
     let progress: Progress | null = null;
+    let blocked = false;
     try {
       progress = parseProgress(await limited(this.#controller.run((port) => port.progress())));
-    } catch {
+    } catch (error) {
       // Sem resposta: fica o que já se sabia.
+      blocked = bankCode(error) === BLOCKED_CODE;
     }
     if (this.#sync() !== owner || turn < this.#answered) return null;
     this.#answered = turn;
+    if (blocked || progress !== null) mailOf(this.#controller).noteBlock(blocked);
     if (progress !== null) progress = { ...progress, losses: progress.losses.filter(({ appliedAt }) => !this.#seen.has(appliedAt)) };
     // A pergunta que saiu antes da carteira traz o nível, mas o saldo e a Carta dela já são velhos.
     if (progress !== null && this.#wallet !== null && turn <= this.#wallet.asked) progress = { ...progress, ...this.#wallet.now };
