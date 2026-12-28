@@ -5,7 +5,9 @@ import { useEffect, useMemo, useState } from 'react';
 import type { TrainingAnswer } from '../../app/progress.ts';
 import type { GameXp } from '../../model/game-xp.ts';
 import type { TrainingLevel } from '../../model/local-room.ts';
+import type { Progress } from '../../model/progress.ts';
 import type { SessionSnapshot } from '../../model/session.ts';
+import { levelBeforeGame } from '../../model/xp-growth.ts';
 import { useAccount } from '../account-context.ts';
 import { useProgress } from '../progress-context.ts';
 
@@ -17,12 +19,14 @@ export interface TrainingXpOptions {
   gameId: string | null;
 }
 
-function shown(answer: TrainingAnswer): GameXp | null {
+/** `known`: o que se sabia do nível antes da vitória. */
+function shown(answer: TrainingAnswer, known: Progress | null): GameXp | null {
   switch (answer.kind) {
     case 'line':
     case 'capped': {
       const { level, have, need } = answer.progress;
-      return answer.kind === 'line' ? { kind: 'line', line: answer.line, level, have, need } : { kind: 'capped', level, have, need };
+      if (answer.kind === 'capped') return { kind: 'capped', level, have, need };
+      return { kind: 'line', line: answer.line, level, have, need, before: levelBeforeGame(answer.line, answer.progress, known) };
     }
     case 'late':
       return { kind: 'late' };
@@ -49,8 +53,9 @@ export function useTrainingXp({ room }: SessionSnapshot, { me, level, gameId }: 
   useEffect(() => {
     if (!mine || id === null || level === undefined || levels === null) return;
     let live = true;
+    const known = levels.getSnapshot().progress;
     void levels.recordTraining(id, level).then((answer) => {
-      if (live) setFound({ id, xp: shown(answer) });
+      if (live) setFound({ id, xp: shown(answer, known) });
     });
     return () => {
       live = false;

@@ -2,6 +2,7 @@
 import type { Outcome } from '@coringa/protocol';
 import { FINAL_WIN, gameNote, SPECIAL_WIN, TRAINING_LIMIT_TEXT } from './progress-copy.ts';
 import type { XpGame } from './progress.ts';
+import type { LevelFill } from './xp-growth.ts';
 
 /**
  * De quem é o assento, para quem está na conta agora. `mine`: a mesma conta, e o servidor provou que a reconheceu (disse o nível dela).
@@ -28,7 +29,8 @@ export type GameXp =
   | { kind: 'capped'; level: number; have: number; need: number }
   /** O treino que não deu para registrar. */
   | { kind: 'lost' }
-  | { kind: 'line'; line: XpGame; level: number; have: number; need: number };
+  /** `before`: o nível que esta partida terminou de encher (`levelBeforeGame`). */
+  | { kind: 'line'; line: XpGame; level: number; have: number; need: number; before: LevelFill | null };
 
 export const guestNote = (won: boolean): string => `É o que esta ${won ? 'vitória' : 'derrota'} valeria com a sua conta.`;
 

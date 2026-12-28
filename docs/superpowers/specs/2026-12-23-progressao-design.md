@@ -193,7 +193,9 @@ ouro e gemas, com silhueta diferente em cada uma. Saem de `packages/web/art/gera
 
 - **Jornada** reúne tudo e ocupa o naipe de paus, que sobrou quando as partidas anteriores saíram do menu. Só aparece para quem entrou: o
   convidado segue com três itens e o botão de entrar.
-- **Fim de partida:** enquanto o banco não confirma, a linha diz "XP a caminho". Nada espera por ela.
+- **Fim de partida:** enquanto o banco não confirma, a linha diz "XP a caminho". Nada espera por ela. Quando ele chega, a barra cresce de onde
+  estava até o número novo, com a contagem; ao subir, a do nível de antes enche primeiro, e a tela
+  comemora o nível novo (a insígnia, os raios e os naipes voando) antes de a nova encher. Pedido do autor, 2026-12-28.
 - **Abertura da partida:** apelido, nível e patente dos dois. O nível **não** aparece na confirmação da busca, para ninguém recusar adversário
   forte.
 - **Protótipo** da E2: `2026-12-26-progressao-telas-direcoes/prototipo.html`. **[A]** em 26/12/2026: as telas, os textos e os nomes das patentes. As
