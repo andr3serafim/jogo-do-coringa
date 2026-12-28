@@ -5,7 +5,7 @@ import { isRecord } from './storage.ts';
 
 const REASONS = ['GAME', 'LEVEL', 'CARD', 'GIFT'] as const;
 
-/** Uma linha do extrato. Só o acerto do autor (`GIFT`) tira guizos, por enquanto. */
+/** Uma linha do extrato. Só o acerto do autor (`GIFT`) tira guizos ou itens, por enquanto: aí o número é negativo. */
 export interface Move extends Prize {
   reason: (typeof REASONS)[number];
   level: number | null;
@@ -51,15 +51,15 @@ function parseMove(value: unknown): Move | null {
   if (!isRecord(value) || !Number.isSafeInteger(value.coins) || !isTime(value.at)) return null;
   const coins = value.coins as number;
   const reason = REASONS.find((known) => known === value.reason);
-  const prize = parsePrize({ coins: 0, items: value.items });
-  if (reason === undefined || prize === null) return null;
+  if (reason === undefined || !isRecord(value.items)) return null;
+  const items = Object.entries(value.items).filter((entry): entry is [string, number] => Number.isSafeInteger(entry[1]) && entry[1] !== 0);
   return {
     reason,
     level: isLevel(value.level) ? value.level : null,
     card: isLevel(value.card) ? value.card : null,
     won: typeof value.won === 'boolean' ? value.won : null,
     coins,
-    items: prize.items,
+    items: Object.fromEntries(items),
     at: value.at,
   };
 }

@@ -7,7 +7,7 @@ function StillCan() {
   return (
     <>
       {BLOCKED_TEXT}{' '}
-      <a href="/privacidade" onClick={followLink('/privacidade')}>
+      <a href="/privacidade" onClick={followLink('/privacidade')} className="font-bold underline">
         {PRIVACY_WORD}
       </a>
       .

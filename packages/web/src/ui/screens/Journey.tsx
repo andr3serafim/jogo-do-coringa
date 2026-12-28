@@ -20,7 +20,6 @@ import {
   NO_GAMES_TEXT,
   numberText,
   RANKS_TITLE,
-  TRY_AGAIN_LABEL,
   whenText,
   TRAINING_WORTH_TEXT,
   WORTH_TEXT,
@@ -38,6 +37,7 @@ import { pieceUrl } from '../coins/art.ts';
 import { Backpack } from '../coins/Backpack.tsx';
 import { Coins } from '../coins/Coin.tsx';
 import { DailyCard, WaitingCard } from '../coins/DailyCard.tsx';
+import { TopBar } from '../coins/TopBar.tsx';
 import { useMail } from '../mail-context.ts';
 import { BlockedPanel } from '../menu/BlockedNotice.tsx';
 import { useCountUp, type CountUp } from '../coins/useCountUp.ts';
@@ -47,7 +47,8 @@ import { LevelFrame } from '../level/LevelFrame.tsx';
 import { AccountPhoto } from '../menu/AccountPhoto.tsx';
 import { useMenuMotion } from '../menu/menu-theme.tsx';
 import { MenuScreen } from '../menu/MenuScreen.tsx';
-import { BackHome, MenuPanel, MenuTitle, StampButton } from '../menu/parts.tsx';
+import { MenuPanel, MenuTitle } from '../menu/parts.tsx';
+import { RetryPanel } from '../menu/RetryPanel.tsx';
 import { SignInButton } from '../menu/SignInButton.tsx';
 import { useProgress } from '../progress-context.ts';
 import '../menu/account.css';
@@ -204,38 +205,11 @@ function Worth({ table, on, coins, order }: WorthProps) {
   );
 }
 
-/** Um pedido que não deu certo, com o botão de tentar de novo. */
-function Retry({ title, text, ask, order }: { title: string; text: string; ask: () => Promise<void>; order: number }) {
-  const [asking, setAsking] = useState(false);
-  async function retry() {
-    setAsking(true);
-    await ask();
-    setAsking(false);
-  }
-  return (
-    <MenuPanel title={title} order={order}>
-      <p>{text}</p>
-      <StampButton tone="gold" disabled={asking} onClick={() => void retry()}>
-        {TRY_AGAIN_LABEL}
-      </StampButton>
-    </MenuPanel>
-  );
-}
-
 /** O alto da tela: o caminho de volta, o saldo e o título. */
 function Top({ line, balance }: { line: string; balance: CountUp | null }) {
   return (
     <>
-      <div className="gz-alto">
-        <BackHome />
-        {balance === null || balance.shown === null ? null : (
-          <p className="gz-saldo" data-tine={balance.rang ? '' : undefined}>
-            <img src={pieceUrl('guizo')} alt="" draggable={false} />
-            <b>{numberText(balance.shown)}</b>
-            <span className="sr-only"> {balance.shown === 1 ? 'guizo' : 'guizos'}</span>
-          </p>
-        )}
-      </div>
+      <TopBar balance={balance} />
       <MenuTitle card="journey" line={line} focusOnMount>
         {JOURNEY_LABEL}
       </MenuTitle>
@@ -277,7 +251,7 @@ function MyJourney({ loadTable }: JourneyProps) {
       ) : progress !== null ? (
         <>
           {!on ? null : state.status === 'failed' ? (
-            <Retry title={progress.card === null ? BAG_TITLE : CARD_TITLE} text={NO_WALLET_TEXT} ask={state.ask} order={0} />
+            <RetryPanel title={progress.card === null ? BAG_TITLE : CARD_TITLE} text={NO_WALLET_TEXT} ask={state.ask} order={0} />
           ) : wallet === null ? (
             progress.card === null ? null : <WaitingCard open={progress.card.open} />
           ) : wallet.card === null ? null : (
@@ -292,7 +266,7 @@ function MyJourney({ loadTable }: JourneyProps) {
       ) : status === 'loading' ? (
         <p role="status">{JOURNEY_LOADING_TEXT}</p>
       ) : (
-        <Retry title={NO_ANSWER_TITLE} text={NO_ANSWER_TEXT} ask={async () => void (await store?.refresh())} order={1} />
+        <RetryPanel title={NO_ANSWER_TITLE} text={NO_ANSWER_TEXT} ask={async () => void (await store?.refresh())} order={1} />
       )}
     </>
   );

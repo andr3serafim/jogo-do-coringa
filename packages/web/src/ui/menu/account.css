@@ -103,11 +103,6 @@
   line-height: 1.5;
 }
 
-.conta-bloqueio a {
-  font-weight: 700;
-  text-decoration: underline;
-}
-
 .menu[data-inicio] .menu-coluna:has(.conta-bloqueio) {
   --aviso-alto: calc(94px + var(--inicio-vao));
 }

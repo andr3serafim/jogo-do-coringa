@@ -16,6 +16,8 @@ export type Route =
   | { name: 'tutorial' }
   /** `/jornada`: o nível, as patentes e o XP das últimas partidas (progressão, §3.6). */
   | { name: 'journey' }
+  /** `/correio`: as cartas do jogo, com os presentes (painel, §4.1). */
+  | { name: 'mail' }
   | { name: 'pastGames' }
   /** `/partidas/<id>`: o replay de uma partida da lista local. O id é só o formato; se a partida existe, quem diz é a tela. */
   | { name: 'pastGame'; id: string }
@@ -40,6 +42,7 @@ export function parseRoute(pathname: string): Route {
   if (path === '/entrar') return { name: 'signIn' };
   if (path === '/privacidade') return { name: 'privacy' };
   if (path === '/jornada') return { name: 'journey' };
+  if (path === '/correio') return { name: 'mail' };
   if (path === '/partidas') return { name: 'pastGames' };
   const pastGame = PAST_GAME_PATH.exec(path);
   if (pastGame) return { name: 'pastGame', id: pastGame[1]! };

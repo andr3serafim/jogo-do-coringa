@@ -33,6 +33,10 @@ describe('os textos da carteira', () => {
     [move({ reason: 'LEVEL', level: 9, won: null }), 'Nível 9'],
     [move({ reason: 'GIFT', won: null, coins: 100 }), 'Presente'],
     [move({ reason: 'GIFT', won: null, coins: -50 }), 'Acerto'],
+    [move({ reason: 'GIFT', won: null, coins: 0, items: { ovo: 1 } }), 'Presente: Ovo surpresa'],
+    [move({ reason: 'GIFT', won: null, coins: 30, items: { ovo: 1 } }), 'Presente: Ovo surpresa'],
+    [move({ reason: 'GIFT', won: null, coins: 0, items: { ovo: -1 } }), 'Acerto: Ovo surpresa'],
+    [move({ reason: 'GIFT', won: null, coins: 30, items: { broa: 1 } }), 'Presente'],
   ])('o movimento %#', (line, title) => {
     expect(moveTitle(line)).toBe(title);
   });

@@ -11,6 +11,7 @@
  * - as duas telas das partidas anteriores (a lista e o visualizador do replay) também: entram por `React.lazy`. Mesma dupla.
  * - a tela do tutorial (o painel, os textos das dicas e a semente) também: entra por `React.lazy`. Mesma dupla.
  * - a tela da Jornada (o nível e as patentes) também: entra por `React.lazy`. Mesma dupla.
+ * - a tela do correio também: entra por `React.lazy`. Mesma dupla.
  * - as cenas refeitas no sub-projeto 6 (`src/ui/scenes/`) também: entram por `import()` dinâmico (`loadScenes`). Mesma dupla.
  * - a abertura do jogo (`src/ui/intro/`: as cartas que sobem, o carimbo do título e o CSS dela) também: entra por `import()` dinâmico
  *   (`loadIntro`). Mesma dupla.
@@ -114,6 +115,12 @@ const JOURNEY_MARKS = [
   { screen: 'os textos da mochila', mark: 'De onde vieram os guizos' },
 ];
 
+/** Marcas do correio: uma classe da tela (`src/ui/screens/Mail.tsx`) e um texto dela (`src/model/mail-copy.ts`). */
+const MAIL_MARKS = [
+  { screen: 'a tela do correio', mark: 'co-cartas' },
+  { screen: 'os textos do correio', mark: 'Nenhuma carta por aqui.' },
+];
+
 /** Marca do cliente das contas: o caminho que ele pede para trocar o código pela sessão, um literal que sobrevive à minificação. */
 const ACCOUNTS_MARK = 'grant_type=pkce';
 
@@ -202,8 +209,8 @@ for (const url of initial) {
   if (source.includes(SCENES_MARK)) {
     problems.push(`${url} contém as cenas do sub-projeto 6 ("${SCENES_MARK}"): elas têm que entrar por import() dinâmico, fora do inicial`);
   }
-  for (const { screen, mark } of JOURNEY_MARKS) {
-    if (source.includes(mark)) problems.push(`${url} contém ${screen} ("${mark}"): a Jornada tem que entrar por React.lazy, fora do inicial`);
+  for (const { screen, mark } of [...JOURNEY_MARKS, ...MAIL_MARKS]) {
+    if (source.includes(mark)) problems.push(`${url} contém ${screen} ("${mark}"): ela tem que entrar por React.lazy, fora do inicial`);
   }
   if (source.includes(ACCOUNTS_MARK)) {
     problems.push(`${url} contém o cliente das contas ("${ACCOUNTS_MARK}"): ele tem que entrar por import() dinâmico, fora do inicial`);
@@ -315,13 +322,13 @@ for (const { screen, mark } of TUTORIAL_SCREEN_MARKS) {
   }
 }
 
-// A Jornada tem que existir em algum chunk que não é o inicial, pelo mesmo motivo.
-for (const { screen, mark } of JOURNEY_MARKS) {
+// A Jornada e o correio têm que existir em algum chunk que não é o inicial, pelo mesmo motivo.
+for (const { screen, mark } of [...JOURNEY_MARKS, ...MAIL_MARKS]) {
   const chunks = all.filter((path) => !initialPaths.has(path) && readFileSync(path).includes(mark));
   if (chunks.length === 0) {
     problems.push(`${screen} ("${mark}") não está em nenhum chunk carregado sob demanda: o React.lazy sumiu, ou a marca mudou`);
   } else {
-    console.log(`Jornada, ${screen} (fora do inicial): ${chunks.map(fromDist).join(', ')}`);
+    console.log(`${screen} (fora do inicial): ${chunks.map(fromDist).join(', ')}`);
   }
 }
 
