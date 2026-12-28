@@ -3,6 +3,9 @@
   "name": "jogo-do-coringa",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-10-01",
+  // O que não tem arquivo chega ao Worker até na navegação, e é ele quem responde (`worker/router.ts`). Não volte com o `run_worker_first`: em
+  // lista, ele faz a camada de assets devolver a página no lugar do arquivo que falta, com a validade de um ano do `/assets/*`.
+  "compatibility_flags": ["assets_navigation_has_no_effect"],
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }, { "name": "QUEUE", "class_name": "Queue" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["Queue"] }],
   "ratelimits": [
@@ -11,7 +14,7 @@
     { "name": "QUEUE_LIMITER", "namespace_id": "1003", "simple": { "limit": 20, "period": 60 } }
   ],
   "routes": [{ "pattern": "jogodocoringa.com.br", "custom_domain": true }],
-  "assets": { "directory": "../web/dist", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
+  "assets": { "directory": "../web/dist", "binding": "ASSETS", "not_found_handling": "single-page-application" },
   "observability": { "enabled": true },
   // As contas: o projeto do Supabase e a chave pública com que ele assina os logins (a do JWKS dele). Se ele a trocar, o servidor busca a nova.
   "vars": {

@@ -920,18 +920,22 @@ Ideia trazida da direção C, e só ela; nada mais de B ou C entra.
 O mesmo Worker serve a interface. No `packages/server/wrangler.jsonc`:
 
 ```jsonc
+"compatibility_flags": ["assets_navigation_has_no_effect"],
 "assets": {
   "directory": "../web/dist",
-  "not_found_handling": "single-page-application",
-  "run_worker_first": ["/api/*"]
+  "binding": "ASSETS",
+  "not_found_handling": "single-page-application"
 }
 ```
 
-- **Roteamento:**
-  - `/api/*` sempre passa pelo Worker (rotas e WebSocket da spec 2);
-  - o resto é arquivo estático;
-  - um caminho sem arquivo (`/s/7KQ2MD`, `/treino`) devolve o `index.html` com 200.
-- Sem `binding` de assets: o Worker não lê arquivos estáticos.
+- **Roteamento** (mudou em 28/12/2026; antes, `run_worker_first: ["/api/*"]`, sem `binding`):
+  - o que tem arquivo sai direto, sem passar pelo Worker;
+  - `/api/*` é do Worker (rotas e WebSocket da spec 2);
+  - um arquivo que falta em `/assets/*` é 404 com `Cache-Control: no-store`, respondido pelo Worker;
+  - os outros caminhos sem arquivo (`/s/7KQ2MD`, `/treino`) devolvem o `index.html` com 200, que o Worker pede ao `ASSETS`.
+- **Por que mudou:** a troca de versão leva alguns segundos para se espalhar, e a página nova pode pedir um arquivo a um ponto que ainda está na
+  versão velha. Antes, a resposta era o `index.html`, com o cache de um ano do `/assets/*`: o navegador o guardava no lugar do script, e o jogo
+  abria em branco até limpar o cache. Agora ele não guarda nada, e recarregar resolve.
 - **Origem:** em produção, a página e o WebSocket são da mesma origem. O `isOriginAllowed` já aceita a própria origem, então `ALLOWED_ORIGINS` não muda.
 - **Cache:** os arquivos com hash do Vite (`/assets/*`) podem ter cache longo; o `index.html` não. O static assets já trata `ETag`.
 - **Cabeçalhos:** arquivo `_headers`, que fica em `packages/web/public/` e o Vite copia para o `dist`:
