@@ -20,6 +20,8 @@
 - O que já chegou mora em `ready.ts`, lido com `useSyncExternalStore`: não troque por estado local. Nos testes, `resetPacks()` no `beforeEach`.
 - Um provedor só, em volta do `Stage`; `LookZone` troca a aparência por lugar sem criar nó no DOM.
 - `useTableLooks` é memoizado pelos textos de deck e raça, nunca por `seats`.
+- O seletor (`LookChoice`) casa cada deck com o Coringa da raça dele (`DECK_RACE`): Faixa abaixo de 600 px, Estandarte acima, no mesmo DOM. Deck
+  novo pede o par, o emblema (`LookEmblem`) e o pano (`look-choice.css`).
 - Online, vale a aparência do assento. Id desconhecido vira o padrão (`normalizeLook`). Com a aparência padrão (Cordel) nada muda.
 
 ## Conta

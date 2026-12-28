@@ -1,8 +1,8 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { DECK_IDS } from '@coringa/protocol';
+import { DECK_IDS, isCordelDeck, normalizeLook, RACE_IDS } from '@coringa/protocol';
 import type { ArtKey, PackId } from '../../src/model/looks.ts';
 import { readFileSync } from 'node:fs';
-import { ART_META, BACK_CLASS, DECK_LABEL, RACE_LABEL } from '../../src/looks/catalog.ts';
+import { ART_META, BACK_CLASS, DECK_LABEL, DECK_RACE, RACE_LABEL } from '../../src/looks/catalog.ts';
 import { portrait as bestialPortrait, urls as bestial } from '../../src/looks/bestial/index.ts';
 import { urls as bestiario } from '../../src/looks/bestiario/index.ts';
 import { portrait as celestePortrait, urls as celeste } from '../../src/looks/celeste/index.ts';
@@ -36,6 +36,12 @@ describe('o catálogo das aparências (spec dos decks §2.3 e §4.4)', () => {
   it('os rótulos dos decks e das raças', () => {
     expect(DECK_LABEL).toEqual({ cordel: 'Cordel', bestiario: 'Bestial', celestial: 'Celestial', humano: 'Humano', egito: 'Egípcio' });
     expect(RACE_LABEL).toEqual({ bufao: 'Bufão', egipcio: 'Egípcio', real: 'Corte Real', bestial: 'Bestial', celeste: 'Celestial' });
+  });
+
+  it('cada raça é o par de um deck só, e o par passa pela trava do Cordel', () => {
+    expect(DECK_IDS.map((deck) => DECK_RACE[deck]).sort()).toEqual([...RACE_IDS].sort());
+    for (const deck of DECK_IDS) expect(normalizeLook({ deck, race: DECK_RACE[deck] })).toEqual({ deck, race: DECK_RACE[deck] });
+    expect(DECK_IDS.filter(isCordelDeck).map((deck) => DECK_RACE[deck])).toEqual(['bufao']);
   });
 
   it.each(Object.keys(KEYS) as PackId[])('o pacote %s tem as chaves dele no catálogo e nas URLs, e mais nenhuma', (pack) => {
