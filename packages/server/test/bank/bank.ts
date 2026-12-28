@@ -79,6 +79,8 @@ export class Bank {
   async reset(): Promise<void> {
     this.warnings.length = 0;
     await this.query('delete from auth.users');
+    // Os acessos não são de conta nenhuma, e por isso não saem com elas.
+    await this.query('delete from private.visits');
     await this.query('delete from private.game_values');
     await this.query('insert into private.game_values select * from jsonb_populate_recordset(null::private.game_values, $1::jsonb)', [this.#values]);
     await this.set('xp_on', 1, '-infinity');
@@ -119,6 +121,13 @@ export class Bank {
       JSON.stringify(nickname === undefined ? {} : { apelido: nickname }),
       createdAt,
     ]);
+    return id;
+  }
+
+  /** Uma conta que administra o jogo. */
+  async admin(): Promise<string> {
+    const id = await this.account();
+    await this.query('insert into private.admins (account) values ($1)', [id]);
     return id;
   }
 

@@ -237,6 +237,9 @@ packages/web/src/looks/
   linha, o Deck à esquerda e o Coringa à direita); de 600 px para cima, o **Estandarte** (uma raça por coluna, o Deck em cima do Coringa).
   A amostra é 2, 10, Q, J e K; na Faixa, 2, 10 e K. Os dois grupos de rádio, a mistura de raças e a trava do Cordel não mudam; o par
   completo acende o pano em ouro.
+- **A trama do pano dos menus** (pedido do autor, 2026-12-28: "Ter regra no repositório para sempre acrescentar a trama nova quando um deck for
+  criado"): o fundo das telas do menu leva o emblema de cada deck, tecido numa malha. Ela sai da lista de decks, e deck novo sem emblema não passa no
+  typecheck nem no teste (spec 2026-11-18-menus-folheto-design.md, §12).
 
 ## 7. Treino, tutorial e replay
 

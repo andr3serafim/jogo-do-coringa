@@ -1,0 +1,165 @@
+/* O pano das telas do menu (`MenuWeave.tsx`): a borda da mesa, o pano e a trama dos decks. Fica preso à janela: só o conteúdo rola. */
+.menu {
+  /* A claridade dos detalhes da trama (os emblemas e as linhas da malha): 1.1 é 10% mais clara que a da primeira mostra, a que o autor escolheu
+     (2026-12-28). É o único número a mexer: o relevo e o pano não mudam com ele. */
+  --trama-claro: 1.1;
+  --pano-borda: 16px;
+}
+
+/* `--trama-r/g/b`: quanto do pano fica em cada detalhe, de 0 a 255, com a claridade em 1. */
+.menu[data-tema='green'] {
+  --trama-r: 189;
+  --trama-g: 200;
+  --trama-b: 199;
+  --trama-casa: rgb(238 249 248);
+  --trama-luz: rgb(140 226 184 / 0.36);
+  --trama-sombra: rgb(2 22 14 / 0.38);
+  --trama-no: rgb(217 171 63 / 0.44);
+  --pano: radial-gradient(110% 80% at 50% 26%, #2b8a5f 0%, #1a6847 46%, #0d3f2c 100%);
+  --pano-fio: var(--trama-feltro) 0 0 / 128px 128px;
+  --pano-luz: radial-gradient(50% 44% at 50% 22%, rgb(255 244 200 / 0.18), transparent 70%), radial-gradient(120% 95% at 50% 40%, transparent 55%, rgb(0 0 0 / 0.26) 100%);
+  --borda: var(--grao-carimbo), linear-gradient(180deg, #5a3821, #3a2315 30%, #2a180e);
+  --aro-fora: #c99a35;
+  --aro-dentro: #120c08;
+  --aro-sombra: rgb(0 0 0 / 0.45);
+}
+
+.menu[data-tema='pink'] {
+  --trama-r: 222;
+  --trama-g: 194;
+  --trama-b: 206;
+  --trama-casa: rgb(250 245 247);
+  --trama-luz: rgb(255 248 250 / 0.55);
+  --trama-sombra: rgb(120 28 58 / 0.27);
+  --trama-no: rgb(165 50 79 / 0.36);
+  --pano: radial-gradient(110% 80% at 50% 26%, #fbd2de 0%, #f0abbf 48%, #dd88a2 100%);
+  --pano-fio: var(--grao-carimbo) 0 0 / 180px 180px;
+  --pano-luz: radial-gradient(50% 44% at 50% 22%, rgb(255 255 255 / 0.34), transparent 70%), radial-gradient(120% 95% at 50% 40%, transparent 60%, rgb(140 40 75 / 0.16) 100%);
+  --borda: var(--grao-carimbo), linear-gradient(180deg, #a5324f, #8c2541);
+  --aro-fora: #f8dfe6;
+  --aro-dentro: rgb(23 18 15 / 0.33);
+  --aro-sombra: rgb(140 40 75 / 0.22);
+}
+
+/* Fora do Início, quem fica no alto é o título e o texto miúdo dele, direto no pano: o verde de lá é mais fundo e sem a luz da logo, para o papel
+   se ler (contraste AA). */
+.menu[data-tema='green']:not([data-inicio]) {
+  --pano: radial-gradient(110% 80% at 50% 26%, #1a6545 0%, #175d40 46%, #0d3f2c 100%);
+  --pano-luz: radial-gradient(120% 95% at 50% 40%, transparent 55%, rgb(0 0 0 / 0.26) 100%);
+}
+
+.menu-borda {
+  inset: 0;
+  background: var(--borda);
+}
+
+.menu-pano,
+.menu-aro {
+  inset: var(--pano-borda);
+  border-radius: 14px;
+}
+
+.menu-pano {
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--pano);
+}
+
+.menu-pano > * {
+  position: absolute;
+  inset: 0;
+}
+
+.menu-aro {
+  box-shadow:
+    0 0 0 1.5px var(--aro-fora),
+    inset 0 0 0 1.5px var(--aro-dentro),
+    inset 0 8px 20px 2px var(--aro-sombra);
+}
+
+.menu-pano-fio {
+  background: var(--pano-fio);
+}
+
+.menu-pano-luz {
+  background: var(--pano-luz);
+}
+
+/* A trama enfraquece devagar atrás da coluna. */
+.menu-trama {
+  width: 100%;
+  height: 100%;
+  mask: radial-gradient(46% 60% at 50% 46%, rgb(0 0 0 / 0.3) 40%, #000 100%);
+}
+
+.menu-trama-tom {
+  mix-blend-mode: multiply;
+}
+
+.trama-casa {
+  fill: var(--trama-casa);
+}
+
+.trama-linha,
+.trama-fio-luz {
+  fill: none;
+  stroke-width: 2;
+}
+
+.trama-linha {
+  stroke: rgb(calc(var(--trama-r) * var(--trama-claro)) calc(var(--trama-g) * var(--trama-claro)) calc(var(--trama-b) * var(--trama-claro)));
+}
+
+.trama-linha-fina {
+  stroke-width: 1;
+  stroke-opacity: 0.7;
+}
+
+.trama-emblema {
+  fill: rgb(calc(var(--trama-r) * var(--trama-claro)) calc(var(--trama-g) * var(--trama-claro)) calc(var(--trama-b) * var(--trama-claro)));
+}
+
+.trama-luz {
+  fill: var(--trama-luz);
+}
+
+.trama-sombra {
+  fill: var(--trama-sombra);
+}
+
+.trama-fio-luz {
+  stroke: var(--trama-luz);
+  stroke-width: 1;
+  stroke-opacity: 0.38;
+}
+
+.trama-no {
+  fill: var(--trama-no);
+}
+
+/* No celular a borda afina e a malha encolhe, para mais de um emblema caber em volta da coluna; ali não há lado livre, e a trama não enfraquece. */
+@media (width < 700px) {
+  .menu {
+    --pano-borda: 7px;
+  }
+
+  .menu-trama {
+    width: calc(100% / 0.63);
+    height: calc(100% / 0.63);
+    scale: 0.63;
+    transform-origin: 0 0;
+    mask: none;
+  }
+
+  .trama-linha {
+    stroke-width: 2.8;
+  }
+
+  .trama-linha-fina {
+    stroke-width: 1.5;
+  }
+
+  .trama-fio-luz {
+    stroke-width: 1.5;
+  }
+}

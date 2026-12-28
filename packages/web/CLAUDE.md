@@ -22,6 +22,11 @@
 - `useTableLooks` é memoizado pelos textos de deck e raça, nunca por `seats`.
 - O seletor (`LookChoice`) casa cada deck com o Coringa da raça dele (`DECK_RACE`): Faixa abaixo de 600 px, Estandarte acima, no mesmo DOM. Deck
   novo pede o par, o emblema (`LookEmblem`) e o pano (`look-choice.css`).
+- **Deck novo entra sempre na trama do pano dos menus** (regra do autor, 2026-12-28). A trama (`menu/MenuWeave.tsx`) sai de `DECK_IDS` e de `DECK_SHAPE`
+  (`LookEmblem.tsx`): desenhe ali o emblema dele, de uma cor só, na caixa de 24 × 24, e nada mais. Sem ele, o typecheck e o
+  `menu-weave.test.tsx` reprovam. A malha se refaz sozinha (`model/menu-weave.ts`). Confira nos dois fundos, no PC e no celular: ele se lê e pesa
+  como os outros.
+- A claridade da trama é um número só, `--trama-claro` (`menu/menu-pano.css`), igual no verde e no rosa. O fundo não se mexe.
 - Online, vale a aparência do assento. Id desconhecido vira o padrão (`normalizeLook`). Com a aparência padrão (Cordel) nada muda.
 
 ## Conta
