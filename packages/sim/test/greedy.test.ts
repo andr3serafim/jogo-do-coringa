@@ -331,6 +331,36 @@ describe('greedy no Slot da Sorte', () => {
   });
 });
 
+describe('greedy com a carta a mais (regras 27)', () => {
+  const mine: PlayerSetup = { attack: [10, 8], defense: [6], attackBuffs: ['J', 'J', 'J', 'J'], absoluteSpent: true };
+
+  it('gasta o J da mão para romper K ou escudo, e o guarda quando o Roubo de vida já daria o mesmo dano e ainda cura', () => {
+    const play = (p2: PlayerSetup) => decide(greedyBot, setup({ p1: { ...mine, hand: ['J'] }, p2: { defense: [5], hp: 90, ...p2 }, config: { hp: 500 } })).type;
+    expect(play({ hp: 400, guard: 2 })).toBe('PLAY_J');
+    expect(play({ hp: 400, defenseBuffs: ['Q', 'Q', 'Q', 'Q'], absoluteDefense: true })).toBe('PLAY_J');
+    expect(play({ hp: 400 })).toBe('DECLARE_ATTACK');
+  });
+
+  it('gasta a Q da mão só quando o escudo seguraria dano', () => {
+    const play = (attack: PlayerSetup['attack']) =>
+      decide(greedyBot, setup({ config: { hp: 500 }, p1: { attack: [4], defense: [2], defenseBuffs: ['Q', 'Q', 'Q', 'Q'], hand: ['Q'] }, p2: { attack, defense: [9] } })).type;
+    expect(play([10, 9, 8])).toBe('PLAY_Q');
+    expect(play([2])).toBe('DECLARE_ATTACK');
+  });
+
+  it('do Slot: reativa contra K, sacrifica se houver alvo melhor, e descarta quando nada ajuda', () => {
+    const card = { id: 'slot-j', kind: 'J' as const, suit: 'espadas' as const };
+    const pick = (p2: PlayerSetup) => {
+      const s = setup({ config: { hp: 500 }, phase: { kind: 'LUCK_SLOT', player: P1, card, resume: { kind: 'ATTACK_MAIN', player: P1 } }, p1: mine, p2: { hp: 400, defense: [5], ...p2 } });
+      const action = decide(greedyBot, s);
+      return action.type === 'USE_LUCK_SPECIAL' ? (action.special.buffAction?.type ?? 'REATIVAR') : action.type;
+    };
+    expect(pick({ guard: 2 })).toBe('REATIVAR');
+    expect(pick({})).toBe('DISCARD');
+    expect(pick({ attack: [10, 9], attackBuffs: ['J'] })).toBe('SACRIFICE');
+  });
+});
+
 describe('greedy: descarte do limite de especiais (CHOOSE, E3)', () => {
   it('descarta primeiro o J ou o Q sem lugar, depois Q, J, A, Selvagem e K', () => {
     const s = setup({
