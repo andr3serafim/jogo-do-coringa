@@ -16,8 +16,8 @@ recebe pela mesma `deliver` da E3. Conquista ganha é a linha paga no `wallet_lo
 | Parte | O que põe no ar | Onde |
 |---|---|---|
 | **PR 1. Banco** | O catálogo, a contagem, a entrega e o que a web lê. Tudo desligado | Este plano, Tarefas 1 a 5 |
-| **Protótipo** | As telas, os nomes, as frases e as medalhas, para o autor aprovar | Este plano, Tarefa 6 |
-| **PR 2. Web** | As telas e a `/privacidade`. Depois do deploy, liga | As tarefas se escrevem com o protótipo aprovado |
+| **Protótipo** | As telas, os nomes, as frases e as medalhas. **Aprovado em 27/12/2026** | Este plano, Tarefa 6 |
+| **PR 2. Web** | As telas e a `/privacidade`. Depois do deploy, liga | **Falta escrever as tarefas**: o protótipo já está aprovado |
 
 **Antes de começar a programar:** a E3 na `main` e no banco. A migração desta etapa refaz seis funções dela. O protótipo não espera por isso.
 
@@ -25,7 +25,7 @@ recebe pela mesma `deliver` da E3. Conquista ganha é a linha paga no `wallet_lo
 
 ## O que o autor decide
 
-O autor aprovou as dez em 27/12/2026, como recomendadas. Aplicar no banco, mesclar, publicar e ligar pedem um sim próprio, um a um.
+O autor aprovou as dez em 27/12/2026, como recomendadas. Na aprovação do protótipo, no mesmo dia, a 8 mudou: "e mais 3" abre a lista por cima do painel (Tarefa 6). Aplicar no banco, mesclar, publicar e ligar pedem um sim próprio, um a um.
 
 | # | Decisão | Recomendação | Por quê |
 |---|---|---|---|
@@ -196,7 +196,8 @@ A web da E3 pula motivo e item que não conhece (`parseWallet`, `ownedItems`): o
 ### Tarefa 4: os documentos, a prova e o PR
 
 - [ ] `supabase/LEIAME.md`: ligar e desligar; mudar uma meta (subir não tira, baixar paga na próxima pergunta); `id` e ordem dos graus nunca mudam, porque são a chave do que já foi pago, e nenhum prêmio pode ser zero; os três valores de `xp_training` têm de ser diferentes entre si, porque é por eles que se sabe que robô foi vencido.
-- [ ] Spec: §6 com o que o autor aprovou; §12.3 sem a tabela de progresso; o estado da E4.
+- [ ] Spec: §6 com o que o autor aprovou: Troco a mais 1 · 40 · 160; Última gargalhada com 25%; A quinta igual, "Ganhar uma carta no Slot da Sorte"; Dois raios, "Ganhar duas cartas no Slot da Sorte na mesma partida"; "bot" no
+  lugar de "robô" nas condições do treino (o nome Domador de robôs fica); no §15.4, as 31 figuras são novas; §12.3 sem a tabela de progresso; o estado da E4.
 - [ ] `supabase/consultas/numeros-do-jogo.sql`: quantas contas têm cada medalha, só totais.
 - [ ] Repositório das cópias, numa branch: uma linha `ACHIEVEMENT` com causa em `test/origem.sql` e os valores novos em `test/copia.sh`; em `test/disputa.sh`, duas entregas ao mesmo tempo da mesma conquista. Esperado: uma linha paga. Rodar
   `testes.yml` com a branch da migração. Esperado: verde.
@@ -224,11 +225,14 @@ Em `docs/superpowers/specs/2026-12-27-conquistas-direcoes/prototipo.html`, com o
 - [x] **As medalhas:** três fundos (bronze, prata e ouro) e 31 figuras. Treze já existem no jogo: as das cinco jogadas e as de oito proezas; as outras 18 se desenham. Arte original, sem copiar nem traçar.
 - [x] **Os textos:** nomes, frases e condições das 31, e os quatro títulos.
 
-**Feito em 27/12/2026, à espera da aprovação do autor, item a item.** Conferido em 360 × 640, 390 × 664, 390 × 844, 1366 × 650 e 1366 × 768. O que o protótipo muda ou acrescenta, e só vale com o sim dele:
+**Aprovado pelo autor em 27/12/2026, os 15 itens, sem ajuste:** os textos dos sete grupos com os quatro títulos, as medalhas, a tela, o painel da Jornada, a mochila e a 7ª Carta do dia, o aviso no fim da partida, e as mudanças em
+relação ao plano. O texto que vale é o de `conquistas.mjs`, ao lado do protótipo; as telas seguem o `prototipo.html`. Conferido em 360 × 640, 390 × 664, 390 × 844, 1366 × 650 e 1366 × 768.
+
+O que o protótipo mudou ou acrescentou:
 
 - **"e mais 3"** abre a lista "4 medalhas nesta partida" por cima do painel, em vez de levar a `/conquistas` (decisão 8): a saída pelo link tiraria a pessoa da sala e da Revanche. Com oito, só a lista rola.
 - **A história da partida** dá lugar à medalha onde os dois não cabem: primeiro "A virada", depois o resto dela.
-- **No PC com menos de 700 px de altura**, "A virada" some também sem medalha, e o painel do fim passa a usar 96% da altura. Muda uma tela que já existe.
+- **No PC com menos de 700 px de altura**, "A virada" some também sem medalha. E, no PC, o painel do fim com XP pode ir até 96% da altura, e não mais 85%, como já é no celular. As duas mudam uma tela que já existe.
 - **As 31 figuras são novas.** O plano previa aproveitar 13 do jogo.
 - **Dois raios** diz "Ganhar duas cartas no Slot da Sorte na mesma partida", e **A quinta igual**, "Ganhar uma carta no Slot da Sorte": é o que o registro guarda (decisão 4). O §6 falava em girar.
 - **O placar** diz quantas medalhas há de cada cor, sem "de quantas": o total por cor revelaria a cor das secretas.
@@ -237,13 +241,25 @@ Em `docs/superpowers/specs/2026-12-27-conquistas-direcoes/prototipo.html`, com o
 
 # PR 2: a web (depois do protótipo)
 
-As tarefas se escrevem com o protótipo aprovado, porque dependem dele. O que já se sabe:
+O protótipo está aprovado: o próximo passo daqui é escrever estas tarefas, para o autor ver, como na E3 (Tarefas 7 a 14 do plano dela). O que já se sabe:
 
 - Nome, frase, condição e figura moram num módulo que só `/conquistas` e o fim da partida importam, por `import()`. O JavaScript inicial tem teto de 205 KB.
 - Um teste lê o catálogo da migração e exige que a web conheça os 31. Conquista que ela não conhece não aparece nem entra no placar: a web velha encontra catálogo novo.
 - Desligadas (`my_achievements` nulo), a Jornada fica como na E3, e `/conquistas` leva a ela.
 - Os quatro títulos entram em `model/items.ts` com uma figura só; sem isso, não apareceriam na mochila.
 - O aviso entra na região viva do fim da partida (`XpResult`), e é lido junto do XP.
+
+O que o protótipo ensinou, e as tarefas precisam levar:
+
+- **Imagens:** 39 WebP de 240 × 240, qualidade 0,85, 229 KB no total: 31 figuras, a interrogação, a fita, três fundos e três fundos lisos. O gerador (`art/gerador/conquistas.ts`) só grava PNG: falta gravar o WebP, como faz o
+  `insignias.ts` com `webp.ts`. A fita do título é recortada com ampliação de 1,4. A medalha é o fundo e a figura, um sobre o outro; os fundos lisos só entram onde ela aparece miúda (o placar e as metas).
+- **CSS:** as regras `cq-` de `novo.css` são o ponto de partida, com as da altura: "A virada" some abaixo de 760 px de altura com medalha (900, com nível novo) e o resto da história, abaixo de 700 px com nível novo ou no PC. No PC abaixo de
+  700 px, "A virada" some sempre. Com XP, o painel do fim vai até 96dvh em qualquer tela (no PC, hoje, 85).
+- **A lista por cima do painel** usa o `Modal`, que traz `max-h-[85dvh]` e rolagem próprias: aqui a altura é 90dvh, e só a lista rola, com o título ("8 medalhas nesta partida") e o Voltar parados.
+- **O toque:** o aviso inteiro abre a lista, não só as palavras "e mais 3", que têm 24 px de altura.
+- **Textos que a E3 já tem e mudam:** o limite com a mesma pessoa e o do treino passam a dizer que a partida também não vale conquista; o subtítulo da Jornada vira "Nível, conquistas e Carta do dia".
+- **Leitor de tela:** a cor da medalha e "ganha" ou "por ganhar" vão em `sr-only`: à vista, só a figura diz.
+- **Secreta por ganhar:** nenhum nome, frase, condição, cor nem prêmio chega à tela; o placar também não pode deduzir a cor dela.
 
 ## A `/privacidade`
 
