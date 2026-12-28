@@ -6,6 +6,6 @@ describe('Worker', () => {
     const res = await SELF.fetch('https://x/api/health');
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, version: 'dev' });
-    expect((await SELF.fetch('https://x/nada')).status).toBe(404);
+    expect((await SELF.fetch('https://x/api/nada')).status).toBe(404);
   });
 });

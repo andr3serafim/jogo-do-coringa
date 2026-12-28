@@ -76,6 +76,31 @@ test.describe('casca estática', () => {
     expect((await request.get('/api/nada')).status()).toBe(404);
   });
 
+  // No meio de um deploy, a página nova pode pedir um arquivo a um ponto que ainda está na versão velha. A resposta não pode ser a página nem ficar
+  // guardada: em 28/12/2026 ficou, por um ano, e o jogo abria em branco.
+  test('arquivo que falta em /assets/ é 404 sem cache; o que existe sai com o cache de um ano', async ({ request }) => {
+    const script = /\/assets\/index-[^"]+\.js/.exec(await (await request.get('/')).text())?.[0];
+    expect(script, 'o script do index.html').toBeTruthy();
+    // A navegação (o cabeçalho que o navegador manda ao abrir um endereço) e o pedido de script têm de dar no mesmo.
+    const senders: Record<string, string>[] = [{}, { 'sec-fetch-mode': 'navigate' }];
+    for (const headers of senders) {
+      const found = await request.get(script!, { headers });
+      expect(found.status()).toBe(200);
+      expect(found.headers()['content-type']).toContain('javascript');
+      expect(found.headers()['cache-control']).toContain('immutable');
+
+      const missing = await request.get('/assets/index-nao-existe.js', { headers });
+      expect(missing.status()).toBe(404);
+      expect(missing.headers()['cache-control']).toBe('no-store');
+      expect(missing.headers()['content-type']).not.toContain('text/html');
+
+      const page = await request.get('/s/ABC234', { headers });
+      expect(page.status()).toBe(200);
+      expect(page.headers()['cache-control']).toContain('max-age=0');
+      expect(page.headers()['content-security-policy']).toContain("default-src 'self'");
+    }
+  });
+
   test('uma violação de CSP no console falha o teste: o guarda enxerga o estilo inline que a política barra', async ({ page }) => {
     const guard = failOnConsoleErrors(page);
     await page.goto('/');
