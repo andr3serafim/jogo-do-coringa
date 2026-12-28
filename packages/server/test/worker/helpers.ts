@@ -30,6 +30,9 @@ export function post(path: string, body: unknown, ip: string = uniqueIp(), heade
   });
 }
 
+/** O nome da função do banco que um `fetch` chamou; `undefined` se ele foi a outro lugar. */
+export const rpcOf = (url: unknown): string | undefined => /\/rest\/v1\/rpc\/(\w+)$/.exec(String(url))?.[1];
+
 export function get(path: string, ip: string = uniqueIp()): Promise<Response> {
   return SELF.fetch(`https://x${path}`, { headers: { 'cf-connecting-ip': ip } });
 }

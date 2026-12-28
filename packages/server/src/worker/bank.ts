@@ -23,6 +23,9 @@ const TIMEOUT_MS = 8_000;
 /** Para o que alguém espera na tela, ou que a partida dispensa: numa tentativa só. */
 const QUICK_TIMEOUT_MS = 3_000;
 
+/** Para o que segura quem quer jogar. */
+const DOOR_TIMEOUT_MS = 1_000;
+
 /** Só o código do erro do banco (`23503`, `PGRST202`): o texto dele pode trazer o identificador da conta. */
 async function errorCode(res: Response): Promise<{ code?: string }> {
   const body = (await res.json().catch(() => null)) as { code?: unknown } | null;
@@ -63,8 +66,14 @@ export async function deliver(receipt: Receipt, env: BankEnv): Promise<Delivery>
 }
 
 /** Uma pergunta rápida. `read` confere a forma da resposta e devolve `undefined` se ela não serve. */
-async function ask<T>(fn: string, args: object, env: BankEnv, read: (value: unknown) => T | undefined): Promise<Reply<T>> {
-  const reply = await callBank(fn, args, env, QUICK_TIMEOUT_MS);
+async function ask<T>(
+  fn: string,
+  args: object,
+  env: BankEnv,
+  read: (value: unknown) => T | undefined,
+  timeoutMs = QUICK_TIMEOUT_MS,
+): Promise<Reply<T>> {
+  const reply = await callBank(fn, args, env, timeoutMs);
   if (!reply.ok) return reply;
   const value = read(reply.value);
   return value === undefined ? { ok: false, status: reply.status, code: 'BAD_REPLY' } : { ok: true, value };
@@ -81,6 +90,11 @@ export function seatCard(account: string, env: BankEnv): Promise<Reply<Card>> {
     if ((level !== null && !isCount(level, 1)) || (nickname !== null && typeof nickname !== 'string')) return undefined;
     return { level, nickname };
   });
+}
+
+/** Se a conta está bloqueada. É a única pergunta que segura quem quer jogar: por isso o prazo curto. */
+export function isBlocked(account: string, env: BankEnv): Promise<Reply<boolean>> {
+  return ask('is_blocked', { account }, env, (value) => (typeof value === 'boolean' ? value : undefined), DOOR_TIMEOUT_MS);
 }
 
 /** Quanto cada fim de partida vale; `null` com o XP desligado. */

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockInstance } from 'vitest';
 import { handle } from '../../src/worker/router.ts';
 import { MARIA, newSigner } from '../core/login-kit.ts';
-import { get, post } from './helpers.ts';
+import { get, post, rpcOf } from './helpers.ts';
 
 /** Reservar o apelido (progressão, E2): o servidor confere a forma e as palavras; quem decide a disputa é o banco. */
 
@@ -11,14 +11,17 @@ const signer = await newSigner('chave-de-teste', undefined, (env as unknown as {
 const bearer = async (): Promise<Record<string, string>> => ({ authorization: `Bearer ${await signer.sign(MARIA, Date.now())}` });
 
 const WANTED = 'Mariazinha';
+/** O que o banco diz da reserva. A pergunta da conta bloqueada (`blocked.test.ts`) só passa por aqui com `asksBlocked`. */
 let answer: (init: RequestInit) => Response | Promise<Response>;
+let asksBlocked: boolean;
 let fetched: MockInstance<typeof fetch>;
 let logs: MockInstance<typeof console.log>;
 
 beforeEach(() => {
   answer = () => Response.json({ ok: true, nickname: WANTED });
+  asksBlocked = false;
   logs = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-  fetched = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => answer(init!));
+  fetched = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => (rpcOf(url) === 'is_blocked' && !asksBlocked ? Response.json(false) : answer(init!)));
 });
 
 afterEach(() => {
@@ -29,6 +32,7 @@ afterEach(() => {
   for (const secret of [MARIA, WANTED]) expect(lines).not.toContain(secret);
 });
 
+const claims = () => fetched.mock.calls.filter(([url]) => rpcOf(url) === 'claim_nickname');
 const claim = async (nickname: unknown = WANTED, headers?: Record<string, string>) => post('/api/nickname', { nickname }, undefined, headers ?? (await bearer()));
 const body = async (res: Response): Promise<Record<string, unknown>> => (await res.json()) as Record<string, unknown>;
 
@@ -37,7 +41,8 @@ describe('POST /api/nickname', () => {
     const res = await claim(`  ${WANTED} `);
     expect(res.status).toBe(200);
     expect(await body(res)).toEqual({ nickname: WANTED });
-    const [url, init] = fetched.mock.calls[0]!;
+    expect(claims()).toHaveLength(1);
+    const [url, init] = claims()[0]!;
     expect(String(url)).toBe('https://contas.test/rest/v1/rpc/claim_nickname');
     expect(JSON.parse(String(init!.body))).toEqual({ account: MARIA, nickname: WANTED });
   });
@@ -96,12 +101,15 @@ describe('POST /api/nickname', () => {
     expect(logs.mock.calls.map(([line]) => JSON.parse(String(line)) as object)).toEqual([{ evt: 'bank.failed', code: '', fn: 'claim_nickname', ...failure }]);
   });
 
-  it('com o banco pendurado, responde 503 em 3 segundos', async () => {
+  it('com o banco pendurado, responde 503 em 4 segundos: 1 da conta bloqueada e 3 da reserva', async () => {
     const headers = { ...(await bearer()), 'content-type': 'application/json', 'cf-connecting-ip': '10.9.0.1' };
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    asksBlocked = true;
     answer = (init) => new Promise((_resolve, reject) => init.signal!.addEventListener('abort', () => reject(new Error('abortou'))));
     const asked = handle(new Request('https://x/api/nickname', { method: 'POST', headers, body: JSON.stringify({ nickname: WANTED }) }), env);
     await vi.waitFor(() => expect(fetched).toHaveBeenCalled());
+    await vi.advanceTimersByTimeAsync(1_000);
+    await vi.waitFor(() => expect(claims()).toHaveLength(1));
     await vi.advanceTimersByTimeAsync(3_000);
     expect((await asked).status).toBe(503);
   });

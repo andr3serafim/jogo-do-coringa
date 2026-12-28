@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RoomRecord } from '../../src/core/types.ts';
 import { accountFrom } from '../../src/worker/login-keys.ts';
 import { JOAO, MARIA, newSigner } from '../core/login-kit.ts';
-import { openQueue, post } from './helpers.ts';
+import { openQueue, post, rpcOf } from './helpers.ts';
 
 const signer = await newSigner('chave-de-teste', undefined, (env as unknown as { TEST_SIGNER: string }).TEST_SIGNER);
 const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
@@ -20,8 +20,14 @@ async function create(headers: Record<string, string>): Promise<string> {
   return ((await res.json()) as CreateRoomResponse).code;
 }
 
-// Quem entra com a conta faz a sala perguntar o cartão ao banco (`card.test.ts`): aqui ele não diz nada, e ninguém sai para a rede.
-beforeEach(() => void vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ level: null, nickname: null })));
+// Quem entra com a conta faz o servidor perguntar ao banco se ela está bloqueada (`blocked.test.ts`) e o cartão dela (`card.test.ts`): aqui ele
+// diz que não e que nada sabe, e ninguém sai para a rede.
+beforeEach(
+  () =>
+    void vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (url) => Response.json(rpcOf(url) === 'is_blocked' ? false : { level: null, nickname: null })),
+);
 afterEach(() => void vi.restoreAllMocks());
 
 describe('o login ao criar, entrar e buscar', () => {

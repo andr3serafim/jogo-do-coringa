@@ -8,6 +8,7 @@ import { dayKey, hourKey } from '../core/queue-stats.ts';
 import type { Metric } from '../core/queue-stats.ts';
 import { ROOM_LIMITS } from '../core/timers.ts';
 import type { MatchedRoom } from '../core/types.ts';
+import { isAccountBlocked } from './blocked.ts';
 import { accountFrom } from './login-keys.ts';
 
 /** O nome do único objeto da fila. */
@@ -207,15 +208,16 @@ export class Queue extends DurableObject<Env> {
   }
 
   override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
-    // Antes da vez dela: a fila é uma só, e buscar uma chave nova não pode parar a busca de todo mundo.
+    // Antes da vez dela: a fila é uma só, e nem uma chave nova nem o banco podem parar a busca de todo mundo.
     const login = loginOf(message);
     const account = login === null ? undefined : await accountFrom(login, this.env, Date.now());
+    const blocked = await isAccountBlocked(account, this.env);
     await this.#enter(async (now) => {
       const attachment = attachmentOf(ws);
       // Mensagem que estava no ar de um socket que a fila já fechou.
       if (!attachment || !isOpen(ws)) return;
       ws.serializeAttachment({ ...attachment, lastMessageAt: now } satisfies Attachment);
-      await this.#apply(onQueueMessage(this.#sockets(), attachment.socketId, message, attachment.place, this.#context(now), account));
+      await this.#apply(onQueueMessage(this.#sockets(), attachment.socketId, message, attachment.place, this.#context(now), account, blocked));
     });
   }
 

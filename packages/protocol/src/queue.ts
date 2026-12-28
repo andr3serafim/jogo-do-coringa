@@ -16,7 +16,7 @@ export interface QueuePlayer {
   look?: Look;
 }
 
-export type QueueEndReason = 'NO_ANSWER' | 'TIMEOUT' | 'FULL' | 'DAY_LIMIT' | 'BAD_NICKNAME';
+export type QueueEndReason = 'NO_ANSWER' | 'TIMEOUT' | 'FULL' | 'DAY_LIMIT' | 'BAD_NICKNAME' | 'ACCOUNT_BLOCKED';
 
 /** Cliente → fila. Sair da busca é fechar o socket. */
 export type QueueClientMessage =

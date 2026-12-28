@@ -56,6 +56,12 @@ describe('os textos da espera', () => {
     expect(endCopy('FULL')).toEqual({ title: 'Muita gente buscando agora', line: 'Tente em instantes.' });
     expect(endCopy('DAY_LIMIT')).toEqual({ title: 'A busca atingiu o limite de hoje', line: 'Volte mais tarde ou chame um amigo pelo link.' });
     expect(endCopy('BAD_NICKNAME')).toEqual({ title: 'Escolha outro apelido', line: 'Este não pode ser usado na busca.' });
+    expect(endCopy('ACCOUNT_BLOCKED')).toEqual({
+      title: 'Sua conta está bloqueada',
+      line: 'Você ainda pode treinar. Para falar com a gente, use o contato em Privacidade.',
+    });
+    // Um servidor mais novo que a aba pode mandar um motivo que ela não conhece.
+    expect(endCopy('MOTIVO_DE_AMANHÃ' as 'FULL')).toEqual(endCopy('REFUSED'));
     expect(endCopy('REFUSED')).toEqual({ title: 'Não deu para buscar agora', line: 'Tente de novo em instantes.' });
   });
 });

@@ -61,10 +61,11 @@ const END: Record<QueueEndReason | 'REFUSED', EndCopy> = {
   FULL: { title: 'Muita gente buscando agora', line: 'Tente em instantes.' },
   DAY_LIMIT: { title: 'A busca atingiu o limite de hoje', line: 'Volte mais tarde ou chame um amigo pelo link.' },
   BAD_NICKNAME: { title: 'Escolha outro apelido', line: 'Este não pode ser usado na busca.' },
+  ACCOUNT_BLOCKED: { title: 'Sua conta está bloqueada', line: 'Você ainda pode treinar. Para falar com a gente, use o contato em Privacidade.' },
   REFUSED: { title: 'Não deu para buscar agora', line: 'Tente de novo em instantes.' },
 };
 
-/** O título e a linha de cada fim da busca. */
+/** O título e a linha de cada fim da busca. Um servidor mais novo que a aba pode mandar um motivo que ela não conhece. */
 export function endCopy(reason: QueueEndReason | 'REFUSED'): EndCopy {
-  return END[reason];
+  return (END as Partial<typeof END>)[reason] ?? END.REFUSED;
 }

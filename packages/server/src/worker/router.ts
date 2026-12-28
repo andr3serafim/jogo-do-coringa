@@ -8,6 +8,7 @@ import { sha256Hex } from '../core/tokens.ts';
 import type { LogLine } from '../core/types.ts';
 import { claimNickname, xpTable } from './bank.ts';
 import type { BankFailure } from './bank.ts';
+import { isAccountBlocked } from './blocked.ts';
 import { accountFrom, bearerOf } from './login-keys.ts';
 import { QUEUE_NAME } from './queue.ts';
 
@@ -32,6 +33,9 @@ const missingFile = (): Response => new Response('arquivo não encontrado', { st
 const badNickname = (): Response => fail(400, 'BAD_NICKNAME', 'apelido inválido');
 
 const noLogin = (): Response => fail(401, 'NO_LOGIN', 'entre na conta de novo');
+
+/** A web reconhece a recusa por este código, nunca pelo 403. */
+const accountBlocked = (): Response => fail(403, 'ACCOUNT_BLOCKED', 'esta conta está bloqueada');
 
 const unavailable = (): Response => fail(503, 'UNAVAILABLE', 'tente de novo daqui a pouco');
 
@@ -124,6 +128,7 @@ async function createRoom(request: Request, env: Env, ip: string): Promise<Respo
   if ('error' in read) return read.error;
   if (read.hp !== undefined && !HP_CHOICES.includes(read.hp)) return fail(400, 'BAD_HP', 'vida inicial inválida');
   const account = await accountFrom(bearerOf(request), env, Date.now());
+  if (await isAccountBlocked(account, env)) return accountBlocked();
   for (let attempt = 0; attempt < ROOM_LIMITS.createAttempts; attempt += 1) {
     const code = generateCode((n) => crypto.getRandomValues(new Uint8Array(n)));
     const result = await env.ROOMS.getByName(code).create(code, read.nickname, read.hp, read.look, account);
@@ -137,6 +142,7 @@ async function joinRoom(request: Request, env: Env, code: string): Promise<Respo
   const read = await readNicknamed(request, JoinRoomBodySchema);
   if ('error' in read) return read.error;
   const account = await accountFrom(bearerOf(request), env, Date.now());
+  if (await isAccountBlocked(account, env)) return accountBlocked();
   const result = await env.ROOMS.getByName(code).join(read.nickname, read.look, account);
   if (result.ok) return json(result.value, 200);
   switch (result.error) {
@@ -239,6 +245,7 @@ async function reserveNickname(request: Request, env: Env, ip: string): Promise<
   if (!isNicknameAllowed(nickname)) return fail(400, 'BLOCKED', 'esse apelido não pode');
   const account = await accountFrom(bearerOf(request), env, Date.now());
   if (account === undefined) return noLogin();
+  if (await isAccountBlocked(account, env)) return accountBlocked();
   const reply = await claimNickname(account, nickname, env);
   if (!reply.ok) return bankDown('claim_nickname', reply);
   const claim = reply.value;
