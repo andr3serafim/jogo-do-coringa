@@ -30,6 +30,16 @@ export interface LogRow extends Row {
   level_after: number;
 }
 
+/** Um movimento da carteira. */
+export interface WalletRow extends Row {
+  source: string;
+  reason: string;
+  coins: number;
+  items: Record<string, number>;
+  origin: string;
+  day: string;
+}
+
 /** O banco das contas num Postgres descartável, com as migrações de verdade. */
 export class Bank {
   readonly #db: PGlite;
@@ -133,6 +143,13 @@ export class Bank {
   /** O extrato de uma conta, da partida mais velha para a mais nova. */
   log(account: string): Promise<LogRow[]> {
     return this.query<LogRow>('select *, day::text as day from private.xp_log where account = $1 order by ended_at, source, game_no', [account]);
+  }
+
+  /** Os guizos e os itens de uma conta, do movimento mais velho para o mais novo. */
+  wallet(account: string): Promise<WalletRow[]> {
+    return this.query<WalletRow>('select source, reason, coins, items, origin, day::text as day from private.wallet_log where account = $1 order by at, source', [
+      account,
+    ]);
   }
 
   async profile(account: string): Promise<{ xp: number; level: number; top_level: number } | undefined> {

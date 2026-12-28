@@ -25,9 +25,12 @@ export interface AccountOptions {
   progress?: unknown;
   /** O que `record_training` responde (padrão: o limite do dia já gasto). */
   training?: unknown;
+  /** O que `my_wallet` e `turn_card` respondem (padrão: nada que dê para mostrar). */
+  wallet?: unknown;
+  turn?: unknown;
 }
 
-export function fakeAccount({ signedIn = true, data = {}, email, store = safeStore(undefined).store, games = [], progress = null, training = { xp: 0 } }: AccountOptions = {}) {
+export function fakeAccount({ signedIn = true, data = {}, email, store = safeStore(undefined).store, games = [], progress = null, training = { xp: 0 }, wallet = null, turn = null }: AccountOptions = {}) {
   if (signedIn) store.set(ACCOUNT_KEY, sessionOf('u1', data, email));
   /** As linhas da conta, da mais nova para a mais velha. */
   const rows: GameRow[] = games.map((game) => ({ id: game.id, data: game }));
@@ -54,6 +57,8 @@ export function fakeAccount({ signedIn = true, data = {}, email, store = safeSto
     progress: vi.fn(() => Promise.resolve(progress)),
     dismissLosses: vi.fn(() => Promise.resolve()),
     recordTraining: vi.fn(() => Promise.resolve(training)),
+    wallet: vi.fn(() => Promise.resolve(wallet)),
+    turnCard: vi.fn(() => Promise.resolve(turn)),
   };
   const load = vi.fn(() => Promise.resolve(auth as AuthPort));
   const controller = new AccountController({ store, loadAuth: load, origin: 'https://jogo.test' });

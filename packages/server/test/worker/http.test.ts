@@ -153,7 +153,7 @@ describe('rotas HTTP', () => {
   it('saúde e métodos errados', async () => {
     expect(await (await SELF.fetch('https://x/api/health')).json()).toEqual({ ok: true, version: 'dev' });
     expect((await SELF.fetch('https://x/api/health', { method: 'POST' })).status).toBe(404);
-    expect((await SELF.fetch('https://x/')).status).toBe(404);
+    expect((await SELF.fetch('https://x/api/')).status).toBe(404);
   });
 
   it('11ª criação no minuto → 429', async () => {

@@ -1,10 +1,13 @@
 // Os textos do nível, do XP e das patentes, os do protótipo aprovado em 26/12/2026 (`docs/superpowers/specs/2026-12-26-progressao-telas-direcoes/`).
 import type { XpTable } from '@coringa/protocol';
-import type { XpGame } from './progress.ts';
+import type { Progress, XpGame } from './progress.ts';
 import { rankOf } from './ranks.ts';
 
 export const JOURNEY_LABEL = 'Jornada';
-export const JOURNEY_LINE = 'Seu nível e suas patentes';
+/** A linha da Jornada, no Início e nela: o que há lá, com o que o banco tem ligado. */
+export const journeyLine = (progress: Progress | null): string =>
+  progress === null || progress.coins === null ? 'Seu nível e suas patentes' : progress.card === null ? 'Nível e guizos' : 'Nível, guizos e Carta do dia';
+export const CARD_READY_LINE = 'A carta de hoje está pronta';
 export const JOURNEY_GUEST_TEXT = 'Entre com a sua conta para ganhar XP e subir de patente.';
 export const JOURNEY_LOADING_TEXT = 'Buscando o seu nível…';
 export const MY_LEVEL_TITLE = 'Seu nível';
@@ -19,11 +22,12 @@ export const WORTH_TITLE = 'Quanto vale';
 export const WORTH_TEXT = 'Só vale partida jogada até o fim. Contra a mesma pessoa, até 3 vitórias por dia; contra convidados, até 100 XP por dia.';
 /** Sem os valores: eles são do banco, e `/api/xp` não os traz. */
 export const TRAINING_WORTH_TEXT = 'No treino, só a vitória vale, e o bot mais difícil paga mais. São até 100 XP por dia.';
-export const worthRows = ({ win, special, final, loss }: XpTable): [string, number][] => [
-  ['Vitória', win],
-  ['Com golpe especial', special],
-  ['Com o Juízo Final', final],
-  ['Derrota até o fim', loss],
+/** O nome de cada fim, o XP dele e se é vitória (os guizos de toda vitória são os mesmos). */
+export const worthRows = ({ win, special, final, loss }: XpTable): [string, number, boolean][] => [
+  ['Vitória', win, true],
+  ['Com golpe especial', special, true],
+  ['Com o Juízo Final', final, true],
+  ['Derrota até o fim', loss, false],
 ];
 
 export const numberText = (value: number): string => value.toLocaleString('pt-BR');

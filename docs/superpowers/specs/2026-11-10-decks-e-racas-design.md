@@ -231,6 +231,12 @@ packages/web/src/looks/
 - A escolha mora em `coringa:prefs` (`Prefs.look`, lida com `normalizeLook`: quem não tem o campo fica no padrão).
 - **No menu da partida** (`GameMenu.tsx`), o mesmo painel, **só no treino**. No online ele aparece apagado, com "a aparência da sala é
   a que você tinha ao entrar".
+- **Os pares** (pedido do autor, 2026-12-28; vale no lugar do desenho acima, nas Opções e no menu da partida): cada deck fica casado com o
+  Coringa da raça dele (`DECK_RACE`, no `catalog.ts`: Cordel e Bufão, Bestial e Bestial, Celestial e Celestial, Humano e Corte Real, Egípcio
+  e Egípcio), na ordem dos decks, sobre um pano com as cores, o desenho e o emblema da raça. Abaixo de 600 px é a **Faixa** (uma raça por
+  linha, o Deck à esquerda e o Coringa à direita); de 600 px para cima, o **Estandarte** (uma raça por coluna, o Deck em cima do Coringa).
+  A amostra é 2, 10, Q, J e K; na Faixa, 2, 10 e K. Os dois grupos de rádio, a mistura de raças e a trava do Cordel não mudam; o par
+  completo acende o pano em ouro.
 
 ## 7. Treino, tutorial e replay
 

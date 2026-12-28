@@ -1,17 +1,23 @@
 // O XP na faixa do fim da partida, logo abaixo do carimbo (progressão, §3.6): quanto entrou ou saiu, o nível e a barra; ao subir, o retrato na
-// insígnia. É uma região viva: o número costuma chegar depois de o painel abrir.
+// insígnia. Os guizos vêm junto: os da partida sob o XP (ou ao lado, ao subir) e os do nível à parte. É uma região viva: o número costuma chegar
+// depois de o painel abrir.
 import type { Outcome } from '@coringa/protocol';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { SIGN_IN_FAILED, SIGN_IN_LABEL } from '../../model/copy.ts';
 import { guestNote, levelStart, xpNote, type GameXp } from '../../model/game-xp.ts';
 import { levelText, numberText, TRAINING_LIMIT_TEXT, TRAINING_LOST_TEXT, xpText } from '../../model/progress-copy.ts';
+import { ownedItems } from '../../model/items.ts';
+import type { Prize } from '../../model/progress.ts';
 import { rankOf } from '../../model/ranks.ts';
 import { useAccount } from '../account-context.ts';
 import { useAnim } from '../anim/context.ts';
+import { pieceUrl } from '../coins/art.ts';
+import { Coins } from '../coins/Coin.tsx';
 import { LevelBar } from '../level/LevelBar.tsx';
 import { LevelFrame } from '../level/LevelFrame.tsx';
 import { AccountPhoto } from '../menu/AccountPhoto.tsx';
 import { useProgress } from '../progress-context.ts';
+import { Sparkling, Turn, useGrowing, XpRegion } from './XpGrowing.tsx';
 import './xp-result.css';
 
 export interface XpResultProps {
@@ -24,9 +30,9 @@ export interface XpResultProps {
 export function XpResult({ xp, outcome, opponent }: XpResultProps) {
   const { reduced } = useAnim();
   return (
-    <div role="status" data-xp-fim className="xp-fim" data-estado={stateOf(xp)} data-parado={reduced ? '' : undefined}>
+    <XpRegion xp={xp} state={stateOf(xp)} reduced={reduced}>
       <Content xp={xp} outcome={outcome} opponent={opponent} />
-    </div>
+    </XpRegion>
   );
 }
 
@@ -89,14 +95,34 @@ function GuestXp({ worth, won }: { worth: number; won: boolean }) {
   );
 }
 
-const Count = ({ have, need }: { have: number; need: number }) => (
-  <span>
-    {numberText(have)} de {numberText(need)}
-  </span>
-);
+const countText = ({ have, need }: { have: number; need: number }): string => `${numberText(have)} de ${numberText(need)}`;
+
+/** Os números sobem com a barra; o leitor de tela ouve só os do fim. */
+function Count(end: { have: number; need: number }) {
+  const step = useGrowing();
+  if (step === null) return <span>{countText(end)}</span>;
+  return (
+    <span>
+      <span className="sr-only">{countText(end)}</span>
+      <span aria-hidden="true">{countText(step)}</span>
+    </span>
+  );
+}
+
+/** A barra do nível, no passo de agora quando ela cresce. */
+function Bar(end: Parameters<typeof LevelBar>[0]) {
+  const { have, need, from } = useGrowing() ?? end;
+  return (
+    <Sparkling>
+      <LevelBar have={have} need={need} from={from} />
+    </Sparkling>
+  );
+}
 
 interface GainProps {
   xp: number;
+  /** Os guizos da partida; nada se ela não deu nenhum. */
+  coins?: number;
   level: number;
   have: number;
   need: number;
@@ -106,21 +132,48 @@ interface GainProps {
 }
 
 /** Quanto entrou ou saiu, sem mudar de nível para cima. */
-function Gain({ xp, level, have, need, from, note }: GainProps) {
+function Gain({ xp, coins = 0, level, have, need, from, note }: GainProps) {
   return (
     <>
-      <p className="xp-ganho" data-perda={xp < 0 ? '' : undefined} data-zero={xp === 0 ? '' : undefined}>
-        {xpText(xp)}
-      </p>
+      <div className="gz-coluna">
+        <p className="xp-ganho" data-perda={xp < 0 ? '' : undefined} data-zero={xp === 0 ? '' : undefined}>
+          {xpText(xp)}
+        </p>
+        {coins === 0 ? null : (
+          <p className="gz-fim">
+            <Coins amount={coins} word />
+          </p>
+        )}
+      </div>
       <div className="xp-nivel">
         <p>
           <b>{levelText(level)}</b>
           <Count have={have} need={need} />
         </p>
-        <LevelBar have={have} need={need} from={from} />
+        <Bar have={have} need={need} from={from} />
       </div>
       {note === null ? null : <p className="xp-nota">{note}</p>}
     </>
+  );
+}
+
+/** O que o nível novo deu: os guizos e, se houver, os itens que a web conhece. Só aparece com ele, depois que a barra do de antes enche. */
+function LevelPrize({ prize }: { prize: Prize | null }) {
+  if (prize === null) return null;
+  const items = ownedItems(prize.items);
+  if (prize.coins === 0 && items.length === 0) return null;
+  return (
+    <p className="gz-nivel">
+      <Turn old={null}>
+        Pelo nível: {prize.coins === 0 ? null : <Coins amount={prize.coins} />}
+        {items.map(({ item }, i) => (
+          <Fragment key={item.id}>
+            {i === 0 && prize.coins === 0 ? '' : ' e '}
+            {item.short} <img src={pieceUrl(item.id)} alt="" draggable={false} />
+          </Fragment>
+        ))}
+      </Turn>
+    </p>
   );
 }
 
@@ -136,21 +189,31 @@ function Line({ xp: { line, level, have, need }, outcome, opponent }: { xp: Extr
   const from = levelStart(line, have, need);
   if (line.levelAfter > line.levelBefore) {
     const rank = rankOf(line.levelAfter);
+    const frame = (level: number) => (
+      <LevelFrame level={level} size="medium" plate>
+        {account === null ? null : <AccountPhoto account={account} />}
+      </LevelFrame>
+    );
     return (
       <>
-        <LevelFrame level={line.levelAfter} size="medium" plate>
-          {account === null ? null : <AccountPhoto account={account} />}
-        </LevelFrame>
+        <Turn old={frame(line.levelBefore)}>{frame(line.levelAfter)}</Turn>
         <div className="xp-nivel">
-          <p className="xp-subiu textura">{rank === rankOf(line.levelBefore) ? `${levelText(line.levelAfter)}!` : `Você virou ${rank.name}!`}</p>
-          <LevelBar have={have} need={need} from={from} />
+          <p className="xp-subiu textura">
+            <Turn old={levelText(line.levelBefore)}>{rank === rankOf(line.levelBefore) ? `${levelText(line.levelAfter)}!` : `Você virou ${rank.name}!`}</Turn>
+          </p>
+          <Bar have={have} need={need} from={from} />
           <p>
-            <b className="xp-mais">{xpText(line.xp)}</b>
+            <span className="gz-dupla">
+              <b className="xp-mais">{xpText(line.xp)}</b>
+              {line.coins === 0 ? null : <Coins amount={line.coins} />}
+            </span>
             <Count have={have} need={need} />
           </p>
+          <LevelPrize prize={line.prize} />
         </div>
       </>
     );
   }
-  return <Gain xp={line.xp} level={level} have={have} need={need} from={from} note={xpNote(line, outcome, opponent)} />;
+  const note = xpNote(line, outcome, opponent, progress !== null && progress.coins !== null);
+  return <Gain xp={line.xp} coins={line.coins} level={level} have={have} need={need} from={from} note={note} />;
 }

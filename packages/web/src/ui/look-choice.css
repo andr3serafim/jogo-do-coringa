@@ -1,0 +1,340 @@
+/*
+ * O seletor da aparência (`LookChoice.tsx`; as duas direções escolhidas pelo autor em 2026-12-28). Cada raça tem o seu pano: as cores do verso
+ * das cartas dela (`--verso-*`, no `styles.css`), um desenho e um metal. No celular é a Faixa, uma raça por linha; de 600 px para cima, o
+ * Estandarte, uma raça por coluna. O texto nunca encosta no desenho do pano, onde o contraste cai abaixo de 4,5:1: tem sempre uma placa lisa.
+ * Os panos e os dois grupos são três grades com as mesmas medidas (`--par-*`), uma por cima da outra: mudou uma medida, mudam as três.
+ */
+
+[data-par='cordel'] {
+  --par-claro: var(--color-papel);
+  --par-escuro: var(--color-papel);
+  --par-metal: var(--color-tinta);
+  --par-fio: var(--color-tinta);
+  --par-desenho: repeating-linear-gradient(45deg, var(--color-tinta) 0 2px, transparent 2px 7px);
+}
+
+[data-par='bestiario'] {
+  --par-claro: var(--verso-bestiario-2);
+  --par-escuro: var(--verso-bestiario-1);
+  --par-metal: #f2dcb0;
+  --par-fio: #cdb486;
+  --par-desenho: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='58' height='46'%3E%3Cg fill='%23d2b4ff' fill-opacity='.36' transform='rotate(24 24 20)'%3E%3Cpath d='M12 6q5 14 1 27q-4-13-1-27zM21 2q6 17 1 35q-5-17-1-35zM30 5q5 14 1 28q-4-14-1-28z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+[data-par='celestial'] {
+  --par-claro: var(--verso-celestial-2);
+  --par-escuro: var(--verso-celestial-1);
+  --par-metal: #dfe8ff;
+  --par-fio: #a9bfe8;
+  --par-desenho: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cg fill='%23dfe8ff' fill-opacity='.5'%3E%3Cpath d='M11 4l1.7 5.3 5.3 1.7-5.3 1.7-1.7 5.3-1.7-5.3-5.3-1.7 5.3-1.7zM33 25l1.2 3.8 3.8 1.2-3.8 1.2-1.2 3.8-1.2-3.8-3.8-1.2 3.8-1.2z'/%3E%3Ccircle cx='32' cy='9' r='1.3'/%3E%3Ccircle cx='11' cy='33' r='1.3'/%3E%3Ccircle cx='22' cy='21' r='.9'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+[data-par='humano'] {
+  --par-claro: var(--verso-humano-2);
+  --par-escuro: var(--verso-humano-1);
+  --par-metal: #f6d47e;
+  --par-fio: #d9b25a;
+  --par-desenho: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='40'%3E%3Cg fill='none' stroke='%23f6d47e' stroke-opacity='.3' stroke-width='1.2'%3E%3Cpath d='M16 0L32 20L16 40L0 20z'/%3E%3C/g%3E%3Cpath fill='%23f6d47e' fill-opacity='.42' d='M10 15l3.2 2.7L16 13l2.8 4.7L22 15l-1.3 8h-9.4z'/%3E%3C/svg%3E");
+}
+
+[data-par='egito'] {
+  --par-claro: var(--verso-egito-2);
+  --par-escuro: var(--verso-egito-1);
+  --par-metal: #ffd98a;
+  --par-fio: #d9b25a;
+  --par-desenho: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cg fill='none' stroke='%23ffd98a' stroke-opacity='.36' stroke-width='1.3'%3E%3Cpath d='M0 16a16 16 0 0 1 32 0M5.5 16a10.5 10.5 0 0 1 21 0M11 16a5 5 0 0 1 10 0M-16 32a16 16 0 0 1 32 0M-10.5 32a10.5 10.5 0 0 1 21 0M-5 32a5 5 0 0 1 10 0M16 32a16 16 0 0 1 32 0M21.5 32a10.5 10.5 0 0 1 21 0M27 32a5 5 0 0 1 10 0'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.pares {
+  --par-titulo: 1.75rem;
+  --par-alto: 3.375rem;
+  --par-vao: 0.4375rem;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.5rem minmax(0, 1fr);
+}
+
+.par-grupo {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.par-grupo[data-grupo='coringa'] {
+  grid-column: 3;
+}
+
+.par-titulo {
+  width: 100%;
+  height: var(--par-titulo);
+  padding: 0;
+  font-weight: 750;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.par-lista,
+.pares-panos {
+  display: grid;
+  grid-auto-rows: var(--par-alto);
+  row-gap: var(--par-vao);
+}
+
+.pares-panos {
+  position: absolute;
+  inset: var(--par-titulo) 0 0;
+  z-index: -1;
+}
+
+/* O contorno de tinta e o fio de metal vão por dentro: o pano tem a medida exata da linha (ou da coluna). O par completo troca o fio por ouro. */
+.par-pano {
+  --par-borda: var(--par-fio);
+  position: relative;
+  border-radius: 4px;
+  background:
+    var(--par-desenho),
+    linear-gradient(90deg, var(--par-escuro), var(--par-claro) 50%, var(--par-escuro));
+  box-shadow:
+    inset 0 0 0 3px var(--color-tinta),
+    inset 0 0 0 5px var(--par-borda),
+    3px 3px 0 var(--color-madeira);
+}
+
+.par-pano[data-completo] {
+  --par-borda: var(--color-ouro);
+}
+
+.par-selo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: 2.375rem;
+  height: 2.375rem;
+  padding: 6px;
+  border: 2px solid var(--color-tinta);
+  border-radius: 50%;
+  background: var(--par-escuro);
+  color: var(--par-metal);
+  box-shadow: inset 0 0 0 2px var(--par-borda);
+}
+
+[data-par='cordel'] .par-selo {
+  padding: 3px;
+}
+
+.par-pano[data-completo] .par-selo {
+  background: var(--color-ouro);
+  color: var(--color-tinta);
+}
+
+/* Na Faixa, quem diz Deck e Coringa são os títulos das colunas. */
+.par-legenda {
+  display: none;
+}
+
+/* O rótulo é o alvo do toque: a meia faixa inteira. A face é o que se vê. */
+.par-opcao {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  padding: 7px 3px 7px 8px;
+  cursor: pointer;
+}
+
+[data-grupo='coringa'] .par-opcao {
+  padding: 7px 8px 7px 3px;
+}
+
+.par-face {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+}
+
+.par-nome {
+  padding: 1px 8px;
+  border-radius: 3px;
+  background: var(--par-escuro);
+  color: var(--par-metal);
+  font-weight: 750;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.par-opcao[data-marcada] .par-face {
+  background: linear-gradient(180deg, black, var(--color-tinta) 45%);
+  box-shadow:
+    0 0 0 2px var(--color-ouro),
+    inset 0 3px 0 color-mix(in oklab, black 45%, transparent);
+}
+
+/* A travada (o deck Cordel): o cinza das opções barradas, que explica ao toque. */
+.par-opcao[data-barrado] {
+  cursor: help;
+}
+
+.par-opcao[data-barrado] .par-face {
+  background: #6f6a62;
+}
+
+.par-opcao:is([data-marcada], [data-barrado]) .par-nome {
+  background: none;
+  color: var(--color-papel);
+}
+
+/* O foco: o anel ouro por fora de um de tinta, para não se confundir com o fio da opção marcada. */
+.par-opcao:has(:focus-visible) .par-face {
+  outline: 4px solid var(--color-ouro);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 4px var(--color-tinta);
+}
+
+/* A amostra: as cartas do tamanho da mão, ou menores, para as cinco caberem lado a lado. */
+.amostra-caixa {
+  --amostra-w: var(--hand-w);
+  container-type: inline-size;
+}
+
+.amostra {
+  --hand-w: min(var(--amostra-w), (100cqw - 4 * 0.625rem) / 5);
+  --hand-h: calc(var(--hand-w) / 0.7222);
+  display: flex;
+  justify-content: center;
+  gap: 0.625rem;
+}
+
+@media (width < 600px) {
+  .amostra {
+    --hand-w: min(var(--amostra-w), (100cqw - 2 * 0.625rem) / 3);
+  }
+
+  .amostra-larga {
+    display: none;
+  }
+}
+
+@media (width >= 600px) {
+  .pares {
+    --par-topo: 0.875rem;
+    --par-titulo: 1.5rem;
+    --par-alto: 2.875rem;
+    --par-vao: 0.5rem;
+    --par-pe: 0.75rem;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--par-titulo);
+    padding: calc(var(--par-topo) + 0.625rem + var(--par-titulo)) 0 var(--par-pe);
+  }
+
+  .par-grupo[data-grupo='coringa'] {
+    grid-column: auto;
+  }
+
+  /* O título vai em cada pano (`.par-legenda`); o do grupo fica para o leitor de tela. */
+  .par-titulo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .par-lista,
+  .pares-panos {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-template-rows: var(--par-alto);
+    gap: 0 var(--par-vao);
+  }
+
+  .pares-panos {
+    inset: var(--par-topo) 0 0;
+    grid-template-rows: 100%;
+  }
+
+  .par-pano {
+    display: grid;
+    grid-template-rows: 0.625rem var(--par-titulo) var(--par-alto) var(--par-titulo) var(--par-alto) var(--par-pe);
+    justify-items: center;
+    align-items: end;
+    background:
+      var(--par-desenho),
+      linear-gradient(180deg, var(--par-claro), var(--par-escuro));
+  }
+
+  .par-selo {
+    top: 0;
+    width: 1.875rem;
+    height: 1.875rem;
+    padding: 4px;
+  }
+
+  [data-par='cordel'] .par-selo {
+    padding: 2px;
+  }
+
+  .par-legenda {
+    display: block;
+    grid-row: 2;
+    margin-bottom: 3px;
+    padding: 0 6px;
+    border-radius: 3px;
+    background: var(--par-escuro);
+    color: var(--par-metal);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .par-legenda + .par-legenda {
+    grid-row: 4;
+  }
+
+  .par-opcao,
+  [data-grupo='coringa'] .par-opcao {
+    padding: 0 0.4375rem;
+  }
+
+  /* O carimbo de papel das outras opções; a marcada afunda em tinta, com o contorno ouro para não sumir no pano escuro. */
+  .par-face {
+    border: 3px solid var(--color-tinta);
+    border-radius: 2px;
+    background: linear-gradient(180deg, white, var(--color-papel) 75%, color-mix(in oklab, var(--color-papel) 88%, var(--color-tinta)));
+    box-shadow:
+      inset 0 2px 0 color-mix(in oklab, white 50%, transparent),
+      inset 0 -2px 0 color-mix(in oklab, var(--color-tinta) 20%, transparent),
+      2px 2px 0 color-mix(in oklab, black 45%, transparent);
+  }
+
+  .par-nome {
+    padding: 0 4px;
+    background: none;
+    color: var(--color-tinta);
+    font-size: 0.875rem;
+    line-height: 1.1;
+  }
+
+  .par-opcao[data-marcada] .par-face {
+    translate: 2px 2px;
+    border-color: var(--color-ouro);
+    box-shadow:
+      0 0 0 1.5px var(--color-tinta),
+      inset 0 3px 0 color-mix(in oklab, black 45%, transparent);
+  }
+
+  .par-opcao[data-barrado] .par-face {
+    box-shadow: none;
+  }
+
+  /* O cadeado sobe para a quina de fora: na coluna estreita ele cobria o fim do nome. */
+  .par-face > [data-selo-barrado] {
+    top: -14px;
+    right: -10px;
+  }
+}

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseProgress, parseTrainingXp } from '../../src/model/progress.ts';
 import { progressOfLevel9, xpGame } from '../progress-fixtures.ts';
+import { prize } from '../wallet-fixtures.ts';
 
 const answer = progressOfLevel9();
 
@@ -40,6 +41,27 @@ describe('parseProgress', () => {
   it('a hora volta com os microssegundos do banco: é com ela que o aviso de saída se cala', () => {
     const loss = xpGame({ reason: 'LEFT', xp: -50, appliedAt: '2026-12-26T01:02:03.123456+00:00' });
     expect(parseProgress({ ...answer, losses: [loss] })?.losses[0]?.appliedAt).toBe('2026-12-26T01:02:03.123456+00:00');
+  });
+
+  it('um banco que ainda não manda os guizos é como se estivessem desligados', () => {
+    const { coins, card, games, ...rest } = answer;
+    const { coins: paid, prize: won, ...old } = games[0]!;
+    expect([coins, card, paid, won]).toEqual([null, null, 0, null]);
+    expect(parseProgress({ ...rest, games: [old] })).toEqual(answer);
+  });
+
+  it('os guizos, a Carta e o que cada partida deu', () => {
+    const rich = progressOfLevel9({ coins: 467, card: { open: true, turned: 9 }, games: [xpGame({ coins: 13, prize: prize(50, { ovo: 1 }) })] });
+    expect(parseProgress(JSON.parse(JSON.stringify(rich)))).toEqual(rich);
+  });
+
+  it.each([[{ open: 'sim', turned: 9 }], [{ open: true, turned: -1 }], [{ open: true }], ['nada']])('a Carta %j some, e o resto fica', (card) => {
+    expect(parseProgress({ ...answer, coins: 467, card })).toEqual({ ...answer, coins: 467, card: null });
+  });
+
+  it('guizos ou prêmio estragados não derrubam a partida', () => {
+    const bad = { ...xpGame(), coins: 1.5, prize: { coins: 'x', items: {} } };
+    expect(parseProgress({ ...answer, games: [bad] })?.games).toEqual([xpGame()]);
   });
 
   it('a linha do treino vem sem sala', () => {

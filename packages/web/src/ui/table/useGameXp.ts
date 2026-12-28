@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ownershipOf, type GameXp, type SeatOwnership } from '../../model/game-xp.ts';
 import type { SessionSnapshot } from '../../model/session.ts';
 import { loadSeat, type KeyValueStore } from '../../model/storage.ts';
+import { levelBeforeGame } from '../../model/xp-growth.ts';
 import { useAccount } from '../account-context.ts';
 import { useProgress } from '../progress-context.ts';
 
@@ -50,10 +51,13 @@ export function useGameXp({ room }: SessionSnapshot, { me, store, loadTable, tra
   useEffect(() => {
     if (key === null || code === undefined || gameNo === undefined || !asks || levels === null) return;
     let live = true;
+    const known = levels.getSnapshot().progress;
     void levels.waitForGame(code, gameNo, () => live).then((line) => {
       if (!live) return;
       const progress = levels.getSnapshot().progress;
-      setFound({ key, xp: line === null || progress === null ? null : { kind: 'line', line, level: progress.level, have: progress.have, need: progress.need } });
+      if (line === null || progress === null) return setFound({ key, xp: null });
+      const { level, have, need } = progress;
+      setFound({ key, xp: { kind: 'line', line, level, have, need, before: levelBeforeGame(line, progress, known) } });
     });
     return () => {
       live = false;

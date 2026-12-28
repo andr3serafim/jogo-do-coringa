@@ -37,7 +37,18 @@ describe('xpNote', () => {
     ['saiu enquanto sair não custava', { reason: 'LEFT_FREE', xp: 0, fullXp: 0 }, { cause: 'CONCEDE' }, 'Partida incompleta não vale XP'],
     ['saiu', { reason: 'LEFT', xp: -50, fullXp: -50 }, { cause: 'CONCEDE' }, 'Sair antes do fim custa XP'],
   ] as const)('%s', (_, line, end, note) => {
-    expect(xpNote(xpGame(line), outcome(end), 'Caio')).toBe(note);
+    expect(xpNote(xpGame(line), outcome(end), 'Caio', false)).toBe(note);
+  });
+
+  it.each([
+    ['limite da mesma pessoa', { xp: 0 }, {}, 'Limite de hoje com Caio: esta não vale XP nem guizos'],
+    ['o adversário saiu', { reason: 'OPPONENT_LEFT', xp: 0, fullXp: 0 }, { cause: 'CONCEDE' }, 'Partida incompleta não vale XP nem guizos'],
+    ['limite dos convidados: os guizos vêm inteiros', { pool: 'GUEST', xp: 0, coins: 13 }, {}, 'Você chegou ao limite de hoje contra convidados'],
+    ['treino que alcança o limite', { reason: 'TRAINING', pool: 'TRAINING', xp: 30, fullXp: 40 }, {}, 'Você chegou ao limite de hoje no treino'],
+    ['saiu', { reason: 'LEFT', xp: -50, fullXp: -50 }, { cause: 'CONCEDE' }, 'Sair antes do fim custa XP'],
+    ['vitória comum', { coins: 13 }, {}, null],
+  ] as const)('com os guizos ligados, %s', (_, line, end, note) => {
+    expect(xpNote(xpGame(line), outcome(end), 'Caio', true)).toBe(note);
   });
 });
 

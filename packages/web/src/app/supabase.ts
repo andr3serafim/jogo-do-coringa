@@ -86,5 +86,15 @@ export async function loadAuth(store: KeyValueStore): Promise<AuthPort> {
       check(answer);
       return answer.data as unknown;
     },
+    wallet: async () => {
+      const answer = await client.rpc('my_wallet');
+      check(answer);
+      return answer.data as unknown;
+    },
+    turnCard: async (card) => {
+      const answer = await client.rpc('turn_card', { card });
+      check(answer);
+      return answer.data as unknown;
+    },
   };
 }

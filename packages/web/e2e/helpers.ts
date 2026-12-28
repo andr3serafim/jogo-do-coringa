@@ -424,6 +424,10 @@ interface AccountOptions {
   progress?: () => object | null;
   /** O que `record_training` responde a cada vitória no treino, com o `id` e o nível dela (padrão: o limite do dia já gasto). */
   training?: (win: { id: string; level: string }) => object;
+  /** O que `my_wallet` responde (padrão: nada; sem guizos no `progress`, ninguém pergunta). */
+  wallet?: () => object | null;
+  /** O que `turn_card` responde, com o número pedido. */
+  turn?: (card: number) => object | null;
 }
 
 /**
@@ -482,6 +486,10 @@ export async function mockAccount(page: Page, options: AccountOptions = {}): Pro
       await route.fulfill({ json: options.progress?.() ?? null, headers });
     } else if (url.pathname === '/rest/v1/rpc/record_training') {
       await route.fulfill({ json: options.training?.(route.request().postDataJSON() as { id: string; level: string }) ?? { xp: 0 }, headers });
+    } else if (url.pathname === '/rest/v1/rpc/my_wallet') {
+      await route.fulfill({ json: options.wallet?.() ?? null, headers });
+    } else if (url.pathname === '/rest/v1/rpc/turn_card') {
+      await route.fulfill({ json: options.turn?.((route.request().postDataJSON() as { card: number }).card) ?? null, headers });
     } else if (url.pathname === '/rest/v1/partidas') {
       const method = route.request().method();
       const id = url.searchParams.get('id')?.replace(/^eq\./, '');

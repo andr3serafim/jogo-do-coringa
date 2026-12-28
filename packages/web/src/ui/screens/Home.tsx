@@ -2,6 +2,7 @@
 // lista de mini cartas — Jogar online, Treinar, a Jornada (só para quem está na conta) e Opções —, cada entrada com a sua rota. O controle
 // discreto do tema fica no canto esquerdo. Embaixo da lista, o convidado pode entrar com Google; quem entrou tem o avatar no canto direito, na
 // insígnia da patente e com o nível, e as partidas anteriores no menu dele (desenho das contas, 2026-12-23; progressão, §3.6). Enquanto o tutorial não foi feito nem pulado, a carta do Treinar leva o selo (dentro, "Aprender jogando" vem em ouro).
+// Com uma Carta do dia para virar, a da Jornada leva o guizo e a linha diz isso.
 import { useEffect, useState } from 'react';
 import {
   MENU_NAV_LABEL,
@@ -13,7 +14,8 @@ import {
   PRACTICE_LINE,
   PRIVACY_LABEL,
 } from '../../model/copy.ts';
-import { JOURNEY_LABEL, JOURNEY_LINE } from '../../model/progress-copy.ts';
+import { CARD_READY_LINE, JOURNEY_LABEL, journeyLine } from '../../model/progress-copy.ts';
+import { cardReady } from '../../model/progress.ts';
 import { loadTutorialState, type KeyValueStore } from '../../model/storage.ts';
 import { useAccount } from '../account-context.ts';
 import { Emblem } from '../menu/Emblem.tsx';
@@ -42,6 +44,7 @@ export function Home({ store, covered = false }: HomeProps) {
   const { store: levels, progress } = useProgress();
   useEffect(() => void levels?.refresh(), [levels]);
   const signedIn = account !== null;
+  const ready = cardReady(progress);
   return (
     <MenuScreen home>
       <h1 className="sr-only">Jogo do Coringa</h1>
@@ -51,7 +54,7 @@ export function Home({ store, covered = false }: HomeProps) {
       <nav aria-label={MENU_NAV_LABEL} className="menu-lista" data-itens={signedIn ? 4 : 3}>
         <MenuItem to="/jogar" kind="online" name={PLAY_ONLINE_LABEL} line={PLAY_ONLINE_LINE} index={0} />
         <MenuItem to="/treinar" kind="practice" name={PRACTICE_LABEL} line={PRACTICE_LINE} seal={tutorialPending} index={1} />
-        {signedIn ? <MenuItem to="/jornada" kind="journey" name={JOURNEY_LABEL} line={JOURNEY_LINE} index={2} /> : null}
+        {signedIn ? <MenuItem to="/jornada" kind="journey" name={JOURNEY_LABEL} line={ready ? CARD_READY_LINE : journeyLine(progress)} dot={ready} index={2} /> : null}
         <MenuItem to="/opcoes" kind="options" name={OPTIONS_LABEL} line={OPTIONS_LINE} index={signedIn ? 3 : 2} />
       </nav>
       <div className="conta-bloco">

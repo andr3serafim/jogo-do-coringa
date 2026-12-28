@@ -38,6 +38,10 @@ export interface AuthPort {
   dismissLosses(until: string): Promise<void>;
   /** A vitória no treino `id`, contra o bot de `level`. Repetir o mesmo `id` não paga de novo. A resposta vem por validar (`model/progress.ts`). */
   recordTraining(id: string, level: TrainingLevel): Promise<unknown>;
+  /** Os guizos, a mochila e a Carta do dia de quem está na conta, ainda por validar (`model/wallet.ts`). */
+  wallet(): Promise<unknown>;
+  /** Vira a Carta do dia de número `card`. Repetir o mesmo número não vira outra. A resposta vem por validar (`model/wallet.ts`). */
+  turnCard(card: number): Promise<unknown>;
 }
 
 /** Com menos que isto pela frente, o login é renovado antes de ir. */

@@ -2,6 +2,7 @@
 import type { Outcome } from '@coringa/protocol';
 import { FINAL_WIN, gameNote, SPECIAL_WIN, TRAINING_LIMIT_TEXT } from './progress-copy.ts';
 import type { XpGame } from './progress.ts';
+import type { LevelFill } from './xp-growth.ts';
 
 /**
  * De quem é o assento, para quem está na conta agora. `mine`: a mesma conta, e o servidor provou que a reconheceu (disse o nível dela).
@@ -28,20 +29,23 @@ export type GameXp =
   | { kind: 'capped'; level: number; have: number; need: number }
   /** O treino que não deu para registrar. */
   | { kind: 'lost' }
-  | { kind: 'line'; line: XpGame; level: number; have: number; need: number };
+  /** `before`: o nível que esta partida terminou de encher (`levelBeforeGame`). */
+  | { kind: 'line'; line: XpGame; level: number; have: number; need: number; before: LevelFill | null };
 
 export const guestNote = (won: boolean): string => `É o que esta ${won ? 'vitória' : 'derrota'} valeria com a sua conta.`;
 
-/** A nota embaixo do XP: por que valeu mais, menos ou nada. */
-export function xpNote(line: XpGame, outcome: Outcome, opponent: string): string | null {
+/** A nota embaixo do XP: por que valeu mais, menos ou nada. `coins`: os guizos estão ligados. */
+export function xpNote(line: XpGame, outcome: Outcome, opponent: string, coins: boolean): string | null {
+  const nothing = coins && line.coins === 0 ? ' nem guizos' : '';
   if (line.reason === 'LEFT') return 'Sair antes do fim custa XP';
   if (line.reason === 'TRAINING') return gameNote(line) === null ? null : TRAINING_LIMIT_TEXT;
   if (gameNote(line) !== null && (line.reason === 'WIN' || line.reason === 'LOSS')) {
-    return line.pool === 'GUEST' ? 'Você chegou ao limite de hoje contra convidados' : `Limite de hoje com ${opponent}: esta não vale XP`;
+    return line.pool === 'GUEST' ? 'Você chegou ao limite de hoje contra convidados' : `Limite de hoje com ${opponent}: esta não vale XP${nothing}`;
   }
   if (line.reason === 'WIN' && outcome.finalBlow === 'EXODIA') return FINAL_WIN;
   if (line.reason === 'WIN' && (outcome.finalBlow === 'ABSOLUTE_ATTACK' || outcome.finalBlow === 'REFLECT')) return SPECIAL_WIN;
-  return gameNote(line);
+  const note = gameNote(line);
+  return note === null ? null : note + nothing;
 }
 
 /** Onde a barra estava antes desta partida; quem mudou de nível a vê encher do começo ou esvaziar do fim. */

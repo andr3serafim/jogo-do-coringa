@@ -13,7 +13,7 @@ import { QUEUE_NAME } from './queue.ts';
 
 /**
  * Roteador HTTP do Worker (spec §3, §8.2, §8.5): limite por IP, validação do corpo, origem do WebSocket e a
- * conversa com o Durable Object da sala. O objeto é endereçado pelo código da sala (`getByName`).
+ * conversa com o Durable Object da sala. O objeto é endereçado pelo código da sala (`getByName`). É também quem responde pelo que a web não tem.
  */
 
 const json = (body: unknown, status: number, headers?: Record<string, string>): Response =>
@@ -22,6 +22,12 @@ const json = (body: unknown, status: number, headers?: Record<string, string>): 
 const fail = (status: number, error: string, message: string): Response => json({ error, message }, status);
 
 const notFound = (): Response => fail(404, 'NOT_FOUND', 'não encontrado');
+
+/**
+ * Arquivo da web que esta versão não tem. Durante um deploy é comum: a página já veio da versão nova, e o pedido caiu num ponto que ainda está na
+ * velha. Ninguém guarda a resposta, então recarregar resolve. Vem sem passar pelo `ASSETS`: o `_headers` poria nela a validade de um ano.
+ */
+const missingFile = (): Response => new Response('arquivo não encontrado', { status: 404, headers: { 'cache-control': 'no-store' } });
 
 const badNickname = (): Response => fail(400, 'BAD_NICKNAME', 'apelido inválido');
 
@@ -252,6 +258,10 @@ async function reserveNickname(request: Request, env: Env, ip: string): Promise<
 export async function handle(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const ip = request.headers.get('cf-connecting-ip') ?? 'local';
+
+  // Só chega aqui o que não tem arquivo (`wrangler.jsonc`): as rotas da API, os arquivos que faltam e as telas da SPA, que são o `index.html`.
+  if (url.pathname.startsWith('/assets/')) return missingFile();
+  if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
 
   if (url.pathname === '/api/health') {
     return request.method === 'GET' ? json({ ok: true, version: env.VERSION }, 200) : notFound();

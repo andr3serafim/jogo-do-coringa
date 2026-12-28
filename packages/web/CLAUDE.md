@@ -20,6 +20,8 @@
 - O que já chegou mora em `ready.ts`, lido com `useSyncExternalStore`: não troque por estado local. Nos testes, `resetPacks()` no `beforeEach`.
 - Um provedor só, em volta do `Stage`; `LookZone` troca a aparência por lugar sem criar nó no DOM.
 - `useTableLooks` é memoizado pelos textos de deck e raça, nunca por `seats`.
+- O seletor (`LookChoice`) casa cada deck com o Coringa da raça dele (`DECK_RACE`): Faixa abaixo de 600 px, Estandarte acima, no mesmo DOM. Deck
+  novo pede o par, o emblema (`LookEmblem`) e o pano (`look-choice.css`).
 - Online, vale a aparência do assento. Id desconhecido vira o padrão (`normalizeLook`). Com a aparência padrão (Cordel) nada muda.
 
 ## Conta
@@ -36,13 +38,16 @@
   `/privacidade` no mesmo PR. Banco: `supabase/LEIAME.md`.
 - Quem fala com o servidor do jogo recebe o login por `AccountController.login`, nunca lê o token direto: ele renova o que vai vencer, espera no
   máximo 2 s e nunca rejeita. Cabeçalho ao criar e entrar; na busca, a primeira mensagem. Nunca no endereço.
-- No E2E use `mockAccount` (`signedIn`, `games`), e nos testes de tela `fakeAccount` (`test/ui/account-harness.tsx`): nenhum fala com o projeto real.
+- No E2E use `mockAccount` (`signedIn`, `games`, `progress`, `wallet`, `turn`), e nos testes de tela `fakeAccount` (`test/ui/account-harness.tsx`): nenhum fala com o projeto real.
 
 ## Nível e XP
 
 - Todo número vem do banco (`my_progress`, por `useProgress()`): a web não tem curva, preço nem limite. A tabela de `/api/xp` só diz ao convidado
   quanto a partida valeria (`worthOf`) e preenche o "Quanto vale" da Jornada.
 - Nenhuma tela espera pelo XP. No fim da partida, a pergunta começa quando a sala vira `FINISHED` e casa por sala e número (`useGameXp`).
+- No fim da partida a barra cresce de onde estava, com a contagem (`model/xp-growth.ts`, `useXpGrowth`); com movimento reduzido, já aparece no fim.
+  Ao subir, a do nível de antes enche primeiro, com o que se sabia dele (`levelBeforeGame`); se a conta não fecha, só a do novo enche.
+  Entre as duas vem a comemoração (`LevelUp`), que o clique, o Enter, o espaço e o Esc pulam.
 - Na mesa, o seu retrato é a foto da conta na insígnia do nível (`ownPhoto`, no `FightHud`); sem o nível, a foto na moldura de sempre. O convidado,
   o oponente e o replay seguem com o rosto da raça.
 - O treino é o único XP que a web declara (`useTrainingXp`, `ProgressStore.recordTraining`): só a vitória até o fim, fora do tutorial (que também
@@ -54,6 +59,18 @@
 - O apelido da conta é único, e quem decide é o banco: as duas telas que o gravam (`PlayOnline`, `RoomGate`) passam por `useNickname`, que o
   reserva antes de jogar e espera no máximo 2 s. Confirmado é o do `ProgressStore`, nunca o `account.nickname`, que é só a cópia. Quem
   não mexeu no campo não pede troca. O convidado segue com o apelido livre.
+
+## Guizos e Carta do dia (`src/ui/coins/`)
+
+- `progress.coins === null` é desligado, ou um banco que ainda não os manda: toda tela fica como sem guizos, e `my_wallet` nem é pedida.
+  `card === null` desliga só a Carta.
+- Se há carta para virar, quem diz é o banco. O pedido leva sempre o número da carta à vista, o mesmo em toda tentativa, e só se comemora se ela é a de
+  hoje (`!card.open && card.turned === número`): a que outro aparelho virou ontem volta igual.
+- A carta é o mesmo elemento antes e depois de virar: trocado, ele nasceria virado, sem girar.
+- A carteira acerta o Início por `ProgressStore.noteWallet`, assim que chega; a tela, só no `keep`, depois do giro.
+- A espera (`WaitingCard`) guarda a altura do painel: mudou o painel, mude as duas. O `guizos.spec.ts` mede.
+- Item novo: nome em `model/items.ts` e imagem em `art/gerador/guizos.ts`. Sem os dois, ele não aparece.
+- Os textos da Carta e da mochila moram em `model/wallet-copy.ts`, que só a Jornada importa (smoke).
 
 ## Interface
 

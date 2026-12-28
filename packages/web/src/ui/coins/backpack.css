@@ -1,0 +1,67 @@
+/* A mochila (`Backpack.tsx`): os guizos, os itens e a lista de onde eles vieram. */
+.mo-itens {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mo-itens li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding: 8px 4px 10px;
+  border: 2px solid var(--color-tinta);
+  background: color-mix(in oklab, var(--color-ouro) 16%, var(--color-papel));
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.25;
+}
+
+.mo-itens img {
+  width: 66px;
+  height: 66px;
+  margin-bottom: 4px;
+}
+
+.mo-itens b {
+  font-size: 14px;
+}
+
+.mo-itens .mo-guizos b {
+  font-size: 21px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.mo-itens li > span {
+  margin-top: 2px;
+}
+
+.mo-extrato summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  border-top: 1px solid color-mix(in oklab, var(--color-tinta) 20%, transparent);
+  font-weight: 750;
+  cursor: pointer;
+  list-style: none;
+}
+
+.mo-extrato summary::-webkit-details-marker {
+  display: none;
+}
+
+.mo-extrato summary::after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border: solid var(--color-tinta);
+  border-width: 0 3px 3px 0;
+  rotate: 45deg;
+}
+
+.mo-extrato[open] summary::after {
+  rotate: -135deg;
+}

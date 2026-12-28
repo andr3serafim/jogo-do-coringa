@@ -117,9 +117,11 @@ describe('/privacidade', () => {
     says('O que guardamos', 'De cada partida online que você joga com a conta', 'contra quem foi', 'como acabou', 'quando foi', 'quanto durou', 'quadras, roubos e Armadilhas');
     says('O que guardamos', 'Dele saem o seu XP e o seu nível, que guardamos junto, com quanto cada partida valeu.');
     says('O que guardamos', 'De cada vitória no treino que vale XP, guardamos o dia, a hora e quanto ela valeu.');
-    says('Para quê', 'O registro das partidas serve para o seu XP e o seu nível, e vai servir para as conquistas.');
+    says('O que guardamos', 'Também os seus guizos e prêmios: quanto entrou, por quê e quando, e cada Carta do dia que você virou.');
+    says('Para quê', 'O registro das partidas serve para o seu XP, o seu nível e os seus guizos, e vai servir para as conquistas.');
     says('Quem vê', 'O oponente vê o seu apelido, o seu nível e, na busca, o seu país e estado.');
     says('Quem vê', 'O registro das partidas, por enquanto, só quem administra o jogo vê; você vê, na Jornada, quanto XP cada uma das 10 últimas valeu.');
+    says('Quem vê', 'Os seus guizos e prêmios, só você e quem administra o jogo veem.');
     says('Onde fica', 'Cloudflare', 'por até 7 dias');
     says('Como apagar', 'ele só sai com a conta', 'sem dizer que era você');
   });

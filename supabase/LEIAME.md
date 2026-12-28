@@ -16,6 +16,8 @@ referência antes de aplicar qualquer coisa.
   Só o servidor do jogo grava, por `public.record_receipt`; a API não mostra a tabela a ninguém, nem ao dono, porque ela traz a conta do adversário.
 - `private.xp_log` e `private.profiles`: o extrato de XP e o perfil (progressão, E2). Cada recibo vira uma linha do extrato, mesmo quando vale zero;
   recibo sem linha está pendente, e `private.apply_pending(conta)` paga todos os da conta. O XP do perfil é sempre a soma do extrato.
+- `private.wallet_log`: os guizos e a mochila (progressão, E3), uma linha por movimento, com guizos, itens ou os dois. O saldo é sempre a soma das
+  linhas e não mora em outro lugar. Só `private.deliver` escreve ali, e a fonte da linha (`partida:…`, `nivel:5`, `carta:12`) impede pagar duas vezes.
 - `private.nicknames`: o apelido único. O que a pessoa solta fica guardado por 30 dias.
 - O servidor do jogo entra com uma chave secreta só dele, `servidor_do_jogo` (**Settings → API keys**), que abre o banco inteiro. Ela mora só na
   Cloudflare, no segredo `SUPABASE_SECRET_KEY`. Para trocar: crie outra no painel, rode `pnpm exec wrangler secret put SUPABASE_SECRET_KEY` em
@@ -31,10 +33,25 @@ chegue dias depois. Para mudar um, insira outra linha: nunca edite nem apague a 
 
 - Um valor: `insert into private.game_values (key, value) values ('xp_win', '120');`
 - Desligar ou ligar o XP: `xp_on`, '0' ou '1'. Desligado, os recibos esperam, e nenhum se perde. A punição por sair: `leave_on`.
+- Guizos e Carta do dia: `coins_on` e `daily_on`. Partida jogada com os guizos desligados não paga guizos, nem depois; os prêmios de nível são pagos
+  quando ligam. A Carta também para se os guizos estão desligados.
+- Prêmio de nível: `level_coins` (os comuns), `level_prizes` e `level_items`. Insira a tabela inteira de novo, com a mudança. O que já foi pago não se
+  paga de novo se o valor subir, mas um item novo num nível antigo chega a quem já passou dele.
+- A fila da Carta: `daily_cards` e `daily_bonus`. Toda carta e todo prêmio extra precisam dar algo: o que não dá nada, ou está escrito
+  errado, é erro, e ninguém vira aquela carta até o conserto.
+- O `every` de `daily_bonus`, não: quem está no meio das 28 cartas poderia pular a moldura.
 - `curve` e `level_step`, não: baixariam o nível de quem já subiu. Mudar a curva pede um plano (progressão, §12.2).
 - Se um número falta, o recibo espera o conserto, em vez de valer zero.
 
-Regra nova de XP ou de apelido nasce com teste em `packages/server/test/bank`, que roda estas migrações num Postgres descartável.
+### Corrigir um saldo
+
+Nunca edite nem apague linha do extrato: acrescente uma. Trave o perfil antes, e dê a cada acerto um motivo diferente, porque o mesmo não entra duas vezes:
+
+`begin; select private.lock_profile('<conta>'); select private.deliver('<conta>', 'autor:<motivo>', 'GIFT', 50); commit;`
+
+Para tirar, o número vai negativo. Para dar um item, zero guizos e o item: `private.deliver('<conta>', 'autor:<motivo>', 'GIFT', 0, '{"ovo": 1}')`.
+
+Regra nova de XP, de guizos ou de apelido nasce com teste em `packages/server/test/bank`, que roda estas migrações num Postgres descartável.
 
 ## Cópia de segurança
 

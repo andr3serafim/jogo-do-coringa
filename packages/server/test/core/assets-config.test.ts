@@ -2,18 +2,23 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 // O projeto de testes no workerd chama o Worker direto pelo `SELF`, sem a camada de assets, então o fallback de SPA
-// só aparece no `wrangler dev` (E2E, Tarefa 25). Aqui ficam travados os valores de configuração de que ele depende.
+// só aparece no `wrangler dev` (`online.spec.ts`, "casca estática"). Aqui ficam travados os valores de configuração de que ele depende.
 const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 describe('configuração dos assets (spec §11)', () => {
   const wrangler = JSON.parse(read('../../wrangler.jsonc').replace(/^\s*\/\/.*$/gm, '')) as Record<string, unknown>;
 
-  it('o Worker serve ../web/dist com fallback de SPA e /api/* primeiro, sem binding', () => {
+  // Durante um deploy, a página nova pode pedir um arquivo a um ponto que ainda está na versão velha. Se quem responde é a camada de assets, ela
+  // devolve o `index.html` com a validade de um ano do `/assets/*`, e o navegador fica com a tela em branco (28/12/2026). Por isso o que não tem
+  // arquivo tem de chegar ao Worker (`worker/router.ts`): sem `run_worker_first`, que em lista prende o fallback na camada de assets, e com a
+  // flag que faz valer o mesmo para a navegação.
+  it('o que existe em ../web/dist sai direto; o que não existe chega ao Worker, que tem o binding para o fallback de SPA', () => {
     expect(wrangler.assets).toEqual({
       directory: '../web/dist',
+      binding: 'ASSETS',
       not_found_handling: 'single-page-application',
-      run_worker_first: ['/api/*'],
     });
+    expect(wrangler.compatibility_flags).toEqual(['assets_navigation_has_no_effect']);
   });
 
   it('o servidor confere os logins do mesmo projeto de contas que a web usa, com a chave pública dele', () => {
