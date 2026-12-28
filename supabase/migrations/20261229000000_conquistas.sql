@@ -200,28 +200,42 @@ begin
   return found;
 end $$;
 
+-- Só com o XP e os guizos ligados também: sem eles não há o que contar nem o que pagar.
+create function private.achievements_open() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce(
+    private.value_of('xp_on') = '1' and private.value_of('coins_on') = '1' and private.value_of('achievements_on') = '1', false
+  )
+$$;
+
+-- O catálogo. Faltando ou vazio é erro: senão pareceria que não há conquistas.
+create function private.achievement_catalog() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  catalog jsonb := private.value_of('achievements');
+begin
+  if jsonb_typeof(catalog) is distinct from 'array' or catalog = '[]' then
+    raise exception 'valor achievements inválido' using errcode = 'data_exception';
+  end if;
+  return catalog;
+end $$;
+
 -- Paga todo grau que a conta já alcançou; o que já foi pago é ignorado. Quem chama já travou o perfil, e chama duas vezes: antes do que vai
 -- acontecer, sem causa, para as antigas não parecerem dele, e depois, com a causa. Se falhar, nada entra, quem chamou segue, e a próxima pergunta
 -- tenta de novo.
 create function private.apply_achievements(player uuid, cause text default null) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
-  catalog jsonb;
   step record;
   item record;
 begin
-  if private.value_of('xp_on') is distinct from '1' or private.value_of('coins_on') is distinct from '1'
-    or private.value_of('achievements_on') is distinct from '1' then
+  if not private.achievements_open() then
     return;
-  end if;
-  catalog := private.value_of('achievements');
-  if jsonb_typeof(catalog) is distinct from 'array' or catalog = '[]' then
-    raise exception 'valor achievements inválido' using errcode = 'data_exception';
   end if;
   for step in
     select 'conquista:' || (a.entry ->> 'id') || ':' || s.place as source, (s.step ->> 'goal')::integer as goal,
       (s.step ->> 'coins')::integer as coins, coalesce(s.step -> 'items', '{}') as items, c.best
-    from jsonb_array_elements(catalog) with ordinality as a (entry, place)
+    from jsonb_array_elements(private.achievement_catalog()) with ordinality as a (entry, place)
     left join lateral jsonb_array_elements(a.entry -> 'steps') with ordinality as s (step, place) on true
     left join private.achievement_counts(player) as c on c.id = a.entry ->> 'id'
     order by a.place, s.place
@@ -307,7 +321,223 @@ begin
   return jsonb_build_object('xp', gain);
 end $$;
 
--- A de antes, mais as conquistas que a carta deu.
+-- As medalhas pagas de uma conta, uma por grau: o item, que o extrato guarda numa linha própria, volta para junto dos guizos. Com `cause`, só o
+-- que ela deu; nula, todas.
+create function private.medals_of(player uuid, cause text) returns table (id text, step integer, coins integer, items jsonb, at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select m.id, m.step, (m.prize ->> 'coins')::integer, m.prize -> 'items', m.at
+  from (
+    select split_part(w.source, ':', 2) as id, split_part(w.source, ':', 3)::integer as step, min(w.at) as at,
+      private.sum_prizes(array_agg(jsonb_build_object('coins', w.coins, 'items', w.items))) as prize
+    from private.wallet_log as w
+    where w.account = medals_of.player and w.reason = 'ACHIEVEMENT' and (medals_of.cause is null or w.cause = medals_of.cause)
+    group by 1, 2
+  ) as m
+$$;
+
+-- As medalhas que uma partida ou uma carta deu, a de maior prêmio primeiro; vazia se nenhuma ou com as conquistas desligadas. Um catálogo estragado
+-- só tira a cor: quem pergunta pelo progresso não fica sem resposta.
+create function private.won_by(player uuid, cause text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'id', m.id, 'step', m.step, 'coins', m.coins, 'items', m.items,
+        'medal', jsonb_path_query_first(
+          private.value_of('achievements'), '$[*] ? (@.id == $id).steps[$at].medal', jsonb_build_object('id', m.id, 'at', m.step - 1), true
+        )
+      )
+      order by m.coins desc, m.id
+    ),
+    '[]'
+  )
+  from private.medals_of(won_by.player, won_by.cause) as m
+  -- Sem causa viriam todas.
+  where won_by.cause is not null and private.achievements_open()
+$$;
+
+-- A de antes, mais as medalhas que a partida deu.
+create or replace function private.game_json(line private.xp_log) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'code', case when line.pool <> 'TRAINING' then split_part(line.source, '-', 1) end,
+    'gameNo', line.game_no,
+    'endedAt', line.ended_at,
+    'appliedAt', line.applied_at,
+    'reason', line.reason,
+    'pool', line.pool,
+    'fullXp', line.full_xp,
+    'xp', line.xp,
+    'levelBefore', line.level_before,
+    'levelAfter', line.level_after,
+    'coins', coalesce(
+      (select w.coins from private.wallet_log as w where w.account = line.account and w.source = 'partida:' || line.source || ':' || line.game_no), 0
+    ),
+    'prize', private.prize_of_line(line),
+    'achievements', private.won_by(line.account, 'partida:' || line.source || ':' || line.game_no)
+  )
+$$;
+
+-- A de antes, mais se há conquistas.
+create or replace function private.my_progress() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  player uuid := private.me();
+  profile private.profiles;
+  current_level integer;
+  floor_xp integer;
+begin
+  perform private.apply_pending(player);
+  select * into profile from private.profiles as p where p.account = player;
+  profile.xp := coalesce(profile.xp, 0);
+  current_level := private.level_of(profile.xp);
+  floor_xp := private.level_start(current_level);
+  return jsonb_build_object(
+    'on', private.value_of('xp_on') is not distinct from '1',
+    'xp', profile.xp,
+    'level', current_level,
+    'topLevel', coalesce(profile.top_level, current_level),
+    'have', profile.xp - floor_xp,
+    'need', private.level_start(current_level + 1) - floor_xp,
+    'nextLoss', case when private.value_of('leave_on') = '1' then private.leave_cost(player, now()) end,
+    'nickname', private.nickname_of(player),
+    'nicknameFreeAt', private.nickname_free_at(player),
+    'coins', private.shown_coins(player),
+    'card', private.card_state(player),
+    'achievements', private.achievements_open(),
+    'games', (
+      select coalesce(jsonb_agg(private.game_json(g) order by g.ended_at desc, g.applied_at desc), '[]')
+      from (select l.* from private.xp_log as l where l.account = player order by l.ended_at desc, l.applied_at desc limit 10) as g
+    ),
+    'losses', (
+      select coalesce(jsonb_agg(private.game_json(l) order by l.applied_at), '[]') from private.xp_log as l
+      where l.account = player and l.reason = 'LEFT' and l.applied_at > coalesce(profile.losses_seen_at, '-infinity')
+    )
+  );
+end $$;
+
+-- A de antes, mais de que conquista é cada movimento. A causa, que tem a sala, fica aqui dentro.
+create or replace function private.my_wallet() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  player uuid := private.me();
+  card jsonb;
+  turned integer;
+  shown integer;
+  size integer;
+  every integer;
+  next_level integer;
+begin
+  perform private.apply_pending(player);
+  card := private.card_state(player);
+  if card is not null then
+    turned := (card ->> 'turned')::integer;
+    -- A volta que se vê é a da próxima carta. Depois de virar, a da que acabou de sair: a fila só recomeça no dia seguinte.
+    shown := case when (card ->> 'open')::boolean then turned + 1 else turned end;
+    size := jsonb_array_length(private.value_of('daily_cards'));
+    every := private.bonus_every();
+    card := card || jsonb_build_object(
+      'next', (private.game_day(clock_timestamp()) + 1)::timestamp at time zone 'America/Sao_Paulo',
+      'row', (select jsonb_agg(private.card_prize((shown - 1) / size * size + n) order by n) from generate_series(1, size) as n),
+      'bonus', jsonb_build_object(
+        'every', every,
+        'in', ((shown - 1) / every + 1) * every - turned,
+        'prize', private.bonus_prize((shown - 1) / every + 1)
+      )
+    );
+  end if;
+  -- O próximo que ainda não foi pago: quem caiu de nível já recebeu o do nível a que volta.
+  next_level := coalesce((select p.top_level from private.profiles as p where p.account = player), 1) + 1;
+  return jsonb_build_object(
+    'coins', private.shown_coins(player),
+    'items', coalesce(
+      (
+        select private.sum_prizes(array_agg(jsonb_build_object('items', w.items))) -> 'items' from private.wallet_log as w
+        where w.account = player and w.items <> '{}'
+      ),
+      '{}'
+    ),
+    'log', (
+      select coalesce(
+        jsonb_agg(
+          jsonb_build_object(
+            'reason', m.reason, 'level', m.level, 'card', m.card, 'won', m.won, 'achievement', m.achievement, 'coins', m.coins, 'items', m.items, 'at', m.at
+          )
+          order by m.place
+        ),
+        '[]'
+      )
+      from (
+        select w.reason, w.coins, w.items, w.at, k.level, k.card,
+          case when w.reason = 'ACHIEVEMENT' then
+            jsonb_build_object('id', split_part(w.source, ':', 2), 'step', split_part(w.source, ':', 3)::integer)
+          end as achievement,
+          -- A sala fica aqui dentro.
+          case when w.reason = 'GAME' then (
+            select l.reason = 'WIN' from private.xp_log as l
+            where l.account = w.account and l.source = split_part(w.source, ':', 2) and l.game_no = split_part(w.source, ':', 3)::integer
+          ) end as won,
+          -- Na mesma hora, a conquista e o nível ficam acima da partida ou da carta que os deu, e o nível mais alto primeiro.
+          row_number() over (order by w.at desc, w.reason in ('GAME', 'CARD'), k.level desc, w.source) as place
+        from private.wallet_log as w
+        cross join lateral (
+          select
+            case when w.reason = 'LEVEL' then split_part(w.source, ':', 2)::integer end as level,
+            case when w.reason = 'CARD' then split_part(w.source, ':', 2)::integer end as card
+        ) as k
+        where w.account = player
+        order by place
+        limit 20
+      ) as m
+    ),
+    'card', card,
+    'worth', jsonb_build_object(
+      'win', private.number_of('coins_win'), 'hp', private.number_of('coins_hp'), 'loss', private.number_of('coins_loss')
+    ),
+    'nextLevel', jsonb_build_object('level', next_level) || private.level_prize(next_level)
+  );
+end $$;
+
+-- Todas, na ordem do catálogo. Nula: desligadas, ou a conta já não existe. A secreta por ganhar só diz que existe. O grau ganho mostra o que
+-- pagou, e o por ganhar, o que paga hoje. `have` pode ficar abaixo de um grau já ganho. Catálogo estragado é erro, e não nula.
+create function private.my_achievements() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  player uuid := private.me();
+begin
+  perform private.apply_pending(player);
+  if not private.achievements_open() or not exists (select from private.profiles as p where p.account = player) then
+    return null;
+  end if;
+  return (
+    with paid as materialized (select m.* from private.medals_of(player, null) as m)
+    select jsonb_agg(
+      case
+        when a.entry -> 'secret' = 'true' and not exists (select from paid as p where p.id = a.entry ->> 'id') then '{"secret": true}'
+        else jsonb_build_object(
+          'id', a.entry ->> 'id', 'secret', coalesce(a.entry -> 'secret', 'false'), 'have', least(c.current, s.top), 'steps', s.steps
+        )
+      end
+      order by a.place
+    )
+    from jsonb_array_elements(private.achievement_catalog()) with ordinality as a (entry, place)
+    left join private.achievement_counts(player) as c on c.id = a.entry ->> 'id'
+    cross join lateral (
+      select max((g.step ->> 'goal')::integer) as top,
+        jsonb_agg(
+          jsonb_build_object(
+            'goal', g.step -> 'goal', 'medal', g.step -> 'medal', 'coins', coalesce(to_jsonb(p.coins), g.step -> 'coins'),
+            'items', coalesce(p.items, g.step -> 'items', '{}'), 'at', p.at
+          )
+          order by g.place
+        ) as steps
+      from jsonb_array_elements(a.entry -> 'steps') with ordinality as g (step, place)
+      left join paid as p on p.id = a.entry ->> 'id' and p.step = g.place
+    ) as s
+  );
+end $$;
+
+-- A de antes, mais as conquistas que a carta deu; a resposta repetida as traz de novo.
 create or replace function private.turn_card(card integer) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -334,11 +564,17 @@ begin
       select jsonb_build_object('number', turn_card.card, 'coins', w.coins, 'items', w.items) from private.wallet_log as w
       where w.account = player and w.source = wanted
     ),
+    'achievements', private.won_by(player, wanted),
     'wallet', private.my_wallet()
   );
 end $$;
 
+create function public.my_achievements() returns jsonb
+language sql security invoker set search_path = '' as $$ select private.my_achievements() $$;
+
 revoke all on function
-  private.achievement_rule(text), private.achievement_counts(uuid), private.apply_achievements(uuid, text),
-  private.deliver(uuid, text, text, integer, jsonb, text)
+  private.achievement_rule(text), private.achievement_counts(uuid), private.achievements_open(), private.achievement_catalog(),
+  private.apply_achievements(uuid, text), private.deliver(uuid, text, text, integer, jsonb, text), private.medals_of(uuid, text),
+  private.won_by(uuid, text), private.my_achievements(), public.my_achievements()
 from public, anon, authenticated, service_role;
+grant execute on function private.my_achievements(), public.my_achievements() to authenticated;

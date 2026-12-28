@@ -191,14 +191,19 @@ private.apply_achievements(player uuid, cause text default null) returns void
 | `my_wallet`, no `log` | `achievement` com `id` e `step` nas linhas de motivo `ACHIEVEMENT`; nunca a causa, que tem a sala |
 
 Em `my_progress` e `turn_card`, cada grau é **uma** entrada, com o título dentro de `items`, embora sejam duas linhas pagas: sem juntar, o título contaria como outra medalha em "e mais 3".
-`step` é a posição do grau, a partir de 1. A cor vem do catálogo.
+`step` é a posição do grau, a partir de 1. A cor vem do catálogo. A lista vem com a de maior prêmio primeiro.
+
+- **Catálogo estragado:** `my_achievements` dá erro (`22000`), porque nula quer dizer desligadas, e a tela oferece "Tentar de novo". `my_progress`, `my_wallet` e `turn_card` respondem do mesmo jeito; as medalhas só saem sem a cor.
+- **Desligadas depois de pagas:** as listas voltam vazias, e o saldo e o extrato ficam.
+- **No extrato, na mesma hora:** a conquista fica acima da partida ou da carta que a deu.
+- **Conta bloqueada:** `my_achievements` recusa com `BLOCK`, como as outras (`private.me`, do painel).
 
 A web da E3 pula motivo e item que não conhece (`parseWallet`, `ownedItems`): o banco pode ir ao ar antes. O saldo já sobe com as conquistas, então elas só se ligam depois do deploy da web.
 
-- [ ] **Testes que falham:** `my_achievements` de conta nova → 31 linhas, duas só com `secret`; a secreta ganha → inteira; medalha paga cuja conta caiu → `at` continua; grau ganho com `have` menor que a meta não some; a primeira partida → a lista
+- [x] **Testes que falham:** `my_achievements` de conta nova → 31 linhas, duas só com `secret`; a secreta ganha → inteira; medalha paga cuja conta caiu → `at` continua; grau ganho com `have` menor que a meta não some; a primeira partida → a lista
   dela em `my_progress`, e não na seguinte; `turn_card` repetida → a mesma lista; ligar e virar a 7ª carta sem outra pergunta antes → a resposta traz só a Da casa; o `log` sem sala nem conta; com tudo desligado, `my_progress` igual ao da E3, mais `achievements` falso no alto e a lista vazia em cada partida; o ouro do Riso solto → uma entrada, com a cor, os 100 guizos e o título.
-- [ ] **Testes que falham, acesso:** visitante sem sessão → `42501`; conta excluída com a sessão ainda aberta → resposta nula, sem erro; `authenticated` não chama nenhuma função de `private` além da casca; excluir a conta apaga tudo.
-- [ ] Ver falhar, escrever, ver passar, commit.
+- [x] **Testes que falham, acesso:** visitante sem sessão → `42501`; conta excluída com a sessão ainda aberta → resposta nula, sem erro; `authenticated` não chama nenhuma função de `private` além da casca; excluir a conta apaga tudo.
+- [x] Ver falhar, escrever, ver passar, commit.
 
 ### Tarefa 4: os documentos, a prova e o PR
 
