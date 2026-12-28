@@ -156,7 +156,8 @@ porcentagem em `achievement_rules` é erro (`achievement_rule`), como os outros 
 
 ```sql
 -- wallet_log: `reason` aceita também 'ACHIEVEMENT', e há uma coluna nova.
--- O que deu a conquista: `partida:<source>:<game_no>` (também no treino) ou `carta:<n>`. Nula: já estava cumprida antes de ligar.
+-- O que deu a conquista: `partida:<source>:<game_no>` (também no treino) ou `carta:<n>`.
+-- Nula: nada a deu na hora (já cumprida ao ligar, meta que baixou, item posto depois, catálogo consertado).
 cause text
 
 private.deliver(player uuid, source text, reason text, coins integer, items jsonb default '{}', cause text default null) returns boolean
@@ -174,7 +175,7 @@ private.apply_achievements(player uuid, cause text default null) returns void
 - [x] **Testes que falham, pagar uma vez:** alcançar → uma linha com os guizos do grau; a partida seguinte → nenhuma a mais; saltar de 0 a 5 no Embalo → bronze e prata; o ouro do Riso solto → 100 guizos e o título, em duas linhas.
 - [x] **Testes que falham, não volta atrás:** excluir um adversário da Roda grande; receber uma derrota de dois dias atrás no meio do Embalo; subir a meta → nada sai, e alcançar de novo não paga. Baixar a meta → paga na próxima pergunta.
 - [x] **Testes que falham, a causa:** três recibos pendentes, em que o segundo dá a conquista → a causa é a dele; ligar com partidas antigas → causa nula, e ligar depois paga o mesmo que ligar desde o começo; a 7ª carta → `carta:7`; ligar e virar a
-  carta sem outra pergunta antes → as antigas com causa nula, e a resposta só com o que a carta deu; o treino → a partida dele; o mesmo recibo duas vezes → uma linha.
+  carta sem outra pergunta antes → as antigas com causa nula; o treino → a partida dele; o mesmo recibo duas vezes → uma linha.
 - [x] **Testes que falham, desligar e errar:** `achievements_on` ou `coins_on` em 0 → nada; catálogo estragado → o XP, os guizos, o nível e a carta entram, há um aviso sem conta, e tudo é pago quando ele volta.
 - [x] Ver falhar, escrever, ver passar com `xp`, `wallet`, `card` e `progress.test.ts`, que não mudam. Commit.
 
@@ -195,7 +196,7 @@ Em `my_progress` e `turn_card`, cada grau é **uma** entrada, com o título dent
 A web da E3 pula motivo e item que não conhece (`parseWallet`, `ownedItems`): o banco pode ir ao ar antes. O saldo já sobe com as conquistas, então elas só se ligam depois do deploy da web.
 
 - [ ] **Testes que falham:** `my_achievements` de conta nova → 31 linhas, duas só com `secret`; a secreta ganha → inteira; medalha paga cuja conta caiu → `at` continua; grau ganho com `have` menor que a meta não some; a primeira partida → a lista
-  dela em `my_progress`, e não na seguinte; `turn_card` repetida → a mesma lista; o `log` sem sala nem conta; com tudo desligado, `my_progress` igual ao da E3, mais `achievements` falso no alto e a lista vazia em cada partida; o ouro do Riso solto → uma entrada, com a cor, os 100 guizos e o título.
+  dela em `my_progress`, e não na seguinte; `turn_card` repetida → a mesma lista; ligar e virar a 7ª carta sem outra pergunta antes → a resposta traz só a Da casa; o `log` sem sala nem conta; com tudo desligado, `my_progress` igual ao da E3, mais `achievements` falso no alto e a lista vazia em cada partida; o ouro do Riso solto → uma entrada, com a cor, os 100 guizos e o título.
 - [ ] **Testes que falham, acesso:** visitante sem sessão → `42501`; conta excluída com a sessão ainda aberta → resposta nula, sem erro; `authenticated` não chama nenhuma função de `private` além da casca; excluir a conta apaga tudo.
 - [ ] Ver falhar, escrever, ver passar, commit.
 

@@ -45,7 +45,7 @@ export interface MedalRow extends Row {
   medal: string;
   coins: number;
   items: Record<string, number>;
-  /** O que a deu; nula, já estava cumprida antes de ligar. */
+  /** A partida, o treino ou a carta que a deu; nula se nada a deu na hora, como a de antes de ligar. */
   cause: string | null;
 }
 

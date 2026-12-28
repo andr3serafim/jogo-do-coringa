@@ -6,7 +6,8 @@
 alter table private.wallet_log
   drop constraint wallet_log_reason_check,
   add constraint wallet_log_reason_check check (reason in ('GAME', 'LEVEL', 'CARD', 'GIFT', 'ACHIEVEMENT')),
-  -- O que deu a conquista: `partida:<sala>:<número>`, também no treino, ou `carta:<n>`. Nula: já estava cumprida antes de ligar.
+  -- O que deu a conquista: `partida:<sala>:<número>`, também no treino, ou `carta:<n>`. Nula: nada a deu na hora, porque já estava cumprida ao
+  -- ligar, a meta baixou, o item veio depois ou o catálogo foi consertado.
   add column cause text check (length(cause) between 1 and 100);
 
 -- Tudo nasce desligado.
