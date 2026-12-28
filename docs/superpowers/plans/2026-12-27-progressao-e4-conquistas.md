@@ -193,7 +193,7 @@ private.apply_achievements(player uuid, cause text default null) returns void
 Em `my_progress` e `turn_card`, cada grau é **uma** entrada, com o título dentro de `items`, embora sejam duas linhas pagas: sem juntar, o título contaria como outra medalha em "e mais 3".
 `step` é a posição do grau, a partir de 1. A cor vem do catálogo. A lista vem com a de maior prêmio primeiro.
 
-- **Catálogo estragado:** `my_achievements` dá erro (`22000`), porque nula quer dizer desligadas, e a tela oferece "Tentar de novo". `my_progress`, `my_wallet` e `turn_card` respondem do mesmo jeito; as medalhas só saem sem a cor.
+- **Catálogo estragado:** sem a lista, ou sem uma porcentagem, `my_achievements` dá erro (`22000`), porque nula quer dizer desligadas, e a tela oferece "Tentar de novo". Um grau torto no meio da lista não dá erro aqui: sai como está, a web o pula, e só o aviso "conquistas pendentes" diz que a entrega parou. `my_progress`, `my_wallet` e `turn_card` respondem do mesmo jeito; as medalhas só saem sem a cor.
 - **Desligadas depois de pagas:** as listas voltam vazias, e o saldo e o extrato ficam.
 - **No extrato, na mesma hora:** a conquista fica acima da partida ou da carta que a deu.
 - **Conta bloqueada:** `my_achievements` recusa com `BLOCK`, como as outras (`private.me`, do painel).
@@ -207,7 +207,7 @@ A web da E3 pula motivo e item que não conhece (`parseWallet`, `ownedItems`): o
 
 ### Tarefa 4: os documentos, a prova e o PR
 
-- [ ] `supabase/LEIAME.md`: ligar e desligar; mudar uma meta (subir não tira, baixar paga na próxima pergunta); `id` e ordem dos graus nunca mudam, porque são a chave do que já foi pago, e nenhum prêmio pode ser zero; os três valores de `xp_training` têm de ser diferentes entre si, porque é por eles que se sabe que robô foi vencido.
+- [ ] `supabase/LEIAME.md`: ligar e desligar; depois de mexer no catálogo, conferir que não há o aviso "conquistas pendentes", porque um grau torto para a entrega de todos sem nada mudar na tela; mudar uma meta (subir não tira, baixar paga na próxima pergunta); `id` e ordem dos graus nunca mudam, porque são a chave do que já foi pago, e nenhum prêmio pode ser zero; os três valores de `xp_training` têm de ser diferentes entre si, porque é por eles que se sabe que robô foi vencido.
 - [ ] Spec: §6 com o que o autor aprovou: Troco a mais 1 · 40 · 160; Última gargalhada com 25%; A quinta igual, "Ganhar uma carta no Slot da Sorte"; Dois raios, "Ganhar duas cartas no Slot da Sorte na mesma partida"; "bot" no
   lugar de "robô" nas condições do treino (o nome Domador de robôs fica); no §15.4, as 31 figuras são novas; §12.3 sem a tabela de progresso; o estado da E4.
 - [ ] `supabase/consultas/numeros-do-jogo.sql`: quantas contas têm cada medalha, só totais.

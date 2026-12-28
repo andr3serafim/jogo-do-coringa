@@ -687,10 +687,12 @@ describe('o que a web lê', () => {
       ]);
     });
 
-    it('o título posto depois entra na medalha, e não na partida antiga', async () => {
+    it('o título posto depois entra na medalha, sem mudar a hora dela, e não na partida antiga', async () => {
       await play(LOSS);
+      await bank.query(`update private.wallet_log set at = at - interval '1 day'`);
+      const { at } = (await shown('estreia'))!.steps![0]!;
       await change('estreia', ([step]) => [{ ...step!, items: { 'titulo-novo': 1 } }]);
-      expect((await shown('estreia'))!.steps).toEqual([{ goal: 1, medal: 'bronze', coins: 10, items: { 'titulo-novo': 1 }, at: time }]);
+      expect((await shown('estreia'))!.steps).toEqual([{ goal: 1, medal: 'bronze', coins: 10, items: { 'titulo-novo': 1 }, at }]);
       expect((await progress()).games[0]!.achievements).toEqual([ESTREIA]);
       // Sair do catálogo não o tira de quem já o tem.
       await change('estreia', ([step]) => [{ ...step!, items: {} }]);

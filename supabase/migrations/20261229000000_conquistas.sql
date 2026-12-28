@@ -499,7 +499,8 @@ begin
 end $$;
 
 -- Todas, na ordem do catálogo. Nula: desligadas, ou a conta já não existe. A secreta por ganhar só diz que existe. O grau ganho mostra o que
--- pagou, e o por ganhar, o que paga hoje. `have` pode ficar abaixo de um grau já ganho. Catálogo estragado é erro, e não nula.
+-- pagou, e o por ganhar, o que paga hoje. `have` pode ficar abaixo de um grau já ganho. Sem catálogo ou sem uma
+-- porcentagem é erro, e não nula; um grau torto no meio dele sai como está, e quem avisa é a entrega.
 create function private.my_achievements() returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
