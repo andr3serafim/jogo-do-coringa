@@ -78,12 +78,12 @@ documentos, num PR e num deploy.
 
 Vem primeiro porque o botão "Entrar com Google" já aparece para todos. Não depende de código.
 
-- [ ] **Step 1: O autor publica o acesso** em `console.cloud.google.com/auth`, no projeto do jogo:
+- [x] **Step 1: O autor publica o acesso** em `console.cloud.google.com/auth`, no projeto do jogo:
   - **Branding:** nome "Jogo do Coringa", página inicial `https://jogodocoringa.com.br`, política `https://jogodocoringa.com.br/privacidade` e domínio
     autorizado `jogodocoringa.com.br`. Sem logotipo por enquanto: ele abre a verificação da marca;
   - **Audience:** "Publish app" e confirmar. O estado passa a "In production".
-- [ ] **Step 2: O autor segue o roteiro**, no fim deste plano. A cada bloco, o Claude confere no banco, só por contagem, e nos logs.
-- [ ] **Step 3: O que falhar** vira correção no PR da Tarefa 4, ou num PR à parte se estiver atrapalhando quem joga.
+- [x] **Step 2: O autor segue o roteiro**, no fim deste plano. A cada bloco, o Claude confere no banco, só por contagem, e nos logs.
+- [x] **Step 3: O que falhar** vira correção no PR da Tarefa 4, ou num PR à parte se estiver atrapalhando quem joga.
 - [ ] **Step 4 (opcional): verificação da marca**, para a tela do Google dizer "Jogo do Coringa". Pode ser recusada, porque `supabase.co` não é nosso, e não
   segura a E0.
 
@@ -95,7 +95,7 @@ Vem primeiro porque o botão "Entrar com Google" já aparece para todos. Não de
 **Interfaces:**
 - Produces: papel `backup_reader`; `private.backup_users()` e `private.backup_identities()`, só para ele.
 
-- [ ] **Step 1: Escrever a migração**
+- [x] **Step 1: Escrever a migração**
 
 ```sql
 create role backup_reader with login bypassrls connection limit 5;
@@ -118,11 +118,11 @@ grant execute on function private.backup_users(), private.backup_identities() to
 O papel nasce sem senha, e sem senha ninguém entra. As funções existem porque o `postgres` do Supabase não pode abrir o esquema `auth` a outro papel; o
 atalho pronto, `pg_read_all_data`, leria também as sessões de login, e quem as lê entra na conta dos outros.
 
-- [ ] **Step 2: Provar** num bloco `do` que termina em `raise exception`: lê contas, identidades e partidas; `INSERT`, `UPDATE` e `DELETE` negados, também
+- [x] **Step 2: Provar** num bloco `do` que termina em `raise exception`: lê contas, identidades e partidas; `INSERT`, `UPDATE` e `DELETE` negados, também
   numa tabela criada depois; `auth.sessions` e `auth.refresh_tokens` recusados; `anon` e `authenticated` não chamam as funções.
-- [ ] **Step 3: Aplicar** com `apply_migration`, nome `papel_da_copia`, só depois de os testes da Tarefa 3 ficarem verdes com esta migração; dar ao
+- [x] **Step 3: Aplicar** com `apply_migration`, nome `papel_da_copia`, só depois de os testes da Tarefa 3 ficarem verdes com esta migração; dar ao
   arquivo o número do banco; `get_advisors` (security) sem aviso novo.
-- [ ] **Step 4: Commit** `feat(supabase): papel só de leitura para a cópia de segurança`
+- [x] **Step 4: Commit** `feat(supabase): papel só de leitura para a cópia de segurança`
 
 ### Task 3: A cópia e o ensaio de restauração
 
@@ -137,35 +137,35 @@ atalho pronto, `pg_read_all_data`, leria também as sessões de login, e quem as
 - Consumes: a Tarefa 2. Segredos do repositório: `DB_PASSWORD` e `BACKUP_PASSPHRASE`.
 - Produces: artefatos `copia-AAAA-MM-DD` (`copia.tar.gpg`) e `confere-a-senha` (`confere-a-senha.txt.gpg`, sem dado de ninguém).
 
-- [ ] **Step 1: Criar o repositório** e conferir que `gh repo view --json visibility` responde `PRIVATE`.
-- [ ] **Step 2: `scripts/senha.ts`**, que o **autor** roda: sorteia a senha do papel, manda-a a `gh secret set DB_PASSWORD` pela entrada padrão e mostra só
+- [x] **Step 1: Criar o repositório** e conferir que `gh repo view --json visibility` responde `PRIVATE`.
+- [x] **Step 2: `scripts/senha.ts`**, que o **autor** roda: sorteia a senha do papel, manda-a a `gh secret set DB_PASSWORD` pela entrada padrão e mostra só
   o `alter role … password 'SCRAM-SHA-256$4096:…'` para ele colar no editor SQL. O banco registra em log todo comando desse tipo: a senha em claro ficaria lá.
-- [ ] **Step 3: O autor** baixa o certificado do banco no painel do Supabase, cria uma frase longa no gerenciador de senhas dele e a cola no GitHub como
+- [x] **Step 3: O autor** baixa o certificado do banco no painel do Supabase, cria uma frase longa no gerenciador de senhas dele e a cola no GitHub como
   `BACKUP_PASSPHRASE`. Sem essa frase, nenhuma cópia abre.
-- [ ] **Step 4: `scripts/copiar.sh`**, na imagem oficial `postgres:17.12` fixada por digest:
+- [x] **Step 4: `scripts/copiar.sh`**, na imagem oficial `postgres:17.12` fixada por digest:
   - usuário `backup_reader.ixzazahwpjkhyhbemieo`, `PGSSLMODE=verify-full` com o certificado do painel, senha só por `PGPASSWORD`;
   - uma fotografia só (`pg_export_snapshot`): `pg_dump -Fc --snapshot` de `public` e `private`, e `COPY` das contas e das identidades sem as colunas
     geradas (`users.confirmed_at` e `identities.email`);
   - `manifesto.txt`: data, versão do banco, última migração e totais; `conferencia.txt`: linhas e hash de cada tabela e contador;
   - reprova com zero conta, conta sem identidade, partida sem conta, ou tabela do `postgres` fora de `public`, `private` e `supabase_migrations`;
   - reprova com mais de uma conta (`MAX_CONTAS: 1`) enquanto a `/privacidade` nova não estiver no ar.
-- [ ] **Step 5: `copia.yml`**, por enquanto só à mão, com `permissions: contents: read`. Cifra com `gpg --symmetric --cipher-algo AES256`, abre o que cifrou
+- [x] **Step 5: `copia.yml`**, por enquanto só à mão, com `permissions: contents: read`. Cifra com `gpg --symmetric --cipher-algo AES256`, abre o que cifrou
   e compara antes de guardar com `retention-days: 56`. O resumo diz data, contas, partidas e o dia em que a cópia some. A entrada `falhar` a reprova de
   propósito.
-- [ ] **Step 6: `scripts/restaurar.sh`**, para um Supabase vazio: cria o papel; carrega contas e identidades com os gatilhos desligados
+- [x] **Step 6: `scripts/restaurar.sh`**, para um Supabase vazio: cria o papel; carrega contas e identidades com os gatilhos desligados
   (`session_replication_role = replica`); roda `pg_restore --single-transaction --exit-on-error --no-owner` por uma lista sem o `CREATE SCHEMA public` e sem as
   permissões padrão do `supabase_admin`; compara linhas, hashes e estrutura com a cópia. Recusa um banco que não esteja vazio.
-- [ ] **Step 7: `ensaio.yml`**, separado para nunca derrubar a cópia, com `actions: read`: baixa a última, abre, sobe um Supabase descartável na máquina do
+- [x] **Step 7: `ensaio.yml`**, separado para nunca derrubar a cópia, com `actions: read`: baixa a última, abre, sobe um Supabase descartável na máquina do
   GitHub, restaura e **entra na conta restaurada** (`admin/generate_link` e `verify`, sem mandar e-mail). Pela mesma API do jogo, ela lê as partidas dela e
   nenhuma outra.
-- [ ] **Step 8: Provar as cinco coisas**, depois de contar as contas (Global Constraints)
+- [x] **Step 8: Provar as cinco coisas**, depois de contar as contas (Global Constraints)
   - a primeira cópia fica verde, e o log não tem e-mail nem nome;
   - uma carga com linha falsa estragada mostra só o código do erro: `copiar.sh` e `restaurar.sh` rodam tudo pelo `run_quiet` do `lib.sh`, que não deixa o
     resto da mensagem chegar ao log;
   - com `falhar`, o e-mail de aviso chega ao autor;
   - o ensaio fica verde, com contagens e hashes iguais;
   - o autor abre `confere-a-senha.txt.gpg` no PC dele e lê a mensagem. Só isso prova que a frase guardada é a certa.
-- [ ] **Step 9: `LEIAME.md`** do privado: como rodar à mão, como trocar a senha e a frase, e o guia de restauração em dois casos.
+- [x] **Step 9: `LEIAME.md`** do privado: como rodar à mão, como trocar a senha e a frase, e o guia de restauração em dois casos.
   - **Uma tabela estragou:** restaurar no ensaio e trazer só as linhas perdidas.
   - **O projeto se perdeu:** projeto novo (o plano grátis dá dois por conta: pode ser preciso liberar uma vaga); `restaurar.sh`; Google ligado e Email
     desligado; Site URL e Redirect URLs; o endereço de volta no Google; URL e chave em `packages/web/src/app/supabase.ts`; a CSP em
@@ -179,14 +179,14 @@ atalho pronto, `pg_read_all_data`, leria também as sessões de login, e quem as
 - Modify: `packages/web/src/ui/screens/Privacy.tsx`, `supabase/LEIAME.md`, `docs/superpowers/specs/2026-12-23-progressao-design.md` (Anexo B)
 - Test: `packages/web/test/ui/sign-in.test.tsx`
 
-- [ ] **Step 1: Teste da privacidade (falha):** a lista ganha `'cópia de segurança'` e `'GitHub'`, e as regiões "Onde fica" e "Como apagar" têm `'8 semanas'`.
-- [ ] **Step 2: O texto**, depois de aprovado pelo autor, e a foto da página no celular e no PC para ele:
+- [x] **Step 1: Teste da privacidade (falha):** a lista ganha `'cópia de segurança'` e `'GitHub'`, e as regiões "Onde fica" e "Como apagar" têm `'8 semanas'`.
+- [x] **Step 2: O texto**, depois de aprovado pelo autor, e a foto da página no celular e no PC para ele:
   - **Onde fica**, parágrafo novo: "Uma vez por semana, guardamos uma cópia de segurança, trancada com senha, no GitHub, que pode mantê-la fora do Brasil.
     Cada cópia é apagada depois de 8 semanas."
   - **Como apagar**, no fim: "É apagado na hora, e não dá para desfazer. Das cópias de segurança, some em até 8 semanas."
-- [ ] **Step 3: `supabase/LEIAME.md`** ganha "Cópia de segurança": onde fica, como rodar à mão, "antes de toda migração, veja a data da última cópia e rode
+- [x] **Step 3: `supabase/LEIAME.md`** ganha "Cópia de segurança": onde fica, como rodar à mão, "antes de toda migração, veja a data da última cópia e rode
   uma nova; depois, rode o ensaio", e o `revoke` obrigatório em tabela nova.
-- [ ] **Step 4: A consulta**, que já rodou no banco e só devolve totais:
+- [x] **Step 4: A consulta**, que já rodou no banco e só devolve totais:
 
 ```sql
 with semana as (
@@ -205,27 +205,29 @@ select coalesce(modo, 'todas') as modo, count(*) as partidas, count(*) filter (w
 from jogo group by rollup (modo) order by 1;
 ```
 
-- [ ] **Step 5: Anexo B, "Partidas de verdade"**, com a data, o tamanho da amostra e o que ela não diz. O online vem do log do Worker, que dura 7 dias;
+- [x] **Step 5: Anexo B, "Partidas de verdade"**, com a data, o tamanho da amostra e o que ela não diz. O online vem do log do Worker, que dura 7 dias;
   o treino, das partidas guardadas nas contas.
-- [ ] **Step 6: Commits** `feat(web): a política de privacidade fala da cópia de segurança` e `docs: os números do jogo e a cópia de segurança`
-- [ ] **Step 7: Revisão** com o advisor, push e PR para a `main`. Merge com `check` e `e2e` verdes.
+- [x] **Step 6: Commits** `feat(web): a política de privacidade fala da cópia de segurança` e `docs: os números do jogo e a cópia de segurança`
+- [x] **Step 7: Revisão** com o advisor, push e PR para a `main`. Merge com `check` e `e2e` verdes.
 
 ### Task 5: Deploy e a cópia de toda semana
 
-- [ ] **Step 1: Antes:** `main` verde; `wrangler whoami`; versão no ar anotada (`wrangler deployments list`); ninguém no meio de uma partida.
-- [ ] **Step 2: O autor pede o deploy.** Neste worktree: `git switch --detach origin/main`, `pnpm install --frozen-lockfile` e `pnpm deploy:server` em segundo
+- [x] **Step 1: Antes:** `main` verde; `wrangler whoami`; versão no ar anotada (`wrangler deployments list`); ninguém no meio de uma partida.
+- [x] **Step 2: O autor pede o deploy.** Neste worktree: `git switch --detach origin/main`, `pnpm install --frozen-lockfile` e `pnpm deploy:server` em segundo
   plano, com o app aberto (a tentativa de 23/12 foi interrompida no meio da checagem).
-- [ ] **Step 3: Conferir:** `/api/health` responde o commit da `main`; `/privacidade` fala da cópia; treino, sala por link e busca abrem; nenhum erro novo nos
+- [x] **Step 3: Conferir:** `/api/health` responde o commit da `main`; `/privacidade` fala da cópia; treino, sala por link e busca abrem; nenhum erro novo nos
   logs em 30 minutos. Se algo quebrar, `wrangler rollback` para a versão anotada.
-- [ ] **Step 4: Ligar os agendamentos** no privado: a cópia, segunda às 4h17 de Brasília; o ensaio, dia 1 de cada mês às 5h23. No mesmo commit, sai o
+- [x] **Step 4: Ligar os agendamentos** no privado: a cópia, segunda às 4h17 de Brasília; o ensaio, dia 1 de cada mês às 5h23. No mesmo commit, sai o
   `MAX_CONTAS`; e a variável `BRANCH_DO_JOGO` é apagada, para os testes lerem a `main`.
-- [ ] **Step 5: Apagar** o worktree e a branch `feat/contas-no-ar`, com o PR mesclado e o deploy conferido. O fechamento usa outros.
+- [x] **Step 5: Apagar** o worktree e a branch `feat/contas-no-ar`, com o PR mesclado e o deploy conferido. O fechamento usa outros.
 
 ### Task 6: Fechamento, a partir de 31/12
 
-- [ ] **Step 1: Medir de novo** com as duas fontes e completar o Anexo B, com a amostra que houver.
-- [ ] **Step 2: Conferir** que uma cópia de segunda saiu sozinha.
-- [ ] **Step 3: Marcar a E0 como feita** na spec, com a lista do "Pronto quando" cumprida. PR só de documentos.
+- [x] **Step 1: Medir de novo** com as duas fontes e completar o Anexo B, com a amostra que houver. **Não feita: dispensada pelo autor em 27/12/2026**,
+  porque ainda não havia quem medir.
+- [x] **Step 2: Conferir** que uma cópia de segunda saiu sozinha. A de 28/12/2026 saiu às 14h54, sete horas e meia depois do marcado: o agendamento do
+  GitHub pode atrasar horas.
+- [x] **Step 3: Marcar a E0 como feita** na spec, com a lista do "Pronto quando" cumprida. PR só de documentos.
 - [ ] **Step 4: Apagar** worktree e branch do fechamento.
 
 ## Roteiro do teste com login real
