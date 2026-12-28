@@ -20,6 +20,7 @@ recebe pela mesma `deliver` da E3. Conquista ganha é a linha paga no `wallet_lo
 | **PR 2. Web** | As telas e a `/privacidade`. Depois do deploy, liga | Este plano, Tarefas 7 a 14. Os textos estão todos aprovados |
 
 **Antes de começar a programar:** a E3 na `main` e no banco. A migração desta etapa refaz seis funções dela. O protótipo não espera por isso.
+Em 28/12/2026 as duas coisas estão feitas (migração `20261228161607_guizos_e_carta`); falta trazer a `main` a esta branch.
 
 **Entram 31 das 36 conquistas, com 1.725 dos 2.140 guizos.** As outras cinco chegam com o que contam: Nasceu!, Barriga cheia e Criado com carinho na E8, Colecionador na E5 e Conjunto completo na E10.
 
@@ -365,6 +366,12 @@ export function askAchievements(controller: AccountController): Promise<Achievem
 - [ ] Testes das frases: "Limite de hoje com Caio: esta não vale XP, guizos nem conquista"; treino com o limite gasto, "Você chegou ao limite de hoje no treino: esta vitória não vale XP nem conquista"; **treino que alcança o limite e ainda paga algum XP conta**, e fica com a
   frase de hoje; conquistas desligadas, todas as de hoje. Mais as duas aprovadas lá em cima: convidados sem XP e partida incompleta.
 - [ ] `xp-result.css`: o painel com XP vai a 96dvh em qualquer largura. "A virada" e a história saem pelas quatro regras de altura do `novo.css`, que valem junto com a que já existe para menos de 660 px. A lista, a 90dvh, com só o meio rolando.
+- [ ] **A comemoração do nível (PR 126, na `main` desde 28/12/2026, depois deste plano).** A região do XP agora é a `XpRegion`, a barra cresce e, ao subir de nível, a cena `LevelUp` cobre a tela por uns três segundos. Pela regra que a E3 já segue com o prêmio do
+  nível (`LevelPrize`), o que a partida deu não aparece antes dela: ao subir, o aviso entra em `<Turn old={null}>`, no lugar dele desde o começo, para nada se mexer. Sem subir de nível, aparece logo.
+  - `Turn` só o deixa transparente (`opacity: 0`), e o "e mais 3" é um botão: enquanto espera, não pode receber foco nem toque. Use `inert` ou `disabled` enquanto `useGrowing()?.old`, e teste as duas coisas.
+  - `old` cai na batida da cena, e a `LevelUp` ainda fica uns dois segundos por cima, engolindo Tab, Enter, espaço e Esc: a lista só abre depois que ela sai. Teste o Esc que pula a cena: ele não pode abrir nem fechar a lista.
+  - Com movimento reduzido, ou reabrindo o painel, não há cena: o aviso já está lá.
+  - As fotos do protótipo são de antes disso e mostram o fim já parado, que é como a tela termina. O que o autor aprovou não muda.
 - [ ] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 10: a tela `/conquistas`
