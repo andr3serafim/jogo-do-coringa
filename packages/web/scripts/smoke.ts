@@ -21,6 +21,7 @@
  *   num CSS de chunk (`src/looks/font.css`, pedido junto com o pacote).
  * - o cliente das contas (`@supabase/supabase-js`) também: entra por `import()` (`src/app/supabase.ts`), quando a pessoa age na conta. Mesma dupla.
  * - o favicon (decisoes.md 2026-11-23 (1)): o `index.html` aponta para o `favicon.svg` e o `apple-touch-icon.png`, e os dois estão no `dist`.
+ * - todo arquivo de `assets/` tem o `.v2` no nome (`vite.config.ts` diz por quê).
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -115,6 +116,9 @@ const JOURNEY_MARKS = [
 
 /** Marca do cliente das contas: o caminho que ele pede para trocar o código pela sessão, um literal que sobrevive à minificação. */
 const ACCOUNTS_MARK = 'grant_type=pkce';
+
+/** O fim do nome de todo arquivo com hash (`vite.config.ts`): sem o `.v2`, ele volta ao nome que um navegador pode ter guardado errado. */
+const NAME_END = /-[\w-]+\.v2\.[a-z0-9]+$/;
 
 const dist = join(import.meta.dirname, '..', 'dist');
 const indexPath = join(dist, 'index.html');
@@ -250,6 +254,10 @@ if (cinzelCss.length === 0) {
   console.log(`Fonte Cinzel (fora do CSS inicial): ${cinzelCss.map(fromDist).join(', ')}`);
 }
 if (total > BUDGET_BYTES) problems.push(`JavaScript inicial com ${kb(total)} gzip passa do orçamento de ${kb(BUDGET_BYTES)}`);
+
+const assets = filesEndingWith(join(dist, 'assets'), '');
+const unmarked = assets.filter((path) => !NAME_END.test(path)).map(fromDist);
+if (unmarked.length > 0) problems.push(`${unmarked.length} de ${assets.length} arquivos sem o .v2 no nome: ${unmarked.slice(0, 5).join(', ')}`);
 
 const all = jsFiles(dist);
 console.log(`Todos os .js do dist: ${all.length}`);
