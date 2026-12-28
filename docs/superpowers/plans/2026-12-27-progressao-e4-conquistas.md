@@ -207,10 +207,10 @@ A web da E3 pula motivo e item que não conhece (`parseWallet`, `ownedItems`): o
 
 ### Tarefa 4: os documentos, a prova e o PR
 
-- [ ] `supabase/LEIAME.md`: ligar e desligar; depois de mexer no catálogo, conferir que não há o aviso "conquistas pendentes", porque um grau torto para a entrega de todos sem nada mudar na tela; mudar uma meta (subir não tira, baixar paga na próxima pergunta); `id` e ordem dos graus nunca mudam, porque são a chave do que já foi pago, e nenhum prêmio pode ser zero; os três valores de `xp_training` têm de ser diferentes entre si, porque é por eles que se sabe que robô foi vencido.
-- [ ] Spec: §6 com o que o autor aprovou: Troco a mais 1 · 40 · 160; Última gargalhada com 25%; A quinta igual, "Ganhar uma carta no Slot da Sorte"; Dois raios, "Ganhar duas cartas no Slot da Sorte na mesma partida"; "bot" no
+- [x] `supabase/LEIAME.md`: ligar e desligar; depois de mexer no catálogo, conferir que não há o aviso "conquistas pendentes", porque um grau torto para a entrega de todos sem nada mudar na tela; mudar uma meta (subir não tira, baixar paga na próxima pergunta); `id` e ordem dos graus nunca mudam, porque são a chave do que já foi pago, e nenhum prêmio pode ser zero; os três valores de `xp_training` têm de ser diferentes entre si, porque é por eles que se sabe que robô foi vencido.
+- [x] Spec: §6 com o que o autor aprovou: Troco a mais 1 · 40 · 160; Última gargalhada com 25%; A quinta igual, "Ganhar uma carta no Slot da Sorte"; Dois raios, "Ganhar duas cartas no Slot da Sorte na mesma partida"; "bot" no
   lugar de "robô" nas condições do treino (o nome Domador de robôs fica); no §15.4, as 31 figuras são novas; §12.3 sem a tabela de progresso; o estado da E4.
-- [ ] `supabase/consultas/numeros-do-jogo.sql`: quantas contas têm cada medalha, só totais.
+- [x] `supabase/consultas/numeros-do-jogo.sql`: quantas contas têm cada medalha, só totais.
 - [ ] Repositório das cópias, numa branch: uma linha `ACHIEVEMENT` com causa em `test/origem.sql` e os valores novos em `test/copia.sh`; em `test/disputa.sh`, duas entregas ao mesmo tempo da mesma conquista. Esperado: uma linha paga. Rodar
   `testes.yml` com a branch da migração. Esperado: verde.
 - [ ] Advisor, push e PR para a `main`. Esperado: `check` e `e2e` verdes.
