@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <title>Painel do Jogo do Coringa: primeira versão</title>
-    <meta name="claude:search" content="Protótipo clicável do painel de jogadores do Jogo do Coringa, com jogadores inventados. Mostra a lista de jogadores com nível, partidas, vitórias e tempo online, e o formulário para dar guizos com um motivo. Visual de folheto de cordel em verde e papel." />
+    <meta name="claude:search" content="Protótipo clicável do painel do Jogo do Coringa, com jogadores inventados. Mostra o resumo dos últimos 7 dias e a lista de jogadores, manda cartas com guizos ou um ovo, desfaz uma carta e bloqueia uma conta. Também mostra o Início e o correio como o jogador vê. Visual de folheto de cordel em verde e papel." />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>/* alfa-slab-one-latin-400-normal */
 @font-face {
@@ -7629,42 +7629,6 @@ span:has( > [data-total]) > svg {
     transform: rotate(360deg);
   }
 }
-/* O guizo pequeno, o valor em guizos e o ponto da Jornada no Início. É do JavaScript inicial: a Carta e a mochila têm as folhas delas. */
-.gz {
-  display: inline-block;
-  flex: none;
-  vertical-align: -0.22em;
-}
-
-.gz-valor {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 17px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-/* No fim da partida, a palavra à vista ao lado do guizo. */
-.gz-valor > span:not(.sr-only) {
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.gz-ponto {
-  position: absolute;
-  top: -11px;
-  right: -11px;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 2px solid var(--color-tinta);
-  border-radius: 50%;
-  background: var(--color-papel);
-}
 /*
  * O nível e o XP (progressão, §3.6; protótipo em `docs/superpowers/specs/2026-12-26-progressao-telas-direcoes/`): o retrato na insígnia, a barra
  * e o aviso a quem saiu. A imagem da insígnia passa 12,5% do retrato em cada lado, e a foto entra no buraco dela.
@@ -8982,6 +8946,42 @@ span:has( > [data-total]) > svg {
     transform: translateY(14px);
   }
 }
+/* O guizo pequeno, o valor em guizos e o ponto da Jornada no Início. É do JavaScript inicial: a Carta e a mochila têm as folhas delas. */
+.gz {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.22em;
+}
+
+.gz-valor {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* No fim da partida, a palavra à vista ao lado do guizo. */
+.gz-valor > span:not(.sr-only) {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.gz-ponto {
+  position: absolute;
+  top: -11px;
+  right: -11px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--color-tinta);
+  border-radius: 50%;
+  background: var(--color-papel);
+}
 /* A Jornada (`/jornada`): o seu nível no alto, as oito patentes, as últimas partidas e quanto cada fim vale. */
 .jornada-topo {
   display: flex;
@@ -9184,6 +9184,271 @@ span:has( > [data-total]) > svg {
 .gz-par .gz-valor {
   font-size: 15px;
 }
+/*
+ * A conta no Início (desenho das contas, 2026-12-23; protótipo em `docs/superpowers/specs/2026-12-23-contas-direcoes/`): o botão de entrar e
+ * o link da privacidade embaixo da lista, o avatar no canto direito e o menu da pessoa. `--conta-alto` é o que este bloco tira da altura do
+ * emblema (a conta está no `menu.css`): só o link, para quem entrou; o botão também, para o convidado; e a mensagem de falha.
+ */
+.menu[data-inicio] .menu-coluna:has(.conta-entrar) {
+  --conta-alto: 92px;
+}
+
+.menu[data-inicio] .menu-coluna:has(.conta-erro) {
+  --conta-alto: 172px;
+}
+
+.conta-bloco,
+.conta-entrada {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.conta-bloco {
+  animation: menu-sobe 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.1) 0.58s backwards;
+}
+
+.menu-carimbo.conta-entrar {
+  min-height: 50px;
+  font-size: 16px;
+}
+
+.conta-google {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: white;
+}
+
+.conta-google svg {
+  width: 18px;
+  height: 18px;
+}
+
+.conta-privacidade {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--menu-texto-2);
+}
+
+.conta-erro {
+  padding: 8px 12px;
+  border: 3px solid var(--color-vermelho);
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+@media (height < 640px) {
+  .conta-bloco,
+  .conta-entrada {
+    gap: 4px;
+  }
+
+  .menu-carimbo.conta-entrar {
+    min-height: 44px;
+  }
+}
+
+@media (height < 600px) {
+  .conta-bloco {
+    gap: 2px;
+  }
+
+  .conta-privacidade {
+    min-height: 24px;
+    margin-bottom: -4px;
+  }
+}
+
+@media (width < 360px) {
+  .menu-carimbo.conta-entrar {
+    padding-inline: 8px;
+    font-size: 14px;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+}
+
+/* O avatar e o menu da pessoa. */
+.conta-canto {
+  position: fixed;
+  top: 22px;
+  right: 22px;
+  z-index: 5;
+}
+
+/* Com o nível, a foto vai na insígnia da patente (`ui/level/LevelFrame.tsx`), que é maior e passa do retrato. */
+.conta-canto[data-nivel] {
+  top: 18px;
+  right: 14px;
+}
+
+.conta-canto[data-nivel] .conta-menu {
+  top: 82px;
+}
+
+/* No PC, o avatar entra na mesa: no canto ele encostava no filete e na costura da borda. Com ou sem o nível, o centro é o mesmo. */
+@media (width >= 1024px) {
+  .conta-canto {
+    top: 58px;
+    right: 58px;
+  }
+
+  .conta-canto[data-nivel] {
+    top: 46px;
+    right: 46px;
+  }
+}
+
+.conta-insignia {
+  display: block;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+@media (height <= 700px) and (width < 600px) {
+  .conta-insignia .nivel-retrato {
+    --lado: 60px;
+  }
+}
+
+.conta-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border: 3px solid var(--color-tinta);
+  border-radius: 50%;
+  background: var(--color-ouro);
+  color: var(--color-tinta);
+  font-family: var(--font-madeira);
+  font-size: 19px;
+  line-height: 1;
+}
+
+.conta-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+button.conta-avatar {
+  cursor: pointer;
+}
+
+button.conta-avatar:not(:focus-visible) {
+  box-shadow:
+    0 0 0 2px var(--color-papel),
+    0 4px 0 2px rgb(0 0 0 / 0.25);
+}
+
+.conta-menu {
+  position: absolute;
+  top: 56px;
+  right: 0;
+  width: min(280px, calc(100vw - 44px));
+  border: 3px solid var(--color-tinta);
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  box-shadow: 5px 5px 0 color-mix(in oklab, var(--color-tinta) 88%, transparent);
+  transform-origin: 90% 0;
+  animation: conta-abre 0.16s ease-out;
+}
+
+@keyframes conta-abre {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+
+.conta-quem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 2px solid var(--color-tinta);
+}
+
+.conta-nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  font-weight: 750;
+}
+
+a.conta-nome {
+  padding: 10px 0;
+}
+
+/* A conta de que a confirmação de excluir fala. */
+.conta-qual {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.conta-qual > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.conta-linha {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 14px;
+  font-size: 16px;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+
+.conta-linha + .conta-linha {
+  border-top: 1px solid color-mix(in oklab, var(--color-tinta) 18%, transparent);
+}
+
+.conta-linha svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.conta-linha:hover {
+  background: color-mix(in oklab, var(--color-ouro) 30%, transparent);
+}
+
+.conta-linha:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.conta-perigo,
+.conta-falha {
+  color: var(--color-vermelho);
+}
+
+.conta-falha {
+  padding: 10px 14px 4px;
+  font-size: 15px;
+  font-weight: 650;
+}
 .pn-lista { display: grid; margin: -6px 0; }
 .pn-lista > li + li { border-top: 1px solid color-mix(in oklab, var(--color-tinta) 20%, transparent); }
 .pn-linha { display: grid; grid-template-columns: auto minmax(0, 1fr) auto 14px; align-items: center; gap: 14px; width: 100%; min-height: 76px; padding: 8px 0; text-align: left; cursor: pointer; }
@@ -9193,7 +9458,7 @@ span:has( > [data-total]) > svg {
 .pn-seta { width: 10px; height: 10px; border: solid var(--color-tinta); border-width: 0 3px 3px 0; rotate: 45deg; translate: 0 -3px; }
 [aria-expanded='true'] > .pn-seta { rotate: -135deg; translate: 0 3px; }
 .pn-ficha { display: grid; gap: 16px; padding: 4px 0 20px; }
-.pn-numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pn-numeros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .pn-numeros div { display: flex; flex-direction: column-reverse; padding: 8px 6px; border: 2px solid var(--color-tinta); background: color-mix(in oklab, var(--color-ouro) 16%, var(--color-papel)); text-align: center; }
 .pn-numeros dt { font-size: 13px; }
 .pn-numeros dd { font-size: 21px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -9202,17 +9467,48 @@ span:has( > [data-total]) > svg {
 .pn-atalhos { display: flex; gap: 8px; }
 .pn-atalhos button { flex: 1; min-height: 44px; border: 2px solid var(--color-tinta); background: #fbfaf6; font-weight: 800; font-variant-numeric: tabular-nums; cursor: pointer; }
 .pn-atalhos button[aria-pressed='true'] { background: var(--color-ouro); }
-.pn-previa { padding: 10px 12px; border: 2px dashed color-mix(in oklab, var(--color-tinta) 55%, transparent); }
-.pn-previa > p { font-size: 13px; color: color-mix(in oklab, var(--color-tinta) 76%, transparent); }
-.pn-previa li { padding-bottom: 0; }
-.pn-previa li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .pn-botoes { display: grid; grid-template-columns: 1fr; gap: 12px; }
 .pn-certo { padding: 10px 12px; border-left: 0; background: color-mix(in oklab, var(--color-cura) 16%, var(--color-papel)); border: 2px solid var(--color-tinta); font-weight: 700; }
-.pn-aviso { text-align: center; font-size: 14px; color: var(--menu-texto-2); }
 @media (width >= 900px) {
   .menu-coluna:has(.pn-lista) { max-width: 46rem; }
   .pn-botoes { grid-template-columns: 1fr 1fr; }
+  .pn-numeros { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+.pn-valor { flex: none; font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pn-valor[data-alerta] { color: var(--color-vermelho); }
+.pn-texto { min-height: 96px; padding: 10px 12px; line-height: 1.4; resize: vertical; }
+.pn-selo { padding: 0 7px; background: var(--color-vermelho); color: var(--color-papel); font-style: normal; font-weight: 700; }
+[data-bloqueada] .nivel-retrato { filter: grayscale(1); opacity: 0.55; }
+.pn-aviso-bloqueio { padding: 10px 12px; border: 2px solid var(--color-vermelho); }
+.pn-sub { padding-bottom: 4px; font-weight: 800; font-size: 17px; }
+.jornada-linhas li.pn-carta { align-items: flex-start; flex-wrap: wrap; }
+.pn-carta > span:first-child { flex: 1 1 12rem; min-width: 0; }
+.pn-carta .menu-link { flex: none; align-self: auto; cursor: pointer; }
+.pn-corpo { overflow-wrap: anywhere; }
+.pn-desfaz { display: flex; flex-wrap: wrap; align-items: center; column-gap: 18px; width: 100%; font-weight: 600; }
+.pn-bloquear { color: var(--color-vermelho); cursor: pointer; }
+.co-botao { position: fixed; top: 34px; right: 98px; z-index: 4; display: grid; place-items: center; width: 48px; height: 48px; border: 3px solid var(--color-tinta); background: var(--color-papel); color: var(--color-tinta); box-shadow: 0 4px 0 rgb(0 0 0 / 0.25); cursor: pointer; }
+.co-botao svg { width: 28px; height: 28px; }
+.co-conta { position: absolute; top: -11px; right: -11px; min-width: 24px; height: 24px; padding: 0 5px; border: 2px solid var(--color-tinta); border-radius: 12px; background: var(--color-vermelho); color: var(--color-papel); font-size: 13px; font-weight: 800; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+.co-bloqueio { padding: 10px 14px; border: 3px solid var(--color-tinta); background: var(--color-papel); color: var(--color-tinta); font-size: 15px; }
+.co-cartas { display: grid; gap: 18px; }
+.co-carta { gap: 10px; }
+.co-data { display: flex; align-items: center; justify-content: space-between; font-size: 14px; color: color-mix(in oklab, var(--color-tinta) 76%, transparent); }
+.co-nova { padding: 0 8px; background: var(--color-ouro); color: var(--color-tinta); font-style: normal; font-weight: 750; }
+.co-corpo { font-size: 18px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+.co-pe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 2px solid var(--color-tinta); background: color-mix(in oklab, var(--color-ouro) 18%, var(--color-papel)); }
+.co-pe[data-pego] .co-presente { opacity: 0.6; }
+.co-presente { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.co-carimbo { padding: 2px 10px; border: 3px solid var(--color-cura); color: var(--color-cura); font-family: var(--font-madeira); font-size: 15px; text-transform: uppercase; rotate: -4deg; }
+.co-assina { font-family: var(--font-madeira); font-size: 14px; text-align: right; }
+.co-vazio { font-weight: 600; }
+.proto { position: fixed; inset: auto 0 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; padding: 8px 12px; background: var(--color-tinta); color: var(--color-papel); font-size: 13px; }
+.proto span { flex-basis: 100%; text-align: center; }
+.proto button { min-height: 40px; padding: 0 14px; border: 2px solid var(--color-papel); font-size: 15px; font-weight: 700; cursor: pointer; }
+.proto button[aria-pressed='true'] { background: var(--color-ouro); color: var(--color-tinta); border-color: var(--color-ouro); }
+.menu:not([data-inicio]) .menu-coluna { padding-bottom: 120px; }
+@media (width >= 1024px) { .co-botao { top: 62px; right: 134px; } }
 </style>
   </head>
   <body>
@@ -20708,8 +21004,6 @@ var rankOf = (level) => RANKS.findLast(({ from }) => from <= level) ?? RANKS[0];
 //#endregion
 //#region src/model/progress-copy.ts
 var numberText = (value) => value.toLocaleString("pt-BR");
-/** "+100", "−50" e "0". */
-var signedText = (xp) => `${xp > 0 ? "+" : xp < 0 ? "−" : ""}${numberText(Math.abs(xp))}`;
 var DAY_MS = 864e5;
 var two = (value) => String(value).padStart(2, "0");
 var hourText = (date) => `${date.getHours()}h${two(date.getMinutes())}`;
@@ -20724,6 +21018,34 @@ function whenText(iso, now) {
 	const date = new Date(iso);
 	const day = dayText(date, now);
 	return `${day.charAt(0).toUpperCase()}${day.slice(1)}, ${hourText(date)}`;
+}
+//#endregion
+//#region src/model/items.ts
+var ITEMS = [{
+	id: "ovo",
+	name: "Ovo surpresa",
+	short: "um ovo",
+	note: "Por enquanto, fechado.",
+	cardOnly: false
+}, {
+	id: "moldura-almanaque",
+	name: "Moldura do Almanaque",
+	short: "a Moldura do Almanaque",
+	note: "Por enquanto, guardada.",
+	cardOnly: true
+}];
+/** Os itens conhecidos, sempre na mesma ordem. */
+var ownedItems = (items) => ITEMS.map((item) => ({
+	item,
+	amount: items[item.id] ?? 0
+})).filter(({ amount }) => amount > 0);
+/** "1 guizo", "1.200 guizos". */
+var coinsText = (coins) => `${numberText(coins)} ${Math.abs(coins) === 1 ? "guizo" : "guizos"}`;
+/** "30 guizos e a Moldura do Almanaque"; vazio se nada nele se conhece. */
+function prizeText({ coins, items }) {
+	const parts = [...coins === 0 ? [] : [coinsText(coins)], ...ownedItems(items).map(({ item }) => item.short)];
+	const last = parts.pop() ?? "";
+	return parts.length === 0 ? last : `${parts.join(", ")} e ${last}`;
 }
 //#endregion
 //#region src/assets/guizos/guizo.webp?url
@@ -20742,109 +21064,6 @@ var URLS$1 = /* #__PURE__ */ Object.assign({
 	"../../assets/guizos/ovo.webp": ovo_default
 });
 var pieceUrl = (piece) => URLS$1[`../../assets/guizos/${piece}.webp`];
-//#endregion
-//#region ../../node_modules/.pnpm/react@19.3.1/node_modules/react/cjs/react-jsx-runtime.production.js
-/**
-* @license React
-* react-jsx-runtime.production.js
-*
-* Copyright (c) Meta Platforms, Inc. and affiliates.
-*
-* This source code is licensed under the MIT license found in the
-* LICENSE file in the root directory of this source tree.
-*/
-var require_react_jsx_runtime_production = /* @__PURE__ */ __commonJSMin(((exports) => {
-	var REACT_ELEMENT_TYPE = Symbol.for("react.transitional.element");
-	var REACT_FRAGMENT_TYPE = Symbol.for("react.fragment");
-	function jsxProd(type, config, maybeKey) {
-		var key = null;
-		void 0 !== maybeKey && (key = "" + maybeKey);
-		void 0 !== config.key && (key = "" + config.key);
-		if ("key" in config) {
-			maybeKey = {};
-			for (var propName in config) "key" !== propName && (maybeKey[propName] = config[propName]);
-		} else maybeKey = config;
-		config = maybeKey.ref;
-		return {
-			$$typeof: REACT_ELEMENT_TYPE,
-			type,
-			key,
-			ref: void 0 !== config ? config : null,
-			props: maybeKey
-		};
-	}
-	exports.Fragment = REACT_FRAGMENT_TYPE;
-	exports.jsx = jsxProd;
-	exports.jsxs = jsxProd;
-}));
-//#endregion
-//#region src/ui/coins/Coin.tsx
-var import_jsx_runtime = (/* @__PURE__ */ __commonJSMin(((exports, module) => {
-	module.exports = require_react_jsx_runtime_production();
-})))();
-function Coin({ size = 18 }) {
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
-		viewBox: "0 0 24 24",
-		width: size,
-		height: size,
-		"aria-hidden": "true",
-		focusable: "false",
-		className: "gz",
-		fill: "none",
-		stroke: "var(--color-tinta)",
-		children: [
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
-				cx: "12",
-				cy: "3.5",
-				r: "2.2",
-				strokeWidth: "3.6"
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
-				cx: "12",
-				cy: "3.5",
-				r: "2.2",
-				stroke: "#f5c238",
-				strokeWidth: "1.3"
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
-				cx: "12",
-				cy: "14",
-				r: "9.1",
-				fill: "#f5c238",
-				strokeWidth: "1.7"
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
-				d: "M3.3 13.4c4.7 2.7 12.7 2.7 17.4 0",
-				strokeWidth: "1.7"
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
-				d: "M12 17.6v2",
-				strokeWidth: "3",
-				strokeLinecap: "round"
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
-				d: "M6.9 10.4c.7-1.6 1.9-2.6 3.4-3",
-				stroke: "#fffdf2",
-				strokeWidth: "1.8",
-				strokeLinecap: "round"
-			})
-		]
-	});
-}
-/** "+13" e o guizo. A palavra fica para quem ouve a tela, ou à vista com `word`. */
-function Coins({ amount, word = false }) {
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-		className: "gz-valor",
-		children: [
-			signedText(amount),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Coin, {}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-				className: word ? void 0 : "sr-only",
-				children: [" ", Math.abs(amount) === 1 ? "guizo" : "guizos"]
-			})
-		]
-	});
-}
 //#endregion
 //#region src/assets/patentes/aprendiz.webp?url
 var aprendiz_default = "data:image/webp;base64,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";
@@ -20883,7 +21102,45 @@ var URLS = /* #__PURE__ */ Object.assign({
 });
 var frameUrl = (rank) => URLS[`../../assets/patentes/${rank}.webp`];
 //#endregion
+//#region ../../node_modules/.pnpm/react@19.3.1/node_modules/react/cjs/react-jsx-runtime.production.js
+/**
+* @license React
+* react-jsx-runtime.production.js
+*
+* Copyright (c) Meta Platforms, Inc. and affiliates.
+*
+* This source code is licensed under the MIT license found in the
+* LICENSE file in the root directory of this source tree.
+*/
+var require_react_jsx_runtime_production = /* @__PURE__ */ __commonJSMin(((exports) => {
+	var REACT_ELEMENT_TYPE = Symbol.for("react.transitional.element");
+	var REACT_FRAGMENT_TYPE = Symbol.for("react.fragment");
+	function jsxProd(type, config, maybeKey) {
+		var key = null;
+		void 0 !== maybeKey && (key = "" + maybeKey);
+		void 0 !== config.key && (key = "" + config.key);
+		if ("key" in config) {
+			maybeKey = {};
+			for (var propName in config) "key" !== propName && (maybeKey[propName] = config[propName]);
+		} else maybeKey = config;
+		config = maybeKey.ref;
+		return {
+			$$typeof: REACT_ELEMENT_TYPE,
+			type,
+			key,
+			ref: void 0 !== config ? config : null,
+			props: maybeKey
+		};
+	}
+	exports.Fragment = REACT_FRAGMENT_TYPE;
+	exports.jsx = jsxProd;
+	exports.jsxs = jsxProd;
+}));
+//#endregion
 //#region src/ui/level/LevelFrame.tsx
+var import_jsx_runtime = (/* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = require_react_jsx_runtime_production();
+})))();
 function LevelFrame({ level, size, plate = false, children }) {
 	const { id } = rankOf(level);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
@@ -20910,6 +21167,34 @@ function LevelFrame({ level, size, plate = false, children }) {
 		]
 	});
 }
+//#endregion
+//#region src/ui/cards/Coringa.tsx
+/** O chapéu de três pontas. */
+var CORINGA_HAT = "M14 31C10 23 6 17 4 10c8 2 14 6 18 12 2-8 6-14 10-18 4 4 8 10 10 18 4-6 10-10 18-12-2 7-6 13-10 21z";
+/** As dobras do chapéu, em papel. */
+var CORINGA_STRIPES = "M10 16c4 2 7 5 9 9M32 10v14M54 16c-4 2-7 5-9 9";
+/** Os olhos fechados e o sorriso. */
+var CORINGA_FACE_LINES = "M26 37.5l3-2M35 35.5l3 2M25.5 43c3.5 5.5 9.5 5.5 13 0";
+/** A gola em zigue-zague. */
+var CORINGA_COLLAR = "M16 54l6-6 5 6 5-6 5 6 5-6 6 6-2 9H18z";
+/** Os três guizos (centro x, y; raio 3,4). */
+var CORINGA_BELLS = [
+	[4, 10],
+	[32, 4],
+	[60, 10]
+];
+//#endregion
+//#region src/ui/cards/Suit.tsx
+var PATHS = {
+	copas: "M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.6 4.5c2.1 0 3.6 1.1 5.4 3.1 1.8-2 3.3-3.1 5.4-3.1 3.6 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z",
+	ouros: "M12 2 20 12 12 22 4 12z",
+	espadas: "M12 2s-8 6.2-8 11.2C4 16 6 18 8.5 18c1.4 0 2.6-.6 3.1-1.4-.3 2-1.2 3.6-2.6 4.9h6c-1.4-1.3-2.3-2.9-2.6-4.9.5.8 1.7 1.4 3.1 1.4C18 18 20 16 20 13.2 20 8.2 12 2 12 2z",
+	paus: "M12 3a3.6 3.6 0 0 0-3.4 4.8A3.6 3.6 0 1 0 9.7 15c.7 0 1.4-.2 1.9-.6-.3 2.6-1.2 4.6-2.6 6.1h6c-1.4-1.5-2.3-3.5-2.6-6.1.5.4 1.2.6 1.9.6a3.6 3.6 0 1 0 1.1-7.2A3.6 3.6 0 0 0 12 3z"
+};
+/** O traçado de um naipe (24 × 24), para quem desenha o próprio `<svg>` (a mini carta do menu). */
+var suitPath = (suit) => PATHS[suit];
+/** Copas e ouros são vermelhos; espadas e paus, pretos. */
+var isRedSuit = (suit) => suit === "copas" || suit === "ouros";
 //#endregion
 //#region ../protocol/src/constants.ts
 /** Limites de tamanho de frames, corpos e campos (spec §4.1, §4.3, §3). */
@@ -21132,7 +21417,7 @@ var QUERY = "(prefers-reduced-motion: reduce)";
 function query() {
 	return typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia(QUERY) : null;
 }
-function subscribe(onChange) {
+function subscribe$1(onChange) {
 	const list = query();
 	list?.addEventListener("change", onChange);
 	return () => list?.removeEventListener("change", onChange);
@@ -21140,7 +21425,7 @@ function subscribe(onChange) {
 var systemPrefers = () => query()?.matches ?? false;
 /** `true` se o sistema pede menos movimento (o menu mostra a chave ligada e travada). */
 function useSystemReducedMotion() {
-	return (0, import_react.useSyncExternalStore)(subscribe, systemPrefers, () => false);
+	return (0, import_react.useSyncExternalStore)(subscribe$1, systemPrefers, () => false);
 }
 /** `true` se o menu (`prefs.reduceMotion`) ou o sistema pedem menos movimento. */
 function useReducedMotion(menuPrefers) {
@@ -21170,6 +21455,468 @@ function useMenuMotion() {
 		reduceMotion,
 		setReduceMotion
 	};
+}
+//#endregion
+//#region src/ui/menu/useMenuTilt.ts
+/** A inclinação máxima sob o mouse e, no toque, para o lado do dedo (graus); quanto a coisa tocada sobe (px). Os da mão do jogo. */
+var TILT_MOUSE_DEG = 13;
+var TILT_TOUCH_DEG = 6;
+var TOUCH_LIFT_PX = 8;
+/** Onde o ponteiro está no elemento, de -0,5 a 0,5 em cada eixo (o centro sem medida, no jsdom). */
+function pointerSpot(event) {
+	const box = event.currentTarget.getBoundingClientRect();
+	const clamp = (value) => Math.max(-.5, Math.min(.5, value));
+	return {
+		x: box.width > 0 ? clamp((event.clientX - box.left) / box.width - .5) : 0,
+		y: box.height > 0 ? clamp((event.clientY - box.top) / box.height - .5) : 0
+	};
+}
+/** O `ref` do invólucro que inclina e os eventos de ponteiro do elemento que o escuta (o invólucro ou o link que o contém). */
+function useMenuTilt({ shadow }) {
+	const tilt = (0, import_react.useRef)(null);
+	const { reduced } = useMenuMotion();
+	const lean = (transform, filter) => {
+		if (!tilt.current) return;
+		tilt.current.style.transform = transform;
+		tilt.current.style.filter = shadow ? filter : "";
+	};
+	const onPointerMove = (event) => {
+		if (reduced || event.pointerType !== "mouse") return;
+		const { x, y } = pointerSpot(event);
+		lean(`perspective(600px) rotateX(${(-y * 2 * TILT_MOUSE_DEG).toFixed(1)}deg) rotateY(${(x * 2 * TILT_MOUSE_DEG).toFixed(1)}deg)`, `drop-shadow(${(-x * 8).toFixed(1)}px ${(4 - y * 6).toFixed(1)}px 0 color-mix(in oklab, var(--color-tinta) 35%, transparent))`);
+	};
+	const onPointerDown = (event) => {
+		if (reduced || event.pointerType !== "touch") return;
+		const { x } = pointerSpot(event);
+		lean(`translateY(-${TOUCH_LIFT_PX}px) perspective(600px) rotateY(${(x * 2 * TILT_TOUCH_DEG).toFixed(1)}deg)`, "drop-shadow(0 6px 0 color-mix(in oklab, var(--color-tinta) 30%, transparent))");
+	};
+	const onPointerEnd = (event) => {
+		if (event.pointerType === "touch" || event.type === "pointerleave") lean("", "");
+	};
+	return {
+		tilt,
+		handlers: {
+			onPointerMove,
+			onPointerLeave: onPointerEnd,
+			onPointerDown,
+			onPointerUp: onPointerEnd,
+			onPointerCancel: onPointerEnd
+		}
+	};
+}
+//#endregion
+//#region src/ui/menu/Emblem.tsx
+var TINTA = "var(--color-tinta)";
+var PAPEL = "var(--color-papel)";
+var VERMELHO = "var(--color-vermelho)";
+/** O meio da moeda na horizontal: o eixo do desenho e do letreiro. */
+var AXIS_X = 150;
+var CARD_W = 112;
+var CARD_H = 158;
+/**
+* Na ordem de pintura: as de fora primeiro, para as de dentro ficarem por cima. As de dentro sobem mais, para o índice aparecer entre o
+* guizo do lado e a borda da moeda; as de fora descem e abrem, com o naipe grande à vista. A inclinação das de fora fica perto de 30°: mais
+* que isso, o losango do ouros vira um quadrado.
+*/
+var FAN = [
+	{
+		rank: "A",
+		suit: "espadas",
+		cx: 36,
+		cy: 168,
+		angle: -30,
+		pip: true
+	},
+	{
+		rank: "K",
+		suit: "ouros",
+		cx: 264,
+		cy: 168,
+		angle: 30,
+		pip: true
+	},
+	{
+		rank: "Q",
+		suit: "copas",
+		cx: 86,
+		cy: 128,
+		angle: -18,
+		pip: false
+	},
+	{
+		rank: "J",
+		suit: "paus",
+		cx: 214,
+		cy: 128,
+		angle: 18,
+		pip: false
+	}
+];
+/** Uma carta do leque: papel com o filete por dentro, o índice (valor e naipe) no canto de fora e, nas de fora, o naipe grande. */
+function FanCard({ rank, suit, cx, cy, angle, pip }) {
+	const ink = isRedSuit(suit) ? VERMELHO : TINTA;
+	const x = -56;
+	const y = -79;
+	const outward = angle < 0 ? -1 : 1;
+	const indexX = outward * (CARD_W / 2 - 20);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", {
+		"data-carta-emblema": `${rank}-${suit}`,
+		"data-angulo": angle,
+		transform: `translate(${cx} ${cy})`,
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+			x,
+			y,
+			width: CARD_W,
+			height: CARD_H,
+			rx: "10",
+			fill: TINTA,
+			fillOpacity: "0.35",
+			transform: `translate(0 5) rotate(${angle})`
+		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", {
+			transform: `rotate(${angle})`,
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x,
+					y,
+					width: CARD_W,
+					height: CARD_H,
+					rx: "10",
+					fill: "url(#emblema-carta)",
+					stroke: TINTA,
+					strokeWidth: "3.5"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: -50,
+					y: -73,
+					width: 100,
+					height: 146,
+					rx: "6",
+					fill: "none",
+					stroke: TINTA,
+					strokeOpacity: "0.25",
+					strokeWidth: "1.2"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: indexX,
+					y: -42,
+					className: "menu-emblema-valor",
+					fill: ink,
+					children: rank
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+					d: suitPath(suit),
+					fill: ink,
+					transform: `translate(${indexX - 9} -36) scale(0.75)`
+				}),
+				pip ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+					d: suitPath(suit),
+					fill: ink,
+					transform: `translate(${outward * 22 - 24} -27) scale(2)`
+				}) : null
+			]
+		})]
+	});
+}
+/** Uma linha do letreiro: a espessura (o mesmo texto, mais baixo, em vermelho) e a face de papel, ambas com o contorno de tinta. */
+function TitleLine({ y, size, text }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", {
+		fontSize: size,
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+			x: AXIS_X,
+			y: y + size * .11,
+			fill: VERMELHO,
+			stroke: TINTA,
+			strokeWidth: size * .16,
+			children: text
+		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+			"data-linha": "",
+			x: AXIS_X,
+			y,
+			fill: "url(#emblema-letreiro)",
+			stroke: TINTA,
+			strokeWidth: size * .16,
+			children: text
+		})]
+	});
+}
+/** O desenho. */
+function EmblemArt() {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+		className: "menu-emblema",
+		viewBox: "-56 30 412 346",
+		"aria-hidden": "true",
+		focusable: "false",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("defs", { children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("linearGradient", {
+					id: "emblema-carta",
+					x1: "0",
+					y1: "0",
+					x2: "0",
+					y2: "1",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+							offset: "0",
+							stopColor: "white"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+							offset: "0.5",
+							stopColor: PAPEL
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+							offset: "1",
+							stopColor: "color-mix(in oklab, var(--color-papel) 82%, var(--color-tinta))"
+						})
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("linearGradient", {
+					id: "emblema-letreiro",
+					x1: "0",
+					y1: "0",
+					x2: "0",
+					y2: "1",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+						offset: "0.2",
+						stopColor: "white"
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+						offset: "1",
+						stopColor: PAPEL
+					})]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("radialGradient", {
+					id: "emblema-face",
+					cx: "0.4",
+					cy: "0.3",
+					r: "0.8",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+							offset: "0",
+							stopColor: "white"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+							offset: "0.45",
+							stopColor: PAPEL
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+							offset: "1",
+							stopColor: "color-mix(in oklab, var(--color-papel) 78%, var(--color-tinta))"
+						})
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("linearGradient", {
+					id: "emblema-luz",
+					x1: "0",
+					y1: "0",
+					x2: "0",
+					y2: "1",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+							offset: "0",
+							stopColor: "white",
+							stopOpacity: "0.34"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+							offset: "0.45",
+							stopColor: "white",
+							stopOpacity: "0"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+							offset: "1",
+							stopColor: "black",
+							stopOpacity: "0.3"
+						})
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("radialGradient", {
+					id: "emblema-brilho",
+					cx: "0.35",
+					cy: "0.3",
+					r: "0.7",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+							offset: "0",
+							stopColor: "white",
+							stopOpacity: "0.9"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+							offset: "0.5",
+							stopColor: "white",
+							stopOpacity: "0"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+							offset: "1",
+							stopColor: "black",
+							stopOpacity: "0.18"
+						})
+					]
+				})
+			] }),
+			FAN.map((card) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FanCard, { ...card }, card.rank)),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+				cx: "150",
+				cy: "158",
+				r: "92",
+				fill: "color-mix(in oklab, var(--color-tinta) 85%, var(--color-papel))",
+				stroke: TINTA,
+				strokeWidth: "3.5"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+				cx: "150",
+				cy: "150",
+				r: "92",
+				fill: "url(#emblema-face)",
+				stroke: TINTA,
+				strokeWidth: "3.5"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+				cx: "150",
+				cy: "150",
+				r: "88",
+				fill: "none",
+				stroke: "white",
+				strokeOpacity: "0.55",
+				strokeWidth: "2",
+				strokeDasharray: "160 400",
+				strokeDashoffset: "-330"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+				cx: "150",
+				cy: "150",
+				r: "83",
+				fill: "none",
+				stroke: TINTA,
+				strokeOpacity: "0.38",
+				strokeWidth: "1.5",
+				strokeDasharray: "3 5"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", {
+				transform: "translate(150 158) scale(3.4) translate(-32 -34)",
+				strokeLinejoin: "round",
+				strokeLinecap: "round",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+						d: CORINGA_HAT,
+						fill: "none",
+						stroke: TINTA,
+						strokeWidth: "3"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+						d: CORINGA_HAT,
+						fill: TINTA,
+						stroke: PAPEL,
+						strokeWidth: "1.8",
+						paintOrder: "stroke"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+						d: CORINGA_HAT,
+						fill: "url(#emblema-luz)"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+						d: CORINGA_STRIPES,
+						fill: "none",
+						stroke: PAPEL,
+						strokeWidth: "1.1"
+					}),
+					CORINGA_BELLS.map(([cx, cy]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+						cx,
+						cy,
+						r: "3.4",
+						fill: PAPEL,
+						stroke: TINTA,
+						strokeWidth: "1.5"
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+						cx,
+						cy,
+						r: "2.6",
+						fill: "url(#emblema-brilho)"
+					})] }, cx)),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+						cx: "32",
+						cy: "40",
+						r: "12",
+						fill: PAPEL,
+						stroke: TINTA,
+						strokeWidth: "1.8"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+						cx: "32",
+						cy: "40",
+						r: "11",
+						fill: "url(#emblema-brilho)",
+						opacity: "0.7"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+						d: CORINGA_FACE_LINES,
+						fill: "none",
+						stroke: TINTA,
+						strokeWidth: "1.7"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+						cx: "24.5",
+						cy: "41",
+						r: "1.8",
+						fill: VERMELHO
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+						cx: "39.5",
+						cy: "41",
+						r: "1.8",
+						fill: VERMELHO
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+						d: CORINGA_COLLAR,
+						fill: "none",
+						stroke: TINTA,
+						strokeWidth: "3"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+						d: CORINGA_COLLAR,
+						fill: VERMELHO,
+						stroke: PAPEL,
+						strokeWidth: "1.8",
+						paintOrder: "stroke"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+						d: CORINGA_COLLAR,
+						fill: "url(#emblema-luz)"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+						d: CORINGA_COLLAR,
+						fill: "none",
+						stroke: TINTA,
+						strokeWidth: "0.9"
+					})
+				]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", {
+				"data-letreiro": "",
+				className: "menu-emblema-letreiro",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TitleLine, {
+					y: 300,
+					size: 36,
+					text: "JOGO DO"
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TitleLine, {
+					y: 360,
+					size: 66,
+					text: "CORINGA"
+				})]
+			})
+		]
+	});
+}
+/**
+* O emblema responde ao ponteiro como as mini cartas da lista (`MenuItem`): sob o mouse o desenho sobe (CSS, `.menu-emblema-inclina:hover`)
+* e o invólucro inclina em 3D (`useMenuTilt`), sem a sombra extra, porque a do emblema já está no desenho.
+*/
+function Emblem() {
+	const { tilt, handlers } = useMenuTilt({ shadow: false });
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+		ref: tilt,
+		"data-inclina": "",
+		className: "menu-emblema-inclina",
+		...handlers,
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EmblemArt, {})
+	});
 }
 //#endregion
 //#region src/ui/menu/MenuScreen.tsx
@@ -21238,12 +21985,207 @@ function navigate(path, options = {}) {
 	window.scrollTo?.(0, 0);
 }
 //#endregion
+//#region src/ui/coins/Coin.tsx
+function Coin({ size = 18 }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+		viewBox: "0 0 24 24",
+		width: size,
+		height: size,
+		"aria-hidden": "true",
+		focusable: "false",
+		className: "gz",
+		fill: "none",
+		stroke: "var(--color-tinta)",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+				cx: "12",
+				cy: "3.5",
+				r: "2.2",
+				strokeWidth: "3.6"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+				cx: "12",
+				cy: "3.5",
+				r: "2.2",
+				stroke: "#f5c238",
+				strokeWidth: "1.3"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+				cx: "12",
+				cy: "14",
+				r: "9.1",
+				fill: "#f5c238",
+				strokeWidth: "1.7"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+				d: "M3.3 13.4c4.7 2.7 12.7 2.7 17.4 0",
+				strokeWidth: "1.7"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+				d: "M12 17.6v2",
+				strokeWidth: "3",
+				strokeLinecap: "round"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+				d: "M6.9 10.4c.7-1.6 1.9-2.6 3.4-3",
+				stroke: "#fffdf2",
+				strokeWidth: "1.8",
+				strokeLinecap: "round"
+			})
+		]
+	});
+}
+//#endregion
+//#region src/ui/menu/MiniCard.tsx
+/** O naipe de cada entrada (♥ ♠ ♣ ♦) e se é vermelho. */
+var SUIT = {
+	online: ["copas", true],
+	practice: ["espadas", false],
+	journey: ["paus", false],
+	options: ["ouros", true]
+};
+/** Os símbolos: o globo, as espadas cruzadas, a trilha com a bandeira e a regulagem (traço de 24 × 24). */
+function EntryIcon({ kind, className }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", {
+		viewBox: "0 0 24 24",
+		"aria-hidden": "true",
+		focusable: "false",
+		className,
+		fill: "none",
+		stroke: "currentColor",
+		strokeWidth: "2.2",
+		strokeLinecap: "round",
+		strokeLinejoin: "round",
+		children: kind === "online" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+			cx: "12",
+			cy: "12",
+			r: "9"
+		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M3 12h18M12 3c3.5 3.2 3.5 14.8 0 18M12 3c-3.5 3.2-3.5 14.8 0 18" })] }) : kind === "practice" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M4 4l10 10M12 16l4-4M14 14l4.5 4.5M20 4L10 14M8 12l4 4M10 14l-4.5 4.5" }) : kind === "journey" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M4 21h9a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h4M15 11V2.5l5.5 2.6L15 7.6" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M4 7h10M18 7h2M4 17h4M12 17h8" }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+				cx: "16",
+				cy: "7",
+				r: "2"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+				cx: "10",
+				cy: "17",
+				r: "2"
+			})
+		] })
+	});
+}
+/** O selo vermelho do tutorial por fazer. */
+function TutorialSeal({ className = "menu-selo" }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+		"data-selo-tutorial": "",
+		viewBox: "0 0 40 40",
+		"aria-hidden": "true",
+		focusable: "false",
+		className,
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("polygon", {
+			points: "39,20 31.1,24.6 33.4,33.4 24.6,31.1 20,39 15.4,31.1 6.6,33.4 8.9,24.6 1,20 8.9,15.4 6.6,6.6 15.4,8.9 20,1 24.6,8.9 33.4,6.6 31.1,15.4",
+			fill: "var(--color-vermelho)",
+			stroke: "var(--color-tinta)",
+			strokeWidth: "2"
+		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+			cx: "20",
+			cy: "20",
+			r: "6",
+			fill: "var(--color-ouro)",
+			stroke: "var(--color-tinta)",
+			strokeWidth: "2"
+		})]
+	});
+}
+function MiniCard({ kind, seal = false, dot = false }) {
+	const [suit, red] = SUIT[kind];
+	const pip = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", {
+		viewBox: "0 0 24 24",
+		"aria-hidden": "true",
+		focusable: "false",
+		className: "menu-indice",
+		fill: red ? "var(--color-vermelho)" : "currentColor",
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: suitPath(suit) })
+	});
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+		className: "menu-mini",
+		"aria-hidden": "true",
+		children: [
+			pip,
+			pip,
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(EntryIcon, {
+				kind,
+				className: "menu-mini-icone"
+			}),
+			seal ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TutorialSeal, {}) : null,
+			dot ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+				"data-ponto": "",
+				className: "gz-ponto",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Coin, { size: 22 })
+			}) : null
+		]
+	});
+}
+/** Uma linha do menu do Início: um link de verdade (abre em outra aba), que no clique simples navega pelo roteador. */
+function MenuItem({ to, kind, name, line, seal, dot, index }) {
+	const { tilt, handlers } = useMenuTilt({ shadow: true });
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("a", {
+		href: to,
+		className: "menu-item",
+		style: { "--i": index },
+		onClick: (event) => {
+			if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+			event.preventDefault();
+			navigate(to);
+		},
+		...handlers,
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+				ref: tilt,
+				"data-inclina": "",
+				className: "menu-inclina",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MiniCard, {
+					kind,
+					seal,
+					dot
+				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "menu-item-nome",
+					children: name
+				}),
+				" ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "menu-item-linha",
+					children: line
+				})
+			] }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", {
+				viewBox: "0 0 24 24",
+				"aria-hidden": "true",
+				focusable: "false",
+				className: "menu-seta",
+				fill: "none",
+				stroke: "currentColor",
+				strokeWidth: "3",
+				strokeLinecap: "round",
+				strokeLinejoin: "round",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M9 5l7 7-7 7" })
+			})
+		]
+	});
+}
+//#endregion
 //#region ../sim/src/play/text.ts
 var ROW_NAME = {
 	ATK: "Ataque",
 	DEF: "Defesa"
 };
 `${ROW_NAME.ATK}`, `${ROW_NAME.DEF}`;
+var SWITCH_ON = "Ligado";
+var SWITCH_OFF = "Desligado";
 /** O carimbo que volta ao Início nas telas de cada entrada. */
 var HOME_LABEL = "Início";
 //#endregion
@@ -21472,108 +22414,275 @@ var IDLE_ANIM = {
 		live: false
 	})
 };
-(0, import_react.createContext)(IDLE_ANIM);
-require_react_dom();
+var AnimContext = (0, import_react.createContext)(IDLE_ANIM);
+var useAnim = () => (0, import_react.useContext)(AnimContext);
 //#endregion
-//#region src/ui/cards/Suit.tsx
-var PATHS = {
-	copas: "M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.6 4.5c2.1 0 3.6 1.1 5.4 3.1 1.8-2 3.3-3.1 5.4-3.1 3.6 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z",
-	ouros: "M12 2 20 12 12 22 4 12z",
-	espadas: "M12 2s-8 6.2-8 11.2C4 16 6 18 8.5 18c1.4 0 2.6-.6 3.1-1.4-.3 2-1.2 3.6-2.6 4.9h6c-1.4-1.3-2.3-2.9-2.6-4.9.5.8 1.7 1.4 3.1 1.4C18 18 20 16 20 13.2 20 8.2 12 2 12 2z",
-	paus: "M12 3a3.6 3.6 0 0 0-3.4 4.8A3.6 3.6 0 1 0 9.7 15c.7 0 1.4-.2 1.9-.6-.3 2.6-1.2 4.6-2.6 6.1h6c-1.4-1.5-2.3-3.5-2.6-6.1.5.4 1.2.6 1.9.6a3.6 3.6 0 1 0 1.1-7.2A3.6 3.6 0 0 0 12 3z"
-};
-/** O traçado de um naipe (24 × 24), para quem desenha o próprio `<svg>` (a mini carta do menu). */
-var suitPath = (suit) => PATHS[suit];
-//#endregion
-//#region src/ui/menu/MiniCard.tsx
-/** O naipe de cada entrada (♥ ♠ ♣ ♦) e se é vermelho. */
-var SUIT = {
-	online: ["copas", true],
-	practice: ["espadas", false],
-	journey: ["paus", false],
-	options: ["ouros", true]
-};
-/** Os símbolos: o globo, as espadas cruzadas, a trilha com a bandeira e a regulagem (traço de 24 × 24). */
-function EntryIcon({ kind, className }) {
+//#region src/ui/table/icons.tsx
+function Art({ name, className = "size-4", children }) {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", {
-		viewBox: "0 0 24 24",
 		"aria-hidden": "true",
-		focusable: "false",
-		className,
+		"data-arte": name,
+		viewBox: "0 0 24 24",
+		className: `shrink-0 ${className}`,
 		fill: "none",
-		stroke: "currentColor",
-		strokeWidth: "2.2",
-		strokeLinecap: "round",
-		strokeLinejoin: "round",
-		children: kind === "online" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
-			cx: "12",
-			cy: "12",
-			r: "9"
-		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M3 12h18M12 3c3.5 3.2 3.5 14.8 0 18M12 3c-3.5 3.2-3.5 14.8 0 18" })] }) : kind === "practice" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M4 4l10 10M12 16l4-4M14 14l4.5 4.5M20 4L10 14M8 12l4 4M10 14l-4.5 4.5" }) : kind === "journey" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M4 21h9a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h4M15 11V2.5l5.5 2.6L15 7.6" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M4 7h10M18 7h2M4 17h4M12 17h8" }),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
-				cx: "16",
-				cy: "7",
-				r: "2"
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
-				cx: "10",
-				cy: "17",
-				r: "2"
-			})
-		] })
+		children
 	});
 }
-/** O selo vermelho do tutorial por fazer. */
-function TutorialSeal({ className = "menu-selo" }) {
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
-		"data-selo-tutorial": "",
-		viewBox: "0 0 40 40",
-		"aria-hidden": "true",
-		focusable: "false",
+/** O cadeado da carta da mão que não joga agora (bloco A dos pontos do playtest, ponto 2): corpo de tinta, arco de papel, buraco de ouro. */
+function LockIcon({ className }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Art, {
+		name: "cadeado",
 		className,
-		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("polygon", {
-			points: "39,20 31.1,24.6 33.4,33.4 24.6,31.1 20,39 15.4,31.1 6.6,33.4 8.9,24.6 1,20 8.9,15.4 6.6,6.6 15.4,8.9 20,1 24.6,8.9 33.4,6.6 31.1,15.4",
-			fill: "var(--color-vermelho)",
-			stroke: "var(--color-tinta)",
-			strokeWidth: "2"
-		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
-			cx: "20",
-			cy: "20",
-			r: "6",
-			fill: "var(--color-ouro)",
-			stroke: "var(--color-tinta)",
-			strokeWidth: "2"
-		})]
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+				d: "M7.4 10.6V7.8a4.6 4.6 0 0 1 9.2 0v2.8",
+				stroke: "var(--color-papel)",
+				strokeWidth: "4.2"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+				d: "M7.4 10.6V7.8a4.6 4.6 0 0 1 9.2 0v2.8",
+				stroke: "var(--color-tinta)",
+				strokeWidth: "2"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+				x: "4.4",
+				y: "10.4",
+				width: "15.2",
+				height: "11.4",
+				rx: "1.6",
+				fill: "var(--color-tinta)",
+				stroke: "var(--color-papel)",
+				strokeWidth: "1.4"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+				d: "M12 14.2v3.6",
+				stroke: "var(--color-ouro)",
+				strokeWidth: "2.4",
+				strokeLinecap: "round"
+			})
+		]
 	});
 }
-function MiniCard({ kind, seal = false, dot = false }) {
-	const [suit, red] = SUIT[kind];
-	const pip = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", {
-		viewBox: "0 0 24 24",
-		"aria-hidden": "true",
-		focusable: "false",
-		className: "menu-indice",
-		fill: red ? "var(--color-vermelho)" : "currentColor",
-		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: suitPath(suit) })
+//#endregion
+//#region src/ui/table/mark-tip.ts
+var open = null;
+var listeners = /* @__PURE__ */ new Set();
+/** Abre a dica da figura `id` (e fecha a que estava aberta); `null` fecha. */
+function openTip(id) {
+	if (open === id) return;
+	open = id;
+	for (const listener of listeners) listener();
+}
+/** A dica aberta agora, fora do React. */
+var currentTip = () => open;
+var subscribe = (listener) => {
+	listeners.add(listener);
+	return () => listeners.delete(listener);
+};
+/** A dica aberta, para a figura saber se é a dela. */
+var useOpenTip = () => (0, import_react.useSyncExternalStore)(subscribe, currentTip, currentTip);
+//#endregion
+//#region src/ui/table/useMarkTip.ts
+/** Fecha o cartão aberto preso a `anchor`: toque fora, Esc (marcado), rolagem do que o contém e redimensionar. */
+function useDismiss(open, anchor, close) {
+	const latest = (0, import_react.useRef)(close);
+	(0, import_react.useEffect)(() => {
+		latest.current = close;
 	});
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-		className: "menu-mini",
+	(0, import_react.useEffect)(() => {
+		if (!open) return;
+		const dismiss = () => latest.current();
+		const outside = (event) => {
+			if (!anchor.current?.contains(event.target)) dismiss();
+		};
+		const escape = (event) => {
+			if (event.key !== "Escape") return;
+			event.preventDefault();
+			dismiss();
+		};
+		const scrolled = (event) => {
+			const target = event.target;
+			if (target === document || target instanceof Node && anchor.current !== null && target.contains(anchor.current)) dismiss();
+		};
+		document.addEventListener("pointerdown", outside, true);
+		document.addEventListener("keydown", escape, true);
+		document.addEventListener("scroll", scrolled, true);
+		window.addEventListener("resize", dismiss);
+		return () => {
+			document.removeEventListener("pointerdown", outside, true);
+			document.removeEventListener("keydown", escape, true);
+			document.removeEventListener("scroll", scrolled, true);
+			window.removeEventListener("resize", dismiss);
+		};
+	}, [open, anchor]);
+}
+/** O cartão da figura `id`, preso ao botão `button`: se está aberto, se é dica ou balão, e os tratadores que o botão leva. */
+function useMarkTip(id, button) {
+	const open = useOpenTip() === id;
+	/** Como abriu: a dica do mouse fecha ao sair, a do foco ao perdê-lo; o toque abre o balão, que fica. */
+	const [how, setHow] = (0, import_react.useState)("tap");
+	/** O foco que veio de um toque ou clique (o clique decide sozinho, e o foco não abre de novo). */
+	const pressed = (0, import_react.useRef)(false);
+	(0, import_react.useEffect)(() => () => {
+		if (currentTip() === id) openTip(null);
+	}, [id]);
+	useDismiss(open, button, () => openTip(null));
+	return {
+		open,
+		kind: how === "tap" ? "balao" : "dica",
+		handlers: {
+			onPointerEnter: (event) => {
+				if (event.pointerType !== "mouse" || currentTip() === id) return;
+				setHow("hover");
+				openTip(id);
+			},
+			onPointerLeave: (event) => {
+				if (event.pointerType === "mouse" && how === "hover" && currentTip() === id) openTip(null);
+			},
+			onPointerDown: () => {
+				pressed.current = true;
+			},
+			onFocus: () => {
+				if (!pressed.current && currentTip() !== id) {
+					setHow("focus");
+					openTip(id);
+				}
+				pressed.current = false;
+			},
+			onBlur: () => {
+				if (how === "focus" && currentTip() === id) openTip(null);
+			},
+			onClick: () => {
+				if (open && how === "tap") {
+					openTip(null);
+					return;
+				}
+				setHow("tap");
+				openTip(id);
+			}
+		}
+	};
+}
+//#endregion
+//#region src/ui/tip/TipCard.tsx
+var import_react_dom = require_react_dom();
+/** A distância do cartão à âncora e à borda da tela. */
+var GAP = 8;
+/** O mínimo entre a ponta do bico e a quina do cartão. */
+var BEAK_MARGIN = 12;
+var LOOK = {
+	dica: "px-2.5 py-1.5 text-xs",
+	balao: "px-3 py-2 text-sm font-bold"
+};
+function TipCard({ anchor: anchorRef, kind, text, name, prefer = "abaixo" }) {
+	const anim = useAnim();
+	const motion = useMenuMotion();
+	const still = anim.reduced || motion.reduced;
+	const card = (0, import_react.useRef)(null);
+	const [host, setHost] = (0, import_react.useState)(null);
+	const [place, setPlace] = (0, import_react.useState)(null);
+	(0, import_react.useLayoutEffect)(() => {
+		const el = anchorRef.current;
+		if (el) setHost(el.closest("dialog") ?? el.ownerDocument.body);
+	}, [anchorRef]);
+	(0, import_react.useLayoutEffect)(() => {
+		const at = anchorRef.current?.getBoundingClientRect();
+		const el = card.current;
+		if (!at || !el) return;
+		const width = el.offsetWidth;
+		const height = el.offsetHeight;
+		const below = at.bottom + GAP;
+		const above = at.top - GAP - height;
+		const fitsBelow = below + height <= window.innerHeight - GAP;
+		const side = prefer === "abaixo" ? fitsBelow ? "abaixo" : "acima" : above >= GAP ? "acima" : "abaixo";
+		const center = at.left + at.width / 2;
+		const left = Math.min(Math.max(GAP, center - width / 2), Math.max(GAP, window.innerWidth - GAP - width));
+		const beak = Math.min(Math.max(BEAK_MARGIN, center - left), Math.max(BEAK_MARGIN, width - BEAK_MARGIN));
+		setPlace({
+			left,
+			top: side === "abaixo" ? below : Math.max(GAP, above),
+			side,
+			beak
+		});
+	}, [
+		anchorRef,
+		host,
+		kind,
+		text,
+		name,
+		prefer
+	]);
+	if (host === null) return null;
+	const side = place?.side ?? prefer;
+	const style = place ? {
+		left: place.left,
+		top: place.top
+	} : {
+		left: 0,
+		top: 0,
+		visibility: "hidden"
+	};
+	if (place) style["--bico-x"] = `${place.beak}px`;
+	return (0, import_react_dom.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		ref: card,
+		"data-dica-marca": "",
+		"data-tipo": kind,
+		"data-lado": side,
+		"data-parado": still ? "" : void 0,
 		"aria-hidden": "true",
+		className: `marca-dica pointer-events-none fixed z-50 w-max max-w-[230px] rounded-[4px] border-2 border-tinta bg-papel text-center font-texto leading-snug text-tinta shadow-[3px_3px_0_var(--color-tinta)] ${LOOK[kind]} ${kind === "balao" && place ? "tip-balao" : ""}`,
+		style,
 		children: [
-			pip,
-			pip,
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(EntryIcon, {
-				kind,
-				className: "menu-mini-icone"
+			name ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+				className: "block font-bold uppercase tracking-[0.04em]",
+				children: name
+			}) : null,
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+				className: `${name ? "mt-0.5 " : ""}block`,
+				children: text
 			}),
-			seal ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TutorialSeal, {}) : null,
-			dot ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-				"data-ponto": "",
-				className: "gz-ponto",
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Coin, { size: 22 })
+			kind === "balao" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+				"data-bico": "",
+				className: `absolute left-[calc(var(--bico-x,50%)-7px)] size-2.5 rotate-45 border-tinta bg-papel ${side === "abaixo" ? "-top-[7px] border-l-2 border-t-2" : "-bottom-[7px] border-b-2 border-r-2"}`
 			}) : null
 		]
+	}), host);
+}
+//#endregion
+//#region src/ui/tip/useBlockedTip.tsx
+/** `reason`: por que o botão está barrado; `null` não barra (e fecha o que estiver aberto dele). */
+function useBlockedTip(reason) {
+	const anchorRef = (0, import_react.useRef)(null);
+	const id = `barrado-${(0, import_react.useId)()}`;
+	const { open, kind, handlers } = useMarkTip(id, anchorRef);
+	(0, import_react.useEffect)(() => {
+		if (reason === null && currentTip() === id) openTip(null);
+	}, [reason, id]);
+	if (reason === null) return {
+		anchorRef,
+		open: false,
+		handlers: null,
+		tip: null
+	};
+	return {
+		anchorRef,
+		open,
+		handlers,
+		tip: open ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TipCard, {
+			anchor: anchorRef,
+			kind,
+			prefer: "acima",
+			text: reason
+		}) : null
+	};
+}
+/** O selo do botão barrado: o cadeado num disco de papel, no canto de cima. */
+function BlockedSeal() {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+		"aria-hidden": "true",
+		"data-selo-barrado": "",
+		className: "absolute -right-[7px] -top-[7px] z-10 grid size-[22px] place-items-center rounded-full border-2 border-tinta bg-papel",
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LockIcon, { className: "size-3.5" })
 	});
 }
 //#endregion
@@ -21708,9 +22817,65 @@ function MenuField({ label, hint, error, ...rest }) {
 		]
 	});
 }
+/** A chave (a mesma API do `Switch`): caixa nativa com `role="switch"`, o estado também escrito. */
+function MenuSwitch({ label, checked, onChange, disabled = false, why, hint, icon }) {
+	const labelId = (0, import_react.useId)();
+	const hintId = (0, import_react.useId)();
+	const reason = disabled ? why ?? null : null;
+	const { anchorRef, handlers, tip } = useBlockedTip(reason);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+		ref: anchorRef,
+		"data-barrado": reason === null ? void 0 : "",
+		...handlers,
+		className: "menu-chave",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+				className: "flex min-w-0 items-center gap-2.5",
+				children: [icon, /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+					className: "menu-chave-texto",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						id: labelId,
+						children: label
+					}), hint ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						id: hintId,
+						className: "menu-chave-dica",
+						children: hint
+					}) : null]
+				})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+				className: "menu-chave-lado",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						"aria-hidden": "true",
+						className: "menu-chave-estado",
+						children: checked ? SWITCH_ON : SWITCH_OFF
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+						type: "checkbox",
+						role: "switch",
+						checked,
+						disabled,
+						"aria-labelledby": labelId,
+						"aria-describedby": hint ? hintId : void 0,
+						onChange: (event) => onChange(event.target.checked),
+						className: reason === null ? "sr-only" : "pointer-events-none sr-only"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						"aria-hidden": "true",
+						className: "menu-trilho-chave"
+					})
+				]
+			}),
+			reason === null ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BlockedSeal, {}),
+			tip
+		]
+	});
+}
 //#endregion
 //#region proto/Panel.tsx
-var ago = (hours) => (/* @__PURE__ */ new Date(Date.now() - hours * 36e5)).toISOString();
+var now = Date.now();
+var ago = (hours) => (/* @__PURE__ */ new Date(now - hours * 36e5)).toISOString();
 var START = [
 	{
 		id: "a",
@@ -21720,9 +22885,12 @@ var START = [
 		games: 64,
 		wins: 39,
 		minutes: 742,
+		trainings: 18,
 		coins: 385,
 		last: ago(2),
-		since: "24/12"
+		since: "24/12",
+		blocked: null,
+		letters: []
 	},
 	{
 		id: "b",
@@ -21731,9 +22899,20 @@ var START = [
 		games: 41,
 		wins: 22,
 		minutes: 498,
+		trainings: 6,
 		coins: 210,
 		last: ago(20),
-		since: "26/12"
+		since: "26/12",
+		blocked: null,
+		letters: [{
+			id: 1,
+			body: "Boas-vindas ao Jogo do Coringa! Um agrado para começar.",
+			coins: 20,
+			items: {},
+			at: ago(44),
+			read: true,
+			taken: true
+		}]
 	},
 	{
 		id: "c",
@@ -21742,37 +22921,94 @@ var START = [
 		games: 13,
 		wins: 5,
 		minutes: 151,
+		trainings: 9,
 		coins: 64,
 		last: ago(47),
-		since: "27/12"
+		since: "27/12",
+		blocked: null,
+		letters: []
 	},
 	{
 		id: "d",
+		name: "Rei do Blefe",
+		level: 2,
+		games: 7,
+		wins: 1,
+		minutes: 38,
+		trainings: 0,
+		coins: 12,
+		last: ago(70),
+		since: "25/12",
+		blocked: "Ofendeu gente na busca",
+		letters: []
+	},
+	{
+		id: "e",
 		name: null,
 		level: 1,
 		games: 0,
 		wins: 0,
 		minutes: 0,
+		trainings: 0,
 		coins: 0,
 		last: null,
-		since: "26/12"
+		since: "26/12",
+		blocked: null,
+		letters: []
 	}
 ];
-var MAX = 1e3;
+var PLAYER = "b";
 var timeText = (m) => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`;
 var nameOf = (p) => p.name ?? "Sem apelido";
-var guizos = (n) => `${numberText(n)} ${n === 1 ? "guizo" : "guizos"}`;
-function Gift({ player, onGive, onClose }) {
+var hasGift = (l) => l.coins > 0 || Object.keys(l.items).length > 0;
+var pending = (l) => !l.read || hasGift(l) && !l.taken;
+var stateText = (l) => l.taken ? "presente recebido" : l.read ? hasGift(l) ? "lida, presente à espera" : "lida" : "não lida";
+function Present({ letter }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+		className: "co-presente",
+		children: [letter.coins > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+			className: "gz-valor",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+					src: pieceUrl("guizo"),
+					alt: "",
+					width: 34,
+					height: 34
+				}),
+				numberText(letter.coins),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "sr-only",
+					children: " guizos"
+				})
+			]
+		}) : null, ownedItems(letter.items).map(({ item }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+			className: "gz-valor",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+				src: pieceUrl(item.id),
+				alt: "",
+				width: 34,
+				height: 34
+			}), item.name]
+		}, item.id))]
+	});
+}
+function Compose({ player, onSend, onClose }) {
+	const [body, setBody] = (0, import_react.useState)("");
 	const [amount, setAmount] = (0, import_react.useState)("");
-	const [reason, setReason] = (0, import_react.useState)("");
+	const [egg, setEgg] = (0, import_react.useState)(false);
 	const [asking, setAsking] = (0, import_react.useState)(false);
 	const [errors, setErrors] = (0, import_react.useState)({});
-	const value = /^\d+$/.test(amount) ? Number(amount) : 0;
+	const coins = amount === "" ? 0 : Number(amount);
+	const gift = {
+		coins,
+		items: egg ? { ovo: 1 } : {}
+	};
+	const prize = prizeText(gift);
 	function check(event) {
 		event.preventDefault();
 		const next = {};
-		if (value < 1 || value > MAX) next.amount = `Escolha de 1 a ${numberText(MAX)} guizos.`;
-		if (reason.trim() === "") next.reason = "Escreva o motivo: o jogador vai ler.";
+		if (body.trim() === "") next.body = "Escreva a mensagem: o presente vai junto dela.";
+		if (coins > 1e3) next.amount = "Até 1.000 guizos por carta.";
 		setErrors(next);
 		setAsking(Object.keys(next).length === 0);
 	}
@@ -21781,33 +23017,70 @@ function Gift({ player, onGive, onClose }) {
 		onSubmit: check,
 		noValidate: true,
 		children: [
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h3", { children: ["Dar guizos a ", nameOf(player)] }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h3", { children: ["Carta para ", nameOf(player)] }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "menu-campo",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+						htmlFor: "carta",
+						className: "menu-rotulo",
+						children: "Mensagem"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("textarea", {
+						id: "carta",
+						className: "menu-entrada pn-texto",
+						rows: 3,
+						maxLength: 300,
+						value: body,
+						disabled: asking,
+						"aria-invalid": errors.body ? true : void 0,
+						placeholder: "Parabéns pelo torneio de sábado!",
+						onChange: (e) => {
+							setBody(e.target.value);
+							setErrors({
+								...errors,
+								body: void 0
+							});
+						}
+					}),
+					errors.body ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						role: "alert",
+						className: "menu-erro",
+						children: errors.body
+					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+						className: "menu-dica",
+						children: [body.length, " de 300. Quem recebe não pode responder."]
+					})
+				]
+			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				className: "pn-atalhos",
 				role: "group",
-				"aria-label": "Quantidades prontas",
+				"aria-label": "Guizos prontos",
 				children: [
-					10,
+					0,
+					20,
 					50,
 					100,
 					300
 				].map((n) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 					type: "button",
-					"aria-pressed": value === n,
+					"aria-pressed": coins === n,
 					disabled: asking,
 					onClick: () => {
-						setAmount(String(n));
+						setAmount(n === 0 ? "" : String(n));
 						setErrors({
 							...errors,
 							amount: void 0
 						});
 					},
-					children: n
+					children: n === 0 ? "Nada" : n
 				}, n))
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuField, {
-				label: "Quantos guizos",
+				label: "Guizos de presente",
 				inputMode: "numeric",
+				placeholder: "0",
 				value: amount,
 				disabled: asking,
 				error: errors.amount ?? null,
@@ -21819,50 +23092,38 @@ function Gift({ player, onGive, onClose }) {
 					});
 				}
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuField, {
-				label: "Motivo",
-				placeholder: "Campeão do torneio de sábado",
-				maxLength: 60,
-				value: reason,
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuSwitch, {
+				label: "Mandar um ovo surpresa",
+				checked: egg,
 				disabled: asking,
-				error: errors.reason ?? null,
-				onChange: (e) => {
-					setReason(e.target.value);
-					setErrors({
-						...errors,
-						reason: void 0
-					});
-				}
+				onChange: setEgg,
+				icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+					src: pieceUrl("ovo"),
+					alt: "",
+					width: 34,
+					height: 34
+				})
 			}),
-			value > 0 || reason !== "" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "pn-previa",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "Na Jornada do jogador vai aparecer:" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
-					className: "jornada-linhas",
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: "Presente" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("small", { children: [whenText((/* @__PURE__ */ new Date()).toISOString(), Date.now()), reason.trim() === "" ? "" : ` · ${reason.trim()}`] })] }), value > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Coins, { amount: value }) : null] })
-				})]
-			}) : null,
 			asking ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
 				role: "alert",
 				children: [
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { children: [
-						"Dar ",
-						guizos(value),
-						" a ",
+						"Mandar esta carta a ",
 						nameOf(player),
 						"?"
 					] }),
-					" O saldo vai de ",
-					numberText(player.coins),
-					" para ",
-					numberText(player.coins + value),
-					"."
+					" ",
+					prize === "" ? "Ela vai sem presente." : `Vai com ${prize}.`
 				]
 			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "pn-botoes",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StampButton, {
 					tone: "gold",
-					onClick: () => onGive(value),
-					children: "Sim, dar"
+					onClick: () => onSend({
+						body: body.trim(),
+						...gift
+					}),
+					children: "Sim, mandar"
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StampButton, {
 					onClick: () => setAsking(false),
 					children: "Voltar"
@@ -21872,7 +23133,7 @@ function Gift({ player, onGive, onClose }) {
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StampButton, {
 					tone: "gold",
 					type: "submit",
-					children: "Dar guizos"
+					children: "Mandar carta"
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StampButton, {
 					onClick: onClose,
 					children: "Cancelar"
@@ -21881,107 +23142,482 @@ function Gift({ player, onGive, onClose }) {
 		]
 	});
 }
-function Panel() {
-	const [players, setPlayers] = (0, import_react.useState)(START);
+function Block({ player, onBlock, onClose }) {
+	const [reason, setReason] = (0, import_react.useState)("");
+	const [error, setError] = (0, import_react.useState)(null);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+		className: "pn-form",
+		noValidate: true,
+		onSubmit: (e) => {
+			e.preventDefault();
+			if (reason.trim() === "") setError("Escreva o motivo.");
+			else onBlock(reason.trim());
+		},
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h3", { children: [
+				"Bloquear ",
+				nameOf(player),
+				"?"
+			] }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "A conta deixa de jogar online, ganhar XP e guizos e abrir o correio. O progresso fica guardado, e você pode desbloquear quando quiser." }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuField, {
+				label: "Motivo",
+				hint: "Só você vê.",
+				maxLength: 100,
+				value: reason,
+				error,
+				onChange: (e) => {
+					setReason(e.target.value);
+					setError(null);
+				}
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "pn-botoes",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StampButton, {
+					tone: "danger",
+					type: "submit",
+					children: "Bloquear"
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StampButton, {
+					onClick: onClose,
+					children: "Voltar"
+				})]
+			})
+		]
+	});
+}
+function Week() {
+	const row = (name, value, note, alert = false) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: name }), note ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { children: note }) : null] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+		className: "pn-valor",
+		"data-alerta": alert ? "" : void 0,
+		children: value
+	})] });
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(MenuPanel, {
+		title: "Últimos 7 dias",
+		order: 1,
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("ul", {
+			className: "jornada-linhas",
+			children: [
+				row("Contas novas", "3"),
+				row("Jogaram", "4", "Online ou no treino"),
+				row("Voltaram", "1 de 2", "De quem jogou na semana anterior"),
+				row("Partidas online", "27"),
+				row("Acabaram com alguém saindo", "4 de 27", "Passou de 1 em cada 10", true)
+			]
+		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+			className: "menu-dica",
+			children: "Só entra quem tem conta. Partida entre dois convidados não aparece aqui."
+		})]
+	});
+}
+function Panel({ players, change }) {
 	const [open, setOpen] = (0, import_react.useState)(null);
-	const [giving, setGiving] = (0, import_react.useState)(false);
+	const [form, setForm] = (0, import_react.useState)(null);
 	const [done, setDone] = (0, import_react.useState)(null);
+	const act = (id, how, text) => {
+		change(id, how);
+		setForm(null);
+		setDone(text);
+	};
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(MenuScreen, { children: [
 		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(BackHome, {}),
 		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuTitle, {
-			line: `${players.length} contas. Só você abre esta tela.`,
+			line: "Só a sua conta abre esta tela.",
 			children: "Painel"
 		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Week, {}),
 		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuPanel, {
-			title: "Jogadores",
-			order: 1,
+			title: `Jogadores (${players.length})`,
+			order: 2,
 			children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
 				className: "pn-lista",
-				children: players.map((p) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-					type: "button",
-					className: "pn-linha",
-					"aria-expanded": open === p.id,
-					onClick: () => {
-						setOpen(open === p.id ? null : p.id);
-						setGiving(false);
-						setDone(null);
-					},
-					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(LevelFrame, {
-							level: p.level,
-							size: "medium",
-							plate: true,
-							children: p.name?.charAt(0) ?? "?"
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: nameOf(p) }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("small", { children: [p.me ? "Você · " : "", p.last === null ? "Ainda não jogou" : p.me ? whenText(p.last, Date.now()).toLowerCase() : whenText(p.last, Date.now())] })] }),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-							className: "gz-valor",
-							children: [numberText(p.coins), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-								src: pieceUrl("guizo"),
-								alt: "guizos",
-								width: 26,
-								height: 26
-							})]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "pn-seta",
-							"aria-hidden": "true"
-						})
-					]
-				}), open === p.id ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "pn-ficha",
-					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("dl", {
-							className: "pn-numeros",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: "Partidas" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { children: numberText(p.games) })] }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: "Vitórias" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { children: numberText(p.wins) })] }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: "Tempo online" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { children: timeText(p.minutes) })] })
-							]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-							className: "menu-dica",
-							children: [
-								"Nível ",
-								p.level,
-								". Conta criada em ",
-								p.since,
-								". O treino não entra nestes números."
-							]
-						}),
-						done ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							role: "status",
-							className: "pn-certo",
-							children: done
-						}) : null,
-						giving ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Gift, {
-							player: p,
-							onClose: () => setGiving(false),
-							onGive: (n) => {
-								setPlayers(players.map((x) => x.id === p.id ? {
+				children: players.map((p) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+					"data-bloqueada": p.blocked !== null ? "" : void 0,
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						className: "pn-linha",
+						"aria-expanded": open === p.id,
+						onClick: () => {
+							setOpen(open === p.id ? null : p.id);
+							setForm(null);
+							setDone(null);
+						},
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(LevelFrame, {
+								level: p.level,
+								size: "medium",
+								plate: true,
+								children: p.name?.charAt(0) ?? "?"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: nameOf(p) }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { children: p.blocked !== null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("em", {
+								className: "pn-selo",
+								children: "Bloqueada"
+							}) : p.last === null ? "Sem partida registrada" : `${p.me ? "Você · " : ""}${p.me ? whenText(p.last, now).toLowerCase() : whenText(p.last, now)}` })] }),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+								className: "gz-valor",
+								children: [numberText(p.coins), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+									src: pieceUrl("guizo"),
+									alt: "guizos",
+									width: 26,
+									height: 26
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "pn-seta",
+								"aria-hidden": "true"
+							})
+						]
+					}), open === p.id ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "pn-ficha",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("dl", {
+								className: "pn-numeros",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: "Partidas" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { children: numberText(p.games) })] }),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: "Vitórias" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { children: numberText(p.wins) })] }),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: "Tempo online" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { children: timeText(p.minutes) })] }),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: "Treinos vencidos" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { children: numberText(p.trainings) })] })
+								]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+								className: "menu-dica",
+								children: [
+									"Nível ",
+									p.level,
+									". Conta criada em ",
+									p.since,
+									"."
+								]
+							}),
+							p.blocked !== null ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+								className: "pn-aviso-bloqueio",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: "Bloqueada:" }),
+									" ",
+									p.blocked
+								]
+							}) : null,
+							done ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								role: "status",
+								className: "pn-certo",
+								children: done
+							}) : null,
+							form === "letter" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Compose, {
+								player: p,
+								onClose: () => setForm(null),
+								onSend: (l) => act(p.id, (x) => ({
 									...x,
-									coins: x.coins + n
-								} : x));
-								setGiving(false);
-								setDone(`Pronto: ${guizos(n)} para ${nameOf(p)}.`);
-							}
-						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StampButton, {
-							tone: "gold",
-							onClick: () => {
-								setGiving(true);
-								setDone(null);
-							},
-							children: "Dar guizos"
-						})
-					]
-				}) : null] }, p.id))
+									letters: [{
+										...l,
+										id: Date.now(),
+										at: (/* @__PURE__ */ new Date()).toISOString(),
+										read: false,
+										taken: false
+									}, ...x.letters]
+								}), `Carta a caminho do correio de ${nameOf(p)}.`)
+							}) : form === "block" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Block, {
+								player: p,
+								onClose: () => setForm(null),
+								onBlock: (reason) => act(p.id, (x) => ({
+									...x,
+									blocked: reason
+								}), "Conta bloqueada.")
+							}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+								p.blocked === null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StampButton, {
+									tone: "gold",
+									onClick: () => {
+										setForm("letter");
+										setDone(null);
+									},
+									children: "Escrever carta"
+								}) : null,
+								p.letters.length === 0 ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+									"aria-label": "Cartas enviadas",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+										className: "pn-sub",
+										children: "Cartas enviadas"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+										className: "jornada-linhas",
+										children: p.letters.slice(0, 5).map((l) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+											className: "pn-carta",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: prizeText(l) === "" ? "Sem presente" : prizeText(l) }),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("small", { children: [
+													whenText(l.at, now),
+													" · ",
+													stateText(l)
+												] }),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", {
+													className: "pn-corpo",
+													children: l.body
+												})
+											] }), form === l.id ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+												className: "pn-desfaz",
+												children: [
+													/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: l.taken ? "A carta some e o presente volta." : "A carta some do correio." }),
+													/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+														type: "button",
+														className: "menu-link",
+														onClick: () => act(p.id, (x) => ({
+															...x,
+															coins: l.taken ? Math.max(0, x.coins - l.coins) : x.coins,
+															letters: x.letters.filter((y) => y.id !== l.id)
+														}), "Carta desfeita."),
+														children: "Sim, desfazer"
+													}),
+													/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+														type: "button",
+														className: "menu-link",
+														onClick: () => setForm(null),
+														children: "Voltar"
+													})
+												]
+											}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "button",
+												className: "menu-link",
+												onClick: () => {
+													setForm(l.id);
+													setDone(null);
+												},
+												children: "Desfazer"
+											})]
+										}, l.id))
+									})]
+								}),
+								p.me ? null : p.blocked === null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									className: "menu-link pn-bloquear",
+									onClick: () => {
+										setForm("block");
+										setDone(null);
+									},
+									children: "Bloquear conta"
+								}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StampButton, {
+									onClick: () => act(p.id, (x) => ({
+										...x,
+										blocked: null
+									}), "Conta desbloqueada."),
+									children: "Desbloquear"
+								})
+							] })
+						]
+					}) : null]
+				}, p.id))
 			})
-		}),
-		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-			className: "pn-aviso",
-			children: "Protótipo com jogadores inventados. Nada aqui chega ao jogo."
 		})
 	] });
+}
+var Envelope = () => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+	viewBox: "0 0 24 24",
+	"aria-hidden": "true",
+	fill: "none",
+	stroke: "currentColor",
+	strokeWidth: "2.4",
+	strokeLinejoin: "round",
+	strokeLinecap: "round",
+	children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M3 6h18v13H3z" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M3.5 6.5 12 13l8.5-6.5" })]
+});
+function Home({ player, onMail }) {
+	const count = player.letters.filter(pending).length;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(MenuScreen, {
+		home: true,
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+				className: "sr-only",
+				children: "Início"
+			}),
+			player.blocked === null ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+				type: "button",
+				className: "co-botao",
+				"aria-label": count === 0 ? "Correio" : `Correio, ${count} por abrir`,
+				onClick: onMail,
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Envelope, {}), count === 0 ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "co-conta",
+					children: count
+				})]
+			}) : null,
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "conta-canto",
+				"data-nivel": player.level,
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "conta-insignia",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LevelFrame, {
+						level: player.level,
+						size: "corner",
+						plate: true,
+						children: player.name?.charAt(0)
+					})
+				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Emblem, {}),
+			player.blocked === null ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+				role: "status",
+				className: "co-bloqueio",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: "Sua conta está bloqueada." }), " Você ainda pode treinar. Para falar com a gente, use o contato em Privacidade."]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("nav", {
+				"aria-label": "Menu",
+				className: "menu-lista",
+				"data-itens": 4,
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuItem, {
+						to: "/jogar",
+						kind: "online",
+						name: "Jogar online",
+						line: "Busque ou chame um amigo",
+						index: 0
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuItem, {
+						to: "/treinar",
+						kind: "practice",
+						name: "Treinar",
+						line: "Contra o robô, sem conta",
+						index: 1
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuItem, {
+						to: "/jornada",
+						kind: "journey",
+						name: "Jornada",
+						line: `Nível ${player.level}`,
+						index: 2
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuItem, {
+						to: "/opcoes",
+						kind: "options",
+						name: "Opções",
+						line: "Som, tema e aparência",
+						index: 3
+					})
+				]
+			})
+		]
+	});
+}
+function Mail({ player, news, onTake, onBack }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(MenuScreen, { children: [
+		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "gz-alto",
+			onClickCapture: onBack,
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(BackHome, {}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+				className: "gz-saldo",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+						src: pieceUrl("guizo"),
+						alt: ""
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: numberText(player.coins) }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "sr-only",
+						children: " guizos"
+					})
+				]
+			})]
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuTitle, {
+			line: "Recados e presentes do Jogo do Coringa.",
+			children: "Correio"
+		}),
+		player.letters.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+			className: "co-vazio",
+			children: "Nenhuma carta por aqui."
+		}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+			className: "co-cartas",
+			children: player.letters.map((l) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+				className: "menu-painel co-carta",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+						className: "co-data",
+						children: [whenText(l.at, now), news.includes(l.id) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("em", {
+							className: "co-nova",
+							children: "Nova"
+						}) : null]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "co-corpo",
+						children: l.body
+					}),
+					hasGift(l) ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "co-pe",
+						"data-pego": l.taken ? "" : void 0,
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Present, { letter: l }), l.taken ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "co-carimbo",
+							children: "Recebido"
+						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StampButton, {
+							tone: "gold",
+							size: "small",
+							onClick: () => onTake(l.id),
+							children: "Pegar"
+						})]
+					}) : null,
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "co-assina",
+						children: "Jogo do Coringa"
+					})
+				]
+			}, l.id))
+		})
+	] });
+}
+function Prototype() {
+	const [players, setPlayers] = (0, import_react.useState)(START);
+	const [view, setView] = (0, import_react.useState)("panel");
+	const [news, setNews] = (0, import_react.useState)([]);
+	const change = (id, how) => setPlayers((all) => all.map((p) => p.id === id ? how(p) : p));
+	const player = players.find((p) => p.id === PLAYER);
+	const go = (next) => {
+		setView(next);
+		window.scrollTo(0, 0);
+	};
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [view === "panel" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Panel, {
+		players,
+		change
+	}) : view === "home" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Home, {
+		player,
+		onMail: () => {
+			setNews(player.letters.filter((l) => !l.read).map((l) => l.id));
+			change(PLAYER, (p) => ({
+				...p,
+				letters: p.letters.map((l) => ({
+					...l,
+					read: true
+				}))
+			}));
+			go("mail");
+		}
+	}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Mail, {
+		player,
+		news,
+		onBack: () => go("home"),
+		onTake: (id) => change(PLAYER, (p) => {
+			const l = p.letters.find((x) => x.id === id);
+			return {
+				...p,
+				coins: p.coins + l.coins,
+				letters: p.letters.map((x) => x.id === id ? {
+					...x,
+					taken: true
+				} : x)
+			};
+		})
+	}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "proto",
+		role: "group",
+		"aria-label": "Protótipo: quem está olhando",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Protótipo, dados inventados" }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+				type: "button",
+				"aria-pressed": view === "panel",
+				onClick: () => go("panel"),
+				children: "Você, no painel"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+				type: "button",
+				"aria-pressed": view !== "panel",
+				onClick: () => go("home"),
+				children: "Zé Trinca, no jogo"
+			})
+		]
+	})] });
 }
 //#endregion
 //#region proto/main.tsx
@@ -21991,7 +23627,7 @@ document.addEventListener("click", (e) => {
 		e.stopPropagation();
 	}
 }, true);
-(0, import_client.createRoot)(document.getElementById("root")).render(/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Panel, {}));
+(0, import_client.createRoot)(document.getElementById("root")).render(/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Prototype, {}));
 //#endregion
 </script>
 </body>

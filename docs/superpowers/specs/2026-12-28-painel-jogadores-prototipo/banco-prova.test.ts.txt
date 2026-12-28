@@ -1,0 +1,54 @@
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { Bank, type Role } from './bank.ts';
+let b: Bank; beforeAll(async () => { b = await Bank.open(); }, 60000); afterAll(() => b.close());
+it('painel, correio e bloqueio', async () => {
+  await b.reset(); await b.set('coins_on', 1, '-infinity');
+  const boss = await b.account(); const ana = await b.account('Ana', new Date().toISOString()); const bia = await b.account('Bia');
+  await b.query('insert into private.admins values ($1)', [boss]);
+  const call = async (who: string, sql: string, params: unknown[] = [], role: Role = 'authenticated') => { const r = await b.as<{ o: any }>(role, `select public.${sql} as o`, params, who); return r.code ?? r.rows[0]!.o ?? ''; };
+  const panel = (who = boss) => call(who, 'admin_panel()');
+  const send = (id: string | null, coins: number | null = 0, items: unknown = {}, body: string | null = 'Oi', who = boss, to = ana) => call(who, 'admin_send_letter($1,$2,$3,$4,$5::jsonb)', [to, id, body, coins, JSON.stringify(items)]);
+  // Só quem administra
+  for (const sql of ['admin_panel()', `admin_undo_letter('${crypto.randomUUID()}')`, `admin_block('${bia}','x')`, `admin_unblock('${bia}')`]) {
+    for (const [who, role] of [[ana, 'authenticated'], ['', 'authenticated'], ['', 'anon'], ['', 'service_role']] as const) expect(await call(who, sql, [], role), `${sql} ${role}`).toBe('42501');
+  }
+  expect(await send(crypto.randomUUID(), 1, {}, 'x', ana)).toBe('42501');
+  for (const t of ['admins', 'blocks', 'letters']) expect((await b.as('authenticated', `select * from private.${t}`, [], boss)).code).toBe('42501');
+  // Resumo
+  const day = (n: number) => new Date(Date.now() - n * 864e5).toISOString();
+  await b.receipt(ana, { opponent: bia, endedAt: day(1) }); await b.receipt(bia, { opponent: ana, result: 'LOSS', hpLeft: 0, endedAt: day(1) , room: undefined as never }).catch(() => undefined);
+  await b.receipt(ana, { endedAt: day(2), leftBy: 'OPPONENT', cause: 'CONCEDE' }); await b.receipt(ana, { endedAt: day(10) });
+  await b.query(`insert into private.xp_log (account, source, game_no, ended_at, day, reason, pool, full_xp, xp, level_before, level_after) values ($1,'treino:a',1,now(),current_date,'TRAINING','TRAINING',10,10,1,1)`, [bia]);
+  let p = await panel(); console.log(JSON.stringify(p.week)); const of = (id: string) => p.players.find((x: any) => x.id === id);
+  expect(p.week).toMatchObject({ newAccounts: 1, earlier: 1, back: 1, left: 1 }); expect(of(bia).trainings).toBe(1); expect(of(bia).lastPlayed).not.toBeNull();
+  // Carta com presente
+  const l1 = crypto.randomUUID(); const start = of(ana).coins;
+  expect(await send(l1, 50, { ovo: 1 })).toBe(''); expect(await send(l1, 50, { ovo: 1 })).toBe('');
+  p = await panel(); expect(of(ana).letters).toHaveLength(1); expect(of(ana).coins).toBe(start);
+  expect((await b.query('select private.mail_of($1) as n', [ana]))[0]).toEqual({ n: 1 });
+  let mail = await call(ana, 'my_letters()'); expect(mail.letters[0]).toMatchObject({ body: 'Oi', coins: 50, read: false, taken: false });
+  expect(await call(bia, 'take_gift($1)', [l1])).toMatchObject({ letters: [] });
+  mail = await call(ana, 'take_gift($1)', [l1]); expect(mail).toMatchObject({ coins: start + 50 }); expect(mail.letters[0].taken).toBe(true);
+  expect(await call(ana, 'take_gift($1)', [l1])).toMatchObject({ coins: start + 50 });
+  expect((await b.query('select private.mail_of($1) as n', [ana]))[0]).toEqual({ n: 0 });
+  // Desfazer depois de pegar, com parte já gasta
+  await b.query(`select private.deliver($1,'teste:gasto','GIFT',$2)`, [ana, -(start + 20)]);
+  await call(boss, 'admin_undo_letter($1)', [l1]); await call(boss, 'admin_undo_letter($1)', [l1]);
+  mail = await call(ana, 'my_letters()'); expect(mail).toEqual({ letters: [], coins: 0 });
+  expect((await b.query(`select coalesce(sum((items->>'ovo')::int),0)::int as n from private.wallet_log where account=$1`, [ana]))[0]).toEqual({ n: 0 });
+  // Desfazer antes de pegar
+  const l2 = crypto.randomUUID(); await send(l2, 30); await call(boss, 'admin_undo_letter($1)', [l2]); expect(await call(ana, 'take_gift($1)', [l2])).toEqual({ letters: [], coins: 0 });
+  // Recusas
+  for (const args of [[null], [crypto.randomUUID(), -1], [crypto.randomUUID(), 1001], [crypto.randomUUID(), null], [crypto.randomUUID(), 0, { 'moldura-almanaque': 1 }], [crypto.randomUUID(), 0, { ovo: 2 }], [crypto.randomUUID(), 0, {}, ' '], [crypto.randomUUID(), 0, {}, 'x'.repeat(301)], [crypto.randomUUID(), 0, {}, null]] as any[]) expect(await (send as any)(...args), JSON.stringify(args)).toBe('22023');
+  expect(await send(crypto.randomUUID(), 0, {}, 'x', boss, crypto.randomUUID())).toBe('P0002');
+  // Bloqueio
+  expect(await call(boss, 'admin_block($1,$2)', [boss, 'eu'])).toBe('22023'); expect(await call(boss, 'admin_block($1,$2)', [bia, ' '])).toBe('22023');
+  await call(boss, 'admin_block($1,$2)', [bia, 'Ofensa na busca']);
+  for (const sql of ['my_progress()', 'my_wallet()', 'turn_card(1)', 'my_letters()', `record_training('a','facil')`]) expect(await call(bia, sql), sql).toBe('BLOCK');
+  expect(await call('', 'is_blocked($1)', [bia], 'service_role')).toBe(true); expect(await call(ana, 'is_blocked($1)', [bia])).toBe('42501');
+  p = await panel(); expect(of(bia).blocked.reason).toBe('Ofensa na busca');
+  await call(boss, 'admin_unblock($1)', [bia]); expect((await call(bia, 'my_progress()')).level).toBe(1);
+  await call(boss, 'admin_block($1,$2)', [bia, 'x']); await call(bia, 'delete_my_account()'); expect(await b.query('select * from private.blocks')).toEqual([]);
+  // Guizos desligados
+  await b.set('coins_on', 0, '-infinity'); expect(await send(crypto.randomUUID(), 5)).toBe('55000'); expect(await send(crypto.randomUUID())).toBe('');
+});
