@@ -1,7 +1,7 @@
 // Monta o `prototipo.html`, que abre sozinho: as telas de verdade (os componentes e o CSS do jogo) com as peças novas da E4 da progressão.
 // Uso, na raiz do repositório:
 //   node packages/web/art/gerador/conquistas.ts && pnpm --filter @coringa/web build && node docs/superpowers/specs/2026-12-27-conquistas-direcoes/montar.mjs
-// `WEB` aponta outro `packages/web`, com as dependências e o build (enquanto a E3 não está na `main`, o do worktree dela).
+// `WEB` aponta outro `packages/web`, com as dependências e o build.
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
