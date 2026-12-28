@@ -10,6 +10,12 @@ export type XpReason = (typeof REASONS)[number];
 /** Contra quem: gente com conta, convidado ou o bot. */
 export type XpPool = (typeof POOLS)[number];
 
+/** Guizos, itens ou os dois. Os itens vão pelo nome que têm no banco (`model/items.ts`). */
+export interface Prize {
+  coins: number;
+  items: Record<string, number>;
+}
+
 export interface XpGame {
   /** O código da sala; `null` no treino. */
   code: string | null;
@@ -25,6 +31,10 @@ export interface XpGame {
   xp: number;
   levelBefore: number;
   levelAfter: number;
+  /** Os guizos da partida. */
+  coins: number;
+  /** O que ela deu por subir de nível; `null`: nada. */
+  prize: Prize | null;
 }
 
 export interface Progress {
@@ -45,12 +55,26 @@ export interface Progress {
   games: XpGame[];
   /** As saídas que a pessoa ainda não viu, da mais velha para a mais nova. */
   losses: XpGame[];
+  /** O saldo de guizos. `null`: desligados, ou um banco que ainda não os manda. */
+  coins: number | null;
+  /** A Carta do dia: se há uma para virar agora, e quantas já foram. `null`: desligada. */
+  card: { open: boolean; turned: number } | null;
 }
 
-const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
-const isLevel = (value: unknown): value is number => isCount(value) && value >= 1;
-const isTime = (value: unknown): value is string => typeof value === 'string' && !Number.isNaN(Date.parse(value));
+export const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
+export const isLevel = (value: unknown): value is number => isCount(value) && value >= 1;
+export const isTime = (value: unknown): value is string => typeof value === 'string' && !Number.isNaN(Date.parse(value));
 const textOr = (value: unknown): string | null => (typeof value === 'string' ? value : null);
+
+/** Há carta para virar agora: quem diz é o banco, na última resposta. */
+export const cardReady = (progress: Progress | null): boolean => progress !== null && progress.coins !== null && progress.card?.open === true;
+
+/** Um prêmio, ou `null` se ele não dá para mostrar. */
+export function parsePrize(value: unknown): Prize | null {
+  if (!isRecord(value) || !isCount(value.coins) || !isRecord(value.items)) return null;
+  const items = Object.entries(value.items).filter((entry): entry is [string, number] => isLevel(entry[1]));
+  return { coins: value.coins, items: Object.fromEntries(items) };
+}
 
 function parseGame(value: unknown): XpGame | null {
   if (!isRecord(value)) return null;
@@ -59,7 +83,20 @@ function parseGame(value: unknown): XpGame | null {
   const pool = POOLS.find((known) => known === value.pool);
   if (reason === undefined || pool === undefined || !isLevel(gameNo) || !isLevel(levelBefore) || !isLevel(levelAfter)) return null;
   if (!isTime(endedAt) || !isTime(appliedAt) || !Number.isSafeInteger(fullXp) || !Number.isSafeInteger(xp)) return null;
-  return { code: textOr(value.code), gameNo, endedAt, appliedAt, reason, pool, fullXp: fullXp as number, xp: xp as number, levelBefore, levelAfter };
+  return {
+    code: textOr(value.code),
+    gameNo,
+    endedAt,
+    appliedAt,
+    reason,
+    pool,
+    fullXp: fullXp as number,
+    xp: xp as number,
+    levelBefore,
+    levelAfter,
+    coins: isCount(value.coins) ? value.coins : 0,
+    prize: parsePrize(value.prize),
+  };
 }
 
 const parseGames = (value: unknown): XpGame[] => (Array.isArray(value) ? value.map(parseGame).filter((game) => game !== null) : []);
@@ -70,7 +107,7 @@ export const parseTrainingXp = (value: unknown): number | null => (isRecord(valu
 /** A resposta do banco, ou `null` se ela não dá para mostrar. Uma linha estragada sai, e as boas ficam. */
 export function parseProgress(value: unknown): Progress | null {
   if (!isRecord(value)) return null;
-  const { on, xp, level, have, need, nextLoss } = value;
+  const { on, xp, level, have, need, nextLoss, coins, card } = value;
   if (typeof on !== 'boolean' || !isCount(xp) || !isLevel(level) || !isCount(have) || !isLevel(need) || have >= need) return null;
   return {
     on,
@@ -83,5 +120,7 @@ export function parseProgress(value: unknown): Progress | null {
     nicknameFreeAt: isTime(value.nicknameFreeAt) ? value.nicknameFreeAt : null,
     games: parseGames(value.games),
     losses: parseGames(value.losses),
+    coins: Number.isSafeInteger(coins) ? (coins as number) : null,
+    card: isRecord(card) && typeof card.open === 'boolean' && isCount(card.turned) ? { open: card.open, turned: card.turned } : null,
   };
 }

@@ -4,6 +4,7 @@ import type { NicknameResponse } from '@coringa/protocol';
 import type { TrainingLevel } from '../model/local-room.ts';
 import { settleNickname, type Claim } from '../model/nickname-claim.ts';
 import { parseProgress, parseTrainingXp, type Progress, type XpGame } from '../model/progress.ts';
+import type { Wallet } from '../model/wallet.ts';
 import type { AccountController } from './account.ts';
 import { limited } from './limited.ts';
 
@@ -52,6 +53,8 @@ export class ProgressStore {
   #owner: string | null = null;
   /** O apelido reservado nesta página, mais novo que o do `progress`. */
   #claimed: string | null = null;
+  /** O saldo e a Carta da carteira mais nova, e o último pedido que já tinha saído quando ela chegou. */
+  #wallet: { asked: number; now: Pick<Progress, 'coins' | 'card'> } | null = null;
   /** O número do pedido mais novo que já respondeu, e o do último que saiu. */
   #answered = 0;
   #asked = 0;
@@ -84,6 +87,8 @@ export class ProgressStore {
     if (this.#sync() !== owner || turn < this.#answered) return null;
     this.#answered = turn;
     if (progress !== null) progress = { ...progress, losses: progress.losses.filter(({ appliedAt }) => !this.#seen.has(appliedAt)) };
+    // A pergunta que saiu antes da carteira traz o nível, mas o saldo e a Carta dela já são velhos.
+    if (progress !== null && this.#wallet !== null && turn <= this.#wallet.asked) progress = { ...progress, ...this.#wallet.now };
     this.#publish(progress === null ? { status: 'failed', progress: this.#snapshot.progress } : { status: 'ready', progress });
     return progress;
   }
@@ -153,6 +158,15 @@ export class ProgressStore {
     this.#controller.run((port) => port.dismissLosses(until)).catch(() => undefined);
   }
 
+  /** A carteira que a Jornada acabou de receber acerta o saldo e o ponto do Início, sem outra pergunta. */
+  noteWallet({ coins, card }: Wallet): void {
+    this.#sync();
+    const now = { coins, card: card === null ? null : { open: card.open, turned: card.turned } };
+    this.#wallet = { asked: this.#asked, now };
+    const { progress } = this.#snapshot;
+    if (progress !== null) this.#publish({ ...this.#snapshot, progress: { ...progress, ...now } });
+  }
+
   /** O apelido que o banco já disse ser desta conta. `null`: não tem, ou ainda não se sabe. */
   confirmedNickname(): string | null {
     this.#sync();
@@ -199,6 +213,7 @@ export class ProgressStore {
       this.#owner = id;
       this.#seen.clear();
       this.#claimed = null;
+      this.#wallet = null;
       this.#snapshot = EMPTY;
     }
     return id;

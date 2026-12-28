@@ -57,6 +57,58 @@
   font-weight: 800;
 }
 
+/* Os guizos: os da partida sob o XP, ou ao lado dele ao subir; os do nível na linha deles. */
+.gz-coluna {
+  display: grid;
+  gap: 5px;
+}
+
+.xp-fim .gz-valor {
+  color: var(--color-ouro);
+}
+
+.gz-fim .gz-valor {
+  line-height: 1;
+}
+
+.gz-dupla {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.gz-dupla .gz-valor {
+  font-size: 14px;
+}
+
+.xp-nivel p.gz-nivel {
+  justify-content: start;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.gz-nivel .gz-valor {
+  font-size: 15px;
+  vertical-align: baseline;
+}
+
+.gz-nivel img {
+  display: inline-block;
+  width: 26px;
+  height: 26px;
+  margin-block: -6px;
+  vertical-align: -0.35em;
+}
+
+/* Ao subir, o prêmio do nível é a quarta linha do bloco: a folga da insígnia diminui o mesmo tanto, e a faixa fica da altura de sempre. */
+.xp-fim[data-estado='subiu']:has(.gz-nivel) {
+  padding-block: 5px 3px;
+}
+
+.xp-fim[data-estado='subiu'] .xp-nivel:has(.gz-nivel) {
+  gap: 3px;
+}
+
 .xp-nota {
   grid-column: 1 / -1;
   font-size: 14px;

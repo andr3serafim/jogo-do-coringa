@@ -34,16 +34,18 @@ export type GameXp =
 
 export const guestNote = (won: boolean): string => `É o que esta ${won ? 'vitória' : 'derrota'} valeria com a sua conta.`;
 
-/** A nota embaixo do XP: por que valeu mais, menos ou nada. */
-export function xpNote(line: XpGame, outcome: Outcome, opponent: string): string | null {
+/** A nota embaixo do XP: por que valeu mais, menos ou nada. `coins`: os guizos estão ligados. */
+export function xpNote(line: XpGame, outcome: Outcome, opponent: string, coins: boolean): string | null {
+  const nothing = coins && line.coins === 0 ? ' nem guizos' : '';
   if (line.reason === 'LEFT') return 'Sair antes do fim custa XP';
   if (line.reason === 'TRAINING') return gameNote(line) === null ? null : TRAINING_LIMIT_TEXT;
   if (gameNote(line) !== null && (line.reason === 'WIN' || line.reason === 'LOSS')) {
-    return line.pool === 'GUEST' ? 'Você chegou ao limite de hoje contra convidados' : `Limite de hoje com ${opponent}: esta não vale XP`;
+    return line.pool === 'GUEST' ? 'Você chegou ao limite de hoje contra convidados' : `Limite de hoje com ${opponent}: esta não vale XP${nothing}`;
   }
   if (line.reason === 'WIN' && outcome.finalBlow === 'EXODIA') return FINAL_WIN;
   if (line.reason === 'WIN' && (outcome.finalBlow === 'ABSOLUTE_ATTACK' || outcome.finalBlow === 'REFLECT')) return SPECIAL_WIN;
-  return gameNote(line);
+  const note = gameNote(line);
+  return note === null ? null : note + nothing;
 }
 
 /** Onde a barra estava antes desta partida; quem mudou de nível a vê encher do começo ou esvaziar do fim. */

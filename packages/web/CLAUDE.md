@@ -36,7 +36,7 @@
   `/privacidade` no mesmo PR. Banco: `supabase/LEIAME.md`.
 - Quem fala com o servidor do jogo recebe o login por `AccountController.login`, nunca lê o token direto: ele renova o que vai vencer, espera no
   máximo 2 s e nunca rejeita. Cabeçalho ao criar e entrar; na busca, a primeira mensagem. Nunca no endereço.
-- No E2E use `mockAccount` (`signedIn`, `games`), e nos testes de tela `fakeAccount` (`test/ui/account-harness.tsx`): nenhum fala com o projeto real.
+- No E2E use `mockAccount` (`signedIn`, `games`, `progress`, `wallet`, `turn`), e nos testes de tela `fakeAccount` (`test/ui/account-harness.tsx`): nenhum fala com o projeto real.
 
 ## Nível e XP
 
@@ -57,6 +57,18 @@
 - O apelido da conta é único, e quem decide é o banco: as duas telas que o gravam (`PlayOnline`, `RoomGate`) passam por `useNickname`, que o
   reserva antes de jogar e espera no máximo 2 s. Confirmado é o do `ProgressStore`, nunca o `account.nickname`, que é só a cópia. Quem
   não mexeu no campo não pede troca. O convidado segue com o apelido livre.
+
+## Guizos e Carta do dia (`src/ui/coins/`)
+
+- `progress.coins === null` é desligado, ou um banco que ainda não os manda: toda tela fica como sem guizos, e `my_wallet` nem é pedida.
+  `card === null` desliga só a Carta.
+- Se há carta para virar, quem diz é o banco. O pedido leva sempre o número da carta à vista, o mesmo em toda tentativa, e só se comemora se ela é a de
+  hoje (`!card.open && card.turned === número`): a que outro aparelho virou ontem volta igual.
+- A carta é o mesmo elemento antes e depois de virar: trocado, ele nasceria virado, sem girar.
+- A carteira acerta o Início por `ProgressStore.noteWallet`, assim que chega; a tela, só no `keep`, depois do giro.
+- A espera (`WaitingCard`) guarda a altura do painel: mudou o painel, mude as duas. O `guizos.spec.ts` mede.
+- Item novo: nome em `model/items.ts` e imagem em `art/gerador/guizos.ts`. Sem os dois, ele não aparece.
+- Os textos da Carta e da mochila moram em `model/wallet-copy.ts`, que só a Jornada importa (smoke).
 
 ## Interface
 

@@ -11,6 +11,7 @@ import type { TrainingLevel } from '../../src/model/local-room.ts';
 import type { Progress, XpGame } from '../../src/model/progress.ts';
 import { PlayTable } from '../../src/ui/table/PlayTable.tsx';
 import { progressOfLevel9, xpGame } from '../progress-fixtures.ts';
+import { prize } from '../wallet-fixtures.ts';
 import { fakeAccount, flush, sessionOf } from './account-harness.tsx';
 import { cleanup, connect, emit, SCENE, seatOf, THEIRS } from './anim-harness.tsx';
 import { roomMessage, seriousViolations } from './support.tsx';
@@ -106,6 +107,20 @@ describe('a vitória no treino', () => {
     const second = mount({ progress: { games: [line({ levelBefore: 9, levelAfter: 10 })], level: 10, have: 20, need: 600 } });
     await second.finish();
     expect(box()).toHaveTextContent('Você virou Cavaleiro!');
+  });
+
+  it('com os guizos ligados, só os do nível: o treino não os dá', async () => {
+    const wallet = { coins: 487, card: { open: false, turned: 10 } };
+    const first = mount({ progress: { ...wallet, games: [line()] } });
+    await first.finish();
+    expect(box()).toHaveTextContent('+40 XP');
+    expect(box()).not.toHaveTextContent('guizo');
+    first.unmount();
+
+    const second = mount({ progress: { ...wallet, games: [line({ levelBefore: 8, levelAfter: 9, prize: prize(20) })], have: 30 } });
+    await second.finish();
+    expect(box()?.querySelector('.gz-dupla')).toHaveTextContent(/^\+40 XP$/);
+    expect(box()?.querySelector('.gz-nivel')).toHaveTextContent('Pelo nível: +20 guizos');
   });
 
   it('a que alcança o limite do dia paga o que falta, e diz por quê', async () => {
