@@ -273,3 +273,112 @@ describe('os jogadores: as páginas', () => {
     expect((await page()).players.map(({ id }) => id)).toEqual([bia, ana, fresh, boss]);
   });
 });
+
+interface Period {
+  visits: number;
+  signedVisits: number;
+  newAccounts: number;
+  active: number;
+  earlier: number;
+  back: number;
+  games: number;
+  left: number;
+}
+interface History {
+  day: Period;
+  week: Period;
+  month: Period;
+  all: Period;
+  visitsSince: string | null;
+}
+
+const history = async (): Promise<History> => (await call<History>(boss, 'admin_history()')) as History;
+const born = async (account: string, time: string): Promise<unknown> => bank.query('update auth.users set created_at = $2 where id = $1', [account, time]);
+
+describe('o histórico', () => {
+  beforeEach(async () => {
+    for (const account of [boss, ana, bia]) await born(account, await at(400));
+  });
+
+  it('só quem administra', async () => {
+    expect(await refusals('admin_history()')).toEqual(REFUSED);
+  });
+
+  it('sem nada: tudo zero, e nenhum dia de começo', async () => {
+    const zero = { visits: 0, signedVisits: 0, newAccounts: 0, active: 0, earlier: 0, back: 0, games: 0, left: 0 };
+    expect(await history()).toEqual({ day: zero, week: zero, month: zero, all: { ...zero, newAccounts: 3 }, visitsSince: null });
+  });
+
+  it('partidas uma vez só, saídas, quem jogou e quem voltou', async () => {
+    // A mesma partida, com um recibo de cada lado.
+    await bank.receipt(ana, { opponent: bia, endedAt: await at(1) });
+    await bank.receipt(bia, { opponent: ana, result: 'LOSS', hpLeft: 0, endedAt: await at(1) });
+    await bank.receipt(ana, { opponent: bia, leftBy: 'OPPONENT', cause: 'CONCEDE', finalBlow: null, endedAt: await at(2) });
+    await bank.receipt(ana, { endedAt: await at(10) });
+    await train(bia, await at(0, '00:00:00'));
+    const { day, week, month, all } = await history();
+    expect(day).toMatchObject({ games: 0, left: 0, active: 1, earlier: 2, back: 1 });
+    expect(week).toMatchObject({ games: 2, left: 1, active: 2, earlier: 1, back: 1 });
+    expect(month).toMatchObject({ games: 3, left: 1, active: 2, earlier: 0, back: 0 });
+    expect(all).toMatchObject({ games: 3, left: 1, active: 2, earlier: 2, back: 2 });
+  });
+
+  it('em Tudo, quem jogou num dia só não voltou', async () => {
+    await bank.receipt(ana, { endedAt: await at(100, '10:00:00') });
+    await bank.receipt(ana, { endedAt: await at(100, '20:00:00') });
+    expect((await history()).all).toMatchObject({ games: 2, active: 1, earlier: 1, back: 0 });
+  });
+
+  it('duas salas com o mesmo número de partida são duas partidas; a revanche também conta', async () => {
+    await bank.receipt(ana, { room: 'K7M2QX-1', gameNo: 1, endedAt: await at(1) });
+    await bank.receipt(ana, { room: 'K7M2QX-1', gameNo: 2, endedAt: await at(1) });
+    await bank.receipt(ana, { room: 'K7M2QX-2', gameNo: 1, endedAt: await at(1) });
+    expect((await history()).week.games).toBe(3);
+  });
+
+  it('os acessos de cada período, com e sem conta, e desde quando', async () => {
+    for (const [days, signed, total] of [
+      [0, true, 1],
+      [0, false, 2],
+      [6, false, 5],
+      [7, false, 7],
+      [29, true, 11],
+      [30, false, 13],
+    ]) {
+      await bank.query('insert into private.visits (day, signed, total) values (private.game_day(now()) - $1::integer, $2, $3)', [days, signed, total]);
+    }
+    const { day, week, month, all, visitsSince } = await history();
+    expect([day, week, month, all].map(({ visits, signedVisits }) => [visits, signedVisits])).toEqual([
+      [3, 1],
+      [8, 1],
+      [26, 12],
+      [39, 12],
+    ]);
+    expect(visitsSince).toBe((await at(30)).slice(0, 10));
+  });
+
+  it.each([
+    ['23:59:59 de ontem', 1, '23:59:59', 0],
+    ['00:00:00 de hoje', 0, '00:00:00', 1],
+  ])('a virada é a de Brasília: %s', async (_, days, time, inside) => {
+    await bank.receipt(ana, { endedAt: await at(days, time) });
+    await train(bia, await at(days, time));
+    await born(boss, await at(days, time));
+    const { day, week } = await history();
+    expect(day).toMatchObject({ games: inside, active: 2 * inside, newAccounts: inside });
+    expect(week).toMatchObject({ games: 1, active: 2, newAccounts: 1 });
+  });
+
+  it.each([
+    ['week', 7],
+    ['month', 30],
+  ] as const)('%s começa há %i dias, contando hoje, e o de antes tem o mesmo tamanho', async (period, size) => {
+    await bank.receipt(ana, { endedAt: await at(size - 1, '00:00:00') });
+    await bank.receipt(ana, { endedAt: await at(size, '23:59:59') });
+    await bank.receipt(bia, { endedAt: await at(2 * size - 1, '00:00:00') });
+    expect((await history())[period]).toMatchObject({ games: 1, active: 1, earlier: 2, back: 1 });
+    await bank.query('delete from private.receipts where account = $1', [bia]);
+    await bank.receipt(bia, { endedAt: await at(2 * size, '23:59:59') });
+    expect((await history())[period]).toMatchObject({ games: 1, earlier: 1, back: 1 });
+  });
+});
