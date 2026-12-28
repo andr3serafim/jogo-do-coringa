@@ -151,17 +151,21 @@ quando acontecer.
 
 ## 5. O banco
 
-Uma migração, provada em rascunho: os 187 testes de banco de hoje passaram com ela, mais dois que cobrem o que está abaixo.
+Uma migração. O rascunho serviu de ponto de partida; o que mudou nele está no plano do PR 1 (`docs/superpowers/plans/2026-12-28-painel-1-banco.md`).
 
 - **Quatro tabelas**, fechadas à API: `private.admins` (quem administra), `private.blocks` (conta, motivo, quando), `private.letters` (id, conta, texto, guizos,
   itens e as horas de enviar, ler, pegar e desfazer) e `private.visits` (dia, com ou sem conta, total). As três primeiras saem com a conta excluída.
 - **`private.admins` nasce vazia:** o repositório é público, então nem id nem e-mail entram na migração. A linha do autor entra à mão, por ele, no editor do Supabase.
-- **`private.me()`** passa a recusar a conta bloqueada com o código `BLOCK`. Por ela passa tudo o que a pessoa pede, menos excluir a conta.
+- **`private.me()`** passa a recusar a conta bloqueada com o código `BLOCK`. Por ela passa o que a pessoa pede às funções do banco, menos excluir a conta. As
+  partidas anteriores são lidas direto da tabela, e continuam. O apelido passa pelo servidor do jogo, que o recusa (§6) **[A]**.
 - **`private.admin()`**: quem pede, ou recusa com `42501`. É a primeira linha de toda função do painel.
 - **Do painel:** `admin_players(page)`, que devolve a página, o número de páginas, o total, os itens da carta e até 20 contas; `admin_history()`, com os quatro períodos;
   `admin_send_letter`, `admin_undo_letter`, `admin_block` e `admin_unblock`, que devolvem a conta como ficou: a tela nunca faz conta de saldo.
 - **Do jogador:** `my_mail()`, o número do envelope; `my_letters()`; e `take_gift(letter)`, que devolve o correio de novo.
 - **Do servidor do jogo**, só com a chave dele: `is_blocked(account)` e `count_visit(signed)`.
+- **O mesmo id com outra coisa dentro** é recusado (`23505`), e carta para conta bloqueada também (`NMAIL`). O pedido repetido igual responde como na primeira
+  vez, mesmo que os guizos tenham sido desligados ou a conta bloqueada no meio.
+- **Das 50 cartas do correio**, as com presente por pegar têm lugar garantido, porque presente não vence.
 - **Nada entra duas vezes:** o id da carta é sorteado pela tela quando a pergunta aparece e guardado até ter resposta. O presente entra por
   `private.deliver` com a fonte `correio:<id>`, e a volta, com `correio:<id>:volta`. Pegar e desfazer travam o perfil antes: um dos dois ganha.
 
@@ -175,6 +179,7 @@ assim, uma migração de cada vez: a segunda refaz a prova em cima da primeira.
 
 - Criar sala, entrar em sala e entrar na fila perguntam `is_blocked` antes de sentar quem veio com login. Bloqueada: 403 `ACCOUNT_BLOCKED`; na fila, uma
   recusa própria, que a web distingue das outras. Convidado não gera pergunta.
+- Trocar o apelido também pergunta, com a mesma recusa **[A]**: ele não passa por `private.me()`.
 - É uma exceção à regra de não esperar o banco. Por isso o prazo é curto, 1 segundo **[P]**, e **sem resposta a pessoa joga**: banco fora do ar não pode
   parar o jogo.
 - O nome `BLOCKED` já é o do apelido recusado: use outro.
@@ -223,7 +228,7 @@ Tamanho **G**, em três PRs. Cada um para e espera o autor.
 
 | Parte | O que entra | Pronta quando | No ar |
 |---|---|---|---|
-| **1. O banco** | A migração e os testes | Os testes de banco passam e o verificador de segurança não acusa nada | Cópia de segurança antes; aplicar; outra cópia e o ensaio depois (`supabase/LEIAME.md`). O autor põe a linha dele em `private.admins` |
+| **1. O banco** | A migração e os testes | Os testes de banco e os do repositório das cópias passam, e o verificador de segurança não acusa nada além do que já acusa: a nota "RLS ligada sem regra" em cada tabela fechada e o aviso de senha vazada **[A]** | Cópia de segurança antes; aplicar; outra cópia e o ensaio depois (`supabase/LEIAME.md`). O autor põe a linha dele em `private.admins` |
 | **2. O jogo** | O bloqueio no servidor, os acessos, o envelope, o correio, o aviso e a `/privacidade` | Uma carta escrita à mão no banco de teste chega, é lida e paga uma vez; a conta bloqueada não entra em sala nem na fila | Deploy quando o autor pedir. Os acessos começam a contar aqui |
 | **3. O painel** | `/painel`, com a lista, o histórico, a carta, desfazer e bloquear | Tudo do §3 funciona com o banco de teste | Deploy quando o autor pedir |
 

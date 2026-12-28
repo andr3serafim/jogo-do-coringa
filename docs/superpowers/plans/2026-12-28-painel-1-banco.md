@@ -12,7 +12,7 @@ devolução entram por `private.deliver`, que já impede pagar duas vezes. A ún
 **Especificação:** `docs/superpowers/specs/2026-12-28-painel-jogadores-design.md` (§3, §4, §5, §8 e a parte 1 do §9). Ponto de partida: `banco-rascunho.sql` e `banco-prova.test.ts.txt`, na
 pasta do protótipo.
 
-**Estado:** esperando o ok do autor. Conferido contra a `main` `ee8b8ebc` em 28/12/2026: o rascunho passa em cima das migrações de hoje (187 testes atuais e os 2 dele), e a última migração do
+**Estado:** aprovado pelo autor em 28/12/2026, com as três recomendações do quadro abaixo. Aplicar, mesclar e publicar esperam um sim próprio. Conferido contra a `main` `ee8b8ebc` em 28/12/2026: o rascunho passa em cima das migrações de hoje (187 testes atuais e os 2 dele), e a última migração do
 banco de verdade é a da E3, `20261228161607`.
 
 ## O que o autor decide
@@ -95,10 +95,10 @@ private.me() returns uuid                              -- a de antes, mais: bloq
 private.admin() returns uuid                           -- me(), e fora de private.admins → 42501
 ```
 
-- [ ] **Testes que falham, as tabelas:** ler cada uma das quatro como `anon`, `authenticated` (também quem administra) e `service_role` → `42501`; `private.admins` nasce vazia; excluir a conta esvazia `admins`, `blocks` e `letters`.
-- [ ] **Testes que falham, `me()`:** sem sessão → `42501`; bloqueada (linha posta à mão) → `BLOCK` em `my_progress`, `my_wallet`, `turn_card(1)`, `record_training('a', 'facil')` e `dismiss_losses(now())`; sem o bloqueio, as cinco voltam a responder; bloqueada, `delete_my_account()` apaga a conta e a linha do bloqueio.
-- [ ] **Testes que falham, o servidor:** `is_blocked` → `true` e `false` para `service_role`, e `42501` para `anon` e `authenticated`; `count_visit(true)` uma vez e `(false)` duas → 1 e 2 no dia de hoje; `anon` e `authenticated` → `42501`.
-- [ ] Rodar `pnpm --filter @coringa/server exec vitest run test/bank/admin.test.ts` e ver falhar; escrever; ver passar com os testes de hoje, que não mudam. Commit.
+- [x] **Testes que falham, as tabelas:** ler cada uma das quatro como `anon`, `authenticated` (também quem administra) e `service_role` → `42501`; `private.admins` nasce vazia; excluir a conta esvazia `admins`, `blocks` e `letters`.
+- [x] **Testes que falham, `me()`:** sem sessão → `42501`; bloqueada (linha posta à mão) → `BLOCK` em `my_progress`, `my_wallet`, `turn_card(1)`, `record_training('a', 'facil')` e `dismiss_losses(now())`; sem o bloqueio, as cinco voltam a responder; bloqueada, `delete_my_account()` apaga a conta e a linha do bloqueio.
+- [x] **Testes que falham, o servidor:** `is_blocked` → `true` e `false` para `service_role`, e `42501` para `anon` e `authenticated`; `count_visit(true)` uma vez e `(false)` duas → 1 e 2 no dia de hoje; `anon` e `authenticated` → `42501`.
+- [x] Rodar `pnpm --filter @coringa/server exec vitest run test/bank/admin.test.ts` e ver falhar; escrever; ver passar com os testes de hoje, que não mudam. Commit.
 
 ### Tarefa 2: os jogadores
 
@@ -123,10 +123,10 @@ public.admin_players(page integer) returns jsonb            -- { page, pages, to
 
 Vinte por página. Ordem: quem jogou por último; sem partida, a conta mais nova; por fim o `id`. Página nula ou menor que 1 vale 1; acima da última vale a última.
 
-- [ ] **Testes que falham, acesso:** `admin_players(1)` para conta comum, sem sessão, `anon` e `service_role` → `42501`; quem administra e foi bloqueado por outro → `BLOCK`.
-- [ ] **Testes que falham, a ficha:** vitória, derrota e abandonada de 10 min cada, mais um treino → `games` 2, `wins` 1, `minutes` 30, `trainings` 1; `lastPlayed` é o mais novo entre recibo e treino; conta sem nada → zeros e `lastPlayed` nulo; conta com nome nos dados do Google e sem apelido reservado → `nickname` nulo, e a resposta não traz aquele nome; guizos desligados → `coins` nulo; só a de quem pede traz `me` verdadeiro.
-- [ ] **Testes que falham, as páginas:** 45 contas criadas na mesma hora → 20, 20 e 5, sem repetir nem faltar nenhum `id`, `pages` 3, `total` 45, `letterItems` `["ovo"]`; páginas 0, nula e 99 → 1, 1 e 3; uma conta só → `pages` 1; quem jogou hoje vem antes de quem jogou ontem, e quem nunca jogou, no fim.
-- [ ] Ver falhar, escrever, ver passar. Commit.
+- [x] **Testes que falham, acesso:** `admin_players(1)` para conta comum, sem sessão, `anon` e `service_role` → `42501`; quem administra e foi bloqueado por outro → `BLOCK`.
+- [x] **Testes que falham, a ficha:** vitória, derrota e abandonada de 10 min cada, mais um treino → `games` 2, `wins` 1, `minutes` 30, `trainings` 1; `lastPlayed` é o mais novo entre recibo e treino; conta sem nada → zeros e `lastPlayed` nulo; conta com nome nos dados do Google e sem apelido reservado → `nickname` nulo, e a resposta não traz aquele nome; guizos desligados → `coins` nulo; só a de quem pede traz `me` verdadeiro.
+- [x] **Testes que falham, as páginas:** 45 contas criadas na mesma hora → 20, 20 e 5, sem repetir nem faltar nenhum `id`, `pages` 3, `total` 45, `letterItems` `["ovo"]`; páginas 0, nula e 99 → 1, 1 e 3; uma conta só → `pages` 1; quem jogou hoje vem antes de quem jogou ontem, e quem nunca jogou, no fim.
+- [x] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 3: o histórico
 
@@ -140,11 +140,11 @@ public.admin_history() returns jsonb             -- { day, week, month, all, vis
 Cada período: `visits`, `signedVisits`, `newAccounts`, `active` (jogaram), `earlier` e `back` (de quem jogou no período anterior, quantos voltaram; em `all`, todos os que jogaram e os que jogaram em mais de um dia),
 `games` (cada partida uma vez, pela sala e pelo número) e `left` (as com `left_by`). `day` é hoje; `week`, hoje e os 6 antes; `month`, hoje e os 29 antes.
 
-- [ ] **Testes que falham, as contas:** partida entre duas contas ontem, uma em que o outro saiu anteontem, uma há 10 dias, um treino hoje → `day` com `games` 0 e `active` 1; `week` com `games` 2, `left` 1, `earlier` 1 e `back` 1; `month` com `games` 3 e `active` 2; `all` com `back` 2 de `earlier` 2.
-- [ ] **Testes que falham, os acessos:** 3 hoje (1 com conta), 5 há 6 dias, 7 há 7, 11 com conta há 29, 13 há 30 → `[visits, signedVisits]` de `[3, 1]`, `[8, 1]`, `[26, 12]` e `[39, 12]`; `visitsSince` é o dia mais velho.
-- [ ] **Testes que falham, a virada:** partida, treino e conta criada às 23:59:59 de ontem → fora de `day` e dentro de `week`; às 00:00:00 de hoje → dentro de `day`. Sempre em Brasília.
-- [ ] **Teste que falha, acesso:** os quatro de `admin_players`.
-- [ ] Ver falhar, escrever, ver passar. Commit.
+- [x] **Testes que falham, as contas:** partida entre duas contas ontem, uma em que o outro saiu anteontem, uma há 10 dias, um treino hoje → `day` com `games` 0 e `active` 1; `week` com `games` 2, `left` 1, `earlier` 1 e `back` 1; `month` com `games` 3 e `active` 2; `all` com `back` 2 de `earlier` 2.
+- [x] **Testes que falham, os acessos:** 3 hoje (1 com conta), 5 há 6 dias, 7 há 7, 11 com conta há 29, 13 há 30 → `[visits, signedVisits]` de `[3, 1]`, `[8, 1]`, `[26, 12]` e `[39, 12]`; `visitsSince` é o dia mais velho.
+- [x] **Testes que falham, a virada:** partida, treino e conta criada às 23:59:59 de ontem → fora de `day` e dentro de `week`; às 00:00:00 de hoje → dentro de `day`. Sempre em Brasília.
+- [x] **Teste que falha, acesso:** os quatro de `admin_players`.
+- [x] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 4: as cartas
 
@@ -166,27 +166,27 @@ public.take_gift(letter uuid) returns jsonb                       -- o mesmo de 
 - **A ordem das cartas** é sempre `sent_at desc, id`: a hora é em milissegundos, e duas podem empatar.
 - **As fontes no extrato:** `correio:<id>` e `correio:<id>:volta`, motivo `GIFT`.
 
-- [ ] **Testes que falham, mandar:** com 50 guizos e o ovo → a carta em `letters`, o saldo igual e `my_mail` 1; a mesma duas vezes → uma carta; a mesma depois de desligar os guizos, e depois de bloquear a conta → responde como mandada; o mesmo id com outro texto, outro valor ou outra conta → `23505`, e nada muda.
-- [ ] **Testes que falham, recusar:** id nulo; −1, 1001 e nulo de guizos; `moldura-almanaque`; `{"ovo": 2}`; `items` que não é objeto; mensagem nula, `' '`, `'\n\n'` e com 301 letras → `22023`; `{"ovo": 1.0}` → vai, é pega, e `my_wallet` responde com o ovo; sem `letter_items` → `22000` com item, e vai sem item; conta que não existe → `P0002`; bloqueada → `NMAIL`; guizos desligados → `55000` com presente, e vai sem.
-- [ ] **Testes que falham, ler:** a primeira leitura traz `read` falso, e a segunda, verdadeiro; carta sem presente lida → `my_mail` 0; com presente por pegar → segue 1; 55 cartas sem presente → `my_mail` 50; ao abrir, 50 na resposta e `my_mail` 0, e as 5 de fora seguem por ler no banco; as mesmas 55, com um presente por pegar na mais velha → ela aparece, no fim da lista.
-- [ ] **Testes que falham, pegar:** 50 guizos e o ovo → o saldo sobe 50, `taken` verdadeiro, uma linha `GIFT`; de novo → nada muda; a carta de outra pessoa, a desfeita e a que não existe → nada muda, sem erro; guizos desligados depois de mandar → `55000`, e a carta segue por pegar.
-- [ ] **Testes que falham, desfazer:** antes de pegar → some, e pegar não paga; depois de pegar → o saldo volta ao de antes; com 20 dos 50 na conta → saldo 0, nunca negativo; o ovo que já não está lá → não fica negativo; duas vezes → igual a uma; com os guizos desligados depois de pegar → a carta some e a volta entra no extrato; carta que não existe → `P0002`.
-- [ ] **Teste que falha, acesso:** as duas do painel, os quatro casos de `admin_players`; as três do jogador, `42501` para `anon`, sem sessão e `service_role`, e `BLOCK` para a conta bloqueada.
-- [ ] Ver falhar, escrever, ver passar com `wallet.test.ts` e `card.test.ts`. Commit.
+- [x] **Testes que falham, mandar:** com 50 guizos e o ovo → a carta em `letters`, o saldo igual e `my_mail` 1; a mesma duas vezes → uma carta; a mesma depois de desligar os guizos, e depois de bloquear a conta → responde como mandada; o mesmo id com outro texto, outro valor ou outra conta → `23505`, e nada muda.
+- [x] **Testes que falham, recusar:** id nulo; −1, 1001 e nulo de guizos; `moldura-almanaque`; `{"ovo": 2}`; `items` que não é objeto; mensagem nula, `' '`, `'\n\n'` e com 301 letras → `22023`; `{"ovo": 1.0}` → vai, é pega, e `my_wallet` responde com o ovo; sem `letter_items` → `22000` com item, e vai sem item; conta que não existe → `P0002`; bloqueada → `NMAIL`; guizos desligados → `55000` com presente, e vai sem.
+- [x] **Testes que falham, ler:** a primeira leitura traz `read` falso, e a segunda, verdadeiro; carta sem presente lida → `my_mail` 0; com presente por pegar → segue 1; 55 cartas sem presente → `my_mail` 50; ao abrir, 50 na resposta e `my_mail` 0, e as 5 de fora seguem por ler no banco; as mesmas 55, com um presente por pegar na mais velha → ela aparece, no fim da lista.
+- [x] **Testes que falham, pegar:** 50 guizos e o ovo → o saldo sobe 50, `taken` verdadeiro, uma linha `GIFT`; de novo → nada muda; a carta de outra pessoa, a desfeita e a que não existe → nada muda, sem erro; guizos desligados depois de mandar → `55000`, e a carta segue por pegar.
+- [x] **Testes que falham, desfazer:** antes de pegar → some, e pegar não paga; depois de pegar → o saldo volta ao de antes; com 20 dos 50 na conta → saldo 0, nunca negativo; o ovo que já não está lá → não fica negativo; duas vezes → igual a uma; com os guizos desligados depois de pegar → a carta some e a volta entra no extrato; carta que não existe → `P0002`.
+- [x] **Teste que falha, acesso:** as duas do painel, os quatro casos de `admin_players`; as três do jogador, `42501` para `anon`, sem sessão e `service_role`, e `BLOCK` para a conta bloqueada.
+- [x] Ver falhar, escrever, ver passar com `wallet.test.ts` e `card.test.ts`. Commit.
 
 ### Tarefa 5: bloquear e desbloquear
 
 **Entrega:** `public.admin_block(player uuid, reason text) returns jsonb` e `public.admin_unblock(player uuid) returns jsonb`, as duas com o `player_json`.
 
-- [ ] **Testes que falham:** bloquear → `blocked.reason`, `is_blocked` verdadeiro e `BLOCK` para a pessoa; bloquear de novo com outro motivo → troca o motivo e mantém o `at`; a si mesmo, motivo nulo, `' '` e com 101 letras → `22023`; conta que não existe → `P0002` nas duas; desbloquear → `blocked` nulo, e nível, guizos e cartas como estavam; desbloquear quem não está bloqueado → a conta, sem erro; acesso, os quatro casos de `admin_players`.
-- [ ] **Teste que falha, a sala em que ela já estava:** bloqueada, chega o recibo de uma vitória → o XP e os guizos entram, e aparecem ao desbloquear.
-- [ ] Ver falhar, escrever, ver passar com `test/bank` inteiro. Commit.
+- [x] **Testes que falham:** bloquear → `blocked.reason`, `is_blocked` verdadeiro e `BLOCK` para a pessoa; bloquear de novo com outro motivo → troca o motivo e mantém o `at`; a si mesmo, motivo nulo, `' '` e com 101 letras → `22023`; conta que não existe → `P0002` nas duas; desbloquear → `blocked` nulo, e nível, guizos e cartas como estavam; desbloquear quem não está bloqueado → a conta, sem erro; acesso, os quatro casos de `admin_players`.
+- [x] **Teste que falha, a sala em que ela já estava:** bloqueada, chega o recibo de uma vitória → o XP e os guizos entram, e aparecem ao desbloquear.
+- [x] Ver falhar, escrever, ver passar com `test/bank` inteiro. Commit.
 
 ### Tarefa 6: os documentos, as cópias e o PR
 
-- [ ] **Estragar de propósito**, um por vez, e ver um teste reprovar: tirar `admin()` de cada função do painel; tirar o desempate por `id`; trocar `game_day` por `::date`; tirar o `greatest` da volta dos guizos; marcar todas como lidas. Desfazer cada um. As travas não entram aqui: quem as prova é o repositório das cópias.
-- [ ] `supabase/LEIAME.md`: as quatro tabelas; pôr quem administra (`insert into private.admins select id from auth.users where email = '<e-mail>';`, no editor do Supabase, nunca no repositório); **limpar o banco também apaga essa linha**, e é preciso pô-la de novo; `letter_items`; a carta se desfaz pelo painel, nunca apagando a linha.
-- [ ] O desenho: §5 e §9 com o que o autor aprovar da tabela do alto, e o que mudou do rascunho.
+- [x] **Estragar de propósito**, um por vez, e ver um teste reprovar: tirar `admin()` de cada função do painel; tirar o desempate por `id`; trocar `game_day` por `::date`; tirar o `greatest` da volta dos guizos; marcar todas como lidas. Desfazer cada um. As travas não entram aqui: quem as prova é o repositório das cópias.
+- [x] `supabase/LEIAME.md`: as quatro tabelas; pôr quem administra (`insert into private.admins select id from auth.users where email = '<e-mail>';`, no editor do Supabase, nunca no repositório); **limpar o banco também apaga essa linha**, e é preciso pô-la de novo; `letter_items`; a carta se desfaz pelo painel, nunca apagando a linha.
+- [x] O desenho: §5 e §9 com o que o autor aprovar da tabela do alto, e o que mudou do rascunho.
 - [ ] **Repositório das cópias** (decisão 2), numa branch: em `test/origem.sql`, quem administra, um bloqueio, uma carta pega, uma por pegar e um acesso; em `test/copia.sh`, as quatro tabelas e `game_values` com um a mais; em `test/disputa.sh`, a mesma carta mandada duas vezes ao mesmo tempo → as duas respondem como mandada, e há uma; pega em duas abas → um presente; pegar contra desfazer → ou nada entrou, ou entrou e voltou, com o saldo igual ao de antes.
 - [ ] Trazer a `main`, conferir a E4, advisor e push de `painel/banco`. Só então o push da branch das cópias e o `testes.yml` dela com `-f branch=painel/banco`, que lê as migrações do GitHub. Esperado: verde. O push de lá também dispara uma execução contra a `main` do jogo, que ainda não tem as tabelas: essa sai vermelha, e é o esperado.
 - [ ] Os dois PRs, com "(não mesclar ainda)" no título. Esperado aqui: `check` e `e2e` verdes. **Parar e esperar o autor.**
