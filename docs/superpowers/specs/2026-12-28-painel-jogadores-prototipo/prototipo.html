@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <title>Painel do Jogo do Coringa: primeira versão</title>
-    <meta name="claude:search" content="Protótipo clicável do painel do Jogo do Coringa, com jogadores inventados. Mostra o resumo dos últimos 7 dias e a lista de jogadores, manda cartas com guizos ou um ovo, desfaz uma carta e bloqueia uma conta. Também mostra o Início e o correio como o jogador vê. Visual de folheto de cordel em verde e papel." />
+    <meta name="claude:search" content="Protótipo clicável do painel do Jogo do Coringa, com jogadores inventados. Mostra a lista de jogadores em páginas de 20, abre o histórico com acessos por dia, semana e mês, manda cartas com guizos ou um ovo, desfaz uma carta e bloqueia uma conta. Também mostra o Início e o correio como o jogador vê. Visual de folheto de cordel em verde e papel." />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>/* alfa-slab-one-latin-400-normal */
 @font-face {
@@ -3089,6 +3089,10 @@
 
   .w-\[min\(94vw\,26rem\)\] {
     width: min(94vw, 26rem);
+  }
+
+  .w-\[min\(94vw\,32rem\)\] {
+    width: min(94vw, 32rem);
   }
 
   .w-\[min\(94vw\,34rem\)\] {
@@ -9472,7 +9476,7 @@ a.conta-nome {
 @media (width >= 900px) {
   .menu-coluna:has(.pn-lista) { max-width: 46rem; }
   .pn-botoes { grid-template-columns: 1fr 1fr; }
-  .pn-numeros { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .pn-ficha .pn-numeros { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 .pn-valor { flex: none; font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -9486,8 +9490,6 @@ a.conta-nome {
 .pn-carta > span:first-child { flex: 1 1 12rem; min-width: 0; }
 .pn-carta .menu-link { flex: none; align-self: auto; cursor: pointer; }
 .pn-corpo { overflow-wrap: anywhere; }
-.pn-desfaz { display: flex; flex-wrap: wrap; align-items: center; column-gap: 18px; width: 100%; font-weight: 600; }
-.pn-bloquear { color: var(--color-vermelho); cursor: pointer; }
 .co-botao { position: fixed; top: 34px; right: 98px; z-index: 4; display: grid; place-items: center; width: 48px; height: 48px; border: 3px solid var(--color-tinta); background: var(--color-papel); color: var(--color-tinta); box-shadow: 0 4px 0 rgb(0 0 0 / 0.25); cursor: pointer; }
 .co-botao svg { width: 28px; height: 28px; }
 .co-conta { position: absolute; top: -11px; right: -11px; min-width: 24px; height: 24px; padding: 0 5px; border: 2px solid var(--color-tinta); border-radius: 12px; background: var(--color-vermelho); color: var(--color-papel); font-size: 13px; font-weight: 800; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -9509,6 +9511,24 @@ a.conta-nome {
 .proto button[aria-pressed='true'] { background: var(--color-ouro); color: var(--color-tinta); border-color: var(--color-ouro); }
 .menu:not([data-inicio]) .menu-coluna { padding-bottom: 120px; }
 @media (width >= 1024px) { .co-botao { top: 62px; right: 134px; } }
+
+.pn-periodos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 4px 0 8px; }
+.pn-periodos button { display: grid; padding: 8px 2px; border: 2px solid var(--color-tinta); background: #fbfaf6; cursor: pointer; }
+.pn-periodos b { font-size: 21px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.pn-periodos span { font-size: 14px; }
+.pn-periodos button[aria-pressed='true'] { background: var(--color-ouro); }
+.pn-topo { scroll-margin-top: 16px; }
+.pn-topo .menu-painel, .pn-topo { min-width: 0; }
+.pn-paginas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-top: 14px; border-top: 2px solid var(--color-tinta); font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; }
+.pn-paginas button:disabled { opacity: 0.4; }
+.pn-historico { display: grid; gap: 16px; }
+.pn-historico header { position: relative; }
+.pn-historico h2 { padding-right: 52px; }
+.pn-fecha { position: absolute; top: -10px; right: -8px; width: 44px; height: 44px; font-size: 32px; line-height: 1; font-weight: 700; cursor: pointer; }
+.pn-carta > button { flex: none; }
+.pn-ficha .menu-carimbo { gap: 8px; }
+.pn-paginas span { flex: 1 0 100%; }
+@media (width >= 600px) { .pn-paginas span { flex: 1; order: 1; } .pn-paginas button:last-child { order: 2; } }
 </style>
   </head>
   <body>
@@ -22184,6 +22204,8 @@ var ROW_NAME = {
 	DEF: "Defesa"
 };
 `${ROW_NAME.ATK}`, `${ROW_NAME.DEF}`;
+var CANCEL_LABEL = "Cancelar";
+var CLOSE_LABEL = "Fechar";
 var SWITCH_ON = "Ligado";
 var SWITCH_OFF = "Desligado";
 /** O carimbo que volta ao Início nas telas de cada entrada. */
@@ -22873,6 +22895,190 @@ function MenuSwitch({ label, checked, onChange, disabled = false, why, hint, ico
 	});
 }
 //#endregion
+//#region src/ui/table/Modal.tsx
+var BASE$1 = "m-auto max-h-[85dvh] select-text overflow-y-auto backdrop:bg-tinta/70";
+var FRAME = "border-4 border-tinta bg-papel p-5 text-tinta";
+function Modal({ open, onClose, labelledBy, describedBy, className = "w-[min(92vw,34rem)]", framed = true, closeOnBackdrop = false, children }) {
+	const ref = (0, import_react.useRef)(null);
+	/**
+	* Quantos `close()` nossos ainda esperam o evento `close` correspondente. No navegador esse evento vem numa tarefa
+	* depois de `close()`. Sob o `<StrictMode>` (o `pnpm dev`) o React monta, desmonta e monta de novo os efeitos: o
+	* diálogo fecha na limpeza simulada e reabre logo em seguida, e o `close` atrasado chegaria com ele aberto de novo e
+	* o fecharia pela mão do pai (o painel de fim se recolheria sozinho). O `close` que nós mesmos pedimos não é um
+	* pedido de quem usa: só os que vêm de fora (o voltar do Android, o navegador) chamam `onClose`.
+	*/
+	const ownCloses = (0, import_react.useRef)(0);
+	(0, import_react.useEffect)(() => {
+		const el = ref.current;
+		if (!el) return;
+		if (open && !el.open) el.showModal();
+		else if (!open && el.open) {
+			ownCloses.current += 1;
+			el.close();
+		}
+	}, [open]);
+	(0, import_react.useEffect)(() => {
+		const el = ref.current;
+		const own = ownCloses;
+		return () => {
+			if (el?.open) {
+				own.current += 1;
+				el.close();
+			}
+		};
+	}, []);
+	const onNativeClose = () => {
+		if (ownCloses.current > 0) {
+			ownCloses.current -= 1;
+			return;
+		}
+		if (ref.current?.open) return;
+		onClose();
+	};
+	const onKeyDown = (event) => {
+		if (event.key !== "Escape" || event.defaultPrevented) return;
+		event.preventDefault();
+		onClose();
+	};
+	/** O toque começou no fundo, fora da moldura. */
+	const downOnBackdrop = (0, import_react.useRef)(false);
+	const onBackdrop = (event) => {
+		if (event.target !== event.currentTarget) return false;
+		const box = event.currentTarget.getBoundingClientRect();
+		return !(event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom);
+	};
+	const onPointerDown = (event) => {
+		downOnBackdrop.current = onBackdrop(event);
+	};
+	const onClick = (event) => {
+		const started = downOnBackdrop.current;
+		downOnBackdrop.current = false;
+		if (started && onBackdrop(event)) onClose();
+	};
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dialog", {
+		ref,
+		"aria-labelledby": labelledBy,
+		"aria-describedby": describedBy,
+		onClose: onNativeClose,
+		onKeyDown,
+		onPointerDown: closeOnBackdrop ? onPointerDown : void 0,
+		onClick: closeOnBackdrop ? onClick : void 0,
+		className: `${BASE$1} ${framed ? FRAME : "border-0 bg-transparent p-0"} ${className}`,
+		children: open ? children : null
+	});
+}
+//#endregion
+//#region src/ui/table/FeltDialog.tsx
+function FeltDialog({ open, onClose, title, titleId, describedBy, width = "w-[min(94vw,34rem)]", closeButton = true, children }) {
+	const { theme } = useMenuTheme();
+	const { reduced } = useMenuMotion();
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Modal, {
+		open,
+		onClose,
+		labelledBy: titleId,
+		describedBy,
+		framed: false,
+		closeOnBackdrop: true,
+		className: `${reduced ? "consulta-entra-parada" : "consulta-entra"} consulta-rolagem ${width} overflow-x-hidden rounded-[28px]`,
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			"data-moldura": true,
+			className: `feltro relative isolate flex flex-col gap-3 rounded-[28px] p-6 text-papel tablet:px-8 ${theme === "pink" ? "feltro-voce" : "feltro-oponente"}`,
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					"aria-hidden": "true",
+					"data-grao": true,
+					className: "grao pointer-events-none absolute inset-0 -z-10 rounded-[inherit] opacity-30 mix-blend-multiply"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex items-start justify-between gap-3",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+						id: titleId,
+						className: "textura font-madeira text-2xl uppercase leading-tight",
+						children: title
+					}), closeButton ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						onClick: onClose,
+						className: "carimbo carimbo-papel min-h-11 shrink-0 px-4 py-1.5 font-bold",
+						children: CLOSE_LABEL
+					}) : null]
+				}),
+				children
+			]
+		})
+	});
+}
+//#endregion
+//#region src/ui/table/ConfirmDialog.tsx
+var BASE = "min-h-11 border-2 px-4 py-1.5 text-left font-bold disabled:opacity-60";
+var CANCEL = `${BASE} border-tinta bg-papel text-tinta`;
+var CONFIRM = `${BASE} border-vermelho bg-vermelho text-papel`;
+var FELT_CANCEL = "carimbo carimbo-papel min-h-11 px-4 py-1.5 font-bold";
+var FELT_CONFIRM = `${FELT_CANCEL} border-vermelho text-vermelho`;
+function ConfirmDialog({ open, title, text, confirmLabel, onCancel, onConfirm, felt = false, children = null }) {
+	const titleId = (0, import_react.useId)();
+	const textId = (0, import_react.useId)();
+	const subjectId = (0, import_react.useId)();
+	const describedBy = children === null ? textId : `${subjectId} ${textId}`;
+	const subject = children === null ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		id: subjectId,
+		children
+	});
+	const buttons = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "flex flex-wrap justify-end gap-3",
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+			type: "button",
+			className: felt ? FELT_CANCEL : CANCEL,
+			onClick: onCancel,
+			children: CANCEL_LABEL
+		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+			type: "button",
+			className: felt ? FELT_CONFIRM : CONFIRM,
+			onClick: onConfirm,
+			children: confirmLabel
+		})]
+	});
+	if (felt) return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(FeltDialog, {
+		open,
+		onClose: onCancel,
+		title,
+		titleId,
+		describedBy,
+		width: "w-[min(94vw,26rem)]",
+		closeButton: false,
+		children: [
+			subject,
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				id: textId,
+				children: text
+			}),
+			buttons
+		]
+	});
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Modal, {
+		open,
+		onClose: onCancel,
+		labelledBy: titleId,
+		describedBy,
+		className: "w-[min(92vw,26rem)]",
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "flex flex-col gap-4",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+					id: titleId,
+					className: "textura font-madeira text-2xl uppercase leading-tight",
+					children: title
+				}),
+				subject,
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					id: textId,
+					children: text
+				}),
+				buttons
+			]
+		})
+	});
+}
+//#endregion
 //#region proto/Panel.tsx
 var now = Date.now();
 var ago = (hours) => (/* @__PURE__ */ new Date(now - hours * 36e5)).toISOString();
@@ -22957,6 +23163,42 @@ var START = [
 		letters: []
 	}
 ];
+var FIRST = [
+	"Ás",
+	"Dama",
+	"Valete",
+	"Trinca",
+	"Coringa",
+	"Carta",
+	"Naipe",
+	"Bufão"
+];
+var SECOND = [
+	"da Feira",
+	"do Sertão",
+	"da Sorte",
+	"de Ouro",
+	"da Lua"
+];
+for (let i = 0; i < 38; i += 1) {
+	const games = i * 7 % 23;
+	START.push({
+		id: `x${i}`,
+		name: `${FIRST[i % 8]} ${SECOND[i % 5]}`,
+		level: 1 + Math.floor(games / 4),
+		games,
+		wins: Math.floor(games * .45),
+		minutes: games * 12,
+		trainings: i % 5,
+		coins: games * 6,
+		last: ago(80 + i * 9),
+		since: "20/12",
+		blocked: null,
+		letters: []
+	});
+}
+START.push(START.splice(4, 1)[0]);
+var SIZE = 20;
 var PLAYER = "b";
 var timeText = (m) => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`;
 var nameOf = (p) => p.name ?? "Sem apelido";
@@ -23092,8 +23334,12 @@ function Compose({ player, onSend, onClose }) {
 					});
 				}
 			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "menu-rotulo",
+				children: "Itens de presente"
+			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuSwitch, {
-				label: "Mandar um ovo surpresa",
+				label: "Ovo surpresa",
 				checked: egg,
 				disabled: asking,
 				onChange: setEgg,
@@ -23142,76 +23388,217 @@ function Compose({ player, onSend, onClose }) {
 		]
 	});
 }
-function Block({ player, onBlock, onClose }) {
+var Lock = ({ open = false }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+	viewBox: "0 0 24 24",
+	width: "22",
+	height: "22",
+	"aria-hidden": "true",
+	fill: "none",
+	stroke: "currentColor",
+	strokeWidth: "2.6",
+	strokeLinejoin: "round",
+	strokeLinecap: "round",
+	children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M5 11h14v9H5z" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: open ? "M8 11V7a4 4 0 0 1 7.6-1.7" : "M8 11V8a4 4 0 0 1 8 0v3" })]
+});
+var Chart = () => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", {
+	viewBox: "0 0 24 24",
+	width: "20",
+	height: "20",
+	"aria-hidden": "true",
+	fill: "none",
+	stroke: "currentColor",
+	strokeWidth: "3",
+	strokeLinecap: "round",
+	children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M5 20v-6M12 20V5M19 20v-10" })
+});
+/** A confirmação de bloquear, com o motivo dentro dela, e a de desbloquear. */
+function BlockDialog({ player, open, onClose, onDone }) {
 	const [reason, setReason] = (0, import_react.useState)("");
 	const [error, setError] = (0, import_react.useState)(null);
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
-		className: "pn-form",
-		noValidate: true,
-		onSubmit: (e) => {
-			e.preventDefault();
-			if (reason.trim() === "") setError("Escreva o motivo.");
-			else onBlock(reason.trim());
+	const field = (0, import_react.useRef)(null);
+	const close = () => {
+		setReason("");
+		setError(null);
+		onClose();
+	};
+	if (player.blocked !== null) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ConfirmDialog, {
+		open,
+		title: `Desbloquear ${nameOf(player)}?`,
+		text: "A conta volta a jogar online, a ganhar XP e guizos e a abrir o correio, com tudo o que tinha.",
+		confirmLabel: "Desbloquear",
+		onCancel: close,
+		onConfirm: () => onDone(null)
+	});
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ConfirmDialog, {
+		open,
+		title: `Bloquear ${nameOf(player)}?`,
+		text: "A conta deixa de jogar online, de ganhar XP e guizos e de abrir o correio. O progresso fica guardado, e você pode desbloquear quando quiser.",
+		confirmLabel: "Bloquear",
+		onCancel: close,
+		onConfirm: () => {
+			if (reason.trim() === "") {
+				setError("Escreva o motivo.");
+				field.current?.focus();
+			} else {
+				onDone(reason.trim());
+				setReason("");
+			}
 		},
-		children: [
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h3", { children: [
-				"Bloquear ",
-				nameOf(player),
-				"?"
-			] }),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "A conta deixa de jogar online, ganhar XP e guizos e abrir o correio. O progresso fica guardado, e você pode desbloquear quando quiser." }),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuField, {
-				label: "Motivo",
-				hint: "Só você vê.",
-				maxLength: 100,
-				value: reason,
-				error,
-				onChange: (e) => {
-					setReason(e.target.value);
-					setError(null);
-				}
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "pn-botoes",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StampButton, {
-					tone: "danger",
-					type: "submit",
-					children: "Bloquear"
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StampButton, {
-					onClick: onClose,
-					children: "Voltar"
-				})]
-			})
-		]
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuField, {
+			ref: field,
+			label: "Motivo",
+			hint: "Só você vê.",
+			maxLength: 100,
+			value: reason,
+			error,
+			onChange: (e) => {
+				setReason(e.target.value);
+				setError(null);
+			}
+		})
 	});
 }
-function Week() {
+var PERIODS = [
+	{
+		id: "day",
+		name: "Hoje",
+		visits: 38,
+		signed: 12,
+		fresh: 1,
+		active: 6,
+		back: [3, 5],
+		backNote: "De quem jogou ontem",
+		games: 9,
+		left: 0
+	},
+	{
+		id: "week",
+		name: "7 dias",
+		visits: 214,
+		signed: 71,
+		fresh: 9,
+		active: 19,
+		back: [11, 16],
+		backNote: "De quem jogou nos 7 dias anteriores",
+		games: 87,
+		left: 11
+	},
+	{
+		id: "month",
+		name: "30 dias",
+		visits: 803,
+		signed: 266,
+		fresh: 31,
+		active: 36,
+		back: [9, 14],
+		backNote: "De quem jogou nos 30 dias anteriores",
+		games: 322,
+		left: 29
+	},
+	{
+		id: "all",
+		name: "Tudo",
+		visits: 921,
+		signed: 301,
+		fresh: 43,
+		active: 41,
+		back: [27, 41],
+		backNote: "Jogaram em mais de um dia",
+		games: 371,
+		left: 33
+	}
+];
+function History({ open, onClose }) {
+	const [at, setAt] = (0, import_react.useState)(1);
+	const p = PERIODS[at];
+	const many = p.left * 10 > p.games;
 	const row = (name, value, note, alert = false) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: name }), note ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { children: note }) : null] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 		className: "pn-valor",
 		"data-alerta": alert ? "" : void 0,
 		children: value
 	})] });
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(MenuPanel, {
-		title: "Últimos 7 dias",
-		order: 1,
-		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("ul", {
-			className: "jornada-linhas",
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Modal, {
+		open,
+		onClose,
+		labelledBy: "historico",
+		closeOnBackdrop: true,
+		className: "w-[min(94vw,32rem)]",
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "pn-historico",
 			children: [
-				row("Contas novas", "3"),
-				row("Jogaram", "4", "Online ou no treino"),
-				row("Voltaram", "1 de 2", "De quem jogou na semana anterior"),
-				row("Partidas online", "27"),
-				row("Acabaram com alguém saindo", "4 de 27", "Passou de 1 em cada 10", true)
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+					id: "historico",
+					className: "menu-painel-tit",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "textura",
+						children: "Histórico"
+					})
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					type: "button",
+					className: "pn-fecha",
+					"aria-label": "Fechar",
+					onClick: onClose,
+					children: "×"
+				})] }),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+					"aria-label": "Acessos",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+							className: "pn-sub",
+							children: "Acessos"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "pn-periodos",
+							role: "group",
+							"aria-label": "Período",
+							children: PERIODS.map((x, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								"aria-pressed": i === at,
+								onClick: () => setAt(i),
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: numberText(x.visits) }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: x.name })]
+							}, x.id))
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+							className: "menu-dica",
+							children: [p.id === "all" ? "Contados desde 05/01. " : "", "Toque num período para ver os números dele."]
+						})
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("ul", {
+					className: "jornada-linhas",
+					"aria-live": "polite",
+					children: [
+						row("Acessos com conta", `${numberText(p.signed)} de ${numberText(p.visits)}`),
+						row("Contas novas", numberText(p.fresh)),
+						row("Jogaram", numberText(p.active), "Online ou no treino"),
+						row("Voltaram", `${p.back[0]} de ${p.back[1]}`, p.backNote),
+						row("Partidas online", numberText(p.games)),
+						row("Acabaram com alguém saindo", `${p.left} de ${p.games}`, many ? "Passou de 1 em cada 10" : void 0, many)
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					className: "menu-dica",
+					children: "Os acessos contam também quem joga sem conta. O resto, só quem tem."
+				})
 			]
-		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-			className: "menu-dica",
-			children: "Só entra quem tem conta. Partida entre dois convidados não aparece aqui."
-		})]
+		})
 	});
 }
 function Panel({ players, change }) {
 	const [open, setOpen] = (0, import_react.useState)(null);
 	const [form, setForm] = (0, import_react.useState)(null);
+	const [page, setPage] = (0, import_react.useState)(0);
+	const [history, setHistory] = (0, import_react.useState)(false);
+	const top = (0, import_react.useRef)(null);
+	const pages = Math.ceil(players.length / SIZE);
+	const shown = players.slice(page * SIZE, (page + 1) * SIZE);
+	const turn = (to) => {
+		setPage(to);
+		setOpen(null);
+		setForm(null);
+		setDone(null);
+		top.current?.scrollIntoView({ block: "start" });
+	};
 	const [done, setDone] = (0, import_react.useState)(null);
 	const act = (id, how, text) => {
 		change(id, how);
@@ -23219,189 +23606,221 @@ function Panel({ players, change }) {
 		setDone(text);
 	};
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(MenuScreen, { children: [
-		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(BackHome, {}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "gz-alto",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(BackHome, {}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(StampButton, {
+				size: "small",
+				onClick: () => setHistory(true),
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Chart, {}), " Histórico"]
+			})]
+		}),
 		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuTitle, {
 			line: "Só a sua conta abre esta tela.",
 			children: "Painel"
 		}),
-		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Week, {}),
-		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuPanel, {
-			title: `Jogadores (${players.length})`,
-			order: 2,
-			children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
-				className: "pn-lista",
-				children: players.map((p) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
-					"data-bloqueada": p.blocked !== null ? "" : void 0,
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-						type: "button",
-						className: "pn-linha",
-						"aria-expanded": open === p.id,
-						onClick: () => {
-							setOpen(open === p.id ? null : p.id);
-							setForm(null);
-							setDone(null);
-						},
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(LevelFrame, {
-								level: p.level,
-								size: "medium",
-								plate: true,
-								children: p.name?.charAt(0) ?? "?"
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: nameOf(p) }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { children: p.blocked !== null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("em", {
-								className: "pn-selo",
-								children: "Bloqueada"
-							}) : p.last === null ? "Sem partida registrada" : `${p.me ? "Você · " : ""}${p.me ? whenText(p.last, now).toLowerCase() : whenText(p.last, now)}` })] }),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-								className: "gz-valor",
-								children: [numberText(p.coins), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-									src: pieceUrl("guizo"),
-									alt: "guizos",
-									width: 26,
-									height: 26
-								})]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "pn-seta",
-								"aria-hidden": "true"
-							})
-						]
-					}), open === p.id ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "pn-ficha",
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("dl", {
-								className: "pn-numeros",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: "Partidas" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { children: numberText(p.games) })] }),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: "Vitórias" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { children: numberText(p.wins) })] }),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: "Tempo online" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { children: timeText(p.minutes) })] }),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: "Treinos vencidos" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { children: numberText(p.trainings) })] })
-								]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-								className: "menu-dica",
-								children: [
-									"Nível ",
-									p.level,
-									". Conta criada em ",
-									p.since,
-									"."
-								]
-							}),
-							p.blocked !== null ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-								className: "pn-aviso-bloqueio",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: "Bloqueada:" }),
-									" ",
-									p.blocked
-								]
-							}) : null,
-							done ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-								role: "status",
-								className: "pn-certo",
-								children: done
-							}) : null,
-							form === "letter" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Compose, {
-								player: p,
-								onClose: () => setForm(null),
-								onSend: (l) => act(p.id, (x) => ({
-									...x,
-									letters: [{
-										...l,
-										id: Date.now(),
-										at: (/* @__PURE__ */ new Date()).toISOString(),
-										read: false,
-										taken: false
-									}, ...x.letters]
-								}), `Carta a caminho do correio de ${nameOf(p)}.`)
-							}) : form === "block" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Block, {
-								player: p,
-								onClose: () => setForm(null),
-								onBlock: (reason) => act(p.id, (x) => ({
-									...x,
-									blocked: reason
-								}), "Conta bloqueada.")
-							}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-								p.blocked === null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StampButton, {
-									tone: "gold",
-									onClick: () => {
-										setForm("letter");
-										setDone(null);
-									},
-									children: "Escrever carta"
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(History, {
+			open: history,
+			onClose: () => setHistory(false)
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			ref: top,
+			className: "pn-topo",
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(MenuPanel, {
+				title: `Jogadores (${players.length})`,
+				order: 1,
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+					className: "pn-lista",
+					children: shown.map((p) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+						"data-bloqueada": p.blocked !== null ? "" : void 0,
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							className: "pn-linha",
+							"aria-expanded": open === p.id,
+							onClick: () => {
+								setOpen(open === p.id ? null : p.id);
+								setForm(null);
+								setDone(null);
+							},
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(LevelFrame, {
+									level: p.level,
+									size: "medium",
+									plate: true,
+									children: p.name?.charAt(0) ?? "?"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: nameOf(p) }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { children: p.blocked !== null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("em", {
+									className: "pn-selo",
+									children: "Bloqueada"
+								}) : p.last === null ? "Sem partida registrada" : `${p.me ? "Você · " : ""}${p.me ? whenText(p.last, now).toLowerCase() : whenText(p.last, now)}` })] }),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "gz-valor",
+									children: [numberText(p.coins), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+										src: pieceUrl("guizo"),
+										alt: "guizos",
+										width: 26,
+										height: 26
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "pn-seta",
+									"aria-hidden": "true"
+								})
+							]
+						}), open === p.id ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "pn-ficha",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("dl", {
+									className: "pn-numeros",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: "Partidas" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { children: numberText(p.games) })] }),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: "Vitórias" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { children: numberText(p.wins) })] }),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: "Tempo online" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { children: timeText(p.minutes) })] }),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: "Treinos vencidos" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { children: numberText(p.trainings) })] })
+									]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+									className: "menu-dica",
+									children: [
+										"Nível ",
+										p.level,
+										". Conta criada em ",
+										p.since,
+										"."
+									]
+								}),
+								p.blocked !== null ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+									className: "pn-aviso-bloqueio",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: "Bloqueada:" }),
+										" ",
+										p.blocked
+									]
 								}) : null,
-								p.letters.length === 0 ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
-									"aria-label": "Cartas enviadas",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
-										className: "pn-sub",
-										children: "Cartas enviadas"
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
-										className: "jornada-linhas",
-										children: p.letters.slice(0, 5).map((l) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
-											className: "pn-carta",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
-												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: prizeText(l) === "" ? "Sem presente" : prizeText(l) }),
-												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("small", { children: [
-													whenText(l.at, now),
-													" · ",
-													stateText(l)
-												] }),
-												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", {
-													className: "pn-corpo",
-													children: l.body
-												})
-											] }), form === l.id ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-												className: "pn-desfaz",
+								done ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+									role: "status",
+									className: "pn-certo",
+									children: done
+								}) : null,
+								form === "letter" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Compose, {
+									player: p,
+									onClose: () => setForm(null),
+									onSend: (l) => act(p.id, (x) => ({
+										...x,
+										letters: [{
+											...l,
+											id: Date.now(),
+											at: (/* @__PURE__ */ new Date()).toISOString(),
+											read: false,
+											taken: false
+										}, ...x.letters]
+									}), `Carta a caminho do correio de ${nameOf(p)}.`)
+								}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+									p.blocked === null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StampButton, {
+										tone: "gold",
+										onClick: () => {
+											setForm("letter");
+											setDone(null);
+										},
+										children: "Escrever carta"
+									}) : null,
+									p.letters.length === 0 ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+										"aria-label": "Cartas enviadas",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+											className: "pn-sub",
+											children: "Cartas enviadas"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+											className: "jornada-linhas",
+											children: p.letters.slice(0, 5).map((l) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+												className: "pn-carta",
 												children: [
-													/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: l.taken ? "A carta some e o presente volta." : "A carta some do correio." }),
-													/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-														type: "button",
-														className: "menu-link",
-														onClick: () => act(p.id, (x) => ({
+													/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: prizeText(l) === "" ? "Sem presente" : prizeText(l) }),
+														/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("small", { children: [
+															whenText(l.at, now),
+															" · ",
+															stateText(l)
+														] }),
+														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", {
+															className: "pn-corpo",
+															children: l.body
+														})
+													] }),
+													/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StampButton, {
+														size: "small",
+														onClick: () => {
+															setForm(l.id);
+															setDone(null);
+														},
+														children: "Desfazer"
+													}),
+													/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ConfirmDialog, {
+														open: form === l.id,
+														title: "Desfazer esta carta?",
+														text: l.taken ? "Ela some do correio, e o presente que ainda não foi gasto volta." : "Ela some do correio, com o presente que levar.",
+														confirmLabel: "Desfazer",
+														onCancel: () => setForm(null),
+														onConfirm: () => act(p.id, (x) => ({
 															...x,
 															coins: l.taken ? Math.max(0, x.coins - l.coins) : x.coins,
 															letters: x.letters.filter((y) => y.id !== l.id)
-														}), "Carta desfeita."),
-														children: "Sim, desfazer"
-													}),
-													/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-														type: "button",
-														className: "menu-link",
-														onClick: () => setForm(null),
-														children: "Voltar"
+														}), "Carta desfeita.")
 													})
 												]
-											}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-												type: "button",
-												className: "menu-link",
-												onClick: () => {
-													setForm(l.id);
-													setDone(null);
-												},
-												children: "Desfazer"
-											})]
-										}, l.id))
-									})]
-								}),
-								p.me ? null : p.blocked === null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-									type: "button",
-									className: "menu-link pn-bloquear",
-									onClick: () => {
-										setForm("block");
-										setDone(null);
-									},
-									children: "Bloquear conta"
-								}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StampButton, {
-									onClick: () => act(p.id, (x) => ({
-										...x,
-										blocked: null
-									}), "Conta desbloqueada."),
-									children: "Desbloquear"
-								})
-							] })
-						]
-					}) : null]
-				}, p.id))
+											}, l.id))
+										})]
+									}),
+									p.me ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(StampButton, {
+										tone: p.blocked === null ? "danger" : "paper",
+										onClick: () => {
+											setForm("block");
+											setDone(null);
+										},
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Lock, { open: p.blocked !== null }),
+											" ",
+											p.blocked === null ? "Bloquear conta" : "Desbloquear conta"
+										]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BlockDialog, {
+										player: p,
+										open: form === "block",
+										onClose: () => setForm(null),
+										onDone: (reason) => act(p.id, (x) => ({
+											...x,
+											blocked: reason
+										}), reason === null ? "Conta desbloqueada." : "Conta bloqueada.")
+									})] })
+								] })
+							]
+						}) : null]
+					}, p.id))
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("nav", {
+					"aria-label": "Páginas",
+					className: "pn-paginas",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							role: "status",
+							children: [
+								page * SIZE + 1,
+								" a ",
+								Math.min(players.length, (page + 1) * SIZE),
+								" de ",
+								players.length
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StampButton, {
+							size: "small",
+							disabled: page === 0,
+							onClick: () => turn(page - 1),
+							children: "Anterior"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StampButton, {
+							size: "small",
+							disabled: page === pages - 1,
+							onClick: () => turn(page + 1),
+							children: "Próxima"
+						})
+					]
+				})]
 			})
 		})
 	] });

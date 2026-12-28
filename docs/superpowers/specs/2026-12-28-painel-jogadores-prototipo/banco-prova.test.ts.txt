@@ -6,31 +6,36 @@ it('painel, correio e bloqueio', async () => {
   const boss = await b.account(); const ana = await b.account('Ana', new Date().toISOString()); const bia = await b.account('Bia');
   await b.query('insert into private.admins values ($1)', [boss]);
   const call = async (who: string, sql: string, params: unknown[] = [], role: Role = 'authenticated') => { const r = await b.as<{ o: any }>(role, `select public.${sql} as o`, params, who); return r.code ?? r.rows[0]!.o ?? ''; };
-  const panel = (who = boss) => call(who, 'admin_panel()');
+  const panel = (who = boss) => call(who, 'admin_players(1)');
   const send = (id: string | null, coins: number | null = 0, items: unknown = {}, body: string | null = 'Oi', who = boss, to = ana) => call(who, 'admin_send_letter($1,$2,$3,$4,$5::jsonb)', [to, id, body, coins, JSON.stringify(items)]);
   // Só quem administra
-  for (const sql of ['admin_panel()', `admin_undo_letter('${crypto.randomUUID()}')`, `admin_block('${bia}','x')`, `admin_unblock('${bia}')`]) {
+  for (const sql of ['admin_players(1)', 'admin_history()', `admin_undo_letter('${crypto.randomUUID()}')`, `admin_block('${bia}','x')`, `admin_unblock('${bia}')`]) {
     for (const [who, role] of [[ana, 'authenticated'], ['', 'authenticated'], ['', 'anon'], ['', 'service_role']] as const) expect(await call(who, sql, [], role), `${sql} ${role}`).toBe('42501');
   }
   expect(await send(crypto.randomUUID(), 1, {}, 'x', ana)).toBe('42501');
-  for (const t of ['admins', 'blocks', 'letters']) expect((await b.as('authenticated', `select * from private.${t}`, [], boss)).code).toBe('42501');
+  for (const t of ['admins', 'blocks', 'letters', 'visits']) expect((await b.as('authenticated', `select * from private.${t}`, [], boss)).code).toBe('42501');
   // Resumo
   const day = (n: number) => new Date(Date.now() - n * 864e5).toISOString();
-  await b.receipt(ana, { opponent: bia, endedAt: day(1) }); await b.receipt(bia, { opponent: ana, result: 'LOSS', hpLeft: 0, endedAt: day(1) , room: undefined as never }).catch(() => undefined);
+  const same = day(1); await b.receipt(ana, { opponent: bia, endedAt: same }); await b.receipt(bia, { opponent: ana, result: 'LOSS', hpLeft: 0, endedAt: same });
   await b.receipt(ana, { endedAt: day(2), leftBy: 'OPPONENT', cause: 'CONCEDE' }); await b.receipt(ana, { endedAt: day(10) });
   await b.query(`insert into private.xp_log (account, source, game_no, ended_at, day, reason, pool, full_xp, xp, level_before, level_after) values ($1,'treino:a',1,now(),current_date,'TRAINING','TRAINING',10,10,1,1)`, [bia]);
-  let p = await panel(); console.log(JSON.stringify(p.week)); const of = (id: string) => p.players.find((x: any) => x.id === id);
-  expect(p.week).toMatchObject({ newAccounts: 1, earlier: 1, back: 1, left: 1 }); expect(of(bia).trainings).toBe(1); expect(of(bia).lastPlayed).not.toBeNull();
+  let p = await panel(); const h = await call(boss, 'admin_history()'); const of = (id: string) => p.players.find((x: any) => x.id === id);
+  expect(h.day).toMatchObject({ newAccounts: 1, active: 1, games: 0 }); expect(h.week).toMatchObject({ newAccounts: 1, earlier: 1, back: 1, games: 2, left: 1 });
+  expect(h.month).toMatchObject({ games: 3, left: 1, active: 2 }); expect(h.all).toMatchObject({ newAccounts: 3, active: 2, earlier: 2, back: 2, visits: 0 }); expect(h.visitsSince).toBeNull();
+  for (const signed of [true, false, false]) expect(await call('', 'count_visit($1)', [signed], 'service_role')).toBe('');
+  expect(await call(ana, 'count_visit(true)')).toBe('42501'); expect(await call('', 'count_visit(true)', [], 'anon')).toBe('42501');
+  await b.query(`insert into private.visits values (private.game_day(now()) - 6, false, 5), (private.game_day(now()) - 7, false, 7), (private.game_day(now()) - 29, true, 11), (private.game_day(now()) - 30, false, 13)`);
+  const v = await call(boss, 'admin_history()'); expect([v.day, v.week, v.month, v.all].map((q: any) => [q.visits, q.signedVisits])).toEqual([[3, 1], [8, 1], [26, 12], [39, 12]]); expect(of(bia).trainings).toBe(1); expect(of(bia).lastPlayed).not.toBeNull();
   // Carta com presente
   const l1 = crypto.randomUUID(); const start = of(ana).coins;
-  expect(await send(l1, 50, { ovo: 1 })).toBe(''); expect(await send(l1, 50, { ovo: 1 })).toBe('');
+  for (let i = 0; i < 2; i += 1) expect((await send(l1, 50, { ovo: 1 })).letters).toMatchObject([{ id: l1, coins: 50, taken: false }]);
   p = await panel(); expect(of(ana).letters).toHaveLength(1); expect(of(ana).coins).toBe(start);
-  expect((await b.query('select private.mail_of($1) as n', [ana]))[0]).toEqual({ n: 1 });
+  expect(await call(ana, 'my_mail()')).toBe(1);
   let mail = await call(ana, 'my_letters()'); expect(mail.letters[0]).toMatchObject({ body: 'Oi', coins: 50, read: false, taken: false });
   expect(await call(bia, 'take_gift($1)', [l1])).toMatchObject({ letters: [] });
   mail = await call(ana, 'take_gift($1)', [l1]); expect(mail).toMatchObject({ coins: start + 50 }); expect(mail.letters[0].taken).toBe(true);
   expect(await call(ana, 'take_gift($1)', [l1])).toMatchObject({ coins: start + 50 });
-  expect((await b.query('select private.mail_of($1) as n', [ana]))[0]).toEqual({ n: 0 });
+  expect(await call(ana, 'my_mail()')).toBe(0);
   // Desfazer depois de pegar, com parte já gasta
   await b.query(`select private.deliver($1,'teste:gasto','GIFT',$2)`, [ana, -(start + 20)]);
   await call(boss, 'admin_undo_letter($1)', [l1]); await call(boss, 'admin_undo_letter($1)', [l1]);
@@ -43,12 +48,20 @@ it('painel, correio e bloqueio', async () => {
   expect(await send(crypto.randomUUID(), 0, {}, 'x', boss, crypto.randomUUID())).toBe('P0002');
   // Bloqueio
   expect(await call(boss, 'admin_block($1,$2)', [boss, 'eu'])).toBe('22023'); expect(await call(boss, 'admin_block($1,$2)', [bia, ' '])).toBe('22023');
-  await call(boss, 'admin_block($1,$2)', [bia, 'Ofensa na busca']);
-  for (const sql of ['my_progress()', 'my_wallet()', 'turn_card(1)', 'my_letters()', `record_training('a','facil')`]) expect(await call(bia, sql), sql).toBe('BLOCK');
+  expect((await call(boss, 'admin_block($1,$2)', [bia, 'Ofensa na busca'])).blocked.reason).toBe('Ofensa na busca'); expect(await call(boss, 'admin_block($1,$2)', [crypto.randomUUID(), 'x'])).toBe('P0002');
+  for (const sql of ['my_mail()', 'my_progress()', 'my_wallet()', 'turn_card(1)', 'my_letters()', `record_training('a','facil')`]) expect(await call(bia, sql), sql).toBe('BLOCK');
   expect(await call('', 'is_blocked($1)', [bia], 'service_role')).toBe(true); expect(await call(ana, 'is_blocked($1)', [bia])).toBe('42501');
   p = await panel(); expect(of(bia).blocked.reason).toBe('Ofensa na busca');
-  await call(boss, 'admin_unblock($1)', [bia]); expect((await call(bia, 'my_progress()')).level).toBe(1);
+  expect((await call(boss, 'admin_unblock($1)', [bia])).blocked).toBeNull(); expect((await call(bia, 'my_progress()')).level).toBe(1);
   await call(boss, 'admin_block($1,$2)', [bia, 'x']); await call(bia, 'delete_my_account()'); expect(await b.query('select * from private.blocks')).toEqual([]);
   // Guizos desligados
-  await b.set('coins_on', 0, '-infinity'); expect(await send(crypto.randomUUID(), 5)).toBe('55000'); expect(await send(crypto.randomUUID())).toBe('');
+  await b.set('coins_on', 0, '-infinity'); expect(await send(crypto.randomUUID(), 5)).toBe('55000'); expect((await send(crypto.randomUUID())).id).toBe(ana);
+});
+it('as páginas', async () => {
+  await b.reset(); const boss = await b.account(); await b.query('insert into private.admins values ($1)', [boss]);
+  const page = async (n: number | null) => (await b.as<{ o: any }>('authenticated', 'select public.admin_players($1) as o', [n], boss)).rows[0]!.o;
+  expect(await page(1)).toMatchObject({ page: 1, pages: 1, total: 1 });
+  for (let i = 0; i < 44; i += 1) await b.account();
+  const all = [await page(1), await page(2), await page(3)]; expect(all.map((p) => p.players.length)).toEqual([20, 20, 5]); expect(all[0]).toMatchObject({ pages: 3, total: 45, letterItems: ['ovo'] });
+  expect(new Set(all.flatMap((p) => p.players.map((q: any) => q.id))).size).toBe(45); expect((await page(99)).page).toBe(3); expect((await page(0)).page).toBe(1); expect((await page(null)).page).toBe(1);
 });
