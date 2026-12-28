@@ -33,6 +33,12 @@ export const BACK_CLASS: Record<DeckId, string> = {
 };
 export const RACE_LABEL: Record<RaceId, string> = { bufao: 'Bufão', egipcio: 'Egípcio', real: 'Corte Real', bestial: 'Bestial', celeste: 'Celestial' };
 
+/**
+ * O par de cada deck: o Coringa da mesma raça, como na progressão (spec 2026-12-23-progressao-design.md §2.1, "cada um com o Coringa dele").
+ * No seletor, a ordem dos Coringas sai daqui, a dos decks: o par fica junto. É só desenho: misturar deck e Coringa segue valendo.
+ */
+export const DECK_RACE: Record<DeckId, RaceId> = { cordel: 'bufao', bestiario: 'bestial', celestial: 'celeste', humano: 'real', egito: 'egipcio' };
+
 const EGYPT_GOLD = '#ffd98a';
 const ROYAL_GOLD = '#f6d47e';
 const MOONLIT_BONE = '#f2dcb0';

@@ -50,11 +50,12 @@ test('aparência: escolhida nas Opções por teclado, guardada, e a mesa do trei
   await panel.getByRole('radio', { name: 'Cordel' }).focus();
   await page.keyboard.press('ArrowRight');
   await expect(panel.getByRole('group', { name: 'Deck' }).getByRole('radio', { name: 'Bestial' })).toBeChecked();
+  // O Egípcio é o último Coringa (a ordem é a dos decks): a seta para trás, do Bufão, dá a volta até ele.
   await panel.getByRole('radio', { name: 'Bufão' }).focus();
-  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowLeft');
   await expect(panel.getByRole('group', { name: 'Coringa' }).getByRole('radio', { name: 'Egípcio' })).toBeChecked();
   // A amostra do painel já mostra a arte.
-  await expect(panel.locator('[data-amostra] img')).toHaveCount(3);
+  await expect(panel.locator('[data-amostra] img')).toHaveCount(5);
 
   await page.reload();
   await expect(page.getByRole('region', { name: 'Aparência' }).getByRole('group', { name: 'Deck' }).getByRole('radio', { name: 'Bestial' })).toBeChecked();
@@ -262,6 +263,58 @@ function portraitLoaded(page: Page, side: 'voce' | 'oponente') {
 
 const ALL = (...packs: RegExp[]) => new RegExp(packs.map((pack) => pack.source).join('|'));
 
+// Os pares (autor, 2026-12-28): a Faixa no celular, o Estandarte da largura do tablet para cima. O pano é uma camada à parte dos botões, e as
+// medidas têm de bater: cada opção dentro do pano da raça dela, com alvo de toque, e a amostra inteira na tela.
+const PAIR_SIZES = [
+  { width: 360, height: 640, layout: 'faixa', cards: 3 },
+  { width: 390, height: 844, layout: 'faixa', cards: 3 },
+  { width: 599, height: 900, layout: 'faixa', cards: 3 },
+  { width: 600, height: 960, layout: 'estandarte', cards: 5 },
+  { width: 844, height: 390, layout: 'estandarte', cards: 5 },
+  { width: 1366, height: 768, layout: 'estandarte', cards: 5 },
+  { width: 1920, height: 1080, layout: 'estandarte', cards: 5 },
+] as const;
+
+for (const place of ['Opções', 'menu da partida'] as const) {
+  test(`aparência: os pares de deck e Coringa no pano da raça, em cada tela (${place})`, async ({ page }) => {
+    await page.addInitScript((prefs) => window.localStorage.setItem('coringa:prefs', prefs), FANTASY_PREFS);
+    if (place === 'Opções') await page.goto('/opcoes');
+    else {
+      await page.goto('/treino?semente=pares&nivel=facil');
+      await page.getByRole('button', { name: 'Menu da partida' }).click();
+    }
+    await expect(page.locator('.pares')).toBeVisible();
+    for (const { width, height, layout, cards } of PAIR_SIZES) {
+      await page.setViewportSize({ width, height });
+      await expect(page.locator('[data-amostra] > :visible')).toHaveCount(cards);
+      const seen = await page.evaluate(() => {
+        const box = (el: Element) => el.getBoundingClientRect();
+        const inside = (a: DOMRect, b: DOMRect) => a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
+        const problems: string[] = [];
+        const pairs = [...document.querySelectorAll('.par-pano')].map((pano) => {
+          const [deck, race] = [...document.querySelectorAll(`.par-opcao[data-par="${pano.getAttribute('data-par')}"]`)].map(box);
+          if (deck === undefined || race === undefined) throw new Error('par incompleto');
+          for (const option of [deck, race]) {
+            if (!inside(option, box(pano))) problems.push(`${pano.getAttribute('data-par')}: opção fora do pano`);
+            if (option.width < 44 || option.height < 44) problems.push(`${pano.getAttribute('data-par')}: alvo de ${option.width} × ${option.height}`);
+          }
+          return deck.bottom <= race.top ? 'estandarte' : deck.right <= race.left ? 'faixa' : 'sobrepostos';
+        });
+        for (const face of document.querySelectorAll('.par-face')) {
+          const name = face.querySelector('.par-nome');
+          if (name && !inside(box(name), box(face))) problems.push(`${name.textContent}: o nome passa do botão`);
+        }
+        const caixa = box(document.querySelector('.amostra-caixa')!);
+        for (const card of document.querySelectorAll('[data-amostra] > *')) {
+          if (box(card).width > 0 && (box(card).left < caixa.left - 0.5 || box(card).right > caixa.right + 0.5)) problems.push('carta da amostra para fora');
+        }
+        return { layouts: [...new Set(pairs)], problems };
+      });
+      expect(seen, `${width} × ${height}`).toEqual({ layouts: [layout], problems: [] });
+    }
+  });
+}
+
 test('aparência: na sala online, cada tela veste cada lado com a aparência do assento (Ana em Bestial + Egípcio, Duda em Celestial + Bufão)', async ({
   browser,
 }) => {
@@ -276,7 +329,7 @@ test('aparência: na sala online, cada tela veste cada lado com a aparência do 
     await ana.page.keyboard.press('ArrowRight');
     await expect(panel.getByRole('group', { name: 'Deck' }).getByRole('radio', { name: 'Bestial' })).toBeChecked();
     await panel.getByRole('radio', { name: 'Bufão' }).focus();
-    await ana.page.keyboard.press('ArrowRight');
+    await ana.page.keyboard.press('ArrowLeft');
     await expect(panel.getByRole('group', { name: 'Coringa' }).getByRole('radio', { name: 'Egípcio' })).toBeChecked();
     await ana.page.getByRole('link', { name: 'Início' }).click();
     await ana.page.getByRole('link', { name: 'Jogar online' }).click();
