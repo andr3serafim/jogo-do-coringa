@@ -1,10 +1,24 @@
-// O emblema de cada par do seletor da aparência (`LookChoice`): o Coringa do jogo no Cordel, a pata no Bestial, a lua no Celestial, a coroa no
-// Humano e o ankh no Egípcio. Desenhos do projeto, na cor do texto de quem os usa. Decorativos: o nome da raça está no botão.
+// O emblema de cada deck, no seletor da aparência (`LookChoice`) e na trama do pano dos menus (`menu/MenuWeave.tsx`): o Coringa do jogo no
+// Cordel, a pata no Bestial, a lua no Celestial, a coroa no Humano e o ankh no Egípcio. Desenhos do projeto, na cor de quem os usa.
+// Decorativos: o nome da raça está no botão.
 import type { DeckId } from '@coringa/protocol';
 import type { ReactNode } from 'react';
 import { Coringa } from './cards/Coringa.tsx';
 
-const SHAPE: Record<Exclude<DeckId, 'cordel'>, ReactNode> = {
+/**
+ * A forma de cada um, de uma cor só, na caixa de 24 × 24. É a que a trama tece: deck novo sem forma aqui não passa no typecheck. A do Cordel é o
+ * chapéu do Coringa; no botão, ele aparece inteiro, em duas cores.
+ */
+export const DECK_SHAPE: Record<DeckId, ReactNode> = {
+  cordel: (
+    <>
+      <path d="M6 17.6C6.3 13 4.3 10.3 2.9 13.2C1 6.6 7.2 3.9 10 9C10.5 6.7 11 5.3 12 3.6C13 5.3 13.5 6.7 14 9C16.8 3.9 23 6.6 21.1 13.2C19.7 10.3 17.7 13 18 17.6Z" />
+      <rect x="5.4" y="18.7" width="13.2" height="2.7" rx="1" />
+      <circle cx="2.7" cy="14.7" r="1.7" />
+      <circle cx="12" cy="2.9" r="1.7" />
+      <circle cx="21.3" cy="14.7" r="1.7" />
+    </>
+  ),
   bestiario: (
     <>
       <path d="M12 12c-3 0-5.6 2.6-5.6 5 0 1.8 1.3 2.6 2.9 2.6 1.1 0 1.7-.5 2.7-.5s1.6.5 2.7.5c1.6 0 2.9-.8 2.9-2.6 0-2.4-2.6-5-5.6-5z" />
@@ -33,7 +47,7 @@ export function LookEmblem({ deck }: { deck: DeckId }) {
   if (deck === 'cordel') return <Coringa className="size-full" />;
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor" className="size-full">
-      {SHAPE[deck]}
+      {DECK_SHAPE[deck]}
     </svg>
   );
 }

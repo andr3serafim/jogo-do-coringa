@@ -136,3 +136,27 @@ dos E2E barra o nome que não contém o texto que se vê; na primeira versão, a
 
 Os botões e a tipografia dentro da partida (a mesma identidade, quando o autor pedir); as telas de entrada com um arranjo próprio de PC; um
 tema por aparelho que siga o sistema.
+
+## 12. O Início em ouro e o pano da mesa em todo o menu [A] (2026-12-28)
+
+O autor achou o Início "muito simples" e "sem vida", e recusou o que fugia da identidade: "Quero melhorar o já está estabelecido". Vale no
+lugar do que os §4 e §5 dizem do emblema, da lista e do fundo. A ordem, as entradas e os textos não mudam.
+
+- **A logo:** a mesma moeda, o mesmo leque e o mesmo letreiro, com traços do Coringa Bufão Real redesenhados neste contorno ("traços
+  caracteristicos não o card inteiro"): os guizos e o cordão de ouro, a tiara, os rubis; e a serrilha na moeda, o cetim no chapéu, o filete nas
+  cartas e a espessura de ouro no letreiro. O chapéu segue preto. Ela cresce de 0,8 para 0,9 do teto (0,86 abaixo de 700 px), na mesma conta de
+  altura.
+- **A lista:** a placa ganha espessura, um fio de ouro por dentro (vinho, no rosa) e a seta de ouro; sob o ponteiro sobe 2 px e um brilho cruza a
+  placa uma vez.
+- **O fundo:** o pano da mesa com a borda (madeira no verde, vinho no rosa) e **a trama das raças**, o emblema de cada deck numa malha de ogivas,
+  em relevo. É discreta e sem cartas ("saturada pois já existe atrás da arte do coringa"), enfraquece atrás da logo e da lista e não se mexe. Os
+  detalhes são 10% mais claros que os da primeira mostra, a escolha dele entre 10, 15 e 20%: `--trama-claro`, que multiplica a cor do pano, na
+  mesma proporção nos dois temas.
+- **Deck novo entra na trama sozinho** [A], com o emblema do `LookEmblem`. A malha tem uma coluna por deck, e cada fileira começa dois adiante da
+  de cima: com cinco decks ou mais, nenhum emblema encosta num igual.
+- **Movimento:** a cada 6 s os guizos balançam e um brilho passa na tiara. Com movimento reduzido, nada.
+- **O pano é o de todas as telas do menu** [A] (autor, 2026-12-28: "Sim, leve às outras"), porque mora na `MenuScreen`: Jogar online, a busca, Treinar e
+  a escolha do nível, Jornada, Opções, Privacidade, a volta do Google, as partidas anteriores, a sala antes da mesa e os avisos (carregando, falha,
+  página não achada). Fica preso à janela: a borda e a trama não rolam, só o conteúdo.
+  Fora do Início, o verde do alto é mais fundo e sem a luz da logo, porque o título e o texto miúdo ficam direto no pano (contraste AA, medido
+  sobre o tecido), e a folga de cima da coluna conta a borda.
