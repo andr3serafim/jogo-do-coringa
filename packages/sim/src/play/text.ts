@@ -1,5 +1,5 @@
 import type { Action, Card, Destination, GameEvent, GameResult, PlayerId, PlayerView, RowName, SpecialResurrectionChoice } from '@coringa/engine';
-import { attackPower, defensePower, resurrectionRows } from '@coringa/engine';
+import { attackPower, canReactivate, defensePower, resurrectionRows } from '@coringa/engine';
 
 const SUIT: Record<string, string> = { copas: '♥', ouros: '♦', espadas: '♠', paus: '♣' };
 
@@ -58,6 +58,10 @@ function equipCards(action: Extract<Action, { type: 'EQUIP' }>, view: PlayerView
   return action.order ? action.order.map((id) => view.self.pending.find((c) => c.id === id)) : view.self.pending;
 }
 
+/** O J ou a Q a mais, com os Bônus cheios (regras 27). */
+const reactivateText = (role: 'J' | 'Q'): string =>
+  role === 'J' ? 'no lugar do último J: o Ataque Absoluto arma de novo' : 'no lugar da última Q: o escudo da Defesa Absoluta liga de novo';
+
 /** Texto de uma ação legal, em pt-BR, como aparece no menu numerado. */
 export function specialChoiceText(choice: SpecialResurrectionChoice, view: PlayerView): string {
   const card = idText(view, choice.cardId);
@@ -68,6 +72,10 @@ export function specialChoiceText(choice: SpecialResurrectionChoice, view: Playe
     const from = view.opponent.attackRow.some((target) => target.id === action.targetId) ? 'Ataque' : 'Defesa';
     return `${card}${role}, Roubo de ${idText(view, action.targetId)} da fileira de ${from} para ${ROW_NAME[action.row]}`;
   }
+  if (choice.buffAction?.type === 'SACRIFICE') return `${card}${role}, Sacrifício de ${idText(view, choice.buffAction.targetId)}`;
+  if (choice.buffAction?.type === 'DISCARD') return `${card}${role}, Descarte`;
+  const kind = choice.wildAs ?? [...view.graveyard, ...(view.phase.kind === 'LUCK_SLOT' ? [view.phase.card] : [])].find((c) => c.id === choice.cardId)?.kind;
+  if ((kind === 'J' || kind === 'Q') && canReactivate(view.config, view.self, kind)) return `${card}${role}, ${reactivateText(kind)}`;
   return `${card}${role}, equipamento ou devolução imediata`;
 }
 
@@ -85,9 +93,9 @@ export function actionText(action: Action, view: PlayerView): string {
     case 'DEFEND':
       return 'Defender';
     case 'PLAY_J':
-      return `Jogar ${t(action.cardId)} como J nos Bônus de Ataque`;
+      return `Jogar ${t(action.cardId)} como J ${canReactivate(view.config, view.self, 'J') ? reactivateText('J') : 'nos Bônus de Ataque'}`;
     case 'PLAY_Q':
-      return `Jogar ${t(action.cardId)} como Q nos Bônus de Defesa`;
+      return `Jogar ${t(action.cardId)} como Q ${canReactivate(view.config, view.self, 'Q') ? reactivateText('Q') : 'nos Bônus de Defesa'}`;
     case 'PLAY_K':
       return `Pôr ${action.cardIds.length} K na Guarda (${action.cardIds.map(t).join(' ')})`;
     case 'TRAP':
@@ -182,7 +190,7 @@ export function eventText(e: GameEvent, names: Names): string | null {
     case 'TurnStarted':
       return `→ Turno de ataque: ${who(e.player)}`;
     case 'BuffPlayed':
-      return `${who(e.player)} jogou ${cardText(e.card)}${e.card.kind === 'WILD' ? ` como ${e.as}` : ''} nos Bônus de ${e.as === 'J' ? 'Ataque' : 'Defesa'}`;
+      return `${who(e.player)} jogou ${cardText(e.card)}${e.card.kind === 'WILD' ? ` como ${e.as}` : ''} ${e.replaced ? `no lugar de ${cardText(e.replaced)}${e.as === 'J' ? ': o Ataque Absoluto está armado de novo' : ''}` : `nos Bônus de ${e.as === 'J' ? 'Ataque' : 'Defesa'}`}`;
     case 'GuardPlayed':
       return `${who(e.player)} pôs ${e.cards.length} K na Guarda`;
     case 'TrapUsed': {
@@ -225,6 +233,10 @@ export function eventText(e: GameEvent, names: Names): string | null {
       return e.blocked ? `O K ${de(e.victim)} anulou o dano do roubo (${e.value})` : `${who(e.victim)} levou ${e.damage} de dano do roubo`;
     case 'Healed':
       return `${who(e.player)} curou ${e.amount}${e.source === 'STEAL' ? ' com o roubo' : ' pela Defesa'}`;
+    case 'LifeStealReady':
+      return `Os 4 J ${de(e.player)} ficam: o Roubo de vida vale a partir do próximo ataque`;
+    case 'LifeStolen':
+      return `${who(e.player)} roubou ${e.amount} de vida (${e.percent}% de ${e.damage})`;
     case 'DevastationCast':
       return `${who(e.player)} lançou uma Devastação na fileira de ${ROW_NAME[e.row]} ${de(e.target)}!`;
     case 'RowDevastated':

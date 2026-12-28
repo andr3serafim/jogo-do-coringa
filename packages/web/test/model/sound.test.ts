@@ -48,6 +48,8 @@ const SAMPLES: { [T in GameEvent['type']]: Extract<GameEvent, { type: T }> } = {
   CardStolen: { type: 'CardStolen', player: 'p1', from: 'p2', card: num('n1'), fromRow: 'ATK', toRow: 'DEF', ace: face('a1', 'A') },
   BuffStolen: { type: 'BuffStolen', player: 'p1', from: 'p2', card: face('j1', 'J'), as: 'J', aces: [face('a1', 'A'), face('a2', 'A')] },
   StealDamage: { type: 'StealDamage', player: 'p1', victim: 'p2', value: 7, damage: 7, blocked: false },
+  LifeStealReady: { type: 'LifeStealReady', player: 'p1' },
+  LifeStolen: { type: 'LifeStolen', player: 'p1', damage: 50, percent: 40, gross: 20, amount: 20 },
   Healed: { type: 'Healed', player: 'p1', amount: 5, source: 'STEAL', card: num('n1') },
   DevastationCast: { type: 'DevastationCast', player: 'p1', target: 'p2', row: 'ATK', k: face('k1'), a: face('a1', 'A'), x: face('j1', 'J') },
   RowDevastated: { type: 'RowDevastated', player: 'p2', row: 'ATK', cards: [num('n1')], reflected: false },
@@ -117,8 +119,8 @@ describe('o golpe que a cena do Ataque Absoluto absorve (sub-projeto 6 fatia 2)'
 });
 
 describe('cueOf: o mapa batida → pista dos sons', () => {
-  it('a amostra cobre todos os 51 tipos de evento do motor', () => {
-    expect(Object.keys(SAMPLES)).toHaveLength(51);
+  it('a amostra cobre todos os 53 tipos de evento do motor', () => {
+    expect(Object.keys(SAMPLES)).toHaveLength(53);
   });
 
   it('a Compra extra: o sopro da compra no centro e o assentar de quem entra ou volta ao cemitério', () => {
@@ -336,6 +338,7 @@ describe('cueOf: o mapa batida → pista dos sons', () => {
       'InitiativeDecided',
       'QuadFormed',
       'Healed',
+      'LifeStolen',
       'DeckReshuffled',
       'HandLimitPenalty',
       'InitiativeCapPenalty',
@@ -347,7 +350,7 @@ describe('cueOf: o mapa batida → pista dos sons', () => {
     const silent = (Object.keys(SAMPLES) as GameEvent['type'][]).filter((type) => !SOUNDING.has(type));
 
     it('a lista dos mudos tem os tipos restantes', () => {
-      expect(silent).toHaveLength(51 - SOUNDING.size);
+      expect(silent).toHaveLength(53 - SOUNDING.size);
     });
 
     it.each(silent)('%s', (type) => {

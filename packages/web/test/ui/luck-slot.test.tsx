@@ -175,6 +175,8 @@ describe('a especial sorteada que pede escolha', () => {
       ...SLOT,
       config: { buffLimit: 1 },
       self: { ...MINE.self, attackBuffs: ['J'] },
+      // Sem J do outro lado, não há Sacrifício (regras 27).
+      opponent: { ...MINE.opponent, attackBuffs: [] },
       phase: { kind: 'LUCK_SLOT', player: 'p1', card: wild, resume: { kind: 'ATTACK_MAIN', player: 'p1' } },
     });
     const dialog = within(screen.getByRole('dialog'));
@@ -183,6 +185,55 @@ describe('a especial sorteada que pede escolha', () => {
     expect(asJ).toHaveAccessibleDescription('Os Bônus de Ataque estão cheios. A especial volta ao cemitério.');
     await m.user.click(asJ);
     expect(acts(m)).toEqual([{ type: 'USE_LUCK_SPECIAL', special: { cardId: wild.id, wildAs: 'J' } }]);
+  });
+
+  describe('o J a mais, com os 4 já na mesa e o Absoluto usado (regras 27)', () => {
+    const FIFTH: SpecialCard = { id: 'quinto-j', kind: 'J', suit: 'paus' };
+    const FULL: ViewSpec = {
+      ...SLOT,
+      self: { ...MINE.self, attackBuffs: ['J', 'J', 'J', 'J'], absoluteSpent: true },
+      opponent: { ...MINE.opponent, attackBuffs: ['J', 'J'] },
+      phase: { kind: 'LUCK_SLOT', player: 'p1', card: FIFTH, resume: { kind: 'ATTACK_MAIN', player: 'p1' } },
+    };
+    const outs = () => within(screen.getByRole('group', { name: 'O que fazer com o J' }));
+
+    it.each([
+      ['Reativar', undefined],
+      ['Descartar', { type: 'DISCARD' }],
+    ])('a escolha já abre, e %s manda a jogada certa', async (name, buffAction) => {
+      const m = mount(FULL);
+      const buttons = outs().getAllByRole('button');
+      expect(buttons).toHaveLength(3);
+      ['Reativar', 'Sacrificar', 'Descartar'].forEach((label, i) => expect(buttons[i]).toHaveAccessibleName(label));
+      expect(outs().getByRole('button', { name: 'Reativar' })).toHaveAccessibleDescription('Entra no lugar do último J e arma o Ataque Absoluto. O Roubo de vida volta depois dele.');
+      expect(outs().getByRole('button', { name: 'Descartar' })).toHaveAccessibleDescription('Vai ao cemitério, e o Roubo de vida continua.');
+      await m.user.click(outs().getByRole('button', { name }));
+      expect(acts(m)).toEqual([{ type: 'USE_LUCK_SPECIAL', special: { cardId: FIFTH.id, ...(buffAction ? { buffAction } : {}) } }]);
+      const { state } = scenarioAt(FULL);
+      expect(applyAction(state, 'p1', acts(m)[0]!).ok).toBe(true);
+    });
+
+    it('Sacrificar pede o alvo, com volta', async () => {
+      const m = mount(FULL);
+      await m.user.click(outs().getByRole('button', { name: 'Sacrificar' }));
+      await m.user.click(screen.getByRole('button', { name: 'Voltar' }));
+      await m.user.click(outs().getByRole('button', { name: 'Sacrificar' }));
+      const targets = within(screen.getByRole('group', { name: 'Alvos do Sacrifício' })).getAllByRole('button');
+      expect(targets).toHaveLength(2);
+      await m.user.click(targets[1]!);
+      expect(acts(m)).toEqual([{ type: 'USE_LUCK_SPECIAL', special: { cardId: FIFTH.id, buffAction: { type: 'SACRIFICE', targetId: scenarioAt(FULL).view.opponent.attackBuffs[1]!.id } } }]);
+    });
+
+    it('sem alvo do outro lado, só Reativar e Descartar', () => {
+      mount({ ...FULL, opponent: { ...MINE.opponent, attackBuffs: [] } });
+      expect(outs().getAllByRole('button')).toHaveLength(2);
+    });
+
+    it('sem violações sérias de acessibilidade', async () => {
+      const m = mount(FULL);
+      vi.useRealTimers();
+      expect(await seriousViolations(m.container)).toEqual([]);
+    });
   });
 
   it('sem violações sérias de acessibilidade', async () => {

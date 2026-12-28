@@ -84,8 +84,8 @@ describe('resolveAttack', () => {
     expect(player(s, P2).defenseRow).toHaveLength(0);
   });
 
-  it('Ataque Absoluto contra a Defesa vazia: a numérica fica e o J mais antigo sai (decisoes.md 2026-11-30 (2), P4)', () => {
-    const s = setup({ p1: { attack: [5], attackBuffs: ['J', 'J', 'J', 'J'] } });
+  it('Ataque Absoluto contra a Defesa vazia: a numérica fica e, nas regras de antes da 27, o J mais antigo sai (decisoes.md 2026-11-30 (2), P4)', () => {
+    const s = setup({ config: { lifeSteal: undefined }, p1: { attack: [5], attackBuffs: ['J', 'J', 'J', 'J'] } });
     const ev = attackP1(s);
     expect(values(player(s, P1).attackRow)).toEqual([5]);
     expect(player(s, P1).attackBuffs).toHaveLength(3);
@@ -101,14 +101,14 @@ describe('resolveAttack', () => {
     expect(ev).toContainEqual(expect.objectContaining({ type: 'RowCardKept', player: P1, row: 'ATK', reason: 'EMPTY_DEFENSE' }));
   });
 
-  it('Ataque Absoluto quebra todos os K e consome 1 J', () => {
+  it('Ataque Absoluto quebra todos os K, e nenhum J sai (regras 27)', () => {
     const s = setup({ p1: { attack: [5, 6, 7], attackBuffs: ['J', 'J', 'J', 'J'] }, p2: { defense: [8, 9], guard: 2 } });
     const ev = attackP1(s);
     expect(ev).toContainEqual({ type: 'AbsoluteAttack', player: P1 });
     expect(ev).toContainEqual(expect.objectContaining({ type: 'DamageDealt', attack: 90, defense: 17, damage: 73 }));
     expect(player(s, P2).hp).toBe(27);
     expect(player(s, P2).guard).toHaveLength(0);
-    expect(player(s, P1).attackBuffs).toHaveLength(3);
+    expect(player(s, P1).attackBuffs).toHaveLength(4);
   });
 
   it('Defesa Absoluta zera o dano e protege a fileira de Defesa', () => {
@@ -132,7 +132,7 @@ describe('resolveAttack', () => {
     expect(player(s, P2).guard).toHaveLength(0);
     expect(values(player(s, P2).defenseRow)).toEqual([8, 9]);
     expect(values(player(s, P1).attackRow)).toEqual([6, 7]);
-    expect(player(s, P1).attackBuffs).toHaveLength(3);
+    expect(player(s, P1).attackBuffs).toHaveLength(4);
   });
 
   it('Reflect: quebra os K do atacante, deixa os Q e devolve ATK − DEF base (exemplo 3, regra 7)', () => {
@@ -175,7 +175,9 @@ describe('resolveAttack', () => {
     attackP1(s);
     expect(player(s, P1).hp).toBe(10);
     expect(player(s, P2).guard).toHaveLength(1);
-    expect(player(s, P1).attackBuffs).toHaveLength(3);
+    // O Reflect também gasta o Absoluto: os J ficam, e o próximo ataque já é o do Roubo de vida (regras 27).
+    expect(player(s, P1).attackBuffs).toHaveLength(4);
+    expect(player(s, P1).absoluteSpent).toBe(true);
   });
 
   it('o Ataque Absoluto contra um Reflect também é anunciado, antes de tudo, e os K do dono do Reflect não quebram', () => {
@@ -183,7 +185,6 @@ describe('resolveAttack', () => {
       p1: { attack: [5, 6, 7], attackBuffs: ['J', 'J', 'J', 'J'], defenseBuffs: ['Q'], guard: 1 },
       p2: { reflect: true, guard: 1 },
     });
-    const spentJ = player(s, P1).attackBuffs[0]!.id;
     const ev = attackP1(s);
     const tags = ev.map((event) => ('player' in event ? `${event.type}:${event.player}` : event.type));
     expect(tags[0]).toBe(`AbsoluteAttack:${P1}`);
@@ -191,10 +192,9 @@ describe('resolveAttack', () => {
     // O Reflect intercepta tudo: quem perde K é o atacante; a Guarda do dono fica.
     expect(tags).not.toContain(`GuardBroken:${P2}`);
     expect(player(s, P2).guard).toHaveLength(1);
-    // O J que o Absoluto gasta sai no último `BuffRemoved` do atacante, depois da carta da frente do Ataque.
-    const lastRemoved = ev.findLast((event) => event.type === 'BuffRemoved');
-    expect(lastRemoved).toMatchObject({ player: P1, cards: [{ id: spentJ }] });
-    expect(tags.lastIndexOf(`BuffRemoved:${P1}`)).toBeGreaterThan(tags.indexOf(`CardsRemovedFromRow:${P1}`));
+    // Regras 27: nenhum J sai. O aviso do Roubo de vida vem depois da carta da frente do Ataque.
+    expect(tags).not.toContain(`BuffRemoved:${P1}`);
+    expect(tags.indexOf(`LifeStealReady:${P1}`)).toBeGreaterThan(tags.indexOf(`CardsRemovedFromRow:${P1}`));
   });
 
   it('dano letal encerra a partida na hora', () => {

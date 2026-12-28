@@ -8,7 +8,7 @@ export { liveView, viewEvents, viewFor } from './view.ts';
 export { legalActions, nextEquipDestinations, openingChoices } from './legal-actions.ts';
 export { checkOpeningSpecials, equipIsAutomatic, equipIsAutomaticByCount, equipSpecialId, guardLimit, isOpeningSpecial, OPENING_ROUNDS, openingIsLimited, openingLimit, openingRoom, openingSpecialsOn, type OpeningKind, type OpeningPick } from './opening.ts';
 export { noPlayReason, type NoPlayReason } from './no-play.ts';
-export { buffBlock, type BuffBlock } from './buff-block.ts';
+export { buffBlock, buffsAreClosed, canReactivate, type BuffBlock } from './buff-block.ts';
 export { blockedActions, type BlockedAction, type BlockReason } from './blocked-actions.ts';
 export { actingPlayers } from './acting.ts';
 export {
@@ -31,6 +31,9 @@ export { graveyardIsBlocked, quadValues, resurrectionRows } from './quads.ts';
 export { COLLECTIONS_TO_ACTIVATE, ownsMausoleum, ownsPermanentMausoleum, specialResurrectionChoices } from './mausoleum.ts';
 export {
   absoluteAttackArmed,
+  lifeStealActive,
+  lifeStealHeal,
+  lifeStealPercent,
   previewAttack,
   previewBetween,
   stealAmount,

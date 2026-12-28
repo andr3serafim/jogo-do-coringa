@@ -216,6 +216,13 @@ describe('a folga da cura (decisoes.md 2026-11-23 (9) e (10))', () => {
     expect(HEAL_MS).toBe(1_400);
   });
 
+  it('o Roubo de vida (regras 27) dá a mesma folga da cura, e a faixa que o liga tem ritmo próprio para os dois lados', () => {
+    const stolen = { type: 'LifeStolen', player: 'p1', damage: 50, percent: 20, gross: 10, amount: 0 } as GameEvent;
+    expect(healsMs([stolen])).toBe(HEAL_MS);
+    const ready = [{ type: 'LifeStealReady', player: 'p1' }] as GameEvent[];
+    for (const viewer of ['p1', 'p2', null] as const) expect(paceMs(ready, viewer)).toBe(1_600);
+  });
+
   it('cada Healed dá HEAL_MS de folga, também o de vida cheia (a cura toca com o líquido 0)', () => {
     expect(healsMs([healed(28), healed(0)])).toBe(2 * HEAL_MS);
     expect(healsMs([buff('p2')])).toBe(0);

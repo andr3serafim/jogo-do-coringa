@@ -7,12 +7,14 @@
 // desenho (`aria-hidden`).
 import type { ReactNode } from 'react';
 import type { CardPlay } from '../../model/plays.ts';
-import { CardLetterIcon, SacrificeIcon, StealIcon, SuperStealIcon, TrapIcon } from './icons.tsx';
+import { AbsoluteAttackIcon, AbsoluteDefenseIcon, CardLetterIcon, SacrificeIcon, StealIcon, SuperStealIcon, TrapIcon } from './icons.tsx';
 import { MAIN_ICON } from './controls.tsx';
 import { MausoleumIcon } from './MausoleumIcon.tsx';
 
 /** A figura pela chave da jogada (`PLAY_J`, `PLAY_K:2`, `TRAP`, `SACRIFICE:Q`, `STEAL:ATK`, `SUPER_STEAL`). */
-function mainIcon(key: string, kingCount: number | null, fusionWildCount: number | null): ReactNode {
+function mainIcon(key: string, kingCount: number | null, fusionWildCount: number | null, reactivates: boolean): ReactNode {
+  // Com os Bônus cheios (regras 27), a figura é a do que a carta faz: arma o Absoluto de novo.
+  if (reactivates) return key === 'PLAY_J' ? <AbsoluteAttackIcon className={MAIN_ICON} /> : <AbsoluteDefenseIcon className={MAIN_ICON} />;
   switch (key.split(':')[0]) {
     case 'PLAY_J':
       return <CardLetterIcon letter="J" className={MAIN_ICON} />;
@@ -43,7 +45,7 @@ function mainIcon(key: string, kingCount: number | null, fusionWildCount: number
 export function PlayArt({ play, kingCount, fusionWildCount = null }: { play: CardPlay; kingCount: number | null; fusionWildCount?: number | null }) {
   return (
     <span aria-hidden="true" data-arte-jogada={play.key} className="relative grid size-full place-items-center">
-      {mainIcon(play.key, kingCount, fusionWildCount)}
+      {mainIcon(play.key, kingCount, fusionWildCount, play.reactivates === true)}
     </span>
   );
 }

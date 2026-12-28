@@ -8,6 +8,7 @@ export interface CombatSide extends AttackSide, DefenseSide {
   guard: readonly unknown[];
   reflect: unknown | null;
   absoluteDefense: boolean;
+  absoluteSpent?: boolean;
 }
 
 export interface AttackPreview {
@@ -26,14 +27,33 @@ export interface AttackPreview {
   absolute: boolean;
   /** Quantas cartas quebram em cada pilha. `attackerDefenseBuffs`: as Q de quem atacou, só no Reflect das regras 16. */
   breaks: { defenderGuard: number; attackerGuard: number; attackerDefenseBuffs?: number };
+  /** O Roubo de vida deste golpe (regras 27): a porcentagem e a cura, sem o corte da vida inicial. Só existe quando o golpe cura. */
+  lifeSteal?: { percent: number; heal: number };
 }
 
 /**
  * Ataque Absoluto armado (spec 1 §1.6): `buffLimit` J, ou Selvagens no papel de J, nos buffs de ataque. Vale de cada lado e com
- * o Ataque vazio (a marca de estado da mesa); a prévia e a resolução usam a mesma regra.
+ * o Ataque vazio (a marca de estado da mesa); a prévia e a resolução usam a mesma regra. O Absoluto já usado por estes J (regras 27) não está
+ * armado: no lugar dele vale o Roubo de vida.
  */
-export function absoluteAttackArmed(side: Pick<CombatSide, 'attackBuffs'>, config: Pick<RulesConfig, 'buffLimit'>): boolean {
-  return side.attackBuffs.length >= config.buffLimit;
+export function absoluteAttackArmed(side: Pick<CombatSide, 'attackBuffs' | 'absoluteSpent'>, config: Pick<RulesConfig, 'buffLimit'>): boolean {
+  return side.attackBuffs.length >= config.buffLimit && side.absoluteSpent !== true;
+}
+
+/** O Roubo de vida está ligado (regras 27): os `buffLimit` J, com o Ataque Absoluto deles já usado. */
+export function lifeStealActive(side: Pick<CombatSide, 'attackBuffs' | 'absoluteSpent'>, config: Pick<RulesConfig, 'buffLimit' | 'lifeSteal'>): boolean {
+  return config.lifeSteal !== undefined && side.absoluteSpent === true && side.attackBuffs.length >= config.buffLimit;
+}
+
+/** A porcentagem do dano que o Roubo de vida cura, com os K da própria Guarda. */
+export function lifeStealPercent(side: { guard: readonly unknown[] }, config: Pick<RulesConfig, 'lifeSteal'>): number {
+  const rule = config.lifeSteal;
+  return rule ? rule.base + rule.perKing * side.guard.length : 0;
+}
+
+/** A cura de um golpe de `damage`: para cima, então todo golpe que tira vida cura pelo menos 1. */
+export function lifeStealHeal(damage: number, percent: number): number {
+  return Math.ceil((damage * percent) / 100);
 }
 
 /**
@@ -43,7 +63,7 @@ export function absoluteAttackArmed(side: Pick<CombatSide, 'attackBuffs'>, confi
 export function previewBetween(
   attacker: CombatSide,
   defender: CombatSide,
-  config: Pick<RulesConfig, 'buffLimit' | 'reflectBreaksDefenseBuffs'>,
+  config: Pick<RulesConfig, 'buffLimit' | 'reflectBreaksDefenseBuffs' | 'lifeSteal'>,
 ): AttackPreview {
   const breaks: AttackPreview['breaks'] = { defenderGuard: 0, attackerGuard: 0 };
   if (attacker.attackRow.length === 0) {
@@ -85,6 +105,10 @@ export function previewBetween(
   if (net > 0 && defender.guard.length > 0 && !absolute) {
     breaks.defenderGuard = 1;
     return { outcome: 'GUARD_ABSORBS', attack, defense, net, damage: 0, reflected: 0, absolute, breaks };
+  }
+  if (net > 0 && lifeStealActive(attacker, config)) {
+    const percent = lifeStealPercent(attacker, config);
+    return { outcome: 'DAMAGE', attack, defense, net, damage: net, reflected: 0, absolute, breaks, lifeSteal: { percent, heal: lifeStealHeal(net, percent) } };
   }
   return { outcome: 'DAMAGE', attack, defense, net, damage: net, reflected: 0, absolute, breaks };
 }

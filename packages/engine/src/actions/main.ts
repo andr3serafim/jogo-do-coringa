@@ -1,3 +1,4 @@
+import { buffsAreClosed } from '../buff-block.ts';
 import { guardLimit, openingSpecialsOn } from '../opening.ts';
 import { initiativeBlocks } from '../config.ts';
 import { fail } from '../errors.ts';
@@ -16,7 +17,7 @@ export function requireMain(s: GameState, playerId: PlayerId): PlayerState {
 }
 
 export function playJ(s: GameState, p: PlayerState, cardId: string, ev: GameEvent[]): void {
-  if (p.attackBuffs.length >= s.config.buffLimit) fail('BUFF_LIMIT', 'limite de J atingido');
+  if (buffsAreClosed(s.config, p, 'J')) fail('BUFF_LIMIT', 'limite de J atingido');
   const card = takeFromHand(p, cardId, ['J', 'WILD']);
   // A carta vem antes do limite: no clique duplo, o erro é o da carta que já saiu da mão (o estado é clonado; a recusa não o muda).
   if (initiativeBlocks(s, p.id, 'J')) fail('INITIATIVE_LIMIT', 'com a iniciativa, só 1 J por turno nos Bônus');
@@ -25,7 +26,7 @@ export function playJ(s: GameState, p: PlayerState, cardId: string, ev: GameEven
 }
 
 export function playQ(s: GameState, p: PlayerState, cardId: string, ev: GameEvent[]): void {
-  if (p.defenseBuffs.length >= s.config.buffLimit) fail('BUFF_LIMIT', 'limite de Q atingido');
+  if (buffsAreClosed(s.config, p, 'Q')) fail('BUFF_LIMIT', 'limite de Q atingido');
   const card = takeFromHand(p, cardId, ['Q', 'WILD']);
   if (initiativeBlocks(s, p.id, 'Q')) fail('INITIATIVE_LIMIT', 'com a iniciativa, só 1 Q por turno nos Bônus');
   s.turnBuffs.Q = true;
@@ -35,9 +36,13 @@ export function playQ(s: GameState, p: PlayerState, cardId: string, ev: GameEven
 export function equipBuff(s: GameState, p: PlayerState, card: SpecialCard, role: 'J' | 'Q', ev: GameEvent[]): void {
   const zone = role === 'J' ? p.attackBuffs : p.defenseBuffs;
   // A última trava: quem chama já confere; os Bônus nunca passam de `buffLimit` (o autor, 2026-12-21).
-  if (zone.length >= s.config.buffLimit) fail('BUFF_LIMIT', `os Bônus cabem ${s.config.buffLimit} ${role}`);
+  if (buffsAreClosed(s.config, p, role)) fail('BUFF_LIMIT', `os Bônus cabem ${s.config.buffLimit} ${role}`);
+  // Regras 27: com os Bônus cheios, a carta entra no lugar da última e o Absoluto da zona volta: o Ataque arma, e o escudo liga logo abaixo.
+  const replaced = zone.length >= s.config.buffLimit ? zone.pop() : undefined;
+  if (replaced) toGraveyard(s, [replaced]);
   zone.push(card);
-  ev.push({ type: 'BuffPlayed', player: p.id, card, as: role });
+  if (role === 'J') delete p.absoluteSpent;
+  ev.push({ type: 'BuffPlayed', player: p.id, card, as: role, ...(replaced ? { replaced } : {}) });
   // Nas duas primeiras rodadas (regras 19), a quarta Q não liga o escudo: ele liga no começo da 3ª (`flow.ts`).
   if (role === 'Q' && !openingSpecialsOn(s.config, s.round)) startShieldIfFull(s, p, ev);
 }
@@ -73,6 +78,7 @@ export function superSteal(s: GameState, p: PlayerState, aceIds: [string, string
   const aces: [SpecialCard, SpecialCard] = [takeFromHand(p, aceIds[0], ['A', 'WILD']), takeFromHand(p, aceIds[1], ['A', 'WILD'])];
   toGraveyard(s, aces);
   const card = removeById(victim[zone], targetId) as SpecialCard;
+  settleAbsolute(s, victim);
   p[zone].push(card);
   ev.push({ type: 'BuffStolen', player: p.id, from: victim.id, card, as: role, aces });
   if (role === 'Q') startShieldIfFull(s, p, ev);
@@ -155,28 +161,32 @@ export function trapWithAce(
   if (owner.absoluteDefense) fail('TARGET_PROTECTED', 'o oponente está sob Defesa Absoluta');
   const card = takeAce();
   const target = takeTarget(owner, targetId, zones);
+  settleAbsolute(s, owner);
   toGraveyard(s, [card, target]);
   ev.push({ type: 'TrapUsed', player: p.id, card, ...(card.kind === 'WILD' ? { as: 'A' as const } : {}), target, targetOwner: owner.id });
 }
 
 /** Sacrifício (spec §1.6): J da mão abate J do oponente; Q abate Q. Só na fase principal. */
 export function sacrifice(s: GameState, p: PlayerState, cardId: string, targetId: string, ev: GameEvent[]): void {
+  sacrificeWith(s, p, (role) => takeFromHand(p, cardId, [role, 'WILD']), targetId, ev);
+}
+
+/** O Sacrifício com a carta que `takeCard` entrega: a da mão ou, nas regras 27, a que o Slot, a Compra extra ou a coleta trouxe. */
+export function sacrificeWith(s: GameState, p: PlayerState, takeCard: (role: 'J' | 'Q') => SpecialCard, targetId: string, ev: GameEvent[]): void {
   const owner = opponentOf(s, p.id);
   if (owner.absoluteDefense) fail('TARGET_PROTECTED', 'o oponente está sob Defesa Absoluta');
-  let target = removeById(owner.attackBuffs, targetId);
-  let card: SpecialCard;
-  let role: 'J' | 'Q';
-  if (target) {
-    card = takeFromHand(p, cardId, ['J', 'WILD']);
-    role = 'J';
-  } else {
-    target = removeById(owner.defenseBuffs, targetId);
-    if (!target) fail('INVALID_TARGET', 'o Sacrifício só abate J ou Q do oponente');
-    card = takeFromHand(p, cardId, ['Q', 'WILD']);
-    role = 'Q';
-  }
+  const role = owner.attackBuffs.some((c) => c.id === targetId) ? 'J' : owner.defenseBuffs.some((c) => c.id === targetId) ? 'Q' : null;
+  if (role === null) fail('INVALID_TARGET', 'o Sacrifício só abate J ou Q do oponente');
+  const card = takeCard(role);
+  const target = removeById(role === 'J' ? owner.attackBuffs : owner.defenseBuffs, targetId) as SpecialCard;
+  settleAbsolute(s, owner);
   toGraveyard(s, [card, target]);
   ev.push({ type: 'Sacrificed', player: p.id, card, ...(card.kind === 'WILD' ? { as: role } : {}), target, targetOwner: owner.id });
+}
+
+/** Com menos J que o limite, o Roubo de vida acaba (regras 27): o próximo 4º J arma o Ataque Absoluto de novo. */
+function settleAbsolute(s: GameState, p: PlayerState): void {
+  if (p.attackBuffs.length < s.config.buffLimit) delete p.absoluteSpent;
 }
 
 export function takeReflectCards(p: PlayerState, kId: string, jId: string, qId: string): ReflectState {

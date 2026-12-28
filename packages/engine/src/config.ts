@@ -47,6 +47,8 @@ export const DEFAULT_CONFIG: RulesConfig = {
   extraDrawFromEquip: true,
   // Regras 24 (autor em 2026-12-24): a do Equipar é usada na hora, numa janela logo depois da revelação, como a Ressurreição.
   extraDrawWindow: true,
+  // Regras 27 (autor em 2026-12-28): o Roubo de vida depois do Ataque Absoluto, e o J ou a Q a mais que reativa o Absoluto.
+  lifeSteal: { base: 20, perKing: 10 },
 };
 
 export type ConfigOverrides = Partial<Omit<RulesConfig, 'deck'>> & {
@@ -150,6 +152,11 @@ export function validateConfig(c: RulesConfig): ConfigError | null {
       'extraDrawFromEquip deve ser verdadeiro ou falso',
     ],
     [c.extraDrawWindow === undefined || typeof c.extraDrawWindow === 'boolean', 'extraDrawWindow deve ser verdadeiro ou falso'],
+    [
+      c.lifeSteal === undefined ||
+        (typeof c.lifeSteal === 'object' && c.lifeSteal !== null && isInt(c.lifeSteal.base, 0, 100) && isInt(c.lifeSteal.perKing, 0, 100)),
+      'lifeSteal deve ser { base, perKing }, inteiros de 0 a 100',
+    ],
     [
       c.kingReactionAnyTarget === undefined || typeof c.kingReactionAnyTarget === 'boolean',
       'kingReactionAnyTarget deve ser verdadeiro ou falso',

@@ -169,7 +169,7 @@ describe('resumo das regras: o Equipar livre (E2 do sub-projeto 5; motor: `order
 describe('resumo das regras: a Defesa Absoluta e o Reflect da regra 7', () => {
   it('a Defesa Absoluta: o escudo, os 4 Q que seguram a frente e o escudo que volta', () => {
     expect(items).toContain(
-      'Defesa Absoluta (4 Q): o 4º Q liga o escudo. Até o fim do primeiro turno do oponente que termina com ataque, você é imune a dano, a Armadilha, a Roubo, a Roubo S+, a Sacrifício e a Devastação; só o Ataque Absoluto fura a imunidade a dano (quebra os seus K e causa o dano normal). Enquanto você tiver os 4 Q, a DEF segue × 5. A Fortaleza vale durante o escudo e depois dele. Após um ataque, a carta da frente da Defesa fica se a fileira tiver menos de 8 cartas. Com a fileira cheia, a frente vai para o cemitério. Quando o escudo acaba, os 4 Q ficam e podem ser alvo de Armadilha, Sacrifício e Roubo S+. Todo 4º Q que entra liga o escudo de novo.',
+      'Defesa Absoluta (4 Q): o 4º Q liga o escudo. Até o fim do primeiro turno do oponente que termina com ataque, você é imune a dano, a Armadilha, a Roubo, a Roubo S+, a Sacrifício e a Devastação; só o Ataque Absoluto fura a imunidade a dano (quebra os seus K e causa o dano normal). Enquanto você tiver os 4 Q, a DEF segue × 5. A Fortaleza vale durante o escudo e depois dele. Após um ataque, a carta da frente da Defesa fica se a fileira tiver menos de 8 cartas. Com a fileira cheia, a frente vai para o cemitério. Quando o escudo acaba, os 4 Q ficam e podem ser alvo de Armadilha, Sacrifício e Roubo S+. Todo 4º Q que entra liga o escudo de novo. Com o escudo já acabado, uma Q a mais entra no lugar da última e também o liga.',
     );
     expect(text).not.toContain('1 Q vai para o cemitério');
   });
@@ -184,6 +184,21 @@ describe('resumo das regras: a Defesa Absoluta e o Reflect da regra 7', () => {
     expect(text).toContain('Nada disso alcança quem está no escudo da Defesa Absoluta.');
     expect(text).toContain('Não funciona contra o escudo da Defesa Absoluta.');
     expect(text).toContain('Não vale contra fileira vazia nem contra o escudo da Defesa Absoluta.');
+  });
+});
+
+// Regras 27 (autor em 2026-12-28): os números vêm da config do motor.
+describe('resumo das regras: o Roubo de vida e a carta a mais', () => {
+  it('o Ataque Absoluto não gasta J, e o Roubo de vida diz a conta', () => {
+    const { base, perKing } = DEFAULT_CONFIG.lifeSteal!;
+    expect(text).not.toContain('1 J vai para o cemitério');
+    expect(text).toContain('Vale para um ataque, e nenhum J sai.');
+    expect(text).toContain(`você cura ${base}%, mais ${perKing}% por K na sua Guarda, arredondado para cima, até a vida inicial.`);
+  });
+
+  it('a carta a mais diz de onde vem e o que faz', () => {
+    const extra = items.find((item) => item.startsWith('O J ou a Q a mais'))!;
+    for (const part of ['no lugar do último', 'limite da iniciativa', 'cemitério', 'Slot da Sorte', 'Compra extra', 'Sacrifício', 'descartar']) expect(extra).toContain(part);
   });
 });
 

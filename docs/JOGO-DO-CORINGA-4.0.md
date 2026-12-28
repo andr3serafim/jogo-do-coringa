@@ -110,7 +110,7 @@ muda de mão.
 6.3. Cada jogador tem **um turno**. No seu turno você joga as especiais que quiser, quantas quiser e na ordem que quiser
 (J, Q, K, Armadilha, Roubo, Roubo S+, Sacrifício, Ressurreição, Compra extra, Devastação). **Exceção, a iniciativa:** quem tem a iniciativa (6.1) põe nos
 Bônus no máximo **1 J e 1 Q por turno**, em toda a partida. O Selvagem conta pelo papel (como J ou como Q). O segundo J (ou a segunda Q)
-não pode ser jogado: fica na mão para o próximo turno. O J e a Q gastos num combo (Sacrifício, Devastação, Reflect) não contam. O J ou a Q do Roubo S+ não contam. Quem
+não pode ser jogado: fica na mão para o próximo turno. O J e a Q a mais (11.10) jogados da mão contam. O J e a Q gastos num combo (Sacrifício, Devastação, Reflect) não contam. O J ou a Q do Roubo S+, e os que vêm do cemitério, do Slot ou da Compra extra, não contam. Quem
 não tem a iniciativa não tem esse limite.
 
 6.4. O turno termina com o **ataque**, que é **obrigatório** se a sua Fileira de Ataque tiver cartas. Com ela vazia, o turno
@@ -131,12 +131,13 @@ dobrada: DEF = (soma + bônus de quadra + prêmio do Slot) × 2 × (1 + número 
 2. Calcula-se o ATK de quem ataca e a DEF de quem defende.
 3. **Guarda:** se o dano for maior que 0 e o defensor tiver K na Guarda, **1 K** (o mais antigo) quebra e absorve **todo** o
    dano. Com dano 0, a Guarda fica intacta. O Ataque Absoluto muda isso (11.2).
-4. O dano sai da vida. Vida em 0 ou menos **perde na hora**, e o resto do ataque não acontece.
+4. O dano sai da vida. Vida em 0 ou menos **perde na hora**, e o resto do ataque não acontece. Com o Roubo de vida (11.2.1), quem atacou
+   cura uma parte desse dano agora.
 5. A carta da **frente** da Fileira de Ataque de quem atacou vai para o cemitério, a não ser que a Fileira de Defesa de quem
-   defendeu esteja **vazia**: aí ela **fica** (a mesa avisa). O J do passo 7 sai do mesmo jeito.
+   defendeu esteja **vazia**: aí ela **fica** (a mesa avisa).
 6. A carta da **frente** da Fileira de Defesa de quem defendeu vai para o cemitério, a não ser que ele tenha os 4 Q com a
    Fileira de Defesa **não cheia** (11.1). Se ele tiver a cura passiva (11.3), ela cura.
-7. Se foi um Ataque Absoluto, 1 J de quem atacou vai para o cemitério.
+7. Se foi um Ataque Absoluto, ele está usado: os 4 J de quem atacou **ficam**, e o Roubo de vida vale do próximo ataque em diante (11.2.1).
 8. As quadras dos dois são conferidas de novo: as desfeitas somem, e as novas dão Ressurreição.
 9. Fim do turno. Se o defensor estava no escudo da Defesa Absoluta, o escudo acaba, e os Q ficam (11.1).
 
@@ -147,10 +148,12 @@ dobrada: DEF = (soma + bônus de quadra + prêmio do Slot) × 2 × (1 + número 
 
 ## 8. As cartas especiais
 
-8.1. **J (Bônus de Ataque):** no seu turno, vai para os seus Bônus de Ataque e soma 1 ao multiplicador do ATK. Cabem 4.
+8.1. **J (Bônus de Ataque):** no seu turno, vai para os seus Bônus de Ataque e soma 1 ao multiplicador do ATK. Cabem 4. O
+quarto J arma o Ataque Absoluto (11.2). Com os 4 já postos, um J a mais pode entrar no lugar do último (11.10).
 
 8.2. **Q (Bônus de Defesa):** no seu turno, vai para os seus Bônus de Defesa e soma 1 ao multiplicador da DEF. Cabem 4. O
-quarto Q liga a Defesa Absoluta (11.1), e cada quarto Q que volta a liga de novo.
+quarto Q liga a Defesa Absoluta (11.1), e cada quarto Q que volta a liga de novo. Com as 4 já postas, uma Q a mais
+pode entrar no lugar da última (11.10).
 
 8.3. **K (Guarda):** no seu turno, você põe na Guarda **um ou vários K de uma vez**, até ela ter 4 (3.4). Cada jogada de K abre a janela de reação
 do oponente (12.1). O K absorve dano (7.4, passo 3), liga a cura passiva com 2 ou mais (11.3) e invoca o Juízo Final com 4 (11.7).
@@ -186,8 +189,8 @@ do escudo, tudo alcança, também os Q.
 
 ## 9. Ordem da fila
 
-9.1. Sempre sai **a carta mais antiga** da pilha: a K da Guarda que quebra, o J do Ataque Absoluto e a numérica da frente da
-fileira depois do ataque.
+9.1. Sempre sai **a carta mais antiga** da pilha: a K da Guarda que quebra e a numérica da frente da
+fileira depois do ataque. A exceção é o J ou a Q a mais (11.10): sai **a última** dos Bônus, para a nova entrar no lugar dela.
 
 9.2. A carta que entra (pelo Equipar, pela Ressurreição, pelo Roubo ou pelo Roubo S+) vai para o **fim** (da fileira; no Roubo S+, dos Bônus).
 
@@ -204,7 +207,8 @@ fileira depois do ataque.
    todos os K dele quebram e o dano passa. Quem refletiu não leva nada, e esse dano conta para a iniciativa dele.
 4. Depois disso o ataque termina como os outros (7.4, passos 5 a 9). A carta da frente do Ataque de quem atacou sai (salvo se a Defesa de
    quem refletiu estiver vazia), e também a da frente da Defesa de quem refletiu. A frente da Defesa só fica se quem refletiu tiver
-   os 4 Q e a Fileira de Defesa tiver menos de 8 cartas (11.1). Se era um Ataque Absoluto, 1 J sai.
+   os 4 Q e a Fileira de Defesa tiver menos de 8 cartas (11.1). Se era um Ataque Absoluto, ele está usado, e os 4 J ficam.
+   Se era um ataque com Roubo de vida (11.2.1), quem atacou não cura.
 5. Se quem atacou está no **escudo da Defesa Absoluta**, o Reflect só segura o golpe: ninguém leva dano e nada quebra.
 6. Os Ás que você usou na mesma janela, antes do Reflect, valem.
 
@@ -248,7 +252,7 @@ com 3 J, sem gastar o seu J do turno.
   dos ataques, nem contra o Ataque Absoluto, **salvo com a Fileira de Defesa cheia (8 cartas)**: com a fileira cheia, a carta da
   frente volta a ir para o cemitério depois dos ataques (decisão do autor em 2026-12-04). Depois do escudo não há imunidade: a DEF segue × 5, o dano entra, e Armadilha,
   Roubo, Roubo S+, Sacrifício e Devastação valem (o Roubo da Defesa tira de vida o valor × 5). Com 3 Q isso acaba.
-- Todo quarto Q que entra liga o escudo de novo.
+- Todo quarto Q que entra liga o escudo de novo. Com o escudo já acabado e os 4 Q na mesa, uma Q a mais também o liga (11.10).
 
 **Exemplo (as duas fases).** Você tem 8 e 6 na Defesa (14) e põe o quarto Q no seu turno: DEF 14 × 5 = 70.
 1. No turno dele, ele ataca com ATK 90: o escudo segura (dano 0), e o 8 fica. No fim desse turno o escudo acaba; os 4 Q ficam na
@@ -260,15 +264,28 @@ com 3 J, sem gastar o seu J do turno.
 11.2. **Ataque Absoluto (4 J nos Bônus de Ataque):**
 - O multiplicador é 5×.
 - Quebra **todos** os K da Guarda do alvo e causa o dano normal, **também contra a Defesa Absoluta**.
-- Depois do ataque, o J mais antigo vai para o cemitério.
+- Dispara **uma vez**, e **nenhum J sai** (regras 27, `RULES_VERSION` 27; antes, saía 1). Do próximo ataque em diante, com os 4 J na mesa, vale o
+  **Roubo de vida** (11.2.1). O Ataque Absoluto nunca cura.
+- Arma de novo quando você **volta a ter 4 J** ou põe um **J a mais** no lugar do último (11.10).
+- Anulado por Reflect contra Reflect, o ataque não acontece e o Absoluto segue armado.
 
 **Exemplo (Ataque Absoluto contra Defesa Absoluta).** Você tem 4 J e 10 no Ataque: ATK 50. Ele tem 4 Q, 8 na Defesa e 2 K:
 DEF 40.
 1. Os 2 K dele quebram.
 2. Ele perde 10 de vida.
 3. O seu 10 sai do Ataque, mas a Defesa dele **fica** inteira.
-4. Você perde 1 J (fica com 3).
+4. Os seus 4 J ficam, e o seu próximo ataque já tem o Roubo de vida.
 5. No fim do seu turno, o escudo dele acaba. Os 4 Q ficam e seguem protegendo a frente enquanto houver espaço na fileira.
+
+11.2.1. **Roubo de vida (os 4 J depois do Ataque Absoluto)** (regras 27, autor em 2026-12-28): passiva, sem custo, enquanto você tiver os 4 J.
+- O ataque é comum: ATK × 5, **1 K** do oponente segura o golpe e quebra, e o escudo da Defesa Absoluta segura.
+- Do dano que ele **perder de vida**, você cura **20%, mais 10% por K na sua Guarda**, arredondado **para cima**, até a vida inicial.
+- Sem perda de vida não há cura: o K segurou, o escudo segurou, a Defesa cobriu o ataque ou um Reflect o devolveu.
+- A cura não conta para a iniciativa (6.1) e não se soma à do Roubo do Ás (8.5).
+- Com menos de 4 J (Armadilha, Sacrifício ou Roubo S+ do oponente) ele acaba. O próximo 4º J arma o Ataque Absoluto de novo.
+
+**Exemplo.** Você já usou o Ataque Absoluto e tem os 4 J, 2 K e 18 no Ataque: ATK 90. Ele tem DEF 40 e nenhum K. Ele perde 50 e você cura
+40% de 50 = **20**. Com 1 K na Guarda dele, o K quebraria, ele não perderia vida e você não curaria.
 
 11.3. **Cura passiva (2 K ou mais na Guarda):** cada numérica da **sua Fileira de Defesa** que vai para o cemitério cura você
 **valor × (1 + número de Q)**, até a vida inicial. Conta quando a carta sai:
@@ -305,7 +322,7 @@ A ordem num ataque (a cura conta os K que **sobram**):
 11.5.2. **Mausoléu permanente:** no seu turno de Ataque, funda **3 Ases da mão**, por ação direta. O Selvagem vale como Ás. Os três vão ao cemitério. Depois da animação, a fusão oferece a escolha exclusiva de **1 especial**, inclusive um dos Ases gastos e mesmo durante a sua trava. Essa coleta não inicia nem renova a trava e não inclui numérica: numérica + especial é a coleta de uma quadra. Ao recolher ou dispensar, o mesmo turno de Ataque continua, com o tempo restante preservado. O permanente dura até o fim da partida, sujeito à fusão mais recente, que transfere a posse. Ele pode coexistir com Mausoléus temporários.
 
 11.5.3. **Ressurreição S+:** cada dono de Mausoléu pode recolher **até 1 numérica e até 1 especial** por quadra própria. Escolha as duas na mesma resolução se quiser ambas. Quem estiver sem Mausoléu segue com a coleta numérica.
-- A especial deve ser equipada ou usada imediatamente, com o papel normal. J/Q entram nos Bônus sem gastar o limite da iniciativa. A quarta Q ativa a Defesa Absoluta. K vai à Guarda e abre reação, podendo invocar o Juízo Final; com a Guarda já com 4 K, ele volta ao cemitério.
+- A especial deve ser equipada ou usada imediatamente, com o papel normal. J/Q entram nos Bônus sem gastar o limite da iniciativa. A quarta Q ativa a Defesa Absoluta. Com os 4 já equipados, vale a escolha de 11.10. K vai à Guarda e abre reação, podendo invocar o Juízo Final; com a Guarda já com 4 K, ele volta ao cemitério.
 - Ás oferece Armadilha ou Roubo comum com os alvos usuais, inclusive na janela após o Equipar. O Selvagem permite escolher J, Q ou A.
 - Sem espaço para equipar ou sem alvo para usar o Ás, a especial volta ao cemitério. A oportunidade é consumida e aplica a trava mesmo quando nenhuma numérica foi recolhida.
 - Se abrir mão de uma coleta ou deixar a chance passar, ela se perde. O desbloqueio da pilha permite aproveitar uma oportunidade nova de quadra. A fusão concede apenas a especial imediata.
@@ -327,7 +344,7 @@ não, formam uma **quina**. Toda quina também é uma quadra e mantém o bônus 
   menos de 5 cartas daquele valor, a carta presa **volta ao cemitério** e o prêmio some. Essa saída **não cura**: a carta presa não é da
   Fileira de Defesa.
 - **Especial sorteada:** é usada **na hora**, como a especial da Ressurreição S+ (11.5.3), e nunca vai para a mão. J/Q entram nos Bônus
-  sem gastar o limite da iniciativa, e a quarta Q liga a Defesa Absoluta. K vai à Guarda e abre a reação, podendo levar ao Juízo Final.
+  sem gastar o limite da iniciativa, e a quarta Q liga a Defesa Absoluta; com os 4 já equipados, vale a escolha de 11.10. K vai à Guarda e abre a reação, podendo levar ao Juízo Final.
   Ás oferece Armadilha ou Roubo comum, com os alvos usuais. O Selvagem permite escolher J, Q ou A. Sem espaço nos Bônus ou na Guarda (4 K), sem alvo para o
   Ás ou com o tempo da escolha esgotado, a carta volta ao cemitério.
 - **O Slot não é coleta:** funciona durante a trava de coleta (11.5), não inicia nem renova a trava, não conta para as três coletas do
@@ -367,6 +384,19 @@ não, formam uma **trinca**. A trinca **não soma valor** à fileira: só a quad
 - **Em sequência:** se a carta comprada formar outra trinca, ela dá outra Compra extra. Se completar uma quadra ou uma quina, valem a
   Ressurreição (11.5) e o Slot (11.8) de sempre.
 - Não é coleta: funciona durante a trava (11.5) e não a inicia.
+
+11.10. **O J ou a Q a mais** (regras 27, `RULES_VERSION` 27): com 4 J (ou 4 Q) equipados, mais um pode reativar o Absoluto da zona. Ele entra
+**no lugar do último equipado**, que vai para o cemitério: nunca há 5 na mesa.
+- **O J** vale com o Ataque Absoluto já usado: ele **arma na hora** e vale no ataque deste turno, com o efeito inteiro (e sem cura). Depois
+  dele, o Roubo de vida volta.
+- **A Q** vale com o escudo já acabado: o **escudo liga na hora**, com a duração de sempre (11.1).
+- Com o Absoluto ainda armado, ou o escudo ainda ligado, a carta a mais não reativa nada e não pode ser jogada assim.
+- **De qualquer origem:** da mão (conta no limite da iniciativa, 6.3), do Slot da Sorte, da Compra extra ou do cemitério (sem contar). O Selvagem
+  vale como J ou como Q.
+- **As que não vêm da mão** pedem a escolha: **Reativar** ou **Sacrificar** (8.6, com um J ou uma Q do oponente à vista e sem o escudo dele).
+  No Slot e na Compra extra há também **Descartar**; no cemitério, basta não recolher. No tempo esgotado, ou sem nenhuma dessas saídas, a
+  carta vai ao cemitério. Com menos de 4 equipados, ela entra direto nos Bônus.
+- O Roubo S+ não serve para isso (10.3).
 
 ## 12. A janela de reação
 

@@ -2,7 +2,7 @@ import { equipGuard } from './actions/main.ts';
 import { advanceResurrection, applyCollectedSpecial } from './actions/resurrection.ts';
 import { fail } from './errors.ts';
 import { timeoutExtra } from './extra-draw.ts';
-import { ownsMausoleum, resurrectionAceActions } from './mausoleum.ts';
+import { fullBuffChoices, ownsMausoleum, resurrectionAceActions } from './mausoleum.ts';
 import { guardLimit } from './opening.ts';
 import { hasResurrectPlay } from './quads.ts';
 import { nextInt } from './rng.ts';
@@ -126,7 +126,8 @@ export function settleLuckSlots(s: GameState, ev: GameEvent[]): void {
 
 /**
  * A especial sorteada, usada na hora (spec do Slot, item 4): J, Q e o Ás sem alvo resolvem direto; o K vai à Guarda e abre a reação,
- * que volta a esta fase; o Ás com alvo e o Selvagem abrem a escolha do dono (`LUCK_SLOT`). A especial da Compra extra (regras 20) segue o
+ * que volta a esta fase; o Ás com alvo e o Selvagem abrem a escolha do dono (`LUCK_SLOT`), e também, com os Bônus cheios (regras 27), o J e a Q
+ * que podem reativar o Absoluto ou ser sacrificados. A especial da Compra extra (regras 20) segue o
  * mesmo caminho, com `source`.
  */
 export function resolveLuckSpecial(s: GameState, p: PlayerState, card: SpecialCard, ev: GameEvent[], source?: 'EXTRA_DRAW'): void {
@@ -145,7 +146,8 @@ export function resolveLuckSpecial(s: GameState, p: PlayerState, card: SpecialCa
     equipGuard(s, p, [card], ev, s.phase);
     return;
   }
-  if (card.kind === 'WILD' || (card.kind === 'A' && resurrectionAceActions(opponentOf(s, p.id)).length > 0)) {
+  const full = (card.kind === 'J' || card.kind === 'Q') && fullBuffChoices(s.config, p, opponentOf(s, p.id), card.kind).length > 0;
+  if (full || card.kind === 'WILD' || (card.kind === 'A' && resurrectionAceActions(opponentOf(s, p.id)).length > 0)) {
     s.phase = { kind: 'LUCK_SLOT', player: p.id, card, resume: s.phase, ...from };
     return;
   }
@@ -169,7 +171,7 @@ export function useLuckSpecial(s: GameState, playerId: PlayerId, special: Specia
   s.phase = phase.resume;
   applyCollectedSpecial(s, p, card, special, ev, (role, outcome) => {
     ev.push({ type: 'LuckSpecialUsed', player: p.id, card, role, outcome, ...(source ? { source } : {}) });
-  });
+  }, true);
 }
 
 /** No tempo esgotado, a especial volta ao cemitério e a fase retoma. O Selvagem sai sem papel: ninguém o escolheu. */

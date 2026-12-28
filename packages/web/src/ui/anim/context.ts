@@ -146,6 +146,8 @@ export interface Anim {
    * as batidas tocando, a insígnia espera a cena dela e some na batida do fim dela.
    */
   insignia(player: PlayerId, active: boolean): boolean;
+  /** O Roubo de vida de `player` (regras 27): como a insígnia, a marca liga na faixa dele, depois da cena do Ataque Absoluto (`lifeStealShown`). */
+  lifeSteal(player: PlayerId, active: boolean): boolean;
   /**
    * O retrato de `player` racha (sub-projeto 6 §7.3; decisoes.md 2026-11-07 (3), B2). `lost` diz se a `view` acabou com a Exódia do outro
    * ou pela vida: parado, vale ele; com as batidas tocando, a partir do instante da batida fatal (`crackAt` na Exódia, o impacto no golpe
@@ -201,6 +203,7 @@ export const IDLE_ANIM: Anim = {
   plate: null,
   life: () => IDLE_LIFE,
   insignia: (_player, active) => active,
+  lifeSteal: (_player, active) => active,
   defeated: (_player, lost) => lost,
   drained: (_player, lost) => lost,
   desolated: (_key, stored) => stored,

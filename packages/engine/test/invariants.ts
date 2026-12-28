@@ -15,10 +15,10 @@ export function checkInvariants(before: GameState, after: GameState, events: Gam
   const cards = allCards(after);
   if (cards.length !== totalCards(after.config)) throw new Error(`cartas: ${cards.length}`);
   if (new Set(cards.map((c) => c.id)).size !== cards.length) throw new Error('carta duplicada');
-  // Com a cura (E3) a vida pode subir, mas nunca passa da inicial, e só sobe com um `Healed`.
+  // Com a cura (E3) a vida pode subir, mas nunca passa da inicial, e só sobe com um `Healed` ou um `LifeStolen` (regras 27).
   after.players.forEach((p, i) => {
     if (p.hp > after.config.hp) throw new Error('a vida passou da inicial');
-    const healed = events.some((e) => e.type === 'Healed' && e.player === p.id && e.amount > 0);
+    const healed = events.some((e) => (e.type === 'Healed' || e.type === 'LifeStolen') && e.player === p.id && e.amount > 0);
     if (p.hp > before.players[i].hp && !healed) throw new Error('a vida subiu sem cura');
   });
   // Ponto 16: nenhuma fileira passa do limite, a janela da Ressurreição só existe com jogada e a Ressurreição nunca desfaz quadra.
@@ -27,6 +27,8 @@ export function checkInvariants(before: GameState, after: GameState, events: Gam
     // Nenhuma zona de especiais passa do limite, por nenhum caminho (regras 19: a Guarda cabe `exodiaGuard` K, nunca 5 ou mais).
     if (p.attackBuffs.length > after.config.buffLimit || p.defenseBuffs.length > after.config.buffLimit) throw new Error('Bônus acima do limite');
     if (p.guard.length > guardLimit(after.config)) throw new Error('Guarda acima do limite');
+    // Regras 27: o Absoluto só fica "usado" enquanto os 4 J estão na mesa; com menos, o próximo 4º J arma de novo.
+    if (p.absoluteSpent && p.attackBuffs.length < after.config.buffLimit) throw new Error('Absoluto usado sem os 4 J');
   }
   // A janela da fusão não depende de quadra nem da trava: a jogada dela é a coleta de uma especial (os Ases fundidos já estão na pilha).
   if (after.phase.kind === 'RESURRECTION') {

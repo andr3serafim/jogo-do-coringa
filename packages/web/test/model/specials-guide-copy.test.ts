@@ -21,10 +21,10 @@ describe('consulta de ataques especiais: o texto', () => {
     expect(SPECIALS_GUIDE_TITLE).toBe('Ataques especiais');
   });
 
-  it('lista as 7 combinações, na ordem e nas partes da spec', () => {
+  it('lista as 8 combinações, na ordem e nas partes da spec (o Roubo de vida entrou nas regras 27)', () => {
     expect(SPECIALS_GUIDE_SECTIONS.map((section) => [section.title, section.items.map((combo) => combo.name)])).toEqual([
       ['Da mão', ['Reflect', 'Devastação', 'Roubo S+', 'Mausoléu permanente']],
-      ['No campo', ['Ataque Absoluto', 'Defesa Absoluta', 'Juízo Final']],
+      ['No campo', ['Ataque Absoluto', 'Roubo de vida', 'Defesa Absoluta', 'Juízo Final']],
     ]);
   });
 
@@ -39,13 +39,20 @@ describe('consulta de ataques especiais: o texto', () => {
       'No seu turno',
       'Os 3 Ases vão ao cemitério e você recolhe 1 especial. Daí em diante, cada quadra sua recolhe também 1 especial.',
     ],
-    ['ABSOLUTE_ATTACK', ['J', 'J', 'J', 'J'], undefined, '4 J nos Bônus de Ataque', 'Ataque × 5 e quebra todos os K do alvo. Depois do ataque, 1 J vai ao cemitério.'],
+    ['ABSOLUTE_ATTACK', ['J', 'J', 'J', 'J'], undefined, '4 J nos Bônus de Ataque', 'Ataque × 5 e quebra todos os K do alvo. Vale para um ataque, e os 4 J ficam. Um J a mais, no lugar do último, arma de novo.'],
+    [
+      'LIFE_STEAL',
+      ['J', 'J', 'J', 'J'],
+      undefined,
+      'Os 4 J depois do Ataque Absoluto',
+      'Ataque × 5, e você cura 20% do dano que causar, mais 10% por K na sua Guarda. Um K do alvo segura o golpe, sem cura.',
+    ],
     [
       'ABSOLUTE_DEFENSE',
       ['Q', 'Q', 'Q', 'Q'],
       undefined,
       '4 Q nos Bônus de Defesa',
-      'Defesa × 5 e escudo: imune a dano e às especiais do oponente até o próximo ataque dele; só o Ataque Absoluto fura. A Fortaleza segura a carta da frente da Defesa.',
+      'Defesa × 5 e escudo: imune a dano e às especiais do oponente até o próximo ataque dele; só o Ataque Absoluto fura. A Fortaleza segura a carta da frente da Defesa. Uma Q a mais, no lugar da última, liga o escudo de novo.',
     ],
     ['FINAL_JUDGMENT', ['K', 'K', 'K', 'K'], undefined, '4 K na Guarda', 'Você vence na hora, depois da janela de reação.'],
   ] as const)('%s: as cartas, quando vale e o efeito', (id, cards, orLast, when, effect) => {

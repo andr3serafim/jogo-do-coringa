@@ -3,7 +3,7 @@
 import { defenseHealActive, previewAttack, type GameEvent, type NumCard, type PlayerView, type SpecialCard } from '@coringa/engine';
 import { namesFor } from '@coringa/sim/text';
 import { describe, expect, it } from 'vitest';
-import { healRibbon, momentPlate, plateLine } from '../../src/model/copy.ts';
+import { healRibbon, lifeStealName, momentPlate, plateLine } from '../../src/model/copy.ts';
 import { scenarioAt } from '../fixtures.ts';
 
 const NAMES = namesFor('p1', 'Bot');
@@ -144,7 +144,19 @@ describe('as placas de estado no caso de borda (decisoes.md 2026-11-04 (1)): a l
     expect(plateLine('ataque', false, theirs)).toBe('O seu Reflect vai segurar o próximo ataque dele.');
     const open = scenarioAt({ self: { attackRow: [10], attackBuffs: ['J', 'J', 'J', 'J'] }, opponent: { guard: ['K', 'K'] } }).view;
     expect(previewAttack(open, 'self').breaks.defenderGuard).toBe(2);
-    expect(plateLine('ataque', true, open)).toBe('Com 4 J, o seu próximo ataque quebra todos os K dele e passa até pela Defesa Absoluta. Depois dele, você perde 1 J.');
+    expect(plateLine('ataque', true, open)).toBe('Com 4 J, o seu próximo ataque quebra todos os K dele e passa até pela Defesa Absoluta. Depois dele, os J ficam e ligam o Roubo de vida.');
+    const old = scenarioAt({ config: { lifeSteal: undefined }, self: { attackRow: [10], attackBuffs: ['J', 'J', 'J', 'J'] } }).view;
+    expect(plateLine('ataque', true, old)).toBe('Com 4 J, o seu próximo ataque quebra todos os K dele e passa até pela Defesa Absoluta. Depois dele, você perde 1 J.');
+  });
+
+  it('o Roubo de vida: a regra, com os números da config, e o Reflect que segura o golpe', () => {
+    const mine = scenarioAt({ self: { attackBuffs: ['J', 'J', 'J', 'J'], absoluteSpent: true, guard: ['K', 'K'] } }).view;
+    expect(plateLine('roubo', true, mine)).toBe(
+      'O dano dos seus ataques cura você: 20%, mais 10% por K na sua Guarda. Se um K dele segurar o golpe, não há cura. Vale enquanto você tiver 4 J; mais um J no lugar do último arma de novo o Ataque Absoluto.',
+    );
+    expect(lifeStealName(mine.self, mine.config)).toBe('Roubo de vida 40%');
+    const mirror = scenarioAt({ self: { attackBuffs: ['J', 'J', 'J', 'J'], absoluteSpent: true }, opponent: { reflect: true } }).view;
+    expect(plateLine('roubo', true, mirror)).toBe('O Reflect dele vai segurar o seu próximo ataque, e ele não cura você.');
   });
 
   it('o Reflect: contra quem ataca sob Defesa Absoluta, segura o golpe e não devolve nada', () => {

@@ -1755,6 +1755,43 @@ li[data-joga]:not([data-acesa])::after {
     0 0 10px 3px color-mix(in oklab, var(--color-cura) 55%, transparent);
 }
 
+/* O medalhão do Roubo de vida (regras 27): o acabamento do da cura passiva, no vermelho do golpe. */
+.marca-roubo {
+  background: radial-gradient(
+    circle at 40% 35%,
+    color-mix(in oklab, var(--color-vermelho) 45%, white),
+    var(--color-vermelho) 60%,
+    color-mix(in oklab, var(--color-vermelho) 80%, var(--color-tinta))
+  );
+  box-shadow:
+    0 0 0 2px var(--color-vermelho),
+    0 0 10px 3px color-mix(in oklab, var(--color-vermelho) 55%, transparent);
+}
+
+/* A gota de sangue que entra no coração do Roubo de vida: desce, encolhe e some. */
+@keyframes gesto-seiva {
+  0%,
+  62% {
+    opacity: 0;
+    translate: -50% -8px;
+    scale: 1;
+  }
+  72% {
+    opacity: 1;
+  }
+  84%,
+  100% {
+    opacity: 0;
+    translate: -50% 5px;
+    scale: 0.6;
+  }
+}
+
+[data-gesto='seiva'] {
+  rotate: -45deg;
+  animation: gesto-seiva 3s ease-in infinite;
+}
+
 @keyframes gesto-cura-mais {
   0%,
   82% {
@@ -1981,6 +2018,13 @@ li[data-joga]:not([data-acesa])::after {
     0 0 8px 2px rgb(245 194 56 / 0.55);
 }
 
+/* Os 4 J do Roubo de vida (regras 27): o aro vermelho no lugar do ouro, sem a aura nem os raios do Absoluto armado. */
+[data-poder='J'][data-nivel='4'] > div > ul > li::after {
+  box-shadow:
+    0 0 0 2px #ff7a5c,
+    0 0 9px 3px rgb(184 38 28 / 0.75);
+}
+
 [data-poder='Q'][data-nivel] > div > ul > li::after {
   box-shadow:
     0 0 0 2px var(--color-papel),
@@ -2012,6 +2056,11 @@ li[data-joga]:not([data-acesa])::after {
 
 [data-anima='K1'] > div > ul > li::after {
   animation: pulso-k 2.6s ease-in-out infinite;
+}
+
+/* O pulso dos J do Roubo de vida: o mesmo compasso do coração da marca. */
+[data-anima='J4'] > div > ul > li::after {
+  animation: pulso-k 3s ease-in-out infinite;
 }
 
 @keyframes brasa-k {
@@ -2127,6 +2176,30 @@ span:has(> [data-total]) > svg {
   height: 72%;
 }
 
+/* O Roubo de vida: a gota e o rastro são de sangue, e viram a cura verde na barra. */
+.cura-origem[data-cura-origem='retrato'] {
+  border-color: var(--color-vermelho);
+  border-radius: 14px;
+}
+
+.cura-gota[data-cura-gota='sangue'] {
+  background: var(--color-vermelho);
+}
+
+.cura-rastro[data-cura-rastro='sangue']::before {
+  inset: 12%;
+  width: auto;
+  height: auto;
+  border: 1px solid var(--color-tinta);
+  border-radius: 50% 0 50% 50%;
+  rotate: -45deg;
+  background: var(--color-vermelho);
+}
+
+.cura-rastro[data-cura-rastro='sangue']::after {
+  content: none;
+}
+
 .cura-rastro,
 .cura-faisca {
   position: absolute;
@@ -2183,6 +2256,17 @@ span:has(> [data-total]) > svg {
   pointer-events: none;
 }
 
+/* O golpe que o K segurou, com o Roubo de vida ligado: o mesmo carimbo, em tinta e menor. */
+.cura-carimbo[data-sem-cura] {
+  background: var(--color-tinta);
+  font-size: 15px;
+}
+
+.cura-carimbo[data-sem-cura] small {
+  font-size: 0.62em;
+  color: var(--color-papel);
+}
+
 .cura-carimbo small {
   margin-top: 2px;
   font-size: 0.4em;
@@ -2210,6 +2294,10 @@ span:has(> [data-total]) > svg {
     border-width: 3px;
     box-shadow: 4px 4px 0 var(--color-tinta);
     font-size: 40px;
+  }
+
+  .cura-carimbo[data-sem-cura] {
+    font-size: 24px;
   }
 
   .cura-carimbo small {

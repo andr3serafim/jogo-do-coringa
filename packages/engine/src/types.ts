@@ -167,6 +167,13 @@ export interface RulesConfig {
    * Ressurreição; passar, ou deixar o tempo acabar, a perde. Sem a chave (replays das regras 22 e 23), ela espera a vez do dono de atacar.
    */
   extraDrawWindow?: boolean;
+  /**
+   * Regras 27 (autor em 2026-12-28): o Roubo de vida, em porcentagem inteira do dano (`base`, mais `perKing` por K na própria Guarda). Com a chave:
+   * o Ataque Absoluto não gasta mais o J; usado, os 4 J passam ao Roubo de vida (`absoluteSpent`); e o J ou a Q a mais, de qualquer origem, entra
+   * no lugar do último dos Bônus cheios e reativa o Absoluto daquela zona. Sem a chave (replays de antes), o Absoluto gasta o J mais antigo,
+   * nada cura no ataque e os Bônus cheios não aceitam carta.
+   */
+  lifeSteal?: { base: number; perKing: number };
 }
 
 export type Destination = 'ATK' | 'DEF' | 'REPLACE_LAST_ATK' | 'REPLACE_LAST_DEF' | 'DISCARD';
@@ -212,10 +219,17 @@ interface MausoleumActivation {
 export type ResurrectionRole = 'J' | 'Q' | 'K' | 'A';
 export type ResurrectionAceAction = { type: 'TRAP'; targetId: string } | { type: 'STEAL'; targetId: string; row: RowName };
 
+export type ResurrectionBuffAction = { type: 'SACRIFICE'; targetId: string } | { type: 'DISCARD' };
+
 export interface SpecialResurrectionChoice {
   cardId: string;
   wildAs?: 'J' | 'Q' | 'A';
   aceAction?: ResurrectionAceAction;
+  /**
+   * Só o J ou a Q (ou o Selvagem nesse papel) com os Bônus daquele papel cheios (regras 27): sacrificar um igual do oponente, ou descartar a
+   * carta sorteada ou comprada. Sem o campo, ela entra no lugar do último dos Bônus e reativa o Absoluto.
+   */
+  buffAction?: ResurrectionBuffAction;
 }
 
 /**
@@ -256,6 +270,11 @@ export interface PlayerState {
    */
   reflect: ReflectState | null;
   absoluteDefense: boolean;
+  /**
+   * O Ataque Absoluto dos J de agora já foi usado (regras 27): com os 4 J, vale o Roubo de vida. Sai quando os J caem abaixo do limite ou quando um
+   * J entra no lugar do último. Só existe quando verdadeiro.
+   */
+  absoluteSpent?: boolean;
   /** Escolheu Defender nesta rodada de Ataque (regras 16, `defendChoice`): DEF base dobrada, sem turno e sem reação. Só existe quando verdadeiro. */
   defending?: boolean;
   quads: Quad[];
@@ -451,7 +470,8 @@ export type GameEvent =
   /** `defend`: quem tem a iniciativa escolheu Defender (regras 16); `first` é falso. */
   | { type: 'OrderChosen'; player: PlayerId; first: boolean; defend?: true; turnOrder: [PlayerId, PlayerId] }
   | { type: 'TurnStarted'; player: PlayerId }
-  | { type: 'BuffPlayed'; player: PlayerId; card: SpecialCard; as: 'J' | 'Q' }
+  /** `replaced` (regras 27): com os Bônus cheios, a carta entrou no lugar desta, a última, que foi ao cemitério, e reativou o Absoluto. */
+  | { type: 'BuffPlayed'; player: PlayerId; card: SpecialCard; as: 'J' | 'Q'; replaced?: SpecialCard }
   | { type: 'GuardPlayed'; player: PlayerId; cards: SpecialCard[] }
   /** `as` só quando a carta usada é um Selvagem (no papel de A). */
   | { type: 'TrapUsed'; player: PlayerId; card: SpecialCard; as?: 'A'; target: SpecialCard; targetOwner: PlayerId }
@@ -491,6 +511,13 @@ export type GameEvent =
   | { type: 'AttackDeclared'; player: PlayerId }
   | { type: 'AbsoluteAttack'; player: PlayerId }
   | { type: 'DamageDealt'; attacker: PlayerId; defender: PlayerId; attack: number; defense: number; damage: number }
+  /** O Ataque Absoluto de `player` foi usado e os J ficaram: o Roubo de vida vale a partir do próximo ataque dele (regras 27). */
+  | { type: 'LifeStealReady'; player: PlayerId }
+  /**
+   * O Roubo de vida (regras 27): do `damage` que o ataque tirou, `player` rouba `percent`% (`gross`, arredondado para cima); `amount` é o que entrou
+   * na vida, que para na inicial.
+   */
+  | { type: 'LifeStolen'; player: PlayerId; damage: number; percent: number; gross: number; amount: number }
   | { type: 'GuardBroken'; player: PlayerId; cards: SpecialCard[] }
   /** As Q (Bônus de Defesa) de `player` quebraram no ataque refletido (regras 16, `reflectBreaksDefenseBuffs`). */
   | { type: 'DefenseBuffsBroken'; player: PlayerId; cards: SpecialCard[] }
@@ -590,6 +617,8 @@ export interface PublicPlayer {
   guard: SpecialCard[];
   reflect: ReflectState | null;
   absoluteDefense: boolean;
+  /** O Ataque Absoluto dos J de agora já foi usado (regras 27). Só existe quando verdadeiro. */
+  absoluteSpent?: boolean;
   /** Defende nesta rodada de Ataque (regras 16). Só existe quando verdadeiro. */
   defending?: boolean;
   quads: Quad[];

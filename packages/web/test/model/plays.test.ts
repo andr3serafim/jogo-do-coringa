@@ -533,10 +533,22 @@ describe('liveHandIds: as cartas da mão que jogam agora (bloco A do playtest, p
   });
 });
 
+describe('tablePlays: o J e a Q a mais (regras 27)', () => {
+  it('com os Bônus cheios e o Absoluto já usado, o botão diz que reativa; com vaga, segue o de sempre', () => {
+    const { view, plays } = setup({ self: { hand: ['J', 'Q'], attackBuffs: ['J', 'J', 'J', 'J'], absoluteSpent: true, defenseBuffs: ['Q', 'Q', 'Q', 'Q'] } });
+    const playOf = (kind: 'J' | 'Q', from = { view, plays }) => from.plays.byCard.get(handCard(from.view, kind).id)!.find((p) => p.key === `PLAY_${kind}`)!;
+    expect(playOf('J')).toMatchObject({ label: 'Reativar o Ataque Absoluto', reactivates: true, targets: null });
+    expect(playOf('Q')).toMatchObject({ label: 'Reativar a Defesa Absoluta', reactivates: true, targets: null });
+    const free = setup({ self: { hand: ['J'], attackBuffs: ['J', 'J', 'J'] } });
+    expect(playOf('J', free).label).toBe('Bônus de ataque');
+    expect(playOf('J', free).reactivates).toBeUndefined();
+  });
+});
+
 describe('tablePlays: jogadas barradas por regra', () => {
   it('o Selvagem com os Bônus cheios e o oponente no escudo: as sete barradas, nenhuma acesa, e a carta não joga', () => {
     const { view, legal, plays } = setup({
-      self: { hand: ['WILD'], attackBuffs: ['J', 'J', 'J', 'J'], defenseBuffs: ['Q', 'Q', 'Q', 'Q'] },
+      self: { hand: ['WILD'], attackBuffs: ['J', 'J', 'J', 'J'], defenseBuffs: ['Q', 'Q', 'Q', 'Q'], absoluteDefense: true },
       opponent: { absoluteDefense: true, attackBuffs: ['J'], defenseBuffs: ['Q'], attackRow: [5], defenseRow: [6] },
     });
     const wild = handCard(view, 'WILD').id;

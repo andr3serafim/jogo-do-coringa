@@ -1,3 +1,4 @@
+import { canReactivate } from './buff-block.ts';
 import type {
   Card,
   GameEvent,
@@ -6,6 +7,8 @@ import type {
   PlayerState,
   PublicPlayer,
   ResurrectionAceAction,
+  ResurrectionBuffAction,
+  RulesConfig,
   SpecialCard,
   SpecialResurrectionChoice,
 } from './types.ts';
@@ -84,17 +87,51 @@ export function resurrectionAceActions(victim: AceVictim): ResurrectionAceAction
   return actions;
 }
 
-export function specialResurrectionChoices(cards: Card[], victim: AceVictim): SpecialResurrectionChoice[] {
+type BuffOwner = Pick<PublicPlayer, 'attackBuffs' | 'defenseBuffs' | 'absoluteDefense' | 'absoluteSpent'>;
+type BuffRules = Pick<RulesConfig, 'buffLimit' | 'lifeSteal'>;
+
+/**
+ * Regras 27: o que fazer com o J ou a Q que chega do cemitério, do Slot ou da Compra extra com os seus Bônus daquele papel cheios. `undefined` é
+ * reativar (entra no lugar do último); cada Sacrifício mira um igual do oponente. Vazio: não há o que fazer, e a carta volta ao cemitério. Com
+ * vaga nos Bônus, também vazio: ela entra direto, como sempre.
+ */
+export function fullBuffChoices(config: BuffRules, self: BuffOwner, victim: AceVictim, role: 'J' | 'Q'): (ResurrectionBuffAction | undefined)[] {
+  const zone = role === 'J' ? 'attackBuffs' : 'defenseBuffs';
+  if (config.lifeSteal === undefined || self[zone].length < config.buffLimit) return [];
+  const targets = victim.absoluteDefense ? [] : victim[zone];
+  return [...(canReactivate(config, self, role) ? [undefined] : []), ...targets.map((card): ResurrectionBuffAction => ({ type: 'SACRIFICE', targetId: card.id }))];
+}
+
+/**
+ * As escolhas de uma especial que não vem da mão. `drawn`: a carta já saiu do Slot ou do monte, e com os Bônus cheios também pode ser descartada
+ * (na coleta, basta não a recolher).
+ */
+export function specialResurrectionChoices(
+  cards: readonly Card[],
+  victim: AceVictim,
+  owner?: { config: BuffRules; self: BuffOwner; drawn?: boolean },
+): SpecialResurrectionChoice[] {
   const choices: SpecialResurrectionChoice[] = [];
+  const pushBuff = (base: SpecialResurrectionChoice, role: 'J' | 'Q'): void => {
+    const options = owner ? fullBuffChoices(owner.config, owner.self, victim, role) : [];
+    if (options.length === 0) choices.push(base);
+    else for (const buffAction of options) choices.push(buffAction ? { ...base, buffAction } : base);
+    if (options.length > 0 && owner?.drawn) choices.push({ ...base, buffAction: { type: 'DISCARD' } });
+  };
   const aceActions = resurrectionAceActions(victim);
   for (const card of cards) {
     if (card.kind === 'NUM') continue;
     const cardId = card.id;
-    if (card.kind === 'WILD') choices.push({ cardId, wildAs: 'J' }, { cardId, wildAs: 'Q' });
+    if (card.kind === 'WILD') {
+      pushBuff({ cardId, wildAs: 'J' }, 'J');
+      pushBuff({ cardId, wildAs: 'Q' }, 'Q');
+    }
     if (card.kind === 'A' || card.kind === 'WILD') {
       const ace = card.kind === 'WILD' ? { cardId, wildAs: 'A' as const } : { cardId };
       if (aceActions.length === 0) choices.push(ace);
       else for (const aceAction of aceActions) choices.push({ ...ace, aceAction });
+    } else if (card.kind === 'J' || card.kind === 'Q') {
+      pushBuff({ cardId }, card.kind);
     } else {
       choices.push({ cardId });
     }

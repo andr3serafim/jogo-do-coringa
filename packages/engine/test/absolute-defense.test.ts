@@ -85,7 +85,7 @@ describe('a fase 2, os 4 Q sem escudo', () => {
     expect(values(player(r, P2).defenseRow)).toEqual([4]);
   });
 
-  it('o Ataque Absoluto quebra todos os K, o dano entra com a DEF × 5, a frente fica e 1 J sai', () => {
+  it('o Ataque Absoluto quebra todos os K, o dano entra com a DEF × 5, a frente fica e nenhum J sai (regras 27)', () => {
     // ATK (10 + 10 + 10) × 5 = 150; DEF (8 + 6) × 5 = 70.
     const r = attackAndPass(
       setup({ p1: { attack: [10, 10, 10], attackBuffs: ['J', 'J', 'J', 'J'] }, p2: { ...wall, defense: [8, 6], guard: 2 } }),
@@ -93,7 +93,7 @@ describe('a fase 2, os 4 Q sem escudo', () => {
     expect(player(r.state, P2).hp).toBe(20);
     expect(player(r.state, P2).guard).toHaveLength(0);
     expect(values(player(r.state, P2).defenseRow)).toEqual([8, 6]);
-    expect(player(r.state, P1).attackBuffs).toHaveLength(3);
+    expect(player(r.state, P1).attackBuffs).toHaveLength(4);
   });
 
   it('com 4 Q a frente não sai depois do ataque, então não cura', () => {

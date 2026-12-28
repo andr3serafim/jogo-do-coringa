@@ -23,6 +23,7 @@ const DISK: Record<MarkKind, string> = {
   defesa: 'bg-ouro',
   fortaleza: 'bg-tinta',
   ataque: 'bg-ouro',
+  roubo: 'marca-roubo',
   reflect: 'bg-tinta',
   mausoleu: 'bg-tinta',
   juizo: 'bg-tinta',
@@ -36,10 +37,11 @@ const DISK: Record<MarkKind, string> = {
  * - a Defesa Absoluta: um anel de escudo se abre em volta do medalhão e some (`onda`);
  * - o Ataque Absoluto armado: a espada sobe num golpe curto e solta uma faísca na ponta (`estocada` e `faisca`);
  * - a Fortaleza: uma cartinha desce e assenta no alto da muralha, a carta da frente que fica (`pedra`).
+ * - o Roubo de vida: o coração bate e uma gota de sangue entra nele por cima (`cura` e `seiva`);
  * A cura tem a cruz que bate e o "+"; o Reflect, o brilho do espelho da zona. O atraso tira os efeitos de compasso, para não se moverem
  * todos juntos.
  */
-const DELAY: Partial<Record<MarkKind, string>> = { res: '0s', mausoleu: '-0.8s', defesa: '-1.6s', ataque: '-2.2s', fortaleza: '-0.4s' };
+const DELAY: Partial<Record<MarkKind, string>> = { res: '0s', mausoleu: '-0.8s', defesa: '-1.6s', ataque: '-2.2s', fortaleza: '-0.4s', roubo: '-1.2s' };
 const CARD = 'absolute -translate-x-1/2 rounded-[1px] border border-tinta';
 
 function Gesture({ kind }: { kind: MarkKind }) {
@@ -61,6 +63,8 @@ function Gesture({ kind }: { kind: MarkKind }) {
       return (
         <span aria-hidden="true" data-gesto="faisca" className="absolute -top-1 left-1/2 size-2 -translate-x-1/2 rotate-45 border border-tinta bg-ouro" style={at()} />
       );
+    case 'roubo':
+      return <span aria-hidden="true" data-gesto="seiva" className="absolute -top-1 left-1/2 size-2 -translate-x-1/2 rounded-[50%_0_50%_50%] border border-tinta bg-vermelho" style={at()} />;
     case 'fortaleza':
       return <span aria-hidden="true" data-gesto="pedra" className={`${CARD} -top-1 left-1/2 h-2 w-2.5 bg-papel`} style={at()} />;
     default:
@@ -79,11 +83,13 @@ export interface MarkFigureProps {
   icon: ReactNode;
   /** O número do selo (só na Ressurreição). */
   count?: number;
+  /** O selo largo, no lugar do número (a porcentagem do Roubo de vida). */
+  seal?: string;
   /** Os efeitos ativos do campo: no PC largo eles moram no centro do campo, com o medalhão maior (`--marca`, no `.campo-estado` do `styles.css`). */
   large?: boolean;
 }
 
-export function MarkFigure({ kind, id, name, does, icon, count, large = false }: MarkFigureProps) {
+export function MarkFigure({ kind, id, name, does, icon, count, seal, large = false }: MarkFigureProps) {
   const { reduced } = useAnim();
   const button = useRef<HTMLButtonElement>(null);
   const { open, kind: tip, handlers } = useMarkTip(id, button);
@@ -100,7 +106,7 @@ export function MarkFigure({ kind, id, name, does, icon, count, large = false }:
     >
       <span
         aria-hidden="true"
-        data-gesto={reduced ? undefined : kind === 'cura' ? 'cura' : kind === 'ataque' ? 'estocada' : undefined}
+        data-gesto={reduced ? undefined : kind === 'cura' || kind === 'roubo' ? 'cura' : kind === 'ataque' ? 'estocada' : undefined}
         className="grid place-items-center"
         style={!reduced && kind === 'ataque' ? { animationDelay: DELAY.ataque } : undefined}
       >
@@ -119,6 +125,15 @@ export function MarkFigure({ kind, id, name, does, icon, count, large = false }:
           className="absolute -bottom-1.5 -right-2 grid size-[15px] place-items-center rounded-full border-[1.5px] border-tinta bg-ouro font-texto text-[10px] font-extrabold leading-none tabular-nums text-tinta"
         >
           {count}
+        </span>
+      ) : null}
+      {seal !== undefined ? (
+        <span
+          aria-hidden="true"
+          data-selo
+          className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full border-[1.5px] border-tinta bg-papel px-1 font-texto text-[10px] font-extrabold leading-[1.25] tabular-nums text-tinta pc:-bottom-2.5 pc:text-[12px]"
+        >
+          {seal}
         </span>
       ) : null}
       {open ? <TipCard anchor={button} kind={tip} name={name} text={does} /> : null}

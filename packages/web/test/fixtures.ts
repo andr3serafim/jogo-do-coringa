@@ -136,6 +136,8 @@ export interface SideSpec {
   /** Reflect ativo (K + J + Q). */
   reflect?: boolean;
   absoluteDefense?: boolean;
+  /** O Ataque Absoluto destes J já usado (regras 27): com os 4, vale o Roubo de vida. */
+  absoluteSpent?: boolean;
   /** Escolheu Defender nesta rodada (regras 16). */
   defending?: boolean;
   /** O Juízo Final travado pelos K do Equipar do começo (regras 19). */
@@ -229,6 +231,7 @@ export function scenarioAt(spec: ViewSpec = {}): { state: GameState; view: Playe
     p.guard = (side.guard ?? []).map((c) => special(c, owner));
     p.reflect = side.reflect ? { k: special('K', owner), j: special('J', owner), q: special('Q', owner) } : null;
     p.absoluteDefense = side.absoluteDefense ?? false;
+    if (side.absoluteSpent === true) p.absoluteSpent = true;
     if (side.defending === true) p.defending = true;
     if (side.exodiaLocked === true) p.exodiaLocked = true;
     p.quads = [];

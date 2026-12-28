@@ -1,4 +1,5 @@
 import {
+  absoluteAttackArmed,
   attackBase,
   attackPower,
   defenseBase,
@@ -25,7 +26,7 @@ export function net(attacker: PublicPlayer, defender: PublicPlayer): number {
 /** Vida que o defensor perderia se o atacante atacasse agora (spec §1.9, passos 3 a 6). */
 export function hpDamage(attacker: PublicPlayer, defender: PublicPlayer, buffLimit: number): number {
   if (attacker.attackRow.length === 0 || defender.reflect) return 0;
-  const absolute = attacker.attackBuffs.length >= buffLimit;
+  const absolute = absoluteAttackArmed(attacker, { buffLimit });
   if (defender.absoluteDefense && !absolute) return 0;
   if (!absolute && defender.guard.length > 0) return 0;
   return net(attacker, defender);
@@ -40,9 +41,18 @@ export function reflectedDamage(
   config: Pick<RulesConfig, 'buffLimit' | 'reflectBreaksDefenseBuffs'>,
 ): number {
   if (attacker.attackRow.length === 0 || attacker.absoluteDefense) return 0;
-  const absolute = attacker.attackBuffs.length >= config.buffLimit;
+  const absolute = absoluteAttackArmed(attacker, config);
   if (config.reflectBreaksDefenseBuffs === true && !absolute && attacker.guard.length > 0) return 0;
   return Math.max(0, attackPower(attacker) - defenseBase(attacker));
+}
+
+/**
+ * O que reativar um Absoluto vale agora (regras 27), com um J ou uma Q no lugar da última: o Ataque Absoluto só ganha do Roubo de vida contra K ou
+ * escudo (sem eles o dano é o mesmo, e o Roubo de vida ainda cura); o escudo vale o dano que ele seguraria. 0: melhor guardar a carta.
+ */
+export function reactivationValue(self: PublicPlayer, opponent: PublicPlayer, role: 'J' | 'Q'): number {
+  if (role === 'J') return opponent.absoluteDefense || opponent.guard.length > 0 ? net(self, opponent) : 0;
+  return net(opponent, self);
 }
 
 /** Avaliação de mesa: o quanto eu passo da defesa dele menos o quanto ele passa da minha. */

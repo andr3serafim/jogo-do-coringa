@@ -1,8 +1,8 @@
 // O que cada batida mostra (spec §4.2): efeitos nas cartas e nas fileiras, o número do dano, o texto das faixas e das
 // cenas, e o atraso das transições de layout. Puro: sem React nem DOM. Quem desenha é a interface (`ui/anim`).
-import { defenseHealOf, quadValues, type DevastationState, type GameEvent, type NumCard, type PlayerId, type PlayerView, type Rank, type RowName } from '@coringa/engine';
+import { defenseHealOf, lifeStealActive, quadValues, type DevastationState, type GameEvent, type NumCard, type PlayerId, type PlayerView, type Rank, type RowName } from '@coringa/engine';
 import { cardText, eventText, type Names } from '@coringa/sim/text';
-import { finalBlowTitle, healCaption, initiativeRibbon, LUCK_EMPTY_TEXT, luckDrawnRibbon, RESHUFFLE_REASON, SCENE_TITLE, type Ribbon } from './copy.ts';
+import { ABSOLUTE_REARMED_RIBBON, finalBlowTitle, healCaption, lifeStealCaption, LIFE_STEAL_HELD, lifeStealReadyRibbon, initiativeRibbon, LUCK_EMPTY_TEXT, luckDrawnRibbon, RESHUFFLE_REASON, SCENE_TITLE, type Ribbon } from './copy.ts';
 import { blowOf, type Blow } from './blow.ts';
 import { impactForce, type ImpactForce } from './impact.ts';
 import { TABLE_MOTION, touchMs } from './table-motion.ts';
@@ -53,16 +53,17 @@ export interface BeatEffects {
 
 /**
  * A cura da batida `heal` (spec `2026-11-23-cura-placas-historico-design.md` §4.1; decisoes.md 2026-11-23 (9) e (10)): o carimbo mostra o
- * bruto (`gross`, a conta da regra) e a vida sobe o líquido (`net`, o `amount` do motor, que para na vida inicial). `card` é a carta do
- * `Healed`; `origin`, de onde a gota sai: o cemitério (a cura passiva; a carta de cima pode ser outra, no Equipar) ou a carta roubada.
+ * bruto (`gross`, a conta da regra) e a vida sobe o líquido (`net`, o `amount` do motor, que para na vida inicial). `origin`, de onde a gota sai: o cemitério (a cura passiva; a carta de cima pode ser outra, no Equipar) ou a carta roubada.
  */
 export interface HealFx {
   target: PlayerId;
-  card: NumCard;
   gross: number;
   net: number;
   caption: string;
-  origin: { kind: 'graveyard' } | { kind: 'card'; id: string };
+  /** `portrait`: o Roubo de vida (regras 27), em que a gota sai do retrato de quem apanhou. */
+  origin: { kind: 'graveyard'; id: string } | { kind: 'card'; id: string } | { kind: 'portrait'; player: PlayerId };
+  /** O K segurou o golpe de quem tem o Roubo de vida: só o carimbo escuro, sem gota nem cura. */
+  held?: true;
 }
 
 export const NO_EFFECTS: BeatEffects = { cards: new Map(), rows: new Set(), damage: null, shieldBreak: null, initiative: null, impact: null, heal: null, blow: null, luckQuina: null, prizeLost: null };
@@ -137,6 +138,7 @@ function effectsOfEvent(event: GameEvent, view: PlayerView): Partial<BeatEffects
 export function effectsOf(beat: Beat | null, view: PlayerView, landed = false, sceneNumber = false): BeatEffects {
   if (beat === null) return NO_EFFECTS;
   if (beat.heal !== null && beat.event.type === 'Healed') return healEffects(beat.event, beat.heal.stealValue, view);
+  if (beat.heal !== null && beat.event.type === 'LifeStolen') return lifeStealEffects(beat.event);
   // A roleta do Slot: a quina é a do evento (o motor diz quem, a fileira e o valor).
   if (beat.scene === 'LUCK_SLOT' && beat.event.type === 'LuckSlotDrawn') {
     const { player, row, value } = beat.event;
@@ -152,6 +154,7 @@ export function effectsOf(beat: Beat | null, view: PlayerView, landed = false, s
     : {};
   // O golpe comum diz o momento dele (impacto no combate §0); a cena com golpe, não.
   const blow = beat.scene === null ? blowOf(beat.event, view.me) : null;
+  if (beat.stealHeld && beat.event.type === 'GuardBroken') return { ...NO_EFFECTS, ...own, blow, heal: heldEffect(beat.event.player, view) };
   if (beat.hit === null || !landed) return { ...NO_EFFECTS, ...own, blow };
   const hit = effectsOfEvent(beat.hit.event, view);
   const impact = hit.impact ? { target: hit.impact.target, force: 'forte' as const } : null;
@@ -169,13 +172,36 @@ function healEffects(event: Extract<GameEvent, { type: 'Healed' }>, stealValue: 
   const gross = passive ? defenseHealOf(event.card, side) : (stealValue ?? event.amount);
   const heal: HealFx = {
     target: event.player,
-    card: event.card,
     gross,
     net: event.amount,
     caption: healCaption(event.card, gross),
-    origin: passive ? { kind: 'graveyard' } : { kind: 'card', id: event.card.id },
+    origin: { kind: passive ? 'graveyard' : 'card', id: event.card.id },
   };
   return { ...NO_EFFECTS, heal, cards: passive ? fxMap(side.guard.map((card) => card.id), 'cause') : NO_EFFECTS.cards };
+}
+
+const rival = (player: PlayerId): PlayerId => (player === 'p1' ? 'p2' : 'p1');
+
+/** O Roubo de vida (regras 27): a gota sai do retrato de quem apanhou, e o carimbo diz a conta ("40% de 50"), com os números do evento. */
+function lifeStealEffects(event: Extract<GameEvent, { type: 'LifeStolen' }>): BeatEffects {
+  const { player, damage, percent, gross, amount } = event;
+  return { ...NO_EFFECTS, heal: { target: player, gross, net: amount, caption: lifeStealCaption(percent, damage), origin: { kind: 'portrait', player: rival(player) } } };
+}
+
+/** O K de `defender` segurou o golpe comum: com o Roubo de vida de quem bateu ligado, o carimbo diz que não houve cura. */
+function heldEffect(defender: PlayerId, view: PlayerView): HealFx | null {
+  const attacker = rival(defender);
+  if (!lifeStealActive(attacker === view.me ? view.self : view.opponent, view.config)) return null;
+  return { target: attacker, gross: 0, net: 0, caption: LIFE_STEAL_HELD, origin: { kind: 'portrait', player: defender }, held: true };
+}
+
+/**
+ * O Roubo de vida como a mesa o mostra na batida `index` (como a `insigniaShown`): `active` é o da `view`, que já é a de depois. Ele liga na
+ * faixa do `LifeStealReady`, e não na cena do Ataque Absoluto; e a carta que reativa o Absoluto só o desliga quando entra.
+ */
+export function lifeStealShown(beats: readonly Beat[], index: number, player: PlayerId, active: boolean): boolean {
+  if (active) return !beats.some(({ event }, i) => i > index && event.type === 'LifeStealReady' && event.player === player);
+  return beats.some(({ event }, i) => i >= index && event.type === 'BuffPlayed' && event.as === 'J' && event.replaced !== undefined && event.player === player);
 }
 
 /**
@@ -366,6 +392,7 @@ export function lifeChange(event: GameEvent): { player: PlayerId; delta: number 
     case 'StealDamage':
       return event.damage > 0 ? { player: event.victim, delta: -event.damage } : null;
     case 'Healed':
+    case 'LifeStolen':
       return event.amount > 0 ? { player: event.player, delta: event.amount } : null;
     default:
       return null;
@@ -431,6 +458,11 @@ export function bannerText(event: GameEvent, names: Names): string | null {
       return ribbonText(luckDrawnRibbon(event, names));
     case 'LuckSlotEmpty':
       return LUCK_EMPTY_TEXT;
+    case 'LifeStealReady':
+      return ribbonText(lifeStealReadyRibbon(event.player, names));
+    case 'BuffPlayed':
+      // Só a batida com `ribbon` (o seu J a mais) mostra: `hasBanner`.
+      return event.as === 'J' && event.replaced ? ribbonText(ABSOLUTE_REARMED_RIBBON) : null;
     case 'ReflectCanceled':
       return 'Os Reflects se anularam';
     case 'DevastationCanceled': {
@@ -474,6 +506,8 @@ export function bannerText(event: GameEvent, names: Names): string | null {
 export function bannerRibbon(event: GameEvent, names: Names): Ribbon | null {
   if (event.type === 'InitiativeDecided') return initiativeRibbon(event, names);
   if (event.type === 'LuckSlotDrawn') return luckDrawnRibbon(event, names);
+  if (event.type === 'LifeStealReady') return lifeStealReadyRibbon(event.player, names);
+  if (event.type === 'BuffPlayed' && event.as === 'J' && event.replaced) return ABSOLUTE_REARMED_RIBBON;
   if (event.type === 'DeckReshuffled') return { title: bannerText(event, names)!, reason: RESHUFFLE_REASON };
   const title = bannerText(event, names);
   return title === null ? null : { title, reason: null };

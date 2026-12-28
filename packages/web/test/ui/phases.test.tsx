@@ -1034,8 +1034,9 @@ describe('relógio (spec §3.8, §10.3)', () => {
     // 2026-11-25 (4): os três pontos do "Enviando" do Equipar (parados com movimento reduzido).
     // 2026-12-07: os gestos dos efeitos ativos, cada um no sentido dele (o anel do escudo, a estocada e a faísca da espada, a carta da Fortaleza).
     // 2026-12-22 e 23: a luz que dá a volta na borda dos botões das jogadas especiais.
-    expect(endless.sort()).toEqual(['brasa-k', 'brilho-lider', 'brilho-quadra', 'faisca-carimbo', 'gesto-alma', 'gesto-cura', 'gesto-cura-mais', 'gesto-espelho', 'gesto-estocada', 'gesto-faisca', 'gesto-onda', 'gesto-pedra', 'luz-especial', 'ponto-enviando', 'pulso-k', 'respira']);
-    expect(css.match(/\binfinite\b/g)).toHaveLength(16);
+    // 2026-12-28 (regras 27): a gota do Roubo de vida, e o pulso lento dos 4 J com ele ligado (o mesmo dos K da cura).
+    expect(endless.sort()).toEqual(['brasa-k', 'brilho-lider', 'brilho-quadra', 'faisca-carimbo', 'gesto-alma', 'gesto-cura', 'gesto-cura-mais', 'gesto-espelho', 'gesto-estocada', 'gesto-faisca', 'gesto-onda', 'gesto-pedra', 'gesto-seiva', 'luz-especial', 'ponto-enviando', 'pulso-k', 'pulso-k', 'respira']);
+    expect(css.match(/\binfinite\b/g)).toHaveLength(18);
     expect(css).not.toMatch(/animation-iteration-count/);
   });
 

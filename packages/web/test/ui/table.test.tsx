@@ -575,8 +575,16 @@ describe('mesa: as marcas de estado só com a figura (bloco A do playtest, ponto
     expect(line(plate('Campo de Duda', 'Defesa Absoluta'))).toBe('Ataques não tiram a vida dele, e Armadilha, Roubo, Sacrifício e Devastação não pegam nele. Só o Ataque Absoluto passa. Acaba depois do seu próximo ataque.');
     first.unmount();
     mount({ ...DRAFT, self: { ...DRAFT.self, attackBuffs: ['J', 'J', 'J', 'J'] }, opponent: { ...DRAFT.opponent, attackBuffs: ['J', 'J', 'J', 'J'] } });
-    expect(line(plate('Seu campo', 'Ataque Absoluto armado'))).toBe('Com 4 J, o seu próximo ataque quebra todos os K dele e passa até pela Defesa Absoluta. Depois dele, você perde 1 J.');
-    expect(line(plate('Campo de Duda', 'Ataque Absoluto armado'))).toBe('Com 4 J, o próximo ataque dele quebra todos os seus K e passa até pela Defesa Absoluta.');
+    expect(line(plate('Seu campo', 'Ataque Absoluto armado'))).toBe('Com 4 J, o seu próximo ataque quebra todos os K dele e passa até pela Defesa Absoluta. Depois dele, os J ficam e ligam o Roubo de vida.');
+    expect(line(plate('Campo de Duda', 'Ataque Absoluto armado'))).toBe('Com 4 J, o próximo ataque dele quebra todos os seus K e passa até pela Defesa Absoluta. Depois dele, os J ficam e ligam o Roubo de vida.');
+  });
+
+  it('com o Absoluto já usado, a marca dos 4 J é a do Roubo de vida, com a porcentagem de agora (regras 27)', () => {
+    const spent = { attackBuffs: ['J', 'J', 'J', 'J'] as const, absoluteSpent: true };
+    mount({ ...DRAFT, self: { ...DRAFT.self, ...spent, attackBuffs: [...spent.attackBuffs], guard: ['K', 'K'] }, opponent: { ...DRAFT.opponent, ...spent, attackBuffs: [...spent.attackBuffs], guard: [] } });
+    expect(line(plate('Seu campo', 'Roubo de vida 40%'))).toMatch(/^O dano dos seus ataques cura você: 20%, mais 10% por K na sua Guarda\./);
+    expect(line(plate('Campo de Duda', 'Roubo de vida 20%'))).toMatch(/^O dano dos ataques dele cura ele/);
+    expect(region('Seu campo').queryByRole('button', { name: /^Ataque Absoluto armado/ })).not.toBeInTheDocument();
   });
 
   it('as duas Defesas Absolutas com os dois Ataques Absolutos armados: as placas não se contradizem (decisoes.md 2026-11-04 (1))', () => {

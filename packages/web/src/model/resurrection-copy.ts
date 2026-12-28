@@ -1,7 +1,7 @@
 // Os textos da Ressurreição no instante da quadra (ponto 16 do playtest): o painel da janela depois da revelação do Equipar e o passo
 // da fileira no cemitério, com a troca da última carta e a carta da quadra que não sai. Moram aqui, e não no `copy.ts`, para a sessão
 // do bloco A (que mexe no `copy.ts`) e esta não se cruzarem; os rótulos que já existiam ("Ressuscitar", o título do cemitério) ficam lá.
-import { buffBlock, type Card, type PlayerView, type RowName, type SpecialResurrectionChoice } from '@coringa/engine';
+import { buffBlock, lifeStealActive, type Card, type PlayerView, type RowName, type SpecialResurrectionChoice } from '@coringa/engine';
 import { cardText, ROW_NAME } from '@coringa/sim/text';
 
 /** O título do painel da janela. */
@@ -44,6 +44,7 @@ export const extraWaitingText = (name: string, card: Card): string =>
 /** Consequência de uma coleta permitida que devolve a carta à pilha. */
 export function specialReturnText(view: PlayerView, card: Card, choice: SpecialResurrectionChoice): string | undefined {
   const role = choice.wildAs ?? card.kind;
+  if (choice.buffAction) return undefined;
   const reason = role === 'A' && !choice.aceAction ? 'O Ás está sem alvo para Armadilha ou Roubo.'
     : (role === 'J' || role === 'Q') && buffBlock(view, role) === 'BUFF_LIMIT' ? `Os Bônus de ${ROW_NAME[role === 'J' ? 'ATK' : 'DEF']} estão cheios.`
     : role === 'K' && buffBlock(view, 'K') === 'BUFF_LIMIT' ? 'A Guarda já está no limite de K.'
@@ -69,6 +70,23 @@ export const resurrectProtectedText = (row: RowName, card: Card): string =>
 /** O passo do papel do Selvagem recolhido (o modal de coleta, 2026-12-15). */
 export const WILD_ROLE_PROMPT = 'Como o Selvagem volta?';
 export const EXTRA_WILD_PROMPT = 'Como usar o Selvagem?';
+
+/**
+ * O J ou a Q que chega do Slot, da Compra extra ou do cemitério com os Bônus cheios (regras 27): o que fazer com a carta. O nome de cada saída
+ * e a linha do que ela faz, ao lado do botão.
+ */
+export type BuffChoiceKind = 'REACTIVATE' | 'SACRIFICE' | 'DISCARD';
+export const BUFF_CHOICE_TEXT: Record<BuffChoiceKind, string> = { REACTIVATE: 'Reativar', SACRIFICE: 'Sacrificar', DISCARD: 'Descartar' };
+export const buffChoicePrompt = (role: 'J' | 'Q'): string => (role === 'J' ? 'Os seus 4 J já estão na mesa. O que fazer com este?' : 'As suas 4 Q já estão na mesa. O que fazer com esta?');
+export function buffChoiceLine(kind: BuffChoiceKind, role: 'J' | 'Q', view: PlayerView): string {
+  if (kind === 'REACTIVATE') {
+    return role === 'J'
+      ? 'Entra no lugar do último J e arma o Ataque Absoluto. O Roubo de vida volta depois dele.'
+      : 'Entra no lugar da última Q e liga o escudo da Defesa Absoluta.';
+  }
+  if (kind === 'SACRIFICE') return role === 'J' ? 'Vai ao cemitério e leva junto 1 J dele.' : 'Vai ao cemitério e leva junto 1 Q dele.';
+  return role === 'J' && lifeStealActive(view.self, view.config) ? 'Vai ao cemitério, e o Roubo de vida continua.' : 'Vai ao cemitério, e nada muda na mesa.';
+}
 
 /** A linha do que cada jogada imediata do Ás recolhido faz, ao lado do botão. */
 export const ACE_ACTION_LINE = {

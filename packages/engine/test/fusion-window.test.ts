@@ -101,7 +101,7 @@ describe('janela especial depois da fusão direta', () => {
   });
 
   it('a especial sem espaço volta à pilha e consome a oportunidade sem iniciar trava', () => {
-    const before = scenario({ p1: { defenseBuffs: ['Q', 'Q', 'Q', 'Q'] }, graveyard: ['Q'] });
+    const before = scenario({ p1: { defenseBuffs: ['Q', 'Q', 'Q', 'Q'], absoluteDefense: true }, graveyard: ['Q'] });
     const { state } = act(before, P1, fusion(before));
     const action = collect(state);
     const after = act(state, P1, action);

@@ -59,7 +59,8 @@ function strokesOf(events: readonly GameEvent[], round: number): Stroke[] {
     }
     const steal = event.type === 'Healed' && event.source === 'STEAL';
     const last = strokes.at(-1);
-    if (steal && last?.kind === 'roubo') last.swing += swing;
+    // O Roubo de vida (regras 27) é do mesmo lance do golpe que o deu.
+    if ((steal && last?.kind === 'roubo') || (event.type === 'LifeStolen' && last?.by === event.player)) last!.swing += swing;
     else strokes.push({ by: change.player, kind: steal ? 'roubo' : 'cura', value: swing, damage: 0, swing, round });
   }
   return strokes;

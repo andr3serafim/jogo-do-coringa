@@ -5,6 +5,7 @@
 // tipo de carta e alvo, nunca o id de uma carta da mão. Nenhuma regra do jogo mora aqui: só se
 // reaproveita o que a lista legal já diz, trocando a carta canônica pela que o jogador tocou.
 import {
+  canReactivate,
   attackPower,
   blockedActions,
   defensePower,
@@ -36,6 +37,8 @@ export interface CardPlay {
   /** `null`: a jogada não pede alvo. */
   targets: Target[] | null;
   make(targetId?: string): PlayerAction;
+  /** `PLAY_J` e `PLAY_Q` com os Bônus cheios (regras 27): a carta entra no lugar da última e reativa o Absoluto. */
+  reactivates?: true;
 }
 
 /** Uma jogada que só uma regra barra (`blockedActions`), com o código do motor: aparece apagada e explica, nunca é mandada. */
@@ -56,8 +59,11 @@ export const numericCollectionKey = (numeric?: NumericCollection): string => num
 
 export const specialCollectionKey = (special?: SpecialResurrectionChoice): string => {
   if (!special) return '';
-  const { cardId, wildAs, aceAction } = special;
-  return JSON.stringify([cardId, wildAs, aceAction?.type, aceAction?.targetId, aceAction?.type === 'STEAL' ? aceAction.row : undefined]);
+  const { cardId, wildAs, aceAction, buffAction } = special;
+  return JSON.stringify([
+    cardId, wildAs, aceAction?.type, aceAction?.targetId, aceAction?.type === 'STEAL' ? aceAction.row : undefined,
+    ...(buffAction ? [buffAction.type, buffAction.type === 'SACRIFICE' ? buffAction.targetId : undefined] : []),
+  ]);
 };
 
 export function groupSpecialCollections(choices: Iterable<SpecialResurrectionChoice>): SpecialCollections {
@@ -283,7 +289,8 @@ function playsOf(card: SpecialCard, view: PlayerView, legal: PlayerAction[], tar
       case 'PLAY_Q': {
         if (!sameKind(entry.cardId)) break;
         const type = entry.type;
-        add(type, type === 'PLAY_J' ? 'J' : 'Q', PLAY_TEXT[type], () => ({ type, cardId: card.id }));
+        const role = type === 'PLAY_J' ? 'J' : 'Q';
+        add(type, role, canReactivate(view.config, view.self, role) ? PLAY_TEXT[`REACTIVATE_${role}`] : PLAY_TEXT[type], () => ({ type, cardId: card.id }));
         break;
       }
       case 'PLAY_K': {
@@ -354,6 +361,7 @@ function playsOf(card: SpecialCard, view: PlayerView, legal: PlayerAction[], tar
       key,
       label,
       targets: list,
+      ...((key === 'PLAY_J' && canReactivate(view.config, view.self, 'J')) || (key === 'PLAY_Q' && canReactivate(view.config, view.self, 'Q')) ? { reactivates: true as const } : {}),
       make(targetId) {
         if (list && !list.some((t) => t.id === targetId)) throw new Error(`alvo inválido para "${label}"`);
         return build(targetId);

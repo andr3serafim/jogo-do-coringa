@@ -170,7 +170,7 @@ describe('USE_LUCK_SPECIAL no esquema', () => {
   const parse = (action: unknown) => parseClientMessage(JSON.stringify({ t: 'act', id: 'l1', epoch: 3, action }));
 
   it('aceita a escolha da especial sorteada, como a da coleta', () => {
-    for (const special of [{ cardId: 'a1' }, { cardId: 'w', wildAs: 'A', aceAction: { type: 'TRAP', targetId: 'q' } }, { cardId: 'w', wildAs: 'J' }]) {
+    for (const special of [{ cardId: 'a1' }, { cardId: 'w', wildAs: 'A', aceAction: { type: 'TRAP', targetId: 'q' } }, { cardId: 'w', wildAs: 'J' }, { cardId: 'j', buffAction: { type: 'SACRIFICE', targetId: 'j2' } }, { cardId: 'w', wildAs: 'Q', buffAction: { type: 'DISCARD' } }]) {
       const action = { type: 'USE_LUCK_SPECIAL', special };
       expect(parse(action)).toMatchObject({ t: 'act', action });
     }
@@ -183,6 +183,9 @@ describe('USE_LUCK_SPECIAL no esquema', () => {
       { type: 'USE_LUCK_SPECIAL' },
       { type: 'USE_LUCK_SPECIAL', special: { cardId: 'w', wildAs: 'K' } },
       { type: 'USE_LUCK_SPECIAL', special: { cardId: '' } },
+      { type: 'USE_LUCK_SPECIAL', special: { cardId: 'j', buffAction: { type: 'SACRIFICE' } } },
+      { type: 'USE_LUCK_SPECIAL', special: { cardId: 'j', buffAction: { type: 'DISCARD', targetId: 'j2' } } },
+      { type: 'USE_LUCK_SPECIAL', special: { cardId: 'j', buffAction: { type: 'REACTIVATE' } } },
       { type: 'USE_LUCK_SPECIAL', numeric: { cardId: 'n', row: 'ATK' }, special: { cardId: 'a1' } },
     ]) expect(parse(action)).toBeNull();
   });

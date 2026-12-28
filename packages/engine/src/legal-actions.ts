@@ -174,7 +174,7 @@ function resurrectOptions(view: PlayerView): Action[] {
   const actions: Action[] = numerics.map((numeric) => ({ type: 'RESURRECT', ...numeric }));
   if (!canCollectSpecial(view, self, numerics.length > 0)) return actions;
   const specialOnly = canCollectSpecial(view, self, false);
-  for (const special of specialResurrectionChoices(graveyard, view.opponent)) {
+  for (const special of specialResurrectionChoices(graveyard, view.opponent, view)) {
     if (specialOnly) actions.push({ type: 'RESURRECT_PLUS', special });
     for (const numeric of numerics) actions.push({ type: 'RESURRECT_PLUS', numeric, special });
   }
@@ -325,7 +325,7 @@ export function legalActions(view: PlayerView): Action[] {
       // A origem da fusão restringe a coleta à especial; a janela do Equipar conserva as opções da quadra.
       if (phase.player !== view.me) return [];
       if (phase.source === 'FUSION') {
-        return [{ type: 'PASS' }, ...specialResurrectionChoices(view.graveyard, view.opponent).map((special): Action => ({ type: 'RESURRECT_PLUS', special }))];
+        return [{ type: 'PASS' }, ...specialResurrectionChoices(view.graveyard, view.opponent, view).map((special): Action => ({ type: 'RESURRECT_PLUS', special }))];
       }
       return [{ type: 'PASS' }, ...resurrectOptions(view)];
     case 'EXTRA_DRAW':
@@ -349,6 +349,6 @@ export function legalActions(view: PlayerView): Action[] {
         const rows = resurrectionRows(view.config, view.self);
         return (['ATK', 'DEF'] as const).filter((row) => rows[row].kind !== 'BLOCKED').map((row): Action => ({ type: 'PLACE_EXTRA', row }));
       }
-      return specialResurrectionChoices([phase.card], view.opponent).map((special): Action => ({ type: 'USE_LUCK_SPECIAL', special }));
+      return specialResurrectionChoices([phase.card], view.opponent, { ...view, drawn: true }).map((special): Action => ({ type: 'USE_LUCK_SPECIAL', special }));
   }
 }

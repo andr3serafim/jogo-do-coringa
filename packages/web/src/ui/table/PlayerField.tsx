@@ -2,7 +2,7 @@
 // duas fileiras; no do oponente, a mão dele (o verso das cartas), a presença e o Equipar. O Coringa, o apelido e a vida moram no
 // placar do topo (sub-projeto 6 §3). Em cima o oponente (verde), embaixo você (rosa); os dois se distinguem por posição e por
 // rótulo, nunca só pela cor. O arranjo (celular em coluna, PC em colunas) é de CSS: a árvore é uma só.
-import { absoluteAttackArmed, defenseHealActive, fullDefense, graveyardIsBlocked, ownsPermanentMausoleum, type PlayerView, type PublicPlayer, type SpecialCard } from '@coringa/engine';
+import { defenseHealActive, fullDefense, graveyardIsBlocked, lifeStealActive, lifeStealPercent, ownsPermanentMausoleum, type PlayerView, type PublicPlayer, type SpecialCard } from '@coringa/engine';
 import { useId, type CSSProperties, type ReactNode } from 'react';
 import { cardDropKey, DROP, type DropKey } from '../../model/drag.ts';
 import { rowKey } from '../../model/effects.ts';
@@ -19,12 +19,13 @@ import {
   FortressIcon,
   GuardIcon,
   HealIcon,
+  LifeStealIcon,
   LockIcon,
   ReflectIcon,
   VACANCY_ART_CLASS,
   VacancyArt,
 } from './icons.tsx';
-import { plateLine } from '../../model/copy.ts';
+import { lifeStealName, plateLine } from '../../model/copy.ts';
 import { handCountText, resurrectionsText } from './labels.ts';
 import { MarkFigure, type MarkKind } from './MarkFigure.tsx';
 import { MausoleumIcon } from './MausoleumIcon.tsx';
@@ -200,9 +201,9 @@ function Zones({ player, name, view, self }: { player: PublicPlayer; name: strin
   const markIcon = 'size-4 pc:size-(--marca-figura,22px)';
   // O Mausoléu é largo e baixo (a caixa dele é 40 × 36): do tamanho das outras figuras, some no medalhão; com 35% a mais, preenche o disco.
   const mausoleumIcon = 'size-5 pc:size-[calc(var(--marca-figura,22px)*1.35)]';
-  const mark = (kind: Exclude<MarkKind, 'mausoleu'>, markName: string, art: ReactNode, count?: number) => (
+  const mark = (kind: Exclude<MarkKind, 'mausoleu'>, markName: string, art: ReactNode, count?: number, seal?: string) => (
     <li key={kind} data-placa-estado={kind}>
-      <MarkFigure kind={kind} id={`${player.id}-${kind}`} name={markName} does={plateLine(kind, self, view)} icon={art} count={count} large />
+      <MarkFigure kind={kind} id={`${player.id}-${kind}`} name={markName} does={plateLine(kind, self, view)} icon={art} count={count} seal={seal} large />
     </li>
   );
   if (player.absoluteDefense) plates.push(mark('defesa', 'Defesa Absoluta', <AbsoluteDefenseIcon className={markIcon} />));
@@ -243,7 +244,13 @@ function Zones({ player, name, view, self }: { player: PublicPlayer; name: strin
     // O número visível do selo vai no nome acessível (WCAG 2.5.3): "2 Ressurreições disponíveis".
     plates.push(mark('res', resurrectionsText(player.resurrectionCount), <ResurrectIcon className={markIcon} />, player.resurrectionCount));
   }
-  if (absoluteAttackArmed(player, view.config)) plates.push(mark('ataque', 'Ataque Absoluto armado', <AbsoluteAttackIcon className={markIcon} />));
+  // Um sinal só para os 4 J (regras 27): armado, ou, depois do Absoluto, o Roubo de vida com a porcentagem de agora. A troca segue a linha do tempo.
+  const steals = anim.lifeSteal(player.id, lifeStealActive(player, view.config));
+  if (steals) {
+    plates.push(mark('roubo', lifeStealName(player, view.config), <LifeStealIcon className={markIcon} />, undefined, `${lifeStealPercent(player, view.config)}%`));
+  } else if (player.attackBuffs.length >= view.config.buffLimit) {
+    plates.push(mark('ataque', 'Ataque Absoluto armado', <AbsoluteAttackIcon className={markIcon} />));
+  }
   // Os K das duas primeiras rodadas (regras 19) que chegaram ao limite: o Juízo Final travado, explicado na dica. Com a Guarda já abaixo
   // do limite, o selo sai (a trava só se desfaz no motor quando entra o próximo K).
   if (player.exodiaLocked === true && player.guard.length >= view.config.exodiaGuard) plates.push(mark('juizo', 'Juízo Final travado', <LockIcon className={markIcon} />));
@@ -252,7 +259,7 @@ function Zones({ player, name, view, self }: { player: PublicPlayer; name: strin
   // dela, e o escudo de ouro dos Q (a Defesa Absoluta) chega e sai com a insígnia do retrato.
   const hold = useLandingHold([...player.guard, ...player.attackBuffs, ...player.defenseBuffs].map((card) => card.id));
   const landed = hold.pending.size === 0 ? player : withoutCards(player, hold.pending);
-  const settled = { ...landed, absoluteDefense: anim.insignia(player.id, player.absoluteDefense) };
+  const settled = { ...landed, absoluteDefense: anim.insignia(player.id, player.absoluteDefense), absoluteSpent: steals };
   // A Fortaleza (os 4 Q sem o escudo) só depois que o escudo acaba de verdade: durante a cena do começo dele a insígnia ainda não chegou, e
   // os 4 Q seguem na muralha, como antes do escudo.
   const queens = zoneLevel('Q', settled, view.config);
@@ -270,7 +277,9 @@ function Zones({ player, name, view, self }: { player: PublicPlayer; name: strin
   ) : null;
   // No lado de baixo, o Mausoléu e os selos de bônus das fileiras ficam junto a elas, acima dos Bônus que podem escapar da vista no celular
   // (a gaveta da mão os cobre).
-  const nearRows = self && (permanent || temporary || hasBonus);
+  // As marcas dos 4 J (o Absoluto armado e o Roubo de vida, regras 27) também: uma vira a outra no mesmo lugar, sem mexer na mesa.
+  const fourJacks = view.config.lifeSteal !== undefined && player.attackBuffs.length >= view.config.buffLimit;
+  const nearRows = self && (permanent || temporary || hasBonus || fourJacks);
 
   // No seu campo, a zona inteira recebe a carta da mão (J, Q, K); no do oponente, cada carta é um alvo possível (A, Selvagem, Sacrifício).
   const guard = (
@@ -293,7 +302,7 @@ function Zones({ player, name, view, self }: { player: PublicPlayer; name: strin
       cards={player.attackBuffs}
       wildAs="J"
       drop={self ? DROP.attackBuffs : 'targets'}
-      power={{ kind: 'J', level: zoneLevel('J', settled, view.config) }}
+      power={{ kind: 'J', level: steals ? 4 : zoneLevel('J', settled, view.config) }}
       pending={hold.pending}
     />
   );

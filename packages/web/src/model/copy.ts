@@ -5,6 +5,7 @@ import {
   defenseHealActive,
   defenseHealOf,
   defensePower,
+  lifeStealPercent,
   openingSpecialsOn,
   type AttackPreview,
   type Card,
@@ -50,6 +51,9 @@ export const targetText = (card: Card, zone: TargetZone): string => `${cardText(
 export const PLAY_TEXT = {
   PLAY_J: 'Bônus de ataque',
   PLAY_Q: 'Bônus de defesa',
+  /** Com os Bônus cheios (regras 27), no lugar do último. */
+  REACTIVATE_J: 'Reativar o Ataque Absoluto',
+  REACTIVATE_Q: 'Reativar a Defesa Absoluta',
   TRAP: 'Armadilha',
   SACRIFICE: 'Sacrifício',
   SUPER_STEAL: 'Roubo S+',
@@ -251,13 +255,16 @@ function attackOutcomeText(p: AttackPreview, opponent: string): string {
     case 'REFLECTED':
       return `Reflect de ${opponent}: ${p.reflected > 0 ? `${p.reflected} de dano volta para você` : 'nada volta para você'}${reflectLossText(p, 'você')}`;
     case 'DAMAGE':
-      return `${p.absolute ? 'Ataque Absoluto, ' : ''}dano ${p.damage}`;
+      return `${p.absolute ? 'Ataque Absoluto, ' : ''}dano ${p.damage}${p.lifeSteal ? ` · você cura ${p.lifeSteal.heal}` : ''}`;
   }
 }
 
 /** "152 × 42 · o K de Duda absorve, dano 0": o texto do botão Atacar. Acrescenta "· derruba Duda" (ou "· derruba você", contra o Reflect). */
 export const attackPreviewText = (p: AttackPreview, opponent: string, lives: Lives): string =>
   `${p.attack} × ${p.defense} · ${attackOutcomeText(p, opponent)}${myKnockoutText(p, opponent, lives)}`;
+
+/** O Roubo de vida do golpe dele: " · Duda cura 20". */
+const threatHealText = (p: AttackPreview, opponent: string): string => (p.lifeSteal ? ` · ${opponent} cura ${p.lifeSteal.heal}` : '');
 
 /** O ataque do oponente contra a sua Defesa: "84 × sua Defesa 46 · seu K absorve, dano 0", ou "· dano 38 · derruba você". */
 export function threatPreviewText(p: AttackPreview, opponent: string, lives: Lives): string {
@@ -276,7 +283,7 @@ export function threatPreviewText(p: AttackPreview, opponent: string, lives: Liv
     case 'ABSOLUTE_DEFENSE':
       return `${p.attack} × sua Defesa ${p.defense} · sua Defesa Absoluta anula, dano 0`;
     case 'DAMAGE':
-      return `${p.attack} × sua Defesa ${p.defense} · ${p.absolute ? 'Ataque Absoluto, ' : ''}dano ${p.damage}${threatKnockoutText(p, opponent, lives)}`;
+      return `${p.attack} × sua Defesa ${p.defense} · ${p.absolute ? 'Ataque Absoluto, ' : ''}dano ${p.damage}${threatHealText(p, opponent)}${threatKnockoutText(p, opponent, lives)}`;
   }
 }
 
@@ -284,7 +291,7 @@ export const brokenLabel = (role: 'K' | 'J' | 'Q'): string => `Quebrando o ${rol
 
 /** O desfecho do seu ataque na frase curta do alvo ("110 de dano"). */
 function attackEffectText(p: AttackPreview, opponent: string): string {
-  return p.outcome === 'DAMAGE' ? `${p.absolute ? 'Ataque Absoluto, ' : ''}${p.damage} de dano` : attackOutcomeText(p, opponent);
+  return p.outcome === 'DAMAGE' ? `${p.absolute ? 'Ataque Absoluto, ' : ''}${p.damage} de dano${p.lifeSteal ? `, cura ${p.lifeSteal.heal}` : ''}` : attackOutcomeText(p, opponent);
 }
 
 /**
@@ -395,7 +402,7 @@ export function attackDeclaredText(p: AttackPreview, opponent: string, lives: Li
     case 'ABSOLUTE_DEFENSE':
       return `${head} ${p.attack} contra sua Defesa ${p.defense} → sua Defesa Absoluta anula`;
     case 'DAMAGE':
-      return `${head} ${p.attack} contra sua Defesa ${p.defense} → ${p.absolute ? 'Ataque Absoluto, ' : ''}dano ${p.damage}${threatKnockoutText(p, opponent, lives)}`;
+      return `${head} ${p.attack} contra sua Defesa ${p.defense} → ${p.absolute ? 'Ataque Absoluto, ' : ''}dano ${p.damage}${threatHealText(p, opponent)}${threatKnockoutText(p, opponent, lives)}`;
   }
 }
 
@@ -470,6 +477,20 @@ export function healCaption(card: NumCard, gross: number): string {
   return times > 1 ? `${cardText(card)} × ${times}` : cardText(card);
 }
 
+/** A conta do carimbo do Roubo de vida: "40% de 50". */
+export const lifeStealCaption = (percent: number, damage: number): string => `${percent}% de ${damage}`;
+/** O carimbo do golpe que um K segurou, com o Roubo de vida ligado: não tirou vida, não curou. */
+export const LIFE_STEAL_HELD = 'o K segurou';
+
+/** A faixa que liga o Roubo de vida, logo depois do Ataque Absoluto (regras 27): os J ficam, e o que eles passam a fazer. */
+export const lifeStealReadyRibbon = (player: PlayerId, names: Names): Ribbon =>
+  player === names.me
+    ? { title: 'Roubo de vida ligado', reason: 'os seus J ficam · parte do dano que você causar vira vida' }
+    : { title: `${names.of(player)} ligou o Roubo de vida`, reason: 'os J dele ficam · parte do dano que você levar vira vida para ele' };
+
+/** A fita do seu J a mais, que entrou no lugar do último (regras 27). */
+export const ABSOLUTE_REARMED_RIBBON: Ribbon = { title: 'Ataque Absoluto de volta', reason: 'o próximo ataque quebra todos os K dele, sem curar você' };
+
 /**
  * A faixa da primeira cura passiva da partida (bloco A dos pontos do playtest, ponto 9): a regra e a conta, com o bruto do motor
  * (`defenseHealOf`) e os Q que ele multiplica (a divisão do bruto pelo valor, como a conta da fileira). Se a vida chegou ao máximo antes, o
@@ -487,7 +508,7 @@ export function healRibbon(event: Extract<GameEvent, { type: 'Healed' }>, view: 
 }
 
 /** As placas de estado do Coringa (bloco A dos pontos do playtest, ponto 6) e a zona do Reflect. */
-export type PlateKind = 'cura' | 'res' | 'defesa' | 'fortaleza' | 'ataque' | 'reflect' | 'juizo';
+export type PlateKind = 'cura' | 'res' | 'defesa' | 'fortaleza' | 'ataque' | 'roubo' | 'reflect' | 'juizo';
 
 /**
  * O que cada marca faz, para quem nunca jogou (pedido do autor, 2026-12-07): frases inteiras, sem jargão, com a condição que a liga e,
@@ -510,9 +531,14 @@ const PLATE_LINE: Record<PlateKind, (config: PlayerView['config']) => readonly [
     `Com ${q} Q, a primeira carta da sua Defesa fica na mesa depois dos ataques. Com a fileira cheia, ela sai como sempre.`,
     `Com ${q} Q, a primeira carta da Defesa dele fica na mesa depois dos ataques. Com a fileira cheia, ela sai como sempre.`,
   ],
-  ataque: ({ buffLimit: j }) => [
-    `Com ${j} J, o seu próximo ataque quebra todos os K dele e passa até pela Defesa Absoluta. Depois dele, você perde 1 J.`,
-    `Com ${j} J, o próximo ataque dele quebra todos os seus K e passa até pela Defesa Absoluta.`,
+  ataque: ({ buffLimit: j, lifeSteal }) => [
+    `Com ${j} J, o seu próximo ataque quebra todos os K dele e passa até pela Defesa Absoluta. Depois dele, ${lifeSteal ? 'os J ficam e ligam o Roubo de vida' : 'você perde 1 J'}.`,
+    `Com ${j} J, o próximo ataque dele quebra todos os seus K e passa até pela Defesa Absoluta.${lifeSteal ? ' Depois dele, os J ficam e ligam o Roubo de vida.' : ''}`,
+  ],
+  // Regras 27: a porcentagem de agora vai no selo e no nome da marca.
+  roubo: ({ buffLimit: j, lifeSteal: rule = { base: 0, perKing: 0 } }) => [
+    `O dano dos seus ataques cura você: ${rule.base}%, mais ${rule.perKing}% por K na sua Guarda. Se um K dele segurar o golpe, não há cura. Vale enquanto você tiver ${j} J; mais um J no lugar do último arma de novo o Ataque Absoluto.`,
+    `O dano dos ataques dele cura ele: ${rule.base}%, mais ${rule.perKing}% por K na Guarda dele. Se um K seu segurar o golpe, não há cura. Vale enquanto ele tiver ${j} J.`,
   ],
   reflect: () => ['O próximo ataque dele volta contra ele.', 'O seu próximo ataque volta contra você.'],
   // Regras 19 (autor em 2026-12-21): os K da Guarda que chegaram ao limite no Equipar do começo não invocam o Juízo Final.
@@ -529,6 +555,7 @@ const PLATE_EDGE: Partial<Record<PlateKind, readonly [self: string, opponent: st
     'O seu Ataque Absoluto quebra todos os K dele antes, e esse golpe não devolve vida a ele.',
   ],
   ataque: ['O Reflect dele vai segurar o seu próximo ataque.', 'O seu Reflect vai segurar o próximo ataque dele.'],
+  roubo: ['O Reflect dele vai segurar o seu próximo ataque, e ele não cura você.', 'O seu Reflect vai segurar o próximo ataque dele, e ele não se cura.'],
   reflect: [
     'Como ele está na Defesa Absoluta, o Reflect só segura o próximo ataque dele, sem devolver.',
     'Como você está na Defesa Absoluta, o Reflect dele só segura o seu próximo ataque, sem devolver.',
@@ -551,6 +578,7 @@ function plateEdge(kind: PlateKind, owner: PlateSide, other: PlateSide, view: Pl
     case 'cura':
       return !owner.reflect && absoluteAttackArmed(other, view.config);
     case 'ataque':
+    case 'roubo':
       return Boolean(other.reflect);
     // Contra quem ataca sob Defesa Absoluta, o Reflect segura o golpe e não devolve nada.
     case 'reflect':
@@ -573,6 +601,9 @@ export function plateLine(kind: PlateKind, self: boolean, view: PlayerView): str
   if (kind === 'cura' && openingSpecialsOn(view.config, view.round)) return `${PLATE_LINE.cura(view.config)[side]} Começa a valer na 3ª rodada.`;
   return PLATE_LINE[kind](view.config)[side];
 }
+
+/** O nome da marca do Roubo de vida, com o número do selo (WCAG 2.5.3): "Roubo de vida 40%". */
+export const lifeStealName = (owner: { guard: readonly unknown[] }, config: RulesConfig): string => `Roubo de vida ${lifeStealPercent(owner, config)}%`;
 
 /** A cura na placa do momento do K, curta como as outras consequências (a da marca é a frase inteira da dica). */
 const healMomentLine = (self: boolean, guard: number): string =>
@@ -618,14 +649,14 @@ export function momentPlate(event: GameEvent, view: PlayerView, names: Names): M
       const owner = side(event.player);
       if (event.as === 'J') {
         return {
-          title: `${who} pôs ${playedText(event.card, 'J')} nos Bônus de ataque`,
+          title: event.replaced ? `${who} pôs ${playedText(event.card, 'J')} no lugar do último` : `${who} pôs ${playedText(event.card, 'J')} nos Bônus de ataque`,
           consequence: absoluteAttackArmed(owner, view.config)
             ? `${view.config.buffLimit} J: o próximo ataque dele é Absoluto`
             : `o Ataque dele vai a ${attackPower(owner)}`,
         };
       }
       return {
-        title: `${who} pôs ${playedText(event.card, 'Q')} nos Bônus de defesa`,
+        title: event.replaced ? `${who} pôs ${playedText(event.card, 'Q')} no lugar da última` : `${who} pôs ${playedText(event.card, 'Q')} nos Bônus de defesa`,
         consequence: owner.absoluteDefense ? `${view.config.buffLimit} Q: a Defesa Absoluta começa` : `a Defesa dele vai a ${defensePower(owner)}`,
       };
     }
@@ -1018,7 +1049,7 @@ export const RULES_SECTIONS: readonly RulesSection[] = [
   {
     title: 'Cartas especiais',
     items: [
-      'J (Bônus de Ataque) e Q (Bônus de Defesa): cada um soma 1 ao multiplicador de ataque ou de defesa. Cabem 4 de cada.',
+      'J (Bônus de Ataque) e Q (Bônus de Defesa): cada um soma 1 ao multiplicador de ataque ou de defesa. Cabem 4 de cada. Com os 4 já postos, mais um pode entrar no lugar do último e reativar o Absoluto (veja Combos).',
       'K (Guarda): absorve o dano, como acima. Você pode jogar vários K de uma vez; o oponente ganha uma janela de reação.',
       'Cura passiva (pela Defesa): Com 2 K ou mais na Guarda, cada numérica da sua fileira de Defesa que vai para o cemitério cura você o valor dela × (1 + número de Q), até a vida inicial. As cartas que a Devastação destrói não curam.',
       'A (Armadilha ou Roubo): como Armadilha, destrói 1 J, Q ou K do campo do oponente, no seu turno ou na janela de reação. Como Roubo, só no seu turno: leva uma numérica de qualquer fileira do oponente para o fim da fileira que você escolher; ele perde de vida o valor dela com o bônus da fileira de onde ela sai (× (1 + J) do Ataque, × (1 + Q) da Defesa, sem a quadra; o K não anula, e o roubo nunca mata) e você cura o mesmo valor, até a vida inicial. Nada disso alcança quem está no escudo da Defesa Absoluta.',
@@ -1044,13 +1075,15 @@ export const RULES_SECTIONS: readonly RulesSection[] = [
       'A numérica entra no fim de uma fileira com vaga. Com as duas fileiras cheias, ela entra no lugar da última, que vai ao cemitério. A última que faz parte da quadra fica, e a troca na Defesa aplica a cura passiva. A coleta bloqueia só a coleta de quem a fez, até o fim das 3 rodadas seguintes, incluindo Equipar e Ataque; a pilha dele fica cinza, com um cadeado.',
       'Mausoléu temporário: a terceira coleta numérica no cemitério também permite recolher 1 especial na mesma oportunidade. O Mausoléu é só de quem o ativou e dura até o fim da rodada de Ataque completa. Se nasceu no Equipar, dura até terminar a rodada de Ataque seguinte.',
       'Mausoléu permanente: funda 3 Ases da mão no seu turno. O Selvagem vale como Ás. Os três vão ao cemitério e podem ser recolhidos na coleta imediata de 1 especial, que vale mesmo durante a trava e não a inicia. A fusão mais recente controla o permanente até o fim da partida. O temporário pode continuar ativo ao mesmo tempo. Para quem não é dono, a pilha segue Cemitério, e o Mausoléu do outro aparece no campo dele. Cada ativação zera a contagem de quem ativou. A contagem de cada um cresce só enquanto ele não tem Mausoléu.',
-      'Ressurreição S+: cada quadra do dono de um Mausoléu permite recolher até 1 numérica e até 1 especial na mesma jogada. J e Q entram nos Bônus sem gastar o limite da iniciativa. A quarta Q liga o escudo. K vai para a Guarda e abre reação. Ás usa Armadilha ou Roubo comum na hora, e o Selvagem pode ser J, Q ou A. Sem espaço para equipar ou sem alvo para usar o Ás, a especial volta ao cemitério e a coleta aplica a trava.',
+      'Ressurreição S+: cada quadra do dono de um Mausoléu permite recolher até 1 numérica e até 1 especial na mesma jogada. J e Q entram nos Bônus sem gastar o limite da iniciativa. A quarta Q liga o escudo. K vai para a Guarda e abre reação. Ás usa Armadilha ou Roubo comum na hora, e o Selvagem pode ser J, Q ou A. Com 4 J ou 4 Q equipados, o J ou a Q a mais reativa o Absoluto ou serve de Sacrifício. Sem espaço para equipar ou sem alvo para usar o Ás, a especial volta ao cemitério e a coleta aplica a trava.',
       'Quina e Slot da Sorte: 5 ou mais numéricas do mesmo valor na mesma fileira formam uma quina, que também é quadra e mantém o bônus dela. Cada quina nova, ao fim da jogada que a formou, sorteia 1 carta do cemitério (na revelação do Equipar, antes da Ressurreição, primeiro quem tem a iniciativa). Com a quina que se desfaz antes do sorteio, nada sai; a sexta carta igual não abre outro Slot.',
       'Numérica sorteada: sai do cemitério e fica presa à quina; o valor dela soma na base da fileira, antes do multiplicador (Defesa ×2 do Defender incluído). Quando a quina se desfaz, a carta presa volta ao cemitério, sem curar. Com o Mausoléu de quem formou a quina (temporário ou permanente), as especiais do cemitério também entram no sorteio; sem carta elegível, a mesa avisa e a quina segue valendo como quadra.',
-      'Especial sorteada: é usada na hora, como na Ressurreição S+, e nunca vai para a mão. J e Q entram nos Bônus sem gastar o limite da iniciativa; K vai para a Guarda e abre reação; o Ás e o Selvagem pedem a sua escolha (o tempo esgotado devolve a carta ao cemitério). Sem espaço nos Bônus ou sem alvo para o Ás, a carta volta ao cemitério. O Slot não é coleta: funciona na trava e não a inicia nem renova.',
+      'Especial sorteada: é usada na hora, como na Ressurreição S+, e nunca vai para a mão. J e Q entram nos Bônus sem gastar o limite da iniciativa; K vai para a Guarda e abre reação; o Ás, o Selvagem e o J ou a Q a mais, com os 4 já equipados, pedem a sua escolha (o tempo esgotado devolve a carta ao cemitério). Sem espaço nos Bônus ou sem alvo para o Ás, a carta volta ao cemitério. O Slot não é coleta: funciona na trava e não a inicia nem renova.',
       'Compra extra: 3 ou mais numéricas do mesmo valor na mesma fileira formam uma trinca, que não soma valor. Se você está sem a iniciativa, cada trinca nova vale 1 carta do monte, comprada assim que ela se forma. Vale a do seu turno, por Roubo ou Ressurreição, usada até o ataque, e a do Equipar, da rodada 4 em diante, usada logo depois da revelação. Sem usar na hora, ou se a trinca se desfizer antes, a compra se perde. A numérica entra na fileira que você escolher; com as duas cheias, no lugar da última, que vai ao cemitério (a da quadra fica). A especial é usada na hora, como a do Slot da Sorte. Se a carta comprada formar outra trinca, vale outra Compra extra.',
-      'Defesa Absoluta (4 Q): o 4º Q liga o escudo. Até o fim do primeiro turno do oponente que termina com ataque, você é imune a dano, a Armadilha, a Roubo, a Roubo S+, a Sacrifício e a Devastação; só o Ataque Absoluto fura a imunidade a dano (quebra os seus K e causa o dano normal). Enquanto você tiver os 4 Q, a DEF segue × 5. A Fortaleza vale durante o escudo e depois dele. Após um ataque, a carta da frente da Defesa fica se a fileira tiver menos de 8 cartas. Com a fileira cheia, a frente vai para o cemitério. Quando o escudo acaba, os 4 Q ficam e podem ser alvo de Armadilha, Sacrifício e Roubo S+. Todo 4º Q que entra liga o escudo de novo.',
-      'Ataque Absoluto (4 J): multiplicador 5× e quebra todos os K do alvo. Depois do ataque, 1 J vai para o cemitério.',
+      'Defesa Absoluta (4 Q): o 4º Q liga o escudo. Até o fim do primeiro turno do oponente que termina com ataque, você é imune a dano, a Armadilha, a Roubo, a Roubo S+, a Sacrifício e a Devastação; só o Ataque Absoluto fura a imunidade a dano (quebra os seus K e causa o dano normal). Enquanto você tiver os 4 Q, a DEF segue × 5. A Fortaleza vale durante o escudo e depois dele. Após um ataque, a carta da frente da Defesa fica se a fileira tiver menos de 8 cartas. Com a fileira cheia, a frente vai para o cemitério. Quando o escudo acaba, os 4 Q ficam e podem ser alvo de Armadilha, Sacrifício e Roubo S+. Todo 4º Q que entra liga o escudo de novo. Com o escudo já acabado, uma Q a mais entra no lugar da última e também o liga.',
+      'Ataque Absoluto (4 J): multiplicador 5× e quebra todos os K do alvo, também através do escudo. Vale para um ataque, e nenhum J sai. Ele arma de novo quando você volta a ter 4 J ou põe um J a mais no lugar do último.',
+      'Roubo de vida (4 J depois do Ataque Absoluto): o ataque segue × 5, mas é comum: 1 K do alvo segura o golpe e quebra. Do dano que o oponente perder de vida, você cura 20%, mais 10% por K na sua Guarda, arredondado para cima, até a vida inicial. Sem dano, sem cura. Com menos de 4 J, ele acaba.',
+      'O J ou a Q a mais, com 4 já equipados: entra no lugar do último, que vai ao cemitério, e reativa na hora o Ataque Absoluto já usado ou o escudo já acabado. Vale da mão (conta no limite da iniciativa), do cemitério, do Slot da Sorte e da Compra extra; nestas três também serve de Sacrifício, e nas duas últimas dá para descartar.',
       'Juízo Final (4 K na Guarda): vence na hora, depois da janela de reação.',
     ],
   },

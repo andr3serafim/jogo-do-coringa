@@ -160,9 +160,12 @@ export interface Beat {
    * como `startMs`) e, no Roubo, o `value` do `StealDamage` do passo (o bruto, com o bônus da fileira do oponente). `null` nas outras.
    */
   heal: { arriveAtMs: number; stealValue: number | null } | null;
+  /** O K que segurou um ataque comum (o `GuardBroken` sem Absoluto nem Reflect no passo): com o Roubo de vida ligado, a mesa diz que não curou. */
+  stealHeld?: true;
   /**
    * A batida mostra a fita sem ser faixa (spec do ritmo de leitura, 2026-12-14): o turno do oponente que acabou sem ataque (`RowCardKept`
-   * `NO_ATTACK` da sua Defesa). Só ao vivo e com quem vê.
+   * `NO_ATTACK` da sua Defesa) e o seu J a mais que arma o Ataque Absoluto de novo (regras 27: no celular a mão cobre os Bônus). Só ao vivo e
+   * com quem vê.
    */
   ribbon?: true;
   /** A carta desta jogada veio do cemitério, identificada no evento de coleta. */
@@ -240,6 +243,7 @@ function classify(event: GameEvent): Classified {
     case 'MausoleumActivated':
     case 'MausoleumExpired':
     case 'GameOver':
+    case 'LifeStealReady':
       return plain('banner');
     case 'SpecialResurrected':
       // A jogada imediata ou o equipamento já trazem a batida que move a carta.
@@ -266,7 +270,8 @@ function classify(event: GameEvent): Classified {
     case 'CardsPlaced':
       return move(event.placements.flatMap((p) => (p.replaced ? [p.card.id, p.replaced.id] : [p.card.id])));
     case 'BuffPlayed':
-      return move([event.card.id]);
+      // Com os Bônus cheios (regras 27), a carta entra no lugar da última, que vai ao cemitério.
+      return move(event.replaced ? [event.card.id, event.replaced.id] : [event.card.id]);
     case 'Resurrected':
       return scene('RESURRECTED', [event.card.id]);
     case 'GuardPlayed':
@@ -320,6 +325,7 @@ function classify(event: GameEvent): Classified {
       return plain(isReturnedExtra(event) ? 'banner' : 'quiet');
     case 'StealDamage':
       return plain('damage');
+    case 'LifeStolen':
     case 'Healed':
       // A da reconexão (`catchUp`): o "+N" de antes, e a que não curou nada passa quieta. Ao vivo, `buildTimeline` a faz batida de cura.
       return plain(event.amount > 0 ? 'damage' : 'quiet');
@@ -348,8 +354,12 @@ function baseDuration(kind: Classified['kind'], scene: SceneKind | null): number
  */
 export function quietOnly(events: readonly GameEvent[]): boolean {
   // A cura toca ao vivo também com a vida cheia (decisoes.md 2026-11-23 (10)): nunca é quieta.
-  return events.length > 0 && events.every((event) => event.type !== 'Healed' && classify(event).kind === 'quiet');
+  return events.length > 0 && events.every((event) => event.type !== 'Healed' && event.type !== 'LifeStolen' && classify(event).kind === 'quiet');
 }
+
+/** O que é seu e ganha fita sem ser faixa: a frente da sua Defesa que fica, e o J a mais que arma o Absoluto de novo. */
+const hasOwnRibbon = (event: GameEvent): boolean =>
+  event.type === 'RowCardKept' ? event.reason === 'NO_ATTACK' : event.type === 'BuffPlayed' && event.as === 'J' && event.replaced !== undefined;
 
 export function buildTimeline(events: GameEvent[], options: TimelineOptions): Beat[] {
   if (options.mode === 'resync') return [];
@@ -359,13 +369,14 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
   const visibleEvents = !catchUp && options.skipForcedReaction
     ? events.filter((event) => event.type !== 'ReactionWindowOpened' || event.responder !== options.viewer)
     : events;
+  const plainAttack = !visibleEvents.some(({ type }) => type === 'AbsoluteAttack' || type === 'ReflectTriggered');
   // Os Slots do passo, na ordem: o índice é o que o `spin` leva (os dois lados contam igual, a partir dos mesmos eventos).
   let slots = 0;
   const items = visibleEvents.map((event, index) => {
     // A cura ao vivo (decisoes.md 2026-11-23 (9) e (10)): batida própria, sem teto, também com a vida cheia; a folga dela no relógio é
     // `healsMs` (protocolo), e no Roubo o bruto é o `value` do `StealDamage` de quem curou, mais perto antes dela no passo.
-    if (!catchUp && event.type === 'Healed') {
-      const steal = event.source === 'STEAL' ? visibleEvents.slice(0, index).findLast((before) => before.type === 'StealDamage' && before.player === event.player) : undefined;
+    if (!catchUp && (event.type === 'Healed' || event.type === 'LifeStolen')) {
+      const steal = event.type === 'Healed' && event.source === 'STEAL' ? visibleEvents.slice(0, index).findLast((before) => before.type === 'StealDamage' && before.player === event.player) : undefined;
       return {
         event,
         kind: 'heal' as Beat['kind'],
@@ -540,6 +551,8 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
     const paces = paceBeatsMs(visibleEvents, viewer);
     items.forEach((item, i) => {
       const pace = paces[i] ?? 0;
+      // A faixa da iniciativa já está fora do teto de decisão, mas divide o do ritmo (`PACE_CAP_MS`) com as outras, como na folga do protocolo.
+      if (item.event.type === 'InitiativeDecided') item.baseMs = Math.min(item.baseMs, pace);
       if (pace === 0 || item.uncapped || item.kind === 'quiet') return;
       item.baseMs = pace;
       item.uncapped = true;
@@ -618,10 +631,11 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
       moment,
       teach: item.teach,
       heal: item.kind === 'heal' ? { arriveAtMs: startMs + HEAL_MOTION.arriveAt, stealValue: item.stealValue } : null,
-      ...(options.mode === 'live' && event.type === 'RowCardKept' && event.reason === 'NO_ATTACK' && event.player === viewer ? { ribbon: true as const } : {}),
+      ...(options.mode === 'live' && 'player' in event && event.player === viewer && hasOwnRibbon(event) ? { ribbon: true as const } : {}),
       ...(fromGrave ? { fromGrave, ...(bought.has(fromGrave.id) ? { fromDeck: true as const } : {}) } : {}),
       ...(graveImpactAtMs !== undefined ? { graveImpactAtMs } : {}),
       ...(item.slot ? { slot: item.slot } : {}),
+      ...(!catchUp && event.type === 'GuardBroken' && plainAttack ? { stealHeld: true as const } : {}),
     });
     startMs += durationMs;
   }
