@@ -19,6 +19,12 @@ referência antes de aplicar qualquer coisa.
 - `private.wallet_log`: os guizos e a mochila (progressão, E3), uma linha por movimento, com guizos, itens ou os dois. O saldo é sempre a soma das
   linhas e não mora em outro lugar. Só `private.deliver` escreve ali, e a fonte da linha (`partida:…`, `nivel:5`, `carta:12`) impede pagar duas vezes.
 - `private.nicknames`: o apelido único. O que a pessoa solta fica guardado por 30 dias.
+- `private.admins`: quem administra o jogo. Só essas contas usam o painel, e quem as recusa é o banco (`private.admin`), não a tela.
+- `private.blocks`: as contas bloqueadas, com o motivo. `private.me()`, por onde passa o que a pessoa pede às funções, recusa a bloqueada com o
+  código `BLOCK`. Ficam de fora excluir a conta e as `partidas`, de propósito. O apelido quem barra é o servidor do jogo, por `is_blocked`.
+- `private.letters`: o correio. O presente entra no extrato quando a pessoa pega (`correio:<id>`) e volta se a carta for desfeita (`correio:<id>:volta`).
+  Carta desfeita não some da tabela: ganha a hora em `undone_at`. Quem muda uma carta trava o perfil antes, com `private.lock_profile`.
+- `private.visits`: quantas vezes o jogo foi aberto por dia, com e sem conta. Só totais, e por isso não sai com conta nenhuma.
 - O servidor do jogo entra com uma chave secreta só dele, `servidor_do_jogo` (**Settings → API keys**), que abre o banco inteiro. Ela mora só na
   Cloudflare, no segredo `SUPABASE_SECRET_KEY`. Para trocar: crie outra no painel, rode `pnpm exec wrangler secret put SUPABASE_SECRET_KEY` em
   `packages/server`, cole a nova e apague a velha. No meio da troca nada se perde: o recibo espera até 7 dias.
@@ -51,7 +57,21 @@ Nunca edite nem apague linha do extrato: acrescente uma. Trave o perfil antes, e
 
 Para tirar, o número vai negativo. Para dar um item, zero guizos e o item: `private.deliver('<conta>', 'autor:<motivo>', 'GIFT', 0, '{"ovo": 1}')`.
 
-Regra nova de XP, de guizos ou de apelido nasce com teste em `packages/server/test/bank`, que roda estas migrações num Postgres descartável.
+Presente mandado por carta não se corrige assim: desfaça a carta no painel, que devolve só o que a pessoa ainda tem.
+
+### Quem administra
+
+A linha entra à mão, no editor SQL do Supabase, e nunca no repositório, que é público:
+
+`insert into private.admins (account) select id from auth.users where email = '<e-mail>';`
+
+**Limpar as contas do banco leva essa linha junto:** depois de entrar no jogo de novo, ponha-a outra vez. Os acessos são o contrário: para zerá-los,
+`delete from private.visits;`.
+
+O que uma carta pode levar além dos guizos mora em `letter_items`, com os nomes da mochila: para mudar, insira a lista inteira de novo, como os outros
+números. A Moldura do Almanaque fica de fora, porque a Carta do dia promete que ela só sai dali.
+
+Regra nova de XP, de guizos, de apelido ou de correio nasce com teste em `packages/server/test/bank`, que roda estas migrações num Postgres descartável.
 
 ## Cópia de segurança
 
