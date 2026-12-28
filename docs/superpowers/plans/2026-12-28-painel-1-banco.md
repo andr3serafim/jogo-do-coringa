@@ -12,7 +12,7 @@ devolução entram por `private.deliver`, que já impede pagar duas vezes. A ún
 **Especificação:** `docs/superpowers/specs/2026-12-28-painel-jogadores-design.md` (§3, §4, §5, §8 e a parte 1 do §9). Ponto de partida: `banco-rascunho.sql` e `banco-prova.test.ts.txt`, na
 pasta do protótipo.
 
-**Estado:** aprovado pelo autor em 28/12/2026, com as três recomendações do quadro abaixo. Aplicar, mesclar e publicar esperam um sim próprio. Conferido contra a `main` `ee8b8ebc` em 28/12/2026: o rascunho passa em cima das migrações de hoje (187 testes atuais e os 2 dele), e a última migração do
+**Estado:** aprovado pelo autor em 28/12/2026, com as três recomendações do quadro abaixo. **Aplicada no banco de verdade em 28/12/2026**, como `20261228204724`, depois do ensaio desfeito e da cópia de segurança. Mesclar e publicar esperam um sim próprio. Conferido contra a `main` `ee8b8ebc` em 28/12/2026: o rascunho passa em cima das migrações de hoje (187 testes atuais e os 2 dele), e a última migração do
 banco de verdade é a da E3, `20261228161607`.
 
 ## O que o autor decide
@@ -67,7 +67,7 @@ Visto em 28/12/2026 com o rascunho num banco descartável, menos a segunda e a q
 
 | Arquivo | O que faz |
 |---|---|
-| `supabase/migrations/20261229000000_painel_correio_e_bloqueio.sql` (novo) | Tudo. O número é provisório: ao aplicar, vira o que o banco der |
+| `supabase/migrations/20261228204724_painel_correio_e_bloqueio.sql` (novo) | Tudo. O número é o que o banco deu ao aplicar |
 | `packages/server/test/bank/admin.test.ts` (novo) | Acesso, jogadores, histórico, acessos e bloqueio |
 | `packages/server/test/bank/letters.test.ts` (novo) | Mandar, ler, pegar e desfazer |
 | `packages/server/test/bank/bank.ts` | `admin(): Promise<string>`, uma conta que administra; `reset()` também esvazia `private.visits`, que não sai com as contas |
@@ -187,15 +187,15 @@ public.take_gift(letter uuid) returns jsonb                       -- o mesmo de 
 - [x] **Estragar de propósito**, um por vez, e ver um teste reprovar: tirar `admin()` de cada função do painel; tirar o desempate por `id`; trocar `game_day` por `::date`; tirar o `greatest` da volta dos guizos; marcar todas como lidas. Desfazer cada um. As travas não entram aqui: quem as prova é o repositório das cópias.
 - [x] `supabase/LEIAME.md`: as quatro tabelas; pôr quem administra (`insert into private.admins select id from auth.users where email = '<e-mail>';`, no editor do Supabase, nunca no repositório); **limpar o banco também apaga essa linha**, e é preciso pô-la de novo; `letter_items`; a carta se desfaz pelo painel, nunca apagando a linha.
 - [x] O desenho: §5 e §9 com o que o autor aprovar da tabela do alto, e o que mudou do rascunho.
-- [ ] **Repositório das cópias** (decisão 2), numa branch: em `test/origem.sql`, quem administra, um bloqueio, uma carta pega, uma por pegar e um acesso; em `test/copia.sh`, as quatro tabelas e `game_values` com um a mais; em `test/disputa.sh`, a mesma carta mandada duas vezes ao mesmo tempo → as duas respondem como mandada, e há uma; pega em duas abas → um presente; pegar contra desfazer → ou nada entrou, ou entrou e voltou, com o saldo igual ao de antes.
-- [ ] Trazer a `main`, conferir a E4, advisor e push de `painel/banco`. Só então o push da branch das cópias e o `testes.yml` dela com `-f branch=painel/banco`, que lê as migrações do GitHub. Esperado: verde. O push de lá também dispara uma execução contra a `main` do jogo, que ainda não tem as tabelas: essa sai vermelha, e é o esperado.
-- [ ] Os dois PRs, com "(não mesclar ainda)" no título. Esperado aqui: `check` e `e2e` verdes. **Parar e esperar o autor.**
+- [x] **Repositório das cópias** (decisão 2), numa branch: em `test/origem.sql`, quem administra, um bloqueio, uma carta pega, uma por pegar e um acesso; em `test/copia.sh`, as quatro tabelas e `game_values` com um a mais; em `test/disputa.sh`, a mesma carta mandada duas vezes ao mesmo tempo → as duas respondem como mandada, e há uma; pega em duas abas → um presente; pegar contra desfazer → ou nada entrou, ou entrou e voltou, com o saldo igual ao de antes.
+- [x] Trazer a `main`, conferir a E4, advisor e push de `painel/banco`. Só então o push da branch das cópias e o `testes.yml` dela com `-f branch=painel/banco`, que lê as migrações do GitHub. Esperado: verde. O push de lá também dispara uma execução contra a `main` do jogo, que ainda não tem as tabelas: essa sai vermelha, e é o esperado.
+- [x] Os dois PRs, com "(não mesclar ainda)" no título. Esperado aqui: `check` e `e2e` verdes. **Parar e esperar o autor.**
 
 ### Tarefa 7: aplicar no banco de verdade (só com o sim do autor, um por passo)
 
-- [ ] Nenhuma migração nova no banco, nenhuma da E4 a caminho, e ninguém ligando a E3 naquela hora.
-- [ ] A migração inteira num bloco que termina em erro e se desfaz, com contas de mentira: uma carta mandada, pega e desfeita, um bloqueio, um acesso e a permissão de cada papel. Conferir depois que `private.letters` não existe e que `private.me()` é a de antes.
-- [ ] `copia.yml`, verde. Aplicar, e renomear o arquivo com o número do banco. Conferir: quatro tabelas vazias, saldos e XP iguais aos de antes, o verificador como na decisão 3.
+- [x] Nenhuma migração nova no banco, nenhuma da E4 a caminho, e ninguém ligando a E3 naquela hora.
+- [x] A migração inteira num bloco que termina em erro e se desfaz, com contas de mentira: uma carta mandada, pega e desfeita, um bloqueio, um acesso e a permissão de cada papel. Conferir depois que `private.letters` não existe e que `private.me()` é a de antes.
+- [x] `copia.yml`, verde. Aplicar, e renomear o arquivo com o número do banco. Conferir: quatro tabelas vazias, saldos e XP iguais aos de antes, o verificador como na decisão 3.
 - [ ] Outra `copia.yml` e, com ela verde, `ensaio.yml`. O autor põe a linha dele em `private.admins`.
 - [ ] Com o sim dele, mesclar o PR do jogo; `testes.yml` da branch das cópias contra a `main`, verde; mesclar o das cópias. Conferir a ponta e apagar o worktree e a branch: o PR 2 ganha os seus.
 
