@@ -1,5 +1,13 @@
 -- Conquistas (progressão, E4). Nada do que a pessoa já fez é guardado: conta-se na hora, em cima dos recibos, do extrato de XP e das Cartas do dia.
--- O nome, a frase e a figura de cada uma moram na web; aqui, só o que ela pede e o que paga.
+-- O nome, a frase e a figura de cada uma moram na web; aqui, só o que ela pede e o que paga. A linha paga em `wallet_log` é a prova da conquista:
+-- a conta pode cair depois, e ela fica.
+
+-- A fonte da conquista é `conquista:<id>:<grau>`, com os guizos, e `conquista:<id>:<grau>:<item>`, com o item. O `id` e a ordem dos graus nunca mudam.
+alter table private.wallet_log
+  drop constraint wallet_log_reason_check,
+  add constraint wallet_log_reason_check check (reason in ('GAME', 'LEVEL', 'CARD', 'GIFT', 'ACHIEVEMENT')),
+  -- O que deu a conquista: `partida:<sala>:<número>`, também no treino, ou `carta:<n>`. Nula: já estava cumprida antes de ligar.
+  add column cause text check (length(cause) between 1 and 100);
 
 -- Tudo nasce desligado.
 insert into private.game_values (key, since, value) values
@@ -172,4 +180,164 @@ language sql stable security definer set search_path = '' as $$
   ) as c (id, best, current)
 $$;
 
-revoke all on function private.achievement_rule(text), private.achievement_counts(uuid) from public, anon, authenticated, service_role;
+-- A de antes, mais a causa. Um parâmetro novo cria outra função em vez de trocar a antiga, e a chamada sem ele ficaria ambígua: sai a antiga antes.
+drop function private.deliver(uuid, text, text, integer, jsonb);
+create function private.deliver(
+  player uuid, source text, reason text, coins integer, items jsonb default '{}', cause text default null
+) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare
+  moment timestamptz := date_trunc('milliseconds', clock_timestamp());
+begin
+  if deliver.coins = 0 and deliver.items = '{}' then
+    return false;
+  end if;
+  insert into private.wallet_log (account, source, reason, coins, items, cause, day, at)
+  values (player, deliver.source, deliver.reason, deliver.coins, deliver.items, deliver.cause, private.game_day(moment), moment)
+  -- Só a chave da fonte: duas Cartas no mesmo dia seguem sendo erro.
+  on conflict on constraint wallet_log_pkey do nothing;
+  return found;
+end $$;
+
+-- Paga todo grau que a conta já alcançou; o que já foi pago é ignorado. Quem chama já travou o perfil, e chama duas vezes: antes do que vai
+-- acontecer, sem causa, para as antigas não parecerem dele, e depois, com a causa. Se falhar, nada entra, quem chamou segue, e a próxima pergunta
+-- tenta de novo.
+create function private.apply_achievements(player uuid, cause text default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  catalog jsonb;
+  step record;
+  item record;
+begin
+  if private.value_of('xp_on') is distinct from '1' or private.value_of('coins_on') is distinct from '1'
+    or private.value_of('achievements_on') is distinct from '1' then
+    return;
+  end if;
+  catalog := private.value_of('achievements');
+  if jsonb_typeof(catalog) is distinct from 'array' or catalog = '[]' then
+    raise exception 'valor achievements inválido' using errcode = 'data_exception';
+  end if;
+  for step in
+    select 'conquista:' || (a.entry ->> 'id') || ':' || s.place as source, (s.step ->> 'goal')::integer as goal,
+      (s.step ->> 'coins')::integer as coins, coalesce(s.step -> 'items', '{}') as items, c.best
+    from jsonb_array_elements(catalog) with ordinality as a (entry, place)
+    left join lateral jsonb_array_elements(a.entry -> 'steps') with ordinality as s (step, place) on true
+    left join private.achievement_counts(player) as c on c.id = a.entry ->> 'id'
+    order by a.place, s.place
+  loop
+    -- Sem guizos não haveria linha, e sem ela a conquista não teria prova. O que falta é nulo, e também cai aqui.
+    if (step.goal > 0 and step.coins > 0 and step.best is not null) is not true then
+      raise exception 'valor achievements inválido' using errcode = 'data_exception';
+    end if;
+    if step.best >= step.goal then
+      perform private.deliver(player, step.source, 'ACHIEVEMENT', step.coins, cause => apply_achievements.cause);
+      for item in select e.key as name, e.value::integer as amount from jsonb_each_text(step.items) as e loop
+        perform private.deliver(
+          player, step.source || ':' || item.name, 'ACHIEVEMENT', 0, jsonb_build_object(item.name, item.amount), apply_achievements.cause
+        );
+      end loop;
+    end if;
+  end loop;
+exception when others then
+  raise warning 'conquistas pendentes: %', sqlstate;
+end $$;
+
+-- A de antes, mais as conquistas: as que já estavam cumpridas, e depois as de cada recibo.
+create or replace function private.apply_pending(player uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  profile private.profiles;
+  receipt private.receipts;
+begin
+  if private.value_of('xp_on') is distinct from '1' then
+    return;
+  end if;
+  profile := private.lock_profile(player);
+  if profile.account is null then
+    return;
+  end if;
+  perform private.apply_achievements(player);
+  for receipt in
+    select r.* from private.receipts as r
+    where r.account = player
+      and not exists (select from private.xp_log as l where l.account = r.account and l.source = r.room and l.game_no = r.game_no)
+    order by r.ended_at, r.room, r.game_no
+  loop
+    begin
+      perform private.apply_receipt(receipt);
+      perform private.apply_achievements(player, 'partida:' || receipt.room || ':' || receipt.game_no);
+    exception when others then
+      raise warning 'recibo sem XP: %', sqlstate;
+    end;
+  end loop;
+  perform private.apply_prizes(player);
+end $$;
+
+-- A de antes, mais as conquistas do treino.
+create or replace function private.record_training(id text, level text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  player uuid := private.me();
+  profile private.profiles;
+  full_xp integer := (private.value_of('xp_training') ->> level)::integer;
+  gain integer;
+begin
+  if full_xp is null or id is null or id !~ '^[0-9a-z]+(-[0-9a-z]+)*$' or length(id) > 40 then
+    raise exception 'treino inválido' using errcode = '22023';
+  end if;
+  if private.value_of('xp_on') is distinct from '1' then
+    return jsonb_build_object('xp', 0);
+  end if;
+  profile := private.lock_profile(player);
+  select l.xp into gain from private.xp_log as l where l.account = player and l.source = 'treino:' || id and l.game_no = 1;
+  if gain is null then
+    gain := least(full_xp, private.room_left(player, 'TRAINING', 'training_cap', now()));
+    if gain > 0 and profile.account is not null then
+      perform private.apply_achievements(player);
+      gain := private.write_xp(player, 'treino:' || id, 1, now(), 'TRAINING', 'TRAINING', full_xp, gain);
+      perform private.apply_achievements(player, 'partida:treino:' || id || ':1');
+    else
+      gain := 0;
+    end if;
+  end if;
+  if profile.account is not null then
+    perform private.apply_prizes(player);
+  end if;
+  return jsonb_build_object('xp', gain);
+end $$;
+
+-- A de antes, mais as conquistas que a carta deu.
+create or replace function private.turn_card(card integer) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  player uuid := private.me();
+  profile private.profiles;
+  wanted text := 'carta:' || turn_card.card;
+  state jsonb;
+  prize jsonb;
+begin
+  profile := private.lock_profile(player);
+  if profile.account is not null then
+    state := private.card_state(player);
+    if (state ->> 'open')::boolean and turn_card.card = (state ->> 'turned')::integer + 1 then
+      perform private.apply_achievements(player);
+      prize := private.card_prize(turn_card.card);
+      if not private.deliver(player, wanted, 'CARD', (prize ->> 'coins')::integer, prize -> 'items') then
+        raise exception 'carta sem prêmio' using errcode = 'data_exception';
+      end if;
+      perform private.apply_achievements(player, wanted);
+    end if;
+  end if;
+  return jsonb_build_object(
+    'card', (
+      select jsonb_build_object('number', turn_card.card, 'coins', w.coins, 'items', w.items) from private.wallet_log as w
+      where w.account = player and w.source = wanted
+    ),
+    'wallet', private.my_wallet()
+  );
+end $$;
+
+revoke all on function
+  private.achievement_rule(text), private.achievement_counts(uuid), private.apply_achievements(uuid, text),
+  private.deliver(uuid, text, text, integer, jsonb, text)
+from public, anon, authenticated, service_role;

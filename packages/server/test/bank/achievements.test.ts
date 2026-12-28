@@ -57,11 +57,16 @@ interface Step {
   coins: number;
   items?: Record<string, number>;
 }
+interface Achievement {
+  id: string;
+  secret?: boolean;
+  steps: Step[];
+}
+
+const catalog = async (): Promise<Achievement[]> =>
+  (await bank.query<{ value: Achievement[] }>(`select value from private.game_values where key = 'achievements'`))[0]!.value;
 
 describe('o catálogo', () => {
-  const catalog = async (): Promise<{ id: string; secret?: boolean; steps: Step[] }[]> =>
-    (await bank.query<{ value: { id: string; secret?: boolean; steps: Step[] }[] }>(`select value from private.game_values where key = 'achievements'`))[0]!.value;
-
   it('nasce desligado', async () => {
     expect(await bank.query(`select value from private.game_values where key = 'achievements_on'`)).toEqual([{ value: 0 }]);
   });
@@ -305,6 +310,266 @@ describe('as que contam diferentes', () => {
       [ana],
     );
     expect(await done()).toEqual({ 'da-casa': 2 });
+  });
+});
+
+describe('a entrega', () => {
+  beforeEach(async () => {
+    for (const key of ['coins_on', 'daily_on', 'achievements_on']) await bank.set(key, 1, '-infinity');
+    await bank.set('pair_wins', 1000, '-infinity');
+  });
+
+  /** O que acontece sempre que a web pergunta pelo progresso. */
+  const visit = (account = ana): Promise<unknown> => bank.query('select private.apply_pending($1)', [account]);
+  const turn = async (card: number): Promise<void> => {
+    expect((await bank.as('authenticated', 'select public.turn_card($1)', [card], ana)).code).toBeUndefined();
+  };
+  /** Quem já virou `turned` cartas, a última ontem. */
+  const veteran = (turned: number): Promise<unknown> =>
+    bank.query(
+      `insert into private.wallet_log (account, source, reason, coins, day, at)
+       select $1, 'carta:' || n, 'CARD', 1, private.game_day(now()) - ($2::integer - n + 1), now() - make_interval(days => $2::integer - n + 1)
+       from generate_series(1, $2::integer) as n`,
+      [ana, turned],
+    );
+  /** O que cada medalha pagou: `{ 'estreia:1': 10 }`, e o título na linha dele. */
+  const paid = async (account = ana): Promise<Record<string, unknown>> =>
+    Object.fromEntries((await bank.achievements(account)).map(({ medal, coins, items }) => [medal, coins === 0 ? items : coins]));
+  const causes = async (): Promise<Record<string, string | null>> =>
+    Object.fromEntries((await bank.achievements(ana)).map(({ medal, cause }) => [medal, cause]));
+  /** Muda os graus de uma conquista no catálogo. */
+  const change = async (id: string, steps: (old: Step[]) => Step[]): Promise<void> =>
+    bank.set('achievements', (await catalog()).map((one) => (one.id === id ? { ...one, steps: steps(one.steps) } : one)), '-infinity');
+  const goals = (id: string, ...wanted: number[]): Promise<void> => change(id, (old) => old.map((step, i) => ({ ...step, goal: wanted[i]! })));
+
+  const FIRST_WIN = { 'estreia:1': 10, 'primeiro-riso:1': 15 };
+
+  describe('paga uma vez', () => {
+    it('alcançar paga o grau, e a partida seguinte não paga de novo', async () => {
+      await play({ room: 'A' }, '12:00:00');
+      expect(await paid()).toEqual(FIRST_WIN);
+      await play({ room: 'B' }, '13:00:00');
+      await visit();
+      expect(await paid()).toEqual(FIRST_WIN);
+      // Duas vitórias a 11, o nível 2 e as duas conquistas.
+      expect(await bank.query('select private.coins_of($1) as total', [ana])).toEqual([{ total: 2 * 11 + 20 + 25 }]);
+    });
+
+    it('o mesmo recibo duas vezes: as mesmas linhas', async () => {
+      await play({ room: 'A' });
+      const once = await bank.achievements(ana);
+      await play({ room: 'A' });
+      expect(await bank.achievements(ana)).toEqual(once);
+    });
+
+    it('quem salta graus recebe todos', async () => {
+      await bank.set('achievements_on', 0, '-infinity');
+      for (const hour of ['08', '09', '10', '11', '12']) await play({}, `${hour}:00:00`);
+      await bank.set('achievements_on', 1, '-infinity');
+      await visit();
+      expect(await paid()).toEqual({ ...FIRST_WIN, 'embalo:1': 20, 'embalo:2': 40, 'riso-solto:1': 15 });
+    });
+
+    it('o ouro do Riso solto: 100 guizos e o título, em duas linhas', async () => {
+      await goals('riso-solto', 1, 2, 3);
+      for (const hour of ['08', '09', '10']) await play({}, `${hour}:00:00`);
+      expect(await paid()).toMatchObject({
+        'riso-solto:1': 15,
+        'riso-solto:2': 40,
+        'riso-solto:3': 100,
+        'riso-solto:3:titulo-cem-risos': { 'titulo-cem-risos': 1 },
+      });
+      const all = await causes();
+      expect(all['riso-solto:3']).toMatch(/^partida:/);
+      expect(all['riso-solto:3:titulo-cem-risos']).toBe(all['riso-solto:3']);
+    });
+
+    it('um título posto depois chega sozinho a quem já tem a medalha', async () => {
+      await play();
+      await change('estreia', ([step]) => [{ ...step!, items: { 'titulo-novo': 1 } }]);
+      await visit();
+      await visit();
+      expect(await paid()).toEqual({ ...FIRST_WIN, 'estreia:1:titulo-novo': { 'titulo-novo': 1 } });
+    });
+  });
+
+  describe('não volta atrás', () => {
+    it('o adversário exclui a conta: a medalha da Roda grande fica, e alcançar de novo não paga', async () => {
+      const [caio, davi, eva] = [await bank.account(), await bank.account(), await bank.account()];
+      await play({ ...LOSS }, '08:00:00');
+      await play({ ...LOSS, opponent: caio }, '09:00:00');
+      await play({ ...LOSS, opponent: davi }, '10:00:00');
+      const before = await bank.achievements(ana);
+      expect(await paid()).toEqual({ 'estreia:1': 10, 'roda-grande:1': 15 });
+
+      await bank.query('delete from auth.users where id = $1', [davi]);
+      await visit();
+      expect(await countOf('roda-grande')).toEqual({ best: 2, current: 2 });
+      expect(await bank.achievements(ana)).toEqual(before);
+
+      await play({ ...LOSS, opponent: eva }, '11:00:00');
+      expect(await countOf('roda-grande')).toEqual({ best: 3, current: 3 });
+      expect(await bank.achievements(ana)).toEqual(before);
+    });
+
+    it('a derrota que chega atrasada parte o Embalo ao meio, e a medalha fica', async () => {
+      for (const hour of ['08', '09', '11']) await play({}, `${hour}:00:00`);
+      expect(await paid()).toEqual({ ...FIRST_WIN, 'embalo:1': 20 });
+      const before = await bank.achievements(ana);
+
+      await play(LOSS, '10:00:00');
+      expect(await countOf('embalo')).toEqual({ best: 2, current: 1 });
+      expect(await bank.achievements(ana)).toEqual(before);
+
+      for (const hour of ['12', '13']) await play({}, `${hour}:00:00`);
+      expect(await countOf('embalo')).toEqual({ best: 3, current: 3 });
+      expect((await paid())['embalo:1']).toBe(20);
+      expect((await causes())['embalo:1']).toBe(before.find(({ medal }) => medal === 'embalo:1')!.cause);
+    });
+
+    it('subir a meta não tira nem paga outra vez; baixar paga na próxima pergunta', async () => {
+      await goals('riso-solto', 2, 4, 100);
+      for (const hour of ['08', '09']) await play({}, `${hour}:00:00`);
+      expect(await paid()).toEqual({ ...FIRST_WIN, 'riso-solto:1': 15 });
+
+      await goals('riso-solto', 3, 4, 100);
+      await visit();
+      await play({}, '10:00:00');
+      expect(await paid()).toEqual({ ...FIRST_WIN, 'riso-solto:1': 15, 'embalo:1': 20 });
+
+      await goals('riso-solto', 2, 3, 100);
+      await visit();
+      expect(await bank.achievements(ana)).toContainEqual({ medal: 'riso-solto:2', coins: 40, items: {}, cause: null });
+    });
+  });
+
+  describe('a causa', () => {
+    it('três recibos de uma vez: cada medalha é da partida que a deu', async () => {
+      await bank.set('xp_on', 0, '-infinity');
+      await play({ ...LOSS, room: 'A' }, '08:00:00');
+      await play({ room: 'B', gameNo: 2 }, '09:00:00');
+      await play({ ...LOSS, room: 'C' }, '10:00:00');
+      expect(await paid()).toEqual({});
+      await bank.set('xp_on', 1, '-infinity');
+      await visit();
+      expect(await causes()).toEqual({ 'estreia:1': 'partida:A:1', 'me-da-outra:1': 'partida:B:2', 'primeiro-riso:1': 'partida:B:2' });
+    });
+
+    it('as de antes de ligar não têm causa, e a partida seguinte só leva as dela', async () => {
+      await bank.set('achievements_on', 0, '-infinity');
+      await play({ room: 'A' }, '08:00:00');
+      await bank.set('achievements_on', 1, '-infinity');
+      await play({ room: 'B', feats: { quads: 1 } }, '09:00:00');
+      expect(await causes()).toEqual({ 'estreia:1': null, 'primeiro-riso:1': null, 'quatro-na-mesa:1': 'partida:B:1' });
+    });
+
+    it('ligar depois paga o mesmo que ligar desde o começo', async () => {
+      const caio = await bank.account();
+      const games: Game[] = [{ feats: { quads: 1, steals: 6 } }, { gameNo: 2, hp: 300 }, { hp: 800, hpLeft: 60, ...EXODIA }, LOSS, { origin: 'QUEUE', feats: { steals: 6 } }];
+      const playAll = async (account: string): Promise<void> => {
+        for (const [i, game] of games.entries()) {
+          await bank.receipt(account, { opponent: bia, ...game, feats: (game.feats ?? {}) as Feats, endedAt: at(`${10 + i}:00:00`) });
+        }
+      };
+      await playAll(ana);
+      await bank.set('achievements_on', 0, '-infinity');
+      await playAll(caio);
+      expect(await paid(caio)).toEqual({});
+      await bank.set('achievements_on', 1, '-infinity');
+      await visit(caio);
+      expect(Object.keys(await paid(caio)).length).toBeGreaterThan(8);
+      expect(await paid(caio)).toEqual(await paid(ana));
+    });
+
+    it('a 7ª carta dá a Da casa, e pedi-la de novo não paga outra vez', async () => {
+      await veteran(6);
+      await turn(7);
+      await turn(7);
+      expect(await bank.achievements(ana)).toEqual([{ medal: 'da-casa:1', coins: 10, items: {}, cause: 'carta:7' }]);
+    });
+
+    it('ligar e virar a carta sem outra pergunta antes: as antigas não são dela', async () => {
+      await bank.set('achievements_on', 0, '-infinity');
+      await play();
+      await veteran(6);
+      await bank.set('achievements_on', 1, '-infinity');
+      await turn(7);
+      expect(await causes()).toEqual({ 'da-casa:1': 'carta:7', 'estreia:1': null, 'primeiro-riso:1': null });
+    });
+
+    it('o treino que dá a dele, e não as de antes', async () => {
+      await bank.set('achievements_on', 0, '-infinity');
+      await train('a1', 'facil');
+      await bank.set('achievements_on', 1, '-infinity');
+      await train('a2', 'dificil');
+      await train('a2', 'dificil');
+      expect(await causes()).toEqual({ 'aquecimento:1': null, 'domador-de-robos:1': 'partida:treino:a2:1' });
+    });
+  });
+
+  describe('desligar e errar', () => {
+    /** Uma partida, um treino e uma carta, cada um com a sua conquista. */
+    const everything = async (): Promise<void> => {
+      await play();
+      await train('a1', 'facil');
+      await turn(7);
+    };
+    const ALL = { ...FIRST_WIN, 'aquecimento:1': 5, 'da-casa:1': 10 };
+
+    it.each(['achievements_on', 'coins_on', 'xp_on'])('com %s em 0, nada; ligar paga o que esperava', async (key) => {
+      await veteran(6);
+      await bank.set(key, 0, '-infinity');
+      await everything();
+      expect(await paid()).toEqual({});
+      await bank.set(key, 1, '-infinity');
+      await visit();
+      expect(await paid()).toMatchObject(FIRST_WIN);
+    });
+
+    const step = { goal: 1, medal: 'bronze', coins: 10 };
+    it.each<[string, unknown]>([
+      ['achievements', undefined],
+      ['achievements', 'lixo'],
+      ['achievements', []],
+      ['achievements', [{ id: 'estreia' }]],
+      ['achievements', [{ id: 'estreia', steps: [] }]],
+      ['achievements', [{ steps: [step] }]],
+      ['achievements', [{ id: 'sem-contagem', steps: [step] }]],
+      ['achievements', [{ id: 'estreia', steps: [{ ...step, goal: undefined }] }]],
+      ['achievements', [{ id: 'estreia', steps: [{ ...step, coins: undefined }] }]],
+      ['achievements', [{ id: 'estreia', steps: [{ ...step, coins: 0 }] }]],
+      ['achievements', [{ id: 'estreia', steps: [{ ...step, coins: -5 }] }]],
+      ['achievements', [{ id: 'estreia', steps: [{ ...step, coins: 'muitos' }] }]],
+      ['achievements', [{ id: 'estreia', steps: [{ ...step, items: 'lixo' }] }]],
+      // O erro no fim da lista também desfaz o que veio antes dele.
+      ['achievements', [{ id: 'estreia', steps: [step] }, { id: 'muralha', steps: [{ ...step, coins: 0 }] }]],
+      ['achievement_rules', undefined],
+    ])('%s estragado (%j): o resto entra, nada é pago errado, e o conserto paga tudo', async (key, broken) => {
+      await veteran(6);
+      const [value] = await bank.query<{ value: unknown }>('delete from private.game_values where key = $1 returning value', [key]);
+      if (broken !== undefined) await bank.set(key, broken, '-infinity');
+      await everything();
+      expect((await bank.log(ana)).map(({ xp }) => xp)).toEqual([100, 10]);
+      const moves = (await bank.wallet(ana)).map(({ source }) => source);
+      expect(moves).toEqual(expect.arrayContaining([expect.stringMatching(/^partida:/), 'nivel:2', 'carta:7']));
+      expect(await paid()).toEqual({});
+      expect(bank.warnings.length).toBeGreaterThan(0);
+      for (const warning of bank.warnings) expect(warning).toMatch(/^conquistas pendentes: [0-9A-Z]{5}$/);
+
+      await bank.set(key, value!.value, '-infinity');
+      await visit();
+      expect(await paid()).toEqual(ALL);
+      expect(new Set(Object.values(await causes()))).toEqual(new Set([null]));
+    });
+  });
+
+  it('há uma função só que paga, e ninguém a chama pela API', async () => {
+    expect(await bank.query(`select count(*)::integer as n from pg_proc where proname = 'deliver'`)).toEqual([{ n: 1 }]);
+    for (const role of ['anon', 'authenticated', 'service_role'] as const) {
+      for (const call of [`private.deliver('${ana}', 'autor:x', 'GIFT', 5)`, `private.apply_achievements('${ana}')`]) {
+        expect((await bank.as(role, `select ${call}`, [], ana)).code, `${role}: ${call}`).toBe('42501');
+      }
+    }
   });
 });
 

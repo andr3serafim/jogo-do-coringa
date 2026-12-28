@@ -166,16 +166,17 @@ private.apply_achievements(player uuid, cause text default null) returns void
 - **Armadilha:** `create or replace` com um parâmetro a mais cria uma segunda `deliver`, e a chamada antiga fica ambígua. Apague a de cinco parâmetros antes, e refaça o `revoke`.
 - Fontes: `conquista:<id>:<grau>` para os guizos e `conquista:<id>:<grau>:<item>` para o título, como nos níveis: um título novo chega a quem já tem a medalha.
 - A linha é a prova da conquista, e `deliver` não escreve linha vazia: grau com `coins` de zero ou menos é catálogo estragado, e dá erro.
-- `apply_achievements` paga todo grau cuja meta coube em `best`. Um bloco de exceção só; no aviso, só o código do erro.
+- `apply_achievements` paga todo grau cuja meta coube em `best`. Um bloco de exceção só; no aviso, só o código do erro. Pede `achievements_on`, `coins_on` e `xp_on` ligados: a Carta não olha o XP, e pagaria conquistas que a tela não mostra.
+- Catálogo estragado é erro mesmo no grau que a pessoa ainda não alcançou: lista vazia, conquista sem graus, meta ou guizos faltando, `id` sem contagem.
 - **Quando se avalia:** em `apply_pending`, uma vez antes do laço, sem causa, e uma depois de cada recibo aplicado, com a dele. Em `record_training`, o mesmo em volta de `write_xp`. Em `turn_card`, antes de entregar a carta, sem causa, e
   depois, com `carta:<n>`: quem estava com a Jornada aberta na hora de ligar veria as antigas como se fossem da carta. Os prêmios de nível seguem no fim, como hoje.
 
-- [ ] **Testes que falham, pagar uma vez:** alcançar → uma linha com os guizos do grau; a partida seguinte → nenhuma a mais; saltar de 0 a 5 no Embalo → bronze e prata; o ouro do Riso solto → 100 guizos e o título, em duas linhas.
-- [ ] **Testes que falham, não volta atrás:** excluir um adversário da Roda grande; receber uma derrota de dois dias atrás no meio do Embalo; subir a meta → nada sai, e alcançar de novo não paga. Baixar a meta → paga na próxima pergunta.
-- [ ] **Testes que falham, a causa:** três recibos pendentes, em que o segundo dá a conquista → a causa é a dele; ligar com partidas antigas → causa nula, e ligar depois paga o mesmo que ligar desde o começo; a 7ª carta → `carta:7`; ligar e virar a
+- [x] **Testes que falham, pagar uma vez:** alcançar → uma linha com os guizos do grau; a partida seguinte → nenhuma a mais; saltar de 0 a 5 no Embalo → bronze e prata; o ouro do Riso solto → 100 guizos e o título, em duas linhas.
+- [x] **Testes que falham, não volta atrás:** excluir um adversário da Roda grande; receber uma derrota de dois dias atrás no meio do Embalo; subir a meta → nada sai, e alcançar de novo não paga. Baixar a meta → paga na próxima pergunta.
+- [x] **Testes que falham, a causa:** três recibos pendentes, em que o segundo dá a conquista → a causa é a dele; ligar com partidas antigas → causa nula, e ligar depois paga o mesmo que ligar desde o começo; a 7ª carta → `carta:7`; ligar e virar a
   carta sem outra pergunta antes → as antigas com causa nula, e a resposta só com o que a carta deu; o treino → a partida dele; o mesmo recibo duas vezes → uma linha.
-- [ ] **Testes que falham, desligar e errar:** `achievements_on` ou `coins_on` em 0 → nada; catálogo estragado → o XP, os guizos, o nível e a carta entram, há um aviso sem conta, e tudo é pago quando ele volta.
-- [ ] Ver falhar, escrever, ver passar com `xp`, `wallet`, `card` e `progress.test.ts`, que não mudam. Commit.
+- [x] **Testes que falham, desligar e errar:** `achievements_on` ou `coins_on` em 0 → nada; catálogo estragado → o XP, os guizos, o nível e a carta entram, há um aviso sem conta, e tudo é pago quando ele volta.
+- [x] Ver falhar, escrever, ver passar com `xp`, `wallet`, `card` e `progress.test.ts`, que não mudam. Commit.
 
 ### Tarefa 3: o que a web lê
 
