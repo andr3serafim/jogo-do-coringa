@@ -118,6 +118,9 @@ test('o XP chega depois do fim da partida, e a Revanche e as saídas seguem à v
     await expect(end).toContainText('Nível 9!');
     await expect(end).toContainText('+150 XP');
     await settled(page);
+    // A comemoração do nível novo passa sozinha, e a barra para.
+    await expect(end.locator('[data-xp-fim]:not([data-crescendo])')).toBeVisible();
+    await expect(end.locator('[data-subida]')).toHaveCount(0);
     await expectWhollyInView(page, {
       revanche: end.getByRole('button', { name: 'Revanche' }),
       rever: end.getByRole('button', { name: 'Rever a partida' }),
@@ -147,7 +150,7 @@ async function winTraining(page: Page): Promise<void> {
   await playUntil(page, () => endPanel(page).isVisible(), { timeoutMs: 80_000 });
 }
 
-test('vencer o Bot no treino dá XP, e a Revanche e as saídas seguem à vista no celular pequeno', async ({ page }) => {
+test('vencer o Bot no treino dá XP e sobe de nível, com a comemoração, e a Revanche e as saídas seguem à vista no celular pequeno', async ({ page }) => {
   const guard = failOnConsoleErrors(page);
   const wins: { id: string; level: string }[] = [];
   await mockAccount(page, {
@@ -156,14 +159,22 @@ test('vencer o Bot no treino dá XP, e a Revanche e as saídas seguem à vista n
       wins.push(win);
       return { xp: 10 };
     },
-    progress: () => progressOfLevel9({ games: wins.map(() => xpGame({ code: null, reason: 'TRAINING', pool: 'TRAINING', xp: 10, fullXp: 10 })) }),
+    // Faltavam 5 para o nível 9: a barra do 8 enche, vem a comemoração, e a do 9 começa.
+    progress: () =>
+      progressOfLevel9(
+        wins.length === 0
+          ? { xp: 2595, level: 8, have: 395, games: [] }
+          : { xp: 2605, have: 5, games: [xpGame({ code: null, reason: 'TRAINING', pool: 'TRAINING', xp: 10, fullXp: 10, levelBefore: 8 })] },
+      ),
   });
   await winTraining(page);
   const end = endPanel(page);
   await expect(end).toContainText('+10 XP');
-  await expect(end).toContainText('Nível 9');
-  // A barra cresce de 310 a 320, e para.
-  await expect(end.locator('[data-xp-fim]:not([data-crescendo]) .xp-nivel')).toContainText('320 de 400');
+  const party = end.locator('[data-subida]');
+  await expect(party).toContainText('Nível 9!');
+  await expect(party).toHaveCount(0);
+  await expect(end.locator('[data-xp-fim]:not([data-crescendo]) .xp-nivel')).toContainText('Nível 9!');
+  await expect(end).toContainText('5 de 400');
   expect(wins).toEqual([{ id: expect.stringMatching(/^[0-9a-z]+-[0-9a-z]+$/), level: 'facil' }]);
 
   await page.setViewportSize({ width: 360, height: 640 });

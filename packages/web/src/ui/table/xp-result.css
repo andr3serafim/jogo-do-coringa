@@ -97,6 +97,22 @@
   box-shadow: 3px 0 0 var(--color-papel);
 }
 
+.xp-barra {
+  position: relative;
+  display: block;
+}
+
+.xp-faiscas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.xp-brasa {
+  position: absolute;
+  border-radius: 50%;
+}
+
 .xp-troca {
   display: inline-grid;
 }

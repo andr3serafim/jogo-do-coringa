@@ -12,7 +12,7 @@ import { LevelBar } from '../level/LevelBar.tsx';
 import { LevelFrame } from '../level/LevelFrame.tsx';
 import { AccountPhoto } from '../menu/AccountPhoto.tsx';
 import { useProgress } from '../progress-context.ts';
-import { Turn, useGrowing, XpRegion } from './XpGrowing.tsx';
+import { Sparkling, Turn, useGrowing, XpRegion } from './XpGrowing.tsx';
 import './xp-result.css';
 
 export interface XpResultProps {
@@ -105,7 +105,14 @@ function Count(end: { have: number; need: number }) {
 }
 
 /** A barra do nível, no passo de agora quando ela cresce. */
-const Bar = (end: Parameters<typeof LevelBar>[0]) => <LevelBar {...(useGrowing() ?? end)} />;
+function Bar(end: Parameters<typeof LevelBar>[0]) {
+  const { have, need, from } = useGrowing() ?? end;
+  return (
+    <Sparkling>
+      <LevelBar have={have} need={need} from={from} />
+    </Sparkling>
+  );
+}
 
 interface GainProps {
   xp: number;

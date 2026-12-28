@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameXp } from '../../src/model/game-xp.ts';
 import type { XpGame } from '../../src/model/progress.ts';
-import { growthAt, growthOf, levelBeforeGame, XP_GROWTH, type LevelFill } from '../../src/model/xp-growth.ts';
+import { growthAt, growthOf, LEVEL_UP, levelBeforeGame, skipTo, XP_GROWTH, type LevelFill } from '../../src/model/xp-growth.ts';
 import { progressOfLevel9, xpGame } from '../progress-fixtures.ts';
 
 const { waitMs, fillMs, fullMs } = XP_GROWTH;
@@ -31,7 +31,7 @@ describe('levelBeforeGame', () => {
 
 describe('growthOf', () => {
   it('só o que entrou cresce', () => {
-    expect(growthOf(line({ xp: 100 }))).toEqual({ from: 220, have: 320, need: 400, before: null });
+    expect(growthOf(line({ xp: 100 }))).toEqual({ from: 220, have: 320, need: 400, before: null, up: false });
     expect(growthOf(line({ xp: 0 }))).toBeNull();
     expect(growthOf(line({ xp: -50, reason: 'LEFT' }))).toBeNull();
     expect(growthOf({ kind: 'waiting' })).toBeNull();
@@ -40,28 +40,39 @@ describe('growthOf', () => {
 });
 
 describe('growthAt', () => {
-  it('no mesmo nível: espera, enche sem voltar e para no número do banco', () => {
+  const still = { filling: false, scene: null, done: false };
+
+  it('no mesmo nível: espera, enche sem voltar e para no número do banco, sem comemoração', () => {
     const growth = growthOf(line({ xp: 100 }))!;
-    for (const ms of [0, waitMs]) expect(growthAt(growth, ms)).toEqual({ from: 220, have: 220, need: 400, old: false, done: false });
-    const steps = Array.from({ length: 40 }, (_, i) => growthAt(growth, waitMs + (fillMs * i) / 39).have);
-    expect(steps).toEqual([...steps].sort((a, b) => a - b));
-    expect(new Set(steps).size).toBeGreaterThan(20);
-    expect(growthAt(growth, waitMs + fillMs)).toEqual({ from: 220, have: 320, need: 400, old: false, done: true });
+    for (const ms of [0, waitMs]) expect(growthAt(growth, ms)).toEqual({ from: 220, have: 220, need: 400, old: false, ...still });
+    const steps = Array.from({ length: 40 }, (_, i) => growthAt(growth, waitMs + (fillMs * i) / 39));
+    expect(steps.map(({ have }) => have)).toEqual(steps.map(({ have }) => have).sort((a, b) => a - b));
+    expect(new Set(steps.map(({ have }) => have)).size).toBeGreaterThan(20);
+    expect(steps.every(({ scene }) => scene === null)).toBe(true);
+    expect(steps[20]?.filling).toBe(true);
+    expect(growthAt(growth, waitMs + fillMs)).toEqual({ from: 220, have: 320, need: 400, old: false, ...still, done: true });
     expect(growthAt(growth, 60_000).have).toBe(320);
   });
 
-  it('ao subir: o nível de antes enche até o fim, e o novo começa do zero', () => {
+  it('ao subir: o nível de antes enche até o fim, vem a comemoração, e o novo começa do zero', () => {
     const growth = growthOf(line({ xp: 150, levelBefore: 8 }, 80, { have: 330, need: 500 }))!;
-    const turn = waitMs + fillMs + fullMs;
-    expect(growthAt(growth, 0)).toEqual({ from: 330, have: 330, need: 500, old: true, done: false });
-    expect(growthAt(growth, waitMs + fillMs)).toEqual({ from: 330, have: 500, need: 500, old: true, done: false });
-    expect(growthAt(growth, turn)).toEqual({ from: 0, have: 0, need: 400, old: false, done: false });
-    expect(growthAt(growth, turn + fillMs)).toEqual({ from: 0, have: 80, need: 400, old: false, done: true });
+    const scene = waitMs + fillMs + fullMs;
+    const old = { from: 330, need: 500, old: true, ...still };
+    const fresh = { from: 0, need: 400, old: false, ...still };
+    expect(growthAt(growth, 0)).toEqual({ ...old, have: 330 });
+    expect(growthAt(growth, waitMs + fillMs)).toEqual({ ...old, have: 500 });
+    expect(growthAt(growth, scene)).toEqual({ ...old, have: 500, scene: 'charge' });
+    expect(growthAt(growth, scene + LEVEL_UP.hitMs)).toEqual({ ...fresh, have: 0, scene: 'hit' });
+    expect(growthAt(growth, scene + LEVEL_UP.leaveMs)).toEqual({ ...fresh, have: 0, scene: 'leave' });
+    expect(skipTo(growth)).toBe(scene + LEVEL_UP.leaveMs);
+    expect(growthAt(growth, scene + LEVEL_UP.totalMs)).toEqual({ ...fresh, have: 0 });
+    expect(growthAt(growth, scene + LEVEL_UP.totalMs + fillMs)).toEqual({ ...fresh, have: 80, done: true });
   });
 
-  it('ao subir sem saber como estava antes, só o nível novo enche', () => {
+  it('ao subir sem saber como estava antes, há comemoração, e só o nível novo enche', () => {
     const growth = growthOf(line({ xp: 150, levelBefore: 8 }, 80))!;
-    expect(growthAt(growth, 0)).toMatchObject({ from: 0, have: 0, old: false });
-    expect(growthAt(growth, waitMs + fillMs)).toMatchObject({ have: 80, done: true });
+    expect(growthAt(growth, 0)).toMatchObject({ from: 0, have: 0, old: false, scene: null });
+    expect(growthAt(growth, waitMs)).toMatchObject({ have: 0, scene: 'charge' });
+    expect(growthAt(growth, waitMs + LEVEL_UP.totalMs + fillMs)).toMatchObject({ have: 80, done: true });
   });
 });
