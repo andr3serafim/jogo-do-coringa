@@ -170,6 +170,8 @@ describe('o XP no fim da partida', () => {
     await m.wait(100);
     expect(party()).toHaveAttribute('data-subida', 'leave');
     expect(party()?.querySelector('.subida-naipe')).toBeNull();
+    // Quem volta para o painel já é a nova.
+    expect(party()?.querySelector('.nivel-placa')).toHaveTextContent('9');
     // `false`: alguém cancelou o evento.
     expect(fireEvent.keyUp(rematch, { key: ' ' })).toBe(false);
     expect(fireEvent.keyUp(rematch, { key: ' ' })).toBe(true);

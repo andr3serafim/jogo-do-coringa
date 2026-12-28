@@ -9,16 +9,21 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: color-mix(in oklab, var(--color-tinta) 94%, transparent);
   color: var(--color-papel);
   text-align: center;
   cursor: pointer;
-  animation: subida-fundo 0.22s ease-out;
 }
 
-.subida[data-subida='leave'] {
-  opacity: 0;
-  transition: opacity 0.24s ease-in;
+.subida-fundo {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--color-tinta) 94%, transparent);
+  animation: subida-escurece 0.22s ease-out;
+}
+
+/* A insígnia do painel está no meio da tela. */
+.xp-fim:has(.subida) .xp-troca .nivel-retrato {
+  visibility: hidden;
 }
 
 .subida-camada {
@@ -64,25 +69,37 @@
   place-items: center;
 }
 
+.subida-voo,
 .subida-moldura {
   display: block;
+}
+
+/* A placa na proporção da insígnia do painel: ela sai e volta sem mudar de tamanho. */
+.subida-moldura .nivel-placa {
+  bottom: -7%;
+  min-width: calc(var(--lado) * 0.342);
+  padding: calc(var(--lado) * 0.013) calc(var(--lado) * 0.066);
+  border-width: calc(var(--lado) * 0.026);
+  font-size: calc(var(--lado) * 0.171);
 }
 
 .subida-moldura .nivel-retrato {
   --lado: var(--lado-cena);
 }
 
-/* A de antes chega pequena, cresce e treme cada vez mais, até bater. */
+/* A de antes chega do painel (o voo é do `LevelUp.tsx`) e treme cada vez mais, até bater. */
 .subida:not([data-bateu]) .subida-moldura {
-  animation:
-    subida-chega 0.32s cubic-bezier(0.2, 1.3, 0.4, 1),
-    subida-treme 0.45s 0.3s linear both;
+  animation: subida-treme 0.42s 0.34s linear forwards;
 }
 
 .subida[data-bateu] .subida-moldura {
   animation:
     subida-bate 0.6s cubic-bezier(0.16, 1.5, 0.35, 1),
     subida-respira 1.5s 0.6s ease-in-out infinite alternate;
+}
+
+.subida[data-bateu] .nivel-placa {
+  animation: subida-placa 0.5s 0.12s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
 }
 
 /* A onda da batida. */
@@ -115,7 +132,6 @@
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  animation: subida-sobe 0.3s 0.12s ease-out backwards;
 }
 
 .subida-carimbo {
@@ -129,7 +145,6 @@
   text-transform: uppercase;
   white-space: nowrap;
   transform: rotate(-4deg);
-  animation: subida-carimba 0.4s 0.2s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
 }
 
 .subida-patente {
@@ -137,7 +152,19 @@
   font-family: var(--font-madeira);
   font-size: clamp(18px, 3.6vmin, 28px);
   line-height: 1.1;
-  animation: subida-sobe 0.35s 0.55s ease-out backwards;
+}
+
+/* Só na batida: escondido, o texto gastaria a entrada dele durante a carga. */
+.subida[data-bateu] .subida-chamada {
+  animation: subida-sobe 0.3s 0.28s ease-out backwards;
+}
+
+.subida[data-bateu] .subida-carimbo {
+  animation: subida-carimba 0.4s 0.2s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+
+.subida[data-bateu] .subida-patente {
+  animation: subida-sobe 0.35s 0.6s ease-out backwards;
 }
 
 .subida-naipe {
@@ -147,7 +174,18 @@
   line-height: 1;
 }
 
-@keyframes subida-fundo {
+/* A saída, por último: apaga também o que a batida acendeu, e só a insígnia segue, de volta ao painel. */
+.subida[data-subida='leave'] .subida-fundo {
+  opacity: 0;
+  transition: opacity 0.24s ease-in;
+}
+
+.subida[data-subida='leave'] :is(.subida-raios, .subida-camada, .subida-texto, .subida-anel) {
+  opacity: 0;
+  transition: opacity 0.14s ease-out;
+}
+
+@keyframes subida-escurece {
   from {
     opacity: 0;
   }
@@ -166,10 +204,9 @@
   }
 }
 
-@keyframes subida-chega {
+@keyframes subida-placa {
   from {
-    opacity: 0;
-    transform: scale(0.3);
+    scale: 1.6;
   }
 }
 

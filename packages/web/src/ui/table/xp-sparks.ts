@@ -33,17 +33,50 @@ export function emberTrail(timers: number[], layer: Element, at: Point, random: 
   }
 }
 
-/** O seletor de texto (U+FE0E) impede o emoji. */
-const SUITS = ['♠\uFE0E', '♥\uFE0E', '♣\uFE0E', '♦\uFE0E'] as const;
-const SUIT_COLORS = ['var(--color-ouro)', 'var(--color-ouro)', 'var(--color-papel)', '#ff6b5a', '#6fd07f'] as const;
+/** As brasas que a insígnia puxa para `at` antes de bater: vêm de `reach` px em volta e somem nela. */
+export function gather(timers: number[], layer: Element, at: Point, count: number, reach: number, lifeMs: number, random: () => number): void {
+  for (let i = 0; i < count; i++) {
+    const node = document.createElement('i');
+    const size = 4 + random() * 5;
+    node.className = 'xp-brasa';
+    node.style.cssText = `left:${at.x}px;top:${at.y}px;width:${size.toFixed(1)}px;height:${size.toFixed(1)}px;background:${pick(EMBERS, random)};opacity:0`;
+    const angle = (i / count) * Math.PI * 2 + random();
+    const far = reach * (0.6 + random() * 0.4);
+    const [x, y] = [(Math.cos(angle) * far).toFixed(0), (Math.sin(angle) * far).toFixed(0)];
+    const wait = random() * 0.4;
+    spawn(
+      timers,
+      layer,
+      node,
+      [
+        { transform: `translate(${x}px, ${y}px) scale(0.4)`, opacity: 0 },
+        { transform: `translate(${x}px, ${y}px) scale(0.4)`, opacity: 0, offset: wait, easing: 'ease-in' },
+        { opacity: 1, offset: wait + (1 - wait) * 0.4 },
+        { transform: 'translate(-50%, -50%) scale(1)', opacity: 0.9 },
+      ],
+      lifeMs,
+      'linear',
+    );
+  }
+}
+
+/** Cada naipe nas cores dele (vermelho ou papel), ou em ouro. O seletor de texto (U+FE0E) impede o emoji. */
+type Suit = readonly [glyph: string, color: string];
+const SUITS: readonly [Suit, ...Suit[]] = [
+  ['♠\uFE0E', 'var(--color-papel)'],
+  ['♥\uFE0E', '#ff6b5a'],
+  ['♣\uFE0E', 'var(--color-papel)'],
+  ['♦\uFE0E', '#ff6b5a'],
+];
 
 /** Os naipes que estouram de `at` para todos os lados, giram e caem. `reach`: até onde o mais longe vai, em px; o tamanho deles vai junto. */
 export function suitBurst(timers: number[], layer: Element, at: Point, count: number, reach: number, random: () => number): void {
   for (let i = 0; i < count; i++) {
     const node = document.createElement('i');
     node.className = 'subida-naipe';
-    node.textContent = pick(SUITS, random);
-    node.style.cssText = `left:${at.x}px;top:${at.y}px;font-size:${(reach * (0.035 + random() * 0.045)).toFixed(0)}px;color:${pick(SUIT_COLORS, random)}`;
+    const [suit, color] = pick(SUITS, random);
+    node.textContent = suit;
+    node.style.cssText = `left:${at.x}px;top:${at.y}px;font-size:${(reach * (0.035 + random() * 0.045)).toFixed(0)}px;color:${random() < 0.45 ? 'var(--color-ouro)' : color}`;
     const angle = (i / count) * Math.PI * 2 + random() * 0.6;
     const far = reach * (0.45 + random() * 0.55);
     const [dx, dy] = [Math.cos(angle) * far, Math.sin(angle) * far * 0.8];
