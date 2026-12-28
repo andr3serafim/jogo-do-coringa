@@ -192,6 +192,142 @@ begin
     'visitsSince', (select min(v.day) from private.visits as v));
 end $$;
 
+-- Há um presente por pegar nesta carta.
+create function private.gift_waits(letter private.letters) returns boolean
+language sql immutable security definer set search_path = '' as $$
+  select letter.taken_at is null and (letter.coins > 0 or letter.items <> '{}')
+$$;
+
+-- As cartas que a pessoa vê: até 50, e nunca as desfeitas. Presente por pegar não vence, e por isso tem lugar antes das mais novas.
+create function private.mail_of(player uuid) returns setof private.letters
+language sql stable security definer set search_path = '' as $$
+  select l.* from private.letters as l where l.account = player and l.undone_at is null
+  order by private.gift_waits(l) desc, l.sent_at desc, l.id limit 50
+$$;
+
+-- Manda uma carta. Repetir o pedido, também ao mesmo tempo ou depois de algo mudar, responde como na primeira vez: por isso a trava e a procura do id
+-- vêm antes do que pode mudar no meio.
+create function private.admin_send_letter(player uuid, letter uuid, body text, coins integer, items jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  words text := btrim(admin_send_letter.body, E' \t\r\n');
+  gift jsonb;
+  allowed jsonb;
+  old private.letters;
+begin
+  perform private.admin();
+  if letter is null or words is null or char_length(words) not between 1 and 300 or admin_send_letter.coins is null
+    or admin_send_letter.coins not between 0 and 1000 or jsonb_typeof(admin_send_letter.items) is distinct from 'object'
+    or exists (select from jsonb_each(admin_send_letter.items) as e where e.value <> '1')
+  then
+    raise exception 'carta inválida' using errcode = '22023';
+  end if;
+  -- `1.0` também é 1, mas gravado assim a carteira não conseguiria somar.
+  select coalesce(jsonb_object_agg(k.item, 1), '{}') into gift from jsonb_object_keys(admin_send_letter.items) as k (item);
+
+  perform private.lock_profile(player);
+  select * into old from private.letters as l where l.id = letter;
+  if old.id is not null then
+    if (old.account, old.body, old.coins, old.items) is distinct from (player, words, admin_send_letter.coins, gift) then
+      raise exception 'o id já é de outra carta' using errcode = '23505';
+    end if;
+    return private.player_json(player);
+  end if;
+
+  if gift <> '{}' then
+    allowed := private.value_of('letter_items');
+    if jsonb_typeof(allowed) is distinct from 'array' then
+      raise exception 'valor letter_items inválido' using errcode = 'data_exception';
+    end if;
+    if exists (select from jsonb_object_keys(gift) as k (item) where not allowed ? k.item) then
+      raise exception 'item fora da lista' using errcode = '22023';
+    end if;
+  end if;
+  if (admin_send_letter.coins > 0 or gift <> '{}') and private.value_of('coins_on') is distinct from '1' then
+    raise exception 'guizos desligados' using errcode = '55000';
+  end if;
+  if not exists (select from auth.users as u where u.id = player) then
+    raise exception 'conta não existe' using errcode = 'P0002';
+  end if;
+  if private.is_blocked(player) then
+    raise exception 'conta bloqueada não abre o correio' using errcode = 'NMAIL';
+  end if;
+  insert into private.letters (id, account, body, coins, items) values (letter, player, words, admin_send_letter.coins, gift);
+  return private.player_json(player);
+end $$;
+
+-- A carta some do correio. Se o presente já saiu dela, volta o que a pessoa ainda tiver: o saldo nunca fica negativo. Quem muda uma carta trava o
+-- perfil antes: de pegar e desfazer ao mesmo tempo, um dos dois chega primeiro, e o outro vê o que ele fez.
+create function private.admin_undo_letter(letter uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  sent private.letters;
+  back_items jsonb;
+begin
+  perform private.admin();
+  perform private.lock_profile((select l.account from private.letters as l where l.id = letter));
+  select * into sent from private.letters as l where l.id = letter;
+  if sent.id is null then
+    raise exception 'carta não existe' using errcode = 'P0002';
+  end if;
+  if sent.undone_at is null then
+    if sent.taken_at is not null then
+      select coalesce(jsonb_object_agg(k.item, -1), '{}') into back_items from jsonb_object_keys(sent.items) as k (item)
+      where (select sum((w.items ->> k.item)::integer) from private.wallet_log as w where w.account = sent.account) > 0;
+      perform private.deliver(
+        sent.account, 'correio:' || sent.id || ':volta', 'GIFT', -least(sent.coins, greatest(0, private.coins_of(sent.account))), back_items
+      );
+    end if;
+    update private.letters as l set undone_at = now() where l.id = sent.id;
+  end if;
+  return private.player_json(sent.account);
+end $$;
+
+-- O número do envelope: das cartas que a tela mostra, as por ler ou com presente por pegar. Fica fora do `my_progress`, que a E4 também muda.
+create function private.my_mail() returns integer
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  player uuid := private.me();
+begin
+  return (select count(*) from private.mail_of(player) as l where l.read_at is null or private.gift_waits(l));
+end $$;
+
+-- O correio de quem pede, da carta mais nova para a mais velha. Ler marca como lidas só as que vão na resposta, que ainda diz o que era novo.
+create function private.my_letters() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  player uuid := private.me();
+  found_letters jsonb;
+begin
+  perform private.lock_profile(player);
+  with shown as (
+    select m as letter from private.mail_of(player) as m
+  ), seen as (
+    update private.letters as l set read_at = now() from shown as s where l.id = (s.letter).id and l.read_at is null
+  )
+  select coalesce(jsonb_agg(private.letter_json(s.letter) order by (s.letter).sent_at desc, (s.letter).id), '[]') into found_letters from shown as s;
+  return jsonb_build_object('letters', found_letters, 'coins', private.shown_coins(player));
+end $$;
+
+-- Tira o presente da carta e devolve o correio. Repetir não paga outra vez; a desfeita, a de outra pessoa e a sem presente não pagam nada.
+create function private.take_gift(letter uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  player uuid := private.me();
+  mine private.letters;
+begin
+  perform private.lock_profile(player);
+  select * into mine from private.letters as l where l.id = letter and l.account = player and l.undone_at is null;
+  if mine.id is not null and private.gift_waits(mine) then
+    if private.value_of('coins_on') is distinct from '1' then
+      raise exception 'guizos desligados' using errcode = '55000';
+    end if;
+    perform private.deliver(player, 'correio:' || mine.id, 'GIFT', mine.coins, mine.items);
+    update private.letters as l set taken_at = now() where l.id = mine.id;
+  end if;
+  return private.my_letters();
+end $$;
+
 create function public.is_blocked(account uuid) returns boolean
 language sql stable security invoker set search_path = '' as $$ select private.is_blocked(account) $$;
 create function public.count_visit(signed boolean) returns void
@@ -200,8 +336,21 @@ create function public.admin_players(page integer) returns jsonb
 language sql security invoker set search_path = '' as $$ select private.admin_players(page) $$;
 create function public.admin_history() returns jsonb
 language sql security invoker set search_path = '' as $$ select private.admin_history() $$;
+create function public.admin_send_letter(player uuid, letter uuid, body text, coins integer, items jsonb) returns jsonb
+language sql security invoker set search_path = '' as $$ select private.admin_send_letter(player, letter, body, coins, items) $$;
+create function public.admin_undo_letter(letter uuid) returns jsonb
+language sql security invoker set search_path = '' as $$ select private.admin_undo_letter(letter) $$;
+create function public.my_mail() returns integer
+language sql security invoker set search_path = '' as $$ select private.my_mail() $$;
+create function public.my_letters() returns jsonb
+language sql security invoker set search_path = '' as $$ select private.my_letters() $$;
+create function public.take_gift(letter uuid) returns jsonb
+language sql security invoker set search_path = '' as $$ select private.take_gift(letter) $$;
 
 revoke all on function
+  private.gift_waits(private.letters), private.mail_of(uuid), private.admin_send_letter(uuid, uuid, text, integer, jsonb), private.admin_undo_letter(uuid), private.my_mail(),
+  private.my_letters(), private.take_gift(uuid), public.admin_send_letter(uuid, uuid, text, integer, jsonb), public.admin_undo_letter(uuid), public.my_mail(),
+  public.my_letters(), public.take_gift(uuid),
   private.history_of(integer), private.admin_history(), public.admin_history(),
   private.letter_json(private.letters), private.player_json(uuid), private.admin_players(integer), public.admin_players(integer),
   private.is_blocked(uuid), private.admin(), private.count_visit(boolean), public.is_blocked(uuid), public.count_visit(boolean)
@@ -209,3 +358,7 @@ from public, anon, authenticated, service_role;
 grant execute on function private.is_blocked(uuid), private.count_visit(boolean), public.is_blocked(uuid), public.count_visit(boolean) to service_role;
 grant execute on function private.admin_players(integer), public.admin_players(integer) to authenticated;
 grant execute on function private.admin_history(), public.admin_history() to authenticated;
+grant execute on function
+  private.admin_send_letter(uuid, uuid, text, integer, jsonb), private.admin_undo_letter(uuid), private.my_mail(), private.my_letters(), private.take_gift(uuid),
+  public.admin_send_letter(uuid, uuid, text, integer, jsonb), public.admin_undo_letter(uuid), public.my_mail(), public.my_letters(), public.take_gift(uuid)
+to authenticated;
