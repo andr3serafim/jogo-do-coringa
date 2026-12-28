@@ -157,14 +157,14 @@ function Gain({ xp, coins = 0, level, have, need, from, note }: GainProps) {
   );
 }
 
-/** O que o nível novo deu: os guizos e, se houver, os itens que a web conhece. */
+/** O que o nível novo deu: os guizos e, se houver, os itens que a web conhece. Só aparece com ele, depois que a barra do de antes enche. */
 function LevelPrize({ prize }: { prize: Prize | null }) {
   if (prize === null) return null;
   const items = ownedItems(prize.items);
   if (prize.coins === 0 && items.length === 0) return null;
   return (
     <p className="gz-nivel">
-      <span>
+      <Turn old={null}>
         Pelo nível: {prize.coins === 0 ? null : <Coins amount={prize.coins} />}
         {items.map(({ item }, i) => (
           <Fragment key={item.id}>
@@ -172,7 +172,7 @@ function LevelPrize({ prize }: { prize: Prize | null }) {
             {item.short} <img src={pieceUrl(item.id)} alt="" draggable={false} />
           </Fragment>
         ))}
-      </span>
+      </Turn>
     </p>
   );
 }

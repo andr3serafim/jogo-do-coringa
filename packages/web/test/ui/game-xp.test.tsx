@@ -335,6 +335,20 @@ describe('os guizos no fim da partida', () => {
     expect(box()?.querySelector('.gz-nivel')).toHaveTextContent(/^Pelo nível: \+20 guizos$/);
   });
 
+  it('o prêmio do nível espera a barra do nível de antes encher, no lugar dele', async () => {
+    const m = mount();
+    m.answers({ games: [], xp: 2530, level: 8, have: 330 });
+    await act(async () => void (await progressOf(m.controller).refresh()));
+    m.answers({ ...line({ xp: 150, levelBefore: 8, levelAfter: 9, coins: 12, prize: prize(20) }), xp: 2680, have: 80 });
+    await m.finish();
+    await m.ask(1);
+    const won = () => box()?.querySelector('.gz-nivel .xp-troca');
+    expect(won()).toHaveAttribute('data-espera');
+    expect(box()?.querySelector('.gz-nivel')).toHaveTextContent(/^Pelo nível: \+20 guizos$/);
+    await m.wait(GROWN_MS);
+    expect(won()).not.toHaveAttribute('data-espera');
+  });
+
   it('o ovo do nível 5 aparece pelo nome e pelo desenho', async () => {
     await end({ ...line({ levelBefore: 4, levelAfter: 5, coins: 11, prize: prize(50, { ovo: 1 }) }), level: 5, have: 30 });
     expect(box()).toHaveTextContent('Você virou Escudeiro!');
