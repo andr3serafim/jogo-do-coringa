@@ -11,10 +11,10 @@ import {
 const INK = hex('#17120f');
 type Colors = readonly [string, string, string, string];
 
-const tube = (g: Forge, r0: number, r1: number, m: Material, k = 0.85, shadow = 0.6): Forge => g.put(g.ring(r0, r1), { form: 'tube', width: (r1 - r0) / 2, height: ((r1 - r0) / 2) * k }, m, shadow);
-const ball = (g: Forge, x: number, y: number, r: number, m: Material, shadow = 0.6): Forge => g.put(g.disc(x, y, r), { form: 'tube', width: r, height: r * 0.95, soft: 0.3 }, m, shadow);
+export const tube = (g: Forge, r0: number, r1: number, m: Material, k = 0.85, shadow = 0.6): Forge => g.put(g.ring(r0, r1), { form: 'tube', width: (r1 - r0) / 2, height: ((r1 - r0) / 2) * k }, m, shadow);
+export const ball = (g: Forge, x: number, y: number, r: number, m: Material, shadow = 0.6): Forge => g.put(g.disc(x, y, r), { form: 'tube', width: r, height: r * 0.95, soft: 0.3 }, m, shadow);
 /** Uma pedra redonda no engaste. */
-const jewel = (g: Forge, x: number, y: number, r: number, c: Colors, m: Material, facets = 8): Forge => {
+export const jewel = (g: Forge, x: number, y: number, r: number, c: Colors, m: Material, facets = 8): Forge => {
   g.put(g.disc(x, y, r + Math.max(1.1, r * 0.3)), { form: 'tube', width: Math.max(1.1, r * 0.34), height: 1.6 }, m);
   return g.put(g.disc(x, y, r), { form: 'chamfer', width: r * 0.6, height: r * 0.35, soft: 0.2 }, stone(x, y, r, c, facets), 0.5);
 };
@@ -25,7 +25,7 @@ const cut = (g: Forge, shape: string | Pt[][], cx: number, cy: number, size: num
   return g.put(s, { form: 'chamfer', width: size * 0.5, height: size * 0.3, soft: 0.3 }, stone(cx, cy, size, c, facets), 0.5);
 };
 /** Contas em volta do centro. */
-const beads = (g: Forge, n: number, R: number, r: number, m: Material, skip: (deg: number) => boolean = () => false, from = 0): Forge => {
+export const beads = (g: Forge, n: number, R: number, r: number, m: Material, skip: (deg: number) => boolean = () => false, from = 0): Forge => {
   for (let i = 0; i < n; i++) {
     const deg = from + (i * 360) / n;
     if (skip(deg % 360)) continue;
@@ -47,7 +47,7 @@ const curve = (d: string): Pt[] => flatten(d)[0]!;
 const both = (shape: Pt[][]): Pt[][][] => [shape, flip(shape)];
 
 const HEART = 'M0 32C-9 25 -34 9 -34 -10C-34 -24 -24 -31 -15 -31C-7 -31 -2 -26 0 -20C2 -26 7 -31 15 -31C24 -31 34 -24 34 -10C34 9 9 25 0 32Z';
-const at = (d: string, x: number, y: number, s: number, deg = 0, sy = s): Pt[][] => turn(flatten(d), deg, 0, 0, s, sy, x, y);
+export const at = (d: string, x: number, y: number, s: number, deg = 0, sy = s): Pt[][] => turn(flatten(d), deg, 0, 0, s, sy, x, y);
 
 /** Couro costurado entre dois aros de bronze, com quatro cravos. */
 function aprendiz(g: Forge): void {

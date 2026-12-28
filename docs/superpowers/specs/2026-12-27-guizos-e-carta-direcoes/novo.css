@@ -1,0 +1,139 @@
+/* As peças novas da E3. `gz-`: guizos; `cd-`: a Carta do dia; `mo-`: a mochila; `px-` e `de-`: só do protótipo. */
+.gz { display: inline-block; flex: none; vertical-align: -0.22em; }
+.gz-valor { display: inline-flex; align-items: center; gap: 4px; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* O saldo, na linha do "Início". */
+.gz-alto { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.gz-saldo { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 2px 12px 2px 6px; border: 3px solid var(--color-tinta); background: var(--color-papel); color: var(--color-tinta); font-size: 20px; font-variant-numeric: tabular-nums; }
+.gz-saldo img { width: 32px; height: 32px; }
+.gz-saldo b { font-weight: 800; }
+.gz-saldo[data-tine] img { animation: gz-tine 0.7s ease-in-out; transform-origin: 50% 10%; }
+@keyframes gz-tine { 20% { rotate: 16deg; } 40% { rotate: -13deg; } 60% { rotate: 8deg; } 80% { rotate: -4deg; } }
+
+/* ----- A Carta do dia ----- */
+.cd-fila { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; perspective: 900px; }
+.cd-vaga { position: relative; aspect-ratio: 0.74; }
+/* A sétima ocupa duas colunas, da altura das outras. */
+.cd-vaga[data-setima] { grid-column: span 2; aspect-ratio: auto; }
+.cd-carta { position: absolute; inset: 0; display: block; width: 100%; padding: 0; text-align: center; transition: translate 0.2s ease-out; }
+button.cd-carta { cursor: pointer; }
+.cd-dentro { position: absolute; inset: 0; display: block; transform-style: preserve-3d; transition: rotate 0.56s cubic-bezier(0.45, 0.05, 0.3, 1); }
+.cd-verso, .cd-face { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; border: 2.5px solid var(--color-tinta); border-radius: 7px; backface-visibility: hidden; }
+.cd-verso { grid-auto-flow: column; background: #8f1d1b; box-shadow: inset 0 0 0 2px var(--color-ouro), 0 3px 0 rgb(23 18 15 / 0.45); }
+/* Os losangos do Coringa, em vermelho sobre vermelho. */
+.cd-verso::before { content: ''; position: absolute; inset: 4px; background: conic-gradient(from 45deg, #a92a24 25%, #7a1416 0 50%, #a92a24 0 75%, #7a1416 0) 50% 50% / 16px 26px; }
+.cd-face { background: var(--color-papel); rotate: y 180deg; align-content: center; gap: 1px; }
+.cd-numero { position: absolute; top: 5px; left: 8px; z-index: 1; font: 800 13px/1 var(--font-texto); font-variant-numeric: tabular-nums; color: var(--color-papel); text-shadow: 0 0 3px #4a0808, 0 1px 0 #4a0808; }
+.cd-face .cd-numero { color: var(--color-tinta); text-shadow: none; }
+.cd-medalha { position: relative; display: grid; place-items: center; width: 50px; height: 50px; margin-top: -3px; border: 2.5px solid var(--color-ouro); border-radius: 50%; background: radial-gradient(circle at 50% 35%, #3b2a20, var(--color-tinta) 70%); box-shadow: 0 0 0 2px var(--color-tinta); }
+.cd-peca { width: 38px; height: 38px; max-width: none; }
+/* A placa fica quase toda fora do medalhão: o guizo inteiro à vista. */
+.cd-medalha > .cd-peca { translate: 0 -3px; }
+.cd-placa { position: absolute; z-index: 2; bottom: -19px; left: 50%; min-width: 26px; padding: 1px 6px; translate: -50% 0; border: 2px solid var(--color-tinta); background: var(--color-papel); color: var(--color-tinta); font: 800 15px/1.2 var(--font-texto); font-variant-numeric: tabular-nums; }
+[data-setima] .cd-medalha:not(.cd-medalha-moldura) { width: 92px; height: 54px; border-radius: 27px; grid-auto-flow: column; }
+[data-setima] .cd-monte { width: 36px; height: 36px; margin-inline: -5px; }
+[data-setima] .cd-monte:nth-child(2) { z-index: 1; width: 42px; height: 42px; }
+.cd-medalha-moldura { width: 58px; height: 58px; }
+.cd-medalha-moldura .cd-peca { width: 58px; height: 58px; }
+.cd-vaga:has(.cd-medalha-moldura) .cd-verso { justify-content: space-evenly; }
+.cd-vaga:has(.cd-medalha-moldura) .cd-medalha:not(.cd-medalha-moldura) { width: 54px; }
+.cd-vaga:has(.cd-medalha-moldura) .cd-verso .cd-monte { display: none; }
+.cd-vaga:has(.cd-medalha-moldura) .cd-verso .cd-monte:nth-child(2) { display: block; }
+.cd-face b { font-size: 18px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.cd-junto { display: flex; align-items: center; }
+.cd-junto .cd-peca-moldura { width: 50px; height: 50px; margin-left: 6px; }
+.cd-junto:has(.cd-peca-moldura) .cd-monte { width: 27px; height: 27px; margin-inline: -4px; }
+.cd-junto:has(.cd-peca-moldura) .cd-monte:nth-child(2) { width: 33px; height: 33px; }
+.cd-face:has(.cd-peca-moldura) .cd-feito { top: auto; bottom: 5px; }
+.cd-feito { position: absolute; top: 4px; right: 5px; width: 15px; height: 15px; color: var(--color-cura); }
+
+.cd-vaga:is([data-estado='virada'], [data-estado='agora']) .cd-dentro { rotate: y 180deg; }
+/* A de hoje: sai da fila e ganha o anel de ouro. As fechadas esperam mais escuras, com o prêmio aceso. */
+.cd-vaga[data-estado='hoje'] .cd-carta { translate: 0 -5px; }
+.cd-vaga[data-estado='hoje'] .cd-verso { box-shadow: inset 0 0 0 2px var(--color-ouro), 0 0 0 3px var(--color-ouro), 0 0 0 5.5px var(--color-tinta), 0 9px 0 3px rgb(23 18 15 / 0.35); }
+.cd-vaga[data-estado='hoje'] .cd-carta:hover { translate: 0 -8px; }
+.cd-vaga[data-estado='fechada'] .cd-verso { background: #571412; }
+.cd-vaga[data-estado='fechada'] .cd-verso::before { filter: brightness(0.62) saturate(0.8); }
+.cd-vaga[data-estado='virada'] .cd-face { background: color-mix(in oklab, var(--color-tinta) 9%, var(--color-papel)); }
+.cd-vaga[data-estado='virada'] .cd-face .cd-peca { opacity: 0.55; }
+.cd-vaga[data-estado='agora'] .cd-face { box-shadow: 0 0 0 3px var(--color-ouro), 0 0 0 5px var(--color-tinta); }
+.cd[data-ocupada] .cd-vaga[data-estado='hoje'] .cd-carta { translate: 0 0; }
+
+.cd-pe { display: grid; gap: 8px; min-height: 106px; align-content: center; text-align: center; }
+.cd-pe .carimbo { width: 100%; }
+/* A altura só se guarda enquanto a carta vira: a tela não pula. Quem já virou hoje não vê o vazio. */
+.cd:not([data-ganho], [data-virou]) .cd-pe { min-height: 0; padding-block: 4px; }
+.cd-recado { font-size: 15px; font-weight: 600; line-height: 1.35; text-wrap: balance; }
+.cd[data-virou] .cd-recado { font-size: 18px; font-weight: 750; }
+.cd-lua { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid color-mix(in oklab, var(--color-tinta) 20%, transparent); }
+.cd-lua-img { width: 74px; height: 74px; }
+.cd-lua-guizo { padding: 8px; }
+.cd-lua-nome { font-size: 16px; line-height: 1.25; }
+.cd-lua b { font-variant-numeric: tabular-nums; }
+/* 28 contas, em quatro voltas de sete. */
+.cd-contas { display: flex; gap: 5px; margin: 6px 0 5px; }
+.cd-contas > span { display: flex; flex: 1; height: 13px; border: 2px solid var(--color-tinta); background: color-mix(in oklab, var(--color-tinta) 14%, var(--color-papel)); }
+.cd-contas i { flex: 1; }
+.cd-contas i + i { border-left: 1px solid color-mix(in oklab, var(--color-tinta) 45%, transparent); }
+.cd-contas i[data-cheia] { background: var(--color-ouro); }
+
+/* ----- A Jornada ----- */
+.gz-proximo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid color-mix(in oklab, var(--color-tinta) 20%, transparent); font-weight: 600; }
+.gz-proximo > :first-child { min-width: 0; }
+.gz-premio { display: grid; flex: none; justify-items: end; gap: 2px; }
+.gz-mais { display: inline-flex; align-items: center; gap: 4px; font-size: 15px; font-weight: 750; white-space: nowrap; }
+.gz-mais img { width: 30px; height: 30px; }
+.gz-par { display: grid; flex: none; justify-items: end; }
+.gz-par .jornada-valor { font-size: 17px; }
+.gz-par .gz-valor { font-size: 15px; }
+.mo-itens { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.mo-itens li { display: grid; justify-items: center; align-content: start; padding: 8px 4px 10px; border: 2px solid var(--color-tinta); background: color-mix(in oklab, var(--color-ouro) 16%, var(--color-papel)); text-align: center; font-size: 12.5px; line-height: 1.25; }
+.mo-itens img { width: 66px; height: 66px; margin-bottom: 4px; }
+.mo-itens b { font-size: 14px; }
+.mo-itens .mo-guizos b { font-size: 21px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.mo-itens li > span { margin-top: 2px; }
+.mo-extrato summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-weight: 750; cursor: pointer; list-style: none; border-top: 1px solid color-mix(in oklab, var(--color-tinta) 20%, transparent); }
+.mo-extrato summary::-webkit-details-marker { display: none; }
+.mo-extrato summary::after { content: ''; width: 10px; height: 10px; margin-right: 4px; border: solid var(--color-tinta); border-width: 0 3px 3px 0; rotate: 45deg; }
+.mo-extrato[open] summary::after { rotate: -135deg; }
+
+/* ----- O ponto no Início ----- */
+.gz-ponto { position: absolute; top: -11px; right: -11px; z-index: 1; display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid var(--color-tinta); border-radius: 50%; background: var(--color-papel); }
+
+/* ----- O fim da partida ----- */
+.gz-coluna { display: grid; gap: 5px; }
+.gz-fim { color: var(--color-ouro); font-size: 16px; font-weight: 700; line-height: 1; white-space: nowrap; }
+.gz-fim .gz-valor, .gz-dupla .gz-valor, .gz-nivel .gz-valor { color: var(--color-ouro); }
+.gz-dupla { display: inline-flex; align-items: baseline; gap: 12px; }
+.gz-dupla .gz-valor { font-size: 14px; }
+/* Ao subir, o prêmio do nível é a quarta linha do bloco: a folga da insígnia diminui o mesmo tanto, e a faixa fica da altura de hoje. */
+.xp-nivel p.gz-nivel { justify-content: start; line-height: 1.35; font-weight: 650; }
+.gz-nivel .gz-valor { font-size: 15px; vertical-align: baseline; }
+.gz-nivel img { display: inline-block; width: 26px; height: 26px; margin-block: -6px; vertical-align: -0.35em; }
+.xp-fim[data-estado='subiu']:has(.gz-nivel) { padding-block: 5px 3px; }
+.xp-fim[data-estado='subiu'] .xp-nivel:has(.gz-nivel) { gap: 3px; }
+
+.px-partida { position: relative; min-height: 100dvh; background: var(--color-madeira-escura); }
+.px-mesa { position: fixed; inset: 10px; display: grid; grid-template-rows: 1fr 1fr; overflow: hidden; border-radius: 24px; }
+.px-mesa i { background: radial-gradient(90% 90% at 50% 50%, color-mix(in oklab, var(--color-feltro-oponente) 84%, white), var(--color-feltro-oponente)); }
+.px-mesa i + i { background: radial-gradient(90% 90% at 50% 50%, color-mix(in oklab, var(--color-feltro-voce) 84%, white), var(--color-feltro-voce)); }
+
+.de-tudo { display: grid; gap: 34px; padding: 10px 0; }
+.de-tudo figure { display: grid; gap: 12px; margin: 0; }
+.de-linha { display: flex; align-items: center; justify-content: center; gap: 20px; }
+.de-g { width: 150px; height: 150px; }
+.de-m { width: 56px; height: 56px; }
+.de-versos .cd-fila { display: block; width: 150px; }
+.de-versos .cd-verso { background: #8f1d1b !important; }
+.de-versos .cd-verso::before { filter: none !important; background-size: 30px 48px; }
+.de-versos .cd-medalha { scale: 1.75; }
+.de-moldura { position: relative; display: block; width: 190px; height: 190px; }
+.de-moldura img { width: 100%; height: 100%; }
+.de-moldura span { position: absolute; inset: 26.2%; display: grid; place-items: center; border: 5px solid var(--color-tinta); border-radius: 50%; background: var(--color-ouro); color: var(--color-tinta); font: 46px/1 var(--font-madeira); }
+.de-tudo figcaption { text-align: center; font-size: 15px; text-wrap: balance; }
+.de-tudo figcaption b { display: block; font-family: var(--font-madeira); font-size: 19px; font-weight: 400; }
+
+/* Movimento reduzido: a carta troca de lado sem girar, e o guizo não balança. */
+[data-reduzido] :is(.cd-dentro, .cd-carta) { transition: none; }
+[data-reduzido] .gz-saldo[data-tine] img { animation: none; }
+[data-reduzido] :is(.menu *, .xp-fim *) { animation-duration: 0.001s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
