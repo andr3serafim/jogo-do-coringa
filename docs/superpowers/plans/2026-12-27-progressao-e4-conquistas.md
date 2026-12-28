@@ -20,7 +20,7 @@ recebe pela mesma `deliver` da E3. Conquista ganha é a linha paga no `wallet_lo
 | **PR 2. Web** | As telas e a `/privacidade`. Depois do deploy, liga | Este plano, Tarefas 7 a 14. Os textos estão todos aprovados |
 
 **Antes de começar a programar:** a E3 na `main` e no banco. A migração desta etapa refaz seis funções dela. O protótipo não espera por isso.
-Em 28/12/2026 as duas coisas estão feitas (migração `20261228161607_guizos_e_carta`); falta trazer a `main` a esta branch.
+Em 28/12/2026 as duas coisas estão feitas (migração `20261228161607_guizos_e_carta`), e a `main` já está nesta branch.
 
 **Entram 31 das 36 conquistas, com 1.725 dos 2.140 guizos.** As outras cinco chegam com o que contam: Nasceu!, Barriga cheia e Criado com carinho na E8, Colecionador na E5 e Conjunto completo na E10.
 
@@ -61,7 +61,7 @@ soma 540: ela precisa olhar para esse número. Quando você pedir a limpeza do b
 - Uma partida conta se o motivo é `WIN` ou `LOSS` e entrou algum XP. No Embalo, quebra a derrota que conta e a saída (`LEFT` e `LEFT_FREE`); a que não valeu XP nem soma nem quebra.
 - Falha nas conquistas nunca derruba o recibo, o XP, os guizos da partida nem a Carta: bloco de exceção próprio, e a próxima pergunta tenta de novo.
 - `record_receipt` e `record_training` mantêm a assinatura e a resposta. Em `my_progress`, `my_wallet` e `turn_card`, só campos novos.
-- Não há tabela nova. O §12.3 [P] previa guardar o progresso; contar na hora leva 19 ms com 2.000 partidas e nunca discorda dos recibos.
+- Não há tabela nova. O §12.3 [P] previa guardar o progresso; contar na hora leva 6 ms com 200 partidas e 22 ms com 2.000 (39 com mais 500 treinos), e nunca discorda dos recibos.
 - Função de `private` com `security definer` e `set search_path = ''`; a de `public` é uma casca `security invoker`. Toda função nova leva `revoke all`, e só depois os `grant`.
 - Cada teste é visto falhar antes. Localmente, só os relacionados; o resto é do pre-push e da CI. Advisor antes de cada push de PR.
 
@@ -88,7 +88,7 @@ soma 540: ela precisa olhar para esse número. Quando você pedir a limpeza do b
 
 ### Tarefa 1: o catálogo e a contagem
 
-**Arquivos:** a migração, `achievements.test.ts`, `bank.ts`.
+**Arquivos:** a migração, com número provisório até aplicar, e `achievements.test.ts`. O `bank.ts` só muda na Tarefa 2: aqui nada é pago.
 
 | Chave em `game_values` | Valor inicial |
 |---|---|
@@ -137,17 +137,18 @@ As de meta 1 contam quantas partidas a cumprem, e não o feito somado.
 private.achievement_counts(player uuid) returns table (id text, best integer, current integer)
 ```
 
-Uma consulta só: `xp_log` com o recibo ao lado (`left join`, porque o treino não tem) e `jsonb_to_record` nos feitos, cada um com `coalesce(…, 0)`. A sonda que a mediu está em
+Uma consulta só: `xp_log` com o recibo ao lado e `jsonb_to_record` nos feitos, cada um com `coalesce(…, 0)`. O treino, que não tem recibo, é contado à parte. Faltar uma
+porcentagem em `achievement_rules` é erro (`achievement_rule`), como os outros números do jogo. A sonda que a mediu está em
 `.superpowers/sdd/2026-12-27-progressao-e4-conquistas/sonda.mjs`.
 
-- [ ] **Testes que falham, uma por conquista:** o recibo que a dá; o do limite que não dá; e o primeiro outra vez com XP 0, que não conta: `pair_wins` em 0 contra conta e
+- [x] **Testes que falham, uma por conquista:** o recibo que a dá; o do limite que não dá; e o primeiro outra vez com XP 0, que não conta: `pair_wins` em 0 contra conta e
   `guest_cap` em 0 contra convidado, para nenhuma partida anterior já ter somado. Limites, com 500 de vida: Por um fio com 50 dá
   e com 51 não; Virada com 250 dá e com 249 não; Última gargalhada com 125 dá e com 126 não, e por ataque comum com 10 não.
-- [ ] **Testes que falham, o Embalo:** três vitórias → 3; vitória, derrota, duas vitórias → `best` 2; vitória, vitória sem XP, vitória → 2; vitória, saída do oponente, vitória → 2; vitória, saída minha, vitória → 1, com a
+- [x] **Testes que falham, o Embalo:** três vitórias → 3; vitória, derrota, duas vitórias → `best` 2; vitória, vitória sem XP, vitória → 2; vitória, saída do oponente, vitória → 2; vitória, saída minha, vitória → 1, com a
   punição ligada e desligada; quatro vitórias e uma derrota → `best` 4 e `current` 0; treino no meio não quebra.
-- [ ] **Testes que falham, o resto:** `feats` vazio → tudo zero, sem erro; dois adversários, um deles duas vezes → 2; convidado não entra na Roda grande e entra nas outras; vitórias só com 500 → 1 de 3; `xp_training` mudado
+- [x] **Testes que falham, o resto:** `feats` vazio → tudo zero, sem erro; dois adversários, um deles duas vezes → 2; convidado não entra na Roda grande e entra nas outras; vitórias só com 500 → 1 de 3; `xp_training` mudado
   no meio → a vitória antiga segue no nível dela; todo `id` do catálogo tem contagem, e toda contagem está no catálogo.
-- [ ] Rodar `test/bank/achievements.test.ts` e ver falhar; escrever; ver passar. Commit.
+- [x] Rodar `test/bank/achievements.test.ts` e ver falhar; escrever; ver passar. Commit.
 
 ### Tarefa 2: a entrega
 
