@@ -1,7 +1,7 @@
 # Progressão: níveis, guizos, conquistas, amigos, ranking, pets e o deck Cosmic
 
-> **Estado:** decidido com o autor em 23 e 24/12/2026. No ar em 26/12/2026: a E0 (falta ver a cópia automática rodar), a E1 e as entregas 1 e 2 da
-> E2. A entrega 3 também está no ar. Da E3, o banco está programado e ainda não foi aplicado, e o protótipo das telas foi aprovado em 27/12/2026.
+> **Estado:** decidido com o autor em 23 e 24/12/2026. **Feitas e no ar em 28/12/2026: E0, E1, E2 e E3**, com o XP, a punição por sair, os guizos e a
+> Carta do dia ligados. Da E4, o plano e o protótipo estão aprovados pelo autor, e nada foi programado.
 > Cada etapa do §15 vira um plano e um ou mais PRs. Em 25/12/2026, o autor decidiu os decks por nível (§10), para mais adiante: por enquanto,
 > todos seguem livres.
 >
@@ -48,9 +48,9 @@ Continua a busca casual (`2026-12-22-busca-casual-design.md`) e as contas (`2026
 
 **O que o código de hoje impõe**
 
-1. **O servidor do jogo não sabe quem está logado.** As partidas da conta são gravadas pelo navegador, e o dono pode forjá-las. Nível e
+1. **O servidor do jogo não sabia quem estava logado** (até a E1, feita em 25/12/2026). As partidas da conta são gravadas pelo navegador, e o dono pode forjá-las. Nível e
    ranking só são confiáveis depois que a sala souber qual conta está em cada cadeira. É a etapa E1, e tudo depende dela.
-2. **As contas ainda não estão no ar.** Falta o teste com login real, o deploy e publicar o acesso no Google. É a E0.
+2. **As contas ainda não estavam no ar** quando isto foi escrito. Era a E0, feita em 28/12/2026.
 3. **A busca aceita 80 partidas por dia** no plano grátis, o que atende 16 pessoas jogando 10 (§12.6).
 
 **Fora deste projeto:** venda com dinheiro real (§4.6), troca de itens entre jogadores, aviso fora do jogo, passe de temporada e pareamento por
@@ -940,6 +940,9 @@ Tamanho: **P** é 1 PR, **M** são 2, **G** são 3 ou mais.
 
 #### E0 — Contas no ar (P)
 
+**Feita em 28/12/2026**, quando a primeira cópia automática saiu sozinha. O autor dispensou a segunda medição do Anexo B em 27/12/2026: ainda não havia
+quem medir. **[P]** A próxima vem antes da E5, para calibrar os preços.
+
 - **Objetivo:** login funcionando em produção e dados que não se perdem.
 - **Entra:** as pendências das contas (teste real, deploy, acesso no Google); cópia semanal automática em lugar privado, guardada por 8 semanas e
   com uma restauração testada; a linha dela na `/privacidade`; uma consulta pronta com os números do jogo.
@@ -950,6 +953,8 @@ Tamanho: **P** é 1 PR, **M** são 2, **G** são 3 ou mais.
 - **Ler antes:** `supabase/LEIAME.md`; spec das contas, §7; §12.6.
 
 #### E1 — Registro oficial da partida (M)
+
+**Feita em 25/12/2026.**
 
 - **Objetivo:** o servidor sabe quem joga e grava a verdade de cada partida. Nada aparece na tela.
 - **Entra:** conferir o login ao criar, entrar e buscar; contar os feitos; o recibo do §12.3, com golpe final, vida que sobrou e quem saiu; o
@@ -968,6 +973,8 @@ Tamanho: **P** é 1 PR, **M** são 2, **G** são 3 ou mais.
 
 #### E2 — XP, níveis e patentes (G)
 
+**Feita em 26/12/2026**, com as três entregas no ar.
+
 - **Objetivo:** o jogador vê que está crescendo.
 - **Entra, em três entregas:**
   1. no banco: a régua do §3, os limites do dia, a punição, o perfil, com o maior nível alcançado, e o apelido único;
@@ -985,6 +992,8 @@ Tamanho: **P** é 1 PR, **M** são 2, **G** são 3 ou mais.
   `packages/server/src/core/nickname-filter.ts`; §3 e §7.
 
 #### E3 — Guizos e Carta do dia (M)
+
+**Feita em 28/12/2026**: no ar e ligada. Plano: `2026-12-26-progressao-e3-guizos-e-carta.md`.
 
 - **Objetivo:** a moeda nasce, com a primeira razão para abrir o jogo no dia.
 - **Entra:** guizos por partida e por nível; extrato; mochila; a Carta do dia; o ovo fechado de quem já passou do nível 5; e **um mecanismo único
@@ -1238,8 +1247,8 @@ Quem vence mais por saber jogar não aparece aqui: são robôs iguais dos dois l
 
 - As 6 online acabaram antes: 5 desistências, com mediana de 28 segundos, e 1 abandono. Ainda não dizem quanto dura uma partida.
 - O treino conta menos do que se joga: só o de quem entrou com o Google, e só as 10 últimas partidas de cada um.
-- Para medir de novo: `supabase/consultas/numeros-do-jogo.sql`, que explica as duas fontes. A próxima medição é a partir de 31/12/2026, e outra
-  vem antes da E3, para calibrar os preços.
+- Para medir de novo: `supabase/consultas/numeros-do-jogo.sql`, que explica as duas fontes. As medições de 31/12/2026 e
+  de antes da E3 foram dispensadas pelo autor em 27/12/2026, por ainda não haver quem jogue. **[P]** A próxima vem antes da E5, para calibrar os preços.
 
 **Fontes**
 

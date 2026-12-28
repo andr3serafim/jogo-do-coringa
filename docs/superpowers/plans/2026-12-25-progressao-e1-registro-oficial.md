@@ -147,12 +147,12 @@ com `on conflict do nothing`; se a conta não existe em `auth.users`, volta sem 
 Ordem: tamanho, três partes em base64url com JSON válido, `alg` igual a `ES256`, `kid` em `keys`, assinatura (WebCrypto, P-256), `iss` igual a `issuer`,
 `aud` e `role` iguais a `authenticated`, `is_anonymous` diferente de `true`, `sub` UUID, `exp` no futuro.
 
-- [ ] **Step 1:** teste com um par de chaves gerado na hora (nenhuma chave privada no repositório), um caso por linha:
+- [x] **Step 1:** teste com um par de chaves gerado na hora (nenhuma chave privada no repositório), um caso por linha:
   token bom → `{ ok: true, account }`; `''`, `'e30.e30.e2e'` (o do E2E) e texto solto → `FORM`; `alg: 'none'` e `alg: 'HS256'` → `FORM`; 3073 bytes →
   `TOO_BIG`; `kid` desconhecido → `KEY`; corpo trocado depois de assinar → `SIGNATURE`; `iss` de outro projeto, `role: 'anon'`, `is_anonymous: true` e `sub`
   que não é UUID → `CLAIMS`; `exp` igual a agora → `EXPIRED`.
-- [ ] **Step 2:** `pnpm --filter @coringa/server exec vitest run test/core/login.test.ts`. Esperado: falha, sem o módulo.
-- [ ] **Step 3:** implementar. **Step 4:** rodar de novo. Esperado: passa. **Step 5:** commit.
+- [x] **Step 2:** `pnpm --filter @coringa/server exec vitest run test/core/login.test.ts`. Esperado: falha, sem o módulo.
+- [x] **Step 3:** implementar. **Step 4:** rodar de novo. Esperado: passa. **Step 5:** commit.
 
 ### Task 3: a conta na cadeira
 
@@ -178,13 +178,13 @@ Ordem: tamanho, três partes em base64url com JSON válido, `alg` igual a `ES256
 A fixa evita a rede ao entrar na sala e mantém o login funcionando com o Supabase fora do ar. Na fila, o login é conferido **antes** da entrada em série
 (`#enter`): ela é uma só para todo mundo.
 
-- [ ] **Step 1:** testes do núcleo:
+- [x] **Step 1:** testes do núcleo:
   - `create`, `join` e `createMatched` guardam a conta de cada um; a revanche a mantém; sem conta, a chave não existe na cadeira;
   - **nenhuma** mensagem (`room`, `state`, `replay`, `found`, `waiting`), resposta de `info()` ou linha de log contém o identificador, numa partida
     inteira entre duas contas, da busca ao fim (procurar o UUID no `JSON.stringify` de tudo o que o `Harness` juntou);
   - `loginOf` devolve o campo do `enter` e `null` para o resto; `enter` sem `login` segue igual ao de hoje;
   - `SUPABASE_URL` do `wrangler.jsonc` é a mesma da web (`assets-config.test.ts`).
-- [ ] **Step 2:** testes do Worker, com `SUPABASE_URL` de mentira e um par de chaves criado na configuração do Vitest e entregue por `miniflare.bindings`:
+- [x] **Step 2:** testes do Worker, com `SUPABASE_URL` de mentira e um par de chaves criado na configuração do Vitest e entregue por `miniflare.bindings`:
   - criar e entrar com `Authorization: Bearer <token bom>` → 201 e 200, e a cadeira tem a conta (`runInDurableObject`);
   - com token vencido, torto ou de 4 KB → 201 do mesmo jeito, sem conta;
   - pela fila, o par formado leva as duas contas à sala;
@@ -192,7 +192,7 @@ A fixa evita a rede ao entrar na sala e mantém o login funcionando com o Supaba
 
   O primeiro destes testes também prova que trocar o `fetch` global vale para o Worker e para o Durable Object. Se não valer, usar o `outboundService` do
   Miniflare na mesma configuração.
-- [ ] **Step 3:** rodar os arquivos da tarefa. Esperado: falham. **Step 4:** implementar. **Step 5:** rodar. Esperado: passam, e os antigos também.
+- [x] **Step 3:** rodar os arquivos da tarefa. Esperado: falham. **Step 4:** implementar. **Step 5:** rodar. Esperado: passam, e os antigos também.
   **Step 6:** commit.
 
 ### Task 4: contar os feitos
@@ -228,10 +228,10 @@ A fixa evita a rede ao entrar na sala e mantém o login funcionando com o Supaba
 
 `RowDevastated.player` é **quem perdeu** a fileira. `startGame` cria os contadores; `commitStep` conta depois de trocar o estado e antes de `finishGame`.
 
-- [ ] **Step 1:** testes: um por linha da tabela, com o evento escrito à mão e a conta caindo no jogador certo; `lowestHp` para em 0 com vida −30;
+- [x] **Step 1:** testes: um por linha da tabela, com o evento escrito à mão e a conta caindo no jogador certo; `lowestHp` para em 0 com vida −30;
   `largestDeficit` guarda o maior e não diminui na virada; os quatro golpes finais, com o Ataque Absoluto devolvido saindo `REFLECT`; uma partida inteira de
   robôs pelo `Harness` em que a soma dos contadores bate com a contagem direta dos eventos do replay.
-- [ ] **Step 2:** rodar `test/core/feats.test.ts`. Esperado: falha. **Step 3:** implementar. **Step 4:** rodar com `test/core/game.test.ts`. Esperado: passam.
+- [x] **Step 2:** rodar `test/core/feats.test.ts`. Esperado: falha. **Step 3:** implementar. **Step 4:** rodar com `test/core/game.test.ts`. Esperado: passam.
   **Step 5:** commit.
 
 ### Task 5: o recibo
@@ -269,14 +269,14 @@ export interface Receipt {
 - `receiptsOf(record: RoomRecord): Receipt[]` e `Effects.receipts: Receipt[]`, vazio em `emptyEffects` e somado em `mergeEffects`. Só `#announceEnd` o
   preenche: é por onde passam os três caminhos do fim (jogada, alarme e expiração).
 
-- [ ] **Step 1:** testes, um por linha do "Pronto quando" e do §3.3:
+- [x] **Step 1:** testes, um por linha do "Pronto quando" e do §3.3:
   - conta × conta → 2, cada um com o outro em `opponent`; conta × convidado → 1, com `opponent` nulo; a mesma conta dos dois lados → 0; dois convidados → 0;
   - `NORMAL` por vida, Reflect, Ataque Absoluto e Juízo Final: `WIN` e `LOSS`, `leftBy` nulo, `finalBlow` certo, `hpLeft` 0 em quem perdeu por vida;
   - `CONCEDE`, `AFK` e `RECONNECT_TIMEOUT`: quem saiu tem `LOSS` e `SELF`; quem ficou, `WIN` e `OPPONENT`; `finalBlow` nulo;
   - `ABANDONED` (os dois fora; os dois com 3 estouros; o teto de 24 h no meio da partida): `NONE`, `leftBy` nulo;
   - a revanche sai com `gameNo` 2 e feitos zerados; duas salas com o mesmo código e `createdAt` diferente têm `room` diferente;
   - cada partida emite os recibos uma vez só, mesmo com o alarme repetido.
-- [ ] **Step 2:** rodar. Esperado: falha. **Step 3:** implementar. **Step 4:** rodar. Esperado: passa. **Step 5:** commit.
+- [x] **Step 2:** rodar. Esperado: falha. **Step 3:** implementar. **Step 4:** rodar. Esperado: passa. **Step 5:** commit.
 
 ### Task 6: a fila de saída e a entrega
 
@@ -304,22 +304,22 @@ export interface Receipt {
 - A entrega corre em `waitUntil`, fora da fila de entradas (`#enter`), e só volta a ela para dar baixa.
 - Qualquer resposta 2xx dá baixa. Todo o resto espera a próxima, inclusive 401 e 404: chave errada ou migração faltando se consertam em 7 dias.
 
-- [ ] **Step 1:** testes da fila pura: a sequência de esperas; o que venceu os 7 dias sai e conta em `expired`; enfileirar de novo não duplica; `nextAt` é o menor.
-- [ ] **Step 2:** testes do Worker, com o banco de mentira:
+- [x] **Step 1:** testes da fila pura: a sequência de esperas; o que venceu os 7 dias sai e conta em `expired`; enfileirar de novo não duplica; `nextAt` é o menor.
+- [x] **Step 2:** testes do Worker, com o banco de mentira:
   - no ar: a partida acaba, chegam dois `POST` com o corpo do `Receipt`, e a chave `outbox` some;
   - fora do ar (500, prazo estourado e sem chave): o `room` com o desfecho chega aos dois na hora; depois do alarme, com o banco de volta, o recibo chega uma vez;
   - revanche pedida com a entrega pendurada: a partida 2 começa sem esperar, e no fim chegam os recibos das duas;
   - sala que expira com recibo esperando: `info()` devolve `null`, criar de novo no mesmo código funciona, e o recibo antigo chega;
   - troca de `STATE_SCHEMA` com recibo esperando: a sala é encerrada, e o recibo chega;
   - nenhuma linha do console tem o UUID das contas, mesmo quando o banco devolve um erro que o traz.
-- [ ] **Step 3:** rodar. Esperado: falham. **Step 4:** implementar. **Step 5:** rodar com `test/worker/socket.test.ts`. Esperado: passam. **Step 6:** commit.
+- [x] **Step 3:** rodar. Esperado: falham. **Step 4:** implementar. **Step 5:** rodar com `test/worker/socket.test.ts`. Esperado: passam. **Step 6:** commit.
 
 ### Task 7: fechar o PR 1
 
-- [ ] **Step 1:** `packages/server/CLAUDE.md`: a conta na cadeira e onde ela nunca aparece; `SUPABASE_SECRET_KEY`; a fila de saída; mudou o formato do recibo, a
+- [x] **Step 1:** `packages/server/CLAUDE.md`: a conta na cadeira e onde ela nunca aparece; `SUPABASE_SECRET_KEY`; a fila de saída; mudou o formato do recibo, a
   função do banco precisa aceitar o antigo por 7 dias. Na spec, o §15.3 passa a dizer que na busca o login vai na primeira mensagem, e o §12.4, que "Sala"
   leva o instante de criação.
-- [ ] **Step 2:** advisor; push; PR para a `main`. Esperado: `check` e `e2e` verdes. Merge (squash).
+- [x] **Step 2:** advisor; push; PR para a `main`. Esperado: `check` e `e2e` verdes. Merge (squash).
 
 Sem o PR 2 nada é gravado: nenhum navegador manda o login. Por isso a `/privacidade` muda lá.
 
@@ -342,15 +342,15 @@ Sem o PR 2 nada é gravado: nenhum navegador manda o login. Por isso a `/privaci
 - `createRoomApi({ …, login? })` e `createQueueApi({ …, login? })`, com `login?: () => Promise<string | null>`; `QueueSessionDeps.login?` igual, lido a cada
   `enter`, inclusive na reconexão. Sem `login`, o `enter` sai no `onopen`, como hoje.
 
-- [ ] **Step 1:** testes:
+- [x] **Step 1:** testes:
   - convidado: `login()` é `null`, sem chamar o serviço de contas; token com 61 s → ele mesmo, sem rede; com 59 s → renova e devolve o novo; a renovação que
     demora 2 s ou falha → o que há; token de 3073 bytes → `null`;
   - `createRoom` e `joinRoom` mandam o cabeçalho só com login; o corpo é igual nos dois casos;
   - a busca: o `enter` leva `login`; se a conexão cai enquanto o login é renovado, nada é mandado na conexão morta e a nova manda o seu; `takeFresh` é gasto uma
     vez só;
   - E2E em `conta.spec.ts`: quem está na conta cria a sala com o cabeçalho e joga normalmente, mesmo com o login recusado pelo servidor.
-- [ ] **Step 2:** rodar os arquivos de teste da tarefa. Esperado: falham. **Step 3:** implementar. **Step 4:** rodar. Esperado: passam.
-- [ ] **Step 5:** `/privacidade`, com o texto que o autor aprovar:
+- [x] **Step 2:** rodar os arquivos de teste da tarefa. Esperado: falham. **Step 3:** implementar. **Step 4:** rodar. Esperado: passam.
+- [x] **Step 5:** `/privacidade`, com o texto que o autor aprovar:
   - **O que guardamos**, parágrafo novo: "De cada partida online que você joga com a conta, guardamos também um registro: contra quem foi, o resultado, como
     acabou, quando foi, quanto durou, a aparência que você usou e o que você fez nela, como quadras, roubos e Armadilhas."
   - **Para quê**, frase nova: "O registro das partidas vai servir para os níveis e as conquistas."
@@ -359,22 +359,22 @@ Sem o PR 2 nada é gravado: nenhum navegador manda o login. Por isso a `/privaci
     7 dias."
   - **Como apagar**, parágrafo novo: "Apagar as “Partidas anteriores” não apaga o registro delas: ele só sai com a conta. No registro de quem jogou com você, a
     partida continua, sem dizer que era você."
-- [ ] **Step 6:** `packages/web/CLAUDE.md`: quem fala com o servidor do jogo recebe o login por `login()`, nunca lê o token direto. Commit.
-- [ ] **Step 7:** advisor; push; PR para a `main`, com imagem da `/privacidade` no PC e no celular. Esperado: `check` e `e2e` verdes. Merge (squash).
+- [x] **Step 6:** `packages/web/CLAUDE.md`: quem fala com o servidor do jogo recebe o login por `login()`, nunca lê o token direto. Commit.
+- [x] **Step 7:** advisor; push; PR para a `main`, com imagem da `/privacidade` no PC e no celular. Esperado: `check` e `e2e` verdes. Merge (squash).
 
 ### Task 9: pôr no ar e provar
 
-- [ ] **Step 1 (autor pede o deploy):** conferir que `/api/health` não mudou no meio e que não há outro deploy correndo; `pnpm deploy:server`. Esperado:
+- [x] **Step 1 (autor pede o deploy):** conferir que `/api/health` não mudou no meio e que não há outro deploy correndo; `pnpm deploy:server`. Esperado:
   `/api/health` com o commit da `main`.
-- [ ] **Step 2 (autor joga):** uma partida online até o fim, com a conta, contra um convidado em janela anônima. Esperado: tudo igual a antes; no log,
+- [x] **Step 2 (autor joga):** uma partida online até o fim, com a conta, contra um convidado em janela anônima. Esperado: tudo igual a antes; no log,
   `receipt.failed` com `NO_KEY`; em `private.receipts`, zero linhas.
-- [ ] **Step 3 (autor guarda a chave):** no painel do Supabase, em **Settings → API keys**, criar a chave secreta `servidor_do_jogo`; no terminal, na pasta
+- [x] **Step 3 (autor guarda a chave):** no painel do Supabase, em **Settings → API keys**, criar a chave secreta `servidor_do_jogo`; no terminal, na pasta
   `packages/server`, `pnpm exec wrangler secret put SUPABASE_SECRET_KEY` e colar. Fazer sem ninguém jogando: o servidor reinicia, e as mesas reconectam.
-- [ ] **Step 4:** em até 1 hora, conferir por contagens, sem mostrar identificadores: uma linha, `against_guest` verdadeiro, com o resultado, a causa, a vida e os
+- [x] **Step 4:** em até 1 hora, conferir por contagens, sem mostrar identificadores: uma linha, `against_guest` verdadeiro, com o resultado, a causa, a vida e os
   feitos da partida do passo 2. É a prova do "o recibo chega depois".
-- [ ] **Step 5 (autor joga de novo):** uma partida em que o convidado desiste. Esperado: a segunda linha em segundos, `CONCEDE` e `OPPONENT`.
-- [ ] **Step 6:** procurar o identificador da conta nos logs do Worker desde o deploy. Esperado: nenhuma ocorrência.
-- [ ] **Step 7:** apagar worktrees e branches; marcar a E1 como feita na spec e as etapas deste plano no PR de documentos que fecha a E0 (a partir de 31/12).
+- [x] **Step 5 (autor joga de novo):** uma partida em que o convidado desiste. Esperado: a segunda linha em segundos, `CONCEDE` e `OPPONENT`.
+- [x] **Step 6:** procurar o identificador da conta nos logs do Worker desde o deploy. Esperado: nenhuma ocorrência.
+- [x] **Step 7:** apagar worktrees e branches; marcar a E1 como feita na spec e as etapas deste plano no PR de documentos que fecha a E0 (a partir de 31/12).
 
 Conta contra conta e a mesma conta dos dois lados ficam provadas pelos testes. Se houver uma segunda conta à mão, uma partida entre as duas confirma em
 produção.

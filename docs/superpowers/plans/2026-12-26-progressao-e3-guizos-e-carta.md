@@ -24,8 +24,8 @@ muda. A web ganha as telas depois do protótipo aprovado.
 
 | Portão | Para quê | Quando dá |
 |---|---|---|
-| Uma cópia de segunda saiu sozinha | A spec a exige antes da E3: daqui em diante há saldo a perder. Por isso trava a Tarefa 5, que cria a tabela no banco de verdade. Programar e testar (Tarefas 1 a 4) não toca nele | Desde 28/12/2026, 4h17 |
-| Medição do Anexo B | Conferir quanto se joga antes de ligar os ganhos | Desde 31/12/2026. Trava só a virada. A spec pede uma para fechar a E0 e outra antes da E3; aqui as duas viram uma, porque os preços só nascem na E5 |
+| Uma cópia de segunda saiu sozinha (o autor aceitou no lugar dela, em 28/12/2026, uma cópia feita à mão; a automática saiu no mesmo dia, horas depois) | A spec a exige antes da E3: daqui em diante há saldo a perder. Por isso trava a Tarefa 5, que cria a tabela no banco de verdade. Programar e testar (Tarefas 1 a 4) não toca nele | Desde 28/12/2026, 4h17 |
+| Medição do Anexo B (**dispensada pelo autor em 27/12/2026**: ainda não havia quem medir) | Conferir quanto se joga antes de ligar os ganhos | Desde 31/12/2026. Trava só a virada. A spec pede uma para fechar a E0 e outra antes da E3; aqui as duas viram uma, porque os preços só nascem na E5 |
 | O E2E da CI dividido em partes | Ele gastava 27 dos 31 minutos, e o PR 2 traz testes novos | Feito: PR 122, na `main` desde 27/12/2026 |
 
 ## O que o autor decide
@@ -208,9 +208,9 @@ A volta que se vê em `row` e `bonus` é a da próxima carta; depois de virar a 
 
 ### Tarefa 5: aplicar no banco de verdade (com o sim do autor)
 
-- [ ] A migração inteira num bloco que termina em erro e se desfaz, com contas de mentira e tudo ligado só ali dentro: uma vitória, um nível, uma carta e a permissão de cada papel. Conferir que a tabela não existe depois.
-- [ ] `copia.yml`, verde. Aplicar, e renomear o arquivo com o número do banco. Conferir: tabela vazia, interruptores em 0, `my_progress` igual ao de antes para a web que está no ar. Verificador de segurança: só "RLS ligada sem regra".
-- [ ] Outra `copia.yml` e, com ela verde, `ensaio.yml`. Merge dos dois PRs, com o sim do autor.
+- [x] A migração inteira num bloco que termina em erro e se desfaz, com contas de mentira e tudo ligado só ali dentro: uma vitória, um nível, uma carta e a permissão de cada papel. Conferir que a tabela não existe depois.
+- [x] `copia.yml`, verde. Aplicar, e renomear o arquivo com o número do banco. Conferir: tabela vazia, interruptores em 0, `my_progress` igual ao de antes para a web que está no ar. Verificador de segurança: só "RLS ligada sem regra".
+- [x] Outra `copia.yml` e, com ela verde, `ensaio.yml`. Merge dos dois PRs, com o sim do autor.
 
 ---
 
