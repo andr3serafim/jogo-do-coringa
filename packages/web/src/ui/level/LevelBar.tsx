@@ -1,4 +1,5 @@
-// A barra do nível: quanto dele já foi e, com `from`, o pedaço que acabou de entrar ou de sair. Só desenho: o texto ao lado diz os números.
+// A barra do nível: quanto dele já foi e, com `from`, o pedaço que acabou de entrar (depois do ouro, nunca por cima: é
+// a ponta dele que cresce) ou de sair. Só desenho: o texto ao lado diz os números.
 import './level.css';
 
 export interface LevelBarProps {
@@ -14,7 +15,7 @@ export function LevelBar({ have, need, from }: LevelBarProps) {
   const before = from === undefined ? now : percent(from);
   return (
     <span className="nivel-barra" aria-hidden="true">
-      <i style={{ width: `${now}%` }} />
+      <i style={{ width: `${Math.min(now, before)}%` }} />
       {before === now ? null : (
         <b
           data-perda={before > now ? '' : undefined}

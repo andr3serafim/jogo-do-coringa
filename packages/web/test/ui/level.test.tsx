@@ -38,8 +38,8 @@ describe('LevelBar', () => {
     expect(widths({ have: 320, need: 400 })).toEqual({ fill: '80%', change: null });
   });
 
-  it('marca o pedaço que entrou e o que saiu', () => {
-    expect(widths({ have: 320, need: 400, from: 220 })).toEqual({ fill: '80%', change: ['55%', '25%', undefined] });
+  it('marca o pedaço que entrou, depois do ouro, e o que saiu', () => {
+    expect(widths({ have: 320, need: 400, from: 220 })).toEqual({ fill: '55%', change: ['55%', '25%', undefined] });
     expect(widths({ have: 200, need: 400, from: 300 })).toEqual({ fill: '50%', change: ['50%', '25%', ''] });
   });
 

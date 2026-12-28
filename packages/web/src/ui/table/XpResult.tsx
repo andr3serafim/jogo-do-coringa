@@ -12,6 +12,7 @@ import { LevelBar } from '../level/LevelBar.tsx';
 import { LevelFrame } from '../level/LevelFrame.tsx';
 import { AccountPhoto } from '../menu/AccountPhoto.tsx';
 import { useProgress } from '../progress-context.ts';
+import { Sparkling, Turn, useGrowing, XpRegion } from './XpGrowing.tsx';
 import './xp-result.css';
 
 export interface XpResultProps {
@@ -24,9 +25,9 @@ export interface XpResultProps {
 export function XpResult({ xp, outcome, opponent }: XpResultProps) {
   const { reduced } = useAnim();
   return (
-    <div role="status" data-xp-fim className="xp-fim" data-estado={stateOf(xp)} data-parado={reduced ? '' : undefined}>
+    <XpRegion xp={xp} state={stateOf(xp)} reduced={reduced}>
       <Content xp={xp} outcome={outcome} opponent={opponent} />
-    </div>
+    </XpRegion>
   );
 }
 
@@ -89,11 +90,29 @@ function GuestXp({ worth, won }: { worth: number; won: boolean }) {
   );
 }
 
-const Count = ({ have, need }: { have: number; need: number }) => (
-  <span>
-    {numberText(have)} de {numberText(need)}
-  </span>
-);
+const countText = ({ have, need }: { have: number; need: number }): string => `${numberText(have)} de ${numberText(need)}`;
+
+/** Os números sobem com a barra; o leitor de tela ouve só os do fim. */
+function Count(end: { have: number; need: number }) {
+  const step = useGrowing();
+  if (step === null) return <span>{countText(end)}</span>;
+  return (
+    <span>
+      <span className="sr-only">{countText(end)}</span>
+      <span aria-hidden="true">{countText(step)}</span>
+    </span>
+  );
+}
+
+/** A barra do nível, no passo de agora quando ela cresce. */
+function Bar(end: Parameters<typeof LevelBar>[0]) {
+  const { have, need, from } = useGrowing() ?? end;
+  return (
+    <Sparkling>
+      <LevelBar have={have} need={need} from={from} />
+    </Sparkling>
+  );
+}
 
 interface GainProps {
   xp: number;
@@ -117,7 +136,7 @@ function Gain({ xp, level, have, need, from, note }: GainProps) {
           <b>{levelText(level)}</b>
           <Count have={have} need={need} />
         </p>
-        <LevelBar have={have} need={need} from={from} />
+        <Bar have={have} need={need} from={from} />
       </div>
       {note === null ? null : <p className="xp-nota">{note}</p>}
     </>
@@ -136,14 +155,19 @@ function Line({ xp: { line, level, have, need }, outcome, opponent }: { xp: Extr
   const from = levelStart(line, have, need);
   if (line.levelAfter > line.levelBefore) {
     const rank = rankOf(line.levelAfter);
+    const frame = (level: number) => (
+      <LevelFrame level={level} size="medium" plate>
+        {account === null ? null : <AccountPhoto account={account} />}
+      </LevelFrame>
+    );
     return (
       <>
-        <LevelFrame level={line.levelAfter} size="medium" plate>
-          {account === null ? null : <AccountPhoto account={account} />}
-        </LevelFrame>
+        <Turn old={frame(line.levelBefore)}>{frame(line.levelAfter)}</Turn>
         <div className="xp-nivel">
-          <p className="xp-subiu textura">{rank === rankOf(line.levelBefore) ? `${levelText(line.levelAfter)}!` : `Você virou ${rank.name}!`}</p>
-          <LevelBar have={have} need={need} from={from} />
+          <p className="xp-subiu textura">
+            <Turn old={levelText(line.levelBefore)}>{rank === rankOf(line.levelBefore) ? `${levelText(line.levelAfter)}!` : `Você virou ${rank.name}!`}</Turn>
+          </p>
+          <Bar have={have} need={need} from={from} />
           <p>
             <b className="xp-mais">{xpText(line.xp)}</b>
             <Count have={have} need={need} />
