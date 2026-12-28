@@ -17,7 +17,7 @@ recebe pela mesma `deliver` da E3. Conquista ganha é a linha paga no `wallet_lo
 |---|---|---|
 | **PR 1. Banco** | O catálogo, a contagem, a entrega e o que a web lê. Tudo desligado | Este plano, Tarefas 1 a 5 |
 | **Protótipo** | As telas, os nomes, as frases e as medalhas. **Aprovado em 27/12/2026** | Este plano, Tarefa 6 |
-| **PR 2. Web** | As telas e a `/privacidade`. Depois do deploy, liga | **Falta escrever as tarefas**: o protótipo já está aprovado |
+| **PR 2. Web** | As telas e a `/privacidade`. Depois do deploy, liga | Este plano, Tarefas 7 a 14. Seis textos esperam a marca do autor |
 
 **Antes de começar a programar:** a E3 na `main` e no banco. A migração desta etapa refaz seis funções dela. O protótipo não espera por isso.
 
@@ -182,14 +182,17 @@ private.apply_achievements(player uuid, cause text default null) returns void
 | Função | O que traz |
 |---|---|
 | `public.my_achievements()` (nova) | Antes, chama `apply_pending`, como `my_wallet`. `null` com elas desligadas. Senão, a lista na ordem do catálogo: `id`, `secret`, `have` (o `current`, sem passar da maior meta) e `steps`, cada um com `goal`, `medal`, `coins`, `items` e `at`, a hora em que foi ganho ou nulo. No grau já ganho, `coins` e `items` são os da linha paga, e não os do catálogo de hoje. Da secreta ainda não ganha vem só `{ "secret": true }` |
-| `my_progress`, em cada partida | `achievements`: `id`, `step` e `coins` das que ela deu; vazia se nenhuma |
+| `my_progress` | No alto, `achievements`: verdadeiro com elas ligadas (e `xp_on` e `coins_on` também). Em cada partida, `achievements`: `id`, `step`, `medal`, `coins` e `items` das que ela deu; vazia se nenhuma |
 | `turn_card` | `achievements`, do mesmo jeito, das que a carta deu; a resposta repetida as traz de novo |
 | `my_wallet`, no `log` | `achievement` com `id` e `step` nas linhas de motivo `ACHIEVEMENT`; nunca a causa, que tem a sala |
+
+Em `my_progress` e `turn_card`, cada grau é **uma** entrada, com o título dentro de `items`, embora sejam duas linhas pagas: sem juntar, o título contaria como outra medalha em "e mais 3".
+`step` é a posição do grau, a partir de 1. A cor vem do catálogo.
 
 A web da E3 pula motivo e item que não conhece (`parseWallet`, `ownedItems`): o banco pode ir ao ar antes. O saldo já sobe com as conquistas, então elas só se ligam depois do deploy da web.
 
 - [ ] **Testes que falham:** `my_achievements` de conta nova → 31 linhas, duas só com `secret`; a secreta ganha → inteira; medalha paga cuja conta caiu → `at` continua; grau ganho com `have` menor que a meta não some; a primeira partida → a lista
-  dela em `my_progress`, e não na seguinte; `turn_card` repetida → a mesma lista; o `log` sem sala nem conta; com tudo desligado, `my_progress` igual ao da E3, mais a lista vazia.
+  dela em `my_progress`, e não na seguinte; `turn_card` repetida → a mesma lista; o `log` sem sala nem conta; com tudo desligado, `my_progress` igual ao da E3, mais `achievements` falso no alto e a lista vazia em cada partida; o ouro do Riso solto → uma entrada, com a cor, os 100 guizos e o título.
 - [ ] **Testes que falham, acesso:** visitante sem sessão → `42501`; conta excluída com a sessão ainda aberta → resposta nula, sem erro; `authenticated` não chama nenhuma função de `private` além da casca; excluir a conta apaga tudo.
 - [ ] Ver falhar, escrever, ver passar, commit.
 
@@ -239,27 +242,177 @@ O que o protótipo mudou ou acrescentou:
 
 ---
 
-# PR 2: a web (depois do protótipo)
+# PR 2: a web (branch `progressao/conquistas-telas`)
 
-O protótipo está aprovado: o próximo passo daqui é escrever estas tarefas, para o autor ver, como na E3 (Tarefas 7 a 14 do plano dela). O que já se sabe:
+O protótipo está aprovado. As tarefas rodam numa branch que sai da do banco, num PR próprio contra ela, como na E3. A marcação e o estilo são os de `montar.mjs` e `novo.css`, e os textos, os de `conquistas.mjs`, na pasta do
+protótipo: copie, não reinvente. O que segue é o que eles não dizem.
 
-- Nome, frase, condição e figura moram num módulo que só `/conquistas` e o fim da partida importam, por `import()`. O JavaScript inicial tem teto de 205 KB.
-- Um teste lê o catálogo da migração e exige que a web conheça os 31. Conquista que ela não conhece não aparece nem entra no placar: a web velha encontra catálogo novo.
-- Desligadas (`my_achievements` nulo), a Jornada fica como na E3, e `/conquistas` leva a ela.
-- Os quatro títulos entram em `model/items.ts` com uma figura só; sem isso, não apareceriam na mochila.
-- O aviso entra na região viva do fim da partida (`XpResult`), e é lido junto do XP.
+## Para o autor marcar
 
-O que o protótipo ensinou, e as tarefas precisam levar:
+O protótipo não mostrou estes seis. Item sem marca está recusado, e pede outro texto antes da tarefa dele.
 
-- **Imagens:** 39 WebP de 240 × 240, qualidade 0,85, 229 KB no total: 31 figuras, a interrogação, a fita, três fundos e três fundos lisos. O gerador (`art/gerador/conquistas.ts`) só grava PNG: falta gravar o WebP, como faz o
-  `insignias.ts` com `webp.ts`. A fita do título é recortada com ampliação de 1,4. A medalha é o fundo e a figura, um sobre o outro; os fundos lisos só entram onde ela aparece miúda (o placar e as metas).
-- **CSS:** as regras `cq-` de `novo.css` são o ponto de partida, com as da altura: "A virada" some abaixo de 760 px de altura com medalha (900, com nível novo) e o resto da história, abaixo de 700 px com nível novo ou no PC. No PC abaixo de
-  700 px, "A virada" some sempre. Com XP, o painel do fim vai até 96dvh em qualquer tela (no PC, hoje, 85).
-- **A lista por cima do painel** usa o `Modal`, que traz `max-h-[85dvh]` e rolagem próprias: aqui a altura é 90dvh, e só a lista rola, com o título ("8 medalhas nesta partida") e o Voltar parados.
-- **O toque:** o aviso inteiro abre a lista, não só as palavras "e mais 3", que têm 24 px de altura.
-- **Textos que a E3 já tem e mudam:** o limite com a mesma pessoa e o do treino passam a dizer que a partida também não vale conquista; o subtítulo da Jornada vira "Nível, conquistas e Carta do dia".
-- **Leitor de tela:** a cor da medalha e "ganha" ou "por ganhar" vão em `sr-only`: à vista, só a figura diz.
-- **Secreta por ganhar:** nenhum nome, frase, condição, cor nem prêmio chega à tela; o placar também não pode deduzir a cor dela.
+- [ ] **Limite contra convidados, já sem XP:** "Você chegou ao limite de hoje contra convidados: esta não vale XP, guizos nem conquista". Hoje a frase para em "convidados". Se ainda entrou algum XP, a partida conta, e a frase não muda.
+- [ ] **Partida incompleta:** "Partida incompleta não vale XP, guizos nem conquista".
+- [ ] **A linha da Jornada no Início** muda junto com o subtítulo dela: "Nível, conquistas e Carta do dia". Com carta por virar, segue "A carta de hoje está pronta".
+- [ ] **Com a Carta do dia desligada**, essa linha diz "Nível e conquistas".
+- [ ] **O painel da Jornada, à espera e sem resposta,** usa as frases já aprovadas da tela: "Buscando as suas conquistas…", e "Não deu para buscar as suas conquistas agora. O que você ganhou está guardado.", com "Tentar de novo".
+- [ ] **No extrato,** uma conquista que a página aberta ainda não conhece aparece só como "Conquista".
+
+## Regras desta parte
+
+- **Conquistas desligadas, ou um banco que ainda não as manda** (`progress.achievements` falso): toda tela fica como na E3, e `my_achievements` nem é pedida. `/conquistas` leva à Jornada, com `replace`; o convidado também, e lá está o convite para entrar.
+- **Desligado não é falha.** `my_achievements` nula quer dizer desligadas; sem resposta é outra coisa, e mostra "Tentar de novo".
+- A meta, a cor, os guizos, o título e o que já foi ganho vêm do banco. Da web são o nome, a frase, a condição, o grupo e a figura. Ganha é a que tem `at`, e nunca a que tem `have` maior que a meta.
+- Conquista desconhecida não aparece nem entra no placar: a web velha encontra catálogo novo.
+- **Secreta por ganhar** chega sem `id`: vai para o grupo Secretas como "???" e conta uma medalha no total. Nenhum nome, frase, cor ou prêmio dela chega à tela, e o placar não diz quantas há de cada cor no total.
+- Os textos e as figuras ficam fora do JavaScript inicial: só `/conquistas`, a Jornada e a mesa os importam, e as três já chegam por `import()`. O `progress.ts` e o `progress-copy.ts`, que são do inicial, não os conhecem.
+- Dado de uma conta nunca aparece em outra, como na carteira.
+- Animação só com `scale` e `opacity`; com movimento reduzido, nenhuma. O `[data-reduzido]` do protótipo não existe no jogo: aqui são `data-parado`, no `.xp-fim`, e `data-movimento-reduzido`, no `.menu`.
+
+## Foco da revisão desta parte
+
+1. **O pior fim de partida.** Oito medalhas, nível novo, ovo, apelidos de 20 letras, revanche pedida e falha ao guardar: a Revanche e as saídas à vista em 360 × 640, 390 × 664 e 1366 × 650. Tarefas 9 e 13.
+2. **A lista por cima do painel.** O Esc fecha só ela, o foco volta ao aviso, e a revanche que começa a leva embora. Ela é irmã do `EndPanel`, como manda o `Modal.tsx`: dentro do `XpResult`, seria um diálogo numa região viva. Tarefa 9.
+3. **A medalha cuja conta caiu.** Roda grande com 9 pessoas e a prata, que pede 10, já ganha: a prata continua, e a barra é a do ouro, 9 de 30. Tarefa 10.
+4. **A Jornada depois da 7ª Carta.** O saldo, o extrato, o aviso e o painel dizem a mesma coisa sem recarregar. Tarefa 12.
+5. **A web velha com banco novo, e o contrário.** Tarefa 8.
+
+## Arquivos
+
+| Arquivo | O que faz |
+|---|---|
+| `src/assets/conquistas/*.webp` | 38 imagens de 240 × 240: 31 figuras, a interrogação, três fundos e três lisos |
+| `src/assets/guizos/titulo.webp` | A fita, que é a figura dos quatro títulos |
+| `src/model/progress.ts` | Ganha `Medal`, `Won`, `Progress.achievements` e, por partida, `achievements` |
+| `src/model/achievements.ts` | Os tipos, o leitor tolerante e as contas, puros: o placar, as três últimas, o estado de cada uma |
+| `src/model/achievements-copy.ts` | Os sete grupos e os textos das 31 |
+| `src/model/items.ts` | Os quatro títulos, e que imagem cada item usa |
+| `src/app/achievements.ts` | Pede as conquistas, sem rejeitar e sem misturar contas |
+| `src/ui/achievements/{Medal,MedalNotice,MedalList,AchievementsPanel}.tsx` | A medalha, o aviso, a lista por cima do painel e o painel da Jornada |
+| `src/ui/achievements/{medal,notice,screen}.css` | As regras `cq-` do `novo.css`, por quem as usa |
+| `src/ui/achievements/{art,useAchievements}.ts` | Os endereços das imagens; o pedido da tela |
+| `src/ui/screens/Achievements.tsx` | A tela `/conquistas` |
+
+### Tarefa 7: os desenhos no jogo
+
+**Arquivos:** `art/gerador/{conquistas,webp}.ts`, `art/LEIAME.md`, `src/assets/{conquistas,guizos}/`, `src/ui/achievements/art.ts`.
+
+- [ ] `saveWebps` ganha `zoom` por imagem (padrão 1), que recorta o meio antes de reduzir. Rodar `guizos.ts` e `insignias.ts` de novo não muda nenhum arquivo deles: `git status` vazio.
+- [ ] `conquistas.ts` grava também o WebP, a 240 px; a fita, com `zoom` 1,4. `--rascunho` segue só com o PNG. Nenhum passa de 20 KB, e as 39 somam perto de 229 KB.
+- [ ] **Armadilha:** sete figuras têm menos de 4 KB, e o Vite embute as pequenas no JavaScript, em base64. Conferir no `dist`; se acontecer, `art.ts` pede com `?url&no-inline`. Esperado: nenhuma imagem de conquista dentro de um `.js`.
+- [ ] Olhar as 31 a 84 px, as lisas a 28 px e a fita a 30 px, ao lado do protótipo. Commit.
+
+### Tarefa 8: o que o banco manda
+
+**Arquivos:** `src/model/{progress,achievements,achievements-copy,items,wallet}.ts`, `src/app/{account,supabase,achievements}.ts`; `test/{progress,wallet,achievements}-fixtures.ts`, `test/ui/account-harness.tsx`, `e2e/helpers.ts`. Testes:
+`test/model/{progress,items,wallet,achievements,achievements-ask,achievements-catalog}.test.ts`.
+
+**Entrega:**
+
+```ts
+// model/progress.ts
+export type Medal = 'bronze' | 'prata' | 'ouro';
+/** Uma medalha que uma partida ou uma carta deu, com o título junto, se ela o traz. */
+export interface Won extends Prize { id: string; step: number; medal: Medal }
+export function parseWon(value: unknown): Won[]; // a torta sai, as boas ficam
+// Progress ganha `achievements: boolean`: ligadas. Faltando, falso. XpGame e Turn (model/wallet.ts) ganham `achievements: Won[]`. Faltando, vazia.
+
+// model/achievements.ts
+export interface Step extends Prize { goal: number; medal: Medal; at: string | null }
+export interface Achievement { id: AchievementId; have: number; steps: Step[] }
+/** Só as que a web conhece, na ordem dela. `hidden`: quantas secretas faltam ganhar. */
+export interface Achievements { list: Achievement[]; hidden: number }
+export function parseAchievements(value: unknown): Achievements | null;
+export function scoreOf(all: Achievements): { won: number; total: number; colors: Record<Medal, number> };
+/** Até três conquistas, da mais nova para a mais velha, cada uma com a medalha mais alta. Na mesma hora, a de maior prêmio primeiro. */
+export function latestOf(all: Achievements): { id: AchievementId; medal: Medal; at: string }[];
+/** `next`: o primeiro grau por ganhar. `medal`: a do último ganho ou, sem nenhum, a do primeiro. `at`: quando veio a última medalha. */
+export function stateOf(achievement: Achievement): { state: 'falta' | 'andando' | 'feita'; medal: Medal; next: Step | null; at: string | null };
+/** As conhecidas, a de maior prêmio primeiro; no empate, a ordem da tabela. */
+export function knownWon(won: readonly Won[]): (Won & { id: AchievementId })[];
+
+// model/achievements-copy.ts: os textos de `conquistas.mjs`, sem metas, cores nem guizos
+export interface AchievementCopy { id: AchievementId; name: string; line: string; todo: (goal: number) => string; now?: true }
+export const GROUPS: readonly { name: string; note?: string; list: readonly AchievementCopy[] }[];
+
+// model/items.ts: Item ganha `art: Piece`, o nome da imagem. Os quatro títulos usam 'titulo', e `pieceUrl` recebe `item.art`.
+// model/wallet.ts: Move ganha o motivo 'ACHIEVEMENT' e `achievement: { id: string; step: number } | null`.
+// AuthPort ganha `achievements(): Promise<unknown>`, que chama `my_achievements`.
+
+// app/achievements.ts: não rejeita. `off`: o banco respondeu nulo. `failed`: sem resposta, resposta que não se lê, ou a conta mudou.
+export type AchievementsAnswer = { kind: 'ready'; achievements: Achievements } | { kind: 'off' } | { kind: 'failed' };
+export function askAchievements(controller: AccountController): Promise<AchievementsAnswer>;
+```
+
+- [ ] Testes do contrato, com o arquivo `*_conquistas.sql` lido do disco: os 31 `id` do catálogo são os da web, na mesma ordem; todo título dele está em `items.ts`; toda secreta tem um grau só; as porcentagens de `achievement_rules` são as escritas nas condições.
+- [ ] Testes de `progress`: a resposta da E3 dá `achievements: false` e, por partida, lista vazia; medalha de cor desconhecida sai sem derrubar a partida.
+- [ ] Testes de `parseAchievements`: a resposta inteira passa; `id` desconhecido sai do placar também; secreta sem `id` conta em `hidden`; secreta ganha vem inteira; uma linha torta sai e as outras ficam; o que não é lista vira `null`.
+- [ ] Testes de `scoreOf`, `latestOf` e `stateOf`: conta nova, 0 de 51; tudo ganho, 51 de 51; bronze e prata na mesma hora aparecem uma vez, com a prata; Roda grande com a prata paga e `have` 9 → "andando", com a prata e a meta 30; Embalo com a prata e `have` 0 → a meta 8.
+- [ ] Testes de `knownWon`: quatro medalhas, a de maior prêmio primeiro; duas iguais, a ordem da tabela; desconhecida calada.
+- [ ] Testes de `items` e `wallet`: "100 guizos e o título “Cem Risos”"; o título na mochila, com "Por enquanto, guardado."; o movimento de conquista passa, e o de motivo desconhecido segue de fora.
+- [ ] Testes de `askAchievements`: os três resultados; a conta que mudou no caminho dá `failed`; 10 s sem resposta, também.
+- [ ] As contas de mentira ganham `achievements`, desligadas por padrão. Ver falhar, escrever, ver passar. Commit.
+
+### Tarefa 9: o fim da partida
+
+**Arquivos:** `src/ui/table/{XpResult,PlayTable}.tsx`, `src/ui/table/xp-result.css`, `src/model/{game-xp,progress-copy}.ts`, `src/ui/achievements/{Medal,MedalNotice,MedalList}.tsx`, `medal.css`, `notice.css`. Testes: `test/ui/{game-xp,training-xp}.test.tsx`, `test/model/game-xp.test.ts`.
+
+**Entrega:** `<MedalNotice won={…} onMore={…} />`, `<MedalList open={…} won={…} onClose={…} />` e `XpResult` com `onMedals?: () => void`. Quem guarda se a lista está aberta é o `PlayTable`, sob a mesma condição do painel do fim.
+
+- [ ] Testes do aviso: uma medalha, "Nova medalha de prata" e os guizos dela; com título, "E o título “Cem Risos”" e a cor só para quem ouve; quatro, a de maior prêmio e "e mais 3"; só desconhecidas, nada; no treino; na derrota; ao subir de nível. Está na região viva do XP e é lido junto.
+- [ ] Testes da lista: o título "4 medalhas nesta partida"; cada uma com nome, frase, guizos e título; dois graus da mesma conquista são duas linhas; o Esc e "Voltar" fecham só ela, com o painel ainda aberto e o foco de volta no botão; a revanche que começa a fecha.
+- [ ] O aviso inteiro abre a lista ao toque; para o teclado e o leitor de tela, o botão é um só.
+- [ ] Testes das frases: "Limite de hoje com Caio: esta não vale XP, guizos nem conquista"; treino com o limite gasto, "Você chegou ao limite de hoje no treino: esta vitória não vale XP nem conquista"; **treino que alcança o limite e ainda paga algum XP conta**, e fica com a
+  frase de hoje; conquistas desligadas, todas as de hoje. Mais as que o autor marcar lá em cima.
+- [ ] `xp-result.css`: o painel com XP vai a 96dvh em qualquer largura. "A virada" e a história saem pelas quatro regras de altura do `novo.css`, que valem junto com a que já existe para menos de 660 px. A lista, a 90dvh, com só o meio rolando.
+- [ ] Ver falhar, escrever, ver passar. Commit.
+
+### Tarefa 10: a tela `/conquistas`
+
+**Arquivos:** `src/app/{router.ts,App.tsx}`, `src/ui/screens/Achievements.tsx`, `src/ui/achievements/{useAchievements.ts,screen.css}`. Testes: `test/ui/{achievements,router}.test.tsx`.
+
+**Entrega:** `useAchievements(on: boolean): { status: 'loading' | 'ready' | 'off' | 'failed'; achievements: Achievements | null; ask(): Promise<void> }`. A rota é `{ name: 'achievements' }`, e a tela remonta por conta (`key`), como a Jornada.
+
+- [ ] Testes da tela: os sete painéis na ordem do protótipo; por ganhar, em cinza, com a condição e os guizos; andando, com a medalha ganha, a próxima meta e a barra; Embalo, "2 de 8 agora"; completa, "Completa: ontem, 22h31", e a de uma vez só, "Ganha: …"; meta 1, sem barra; o título, "No ouro, o título “Cem Risos”"
+  antes e "Título “Cem Risos”" depois.
+- [ ] Testes da secreta: por ganhar, só "???" e "Secreta: só se mostra depois de ganha."; o HTML inteiro não traz o nome dela; ganha, como as outras.
+- [ ] Testes dos estados: carregando; sem resposta, com "Tentar de novo", que pergunta outra vez; desligadas, vai à Jornada sem deixar rastro no histórico; o convidado, idem; trocar de conta não mostra as da outra.
+- [ ] A cor da medalha e "ganha" ou "por ganhar" vão em `sr-only` em toda linha, também nas de uma medalha só. Axe limpo.
+- [ ] Ver falhar, escrever, ver passar. Commit.
+
+### Tarefa 11: a Jornada, a mochila e o Início
+
+**Arquivos:** `src/ui/screens/Journey.tsx`, `src/ui/achievements/AchievementsPanel.tsx`, `src/ui/coins/Backpack.tsx`, `src/model/{progress-copy,wallet-copy}.ts`. Testes: `test/ui/{journey-wallet,home,home-journey}.test.tsx`.
+
+- [ ] Testes do painel: entre "Seu nível" e "Mochila"; com três, com uma e com nenhuma; "Hoje", "Ontem" ou "14/02"; "12 de 51" e "Ver todas", que leva a `/conquistas`; desligadas, nem painel nem pedido; sem resposta, só ele diz, e o resto da Jornada segue.
+- [ ] A espera guarda a altura do painel com três medalhas: nada abaixo pula quando a resposta chega. Com menos de três, ele encolhe uma vez só, e isso se aceita.
+- [ ] Testes do extrato e da mochila: "Conquista: Quatro na mesa"; o título ganho, com a fita. A linha que só tem o título, com zero guizos, não entra no extrato: é a regra que já existe.
+- [ ] Testes da linha, em `journeyLine`: conquistas ligadas, "Nível, conquistas e Carta do dia"; desligadas, a de hoje. Em 360 px, no Início, ela cabe numa linha.
+- [ ] Ver falhar, escrever, ver passar. Commit.
+
+### Tarefa 12: a 7ª Carta do dia
+
+**Arquivos:** `src/ui/coins/DailyCard.tsx`, `src/ui/screens/Journey.tsx`. Teste: `test/ui/daily-card.test.tsx`, `test/ui/journey-wallet.test.tsx`.
+
+- [ ] Testes: a carta que dá "Da casa" mostra o aviso embaixo do recado, só depois de `FLIP_MS`; o foco segue no recado, e o aviso é lido; a carta repetida, que outro aparelho virou noutro dia, não o mostra; se vierem dois graus, dois avisos, um embaixo do outro, sem lista.
+- [ ] A Jornada pergunta pelas conquistas outra vez quando a carta deu alguma, assim que ela acaba de girar. O painel velho fica à vista até a resposta.
+- [ ] Ver falhar, escrever, ver passar. Commit.
+
+### Tarefa 13: privacidade, limites e E2E
+
+**Arquivos:** `src/ui/screens/Privacy.tsx`, `scripts/smoke.ts`, `packages/web/CLAUDE.md`, `e2e/nivel.spec.ts`, criar `e2e/conquistas.spec.ts`.
+
+- [ ] A `/privacidade`, com as três frases da seção abaixo.
+- [ ] Smoke: a marca da tela (`cq-placar`) e a dos textos (`domador-de-robos`) fora do JavaScript inicial, que segue ≤ 205 KB; e nenhuma imagem de conquista embutida em `.js`.
+- [ ] E2E `conquistas.spec.ts`: a tela, da conta nova à completa, e o painel da Jornada em 360 × 640, 390 × 844 e 1366 × 768, nos dois temas, sem rolagem de lado e limpos no axe; Jornada → "Ver todas" → voltar; abrir `/conquistas` direto.
+- [ ] E2E `nivel.spec.ts`: o pior caso do foco 1 em 360 × 640, 390 × 664, 390 × 844, 1366 × 650 e 1366 × 768, com os quatro botões à vista, e a lista das oito com o título e "Voltar" parados.
+- [ ] `packages/web/CLAUDE.md`: o que é do banco e o que é da web; o módulo de textos fora do inicial; a lista irmã do painel. Commit.
+
+### Tarefa 14: conferir e enviar
+
+- [ ] O contrato com o banco de verdade: as migrações num Postgres descartável, com uma conta que ganha as 31, e a web lê `my_achievements`, `my_progress`, `turn_card` e `my_wallet` sem perder nem mudar nada; também com as conquistas desligadas e com o banco da E3.
+- [ ] De verdade, ao lado do protótipo: a tela em 390 e 1366 (verde) e em 360 (rosa), a Jornada em 390, o fim da partida com uma, quatro e oito em 360 e 1366, e a 7ª Carta. Anotar aqui o que saiu diferente, para o autor aprovar.
+- [ ] Advisor, push e PR contra `progressao/conquistas`, sem mesclar. Esperado: `check` e `e2e` verdes.
 
 ## A `/privacidade`
 
