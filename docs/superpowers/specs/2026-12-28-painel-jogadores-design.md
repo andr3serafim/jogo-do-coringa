@@ -1,123 +1,182 @@
-# Painel de jogadores
+# Painel de jogadores, correio e bloqueio
 
-**Estado:** a primeira versão (o que ela mostra e faz) foi aprovada pelo autor em 2026-12-28. Este texto e o protótipo esperam a aprovação dele.
-O que está marcado com **[P]** é proposta deste documento, e ele pode trocar.
+**Estado:** o que a primeira versão mostra e faz foi decidido pelo autor em 2026-12-28 e está marcado **[A]**. O que está marcado com **[P]** é proposta
+deste documento para cumprir um pedido dele, e ele pode trocar.
 
-**A referência visual** é `2026-12-28-painel-jogadores-prototipo/prototipo.html` (abre sozinho no navegador, com jogadores inventados). No visual vale
-o protótipo; nas regras, este texto. `Panel.tsx.txt` e `panel.css.txt` são a fonte dele, feita com as peças do menu; `banco-rascunho.sql` é o
-banco do §4, provado num Postgres descartável. Os três são rascunho: servem de ponto de partida, não de código pronto.
+**A referência visual** é `2026-12-28-painel-jogadores-prototipo/prototipo.html` (abre sozinho no navegador, com jogadores inventados). A barra de baixo
+troca entre o painel e o jogo de quem recebe a carta. No visual vale o protótipo; nas regras, este texto. `Panel.tsx.txt` e `panel.css.txt` são a
+fonte dele; `banco-rascunho.sql` e `banco-prova.test.ts.txt` são o banco do §5 e a prova dele. São rascunho: ponto de partida, não código pronto.
 
-**Depende de:** guizos no ar (PRs 123 e 125, com `coins_on` ligado). Antes disso, nada daqui se constrói nem se aplica no banco.
+**Depende de:** guizos no ar (PR 125 na main e `coins_on` ligado). Antes disso, nada daqui se aplica no banco.
 
 ## 1. Para quê
 
-O autor quer saber quem joga e premiar alguém de vez em quando, sem escrever SQL. Hoje dar guizos já existe (`private.deliver`, motivo `GIFT`), mas
-à mão, no editor do Supabase, com o id da conta copiado de outra tela.
+O autor quer saber quem joga, falar com as pessoas, premiar e tirar de circulação quem estraga o jogo, sem escrever SQL.
 
-**Objetivos**
+**Objetivos [A]**
 
-- Ver, numa tela, cada conta: apelido, nível, partidas, vitórias, tempo online, guizos e quando jogou.
-- Dar guizos a uma pessoa com um motivo, que ela lê na Jornada.
+- Ver cada conta: apelido, nível, partidas, vitórias, tempo online, guizos e quando jogou.
+- Ver, num resumo, como o jogo foi na semana.
+- Mandar uma mensagem ao correio de uma pessoa, com ou sem guizos ou presente.
+- Desfazer o que mandou.
+- Bloquear e desbloquear uma conta.
 - Só a conta do autor entra, e quem garante isso é o banco.
 
-**Fora desta versão:** liberar decks (hoje todos são livres), pets (ainda não existem), dar itens, tirar guizos, mexer em XP ou nível, trocar apelido,
-bloquear ou excluir conta, busca e filtros, gráficos, mais de um administrador com permissões diferentes, aviso ao jogador na hora do presente.
+**Fora, por decisão do autor [A]:** o histórico do jogador (últimas partidas, XP e guizos linha a linha).
 
-**O que seria um fracasso mesmo funcionando:** outra pessoa ver a lista; um presente sair duas vezes por causa de um toque repetido ou da rede; o autor
-dar guizos à pessoa errada sem ter como perceber antes.
+**Fora desta versão [P]:** liberar decks (hoje todos são livres), pets, tirar guizos sem ser desfazendo uma carta, mexer em XP ou nível, trocar
+apelido, resposta do jogador, carta para todos de uma vez, busca e filtros, aviso fora do jogo (e-mail ou notificação), ligar e desligar XP e guizos pela tela.
+
+**O que seria um fracasso mesmo funcionando:** outra pessoa ver a lista; um presente entrar duas vezes por um toque repetido ou pela rede; desfazer deixar
+alguém com saldo negativo; o banco fora do ar impedir gente de jogar por causa do bloqueio.
 
 ## 2. As abordagens
 
 | | O que é | Troca | |
 |---|---|---|---|
-| **A** | Uma página do próprio jogo, `/painel`, que fala com o banco por função | O endereço é público, mas os dados não: sem a permissão, o banco recusa | **Escolhida** |
+| **A** | Uma página do próprio jogo, `/painel`, que fala com o banco por função | O endereço é público, mas os dados não: sem a permissão, o banco recusa | **Escolhida [A]** |
 | B | Um site separado, só do autor | Mais um deploy, mais um login e mais uma chave para cuidar, por uma lista de poucas contas | |
-| C | Continuar no editor do Supabase, com consultas prontas | Nada a construir, mas é fácil errar a conta ou o valor, e não serve no celular | |
+| C | Continuar no editor do Supabase | Nada a construir, mas é fácil errar a conta, e não serve no celular | |
 
-Dentro da A, os pedidos vão direto ao banco, com a sessão de quem entrou, como na Jornada. Passar pelo servidor do jogo não daria nada a mais e poria
-a chave secreta dele, que abre o banco inteiro, no caminho de um pedido vindo da web.
+**O presente vai dentro da carta [P].** A alternativa era ter dois botões, "Dar guizos" e "Mandar mensagem". Um caminho só é mais simples para o autor,
+e a pessoa sempre sabe por que ganhou. Quem recebe toca em **Pegar**, e até lá desfazer não mexe no saldo de ninguém.
 
-## 3. O que o autor vê
+## 3. O painel (`/painel`)
 
-### 3.1 A lista
+### 3.1 Últimos 7 dias
 
-`/painel`, com o fundo e o papel do menu. Uma linha por conta, quem jogou por último primeiro: a insígnia do nível com a inicial do apelido, o apelido,
-quando jogou e o saldo de guizos. A conta do autor traz "Você". Conta sem apelido aparece como "Sem apelido", nunca com o nome do Google nem o e-mail.
+| Linha | A conta |
+|---|---|
+| Contas novas | Criadas nos últimos 7 dias |
+| Jogaram | Contas com partida online ou treino que valeu XP |
+| Voltaram | De quem jogou entre 14 e 7 dias atrás, quantos jogaram nos últimos 7 |
+| Partidas online | Cada partida uma vez, mesmo com duas contas |
+| Acabaram com alguém saindo | Das de cima, as que têm quem saiu. Acima de 1 em cada 10, em vermelho: é o ponto de rever do §14 da progressão |
 
-### 3.2 A ficha
+Partida entre dois convidados não deixa recibo, e a tela diz isso. O total com convidados segue só no log do servidor do jogo, que dura 7 dias.
 
-Tocar na linha abre a ficha embaixo dela, uma de cada vez: partidas, vitórias, tempo online e o dia em que a conta foi criada.
+### 3.2 A lista e a ficha
 
-- **Partidas:** recibos com vitória ou derrota. As sem resultado não contam.
-- **Tempo online:** a soma da duração de todas as partidas online da conta, também as sem resultado. O treino não entra, e a ficha diz isso.
-- Os recibos existem desde 25/12/2026: o que foi jogado antes não aparece.
+Uma linha por conta, quem jogou por último primeiro: a insígnia do nível com a inicial, o apelido, quando jogou e o saldo. A do autor traz "Você", e a
+bloqueada, o selo "Bloqueada". Sem apelido aparece como "Sem apelido", nunca com o nome do Google nem o e-mail.
 
-### 3.3 Dar guizos
+Tocar na linha abre a ficha embaixo dela, uma de cada vez: partidas (com vitória ou derrota), vitórias, tempo online (a soma de todas as partidas
+online), treinos vencidos (os que valeram XP; os outros não chegam ao banco), a criação da conta, os botões e as 5 últimas cartas. Quem não tem
+partida nem treino no banco aparece como "Sem partida registrada". Os recibos existem desde 25/12/2026.
 
-1. **Dar guizos** abre o formulário na ficha: quatro atalhos (10, 50, 100, 300), a quantidade (de 1 a 1.000 **[P]**) e o motivo (de 1 a 60 letras **[P]**).
-2. Enquanto ele escreve, a prévia mostra a linha que o jogador vai ler na Jornada: "Presente", o dia, o motivo e o valor.
-3. O botão não dá nada ainda: troca para a pergunta "Dar 50 guizos a Zé Trinca? O saldo vai de 210 para 260.", com **Sim, dar** e **Voltar**.
-4. Depois do sim, a ficha diz "Pronto: 50 guizos para Zé Trinca." e o saldo da linha muda para o que o banco devolveu.
+### 3.3 Escrever carta
 
-Não há desfazer na tela **[P]**: um engano se acerta à mão, como o `supabase/LEIAME.md` já explica. O saldo do jogador pode ter mudado desde que a lista
-abriu; por isso o número final é sempre o do banco.
+1. A mensagem, de 1 a 300 letras, é obrigatória. Texto puro: endereço não vira link.
+2. O presente é opcional: até 1.000 guizos, com atalhos, e um ovo surpresa. A Moldura do Almanaque não entra, porque a Carta do dia promete que ela "só
+   sai daqui". O que pode ir mora em `letter_items`, no banco.
+3. **Mandar carta** troca para a pergunta "Mandar esta carta a Zé Trinca? Vai com 100 guizos e um ovo.", com **Sim, mandar** e **Voltar**.
+4. A carta aparece em "Cartas enviadas", com o estado: não lida, lida, presente à espera ou presente recebido.
 
-### 3.4 Quando não dá
+### 3.4 Desfazer
+
+Vale para qualquer carta da ficha, com uma confirmação que diz o que acontece. A carta some do correio. Se o presente já tinha sido pego, volta só
+o que a pessoa ainda tiver: o saldo nunca fica negativo, e na Jornada aparece um "Acerto".
+
+### 3.5 Bloquear
+
+Pede um motivo de 1 a 100 letras, que só o autor vê, e diz o que muda. O autor não pode bloquear a si mesmo. **Desbloquear** fica na mesma ficha, e tudo
+volta como estava.
+
+### 3.6 Quando não dá
 
 | O que houve | A tela |
 |---|---|
 | Convidado, ou conta sem a permissão | A mesma tela de endereço que não existe (`NotFound`). Nada diz que há um painel |
-| A lista não chegou | "Não deu para buscar os jogadores agora.", com **Tentar de novo** |
-| O presente não teve resposta | "Sem resposta. Tentar de novo não paga duas vezes.", com o formulário como estava. Tentar repete o mesmo pedido |
-| Guizos desligados | A lista aparece sem saldo, e o botão **Dar guizos** não |
+| O painel não chegou | "Não deu para buscar os jogadores agora.", com **Tentar de novo** |
+| Um pedido não teve resposta | "Sem resposta. Tentar de novo não manda duas vezes.", com o formulário como estava. Tentar repete o mesmo pedido |
+| Guizos desligados | A lista aparece sem saldo, e a carta vai só com a mensagem |
 
 **[P]** Nenhuma tela do jogo leva ao `/painel`: o autor guarda o endereço. Se a sessão dele tiver vencido, ele entra pelo Início e volta.
 
-## 4. O banco
+## 4. O que muda para quem joga
 
-Uma migração, provada em rascunho (`banco-rascunho.sql`): os 187 testes de banco da branch dos guizos passaram com ela, mais um que cobre as recusas abaixo.
+### 4.1 O correio (`/correio`)
+
+- **No Início**, quem está na conta ganha um envelope ao lado do avatar, com o número de cartas por ler ou com presente por pegar.
+- **Na tela**, as cartas da mais nova para a mais velha, até 50, com a data, o texto, o presente e a assinatura "Jogo do Coringa". Abrir marca todas como
+  lidas; as novas levam o selo "Nova" naquela visita.
+- **Pegar** põe o presente na conta: o saldo do alto sobe, e a carta ganha o carimbo "Recebido". Presente não vence.
+- Não há resposta. Carta desfeita some sem aviso.
+- Na Jornada, o que entrou por carta aparece como "Presente", como o extrato já faz.
+
+### 4.2 A conta bloqueada
+
+| Continua | Para |
+|---|---|
+| Treinar, ver as partidas anteriores, sair e **excluir a conta** | Criar sala, entrar em sala, buscar oponente, ganhar XP e guizos, a Jornada, a Carta do dia e o correio |
+
+- No Início, no lugar do envelope, um aviso: "Sua conta está bloqueada. Você ainda pode treinar. Para falar com a gente, use o contato em
+  Privacidade.". O motivo não aparece.
+- Tentar jogar online mostra o mesmo aviso, sem entrar em sala nem na fila.
+- Partida em andamento termina normalmente, e conta.
+
+**O limite disto:** o bloqueio prende a conta, não a pessoa. Quem sair da conta joga como convidado, e quem criar outra conta do Google volta do zero.
+Fechar isso pediria exigir conta na busca ou bloquear por aparelho ou rede, o que atinge quem não tem culpa. Fica para quando acontecer.
+
+## 5. O banco
+
+Uma migração, provada em rascunho: os 187 testes de banco de hoje passaram com ela, mais um que cobre o que está abaixo.
 
 - **`private.admins`**: a conta de quem administra. Nasce **vazia**: o repositório é público, então nem id nem e-mail entram na migração. A linha do autor
-  entra à mão, no editor do Supabase, depois de aplicar. Fechada à API, como as outras de `private`.
-- **`private.wallet_log.note`**: o motivo escrito, só nos presentes do painel. Não vai na `source`, que tem limite de 100 e é o que impede pagar duas vezes.
-- **`private.deliver`** ganha `note` no fim. Tem que ser `drop` e `create`: um `create or replace` com um argumento a mais criaria uma segunda função,
-  e as chamadas de hoje ficariam ambíguas. Refaça o `revoke` dela.
-- **`private.admin()`**: quem pede, ou recusa com `42501`. É a primeira linha das duas funções abaixo.
-- **`admin_players()`** devolve `{ total, players: [{ id, me, nickname, createdAt, level, coins, games, wins, minutes, lastPlayed }] }`, até 200 contas. Só lê:
-  não paga recibo pendente. O nome do Google e o e-mail não saem do banco.
-- **`admin_give_coins(player, gift, coins, note)`** devolve `{ coins }`, o saldo novo. Confere os limites de novo (`22023`), recusa com os guizos desligados
-  (`55000`) ou se a conta não existe mais (`P0002`), trava o perfil e chama `deliver` com a fonte `autor:<gift>`.
-- **`gift`** é um id que a web sorteia quando a pergunta do passo 3 aparece e guarda até ter resposta. Repetir o mesmo não paga de novo e devolve o
-  saldo. Voltar e mudar algo sorteia outro.
-- **`my_wallet`** passa a mandar `note` em cada linha do extrato (`null` nas outras).
+  entra à mão, no editor do Supabase, por ele.
+- **`private.blocks`** (conta, motivo, quando) e **`private.letters`** (id, conta, texto, guizos, itens, e as horas de enviar, ler, pegar e desfazer).
+  As três tabelas são fechadas à API, e saem com a conta quando ela é excluída.
+- **`private.me()`** passa a recusar a conta bloqueada com o código `BLOCK`. Por ela passa tudo o que a pessoa pede, menos excluir a conta.
+- **`private.admin()`**: quem pede, ou recusa com `42501`. É a primeira linha das funções do painel.
+- **Do painel:** `admin_panel()` (a semana e até 200 contas; só lê), `admin_send_letter`, `admin_undo_letter`, `admin_block` e `admin_unblock`.
+- **Do jogador:** `my_letters()` e `take_gift(letter)`, que devolve o correio de novo.
+- **`my_progress`** passa a mandar `mail`, o número do envelope (`private.mail_of`). Este pedaço não está no rascunho.
+- **Do servidor do jogo:** `is_blocked(account)`, só para a chave dele.
+- **Nada entra duas vezes:** o id da carta é sorteado pela tela quando a pergunta aparece e guardado até ter resposta. O presente entra por
+  `private.deliver` com a fonte `correio:<id>`, e a volta, com `correio:<id>:volta`. Pegar e desfazer travam o perfil antes: um dos dois ganha.
 
-## 5. A web
+## 6. O servidor do jogo
 
-- Rota `painel` no `router.ts`, com a tela em `lazyScreen`: nada dela no JavaScript inicial.
-- Leitura e recusa no molde do que já existe: os pedidos no `AuthPort` (`app/supabase.ts`), o tempo limite e a conta que mudou no caminho como em
-  `app/wallet.ts`, e a resposta conferida em `model/`, como em `model/wallet.ts`. Aqui a recusa `42501` precisa se distinguir da falta de resposta.
-- Os textos num arquivo próprio, fora do `progress-copy.ts`.
-- Na Jornada, a linha "Presente" mostra o motivo depois da data, como a prévia. Sem motivo, fica como hoje.
-- As peças: `MenuScreen`, `MenuPanel`, `MenuField`, `StampButton`, `LevelFrame` e `Coins`. A linha da lista é um botão com `aria-expanded`.
-- `/privacidade`: já diz que quem administra vê o registro, os guizos e os prêmios. Falta só dizer que um presente guarda também o motivo escrito.
+- Criar sala, entrar em sala e entrar na fila perguntam `is_blocked` antes de sentar quem veio com login. Bloqueada: 403 `ACCOUNT_BLOCKED` (na fila, a
+  recusa equivalente). Convidado não pergunta nada.
+- É uma exceção à regra de não esperar o banco. Por isso o prazo é curto, 1 segundo **[P]**, e **sem resposta a pessoa joga**: banco fora do ar não pode
+  parar o jogo.
+- O nome `BLOCKED` já é o do apelido recusado: use outro.
+- A conta continua fora de log, mensagem e contador. O log pode dizer que houve uma recusa, nunca de quem.
 
-## 6. Os testes
+## 7. A web
 
-- **Banco:** as três recusas de entrada (sem sessão, conta comum, tabela lida direto), a soma das partidas e do tempo, o presente repetido que paga uma vez,
-  os limites, os guizos desligados, a conta excluída, e o motivo que chega ao `my_wallet` do jogador e a mais ninguém.
-- **Tela:** convidado e conta comum veem o `NotFound`; a pergunta antes de dar; o mesmo `gift` ao tentar de novo e outro ao mudar o valor; o saldo do banco
-  na linha; o motivo na Jornada.
-- **À vista:** celular de 390 px e PC de 1366 × 768, nos dois temas.
+- Rotas `painel` e `correio` no `router.ts`, com as telas em `lazyScreen`. Só o envelope entra no JavaScript inicial, que tem teto de 205 KB.
+- Os pedidos no `AuthPort` (`app/supabase.ts`), o tempo limite e a conta que mudou no caminho como em `app/wallet.ts`, e a resposta conferida em
+  `model/`. As recusas `42501` e `BLOCK` precisam se distinguir da falta de resposta.
+- O envelope não pode cobrir o emblema do Início a 360 px nem mudar a conta da altura (`menu.css`).
+- **`/privacidade`**, no mesmo PR e com a aprovação do autor: as cartas que a pessoa recebe e, se a conta for bloqueada, o bloqueio e o motivo.
 
-## 7. A ordem para pôr no ar
+## 8. Os testes
 
-1. Guizos no ar e conferidos.
-2. Cópia de segurança nova, como manda o `supabase/LEIAME.md`; a migração; o verificador de segurança; outra cópia e o ensaio de restauração.
-3. A linha do autor em `private.admins`, à mão, por ele.
-4. O deploy da web, quando ele pedir.
-5. A prova: ele abre `/painel`, dá 10 guizos à própria conta e lê o motivo na Jornada. Depois, abre `/painel` numa janela anônima e vê o endereço que não existe.
+- **Banco:** os do rascunho, mais o `mail` do `my_progress`: quem não administra é recusado em cada função; a carta repetida; pegar duas vezes; pegar a
+  carta de outra pessoa; desfazer antes, depois e com parte já gasta; os limites; bloquear, desbloquear e excluir a conta bloqueada; a semana.
+- **Servidor:** a conta bloqueada nas três entradas; o banco lento ou fora do ar deixa jogar; o convidado não gera pergunta; nada da conta no log.
+- **Tela:** o `NotFound` de quem não administra; a pergunta antes de mandar; o mesmo id ao tentar de novo; o envelope; pegar; o aviso de bloqueio.
+- **À vista:** 360 e 390 px e 1366 × 768, nos dois temas.
 
-## 8. Depois
+## 9. Em quantas partes e em que ordem
 
-Cada um destes espera o que falta existir, e entra como mais um bloco da ficha: dar itens (o `deliver` já aceita), liberar decks (quando eles
-passarem a abrir por nível, progressão §10) e ver pets (progressão §9).
+Tamanho **G**, em três PRs. Cada um para e espera o autor.
+
+1. **O banco:** a migração e os testes. Cópia de segurança antes, verificador de segurança, outra cópia e o ensaio depois, como manda o
+   `supabase/LEIAME.md`. A linha do autor em `private.admins`, por ele.
+2. **O servidor e o jogo de quem recebe:** a recusa da conta bloqueada, o envelope, o correio, o aviso e a `/privacidade`. Antes do painel, para nenhuma
+   carta ser mandada a um correio que não existe.
+3. **O painel.**
+
+A prova final é dele: manda a si mesmo uma carta com 10 guizos, pega, desfaz e vê o saldo voltar; bloqueia e desbloqueia uma segunda conta sua; abre
+`/painel` numa janela anônima e vê o endereço que não existe.
+
+## 10. Depois
+
+- **Com a loja (E5):** quantos guizos circulam e o saldo mediano, para acertar os preços.
+- **Com o ranking (E7):** trocar apelido ofensivo e tirar uma conta da lista, que o §8 da progressão já dá ao autor.
+- **Com os pets (E8):** devolver um pet perdido por erro do jogo (§14 da progressão), e a comida entra em `letter_items`.
+- **Quando houver mais gente:** busca na lista, carta para todos sem presente e um jeito de o jogador denunciar. Hoje não há denúncia, e o chat não fica
+  guardado: o autor só sabe de uma ofensa se alguém contar.

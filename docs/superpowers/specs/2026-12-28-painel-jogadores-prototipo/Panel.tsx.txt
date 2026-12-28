@@ -1,71 +1,88 @@
-// Protótipo do painel de jogadores: dados inventados, nada fala com o banco. Não vai para o jogo.
-import { useState, type FormEvent } from 'react';
+// Protótipo do painel, do correio e do bloqueio: dados inventados, nada fala com o banco. Não vai para o jogo.
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { ownedItems, prizeText } from '../src/model/items.ts';
 import { numberText, whenText } from '../src/model/progress-copy.ts';
 import { pieceUrl } from '../src/ui/coins/art.ts';
-import { Coins } from '../src/ui/coins/Coin.tsx';
 import { LevelFrame } from '../src/ui/level/LevelFrame.tsx';
+import { Emblem } from '../src/ui/menu/Emblem.tsx';
 import { MenuScreen } from '../src/ui/menu/MenuScreen.tsx';
-import { BackHome, MenuField, MenuPanel, MenuTitle, StampButton } from '../src/ui/menu/parts.tsx';
+import { MenuItem } from '../src/ui/menu/MiniCard.tsx';
+import { BackHome, MenuField, MenuPanel, MenuSwitch, MenuTitle, StampButton } from '../src/ui/menu/parts.tsx';
 import '../src/ui/level/journey.css';
+import '../src/ui/menu/account.css';
 import './panel.css';
 
-interface Player { id: string; name: string | null; me?: boolean; level: number; games: number; wins: number; minutes: number; coins: number; last: string | null; since: string }
-const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+interface Letter { id: number; body: string; coins: number; items: Record<string, number>; at: string; read: boolean; taken: boolean }
+interface Player { id: string; name: string | null; me?: boolean; level: number; games: number; wins: number; minutes: number; trainings: number; coins: number; last: string | null; since: string; blocked: string | null; letters: Letter[] }
+const now = Date.now();
+const ago = (hours: number) => new Date(now - hours * 3_600_000).toISOString();
 const START: Player[] = [
-  { id: 'a', name: 'Dona do Baralho', me: true, level: 12, games: 64, wins: 39, minutes: 742, coins: 385, last: ago(2), since: '24/12' },
-  { id: 'b', name: 'Zé Trinca', level: 9, games: 41, wins: 22, minutes: 498, coins: 210, last: ago(20), since: '26/12' },
-  { id: 'c', name: 'Lua Cheia', level: 4, games: 13, wins: 5, minutes: 151, coins: 64, last: ago(47), since: '27/12' },
-  { id: 'd', name: null, level: 1, games: 0, wins: 0, minutes: 0, coins: 0, last: null, since: '26/12' },
+  { id: 'a', name: 'Dona do Baralho', me: true, level: 12, games: 64, wins: 39, minutes: 742, trainings: 18, coins: 385, last: ago(2), since: '24/12', blocked: null, letters: [] },
+  { id: 'b', name: 'Zé Trinca', level: 9, games: 41, wins: 22, minutes: 498, trainings: 6, coins: 210, last: ago(20), since: '26/12', blocked: null,
+    letters: [{ id: 1, body: 'Boas-vindas ao Jogo do Coringa! Um agrado para começar.', coins: 20, items: {}, at: ago(44), read: true, taken: true }] },
+  { id: 'c', name: 'Lua Cheia', level: 4, games: 13, wins: 5, minutes: 151, trainings: 9, coins: 64, last: ago(47), since: '27/12', blocked: null, letters: [] },
+  { id: 'd', name: 'Rei do Blefe', level: 2, games: 7, wins: 1, minutes: 38, trainings: 0, coins: 12, last: ago(70), since: '25/12', blocked: 'Ofendeu gente na busca', letters: [] },
+  { id: 'e', name: null, level: 1, games: 0, wins: 0, minutes: 0, trainings: 0, coins: 0, last: null, since: '26/12', blocked: null, letters: [] },
 ];
-const MAX = 1000;
+const PLAYER = 'b';
 const timeText = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`);
 const nameOf = (p: Player) => p.name ?? 'Sem apelido';
-const guizos = (n: number) => `${numberText(n)} ${n === 1 ? 'guizo' : 'guizos'}`;
+const hasGift = (l: Letter) => l.coins > 0 || Object.keys(l.items).length > 0;
+const pending = (l: Letter) => !l.read || (hasGift(l) && !l.taken);
+const stateText = (l: Letter) => (l.taken ? 'presente recebido' : l.read ? (hasGift(l) ? 'lida, presente à espera' : 'lida') : 'não lida');
 
-function Gift({ player, onGive, onClose }: { player: Player; onGive: (n: number) => void; onClose: () => void }) {
+function Present({ letter }: { letter: Pick<Letter, 'coins' | 'items'> }) {
+  return (
+    <span className="co-presente">
+      {letter.coins > 0 ? <span className="gz-valor"><img src={pieceUrl('guizo')} alt="" width={34} height={34} />{numberText(letter.coins)}<span className="sr-only"> guizos</span></span> : null}
+      {ownedItems(letter.items).map(({ item }) => <span key={item.id} className="gz-valor"><img src={pieceUrl(item.id)} alt="" width={34} height={34} />{item.name}</span>)}
+    </span>
+  );
+}
+
+function Compose({ player, onSend, onClose }: { player: Player; onSend: (l: Pick<Letter, 'body' | 'coins' | 'items'>) => void; onClose: () => void }) {
+  const [body, setBody] = useState('');
   const [amount, setAmount] = useState('');
-  const [reason, setReason] = useState('');
+  const [egg, setEgg] = useState(false);
   const [asking, setAsking] = useState(false);
-  const [errors, setErrors] = useState<{ amount?: string; reason?: string }>({});
-  const value = /^\d+$/.test(amount) ? Number(amount) : 0;
+  const [errors, setErrors] = useState<{ body?: string; amount?: string }>({});
+  const coins = amount === '' ? 0 : Number(amount);
+  const gift = { coins, items: (egg ? { ovo: 1 } : {}) as Record<string, number> };
+  const prize = prizeText(gift);
   function check(event: FormEvent) {
     event.preventDefault();
     const next: typeof errors = {};
-    if (value < 1 || value > MAX) next.amount = `Escolha de 1 a ${numberText(MAX)} guizos.`;
-    if (reason.trim() === '') next.reason = 'Escreva o motivo: o jogador vai ler.';
+    if (body.trim() === '') next.body = 'Escreva a mensagem: o presente vai junto dela.';
+    if (coins > 1000) next.amount = 'Até 1.000 guizos por carta.';
     setErrors(next);
     setAsking(Object.keys(next).length === 0);
   }
   return (
     <form className="pn-form" onSubmit={check} noValidate>
-      <h3>Dar guizos a {nameOf(player)}</h3>
-      <div className="pn-atalhos" role="group" aria-label="Quantidades prontas">
-        {[10, 50, 100, 300].map((n) => (
-          <button key={n} type="button" aria-pressed={value === n} disabled={asking} onClick={() => { setAmount(String(n)); setErrors({ ...errors, amount: undefined }); }}>{n}</button>
+      <h3>Carta para {nameOf(player)}</h3>
+      <div className="menu-campo">
+        <label htmlFor="carta" className="menu-rotulo">Mensagem</label>
+        <textarea id="carta" className="menu-entrada pn-texto" rows={3} maxLength={300} value={body} disabled={asking} aria-invalid={errors.body ? true : undefined} placeholder="Parabéns pelo torneio de sábado!" onChange={(e) => { setBody(e.target.value); setErrors({ ...errors, body: undefined }); }} />
+        {errors.body ? <p role="alert" className="menu-erro">{errors.body}</p> : <p className="menu-dica">{body.length} de 300. Quem recebe não pode responder.</p>}
+      </div>
+      <div className="pn-atalhos" role="group" aria-label="Guizos prontos">
+        {[0, 20, 50, 100, 300].map((n) => (
+          <button key={n} type="button" aria-pressed={coins === n} disabled={asking} onClick={() => { setAmount(n === 0 ? '' : String(n)); setErrors({ ...errors, amount: undefined }); }}>{n === 0 ? 'Nada' : n}</button>
         ))}
       </div>
-      <MenuField label="Quantos guizos" inputMode="numeric" value={amount} disabled={asking} error={errors.amount ?? null} onChange={(e) => { setAmount(e.target.value.replace(/\D/g, '').slice(0, 4)); setErrors({ ...errors, amount: undefined }); }} />
-      <MenuField label="Motivo" placeholder="Campeão do torneio de sábado" maxLength={60} value={reason} disabled={asking} error={errors.reason ?? null} onChange={(e) => { setReason(e.target.value); setErrors({ ...errors, reason: undefined }); }} />
-      {value > 0 || reason !== '' ? (
-        <div className="pn-previa">
-          <p>Na Jornada do jogador vai aparecer:</p>
-          <ul className="jornada-linhas"><li>
-            <span><b>Presente</b><small>{whenText(new Date().toISOString(), Date.now())}{reason.trim() === '' ? '' : ` · ${reason.trim()}`}</small></span>
-            {value > 0 ? <Coins amount={value} /> : null}
-          </li></ul>
-        </div>
-      ) : null}
+      <MenuField label="Guizos de presente" inputMode="numeric" placeholder="0" value={amount} disabled={asking} error={errors.amount ?? null} onChange={(e) => { setAmount(e.target.value.replace(/\D/g, '').slice(0, 4)); setErrors({ ...errors, amount: undefined }); }} />
+      <MenuSwitch label="Mandar um ovo surpresa" checked={egg} disabled={asking} onChange={setEgg} icon={<img src={pieceUrl('ovo')} alt="" width={34} height={34} />} />
       {asking ? (
         <>
-          <p role="alert"><b>Dar {guizos(value)} a {nameOf(player)}?</b> O saldo vai de {numberText(player.coins)} para {numberText(player.coins + value)}.</p>
+          <p role="alert"><b>Mandar esta carta a {nameOf(player)}?</b> {prize === '' ? 'Ela vai sem presente.' : `Vai com ${prize}.`}</p>
           <div className="pn-botoes">
-            <StampButton tone="gold" onClick={() => onGive(value)}>Sim, dar</StampButton>
+            <StampButton tone="gold" onClick={() => onSend({ body: body.trim(), ...gift })}>Sim, mandar</StampButton>
             <StampButton onClick={() => setAsking(false)}>Voltar</StampButton>
           </div>
         </>
       ) : (
         <div className="pn-botoes">
-          <StampButton tone="gold" type="submit">Dar guizos</StampButton>
+          <StampButton tone="gold" type="submit">Mandar carta</StampButton>
           <StampButton onClick={onClose}>Cancelar</StampButton>
         </div>
       )}
@@ -73,22 +90,59 @@ function Gift({ player, onGive, onClose }: { player: Player; onGive: (n: number)
   );
 }
 
-export function Panel() {
-  const [players, setPlayers] = useState(START);
+function Block({ player, onBlock, onClose }: { player: Player; onBlock: (reason: string) => void; onClose: () => void }) {
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <form className="pn-form" noValidate onSubmit={(e) => { e.preventDefault(); if (reason.trim() === '') setError('Escreva o motivo.'); else onBlock(reason.trim()); }}>
+      <h3>Bloquear {nameOf(player)}?</h3>
+      <p>A conta deixa de jogar online, ganhar XP e guizos e abrir o correio. O progresso fica guardado, e você pode desbloquear quando quiser.</p>
+      <MenuField label="Motivo" hint="Só você vê." maxLength={100} value={reason} error={error} onChange={(e) => { setReason(e.target.value); setError(null); }} />
+      <div className="pn-botoes">
+        <StampButton tone="danger" type="submit">Bloquear</StampButton>
+        <StampButton onClick={onClose}>Voltar</StampButton>
+      </div>
+    </form>
+  );
+}
+
+function Week() {
+  const row = (name: string, value: string, note?: string, alert = false) => (
+    <li><span><b>{name}</b>{note ? <small>{note}</small> : null}</span><span className="pn-valor" data-alerta={alert ? '' : undefined}>{value}</span></li>
+  );
+  return (
+    <MenuPanel title="Últimos 7 dias" order={1}>
+      <ul className="jornada-linhas">
+        {row('Contas novas', '3')}
+        {row('Jogaram', '4', 'Online ou no treino')}
+        {row('Voltaram', '1 de 2', 'De quem jogou na semana anterior')}
+        {row('Partidas online', '27')}
+        {row('Acabaram com alguém saindo', '4 de 27', 'Passou de 1 em cada 10', true)}
+      </ul>
+      <p className="menu-dica">Só entra quem tem conta. Partida entre dois convidados não aparece aqui.</p>
+    </MenuPanel>
+  );
+}
+
+type Change = (id: string, change: (p: Player) => Player) => void;
+
+function Panel({ players, change }: { players: Player[]; change: Change }) {
   const [open, setOpen] = useState<string | null>(null);
-  const [giving, setGiving] = useState(false);
+  const [form, setForm] = useState<'letter' | 'block' | number | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const act = (id: string, how: (p: Player) => Player, text: string) => { change(id, how); setForm(null); setDone(text); };
   return (
     <MenuScreen>
       <BackHome />
-      <MenuTitle line={`${players.length} contas. Só você abre esta tela.`}>Painel</MenuTitle>
-      <MenuPanel title="Jogadores" order={1}>
+      <MenuTitle line="Só a sua conta abre esta tela.">Painel</MenuTitle>
+      <Week />
+      <MenuPanel title={`Jogadores (${players.length})`} order={2}>
         <ul className="pn-lista">
           {players.map((p) => (
-            <li key={p.id}>
-              <button type="button" className="pn-linha" aria-expanded={open === p.id} onClick={() => { setOpen(open === p.id ? null : p.id); setGiving(false); setDone(null); }}>
+            <li key={p.id} data-bloqueada={p.blocked !== null ? '' : undefined}>
+              <button type="button" className="pn-linha" aria-expanded={open === p.id} onClick={() => { setOpen(open === p.id ? null : p.id); setForm(null); setDone(null); }}>
                 <LevelFrame level={p.level} size="medium" plate>{p.name?.charAt(0) ?? '?'}</LevelFrame>
-                <span><b>{nameOf(p)}</b><small>{p.me ? 'Você · ' : ''}{p.last === null ? 'Ainda não jogou' : p.me ? whenText(p.last, Date.now()).toLowerCase() : whenText(p.last, Date.now())}</small></span>
+                <span><b>{nameOf(p)}</b><small>{p.blocked !== null ? <em className="pn-selo">Bloqueada</em> : p.last === null ? 'Sem partida registrada' : `${p.me ? 'Você · ' : ''}${p.me ? whenText(p.last, now).toLowerCase() : whenText(p.last, now)}`}</small></span>
                 <span className="gz-valor">{numberText(p.coins)}<img src={pieceUrl('guizo')} alt="guizos" width={26} height={26} /></span>
                 <span className="pn-seta" aria-hidden="true" />
               </button>
@@ -98,23 +152,122 @@ export function Panel() {
                     <div><dt>Partidas</dt><dd>{numberText(p.games)}</dd></div>
                     <div><dt>Vitórias</dt><dd>{numberText(p.wins)}</dd></div>
                     <div><dt>Tempo online</dt><dd>{timeText(p.minutes)}</dd></div>
+                    <div><dt>Treinos vencidos</dt><dd>{numberText(p.trainings)}</dd></div>
                   </dl>
-                  <p className="menu-dica">Nível {p.level}. Conta criada em {p.since}. O treino não entra nestes números.</p>
+                  <p className="menu-dica">Nível {p.level}. Conta criada em {p.since}.</p>
+                  {p.blocked !== null ? <p className="pn-aviso-bloqueio"><b>Bloqueada:</b> {p.blocked}</p> : null}
                   {done ? <p role="status" className="pn-certo">{done}</p> : null}
-                  {giving ? (
-                    <Gift player={p} onClose={() => setGiving(false)} onGive={(n) => {
-                      setPlayers(players.map((x) => (x.id === p.id ? { ...x, coins: x.coins + n } : x)));
-                      setGiving(false);
-                      setDone(`Pronto: ${guizos(n)} para ${nameOf(p)}.`);
-                    }} />
-                  ) : <StampButton tone="gold" onClick={() => { setGiving(true); setDone(null); }}>Dar guizos</StampButton>}
+                  {form === 'letter' ? (
+                    <Compose player={p} onClose={() => setForm(null)} onSend={(l) => act(p.id, (x) => ({ ...x, letters: [{ ...l, id: Date.now(), at: new Date().toISOString(), read: false, taken: false }, ...x.letters] }), `Carta a caminho do correio de ${nameOf(p)}.`)} />
+                  ) : form === 'block' ? (
+                    <Block player={p} onClose={() => setForm(null)} onBlock={(reason) => act(p.id, (x) => ({ ...x, blocked: reason }), 'Conta bloqueada.')} />
+                  ) : (
+                    <>
+                      {p.blocked === null ? <StampButton tone="gold" onClick={() => { setForm('letter'); setDone(null); }}>Escrever carta</StampButton> : null}
+                      {p.letters.length === 0 ? null : (
+                        <section aria-label="Cartas enviadas">
+                          <h3 className="pn-sub">Cartas enviadas</h3>
+                          <ul className="jornada-linhas">
+                            {p.letters.slice(0, 5).map((l) => (
+                              <li key={l.id} className="pn-carta">
+                                <span><b>{prizeText(l) === '' ? 'Sem presente' : prizeText(l)}</b><small>{whenText(l.at, now)} · {stateText(l)}</small><small className="pn-corpo">{l.body}</small></span>
+                                {form === l.id ? (
+                                  <span className="pn-desfaz">
+                                    <span>{l.taken ? 'A carta some e o presente volta.' : 'A carta some do correio.'}</span>
+                                    <button type="button" className="menu-link" onClick={() => act(p.id, (x) => ({ ...x, coins: l.taken ? Math.max(0, x.coins - l.coins) : x.coins, letters: x.letters.filter((y) => y.id !== l.id) }), 'Carta desfeita.')}>Sim, desfazer</button>
+                                    <button type="button" className="menu-link" onClick={() => setForm(null)}>Voltar</button>
+                                  </span>
+                                ) : <button type="button" className="menu-link" onClick={() => { setForm(l.id); setDone(null); }}>Desfazer</button>}
+                              </li>
+                            ))}
+                          </ul>
+                        </section>
+                      )}
+                      {p.me ? null : p.blocked === null
+                        ? <button type="button" className="menu-link pn-bloquear" onClick={() => { setForm('block'); setDone(null); }}>Bloquear conta</button>
+                        : <StampButton onClick={() => act(p.id, (x) => ({ ...x, blocked: null }), 'Conta desbloqueada.')}>Desbloquear</StampButton>}
+                    </>
+                  )}
                 </div>
               ) : null}
             </li>
           ))}
         </ul>
       </MenuPanel>
-      <p className="pn-aviso">Protótipo com jogadores inventados. Nada aqui chega ao jogo.</p>
     </MenuScreen>
+  );
+}
+
+const Envelope = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round"><path d="M3 6h18v13H3z" /><path d="M3.5 6.5 12 13l8.5-6.5" /></svg>
+);
+
+function Home({ player, onMail }: { player: Player; onMail: () => void }) {
+  const count = player.letters.filter(pending).length;
+  return (
+    <MenuScreen home>
+      <h1 className="sr-only">Início</h1>
+      {player.blocked === null ? (
+        <button type="button" className="co-botao" aria-label={count === 0 ? 'Correio' : `Correio, ${count} por abrir`} onClick={onMail}><Envelope />{count === 0 ? null : <span className="co-conta">{count}</span>}</button>
+      ) : null}
+      <div className="conta-canto" data-nivel={player.level}><span className="conta-insignia"><LevelFrame level={player.level} size="corner" plate>{player.name?.charAt(0)}</LevelFrame></span></div>
+      <Emblem />
+      {player.blocked === null ? null : <p role="status" className="co-bloqueio"><b>Sua conta está bloqueada.</b> Você ainda pode treinar. Para falar com a gente, use o contato em Privacidade.</p>}
+      <nav aria-label="Menu" className="menu-lista" data-itens={4}>
+        <MenuItem to="/jogar" kind="online" name="Jogar online" line="Busque ou chame um amigo" index={0} />
+        <MenuItem to="/treinar" kind="practice" name="Treinar" line="Contra o robô, sem conta" index={1} />
+        <MenuItem to="/jornada" kind="journey" name="Jornada" line={`Nível ${player.level}`} index={2} />
+        <MenuItem to="/opcoes" kind="options" name="Opções" line="Som, tema e aparência" index={3} />
+      </nav>
+    </MenuScreen>
+  );
+}
+
+function Mail({ player, news, onTake, onBack }: { player: Player; news: readonly number[]; onTake: (id: number) => void; onBack: () => void }) {
+  return (
+    <MenuScreen>
+      <div className="gz-alto" onClickCapture={onBack}><BackHome />
+        <p className="gz-saldo"><img src={pieceUrl('guizo')} alt="" /><b>{numberText(player.coins)}</b><span className="sr-only"> guizos</span></p>
+      </div>
+      <MenuTitle line="Recados e presentes do Jogo do Coringa.">Correio</MenuTitle>
+      {player.letters.length === 0 ? <p className="co-vazio">Nenhuma carta por aqui.</p> : (
+        <ul className="co-cartas">
+          {player.letters.map((l) => (
+            <li key={l.id} className="menu-painel co-carta">
+              <p className="co-data">{whenText(l.at, now)}{news.includes(l.id) ? <em className="co-nova">Nova</em> : null}</p>
+              <p className="co-corpo">{l.body}</p>
+              {hasGift(l) ? (
+                <div className="co-pe" data-pego={l.taken ? '' : undefined}>
+                  <Present letter={l} />
+                  {l.taken ? <span className="co-carimbo">Recebido</span> : <StampButton tone="gold" size="small" onClick={() => onTake(l.id)}>Pegar</StampButton>}
+                </div>
+              ) : null}
+              <p className="co-assina">Jogo do Coringa</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </MenuScreen>
+  );
+}
+
+export function Prototype(): ReactNode {
+  const [players, setPlayers] = useState(START);
+  const [view, setView] = useState<'panel' | 'home' | 'mail'>('panel');
+  const [news, setNews] = useState<number[]>([]);
+  const change: Change = (id, how) => setPlayers((all) => all.map((p) => (p.id === id ? how(p) : p)));
+  const player = players.find((p) => p.id === PLAYER)!;
+  const go = (next: typeof view) => { setView(next); window.scrollTo(0, 0); };
+  return (
+    <>
+      {view === 'panel' ? <Panel players={players} change={change} /> : view === 'home' ? (
+        <Home player={player} onMail={() => { setNews(player.letters.filter((l) => !l.read).map((l) => l.id)); change(PLAYER, (p) => ({ ...p, letters: p.letters.map((l) => ({ ...l, read: true })) })); go('mail'); }} />
+      ) : <Mail player={player} news={news} onBack={() => go('home')} onTake={(id) => change(PLAYER, (p) => { const l = p.letters.find((x) => x.id === id)!; return { ...p, coins: p.coins + l.coins, letters: p.letters.map((x) => (x.id === id ? { ...x, taken: true } : x)) }; })} />}
+      <div className="proto" role="group" aria-label="Protótipo: quem está olhando">
+        <span>Protótipo, dados inventados</span>
+        <button type="button" aria-pressed={view === 'panel'} onClick={() => go('panel')}>Você, no painel</button>
+        <button type="button" aria-pressed={view !== 'panel'} onClick={() => go('home')}>Zé Trinca, no jogo</button>
+      </div>
+    </>
   );
 }
