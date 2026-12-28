@@ -22,7 +22,7 @@ referência antes de aplicar qualquer coisa.
   `conquista:embalo:2`) impede pagar duas vezes.
 - As conquistas (progressão, E4) não têm tabela. O banco conta na hora o que a conta já fez, sobre os recibos, o extrato de XP e as Cartas do dia
   (`private.achievement_counts`), e a linha paga em `wallet_log` é a prova da medalha: a conta pode cair depois, e ela fica. A coluna `cause` diz que
-  partida ou carta a deu. Ela tem a sala, e por isso nunca sai do banco.
+  partida ou carta a deu. Ela tem a sala, e por isso nenhuma função a devolve à web.
 - `private.nicknames`: o apelido único. O que a pessoa solta fica guardado por 30 dias.
 - `private.admins`: quem administra o jogo. Só essas contas usam o painel, e quem as recusa é o banco (`private.admin`), não a tela.
 - `private.blocks`: as contas bloqueadas, com o motivo. `private.me()`, por onde passa o que a pessoa pede às funções, recusa a bloqueada com o

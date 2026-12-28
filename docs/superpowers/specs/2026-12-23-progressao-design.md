@@ -362,7 +362,7 @@ Sete cartas em fila, com o prêmio à vista. Cada dia, a pessoa vira uma. Depois
 | Muralha | Pode bater. Não vai entrar. | Ativar a Defesa Absoluta | 20 | 8 |
 | Com tudo | Defesa? Que defesa? | Fazer um Ataque Absoluto | 20 | 11 |
 | Espelho, espelho meu | Devolvido com carinho. | Devolver dano com o Reflect | 30 | 32 \* |
-| Roubo do século | Levou até o bônus. | Fazer um Roubo S+ | 30 | 20 |
+| Roubo do século | Levou até o bônus. | Fazer um Roubo S+ | 30 | 15 \* |
 | A quinta igual | A sorte gira para quem insiste. | Ganhar uma carta no Slot da Sorte | 20 | 11 \* |
 | Guardião do Mausoléu | Os mortos têm dono. | Ativar o Mausoléu | 30 | 11 \* |
 | Por um fio | Contado nos dedos, mas contado. | Vencer com 10% da vida inicial ou menos | 30 | 65 \* |
