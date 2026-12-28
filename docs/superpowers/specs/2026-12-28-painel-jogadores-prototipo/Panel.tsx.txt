@@ -1,5 +1,5 @@
 // Protótipo do painel, do correio e do bloqueio: dados inventados, nada fala com o banco. Não vai para o jogo.
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ownedItems, prizeText } from '../src/model/items.ts';
 import { numberText, whenText } from '../src/model/progress-copy.ts';
 import { pieceUrl } from '../src/ui/coins/art.ts';
@@ -8,6 +8,8 @@ import { Emblem } from '../src/ui/menu/Emblem.tsx';
 import { MenuScreen } from '../src/ui/menu/MenuScreen.tsx';
 import { MenuItem } from '../src/ui/menu/MiniCard.tsx';
 import { BackHome, MenuField, MenuPanel, MenuSwitch, MenuTitle, StampButton } from '../src/ui/menu/parts.tsx';
+import { ConfirmDialog } from '../src/ui/table/ConfirmDialog.tsx';
+import { Modal } from '../src/ui/table/Modal.tsx';
 import '../src/ui/level/journey.css';
 import '../src/ui/menu/account.css';
 import './panel.css';
@@ -24,6 +26,14 @@ const START: Player[] = [
   { id: 'd', name: 'Rei do Blefe', level: 2, games: 7, wins: 1, minutes: 38, trainings: 0, coins: 12, last: ago(70), since: '25/12', blocked: 'Ofendeu gente na busca', letters: [] },
   { id: 'e', name: null, level: 1, games: 0, wins: 0, minutes: 0, trainings: 0, coins: 0, last: null, since: '26/12', blocked: null, letters: [] },
 ];
+const FIRST = ['Ás', 'Dama', 'Valete', 'Trinca', 'Coringa', 'Carta', 'Naipe', 'Bufão'];
+const SECOND = ['da Feira', 'do Sertão', 'da Sorte', 'de Ouro', 'da Lua'];
+for (let i = 0; i < 38; i += 1) {
+  const games = (i * 7) % 23;
+  START.push({ id: `x${i}`, name: `${FIRST[i % 8]} ${SECOND[i % 5]}`, level: 1 + Math.floor(games / 4), games, wins: Math.floor(games * 0.45), minutes: games * 12, trainings: i % 5, coins: games * 6, last: ago(80 + i * 9), since: '20/12', blocked: null, letters: [] });
+}
+START.push(START.splice(4, 1)[0]!);
+const SIZE = 20;
 const PLAYER = 'b';
 const timeText = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`);
 const nameOf = (p: Player) => p.name ?? 'Sem apelido';
@@ -71,7 +81,8 @@ function Compose({ player, onSend, onClose }: { player: Player; onSend: (l: Pick
         ))}
       </div>
       <MenuField label="Guizos de presente" inputMode="numeric" placeholder="0" value={amount} disabled={asking} error={errors.amount ?? null} onChange={(e) => { setAmount(e.target.value.replace(/\D/g, '').slice(0, 4)); setErrors({ ...errors, amount: undefined }); }} />
-      <MenuSwitch label="Mandar um ovo surpresa" checked={egg} disabled={asking} onChange={setEgg} icon={<img src={pieceUrl('ovo')} alt="" width={34} height={34} />} />
+      <p className="menu-rotulo">Itens de presente</p>
+      <MenuSwitch label="Ovo surpresa" checked={egg} disabled={asking} onChange={setEgg} icon={<img src={pieceUrl('ovo')} alt="" width={34} height={34} />} />
       {asking ? (
         <>
           <p role="alert"><b>Mandar esta carta a {nameOf(player)}?</b> {prize === '' ? 'Ela vai sem presente.' : `Vai com ${prize}.`}</p>
@@ -90,37 +101,66 @@ function Compose({ player, onSend, onClose }: { player: Player; onSend: (l: Pick
   );
 }
 
-function Block({ player, onBlock, onClose }: { player: Player; onBlock: (reason: string) => void; onClose: () => void }) {
+const Lock = ({ open = false }: { open?: boolean }) => (
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round"><path d="M5 11h14v9H5z" /><path d={open ? 'M8 11V7a4 4 0 0 1 7.6-1.7' : 'M8 11V8a4 4 0 0 1 8 0v3'} /></svg>
+);
+const Chart = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M5 20v-6M12 20V5M19 20v-10" /></svg>
+);
+
+/** A confirmação de bloquear, com o motivo dentro dela, e a de desbloquear. */
+function BlockDialog({ player, open, onClose, onDone }: { player: Player; open: boolean; onClose: () => void; onDone: (reason: string | null) => void }) {
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const close = () => { setReason(''); setError(null); onClose(); };
+  if (player.blocked !== null) {
+    return <ConfirmDialog open={open} title={`Desbloquear ${nameOf(player)}?`} text="A conta volta a jogar online, a ganhar XP e guizos e a abrir o correio, com tudo o que tinha." confirmLabel="Desbloquear" onCancel={close} onConfirm={() => onDone(null)} />;
+  }
   return (
-    <form className="pn-form" noValidate onSubmit={(e) => { e.preventDefault(); if (reason.trim() === '') setError('Escreva o motivo.'); else onBlock(reason.trim()); }}>
-      <h3>Bloquear {nameOf(player)}?</h3>
-      <p>A conta deixa de jogar online, ganhar XP e guizos e abrir o correio. O progresso fica guardado, e você pode desbloquear quando quiser.</p>
-      <MenuField label="Motivo" hint="Só você vê." maxLength={100} value={reason} error={error} onChange={(e) => { setReason(e.target.value); setError(null); }} />
-      <div className="pn-botoes">
-        <StampButton tone="danger" type="submit">Bloquear</StampButton>
-        <StampButton onClick={onClose}>Voltar</StampButton>
-      </div>
-    </form>
+    <ConfirmDialog open={open} title={`Bloquear ${nameOf(player)}?`} text="A conta deixa de jogar online, de ganhar XP e guizos e de abrir o correio. O progresso fica guardado, e você pode desbloquear quando quiser." confirmLabel="Bloquear" onCancel={close}
+      onConfirm={() => { if (reason.trim() === '') { setError('Escreva o motivo.'); field.current?.focus(); } else { onDone(reason.trim()); setReason(''); } }}>
+      <MenuField ref={field} label="Motivo" hint="Só você vê." maxLength={100} value={reason} error={error} onChange={(e) => { setReason(e.target.value); setError(null); }} />
+    </ConfirmDialog>
   );
 }
 
-function Week() {
+const PERIODS = [
+  { id: 'day', name: 'Hoje', visits: 38, signed: 12, fresh: 1, active: 6, back: [3, 5], backNote: 'De quem jogou ontem', games: 9, left: 0 },
+  { id: 'week', name: '7 dias', visits: 214, signed: 71, fresh: 9, active: 19, back: [11, 16], backNote: 'De quem jogou nos 7 dias anteriores', games: 87, left: 11 },
+  { id: 'month', name: '30 dias', visits: 803, signed: 266, fresh: 31, active: 36, back: [9, 14], backNote: 'De quem jogou nos 30 dias anteriores', games: 322, left: 29 },
+  { id: 'all', name: 'Tudo', visits: 921, signed: 301, fresh: 43, active: 41, back: [27, 41], backNote: 'Jogaram em mais de um dia', games: 371, left: 33 },
+] as const;
+
+function History({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [at, setAt] = useState(1);
+  const p = PERIODS[at]!;
+  const many = p.left * 10 > p.games;
   const row = (name: string, value: string, note?: string, alert = false) => (
     <li><span><b>{name}</b>{note ? <small>{note}</small> : null}</span><span className="pn-valor" data-alerta={alert ? '' : undefined}>{value}</span></li>
   );
   return (
-    <MenuPanel title="Últimos 7 dias" order={1}>
-      <ul className="jornada-linhas">
-        {row('Contas novas', '3')}
-        {row('Jogaram', '4', 'Online ou no treino')}
-        {row('Voltaram', '1 de 2', 'De quem jogou na semana anterior')}
-        {row('Partidas online', '27')}
-        {row('Acabaram com alguém saindo', '4 de 27', 'Passou de 1 em cada 10', true)}
-      </ul>
-      <p className="menu-dica">Só entra quem tem conta. Partida entre dois convidados não aparece aqui.</p>
-    </MenuPanel>
+    <Modal open={open} onClose={onClose} labelledBy="historico" closeOnBackdrop className="w-[min(94vw,32rem)]">
+      <div className="pn-historico">
+        <header><h2 id="historico" className="menu-painel-tit"><span className="textura">Histórico</span></h2><button type="button" className="pn-fecha" aria-label="Fechar" onClick={onClose}>×</button></header>
+        <section aria-label="Acessos">
+          <h3 className="pn-sub">Acessos</h3>
+          <div className="pn-periodos" role="group" aria-label="Período">
+            {PERIODS.map((x, i) => <button key={x.id} type="button" aria-pressed={i === at} onClick={() => setAt(i)}><b>{numberText(x.visits)}</b><span>{x.name}</span></button>)}
+          </div>
+          <p className="menu-dica">{p.id === 'all' ? 'Contados desde 05/01. ' : ''}Toque num período para ver os números dele.</p>
+        </section>
+        <ul className="jornada-linhas" aria-live="polite">
+          {row('Acessos com conta', `${numberText(p.signed)} de ${numberText(p.visits)}`)}
+          {row('Contas novas', numberText(p.fresh))}
+          {row('Jogaram', numberText(p.active), 'Online ou no treino')}
+          {row('Voltaram', `${p.back[0]} de ${p.back[1]}`, p.backNote)}
+          {row('Partidas online', numberText(p.games))}
+          {row('Acabaram com alguém saindo', `${p.left} de ${p.games}`, many ? 'Passou de 1 em cada 10' : undefined, many)}
+        </ul>
+        <p className="menu-dica">Os acessos contam também quem joga sem conta. O resto, só quem tem.</p>
+      </div>
+    </Modal>
   );
 }
 
@@ -129,16 +169,23 @@ type Change = (id: string, change: (p: Player) => Player) => void;
 function Panel({ players, change }: { players: Player[]; change: Change }) {
   const [open, setOpen] = useState<string | null>(null);
   const [form, setForm] = useState<'letter' | 'block' | number | null>(null);
+  const [page, setPage] = useState(0);
+  const [history, setHistory] = useState(false);
+  const top = useRef<HTMLDivElement>(null);
+  const pages = Math.ceil(players.length / SIZE);
+  const shown = players.slice(page * SIZE, (page + 1) * SIZE);
+  const turn = (to: number) => { setPage(to); setOpen(null); setForm(null); setDone(null); top.current?.scrollIntoView({ block: 'start' }); };
   const [done, setDone] = useState<string | null>(null);
   const act = (id: string, how: (p: Player) => Player, text: string) => { change(id, how); setForm(null); setDone(text); };
   return (
     <MenuScreen>
-      <BackHome />
+      <div className="gz-alto"><BackHome /><StampButton size="small" onClick={() => setHistory(true)}><Chart /> Histórico</StampButton></div>
       <MenuTitle line="Só a sua conta abre esta tela.">Painel</MenuTitle>
-      <Week />
-      <MenuPanel title={`Jogadores (${players.length})`} order={2}>
+      <History open={history} onClose={() => setHistory(false)} />
+      <div ref={top} className="pn-topo">
+      <MenuPanel title={`Jogadores (${players.length})`} order={1}>
         <ul className="pn-lista">
-          {players.map((p) => (
+          {shown.map((p) => (
             <li key={p.id} data-bloqueada={p.blocked !== null ? '' : undefined}>
               <button type="button" className="pn-linha" aria-expanded={open === p.id} onClick={() => { setOpen(open === p.id ? null : p.id); setForm(null); setDone(null); }}>
                 <LevelFrame level={p.level} size="medium" plate>{p.name?.charAt(0) ?? '?'}</LevelFrame>
@@ -159,8 +206,6 @@ function Panel({ players, change }: { players: Player[]; change: Change }) {
                   {done ? <p role="status" className="pn-certo">{done}</p> : null}
                   {form === 'letter' ? (
                     <Compose player={p} onClose={() => setForm(null)} onSend={(l) => act(p.id, (x) => ({ ...x, letters: [{ ...l, id: Date.now(), at: new Date().toISOString(), read: false, taken: false }, ...x.letters] }), `Carta a caminho do correio de ${nameOf(p)}.`)} />
-                  ) : form === 'block' ? (
-                    <Block player={p} onClose={() => setForm(null)} onBlock={(reason) => act(p.id, (x) => ({ ...x, blocked: reason }), 'Conta bloqueada.')} />
                   ) : (
                     <>
                       {p.blocked === null ? <StampButton tone="gold" onClick={() => { setForm('letter'); setDone(null); }}>Escrever carta</StampButton> : null}
@@ -171,21 +216,20 @@ function Panel({ players, change }: { players: Player[]; change: Change }) {
                             {p.letters.slice(0, 5).map((l) => (
                               <li key={l.id} className="pn-carta">
                                 <span><b>{prizeText(l) === '' ? 'Sem presente' : prizeText(l)}</b><small>{whenText(l.at, now)} · {stateText(l)}</small><small className="pn-corpo">{l.body}</small></span>
-                                {form === l.id ? (
-                                  <span className="pn-desfaz">
-                                    <span>{l.taken ? 'A carta some e o presente volta.' : 'A carta some do correio.'}</span>
-                                    <button type="button" className="menu-link" onClick={() => act(p.id, (x) => ({ ...x, coins: l.taken ? Math.max(0, x.coins - l.coins) : x.coins, letters: x.letters.filter((y) => y.id !== l.id) }), 'Carta desfeita.')}>Sim, desfazer</button>
-                                    <button type="button" className="menu-link" onClick={() => setForm(null)}>Voltar</button>
-                                  </span>
-                                ) : <button type="button" className="menu-link" onClick={() => { setForm(l.id); setDone(null); }}>Desfazer</button>}
+                                <StampButton size="small" onClick={() => { setForm(l.id); setDone(null); }}>Desfazer</StampButton>
+                                <ConfirmDialog open={form === l.id} title="Desfazer esta carta?" text={l.taken ? 'Ela some do correio, e o presente que ainda não foi gasto volta.' : 'Ela some do correio, com o presente que levar.'} confirmLabel="Desfazer" onCancel={() => setForm(null)}
+                                  onConfirm={() => act(p.id, (x) => ({ ...x, coins: l.taken ? Math.max(0, x.coins - l.coins) : x.coins, letters: x.letters.filter((y) => y.id !== l.id) }), 'Carta desfeita.')} />
                               </li>
                             ))}
                           </ul>
                         </section>
                       )}
-                      {p.me ? null : p.blocked === null
-                        ? <button type="button" className="menu-link pn-bloquear" onClick={() => { setForm('block'); setDone(null); }}>Bloquear conta</button>
-                        : <StampButton onClick={() => act(p.id, (x) => ({ ...x, blocked: null }), 'Conta desbloqueada.')}>Desbloquear</StampButton>}
+                      {p.me ? null : (
+                        <>
+                          <StampButton tone={p.blocked === null ? 'danger' : 'paper'} onClick={() => { setForm('block'); setDone(null); }}><Lock open={p.blocked !== null} /> {p.blocked === null ? 'Bloquear conta' : 'Desbloquear conta'}</StampButton>
+                          <BlockDialog player={p} open={form === 'block'} onClose={() => setForm(null)} onDone={(reason) => act(p.id, (x) => ({ ...x, blocked: reason }), reason === null ? 'Conta desbloqueada.' : 'Conta bloqueada.')} />
+                        </>
+                      )}
                     </>
                   )}
                 </div>
@@ -193,7 +237,13 @@ function Panel({ players, change }: { players: Player[]; change: Change }) {
             </li>
           ))}
         </ul>
+        <nav aria-label="Páginas" className="pn-paginas">
+          <span role="status">{page * SIZE + 1} a {Math.min(players.length, (page + 1) * SIZE)} de {players.length}</span>
+          <StampButton size="small" disabled={page === 0} onClick={() => turn(page - 1)}>Anterior</StampButton>
+          <StampButton size="small" disabled={page === pages - 1} onClick={() => turn(page + 1)}>Próxima</StampButton>
+        </nav>
       </MenuPanel>
+      </div>
     </MenuScreen>
   );
 }

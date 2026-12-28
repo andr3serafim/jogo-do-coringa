@@ -21,7 +21,7 @@
 @media (width >= 900px) {
   .menu-coluna:has(.pn-lista) { max-width: 46rem; }
   .pn-botoes { grid-template-columns: 1fr 1fr; }
-  .pn-numeros { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .pn-ficha .pn-numeros { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 .pn-valor { flex: none; font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -35,8 +35,6 @@
 .pn-carta > span:first-child { flex: 1 1 12rem; min-width: 0; }
 .pn-carta .menu-link { flex: none; align-self: auto; cursor: pointer; }
 .pn-corpo { overflow-wrap: anywhere; }
-.pn-desfaz { display: flex; flex-wrap: wrap; align-items: center; column-gap: 18px; width: 100%; font-weight: 600; }
-.pn-bloquear { color: var(--color-vermelho); cursor: pointer; }
 .co-botao { position: fixed; top: 34px; right: 98px; z-index: 4; display: grid; place-items: center; width: 48px; height: 48px; border: 3px solid var(--color-tinta); background: var(--color-papel); color: var(--color-tinta); box-shadow: 0 4px 0 rgb(0 0 0 / 0.25); cursor: pointer; }
 .co-botao svg { width: 28px; height: 28px; }
 .co-conta { position: absolute; top: -11px; right: -11px; min-width: 24px; height: 24px; padding: 0 5px; border: 2px solid var(--color-tinta); border-radius: 12px; background: var(--color-vermelho); color: var(--color-papel); font-size: 13px; font-weight: 800; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -58,3 +56,21 @@
 .proto button[aria-pressed='true'] { background: var(--color-ouro); color: var(--color-tinta); border-color: var(--color-ouro); }
 .menu:not([data-inicio]) .menu-coluna { padding-bottom: 120px; }
 @media (width >= 1024px) { .co-botao { top: 62px; right: 134px; } }
+
+.pn-periodos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 4px 0 8px; }
+.pn-periodos button { display: grid; padding: 8px 2px; border: 2px solid var(--color-tinta); background: #fbfaf6; cursor: pointer; }
+.pn-periodos b { font-size: 21px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.pn-periodos span { font-size: 14px; }
+.pn-periodos button[aria-pressed='true'] { background: var(--color-ouro); }
+.pn-topo { scroll-margin-top: 16px; }
+.pn-topo .menu-painel, .pn-topo { min-width: 0; }
+.pn-paginas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-top: 14px; border-top: 2px solid var(--color-tinta); font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; }
+.pn-paginas button:disabled { opacity: 0.4; }
+.pn-historico { display: grid; gap: 16px; }
+.pn-historico header { position: relative; }
+.pn-historico h2 { padding-right: 52px; }
+.pn-fecha { position: absolute; top: -10px; right: -8px; width: 44px; height: 44px; font-size: 32px; line-height: 1; font-weight: 700; cursor: pointer; }
+.pn-carta > button { flex: none; }
+.pn-ficha .menu-carimbo { gap: 8px; }
+.pn-paginas span { flex: 1 0 100%; }
+@media (width >= 600px) { .pn-paginas span { flex: 1; order: 1; } .pn-paginas button:last-child { order: 2; } }
