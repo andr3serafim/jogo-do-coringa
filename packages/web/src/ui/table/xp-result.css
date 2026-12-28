@@ -83,13 +83,35 @@
 
 .xp-fim .nivel-barra b {
   background: #6fd07f;
-  transform-origin: left;
-  animation: xp-enche 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) 0.25s backwards;
 }
 
+/* O ganho cresce pelo `useXpGrowth`; só a perda anima aqui. */
 .xp-fim .nivel-barra b[data-perda] {
   background: repeating-linear-gradient(-45deg, #ff6b5a 0 4px, #3a332e 4px 7px);
   transform-origin: right;
+  animation: xp-enche 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) 0.25s backwards;
+}
+
+/* A ponta acesa, sem ocupar largura: é por ela que o olho segue um ganho pequeno. */
+.xp-fim[data-crescendo] .nivel-barra b {
+  box-shadow: 3px 0 0 var(--color-papel);
+}
+
+.xp-troca {
+  display: inline-grid;
+}
+
+.xp-troca > * {
+  grid-area: 1 / 1;
+}
+
+.xp-troca[data-espera] > :last-child {
+  opacity: 0;
+}
+
+/* O nível novo chega com um salto. */
+.xp-troca:not([data-espera]) > * {
+  animation: xp-salta 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
 }
 
 .xp-pontos {
@@ -113,13 +135,19 @@
   animation-delay: 0.6s;
 }
 
-.xp-fim[data-parado] :is(.xp-pontos i, .nivel-barra b) {
+.xp-fim[data-parado] :is(.xp-pontos i, .nivel-barra b, .xp-troca > *) {
   animation: none;
 }
 
 @keyframes xp-enche {
   from {
     transform: scaleX(0);
+  }
+}
+
+@keyframes xp-salta {
+  from {
+    transform: scale(0.8);
   }
 }
 

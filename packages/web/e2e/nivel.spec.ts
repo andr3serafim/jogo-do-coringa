@@ -162,6 +162,8 @@ test('vencer o Bot no treino dá XP, e a Revanche e as saídas seguem à vista n
   const end = endPanel(page);
   await expect(end).toContainText('+10 XP');
   await expect(end).toContainText('Nível 9');
+  // A barra cresce de 310 a 320, e para.
+  await expect(end.locator('[data-xp-fim]:not([data-crescendo]) .xp-nivel')).toContainText('320 de 400');
   expect(wins).toEqual([{ id: expect.stringMatching(/^[0-9a-z]+-[0-9a-z]+$/), level: 'facil' }]);
 
   await page.setViewportSize({ width: 360, height: 640 });

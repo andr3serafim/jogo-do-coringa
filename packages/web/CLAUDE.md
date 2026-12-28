@@ -43,6 +43,8 @@
 - Todo número vem do banco (`my_progress`, por `useProgress()`): a web não tem curva, preço nem limite. A tabela de `/api/xp` só diz ao convidado
   quanto a partida valeria (`worthOf`) e preenche o "Quanto vale" da Jornada.
 - Nenhuma tela espera pelo XP. No fim da partida, a pergunta começa quando a sala vira `FINISHED` e casa por sala e número (`useGameXp`).
+- No fim da partida a barra cresce de onde estava, com a contagem (`model/xp-growth.ts`, `useXpGrowth`); com movimento reduzido, já aparece no fim.
+  Ao subir, a do nível de antes enche primeiro, com o que se sabia dele (`levelBeforeGame`); se a conta não fecha, só a do novo enche.
 - Na mesa, o seu retrato é a foto da conta na insígnia do nível (`ownPhoto`, no `FightHud`); sem o nível, a foto na moldura de sempre. O convidado,
   o oponente e o replay seguem com o rosto da raça.
 - O treino é o único XP que a web declara (`useTrainingXp`, `ProgressStore.recordTraining`): só a vitória até o fim, fora do tutorial (que também

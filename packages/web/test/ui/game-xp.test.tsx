@@ -4,9 +4,10 @@ import type { Outcome, RoomMessage, XpTable } from '@coringa/protocol';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GAME_WAITS_MS } from '../../src/app/progress.ts';
+import { GAME_WAITS_MS, progressOf } from '../../src/app/progress.ts';
 import type { Progress, XpGame } from '../../src/model/progress.ts';
 import { loadSeat, saveSeat } from '../../src/model/storage.ts';
+import { XP_GROWTH } from '../../src/model/xp-growth.ts';
 import { PlayTable } from '../../src/ui/table/PlayTable.tsx';
 import { progressOfLevel9, xpGame } from '../progress-fixtures.ts';
 import { cleanup, connect, seatOf, THEIRS } from './anim-harness.tsx';
@@ -29,10 +30,11 @@ interface Options {
   /** O nível que o servidor pôs no assento; `null`: não disse. */
   level?: number | null;
   table?: XpTable | null;
+  reduceMotion?: boolean;
 }
 
-function mount({ signedIn = true, owner = 'u1', level = 9, table = TABLE }: Options = {}) {
-  const m = connect(THEIRS, {});
+function mount({ signedIn = true, owner = 'u1', level = 9, table = TABLE, reduceMotion = false }: Options = {}) {
+  const m = connect(THEIRS, { prefs: { reduceMotion } });
   const account = fakeAccount({ signedIn });
   saveSeat(account.store, CODE, { ...seat(), ...(owner === 'none' ? {} : { owner }) });
   const seats: RoomMessage['seats'] = [{ ...seatOf('p1', 'Bia'), ...(level === null ? {} : { level }) }, seatOf('p2', 'Caio')];
@@ -59,6 +61,12 @@ function mount({ signedIn = true, owner = 'u1', level = 9, table = TABLE }: Opti
 }
 
 const all = GAME_WAITS_MS.length;
+/** Com folga, a barra já encheu, também ao subir de nível. */
+const GROWN_MS = 4_000;
+const bar = () => {
+  const width = (tag: string) => Number.parseFloat(document.querySelector<HTMLElement>(`[data-xp-fim] .nivel-barra ${tag}`)?.style.width ?? '0');
+  return { gold: width('i'), green: width('b'), text: document.querySelector('[data-xp-fim] .xp-nivel [aria-hidden="true"]:not(.nivel-barra, .xp-troca *)')?.textContent };
+};
 const box = () => document.querySelector<HTMLElement>('[data-xp-fim]');
 const line = (extra: Partial<XpGame> = {}) => ({ games: [xpGame({ code: CODE, ...extra })] });
 
@@ -72,9 +80,56 @@ describe('o XP no fim da partida', () => {
     await m.ask(1);
     expect(box()).toHaveTextContent('+100 XP');
     expect(box()).toHaveTextContent('Nível 9320 de 400');
+    await m.wait(GROWN_MS);
     expect(box()?.querySelector('b[style]')).toHaveStyle({ left: '55%', width: '25%' });
     vi.useRealTimers();
     expect(await seriousViolations(m.container)).toEqual([]);
+  });
+
+  it('a barra parte de onde estava e cresce até o número do banco, com a contagem', async () => {
+    const m = mount();
+    m.answers(line());
+    await m.finish();
+    await m.ask(1);
+    expect(bar()).toEqual({ gold: 55, green: 0, text: '220 de 400' });
+    expect(box()).toHaveAttribute('data-crescendo');
+    await m.wait(XP_GROWTH.waitMs + XP_GROWTH.fillMs / 2);
+    const half = bar();
+    expect(half.gold).toBe(55);
+    expect(half.green).toBeGreaterThan(5);
+    expect(half.green).toBeLessThan(20);
+    // O leitor de tela ouve só o número do fim.
+    expect(box()?.querySelector('.sr-only')).toHaveTextContent('320 de 400');
+    await m.wait(GROWN_MS);
+    expect(bar()).toEqual({ gold: 55, green: 25, text: '320 de 400' });
+    expect(box()).not.toHaveAttribute('data-crescendo');
+  });
+
+  it('ao subir de nível, o de antes termina de encher, e só então o novo aparece', async () => {
+    const m = mount();
+    m.answers({ games: [], xp: 2530, level: 8, have: 330 });
+    await act(async () => void (await progressOf(m.controller).refresh()));
+    m.answers({ ...line({ xp: 150, levelBefore: 8, levelAfter: 9 }), xp: 2680, have: 80 });
+    await m.finish();
+    await m.ask(1);
+    expect(box()?.querySelector('.xp-subiu [aria-hidden]')).toHaveTextContent('Nível 8');
+    expect(bar()).toEqual({ gold: 82.5, green: 0, text: '330 de 400' });
+    await m.wait(XP_GROWTH.waitMs + XP_GROWTH.fillMs + XP_GROWTH.fullMs / 2);
+    expect(bar()).toEqual({ gold: 82.5, green: 17.5, text: '400 de 400' });
+    await m.wait(GROWN_MS);
+    expect(box()?.querySelector('.xp-subiu [aria-hidden]')).toBeNull();
+    expect(box()?.querySelector('.xp-subiu')).toHaveTextContent(/^Nível 9!$/);
+    expect(bar()).toEqual({ gold: 0, green: 20, text: '80 de 400' });
+  });
+
+  it('com movimento reduzido, a barra já aparece no fim', async () => {
+    const m = mount({ reduceMotion: true });
+    m.answers(line());
+    await m.finish();
+    await m.ask(1);
+    expect(box()).toHaveTextContent(/Nível 9320 de 400$/);
+    expect(box()).not.toHaveAttribute('data-crescendo');
+    expect(bar()).toMatchObject({ gold: 55, green: 25 });
   });
 
   it('a derrota, o golpe especial e os limites têm a sua frase', async () => {
