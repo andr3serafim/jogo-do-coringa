@@ -75,14 +75,14 @@ export const SPECIALS_GUIDE_SECTIONS: readonly SpecialsGuideSection[] = [
         name: 'Ataque Absoluto',
         cards: ['J', 'J', 'J', 'J'],
         when: '4 J nos Bônus de Ataque',
-        effect: 'Ataque × 5 e quebra todos os K do alvo. Vale para um ataque, e os 4 J ficam. Um J a mais, no lugar do último, arma de novo.',
+        effect: 'Ataque × 5 e quebra todos os K do alvo. Vale para um ataque, e os 4 J ficam. Um J a mais arma de novo.',
       },
       {
         id: 'LIFE_STEAL',
         name: 'Roubo de vida',
         cards: ['J', 'J', 'J', 'J'],
         when: 'Os 4 J depois do Ataque Absoluto',
-        effect: 'Ataque × 5, e você cura 20% do dano que causar, mais 10% por K na sua Guarda. Um K do alvo segura o golpe, sem cura.',
+        effect: 'Ataque × 5, e cura 20% do dano, mais 10% por K seu. Um K do alvo segura o golpe, sem cura.',
       },
       {
         id: 'ABSOLUTE_DEFENSE',

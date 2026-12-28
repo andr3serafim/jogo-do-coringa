@@ -39,13 +39,13 @@ describe('consulta de ataques especiais: o texto', () => {
       'No seu turno',
       'Os 3 Ases vão ao cemitério e você recolhe 1 especial. Daí em diante, cada quadra sua recolhe também 1 especial.',
     ],
-    ['ABSOLUTE_ATTACK', ['J', 'J', 'J', 'J'], undefined, '4 J nos Bônus de Ataque', 'Ataque × 5 e quebra todos os K do alvo. Vale para um ataque, e os 4 J ficam. Um J a mais, no lugar do último, arma de novo.'],
+    ['ABSOLUTE_ATTACK', ['J', 'J', 'J', 'J'], undefined, '4 J nos Bônus de Ataque', 'Ataque × 5 e quebra todos os K do alvo. Vale para um ataque, e os 4 J ficam. Um J a mais arma de novo.'],
     [
       'LIFE_STEAL',
       ['J', 'J', 'J', 'J'],
       undefined,
       'Os 4 J depois do Ataque Absoluto',
-      'Ataque × 5, e você cura 20% do dano que causar, mais 10% por K na sua Guarda. Um K do alvo segura o golpe, sem cura.',
+      'Ataque × 5, e cura 20% do dano, mais 10% por K seu. Um K do alvo segura o golpe, sem cura.',
     ],
     [
       'ABSOLUTE_DEFENSE',
