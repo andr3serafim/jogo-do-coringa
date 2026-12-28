@@ -17,7 +17,7 @@ recebe pela mesma `deliver` da E3. Conquista ganha é a linha paga no `wallet_lo
 |---|---|---|
 | **PR 1. Banco** | O catálogo, a contagem, a entrega e o que a web lê. Tudo desligado | Este plano, Tarefas 1 a 5 |
 | **Protótipo** | As telas, os nomes, as frases e as medalhas. **Aprovado em 27/12/2026** | Este plano, Tarefa 6 |
-| **PR 2. Web** | As telas e a `/privacidade`. Depois do deploy, liga | Este plano, Tarefas 7 a 14. Seis textos esperam a marca do autor |
+| **PR 2. Web** | As telas e a `/privacidade`. Depois do deploy, liga | Este plano, Tarefas 7 a 14. Os textos estão todos aprovados |
 
 **Antes de começar a programar:** a E3 na `main` e no banco. A migração desta etapa refaz seis funções dela. O protótipo não espera por isso.
 
@@ -247,16 +247,16 @@ O que o protótipo mudou ou acrescentou:
 O protótipo está aprovado. As tarefas rodam numa branch que sai da do banco, num PR próprio contra ela, como na E3. A marcação e o estilo são os de `montar.mjs` e `novo.css`, e os textos, os de `conquistas.mjs`, na pasta do
 protótipo: copie, não reinvente. O que segue é o que eles não dizem.
 
-## Para o autor marcar
+## O que o autor aprovou além do protótipo
 
-O protótipo não mostrou estes seis. Item sem marca está recusado, e pede outro texto antes da tarefa dele.
+O protótipo não mostrou estes seis. O autor aprovou todos em 28/12/2026, como estão.
 
-- [ ] **Limite contra convidados, já sem XP:** "Você chegou ao limite de hoje contra convidados: esta não vale XP, guizos nem conquista". Hoje a frase para em "convidados". Se ainda entrou algum XP, a partida conta, e a frase não muda.
-- [ ] **Partida incompleta:** "Partida incompleta não vale XP, guizos nem conquista".
-- [ ] **A linha da Jornada no Início** muda junto com o subtítulo dela: "Nível, conquistas e Carta do dia". Com carta por virar, segue "A carta de hoje está pronta".
-- [ ] **Com a Carta do dia desligada**, essa linha diz "Nível e conquistas".
-- [ ] **O painel da Jornada, à espera e sem resposta,** usa as frases já aprovadas da tela: "Buscando as suas conquistas…", e "Não deu para buscar as suas conquistas agora. O que você ganhou está guardado.", com "Tentar de novo".
-- [ ] **No extrato,** uma conquista que a página aberta ainda não conhece aparece só como "Conquista".
+- [x] **Limite contra convidados, já sem XP:** "Você chegou ao limite de hoje contra convidados: esta não vale XP, guizos nem conquista". Hoje a frase para em "convidados". Se ainda entrou algum XP, a partida conta, e a frase não muda.
+- [x] **Partida incompleta:** "Partida incompleta não vale XP, guizos nem conquista".
+- [x] **A linha da Jornada no Início** muda junto com o subtítulo dela: "Nível, conquistas e Carta do dia". Com carta por virar, segue "A carta de hoje está pronta".
+- [x] **Com a Carta do dia desligada**, essa linha diz "Nível e conquistas".
+- [x] **O painel da Jornada, à espera e sem resposta,** usa as frases já aprovadas da tela: "Buscando as suas conquistas…", e "Não deu para buscar as suas conquistas agora. O que você ganhou está guardado.", com "Tentar de novo".
+- [x] **No extrato,** uma conquista que a página aberta ainda não conhece aparece só como "Conquista".
 
 ## Regras desta parte
 
@@ -363,7 +363,7 @@ export function askAchievements(controller: AccountController): Promise<Achievem
 - [ ] Testes da lista: o título "4 medalhas nesta partida"; cada uma com nome, frase, guizos e título; dois graus da mesma conquista são duas linhas; o Esc e "Voltar" fecham só ela, com o painel ainda aberto e o foco de volta no botão; a revanche que começa a fecha.
 - [ ] O aviso inteiro abre a lista ao toque; para o teclado e o leitor de tela, o botão é um só.
 - [ ] Testes das frases: "Limite de hoje com Caio: esta não vale XP, guizos nem conquista"; treino com o limite gasto, "Você chegou ao limite de hoje no treino: esta vitória não vale XP nem conquista"; **treino que alcança o limite e ainda paga algum XP conta**, e fica com a
-  frase de hoje; conquistas desligadas, todas as de hoje. Mais as que o autor marcar lá em cima.
+  frase de hoje; conquistas desligadas, todas as de hoje. Mais as duas aprovadas lá em cima: convidados sem XP e partida incompleta.
 - [ ] `xp-result.css`: o painel com XP vai a 96dvh em qualquer largura. "A virada" e a história saem pelas quatro regras de altura do `novo.css`, que valem junto com a que já existe para menos de 660 px. A lista, a 90dvh, com só o meio rolando.
 - [ ] Ver falhar, escrever, ver passar. Commit.
 
