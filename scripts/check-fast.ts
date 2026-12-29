@@ -4,6 +4,7 @@
 // `vitest related` usa só a configuração do Node. O pre-push (`check-push.ts`) e a CI cobrem o que este atalho deixa
 // passar (workerd, cobertura, smoke, testes de outros pacotes que dependem do arquivo alterado).
 import { spawnSync } from 'node:child_process';
+import { availableParallelism } from 'node:os';
 import { levelFor } from './check-level.ts';
 
 export interface PackageFiles {
@@ -64,16 +65,27 @@ function stagedFiles(...filter: string[]): string[] {
   return out.stdout.split('\n').filter(Boolean);
 }
 
+/**
+ * O ambiente dos ganchos: o Vitest usa metade dos núcleos lógicos. Por padrão ele abre um processo para cada um, e só
+ * a suíte da web já enche a máquina: os testes que esperam uma tela sob demanda (prazo de 1 s) passavam do prazo.
+ * Quem define `VITEST_MAX_WORKERS` à mão continua mandando. A CI não passa por aqui.
+ */
+export function hookEnv(env: NodeJS.ProcessEnv, cores: number): NodeJS.ProcessEnv {
+  if (env.VITEST_MAX_WORKERS) return env;
+  return { ...env, VITEST_MAX_WORKERS: String(Math.max(1, Math.floor(cores / 2))) };
+}
+
 /** Roda os comandos do pnpm até o primeiro que falhar e devolve o código de saída. */
 export function runPnpm(commands: string[][], hook: string): number {
   const win = process.platform === 'win32';
+  const env = hookEnv(process.env, availableParallelism());
   for (const args of commands) {
     console.log(`\n> pnpm ${args.join(' ')}`);
     // No Windows o pnpm é um .cmd, que o spawnSync só abre pelo shell: um comando único, com os caminhos entre aspas
     // (passar args com `shell: true` é obsoleto no Node).
     const run = win
-      ? spawnSync(`pnpm ${args.map((a) => `"${a}"`).join(' ')}`, { stdio: 'inherit', shell: true })
-      : spawnSync('pnpm', args, { stdio: 'inherit' });
+      ? spawnSync(`pnpm ${args.map((a) => `"${a}"`).join(' ')}`, { stdio: 'inherit', shell: true, env })
+      : spawnSync('pnpm', args, { stdio: 'inherit', env });
     if (run.status !== 0) {
       console.error(`\n${hook} falhou em: pnpm ${args.join(' ')}`);
       return run.status ?? 1;

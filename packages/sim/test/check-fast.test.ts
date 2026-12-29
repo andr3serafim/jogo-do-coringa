@@ -1,7 +1,7 @@
 // O pre-commit rápido (`scripts/check-fast.ts`, na raiz) não tem pacote próprio nem runner; o teste mora no
 // `packages/sim`, que roda no Node puro e já tem o Vitest, e importa o script por caminho relativo.
 import { describe, expect, it } from 'vitest';
-import { fastCommands, groupByPackage } from '../../../scripts/check-fast.ts';
+import { fastCommands, groupByPackage, hookEnv } from '../../../scripts/check-fast.ts';
 
 describe('scripts/check-fast.ts', () => {
   it('agrupa os arquivos em stage por pacote, com caminhos relativos ao pacote', () => {
@@ -53,5 +53,24 @@ describe('scripts/check-fast.ts', () => {
 
   it('sem arquivo de código em stage roda só lint e typecheck', () => {
     expect(fastCommands(['CLAUDE.md'])).toEqual([['lint'], ['typecheck']]);
+  });
+});
+
+describe('os processos do Vitest nos ganchos', () => {
+  it('metade dos núcleos, sem perder o resto do ambiente', () => {
+    expect(hookEnv({ PATH: '/bin' }, 12)).toEqual({ PATH: '/bin', VITEST_MAX_WORKERS: '6' });
+  });
+
+  it('arredonda para baixo e nunca passa de um para nenhum', () => {
+    expect(hookEnv({}, 5).VITEST_MAX_WORKERS).toBe('2');
+    expect(hookEnv({}, 1).VITEST_MAX_WORKERS).toBe('1');
+  });
+
+  it('quem define o limite à mão continua mandando', () => {
+    expect(hookEnv({ VITEST_MAX_WORKERS: '3' }, 12).VITEST_MAX_WORKERS).toBe('3');
+  });
+
+  it('a variável vazia vale como não definida', () => {
+    expect(hookEnv({ VITEST_MAX_WORKERS: '' }, 12).VITEST_MAX_WORKERS).toBe('6');
   });
 });
