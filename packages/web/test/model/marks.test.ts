@@ -172,6 +172,12 @@ describe('ownSpentIds: o que saiu do seu campo por jogada ou efeito seu', () => 
     expect(ownSpentIds(events, 'p1')).toEqual(['a', 'j1']);
   });
 
+  it('o J que o seu J a mais trocou conta (regras 27); o que o oponente trocou, não', () => {
+    const swap = (player: 'p1' | 'p2'): GameEvent => ({ type: 'BuffPlayed', player, card: jack('novo'), as: 'J', replaced: jack('velho') });
+    expect(ownSpentIds([swap('p1')], 'p1')).toEqual(['velho']);
+    expect(ownSpentIds([swap('p2')], 'p1')).toEqual([]);
+  });
+
   it('contra a Defesa vazia a frente do Ataque fica (regra 8), e o J gasto conta do mesmo jeito', () => {
     const events: GameEvent[] = [
       { type: 'AbsoluteAttack', player: 'p1' },

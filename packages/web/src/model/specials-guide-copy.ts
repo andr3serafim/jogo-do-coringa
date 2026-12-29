@@ -8,6 +8,7 @@ export type SpecialComboId =
   | 'SUPER_STEAL'
   | 'MAUSOLEUM'
   | 'ABSOLUTE_ATTACK'
+  | 'LIFE_STEAL'
   | 'ABSOLUTE_DEFENSE'
   | 'FINAL_JUDGMENT';
 
@@ -74,7 +75,14 @@ export const SPECIALS_GUIDE_SECTIONS: readonly SpecialsGuideSection[] = [
         name: 'Ataque Absoluto',
         cards: ['J', 'J', 'J', 'J'],
         when: '4 J nos Bônus de Ataque',
-        effect: 'Ataque × 5 e quebra todos os K do alvo. Depois do ataque, 1 J vai ao cemitério.',
+        effect: 'Ataque × 5 e quebra todos os K do alvo. Vale para um ataque, e os 4 J ficam. Um J a mais arma de novo.',
+      },
+      {
+        id: 'LIFE_STEAL',
+        name: 'Roubo de vida',
+        cards: ['J', 'J', 'J', 'J'],
+        when: 'Os 4 J depois do Ataque Absoluto',
+        effect: 'Ataque × 5, e cura 20% do dano, mais 10% por K seu. Um K do alvo segura o golpe, sem cura.',
       },
       {
         id: 'ABSOLUTE_DEFENSE',
@@ -82,7 +90,7 @@ export const SPECIALS_GUIDE_SECTIONS: readonly SpecialsGuideSection[] = [
         cards: ['Q', 'Q', 'Q', 'Q'],
         when: '4 Q nos Bônus de Defesa',
         effect:
-          'Defesa × 5 e escudo: imune a dano e às especiais do oponente até o próximo ataque dele; só o Ataque Absoluto fura. A Fortaleza segura a carta da frente da Defesa.',
+          'Defesa × 5 e escudo: imune a dano e às especiais do oponente até o próximo ataque dele; só o Ataque Absoluto fura. A Fortaleza segura a carta da frente da Defesa. Uma Q a mais, no lugar da última, liga o escudo de novo.',
       },
       {
         id: 'FINAL_JUDGMENT',

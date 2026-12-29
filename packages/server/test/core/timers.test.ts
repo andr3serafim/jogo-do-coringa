@@ -769,8 +769,8 @@ describe('folga de cena (sub-projeto 6 §9)', () => {
     await act(h, p2, 'p', { type: 'PASS' });
     expect(phaseOf(h)).toEqual({ kind: 'ATTACK_MAIN', player: 'p2' });
     // O golpe também tira as cartas gastas da fileira: a saída ao cemitério (2026-12-11) soma a sua folga à da cena; e o ritmo do turno que
-    // começa (2026-12-14). O golpe absorvido pela cena não tem ritmo.
-    const allowance = attack + ROW_EXIT_MS + PACE_MS.TurnStarted!;
+    // começa (2026-12-14) e o da faixa do Roubo de vida (regras 27). O golpe absorvido pela cena não tem ritmo.
+    const allowance = attack + ROW_EXIT_MS + PACE_MS.LifeStealReady! + PACE_MS.TurnStarted!;
     for (const sock of [p1, p2]) {
       const st = lastState(h, sock);
       expect(st.deadline!.at - st.serverNow).toBe(TIMERS.turnMs + allowance);

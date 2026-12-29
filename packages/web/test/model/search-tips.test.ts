@@ -13,18 +13,18 @@ const tip = (name: string) => {
 };
 
 describe('as dicas da espera', () => {
-  it('são as 25 aprovadas, sem repetir, e curtas o bastante para o painel', () => {
-    expect(SEARCH_TIPS).toHaveLength(25);
-    expect(new Set(SEARCH_TIPS.map((one) => one.id)).size).toBe(25);
+  it('são 26 (as 25 aprovadas e a do Roubo de vida, das regras 27), sem repetir, e curtas o bastante para o painel', () => {
+    expect(SEARCH_TIPS).toHaveLength(26);
+    expect(new Set(SEARCH_TIPS.map((one) => one.id)).size).toBe(26);
     for (const one of SEARCH_TIPS) {
       expect(one.text.length, one.name).toBeLessThanOrEqual(160);
       expect(one.cards.length, one.name).toBeGreaterThan(0);
     }
   });
 
-  it('as sete combinações são as da consulta de ataques especiais, com o mesmo texto', () => {
+  it('as oito combinações são as da consulta de ataques especiais, com o mesmo texto', () => {
     const combos = SPECIALS_GUIDE_SECTIONS.flatMap((section) => section.items);
-    expect(combos).toHaveLength(7);
+    expect(combos).toHaveLength(8);
     for (const combo of combos) {
       const one = tip(combo.name);
       expect(one.when).toBe(combo.when);
@@ -44,7 +44,7 @@ describe('as dicas da espera', () => {
     const shuffled = shuffleTips(SEARCH_TIPS, () => (n = (n + 0.37) % 1));
     expect(shuffled).not.toEqual(before);
     expect(new Set(shuffled)).toEqual(new Set(before));
-    expect(shuffled).toHaveLength(25);
+    expect(shuffled).toHaveLength(26);
     expect(SEARCH_TIPS).toEqual(before);
   });
 });

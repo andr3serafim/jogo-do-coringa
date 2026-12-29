@@ -23,7 +23,7 @@ import { LazyMotion, MotionConfig } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import type { Ribbon } from '../../model/copy.ts';
 import { healRibbon } from '../../model/copy.ts';
-import { bannerRibbon, defeatShown, prizeHeld, slotDelivery, desolationShown, effectsOf, extraDrawsHeld, keptShown, fieldTarget, insigniaShown, lifeChange, NO_EFFECTS, resurrectionInfo, ribbonText } from '../../model/effects.ts';
+import { bannerRibbon, defeatShown, prizeHeld, slotDelivery, desolationShown, effectsOf, extraDrawsHeld, keptShown, fieldTarget, insigniaShown, lifeChange, lifeStealShown, NO_EFFECTS, resurrectionInfo, ribbonText } from '../../model/effects.ts';
 import { defendingShown } from '../../model/defend-mark.ts';
 import { HEAL_MOTION } from '../../model/heal-motion.ts';
 import { MAUSOLEUM_AT, mausoleumTally, type MausoleumPile, type MausoleumPose, type MausoleumTally } from '../../model/mausoleum-motion.ts';
@@ -266,6 +266,10 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
   );
   const insignia = useCallback(
     (who: PlayerId, active: boolean): boolean => (busy && index >= 0 ? insigniaShown(run.beats, index, who, active) : active),
+    [busy, index, run],
+  );
+  const lifeSteal = useCallback(
+    (who: PlayerId, active: boolean): boolean => (busy && index >= 0 ? lifeStealShown(run.beats, index, who, active) : active),
     [busy, index, run],
   );
   // O fim da Exódia no retrato do perdedor (sub-projeto 6 §7.3): a vida escorre em `drainAt` e o retrato racha em `crackAt`. Até a
@@ -520,6 +524,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       plate,
       life,
       insignia,
+      lifeSteal,
       defeated,
       drained,
       desolated,
@@ -550,6 +555,7 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       plate,
       life,
       insignia,
+      lifeSteal,
       defeated,
       drained,
       desolated,

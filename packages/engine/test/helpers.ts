@@ -37,6 +37,8 @@ export interface PlayerSetup {
   guard?: number;
   reflect?: boolean;
   absoluteDefense?: boolean;
+  /** O Ataque Absoluto destes 4 J já usado (regras 27): vale o Roubo de vida. */
+  absoluteSpent?: boolean;
   equipSubmitted?: boolean;
 }
 
@@ -98,6 +100,7 @@ export function setup(spec: Setup = {}): GameState {
     p.guard = Array.from({ length: ps.guard ?? 0 }, () => takeSpecial('K'));
     p.reflect = ps.reflect ? { k: takeSpecial('K'), j: takeSpecial('J'), q: takeSpecial('Q') } : null;
     p.absoluteDefense = ps.absoluteDefense ?? false;
+    if (ps.absoluteSpent) p.absoluteSpent = true;
     p.equipSubmitted = ps.equipSubmitted ?? false;
     p.submittedDestinations = null;
     p.quads = currentQuads(p);

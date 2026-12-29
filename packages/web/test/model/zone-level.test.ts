@@ -14,6 +14,10 @@ describe('o nível das zonas', () => {
     expect(([['J'], ['J', 'J'], ['J', 'J', 'J'], ['J', 'J', 'J', 'J']] as CardSpec[][]).map((attackBuffs) => levelOf('J', { self: { attackBuffs } }))).toEqual([0, 1, 2, 3]);
   });
 
+  it('os 4 J com o Absoluto já usado são o nível 4, o do Roubo de vida (regras 27)', () => {
+    expect(levelOf('J', { self: { attackBuffs: ['J', 'J', 'J', 'WILD'], absoluteSpent: true } })).toBe(4);
+  });
+
   it('os Q: o escudo da Defesa Absoluta é o nível 3; os 4 Q sem ele, a Fortaleza (4); com menos, conta o que há', () => {
     expect(levelOf('Q', { self: { defenseBuffs: ['Q', 'Q'] } })).toBe(1);
     expect(levelOf('Q', { self: { defenseBuffs: ['Q', 'Q', 'Q'] } })).toBe(2);

@@ -141,9 +141,9 @@ export function momentsMs(events: readonly GameEvent[], viewer: PlayerId | null,
  */
 export const HEAL_MS = 1_400;
 
-/** A folga das curas de um passo: `HEAL_MS` por `Healed`. */
+/** A folga das curas de um passo: `HEAL_MS` por `Healed` e por golpe do Roubo de vida (`LifeStolen`). */
 export function healsMs(events: readonly { type: string }[]): number {
-  return events.filter((event) => event.type === 'Healed').length * HEAL_MS;
+  return events.filter((event) => event.type === 'Healed' || event.type === 'LifeStolen').length * HEAL_MS;
 }
 
 /**
@@ -212,6 +212,8 @@ export const PACE_MS: Readonly<Partial<Record<GameEvent['type'], number>>> = {
   DefenseBuffsBroken: 700,
   RowCardKept: 900,
   InitiativeDecided: 1_200,
+  // O Ataque Absoluto usado, com os 4 J que ficam (regras 27): a marca vira a do Roubo de vida, com a faixa.
+  LifeStealReady: 1_600,
   // A trinca que vale uma Compra extra (regras 20; autor, 2026-12-22: até 2 s): as cartas brilham e os fios de luz vão ao monte.
   ExtraDrawEarned: 1_800,
   // A carta comprada, grande no centro da mesa e na faixa, antes de ela entrar no jogo; depois, o voo dela até a fileira (ou o cemitério).

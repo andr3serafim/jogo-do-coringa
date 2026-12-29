@@ -89,6 +89,10 @@ const RULES_DIGESTS: Record<number, string> = {
   // os bots o equipam quando a vaga sobra. As onze partidas foram regravadas; mudaram 2 snapshots (turtle-0 e random-1), e o vencedor trocou em
   // random-1.
   26: 'e81587324473268517bac362b6ecff1d0c4d27ab1d8bbb83a1b8cbdece470993',
+  // 27 (autor em 2026-12-28): depois do Ataque Absoluto nenhum J sai e vale o Roubo de vida (`lifeSteal`); com os 4 J ou as 4 Q equipados, a carta a
+  // mais, de qualquer origem, entra no lugar da última e reativa o Absoluto. As onze partidas foram regravadas; mudou 1 snapshot (random-0, a única
+  // com Ataque Absoluto e jogo depois dele), e nela o vencedor trocou.
+  27: 'fb0a5e316b56e1751869e490c1407d102b67300f394307474da473ff3ff631bc',
 };
 
 const GOLDEN_DIR = new URL('./__snapshots__/golden/', import.meta.url);

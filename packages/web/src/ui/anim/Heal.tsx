@@ -32,11 +32,16 @@ type Side = 'voce' | 'oponente';
 const HEART =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.2C6.4 17.2 2.6 13.6 2.6 9.1 2.6 6 5 3.6 7.9 3.6c1.8 0 3.3.9 4.1 2.3.8-1.4 2.3-2.3 4.1-2.3 2.9 0 5.3 2.4 5.3 5.5 0 4.5-3.8 8.1-9.4 12.1Z" fill="var(--color-papel)" stroke="var(--color-tinta)" stroke-width="1.6"/><path d="M12 8.6v7.2M8.4 12.2h7.2" stroke="var(--color-cura)" stroke-width="2.4"/></svg>';
 
+/** A gota do Roubo de vida: o mesmo coração, com o sangue no lugar da cruz (`LifeStealIcon`), sobre o disco vermelho. */
+const BLOOD = HEART.replace(/<path d="M12 8.*$/, '<path d="M12 6.9c2 2.7 3.5 4.5 3.5 6.5a3.5 3.5 0 0 1-7 0c0-2 1.5-3.8 3.5-6.5Z" fill="var(--color-vermelho)"/></svg>');
+
 /** As cruzes do rastro, atrás da gota, e o intervalo entre elas. */
 const TRAIL = 4;
 const TRAIL_GAP_MS = 28;
 /** As faíscas da chegada. */
 const SPARKS = 7;
+/** Quando o carimbo do golpe que o K segurou entra (ms desde o começo da batida do K): com a carta já de volta e o K em cacos. */
+const HELD_STAMP_AT = 700;
 
 /** Quem apanha na batida, se ela tem golpe: o número do golpe tira o carimbo do lado dele. */
 function struck(event: GameEvent): PlayerId | null {
@@ -127,7 +132,7 @@ export function HealLayer({ beat, fx, cut, reduced, me }: HealLayerProps): null 
     if (beat.kind === 'scene' || beat.event.type === 'GameOver') for (const side of [...stamps.current.keys()]) dropStamp(side);
     const hit = struck(beat.event);
     if (hit !== null) dropStamp(sideOf(hit));
-    if (beat.kind !== 'heal' || fx === null) return;
+    if (fx === null || (beat.kind !== 'heal' && fx.held !== true)) return;
 
     const root = layer();
     const stage = root?.parentElement ?? null;
@@ -144,7 +149,11 @@ export function HealLayer({ beat, fx, cut, reduced, me }: HealLayerProps): null 
     const span = Math.max(0, bar.width - 4) * fraction;
     const tip = { x: (side === 'voce' ? bar.left + 2 + span : bar.right - 2 - span) - box.left, y: bar.top + bar.height / 2 - box.top };
 
-    const card = stage.querySelector<HTMLElement>(`[data-card-id="${CSS.escape(fx.card.id)}"]`);
+    // No Roubo de vida (regras 27), a gota é de sangue e sai do retrato de quem apanhou.
+    const blood = fx.origin.kind === 'portrait';
+    const card = fx.origin.kind === 'portrait'
+      ? stage.querySelector<HTMLElement>(`[data-retrato="${sideOf(fx.origin.player)}"]`)
+      : stage.querySelector<HTMLElement>(`[data-card-id="${CSS.escape(fx.origin.id)}"]`);
     const source = card ?? stage.querySelector<HTMLElement>('[data-cemiterio]');
     const from = source?.getBoundingClientRect() ?? box;
     const origin = { x: from.left + from.width / 2 - box.left, y: from.top + from.height / 2 - box.top };
@@ -152,9 +161,9 @@ export function HealLayer({ beat, fx, cut, reduced, me }: HealLayerProps): null 
     const at = (ms: number, action: () => void) => bag.timers.push(window.setTimeout(action, ms));
     const { glowMs, dropAt, flightMs, arriveAt, sparksMs, beatMs, stampHoldMs, stampOutMs } = HEAL_MOTION;
 
-    if (!reduced) {
+    if (!reduced && !fx.held) {
       // 1. A origem acende: um contorno verde que cresce e some.
-      const glow = node(bag, root, 'cura-origem', 'data-cura-origem', card ? 'carta' : 'monte');
+      const glow = node(bag, root, 'cura-origem', 'data-cura-origem', blood ? 'retrato' : card ? 'carta' : 'monte');
       Object.assign(glow.style, { left: `${from.left - box.left}px`, top: `${from.top - box.top}px`, width: `${from.width}px`, height: `${from.height}px` });
       bag.anims.push(glow.animate?.([{ opacity: 1, scale: '1' }, { opacity: 0, scale: '1.35' }], { duration: glowMs, easing: 'ease-out', fill: 'forwards' }));
       at(glowMs, () => glow.remove());
@@ -164,7 +173,7 @@ export function HealLayer({ beat, fx, cut, reduced, me }: HealLayerProps): null 
         const lift = Math.max(40, Math.abs(origin.y - tip.y) * 0.25);
         const path = arc(origin, tip, lift);
         for (let i = TRAIL; i >= 1; i--) {
-          const trail = node(bag, root, 'cura-rastro', 'data-cura-rastro');
+          const trail = node(bag, root, 'cura-rastro', 'data-cura-rastro', blood ? 'sangue' : '');
           Object.assign(trail.style, { left: `${origin.x}px`, top: `${origin.y}px`, scale: String(1 - i * 0.15) });
           bag.anims.push(
             trail.animate?.(
@@ -173,8 +182,8 @@ export function HealLayer({ beat, fx, cut, reduced, me }: HealLayerProps): null 
             ),
           );
         }
-        const drop = node(bag, root, 'cura-gota', 'data-cura-gota');
-        drop.innerHTML = HEART;
+        const drop = node(bag, root, 'cura-gota', 'data-cura-gota', blood ? 'sangue' : '');
+        drop.innerHTML = blood ? BLOOD : HEART;
         Object.assign(drop.style, { left: `${origin.x}px`, top: `${origin.y}px` });
         bag.anims.push(
           drop.animate?.(
@@ -187,9 +196,10 @@ export function HealLayer({ beat, fx, cut, reduced, me }: HealLayerProps): null 
       });
     }
 
-    // 3. A chegada: as faíscas e o carimbo (que troca o carimbo anterior do mesmo lado).
-    at(arriveAt, () => {
-      if (!reduced) {
+    // 3. A chegada: as faíscas e o carimbo (que troca o carimbo anterior do mesmo lado). O do golpe que o K segurou não espera gota: ele entra
+    // depois que o K quebra, num relógio próprio, porque a batida do K é mais curta que ele.
+    const arrive = () => {
+      if (!reduced && !fx.held) {
         const reach = box.width >= 1024 ? 34 : 20;
         for (let i = 0; i < SPARKS; i++) {
           const angle = (i / SPARKS) * Math.PI * 2 - Math.PI / 2 + 0.3;
@@ -214,8 +224,9 @@ export function HealLayer({ beat, fx, cut, reduced, me }: HealLayerProps): null 
       stamps.current.set(side, stampBag);
       const stamp = node(stampBag, root, 'cura-carimbo', 'data-cura-carimbo');
       stamp.setAttribute('data-lado', side);
+      if (fx.held) stamp.setAttribute('data-sem-cura', '');
       const value = document.createElement('span');
-      value.textContent = `+${fx.gross}`;
+      value.textContent = fx.held ? 'sem cura' : `+${fx.gross}`;
       const caption = document.createElement('small');
       caption.textContent = fx.caption;
       stamp.append(value, caption);
@@ -252,7 +263,14 @@ export function HealLayer({ beat, fx, cut, reduced, me }: HealLayerProps): null 
           if (stamps.current.get(side) === stampBag) dropStamp(side);
         }, outAt + stampOutMs),
       );
-    });
+    };
+    if (!fx.held) at(arriveAt, arrive);
+    else {
+      dropStamp(side);
+      const waiting = emptyBag();
+      stamps.current.set(side, waiting);
+      waiting.timers.push(window.setTimeout(arrive, HELD_STAMP_AT));
+    }
   }, [beat, fx, cut, reduced, me, layer]);
 
   return null;

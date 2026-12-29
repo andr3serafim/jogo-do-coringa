@@ -39,12 +39,16 @@ import {
   LUCK_SPECIAL_LABEL,
   ACE_ACTION_LINE,
   WILD_ROLE_PROMPT,
+  BUFF_CHOICE_TEXT,
+  buffChoiceLine,
+  buffChoicePrompt,
+  type BuffChoiceKind,
 } from '../../model/resurrection-copy.ts';
 import { Card, cardName } from '../cards/Card.tsx';
 import { MausoleumIcon } from './MausoleumIcon.tsx';
 import { ResurrectIcon } from './ResurrectIcon.tsx';
 import { useMenuMotion, useMenuTheme } from '../menu/menu-theme.tsx';
-import { StealIcon, TrapIcon } from './icons.tsx';
+import { AbsoluteAttackIcon, AbsoluteDefenseIcon, GraveIcon, SacrificeIcon, StealIcon, TrapIcon } from './icons.tsx';
 import { MAIN_ICON, TileButton } from './controls.tsx';
 
 export type GraveyardMode = 'view' | 'resurrect' | 'luck';
@@ -269,10 +273,12 @@ function ExtraRow({ luck, card, blocked, rowCounts, rowLimit }: Pick<GraveyardDi
 function LuckChoice({ luck, extra }: { luck: NonNullable<GraveyardDialogProps['luck']>; extra: boolean }) {
   const { view, disabled, special, onConfirm } = luck;
   const cards = new Map([...(view.phase.kind === 'LUCK_SLOT' ? [view.phase.card] : [])].map((card) => [card.id, card]));
+  // Com os Bônus cheios (regras 27), a pergunta do J ou da Q já diz tudo.
+  const asked = [...special].some(([id, choices]) => choices.length > 1 && ['J', 'Q'].includes(cards.get(id)?.kind ?? ''));
   return (
     <fieldset data-step className="flex flex-col gap-2" disabled={disabled}>
       <legend><StepTitle step={1}>{extra ? 'Especial comprada' : LUCK_SPECIAL_LABEL}</StepTitle></legend>
-      <p>{extra ? extraPanelText([...cards.values()][0]!) : LUCK_PICK_TEXT}</p>
+      {asked ? null : <p>{extra ? extraPanelText([...cards.values()][0]!) : LUCK_PICK_TEXT}</p>}
       <SpecialPicker label={extra ? 'Especial comprada' : 'Especial sorteada'} wildPrompt={extra ? EXTRA_WILD_PROMPT : undefined} available={special} cards={cards} view={view} direct choose={(choice) => {
         if (choice) onConfirm({ type: 'USE_LUCK_SPECIAL', special: choice });
       }} />
@@ -432,6 +438,16 @@ type SpecialKind = 'TRAP' | 'STEAL:ATK' | 'STEAL:DEF';
 const aceKind = (choice: SpecialResurrectionChoice): SpecialKind | undefined => choice.aceAction?.type === 'STEAL' ? `STEAL:${choice.aceAction.row}` : choice.aceAction?.type;
 const SPECIAL_TEXT: Record<SpecialKind, string> = { TRAP: PLAY_TEXT.TRAP, 'STEAL:ATK': 'Roubo para o Ataque', 'STEAL:DEF': 'Roubo para a Defesa' };
 
+/** A saída de uma escolha do J ou da Q com os Bônus cheios (regras 27): sem `buffAction`, a carta reativa o Absoluto. */
+const buffKind = (choice: SpecialResurrectionChoice): BuffChoiceKind => choice.buffAction?.type ?? 'REACTIVATE';
+const BUFF_ORDER: readonly BuffChoiceKind[] = ['REACTIVATE', 'SACRIFICE', 'DISCARD'];
+
+function BuffChoiceIcon({ kind, role }: { kind: BuffChoiceKind; role: 'J' | 'Q' }) {
+  if (kind === 'SACRIFICE') return <SacrificeIcon target={role} className={MAIN_ICON} />;
+  if (kind === 'DISCARD') return <GraveIcon className={MAIN_ICON} />;
+  return role === 'J' ? <AbsoluteAttackIcon className={MAIN_ICON} /> : <AbsoluteDefenseIcon className={MAIN_ICON} />;
+}
+
 function SpecialPicker({ available, cards, view, chosen, choose, onChosen, direct, label = 'Especiais que podem voltar', wildPrompt = WILD_ROLE_PROMPT }: {
   available: SpecialCollections;
   cards: ReadonlyMap<string, EngineCard>;
@@ -443,30 +459,37 @@ function SpecialPicker({ available, cards, view, chosen, choose, onChosen, direc
   label?: string;
   wildPrompt?: string;
 }) {
-  const [id, setId] = useState<string>();
+  // O J ou a Q que saiu sozinho (o Slot, a Compra extra) com os Bônus cheios: a escolha já abre, sem o toque na carta.
+  const only = direct && available.size === 1 ? [...available.keys()][0] : undefined;
+  const opened = only !== undefined && ['J', 'Q'].includes(cards.get(only)?.kind ?? '') && (available.get(only)?.length ?? 0) > 1 ? only : undefined;
+  const [id, setId] = useState<string | undefined>(opened);
   const [role, setRole] = useState<SpecialResurrectionChoice['wildAs']>();
   const [kind, setKind] = useState<SpecialKind>();
+  const [sacrificing, setSacrificing] = useState(false);
   const step = useRef<HTMLDivElement>(null);
   const roleNoteId = useId();
   const pending = id ? available.get(id) : undefined;
   const activeCardId = pending ? id : undefined;
   const options = pending?.filter((choice) => choice.wildAs === role) ?? [];
   const actions = new Set(options.flatMap((choice) => aceKind(choice) ?? []));
-  const targets = kind ? opponentTargets(view) : null;
+  const targets = kind || sacrificing ? opponentTargets(view) : null;
+  const pendingKind = id ? cards.get(id)?.kind : undefined;
+  const buffRole = role === 'J' || role === 'Q' ? role : pendingKind === 'J' || pendingKind === 'Q' ? pendingKind : null;
 
   useEffect(() => {
     if (activeCardId && !chosen) step.current?.querySelector('button')?.focus();
     if (chosen) onChosen?.();
-  }, [activeCardId, role, kind, chosen, onChosen]);
+  }, [activeCardId, role, kind, sacrificing, chosen, onChosen]);
 
   const finish = (choice: SpecialResurrectionChoice) => {
     setId(undefined);
     setRole(undefined);
     setKind(undefined);
+    setSacrificing(false);
     choose(choice);
   };
   const immediateChoice = (choices: readonly SpecialResurrectionChoice[]) =>
-    choices.length === 1 && !choices[0]?.aceAction ? choices[0] : undefined;
+    choices.length === 1 && !choices[0]?.aceAction && !choices[0]?.buffAction ? choices[0] : undefined;
   const start = (cardId: string) => {
     const choices = available.get(cardId) ?? [];
     const immediate = immediateChoice(choices);
@@ -478,9 +501,10 @@ function SpecialPicker({ available, cards, view, chosen, choose, onChosen, direc
     const card = cards.get(chosen.cardId);
     const action = aceKind(chosen);
     const target = chosen.aceAction && opponentTargets(view).get(chosen.aceAction.targetId);
+    const broken = chosen.buffAction?.type === 'SACRIFICE' ? opponentTargets(view).get(chosen.buffAction.targetId) : undefined;
     return (
       <div className="flex flex-wrap items-center gap-2">
-        <p>{card ? cardName(card) : ''}{chosen.wildAs ? ` como ${chosen.wildAs}` : ''}{action && target ? ` · ${SPECIAL_TEXT[action]} contra ${cardName(target.card)}` : ''}</p>
+        <p>{card ? cardName(card) : ''}{chosen.wildAs ? ` como ${chosen.wildAs}` : ''}{action && target ? ` · ${SPECIAL_TEXT[action]} contra ${cardName(target.card)}` : ''}{broken ? ` · Sacrifício contra ${cardName(broken.card)}` : ''}</p>
         <button type="button" className={BUTTON} onClick={() => choose()}>Remover especial</button>
       </div>
     );
@@ -493,7 +517,8 @@ function SpecialPicker({ available, cards, view, chosen, choose, onChosen, direc
   );
 
   const back = () => {
-    if (kind) setKind(undefined);
+    if (sacrificing) setSacrificing(false);
+    else if (kind) setKind(undefined);
     else if (role) setRole(undefined);
     else setId(undefined);
   };
@@ -518,6 +543,42 @@ function SpecialPicker({ available, cards, view, chosen, choose, onChosen, direc
                   <span aria-hidden="true" className="text-xs font-bold uppercase">como {wildAs}</span>
                   {warning ? <p id={descriptionId} className="max-w-40 text-sm font-bold">{warning}</p> : null}
                 </div>
+              );
+            })}
+          </div>
+        </>
+      ) : buffRole && !sacrificing ? (
+        <>
+          <p className="font-bold">{buffChoicePrompt(buffRole)}</p>
+          <div role="group" aria-label={`O que fazer com ${buffRole === 'J' ? 'o J' : 'a Q'}`} className="flex flex-col gap-2.5">
+            {BUFF_ORDER.filter((next) => options.some((choice) => buffKind(choice) === next)).map((next) => {
+              const lineId = `${roleNoteId}-${next}`;
+              const same = options.filter((choice) => buffKind(choice) === next);
+              return (
+                <div key={next} className="flex items-center gap-3">
+                  <TileButton tone={next === 'DISCARD' ? 'papel' : 'especial'} label={BUFF_CHOICE_TEXT[next]} aria-describedby={lineId}
+                    onClick={() => (same.length === 1 ? finish(same[0]!) : setSacrificing(true))} icon={<BuffChoiceIcon kind={next} role={buffRole} />} />
+                  <span>
+                    <span aria-hidden="true" className="passo-ouro block font-madeira uppercase">{BUFF_CHOICE_TEXT[next]}</span>
+                    <span id={lineId} className="block text-sm leading-snug">{buffChoiceLine(next, buffRole, view)}</span>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      ) : sacrificing ? (
+        <>
+          <p className="font-bold">Qual quebrar?</p>
+          <div role="group" aria-label="Alvos do Sacrifício" className="flex flex-wrap gap-2 [--mini-h:56px] [--mini-w:40px]">
+            {options.map((choice) => {
+              const target = choice.buffAction?.type === 'SACRIFICE' ? targets?.get(choice.buffAction.targetId) : undefined;
+              if (!target) return null;
+              return (
+                <button key={target.id} type="button" className={`${BUTTON} flex items-center gap-2.5 py-1.5`} onClick={() => finish(choice)}>
+                  <span aria-hidden="true"><Card card={target.card} size="mini" animated={false} /></span>
+                  <span>Quebrar {cardName(target.card)}</span>
+                </button>
               );
             })}
           </div>
@@ -559,7 +620,7 @@ function SpecialPicker({ available, cards, view, chosen, choose, onChosen, direc
           </div>
         </>
       )}
-      <button type="button" className={`${BUTTON} self-start`} onClick={back}>{BACK_LABEL}</button>
+      {opened !== undefined && !sacrificing ? null : <button type="button" className={`${BUTTON} self-start`} onClick={back}>{BACK_LABEL}</button>}
     </div>
   );
 }

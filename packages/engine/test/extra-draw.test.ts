@@ -406,6 +406,16 @@ describe('Compra extra: a especial é usada na hora', () => {
     expect(full.state.graveyard).toContainEqual(k.card);
   });
 
+  it('o J a mais, com o Absoluto já usado, abre a escolha e pode entrar no lugar do último (regras 27)', () => {
+    const { s, card } = ready('J', { p1: { attack: [7, 7, 7], attackBuffs: ['J', 'J', 'J', 'J'], absoluteSpent: true } });
+    const drawn = act(s, P1, draw);
+    expect(drawn.state.phase).toMatchObject({ kind: 'LUCK_SLOT', card, source: 'EXTRA_DRAW' });
+    const r = act(drawn.state, P1, { type: 'USE_LUCK_SPECIAL', special: { cardId: card.id } });
+    expect(player(r.state, P1).attackBuffs.at(-1)).toEqual(card);
+    expect(player(r.state, P1).attackBuffs).toHaveLength(4);
+    expect(used(r)).toMatchObject({ role: 'J', outcome: 'EQUIPPED', source: 'EXTRA_DRAW' });
+  });
+
   it('o K vai à Guarda, abre a reação e o passe volta ao turno; o quarto K invoca o Juízo Final', () => {
     const r = act(ready('K').s, P1, draw);
     expect(r.state.phase).toMatchObject({ kind: 'REACTION', responder: P2, trigger: 'K_PLAYED' });

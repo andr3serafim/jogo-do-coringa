@@ -34,6 +34,7 @@ function fieldCards(player: PublicPlayer): Card[] {
  * - a carta da frente do seu Ataque (`CardsRemovedFromRow` com `row: 'ATK'`);
  * - o J que o seu Ataque Absoluto gasta: o primeiro `BuffRemoved` seu depois daquela carta (ou do `RowCardKept` dela, contra a Defesa
  *   vazia), num ataque com `AbsoluteAttack` seu. O motor anuncia o Absoluto antes de tudo;
+ * - o J ou a Q que a sua carta a mais trocou (o `replaced` do seu `BuffPlayed`, regras 27);
  * - a carta da sua fileira que o seu próprio Equipar trocou (o `replaced` do seu `CardsPlaced`);
  * - a última da sua Defesa que a sua Ressurreição ou a sua Compra extra trocou (ponto 16: o seu `CardsRemovedFromRow` logo antes do seu
  *   `Resurrected` ou `ExtraPlaced`).
@@ -67,6 +68,8 @@ export function ownSpentIds(events: readonly GameEvent[], me: PlayerId): string[
       absolute = false;
       frontGone = false;
       ids.push(...event.cards.map((card) => card.id));
+    } else if (event.type === 'BuffPlayed' && event.player === me && event.replaced) {
+      ids.push(event.replaced.id);
     } else if (event.type === 'CardsPlaced' && event.player === me) {
       for (const placement of event.placements) if (placement.replaced) ids.push(placement.replaced.id);
     }

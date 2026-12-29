@@ -33,7 +33,11 @@
     "openingWild": true,
     "extraDraw": true,
     "extraDrawFromEquip": true,
-    "extraDrawWindow": true
+    "extraDrawWindow": true,
+    "lifeSteal": {
+      "base": 20,
+      "perKing": 10
+    }
   },
   "seedPrefix": "dificil",
   "seeds": 100,
@@ -42,7 +46,7 @@
     "greedyVsEasy": 0.65,
     "p95Ms": 300
   },
-  "machine": "Node v24.24.0, linux x64, Intel(R) Xeon(R) Processor @ 2.10GHz (4 núcleos)",
+  "machine": "Node v24.24.0, linux x64, Intel(R) Xeon(R) Processor (4 núcleos)",
   "rounds": [
     {
       "label": "inicial",
@@ -60,14 +64,14 @@
       "easyBlunder": 0.7,
       "hardVsGreedy": {
         "games": 200,
-        "rate": 0.86,
-        "se": 0.024535688292770596,
-        "wins": 172,
-        "losses": 28,
+        "rate": 0.855,
+        "se": 0.02489728900904675,
+        "wins": 171,
+        "losses": 29,
         "unfinished": 0,
         "withInitiative": {
           "games": 100,
-          "rate": 0.85
+          "rate": 0.84
         },
         "withoutInitiative": {
           "games": 100,
@@ -91,15 +95,15 @@
         }
       },
       "timing": {
-        "decisions": 8077,
-        "p50Ms": 61.753337000031024,
-        "p95Ms": 130.32418399999733,
-        "maxMs": 663.8648069999763,
+        "decisions": 7611,
+        "p50Ms": 42.77278900000965,
+        "p95Ms": 76.20407999999588,
+        "maxMs": 364.8618969999952,
         "searching": {
-          "decisions": 7428,
-          "p50Ms": 64.40286100003868,
-          "p95Ms": 132.86069900001166,
-          "maxMs": 663.8648069999763
+          "decisions": 6990,
+          "p50Ms": 43.959577000001445,
+          "p95Ms": 77.71081600000616,
+          "maxMs": 364.8618969999952
         }
       },
       "passes": {
@@ -108,7 +112,7 @@
         "p95": true
       },
       "approved": true,
-      "seconds": 553.4309814190001
+      "seconds": 339.37671394
     }
   ]
 }

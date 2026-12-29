@@ -13,6 +13,7 @@ function publicPart(s: GameState, p: PlayerState): PublicPlayer {
     guard: p.guard,
     reflect: p.reflect,
     absoluteDefense: p.absoluteDefense,
+    ...(p.absoluteSpent === true ? { absoluteSpent: true } : {}),
     ...(p.defending === true ? { defending: true } : {}),
     quads: p.quads,
     ...(s.config.luckSlot === true ? { luckPrizes: p.luckPrizes ?? [] } : {}),

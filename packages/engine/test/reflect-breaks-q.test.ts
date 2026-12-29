@@ -81,16 +81,18 @@ describe('o Reflect quebra os Q (regras 16)', () => {
     expect(player(r.state, P2).hp).toBe(105);
     expect(player(r.state, P2).guard).toHaveLength(0);
     expect(player(r.state, P2).defenseBuffs).toHaveLength(0);
-    expect(of(r.events, 'BuffRemoved')).toEqual([expect.objectContaining({ player: P2, cards: expect.objectContaining({ length: 1 }) })]);
+    // Regras 27: nenhum J sai, e o Absoluto fica usado.
+    expect(of(r.events, 'BuffRemoved')).toEqual([]);
+    expect(player(r.state, P2).absoluteSpent).toBe(true);
   });
 
-  it('absoluto com dano 0: os K quebram todos, as Q também, e o J é gasto', () => {
+  it('absoluto com dano 0: os K quebram todos, as Q também, e o Absoluto é gasto', () => {
     // ATK 2 × 5 = 10 contra a DEF base 10: volta 0.
     const r = reflected({ attack: [2], attackBuffs: ['J', 'J', 'J', 'J'], defense: [10], defenseBuffs: ['Q'], guard: 2 });
     expect(r.events).toContainEqual({ type: 'ReflectTriggered', owner: P1, attacker: P2, damage: 0 });
     expect(player(r.state, P2).guard).toHaveLength(0);
     expect(player(r.state, P2).defenseBuffs).toHaveLength(0);
-    expect(of(r.events, 'BuffRemoved')).toHaveLength(1);
+    expect(of(r.events, 'LifeStealReady')).toEqual([{ type: 'LifeStealReady', player: P2 }]);
   });
 
   it('sob o escudo da Defesa Absoluta, nada quebra e nada volta', () => {

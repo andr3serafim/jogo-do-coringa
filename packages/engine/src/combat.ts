@@ -112,6 +112,13 @@ function loseHp(s: GameState, victim: PlayerState, amount: number, dealer: Playe
   if (victim.hp <= 0) finishGame(s, { kind: 'WIN', winner: dealer.id, reason: 'HP' }, ev);
 }
 
+/** O Roubo de vida (regras 27): cura quem atacou, até a vida inicial. A conta vem da prévia, e o golpe que mata não chega aqui. */
+function stealLife(s: GameState, p: PlayerState, damage: number, { percent, heal: gross }: { percent: number; heal: number }, ev: GameEvent[]): void {
+  const amount = Math.max(0, Math.min(gross, s.config.hp - p.hp));
+  p.hp += amount;
+  ev.push({ type: 'LifeStolen', player: p.id, damage, percent, gross, amount });
+}
+
 function breakGuards(s: GameState, p: PlayerState, count: number, ev: GameEvent[]): void {
   if (count <= 0) return;
   const broken = p.guard.splice(0, count);
@@ -160,6 +167,7 @@ export function resolveAttack(s: GameState, attackerId: PlayerId, ev: GameEvent[
     loseHp(s, defender, result.damage, attacker, ev);
   }
   if (isGameOver(s)) return;
+  if (result.lifeSteal) stealLife(s, attacker, result.damage, result.lifeSteal, ev);
 
   // Contra a Defesa vazia (também a de quem refletiu), a frente do Ataque fica (decisoes.md 2026-11-30 (1)); sem a chave (replays de
   // antes da regra 8), sai como antes.
@@ -179,7 +187,11 @@ export function resolveAttack(s: GameState, attackerId: PlayerId, ev: GameEvent[
     ev.push({ type: 'CardsRemovedFromRow', player: defender.id, row: 'DEF', cards: removedDef });
     healFromDefense(s, defender, removedDef, ev);
   }
-  if (absolute) {
+  if (absolute && s.config.lifeSteal !== undefined) {
+    // Regras 27: nenhum J sai. O Absoluto destes J está usado, e o Roubo de vida vale do próximo ataque em diante.
+    attacker.absoluteSpent = true;
+    ev.push({ type: 'LifeStealReady', player: attacker.id });
+  } else if (absolute) {
     const consumed = attacker.attackBuffs.splice(0, 1);
     toGraveyard(s, consumed);
     ev.push({ type: 'BuffRemoved', player: attacker.id, cards: consumed });

@@ -1,4 +1,4 @@
-import { applyAction, viewFor, type GameEvent, type NumCard, type PlayerView, type SpecialCard } from '@coringa/engine';
+import { applyAction, viewFor, type GameEvent, type NumCard, type PlayerId, type PlayerView, type SpecialCard } from '@coringa/engine';
 import { describe, expect, it } from 'vitest';
 import {
   bannerBeatAt,
@@ -11,6 +11,8 @@ import {
   desolationShown,
   effectsOf,
   keptShown,
+  lifeChange,
+  lifeStealShown,
   fieldTarget,
   insigniaShown,
   NO_EFFECTS,
@@ -959,11 +961,10 @@ describe('os efeitos da batida de cura (spec 2026-11-23-cura-placas-historico-de
   it('a cura passiva: o bruto do motor (valor × (1 + Q)), o líquido do evento, a conta e a origem no cemitério', () => {
     expect(healOf([{ type: 'Healed', player: 'p1', amount: 10, source: 'DEFENSE', card: seven }])).toEqual({
       target: 'p1',
-      card: seven,
       gross: 28,
       net: 10,
       caption: '7♥ × 4',
-      origin: { kind: 'graveyard' },
+      origin: { kind: 'graveyard', id: 'n7' },
     });
   });
 
@@ -980,7 +981,6 @@ describe('os efeitos da batida de cura (spec 2026-11-23-cura-placas-historico-de
     const steal: GameEvent = { type: 'StealDamage', player: 'p1', victim: 'p2', value: 14, damage: 14, blocked: false };
     expect(healOf([steal, { type: 'Healed', player: 'p1', amount: 14, source: 'STEAL', card: seven }])).toEqual({
       target: 'p1',
-      card: seven,
       gross: 14,
       net: 14,
       caption: '7♥ × 2',
@@ -1147,5 +1147,75 @@ describe('o Slot da Sorte nos efeitos', () => {
     expect(slotDelivery(beatsOf(drawn(wild)), 0)).toBe('CHOICE');
     // O LuckSpecialUsed de outra carta não conta.
     expect(slotDelivery(beatsOf(drawn(j), used(q, 'Q', 'EQUIPPED')), 0)).toBe('CHOICE');
+  });
+});
+
+describe('o Roubo de vida e o J a mais (regras 27)', () => {
+  const NAMES = roomNames('p1', [{ playerId: 'p2', nickname: 'Duda', connected: true }] as never);
+  const STOLEN: GameEvent = { type: 'LifeStolen', player: 'p1', damage: 50, percent: 40, gross: 20, amount: 12 };
+  const fourJ = (absoluteSpent: boolean) => scenarioAt({ self: { attackBuffs: ['J', 'J', 'J', 'J'], absoluteSpent, attackRow: [9] }, opponent: { guard: ['K'] } }).view;
+  const jack = (id: string) => ({ id, kind: 'J' as const, suit: 'copas' as const });
+  const broken: GameEvent[] = [
+    { type: 'GuardBroken', player: 'p2', cards: [{ id: 'k1', kind: 'K', suit: 'paus' }] },
+    { type: 'DamageDealt', attacker: 'p1', defender: 'p2', attack: 45, defense: 0, damage: 0 },
+  ];
+  const rearm = (player: PlayerId): GameEvent => ({ type: 'BuffPlayed', player, card: jack('novo'), as: 'J', replaced: jack('velho') });
+
+  it('a cura: o carimbo leva a conta do motor, a vida sobe o que entrou e a gota sai do retrato de quem apanhou', () => {
+    const [beat] = buildTimeline([STOLEN], LIVE);
+    expect(beat!.kind).toBe('heal');
+    expect(effectsOf(beat!, fourJ(true)).heal).toEqual({ target: 'p1', gross: 20, net: 12, caption: '40% de 50', origin: { kind: 'portrait', player: 'p2' } });
+    expect(lifeChange(STOLEN)).toEqual({ player: 'p1', delta: 12 });
+  });
+
+  it('o K que segurou o golpe comum diz que não houve cura; sem o Roubo de vida, nada', () => {
+    const beat = buildTimeline(broken, LIVE).find((b) => b.event.type === 'GuardBroken')!;
+    expect(effectsOf(beat, fourJ(true)).heal).toMatchObject({ target: 'p1', caption: 'o K segurou', held: true });
+    expect(effectsOf(beat, fourJ(false)).heal).toBeNull();
+  });
+
+  it('no Ataque Absoluto e no golpe refletido, o K que quebra não leva o carimbo', () => {
+    for (const first of [{ type: 'AbsoluteAttack', player: 'p1' }, { type: 'ReflectTriggered', owner: 'p1', attacker: 'p2', damage: 3 }] as GameEvent[]) {
+      const beat = buildTimeline([first, ...broken], LIVE).find((b) => b.event.type === 'GuardBroken');
+      expect(beat?.stealHeld).toBeUndefined();
+    }
+  });
+
+  it('a faixa que liga o Roubo de vida diz de quem são os J e que é parte do dano', () => {
+    expect(bannerText({ type: 'LifeStealReady', player: 'p1' }, NAMES)).toBe('Roubo de vida ligado · os seus J ficam · parte do dano que você causar vira vida');
+    expect(bannerText({ type: 'LifeStealReady', player: 'p2' }, NAMES)).toBe('Duda ligou o Roubo de vida · os J dele ficam · parte do dano que você levar vira vida para ele');
+  });
+
+  it('o seu J a mais tem fita própria, sem depender da zona dos Bônus: no celular a mão a cobre', () => {
+    const [mine] = buildTimeline([rearm('p1')], { ...LIVE, viewer: 'p1' });
+    expect(mine!.ribbon).toBe(true);
+    expect(bannerBeatAt([mine!], 0, false)).toBe(mine);
+    expect(bannerRibbon(mine!.event, NAMES)).toEqual({ title: 'Ataque Absoluto de volta', reason: 'o próximo ataque quebra todos os K dele, sem curar você' });
+    // O do oponente tem a carta grande com o texto; o J com vaga e a Q (que tem a cena do escudo), nenhuma fita.
+    const quiet: GameEvent[] = [rearm('p2'), { type: 'BuffPlayed', player: 'p1', card: jack('novo'), as: 'J' }, { ...rearm('p1'), as: 'Q' } as GameEvent];
+    for (const event of quiet) expect(buildTimeline([event], { ...LIVE, viewer: 'p1' })[0]!.ribbon).toBeUndefined();
+  });
+
+  it('a mesma fita vale para o J do Slot, da Compra extra e do cemitério', () => {
+    const card = jack('novo');
+    const origins: GameEvent[] = [
+      { type: 'LuckSpecialUsed', player: 'p1', card, role: 'J', outcome: 'EQUIPPED' },
+      { type: 'LuckSpecialUsed', player: 'p1', card, role: 'J', outcome: 'EQUIPPED', source: 'EXTRA_DRAW' },
+      { type: 'SpecialResurrected', player: 'p1', card, role: 'J', outcome: 'EQUIPPED' },
+    ];
+    for (const origin of origins) {
+      const beats = buildTimeline([origin, rearm('p1')], { ...LIVE, viewer: 'p1' });
+      expect(beats.find((beat) => beat.event.type === 'BuffPlayed')!.ribbon).toBe(true);
+    }
+  });
+
+  it('a marca só troca quando a faixa liga ou a carta entra', () => {
+    const ready = buildTimeline([{ type: 'AbsoluteAttack', player: 'p1' }, { type: 'LifeStealReady', player: 'p1' }], LIVE);
+    expect(lifeStealShown(ready, 0, 'p1', true)).toBe(false);
+    expect(lifeStealShown(ready, 1, 'p1', true)).toBe(true);
+    const back = buildTimeline([rearm('p1'), { type: 'AttackDeclared', player: 'p1' }], LIVE);
+    expect(lifeStealShown(back, 0, 'p1', false)).toBe(true);
+    expect(lifeStealShown(back, 1, 'p1', false)).toBe(false);
+    expect(lifeStealShown(back, 0, 'p2', false)).toBe(false);
   });
 });

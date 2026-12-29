@@ -27,6 +27,7 @@ import {
   FinalJudgmentIcon,
   FortressIcon,
   GuideIcon,
+  LifeStealIcon,
   ReflectIcon,
   SuperStealIcon,
 } from './icons.tsx';
@@ -41,6 +42,7 @@ const FIGURES: Record<SpecialComboId, ReactNode> = {
   SUPER_STEAL: <SuperStealIcon className={FIGURE} />,
   MAUSOLEUM: <MausoleumIcon className={FIGURE} />,
   ABSOLUTE_ATTACK: <AbsoluteAttackIcon className={FIGURE} />,
+  LIFE_STEAL: <LifeStealIcon className={FIGURE} />,
   ABSOLUTE_DEFENSE: (
     <>
       <AbsoluteDefenseIcon className={FIGURE} />

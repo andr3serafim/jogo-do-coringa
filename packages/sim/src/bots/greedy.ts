@@ -1,4 +1,4 @@
-import { specialResurrectionChoices, type Action, type Card, type NumCard, type PlayerView, type ReactionTrigger, type SpecialCard } from '@coringa/engine';
+import { canReactivate, specialResurrectionChoices, type Action, type Card, type NumCard, type PlayerView, type ReactionTrigger, type SpecialCard } from '@coringa/engine';
 import type { Rng } from '../rng.ts';
 import {
   attackBase,
@@ -9,6 +9,7 @@ import {
   defenseBase,
   hpDamage,
   net,
+  reactivationValue,
   placeEquip,
   placeGain,
   reflectedDamage,
@@ -41,6 +42,8 @@ export const GREEDY = {
    * (decisoes.md 2026-11-16 (4)): com o Roubo mais forte, ele gastava os A roubando e chegava ao terceiro K sem nenhum.
    */
   exodiaWatch: 2,
+  /** O golpe que passa a entrar (ou que o escudo passa a segurar) a partir do qual vale gastar o J (ou a Q) a mais para reativar o Absoluto. */
+  reactivate: 10,
 } as const;
 
 type Of<T extends Action['type']> = Extract<Action, { type: T }>;
@@ -149,6 +152,11 @@ export function specialChoiceGain(view: PlayerView, cards: ReadonlyMap<string, C
   if (role === 'K') gain += view.self.guard.length + 1 >= view.config.exodiaGuard ? 100_000 : 35;
   if (role === 'J' && view.self.attackBuffs.length < view.config.buffLimit) gain += attackBase(view.self) + 10;
   if (role === 'Q' && view.self.defenseBuffs.length < view.config.buffLimit) gain += defenseBase(view.self) + 10;
+  if (choice.buffAction?.type === 'SACRIFICE') gain += targetValue(view, choice.buffAction.targetId);
+  else if (choice.buffAction === undefined && (role === 'J' || role === 'Q') && canReactivate(view.config, view.self, role)) {
+    // Descartar vale 0: reativar o Ataque Absoluto sem K nem escudo a romper perderia a cura, e por isso vale menos.
+    gain += reactivationValue(view.self, view.opponent, role) || -1;
+  }
   if (choice.aceAction?.type === 'TRAP') gain += targetValue(view, choice.aceAction.targetId);
   if (choice.aceAction?.type === 'STEAL') {
     gain += stealValue(view, { type: 'STEAL', cardId: choice.cardId, targetId: choice.aceAction.targetId, row: choice.aceAction.row });
@@ -195,7 +203,7 @@ function bestMausoleum(view: PlayerView, legal: Action[], rng: Rng): Action | nu
     if (action.type === 'FUSE_ACES') {
       // A especial vem na janela depois da fusão: vale a melhor que a pilha terá, inclusive um dos Ases gastos.
       const aces = action.aceIds.flatMap((id) => cards.get(id) ?? []);
-      const later = specialResurrectionChoices([...view.graveyard, ...aces], view.opponent).map(specialGain);
+      const later = specialResurrectionChoices([...view.graveyard, ...aces], view.opponent, view).map(specialGain);
       return (view.mausoleum?.permanentOwner === view.me ? -30 : 60) + Math.max(0, ...later);
     }
     let gain = specialGain(action.special);
@@ -261,10 +269,12 @@ function mainPhase(view: PlayerView, legal: Action[], rng: Rng): Action {
   const playable = kings.length - (canHoldReflect(view) ? 1 : 0);
   if (playable > 0) return kings[playable - 1];
   // 7. Buffs onde há fileira para multiplicar.
+  // Com os Bônus cheios, a carta a mais reativa o Absoluto (regras 27): só quando ele muda o golpe.
+  const worthPlaying = (role: 'J' | 'Q') => !canReactivate(config, self, role) || reactivationValue(self, opponent, role) >= GREEDY.reactivate;
   const js = ofType(legal, 'PLAY_J');
-  if (js.length > 0 && self.attackRow.length > 0) return cheapest(js, view, rng);
+  if (js.length > 0 && self.attackRow.length > 0 && worthPlaying('J')) return cheapest(js, view, rng);
   const qs = ofType(legal, 'PLAY_Q');
-  if (qs.length > 0 && self.defenseRow.length > 0) return cheapest(qs, view, rng);
+  if (qs.length > 0 && self.defenseRow.length > 0 && worthPlaying('Q')) return cheapest(qs, view, rng);
   return closing(legal);
 }
 

@@ -43,6 +43,8 @@ describe('config', () => {
       openingOnePerKind: true,
       // Regras 26: o Selvagem entra nelas como J ou como Q.
       openingWild: true,
+      // Regras 27: o Roubo de vida, e o J ou a Q a mais que reativa o Absoluto.
+      lifeSteal: { base: 20, perKing: 10 },
     });
   });
 
@@ -50,6 +52,14 @@ describe('config', () => {
     expect(DEFAULT_CONFIG).not.toHaveProperty('antiStallRounds');
     // Replays guardados antes da regra nova trazem a chave: ela é ignorada, nunca recusada.
     expect(validateConfig({ ...DEFAULT_CONFIG, antiStallRounds: 3 } as RulesConfig)).toBeNull();
+  });
+
+  it('lifeSteal: sem a chave valem as regras de antes; com ela, inteiros de 0 a 100', () => {
+    expect(validateConfig(makeConfig({ lifeSteal: undefined }))).toBeNull();
+    expect(validateConfig(makeConfig({ lifeSteal: { base: 0, perKing: 100 } }))).toBeNull();
+    for (const lifeSteal of [{ base: -1, perKing: 10 }, { base: 20, perKing: 101 }, { base: 1.5, perKing: 0 }, null, true]) {
+      expect(validateConfig(makeConfig({ lifeSteal } as never))?.code).toBe('INVALID_CONFIG');
+    }
   });
 
   it('mescla o baralho parcialmente', () => {

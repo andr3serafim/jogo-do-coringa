@@ -14,6 +14,10 @@ const resurrectSpecial = z.strictObject({
     z.strictObject({ type: z.literal('TRAP'), targetId: cardId }),
     z.strictObject({ type: z.literal('STEAL'), targetId: cardId, row }),
   ]).optional(),
+  buffAction: z.discriminatedUnion('type', [
+    z.strictObject({ type: z.literal('SACRIFICE'), targetId: cardId }),
+    z.strictObject({ type: z.literal('DISCARD') }),
+  ]).optional(),
 });
 
 /** Todas as ações do motor menos `TIMEOUT` e `FORFEIT`, que só o servidor injeta. */

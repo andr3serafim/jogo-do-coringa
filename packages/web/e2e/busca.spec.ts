@@ -206,7 +206,7 @@ for (const viewport of SIZES) {
     await search(page, 'W'.repeat(20));
     await expect(waiting(page)).toBeVisible();
     // A dica mais longa também cabe: passa por todas.
-    for (let i = 0; i < 25; i++) {
+    for (let i = 0; i < 26; i++) {
       await fits(`dica ${i + 1}`);
       await page.getByRole('button', { name: 'Próxima dica' }).click();
     }

@@ -328,11 +328,22 @@ describe('Slot da Sorte: a especial sorteada', () => {
     expect(player(state, P1).guard).toHaveLength(4);
   });
 
-  it('Q com 4 Q nos Bônus volta ao cemitério', () => {
-    const { state, events } = specialDraw('Q', { p1: { defenseBuffs: ['Q', 'Q', 'Q', 'Q'] } });
+  it('Q com 4 Q e o escudo ligado, sem alvo de Sacrifício, volta ao cemitério', () => {
+    const { state, events } = specialDraw('Q', { p1: { defenseBuffs: ['Q', 'Q', 'Q', 'Q'], absoluteDefense: true } });
     expect(usedOf(events)).toMatchObject({ role: 'Q', outcome: 'RETURNED' });
     expect(state.graveyard.map((c) => c.kind)).toEqual(['Q']);
     expect(player(state, P1).defenseBuffs).toHaveLength(4);
+  });
+
+  it('Q com 4 Q e o escudo já acabado abre a escolha, e reativar liga o escudo (regras 27)', () => {
+    const { state } = specialDraw('Q', { p1: { defenseBuffs: ['Q', 'Q', 'Q', 'Q'] } });
+    if (state.phase.kind !== 'LUCK_SLOT') throw new Error(state.phase.kind);
+    const { card } = state.phase;
+    const r = act(state, P1, { type: 'USE_LUCK_SPECIAL', special: { cardId: card.id } });
+    expect(usedOf(r.events)).toMatchObject({ role: 'Q', outcome: 'EQUIPPED' });
+    expect(player(r.state, P1).absoluteDefense).toBe(true);
+    expect(player(r.state, P1).defenseBuffs.at(-1)?.id).toBe(card.id);
+    expect(player(r.state, P1).defenseBuffs).toHaveLength(4);
   });
 
   it('a quarta Q liga a Defesa Absoluta', () => {

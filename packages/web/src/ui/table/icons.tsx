@@ -146,6 +146,35 @@ export function AbsoluteAttackIcon({ className }: ArtProps) {
   );
 }
 
+/** Descartar: a lápide do cemitério, com a seta que desce até ela. */
+export function GraveIcon({ className }: ArtProps) {
+  return (
+    <Art name="descartar" className={className}>
+      <path d="M5.5 21.5V12a6.5 6.5 0 0 1 13 0v9.5Z" fill="var(--color-papel)" stroke="var(--color-tinta)" strokeWidth="1.5" />
+      <path d="M2.5 21.5h19" stroke="var(--color-papel)" strokeWidth="2.2" />
+      <path d="M12 9.5v7.5m-3-3 3 3 3-3" stroke="var(--color-tinta)" strokeWidth="2" />
+    </Art>
+  );
+}
+
+/**
+ * O Roubo de vida (regras 27): o coração de papel da cura com a gota de sangue no lugar da cruz. Mora no disco vermelho: a mesma família da
+ * Cura passiva, na cor do golpe.
+ */
+export function LifeStealIcon({ className }: ArtProps) {
+  return (
+    <Art name="roubo-de-vida" className={className}>
+      <path
+        d="M12 21.2C6.4 17.2 2.6 13.6 2.6 9.1 2.6 6 5 3.6 7.9 3.6c1.8 0 3.3.9 4.1 2.3.8-1.4 2.3-2.3 4.1-2.3 2.9 0 5.3 2.4 5.3 5.5 0 4.5-3.8 8.1-9.4 12.1Z"
+        fill="var(--color-papel)"
+        stroke="var(--color-tinta)"
+        strokeWidth="1.5"
+      />
+      <path d="M12 6.9c2 2.7 3.5 4.5 3.5 6.5a3.5 3.5 0 0 1-7 0c0-2 1.5-3.8 3.5-6.5Z" fill="var(--color-vermelho)" />
+    </Art>
+  );
+}
+
 /**
  * A Cura passiva: o coração de papel com contorno de tinta e a cruz verde. Ele mora no disco verde do medalhão (decisoes.md 2026-11-23 (8)):
  * verde sobre verde ele sumia (o protótipo).

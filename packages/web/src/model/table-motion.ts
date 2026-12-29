@@ -324,6 +324,10 @@ export function leavingOf(beats: readonly Beat[], strikes: ReadonlyMap<Beat, { h
       case 'CardsRemovedFromRow':
         add(event.cards, false, curves.get(beat));
         break;
+      case 'BuffPlayed':
+        // A carta a mais tomou o lugar da última (regras 27).
+        if (event.replaced) add([event.replaced], false);
+        break;
       case 'BuffRemoved':
       case 'InitiativeCapPenalty':
         add(event.cards, false);
@@ -378,6 +382,8 @@ function graveCardsOf(event: GameEvent): readonly Card[] {
     case 'DefenseBuffsBroken':
     case 'RowDevastated':
       return event.cards;
+    case 'BuffPlayed':
+      return event.replaced ? [event.replaced] : [];
     case 'HandLimitPenalty':
       // Na RETURN (regra 15) o excesso volta ao monte.
       return event.penalty === 'RETURN' ? [] : event.cards;
@@ -450,6 +456,9 @@ function vacated(event: GameEvent): { player: PlayerId; zones: Zone[] }[] {
   switch (event.type) {
     case 'CardsRemovedFromRow':
       places.push({ player: event.player, zones: [event.row === 'ATK' ? 'attackRow' : 'defenseRow'] });
+      break;
+    case 'BuffPlayed':
+      if (event.replaced) places.push({ player: event.player, zones: [event.as === 'J' ? 'attackBuffs' : 'defenseBuffs'] });
       break;
     case 'BuffRemoved':
       places.push({ player: event.player, zones: [...new Set(event.cards.flatMap(specialZones))] });

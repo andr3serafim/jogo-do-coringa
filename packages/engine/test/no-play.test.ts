@@ -98,7 +98,9 @@ describe('noPlayReason: por que a carta da mão não tem jogada (B2)', () => {
 
   it('limite de buffs: J e Q no limite, sem alvo de Sacrifício', () => {
     expect(reason({ p1: { hand: ['J'], attackBuffs: ['J', 'J', 'J', 'J'] } }, 'J')).toBe('BUFF_LIMIT');
-    expect(reason({ p1: { hand: ['Q'], defenseBuffs: ['Q', 'Q', 'Q', 'Q'] } }, 'Q')).toBe('BUFF_LIMIT');
+    expect(reason({ p1: { hand: ['Q'], defenseBuffs: ['Q', 'Q', 'Q', 'Q'], absoluteDefense: true } }, 'Q')).toBe('BUFF_LIMIT');
+    // Regras 27: com o escudo já acabado, a Q a mais entra no lugar da última e o liga de novo.
+    expect(reason({ p1: { hand: ['Q'], defenseBuffs: ['Q', 'Q', 'Q', 'Q'] } }, 'Q')).toBeNull();
     // No limite, mas com um J do oponente para abater, o J ainda tem o Sacrifício.
     expect(reason({ p1: { hand: ['J'], attackBuffs: ['J', 'J', 'J', 'J'] }, p2: { attackBuffs: ['J'] } }, 'J')).toBeNull();
   });
