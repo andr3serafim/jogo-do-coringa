@@ -31,6 +31,7 @@ import { RetryPanel } from '../menu/RetryPanel.tsx';
 import { Screen } from '../parts.tsx';
 import { NotFound } from './NotFound.tsx';
 import '../coins/top-bar.css';
+import '../level/journey.css';
 import '../admin/admin.css';
 
 interface PlayerRowProps {
@@ -66,7 +67,7 @@ function PlayerRow({ player, now, open, disabled, onToggle }: PlayerRowProps) {
 }
 
 function MyPanel() {
-  const { page, now, hidden, failed, asking, notice, arrivals, open, deed, turn, retry, toggle, act, again, leave } = useAdmin();
+  const { page, now, hidden, failed, asking, notice, arrivals, open, deed, turn, retry, toggle, act, again, leave, drop } = useAdmin();
   const busy = deed?.state === 'sending';
   const block = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -104,7 +105,18 @@ function MyPanel() {
             {page.players.map((player) => (
               <li key={player.id} data-bloqueada={player.blocked === null ? undefined : ''}>
                 <PlayerRow player={player} now={now} open={open === player.id} disabled={asking || busy} onToggle={() => toggle(player.id)} />
-                {open === player.id ? <PlayerSheet player={player} deed={deed} onAct={(next) => void act(next)} onAgain={() => void again()} onLeave={leave} /> : null}
+                {open === player.id ? (
+                  <PlayerSheet
+                    player={player}
+                    letterItems={page.letterItems}
+                    now={now}
+                    deed={deed}
+                    onAct={(next) => void act(next)}
+                    onAgain={() => void again()}
+                    onLeave={leave}
+                    onDrop={drop}
+                  />
+                ) : null}
               </li>
             ))}
           </ul>

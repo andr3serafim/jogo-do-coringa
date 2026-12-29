@@ -1,7 +1,10 @@
 // Os textos do painel (`docs/superpowers/specs/2026-12-28-painel-jogadores-design.md`, §3). Só a tela dele os importa: nada aqui pesa no
 // JavaScript inicial, nem conta a quem lê o arquivo do Início que há um painel.
 import type { DeedKind, Player, PlayersPage } from './admin.ts';
+import { prizeText } from './items.ts';
+import { hasGift, type Letter } from './mail.ts';
 import { numberText, whenText } from './progress-copy.ts';
+import type { Prize } from './progress.ts';
 
 export const ADMIN_TITLE = 'Painel';
 export const ADMIN_LINE = 'Só a sua conta abre esta tela.';
@@ -87,3 +90,34 @@ export function refusedText(kind: DeedKind, code: string): string {
 }
 /** No alto da lista, porque a ficha some com a conta. */
 export const GONE_TEXT = 'Esta conta não existe mais.';
+
+export const WRITE_LABEL = 'Escrever carta';
+export const letterTitle = (player: Player): string => `Carta para ${nameIn(player)}`;
+export const MESSAGE_LABEL = 'Mensagem';
+export const MESSAGE_PLACEHOLDER = 'Parabéns pelo torneio de sábado!';
+export const MESSAGE_LIMIT = 300;
+export const countText = (length: number): string => `${length} de ${MESSAGE_LIMIT}. Quem recebe não pode responder.`;
+export const NO_MESSAGE_TEXT = 'Escreva a mensagem: o presente vai junto dela.';
+export const COINS_LIMIT = 1_000;
+export const TOO_MANY_COINS_TEXT = `Até ${numberText(COINS_LIMIT)} guizos por carta.`;
+export const QUICK_LABEL = 'Guizos prontos';
+export const QUICK_COINS = [0, 20, 50, 100, 300] as const;
+export const NO_COINS_LABEL = 'Nada';
+export const COINS_FIELD_LABEL = 'Guizos de presente';
+export const ITEMS_LABEL = 'Itens de presente';
+export const SEND_LABEL = 'Mandar carta';
+export const sendQuestion = (player: Player): string => `Mandar esta carta a ${nameIn(player)}?`;
+export const giftSentence = (prize: Prize): string => (prizeText(prize) === '' ? 'Ela vai sem presente.' : `Vai com ${prizeText(prize)}.`);
+export const SURE_LABEL = 'Sim, mandar';
+export const BACK_LABEL = 'Voltar';
+
+export const LETTERS_TITLE = 'Cartas enviadas';
+/** O presente da carta, também o de um item que esta versão da web não conhece. */
+export const giftText = (letter: Letter): string => prizeText(letter) || (hasGift(letter) ? 'Um presente' : 'Sem presente');
+export const letterStateText = (letter: Letter): string =>
+  letter.taken ? 'presente recebido' : !letter.read ? 'não lida' : hasGift(letter) ? 'lida, presente à espera' : 'lida';
+export const UNDO_LABEL = 'Desfazer';
+export const UNDO_TITLE = 'Desfazer esta carta?';
+/** Verdade também se o presente foi pego depois que a lista chegou. */
+export const undoText = (letter: Letter): string =>
+  hasGift(letter) ? 'Ela some do correio. Se o presente já foi pego, volta o que a pessoa ainda não gastou.' : 'Ela some do correio.';

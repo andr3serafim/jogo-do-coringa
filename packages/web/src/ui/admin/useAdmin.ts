@@ -37,6 +37,8 @@ export interface AdminState {
   again: () => Promise<void>;
   /** Tira da ficha o último pedido. Se ele ficou sem resposta, busca a lista, para mostrar o que o banco fez. */
   leave: () => void;
+  /** Larga o pedido que ficou sem resposta, e só responde com a lista: se a carta já tinha chegado, ele vira feito. */
+  drop: () => Promise<void>;
 }
 
 /** A página nova, sem perder a conta da ficha aberta: quem joga nesse meio-tempo muda de página, e levaria junto o que se escreve para ela. */
@@ -189,5 +191,16 @@ export function useAdmin(): AdminState {
     if (before?.state === 'silent') await act(before.deed);
   }, [act]);
 
-  return { page, now, hidden, failed, asking, notice, arrivals, open, deed, turn, retry, toggle, act, again, leave };
+  const drop = useCallback(async () => {
+    const before = current.current;
+    if (before?.state !== 'silent') return;
+    const { deed: asked } = before;
+    const account = (await reload())?.players.find(({ id }) => id === asked.player);
+    // Enquanto a lista vinha, a pessoa já foi para outra coisa.
+    if (current.current !== before) return;
+    const arrived = asked.kind === 'send' && account?.letters.some(({ id }) => id === asked.letter.id) === true;
+    showDeed(arrived ? { deed: asked, state: 'done' } : null);
+  }, [reload, showDeed]);
+
+  return { page, now, hidden, failed, asking, notice, arrivals, open, deed, turn, retry, toggle, act, again, leave, drop };
 }

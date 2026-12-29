@@ -141,6 +141,84 @@
   gap: 8px;
 }
 
+.pn-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding-top: 14px;
+  border-top: 2px solid var(--color-tinta);
+}
+
+.pn-form h3 {
+  font-weight: 800;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.pn-texto {
+  min-height: 96px;
+  padding: 10px 12px;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.pn-atalhos {
+  display: flex;
+  gap: 8px;
+}
+
+.pn-atalhos button {
+  flex: 1;
+  min-height: 44px;
+  border: 2px solid var(--color-tinta);
+  background: #fbfaf6;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.pn-atalhos button[aria-pressed='true'] {
+  background: var(--color-ouro);
+}
+
+.pn-form :disabled {
+  cursor: default;
+}
+
+.pn-itens {
+  display: grid;
+  gap: 8px;
+}
+
+.pn-pergunta {
+  overflow-wrap: anywhere;
+}
+
+.pn-sub {
+  padding-bottom: 4px;
+  font-weight: 800;
+  font-size: 17px;
+}
+
+.jornada-linhas li.pn-carta {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.pn-carta > span:first-child {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.pn-carta > button {
+  flex: none;
+}
+
+.pn-corpo {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
 .menu-painel:has(.pn-lista) {
   min-width: 0;
   scroll-margin-top: 16px;

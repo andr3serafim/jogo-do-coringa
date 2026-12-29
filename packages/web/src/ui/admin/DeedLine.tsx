@@ -25,6 +25,7 @@ export interface DeedLineProps {
   state: DeedState;
   player: Player;
   onAgain: () => void;
+  /** Os botões esperam. */
   disabled?: boolean;
   /** Ao lado do "Tentar de novo". */
   children?: ReactNode;
@@ -35,8 +36,8 @@ export function DeedLine({ state, player, onAgain, disabled = false, children = 
   const phase = state.state;
   useEffect(() => {
     // Quem já foi para outro lugar enquanto esperava (o Início, o Histórico) fica lá.
-    if (phase === 'sending' || document.activeElement === null || document.activeElement === document.body) line.current?.focus();
-  }, [phase]);
+    if (phase === 'sending' || disabled || document.activeElement === null || document.activeElement === document.body) line.current?.focus();
+  }, [phase, disabled]);
   return (
     <div className="pn-recado" data-tom={phase === 'done' ? 'certo' : phase === 'sending' ? undefined : 'erro'}>
       <p ref={line} tabIndex={-1} role="status">
