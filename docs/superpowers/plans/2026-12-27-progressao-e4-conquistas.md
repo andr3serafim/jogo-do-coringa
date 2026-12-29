@@ -453,8 +453,8 @@ export function askAchievements(controller: AccountController): Promise<Achievem
 
 **Saiu diferente do escrito aqui (29/12/2026):**
 
-- A vitória por W.O. ganhou uma regra de altura. Nela o motivo fica à vista ("Fulano desistiu") e, com as conquistas ligadas, a frase da partida incompleta ocupa duas linhas em 360 px: com apelidos compridos, "Nova sala" e "Voltar ao início" saíam da tela em 360 × 640. Ali, o maior golpe e o dano total agora dão lugar aos botões. Nas telas
-  mais altas, nada muda. Parte disso já acontecia sem as conquistas, quando o oponente estourava o tempo três vezes.
+- A vitória por W.O. ganhou uma regra de altura. Nela o motivo fica à vista ("Fulano desistiu") e, com as conquistas ligadas, a frase da partida incompleta ocupa duas linhas em 360 px: com apelidos compridos, "Nova sala" e "Voltar ao início" saíam da tela em 360 × 640, 664 e 680. Ali, o maior golpe e o dano total agora dão lugar aos botões, em toda vitória ou derrota por W.O., também com apelidos curtos. Nada
+  muda de 360 × 700 nem de 375 × 660 para cima. Parte disso já acontecia sem as conquistas, quando o oponente estourava o tempo três vezes.
 - O `nivel.spec.ts` ganhou dois testes, e não um: o fim mais alto e a vitória por W.O. No primeiro, a desistência chega à mesa como se fosse o golpe final, porque o W.O. nunca dá medalha e uma partida inteira levaria minutos. A história da partida não entra nele: com ela, o fim foi medido à parte, com os componentes do jogo.
 - O `conquistas.spec.ts` cobre também o que o plano não pedia: as conquistas desligadas, que é como elas vão ao ar; a altura da espera; e a 7ª Carta do dia, com o saldo, o extrato e o painel dizendo a mesma coisa.
 - O smoke procura as imagens inteiras das medalhas dentro de cada `.js`, e não só o começo de uma imagem embutida: assim ele diz qual entrou.

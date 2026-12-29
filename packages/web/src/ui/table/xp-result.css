@@ -306,8 +306,9 @@ dialog:has(> [data-faixa][data-xp]) {
   }
 }
 
-/* No W.O. o motivo fica à vista, em até três linhas com um apelido comprido: na tela mais baixa, a história da partida dá lugar a ele. */
-@media (height < 660px) and (width < 600px) {
+/* No W.O. o motivo fica à vista, em até três linhas com um apelido comprido: na tela mais baixa, a história da partida dá lugar a ele. Na mais
+ * estreita as linhas quebram mais, e ela sai um pouco antes. */
+@media (height < 660px) and (width < 600px), (height < 700px) and (width < 375px) {
   [data-faixa][data-xp][data-wo] [data-historia] {
     display: none;
   }
