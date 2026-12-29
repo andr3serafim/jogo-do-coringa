@@ -253,7 +253,7 @@ O que o protótipo mudou ou acrescentou:
 
 # PR 2: a web (branch `progressao/conquistas-telas`)
 
-O protótipo está aprovado. As tarefas rodam numa branch que sai da do banco, num PR próprio contra ela, como na E3. A marcação e o estilo são os de `montar.mjs` e `novo.css`, e os textos, os de `conquistas.mjs`, na pasta do
+O protótipo está aprovado. As tarefas rodam numa branch que sai da `main`, onde o banco já está desde 28/12/2026, num PR próprio contra ela. A marcação e o estilo são os de `montar.mjs` e `novo.css`, e os textos, os de `conquistas.mjs`, na pasta do
 protótipo: copie, não reinvente. O que segue é o que eles não dizem.
 
 ## O que o autor aprovou além do protótipo
@@ -427,7 +427,7 @@ export function askAchievements(controller: AccountController): Promise<Achievem
 
 - [ ] O contrato com o banco de verdade: as migrações num Postgres descartável, com uma conta que ganha as 31, e a web lê `my_achievements`, `my_progress`, `turn_card` e `my_wallet` sem perder nem mudar nada; também com as conquistas desligadas e com o banco da E3.
 - [ ] De verdade, ao lado do protótipo: a tela em 390 e 1366 (verde) e em 360 (rosa), a Jornada em 390, o fim da partida com uma, quatro e oito em 360 e 1366, e a 7ª Carta. Anotar aqui o que saiu diferente, para o autor aprovar.
-- [ ] Advisor, push e PR contra `progressao/conquistas`, sem mesclar. Esperado: `check` e `e2e` verdes.
+- [ ] Advisor, push e PR contra a `main`, sem mesclar. Esperado: `check` e `e2e` verdes.
 
 ## A `/privacidade`
 
