@@ -14,11 +14,14 @@ let bank: Bank;
 test.beforeAll(async () => {
   bank = await Bank.open();
 });
-test.afterAll(() => bank.close());
-test.beforeEach(async () => {
-  await bank.reset();
-  await bank.set('coins_on', 1, '-infinity');
-});
+// Na fila: a página do teste anterior fecha, mas o último pedido dela pode ainda estar no banco, com o papel trocado.
+test.afterAll(() => inLine(bank, () => bank.close()));
+test.beforeEach(() =>
+  inLine(bank, async () => {
+    await bank.reset();
+    await bank.set('coins_on', 1, '-infinity');
+  }),
+);
 
 /** Reserva o apelido, como o servidor do jogo o faz. */
 async function claim(account: string, nickname: string): Promise<string> {
