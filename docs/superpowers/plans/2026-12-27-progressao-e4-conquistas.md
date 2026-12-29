@@ -306,10 +306,10 @@ O protótipo não mostrou estes seis. O autor aprovou todos em 28/12/2026, como 
 
 **Arquivos:** `art/gerador/{conquistas,webp}.ts`, `art/LEIAME.md`, `src/assets/{conquistas,guizos}/`, `src/ui/achievements/art.ts`.
 
-- [ ] `saveWebps` ganha `zoom` por imagem (padrão 1), que recorta o meio antes de reduzir. Rodar `guizos.ts` e `insignias.ts` de novo não muda nenhum arquivo deles: `git status` vazio.
-- [ ] `conquistas.ts` grava também o WebP, a 240 px; a fita, com `zoom` 1,4. `--rascunho` segue só com o PNG. Nenhum passa de 20 KB, e as 39 somam perto de 229 KB.
-- [ ] **Armadilha:** sete figuras têm menos de 4 KB, e o Vite embute as pequenas no JavaScript, em base64. Conferir no `dist`; se acontecer, `art.ts` pede com `?url&no-inline`. Esperado: nenhuma imagem de conquista dentro de um `.js`.
-- [ ] Olhar as 31 a 84 px, as lisas a 28 px e a fita a 30 px, ao lado do protótipo. Commit.
+- [x] `saveWebps` ganha `zoom` por imagem (padrão 1), que recorta o meio antes de reduzir. Rodar `guizos.ts` e `insignias.ts` de novo não muda nenhum arquivo deles: `git status` vazio.
+- [x] `conquistas.ts` grava também o WebP, a 240 px; a fita, com `zoom` 1,4. `--rascunho` segue só com o PNG. Nenhum passa de 20 KB, e as 39 somam perto de 229 KB.
+- [x] **Armadilha:** sete figuras têm menos de 4 KB, e o Vite embute as pequenas no JavaScript, em base64. Conferir no `dist`; se acontecer, `art.ts` pede com `?url&no-inline`. Esperado: nenhuma imagem de conquista dentro de um `.js`.
+- [x] Olhar as 31 a 84 px, as lisas a 28 px e a fita a 30 px, ao lado do protótipo. Commit.
 
 ### Tarefa 8: o que o banco manda
 
