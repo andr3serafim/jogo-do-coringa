@@ -7,6 +7,7 @@ import { forgetIntent, requestSearch } from '../../src/model/queue-intent.ts';
 import { loadSeat, saveNickname } from '../../src/model/storage.ts';
 import { SEARCH_TIPS, TIP_MS } from '../../src/model/search-tips.ts';
 import { Search } from '../../src/ui/screens/Search.tsx';
+import { cueLog } from './sound-harness.tsx';
 import { CODE, fakeQueue, memoryStore, seriousViolations, TOKEN } from './support.tsx';
 
 const START = 1_800_000_000_000;
@@ -54,7 +55,12 @@ function setup({ nickname = 'Ana', strict = false, connecting = false }: SetupOp
   const marks = memoryStore();
   const reload = vi.fn();
   if (nickname !== null) saveNickname(store, nickname);
-  const screenNode = <Search queue={queue} store={store} marks={marks} reload={reload} />;
+  const { played, Sound } = cueLog();
+  const screenNode = (
+    <Sound>
+      <Search queue={queue} store={store} marks={marks} reload={reload} />
+    </Sound>
+  );
   const view = render(strict ? <StrictMode>{screenNode}</StrictMode> : screenNode);
   const open = () => act(() => queue.last().onopen?.());
   const receive = (message: QueueServerMessage) => act(() => queue.last().receive(message));
@@ -63,7 +69,7 @@ function setup({ nickname = 'Ana', strict = false, connecting = false }: SetupOp
     open();
     receive(waiting());
   }
-  return { queue, store, marks, reload, open, receive, drop, ...view };
+  return { queue, store, marks, reload, open, receive, drop, played, ...view };
 }
 
 const button = (name: string) => screen.getByRole('button', { name });
@@ -104,6 +110,24 @@ describe('a espera', () => {
     expect(button('Sair e treinar')).toBeVisible();
     expect(screen.queryByRole('link', { name: 'Treinar com o bot' })).toBeNull();
     expect(link('Sair da busca e chamar um amigo')).toHaveAttribute('href', '/jogar');
+  });
+
+  it('a chamada soa quando a fila responde, uma vez por busca: a reconexão e o par que falhou não a repetem', () => {
+    const { open, receive, drop, played, queue } = setup({ connecting: true, strict: true });
+    open();
+    expect(played).toEqual([]);
+    receive(waiting());
+    expect(played).toEqual(['busca']);
+    receive(found());
+    receive(waiting({ retry: true }));
+    expect(played).toEqual(['busca', 'oponente']);
+    const sockets = queue.sockets.length;
+    drop(1006);
+    advance(10_000);
+    expect(queue.sockets.length).toBeGreaterThan(sockets);
+    open();
+    receive(waiting());
+    expect(played).toEqual(['busca', 'oponente']);
   });
 
   // Review Focus 1: o Voltar não pode pôr a pessoa de novo na fila.
@@ -242,7 +266,7 @@ describe('os encerramentos', () => {
     ['FULL', 'Muita gente buscando agora', 'Tente em instantes.'],
     ['DAY_LIMIT', 'A busca atingiu o limite de hoje', 'Volte mais tarde ou chame um amigo pelo link.'],
   ])('%s: o título com o foco, a linha, e buscar de novo conta como busca nova', (reason, title, line) => {
-    const { queue, receive, open } = setup();
+    const { queue, receive, open, played } = setup();
     receive({ t: 'ended', reason });
     expect(screen.getByRole('heading', { level: 1, name: title })).toHaveFocus();
     expect(screen.getByText(line)).toBeVisible();
@@ -255,6 +279,8 @@ describe('os encerramentos', () => {
     expect(queue.sockets).toHaveLength(2);
     expect(queue.last().messages).toMatchObject([{ t: 'enter', fresh: true }]);
     expect(screen.getByRole('heading', { level: 1, name: 'Procurando oponente…' })).toHaveFocus();
+    receive(waiting());
+    expect(played).toEqual(['busca', 'busca']);
   });
 
   it.each([

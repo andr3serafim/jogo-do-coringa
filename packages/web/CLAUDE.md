@@ -102,6 +102,11 @@
 - Abertura com os decks (partida 1 de toda sala online; `opening` no código, `peleja` no CSS e no som): a duração é `OPENING_MS`, no protocolo, que o servidor soma à folga da largada; instantes em `model/opening.ts`. Quem decide se ela toca é o ouvinte da sessão no `RoomGate`, antes de a tela desenhar o `state`: num efeito, a mesa piscaria. Sem o pedaço ou com a aba escondida, a mesa abre direto. No E2E a marca `coringa:abertura` a desliga; só o `peleja.spec.ts` a vê.
 - Animação só com `translate`/`scale`/`opacity` na cura; sem `filter` nem sombra com desfoque.
 
+## Sons fora da partida
+
+- Um ouvinte só (`ui/ui-sounds.ts`) toca o clique, a entrada, a volta, a escolha e a chave, pelo tipo do elemento: tela nova já soa sem chamar nada.
+  Entrada de menu nova usa `.menu-item` ou `.menu-escolha`. A tela só chama `sound.play` quando o som espera uma resposta (`guizos`, `busca`).
+
 ## Convite a um amigo (`RoomGate`, `Lobby`, `src/ui/invite/`)
 
 - "Aceitar o desafio" já marca o pronto de quem chega, uma vez só e no ouvinte da sessão (`accepted`, no `RoomGate`). Quem volta pelo assento

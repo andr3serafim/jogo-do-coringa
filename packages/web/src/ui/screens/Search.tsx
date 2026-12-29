@@ -3,7 +3,7 @@
 //
 // Toda saída troca a entrada do histórico: o Voltar nunca cai aqui de novo, porque abrir esta tela é entrar na fila.
 import { DEFAULT_LOOK, normalizeNickname } from '@coringa/protocol';
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createQueueApi, type QueueApi } from '../../app/queue-api.ts';
 import { forgetReload, openReloadMarks, reloadOnce } from '../../app/reload-once.ts';
 import { navigate } from '../../app/router.ts';
@@ -27,6 +27,7 @@ import type { QueueSession, QueueSnapshot } from '../../model/queue-session.ts';
 import { loadNickname, loadPrefs, saveSeat, type KeyValueStore } from '../../model/storage.ts';
 import { useAccount } from '../account-context.ts';
 import { loadScenes } from '../anim/scenes-loader.ts';
+import { useSound } from '../sound-context.ts';
 import { loadOpening } from '../opening/opening-loader.ts';
 import { LooksProvider } from '../cards/LooksProvider.tsx';
 import { useMenuMotion } from '../menu/menu-theme.tsx';
@@ -80,6 +81,9 @@ interface SearchingProps {
 
 function Searching({ queue, nickname, store, marks, reload }: SearchingProps) {
   const [look] = useState(() => loadPrefs(store).look ?? DEFAULT_LOOK);
+  const sound = useSound();
+  /** A chamada soa uma vez por busca: a reconexão e o par que falhou voltam à mesma. */
+  const called = useRef(false);
   const { controller } = useAccount();
   const [session, setSession] = useState<QueueSession | null>(null);
   const [notice, setNotice] = useState(() =>
@@ -100,6 +104,10 @@ function Searching({ queue, nickname, store, marks, reload }: SearchingProps) {
         case 'waiting':
           forgetReload(marks);
           preloadRoom();
+          if (!called.current) {
+            called.current = true;
+            sound.play('busca');
+          }
           if (snapshot.retry) setNotice({ line: RETRY_LINE, until: Date.now() + NOTICE_LINE_MS });
           return;
         case 'found':
@@ -133,7 +141,7 @@ function Searching({ queue, nickname, store, marks, reload }: SearchingProps) {
       unsubscribe();
       created.dispose();
     };
-  }, [queue, nickname, look, store, marks, reload, controller]);
+  }, [queue, nickname, look, store, marks, reload, controller, sound]);
 
   const subscribe = useCallback((listener: () => void) => session?.subscribe(listener) ?? (() => undefined), [session]);
   const snapshot = useSyncExternalStore(subscribe, () => session?.snapshot() ?? CONNECTING);
@@ -148,6 +156,7 @@ function Searching({ queue, nickname, store, marks, reload }: SearchingProps) {
   };
   /** Um toque que pede outra busca. */
   const again = () => {
+    called.current = false;
     requestSearch({ fresh: true });
     setNotice(null);
     session?.restart();
