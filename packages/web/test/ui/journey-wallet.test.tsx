@@ -9,7 +9,7 @@ import type { Progress } from '../../src/model/progress.ts';
 import { FLIP_MS } from '../../src/ui/coins/DailyCard.tsx';
 import { MenuThemeProvider } from '../../src/ui/menu/menu-theme.tsx';
 import Journey from '../../src/ui/screens/Journey.tsx';
-import { bankAnswer } from '../achievements-fixtures.ts';
+import { bankAnswer, won } from '../achievements-fixtures.ts';
 import { progressOfLevel9, xpGame } from '../progress-fixtures.ts';
 import { dailyCard, FRAME, move, prize, walletOf } from '../wallet-fixtures.ts';
 import { fakeAccount, flush, sessionOf, type AccountOptions } from './account-harness.tsx';
@@ -287,6 +287,74 @@ describe('as conquistas', () => {
     first.unmount();
     await setup({ progress: withThem(), achievements: null });
     expect(panels()).toEqual(['Carta do dia', 'Seu nível', 'Mochila', 'Patentes', 'Últimas partidas', 'Quanto vale']);
+  });
+
+  describe('depois da carta que deu uma', () => {
+    const at = new Date().toISOString();
+    const after = walletOf({
+      coins: 507,
+      card: dailyCard(7, false),
+      log: [
+        move({ at, reason: 'ACHIEVEMENT', achievement: { id: 'da-casa', step: 1 }, won: null, coins: 10 }),
+        move({ at, reason: 'CARD', card: 7, won: null, coins: 30 }),
+      ],
+    });
+    const seventh = { card: { number: 7, ...prize(30) }, wallet: after, achievements: [won('da-casa', 10)] };
+    const before = bankAnswer({ estreia: [daysAgo(1)] });
+    const withHouse = bankAnswer({ estreia: [daysAgo(1)], 'da-casa': [daysAgo(0)] });
+    const notice = () => panel('Carta do dia').querySelector('.cq-aviso');
+    const turnIt = async (options: AccountOptions = {}) => {
+      const m = await setup({ progress: withThem(), wallet: walletOf({ card: dailyCard(6, true) }), achievements: before, turn: seventh, ...options });
+      await m.user.click(screen.getByRole('button', { name: 'Virar a carta' }));
+      await m.wait();
+      return m;
+    };
+
+    it('o painel pergunta de novo quando ela acaba de girar, e o aviso, o saldo, o extrato e ele dizem o mesmo', async () => {
+      const m = await turnIt();
+      expect(m.auth.achievements).toHaveBeenCalledTimes(1);
+      let answer: (value: unknown) => void = () => undefined;
+      m.auth.achievements.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+      await m.wait(FLIP_MS);
+      expect(m.auth.achievements).toHaveBeenCalledTimes(2);
+      // Até a resposta, o painel velho fica à vista.
+      expect(notice()).toHaveTextContent('Da casa+10 guizos');
+      expect(latest()).toEqual(['EstreiaMedalha de bronzeOntem']);
+      answer(withHouse);
+      await m.wait(1_100);
+      expect(latest()).toEqual(['Da casaMedalha de bronzeHoje', 'EstreiaMedalha de bronzeOntem']);
+      expect(panel('Conquistas').querySelector('.cq-conta')).toHaveTextContent(/^2 de 51$/);
+      expect(balance()).toHaveTextContent('507 guizos');
+      expect(bag()).toHaveTextContent('507guizos');
+      const lines = [...document.querySelectorAll('.mo-extrato li')].map((item) => item.textContent?.replace(/\d+h\d\d/, 'HORA'));
+      expect(lines).toEqual(['Conquista: Da casaHoje, HORA+10 guizos', 'Carta do diaHoje, HORA+30 guizos']);
+      expect(m.auth.wallet).toHaveBeenCalledTimes(1);
+    });
+
+    it('sem resposta, o painel velho fica', async () => {
+      const m = await turnIt();
+      m.auth.achievements.mockRejectedValue(new Error('sem rede'));
+      await m.wait(FLIP_MS);
+      expect(m.auth.achievements).toHaveBeenCalledTimes(2);
+      expect(latest()).toEqual(['EstreiaMedalha de bronzeOntem']);
+    });
+
+    it('a que outro aparelho virou noutro dia não se comemora, mas o painel pergunta de novo: o extrato já a traz', async () => {
+      const m = await turnIt({ turn: { ...seventh, wallet: { ...after, card: dailyCard(7, true) } } });
+      expect(notice()).toBeNull();
+      expect(document.querySelector('.mo-extrato')).toHaveTextContent('Conquista: Da casa');
+      expect(m.auth.achievements).toHaveBeenCalledTimes(2);
+    });
+
+    it('sem medalha, ou com as conquistas desligadas, ninguém pergunta', async () => {
+      const none = await turnIt({ turn: { ...seventh, achievements: [] } });
+      await none.wait(FLIP_MS);
+      expect(none.auth.achievements).toHaveBeenCalledTimes(1);
+      none.unmount();
+      const off = await turnIt({ progress: on() });
+      await off.wait(FLIP_MS);
+      expect(off.auth.achievements).not.toHaveBeenCalled();
+    });
   });
 
   it('no extrato, a conquista vem com o nome; a que esta página não conhece, só "Conquista"; a que só deu o título fica fora', async () => {
