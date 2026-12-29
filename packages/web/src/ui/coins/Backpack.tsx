@@ -24,7 +24,7 @@ export function Backpack({ wallet, coins, order }: { wallet: Wallet; coins: numb
         </li>
         {items.map(({ item, amount }) => (
           <li key={item.id}>
-            <img src={pieceUrl(item.id)} alt="" draggable={false} />
+            <img src={pieceUrl(item.art)} alt="" draggable={false} />
             <b>
               {item.name}
               {amount === 1 ? '' : ` × ${numberText(amount)}`}

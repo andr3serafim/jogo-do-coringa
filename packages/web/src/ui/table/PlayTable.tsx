@@ -33,6 +33,7 @@ import { cardBalloonText } from '../../model/blocked-copy.ts';
 import { GAME_NOT_SAVED_TEXT, isRowZone, LOOK_ROOM_FIXED, noPlaysText, REVIEW_INVITE_TEXT, stealEffectText } from '../../model/copy.ts';
 import { playDropZones, resolvePlayDrop, type DropKey } from '../../model/drag.ts';
 import { rowKey } from '../../model/effects.ts';
+import type { GameXp } from '../../model/game-xp.ts';
 import type { TrainingLevel } from '../../model/local-room.ts';
 import type { PastLooks } from '../../model/past-games.ts';
 import { isLegal, liveHandIds, tablePlays, type CardPlay } from '../../model/plays.ts';
@@ -42,6 +43,7 @@ import { readingMs } from '../../model/reading.ts';
 import { liveDeadline, type Session, type SessionSnapshot } from '../../model/session.ts';
 import type { KeyValueStore, Prefs } from '../../model/storage.ts';
 import { useKeep } from '../account-context.ts';
+import { MedalList } from '../achievements/MedalList.tsx';
 import { useAnim, useBoardBusy } from '../anim/context.ts';
 import { Stage } from '../anim/Stage.tsx';
 import { LooksProvider } from '../cards/LooksProvider.tsx';
@@ -245,6 +247,8 @@ function PlayTableView({
   // O tutorial também é um treino para a mesa, mas não vale XP.
   const trainingXp = useTrainingXp(snapshot, { me: view.me, level: tutorial ? undefined : training, gameId: pastGame?.id ?? null });
   const gameXp = onlineXp ?? trainingXp;
+  // De que XP é a lista de medalhas aberta: ela não passa para a partida seguinte, nem para outra conta.
+  const [medalsOf, setMedalsOf] = useState<GameXp | null>(null);
 
   // A barra existe nas fases de jogada; o Equipar e a escolha da ordem têm painéis próprios.
   const barPhase = phase === 'ATTACK_MAIN' || phase === 'REACTION';
@@ -831,10 +835,17 @@ function PlayTableView({
               ? undefined
               : () => navigate(`/partidas/${pastGame.id}`, { replace: training !== undefined })
           }
-          xp={gameXp === null ? undefined : <XpResult xp={gameXp} outcome={outcome} opponent={names.opponent} />}
+          xp={
+            gameXp === null ? undefined : (
+              <XpResult xp={gameXp} outcome={outcome} opponent={names.opponent} onMedals={() => setMedalsOf(gameXp)} />
+            )
+          }
           // Um convite só: o do XP já chama o convidado para entrar.
           saveNote={guest && gameXp === null ? REVIEW_INVITE_TEXT : notSaved ? GAME_NOT_SAVED_TEXT : undefined}
         />
+      ) : null}
+      {showEnd && gameXp?.kind === 'line' ? (
+        <MedalList open={medalsOf === gameXp} won={gameXp.line.achievements} onClose={() => setMedalsOf(null)} />
       ) : null}
     </>
   );

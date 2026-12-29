@@ -1,7 +1,7 @@
 // O que o fim da partida diz sobre o XP: de quem é o assento e a nota de cada linha (progressão, §3.1 a §3.3 e §3.6).
 import type { Outcome } from '@coringa/protocol';
 import { describe, expect, it } from 'vitest';
-import { levelStart, ownershipOf, xpNote } from '../../src/model/game-xp.ts';
+import { cappedNote, levelStart, ownershipOf, xpNote } from '../../src/model/game-xp.ts';
 import { xpGame } from '../progress-fixtures.ts';
 
 const outcome = (extra: Partial<Outcome> = {}): Outcome => ({ gameNo: 1, result: { kind: 'WIN', winner: 'p1', reason: 'HP' }, cause: 'NORMAL', finalBlow: 'ATTACK', ...extra });
@@ -37,7 +37,7 @@ describe('xpNote', () => {
     ['saiu enquanto sair não custava', { reason: 'LEFT_FREE', xp: 0, fullXp: 0 }, { cause: 'CONCEDE' }, 'Partida incompleta não vale XP'],
     ['saiu', { reason: 'LEFT', xp: -50, fullXp: -50 }, { cause: 'CONCEDE' }, 'Sair antes do fim custa XP'],
   ] as const)('%s', (_, line, end, note) => {
-    expect(xpNote(xpGame(line), outcome(end), 'Caio', false)).toBe(note);
+    expect(xpNote(xpGame(line), outcome(end), 'Caio', { coins: false, achievements: false })).toBe(note);
   });
 
   it.each([
@@ -48,7 +48,34 @@ describe('xpNote', () => {
     ['saiu', { reason: 'LEFT', xp: -50, fullXp: -50 }, { cause: 'CONCEDE' }, 'Sair antes do fim custa XP'],
     ['vitória comum', { coins: 13 }, {}, null],
   ] as const)('com os guizos ligados, %s', (_, line, end, note) => {
-    expect(xpNote(xpGame(line), outcome(end), 'Caio', true)).toBe(note);
+    expect(xpNote(xpGame(line), outcome(end), 'Caio', { coins: true, achievements: false })).toBe(note);
+  });
+
+  it.each([
+    ['limite da mesma pessoa', { xp: 0 }, {}, 'Limite de hoje com Caio: esta não vale XP, guizos nem conquista'],
+    ['limite dos convidados, sem XP', { pool: 'GUEST', xp: 0 }, {}, 'Você chegou ao limite de hoje contra convidados: esta não vale XP, guizos nem conquista'],
+    ['limite dos convidados, com algum XP: a partida conta', { pool: 'GUEST', xp: 40, coins: 13 }, {}, 'Você chegou ao limite de hoje contra convidados'],
+    ['o adversário saiu', { reason: 'OPPONENT_LEFT', xp: 0, fullXp: 0 }, { cause: 'CONCEDE' }, 'Partida incompleta não vale XP, guizos nem conquista'],
+    ['sem resultado', { reason: 'NO_RESULT', xp: 0, fullXp: 0 }, { result: null }, 'Partida incompleta não vale XP, guizos nem conquista'],
+    ['treino que alcança o limite e ainda paga: conta', { reason: 'TRAINING', pool: 'TRAINING', xp: 30, fullXp: 40 }, {}, 'Você chegou ao limite de hoje no treino'],
+    ['saiu', { reason: 'LEFT', xp: -50, fullXp: -50 }, { cause: 'CONCEDE' }, 'Sair antes do fim custa XP'],
+    ['Juízo Final', { xp: 300, fullXp: 300, coins: 13 }, { finalBlow: 'EXODIA' }, 'Vitória com o Juízo Final'],
+    ['vitória comum', { coins: 13 }, {}, null],
+  ] as const)('com as conquistas ligadas, %s', (_, line, end, note) => {
+    expect(xpNote(xpGame(line), outcome(end), 'Caio', { coins: true, achievements: true })).toBe(note);
+  });
+
+  it('nunca nega os guizos que a partida deu', () => {
+    expect(xpNote(xpGame({ pool: 'GUEST', xp: 0, coins: 13 }), outcome(), 'Caio', { coins: true, achievements: true })).toBe(
+      'Você chegou ao limite de hoje contra convidados: esta não vale XP nem conquista',
+    );
+  });
+});
+
+describe('cappedNote: o treino com o limite do dia já gasto', () => {
+  it('só fala em conquista com elas ligadas', () => {
+    expect(cappedNote(true)).toBe('Você chegou ao limite de hoje no treino: esta vitória não vale XP nem conquista');
+    expect(cappedNote(false)).toBe('Você chegou ao limite de hoje no treino');
   });
 });
 

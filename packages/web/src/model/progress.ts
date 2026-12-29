@@ -4,16 +4,27 @@ import { isRecord } from './storage.ts';
 
 const REASONS = ['WIN', 'LOSS', 'LEFT', 'LEFT_FREE', 'OPPONENT_LEFT', 'NO_RESULT', 'TRAINING'] as const;
 const POOLS = ['PEOPLE', 'GUEST', 'TRAINING'] as const;
+const MEDALS = ['bronze', 'prata', 'ouro'] as const;
 
 /** Como a partida acabou, para o XP. `LEFT_FREE`: saiu enquanto sair não custava. */
 export type XpReason = (typeof REASONS)[number];
 /** Contra quem: gente com conta, convidado ou o bot. */
 export type XpPool = (typeof POOLS)[number];
+export type Medal = (typeof MEDALS)[number];
 
 /** Guizos, itens ou os dois. Os itens vão pelo nome que têm no banco (`model/items.ts`). */
 export interface Prize {
   coins: number;
   items: Record<string, number>;
+}
+
+/** Uma medalha que uma partida ou uma carta deu, com o título junto, se ela o traz. */
+export interface Won extends Prize {
+  /** O nome no banco: a web pode não conhecê-lo (`model/achievements.ts`). */
+  id: string;
+  /** O grau, a partir de 1. */
+  step: number;
+  medal: Medal;
 }
 
 export interface XpGame {
@@ -35,6 +46,8 @@ export interface XpGame {
   coins: number;
   /** O que ela deu por subir de nível; `null`: nada. */
   prize: Prize | null;
+  /** As medalhas que ela deu, a de maior prêmio primeiro; vazia se nenhuma, ou se as conquistas estão desligadas. */
+  achievements: Won[];
 }
 
 export interface Progress {
@@ -59,6 +72,8 @@ export interface Progress {
   coins: number | null;
   /** A Carta do dia: se há uma para virar agora, e quantas já foram. `null`: desligada. */
   card: { open: boolean; turned: number } | null;
+  /** As conquistas estão ligadas. `false` também com um banco que ainda não as manda. */
+  achievements: boolean;
 }
 
 export const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
@@ -75,6 +90,19 @@ export function parsePrize(value: unknown): Prize | null {
   const items = Object.entries(value.items).filter((entry): entry is [string, number] => isLevel(entry[1]));
   return { coins: value.coins, items: Object.fromEntries(items) };
 }
+
+export const parseMedal = (value: unknown): Medal | null => MEDALS.find((known) => known === value) ?? null;
+
+function parseMedalWon(value: unknown): Won | null {
+  const prize = parsePrize(value);
+  if (prize === null || !isRecord(value)) return null;
+  const { id, step } = value;
+  const medal = parseMedal(value.medal);
+  return typeof id !== 'string' || id === '' || !isLevel(step) || medal === null ? null : { id, step, medal, ...prize };
+}
+
+/** As medalhas que uma partida ou uma carta deu. A torta sai, e as boas ficam. */
+export const parseWon = (value: unknown): Won[] => (Array.isArray(value) ? value.map(parseMedalWon).filter((won) => won !== null) : []);
 
 function parseGame(value: unknown): XpGame | null {
   if (!isRecord(value)) return null;
@@ -96,6 +124,7 @@ function parseGame(value: unknown): XpGame | null {
     levelAfter,
     coins: isCount(value.coins) ? value.coins : 0,
     prize: parsePrize(value.prize),
+    achievements: parseWon(value.achievements),
   };
 }
 
@@ -122,5 +151,6 @@ export function parseProgress(value: unknown): Progress | null {
     losses: parseGames(value.losses),
     coins: Number.isSafeInteger(coins) ? (coins as number) : null,
     card: isRecord(card) && typeof card.open === 'boolean' && isCount(card.turned) ? { open: card.open, turned: card.turned } : null,
+    achievements: value.achievements === true,
   };
 }

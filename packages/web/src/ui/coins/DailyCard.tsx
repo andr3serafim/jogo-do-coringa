@@ -59,7 +59,7 @@ function Slot({ index, prize, state, wide, onTurn }: SlotProps) {
             )}
             {items.map(({ item }) => (
               <span key={item.id} className="cd-medalha cd-medalha-item">
-                <Piece name={item.id} className="cd-peca" />
+                <Piece name={item.art} className="cd-peca" />
               </span>
             ))}
           </span>
@@ -71,7 +71,7 @@ function Slot({ index, prize, state, wide, onTurn }: SlotProps) {
             <span className="cd-junto">
               {coins}
               {items.map(({ item }) => (
-                <Piece key={item.id} name={item.id} className="cd-peca cd-peca-item" />
+                <Piece key={item.id} name={item.art} className="cd-peca cd-peca-item" />
               ))}
             </span>
             {coins === null ? null : <b>+{prize.coins}</b>}
@@ -89,7 +89,7 @@ function Bonus({ prize, groups, count, every }: { prize: Prize; groups: boolean[
   const item = ownedItems(prize.items)[0]?.item;
   return (
     <div className="cd-lua">
-      <Piece name={item?.id ?? 'guizo'} className={`cd-lua-img ${item === undefined ? 'cd-lua-guizo' : ''}`} />
+      <Piece name={item?.art ?? 'guizo'} className={`cd-lua-img ${item === undefined ? 'cd-lua-guizo' : ''}`} />
       <div className="min-w-0">
         <p className="cd-lua-nome">
           <b>{title}</b>

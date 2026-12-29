@@ -54,7 +54,7 @@ describe('useWallet', () => {
     await progressOf(controller).refresh();
     let turn: Awaited<ReturnType<typeof result.current.turn>> = null;
     await act(async () => void (turn = await result.current.turn(10)));
-    expect(turn).toEqual({ card: { number: 10, ...prize(5) }, wallet: after });
+    expect(turn).toEqual({ card: { number: 10, ...prize(5) }, wallet: after, achievements: [] });
     expect(progressOf(controller).getSnapshot().progress).toMatchObject({ coins: 472, card: { open: false, turned: 10 } });
     expect(result.current.wallet?.coins).toBe(467);
     act(() => result.current.keep(after));

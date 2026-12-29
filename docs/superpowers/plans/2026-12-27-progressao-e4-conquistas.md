@@ -219,7 +219,7 @@ A web da E3 pula motivo e item que não conhece (`parseWallet`, `ownedItems`): o
 
 - [x] A migração inteira num bloco que termina em erro e se desfaz, com contas de mentira e tudo ligado só ali dentro: uma vitória que dá três conquistas, uma carta e a permissão de cada papel. Conferir depois que `cause` não existe.
 - [x] `copia.yml`, verde. Aplicar, e renomear o arquivo com o número do banco. Conferir: `achievements_on` em 0, nenhuma linha `ACHIEVEMENT`, saldos iguais aos de antes. Verificador de segurança: só "RLS ligada sem regra".
-- [ ] Outra `copia.yml` e, com ela verde, `ensaio.yml`. Merge dos dois PRs, com o sim do autor.
+- [x] Outra `copia.yml` e, com ela verde, `ensaio.yml`. Merge dos dois PRs, com o sim do autor.
 
 ---
 
@@ -253,7 +253,7 @@ O que o protótipo mudou ou acrescentou:
 
 # PR 2: a web (branch `progressao/conquistas-telas`)
 
-O protótipo está aprovado. As tarefas rodam numa branch que sai da do banco, num PR próprio contra ela, como na E3. A marcação e o estilo são os de `montar.mjs` e `novo.css`, e os textos, os de `conquistas.mjs`, na pasta do
+O protótipo está aprovado. As tarefas rodam numa branch que sai da `main`, onde o banco já está desde 28/12/2026, num PR próprio contra ela. A marcação e o estilo são os de `montar.mjs` e `novo.css`, e os textos, os de `conquistas.mjs`, na pasta do
 protótipo: copie, não reinvente. O que segue é o que eles não dizem.
 
 ## O que o autor aprovou além do protótipo
@@ -268,6 +268,9 @@ O protótipo não mostrou estes seis. O autor aprovou todos em 28/12/2026, como 
 - [x] **No extrato,** uma conquista que a página aberta ainda não conhece aparece só como "Conquista".
 
 ## Regras desta parte
+
+**Um PR por tarefa (regra do autor, 29/12/2026).** Cada tarefa tem a sua sessão, a sua branch e o seu PR, mesclado com a CI verde antes de a sessão fechar; não fica branch nem worktree esperando a Tarefa 14. As Tarefas 7, 8 e 9 foram juntas no primeiro. Até a virada, as conquistas seguem desligadas
+no banco, e nada disto aparece.
 
 - **Conquistas desligadas, ou um banco que ainda não as manda** (`progress.achievements` falso): toda tela fica como na E3, e `my_achievements` nem é pedida. `/conquistas` leva à Jornada, com `replace`; o convidado também, e lá está o convite para entrar.
 - **Desligado não é falha.** `my_achievements` nula quer dizer desligadas; sem resposta é outra coisa, e mostra "Tentar de novo".
@@ -306,10 +309,10 @@ O protótipo não mostrou estes seis. O autor aprovou todos em 28/12/2026, como 
 
 **Arquivos:** `art/gerador/{conquistas,webp}.ts`, `art/LEIAME.md`, `src/assets/{conquistas,guizos}/`, `src/ui/achievements/art.ts`.
 
-- [ ] `saveWebps` ganha `zoom` por imagem (padrão 1), que recorta o meio antes de reduzir. Rodar `guizos.ts` e `insignias.ts` de novo não muda nenhum arquivo deles: `git status` vazio.
-- [ ] `conquistas.ts` grava também o WebP, a 240 px; a fita, com `zoom` 1,4. `--rascunho` segue só com o PNG. Nenhum passa de 20 KB, e as 39 somam perto de 229 KB.
-- [ ] **Armadilha:** sete figuras têm menos de 4 KB, e o Vite embute as pequenas no JavaScript, em base64. Conferir no `dist`; se acontecer, `art.ts` pede com `?url&no-inline`. Esperado: nenhuma imagem de conquista dentro de um `.js`.
-- [ ] Olhar as 31 a 84 px, as lisas a 28 px e a fita a 30 px, ao lado do protótipo. Commit.
+- [x] `saveWebps` ganha `zoom` por imagem (padrão 1), que recorta o meio antes de reduzir. Rodar `guizos.ts` e `insignias.ts` de novo não muda nenhum arquivo deles: `git status` vazio.
+- [x] `conquistas.ts` grava também o WebP, a 240 px; a fita, com `zoom` 1,4. `--rascunho` segue só com o PNG. Nenhum passa de 20 KB, e as 39 somam perto de 229 KB.
+- [x] **Armadilha:** sete figuras têm menos de 4 KB, e o Vite embute as pequenas no JavaScript, em base64. Conferir no `dist`; se acontecer, `art.ts` pede com `?url&no-inline`. Esperado: nenhuma imagem de conquista dentro de um `.js`.
+- [x] Olhar as 31 a 84 px, as lisas a 28 px e a fita a 30 px, ao lado do protótipo. Commit.
 
 ### Tarefa 8: o que o banco manda
 
@@ -353,14 +356,14 @@ export type AchievementsAnswer = { kind: 'ready'; achievements: Achievements } |
 export function askAchievements(controller: AccountController): Promise<AchievementsAnswer>;
 ```
 
-- [ ] Testes do contrato, com o arquivo `*_conquistas.sql` lido do disco: os 31 `id` do catálogo são os da web, na mesma ordem; todo título dele está em `items.ts`; toda secreta tem um grau só; as porcentagens de `achievement_rules` são as escritas nas condições.
-- [ ] Testes de `progress`: a resposta da E3 dá `achievements: false` e, por partida, lista vazia; medalha de cor desconhecida sai sem derrubar a partida.
-- [ ] Testes de `parseAchievements`: a resposta inteira passa; `id` desconhecido sai do placar também; secreta sem `id` conta em `hidden`; secreta ganha vem inteira; uma linha torta sai e as outras ficam; o que não é lista vira `null`.
-- [ ] Testes de `scoreOf`, `latestOf` e `stateOf`: conta nova, 0 de 51; tudo ganho, 51 de 51; bronze e prata na mesma hora aparecem uma vez, com a prata; Roda grande com a prata paga e `have` 9 → "andando", com a prata e a meta 30; Embalo com a prata e `have` 0 → a meta 8.
-- [ ] Testes de `knownWon`: quatro medalhas, a de maior prêmio primeiro; duas iguais, a ordem da tabela; desconhecida calada.
-- [ ] Testes de `items` e `wallet`: "100 guizos e o título “Cem Risos”"; o título na mochila, com "Por enquanto, guardado."; o movimento de conquista passa, e o de motivo desconhecido segue de fora.
-- [ ] Testes de `askAchievements`: os três resultados; a conta que mudou no caminho dá `failed`; 10 s sem resposta, também.
-- [ ] As contas de mentira ganham `achievements`, desligadas por padrão. Ver falhar, escrever, ver passar. Commit.
+- [x] Testes do contrato, com o arquivo `*_conquistas.sql` lido do disco: os 31 `id` do catálogo são os da web, na mesma ordem; todo título dele está em `items.ts`; toda secreta tem um grau só; as porcentagens de `achievement_rules` são as escritas nas condições.
+- [x] Testes de `progress`: a resposta da E3 dá `achievements: false` e, por partida, lista vazia; medalha de cor desconhecida sai sem derrubar a partida.
+- [x] Testes de `parseAchievements`: a resposta inteira passa; `id` desconhecido sai do placar também; secreta sem `id` conta em `hidden`; secreta ganha vem inteira; uma linha torta sai e as outras ficam; o que não é lista vira `null`.
+- [x] Testes de `scoreOf`, `latestOf` e `stateOf`: conta nova, 0 de 51; tudo ganho, 51 de 51; bronze e prata na mesma hora aparecem uma vez, com a prata; Roda grande com a prata paga e `have` 9 → "andando", com a prata e a meta 30; Embalo com a prata e `have` 0 → a meta 8.
+- [x] Testes de `knownWon`: quatro medalhas, a de maior prêmio primeiro; duas iguais, a ordem da tabela; desconhecida calada.
+- [x] Testes de `items` e `wallet`: "100 guizos e o título “Cem Risos”"; o título na mochila, com "Por enquanto, guardado."; o movimento de conquista passa, e o de motivo desconhecido segue de fora.
+- [x] Testes de `askAchievements`: os três resultados; a conta que mudou no caminho dá `failed`; 10 s sem resposta, também.
+- [x] As contas de mentira ganham `achievements`, desligadas por padrão. Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 9: o fim da partida
 
@@ -368,19 +371,25 @@ export function askAchievements(controller: AccountController): Promise<Achievem
 
 **Entrega:** `<MedalNotice won={…} onMore={…} />`, `<MedalList open={…} won={…} onClose={…} />` e `XpResult` com `onMedals?: () => void`. Quem guarda se a lista está aberta é o `PlayTable`, sob a mesma condição do painel do fim.
 
-- [ ] Testes do aviso: uma medalha, "Nova medalha de prata" e os guizos dela; com título, "E o título “Cem Risos”" e a cor só para quem ouve; quatro, a de maior prêmio e "e mais 3"; só desconhecidas, nada; no treino; na derrota; ao subir de nível. Está na região viva do XP e é lido junto.
-- [ ] Testes da lista: o título "4 medalhas nesta partida"; cada uma com nome, frase, guizos e título; dois graus da mesma conquista são duas linhas; o Esc e "Voltar" fecham só ela, com o painel ainda aberto e o foco de volta no botão; a revanche que começa a fecha.
-- [ ] O aviso inteiro abre a lista ao toque; para o teclado e o leitor de tela, o botão é um só.
-- [ ] Testes das frases: "Limite de hoje com Caio: esta não vale XP, guizos nem conquista"; treino com o limite gasto, "Você chegou ao limite de hoje no treino: esta vitória não vale XP nem conquista"; **treino que alcança o limite e ainda paga algum XP conta**, e fica com a
+- [x] Testes do aviso: uma medalha, "Nova medalha de prata" e os guizos dela; com título, "E o título “Cem Risos”" e a cor só para quem ouve; quatro, a de maior prêmio e "e mais 3"; só desconhecidas, nada; no treino; na derrota; ao subir de nível. Está na região viva do XP e é lido junto.
+- [x] Testes da lista: o título "4 medalhas nesta partida"; cada uma com nome, frase, guizos e título; dois graus da mesma conquista são duas linhas; o Esc e "Voltar" fecham só ela, com o painel ainda aberto e o foco de volta no botão; a revanche que começa a fecha.
+- [x] O aviso inteiro abre a lista ao toque; para o teclado e o leitor de tela, o botão é um só.
+- [x] Testes das frases: "Limite de hoje com Caio: esta não vale XP, guizos nem conquista"; treino com o limite gasto, "Você chegou ao limite de hoje no treino: esta vitória não vale XP nem conquista"; **treino que alcança o limite e ainda paga algum XP conta**, e fica com a
   frase de hoje; conquistas desligadas, todas as de hoje. Mais as duas aprovadas lá em cima: convidados sem XP e partida incompleta.
-- [ ] `xp-result.css`: o painel com XP vai a 96dvh em qualquer largura. "A virada" e a história saem pelas quatro regras de altura do `novo.css`, que valem junto com a que já existe para menos de 660 px. A lista, a 90dvh, com só o meio rolando.
-- [ ] **A comemoração do nível (PR 126, na `main` desde 28/12/2026, depois deste plano).** A região do XP agora é a `XpRegion`, a barra cresce e, ao subir de nível, a cena `LevelUp` cobre a tela por uns três segundos. Pela regra que a E3 já segue com o prêmio do
+- [x] `xp-result.css`: o painel com XP vai a 96dvh em qualquer largura. "A virada" e a história saem pelas quatro regras de altura do `novo.css`, que valem junto com a que já existe para menos de 660 px. A lista, a 90dvh, com só o meio rolando.
+- [x] **A comemoração do nível (PR 126, na `main` desde 28/12/2026, depois deste plano).** A região do XP agora é a `XpRegion`, a barra cresce e, ao subir de nível, a cena `LevelUp` cobre a tela por uns três segundos. Pela regra que a E3 já segue com o prêmio do
   nível (`LevelPrize`), o que a partida deu não aparece antes dela: ao subir, o aviso entra em `<Turn old={null}>`, no lugar dele desde o começo, para nada se mexer. Sem subir de nível, aparece logo.
   - `Turn` só o deixa transparente (`opacity: 0`), e o "e mais 3" é um botão: enquanto espera, não pode receber foco nem toque. Use `inert` ou `disabled` enquanto `useGrowing()?.old`, e teste as duas coisas.
   - `old` cai na batida da cena, e a `LevelUp` ainda fica uns dois segundos por cima, engolindo Tab, Enter, espaço e Esc: a lista só abre depois que ela sai. Teste o Esc que pula a cena: ele não pode abrir nem fechar a lista.
   - Com movimento reduzido, ou reabrindo o painel, não há cena: o aviso já está lá.
   - As fotos do protótipo são de antes disso e mostram o fim já parado, que é como a tela termina. O que o autor aprovou não muda.
-- [ ] Ver falhar, escrever, ver passar. Commit.
+- [x] Ver falhar, escrever, ver passar. Commit.
+
+**Saiu diferente do escrito aqui (29/12/2026):**
+
+- A lista não abre enquanto `partyAhead` (`model/xp-growth.ts`) disser que a comemoração vem ou está na tela. `useGrowing()?.old` não basta: sem saber como o nível de antes estava, ele já nasce falso, e a cena só começa 700 ms depois. O botão fica `disabled`, e não `inert`, para o texto
+  seguir lido na região viva.
+- Uma quinta regra de altura, no celular: com medalha e o aviso de que a partida não foi guardada, a história sai inteira. Sem ela, com apelidos longos e a revanche pedida, "Nova sala" e "Voltar ao início" ficavam fora da tela em 360 × 640 e em 390 × 844. O protótipo não tinha esse caso.
 
 ### Tarefa 10: a tela `/conquistas`
 
@@ -427,7 +436,7 @@ export function askAchievements(controller: AccountController): Promise<Achievem
 
 - [ ] O contrato com o banco de verdade: as migrações num Postgres descartável, com uma conta que ganha as 31, e a web lê `my_achievements`, `my_progress`, `turn_card` e `my_wallet` sem perder nem mudar nada; também com as conquistas desligadas e com o banco da E3.
 - [ ] De verdade, ao lado do protótipo: a tela em 390 e 1366 (verde) e em 360 (rosa), a Jornada em 390, o fim da partida com uma, quatro e oito em 360 e 1366, e a 7ª Carta. Anotar aqui o que saiu diferente, para o autor aprovar.
-- [ ] Advisor, push e PR contra `progressao/conquistas`, sem mesclar. Esperado: `check` e `e2e` verdes.
+- [ ] Advisor, push e PR contra a `main`, sem mesclar. Esperado: `check` e `e2e` verdes.
 
 ## A `/privacidade`
 

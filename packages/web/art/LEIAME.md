@@ -58,7 +58,8 @@ node art/gerador/render.ts --folha egipcio      # só a folha de contato
 - `conquistas.ts` desenha com a mesma forja as medalhas das conquistas: `conquistas/medalhas.ts` tem os três fundos (bronze de corda, prata de
   gomos, ouro de raios: a forma também muda, para se distinguirem sem a cor) e as versões lisas, sem figura, para onde aparecem miúdas;
   `conquistas/figuras.ts`, as 31 figuras, a interrogação da secreta e a fita do título. A figura é a mesma nas três cores: a tela põe uma por
-  cima da outra. Grava só o PNG em `art/_render/conquistas/`; `node art/gerador/conquistas.ts [--rascunho] [nomes]`.
+  cima da outra. Grava `src/assets/conquistas/*.webp` (240 × 240, qualidade 0,85) e o PNG de 600 px em `art/_render/conquistas/`; a fita, que é
+  item da mochila, vai para `src/assets/guizos/titulo.webp`, recortada (`zoom`) para encher o quadro. `node art/gerador/conquistas.ts [--rascunho] [nomes]`.
 - `guizos.ts` (E3 da progressão) usa a mesma forja para o guizo, o ovo surpresa e a Moldura do Almanaque (`guizos/pecas.ts`). Grava `src/assets/guizos/*.webp`
   (384 × 384, qualidade 0,85) e o PNG grande em `art/_render/guizos/`, que o protótipo lê. O guizo de até 24 px é vetor, no `Coin.tsx`.
 - A folha de contato monta cada carta como o `ArtFace` (Cinzel 900, cor de metal, aura da faixa) na mão, no campo, na mini e a 44 px.

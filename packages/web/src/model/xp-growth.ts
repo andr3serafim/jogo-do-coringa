@@ -61,6 +61,13 @@ const sceneStart = ({ before }: XpGrowth): number => XP_GROWTH.waitMs + (before 
 /** Onde o relógio vai parar se a pessoa pula a comemoração: a saída dela. */
 export const skipTo = (growth: XpGrowth): number => sceneStart(growth) + LEVEL_UP.leaveMs;
 
+/**
+ * Ao subir de nível: a comemoração ainda vem, ou está na tela. `old` não basta: sem saber como o nível de antes estava, o novo aparece logo, e a cena
+ * só começa depois da espera.
+ */
+export const partyAhead = (step: XpGrowthStep | null): boolean =>
+  step !== null && (step.old || step.scene !== null || !(step.filling || step.done));
+
 export function growthAt(growth: XpGrowth, ms: number): XpGrowthStep {
   const { from, have, need, before, up } = growth;
   const { waitMs, fillMs } = XP_GROWTH;

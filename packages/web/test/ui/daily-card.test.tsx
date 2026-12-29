@@ -15,7 +15,7 @@ afterEach(() => void vi.useRealTimers());
 
 const CLOSED = 'A de hoje você já virou. Volte amanhã para virar a próxima.';
 const MOVED = 'A fila já tinha andado. A carta de hoje é esta.';
-const turnOf = (number: number, card: Card, coins = 5, items = {}): Turn => ({ card: { number, ...prize(coins, items) }, wallet: walletOf({ card }) });
+const turnOf = (number: number, card: Card, coins = 5, items = {}): Turn => ({ card: { number, ...prize(coins, items) }, wallet: walletOf({ card }), achievements: [] });
 
 function setup(card: Card, { reduceMotion = false } = {}) {
   const store = memoryStore();
@@ -179,7 +179,7 @@ describe('quando não dá certo', () => {
 
   it.each([
     ['já tinha sido virada em outro dia, e há outra hoje', turnOf(10, dailyCard(10, true)), MOVED, 'Carta 4: 3 guizos, pronta para virar'],
-    ['não era a da vez', { card: null, wallet: walletOf({ card: dailyCard(10, true) }) }, MOVED, 'Carta 4: 3 guizos, pronta para virar'],
+    ['não era a da vez', { card: null, wallet: walletOf({ card: dailyCard(10, true) }), achievements: [] }, MOVED, 'Carta 4: 3 guizos, pronta para virar'],
     ['foi virada ontem, e a de hoje também já foi', turnOf(10, dailyCard(11, false)), CLOSED, 'Carta 4: 3 guizos, virada hoje'],
   ])('a carta %s: mostra a fila de agora, sem comemorar', async (_, turn, text, fourth) => {
     const m = setup(dailyCard(9, true));
