@@ -59,6 +59,8 @@ const DUCKING_CUES: ReadonlySet<Cue> = new Set<Cue>([
   'slot-giro',
   'slot-fanfarra',
   'slot-fanfarra-especial',
+  // O sorteio da iniciativa: as tachas têm de se ouvir.
+  'sorteio-giro',
 ]);
 
 /** Os gestos que o navegador conta como ativação do usuário, e que por isso podem criar e retomar o contexto. */

@@ -118,6 +118,8 @@ export interface StateMessage {
   resync?: true;
   /** Só no `state` ao vivo que começa a partida 1: a abertura com os decks toca antes da mesa (`OPENING_MS`). Quem volta no meio não o recebe. */
   opening?: true;
+  /** Só no `state` ao vivo que começa uma partida: o sorteio da iniciativa toca sobre a mesa (`INITIATIVE_DRAW_MS`). Quem volta no meio não o recebe. */
+  drawing?: true;
 }
 
 /**

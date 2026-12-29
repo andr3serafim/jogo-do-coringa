@@ -1,5 +1,6 @@
 // E2E da abertura com os decks (spec 2026-12-22-busca-casual §2.4), numa sala por link. Os outros testes não a veem (a marca do
-// `playwright.config.ts`); aqui ela toca. Duas salas só: o limite é de 10 por minuto.
+// `playwright.config.ts`); aqui ela toca, e o sorteio da iniciativa (spec 2026-12-29-sorteio-iniciativa) vem depois dela, por cima da mesa.
+// Duas salas só: o limite é de 10 por minuto.
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { axe, equipPanel, failOnConsoleErrors, table, type ConsoleGuard } from './helpers.ts';
 
@@ -41,6 +42,7 @@ test.afterEach(async () => {
 });
 
 const scene = (page: Page) => page.locator('[data-peleja]');
+const draw = (page: Page) => page.locator('[data-sorteio]');
 const lobby = (page: Page) => page.getByRole('heading', { name: 'Sala de espera' });
 const ready = (page: Page) => page.getByRole('button', { name: 'Estou pronto' });
 const secondsLeft = async (page: Page) => Number.parseInt(await page.getByRole('timer').innerText(), 10);
@@ -121,6 +123,10 @@ test('a abertura cabe em toda tela; quem pula vai à mesa sem encurtar a do outr
     expect(still).toEqual({ moving: 0, focus: 'Toque para pular', chat: 0 });
     await duda.page.keyboard.press('Space');
     await expect(scene(duda.page)).toHaveCount(0);
+    // O sorteio da iniciativa, também parado; outra tecla leva à mesa.
+    await expect(draw(duda.page)).toHaveAttribute('data-sorteio', 'still');
+    await duda.page.keyboard.press('Space');
+    await expect(draw(duda.page)).toHaveCount(0);
     await expect(equipPanel(duda.page)).toBeVisible();
     await expect(duda.page.getByRole('button', { name: 'Chat', exact: true })).toBeVisible();
   });
@@ -150,26 +156,35 @@ test('a abertura cabe em toda tela; quem pula vai à mesa sem encurtar a do outr
     await ana.page.reload();
     await expect(table(ana.page)).toBeVisible();
     await expect(scene(ana.page)).toHaveCount(0);
+    await expect(draw(ana.page)).toHaveCount(0);
   });
   ana.console.expectClean();
   duda.console.expectClean();
 });
 
-test('a abertura toca inteira dos dois lados ao mesmo tempo, sem comer o relógio do Equipar', async ({ browser }) => {
+test('a abertura e o sorteio da iniciativa tocam inteiros dos dois lados, com o mesmo resultado, sem comer o relógio do Equipar', async ({ browser }) => {
   const ana = await newPlayer(browser, { look: { deck: 'cordel', race: 'bufao' } });
   const duda = await newPlayer(browser, { look: { deck: 'bestiario', race: 'egipcio' } });
   await openRoom(ana, 'Ana', duda, 'Duda');
   await ready(ana.page).click();
   await expect(ana.page.getByRole('button', { name: 'Toque para pular' })).toHaveAccessibleDescription('Ana, deck Cordel, contra Duda, deck Bestial. Hora do Duelo!');
-  await Promise.all(
+  const winners = await Promise.all(
     [ana, duda].map(async ({ page, console: guard }) => {
+      await expect(draw(page)).toHaveAttribute('data-sorteio', 'full');
+      const winner = await draw(page).getAttribute('data-vencedor');
+      await expect(draw(page)).toHaveCount(0);
       await expect(equipPanel(page)).toBeVisible();
-      // O prazo inteiro do Equipar da rodada 1, menos o que o teste demorou a olhar. Sem a folga da abertura, seriam 35 s ou menos.
+      // A espada cravou no retrato de quem a ponta escolheu.
+      await expect(page.locator(`[data-espada][data-iniciativa='${winner}']`)).toBeVisible();
+      // O prazo inteiro do Equipar da rodada 1, menos o que o teste demorou a olhar. Sem a folga das duas cenas, seriam 30 s ou menos.
       expect(await secondsLeft(page)).toBeGreaterThanOrEqual(FULL_EQUIP_S - 3);
       const { in: from, out: to } = await page.evaluate(() => (window as unknown as { __peleja: { in: number; out: number } }).__peleja);
       expect(to - from).toBeGreaterThan(4_300);
       expect(to - from).toBeLessThan(6_000);
       guard.expectClean();
+      return winner;
     }),
   );
+  // Quem é "você" de um lado é o oponente do outro.
+  expect([...winners].sort()).toEqual(['oponente', 'voce']);
 });

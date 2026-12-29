@@ -59,6 +59,8 @@ export interface SessionSnapshot {
    * partida. O treino e o tutorial nunca a ligam.
    */
   opening: boolean;
+  /** O sorteio da iniciativa está para tocar, ou no ar, sobre a mesa: o `state` da largada veio com a marca. Encerra-o `endDrawing()`, a queda e o `state` da volta. */
+  drawing: boolean;
   /**
    * O replay da partida em curso na sala (o `gameNo` dele é o do `room`): chega no fim da partida. O treino o entrega antes
    * do `room` em `FINISHED`; online o servidor manda o `room` e só depois o `replay` (e na volta do `hello` com a sala
@@ -260,6 +262,7 @@ export class Session {
       chatMessages: [],
       state,
       opening: state?.opening === true,
+      drawing: state?.drawing === true,
       replay: null,
       legal: state ? legalFor(state.view) : [],
       choiceHeld: state !== null && isFusionWindow(state) && state.fusionChoiceReceived === true,
@@ -312,6 +315,11 @@ export class Session {
   /** A abertura acabou, foi pulada ou não vai tocar: a mesa assume. */
   endOpening(): void {
     this.#update({ opening: false });
+  }
+
+  /** O sorteio acabou, foi pulado ou não vai tocar. */
+  endDrawing(): void {
+    this.#update({ drawing: false });
   }
 
   ready(value: boolean): void {
@@ -479,7 +487,7 @@ export class Session {
           room: event.room,
           chatConnected: event.room.chat === true,
           ...(stale ? { replay: null } : {}),
-          ...(event.room.status === 'PLAYING' ? {} : { opening: false }),
+          ...(event.room.status === 'PLAYING' ? {} : { opening: false, drawing: false }),
           // O assento vago do lobby é de quem entrar: a conversa era com quem saiu.
           ...(event.room.seats.length < 2 ? { chatMessages: [] } : {}),
         });
@@ -533,6 +541,7 @@ export class Session {
         this.#update({
           state,
           opening: state.opening === true || (this.#snapshot.opening && !state.catchUp && !state.resync),
+          drawing: state.drawing === true || (this.#snapshot.drawing && !state.catchUp && !state.resync),
           legal: legalFor(state.view),
           // Só dentro da janela da fusão: aplicada a escolha (de volta ao Ataque, com ou sem época nova), os controles voltam.
           choiceHeld: isFusionWindow(state) && (state.fusionChoiceReceived === true || (this.#snapshot.choiceHeld && !newEpoch)),
@@ -551,9 +560,9 @@ export class Session {
         return;
       case 'closed':
         if (event.final) {
-          this.#update({ status: 'stopped', stop: stopReasonFor(event.code) ?? 'PROTOCOL', slowRetry: false, chatConnected: false, chatMessages: [], opening: false });
+          this.#update({ status: 'stopped', stop: stopReasonFor(event.code) ?? 'PROTOCOL', slowRetry: false, chatConnected: false, chatMessages: [], opening: false, drawing: false });
         } else {
-          this.#update({ status: 'reconnecting', slowRetry: SLOW_RETRY_CODES.includes(event.code), chatConnected: false, chatMessages: [], opening: false });
+          this.#update({ status: 'reconnecting', slowRetry: SLOW_RETRY_CODES.includes(event.code), chatConnected: false, chatMessages: [], opening: false, drawing: false });
         }
         return;
     }

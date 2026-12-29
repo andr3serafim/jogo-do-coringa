@@ -7,6 +7,7 @@
 // chega depois, `setBank`); cada `play` sorteia um desvio pequeno de altura e de volume (nunca do instante, que segue a animação); e
 // toda pista manda um pouco de si à sala compartilhada (`space.ts`), pelo envio dela (`SEND`).
 import { HEAL_MOTION } from '../model/heal-motion.ts';
+import { DRAW } from '../model/initiative-draw.ts';
 import { INTRO } from '../model/intro.ts';
 import { SCENE_MOMENTS } from '../model/scene-moments.ts';
 import { REEL, SLOT_AT, reelTicks } from '../model/slot-motion.ts';
@@ -546,6 +547,52 @@ const RECIPES: Record<Cue, (voices: Voices) => void> = {
     tone({ wave: 'square', from: 1900, to: 1300, attack: 0.012, length: 0.35, peak: 0.03 });
     tone({ wave: 'sine', from: 2650, attack: 0.012, length: 0.5, peak: 0.07 });
   },
+  // O sorteio da iniciativa. A espada que sai do placar: o aço que desliza e abre num tinido fino, sobre um grave que vem à frente com ela, e a
+  // roda de madeira que assenta por baixo (aos 0,5 s).
+  'sorteio-sobe': ({ tone, noise }) => {
+    noise({ filter: 'bandpass', from: 1800, to: 5200, q: 3, attack: 0.16, length: 0.34, peak: 0.12 });
+    tone({ wave: 'sine', from: 2637, at: 0.2, attack: 0.03, length: 0.6, peak: 0.05 });
+    tone({ wave: 'sine', from: 60, to: 98, attack: 0.3, length: 0.55, peak: 0.16 });
+    tone({ wave: 'sine', from: 105, to: 46, at: 0.5, attack: 0.01, length: 0.26, peak: 0.34 });
+    noise({ filter: 'lowpass', from: 1100, to: 180, at: 0.5, length: 0.12, peak: 0.16 });
+  },
+  // O giro: a lâmina que corta o ar, forte na largada e morrendo com a freada, e o bordão de tensão por baixo.
+  'sorteio-giro': ({ tone, noise }) => {
+    const length = s(DRAW.stopAt - DRAW.spinAt - DRAW.windMs);
+    noise({ filter: 'bandpass', from: 2400, to: 320, q: 1.4, attack: 0.12, length: length * 0.6, peak: 0.13 });
+    tone({ wave: 'sawtooth', from: 73.42, attack: length * 0.8, length, peak: 0.024 });
+    tone({ wave: 'sine', from: 73.42, to: 110, attack: length * 0.85, length, peak: 0.1 });
+  },
+  // A tacha que a ponta cruza: a lingueta de ferro e a madeira. Na freada, mais grave, mais cheia e sozinha.
+  'sorteio-tique': ({ tone, noise }) => {
+    tone({ wave: 'square', from: 440, to: 340, length: 0.042, peak: 0.08 });
+    noise({ filter: 'bandpass', from: 2400, q: 3, length: 0.022, peak: 0.44 });
+  },
+  'sorteio-tique-lento': ({ tone, noise, sample }) => {
+    sample({ bank: 'toque', peak: 0.17, lowpass: 6000, length: 0.12 });
+    tone({ wave: 'triangle', from: 330, to: 240, length: 0.07, peak: 0.14 });
+    noise({ filter: 'bandpass', from: 1500, q: 3, length: 0.035, peak: 0.24 });
+  },
+  // A ponta para no seu lado: o baque, o tinido da lâmina (a mesma quinta da `espada`) e a chamada de trompa em ré, aberta, que sobe.
+  'sorteio-seu': (voices) => {
+    const { tone, noise } = voices;
+    tone({ wave: 'sine', from: 110, to: 42, attack: 0.008, length: 0.36, peak: 0.42 });
+    noise({ filter: 'lowpass', from: 1800, to: 200, length: 0.12, peak: 0.22 });
+    tone({ wave: 'triangle', from: 1318, length: 0.5, peak: 0.1 });
+    tone({ wave: 'sine', from: 1976, length: 0.4, peak: 0.07 });
+    brass(voices, A3, 0.06, 0.13, 0.12);
+    for (const [hz, peak] of [[D4, 0.13], [A4, 0.1], [D5, 0.07]] as const) brass(voices, hz, 0.19, 0.62, peak);
+  },
+  // No lado dele: o mesmo baque e o mesmo tinido, e duas notas baixas que descem. Não é derrota: é aviso.
+  'sorteio-dele': (voices) => {
+    const { tone, noise } = voices;
+    tone({ wave: 'sine', from: 110, to: 42, attack: 0.008, length: 0.36, peak: 0.42 });
+    noise({ filter: 'lowpass', from: 1800, to: 200, length: 0.12, peak: 0.22 });
+    tone({ wave: 'triangle', from: 1318, length: 0.4, peak: 0.09 });
+    tone({ wave: 'sine', from: 1976, length: 0.3, peak: 0.06 });
+    brass(voices, D4, 0.06, 0.16, 0.1);
+    for (const [hz, peak] of [[A3, 0.12], [D3, 0.1]] as const) brass(voices, hz, 0.21, 0.55, peak);
+  },
   // Os sons novos (spec dos sons premium §5.4). O baralho reembaralhado: a gravação do embaralhar, e um sopro de papel por baixo (o que
   // fica sem o banco).
   embaralhar: ({ noise, sample }) => {
@@ -764,6 +811,12 @@ const SEND: Record<Cue, number> = {
   'menu-desliga': 0.04,
   guizos: 0.2,
   busca: 0.25,
+  'sorteio-sobe': 0.2,
+  'sorteio-giro': 0.12,
+  'sorteio-tique': 0.05,
+  'sorteio-tique-lento': 0.12,
+  'sorteio-seu': 0.3,
+  'sorteio-dele': 0.25,
 };
 
 /** Os desvios de cada `play` (spec §5.3): altura da síntese ±2%, da amostra ±3%; volume só para baixo (o pico da receita é o teto). */

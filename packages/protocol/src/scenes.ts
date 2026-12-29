@@ -55,6 +55,13 @@ export function sceneAllowanceMs(events: readonly (SlotEvent & { source?: string
 export const OPENING_MS = 4_450;
 
 /**
+ * O sorteio da iniciativa: em toda partida, antes da rodada 1, a espada gira e mostra quem começa com ela. Como a abertura, não vem de evento:
+ * o servidor o soma à folga da largada e marca o `state` (`drawing`), e a sala do treino faz o mesmo. A web toca neste tempo
+ * (`model/initiative-draw.ts`).
+ */
+export const INITIATIVE_DRAW_MS = 5_700;
+
+/**
  * O momento da jogada especial do oponente (bloco A dos pontos do playtest, ponto 1; `decisoes.md` 2026-11-03 (4) e (5)): quem não
  * jogou vê a carta grande no centro da mesa e uma placa com o que ela fez. O primeiro do turno dura `first`; os seguintes, no mesmo
  * turno, `next` (o Bot joga em média 1,1 especial por turno, e um quarto dos turnos tem duas).

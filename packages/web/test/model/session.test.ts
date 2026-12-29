@@ -1024,3 +1024,44 @@ describe('a abertura com os decks (spec 2026-12-22-busca-casual §2.4)', () => {
     expect(session.snapshot().opening).toBe(false);
   });
 });
+
+describe('o sorteio da iniciativa (spec 2026-12-29-sorteio-iniciativa)', () => {
+  const live = () => stateMessage(viewAt(), { seq: 1, opening: true, drawing: true });
+  function started() {
+    const all = setup({ room: roomOf(1) });
+    all.connection.emitState(live());
+    expect(all.session.snapshot().drawing).toBe(true);
+    return all;
+  }
+
+  it('só a marca o liga; os passos seguintes e o fim da abertura não o desligam', () => {
+    const { connection, session } = setup({ room: roomOf(1) });
+    connection.emitState(stateMessage(viewAt(), { seq: 1 }));
+    expect(session.snapshot().drawing).toBe(false);
+    connection.emitState(live());
+    connection.emitState(stateMessage(viewAt(), { seq: 2 }));
+    session.endOpening();
+    expect(session.snapshot()).toMatchObject({ opening: false, drawing: true, state: { seq: 2 } });
+  });
+
+  it('endDrawing() o encerra; a revanche, com a marca de novo, o traz de volta', () => {
+    const { connection, session } = started();
+    session.endDrawing();
+    connection.emitState(stateMessage(viewAt(), { seq: 2 }));
+    expect(session.snapshot().drawing).toBe(false);
+    connection.emitState(stateMessage(viewAt(), { seq: 1, epoch: 9, drawing: true }));
+    expect(session.snapshot().drawing).toBe(true);
+  });
+
+  it.each<[string, (connection: FakeConnection) => void]>([
+    ['a queda que reconecta', (c) => c.emitClosed(1006)],
+    ['o fechamento final', (c) => c.emitClosed(4009, true)],
+    ['a volta com catchUp', (c) => c.emitState(stateMessage(viewAt(), { seq: 2, catchUp: true }))],
+    ['a volta com resync', (c) => c.emitState(stateMessage(viewAt(), { seq: 2, resync: true }))],
+    ['o fim da partida', (c) => c.emitRoom({ ...roomOf(1), status: 'FINISHED' })],
+  ])('%s o encerra', (_name, happen) => {
+    const { connection, session } = started();
+    happen(connection);
+    expect(session.snapshot().drawing).toBe(false);
+  });
+});

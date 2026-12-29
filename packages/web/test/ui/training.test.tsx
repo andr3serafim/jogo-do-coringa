@@ -5,7 +5,7 @@
 // de módulos na hora, em vez de depender do carregador com o relógio parado.
 import { equipLeftText } from '../../src/model/copy.ts';
 import { legalActions, RULES_VERSION } from '@coringa/engine';
-import type { PlayerAction } from '@coringa/protocol';
+import { INITIATIVE_DRAW_MS, type PlayerAction } from '@coringa/protocol';
 import { TUTORIAL_SEED } from '@coringa/sim/tutorial';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -132,8 +132,8 @@ describe('/treino', () => {
     expect(rooms).toHaveLength(1);
     const room = rooms[0]!;
 
-    // O Equipar é simultâneo: o bot confirma o dele sozinho; a mesa espera o jogador, sem relógio nenhum.
-    advance(5_000);
+    // O Equipar é simultâneo: passado o sorteio da iniciativa, o bot confirma o dele sozinho; a mesa espera o jogador, sem relógio nenhum.
+    advance(INITIATIVE_DRAW_MS + 5_000);
     const before = room.state!.seq;
     const placed = room.state!.view.self.pending.map((card) => card.id);
     expect(placed.length).toBeGreaterThan(0);
@@ -147,7 +147,7 @@ describe('/treino', () => {
     expect([...attackRow, ...defenseRow].map((card) => card.id)).toEqual(expect.arrayContaining(placed));
   });
 
-  it('o bot joga sozinho depois de thinkMs (1,2 s), sem esperar o jogador', async () => {
+  it('o bot joga sozinho 1,2 s (thinkMs) depois do sorteio da iniciativa, sem esperar o jogador', async () => {
     const { advance } = fakeClock();
     const { rooms, load } = capture();
     render(<Training store={memoryStore()} load={load} />);
@@ -155,7 +155,7 @@ describe('/treino', () => {
     const room = rooms[0]!;
     const start = room.state!.seq;
 
-    advance(1199);
+    advance(INITIATIVE_DRAW_MS + 1199);
     expect(room.state!.seq).toBe(start);
     advance(1);
     expect(room.state!.seq).toBeGreaterThan(start);
@@ -484,7 +484,7 @@ describe('/treino: passe automático e Equipar manual', () => {
     render(<Training store={memoryStore()} load={load} />);
     await settle();
     const room = rooms[0]!;
-    advance(5_000);
+    advance(INITIATIVE_DRAW_MS + 5_000);
     const before = room.state!.seq;
     const total = room.state!.view.self.pending.length;
     expect(total).toBeGreaterThan(1);
@@ -503,6 +503,7 @@ describe('/treino: a ordem não sai sozinha (decisoes.md 2026-11-02 (9), ponto 7
     window.history.replaceState(null, '', `/treino?semente=${TUTORIAL_SEED}&nivel=facil`);
     render(<App api={fakeApi()} />);
     await settle();
+    advance(INITIATIVE_DRAW_MS);
     await equipByUi(user);
     // O 2º Equipar, com as cartas novas para repartir.
     const dealt = (): boolean => {
@@ -537,7 +538,7 @@ describe('/treino: a vez do jogador é anunciada (spec §7), sem prazo', () => {
     const { rooms, load } = capture();
     render(<Training store={memoryStore()} load={load} />);
     await settle();
-    advance(5_000);
+    advance(INITIATIVE_DRAW_MS + 5_000);
     const first = live().firstElementChild;
     expect(first).toHaveTextContent('Monte suas cartas');
 

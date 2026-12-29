@@ -25,9 +25,10 @@ import {
 import type { TrainingLevel } from '../../model/local-room.ts';
 import { botLook } from '../../model/looks.ts';
 import type { Session } from '../../model/session.ts';
-import { loadLevel, loadPrefs, type KeyValueStore } from '../../model/storage.ts';
+import { introSkipped, loadLevel, loadPrefs, type KeyValueStore } from '../../model/storage.ts';
 import { useKeep } from '../account-context.ts';
 import { requestLook } from '../cards/LooksProvider.tsx';
+import { loadDraw } from '../draw/draw-loader.ts';
 import { HpChoice } from '../HpChoice.tsx';
 import { Button, Screen, Title } from '../parts.tsx';
 import { PlayTable } from '../table/PlayTable.tsx';
@@ -91,12 +92,14 @@ export function Training({ store, load = loadLocalRoom, reload = defaultReload }
     /** Cria a sala e a sessão no nível dado e abre a mesa. */
     const begin = (module: LocalRoomModule, level: TrainingLevel, hp: number): void => {
       const seed = module.trainingSeed(window.location.search, randomUnit);
-      const game = openLocalRoom(module, { seed, level, store, hp });
+      const game = openLocalRoom(module, { seed, level, store, hp, drawing: !introSkipped(store) });
       dispose = game.dispose;
       setStep({ kind: 'playing', session: game.session, level, seedOf: game.seedOf });
     };
     // Os pacotes da aparência guardada e os da do bot (G1) vêm junto com o módulo da sala, sem esperar por eles e sem falhar (decks e
     // raças, fatia 2): a mesa que nasce depois deles já tem a arte, sem um quadro de cordel.
+    // O sorteio da iniciativa abre a partida: pedido já.
+    loadDraw().catch(() => undefined);
     const { look } = loadPrefs(store);
     requestLook(look);
     if (look !== undefined) requestLook(botLook(look));

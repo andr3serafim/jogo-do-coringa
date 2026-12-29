@@ -43,7 +43,7 @@ export interface LocalGame {
  */
 export function openLocalRoom(
   module: LocalRoomModule,
-  options: { seed: string; level: TrainingLevel; store: KeyValueStore; hp?: number },
+  options: { seed: string; level: TrainingLevel; store: KeyValueStore; hp?: number; drawing?: boolean },
 ): LocalGame {
   const timers = {
     now: () => Date.now(),
@@ -51,7 +51,7 @@ export function openLocalRoom(
     clearTimer: (handle: unknown): void => clearTimeout(handle as ReturnType<typeof setTimeout>),
   };
   const { seed, level, store } = options;
-  const room: LocalRoom = new module.LocalRoom({ seed, level, ...(options.hp === undefined ? {} : { hp: options.hp }), ...timers });
+  const room: LocalRoom = new module.LocalRoom({ seed, level, ...(options.hp === undefined ? {} : { hp: options.hp }), ...(options.drawing ? { drawing: true } : {}), ...timers });
   let session: Session | null = null;
   const dispose = (): void => {
     session?.dispose();

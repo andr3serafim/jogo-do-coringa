@@ -12,7 +12,7 @@ import {
   type PlayerView,
   type Replay,
 } from '@coringa/engine';
-import { MOMENT_TAIL_MS, PACE_MS, SLOT_BOT_WAIT_MS, SLOT_WAIT_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS, healsMs, momentsMs, paceMs, rowExitsMs, sceneAllowanceMs, slotRemainingMs, stepAllowanceMs, type ConnectionEvent, type PlayerAction, type ReplayMessage, type RoomMessage, type StateMessage } from '@coringa/protocol';
+import { INITIATIVE_DRAW_MS, MOMENT_TAIL_MS, PACE_MS, SLOT_BOT_WAIT_MS, SLOT_WAIT_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS, healsMs, momentsMs, paceMs, rowExitsMs, sceneAllowanceMs, slotRemainingMs, stepAllowanceMs, type ConnectionEvent, type PlayerAction, type ReplayMessage, type RoomMessage, type StateMessage } from '@coringa/protocol';
 import { BOTS, runHard } from '@coringa/sim/bots';
 import { createRng } from '@coringa/sim/rng';
 import { describe, expect, it, vi } from 'vitest';
@@ -309,6 +309,23 @@ describe('LocalRoom', () => {
     expect(sawReaction).toBe(true);
     // Fora 0 e 1200 ms, só a espera de uma cena (a mais curta, o Reflect, tem 1,5 s) ou a do voo da especial do jogador (2026-12-12).
     expect(timers.delays.filter((d) => d !== 0 && d !== 1200).every((d) => d >= SPECIAL_EQUIP_MS)).toBe(true);
+  });
+
+  it('com `drawing`, cada partida começa pelo sorteio da iniciativa: a marca no state da largada, e o bot espera a cena; sem ela (o tutorial), nada', async () => {
+    const { room, timers, events } = setup('treino-1', { drawing: true });
+    room.connect();
+    expect(states(events)[0]).toMatchObject({ seq: 1, drawing: true });
+    expect(timers.delays).toEqual([INITIATIVE_DRAW_MS + 1200]);
+    timers.runNext();
+    expect(states(events).at(-1)).not.toHaveProperty('drawing');
+    await room.concede();
+    room.rematch(true);
+    expect(states(events).at(-1)).toMatchObject({ drawing: true });
+    expect(timers.delays.at(-1)).toBe(INITIATIVE_DRAW_MS + 1200);
+
+    const plain = setup('treino-1');
+    plain.room.connect();
+    expect(states(plain.events)[0]).not.toHaveProperty('drawing');
   });
 
   it('o bot espera a folga das cenas raras antes de pensar: a jogada dele não corta a cena (decisoes.md 2026-11-01 (3))', async () => {

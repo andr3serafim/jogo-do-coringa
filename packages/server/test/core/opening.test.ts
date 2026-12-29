@@ -1,6 +1,6 @@
 import { legalActions, viewFor } from '@coringa/engine';
 import type { GameEvent } from '@coringa/engine';
-import { HEAL_MS, OPENING_MS } from '@coringa/protocol';
+import { HEAL_MS, INITIATIVE_DRAW_MS, OPENING_MS } from '@coringa/protocol';
 import type { PlayerAction, StateMessage } from '@coringa/protocol';
 import { describe, expect, it } from 'vitest';
 import { schedulePhase } from '../../src/core/timing.ts';
@@ -9,7 +9,11 @@ import type { SeatId } from '../../src/core/types.ts';
 import { Harness } from './harness.ts';
 import type { FakeSocket } from './harness.ts';
 
-/** A abertura com os decks (spec 2026-12-22-busca-casual §2.4): na partida 1, o relógio do Equipar espera a cena dos dois. */
+/**
+ * A abertura com os decks (spec 2026-12-22-busca-casual §2.4) e o sorteio da iniciativa (spec 2026-12-29-sorteio-iniciativa): o relógio do
+ * Equipar espera as cenas dos dois, a abertura só na partida 1 e o sorteio em todas.
+ */
+const START_MS = OPENING_MS + INITIATIVE_DRAW_MS;
 
 const states = (h: Harness, sock: FakeSocket): StateMessage[] => h.messages(sock, 'state');
 
@@ -33,7 +37,8 @@ function expectOpening(h: Harness, sock: FakeSocket): void {
   expect(states(h, sock)[0]).toMatchObject({
     seq: 1,
     opening: true,
-    deadline: { kind: 'EQUIP', at: h.now + OPENING_MS + TIMERS.equipMs, runsFrom: h.now + OPENING_MS },
+    drawing: true,
+    deadline: { kind: 'EQUIP', at: h.now + START_MS + TIMERS.equipMs, runsFrom: h.now + START_MS },
   });
 }
 
@@ -79,10 +84,11 @@ describe('a abertura com os decks', () => {
     h.advance(2_000);
     const state = await back(h, tokens.p1, lastSeq);
     expect(state).not.toHaveProperty('opening');
-    expect(state.deadline).toMatchObject({ at: startedAt + OPENING_MS + TIMERS.equipMs, runsFrom: startedAt + OPENING_MS });
+    expect(state).not.toHaveProperty('drawing');
+    expect(state.deadline).toMatchObject({ at: startedAt + START_MS + TIMERS.equipMs, runsFrom: startedAt + START_MS });
   });
 
-  it('a revanche não tem abertura', async () => {
+  it('a revanche não tem abertura, só o sorteio da iniciativa', async () => {
     const { h, p1, p2 } = await Harness.playing();
     await h.send(p1, { t: 'concede', id: 'fim' });
     await h.send(p1, { t: 'rematch', want: true });
@@ -91,8 +97,7 @@ describe('a abertura com os decks', () => {
     for (const sock of [p1, p2]) {
       const state = states(h, sock).at(-1)!;
       expect(state).not.toHaveProperty('opening');
-      expect(state.deadline).toMatchObject({ kind: 'EQUIP', at: h.now + TIMERS.equipMs });
-      expect(state.deadline).not.toHaveProperty('runsFrom');
+      expect(state).toMatchObject({ drawing: true, deadline: { kind: 'EQUIP', at: h.now + INITIATIVE_DRAW_MS + TIMERS.equipMs, runsFrom: h.now + INITIATIVE_DRAW_MS } });
     }
   });
 
@@ -106,6 +111,7 @@ describe('a abertura com os decks', () => {
       const state = states(h, sock).at(-1)!;
       expect(state.seq).toBe(2);
       expect(state).not.toHaveProperty('opening');
+      expect(state).not.toHaveProperty('drawing');
       expect(state.deadline!.at).toBe(at);
     }
   });
@@ -127,7 +133,7 @@ describe('a abertura com os decks', () => {
   it('ninguém confirma: o estouro só vem depois da cena, do prazo e da margem', async () => {
     const { h } = await Harness.playing();
     const epoch = h.core.record!.epoch;
-    h.advance(OPENING_MS + TIMERS.equipMs + TIMERS.graceMs - 1);
+    h.advance(START_MS + TIMERS.equipMs + TIMERS.graceMs - 1);
     expect(h.core.record!.epoch).toBe(epoch);
     h.advance(1);
     expect(h.core.record!.epoch).toBe(epoch + 1);
