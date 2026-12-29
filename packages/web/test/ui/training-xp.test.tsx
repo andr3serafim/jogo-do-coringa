@@ -2,7 +2,7 @@
 // de verdade, com o banco de mentira. As tentativas e a conta certa são de `test/model/progress-store.test.ts`.
 import type { GameResult, PlayerId } from '@coringa/engine';
 import type { Outcome } from '@coringa/protocol';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TRAINING_WAITS_MS } from '../../src/app/progress.ts';
@@ -10,6 +10,7 @@ import { ACCOUNT_KEY } from '../../src/model/account.ts';
 import type { TrainingLevel } from '../../src/model/local-room.ts';
 import type { Progress, XpGame } from '../../src/model/progress.ts';
 import { PlayTable } from '../../src/ui/table/PlayTable.tsx';
+import { won } from '../achievements-fixtures.ts';
 import { progressOfLevel9, xpGame } from '../progress-fixtures.ts';
 import { prize } from '../wallet-fixtures.ts';
 import { blockedError, fakeAccount, flush, sessionOf } from './account-harness.tsx';
@@ -139,6 +140,32 @@ describe('a vitória no treino', () => {
     expect(box()).toHaveTextContent('Você chegou ao limite de hoje no treino');
     vi.useRealTimers();
     expect(await seriousViolations(m.container)).toEqual([]);
+  });
+
+  it('com as conquistas ligadas, a medalha do treino aparece igual, e com o limite gasto a frase diz que ela não conta', async () => {
+    const first = mount({ progress: { achievements: true, games: [line({ achievements: [won('domador-de-robos', 20)] })] } });
+    await first.finish();
+    expect(box()?.querySelector('.cq-aviso')).toHaveTextContent(/^Domador de robôs\+20 guizosNova medalha de bronze$/);
+    first.unmount();
+
+    const second = mount({ xp: 30, progress: { achievements: true, games: [line({ xp: 30 })] } });
+    await second.finish();
+    expect(box()?.querySelector('.xp-nota')).toHaveTextContent(/^Você chegou ao limite de hoje no treino$/);
+    second.unmount();
+
+    const third = mount({ xp: 0, progress: { achievements: true, games: [line()] } });
+    await third.finish();
+    expect(box()?.querySelector('.xp-nota')).toHaveTextContent(/^Você chegou ao limite de hoje no treino: esta vitória não vale XP nem conquista$/);
+  });
+
+  it('quem entra com outra conta com a lista das medalhas aberta não as vê', async () => {
+    const m = mount({ progress: { achievements: true, games: [line({ achievements: [won('aquecimento', 5), won('domador-de-robos', 20)] })] } });
+    await m.finish();
+    fireEvent.click(screen.getByRole('button', { name: 'e mais 1' }));
+    expect(screen.getByRole('dialog', { name: '2 medalhas nesta partida' })).toBeInTheDocument();
+    await m.enter('u2');
+    expect(screen.queryByRole('dialog', { name: /medalhas/ })).toBeNull();
+    expect(document.body).not.toHaveTextContent('Domador de robôs');
   });
 
   it('se não der para registrar, diz isso, e não promete a Jornada', async () => {

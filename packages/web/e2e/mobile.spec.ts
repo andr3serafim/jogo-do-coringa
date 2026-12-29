@@ -124,24 +124,43 @@ for (const size of [
       await page.getByLabel('Seu apelido').fill('Ana');
       await page.getByRole('button', { name: 'Criar sala' }).click();
       await expect(page.getByRole('heading', { name: 'Sala de espera' })).toBeVisible();
-      // O código grande (5xl, espaçado) e o link comprido são os candidatos a estourar a largura.
+      // O código (espaçado) é o candidato a estourar a largura.
       await expectNoHorizontalScroll(page);
       await expectWidestCodeFits(page.getByText(/^[A-Z0-9]{6}$/));
       await expectTouchTargets(page.getByRole('main').getByRole('button'));
       await axe(page);
 
-      // Quem recebe o link vê o formulário de entrada, no mesmo tamanho de tela.
-      const link = await page.getByText(/^https?:\/\/.+\/s\/[A-Z0-9]{6}$/).innerText();
+      // Quem recebe o link, e nunca jogou, vê o objetivo e o botão de aceitar sem rolar.
       const guestContext = await browser.newContext();
       try {
         const guest = await guestContext.newPage();
         const guestGuard = failOnConsoleErrors(guest);
-        await guest.goto(link);
-        await expect(guest.getByRole('heading', { name: /^Entrar na sala [A-Z0-9]{6}$/ })).toBeVisible();
+        await guest.goto(page.url());
+        await expect(guest.getByRole('heading', { name: 'Ana te desafiou' })).toBeVisible();
         await expectNoHorizontalScroll(guest);
-        await expectWidestCodeFits(guest.getByRole('heading', { name: /^Entrar na sala / }));
         await expectTouchTargets(guest.getByRole('main').getByRole('button'));
         await axe(guest);
+        await guest.setViewportSize({ width: 360, height: 640 });
+        const accept = guest.getByRole('button', { name: 'Aceitar o desafio' });
+        const box = (await accept.boundingBox())!;
+        expect(box.y + box.height, 'o botão está à vista no celular pequeno').toBeLessThanOrEqual(640);
+
+        // Os dois na sala: "Conectado" não passa por baixo da marca do pronto (a 360 px, passava).
+        await guest.setViewportSize(size);
+        await guest.getByLabel('Seu apelido').fill('Duda');
+        await accept.click();
+        await expect(page.getByRole('heading', { name: 'Duda aceitou!' })).toBeVisible();
+        for (const each of [page, guest]) {
+          const seats = each.getByRole('list', { name: 'Jogadores' }).getByRole('listitem');
+          await expect(seats).toHaveCount(2);
+          for (const seat of await seats.all()) {
+            const presence = seat.getByText('Conectado', { exact: true });
+            expect(await presence.evaluate((el) => el.scrollWidth - el.clientWidth), 'a presença cabe na coluna dela').toBeLessThanOrEqual(0);
+          }
+          await expectNoHorizontalScroll(each);
+          await expectTouchTargets(each.getByRole('main').getByRole('button'));
+          await axe(each);
+        }
         guestGuard.expectClean();
       } finally {
         await guestContext.close();

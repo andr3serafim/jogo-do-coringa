@@ -94,7 +94,7 @@ function NextLevel({ next }: { next: Wallet['nextLevel'] | null }) {
         {next.coins === 0 ? null : <Coins amount={next.coins} />}
         {items.map(({ item }) => (
           <span key={item.id} className="gz-mais">
-            <img src={pieceUrl(item.id)} alt="" draggable={false} />
+            <img src={pieceUrl(item.art)} alt="" draggable={false} />
             {item.name}
           </span>
         ))}

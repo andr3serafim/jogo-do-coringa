@@ -59,7 +59,7 @@ function Present({ letter }: { letter: Letter }) {
       )}
       {items.map(({ item }) => (
         <span key={item.id} className="gz-valor">
-          <img src={pieceUrl(item.id)} alt="" width={34} height={34} draggable={false} />
+          <img src={pieceUrl(item.art)} alt="" width={34} height={34} draggable={false} />
           {item.name}
         </span>
       ))}

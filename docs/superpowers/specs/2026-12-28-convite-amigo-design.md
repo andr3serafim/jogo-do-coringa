@@ -1,6 +1,6 @@
 # O convite para jogar com um amigo
 
-**Estado:** escrito e aprovado pelo autor em 28/12/2026, com as três recomendações do §2 (A, B e C). PR 1 feito.
+**Estado:** escrito e aprovado pelo autor em 28/12/2026, com as três recomendações do §2 (A, B e C). PRs 1 e 2 feitos.
 
 **Objetivo:** quem recebe o link entende o que é, quem chamou e como se joga, chega ao fim da primeira partida e tem como chamar o próximo.
 
@@ -61,12 +61,16 @@ Aprovadas as três, como recomendadas.
 - As três linhas só para quem nunca fez nem pulou o tutorial e nunca salvou um apelido. Quem já jogou vê o título, o apelido preenchido e o botão.
 - Aceitar já marca o pronto dele. **O toque que larga é sempre de quem convidou:** é a prova de que ele está ali. Por isso o "Estou pronto" só aparece com os dois na sala; hoje dá para
   marcar antes e trocar de aba, e a partida começaria sem ninguém olhando.
+- O pronto automático vale uma vez, logo depois de aceitar: caiu ou recarregou, a pessoa marca. Se um dos dois sai da sala, o servidor tira o pronto de quem
+  ficou; sem isso, o próximo a aceitar largaria a partida sozinho.
 - O amigo não vê mais o código nem o link. O aviso do W.O. fica.
+- "Primeira vez? A mesa mostra o que tocar", que está na imagem, só entra com o PR 4: antes dele não é verdade.
 
 ### 3.4 Quem convidou fica sabendo
 
 - Quando o amigo entra: o som `oponente` (o da busca), a vibração, o título da aba "Duda aceitou!" e a tela com o mesmo título.
 - **Limite:** no celular, com o jogo em segundo plano, a conexão cai e nada toca. Por isso o amigo que chega e não acha ninguém vê **"Avisar Ana que cheguei"**, que manda o link de volta pela mesma conversa.
+  O mesmo botão serve a quem convidou, se volta e o amigo já saiu da tela.
 
 ### 3.5 A primeira partida mostra o que tocar
 

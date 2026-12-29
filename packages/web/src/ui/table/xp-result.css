@@ -203,7 +203,26 @@
   animation-delay: 0.6s;
 }
 
-.xp-fim[data-parado] :is(.xp-pontos i, .nivel-barra b, .xp-troca > *) {
+/* As medalhas da partida, a última linha do bloco. Ao subir de nível, quem ocupa a linha é a `Turn` em que o aviso espera. */
+.xp-fim .cq-aviso {
+  margin-top: 3px;
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in oklab, var(--color-papel) 28%, transparent);
+}
+
+.xp-troca:has(.cq-aviso) {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* A medalha só chega depois que a comemoração sai. */
+.xp-fim:has(.subida) .cq-medalha,
+.xp-troca[data-espera] .cq-medalha {
+  animation: none;
+}
+
+.xp-fim[data-parado] :is(.xp-pontos i, .nivel-barra b, .xp-troca > *, .cq-medalha) {
   animation: none;
 }
 
@@ -225,11 +244,9 @@
   }
 }
 
-/* Em pé, a faixa pode subir mais: com o nível novo, os quatro botões seguem à vista. */
-@media (width < 600px) {
-  dialog:has(> [data-faixa][data-xp]) {
-    max-height: 96dvh;
-  }
+/* A faixa pode subir mais: com o nível novo e as medalhas, os quatro botões seguem à vista. */
+dialog:has(> [data-faixa][data-xp]) {
+  max-height: 96dvh;
 }
 
 /* No celular baixo, o medalhão ao lado do carimbo e a faixa mais apertada. */
@@ -266,6 +283,39 @@
 /* "A virada" só sai onde ela não cabe com os quatro botões à vista. */
 @media (height < 660px) and (width < 600px) {
   [data-xp] [data-virada] {
+    display: none;
+  }
+}
+
+/* Onde a história da partida e a medalha não cabem juntas, a medalha fica: primeiro sai "A virada" e, na tela mais baixa, o resto. */
+@media (height < 760px) {
+  [data-faixa]:has(.cq-aviso) [data-virada] {
+    display: none;
+  }
+}
+
+@media (height < 900px) {
+  [data-faixa]:has([data-estado='subiu'] .cq-aviso) [data-virada] {
+    display: none;
+  }
+}
+
+@media (height < 700px) {
+  [data-faixa]:has([data-estado='subiu'] .cq-aviso) [data-historia] {
+    display: none;
+  }
+}
+
+/* O aviso de que a partida não foi guardada é mais uma linha, embaixo das saídas: com ele e a medalha, a história sai inteira. */
+@media (height < 900px) and (width < 600px) {
+  [data-faixa]:has(.cq-aviso):has([data-guardar]:not(:empty)) [data-historia] {
+    display: none;
+  }
+}
+
+@media (height < 700px) and (width >= 600px) {
+  [data-faixa][data-xp] [data-virada],
+  [data-faixa]:has(.cq-aviso) [data-historia] {
     display: none;
   }
 }
