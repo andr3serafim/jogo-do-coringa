@@ -37,6 +37,10 @@ minúsculas; o pacote não é dependência do projeto.
 
 ## Música
 
-As duas faixas da música de fundo (`src/sound/music/`) são de RandomMind (OpenGameArt): "Medieval: The Old Tower Inn" e
+O Baião do Coringa (`menu.m4a`) e a Jiga do Bobo (`jiga.m4a`) são originais, compostos para o jogo (`scripts/musica/temas.py`). Foram gravados com os
+instrumentos da FluidR3_GM (Copyright © 2000-2002, 2008 Frank Wen; Copyright © 2008 Toby Smithe), sob a licença **MIT**; o banco de sons não vai para o
+`dist`, só a gravação.
+
+`calma.m4a` e `batalha.m4a` (`src/sound/music/`) são de RandomMind (OpenGameArt): "Medieval: The Old Tower Inn" e
 "Medieval: Battle", em **CC0 1.0** (domínio público): uso comercial livre, sem atribuição obrigatória. Foram recortadas (o loop da
 batalha), normalizadas e convertidas para AAC por nós; a origem e o tratamento de cada arquivo estão em `src/sound/music/LEIAME.md`.

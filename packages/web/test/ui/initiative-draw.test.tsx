@@ -147,6 +147,23 @@ describe('sobre a mesa', () => {
     expect(sheet().contains(document.activeElement)).toBe(true);
   });
 
+  it('a mesa já pede a faixa calma com o sorteio no ar, e nada a troca até o fim dele', async () => {
+    const moods: unknown[] = [];
+    const sound: SoundApi = { play: () => {}, setEnabled: () => {}, cut: () => {}, music: (mood) => void moods.push(mood), setMusicEnabled: () => {}, setMusicVolume: () => {} };
+    const connection = new FakeConnection({ room: roomMessage({ status: 'PLAYING', gameNo: 1 }), state: stateMessage(viewOf('voce'), { seq: 1, drawing: true }) });
+    const session = new Session(connection, { now: () => 0, setTimer: () => 0, clearTimer: () => undefined });
+    render(
+      <SoundContext value={sound}>
+        <PlayTable session={session} store={memoryStore()} />
+      </SoundContext>,
+    );
+    expect(scene()).toBeInTheDocument();
+    expect(moods).toEqual(['calma']);
+    await wait(DRAW.total);
+    expect(scene()).toBeNull();
+    expect(moods).toEqual(['calma']);
+  });
+
   it('sem a marca, a mesa abre direto', () => {
     table({ drawing: false });
     expect(scene()).toBeNull();

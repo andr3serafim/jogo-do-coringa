@@ -45,7 +45,10 @@ Nenhuma regra mudou, e o `RULES_VERSION` segue o mesmo.
 - **A roda.** Cada metade é do pano do campo daquele lado, com o retrato e o nome. Você fica sempre embaixo, como na mesa.
 - **Movimento reduzido:** um quadro parado, mudo, já no resultado, por 2,4 s.
 - **Som:** `sorteio-sobe`, `sorteio-giro`, um tique por tacha que a ponta cruza (no máximo um a cada 46 ms), `sorteio-seu` ou `sorteio-dele`, e a
-  `espada` de sempre no pouso. A música abaixa durante o giro.
+  `espada` de sempre no pouso.
+- **Música:** quem manda é a mesa, como sempre (`MatchMusic`): ela pede a faixa calma assim que nasce, com o sorteio por cima. No treino, o tema do menu
+  se apaga em 2 s, enquanto a espada sobe. O `sorteio-giro` abaixa a música do começo do giro até depois da parada: medida, ela fica uns 20 dB abaixo
+  dos tiques.
 
 ## 5. O relógio e a marca
 

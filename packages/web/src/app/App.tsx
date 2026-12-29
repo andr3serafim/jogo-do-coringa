@@ -143,6 +143,7 @@ export function App({ api: injected, queue, intro = false }: AppProps = {}) {
   return (
     <ErrorBoundary>
       <SoundContext value={sound}>
+        <MenuMusic sound={sound} covered={introOpen} />
         {/* O app inteiro fica inerte por baixo da abertura (já montado, carregando o que o menu precisa). `contents`: a caixa não existe para o layout. */}
         <div className="contents" inert={introOpen}>
           {warned ? (
@@ -173,6 +174,17 @@ export function App({ api: injected, queue, intro = false }: AppProps = {}) {
       </SoundContext>
     </ErrorBoundary>
   );
+}
+
+/**
+ * O tema das telas fora da partida: segue de tela em tela, sem recomeçar, e espera a abertura do jogo. O replay não tem música (spec
+ * 2026-12-10-musica-de-fundo §2). Nas rotas de partida ele toca até a mesa abrir, que daí em diante manda na música. Não desenha nada.
+ */
+function MenuMusic({ sound, covered }: { sound: SoundController; covered: boolean }) {
+  const route = useRoute();
+  const on = !covered && route.name !== 'pastGame';
+  useEffect(() => sound.menuMusic(on), [sound, on]);
+  return null;
 }
 
 interface RoutesProps {

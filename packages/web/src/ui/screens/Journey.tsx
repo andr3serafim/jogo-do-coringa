@@ -260,7 +260,15 @@ function MyJourney({ loadTable }: JourneyProps) {
           ) : wallet === null ? (
             progress.card === null ? null : <WaitingCard open={progress.card.open} />
           ) : wallet.card === null ? null : (
-            <DailyCard card={wallet.card} onTurn={state.turn} onTurned={state.keep} />
+            <DailyCard
+              card={wallet.card}
+              onTurn={state.turn}
+              onTurned={(now, won) => {
+                state.keep(now);
+                // O extrato novo já traz a medalha: o painel pergunta de novo, para dizer o mesmo.
+                if (medalsOn && won.length > 0) void medals.ask();
+              }}
+            />
           )}
           <MyLevel progress={progress} wallet={on ? state : null} />
           {medalsOn ? <AchievementsPanel state={medals} order={1} /> : null}

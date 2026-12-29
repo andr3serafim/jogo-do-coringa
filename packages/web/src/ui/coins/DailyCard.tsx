@@ -1,9 +1,10 @@
 // A Carta do dia (progressão, §5): a fila com o prêmio à vista, e uma para virar por dia. A tela pede sempre o número que mostra: repetir o pedido
 // não vira outra, e quem diz se era a da vez é o banco. A carta só gira depois que ele responde.
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { knownWon } from '../../model/achievements.ts';
 import { ownedItems } from '../../model/items.ts';
 import { TRY_AGAIN_LABEL } from '../../model/progress-copy.ts';
-import type { Prize } from '../../model/progress.ts';
+import type { Prize, Won } from '../../model/progress.ts';
 import {
   bonusTitle,
   CARD_ONLY_TEXT,
@@ -18,6 +19,7 @@ import {
   WALLET_LOADING_TEXT,
 } from '../../model/wallet-copy.ts';
 import { dealOf, type DailyCard as Card, type SlotState, type Turn, type Wallet } from '../../model/wallet.ts';
+import { MedalNotice } from '../achievements/MedalNotice.tsx';
 import { useMenuMotion } from '../menu/menu-theme.tsx';
 import { StampButton } from '../menu/parts.tsx';
 import { useSound } from '../sound-context.ts';
@@ -151,14 +153,14 @@ type Phase =
   | { kind: 'asking' }
   | { kind: 'turning'; number: number }
   | { kind: 'failed'; number: number }
-  | { kind: 'said'; text: string; turned: number; open: boolean; won: boolean };
+  | { kind: 'said'; text: string; turned: number; open: boolean; won: boolean; medals: readonly Won[] };
 
 export interface DailyCardProps {
   card: Card;
   /** Vira a carta deste número; `null`: sem resposta. */
   onTurn: (card: number) => Promise<Turn | null>;
-  /** A carteira de depois, quando a carta acaba de girar. */
-  onTurned: (wallet: Wallet) => void;
+  /** Quando a carta acaba de girar: a carteira de depois e as medalhas que a carta deu, também se foi outro aparelho que a virou. */
+  onTurned: (wallet: Wallet, medals: readonly Won[]) => void;
 }
 
 export function DailyCard({ card, onTurn, onTurned }: DailyCardProps) {
@@ -167,7 +169,7 @@ export function DailyCard({ card, onTurn, onTurned }: DailyCardProps) {
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
   const busy = useRef(false);
   const button = useRef<HTMLDivElement>(null);
-  const message = useRef<HTMLParagraphElement>(null);
+  const message = useRef<HTMLDivElement>(null);
 
   const next = card.turned + 1;
   const turning = phase.kind === 'turning' && card.open && phase.number === next;
@@ -185,7 +187,7 @@ export function DailyCard({ card, onTurn, onTurned }: DailyCardProps) {
     if (answer === null) {
       setPhase({ kind: 'failed', number: next });
     } else {
-      const { card: won, wallet } = answer;
+      const { card: won, wallet, achievements } = answer;
       const now = wallet.card;
       // Só se comemora a carta de hoje: a que outro aparelho virou num outro dia volta do banco igual, com a fila já adiante.
       if (won !== null && now !== null && !now.open && now.turned === won.number) {
@@ -195,11 +197,12 @@ export function DailyCard({ card, onTurn, onTurned }: DailyCardProps) {
           await new Promise((resolve) => setTimeout(resolve, FLIP_MS));
         }
         sound.play('guizos');
-        setPhase({ kind: 'said', text: turnedText(won, now.turned % now.row.length === 0), turned: now.turned, open: false, won: true });
+        const text = turnedText(won, now.turned % now.row.length === 0);
+        setPhase({ kind: 'said', text, turned: now.turned, open: false, won: true, medals: knownWon(achievements) });
       } else if (now !== null) {
-        setPhase({ kind: 'said', text: now.open ? MOVED_TEXT : TURNED_TEXT, turned: now.turned, open: now.open, won: false });
+        setPhase({ kind: 'said', text: now.open ? MOVED_TEXT : TURNED_TEXT, turned: now.turned, open: now.open, won: false, medals: [] });
       }
-      onTurned(wallet);
+      onTurned(wallet, achievements);
     }
     busy.current = false;
   }
@@ -231,9 +234,13 @@ export function DailyCard({ card, onTurn, onTurned }: DailyCardProps) {
             {failed ? TRY_AGAIN_LABEL : TURN_LABEL}
           </StampButton>
         ) : null}
-        <p ref={message} role="status" tabIndex={-1} className="cd-recado">
-          {said?.text ?? (failed ? OFFLINE_TEXT : card.open ? CARD_TEXT : TURNED_TEXT)}
-        </p>
+        {/* O recado e as medalhas numa região só: o foco vem a ela, e tudo é lido junto. */}
+        <div ref={message} role="status" tabIndex={-1} className="cd-dito">
+          <p className="cd-recado">{said?.text ?? (failed ? OFFLINE_TEXT : card.open ? CARD_TEXT : TURNED_TEXT)}</p>
+          {said?.medals.map((medal) => (
+            <MedalNotice key={`${medal.id} ${medal.step}`} won={[medal]} />
+          ))}
+        </div>
       </div>
       <Bonus prize={card.bonus.prize} groups={groups} count={count} every={card.bonus.every} />
     </section>
