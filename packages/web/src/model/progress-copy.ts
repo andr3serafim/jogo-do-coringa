@@ -4,9 +4,13 @@ import type { Progress, XpGame } from './progress.ts';
 import { rankOf } from './ranks.ts';
 
 export const JOURNEY_LABEL = 'Jornada';
+export const ACHIEVEMENTS_LABEL = 'Conquistas';
 /** A linha da Jornada, no Início e nela: o que há lá, com o que o banco tem ligado. */
-export const journeyLine = (progress: Progress | null): string =>
-  progress === null || progress.coins === null ? 'Seu nível e suas patentes' : progress.card === null ? 'Nível e guizos' : 'Nível, guizos e Carta do dia';
+export function journeyLine(progress: Progress | null): string {
+  if (progress === null || (progress.coins === null && !progress.achievements)) return 'Seu nível e suas patentes';
+  const what = progress.achievements ? 'conquistas' : 'guizos';
+  return progress.coins === null || progress.card === null ? `Nível e ${what}` : `Nível, ${what} e Carta do dia`;
+}
 export const CARD_READY_LINE = 'A carta de hoje está pronta';
 export const JOURNEY_GUEST_TEXT = 'Entre com a sua conta para ganhar XP e subir de patente.';
 export const JOURNEY_LOADING_TEXT = 'Buscando o seu nível…';
@@ -50,12 +54,14 @@ function dayText(date: Date, now: number): string {
   return days === 0 ? 'hoje' : days === 1 ? 'ontem' : `${two(date.getDate())}/${two(date.getMonth() + 1)}`;
 }
 
-/** "Hoje, 21h40", "24/12, 23h15". */
-export function whenText(iso: string, now: number): string {
-  const date = new Date(iso);
-  const day = dayText(date, now);
-  return `${day.charAt(0).toUpperCase()}${day.slice(1)}, ${hourText(date)}`;
+/** "Hoje", "Ontem", "24/12". */
+export function dayLabel(iso: string, now: number): string {
+  const day = dayText(new Date(iso), now);
+  return day.charAt(0).toUpperCase() + day.slice(1);
 }
+
+/** "Hoje, 21h40", "24/12, 23h15". */
+export const whenText = (iso: string, now: number): string => `${dayLabel(iso, now)}, ${hourText(new Date(iso))}`;
 
 export const SPECIAL_WIN = 'Vitória com golpe especial';
 export const FINAL_WIN = 'Vitória com o Juízo Final';

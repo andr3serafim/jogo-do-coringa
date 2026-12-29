@@ -20,8 +20,8 @@ const entry = () => screen.getByRole('link', { name: /^Jornada/ });
 const dots = () => document.querySelectorAll('[data-ponto]');
 
 describe('a Jornada no Início', () => {
-  it('com carta para virar, diz que ela está pronta e mostra o ponto, só nela', async () => {
-    const { container } = await setup({ coins: 467, card: { open: true, turned: 9 } });
+  it.each([false, true])('com carta para virar, diz que ela está pronta e mostra o ponto, só nela (conquistas: %s)', async (achievements) => {
+    const { container } = await setup({ coins: 467, card: { open: true, turned: 9 }, achievements });
     expect(entry()).toHaveAccessibleName('Jornada A carta de hoje está pronta');
     expect(dots()).toHaveLength(1);
     expect(entry().querySelector('[data-ponto]')).not.toBeNull();
@@ -33,6 +33,9 @@ describe('a Jornada no Início', () => {
     ['com a Carta desligada', { coins: 467, card: null }, 'Nível e guizos'],
     ['com os guizos desligados', { coins: null, card: null }, 'Seu nível e suas patentes'],
     ['com os guizos desligados e a Carta por engano', { coins: null, card: { open: true, turned: 0 } }, 'Seu nível e suas patentes'],
+    ['com as conquistas ligadas', { coins: 472, card: { open: false, turned: 10 }, achievements: true }, 'Nível, conquistas e Carta do dia'],
+    ['com as conquistas ligadas e a Carta desligada', { coins: 467, card: null, achievements: true }, 'Nível e conquistas'],
+    ['com as conquistas ligadas e os guizos desligados', { coins: null, card: { open: true, turned: 0 }, achievements: true }, 'Nível e conquistas'],
     ['sem resposta', null, 'Seu nível e suas patentes'],
   ])('%s, só a linha', async (_, progress, line) => {
     await setup(progress);

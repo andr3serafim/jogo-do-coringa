@@ -5,7 +5,7 @@
 import { Suspense, useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { LEARN_LABEL, MAIL_LABEL, PRIVACY_LABEL, SCREEN_LOADING_TEXT, SEARCH_TITLE, SIGN_IN_LABEL } from '../model/copy.ts';
 import { skipsIntro } from '../model/intro.ts';
-import { JOURNEY_LABEL } from '../model/progress-copy.ts';
+import { ACHIEVEMENTS_LABEL, JOURNEY_LABEL } from '../model/progress-copy.ts';
 import { introSkipped, loadPrefs, type KeyValueStore } from '../model/storage.ts';
 import { SoundController, browserSoundDeps } from '../sound/controller.ts';
 import { AccountContext } from '../ui/account-context.ts';
@@ -44,6 +44,8 @@ const ReplayScreen = lazyScreen(() => import('../ui/screens/ReplayScreen.tsx'));
 const Tutorial = lazyScreen(() => import('../ui/screens/Tutorial.tsx'));
 // O nível, as patentes e o XP.
 const Journey = lazyScreen<JourneyProps>(() => import('../ui/screens/Journey.tsx'));
+// As conquistas: a tela e os textos delas.
+const Achievements = lazyScreen(() => import('../ui/screens/Achievements.tsx'));
 // A volta do Google e a política de privacidade.
 const SignIn = lazyScreen(() => import('../ui/screens/SignIn.tsx'));
 const Mail = lazyScreen(() => import('../ui/screens/Mail.tsx'));
@@ -215,6 +217,12 @@ function Routes({ api, queue, store, covered }: RoutesProps) {
       return (
         <LazyRoute key="journey" title={JOURNEY_LABEL}>
           <Journey loadTable={api.xpTable} />
+        </LazyRoute>
+      );
+    case 'achievements':
+      return (
+        <LazyRoute key="achievements" title={ACHIEVEMENTS_LABEL}>
+          <Achievements />
         </LazyRoute>
       );
     case 'mail':

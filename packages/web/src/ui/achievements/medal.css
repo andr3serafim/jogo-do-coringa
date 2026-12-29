@@ -18,6 +18,12 @@
   max-width: none;
 }
 
+/* Por ganhar. */
+.cq-medalha[data-apagada] {
+  filter: grayscale(1);
+  opacity: 0.42;
+}
+
 .cq-lista {
   display: grid;
 }
@@ -84,6 +90,17 @@
   width: 30px;
   height: 30px;
   margin-block: -5px;
+}
+
+/* A barra e a conta ao lado. */
+.cq-conta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
 
 @media (width < 380px) {
