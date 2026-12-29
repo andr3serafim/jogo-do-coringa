@@ -12,7 +12,8 @@ resposta. Toda ação devolve a conta como ficou, e a tela troca a linha por ela
 **Especificação:** `docs/superpowers/specs/2026-12-28-painel-jogadores-design.md` (§3 inteiro, §5, §7, os testes de tela do §8 e a parte 3 do §9). No visual, o protótipo da pasta ao lado, menos o que o quadro
 abaixo muda.
 
-**Estado:** escrito em 29/12/2026 contra a `main` `965677d3`. **Aprovado pelo autor em 29/12/2026, com as nove recomendações do quadro abaixo.** Nada foi programado: programar pede outro sim dele.
+**Estado:** escrito em 29/12/2026 contra a `main` `965677d3`. **Aprovado pelo autor em 29/12/2026, com as nove recomendações do quadro abaixo.** As Tarefas 1 a 5 foram
+programadas em 29/12/2026, na branch `painel/painel`, com a `main` até a `2d6d598c`. A 6 em diante pede outro sim dele.
 
 **Não muda:** o banco (sem migração), o servidor do jogo, as regras (`RULES_VERSION`) e o protocolo (`PROTOCOL_VERSION`).
 
@@ -122,11 +123,11 @@ type Answer<T> = { kind: 'done'; value: T } | { kind: 'refused'; code: Refusal }
 askPlayers(controller, page: number): Promise<Answer<PlayersPage>>; askHistory(controller): Promise<Answer<History>>; askDeed(controller, deed: Deed): Promise<Answer<Player>>
 ```
 
-- [ ] **Testes que falham, o modelo** (`test/model/admin.test.ts`): a resposta do banco como veio, com e sem apelido, saldo, última partida, bloqueio e cartas; `coins` negativo passa e `null` fica `null`; conta estragada sai, e as boas ficam; carta estragada sai só ela; sem `players`, ou com `page` 0, `null`; período sem um dos oito números, `null`; `visitsSince` nulo.
-- [ ] **Testes que falham, os itens:** `giftItems(['ovo'])` → o ovo; `['ovo', 'moldura-almanaque', 'novidade']` → só o ovo; `[]` → nenhum.
-- [ ] **Testes que falham, os pedidos** (`test/model/admin-ask.test.ts`): cada `Deed` chama a função certa com os argumentos certos; `42501` e `BLOCK` → `hidden`; cada um dos cinco códigos → `refused` com ele; `code: ''`, sem código, `PGRST303`, `57014`, resposta que não se lê e pendurado (10 s, relógio falso) → `silent`; o convidado não pergunta; conta que mudou antes ou no meio → `silent`, e nada é pedido em nome da outra.
-- [ ] Ver falhar e escrever. No `supabase.ts`, os argumentos levam os nomes do SQL: `page`; `player, letter, body, coins, items`; `letter`; `player, reason`; `player`.
-- [ ] `fakeAccount` e `mockAccount`: sem opção, toda função `admin_*` recusa com `42501`, que é o que o banco faz com qualquer pessoa. Hoje o `mockAccount` responderia 204 a elas, e o teste leria "sem resposta". `admin_` entra no `ACCOUNT_RPC`. Commit.
+- [x] **Testes que falham, o modelo** (`test/model/admin.test.ts`): a resposta do banco como veio, com e sem apelido, saldo, última partida, bloqueio e cartas; `coins` negativo passa e `null` fica `null`; conta estragada sai, e as boas ficam; carta estragada sai só ela; sem `players`, ou com `page` 0, `null`; período sem um dos oito números, `null`; `visitsSince` nulo.
+- [x] **Testes que falham, os itens:** `giftItems(['ovo'])` → o ovo; `['ovo', 'moldura-almanaque', 'novidade']` → só o ovo; `[]` → nenhum.
+- [x] **Testes que falham, os pedidos** (`test/model/admin-ask.test.ts`): cada `Deed` chama a função certa com os argumentos certos; `42501` e `BLOCK` → `hidden`; cada um dos cinco códigos → `refused` com ele; `code: ''`, sem código, `PGRST303`, `57014`, resposta que não se lê e pendurado (10 s, relógio falso) → `silent`; o convidado não pergunta; conta que mudou antes ou no meio → `silent`, e nada é pedido em nome da outra.
+- [x] Ver falhar e escrever. No `supabase.ts`, os argumentos levam os nomes do SQL: `page`; `player, letter, body, coins, items`; `letter`; `player, reason`; `player`.
+- [x] `fakeAccount` e `mockAccount`: sem opção, toda função `admin_*` recusa com `42501`, que é o que o banco faz com qualquer pessoa. Hoje o `mockAccount` responderia 204 a elas, e o teste leria "sem resposta". `admin_` entra no `ACCOUNT_RPC`. Commit.
 
 ### Tarefa 2: a rota, a lista e as páginas
 
@@ -138,12 +139,12 @@ askPlayers(controller, page: number): Promise<Answer<PlayersPage>>; askHistory(c
 interface AdminState { page: PlayersPage | null; hidden: boolean; failed: boolean; asking: boolean; notice: string | null; turn(page: number): Promise<void>; reload(): Promise<PlayersPage | null> }
 ```
 
-- [ ] **Testes que falham, quem vê** (`test/ui/admin-panel.test.tsx`): convidado → `NotFound`, sem nenhum pedido; `42501` e `BLOCK` → `NotFound`, igual, letra por letra, ao de um endereço inventado; antes da resposta, só "Carregando…", sem a palavra "Painel" nem "jogadores"; sem resposta → "Não deu para buscar os jogadores agora." com **Tentar de novo**, que busca e mostra a lista.
-- [ ] **Testes que falham, o que muda com a tela aberta:** `42501` ao trocar de página → `NotFound`, sem nada da lista; sair da conta em outra aba → `NotFound`; entrar outra conta com um pedido no ar → a resposta velha não aparece.
-- [ ] **Testes que falham, a lista:** a ordem é a do banco; "Você · hoje, 21h40" na própria; "Sem apelido" com a inicial "?"; "Bloqueada" no lugar da data; "Sem partida registrada"; o saldo, e nenhum saldo com `coins: null`; o total no título; um nome do Google ou e-mail que viesse na resposta nunca aparece; axe sem violação grave.
-- [ ] **Testes que falham, as páginas:** "21 a 40 de 43"; **Anterior** e **Próxima** apagados nas pontas; uma página só, sem os botões; trocar fecha a ficha e leva o foco ao bloco; duas trocas seguidas → vale a última resposta; o banco devolve outra página (a 3 deixou de existir) → a tela mostra a que veio; a página não chega → a lista de agora, o aviso e **Tentar de novo**, que pede a mesma página; depois, a troca funciona.
-- [ ] Escrever, com a tela em `lazyScreen`, `key` pela conta e `LazyRoute title={NO_ANSWER_TITLE}`: sem título, o pedaço que não chega diria "Partidas anteriores". A inicial é `initialOf`, que não parte figurinhas ao meio.
-- [ ] `ADMIN_MARKS` no `smoke.ts` (`pn-lista` e "Só a sua conta abre esta tela."), nos **dois** laços: fora do inicial, e presente em algum outro pedaço. Rodar o smoke. Commit.
+- [x] **Testes que falham, quem vê** (`test/ui/admin-panel.test.tsx`): convidado → `NotFound`, sem nenhum pedido; `42501` e `BLOCK` → `NotFound`, igual, letra por letra, ao de um endereço inventado; antes da resposta, só "Carregando…", sem a palavra "Painel" nem "jogadores"; sem resposta → "Não deu para buscar os jogadores agora." com **Tentar de novo**, que busca e mostra a lista.
+- [x] **Testes que falham, o que muda com a tela aberta:** `42501` ao trocar de página → `NotFound`, sem nada da lista; sair da conta em outra aba → `NotFound`; entrar outra conta com um pedido no ar → a resposta velha não aparece.
+- [x] **Testes que falham, a lista:** a ordem é a do banco; "Você · hoje, 21h40" na própria; "Sem apelido" com a inicial "?"; "Bloqueada" no lugar da data; "Sem partida registrada"; o saldo, e nenhum saldo com `coins: null`; o total no título; um nome do Google ou e-mail que viesse na resposta nunca aparece; axe sem violação grave.
+- [x] **Testes que falham, as páginas:** "21 a 40 de 43"; **Anterior** e **Próxima** apagados nas pontas; uma página só, sem os botões; trocar fecha a ficha e leva o foco ao bloco; duas trocas seguidas → vale a última resposta; o banco devolve outra página (a 3 deixou de existir) → a tela mostra a que veio; a página não chega → a lista de agora, o aviso e **Tentar de novo**, que pede a mesma página; depois, a troca funciona.
+- [x] Escrever, com a tela em `lazyScreen`, `key` pela conta e `LazyRoute title={NO_ANSWER_TITLE}`: sem título, o pedaço que não chega diria "Partidas anteriores". A inicial é `initialOf`, que não parte figurinhas ao meio.
+- [x] `ADMIN_MARKS` no `smoke.ts` (`pn-lista` e "Só a sua conta abre esta tela."), nos **dois** laços: fora do inicial, e presente em algum outro pedaço. Rodar o smoke. Commit.
 
 ### Tarefa 3: a ficha, bloquear e desbloquear
 
@@ -156,30 +157,30 @@ act(deed: Deed): Promise<void>; again(): Promise<void>; drop(): Promise<void>
 
 `again` repete o mesmo objeto. `drop` larga o pedido sem resposta e chama `reload`.
 
-- [ ] **Testes que falham, a ficha:** os quatro números; "38 min" e "8 h 18"; "Conta criada em 26/12/2026"; o motivo do bloqueio; uma ficha aberta por vez; `aria-expanded` na linha.
-- [ ] **Testes que falham, bloquear:** sem motivo, ou só com espaços → "Escreva o motivo.", sem pedido; Cancelar, Esc e o fechamento que vem de fora (o evento `close` do navegador, que é o Voltar do Android) → nenhum pedido, e reabrir vem vazio; confirmar → a janela fecha, "Bloqueando…", um pedido com o motivo sem os espaços das pontas; feito → "Conta bloqueada.", o selo na linha, **Escrever carta** some, as cartas de antes ficam e o foco vai ao recado; na própria conta, o botão não existe.
-- [ ] **Testes que falham, desbloquear:** a janela sem campo e com o botão em ouro; Cancelar não manda nada; feito → "Conta desbloqueada.", e **Escrever carta** volta.
-- [ ] **Testes que falham, quando não dá:** sem resposta → o texto, e **Tentar de novo** manda o mesmo motivo; fechar a ficha, abrir outra ou trocar de página nesse estado é largar o pedido, e a lista é buscada de novo; `P0002` → "Esta conta não existe mais." no alto da lista, sem a conta; `22023` → o texto geral; `42501` → `NotFound`; com o pedido no ar, as linhas e as páginas travadas, e um segundo clique não manda nada.
-- [ ] **Teste que falha, o `ConfirmDialog`:** com `field`, a descrição lida é só o texto; sem os dois campos novos, os três usos de hoje iguais (os testes deles não mudam).
-- [ ] Escrever. O cadeado e o visual são os do protótipo. Commit.
+- [x] **Testes que falham, a ficha:** os quatro números; "38 min" e "8 h 18"; "Conta criada em 26/12/2026"; o motivo do bloqueio; uma ficha aberta por vez; `aria-expanded` na linha.
+- [x] **Testes que falham, bloquear:** sem motivo, ou só com espaços → "Escreva o motivo.", sem pedido; Cancelar, Esc e o fechamento que vem de fora (o evento `close` do navegador, que é o Voltar do Android) → nenhum pedido, e reabrir vem vazio; confirmar → a janela fecha, "Bloqueando…", um pedido com o motivo sem os espaços das pontas; feito → "Conta bloqueada.", o selo na linha, **Escrever carta** some, as cartas de antes ficam e o foco vai ao recado; na própria conta, o botão não existe.
+- [x] **Testes que falham, desbloquear:** a janela sem campo e com o botão em ouro; Cancelar não manda nada; feito → "Conta desbloqueada.", e **Escrever carta** volta.
+- [x] **Testes que falham, quando não dá:** sem resposta → o texto, e **Tentar de novo** manda o mesmo motivo; fechar a ficha, abrir outra ou trocar de página nesse estado é largar o pedido, e a lista é buscada de novo; `P0002` → "Esta conta não existe mais." no alto da lista, sem a conta; `22023` → o texto geral; `42501` → `NotFound`; com o pedido no ar, as linhas e as páginas travadas, e um segundo clique não manda nada.
+- [x] **Teste que falha, o `ConfirmDialog`:** com `field`, a descrição lida é só o texto; sem os dois campos novos, os três usos de hoje iguais (os testes deles não mudam).
+- [x] Escrever. O cadeado e o visual são os do protótipo. Commit.
 
 ### Tarefa 4: a carta e o desfazer
 
 **Usa:** `giftItems`, `useAdmin`, `prizeText`, `hasGift`.
 
-- [ ] **Testes que falham, o formulário** (`test/ui/admin-letter.test.tsx`): sem mensagem → "Escreva a mensagem: o presente vai junto dela."; 1.001 guizos → "Até 1.000 guizos por carta."; 1.000 passa; os atalhos preenchem o campo e se marcam por ele; o contador diz "n de 300"; com `coins: null`, só a mensagem; sem item permitido, sem a lista de itens.
-- [ ] **Testes que falham, a pergunta:** "Mandar esta carta a Zé Trinca? Vai com 100 guizos e um ovo."; sem presente, "Ela vai sem presente."; **Voltar** não manda nada e deixa tudo como estava; **Sim, mandar** → um pedido, "Mandando…", depois "Carta a caminho do correio de Zé Trinca.", com a carta nova em "Cartas enviadas" e o formulário fechado.
-- [ ] **Testes que falham, o id:** é um UUID, sorteado quando a pergunta aparece; o mesmo em toda tentativa, e também ao voltar e perguntar de novo sem mudar nada; outro se mudar a mensagem, os guizos ou o item; outro na carta seguinte, mesmo com o texto igual.
-- [ ] **Testes que falham, sem resposta:** o formulário como estava, travado, com **Tentar de novo** e **Voltar**; **Voltar** com a carta já na lista → fecha e diz que ela foi; a conta veio sem ela → abre para mudar; a lista não respondeu, ou veio sem a conta → abre para mudar, com o texto escrito, e sem dizer que a carta não foi.
-- [ ] **Testes que falham, as recusas:** `NMAIL` → o texto, e a conta passa a bloqueada; `55000` → o texto, a mensagem fica e o presente some do formulário.
-- [ ] **Testes que falham, desfazer:** os quatro estados da carta (não lida; lida; lida, presente à espera; presente recebido); carta só com item desconhecido → "Um presente", nunca "Sem presente"; os dois textos da janela; Cancelar não faz nada; feito → "Carta desfeita.", o saldo e as cartas são os que o banco devolveu; sem resposta → **Tentar de novo** manda o mesmo id; na conta bloqueada também dá.
-- [ ] Escrever. O id sai de `crypto.randomUUID()` e fica guardado ao lado do conteúdo da carta: conteúdo diferente, id novo. Commit.
+- [x] **Testes que falham, o formulário** (`test/ui/admin-letter.test.tsx`): sem mensagem → "Escreva a mensagem: o presente vai junto dela."; 1.001 guizos → "Até 1.000 guizos por carta."; 1.000 passa; os atalhos preenchem o campo e se marcam por ele; o contador diz "n de 300"; com `coins: null`, só a mensagem; sem item permitido, sem a lista de itens.
+- [x] **Testes que falham, a pergunta:** "Mandar esta carta a Zé Trinca? Vai com 100 guizos e um ovo."; sem presente, "Ela vai sem presente."; **Voltar** não manda nada e deixa tudo como estava; **Sim, mandar** → um pedido, "Mandando…", depois "Carta a caminho do correio de Zé Trinca.", com a carta nova em "Cartas enviadas" e o formulário fechado.
+- [x] **Testes que falham, o id:** é um UUID, sorteado quando a pergunta aparece; o mesmo em toda tentativa, e também ao voltar e perguntar de novo sem mudar nada; outro se mudar a mensagem, os guizos ou o item; outro na carta seguinte, mesmo com o texto igual.
+- [x] **Testes que falham, sem resposta:** o formulário como estava, travado, com **Tentar de novo** e **Voltar**; **Voltar** com a carta já na lista → fecha e diz que ela foi; a conta veio sem ela → abre para mudar; a lista não respondeu, ou veio sem a conta → abre para mudar, com o texto escrito, e sem dizer que a carta não foi.
+- [x] **Testes que falham, as recusas:** `NMAIL` → o texto, e a conta passa a bloqueada; `55000` → o texto, a mensagem fica e o presente some do formulário.
+- [x] **Testes que falham, desfazer:** os quatro estados da carta (não lida; lida; lida, presente à espera; presente recebido); carta só com item desconhecido → "Um presente", nunca "Sem presente"; os dois textos da janela; Cancelar não faz nada; feito → "Carta desfeita.", o saldo e as cartas são os que o banco devolveu; sem resposta → **Tentar de novo** manda o mesmo id; na conta bloqueada também dá.
+- [x] Escrever. O id sai de `crypto.randomUUID()` e fica guardado ao lado do conteúdo da carta: conteúdo diferente, id novo. Commit.
 
 ### Tarefa 5: o histórico
 
-- [ ] **Testes que falham** (`test/ui/admin-history.test.tsx`): cada abertura faz um pedido e começa em 7 dias; "Buscando os números…"; os quatro botões com os acessos; trocar de período muda as seis linhas sem outro pedido; as quatro notas de "Voltaram"; 11 de 87 → em vermelho, com "Passou de 1 em cada 10", e 1 de 10 → não; 0 de 0 → não; "Contados desde 28/12/2026." nos quatro períodos, com o fuso do teste em Brasília, e sem a linha se `visitsSince` é nulo; no pé, "Os acessos contam também quem joga sem conta. O resto, só quem tem.".
-- [ ] **Testes que falham, quando não dá, e fechar:** sem resposta → "Não deu para buscar os números agora." com **Tentar de novo**, e a lista de trás segue valendo; `42501` → `NotFound`; fecha no ×, no Esc e no toque fora, e o foco volta ao botão; axe.
-- [ ] Escrever, com o `Modal` e `closeOnBackdrop`. Commit.
+- [x] **Testes que falham** (`test/ui/admin-history.test.tsx`): cada abertura faz um pedido e começa em 7 dias; "Buscando os números…"; os quatro botões com os acessos; trocar de período muda as seis linhas sem outro pedido; as quatro notas de "Voltaram"; 11 de 87 → em vermelho, com "Passou de 1 em cada 10", e 1 de 10 → não; 0 de 0 → não; "Contados desde 28/12/2026." nos quatro períodos, com o fuso do teste em Brasília, e sem a linha se `visitsSince` é nulo; no pé, "Os acessos contam também quem joga sem conta. O resto, só quem tem.".
+- [x] **Testes que falham, quando não dá, e fechar:** sem resposta → "Não deu para buscar os números agora." com **Tentar de novo**, e a lista de trás segue valendo; `42501` → `NotFound`; fecha no ×, no Esc e no toque fora, e o foco volta ao botão; axe.
+- [x] Escrever, com o `Modal` e `closeOnBackdrop`. Commit.
 
 ### Tarefa 6: o E2E, contra o SQL de verdade
 
