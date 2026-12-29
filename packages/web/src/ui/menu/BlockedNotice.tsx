@@ -1,4 +1,5 @@
-// A conta bloqueada (painel, §4.2): o aviso do Início e o painel que as outras telas mostram no lugar do que ela não pode usar. Quem recusa é o servidor; aqui só se conta o que ainda dá para fazer.
+// A conta bloqueada (painel, §4.2): o aviso do Início e o painel que as outras telas mostram no lugar do que ela não pode usar. Quem recusa é o
+// servidor; aqui só se conta o que ainda dá para fazer.
 import { BLOCKED_TEXT, BLOCKED_TITLE, BLOCKED_TRAIN_LABEL, PRIVACY_WORD } from '../../model/copy.ts';
 import { followLink, MenuPanel, StampLink } from './parts.tsx';
 

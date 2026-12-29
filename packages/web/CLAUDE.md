@@ -43,7 +43,7 @@
   `/privacidade` no mesmo PR. Banco: `supabase/LEIAME.md`.
 - Quem fala com o servidor do jogo recebe o login por `AccountController.login`, nunca lê o token direto: ele renova o que vai vencer, espera no
   máximo 2 s e nunca rejeita. Cabeçalho ao criar e entrar; na busca, a primeira mensagem. Nunca no endereço.
-- No E2E use `mockAccount` (`signedIn`, `games`, `progress`, `wallet`, `turn`), e nos testes de tela `fakeAccount` (`test/ui/account-harness.tsx`): nenhum fala com o projeto real.
+- No E2E use `mockAccount` (`signedIn`, `games`, `progress`, `wallet`, `turn`, `mail`, `letters`, `take`, `blocked`), e nos testes de tela `fakeAccount` (`test/ui/account-harness.tsx`): nenhum fala com o projeto real.
 
 ## Nível e XP
 
@@ -76,6 +76,18 @@
 - A espera (`WaitingCard`) guarda a altura do painel: mudou o painel, mude as duas. O `guizos.spec.ts` mede.
 - Item novo: nome em `model/items.ts` e imagem em `art/gerador/guizos.ts`. Sem os dois, ele não aparece.
 - Os textos da Carta e da mochila moram em `model/wallet-copy.ts`, que só a Jornada importa (smoke).
+
+## Correio e conta bloqueada
+
+- Quem recusa a conta bloqueada é o servidor. O `blocked` do `MailStore` (`app/mail.ts`) só escolhe o que aparece: nunca impede de tentar jogar, ou quem
+  foi desbloqueado ficaria preso na aba velha. A recusa se reconhece pelo código (`ACCOUNT_BLOCKED` do servidor do jogo, `saysBlocked`; `BLOCK` do banco,
+  `bankCode`), nunca pelo 403.
+- Tela nova que a bloqueada não pode usar mostra o `BlockedPanel`, sem "Tentar de novo".
+- O envelope conta carta por ler e presente por pegar. Ler marca as cartas, mas a resposta ainda as traz `read: false`: `noteCount` recebe só as com
+  presente à espera (`giftWaits`), e os ids novos se somam, nunca se trocam.
+- `--aviso-alto` (`account.css`) é a altura do aviso do Início, com o vão. Mudou o texto, meça de novo: o `conta.spec.ts` confere a rolagem.
+- Os textos da tela moram em `model/mail-copy.ts`, que só ela importa (smoke). Item novo na carta segue a regra dos guizos.
+- O acesso (`app/visit.ts`) só conta no site publicado, uma vez a cada 30 min por navegador, e diz só se há conta.
 
 ## Interface
 

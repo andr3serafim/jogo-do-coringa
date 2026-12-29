@@ -12,6 +12,9 @@
 - A conta de quem joga (`SeatRecord.account`) vem do login conferido (`core/login.ts`; o que não vale é convidado, nunca erro) e só serve ao recibo e ao cartão (nível e apelido oficial, `seat_card`): nunca vai a mensagem, `info()`, log ou contador. `test/core/account.test.ts` confere.
 - O nível (`SeatInfo.level`) só sai fora do lobby: na busca, ninguém pode recusar um adversário por ser forte. O cartão chega solto, em `waitUntil`, e nenhuma resposta espera por ele.
 - `callBank` (`worker/bank.ts`) é a única porta para o banco: não lança, tem prazo e, da falha, devolve só o status e o código.
+- A conta bloqueada (`worker/blocked.ts`) é a única pergunta ao banco que segura quem joga: criar, entrar, buscar e trocar de apelido esperam por ela, no
+  máximo 1 s (`DOOR_TIMEOUT_MS`). Sem resposta, joga: banco fora não tranca ninguém. Só quem está na conta é perguntado, e quem já está numa partida a termina.
+- Acesso (`POST /api/visit`): 204 sempre, só do próprio site, e ao banco vai só se há conta ou não.
 - Recibo (`core/receipts.ts`): um por conta em cada fim de partida, entregue ao banco por `record_receipt`. Espera em `outbox`, chave fora do registro da sala, por até 7 dias. Mudou a forma dele: a função do banco precisa aceitar a nova e a antiga **antes** do deploy.
 - Mecânica nova que mereça conquista: conte em `core/feats.ts`. O que não for contado não tem volta.
 - `SUPABASE_SECRET_KEY` só por `wrangler secret put`, como o `STATS_TOKEN`. Sem ela o jogo corre igual, e os recibos esperam. Do erro do banco, só o código vai ao log: o texto pode trazer a conta.

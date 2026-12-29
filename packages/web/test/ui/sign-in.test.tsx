@@ -126,6 +126,15 @@ describe('/privacidade', () => {
     says('Como apagar', 'ele só sai com a conta', 'sem dizer que era você');
   });
 
+  it('fala das cartas, do bloqueio e da conta dos acessos, que também é de quem não tem conta', () => {
+    render(<Privacy />);
+    const kept = screen.getByRole('region', { name: 'O que guardamos' });
+    expect(kept).toHaveTextContent('As cartas que o jogo manda ao seu correio, com os presentes, e quando você as leu. Se a sua conta for bloqueada, guardamos também quando e por quê.');
+    expect(kept).toHaveTextContent('Contamos quantas vezes o jogo é aberto por dia, por quem tem conta e por quem não tem. É só o número: não guardamos quem abriu. Para não contar duas vezes, a hora da última abertura fica só no seu navegador.');
+    expect(screen.getByRole('region', { name: 'Quem vê' })).toHaveTextContent('As suas cartas, só você e quem administra o jogo veem.');
+    expect(screen.getByText('Você pode jogar tudo sem conta. Quase tudo aqui vale só para quem entra com o Google.')).toBeVisible();
+  });
+
   it('fala da cópia de segurança: onde fica e quando some dela o que foi apagado', () => {
     render(<Privacy />);
     const where = screen.getByRole('region', { name: 'Onde fica' });
