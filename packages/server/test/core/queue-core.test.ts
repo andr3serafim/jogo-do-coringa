@@ -23,6 +23,7 @@ interface EnterOptions {
   fresh?: boolean;
   protocol?: number;
   account?: string;
+  blocked?: boolean;
 }
 
 const ROOM: MatchedRoom = { code: 'K7M2QX', tokens: { p1: 'token-1', p2: 'token-2' } };
@@ -81,15 +82,15 @@ class Queue {
     return person;
   }
 
-  send(person: Person, message: object | string | ArrayBuffer, place?: Place, account?: string): void {
+  send(person: Person, message: object | string | ArrayBuffer, place?: Place, account?: string, blocked?: boolean): void {
     const raw = typeof message === 'string' || message instanceof ArrayBuffer ? message : JSON.stringify(message);
     this.sockets = this.sockets.map((s) => (s.socketId === person.id ? { ...s, lastSeenAt: this.now } : s));
-    this.apply(onQueueMessage(this.sockets, person.id, raw, place, this.ctx, account));
+    this.apply(onQueueMessage(this.sockets, person.id, raw, place, this.ctx, account, blocked));
   }
 
   enter(nickname: string, o: EnterOptions = {}): Person {
     const person = this.open();
-    this.send(person, enterMessage(nickname, { browser: `navegador-da-pessoa-${person.id}`, ...o }), o.place, o.account);
+    this.send(person, enterMessage(nickname, { browser: `navegador-da-pessoa-${person.id}`, ...o }), o.place, o.account, o.blocked);
     return person;
   }
 
@@ -382,6 +383,17 @@ describe('recusas na entrada', () => {
     const person = q.enter(nickname);
     expect(person.inbox).toEqual([{ t: 'ended', reason: 'BAD_NICKNAME' }]);
     expect(person.closed).toMatchObject({ code: 1000 });
+    expect(q.metrics).toEqual([]);
+  });
+
+  it('conta bloqueada: ACCOUNT_BLOCKED, sem contar como busca, e antes de olhar o apelido', () => {
+    const q = new Queue();
+    for (const nickname of ['Maria', 'm3rda']) {
+      const person = q.enter(nickname, { account: MARIA, blocked: true });
+      expect(person.inbox).toEqual([{ t: 'ended', reason: 'ACCOUNT_BLOCKED' }]);
+      expect(person.closed).toMatchObject({ code: 1000 });
+    }
+    expect(q.enter('Maria', { protocol: PROTOCOL_VERSION + 1, account: MARIA, blocked: true }).closed).toMatchObject({ code: 4001 });
     expect(q.metrics).toEqual([]);
   });
 

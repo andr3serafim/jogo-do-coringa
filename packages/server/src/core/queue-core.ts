@@ -207,7 +207,10 @@ export function loginOf(raw: string | ArrayBuffer): string | null {
   return message?.t === 'enter' ? (message.login ?? null) : null;
 }
 
-/** `sockets` inclui quem enviou. Só o `enter` usa `place`, a localidade que a casca guardou na abertura, e `account`, do login conferido. */
+/**
+ * `sockets` inclui quem enviou. Só o `enter` usa `place`, a localidade que a casca guardou na abertura, `account`, do login conferido, e
+ * `blocked`, se essa conta está bloqueada.
+ */
 export function onQueueMessage(
   sockets: QueueSocket[],
   socketId: string,
@@ -215,6 +218,7 @@ export function onQueueMessage(
   place: Place | undefined,
   ctx: QueueContext,
   account?: string,
+  blocked = false,
 ): QueueEffects {
   const round = new Round(sockets, ctx);
   const me = round.find(socketId);
@@ -240,6 +244,10 @@ export function onQueueMessage(
 
   if (me.entry) return refuse(CLOSE.ABUSE, 'enter repetido');
   if (message.protocol !== PROTOCOL_VERSION) return refuse(CLOSE.PROTOCOL, 'protocolo incompatível');
+  if (blocked) {
+    round.end(me, 'ACCOUNT_BLOCKED');
+    return round.settle();
+  }
   const nickname = normalizeNickname(message.nickname);
   if (nickname === null || !isNicknameAllowed(nickname)) {
     round.end(me, 'BAD_NICKNAME');

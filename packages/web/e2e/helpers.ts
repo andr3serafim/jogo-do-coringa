@@ -428,7 +428,18 @@ interface AccountOptions {
   wallet?: () => object | null;
   /** O que `turn_card` responde, com o número pedido. */
   turn?: (card: number) => object | null;
+  /** O que `my_mail` responde (padrão: 0). */
+  mail?: () => number;
+  /** O que `my_letters` responde (padrão: nenhuma carta). */
+  letters?: () => object;
+  /** O que `take_gift` responde, com o id da carta. */
+  take?: (letter: string) => object;
+  /** A conta está bloqueada: o banco recusa tudo dela, menos as partidas, e o servidor do jogo não a deixa jogar. */
+  blocked?: () => boolean;
 }
+
+/** Tudo o que o banco responde passando por quem está na conta: bloqueada, ela não recebe nada daqui. */
+const ACCOUNT_RPC = /\/rpc\/(my_|take_gift|turn_card|record_training|dismiss_losses)/;
 
 /**
  * O Google e o Supabase de mentira, com o banco em memória: nenhum teste fala com o projeto real. A pessoa se chama Maria Souza no Google e
@@ -460,7 +471,10 @@ export async function mockAccount(page: Page, options: AccountOptions = {}): Pro
     }, JSON.stringify(session()));
   }
   // A reserva é do servidor do jogo, que no E2E não tem banco.
+  const refused = { status: 403, json: { error: 'ACCOUNT_BLOCKED', message: 'esta conta está bloqueada' } };
+  await page.route(/\/api\/rooms(\/[^/]+\/join)?$/, (route) => (options.blocked?.() ? route.fulfill(refused) : route.fallback()));
   await page.route('**/api/nickname', (route) => {
+    if (options.blocked?.()) return route.fulfill(refused);
     const { nickname } = route.request().postDataJSON() as { nickname: string };
     return route.fulfill(options.claim?.() ?? { json: { nickname } });
   });
@@ -477,6 +491,8 @@ export async function mockAccount(page: Page, options: AccountOptions = {}): Pro
       await route.fulfill({ contentType: 'text/html', body: `<!doctype html><script>location.replace(${JSON.stringify(back.href)})</script>` });
     } else if (options.down) {
       await route.abort();
+    } else if (options.blocked?.() && ACCOUNT_RPC.test(url.pathname)) {
+      await route.fulfill({ status: 400, json: { code: 'BLOCK', message: 'esta conta está bloqueada' }, headers });
     } else if (url.pathname === '/auth/v1/token') {
       await route.fulfill({ json: session(), headers });
     } else if (url.pathname === '/auth/v1/user' && route.request().method() === 'PUT') {
@@ -490,6 +506,12 @@ export async function mockAccount(page: Page, options: AccountOptions = {}): Pro
       await route.fulfill({ json: options.wallet?.() ?? null, headers });
     } else if (url.pathname === '/rest/v1/rpc/turn_card') {
       await route.fulfill({ json: options.turn?.((route.request().postDataJSON() as { card: number }).card) ?? null, headers });
+    } else if (url.pathname === '/rest/v1/rpc/my_mail') {
+      await route.fulfill({ json: options.mail?.() ?? 0, headers });
+    } else if (url.pathname === '/rest/v1/rpc/my_letters') {
+      await route.fulfill({ json: options.letters?.() ?? { letters: [], coins: null }, headers });
+    } else if (url.pathname === '/rest/v1/rpc/take_gift') {
+      await route.fulfill({ json: options.take?.((route.request().postDataJSON() as { letter: string }).letter) ?? null, headers });
     } else if (url.pathname === '/rest/v1/partidas') {
       const method = route.request().method();
       const id = url.searchParams.get('id')?.replace(/^eq\./, '');

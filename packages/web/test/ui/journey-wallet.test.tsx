@@ -101,7 +101,7 @@ describe('a Jornada com os guizos', () => {
     expect(panel('Mochila')).not.toHaveTextContent('De onde vieram os guizos');
   });
 
-  it('de onde vieram os guizos: nome, hora e valor; o que só deu item fica fora', async () => {
+  it('de onde vieram os guizos: nome, hora e valor; o que só deu item fica fora, menos o presente das cartas', async () => {
     const at = new Date().toISOString();
     const log = [
       move({ at, coins: 13 }),
@@ -110,6 +110,10 @@ describe('a Jornada com os guizos', () => {
       move({ at, reason: 'LEVEL', level: 9, won: null, coins: 20 }),
       move({ at, reason: 'LEVEL', level: 5, won: null, coins: 0, items: { ovo: 1 } }),
       move({ at, reason: 'GIFT', won: null, coins: -50 }),
+      move({ at, reason: 'GIFT', won: null, coins: 0, items: { ovo: 1 } }),
+      move({ at, reason: 'GIFT', won: null, coins: 30, items: { ovo: 1 } }),
+      move({ at, reason: 'GIFT', won: null, coins: 0, items: { ovo: -1 } }),
+      move({ at, reason: 'GIFT', won: null, coins: 0, items: { broa: 1 } }),
     ];
     await setup({ wallet: walletOf({ log }) });
     const lines = [...document.querySelectorAll('.mo-extrato li')].map((item) => item.textContent?.replace(/\d+h\d\d/, 'HORA'));
@@ -119,6 +123,9 @@ describe('a Jornada com os guizos', () => {
       'Carta do diaHoje, HORA+3 guizos',
       'Nível 9Hoje, HORA+20 guizos',
       'AcertoHoje, HORA−50 guizos',
+      'Presente: Ovo surpresaHoje, HORA',
+      'Presente: Ovo surpresaHoje, HORA+30 guizos',
+      'Acerto: Ovo surpresaHoje, HORA',
     ]);
   });
 

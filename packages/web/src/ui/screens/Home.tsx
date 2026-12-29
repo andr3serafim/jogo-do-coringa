@@ -2,7 +2,8 @@
 // lista de mini cartas — Jogar online, Treinar, a Jornada (só para quem está na conta) e Opções —, cada entrada com a sua rota. O controle
 // discreto do tema fica no canto esquerdo. Embaixo da lista, o convidado pode entrar com Google; quem entrou tem o avatar no canto direito, na
 // insígnia da patente e com o nível, e as partidas anteriores no menu dele (desenho das contas, 2026-12-23; progressão, §3.6). Enquanto o tutorial não foi feito nem pulado, a carta do Treinar leva o selo (dentro, "Aprender jogando" vem em ouro).
-// Com uma Carta do dia para virar, a da Jornada leva o guizo e a linha diz isso.
+// Com uma Carta do dia para virar, a da Jornada leva o guizo e a linha diz isso. Ao lado do avatar fica o envelope do correio. A conta bloqueada
+// vê o aviso no lugar da Jornada e do envelope: nem um nem outro valem para ela (painel, §4.2 e §7).
 import { useEffect, useState } from 'react';
 import {
   MENU_NAV_LABEL,
@@ -18,7 +19,10 @@ import { CARD_READY_LINE, JOURNEY_LABEL, journeyLine } from '../../model/progres
 import { cardReady } from '../../model/progress.ts';
 import { loadTutorialState, type KeyValueStore } from '../../model/storage.ts';
 import { useAccount } from '../account-context.ts';
+import { useMail } from '../mail-context.ts';
+import { BlockedNotice } from '../menu/BlockedNotice.tsx';
 import { Emblem } from '../menu/Emblem.tsx';
+import { MailButton } from '../menu/MailButton.tsx';
 import { MenuScreen } from '../menu/MenuScreen.tsx';
 import { MenuItem } from '../menu/MiniCard.tsx';
 import { followLink } from '../menu/parts.tsx';
@@ -43,19 +47,24 @@ export function Home({ store, covered = false }: HomeProps) {
   // O nível é perguntado a cada volta ao Início: uma partida pode ter acabado. Até ele chegar, o avatar é o de sempre.
   const { store: levels, progress } = useProgress();
   useEffect(() => void levels?.refresh(), [levels]);
+  const { store: mail, count, blocked } = useMail();
+  useEffect(() => void mail?.refresh(), [mail]);
   const signedIn = account !== null;
+  const journey = signedIn && !blocked;
   const ready = cardReady(progress);
   return (
     <MenuScreen home>
       <h1 className="sr-only">Jogo do Coringa</h1>
       <ThemeToggle />
+      {journey ? <MailButton count={count} /> : null}
       {account !== null && controller !== null ? <UserMenu account={account} controller={controller} level={progress?.level} /> : null}
       <Emblem />
-      <nav aria-label={MENU_NAV_LABEL} className="menu-lista" data-itens={signedIn ? 4 : 3}>
+      {blocked ? <BlockedNotice /> : null}
+      <nav aria-label={MENU_NAV_LABEL} className="menu-lista" data-itens={journey ? 4 : 3}>
         <MenuItem to="/jogar" kind="online" name={PLAY_ONLINE_LABEL} line={PLAY_ONLINE_LINE} index={0} />
         <MenuItem to="/treinar" kind="practice" name={PRACTICE_LABEL} line={PRACTICE_LINE} seal={tutorialPending} index={1} />
-        {signedIn ? <MenuItem to="/jornada" kind="journey" name={JOURNEY_LABEL} line={ready ? CARD_READY_LINE : journeyLine(progress)} dot={ready} index={2} /> : null}
-        <MenuItem to="/opcoes" kind="options" name={OPTIONS_LABEL} line={OPTIONS_LINE} index={signedIn ? 3 : 2} />
+        {journey ? <MenuItem to="/jornada" kind="journey" name={JOURNEY_LABEL} line={ready ? CARD_READY_LINE : journeyLine(progress)} dot={ready} index={2} /> : null}
+        <MenuItem to="/opcoes" kind="options" name={OPTIONS_LABEL} line={OPTIONS_LINE} index={journey ? 3 : 2} />
       </nav>
       <div className="conta-bloco">
         {account === null ? <SignInButton focusOnMount={cameIn} /> : null}

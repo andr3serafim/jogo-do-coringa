@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { ownedItems } from '../../model/items.ts';
 import { numberText, whenText } from '../../model/progress-copy.ts';
-import { BAG_TITLE, EMPTY_BAG_TEXT, LOG_TITLE, moveTitle } from '../../model/wallet-copy.ts';
+import { BAG_TITLE, EMPTY_BAG_TEXT, LOG_TITLE, moveTitle, shownMoves } from '../../model/wallet-copy.ts';
 import type { Wallet } from '../../model/wallet.ts';
 import { MenuPanel } from '../menu/parts.tsx';
 import { pieceUrl } from './art.ts';
@@ -13,8 +13,7 @@ import './backpack.css';
 export function Backpack({ wallet, coins, order }: { wallet: Wallet; coins: number; order: number }) {
   const [now] = useState(() => Date.now());
   const items = ownedItems(wallet.items);
-  // O nível que só deu um item não mexe no saldo: ele aparece ali em cima.
-  const moves = wallet.log.filter((move) => move.coins !== 0);
+  const moves = shownMoves(wallet.log);
   return (
     <MenuPanel title={BAG_TITLE} order={order}>
       <ul className="mo-itens">
@@ -45,7 +44,7 @@ export function Backpack({ wallet, coins, order }: { wallet: Wallet; coins: numb
                   <b>{moveTitle(move)}</b>
                   <small>{whenText(move.at, now)}</small>
                 </span>
-                <Coins amount={move.coins} />
+                {move.coins === 0 ? null : <Coins amount={move.coins} />}
               </li>
             ))}
           </ul>

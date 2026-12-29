@@ -4,7 +4,7 @@ import type { MockInstance } from 'vitest';
 import type { RoomRecord } from '../../src/core/types.ts';
 import { seatCard } from '../../src/worker/bank.ts';
 import { JOAO, MARIA, newSigner } from '../core/login-kit.ts';
-import { get, makeRoom, open, openQueue, startGame } from './helpers.ts';
+import { get, makeRoom, open, openQueue, rpcOf, startGame } from './helpers.ts';
 import type { QueueTestSocket } from './helpers.ts';
 
 /** O nível e o apelido oficial de quem sentou (progressão, E2): vêm do banco em segundo plano, e ninguém espera por eles. */
@@ -23,7 +23,8 @@ beforeEach(() => {
   answer = null;
   logs = vi.spyOn(console, 'log').mockImplementation(() => undefined);
   fetched = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
-    if (!String(url).endsWith('/seat_card')) return new Response(null, { status: 204 });
+    if (rpcOf(url) === 'is_blocked') return Response.json(false);
+    if (rpcOf(url) !== 'seat_card') return new Response(null, { status: 204 });
     const { account } = JSON.parse(String(init!.body)) as { account: string };
     return answer ? answer(account) : Response.json(CARDS[account]);
   });
@@ -49,7 +50,7 @@ describe('o cartão chega à cadeira', () => {
       { nickname: 'Mariazinha', level: 12 },
       { nickname: 'Bia', level: 3 },
     ]);
-    const [url, init] = fetched.mock.calls[0]!;
+    const [url, init] = fetched.mock.calls.find(([asked]) => rpcOf(asked) !== 'is_blocked')!;
     expect(String(url)).toBe('https://contas.test/rest/v1/rpc/seat_card');
     expect(init).toMatchObject({ method: 'POST', redirect: 'manual' });
     expect(new Headers(init!.headers).get('apikey')).toBe('segredo-de-mentira');

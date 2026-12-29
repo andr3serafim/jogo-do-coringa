@@ -137,35 +137,51 @@ test('com o serviço fora do ar, avisa, e o jogo segue', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Treinar' })).toBeVisible();
 });
 
-test('o Início cabe sem rolar, e os botões dos cantos não cobrem o menu, como convidado, na conta e com o nível', async ({ page }) => {
+test('o Início cabe sem rolar, e os botões dos cantos não cobrem o menu nem a logo: convidado, na conta, com o nível e bloqueada', async ({ page }) => {
   let progress: object | null = null;
-  await mockAccount(page, { progress: () => progress });
+  let blocked = false;
+  await mockAccount(page, { progress: () => progress, mail: () => 12, blocked: () => blocked });
   await page.goto('/');
   // Os três primeiros são celulares com a barra do navegador aberta.
   const sizes = [[360, 520], [360, 560], [390, 664], [360, 640], [390, 844], [1366, 657], [320, 568]] as const;
-  const measure = async (who: 'convidado' | 'na conta' | 'com o nível') => {
-    for (const [width, height] of sizes) {
+  const measure = async (who: 'convidado' | 'na conta' | 'com o nível' | 'bloqueada', more: readonly (readonly [number, number])[] = []) => {
+    for (const [width, height] of [...sizes, ...more]) {
       await page.setViewportSize({ width, height });
       await settled(page);
-      const { scroll, covered } = await page.evaluate(() => {
+      const { scroll, covered, onLogo } = await page.evaluate(() => {
         const box = (el: Element) => el.getBoundingClientRect();
-        const corners = [...document.querySelectorAll('.menu-tema, button.conta-avatar, .conta-insignia .nivel-moldura')].map(box);
+        const corners = [...document.querySelectorAll('.menu-tema, button.conta-avatar, .conta-insignia .nivel-moldura, .conta-correio')].map(box);
         const items = [...document.querySelectorAll('.menu-item')].map(box);
+        // O envelope contra o desenho da logo, ponto a ponto: a caixa dela é bem maior que as cartas.
+        const mail = document.querySelector('.conta-correio')?.getBoundingClientRect();
+        let onLogo = false;
+        for (let x = mail?.left ?? 0; x < (mail?.right ?? 0); x += 2) {
+          for (let y = mail!.top; y < mail!.bottom; y += 2) onLogo ||= document.elementsFromPoint(x, y).some((el) => el.matches('.menu-emblema *'));
+        }
         return {
+          onLogo,
           scroll: document.documentElement.scrollHeight - document.documentElement.clientHeight,
           covered: corners.some((c) => items.some((i) => c.left < i.right && c.right > i.left && c.top < i.bottom && c.bottom > i.top)),
         };
       });
       expect(scroll, `${who} em ${width}×${height}: rolagem`).toBe(0);
       expect(covered, `${who} em ${width}×${height}: item coberto`).toBe(false);
+      // A 320 px não há folga entre a logo e o avatar.
+      if (width > 320) expect(onLogo, `${who} em ${width}×${height}: envelope sobre a logo`).toBe(false);
     }
   };
   await measure('convidado');
   await page.getByRole('button', enter).click();
   await expect(page.getByRole('button', avatar)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Correio, 12 por abrir' })).toBeVisible();
   await measure('na conta');
   progress = progressOfLevel9();
   await page.reload();
   await expect(page.locator('.conta-insignia')).toBeVisible();
   await measure('com o nível');
+  blocked = true;
+  await page.reload();
+  await expect(page.getByRole('status')).toContainText('Sua conta está bloqueada.');
+  await expect(page.locator('.conta-correio')).toHaveCount(0);
+  await measure('bloqueada', [[360, 740], [412, 915], [600, 600], [768, 600]]);
 });

@@ -1,0 +1,79 @@
+/* O correio (painel, §4.1). O visual é o do protótipo aprovado (`docs/superpowers/specs/2026-12-28-painel-jogadores-prototipo/`). */
+.co-cartas {
+  display: grid;
+  gap: 18px;
+}
+
+.co-carta {
+  gap: 10px;
+  min-width: 0;
+}
+
+.co-data {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  color: color-mix(in oklab, var(--color-tinta) 76%, transparent);
+}
+
+.co-nova {
+  padding: 0 8px;
+  background: var(--color-ouro);
+  color: var(--color-tinta);
+  font-style: normal;
+  font-weight: 750;
+}
+
+/* A quebra de linha é a de quem escreveu. */
+.co-corpo {
+  font-size: 18px;
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.co-pe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 2px solid var(--color-tinta);
+  background: color-mix(in oklab, var(--color-ouro) 18%, var(--color-papel));
+}
+
+.co-pe[data-pego] img {
+  opacity: 0.6;
+}
+
+.co-presente {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.co-carimbo {
+  padding: 2px 10px;
+  border: 3px solid var(--color-cura);
+  color: var(--color-cura);
+  font-family: var(--font-madeira);
+  font-size: 15px;
+  text-transform: uppercase;
+  rotate: -4deg;
+}
+
+.co-espera {
+  font-size: 15px;
+}
+
+.co-assina {
+  font-family: var(--font-madeira);
+  font-size: 14px;
+  text-align: right;
+}
+
+.co-vazio {
+  font-weight: 600;
+}

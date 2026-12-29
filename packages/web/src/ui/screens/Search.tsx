@@ -177,6 +177,15 @@ function Searching({ queue, nickname, store, marks, reload }: SearchingProps) {
       return null;
     case 'ended': {
       const { title, line } = endCopy(snapshot.reason);
+      if (snapshot.reason === 'ACCOUNT_BLOCKED') {
+        return (
+          <LooksProvider look={look}>
+            <SearchOver key={snapshot.reason} title={title} line={line} nickname={nickname}>
+              {train}
+            </SearchOver>
+          </LooksProvider>
+        );
+      }
       return (
         <LooksProvider look={look}>
           <SearchOver key={snapshot.reason} title={title} line={line} nickname={nickname}>

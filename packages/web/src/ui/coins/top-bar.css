@@ -1,0 +1,52 @@
+/* O alto da Jornada e do correio: o caminho de volta e o saldo, que balança quando sobe. */
+.gz-alto {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gz-saldo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 2px 12px 2px 6px;
+  border: 3px solid var(--color-tinta);
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gz-saldo img {
+  width: 32px;
+  height: 32px;
+}
+
+.gz-saldo b {
+  font-weight: 800;
+}
+
+.gz-saldo[data-tine] img {
+  transform-origin: 50% 10%;
+  animation: gz-tine 0.7s ease-in-out;
+}
+
+@keyframes gz-tine {
+  20% {
+    rotate: 16deg;
+  }
+
+  40% {
+    rotate: -13deg;
+  }
+
+  60% {
+    rotate: 8deg;
+  }
+
+  80% {
+    rotate: -4deg;
+  }
+}

@@ -1,9 +1,10 @@
 // Jogar online (`/jogar`, spec 2026-11-18-menus-folheto-design.md §2): os formulários de criar e entrar que eram do Início, com as mesmas
 // garantias (os casos vieram do `home.test.tsx`).
 import { HttpError } from '@coringa/protocol';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { mailOf } from '../../src/app/mail.ts';
 import { progressOf } from '../../src/app/progress.ts';
 import { forgetIntent, takeFresh } from '../../src/model/queue-intent.ts';
 import { DEFAULT_PREFS, loadNickname, loadSeat, savePrefs, saveTutorialState } from '../../src/model/storage.ts';
@@ -282,6 +283,45 @@ describe('jogar online: o apelido da conta', () => {
     await user.click(search());
     expect(window.location.pathname).toBe('/buscar');
     expect(claim).toHaveBeenCalledOnce();
+  });
+
+  describe('a conta bloqueada', () => {
+    const blocked = () => new HttpError(403, undefined, { code: 'ACCOUNT_BLOCKED' });
+    const notice = () => screen.findByRole('region', { name: 'Sua conta está bloqueada' });
+
+    it.each<[string, (fake: Awaited<ReturnType<typeof signedIn>>) => Promise<void>]>([
+      ['ao criar a sala', async ({ api, user }) => {
+        api.create.mockRejectedValue(blocked());
+        await user.click(create());
+      }],
+      ['ao reservar o apelido, mesmo com outro já confirmado', async ({ claim, user }) => {
+        claim.mockRejectedValue(blocked());
+        await fill(user, 'Seu apelido', 'Bia Souza');
+        await user.click(search());
+      }],
+    ])('%s: o aviso no lugar dos formulários, com o treino, e o Início já sabe', async (_when, attempt) => {
+      const fake = await signedIn();
+      await attempt(fake);
+      expect(await notice()).toHaveTextContent('Você ainda pode treinar. Para falar com a gente, use o contato em Privacidade.');
+      expect(screen.getByRole('link', { name: 'Privacidade' })).toHaveAttribute('href', '/privacidade');
+      expect(screen.queryByRole('button')).toBeNull();
+      expect(screen.queryByRole('textbox')).toBeNull();
+      expect(window.location.pathname).toBe('/jogar');
+      expect(loadSeat(fake.store, CODE)).toBeNull();
+      expect(takeFresh()).toBe(false);
+      expect(mailOf(fake.controller).getSnapshot().blocked).toBe(true);
+      expect(await seriousViolations(fake.container)).toEqual([]);
+      await fake.user.click(screen.getByRole('link', { name: 'Treinar' }));
+      expect(window.location.pathname).toBe('/treinar');
+    });
+
+    it('desbloqueada com a aba aberta: o que se sabia dela não esconde os formulários, e a sala sai', async () => {
+      const { api, controller, user } = await signedIn();
+      act(() => mailOf(controller).noteBlock(true));
+      await user.click(create());
+      expect(api.create).toHaveBeenCalledOnce();
+      expect(window.location.pathname).toBe(`/s/${CODE}`);
+    });
   });
 
   it('banco fora e nenhum apelido confirmado: joga com o digitado, sem dizer que é dele', async () => {

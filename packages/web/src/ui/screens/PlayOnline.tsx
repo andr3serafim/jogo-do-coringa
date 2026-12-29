@@ -15,10 +15,12 @@ import {
   SEARCH_TITLE,
 } from '../../model/copy.ts';
 import { sentLook } from '../../model/looks.ts';
+import { saysBlocked } from '../../model/nickname-claim.ts';
 import { requestSearch } from '../../model/queue-intent.ts';
 import { loadPrefs, loadTutorialState, saveSeat, type KeyValueStore } from '../../model/storage.ts';
 import { useAccount, useKeep } from '../account-context.ts';
 import { HpChoice } from '../HpChoice.tsx';
+import { BlockedPanel } from '../menu/BlockedNotice.tsx';
 import { MenuScreen } from '../menu/MenuScreen.tsx';
 import { BackHome, followLink, MenuField, MenuPanel, MenuTitle, StampButton } from '../menu/parts.tsx';
 import { NicknameField } from '../NicknameField.tsx';
@@ -92,7 +94,8 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
       navigate(`/s/${room.code}`);
     } catch (error) {
       setBusy(false);
-      if (error instanceof HttpError && error.status === 400) nickname.refuse(NICKNAME_ERROR);
+      if (saysBlocked(error)) nickname.block();
+      else if (error instanceof HttpError && error.status === 400) nickname.refuse(NICKNAME_ERROR);
       else if (error instanceof HttpError && error.status === 429) setCreateError(TOO_MANY);
       else if (error instanceof HttpError) setCreateError('Não deu para criar a sala. Tente de novo.');
       else setCreateError(`${OFFLINE}. Confira a internet e tente de novo.`);
@@ -115,12 +118,25 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
     navigate(`/s/${code}`);
   }
 
-  return (
-    <MenuScreen>
+  const top = (
+    <>
       <BackHome />
       <MenuTitle card="online" line={PLAY_ONLINE_LINE} focusOnMount>
         {PLAY_ONLINE_LABEL}
       </MenuTitle>
+    </>
+  );
+  if (nickname.blocked) {
+    return (
+      <MenuScreen>
+        {top}
+        <BlockedPanel />
+      </MenuScreen>
+    );
+  }
+  return (
+    <MenuScreen>
+      {top}
       {/* O apelido serve à busca e à criação; o Enter nele busca, a ação principal. */}
       <form onSubmit={(event) => void search(event)} className="flex flex-col gap-5" noValidate>
         <div className="menu-campo-solto">

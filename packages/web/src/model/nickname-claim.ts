@@ -9,7 +9,12 @@ export type Claim =
   /** `until`: quando dá para trocar (`TOO_SOON`). */
   | { kind: 'refused'; reason: Refusal; until?: string }
   /** O banco não respondeu: a conta segue com o apelido que já tinha. */
-  | { kind: 'kept'; nickname: string };
+  | { kind: 'kept'; nickname: string }
+  /** A conta está bloqueada, e não joga online. */
+  | { kind: 'blocked' };
+
+/** O servidor do jogo recusou porque a conta está bloqueada. */
+export const saysBlocked = (error: unknown): boolean => error instanceof HttpError && error.code === 'ACCOUNT_BLOCKED';
 
 const REFUSALS: Record<string, Refusal> = { TAKEN: 'TAKEN', TOO_SOON: 'TOO_SOON', BLOCKED: 'BLOCKED', BAD_NICKNAME: 'INVALID' };
 
@@ -23,6 +28,7 @@ export async function settleNickname(
   try {
     return { kind: 'play', nickname: (await ask(typed)).nickname };
   } catch (error) {
+    if (saysBlocked(error)) return { kind: 'blocked' };
     const reason = error instanceof HttpError && error.code !== undefined ? REFUSALS[error.code] : undefined;
     if (reason !== undefined) return { kind: 'refused', reason, ...((error as HttpError).until === undefined ? {} : { until: (error as HttpError).until }) };
     return confirmed === null ? { kind: 'play', nickname: typed } : { kind: 'kept', nickname: confirmed };

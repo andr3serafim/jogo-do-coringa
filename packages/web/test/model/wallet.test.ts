@@ -33,6 +33,13 @@ describe('parseWallet', () => {
     expect(parseWallet({ ...wallet, log: 'nada' })?.log).toEqual([]);
   });
 
+  it('o movimento guarda o item que saiu; o prêmio, nunca', () => {
+    const undone = move({ reason: 'GIFT', won: null, coins: 0, items: { ovo: -1 } });
+    const odd = { ...undone, items: { ovo: -1, broa: 0, luva: 1.5, maca: 'x' } };
+    expect(parseWallet({ ...wallet, log: [undone, odd] })?.log).toEqual([undone, undone]);
+    expect(parseWallet({ ...wallet, nextLevel: { level: 5, coins: 50, items: { ovo: -1 } } })?.nextLevel.items).toEqual({});
+  });
+
   it('só conta item que se tem', () => {
     expect(parseWallet({ ...wallet, items: { ovo: 2, broa: 0, maca: -1, luva: 'x' } })?.items).toEqual({ ovo: 2 });
     expect(parseWallet({ ...wallet, items: null })?.items).toEqual({});

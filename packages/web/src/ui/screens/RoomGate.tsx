@@ -8,6 +8,8 @@ import { forgetReload, openReloadMarks, reloadOnce } from '../../app/reload-once
 import type { RoomApi } from '../../app/room-api.ts';
 import { navigate } from '../../app/router.ts';
 import { roomLooks, sentLook } from '../../model/looks.ts';
+import { BLOCKED_TITLE, BLOCKED_TRAIN_LABEL } from '../../model/copy.ts';
+import { saysBlocked } from '../../model/nickname-claim.ts';
 import { OTHER_OPPONENT_LABEL, PREPARING_LINE } from '../../model/queue-copy.ts';
 import { requestSearch } from '../../model/queue-intent.ts';
 import type { Session } from '../../model/session.ts';
@@ -25,6 +27,7 @@ import { useReducedMotion } from '../anim/useReducedMotion.ts';
 import { requestLook } from '../cards/LooksProvider.tsx';
 import { ChatContext } from '../chat/chat-context.ts';
 import { useRoomChat } from '../chat/useRoomChat.ts';
+import { BlockedText } from '../menu/BlockedNotice.tsx';
 import { IntroBoundary } from '../intro/IntroBoundary.tsx';
 import type { OpeningProps } from '../opening/Opening.tsx';
 import { loadedOpening, loadOpening } from '../opening/opening-loader.ts';
@@ -187,7 +190,8 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
       saveSeat(store, code, seat);
       setStep({ kind: 'online', seat });
     } catch (error) {
-      if (error instanceof HttpError && error.status === 400) nickname.refuse(NICKNAME_ERROR);
+      if (saysBlocked(error)) nickname.block();
+      else if (error instanceof HttpError && error.status === 400) nickname.refuse(NICKNAME_ERROR);
       else setStep(failure(error));
     } finally {
       setBusy(false);
@@ -206,6 +210,17 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
         </Screen>
       );
     case 'form':
+      if (nickname.blocked) {
+        return (
+          <Screen>
+            <Title>{BLOCKED_TITLE}</Title>
+            <Panel>
+              <BlockedText />
+              <Button onClick={() => navigate('/treinar')}>{BLOCKED_TRAIN_LABEL}</Button>
+            </Panel>
+          </Screen>
+        );
+      }
       return (
         <Screen>
           <Title>Entrar na sala {code}</Title>

@@ -26,6 +26,9 @@ const ITEMS: readonly Item[] = [
 export const ownedItems = (items: Record<string, number>): { item: Item; amount: number }[] =>
   ITEMS.map((item) => ({ item, amount: items[item.id] ?? 0 })).filter(({ amount }) => amount > 0);
 
+/** Os itens conhecidos que um movimento pôs ou tirou. */
+export const movedItems = (items: Record<string, number>): Item[] => ITEMS.filter(({ id }) => (items[id] ?? 0) !== 0);
+
 /** "1 guizo", "1.200 guizos". */
 export const coinsText = (coins: number): string => `${numberText(coins)} ${Math.abs(coins) === 1 ? 'guizo' : 'guizos'}`;
 

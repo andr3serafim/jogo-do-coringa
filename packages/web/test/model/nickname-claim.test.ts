@@ -29,6 +29,12 @@ describe('settleNickname', () => {
     expect(await settleNickname('Bia Souza', null, refuse(error))).toEqual({ kind: 'refused', ...refusal });
   });
 
+  it('conta bloqueada: com ou sem apelido confirmado, não joga', async () => {
+    const error = new HttpError(403, undefined, { code: 'ACCOUNT_BLOCKED' });
+    expect(await settleNickname('Bia Souza', 'Bia', refuse(error))).toEqual({ kind: 'blocked' });
+    expect(await settleNickname('Bia Souza', null, refuse(error))).toEqual({ kind: 'blocked' });
+  });
+
   // Login vencido, pedidos demais, banco fora e rede caída dão no mesmo: não há como saber agora, e ninguém fica sem jogar.
   it.each([
     ['401', new HttpError(401, undefined, { code: 'NO_LOGIN' })],

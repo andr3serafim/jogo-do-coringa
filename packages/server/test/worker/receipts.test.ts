@@ -6,7 +6,7 @@ import { TIMERS } from '../../src/core/timers.ts';
 import type { RoomRecord } from '../../src/core/types.ts';
 import { deliver } from '../../src/worker/bank.ts';
 import { JOAO, MARIA, newSigner } from '../core/login-kit.ts';
-import { get, startGame } from './helpers.ts';
+import { get, rpcOf, startGame } from './helpers.ts';
 import type { TestSocket } from './helpers.ts';
 
 const signer = await newSigner('chave-de-teste', undefined, (env as unknown as { TEST_SIGNER: string }).TEST_SIGNER);
@@ -26,8 +26,9 @@ beforeEach(() => {
   saved = [];
   logs = vi.spyOn(console, 'log').mockImplementation(() => undefined);
   fetched = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
-    // O cartão da cadeira é de outro teste (`card.test.ts`).
-    if (String(url).endsWith('/seat_card')) return Response.json({ level: null, nickname: null });
+    // A conta bloqueada e o cartão da cadeira são de outros testes (`blocked.test.ts`, `card.test.ts`).
+    if (rpcOf(url) === 'is_blocked') return Response.json(false);
+    if (rpcOf(url) === 'seat_card') return Response.json({ level: null, nickname: null });
     const { receipt } = JSON.parse(String(init!.body)) as { receipt: Receipt };
     const res = await answer();
     if (res.ok) saved.push(receipt);

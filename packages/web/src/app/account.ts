@@ -42,6 +42,21 @@ export interface AuthPort {
   wallet(): Promise<unknown>;
   /** Vira a Carta do dia de número `card`. Repetir o mesmo número não vira outra. A resposta vem por validar (`model/wallet.ts`). */
   turnCard(card: number): Promise<unknown>;
+  /** Quantas cartas do correio estão por abrir, ou com um presente por pegar, ainda por validar (`app/mail.ts`). */
+  mail(): Promise<unknown>;
+  /** As cartas do correio, que com isso ficam lidas, ainda por validar (`model/mail.ts`). */
+  letters(): Promise<unknown>;
+  /** Pega o presente da carta `letter`. Repetir não paga de novo. A resposta são as cartas de agora, por validar (`model/mail.ts`). */
+  takeGift(letter: string): Promise<unknown>;
+}
+
+/** O código com que o banco recusa tudo de uma conta bloqueada. */
+export const BLOCKED_CODE = 'BLOCK';
+
+/** O código do erro do banco (`BLOCK`, `42501`, `55000`); `null` se o pedido nem chegou a ele. */
+export function bankCode(error: unknown): string | null {
+  const code = (error as { code?: unknown } | null | undefined)?.code;
+  return typeof code === 'string' ? code : null;
 }
 
 /** Com menos que isto pela frente, o login é renovado antes de ir. */

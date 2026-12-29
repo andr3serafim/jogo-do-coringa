@@ -12,6 +12,7 @@ import { resetPacks } from '../../src/looks/load.ts';
 import { currentNotice, forgetIntent, requestSearch, takeFresh } from '../../src/model/queue-intent.ts';
 import { RoomGate } from '../../src/ui/screens/RoomGate.tsx';
 import { SoundContext, type SoundApi } from '../../src/ui/sound-context.ts';
+import { mailOf } from '../../src/app/mail.ts';
 import { progressOf } from '../../src/app/progress.ts';
 import { progressOfLevel9 } from '../progress-fixtures.ts';
 import { fakeAccount } from './account-harness.tsx';
@@ -200,6 +201,26 @@ describe('entrada: o apelido da conta', () => {
     expect(screen.getByLabelText('Seu apelido')).toHaveFocus();
     expect(api.join).not.toHaveBeenCalled();
     expect(enter()).toBeEnabled();
+  });
+
+  it.each<[string, (fake: Awaited<ReturnType<typeof gate>>, error: HttpError) => Promise<void>]>([
+    ['ao entrar', async ({ api }, error) => void api.join.mockRejectedValue(error)],
+    ['ao reservar o apelido', async ({ claim, user }, error) => {
+      claim.mockRejectedValue(error);
+      await fillNickname(user, 'Bia Souza');
+    }],
+  ])('conta bloqueada %s: o aviso com o treino, sem assento e sem "tente de novo"', async (_when, prepare) => {
+    const fake = await gate();
+    await prepare(fake, new HttpError(403, undefined, { code: 'ACCOUNT_BLOCKED' }));
+    await fake.user.click(enter());
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sua conta está bloqueada' })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Você ainda pode treinar. Para falar com a gente, use o contato em Privacidade.');
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Treinar']);
+    expect(loadSeat(fake.store, CODE)).toBeNull();
+    expect(fake.api.connect).not.toHaveBeenCalled();
+    expect(mailOf(fake.controller).getSnapshot().blocked).toBe(true);
+    await fake.user.click(screen.getByRole('button', { name: 'Treinar' }));
+    expect(window.location.pathname).toBe('/treinar');
   });
 
   it('banco fora: volta ao apelido da conta, avisa, e o próximo toque entra com ele', async () => {

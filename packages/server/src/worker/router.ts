@@ -1,3 +1,4 @@
+import { waitUntil } from 'cloudflare:workers';
 import { CLOSE, HP_CHOICES, LIMITS, generateCode, normalizeCode, normalizeNickname } from '@coringa/protocol';
 import type { XpTable } from '@coringa/protocol';
 import { CreateRoomBodySchema, JoinRoomBodySchema, NicknameBodySchema } from '@coringa/protocol/schemas';
@@ -6,8 +7,9 @@ import { encodePlace, PLACE_HEADER, placeFrom } from '../core/place.ts';
 import { ROOM_LIMITS } from '../core/timers.ts';
 import { sha256Hex } from '../core/tokens.ts';
 import type { LogLine } from '../core/types.ts';
-import { claimNickname, xpTable } from './bank.ts';
+import { claimNickname, countVisit, logBankFailure, xpTable } from './bank.ts';
 import type { BankFailure } from './bank.ts';
+import { isAccountBlocked } from './blocked.ts';
 import { accountFrom, bearerOf } from './login-keys.ts';
 import { QUEUE_NAME } from './queue.ts';
 
@@ -32,6 +34,9 @@ const missingFile = (): Response => new Response('arquivo não encontrado', { st
 const badNickname = (): Response => fail(400, 'BAD_NICKNAME', 'apelido inválido');
 
 const noLogin = (): Response => fail(401, 'NO_LOGIN', 'entre na conta de novo');
+
+/** A web reconhece a recusa por este código, nunca pelo 403. */
+const accountBlocked = (): Response => fail(403, 'ACCOUNT_BLOCKED', 'esta conta está bloqueada');
 
 const unavailable = (): Response => fail(503, 'UNAVAILABLE', 'tente de novo daqui a pouco');
 
@@ -124,6 +129,7 @@ async function createRoom(request: Request, env: Env, ip: string): Promise<Respo
   if ('error' in read) return read.error;
   if (read.hp !== undefined && !HP_CHOICES.includes(read.hp)) return fail(400, 'BAD_HP', 'vida inicial inválida');
   const account = await accountFrom(bearerOf(request), env, Date.now());
+  if (await isAccountBlocked(account, env)) return accountBlocked();
   for (let attempt = 0; attempt < ROOM_LIMITS.createAttempts; attempt += 1) {
     const code = generateCode((n) => crypto.getRandomValues(new Uint8Array(n)));
     const result = await env.ROOMS.getByName(code).create(code, read.nickname, read.hp, read.look, account);
@@ -137,6 +143,7 @@ async function joinRoom(request: Request, env: Env, code: string): Promise<Respo
   const read = await readNicknamed(request, JoinRoomBodySchema);
   if ('error' in read) return read.error;
   const account = await accountFrom(bearerOf(request), env, Date.now());
+  if (await isAccountBlocked(account, env)) return accountBlocked();
   const result = await env.ROOMS.getByName(code).join(read.nickname, read.look, account);
   if (result.ok) return json(result.value, 200);
   switch (result.error) {
@@ -208,8 +215,8 @@ async function queueStats(request: Request, env: Env & { STATS_TOKEN?: string },
   return json(await env.QUEUE.getByName(QUEUE_NAME).stats(days), 200);
 }
 
-function bankDown(fn: string, { status, code }: BankFailure): Response {
-  log({ evt: 'bank.failed', code: '', fn, status, ...(code === undefined ? {} : { reason: code }) });
+function bankDown(fn: string, failure: BankFailure): Response {
+  logBankFailure(fn, failure);
   return unavailable();
 }
 
@@ -239,6 +246,7 @@ async function reserveNickname(request: Request, env: Env, ip: string): Promise<
   if (!isNicknameAllowed(nickname)) return fail(400, 'BLOCKED', 'esse apelido não pode');
   const account = await accountFrom(bearerOf(request), env, Date.now());
   if (account === undefined) return noLogin();
+  if (await isAccountBlocked(account, env)) return accountBlocked();
   const reply = await claimNickname(account, nickname, env);
   if (!reply.ok) return bankDown('claim_nickname', reply);
   const claim = reply.value;
@@ -253,6 +261,28 @@ async function reserveNickname(request: Request, env: Env, ip: string): Promise<
     case 'TOO_SOON':
       return json({ error: 'TOO_SOON', message: 'ainda não dá para trocar de apelido', until: claim.until }, 409);
   }
+}
+
+/** O `signed` do corpo do acesso; `null` se ele não serve. */
+async function readSigned(request: Request): Promise<boolean | null> {
+  try {
+    const body = JSON.parse((await readBody(request)) ?? '') as { signed?: unknown } | null;
+    return typeof body?.signed === 'boolean' ? body.signed : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Um acesso ao jogo (painel, §6): só o próprio site conta, e só vai ao banco se há conta ou não. É sempre 204, sem dizer se contou e sem esperar
+ * o banco. O limite tem chave própria: abrir o jogo não gasta o de entrar em sala.
+ */
+async function visit(request: Request, env: Env, url: URL, ip: string): Promise<Response> {
+  if (request.headers.get('Origin') === url.origin && (await env.JOIN_LIMITER.limit({ key: `visit:${ip}` })).success) {
+    const signed = await readSigned(request);
+    if (signed !== null) waitUntil(countVisit(signed, env).then((reply) => (reply.ok ? undefined : logBankFailure('count_visit', reply))));
+  }
+  return new Response(null, { status: 204 });
 }
 
 export async function handle(request: Request, env: Env): Promise<Response> {
@@ -274,6 +304,9 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   }
   if (url.pathname === '/api/xp') {
     return request.method === 'GET' ? xpWorth(env, ip) : notFound();
+  }
+  if (url.pathname === '/api/visit') {
+    return request.method === 'POST' ? visit(request, env, url, ip) : notFound();
   }
   if (url.pathname === '/api/queue/ws') {
     return request.method === 'GET' ? openQueue(request, env, url, ip) : notFound();

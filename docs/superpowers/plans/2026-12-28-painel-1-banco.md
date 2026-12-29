@@ -12,7 +12,7 @@ devolução entram por `private.deliver`, que já impede pagar duas vezes. A ún
 **Especificação:** `docs/superpowers/specs/2026-12-28-painel-jogadores-design.md` (§3, §4, §5, §8 e a parte 1 do §9). Ponto de partida: `banco-rascunho.sql` e `banco-prova.test.ts.txt`, na
 pasta do protótipo.
 
-**Estado:** aprovado pelo autor em 28/12/2026, com as três recomendações do quadro abaixo. **Aplicada no banco de verdade em 28/12/2026**, como `20261228204724`, depois do ensaio desfeito e da cópia de segurança. Mesclar e publicar esperam um sim próprio. Conferido contra a `main` `ee8b8ebc` em 28/12/2026: o rascunho passa em cima das migrações de hoje (187 testes atuais e os 2 dele), e a última migração do
+**Estado:** aprovado pelo autor em 28/12/2026, com as três recomendações do quadro abaixo. **Aplicada no banco de verdade em 28/12/2026**, como `20261228204724`, depois do ensaio desfeito e da cópia de segurança. Mesclada na `main` no mesmo dia (#128), com o repositório das cópias. Conferido contra a `main` `ee8b8ebc` em 28/12/2026: o rascunho passa em cima das migrações de hoje (187 testes atuais e os 2 dele), e a última migração do
 banco de verdade é a da E3, `20261228161607`.
 
 ## O que o autor decide
@@ -196,7 +196,7 @@ public.take_gift(letter uuid) returns jsonb                       -- o mesmo de 
 - [x] Nenhuma migração nova no banco, nenhuma da E4 a caminho, e ninguém ligando a E3 naquela hora.
 - [x] A migração inteira num bloco que termina em erro e se desfaz, com contas de mentira: uma carta mandada, pega e desfeita, um bloqueio, um acesso e a permissão de cada papel. Conferir depois que `private.letters` não existe e que `private.me()` é a de antes.
 - [x] `copia.yml`, verde. Aplicar, e renomear o arquivo com o número do banco. Conferir: quatro tabelas vazias, saldos e XP iguais aos de antes, o verificador como na decisão 3.
-- [ ] Outra `copia.yml` e, com ela verde, `ensaio.yml`. O autor põe a linha dele em `private.admins`.
-- [ ] Com o sim dele, mesclar o PR do jogo; `testes.yml` da branch das cópias contra a `main`, verde; mesclar o das cópias. Conferir a ponta e apagar o worktree e a branch: o PR 2 ganha os seus.
+- [x] Outra `copia.yml` e, com ela verde, `ensaio.yml`. O autor põe a linha dele em `private.admins`.
+- [x] Com o sim dele, mesclar o PR do jogo; `testes.yml` da branch das cópias contra a `main`, verde; mesclar o das cópias. Conferir a ponta e apagar o worktree e a branch: o PR 2 ganha os seus.
 
 Até o PR 2 estar no ar, ninguém escreve carta nem bloqueio à mão no banco de verdade: não há correio para recebê-los, e a `/privacidade` ainda não fala deles.

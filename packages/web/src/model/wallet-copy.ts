@@ -1,6 +1,6 @@
 // Os textos da Carta do dia e da mochila, os do protótipo aprovado em 27/12/2026 (`docs/superpowers/specs/2026-12-27-guizos-e-carta-direcoes/`). Só a
 // Jornada os importa: no `progress-copy.ts`, que é do JavaScript inicial, eles pesariam nele.
-import { coinsText, ownedItems, prizeText } from './items.ts';
+import { coinsText, movedItems, ownedItems, prizeText } from './items.ts';
 import type { Prize } from './progress.ts';
 import { levelText } from './progress-copy.ts';
 import type { Move, SlotState, Wallet } from './wallet.ts';
@@ -39,7 +39,11 @@ export const EMPTY_BAG_TEXT = 'Os prêmios que não são guizos também ficam aq
 export const LOG_TITLE = 'De onde vieram os guizos';
 export const nextLevelText = (level: number): string => `Ao chegar ao nível ${level}`;
 
-export function moveTitle({ reason, level, won, coins }: Move): string {
+/** As linhas do extrato: o que mexeu no saldo, e o presente que só pôs ou tirou um item. O do nível que só deu um item aparece na mochila. */
+export const shownMoves = (log: readonly Move[]): Move[] =>
+  log.filter(({ reason, coins, items }) => coins !== 0 || (reason === 'GIFT' && movedItems(items).length > 0));
+
+export function moveTitle({ reason, level, won, coins, items }: Move): string {
   switch (reason) {
     case 'GAME':
       return won === null ? 'Partida' : won ? 'Vitória' : 'Derrota';
@@ -47,8 +51,11 @@ export function moveTitle({ reason, level, won, coins }: Move): string {
       return level === null ? 'Nível' : levelText(level);
     case 'CARD':
       return CARD_TITLE;
-    case 'GIFT':
-      return coins < 0 ? 'Acerto' : 'Presente';
+    case 'GIFT': {
+      const names = movedItems(items).map(({ name }) => name);
+      const title = coins < 0 || Object.values(items).some((amount) => amount < 0) ? 'Acerto' : 'Presente';
+      return names.length === 0 ? title : `${title}: ${names.join(', ')}`;
+    }
   }
 }
 
