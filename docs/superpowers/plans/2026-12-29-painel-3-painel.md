@@ -13,8 +13,8 @@ resposta. Toda ação devolve a conta como ficou, e a tela troca a linha por ela
 abaixo muda.
 
 **Estado:** escrito em 29/12/2026 contra a `main` `965677d3`. **Aprovado pelo autor em 29/12/2026, com as nove recomendações do quadro abaixo.** As Tarefas 1 a 6 foram
-feitas em 29/12/2026, na branch `painel/painel`, com a `main` até a `2d6d598c`; da 7, os documentos e as fotos, que esperam o ok dele. Enviar e
-abrir o PR pedem outro sim.
+feitas em 29/12/2026, na branch `painel/painel`, com a `main` até a `2d6d598c`; da 7, os documentos e as fotos, aprovadas por ele no
+mesmo dia, com a linha B da lista no celular. Enviar e abrir o PR pedem outro sim.
 
 **Não muda:** o banco (sem migração), o servidor do jogo, as regras (`RULES_VERSION`) e o protocolo (`PROTOCOL_VERSION`).
 
@@ -202,6 +202,7 @@ act(deed: Deed): Promise<void>; again(): Promise<void>; drop(): Promise<void>
 - [x] O que ficou para trás: no plano do PR 2, a linha "Estado", a última caixa da Tarefa 7 e as da Tarefa 8, menos a do bloqueio de verdade. No desenho, as partes 1 e 2 feitas, e o que este quadro mudou no §3.2, no §3.5, no §3.7 e no §7.
 - [x] Fotos em 360 × 740, 390 × 844 e 1366 × 768, nos dois temas, com 43 contas inventadas: a lista, a ficha, a carta com a pergunta, a janela de bloquear, a conta bloqueada, o histórico e o "Sem resposta". Uma folha por tela.
 - [x] Autorrevisão contra o §3 inteiro, e o advisor. **Parar: mostrar as fotos ao autor.**
+- [x] A linha B no celular, escolhida por ele: o apelido na linha inteira, e a data ou o selo ao lado do saldo (`admin.css`), com o vão até os dígitos medido no `painel.spec.ts`. As folhas da lista refeitas.
 - [ ] Com o ok dele: trazer a `main`, enviar (o pre-push roda o `pnpm check`), abrir o PR e ver `check` e `e2e` verdes na CI.
 
 ### Tarefa 8: no ar (só com o sim do autor, um por passo)

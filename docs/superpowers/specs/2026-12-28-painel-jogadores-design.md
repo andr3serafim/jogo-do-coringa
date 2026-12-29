@@ -57,6 +57,9 @@ De cima para baixo: **Início** e o botão **Histórico** na mesma linha, o tít
 Uma linha por conta, quem jogou por último primeiro: a insígnia do nível com a inicial, o apelido, quando jogou e o saldo. A do autor traz "Você", e a
 bloqueada, o selo "Bloqueada". Sem apelido aparece como "Sem apelido", nunca com o nome do Google nem o e-mail.
 
+No celular, o apelido fica com a largura inteira, e a data ou o selo, embaixo, ao lado do saldo **[A]** (29/12/2026). Difere do protótipo: lá, a
+360 px, o selo cobria os dígitos do saldo.
+
 **Vinte por página [A]**, cortadas no banco: a tela nunca baixa a lista toda. No título, o total de contas; no pé, "21 a 40 de 43", **Anterior** e
 **Próxima**, apagados nas pontas. Trocar de página fecha a ficha aberta e volta ao alto do bloco. Uma página só não mostra os botões.
 
