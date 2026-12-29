@@ -219,7 +219,7 @@ A web da E3 pula motivo e item que não conhece (`parseWallet`, `ownedItems`): o
 
 - [x] A migração inteira num bloco que termina em erro e se desfaz, com contas de mentira e tudo ligado só ali dentro: uma vitória que dá três conquistas, uma carta e a permissão de cada papel. Conferir depois que `cause` não existe.
 - [x] `copia.yml`, verde. Aplicar, e renomear o arquivo com o número do banco. Conferir: `achievements_on` em 0, nenhuma linha `ACHIEVEMENT`, saldos iguais aos de antes. Verificador de segurança: só "RLS ligada sem regra".
-- [ ] Outra `copia.yml` e, com ela verde, `ensaio.yml`. Merge dos dois PRs, com o sim do autor.
+- [x] Outra `copia.yml` e, com ela verde, `ensaio.yml`. Merge dos dois PRs, com o sim do autor.
 
 ---
 
