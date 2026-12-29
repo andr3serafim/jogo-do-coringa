@@ -4,11 +4,19 @@ import type { Medal as MedalColor } from '../../model/progress.ts';
 import { artUrl } from './art.ts';
 import './medal.css';
 
-export function Medal({ medal, id }: { medal: MedalColor; id: AchievementId }) {
+export interface MedalProps {
+  medal: MedalColor;
+  /** A figura; `secreta`: a interrogação. Sem ela, o fundo liso, para onde a medalha é miúda. */
+  id?: AchievementId | 'secreta';
+  /** Por ganhar: em cinza. */
+  dim?: boolean;
+}
+
+export function Medal({ medal, id, dim = false }: MedalProps) {
   return (
-    <span className="cq-medalha" aria-hidden="true">
-      <img src={artUrl(medal)} alt="" draggable={false} />
-      <img src={artUrl(id)} alt="" draggable={false} />
+    <span className="cq-medalha" data-apagada={dim ? '' : undefined} aria-hidden="true">
+      <img src={artUrl(id === undefined ? `${medal}-lisa` : medal)} alt="" draggable={false} />
+      {id === undefined ? null : <img src={artUrl(id)} alt="" draggable={false} />}
     </span>
   );
 }

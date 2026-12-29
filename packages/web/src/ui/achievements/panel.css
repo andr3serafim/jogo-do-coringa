@@ -1,0 +1,44 @@
+/* O painel das conquistas na Jornada: as últimas medalhas, lado a lado. */
+.cq-ultimas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* Uma medalha com o nome em duas linhas, e o dia: a altura com três, e a de quem espera por elas. */
+.cq-ultimas[data-quantas='3'],
+.cq-espera {
+  min-height: 146px;
+}
+
+.cq-espera {
+  display: grid;
+  place-items: center;
+}
+
+.cq-ultimas li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.cq-ultimas .cq-medalha {
+  width: 92px;
+  height: 92px;
+}
+
+.cq-ultimas b {
+  margin-top: 2px;
+  font-size: 14px;
+}
+
+.cq-ultimas[data-quantas='1'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cq-abrir {
+  width: 100%;
+}

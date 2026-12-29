@@ -1,5 +1,6 @@
 // Os textos da Carta do dia e da mochila, os do protótipo aprovado em 27/12/2026 (`docs/superpowers/specs/2026-12-27-guizos-e-carta-direcoes/`). Só a
 // Jornada os importa: no `progress-copy.ts`, que é do JavaScript inicial, eles pesariam nele.
+import { nameOf } from './achievements-copy.ts';
 import { coinsText, movedItems, ownedItems, prizeText } from './items.ts';
 import type { Prize } from './progress.ts';
 import { levelText } from './progress-copy.ts';
@@ -43,7 +44,7 @@ export const nextLevelText = (level: number): string => `Ao chegar ao nível ${l
 export const shownMoves = (log: readonly Move[]): Move[] =>
   log.filter(({ reason, coins, items }) => coins !== 0 || (reason === 'GIFT' && movedItems(items).length > 0));
 
-export function moveTitle({ reason, level, won, coins, items }: Move): string {
+export function moveTitle({ reason, level, won, coins, items, achievement }: Move): string {
   switch (reason) {
     case 'GAME':
       return won === null ? 'Partida' : won ? 'Vitória' : 'Derrota';
@@ -51,8 +52,10 @@ export function moveTitle({ reason, level, won, coins, items }: Move): string {
       return level === null ? 'Nível' : levelText(level);
     case 'CARD':
       return CARD_TITLE;
-    case 'ACHIEVEMENT':
-      return 'Conquista';
+    case 'ACHIEVEMENT': {
+      const name = achievement === null ? null : nameOf(achievement.id);
+      return name === null ? 'Conquista' : `Conquista: ${name}`;
+    }
     case 'GIFT': {
       const names = movedItems(items).map(({ name }) => name);
       const title = coins < 0 || Object.values(items).some((amount) => amount < 0) ? 'Acerto' : 'Presente';
