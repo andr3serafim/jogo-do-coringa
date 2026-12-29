@@ -65,6 +65,9 @@ export interface Draft {
   items: Record<string, 1>;
 }
 
+/** O que o painel faz com uma conta. */
+export type DeedKind = 'send' | 'undo' | 'block' | 'unblock';
+
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** `undefined`: o bloqueio não dá para ler. */

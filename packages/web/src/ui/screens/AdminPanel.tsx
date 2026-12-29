@@ -21,6 +21,7 @@ import {
 import type { Player } from '../../model/admin.ts';
 import { NO_ANSWER_TITLE, numberText, TRY_AGAIN_LABEL } from '../../model/progress-copy.ts';
 import { useAccount } from '../account-context.ts';
+import { PlayerSheet } from '../admin/PlayerSheet.tsx';
 import { useAdmin } from '../admin/useAdmin.ts';
 import { pieceUrl } from '../coins/art.ts';
 import { LevelFrame } from '../level/LevelFrame.tsx';
@@ -65,7 +66,8 @@ function PlayerRow({ player, now, open, disabled, onToggle }: PlayerRowProps) {
 }
 
 function MyPanel() {
-  const { page, now, hidden, failed, asking, arrivals, open, turn, retry, toggle } = useAdmin();
+  const { page, now, hidden, failed, asking, notice, arrivals, open, deed, turn, retry, toggle, act, again, leave } = useAdmin();
+  const busy = deed?.state === 'sending';
   const block = useRef<HTMLElement>(null);
   useEffect(() => {
     if (arrivals === 0) return;
@@ -93,10 +95,16 @@ function MyPanel() {
         <RetryPanel title={NO_ANSWER_TITLE} text={NO_PLAYERS_TEXT} ask={retry} order={1} />
       ) : (
         <MenuPanel ref={block} title={playersTitle(page.total)} order={1}>
+          {notice === null ? null : (
+            <p role="alert" className="menu-erro">
+              {notice}
+            </p>
+          )}
           <ul className="pn-lista">
             {page.players.map((player) => (
               <li key={player.id} data-bloqueada={player.blocked === null ? undefined : ''}>
-                <PlayerRow player={player} now={now} open={open === player.id} disabled={asking} onToggle={() => toggle(player.id)} />
+                <PlayerRow player={player} now={now} open={open === player.id} disabled={asking || busy} onToggle={() => toggle(player.id)} />
+                {open === player.id ? <PlayerSheet player={player} deed={deed} onAct={(next) => void act(next)} onAgain={() => void again()} onLeave={leave} /> : null}
               </li>
             ))}
           </ul>
@@ -113,10 +121,10 @@ function MyPanel() {
           {page.pages === 1 ? null : (
             <nav aria-label={PAGES_LABEL} className="pn-paginas">
               <span role="status">{rangeText(page)}</span>
-              <StampButton size="small" disabled={page.page === 1} onClick={() => void turn(page.page - 1)}>
+              <StampButton size="small" disabled={busy || page.page === 1} onClick={() => void turn(page.page - 1)}>
                 {PREVIOUS_LABEL}
               </StampButton>
-              <StampButton size="small" disabled={page.page === page.pages} onClick={() => void turn(page.page + 1)}>
+              <StampButton size="small" disabled={busy || page.page === page.pages} onClick={() => void turn(page.page + 1)}>
                 {NEXT_LABEL}
               </StampButton>
             </nav>

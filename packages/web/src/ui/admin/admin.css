@@ -74,6 +74,73 @@
   opacity: 0.55;
 }
 
+.pn-ficha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 4px 0 20px;
+}
+
+.pn-numeros {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pn-numeros div {
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 8px 6px;
+  border: 2px solid var(--color-tinta);
+  background: color-mix(in oklab, var(--color-ouro) 16%, var(--color-papel));
+  text-align: center;
+}
+
+.pn-numeros dt {
+  font-size: 13px;
+}
+
+.pn-numeros dd {
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pn-aviso-bloqueio {
+  padding: 10px 12px;
+  border: 2px solid var(--color-vermelho);
+  overflow-wrap: anywhere;
+}
+
+/* O recado do último pedido: a espera, o acerto (verde) ou o que não deu (vermelho). */
+.pn-recado {
+  display: grid;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 2px solid var(--color-tinta);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.pn-recado[data-tom='certo'] {
+  background: color-mix(in oklab, var(--color-cura) 16%, var(--color-papel));
+}
+
+.pn-recado[data-tom='erro'] {
+  border-color: var(--color-vermelho);
+}
+
+.pn-botoes {
+  display: grid;
+  gap: 12px;
+}
+
+.pn-ficha .menu-carimbo {
+  gap: 8px;
+}
+
 .menu-painel:has(.pn-lista) {
   min-width: 0;
   scroll-margin-top: 16px;
@@ -121,6 +188,14 @@
 }
 
 @media (width >= 900px) {
+  .pn-botoes {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .pn-numeros {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
   .menu-coluna:has(.pn-lista) {
     max-width: 46rem;
   }
