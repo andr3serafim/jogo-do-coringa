@@ -3,24 +3,38 @@ import { DEFAULT_MUSIC_VOLUME, MUSIC_MAX_GAIN, musicGain, nextMood, shownLife } 
 
 const IDLE = { playing: false, done: 0, step: 0, total: 0 };
 
-describe('o clima da música segue a vida mais baixa (spec 2026-12-10 §2)', () => {
-  it('com a vida alta dos dois, a calma', () => {
+describe('o clima da música segue a vida mais baixa (specs 2026-12-10 §2 e 2026-12-29 §6)', () => {
+  it('com a vida dos dois acima da metade, a calma', () => {
     expect(nextMood('calma', [500, 420], 500)).toBe('calma');
+    expect(nextMood('calma', [500, 251], 500)).toBe('calma');
   });
 
-  it('abaixo de 10% (49 de 500) de qualquer um, a tensa', () => {
-    expect(nextMood('calma', [500, 49], 500)).toBe('tensa');
+  it('o primeiro que chega a 50% (250 de 500), seja quem for, anima a música', () => {
+    expect(nextMood('calma', [500, 250], 500)).toBe('animada');
+    expect(nextMood('calma', [250, 500], 500)).toBe('animada');
+  });
+
+  it('a animada só volta à calma com todos em 60% ou mais (histerese)', () => {
+    expect(nextMood('animada', [260, 500], 500)).toBe('animada');
+    expect(nextMood('animada', [299, 500], 500)).toBe('animada');
+    expect(nextMood('animada', [300, 500], 500)).toBe('calma');
+  });
+
+  it('abaixo de 10% (49 de 500) de qualquer um, a tensa, venha de onde vier', () => {
+    expect(nextMood('animada', [500, 49], 500)).toBe('tensa');
     expect(nextMood('calma', [12, 500], 500)).toBe('tensa');
   });
 
-  it('exatamente 10% (50) ainda é calma', () => {
-    expect(nextMood('calma', [50, 500], 500)).toBe('calma');
+  it('exatamente 10% (50) ainda não é tensa', () => {
+    expect(nextMood('animada', [50, 500], 500)).toBe('animada');
   });
 
-  it('a tensa só volta à calma com todos em 15% ou mais (histerese)', () => {
+  it('a tensa só cede com todos em 15% ou mais: à animada, ou direto à calma se a vida passou dos 60%', () => {
     expect(nextMood('tensa', [60, 500], 500)).toBe('tensa');
     expect(nextMood('tensa', [74, 500], 500)).toBe('tensa');
-    expect(nextMood('tensa', [75, 500], 500)).toBe('calma');
+    expect(nextMood('tensa', [75, 500], 500)).toBe('animada');
+    expect(nextMood('tensa', [280, 500], 500)).toBe('animada');
+    expect(nextMood('tensa', [300, 500], 500)).toBe('calma');
   });
 
   it('vida zero ou negativa conta como baixa', () => {
