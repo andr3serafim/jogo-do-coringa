@@ -63,6 +63,27 @@ export function PlayerSheet({ player, letterItems, now, deed, onAct, onAgain, on
   }
   return (
     <div className="pn-ficha">
+      {/* Antes do recado: a janela se fecha primeiro, e só então ele pode receber o foco. Atrás dela, a página é inerte. */}
+      <ConfirmDialog
+        open={undoing !== undefined}
+        title={UNDO_TITLE}
+        text={undoing === undefined ? '' : undoText(undoing)}
+        confirmLabel={UNDO_LABEL}
+        onCancel={() => setForm(null)}
+        onConfirm={() => {
+          setForm(null);
+          if (undoing !== undefined) onAct({ kind: 'undo', player: player.id, letter: undoing.id });
+        }}
+      />
+      <BlockDialog
+        player={player}
+        open={form === 'block'}
+        onClose={() => setForm(null)}
+        onConfirm={(reason) => {
+          setForm(null);
+          onAct(reason === null ? { kind: 'unblock', player: player.id } : { kind: 'block', player: player.id, reason });
+        }}
+      />
       <dl className="pn-numeros">
         {numbersOf(player).map(([name, value]) => (
           <div key={name}>
@@ -129,26 +150,6 @@ export function PlayerSheet({ player, letterItems, now, deed, onAct, onAgain, on
           )}
         </>
       )}
-      <ConfirmDialog
-        open={undoing !== undefined}
-        title={UNDO_TITLE}
-        text={undoing === undefined ? '' : undoText(undoing)}
-        confirmLabel={UNDO_LABEL}
-        onCancel={() => setForm(null)}
-        onConfirm={() => {
-          setForm(null);
-          if (undoing !== undefined) onAct({ kind: 'undo', player: player.id, letter: undoing.id });
-        }}
-      />
-      <BlockDialog
-        player={player}
-        open={form === 'block'}
-        onClose={() => setForm(null)}
-        onConfirm={(reason) => {
-          setForm(null);
-          onAct(reason === null ? { kind: 'unblock', player: player.id } : { kind: 'block', player: player.id, reason });
-        }}
-      />
     </div>
   );
 }

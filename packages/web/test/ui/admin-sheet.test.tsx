@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { PlayersPage } from '../../src/model/admin.ts';
 import { bankOf, BLOCKED, crowd, NAMELESS, pageOf, player, ZE } from '../admin-fixtures.ts';
 import { flush } from './account-harness.tsx';
-import { block, button, nowhere, openPanel, pending, refusal, row, sheet, turnTo } from './admin-harness.tsx';
+import { block, button, nowhere, openPanel, pending, refusal, row, sheet, turnTo, watchLineFocus } from './admin-harness.tsx';
 import { seriousViolations } from './support.tsx';
 
 beforeEach(() => void window.history.replaceState(null, '', '/painel'));
@@ -98,6 +98,14 @@ describe('bloquear', () => {
     expect(row(/^Zé TrincaBloqueada/)).toBeInTheDocument();
     expect(sheet()).toHaveTextContent('Bloqueada: Ofendeu gente');
     expect(button('Desbloquear conta')).toBeEnabled();
+  });
+
+  it('o recado só recebe o foco com a janela já fechada', async () => {
+    const answer = pending();
+    const panel = await askToBlock({}, (auth) => auth.adminBlock.mockReturnValue(answer.promise));
+    const focused = watchLineFocus();
+    await confirmBlock(panel, 'Ofendeu gente');
+    expect(focused).toEqual([null]);
   });
 
   it('na própria conta, o botão não existe', async () => {

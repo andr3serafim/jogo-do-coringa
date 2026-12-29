@@ -32,6 +32,9 @@ import { MenuField, MenuSwitch, StampButton } from '../menu/parts.tsx';
 import { DeedLine } from './DeedLine.tsx';
 import type { DeedState } from './useAdmin.ts';
 
+/** Duas cartas com o mesmo conteúdo são a mesma. */
+const contentOf = ({ body, coins, items }: Omit<Draft, 'id'>): string => JSON.stringify([body, coins, items]);
+
 export interface LetterFormProps {
   player: Player;
   letterItems: string[];
@@ -54,7 +57,8 @@ export function LetterForm({ player, letterItems, deed, onAct, onAgain, onLeave,
   const [draft, setDraft] = useState<Draft | null>(null);
   const [checking, setChecking] = useState(false);
   const [coinsOff, setCoinsOff] = useState(false);
-  const last = useRef<{ content: string; id: string } | null>(null);
+  /** O id de cada carta que já se perguntou, pelo conteúdo: quem muda e desfaz a mudança volta à mesma. */
+  const ids = useRef(new Map<string, string>());
   const text = useRef<HTMLTextAreaElement>(null);
   const question = useRef<HTMLParagraphElement>(null);
   const id = useId();
@@ -79,17 +83,19 @@ export function LetterForm({ player, letterItems, deed, onAct, onAgain, onLeave,
     event.preventDefault();
     if (locked) return;
     const words = body.trim();
-    const next: typeof errors = {};
-    if (words === '') next.body = NO_MESSAGE_TEXT;
-    if (coins > COINS_LIMIT) next.coins = TOO_MANY_COINS_TEXT;
-    setErrors(next);
-    onLeave();
-    if (Object.keys(next).length > 0) return;
-    const gift = { coins, items: Object.fromEntries(items.filter((item) => chosen.includes(item.id)).map((item) => [item.id, 1 as const])) };
-    const content = JSON.stringify([words, gift]);
+    const wrong: typeof errors = {};
+    if (words === '') wrong.body = NO_MESSAGE_TEXT;
+    if (coins > COINS_LIMIT) wrong.coins = TOO_MANY_COINS_TEXT;
+    setErrors(wrong);
     // O id recusado não serve mais: ele nunca chegou a ser uma carta desta conta.
-    if (refused !== null || last.current?.content !== content) last.current = { content, id: crypto.randomUUID() };
-    setDraft({ id: last.current.id, body: words, ...gift });
+    if (deed?.state === 'refused' && deed.deed.kind === 'send') ids.current.delete(contentOf(deed.deed.letter));
+    onLeave();
+    if (Object.keys(wrong).length > 0) return;
+    const next = { body: words, coins, items: Object.fromEntries(items.filter((item) => chosen.includes(item.id)).map((item) => [item.id, 1 as const])) };
+    const content = contentOf(next);
+    const letter = ids.current.get(content) ?? crypto.randomUUID();
+    ids.current.set(content, letter);
+    setDraft({ id: letter, ...next });
   }
 
   async function drop() {

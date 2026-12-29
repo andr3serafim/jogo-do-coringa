@@ -5,7 +5,7 @@ import type { Draft, Player } from '../../src/model/admin.ts';
 import { BLOCKED, NAMELESS, pageOf, player, ZE } from '../admin-fixtures.ts';
 import { letter } from '../mail-fixtures.ts';
 import { flush } from './account-harness.tsx';
-import { button, openPanel, pending, refusal, row, sheet } from './admin-harness.tsx';
+import { button, openPanel, pending, refusal, row, sheet, watchLineFocus } from './admin-harness.tsx';
 import { seriousViolations } from './support.tsx';
 
 beforeEach(() => void window.history.replaceState(null, '', '/painel'));
@@ -180,6 +180,37 @@ describe('mandar', () => {
     const ids = drafts(panel).map(({ id }) => id);
     expect(ids[1]).toBe(ids[0]);
     expect(new Set(ids).size).toBe(4);
+  });
+
+  it('desistir de uma mudança e voltar à mesma carta mantém o id: a primeira pode ter chegado', async () => {
+    const panel = await write({}, undefined, (auth) => auth.adminSend.mockRejectedValue(refusal('')));
+    const { user } = panel;
+    await user.type(message(), 'Oi');
+    await send(panel);
+    await user.click(button('Voltar'));
+    await act(flush);
+    await user.type(message(), '!');
+    await ask(panel);
+    await user.click(button('Voltar'));
+    await user.type(message(), '{Backspace}');
+    await send(panel);
+    const [first, second] = drafts(panel);
+    expect(second).toEqual(first);
+  });
+
+  it('a recusa de uma carta não troca o id de outra, que ficou sem resposta', async () => {
+    const panel = await write({}, undefined, (auth) => auth.adminSend.mockRejectedValueOnce(refusal('')).mockRejectedValueOnce(refusal('23505')));
+    const { user } = panel;
+    await user.type(message(), 'Oi');
+    await send(panel);
+    await user.click(button('Voltar'));
+    await act(flush);
+    await user.type(message(), '!');
+    await send(panel);
+    await user.type(message(), '{Backspace}');
+    await send(panel);
+    const [first, , third] = drafts(panel);
+    expect(third).toEqual(first);
   });
 
   it('a carta seguinte tem outro id, mesmo com o texto igual', async () => {
@@ -377,6 +408,16 @@ describe('desfazer', () => {
     expect(screen.getByText('Carta desfeita.')).toHaveFocus();
     expect(row(/^Zé Trinca/)).toHaveTextContent(/190 guizos$/);
     expect(sentLetters()).toHaveLength(1);
+  });
+
+  it('o recado só recebe o foco com a janela já fechada', async () => {
+    const answer = pending();
+    const panel = await askToUndo();
+    panel.auth.adminUndo.mockReturnValueOnce(answer.promise);
+    const focused = watchLineFocus();
+    await yes(panel);
+    expect(screen.getByText('Desfazendo…')).toHaveFocus();
+    expect(focused).toEqual([null]);
   });
 
   it('sem resposta, tentar de novo manda o mesmo id', async () => {
