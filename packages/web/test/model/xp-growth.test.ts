@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameXp } from '../../src/model/game-xp.ts';
 import type { XpGame } from '../../src/model/progress.ts';
-import { growthAt, growthOf, LEVEL_UP, levelBeforeGame, skipTo, XP_GROWTH, type LevelFill } from '../../src/model/xp-growth.ts';
+import { growthAt, growthOf, LEVEL_UP, levelBeforeGame, partyAhead, skipTo, XP_GROWTH, type LevelFill } from '../../src/model/xp-growth.ts';
 import { progressOfLevel9, xpGame } from '../progress-fixtures.ts';
 
 const { waitMs, fillMs, fullMs } = XP_GROWTH;
@@ -74,5 +74,22 @@ describe('growthAt', () => {
     expect(growthAt(growth, 0)).toMatchObject({ from: 0, have: 0, old: false, scene: null });
     expect(growthAt(growth, waitMs)).toMatchObject({ have: 0, scene: 'charge' });
     expect(growthAt(growth, waitMs + LEVEL_UP.totalMs + fillMs)).toMatchObject({ have: 80, done: true });
+  });
+});
+
+describe('partyAhead: ao subir, a comemoração ainda vem ou está na tela', () => {
+  it.each([
+    ['sabendo como o nível de antes estava', { have: 330, need: 500 }, waitMs + fillMs + fullMs],
+    // Aqui o nível novo aparece logo, mas a cena só começa depois da espera.
+    ['sem saber', null, waitMs],
+  ])('%s: até a cena sair', (_, before, scene) => {
+    const growth = growthOf(line({ xp: 150, levelBefore: 8 }, 80, before))!;
+    const end = scene + LEVEL_UP.totalMs;
+    for (const ms of [0, waitMs / 2, scene, scene + LEVEL_UP.hitMs, scene + LEVEL_UP.leaveMs, end - 1]) expect(partyAhead(growthAt(growth, ms))).toBe(true);
+    for (const ms of [end + 1, end + fillMs, end + 60_000]) expect(partyAhead(growthAt(growth, ms))).toBe(false);
+  });
+
+  it('com movimento reduzido, ou reabrindo o painel, não há cena', () => {
+    expect(partyAhead(null)).toBe(false);
   });
 });

@@ -1,14 +1,15 @@
 // O XP no fim da partida online (progressão, §3.6; o do treino está em `training-xp.test.tsx`): a mesa inteira sobre uma sessão de verdade, com o banco de mentira. O painel nunca espera por ele.
 import type { GameResult, PlayerId } from '@coringa/engine';
 import type { Outcome, RoomMessage, XpTable } from '@coringa/protocol';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GAME_WAITS_MS, progressOf } from '../../src/app/progress.ts';
-import type { Progress, XpGame } from '../../src/model/progress.ts';
+import type { Progress, Won, XpGame } from '../../src/model/progress.ts';
 import { loadSeat, saveSeat } from '../../src/model/storage.ts';
 import { LEVEL_UP, XP_GROWTH } from '../../src/model/xp-growth.ts';
 import { PlayTable } from '../../src/ui/table/PlayTable.tsx';
+import { won } from '../achievements-fixtures.ts';
 import { progressOfLevel9, xpGame } from '../progress-fixtures.ts';
 import { prize } from '../wallet-fixtures.ts';
 import { cleanup, connect, seatOf, THEIRS } from './anim-harness.tsx';
@@ -385,6 +386,203 @@ describe('os guizos no fim da partida', () => {
     await end({ ...line({ xp: 0 }), coins: null, card: null });
     expect(box()).toHaveTextContent('Limite de hoje com Caio: esta não vale XP');
     expect(box()).not.toHaveTextContent('guizo');
+  });
+});
+
+describe('as medalhas no fim da partida', () => {
+  const FOUR = [won('estreia', 10), won('achei-alguem', 10), won('primeiro-riso', 15), won('quatro-na-mesa', 5)];
+  const notice = () => box()?.querySelector<HTMLElement>('.cq-aviso') ?? null;
+  const more = () => screen.getByRole('button', { name: /^e mais/ });
+  const list = () => screen.queryByRole('dialog', { name: /medalhas nesta partida$/ });
+  const panelOpen = () => screen.queryByRole('dialog', { name: 'Você venceu' }) !== null;
+
+  /** O fim de uma partida que deu `achievements`, com o banco já respondido. */
+  async function end(achievements: Won[], { game = {}, outcome = {}, options = {}, ...progress }: Partial<Progress> & { game?: Partial<XpGame>; outcome?: Partial<Outcome>; options?: Options } = {}) {
+    const m = mount(options);
+    m.answers({ coins: 480, achievements: true, ...line({ coins: 13, achievements, ...game }), ...progress });
+    await m.finish(outcome);
+    await m.ask(1);
+    return m;
+  }
+
+  it('uma: o nome, os guizos dela e a cor, na região que é lida com o XP, sem botão', async () => {
+    const m = await end([won('por-um-fio', 30, { medal: 'prata' })]);
+    expect(notice()).toHaveTextContent(/^Por um fio\+30 guizosNova medalha de prata$/);
+    expect(notice()?.closest('[role="status"]')).toBe(box());
+    expect([...notice()!.querySelectorAll('.cq-medalha img')].map((img) => img.getAttribute('src'))).toEqual([
+      expect.stringContaining('/prata.webp'),
+      expect.stringContaining('/por-um-fio.webp'),
+    ]);
+    expect(within(notice()!).queryByRole('button')).toBeNull();
+    vi.useRealTimers();
+    expect(await seriousViolations(m.container)).toEqual([]);
+  });
+
+  it('com um título: ele fica no lugar da cor, que só quem ouve a tela recebe', async () => {
+    await end([won('riso-solto', 100, { step: 3, medal: 'ouro', items: { 'titulo-cem-risos': 1 } })]);
+    expect(notice()?.querySelector('.cq-aviso-nota')).toHaveTextContent(/^Nova medalha de ouro\. E o título “Cem Risos”$/);
+    expect(notice()?.querySelector('.cq-aviso-nota .sr-only')).toHaveTextContent('Nova medalha de ouro.');
+  });
+
+  it('quatro: a de maior prêmio e "e mais 3", num botão só', async () => {
+    const m = await end(FOUR);
+    expect(notice()).toHaveTextContent(/^Primeiro riso\+15 guizosNova medalha de bronze e mais 3$/);
+    expect(within(notice()!).getAllByRole('button')).toEqual([more()]);
+    vi.useRealTimers();
+    expect(await seriousViolations(m.container)).toEqual([]);
+  });
+
+  it('as que a web não conhece não aparecem nem entram na conta', async () => {
+    const m = await end([won('do-futuro', 90), won('estreia', 10), won('primeiro-riso', 15)]);
+    expect(notice()).toHaveTextContent(/^Primeiro riso.* e mais 1$/);
+    m.unmount();
+    await end([won('do-futuro', 90)]);
+    expect(box()).toHaveTextContent('+100 XP');
+    expect(notice()).toBeNull();
+  });
+
+  it('na derrota também', async () => {
+    await end([won('fregues-da-feira', 15)], { game: { reason: 'LOSS', xp: 20, fullXp: 20, coins: 2 }, outcome: { result: win('p2') } });
+    expect(notice()).toHaveTextContent(/^Freguês da feira\+15 guizosNova medalha de bronze$/);
+  });
+
+  it('sem valer nada, a frase fala nela, e só com as conquistas ligadas', async () => {
+    const m = await end([], { game: { xp: 0, coins: 0 } });
+    expect(notice()).toBeNull();
+    expect(box()).toHaveTextContent('Limite de hoje com Caio: esta não vale XP, guizos nem conquista');
+    m.unmount();
+    await end([], { game: { xp: 0, coins: 0 }, achievements: false });
+    expect(box()).toHaveTextContent(/Limite de hoje com Caio: esta não vale XP nem guizos$/);
+  });
+
+  describe('ao subir de nível', () => {
+    const UP = { xp: 150, levelBefore: 8, levelAfter: 9 };
+    /** O banco já tinha dito como estava o nível 8: a barra dele enche antes da cena. */
+    async function up(options: Options = {}) {
+      const m = mount(options);
+      m.answers({ games: [], xp: 2530, level: 8, have: 330 });
+      await act(async () => void (await progressOf(m.controller).refresh()));
+      m.answers({ ...line({ ...UP, achievements: FOUR }), coins: 480, achievements: true, xp: 2680, have: 80 });
+      await m.finish();
+      await m.ask(1);
+      return m;
+    }
+    const SCENE_AT = XP_GROWTH.waitMs + XP_GROWTH.fillMs + XP_GROWTH.fullMs;
+    const waits = () => notice()?.closest('.xp-troca')?.hasAttribute('data-espera');
+
+    it('espera a comemoração no lugar dele, sem foco nem toque; e a lista só abre depois que ela sai', async () => {
+      const m = await up();
+      // Já está na página, para nada se mexer depois e para ser lido junto com o XP.
+      expect(notice()).toHaveTextContent('Primeiro riso');
+      expect(waits()).toBe(true);
+      const locked = () => {
+        expect(more()).toBeDisabled();
+        more().focus();
+        expect(more()).not.toHaveFocus();
+        fireEvent.click(more());
+        expect(list()).toBeNull();
+      };
+      locked();
+      await m.wait(SCENE_AT + LEVEL_UP.hitMs + 100);
+      expect(party()).toHaveAttribute('data-subida', 'hit');
+      expect(waits()).toBe(false);
+      locked();
+      await m.wait(GROWN_MS);
+      expect(party()).toBeNull();
+      expect(more()).toBeEnabled();
+      fireEvent.click(more());
+      expect(list()).toBeInTheDocument();
+    });
+
+    it('o Esc que pula a cena não abre nem fecha a lista, nem recolhe o painel', async () => {
+      const m = await up();
+      await m.wait(SCENE_AT + 100);
+      expect(party()).not.toBeNull();
+      const escape = () => fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+      escape();
+      await m.wait(LEVEL_UP.totalMs - LEVEL_UP.leaveMs + 100);
+      expect(party()).toBeNull();
+      expect([list(), panelOpen()]).toEqual([null, true]);
+      fireEvent.click(more());
+      expect(list()).not.toBeNull();
+      escape();
+      expect([list(), panelOpen()]).toEqual([null, true]);
+    });
+
+    it('sem saber como o nível de antes estava, a lista também não abre antes da cena', async () => {
+      const m = await end(FOUR, { game: UP, have: 80 });
+      expect(party()).toBeNull();
+      expect(waits()).toBe(false);
+      expect(more()).toBeDisabled();
+      await m.wait(XP_GROWTH.waitMs + LEVEL_UP.totalMs + 100);
+      expect(more()).toBeEnabled();
+    });
+
+    it('com movimento reduzido, ou reabrindo o painel, já está lá', async () => {
+      const calm = await up({ reduceMotion: true });
+      expect([waits(), party()]).toEqual([false, null]);
+      expect(more()).toBeEnabled();
+      calm.unmount();
+      const m = await up();
+      await m.wait(GROWN_MS);
+      fireEvent.click(screen.getByRole('button', { name: 'Ver a mesa' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Mostrar o resultado' }));
+      expect([waits(), party()]).toEqual([false, null]);
+      expect(more()).toBeEnabled();
+    });
+  });
+
+  describe('a lista', () => {
+    it('traz cada uma com o nome, a frase, os guizos, o título e a cor, a de maior prêmio primeiro', async () => {
+      const m = await end([
+        ...FOUR.slice(0, 1),
+        won('riso-solto', 40, { step: 2, medal: 'prata' }),
+        won('do-futuro', 5),
+        won('riso-solto', 100, { step: 3, medal: 'ouro', items: { 'titulo-cem-risos': 1 } }),
+      ]);
+      fireEvent.click(more());
+      expect(list()).toHaveAccessibleName('3 medalhas nesta partida');
+      // Dois graus da mesma conquista são duas linhas.
+      expect(within(list()!).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+        'Riso solto+100 guizosA graça está em vencer.Título “Cem Risos”Medalha de ouro',
+        'Riso solto+40 guizosA graça está em vencer.Medalha de prata',
+        'Estreia+10 guizosA feira abriu. Pode entrar.Medalha de bronze',
+      ]);
+      expect(list()!.querySelector('.cq-titulo img')).toHaveAttribute('src', expect.stringContaining('titulo'));
+      // Irmã do painel: dentro do XP, seria um diálogo numa região viva.
+      expect(list()!.closest('[role="status"]')).toBeNull();
+      vi.useRealTimers();
+      expect(await seriousViolations(m.container)).toEqual([]);
+    });
+
+    it.each([
+      ['o Esc', () => fireEvent.keyDown(document.activeElement!, { key: 'Escape' })],
+      ['"Voltar"', () => fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))],
+    ])('%s fecha só ela, e o foco volta ao aviso', async (_, close) => {
+      await end(FOUR);
+      more().focus();
+      fireEvent.click(more());
+      expect(list()).toContainElement(document.activeElement as HTMLElement);
+      close();
+      expect([list(), panelOpen()]).toEqual([null, true]);
+      expect(more()).toHaveFocus();
+    });
+
+    it('a revanche que começa a leva embora, e o fim seguinte não a reabre', async () => {
+      const m = await end(FOUR);
+      fireEvent.click(more());
+      expect(list()).not.toBeNull();
+      await act(async () => {
+        m.connection.emitRoom(roomMessage({ status: 'PLAYING', seats: m.seats, gameNo: 2 }));
+        await flush();
+      });
+      expect(document.querySelector('dialog[open]')).toBeNull();
+      m.answers({ coins: 480, achievements: true, games: [xpGame({ code: CODE, gameNo: 2, achievements: FOUR.slice(0, 2) })] });
+      await m.finish({ gameNo: 2 });
+      await m.ask(1);
+      expect(more()).toHaveTextContent('e mais 1');
+      expect(list()).toBeNull();
+    });
   });
 });
 

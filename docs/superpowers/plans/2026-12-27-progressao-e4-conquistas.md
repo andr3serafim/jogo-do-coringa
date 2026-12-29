@@ -269,6 +269,9 @@ O protótipo não mostrou estes seis. O autor aprovou todos em 28/12/2026, como 
 
 ## Regras desta parte
 
+**Um PR por tarefa (regra do autor, 29/12/2026).** Cada tarefa tem a sua sessão, a sua branch e o seu PR, mesclado com a CI verde antes de a sessão fechar; não fica branch nem worktree esperando a Tarefa 14. As Tarefas 7, 8 e 9 foram juntas no primeiro. Até a virada, as conquistas seguem desligadas
+no banco, e nada disto aparece.
+
 - **Conquistas desligadas, ou um banco que ainda não as manda** (`progress.achievements` falso): toda tela fica como na E3, e `my_achievements` nem é pedida. `/conquistas` leva à Jornada, com `replace`; o convidado também, e lá está o convite para entrar.
 - **Desligado não é falha.** `my_achievements` nula quer dizer desligadas; sem resposta é outra coisa, e mostra "Tentar de novo".
 - A meta, a cor, os guizos, o título e o que já foi ganho vêm do banco. Da web são o nome, a frase, a condição, o grupo e a figura. Ganha é a que tem `at`, e nunca a que tem `have` maior que a meta.
@@ -368,19 +371,25 @@ export function askAchievements(controller: AccountController): Promise<Achievem
 
 **Entrega:** `<MedalNotice won={…} onMore={…} />`, `<MedalList open={…} won={…} onClose={…} />` e `XpResult` com `onMedals?: () => void`. Quem guarda se a lista está aberta é o `PlayTable`, sob a mesma condição do painel do fim.
 
-- [ ] Testes do aviso: uma medalha, "Nova medalha de prata" e os guizos dela; com título, "E o título “Cem Risos”" e a cor só para quem ouve; quatro, a de maior prêmio e "e mais 3"; só desconhecidas, nada; no treino; na derrota; ao subir de nível. Está na região viva do XP e é lido junto.
-- [ ] Testes da lista: o título "4 medalhas nesta partida"; cada uma com nome, frase, guizos e título; dois graus da mesma conquista são duas linhas; o Esc e "Voltar" fecham só ela, com o painel ainda aberto e o foco de volta no botão; a revanche que começa a fecha.
-- [ ] O aviso inteiro abre a lista ao toque; para o teclado e o leitor de tela, o botão é um só.
-- [ ] Testes das frases: "Limite de hoje com Caio: esta não vale XP, guizos nem conquista"; treino com o limite gasto, "Você chegou ao limite de hoje no treino: esta vitória não vale XP nem conquista"; **treino que alcança o limite e ainda paga algum XP conta**, e fica com a
+- [x] Testes do aviso: uma medalha, "Nova medalha de prata" e os guizos dela; com título, "E o título “Cem Risos”" e a cor só para quem ouve; quatro, a de maior prêmio e "e mais 3"; só desconhecidas, nada; no treino; na derrota; ao subir de nível. Está na região viva do XP e é lido junto.
+- [x] Testes da lista: o título "4 medalhas nesta partida"; cada uma com nome, frase, guizos e título; dois graus da mesma conquista são duas linhas; o Esc e "Voltar" fecham só ela, com o painel ainda aberto e o foco de volta no botão; a revanche que começa a fecha.
+- [x] O aviso inteiro abre a lista ao toque; para o teclado e o leitor de tela, o botão é um só.
+- [x] Testes das frases: "Limite de hoje com Caio: esta não vale XP, guizos nem conquista"; treino com o limite gasto, "Você chegou ao limite de hoje no treino: esta vitória não vale XP nem conquista"; **treino que alcança o limite e ainda paga algum XP conta**, e fica com a
   frase de hoje; conquistas desligadas, todas as de hoje. Mais as duas aprovadas lá em cima: convidados sem XP e partida incompleta.
-- [ ] `xp-result.css`: o painel com XP vai a 96dvh em qualquer largura. "A virada" e a história saem pelas quatro regras de altura do `novo.css`, que valem junto com a que já existe para menos de 660 px. A lista, a 90dvh, com só o meio rolando.
-- [ ] **A comemoração do nível (PR 126, na `main` desde 28/12/2026, depois deste plano).** A região do XP agora é a `XpRegion`, a barra cresce e, ao subir de nível, a cena `LevelUp` cobre a tela por uns três segundos. Pela regra que a E3 já segue com o prêmio do
+- [x] `xp-result.css`: o painel com XP vai a 96dvh em qualquer largura. "A virada" e a história saem pelas quatro regras de altura do `novo.css`, que valem junto com a que já existe para menos de 660 px. A lista, a 90dvh, com só o meio rolando.
+- [x] **A comemoração do nível (PR 126, na `main` desde 28/12/2026, depois deste plano).** A região do XP agora é a `XpRegion`, a barra cresce e, ao subir de nível, a cena `LevelUp` cobre a tela por uns três segundos. Pela regra que a E3 já segue com o prêmio do
   nível (`LevelPrize`), o que a partida deu não aparece antes dela: ao subir, o aviso entra em `<Turn old={null}>`, no lugar dele desde o começo, para nada se mexer. Sem subir de nível, aparece logo.
   - `Turn` só o deixa transparente (`opacity: 0`), e o "e mais 3" é um botão: enquanto espera, não pode receber foco nem toque. Use `inert` ou `disabled` enquanto `useGrowing()?.old`, e teste as duas coisas.
   - `old` cai na batida da cena, e a `LevelUp` ainda fica uns dois segundos por cima, engolindo Tab, Enter, espaço e Esc: a lista só abre depois que ela sai. Teste o Esc que pula a cena: ele não pode abrir nem fechar a lista.
   - Com movimento reduzido, ou reabrindo o painel, não há cena: o aviso já está lá.
   - As fotos do protótipo são de antes disso e mostram o fim já parado, que é como a tela termina. O que o autor aprovou não muda.
-- [ ] Ver falhar, escrever, ver passar. Commit.
+- [x] Ver falhar, escrever, ver passar. Commit.
+
+**Saiu diferente do escrito aqui (29/12/2026):**
+
+- A lista não abre enquanto `partyAhead` (`model/xp-growth.ts`) disser que a comemoração vem ou está na tela. `useGrowing()?.old` não basta: sem saber como o nível de antes estava, ele já nasce falso, e a cena só começa 700 ms depois. O botão fica `disabled`, e não `inert`, para o texto
+  seguir lido na região viva.
+- Uma quinta regra de altura, no celular: com medalha e o aviso de que a partida não foi guardada, a história sai inteira. Sem ela, com apelidos longos e a revanche pedida, "Nova sala" e "Voltar ao início" ficavam fora da tela em 360 × 640 e em 390 × 844. O protótipo não tinha esse caso.
 
 ### Tarefa 10: a tela `/conquistas`
 

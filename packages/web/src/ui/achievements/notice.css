@@ -1,0 +1,99 @@
+/* O aviso das medalhas e a lista delas, por cima do painel do fim. As regras de altura do painel moram no `xp-result.css`. */
+.cq-aviso {
+  position: relative;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+
+.cq-aviso .cq-medalha {
+  width: 54px;
+  height: 54px;
+  margin: -3px;
+  /* Chega por último, só com escala. */
+  animation: cq-chega 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.5s backwards;
+}
+
+.cq-aviso-nome {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cq-aviso-nome b {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.cq-aviso-nota {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.cq-aviso-nota button {
+  min-height: 24px;
+  color: var(--color-ouro);
+  font-weight: 750;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* O dedo acerta o aviso inteiro, não só as três palavras. */
+.cq-aviso-nota button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+@keyframes cq-chega {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+/* São até oito de uma vez: só a lista rola; o título e o Voltar ficam. */
+.cq-dialogo {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  max-height: 90dvh;
+  overflow: hidden;
+}
+
+.cq-dialogo:not([open]) {
+  display: none;
+}
+
+.cq-dialogo-tit {
+  font-family: var(--font-madeira);
+  font-size: 21px;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.cq-dialogo .cq-lista {
+  overflow-y: auto;
+  margin-inline: -6px;
+  padding-inline: 6px;
+}
+
+.cq-dialogo .cq {
+  align-items: center;
+  grid-template-columns: 62px minmax(0, 1fr);
+  padding: 8px 0;
+}
+
+.cq-dialogo .cq > .cq-medalha {
+  width: 66px;
+  height: 66px;
+  margin: -2px;
+}

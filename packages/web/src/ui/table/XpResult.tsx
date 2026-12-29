@@ -1,15 +1,18 @@
 // O XP na faixa do fim da partida, logo abaixo do carimbo (progressão, §3.6): quanto entrou ou saiu, o nível e a barra; ao subir, o retrato na
-// insígnia. Os guizos vêm junto: os da partida sob o XP (ou ao lado, ao subir) e os do nível à parte. É uma região viva: o número costuma chegar
-// depois de o painel abrir.
+// insígnia. Os guizos vêm junto: os da partida sob o XP (ou ao lado, ao subir) e os do nível à parte. A última linha é a das medalhas que ela deu. É
+// uma região viva: o número costuma chegar depois de o painel abrir.
 import type { Outcome } from '@coringa/protocol';
 import { Fragment, useEffect, useState } from 'react';
+import { knownWon } from '../../model/achievements.ts';
 import { SIGN_IN_FAILED, SIGN_IN_LABEL } from '../../model/copy.ts';
-import { guestNote, levelStart, xpNote, type GameXp } from '../../model/game-xp.ts';
-import { levelText, numberText, TRAINING_LIMIT_TEXT, TRAINING_LOST_TEXT, xpText } from '../../model/progress-copy.ts';
+import { cappedNote, guestNote, levelStart, xpNote, type GameXp } from '../../model/game-xp.ts';
+import { levelText, numberText, TRAINING_LOST_TEXT, xpText } from '../../model/progress-copy.ts';
 import { ownedItems } from '../../model/items.ts';
 import type { Prize } from '../../model/progress.ts';
 import { rankOf } from '../../model/ranks.ts';
+import { partyAhead } from '../../model/xp-growth.ts';
 import { useAccount } from '../account-context.ts';
+import { MedalNotice, type MedalNoticeProps } from '../achievements/MedalNotice.tsx';
 import { useAnim } from '../anim/context.ts';
 import { pieceUrl } from '../coins/art.ts';
 import { Coins } from '../coins/Coin.tsx';
@@ -25,13 +28,15 @@ export interface XpResultProps {
   outcome: Outcome;
   /** O apelido do oponente, para o limite do dia com a mesma pessoa. */
   opponent: string;
+  /** Abre a lista das medalhas da partida. Ela é de quem monta o painel: aqui dentro, seria um diálogo numa região viva. */
+  onMedals?: () => void;
 }
 
-export function XpResult({ xp, outcome, opponent }: XpResultProps) {
+export function XpResult(props: XpResultProps) {
   const { reduced } = useAnim();
   return (
-    <XpRegion xp={xp} state={stateOf(xp)} reduced={reduced}>
-      <Content xp={xp} outcome={outcome} opponent={opponent} />
+    <XpRegion xp={props.xp} state={stateOf(props.xp)} reduced={reduced}>
+      <Content {...props} />
     </XpRegion>
   );
 }
@@ -39,7 +44,7 @@ export function XpResult({ xp, outcome, opponent }: XpResultProps) {
 const STATE = { waiting: 'espera', late: 'nota', midway: 'nota', lost: 'nota', guest: 'convite', capped: 'linha', line: 'linha' } as const;
 const stateOf = (xp: GameXp): string => (xp.kind === 'line' && xp.line.levelAfter > xp.line.levelBefore ? 'subiu' : STATE[xp.kind]);
 
-function Content({ xp, outcome, opponent }: XpResultProps) {
+function Content({ xp, ...game }: XpResultProps) {
   switch (xp.kind) {
     case 'waiting':
       return (
@@ -61,11 +66,11 @@ function Content({ xp, outcome, opponent }: XpResultProps) {
     case 'lost':
       return <p className="xp-nota">{TRAINING_LOST_TEXT}</p>;
     case 'capped':
-      return <Gain {...xp} xp={0} note={TRAINING_LIMIT_TEXT} />;
+      return <Capped xp={xp} />;
     case 'guest':
       return <GuestXp worth={xp.worth} won={xp.won} />;
     case 'line':
-      return <Line xp={xp} outcome={outcome} opponent={opponent} />;
+      return <Line xp={xp} {...game} />;
   }
 }
 
@@ -157,6 +162,16 @@ function Gain({ xp, coins = 0, level, have, need, from, note }: GainProps) {
   );
 }
 
+function Capped({ xp }: { xp: Extract<GameXp, { kind: 'capped' }> }) {
+  const { progress } = useProgress();
+  return <Gain {...xp} xp={0} note={cappedNote(progress?.achievements === true)} />;
+}
+
+/** Ao subir de nível, a lista só abre depois da comemoração: aberta antes, a cena correria atrás dela, engolindo o Esc que a fecha. */
+function LevelUpMedals(props: MedalNoticeProps) {
+  return <MedalNotice {...props} locked={partyAhead(useGrowing())} />;
+}
+
 /** O que o nível novo deu: os guizos e, se houver, os itens que a web conhece. Só aparece com ele, depois que a barra do de antes enche. */
 function LevelPrize({ prize }: { prize: Prize | null }) {
   if (prize === null) return null;
@@ -177,7 +192,12 @@ function LevelPrize({ prize }: { prize: Prize | null }) {
   );
 }
 
-function Line({ xp: { line, level, have, need }, outcome, opponent }: { xp: Extract<GameXp, { kind: 'line' }>; outcome: Outcome; opponent: string }) {
+function Line({
+  xp: { line, level, have, need },
+  outcome,
+  opponent,
+  onMedals,
+}: Omit<XpResultProps, 'xp'> & { xp: Extract<GameXp, { kind: 'line' }> }) {
   const { account } = useAccount();
   const { store, progress } = useProgress();
   // A saída vista aqui não volta como aviso no Início. Se há uma mais velha por ver, o aviso fica: ele conta as duas.
@@ -211,9 +231,20 @@ function Line({ xp: { line, level, have, need }, outcome, opponent }: { xp: Extr
           </p>
           <LevelPrize prize={line.prize} />
         </div>
+        {/* Como o prêmio do nível, só aparece com ele. Sem medalha que se conheça, nem a linha existe. */}
+        {knownWon(line.achievements).length === 0 ? null : (
+          <Turn old={null}>
+            <LevelUpMedals won={line.achievements} onMore={onMedals} />
+          </Turn>
+        )}
       </>
     );
   }
-  const note = xpNote(line, outcome, opponent, progress !== null && progress.coins !== null);
-  return <Gain xp={line.xp} coins={line.coins} level={level} have={have} need={need} from={from} note={note} />;
+  const note = xpNote(line, outcome, opponent, { coins: progress !== null && progress.coins !== null, achievements: progress?.achievements === true });
+  return (
+    <>
+      <Gain xp={line.xp} coins={line.coins} level={level} have={have} need={need} from={from} note={note} />
+      <MedalNotice won={line.achievements} onMore={onMedals} />
+    </>
+  );
 }

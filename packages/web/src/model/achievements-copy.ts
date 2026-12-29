@@ -2,6 +2,7 @@
 // meta, a cor e o prêmio vêm do banco. Só a mesa, a Jornada e `/conquistas` importam isto: não entra no JavaScript inicial. Conquista nova: o texto
 // aqui, no lugar que ela tem no catálogo do banco, e a figura em `art/gerador/conquistas.ts`.
 import { numberText } from './progress-copy.ts';
+import type { Medal } from './progress.ts';
 
 interface Copy<Id extends string> {
   /** O nome no banco, que é também o da figura (`ui/achievements/art.ts`). */
@@ -117,3 +118,13 @@ export type AchievementId = (typeof LIST)[number]['list'][number]['id'];
 export type AchievementCopy = Copy<AchievementId>;
 
 export const GROUPS: readonly Group<AchievementId>[] = LIST;
+
+const BY_ID = new Map<AchievementId, AchievementCopy>(GROUPS.flatMap(({ list }) => list).map((copy) => [copy.id, copy]));
+export const copyOf = (id: AchievementId): AchievementCopy => BY_ID.get(id)!;
+
+export const newMedalText = (medal: Medal): string => `Nova medalha de ${medal}`;
+export const medalText = (medal: Medal): string => `Medalha de ${medal}`;
+/** O botão do aviso, com as que ele não mostra. */
+export const moreText = (count: number): string => `e mais ${count}`;
+/** O título da lista, que só abre com duas ou mais. */
+export const medalsTitle = (count: number): string => `${count} medalhas nesta partida`;
