@@ -194,8 +194,8 @@ askLetters(controller): Promise<MailAnswer>; askGift(controller, letter: string)
 ### Tarefa 7: a privacidade, os documentos, as fotos e o PR
 
 - [x] O texto da `/privacidade` aprovado no quadro. `CLAUDE.md` da web (uma seção curta do correio e do bloqueio) e do servidor (a única pergunta que segura quem joga, e por quê; o acesso).
-- [ ] Fotos em 360 × 740, 390 × 844 e 1366 × 768, nos dois temas: o Início com o envelope, o Início bloqueado, o correio com cartas, o vazio, a recusa em Jogar online e a `/privacidade`. Uma folha por tela.
-- [ ] Autorrevisão contra o §4, o §6 e o §7, e o advisor. **Parar: mostrar o texto e as fotos ao autor.**
+- [x] Fotos em 360 × 740, 390 × 844 e 1366 × 768, nos dois temas: o Início com o envelope, o Início bloqueado, o correio com cartas, o vazio, a recusa em Jogar online e a `/privacidade`. Uma folha por tela.
+- [x] Autorrevisão contra o §4, o §6 e o §7, e o advisor. **Parar: mostrar o texto e as fotos ao autor.**
 - [ ] Com o ok dele: trazer a `main`, enviar (o pre-push roda o `pnpm check`), abrir o PR e ver `check` e `e2e` verdes na CI.
 
 ### Tarefa 8: no ar (só com o sim do autor, um por passo)
