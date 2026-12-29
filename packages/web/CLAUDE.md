@@ -43,7 +43,7 @@
   `/privacidade` no mesmo PR. Banco: `supabase/LEIAME.md`.
 - Quem fala com o servidor do jogo recebe o login por `AccountController.login`, nunca lê o token direto: ele renova o que vai vencer, espera no
   máximo 2 s e nunca rejeita. Cabeçalho ao criar e entrar; na busca, a primeira mensagem. Nunca no endereço.
-- No E2E use `mockAccount` (`signedIn`, `games`, `progress`, `wallet`, `turn`, `achievements`, `mail`, `letters`, `take`, `blocked`), e nos testes de tela `fakeAccount` (`test/ui/account-harness.tsx`): nenhum fala com o projeto real.
+- No E2E use `mockAccount` (`signedIn`, `games`, `progress`, `wallet`, `turn`, `achievements`, `mail`, `letters`, `take`, `blocked`, `rpc`), e nos testes de tela `fakeAccount` (`test/ui/account-harness.tsx`): nenhum fala com o projeto real.
 
 ## Nível e XP
 
@@ -99,12 +99,27 @@
 - Quem recusa a conta bloqueada é o servidor. O `blocked` do `MailStore` (`app/mail.ts`) só escolhe o que aparece: nunca impede de tentar jogar, ou quem
   foi desbloqueado ficaria preso na aba velha. A recusa se reconhece pelo código (`ACCOUNT_BLOCKED` do servidor do jogo, `saysBlocked`; `BLOCK` do banco,
   `bankCode`), nunca pelo 403.
-- Tela nova que a bloqueada não pode usar mostra o `BlockedPanel`, sem "Tentar de novo".
+- Tela nova que a bloqueada não pode usar mostra o `BlockedPanel`, sem "Tentar de novo". A exceção é o painel (abaixo).
 - O envelope conta carta por ler e presente por pegar. Ler marca as cartas, mas a resposta ainda as traz `read: false`: `noteCount` recebe só as com
   presente à espera (`giftWaits`), e os ids novos se somam, nunca se trocam.
 - `--aviso-alto` (`account.css`) é a altura do aviso do Início, com o vão. Mudou o texto, meça de novo: o `conta.spec.ts` confere a rolagem.
 - Os textos da tela moram em `model/mail-copy.ts`, que só ela importa (smoke). Item novo na carta segue a regra dos guizos.
 - O acesso (`app/visit.ts`) só conta no site publicado, uma vez a cada 30 min por navegador, e diz só se há conta.
+
+## Painel (`/painel`, `src/ui/admin/`)
+
+- Quem protege é o banco: `42501` ou `BLOCK`, em qualquer resposta, troca a tela inteira pelo `NotFound`, também para quem administra e foi bloqueado: o
+  aviso de bloqueio diria que ali há um painel. Pelo mesmo motivo, até a primeira resposta só há o "Carregando…".
+- Recusa é a lista fechada de `app/admin.ts` (`REFUSALS`). O resto é "sem resposta", que se repete sem risco. Nunca `bankCode(error) !== null`: sem rede, o
+  cliente do Supabase devolve código vazio, e com a sessão vencida, `PGRST303`.
+- Toda ação devolve a conta como ficou, e a tela troca a linha por ela, sem fazer conta de saldo. Um pedido que escreve por vez (`useAdmin`).
+- O id da carta é do conteúdo (`LetterForm`): a mesma carta leva o mesmo em toda tentativa, e a que mudou, outro. Um id novo para a mesma carta
+  daria o presente duas vezes.
+- No `PlayerSheet`, as janelas vêm antes do recado: atrás de um diálogo aberto a página é inerte, e o foco se perderia. O jsdom não vê isso; o
+  `painel.spec.ts`, sim.
+- Os textos moram em `model/admin-copy.ts`, que só a tela importa (`ADMIN_MARKS`, no smoke).
+- O `painel.spec.ts` roda contra as migrações de verdade (`e2e/bank-rpc.ts`, pelo `rpc` do `mockAccount`). Com uma tela aberta, tudo o que toca o banco entra
+  na fila (`inLine`), a limpeza entre os testes também: o `Bank.as` troca de conta em passos separados.
 
 ## Interface
 
@@ -117,6 +132,7 @@
 - Arrastar é só um caminho a mais: toque e teclado continuam iguais, e o gesto (`useCardDrag`) não sabe regra. Nos testes, durante o arrasto `[data-card-id]` acha duas cartas (o fantasma é um clone).
 - Mudou a duração da cura: mude no protocolo (`HEAL_MS`, `healsMs` em `stepAllowanceMs`, que servidor e treino leem), nunca só na web. O mesmo vale para a saída de fileira ao cemitério (`ROW_EXIT_MS`, `rowExitsMs`; `ROW_EXIT.beatMs` o lê). Instantes em `model/heal-motion.ts`; os da intro em `model/intro.ts`, nunca no CSS.
 - Abertura com os decks (partida 1 de toda sala online; `opening` no código, `peleja` no CSS e no som): a duração é `OPENING_MS`, no protocolo, que o servidor soma à folga da largada; instantes em `model/opening.ts`. Quem decide se ela toca é o ouvinte da sessão no `RoomGate`, antes de a tela desenhar o `state`: num efeito, a mesa piscaria. Sem o pedaço ou com a aba escondida, a mesa abre direto. No E2E a marca `coringa:abertura` a desliga; só o `peleja.spec.ts` a vê.
+- Sorteio da iniciativa (toda partida online e de treino, revanche inclusive; fora do tutorial e do replay; `drawing` no código, `sorteio` no CSS e no som): só mostra o que o `createGame` sorteou, sobre a mesa travada. A duração é `INITIATIVE_DRAW_MS`, no protocolo, que o servidor e a `LocalRoom` somam à folga da largada; instantes, voltas e freada em `model/initiative-draw.ts`, nunca no CSS. A ponta para sempre no lado de quem ganhou, e o giro sai do código da sala e do número da partida, igual nos dois lados. Sem o pedaço ou com a aba escondida, a mesa abre direto, com a espada no retrato. A marca `coringa:abertura` também o desliga; só o `peleja.spec.ts` o vê.
 - Animação só com `translate`/`scale`/`opacity` na cura; sem `filter` nem sombra com desfoque.
 
 ## Sons fora da partida

@@ -59,6 +59,8 @@ const DUCKING_CUES: ReadonlySet<Cue> = new Set<Cue>([
   'slot-giro',
   'slot-fanfarra',
   'slot-fanfarra-especial',
+  // O sorteio da iniciativa: as tachas têm de se ouvir.
+  'sorteio-giro',
   // Fora da partida, sobre o tema: entrar na fila, e o oponente (ou o amigo) que chega, que chama quem largou o celular.
   'busca',
   'oponente',

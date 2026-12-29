@@ -14,6 +14,9 @@ export const sessionOf = (id = 'u1', user_metadata: object = {}, email?: string)
 /** O que o banco responde a tudo, menos às partidas, quando a conta está bloqueada. */
 export const blockedError = (): Error => Object.assign(new Error('esta conta está bloqueada'), { code: 'BLOCK' });
 
+/** O que o banco responde às funções do painel a quem não administra. */
+export const refusedError = (): Error => Object.assign(new Error('permissão negada'), { code: '42501' });
+
 export type FakeAuth = { [K in keyof AuthPort]: Mock<AuthPort[K]> };
 
 export interface AccountOptions {
@@ -37,15 +40,20 @@ export interface AccountOptions {
   mail?: unknown;
   letters?: unknown;
   taken?: unknown;
+  /** O que as funções do painel respondem: a página, o histórico e a conta depois de uma ação (padrão: a recusa, como a qualquer pessoa). */
+  players?: unknown;
+  history?: unknown;
+  changed?: unknown;
   /** A conta está bloqueada: o banco recusa tudo dela, menos as partidas, sair e excluir. */
   blocked?: boolean;
 }
 
-export function fakeAccount({ signedIn = true, data = {}, email, store = safeStore(undefined).store, games = [], progress = null, training = { xp: 0 }, wallet = null, turn = null, achievements = null, mail = 0, letters = { letters: [], coins: null }, taken = letters, blocked = false }: AccountOptions = {}) {
+export function fakeAccount({ signedIn = true, data = {}, email, store = safeStore(undefined).store, games = [], progress = null, training = { xp: 0 }, wallet = null, turn = null, achievements = null, mail = 0, letters = { letters: [], coins: null }, taken = letters, players, history, changed, blocked = false }: AccountOptions = {}) {
   if (signedIn) store.set(ACCOUNT_KEY, sessionOf('u1', data, email));
   /** As linhas da conta, da mais nova para a mais velha. */
   const rows: GameRow[] = games.map((game) => ({ id: game.id, data: game }));
   const reply = (value: unknown) => () => (blocked ? Promise.reject(blockedError()) : Promise.resolve(value));
+  const adminReply = (value: unknown) => (value === undefined && !blocked ? () => Promise.reject(refusedError()) : reply(value));
   const drop = (keep: (row: GameRow) => boolean) => void rows.splice(0, rows.length, ...rows.filter(keep));
   const auth: FakeAuth = {
     signIn: vi.fn(() => Promise.resolve()),
@@ -75,6 +83,12 @@ export function fakeAccount({ signedIn = true, data = {}, email, store = safeSto
     mail: vi.fn(reply(mail)),
     letters: vi.fn(reply(letters)),
     takeGift: vi.fn(reply(taken)),
+    adminPlayers: vi.fn(adminReply(players)),
+    adminHistory: vi.fn(adminReply(history)),
+    adminSend: vi.fn(adminReply(changed)),
+    adminUndo: vi.fn(adminReply(changed)),
+    adminBlock: vi.fn(adminReply(changed)),
+    adminUnblock: vi.fn(adminReply(changed)),
   };
   const load = vi.fn(() => Promise.resolve(auth as AuthPort));
   const controller = new AccountController({ store, loadAuth: load, origin: 'https://jogo.test' });

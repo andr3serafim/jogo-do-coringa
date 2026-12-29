@@ -97,6 +97,8 @@ export interface TableProps {
   hint?: TableHint;
   /** O título da mesa (só para leitor de tela): com a ref, ele fica focável por código, e a tela leva o foco a ele ao abrir. */
   titleRef?: RefObject<HTMLHeadingElement | null>;
+  /** O sorteio da iniciativa está no ar, por cima da mesa: ela espera, inerte. `held`, a espada ainda não chegou ao retrato. */
+  drawing?: { held: boolean } | null;
 }
 
 const NO_TARGETS: ReadonlySet<string> = new Set();
@@ -135,6 +137,7 @@ function TableView({
   tutorial,
   hint,
   titleRef,
+  drawing = null,
 }: TableProps & { state: StateMessage }) {
   const { room, marks, marksBaseSeq, history } = snapshot;
   const { view } = state;
@@ -254,7 +257,7 @@ function TableView({
 
   const theirs = room?.seats.find((seat) => seat.playerId !== me);
   // A nuvem de pensamento no retrato dele (2026-12-22): a decisão pendente é do oponente, ele está na sala e a mesa está parada; fora do replay.
-  const thinking = !replay && !busy && theirs?.connected !== false && opponentDeciding(view);
+  const thinking = !replay && !busy && !drawing?.held && theirs?.connected !== false && opponentDeciding(view);
   const names = tableNames(room, me);
   // O relógio: o número mora no placar; "Tempo esgotado", o turno pausado e os anúncios, na faixa do meio.
   // O prazo mostrado é o encurtado pelo giro do Slot (`liveDeadline`); a chave do anúncio e da urgência segue no `state.deadline`.
@@ -283,6 +286,7 @@ function TableView({
     <TableUiContext value={ui}>
       <main
         aria-label="Mesa"
+        inert={drawing?.held === true}
         data-historico-aberto={historyOpen ? '' : undefined}
         // As cartas do replay são menores no PC: a faixa de baixo dele é mais alta (`--altura-util`, no `styles.css`).
         data-mesa-replay={replay ? '' : undefined}
@@ -321,6 +325,7 @@ function TableView({
               keyDeadline={state.deadline}
               thinking={thinking}
               replay={replay}
+              drawing={drawing?.held === true}
               opponentTitle={training !== undefined && !tutorial ? botTitle(names.opponent, training) : undefined}
             />
           </div>

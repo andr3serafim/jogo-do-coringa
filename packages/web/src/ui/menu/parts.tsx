@@ -57,10 +57,20 @@ export function MenuTitle({ children, line, card, focusOnMount = false, ref: out
   );
 }
 
-/** O painel de papel, com o título em tipo de madeira. `order` dá o tempo da entrada. */
-export function MenuPanel({ title, icon, order = 0, children }: { title: string; icon?: ReactNode; order?: number; children: ReactNode }) {
+export interface MenuPanelProps {
+  title: string;
+  icon?: ReactNode;
+  /** O tempo da entrada. */
+  order?: number;
+  children: ReactNode;
+  /** Com ela, o painel pode receber o foco (a lista que troca debaixo de quem a lia). */
+  ref?: Ref<HTMLElement>;
+}
+
+/** O painel de papel, com o título em tipo de madeira. */
+export function MenuPanel({ title, icon, order = 0, children, ref }: MenuPanelProps) {
   return (
-    <section aria-label={title} className="menu-painel" style={{ '--d': order } as CSSProperties}>
+    <section ref={ref} tabIndex={ref === undefined ? undefined : -1} aria-label={title} className="menu-painel" style={{ '--d': order } as CSSProperties}>
       <h2 className="menu-painel-tit">
         {icon}
         <span className="textura">{title}</span>

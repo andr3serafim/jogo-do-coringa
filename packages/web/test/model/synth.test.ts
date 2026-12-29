@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Cue } from '../../src/model/sound.ts';
+import { DRAW } from '../../src/model/initiative-draw.ts';
 import { HEAL_MOTION } from '../../src/model/heal-motion.ts';
 import { REEL, SLOT_AT, SLOT_SPECIAL_AT, reelTicks } from '../../src/model/slot-motion.ts';
 import { SCENE_MOMENTS } from '../../src/model/scene-moments.ts';
@@ -225,6 +226,12 @@ const ALL_CUES: Record<Cue, true> = {
   'menu-desliga': true,
   guizos: true,
   busca: true,
+  'sorteio-sobe': true,
+  'sorteio-giro': true,
+  'sorteio-tique': true,
+  'sorteio-tique-lento': true,
+  'sorteio-seu': true,
+  'sorteio-dele': true,
 };
 const CUES = Object.keys(ALL_CUES) as Cue[];
 
@@ -550,6 +557,11 @@ describe('createSynth', () => {
     oponente: 1.42,
     // A chamada da busca: os dois tambores e as duas notas de trompa.
     busca: 1.14,
+    // O sorteio da iniciativa: a subida, o giro até a ponta parar, e a chamada, que acaba antes de a espada descer.
+    'sorteio-sobe': DRAW.spinAt / 1000,
+    'sorteio-giro': (DRAW.stopAt - DRAW.spinAt - DRAW.windMs) / 1000,
+    'sorteio-seu': (DRAW.leaveAt - DRAW.stopAt) / 1000,
+    'sorteio-dele': (DRAW.leaveAt - DRAW.stopAt) / 1000,
     // O giro do Slot: os tiques, a tensão e o coração, e o silêncio da pausa quase alinhada (nada soa depois de `pauseEnd`).
     'slot-giro': SLOT_AT.pauseEnd / 1000,
     // As fanfarras tocam na trava e acabam antes do fim da batida do Slot.

@@ -3,6 +3,10 @@
 **Estado:** decidido com o autor em 2026-12-28 e revisado contra a `main` 21694493. O que está marcado **[A]** é decisão dele e não muda sem ele aprovar. O
 que está marcado **[P]** é proposta deste documento para cumprir um pedido dele, e ele pode trocar.
 
+**O que já foi feito:** as partes 1 (PR 128) e 2 (PR 135) estão no ar desde 28/12/2026. A parte 3, a tela `/painel`, está programada e testada contra o banco
+de teste. O plano dela (`docs/superpowers/plans/2026-12-29-painel-3-painel.md`) mudou o §3.2, o §3.3, o §3.5, o §3.7 e o §7, com a aprovação do autor em
+29/12/2026, e este texto já traz as mudanças.
+
 **A referência visual** é `2026-12-28-painel-jogadores-prototipo/prototipo.html` (abre sozinho no navegador, com jogadores inventados). A barra de baixo
 troca entre o painel e o jogo de quem recebe a carta, e não existe no jogo. No visual vale o protótipo; nas regras, este texto. `Panel.tsx.txt` e
 `panel.css.txt` são a fonte dele; `banco-rascunho.sql` e `banco-prova.test.ts.txt` são o banco do §5 e a prova dele. São rascunho: ponto de partida, não
@@ -53,6 +57,9 @@ De cima para baixo: **Início** e o botão **Histórico** na mesma linha, o tít
 Uma linha por conta, quem jogou por último primeiro: a insígnia do nível com a inicial, o apelido, quando jogou e o saldo. A do autor traz "Você", e a
 bloqueada, o selo "Bloqueada". Sem apelido aparece como "Sem apelido", nunca com o nome do Google nem o e-mail.
 
+No celular, o apelido fica com a largura inteira, e a data ou o selo, embaixo, ao lado do saldo **[A]** (29/12/2026). Difere do protótipo: lá, a
+360 px, o selo cobria os dígitos do saldo.
+
 **Vinte por página [A]**, cortadas no banco: a tela nunca baixa a lista toda. No título, o total de contas; no pé, "21 a 40 de 43", **Anterior** e
 **Próxima**, apagados nas pontas. Trocar de página fecha a ficha aberta e volta ao alto do bloco. Uma página só não mostra os botões.
 
@@ -76,13 +83,15 @@ O botão abre uma janela [A]. No alto, os **acessos** em quatro botões: Hoje, 7
 - Os dias são os de Brasília. "7 dias" é hoje e os 6 de antes; "30 dias", hoje e os 29 de antes.
 - Os acessos contam também quem joga sem conta. O resto, só quem tem: partida entre dois convidados não deixa recibo. A janela diz as duas coisas.
 - Os quatro períodos chegam num pedido só: trocar entre eles não espera.
+- "Contados desde 28/12/2026." aparece nos quatro, com o ano: enquanto a contagem é nova, 7 e 30 dias também estão incompletos.
+- O botão só aparece depois que a lista chega: antes disso, a tela não diz que há um painel **[P]**.
 - A janela fecha no ×, no Esc e no toque fora, e rola por dentro em tela baixa.
 
 ### 3.3 O que é um acesso [P]
 
 - **Um acesso** é o jogo aberto num navegador. Reabrir ou recarregar em menos de 30 minutos não conta outro.
 - **Só o número é guardado:** um total por dia, separado em com conta e sem conta. Nada de conta, endereço de rede, aparelho nem página.
-- **Começa do zero.** Hoje o jogo não guarda isso: o número existe a partir do deploy da parte 2 (§9), e "Tudo" diz desde que dia.
+- **Começa do zero.** Hoje o jogo não guarda isso: o número existe a partir do deploy da parte 2 (§9), e a janela diz desde que dia.
 - É uma medida de movimento, e não uma prova: quem quiser pode inflá-la. Os acessos do próprio autor também contam.
 
 ### 3.4 Escrever carta
@@ -104,6 +113,9 @@ Conta bloqueada não recebe carta nova, porque não abre o correio: o botão som
 Vale para qualquer carta da ficha, com uma janela de confirmação que diz o que acontece. A carta some do correio. Se o presente já tinha sido pego, volta
 só o que a pessoa ainda tiver: o saldo nunca fica negativo, e na Jornada aparece um "Acerto".
 
+A janela não afirma se o presente já foi pego, porque a tela pode estar velha: "Ela some do correio. Se o presente já foi pego, volta o que a pessoa ainda
+não gastou.". Na carta sem presente, só a primeira frase.
+
 ### 3.6 Bloquear e desbloquear [A]
 
 - **Bloquear conta** é um botão de verdade, com cadeado e em vermelho, no fim da ficha. **Desbloquear conta** ocupa o mesmo lugar.
@@ -114,10 +126,18 @@ só o que a pessoa ainda tiver: o saldo nunca fica negativo, e na Jornada aparec
 
 | O que houve | A tela |
 |---|---|
-| Convidado, ou conta sem a permissão | A mesma tela de endereço que não existe (`NotFound`). Nada diz que há um painel |
-| A página não chegou | "Não deu para buscar os jogadores agora.", com **Tentar de novo** |
+| Convidado, conta sem a permissão, ou quem administra e foi bloqueado | A mesma tela de endereço que não existe (`NotFound`). Nada diz que há um painel |
+| O banco ainda não respondeu quem é | Só o "Carregando…" de toda tela |
+| A primeira página não chegou | "Não deu para buscar os jogadores agora.", com **Tentar de novo** |
+| Outra página não chegou | A lista de agora continua, com o mesmo aviso e **Tentar de novo** junto dos botões |
 | O histórico não chegou | O mesmo, dentro da janela. A lista segue valendo |
-| Um pedido não teve resposta | "Sem resposta. Tentar de novo não manda duas vezes.", com o formulário como estava. Tentar repete o mesmo pedido |
+| Um pedido está no ar | A janela já se fechou, e a ficha diz "Mandando…", "Desfazendo…", "Bloqueando…" ou "Desbloqueando…". As linhas e as páginas esperam |
+| A carta não teve resposta | "Sem resposta. Tentar de novo não manda duas vezes.", com o formulário como estava. Tentar repete o mesmo pedido. **Voltar** busca a lista antes: se a carta já chegou, a ficha diz que ela foi; se não, o formulário se abre para mudar |
+| Desfazer, bloquear ou desbloquear não teve resposta | "Sem resposta. Tentar de novo não faz duas vezes.", na ficha |
+| A conta foi excluída com a ficha aberta | "Esta conta não existe mais.", no alto da lista, sem ela |
+| A conta foi bloqueada antes da carta | "A carta não foi: esta conta está bloqueada." |
+| Os guizos foram desligados antes da carta | "A carta não foi: os guizos estão desligados. Ela só pode ir sem presente." |
+| Outra recusa do banco | "O banco recusou o pedido. Nada mudou." |
 | Guizos desligados | A lista aparece sem saldo, e a carta vai só com a mensagem |
 
 **[P]** Nenhuma tela do jogo leva ao `/painel`: o autor guarda o endereço. Se a sessão dele tiver vencido, ele entra pelo Início e volta.
@@ -198,11 +218,13 @@ A conta segue fora de log, mensagem e contador. O log pode dizer que houve uma r
 - Rotas `painel` e `correio` no `router.ts`, com as telas em `lazyScreen`. Só o envelope, o aviso de bloqueio e o pedido do acesso entram no JavaScript
   inicial, que tem teto de 205 KB.
 - Os pedidos no `AuthPort` (`app/supabase.ts`), o tempo limite e a conta que mudou no caminho como em `app/wallet.ts`, e a resposta conferida em
-  `model/`. Aqui as recusas `42501` e `BLOCK` precisam se distinguir da falta de resposta, o que o `ask` da carteira não faz.
+  `model/`. Aqui a recusa precisa se distinguir da falta de resposta, o que o `ask` da carteira não faz: `42501` e `BLOCK`
+  escondem a tela, `P0002`, `NMAIL`, `55000`, `22023` e `23505` têm texto, e todo o resto é falta de resposta, que se repete sem risco.
 - O Início pergunta `my_mail` a cada volta, como já faz com o nível. Nada espera por ela: sem resposta, o envelope aparece sem número.
 - O acesso sai do `main.tsx`, só no site publicado: nem no `pnpm dev`, nem no E2E. A hora do último fica no navegador, por `openStore`, e o pedido
   diz só se há alguém na conta, sem mandar o login.
-- As janelas usam o `Modal` e o `ConfirmDialog` que já existem, e o motivo do bloqueio vai no `children` dele.
+- As janelas usam o `Modal` e o `ConfirmDialog` que já existem. O motivo do bloqueio vai no `field` dele, fora da descrição que o leitor de tela lê ao abrir, e
+  "Desbloquear" sai em ouro (`tone`). Confirmar fecha a janela: quem mostra a espera e a resposta é a ficha.
 - O envelope não pode cobrir o emblema do Início a 360 px nem mudar a conta da altura (`menu.css`). O autor avalia um Início novo desde 28/12/2026: se ele
   mudar antes da parte 2, o envelope segue o avatar.
 - **`/privacidade`**, no mesmo PR da parte 2 e com a aprovação do autor. Texto proposto:

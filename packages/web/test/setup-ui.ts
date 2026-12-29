@@ -4,6 +4,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach, beforeAll } from 'vitest';
 import { loadScenes } from '../src/ui/anim/scenes-loader.ts';
+import { loadDraw } from '../src/ui/draw/draw-loader.ts';
 import { loadIntro } from '../src/ui/intro/intro-loader.ts';
 import { loadOpening } from '../src/ui/opening/opening-loader.ts';
 
@@ -20,6 +21,8 @@ beforeAll(async () => {
   await loadIntro().catch(() => undefined);
   // A abertura com os decks, idem: a sala a desenha assim que o `state` da largada chega.
   await loadOpening().catch(() => undefined);
+  // O sorteio da iniciativa, idem: a mesa que nasce com a marca o desenha no primeiro quadro.
+  await loadDraw().catch(() => undefined);
 });
 
 // O jsdom não implementa estes dois; o `navigate` rola para o topo e o axe sonda o canvas. Sem o aviso no log.

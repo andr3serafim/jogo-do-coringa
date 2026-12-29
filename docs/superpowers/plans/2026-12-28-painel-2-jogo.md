@@ -12,7 +12,8 @@ num lugar só, por conta, o número do envelope e se ela está bloqueada; o corr
 **Especificação:** `docs/superpowers/specs/2026-12-28-painel-jogadores-design.md` (§3.3, §4, §6, §7, §8 e a parte 2 do §9). No visual, o protótipo da pasta ao lado, menos o que o quadro
 abaixo muda.
 
-**Estado:** escrito em 28/12/2026 contra a `main` `8e9b1e2d`; **aguarda o ok do autor**. Nada foi programado.
+**Estado:** escrito em 28/12/2026 contra a `main` `8e9b1e2d` e aprovado pelo autor no mesmo dia. **Feito:** na `main` pelo PR 135 (`d42aa607`) e no ar
+desde 28/12/2026. Só falta provar o bloqueio no site, que pede uma segunda conta.
 
 **Não muda:** o banco (sem migração), as regras do jogo (`RULES_VERSION`) e o protocolo da sala (`PROTOCOL_VERSION`). O painel é o PR 3.
 
@@ -196,13 +197,13 @@ askLetters(controller): Promise<MailAnswer>; askGift(controller, letter: string)
 - [x] O texto da `/privacidade` aprovado no quadro. `CLAUDE.md` da web (uma seção curta do correio e do bloqueio) e do servidor (a única pergunta que segura quem joga, e por quê; o acesso).
 - [x] Fotos em 360 × 740, 390 × 844 e 1366 × 768, nos dois temas: o Início com o envelope, o Início bloqueado, o correio com cartas, o vazio, a recusa em Jogar online e a `/privacidade`. Uma folha por tela.
 - [x] Autorrevisão contra o §4, o §6 e o §7, e o advisor. **Parar: mostrar o texto e as fotos ao autor.**
-- [ ] Com o ok dele: trazer a `main`, enviar (o pre-push roda o `pnpm check`), abrir o PR e ver `check` e `e2e` verdes na CI.
+- [x] Com o ok dele: trazer a `main`, enviar (o pre-push roda o `pnpm check`), abrir o PR e ver `check` e `e2e` verdes na CI.
 
 ### Tarefa 8: no ar (só com o sim do autor, um por passo)
 
-- [ ] Mesclar. Apagar o worktree e a branch.
-- [ ] Deploy, dele ou meu com o pedido dele. O servidor e a web vão juntos, e o banco já está pronto: não há ordem a cuidar. Conferir `/api/health`, um acesso contado e uma sala criada com a conta dele.
-- [ ] **A prova da parte 2, com a conta dele:** uma carta com 1 guizo → o envelope mostra 1, a carta abre, **Pegar** paga uma vez, e a Jornada diz "Presente". Vai por `admin_send_letter`, numa consulta com o login dele simulado, como na conferência do PR 1: SQL solto é recusado (`42501`). O id não entra em arquivo nenhum. Depois, `admin_undo_letter`: ficam no extrato dele duas linhas, "Presente" e "Acerto", e o saldo volta ao de antes.
+- [x] Mesclar. Apagar o worktree e a branch.
+- [x] Deploy, dele ou meu com o pedido dele. O servidor e a web vão juntos, e o banco já está pronto: não há ordem a cuidar. Conferir `/api/health`, um acesso contado e uma sala criada com a conta dele.
+- [x] **A prova da parte 2, com a conta dele:** uma carta com 1 guizo → o envelope mostra 1, a carta abre, **Pegar** paga uma vez, e a Jornada diz "Presente". Vai por `admin_send_letter`, numa consulta com o login dele simulado, como na conferência do PR 1: SQL solto é recusado (`42501`). O id não entra em arquivo nenhum. Depois, `admin_undo_letter`: ficam no extrato dele duas linhas, "Presente" e "Acerto", e o saldo volta ao de antes.
 - [ ] O bloqueio de verdade só com uma conta de teste, se ele quiser criar uma. Na conta dele, não: ela administra.
 
 ## Como se prova a "Pronta quando" antes do deploy

@@ -5,6 +5,7 @@
 // vencida), e o evento `storage` não dispara na própria aba.
 import { LIMITS } from '@coringa/protocol';
 import { ACCOUNT_KEY, heldData, holdData, readAccount, readLogin, releaseData, SAVED_PREFIX, type Account } from '../model/account.ts';
+import type { Draft } from '../model/admin.ts';
 import type { TrainingLevel } from '../model/local-room.ts';
 import type { PastGame } from '../model/past-games.ts';
 import { browserChoices, type Choices, type KeyValueStore } from '../model/storage.ts';
@@ -50,6 +51,15 @@ export interface AuthPort {
   letters(): Promise<unknown>;
   /** Pega o presente da carta `letter`. Repetir não paga de novo. A resposta são as cartas de agora, por validar (`model/mail.ts`). */
   takeGift(letter: string): Promise<unknown>;
+  // O painel: o banco recusa os seis a quem não administra. As respostas vêm por validar (`model/admin.ts`), e quem os chama é `app/admin.ts`.
+  /** As contas da página `page`, a partir de 1. */
+  adminPlayers(page: number): Promise<unknown>;
+  adminHistory(): Promise<unknown>;
+  /** Manda a carta. Os quatro que escrevem devolvem a conta como ficou, e repeti-los não faz de novo. */
+  adminSend(player: string, letter: Draft): Promise<unknown>;
+  adminUndo(letter: string): Promise<unknown>;
+  adminBlock(player: string, reason: string): Promise<unknown>;
+  adminUnblock(player: string): Promise<unknown>;
 }
 
 /** O código com que o banco recusa tudo de uma conta bloqueada. */

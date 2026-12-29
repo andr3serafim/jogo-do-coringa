@@ -83,7 +83,15 @@ export type Cue =
   /** Os guizos que caem na bolsa: a Carta do dia virada e o presente do correio. */
   | 'guizos'
   /** A chamada de quem entra na fila; o `oponente` responde. */
-  | 'busca';
+  | 'busca'
+  // O sorteio da iniciativa: quem os toca é a cena dele (`model/initiative-draw.ts`). A espada que sai do placar e vem à frente; o sopro do giro;
+  // a tacha que a ponta cruza, correndo e na freada; e a parada, com a chamada de quem ganhou ou a do oponente.
+  | 'sorteio-sobe'
+  | 'sorteio-giro'
+  | 'sorteio-tique'
+  | 'sorteio-tique-lento'
+  | 'sorteio-seu'
+  | 'sorteio-dele';
 
 /** A pista do golpe de `damage` pontos, pelo peso dele (`impactForce`, o mesmo do tremor); dano zero (a defesa segurou tudo) é mudo. */
 function strikeCue(damage: number): Cue | null {

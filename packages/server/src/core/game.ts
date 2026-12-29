@@ -1,6 +1,6 @@
 import { DEFAULT_CONFIG, discardsOwed, actingPlayers, applyAction, createGame, equipIsAutomatic, makeConfig } from '@coringa/engine';
 import type { Action, GameEvent, GameResult, GameState } from '@coringa/engine';
-import { OPENING_MS, SLOT_INTRO_MS, slotLeadMs, slotRemainingMs, slotSpinMs } from '@coringa/protocol';
+import { INITIATIVE_DRAW_MS, OPENING_MS, SLOT_INTRO_MS, slotLeadMs, slotRemainingMs, slotSpinMs } from '@coringa/protocol';
 import type { AckMessage, OutcomeCause, PlayerAction, SpinMessage, StateMessage } from '@coringa/protocol';
 import { withItem, withoutKinds } from './agenda.ts';
 import { phaseKey } from './epoch.ts';
@@ -85,7 +85,7 @@ export function startGame(record: RoomRecord, deps: CoreDeps, now: number): Stat
     cause: null,
     feats: { p1: emptyFeats(created.state.config.hp), p2: emptyFeats(created.state.config.hp) },
   };
-  schedulePhase(record, { key: '', phase: created.state.phase, deadlineAt: null }, created.events, now, opens ? OPENING_MS : 0);
+  schedulePhase(record, { key: '', phase: created.state.phase, deadlineAt: null }, created.events, now, (opens ? OPENING_MS : 0) + INITIATIVE_DRAW_MS);
   // A sala por link pode ter esperado o amigo por quase 24 h: o teto conta de novo daqui, para não cortar a partida.
   if (opens) record.agenda = withItem(record.agenda, { kind: 'hardExpiry', at: now + TIMERS.hardExpiryMs });
   // A varredura de presença existe só em PLAYING (spec §7.1); `finishGame` a tira.
@@ -95,7 +95,10 @@ export function startGame(record: RoomRecord, deps: CoreDeps, now: number): Stat
     gameNo: record.gameNo,
   });
   const step = makeStep(record, created.events, now);
-  if (opens && step.messages) for (const message of Object.values(step.messages)) message.opening = true;
+  for (const message of Object.values(step.messages ?? {})) {
+    if (opens) message.opening = true;
+    message.drawing = true;
+  }
   return step;
 }
 

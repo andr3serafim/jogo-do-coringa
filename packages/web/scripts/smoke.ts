@@ -137,6 +137,15 @@ const MAIL_MARKS = [
   { screen: 'os textos do correio', mark: 'Nenhuma carta por aqui.' },
 ];
 
+/**
+ * Marcas do painel de quem administra, que entra por `React.lazy`: uma classe da tela e um texto só dela. O nome das funções do banco não serve
+ * de marca: ele mora no `app/supabase.ts`, que é do inicial.
+ */
+const ADMIN_MARKS = [
+  { screen: 'a tela do painel', mark: 'pn-lista' },
+  { screen: 'os textos do painel', mark: 'Só a sua conta abre esta tela.' },
+];
+
 /** Marca do cliente das contas: o caminho que ele pede para trocar o código pela sessão, um literal que sobrevive à minificação. */
 const ACCOUNTS_MARK = 'grant_type=pkce';
 
@@ -225,7 +234,7 @@ for (const url of initial) {
   if (source.includes(SCENES_MARK)) {
     problems.push(`${url} contém as cenas do sub-projeto 6 ("${SCENES_MARK}"): elas têm que entrar por import() dinâmico, fora do inicial`);
   }
-  for (const { screen, mark } of [...JOURNEY_MARKS, ...ACHIEVEMENTS_MARKS, ...MAIL_MARKS]) {
+  for (const { screen, mark } of [...JOURNEY_MARKS, ...ACHIEVEMENTS_MARKS, ...MAIL_MARKS, ...ADMIN_MARKS]) {
     if (source.includes(mark)) problems.push(`${url} contém ${screen} ("${mark}"): ela tem que entrar por React.lazy, fora do inicial`);
   }
   if (source.includes(ACCOUNTS_MARK)) {
@@ -343,7 +352,7 @@ for (const { screen, mark } of TUTORIAL_SCREEN_MARKS) {
 }
 
 // A Jornada, as conquistas e o correio têm que existir em algum chunk que não é o inicial, pelo mesmo motivo.
-for (const { screen, mark } of [...JOURNEY_MARKS, ...ACHIEVEMENTS_MARKS, ...MAIL_MARKS]) {
+for (const { screen, mark } of [...JOURNEY_MARKS, ...ACHIEVEMENTS_MARKS, ...MAIL_MARKS, ...ADMIN_MARKS]) {
   const chunks = all.filter((path) => !initialPaths.has(path) && readFileSync(path).includes(mark));
   if (chunks.length === 0) {
     problems.push(`${screen} ("${mark}") não está em nenhum chunk carregado sob demanda: o React.lazy sumiu, ou a marca mudou`);
