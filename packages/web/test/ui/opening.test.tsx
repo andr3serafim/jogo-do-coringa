@@ -28,11 +28,12 @@ interface MountOptions {
 function mount({ reduced = false, strict = false, fanReady = () => Promise.resolve(), level }: MountOptions = {}) {
   const played: Cue[] = [];
   const cut = vi.fn();
+  const music = vi.fn();
   const sound: SoundApi = {
     play: (cue) => void played.push(cue),
     setEnabled: () => {},
     cut,
-    music: () => {},
+    music,
     setMusicEnabled: () => {},
     setMusicVolume: () => {},
   };
@@ -43,7 +44,7 @@ function mount({ reduced = false, strict = false, fanReady = () => Promise.resol
     </SoundContext>
   );
   const view = render(strict ? <StrictMode>{scene}</StrictMode> : scene);
-  return { ...view, played, cut, onDone, main: screen.getByRole('main') };
+  return { ...view, played, cut, music, onDone, main: screen.getByRole('main') };
 }
 
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
@@ -220,5 +221,14 @@ describe('a arte que não chegou', () => {
     for (const name of ['me', 'opponent'] as const) expect(fan(main, name)).toHaveAttribute('data-sem-arte');
     await wait(OPENING.total);
     expect(onDone).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a música', () => {
+  it('o tema do menu se cala enquanto ela dura, e a música é devolvida quando ela sai', () => {
+    const { music, unmount } = mount();
+    expect(music).toHaveBeenCalledExactlyOnceWith(null);
+    unmount();
+    expect(music).toHaveBeenLastCalledWith(undefined);
   });
 });

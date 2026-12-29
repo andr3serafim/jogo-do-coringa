@@ -5,7 +5,7 @@
 import { Suspense, useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { LEARN_LABEL, MAIL_LABEL, PRIVACY_LABEL, SCREEN_LOADING_TEXT, SEARCH_TITLE, SIGN_IN_LABEL } from '../model/copy.ts';
 import { skipsIntro } from '../model/intro.ts';
-import { JOURNEY_LABEL, NO_ANSWER_TITLE } from '../model/progress-copy.ts';
+import { ACHIEVEMENTS_LABEL, JOURNEY_LABEL, NO_ANSWER_TITLE } from '../model/progress-copy.ts';
 import { introSkipped, loadPrefs, type KeyValueStore } from '../model/storage.ts';
 import { SoundController, browserSoundDeps } from '../sound/controller.ts';
 import { AccountContext } from '../ui/account-context.ts';
@@ -44,6 +44,8 @@ const ReplayScreen = lazyScreen(() => import('../ui/screens/ReplayScreen.tsx'));
 const Tutorial = lazyScreen(() => import('../ui/screens/Tutorial.tsx'));
 // O nível, as patentes e o XP.
 const Journey = lazyScreen<JourneyProps>(() => import('../ui/screens/Journey.tsx'));
+// As conquistas: a tela e os textos delas.
+const Achievements = lazyScreen(() => import('../ui/screens/Achievements.tsx'));
 // A volta do Google e a política de privacidade.
 const SignIn = lazyScreen(() => import('../ui/screens/SignIn.tsx'));
 const Mail = lazyScreen(() => import('../ui/screens/Mail.tsx'));
@@ -142,6 +144,7 @@ export function App({ api: injected, queue, intro = false }: AppProps = {}) {
   return (
     <ErrorBoundary>
       <SoundContext value={sound}>
+        <MenuMusic sound={sound} covered={introOpen} />
         {/* O app inteiro fica inerte por baixo da abertura (já montado, carregando o que o menu precisa). `contents`: a caixa não existe para o layout. */}
         <div className="contents" inert={introOpen}>
           {warned ? (
@@ -172,6 +175,17 @@ export function App({ api: injected, queue, intro = false }: AppProps = {}) {
       </SoundContext>
     </ErrorBoundary>
   );
+}
+
+/**
+ * O tema das telas fora da partida: segue de tela em tela, sem recomeçar, e espera a abertura do jogo. O replay não tem música (spec
+ * 2026-12-10-musica-de-fundo §2). Nas rotas de partida ele toca até a mesa abrir, que daí em diante manda na música. Não desenha nada.
+ */
+function MenuMusic({ sound, covered }: { sound: SoundController; covered: boolean }) {
+  const route = useRoute();
+  const on = !covered && route.name !== 'pastGame';
+  useEffect(() => sound.menuMusic(on), [sound, on]);
+  return null;
 }
 
 interface RoutesProps {
@@ -216,6 +230,12 @@ function Routes({ api, queue, store, covered }: RoutesProps) {
       return (
         <LazyRoute key="journey" title={JOURNEY_LABEL}>
           <Journey loadTable={api.xpTable} />
+        </LazyRoute>
+      );
+    case 'achievements':
+      return (
+        <LazyRoute key="achievements" title={ACHIEVEMENTS_LABEL}>
+          <Achievements />
         </LazyRoute>
       );
     case 'mail':

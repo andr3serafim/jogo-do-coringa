@@ -1,6 +1,24 @@
 # A música de fundo
 
-As duas faixas da partida (spec `docs/superpowers/specs/2026-12-10-musica-de-fundo-design.md`). Ambas de **RandomMind**, no OpenGameArt,
+Quatro faixas, todas em loop e a −18 LUFS: o tema das telas fora da partida (`menu.m4a`), e as três da partida, `calma.m4a`, `jiga.m4a` (da metade da
+vida em diante) e `batalha.m4a` (abaixo de 10%).
+
+## Os temas originais: o Baião do Coringa e a Jiga do Bobo
+
+`menu.m4a` e `jiga.m4a` foram compostos para o jogo (2026-12-29); o autor os escolheu, ouvindo. A partitura e a mistura estão em
+`scripts/musica/temas.py`. Os instrumentos são os da FluidR3_GM, de Frank Wen (licença MIT), tocados pelo FluidSynth. A cauda do fim já está no começo do
+arquivo: a volta não tem emenda. O baião tem 51,4 s (2 268 000 amostras), e a jiga, 48,8 s (2 152 678): o Chromium
+devolve o número exato. O `-movie_timescale` importa: sem ele o arquivo arredonda a duração para milissegundos, e o loop perde 25 amostras na emenda.
+
+```sh
+python3 scripts/musica/temas.py /tmp
+ffmpeg -i /tmp/baiao.wav -af volume=-5.4dB -c:a aac -b:a 128k -movie_timescale 44100 -movflags +faststart menu.m4a
+ffmpeg -i /tmp/jiga.wav -af volume=-6.2dB -c:a aac -b:a 128k -movie_timescale 44100 -movflags +faststart jiga.m4a
+```
+
+## As faixas da partida que vieram de fora
+
+`calma.m4a` e `batalha.m4a` (spec `docs/superpowers/specs/2026-12-10-musica-de-fundo-design.md`). Ambas de **RandomMind**, no OpenGameArt,
 em **CC0 1.0** (domínio público): uso comercial livre, sem atribuição obrigatória (o autor agradece o crédito). A licença foi conferida na
 página de cada faixa em 2026-12-10.
 

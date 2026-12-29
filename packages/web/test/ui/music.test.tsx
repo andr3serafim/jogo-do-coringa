@@ -1,4 +1,5 @@
-// A música de fundo na mesa e nas chaves (spec 2026-12-10-musica-de-fundo): a mesa pede a calma ao abrir, a tensa quando a vida mostrada
+// A música de fundo na mesa e nas chaves (spec 2026-12-10-musica-de-fundo): a mesa pede a calma ao abrir, a animada quando a
+// vida de alguém chega à metade, a tensa quando a vida mostrada
 // de alguém cai abaixo de 10%, e nenhuma no fim da partida ou ao sair; a chave "Música" grava a preferência e liga ou desliga só a música.
 // O `SoundContext` é um falso que anota o que lhe pediram; o harness é o de `anim-harness.tsx`.
 import type { GameEvent } from '@coringa/engine';
@@ -17,7 +18,7 @@ import { memoryStore } from './support.tsx';
 afterEach(cleanup);
 
 function fakeSound() {
-  const moods: (Mood | null)[] = [];
+  const moods: (Mood | null | undefined)[] = [];
   const musicOn: boolean[] = [];
   const volumes: number[] = [];
   const api: SoundApi = {
@@ -48,7 +49,7 @@ function run(ms: number) {
 }
 
 const strike = (damage: number): GameEvent => ({ type: 'DamageDealt', attacker: 'p2', defender: 'p1', attack: damage + 10, defense: 10, damage });
-// A vida inicial das fixtures é 300: abaixo de 30 é tensa; a calma volta a partir de 45.
+// A vida inicial das fixtures é 300: em 150 anima, abaixo de 30 é tensa; a animada volta a partir de 45, e a calma, de 180.
 const withLife = (self: number, opponent = 300): ViewSpec => ({ ...THEIRS, self: { ...THEIRS.self, hp: self }, opponent: { ...THEIRS.opponent, hp: opponent } });
 
 describe('a mesa pede a faixa do clima', () => {
@@ -57,13 +58,13 @@ describe('a mesa pede a faixa do clima', () => {
     expect(m.sound.last()).toBe('calma');
   });
 
-  it('o golpe que leva a vida abaixo de 10% troca para a tensa, e a calma não volta enquanto ela segue baixa', () => {
+  it('o golpe que leva a vida abaixo de 10% troca para a tensa, que fica enquanto ela segue baixa', () => {
     const m = mountTable(withLife(100));
-    expect(m.sound.last()).toBe('calma');
+    expect(m.sound.last()).toBe('animada');
     emit(m, withLife(20), [strike(80)]);
     run(3_000);
     expect(m.sound.last()).toBe('tensa');
-    // Uma cura pequena (até 40, abaixo de 15%) não devolve a calma.
+    // Uma cura pequena (até 40, abaixo de 15%) não a tira.
     emit(m, withLife(40), []);
     run(500);
     expect(m.sound.last()).toBe('tensa');
@@ -74,10 +75,25 @@ describe('a mesa pede a faixa do clima', () => {
     expect(m.sound.last()).toBe('tensa');
   });
 
-  it('com a vida de volta a 15% ou mais, a calma', () => {
+  it('o golpe que leva qualquer um dos dois à metade da vida anima a música, só quando ele aparece', () => {
+    const m = mountTable(withLife(230));
+    expect(m.sound.last()).toBe('calma');
+    emit(m, withLife(150), [strike(80)]);
+    expect(m.sound.last()).toBe('calma');
+    run(3_000);
+    expect(m.sound.last()).toBe('animada');
+    m.unmount();
+
+    expect(mountTable(withLife(300, 150)).sound.last()).toBe('animada');
+  });
+
+  it('a vida que volta desfaz a troca: a 15%, a animada; a 60%, a calma', () => {
     const m = mountTable(withLife(20));
     expect(m.sound.last()).toBe('tensa');
     emit(m, withLife(45), []);
+    run(500);
+    expect(m.sound.last()).toBe('animada');
+    emit(m, withLife(180), []);
     run(500);
     expect(m.sound.last()).toBe('calma');
   });
@@ -90,10 +106,10 @@ describe('a mesa pede a faixa do clima', () => {
     expect(m.sound.last()).toBeNull();
   });
 
-  it('ao sair da mesa, nenhuma', () => {
+  it('ao sair da mesa, ela devolve a música às telas', () => {
     const m = mountTable(withLife(300));
     m.unmount();
-    expect(m.sound.last()).toBeNull();
+    expect(m.sound.last()).toBeUndefined();
   });
 });
 

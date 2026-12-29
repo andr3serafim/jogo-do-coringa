@@ -269,8 +269,8 @@ O protótipo não mostrou estes seis. O autor aprovou todos em 28/12/2026, como 
 
 ## Regras desta parte
 
-**Um PR por tarefa (regra do autor, 29/12/2026).** Cada tarefa tem a sua sessão, a sua branch e o seu PR, mesclado com a CI verde antes de a sessão fechar; não fica branch nem worktree esperando a Tarefa 14. As Tarefas 7, 8 e 9 foram juntas no primeiro. Até a virada, as conquistas seguem desligadas
-no banco, e nada disto aparece.
+**Uma sessão por tarefa extensa (regra do autor, 29/12/2026).** Ela tem a sua sessão, a sua branch e o seu PR, mesclado com a CI verde antes de a sessão fechar; tarefas pequenas podem dividir uma sessão e um PR. Não fica branch nem worktree esperando a Tarefa 14. As Tarefas 7, 8 e 9 foram juntas no
+primeiro PR; a 10 e a 11, no segundo; a 12, no terceiro. Até a virada, as conquistas seguem desligadas no banco, e nada disto aparece.
 
 - **Conquistas desligadas, ou um banco que ainda não as manda** (`progress.achievements` falso): toda tela fica como na E3, e `my_achievements` nem é pedida. `/conquistas` leva à Jornada, com `replace`; o convidado também, e lá está o convite para entrar.
 - **Desligado não é falha.** `my_achievements` nula quer dizer desligadas; sem resposta é outra coisa, e mostra "Tentar de novo".
@@ -397,30 +397,49 @@ export function askAchievements(controller: AccountController): Promise<Achievem
 
 **Entrega:** `useAchievements(on: boolean): { status: 'loading' | 'ready' | 'off' | 'failed'; achievements: Achievements | null; ask(): Promise<void> }`. A rota é `{ name: 'achievements' }`, e a tela remonta por conta (`key`), como a Jornada.
 
-- [ ] Testes da tela: os sete painéis na ordem do protótipo; por ganhar, em cinza, com a condição e os guizos; andando, com a medalha ganha, a próxima meta e a barra; Embalo, "2 de 8 agora"; completa, "Completa: ontem, 22h31", e a de uma vez só, "Ganha: …"; meta 1, sem barra; o título, "No ouro, o título “Cem Risos”"
+- [x] Testes da tela: os sete painéis na ordem do protótipo; por ganhar, em cinza, com a condição e os guizos; andando, com a medalha ganha, a próxima meta e a barra; Embalo, "2 de 8 agora"; completa, "Completa: ontem, 22h31", e a de uma vez só, "Ganha: …"; meta 1, sem barra; o título, "No ouro, o título “Cem Risos”"
   antes e "Título “Cem Risos”" depois.
-- [ ] Testes da secreta: por ganhar, só "???" e "Secreta: só se mostra depois de ganha."; o HTML inteiro não traz o nome dela; ganha, como as outras.
-- [ ] Testes dos estados: carregando; sem resposta, com "Tentar de novo", que pergunta outra vez; desligadas, vai à Jornada sem deixar rastro no histórico; o convidado, idem; trocar de conta não mostra as da outra.
-- [ ] A cor da medalha e "ganha" ou "por ganhar" vão em `sr-only` em toda linha, também nas de uma medalha só. Axe limpo.
-- [ ] Ver falhar, escrever, ver passar. Commit.
+- [x] Testes da secreta: por ganhar, só "???" e "Secreta: só se mostra depois de ganha."; o HTML inteiro não traz o nome dela; ganha, como as outras.
+- [x] Testes dos estados: carregando; sem resposta, com "Tentar de novo", que pergunta outra vez; desligadas, vai à Jornada sem deixar rastro no histórico; o convidado, idem; trocar de conta não mostra as da outra.
+- [x] A cor da medalha e "ganha" ou "por ganhar" vão em `sr-only` em toda linha, também nas de uma medalha só. Axe limpo.
+- [x] Ver falhar, escrever, ver passar. Commit.
+
+**Saiu diferente do escrito aqui (29/12/2026):**
+
+- A conta bloqueada vê o `BlockedPanel`, em vez de ir à Jornada, como manda o `packages/web/CLAUDE.md`. Nada é pedido por ela.
+- A secreta por ganhar não diz cor nenhuma, nem a quem ouve: dela o banco não a manda.
+- A de várias medalhas não repete a cor no alto da linha: a lista das medalhas dela já diz cada cor, e se foi ganha.
 
 ### Tarefa 11: a Jornada, a mochila e o Início
 
 **Arquivos:** `src/ui/screens/Journey.tsx`, `src/ui/achievements/AchievementsPanel.tsx`, `src/ui/coins/Backpack.tsx`, `src/model/{progress-copy,wallet-copy}.ts`. Testes: `test/ui/{journey-wallet,home,home-journey}.test.tsx`.
 
-- [ ] Testes do painel: entre "Seu nível" e "Mochila"; com três, com uma e com nenhuma; "Hoje", "Ontem" ou "14/02"; "12 de 51" e "Ver todas", que leva a `/conquistas`; desligadas, nem painel nem pedido; sem resposta, só ele diz, e o resto da Jornada segue.
-- [ ] A espera guarda a altura do painel com três medalhas: nada abaixo pula quando a resposta chega. Com menos de três, ele encolhe uma vez só, e isso se aceita.
-- [ ] Testes do extrato e da mochila: "Conquista: Quatro na mesa"; o título ganho, com a fita. A linha que só tem o título, com zero guizos, não entra no extrato: é a regra que já existe.
-- [ ] Testes da linha, em `journeyLine`: conquistas ligadas, "Nível, conquistas e Carta do dia"; desligadas, a de hoje. Em 360 px, no Início, ela cabe numa linha.
-- [ ] Ver falhar, escrever, ver passar. Commit.
+- [x] Testes do painel: entre "Seu nível" e "Mochila"; com três, com uma e com nenhuma; "Hoje", "Ontem" ou "14/02"; "12 de 51" e "Ver todas", que leva a `/conquistas`; desligadas, nem painel nem pedido; sem resposta, só ele diz, e o resto da Jornada segue.
+- [x] A espera guarda a altura do painel com três medalhas: nada abaixo pula quando a resposta chega. Com menos de três, ele encolhe uma vez só, e isso se aceita.
+- [x] Testes do extrato e da mochila: "Conquista: Quatro na mesa"; o título ganho, com a fita. A linha que só tem o título, com zero guizos, não entra no extrato: é a regra que já existe.
+- [x] Testes da linha, em `journeyLine`: conquistas ligadas, "Nível, conquistas e Carta do dia"; desligadas, a de hoje. Em 360 px, no Início, ela cabe numa linha.
+- [x] Ver falhar, escrever, ver passar. Commit.
+
+**Saiu diferente do escrito aqui (29/12/2026):**
+
+- Com três medalhas, o painel guarda sempre o lugar de duas linhas de nome, mesmo que os três caibam numa: é o que faz a espera ter a altura certa em qualquer caso. Medido em 360, 390, 768 e 1366 px: 350 px nos quatro.
+- Com duas medalhas, são duas colunas: o protótipo só tinha três, uma e nenhuma, e a terceira coluna ficava vazia.
+- À espera, "Ver todas" já funciona.
+- Com os guizos desligados e as conquistas ligadas, a linha diz "Nível e conquistas".
 
 ### Tarefa 12: a 7ª Carta do dia
 
 **Arquivos:** `src/ui/coins/DailyCard.tsx`, `src/ui/screens/Journey.tsx`. Teste: `test/ui/daily-card.test.tsx`, `test/ui/journey-wallet.test.tsx`.
 
-- [ ] Testes: a carta que dá "Da casa" mostra o aviso embaixo do recado, só depois de `FLIP_MS`; o foco segue no recado, e o aviso é lido; a carta repetida, que outro aparelho virou noutro dia, não o mostra; se vierem dois graus, dois avisos, um embaixo do outro, sem lista.
-- [ ] A Jornada pergunta pelas conquistas outra vez quando a carta deu alguma, assim que ela acaba de girar. O painel velho fica à vista até a resposta.
-- [ ] Ver falhar, escrever, ver passar. Commit.
+- [x] Testes: a carta que dá "Da casa" mostra o aviso embaixo do recado, só depois de `FLIP_MS`; o foco segue no recado, e o aviso é lido; a carta repetida, que outro aparelho virou noutro dia, não o mostra; se vierem dois graus, dois avisos, um embaixo do outro, sem lista.
+- [x] A Jornada pergunta pelas conquistas outra vez quando a carta deu alguma, assim que ela acaba de girar. O painel velho fica à vista até a resposta.
+- [x] Ver falhar, escrever, ver passar. Commit.
+
+**Saiu diferente do escrito aqui (29/12/2026):**
+
+- A região viva que recebe o foco passou a ser a caixa que tem o recado e os avisos: assim tudo é lido junto.
+- O painel das conquistas pergunta de novo também quando a carta foi virada por outro aparelho noutro dia: o aviso não aparece, mas o extrato novo já traz a medalha.
+- Medido em 360, 390, 768 e 1366 px, nos dois temas. Sem medalha, o painel da Carta não muda de altura; com uma, cresce uns 19 px no celular e nada de 768 px para cima; com duas, até 95 px.
 
 ### Tarefa 13: privacidade, limites e E2E
 

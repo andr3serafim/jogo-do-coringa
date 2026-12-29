@@ -114,16 +114,21 @@ export function StampLink({ to, tone, size, className = '', children }: StampLoo
   );
 }
 
-/** O carimbo pequeno "Início", no alto das telas de cada entrada. */
-export function BackHome() {
+/** O carimbo pequeno que leva à tela de onde esta se abre. */
+export function BackLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <StampLink to="/" size="small" className="menu-voltar">
+    <StampLink to={to} size="small" className="menu-voltar">
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
         <path d="M15 5l-7 7 7 7" />
       </svg>
-      {HOME_LABEL}
+      {children}
     </StampLink>
   );
+}
+
+/** O "Início", no alto das telas de cada entrada. */
+export function BackHome() {
+  return <BackLink to="/">{HOME_LABEL}</BackLink>;
 }
 
 /** O campo de texto (a mesma API do `TextField`): rótulo, dica e erro ligados ao campo, e 16 px para o celular não ampliar. */

@@ -213,6 +213,13 @@ function brass({ tone }: Voices, hz: number, at: number, length: number, peak: n
   tone({ wave: 'triangle', from: hz * 2, at, attack: 0.03, length: length * 0.7, peak: peak * 0.3 });
 }
 
+/** Uma nota dedilhada, de alaúde: o ataque seco, a oitava que some antes e o corpo que decai. */
+function pluck({ tone }: Voices, hz: number, at: number, peak: number): void {
+  tone({ wave: 'triangle', from: hz, at, attack: 0.004, length: 0.45, peak });
+  tone({ wave: 'triangle', from: hz * 2, at, attack: 0.003, length: 0.18, peak: peak * 0.4 });
+  tone({ wave: 'sine', from: hz * 3, at, attack: 0.002, length: 0.08, peak: peak * 0.25 });
+}
+
 /** O coro: duas vozes de seno quase juntas (o batimento delas é o "ah" de muitas gargantas), que entram devagar. */
 function choir({ tone }: Voices, hz: number, at: number, length: number, peak: number): void {
   tone({ wave: 'sine', from: hz * 0.996, at, attack: length * 0.4, length, peak });
@@ -572,6 +579,56 @@ const RECIPES: Record<Cue, (voices: Voices) => void> = {
     tone({ wave: 'sine', from: 900, to: 600, length: 0.05, peak: 0.08 });
     noise({ filter: 'bandpass', from: 2500, q: 2, length: 0.02, peak: 0.08 });
   },
+  // As telas fora da partida: o papel e a madeira da mesa, com uma nota dedilhada das fanfarras (Ré e Lá, sem terça) por baixo. A entrada: a
+  // carta que vira, o toque na madeira e a quinta que sobe.
+  'menu-entra': (voices) => {
+    const { tone, sample } = voices;
+    sample({ bank: 'vira', peak: 0.26, lowpass: 8500 });
+    sample({ bank: 'toque', at: 0.08, peak: 0.16, lowpass: 7000, length: 0.12 });
+    tone({ wave: 'sine', from: 150, to: 80, at: 0.08, length: 0.1, peak: 0.24 });
+    pluck(voices, D4, 0.08, 0.1);
+    pluck(voices, A4, 0.15, 0.09);
+  },
+  // A volta: a carta que recolhe, mais lenta, e uma nota só, embaixo.
+  'menu-volta': (voices) => {
+    voices.sample({ bank: 'voo', peak: 0.2, rate: 0.9, lowpass: 7000 });
+    voices.tone({ wave: 'sine', from: 130, to: 75, at: 0.06, length: 0.09, peak: 0.16 });
+    pluck(voices, A3, 0.06, 0.09);
+  },
+  // A escolha: a carta que assenta na mesa.
+  'menu-escolhe': (voices) => {
+    voices.sample({ bank: 'assenta', peak: 0.28, lowpass: 8500 });
+    voices.tone({ wave: 'sine', from: 160, to: 90, length: 0.09, peak: 0.22 });
+    pluck(voices, D4, 0.02, 0.06);
+  },
+  // A chave: o trinco de madeira, com a nota de cima ao ligar e a de baixo ao desligar.
+  'menu-liga': (voices) => {
+    voices.sample({ bank: 'toque', peak: 0.22, lowpass: 9000, length: 0.12 });
+    pluck(voices, A4, 0.01, 0.07);
+  },
+  'menu-desliga': (voices) => {
+    voices.sample({ bank: 'toque', peak: 0.22, rate: 0.8, lowpass: 7000, length: 0.14 });
+    pluck(voices, A3, 0.01, 0.07);
+  },
+  // Os guizos: sete batidas de latão miúdas, cada vez mais juntas e mais baixas, e a oitava que fica.
+  guizos: (voices) => {
+    const { tone, noise } = voices;
+    [0, 0.07, 0.13, 0.2, 0.25, 0.31, 0.38].forEach((at, i) => {
+      const peak = 0.06 * (1 - i * 0.09);
+      const hz = [2349, 2637, 2489, 2794, 2349, 2637, 2489][i]!;
+      tone({ wave: 'sine', from: hz, at, length: 0.16, peak });
+      tone({ wave: 'sine', from: hz * 1.51, at, length: 0.1, peak: peak * 0.5 });
+      noise({ filter: 'bandpass', from: 5200, q: 3, at, length: 0.025, peak: peak * 0.8 });
+    });
+    pluck(voices, A4, 0.06, 0.09);
+    pluck(voices, D5, 0.15, 0.1);
+  },
+  // A chamada da busca: os dois tambores do `oponente`, mais baixos, e a trompa que pergunta (Ré, Lá).
+  busca: (voices) => {
+    for (const at of [0, 0.2]) voices.tone({ wave: 'sine', from: 125, to: 55, at, length: 0.22, peak: 0.34 });
+    brass(voices, D4, 0.36, 0.22, 0.09);
+    brass(voices, A4, 0.54, 0.6, 0.1);
+  },
   // O Slot da Sorte (spec 2026-12-16), no clima da mesa: um relicário de madeira e ferro, e não uma máquina de cassino. Quem toca é a cena,
   // nos instantes do giro (`SLOT_AT`). A alavanca: o rangido da madeira e a catraca de ferro enquanto ela desce, o baque pesado no batente
   // (com o tinido do trinco) e a mola que treme depois.
@@ -700,6 +757,13 @@ const SEND: Record<Cue, number> = {
   'slot-fanfarra': 0.3,
   'slot-fanfarra-especial': 0.4,
   oponente: 0.25,
+  'menu-entra': 0.1,
+  'menu-volta': 0.08,
+  'menu-escolhe': 0.05,
+  'menu-liga': 0.04,
+  'menu-desliga': 0.04,
+  guizos: 0.2,
+  busca: 0.25,
 };
 
 /** Os desvios de cada `play` (spec §5.3): altura da síntese ±2%, da amostra ±3%; volume só para baixo (o pico da receita é o teto). */

@@ -16,6 +16,8 @@ export type Route =
   | { name: 'tutorial' }
   /** `/jornada`: o nível, as patentes e o XP das últimas partidas (progressão, §3.6). */
   | { name: 'journey' }
+  /** `/conquistas`: as medalhas, com as metas e os prêmios (progressão, §6). */
+  | { name: 'achievements' }
   /** `/correio`: as cartas do jogo, com os presentes (painel, §4.1). */
   | { name: 'mail' }
   /** `/painel`: de quem administra (painel, §3). Para qualquer outra pessoa, a tela é a do endereço que não existe. */
@@ -44,6 +46,7 @@ export function parseRoute(pathname: string): Route {
   if (path === '/entrar') return { name: 'signIn' };
   if (path === '/privacidade') return { name: 'privacy' };
   if (path === '/jornada') return { name: 'journey' };
+  if (path === '/conquistas') return { name: 'achievements' };
   if (path === '/correio') return { name: 'mail' };
   if (path === '/painel') return { name: 'panel' };
   if (path === '/partidas') return { name: 'pastGames' };

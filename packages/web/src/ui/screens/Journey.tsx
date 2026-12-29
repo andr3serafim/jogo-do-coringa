@@ -1,5 +1,5 @@
-// A Jornada (`/jornada`; progressão, §3.6, §4 e §5): a Carta do dia, o nível de quem está na conta, a mochila, as oito patentes, as últimas partidas
-// com o que cada uma deu e quanto cada fim vale. Os números são todos do banco e do servidor. Com os guizos desligados, ou num banco que ainda não os
+// A Jornada (`/jornada`; progressão, §3.6 e §4 a §6): a Carta do dia, o nível de quem está na conta, as conquistas, a mochila, as oito patentes, as
+// últimas partidas com o que cada uma deu e quanto cada fim vale. Os números são todos do banco e do servidor. Com os guizos desligados, ou num banco que ainda não os
 // manda, ficam só o nível e o XP. Entra sob demanda (`app/App.tsx`).
 import type { XpTable } from '@coringa/protocol';
 import { useEffect, useState } from 'react';
@@ -33,6 +33,8 @@ import { rankOf, RANKS } from '../../model/ranks.ts';
 import { BAG_TITLE, CARD_TITLE, nextLevelText, NO_WALLET_TEXT, worthNote } from '../../model/wallet-copy.ts';
 import type { Wallet } from '../../model/wallet.ts';
 import { useAccount } from '../account-context.ts';
+import { AchievementsPanel } from '../achievements/AchievementsPanel.tsx';
+import { useAchievements } from '../achievements/useAchievements.ts';
 import { pieceUrl } from '../coins/art.ts';
 import { Backpack } from '../coins/Backpack.tsx';
 import { Coins } from '../coins/Coin.tsx';
@@ -225,6 +227,8 @@ function MyJourney({ loadTable }: JourneyProps) {
   const [table, setTable] = useState<XpTable | null>(null);
   const on = !blocked && progress !== null && progress.coins !== null;
   const state = useWallet(on);
+  const medalsOn = !blocked && progress?.achievements === true;
+  const medals = useAchievements(medalsOn);
   const wallet = on ? state.wallet : null;
   const balance = useCountUp(wallet?.coins ?? null, reduced);
 
@@ -241,8 +245,9 @@ function MyJourney({ loadTable }: JourneyProps) {
     };
   }, [loadTable]);
 
-  // Sem os guizos, os painéis entram no tempo de sempre.
-  const after = on ? 1 : 0;
+  // Sem os guizos nem as conquistas, os painéis entram no tempo de sempre.
+  const bag = medalsOn ? 2 : 1;
+  const after = on ? bag : bag - 1;
   return (
     <>
       <Top line={journeyLine(progress)} balance={balance} />
@@ -255,10 +260,19 @@ function MyJourney({ loadTable }: JourneyProps) {
           ) : wallet === null ? (
             progress.card === null ? null : <WaitingCard open={progress.card.open} />
           ) : wallet.card === null ? null : (
-            <DailyCard card={wallet.card} onTurn={state.turn} onTurned={state.keep} />
+            <DailyCard
+              card={wallet.card}
+              onTurn={state.turn}
+              onTurned={(now, won) => {
+                state.keep(now);
+                // O extrato novo já traz a medalha: o painel pergunta de novo, para dizer o mesmo.
+                if (medalsOn && won.length > 0) void medals.ask();
+              }}
+            />
           )}
           <MyLevel progress={progress} wallet={on ? state : null} />
-          {wallet === null ? null : <Backpack wallet={wallet} coins={balance.shown ?? wallet.coins} order={1} />}
+          {medalsOn ? <AchievementsPanel state={medals} order={1} /> : null}
+          {wallet === null ? null : <Backpack wallet={wallet} coins={balance.shown ?? wallet.coins} order={bag} />}
           <Ranks level={progress.level} order={after + 1} />
           <LastGames games={progress.games} table={table} coins={on} order={after + 2} />
           <Worth table={table} on={on} coins={wallet?.worth ?? null} order={after + 3} />

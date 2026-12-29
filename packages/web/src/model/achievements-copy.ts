@@ -1,7 +1,7 @@
 // Os grupos e os textos das 31 conquistas, os do protótipo aprovado em 27/12/2026 (`docs/superpowers/specs/2026-12-27-conquistas-direcoes/`). A
 // meta, a cor e o prêmio vêm do banco. Só a mesa, a Jornada e `/conquistas` importam isto: não entra no JavaScript inicial. Conquista nova: o texto
 // aqui, no lugar que ela tem no catálogo do banco, e a figura em `art/gerador/conquistas.ts`.
-import { numberText } from './progress-copy.ts';
+import { numberText, whenText } from './progress-copy.ts';
 import type { Medal } from './progress.ts';
 
 interface Copy<Id extends string> {
@@ -18,6 +18,8 @@ interface Copy<Id extends string> {
 interface Group<Id extends string> {
   name: string;
   note?: string;
+  /** O grupo das que o banco esconde até serem ganhas. */
+  secret?: true;
   list: readonly Copy<Id>[];
 }
 
@@ -85,6 +87,7 @@ const LIST = [
   },
   {
     name: 'Secretas',
+    secret: true,
     list: [
       {
         id: 'ultima-gargalhada',
@@ -119,8 +122,34 @@ export type AchievementCopy = Copy<AchievementId>;
 
 export const GROUPS: readonly Group<AchievementId>[] = LIST;
 
-const BY_ID = new Map<AchievementId, AchievementCopy>(GROUPS.flatMap(({ list }) => list).map((copy) => [copy.id, copy]));
+const BY_ID = new Map<string, AchievementCopy>(GROUPS.flatMap(({ list }) => list).map((copy) => [copy.id, copy]));
 export const copyOf = (id: AchievementId): AchievementCopy => BY_ID.get(id)!;
+/** `null`: a web não a conhece. */
+export const nameOf = (id: string): string | null => BY_ID.get(id)?.name ?? null;
+
+/** Um título, ou outro item, que só vem numa das medalhas: "No ouro, o título “Cem Risos”". */
+const IN_MEDAL: Record<Medal, string> = { bronze: 'No bronze', prata: 'Na prata', ouro: 'No ouro' };
+export const itemAheadText = (medal: Medal, short: string): string => `${IN_MEDAL[medal]}, ${short}`;
+
+/** A cor e se já é da pessoa, para quem ouve a tela. */
+export const wonText = (won: boolean): string => (won ? 'ganha' : 'por ganhar');
+/** "Ganha: hoje, 21h40"; a de várias medalhas, "Completa: ontem, 22h31". */
+export function doneText(at: string, now: number, steps: number): string {
+  const when = whenText(at, now);
+  return `${steps === 1 ? 'Ganha' : 'Completa'}: ${when.charAt(0).toLowerCase()}${when.slice(1)}`;
+}
+
+export const ACHIEVEMENTS_LINE = 'Medalhas, guizos e títulos';
+export const SCORE_TITLE = 'Placar';
+export const SCORE_NOTE = 'Contam as partidas online jogadas até o fim e que valeram XP. O treino tem as três dele.';
+export const MEDALS_LABEL = 'Medalhas';
+export const SECRET_NAME = '???';
+export const SECRET_TEXT = 'Secreta: só se mostra depois de ganha.';
+export const ACHIEVEMENTS_LOADING_TEXT = 'Buscando as suas conquistas…';
+export const NO_ACHIEVEMENTS_TEXT = 'Não deu para buscar as suas conquistas agora. O que você ganhou está guardado.';
+
+export const NO_MEDALS_TEXT = 'Nenhuma medalha ainda. A primeira sai quando você terminar uma partida online.';
+export const ALL_LABEL = 'Ver todas';
 
 export const newMedalText = (medal: Medal): string => `Nova medalha de ${medal}`;
 export const medalText = (medal: Medal): string => `Medalha de ${medal}`;

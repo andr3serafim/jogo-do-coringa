@@ -1,4 +1,5 @@
-// A Jornada com os guizos ligados (progressão, E3): o saldo, a Carta do dia, a mochila, de onde vieram os guizos e quanto cada fim paga.
+// A Jornada com os guizos ligados (progressão, E3): o saldo, a Carta do dia, a mochila, de onde vieram os guizos e quanto cada fim paga. E com as
+// conquistas ligadas (E4): o painel delas.
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,6 +9,7 @@ import type { Progress } from '../../src/model/progress.ts';
 import { FLIP_MS } from '../../src/ui/coins/DailyCard.tsx';
 import { MenuThemeProvider } from '../../src/ui/menu/menu-theme.tsx';
 import Journey from '../../src/ui/screens/Journey.tsx';
+import { bankAnswer, won } from '../achievements-fixtures.ts';
 import { progressOfLevel9, xpGame } from '../progress-fixtures.ts';
 import { dailyCard, FRAME, move, prize, walletOf } from '../wallet-fixtures.ts';
 import { fakeAccount, flush, sessionOf, type AccountOptions } from './account-harness.tsx';
@@ -203,6 +205,171 @@ describe('quando a carteira não vem', () => {
   it('com a Carta desligada e sem resposta, o aviso vem com o nome da mochila', async () => {
     await setup({ progress: on({ card: null }), wallet: null });
     expect(panel('Mochila')).toHaveTextContent('Não deu para buscar os seus guizos agora.');
+  });
+});
+
+describe('as conquistas', () => {
+  const withThem = (extra: Partial<Progress> = {}) => on({ achievements: true, ...extra });
+  const daysAgo = (days: number) => {
+    const date = new Date();
+    date.setDate(date.getDate() - days);
+    date.setHours(12, 0, 0, 0);
+    return date.toISOString();
+  };
+  const latest = () => within(panel('Conquistas')).queryAllByRole('listitem').map((item) => item.textContent);
+  const retry = () => within(panel('Conquistas')).getByRole('button', { name: 'Tentar de novo' });
+
+  it('o painel fica entre o nível e a mochila, com as três últimas, o placar e o caminho para todas', async () => {
+    const old = daysAgo(40);
+    const { container } = await setup({
+      progress: withThem(),
+      achievements: bankAnswer({ estreia: [daysAgo(60)], 'quatro-na-mesa': [old, old, daysAgo(1)], 'juizo-final': [daysAgo(0)], armadilheiro: [old] }),
+    });
+    expect(panels()).toEqual(['Carta do dia', 'Seu nível', 'Conquistas', 'Mochila', 'Patentes', 'Últimas partidas', 'Quanto vale']);
+    expect(screen.getByText('Nível, conquistas e Carta do dia')).toBeInTheDocument();
+    const date = new Date(old);
+    const day = `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}`;
+    expect(latest()).toEqual(['Juízo FinalMedalha de ouroHoje', 'Quatro na mesaMedalha de ouroOntem', `ArmadilheiroMedalha de bronze${day}`]);
+    expect(panel('Conquistas').querySelector('.cq-conta')).toHaveTextContent(/^6 de 51$/);
+    expect(within(panel('Conquistas')).getByRole('link', { name: 'Ver todas' })).toHaveAttribute('href', '/conquistas');
+    vi.useRealTimers();
+    expect(await seriousViolations(container)).toEqual([]);
+  });
+
+  it('com uma ou duas, só elas, e as colunas são quantas houver', async () => {
+    const columns = () => panel('Conquistas').querySelector('.cq-ultimas');
+    const first = await setup({ progress: withThem(), achievements: bankAnswer({ estreia: [daysAgo(0)] }) });
+    expect(latest()).toEqual(['EstreiaMedalha de bronzeHoje']);
+    expect(columns()).toHaveAttribute('data-quantas', '1');
+    expect(panel('Conquistas')).toHaveTextContent('1 de 51');
+    first.unmount();
+    await setup({ progress: withThem(), achievements: bankAnswer({ estreia: [daysAgo(1)], muralha: [daysAgo(0)] }) });
+    expect(latest()).toEqual(['MuralhaMedalha de bronzeHoje', 'EstreiaMedalha de bronzeOntem']);
+    expect(columns()).toHaveAttribute('data-quantas', '2');
+  });
+
+  it('sem nenhuma, diz como vem a primeira', async () => {
+    await setup({ progress: withThem(), achievements: bankAnswer() });
+    expect(latest()).toEqual([]);
+    expect(panel('Conquistas')).toHaveTextContent('Nenhuma medalha ainda. A primeira sai quando você terminar uma partida online.');
+    expect(panel('Conquistas')).toHaveTextContent('0 de 51');
+    expect(within(panel('Conquistas')).getByRole('link', { name: 'Ver todas' })).toBeInTheDocument();
+  });
+
+  it('enquanto elas não vêm, o painel já está no lugar', async () => {
+    const m = await setup();
+    m.unmount();
+    const fake = fakeAccount({ progress: withThem(), wallet: walletOf() });
+    fake.auth.achievements.mockReturnValue(new Promise(() => undefined));
+    render(<Journey />, { wrapper: fake.wrapper });
+    await m.wait();
+    expect(panels().slice(0, 4)).toEqual(['Carta do dia', 'Seu nível', 'Conquistas', 'Mochila']);
+    expect(within(panel('Conquistas')).getByRole('status')).toHaveTextContent('Buscando as suas conquistas…');
+    expect(within(panel('Conquistas')).queryAllByRole('listitem')).toEqual([]);
+    expect(within(panel('Conquistas')).getByRole('link', { name: 'Ver todas' })).toBeInTheDocument();
+  });
+
+  it('sem resposta, só o painel diz, e o resto da Jornada segue', async () => {
+    const m = await setup({ progress: withThem(), achievements: 'torta' });
+    expect(panel('Conquistas')).toHaveTextContent('Não deu para buscar as suas conquistas agora. O que você ganhou está guardado.');
+    expect(panels()).toEqual(['Carta do dia', 'Seu nível', 'Conquistas', 'Mochila', 'Patentes', 'Últimas partidas', 'Quanto vale']);
+    m.auth.achievements.mockResolvedValue(bankAnswer({ estreia: [daysAgo(0)] }));
+    await m.user.click(retry());
+    await m.wait();
+    expect(latest()).toEqual(['EstreiaMedalha de bronzeHoje']);
+    expect(m.auth.wallet).toHaveBeenCalledTimes(1);
+  });
+
+  it('desligadas, nem painel nem pedido; desligadas no caminho, o painel sai', async () => {
+    const first = await setup({ achievements: bankAnswer() });
+    expect(panels()).not.toContain('Conquistas');
+    expect(first.auth.achievements).not.toHaveBeenCalled();
+    first.unmount();
+    await setup({ progress: withThem(), achievements: null });
+    expect(panels()).toEqual(['Carta do dia', 'Seu nível', 'Mochila', 'Patentes', 'Últimas partidas', 'Quanto vale']);
+  });
+
+  describe('depois da carta que deu uma', () => {
+    const at = new Date().toISOString();
+    const after = walletOf({
+      coins: 507,
+      card: dailyCard(7, false),
+      log: [
+        move({ at, reason: 'ACHIEVEMENT', achievement: { id: 'da-casa', step: 1 }, won: null, coins: 10 }),
+        move({ at, reason: 'CARD', card: 7, won: null, coins: 30 }),
+      ],
+    });
+    const seventh = { card: { number: 7, ...prize(30) }, wallet: after, achievements: [won('da-casa', 10)] };
+    const before = bankAnswer({ estreia: [daysAgo(1)] });
+    const withHouse = bankAnswer({ estreia: [daysAgo(1)], 'da-casa': [daysAgo(0)] });
+    const notice = () => panel('Carta do dia').querySelector('.cq-aviso');
+    const turnIt = async (options: AccountOptions = {}) => {
+      const m = await setup({ progress: withThem(), wallet: walletOf({ card: dailyCard(6, true) }), achievements: before, turn: seventh, ...options });
+      await m.user.click(screen.getByRole('button', { name: 'Virar a carta' }));
+      await m.wait();
+      return m;
+    };
+
+    it('o painel pergunta de novo quando ela acaba de girar, e o aviso, o saldo, o extrato e ele dizem o mesmo', async () => {
+      const m = await turnIt();
+      expect(m.auth.achievements).toHaveBeenCalledTimes(1);
+      let answer: (value: unknown) => void = () => undefined;
+      m.auth.achievements.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+      await m.wait(FLIP_MS);
+      expect(m.auth.achievements).toHaveBeenCalledTimes(2);
+      // Até a resposta, o painel velho fica à vista.
+      expect(notice()).toHaveTextContent('Da casa+10 guizos');
+      expect(latest()).toEqual(['EstreiaMedalha de bronzeOntem']);
+      answer(withHouse);
+      await m.wait(1_100);
+      expect(latest()).toEqual(['Da casaMedalha de bronzeHoje', 'EstreiaMedalha de bronzeOntem']);
+      expect(panel('Conquistas').querySelector('.cq-conta')).toHaveTextContent(/^2 de 51$/);
+      expect(balance()).toHaveTextContent('507 guizos');
+      expect(bag()).toHaveTextContent('507guizos');
+      const lines = [...document.querySelectorAll('.mo-extrato li')].map((item) => item.textContent?.replace(/\d+h\d\d/, 'HORA'));
+      expect(lines).toEqual(['Conquista: Da casaHoje, HORA+10 guizos', 'Carta do diaHoje, HORA+30 guizos']);
+      expect(m.auth.wallet).toHaveBeenCalledTimes(1);
+    });
+
+    it('sem resposta, o painel velho fica', async () => {
+      const m = await turnIt();
+      m.auth.achievements.mockRejectedValue(new Error('sem rede'));
+      await m.wait(FLIP_MS);
+      expect(m.auth.achievements).toHaveBeenCalledTimes(2);
+      expect(latest()).toEqual(['EstreiaMedalha de bronzeOntem']);
+    });
+
+    it('a que outro aparelho virou noutro dia não se comemora, mas o painel pergunta de novo: o extrato já a traz', async () => {
+      const m = await turnIt({ turn: { ...seventh, wallet: { ...after, card: dailyCard(7, true) } } });
+      expect(notice()).toBeNull();
+      expect(document.querySelector('.mo-extrato')).toHaveTextContent('Conquista: Da casa');
+      expect(m.auth.achievements).toHaveBeenCalledTimes(2);
+    });
+
+    it('sem medalha, ou com as conquistas desligadas, ninguém pergunta', async () => {
+      const none = await turnIt({ turn: { ...seventh, achievements: [] } });
+      await none.wait(FLIP_MS);
+      expect(none.auth.achievements).toHaveBeenCalledTimes(1);
+      none.unmount();
+      const off = await turnIt({ progress: on() });
+      await off.wait(FLIP_MS);
+      expect(off.auth.achievements).not.toHaveBeenCalled();
+    });
+  });
+
+  it('no extrato, a conquista vem com o nome; a que esta página não conhece, só "Conquista"; a que só deu o título fica fora', async () => {
+    const at = new Date().toISOString();
+    const paid = (id: string, coins: number, items = {}) => move({ at, reason: 'ACHIEVEMENT', achievement: { id, step: 1 }, won: null, coins, items });
+    await setup({
+      progress: withThem(),
+      achievements: bankAnswer(),
+      wallet: walletOf({ items: { 'titulo-cem-risos': 1 }, log: [paid('quatro-na-mesa', 60), paid('inventada', 5), paid('riso-solto', 0, { 'titulo-cem-risos': 1 })] }),
+    });
+    const lines = [...document.querySelectorAll('.mo-extrato li')].map((item) => item.textContent?.replace(/\d+h\d\d/, 'HORA'));
+    expect(lines).toEqual(['Conquista: Quatro na mesaHoje, HORA+60 guizos', 'ConquistaHoje, HORA+5 guizos']);
+    const items = [...document.querySelectorAll('.mo-itens li')];
+    expect(items.map((item) => item.textContent)).toEqual(['467guizos', 'Título “Cem Risos”Por enquanto, guardado.']);
+    expect(items[1]!.querySelector('img')?.src).toMatch(/titulo/);
   });
 });
 

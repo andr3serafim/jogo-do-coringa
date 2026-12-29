@@ -32,6 +32,8 @@ describe('os textos da carteira', () => {
     [move({ reason: 'CARD', card: 9, won: null }), 'Carta do dia'],
     [move({ reason: 'LEVEL', level: 9, won: null }), 'Nível 9'],
     [move({ reason: 'ACHIEVEMENT', won: null, coins: 60 }), 'Conquista'],
+    [move({ reason: 'ACHIEVEMENT', won: null, coins: 60, achievement: { id: 'quatro-na-mesa', step: 3 } }), 'Conquista: Quatro na mesa'],
+    [move({ reason: 'ACHIEVEMENT', won: null, coins: 5, achievement: { id: 'inventada', step: 1 } }), 'Conquista'],
     [move({ reason: 'GIFT', won: null, coins: 100 }), 'Presente'],
     [move({ reason: 'GIFT', won: null, coins: -50 }), 'Acerto'],
     [move({ reason: 'GIFT', won: null, coins: 0, items: { ovo: 1 } }), 'Presente: Ovo surpresa'],

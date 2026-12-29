@@ -218,6 +218,13 @@ const ALL_CUES: Record<Cue, true> = {
   'slot-fanfarra': true,
   'slot-fanfarra-especial': true,
   oponente: true,
+  'menu-entra': true,
+  'menu-volta': true,
+  'menu-escolhe': true,
+  'menu-liga': true,
+  'menu-desliga': true,
+  guizos: true,
+  busca: true,
 };
 const CUES = Object.keys(ALL_CUES) as Cue[];
 
@@ -288,6 +295,22 @@ describe('o oponente encontrado (spec 2026-12-22-busca-casual §2.3)', () => {
       [0.62, 880],
       [0.72, 1175],
       [0.72, 3520],
+    ]);
+  });
+});
+
+describe('a chamada da busca (spec 2026-12-29-som-fora-da-partida)', () => {
+  it('abre com os dois tambores do oponente encontrado, mais baixos, e a trompa pergunta em Ré e Lá', () => {
+    const tones = (cue: Cue) => setup({ random: () => 0.5 }).play(cue).filter((node): node is FakeOscillator => node instanceof FakeOscillator);
+    const at = (node: FakeOscillator) => Number((node.startedAt! - NOW).toFixed(2));
+    expect(tones('busca').slice(0, 2).map(at)).toEqual(tones('oponente').slice(0, 2).map(at));
+    expect(tones('busca').slice(2).map((node) => [at(node), Math.round(node.frequency.scheduled[0]!)])).toEqual([
+      [0.36, 294],
+      [0.36, 294],
+      [0.36, 587],
+      [0.54, 440],
+      [0.54, 440],
+      [0.54, 880],
     ]);
   });
 });
@@ -525,6 +548,8 @@ describe('createSynth', () => {
     'carta-curva': SPECIAL_EQUIP_MS / 1000,
     // O oponente encontrado: os tambores, as quatro notas e a última que fica no ar. Chama quem largou o celular na mesa.
     oponente: 1.42,
+    // A chamada da busca: os dois tambores e as duas notas de trompa.
+    busca: 1.14,
     // O giro do Slot: os tiques, a tensão e o coração, e o silêncio da pausa quase alinhada (nada soa depois de `pauseEnd`).
     'slot-giro': SLOT_AT.pauseEnd / 1000,
     // As fanfarras tocam na trava e acabam antes do fim da batida do Slot.
@@ -597,7 +622,7 @@ describe('createSynth', () => {
 });
 
 describe('a hierarquia de volume contra a fadiga (spec dos sons premium §5.5)', () => {
-  const FREQUENT: Cue[] = ['carta', 'pouso', 'compra', 'momento', 'quebra', 'fita', 'embaralhar', 'descarte', 'ui-foco', 'ui-clique'];
+  const FREQUENT: Cue[] = ['carta', 'pouso', 'compra', 'momento', 'quebra', 'fita', 'embaralhar', 'descarte', 'ui-foco', 'ui-clique', 'menu-entra', 'menu-volta', 'menu-escolhe', 'menu-liga', 'menu-desliga'];
   const peaks = (cue: Cue) =>
     setup({ bank: { pick: () => new FakeBuffer(9_600) as unknown as AudioBuffer } })
       .play(cue)

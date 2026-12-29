@@ -10,6 +10,7 @@ import { MenuThemeProvider } from '../../src/ui/menu/menu-theme.tsx';
 import Mail from '../../src/ui/screens/Mail.tsx';
 import { after, GIFT, letter, mailOfThree } from '../mail-fixtures.ts';
 import { fakeAccount, flush, type AccountOptions } from './account-harness.tsx';
+import { cueLog } from './sound-harness.tsx';
 import { memoryStore, seriousViolations } from './support.tsx';
 
 beforeEach(() => void window.history.replaceState(null, '', '/correio'));
@@ -26,16 +27,19 @@ function calm() {
 async function setup(options: AccountOptions = {}, { strict = false } = {}) {
   const fake = fakeAccount({ letters: mailOfThree(), taken: PAID, ...options });
   const { wrapper: Account } = fake;
+  const { played, Sound } = cueLog();
   const screenNode = (
-    <Account>
-      <MenuThemeProvider store={calm()}>
-        <Mail />
-      </MenuThemeProvider>
-    </Account>
+    <Sound>
+      <Account>
+        <MenuThemeProvider store={calm()}>
+          <Mail />
+        </MenuThemeProvider>
+      </Account>
+    </Sound>
   );
   const view = render(strict ? <StrictMode>{screenNode}</StrictMode> : screenNode);
   await act(flush);
-  return { ...fake, ...view, user: userEvent.setup(), count: () => mailOf(fake.controller).getSnapshot().count };
+  return { ...fake, ...view, played, user: userEvent.setup(), count: () => mailOf(fake.controller).getSnapshot().count };
 }
 
 const cards = () => screen.getAllByRole('listitem');
@@ -82,7 +86,7 @@ describe('o correio', () => {
 
   it('pegar: um pedido por vez, o saldo sobe, vem o carimbo com o foco, o prêmio é dito e o "Nova" fica', async () => {
     const other = letter({ id: 'c0', coins: 5 });
-    const { auth, user } = await setup({ letters: mailOfThree({ letters: [...mailOfThree().letters, other] }) });
+    const { auth, played, user } = await setup({ letters: mailOfThree({ letters: [...mailOfThree().letters, other] }) });
     const { promise, answer } = pending();
     auth.takeGift.mockReturnValueOnce(promise);
     const [first, second] = screen.getAllByRole('button', { name: 'Pegar' });
@@ -91,7 +95,9 @@ describe('o correio', () => {
     expect(second).toBeDisabled();
     await user.click(second!);
     expect(auth.takeGift).toHaveBeenCalledExactlyOnceWith('c3');
+    expect(played).toEqual([]);
     await answer({ ...PAID, letters: [...PAID.letters, other] });
+    expect(played).toEqual(['guizos']);
     expect(balance()).toBe('567 guizos');
     const stamp = within(cards()[0]!).getByText('Recebido');
     expect(stamp).toHaveFocus();
@@ -101,9 +107,10 @@ describe('o correio', () => {
   });
 
   it('sem resposta ao pegar: avisa, nada muda, e a nova tentativa manda a mesma carta', async () => {
-    const { auth, container, count, user } = await setup();
+    const { auth, container, count, played, user } = await setup();
     auth.takeGift.mockRejectedValueOnce(new Error('sem rede'));
     await user.click(take()!);
+    expect(played).toEqual([]);
     expect(within(cards()[0]!).getByRole('alert')).toHaveTextContent('Não deu para pegar agora. O presente continua seu.');
     expect([balance(), count()]).toEqual(['467 guizos', 1]);
     expect(await seriousViolations(container)).toEqual([]);

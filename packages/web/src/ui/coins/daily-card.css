@@ -274,6 +274,11 @@
   padding-block: 4px;
 }
 
+.cd-dito {
+  display: grid;
+  gap: 8px;
+}
+
 .cd-recado {
   font-size: 15px;
   font-weight: 600;
@@ -285,6 +290,13 @@
 .cd[data-virou] .cd-recado {
   font-size: 18px;
   font-weight: 750;
+}
+
+/* A medalha que a carta deu, embaixo do recado. */
+.cd .cq-aviso {
+  padding: 8px 12px;
+  border: 2px solid var(--color-tinta);
+  background: color-mix(in oklab, var(--color-ouro) 16%, var(--color-papel));
 }
 
 /* As duas linhas do recado que vem. */
