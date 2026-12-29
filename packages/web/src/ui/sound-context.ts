@@ -11,8 +11,8 @@ export interface SoundApi {
   setEnabled(on: boolean): void;
   /** Corta o que está soando: o pulo das batidas leva junto o som delas (sub-projeto 6 §10). */
   cut(): void;
-  /** Pede a faixa da música de fundo pelo clima da partida, ou nenhuma (spec 2026-12-10-musica-de-fundo). */
-  music(mood: Mood | null): void;
+  /** O que a mesa pede: a faixa do clima, silêncio (`null`) ou, ao se fechar, a volta do tema das telas (`undefined`). */
+  music(mood: Mood | null | undefined): void;
   /** Liga ou desliga só a música (a chave "Música"); a chave "Som" segue sendo a geral. */
   setMusicEnabled(on: boolean): void;
   /** O volume da música, de 0 a 1 (a barra "Volume da música"). */

@@ -1,7 +1,7 @@
 // O controlador e a música de fundo (spec 2026-12-10-musica-de-fundo §4.2): ele guarda o clima pedido e só carrega o tocador com um
 // contexto tocando, o som e a música ligados e um clima pedido. O tocador aqui é um falso que anota o que lhe pediram.
 import { describe, expect, it } from 'vitest';
-import type { Mood } from '../../src/model/music.ts';
+import type { Track } from '../../src/model/music.ts';
 import { SoundController, type AudioContextLike, type Music, type Synth } from '../../src/sound/controller.ts';
 
 class FakeContext implements AudioContextLike {
@@ -17,14 +17,14 @@ class FakeContext implements AudioContextLike {
 }
 
 function rig(options: { enabled?: boolean; music?: boolean; volume?: number; failMusic?: boolean; startSuspended?: boolean } = {}) {
-  const moods: (Mood | null)[] = [];
+  const moods: (Track | null)[] = [];
   const ducks: number[] = [];
   const volumes: number[] = [];
   let musicLoads = 0;
   // Um documento de mentira: só os ouvintes e a visibilidade da aba.
   const target = Object.assign(new EventTarget(), { visibilityState: 'visible' as DocumentVisibilityState });
   const player: Music = {
-    setMood: (mood) => void moods.push(mood),
+    setTrack: (track) => void moods.push(track),
     duck: () => void ducks.push(moods.length),
     setVolume: (volume) => void volumes.push(volume),
   };
@@ -194,5 +194,50 @@ describe('SoundController: a música de fundo', () => {
     await r.gesture();
     expect(r.musicLoads).toBe(2);
     expect(r.moods).toEqual([]);
+  });
+
+  it('fora da mesa, o tema do menu toca depois do primeiro gesto', async () => {
+    const r = rig();
+    r.controller.menuMusic(true);
+    await flush();
+    expect(r.musicLoads).toBe(0);
+    await r.gesture();
+    expect(r.moods).toEqual(['menu']);
+    r.controller.menuMusic(false);
+    expect(r.moods).toEqual(['menu', null]);
+  });
+
+  it('a mesa manda enquanto está aberta, também no silêncio do fim; quando se fecha, o tema volta', async () => {
+    const r = rig();
+    r.controller.menuMusic(true);
+    await r.gesture();
+    r.controller.music('calma');
+    r.controller.menuMusic(true);
+    r.controller.music(null);
+    expect(r.moods.at(-1)).toBeNull();
+    expect(r.moods).not.toContain(undefined);
+    r.controller.music(undefined);
+    expect(r.moods.at(-1)).toBe('menu');
+  });
+
+  it('as chaves "Som" e "Música" valem para o tema', async () => {
+    const r = rig();
+    r.controller.menuMusic(true);
+    await r.gesture();
+    r.controller.setMusicEnabled(false);
+    r.controller.setMusicEnabled(true);
+    r.controller.setEnabled(false);
+    expect(r.moods).toEqual(['menu', null, 'menu', null]);
+  });
+
+  it('entrar na fila e achar o oponente abaixam o tema; navegar, não', async () => {
+    const r = rig();
+    r.controller.menuMusic(true);
+    await r.gesture();
+    for (const cue of ['menu-entra', 'menu-volta', 'menu-escolhe', 'ui-clique', 'guizos'] as const) r.controller.play(cue);
+    expect(r.ducks).toEqual([]);
+    r.controller.play('busca');
+    r.controller.play('oponente');
+    expect(r.ducks).toHaveLength(2);
   });
 });

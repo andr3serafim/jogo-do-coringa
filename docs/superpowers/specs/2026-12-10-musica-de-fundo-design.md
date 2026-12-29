@@ -25,7 +25,8 @@ do fim da partida passa a ser ouvida.
 
 **Não objetivos**
 
-- Música nos menus, na abertura ou no replay.
+- Música nos menus, na abertura ou no replay. *(Os menus ganharam o tema deles, e a partida, uma terceira faixa a partir da metade da vida, em 2026-12-29:
+  spec 2026-12-29-som-fora-da-partida §6. A abertura e o replay seguem sem.)*
 - Mais de duas faixas, ou música que muda por raça ou deck.
 
 **Antiobjetivos (falha mesmo que funcione)**
