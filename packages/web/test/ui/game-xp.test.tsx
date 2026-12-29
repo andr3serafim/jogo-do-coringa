@@ -568,6 +568,13 @@ describe('as medalhas no fim da partida', () => {
       expect(more()).toHaveFocus();
     });
 
+    it('o nível relido do banco não a fecha', async () => {
+      const m = await end(FOUR);
+      fireEvent.click(more());
+      await act(async () => void (await progressOf(m.controller).refresh()));
+      expect(list()).not.toBeNull();
+    });
+
     it('a revanche que começa a leva embora, e o fim seguinte não a reabre', async () => {
       const m = await end(FOUR);
       fireEvent.click(more());
