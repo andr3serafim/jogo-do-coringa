@@ -116,5 +116,35 @@ export async function loadAuth(store: KeyValueStore): Promise<AuthPort> {
       check(answer);
       return answer.data as unknown;
     },
+    adminPlayers: async (page) => {
+      const answer = await client.rpc('admin_players', { page });
+      check(answer);
+      return answer.data as unknown;
+    },
+    adminHistory: async () => {
+      const answer = await client.rpc('admin_history');
+      check(answer);
+      return answer.data as unknown;
+    },
+    adminSend: async (player, { id: letter, body, coins, items }) => {
+      const answer = await client.rpc('admin_send_letter', { player, letter, body, coins, items });
+      check(answer);
+      return answer.data as unknown;
+    },
+    adminUndo: async (letter) => {
+      const answer = await client.rpc('admin_undo_letter', { letter });
+      check(answer);
+      return answer.data as unknown;
+    },
+    adminBlock: async (player, reason) => {
+      const answer = await client.rpc('admin_block', { player, reason });
+      check(answer);
+      return answer.data as unknown;
+    },
+    adminUnblock: async (player) => {
+      const answer = await client.rpc('admin_unblock', { player });
+      check(answer);
+      return answer.data as unknown;
+    },
   };
 }

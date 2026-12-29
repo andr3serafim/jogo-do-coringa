@@ -5,6 +5,7 @@
 // relógio real), então nada aqui conta cartas: o que o jogador faz vem do que a tela oferece.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, type WebSocketRoute } from '@playwright/test';
+import type { Rpc } from './bank-rpc.ts';
 
 // ---------------------------------------------------------------------------------------------
 // Console, rolagem e acessibilidade
@@ -438,10 +439,20 @@ interface AccountOptions {
   take?: (letter: string) => object;
   /** A conta está bloqueada: o banco recusa tudo dela, menos as partidas, e o servidor do jogo não a deixa jogar. */
   blocked?: () => boolean;
+  /** Quem responde às funções do banco no lugar de tudo o que está acima (`bankRpc`, o SQL de verdade). */
+  rpc?: Rpc;
+}
+
+/** O status que a API do Supabase dá a cada código do Postgres, a quem está na conta. */
+function statusOf(code: string): number {
+  if (code === '42501') return 403;
+  if (code === '42883') return 404;
+  if (code === '23505') return 409;
+  return code.startsWith('55') || (code.startsWith('P0') && code !== 'P0001') ? 500 : 400;
 }
 
 /** Tudo o que o banco responde passando por quem está na conta: bloqueada, ela não recebe nada daqui. */
-const ACCOUNT_RPC = /\/rpc\/(my_|take_gift|turn_card|record_training|dismiss_losses)/;
+const ACCOUNT_RPC = /\/rpc\/(my_|take_gift|turn_card|record_training|dismiss_losses|admin_)/;
 
 /**
  * O Google e o Supabase de mentira, com o banco em memória: nenhum teste fala com o projeto real. A pessoa se chama Maria Souza no Google e
@@ -500,6 +511,10 @@ export async function mockAccount(page: Page, options: AccountOptions = {}): Pro
     } else if (url.pathname === '/auth/v1/user' && route.request().method() === 'PUT') {
       Object.assign(user.user_metadata, (route.request().postDataJSON() as { data: object }).data);
       await route.fulfill({ json: user, headers });
+    } else if (options.rpc !== undefined && url.pathname.startsWith('/rest/v1/rpc/')) {
+      const answer = await options.rpc(url.pathname.slice('/rest/v1/rpc/'.length), (route.request().postDataJSON() ?? {}) as Record<string, unknown>);
+      if ('code' in answer) await route.fulfill({ status: statusOf(answer.code), json: { code: answer.code, message: 'recusado', details: null, hint: null }, headers });
+      else await route.fulfill({ json: answer.out, headers });
     } else if (url.pathname === '/rest/v1/rpc/my_progress') {
       await route.fulfill({ json: options.progress?.() ?? null, headers });
     } else if (url.pathname === '/rest/v1/rpc/record_training') {
@@ -516,6 +531,9 @@ export async function mockAccount(page: Page, options: AccountOptions = {}): Pro
       await route.fulfill({ json: options.letters?.() ?? { letters: [], coins: null }, headers });
     } else if (url.pathname === '/rest/v1/rpc/take_gift') {
       await route.fulfill({ json: options.take?.((route.request().postDataJSON() as { letter: string }).letter) ?? null, headers });
+    } else if (url.pathname.startsWith('/rest/v1/rpc/admin_')) {
+      // Como o banco a quem não administra. O 204 do fim diria "sem resposta", e a tela ofereceria tentar de novo.
+      await route.fulfill({ status: 403, json: { code: '42501', message: 'permission denied for function' }, headers });
     } else if (url.pathname === '/rest/v1/partidas') {
       const method = route.request().method();
       const id = url.searchParams.get('id')?.replace(/^eq\./, '');

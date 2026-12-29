@@ -55,6 +55,9 @@ const ITEMS: readonly Item[] = [
 export const ownedItems = (items: Record<string, number>): { item: Item; amount: number }[] =>
   ITEMS.map((item) => ({ item, amount: items[item.id] ?? 0 })).filter(({ amount }) => amount > 0);
 
+/** Os itens que uma carta do correio pode levar: dos que o banco deixa (`allowed`), os conhecidos que não são só da Carta do dia. */
+export const giftItems = (allowed: readonly string[]): Item[] => ITEMS.filter(({ id, cardOnly }) => !cardOnly && allowed.includes(id));
+
 /** Os itens conhecidos que um movimento pôs ou tirou. */
 export const movedItems = (items: Record<string, number>): Item[] => ITEMS.filter(({ id }) => (items[id] ?? 0) !== 0);
 
