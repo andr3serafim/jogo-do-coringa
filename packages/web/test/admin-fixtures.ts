@@ -47,3 +47,15 @@ export const fourPeriods = (extra: Partial<History> = {}): History => ({
   visitsSince: '2026-12-28',
   ...extra,
 });
+
+/** Uma feira inteira: "Pessoa 1 da Feira", "Pessoa 2 da Feira"… */
+export const crowd = (count: number): Player[] => Array.from({ length: count }, (_, i) => player({ id: `x${i + 1}`, nickname: `Pessoa ${i + 1} da Feira` }));
+
+/** O corte do banco: 20 por página, e a página que não existe vira a mais próxima. */
+export const bankOf =
+  (players: Player[]) =>
+  (page: number): Promise<PlayersPage> => {
+    const pages = Math.max(1, Math.ceil(players.length / 20));
+    const at = Math.min(Math.max(page, 1), pages);
+    return Promise.resolve(pageOf(players.slice((at - 1) * 20, at * 20), { page: at, pages, total: players.length }));
+  };

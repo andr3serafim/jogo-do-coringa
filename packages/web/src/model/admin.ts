@@ -11,7 +11,7 @@ export interface Player {
   nickname: string | null;
   createdAt: string;
   level: number;
-  /** `null`: os guizos estão desligados. Pode ser negativo, depois de desfeito um presente já gasto. */
+  /** `null`: os guizos estão desligados. */
   coins: number | null;
   games: number;
   wins: number;

@@ -12,7 +12,7 @@ describe('uma página de contas', () => {
     expect(parsePlayers(sent(pageOf()))).toEqual(pageOf());
   });
 
-  it('com os guizos desligados, o saldo é null; depois de desfazer um presente já gasto, ele pode ser negativo', () => {
+  it('com os guizos desligados, o saldo é null; um saldo negativo, se vier, não some com a conta', () => {
     expect(parsePlayer(player({ coins: null }))?.coins).toBeNull();
     expect(parsePlayer(player({ coins: -40 }))?.coins).toBe(-40);
   });

@@ -5,7 +5,7 @@
 import { Suspense, useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { LEARN_LABEL, MAIL_LABEL, PRIVACY_LABEL, SCREEN_LOADING_TEXT, SEARCH_TITLE, SIGN_IN_LABEL } from '../model/copy.ts';
 import { skipsIntro } from '../model/intro.ts';
-import { JOURNEY_LABEL } from '../model/progress-copy.ts';
+import { JOURNEY_LABEL, NO_ANSWER_TITLE } from '../model/progress-copy.ts';
 import { introSkipped, loadPrefs, type KeyValueStore } from '../model/storage.ts';
 import { SoundController, browserSoundDeps } from '../sound/controller.ts';
 import { AccountContext } from '../ui/account-context.ts';
@@ -47,6 +47,7 @@ const Journey = lazyScreen<JourneyProps>(() => import('../ui/screens/Journey.tsx
 // A volta do Google e a política de privacidade.
 const SignIn = lazyScreen(() => import('../ui/screens/SignIn.tsx'));
 const Mail = lazyScreen(() => import('../ui/screens/Mail.tsx'));
+const AdminPanel = lazyScreen(() => import('../ui/screens/AdminPanel.tsx'));
 const Privacy = lazyScreen(() => import('../ui/screens/Privacy.tsx'));
 // As rotas de partida dividem a mesa em um pedaço carregado após sair do menu.
 const RoomGate = lazyScreen<RoomGateProps>(async () => ({ default: (await import('../ui/screens/RoomGate.tsx')).RoomGate }));
@@ -221,6 +222,13 @@ function Routes({ api, queue, store, covered }: RoutesProps) {
       return (
         <LazyRoute key="mail" title={MAIL_LABEL}>
           <Mail />
+        </LazyRoute>
+      );
+    // O título, que só aparece se o pedaço não chega, não conta que aqui há um painel.
+    case 'panel':
+      return (
+        <LazyRoute key="panel" title={NO_ANSWER_TITLE}>
+          <AdminPanel />
         </LazyRoute>
       );
     case 'pastGames':
