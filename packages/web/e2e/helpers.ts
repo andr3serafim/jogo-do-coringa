@@ -439,7 +439,7 @@ interface AccountOptions {
 }
 
 /** Tudo o que o banco responde passando por quem está na conta: bloqueada, ela não recebe nada daqui. */
-const ACCOUNT_RPC = /\/rpc\/(my_|take_gift|turn_card|record_training|dismiss_losses)/;
+const ACCOUNT_RPC = /\/rpc\/(my_|take_gift|turn_card|record_training|dismiss_losses|admin_)/;
 
 /**
  * O Google e o Supabase de mentira, com o banco em memória: nenhum teste fala com o projeto real. A pessoa se chama Maria Souza no Google e
@@ -512,6 +512,9 @@ export async function mockAccount(page: Page, options: AccountOptions = {}): Pro
       await route.fulfill({ json: options.letters?.() ?? { letters: [], coins: null }, headers });
     } else if (url.pathname === '/rest/v1/rpc/take_gift') {
       await route.fulfill({ json: options.take?.((route.request().postDataJSON() as { letter: string }).letter) ?? null, headers });
+    } else if (url.pathname.startsWith('/rest/v1/rpc/admin_')) {
+      // Como o banco a quem não administra. O 204 do fim diria "sem resposta", e a tela ofereceria tentar de novo.
+      await route.fulfill({ status: 403, json: { code: '42501', message: 'permission denied for function' }, headers });
     } else if (url.pathname === '/rest/v1/partidas') {
       const method = route.request().method();
       const id = url.searchParams.get('id')?.replace(/^eq\./, '');

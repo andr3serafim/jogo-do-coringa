@@ -19,7 +19,8 @@ export interface Mail {
   coins: number | null;
 }
 
-function parseLetter(value: unknown): Letter | null {
+/** Uma carta, ou `null` se ela não dá para mostrar. */
+export function parseLetter(value: unknown): Letter | null {
   const prize = parsePrize(value);
   if (prize === null || !isRecord(value)) return null;
   const { id, body, sentAt, read, taken } = value;
