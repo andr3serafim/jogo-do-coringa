@@ -32,6 +32,7 @@ import { MenuScreen } from '../menu/MenuScreen.tsx';
 import { MenuTitle, StampButton } from '../menu/parts.tsx';
 import { RetryPanel } from '../menu/RetryPanel.tsx';
 import { SignInButton } from '../menu/SignInButton.tsx';
+import { useSound } from '../sound-context.ts';
 import '../mail/mail.css';
 
 function Top({ balance = null }: { balance?: CountUp | null }) {
@@ -127,6 +128,12 @@ function MyMail() {
   const { reduced } = useMenuMotion();
   const balance = useCountUp(mail?.coins ?? null, reduced);
   const [now] = useState(() => Date.now());
+  const taken = last?.ok ? mail?.letters.find(({ id }) => id === last.id) : undefined;
+  const arrived = taken?.taken ? taken.id : null;
+  const sound = useSound();
+  useEffect(() => {
+    if (arrived !== null) sound.play('guizos');
+  }, [arrived, sound]);
   if (blocked) {
     return (
       <>
@@ -135,7 +142,6 @@ function MyMail() {
       </>
     );
   }
-  const taken = last?.ok ? mail?.letters.find(({ id }) => id === last.id) : undefined;
   return (
     <>
       <Top balance={balance} />

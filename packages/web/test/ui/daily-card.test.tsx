@@ -8,6 +8,7 @@ import { DailyCard, FLIP_MS } from '../../src/ui/coins/DailyCard.tsx';
 import { MenuThemeProvider } from '../../src/ui/menu/menu-theme.tsx';
 import { dailyCard, FRAME, prize, walletOf } from '../wallet-fixtures.ts';
 import { flush } from './account-harness.tsx';
+import { cueLog } from './sound-harness.tsx';
 import { memoryStore, seriousViolations } from './support.tsx';
 
 beforeEach(() => void vi.useFakeTimers({ shouldAdvanceTime: true }));
@@ -22,10 +23,13 @@ function setup(card: Card, { reduceMotion = false } = {}) {
   savePrefs(store, { ...DEFAULT_PREFS, reduceMotion });
   let answer: (turn: Turn | null) => void = () => undefined;
   const onTurn = vi.fn<(card: number) => Promise<Turn | null>>(() => new Promise((resolve) => (answer = resolve)));
+  const { played, Sound } = cueLog();
   const panel = (now: Card) => (
-    <MenuThemeProvider store={store}>
-      <DailyCard card={now} onTurn={onTurn} onTurned={(wallet) => show(wallet.card!)} />
-    </MenuThemeProvider>
+    <Sound>
+      <MenuThemeProvider store={store}>
+        <DailyCard card={now} onTurn={onTurn} onTurned={(wallet) => show(wallet.card!)} />
+      </MenuThemeProvider>
+    </Sound>
   );
   const view = render(panel(card));
   function show(now: Card) {
@@ -43,7 +47,7 @@ function setup(card: Card, { reduceMotion = false } = {}) {
       await flush();
     });
   };
-  return { ...view, onTurn, wait, respond, show: (now: Card) => act(() => show(now)), user: userEvent.setup({ advanceTimers: vi.advanceTimersByTime }) };
+  return { ...view, played, onTurn, wait, respond, show: (now: Card) => act(() => show(now)), user: userEvent.setup({ advanceTimers: vi.advanceTimersByTime }) };
 }
 
 const section = () => screen.getByRole('region', { name: 'Carta do dia' });
@@ -98,8 +102,10 @@ describe('virar', () => {
     expect(m.onTurn).toHaveBeenCalledExactlyOnceWith(10);
     expect(button()).toBeDisabled();
     expect(names()[2]).toBe('Carta 3: 5 guizos, pronta para virar');
+    expect(m.played).toEqual([]);
 
     await m.respond(turnOf(10, dailyCard(10, false)));
+    expect(m.played).toEqual(['momento']);
     expect(names()[2]).toBe('Carta 3: 5 guizos, virada hoje');
     expect(section()).toHaveTextContent('9 de 28 cartas');
     expect(said()).not.toHaveTextContent('+5');
@@ -107,6 +113,7 @@ describe('virar', () => {
     await m.wait(FLIP_MS);
     expect(section().querySelectorAll('.cd-dentro')[2]).toBe(inside);
     expect(said()).toHaveTextContent('+5 guizos. Volte amanhã para virar a próxima.');
+    expect(m.played).toEqual(['momento', 'guizos']);
     expect(said()).toHaveFocus();
     expect(button()).toBeNull();
     expect(section()).toHaveTextContent('10 de 28 cartas');
@@ -146,6 +153,7 @@ describe('virar', () => {
     await m.user.click(button()!);
     await m.respond(turnOf(10, dailyCard(10, false)));
     expect(said()).toHaveTextContent('+5 guizos.');
+    expect(m.played).toEqual(['guizos']);
   });
 
   it('no dia seguinte, com a tela aberta, a próxima fica pronta', async () => {
@@ -165,6 +173,7 @@ describe('quando não dá certo', () => {
     const m = setup(dailyCard(9, true));
     await m.user.click(button()!);
     await m.respond(null);
+    expect(m.played).toEqual([]);
     expect(said()).toHaveTextContent('Sem conexão agora. A carta continua sua, e nada se perdeu.');
     expect(names()[2]).toBe('Carta 3: 5 guizos, pronta para virar');
     expect(button()).toHaveAccessibleName('Tentar de novo');
@@ -188,6 +197,7 @@ describe('quando não dá certo', () => {
     expect(said()).toHaveTextContent(text);
     expect(said()).toHaveFocus();
     expect(section()).not.toHaveTextContent('+5 guizos.');
+    expect(m.played).toEqual([]);
     expect(names()[3]).toBe(fourth);
     if (text === MOVED) {
       await m.user.click(button()!);

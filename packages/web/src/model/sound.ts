@@ -69,7 +69,21 @@ export type Cue =
   /** A da especial: mais longa e mais cheia. */
   | 'slot-fanfarra-especial'
   /** O oponente encontrado na busca (spec 2026-12-22-busca-casual §2.3): não vem de batida, quem a toca é a tela do par. */
-  | 'oponente';
+  | 'oponente'
+  // As telas fora da partida: não vêm de batida, quem as toca é `ui/ui-sounds.ts` (e a tela, onde o som espera uma resposta).
+  /** A entrada do menu escolhida: a carta vira e a tela abre. */
+  | 'menu-entra'
+  /** A volta ao Início. */
+  | 'menu-volta'
+  /** Uma escolha entre opções (o deck, o Coringa, a vida inicial). */
+  | 'menu-escolhe'
+  /** Uma chave que liga, e a que desliga. */
+  | 'menu-liga'
+  | 'menu-desliga'
+  /** Os guizos que caem na bolsa: a Carta do dia virada e o presente do correio. */
+  | 'guizos'
+  /** A chamada de quem entra na fila; o `oponente` responde. */
+  | 'busca';
 
 /** A pista do golpe de `damage` pontos, pelo peso dele (`impactForce`, o mesmo do tremor); dano zero (a defesa segurou tudo) é mudo. */
 function strikeCue(damage: number): Cue | null {
