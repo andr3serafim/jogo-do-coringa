@@ -29,6 +29,7 @@ export default function Privacy() {
       </MenuPanel>
       <MenuPanel title="Quem vê" order={3}>
         <p>Você e quem administra o jogo. O oponente vê o seu apelido, o seu nível e, na busca, o seu país e estado. O registro das partidas, por enquanto, só quem administra o jogo vê; você vê, na Jornada, quanto XP cada uma das 10 últimas valeu.</p>
+        <p>Quem recebe o link da sua sala vê o seu apelido, também na prévia que o aplicativo de mensagens monta.</p>
         <p>Os seus guizos e prêmios, só você e quem administra o jogo veem.</p>
         <p>As suas cartas, só você e quem administra o jogo veem.</p>
       </MenuPanel>

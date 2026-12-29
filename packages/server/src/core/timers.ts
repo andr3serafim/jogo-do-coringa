@@ -17,7 +17,11 @@ export const TIMERS = {
   helloTimeoutMs: 10_000,
   /** Quanto a sala da busca espera os dois conectarem antes de fechar com 4010. */
   arrivalMs: 20_000,
+  /** Quanto a sala sem ninguém conectado dura. */
   idleExpiryMs: 1_800_000,
+  /** O mesmo, na sala por link que ainda espera o amigo: quem mandou o convite fecha o jogo, e o link segue valendo (convite, §3.2). */
+  inviteExpiryMs: 86_400_000,
+  /** O teto da sala, contado da criação e, na largada da partida 1, de novo a partir dela: a partida não morre no meio. */
   hardExpiryMs: 86_400_000,
 } as const;
 

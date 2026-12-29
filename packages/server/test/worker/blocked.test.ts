@@ -153,7 +153,8 @@ describe('a busca', () => {
     expect(await maria.next('ended')).toEqual({ t: 'ended', reason: 'ACCOUNT_BLOCKED' });
     expect(await maria.waitClosed()).toMatchObject({ code: 1000 });
     expect(maria.of('waiting')).toEqual([]);
-    expect(await stats()).toEqual({});
+    // As salas por link dos outros testes deste arquivo contam à parte (`invite_`).
+    expect(Object.keys(await stats()).filter((metric) => !metric.startsWith('invite_'))).toEqual([]);
   });
 
   it('com o banco pendurado para uma pessoa, as outras entram e acham par sem esperar por ela', async () => {

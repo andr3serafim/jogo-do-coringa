@@ -113,10 +113,10 @@ describe('sala: criar', () => {
     await h.create();
     expect(h.core.record!.createdAt).toBe(1_000_000);
     expect(h.core.record!.agenda).toEqual([
-      { kind: 'idleExpiry', at: 1_000_000 + TIMERS.idleExpiryMs },
+      { kind: 'idleExpiry', at: 1_000_000 + TIMERS.inviteExpiryMs },
       { kind: 'hardExpiry', at: 1_000_000 + TIMERS.hardExpiryMs },
     ]);
-    expect(h.alarm).toBe(1_000_000 + TIMERS.idleExpiryMs);
+    expect(h.alarm).toBe(1_000_000 + TIMERS.inviteExpiryMs);
   });
 
   it('criar persiste', async () => {

@@ -86,6 +86,8 @@ export function startGame(record: RoomRecord, deps: CoreDeps, now: number): Stat
     feats: { p1: emptyFeats(created.state.config.hp), p2: emptyFeats(created.state.config.hp) },
   };
   schedulePhase(record, { key: '', phase: created.state.phase, deadlineAt: null }, created.events, now, opens ? OPENING_MS : 0);
+  // A sala por link pode ter esperado o amigo por quase 24 h: o teto conta de novo daqui, para não cortar a partida.
+  if (opens) record.agenda = withItem(record.agenda, { kind: 'hardExpiry', at: now + TIMERS.hardExpiryMs });
   // A varredura de presença existe só em PLAYING (spec §7.1); `finishGame` a tira.
   record.agenda = withItem(record.agenda, {
     kind: 'presenceSweep',
