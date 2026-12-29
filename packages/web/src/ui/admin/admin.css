@@ -61,6 +61,50 @@
   translate: 0 3px;
 }
 
+/* No celular a linha se afasta do protótipo, por escolha do autor (29/12/2026): o apelido fica com a largura inteira, e a data ou o selo, embaixo, ao
+   lado do saldo. Tudo lado a lado, o selo cobria os dígitos a 360 px. */
+@media (width < 480px) {
+  .pn-linha {
+    grid-template: auto auto / auto minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    align-content: center;
+  }
+
+  .pn-linha > .nivel-retrato {
+    grid-area: 1 / 1 / 3 / 2;
+    margin-right: 4px;
+  }
+
+  /* O apelido e a data entram na grade, cada um no seu lugar. */
+  .pn-nome {
+    display: contents;
+  }
+
+  .pn-linha b {
+    grid-area: 1 / 2 / 2 / 4;
+    padding-right: 24px;
+  }
+
+  .pn-linha small {
+    grid-area: 2 / 2;
+  }
+
+  .pn-linha > .gz-valor {
+    grid-area: 2 / 3;
+  }
+
+  .pn-linha > .gz-valor img {
+    width: 20px;
+    height: 20px;
+  }
+
+  .pn-linha > .pn-seta {
+    grid-area: 1 / 3;
+    justify-self: end;
+    margin-right: 3px;
+  }
+}
+
 .pn-selo {
   padding: 0 7px;
   background: var(--color-vermelho);

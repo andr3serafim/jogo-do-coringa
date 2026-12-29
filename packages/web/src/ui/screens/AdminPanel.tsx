@@ -50,7 +50,7 @@ function PlayerRow({ player, now, open, disabled, onToggle }: PlayerRowProps) {
       <LevelFrame level={player.level} size="medium" plate>
         {initialOf(player.nickname)}
       </LevelFrame>
-      <span>
+      <span className="pn-nome">
         <b>{player.nickname ?? NAMELESS_LABEL}</b>
         <small>{player.blocked === null ? lastPlayedText(player, now) : <em className="pn-selo">{BLOCKED_LABEL}</em>}</small>
       </span>

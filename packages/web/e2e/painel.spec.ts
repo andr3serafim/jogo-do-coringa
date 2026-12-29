@@ -358,6 +358,43 @@ test.describe('o tamanho', () => {
     });
   }
 
+  test('no celular, o selo e a data não encostam no saldo, e o apelido não parte no meio', async ({ page }) => {
+    const account = await boss();
+    for (const name of ['Caju', 'Maré de Paus']) {
+      const rich = await person(name);
+      await bank.query(`select private.deliver($1, 'autor:teste', 'GIFT', 129106)`, [rich]);
+      if (name === 'Caju') expect(await bankRpc(bank, account)('admin_block', { player: rich, reason: 'Ofendeu gente' })).toHaveProperty('out');
+      else await bank.receipt(rich, { endedAt: '2026-12-20T12:00:00Z' });
+    }
+    await mockAccount(page, { signedIn: true, nickname: BOSS, rpc: bankRpc(bank, account) });
+    for (const [width, height] of [
+      [360, 640],
+      [390, 844],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto('/painel');
+      await expect(players(page)).toHaveCount(3);
+      await settled(page);
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      for (const name of ['Caju', 'Maré de Paus']) {
+        const { gap, lines } = await entry(page, name)
+          .locator('.pn-linha')
+          .evaluate((row) => {
+            const text = (node: Node): Range => {
+              const range = document.createRange();
+              range.selectNodeContents(node);
+              return range;
+            };
+            const digits = text(row.querySelector('.gz-valor')!.firstChild!).getBoundingClientRect();
+            const beside = (row.querySelector('.pn-selo') ?? text(row.querySelector('small')!)).getBoundingClientRect();
+            return { gap: digits.left - beside.right, lines: text(row.querySelector('b')!.firstChild!).getClientRects().length };
+          });
+        expect.soft(gap, `${name} a ${width} px: o vão até os dígitos do saldo`).toBeGreaterThanOrEqual(4);
+        expect.soft(lines, `${name} a ${width} px: as linhas do apelido`).toBe(1);
+      }
+    }
+  });
+
   test('em 360 × 520, a janela do histórico cabe na tela e rola por dentro até o fim', async ({ page }) => {
     await mockAccount(page, { signedIn: true, nickname: BOSS, rpc: bankRpc(bank, await crowdedBank()) });
     await page.setViewportSize({ width: 360, height: 520 });
