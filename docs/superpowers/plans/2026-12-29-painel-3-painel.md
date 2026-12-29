@@ -197,9 +197,9 @@ act(deed: Deed): Promise<void>; again(): Promise<void>; drop(): Promise<void>
 
 ### Tarefa 7: os documentos, as fotos e o PR
 
-- [ ] `CLAUDE.md` da web, uma seção curta: a lista fechada de recusas e por quê; `/painel` é a exceção do `BlockedPanel`; o id da carta; os textos e a marca no smoke; a fila do `bankRpc`.
-- [ ] O que ficou para trás: no plano do PR 2, a linha "Estado", a última caixa da Tarefa 7 e as da Tarefa 8, menos a do bloqueio de verdade. No desenho, as partes 1 e 2 feitas, e o que este quadro mudou no §3.2, no §3.5, no §3.7 e no §7.
-- [ ] Fotos em 360 × 740, 390 × 844 e 1366 × 768, nos dois temas, com 43 contas inventadas: a lista, a ficha, a carta com a pergunta, a janela de bloquear, a conta bloqueada, o histórico e o "Sem resposta". Uma folha por tela.
+- [x] `CLAUDE.md` da web, uma seção curta: a lista fechada de recusas e por quê; `/painel` é a exceção do `BlockedPanel`; o id da carta; os textos e a marca no smoke; a fila do `bankRpc`.
+- [x] O que ficou para trás: no plano do PR 2, a linha "Estado", a última caixa da Tarefa 7 e as da Tarefa 8, menos a do bloqueio de verdade. No desenho, as partes 1 e 2 feitas, e o que este quadro mudou no §3.2, no §3.5, no §3.7 e no §7.
+- [x] Fotos em 360 × 740, 390 × 844 e 1366 × 768, nos dois temas, com 43 contas inventadas: a lista, a ficha, a carta com a pergunta, a janela de bloquear, a conta bloqueada, o histórico e o "Sem resposta". Uma folha por tela.
 - [ ] Autorrevisão contra o §3 inteiro, e o advisor. **Parar: mostrar as fotos ao autor.**
 - [ ] Com o ok dele: trazer a `main`, enviar (o pre-push roda o `pnpm check`), abrir o PR e ver `check` e `e2e` verdes na CI.
 
