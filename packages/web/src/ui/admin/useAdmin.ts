@@ -39,6 +39,8 @@ export interface AdminState {
   leave: () => void;
   /** Larga o pedido que ficou sem resposta, e só responde com a lista: se a carta já tinha chegado, ele vira feito. */
   drop: () => Promise<void>;
+  /** O banco disse, noutro pedido, que para esta conta o painel não existe. */
+  hide: () => void;
 }
 
 /** A página nova, sem perder a conta da ficha aberta: quem joga nesse meio-tempo muda de página, e levaria junto o que se escreve para ela. */
@@ -202,5 +204,7 @@ export function useAdmin(): AdminState {
     showDeed(arrived ? { deed: asked, state: 'done' } : null);
   }, [reload, showDeed]);
 
-  return { page, now, hidden, failed, asking, notice, arrivals, open, deed, turn, retry, toggle, act, again, leave, drop };
+  const hide = useCallback(() => setHidden(true), []);
+
+  return { page, now, hidden, failed, asking, notice, arrivals, open, deed, turn, retry, toggle, act, again, leave, drop, hide };
 }

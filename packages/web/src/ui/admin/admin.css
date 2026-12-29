@@ -219,6 +219,74 @@
   white-space: pre-line;
 }
 
+.pn-historico {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.pn-historico header {
+  position: relative;
+}
+
+.pn-historico h2 {
+  padding-right: 52px;
+}
+
+.pn-fecha {
+  position: absolute;
+  top: -10px;
+  right: -8px;
+  width: 44px;
+  height: 44px;
+  font-size: 32px;
+  line-height: 1;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pn-periodos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 4px 0 8px;
+}
+
+.pn-periodos button {
+  display: grid;
+  padding: 8px 2px;
+  border: 2px solid var(--color-tinta);
+  background: #fbfaf6;
+  cursor: pointer;
+}
+
+.pn-periodos button[aria-pressed='true'] {
+  background: var(--color-ouro);
+}
+
+.pn-periodos b {
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.pn-periodos span {
+  font-size: 14px;
+}
+
+.pn-valor {
+  flex: none;
+  font-size: 19px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pn-valor[data-alerta] {
+  color: var(--color-vermelho);
+}
+
 .menu-painel:has(.pn-lista) {
   min-width: 0;
   scroll-margin-top: 16px;

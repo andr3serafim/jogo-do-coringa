@@ -2,13 +2,14 @@
 //
 // Quem decide quem o vê é o banco, que recusa as funções `admin_*` a qualquer outra conta. Para ela, para o convidado e para quem administra e
 // foi bloqueado, este endereço é um que não existe, e por isso a bloqueada não vê o `BlockedPanel`.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SCREEN_LOADING_TEXT } from '../../model/copy.ts';
 import { initialOf } from '../../model/account.ts';
 import {
   ADMIN_LINE,
   ADMIN_TITLE,
   BLOCKED_LABEL,
+  HISTORY_LABEL,
   lastPlayedText,
   NAMELESS_LABEL,
   NEXT_LABEL,
@@ -21,6 +22,7 @@ import {
 import type { Player } from '../../model/admin.ts';
 import { NO_ANSWER_TITLE, numberText, TRY_AGAIN_LABEL } from '../../model/progress-copy.ts';
 import { useAccount } from '../account-context.ts';
+import { HistoryDialog } from '../admin/HistoryDialog.tsx';
 import { PlayerSheet } from '../admin/PlayerSheet.tsx';
 import { useAdmin } from '../admin/useAdmin.ts';
 import { pieceUrl } from '../coins/art.ts';
@@ -66,8 +68,17 @@ function PlayerRow({ player, now, open, disabled, onToggle }: PlayerRowProps) {
   );
 }
 
+function Chart() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+      <path d="M5 20v-6M12 20V5M19 20v-10" />
+    </svg>
+  );
+}
+
 function MyPanel() {
-  const { page, now, hidden, failed, asking, notice, arrivals, open, deed, turn, retry, toggle, act, again, leave, drop } = useAdmin();
+  const { page, now, hidden, failed, asking, notice, arrivals, open, deed, turn, retry, toggle, act, again, leave, drop, hide } = useAdmin();
+  const [history, setHistory] = useState(false);
   const busy = deed?.state === 'sending';
   const block = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -88,6 +99,12 @@ function MyPanel() {
     <MenuScreen>
       <div className="gz-alto">
         <BackHome />
+        {page === null ? null : (
+          <StampButton size="small" onClick={() => setHistory(true)}>
+            <Chart />
+            {HISTORY_LABEL}
+          </StampButton>
+        )}
       </div>
       <MenuTitle line={ADMIN_LINE} focusOnMount>
         {ADMIN_TITLE}
@@ -143,6 +160,7 @@ function MyPanel() {
           )}
         </MenuPanel>
       )}
+      <HistoryDialog open={history} onClose={() => setHistory(false)} onHidden={hide} />
     </MenuScreen>
   );
 }

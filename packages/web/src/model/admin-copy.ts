@@ -1,6 +1,6 @@
 // Os textos do painel (`docs/superpowers/specs/2026-12-28-painel-jogadores-design.md`, §3). Só a tela dele os importa: nada aqui pesa no
 // JavaScript inicial, nem conta a quem lê o arquivo do Início que há um painel.
-import type { DeedKind, Player, PlayersPage } from './admin.ts';
+import type { DeedKind, Period, Player, PlayersPage } from './admin.ts';
 import { prizeText } from './items.ts';
 import { hasGift, type Letter } from './mail.ts';
 import { numberText, whenText } from './progress-copy.ts';
@@ -121,3 +121,50 @@ export const UNDO_TITLE = 'Desfazer esta carta?';
 /** Verdade também se o presente foi pego depois que a lista chegou. */
 export const undoText = (letter: Letter): string =>
   hasGift(letter) ? 'Ela some do correio. Se o presente já foi pego, volta o que a pessoa ainda não gastou.' : 'Ela some do correio.';
+
+export const HISTORY_LABEL = 'Histórico';
+export const HISTORY_LOADING_TEXT = 'Buscando os números…';
+export const NO_HISTORY_TEXT = 'Não deu para buscar os números agora.';
+export const VISITS_TITLE = 'Acessos';
+export const PERIOD_LABEL = 'Período';
+export type PeriodId = 'day' | 'week' | 'month' | 'all';
+export const PERIODS: readonly { id: PeriodId; name: string }[] = [
+  { id: 'day', name: 'Hoje' },
+  { id: 'week', name: '7 dias' },
+  { id: 'month', name: '30 dias' },
+  { id: 'all', name: 'Tudo' },
+];
+/** `day` é só o dia ("2026-12-28"): por `Date` ele seria a meia-noite de Londres, que em Brasília ainda é a véspera. */
+export const sinceText = (day: string): string => `Contados desde ${day.split('-').reverse().join('/')}.`;
+export const PERIOD_HINT = 'Toque num período para ver os números dele.';
+export const HISTORY_FOOT = 'Os acessos contam também quem joga sem conta. O resto, só quem tem.';
+
+const BACK_NOTES: Record<PeriodId, string> = {
+  day: 'De quem jogou ontem',
+  week: 'De quem jogou nos 7 dias anteriores',
+  month: 'De quem jogou nos 30 dias anteriores',
+  all: 'Jogaram em mais de um dia',
+};
+
+export interface HistoryRow {
+  name: string;
+  note: string | null;
+  value: string;
+  alert: boolean;
+}
+
+/** As linhas de um período. Mais de 1 partida em cada 10 com alguém saindo é o ponto de rever o que sair custa (progressão, §14). */
+export function historyRows(id: PeriodId, period: Period): HistoryRow[] {
+  const { visits, signedVisits, newAccounts, active, earlier, back, games, left } = period;
+  const many = left * 10 > games;
+  const row = (name: string, value: string, note: string | null = null, alert = false): HistoryRow => ({ name, note, value, alert });
+  const of = (part: number, whole: number) => `${numberText(part)} de ${numberText(whole)}`;
+  return [
+    row('Acessos com conta', of(signedVisits, visits)),
+    row('Contas novas', numberText(newAccounts)),
+    row('Jogaram', numberText(active), 'Online ou no treino'),
+    row('Voltaram', of(back, earlier), BACK_NOTES[id]),
+    row('Partidas online', numberText(games)),
+    row('Acabaram com alguém saindo', of(left, games), many ? 'Passou de 1 em cada 10' : null, many),
+  ];
+}
