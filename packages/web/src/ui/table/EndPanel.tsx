@@ -135,6 +135,7 @@ export function EndPanel({
           data-faixa
           data-resultado={kind}
           data-xp={xp ? '' : undefined}
+          data-wo={outcome.cause === 'NORMAL' ? undefined : ''}
           className="grid items-center gap-x-6 gap-y-4 border-y-[5px] border-ouro bg-tinta px-6 py-5 text-papel max-tablet:grid-cols-1 max-tablet:px-4 max-tablet:pb-6 max-tablet:text-center tablet:grid-cols-[auto_minmax(0,36rem)] tablet:justify-center"
         >
           <m.div

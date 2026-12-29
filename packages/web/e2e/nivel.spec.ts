@@ -1,6 +1,7 @@
 // O nível e o XP de ponta a ponta (progressão, §3.6), com o banco de mentira (`mockAccount`): o Início e a Jornada nos três tamanhos, o aviso de
-// quem saiu e o XP no fim de uma partida online e de um treino de verdade.
+// quem saiu e o XP no fim de uma partida online e de um treino de verdade. Com as conquistas ligadas, o fim mais alto e a vitória por W.O.
 import { expect, test, type Page } from '@playwright/test';
+import { bankCatalog } from '../test/achievements-fixtures.ts';
 import { progressOfLevel9, xpGame } from '../test/progress-fixtures.ts';
 import { prize } from '../test/wallet-fixtures.ts';
 import {
@@ -76,6 +77,30 @@ test('o aviso de quem saiu aparece uma vez, e calado não volta', async ({ page 
   guard.expectClean();
 });
 
+/** `page` cria a sala, já com a conta, e `guest` entra pelo link, em `other`: a partida começa. Devolve o código. */
+async function startOnline(page: Page, other: Page, guest: string): Promise<string> {
+  await page.goto('/jogar');
+  await page.getByRole('button', { name: 'Criar sala' }).click();
+  await expect(page).toHaveURL(/\/s\/[A-Z0-9]{6}$/);
+  const code = page.url().slice(-6);
+  await other.goto(`/s/${code}`);
+  await other.getByLabel('Seu apelido').fill(guest);
+  await other.getByRole('button', { name: 'Aceitar o desafio' }).click();
+  await page.getByRole('button', { name: 'Estou pronto' }).click();
+  for (const each of [page, other]) await expect(table(each)).toBeVisible();
+  return code;
+}
+
+async function concede(page: Page): Promise<void> {
+  await openMenu(page);
+  await page.getByRole('button', { name: 'Desistir', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Desistir da partida?' }).getByRole('button', { name: 'Confirmar', exact: true }).click();
+}
+
+/** A Revanche e as quatro saídas de uma partida online com replay. */
+const endButtons = (page: Page) =>
+  Object.fromEntries(['Revanche', 'Ver a mesa', 'Rever a partida', 'Nova sala', 'Voltar ao início'].map((name) => [name, endPanel(page).getByRole('button', { name })]));
+
 test('o XP e os guizos chegam depois do fim da partida, e a Revanche e as saídas seguem à vista no celular pequeno', async ({ browser }) => {
   const [duda, ana] = await Promise.all([browser.newContext(), browser.newContext()]);
   try {
@@ -95,15 +120,7 @@ test('o XP e os guizos chegam depois do fim da partida, e a Revanche e as saída
         ),
     });
 
-    await page.goto('/jogar');
-    await page.getByRole('button', { name: 'Criar sala' }).click();
-    await expect(page).toHaveURL(/\/s\/[A-Z0-9]{6}$/);
-    code = page.url().slice(-6);
-    await other.goto(`/s/${code}`);
-    await other.getByLabel('Seu apelido').fill('Ana');
-    await other.getByRole('button', { name: 'Aceitar o desafio' }).click();
-    await page.getByRole('button', { name: 'Estou pronto' }).click();
-    for (const each of [page, other]) await expect(table(each)).toBeVisible();
+    code = await startOnline(page, other, 'Ana');
 
     // Quem está na conta vê quanto custa sair.
     const menu = await openMenu(page);
@@ -115,9 +132,7 @@ test('o XP e os guizos chegam depois do fim da partida, e a Revanche e as saída
 
     await page.setViewportSize({ width: 360, height: 640 });
     over = true;
-    await openMenu(other);
-    await other.getByRole('button', { name: 'Desistir', exact: true }).click();
-    await other.getByRole('dialog', { name: 'Desistir da partida?' }).getByRole('button', { name: 'Confirmar', exact: true }).click();
+    await concede(other);
 
     const end = endPanel(page);
     await expect(end.getByRole('button', { name: 'Rever a partida' })).toBeVisible();
@@ -133,6 +148,132 @@ test('o XP e os guizos chegam depois do fim da partida, e a Revanche e as saída
       rever: end.getByRole('button', { name: 'Rever a partida' }),
       início: end.getByRole('button', { name: 'Voltar ao início' }),
     });
+    await axe(page);
+    guard.expectClean();
+  } finally {
+    await Promise.all([duda.close(), ana.close()]);
+  }
+});
+
+// Os apelidos mais compridos que o jogo aceita: 20 letras.
+const LONG = 'Maria Aparecida Lima';
+const LONG_GUEST = 'Bartolomeu Cavalcant';
+
+/** O primeiro grau de oito conquistas, como o banco as paga na mesma partida. */
+const EIGHT = bankCatalog()
+  .filter(({ id }) => ['riso-solto', 'quatro-na-mesa', 'de-volta-a-mesa', 'terra-arrasada', 'por-um-fio', 'virada-de-mesa', 'juizo-final', 'ultima-gargalhada'].includes(id))
+  .map(({ id, steps: [first] }) => ({ id, step: 1, medal: first!.medal, coins: first!.coins, items: first!.items ?? {} }));
+
+test('o fim mais alto: oito medalhas, nível novo, ovo, apelidos compridos, revanche pedida e a partida por guardar, com tudo à vista', async ({ browser }) => {
+  const [duda, ana] = await Promise.all([browser.newContext(), browser.newContext()]);
+  try {
+    const [page, other] = await Promise.all([duda.newPage(), ana.newPage()]);
+    const guard = failOnConsoleErrors(page);
+    let code = '';
+    let over = false;
+    await mockAccount(page, {
+      signedIn: true,
+      nickname: LONG,
+      progress: () =>
+        progressOfLevel9({
+          nickname: LONG,
+          achievements: true,
+          ...(over
+            ? { coins: 465, level: 5, have: 230, games: [xpGame({ code, xp: 300, fullXp: 300, levelBefore: 4, levelAfter: 5, coins: 13, prize: prize(50, { ovo: 1 }), achievements: EIGHT })] }
+            : { coins: 117, level: 4, games: [] }),
+        }),
+    });
+    // O banco recusa a partida, nas três tentativas.
+    await page.route('**/rest/v1/partidas**', (route) =>
+      route.request().method() === 'POST' ? route.fulfill({ status: 500, json: { message: 'fora do ar' }, headers: { 'access-control-allow-origin': '*' } }) : route.fallback(),
+    );
+    // Só a partida jogada até o golpe final dá medalha, e uma dessas leva minutos: a desistência da Ana chega à mesa como se fosse o golpe.
+    await page.routeWebSocket(/\/api\/rooms\/[A-Z0-9]+\/ws$/, (route) => {
+      route.connectToServer().onMessage((message) => route.send(String(message).replace('"cause":"CONCEDE"', '"cause":"NORMAL"').replace('"reason":"FORFEIT"', '"reason":"HP"')));
+    });
+
+    code = await startOnline(page, other, LONG_GUEST);
+    over = true;
+    await concede(other);
+    await endPanel(other).getByRole('button', { name: 'Revanche' }).click();
+
+    const end = endPanel(page);
+    await expect(end).toContainText(`${LONG} 1 × 0 ${LONG_GUEST}`);
+    await expect(end).toContainText(`${LONG_GUEST} quer revanche`);
+    await expect(end).toContainText('Você virou Escudeiro!');
+    await expect(end).toContainText('Pelo nível: +50 guizos e um ovo');
+    await expect(end).toContainText('Última gargalhada');
+    await expect(end).toContainText('Não deu para guardar esta partida.');
+    // A comemoração do nível novo passa sozinha, e só então a lista abre.
+    await expect(end.locator('[data-xp-fim]:not([data-crescendo])')).toBeVisible();
+    await expect(end.locator('[data-subida]')).toHaveCount(0);
+    const more = end.getByRole('button', { name: 'e mais 7' });
+    await expect(more).toBeEnabled();
+
+    const list = page.getByRole('dialog', { name: '8 medalhas nesta partida' });
+    const frame = { título: list.getByRole('heading'), voltar: list.getByRole('button', { name: 'Voltar' }) };
+    const where = () => Promise.all(Object.values(frame).map((each) => each.boundingBox()));
+    for (const [width, height] of [[360, 640], [390, 664], [390, 844], [1366, 650], [1366, 768]] as const) {
+      await page.setViewportSize({ width, height });
+      await settled(page);
+      await expectNoHorizontalScroll(page);
+      await expectWhollyInView(page, { ...endButtons(page), medalhas: end.locator('.cq-aviso') });
+
+      // Só o meio da lista rola: o título e o Voltar não saem do lugar. O Esc fecha só ela.
+      await more.click();
+      await expect(list.getByRole('listitem')).toHaveCount(8);
+      await expectWhollyInView(page, frame);
+      const before = await where();
+      const last = list.getByRole('listitem').last();
+      // Rolada até o fim, a última linha pode ficar com meio pixel para fora.
+      await expect(last).not.toBeInViewport({ ratio: 0.98 });
+      await list.getByRole('list').press('End');
+      await expect(last).toBeInViewport({ ratio: 0.98 });
+      expect(await where()).toEqual(before);
+      if (width === 360) await axe(page);
+      await page.keyboard.press('Escape');
+      await expect(list).toHaveCount(0);
+      await expect(more).toBeFocused();
+    }
+    await axe(page);
+    // O navegador registra a recusa de guardar; fora ela, nada.
+    expect(guard.errors.filter((error) => !/Failed to load resource.* 500 /.test(error)), 'erros no console do navegador').toEqual([]);
+  } finally {
+    await Promise.all([duda.close(), ana.close()]);
+  }
+});
+
+test('a vitória por W.O. não dá nada e diz por quê, e no celular pequeno a história da partida dá lugar aos botões', async ({ browser }) => {
+  const [duda, ana] = await Promise.all([browser.newContext(), browser.newContext()]);
+  try {
+    const [page, other] = await Promise.all([duda.newPage(), ana.newPage()]);
+    const guard = failOnConsoleErrors(page);
+    let code = '';
+    let over = false;
+    await mockAccount(page, {
+      signedIn: true,
+      nickname: LONG,
+      progress: () =>
+        progressOfLevel9({ nickname: LONG, coins: 117, achievements: true, games: over ? [xpGame({ code, reason: 'OPPONENT_LEFT', xp: 0, fullXp: 0 })] : [] }),
+    });
+    code = await startOnline(page, other, LONG_GUEST);
+    // Até a rodada 4: depois do primeiro golpe, há o que contar.
+    await Promise.all([page, other].map((each) => playUntil(each, async (p) => (await roundNumber(p).catch(() => 0)) >= 4)));
+    over = true;
+    await concede(other);
+
+    const end = endPanel(page);
+    await expect(end).toContainText(`${LONG_GUEST} desistiu`);
+    await expect(end).toContainText('Partida incompleta não vale XP, guizos nem conquista');
+    await expect(end.getByRole('button', { name: 'Rever a partida' })).toBeVisible();
+    const story = end.locator('[data-historia]');
+    await expect(story).toBeVisible();
+    for (const [width, height] of [[360, 640], [390, 664], [390, 844]] as const) {
+      await page.setViewportSize({ width, height });
+      await settled(page);
+      await expect(story).toBeVisible({ visible: height > 640 });
+      await expectWhollyInView(page, endButtons(page));
+    }
     await axe(page);
     guard.expectClean();
   } finally {

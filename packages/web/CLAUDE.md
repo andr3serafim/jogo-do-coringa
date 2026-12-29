@@ -43,7 +43,7 @@
   `/privacidade` no mesmo PR. Banco: `supabase/LEIAME.md`.
 - Quem fala com o servidor do jogo recebe o login por `AccountController.login`, nunca lê o token direto: ele renova o que vai vencer, espera no
   máximo 2 s e nunca rejeita. Cabeçalho ao criar e entrar; na busca, a primeira mensagem. Nunca no endereço.
-- No E2E use `mockAccount` (`signedIn`, `games`, `progress`, `wallet`, `turn`, `mail`, `letters`, `take`, `blocked`), e nos testes de tela `fakeAccount` (`test/ui/account-harness.tsx`): nenhum fala com o projeto real.
+- No E2E use `mockAccount` (`signedIn`, `games`, `progress`, `wallet`, `turn`, `achievements`, `mail`, `letters`, `take`, `blocked`), e nos testes de tela `fakeAccount` (`test/ui/account-harness.tsx`): nenhum fala com o projeto real.
 
 ## Nível e XP
 
@@ -76,6 +76,23 @@
 - A espera (`WaitingCard`) guarda a altura do painel: mudou o painel, mude as duas. O `guizos.spec.ts` mede.
 - Item novo: nome em `model/items.ts` e imagem em `art/gerador/guizos.ts`. Sem os dois, ele não aparece.
 - Os textos da Carta e da mochila moram em `model/wallet-copy.ts`, que só a Jornada importa (smoke).
+
+## Conquistas (`src/ui/achievements/`)
+
+- `progress.achievements` falso é desligado, ou um banco que ainda não as manda: toda tela fica como sem elas, `my_achievements` nem é pedida, e
+  `/conquistas` leva à Jornada. `my_achievements` nula também é desligado, não falha.
+- Do banco vêm a meta, a cor, o prêmio e o que já foi ganho: ganha é a que tem `at`, nunca a que tem `have` maior que a meta. Da web são o nome, a
+  frase, a condição, o grupo e a figura. A que a web não conhece não aparece nem entra no placar.
+- A secreta por ganhar chega sem `id`, e a tela só diz "???": nem a cor dela, nem quantas medalhas há de cada cor, que a entregaria.
+- Os textos moram em `model/achievements-copy.ts`, que só a mesa, a Jornada e `/conquistas` importam: `progress.ts`, `progress-copy.ts` e
+  `game-xp.ts` são do inicial. As imagens saem do `art.ts` com `no-inline`, ou as miúdas entrariam no JavaScript. O smoke confere os dois.
+- Conquista nova: o catálogo numa migração, o texto no mesmo lugar da ordem dele e a figura em `art/gerador/conquistas.ts`.
+- A lista das medalhas (`MedalList`) é irmã do `EndPanel`, na `PlayTable`: dentro do `XpResult` seria um diálogo numa região viva. Ao subir de
+  nível, ela só abre depois da comemoração.
+- As alturas do fim da partida moram no `xp-result.css`. O que não cabe sai nesta ordem: "A virada", depois o resto da história; os botões, nunca.
+  Mudou o painel: o `nivel.spec.ts` mede o fim mais alto e o W.O. Medalha e W.O. nunca vêm juntos: a vitória por W.O. não vale XP.
+- A Jornada pergunta de novo pelas conquistas quando a carta deu alguma, também na repetida. A espera (`.cq-espera`) guarda a altura do painel com
+  três medalhas: o `conquistas.spec.ts` mede.
 
 ## Correio e conta bloqueada
 

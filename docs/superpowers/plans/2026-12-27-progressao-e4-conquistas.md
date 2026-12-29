@@ -270,7 +270,7 @@ O protótipo não mostrou estes seis. O autor aprovou todos em 28/12/2026, como 
 ## Regras desta parte
 
 **Uma sessão por tarefa extensa (regra do autor, 29/12/2026).** Ela tem a sua sessão, a sua branch e o seu PR, mesclado com a CI verde antes de a sessão fechar; tarefas pequenas podem dividir uma sessão e um PR. Não fica branch nem worktree esperando a Tarefa 14. As Tarefas 7, 8 e 9 foram juntas no
-primeiro PR; a 10 e a 11, no segundo; a 12, no terceiro. Até a virada, as conquistas seguem desligadas no banco, e nada disto aparece.
+primeiro PR; a 10 e a 11, no segundo; a 12, no terceiro; a 13, no quarto. Até a virada, as conquistas seguem desligadas no banco, e nada disto aparece.
 
 - **Conquistas desligadas, ou um banco que ainda não as manda** (`progress.achievements` falso): toda tela fica como na E3, e `my_achievements` nem é pedida. `/conquistas` leva à Jornada, com `replace`; o convidado também, e lá está o convite para entrar.
 - **Desligado não é falha.** `my_achievements` nula quer dizer desligadas; sem resposta é outra coisa, e mostra "Tentar de novo".
@@ -445,11 +445,19 @@ export function askAchievements(controller: AccountController): Promise<Achievem
 
 **Arquivos:** `src/ui/screens/Privacy.tsx`, `scripts/smoke.ts`, `packages/web/CLAUDE.md`, `e2e/nivel.spec.ts`, criar `e2e/conquistas.spec.ts`.
 
-- [ ] A `/privacidade`, com as três frases da seção abaixo.
-- [ ] Smoke: a marca da tela (`cq-placar`) e a dos textos (`domador-de-robos`) fora do JavaScript inicial, que segue ≤ 205 KB; e nenhuma imagem de conquista embutida em `.js`.
-- [ ] E2E `conquistas.spec.ts`: a tela, da conta nova à completa, e o painel da Jornada em 360 × 640, 390 × 844 e 1366 × 768, nos dois temas, sem rolagem de lado e limpos no axe; Jornada → "Ver todas" → voltar; abrir `/conquistas` direto.
-- [ ] E2E `nivel.spec.ts`: o pior caso do foco 1 em 360 × 640, 390 × 664, 390 × 844, 1366 × 650 e 1366 × 768, com os quatro botões à vista, e a lista das oito com o título e "Voltar" parados.
-- [ ] `packages/web/CLAUDE.md`: o que é do banco e o que é da web; o módulo de textos fora do inicial; a lista irmã do painel. Commit.
+- [x] A `/privacidade`, com as três frases da seção abaixo.
+- [x] Smoke: a marca da tela (`cq-placar`) e a dos textos (`domador-de-robos`) fora do JavaScript inicial, que segue ≤ 205 KB; e nenhuma imagem de conquista embutida em `.js`.
+- [x] E2E `conquistas.spec.ts`: a tela, da conta nova à completa, e o painel da Jornada em 360 × 640, 390 × 844 e 1366 × 768, nos dois temas, sem rolagem de lado e limpos no axe; Jornada → "Ver todas" → voltar; abrir `/conquistas` direto.
+- [x] E2E `nivel.spec.ts`: o pior caso do foco 1 em 360 × 640, 390 × 664, 390 × 844, 1366 × 650 e 1366 × 768, com os quatro botões à vista, e a lista das oito com o título e "Voltar" parados.
+- [x] `packages/web/CLAUDE.md`: o que é do banco e o que é da web; o módulo de textos fora do inicial; a lista irmã do painel. Commit.
+
+**Saiu diferente do escrito aqui (29/12/2026):**
+
+- A vitória por W.O. ganhou uma regra de altura. Nela o motivo fica à vista ("Fulano desistiu") e, com as conquistas ligadas, a frase da partida incompleta ocupa duas linhas em 360 px: com apelidos compridos, "Nova sala" e "Voltar ao início" saíam da tela em 360 × 640. Ali, o maior golpe e o dano total agora dão lugar aos botões. Nas telas
+  mais altas, nada muda. Parte disso já acontecia sem as conquistas, quando o oponente estourava o tempo três vezes.
+- O `nivel.spec.ts` ganhou dois testes, e não um: o fim mais alto e a vitória por W.O. No primeiro, a desistência chega à mesa como se fosse o golpe final, porque o W.O. nunca dá medalha e uma partida inteira levaria minutos. A história da partida não entra nele: com ela, o fim foi medido à parte, com os componentes do jogo.
+- O `conquistas.spec.ts` cobre também o que o plano não pedia: as conquistas desligadas, que é como elas vão ao ar; a altura da espera; e a 7ª Carta do dia, com o saldo, o extrato e o painel dizendo a mesma coisa.
+- O smoke procura as imagens inteiras das medalhas dentro de cada `.js`, e não só o começo de uma imagem embutida: assim ele diz qual entrou.
 
 ### Tarefa 14: conferir e enviar
 
