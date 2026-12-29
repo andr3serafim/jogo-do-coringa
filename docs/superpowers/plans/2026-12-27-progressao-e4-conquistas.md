@@ -213,12 +213,12 @@ A web da E3 pula motivo e item que não conhece (`parseWallet`, `ownedItems`): o
 - [x] `supabase/consultas/numeros-do-jogo.sql`: quantas contas têm cada medalha, só totais.
 - [x] Repositório das cópias, numa branch: uma linha `ACHIEVEMENT` com causa em `test/origem.sql` e os valores novos em `test/copia.sh`; em `test/disputa.sh`, duas entregas ao mesmo tempo da mesma conquista. Esperado: uma linha paga. Rodar
   `testes.yml` com a branch da migração. Esperado: verde.
-- [ ] Advisor, push e PR para a `main`. Esperado: `check` e `e2e` verdes.
+- [x] Advisor, push e PR para a `main`. Esperado: `check` e `e2e` verdes.
 
 ### Tarefa 5: aplicar no banco de verdade (com o sim do autor)
 
-- [ ] A migração inteira num bloco que termina em erro e se desfaz, com contas de mentira e tudo ligado só ali dentro: uma vitória que dá três conquistas, uma carta e a permissão de cada papel. Conferir depois que `cause` não existe.
-- [ ] `copia.yml`, verde. Aplicar, e renomear o arquivo com o número do banco. Conferir: `achievements_on` em 0, nenhuma linha `ACHIEVEMENT`, saldos iguais aos de antes. Verificador de segurança: só "RLS ligada sem regra".
+- [x] A migração inteira num bloco que termina em erro e se desfaz, com contas de mentira e tudo ligado só ali dentro: uma vitória que dá três conquistas, uma carta e a permissão de cada papel. Conferir depois que `cause` não existe.
+- [x] `copia.yml`, verde. Aplicar, e renomear o arquivo com o número do banco. Conferir: `achievements_on` em 0, nenhuma linha `ACHIEVEMENT`, saldos iguais aos de antes. Verificador de segurança: só "RLS ligada sem regra".
 - [ ] Outra `copia.yml` e, com ela verde, `ensaio.yml`. Merge dos dois PRs, com o sim do autor.
 
 ---
