@@ -22,6 +22,7 @@ import { dealOf, type DailyCard as Card, type SlotState, type Turn, type Wallet 
 import { MedalNotice } from '../achievements/MedalNotice.tsx';
 import { useMenuMotion } from '../menu/menu-theme.tsx';
 import { StampButton } from '../menu/parts.tsx';
+import { useSound } from '../sound-context.ts';
 import { pieceUrl } from './art.ts';
 import './daily-card.css';
 
@@ -164,6 +165,7 @@ export interface DailyCardProps {
 
 export function DailyCard({ card, onTurn, onTurned }: DailyCardProps) {
   const { reduced } = useMenuMotion();
+  const sound = useSound();
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
   const busy = useRef(false);
   const button = useRef<HTMLDivElement>(null);
@@ -190,7 +192,11 @@ export function DailyCard({ card, onTurn, onTurned }: DailyCardProps) {
       // Só se comemora a carta de hoje: a que outro aparelho virou num outro dia volta do banco igual, com a fila já adiante.
       if (won !== null && now !== null && !now.open && now.turned === won.number) {
         setPhase({ kind: 'turning', number: next });
-        if (!reduced) await new Promise((resolve) => setTimeout(resolve, FLIP_MS));
+        if (!reduced) {
+          sound.play('momento');
+          await new Promise((resolve) => setTimeout(resolve, FLIP_MS));
+        }
+        sound.play('guizos');
         const text = turnedText(won, now.turned % now.row.length === 0);
         setPhase({ kind: 'said', text, turned: now.turned, open: false, won: true, medals: knownWon(achievements) });
       } else if (now !== null) {

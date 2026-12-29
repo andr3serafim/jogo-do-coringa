@@ -23,7 +23,17 @@ beforeEach(() => {
     <button class="carimbo carimbo-botao" id="travado" disabled>Travado</button>
     <button class="carimbo carimbo-botao" id="barrado" aria-disabled="true">Barrado</button>
     <button id="menu">Menu</button>
+    <a class="menu-item" id="entrada" href="/jogar"><span id="entrada-nome">Jogar online</span></a>
+    <a class="carimbo menu-escolha" id="escolha" href="/treino">Jogar com o bot</a>
+    <button class="carimbo menu-nivel" id="nivel">Fácil</button>
+    <a class="carimbo menu-voltar" id="inicio" href="/">Início</a>
+    <a id="privacidade" href="/privacidade">Privacidade</a>
+    <details><summary id="extrato">De onde vieram os guizos</summary></details>
+    <label id="rotulo"><input type="radio" name="vida" id="vida" />300</label>
+    <label><input type="checkbox" role="switch" id="chave" />Som</label>
+    <input type="range" id="volume" /><input type="text" id="apelido" />
     <p id="texto">texto</p>`;
+  for (const link of document.querySelectorAll('a')) link.addEventListener('click', (event) => event.preventDefault());
   detach = attachUiSounds(document, { play: (cue) => played.push(cue) }, () => clock);
 });
 
@@ -52,6 +62,14 @@ describe('ui-foco', () => {
   it('o mouse entrando numa carta da mão toca ui-foco, também por um filho dela', () => {
     hover(el('c1-face'));
     expect(played).toEqual(['ui-foco']);
+  });
+
+  it('o mouse entrando numa entrada do menu ou num nível do treino toca ui-foco; num link comum, não', () => {
+    for (const id of ['entrada-nome', 'escolha', 'nivel', 'privacidade']) {
+      hover(el(id));
+      clock += 200;
+    }
+    expect(played).toEqual(['ui-foco', 'ui-foco', 'ui-foco']);
   });
 
   it('o toque (pointerType touch) não toca: no toque não há foco a anunciar', () => {
@@ -130,6 +148,46 @@ describe('ui-clique', () => {
     detach();
     el('atacar').click();
     hover(el('atacar'));
+    expect(played).toEqual([]);
+  });
+});
+
+// As telas fora da partida (spec 2026-12-29-som-fora-da-partida): a entrada, a volta, a escolha e a chave têm som próprio.
+describe('os sons do menu', () => {
+  it('a entrada do Início e a do Treinar abrem com menu-entra, também por um filho dela', () => {
+    el('entrada-nome').click();
+    el('escolha').click();
+    expect(played).toEqual(['menu-entra', 'menu-entra']);
+  });
+
+  it('o link para o Início toca menu-volta, e os outros links e o resumo que abre, ui-clique', () => {
+    el('inicio').click();
+    el('privacidade').click();
+    el('extrato').click();
+    expect(played).toEqual(['menu-volta', 'ui-clique', 'ui-clique']);
+  });
+
+  it('escolher uma opção pelo rótulo toca menu-escolhe uma vez só, e a já escolhida, nada', () => {
+    el('rotulo').click();
+    el('rotulo').click();
+    expect(played).toEqual(['menu-escolhe']);
+  });
+
+  it('a chave toca menu-liga ao ligar e menu-desliga ao desligar', () => {
+    el('chave').click();
+    el('chave').click();
+    expect(played).toEqual(['menu-liga', 'menu-desliga']);
+  });
+
+  it('a barra de volume e o campo de texto são mudos', () => {
+    for (const id of ['volume', 'apelido']) el(id).dispatchEvent(new Event('change', { bubbles: true }));
+    expect(played).toEqual([]);
+  });
+
+  it('depois de soltar os ouvintes, nada toca', () => {
+    detach();
+    el('entrada').click();
+    el('rotulo').click();
     expect(played).toEqual([]);
   });
 });

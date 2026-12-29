@@ -52,6 +52,13 @@ const CUES: Record<Cue, string> = {
   'slot-fanfarra': 'Slot da Sorte: a fanfarra da numérica',
   'slot-fanfarra-especial': 'Slot da Sorte: a fanfarra da especial',
   oponente: 'a busca: oponente encontrado',
+  'menu-entra': 'menu: uma entrada escolhida',
+  'menu-volta': 'menu: a volta ao Início',
+  'menu-escolhe': 'menu: o deck, o Coringa ou a vida escolhida',
+  'menu-liga': 'menu: a chave que liga',
+  'menu-desliga': 'menu: a chave que desliga',
+  guizos: 'os guizos da Carta do dia ou do correio',
+  busca: 'a busca: entrou na fila',
 };
 
 /** O intervalo do "10×", em ms: o ritmo de uma sequência de jogadas rápidas. */
