@@ -18,4 +18,7 @@
 - Recibo (`core/receipts.ts`): um por conta em cada fim de partida, entregue ao banco por `record_receipt`. Espera em `outbox`, chave fora do registro da sala, por até 7 dias. Mudou a forma dele: a função do banco precisa aceitar a nova e a antiga **antes** do deploy.
 - Mecânica nova que mereça conquista: conte em `core/feats.ts`. O que não for contado não tem volta.
 - `SUPABASE_SECRET_KEY` só por `wrangler secret put`, como o `STATS_TOKEN`. Sem ela o jogo corre igual, e os recibos esperam. Do erro do banco, só o código vai ao log: o texto pode trazer a conta.
+- A prévia do link da sala (`worker/invite.ts`): em `/s/<código>` o Worker troca o `og:title` pelo apelido de quem convidou. Ela nunca segura nem quebra a página: na dúvida, `null`, e sai a comum. A
+  página com nome vai sem `etag` e com `no-store`. O apelido passa pelo filtro só aí.
+- A sala por link que espera o amigo dura 24 h (`inviteExpiryMs`), e a largada da partida 1 renova o teto. Os contadores dela começam por `invite_`, em `/api/queue/stats`.
 - Prazo de `fetch` dentro de um Durable Object: `withDeadline` (`worker/deadline.ts`), nunca `AbortSignal.timeout`, que segue contando depois da resposta e segura o objeto acordado.

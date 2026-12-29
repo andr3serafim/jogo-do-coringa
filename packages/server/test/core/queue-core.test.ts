@@ -517,9 +517,18 @@ describe('contadores que vêm da sala', () => {
     expect(metricsOf(ended(2, 'QUEUE'))).toEqual([]);
   });
 
-  it('a sala por link e as outras linhas não contam', () => {
-    expect(metricsOf({ evt: 'game.started', code, gameNo: 1 })).toEqual([]);
-    expect(metricsOf(ended(1))).toEqual([]);
-    expect(metricsOf({ evt: 'room.created', code, playerId: 'p1' })).toEqual([]);
+  it('a sala por link conta à parte: criada, com o amigo, largada, fim e revanche', () => {
+    expect(metricsOf({ evt: 'room.created', code, playerId: 'p1' })).toEqual(['invite_created']);
+    expect(metricsOf({ evt: 'room.joined', code, playerId: 'p2' })).toEqual(['invite_joined']);
+    expect(metricsOf({ evt: 'game.started', code, gameNo: 1 })).toEqual(['invite_started']);
+    expect(metricsOf(ended(1))).toEqual(['invite_ended_ABANDONED']);
+    expect(metricsOf({ evt: 'game.started', code, gameNo: 2 })).toEqual(['invite_rematch']);
+    expect(metricsOf(ended(2))).toEqual([]);
+  });
+
+  it('a sala da busca não conta ao nascer (a fila já a contou), e as outras linhas não contam', () => {
+    expect(metricsOf({ evt: 'room.created', code, playerId: 'p1', origin: 'QUEUE' })).toEqual([]);
+    expect(metricsOf({ evt: 'room.joined', code, playerId: 'p2', origin: 'QUEUE' })).toEqual([]);
+    expect(metricsOf({ evt: 'room.expired', code, status: 'LOBBY', reason: 'IDLE' })).toEqual([]);
   });
 });

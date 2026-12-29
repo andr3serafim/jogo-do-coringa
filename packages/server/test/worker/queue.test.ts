@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { hourKey } from '../../src/core/queue-stats.ts';
 import type { RoomRecord } from '../../src/core/types.ts';
 import { handle } from '../../src/worker/router.ts';
-import { get, open, openQueue, uniqueIp } from './helpers.ts';
+import { get, makeRoom, open, openQueue, uniqueIp } from './helpers.ts';
 import type { QueueTestSocket, TestSocket } from './helpers.ts';
 
 const queue = () => env.QUEUE.getByName('casual');
@@ -57,6 +57,12 @@ afterEach(async () => {
 });
 
 describe('da busca à mesa', () => {
+  it('a sala por link soma nos contadores dela, sem passar pela fila', async () => {
+    await makeRoom();
+    await until(async () => (await counts()).invite_joined === 1, 'contador invite_joined');
+    expect(await counts()).toEqual({ invite_created: 1, invite_joined: 1 });
+  });
+
   it('dois desconhecidos chegam à mesa; os contadores somam a busca, a partida e a revanche', async () => {
     const seats = await matched();
     expect(seats.ana).toMatchObject({ playerId: 'p1' });

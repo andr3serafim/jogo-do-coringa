@@ -15,6 +15,9 @@ import { sendRoom } from './views.ts';
 
 type Closes = Effects['close'];
 
+/** A sala por link antes da largada, com alguém sentado: há um convite de pé. */
+const inviting = (record: RoomRecord): boolean => record.status === 'LOBBY' && record.origin !== 'QUEUE' && record.seats.length > 0;
+
 /** Põe o `idleExpiry` quando ninguém está conectado (sem mexer no que já existe) e o tira quando alguém está. */
 export function syncIdle(record: RoomRecord, now: number): boolean {
   const anyone = record.seats.some((seat) => seat.offlineSince === null);
@@ -24,7 +27,7 @@ export function syncIdle(record: RoomRecord, now: number): boolean {
     return true;
   }
   if (!anyone && !has) {
-    record.agenda = withItem(record.agenda, { kind: 'idleExpiry', at: now + TIMERS.idleExpiryMs });
+    record.agenda = withItem(record.agenda, { kind: 'idleExpiry', at: now + (inviting(record) ? TIMERS.inviteExpiryMs : TIMERS.idleExpiryMs) });
     return true;
   }
   return false;

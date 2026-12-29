@@ -10,6 +10,7 @@ import type { LogLine } from '../core/types.ts';
 import { claimNickname, countVisit, logBankFailure, xpTable } from './bank.ts';
 import type { BankFailure } from './bank.ts';
 import { isAccountBlocked } from './blocked.ts';
+import { invitePage } from './invite.ts';
 import { accountFrom, bearerOf } from './login-keys.ts';
 import { QUEUE_NAME } from './queue.ts';
 
@@ -291,7 +292,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
 
   // Só chega aqui o que não tem arquivo (`wrangler.jsonc`): as rotas da API, os arquivos que faltam e as telas da SPA, que são o `index.html`.
   if (url.pathname.startsWith('/assets/')) return missingFile();
-  if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+  if (!url.pathname.startsWith('/api/')) return (await invitePage(request, env, url, ip)) ?? env.ASSETS.fetch(request);
 
   if (url.pathname === '/api/health') {
     return request.method === 'GET' ? json({ ok: true, version: env.VERSION }, 200) : notFound();
