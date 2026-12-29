@@ -236,10 +236,16 @@ describe('as conquistas', () => {
     expect(await seriousViolations(container)).toEqual([]);
   });
 
-  it('com uma só, mostra uma', async () => {
-    await setup({ progress: withThem(), achievements: bankAnswer({ estreia: [daysAgo(0)] }) });
+  it('com uma ou duas, só elas, e as colunas são quantas houver', async () => {
+    const columns = () => panel('Conquistas').querySelector('.cq-ultimas');
+    const first = await setup({ progress: withThem(), achievements: bankAnswer({ estreia: [daysAgo(0)] }) });
     expect(latest()).toEqual(['EstreiaMedalha de bronzeHoje']);
+    expect(columns()).toHaveAttribute('data-quantas', '1');
     expect(panel('Conquistas')).toHaveTextContent('1 de 51');
+    first.unmount();
+    await setup({ progress: withThem(), achievements: bankAnswer({ estreia: [daysAgo(1)], muralha: [daysAgo(0)] }) });
+    expect(latest()).toEqual(['MuralhaMedalha de bronzeHoje', 'EstreiaMedalha de bronzeOntem']);
+    expect(columns()).toHaveAttribute('data-quantas', '2');
   });
 
   it('sem nenhuma, diz como vem a primeira', async () => {

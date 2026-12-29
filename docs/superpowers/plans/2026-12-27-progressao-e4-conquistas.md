@@ -423,6 +423,7 @@ export function askAchievements(controller: AccountController): Promise<Achievem
 **Saiu diferente do escrito aqui (29/12/2026):**
 
 - Com três medalhas, o painel guarda sempre o lugar de duas linhas de nome, mesmo que os três caibam numa: é o que faz a espera ter a altura certa em qualquer caso. Medido em 360, 390, 768 e 1366 px: 350 px nos quatro.
+- Com duas medalhas, são duas colunas: o protótipo só tinha três, uma e nenhuma, e a terceira coluna ficava vazia.
 - À espera, "Ver todas" já funciona.
 - Com os guizos desligados e as conquistas ligadas, a linha diz "Nível e conquistas".
 
