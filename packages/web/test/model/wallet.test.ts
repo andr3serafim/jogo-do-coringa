@@ -1,6 +1,7 @@
 // A carteira como o banco a manda, e a fila da Carta do dia: o que veio estragado não derruba a tela, e nenhum número é da web.
 import { describe, expect, it } from 'vitest';
 import { dealOf, parseTurn, parseWallet, type DailyCard } from '../../src/model/wallet.ts';
+import { won } from '../achievements-fixtures.ts';
 import { dailyCard, FRAME, move, prize, walletOf } from '../wallet-fixtures.ts';
 
 const wallet = walletOf();
@@ -33,6 +34,16 @@ describe('parseWallet', () => {
     expect(parseWallet({ ...wallet, log: 'nada' })?.log).toEqual([]);
   });
 
+  it('o movimento de uma conquista diz qual é, e o banco que não diz não o derruba', () => {
+    const medal = move({ reason: 'ACHIEVEMENT', won: null, coins: 60, achievement: { id: 'quatro-na-mesa', step: 3 } });
+    expect(parseWallet(json({ ...wallet, log: [medal, move()] }))?.log).toEqual([medal, move()]);
+    const { achievement, ...old } = move();
+    expect(achievement).toBeNull();
+    expect(parseWallet({ ...wallet, log: [old] })?.log).toEqual([move()]);
+    const odd = ['nada', { id: 7, step: 1 }, { id: 'estreia', step: 0 }].map((value) => ({ ...medal, achievement: value }));
+    expect(parseWallet({ ...wallet, log: odd })?.log).toEqual(odd.map(() => ({ ...medal, achievement: null })));
+  });
+
   it('o movimento guarda o item que saiu; o prêmio, nunca', () => {
     const undone = move({ reason: 'GIFT', won: null, coins: 0, items: { ovo: -1 } });
     const odd = { ...undone, items: { ovo: -1, broa: 0, luva: 1.5, maca: 'x' } };
@@ -62,12 +73,17 @@ describe('parseWallet', () => {
 
 describe('parseTurn', () => {
   it('a carta que saiu, e a carteira de depois', () => {
-    const turn = { card: { number: 10, ...prize(3) }, wallet: walletOf({ coins: 470, card: dailyCard(10, false) }) };
+    const turn = { card: { number: 10, ...prize(3) }, wallet: walletOf({ coins: 470, card: dailyCard(10, false) }), achievements: [won('da-casa', 10)] };
     expect(parseTurn(json(turn))).toEqual(turn);
   });
 
+  it('o banco que não manda as medalhas da carta: nenhuma', () => {
+    const card = { number: 10, ...prize(3) };
+    expect(parseTurn({ card, wallet })).toEqual({ card, wallet, achievements: [] });
+  });
+
   it('não era a da vez: só a carteira', () => {
-    expect(parseTurn({ card: null, wallet })).toEqual({ card: null, wallet });
+    expect(parseTurn({ card: null, wallet })).toEqual({ card: null, wallet, achievements: [] });
   });
 
   it.each([[null], [{ card: null }], [{ card: null, wallet: null }], [{ card: { number: 0, coins: 3, items: {} }, wallet }], [{ card: { number: 10 }, wallet }]])(

@@ -3,11 +3,20 @@
 import { numberText } from './progress-copy.ts';
 import type { Prize } from './progress.ts';
 
-export type ItemId = 'ovo' | 'moldura-almanaque';
+export type ItemId =
+  | 'ovo'
+  | 'moldura-almanaque'
+  | 'titulo-cem-risos'
+  | 'titulo-dono-da-roda'
+  | 'titulo-arauto-do-juizo'
+  | 'titulo-quem-ri-por-ultimo';
+/** As imagens dos itens (`src/assets/guizos/`): os títulos usam todos a mesma fita. */
+export type Piece = 'ovo' | 'moldura-almanaque' | 'titulo';
 
 export interface Item {
-  /** O nome no banco, que é também o da imagem (`src/assets/guizos/`). */
+  /** O nome no banco. */
   id: ItemId;
+  art: Piece;
   name: string;
   /** No meio de uma frase. */
   short: string;
@@ -17,9 +26,29 @@ export interface Item {
   cardOnly: boolean;
 }
 
+const titleItem = (id: ItemId, name: string): Item => ({
+  id,
+  art: 'titulo',
+  name: `Título “${name}”`,
+  short: `o título “${name}”`,
+  note: 'Por enquanto, guardado.',
+  cardOnly: false,
+});
+
 const ITEMS: readonly Item[] = [
-  { id: 'ovo', name: 'Ovo surpresa', short: 'um ovo', note: 'Por enquanto, fechado.', cardOnly: false },
-  { id: 'moldura-almanaque', name: 'Moldura do Almanaque', short: 'a Moldura do Almanaque', note: 'Por enquanto, guardada.', cardOnly: true },
+  { id: 'ovo', art: 'ovo', name: 'Ovo surpresa', short: 'um ovo', note: 'Por enquanto, fechado.', cardOnly: false },
+  {
+    id: 'moldura-almanaque',
+    art: 'moldura-almanaque',
+    name: 'Moldura do Almanaque',
+    short: 'a Moldura do Almanaque',
+    note: 'Por enquanto, guardada.',
+    cardOnly: true,
+  },
+  titleItem('titulo-cem-risos', 'Cem Risos'),
+  titleItem('titulo-dono-da-roda', 'Dono da Roda'),
+  titleItem('titulo-arauto-do-juizo', 'Arauto do Juízo'),
+  titleItem('titulo-quem-ri-por-ultimo', 'Quem Ri por Último'),
 ];
 
 /** Os itens conhecidos, sempre na mesma ordem. */

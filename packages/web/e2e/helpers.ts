@@ -428,6 +428,8 @@ interface AccountOptions {
   wallet?: () => object | null;
   /** O que `turn_card` responde, com o número pedido. */
   turn?: (card: number) => object | null;
+  /** O que `my_achievements` responde (padrão: desligadas). */
+  achievements?: () => unknown;
   /** O que `my_mail` responde (padrão: 0). */
   mail?: () => number;
   /** O que `my_letters` responde (padrão: nenhuma carta). */
@@ -506,6 +508,8 @@ export async function mockAccount(page: Page, options: AccountOptions = {}): Pro
       await route.fulfill({ json: options.wallet?.() ?? null, headers });
     } else if (url.pathname === '/rest/v1/rpc/turn_card') {
       await route.fulfill({ json: options.turn?.((route.request().postDataJSON() as { card: number }).card) ?? null, headers });
+    } else if (url.pathname === '/rest/v1/rpc/my_achievements') {
+      await route.fulfill({ json: options.achievements?.() ?? null, headers });
     } else if (url.pathname === '/rest/v1/rpc/my_mail') {
       await route.fulfill({ json: options.mail?.() ?? 0, headers });
     } else if (url.pathname === '/rest/v1/rpc/my_letters') {

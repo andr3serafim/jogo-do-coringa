@@ -169,7 +169,7 @@ function LevelPrize({ prize }: { prize: Prize | null }) {
         {items.map(({ item }, i) => (
           <Fragment key={item.id}>
             {i === 0 && prize.coins === 0 ? '' : ' e '}
-            {item.short} <img src={pieceUrl(item.id)} alt="" draggable={false} />
+            {item.short} <img src={pieceUrl(item.art)} alt="" draggable={false} />
           </Fragment>
         ))}
       </Turn>

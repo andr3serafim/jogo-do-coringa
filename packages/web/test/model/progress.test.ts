@@ -1,6 +1,7 @@
 // A resposta de `my_progress`, como o banco a manda: o que vale passa inteiro, e o que veio estragado não derruba a tela.
 import { describe, expect, it } from 'vitest';
-import { parseProgress, parseTrainingXp } from '../../src/model/progress.ts';
+import { parseProgress, parseTrainingXp, parseWon } from '../../src/model/progress.ts';
+import { won } from '../achievements-fixtures.ts';
 import { progressOfLevel9, xpGame } from '../progress-fixtures.ts';
 import { prize } from '../wallet-fixtures.ts';
 
@@ -50,6 +51,25 @@ describe('parseProgress', () => {
     expect(parseProgress({ ...rest, games: [old] })).toEqual(answer);
   });
 
+  it('o banco da E3, que não manda as conquistas, é como se estivessem desligadas', () => {
+    const { achievements, games, ...rest } = answer;
+    const { achievements: medals, ...old } = games[0]!;
+    expect([achievements, medals]).toEqual([false, []]);
+    expect(parseProgress({ ...rest, games: [old] })).toEqual(answer);
+    expect(parseProgress({ ...answer, achievements: 'sim' })?.achievements).toBe(false);
+  });
+
+  it('as conquistas ligadas, e as medalhas que a partida deu', () => {
+    const rich = progressOfLevel9({ achievements: true, games: [xpGame({ achievements: [won('riso-solto', 100, { step: 3, medal: 'ouro', items: { 'titulo-cem-risos': 1 } })] })] });
+    expect(parseProgress(JSON.parse(JSON.stringify(rich)))).toEqual(rich);
+  });
+
+  it('medalha de cor desconhecida sai sem derrubar a partida', () => {
+    const good = won('estreia', 10);
+    const game = { ...xpGame(), achievements: [{ ...good, medal: 'diamante' }, { ...good, medal: null }, good] };
+    expect(parseProgress({ ...answer, games: [game] })?.games).toEqual([xpGame({ achievements: [good] })]);
+  });
+
   it('os guizos, a Carta e o que cada partida deu', () => {
     const rich = progressOfLevel9({ coins: 467, card: { open: true, turned: 9 }, games: [xpGame({ coins: 13, prize: prize(50, { ovo: 1 }) })] });
     expect(parseProgress(JSON.parse(JSON.stringify(rich)))).toEqual(rich);
@@ -67,6 +87,25 @@ describe('parseProgress', () => {
   it('a linha do treino vem sem sala', () => {
     const training = xpGame({ code: null, reason: 'TRAINING', pool: 'TRAINING' });
     expect(parseProgress({ ...answer, games: [training] })?.games).toEqual([training]);
+  });
+});
+
+describe('parseWon: as medalhas que uma partida ou uma carta deu', () => {
+  const good = won('muralha', 20);
+
+  it.each<[string, unknown]>([
+    ['nula', null],
+    ['sem id', { ...good, id: '' }],
+    ['com o id em número', { ...good, id: 7 }],
+    ['com o grau zero', { ...good, step: 0 }],
+    ['sem guizos', { ...good, coins: null }],
+    ['sem itens', { ...good, items: null }],
+  ])('uma %s sai, e as boas ficam na ordem', (_, bad) => {
+    expect(parseWon([good, bad, won('estreia', 10)])).toEqual([good, won('estreia', 10)]);
+  });
+
+  it.each([[undefined], [null], ['oi'], [{}]])('%j é nenhuma', (value) => {
+    expect(parseWon(value)).toEqual([]);
   });
 });
 

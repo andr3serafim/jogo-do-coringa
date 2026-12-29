@@ -353,14 +353,14 @@ export type AchievementsAnswer = { kind: 'ready'; achievements: Achievements } |
 export function askAchievements(controller: AccountController): Promise<AchievementsAnswer>;
 ```
 
-- [ ] Testes do contrato, com o arquivo `*_conquistas.sql` lido do disco: os 31 `id` do catálogo são os da web, na mesma ordem; todo título dele está em `items.ts`; toda secreta tem um grau só; as porcentagens de `achievement_rules` são as escritas nas condições.
-- [ ] Testes de `progress`: a resposta da E3 dá `achievements: false` e, por partida, lista vazia; medalha de cor desconhecida sai sem derrubar a partida.
-- [ ] Testes de `parseAchievements`: a resposta inteira passa; `id` desconhecido sai do placar também; secreta sem `id` conta em `hidden`; secreta ganha vem inteira; uma linha torta sai e as outras ficam; o que não é lista vira `null`.
-- [ ] Testes de `scoreOf`, `latestOf` e `stateOf`: conta nova, 0 de 51; tudo ganho, 51 de 51; bronze e prata na mesma hora aparecem uma vez, com a prata; Roda grande com a prata paga e `have` 9 → "andando", com a prata e a meta 30; Embalo com a prata e `have` 0 → a meta 8.
-- [ ] Testes de `knownWon`: quatro medalhas, a de maior prêmio primeiro; duas iguais, a ordem da tabela; desconhecida calada.
-- [ ] Testes de `items` e `wallet`: "100 guizos e o título “Cem Risos”"; o título na mochila, com "Por enquanto, guardado."; o movimento de conquista passa, e o de motivo desconhecido segue de fora.
-- [ ] Testes de `askAchievements`: os três resultados; a conta que mudou no caminho dá `failed`; 10 s sem resposta, também.
-- [ ] As contas de mentira ganham `achievements`, desligadas por padrão. Ver falhar, escrever, ver passar. Commit.
+- [x] Testes do contrato, com o arquivo `*_conquistas.sql` lido do disco: os 31 `id` do catálogo são os da web, na mesma ordem; todo título dele está em `items.ts`; toda secreta tem um grau só; as porcentagens de `achievement_rules` são as escritas nas condições.
+- [x] Testes de `progress`: a resposta da E3 dá `achievements: false` e, por partida, lista vazia; medalha de cor desconhecida sai sem derrubar a partida.
+- [x] Testes de `parseAchievements`: a resposta inteira passa; `id` desconhecido sai do placar também; secreta sem `id` conta em `hidden`; secreta ganha vem inteira; uma linha torta sai e as outras ficam; o que não é lista vira `null`.
+- [x] Testes de `scoreOf`, `latestOf` e `stateOf`: conta nova, 0 de 51; tudo ganho, 51 de 51; bronze e prata na mesma hora aparecem uma vez, com a prata; Roda grande com a prata paga e `have` 9 → "andando", com a prata e a meta 30; Embalo com a prata e `have` 0 → a meta 8.
+- [x] Testes de `knownWon`: quatro medalhas, a de maior prêmio primeiro; duas iguais, a ordem da tabela; desconhecida calada.
+- [x] Testes de `items` e `wallet`: "100 guizos e o título “Cem Risos”"; o título na mochila, com "Por enquanto, guardado."; o movimento de conquista passa, e o de motivo desconhecido segue de fora.
+- [x] Testes de `askAchievements`: os três resultados; a conta que mudou no caminho dá `failed`; 10 s sem resposta, também.
+- [x] As contas de mentira ganham `achievements`, desligadas por padrão. Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 9: o fim da partida
 

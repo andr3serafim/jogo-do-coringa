@@ -1,6 +1,6 @@
 // O prêmio por escrito e os itens que a web conhece. Item novo no banco não aparece até a web saber o nome e o desenho dele.
 import { describe, expect, it } from 'vitest';
-import { coinsText, ownedItems, prizeText } from '../../src/model/items.ts';
+import { coinsText, movedItems, ownedItems, prizeText } from '../../src/model/items.ts';
 import { FRAME, prize } from '../wallet-fixtures.ts';
 
 describe('os prêmios por escrito', () => {
@@ -14,6 +14,7 @@ describe('os prêmios por escrito', () => {
     [prize(30, FRAME), '30 guizos e a Moldura do Almanaque'],
     [prize(0, FRAME), 'a Moldura do Almanaque'],
     [prize(30, { ...FRAME, ovo: 1 }), '30 guizos, um ovo e a Moldura do Almanaque'],
+    [prize(100, { 'titulo-cem-risos': 1 }), '100 guizos e o título “Cem Risos”'],
     [prize(5, { broa: 1 }), '5 guizos'],
     [prize(0, { broa: 1 }), ''],
   ])('%j é "%s"', (value, text) => {
@@ -26,5 +27,14 @@ describe('os prêmios por escrito', () => {
       ['Ovo surpresa', 2],
       ['Moldura do Almanaque', 1],
     ]);
+  });
+
+  it('os quatro títulos ficam guardados, depois dos outros itens, com a mesma fita', () => {
+    const titles = { 'titulo-quem-ri-por-ultimo': 1, 'titulo-arauto-do-juizo': 1, 'titulo-dono-da-roda': 1, 'titulo-cem-risos': 1 };
+    const owned = ownedItems({ ...titles, ovo: 1 }).map(({ item }) => item);
+    expect(owned.map(({ name }) => name)).toEqual(['Ovo surpresa', 'Título “Cem Risos”', 'Título “Dono da Roda”', 'Título “Arauto do Juízo”', 'Título “Quem Ri por Último”']);
+    expect(owned.map(({ art }) => art)).toEqual(['ovo', 'titulo', 'titulo', 'titulo', 'titulo']);
+    expect(owned[1]).toMatchObject({ note: 'Por enquanto, guardado.', cardOnly: false });
+    expect(movedItems(titles)).toHaveLength(4);
   });
 });

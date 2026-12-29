@@ -11,6 +11,7 @@ export const move = (extra: Partial<Move> = {}): Move => ({
   level: null,
   card: null,
   won: true,
+  achievement: null,
   coins: 13,
   items: {},
   at: '2026-12-26T00:40:01.123+00:00',
