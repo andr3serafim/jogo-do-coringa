@@ -100,6 +100,17 @@ describe('latestOf: as três últimas', () => {
     expect(latestOf(all).map(({ id }) => id)).toEqual(['juizo-final', 'muralha', 'com-tudo']);
   });
 
+  it('as de uma partida saem do banco com milésimos entre elas, na ordem da tabela: contam como a mesma hora', () => {
+    const paid = { 'primeiro-riso': '18.990', 'quatro-na-mesa': '18.996', muralha: '19.002', 'juizo-final': '19.004' };
+    const all = read({ ...Object.fromEntries(Object.entries(paid).map(([id, second]) => [id, [DAY(26, `12:00:${second}`)]])), 'com-tudo': [DAY(26, '12:09:00')] });
+    expect(latestOf(all).map(({ id }) => id)).toEqual(['com-tudo', 'juizo-final', 'muralha']);
+    expect(latestOf({ ...all, list: all.list.filter(({ id }) => id !== 'com-tudo' && id !== 'juizo-final') }).map(({ id }) => id)).toEqual([
+      'muralha',
+      'primeiro-riso',
+      'quatro-na-mesa',
+    ]);
+  });
+
   it('compara a hora, e não o texto dela', () => {
     const all = read({ estreia: ['2026-12-26T23:30:00-03:00'], muralha: ['2026-12-27T01:00:00+00:00'] });
     expect(latestOf(all).map(({ id }) => id)).toEqual(['estreia', 'muralha']);

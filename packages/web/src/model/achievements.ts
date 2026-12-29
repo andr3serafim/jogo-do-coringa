@@ -68,14 +68,21 @@ export function scoreOf({ list, hidden }: Achievements): { won: number; total: n
 /** O grau mais alto já ganho. */
 const topOf = ({ steps }: Achievement): (Step & { at: string }) | undefined => steps.filter((step): step is Step & { at: string } => step.at !== null).at(-1);
 
+/** O banco paga as de uma partida uma a uma, com milésimos entre elas: a menos disto da seguinte, contam como a mesma hora. */
+const SAME_TIME_MS = 1_000;
+
 /** Até três conquistas, da mais nova para a mais velha, cada uma com a medalha mais alta. Na mesma hora, a de maior prêmio primeiro. */
 export function latestOf({ list }: Achievements): { id: AchievementId; medal: Medal; at: string }[] {
-  return list
+  const newest = list
     .flatMap((achievement) => {
       const top = topOf(achievement);
-      return top === undefined ? [] : [{ id: achievement.id, top }];
+      return top === undefined ? [] : [{ id: achievement.id, top, time: Date.parse(top.at) }];
     })
-    .sort((a, b) => Date.parse(b.top.at) - Date.parse(a.top.at) || b.top.coins - a.top.coins)
+    .sort((a, b) => b.time - a.time);
+  let turn = 0;
+  return newest
+    .map((each, i) => ({ ...each, turn: i > 0 && newest[i - 1]!.time - each.time >= SAME_TIME_MS ? ++turn : turn }))
+    .sort((a, b) => a.turn - b.turn || b.top.coins - a.top.coins || byOrder(a, b))
     .slice(0, 3)
     .map(({ id, top }) => ({ id, medal: top.medal, at: top.at }));
 }
