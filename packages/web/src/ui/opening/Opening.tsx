@@ -186,6 +186,12 @@ export function Opening({ me, opponent, reduced, onDone, fanReady = artReady }: 
     };
   }, [plan, sound, finish]);
 
+  // O tema do menu se cala para os Coringas baterem; a mesa que vem depois pede a faixa dela.
+  useEffect(() => {
+    sound.music(null);
+    return () => sound.music(undefined);
+  }, [sound]);
+
   const skip = useCallback(() => {
     if (over.current) return;
     sound.cut();

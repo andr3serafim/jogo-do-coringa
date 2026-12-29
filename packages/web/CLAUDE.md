@@ -123,6 +123,8 @@
 
 - Um ouvinte só (`ui/ui-sounds.ts`) toca o clique, a entrada, a volta, a escolha e a chave, pelo tipo do elemento: tela nova já soa sem chamar nada.
   Entrada de menu nova usa `.menu-item` ou `.menu-escolha`. A tela só chama `sound.play` quando o som espera uma resposta (`guizos`, `busca`).
+- O tema do menu toca por rota (`MenuMusic`, no `App`): tela nova já o tem. A mesa manda na música enquanto está aberta (`music(null)` é silêncio,
+  `music(undefined)` a devolve às telas). Cena que cubra as telas e queira silêncio faz como a `Opening`.
 
 ## Convite a um amigo (`RoomGate`, `Lobby`, `src/ui/invite/`)
 

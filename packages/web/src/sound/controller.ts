@@ -5,7 +5,7 @@
 // Por que os eventos de ativação: o Chrome e o Safari só contam como ativação do usuário o `pointerup`, o `touchend`, o `click`
 // e o `keydown`. Um `pointerdown` de toque NÃO destrava o áudio, então ele sozinho não cria o contexto. Antes de um gesto não há
 // contexto, nem sintetizador, nem pista na fila: `play` descarta.
-import { DEFAULT_MUSIC_VOLUME, type Mood } from '../model/music.ts';
+import { DEFAULT_MUSIC_VOLUME, type Mood, type Track } from '../model/music.ts';
 import type { Cue } from '../model/sound.ts';
 import type { SampleBank } from './bank.ts';
 
@@ -30,8 +30,8 @@ export interface Synth {
 
 /** O tocador da música de fundo (spec 2026-12-10-musica-de-fundo §4.2), num contexto que já toca. */
 export interface Music {
-  /** Toca a faixa do clima (a troca é cruzada), ou apaga a música com `null`. */
-  setMood(mood: Mood | null): void;
+  /** Toca a faixa (a troca é cruzada), ou apaga a música com `null`. */
+  setTrack(track: Track | null): void;
   /** Abaixa a música por alguns segundos: uma cena forte vai soar. */
   duck(): void;
   /** O volume escolhido no menu, de 0 a 1 (`musicGain` dá o ganho). */
@@ -46,7 +46,7 @@ export interface SoundControllerDeps {
   loadMusic?(ctx: AudioContextLike): Promise<Music>;
 }
 
-/** As pistas das cenas fortes: a música abaixa enquanto elas soam. */
+/** As pistas das cenas fortes, e as chamadas da busca: a música abaixa enquanto elas soam. */
 const DUCKING_CUES: ReadonlySet<Cue> = new Set<Cue>([
   'exodia',
   'devastacao',
@@ -59,6 +59,9 @@ const DUCKING_CUES: ReadonlySet<Cue> = new Set<Cue>([
   'slot-giro',
   'slot-fanfarra',
   'slot-fanfarra-especial',
+  // Fora da partida, sobre o tema: entrar na fila, e o oponente (ou o amigo) que chega, que chama quem largou o celular.
+  'busca',
+  'oponente',
 ]);
 
 /** Os gestos que o navegador conta como ativação do usuário, e que por isso podem criar e retomar o contexto. */
@@ -82,8 +85,10 @@ export class SoundController {
   private ctx: AudioContextLike | null = null;
   private synth: Synth | null = null;
   private loading = false;
-  /** O clima que a mesa pede; `null` fora da partida. Guardado mesmo sem tocador, para tocar quando ele chegar. */
-  private mood: Mood | null = null;
+  /** O que a mesa pede: um clima, silêncio (`null`), ou nada (`undefined`: não há mesa). Guardado mesmo sem tocador, para tocar quando ele chegar. */
+  private mood: Mood | null | undefined = undefined;
+  /** Uma tela fora da partida está aberta: sem mesa, toca o tema. */
+  private menu = false;
   private musicEnabled: boolean;
   private musicVolume: number;
   private musicPlayer: Music | null = null;
@@ -127,9 +132,15 @@ export class SoundController {
     this.applyMusic();
   }
 
-  /** Pede a faixa do clima, ou nenhuma (`null`: fora da partida, ou o fim dela). */
-  music(mood: Mood | null): void {
+  /** O que a mesa quer: a faixa do clima, ou silêncio (`null`: o fim da partida). `undefined` devolve a música às telas, quando a mesa se fecha. */
+  music(mood: Mood | null | undefined): void {
     this.mood = mood;
+    this.applyMusic();
+  }
+
+  /** Liga ou desliga o tema das telas fora da partida. Enquanto há mesa, quem manda é ela. */
+  menuMusic(on: boolean): void {
+    this.menu = on;
     this.applyMusic();
   }
 
@@ -239,23 +250,24 @@ export class SoundController {
       .catch(ignore);
   }
 
-  /** O clima que deve soar agora: o pedido, se o som e a música estão ligados. */
-  private wantedMood(): Mood | null {
-    return this.enabled && this.musicEnabled && !this.hidden ? this.mood : null;
+  /** A faixa que deve soar agora, se o som e a música estão ligados: a da mesa e, sem mesa, o tema do menu. */
+  private wantedTrack(): Track | null {
+    if (!this.enabled || !this.musicEnabled || this.hidden) return null;
+    return this.mood === undefined ? (this.menu ? 'menu' : null) : this.mood;
   }
 
-  /** Leva o clima ao tocador; sem ele, carrega-o se há o que tocar e um contexto tocando. */
+  /** Leva a faixa ao tocador; sem ele, carrega-o se há o que tocar e um contexto tocando. */
   private applyMusic(): void {
-    const mood = this.wantedMood();
+    const track = this.wantedTrack();
     if (this.musicPlayer !== null) {
       try {
-        this.musicPlayer.setMood(mood);
+        this.musicPlayer.setTrack(track);
       } catch {
         // Idem.
       }
       return;
     }
-    if (mood === null || this.ctx?.state !== 'running' || this.deps.loadMusic === undefined) return;
+    if (track === null || this.ctx?.state !== 'running' || this.deps.loadMusic === undefined) return;
     void this.loadMusic(this.ctx);
   }
 
@@ -319,7 +331,7 @@ export const browserSoundDeps: SoundControllerDeps = {
     loadBank(ctx as AudioContext, bankUrls()).then(synth.setBank, ignore);
     return synth;
   },
-  // A música é outro chunk, que só chega quando a partida pede uma faixa (o menu não a carrega).
+  // A música é outro chunk, que só chega depois do primeiro gesto, quando uma tela pede uma faixa.
   loadMusic: async (ctx) => {
     const { createMusic } = await import('./music.ts');
     return createMusic(ctx as AudioContext);

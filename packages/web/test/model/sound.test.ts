@@ -407,7 +407,7 @@ describe('as pistas do Slot da Sorte', () => {
       {
         createContext: () => ({ state: 'running', resume: () => Promise.resolve(), suspend: () => Promise.resolve() }),
         loadSynth: () => Promise.resolve({ play() {} }),
-        loadMusic: () => Promise.resolve({ setMood() {}, setVolume() {}, duck: () => void ducks.push(current!) }),
+        loadMusic: () => Promise.resolve({ setTrack() {}, setVolume() {}, duck: () => void ducks.push(current!) }),
       },
       true,
       true,
