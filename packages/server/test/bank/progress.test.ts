@@ -15,6 +15,7 @@ interface Game {
   levelAfter: number;
   coins: number;
   prize: { coins: number; items: Record<string, number> } | null;
+  achievements: unknown[];
 }
 interface Progress {
   on: boolean;
@@ -28,6 +29,7 @@ interface Progress {
   nicknameFreeAt: string | null;
   coins: number | null;
   card: { open: boolean; turned: number } | null;
+  achievements: boolean;
   games: Game[];
   losses: Game[];
 }
@@ -73,6 +75,7 @@ describe('quem pode chamar', () => {
     [`record_training('a1', 'facil')`, ['authenticated']],
     ['my_wallet()', ['authenticated']],
     ['turn_card(1)', ['authenticated']],
+    ['my_achievements()', ['authenticated']],
     [`seat_card('00000000-0000-4000-8000-000000000000')`, ['service_role']],
     ['xp_table()', ['service_role']],
   ] as [string, Role[]][])('%s: só %s', async (fn, allowed) => {
@@ -85,7 +88,7 @@ describe('quem pode chamar', () => {
   });
 
   it('sem sessão, nada', async () => {
-    for (const fn of ['my_progress()', 'dismiss_losses(now())', `record_training('a1', 'facil')`, 'my_wallet()', 'turn_card(1)']) {
+    for (const fn of ['my_progress()', 'dismiss_losses(now())', `record_training('a1', 'facil')`, 'my_wallet()', 'turn_card(1)', 'my_achievements()']) {
       expect((await bank.as('authenticated', `select public.${fn}`)).code).toBe('42501');
     }
   });
@@ -112,6 +115,7 @@ describe('o progresso', () => {
       nicknameFreeAt: null,
       coins: null,
       card: null,
+      achievements: false,
       games: [],
       losses: [],
     });
@@ -148,6 +152,7 @@ describe('o progresso', () => {
         levelAfter: 2,
         coins: 0,
         prize: null,
+        achievements: [],
       },
     ]);
     expect(JSON.stringify(seen)).not.toContain(bia);

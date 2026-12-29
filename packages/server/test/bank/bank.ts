@@ -40,6 +40,15 @@ export interface WalletRow extends Row {
   day: string;
 }
 
+/** Uma linha paga por conquista: `medal` é `<id>:<grau>`, ou `<id>:<grau>:<item>`. */
+export interface MedalRow extends Row {
+  medal: string;
+  coins: number;
+  items: Record<string, number>;
+  /** A partida, o treino ou a carta que a deu; nula se nada a deu na hora, como a de antes de ligar. */
+  cause: string | null;
+}
+
 /** O banco das contas num Postgres descartável, com as migrações de verdade. */
 export class Bank {
   readonly #db: PGlite;
@@ -159,6 +168,15 @@ export class Bank {
     return this.query<WalletRow>('select source, reason, coins, items, origin, day::text as day from private.wallet_log where account = $1 order by at, source', [
       account,
     ]);
+  }
+
+  /** O que uma conta recebeu por conquistas, em ordem alfabética. */
+  achievements(account: string): Promise<MedalRow[]> {
+    return this.query<MedalRow>(
+      `select substr(source, length('conquista:') + 1) as medal, coins, items, cause from private.wallet_log
+       where account = $1 and reason = 'ACHIEVEMENT' and starts_with(source, 'conquista:') order by source collate "C"`,
+      [account],
+    );
   }
 
   async profile(account: string): Promise<{ xp: number; level: number; top_level: number } | undefined> {

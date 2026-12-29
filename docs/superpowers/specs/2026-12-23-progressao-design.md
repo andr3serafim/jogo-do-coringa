@@ -1,7 +1,7 @@
 # Progressão: níveis, guizos, conquistas, amigos, ranking, pets e o deck Cosmic
 
 > **Estado:** decidido com o autor em 23 e 24/12/2026. **Feitas e no ar em 28/12/2026: E0, E1, E2 e E3**, com o XP, a punição por sair, os guizos e a
-> Carta do dia ligados. Da E4, o plano e o protótipo estão aprovados pelo autor, e nada foi programado.
+> Carta do dia ligados. Da E4, o plano e o protótipo estão aprovados pelo autor, e o banco está programado.
 > Cada etapa do §15 vira um plano e um ou mais PRs. Em 25/12/2026, o autor decidiu os decks por nível (§10), para mais adiante: por enquanto,
 > todos seguem livres.
 >
@@ -310,8 +310,10 @@ Sete cartas em fila, com o prêmio à vista. Cada dia, a pessoa vira uma. Depois
 - **[P] Contam desde a E1:** uma conquista lançada meses depois já soma tudo desde lá.
 - **[P] No Embalo,** perder ou sair quebra a sequência. Partida que não valeu XP nem soma nem quebra.
 - **[P] Na tela:** todas à vista, com barra de progresso; as bloqueadas em cinza, com a condição escrita; as secretas mostram "???".
-- **As frases** são na voz da feira. A redação pode ser refinada na E4 **[P]**.
-- **Estimativa** é quantas partidas uma pessoa leva, em média, na calibração do simulador, que joga com robôs **(calibrar)**. O ouro das longas
+- **As frases** são na voz da feira. As das 31 que entram na E4 foram aprovadas pelo autor em 27/12/2026, com os nomes, as condições, os prêmios e os
+  títulos.
+- **Estimativa** é quantas partidas uma pessoa leva, em média, na calibração do simulador, que joga com robôs **(calibrar)**. As marcadas com \* vêm da
+  medição de 27/12/2026, no fim do plano da E4. O ouro das longas
   sai em 100 a 200 partidas, menos o do Embalo: 8 vitórias seguidas pedem umas 510, para quem vence metade. Com 6 seguidas, seriam umas 126.
 
 **Primeiros passos**
@@ -328,9 +330,9 @@ Sete cartas em fila, com o prêmio à vista. Cada dia, a pessoa vira uma. Depois
 
 | Nome | Frase | Condição | Guizos |
 |---|---|---|---|
-| Aquecimento | Todo mundo começa por baixo. | Vencer o robô fácil | 5 |
-| Treino puxado | Esse já pensa antes de jogar. | Vencer o robô médio | 10 |
-| Domador de robôs | Desligou de vergonha. | Vencer o robô difícil | 20 |
+| Aquecimento | Todo mundo começa por baixo. | Vencer o bot fácil | 5 |
+| Treino puxado | Esse já pensa antes de jogar. | Vencer o bot médio | 10 |
+| Domador de robôs | Desligou de vergonha. | Vencer o bot difícil | 20 |
 
 **Carreira** (bronze · prata · ouro)
 
@@ -339,7 +341,7 @@ Sete cartas em fila, com o prêmio à vista. Cada dia, a pessoa vira uma. Depois
 | Freguês da feira | Já tem lugar cativo na roda. | Concluir 10 · 50 · 200 partidas | 15 · 40 · 100 | — |
 | Riso solto | A graça está em vencer. | Vencer 5 · 25 · 100 partidas | 15 · 40 · 100 | Cem Risos |
 | Embalo | Ninguém segura. | Vencer 3 · 5 · 8 partidas seguidas | 20 · 40 · 75 | — |
-| Roda grande | Cada rosto, uma história. | Jogar contra 3 · 10 · 30 pessoas com conta | 15 · 40 · 100 | Dono da Roda |
+| Roda grande | Cada rosto, uma história. | Jogar com 3 · 10 · 30 pessoas diferentes que tenham conta | 15 · 40 · 100 | Dono da Roda |
 | Três tamanhos | Curta, média ou comprida: tanto faz. | Vencer com 300, com 500 e com 800 de vida | 25 | — |
 
 **Jogadas** (bronze · prata · ouro)
@@ -350,7 +352,7 @@ Sete cartas em fila, com o prêmio à vista. Cada dia, a pessoa vira uma. Depois
 | Mão leve | Estava aqui agora mesmo… | Roubar 10 · 100 · 500 numéricas | 5 · 25 · 60 | 3 · 27 · 135 |
 | Armadilheiro | Pisou, fechou. | Usar 5 · 50 · 200 Armadilhas | 5 · 25 · 60 | 3 · 26 · 104 |
 | De volta à mesa | O cemitério empresta. | Ressuscitar 1 · 20 · 80 cartas | 5 · 25 · 60 | 2 · 31 · 122 |
-| Troco a mais | Fique com o troco. | Ganhar 1 · 20 · 80 compras extras | 5 · 25 · 60 | não medida |
+| Troco a mais | Fique com o troco. | Ganhar 1 · 40 · 160 compras extras | 5 · 25 · 60 | 1 · 27 · 107 \* |
 
 **Proezas** (uma vez)
 
@@ -359,20 +361,20 @@ Sete cartas em fila, com o prêmio à vista. Cada dia, a pessoa vira uma. Depois
 | Terra arrasada | Onde havia fileira, agora há vento. | Devastar uma fileira do oponente | 20 | 8 |
 | Muralha | Pode bater. Não vai entrar. | Ativar a Defesa Absoluta | 20 | 8 |
 | Com tudo | Defesa? Que defesa? | Fazer um Ataque Absoluto | 20 | 11 |
-| Espelho, espelho meu | Devolvido com carinho. | Devolver dano com o Reflect | 30 | 20 |
-| Roubo do século | Levou até o bônus. | Fazer um Roubo S+ | 30 | 20 |
-| A quinta igual | A sorte gira para quem insiste. | Girar o Slot da Sorte | 20 | não medida |
-| Guardião do Mausoléu | Os mortos têm dono. | Ativar o Mausoléu | 30 | não medida |
-| Por um fio | Contado nos dedos, mas contado. | Vencer com 10% da vida inicial ou menos | 30 | não medida |
-| Virada de mesa | Só acaba quando acaba. | Vencer depois de estar atrás por metade da vida inicial | 40 | não medida |
-| Juízo Final | As trombetas tocaram. Para o outro. | Vencer pelo Juízo Final | 75 e o título "Arauto do Juízo" | 45 |
+| Espelho, espelho meu | Devolvido com carinho. | Devolver dano com o Reflect | 30 | 32 \* |
+| Roubo do século | Levou até o bônus. | Fazer um Roubo S+ | 30 | 15 \* |
+| A quinta igual | A sorte gira para quem insiste. | Ganhar uma carta no Slot da Sorte | 20 | 11 \* |
+| Guardião do Mausoléu | Os mortos têm dono. | Ativar o Mausoléu | 30 | 11 \* |
+| Por um fio | Contado nos dedos, mas contado. | Vencer com 10% da vida inicial ou menos | 30 | 65 \* |
+| Virada de mesa | Só acaba quando acaba. | Vencer depois de estar atrás por metade da vida inicial | 40 | 14 \* |
+| Juízo Final | As trombetas tocaram. Para o outro. | Vencer pelo Juízo Final | 75 e o título "Arauto do Juízo" | 31 \* |
 
 **Secretas**
 
 | Nome | Frase | Condição | Guizos |
 |---|---|---|---|
-| Última gargalhada | Quem ri por último chama o dragão. | Vencer pelo Juízo Final com 10% da vida ou menos | 100 e o título "Quem Ri por Último" |
-| Dois raios | Dizem que não cai duas vezes no mesmo lugar. | Girar o Slot da Sorte duas vezes na mesma partida | 40 |
+| Última gargalhada | Quem ri por último chama o dragão. | Vencer pelo Juízo Final com 25% da vida inicial ou menos | 100 e o título "Quem Ri por Último" |
+| Dois raios | Dizem que não cai duas vezes no mesmo lugar. | Ganhar duas cartas no Slot da Sorte na mesma partida | 40 |
 
 **Casa, pet e coleção** (cada uma chega com a sua etapa)
 
@@ -385,8 +387,8 @@ Sete cartas em fila, com o prêmio à vista. Cada dia, a pessoa vira uma. Depois
 | Colecionador | A prateleira já está pequena. | Ter 3 · 8 · 15 itens para sempre | 15 · 40 · 75 |
 | Conjunto completo | Da feira às estrelas. | Concluir uma partida com o deck Cosmic e o bufão dele | 20 |
 
-São 36 conquistas e 2.140 guizos. O autor aprovou a lista, a faixa de 5 a 100 e o total perto de 2.000; o valor de cada uma e os títulos são
-**[P]**.
+São 36 conquistas e 2.140 guizos. O autor aprovou a lista, a faixa de 5 a 100 e o total perto de 2.000. Na E4 entram 31, com 51 medalhas e 1.725
+guizos; nas outras cinco, que chegam com a etapa delas, o valor de cada uma e o título são **[P]**.
 
 **[P] Colecionador** conta molduras, títulos, decks e Coringas comprados ou ganhos. O Cordel, o Bufão, as molduras de patente e os decks e
 Coringas dos níveis 3 a 12 não contam: sozinhos, eles dariam a prata. Até a E10 existem 14 itens assim, então o ouro, com 15, só se alcança
@@ -768,7 +770,7 @@ tudo. **Recalibrar nunca tira** nível, item nem guizo já dado: se a curva fica
 | **Extrato de XP** | Uma linha por recibo ou treino: o dia, o motivo, quanto valeria e quanto entrou. Dele saem os limites do dia | E2 |
 | **Números do jogo** | Quanto vale cada coisa, os limites e a curva, com a data em que cada valor passa a valer | E2 |
 | **Extrato, mochila e Carta do dia** | Uma tabela só: cada linha é um movimento, com guizos, itens ou os dois, o motivo e a origem (ganho ou comprado). O saldo é sempre a soma dela. A Carta é uma dessas linhas, uma por dia | E3 |
-| **Conquistas** | O catálogo e o progresso de cada conta | E4 |
+| **Conquistas** | Só o catálogo, entre os números do jogo. O que cada conta fez é contado na hora, sobre os recibos e os extratos, e a medalha ganha é uma linha do extrato de guizos, com a partida ou a carta que a deu | E4 |
 | **Loja** | O catálogo e a tabela de valores | E5 |
 | **Amigos** | Pedidos, amizades, bloqueios e convites | E6 |
 | **Semana** | Vitórias, derrotas e pódio | E7 |
@@ -1009,6 +1011,8 @@ quem medir. **[P]** A próxima vem antes da E5, para calibrar os preços.
 
 #### E4 — Conquistas (M)
 
+**Em andamento.** O banco vai no primeiro PR, desligado; as telas, no segundo. Plano: `2026-12-27-progressao-e4-conquistas.md`.
+
 - **Objetivo:** metas de curto e de longo prazo.
 - **Entra:** catálogo, progresso, desbloqueio, tela, aviso no fim da partida e a contagem desde a E1. Os títulos vão para a mochila e se usam a
   partir da E5.
@@ -1156,7 +1160,7 @@ quem medir. **[P]** A próxima vem antes da E5, para calibrar os preços.
 |---|---|---|
 | Molduras das patentes | 8 desenhos simples | E2 |
 | Guizo, comidas e verso da Carta do dia | 5 ícones | E3 |
-| Medalhas | 3 fundos; as figuras das jogadas já existem | E4 |
+| Medalhas | 3 fundos e 31 figuras novas | E4 |
 | Molduras da loja e da Carta do dia | 4 | E3 e E5 |
 | Coroa e insígnias do pódio | 3 | E7 |
 | Itens contra a fome | 5 ícones | E8 |

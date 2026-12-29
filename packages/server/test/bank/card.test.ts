@@ -10,6 +10,7 @@ interface Move extends Prize {
   level: number | null;
   card: number | null;
   won: boolean | null;
+  achievement: { id: string; step: number } | null;
   at: string;
 }
 interface Wallet extends Prize {
@@ -267,8 +268,8 @@ describe('a carteira', () => {
     const seen = await wallet();
     expect(seen).toMatchObject({ coins: 13 + 2 + 20 + 30 + 20 + 50, items: { ovo: 1 }, nextLevel: { level: 6, coins: 60, items: {} } });
     const at = expect.any(String) as string;
-    const level = (n: number, coins: number, items = {}): Move => ({ reason: 'LEVEL', level: n, card: null, won: null, coins, items, at });
-    const game = (won: boolean, coins: number): Move => ({ reason: 'GAME', level: null, card: null, won, coins, items: {}, at });
+    const level = (n: number, coins: number, items = {}): Move => ({ reason: 'LEVEL', level: n, card: null, won: null, achievement: null, coins, items, at });
+    const game = (won: boolean, coins: number): Move => ({ reason: 'GAME', level: null, card: null, won, achievement: null, coins, items: {}, at });
     // Como foi pago, o mais novo primeiro. Na mesma hora, o nível fica acima da partida que o deu.
     await bank.query(`update private.wallet_log set at = '2026-12-26T12:00:00Z'`);
     const { log } = await wallet();

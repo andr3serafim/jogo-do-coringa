@@ -8,7 +8,8 @@ referência antes de aplicar qualquer coisa.
 - Ordem: primeiro o banco, depois o deploy da web que o usa.
 - Tabela nova em `public` nasce aberta: o Supabase dá leitura e escrita a `anon` e `authenticated`. Toda migração que cria tabela liga a RLS, faz
   `revoke all on <tabela> from public, anon, authenticated` e devolve só o que o jogo usa.
-- `consultas/`: perguntas prontas, que só devolvem totais. `numeros-do-jogo.sql` alimenta o Anexo B da progressão.
+- `consultas/`: perguntas prontas, que só devolvem totais. `numeros-do-jogo.sql` alimenta o Anexo B da progressão e diz quantas
+  contas têm cada medalha.
 - O apelido (`user_metadata.apelido`) e as escolhas (`user_metadata.coringa_*`) ficam nos dados da pessoa, que ela mesma pode mudar: servem
   para mostrar, nunca para permitir algo.
 - `partidas`: as 10 últimas de cada um, gravadas pelo navegador do dono. Servem para rever, nunca para level ou ranking.
@@ -17,7 +18,11 @@ referência antes de aplicar qualquer coisa.
 - `private.xp_log` e `private.profiles`: o extrato de XP e o perfil (progressão, E2). Cada recibo vira uma linha do extrato, mesmo quando vale zero;
   recibo sem linha está pendente, e `private.apply_pending(conta)` paga todos os da conta. O XP do perfil é sempre a soma do extrato.
 - `private.wallet_log`: os guizos e a mochila (progressão, E3), uma linha por movimento, com guizos, itens ou os dois. O saldo é sempre a soma das
-  linhas e não mora em outro lugar. Só `private.deliver` escreve ali, e a fonte da linha (`partida:…`, `nivel:5`, `carta:12`) impede pagar duas vezes.
+  linhas e não mora em outro lugar. Só `private.deliver` escreve ali, e a fonte da linha (`partida:…`, `nivel:5`, `carta:12`,
+  `conquista:embalo:2`) impede pagar duas vezes.
+- As conquistas (progressão, E4) não têm tabela. O banco conta na hora o que a conta já fez, sobre os recibos, o extrato de XP e as Cartas do dia
+  (`private.achievement_counts`), e a linha paga em `wallet_log` é a prova da medalha: a conta pode cair depois, e ela fica. A coluna `cause` diz que
+  partida ou carta a deu. Ela tem a sala, e por isso nenhuma função a devolve à web.
 - `private.nicknames`: o apelido único. O que a pessoa solta fica guardado por 30 dias.
 - `private.admins`: quem administra o jogo. Só essas contas usam o painel, e quem as recusa é o banco (`private.admin`), não a tela.
 - `private.blocks`: as contas bloqueadas, com o motivo. `private.me()`, por onde passa o que a pessoa pede às funções, recusa a bloqueada com o
@@ -48,6 +53,24 @@ chegue dias depois. Para mudar um, insira outra linha: nunca edite nem apague a 
 - O `every` de `daily_bonus`, não: quem está no meio das 28 cartas poderia pular a moldura.
 - `curve` e `level_step`, não: baixariam o nível de quem já subiu. Mudar a curva pede um plano (progressão, §12.2).
 - Se um número falta, o recibo espera o conserto, em vez de valer zero.
+
+### As conquistas
+
+O catálogo mora em `achievements`, na ordem da tela. Cada conquista tem um `id` e os seus graus, com a meta, a cor, os guizos e o item. Ao contrário dos
+outros números, vale o catálogo de hoje, e não o do dia da partida.
+
+- Ligar e desligar: `achievements_on`, '0' ou '1'. Só valem com `xp_on` e `coins_on` ligados também. Ao ligar, o que cada um já fez desde 25/12/2026 é
+  pago na próxima vez que abrir o jogo. Desligar esconde as medalhas, e não tira os guizos.
+- Para mudar uma meta ou um prêmio, insira a lista inteira de novo, com a mudança. Subir a meta não tira a medalha de ninguém; baixar paga na próxima
+  vez que a pessoa abrir o jogo. Um prêmio novo vale para quem ainda não ganhou, e um item novo chega a quem já tem a medalha.
+- **O `id` e a ordem dos graus nunca mudam:** são a chave do que já foi pago, e trocá-los pagaria outra vez.
+- **Nenhum grau pode pagar zero guizos:** sem a linha, não haveria prova da medalha.
+- **Depois de mexer, veja em Logs → Postgres se apareceu "conquistas pendentes".** Um grau escrito errado para a entrega de todos, e nada na tela avisa. As
+  partidas, os guizos e a Carta seguem, e o que ficou por pagar entra depois do conserto.
+- `achievement_rules`: as porcentagens da vida em Por um fio, Virada de mesa e Última gargalhada. As condições escritas na tela dizem os mesmos números:
+  mude nos dois lugares.
+- **Os três valores de `xp_training` têm de ser diferentes entre si:** é por eles que se sabe que bot foi vencido.
+- Conquista nova pede a contagem dela em `achievement_counts`, numa migração, e o texto na web. Sem a contagem, é grau escrito errado.
 
 ### Corrigir um saldo
 
