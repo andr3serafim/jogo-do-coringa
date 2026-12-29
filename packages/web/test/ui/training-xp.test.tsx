@@ -12,7 +12,7 @@ import type { Progress, XpGame } from '../../src/model/progress.ts';
 import { PlayTable } from '../../src/ui/table/PlayTable.tsx';
 import { progressOfLevel9, xpGame } from '../progress-fixtures.ts';
 import { prize } from '../wallet-fixtures.ts';
-import { fakeAccount, flush, sessionOf } from './account-harness.tsx';
+import { blockedError, fakeAccount, flush, sessionOf } from './account-harness.tsx';
 import { cleanup, connect, emit, SCENE, seatOf, THEIRS } from './anim-harness.tsx';
 import { roomMessage, seriousViolations } from './support.tsx';
 
@@ -161,6 +161,15 @@ describe('a vitória no treino', () => {
   it('com o XP desligado no banco, não mostra nada', async () => {
     const m = mount({ xp: 0, progress: { on: false } });
     await m.finish();
+    expect(box()).toBeNull();
+  });
+
+  it('com a conta bloqueada, um pedido só, e nada na faixa do fim', async () => {
+    const m = mount();
+    m.auth.recordTraining.mockRejectedValue(blockedError());
+    await m.finish();
+    for (const ms of TRAINING_WAITS_MS) await m.wait(ms);
+    expect(m.auth.recordTraining).toHaveBeenCalledOnce();
     expect(box()).toBeNull();
   });
 

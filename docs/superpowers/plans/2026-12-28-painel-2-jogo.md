@@ -97,13 +97,13 @@ onQueueMessage(sockets, socketId, raw, place, ctx, account?: string, blocked = f
 
 `QueueEndReason` ganha `'ACCOUNT_BLOCKED'`. HTTP: 403 `ACCOUNT_BLOCKED`, "esta conta está bloqueada".
 
-- [ ] **Testes que falham, HTTP** (`test/worker/blocked.test.ts`, com um banco de mentira que responde pelo nome da função): bloqueada → 403 `ACCOUNT_BLOCKED` em criar, entrar e trocar apelido, sem sala criada, sem cadeira ocupada e sem `claim_nickname`; não bloqueada → 201, 200 e 200; convidado e login vencido → jogam, e `is_blocked` nunca é chamada.
-- [ ] **Testes que falham, sem resposta:** 500, sem rede, resposta que não é `true` nem `false`, e pendurado (passa em 1 s, com relógio falso) → a sala nasce; o log diz `is_blocked` e o motivo, e nunca a conta.
-- [ ] **Testes que falham, a fila:** bloqueada → `ended` com `ACCOUNT_BLOCKED`, socket fechado, sem contar `search`; com o banco pendurado para uma pessoa, outra entra e acha par sem esperar por ela; protocolo velho continua fechando com `PROTOCOL`, antes de tudo.
-- [ ] **Teste que falha, quem já está sentado:** bloqueada depois de entrar, reconecta com o token, joga e pede revanche.
-- [ ] Ver falhar e escrever. Em criar, a pergunta vem depois de conferir o corpo e antes do laço de códigos; em entrar, antes de falar com a sala; no apelido, depois do login; na fila, ao lado de `accountFrom`, fora do `#enter`, e o núcleo confere depois do protocolo e antes do apelido.
-- [ ] `END` do `queue-copy.ts` ganha o título "Sua conta está bloqueada" e a linha "Você ainda pode treinar. Para falar com a gente, use o contato em Privacidade.". `endCopy` de motivo desconhecido devolve o de `REFUSED`: uma aba antiga não quebra na próxima vez que nascer um motivo.
-- [ ] Acertar os testes que fingem o banco com alguém na conta, para responderem `false` a `is_blocked`: `nickname.test.ts` (lê o primeiro pedido e as linhas do log; com tudo pendurado, 503 em 4 s), `card.test.ts` (lê o primeiro pedido), `receipts.test.ts` (tomaria a pergunta por um recibo) e `login.test.ts` (responde tudo com um cartão). Rodar os do servidor de `worker` e `core`. Commit.
+- [x] **Testes que falham, HTTP** (`test/worker/blocked.test.ts`, com um banco de mentira que responde pelo nome da função): bloqueada → 403 `ACCOUNT_BLOCKED` em criar, entrar e trocar apelido, sem sala criada, sem cadeira ocupada e sem `claim_nickname`; não bloqueada → 201, 200 e 200; convidado e login vencido → jogam, e `is_blocked` nunca é chamada.
+- [x] **Testes que falham, sem resposta:** 500, sem rede, resposta que não é `true` nem `false`, e pendurado (passa em 1 s, com relógio falso) → a sala nasce; o log diz `is_blocked` e o motivo, e nunca a conta.
+- [x] **Testes que falham, a fila:** bloqueada → `ended` com `ACCOUNT_BLOCKED`, socket fechado, sem contar `search`; com o banco pendurado para uma pessoa, outra entra e acha par sem esperar por ela; protocolo velho continua fechando com `PROTOCOL`, antes de tudo.
+- [x] **Teste que falha, quem já está sentado:** bloqueada depois de entrar, reconecta com o token, joga e pede revanche.
+- [x] Ver falhar e escrever. Em criar, a pergunta vem depois de conferir o corpo e antes do laço de códigos; em entrar, antes de falar com a sala; no apelido, depois do login; na fila, ao lado de `accountFrom`, fora do `#enter`, e o núcleo confere depois do protocolo e antes do apelido.
+- [x] `END` do `queue-copy.ts` ganha o título "Sua conta está bloqueada" e a linha "Você ainda pode treinar. Para falar com a gente, use o contato em Privacidade.". `endCopy` de motivo desconhecido devolve o de `REFUSED`: uma aba antiga não quebra na próxima vez que nascer um motivo.
+- [x] Acertar os testes que fingem o banco com alguém na conta, para responderem `false` a `is_blocked`: `nickname.test.ts` (lê o primeiro pedido e as linhas do log; com tudo pendurado, 503 em 4 s), `card.test.ts` (lê o primeiro pedido), `receipts.test.ts` (tomaria a pergunta por um recibo) e `login.test.ts` (responde tudo com um cartão). Rodar os do servidor de `worker` e `core`. Commit.
 
 ### Tarefa 2: os acessos
 
@@ -118,10 +118,10 @@ SITE_HOST = 'jogodocoringa.com.br'; VISIT_GAP_MS = 1_800_000   // chave 'coringa
 reportVisit(deps: { host: string; store: KeyValueStore; now: number; send: (signed: boolean) => void }): void
 ```
 
-- [ ] **Testes que falham, servidor** (`test/worker/visit.test.ts`): `{ signed: true }` e `{ signed: false }` da própria origem → 204 e um `count_visit` com o valor; origem de fora, sem origem, corpo quebrado, grande ou de outro tipo, e acima do limite → 204 e nenhum pedido ao banco; a resposta sai com o banco ainda pendurado; 60 acessos não gastam o limite de entrar em sala do mesmo IP; `GET` → 404; nada no log além do motivo da falha.
-- [ ] Escrever: chave `visit:` + IP no `JOIN_LIMITER`, que conta à parte, sem limitador novo. `waitUntil` vem de `cloudflare:workers`, que já está nos tipos: `handle` não muda. Se o ambiente de teste não o tiver, um terceiro parâmetro opcional.
-- [ ] **Testes que falham, web** (`test/model/visit.test.ts`): manda uma vez e guarda a hora **antes** de mandar; de novo com 29 min 59 s, não; com 30 min, sim; hora guardada no futuro ou estragada, sim; `localhost`, `127.0.0.1` e outro endereço, nunca; com e sem conta, `true` e `false`; o corpo só tem `signed`, e o pedido não leva cabeçalho de login. Mais um: `SITE_HOST` é o da rota do `wrangler.jsonc`.
-- [ ] Escrever e chamar do `main.tsx`, com `keepalive` e o erro calado. Quem decide é o endereço, e não `import.meta.env.PROD`: o E2E serve a mesma construção. Ver passar. Commit.
+- [x] **Testes que falham, servidor** (`test/worker/visit.test.ts`): `{ signed: true }` e `{ signed: false }` da própria origem → 204 e um `count_visit` com o valor; origem de fora, sem origem, corpo quebrado, grande ou de outro tipo, e acima do limite → 204 e nenhum pedido ao banco; a resposta sai com o banco ainda pendurado; 60 acessos não gastam o limite de entrar em sala do mesmo IP; `GET` → 404; nada no log além do motivo da falha.
+- [x] Escrever: chave `visit:` + IP no `JOIN_LIMITER`, que conta à parte, sem limitador novo. `waitUntil` vem de `cloudflare:workers`, que já está nos tipos: `handle` não muda. Se o ambiente de teste não o tiver, um terceiro parâmetro opcional.
+- [x] **Testes que falham, web** (`test/model/visit.test.ts`): manda uma vez e guarda a hora **antes** de mandar; de novo com 29 min 59 s, não; com 30 min, sim; hora guardada no futuro ou estragada, sim; `localhost`, `127.0.0.1` e outro endereço, nunca; com e sem conta, `true` e `false`; o corpo só tem `signed`, e o pedido não leva cabeçalho de login. Mais um: `SITE_HOST` é o da rota do `wrangler.jsonc`.
+- [x] Escrever e chamar do `main.tsx`, com `keepalive` e o erro calado. Quem decide é o endereço, e não `import.meta.env.PROD`: o E2E serve a mesma construção. Ver passar. Commit.
 
 ### Tarefa 3: o envelope e o aviso no Início
 
@@ -139,21 +139,21 @@ mailOf(controller: AccountController): MailStore
 useMail(): MailSnapshot & { store: MailStore | null }
 ```
 
-- [ ] **Testes que falham, o guarda** (`test/model/mail-store.test.ts`): resposta 2 → `count: 2`; 0 → 0; `BLOCK` → `blocked`, e a próxima resposta boa o tira; sem rede, pendurado (10 s) ou resposta estranha → fica o que já se sabia; a resposta velha não desfaz a nova, nem o `noteCount` que veio depois dela; trocar de conta zera tudo, também com o pedido no ar; o convidado não pergunta nada.
-- [ ] **Testes que falham, o Início:** o convidado não tem envelope; com conta, link para `/correio` chamado "Correio", e "Correio, 2 por abrir" com o número; sem resposta, o envelope sem número; bloqueada → aviso com `role="status"`, sem envelope e sem Jornada, com três itens, e o menu do avatar inteiro (partidas anteriores, sair e excluir a conta); cada volta pergunta de novo; axe sem violação.
-- [ ] Escrever. `my_progress` também passa por `private.me()`: `ProgressStore.refresh` conta ao `MailStore` a recusa e a resposta boa, e assim a Jornada aberta pelo endereço também sabe. No aviso, "Privacidade" é link.
-- [ ] CSS: envelope fixo a 10 px do alto e 88 da direita nos celulares baixos (92 nos outros), e a 58 e 130 px no PC, **igual com e sem o nível**, para não pular quando ele chega. O aviso mediu 116 px a 320 de largura, 94 de 360 a 412 e 71 de 600 em diante, e entra na conta de `--emblema-alto`, como `--conta-alto`, e a lista de três itens com ele usa, nos celulares baixos, as mesmas regras da de quatro (`data-itens='4'`: item de 64 px, mini carta e letra menores), com a altura de três.
-- [ ] E2E, no teste dos cantos do `conta.spec.ts`: o envelope entra na lista dos cantos e não toca em nenhum desenho da logo (menos em 320 px); com a conta bloqueada, os sete tamanhos de hoje e mais 412 × 915, 600 × 600 e 768 × 600 não rolam. O Chromium escreve no console toda resposta 4xx, e `failOnConsoleErrors` não abre exceção: os casos da conta bloqueada não o usam, como já faz o do apelido recusado. `mockAccount` ganha `mail`, `letters`, `take` e `blocked`; `fakeAccount`, os mesmos. Commit.
+- [x] **Testes que falham, o guarda** (`test/model/mail-store.test.ts`): resposta 2 → `count: 2`; 0 → 0; `BLOCK` → `blocked`, e a próxima resposta boa o tira; sem rede, pendurado (10 s) ou resposta estranha → fica o que já se sabia; a resposta velha não desfaz a nova, nem o `noteCount` que veio depois dela; trocar de conta zera tudo, também com o pedido no ar; o convidado não pergunta nada.
+- [x] **Testes que falham, o Início:** o convidado não tem envelope; com conta, link para `/correio` chamado "Correio", e "Correio, 2 por abrir" com o número; sem resposta, o envelope sem número; bloqueada → aviso com `role="status"`, sem envelope e sem Jornada, com três itens, e o menu do avatar inteiro (partidas anteriores, sair e excluir a conta); cada volta pergunta de novo; axe sem violação.
+- [x] Escrever. `my_progress` também passa por `private.me()`: `ProgressStore.refresh` conta ao `MailStore` a recusa e a resposta boa, e assim a Jornada aberta pelo endereço também sabe. No aviso, "Privacidade" é link.
+- [x] CSS: envelope fixo a 10 px do alto e 88 da direita nos celulares baixos (92 nos outros), e a 58 e 130 px no PC, **igual com e sem o nível**, para não pular quando ele chega. O aviso mediu 116 px a 320 de largura, 94 de 360 a 412 e 71 de 600 em diante, e entra na conta de `--emblema-alto`, como `--conta-alto`, e a lista de três itens com ele usa, nos celulares baixos, as mesmas regras da de quatro (`data-itens='4'`: item de 64 px, mini carta e letra menores), com a altura de três.
+- [x] E2E, no teste dos cantos do `conta.spec.ts`: o envelope entra na lista dos cantos e não toca em nenhum desenho da logo (menos em 320 px); com a conta bloqueada, os sete tamanhos de hoje e mais 412 × 915, 600 × 600 e 768 × 600 não rolam. O Chromium escreve no console toda resposta 4xx, e `failOnConsoleErrors` não abre exceção: os casos da conta bloqueada não o usam, como já faz o do apelido recusado. `mockAccount` ganha `mail`, `letters`, `take` e `blocked`; `fakeAccount`, os mesmos. Commit.
 
 ### Tarefa 4: tentar jogar bloqueada, a Jornada e o treino
 
 **Entrega:** `Claim` ganha `{ kind: 'blocked' }`; `NicknameState` ganha `blocked: boolean` e `block(): void`; `TrainingAnswer` responde `{ kind: 'off' }` na recusa `BLOCK`. `BlockedPanel` é o aviso com o botão **Treinar**.
 
-- [ ] **Testes que falham, Jogar online e o link da sala:** `ACCOUNT_BLOCKED` ao criar, ao entrar ou ao reservar o apelido → o aviso no lugar dos formulários, sem assento guardado, sem mudar de tela e sem "O servidor não conseguiu responder"; na reserva, também com um apelido já confirmado, que hoje cairia em "não deu para guardar o apelido"; o Início já abre com o aviso.
-- [ ] **Teste que falha, desbloqueada com a aba aberta:** com o guarda ainda dizendo "bloqueada", `/jogar` mostra os formulários, e criar funciona.
-- [ ] **Testes que falham, a busca:** `ended` com `ACCOUNT_BLOCKED` → título e linha da Tarefa 1, só **Treinar com o bot**; sem "Buscar de novo" nem "Chamar um amigo".
-- [ ] **Testes que falham, a Jornada e o treino:** `my_progress` com `BLOCK` → o aviso, sem "Tentar de novo", também quando o nível já tinha chegado antes (o `ProgressStore` guarda o último, e a Jornada olha para ele primeiro); vitória no treino → um pedido só, e nada de XP na faixa do fim; sem rede, as três tentativas de sempre.
-- [ ] Escrever, ver passar com os testes de hoje dessas telas. Commit.
+- [x] **Testes que falham, Jogar online e o link da sala:** `ACCOUNT_BLOCKED` ao criar, ao entrar ou ao reservar o apelido → o aviso no lugar dos formulários, sem assento guardado, sem mudar de tela e sem "O servidor não conseguiu responder"; na reserva, também com um apelido já confirmado, que hoje cairia em "não deu para guardar o apelido"; o Início já abre com o aviso.
+- [x] **Teste que falha, desbloqueada com a aba aberta:** com o guarda ainda dizendo "bloqueada", `/jogar` mostra os formulários, e criar funciona.
+- [x] **Testes que falham, a busca:** `ended` com `ACCOUNT_BLOCKED` → título e linha da Tarefa 1, só **Treinar com o bot**; sem "Buscar de novo" nem "Chamar um amigo".
+- [x] **Testes que falham, a Jornada e o treino:** `my_progress` com `BLOCK` → o aviso, sem "Tentar de novo", também quando o nível já tinha chegado antes (o `ProgressStore` guarda o último, e a Jornada olha para ele primeiro); vitória no treino → um pedido só, e nada de XP na faixa do fim; sem rede, as três tentativas de sempre.
+- [x] Escrever, ver passar com os testes de hoje dessas telas. Commit.
 
 ### Tarefa 5: o correio
 
@@ -180,20 +180,20 @@ askLetters(controller): Promise<MailAnswer>; askGift(controller, letter: string)
 | Pegar não deu certo | Não deu para pegar agora. O presente continua seu. |
 | Guizos desligados | Os guizos estão desligados agora. O presente espera por você. |
 
-- [ ] **Testes que falham, o modelo e os pedidos** (`test/model/mail.test.ts`, `mail-ask.test.ts`): a resposta do banco como veio, com o ovo, sem presente e com `coins: null`; uma carta estragada sai; `BLOCK` → `blocked`; `55000`, sem rede e pendurado → `silent`; conta que mudou antes ou no meio → `silent`, sem pegar nada.
-- [ ] **Testes que falham, a tela** (`test/ui/mail.test.tsx`): da mais nova para a mais velha, com data, texto com quebra de linha, presente e assinatura; as não lidas com "Nova", que fica depois de **Pegar** e com a tela montada duas vezes (`StrictMode`); **Pegar** → um pedido por vez, o saldo do alto sobe, o carimbo "Recebido", o foco vai para ele e o leitor de tela ouve o prêmio; sem resposta → o erro, e tentar de novo manda o mesmo id; carta desfeita no meio some; item que a web não conhece → "Um presente", ainda com **Pegar**; guizos desligados → o texto, sem botão nem saldo; vazio, convidado, sem resposta e bloqueada; axe.
-- [ ] **Testes que falham, a volta ao Início, antes da resposta nova:** tudo lido e pego → sem número; carta nova sem presente, só lida → sem número; carta aberta com o presente deixado lá → 1. `noteCount` recebe quantas têm presente à espera (`giftWaits`), nunca as `read: false`: a resposta que marca como lida ainda as traz assim.
-- [ ] Escrever: rota `correio` em `lazyScreen`, com `key` pela conta; os ids não lidos se somam a cada resposta e nunca se trocam; o saldo é o `useCountUp` da Jornada. O visual é o do protótipo (`co-*` do `panel.css.txt`).
-- [ ] No `smoke.ts`, a marca do correio (`co-cartas` e "Nenhuma carta por aqui.") fora do JavaScript inicial. E2E `correio.spec.ts`, nos três tamanhos: o envelope com 2, abrir, pegar, voltar sem número; a conta bloqueada no Início, em criar e em `/correio`. Commit.
+- [x] **Testes que falham, o modelo e os pedidos** (`test/model/mail.test.ts`, `mail-ask.test.ts`): a resposta do banco como veio, com o ovo, sem presente e com `coins: null`; uma carta estragada sai; `BLOCK` → `blocked`; `55000`, sem rede e pendurado → `silent`; conta que mudou antes ou no meio → `silent`, sem pegar nada.
+- [x] **Testes que falham, a tela** (`test/ui/mail.test.tsx`): da mais nova para a mais velha, com data, texto com quebra de linha, presente e assinatura; as não lidas com "Nova", que fica depois de **Pegar** e com a tela montada duas vezes (`StrictMode`); **Pegar** → um pedido por vez, o saldo do alto sobe, o carimbo "Recebido", o foco vai para ele e o leitor de tela ouve o prêmio; sem resposta → o erro, e tentar de novo manda o mesmo id; carta desfeita no meio some; item que a web não conhece → "Um presente", ainda com **Pegar**; guizos desligados → o texto, sem botão nem saldo; vazio, convidado, sem resposta e bloqueada; axe.
+- [x] **Testes que falham, a volta ao Início, antes da resposta nova:** tudo lido e pego → sem número; carta nova sem presente, só lida → sem número; carta aberta com o presente deixado lá → 1. `noteCount` recebe quantas têm presente à espera (`giftWaits`), nunca as `read: false`: a resposta que marca como lida ainda as traz assim.
+- [x] Escrever: rota `correio` em `lazyScreen`, com `key` pela conta; os ids não lidos se somam a cada resposta e nunca se trocam; o saldo é o `useCountUp` da Jornada. O visual é o do protótipo (`co-*` do `panel.css.txt`).
+- [x] No `smoke.ts`, a marca do correio (`co-cartas` e "Nenhuma carta por aqui.") fora do JavaScript inicial. E2E `correio.spec.ts`, nos três tamanhos: o envelope com 2, abrir, pegar, voltar sem número; a conta bloqueada no Início, em criar e em `/correio`. Commit.
 
 ### Tarefa 6: o ovo na mochila
 
-- [ ] **Testes que falham** (`wallet.test.ts`, `journey-wallet.test.tsx`): `GIFT` com `{ ovo: 1 }` e 0 guizos → "Presente: Ovo surpresa", sem "0 guizos"; `{ ovo: -1 }` → "Acerto: Ovo surpresa"; com 30 guizos e o ovo → "Presente: Ovo surpresa" e +30; −30 → "Acerto", como hoje; `GIFT` só com item desconhecido e `LEVEL` só com item → fora da lista, como hoje.
-- [ ] Escrever: `Move.items` passa a aceitar inteiro negativo (só nele; `Prize` não muda), e `moveTitle` diz "Acerto" também quando o item é que saiu. Commit.
+- [x] **Testes que falham** (`wallet.test.ts`, `journey-wallet.test.tsx`): `GIFT` com `{ ovo: 1 }` e 0 guizos → "Presente: Ovo surpresa", sem "0 guizos"; `{ ovo: -1 }` → "Acerto: Ovo surpresa"; com 30 guizos e o ovo → "Presente: Ovo surpresa" e +30; −30 → "Acerto", como hoje; `GIFT` só com item desconhecido e `LEVEL` só com item → fora da lista, como hoje.
+- [x] Escrever: `Move.items` passa a aceitar inteiro negativo (só nele; `Prize` não muda), e `moveTitle` diz "Acerto" também quando o item é que saiu. Commit.
 
 ### Tarefa 7: a privacidade, os documentos, as fotos e o PR
 
-- [ ] O texto da `/privacidade` aprovado no quadro. `CLAUDE.md` da web (uma seção curta do correio e do bloqueio) e do servidor (a única pergunta que segura quem joga, e por quê; o acesso).
+- [x] O texto da `/privacidade` aprovado no quadro. `CLAUDE.md` da web (uma seção curta do correio e do bloqueio) e do servidor (a única pergunta que segura quem joga, e por quê; o acesso).
 - [ ] Fotos em 360 × 740, 390 × 844 e 1366 × 768, nos dois temas: o Início com o envelope, o Início bloqueado, o correio com cartas, o vazio, a recusa em Jogar online e a `/privacidade`. Uma folha por tela.
 - [ ] Autorrevisão contra o §4, o §6 e o §7, e o advisor. **Parar: mostrar o texto e as fotos ao autor.**
 - [ ] Com o ok dele: trazer a `main`, enviar (o pre-push roda o `pnpm check`), abrir o PR e ver `check` e `e2e` verdes na CI.
