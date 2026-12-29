@@ -65,8 +65,8 @@ export function fakeApi(options: { room?: boolean } = {}): FakeApi {
     create: vi.fn<RoomApi['create']>(() => Promise.resolve(created())),
     join: vi.fn<RoomApi['join']>(() => Promise.resolve(joined())),
     info: vi.fn<RoomApi['info']>(() => Promise.resolve(info())),
-    connect: vi.fn<RoomApi['connect']>((code) => {
-      const connection = new FakeConnection({ room: options.room === false ? null : roomMessage({ code }) });
+    connect: vi.fn<RoomApi['connect']>((code, { playerId }) => {
+      const connection = new FakeConnection({ playerId, room: options.room === false ? null : roomMessage({ code }) });
       connections.push(connection);
       const session = new Session(connection, {
         now: () => 0,

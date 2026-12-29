@@ -1,5 +1,5 @@
 // E2E online (spec §9.2, item 1): duas pessoas, cada uma no seu navegador, contra o `wrangler dev` servindo a web construída.
-// Criar a sala, entrar pelo link, os dois prontos, duas rodadas de Equipar, a escolha da ordem, um ataque com reação, a queda
+// Criar a sala, entrar pelo link, largar, duas rodadas de Equipar, a escolha da ordem, um ataque com reação, a queda
 // e a volta de um lado, desistir, o painel de fim e a revanche. Cada tela passa pelo axe. Um segundo teste, curto, confere o
 // replay da partida online (spec do polimento §4.2): "Rever a partida" nas duas telas, o visualizador e a lista com "Sala <código>".
 //
@@ -162,17 +162,17 @@ test('duas pessoas jogam uma sala: do lobby ao fim, com queda e revanche', async
   });
 
   await test.step('Duda abre o link e entra com apelido', async () => {
-    // O link que o lobby mostra é o que se manda por mensagem.
-    const link = await ana.page.getByText(/^https?:\/\/.+\/s\/[A-Z0-9]{6}$/).innerText();
-    expect(link).toMatch(/\/s\/[A-Z0-9]{6}$/);
-    await duda.page.goto(link);
-    await expect(duda.page.getByRole('heading', { name: /^Entrar na sala [A-Z0-9]{6}$/ })).toBeVisible();
+    await duda.page.goto(ana.page.url());
+    await expect(duda.page.getByRole('heading', { name: 'Ana te desafiou' })).toBeVisible();
     // O axe de cada tela da Duda confere o contraste no verde (as linhas do Lobby herdavam o papel do tema).
     await expect(duda.page.locator('main.menu[data-tema="green"]')).toBeVisible();
     await axe(duda.page);
     await duda.page.getByLabel('Seu apelido').fill(duda.name);
-    await duda.page.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await expect(duda.page.getByRole('heading', { name: 'Sala de espera' })).toBeVisible();
+    await duda.page.getByRole('button', { name: 'Aceitar o desafio' }).click();
+    await expect(duda.page.getByRole('heading', { name: 'Contra Ana' })).toBeVisible();
+    // Quem convidou fica sabendo, também com a aba escondida.
+    await expect(ana.page.getByRole('heading', { name: 'Duda aceitou!' })).toBeVisible();
+    await expect(ana.page).toHaveTitle('Duda aceitou!');
     // Os dois assentos, conectados, nas duas telas.
     for (const player of players) {
       await expect(player.page.getByText('Conectado', { exact: true })).toHaveCount(2);
@@ -184,12 +184,10 @@ test('duas pessoas jogam uma sala: do lobby ao fim, com queda e revanche', async
     await axe(duda.page);
   });
 
-  await test.step('os dois marcam pronto e a partida começa na rodada 1', async () => {
+  await test.step('quem aceitou já está pronto: o toque de quem convidou começa a partida na rodada 1', async () => {
+    await expect(readyButton(duda.page)).toHaveAttribute('aria-pressed', 'true');
+    await expect(readyButton(ana.page)).toHaveAttribute('aria-pressed', 'false');
     await readyButton(ana.page).click();
-    await expect(readyButton(ana.page)).toHaveAttribute('aria-pressed', 'true');
-    await expect(duda.page.getByText(`${ana.name}`).first()).toBeVisible();
-    // Com o segundo pronto a partida começa, e o lobby some das duas telas.
-    await readyButton(duda.page).click();
     for (const player of players) {
       await expect(table(player.page)).toBeVisible();
       await expect(roundHeading(player.page)).toHaveText('Rodada 1');
@@ -274,7 +272,7 @@ test('duas pessoas jogam uma sala: do lobby ao fim, com queda e revanche', async
 
     // A mesma partida: a mesa, e o lobby não voltou; a rodada nunca volta atrás e, enquanto é a mesma, a mão de Duda é a de antes.
     await expect(table(duda.page)).toBeVisible();
-    await expect(duda.page.getByRole('heading', { name: 'Sala de espera' })).toHaveCount(0);
+    await expect(readyButton(duda.page)).toHaveCount(0);
     const round = await roundNumber(duda.page);
     expect(round, 'a rodada não volta atrás').toBeGreaterThanOrEqual(before.round);
     if (round === before.round) expect(await handIds(duda.page)).toEqual(before.hand);
@@ -342,17 +340,16 @@ async function joinOnlineRoom(ana: Player, duda: Player): Promise<string> {
 
   await duda.page.goto(`/s/${code}`);
   await duda.page.getByLabel('Seu apelido').fill(duda.name);
-  await duda.page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await expect(duda.page.getByRole('heading', { name: 'Sala de espera' })).toBeVisible();
+  await duda.page.getByRole('button', { name: 'Aceitar o desafio' }).click();
+  await expect(readyButton(duda.page)).toHaveAttribute('aria-pressed', 'true');
   await expect(ana.page.getByText('Conectado', { exact: true })).toHaveCount(2);
   return code;
 }
 
-/** Os dois marcam pronto e a partida começa na rodada 1. */
+/** A Duda já entra pronta: a Ana marca, e a partida começa na rodada 1. */
 async function startOnlineGame(ana: Player, duda: Player): Promise<string> {
   const code = await joinOnlineRoom(ana, duda);
   await readyButton(ana.page).click();
-  await readyButton(duda.page).click();
   for (const player of [ana, duda]) await expect(roundHeading(player.page)).toHaveText('Rodada 1');
   return code;
 }
@@ -424,7 +421,6 @@ test('chat do lobby à mesa: o balão, a conversa sem janela, e a reconexão sem
 
   await test.step('a partida começa com o chat fechado e a conversa guardada', async () => {
     await readyButton(ana.page).click();
-    await readyButton(duda.page).click();
     for (const { page } of [ana, duda]) {
       await expect(roundHeading(page)).toHaveText('Rodada 1');
       await expect(talk(page)).toHaveCount(0);

@@ -102,6 +102,15 @@
 - Abertura com os decks (partida 1 de toda sala online; `opening` no código, `peleja` no CSS e no som): a duração é `OPENING_MS`, no protocolo, que o servidor soma à folga da largada; instantes em `model/opening.ts`. Quem decide se ela toca é o ouvinte da sessão no `RoomGate`, antes de a tela desenhar o `state`: num efeito, a mesa piscaria. Sem o pedaço ou com a aba escondida, a mesa abre direto. No E2E a marca `coringa:abertura` a desliga; só o `peleja.spec.ts` a vê.
 - Animação só com `translate`/`scale`/`opacity` na cura; sem `filter` nem sombra com desfoque.
 
+## Convite a um amigo (`RoomGate`, `Lobby`, `src/ui/invite/`)
+
+- "Aceitar o desafio" já marca o pronto de quem chega, uma vez só e no ouvinte da sessão (`accepted`, no `RoomGate`). Quem volta pelo assento
+  guardado, ou depois de uma queda, marca à mão. Assim o toque que larga é o de quem convidou: a prova de que há alguém olhando. Por isso não há "Estou
+  pronto" sozinho na sala, e o servidor tira o pronto de quem fica quando o outro sai.
+- O objetivo em três linhas (`Goal`) é só de quem nunca fez nem pulou o tutorial e nunca salvou um apelido.
+- `navigator.share` só na resposta direta a um toque, sem esperar rede antes. Falhou, o link aparece para copiar à mão (`useSend`).
+- Os textos moram em `model/invite-copy.ts`. Apelido em título ou botão pede `overflow-wrap: anywhere`: 20 letras W passam de 360 px.
+
 ## Busca de oponente (`/buscar`)
 
 - Abrir a tela **é** entrar na fila: quem leva a ela chama `requestSearch` antes, e toda saída usa `replace`. A intenção (`queue-intent.ts`) mora

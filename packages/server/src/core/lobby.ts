@@ -110,9 +110,13 @@ export function hello(
   sendReplay(effects, record, live.filter((socket) => socket.socketId === socketId));
 }
 
-/** `leave` libera o assento e fecha o socket com 1000; só no lobby (spec §2.3). */
+/**
+ * `leave` libera o assento e fecha o socket com 1000; só no lobby (spec §2.3). Quem fica perde o pronto, que era para jogar com quem saiu: o
+ * amigo entra já pronto (convite, §3.3), e sem isto a partida largaria sem ninguém olhando.
+ */
 export function leave(effects: Effects, record: RoomRecord, seat: SeatId, sockets: SocketInfo[], now: number): void {
   record.seats = record.seats.filter((candidate) => candidate.id !== seat);
+  for (const other of record.seats) other.ready = false;
   syncIdle(record, now);
   for (const socket of sockets.filter((candidate) => candidate.seat === seat)) {
     effects.close.push({ socketId: socket.socketId, code: CLOSE.LEAVE, reason: 'saiu da sala' });
