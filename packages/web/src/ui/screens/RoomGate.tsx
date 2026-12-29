@@ -9,6 +9,14 @@ import type { RoomApi } from '../../app/room-api.ts';
 import { navigate } from '../../app/router.ts';
 import { roomLooks, sentLook } from '../../model/looks.ts';
 import { BLOCKED_TITLE, BLOCKED_TRAIN_LABEL } from '../../model/copy.ts';
+import {
+  ACCEPT_LABEL,
+  CHALLENGE_BACK_LABEL,
+  challengeTitle,
+  CLOSED_TEXT,
+  CLOSED_TITLE,
+  emptyRoomTitle,
+} from '../../model/invite-copy.ts';
 import { saysBlocked } from '../../model/nickname-claim.ts';
 import { OTHER_OPPONENT_LABEL, PREPARING_LINE } from '../../model/queue-copy.ts';
 import { requestSearch } from '../../model/queue-intent.ts';
@@ -16,8 +24,10 @@ import type { Session } from '../../model/session.ts';
 import {
   forgetSeat,
   introSkipped,
+  loadNickname,
   loadPrefs,
   loadSeat,
+  loadTutorialState,
   saveSeat,
   type KeyValueStore,
   type SeatSession,
@@ -29,12 +39,13 @@ import { ChatContext } from '../chat/chat-context.ts';
 import { useRoomChat } from '../chat/useRoomChat.ts';
 import { BlockedText } from '../menu/BlockedNotice.tsx';
 import { IntroBoundary } from '../intro/IntroBoundary.tsx';
+import { Goal } from '../invite/Goal.tsx';
 import type { OpeningProps } from '../opening/Opening.tsx';
 import { loadedOpening, loadOpening } from '../opening/opening-loader.ts';
 import { Button, Panel, Screen, TextField, Title } from '../parts.tsx';
 import { ConnectionBanner } from '../table/Banners.tsx';
 import { NicknameField } from '../NicknameField.tsx';
-import { NICKNAME_ERROR, OFFLINE, ROOM_FULL, ROOM_MISSING, TOO_MANY } from '../text.ts';
+import { NICKNAME_ERROR, OFFLINE, ROOM_FULL, TOO_MANY } from '../text.ts';
 import { useNickname } from '../useNickname.ts';
 import { useSession } from '../useSession.ts';
 import { PlayTable } from '../table/PlayTable.tsx';
@@ -111,11 +122,13 @@ function InvalidCode() {
 
 type Step =
   | { kind: 'checking' }
-  | { kind: 'form' }
+  /** `host`: quem chamou, ou `null` numa sala sem ninguém. */
+  | { kind: 'form'; host: string | null }
   | { kind: 'missing' }
   | { kind: 'full' }
   | { kind: 'retry'; text: string }
-  | { kind: 'online'; seat: SeatSession };
+  /** `accepted`: entrou agora, por "Aceitar o desafio"; quem volta com o assento guardado, não. */
+  | { kind: 'online'; seat: SeatSession; accepted: boolean };
 
 function failure(error: unknown): Step {
   if (error instanceof HttpError && error.status === 404) return { kind: 'missing' };
@@ -136,12 +149,14 @@ interface EntryProps {
 function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
   const [step, setStep] = useState<Step>(() => {
     const seat = loadSeat(store, code);
-    return seat === null ? { kind: 'checking' } : { kind: 'online', seat };
+    return seat === null ? { kind: 'checking' } : { kind: 'online', seat, accepted: false };
   });
   const nickname = useNickname(api, store);
   const keep = useKeep(store);
   const { controller } = useAccount();
   const [busy, setBusy] = useState(false);
+  // Quem nunca fez nem pulou o tutorial e nunca salvou um apelido lê o objetivo antes da mesa. Visto ao abrir: entrar já salva o apelido.
+  const [novice] = useState(() => loadTutorialState(store) === null && loadNickname(store) === '');
   // Sem `sessionStorage` de verdade a marca não sobrevive à recarga: `null` quer dizer "não recarregue" (spec §6.3).
   const [reloadMarks] = useState(() => openReloadMarks(marks));
 
@@ -157,7 +172,7 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
     api.info(code).then(
       (info) => {
         if (!live) return;
-        setStep(info.full || info.status !== 'LOBBY' ? { kind: 'full' } : { kind: 'form' });
+        setStep(info.full || info.status !== 'LOBBY' ? { kind: 'full' } : { kind: 'form', host: info.nicknames[0] ?? null });
       },
       (error: unknown) => {
         if (live) setStep(failure(error));
@@ -171,7 +186,7 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
   // O token foi recusado (4003): volta ao começo do fluxo, que pode oferecer o assento livre.
   const restart = useCallback(() => setStep({ kind: 'checking' }), []);
 
-  async function join(event: FormEvent) {
+  async function join(event: FormEvent, accepted: boolean) {
     event.preventDefault();
     setBusy(true);
     const valid = await nickname.settle();
@@ -188,7 +203,7 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
       const seat: SeatSession = { token: joined.token, playerId: joined.playerId, nickname: valid, owner };
       keep({ nickname: valid });
       saveSeat(store, code, seat);
-      setStep({ kind: 'online', seat });
+      setStep({ kind: 'online', seat, accepted });
     } catch (error) {
       if (saysBlocked(error)) nickname.block();
       else if (error instanceof HttpError && error.status === 400) nickname.refuse(NICKNAME_ERROR);
@@ -201,7 +216,16 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
   switch (step.kind) {
     case 'online':
       return (
-        <Online code={code} seat={step.seat} api={api} store={store} marks={reloadMarks} reload={reload} onAuth={restart} />
+        <Online
+          code={code}
+          seat={step.seat}
+          accepted={step.accepted}
+          api={api}
+          store={store}
+          marks={reloadMarks}
+          reload={reload}
+          onAuth={restart}
+        />
       );
     case 'checking':
       return (
@@ -223,12 +247,15 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
       }
       return (
         <Screen>
-          <Title>Entrar na sala {code}</Title>
+          <div className="[overflow-wrap:anywhere]">
+            <Title>{step.host === null ? emptyRoomTitle(code) : challengeTitle(step.host)}</Title>
+          </div>
           <Panel>
-            <form onSubmit={(event) => void join(event)} className="flex flex-col gap-4" noValidate>
-              <NicknameField nickname={nickname} busy={busy} hint="De 1 a 20 caracteres." />
+            {novice && step.host !== null ? <Goal host={step.host} /> : null}
+            <form onSubmit={(event) => void join(event, step.host !== null)} className="flex flex-col gap-4" noValidate>
+              <NicknameField nickname={nickname} busy={busy} />
               <Button type="submit" disabled={busy}>
-                Entrar
+                {step.host === null ? 'Entrar' : ACCEPT_LABEL}
               </Button>
             </form>
           </Panel>
@@ -237,9 +264,10 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
     case 'missing':
       return (
         <Screen>
-          <Title>{ROOM_MISSING}</Title>
+          <Title>{CLOSED_TITLE}</Title>
           <Panel>
-            <Button onClick={() => navigate('/jogar')}>Criar sala</Button>
+            <p>{CLOSED_TEXT}</p>
+            <Button onClick={() => navigate('/jogar')}>{CHALLENGE_BACK_LABEL}</Button>
           </Panel>
         </Screen>
       );
@@ -270,6 +298,8 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
 interface OnlineProps {
   code: string;
   seat: SeatSession;
+  /** Acabou de aceitar o desafio: entra já pronto. */
+  accepted: boolean;
   api: RoomApi;
   store: KeyValueStore;
   /** `null`: sem `sessionStorage`, a marca não sobreviveria à recarga e a página giraria sem fim. */
@@ -278,7 +308,7 @@ interface OnlineProps {
   onAuth: () => void;
 }
 
-function Online({ code, seat, api, store, marks, reload, onAuth }: OnlineProps) {
+function Online({ code, seat, accepted, api, store, marks, reload, onAuth }: OnlineProps) {
   const [session, setSession] = useState<Session | null>(null);
 
   // A sessão nasce e morre com este efeito: o `dispose()` solta os ouvintes e fecha a conexão. Criar a conexão
@@ -289,6 +319,7 @@ function Online({ code, seat, api, store, marks, reload, onAuth }: OnlineProps) 
     setSession(created);
     let handled = false;
     let opening = false;
+    let readied = !accepted;
 
     const onChange = () => {
       const snapshot = created.snapshot();
@@ -303,6 +334,12 @@ function Online({ code, seat, api, store, marks, reload, onAuth }: OnlineProps) 
       // A marca só sai com a prova de que o servidor aceitou o `hello` (a primeira `room` ou `state`). O `open` do
       // socket vem antes do `hello`, e o 4001 é a resposta a ele: limpar no `open` reabriria o laço de recargas.
       if (snapshot.room !== null || snapshot.state !== null) forgetReload(marks);
+      // Aceitar já marca o pronto, uma vez só: depois de uma queda, quem marca é a pessoa. Se quem chamou saiu nesse meio-tempo, não marca: a
+      // partida largaria com o próximo que chegasse.
+      if (!readied && snapshot.room?.status === 'LOBBY') {
+        readied = true;
+        if (snapshot.room.seats.length > 1) created.ready(true);
+      }
       if (snapshot.stop === null) {
         handled = false;
         return;
@@ -351,10 +388,10 @@ function Online({ code, seat, api, store, marks, reload, onAuth }: OnlineProps) 
       unsubscribe();
       created.dispose();
     };
-  }, [api, code, seat, store, marks, reload, onAuth]);
+  }, [api, code, seat, accepted, store, marks, reload, onAuth]);
 
   if (session === null) return <Connecting />;
-  return <OnlineRoom session={session} code={code} api={api} store={store} reload={reload} />;
+  return <OnlineRoom session={session} accepted={accepted} code={code} api={api} store={store} reload={reload} />;
 }
 
 function Connecting() {
@@ -387,13 +424,14 @@ function openingSides({ seats }: RoomMessage, { me, opponent }: PlayerView): Pic
 
 interface OnlineRoomProps {
   session: Session;
+  accepted: boolean;
   code: string;
   api: RoomApi;
   store: KeyValueStore;
   reload: () => void;
 }
 
-function OnlineRoom({ session, code, api, store, reload }: OnlineRoomProps) {
+function OnlineRoom({ session, accepted, code, api, store, reload }: OnlineRoomProps) {
   const snapshot = useSession(session);
   const reduced = useReducedMotion(snapshot.prefs.reduceMotion);
   const chat = useRoomChat(session, snapshot, code, store, reduced);
@@ -438,7 +476,7 @@ function OnlineRoom({ session, code, api, store, reload }: OnlineRoomProps) {
   const screen = lobby ? (
     <Screen>
       {banner}
-      {queued ? <p role="status">{PREPARING_LINE}</p> : <Lobby session={session} />}
+      {queued ? <p role="status">{PREPARING_LINE}</p> : <Lobby session={session} accepted={accepted} />}
     </Screen>
   ) : snapshot.state === null ? <Connecting /> : opening !== null ? (
     <IntroBoundary onError={endOpening}>

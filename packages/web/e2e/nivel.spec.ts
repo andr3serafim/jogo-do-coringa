@@ -101,8 +101,8 @@ test('o XP e os guizos chegam depois do fim da partida, e a Revanche e as saída
     code = page.url().slice(-6);
     await other.goto(`/s/${code}`);
     await other.getByLabel('Seu apelido').fill('Ana');
-    await other.getByRole('button', { name: 'Entrar' }).click();
-    for (const each of [page, other]) await each.getByRole('button', { name: 'Estou pronto' }).click();
+    await other.getByRole('button', { name: 'Aceitar o desafio' }).click();
+    await page.getByRole('button', { name: 'Estou pronto' }).click();
     for (const each of [page, other]) await expect(table(each)).toBeVisible();
 
     // Quem está na conta vê quanto custa sair.
