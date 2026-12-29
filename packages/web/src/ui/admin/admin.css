@@ -167,9 +167,11 @@
   gap: 8px;
 }
 
+/* A largura parte do texto: em partes iguais, "Nada" encosta nas bordas a 360 px. */
 .pn-atalhos button {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 44px;
+  padding: 0 4px;
   border: 2px solid var(--color-tinta);
   background: #fbfaf6;
   font-weight: 800;

@@ -12,8 +12,8 @@ resposta. Toda ação devolve a conta como ficou, e a tela troca a linha por ela
 **Especificação:** `docs/superpowers/specs/2026-12-28-painel-jogadores-design.md` (§3 inteiro, §5, §7, os testes de tela do §8 e a parte 3 do §9). No visual, o protótipo da pasta ao lado, menos o que o quadro
 abaixo muda.
 
-**Estado:** escrito em 29/12/2026 contra a `main` `965677d3`. **Aprovado pelo autor em 29/12/2026, com as nove recomendações do quadro abaixo.** As Tarefas 1 a 5 foram
-programadas em 29/12/2026, na branch `painel/painel`, com a `main` até a `2d6d598c`. A 6 em diante pede outro sim dele.
+**Estado:** escrito em 29/12/2026 contra a `main` `965677d3`. **Aprovado pelo autor em 29/12/2026, com as nove recomendações do quadro abaixo.** As Tarefas 1 a 6 foram
+feitas em 29/12/2026, na branch `painel/painel`, com a `main` até a `2d6d598c`. A 7 pede outro sim dele.
 
 **Não muda:** o banco (sem migração), o servidor do jogo, as regras (`RULES_VERSION`) e o protocolo (`PROTOCOL_VERSION`).
 
@@ -186,14 +186,14 @@ act(deed: Deed): Promise<void>; again(): Promise<void>; drop(): Promise<void>
 
 **Entrega:** `e2e/bank-rpc.ts`, que responde às funções do banco com o `Bank` de `packages/server/test/bank/bank.ts`; `mockAccount` ganha `rpc?: (name: string, args: Record<string, unknown>) => Promise<{ out: unknown } | { code: string }>`.
 
-- [ ] `bankRpc(bank, account)` põe os pedidos **em fila**: `Bank.as` troca de papel e de conta em passos separados, numa conexão só, e o Início manda dois pedidos ao mesmo tempo. Sem a fila, um responderia pelo outro.
-- [ ] `painel.spec.ts` entra no `testMatch` do `playwright.config.ts`, que é uma lista: fora dela, o arquivo nunca roda, e ninguém avisa.
-- [ ] **A história inteira, com duas pessoas,** a 390 × 844: quem administra manda uma carta de 100 guizos e um ovo → a outra abre `/correio` e pega → o painel mostra "presente recebido" e o saldo novo → desfazer → o saldo volta; bloquear → `/correio` da outra mostra o aviso → desbloquear → ela lê de novo. No banco: uma carta e dois movimentos na carteira.
-- [ ] **A resposta perdida:** o pedido chega ao banco e a resposta é cortada → "Sem resposta" → **Tentar de novo** → uma carta só no banco.
-- [ ] **45 contas:** as três páginas sem repetir nem perder ninguém, as pontas, e a volta ao alto do bloco.
-- [ ] **Quem não administra:** `/painel` igual a um endereço inventado, com a recusa vinda do SQL. O convidado, também, sem nenhum pedido ao banco.
-- [ ] **O tamanho,** em 360 × 640, 390 × 844 e 1366 × 768, nos dois temas: a lista, a ficha com o formulário, a janela do motivo e a do histórico sem passar da largura e sem violação no axe, com o apelido de 20 letras W, a conta sem apelido e a carta de 300 letras sem espaço. A janela do histórico rola por dentro em 360 × 520. A do motivo abre com o foco no campo, e o Esc a fecha.
-- [ ] Rodar só o `painel.spec.ts` e o `correio.spec.ts`, porque o `mockAccount` mudou. Commit.
+- [x] `bankRpc(bank, account)` põe os pedidos **em fila**: `Bank.as` troca de papel e de conta em passos separados, numa conexão só, e o Início manda dois pedidos ao mesmo tempo. Sem a fila, um responderia pelo outro.
+- [x] `painel.spec.ts` entra no `testMatch` do `playwright.config.ts`, que é uma lista: fora dela, o arquivo nunca roda, e ninguém avisa.
+- [x] **A história inteira, com duas pessoas,** a 390 × 844: quem administra manda uma carta de 100 guizos e um ovo → a outra abre `/correio` e pega → o painel mostra "presente recebido" e o saldo novo → desfazer → o saldo volta; bloquear → `/correio` da outra mostra o aviso → desbloquear → ela lê de novo. No banco: uma carta e dois movimentos na carteira.
+- [x] **A resposta perdida:** o pedido chega ao banco e a resposta é cortada → "Sem resposta" → **Tentar de novo** → uma carta só no banco.
+- [x] **45 contas:** as três páginas sem repetir nem perder ninguém, as pontas, e a volta ao alto do bloco.
+- [x] **Quem não administra:** `/painel` igual a um endereço inventado, com a recusa vinda do SQL. O convidado, também, sem nenhum pedido ao banco.
+- [x] **O tamanho,** em 360 × 640, 390 × 844 e 1366 × 768, nos dois temas: a lista, a ficha com o formulário, a janela do motivo e a do histórico sem passar da largura e sem violação no axe, com o apelido de 20 letras W, a conta sem apelido e a carta de 300 letras sem espaço. A janela do histórico rola por dentro em 360 × 520. A do motivo abre com o foco no campo, e o Esc a fecha.
+- [x] Rodar só o `painel.spec.ts` e o `correio.spec.ts`, porque o `mockAccount` mudou. Commit.
 
 ### Tarefa 7: os documentos, as fotos e o PR
 

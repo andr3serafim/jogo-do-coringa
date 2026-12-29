@@ -16,8 +16,7 @@ export const BLOCKED_LABEL = 'Bloqueada';
 
 /** "Ontem, 21h40"; na conta de quem administra, "Você · hoje, 21h40". */
 export function lastPlayedText({ me, lastPlayed }: Player, now: number): string {
-  if (lastPlayed === null) return 'Sem partida registrada';
-  const when = whenText(lastPlayed, now);
+  const when = lastPlayed === null ? 'Sem partida registrada' : whenText(lastPlayed, now);
   return me ? `Você · ${when.toLowerCase()}` : when;
 }
 

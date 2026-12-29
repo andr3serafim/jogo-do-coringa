@@ -5,6 +5,7 @@
 // relógio real), então nada aqui conta cartas: o que o jogador faz vem do que a tela oferece.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, type WebSocketRoute } from '@playwright/test';
+import type { Rpc } from './bank-rpc.ts';
 
 // ---------------------------------------------------------------------------------------------
 // Console, rolagem e acessibilidade
@@ -438,6 +439,16 @@ interface AccountOptions {
   take?: (letter: string) => object;
   /** A conta está bloqueada: o banco recusa tudo dela, menos as partidas, e o servidor do jogo não a deixa jogar. */
   blocked?: () => boolean;
+  /** Quem responde às funções do banco no lugar de tudo o que está acima (`bankRpc`, o SQL de verdade). */
+  rpc?: Rpc;
+}
+
+/** O status que a API do Supabase dá a cada código do Postgres, a quem está na conta. */
+function statusOf(code: string): number {
+  if (code === '42501') return 403;
+  if (code === '42883') return 404;
+  if (code === '23505') return 409;
+  return code.startsWith('55') || (code.startsWith('P0') && code !== 'P0001') ? 500 : 400;
 }
 
 /** Tudo o que o banco responde passando por quem está na conta: bloqueada, ela não recebe nada daqui. */
@@ -500,6 +511,10 @@ export async function mockAccount(page: Page, options: AccountOptions = {}): Pro
     } else if (url.pathname === '/auth/v1/user' && route.request().method() === 'PUT') {
       Object.assign(user.user_metadata, (route.request().postDataJSON() as { data: object }).data);
       await route.fulfill({ json: user, headers });
+    } else if (options.rpc !== undefined && url.pathname.startsWith('/rest/v1/rpc/')) {
+      const answer = await options.rpc(url.pathname.slice('/rest/v1/rpc/'.length), (route.request().postDataJSON() ?? {}) as Record<string, unknown>);
+      if ('code' in answer) await route.fulfill({ status: statusOf(answer.code), json: { code: answer.code, message: 'recusado', details: null, hint: null }, headers });
+      else await route.fulfill({ json: answer.out, headers });
     } else if (url.pathname === '/rest/v1/rpc/my_progress') {
       await route.fulfill({ json: options.progress?.() ?? null, headers });
     } else if (url.pathname === '/rest/v1/rpc/record_training') {
