@@ -128,7 +128,7 @@ export class RoomCore {
       game: null,
       ...(hp === undefined ? {} : { hp }),
       agenda: [
-        { kind: 'idleExpiry', at: now + TIMERS.idleExpiryMs },
+        { kind: 'idleExpiry', at: now + TIMERS.inviteExpiryMs },
         { kind: 'hardExpiry', at: now + TIMERS.hardExpiryMs },
       ],
     };
@@ -185,7 +185,8 @@ export class RoomCore {
     };
     const effects = this.#effects();
     effects.persist = true;
-    effects.logs.push({ evt: 'room.created', code, playerId: 'p1' }, { evt: 'room.joined', code, playerId: 'p2' });
+    const origin = 'QUEUE';
+    effects.logs.push({ evt: 'room.created', code, playerId: 'p1', origin }, { evt: 'room.joined', code, playerId: 'p2', origin });
     return { ok: true, value: { code, tokens: { p1: one.token, p2: two.token } }, effects };
   }
 

@@ -101,6 +101,20 @@ test.describe('casca estática', () => {
     }
   });
 
+  // Quem lê a prévia é o aplicativo de mensagens, que só baixa o HTML e a imagem. Aqui passa pela camada de assets de verdade.
+  test('o link da sala leva a prévia com quem convidou, sem ficar guardado; a imagem existe', async ({ request }) => {
+    const title = async (path: string) => /property="og:title" content="([^"]*)"/.exec(await (await request.get(path)).text())?.[1];
+    expect(await title('/')).toBe('Jogo do Coringa');
+    expect(await title('/s/ABC234')).toBe('Jogo do Coringa');
+    const { code } = (await (await request.post('/api/rooms', { data: { nickname: 'Ana' } })).json()) as { code: string };
+    expect(await title(`/s/${code}`)).toBe('Ana te desafiou');
+    const page = await request.get(`/s/${code}`);
+    expect(page.headers()['cache-control']).toBe('private, no-store');
+    expect(page.headers()['content-security-policy']).toContain("default-src 'self'");
+    const image = await request.get('/convite.jpg');
+    expect(image.headers()['content-type']).toBe('image/jpeg');
+  });
+
   test('uma violação de CSP no console falha o teste: o guarda enxerga o estilo inline que a política barra', async ({ page }) => {
     const guard = failOnConsoleErrors(page);
     await page.goto('/');

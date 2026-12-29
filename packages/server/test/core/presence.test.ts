@@ -500,12 +500,12 @@ describe('volta com eventos perdidos', () => {
 });
 
 describe('expiração da sala', () => {
-  it('expiração ociosa (30 min sem ninguém) e de teto (24 h): 4000, deleteAll, room.expired', async () => {
-    // Ociosa: ninguém chega a conectar.
+  it('expiração ociosa (24 h no convite, 30 min depois da partida) e de teto (24 h): 4000, deleteAll, room.expired', async () => {
+    // Ociosa no convite: ninguém chega a conectar.
     const idle = new Harness();
     await idle.create('Ana');
     const stray = idle.open();
-    idle.advance(TIMERS.idleExpiryMs - 1);
+    idle.advance(TIMERS.inviteExpiryMs - 1);
     expect(idle.deleted).toBe(false);
     idle.advance(1);
     expect(idle.deleted).toBe(true);
@@ -515,7 +515,8 @@ describe('expiração da sala', () => {
     expect(idle.alarm).toBeNull();
 
     // Ociosa depois que o último saiu: o relógio conta da saída.
-    const left = await Harness.lobby();
+    const left = await Harness.playing();
+    await left.h.send(left.p1, { t: 'concede', id: 'fim' });
     left.h.advance(60_000);
     left.h.close(left.p1);
     left.h.advance(20_000);
@@ -525,7 +526,7 @@ describe('expiração da sala', () => {
     left.h.advance(TIMERS.idleExpiryMs);
     expect(left.h.deleted).toBe(true);
     expect(left.h.logs.filter((line) => line.evt === 'room.expired')).toEqual([
-      { evt: 'room.expired', code: CODE, status: 'LOBBY', reason: 'IDLE' },
+      { evt: 'room.expired', code: CODE, status: 'FINISHED', reason: 'IDLE' },
     ]);
 
     // Teto: dois conectados no lobby, 24 h depois da criação.
@@ -577,7 +578,7 @@ describe('expiração da sala', () => {
     const ana = await h.create('Ana');
     const bia = await h.join('Bia');
     const rec = h.core.record!;
-    expect(find(rec, 'idleExpiry')!.at).toBe(rec.createdAt + TIMERS.idleExpiryMs);
+    expect(find(rec, 'idleExpiry')!.at).toBe(rec.createdAt + TIMERS.inviteExpiryMs);
     const p1 = h.open();
     await h.send(p1, h.hello(ana.token));
     expect(find(rec, 'idleExpiry')).toBeUndefined();
@@ -589,8 +590,9 @@ describe('expiração da sala', () => {
     h.advance(1_000);
     await h.send(p1, { t: 'leave' }); // p2 está fora e p1 sai: ninguém conectado
     expect(rec.seats.map((seat) => seat.id)).toEqual(['p2']);
-    expect(find(rec, 'idleExpiry')!.at).toBe(h.now + TIMERS.idleExpiryMs);
-    expect(h.alarm).toBe(h.now + TIMERS.idleExpiryMs);
+    // Ainda há alguém sentado: o convite segue de pé, e quem vence primeiro é o teto da sala.
+    expect(find(rec, 'idleExpiry')!.at).toBe(h.now + TIMERS.inviteExpiryMs);
+    expect(h.alarm).toBe(rec.createdAt + TIMERS.hardExpiryMs);
   });
 
   it('mensagem para sala já apagada → 4000, sem gravar', async () => {

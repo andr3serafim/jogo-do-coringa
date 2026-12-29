@@ -136,8 +136,8 @@ export interface SocketInfo {
 
 /** Uma linha JSON por fato, sem dado sensível (spec §10.4). */
 export type LogLine =
-  | { evt: 'room.created'; code: string; playerId: PlayerId }
-  | { evt: 'room.joined'; code: string; playerId: PlayerId }
+  | { evt: 'room.created'; code: string; playerId: PlayerId; origin?: RoomOrigin }
+  | { evt: 'room.joined'; code: string; playerId: PlayerId; origin?: RoomOrigin }
   | { evt: 'game.started'; code: string; gameNo: number; origin?: RoomOrigin }
   | {
       evt: 'game.ended';

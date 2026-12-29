@@ -44,4 +44,19 @@ describe('configuração dos assets (spec §11)', () => {
     expect(headers).toContain('X-Content-Type-Options: nosniff');
     expect(headers).toMatch(/\/assets\/\*\n\s+Cache-Control: public, max-age=31536000, immutable/);
   });
+
+  // A prévia do convite: o aplicativo de mensagens lê só o HTML. As exigências são as da documentação do WhatsApp: a imagem com endereço
+  // inteiro, abaixo de 600 KB, com 300 px ou mais de largura; a descrição, até 80 caracteres.
+  it('a página traz a prévia do link, com a imagem que está no public/', () => {
+    const page = read('../../../web/index.html');
+    const og = Object.fromEntries([...page.matchAll(/<meta property="og:([\w:]+)" content="([^"]*)"/g)].map(([, name, content]) => [name, content]));
+    expect(og).toMatchObject({ type: 'website', title: 'Jogo do Coringa', url: 'https://jogodocoringa.com.br/', image: 'https://jogodocoringa.com.br/convite.jpg' });
+    expect(og.description!.length).toBeLessThanOrEqual(80);
+    expect(page.indexOf('og:image')).toBeLessThan(page.indexOf('</head>'));
+    const image = readFileSync(new URL('../../../web/public/convite.jpg', import.meta.url));
+    expect(image.length).toBeLessThan(600 * 1024);
+    // O primeiro quadro do JPEG diz a altura e a largura.
+    const frame = image.findIndex((byte, i) => byte === 0xff && (image[i + 1] === 0xc0 || image[i + 1] === 0xc2));
+    expect([image.readUInt16BE(frame + 7), image.readUInt16BE(frame + 5)]).toEqual([Number(og['image:width']), Number(og['image:height'])]);
+  });
 });
