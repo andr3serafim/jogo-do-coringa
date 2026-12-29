@@ -270,7 +270,7 @@ O protótipo não mostrou estes seis. O autor aprovou todos em 28/12/2026, como 
 ## Regras desta parte
 
 **Uma sessão por tarefa extensa (regra do autor, 29/12/2026).** Ela tem a sua sessão, a sua branch e o seu PR, mesclado com a CI verde antes de a sessão fechar; tarefas pequenas podem dividir uma sessão e um PR. Não fica branch nem worktree esperando a Tarefa 14. As Tarefas 7, 8 e 9 foram juntas no
-primeiro PR; a 10 e a 11, no segundo. Até a virada, as conquistas seguem desligadas no banco, e nada disto aparece.
+primeiro PR; a 10 e a 11, no segundo; a 12, no terceiro. Até a virada, as conquistas seguem desligadas no banco, e nada disto aparece.
 
 - **Conquistas desligadas, ou um banco que ainda não as manda** (`progress.achievements` falso): toda tela fica como na E3, e `my_achievements` nem é pedida. `/conquistas` leva à Jornada, com `replace`; o convidado também, e lá está o convite para entrar.
 - **Desligado não é falha.** `my_achievements` nula quer dizer desligadas; sem resposta é outra coisa, e mostra "Tentar de novo".
@@ -431,9 +431,15 @@ export function askAchievements(controller: AccountController): Promise<Achievem
 
 **Arquivos:** `src/ui/coins/DailyCard.tsx`, `src/ui/screens/Journey.tsx`. Teste: `test/ui/daily-card.test.tsx`, `test/ui/journey-wallet.test.tsx`.
 
-- [ ] Testes: a carta que dá "Da casa" mostra o aviso embaixo do recado, só depois de `FLIP_MS`; o foco segue no recado, e o aviso é lido; a carta repetida, que outro aparelho virou noutro dia, não o mostra; se vierem dois graus, dois avisos, um embaixo do outro, sem lista.
-- [ ] A Jornada pergunta pelas conquistas outra vez quando a carta deu alguma, assim que ela acaba de girar. O painel velho fica à vista até a resposta.
-- [ ] Ver falhar, escrever, ver passar. Commit.
+- [x] Testes: a carta que dá "Da casa" mostra o aviso embaixo do recado, só depois de `FLIP_MS`; o foco segue no recado, e o aviso é lido; a carta repetida, que outro aparelho virou noutro dia, não o mostra; se vierem dois graus, dois avisos, um embaixo do outro, sem lista.
+- [x] A Jornada pergunta pelas conquistas outra vez quando a carta deu alguma, assim que ela acaba de girar. O painel velho fica à vista até a resposta.
+- [x] Ver falhar, escrever, ver passar. Commit.
+
+**Saiu diferente do escrito aqui (29/12/2026):**
+
+- A região viva que recebe o foco passou a ser a caixa que tem o recado e os avisos: assim tudo é lido junto.
+- O painel das conquistas pergunta de novo também quando a carta foi virada por outro aparelho noutro dia: o aviso não aparece, mas o extrato novo já traz a medalha.
+- Medido em 360, 390, 768 e 1366 px, nos dois temas. Sem medalha, o painel da Carta não muda de altura; com uma, cresce uns 19 px no celular e nada de 768 px para cima; com duas, até 95 px.
 
 ### Tarefa 13: privacidade, limites e E2E
 

@@ -2,10 +2,12 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Won } from '../../src/model/progress.ts';
 import { DEFAULT_PREFS, savePrefs } from '../../src/model/storage.ts';
 import type { DailyCard as Card, Turn } from '../../src/model/wallet.ts';
 import { DailyCard, FLIP_MS } from '../../src/ui/coins/DailyCard.tsx';
 import { MenuThemeProvider } from '../../src/ui/menu/menu-theme.tsx';
+import { won } from '../achievements-fixtures.ts';
 import { dailyCard, FRAME, prize, walletOf } from '../wallet-fixtures.ts';
 import { flush } from './account-harness.tsx';
 import { memoryStore, seriousViolations } from './support.tsx';
@@ -16,6 +18,9 @@ afterEach(() => void vi.useRealTimers());
 const CLOSED = 'A de hoje você já virou. Volte amanhã para virar a próxima.';
 const MOVED = 'A fila já tinha andado. A carta de hoje é esta.';
 const turnOf = (number: number, card: Card, coins = 5, items = {}): Turn => ({ card: { number, ...prize(coins, items) }, wallet: walletOf({ card }), achievements: [] });
+/** A 7ª carta, com as medalhas que ela deu. */
+const seventhWith = (...achievements: Won[]): Turn => ({ ...turnOf(7, dailyCard(7, false), 30), achievements });
+const HOUSE = won('da-casa', 10);
 
 function setup(card: Card, { reduceMotion = false } = {}) {
   const store = memoryStore();
@@ -51,6 +56,7 @@ const slots = () => within(section()).getAllByRole('listitem').map((slot) => slo
 const names = () => slots().map((text) => /^Carta \d+: [^,]*, (?:virada hoje|virada|pronta para virar|fechada)/.exec(text)?.[0]);
 const button = () => within(section()).queryByRole('button');
 const said = () => within(section()).getByRole('status');
+const notices = () => [...section().querySelectorAll('.cq-aviso')].map((notice) => notice.textContent);
 
 describe('a fila', () => {
   it('diz o prêmio e o estado de cada carta, e quantas faltam para a moldura', async () => {
@@ -157,6 +163,71 @@ describe('virar', () => {
     expect(said()).toHaveTextContent('Uma por dia.');
     expect(button()).toHaveAccessibleName('Virar a carta');
     expect(names()[3]).toBe('Carta 4: 3 guizos, pronta para virar');
+  });
+});
+
+describe('a medalha que a carta deu', () => {
+  it('aparece embaixo do recado só depois do giro, na mesma região que recebe o foco', async () => {
+    const m = setup(dailyCard(6, true));
+    await m.user.click(button()!);
+    await m.respond(seventhWith(HOUSE));
+    await m.wait(FLIP_MS - 100);
+    expect(notices()).toEqual([]);
+    await m.wait(100);
+    expect(notices()).toEqual(['Da casa+10 guizosNova medalha de bronze']);
+    expect(said()).toHaveTextContent(/^\+30 guizos\. Amanhã a fila recomeça\.Da casa/);
+    expect(said()).toHaveFocus();
+    expect(button()).toBeNull();
+    vi.useRealTimers();
+    expect(await seriousViolations(m.container)).toEqual([]);
+  });
+
+  it('com menos movimento, vem na hora', async () => {
+    const m = setup(dailyCard(6, true), { reduceMotion: true });
+    await m.user.click(button()!);
+    await m.respond(seventhWith(HOUSE));
+    expect(notices()).toHaveLength(1);
+  });
+
+  it('duas são dois avisos, um embaixo do outro, sem lista; a que esta página não conhece fica fora', async () => {
+    const m = setup(dailyCard(6, true));
+    await m.user.click(button()!);
+    await m.respond(seventhWith(HOUSE, won('inventada', 99), won('da-casa', 30, { step: 2, medal: 'prata' })));
+    await m.wait(FLIP_MS);
+    expect(notices()).toEqual(['Da casa+30 guizosNova medalha de prata', 'Da casa+10 guizosNova medalha de bronze']);
+    expect(button()).toBeNull();
+  });
+
+  it('se a resposta se perdeu e a carta é a de hoje, vem na segunda tentativa', async () => {
+    const m = setup(dailyCard(6, true));
+    await m.user.click(button()!);
+    await m.respond(null);
+    expect(notices()).toEqual([]);
+    await m.user.click(button()!);
+    await m.respond(seventhWith(HOUSE));
+    await m.wait(FLIP_MS);
+    expect(notices()).toHaveLength(1);
+  });
+
+  it('some quando o dia vira', async () => {
+    const m = setup(dailyCard(6, true));
+    await m.user.click(button()!);
+    await m.respond(seventhWith(HOUSE));
+    await m.wait(FLIP_MS);
+    m.show(dailyCard(7, true));
+    expect(notices()).toEqual([]);
+  });
+
+  it.each([
+    ['há outra hoje', dailyCard(7, true)],
+    ['a de hoje também já foi', dailyCard(8, false)],
+  ])('a carta que outro aparelho virou noutro dia não a mostra: %s', async (_, card) => {
+    const m = setup(dailyCard(6, true));
+    await m.user.click(button()!);
+    await m.respond({ ...turnOf(7, card, 30), achievements: [HOUSE] });
+    await m.wait(FLIP_MS);
+    expect(said()).toHaveFocus();
+    expect(notices()).toEqual([]);
   });
 });
 
