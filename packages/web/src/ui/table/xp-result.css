@@ -306,6 +306,14 @@ dialog:has(> [data-faixa][data-xp]) {
   }
 }
 
+/* No W.O. o motivo fica à vista, em até três linhas com um apelido comprido: na tela mais baixa, a história da partida dá lugar a ele. Na mais
+ * estreita as linhas quebram mais, e ela sai um pouco antes. */
+@media (height < 660px) and (width < 600px), (height < 700px) and (width < 375px) {
+  [data-faixa][data-xp][data-wo] [data-historia] {
+    display: none;
+  }
+}
+
 /* O aviso de que a partida não foi guardada é mais uma linha, embaixo das saídas: com ele e a medalha, a história sai inteira. */
 @media (height < 900px) and (width < 600px) {
   [data-faixa]:has(.cq-aviso):has([data-guardar]:not(:empty)) [data-historia] {

@@ -11,6 +11,8 @@
  * - as duas telas das partidas anteriores (a lista e o visualizador do replay) também: entram por `React.lazy`. Mesma dupla.
  * - a tela do tutorial (o painel, os textos das dicas e a semente) também: entra por `React.lazy`. Mesma dupla.
  * - a tela da Jornada (o nível e as patentes) também: entra por `React.lazy`. Mesma dupla.
+ * - a tela das conquistas e os textos delas também: a tela entra por `React.lazy`, e os textos, com a mesa, a Jornada e ela. Mesma dupla. E
+ *   nenhum `.js` traz uma imagem de `src/assets/conquistas/` embutida: cada uma só é pedida quando aparece.
  * - a tela do correio também: entra por `React.lazy`. Mesma dupla.
  * - as cenas refeitas no sub-projeto 6 (`src/ui/scenes/`) também: entram por `import()` dinâmico (`loadScenes`). Mesma dupla.
  * - a abertura do jogo (`src/ui/intro/`: as cartas que sobem, o carimbo do título e o CSS dela) também: entra por `import()` dinâmico
@@ -115,6 +117,20 @@ const JOURNEY_MARKS = [
   { screen: 'os textos da mochila', mark: 'De onde vieram os guizos' },
 ];
 
+/**
+ * Marcas das conquistas: uma classe da tela (`src/ui/screens/Achievements.tsx`) e um nome do módulo dos textos (`src/model/achievements-copy.ts`), que o
+ * `progress.ts` e o `progress-copy.ts`, do inicial, não podem importar.
+ */
+const ACHIEVEMENTS_MARKS = [
+  { screen: 'a tela das conquistas', mark: 'cq-placar' },
+  { screen: 'os textos das conquistas', mark: 'domador-de-robos' },
+];
+/** As imagens das medalhas. O Vite embutiria as de menos de 4 KB no JavaScript, em base64: quem o impede é o `no-inline` do `ui/achievements/art.ts`. */
+const MEDALS_DIR = join(import.meta.dirname, '..', 'src', 'assets', 'conquistas');
+const MEDAL_IMAGES = readdirSync(MEDALS_DIR)
+  .filter((name) => name.endsWith('.webp'))
+  .map((name) => ({ name, base64: readFileSync(join(MEDALS_DIR, name)).toString('base64') }));
+
 /** Marcas do correio: uma classe da tela (`src/ui/screens/Mail.tsx`) e um texto dela (`src/model/mail-copy.ts`). */
 const MAIL_MARKS = [
   { screen: 'a tela do correio', mark: 'co-cartas' },
@@ -218,7 +234,7 @@ for (const url of initial) {
   if (source.includes(SCENES_MARK)) {
     problems.push(`${url} contém as cenas do sub-projeto 6 ("${SCENES_MARK}"): elas têm que entrar por import() dinâmico, fora do inicial`);
   }
-  for (const { screen, mark } of [...JOURNEY_MARKS, ...MAIL_MARKS, ...ADMIN_MARKS]) {
+  for (const { screen, mark } of [...JOURNEY_MARKS, ...ACHIEVEMENTS_MARKS, ...MAIL_MARKS, ...ADMIN_MARKS]) {
     if (source.includes(mark)) problems.push(`${url} contém ${screen} ("${mark}"): ela tem que entrar por React.lazy, fora do inicial`);
   }
   if (source.includes(ACCOUNTS_MARK)) {
@@ -275,12 +291,16 @@ const assets = filesEndingWith(join(dist, 'assets'), '');
 const unmarked = assets.filter((path) => !NAME_END.test(path)).map(fromDist);
 if (unmarked.length > 0) problems.push(`${unmarked.length} de ${assets.length} arquivos sem o .v2 no nome: ${unmarked.slice(0, 5).join(', ')}`);
 
+if (MEDAL_IMAGES.length === 0) problems.push('nenhuma imagem em src/assets/conquistas/: a conferência das embutidas não teria o que procurar');
+
 const all = jsFiles(dist);
 console.log(`Todos os .js do dist: ${all.length}`);
 for (const path of all) {
   const source = readFileSync(path);
   console.log(`  ${fromDist(path)}: ${kb(source.length)} → ${kb(gzipSync(source).length)}`);
   if (source.includes(ZOD_MARK)) problems.push(`${fromDist(path)} contém o Zod (${ZOD_MARK}): a web nunca importa os esquemas`);
+  const inlined = MEDAL_IMAGES.filter(({ base64 }) => source.includes(base64)).map(({ name }) => name);
+  if (inlined.length > 0) problems.push(`${fromDist(path)} traz ${inlined.join(', ')} em base64: o endereço das medalhas perdeu o no-inline (art.ts)`);
 }
 
 // O bot (com a busca do Difícil) tem que existir em algum chunk que não é o inicial; do contrário, "fora do inicial" não provaria nada.
@@ -331,8 +351,8 @@ for (const { screen, mark } of TUTORIAL_SCREEN_MARKS) {
   }
 }
 
-// A Jornada e o correio têm que existir em algum chunk que não é o inicial, pelo mesmo motivo.
-for (const { screen, mark } of [...JOURNEY_MARKS, ...MAIL_MARKS, ...ADMIN_MARKS]) {
+// A Jornada, as conquistas e o correio têm que existir em algum chunk que não é o inicial, pelo mesmo motivo.
+for (const { screen, mark } of [...JOURNEY_MARKS, ...ACHIEVEMENTS_MARKS, ...MAIL_MARKS, ...ADMIN_MARKS]) {
   const chunks = all.filter((path) => !initialPaths.has(path) && readFileSync(path).includes(mark));
   if (chunks.length === 0) {
     problems.push(`${screen} ("${mark}") não está em nenhum chunk carregado sob demanda: o React.lazy sumiu, ou a marca mudou`);
