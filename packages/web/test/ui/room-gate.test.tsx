@@ -85,6 +85,84 @@ describe('entrada: código', () => {
   });
 });
 
+describe('entrada: o desafio (spec 2026-12-28-convite-amigo §3.3)', () => {
+  const GOAL = /^Seu Ataque passou da Defesa\?/;
+  const accept = () => screen.getByRole('button', { name: 'Aceitar o desafio' });
+
+  async function gate(prepare: (store: ReturnType<typeof memoryStore>) => void = () => undefined, extra: Parameters<typeof info>[0] = {}) {
+    const api = fakeApi({ room: false });
+    api.info.mockResolvedValue(info(extra));
+    const store = memoryStore();
+    prepare(store);
+    const user = userEvent.setup();
+    const view = render(<RoomGate code={CODE} api={api} store={store} marks={memoryStore()} />);
+    await screen.findByLabelText('Seu apelido');
+    return { api, store, user, ...view };
+  }
+
+  it('quem nunca jogou lê quem o chamou e o objetivo, com o nome de quem o espera', async () => {
+    const { container } = await gate();
+    expect(screen.getByRole('heading', { level: 1, name: 'Ana te desafiou' })).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
+    expect(screen.getByText(GOAL)).toHaveTextContent('A diferença sai da vida de Ana. Quem zerar primeiro perde.');
+    expect(accept()).toBeEnabled();
+    expect(screen.queryByText(CODE)).not.toBeInTheDocument();
+    expect(await seriousViolations(container)).toEqual([]);
+  });
+
+  it.each<[string, (store: ReturnType<typeof memoryStore>) => void]>([
+    ['fez o tutorial', (store) => store.set('coringa:tutorial', 'done')],
+    ['pulou o tutorial', (store) => store.set('coringa:tutorial', 'skipped')],
+    ['já jogou com um apelido', (store) => store.set('coringa:apelido', 'Bia')],
+  ])('quem %s não lê o objetivo', async (_who, prepare) => {
+    await gate(prepare);
+    expect(screen.getByRole('heading', { level: 1, name: 'Ana te desafiou' })).toBeInTheDocument();
+    expect(screen.queryByText(GOAL)).not.toBeInTheDocument();
+  });
+
+  it('sala sem ninguém (quem chamou saiu): entra, sem falar em desafio', async () => {
+    const { api, user } = await gate(undefined, { nicknames: [] });
+    expect(screen.getByRole('heading', { level: 1, name: `Entrar na sala ${CODE}` })).toBeInTheDocument();
+    await fillNickname(user, 'Duda');
+    await user.click(screen.getByRole('button', { name: 'Entrar' }));
+    const connection = await vi.waitFor(() => api.connections[0]!);
+    act(() => connection.emitRoom(roomMessage({ seats: [SEATS[1]!] })));
+    act(() => connection.emitRoom(roomMessage({ seats: SEATS })));
+    expect(connection.calls).not.toContain('ready:true');
+  });
+
+  const SEATS = (['p1', 'p2'] as const).map((playerId) => ({
+    playerId,
+    nickname: playerId === 'p1' ? 'Ana' : 'Duda',
+    connected: true,
+    ready: false,
+    wantsRematch: false,
+  }));
+
+  it('aceitar já marca o pronto, uma vez só: depois de uma queda, quem marca é a pessoa', async () => {
+    const { api, user } = await gate();
+    await fillNickname(user, 'Duda');
+    await user.click(accept());
+    const connection = await vi.waitFor(() => api.connections[0]!);
+    expect(connection.calls).not.toContain('ready:true');
+    act(() => connection.emitRoom(roomMessage({ seats: SEATS })));
+    expect(connection.calls.filter((call) => call.startsWith('ready'))).toEqual(['ready:true']);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Contra Ana' })).toBeInTheDocument();
+
+    act(() => connection.emitRoom(roomMessage({ seats: [SEATS[0]!, { ...SEATS[1]!, ready: true }] })));
+    act(() => connection.emitClosed(1006, false));
+    act(() => connection.emit({ type: 'open' }));
+    act(() => connection.emitRoom(roomMessage({ seats: SEATS })));
+    expect(connection.calls.filter((call) => call.startsWith('ready'))).toEqual(['ready:true']);
+  });
+
+  it('quem volta com o assento guardado não é marcado sozinho', () => {
+    const { api } = setup({ seated: true, room: false });
+    act(() => api.connections[0]!.emitRoom(roomMessage({ seats: SEATS })));
+    expect(api.connections[0]!.calls).not.toContain('ready:true');
+  });
+});
+
 describe('entrada: sem token', () => {
   it('avisa cada mensagem recebida do oponente, sem tocar para o próprio envio ou ao reconectar', () => {
     const api = fakeApi();
@@ -123,7 +201,7 @@ describe('entrada: sem token', () => {
     expect(await screen.findByLabelText('Seu apelido')).toHaveValue('Bia');
     expect(api.connect).not.toHaveBeenCalled();
     await fillNickname(user, 'Duda');
-    await user.click(screen.getByRole('button', { name: 'Entrar' }));
+    await user.click(screen.getByRole('button', { name: 'Aceitar o desafio' }));
 
     expect(api.join).toHaveBeenCalledExactlyOnceWith(CODE, 'Duda');
     expect(await screen.findByRole('region', { name: 'Sala' })).toBeInTheDocument();
@@ -139,7 +217,7 @@ describe('entrada: sem token', () => {
     render(<RoomGate code={CODE} api={api} store={store} marks={memoryStore()} />);
     await screen.findByLabelText('Seu apelido');
     await fillNickname(user, 'Duda');
-    await user.click(screen.getByRole('button', { name: 'Entrar' }));
+    await user.click(screen.getByRole('button', { name: 'Aceitar o desafio' }));
     expect(api.join).toHaveBeenCalledExactlyOnceWith(CODE, 'Duda', { deck: 'celestial', race: 'bufao' });
   });
 
@@ -151,7 +229,7 @@ describe('entrada: sem token', () => {
     const { api, user } = setup();
     await screen.findByLabelText('Seu apelido');
     await fillNickname(user, nickname);
-    await user.click(screen.getByRole('button', { name: 'Entrar' }));
+    await user.click(screen.getByRole('button', { name: 'Aceitar o desafio' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Apelido inválido');
     expect(api.join).not.toHaveBeenCalled();
   });
@@ -161,9 +239,9 @@ describe('entrada: sem token', () => {
     api.join.mockRejectedValueOnce(new HttpError(400)).mockResolvedValueOnce(joined());
     await screen.findByLabelText('Seu apelido');
     await fillNickname(user, 'Duda');
-    await user.click(screen.getByRole('button', { name: 'Entrar' }));
+    await user.click(screen.getByRole('button', { name: 'Aceitar o desafio' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Apelido inválido');
-    await user.click(screen.getByRole('button', { name: 'Entrar' }));
+    await user.click(screen.getByRole('button', { name: 'Aceitar o desafio' }));
     expect(await screen.findByRole('region', { name: 'Sala' })).toBeInTheDocument();
   });
 });
@@ -180,7 +258,7 @@ describe('entrada: o apelido da conta', () => {
     await screen.findByLabelText('Seu apelido');
     return { ...account, api, claim, user };
   }
-  const enter = () => screen.getByRole('button', { name: 'Entrar' });
+  const enter = () => screen.getByRole('button', { name: 'Aceitar o desafio' });
 
   it('o novo é reservado, e a pessoa entra com ele', async () => {
     const { api, claim, store, user } = await gate();
@@ -245,10 +323,11 @@ describe('entrada: erros do servidor', () => {
     return { api, store, user, ...view };
   }
 
-  it('info 404: "Essa sala não existe ou já expirou", com Criar sala', async () => {
+  it('info 404: "Esse desafio já fechou", com a sala nova a um toque', async () => {
     const { user } = await gate((api) => api.info.mockRejectedValue(new HttpError(404)));
-    expect(await screen.findByRole('heading', { name: 'Essa sala não existe ou já expirou' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Criar sala' }));
+    expect(await screen.findByRole('heading', { name: 'Esse desafio já fechou' })).toBeInTheDocument();
+    expect(screen.getByText('O link vale por 24 horas. Se você digitou o código, confira as letras.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Criar uma sala e desafiar de volta' }));
     expect(window.location.pathname).toBe('/jogar');
   });
 
@@ -269,7 +348,7 @@ describe('entrada: erros do servidor', () => {
     const { api, user } = await gate((a) => a.join.mockRejectedValue(new HttpError(409)));
     await screen.findByLabelText('Seu apelido');
     await user.type(screen.getByLabelText('Seu apelido'), 'Duda');
-    await user.click(screen.getByRole('button', { name: 'Entrar' }));
+    await user.click(screen.getByRole('button', { name: 'Aceitar o desafio' }));
     expect(await screen.findByRole('heading', { name: 'Essa sala já está com dois jogadores' })).toBeInTheDocument();
     expect(api.connect).not.toHaveBeenCalled();
   });
@@ -288,7 +367,7 @@ describe('entrada: erros do servidor', () => {
     const { user } = await gate((a) => a.join.mockRejectedValue(new HttpError(429)));
     await screen.findByLabelText('Seu apelido');
     await user.type(screen.getByLabelText('Seu apelido'), 'Duda');
-    await user.click(screen.getByRole('button', { name: 'Entrar' }));
+    await user.click(screen.getByRole('button', { name: 'Aceitar o desafio' }));
     expect(await screen.findByRole('heading', { name: 'Muitas tentativas; espere um minuto' })).toBeInTheDocument();
   });
 
@@ -590,7 +669,6 @@ describe('sessão online', () => {
     act(() => api.connections[0]!.emitClosed(1006, false));
     expect(screen.getByRole('status')).toHaveTextContent('Reconectando…');
     expect(container.querySelectorAll('main')).toHaveLength(1);
-    expect(screen.getByRole('button', { name: 'Estou pronto' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Sair da sala' })).toBeDisabled();
   });
 

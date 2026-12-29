@@ -34,6 +34,8 @@ export interface AccountOptions {
   /** O que `my_wallet` e `turn_card` respondem (padrão: nada que dê para mostrar). */
   wallet?: unknown;
   turn?: unknown;
+  /** O que `my_achievements` responde (padrão: desligadas). */
+  achievements?: unknown;
   /** O que `my_mail`, `my_letters` e `take_gift` respondem (padrão: nenhuma carta). */
   mail?: unknown;
   letters?: unknown;
@@ -46,7 +48,7 @@ export interface AccountOptions {
   blocked?: boolean;
 }
 
-export function fakeAccount({ signedIn = true, data = {}, email, store = safeStore(undefined).store, games = [], progress = null, training = { xp: 0 }, wallet = null, turn = null, mail = 0, letters = { letters: [], coins: null }, taken = letters, players, history, changed, blocked = false }: AccountOptions = {}) {
+export function fakeAccount({ signedIn = true, data = {}, email, store = safeStore(undefined).store, games = [], progress = null, training = { xp: 0 }, wallet = null, turn = null, achievements = null, mail = 0, letters = { letters: [], coins: null }, taken = letters, players, history, changed, blocked = false }: AccountOptions = {}) {
   if (signedIn) store.set(ACCOUNT_KEY, sessionOf('u1', data, email));
   /** As linhas da conta, da mais nova para a mais velha. */
   const rows: GameRow[] = games.map((game) => ({ id: game.id, data: game }));
@@ -77,6 +79,7 @@ export function fakeAccount({ signedIn = true, data = {}, email, store = safeSto
     recordTraining: vi.fn(reply(training)),
     wallet: vi.fn(reply(wallet)),
     turnCard: vi.fn(reply(turn)),
+    achievements: vi.fn(reply(achievements)),
     mail: vi.fn(reply(mail)),
     letters: vi.fn(reply(letters)),
     takeGift: vi.fn(reply(taken)),

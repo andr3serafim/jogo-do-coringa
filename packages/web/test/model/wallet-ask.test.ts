@@ -9,7 +9,7 @@ import type { KeyValueStore } from '../../src/model/storage.ts';
 import { fakeAccount, flush, sessionOf } from '../ui/account-harness.tsx';
 import { dailyCard, prize, walletOf } from '../wallet-fixtures.ts';
 
-const turned = { card: { number: 10, ...prize(3) }, wallet: walletOf({ coins: 470, card: dailyCard(10, false) }) };
+const turned = { card: { number: 10, ...prize(3) }, wallet: walletOf({ coins: 470, card: dailyCard(10, false) }), achievements: [] };
 
 /** Outra aba entrou com outra conta. */
 const enter = (keys: KeyValueStore, controller: AccountController, id: string) => {

@@ -1,16 +1,16 @@
 /// <reference types="node" />
 /// <reference lib="dom" />
-/** O WebP do jogo a partir do PNG grande: `side` × `side`, qualidade 0,85, com transparência. */
+/** O WebP do jogo a partir do PNG grande: `side` × `side`, qualidade 0,85, com transparência. `zoom` recorta o meio: 1,4 tira a sobra em volta. */
 import { chromium } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
 
-export async function saveWebps(jobs: readonly { png: string; webp: string }[], side = 384): Promise<void> {
+export async function saveWebps(jobs: readonly { png: string; webp: string; zoom?: number }[], side = 384): Promise<void> {
   const browser = await chromium.launch();
   const page = await browser.newPage();
-  for (const { png, webp } of jobs) {
+  for (const { png, webp, zoom = 1 } of jobs) {
     const encoded = await page.evaluate(
-      async ({ src, side }) => {
+      async ({ src, side, zoom }) => {
         const img = new Image();
         img.src = src;
         await img.decode();
@@ -18,10 +18,12 @@ export async function saveWebps(jobs: readonly { png: string; webp: string }[], 
         canvas.width = canvas.height = side;
         const ctx = canvas.getContext('2d')!;
         ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(img, 0, 0, side, side);
+        const from = img.width / zoom;
+        const edge = (img.width - from) / 2;
+        ctx.drawImage(img, edge, edge, from, from, 0, 0, side, side);
         return canvas.toDataURL('image/webp', 0.85).split(',')[1]!;
       },
-      { src: `data:image/png;base64,${readFileSync(png).toString('base64')}`, side },
+      { src: `data:image/png;base64,${readFileSync(png).toString('base64')}`, side, zoom },
     );
     const bytes = Buffer.from(encoded, 'base64');
     mkdirSync(dirname(webp), { recursive: true });

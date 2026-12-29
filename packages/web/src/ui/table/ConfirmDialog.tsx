@@ -68,7 +68,7 @@ export function ConfirmDialog({ open, title, text, confirmLabel, onCancel, onCon
   return (
     <Modal open={open} onClose={onCancel} labelledBy={titleId} describedBy={describedBy} className="w-[min(92vw,26rem)]">
       <div className="flex flex-col gap-4">
-        <h2 id={titleId} className="textura font-madeira text-2xl uppercase leading-tight">
+        <h2 id={titleId} className="textura font-madeira text-2xl uppercase leading-tight wrap-anywhere">
           {title}
         </h2>
         {subject}

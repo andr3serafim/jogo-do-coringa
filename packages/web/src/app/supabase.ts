@@ -96,6 +96,11 @@ export async function loadAuth(store: KeyValueStore): Promise<AuthPort> {
       check(answer);
       return answer.data as unknown;
     },
+    achievements: async () => {
+      const answer = await client.rpc('my_achievements');
+      check(answer);
+      return answer.data as unknown;
+    },
     mail: async () => {
       const answer = await client.rpc('my_mail');
       check(answer);

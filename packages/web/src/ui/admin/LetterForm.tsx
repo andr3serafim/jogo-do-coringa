@@ -175,7 +175,7 @@ export function LetterForm({ player, letterItems, deed, onAct, onAgain, onLeave,
               checked={chosen.includes(item.id)}
               disabled={locked}
               onChange={(on) => setChosen(on ? [...chosen, item.id] : chosen.filter((each) => each !== item.id))}
-              icon={<img src={pieceUrl(item.id)} alt="" width={34} height={34} draggable={false} />}
+              icon={<img src={pieceUrl(item.art)} alt="" width={34} height={34} draggable={false} />}
             />
           ))}
         </div>

@@ -51,6 +51,8 @@ export function moveTitle({ reason, level, won, coins, items }: Move): string {
       return level === null ? 'Nível' : levelText(level);
     case 'CARD':
       return CARD_TITLE;
+    case 'ACHIEVEMENT':
+      return 'Conquista';
     case 'GIFT': {
       const names = movedItems(items).map(({ name }) => name);
       const title = coins < 0 || Object.values(items).some((amount) => amount < 0) ? 'Acerto' : 'Presente';

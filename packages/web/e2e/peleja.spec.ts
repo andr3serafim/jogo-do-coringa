@@ -45,7 +45,7 @@ const lobby = (page: Page) => page.getByRole('heading', { name: 'Sala de espera'
 const ready = (page: Page) => page.getByRole('button', { name: 'Estou pronto' });
 const secondsLeft = async (page: Page) => Number.parseInt(await page.getByRole('timer').innerText(), 10);
 
-/** Os dois na Sala de espera, com a arte dos dois lados já pedida. */
+/** Os dois na Sala de espera, o amigo já pronto, com a arte dos dois lados já pedida. */
 async function openRoom(host: Player, hostName: string, guest: Player, guestName: string): Promise<void> {
   await host.page.goto('/jogar');
   await host.page.getByLabel('Seu apelido').fill(hostName);
@@ -53,8 +53,8 @@ async function openRoom(host: Player, hostName: string, guest: Player, guestName
   await expect(lobby(host.page)).toBeVisible();
   await guest.page.goto(host.page.url());
   await guest.page.getByLabel('Seu apelido').fill(guestName);
-  await guest.page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await expect(lobby(guest.page)).toBeVisible();
+  await guest.page.getByRole('button', { name: 'Aceitar o desafio' }).click();
+  await expect(ready(guest.page)).toHaveAttribute('aria-pressed', 'true');
   await expect(host.page.getByText('Conectado', { exact: true })).toHaveCount(2);
   // O pedaço da cena e a arte chegaram: sem eles, a mesa abre direto ou o leque não aparece.
   for (const { finished } of [host, guest]) {
@@ -101,7 +101,6 @@ test('a abertura cabe em toda tela; quem pula vai à mesa sem encurtar a do outr
   // O relógio da página da Ana, para segurar a cena enquanto a tela muda de tamanho.
   await ana.page.clock.install();
   await openRoom(ana, 'W'.repeat(20), duda, 'Lucas Santos');
-  await ready(duda.page).click();
   await ready(ana.page).click();
 
   // As duas cenas correm ao mesmo tempo: a da Ana é segurada enquanto a Duda olha a dela, ou acabaria antes.
@@ -160,7 +159,6 @@ test('a abertura toca inteira dos dois lados ao mesmo tempo, sem comer o relógi
   const ana = await newPlayer(browser, { look: { deck: 'cordel', race: 'bufao' } });
   const duda = await newPlayer(browser, { look: { deck: 'bestiario', race: 'egipcio' } });
   await openRoom(ana, 'Ana', duda, 'Duda');
-  await ready(duda.page).click();
   await ready(ana.page).click();
   await expect(ana.page.getByRole('button', { name: 'Toque para pular' })).toHaveAccessibleDescription('Ana, deck Cordel, contra Duda, deck Bestial. Hora do Duelo!');
   await Promise.all(

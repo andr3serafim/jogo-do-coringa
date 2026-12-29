@@ -47,6 +47,18 @@ describe('a sala por link espera o amigo', () => {
     expect(expiry(h, 'hardExpiry')).toBe(h.now + TIMERS.hardExpiryMs);
   });
 
+  it('quem fica perde o pronto quando o outro sai: o próximo que chegar não larga a partida sozinho', async () => {
+    const { h, p1, p2 } = await Harness.lobby();
+    await h.send(p1, { t: 'ready', ready: true });
+    await h.send(p2, { t: 'leave' });
+    expect(h.messages(p1, 'room').at(-1)!.seats).toMatchObject([{ playerId: 'p1', ready: false }]);
+    const caio = await h.join('Caio');
+    const next = h.open();
+    await h.send(next, h.hello(caio.token));
+    await h.send(next, { t: 'ready', ready: true });
+    expect(h.core.record!.status).toBe('LOBBY');
+  });
+
   it('a revanche não renova o teto', async () => {
     const { h, p1, p2 } = await Harness.playing();
     const limit = expiry(h, 'hardExpiry');

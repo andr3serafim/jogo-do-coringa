@@ -43,6 +43,8 @@ export interface AuthPort {
   wallet(): Promise<unknown>;
   /** Vira a Carta do dia de número `card`. Repetir o mesmo número não vira outra. A resposta vem por validar (`model/wallet.ts`). */
   turnCard(card: number): Promise<unknown>;
+  /** As conquistas de quem está na conta, ainda por validar (`model/achievements.ts`). Nula: desligadas. */
+  achievements(): Promise<unknown>;
   /** Quantas cartas do correio estão por abrir, ou com um presente por pegar, ainda por validar (`app/mail.ts`). */
   mail(): Promise<unknown>;
   /** As cartas do correio, que com isso ficam lidas, ainda por validar (`model/mail.ts`). */

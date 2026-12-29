@@ -1,9 +1,9 @@
 // Os guizos, a mochila e a Carta do dia de quem está na conta, como o banco os devolve (`my_wallet` e `turn_card`, `supabase/migrations/`). A web só
 // mostra: a fila, os prêmios e quanto vale cada fim são dele, e é ele quem diz se há carta para virar.
-import { isCount, isLevel, isTime, parsePrize, type Prize } from './progress.ts';
+import { isCount, isLevel, isTime, parsePrize, parseWon, type Prize, type Won } from './progress.ts';
 import { isRecord } from './storage.ts';
 
-const REASONS = ['GAME', 'LEVEL', 'CARD', 'GIFT'] as const;
+const REASONS = ['GAME', 'LEVEL', 'CARD', 'GIFT', 'ACHIEVEMENT'] as const;
 
 /** Uma linha do extrato. Só o acerto do autor (`GIFT`) tira guizos ou itens, por enquanto: aí o número é negativo. */
 export interface Move extends Prize {
@@ -12,6 +12,8 @@ export interface Move extends Prize {
   card: number | null;
   /** Numa partida: foi vitória. */
   won: boolean | null;
+  /** Numa conquista: qual, e que grau dela. */
+  achievement: { id: string; step: number } | null;
   at: string;
 }
 
@@ -45,6 +47,8 @@ export interface Wallet {
 export interface Turn {
   card: (Prize & { number: number }) | null;
   wallet: Wallet;
+  /** As medalhas que ela deu. */
+  achievements: Won[];
 }
 
 function parseMove(value: unknown): Move | null {
@@ -52,12 +56,15 @@ function parseMove(value: unknown): Move | null {
   const coins = value.coins as number;
   const reason = REASONS.find((known) => known === value.reason);
   if (reason === undefined || !isRecord(value.items)) return null;
+  const { achievement } = value;
   const items = Object.entries(value.items).filter((entry): entry is [string, number] => Number.isSafeInteger(entry[1]) && entry[1] !== 0);
   return {
     reason,
     level: isLevel(value.level) ? value.level : null,
     card: isLevel(value.card) ? value.card : null,
     won: typeof value.won === 'boolean' ? value.won : null,
+    achievement:
+      isRecord(achievement) && typeof achievement.id === 'string' && isLevel(achievement.step) ? { id: achievement.id, step: achievement.step } : null,
     coins,
     items: Object.fromEntries(items),
     at: value.at,
@@ -95,10 +102,11 @@ export function parseTurn(value: unknown): Turn | null {
   if (!isRecord(value)) return null;
   const wallet = parseWallet(value.wallet);
   if (wallet === null) return null;
-  if (value.card === null) return { card: null, wallet };
+  const achievements = parseWon(value.achievements);
+  if (value.card === null) return { card: null, wallet, achievements };
   const prize = parsePrize(value.card);
   if (prize === null || !isRecord(value.card) || !isLevel(value.card.number)) return null;
-  return { card: { number: value.card.number, ...prize }, wallet };
+  return { card: { number: value.card.number, ...prize }, wallet, achievements };
 }
 
 /** A carta na fila: já virada, virada hoje, a de hoje por virar, ou fechada. */

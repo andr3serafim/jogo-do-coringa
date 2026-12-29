@@ -338,7 +338,7 @@ test('aparência: na sala online, cada tela veste cada lado com a aparência do 
     await expect(ana.page.getByRole('heading', { name: 'Sala de espera' })).toBeVisible();
   });
 
-  await test.step('Duda, com Celestial + Bufão nas preferências, entra pelo link; os dois marcam pronto', async () => {
+  await test.step('Duda, com Celestial + Bufão nas preferências, entra pelo link; Ana marca pronto', async () => {
     const code = /\/s\/([A-Z0-9]{6})$/.exec(ana.page.url())?.[1];
     if (code === undefined) throw new Error(`o código da sala não está na URL: ${ana.page.url()}`);
     // A entrada por link não mostra o painel: a aparência vem das preferências guardadas.
@@ -348,11 +348,11 @@ test('aparência: na sala online, cada tela veste cada lado com a aparência do 
     );
     await duda.page.goto(`/s/${code}`);
     await duda.page.getByLabel('Seu apelido').fill('Duda');
-    await duda.page.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await expect(duda.page.getByRole('heading', { name: 'Sala de espera' })).toBeVisible();
+    await duda.page.getByRole('button', { name: 'Aceitar o desafio' }).click();
+    await expect(duda.page.getByRole('heading', { name: 'Contra Ana' })).toBeVisible();
     await expect(ana.page.getByText('Conectado', { exact: true })).toHaveCount(2);
+    // Quem aceita já entra pronto: o toque que larga é o de quem convidou.
     await ana.page.getByRole('button', { name: 'Estou pronto' }).click();
-    await duda.page.getByRole('button', { name: 'Estou pronto' }).click();
     for (const { page } of [ana, duda]) await expect(roundHeading(page)).toHaveText('Rodada 1');
   });
 
