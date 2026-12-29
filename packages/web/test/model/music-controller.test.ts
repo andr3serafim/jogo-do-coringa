@@ -140,11 +140,12 @@ describe('SoundController: a música de fundo', () => {
     await flush();
     r.controller.play('carta');
     r.controller.play('golpe-leve');
+    r.controller.play('sorteio-tique');
     expect(r.ducks).toEqual([]);
-    for (const cue of ['exodia', 'devastacao', 'ataque-absoluto', 'defesa-absoluta', 'ressurreicao', 'golpe-final', 'reflect-cometa'] as const) {
+    for (const cue of ['exodia', 'devastacao', 'ataque-absoluto', 'defesa-absoluta', 'ressurreicao', 'golpe-final', 'reflect-cometa', 'sorteio-giro'] as const) {
       r.controller.play(cue);
     }
-    expect(r.ducks).toHaveLength(7);
+    expect(r.ducks).toHaveLength(8);
   });
 
   it('a aba escondida apaga a música e a aba de volta a devolve: duas abas do jogo não tocam duas músicas', async () => {

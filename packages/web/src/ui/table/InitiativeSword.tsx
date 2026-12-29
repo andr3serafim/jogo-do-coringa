@@ -18,13 +18,13 @@ export type SwordMove = { kind: 'rest' } | { kind: 'fly'; from: SwordSide; seria
 /** A duração do voo (o prazo da batida, `INITIATIVE_BANNER_MS` do protocolo, é de 1,2 s: o voo cabe nela com folga para a fita). */
 export const SWORD_FLIGHT_MS = 820;
 
-interface Anchor {
+export interface Anchor {
   x: number;
   y: number;
   angle: number;
 }
 
-type Anchors = Record<SwordSide, Anchor> & { middle: { x: number; y: number } };
+export type Anchors = Record<SwordSide, Anchor> & { middle: { x: number; y: number } };
 
 const ZERO: Anchors = {
   voce: { x: 0, y: 0, angle: 38 },
@@ -32,7 +32,7 @@ const ZERO: Anchors = {
   middle: { x: 0, y: 0 },
 };
 
-function measure(hud: HTMLElement): Anchors {
+export function measure(hud: HTMLElement): Anchors {
   const box = hud.getBoundingClientRect();
   const mine = hud.querySelector('[data-retrato="voce"]')?.getBoundingClientRect();
   const theirs = hud.querySelector('[data-retrato="oponente"]')?.getBoundingClientRect();
@@ -80,6 +80,7 @@ export function InitiativeSword({
   reduced,
   busy,
   hud,
+  landed = false,
 }: {
   holder: SwordSide;
   move: SwordMove;
@@ -88,6 +89,8 @@ export function InitiativeSword({
   busy: boolean;
   /** O placar: a espada mede os retratos dentro dele. */
   hud: RefObject<HTMLElement | null>;
+  /** Ela acabou de cravar, vinda do sorteio do começo da partida: solta as faíscas do pouso. */
+  landed?: boolean;
 }) {
   const measured = useAnchors(hud);
   // Até a primeira medida a espada fica escondida (no canto do placar ela apareceria fora do lugar por um quadro).
@@ -142,8 +145,10 @@ export function InitiativeSword({
 
   // Em repouso, a posição é um `transform` comum: não depende dos recursos do Motion, que carregam sob demanda (a medida feita
   // antes deles se perderia). O Motion só anima o salto, por dentro.
+  const landing = landed && !reduced && measured !== null;
   const hopping = move.kind === 'hop' && !reduced;
   return (
+    <>
     <div
       aria-hidden="true"
       data-espada
@@ -161,25 +166,32 @@ export function InitiativeSword({
         <SwordArt flash={!reduced && !busy} />
       </m.div>
     </div>
+    {landing ? <Sparks at={to} serial={0} delayMs={0} /> : null}
+    </>
   );
 }
 
 /** As faíscas de ouro da espada que crava, no fim do voo. */
-function Sparks({ at, serial }: { at: Anchor; serial: number }) {
+export function Sparks({ at, serial, delayMs = SWORD_FLIGHT_MS }: { at: { x: number; y: number }; serial: number; delayMs?: number }) {
   return (
     <>
       {Array.from({ length: 10 }, (_, i) => {
         const angle = i * 36 + ((i * 7) % 20);
         return (
-          <m.span
+          // O giro fica no de fora: junto do deslocamento, o Motion soma os dois na mesma reta, e as dez iriam para cima, em maço.
+          <span
             key={`faisca-${serial}-${i}`}
             aria-hidden="true"
-            className="pointer-events-none absolute left-0 top-0 h-4 w-[3px] origin-bottom rounded-[2px] bg-ouro"
-            style={{ x: at.x, y: at.y - 8, rotate: angle }}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: [0, 1, 1, 0], translateY: [0, 0, -38, -56], scaleY: [0.4, 0.4, 1, 0.2] }}
-            transition={{ duration: 0.42, times: [0, 0.01, 0.4, 1], ease: 'easeOut', delay: SWORD_FLIGHT_MS / 1000 }}
-          />
+            className="pointer-events-none absolute left-0 top-0 h-4 w-[3px]"
+            style={{ transform: `translate(${at.x}px, ${at.y - 8}px) rotate(${angle}deg)`, transformOrigin: '50% 100%' }}
+          >
+            <m.span
+              className="block size-full origin-bottom rounded-[2px] bg-ouro"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: [0, 1, 1, 0], y: [0, 0, -30, -44], scaleY: [0.4, 0.4, 1, 0.2] }}
+              transition={{ duration: 0.42, times: [0, 0.01, 0.4, 1], ease: 'easeOut', delay: delayMs / 1000 }}
+            />
+          </span>
         );
       })}
     </>

@@ -384,6 +384,7 @@ describe('replaySnapshot', () => {
       chatMessages: [],
       state: message,
       opening: false,
+      drawing: false,
       replay: null,
       legal: [],
       pending: false,

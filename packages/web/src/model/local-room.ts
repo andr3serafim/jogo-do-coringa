@@ -25,6 +25,7 @@ import {
   SLOT_WAIT_MS,
   isMomentFor,
   momentsMs,
+  INITIATIVE_DRAW_MS,
   slotRemainingMs,
   stepAllowanceMs,
   type SlotWait,
@@ -84,6 +85,8 @@ export interface LocalRoomOptions {
   level?: TrainingLevel;
   /** Quanto o bot "pensa" antes de jogar (padrão 1,2 s; o autor, 2026-12-21: a nuvem de pensamento fica à vista). Na janela de reação ele responde sem esperar (o Difícil, só o tempo da busca). */
   thinkMs?: number;
+  /** Cada partida começa pelo sorteio da iniciativa, e o Bot o espera (o tutorial não passa). */
+  drawing?: boolean;
   setTimer(fn: () => void, ms: number): unknown;
   clearTimer(h: unknown): void;
   now(): number;
@@ -349,7 +352,8 @@ export class LocalRoom implements RoomConnection {
     this.#epoch += 1;
     this.#publishRoom('PLAYING');
     this.#lastEvents = this.#startEvents;
-    this.#publishState(this.#startEvents);
+    if (this.#options.drawing) this.#sceneUntil = this.#options.now() + INITIATIVE_DRAW_MS;
+    this.#publishState(this.#startEvents, this.#options.drawing);
     this.#scheduleAutoEquip();
     this.#scheduleBot();
   }
@@ -447,7 +451,7 @@ export class LocalRoom implements RoomConnection {
     this.#commit({ player: LOCAL_ME, action }, result.state, result.events);
   }
 
-  #publishState(events: GameEvent[]): void {
+  #publishState(events: GameEvent[], drawing = false): void {
     const state: StateMessage = {
       t: 'state',
       seq: this.#seq,
@@ -456,6 +460,7 @@ export class LocalRoom implements RoomConnection {
       events: viewEvents(events, LOCAL_ME),
       deadline: null,
       serverNow: this.#options.now(),
+      ...(drawing ? { drawing: true } : {}),
     };
     this.#state = state;
     this.#emit({ type: 'state', state });

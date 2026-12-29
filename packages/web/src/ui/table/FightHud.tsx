@@ -57,9 +57,11 @@ export interface FightHudProps {
   thinking?: boolean;
   /** O replay: os retratos são os gravados com a partida, e não a foto da conta de agora. */
   replay?: true | undefined;
+  /** O sorteio da iniciativa está no ar: ninguém a tem ainda, e a espada está na frente da mesa. */
+  drawing?: boolean;
 }
 
-export function FightHud({ view, names, face, deadline, keyDeadline = deadline, opponentTitle, thinking = false, replay }: FightHudProps) {
+export function FightHud({ view, names, face, deadline, keyDeadline = deadline, opponentTitle, thinking = false, replay, drawing = false }: FightHudProps) {
   // A urgência soa uma vez por prazo (o `deadlineKey` do prazo de origem identifica o prazo), e só no prazo do jogador.
   const sound = useSound();
   const urgentKey = face?.urgent && face.mine ? deadlineKey(keyDeadline) : null;
@@ -72,6 +74,8 @@ export function FightHud({ view, names, face, deadline, keyDeadline = deadline, 
 
   const anim = useAnim();
   const hud = useRef<HTMLElement>(null);
+  const [drawn, setDrawn] = useState(drawing);
+  if (drawing && !drawn) setDrawn(true);
   const sword = useSword(view, anim);
   const aura = useInitiativeAura(view, anim);
   const auraOf = (side: SwordSide) => ({ streak: aura.holder === side ? aura.streak : 0, puff: aura.puff?.side === side ? aura.puff.serial : 0 });
@@ -82,7 +86,7 @@ export function FightHud({ view, names, face, deadline, keyDeadline = deadline, 
     <section ref={hud} aria-label="Placar" data-placar className="placar madeira-escura filete-ouro-baixo relative flex-none text-papel">
       {/* Cada lado no lugar do dono (decks e raças, fatia 2): o retrato veste a raça dele. O LookZone não põe nó no DOM. */}
       <LookZone owner={view.self.id}>
-        <Side side="voce" view={view} player={view.self} name={names.self} holder={sword.shown === 'voce'} aura={auraOf('voce')} ownPhoto={!replay} />
+        <Side side="voce" view={view} player={view.self} name={names.self} holder={!drawing && sword.shown === 'voce'} aura={auraOf('voce')} ownPhoto={!replay} />
       </LookZone>
       <div data-placa className="placar-placa flex flex-col items-center text-center">
         {/* Letra lisa, como no protótipo: a textura de madeira borra o rótulo nesse tamanho. O número grande é tipo de madeira. */}
@@ -115,9 +119,9 @@ export function FightHud({ view, names, face, deadline, keyDeadline = deadline, 
         <p className="sr-only">{initiativeScoreText(view, names)}</p>
       </div>
       <LookZone owner={view.opponent.id}>
-        <Side side="oponente" view={view} player={view.opponent} name={names.opponent} title={opponentTitle} holder={sword.shown === 'oponente'} aura={auraOf('oponente')} thinking={thinking} />
+        <Side side="oponente" view={view} player={view.opponent} name={names.opponent} title={opponentTitle} holder={!drawing && sword.shown === 'oponente'} aura={auraOf('oponente')} thinking={thinking} />
       </LookZone>
-      <InitiativeSword holder={sword.shown} move={sword.move} reduced={anim.reduced} busy={anim.busy} hud={hud} />
+      {drawing ? null : <InitiativeSword holder={sword.shown} move={sword.move} reduced={anim.reduced} busy={anim.busy} hud={hud} landed={drawn} />}
       <RibbonLayer ribbon={anim.ribbon} reduced={anim.reduced} />
     </section>
   );
@@ -235,14 +239,14 @@ interface SideProps {
  * O rosto do retrato: o da raça do lugar (o Anúbis, uma imagem decorativa, quando o pacote dela chegou) ou o Coringa de cordel (o Bufão, ou
  * o pacote por chegar ou falho). A rachadura, a insígnia, a quebra do escudo e o número de dano ficam por cima, como antes.
  */
-function PortraitFace() {
+export function PortraitFace() {
   const url = usePortrait();
   if (url === null) return <Coringa className="size-[82%]" />;
   return <img src={url} alt="" draggable={false} decoding="async" className="size-[82%] object-cover" />;
 }
 
 /** A conta do seu retrato e o nível dela. A mesa não espera o nível: até ele chegar (ou sem ele), a foto fica na moldura de sempre. */
-function useOwnPhoto(wanted: boolean) {
+export function useOwnPhoto(wanted: boolean) {
   const { account } = useAccount();
   const { store, progress } = useProgress();
   // Quem abriu a mesa direto, sem passar pelo Início, ainda não perguntou o nível.

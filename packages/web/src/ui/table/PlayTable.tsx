@@ -26,7 +26,7 @@
 // na mesma carta. Depois do passe, e no fim da partida, a mão fica só de vista.
 import { noPlayReason, stealPreview, type EquipSpecial, type PlayerId, type SpecialCard } from '@coringa/engine';
 import { DEFAULT_LOOK, SLOT_BOT_WAIT_MS, SLOT_WAIT_MS, type Deadline, type PlayerAction, type StateMessage, type XpTable } from '@coringa/protocol';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { navigate } from '../../app/router.ts';
 import { isNoReplyReaction, isPassOnlyReaction } from '../../model/automation.ts';
 import { cardBalloonText } from '../../model/blocked-copy.ts';
@@ -41,7 +41,7 @@ import { openingAccepts, openingSpecialIds, WILD_ROLES } from '../../model/equip
 import { pileFor } from '../../model/pile.ts';
 import { readingMs } from '../../model/reading.ts';
 import { liveDeadline, type Session, type SessionSnapshot } from '../../model/session.ts';
-import type { KeyValueStore, Prefs } from '../../model/storage.ts';
+import { introSkipped, type KeyValueStore, type Prefs } from '../../model/storage.ts';
 import { useKeep } from '../account-context.ts';
 import { MedalList } from '../achievements/MedalList.tsx';
 import { useAnim, useBoardBusy } from '../anim/context.ts';
@@ -50,6 +50,8 @@ import { LooksProvider } from '../cards/LooksProvider.tsx';
 import { useReducedMotion } from '../anim/useReducedMotion.ts';
 import { useSound } from '../sound-context.ts';
 import { useSession } from '../useSession.ts';
+import { loadedDraw } from '../draw/draw-loader.ts';
+import { IntroBoundary } from '../intro/IntroBoundary.tsx';
 import { ActionBar } from './ActionBar.tsx';
 import { EndPanel } from './EndPanel.tsx';
 import { EquipPanel } from './EquipPanel.tsx';
@@ -235,7 +237,16 @@ function PlayTableView({
   // O prazo encurtado pelo giro do Slot vence antes: a mesa trava no prazo de verdade.
   const timedOut = useDeadlineExpired(liveDeadline(snapshot), remainingMs);
   const busy = useBoardBusy();
-  const locked = pending || snapshot.choiceHeld || snapshot.status === 'reconnecting' || timedOut || busy;
+  // O sorteio da iniciativa (`ui/draw/`), por cima da mesa que acabou de nascer: ela fica travada até a espada cravar no retrato. Sem o pedaço
+  // da cena, ou com a aba escondida, a mesa abre direto, com a espada já no lugar.
+  const [skipsDraw] = useState(() => document.hidden || (store !== undefined && introSkipped(store)));
+  const draw = snapshot.drawing && !skipsDraw ? loadedDraw() : null;
+  const drawing = draw !== null;
+  useEffect(() => {
+    if (snapshot.drawing && !drawing) session.endDrawing();
+  }, [snapshot.drawing, drawing, session]);
+  const endDrawing = useCallback(() => session.endDrawing(), [session]);
+  const locked = pending || snapshot.choiceHeld || snapshot.status === 'reconnecting' || timedOut || busy || drawing;
   // O painel de fim (spec §2.5) só vem com a sala em FINISHED e a mesa quieta: não cobre o golpe final nem a cena da Exódia.
   const outcome = room?.status === 'FINISHED' ? room.outcome : undefined;
   const showEnd = room !== null && outcome !== undefined && !busy;
@@ -539,10 +550,10 @@ function PlayTableView({
   // o `state` novo pode chegar antes de o painel de fim sair: quando ele sai (`showEnd`), a vez conta de novo.
   const turnEpoch = acting || equipping || ordering || resurrecting || plays.extraDraw ? state.epoch : null;
   useEffect(() => {
-    if (turnEpoch === null) return;
+    if (turnEpoch === null || drawing) return;
     if (document.querySelector('dialog[open]') || isTextEntry(document.activeElement)) return;
     focusBar();
-  }, [turnEpoch, showEnd, focusBar]);
+  }, [turnEpoch, showEnd, drawing, focusBar]);
 
   // No celular e no tablet os campos rolam por dentro (spec §3.2) e não cabem numa tela baixa. Na sua vez de atacar, depois de as
   // batidas pararem (o mesmo `state` pode trazer o ataque do oponente, e a sua vida e a sua Defesa precisam ficar à vista enquanto
@@ -769,7 +780,19 @@ function PlayTableView({
         tutorial={tutorial}
         hint={hint}
         titleRef={titleRef}
+        drawing={drawing ? { held: true } : null}
       />
+      {draw === null ? null : (
+        <IntroBoundary key={room?.gameNo} onError={endDrawing}>
+          {createElement(draw, {
+            view,
+            names,
+            seed: training === undefined ? `${room?.code}/${room?.gameNo}` : view.self.hand.map(({ id }) => id).join(),
+            reduced: anim.reduced,
+            onDone: endDrawing,
+          })}
+        </IntroBoundary>
+      )}
       <GraveyardDialog
         mode={graveyard}
         graveyard={view.graveyard}

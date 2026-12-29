@@ -1,0 +1,585 @@
+/*
+ * O sorteio da iniciativa (`InitiativeDraw.tsx`), por cima da mesa. Todo tempo vem do modelo (`model/initiative-draw.ts`) pelas variáveis
+ * `--sorteio-*`. A espada anda pelo WAAPI; aqui ficam a pintura e o que entra e sai em volta dela. Só `transform` e `opacity` se animam, sem
+ * `filter` e sem sombra com desfoque.
+ */
+.sorteio {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  color: var(--color-papel);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+
+  /* O raio da roda, por fora da borda, e o centro dela na tela. */
+  --raio: min(44vw, 29dvh, 310px);
+  --meio-y: 54%;
+  --bate: cubic-bezier(0.2, 1.5, 0.4, 1);
+  --desliza: cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+.sorteio-cena {
+  position: absolute;
+  inset: 0;
+}
+
+.sorteio-veu {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% var(--meio-y), rgb(23 18 15 / 0.66) 0, rgb(14 10 8 / 0.9) 75%);
+}
+
+/* ----- A roda ----- */
+.sorteio-centro {
+  position: absolute;
+  top: var(--meio-y);
+  left: 50%;
+  width: 0;
+  height: 0;
+}
+
+.sorteio-roda {
+  position: absolute;
+  top: calc(var(--raio) * -1);
+  left: calc(var(--raio) * -1);
+  width: calc(var(--raio) * 2);
+  height: calc(var(--raio) * 2);
+}
+
+.sorteio-roda::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  translate: 0 calc(var(--raio) * 0.05);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.5);
+}
+
+.sorteio-borda {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sorteio-panos {
+  position: absolute;
+  inset: 9%;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.sorteio-metade {
+  position: absolute;
+  inset-inline: 0;
+  height: 50%;
+  overflow: hidden;
+}
+
+.sorteio-metade[data-lado='voce'] {
+  bottom: 0;
+}
+
+/* O centro da roda fica na borda de dentro de cada metade. */
+.sorteio-gomos,
+.sorteio-luz,
+.sorteio-sombra {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 200%;
+  border-radius: 50%;
+}
+
+[data-lado='oponente'] > :is(.sorteio-gomos, .sorteio-luz, .sorteio-sombra) {
+  top: 0;
+}
+
+[data-lado='voce'] > :is(.sorteio-gomos, .sorteio-luz, .sorteio-sombra) {
+  bottom: 0;
+}
+
+/* Os gomos do pano, de 15 em 15 graus: é o que faz da mesa uma roda. */
+.sorteio-gomos {
+  background: repeating-conic-gradient(from 0deg, rgb(0 0 0 / 0.13) 0 15deg, transparent 15deg 30deg);
+}
+
+.sorteio-luz {
+  --claro: #35b27b;
+  background:
+    repeating-conic-gradient(from 7.5deg, rgb(255 226 130 / 0.5) 0 7.5deg, transparent 7.5deg 15deg),
+    radial-gradient(circle closest-side, #fff3c4 0, color-mix(in oklab, #ffe08a 60%, var(--claro)) 42%, var(--claro) 78%, #ffe08a 100%);
+  opacity: 0;
+}
+
+[data-lado='voce'] > .sorteio-luz {
+  --claro: #ec86ae;
+}
+
+.sorteio-sombra {
+  background: rgb(14 10 8 / 0.62);
+  opacity: 0;
+}
+
+.sorteio-pesponto {
+  position: absolute;
+  inset: 3.5%;
+  border: 1.5px dashed rgb(241 240 234 / 0.4);
+  border-radius: 50%;
+}
+
+/* O trilho da mesa, entre as metades. */
+.sorteio-linha {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: calc(var(--raio) * 0.062);
+  translate: 0 -50%;
+  background: linear-gradient(180deg, #5a3720, #43281a 55%, #2f1c11);
+  box-shadow:
+    inset 0 2px 0 var(--color-ouro),
+    inset 0 -2px 0 #b9801f,
+    0 0 0 1.5px var(--color-tinta);
+}
+
+.sorteio-cubo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--raio) * 0.34);
+  height: calc(var(--raio) * 0.34);
+  translate: -50% -50%;
+  border: 2px solid var(--color-tinta);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #43281a 0 46%, transparent 47%),
+    radial-gradient(circle at 40% 30%, #ffe9a6, #f5c238 45%, #a8741c);
+  box-shadow: 0 calc(var(--raio) * 0.018) 0 rgb(0 0 0 / 0.4);
+}
+
+/* O veio da madeira na borda, o mesmo grão dos carimbos. */
+.sorteio-veio {
+  position: absolute;
+  inset: 2.6%;
+  border-radius: 50%;
+  background: var(--grao-carimbo) 0 0 / 180px 180px;
+  mask-image: radial-gradient(circle closest-side, transparent 85.5%, #000 86%);
+  mix-blend-mode: multiply;
+}
+
+/* ----- Os retratos e as placas ----- */
+.sorteio-rosto {
+  position: absolute;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: calc(var(--raio) * 0.4);
+  height: calc(var(--raio) * 0.4);
+  translate: -50% -50%;
+  border: calc(var(--raio) * 0.016) solid var(--color-papel);
+  border-radius: 14%;
+  background: var(--color-capa-voce);
+  box-shadow:
+    0 0 0 2px var(--color-tinta),
+    calc(var(--raio) * 0.014) calc(var(--raio) * 0.022) 0 2px rgb(0 0 0 / 0.42);
+}
+
+.sorteio-rosto[data-lado='oponente'] {
+  top: 26%;
+  background: var(--color-capa-oponente);
+}
+
+.sorteio-rosto[data-lado='voce'] {
+  top: 74%;
+}
+
+.sorteio-rosto[data-nivel] {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.sorteio-rosto .nivel-retrato[data-tamanho] {
+  --lado: calc(var(--raio) * 0.42);
+}
+
+.sorteio-placa {
+  position: absolute;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--raio) * 1.5);
+  max-height: calc(var(--raio) * 0.24);
+  translate: -50% -50%;
+}
+
+.sorteio-placa[data-lado='oponente'] {
+  top: 5.4%;
+}
+
+.sorteio-placa[data-lado='voce'] {
+  top: 94.6%;
+}
+
+.sorteio-placa .nome-carimbo {
+  padding: 0.3em 0.7em 0.26em;
+  border: 2px solid var(--color-tinta);
+  outline: 2px solid var(--color-ouro);
+  outline-offset: -5px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #4a2d1b, #2a1a10);
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.45);
+  color: var(--color-papel);
+  rotate: none;
+}
+
+/* A placa de quem ganhou vira ouro. */
+.sorteio-placa .nome-carimbo {
+  position: relative;
+  isolation: isolate;
+}
+
+.sorteio-placa[data-ganhou] .nome-carimbo::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #ffe9a6, var(--color-ouro) 45%, #d99f2b);
+  opacity: 0;
+}
+
+/* ----- A espada e o rastro ----- */
+.sorteio-espada {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+}
+
+/* A ponta chega a 0,86 do raio: a lâmina tem 88 das 130 unidades, contadas do eixo. */
+.sorteio-lamina {
+  --u: calc(var(--raio) * 0.86 / 88);
+  position: absolute;
+  top: calc(var(--u) * -90);
+  left: calc(var(--u) * -20);
+  width: calc(var(--u) * 40);
+  height: calc(var(--u) * 130);
+  transform-origin: 50% 69.2308%;
+}
+
+.sorteio-lamina--sombra {
+  opacity: 0.38;
+  /* Fora do giro: a sombra cai sempre para o mesmo lado. */
+  margin: calc(var(--u) * 7) 0 0 calc(var(--u) * 4.5);
+}
+
+.sorteio-lamina--fantasma {
+  opacity: 0;
+}
+
+.sorteio-rastro {
+  position: absolute;
+  top: calc(var(--raio) * -0.86);
+  left: calc(var(--raio) * -0.86);
+  width: calc(var(--raio) * 1.72);
+  height: calc(var(--raio) * 1.72);
+  opacity: 0;
+}
+
+.sorteio-rastro > i {
+  position: absolute;
+  inset: 0;
+  scale: var(--sentido) 1;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 200deg, rgb(255 243 196 / 0.12) 250deg, rgb(255 251 232 / 0.62) 358deg, transparent 360deg);
+  mask-image: radial-gradient(circle closest-side, transparent 16%, rgb(0 0 0 / 0.55) 45%, #000 92%, transparent 100%);
+}
+
+.sorteio-lampejo {
+  transform: translateY(110px);
+}
+
+.sorteio-faiscas {
+  position: absolute;
+  top: 1.5%;
+  left: 50%;
+  width: 0;
+  height: 0;
+}
+
+.sorteio-faiscas i {
+  position: absolute;
+  top: calc(var(--raio) * -0.05);
+  left: calc(var(--raio) * -0.009);
+  width: calc(var(--raio) * 0.018);
+  height: calc(var(--raio) * 0.13);
+  rotate: var(--volta);
+  background: #fff3c4;
+  clip-path: polygon(50% 0, 100% 60%, 50% 100%, 0 60%);
+  transform-origin: 50% 100%;
+  opacity: 0;
+}
+
+/* ----- As fitas ----- */
+.sorteio-fitas {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(100% - var(--meio-y) + var(--raio) * 1.17);
+  display: grid;
+  justify-items: center;
+  align-items: end;
+}
+
+.sorteio-fita {
+  grid-area: 1 / 1;
+  max-width: calc(100vw - 16px);
+  color: var(--color-tinta);
+  text-align: center;
+}
+
+.sorteio-fita-borda,
+.sorteio-fita-papel {
+  clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
+}
+
+.sorteio-fita-borda {
+  padding: 3px;
+  background: var(--color-tinta);
+}
+
+.sorteio-fita-papel {
+  padding: 8px clamp(24px, 7vw, 36px) 7px;
+  background: var(--color-papel);
+}
+
+.sorteio-fita p {
+  font: 400 clamp(16px, min(4.7vw, 4dvh), 32px) / 1.1 var(--font-madeira);
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.sorteio-fita small {
+  display: block;
+  margin-top: 2px;
+  font-size: clamp(11.5px, min(3.1vw, 2.1dvh), 16px);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.sorteio[data-vencedor='voce'] .sorteio-fita--resultado .sorteio-fita-papel {
+  background: var(--color-ouro);
+}
+
+.sorteio-pular {
+  position: absolute;
+  z-index: 7;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50% 0;
+  padding: 6px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  text-shadow: 0 1px 2px #000;
+}
+
+/* ----- O quadro parado (movimento reduzido) ----- */
+[data-sorteio='still'] .sorteio-lamina {
+  rotate: var(--fim);
+}
+
+[data-sorteio='still'] [data-ganhou] > .sorteio-luz,
+[data-sorteio='still'] .sorteio-metade:not([data-ganhou]) > .sorteio-sombra,
+[data-sorteio='still'] .sorteio-placa[data-ganhou] .nome-carimbo::before {
+  opacity: 1;
+}
+
+[data-sorteio='still'] .sorteio-placa[data-ganhou] .nome-carimbo {
+  color: var(--color-tinta);
+}
+
+[data-sorteio='still'] .sorteio-rosto:not([data-ganhou]) {
+  opacity: 0.5;
+}
+
+[data-sorteio='still'] .sorteio-rosto[data-ganhou] {
+  border-color: var(--color-ouro);
+}
+
+/* ----- O movimento, só na cena inteira ----- */
+[data-sorteio='full'] .sorteio-veu {
+  animation:
+    sorteio-surge var(--sorteio-veil-ms) ease-out backwards,
+    sorteio-some var(--sorteio-leave-ms) ease-in calc(var(--sorteio-leave-at) + 120ms) forwards;
+}
+
+[data-sorteio='full'] .sorteio-roda {
+  animation:
+    sorteio-abre var(--sorteio-wheel-ms) var(--desliza) var(--sorteio-wheel-at) backwards,
+    sorteio-fecha var(--sorteio-leave-ms) cubic-bezier(0.5, 0, 0.9, 0.5) calc(var(--sorteio-leave-at) + 90ms) forwards;
+}
+
+[data-sorteio='full'] .sorteio-rosto {
+  animation: sorteio-bate var(--sorteio-plate-ms) var(--bate) calc(var(--sorteio-plate-at) - 60ms) backwards;
+}
+
+[data-sorteio='full'] .sorteio-placa {
+  animation: sorteio-bate var(--sorteio-plate-ms) var(--bate) calc(var(--sorteio-plate-at) + 40ms) backwards;
+}
+
+[data-sorteio='full'] .sorteio-rosto[data-ganhou] {
+  animation:
+    sorteio-bate var(--sorteio-plate-ms) var(--bate) calc(var(--sorteio-plate-at) - 60ms) backwards,
+    sorteio-ganha 420ms var(--bate) var(--sorteio-verdict-at) forwards;
+}
+
+[data-sorteio='full'] .sorteio-rosto:not([data-ganhou]) {
+  animation:
+    sorteio-bate var(--sorteio-plate-ms) var(--bate) calc(var(--sorteio-plate-at) - 60ms) backwards,
+    sorteio-apaga var(--sorteio-verdict-ms) ease-out var(--sorteio-verdict-at) forwards;
+}
+
+[data-sorteio='full'] .sorteio-placa[data-ganhou] .nome-carimbo::before {
+  animation: sorteio-surge 200ms ease-out var(--sorteio-verdict-at) forwards;
+}
+
+[data-sorteio='full'] .sorteio-placa[data-ganhou] .nome-carimbo > span {
+  animation: sorteio-tinta 200ms ease-out var(--sorteio-verdict-at) forwards;
+}
+
+[data-sorteio='full'] [data-ganhou] > .sorteio-luz {
+  animation: sorteio-surge var(--sorteio-verdict-ms) ease-out var(--sorteio-verdict-at) forwards;
+}
+
+[data-sorteio='full'] .sorteio-metade:not([data-ganhou]) > .sorteio-sombra {
+  animation: sorteio-surge var(--sorteio-verdict-ms) ease-out var(--sorteio-verdict-at) forwards;
+}
+
+[data-sorteio='full'] .sorteio-lampejo {
+  animation: sorteio-lampejo 520ms ease-in-out calc(var(--sorteio-verdict-at) + 160ms) both;
+}
+
+[data-sorteio='full'] .sorteio-faiscas i {
+  animation: sorteio-faisca 460ms cubic-bezier(0.1, 0.8, 0.4, 1) var(--sorteio-stop-at);
+}
+
+[data-sorteio='full'] .sorteio-fita--pergunta {
+  animation:
+    sorteio-desce var(--sorteio-ask-ms) var(--desliza) var(--sorteio-ask-at) backwards,
+    sorteio-some 100ms linear var(--sorteio-stop-at) forwards;
+}
+
+[data-sorteio='full'] .sorteio-fita--resultado {
+  animation:
+    sorteio-carimba var(--sorteio-verdict-ms) var(--bate) var(--sorteio-verdict-at) backwards,
+    sorteio-some 220ms linear calc(var(--sorteio-leave-at) + 200ms) forwards;
+}
+
+[data-sorteio='full'] .sorteio-pular {
+  animation:
+    sorteio-surge var(--sorteio-veil-ms) ease-out var(--sorteio-wheel-at) backwards,
+    sorteio-some 120ms linear var(--sorteio-leave-at) forwards;
+}
+
+@keyframes sorteio-surge {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sorteio-some {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sorteio-abre {
+  from {
+    transform: scale(0.2) rotate(-70deg);
+    opacity: 0;
+  }
+  55% {
+    opacity: 1;
+  }
+}
+
+@keyframes sorteio-fecha {
+  to {
+    transform: scale(0.72);
+    opacity: 0;
+  }
+}
+
+@keyframes sorteio-bate {
+  from {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+@keyframes sorteio-ganha {
+  to {
+    transform: scale(1.16);
+    border-color: var(--color-ouro);
+  }
+}
+
+@keyframes sorteio-apaga {
+  to {
+    transform: scale(0.92);
+    opacity: 0.5;
+  }
+}
+
+@keyframes sorteio-tinta {
+  to {
+    color: var(--color-tinta);
+  }
+}
+
+@keyframes sorteio-carimba {
+  from {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+@keyframes sorteio-desce {
+  from {
+    transform: translateY(-14px) scaleX(0.6);
+    opacity: 0;
+  }
+}
+
+@keyframes sorteio-lampejo {
+  from {
+    transform: translateY(110px);
+  }
+  to {
+    transform: translateY(-50px);
+  }
+}
+
+@keyframes sorteio-faisca {
+  0% {
+    transform: translateY(0) scaleY(0.4);
+    opacity: 1;
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(calc(var(--raio) * (-0.16 - var(--passo) * 0.06))) scaleY(1.2);
+    opacity: 0;
+  }
+}

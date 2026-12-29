@@ -42,6 +42,7 @@ import { IntroBoundary } from '../intro/IntroBoundary.tsx';
 import { Goal } from '../invite/Goal.tsx';
 import type { OpeningProps } from '../opening/Opening.tsx';
 import { loadedOpening, loadOpening } from '../opening/opening-loader.ts';
+import { loadDraw } from '../draw/draw-loader.ts';
 import { Button, Panel, Screen, TextField, Title } from '../parts.tsx';
 import { ConnectionBanner } from '../table/Banners.tsx';
 import { NicknameField } from '../NicknameField.tsx';
@@ -163,6 +164,7 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
   // A abertura com os decks: pedida já aqui, antes do apelido, para ter chegado quando a partida largar.
   useEffect(() => {
     loadOpening().catch(() => undefined);
+    loadDraw().catch(() => undefined);
   }, []);
 
   // Sem token salvo: a sala existe, está no lobby e tem vaga?
