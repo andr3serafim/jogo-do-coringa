@@ -9,7 +9,8 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Leva de 8 a 14 min, conforme a máquina sorteada. A folga é para a máquina lenta; o corte pega o que travou.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
