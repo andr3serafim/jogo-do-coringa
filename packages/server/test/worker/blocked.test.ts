@@ -114,14 +114,19 @@ describe('o banco que não responde deixa jogar', () => {
   it('pendurado: segue em 1 segundo', async () => {
     const headers = { ...(await bearer(MARIA)), 'content-type': 'application/json', 'cf-connecting-ip': uniqueIp() };
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    answer = hanging;
-    let done = false;
+    // Espera o pedido pela promessa: o `vi.waitFor` adianta o relógio falso a cada volta, e o prazo venceria antes dos 999 ms.
+    const asking = new Promise<AbortSignal>((resolve) => {
+      answer = (init) => {
+        resolve(init.signal!);
+        return hanging(init);
+      };
+    });
     const creating = handle(new Request('https://x/api/rooms', { method: 'POST', headers, body: JSON.stringify({ nickname: 'Maria' }) }), env);
-    void creating.then(() => (done = true));
-    await vi.waitFor(() => expect(asked('is_blocked')).toBe(1));
+    const signal = await asking;
     await vi.advanceTimersByTimeAsync(999);
-    expect(done).toBe(false);
+    expect(signal.aborted).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
+    expect(signal.aborted).toBe(true);
     expect((await creating).status).toBe(201);
     expect(failures()).toEqual([{ evt: 'bank.failed', code: '', fn: 'is_blocked', status: 0, reason: 'NETWORK' }]);
   });

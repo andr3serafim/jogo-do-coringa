@@ -3,27 +3,11 @@ import type { CreateRoomResponse, JoinRoomResponse, RoomInfoResponse } from '@co
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from '../../src/worker/index.ts';
 import { handle, isOriginAllowed } from '../../src/worker/router.ts';
-import { get, open, post, TestSocket, uniqueIp } from './helpers.ts';
+import { get, open, post, TestSocket, withinMinute } from './helpers.ts';
 
 afterEach(() => {
   vi.restoreAllMocks();
 });
-
-/**
- * Repete `attempt` até ela dizer que o limite estourou e devolve quantas passaram antes. A janela do limite (60 s)
- * pode virar no meio do laço, então o número exato oscila: o que vale é passar pelo menos `limit` vezes e estourar
- * antes de `2 * limit`.
- */
-async function untilLimited(limit: number, attempt: (i: number) => Promise<boolean>): Promise<number> {
-  for (let i = 0; i < limit * 2; i += 1) {
-    if (await attempt(i)) {
-      expect(i).toBeGreaterThanOrEqual(limit);
-      return i;
-    }
-  }
-  throw new Error('o limite nunca estourou');
-}
-
 
 describe('rotas HTTP', () => {
   it('cria (201), entra (200), cheia (409), inexistente (404), consulta pública', async () => {
@@ -157,32 +141,24 @@ describe('rotas HTTP', () => {
   });
 
   it('11ª criação no minuto → 429', async () => {
-    const ip = uniqueIp();
-    let retryAfter: string | null = null;
-    await untilLimited(10, async (i) => {
-      const res = await post('/api/rooms', { nickname: 'Ana' }, ip);
-      if (res.status === 429) {
-        retryAfter = res.headers.get('retry-after');
-        return true;
-      }
-      expect(res.status, `criação ${i + 1}`).toBe(201);
-      return false;
+    await withinMinute(async (ip) => {
+      for (let i = 1; i <= 10; i += 1) expect((await post('/api/rooms', { nickname: 'Ana' }, ip)).status, `criação ${i}`).toBe(201);
+      const refused = await post('/api/rooms', { nickname: 'Ana' }, ip);
+      expect(refused.status).toBe(429);
+      expect(refused.headers.get('retry-after')).toBe('60');
     });
-    expect(retryAfter).toBe('60');
     // Outro IP não é afetado.
     expect((await post('/api/rooms', { nickname: 'Ana' })).status).toBe(201);
   });
 
   it('entrar e consultar dividem o limite de 60/min por IP; criar tem o seu', async () => {
-    const ip = uniqueIp();
-    await untilLimited(60, async (i) => {
-      const status = (await get('/api/rooms/222222', ip)).status;
-      if (status !== 429) expect(status, `consulta ${i + 1}`).toBe(404);
-      return status === 429;
+    await withinMinute(async (ip) => {
+      for (let i = 1; i <= 60; i += 1) expect((await get('/api/rooms/222222', ip)).status, `consulta ${i}`).toBe(404);
+      expect((await get('/api/rooms/222222', ip)).status).toBe(429);
+      expect((await post('/api/rooms/222222/join', { nickname: 'Ana' }, ip)).status).toBe(429);
+      expect((await post('/api/rooms', { nickname: 'Ana' }, ip)).status).toBe(201);
     });
-    expect((await post('/api/rooms/222222/join', { nickname: 'Ana' }, ip)).status).toBe(429);
-    expect((await post('/api/rooms', { nickname: 'Ana' }, ip)).status).toBe(201);
-  });
+  }, 15_000);
 
   it('cinco códigos que já existem → 503, sem mais tentativas', async () => {
     let attempts = 0;
@@ -241,33 +217,31 @@ describe('WebSocket recusado chega como fechamento', () => {
   });
 
   it('limite por IP no upgrade → 4029', async () => {
-    const ip = uniqueIp();
-    await untilLimited(60, async (i) => {
-      const { code } = await (await open('222222', { 'cf-connecting-ip': ip })).waitClosed();
-      if (code !== 4029) expect(code, `upgrade ${i + 1}`).toBe(4000);
-      return code === 4029;
+    await withinMinute(async (ip) => {
+      const upgrade = async () => (await (await open('222222', { 'cf-connecting-ip': ip })).waitClosed()).code;
+      for (let i = 1; i <= 60; i += 1) expect(await upgrade(), `upgrade ${i}`).toBe(4000);
+      expect(await upgrade()).toBe(4029);
     });
-  });
+  }, 15_000);
 
   it('o limite vem antes da origem: estourado o limite, o upgrade com origem ruim recebe 4029 e não escreve mais log', async () => {
-    const ip = uniqueIp();
     const logged = vi.spyOn(console, 'log');
     const originLogs = () =>
       logged.mock.calls.filter((call) => String(call[0]).includes('"kind":"ORIGIN"')).length;
-    const allowed = await untilLimited(60, async (i) => {
-      const { code } = await (await open('222222', { 'cf-connecting-ip': ip, Origin: 'https://evil.example' })).waitClosed();
-      if (code !== 4029) expect(code, `upgrade ${i + 1}`).toBe(4003);
-      return code === 4029;
+    await withinMinute(async (ip) => {
+      logged.mockClear();
+      const upgrade = async (room: string) =>
+        (await (await open(room, { 'cf-connecting-ip': ip, Origin: 'https://evil.example' })).waitClosed()).code;
+      for (let i = 1; i <= 60; i += 1) expect(await upgrade('222222'), `upgrade ${i}`).toBe(4003);
+      // Um log por upgrade que passou do limite, nenhum para o que foi barrado.
+      expect(originLogs()).toBe(60);
+      expect(await upgrade('222222')).toBe(4029);
+      // Código malformado também passa pelo limite.
+      const malformed = await open('ABC', { 'cf-connecting-ip': ip });
+      expect(await malformed.waitClosed()).toMatchObject({ code: 4029 });
+      expect(originLogs()).toBe(60);
     });
-    // Um log por upgrade que passou do limite, nenhum para o que foi barrado.
-    expect(originLogs()).toBe(allowed);
-    const again = await open('222222', { 'cf-connecting-ip': ip, Origin: 'https://evil.example' });
-    expect(await again.waitClosed()).toMatchObject({ code: 4029 });
-    // Código malformado também passa pelo limite.
-    const malformed = await open('ABC', { 'cf-connecting-ip': ip });
-    expect(await malformed.waitClosed()).toMatchObject({ code: 4029 });
-    expect(originLogs()).toBe(allowed);
-  });
+  }, 15_000);
 
   it('exceção do objeto durante o upgrade vira fechamento 1011 (nunca um 500) e entra no log', async () => {
     const fake = {
