@@ -21,7 +21,7 @@ sai do banco enquanto o item for dela. O servidor do jogo recebe a moldura e o t
 
 **Uma sessão, uma branch e um PR por entrega**, mesclado com a CI verde antes de a sessão fechar. Aplicar no banco, publicar e ligar pedem um sim do autor, um a um.
 
-A Entrega 2 já vale sozinha: quem ganhou título ou a Moldura do Almanaque passa a usá-los antes de a loja abrir.
+A Entrega 2 já vale sozinha: quem ganhar um título de conquista ou a Moldura do Almanaque passa a usá-los antes de a loja abrir. Em 30/12/2026, nenhuma conta tinha item.
 
 ## O que o autor decidiu em 30/12/2026
 
@@ -127,7 +127,9 @@ public.buy(item text, price integer) returns jsonb
 
 A ordem importa:
 
-1. `private.me()`, `private.apply_pending` e `private.lock_profile`, que segura o resto até o fim. Conta que já não existe: `GONE`.
+1. `private.me()`, `private.apply_pending` e `private.lock_profile`, que segura o resto até o fim. Conta que já não existe: `GONE`. Depois da trava, `private.apply_achievements(player)` sem causa, como na
+   `turn_card`: a medalha já devida soma ao saldo e não passa por prêmio da compra. O `apply_pending` não basta: com o XP desligado ele nada faz, e o título
+   que um recibo acabou de dar só conta para o Colecionador na passada seguinte.
 2. Já é dela: `YOURS`, sem cobrar. **Vem antes do preço e do interruptor**: é o que faz a resposta perdida voltar igual.
 3. Loja fechada ou item fora do catálogo: `GONE`.
 4. Preço diferente do visto, ou nulo: `PRICE`, com o de agora.
@@ -139,8 +141,8 @@ A ordem importa:
 - [ ] **Testes que falham, pagar uma vez:** 500 guizos, `buy('moldura-borboleta', 200)` → `YOURS`, saldo 300, uma linha `compra:moldura-borboleta:1` de −200 com o item; o mesmo pedido de novo → `YOURS`, saldo 300, uma linha; de novo com o preço já em 250 → `YOURS`, saldo 300; com a loja já
   desligada → `YOURS`, saldo 300; o item ganho por presente → `YOURS`, sem linha `BUY`.
 - [ ] **Testes que falham, recusar:** preço mudado para 250 → `PRICE` com `price` 250, e nada escrito; 199 guizos → `SHORT`; exatos 200 → `YOURS` e saldo 0; loja desligada, `ovo`, `titulo-cem-risos` e `nada` → `GONE`; catálogo estragado → `22000`, e o saldo igual.
-- [ ] **Testes que falham, o resto:** 195 guizos e um recibo de vitória de 13 por aplicar → compra de 200 dá `YOURS`, e sobram 8; devolvida à mão (`autor:devolucao`, +200 e o item −1) → comprar de novo cobra e escreve `compra:moldura-borboleta:2`; visitante → `42501`; bloqueada → `BLOCK`; conta excluída com a
-  sessão aberta → `GONE`, sem linha.
+- [ ] **Testes que falham, o resto:** com as conquistas desligadas, 195 guizos e um recibo de vitória de 13 por aplicar → compra de 200 dá `YOURS`, e sobram 8; devolvida à mão (`autor:devolucao`, +200 e o item −1) → comprar de novo cobra e escreve `compra:moldura-borboleta:2`; visitante → `42501`; bloqueada → `BLOCK`; conta excluída com a
+  sessão aberta → `GONE`, sem linha; uma medalha já devida antes da compra sai com causa nula, soma ao saldo e não está no `achievements` da resposta.
 - [ ] Ver falhar, escrever, ver passar com `wallet.test.ts` e `card.test.ts`, que não mudam. Commit.
 
 ### Tarefa 3: usar
@@ -173,7 +175,8 @@ select 'achievements', private.value_of('achievements') || '[{"id": "colecionado
   {"goal": 3, "medal": "bronze", "coins": 15}, {"goal": 8, "medal": "prata", "coins": 40}, {"goal": 15, "medal": "ouro", "coins": 75}]}]';
 ```
 
-**A conquista já fica valendo ao aplicar**, porque `achievements_on` está em 1. A web de hoje ignora o `id` que não conhece, e ninguém tem três itens. O ouro só se alcança quando houver 15 itens: hoje são 11, contando a do Almanaque e os quatro títulos de conquista.
+**A conquista já fica valendo ao aplicar**, porque `achievements_on` está em 1. A web de hoje ignora o `id` que não conhece, e em 30/12/2026 nenhuma conta tinha item. A web passa a mostrá-la na
+Entrega 2, com a figura e o texto juntos. O ouro só se alcança quando houver 15 itens: hoje são 11, contando a do Almanaque e os quatro títulos de conquista.
 
 - [ ] **Testes que falham, o Colecionador:** dois títulos e uma compra → a resposta de `buy` traz o bronze, o saldo já soma os 15, a causa é a compra, e a repetida traz o bronze de novo; o ovo não conta; dois do mesmo item contam um; item devolvido depois → a medalha fica; o terceiro item vindo de conquista → pago na pergunta seguinte, com causa nula.
 - [ ] **Testes que falham, a carteira:** `shop` nulo com a loja fechada e na ordem do catálogo com ela aberta; a linha da compra sem fonte, sala nem conta; o bronze acima da compra; catálogo da loja estragado → `my_wallet` responde, com `shop` nulo e um aviso "loja fechada" no log, porque a Jornada não pode cair por causa dele.
@@ -187,6 +190,7 @@ select 'achievements', private.value_of('achievements') || '[{"id": "colecionado
   negativo. Rodar `testes.yml` com a branch da migração. Esperado: verde.
 - [ ] Advisor, push e PR para a `main`. Esperado: `check` e `e2e` verdes.
 - [ ] **Com o sim do autor:** a migração inteira num bloco que termina em erro e se desfaz, com uma conta de mentira que compra, repete, usa e devolve. Conferir depois que `profiles.frame` não existe.
+- [ ] Contar, só lendo, as contas com três itens ou mais: elas ganham o bronze na próxima pergunta. Esperado: nenhuma; se houver, dizer ao autor antes.
 - [ ] `copia.yml`, verde. Aplicar, e renomear o arquivo com o número do banco. Conferir: `shop_on` em 0, nenhuma linha `BUY`, saldos iguais aos de antes, nenhum "conquistas pendentes" no log. Verificador de segurança: só "RLS ligada sem regra".
 - [ ] Outra `copia.yml` e, com ela verde, `ensaio.yml`. Merge dos dois PRs, com o sim do autor.
 
@@ -205,6 +209,7 @@ Começa pelos itens 1 a 5 de "O que falta o autor aprovar".
 | `packages/web/art/gerador/{molduras.ts,molduras/pecas.ts,conquistas.ts}` | As três molduras e a figura do Colecionador, vindas do `molduras.ts` do protótipo |
 | `packages/web/src/assets/{guizos,conquistas}/` | `moldura-{borboleta,eclipse,casa}.webp`, a 384 px, e `colecionador.webp`, a 240 px |
 | `packages/web/src/model/{items,progress,opening}.ts` | Os itens novos, o que se usa e os dois na abertura |
+| `packages/web/src/model/achievements-copy.ts`, `test/achievements-fixtures.ts` | O texto do Colecionador, no grupo Casa; os contratos leem o catálogo mais novo |
 | `packages/web/src/app/wear.ts` | O pedido de troca |
 | `packages/web/src/ui/level/LevelFrame.tsx`, `ui/level/TitleRibbon.tsx` | O retrato com a moldura; a fita do título |
 | `packages/web/src/ui/screens/Collection.tsx`, `ui/collection/{collection.css,Doors.tsx}` | A tela e as portas da Jornada |
@@ -231,7 +236,7 @@ title?: string;
   como hoje; `frame: 5` → `BAD_REPLY`.
 - [ ] Ver falhar, escrever, ver passar. Commit.
 
-### Tarefa 7: os desenhos e os itens
+### Tarefa 7: os desenhos, os itens e o Colecionador
 
 **Entrega:**
 
@@ -251,6 +256,8 @@ export interface Worn { frame: string | null; title: string | null }
 - [ ] Olhar as três a 72, 52 e 44 px nos fundos verde, rosa e papel, ao lado do protótipo. Nenhum WebP passa de 45 KB.
 - [ ] **Testes que falham:** `items.test.ts`: os seis do catálogo e os cinco ganhos têm nome, `label` e imagem que existe em `src/assets/guizos/`; `itemOf('titulo-cem-risos', 'frame')` é nulo; `prizeText` com moldura diz "a Moldura da Casa". `progress.test.ts`: resposta da E4 → `worn` vazio e `shop` falso; `worn` torto → vazio, sem derrubar o resto.
 - [ ] O contrato, com `*_loja.sql` lido do disco: todo `id` do catálogo da loja está em `items.ts`, com `from: 'shop'`.
+- [ ] O Colecionador, figura e texto no mesmo commit: `bankCatalog()` soma o que o `*_loja.sql` acrescenta. `achievements-catalog.test.ts` casa as 32, com ele no fim do grupo Casa, e o placar passa a 54 medalhas; `achievements-art.test.ts` acha as 32 figuras, e nada
+  sobrando. Os textos: "A prateleira já está pequena." e "Ter 3 itens para sempre", com a meta de cada grau.
 - [ ] Ver falhar, escrever, `vitest --clearCache`, ver passar. Commit.
 
 ### Tarefa 8: a moldura em todo retrato
@@ -289,7 +296,8 @@ noteWorn(worn: Worn): void;
 
 - A troca aparece na hora. **Um pedido por vez, por lugar:** o toque que chega com outro no ar espera, e só o último vale. Pedidos soltos podem chegar ao banco fora de ordem.
 - Sem resposta, ou com uma resposta que não é a pedida, a tela volta ao que o banco disse por último e mostra "Não deu para guardar a troca agora. Você continua com a de antes."
-- Deck e Coringa usam o `LookChoice` e o `useKeep` de Opções, com a mesma frase dali para a sala. Convidado, bloqueada (`BlockedPanel`), guizos desligados (à Jornada, com `replace`) e troca de conta (`key`) seguem a tela das conquistas.
+- Deck e Coringa usam o `LookChoice` e o `useKeep` de Opções. A frase é a do protótipo, "O que você trocar aqui vale a partir da próxima sala."; a de Opções (`LOOK_ONLINE_NOTE`) não muda.
+- Bloqueada (`BlockedPanel`), guizos desligados (à Jornada, com `replace`) e troca de conta (`key`) seguem a tela das conquistas. **O convidado, não:** lá ele vai para a Jornada, e aqui lê o texto do item 2 de "O que falta o autor aprovar".
 - "Ir à loja" e a porta da Loja só com `progress.shop`. A mochila diz "Em uso." e "Na sua coleção." em molduras e títulos; o ovo segue "Por enquanto, fechado."
 
 - [ ] **Testes que falham, a tela** (`collection.test.tsx`): conta nova, só "Insígnia" e "Sem título"; com cinco itens, só eles, com "Da loja", "Da Carta do dia" ou "De conquista"; a em uso marcada; o palco com o apelido, a moldura, o título, a patente e o deck; o teclado anda nos rádios; axe limpo.
@@ -302,7 +310,7 @@ noteWorn(worn: Worn): void;
 - [ ] `/privacidade`; `packages/web/CLAUDE.md` (o que é do banco e o que é da web; a lista de quem recebe `frame`); smoke com a marca da tela (`co-palco`) fora do JavaScript inicial.
 - [ ] `mockAccount` ganha `worn` e `shop`. E2E `colecao.spec.ts`, contra as migrações de verdade (`e2e/bank-rpc.ts`): trocar moldura e título, recarregar e continuar; as medidas em 360 × 640, 390 × 844 e 1366 × 768, nos dois temas, sem rolagem de lado e limpas no axe. No `peleja.spec.ts`, a abertura com a moldura e o título dos dois.
 - [ ] Advisor, push e PR. Esperado: `check` e `e2e` verdes. Merge.
-- [ ] **Com o sim do autor:** publicar com `pnpm deploy:server`. Conferir com a conta dele: usar um título, jogar uma partida online e vê-lo na abertura, dos dois lados.
+- [ ] **Com o sim do autor:** publicar com `pnpm deploy:server`. Conferir com a conta dele: `/colecao` abre, o deck se troca, e o Início, a mesa e a abertura seguem com a insígnia. Se a conta já tiver um item, usá-lo e vê-lo na abertura; se não, essa prova fica para a virada.
 
 ---
 
@@ -317,7 +325,6 @@ Começa pelos itens 6 a 8 de "O que falta o autor aprovar".
 | `packages/web/src/model/{wallet,wallet-copy,shop-copy}.ts` | O catálogo na carteira, o movimento `BUY` e os textos da loja |
 | `packages/web/src/app/shop.ts` | O pedido de compra |
 | `packages/web/src/ui/screens/Shop.tsx`, `ui/shop/{ShopItem,BuyDialog}.tsx`, `shop.css` | A tela e a janela |
-| `packages/web/src/model/achievements-copy.ts` | O Colecionador, no grupo Casa |
 | `packages/web/e2e/loja.spec.ts` (novo) | A compra de ponta a ponta |
 
 ### Tarefa 12: a compra na web
@@ -356,10 +363,10 @@ export function askBuy(controller: AccountController, item: string, price: numbe
 - [ ] **Testes que falham, a janela:** os oito momentos do protótipo em "Compra"; dois toques seguidos → um pedido; o Esc no meio da compra não fecha; sem resposta e "Tentar de novo" → o mesmo pedido, e "É sua!"; preço que mudou e deixou de caber no saldo → "Faltam"; "Usar agora" → `/colecao`, com ele marcado; o foco.
 - [ ] Ver falhar, escrever, ver passar. Commit.
 
-### Tarefa 14: o Colecionador e o extrato
+### Tarefa 14: a medalha da compra e o extrato
 
-- [ ] **Testes que falham:** o contrato do catálogo (`achievements-catalog.test.ts`) lê também o `*_loja.sql` e casa as 32, com o Colecionador no fim do grupo Casa; as frases "A prateleira já está pequena." e "Ter 3 itens para sempre"; o placar passa a 54 medalhas; a compra que o dá mostra o aviso na janela, uma vez, e a Jornada pergunta de novo pelas conquistas; o extrato se chama "Por onde andaram os guizos", com a compra negativa em vermelho.
-- [ ] A lista e a condição seguem o protótipo ("Conquista"). Ver falhar, escrever, ver passar. Commit.
+- [ ] **Testes que falham:** a compra que dá o Colecionador mostra o aviso na janela, uma vez, e a Jornada pergunta de novo pelas conquistas; o extrato se chama "Por onde andaram os guizos", com a compra negativa em vermelho.
+- [ ] O aviso segue o protótipo ("Compra"). Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 15: fechar a Entrega 3
 
@@ -378,6 +385,7 @@ export function askBuy(controller: AccountController, item: string, price: numbe
 
 ## A `/privacidade`
 
+- **Entrega 2, em "O que guardamos":** a lista das escolhas passa a "apelido, deck, Coringa, moldura, título, tema, som…".
 - **Entrega 2, em "Quem vê":** a frase do oponente passa a "O oponente vê o seu apelido, o seu nível, a moldura e o título que você usa e, na busca, o seu país e estado."
 - **Entrega 3, em "O que guardamos":** "Também os seus guizos, prêmios, conquistas e compras: quanto entrou ou saiu, por quê e quando, e cada Carta do dia que você virou." Em "Quem vê": "Os seus guizos, prêmios, conquistas e compras, só você e quem administra o jogo veem."
 

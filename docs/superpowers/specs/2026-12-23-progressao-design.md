@@ -174,7 +174,7 @@ Os nomes dos níveis 5, 10 e 15 são de 26/12/2026, na aprovação do protótipo
 **[A]** Cada uma tem uma insígnia própria em volta do retrato. **[P]** O desenho das oito, refeito em 26/12/2026 a pedido do autor: sobe de couro a
 ouro e gemas, com silhueta diferente em cada uma. Saem de `packages/web/art/gerador/insignias.ts` para `packages/web/src/assets/patentes/`.
 
-**[A]** Desde 30/12/2026, quem usa uma moldura (§4) a vê **no lugar da insígnia, em todo retrato seu**: no Início, na Jornada, no fim da partida, na
+**[A]** Decidido em 30/12/2026, para a E5: quem usa uma moldura (§4) a vê **no lugar da insígnia, em todo retrato seu**: no Início, na Jornada, no fim da partida, na
 abertura, dos dois lados, e no seu retrato na mesa. O nome da patente segue escrito na abertura e na Jornada. A lista das patentes e a comemoração
 do nível mostram sempre a insígnia, e quem não usa moldura fica com ela.
 
