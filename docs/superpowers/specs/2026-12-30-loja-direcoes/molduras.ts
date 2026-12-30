@@ -255,6 +255,9 @@ const SUITS = {
 function casa(g: Forge): void {
   const ivory = paper('#8f7d5c', '#f4ecd8', '#fffdf6');
   const red = enamel('#4a0206', '#c81e1e', '#ff8a78');
+  // O ouro polido e o rubi aceso: é na coroa que a luz bate.
+  const bright: Material = (h) => GOLD({ ...h, env: h.env * 1.14 + 0.06 });
+  const fire = ['#4c000c', '#cf0a2c', '#ff3a58', '#ffd0d6'] as const;
   const card = (rank: keyof typeof LETTERS, suit: keyof typeof SUITS, cx: number, cy: number, deg: number, pip: boolean): void => {
     const place = (shape: readonly (readonly Pt[])[], s = 1, x = 0, y = 0): Pt[][] => turn(shape, 0, 0, 0, s, s, x, y).map((run) => turn([run], deg, 0, 0, 1, 1, cx, cy)[0]!);
     const [w, h, r] = [40, 57, 7];
@@ -265,15 +268,15 @@ function casa(g: Forge): void {
     g.put(g.mix('cut', g.grow(m, -5), g.grow(m, -6.4)), { form: 'tube', width: 0.7, height: 0.6 }, GOLD, 0);
     const ink = suit === 'copas' || suit === 'ouros' ? red : JET;
     const out = deg < 0 ? -1 : 1;
-    const at = out < 0 ? -w + 9 : w - 25;
-    g.put(g.fill(place(flatten(LETTERS[rank]), 1, at, -h + 10), true), { form: 'tube', width: 1.6, height: 1.2 }, ink, 0.2);
-    g.put(g.fill(place(SUITS[suit], 0.62, at + 0.6, -h + 34)), { form: 'tube', width: 3, height: 1.6 }, ink, 0.2);
-    if (pip) g.put(g.fill(place(SUITS[suit], 0.98, out * 25.5 - 11.8, -h + 56)), { form: 'tube', width: 7, height: 4 }, ink, 0.3);
+    const at = out < 0 ? -w + 8.5 : w - 28.5;
+    g.put(g.fill(place(flatten(LETTERS[rank]), 1.22, at, -h + 9), true), { form: 'tube', width: 1.6, height: 1.2 }, ink, 0.2);
+    g.put(g.fill(place(SUITS[suit], 0.74, at + 0.9, -h + 37)), { form: 'tube', width: 3, height: 1.6 }, ink, 0.2);
+    if (pip) g.put(g.fill(place(SUITS[suit], 1.12, out * 23 - 13.4, -h + 60)), { form: 'tube', width: 7, height: 4 }, ink, 0.3);
   };
-  card('A', 'espadas', 35, 138, -28, true);
-  card('K', 'ouros', 205, 138, 28, true);
-  card('Q', 'copas', 57, 79, -15, false);
-  card('J', 'paus', 183, 79, 15, false);
+  card('A', 'espadas', 38, 147, -32, true);
+  card('K', 'ouros', 202, 147, 32, true);
+  card('Q', 'copas', 47, 76, -19, false);
+  card('J', 'paus', 193, 76, 19, false);
   // A moeda: a serrilha de ouro, a pista de cetim com losangos e o aro de dentro.
   const satin = (dim = 1): Material => (h) => {
     const [a, b] = [(h.x + h.y * 0.72) / 9.4, (h.x - h.y * 0.72) / 9.4];
@@ -281,49 +284,50 @@ function casa(g: Forge): void {
     const c = JET({ ...h, env: 0.1 + h.env * 0.52 });
     return mixRgb(mixRgb(c, [58, 38, 26], 0.2), [236, 180, 62], 0.5 * dim * step(0.1, 0.03, line));
   };
-  g.put(g.ring(66, 102), { form: 'tube', width: 4, height: 5 }, GOLD, 0.85);
-  g.put(g.ring(90.5, 99), { form: 'chamfer', width: 1, height: -0.6, bump: (x, y) => 0.75 * Math.cos(Math.atan2(y - 120, x - 120) * 84) }, GOLD, 0);
-  g.put(g.ring(77, 88.5), { form: 'chamfer', width: 1.4, height: -1.2 }, satin(0), 0);
+  g.put(g.ring(66, 95), { form: 'tube', width: 3.6, height: 4.6 }, GOLD, 0.85);
+  g.put(g.ring(85, 92.6), { form: 'chamfer', width: 1, height: -0.6, bump: (x, y) => 0.75 * Math.cos(Math.atan2(y - 120, x - 120) * 84) }, GOLD, 0);
+  g.put(g.ring(75.4, 83.6), { form: 'chamfer', width: 1.4, height: -1.2 }, satin(0), 0);
   for (let i = 0; i < 28; i++) {
     const a = (i * 360) / 28 + 180 / 28;
-    g.put(g.fill([[polar(a, 87), polar(a + 2.7, 82.8), polar(a, 78.6), polar(a - 2.7, 82.8)]]), { form: 'chamfer', width: 2, height: 1.2 }, i % 2 ? GOLD : red, 0.3);
+    g.put(g.fill([[polar(a, 82.8), polar(a + 2.4, 79.5), polar(a, 76.2), polar(a - 2.4, 79.5)]]), { form: 'chamfer', width: 2, height: 1.2 }, i % 2 ? GOLD : red, 0.3);
   }
-  tube(g, 67, 76, GOLD);
+  tube(g, 67, 74.6, GOLD);
   // Uma peça de pano com o contorno de tinta e o cordão de ouro na beira.
   const dressed = (m: Mask, cloth: Material, bump?: (x: number, y: number) => number): void => {
     g.put(g.grow(m, 1.7), { form: 'tube', width: 1, height: 0 }, flat('#17120f'), 0.75);
-    g.put(m, { form: 'tube', width: 2.6, height: 3 }, GOLD, 0);
+    g.put(m, { form: 'tube', width: 2.6, height: 3 }, bright, 0);
     g.put(g.grow(m, -3.2), { form: 'tube', width: 13, height: 7, bump }, cloth, 0.3);
   };
   const bell = (x: number, y: number, r: number): void => {
     g.put(g.disc(x, y, r + 1.6), { form: 'tube', width: 1, height: 0 }, flat('#17120f'), 0.6);
-    ball(g, x, y, r, GOLD, 0);
+    ball(g, x, y, r, bright, 0);
     g.put(g.stroke(spline([[x - r * 0.95, y + r * 0.1], [x, y + r * 0.42], [x + r * 0.95, y + r * 0.1]]), r * 0.2), { form: 'tube', width: 0.6, height: 0 }, flat('#17120f'), 0);
     g.put(g.stroke([[x, y + r * 0.48], [x, y + r * 0.8]], r * 0.26), { form: 'tube', width: 0.6, height: 0 }, flat('#17120f'), 0);
     g.glint(x - r * 0.35, y - r * 0.4, r * 0.7, 0.7);
   };
   // A gola, embaixo: a placa do nível cai no meio dela.
-  dressed(g.fill('M44 164L66 189L86 180L103 199L120 190L137 199L154 180L174 189L196 164L185 226C164 233 76 233 55 226Z'), velvet('#3a0206', '#c0181c', '#ff7a68'), (x, y) => 0.5 * Math.sin((x - 120) * 0.2 + (y - 200) * 0.02 * (x - 120) * 0.1));
-  for (const [x, y] of [[45, 164], [195, 164]] as const) bell(x, y, 6.6);
-  for (const [x, y] of [[68, 209], [172, 209], [92, 218], [148, 218]] as const) jewel(g, x, y, 4.2, RUBY, GOLD);
+  dressed(g.fill('M52 166L70 189L88 181L104 199L120 190L136 199L152 181L170 189L188 166L179 226C160 232 80 232 61 226Z'), velvet('#3a0206', '#c0181c', '#ff7a68'), (x, y) => 0.5 * Math.sin((x - 120) * 0.2 + (y - 200) * 0.02 * (x - 120) * 0.1));
+  for (const [x, y] of [[53, 166], [187, 166]] as const) bell(x, y, 6.6);
+  for (const [x, y] of [[73, 209], [167, 209], [94, 217], [146, 217]] as const) jewel(g, x, y, 4.2, RUBY, GOLD);
   // O chapéu, de cetim preto com losangos, e os três guizos.
-  dressed(g.fill('M49 70L38 8C62 10 78 20 89 37C95 14 105 -2 120 -15C135 -2 145 14 151 37C162 20 178 10 202 8L191 70C172 45 147 35 120 35C93 35 68 45 49 70Z'), satin(), (x, y) => 0.9 * Math.sin(Math.abs(x - 120) * 0.16 + y * 0.05));
-  for (const line of [[[120, -4], [120, 16]], [[52, 18], [66, 26], [76, 38]], [[188, 18], [174, 26], [164, 38]]] as const) g.put(g.stroke(spline(line), 2.8), { form: 'tube', width: 1.4, height: 1.6 }, GOLD, 0.4);
-  bell(39, 6, 9.4);
-  bell(201, 6, 9.4);
+  dressed(g.fill('M58 66L53 5C72 8 84 19 92 35C97 13 106 -2 120 -15C134 -2 143 13 148 35C156 19 168 8 187 5L182 66C165 45 145 35 120 35C95 35 75 45 58 66Z'), satin(), (x, y) => 0.9 * Math.sin(Math.abs(x - 120) * 0.16 + y * 0.05));
+  for (const line of [[[120, -4], [120, 16]], [[64, 16], [74, 25], [81, 38]], [[176, 16], [166, 25], [159, 38]]] as const) g.put(g.stroke(spline(line), 2.8), { form: 'tube', width: 1.4, height: 1.6 }, GOLD, 0.4);
+  bell(53, 3, 9);
+  bell(187, 3, 9);
   bell(120, -16.4, 10);
   // A tiara na testa: três pontas, os rubis e a pérola.
   const band: Pt[] = [];
-  for (let a = -60; a <= 60; a += 1) band.push(polar(a, 84 + Math.max(0, 17 * (1 - Math.abs(a) / 10), 10 * (1 - Math.abs(Math.abs(a) - 33) / 8))));
+  for (let a = -60; a <= 60; a += 1) band.push(polar(a, 86 + Math.max(0, 19 * (1 - Math.abs(a) / 11), 12 * (1 - Math.abs(Math.abs(a) - 33) / 9))));
   for (let a = 60; a >= -60; a -= 1) band.push(polar(a, 70));
   const tiara = g.fill([band]);
   g.put(g.grow(tiara, 1.5), { form: 'tube', width: 1, height: 0 }, flat('#17120f'), 0.7);
-  g.put(tiara, { form: 'tube', width: 5, height: 4.6 }, GOLD, 0);
-  jewel(g, ...polar(0, 82), 6.4, RUBY, OLD_GOLD, 10);
-  for (const a of [-33, 33]) jewel(g, ...polar(a, 80), 4.6, RUBY, OLD_GOLD);
-  for (const a of [-17, 17, -50, 50]) jewel(g, ...polar(a, 77.6), 2.5, DIAMOND, OLD_GOLD);
-  ball(g, ...polar(0, 100.5), 3, PEARL, 0.4);
-  g.glint(...polar(-3, 85), 10);
+  g.put(tiara, { form: 'tube', width: 4.6, height: 5 }, bright, 0);
+  jewel(g, ...polar(0, 84), 8, fire, bright, 10);
+  for (const a of [-33, 33]) jewel(g, ...polar(a, 81.4), 5.8, fire, bright);
+  for (const a of [-17, 17, -50, 50]) jewel(g, ...polar(a, 78.4), 2.9, DIAMOND, bright);
+  ball(g, ...polar(0, 104.4), 3.2, PEARL, 0.4);
+  g.glint(117.4, 33, 15);
+  for (const [a, r, size] of [[-34, 83, 9], [32, 83, 9], [-50, 78.4, 6], [17, 78.4, 6], [-24, 76, 7], [46, 84, 7]] as const) g.glint(...polar(a, r), size, 0.95);
 }
 
 // ----- A Ametista -----
