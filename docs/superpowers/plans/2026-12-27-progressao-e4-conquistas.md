@@ -494,9 +494,19 @@ O registro das partidas já está descrito. Mudam três frases:
 
 ## A virada (com o sim do autor)
 
-- [ ] Com a web no ar: `copia.yml`, ligar `achievements_on`, abrir a Jornada com a conta do autor e conferir as medalhas do que ele já fez, contra a conta feita à parte nos recibos.
-- [ ] Uma partida até o fim e uma vitória no treino: o aviso, o saldo e o extrato batem. Outra `copia.yml`.
-- [ ] Algo errado: `achievements_on` em 0. O que foi pago fica no saldo.
+- [x] Com a web no ar: `copia.yml`, ligar `achievements_on`, abrir a Jornada com a conta do autor e conferir as medalhas do que ele já fez, contra a conta feita à parte nos recibos.
+- [x] Uma partida até o fim e uma vitória no treino: o aviso, o saldo e o extrato batem. Outra `copia.yml`.
+- Algo errado: `achievements_on` em 0. O que foi pago fica no saldo. Não foi preciso.
+
+**Feita em 29 e 30/12/2026, com um sim para publicar e outro para ligar:**
+
+- **Publicada** em 29/12, às 23h42, em `44eef0f8`, ainda desligada: a `/privacidade` nova vem antes das medalhas.
+- **A conta à parte,** feita à mão e por uma consulta própria sobre os recibos e o extrato de XP, deu o mesmo que a contagem do banco, medalha por medalha: 24 medalhas e 280 guizos, em 3 contas.
+- **Ligada** em 30/12, às 0h09, com a cópia de antes verde.
+- **Com a conta do autor:** as medalhas da primeira abertura foram as da conta à parte. Uma vitória online deu o bronze de Riso solto, e uma contra o bot médio, Treino puxado, as duas com o aviso no fim e a partida certa no banco.
+  O saldo é o mesmo na tela, no extrato e no banco, nenhuma medalha saiu repetida, e os logs não têm "conquistas pendentes".
+- **Depois:** a cópia e o ensaio de restauração, verdes.
+- **Por ver:** as outras duas contas com medalhas a receber ganham as delas quando abrirem o jogo, pelo mesmo caminho.
 
 ## As metas, medidas
 
