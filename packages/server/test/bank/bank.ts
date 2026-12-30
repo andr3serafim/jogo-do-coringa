@@ -67,7 +67,13 @@ export class Bank {
     for (const file of readdirSync(MIGRATIONS).filter((name) => name.endsWith('.sql')).sort()) {
       await db.exec(readFileSync(new URL(file, MIGRATIONS), 'utf8'));
     }
-    const [row] = (await db.query<{ all: string }>(`select coalesce(jsonb_agg(v), '[]')::text as all from private.game_values as v`)).rows;
+    // Só o valor que vale agora, como se sempre tivesse valido: com duas versões da mesma chave, o teste mudaria a que já não vale.
+    const [row] = (
+      await db.query<{ all: string }>(
+        `select coalesce(jsonb_agg(v), '[]')::text as all
+         from (select distinct on (g.key) g.key, '-infinity'::timestamptz as since, g.value from private.game_values as g order by g.key, g.since desc) as v`,
+      )
+    ).rows;
     return new Bank(db, row!.all);
   }
 
