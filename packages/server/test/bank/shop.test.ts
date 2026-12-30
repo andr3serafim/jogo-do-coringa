@@ -34,6 +34,11 @@ interface Won {
   coins: number;
   items: Record<string, number>;
 }
+/** O que a pessoa usa. */
+interface Worn {
+  frame: string | null;
+  title: string | null;
+}
 interface Bought {
   result: 'YOURS' | 'PRICE' | 'SHORT' | 'GONE';
   price: number | null;
@@ -296,16 +301,119 @@ describe('comprar', () => {
       expect(await bank.query('select account from private.wallet_log union all select account from private.profiles')).toEqual([]);
     });
 
-    it('das funções de dentro, só a da compra se chama pela API', async () => {
+    it('das funções de dentro, a web só chama a da compra e a do uso, e o servidor do jogo, a da cadeira', async () => {
       const open = await bank.query<{ name: string; role: string }>(
         `select p.pronamespace::regnamespace || '.' || p.proname as name, r.role from pg_proc as p, unnest(array['anon', 'authenticated', 'service_role']) as r (role)
          where p.pronamespace in ('private'::regnamespace, 'public'::regnamespace) and has_function_privilege(r.role, p.oid, 'execute')
-           and p.proname in ('shop_open', 'shop_items', 'owned', 'buy') order by name`,
+           and p.proname in ('shop_open', 'shop_items', 'owned', 'times_bought', 'buy', 'worn', 'wear', 'seat_card') order by name`,
       );
       expect(open).toEqual([
         { name: 'private.buy', role: 'authenticated' },
+        { name: 'private.seat_card', role: 'service_role' },
+        { name: 'private.wear', role: 'authenticated' },
         { name: 'public.buy', role: 'authenticated' },
+        { name: 'public.seat_card', role: 'service_role' },
+        { name: 'public.wear', role: 'authenticated' },
       ]);
     });
+  });
+});
+
+describe('usar', () => {
+  const TITLE = 'titulo-cara-de-pau';
+  const NOTHING: Worn = { frame: null, title: null };
+  const wear = (slot: string | null, item: string | null, account = ana): Promise<Worn> => call('wear($1, $2)', [slot, item], account);
+  const progress = (account = ana): Promise<{ worn: Worn; shop: boolean }> => call('my_progress()', [], account);
+  /** O que o servidor do jogo recebe para a cadeira. */
+  const seat = async (account = ana): Promise<Worn & { level: number | null; nickname: string | null }> => {
+    const { rows, code } = await bank.as<{ out: Worn & { level: number | null; nickname: string | null } }>(
+      'service_role',
+      'select public.seat_card($1) as out',
+      [account],
+    );
+    if (code !== undefined) throw new Error(code);
+    return rows[0]!.out;
+  };
+
+  beforeEach(() => gift('presente', 0, { [BORBOLETA]: 1, 'moldura-eclipse': 1, [TITLE]: 1 }));
+
+  it('a moldura e o título que são dela: em uso, no progresso e na cadeira', async () => {
+    expect(await wear('frame', BORBOLETA)).toEqual({ frame: BORBOLETA, title: null });
+    expect(await wear('title', TITLE)).toEqual({ frame: BORBOLETA, title: TITLE });
+    expect(await wear('frame', 'moldura-eclipse')).toEqual({ frame: 'moldura-eclipse', title: TITLE });
+    expect((await progress()).worn).toEqual({ frame: 'moldura-eclipse', title: TITLE });
+    expect(await seat()).toEqual({ level: 1, nickname: null, frame: 'moldura-eclipse', title: TITLE });
+  });
+
+  it.each([
+    ['frame', 'moldura-casa'],
+    ['frame', TITLE],
+    ['frame', 'moldura-inventada'],
+    ['frame', ''],
+    ['title', 'titulo-carta-na-manga'],
+    ['title', BORBOLETA],
+  ])('em %s, %s não é dela ou não é desse lugar: fica o que estava', async (slot, item) => {
+    await wear('frame', BORBOLETA);
+    await wear('title', TITLE);
+    expect(await wear(slot, item)).toEqual({ frame: BORBOLETA, title: TITLE });
+    expect((await progress()).worn).toEqual({ frame: BORBOLETA, title: TITLE });
+  });
+
+  it('nulo tira, e só daquele lugar', async () => {
+    await wear('frame', BORBOLETA);
+    await wear('title', TITLE);
+    expect(await wear('frame', null)).toEqual({ frame: null, title: TITLE });
+    expect(await wear('title', null)).toEqual(NOTHING);
+  });
+
+  it.each(['deck', 'FRAME', '', null])('o lugar %j não existe: erro', async (slot) => {
+    await expect(wear(slot, BORBOLETA)).rejects.toThrow('22023');
+  });
+
+  it('com a loja, os guizos e o XP desligados, a pessoa segue usando e trocando o que é dela', async () => {
+    for (const key of ['shop_on', 'coins_on', 'xp_on']) await bank.set(key, 0, '-infinity');
+    expect(await wear('frame', BORBOLETA)).toEqual({ frame: BORBOLETA, title: null });
+    expect((await progress()).worn).toEqual({ frame: BORBOLETA, title: null });
+    expect(await seat()).toEqual({ level: null, nickname: null, frame: BORBOLETA, title: null });
+  });
+
+  it('o presente desfeito leva a moldura em uso, e o título fica', async () => {
+    await wear('frame', BORBOLETA);
+    await wear('title', TITLE);
+    await gift('presente-desfeito', 0, { [BORBOLETA]: -1 });
+    expect((await progress()).worn).toEqual({ frame: null, title: TITLE });
+    expect(await seat()).toMatchObject({ frame: null, title: TITLE });
+  });
+
+  it('a compra não veste nada sozinha, e o que ela traz já se pode usar', async () => {
+    await gift('teste', 400);
+    await buy('moldura-casa', 400);
+    expect((await progress()).worn).toEqual(NOTHING);
+    expect(await wear('frame', 'moldura-casa')).toEqual({ frame: 'moldura-casa', title: null });
+  });
+
+  it('a de um não aparece no outro', async () => {
+    await wear('frame', BORBOLETA);
+    expect((await progress(bia)).worn).toEqual(NOTHING);
+    expect(await wear('frame', BORBOLETA, bia)).toEqual(NOTHING);
+  });
+
+  it('sem sessão e com a conta bloqueada, recusa', async () => {
+    await expect(wear('frame', BORBOLETA, '')).rejects.toThrow('42501');
+    await bank.query(`insert into private.blocks (account, reason) values ($1, 'teste')`, [ana]);
+    await expect(wear('frame', BORBOLETA)).rejects.toThrow('BLOCK');
+  });
+
+  it('a conta excluída com a sessão ainda aberta: nada em uso, sem erro nem perfil novo', async () => {
+    await bank.query('delete from auth.users where id = $1', [ana]);
+    expect(await wear('frame', BORBOLETA)).toEqual(NOTHING);
+    expect(await seat()).toMatchObject(NOTHING);
+    expect(await bank.query('select account from private.profiles')).toEqual([]);
+  });
+
+  it('o progresso diz se a loja está aberta', async () => {
+    expect((await progress()).shop).toBe(true);
+    await bank.set('shop_on', 0, '-infinity');
+    expect((await progress()).shop).toBe(false);
   });
 });

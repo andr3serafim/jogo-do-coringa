@@ -115,11 +115,97 @@ begin
   );
 end $$;
 
+-- O que a pessoa usa, só enquanto for dela: o item que foi embora sai do retrato sem ninguém clicar em nada. É sempre um objeto, também sem perfil:
+-- nulo, ele apagaria o nível da cadeira.
+create function private.worn(player uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'frame', (select p.frame from private.profiles as p where p.account = worn.player and private.owned(p.account, p.frame)),
+    'title', (select p.title from private.profiles as p where p.account = worn.player and private.owned(p.account, p.title))
+  )
+$$;
+
+-- Usa um item, ou nenhum, se `item` é nulo. O que não é da pessoa ou não é daquele lugar não muda nada: a resposta é o que ficou em uso, e a tela vê
+-- que não é o que pediu.
+create function private.wear(slot text, item text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  player uuid := private.me();
+  prefix text := case wear.slot when 'frame' then 'moldura-' when 'title' then 'titulo-' end;
+begin
+  if prefix is null then
+    raise exception 'lugar inválido' using errcode = '22023';
+  end if;
+  perform private.lock_profile(player);
+  if wear.item is null or starts_with(wear.item, prefix) and private.owned(player, wear.item) then
+    update private.profiles as p set
+      frame = case when wear.slot = 'frame' then wear.item else p.frame end,
+      title = case when wear.slot = 'title' then wear.item else p.title end
+    where p.account = player;
+  end if;
+  return private.worn(player);
+end $$;
+
+-- A de antes, mais o que a pessoa usa e se a loja está aberta.
+create or replace function private.my_progress() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  player uuid := private.me();
+  profile private.profiles;
+  current_level integer;
+  floor_xp integer;
+begin
+  perform private.apply_pending(player);
+  select * into profile from private.profiles as p where p.account = player;
+  profile.xp := coalesce(profile.xp, 0);
+  current_level := private.level_of(profile.xp);
+  floor_xp := private.level_start(current_level);
+  return jsonb_build_object(
+    'on', private.value_of('xp_on') is not distinct from '1',
+    'xp', profile.xp,
+    'level', current_level,
+    'topLevel', coalesce(profile.top_level, current_level),
+    'have', profile.xp - floor_xp,
+    'need', private.level_start(current_level + 1) - floor_xp,
+    'nextLoss', case when private.value_of('leave_on') = '1' then private.leave_cost(player, now()) end,
+    'nickname', private.nickname_of(player),
+    'nicknameFreeAt', private.nickname_free_at(player),
+    'coins', private.shown_coins(player),
+    'card', private.card_state(player),
+    'achievements', private.achievements_open(),
+    'worn', private.worn(player),
+    'shop', private.shop_open(),
+    'games', (
+      select coalesce(jsonb_agg(private.game_json(g) order by g.ended_at desc, g.applied_at desc), '[]')
+      from (select l.* from private.xp_log as l where l.account = player order by l.ended_at desc, l.applied_at desc limit 10) as g
+    ),
+    'losses', (
+      select coalesce(jsonb_agg(private.game_json(l) order by l.applied_at), '[]') from private.xp_log as l
+      where l.account = player and l.reason = 'LEFT' and l.applied_at > coalesce(profile.losses_seen_at, '-infinity')
+    )
+  );
+end $$;
+
+-- A de antes, mais a moldura e o título. O servidor do jogo que não os conhece os ignora.
+create or replace function private.seat_card(account uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'level', case
+      when private.value_of('xp_on') = '1'
+      then private.level_of(coalesce((select p.xp from private.profiles as p where p.account = seat_card.account), 0))
+    end,
+    'nickname', private.nickname_of(seat_card.account)
+  ) || private.worn(seat_card.account)
+$$;
+
 create function public.buy(item text, price integer) returns jsonb
 language sql security invoker set search_path = '' as $$ select private.buy(item, price) $$;
+create function public.wear(slot text, item text) returns jsonb
+language sql security invoker set search_path = '' as $$ select private.wear(slot, item) $$;
 
 revoke all on function
   private.shop_open(), private.shop_items(), private.owned(uuid, text), private.times_bought(uuid, text), private.buy(text, integer),
-  public.buy(text, integer)
+  private.worn(uuid), private.wear(text, text), public.buy(text, integer), public.wear(text, text)
 from public, anon, authenticated, service_role;
-grant execute on function private.buy(text, integer), public.buy(text, integer) to authenticated;
+-- As trocadas acima guardam a permissão que já tinham.
+grant execute on function private.buy(text, integer), private.wear(text, text), public.buy(text, integer), public.wear(text, text) to authenticated;

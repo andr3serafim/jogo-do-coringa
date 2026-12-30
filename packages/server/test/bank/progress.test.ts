@@ -30,6 +30,8 @@ interface Progress {
   coins: number | null;
   card: { open: boolean; turned: number } | null;
   achievements: boolean;
+  worn: { frame: string | null; title: string | null };
+  shop: boolean;
   games: Game[];
   losses: Game[];
 }
@@ -77,6 +79,7 @@ describe('quem pode chamar', () => {
     ['turn_card(1)', ['authenticated']],
     ['my_achievements()', ['authenticated']],
     [`buy('nada', 1)`, ['authenticated']],
+    [`wear('frame', null)`, ['authenticated']],
     [`seat_card('00000000-0000-4000-8000-000000000000')`, ['service_role']],
     ['xp_table()', ['service_role']],
   ] as [string, Role[]][])('%s: só %s', async (fn, allowed) => {
@@ -89,7 +92,7 @@ describe('quem pode chamar', () => {
   });
 
   it('sem sessão, nada', async () => {
-    for (const fn of ['my_progress()', 'dismiss_losses(now())', `record_training('a1', 'facil')`, 'my_wallet()', 'turn_card(1)', 'my_achievements()', `buy('nada', 1)`]) {
+    for (const fn of ['my_progress()', 'dismiss_losses(now())', `record_training('a1', 'facil')`, 'my_wallet()', 'turn_card(1)', 'my_achievements()', `buy('nada', 1)`, `wear('frame', null)`]) {
       expect((await bank.as('authenticated', `select public.${fn}`)).code).toBe('42501');
     }
   });
@@ -117,6 +120,8 @@ describe('o progresso', () => {
       coins: null,
       card: null,
       achievements: false,
+      worn: { frame: null, title: null },
+      shop: false,
       games: [],
       losses: [],
     });
@@ -268,17 +273,18 @@ describe('o treino', () => {
 });
 
 describe('o que o servidor do jogo pergunta', () => {
-  const card = (account: string): Promise<{ level: number | null; nickname: string | null }> => call('service_role', 'seat_card($1)', [account]);
+  const card = (account: string): Promise<unknown> => call('service_role', 'seat_card($1)', [account]);
+  const NOTHING = { frame: null, title: null };
 
   it('o nível da cadeira: o da conta, 1 para quem ainda não tem perfil', async () => {
     await bank.give(ana, 1320);
-    expect(await card(ana)).toEqual({ level: 5, nickname: null });
-    expect(await card(bia)).toEqual({ level: 1, nickname: null });
+    expect(await card(ana)).toEqual({ level: 5, nickname: null, ...NOTHING });
+    expect(await card(bia)).toEqual({ level: 1, nickname: null, ...NOTHING });
   });
 
   it('com o XP desligado não há nível', async () => {
     await bank.set('xp_on', 0, '-infinity');
-    expect(await card(ana)).toEqual({ level: null, nickname: null });
+    expect(await card(ana)).toEqual({ level: null, nickname: null, ...NOTHING });
   });
 
   it('quanto a partida vale', async () => {
