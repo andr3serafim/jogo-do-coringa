@@ -417,3 +417,62 @@ describe('usar', () => {
     expect((await progress()).shop).toBe(false);
   });
 });
+
+describe('a carteira', () => {
+  interface Move {
+    reason: string;
+    coins: number;
+    items: Record<string, number>;
+  }
+  const wallet = (): Promise<{ coins: number | null; shop: ShopItem[] | null; log: Move[] }> => call('my_wallet()');
+
+  it('com a loja aberta, traz o catálogo na ordem dele', async () => {
+    expect((await wallet()).shop).toEqual(SHOP);
+  });
+
+  it.each(['shop_on', 'coins_on'])('com %s desligado, não há loja', async (key) => {
+    await bank.set(key, 0, '-infinity');
+    expect((await wallet()).shop).toBeNull();
+  });
+
+  it('a compra no extrato: os guizos e o item, sem a fonte nem a conta', async () => {
+    await gift('teste', 500);
+    await buy(BORBOLETA, 200);
+    const seen = await wallet();
+    expect(seen.log[0]).toEqual({
+      reason: 'BUY',
+      level: null,
+      card: null,
+      won: null,
+      achievement: null,
+      coins: -200,
+      items: { [BORBOLETA]: 1 },
+      at: expect.any(String) as string,
+    });
+    for (const secret of [ana, 'compra']) expect(JSON.stringify(seen)).not.toContain(secret);
+  });
+
+  it('na mesma hora, a medalha fica acima da compra que a deu', async () => {
+    await bank.set('achievements_on', 1, '-infinity');
+    await gift('teste', 500, { 'titulo-a': 1, 'titulo-b': 1 });
+    await buy(BORBOLETA, 200);
+    await bank.query('update private.wallet_log set at = now()');
+    const reasons = (await wallet()).log.map(({ reason }) => reason);
+    expect(reasons.filter((reason) => reason !== 'GIFT')).toEqual(['ACHIEVEMENT', 'BUY']);
+    expect(reasons.at(-1)).toBe('BUY');
+  });
+
+  it('o catálogo estragado fecha a loja e avisa no log, sem derrubar a carteira', async () => {
+    await gift('teste', 500);
+    await reprice('moldura-casa', 0);
+    expect(await wallet()).toMatchObject({ coins: 500, shop: null, log: [{ reason: 'GIFT' }] });
+    expect(bank.warnings).toEqual(['loja fechada: 22000']);
+  });
+
+  it('com a loja desligada, o catálogo estragado não avisa nada', async () => {
+    await bank.set('shop_on', 0, '-infinity');
+    await reprice('moldura-casa', 0);
+    expect((await wallet()).shop).toBeNull();
+    expect(bank.warnings).toEqual([]);
+  });
+});
