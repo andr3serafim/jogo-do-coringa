@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { hourKey } from '../../src/core/queue-stats.ts';
 import type { RoomRecord } from '../../src/core/types.ts';
 import { handle } from '../../src/worker/router.ts';
-import { get, makeRoom, open, openQueue, uniqueIp } from './helpers.ts';
+import { get, makeRoom, open, openQueue, uniqueIp, withinMinute } from './helpers.ts';
 import type { QueueTestSocket, TestSocket } from './helpers.ts';
 
 const queue = () => env.QUEUE.getByName('casual');
@@ -188,16 +188,12 @@ describe('recusas', () => {
   });
 
   it('a partir da 21ª conexão do mesmo IP no minuto, 4029', async () => {
-    const ip = uniqueIp();
-    for (let i = 0; i < 40; i += 1) {
+    await withinMinute(async (ip) => {
       // De outra origem para não encher a fila: o limite vem antes dela.
-      const socket = await openQueue({ 'cf-connecting-ip': ip, Origin: 'https://evil.example' });
-      if ((await socket.waitClosed()).code === 4029) {
-        expect(i).toBeGreaterThanOrEqual(20);
-        return;
-      }
-    }
-    throw new Error('o limite nunca estourou');
+      const connect = async () => (await (await openQueue({ 'cf-connecting-ip': ip, Origin: 'https://evil.example' })).waitClosed()).code;
+      for (let i = 1; i <= 20; i += 1) expect(await connect(), `conexão ${i}`).toBe(4003);
+      expect(await connect()).toBe(4029);
+    });
   });
 
   it('teto do dia: 80 salas hoje barram; 80 ontem não', async () => {

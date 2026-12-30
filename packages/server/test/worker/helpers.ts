@@ -22,6 +22,23 @@ export function uniqueIp(): string {
   return `10.1.${Math.floor(ipCounter / 250)}.${(ipCounter % 250) + 1}`;
 }
 
+const clockMinute = (): number => Math.floor(Date.now() / 60_000);
+
+/**
+ * Prova um limite por minuto com um IP novo. O limitador dos testes (miniflare) conta por minuto do relógio e zera todas as contas na virada: se
+ * `attempt` falha e a virada passou no meio dela, vale a segunda tentativa, com outro IP e um minuto quase inteiro pela frente. Fora da virada, a
+ * primeira falha já é a do teste. Quem espia (`vi.spyOn`) limpa o espião no começo da tentativa.
+ */
+export async function withinMinute(attempt: (ip: string) => Promise<void>): Promise<void> {
+  const started = clockMinute();
+  try {
+    await attempt(uniqueIp());
+  } catch (error) {
+    if (clockMinute() === started) throw error;
+    await attempt(uniqueIp());
+  }
+}
+
 export function post(path: string, body: unknown, ip: string = uniqueIp(), headers: Record<string, string> = {}): Promise<Response> {
   return SELF.fetch(`https://x${path}`, {
     method: 'POST',
