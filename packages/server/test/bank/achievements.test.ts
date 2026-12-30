@@ -98,9 +98,32 @@ describe('o catálogo', () => {
     expect(await bank.query(`select value from private.game_values where key = 'achievements_on'`)).toEqual([{ value: 0 }]);
   });
 
-  it('31 conquistas, 51 medalhas e 1.725 guizos', async () => {
+  it('o Colecionador entra numa versão nova da lista, no fim, e a de antes fica como estava', async () => {
+    const migrated = await Bank.open();
+    const versions = await migrated.query<{ value: Achievement[]; first: boolean }>(
+      `select value, since = '-infinity' as first from private.game_values where key = 'achievements' order by since`,
+    );
+    await migrated.close();
+    expect(versions.map(({ value, first }) => [value.length, first])).toEqual([
+      [31, true],
+      [32, false],
+    ]);
+    expect(versions[1]!.value).toEqual([
+      ...versions[0]!.value,
+      {
+        id: 'colecionador',
+        steps: [
+          { goal: 3, medal: 'bronze', coins: 15 },
+          { goal: 8, medal: 'prata', coins: 40 },
+          { goal: 15, medal: 'ouro', coins: 75 },
+        ],
+      },
+    ]);
+  }, 60_000);
+
+  it('32 conquistas, 54 medalhas e 1.855 guizos', async () => {
     const steps = (await catalog()).flatMap((one) => one.steps);
-    expect([(await catalog()).length, steps.length, steps.reduce((sum, { coins }) => sum + coins, 0)]).toEqual([31, 51, 1725]);
+    expect([(await catalog()).length, steps.length, steps.reduce((sum, { coins }) => sum + coins, 0)]).toEqual([32, 54, 1855]);
   });
 
   it('toda conquista tem contagem, e toda contagem está no catálogo', async () => {
@@ -607,6 +630,75 @@ describe('a entrega', () => {
   });
 });
 
+describe('o Colecionador', () => {
+  const BRONZE: Won = { id: 'colecionador', step: 1, medal: 'bronze', coins: 15, items: {} };
+  const CASA = 'moldura-casa';
+  const gift = (reason: string, items: Record<string, number>, coins = 0): Promise<unknown> =>
+    bank.query(`select private.deliver($1, 'autor:' || $2, 'GIFT', $3, $4::jsonb)`, [ana, reason, coins, JSON.stringify(items)]);
+  const buy = (item: string, price: number): Promise<{ result: string; achievements: Won[]; wallet: { coins: number } }> => call('buy($1, $2)', [item, price]);
+  const medal = async (): Promise<unknown> => (await bank.achievements(ana)).find(({ medal: name }) => name === 'colecionador:1');
+
+  beforeEach(async () => {
+    await turnOn();
+    await bank.set('shop_on', 1, '-infinity');
+  });
+
+  it('conta os itens diferentes que a pessoa tem agora, e só os que são para sempre', async () => {
+    await gift('um', { 'moldura-a': 1, 'titulo-a': 2, 'deck-a': 1, 'coringa-a': 1, ovo: 1, broa: 3, 'meia-moldura-a': 1 });
+    expect(await countOf('colecionador')).toEqual({ best: 4, current: 4 });
+    await gift('dois', { 'titulo-a': 1, 'titulo-b': 1 });
+    expect(await countOf('colecionador')).toEqual({ best: 5, current: 5 });
+    await gift('volta', { 'moldura-a': -1, 'titulo-a': -1 });
+    expect(await countOf('colecionador')).toEqual({ best: 4, current: 4 });
+  });
+
+  it('o terceiro item, comprado: o bronze vem na resposta, já no saldo, e a repetida o traz de novo', async () => {
+    await gift('titulos', { 'titulo-a': 1, 'titulo-b': 1 }, 500);
+    const first = await buy(CASA, 400);
+    expect(first).toMatchObject({ result: 'YOURS', achievements: [BRONZE], wallet: { coins: 115 } });
+    expect(await medal()).toMatchObject({ coins: 15, cause: 'compra:moldura-casa:1' });
+    expect(await buy(CASA, 400)).toEqual(first);
+  });
+
+  it('a compra que não chega à meta não dá nada', async () => {
+    await gift('titulo', { 'titulo-a': 1, ovo: 1 }, 500);
+    expect((await buy(CASA, 400)).achievements).toEqual([]);
+    expect(await medal()).toBeUndefined();
+  });
+
+  it('o item devolvido depois não leva a medalha, e comprá-lo de novo não a paga outra vez', async () => {
+    await gift('titulos', { 'titulo-a': 1, 'titulo-b': 1 }, 800);
+    await buy(CASA, 400);
+    const before = await medal();
+    await gift('devolucao', { [CASA]: -1 }, 400);
+    await visit();
+    expect(await countOf('colecionador')).toEqual({ best: 2, current: 2 });
+    expect(await medal()).toEqual(before);
+    expect(await buy(CASA, 400)).toMatchObject({ result: 'YOURS', achievements: [], wallet: { coins: 415 } });
+    expect(await medal()).toEqual(before);
+  });
+
+  it('o terceiro item vindo de uma conquista: o bronze sai na pergunta seguinte, sem causa', async () => {
+    await change('estreia', ([step]) => [{ ...step!, items: { 'titulo-novo': 1 } }]);
+    await gift('titulos', { 'titulo-a': 1, 'titulo-b': 1 });
+    await play();
+    expect(await paid()).toMatchObject({ 'estreia:1:titulo-novo': { 'titulo-novo': 1 } });
+    expect(await medal()).toBeUndefined();
+    await visit();
+    expect(await medal()).toMatchObject({ coins: 15, cause: null });
+  });
+
+  it('o título que o recibo por aplicar dá na hora da compra não faz o bronze parecer dela', async () => {
+    await change('estreia', ([step]) => [{ ...step!, items: { 'titulo-novo': 1 } }]);
+    await gift('titulos', { 'titulo-a': 1, 'titulo-b': 1 }, 500);
+    await bank.set('xp_on', 0, '-infinity');
+    await play();
+    await bank.set('xp_on', 1, '-infinity');
+    expect(await buy(CASA, 400)).toMatchObject({ result: 'YOURS', achievements: [] });
+    expect(await medal()).toMatchObject({ coins: 15, cause: null });
+  });
+});
+
 describe('o que a web lê', () => {
   beforeEach(turnOn);
 
@@ -624,7 +716,7 @@ describe('o que a web lê', () => {
   const DA_CASA: Won = { id: 'da-casa', step: 1, medal: 'bronze', coins: 10, items: {} };
 
   describe('a tela das conquistas', () => {
-    it('conta nova: as 31 na ordem do catálogo, tudo por ganhar, e das secretas só que existem', async () => {
+    it('conta nova: as 32 na ordem do catálogo, tudo por ganhar, e das secretas só que existem', async () => {
       const expected = (await catalog()).map(({ id, secret, steps }) =>
         secret ? { secret } : { id, secret: false, have: 0, steps: steps.map((step) => ({ ...step, items: step.items ?? {}, at: null })) },
       );
@@ -849,7 +941,7 @@ describe('o que a web lê', () => {
 describe('o que falta e o que é dos outros', () => {
   it('conta sem partida nenhuma: tudo zero', async () => {
     expect(await done()).toEqual({});
-    expect(await counts()).toHaveLength(31);
+    expect(await counts()).toHaveLength(32);
   });
 
   it('recibo sem nenhum feito: as jogadas ficam em zero, e a partida conta', async () => {

@@ -112,8 +112,8 @@ private.owned(player uuid, item text) returns boolean   -- a soma do item no ext
 
 `shop_items` dá erro `22000` se o catálogo falta, não é lista, está vazio, repete um `id` ou tem preço que não é inteiro maior que zero. Uma vitrine futura entra com a data dela: `game_values` já escolhe a linha pela hora.
 
-- [ ] **Testes que falham:** `shop_open` só com os dois interruptores em 1; `owned` com o item dado, dado e tirado, e nunca dado; cada catálogo estragado da frase acima → `22000`; um preço novo com `since` no futuro não vale agora.
-- [ ] Rodar `pnpm --filter @coringa/server exec vitest run test/bank/shop.test.ts`. Esperado: falha, "function private.shop_open() does not exist". Escrever; ver passar. Commit.
+- [x] **Testes que falham:** `shop_open` só com os dois interruptores em 1; `owned` com o item dado, dado e tirado, e nunca dado; cada catálogo estragado da frase acima → `22000`; um preço novo com `since` no futuro não vale agora.
+- [x] Rodar `pnpm --filter @coringa/server exec vitest run test/bank/shop.test.ts`. Esperado: falha, "function private.shop_open() does not exist". Escrever; ver passar. Commit.
 
 ### Tarefa 2: comprar
 
@@ -138,12 +138,12 @@ A ordem importa:
 
 `achievements` é `won_by` com a fonte da última compra daquele item, também na repetida, e vazia se ele não veio de compra. **O `n` existe por causa da devolução à mão:** com a fonte fixa, quem devolveu e comprou de novo leria "É sua!" sem receber nada.
 
-- [ ] **Testes que falham, pagar uma vez:** 500 guizos, `buy('moldura-borboleta', 200)` → `YOURS`, saldo 300, uma linha `compra:moldura-borboleta:1` de −200 com o item; o mesmo pedido de novo → `YOURS`, saldo 300, uma linha; de novo com o preço já em 250 → `YOURS`, saldo 300; com a loja já
+- [x] **Testes que falham, pagar uma vez:** 500 guizos, `buy('moldura-borboleta', 200)` → `YOURS`, saldo 300, uma linha `compra:moldura-borboleta:1` de −200 com o item; o mesmo pedido de novo → `YOURS`, saldo 300, uma linha; de novo com o preço já em 250 → `YOURS`, saldo 300; com a loja já
   desligada → `YOURS`, saldo 300; o item ganho por presente → `YOURS`, sem linha `BUY`.
-- [ ] **Testes que falham, recusar:** preço mudado para 250 → `PRICE` com `price` 250, e nada escrito; 199 guizos → `SHORT`; exatos 200 → `YOURS` e saldo 0; loja desligada, `ovo`, `titulo-cem-risos` e `nada` → `GONE`; catálogo estragado → `22000`, e o saldo igual.
-- [ ] **Testes que falham, o resto:** com as conquistas desligadas, 195 guizos e um recibo de vitória de 13 por aplicar → compra de 200 dá `YOURS`, e sobram 8; devolvida à mão (`autor:devolucao`, +200 e o item −1) → comprar de novo cobra e escreve `compra:moldura-borboleta:2`; visitante → `42501`; bloqueada → `BLOCK`; conta excluída com a
+- [x] **Testes que falham, recusar:** preço mudado para 250 → `PRICE` com `price` 250, e nada escrito; 199 guizos → `SHORT`; exatos 200 → `YOURS` e saldo 0; loja desligada, `ovo`, `titulo-cem-risos` e `nada` → `GONE`; catálogo estragado → `22000`, e o saldo igual.
+- [x] **Testes que falham, o resto:** com as conquistas desligadas, 195 guizos e um recibo de vitória de 13 por aplicar → compra de 200 dá `YOURS`, e sobram 8; devolvida à mão (`autor:devolucao`, +200 e o item −1) → comprar de novo cobra e escreve `compra:moldura-borboleta:2`; visitante → `42501`; bloqueada → `BLOCK`; conta excluída com a
   sessão aberta → `GONE`, sem linha; uma medalha já devida antes da compra sai com causa nula, soma ao saldo e não está no `achievements` da resposta.
-- [ ] Ver falhar, escrever, ver passar com `wallet.test.ts` e `card.test.ts`, que não mudam. Commit.
+- [x] Ver falhar, escrever, ver passar com `wallet.test.ts` e `card.test.ts`, que não mudam. Commit.
 
 ### Tarefa 3: usar
 
@@ -158,10 +158,10 @@ public.wear(slot text, item text) returns jsonb -- slot: 'frame' ou 'title'; ite
 
 `my_progress` ganha `worn` e `shop` (`shop_open()`). `seat_card` passa a ser o de hoje com `|| private.worn(account)`. **O servidor do jogo no ar ignora os campos novos**, então o banco pode ir antes.
 
-- [ ] **Testes que falham, `wear`:** a moldura que é dela → em uso; a que não é, um título no lugar da moldura e um id inventado → fica a de antes; nulo → sem moldura; a moldura não mexe no título; `slot` `deck` → `22023`; bloqueada → `BLOCK`.
-- [ ] **Testes que falham, o item que foi embora:** moldura em uso e presente desfeito (−1) → `frame` nulo em `my_progress` e em `seat_card`; o título continua.
-- [ ] **Testes que falham, quem lê:** `seat_card` com o XP desligado → `level` nulo e a moldura presente; conta sem perfil → tudo nulo, sem erro; `authenticated` não chama `seat_card` nem as de `private`; `my_progress` igual ao da E4, mais `worn` e `shop`.
-- [ ] Ver falhar, escrever, ver passar com `progress.test.ts`. Commit.
+- [x] **Testes que falham, `wear`:** a moldura que é dela → em uso; a que não é, um título no lugar da moldura e um id inventado → fica a de antes; nulo → sem moldura; a moldura não mexe no título; `slot` `deck` → `22023`; bloqueada → `BLOCK`.
+- [x] **Testes que falham, o item que foi embora:** moldura em uso e presente desfeito (−1) → `frame` nulo em `my_progress` e em `seat_card`; o título continua.
+- [x] **Testes que falham, quem lê:** `seat_card` com o XP desligado → `level` nulo e a moldura presente; conta sem perfil → tudo nulo, sem erro; `authenticated` não chama `seat_card` nem as de `private`; `my_progress` igual ao da E4, mais `worn` e `shop`.
+- [x] Ver falhar, escrever, ver passar com `progress.test.ts`. Commit.
 
 ### Tarefa 4: o extrato e o Colecionador
 
@@ -178,21 +178,21 @@ select 'achievements', private.value_of('achievements') || '[{"id": "colecionado
 **A conquista já fica valendo ao aplicar**, porque `achievements_on` está em 1. A web de hoje ignora o `id` que não conhece, e em 30/12/2026 nenhuma conta tinha item. A web passa a mostrá-la na
 Entrega 2, com a figura e o texto juntos. O ouro só se alcança quando houver 15 itens: hoje são 11, contando a do Almanaque e os quatro títulos de conquista.
 
-- [ ] **Testes que falham, o Colecionador:** dois títulos e uma compra → a resposta de `buy` traz o bronze, o saldo já soma os 15, a causa é a compra, e a repetida traz o bronze de novo; o ovo não conta; dois do mesmo item contam um; item devolvido depois → a medalha fica; o terceiro item vindo de conquista → pago na pergunta seguinte, com causa nula.
-- [ ] **Testes que falham, a carteira:** `shop` nulo com a loja fechada e na ordem do catálogo com ela aberta; a linha da compra sem fonte, sala nem conta; o bronze acima da compra; catálogo da loja estragado → `my_wallet` responde, com `shop` nulo e um aviso "loja fechada" no log, porque a Jornada não pode cair por causa dele.
-- [ ] O teste que casa o catálogo com a contagem (`achievements.test.ts`) passa com 32. Ver falhar, escrever, ver passar. Commit.
+- [x] **Testes que falham, o Colecionador:** dois títulos e uma compra → a resposta de `buy` traz o bronze, o saldo já soma os 15, a causa é a compra, e a repetida traz o bronze de novo; o ovo não conta; dois do mesmo item contam um; item devolvido depois → a medalha fica; o terceiro item vindo de conquista → pago na pergunta seguinte, com causa nula.
+- [x] **Testes que falham, a carteira:** `shop` nulo com a loja fechada e na ordem do catálogo com ela aberta; a linha da compra sem fonte, sala nem conta; o bronze acima da compra; catálogo da loja estragado → `my_wallet` responde, com `shop` nulo e um aviso "loja fechada" no log, porque a Jornada não pode cair por causa dele.
+- [x] O teste que casa o catálogo com a contagem (`achievements.test.ts`) passa com 32. Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 5: os documentos, a prova e o banco de verdade
 
-- [ ] `supabase/LEIAME.md`: `buy`, `wear` e as duas colunas; ligar e desligar por `shop_on`; mudar um preço insere a lista inteira de novo; tirar um item da lista não o tira de quem comprou; **o `id` nunca muda**; devolver uma compra à mão são os guizos de volta e o item −1, no mesmo `deliver`.
-- [ ] `numeros-do-jogo.sql`: quantas contas têm cada item e quantos guizos ele tirou de circulação, só totais.
-- [ ] Repositório das cópias, numa branch: uma linha `BUY` e um perfil com moldura e título em `test/origem.sql`, os valores novos em `test/copia.sh` e, em `test/disputa.sh`, duas compras ao mesmo tempo do mesmo item e duas de itens diferentes com saldo para uma só. Esperado: uma linha paga em cada caso, e saldo nunca
+- [x] `supabase/LEIAME.md`: `buy`, `wear` e as duas colunas; ligar e desligar por `shop_on`; mudar um preço insere a lista inteira de novo; tirar um item da lista não o tira de quem comprou; **o `id` nunca muda**; devolver uma compra à mão são os guizos de volta e o item −1, no mesmo `deliver`.
+- [x] `numeros-do-jogo.sql`: quantas contas têm cada item e quantos guizos ele tirou de circulação, só totais.
+- [x] Repositório das cópias, numa branch: uma linha `BUY` e um perfil com moldura e título em `test/origem.sql`, os valores novos em `test/copia.sh` e, em `test/disputa.sh`, duas compras ao mesmo tempo do mesmo item e duas de itens diferentes com saldo para uma só. Esperado: uma linha paga em cada caso, e saldo nunca
   negativo. Rodar `testes.yml` com a branch da migração. Esperado: verde.
-- [ ] Advisor, push e PR para a `main`. Esperado: `check` e `e2e` verdes.
-- [ ] **Com o sim do autor:** a migração inteira num bloco que termina em erro e se desfaz, com uma conta de mentira que compra, repete, usa e devolve. Conferir depois que `profiles.frame` não existe.
-- [ ] Contar, só lendo, as contas com três itens ou mais: elas ganham o bronze na próxima pergunta. Esperado: nenhuma; se houver, dizer ao autor antes.
-- [ ] `copia.yml`, verde. Aplicar, e renomear o arquivo com o número do banco. Conferir: `shop_on` em 0, nenhuma linha `BUY`, saldos iguais aos de antes, nenhum "conquistas pendentes" no log. Verificador de segurança: só "RLS ligada sem regra".
-- [ ] Outra `copia.yml` e, com ela verde, `ensaio.yml`. Merge dos dois PRs, com o sim do autor.
+- [x] Advisor, push e PR para a `main`. Esperado: `check` e `e2e` verdes.
+- [x] **Com o sim do autor:** a migração inteira num bloco que termina em erro e se desfaz, com uma conta de mentira que compra, repete, usa e devolve. Conferir depois que `profiles.frame` não existe.
+- [x] Contar, só lendo, as contas com três itens ou mais: elas ganham o bronze na próxima pergunta. Esperado: nenhuma; se houver, dizer ao autor antes.
+- [x] `copia.yml`, verde. Aplicar, e renomear o arquivo com o número do banco. Conferir: `shop_on` em 0, nenhuma linha `BUY`, saldos iguais aos de antes, nenhum "conquistas pendentes" no log. Verificador de segurança: só "RLS ligada sem regra".
+- [x] Outra `copia.yml` e, com ela verde, `ensaio.yml`. Merge dos dois PRs, com o sim do autor.
 
 ---
 
