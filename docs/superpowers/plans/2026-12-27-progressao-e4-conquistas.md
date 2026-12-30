@@ -461,9 +461,28 @@ export function askAchievements(controller: AccountController): Promise<Achievem
 
 ### Tarefa 14: conferir e enviar
 
-- [ ] O contrato com o banco de verdade: as migrações num Postgres descartável, com uma conta que ganha as 31, e a web lê `my_achievements`, `my_progress`, `turn_card` e `my_wallet` sem perder nem mudar nada; também com as conquistas desligadas e com o banco da E3.
-- [ ] De verdade, ao lado do protótipo: a tela em 390 e 1366 (verde) e em 360 (rosa), a Jornada em 390, o fim da partida com uma, quatro e oito em 360 e 1366, e a 7ª Carta. Anotar aqui o que saiu diferente, para o autor aprovar.
-- [ ] Advisor, push e PR contra a `main`, sem mesclar. Esperado: `check` e `e2e` verdes.
+- [x] O contrato com o banco de verdade: as migrações num Postgres descartável, com uma conta que ganha as 31, e a web lê `my_achievements`, `my_progress`, `turn_card` e `my_wallet` sem perder nem mudar nada; também com as conquistas desligadas e com o banco da E3.
+- [x] De verdade, ao lado do protótipo: a tela em 390 e 1366 (verde) e em 360 (rosa), a Jornada em 390, o fim da partida com uma, quatro e oito em 360 e 1366, e a 7ª Carta. Anotar aqui o que saiu diferente, para o autor aprovar.
+- [x] Advisor, push e PR contra a `main`, sem mesclar. Esperado: `check` e `e2e` verdes.
+
+**Feito em 29/12/2026. Nada precisou de conserto.** O PR desta tarefa só marca o plano e segue a regra do autor: mesclado com a CI verde.
+
+- **O contrato:** 200 partidas, três treinos e três Cartas dão as 31, com 51 medalhas, 1.725 guizos e os quatro títulos, e cada medalha aparece uma vez, na partida, no treino ou na carta que a deu. A web lê tudo sem perder nem mudar nada; do que o banco manda, só não usa
+  `topLevel`, que é da E2, e `secret`, que ela já sabe. Desligadas, as respostas são as do banco da E3, e ligar depois paga o mesmo que ligar desde o começo.
+- **Ao lado do protótipo,** com os mesmos dados e a mesma data: 125 painéis comparados peça a peça (texto, lugar, tamanho, letra e cor), 111 idênticos. Nos outros 14: os itens 3 e 5 abaixo; a miniatura e a cor da linha do título, que o PR 132 mudou em todo o menu; e o que não se vê, os invólucros da comemoração do nível e a região viva da Carta (Tarefa 12). A letra do retrato saiu vazia porque a conferência roda sem o nome da conta. Fora dos painéis, só o pano novo do menu (PR 132).
+
+**O que saiu diferente do protótipo, aprovado pelo autor em 29/12/2026, os oito itens:**
+
+1. No celular, com medalha e "Não deu para guardar esta partida.", a história da partida dá lugar aos botões (Tarefa 9).
+2. Ao subir de nível, "e mais 3" só abre a lista depois da comemoração (Tarefa 9).
+3. A secreta já ganha vem antes da "???"; no protótipo valia a ordem do catálogo, e quem só tinha "Dois raios" via a "???" primeiro. Achado nesta tarefa.
+4. Em `/conquistas`, a conta bloqueada vê o aviso do bloqueio (Tarefa 10).
+5. O painel da Jornada com três medalhas guarda sempre o lugar de nomes em duas linhas: até 19 px a mais (Tarefa 11).
+6. Com duas medalhas, duas colunas (Tarefa 11).
+7. "Ver todas" já funciona durante a espera (Tarefa 11).
+8. Com os guizos desligados e as conquistas ligadas, a linha do Início diz "Nível e conquistas" (Tarefa 11).
+
+A regra de altura do W.O. (Tarefa 13) já tinha sido aprovada no mesmo dia. O painel da 7ª Carta com uma medalha tem a mesma altura do protótipo; com duas, que o protótipo não tinha, ele cresce mais (Tarefa 12).
 
 ## A `/privacidade`
 
