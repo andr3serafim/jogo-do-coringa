@@ -26,6 +26,20 @@ interface ShopItem {
   id: string;
   price: number;
 }
+/** Uma medalha que a compra deu. */
+interface Won {
+  id: string;
+  step: number;
+  medal: string;
+  coins: number;
+  items: Record<string, number>;
+}
+interface Bought {
+  result: 'YOURS' | 'PRICE' | 'SHORT' | 'GONE';
+  price: number | null;
+  achievements: Won[];
+  wallet: { coins: number | null; items: Record<string, number> };
+}
 
 const BORBOLETA = 'moldura-borboleta';
 /** A vitrine aprovada em 30/12/2026, na ordem da tela. */
@@ -43,6 +57,22 @@ const inside = async <T>(sql: string, params: unknown[] = []): Promise<T> => (aw
 /** Um presente do autor, ou uma devolução, com guizos, itens ou os dois. */
 const gift = (reason: string, coins: number, items: Record<string, number> = {}, account = ana): Promise<boolean> =>
   inside('deliver($1, $2, $3, $4, $5::jsonb)', [account, `autor:${reason}`, 'GIFT', coins, JSON.stringify(items)]);
+
+/** Chama uma função pública como a web o faz; a recusa vira o código do erro. */
+async function call<T>(sql: string, params: unknown[] = [], account = ana): Promise<T> {
+  const { rows, code } = await bank.as<{ out: T }>('authenticated', `select public.${sql} as out`, params, account);
+  if (code !== undefined) throw new Error(code);
+  return rows[0]!.out;
+}
+/** Compra pelo preço que a pessoa viu. */
+const buy = (item: string | null, price: number | null, account = ana): Promise<Bought> => call('buy($1, $2)', [item, price], account);
+/** As linhas de compra da Ana, da mais velha para a mais nova. */
+const purchases = async (): Promise<unknown[]> =>
+  (await bank.wallet(ana)).filter(({ reason }) => reason === 'BUY').map(({ source, coins, items }) => ({ source, coins, items }));
+const coins = (account = ana): Promise<number> => inside('coins_of($1)', [account]);
+/** Muda o preço de um item no catálogo. */
+const reprice = (id: string, price: number): Promise<void> =>
+  bank.set('shop', SHOP.map((item) => (item.id === id ? { id, price } : item)), '-infinity');
 
 describe('o catálogo', () => {
   it('a migração deixa a loja desligada, com a vitrine aprovada', async () => {
@@ -122,5 +152,160 @@ describe('o que é de quem', () => {
   it('nada não é de ninguém', async () => {
     await gift('presente', 5);
     expect(await owned(null)).toBe(false);
+  });
+});
+
+describe('comprar', () => {
+  const LINE = { source: `compra:${BORBOLETA}:1`, coins: -200, items: { [BORBOLETA]: 1 } };
+
+  describe('paga uma vez', () => {
+    beforeEach(() => gift('teste', 500));
+
+    it('com guizos: o item entra, e o preço sai, numa linha só', async () => {
+      expect(await buy(BORBOLETA, 200)).toMatchObject({ result: 'YOURS', price: null, achievements: [], wallet: { coins: 300, items: { [BORBOLETA]: 1 } } });
+      expect(await purchases()).toEqual([LINE]);
+    });
+
+    it('a resposta que se perdeu volta igual, sem cobrar', async () => {
+      const first = await buy(BORBOLETA, 200);
+      expect(await buy(BORBOLETA, 200)).toEqual(first);
+      expect(await purchases()).toEqual([LINE]);
+    });
+
+    it.each<[string, () => Promise<unknown>]>([
+      ['o preço mudou', () => reprice(BORBOLETA, 250)],
+      ['o item saiu da vitrine', () => bank.set('shop', SHOP.slice(1), '-infinity')],
+      ['a loja fechou', () => bank.set('shop_on', 0, '-infinity')],
+      ['o catálogo estragou', () => bank.set('shop', 'lixo', '-infinity')],
+    ])('pedir de novo quando %s: segue sendo dela, sem cobrar', async (_, change) => {
+      await buy(BORBOLETA, 200);
+      await change();
+      expect(await buy(BORBOLETA, 200)).toMatchObject({ result: 'YOURS', price: null, wallet: { coins: 300 } });
+      expect(await purchases()).toEqual([LINE]);
+    });
+
+    it('o que veio de presente já é dela: nada a cobrar', async () => {
+      await gift('presente', 0, { [BORBOLETA]: 1 });
+      expect(await buy(BORBOLETA, 200)).toMatchObject({ result: 'YOURS', achievements: [], wallet: { coins: 500 } });
+      expect(await purchases()).toEqual([]);
+    });
+
+    it('a de um não é do outro', async () => {
+      await gift('teste', 200, {}, bia);
+      await buy(BORBOLETA, 200);
+      expect(await coins(bia)).toBe(200);
+      expect(await buy(BORBOLETA, 200, bia)).toMatchObject({ result: 'YOURS', wallet: { coins: 0 } });
+    });
+
+    it('devolvida à mão, dá para comprar de novo, e a segunda também cobra uma vez', async () => {
+      await buy(BORBOLETA, 200);
+      await gift('devolucao', 200, { [BORBOLETA]: -1 });
+      expect(await buy(BORBOLETA, 200)).toMatchObject({ result: 'YOURS', wallet: { coins: 300, items: { [BORBOLETA]: 1 } } });
+      await buy(BORBOLETA, 200);
+      expect(await purchases()).toEqual([LINE, { ...LINE, source: `compra:${BORBOLETA}:2` }]);
+      expect(await coins()).toBe(300);
+    });
+  });
+
+  describe('recusa', () => {
+    it.each([200, 199, 0, null])('o preço que a pessoa viu (%j) não é o de agora: diz o de agora, e não cobra', async (seen) => {
+      await gift('teste', 500);
+      await reprice(BORBOLETA, 250);
+      expect(await buy(BORBOLETA, seen)).toMatchObject({ result: 'PRICE', price: 250, achievements: [], wallet: { coins: 500, items: {} } });
+      expect(await purchases()).toEqual([]);
+    });
+
+    it('com um guizo a menos, não; com a conta exata, sim', async () => {
+      await gift('teste', 199);
+      expect(await buy(BORBOLETA, 200)).toMatchObject({ result: 'SHORT', price: 200, achievements: [], wallet: { coins: 199, items: {} } });
+      expect(await purchases()).toEqual([]);
+      await gift('troco', 1);
+      expect(await buy(BORBOLETA, 200)).toMatchObject({ result: 'YOURS', wallet: { coins: 0 } });
+    });
+
+    it.each(['ovo', 'titulo-cem-risos', 'nada', '', null])('%j não está à venda', async (item) => {
+      await gift('teste', 5000);
+      expect(await buy(item, 200)).toMatchObject({ result: 'GONE', price: null, achievements: [], wallet: { coins: 5000 } });
+      expect(await purchases()).toEqual([]);
+    });
+
+    it.each([
+      ['shop_on', 500],
+      ['coins_on', null],
+    ])('com %s desligado, nada está à venda', async (key, shown) => {
+      await gift('teste', 500);
+      await bank.set(key, 0, '-infinity');
+      expect(await buy(BORBOLETA, 200)).toMatchObject({ result: 'GONE', price: null, wallet: { coins: shown } });
+      expect(await purchases()).toEqual([]);
+    });
+
+    it('o catálogo estragado é erro, e o saldo fica como estava', async () => {
+      await gift('teste', 500);
+      await reprice('moldura-casa', 0);
+      await expect(buy(BORBOLETA, 200)).rejects.toThrow('22000');
+      expect(await coins()).toBe(500);
+    });
+  });
+
+  describe('o que acontece antes', () => {
+    it('o recibo que esperava é pago, e já conta para o saldo', async () => {
+      // No nível 2, com o prêmio dele já pago: a vitória só soma os guizos dela.
+      await bank.give(ana, 100);
+      await bank.query('select private.apply_pending($1)', [ana]);
+      await gift('teste', 195 - (await coins()));
+      await bank.set('xp_on', 0, '-infinity');
+      await bank.receipt(ana, { opponent: bia, hpLeft: 320, endedAt: '2026-12-26T12:00:00-03:00' });
+      expect(await coins()).toBe(195);
+      await bank.set('xp_on', 1, '-infinity');
+      expect(await buy(BORBOLETA, 200)).toMatchObject({ result: 'YOURS', wallet: { coins: 8 } });
+    });
+
+    it('com o XP desligado também se compra', async () => {
+      await bank.set('xp_on', 0, '-infinity');
+      await gift('teste', 200);
+      expect(await buy(BORBOLETA, 200)).toMatchObject({ result: 'YOURS', wallet: { coins: 0 } });
+    });
+
+    it('a medalha que já era devida soma ao saldo, e não passa por prêmio da compra', async () => {
+      await bank.receipt(ana, { opponent: bia, hpLeft: 120, endedAt: '2026-12-26T12:00:00-03:00' });
+      // A vitória, 11; o nível 2, 20.
+      await gift('teste', 175 - 31);
+      await bank.set('achievements_on', 1, '-infinity');
+      // Estreia, 10; Primeiro riso, 15.
+      expect(await buy(BORBOLETA, 200)).toMatchObject({ result: 'YOURS', achievements: [], wallet: { coins: 0 } });
+      expect((await bank.achievements(ana)).map(({ medal, cause }) => [medal, cause])).toEqual([
+        ['estreia:1', null],
+        ['primeiro-riso:1', null],
+      ]);
+    });
+  });
+
+  describe('quem', () => {
+    it('sem sessão e com a conta bloqueada, recusa', async () => {
+      await expect(buy(BORBOLETA, 200, '')).rejects.toThrow('42501');
+      await gift('teste', 500);
+      await bank.query(`insert into private.blocks (account, reason) values ($1, 'teste')`, [ana]);
+      await expect(buy(BORBOLETA, 200)).rejects.toThrow('BLOCK');
+      expect(await purchases()).toEqual([]);
+    });
+
+    it('a conta excluída com a sessão ainda aberta: não está à venda, sem erro', async () => {
+      await gift('teste', 500);
+      await bank.query('delete from auth.users where id = $1', [ana]);
+      expect(await buy(BORBOLETA, 200)).toMatchObject({ result: 'GONE', price: null, achievements: [], wallet: { coins: 0, items: {} } });
+      expect(await bank.query('select account from private.wallet_log union all select account from private.profiles')).toEqual([]);
+    });
+
+    it('das funções de dentro, só a da compra se chama pela API', async () => {
+      const open = await bank.query<{ name: string; role: string }>(
+        `select p.pronamespace::regnamespace || '.' || p.proname as name, r.role from pg_proc as p, unnest(array['anon', 'authenticated', 'service_role']) as r (role)
+         where p.pronamespace in ('private'::regnamespace, 'public'::regnamespace) and has_function_privilege(r.role, p.oid, 'execute')
+           and p.proname in ('shop_open', 'shop_items', 'owned', 'buy') order by name`,
+      );
+      expect(open).toEqual([
+        { name: 'private.buy', role: 'authenticated' },
+        { name: 'public.buy', role: 'authenticated' },
+      ]);
+    });
   });
 });

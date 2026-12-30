@@ -76,6 +76,7 @@ describe('quem pode chamar', () => {
     ['my_wallet()', ['authenticated']],
     ['turn_card(1)', ['authenticated']],
     ['my_achievements()', ['authenticated']],
+    [`buy('nada', 1)`, ['authenticated']],
     [`seat_card('00000000-0000-4000-8000-000000000000')`, ['service_role']],
     ['xp_table()', ['service_role']],
   ] as [string, Role[]][])('%s: só %s', async (fn, allowed) => {
@@ -88,7 +89,7 @@ describe('quem pode chamar', () => {
   });
 
   it('sem sessão, nada', async () => {
-    for (const fn of ['my_progress()', 'dismiss_losses(now())', `record_training('a1', 'facil')`, 'my_wallet()', 'turn_card(1)', 'my_achievements()']) {
+    for (const fn of ['my_progress()', 'dismiss_losses(now())', `record_training('a1', 'facil')`, 'my_wallet()', 'turn_card(1)', 'my_achievements()', `buy('nada', 1)`]) {
       expect((await bank.as('authenticated', `select public.${fn}`)).code).toBe('42501');
     }
   });
