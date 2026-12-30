@@ -89,7 +89,7 @@ O catálogo mora em `shop`, na ordem da tela: cada item tem o `id` e o preço. O
 - **Depois de mexer, veja em Logs → Postgres se apareceu "loja fechada".** Um catálogo errado (preço zero ou quebrado, `id` repetido) fecha a loja
   até o conserto, e nada se cobra.
 - A conquista Colecionador conta os itens diferentes que começam por `moldura-`, `titulo-`, `deck-` ou `coringa-`.
-- Para devolver uma compra, os guizos voltam e o item sai no mesmo acerto. Quem devolveu pode comprar de novo:
+- Para devolver uma compra, os guizos voltam e o item sai no mesmo acerto, um item por acerto. Quem devolveu pode comprar de novo:
   `begin; select private.lock_profile('<conta>'); select private.deliver('<conta>', 'autor:<motivo>', 'GIFT', 200, '{"moldura-borboleta": -1}'); commit;`
 
 ### Corrigir um saldo
