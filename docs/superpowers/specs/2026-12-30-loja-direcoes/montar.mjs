@@ -117,7 +117,7 @@ const colecao = ({ rola, aviso } = {}) => h(MenuScreen, null, h('div', { classNa
   h(StampLink, { to: '/loja' }, 'Ir à loja')));
 /** A conta de cada momento. `uso`: a moldura e o título, vazios quando valem a insígnia e só a patente. */
 const NOVA = { saldo: 1287, meus: [], uso: ['', ''] }, POUCA = { ...NOVA, saldo: 240 };
-const MEIA = { saldo: 1287, meus: ['moldura-rosas', 'moldura-almanaque', 'titulo-cara-de-pau', 'titulo-carta-na-manga', 'titulo-cem-risos'], uso: ['moldura-rosas', 'titulo-carta-na-manga'] };
+const MEIA = { saldo: 1287, meus: ['moldura-casa', 'moldura-almanaque', 'titulo-cara-de-pau', 'titulo-carta-na-manga', 'titulo-cem-risos'], uso: ['moldura-casa', 'titulo-carta-na-manga'] };
 const CHEIA = { saldo: 37, meus: TODOS, uso: ['moldura-eclipse', 'titulo-lenda-de-cordel'] };
 const DUAS = { ...NOVA, meus: ['titulo-cara-de-pau', 'titulo-carta-na-manga'] };
 const borboleta = de('moldura-borboleta'), manga = de('titulo-carta-na-manga');

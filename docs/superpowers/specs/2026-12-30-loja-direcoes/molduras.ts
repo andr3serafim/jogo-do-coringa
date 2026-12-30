@@ -11,7 +11,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   AMETHYST, DIAMOND, EMERALD, enamel, flat, flatten, flip, Forge, GOLD, hash, hex, JET, leather, noise, OLD_GOLD, PEARL, png, polar, ramp, ROSE_GOLD, RUBY,
-  SAPPHIRE, SILVER, step, stone, turn, WORLD, type Mask, type Material, type Pt, type Rgb,
+  SAPPHIRE, SILVER, step, stone, turn, velvet, WORLD, type Mask, type Material, type Pt, type Rgb,
 } from '../../../../packages/web/art/gerador/insignias/forja.ts';
 import { at, ball, jewel, tube } from '../../../../packages/web/art/gerador/insignias/patentes.ts';
 
@@ -234,64 +234,96 @@ function eclipse(g: Forge): void {
   g.glint(248, 112, 9, 0.8);
 }
 
-// ----- As Rosas -----
+// ----- A Casa -----
 
-const petal = (x: number, y: number, R: number): Material => {
-  const c: Ramp = ramp([[0, '#1d0006'], [0.26, '#6e0018'], [0.5, '#c30f30'], [0.74, '#f4506a'], [1, '#ffd2d4']]);
-  return (h) => {
-    const d = Math.hypot(h.x - x, h.y - y) / R;
-    const rim = step(3, 0.4, h.inside) * 0.2;
-    return c(clamp(0.16 + d * 0.3 - h.ny * 0.36 - h.nx * 0.24 + rim + (noise(h.x * 1.3, h.y * 1.3) - 0.5) * 0.05 + 0.2 * step(0.9, 1.15, h.env)));
+/** As letras e os naipes das cartas, numa caixa de uns 16 × 20 e de 24 × 24. */
+const LETTERS = {
+  A: 'M5.6 0L10.4 0L15 17L16.5 17L16.5 20L9 20L9 17L10.6 17L10 14.5L6 14.5L5.4 17L7 17L7 20L-0.5 20L-0.5 17L1 17ZM8 5L9.4 11.6L6.6 11.6Z',
+  K: 'M0 0L7.5 0L7.5 3L6 3L6 8.4L10.6 3L9.2 3L9.2 0L16 0L16 3L14.6 3L10 8.4L14.8 17L16.5 17L16.5 20L9.2 20L9.2 17L10.4 17L7.4 11.4L6 13L6 17L7.5 17L7.5 20L0 20L0 17L1.5 17L1.5 3L0 3Z',
+  J: 'M5.5 0L14.5 0L14.5 3L12.6 3L12.6 13.5C12.6 18 10 20.4 6.4 20.4C2.6 20.4 0.6 18 0.6 14.6L4.8 14.6C4.8 16.2 5.3 17 6.4 17C7.6 17 8 16 8 14L8 3L5.5 3Z',
+  Q: 'M8 -0.4C13 -0.4 16 4 16 10C16 13 15.2 15.6 13.8 17.4L16.5 20L13.6 22.6L10.8 19.8C10 20.2 9 20.4 8 20.4C3 20.4 0 16 0 10C0 4 3 -0.4 8 -0.4ZM8 3.2C5.6 3.2 4.6 6 4.6 10C4.6 14 5.6 16.8 8 16.8C10.4 16.8 11.4 14 11.4 10C11.4 6 10.4 3.2 8 3.2Z',
+} as const;
+const round = (x: number, y: number, r: number): Pt[] => Array.from({ length: 30 }, (_, i) => polar(i * 12, r, x, y));
+const SUITS = {
+  espadas: flatten('M12 1C9 6 2 10 2 15C2 18.5 4.5 20.5 7 20.5C9 20.5 10.5 19.5 11.3 18C11.2 20.5 10.2 22 8.5 23L15.5 23C13.8 22 12.8 20.5 12.7 18C13.5 19.5 15 20.5 17 20.5C19.5 20.5 22 18.5 22 15C22 10 15 6 12 1Z'),
+  copas: flatten('M12 22C9 17.5 1.5 13.5 1.5 8C1.5 4.5 4 2.5 6.8 2.5C9.2 2.5 11.2 4 12 6C12.8 4 14.8 2.5 17.2 2.5C20 2.5 22.5 4.5 22.5 8C22.5 13.5 15 17.5 12 22Z'),
+  ouros: flatten('M12 1L20.5 12L12 23L3.5 12Z'),
+  paus: [round(12, 6.6, 5), round(6.8, 14, 5), round(17.2, 14, 5), round(12, 12, 3), ...flatten('M11.2 14L12.8 14C12.8 19 13.8 21.6 15.6 23L8.4 23C10.2 21.6 11.2 19 11.2 14Z')],
+} as const;
+
+/** A Casa: o emblema do Início em joia. As quatro cartas em leque, a moeda serrilhada, o chapéu preto de guizos e a gola; o rosto é o da pessoa. */
+function casa(g: Forge): void {
+  const ivory = paper('#8f7d5c', '#f4ecd8', '#fffdf6');
+  const red = enamel('#4a0206', '#c81e1e', '#ff8a78');
+  const card = (rank: keyof typeof LETTERS, suit: keyof typeof SUITS, cx: number, cy: number, deg: number, pip: boolean): void => {
+    const place = (shape: readonly (readonly Pt[])[], s = 1, x = 0, y = 0): Pt[][] => turn(shape, 0, 0, 0, s, s, x, y).map((run) => turn([run], deg, 0, 0, 1, 1, cx, cy)[0]!);
+    const [w, h, r] = [40, 57, 7];
+    const m = g.mix('cut', g.fill(place(flatten(`M${-w + r} ${-h}L${w - r} ${-h}C${w} ${-h} ${w} ${-h} ${w} ${-h + r}L${w} ${h - r}C${w} ${h} ${w} ${h} ${w - r} ${h}L${-w + r} ${h}C${-w} ${h} ${-w} ${h} ${-w} ${h - r}L${-w} ${-h + r}C${-w} ${-h} ${-w} ${-h} ${-w + r} ${-h}Z`))), g.disc(120, 120, 72));
+    g.put(g.grow(m, 1.6), { form: 'tube', width: 1, height: 0 }, flat('#17120f'), 0.7);
+    g.put(m, { form: 'tube', width: 2.6, height: 2.6 }, GOLD, 0);
+    g.put(g.grow(m, -2.4), { form: 'tube', width: 2, height: 0.9 }, ivory, 0.25);
+    g.put(g.mix('cut', g.grow(m, -5), g.grow(m, -6.4)), { form: 'tube', width: 0.7, height: 0.6 }, GOLD, 0);
+    const ink = suit === 'copas' || suit === 'ouros' ? red : JET;
+    const out = deg < 0 ? -1 : 1;
+    const at = out < 0 ? -w + 9 : w - 25;
+    g.put(g.fill(place(flatten(LETTERS[rank]), 1, at, -h + 10), true), { form: 'tube', width: 1.6, height: 1.2 }, ink, 0.2);
+    g.put(g.fill(place(SUITS[suit], 0.62, at + 0.6, -h + 34)), { form: 'tube', width: 3, height: 1.6 }, ink, 0.2);
+    if (pip) g.put(g.fill(place(SUITS[suit], 0.98, out * 25.5 - 11.8, -h + 56)), { form: 'tube', width: 7, height: 4 }, ink, 0.3);
   };
-};
-function rose(g: Forge, x: number, y: number, R: number, turned = 0): void {
-  const leaf = 'M-0.42 0.2C-0.98 -0.18 -0.86 -0.86 -0.3 -0.96C-0.12 -0.99 -0.04 -0.93 0.06 -0.97C0.7 -1.02 1 -0.24 0.42 0.2Z';
-  const lip: Ramp = ramp([[0, '#8d0a24'], [0.4, '#e0314f'], [0.7, '#ff8794'], [1, '#fff0ee']]);
-  for (const [k, n, off] of [[1, 5, 0], [0.79, 5, 34], [0.6, 4, 12], [0.42, 3, 50], [0.26, 3, 105]] as const) {
-    for (let i = 0; i < n; i++) {
-      const deg = turned + off + (i * 360) / n + 12 * (hash(i, n + 1) - 0.5);
-      const size = R * k * (0.94 + 0.1 * hash(i, 7));
-      const m = g.fill(turn(flatten(leaf), deg, 0, 0, size, size, x, y));
-      g.put(m, { form: 'tube', width: size * 0.42, height: R * 0.12, soft: 0.7 }, petal(x, y, size * 1.08), 0.85);
-      // A beira da pétala dobra para fora e pega a luz.
-      const inner = g.fill(turn(flatten(leaf), deg - 5, 0, 0, size * 0.87, size * 0.87, x, y));
-      g.put(g.mix('cut', m, inner), { form: 'tube', width: size * 0.07, height: size * 0.06, soft: 0.3 }, (h) => lip(clamp(0.4 - h.ny * 0.42 - h.nx * 0.28 + 0.2 * step(0.8, 1.1, h.env))), 0);
-    }
+  card('A', 'espadas', 35, 138, -28, true);
+  card('K', 'ouros', 205, 138, 28, true);
+  card('Q', 'copas', 57, 79, -15, false);
+  card('J', 'paus', 183, 79, 15, false);
+  // A moeda: a serrilha de ouro, a pista de cetim com losangos e o aro de dentro.
+  const satin = (dim = 1): Material => (h) => {
+    const [a, b] = [(h.x + h.y * 0.72) / 9.4, (h.x - h.y * 0.72) / 9.4];
+    const line = Math.min(Math.abs(a - Math.round(a)), Math.abs(b - Math.round(b)));
+    const c = JET({ ...h, env: 0.1 + h.env * 0.52 });
+    return mixRgb(mixRgb(c, [58, 38, 26], 0.2), [236, 180, 62], 0.5 * dim * step(0.1, 0.03, line));
+  };
+  g.put(g.ring(66, 102), { form: 'tube', width: 4, height: 5 }, GOLD, 0.85);
+  g.put(g.ring(90.5, 99), { form: 'chamfer', width: 1, height: -0.6, bump: (x, y) => 0.75 * Math.cos(Math.atan2(y - 120, x - 120) * 84) }, GOLD, 0);
+  g.put(g.ring(77, 88.5), { form: 'chamfer', width: 1.4, height: -1.2 }, satin(0), 0);
+  for (let i = 0; i < 28; i++) {
+    const a = (i * 360) / 28 + 180 / 28;
+    g.put(g.fill([[polar(a, 87), polar(a + 2.7, 82.8), polar(a, 78.6), polar(a - 2.7, 82.8)]]), { form: 'chamfer', width: 2, height: 1.2 }, i % 2 ? GOLD : red, 0.3);
   }
-  g.put(g.disc(x, y, R * 0.09), { form: 'tube', width: R * 0.09, height: R * 0.07 }, petal(x, y, R * 0.6), 0.8);
-}
-function rosas(g: Forge): void {
-  const strand = (phase: number, from: number, to: number, w: number): void => {
-    const p: Pt[] = [];
-    for (let a = from; a <= to; a += 1.5) p.push(polar(a, 90 + 8 * Math.sin((a / 360) * Math.PI * 2 * 7 + phase) + 1.6 * Math.sin((a / 360) * Math.PI * 2 * 3)));
-    g.put(g.stroke(p, p.map((_, i) => w * (0.86 + 0.18 * Math.sin(i * 0.33 + phase)))), { form: 'tube', width: w / 2, height: w * 0.46, bump: (x, y) => (noise(x * 0.8, y * 0.8) - 0.5) * 0.6 }, GOLD, 0.7);
+  tube(g, 67, 76, GOLD);
+  // Uma peça de pano com o contorno de tinta e o cordão de ouro na beira.
+  const dressed = (m: Mask, cloth: Material, bump?: (x: number, y: number) => number): void => {
+    g.put(g.grow(m, 1.7), { form: 'tube', width: 1, height: 0 }, flat('#17120f'), 0.75);
+    g.put(m, { form: 'tube', width: 2.6, height: 3 }, GOLD, 0);
+    g.put(g.grow(m, -3.2), { form: 'tube', width: 13, height: 7, bump }, cloth, 0.3);
   };
-  const thorn = (a: number, r: number, lean: number, s = 1): void => { g.put(g.fill([[polar(a - 4.6, r), polar(a - 1.4 + lean * 0.4, r + 11 * s), polar(a + lean, r + 24 * s), polar(a + 2.6 + lean * 0.3, r + 9 * s), polar(a + 4.6, r)]]), { form: 'chamfer', width: 4, height: 4 }, GOLD, 0.6); };
-  for (const [a, l, s] of [[18, 6, 0.9], [44, -6, 1.1], [68, 6, 0.9], [92, -5, 1.15], [198, 6, 0.8], [222, -6, 1.1], [246, 6, 1], [268, -5, 1.15], [352, -6, 0.9]] as const) thorn(a, 92, l, s);
-  tube(g, 67, 77, GOLD);
-  strand(0, 0, 360, 9.5);
-  strand(Math.PI, 0, 360, 9.5);
-  const leafy = enamel('#021a0e', '#0d6a3c', '#6fe0a0');
-  const leaf = (x: number, y: number, s: number, deg: number): void => {
-    const place = (d: string): Pt[][] => turn(flatten(d), deg, 0, 0, s, s, x, y);
-    const m = g.fill(place('M0 6C-12 -2 -16 -18 -10 -30C-7 -37 -2 -42 0 -48C2 -42 7 -37 10 -30C16 -18 12 -2 0 6Z'));
-    g.put(m, { form: 'tube', width: 2.2, height: 2.2 }, GOLD, 0.65);
-    g.put(g.grow(m, -1.7), { form: 'tube', width: 8 * s, height: 4 }, leafy, 0);
-    g.put(g.stroke(place('M0 4L0 -42')[0]!, [2, 0.8]), { form: 'tube', width: 0.9, height: 0.9 }, GOLD, 0);
-    for (const k of [-6, -15, -24, -32]) for (const q of [-1, 1]) g.put(g.stroke(place(`M0 ${k}L${q * 9} ${k - 7}`)[0]!, [1.2, 0.5]), { form: 'tube', width: 0.5, height: 0.5 }, GOLD, 0);
+  const bell = (x: number, y: number, r: number): void => {
+    g.put(g.disc(x, y, r + 1.6), { form: 'tube', width: 1, height: 0 }, flat('#17120f'), 0.6);
+    ball(g, x, y, r, GOLD, 0);
+    g.put(g.stroke(spline([[x - r * 0.95, y + r * 0.1], [x, y + r * 0.42], [x + r * 0.95, y + r * 0.1]]), r * 0.2), { form: 'tube', width: 0.6, height: 0 }, flat('#17120f'), 0);
+    g.put(g.stroke([[x, y + r * 0.48], [x, y + r * 0.8]], r * 0.26), { form: 'tube', width: 0.6, height: 0 }, flat('#17120f'), 0);
+    g.glint(x - r * 0.35, y - r * 0.4, r * 0.7, 0.7);
   };
-  // Dois ramos em diagonal: o grande no alto, à esquerda; o menor embaixo, à direita.
-  for (const [x, y, s, d] of [[20, 70, 0.9, -108], [30, 88, 0.86, -152], [74, 22, 0.9, -6], [100, 22, 0.86, 50], [22, 30, 0.92, -66], [40, 18, 0.9, -34], [216, 164, 0.84, 72], [222, 192, 0.86, 112], [196, 216, 0.84, 172], [176, 222, 0.74, 214]] as const) leaf(x, y, s, d);
-  rose(g, 22, 78, 25, 10);
-  rose(g, 84, 20, 25, 40);
-  rose(g, 43, 38, 37, 0);
-  rose(g, 217, 170, 23, 25);
-  rose(g, 191, 200, 30, 5);
-  // Os botões e o orvalho.
-  for (const [x, y] of [[29, 27], [60, 52], [201, 190], [77, 12], [224, 178]] as const) { ball(g, x, y, 1.9, PEARL, 0.4); }
-  for (const a of [30, 56, 80, 208, 234, 257]) jewel(g, ...polar(a, 90), 4, RUBY, GOLD);
-  g.glint(36, 20, 9, 0.7);
-  g.glint(...polar(80, 100), 9, 0.8);
+  // A gola, embaixo: a placa do nível cai no meio dela.
+  dressed(g.fill('M44 164L66 189L86 180L103 199L120 190L137 199L154 180L174 189L196 164L185 226C164 233 76 233 55 226Z'), velvet('#3a0206', '#c0181c', '#ff7a68'), (x, y) => 0.5 * Math.sin((x - 120) * 0.2 + (y - 200) * 0.02 * (x - 120) * 0.1));
+  for (const [x, y] of [[45, 164], [195, 164]] as const) bell(x, y, 6.6);
+  for (const [x, y] of [[68, 209], [172, 209], [92, 218], [148, 218]] as const) jewel(g, x, y, 4.2, RUBY, GOLD);
+  // O chapéu, de cetim preto com losangos, e os três guizos.
+  dressed(g.fill('M49 70L38 8C62 10 78 20 89 37C95 14 105 -2 120 -15C135 -2 145 14 151 37C162 20 178 10 202 8L191 70C172 45 147 35 120 35C93 35 68 45 49 70Z'), satin(), (x, y) => 0.9 * Math.sin(Math.abs(x - 120) * 0.16 + y * 0.05));
+  for (const line of [[[120, -4], [120, 16]], [[52, 18], [66, 26], [76, 38]], [[188, 18], [174, 26], [164, 38]]] as const) g.put(g.stroke(spline(line), 2.8), { form: 'tube', width: 1.4, height: 1.6 }, GOLD, 0.4);
+  bell(39, 6, 9.4);
+  bell(201, 6, 9.4);
+  bell(120, -16.4, 10);
+  // A tiara na testa: três pontas, os rubis e a pérola.
+  const band: Pt[] = [];
+  for (let a = -60; a <= 60; a += 1) band.push(polar(a, 84 + Math.max(0, 17 * (1 - Math.abs(a) / 10), 10 * (1 - Math.abs(Math.abs(a) - 33) / 8))));
+  for (let a = 60; a >= -60; a -= 1) band.push(polar(a, 70));
+  const tiara = g.fill([band]);
+  g.put(g.grow(tiara, 1.5), { form: 'tube', width: 1, height: 0 }, flat('#17120f'), 0.7);
+  g.put(tiara, { form: 'tube', width: 5, height: 4.6 }, GOLD, 0);
+  jewel(g, ...polar(0, 82), 6.4, RUBY, OLD_GOLD, 10);
+  for (const a of [-33, 33]) jewel(g, ...polar(a, 80), 4.6, RUBY, OLD_GOLD);
+  for (const a of [-17, 17, -50, 50]) jewel(g, ...polar(a, 77.6), 2.5, DIAMOND, OLD_GOLD);
+  ball(g, ...polar(0, 100.5), 3, PEARL, 0.4);
+  g.glint(...polar(-3, 85), 10);
 }
 
 // ----- A Ametista -----
@@ -379,7 +411,7 @@ function colecionador(g: Forge): void {
   piece(g.fill([Array.from({ length: 10 }, (_, i) => polar(14 + i * 36, i % 2 ? 11 : 25, 120 + 42, 120 - 78))]), GOLD, 9, 6);
 }
 
-const MOLDURAS = { 'moldura-borboleta': borboleta, 'moldura-serpente': serpente, 'moldura-eclipse': eclipse, 'moldura-rosas': rosas, 'moldura-ametista': ametista } as const;
+const MOLDURAS = { 'moldura-borboleta': borboleta, 'moldura-serpente': serpente, 'moldura-eclipse': eclipse, 'moldura-casa': casa, 'moldura-ametista': ametista } as const;
 const PIECES = { ...MOLDURAS, colecionador } as const;
 type Piece = keyof typeof PIECES;
 
