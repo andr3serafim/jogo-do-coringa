@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<div id="raiz"></div>
+<script>
+const IMAGENS = __IMAGENS__;
+const PANO = __PANO__;
+const raiz = document.getElementById('raiz');
+addEventListener('message', ({ data }) => {
+  if (!data.html) return;
+  raiz.toggleAttribute('data-reduzido', data.reduzido);
+  raiz.innerHTML = data.html.replace('%PANO%', () => PANO).replace(/src="img:([^"]+)"/g, (_, nome) => `src="${IMAGENS[nome]}"`);
+  const menu = raiz.querySelector('.menu'); if (menu) menu.dataset.tema = data.tema;
+  raiz.querySelectorAll('dialog').forEach((d) => d.showModal());
+  document.activeElement?.blur(); scrollTo(0, 0);
+  // O apelido da abertura encolhe até caber, como o `NameStamp` do jogo.
+  document.fonts.ready.then(() => raiz.querySelectorAll('.peleja .nome-carimbo').forEach((nome) => {
+    const caixa = nome.parentElement, alto = parseFloat(getComputedStyle(caixa).maxHeight);
+    for (let px = innerWidth > innerHeight && innerHeight >= 560 ? 68 : 44; px >= 16; px--) { nome.style.fontSize = px + 'px'; if (nome.offsetWidth <= caixa.clientWidth && nome.offsetHeight <= alto) break; }
+  }));
+  const alvo = raiz.querySelector('[data-rola]');
+  if (alvo) document.fonts.ready.then(() => scrollTo(0, alvo.getBoundingClientRect().top + scrollY - 14));
+});
+// Nada aqui navega nem envia: só a lista abre e os caminhos entre as telas do protótipo funcionam.
+const CAMINHOS = { '/loja': 'Loja/Já tem algumas', '/colecao': 'Coleção/Moldura e título', '/jornada': 'Jornada/As duas portas', '/': 'Início/Com a moldura' };
+addEventListener('click', (ev) => { if (ev.target.closest('summary')) return; const opcao = ev.target.closest('.co-opcao, .co-titulo'); if (opcao) { ev.preventDefault(); escolhe(opcao); return; } const alvo = ev.target.closest('a, button'); if (!alvo) return; ev.preventDefault(); const vai = alvo.dataset.vai ?? CAMINHOS[alvo.getAttribute('href')]; if (vai) parent.postMessage({ vai }, '*'); }, true);
+// Na coleção, a escolha troca na hora, como no jogo.
+function escolhe(opcao) {
+  const antes = opcao.parentElement.querySelector('[data-marcada]'), palco = raiz.querySelector('.co-palco');
+  if (antes === opcao) return;
+  const nota = (o) => o.querySelector(':scope > span:last-child');
+  if (antes) { antes.removeAttribute('data-marcada'); nota(antes).textContent = antes.dataset.nota; }
+  opcao.setAttribute('data-marcada', ''); nota(opcao).textContent = 'Em uso';
+  if (opcao.matches('.co-opcao')) palco.querySelector('.nivel-moldura').src = opcao.querySelector('.nivel-moldura').src;
+  else { const titulo = palco.querySelector('.peleja-titulo'); titulo.textContent = opcao.dataset.titulo; titulo.hidden = opcao.dataset.titulo === ''; }
+}
+addEventListener('cancel', (ev) => ev.preventDefault(), true);
+parent.postMessage({ pronto: true }, '*');
+</script>
+</body>
+</html>
