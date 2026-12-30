@@ -9,7 +9,7 @@ referência antes de aplicar qualquer coisa.
 - Tabela nova em `public` nasce aberta: o Supabase dá leitura e escrita a `anon` e `authenticated`. Toda migração que cria tabela liga a RLS, faz
   `revoke all on <tabela> from public, anon, authenticated` e devolve só o que o jogo usa.
 - `consultas/`: perguntas prontas, que só devolvem totais. `numeros-do-jogo.sql` alimenta o Anexo B da progressão e diz quantas
-  contas têm cada medalha.
+  contas têm cada medalha e cada item.
 - O apelido (`user_metadata.apelido`) e as escolhas (`user_metadata.coringa_*`) ficam nos dados da pessoa, que ela mesma pode mudar: servem
   para mostrar, nunca para permitir algo.
 - `partidas`: as 10 últimas de cada um, gravadas pelo navegador do dono. Servem para rever, nunca para level ou ranking.
@@ -19,10 +19,14 @@ referência antes de aplicar qualquer coisa.
   recibo sem linha está pendente, e `private.apply_pending(conta)` paga todos os da conta. O XP do perfil é sempre a soma do extrato.
 - `private.wallet_log`: os guizos e a mochila (progressão, E3), uma linha por movimento, com guizos, itens ou os dois. O saldo é sempre a soma das
   linhas e não mora em outro lugar. Só `private.deliver` escreve ali, e a fonte da linha (`partida:…`, `nivel:5`, `carta:12`,
-  `conquista:embalo:2`) impede pagar duas vezes.
+  `conquista:embalo:2`, `compra:moldura-casa:1`) impede pagar duas vezes.
 - As conquistas (progressão, E4) não têm tabela. O banco conta na hora o que a conta já fez, sobre os recibos, o extrato de XP e as Cartas do dia
   (`private.achievement_counts`), e a linha paga em `wallet_log` é a prova da medalha: a conta pode cair depois, e ela fica. A coluna `cause` diz que
   partida ou carta a deu. Ela tem a sala, e por isso nenhuma função a devolve à web.
+- A loja (progressão, E5) também não tem tabela. A compra (`public.buy`) é uma linha `BUY` do extrato, com os guizos que saem e o item que entra, e o
+  item é da pessoa enquanto a soma dele ali for maior que zero (`private.owned`).
+- `frame` e `title`, em `private.profiles`: a moldura e o título que a pessoa escolheu usar, por `public.wear`. Nunca leia as colunas direto: quem
+  responde é `private.worn`, que só diz o que ainda é dela.
 - `private.nicknames`: o apelido único. O que a pessoa solta fica guardado por 30 dias.
 - `private.admins`: quem administra o jogo. Só essas contas usam o painel, e quem as recusa é o banco (`private.admin`), não a tela.
 - `private.blocks`: as contas bloqueadas, com o motivo. `private.me()`, por onde passa o que a pessoa pede às funções, recusa a bloqueada com o
@@ -71,6 +75,22 @@ outros números, vale o catálogo de hoje, e não o do dia da partida.
   mude nos dois lugares.
 - **Os três valores de `xp_training` têm de ser diferentes entre si:** é por eles que se sabe que bot foi vencido.
 - Conquista nova pede a contagem dela em `achievement_counts`, numa migração, e o texto na web. Sem a contagem, é grau escrito errado.
+
+### A loja
+
+O catálogo mora em `shop`, na ordem da tela: cada item tem o `id` e o preço. O nome, a frase e a figura moram na web.
+
+- Ligar e desligar: `shop_on`, '0' ou '1'. Só vale com `coins_on` ligado também. Desligada, ninguém compra, e cada um segue com o que tem e usa.
+- Para mudar um preço, insira a lista inteira de novo, com a mudança. Quem estava com a janela aberta recebe a recusa e o preço novo. Uma vitrine
+  futura entra do mesmo jeito, com a data dela em `since`.
+- Tirar um item da lista tira da venda, e não de quem comprou.
+- **O `id` nunca muda:** é o nome do item no extrato de quem comprou. Começa por `moldura-` ou `titulo-`, que é o que diz onde se usa. Item novo pede
+  antes o nome e a figura na web.
+- **Depois de mexer, veja em Logs → Postgres se apareceu "loja fechada".** Um catálogo errado (preço zero ou quebrado, `id` repetido) fecha a loja
+  até o conserto, e nada se cobra.
+- A conquista Colecionador conta os itens diferentes que começam por `moldura-`, `titulo-`, `deck-` ou `coringa-`.
+- Para devolver uma compra, os guizos voltam e o item sai no mesmo acerto. Quem devolveu pode comprar de novo:
+  `begin; select private.lock_profile('<conta>'); select private.deliver('<conta>', 'autor:<motivo>', 'GIFT', 200, '{"moldura-borboleta": -1}'); commit;`
 
 ### Corrigir um saldo
 

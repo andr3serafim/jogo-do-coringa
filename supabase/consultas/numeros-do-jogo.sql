@@ -1,4 +1,4 @@
--- Duas perguntas sobre o jogo, que só devolvem totais. No editor SQL do Supabase, selecione uma e rode: com as duas juntas, só aparece a última.
+-- Três perguntas sobre o jogo, que só devolvem totais. No editor SQL do Supabase, selecione uma e rode: com as três juntas, só aparece a última.
 
 -- 1. Os números dos últimos 7 dias, para o Anexo B da progressão (docs/superpowers/specs/2026-12-23-progressao-design.md).
 --
@@ -39,3 +39,23 @@ from catalogo as c
 left join pagas as p on p.source = 'conquista:' || c.conquista || ':' || c.grau
 group by c.lugar, c.conquista, c.grau, c.medalha, c.meta
 order by c.lugar, c.grau;
+
+-- 3. Quantas contas têm cada item agora, quantas o compraram e quantos guizos ele tirou de circulação, já sem as compras devolvidas à mão, para rever os
+-- preços (§4.2 da progressão). O que está à venda vem primeiro, na ordem da tela, mesmo que ninguém tenha; depois, o que só se ganha.
+with vitrine as (
+  select v.item ->> 'id' as item, (v.item ->> 'price')::integer as preco, v.lugar
+  from jsonb_array_elements(private.value_of('shop')) with ordinality as v (item, lugar)
+), movimentos as (
+  select w.account, w.reason, w.source, w.coins, m.key as item, m.value::integer as quantos
+  from private.wallet_log as w cross join lateral jsonb_each_text(w.items) as m
+), posse as (
+  select account, item, sum(quantos) as tem, bool_or(reason = 'BUY') as comprou,
+    -- A devolução à mão leva os guizos e o item no mesmo movimento. O presente desfeito no painel também tira os dois, mas não é compra.
+    -coalesce(sum(coins) filter (where reason = 'BUY' or starts_with(source, 'autor:') and quantos < 0), 0) as gastou
+  from movimentos group by account, item
+)
+select coalesce(v.item, p.item) as item, v.preco, count(*) filter (where p.tem > 0) as contas, count(*) filter (where p.comprou) as compraram,
+  coalesce(sum(p.gastou), 0) as guizos
+from vitrine as v full join posse as p on p.item = v.item
+group by coalesce(v.item, p.item), v.preco, v.lugar
+order by v.lugar nulls last, 1;
