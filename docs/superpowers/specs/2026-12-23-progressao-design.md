@@ -1,7 +1,8 @@
 # Progressão: níveis, guizos, conquistas, amigos, ranking, pets e o deck Cosmic
 
 > **Estado:** decidido com o autor em 23 e 24/12/2026. **Feitas e no ar: E0, E1, E2 e E3**, em 28/12/2026, com o XP, a punição por sair, os guizos e a
-> Carta do dia ligados, **e a E4**, em 30/12/2026, com as conquistas ligadas. A próxima é a E5, loja e coleção.
+> Carta do dia ligados, **e a E4**, em 30/12/2026, com as conquistas ligadas. A próxima é a E5, loja e coleção,
+> com o protótipo aprovado e o plano escrito em 30/12/2026.
 > Cada etapa do §15 vira um plano e um ou mais PRs. Em 25/12/2026, o autor decidiu os decks por nível (§10), para mais adiante: por enquanto,
 > todos seguem livres.
 >
@@ -67,7 +68,7 @@ nível.
 | Sair da partida | Ninguém ganha. Quem saiu perde 50, 100 ou 150 de XP, e o nível pode cair | §3.3 |
 | Curva | Nível 5 em 10 vitórias, nível 50 em 500, cada vez mais lenta | §3.4 |
 | Guizos | Vitória 10, mais 1 a cada 100 de vida que sobrar; derrota 2; treino nada | §4.1 |
-| Loja | Preços baixos, ajustados em testes. Abre com três molduras e três títulos | §4 |
+| Loja | Preços baixos, ajustados em testes. Abre com três molduras e três títulos, por 1.350 guizos ao todo | §4 |
 | Login diário | Carta do dia, sete em fila. Faltar não perde nada | §5 |
 | Conquistas | 36, de 5 a 100 guizos, com título nas mais raras | §6 |
 | Amigos | Por código, por apelido ou no fim da partida. Apelido único por conta | §7 |
@@ -173,6 +174,10 @@ Os nomes dos níveis 5, 10 e 15 são de 26/12/2026, na aprovação do protótipo
 **[A]** Cada uma tem uma insígnia própria em volta do retrato. **[P]** O desenho das oito, refeito em 26/12/2026 a pedido do autor: sobe de couro a
 ouro e gemas, com silhueta diferente em cada uma. Saem de `packages/web/art/gerador/insignias.ts` para `packages/web/src/assets/patentes/`.
 
+**[A]** Desde 30/12/2026, quem usa uma moldura (§4) a vê **no lugar da insígnia, em todo retrato seu**: no Início, na Jornada, no fim da partida, na
+abertura, dos dois lados, e no seu retrato na mesa. O nome da patente segue escrito na abertura e na Jornada. A lista das patentes e a comemoração
+do nível mostram sempre a insígnia, e quem não usa moldura fica com ela.
+
 ### 3.6 Na tela [P]
 
 ```
@@ -217,18 +222,21 @@ ouro e gemas, com silhueta diferente em cada uma. Saem de `packages/web/art/gera
 
 ### 4.2 Quanto custa
 
-O autor quer preços baixos e vai ajustá-los em testes **[A]**. Para começar **[P]**, menos os dois que ele fixou:
+O autor quer preços baixos e vai ajustá-los em testes **[A]**. Para começar **[P]**, menos os que ele fixou:
 
 | Item | Guizos |
 |---|---|
 | Broa de milho, pamonha, maçã do amor | 3, 6 e 15 |
 | Carta de pedido de ajuda | 5 **[A]** |
 | Melatonina, Banquete | 40 e 60, um de cada por semana |
-| Título | 60 |
-| Moldura | 120 |
+| Título | 100, 150 e 200 **[A]** |
+| Moldura | 200, 300 e 400 **[A]** |
 | Coringa | 400 |
 | Deck | 600 |
 | Ovo surpresa | 2.000 **[A]** |
+
+Títulos e molduras custavam 60 e 120. O autor os subiu em 30/12/2026, em degraus: com os prêmios de nível e as conquistas, que vieram depois
+daquela conta, o assíduo levava a vitrine inteira na primeira semana.
 
 ### 4.3 Quanto tempo leva (calibrar)
 
@@ -237,7 +245,7 @@ O autor quer preços baixos e vai ajustá-los em testes **[A]**. Para começar *
 | Ganha por semana | 52 | 117 | 356 |
 | Gasta com a comida de um pet | 4 | 13 | 45 |
 | **Sobra** | **48** | **104** | **311** |
-| Moldura, 120 | 2 semanas e meia | 1 | menos de 1 |
+| Moldura, 200 a 400 | 4 a 8 | 2 a 4 | 1 a 1 e meia |
 | Coringa, 400 | 8 | 4 | 1 e meia |
 | Deck, 600 | 13 | 6 | 2 |
 | Ovo, 2.000 | 42 | 19 | 6 |
@@ -245,12 +253,12 @@ O autor quer preços baixos e vai ajustá-los em testes **[A]**. Para começar *
 - Não conta os prêmios de nível nem as conquistas, que adiantam o começo: **os primeiros 2.000 guizos saem em cerca de 18, 8 e 3 semanas**,
   para quem não gastar em mais nada. Os decks dos níveis 3, 6 e 12 vieram depois dessa conta e somam 150 guizos a ela.
 - Também não conta o bônus do pet. Na última forma, um pet de guizos soma cerca de 15, 37 e 129 por semana.
-- A primeira vitrine inteira custa 540 guizos: o regular a esgota em 5 semanas, e o assíduo em 2.
+- A primeira vitrine inteira custa 1.350 guizos. Contando também os prêmios de nível e as conquistas, sai em cerca de 10, 5 e 2 semanas.
 
 ### 4.4 A estrutura [P]
 
 - **Catálogo:** cada item tem identificador, tipo, nome, descrição, preço, nível mínimo, se é de gastar ou para sempre, período de venda, limite
-  por semana e um interruptor.
+  por semana e um interruptor. A E5 traz só o identificador, o preço e a data; o resto entra com o primeiro item que o usar.
 - **Tabela de valores:** XP, guizos, preços, metas e chances moram no banco, num lugar só. O autor muda sem deploy, e cada mudança guarda a
   data.
 - **Mochila:** o que é da conta, com a quantidade e a origem de cada item (compra, nível, conquista, Carta do dia, pódio ou presente do
@@ -259,19 +267,23 @@ O autor quer preços baixos e vai ajustá-los em testes **[A]**. Para começar *
 - **Comprar:** o preço vem do catálogo, nunca do navegador. Débito e entrega acontecem juntos, ou nenhum dos dois. Toque duplo não cobra
   duas vezes. Se o preço mudou desde que a tela abriu, a compra é recusada e a tela mostra o novo.
 - **Sem devolução,** por isso toda compra pede confirmação. O autor pode devolver à mão, e isso fica no extrato.
-- **Experimentar antes:** deck e Coringa podem ser testados no treino, sem comprar.
+- **Experimentar antes:** deck e Coringa podem ser testados no treino, sem comprar. Adiado até haver o primeiro à venda **[A]**.
 
 | Tipo de item | Onde se usa | Quem confere a posse |
 |---|---|---|
 | Comida, ovo e itens de pet | Tela do pet | Banco |
-| Moldura e título | Coleção; aparecem na abertura e no ranking | Banco |
+| Moldura e título | Coleção; aparecem no retrato (§3.5), na abertura e no ranking | Banco |
 | Deck e Coringa | Coleção; valem na próxima sala | Servidor do jogo, ao montar a cadeira |
 
 Com o banco fora do ar, a aparência escolhida vale assim mesmo: é só visual, e punir o dono seria pior.
 
 ### 4.5 O que a loja vende [A]
 
-- **Abre com** três molduras e três títulos. Ovo, comida e itens entram com os pets, na E8.
+- **Abre com** três molduras e três títulos, aprovados em 30/12/2026. Ovo, comida e itens entram com os pets, na E8.
+  - **Molduras:** da Borboleta, 200; do Eclipse, 300; da Casa, 400, com o emblema do Início, a mais cara de todas.
+  - **Títulos:** Cara de Pau, 100; Carta na Manga, 150; Lenda de Cordel, 200.
+  - **Guardadas para outra vitrine:** as molduras da Serpente e da Ametista.
+- **Onde fica:** `/loja` e `/colecao`, por duas portas na Jornada. Deck e Coringa se trocam na Coleção e também em Opções.
 - Os decks e Coringas de hoje continuam livres para todos, com ou sem conta, até a etapa dos decks por nível (§10). Não são vendidos.
 - Prêmio de nível nunca é vendido. Os preços de deck e Coringa do §4.2 são para os que vierem depois.
 
@@ -766,7 +778,7 @@ tudo. **Recalibrar nunca tira** nível, item nem guizo já dado: se a curva fica
 | O quê | Conteúdo | Etapa |
 |---|---|---|
 | **Recibo** | Sala e número da partida, conta, adversário (conta ou "convidado"), origem, vida inicial, resultado, como acabou, golpe final, vida que sobrou, quem saiu, rodadas, duração, versão das regras, aparência, pet e feitos | E1 |
-| **Perfil** | XP, maior nível alcançado e apelido único. Depois, o código de amigo (E6), o título (E4) e a moldura em uso (E5) | E2 |
+| **Perfil** | XP, maior nível alcançado e apelido único. Depois, o título e a moldura em uso (E5) e o código de amigo (E6) | E2 |
 | **Extrato de XP** | Uma linha por recibo ou treino: o dia, o motivo, quanto valeria e quanto entrou. Dele saem os limites do dia | E2 |
 | **Números do jogo** | Quanto vale cada coisa, os limites e a curva, com a data em que cada valor passa a valer | E2 |
 | **Extrato, mochila e Carta do dia** | Uma tabela só: cada linha é um movimento, com guizos, itens ou os dois, o motivo e a origem (ganho ou comprado). O saldo é sempre a soma dela. A Carta é uma dessas linhas, uma por dia | E3 |
@@ -811,7 +823,7 @@ A `/privacidade` muda no mesmo PR, com a aprovação do autor. O identificador d
 | E0 | Existe uma cópia de segurança, e o que foi apagado some dela em até 8 semanas |
 | E1 | O servidor guarda resultado e feitos das partidas online de quem está na conta |
 | E2 | O adversário vê o nível e a patente; o apelido da conta é único |
-| E3 e E5 | A conta guarda guizos, itens e compras |
+| E3 e E5 | A conta guarda guizos, itens e compras; o adversário vê a moldura e o título em uso |
 | E6 | O apelido pode ser achado na busca; amigos veem conquistas, estatísticas e pet |
 | E7 | Todos com conta aparecem em público, com apelido, nível, vitórias e derrotas |
 | E8 | O adversário vê o pet |
@@ -875,7 +887,7 @@ São consequências das decisões, não motivos para reabri-las. A coluna da dir
 | Ovo pago com guizo comprado | Dinheiro passa a comprar poder e bônus de XP | Antes de abrir a venda |
 | Ovo a 2.000 e perda definitiva | O primeiro ovo extra sai em 8 semanas para o regular; os seguintes, em 19 | Quem perde o pet parar de jogar |
 | Quem foge não volta | O Kit só alcança 1 em cada 10 pets perdidos, porque 9 fogem antes | O Kit parecer inútil |
-| Guizos sem uso até os pets | A vitrine de 540 se esgota em semanas, e o saldo se acumula para o ovo | O saldo mediano passar de 4.000 na estreia dos pets |
+| Guizos sem uso até os pets | A vitrine de 1.350 se esgota em 2 a 10 semanas, e o saldo se acumula para o ovo | O saldo mediano passar de 4.000 na estreia dos pets |
 
 **Riscos do conjunto**
 
@@ -943,7 +955,7 @@ Tamanho: **P** é 1 PR, **M** são 2, **G** são 3 ou mais.
 #### E0 — Contas no ar (P)
 
 **Feita em 28/12/2026**, quando a primeira cópia automática saiu sozinha. O autor dispensou a segunda medição do Anexo B em 27/12/2026: ainda não havia
-quem medir. **[P]** A próxima vem antes da E5, para calibrar os preços.
+quem medir. A de antes da E5 está no Anexo B.
 
 - **Objetivo:** login funcionando em produção e dados que não se perdem.
 - **Entra:** as pendências das contas (teste real, deploy, acesso no Google); cópia semanal automática em lugar privado, guardada por 8 semanas e
@@ -1026,15 +1038,17 @@ quem medir. **[P]** A próxima vem antes da E5, para calibrar os preços.
 
 #### E5 — Loja e coleção (G)
 
+**Protótipo aprovado em 30/12/2026** (`2026-12-30-loja-direcoes/`). Plano: `2026-12-30-progressao-e5-loja-e-colecao.md`.
+
 - **Objetivo:** a estrutura da loja, pronta para qualquer item futuro.
 - **Entra, em três entregas:**
-  1. catálogo, tabela de valores e compra;
-  2. coleção: usar e trocar moldura, título, deck e Coringa, com a posse conferida ao montar a cadeira;
-  3. a loja, com testar no treino, a primeira vitrine, moldura e título na abertura, e a conquista "Colecionador".
-- **Não entra:** comida, ovo, dinheiro real, presente entre jogadores.
+  1. no banco: catálogo, compra, uso e a contagem da conquista "Colecionador";
+  2. coleção: usar e trocar moldura, título, deck e Coringa, com a posse conferida ao montar a cadeira; moldura e título no retrato e na abertura;
+  3. a loja, com a primeira vitrine e a conquista "Colecionador" na tela.
+- **Não entra:** comida, ovo, dinheiro real, presente entre jogadores; testar no treino, até haver deck ou Coringa à venda.
 - **Depende de:** E3.
 - **Pacotes:** `supabase`, `protocol`, `server` e `web`.
-- **Só o autor:** aprovar os preços, as três molduras, os três títulos e o protótipo.
+- **Só o autor:** aprovar os preços, as três molduras, os três títulos e o protótipo (aprovados em 30/12/2026).
 - **Riscos:** cobrar sem entregar; trancar por engano uma aparência que era livre.
 - **Pronto quando:** toque duplo cobra uma vez; se o preço mudou, a compra é recusada; convidado continua com todas as aparências de hoje; quem
   não tem o item não consegue usá-lo online; o autor muda um preço sem deploy.
@@ -1248,11 +1262,15 @@ Quem vence mais por saber jogar não aparece aqui: são robôs iguais dos dois l
 | Medido em | Online | Por dia | Foram até o fim | Duração mediana das que foram até o fim | Treinos até o fim |
 |---|---|---|---|---|---|
 | 24/12/2026 | 6 | 0,9 | 0 | sem amostra | 1, de 16 min |
+| 30/12/2026 | 9 | 1,3 | 6 | 2 min | 4, de 8 min |
 
 - As 6 online acabaram antes: 5 desistências, com mediana de 28 segundos, e 1 abandono. Ainda não dizem quanto dura uma partida.
+- As de 30/12 são quase todas testes de 4 contas, e vieram só das partidas guardadas nas contas. **Não calibram preço nenhum:** os da vitrine saíram de uma
+  simulação com os três ritmos do §4.3.
 - O treino conta menos do que se joga: só o de quem entrou com o Google, e só as 10 últimas partidas de cada um.
 - Para medir de novo: `supabase/consultas/numeros-do-jogo.sql`, que explica as duas fontes. As medições de 31/12/2026 e
-  de antes da E3 foram dispensadas pelo autor em 27/12/2026, por ainda não haver quem jogue. **[P]** A próxima vem antes da E5, para calibrar os preços.
+  de antes da E3 foram dispensadas pelo autor em 27/12/2026, por ainda não haver quem jogue. **[P]** A próxima vem dois meses
+  depois de a loja abrir, para rever os preços.
 
 **Fontes**
 
