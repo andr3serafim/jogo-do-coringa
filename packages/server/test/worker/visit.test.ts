@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockInstance } from 'vitest';
-import { get, post, rpcOf, uniqueIp } from './helpers.ts';
+import { get, post, rpcOf, withinMinute } from './helpers.ts';
 
 /** Os acessos do dia (painel, §6): só o número, com e sem conta. A resposta é sempre 204, e ninguém espera pelo banco. */
 
@@ -66,12 +66,14 @@ describe('POST /api/visit', () => {
   });
 
   it('acima do limite do IP deixa de contar, e não gasta o limite de entrar em sala', async () => {
-    const ip = uniqueIp();
-    for (let i = 0; i < 70; i += 1) expect((await visit({ signed: false }, OWN, ip)).status).toBe(204);
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(fetched.mock.calls.length).toBeLessThanOrEqual(60);
-    expect((await get('/api/rooms/K7M2QX', ip)).status).toBe(404);
-  });
+    await withinMinute(async (ip) => {
+      fetched.mockClear();
+      for (let i = 0; i < 70; i += 1) expect((await visit({ signed: false }, OWN, ip)).status).toBe(204);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(fetched).toHaveBeenCalledTimes(60);
+      expect((await get('/api/rooms/K7M2QX', ip)).status).toBe(404);
+    });
+  }, 15_000);
 
   it('só POST', async () => {
     expect((await get('/api/visit')).status).toBe(404);
