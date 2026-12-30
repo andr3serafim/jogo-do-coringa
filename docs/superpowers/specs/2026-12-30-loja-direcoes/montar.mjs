@@ -6,7 +6,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { COLECIONADOR, GANHOS, MOLDURAS, TITULOS } from './vitrine.mjs';
+import { COLECIONADOR, GANHOS, MOLDURAS, TITULOS, RESERVAS } from './vitrine.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const web = process.env.WEB ?? join(here, '../../../../packages/web');
@@ -47,8 +47,8 @@ const Img = ({ nome, className }) => h('img', { src: `img:${nome}`, alt: '', dra
 const NIVEL = 11;
 const HUMANO = { deck: 'humano', race: 'real' }, CORDEL = { deck: 'cordel', race: 'bufao' };
 const ITENS = [...MOLDURAS.map((i) => ({ ...i, tipo: 'moldura' })), ...TITULOS.map((i) => ({ ...i, tipo: 'titulo' }))];
-const de = (id) => ITENS.find((i) => i.id === id) ?? { id, ...GANHOS[id] };
-/** "a Moldura do Pavão", "o título “Cara de Pau”". */
+const de = (id) => ITENS.find((i) => i.id === id) ?? RESERVAS.find((i) => i.id === id) ?? { id, ...GANHOS[id] };
+/** "a Moldura do Eclipse", "o título “Cara de Pau”". */
 const artigo = (i) => (i.tipo === 'moldura' ? `a ${i.nome}` : `o título “${i.nome}”`);
 const Certo = () => h('svg', { viewBox: '0 0 24 24', 'aria-hidden': true }, h('path', { d: 'M4 13l5 5L20 6', fill: 'none', stroke: 'currentColor', strokeWidth: 4 }));
 
@@ -117,15 +117,15 @@ const colecao = ({ rola, aviso } = {}) => h(MenuScreen, null, h('div', { classNa
   h(StampLink, { to: '/loja' }, 'Ir à loja')));
 /** A conta de cada momento. `uso`: a moldura e o título, vazios quando valem a insígnia e só a patente. */
 const NOVA = { saldo: 1287, meus: [], uso: ['', ''] }, POUCA = { ...NOVA, saldo: 240 };
-const MEIA = { saldo: 1287, meus: ['moldura-bandeirinhas', 'moldura-almanaque', 'titulo-cara-de-pau', 'titulo-carta-na-manga', 'titulo-cem-risos'], uso: ['moldura-bandeirinhas', 'titulo-carta-na-manga'] };
-const CHEIA = { saldo: 37, meus: TODOS, uso: ['moldura-pavao', 'titulo-estrela-do-picadeiro'] };
+const MEIA = { saldo: 1287, meus: ['moldura-rosas', 'moldura-almanaque', 'titulo-cara-de-pau', 'titulo-carta-na-manga', 'titulo-cem-risos'], uso: ['moldura-rosas', 'titulo-carta-na-manga'] };
+const CHEIA = { saldo: 37, meus: TODOS, uso: ['moldura-eclipse', 'titulo-lenda-de-cordel'] };
 const DUAS = { ...NOVA, meus: ['titulo-cara-de-pau', 'titulo-carta-na-manga'] };
-const picadeiro = de('moldura-picadeiro'), manga = de('titulo-carta-na-manga');
+const borboleta = de('moldura-borboleta'), manga = de('titulo-carta-na-manga');
 const viva = (pagina, conta, resto = {}) => ({ pagina, conta, ...resto });
 
 // ----- A Jornada -----
 const Portas = () => h('nav', { 'aria-label': 'Loja e coleção', className: 'lj-portas' },
-  h('a', { href: '/loja', className: 'carimbo carimbo-papel lj-porta' }, h(Img, { nome: 'moldura-pavao' }), h('b', null, 'Loja'), h('span', null, 'Molduras e títulos')),
+  h('a', { href: '/loja', className: 'carimbo carimbo-papel lj-porta' }, h(Img, { nome: 'moldura-eclipse' }), h('b', null, 'Loja'), h('span', null, 'Molduras e títulos')),
   h('a', { href: '/colecao', className: 'carimbo carimbo-papel lj-porta' }, h(Img, { nome: 'titulo' }), h('b', null, 'Coleção'), h('span', null, 'O que você usa')));
 const Nivel = ({ moldura, titulo }) => h('section', { 'aria-label': t.MY_LEVEL_TITLE, className: 'menu-painel' },
   el('div', 'jornada-topo', h(Retrato, { moldura, size: 'large', plate: true }), el('div', 'min-w-0', el('p', 'jornada-patente textura', rankOf(NIVEL).name), el('p', 'jornada-nivel', t.levelText(NIVEL)), titulo ? h('p', { className: 'lj-titulo' }, de(titulo).nome) : null)),
@@ -139,9 +139,9 @@ const Patentes = () => { const mine = rankOf(NIVEL); return h(MenuPanel, { title
 const CARTA = { open: false, turned: 41, next: '2027-01-01T03:00:00Z', row: [5, 3, 5, 3, 10, 3, 30].map((coins) => ({ coins, items: {} })), bonus: { every: 28, in: 15, prize: { coins: 0, items: { 'moldura-almanaque': 1 } } } };
 const Conquistas = () => h(MenuPanel, { title: 'Conquistas', order: 1 }, h('ul', { className: 'cq-ultimas', 'data-quantas': 3 }, [['Muralha', 'bronze', 'muralha', 'Ontem'], ['Embalo', 'prata', 'embalo', '27/12'], ['Riso solto', 'ouro', 'riso-solto', '26/12']].map(([nome, cor, figura, quando]) => h('li', { key: nome }, h(Medalha, { cor, figura }), h('b', null, nome), h('span', null, quando)))),
   el('div', 'cq-conta', h(LevelBar, { have: 21, need: 54 }), h('span', null, h('b', null, 21), ' de 54')), h(StampLink, { to: '/conquistas', className: 'cq-abrir' }, 'Ver todas'));
-const MOVIMENTOS = [['Compra: Moldura do Picadeiro', 'Hoje, 21h52', -300], ['Vitória', 'Hoje, 21h40', 13], ['Carta do dia', 'Hoje, 19h02', 5], ['Compra: Título “Carta na Manga”', 'Ontem, 22h58', -150], ['Derrota', 'Ontem, 22h50', 2]];
+const MOVIMENTOS = [['Compra: Moldura da Borboleta', 'Hoje, 21h52', -300], ['Vitória', 'Hoje, 21h40', 13], ['Carta do dia', 'Hoje, 19h02', 5], ['Compra: Título “Carta na Manga”', 'Ontem, 22h58', -150], ['Derrota', 'Ontem, 22h50', 2]];
 const jornada = ({ moldura, titulo, rola }) => h(MenuScreen, null, h(Alto, { saldo: 987, volta: 'Início' }), h(MenuTitle, { card: 'journey', line: 'Nível, conquistas e Carta do dia' }, t.JOURNEY_LABEL), h(DailyCard, { card: CARTA, onTurn: async () => null, onTurned() {} }), h('div', { 'data-rola': rola === 'portas' ? '' : undefined }, h(Nivel, { moldura, titulo })), h(Portas), h(Conquistas),
-  h('div', { 'data-rola': rola === 'mochila' ? '' : undefined }, h(Mochila, { saldo: 987, itens: [['ovo', 'Ovo surpresa', 'Por enquanto, fechado.'], ['moldura-picadeiro', 'Moldura do Picadeiro', 'Em uso.'], ['titulo', 'Título “Carta na Manga”', 'Em uso.'], ['titulo', 'Título “Cem Risos”', 'Na sua coleção.']], movimentos: MOVIMENTOS })), h(Patentes));
+  h('div', { 'data-rola': rola === 'mochila' ? '' : undefined }, h(Mochila, { saldo: 987, itens: [['ovo', 'Ovo surpresa', 'Por enquanto, fechado.'], ['moldura-borboleta', 'Moldura da Borboleta', 'Em uso.'], ['titulo', 'Título “Carta na Manga”', 'Em uso.'], ['titulo', 'Título “Cem Risos”', 'Na sua coleção.']], movimentos: MOVIMENTOS })), h(Patentes));
 
 // ----- O Início -----
 const conta = { id: 'x', nickname: 'Bia', photo: null, email: null };
@@ -164,8 +164,8 @@ function abertura({ eu, outro }) {
   if (i !== lados.length) throw new Error('a abertura mudou: não achei a linha do nível');
   return html;
 }
-const BIA = { apelido: 'Bia', look: HUMANO, nivel: NIVEL, moldura: 'moldura-picadeiro', titulo: 'titulo-carta-na-manga' };
-const CAIO = { apelido: 'Caio', look: CORDEL, nivel: 24, moldura: 'moldura-pavao', titulo: 'titulo-estrela-do-picadeiro' };
+const BIA = { apelido: 'Bia', look: HUMANO, nivel: NIVEL, moldura: 'moldura-borboleta', titulo: 'titulo-carta-na-manga' };
+const CAIO = { apelido: 'Caio', look: CORDEL, nivel: 24, moldura: 'moldura-eclipse', titulo: 'titulo-lenda-de-cordel' };
 
 // ----- A mesa -----
 const Lado = ({ lado, nome, vida, retrato, dono: temEspada }) => h('div', { className: `placar-lado placar-lado--${lado}` }, h('span', { className: 'relative flex-none' }, retrato),
@@ -189,8 +189,8 @@ const conquista = h(MenuScreen, null, h('div', { className: 'cq-tela' }, h(BackL
   h(MenuPanel, { title: 'Casa e coleção', order: 0 }, h('ul', { className: 'cq-lista' }, h(Linhas, { tem: 1 }), h(Linhas, { tem: 5 }), h(Linhas, { tem: 11 }), h(Linhas, { tem: 15, quando: '12/06, 21h40' })))));
 
 // ----- Os desenhos -----
-const grandes = h(MenuScreen, null, el('div', 'de-tudo', ...MOLDURAS.map((m) => h('figure', { key: m.id }, h(Img, { nome: `${m.id}-g`, className: 'de-g' }), h('figcaption', null, h('b', null, m.nome), `${m.frase} ${m.preco} guizos.`)))));
-const tamanhos = h(MenuScreen, null, el('div', 'de-tudo', ...[...MOLDURAS.map((m) => m.id), 'moldura-almanaque', undefined].map((id) => h('figure', { key: id ?? 'x' }, el('div', 'de-linha', h(Retrato, { moldura: id, size: 'large', plate: true }), h(Retrato, { moldura: id, size: 'corner', plate: true }), h(Retrato, { moldura: id, size: 'medal' }, NIVEL), h('span', { style: { display: 'contents' } }, h('span', { className: 'nivel-retrato', 'data-tamanho': 'table', style: { '--lado': '44px' } }, h('img', { className: 'nivel-moldura', src: `img:${id ?? rankOf(NIVEL).id}`, alt: '' }), el('span', 'nivel-foto', 'B'), el('span', 'nivel-placa', NIVEL)))),
+const grandes = h(MenuScreen, null, el('div', 'de-tudo', ...[...MOLDURAS, ...RESERVAS].map((m) => h('figure', { key: m.id }, h(Img, { nome: `${m.id}-g`, className: 'de-g' }), h('figcaption', null, h('b', null, m.nome), `${m.frase} ${m.preco ? `${m.preco} guizos.` : 'Reserva.'}`)))));
+const tamanhos = h(MenuScreen, null, el('div', 'de-tudo', ...[...[...MOLDURAS, ...RESERVAS].map((m) => m.id), undefined].map((id) => h('figure', { key: id ?? 'x' }, el('div', 'de-linha', h(Retrato, { moldura: id, size: 'large', plate: true }), h(Retrato, { moldura: id, size: 'corner', plate: true }), h(Retrato, { moldura: id, size: 'medal' }, NIVEL), h('span', { style: { display: 'contents' } }, h('span', { className: 'nivel-retrato', 'data-tamanho': 'table', style: { '--lado': '44px' } }, h('img', { className: 'nivel-moldura', src: `img:${id ?? rankOf(NIVEL).id}`, alt: '' }), el('span', 'nivel-foto', 'B'), el('span', 'nivel-placa', NIVEL)))),
   h('figcaption', null, h('b', null, id ? de(id).nome : 'A insígnia de Cavaleiro'), id ? null : 'A de hoje, que segue como padrão.')))));
 const fitas = h(MenuScreen, null, el('div', 'de-tudo', ...TITULOS.map((i) => h('figure', { key: i.id }, h('b', { className: 'lj-titulo', style: { justifySelf: 'center', fontSize: 'clamp(17px, 5vw, 24px)', padding: '12px 30px 10px', whiteSpace: 'nowrap' } }, i.nome), h('figcaption', null, `${i.frase} ${i.preco} guizos.`)))));
 
@@ -203,24 +203,24 @@ const CENAS = {
     'Sem conta': h(MenuScreen, null, h('div', { className: 'lj-tela' }, h(TopoLoja, { volta: 'Início' }), h('p', null, 'A loja é de quem tem conta: é nela que ficam os guizos e o que você compra. Sem conta, todos os decks e Coringas de hoje continuam seus.'), h(StampButton, { tone: 'gold' }, 'Entrar com Google'))),
   },
   Compra: {
-    'Moldura': viva('loja', NOVA, { caixa: h(Confirmar, { item: picadeiro }), preco: 300 }), 'Título': viva('loja', NOVA, { caixa: h(Confirmar, { item: manga }), preco: 150 }),
-    'Comprando': viva('loja', NOVA, { caixa: h(Confirmar, { item: picadeiro, momento: 'comprando' }), preco: 300 }),
-    'Comprada': viva('loja', { ...NOVA, saldo: 987, meus: [picadeiro.id] }, { caixa: h(Comprada, { item: picadeiro }) }),
-    'Com a conquista': viva('loja', { ...DUAS, saldo: 1002, meus: [...DUAS.meus, picadeiro.id] }, { caixa: h(Comprada, { item: picadeiro, grau: COLECIONADOR.metas[0] }) }),
-    'Faltam guizos': viva('loja', POUCA, { caixa: h(Confirmar, { item: de('moldura-pavao'), falta: true }), preco: 400 }),
-    'O preço mudou': viva('loja', NOVA, { caixa: h(Confirmar, { item: picadeiro, preco: 350, momento: 'mudou' }), preco: 350 }),
-    'Sem resposta': viva('loja', NOVA, { caixa: h(Confirmar, { item: picadeiro, momento: 'sem-resposta' }), preco: 300 }),
+    'Moldura': viva('loja', NOVA, { caixa: h(Confirmar, { item: borboleta }), preco: 300 }), 'Título': viva('loja', NOVA, { caixa: h(Confirmar, { item: manga }), preco: 150 }),
+    'Comprando': viva('loja', NOVA, { caixa: h(Confirmar, { item: borboleta, momento: 'comprando' }), preco: 300 }),
+    'Comprada': viva('loja', { ...NOVA, saldo: 987, meus: [borboleta.id] }, { caixa: h(Comprada, { item: borboleta }) }),
+    'Com a conquista': viva('loja', { ...DUAS, saldo: 1002, meus: [...DUAS.meus, borboleta.id] }, { caixa: h(Comprada, { item: borboleta, grau: COLECIONADOR.metas[0] }) }),
+    'Faltam guizos': viva('loja', POUCA, { caixa: h(Confirmar, { item: de('moldura-eclipse'), falta: true }), preco: 400 }),
+    'O preço mudou': viva('loja', NOVA, { caixa: h(Confirmar, { item: borboleta, preco: 350, momento: 'mudou' }), preco: 350 }),
+    'Sem resposta': viva('loja', NOVA, { caixa: h(Confirmar, { item: borboleta, momento: 'sem-resposta' }), preco: 300 }),
   },
   Coleção: { 'Moldura e título': viva('colecao', MEIA), 'Conta nova': viva('colecao', NOVA), 'Com tudo': viva('colecao', CHEIA), 'Deck e Coringa': viva('colecaoNoDeck', MEIA), 'Não guardou': viva('colecaoComAviso', MEIA) },
-  Jornada: { 'As duas portas': jornada({ moldura: 'moldura-picadeiro', titulo: 'titulo-carta-na-manga', rola: 'portas' }), 'A mochila': jornada({ moldura: 'moldura-picadeiro', titulo: 'titulo-carta-na-manga', rola: 'mochila' }), 'Com a insígnia': jornada({}) },
-  Início: { 'Com a moldura': casa('moldura-picadeiro'), 'Com a insígnia': casa() },
+  Jornada: { 'As duas portas': jornada({ moldura: 'moldura-borboleta', titulo: 'titulo-carta-na-manga', rola: 'portas' }), 'A mochila': jornada({ moldura: 'moldura-borboleta', titulo: 'titulo-carta-na-manga', rola: 'mochila' }), 'Com a insígnia': jornada({}) },
+  Início: { 'Com a moldura': casa('moldura-borboleta'), 'Com a insígnia': casa() },
   Abertura: {
     'Os dois com tudo': abertura({ eu: BIA, outro: CAIO }), 'Só você': abertura({ eu: BIA, outro: { ...CAIO, moldura: undefined, titulo: undefined } }), 'Contra convidado': abertura({ eu: BIA, outro: { apelido: 'Caio', look: CORDEL } }),
-    'Apelidos no limite': abertura({ eu: { ...BIA, apelido: 'Maria Aparecida Lima', titulo: 'titulo-estrela-do-picadeiro' }, outro: { ...CAIO, apelido: 'Bartolomeu Cavalcant' } }),
+    'Apelidos no limite': abertura({ eu: { ...BIA, apelido: 'Maria Aparecida Lima', titulo: 'titulo-lenda-de-cordel' }, outro: { ...CAIO, apelido: 'Bartolomeu Cavalcant' } }),
   },
-  Mesa: { 'Com a moldura': mesa('moldura-picadeiro'), 'Com o Pavão': mesa('moldura-pavao'), 'Com a insígnia': mesa() },
+  Mesa: { 'Com a moldura': mesa('moldura-borboleta'), 'Com o Eclipse': mesa('moldura-eclipse'), 'Com a insígnia': mesa() },
   Conquista: { Colecionador: conquista },
-  Desenhos: { 'As três molduras': grandes, 'Nos tamanhos do jogo': tamanhos, 'Os três títulos': fitas },
+  Desenhos: { 'As cinco molduras': grandes, 'Nos tamanhos do jogo': tamanhos, 'Os três títulos': fitas },
 };
 
 // O React manda pré-carregar cada imagem, e aqui os endereços só valem dentro da tela. Cada imagem usada entra uma vez só.
