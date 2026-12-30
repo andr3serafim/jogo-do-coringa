@@ -11,13 +11,43 @@
 const IMAGENS = __IMAGENS__;
 const PANO = __PANO__;
 const raiz = document.getElementById('raiz');
-addEventListener('message', ({ data }) => {
-  if (!data.html) return;
-  raiz.toggleAttribute('data-reduzido', data.reduzido);
-  raiz.innerHTML = data.html.replace('%PANO%', () => PANO).replace(/src="img:([^"]+)"/g, (_, nome) => `src="${IMAGENS[nome]}"`);
-  const menu = raiz.querySelector('.menu'); if (menu) menu.dataset.tema = data.tema;
+// A loja e a coleção são moldes, preenchidos com a conta: comprar, usar e trocar funcionam até a próxima cena.
+const MOLDES = __MOLDES__;
+let conta = null, caixa = '', preco = 0;
+const br = (n) => n.toLocaleString('pt-BR');
+const numeros = (html, valor) => html.replaceAll('§saldo§', br(conta.saldo)).replaceAll('§resto§', br(conta.saldo - valor)).replaceAll('§falta§', br(valor - conta.saldo));
+function pagina(nome) {
+  const cru = numeros(MOLDES[nome], 0).replace('§resumo§', Object.keys(MOLDES.itens).every((id) => conta.meus.includes(id)) ? 'Tudo o que está à venda já é seu.' : 'O que você compra é seu para sempre.');
+  mostra(cru + (caixa ? numeros(caixa, preco) : ''));
+  raiz.querySelectorAll('[data-pe]').forEach((pe) => { const item = MOLDES.itens[pe.dataset.pe]; pe.innerHTML = numeros(item.pe[conta.uso.includes(pe.dataset.pe) ? 'uso' : conta.meus.includes(pe.dataset.pe) ? 'seu' : item.preco > conta.saldo ? 'caro' : 'preco'], item.preco); });
+  raiz.querySelectorAll('[data-item]').forEach((o) => { if (o.dataset.item && !conta.meus.includes(o.dataset.item)) o.remove(); });
+  if (nome !== 'loja') ['.co-opcao', '.co-titulo'].forEach((tipo, i) => escolhe(raiz.querySelector(`${tipo}[data-item="${conta.uso[i]}"]`)));
+}
+function veste(id) { conta.uso[id.startsWith('titulo') ? 1 : 0] = id; }
+const ACOES = {
+  abrir(id) { const item = MOLDES.itens[id]; preco = item.preco; caixa = preco > conta.saldo ? item.falta : item.confirmar; pagina('loja'); },
+  pagar(id, valor) {
+    const item = MOLDES.itens[id]; conta.saldo -= Number(valor); conta.meus.push(id);
+    const grau = item.graus[conta.meus.length]; if (grau) conta.saldo += grau.coins;
+    caixa = grau?.html ?? item.comprada; pagina('loja');
+  },
+  fechar() { caixa = ''; pagina('loja'); },
+  usar(id) { veste(id); caixa = ''; pagina('loja'); },
+  vestir(id) { veste(id); caixa = ''; pagina('colecao'); },
+};
+function mostra(html) {
+  raiz.innerHTML = html.replace('%PANO%', () => PANO).replace(/src="img:([^"]+)"/g, (_, nome) => `src="${IMAGENS[nome]}"`);
+  const menu = raiz.querySelector('.menu'); if (menu) menu.dataset.tema = tema;
   raiz.querySelectorAll('dialog').forEach((d) => d.showModal());
-  document.activeElement?.blur(); scrollTo(0, 0);
+  document.activeElement?.blur();
+}
+let tema = 'green';
+addEventListener('message', ({ data }) => {
+  if (!data.cena) return;
+  tema = data.tema; raiz.toggleAttribute('data-reduzido', data.reduzido); raiz.removeAttribute('data-parada');
+  if (typeof data.cena === 'string') { conta = null; mostra(data.cena); }
+  else { conta = structuredClone(data.cena.conta); caixa = data.cena.caixa ?? ''; preco = data.cena.preco ?? 0; pagina(data.cena.pagina); }
+  scrollTo(0, 0);
   // O apelido da abertura encolhe até caber, como o `NameStamp` do jogo.
   document.fonts.ready.then(() => raiz.querySelectorAll('.peleja .nome-carimbo').forEach((nome) => {
     const caixa = nome.parentElement, alto = parseFloat(getComputedStyle(caixa).maxHeight);
@@ -28,7 +58,10 @@ addEventListener('message', ({ data }) => {
 });
 // Nada aqui navega nem envia: só a lista abre e os caminhos entre as telas do protótipo funcionam.
 const CAMINHOS = { '/loja': 'Loja/Já tem algumas', '/colecao': 'Coleção/Moldura e título', '/jornada': 'Jornada/As duas portas', '/': 'Início/Com a moldura' };
-addEventListener('click', (ev) => { if (ev.target.closest('summary')) return; const opcao = ev.target.closest('.co-opcao, .co-titulo'); if (opcao) { ev.preventDefault(); escolhe(opcao); return; } const alvo = ev.target.closest('a, button'); if (!alvo) return; ev.preventDefault(); const vai = alvo.dataset.vai ?? CAMINHOS[alvo.getAttribute('href')]; if (vai) parent.postMessage({ vai }, '*'); }, true);
+addEventListener('click', (ev) => { if (ev.target.closest('summary')) return; const opcao = ev.target.closest('.co-opcao, .co-titulo'); if (opcao) { ev.preventDefault(); escolhe(opcao); if (conta) conta.uso[opcao.matches('.co-titulo') ? 1 : 0] = opcao.dataset.item; return; } const alvo = ev.target.closest('a, button'); if (!alvo) return; ev.preventDefault(); if (alvo.disabled) return;
+  const [acao, ...com] = (alvo.dataset.acao ?? '').split(':'); if (ACOES[acao] && conta) { raiz.setAttribute('data-parada', ''); ACOES[acao](...com); return; }
+  const casa = { '/loja': 'loja', '/colecao': 'colecao' }[alvo.getAttribute('href')]; if (casa && conta) { caixa = ''; raiz.removeAttribute('data-parada'); pagina(casa); scrollTo(0, 0); return; }
+  const vai = alvo.dataset.vai ?? CAMINHOS[alvo.getAttribute('href')]; if (vai) parent.postMessage({ vai }, '*'); }, true);
 // Na coleção, a escolha troca na hora, como no jogo.
 function escolhe(opcao) {
   const antes = opcao.parentElement.querySelector('[data-marcada]'), palco = raiz.querySelector('.co-palco');

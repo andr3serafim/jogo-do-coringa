@@ -25,6 +25,7 @@ const { MenuScreen } = await load('/src/ui/menu/MenuScreen.tsx');
 const { BackHome, BackLink, MenuPanel, MenuTitle, StampButton, StampLink } = await load('/src/ui/menu/parts.tsx');
 const { LevelFrame } = await load('/src/ui/level/LevelFrame.tsx');
 const { LevelBar } = await load('/src/ui/level/LevelBar.tsx');
+const { DailyCard } = await load('/src/ui/coins/DailyCard.tsx');
 const { Coin, Coins } = await load('/src/ui/coins/Coin.tsx');
 const { Modal } = await load('/src/ui/table/Modal.tsx');
 const { NameStamp } = await load('/src/ui/versus/NameStamp.tsx');
@@ -58,98 +59,88 @@ function Retrato({ moldura, nivel = NIVEL, size, plate = false, children = 'B' }
 }
 /** Quem é a pessoa, como na abertura: a medalha, o título, a patente e o deck. */
 const Quem = ({ moldura, titulo, nivel = NIVEL, look = HUMANO, className = 'lj-quem' }) => h('div', { className }, h(Retrato, { moldura, nivel, size: 'medal' }, nivel),
-  h('p', null, h('span', { className: 'peleja-titulo', hidden: !titulo }, titulo ? de(titulo).nome : ''), h('b', null, t.rankLevelText(nivel)), h('small', null, openingLookText(look))));
-const Saldo = ({ n }) => h('p', { className: 'gz-saldo' }, h(Img, { nome: 'guizo' }), h('b', null, br(n)), h('span', { className: 'sr-only' }, ' guizos'));
+  h('p', null, h('span', { className: 'lj-titulo peleja-titulo', hidden: !titulo }, titulo ? de(titulo).nome : ''), h('b', null, t.rankLevelText(nivel)), h('small', null, openingLookText(look))));
+const Saldo = ({ n }) => h('p', { className: 'gz-saldo' }, h(Img, { nome: 'guizo' }), h('b', null, typeof n === 'number' ? br(n) : n), h('span', { className: 'sr-only' }, ' guizos'));
 const Alto = ({ saldo, volta = 'Jornada' }) => el('div', 'gz-alto', volta === 'Jornada' ? h(BackLink, { to: '/jornada' }, volta) : h(BackHome), saldo === undefined ? null : h(Saldo, { n: saldo }));
 
 // ----- A loja -----
-/** O pé de um item: o preço, ou que ele já é da pessoa. */
-function Pe({ item, saldo, meus, uso }) {
-  if (uso.includes(item.id)) return el('p', 'lj-pe', el('span', 'lj-uso', 'Em uso'));
-  if (meus.includes(item.id)) return el('div', 'lj-pe', el('span', 'lj-sua', h(Certo), item.tipo === 'titulo' ? 'É seu' : 'É sua'), h(StampButton, { size: 'small', 'data-vai': 'Coleção/Moldura e título', 'aria-label': `Usar ${artigo(item)}` }, 'Usar'));
-  const falta = item.preco - saldo;
-  return el('div', 'lj-pe', h(StampButton, { size: 'small', tone: falta > 0 ? 'paper' : 'gold', className: 'lj-preco', 'data-vai': `Compra/~${saldo}:${item.id}`, 'aria-label': `Comprar ${artigo(item)} por ${br(item.preco)} guizos` }, br(item.preco), h(Coin, { size: 21 })),
-    falta > 0 ? el('span', 'lj-falta', `Faltam ${br(falta)}`) : null);
-}
-const Item = ({ item, ...resto }) => h('li', { className: 'lj-item', 'data-tipo': item.tipo }, item.tipo === 'moldura' ? h(Retrato, { moldura: item.id, size: 'large' }) : null,
-  el('div', 'lj-texto', item.tipo === 'moldura' ? h('b', null, item.nome) : el('b', 'lj-titulo', item.nome), el('p', 'lj-frase', item.frase), item.tipo === 'moldura' ? h(Pe, { item, ...resto }) : null), item.tipo === 'titulo' ? h(Pe, { item, ...resto }) : null);
+// As páginas da loja e da coleção são moldes: a casca (`tela.html`) as preenche com a conta (o saldo, o que é da pessoa e o que ela usa), e comprar,
+// usar e trocar funcionam. `§saldo§` e companhia são os números; `data-pe` e `data-item`, os lugares.
+const ESTADOS_DO_PE = {
+  preco: (item) => h(StampButton, { size: 'small', tone: 'gold', className: 'lj-preco', 'data-acao': `abrir:${item.id}`, 'aria-label': `Comprar ${artigo(item)} por ${br(item.preco)} guizos` }, br(item.preco), h(Coin, { size: 21 })),
+  caro: (item) => h(Fragment, null, h(StampButton, { size: 'small', className: 'lj-preco', 'data-acao': `abrir:${item.id}`, 'aria-label': `Comprar ${artigo(item)} por ${br(item.preco)} guizos` }, br(item.preco), h(Coin, { size: 21 })), el('span', 'lj-falta', 'Faltam §falta§')),
+  seu: (item) => h(Fragment, null, el('span', 'lj-sua', h(Certo), item.tipo === 'titulo' ? 'É seu' : 'É sua'), h(StampButton, { size: 'small', 'data-acao': `usar:${item.id}`, 'aria-label': `Usar ${artigo(item)}` }, 'Usar')),
+  uso: () => el('span', 'lj-uso', 'Em uso'),
+};
+const Pe = ({ item }) => h('div', { className: 'lj-pe', 'data-pe': item.id });
+const Item = ({ item }) => h('li', { className: 'lj-item', 'data-tipo': item.tipo }, item.tipo === 'moldura' ? h(Retrato, { moldura: item.id, size: 'large' }) : null,
+  el('div', 'lj-texto', item.tipo === 'moldura' ? h('b', null, item.nome) : el('b', 'lj-titulo', item.nome), el('p', 'lj-frase', item.frase), item.tipo === 'moldura' ? h(Pe, { item }) : null), item.tipo === 'titulo' ? h(Pe, { item }) : null);
 const TopoLoja = ({ saldo, volta }) => h(Fragment, null, h(Alto, { saldo, volta }), h(MenuTitle, { card: 'journey', line: 'Molduras e títulos, por guizos' }, 'Loja'));
-const Vitrine = ({ saldo, meus = [], uso = [] }) => h('div', { className: 'lj-tela' }, h(TopoLoja, { saldo }),
-  h(MenuPanel, { title: 'Molduras', order: 0 }, el('ul', 'lj-lista', ...ITENS.filter((i) => i.tipo === 'moldura').map((item) => h(Item, { key: item.id, item, saldo, meus, uso })))),
-  h(MenuPanel, { title: 'Títulos', order: 1 }, el('ul', 'lj-lista', ...ITENS.filter((i) => i.tipo === 'titulo').map((item) => h(Item, { key: item.id, item, saldo, meus, uso })))),
-  el('p', 'menu-texto', meus.length === ITENS.length ? 'Tudo o que está à venda já é seu.' : 'O que você compra é seu para sempre.'),
-  h(StampLink, { to: '/colecao' }, 'Ver a coleção'));
-const loja = (props, dialogo) => h(MenuScreen, null, h(Vitrine, props), dialogo ?? null);
+const loja = h(MenuScreen, null, h('div', { className: 'lj-tela' }, h(TopoLoja, { saldo: '§saldo§' }),
+  h(MenuPanel, { title: 'Molduras', order: 0 }, el('ul', 'lj-lista', ...ITENS.filter((i) => i.tipo === 'moldura').map((item) => h(Item, { key: item.id, item })))),
+  h(MenuPanel, { title: 'Títulos', order: 1 }, el('ul', 'lj-lista', ...ITENS.filter((i) => i.tipo === 'titulo').map((item) => h(Item, { key: item.id, item })))),
+  el('p', 'menu-texto', '§resumo§'), h(StampLink, { to: '/colecao' }, 'Ver a coleção')));
 
 // ----- A compra -----
 /** Como fica na abertura: a moldura, no retrato grande; o título, na linha de quem é. */
 const Palco = ({ item, chega = false }) => el('div', `lj-palco ${chega ? 'lj-chega' : ''}`, item.tipo === 'moldura' ? h(Retrato, { moldura: item.id, size: 'large', plate: true }) : h(Quem, { titulo: item.id }));
-const Preco = ({ n }) => h('dd', null, br(n), h(Coin, { size: 18 }), h('span', { className: 'sr-only' }, ' guizos'));
+const Preco = ({ n }) => h('dd', null, typeof n === 'number' ? br(n) : n, h(Coin, { size: 18 }), h('span', { className: 'sr-only' }, ' guizos'));
 const Linha = ({ nome, n, antes, falta }) => h('div', { 'data-falta': falta ? '' : undefined }, h('dt', null, nome), antes === undefined ? h(Preco, { n }) : h('dd', null, h('s', null, h('span', { className: 'sr-only' }, 'antes '), br(antes)), br(n), h(Coin, { size: 18 }), h('span', { className: 'sr-only' }, ' guizos')));
 const Caixa = ({ titulo, children }) => h(Modal, { open: true, onClose() {}, labelledBy: 'lj-tit', className: 'lj-dialogo' }, h('h2', { id: 'lj-tit', className: 'lj-dialogo-tit' }, titulo), children);
 const nomeDe = (item) => (item.tipo === 'moldura' ? item.nome : `Título “${item.nome}”`);
-const Voltar = ({ para = 'Loja/Primeira visita', children = 'Voltar', ...resto }) => h(StampButton, { 'data-vai': para, ...resto }, children);
+const Voltar = ({ children = 'Voltar', ...resto }) => h(StampButton, { 'data-acao': 'fechar', ...resto }, children);
 
-function Confirmar({ item, saldo, preco = item.preco, momento = 'pronto', volta }) {
-  const falta = preco - saldo;
-  return h(Caixa, { titulo: nomeDe(item) }, h(Palco, { item }), momento === 'mudou' || momento === 'sem-resposta' ? null : el('p', 'lj-frase', item.frase),
-    momento === 'mudou' ? h('p', { role: 'alert', className: 'lj-aviso' }, 'O preço mudou. Nada foi cobrado: veja o novo e decida.') : null,
-    momento === 'sem-resposta' ? h('p', { role: 'alert', className: 'lj-aviso' }, 'Não deu para saber se a compra entrou. Tente de novo: ela nunca é cobrada duas vezes.') : null,
-    el('dl', 'lj-conta', h(Linha, { nome: 'Preço', n: preco, antes: momento === 'mudou' ? item.preco : undefined }), h(Linha, { nome: 'Você tem', n: saldo }), falta > 0 ? h(Linha, { nome: 'Faltam', n: falta, falta: true }) : h(Linha, { nome: 'Fica com', n: -falta })),
-    falta > 0 ? el('p', 'menu-dica', 'Uma vitória online dá uns 13 guizos. A Carta do dia, os níveis e as conquistas também dão.') : el('p', 'menu-dica', `É ${item.tipo === 'moldura' ? 'sua' : 'seu'} para sempre. Compra não tem devolução.`),
-    el('div', 'lj-botoes', falta > 0 ? null : h(StampButton, { tone: 'gold', disabled: momento === 'comprando', 'data-vai': `Compra/~minha:${item.id}` }, momento === 'comprando' ? 'Comprando…' : momento === 'sem-resposta' ? 'Tentar de novo' : h(Fragment, null, `Comprar por ${br(preco)}`, h(Coin, { size: 20 }))), h(Voltar, { para: volta, disabled: momento === 'comprando' })));
+function Confirmar({ item, preco = item.preco, momento = 'pronto', falta = false }) {
+  const aviso = { mudou: 'O preço mudou. Nada foi cobrado: veja o novo e decida.', 'sem-resposta': 'Não deu para saber se a compra entrou. Tente de novo: ela nunca é cobrada duas vezes.' }[momento];
+  return h(Caixa, { titulo: nomeDe(item) }, h(Palco, { item }), aviso ? h('p', { role: 'alert', className: 'lj-aviso' }, aviso) : el('p', 'lj-frase', item.frase),
+    el('dl', 'lj-conta', h(Linha, { nome: 'Preço', n: preco, antes: momento === 'mudou' ? item.preco : undefined }), h(Linha, { nome: 'Você tem', n: '§saldo§' }), falta ? h(Linha, { nome: 'Faltam', n: '§falta§', falta: true }) : h(Linha, { nome: 'Fica com', n: '§resto§' })),
+    falta ? el('p', 'menu-dica', 'Uma vitória online dá uns 13 guizos. A Carta do dia, os níveis e as conquistas também dão.') : el('p', 'menu-dica', `É ${item.tipo === 'moldura' ? 'sua' : 'seu'} para sempre. Compra não tem devolução.`),
+    el('div', 'lj-botoes', falta ? null : h(StampButton, { tone: 'gold', disabled: momento === 'comprando', 'data-acao': `pagar:${item.id}:${preco}` }, momento === 'comprando' ? 'Comprando…' : momento === 'sem-resposta' ? 'Tentar de novo' : h(Fragment, null, `Comprar por ${br(preco)}`, h(Coin, { size: 20 }))), h(Voltar, { disabled: momento === 'comprando' })));
 }
 const Medalha = ({ cor, figura, apagada = false }) => h('span', { className: 'cq-medalha', 'data-apagada': apagada ? '' : undefined, 'aria-hidden': true }, h(Img, { nome: cor }), figura ? h(Img, { nome: figura }) : null);
-const Comprada = ({ item, conquista = false }) => h(Caixa, { titulo: item.tipo === 'moldura' ? 'É sua!' : 'É seu!' }, h(Palco, { item, chega: true }), h('p', { role: 'status', className: 'text-center' }, `${artigo(item).replace(/^./, (c) => c.toUpperCase())} já está na sua coleção.`),
-  conquista ? el('div', 'cq-aviso', h(Medalha, { cor: 'bronze', figura: 'colecionador' }), h('div', { className: 'min-w-0' }, el('p', 'cq-aviso-nome', h('b', null, COLECIONADOR.nome), h(Coins, { amount: 15 })), el('p', 'cq-aviso-nota', h('span', null, 'Nova medalha de bronze')))) : null,
-  el('div', 'lj-botoes', h(StampButton, { tone: 'gold', 'data-vai': 'Coleção/Moldura e título' }, 'Usar agora'), h(Voltar, { para: 'Loja/Já tem algumas' }, 'Voltar à loja')));
-const RICO = 1287, POUCO = 240;
-const picadeiro = de('moldura-picadeiro'), manga = de('titulo-carta-na-manga');
-const TEM = { saldo: RICO, meus: ['moldura-bandeirinhas', 'titulo-cara-de-pau', 'titulo-carta-na-manga'], uso: ['moldura-bandeirinhas', 'titulo-carta-na-manga'] };
-const compra = {
-  'Moldura': loja({ saldo: RICO }, h(Confirmar, { item: picadeiro, saldo: RICO })),
-  'Título': loja({ saldo: RICO }, h(Confirmar, { item: manga, saldo: RICO })),
-  'Comprando': loja({ saldo: RICO }, h(Confirmar, { item: picadeiro, saldo: RICO, momento: 'comprando' })),
-  'Comprada': loja({ saldo: RICO - 300, meus: [picadeiro.id] }, h(Comprada, { item: picadeiro })),
-  'Com a conquista': loja({ saldo: RICO - 285, meus: [picadeiro.id, 'titulo-cara-de-pau', manga.id] }, h(Comprada, { item: picadeiro, conquista: true })),
-  'Faltam guizos': loja({ saldo: POUCO }, h(Confirmar, { item: de('moldura-pavao'), saldo: POUCO, volta: 'Loja/Com pouco guizo' })),
-  'O preço mudou': loja({ saldo: RICO }, h(Confirmar, { item: picadeiro, saldo: RICO, preco: 350, momento: 'mudou' })),
-  'Sem resposta': loja({ saldo: RICO }, h(Confirmar, { item: picadeiro, saldo: RICO, momento: 'sem-resposta' })),
-};
-for (const item of ITENS) {
-  compra[`~${RICO}:${item.id}`] = loja({ saldo: RICO }, h(Confirmar, { item, saldo: RICO }));
-  compra[`~${POUCO}:${item.id}`] = loja({ saldo: POUCO }, h(Confirmar, { item, saldo: POUCO, volta: 'Loja/Com pouco guizo' }));
-  compra[`~minha:${item.id}`] = loja({ saldo: RICO - item.preco, meus: [item.id] }, h(Comprada, { item }));
-}
+/** `grau`: a medalha do Colecionador que a compra deu. */
+const Comprada = ({ item, grau }) => h(Caixa, { titulo: item.tipo === 'moldura' ? 'É sua!' : 'É seu!' }, h(Palco, { item, chega: true }), h('p', { role: 'status', className: 'text-center' }, `${artigo(item).replace(/^./, (c) => c.toUpperCase())} já está na sua coleção.`),
+  grau ? el('div', 'cq-aviso', h(Medalha, { cor: grau.medal, figura: 'colecionador' }), h('div', { className: 'min-w-0' }, el('p', 'cq-aviso-nome', h('b', null, COLECIONADOR.nome), h(Coins, { amount: grau.coins })), el('p', 'cq-aviso-nota', h('span', null, `Nova medalha de ${grau.medal}`)))) : null,
+  el('div', 'lj-botoes', h(StampButton, { tone: 'gold', 'data-acao': `vestir:${item.id}` }, 'Usar agora'), h(Voltar, null, 'Voltar à loja')));
 
 // ----- A coleção -----
-const Opcao = ({ id, uso, nome, nota }) => h('label', { className: 'co-opcao', 'data-marcada': uso ? '' : undefined, 'data-nota': nota }, h('input', { type: 'radio', name: 'moldura', defaultChecked: uso, className: 'sr-only' }), h(Retrato, { moldura: id, size: 'sample' }), h('b', null, nome), h('span', null, uso ? 'Em uso' : nota));
-const Texto = ({ id, uso, nota }) => h('label', { className: 'co-titulo', 'data-marcada': uso ? '' : undefined, 'data-nota': nota, 'data-titulo': id ? de(id).nome : '' }, h('input', { type: 'radio', name: 'titulo', defaultChecked: uso, className: 'sr-only' }), id ? el('b', 'lj-titulo', de(id).nome) : h('b', null, 'Sem título'), h('span', null, uso ? 'Em uso' : nota));
 const NOTA = (id) => GANHOS[id]?.de ?? (GANHOS[id] ? 'De conquista' : 'Da loja');
-const colecao = ({ moldura, titulo, molduras = [], titulos = [], rola, aviso }) => h(MenuScreen, null, h('div', { className: 'lj-tela' }, h(Alto, {}), h(MenuTitle, { card: 'journey', line: 'O que você usa' }, 'Coleção'),
+const Opcao = ({ id = '', nome = de(id).curto, nota = NOTA(id) }) => h('label', { className: 'co-opcao', 'data-item': id, 'data-nota': nota }, h('input', { type: 'radio', name: 'moldura', className: 'sr-only' }), h(Retrato, { moldura: id || undefined, size: 'sample' }), h('b', null, nome), h('span', null, nota));
+const Texto = ({ id = '', nota = NOTA(id) }) => h('label', { className: 'co-titulo', 'data-item': id, 'data-nota': nota, 'data-titulo': id ? de(id).nome : '' }, h('input', { type: 'radio', name: 'titulo', className: 'sr-only' }), id ? el('b', 'lj-titulo', de(id).nome) : h('b', null, 'Sem título'), h('span', null, nota));
+const TODOS = [...ITENS.map((i) => i.id), ...Object.keys(GANHOS)];
+const colecao = ({ rola, aviso } = {}) => h(MenuScreen, null, h('div', { className: 'lj-tela' }, h(Alto, {}), h(MenuTitle, { card: 'journey', line: 'O que você usa' }, 'Coleção'),
   aviso ? h('p', { role: 'alert', className: 'lj-aviso' }, aviso) : null,
-  h('section', { 'aria-label': 'Como você aparece na abertura', className: 'lj-palco co-palco' }, h(NameStamp, { nickname: 'Bia', side: 'me', maxPx: 44 }), h(Quem, { moldura, titulo })),
-  h(MenuPanel, { title: 'Moldura', order: 1 }, h('div', { role: 'radiogroup', 'aria-label': 'Moldura', className: 'co-molduras' }, h(Opcao, { uso: !moldura, nome: 'Insígnia', nota: 'Da sua patente' }), molduras.map((id) => h(Opcao, { key: id, id, uso: id === moldura, nome: de(id).curto, nota: NOTA(id) })))),
-  h(MenuPanel, { title: 'Título', order: 2 }, h('div', { role: 'radiogroup', 'aria-label': 'Título', className: 'co-titulos' }, h(Texto, { uso: !titulo, nota: 'Só a patente' }), titulos.map((id) => h(Texto, { key: id, id, uso: id === titulo, nota: NOTA(id) })))),
+  h('section', { 'aria-label': 'Como você aparece na abertura', className: 'lj-palco co-palco' }, h(NameStamp, { nickname: 'Bia', side: 'me', maxPx: 44 }), h(Quem, { titulo: undefined })),
+  h(MenuPanel, { title: 'Moldura', order: 1 }, h('div', { role: 'radiogroup', 'aria-label': 'Moldura', className: 'co-molduras' }, h(Opcao, { nome: 'Insígnia', nota: 'Da sua patente' }), TODOS.filter((id) => id.startsWith('moldura')).map((id) => h(Opcao, { key: id, id })))),
+  h(MenuPanel, { title: 'Título', order: 2 }, h('div', { role: 'radiogroup', 'aria-label': 'Título', className: 'co-titulos' }, h(Texto, { nota: 'Só a patente' }), TODOS.filter((id) => id.startsWith('titulo')).map((id) => h(Texto, { key: id, id })))),
   h('div', { 'data-rola': rola === 'deck' ? '' : undefined }, h(MenuPanel, { title: 'Deck e Coringa', order: 3 }, h(LookChoice, { value: HUMANO, onChange() {}, skin: 'menu', note: 'O que você trocar aqui vale a partir da próxima sala.' }))),
   h(StampLink, { to: '/loja' }, 'Ir à loja')));
-const MINHAS = { molduras: ['moldura-bandeirinhas', 'moldura-picadeiro', 'moldura-almanaque'], titulos: ['titulo-cara-de-pau', 'titulo-carta-na-manga', 'titulo-cem-risos'] };
-const TUDO = { molduras: [...MOLDURAS.map((i) => i.id), 'moldura-almanaque'], titulos: [...TITULOS.map((i) => i.id), 'titulo-cem-risos', 'titulo-dono-da-roda'] };
+/** A conta de cada momento. `uso`: a moldura e o título, vazios quando valem a insígnia e só a patente. */
+const NOVA = { saldo: 1287, meus: [], uso: ['', ''] }, POUCA = { ...NOVA, saldo: 240 };
+const MEIA = { saldo: 1287, meus: ['moldura-bandeirinhas', 'moldura-almanaque', 'titulo-cara-de-pau', 'titulo-carta-na-manga', 'titulo-cem-risos'], uso: ['moldura-bandeirinhas', 'titulo-carta-na-manga'] };
+const CHEIA = { saldo: 37, meus: TODOS, uso: ['moldura-pavao', 'titulo-estrela-do-picadeiro'] };
+const DUAS = { ...NOVA, meus: ['titulo-cara-de-pau', 'titulo-carta-na-manga'] };
+const picadeiro = de('moldura-picadeiro'), manga = de('titulo-carta-na-manga');
+const viva = (pagina, conta, resto = {}) => ({ pagina, conta, ...resto });
 
 // ----- A Jornada -----
 const Portas = () => h('nav', { 'aria-label': 'Loja e coleção', className: 'lj-portas' },
   h('a', { href: '/loja', className: 'carimbo carimbo-papel lj-porta' }, h(Img, { nome: 'moldura-pavao' }), h('b', null, 'Loja'), h('span', null, 'Molduras e títulos')),
   h('a', { href: '/colecao', className: 'carimbo carimbo-papel lj-porta' }, h(Img, { nome: 'titulo' }), h('b', null, 'Coleção'), h('span', null, 'O que você usa')));
 const Nivel = ({ moldura, titulo }) => h('section', { 'aria-label': t.MY_LEVEL_TITLE, className: 'menu-painel' },
-  el('div', 'jornada-topo', h(Retrato, { moldura, size: 'large', plate: true }), el('div', 'min-w-0', el('p', 'jornada-patente textura', rankOf(NIVEL).name), el('p', 'jornada-nivel', t.levelText(NIVEL)), titulo ? h('p', { className: 'lj-titulo', style: { marginTop: 8, fontSize: 15 } }, de(titulo).nome) : null)),
+  el('div', 'jornada-topo', h(Retrato, { moldura, size: 'large', plate: true }), el('div', 'min-w-0', el('p', 'jornada-patente textura', rankOf(NIVEL).name), el('p', 'jornada-nivel', t.levelText(NIVEL)), titulo ? h('p', { className: 'lj-titulo' }, de(titulo).nome) : null)),
   h('div', null, h(LevelBar, { have: 200, need: 600 }), el('p', 'jornada-conta', h('span', null, h('b', null, '200'), ' de 600 XP'), h('span', null, '3.200 no total'))),
   el('p', 'gz-proximo', h('span', null, w.nextLevelText(12)), el('span', 'gz-premio', h(Coins, { amount: 120 }))));
 const Mochila = ({ saldo, itens, movimentos }) => h(MenuPanel, { title: w.BAG_TITLE, order: 2 },
   h('ul', { className: 'mo-itens' }, h('li', { className: 'mo-guizos' }, h(Img, { nome: 'guizo' }), h('b', null, br(saldo)), h('span', null, 'guizos')), itens.map(([imagem, nome, nota]) => h('li', { key: nome }, h(Img, { nome: imagem }), h('b', null, nome), h('span', null, nota)))),
-  h('details', { className: 'mo-extrato', open: true }, h('summary', null, w.LOG_TITLE), h('ul', { className: 'jornada-linhas' }, movimentos.map(([nome, quando, n], i) => h('li', { key: i }, h('span', null, h('b', null, nome), h('small', null, quando)), h(Coins, { amount: n }))))));
+  h('details', { className: 'mo-extrato', open: true }, h('summary', null, 'Por onde andaram os guizos'), h('ul', { className: 'jornada-linhas' }, movimentos.map(([nome, quando, n], i) => h('li', { key: i }, h('span', null, h('b', null, nome), h('small', null, quando)), h(Coins, { amount: n }))))));
 const Patentes = () => { const mine = rankOf(NIVEL); return h(MenuPanel, { title: t.RANKS_TITLE, order: 3 }, el('ul', 'jornada-patentes', ...RANKS.map((rank) => h('li', { key: rank.id, 'data-estado': rank === mine ? 'atual' : rank.from <= NIVEL ? 'feita' : 'falta' }, h(LevelFrame, { level: rank.from, size: 'sample' }), h('b', null, rank.name), h('span', null, rank === mine ? t.MY_RANK_LABEL : t.levelText(rank.from)))))); };
+/** Os outros painéis da Jornada, como estão hoje: mostram o lugar das portas. */
+const CARTA = { open: false, turned: 41, next: '2027-01-01T03:00:00Z', row: [5, 3, 5, 3, 10, 3, 30].map((coins) => ({ coins, items: {} })), bonus: { every: 28, in: 15, prize: { coins: 0, items: { 'moldura-almanaque': 1 } } } };
+const Conquistas = () => h(MenuPanel, { title: 'Conquistas', order: 1 }, h('ul', { className: 'cq-ultimas', 'data-quantas': 3 }, [['Muralha', 'bronze', 'muralha', 'Ontem'], ['Embalo', 'prata', 'embalo', '27/12'], ['Riso solto', 'ouro', 'riso-solto', '26/12']].map(([nome, cor, figura, quando]) => h('li', { key: nome }, h(Medalha, { cor, figura }), h('b', null, nome), h('span', null, quando)))),
+  el('div', 'cq-conta', h(LevelBar, { have: 21, need: 54 }), h('span', null, h('b', null, 21), ' de 54')), h(StampLink, { to: '/conquistas', className: 'cq-abrir' }, 'Ver todas'));
 const MOVIMENTOS = [['Compra: Moldura do Picadeiro', 'Hoje, 21h52', -300], ['Vitória', 'Hoje, 21h40', 13], ['Carta do dia', 'Hoje, 19h02', 5], ['Compra: Título “Carta na Manga”', 'Ontem, 22h58', -150], ['Derrota', 'Ontem, 22h50', 2]];
-const jornada = ({ moldura, titulo, rola }) => h(MenuScreen, null, h(Alto, { saldo: 987, volta: 'Início' }), h(MenuTitle, { card: 'journey', line: 'Nível, conquistas e Carta do dia' }, t.JOURNEY_LABEL), h(Nivel, { moldura, titulo }), h(Portas),
+const jornada = ({ moldura, titulo, rola }) => h(MenuScreen, null, h(Alto, { saldo: 987, volta: 'Início' }), h(MenuTitle, { card: 'journey', line: 'Nível, conquistas e Carta do dia' }, t.JOURNEY_LABEL), h(DailyCard, { card: CARTA, onTurn: async () => null, onTurned() {} }), h('div', { 'data-rola': rola === 'portas' ? '' : undefined }, h(Nivel, { moldura, titulo })), h(Portas), h(Conquistas),
   h('div', { 'data-rola': rola === 'mochila' ? '' : undefined }, h(Mochila, { saldo: 987, itens: [['ovo', 'Ovo surpresa', 'Por enquanto, fechado.'], ['moldura-picadeiro', 'Moldura do Picadeiro', 'Em uso.'], ['titulo', 'Título “Carta na Manga”', 'Em uso.'], ['titulo', 'Título “Cem Risos”', 'Na sua coleção.']], movimentos: MOVIMENTOS })), h(Patentes));
 
 // ----- O Início -----
@@ -206,17 +197,22 @@ const fitas = h(MenuScreen, null, el('div', 'de-tudo', ...TITULOS.map((i) => h('
 const semResposta = (titulo, texto) => h(MenuPanel, { title: titulo }, h('p', null, texto), h(StampButton, { tone: 'gold' }, t.TRY_AGAIN_LABEL));
 const CENAS = {
   Loja: {
-    'Primeira visita': loja({ saldo: RICO }), 'Já tem algumas': loja(TEM), 'Com pouco guizo': loja({ saldo: POUCO }), 'Tudo comprado': loja({ saldo: 37, meus: ITENS.map((i) => i.id), uso: ['moldura-pavao', 'titulo-estrela-do-picadeiro'] }),
+    'Primeira visita': viva('loja', NOVA), 'Já tem algumas': viva('loja', MEIA), 'Com pouco guizo': viva('loja', POUCA), 'Tudo comprado': viva('loja', CHEIA),
     'Carregando': h(MenuScreen, null, h('div', { className: 'lj-tela' }, h(TopoLoja, {}), h('p', { role: 'status' }, 'Abrindo a loja…'))),
     'Sem conexão': h(MenuScreen, null, h('div', { className: 'lj-tela' }, h(TopoLoja, {}), semResposta(t.NO_ANSWER_TITLE, 'Não deu para abrir a loja agora. Os seus guizos estão guardados.'))),
     'Sem conta': h(MenuScreen, null, h('div', { className: 'lj-tela' }, h(TopoLoja, { volta: 'Início' }), h('p', null, 'A loja é de quem tem conta: é nela que ficam os guizos e o que você compra. Sem conta, todos os decks e Coringas de hoje continuam seus.'), h(StampButton, { tone: 'gold' }, 'Entrar com Google'))),
   },
-  Compra: compra,
-  Coleção: {
-    'Moldura e título': colecao({ moldura: 'moldura-picadeiro', titulo: 'titulo-carta-na-manga', ...MINHAS }), 'Conta nova': colecao({}), 'Com tudo': colecao({ moldura: 'moldura-pavao', titulo: 'titulo-estrela-do-picadeiro', ...TUDO }),
-    'Deck e Coringa': colecao({ moldura: 'moldura-picadeiro', titulo: 'titulo-carta-na-manga', ...MINHAS, rola: 'deck' }), 'Não guardou': colecao({ moldura: 'moldura-picadeiro', titulo: 'titulo-carta-na-manga', ...MINHAS, aviso: 'Não deu para guardar a troca agora. Você continua com a de antes.' }),
+  Compra: {
+    'Moldura': viva('loja', NOVA, { caixa: h(Confirmar, { item: picadeiro }), preco: 300 }), 'Título': viva('loja', NOVA, { caixa: h(Confirmar, { item: manga }), preco: 150 }),
+    'Comprando': viva('loja', NOVA, { caixa: h(Confirmar, { item: picadeiro, momento: 'comprando' }), preco: 300 }),
+    'Comprada': viva('loja', { ...NOVA, saldo: 987, meus: [picadeiro.id] }, { caixa: h(Comprada, { item: picadeiro }) }),
+    'Com a conquista': viva('loja', { ...DUAS, saldo: 1002, meus: [...DUAS.meus, picadeiro.id] }, { caixa: h(Comprada, { item: picadeiro, grau: COLECIONADOR.metas[0] }) }),
+    'Faltam guizos': viva('loja', POUCA, { caixa: h(Confirmar, { item: de('moldura-pavao'), falta: true }), preco: 400 }),
+    'O preço mudou': viva('loja', NOVA, { caixa: h(Confirmar, { item: picadeiro, preco: 350, momento: 'mudou' }), preco: 350 }),
+    'Sem resposta': viva('loja', NOVA, { caixa: h(Confirmar, { item: picadeiro, momento: 'sem-resposta' }), preco: 300 }),
   },
-  Jornada: { 'As duas portas': jornada({ moldura: 'moldura-picadeiro', titulo: 'titulo-carta-na-manga' }), 'A mochila': jornada({ moldura: 'moldura-picadeiro', titulo: 'titulo-carta-na-manga', rola: 'mochila' }), 'Com a insígnia': jornada({}) },
+  Coleção: { 'Moldura e título': viva('colecao', MEIA), 'Conta nova': viva('colecao', NOVA), 'Com tudo': viva('colecao', CHEIA), 'Deck e Coringa': viva('colecaoNoDeck', MEIA), 'Não guardou': viva('colecaoComAviso', MEIA) },
+  Jornada: { 'As duas portas': jornada({ moldura: 'moldura-picadeiro', titulo: 'titulo-carta-na-manga', rola: 'portas' }), 'A mochila': jornada({ moldura: 'moldura-picadeiro', titulo: 'titulo-carta-na-manga', rola: 'mochila' }), 'Com a insígnia': jornada({}) },
   Início: { 'Com a moldura': casa('moldura-picadeiro'), 'Com a insígnia': casa() },
   Abertura: {
     'Os dois com tudo': abertura({ eu: BIA, outro: CAIO }), 'Só você': abertura({ eu: BIA, outro: { ...CAIO, moldura: undefined, titulo: undefined } }), 'Contra convidado': abertura({ eu: BIA, outro: { apelido: 'Caio', look: CORDEL } }),
@@ -233,12 +229,17 @@ const PASTAS = { patentes: 1, guizos: 1, conquistas: 1 };
 const arruma = (no) => (typeof no === 'string' ? no : renderToStaticMarkup(no)).replace(/<link rel="preload"[^>]*>/g, '')
   .replace(/src="(\/src\/[^"?]+\.webp)[^"]*"/g, (_, url) => { const [, , , pasta, arquivo] = url.split('/'); return `src="img:${PASTAS[pasta] ? arquivo.replace('.webp', '') : url}"`; })
   .replace(/src="img:([^"]+)"/g, (all, nome) => { usadas.add(nome); return all; });
-const telas = Object.fromEntries(Object.entries(CENAS).map(([nome, momentos]) => [nome, Object.fromEntries(Object.entries(momentos).map(([momento, no]) => [momento, arruma(no)]))]));
+const MOLDES = {
+  loja: arruma(loja), colecao: arruma(colecao()), colecaoNoDeck: arruma(colecao({ rola: 'deck' })), colecaoComAviso: arruma(colecao({ aviso: 'Não deu para guardar a troca agora. Você continua com a de antes.' })),
+  itens: Object.fromEntries(ITENS.map((item) => [item.id, { preco: item.preco, pe: Object.fromEntries(Object.entries(ESTADOS_DO_PE).map(([nome, faz]) => [nome, arruma(faz(item))])),
+    confirmar: arruma(h(Confirmar, { item })), falta: arruma(h(Confirmar, { item, falta: true })), comprada: arruma(h(Comprada, { item })), graus: Object.fromEntries(COLECIONADOR.metas.map((grau) => [grau.goal, { coins: grau.coins, html: arruma(h(Comprada, { item, grau })) }])) }])),
+};
+const telas = Object.fromEntries(Object.entries(CENAS).map(([nome, momentos]) => [nome, Object.fromEntries(Object.entries(momentos).map(([momento, no]) => [momento, no.pagina ? { ...no, caixa: no.caixa ? arruma(no.caixa) : undefined } : arruma(no)]))]));
 await vite.close();
 // O pano de fundo é o mesmo em toda tela de menu, e pesa: entra uma vez, e cada tela o cita.
-const pano = telas.Loja['Primeira visita'].match(/<div[^>]*class="menu-fundo"[^>]*>.*?(?=<div class="menu-coluna">)/s)?.[0];
+const pano = MOLDES.loja.match(/<div[^>]*class="menu-fundo"[^>]*>.*?(?=<div class="menu-coluna">)/s)?.[0];
 if (!pano) throw new Error('o fundo do menu mudou: não o achei');
-for (const momentos of Object.values(telas)) for (const momento of Object.keys(momentos)) momentos[momento] = momentos[momento].replace(pano, '%PANO%');
+for (const grupo of [...Object.values(telas), MOLDES]) for (const [nome, valor] of Object.entries(grupo)) if (typeof valor === 'string') grupo[nome] = valor.replace(pano, '%PANO%');
 
 // ----- O CSS do build, com as fontes dentro -----
 const dist = join(web, 'dist'), assets = join(dist, 'assets');
@@ -268,7 +269,7 @@ for (const nome of usadas) {
 }
 await browser.close();
 const json = (value) => JSON.stringify(value).replaceAll('</', '<\\/');
-const pagina = readFileSync(join(here, 'tela.html'), 'utf8').replace('/*__CSS__*/', () => css + '\n' + readFileSync(join(here, 'novo.css'), 'utf8')).replace('__IMAGENS__', () => json(imagens)).replace('__PANO__', () => json(pano));
+const pagina = readFileSync(join(here, 'tela.html'), 'utf8').replace('/*__CSS__*/', () => css + '\n' + readFileSync(join(here, 'novo.css'), 'utf8')).replace('__IMAGENS__', () => json(imagens)).replace('__PANO__', () => json(pano)).replace('__MOLDES__', () => json(MOLDES));
 const out = readFileSync(join(here, 'fonte.html'), 'utf8').replace('__TELA__', () => json(pagina)).replace('__CENAS__', () => json(telas));
 writeFileSync(join(here, 'prototipo.html'), out);
-console.log(`prototipo.html: ${Math.round(out.length / 1024)} KB, ${Object.values(telas).reduce((n, m) => n + Object.keys(m).filter((k) => !k.startsWith('~')).length, 0)} momentos; ${usadas.size} imagens; as novas somam ${Math.round(peso / 1024)} KB`);
+console.log(`prototipo.html: ${Math.round(out.length / 1024)} KB, ${Object.values(telas).reduce((n, m) => n + Object.keys(m).length, 0)} momentos; ${usadas.size} imagens; as novas somam ${Math.round(peso / 1024)} KB`);

@@ -34,14 +34,13 @@ iframe { border: 0; background: #175f42; border-radius: 14px; box-shadow: 0 0 0 
 <script>
 const TELA = __TELA__;
 const CENAS = __CENAS__;
-// Os momentos que começam com ~ só se abrem pelos botões das telas.
-const momentos = (tela) => Object.keys(CENAS[tela]).filter((nome) => !nome.startsWith('~'));
+const momentos = (tela) => Object.keys(CENAS[tela]);
 const FIXOS = { tela: Object.keys(CENAS), tema: ['Verde', 'Rosa'], movimento: ['Normal', 'Reduzido'], tamanho: ['390 × 844', '360 × 640', '1366 × 768'] };
 const e = { tela: FIXOS.tela[0], momento: Object.keys(CENAS[FIXOS.tela[0]])[0], tema: 'Verde', movimento: 'Normal', tamanho: '390 × 844' };
 const pedido = decodeURIComponent(location.hash.slice(1)).split('/');
 if (CENAS[pedido[0]]) { e.tela = pedido[0]; e.momento = CENAS[pedido[0]][pedido[1]] ? pedido[1] : Object.keys(CENAS[pedido[0]])[0]; }
 const frame = document.querySelector('iframe');
-const manda = () => frame.contentWindow.postMessage({ html: CENAS[e.tela][e.momento], tema: e.tema === 'Rosa' ? 'pink' : 'green', reduzido: e.movimento === 'Reduzido' }, '*');
+const manda = () => frame.contentWindow.postMessage({ cena: CENAS[e.tela][e.momento], tema: e.tema === 'Rosa' ? 'pink' : 'green', reduzido: e.movimento === 'Reduzido' }, '*');
 function escolhe(grupo, valor) {
   e[grupo] = valor; if (grupo === 'tela') e.momento = Object.keys(CENAS[valor])[0];
   desenha(); if (grupo !== 'tamanho') manda();

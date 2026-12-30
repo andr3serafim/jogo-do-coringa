@@ -119,7 +119,7 @@ function picadeiro(g: Forge): void {
 const VANE = (a: number): Material => {
   // As barbas saem da haste: a listra acompanha o eixo da pena.
   const t = (a * Math.PI) / 180;
-  const c = ramp([[0, '#02180f'], [0.3, '#06502f'], [0.52, '#129a58'], [0.72, '#7fd85c'], [0.95, '#f4f7a0']]);
+  const c = ramp([[0, '#04301c'], [0.28, '#0b7a45'], [0.5, '#2fc06a'], [0.72, '#b4ec62'], [0.95, '#fbfbb4']]);
   return (h) => {
     const u = (h.x - 120) * Math.cos(t) + (h.y - 120) * Math.sin(t);
     const v = (h.x - 120) * Math.sin(t) - (h.y - 120) * Math.cos(t);
@@ -137,7 +137,10 @@ function pavao(g: Forge): void {
     const outline: Pt[] = [];
     for (let k = 0; k <= 26; k++) { const q = k / 26; const r = 84 + (top - 84) * q; const f = r < neck ? 0.42 + 0.3 * ((r - 84) / Math.max(1, neck - 84)) : 0; const e = (r - neck) / (top - neck); outline.push(p(-(r < neck ? w * f : w * Math.max(0.72 * (1 - e) ** 0.5, Math.sqrt(Math.max(0, 1 - (2 * e - 1) ** 2)))), r)); }
     const back = outline.map((_, k) => { const q = k / 26; const r = 84 + (top - 84) * q; const f = r < neck ? 0.42 + 0.3 * ((r - 84) / Math.max(1, neck - 84)) : 0; const e = (r - neck) / (top - neck); return p(r < neck ? w * f : w * Math.max(0.72 * (1 - e) ** 0.5, Math.sqrt(Math.max(0, 1 - (2 * e - 1) ** 2))), r); }).reverse();
-    g.put(g.fill([[...outline, ...back]]), { form: 'tube', width: 6, height: 4 }, VANE(a), 0.6);
+    // O filete de ouro separa a pena do pano verde da abertura.
+    const plume = g.fill([[...outline, ...back]]);
+    g.put(plume, { form: 'tube', width: 2.4, height: 2.6 }, GOLD, 0.6);
+    g.put(g.grow(plume, -2.3), { form: 'tube', width: 6, height: 4 }, VANE(a), 0.15);
     g.put(g.stroke([p(0, 84), p(0, R - 34 * s)], 1.8), { form: 'tube', width: 0.9, height: 1 }, GOLD, 0.2);
     // O olho: ouro, turquesa, azul e a pupila em coração.
     const eye = (r: number, ex: number, ey: number, m: Material, h: number, dy = 0): void => {
