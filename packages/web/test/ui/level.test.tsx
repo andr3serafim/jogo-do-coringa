@@ -70,7 +70,7 @@ describe('a placa do nível', () => {
     const families = [...RANKS.map(({ id, from }) => [id, from, null] as const), ...worn.map((id) => [id, 1, id] as const)];
     for (const [id, level, frame] of families) {
       expect(wornFrameUrl(frame) ?? frameUrl(id as (typeof RANKS)[number]['id'])).toContain(id);
-      for (const piece of ['placa', 'correio', 'conta'] as const) expect(pieceUrl(piece, level, frame), `${piece} de ${id}`).toContain(`${piece}-${id}`);
+      for (const piece of ['placa', 'correio', 'amigos', 'conta'] as const) expect(pieceUrl(piece, level, frame), `${piece} de ${id}`).toContain(`${piece}-${id}`);
     }
   });
 });

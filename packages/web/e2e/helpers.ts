@@ -464,7 +464,8 @@ function statusOf(code: string): number {
 }
 
 /** Tudo o que o banco responde passando por quem está na conta: bloqueada, ela não recebe nada daqui. */
-const ACCOUNT_RPC = /\/rpc\/(my_|wear|buy|take_gift|turn_card|record_training|dismiss_losses|admin_)/;
+const ACCOUNT_RPC =
+  /\/rpc\/(my_|wear|buy|take_gift|turn_card|record_training|dismiss_losses|admin_|friend_|(new|find|ask|answer|remove|bar)_friend|cancel_request|unbar|set_doors|game_friend|ask_rival)/;
 
 /**
  * O Google e o Supabase de mentira, com o banco em memória: nenhum teste fala com o projeto real. A pessoa se chama Maria Souza no Google e
