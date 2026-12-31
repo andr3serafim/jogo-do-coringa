@@ -21,6 +21,7 @@ import { NotFound } from '../ui/screens/NotFound.tsx';
 import { Options } from '../ui/screens/Options.tsx';
 import { PlayOnline } from '../ui/screens/PlayOnline.tsx';
 import { Practice } from '../ui/screens/Practice.tsx';
+import type { AddFriendProps } from '../ui/screens/AddFriend.tsx';
 import type { CollectionProps } from '../ui/screens/Collection.tsx';
 import type { FriendsProps } from '../ui/screens/Friends.tsx';
 import type { JourneyProps } from '../ui/screens/Journey.tsx';
@@ -53,8 +54,9 @@ const Achievements = lazyScreen(() => import('../ui/screens/Achievements.tsx'));
 const Collection = lazyScreen<CollectionProps>(() => import('../ui/screens/Collection.tsx'));
 // A loja: as molduras e os títulos por guizos.
 const Shop = lazyScreen<ShopProps>(() => import('../ui/screens/Shop.tsx'));
-// Os amigos: a lista, os pedidos e quem pode achar a pessoa.
+// Os amigos: a lista, os pedidos e quem pode achar a pessoa; a busca, que também abre pelo link de um código.
 const Friends = lazyScreen<FriendsProps>(() => import('../ui/screens/Friends.tsx'));
+const AddFriend = lazyScreen<AddFriendProps>(() => import('../ui/screens/AddFriend.tsx'));
 // A volta do Google e a política de privacidade.
 const SignIn = lazyScreen(() => import('../ui/screens/SignIn.tsx'));
 const Mail = lazyScreen(() => import('../ui/screens/Mail.tsx'));
@@ -265,6 +267,16 @@ function Routes({ api, queue, store, covered }: RoutesProps) {
           <Friends api={api} store={store} />
         </LazyRoute>
       );
+    case 'addFriend':
+    case 'friendLink': {
+      const link = route.name === 'friendLink' ? route.code : undefined;
+      return (
+        <LazyRoute key="addFriend" title={FRIENDS_LABEL}>
+          {/* Outro link, outra busca. */}
+          <AddFriend key={link} api={api} store={store} link={link} />
+        </LazyRoute>
+      );
+    }
     case 'mail':
       return (
         <LazyRoute key="mail" title={MAIL_LABEL}>

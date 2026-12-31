@@ -6,6 +6,7 @@ import { friendNewsOf } from '../../src/app/friend-news.ts';
 import type { FriendCalls } from '../../src/app/account.ts';
 import { ACCOUNT_KEY } from '../../src/model/account.ts';
 import type { FriendList } from '../../src/model/friends.ts';
+import { leaveNotice } from '../../src/ui/friends/friend-notice.ts';
 import Friends from '../../src/ui/screens/Friends.tsx';
 import { answered, APARECIDA, CAIO, crowd, DUDA, friendsOf, NINA, RAFA, ZECA } from '../friends-fixtures.ts';
 import { progressOfLevel9 } from '../progress-fixtures.ts';
@@ -293,6 +294,20 @@ describe('os pedidos', () => {
     expect(notice()).toHaveTextContent(text);
     expect(notice()).toHaveFocus();
     expect(panel('Esperando resposta')).toBeNull();
+  });
+
+  it('o recado de outra tela aparece com o foco, uma vez, e só para a mesma conta', async () => {
+    leaveNotice('u1', { text: 'Você e Nina agora são amigos.' });
+    const first = await open();
+    expect(notice()).toHaveTextContent('Você e Nina agora são amigos.');
+    expect(notice()).toHaveFocus();
+    first.unmount();
+    const second = await open();
+    expect(notice()).toBeNull();
+    second.unmount();
+    leaveNotice('u2', { text: 'Você e Nina agora são amigos.' });
+    await open();
+    expect(notice()).toBeNull();
   });
 
   it('a conta que mudou no caminho não recebe a resposta da outra', async () => {

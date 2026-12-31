@@ -43,6 +43,7 @@ import type { FriendList, Received } from '../../model/friends.ts';
 import type { KeyValueStore } from '../../model/storage.ts';
 import { useAccount } from '../account-context.ts';
 import { Doors } from '../friends/Doors.tsx';
+import { forgetNotice, pendingNotice } from '../friends/friend-notice.ts';
 import { BarDialog } from '../friends/FriendDialogs.tsx';
 import { FriendsGate } from '../friends/FriendsGate.tsx';
 import { Notice, type FriendNotice } from '../friends/Notice.tsx';
@@ -123,10 +124,12 @@ export interface FriendsProps {
 }
 
 /** A de uma conta. Trocou a conta, é outra (`key`): nada passa de uma para a outra. */
-function MyFriends({ api, store, title }: FriendsProps & { title: RefObject<HTMLHeadingElement | null> }) {
+function MyFriends({ api, store, title, owner }: FriendsProps & { title: RefObject<HTMLHeadingElement | null>; owner: string }) {
   const { blocked } = useMail();
   const friends = useFriends(!blocked);
-  const [notice, setNotice] = useState<FriendNotice | null>(null);
+  // O de quem aceitou, removeu ou bloqueou noutra tela, e volta à lista.
+  const [notice, setNotice] = useState<FriendNotice | null>(() => pendingNotice(owner));
+  useEffect(forgetNotice, []);
   /** Quem a janela pergunta se é para bloquear. */
   const [barring, setBarring] = useState<{ id: string; nickname: string } | null>(null);
   const [doorsFailed, setDoorsFailed] = useState(false);
@@ -242,7 +245,7 @@ export default function Friends({ api, store }: FriendsProps) {
           <SignInButton />
         </>
       ) : (
-        <MyFriends key={account.id} api={api} store={store} title={title} />
+        <MyFriends key={account.id} owner={account.id} api={api} store={store} title={title} />
       )}
     </MenuScreen>
   );

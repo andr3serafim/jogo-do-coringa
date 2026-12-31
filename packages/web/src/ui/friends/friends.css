@@ -121,3 +121,45 @@ a.am-quem .am-nome b {
   justify-content: space-between;
   gap: 0 14px;
 }
+
+/* ----- Adicionar ----- */
+.am-codigo {
+  padding: 12px 8px;
+  border: 3px dashed var(--color-tinta);
+  background: #fbfaf6;
+  font-size: clamp(28px, 9.4vw, 40px);
+  font-weight: 850;
+  line-height: 1.1;
+  letter-spacing: 0.06em;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  user-select: all;
+}
+
+/* A resposta da busca. Pode nascer abaixo da dobra: a folga é para quem a rola até a vista. */
+.am-achado {
+  scroll-margin-bottom: 34px;
+}
+
+.am-resposta {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 14px;
+  border-top: 2px solid var(--color-tinta);
+}
+
+.am-feito {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-weight: 650;
+}
+
+.am-certo {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--color-cura);
+}

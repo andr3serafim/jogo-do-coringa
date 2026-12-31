@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/app/App.tsx';
+import { keepFriendLink } from '../../src/app/friend-link.ts';
 import { ACCOUNT_KEY } from '../../src/model/account.ts';
 import { AccountContext } from '../../src/ui/account-context.ts';
 import Privacy from '../../src/ui/screens/Privacy.tsx';
@@ -67,6 +68,41 @@ describe('/entrar', () => {
 
   it('com a conta já aberta, um código velho só leva ao Início', async () => {
     setup('/entrar?code=velho', { signedIn: true, exchange: () => Promise.reject(new Error('usado')) });
+    await waitFor(() => expect(window.location.pathname).toBe('/'));
+  });
+});
+
+describe('quem veio do link de um amigo', () => {
+  beforeEach(() => window.sessionStorage.clear());
+
+  it('volta a ele depois do Google, uma vez, e na seguinte vai ao Início', async () => {
+    keepFriendLink('7HTR4WPN');
+    const first = setup('/entrar?code=abc');
+    await waitFor(() => expect(window.location.pathname).toBe('/amigo/7HTR4WPN'));
+    expect(window.history.length).toBe(first.depth);
+    first.unmount();
+    setup('/entrar?code=def');
+    await waitFor(() => expect(window.location.pathname).toBe('/'));
+  });
+
+  it('quem desiste no Google também volta ao link', async () => {
+    keepFriendLink('7HTR4WPN');
+    setup('/entrar?error=access_denied');
+    await waitFor(() => expect(window.location.pathname).toBe('/amigo/7HTR4WPN'));
+  });
+
+  it('a entrada que falha não gasta o link', async () => {
+    keepFriendLink('7HTR4WPN');
+    const failed = setup('/entrar?error=server_error');
+    expect(screen.getByRole('alert')).toHaveTextContent(FAILED);
+    failed.unmount();
+    setup('/entrar?code=abc');
+    await waitFor(() => expect(window.location.pathname).toBe('/amigo/7HTR4WPN'));
+  });
+
+  it('o que se guardou e não é um código não leva a lugar nenhum', async () => {
+    keepFriendLink('../privacidade');
+    setup('/entrar?code=abc');
     await waitFor(() => expect(window.location.pathname).toBe('/'));
   });
 });

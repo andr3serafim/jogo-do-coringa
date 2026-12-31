@@ -93,3 +93,59 @@ export const BAR_LABEL = 'Bloquear';
 export const barTitle = (nickname: string): string => `Bloquear ${nickname}?`;
 export const barText = (nickname: string, friend: boolean): string =>
   `${nickname} não vai mais te achar nem pedir amizade, e não fica sabendo. ${friend ? 'Vocês deixam de ser amigos. ' : ''}A Busca ainda pode juntar vocês numa partida.`;
+
+// ----- Adicionar -----
+
+export const ADD_TITLE = 'Adicionar';
+export const ADD_LINE = 'Pelo código ou pelo apelido';
+export const CODE_TITLE = 'O seu código';
+/** Letra por letra, para o leitor de tela. */
+export const codeLabel = (code: string): string => `O seu código: ${[...code].join(' ')}`;
+export const SEND_CODE_LABEL = 'Mandar o código';
+/** Antes do link, na mensagem. */
+export const SHARE_CODE_TEXT = 'Quer jogar o Jogo do Coringa comigo? Me adicione:';
+export const CODE_NOTE = 'Quem abrir o link, ou digitar o código, pode te pedir amizade.';
+export const NEW_CODE_LABEL = 'Gerar outro código';
+export const NEW_CODE_TITLE = 'Gerar outro código?';
+export const NEW_CODE_TEXT = 'O de agora para de valer, e os links que você já mandou também. Os seus amigos e os pedidos continuam.';
+export const NEW_CODE_CONFIRM = 'Gerar outro';
+
+export const FIND_TITLE = 'Achar um amigo';
+export const FIND_FIELD_LABEL = 'Código ou apelido';
+export const FIND_HINT = 'O apelido vai inteiro. Maiúsculas, acentos e espaços não importam.';
+export const FIND_LABEL = 'Procurar';
+export const FINDING_TEXT = 'Procurando…';
+export const NOT_FOUND_NOW_TEXT = 'Não deu para procurar agora. Tente de novo.';
+export const SELF_TEXT = 'Este é você. Mande o código a um amigo e espere o pedido chegar.';
+/** A mesma para quem não existe, para quem não deixou e para quem bloqueou: nada aqui pode dizer qual dos três. */
+export const NOBODY_TITLE = 'Ninguém apareceu.';
+export const NOBODY_TEXT = 'Confira as letras. Pelo apelido, só aparece quem deixou: se for o caso, peça o código.';
+export const FINDS_SPENT_TEXT = 'Você já procurou 100 vezes hoje. Amanhã dá para procurar de novo.';
+export const ROOM_CODE_TEXT = 'Este código é de uma sala, não de um amigo.';
+export const ENTER_ROOM_LABEL = 'Entrar na sala';
+export const ALREADY_FRIENDS_NOTE = 'Vocês já são amigos';
+export const ASKED_YOU_NOTE = 'Já te pediu amizade';
+export const SEE_PROFILE_LABEL = 'Ver o perfil';
+export const ASK_LABEL = 'Pedir amizade';
+export const askedText = (nickname: string): string => `Pedido enviado. Quando ${nickname} aceitar, vocês aparecem na lista um do outro.`;
+export const addFullText = (nickname: string, limit: number): string => `Você já tem ${limit} amigos. Para adicionar ${nickname}, remova alguém.`;
+
+/** Por que o pedido não saiu. */
+export function notAskedText(result: Answer['result'], nickname: string, limit: number): string {
+  switch (result) {
+    case 'FULL':
+      return addFullText(nickname, limit);
+    case 'FULL_OTHER':
+      return `${nickname} já tem ${limit} amigos. Tente de novo outro dia.`;
+    case 'DAY':
+      return 'Você já fez 20 pedidos hoje. Amanhã dá para pedir de novo.';
+    case 'WAIT':
+      return FINDS_SPENT_TEXT;
+    default:
+      return `${NOBODY_TITLE} ${NOBODY_TEXT}`;
+  }
+}
+
+/** O link de um código, aberto por quem está sem conta. */
+export const LINK_GUEST_TITLE = 'Alguém quer jogar com você';
+export const LINK_GUEST_TEXT = 'Entre com a sua conta para pedir amizade.';

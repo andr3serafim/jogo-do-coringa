@@ -1,6 +1,7 @@
 // Roteamento por `history`, sem biblioteca (spec §2.1). O código da sala vai na URL; o token nunca.
 import { normalizeCode } from '@coringa/protocol';
 import { useMemo, useSyncExternalStore } from 'react';
+import { normalizeFriendCode } from '../model/friend-code.ts';
 
 export type Route =
   | { name: 'home' }
@@ -24,6 +25,9 @@ export type Route =
   | { name: 'shop' }
   /** `/amigos`: os pedidos, a lista e quem pode achar a pessoa (progressão, §7). */
   | { name: 'friends' }
+  | { name: 'addFriend' }
+  /** `/amigo/<CÓDIGO>`: o link que se manda. `code: null`: não dá para ler um código dele. */
+  | { name: 'friendLink'; code: string | null }
   /** `/correio`: as cartas do jogo, com os presentes (painel, §4.1). */
   | { name: 'mail' }
   /** `/painel`: de quem administra (painel, §3). Para qualquer outra pessoa, a tela é a do endereço que não existe. */
@@ -38,6 +42,15 @@ export type Route =
 
 /** O id de uma partida guardada (`recordPastGame`): o instante em base 36 e, no mesmo milissegundo, um sufixo `-n`. Sem `%`, sem maiúsculas. */
 const PAST_GAME_PATH = /^\/partidas\/([0-9a-z]+(?:-[0-9a-z]+)*)$/;
+
+/** O pedaço do endereço como foi escrito. Com o percent-encoding quebrado, fica o texto cru, que também não vira um código válido. */
+function decoded(raw: string): string {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
 
 /** `/s/<código>` com o código já normalizado; `code: null` para um código fora do formato. */
 export function parseRoute(pathname: string): Route {
@@ -56,21 +69,16 @@ export function parseRoute(pathname: string): Route {
   if (path === '/colecao') return { name: 'collection' };
   if (path === '/loja') return { name: 'shop' };
   if (path === '/amigos') return { name: 'friends' };
+  if (path === '/amigos/adicionar') return { name: 'addFriend' };
+  const friendLink = /^\/amigo\/([^/]+)$/.exec(path);
+  if (friendLink) return { name: 'friendLink', code: normalizeFriendCode(decoded(friendLink[1]!)) };
   if (path === '/correio') return { name: 'mail' };
   if (path === '/painel') return { name: 'panel' };
   if (path === '/partidas') return { name: 'pastGames' };
   const pastGame = PAST_GAME_PATH.exec(path);
   if (pastGame) return { name: 'pastGame', id: pastGame[1]! };
   const room = /^\/s\/([^/]+)$/.exec(path);
-  if (room) {
-    let raw = room[1]!;
-    try {
-      raw = decodeURIComponent(raw);
-    } catch {
-      // Percent-encoding quebrado: o texto cru também não vira um código válido.
-    }
-    return { name: 'room', code: normalizeCode(raw) };
-  }
+  if (room) return { name: 'room', code: normalizeCode(decoded(room[1]!)) };
   return { name: 'notFound' };
 }
 
