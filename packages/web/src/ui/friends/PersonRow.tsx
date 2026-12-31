@@ -1,7 +1,7 @@
 // Uma pessoa numa lista: o retrato, com a inicial do apelido e nunca a foto, o apelido, a patente e os botões. Com `to`, ela é o caminho para o perfil.
 import type { ReactNode } from 'react';
 import { initialOf } from '../../model/account.ts';
-import { profileLabel } from '../../model/friends-copy.ts';
+import { PROFILE_OF_LABEL } from '../../model/friends-copy.ts';
 import type { Person } from '../../model/friends.ts';
 import { rankLevelText } from '../../model/progress-copy.ts';
 import { LevelFrame } from '../level/LevelFrame.tsx';
@@ -24,8 +24,8 @@ export function PersonRow({ person: { nickname, level }, frame, note, to, childr
         {initialOf(nickname)}
       </LevelFrame>
       <span className="am-nome">
-        <b>{nickname}</b>
-        {level === null ? null : <small>{rankLevelText(level).replace('nível ', 'nível\u00a0')}</small>}
+        <b>{nickname}</b>{' '}
+        {level === null ? null : <small>{rankLevelText(level).replace('nível ', 'nível\u00a0')}</small>}{' '}
         {note === undefined ? null : <small className="am-nota">{note}</small>}
       </span>
     </>
@@ -35,8 +35,8 @@ export function PersonRow({ person: { nickname, level }, frame, note, to, childr
       {to === undefined ? (
         <div className="am-quem">{who}</div>
       ) : (
-        <a href={to} onClick={followLink(to)} className="am-quem" aria-label={profileLabel(nickname)}>
-          {who}
+        <a href={to} onClick={followLink(to)} className="am-quem">
+          <span className="sr-only">{PROFILE_OF_LABEL}</span> {who}
         </a>
       )}
       {children === undefined ? null : <div className="am-acoes">{children}</div>}

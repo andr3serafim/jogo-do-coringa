@@ -83,6 +83,9 @@ export interface EndPanelProps {
   note?: ReactNode;
 }
 
+/** Daqui para cima, os dois apelidos somados quebram a linha do placar no celular, e o pedido de amizade desce no PC: o painel cresce (`xp-result.css`). */
+const LONG_NAMES = 24;
+
 export function EndPanel({
   outcome,
   score,
@@ -150,6 +153,7 @@ export function EndPanel({
           data-resultado={kind}
           data-xp={xp ? '' : undefined}
           data-wo={outcome.cause === 'NORMAL' ? undefined : ''}
+          data-longos={names.self.length + names.opponent.length > LONG_NAMES ? '' : undefined}
           className="grid items-center gap-x-6 gap-y-4 border-y-[5px] border-ouro bg-tinta px-6 py-5 text-papel max-tablet:grid-cols-1 max-tablet:px-4 max-tablet:pb-6 max-tablet:text-center tablet:grid-cols-[auto_minmax(0,36rem)] tablet:justify-center"
         >
           <m.div

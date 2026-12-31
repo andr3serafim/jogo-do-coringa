@@ -349,18 +349,18 @@ export const friendCodeText: (code: string) => string;               // 'K7RT 2M
 
 `Progress` ganha `friends: boolean` (faltando, falso).
 
-- [ ] **Testes que falham** (`friends-model.test.ts`, `friend-news.test.ts`, `progress.test.ts`): cada resposta da Entrega 1; uma pessoa torta sai da lista sem derrubar o resto; resposta que não é objeto → nulo; conta A pergunta, sai, entra a B, e a resposta da A chega → a contagem da B fica nula; duas perguntas fora de ordem → vale a mais nova; `noteRequests` vence a
+- [x] **Testes que falham** (`friends-model.test.ts`, `friend-news.test.ts`, `progress.test.ts`): cada resposta da Entrega 1; uma pessoa torta sai da lista sem derrubar o resto; resposta que não é objeto → nulo; conta A pergunta, sai, entra a B, e a resposta da A chega → a contagem da B fica nula; duas perguntas fora de ordem → vale a mais nova; `noteRequests` vence a
   pergunta que já tinha saído; 10 s sem resposta → nulo; `friends` ausente em `my_progress` → falso.
-- [ ] Ver falhar, escrever, ver passar. Commit.
+- [x] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 8: o medalhão no Início
 
 **Entrega:** `<FriendsButton count={number | null} level frame />`, irmão do `MailButton`, e `pieceUrl` aceita `'amigos'`.
 
-- [ ] Levar o desenho de `medalhao.ts` do protótipo para `PIECES`, como quarta peça, a 192 px, sem mudar o traço. Rodar `node art/gerador/placas.ts`: só aparecem os doze `amigos-*.webp`, e `git status` não acusa nenhuma das outras três peças.
-- [ ] As medidas são as do `novo.css` do protótipo: `right` 150 px, 138 no celular baixo e 194 no PC. A 360 × 640 ele fica a 6 px do chapéu do emblema.
-- [ ] **Testes que falham** (`level.test.tsx`, `home-friends.test.tsx`): as doze famílias têm a peça; "Amigos" sem novidade, "Amigos, 1 novidade" e "Amigos, 2 novidades"; não aparece ao convidado, à conta bloqueada, nem com `progress.friends` falso; o Início pergunta de novo a cada volta.
-- [ ] Ver falhar, escrever, `vitest --clearCache`, ver passar. Commit.
+- [x] Levar o desenho de `medalhao.ts` do protótipo para `PIECES`, como quarta peça, a 192 px, sem mudar o traço. Rodar `node art/gerador/placas.ts`: só aparecem os doze `amigos-*.webp`, e `git status` não acusa nenhuma das outras três peças.
+- [x] As medidas são as do `novo.css` do protótipo: `right` 150 px, 138 no celular baixo e 194 no PC. A 360 × 640 ele fica a 6 px do chapéu do emblema.
+- [x] **Testes que falham** (`level.test.tsx`, `home-friends.test.tsx`): as doze famílias têm a peça; "Amigos" sem novidade, "Amigos, 1 novidade" e "Amigos, 2 novidades"; não aparece ao convidado, à conta bloqueada, nem com `progress.friends` falso; o Início pergunta de novo a cada volta.
+- [x] Ver falhar, escrever, `vitest --clearCache`, ver passar. Commit.
 
 ### Tarefa 9: a tela `/amigos`
 
@@ -378,9 +378,9 @@ export const friendCodeText: (code: string) => string;               // 'K7RT 2M
 - O foco: depois de aceitar ou recusar, vai para o recado (`tabindex="-1"`), porque o botão some. Nas janelas, a ordem do `PlayerSheet`: janela antes do recado.
 - Carregando, sem conexão, sem conta e bloqueada seguem o protótipo; sem apelido e desligada, os itens 1 e 9.
 
-- [ ] **Testes que falham, a tela** (`friends.test.tsx`): cada cena de "Amigos" do protótipo, menos as de convite; 12 e 13 amigos; axe limpo; o foco.
-- [ ] **Testes que falham, os pedidos:** dois toques em "Aceitar" → um pedido; `GONE` → o texto do item 6 e a lista nova; sem resposta → o do item 5, a lista de antes, e o botão de volta; a conta que mudou no caminho não recebe a resposta da outra.
-- [ ] Ver falhar, escrever, ver passar. Commit.
+- [x] **Testes que falham, a tela** (`friends.test.tsx`): cada cena de "Amigos" do protótipo, menos as de convite; 12 e 13 amigos; axe limpo; o foco.
+- [x] **Testes que falham, os pedidos:** dois toques em "Aceitar" → um pedido; `GONE` → o texto do item 6 e a lista nova; sem resposta → o do item 5, a lista de antes, e o botão de volta; a conta que mudou no caminho não recebe a resposta da outra.
+- [x] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 10: adicionar e o link do código
 
@@ -391,8 +391,8 @@ export const friendCodeText: (code: string) => string;               // 'K7RT 2M
 - "Mandar o código" usa o `useSend` do convite: "Quer jogar o Jogo do Coringa comigo? Me adicione:" e o link. No PC, copiar.
 - Sem conta, o código do link fica na `sessionStorage` (`marks`), e o `SignIn` leva de volta a ele, uma vez. Código fora do formato → "Ninguém apareceu".
 
-- [ ] **Testes que falham** (`add-friend.test.tsx`, `router.test.tsx`, `sign-in.test.tsx`): cada cena de "Adicionar" do protótipo; mudar o campo depois de achar e pedir → vai o texto procurado; `Duda77` acha a pessoa sem perguntar da sala; sala cheia → "Ninguém apareceu"; os itens 2 e 8; volta do Google ao link, e na vez seguinte ao Início; axe limpo.
-- [ ] Ver falhar, escrever, ver passar. Commit.
+- [x] **Testes que falham** (`add-friend.test.tsx`, `router.test.tsx`, `sign-in.test.tsx`): cada cena de "Adicionar" do protótipo; mudar o campo depois de achar e pedir → vai o texto procurado; `Duda77` acha a pessoa sem perguntar da sala; sala cheia → "Ninguém apareceu"; os itens 2 e 8; volta do Google ao link, e na vez seguinte ao Início; axe limpo.
+- [x] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 11: o perfil
 
@@ -403,8 +403,8 @@ export const friendCodeText: (code: string) => string;               // 'K7RT 2M
 - Remover e Bloquear abrem a janela do protótipo e, com a resposta, voltam a `/amigos` com o recado. O recado passa pela memória, como o `wear-intent.ts`.
 - No próprio perfil não há Remover, Bloquear nem Desafiar.
 
-- [ ] **Testes que falham** (`friend-profile.test.tsx`): cada cena de "Perfil", menos a trava por nível; `gone` → item 7; carregando e sem conexão; deck desconhecido → Cordel; vitória no singular, no plural e `1.204`; a secreta escondida → "???"; o retrato mostra a inicial, nunca uma `img` de foto; axe limpo.
-- [ ] Ver falhar, escrever, ver passar. Commit.
+- [x] **Testes que falham** (`friend-profile.test.tsx`): cada cena de "Perfil", menos a trava por nível; `gone` → item 7; carregando e sem conexão; deck desconhecido → Cordel; vitória no singular, no plural e `1.204`; a secreta escondida → "???"; o retrato mostra a inicial, nunca uma `img` de foto; axe limpo.
+- [x] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 12: o fim da partida
 
@@ -422,17 +422,29 @@ export function useGameFriend(snapshot: SessionSnapshot, options: { me: PlayerId
 - Um toque com outro no ar não faz nada. Resposta que não é `SENT`, `FRIENDS` nem sem resposta tira o botão.
 - O botão tem 28 px na linha e 44 de alvo (`::before`). O que não cabe segue saindo na ordem de sempre: "A virada", depois a história.
 
-- [ ] **Testes que falham** (`game-friend.test.tsx`, `end-and-menu.test.tsx`): as cenas de "Fim da partida"; `WAIT` três vezes e depois `ASK`; revanche → a pergunta é da partida nova, e a resposta da velha não aparece; convidado, treino, replay e assento de outra conta → nenhuma pergunta; dois toques → um pedido; o foco na Revanche com o botão já ali.
-- [ ] `nivel.spec.ts` mede com o botão: o fim mais alto e o W.O., com apelidos de 20 letras. **A 360 × 640, no painel mais cheio, "Não deu para guardar esta partida" fica abaixo da dobra no protótipo:** os botões, nunca.
-- [ ] Ver falhar, escrever, ver passar. Commit.
+- [x] **Testes que falham** (`game-friend.test.tsx`, `end-and-menu.test.tsx`): as cenas de "Fim da partida"; `WAIT` três vezes e depois `ASK`; revanche → a pergunta é da partida nova, e a resposta da velha não aparece; convidado, treino, replay e assento de outra conta → nenhuma pergunta; dois toques → um pedido; o foco na Revanche com o botão já ali.
+- [x] `nivel.spec.ts` mede com o botão: o fim mais alto e o W.O., com apelidos de 20 letras. **A 360 × 640, no painel mais cheio, "Não deu para guardar esta partida" fica abaixo da dobra no protótipo:** os botões, nunca.
+- [x] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 13: fechar a Entrega 2
 
-- [ ] `/privacidade`, com os textos da seção "A `/privacidade`". `packages/web/CLAUDE.md`, seção "Amigos": o que é do banco; quem foi bloqueado não percebe; o foco no fim da partida; onde entra a lista de decks do §10. Smoke: a marca da tela (`am-lista`) e uma dos textos fora do inicial, e o inicial abaixo de 205 KB.
-- [ ] `ACCOUNT_RPC`, em `e2e/helpers.ts`, passa a cobrir as funções novas. E2E `amigos.spec.ts`, com **duas contas em dois contextos** no mesmo banco: Bia manda o código, Caio pede, Bia aceita e os dois se veem; recusar em silêncio; bloquear, e Caio procura e lê "Ninguém apareceu"; o 101º; a resposta do aceite cortada pela rede e tentar de novo; uma partida
+- [x] `/privacidade`, com os textos da seção "A `/privacidade`". `packages/web/CLAUDE.md`, seção "Amigos": o que é do banco; quem foi bloqueado não percebe; o foco no fim da partida; onde entra a lista de decks do §10. Smoke: a marca da tela (`am-lista`) e uma dos textos fora do inicial, e o inicial abaixo de 205 KB.
+- [x] `ACCOUNT_RPC`, em `e2e/helpers.ts`, passa a cobrir as funções novas. E2E `amigos.spec.ts`, com **duas contas em dois contextos** no mesmo banco: Bia manda o código, Caio pede, Bia aceita e os dois se veem; recusar em silêncio; bloquear, e Caio procura e lê "Ninguém apareceu"; o 101º; a resposta do aceite cortada pela rede e tentar de novo; uma partida
   por link até o fim, com os recibos postos no banco pelo teste, e o botão até "Agora vocês são amigos".
-- [ ] As medidas em 360 × 640, 390 × 844 e 1366 × 768, nos dois temas, sem rolagem de lado e limpas no axe, ao lado do protótipo. Anotar aqui o que saiu diferente e mostrar ao autor.
+- [x] As medidas em 360 × 640, 390 × 844 e 1366 × 768, nos dois temas, sem rolagem de lado e limpas no axe, ao lado do protótipo. Anotar aqui o que saiu diferente e mostrar ao autor.
 - [ ] Advisor, push e PR. Esperado: `check` e `e2e` verdes. Merge.
+
+**O que saiu diferente do protótipo:**
+
+- Sem "Desafiar", convite nem aviso, em nenhuma tela: é a Entrega 3. A janela de bloquear perde "nem te convidar".
+- "Adicionar": "Mandar o código" só aparece onde há a folha de compartilhar do aparelho; no resto, "Copiar o link" fica dourado. O aviso dos 20 pedidos só vem
+  depois do toque, porque antes dele a tela não sabe. Textos novos: "Não deu para procurar agora. Tente de novo." e "X já tem 100 amigos. Tente de novo outro dia.".
+- O pedido que acabou de sair diz "Enviado hoje", e não "Enviado agora".
+- Sem apelido, o painel se chama "O seu apelido"; sem conta, sai "chamar para uma partida num toque".
+- O perfil tem a espera e a falha, que o protótipo não mostrava: "Abrindo o perfil…" e "Não deu para abrir o perfil agora.".
+- No fim da partida, o toque que o banco recusa tira o botão, sem frase. O foco volta à Revanche também ao reabrir o painel com o pedido já enviado.
+- Com os dois apelidos somando mais de 24 letras, a linha do placar quebra e, no protótipo, o último par de botões saía do painel (7 px a 1366 × 650; até 42 ao
+  subir de nível no celular). Agora sai "A virada", depois a história, e os botões ficam. Com apelidos curtos, nada muda.
 
 ### Tarefa 14: a virada (com o sim do autor)
 

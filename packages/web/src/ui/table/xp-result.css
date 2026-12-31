@@ -328,6 +328,26 @@ dialog:has(> [data-faixa][data-xp]) {
   }
 }
 
+/* Com os dois apelidos compridos (`data-longos`) o placar ocupa mais uma linha. A ordem é a mesma: "A virada", depois o resto da história. */
+@media (height < 900px) and (width < 600px) {
+  [data-longos]:has([data-estado='subiu']) [data-virada] {
+    display: none;
+  }
+}
+
+@media (height < 700px) {
+  [data-longos] [data-virada],
+  [data-longos]:has([data-estado='subiu']) [data-historia] {
+    display: none;
+  }
+}
+
+@media (height < 700px) and (width >= 600px) {
+  [data-longos]:has(.cq-aviso) {
+    padding-top: 12px;
+  }
+}
+
 @media (height < 600px) and (width < 600px) {
   [data-xp] [data-medalhao] {
     width: 60px;

@@ -20,7 +20,8 @@ export const SHOW_ALL_LABEL = 'Ver todos';
 export const MY_PROFILE_LABEL = 'Ver o seu perfil';
 export const fullText = (limit: number): string => `Você já tem ${limit} amigos. Para adicionar outro, remova alguém.`;
 export const countText = (many: number, limit: number): string => `${many} de ${limit}`;
-export const profileLabel = (nickname: string): string => `Ver o perfil de ${nickname}`;
+/** Só para o leitor de tela, antes do apelido, da patente e do nível, que são o resto do nome do link. */
+export const PROFILE_OF_LABEL = 'Ver o perfil de';
 
 export const requestsTitle = (many: number): string => (many === 1 ? 'Pedido de amizade' : 'Pedidos de amizade');
 export const SENT_TITLE = 'Esperando resposta';

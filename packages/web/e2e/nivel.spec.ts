@@ -293,6 +293,52 @@ test('a vitória por W.O. não dá nada e diz por quê, e no celular pequeno a h
   }
 });
 
+test('subir de nível com os dois apelidos no limite e o pedido de amizade: a história da partida dá lugar aos botões', async ({ browser }) => {
+  const [duda, ana] = await Promise.all([browser.newContext(), browser.newContext()]);
+  try {
+    const [page, other] = await Promise.all([duda.newPage(), ana.newPage()]);
+    const guard = failOnConsoleErrors(page);
+    let code = '';
+    let over = false;
+    await mockAccount(page, {
+      signedIn: true,
+      nickname: LONG,
+      gameFriend: () => 'ASK',
+      progress: () =>
+        progressOfLevel9({
+          nickname: LONG,
+          achievements: true,
+          friends: true,
+          ...(over ? { coins: 180, level: 5, have: 230, games: [xpGame({ code, xp: 300, fullXp: 300, levelBefore: 4, levelAfter: 5, coins: 13, prize: prize(50, {}) })] } : { coins: 117, level: 4, games: [] }),
+        }),
+    });
+    // A desistência chega à mesa sem a causa, e o painel não a trata como W.O. O motivo fica: sem ele, a história não bate com o replay, e não sai.
+    await page.routeWebSocket(/\/api\/rooms\/[A-Z0-9]+\/ws$/, (route) => {
+      route.connectToServer().onMessage((message) => route.send(String(message).replace('"cause":"CONCEDE"', '"cause":"NORMAL"')));
+    });
+    code = await startOnline(page, other, LONG_GUEST);
+    await Promise.all([page, other].map((each) => playUntil(each, async (p) => (await roundNumber(p).catch(() => 0)) >= 4)));
+    over = true;
+    await concede(other);
+    await endPanel(other).getByRole('button', { name: 'Revanche' }).click();
+
+    const end = endPanel(page);
+    await expect(end).toContainText(`${LONG_GUEST} quer revanche`);
+    await expect(end).toContainText('Você virou Escudeiro!');
+    await expect(end.locator('[data-xp-fim]:not([data-crescendo])')).toBeVisible();
+    const story = end.locator('[data-historia]');
+    for (const [width, height] of [[360, 640], [390, 664], [390, 844], [1366, 650], [1366, 768]] as const) {
+      await page.setViewportSize({ width, height });
+      await settled(page);
+      await expectWhollyInView(page, { ...endButtons(page), amizade: askFriend(page) });
+      await expect(story).toBeVisible({ visible: height > 700 });
+    }
+    guard.expectClean();
+  } finally {
+    await Promise.all([duda.close(), ana.close()]);
+  }
+});
+
 /**
  * Uma partida de treino vencida pela interface: a primeira jogada que a mesa oferece, e um J na rodada 3. O Bot cai na rodada 7. A semente foi
  * achada simulando o treino como o `playUntil` o joga; só atacando, quase nenhuma vence.

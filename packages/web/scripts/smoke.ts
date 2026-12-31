@@ -135,6 +135,11 @@ const SHOP_MARKS = [
   { screen: 'a tela da loja', mark: 'lj-lista' },
   { screen: 'os textos da loja', mark: 'Abrindo a loja…' },
 ];
+/** Marcas dos amigos: uma classe das telas (`src/ui/friends/PersonRow.tsx`) e um texto delas (`src/model/friends-copy.ts`). */
+const FRIENDS_MARKS = [
+  { screen: 'as telas de amigos', mark: 'am-lista' },
+  { screen: 'os textos dos amigos', mark: 'Buscando os seus amigos…' },
+];
 /** As imagens das medalhas. O Vite embutiria as de menos de 4 KB no JavaScript, em base64: quem o impede é o `no-inline` do `ui/achievements/art.ts`. */
 const MEDALS_DIR = join(import.meta.dirname, '..', 'src', 'assets', 'conquistas');
 const MEDAL_IMAGES = readdirSync(MEDALS_DIR)
@@ -244,7 +249,7 @@ for (const url of initial) {
   if (source.includes(SCENES_MARK)) {
     problems.push(`${url} contém as cenas do sub-projeto 6 ("${SCENES_MARK}"): elas têm que entrar por import() dinâmico, fora do inicial`);
   }
-  for (const { screen, mark } of [...JOURNEY_MARKS, ...ACHIEVEMENTS_MARKS, ...COLLECTION_MARKS, ...SHOP_MARKS, ...MAIL_MARKS, ...ADMIN_MARKS]) {
+  for (const { screen, mark } of [...JOURNEY_MARKS, ...ACHIEVEMENTS_MARKS, ...COLLECTION_MARKS, ...SHOP_MARKS, ...FRIENDS_MARKS, ...MAIL_MARKS, ...ADMIN_MARKS]) {
     if (source.includes(mark)) problems.push(`${url} contém ${screen} ("${mark}"): ela tem que entrar por React.lazy, fora do inicial`);
   }
   if (source.includes(ACCOUNTS_MARK)) {
@@ -362,7 +367,7 @@ for (const { screen, mark } of TUTORIAL_SCREEN_MARKS) {
 }
 
 // A Jornada, as conquistas, a coleção, a loja e o correio têm que existir em algum chunk que não é o inicial, pelo mesmo motivo.
-for (const { screen, mark } of [...JOURNEY_MARKS, ...ACHIEVEMENTS_MARKS, ...COLLECTION_MARKS, ...SHOP_MARKS, ...MAIL_MARKS, ...ADMIN_MARKS]) {
+for (const { screen, mark } of [...JOURNEY_MARKS, ...ACHIEVEMENTS_MARKS, ...COLLECTION_MARKS, ...SHOP_MARKS, ...FRIENDS_MARKS, ...MAIL_MARKS, ...ADMIN_MARKS]) {
   const chunks = all.filter((path) => !initialPaths.has(path) && readFileSync(path).includes(mark));
   if (chunks.length === 0) {
     problems.push(`${screen} ("${mark}") não está em nenhum chunk carregado sob demanda: o React.lazy sumiu, ou a marca mudou`);

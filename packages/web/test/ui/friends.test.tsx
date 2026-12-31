@@ -81,7 +81,7 @@ describe('a lista', () => {
 
   it('a linha do amigo leva ao perfil, pelo id da amizade', async () => {
     const { user } = await open();
-    await user.click(screen.getByRole('link', { name: 'Ver o perfil de Caio' }));
+    await user.click(screen.getByRole('link', { name: /^Ver o perfil de Caio .+, nível\s\d+$/ }));
     expect(window.location.pathname).toBe(`/amigos/${CAIO.id}`);
   });
 
@@ -119,7 +119,7 @@ describe('a lista', () => {
     await press('Ver todos');
     expect(rows('Seus amigos')).toHaveLength(13);
     expect(screen.queryByRole('button', { name: 'Ver todos' })).toBeNull();
-    expect(screen.getByRole('link', { name: 'Ver o perfil de Amigo 011' })).toHaveFocus();
+    expect(screen.getByRole('link', { name: /^Ver o perfil de Amigo 011 / })).toHaveFocus();
   });
 
   it('com a lista cheia, o aviso entra no lugar de "Adicionar amigo"', async () => {
