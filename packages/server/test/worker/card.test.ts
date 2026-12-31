@@ -7,12 +7,16 @@ import { JOAO, MARIA, newSigner } from '../core/login-kit.ts';
 import { get, makeRoom, open, openQueue, rpcOf, startGame } from './helpers.ts';
 import type { QueueTestSocket } from './helpers.ts';
 
-/** O nível e o apelido oficial de quem sentou (progressão, E2): vêm do banco em segundo plano, e ninguém espera por eles. */
+/** O nível e o apelido oficial de quem sentou (progressão, E2), a moldura e o título (E5): vêm do banco em segundo plano, e ninguém espera por eles. */
 
 const signer = await newSigner('chave-de-teste', undefined, (env as unknown as { TEST_SIGNER: string }).TEST_SIGNER);
 const login = (account: string): Promise<string> => signer.sign(account, Date.now());
 
-const CARDS: Record<string, object> = { [MARIA]: { level: 12, nickname: 'Mariazinha' }, [JOAO]: { level: 3, nickname: null } };
+const CARDS: Record<string, object> = {
+  [MARIA]: { level: 12, nickname: 'Mariazinha', frame: 'moldura-borboleta', title: 'titulo-cem-risos' },
+  // O banco de antes da loja: sem a moldura nem o título.
+  [JOAO]: { level: 3, nickname: null },
+};
 
 /** O banco de mentira: responde o cartão da conta pedida, ou o que `answer` mandar. */
 let answer: ((account: string) => Response | Promise<Response>) | null;
@@ -47,9 +51,10 @@ describe('o cartão chega à cadeira', () => {
     const { room, p2 } = await startGame({ p1: await login(MARIA), p2: await login(JOAO) });
     await p2.waitFor(() => p2.room!.seats.every((seat) => seat.level !== undefined), 'os dois níveis');
     expect(p2.room!.seats).toMatchObject([
-      { nickname: 'Mariazinha', level: 12 },
+      { nickname: 'Mariazinha', level: 12, frame: 'moldura-borboleta', title: 'titulo-cem-risos' },
       { nickname: 'Bia', level: 3 },
     ]);
+    for (const key of ['frame', 'title']) expect(p2.room!.seats[1]).not.toHaveProperty(key);
     const [url, init] = fetched.mock.calls.find(([asked]) => rpcOf(asked) !== 'is_blocked')!;
     expect(String(url)).toBe('https://contas.test/rest/v1/rpc/seat_card');
     expect(init).toMatchObject({ method: 'POST', redirect: 'manual' });
@@ -71,10 +76,11 @@ describe('o cartão chega à cadeira', () => {
     const p1 = await open(maria.code);
     const p2 = await open(joao.code);
     await p1.hello(maria.token);
-    expect(p1.room!.seats[0]).not.toHaveProperty('level');
+    for (const key of ['level', 'frame', 'title']) expect(p1.room!.seats[0]).not.toHaveProperty(key);
     await p2.hello(joao.token);
     const started = await p1.waitFor(() => p1.of('room').find((room) => room.status === 'PLAYING'), 'largada');
     expect(started.seats.map((seat) => seat.level)).toEqual([12, 3]);
+    expect(started.seats.map((seat) => seat.frame)).toEqual(['moldura-borboleta', undefined]);
     for (const socket of sockets) await socket.waitClosed();
   });
 
@@ -104,6 +110,8 @@ describe('sem o banco, a sala corre igual', () => {
     ['com erro', () => new Response('<html>', { status: 500 }), { status: 500 }],
     ['fora do ar', () => Promise.reject(new Error(`sem rota até ${MARIA}`)), { status: 0, reason: 'NETWORK' }],
     ['respondendo outra coisa', () => Response.json({ level: 'doze', nickname: 7 }), { status: 200, reason: 'BAD_REPLY' }],
+    ['mandando um número de moldura', () => Response.json({ level: 12, nickname: null, frame: 5, title: null }), { status: 200, reason: 'BAD_REPLY' }],
+    ['mandando um título de 61 letras', () => Response.json({ level: 12, nickname: null, frame: null, title: 't'.repeat(61) }), { status: 200, reason: 'BAD_REPLY' }],
   ])('com o banco %s, joga-se sem o nível, e sai uma linha no log', async (_name, broken, failure) => {
     answer = broken;
     const { room, p1 } = await startGame({ p1: await login(MARIA) });
@@ -128,6 +136,13 @@ describe('sem o banco, a sala corre igual', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('sem a moldura e o título na resposta, os dois são nulos; com 60 letras, passam', async () => {
+    expect(await seatCard(JOAO, env)).toEqual({ ok: true, value: { level: 3, nickname: null, frame: null, title: null } });
+    const frame = 'm'.repeat(60);
+    answer = () => Response.json({ level: null, nickname: null, frame, title: null });
+    expect(await seatCard(JOAO, env)).toEqual({ ok: true, value: { level: null, nickname: null, frame, title: null } });
   });
 
   it('sem a chave, nem tenta', async () => {

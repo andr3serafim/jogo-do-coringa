@@ -38,6 +38,9 @@ export interface SeatInfo {
   look?: Look;
   /** O nível da conta (progressão, E2), fora do lobby. Falta no convidado e quando o banco ainda não o disse. */
   level?: number;
+  /** A moldura e o título que a conta usa (progressão, E5), pelo nome no banco. Fora do lobby, como o nível; faltam em quem não usa. */
+  frame?: string;
+  title?: string;
 }
 
 export interface Score {

@@ -35,8 +35,12 @@ export function roomMessage(record: RoomRecord, sockets: SocketInfo[], now: numb
     }
     // Cópia: a mensagem fica nos efeitos até a casca serializar. Sem a aparência no assento, nenhuma chave (o padrão, H1).
     if (seat.look) info.look = { ...seat.look };
-    // No lobby, não: na busca, ninguém recusa adversário por ser forte.
-    if (record.status !== 'LOBBY' && seat.level !== undefined) info.level = seat.level;
+    // No lobby, não: na busca, ninguém recusa adversário por ser forte nem pelo que ele usa.
+    if (record.status !== 'LOBBY') {
+      if (seat.level !== undefined) info.level = seat.level;
+      if (seat.frame !== undefined) info.frame = seat.frame;
+      if (seat.title !== undefined) info.title = seat.title;
+    }
     return info;
   });
 
