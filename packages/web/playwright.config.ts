@@ -69,7 +69,7 @@ export default defineConfig({
   projects: [
     {
       name: 'desktop',
-      testMatch: ['abertura.spec.ts', 'online.spec.ts', 'training.spec.ts', 'replay.spec.ts', 'sound.spec.ts', 'tutorial.spec.ts', 'drag.spec.ts', 'layout.spec.ts', 'scenes.spec.ts', 'fluidez.spec.ts', 'moment.spec.ts', 'resurrection.spec.ts', 'extra-draw.spec.ts', 'mausoleum.spec.ts', 'slot.spec.ts', 'power.spec.ts', 'looks.spec.ts', 'menu-verde.spec.ts', 'blocked.spec.ts', 'busca.spec.ts', 'peleja.spec.ts', 'conta.spec.ts', 'nivel.spec.ts', 'guizos.spec.ts', 'conquistas.spec.ts', 'colecao.spec.ts', 'loja.spec.ts', 'correio.spec.ts', 'painel.spec.ts', 'convite.spec.ts'],
+      testMatch: ['abertura.spec.ts', 'online.spec.ts', 'training.spec.ts', 'replay.spec.ts', 'sound.spec.ts', 'tutorial.spec.ts', 'drag.spec.ts', 'layout.spec.ts', 'scenes.spec.ts', 'fluidez.spec.ts', 'moment.spec.ts', 'resurrection.spec.ts', 'extra-draw.spec.ts', 'mausoleum.spec.ts', 'slot.spec.ts', 'power.spec.ts', 'looks.spec.ts', 'menu-verde.spec.ts', 'blocked.spec.ts', 'skill-tip.spec.ts', 'busca.spec.ts', 'peleja.spec.ts', 'conta.spec.ts', 'nivel.spec.ts', 'guizos.spec.ts', 'conquistas.spec.ts', 'colecao.spec.ts', 'loja.spec.ts', 'correio.spec.ts', 'painel.spec.ts', 'convite.spec.ts'],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
     },
     {

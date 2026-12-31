@@ -47,6 +47,7 @@ import { EXTRA_DRAW_DETAIL, EXTRA_DRAW_LABEL } from '../../model/resurrection-co
 import { previewsOf, previewsWithout, type Previews } from '../../model/preview.ts';
 import { blockedRole, fusionWildCountOf, kingCountOf, type CardPlay, type Target, type TablePlays } from '../../model/plays.ts';
 import type { Notice } from '../../model/session.ts';
+import { skillHelp } from '../../model/skill-help.ts';
 import { useAnim } from '../anim/context.ts';
 import { useLitButton, useTableUi } from './context.ts';
 import { COMBO_ICON, lightOf, MAIN_ICON, TileButton } from './controls.tsx';
@@ -165,7 +166,8 @@ export function ActionBar(props: ActionBarProps) {
       <Status {...{ view, names, acting, card, play, cardPlays, passed, visibleStatus }} />
 
       {showPlays ? (
-        // Cada jogada é o quadrado de tinta só com a figura (decisoes.md 2026-11-30 (5) a (7)); o nome no leitor de tela e na dica do mouse.
+        // Cada jogada é o quadrado de tinta só com a figura (decisoes.md 2026-11-30 (5) a (7)); o nome no leitor de tela, e o que ela
+        // faz no balão (segurar no celular, mouse no PC).
         // As barradas por regra vêm depois das que valem, apagadas, e dizem o motivo.
         <ul role="list" aria-label="Jogadas" data-step="plays" className="flex list-none flex-wrap justify-center gap-2 p-1.5">
           {cardPlays.map((option) => (
@@ -173,6 +175,7 @@ export function ActionBar(props: ActionBarProps) {
               <TileButton
                 tone="especial"
                 light={lightOf(option.key)}
+                help={skillHelp(option.key, option.reactivates === true)}
                 label={option.label}
                 detail={option.key === 'SUPER_STEAL' ? SUPER_STEAL_DETAIL : undefined}
                 icon={<PlayArt play={option} kingCount={kingCountOf(option, cardPlays)} fusionWildCount={fusionWildCountOf(option, cardPlays)} />}
@@ -186,6 +189,7 @@ export function ActionBar(props: ActionBarProps) {
             <li key={option.key} className="flex-none">
               <TileButton
                 tone="especial"
+                help={skillHelp(option.key, option.reactivates === true)}
                 label={option.label}
                 icon={<PlayArt play={option} kingCount={null} />}
                 disabled={disabled}
@@ -465,6 +469,7 @@ function OwnPlays({ view, names, plays, disabled, onSend, onResurrect }: ActionB
         key={key}
         tone="especial"
         light={lightOf(key)}
+        help={skillHelp(key)}
         label={title}
         detail={detail}
         icon={icon}

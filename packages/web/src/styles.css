@@ -3256,6 +3256,65 @@ span:has(> [data-total]) > svg {
   }
 }
 
+/* O balão da jogada (`useSkillTip.tsx`; pedido do autor, 2026-12-31): o texto em peso normal, que é frase de ler, e no pé as cartas pedidas e,
+   na barrada, o motivo. */
+.tip-ajuda {
+  font-weight: 500;
+}
+.tip-ajuda[data-tipo='dica'] {
+  padding: 8px 12px;
+  font-size: 13px;
+}
+.ajuda-pede {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1.5px dashed color-mix(in oklab, var(--color-tinta) 35%, transparent);
+}
+.ajuda-rotulo {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--color-tinta) 78%, var(--color-papel));
+}
+.ajuda-cartas,
+.ajuda-carta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ajuda-carta b {
+  font-size: 15px;
+  line-height: 1;
+}
+.ajuda-motivo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 7px -4px -1px;
+  padding: 4px 6px;
+  border-radius: 2px;
+  background: var(--color-tinta);
+  color: var(--color-papel);
+  font-size: 12px;
+  font-weight: 700;
+}
+/* Segurar o botão abre o balão: o sistema não seleciona texto nem abre o menu dele, e o toque duplo não dá zoom. */
+[data-ajuda],
+[data-ajuda] * {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+[data-ajuda] {
+  touch-action: manipulation;
+}
+
 /* A consulta de ataques especiais (`SpecialsGuide.tsx`): o diálogo inteiro (a moldura não estoura a rolagem dele) entra com uma gelatina como a do balão, mais contida, a partir do centro; com movimento reduzido (da
    chave ou do sistema), só esmaece. O preenchimento é só para trás: o fim é o estado neutro, e a animação que não termina de vez faria
    o diálogo, que fica aberto, nunca ficar parado para quem espera as animações acabarem (o axe do e2e). */

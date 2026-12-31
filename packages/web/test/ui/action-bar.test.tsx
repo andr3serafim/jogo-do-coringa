@@ -15,7 +15,7 @@ import { PC_QUERY } from '../../src/ui/table/History.tsx';
 import { PlayTable } from '../../src/ui/table/PlayTable.tsx';
 import type { TableHint } from '../../src/ui/table/Table.tsx';
 import { deferredAck, FakeConnection, scenarioAt, stateMessage, type SideSpec, type ViewSpec } from '../fixtures.ts';
-import { ATTACK_BUTTON, END_TURN_BUTTON, roomMessage, seriousViolations, startsWith } from './support.tsx';
+import { ATTACK_BUTTON, END_TURN_BUTTON, roomMessage, seriousViolations, startsWith, tileLabel } from './support.tsx';
 
 const seatOf = (playerId: 'p1' | 'p2', nickname: string) => ({
   playerId,
@@ -148,9 +148,9 @@ describe('barra de ação: tocar uma carta lista as jogadas (spec §3.4)', () =>
     expect(handCard('A')).toHaveAttribute('aria-pressed', 'false');
     await m.user.click(handCard('A'));
     expect(handCard('A')).toHaveAttribute('aria-pressed', 'true');
-    expect(inBar().getAllByRole('button').map((b) => b.getAttribute('title'))).toContain('Armadilha');
+    expect(inBar().getAllByRole('button').map(tileLabel)).toContain('Armadilha');
     // A Armadilha e os dois destinos do Roubo (E3).
-    expect([...inBar().getByRole('list', { name: 'Jogadas' }).querySelectorAll('button')].map((x) => x.getAttribute('title'))).toEqual([
+    expect([...inBar().getByRole('list', { name: 'Jogadas' }).querySelectorAll('button')].map(tileLabel)).toEqual([
       'Armadilha',
       'Roubar para o seu Ataque',
       'Roubar para a sua Defesa',
@@ -164,7 +164,7 @@ describe('barra de ação: tocar uma carta lista as jogadas (spec §3.4)', () =>
 
     await m.user.click(handCard('Q'));
     const plays = within(inBar().getByRole('list', { name: 'Jogadas' })).getAllByRole('button');
-    expect(plays.map((b) => b.getAttribute('title'))).toEqual(['Bônus de defesa', 'Sacrifício']);
+    expect(plays.map(tileLabel)).toEqual(['Bônus de defesa', 'Sacrifício']);
     expect(acts(m)).toEqual([]);
   });
 
@@ -243,7 +243,7 @@ describe('barra de ação: tocar uma carta lista as jogadas (spec §3.4)', () =>
     const m = mount(withHand(['K', 'WILD']));
     await m.user.click(handCard('WILD'));
     const plays = within(inBar().getByRole('list', { name: 'Jogadas' })).getAllByRole('button');
-    expect(plays.map((b) => b.getAttribute('title'))).toEqual(
+    expect(plays.map(tileLabel)).toEqual(
       expect.arrayContaining(['como J: Bônus de ataque', 'como Q: Bônus de defesa', 'como A: Armadilha']),
     );
     await m.user.click(inBar().getByRole('button', { name: 'como J: Bônus de ataque' }));
@@ -261,9 +261,9 @@ describe('barra de ação: tocar uma carta lista as jogadas (spec §3.4)', () =>
     const m = mount(withHand(['K', 'K', 'Q']));
     const [first, second] = handCards(m.view, 'K') as [SpecialCard, SpecialCard];
     await m.user.click(handCard('K', 1));
-    // Sem texto à vista: o nome na dica do mouse, e o número de K no selo do canto (decisoes.md 2026-11-30 (6)).
+    // Sem texto à vista: o nome no leitor de tela, e o número de K no selo do canto (decisoes.md 2026-11-30 (6)).
     const plays = within(inBar().getByRole('list', { name: 'Jogadas' })).getAllByRole('button');
-    expect(plays.map((b) => b.getAttribute('title'))).toEqual(['Pôr 1 K', 'Pôr 2 K']);
+    expect(plays.map(tileLabel)).toEqual(['Pôr 1 K', 'Pôr 2 K']);
     expect(plays.map((b) => b.querySelector('[data-conta-k]')?.textContent)).toEqual(['1', '2']);
     await m.user.click(inBar().getByRole('button', { name: 'Pôr 2 K' }));
     expect(sentAction(m)).toEqual({ type: 'PLAY_K', cardIds: [second.id, first.id] });
@@ -636,10 +636,11 @@ describe('barra de ação: botões próprios (spec §3.4)', () => {
     const art = reflect.querySelector('svg[data-arte="reflect"]')!;
     expect(art.querySelector('[data-traco="espelho"]')).not.toBeNull();
     expect(art.querySelector('[data-traco="risco"]')).toBeNull();
-    // Sem texto à vista: o título e o detalhe ficam em `sr-only` (e na dica do mouse).
+    // Sem texto à vista: o título e o detalhe ficam em `sr-only`; o mouse abre o balão.
     expect(reflect.querySelector('[data-tira]')).toBeNull();
     expect(within(reflect).getByText('Lançar Reflect')).toHaveClass('sr-only');
-    expect(reflect).toHaveAttribute('title', expect.stringMatching(/^Lançar Reflect sai /));
+    expect(reflect).not.toHaveAttribute('title');
+    expect(reflect).toHaveAccessibleName(/^Lançar Reflect sai /);
     // No grupo dos botões principais (no PC, à esquerda do Passar ou do Atacar; no celular, acima), e não na área de informação.
     const group = reflect.closest('[data-botoes-principais]') as HTMLElement;
     expect(group).not.toBeNull();

@@ -4,8 +4,10 @@
 // são quadrados só com a figura, todos do mesmo tamanho (`TileButton`, decisoes.md 2026-11-28 (5)). Alvo de toque ≥ 44 px (spec §3.2).
 import { useId, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import type { Notice } from '../../model/session.ts';
+import { askedText, type SkillHelp } from '../../model/skill-help.ts';
 import { useAnim } from '../anim/context.ts';
 import { BlockedSeal, useBlockedTip } from '../tip/useBlockedTip.tsx';
+import { useSkillTip } from '../tip/useSkillTip.tsx';
 
 const OFF = 'disabled:cursor-wait disabled:opacity-60';
 
@@ -20,6 +22,8 @@ const OFF = 'disabled:cursor-wait disabled:opacity-60';
  *
  * Toda jogada especial que se pode usar tem a luz que gira na borda (pedido do autor, 2026-12-23): some com o botão barrado ou travado e com movimento
  * reduzido. Nos combos, a luz leva a cor do efeito (`light`; pedido do autor, 2026-12-31).
+ *
+ * Com `help`, o botão explica a jogada num balão (segurar no celular, mouse ou teclado no PC), no lugar da dica do navegador.
  */
 const TILE = `carimbo carimbo-grande carimbo-botao ${OFF}`;
 const TILE_TONE = { ataque: 'carimbo-atacar', especial: 'carimbo-tinta', ouro: 'carimbo-ouro', papel: 'carimbo-papel' } as const;
@@ -53,6 +57,7 @@ export function TileButton({
   blockedIn = 'nome',
   hint,
   light,
+  help,
   ...rest
 }: Omit<ComponentPropsWithoutRef<'button'>, 'children' | 'title'> & {
   tone: TileTone;
@@ -69,30 +74,35 @@ export function TileButton({
   hint?: string;
   /** A cor da luz que gira na borda: a do efeito do combo. Sem ela, o ouro. */
   light?: ComboLight | undefined;
+  /** O balão da jogada: o que ela faz e as cartas que pede (`useSkillTip`). */
+  help?: SkillHelp | undefined;
 }) {
   const labelId = useId();
   const detailId = useId();
   const reasonId = useId();
+  const helpId = useId();
   const refusal = blocked !== undefined && !rest.disabled ? blocked : null;
   const { reduced } = useAnim();
   const lit = tone === 'especial' && blocked === undefined && !rest.disabled && !reduced;
-  const { anchorRef, open, handlers, tip } = useBlockedTip<HTMLButtonElement>(refusal);
+  // Com ajuda, o balão dela também diz o motivo do barrado.
+  const blockedTip = useBlockedTip<HTMLButtonElement>(help ? null : refusal);
+  const { anchorRef } = blockedTip;
+  const skillTip = useSkillTip({ help, reason: refusal, locked: rest.disabled === true, anchorRef, onClick: rest.onClick });
+  const { open, handlers, tip } = help ? skillTip : blockedTip;
   const named = [labelId, detail ? detailId : null, refusal && blockedIn === 'nome' ? reasonId : null];
-  const described = [rest['aria-describedby'], refusal && blockedIn === 'descricao' ? reasonId : null];
-  // Barrado, os tratadores são os da explicação: o `onClick` de fora não corre.
-  const barred: ComponentPropsWithoutRef<'button'> | null = handlers && {
-    ...handlers,
-    'aria-disabled': true,
-    'aria-expanded': open,
-  };
+  const described = [rest['aria-describedby'], help ? helpId : null, refusal && blockedIn === 'descricao' ? reasonId : null];
+  // Os tratadores da explicação entram no lugar dos de fora: barrado, o `onClick` de fora não corre; com ajuda, quem o chama é o toque curto.
+  const barred: ComponentPropsWithoutRef<'button'> | null = refusal === null ? null : { 'aria-disabled': true, 'aria-expanded': open };
   return (
     <button
       type="button"
       aria-labelledby={named.filter(Boolean).join(' ')}
-      title={refusal ? undefined : (hint ?? (detail ? `${label} ${detail}` : label))}
+      title={refusal || help ? undefined : (hint ?? (detail ? `${label} ${detail}` : label))}
       className={`${TILE} ${TILE_TONE[tone]} ${wide ? 'carimbo-botao-largo' : ''} ${refusal ? 'relative' : ''} ${className}`}
       {...rest}
+      {...handlers}
       {...barred}
+      data-ajuda={help ? '' : undefined}
       ref={anchorRef}
       data-barrado={refusal ? '' : undefined}
       data-luz-combo={lit ? light : undefined}
@@ -119,6 +129,11 @@ export function TileButton({
           </span>
           <BlockedSeal />
         </>
+      ) : null}
+      {help ? (
+        <span id={helpId} className="sr-only">
+          {askedText(help)}
+        </span>
       ) : null}
       {tip}
     </button>
