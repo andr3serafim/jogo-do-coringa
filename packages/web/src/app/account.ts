@@ -8,6 +8,7 @@ import { ACCOUNT_KEY, heldData, holdData, readAccount, readLogin, releaseData, S
 import type { Draft } from '../model/admin.ts';
 import type { TrainingLevel } from '../model/local-room.ts';
 import type { PastGame } from '../model/past-games.ts';
+import type { Worn } from '../model/progress.ts';
 import { browserChoices, type Choices, type KeyValueStore } from '../model/storage.ts';
 
 /** Uma partida como o banco a devolve: `data` ainda por validar. */
@@ -15,6 +16,9 @@ export interface GameRow {
   id: string;
   data: unknown;
 }
+
+/** O que se troca na coleção: a moldura ou o título. */
+export type WearSlot = keyof Worn;
 
 /** O que o jogo usa do serviço de contas; cada chamada rejeita se der errado. */
 export interface AuthPort {
@@ -45,6 +49,8 @@ export interface AuthPort {
   turnCard(card: number): Promise<unknown>;
   /** As conquistas de quem está na conta, ainda por validar (`model/achievements.ts`). Nula: desligadas. */
   achievements(): Promise<unknown>;
+  /** Passa a usar `item` no lugar `slot`; `null` tira o que havia. A resposta é o que a pessoa usa agora, por validar: o banco não troca pelo que não é dela. */
+  wear(slot: WearSlot, item: string | null): Promise<unknown>;
   /** Quantas cartas do correio estão por abrir, ou com um presente por pegar, ainda por validar (`app/mail.ts`). */
   mail(): Promise<unknown>;
   /** As cartas do correio, que com isso ficam lidas, ainda por validar (`model/mail.ts`). */

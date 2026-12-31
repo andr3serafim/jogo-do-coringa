@@ -18,6 +18,12 @@ const tick = async (ms: number) => {
 };
 const always = () => true;
 
+const hang = (auth: FakeAuth) => {
+  let answer: (value: unknown) => void = () => undefined;
+  auth.progress.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+  return (value: unknown) => answer(value);
+};
+
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 
@@ -97,11 +103,6 @@ describe('ProgressStore', () => {
   describe('a carteira acerta o saldo e o ponto do Início', () => {
     const before = progressOfLevel9({ coins: 467, card: { open: true, turned: 9 } });
     const after = walletOf({ coins: 470, card: dailyCard(10, false) });
-    const hang = (auth: FakeAuth) => {
-      let answer: (value: unknown) => void = () => undefined;
-      auth.progress.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
-      return (value: unknown) => answer(value);
-    };
 
     it('na hora, sem outra pergunta', async () => {
       const { controller, auth } = fakeAccount({ progress: before });
@@ -144,6 +145,46 @@ describe('ProgressStore', () => {
       await store.refresh();
       await store.refresh();
       expect(store.getSnapshot().progress).toEqual(before);
+    });
+  });
+
+  describe('a moldura e o título que a coleção acabou de trocar', () => {
+    const worn = { frame: 'moldura-casa', title: null };
+
+    it('valem já, sem outra pergunta', async () => {
+      const { controller, auth } = fakeAccount({ progress: progressOfLevel9() });
+      const store = progressOf(controller);
+      await store.refresh();
+      store.noteWorn(worn);
+      expect(store.getSnapshot().progress).toEqual(progressOfLevel9({ worn }));
+      expect(auth.progress).toHaveBeenCalledTimes(1);
+    });
+
+    it('a pergunta que saiu antes não os desfaz; a que saiu depois vale inteira', async () => {
+      const { controller, auth } = fakeAccount();
+      const store = progressOf(controller);
+      const answer = hang(auth);
+      const asked = store.refresh();
+      await flush();
+      store.noteWorn(worn);
+      answer(progressOfLevel9({ xp: 3_020 }));
+      await asked;
+      expect(store.getSnapshot().progress).toEqual(progressOfLevel9({ xp: 3_020, worn }));
+      const other = progressOfLevel9({ worn: { frame: null, title: 'titulo-cem-risos' } });
+      auth.progress.mockResolvedValueOnce(other);
+      await store.refresh();
+      expect(store.getSnapshot().progress).toEqual(other);
+    });
+
+    it('trocar de conta os esquece', async () => {
+      const { controller, auth, store: keys } = fakeAccount();
+      const store = progressOf(controller);
+      store.noteWorn(worn);
+      keys.set(ACCOUNT_KEY, sessionOf('u2'));
+      auth.progress.mockResolvedValue(progressOfLevel9());
+      await store.refresh();
+      await store.refresh();
+      expect(store.getSnapshot().progress).toEqual(progressOfLevel9());
     });
   });
 

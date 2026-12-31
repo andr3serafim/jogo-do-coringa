@@ -1,4 +1,4 @@
-// A Jornada (`/jornada`; progressão, §3.6 e §4 a §6): a Carta do dia, o nível de quem está na conta, as conquistas, a mochila, as oito patentes, as
+// A Jornada (`/jornada`; progressão, §3.6 e §4 a §6): a Carta do dia, o nível de quem está na conta, as portas da loja e da coleção, as conquistas, a mochila, as oito patentes, as
 // últimas partidas com o que cada uma deu e quanto cada fim vale. Os números são todos do banco e do servidor. Com os guizos desligados, ou num banco que ainda não os
 // manda, ficam só o nível e o XP. Entra sob demanda (`app/App.tsx`).
 import type { XpTable } from '@coringa/protocol';
@@ -37,6 +37,7 @@ import { AchievementsPanel } from '../achievements/AchievementsPanel.tsx';
 import { useAchievements } from '../achievements/useAchievements.ts';
 import { pieceUrl } from '../coins/art.ts';
 import { Backpack } from '../coins/Backpack.tsx';
+import { Doors } from '../collection/Doors.tsx';
 import { Coins } from '../coins/Coin.tsx';
 import { DailyCard, WaitingCard } from '../coins/DailyCard.tsx';
 import { TopBar } from '../coins/TopBar.tsx';
@@ -273,6 +274,7 @@ function MyJourney({ loadTable }: JourneyProps) {
             />
           )}
           <MyLevel progress={progress} wallet={on ? state : null} />
+          {on ? <Doors shop={progress.shop} /> : null}
           {medalsOn ? <AchievementsPanel state={medals} order={1} /> : null}
           {wallet === null ? null : <Backpack wallet={wallet} coins={balance.shown ?? wallet.coins} worn={progress.worn} order={bag} />}
           <Ranks level={progress.level} order={after + 1} />

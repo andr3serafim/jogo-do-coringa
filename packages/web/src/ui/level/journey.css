@@ -35,6 +35,40 @@
   }
 }
 
+/* As portas da loja e da coleção (`collection/Doors.tsx`). Uma só ocupa a largura toda. */
+.lj-portas {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 14px;
+}
+
+.lj-porta {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 12px 8px 11px;
+  text-align: center;
+  text-decoration: none;
+}
+
+.lj-porta img {
+  width: 92px;
+  height: 92px;
+  margin-bottom: 5px;
+}
+
+.lj-porta b {
+  font: 400 20px/1.1 var(--font-madeira);
+  text-transform: uppercase;
+}
+
+.lj-porta span {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
 .jornada-conta {
   display: flex;
   justify-content: space-between;

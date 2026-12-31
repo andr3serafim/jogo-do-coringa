@@ -385,6 +385,32 @@ describe('as conquistas', () => {
   });
 });
 
+describe('as portas da coleção e da loja', () => {
+  const doors = (name: string) => screen.queryByRole('navigation', { name });
+  const links = (nav: HTMLElement) => within(nav).getAllByRole('link').map((link) => [link.getAttribute('href'), link.textContent]);
+
+  it('com a loja fechada, só a da coleção, depois do nível', async () => {
+    await setup();
+    expect(links(doors('Coleção')!)).toEqual([['/colecao', 'ColeçãoO que você usa']]);
+    expect(panel('Seu nível').nextElementSibling).toBe(doors('Coleção'));
+    expect(document.querySelector('a[href="/loja"]')).toBeNull();
+  });
+
+  it('com ela aberta, as duas', async () => {
+    const { container } = await setup({ progress: on({ shop: true }) });
+    expect(links(doors('Loja e coleção')!)).toEqual([['/loja', 'LojaMolduras e títulos'], ['/colecao', 'ColeçãoO que você usa']]);
+    expect(await seriousViolations(container)).toEqual([]);
+  });
+
+  it('sem os guizos, ou com a conta bloqueada, nenhuma', async () => {
+    const off = await setup({ progress: progressOfLevel9({ shop: true }) });
+    expect(document.querySelector('.lj-portas')).toBeNull();
+    off.unmount();
+    await setup({ blocked: true });
+    expect(document.querySelector('.lj-portas')).toBeNull();
+  });
+});
+
 it('trocar de conta não mostra o saldo da outra', async () => {
   const m = await setup();
   expect(balance()).toHaveTextContent('467 guizos');
