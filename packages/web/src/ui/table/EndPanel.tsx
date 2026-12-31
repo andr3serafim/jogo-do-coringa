@@ -129,7 +129,8 @@ export function EndPanel({
         // O leitor de tela lê o motivo e, no tutorial, a dica do fim junto (os ids se separam por espaço).
         describedBy={note ? `${reasonId} ${noteId}` : reasonId}
         framed={false}
-        className="w-full max-w-none max-tablet:mb-0"
+        // No celular a faixa sobe mais que os outros diálogos: com a história da partida, as saídas seguem à vista a 360 × 640.
+        className="w-full max-w-none max-tablet:mb-0 max-tablet:max-h-[96dvh]"
       >
         <section
           data-faixa
