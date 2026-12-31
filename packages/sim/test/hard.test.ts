@@ -316,8 +316,9 @@ describe('as candidatas do Difícil no Ataque', () => {
   });
 
   it('com a mão que faz quase tudo (K, A, J e Q) e uma Compra extra, nenhum tipo de jogada fica fora do corte, nem a Devastação das duas fileiras', () => {
+    // Sem os efeitos (regras 28): com o par na mão, o que mais rende entra no lugar da última jogada desta lista, o Sacrifício.
     const s = setup({
-      config: { rowLimit: 8 },
+      config: { rowLimit: 8, effects: undefined },
       p1: { hand: ['K', 'A', 'J', 'Q'], attack: [9, 9, 9] },
       p2: { attack: [7, 7, 3], defense: [10, 9, 4], attackBuffs: ['J'], defenseBuffs: ['Q', 'Q', 'Q'], guard: 1 },
       initiative: P2,

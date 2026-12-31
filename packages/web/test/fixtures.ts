@@ -200,8 +200,9 @@ function resolvePhase(phase: ViewSpec['phase'], me: PlayerId, other: PlayerId): 
 export function scenarioAt(spec: ViewSpec = {}): { state: GameState; view: PlayerView } {
   const me = spec.me ?? SEATS[0];
   const other = me === SEATS[0] ? SEATS[1] : SEATS[0];
-  // Os cenários fixam a config de referência (vida 300, fileiras de 7); a padrão do sub-projeto 5 entra por `spec.config`.
-  const created = createGame(makeConfig({ ...REFERENCE_CONFIG, ...spec.config }), spec.seed ?? 'view-at', SEATS);
+  // Os cenários fixam a config de referência (vida 300, fileiras de 7), sem os cinco efeitos (regras 28), que dariam mais jogadas a cada par da mão;
+  // a padrão do sub-projeto 5 e os efeitos entram por `spec.config`. As partidas inteiras (`seededSteps`, `realReplay`) os têm.
+  const created = createGame(makeConfig({ ...REFERENCE_CONFIG, effects: undefined, ...spec.config }), spec.seed ?? 'view-at', SEATS);
   if (!created.ok) throw new Error(`${created.error.code}: ${created.error.message}`);
   const state = created.state;
   let n = 0;

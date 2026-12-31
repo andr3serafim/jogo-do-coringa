@@ -49,7 +49,7 @@ const EACH = 2;
 function collect(): Map<string, { state: GameState; actor: PlayerId }[]> {
   const found = new Map(WANTED.map((name): [string, { state: GameState; actor: PlayerId }[]] => [name, []]));
   const missing = () => [...found].some(([name, list]) => !name.startsWith('Slot') && list.length < EACH);
-  for (let game = 0; game < 400 && missing(); game += 1) {
+  for (let game = 0; game < 1_200 && missing(); game += 1) {
     const created = createGame(makeConfig(), `saidas-${game}`, ['p1', 'p2']);
     if (!created.ok) throw new Error(created.error.message);
     let state = created.state;

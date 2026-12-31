@@ -242,6 +242,47 @@ com 3 J, sem gastar o seu J do turno.
 
 10.4. **Fusão de três Ases:** ativa o Mausoléu permanente e concede uma coleta especial imediata (11.5.2). O Selvagem pode fazer o Ás.
 
+10.5. **Os efeitos (regras 28, `RULES_VERSION` 28, autor em 2026-12-31):** cinco pares da mão, lançados no seu turno da rodada de Ataque, antes de atacar.
+
+| Par | Efeito | Em quem | Duração |
+| --- | --- | --- | --- |
+| A + J | **Veneno** | oponente | 3 rodadas de Ataque |
+| K + J | **Morte** | oponente | 5 rodadas de Ataque |
+| K + Q | **Silêncio** | oponente | 2 turnos dele |
+| A + Q | **Congelamento** | uma fileira sua | 3 rodadas de Ataque, com a atual |
+| A + K | **Purificação** | você | na hora |
+
+1. As duas cartas vão para o cemitério. Não há janela de reação, e o Reflect não responde: a saída é a Purificação.
+2. O J e a Q do par não contam no limite da iniciativa (6.3). O Selvagem faz o A, o J ou a Q, nunca o K.
+3. Lançar de novo um efeito ativo renova o prazo, sem somar. Efeitos diferentes convivem.
+4. O escudo da Defesa Absoluta (11.1) barra o Veneno, a Morte e o Silêncio que chegam. O que já estava ativo continua.
+5. O tutorial e a primeira partida por link de quem nunca jogou não têm efeitos.
+
+10.5.1. **Veneno:** quem o sofre perde **50 de vida** no começo de cada uma das 3 rodadas de Ataque seguintes. O K não segura, a vida para em 1 e o dano
+não conta para a iniciativa.
+
+10.5.2. **Morte:** no começo de cada uma das 5 rodadas de Ataque seguintes, cada numérica das duas fileiras de quem a sofre perde 1, também as que entraram
+depois. A que chega a 0 vai para o cemitério, sem curar, e volta ao valor da face. Quando o efeito acaba, as outras ficam com o valor que têm. A trinca, a
+quadra ou a quina nascida da queda não dá prêmio; a que cai inteira é a mesma, com o valor menor. A carta roubada vai com o valor de agora.
+
+10.5.3. **Silêncio:** trava todo combo de 2 cartas ou mais, no turno e na reação (10.1 a 10.4 e os outros quatro efeitos), e os dois Absolutos.
+- Seguem livres: Ás, J, Q e K sozinhos (ou vários K), Sacrifício, Juízo Final, Purificação, Ressurreição, Compra extra e Slot da Sorte.
+- Com 4 J, o ataque é o comum, e o Ataque Absoluto continua armado. A 4ª Q entra, e o escudo liga quando o Silêncio acabar, se as 4 ainda estiverem lá. O
+  Roubo de vida e a Fortaleza que já valiam continuam.
+- Conta no fim de cada turno de quem o sofre. Defender conta como turno, menos na rodada em que ele já tinha escolhido Defender quando o Silêncio chegou.
+
+10.5.4. **Congelamento:** nenhuma carta sai da fileira escolhida, nem a da frente depois do ataque, nem por Roubo ou Devastação. As especiais seguem expostas à
+Armadilha, ao Sacrifício e ao Roubo S+. As duas fileiras podem congelar, com dois pares.
+- Cheia, ela manda a carta nova para a outra. Com a outra também cheia, a nova entra no lugar da última dela. Com as duas congeladas e cheias, vai para o
+  cemitério.
+- O gelo não protege da Morte: a carta em 0 fica, valendo 0, e sai quando ele acaba.
+
+10.5.5. **Purificação:** tira o Veneno, a Morte e o Silêncio de uma vez, também em silêncio. Só vale com algum deles ativo. A vida perdida e os valores que
+caíram não voltam.
+
+**Exemplo.** Você tem A + J e lança o Veneno na rodada 9. Ele tem 320 de vida: no começo das rodadas 11, 13 e 15 ele cai para 270, 220 e 170, tenha K ou não.
+Com A + K na mão, na rodada 11 ele se purifica, e as outras duas perdas não acontecem.
+
 ## 11. Estados e combos da mesa
 
 11.1. **Defesa Absoluta (4 Q nos Bônus de Defesa):** tem duas fases.

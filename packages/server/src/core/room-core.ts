@@ -97,6 +97,7 @@ export class RoomCore {
     /** A aparência de quem cria (fatia 3); só a forma foi conferida. Sem ela, o assento fica sem a chave (H1). */
     look?: LookInput,
     account?: string,
+    novice?: boolean,
   ): Promise<CoreResult<CreateRoomResponse, 'EXISTS' | 'BAD_NICKNAME'>> {
     const clean = normalizeNickname(nickname);
     if (clean === null) return this.#fail('BAD_NICKNAME');
@@ -113,6 +114,7 @@ export class RoomCore {
       offlineSince: now,
       ...seatLook(look),
       ...(account === undefined ? {} : { account }),
+      ...(novice ? { novice: true } : {}),
     };
     this.#record = {
       schema: STATE_SCHEMA,
@@ -197,6 +199,7 @@ export class RoomCore {
     /** A aparência de quem entra (fatia 3); só a forma foi conferida. Sem ela, o assento fica sem a chave (H1). */
     look?: LookInput,
     account?: string,
+    novice?: boolean,
   ): Promise<CoreResult<JoinRoomResponse, 'NOT_FOUND' | 'FULL' | 'BAD_NICKNAME'>> {
     const clean = normalizeNickname(nickname);
     if (clean === null) return this.#fail('BAD_NICKNAME');
@@ -216,6 +219,7 @@ export class RoomCore {
       offlineSince: now,
       ...seatLook(look),
       ...(account === undefined ? {} : { account }),
+      ...(novice ? { novice: true } : {}),
     };
     record.seats = [...record.seats, seat].sort((a, b) => a.id.localeCompare(b.id));
     const effects = this.#effects();

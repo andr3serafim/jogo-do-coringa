@@ -941,6 +941,13 @@ describe('chamadas HTTP', () => {
     expect(JSON.parse(ok.calls[0]!.init?.body as string)).toEqual({ nickname: 'Beto', look: { deck: 'celestial', race: 'bufao' } });
   });
 
+  it('quem nunca jogou o diz no corpo; quem já jogou não manda nada a mais', async () => {
+    const [a, b] = [fakeFetch(201, { code: 'ABC234', token: TOKEN, playerId: 'p1' }), fakeFetch(200, { token: TOKEN, playerId: 'p2' })];
+    await createRoom('http://s', 'Ana', a.impl, 300, undefined, undefined, true);
+    await joinRoom('http://s', 'ABC234', 'Beto', b.impl, undefined, undefined, true);
+    expect([a, b].map(({ calls }) => JSON.parse(calls[0]!.init?.body as string))).toEqual([{ nickname: 'Ana', hp: 300, novice: true }, { nickname: 'Beto', novice: true }]);
+  });
+
   it('o login vai no cabeçalho, nunca no corpo nem no endereço, e só quando vem', async () => {
     const a = fakeFetch(201, { code: 'ABC234', token: TOKEN, playerId: 'p1' });
     await createRoom('http://s', 'Ana', a.impl, undefined, undefined, 'a.b.c');

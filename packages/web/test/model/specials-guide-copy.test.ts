@@ -1,10 +1,11 @@
-import { DEFAULT_CONFIG } from '@coringa/engine';
+import { DEFAULT_CONFIG, EFFECT_PAIR, type EffectName } from '@coringa/engine';
 import { describe, expect, it } from 'vitest';
 import {
   SPECIALS_GUIDE_LABEL,
   SPECIALS_GUIDE_SECTIONS,
   SPECIALS_GUIDE_TITLE,
   SPECIALS_GUIDE_WILD,
+  specialsGuideSections,
   type SpecialCombo,
 } from '../../src/model/specials-guide-copy.ts';
 
@@ -13,6 +14,7 @@ import {
 
 const combos = SPECIALS_GUIDE_SECTIONS.flatMap((section) => section.items);
 const byId = (id: SpecialCombo['id']) => combos.find((combo) => combo.id === id)!;
+const EFFECTS: readonly EffectName[] = ['POISON', 'DEATH', 'SILENCE', 'FREEZE', 'PURIFY'];
 const { buffLimit, exodiaGuard } = DEFAULT_CONFIG;
 
 describe('consulta de ataques especiais: o texto', () => {
@@ -21,9 +23,10 @@ describe('consulta de ataques especiais: o texto', () => {
     expect(SPECIALS_GUIDE_TITLE).toBe('Ataques especiais');
   });
 
-  it('lista as 8 combinações, na ordem e nas partes da spec (o Roubo de vida entrou nas regras 27)', () => {
+  it('lista as 13 combinações, na ordem e nas partes da spec (o Roubo de vida entrou nas regras 27, e os efeitos, nas 28)', () => {
     expect(SPECIALS_GUIDE_SECTIONS.map((section) => [section.title, section.items.map((combo) => combo.name)])).toEqual([
       ['Da mão', ['Reflect', 'Devastação', 'Roubo S+', 'Mausoléu permanente']],
+      ['Efeitos', ['Veneno', 'Morte', 'Silêncio', 'Congelamento', 'Purificação']],
       ['No campo', ['Ataque Absoluto', 'Roubo de vida', 'Defesa Absoluta', 'Juízo Final']],
     ]);
   });
@@ -39,6 +42,11 @@ describe('consulta de ataques especiais: o texto', () => {
       'No seu turno',
       'Os 3 Ases vão ao cemitério e você recolhe 1 especial. Daí em diante, cada quadra sua recolhe também 1 especial.',
     ],
+    ['POISON', ['A', 'J'], undefined, 'No seu turno', 'O oponente perde 50 de vida em cada uma das 3 próximas rodadas de Ataque. O K não segura, e ele não morre disso.'],
+    ['DEATH', ['K', 'J'], undefined, 'No seu turno', 'Cada numérica do oponente em campo perde 1 em cada uma das 5 próximas rodadas de Ataque. Com 0, vai ao cemitério.'],
+    ['SILENCE', ['K', 'Q'], undefined, 'No seu turno', 'Por 2 turnos dele, o oponente fica sem combos e sem Absolutos. Ás, J, Q e K sozinhos, Sacrifício e Purificação seguem livres.'],
+    ['FREEZE', ['A', 'Q'], undefined, 'No seu turno', 'Por 3 rodadas de Ataque, com a atual, nenhuma carta sai da fileira que você escolher. Cheia, ela manda a carta nova para a outra.'],
+    ['PURIFY', ['A', 'K'], undefined, 'No seu turno', 'Tira de você o Veneno, a Morte e o Silêncio de uma vez. Funciona também em silêncio.'],
     ['ABSOLUTE_ATTACK', ['J', 'J', 'J', 'J'], undefined, '4 J nos Bônus de Ataque', 'Ataque × 5 e quebra todos os K do alvo. Vale para um ataque, e os 4 J ficam. Um J a mais arma de novo.'],
     [
       'LIFE_STEAL',
@@ -76,6 +84,17 @@ describe('consulta de ataques especiais: os números seguem a config padrão do 
       expect(combo.when).toContain(`${buffLimit} ${letter}`);
       expect(combo.effect).toContain(`× ${buffLimit + 1}`);
     }
+  });
+
+  it('os cinco efeitos: os números e os pares são os do motor, e a parte deles só existe na partida que os tem', () => {
+    const { poison, death, silence, freeze } = DEFAULT_CONFIG.effects!;
+    expect(byId('POISON').effect).toContain(`perde ${poison.damage} de vida em cada uma das ${poison.rounds} próximas`);
+    expect(byId('DEATH').effect).toContain(`cada uma das ${death.rounds} próximas`);
+    expect(byId('SILENCE').effect).toContain(`Por ${silence.turns} turnos`);
+    expect(byId('FREEZE').effect).toContain(`Por ${freeze.rounds} rodadas`);
+    for (const effect of EFFECTS) expect([...byId(effect).cards].sort()).toEqual([...EFFECT_PAIR[effect]].sort());
+    expect(specialsGuideSections(true)).toBe(SPECIALS_GUIDE_SECTIONS);
+    expect(specialsGuideSections(false).map((section) => section.title)).toEqual(['Da mão', 'No campo']);
   });
 
   it('o Juízo Final pede exodiaGuard K na Guarda', () => {

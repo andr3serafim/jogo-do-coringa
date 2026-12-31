@@ -51,7 +51,7 @@ export function openLocalRoom(
     clearTimer: (handle: unknown): void => clearTimeout(handle as ReturnType<typeof setTimeout>),
   };
   const { seed, level, store } = options;
-  const room: LocalRoom = new module.LocalRoom({ seed, level, ...(options.hp === undefined ? {} : { hp: options.hp }), ...(options.drawing ? { drawing: true } : {}), ...(options.effects ? { effects: true } : {}), ...timers });
+  const room: LocalRoom = new module.LocalRoom({ seed, level, ...(options.hp === undefined ? {} : { hp: options.hp }), ...(options.drawing ? { drawing: true } : {}), ...(options.effects === false ? { effects: false } : {}), ...timers });
   let session: Session | null = null;
   const dispose = (): void => {
     session?.dispose();

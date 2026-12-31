@@ -22,6 +22,8 @@ export interface SeatRecord {
   look?: Look;
   /** O identificador da conta de quem criou ou entrou com o login conferido. Só serve ao recibo e ao cartão: nunca vai a mensagem nem a log. */
   account?: string;
+  /** Nunca jogou, pelo que o navegador dele disse ao criar ou entrar: a partida 1 da sala sai sem os efeitos. */
+  novice?: true;
   /** O nível da conta, do cartão que o banco mandou. Falta no convidado, com o XP desligado e enquanto o banco não responde. */
   level?: number;
   /** A moldura e o título em uso, do mesmo cartão. Faltam em quem não usa. */

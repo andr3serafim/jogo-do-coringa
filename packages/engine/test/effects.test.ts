@@ -515,9 +515,9 @@ describe('Purificação (A + K) e o que vale para os cinco', () => {
 });
 
 describe('a chave `effects` da configuração', () => {
-  it('vem desligada: sem ela, a ação é recusada, nada é oferecido e nenhum campo novo aparece', () => {
-    expect(makeConfig()).not.toHaveProperty('effects');
-    const s = setup({ p1: { hand: ['A', 'J', 'K', 'Q'] } });
+  it('vem ligada, com os números da regra aprovada; sem ela, a ação é recusada, nada é oferecido e nenhum campo novo aparece', () => {
+    expect(makeConfig().effects).toEqual({ poison: { damage: 50, rounds: 3 }, death: { rounds: 5 }, silence: { turns: 2 }, freeze: { rounds: 3 } });
+    const s = setup({ config: { effects: undefined }, p1: { hand: ['A', 'J', 'K', 'Q'] } });
     expect(actErr(s, P1, cast(s, P1, 'POISON'))).toBe('INVALID_ACTION');
     expect(has(s, P1, (a) => a.type === 'CAST_EFFECT')).toBe(false);
     expect(JSON.stringify(nextAttack(s).state)).not.toMatch(/"effects"|"printed"|"defendedSilenced"/);

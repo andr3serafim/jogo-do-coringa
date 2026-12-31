@@ -20,7 +20,7 @@ export const EXTRA_DRAW_E2E = {
 } as const;
 
 /**
- * O treino com os efeitos ligados (`?efeitos`, só no build do E2E) em que o jogador, jogando como o `playOnce`, chega à vez dele na rodada
+ * O treino em que o jogador, jogando como o `playOnce`, chega à vez dele na rodada
  * `round` com o par do Veneno na mão e o oponente ainda são. Conferido por `test/model/effects-seed.test.ts`, que diz como procurar outro.
  */
 export const EFFECTS_E2E = { seed: 'e2e-efeito-3', round: 3, ace: 'b1-paus-A', jack: 'b1-espadas-J' } as const;

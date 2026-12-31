@@ -466,6 +466,12 @@ describe('propriedade: toda jogada montada pela mesa é aceita pelo motor', () =
           expect(plays[offered[canonical.type]], JSON.stringify(canonical)).not.toBeNull();
           continue;
         }
+        if (canonical.type === 'CAST_EFFECT') {
+          // Um botão por efeito (e por fileira, no Congelamento) em cada carta do par, também com a de menos Selvagens.
+          const same = (a: PlayerAction) => a.type === 'CAST_EFFECT' && a.effect === canonical.effect && a.row === canonical.row;
+          expect(actions.some(same), JSON.stringify(canonical)).toBe(true);
+          continue;
+        }
         expect(keys.has(roleKey(canonical, item.view)), JSON.stringify(canonical)).toBe(true);
       }
     }
@@ -488,7 +494,7 @@ describe('propriedade: toda jogada montada pela mesa é aceita pelo motor', () =
     expect(total).toBeGreaterThan(1500);
     expect(nonCanonical).toBeGreaterThan(50);
     // O END_TURN (Ataque vazio) ficou raro nas partidas com o Roubo, que enche as fileiras: o teste direto dele fica acima.
-    for (const type of ['PLAY_J', 'PLAY_Q', 'PLAY_K', 'TRAP', 'SACRIFICE', 'DECLARE_ATTACK', 'PASS', 'REFLECT', 'RESURRECT', 'DEVASTATE']) {
+    for (const type of ['PLAY_J', 'PLAY_Q', 'PLAY_K', 'TRAP', 'SACRIFICE', 'DECLARE_ATTACK', 'PASS', 'REFLECT', 'RESURRECT', 'DEVASTATE', 'CAST_EFFECT']) {
       expect(types.has(type), type).toBe(true);
     }
   });

@@ -57,7 +57,7 @@ export default function Tutorial({ store, load = loadLocalRoom, reload = default
     load()
       .then((module) => {
         if (!live) return;
-        const game = openLocalRoom(module, { seed: TUTORIAL_SEED, level: LEVEL, store });
+        const game = openLocalRoom(module, { seed: TUTORIAL_SEED, level: LEVEL, store, effects: false });
         dispose = game.dispose;
         setStep({ kind: 'playing', session: game.session, seedOf: game.seedOf });
       })

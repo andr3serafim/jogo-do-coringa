@@ -133,7 +133,7 @@ async function createRoom(request: Request, env: Env, ip: string): Promise<Respo
   if (await isAccountBlocked(account, env)) return accountBlocked();
   for (let attempt = 0; attempt < ROOM_LIMITS.createAttempts; attempt += 1) {
     const code = generateCode((n) => crypto.getRandomValues(new Uint8Array(n)));
-    const result = await env.ROOMS.getByName(code).create(code, read.nickname, read.hp, read.look, account);
+    const result = await env.ROOMS.getByName(code).create(code, read.nickname, read.hp, read.look, account, read.novice);
     if (result.ok) return json(result.value, 201);
     if (result.error === 'BAD_NICKNAME') return badNickname();
   }
@@ -145,7 +145,7 @@ async function joinRoom(request: Request, env: Env, code: string): Promise<Respo
   if ('error' in read) return read.error;
   const account = await accountFrom(bearerOf(request), env, Date.now());
   if (await isAccountBlocked(account, env)) return accountBlocked();
-  const result = await env.ROOMS.getByName(code).join(read.nickname, read.look, account);
+  const result = await env.ROOMS.getByName(code).join(read.nickname, read.look, account, read.novice);
   if (result.ok) return json(result.value, 200);
   switch (result.error) {
     case 'NOT_FOUND':

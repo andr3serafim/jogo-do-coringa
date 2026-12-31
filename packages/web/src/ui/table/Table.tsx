@@ -153,7 +153,7 @@ function TableView({
   // O botão do chat (só online) mora junto: embaixo dele no PC e, no trilho do celular, que não tem altura para dois, ao lado.
   const corner = replay || tutorial ? null : (
     <div className="flex gap-2 pc:flex-col">
-      <SpecialsGuideButton />
+      <SpecialsGuideButton effects={view.config.effects !== undefined} />
       <ChatButton />
     </div>
   );

@@ -3,7 +3,6 @@
 // as mensagens sintéticas têm a forma das do servidor. Sem relógio: `deadline` é sempre `null`.
 import {
   DEFAULT_CONFIG,
-  EFFECT_RULES,
   actingPlayers,
   applyAction,
   createGame,
@@ -86,7 +85,7 @@ export interface LocalRoomOptions {
   level?: TrainingLevel;
   /** Quanto o bot "pensa" antes de jogar (padrão 1,2 s; o autor, 2026-12-21: a nuvem de pensamento fica à vista). Na janela de reação ele responde sem esperar (o Difícil, só o tempo da busca). */
   thinkMs?: number;
-  /** Liga os efeitos, ainda desligados na regra (`EFFECT_RULES`). */
+  /** `false`: a partida sai sem os cinco efeitos (o tutorial). */
   effects?: boolean;
   /** Cada partida começa pelo sorteio da iniciativa, e o Bot o espera (o tutorial não passa). */
   drawing?: boolean;
@@ -339,7 +338,7 @@ export class LocalRoom implements RoomConnection {
     this.#gameSeed = seed;
     // Uma lista nova (e não `length = 0`): o replay já emitido da partida anterior guarda a lista dela.
     this.#steps = [];
-    const created = createGame(makeConfig({ hp: this.#options.hp ?? DEFAULT_CONFIG.hp, ...(this.#options.effects ? { effects: EFFECT_RULES } : {}) }), seed, [LOCAL_ME, BOT_SEAT]);
+    const created = createGame(makeConfig({ hp: this.#options.hp ?? DEFAULT_CONFIG.hp, ...(this.#options.effects === false ? { effects: undefined } : {}) }), seed, [LOCAL_ME, BOT_SEAT]);
     if (!created.ok) throw new Error(`configuração inválida: ${created.error.message}`);
     this.#startEvents = created.events;
     return { game: created.state, botSeed: `${seed}/bot` };

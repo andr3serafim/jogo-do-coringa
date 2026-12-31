@@ -219,7 +219,7 @@ describe('entrada: sem token', () => {
     await screen.findByLabelText('Seu apelido');
     await fillNickname(user, 'Duda');
     await user.click(screen.getByRole('button', { name: 'Aceitar o desafio' }));
-    expect(api.join).toHaveBeenCalledExactlyOnceWith(CODE, 'Duda', { deck: 'celestial', race: 'bufao' });
+    expect(api.join).toHaveBeenCalledExactlyOnceWith(CODE, 'Duda', { deck: 'celestial', race: 'bufao' }, true);
   });
 
   it.each([

@@ -1,3 +1,4 @@
+import { DEFAULT_CONFIG } from '@coringa/engine';
 import { describe, expect, it } from 'vitest';
 import { TIMERS } from '../../src/core/timers.ts';
 import { CODE, Harness } from './harness.ts';
@@ -96,5 +97,34 @@ describe('o que a sala diz ao log', () => {
       { evt: 'room.created', code: CODE, playerId: 'p1' },
       { evt: 'room.joined', code: CODE, playerId: 'p2' },
     ]);
+  });
+});
+
+describe('a estreia de quem nunca jogou', () => {
+  async function playing(novices: { ana?: boolean; bia?: boolean }) {
+    const h = new Harness();
+    const ana = await h.create('Ana', undefined, undefined, undefined, novices.ana);
+    const bia = await h.join('Bia', undefined, undefined, novices.bia);
+    const [p1, p2] = [h.open(), h.open()];
+    await h.send(p1, h.hello(ana.token));
+    await h.send(p2, h.hello(bia.token));
+    await h.send(p1, { t: 'ready', ready: true });
+    await h.send(p2, { t: 'ready', ready: true });
+    return { h, p1, p2 };
+  }
+  const effects = (h: Harness) => h.core.record!.game!.state.config.effects;
+
+  it.each([[{ ana: true }], [{ bia: true }]])('com um dos dois na primeira partida (%o), ela sai sem os efeitos, e a revanche já os tem', async (novices) => {
+    const { h, p1, p2 } = await playing(novices);
+    expect(effects(h)).toBeUndefined();
+    await h.send(p1, { t: 'concede', id: 'fim' });
+    await h.send(p1, { t: 'rematch', want: true });
+    await h.send(p2, { t: 'rematch', want: true });
+    expect(h.core.record!.gameNo).toBe(2);
+    expect(effects(h)).toEqual(DEFAULT_CONFIG.effects);
+  });
+
+  it('entre dois que já jogaram, a primeira partida já tem os efeitos', async () => {
+    expect(effects((await playing({})).h)).toEqual(DEFAULT_CONFIG.effects);
   });
 });
