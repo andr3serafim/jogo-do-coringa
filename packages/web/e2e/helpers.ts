@@ -445,6 +445,8 @@ interface AccountOptions {
   achievements?: () => unknown;
   /** O que `my_mail` responde (padrão: 0). */
   mail?: () => number;
+  /** O que `game_friend` responde no fim da partida (padrão: nada, e não há botão). Só com `friends` ligado no `progress`. */
+  gameFriend?: () => string;
   /** O que `my_letters` responde (padrão: nenhuma carta). */
   letters?: () => object;
   /** O que `take_gift` responde, com o id da carta. */
@@ -540,6 +542,8 @@ export async function mockAccount(page: Page, options: AccountOptions = {}): Pro
       await route.fulfill({ json: options.achievements?.() ?? null, headers });
     } else if (url.pathname === '/rest/v1/rpc/my_mail') {
       await route.fulfill({ json: options.mail?.() ?? 0, headers });
+    } else if (url.pathname === '/rest/v1/rpc/game_friend') {
+      await route.fulfill({ json: options.gameFriend?.() ?? null, headers });
     } else if (url.pathname === '/rest/v1/rpc/my_letters') {
       await route.fulfill({ json: options.letters?.() ?? { letters: [], coins: null }, headers });
     } else if (url.pathname === '/rest/v1/rpc/take_gift') {

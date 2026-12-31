@@ -165,12 +165,15 @@ test('o XP e os guizos chegam depois do fim da partida, e a Revanche e as saída
 const LONG = 'Maria Aparecida Lima';
 const LONG_GUEST = 'Bartolomeu Cavalcant';
 
+/** O pedido de amizade, na linha do placar. */
+const askFriend = (page: Page) => endPanel(page).getByRole('button', { name: `Pedir amizade a ${LONG_GUEST}` });
+
 /** O primeiro grau de oito conquistas, como o banco as paga na mesma partida. */
 const EIGHT = bankCatalog()
   .filter(({ id }) => ['riso-solto', 'quatro-na-mesa', 'de-volta-a-mesa', 'terra-arrasada', 'por-um-fio', 'virada-de-mesa', 'juizo-final', 'ultima-gargalhada'].includes(id))
   .map(({ id, steps: [first] }) => ({ id, step: 1, medal: first!.medal, coins: first!.coins, items: first!.items ?? {} }));
 
-test('o fim mais alto: oito medalhas, nível novo, ovo, apelidos compridos, revanche pedida e a partida por guardar, com tudo à vista', async ({ browser }) => {
+test('o fim mais alto: oito medalhas, nível novo, ovo, apelidos compridos, o pedido de amizade, revanche pedida e a partida por guardar, com tudo à vista', async ({ browser }) => {
   const [duda, ana] = await Promise.all([browser.newContext(), browser.newContext()]);
   try {
     const [page, other] = await Promise.all([duda.newPage(), ana.newPage()]);
@@ -180,10 +183,12 @@ test('o fim mais alto: oito medalhas, nível novo, ovo, apelidos compridos, reva
     await mockAccount(page, {
       signedIn: true,
       nickname: LONG,
+      gameFriend: () => 'ASK',
       progress: () =>
         progressOfLevel9({
           nickname: LONG,
           achievements: true,
+          friends: true,
           ...(over
             ? { coins: 465, level: 5, have: 230, games: [xpGame({ code, xp: 300, fullXp: 300, levelBefore: 4, levelAfter: 5, coins: 13, prize: prize(50, { ovo: 1 }), achievements: EIGHT })] }
             : { coins: 117, level: 4, games: [] }),
@@ -223,7 +228,7 @@ test('o fim mais alto: oito medalhas, nível novo, ovo, apelidos compridos, reva
       await page.setViewportSize({ width, height });
       await settled(page);
       await expectNoHorizontalScroll(page);
-      await expectWhollyInView(page, { ...endButtons(page), medalhas: end.locator('.cq-aviso') });
+      await expectWhollyInView(page, { ...endButtons(page), medalhas: end.locator('.cq-aviso'), amizade: askFriend(page) });
 
       // Só o meio da lista rola: o título e o Voltar não saem do lugar. O Esc fecha só ela.
       await more.click();
@@ -259,8 +264,9 @@ test('a vitória por W.O. não dá nada e diz por quê, e no celular pequeno a h
     await mockAccount(page, {
       signedIn: true,
       nickname: LONG,
+      gameFriend: () => 'ASK',
       progress: () =>
-        progressOfLevel9({ nickname: LONG, coins: 117, achievements: true, games: over ? [xpGame({ code, reason: 'OPPONENT_LEFT', xp: 0, fullXp: 0 })] : [] }),
+        progressOfLevel9({ nickname: LONG, coins: 117, achievements: true, friends: true, games: over ? [xpGame({ code, reason: 'OPPONENT_LEFT', xp: 0, fullXp: 0 })] : [] }),
     });
     code = await startOnline(page, other, LONG_GUEST);
     // Até a rodada 4: depois do primeiro golpe, há o que contar.
@@ -278,7 +284,7 @@ test('a vitória por W.O. não dá nada e diz por quê, e no celular pequeno a h
       await page.setViewportSize({ width, height });
       await settled(page);
       await expect(story).toBeVisible({ visible: height > 640 });
-      await expectWhollyInView(page, endButtons(page));
+      await expectWhollyInView(page, { ...endButtons(page), amizade: askFriend(page) });
     }
     await axe(page);
     guard.expectClean();
