@@ -380,7 +380,7 @@ export function askBuy(controller: AccountController, item: string, price: numbe
 
 ### Tarefa 16: a virada (com o sim do autor)
 
-- [ ] Publicar, ainda com a loja desligada: nada muda para ninguém, menos a `/privacidade` e o nome do extrato.
+- [ ] Publicar, ainda com a loja desligada: nada muda para ninguém, menos a `/privacidade` e, na Jornada, o extrato: o nome dele e o que saiu, em vermelho.
 - [ ] `copia.yml`, verde. Ligar: `insert into private.game_values (key, value) values ('shop_on', '1');`.
 - [ ] Com a conta do autor: comprar um título de 100, conferir o saldo na tela, no extrato e no banco; tocar de novo; usar; jogar uma partida e vê-lo na abertura. Mudar um preço no banco com a janela aberta e ver a recusa; voltar o preço.
 - [ ] Outra `copia.yml` e o `ensaio.yml`, verdes. Spec e este plano com o que foi feito.

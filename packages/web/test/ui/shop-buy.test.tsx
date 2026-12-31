@@ -1,7 +1,9 @@
 // A janela de compra: cobra uma vez só, nunca por um preço que a pessoa não viu, e diz o que aconteceu em cada resposta do banco. Os textos são os do
 // protótipo aprovado; o do item que saiu da loja, o que o autor aprovou em 31/12/2026.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { REQUEST_LIMIT_MS } from '../../src/app/limited.ts';
+import type { Progress } from '../../src/model/progress.ts';
 import type { Wallet } from '../../src/model/wallet.ts';
 import Collection from '../../src/ui/screens/Collection.tsx';
 import { won } from '../achievements-fixtures.ts';
@@ -19,6 +21,7 @@ const withEclipse = shopWallet({ coins: 987, items: { 'moldura-eclipse': 1 } });
 const at = (id: string, price: number) => SHOP.map((offer) => (offer.id === id ? { id, price } : offer));
 
 beforeEach(() => window.history.replaceState(null, '', '/loja'));
+afterEach(() => void vi.useRealTimers());
 
 const dialog = () => screen.getByRole('dialog');
 const lines = () => [...dialog().querySelectorAll('.lj-conta > div')].map((line) => line.textContent);
@@ -169,6 +172,23 @@ describe('comprada', () => {
     expect(auth.wear.mock.calls).toEqual([['frame', 'moldura-eclipse']]);
   });
 
+  it('o nível que a coleção pediu ao abrir, e que chega depois da troca, não a desfaz', async () => {
+    const { press, auth, unmount, store, wrapper } = await openDialog({ bought: answer('YOURS', withEclipse) });
+    await press('Comprar por 300 guizos');
+    await press('Usar agora');
+    unmount();
+    auth.wallet.mockResolvedValue(withEclipse);
+    let old: (value: Progress) => void = () => undefined;
+    auth.progress.mockReturnValue(new Promise((resolve) => (old = resolve)));
+    render(<Collection store={store} />, { wrapper });
+    await act(flush);
+    expect(auth.wear.mock.calls).toEqual([['frame', 'moldura-eclipse']]);
+    // Lido no banco antes da troca.
+    await act(async () => void (old(on()), await flush()));
+    expect(screen.getByRole('radio', { name: /^Eclipse/ })).toBeChecked();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('quem mudou de ideia e usou outra na loja não a vê desfeita na coleção', async () => {
     const both = shopWallet({ coins: 787, items: { 'moldura-eclipse': 1, 'moldura-borboleta': 1 } });
     const first = await openDialog({ bought: answer('YOURS', both) });
@@ -194,7 +214,8 @@ describe('o que o banco recusou', () => {
     expect(within(dialog()).getByRole('alert')).toHaveTextContent(CHANGED);
     expect(within(dialog()).getByRole('alert')).toHaveFocus();
     expect(dialog().querySelector('s')).toHaveTextContent('antes 300');
-    expect(lines()).toEqual(['Preçoantes 300350 guizos', 'Você tem1.287 guizos', 'Fica com937 guizos']);
+    // Com o espaço: sem ele, quem ouve a tela ouviria "antes 300350".
+    expect(lines()).toEqual(['Preçoantes 300 350 guizos', 'Você tem1.287 guizos', 'Fica com937 guizos']);
     expect(auth.buy).toHaveBeenCalledTimes(1);
     expect(played).toEqual([]);
     expect(await seriousViolations(container)).toEqual([]);
@@ -207,7 +228,7 @@ describe('o que o banco recusou', () => {
   it('o preço mudou e deixou de caber no saldo: diz quanto falta', async () => {
     const { settle } = await asking({ wallet: shopWallet({ coins: 310 }) });
     await settle(answer('PRICE', shopWallet({ coins: 310, shop: at('moldura-eclipse', 350) }), 350));
-    expect(lines()).toEqual(['Preçoantes 300350 guizos', 'Você tem310 guizos', 'Faltam40 guizos']);
+    expect(lines()).toEqual(['Preçoantes 300 350 guizos', 'Você tem310 guizos', 'Faltam40 guizos']);
     expect(labels()).toEqual(['Voltar']);
   });
 
@@ -265,6 +286,22 @@ describe('sem resposta', () => {
     await press('Tentar de novo');
     expect(auth.buy.mock.calls).toEqual([['moldura-eclipse', 300], ['moldura-eclipse', 300]]);
     expect(screen.getByRole('dialog', { name: 'É sua!' })).toBeInTheDocument();
+  });
+
+  it('o pedido que nunca volta não prende ninguém: passado o prazo, a janela diz que não sabe, e a resposta atrasada não desfaz nada', async () => {
+    const { auth } = await openDialog();
+    let late: (value: unknown) => void = () => undefined;
+    auth.buy.mockReturnValueOnce(new Promise((resolve) => (late = resolve)));
+    vi.useFakeTimers();
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Comprar por 300 guizos' }));
+    await act(() => vi.advanceTimersByTimeAsync(REQUEST_LIMIT_MS - 1));
+    expect(within(dialog()).getByRole('button', { name: 'Voltar' })).toBeDisabled();
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(within(dialog()).getByRole('alert')).toHaveTextContent(UNSURE);
+    expect(within(dialog()).getAllByRole('button').map((each) => (each as HTMLButtonElement).disabled)).toEqual([false, false]);
+    await act(async () => void (late(answer('SHORT', shopWallet({ coins: 5 }), 300)), await vi.advanceTimersByTimeAsync(0)));
+    expect(within(dialog()).getByRole('alert')).toHaveTextContent(UNSURE);
+    expect(balance()).toHaveTextContent('1.287 guizos');
   });
 
   it('quem desiste volta a uma loja que perguntou de novo: a compra que entrou aparece', async () => {

@@ -73,10 +73,12 @@ function Line({ name, amount, was = null, missing = false }: { name: string; amo
       <dt>{name}</dt>
       <dd>
         {was === null ? null : (
-          <s>
-            <span className="sr-only">antes </span>
-            {numberText(was)}
-          </s>
+          <>
+            <s>
+              <span className="sr-only">antes </span>
+              {numberText(was)}
+            </s>{' '}
+          </>
         )}
         {numberText(amount)}
         <Coin />
