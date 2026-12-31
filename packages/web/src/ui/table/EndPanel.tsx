@@ -44,6 +44,7 @@ import { useAnim } from '../anim/context.ts';
 import { Button } from '../parts.tsx';
 import { Modal } from './Modal.tsx';
 import { ResultFace, type ResultMood } from './ResultMedal.tsx';
+import { useEndFit } from './useEndFit.ts';
 
 export interface EndPanelProps {
   outcome: Outcome;
@@ -83,9 +84,6 @@ export interface EndPanelProps {
   note?: ReactNode;
 }
 
-/** Daqui para cima, os dois apelidos somados quebram a linha do placar no celular, e o pedido de amizade desce no PC: o painel cresce (`xp-result.css`). */
-const LONG_NAMES = 24;
-
 export function EndPanel({
   outcome,
   score,
@@ -120,6 +118,8 @@ export function EndPanel({
   const reason = reasonText(outcome, me, names);
   const status = rematchStatusText(names.opponent, mineWants, theirsWants, away);
 
+  useEndFit(band, Boolean(xp));
+
   // Recolhido, o foco vai para a faixa (o diálogo fechado devolveria o foco a quem estava na página antes, que pode já
   // nem existir). Na abertura da partida o painel nasce aberto, então este efeito não roda.
   useEffect(() => {
@@ -153,7 +153,6 @@ export function EndPanel({
           data-resultado={kind}
           data-xp={xp ? '' : undefined}
           data-wo={outcome.cause === 'NORMAL' ? undefined : ''}
-          data-longos={names.self.length + names.opponent.length > LONG_NAMES ? '' : undefined}
           className="grid items-center gap-x-6 gap-y-4 border-y-[5px] border-ouro bg-tinta px-6 py-5 text-papel max-tablet:grid-cols-1 max-tablet:px-4 max-tablet:pb-6 max-tablet:text-center tablet:grid-cols-[auto_minmax(0,36rem)] tablet:justify-center"
         >
           <m.div

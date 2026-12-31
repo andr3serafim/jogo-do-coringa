@@ -331,7 +331,8 @@ test('subir de nível com os dois apelidos no limite e o pedido de amizade: a hi
       await page.setViewportSize({ width, height });
       await settled(page);
       await expectWhollyInView(page, { ...endButtons(page), amizade: askFriend(page) });
-      await expect(story).toBeVisible({ visible: height > 700 });
+      // Sai só o que for preciso (`useEndFit.ts`): no PC mais alto, a história fica.
+      if (height === 768) await expect(story).toBeVisible();
     }
     guard.expectClean();
   } finally {

@@ -443,8 +443,8 @@ export function useGameFriend(snapshot: SessionSnapshot, options: { me: PlayerId
 - Sem apelido, o painel se chama "O seu apelido"; sem conta, sai "chamar para uma partida num toque".
 - O perfil tem a espera e a falha, que o protótipo não mostrava: "Abrindo o perfil…" e "Não deu para abrir o perfil agora.".
 - No fim da partida, o toque que o banco recusa tira o botão, sem frase. O foco volta à Revanche também ao reabrir o painel com o pedido já enviado.
-- Com os dois apelidos somando mais de 24 letras, a linha do placar quebra e, no protótipo, o último par de botões saía do painel (7 px a 1366 × 650; até 42 ao
-  subir de nível no celular). Agora sai "A virada", depois a história, e os botões ficam. Com apelidos curtos, nada muda.
+- Com apelidos compridos, a linha do placar quebra e, no protótipo, o último par de botões saía do painel (7 px a 1366 × 650; até 42 ao subir de nível no
+  celular). O jogo mede (`useEndFit.ts`): se os botões não cabem, sai "A virada", depois a história, e os botões ficam. Se cabem, nada muda.
 
 ### Tarefa 14: a virada (com o sim do autor)
 
