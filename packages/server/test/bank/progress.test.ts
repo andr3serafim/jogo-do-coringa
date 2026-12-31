@@ -32,6 +32,7 @@ interface Progress {
   achievements: boolean;
   worn: { frame: string | null; title: string | null };
   shop: boolean;
+  friends: boolean;
   games: Game[];
   losses: Game[];
 }
@@ -122,6 +123,7 @@ describe('o progresso', () => {
       achievements: false,
       worn: { frame: null, title: null },
       shop: false,
+      friends: false,
       games: [],
       losses: [],
     });

@@ -128,6 +128,13 @@ language sql stable security definer set search_path = '' as $$
   where r.sender = request_of.sender and r.target = request_of.target and private.request_alive(r)
 $$;
 
+-- O id do pedido de uma pessoa a outra, se está à vista de quem recebeu.
+create function private.shown_request(sender uuid, target uuid) returns uuid
+language sql stable security definer set search_path = '' as $$
+  select r.id from private.friend_requests as r
+  where r.sender = shown_request.sender and r.target = shown_request.target and private.request_shown(r)
+$$;
+
 create function private.friendship_of(one uuid, two uuid) returns uuid
 language sql stable security definer set search_path = '' as $$
   select f.id from private.friendships as f
@@ -295,7 +302,7 @@ begin
     result := 'SENT';
     return;
   end if;
-  id := (select r.id from private.friend_requests as r where r.sender = standing.other and r.target = standing.player and private.request_shown(r));
+  id := private.shown_request(standing.other, standing.player);
   if id is not null then
     result := 'RECEIVED';
     return;
@@ -551,6 +558,196 @@ begin
   return private.friends_answer('OK');
 end $$;
 
+-- Quem jogou contra `player` naquela partida, pelo recibo dele: a web só conhece o código da sala, que pode ter servido a duas, e vale a mais nova.
+create function private.rival_of(player uuid, room text, game_no integer) returns table (other uuid, origin text, fresh boolean)
+language sql stable security definer set search_path = '' as $$
+  select r.opponent, r.origin, r.ended_at > now() - interval '1 day' from private.receipts as r
+  where r.account = rival_of.player and r.game_no = rival_of.game_no and split_part(r.room, '-', 1) = rival_of.room
+  order by r.ended_at desc limit 1
+$$;
+
+-- O que o fim da partida mostra. Quem foi bloqueado numa sala por link continua com o botão: sumir com ele contaria do bloqueio, e o pedido nasce
+-- surdo. Pela Busca, some: é o mesmo que a chave desligada.
+create function private.rival_state(player uuid, other uuid, origin text) returns text
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if other is null or other = player or private.nickname_of(player) is null or private.nickname_of(other) is null or private.is_blocked(other)
+    or private.has_barred(player, other) or private.friendship_of(player, other) is not null
+  then
+    return 'NONE';
+  elsif (private.request_of(player, other)).id is not null then
+    return 'SENT';
+  elsif private.list_full(player) then
+    return 'NONE';
+  elsif private.shown_request(other, player) is not null then
+    return 'RECEIVED';
+  elsif rival_state.origin = 'QUEUE' and (
+    private.has_barred(other, player) or not exists (select from private.profiles as p where p.account = other and p.from_queue)
+  ) then
+    return 'NONE';
+  elsif exists (
+    select from private.profiles as p
+    where p.account = player and p.friend_day = private.game_day(now()) and p.friend_asks >= private.number_of('friend_asks_day')
+  ) then
+    return 'NONE';
+  end if;
+  return 'ASK';
+end $$;
+
+create function private.game_friend(room text, game_no integer) returns text
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  player uuid := private.me();
+  rival record;
+begin
+  if not private.friends_open() then
+    return null;
+  end if;
+  select r.other, r.origin, r.fresh into rival from private.rival_of(player, game_friend.room, game_friend.game_no) as r;
+  if not found then
+    return 'WAIT';
+  elsif not rival.fresh then
+    return 'NONE';
+  end if;
+  return private.rival_state(player, rival.other, rival.origin);
+end $$;
+
+create function private.ask_rival(room text, game_no integer) returns text
+language plpgsql security definer set search_path = '' as $$
+declare
+  player uuid := private.me();
+  state text := private.game_friend(ask_rival.room, ask_rival.game_no);
+  rival record;
+begin
+  if state is null or state in ('WAIT', 'NONE') then
+    return state;
+  end if;
+  select r.other, r.origin into rival from private.rival_of(player, ask_rival.room, ask_rival.game_no) as r;
+  perform private.lock_pair(player, rival.other);
+  -- De novo, com o par parado.
+  state := private.rival_state(player, rival.other, rival.origin);
+  if state = 'NONE' then
+    return state;
+  end if;
+  return private.ask(player, rival.other, rival.origin);
+end $$;
+
+-- As conquistas de `other` como `player` as vê, na ordem do catálogo: a secreta que ele mesmo não ganhou é só um segredo, tenha o outro ganhado ou não.
+create function private.medals_seen(player uuid, other uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  with mine as materialized (select m.id from private.medals_of(medals_seen.player, null) as m),
+  theirs as materialized (select m.id, m.step, m.at from private.medals_of(medals_seen.other, null) as m)
+  select jsonb_agg(
+    case
+      when a.entry -> 'secret' = 'true' and not exists (select from mine as m where m.id = a.entry ->> 'id') then '{"secret": true}'
+      else jsonb_build_object('id', a.entry ->> 'id', 'secret', coalesce(a.entry -> 'secret', 'false'), 'steps', s.steps)
+    end
+    order by a.place
+  )
+  from jsonb_array_elements(private.achievement_catalog()) with ordinality as a (entry, place)
+  cross join lateral (
+    select jsonb_agg(jsonb_build_object('medal', g.step -> 'medal', 'at', t.at) order by g.place) as steps
+    from jsonb_array_elements(a.entry -> 'steps') with ordinality as g (step, place)
+    left join theirs as t on t.id = a.entry ->> 'id' and t.step = g.place
+  ) as s
+$$;
+
+-- O perfil que só amigos veem; sem id, o próprio, como os amigos o veem. Ler não escreve na conta de ninguém: as medalhas são as já pagas. A aparência
+-- fica nos dados que a própria pessoa muda, e por isso só saem dois textos curtos. Derrotas, guizos e foto não saem daqui.
+create function private.friend_profile(friendship uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  player uuid := private.me();
+  other uuid := player;
+begin
+  if not private.friends_open() then
+    return null;
+  end if;
+  if friend_profile.friendship is not null then
+    other := (select f.other from private.friends_of(player) as f where f.id = friend_profile.friendship);
+    if other is null then
+      return '{"result": "GONE"}';
+    end if;
+  end if;
+  return jsonb_build_object(
+    'result', 'OK',
+    'worn', private.worn(other),
+    'look', (
+      select case when jsonb_typeof(l.look -> 'deck') = 'string' and jsonb_typeof(l.look -> 'race') = 'string'
+        and char_length(l.look ->> 'deck') <= 40 and char_length(l.look ->> 'race') <= 40
+      then jsonb_build_object('deck', l.look -> 'deck', 'race', l.look -> 'race') end
+      from (select u.raw_user_meta_data -> 'coringa_look' as look from auth.users as u where u.id = other) as l
+    ),
+    -- A vitória porque o outro saiu não conta.
+    'wins', (select count(*) from private.receipts as r where r.account = other and r.result = 'WIN' and r.left_by is null),
+    'items', (
+      select coalesce(jsonb_agg(i.item order by i.item collate "C"), '[]')
+      from (
+        select e.key as item from private.wallet_log as w cross join lateral jsonb_each_text(w.items) as e
+        where w.account = other and e.key ~ '^(moldura|titulo)-'
+        group by e.key having sum(e.value::integer) > 0
+      ) as i
+    ),
+    'medals', case when private.achievements_open() then (select count(*) from private.medals_of(other, null)) end,
+    'achievements', case when private.achievements_open() then private.medals_seen(player, other) end
+  ) || private.person(other);
+end $$;
+
+-- O que há de novo para o Início. É perguntada muitas vezes: só lê.
+create function private.friend_news() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  player uuid := private.me();
+begin
+  if not private.friends_open() then
+    return null;
+  end if;
+  return jsonb_build_object(
+    'requests', (select count(*) from private.friend_requests as r where r.target = player and private.request_shown(r))
+  );
+end $$;
+
+-- A de antes, mais se os amigos estão ligados.
+create or replace function private.my_progress() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  player uuid := private.me();
+  profile private.profiles;
+  current_level integer;
+  floor_xp integer;
+begin
+  perform private.apply_pending(player);
+  select * into profile from private.profiles as p where p.account = player;
+  profile.xp := coalesce(profile.xp, 0);
+  current_level := private.level_of(profile.xp);
+  floor_xp := private.level_start(current_level);
+  return jsonb_build_object(
+    'on', private.value_of('xp_on') is not distinct from '1',
+    'xp', profile.xp,
+    'level', current_level,
+    'topLevel', coalesce(profile.top_level, current_level),
+    'have', profile.xp - floor_xp,
+    'need', private.level_start(current_level + 1) - floor_xp,
+    'nextLoss', case when private.value_of('leave_on') = '1' then private.leave_cost(player, now()) end,
+    'nickname', private.nickname_of(player),
+    'nicknameFreeAt', private.nickname_free_at(player),
+    'coins', private.shown_coins(player),
+    'card', private.card_state(player),
+    'achievements', private.achievements_open(),
+    'worn', private.worn(player),
+    'shop', private.shop_open(),
+    'friends', private.friends_open(),
+    'games', (
+      select coalesce(jsonb_agg(private.game_json(g) order by g.ended_at desc, g.applied_at desc), '[]')
+      from (select l.* from private.xp_log as l where l.account = player order by l.ended_at desc, l.applied_at desc limit 10) as g
+    ),
+    'losses', (
+      select coalesce(jsonb_agg(private.game_json(l) order by l.applied_at), '[]') from private.xp_log as l
+      where l.account = player and l.reason = 'LEFT' and l.applied_at > coalesce(profile.losses_seen_at, '-infinity')
+    )
+  );
+end $$;
+
 create function public.my_friends() returns jsonb
 language sql security invoker set search_path = '' as $$ select private.my_friends() $$;
 create function public.set_doors(nickname boolean, queue boolean) returns jsonb
@@ -571,20 +768,34 @@ create function public.bar_friend(id uuid) returns jsonb
 language sql security invoker set search_path = '' as $$ select private.bar_friend(id) $$;
 create function public.unbar(id uuid) returns jsonb
 language sql security invoker set search_path = '' as $$ select private.unbar(id) $$;
+create function public.game_friend(room text, game_no integer) returns text
+language sql security invoker set search_path = '' as $$ select private.game_friend(room, game_no) $$;
+create function public.ask_rival(room text, game_no integer) returns text
+language sql security invoker set search_path = '' as $$ select private.ask_rival(room, game_no) $$;
+create function public.friend_profile(friendship uuid) returns jsonb
+language sql security invoker set search_path = '' as $$ select private.friend_profile(friendship) $$;
+create function public.friend_news() returns jsonb
+language sql security invoker set search_path = '' as $$ select private.friend_news() $$;
 
 revoke all on function
   private.friends_open(), private.lock_pair(uuid, uuid), private.new_code(), private.friend_cutoff(), private.request_alive(private.friend_requests),
-  private.request_shown(private.friend_requests), private.request_of(uuid, uuid), private.friendship_of(uuid, uuid), private.friends_of(uuid),
-  private.list_full(uuid), private.has_barred(uuid, uuid), private.person(uuid), private.my_friends(), private.friends_answer(text),
-  private.set_doors(boolean, boolean), private.new_friend_code(), private.spend(uuid, text), private.reach(text), private.standing(uuid, uuid, text),
-  private.find_friend(text), private.befriend(uuid, uuid, uuid), private.ask(uuid, uuid, text), private.ask_friend(text), private.other_of(uuid, uuid),
+  private.request_shown(private.friend_requests), private.request_of(uuid, uuid), private.shown_request(uuid, uuid),
+  private.friendship_of(uuid, uuid), private.friends_of(uuid), private.list_full(uuid), private.has_barred(uuid, uuid), private.person(uuid),
+  private.my_friends(), private.friends_answer(text), private.set_doors(boolean, boolean), private.new_friend_code(),
+  private.spend(uuid, text), private.reach(text), private.standing(uuid, uuid, text), private.find_friend(text),
+  private.befriend(uuid, uuid, uuid), private.ask(uuid, uuid, text), private.ask_friend(text), private.other_of(uuid, uuid),
   private.answer_friend(uuid, boolean), private.cancel_request(uuid), private.remove_friend(uuid), private.bar_friend(uuid), private.unbar(uuid),
+  private.rival_of(uuid, text, integer), private.rival_state(uuid, uuid, text), private.game_friend(text, integer), private.ask_rival(text, integer),
+  private.medals_seen(uuid, uuid), private.friend_profile(uuid), private.friend_news(),
   public.my_friends(), public.set_doors(boolean, boolean), public.new_friend_code(), public.find_friend(text), public.ask_friend(text),
-  public.answer_friend(uuid, boolean), public.cancel_request(uuid), public.remove_friend(uuid), public.bar_friend(uuid), public.unbar(uuid)
+  public.answer_friend(uuid, boolean), public.cancel_request(uuid), public.remove_friend(uuid), public.bar_friend(uuid), public.unbar(uuid),
+  public.game_friend(text, integer), public.ask_rival(text, integer), public.friend_profile(uuid), public.friend_news()
 from public, anon, authenticated, service_role;
 grant execute on function
   private.my_friends(), private.set_doors(boolean, boolean), private.new_friend_code(), private.find_friend(text), private.ask_friend(text),
   private.answer_friend(uuid, boolean), private.cancel_request(uuid), private.remove_friend(uuid), private.bar_friend(uuid), private.unbar(uuid),
+  private.game_friend(text, integer), private.ask_rival(text, integer), private.friend_profile(uuid), private.friend_news(),
   public.my_friends(), public.set_doors(boolean, boolean), public.new_friend_code(), public.find_friend(text), public.ask_friend(text),
-  public.answer_friend(uuid, boolean), public.cancel_request(uuid), public.remove_friend(uuid), public.bar_friend(uuid), public.unbar(uuid)
+  public.answer_friend(uuid, boolean), public.cancel_request(uuid), public.remove_friend(uuid), public.bar_friend(uuid), public.unbar(uuid),
+  public.game_friend(text, integer), public.ask_rival(text, integer), public.friend_profile(uuid), public.friend_news()
 to authenticated;
