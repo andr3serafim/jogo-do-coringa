@@ -673,6 +673,8 @@ function Fim({ m, muda }: Props) {
   const { com, amizade, cheio = false, perdeu = false, wo = false } = m.fim;
   const nomes = com === 'longo' ? { self: 'Maria Aparecida Lima', opponent: 'Bartolomeu Cavalcant' } : { self: 'Bia', opponent: 'Caio' };
   const [quer, setQuer] = useState(false);
+  // O foco ao abrir segue na Revanche: no pedido, um Enter apressado pediria amizade.
+  useEffect(() => { document.querySelector<HTMLElement>('[data-faixa] .xp-nota button, [data-faixa] .cq-fim button, [data-faixa] button[aria-pressed]')?.focus(); }, []);
   const outcome = { gameNo: 3, result: { kind: 'WIN', winner: perdeu ? 'p2' : 'p1', reason: wo ? 'FORFEIT' : 'HP' }, cause: wo ? 'RECONNECT_TIMEOUT' : 'NORMAL', durationMs: 564_000 } as never;
   const line = cheio
     ? { ...LINHA, levelBefore: 11, levelAfter: 12, xp: 300, prize: { coins: 120, items: {} }, achievements: [{ id: 'ultima-gargalhada', step: 1, medal: 'ouro', coins: 100, items: {} }, { id: 'por-um-fio', step: 1, medal: 'prata', coins: 30, items: {} }] }

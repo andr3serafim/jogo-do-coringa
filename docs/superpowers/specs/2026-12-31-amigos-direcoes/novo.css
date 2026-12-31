@@ -74,14 +74,15 @@ a.am-quem .am-nome b { text-decoration: underline 2px var(--color-vermelho); tex
 .am-selo { display: grid; place-items: center; min-width: 24px; height: 24px; margin-left: auto; padding: 0 6px; border-radius: 12px; background: var(--color-vermelho); color: var(--color-papel); font-size: 13px; font-variant-numeric: tabular-nums; }
 
 /* ----- O fim da partida: na linha da duração e do placar ----- */
-/* O alvo tem 44 px; na linha, conta 26. No PC ela cabe ao lado do placar. */
-.am-fim { display: flex; flex: 1 1 100%; justify-content: center; margin-block: -9px; }
+/* Na linha, 28 px; o alvo, 44. No PC ela cabe ao lado do placar. */
+.am-fim { display: flex; flex: 1 1 100%; justify-content: center; }
 @media (width >= 600px) { .am-fim { flex: 0 0 auto; margin-left: auto; } }
 /* No PC baixo, o W.O. com os dois apelidos no limite: sai a história, como no celular; os botões, nunca. */
 @media (width >= 600px) and (height < 700px) { [data-faixa][data-wo]:has(.am-fim) [data-historia] { display: none; } }
-.am-fim button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; font-weight: 750; text-decoration: underline 2px var(--color-vermelho); text-underline-offset: 0.22em; cursor: pointer; }
+.am-fim button { display: inline-flex; position: relative; align-items: center; gap: 8px; min-height: 28px; padding: 0 10px; font-weight: 750; text-decoration: underline 2px var(--color-vermelho); text-underline-offset: 0.22em; cursor: pointer; }
+.am-fim button::before { content: ''; position: absolute; inset: -8px 0; }
 .am-fim svg { flex: none; width: 20px; height: 20px; }
-.am-fim-dito { align-items: center; gap: 6px; min-height: 44px; font-weight: 650; }
+.am-fim-dito { align-items: center; gap: 6px; min-height: 28px; font-weight: 650; }
 
 /* ----- Só do protótipo ----- */
 .am-novo { background: color-mix(in oklab, var(--color-ouro) 55%, transparent); color: inherit; }
