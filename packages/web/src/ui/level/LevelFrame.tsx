@@ -1,8 +1,8 @@
 // O retrato na insígnia da patente (progressão, §3.6), ou na moldura que a pessoa usa (§6.5): a foto, a inicial ou o número no meio, e a placa do nível
-// embaixo. É só desenho: quem diz o nível e a patente é o texto ao lado, ou o nome do botão que o envolve.
+// embaixo, no metal dela. É só desenho: quem diz o nível e a patente é o texto ao lado, ou o nome do botão que o envolve.
 import type { ReactNode } from 'react';
 import { rankOf } from '../../model/ranks.ts';
-import { frameUrl, wornFrameUrl } from './frames.ts';
+import { frameUrl, pieceUrl, wornFrameUrl } from './frames.ts';
 import './level.css';
 
 export interface LevelFrameProps {
@@ -22,7 +22,11 @@ export function LevelFrame({ level, size, plate = false, frame, children }: Leve
     <span className="nivel-retrato" data-patente={worn === undefined ? id : undefined} data-moldura={worn === undefined ? undefined : frame} data-tamanho={size} aria-hidden="true">
       <img src={worn ?? frameUrl(id)} alt="" draggable={false} decoding="async" className="nivel-moldura" />
       <span className="nivel-foto">{children}</span>
-      {plate ? <span className="nivel-placa">{level}</span> : null}
+      {plate ? (
+        <span className="nivel-placa" data-tres={level > 99 ? '' : undefined} style={{ backgroundImage: `url(${pieceUrl('placa', level, frame)})` }}>
+          {level}
+        </span>
+      ) : null}
     </span>
   );
 }

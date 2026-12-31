@@ -64,6 +64,9 @@ node art/gerador/render.ts --folha egipcio      # só a folha de contato
   (384 × 384, qualidade 0,85) e o PNG grande em `art/_render/guizos/`, que o protótipo lê. O guizo de até 24 px é vetor, no `Coin.tsx`.
 - `molduras.ts` (E5) desenha com ela as molduras da loja (`molduras/pecas.ts`: Borboleta, Eclipse e Casa), no mesmo tamanho e na mesma pasta dos itens, com o
   PNG grande em `art/_render/molduras/`.
+- `placas.ts` desenha com ela as três peças que acompanham a moldura do retrato (`placas/pecas.ts`): a placa do nível, o medalhão do correio e o contador das
+  cartas, no metal e no esmalte de cada patente e de cada moldura de vestir. Grava `src/assets/placas/<peça>-<família>.webp`, recortadas. Patente ou moldura
+  nova pede a família dela em `FAMILIES`. `node art/gerador/placas.ts [--rascunho] [famílias]`.
 - A folha de contato monta cada carta como o `ArtFace` (Cinzel 900, cor de metal, aura da faixa) na mão, no campo, na mini e a 44 px.
   É ali que se confere a leitura do número e do naipe.
 

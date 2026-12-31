@@ -46,6 +46,18 @@ describe('o envelope', () => {
     expect(mail()).toHaveTextContent('');
   });
 
+  it('é do metal da moldura do retrato, e da primeira patente enquanto o nível não chega', async () => {
+    const art = () => [mail()!.querySelector('img')!.getAttribute('src'), mail()!.querySelector<HTMLElement>('.conta-correio-numero')!.style.backgroundImage];
+    const first = await setup({ mail: 2, progress: progressOfLevel9() });
+    expect(art()).toEqual([expect.stringContaining('correio-escudeiro'), expect.stringContaining('conta-escudeiro')]);
+    first.unmount();
+    const worn = await setup({ mail: 2, progress: progressOfLevel9({ worn: { frame: 'moldura-casa', title: null } }) });
+    expect(art()).toEqual([expect.stringContaining('correio-moldura-casa'), expect.stringContaining('conta-moldura-casa')]);
+    worn.unmount();
+    await setup({ mail: 2, progress: null });
+    expect(art()).toEqual([expect.stringContaining('correio-aprendiz'), expect.stringContaining('conta-aprendiz')]);
+  });
+
   it('o clique abre o correio sem recarregar', async () => {
     await setup({ mail: 1 });
     await userEvent.setup().click(mail()!);

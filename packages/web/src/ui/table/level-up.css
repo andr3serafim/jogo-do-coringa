@@ -74,15 +74,6 @@
   display: block;
 }
 
-/* A placa na proporção da insígnia do painel: ela sai e volta sem mudar de tamanho. */
-.subida-moldura .nivel-placa {
-  bottom: -7%;
-  min-width: calc(var(--lado) * 0.342);
-  padding: calc(var(--lado) * 0.013) calc(var(--lado) * 0.066);
-  border-width: calc(var(--lado) * 0.026);
-  font-size: calc(var(--lado) * 0.171);
-}
-
 .subida-moldura .nivel-retrato {
   --lado: var(--lado-cena);
 }

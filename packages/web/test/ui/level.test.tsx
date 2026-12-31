@@ -3,6 +3,7 @@ import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { RANKS } from '../../src/model/ranks.ts';
 import { LevelBar } from '../../src/ui/level/LevelBar.tsx';
+import { frameUrl, pieceUrl, wornFrameUrl } from '../../src/ui/level/frames.ts';
 import { LevelFrame } from '../../src/ui/level/LevelFrame.tsx';
 
 describe('LevelFrame', () => {
@@ -44,6 +45,33 @@ describe('LevelFrame com moldura', () => {
     const { moldura, patente, src } = shown(id);
     expect([moldura, patente]).toEqual([undefined, 'cavaleiro']);
     expect(src).toMatch(/cavaleiro/);
+  });
+});
+
+describe('a placa do nível', () => {
+  const plate = (level: number, frame?: string) =>
+    render(<LevelFrame level={level} size="corner" plate frame={frame} />).container.querySelector<HTMLElement>('.nivel-placa')!;
+
+  it('é do metal da patente, ou da moldura em uso', () => {
+    expect(plate(37).style.backgroundImage).toContain('placa-rei');
+    expect(plate(37, 'moldura-borboleta').style.backgroundImage).toContain('placa-moldura-borboleta');
+    // Uma moldura que a web não conhece fica com a insígnia, e a placa também.
+    expect(plate(37, 'moldura-nova').style.backgroundImage).toContain('placa-rei');
+  });
+
+  it('do nível 100 em diante, estica', () => {
+    expect(plate(99).dataset.tres).toBeUndefined();
+    expect(plate(100).dataset.tres).toBe('');
+  });
+
+  it('nenhuma patente nem moldura fica sem as peças dela', () => {
+    const worn = Object.keys(import.meta.glob('../../src/assets/guizos/moldura-*.webp')).map((path) => path.slice(path.lastIndexOf('/') + 1, -'.webp'.length));
+    expect(worn.length).toBeGreaterThan(0);
+    const families = [...RANKS.map(({ id, from }) => [id, from, null] as const), ...worn.map((id) => [id, 1, id] as const)];
+    for (const [id, level, frame] of families) {
+      expect(wornFrameUrl(frame) ?? frameUrl(id as (typeof RANKS)[number]['id'])).toContain(id);
+      for (const piece of ['placa', 'correio', 'conta'] as const) expect(pieceUrl(piece, level, frame), `${piece} de ${id}`).toContain(`${piece}-${id}`);
+    }
   });
 });
 

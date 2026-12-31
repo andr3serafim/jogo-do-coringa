@@ -102,6 +102,8 @@
   abertura e a coleção. A lista das patentes, a comemoração do nível e o painel seguem com as insígnias: ali o assunto é a patente.
 - A troca vale na tela na hora (`useWear`), com um pedido no ar por lugar: soltos, chegariam ao banco fora de ordem. A resposta acerta o resto do jogo
   por `ProgressStore.noteWorn`, e só no lugar pedido.
+- A placa do nível, o medalhão do correio e o contador são do metal da moldura à vista (`pieceUrl`, no `ui/level/frames.ts`): patente ou moldura nova pede
+  as três peças dela em `art/gerador/placas/pecas.ts`, ou o `level.test.tsx` reprova. O tamanho da placa sai do `--lado` do retrato, em todo lugar.
 - O oponente vê a moldura e o título pelo assento (`seat.frame`, `seat.title`), que o servidor pergunta ao banco quando a pessoa senta: a troca vale
   a partir da próxima sala.
 - Com a loja fechada, nada leva a `/loja`. O `colecao.spec.ts` roda contra as migrações de verdade, como o do painel.
