@@ -7,6 +7,7 @@ import { clearDiagnosticContext, setDiagnosticContext } from '../../app/diagnost
 import { forgetReload, openReloadMarks, reloadOnce } from '../../app/reload-once.ts';
 import type { RoomApi } from '../../app/room-api.ts';
 import { navigate } from '../../app/router.ts';
+import { requestChallenge } from '../../model/challenge-intent.ts';
 import { roomLooks, sentLook } from '../../model/looks.ts';
 import { BLOCKED_TITLE, BLOCKED_TRAIN_LABEL } from '../../model/copy.ts';
 import {
@@ -404,8 +405,11 @@ function Connecting() {
   );
 }
 
-/** "Nova sala": sair da tela da sala desmonta `Online`, cujo efeito descarta a sessão e fecha a conexão. */
-const goPlay = (): void => navigate('/jogar');
+/** "Desafiar outro amigo": sair da tela da sala desmonta `Online`, cujo efeito descarta a sessão e fecha a conexão. */
+const goChallenge = (comeback: number | null): void => {
+  requestChallenge({ comeback });
+  navigate('/jogar');
+};
 const goHome = (): void => navigate('/');
 
 /** "Buscar outro oponente", no fim da partida da busca. */
@@ -491,8 +495,7 @@ function OnlineRoom({ session, accepted, code, api, store, reload }: OnlineRoomP
       inviteLink={queued ? undefined : roomLink(window.location.origin, code)}
       loadVersion={api.version}
       loadXpTable={api.xpTable}
-      // "Nova sala" leva direto ao formulário de criar (o Início virou um menu, decisoes.md 2026-11-18 (2)).
-      onNewRoom={queued ? goSearch : goPlay}
+      onNewRoom={queued ? goSearch : goChallenge}
       newRoomLabel={queued ? OTHER_OPPONENT_LABEL : undefined}
       onHome={goHome}
     />

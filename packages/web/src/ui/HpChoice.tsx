@@ -10,7 +10,15 @@ import { HP_CHOICE_LABEL, hpChoiceText } from '../model/copy.ts';
 const OPTION =
   'carimbo carimbo-papel flex min-h-11 flex-1 cursor-pointer items-center justify-center px-3 py-1.5 text-center font-bold has-[:focus-visible]:outline has-[:focus-visible]:outline-4 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ouro';
 
-export function HpChoice({ value, onChange, skin }: { value: number; onChange: (hp: number) => void; skin?: 'menu' }) {
+export interface HpChoiceProps {
+  value: number;
+  onChange: (hp: number) => void;
+  /** A que se diz padrão: a do jogo, ou a do convite a um amigo. */
+  standard?: number;
+  skin?: 'menu';
+}
+
+export function HpChoice({ value, onChange, standard = DEFAULT_CONFIG.hp, skin }: HpChoiceProps) {
   const name = useId();
   const menu = skin === 'menu';
   return (
@@ -24,7 +32,7 @@ export function HpChoice({ value, onChange, skin }: { value: number; onChange: (
             className={menu ? 'menu-opcao' : OPTION}
           >
             <input type="radio" name={name} value={hp} checked={value === hp} onChange={() => onChange(hp)} className="sr-only" />
-            <span className="font-texto tabular-nums">{hpChoiceText(hp, hp === DEFAULT_CONFIG.hp)}</span>
+            <span className="font-texto tabular-nums">{hpChoiceText(hp, hp === standard)}</span>
           </label>
         ))}
       </div>

@@ -791,7 +791,7 @@ export const END_EYEBROW = 'Fim da partida';
 export const END_RESULT_LABEL = 'Resultado da partida';
 export const REMATCH_LABEL = 'Revanche';
 export const VIEW_TABLE_LABEL = 'Ver a mesa';
-export const NEW_ROOM_LABEL = 'Nova sala';
+export const CHALLENGE_OTHER_LABEL = 'Desafiar outro amigo';
 export const SHOW_RESULT_LABEL = 'Mostrar o resultado';
 export const SCORE_LABEL = 'Placar';
 /** No painel de fim, quando a partida ficou guardada com replay: leva ao visualizador. */
@@ -940,7 +940,8 @@ export const TUTORIAL_BAND_TEXT = 'Tutorial, sem relógio';
 export const TUTORIAL_MENU_TEXT = 'Tutorial';
 /** No menu da partida: sai do treino na hora, sem resultado. */
 export const EXIT_TRAINING_LABEL = 'Sair do treino';
-/** No painel de fim do treino, no lugar de "Nova sala". */
+/** No painel de fim do treino. */
+export const CHALLENGE_LABEL = 'Desafiar um amigo';
 export const BACK_HOME_LABEL = 'Voltar ao início';
 /** Desistir no treino não tem W.O.: não há quem dê a vitória por ausência. */
 export const TRAINING_CONCEDE_WARNING = 'Você perde esta partida.';
@@ -957,6 +958,9 @@ export const MENU_NAV_LABEL = 'Menu';
 export const HOME_LABEL = 'Início';
 export const PLAY_ONLINE_LABEL = 'Jogar online';
 export const PLAY_ONLINE_LINE = 'Buscar oponente ou criar sala';
+/** O painel de criar sala, em Jogar online, e o que se lê enquanto a do desafio nasce (spec 2026-12-28-convite-amigo §3.6). */
+export const FRIEND_TITLE = 'Jogar com um amigo';
+export const CREATING_ROOM_TEXT = 'Criando a sala…';
 /** O painel Buscar, em Jogar online (spec 2026-12-22-busca-casual §2.1). O resto da busca mora no `queue-copy.ts`, que chega com a tela dela. */
 export const SEARCH_TITLE = 'Buscar oponente';
 export const SEARCH_LINE = 'Jogue com quem estiver online.';

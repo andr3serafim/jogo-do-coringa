@@ -1,6 +1,6 @@
 // O fim da partida (spec §2.5): um painel sobre a mesa final, que continua à vista e só para ver. Diz o resultado, o motivo
 // (do motor, ou da `cause` do servidor nos W.O.) e o placar da sala, e tem **Revanche** (alterna), **Ver a mesa** (recolhe),
-// **Rever a partida** (só para quem está na conta, com o replay), **Nova sala** e, online, **Voltar ao início**. É um `<dialog>` modal; recolhido, vira uma
+// **Rever a partida** (só para quem está na conta, com o replay), **Desafiar outro amigo** e **Voltar ao início**. É um `<dialog>` modal; recolhido, vira uma
 // faixa no pé da tela com o resultado, o estado da revanche e o botão que o abre de novo, para a revanche não ficar fora de
 // alcance.
 //
@@ -20,12 +20,12 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
   BACK_HOME_LABEL,
   BIGGEST_LABEL,
+  CHALLENGE_OTHER_LABEL,
   DURATION_LABEL,
   durationText,
   resultStamp,
   END_EYEBROW,
   END_RESULT_LABEL,
-  NEW_ROOM_LABEL,
   REMATCH_LABEL,
   REVIEW_GAME_LABEL,
   rematchStatusText,
@@ -59,11 +59,11 @@ export interface EndPanelProps {
   /** Sem conexão o pedido se perderia. */
   disabled: boolean;
   onRematch: (want: boolean) => void;
-  /** Fecha a sala e volta ao início. Sem ele o botão não existe. */
+  /** Sai para outra partida, com outra pessoa. Sem ele o botão não existe. */
   onNewRoom?: () => void;
-  /** O rótulo do botão (padrão "Nova sala"); o treino diz "Voltar ao início". */
+  /** O rótulo do botão (padrão "Desafiar outro amigo", o da sala por link). */
   newRoomLabel?: string;
-  /** "Voltar ao início", quando o botão de cima leva a outro lugar (online). */
+  /** "Voltar ao início", quando o botão de cima leva a outro lugar. */
   onHome?: () => void;
   /** Abre o replay da partida que acabou. Sem ele (partida sem replay guardado) o botão "Rever a partida" não existe. */
   onReview?: () => void;
@@ -92,7 +92,7 @@ export function EndPanel({
   disabled,
   onRematch,
   onNewRoom,
-  newRoomLabel = NEW_ROOM_LABEL,
+  newRoomLabel = CHALLENGE_OTHER_LABEL,
   onHome,
   onReview,
   saveNote,
@@ -129,7 +129,8 @@ export function EndPanel({
         // O leitor de tela lê o motivo e, no tutorial, a dica do fim junto (os ids se separam por espaço).
         describedBy={note ? `${reasonId} ${noteId}` : reasonId}
         framed={false}
-        className="w-full max-w-none max-tablet:mb-0"
+        // No celular a faixa sobe mais que os outros diálogos: com a história da partida, as saídas seguem à vista a 360 × 640.
+        className="w-full max-w-none max-tablet:mb-0 max-tablet:max-h-[96dvh]"
       >
         <section
           data-faixa
@@ -216,7 +217,7 @@ export function EndPanel({
               </p>
             </div>
 
-            {/* Até três, numa linha; os quatro de uma partida online com replay, em duas de dois. Online, a letra é menor no celular, para o último
+            {/* Até três, numa linha; os quatro de uma partida com replay, em duas de dois. Com "Voltar ao início" à parte, a letra é menor no celular, para o último
                 caber na tela de 360 × 640. */}
             <div
               data-saidas

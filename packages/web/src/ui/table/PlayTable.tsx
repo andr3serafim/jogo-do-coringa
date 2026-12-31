@@ -85,11 +85,14 @@ export interface PlayTableProps {
   loadVersion?: () => Promise<string | null>;
   /** Quanto vale cada fim, para dizer ao convidado o que a partida valeria. Tem que ser estável; sem ele (treino) nada é dito. */
   loadXpTable?: () => Promise<XpTable | null>;
-  /** "Nova sala" no painel de fim: fecha a conexão e volta ao início. Sem ele o botão não existe. */
-  onNewRoom?: () => void;
-  /** O rótulo desse botão (padrão "Nova sala"); o treino diz "Voltar ao início". */
+  /**
+   * O botão do painel de fim que leva a outra partida; recebe por quanto a pessoa perdia na partida que virou (`null` sem virada). Sem ele o
+   * botão não existe.
+   */
+  onNewRoom?: (comeback: number | null) => void;
+  /** O rótulo desse botão (padrão "Desafiar outro amigo"); o tutorial diz "Voltar ao início". */
   newRoomLabel?: string;
-  /** "Voltar ao início" no painel de fim, para quem o botão acima leva a outro lugar (online). */
+  /** "Voltar ao início" no painel de fim, para quem o botão acima leva a outro lugar. */
   onHome?: () => void;
   /** Treino contra o bot, e o nível dele (spec §2.6): a faixa central e o menu dizem o nível, a faixa diz que não há relógio, e a vez do jogador é anunciada sem prazo. */
   training?: TrainingLevel;
@@ -848,7 +851,7 @@ function PlayTableView({
           disabled={snapshot.status === 'reconnecting'}
           onRematch={(want) => session.rematch(want)}
           note={endNote}
-          onNewRoom={onNewRoom}
+          onNewRoom={onNewRoom && (() => onNewRoom(story?.comeback ?? null))}
           newRoomLabel={newRoomLabel}
           onHome={onHome}
           // No treino a entrada do histórico é trocada (o Voltar do replay vai ao início, não a um treino novo da mesma URL);

@@ -3,12 +3,13 @@
 // entra pronto (`RoomGate`), então o toque que larga é o de quem convidou: a prova de que há alguém ali. Por isso, sozinho, não há botão.
 import { roomLink, type SeatInfo } from '@coringa/protocol';
 import { useEffect, useId, useRef, useState } from 'react';
+import { comebackOf } from '../../model/challenge-intent.ts';
 import {
   acceptedTitle,
   againstTitle,
   ARRIVED_TEXT,
   CALL_TITLE,
-  CHALLENGE_TEXT,
+  challengeText,
   COPY_LABEL,
   DROPPED_NOTE,
   LINK_LASTS,
@@ -161,7 +162,7 @@ function Invite({ link, code }: { link: string; code: string }) {
   return (
     <Panel>
       <h2 className="font-madeira text-xl uppercase">{CALL_TITLE}</h2>
-      {sheet ? <Button onClick={() => void send.share(CHALLENGE_TEXT)}>{SEND_LABEL}</Button> : null}
+      {sheet ? <Button onClick={() => void send.share(challengeText(comebackOf(code)))}>{SEND_LABEL}</Button> : null}
       <Button variant={sheet ? 'secondary' : 'primary'} onClick={() => void send.copy(link, LINK_COPIED)}>
         {COPY_LABEL}
       </Button>

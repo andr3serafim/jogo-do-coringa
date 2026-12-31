@@ -3,7 +3,7 @@
 // o bot com a aparência dele (os versos, o retrato e o campo) e o replay com as aparências gravadas na partida; na fatia 3, a sala online
 // de duas pessoas, cada tela com cada lado na aparência do assento.
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
-import { axe, equipByUi, expectNoHorizontalScroll, failOnConsoleErrors, mockAccount, openMenu, roundHeading, table } from './helpers.ts';
+import { axe, chooseHp, equipByUi, expectNoHorizontalScroll, failOnConsoleErrors, mockAccount, openMenu, roundHeading, table } from './helpers.ts';
 import { fixtureGames } from './fixtures.ts';
 
 // A semente da aparência é dela (antes pegava a do E2E da Ressurreição emprestada). Na `e2e-quadra-47` a iniciativa nasce com o Bot, e a
@@ -334,6 +334,7 @@ test('aparência: na sala online, cada tela veste cada lado com a aparência do 
     await ana.page.getByRole('link', { name: 'Início' }).click();
     await ana.page.getByRole('link', { name: 'Jogar online' }).click();
     await ana.page.getByLabel('Seu apelido').fill('Ana');
+    await chooseHp(ana.page, 500);
     await ana.page.getByRole('button', { name: 'Criar sala' }).click();
     await expect(ana.page.getByRole('heading', { name: 'Sala de espera' })).toBeVisible();
   });

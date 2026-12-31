@@ -135,6 +135,8 @@ export interface StoryTexts {
   biggest: { value: number; text: string } | null;
   /** O seu dano e o dele. */
   damage: [number, number];
+  /** Por quanto você perdia na partida que virou; `null` se não virou. */
+  comeback: number | null;
 }
 
 export function storyTexts(story: MatchStory, me: PlayerId, names: OutcomeNames): StoryTexts {
@@ -143,6 +145,7 @@ export function storyTexts(story: MatchStory, me: PlayerId, names: OutcomeNames)
     turn: turn === null || winner === null ? null : turnTexts(turn, winner === me, names),
     biggest: biggest === null ? null : { value: biggest.value, text: `${biggest.by === me ? 'seu' : 'dele'}, rodada ${biggest.round}` },
     damage: [damage[me], damage[other(me)]],
+    comeback: winner === me && turn !== null && turn.kind !== 'liderou' && turn.behind > 0 ? turn.behind : null,
   };
 }
 

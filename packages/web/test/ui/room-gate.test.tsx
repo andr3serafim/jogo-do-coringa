@@ -2,6 +2,7 @@ import { HttpError, type RoomClientOptions } from '@coringa/protocol';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { forgetChallenge, pendingChallenge } from '../../src/model/challenge-intent.ts';
 import { createRoomApi } from '../../src/app/room-api.ts';
 import { getDiagnosticContext } from '../../src/app/diagnostic-context.ts';
 import { DEFAULT_PREFS, loadSeat, savePrefs, saveSeat } from '../../src/model/storage.ts';
@@ -735,17 +736,20 @@ describe('a sala da busca (spec 2026-12-22-busca-casual §2.4)', () => {
 
   it('no fim, "Buscar outro oponente" é uma busca nova', async () => {
     const { user } = finished('QUEUE');
-    expect(screen.queryByRole('button', { name: 'Nova sala' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Desafiar outro amigo' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Buscar outro oponente' }));
     expect(window.location.pathname).toBe('/buscar');
     expect(takeFresh()).toBe(true);
   });
 
-  it('na sala por link, o fim segue com "Nova sala"', async () => {
+  it('na sala por link, "Desafiar outro amigo" leva a criar a sala do próximo', async () => {
     const { user } = finished();
     expect(screen.queryByRole('button', { name: 'Buscar outro oponente' })).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Nova sala' }));
+    await user.click(screen.getByRole('button', { name: 'Desafiar outro amigo' }));
     expect(window.location.pathname).toBe('/jogar');
+    // Sem replay, não há virada a contar.
+    expect(pendingChallenge()).toEqual({ comeback: null });
+    forgetChallenge();
   });
 
   it.each(['QUEUE', undefined] as const)('no fim, "Voltar ao início" leva ao menu: origem %s', async (origin) => {

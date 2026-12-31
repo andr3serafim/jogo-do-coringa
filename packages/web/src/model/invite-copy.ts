@@ -23,7 +23,9 @@ export const tellLabel = (nickname: string): string => `Avisar ${nickname} que c
 
 // O que vai na mensagem, antes do link.
 export const SHARE_TITLE = 'Jogo do Coringa';
-export const CHALLENGE_TEXT = 'Duvido você me vencer no Jogo do Coringa:';
+/** `comeback`: por quanto quem desafia perdia na partida que acabou de virar. */
+export const challengeText = (comeback: number | null): string =>
+  comeback === null ? 'Duvido você me vencer no Jogo do Coringa:' : `Virei uma partida que perdia por ${comeback}. Duvido você me vencer:`;
 export const ARRIVED_TEXT = 'Cheguei! Já estou na sala do Jogo do Coringa:';
 
 export const messageCopied = (nickname: string): string => `Recado copiado. Mande para ${nickname}.`;

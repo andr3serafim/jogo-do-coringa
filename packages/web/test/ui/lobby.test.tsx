@@ -4,6 +4,7 @@ import { roomLink, type SeatInfo } from '@coringa/protocol';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { keepComeback } from '../../src/model/challenge-intent.ts';
 import { Session } from '../../src/model/session.ts';
 import { Lobby } from '../../src/ui/screens/Lobby.tsx';
 import { SoundContext, type SoundApi } from '../../src/ui/sound-context.ts';
@@ -116,6 +117,16 @@ describe('lobby: o convite, de quem espera sozinho', () => {
     await user.click(screen.getByRole('button', { name: 'Mandar o convite' }));
     expect(share).toHaveBeenCalledExactlyOnceWith({ title: 'Jogo do Coringa', text: 'Duvido você me vencer no Jogo do Coringa:', url: LINK });
     expect(screen.queryByText(/Não deu para compartilhar/)).not.toBeInTheDocument();
+  });
+
+  it('o convite da sala que nasceu de uma partida virada conta a vantagem', async () => {
+    const share = vi.fn<(data: ShareData) => Promise<void>>(() => Promise.resolve());
+    stubShare(share);
+    keepComeback(CODE, { comeback: 47 });
+    const { user } = setup({ seats: ALONE });
+    await user.click(screen.getByRole('button', { name: 'Mandar o convite' }));
+    expect(share.mock.calls[0]![0].text).toBe('Virei uma partida que perdia por 47. Duvido você me vencer:');
+    keepComeback(CODE, { comeback: null });
   });
 
   it('fechar a folha sem escolher (AbortError) não é erro', async () => {

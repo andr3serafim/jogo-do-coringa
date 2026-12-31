@@ -19,7 +19,7 @@ import { loadPrefs, safeStore, saveSeat, type Prefs } from '../../src/model/stor
 import { EndPanel, type EndPanelProps } from '../../src/ui/table/EndPanel.tsx';
 import { PlayTable, type PlayTableProps } from '../../src/ui/table/PlayTable.tsx';
 import { Table } from '../../src/ui/table/Table.tsx';
-import { FakeConnection, scenarioAt, stateMessage, type ViewSpec } from '../fixtures.ts';
+import { FakeConnection, realReplay, scenarioAt, stateMessage, type ViewSpec } from '../fixtures.ts';
 import { advance, cleanup as cleanupAnim, connect, emit, EXODIA, EXODIA_OVER, THEIRS } from './anim-harness.tsx';
 import { CODE, memoryStore, roomMessage, seat, seriousViolations } from './support.tsx';
 
@@ -386,7 +386,7 @@ describe('revanche', () => {
   });
 });
 
-describe('fim de partida: Ver a mesa e Nova sala', () => {
+describe('fim de partida: Ver a mesa e Desafiar outro amigo', () => {
   it('"Ver a mesa" recolhe o painel numa faixa que diz o resultado e o estado da revanche', async () => {
     const m = mount({ theirsWants: true });
     await m.user.click(within(endDialog('Você venceu')).getByRole('button', { name: 'Ver a mesa' }));
@@ -427,21 +427,29 @@ describe('fim de partida: Ver a mesa e Nova sala', () => {
     expect(screen.getByRole('dialog', { name: 'Duda venceu' })).toBeInTheDocument();
   });
 
-  it('"Nova sala" chama onNewRoom', async () => {
+  it('"Desafiar outro amigo" chama onNewRoom; sem replay, não há virada a contar', async () => {
     const m = mount();
-    await m.user.click(within(endDialog('Você venceu')).getByRole('button', { name: 'Nova sala' }));
-    expect(m.onNewRoom).toHaveBeenCalledTimes(1);
+    await m.user.click(within(endDialog('Você venceu')).getByRole('button', { name: 'Desafiar outro amigo' }));
+    expect(m.onNewRoom).toHaveBeenCalledExactlyOnceWith(null);
   });
 
-  it('sem onNewRoom, o botão "Nova sala" não existe', () => {
+  it('com o replay de uma partida virada, "Desafiar outro amigo" leva por quanto a pessoa perdia', async () => {
+    const m = mount();
+    act(() => m.connection.emit({ type: 'replay', replay: { t: 'replay', gameNo: 1, replay: realReplay('historia-13') } }));
+    expect(await screen.findByText(/^Você perdia por 80\./)).toBeInTheDocument();
+    await m.user.click(within(endDialog('Você venceu')).getByRole('button', { name: 'Desafiar outro amigo' }));
+    expect(m.onNewRoom).toHaveBeenCalledExactlyOnceWith(80);
+  });
+
+  it('sem onNewRoom, o botão "Desafiar outro amigo" não existe', () => {
     mount({ props: { onNewRoom: undefined } });
-    expect(within(endDialog('Você venceu')).queryByRole('button', { name: 'Nova sala' })).not.toBeInTheDocument();
+    expect(within(endDialog('Você venceu')).queryByRole('button', { name: 'Desafiar outro amigo' })).not.toBeInTheDocument();
   });
 
   it('o rótulo do botão é configurável (treino: "Voltar ao início"), e o botão chama onNewRoom do mesmo jeito', async () => {
     const m = mount({ props: { newRoomLabel: 'Voltar ao início' } });
     const dialog = endDialog('Você venceu');
-    expect(within(dialog).queryByRole('button', { name: 'Nova sala' })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'Desafiar outro amigo' })).not.toBeInTheDocument();
     await m.user.click(within(dialog).getByRole('button', { name: 'Voltar ao início' }));
     expect(m.onNewRoom).toHaveBeenCalledTimes(1);
   });
@@ -462,6 +470,7 @@ describe('fim de partida: Ver a mesa e Nova sala', () => {
       turn: { title: 'A virada · rodada 25', text: 'Você perdia por 47. O seu Ataque Absoluto de 85 passou à frente.' },
       biggest: { value: 205, text: 'seu, rodada 27' },
       damage: [600, 355],
+      comeback: 47,
     };
     const block = () => endDialog('Você venceu').querySelector<HTMLElement>('[data-historia]');
 
@@ -479,7 +488,7 @@ describe('fim de partida: Ver a mesa e Nova sala', () => {
       const { rerender } = render(<EndPanel {...panel} story={{ ...story, turn: null }} />);
       expect(block()!.querySelector('[data-virada]')).toBeNull();
       expect(block()!.querySelector('[data-maior-golpe]')).not.toBeNull();
-      rerender(<EndPanel {...panel} story={{ turn: null, biggest: null, damage: [0, 0] }} />);
+      rerender(<EndPanel {...panel} story={{ turn: null, biggest: null, damage: [0, 0], comeback: null }} />);
       expect(block()).toBeNull();
       rerender(<EndPanel {...panel} story={null} />);
       expect(block()).toBeNull();
@@ -599,7 +608,7 @@ describe('fim de partida: Ver a mesa e Nova sala', () => {
 // ---------------------------------------------------------------------------------------------
 // Na sala de verdade (App → RoomGate → PlayTable), com a `RoomApi` de verdade sobre uma conexão falsa
 
-describe('na sala (RoomGate): Nova sala, link e versão', () => {
+describe('na sala (RoomGate): Desafiar outro amigo, link e versão', () => {
   async function realRoom(fetchImpl?: typeof fetch) {
     window.localStorage.clear();
     window.sessionStorage.clear();
@@ -627,11 +636,12 @@ describe('na sala (RoomGate): Nova sala, link e versão', () => {
     return { made, user, ...rendered };
   }
 
-  it('"Nova sala" leva ao formulário de criar (Jogar online), solta a sessão e fecha a conexão', async () => {
+  it('"Desafiar outro amigo", sem apelido guardado, leva a Jogar online com o foco no campo, solta a sessão e fecha a conexão', async () => {
     const { made, user } = await realRoom();
-    await user.click(within(endDialog('Você venceu')).getByRole('button', { name: 'Nova sala' }));
+    await user.click(within(endDialog('Você venceu')).getByRole('button', { name: 'Desafiar outro amigo' }));
     expect(window.location.pathname).toBe('/jogar');
     expect(screen.getByRole('heading', { name: 'Jogar online' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Seu apelido')).toHaveFocus();
     expect(screen.queryByRole('main', { name: 'Mesa' })).not.toBeInTheDocument();
     expect(made[0]!.calls).toContain('close');
   });

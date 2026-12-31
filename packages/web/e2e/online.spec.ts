@@ -12,6 +12,7 @@ import {
   answerReaction,
   ATTACK_BUTTON,
   axe,
+  chooseHp,
   controlSocket,
   endPanel,
   END_TURN_BUTTON,
@@ -155,6 +156,7 @@ test('duas pessoas jogam uma sala: do lobby ao fim, com queda e revanche', async
     await expect(ana.page).toHaveURL(/\/jogar$/);
     await axe(ana.page);
     await ana.page.getByLabel('Seu apelido').fill(ana.name);
+    await chooseHp(ana.page, 500);
     await ana.page.getByRole('button', { name: 'Criar sala' }).click();
     await expect(ana.page.getByRole('heading', { name: 'Sala de espera' })).toBeVisible();
     await expect(ana.page).toHaveURL(/\/s\/[A-Z0-9]{6}$/);
@@ -332,6 +334,7 @@ test('duas pessoas jogam uma sala: do lobby ao fim, com queda e revanche', async
 async function joinOnlineRoom(ana: Player, duda: Player): Promise<string> {
   await ana.page.goto('/jogar');
   await ana.page.getByLabel('Seu apelido').fill(ana.name);
+  await chooseHp(ana.page, 500);
   await ana.page.getByRole('button', { name: 'Criar sala' }).click();
   await expect(ana.page.getByRole('heading', { name: 'Sala de espera' })).toBeVisible();
   await expect(ana.page).toHaveURL(/\/s\/[A-Z0-9]{6}$/);
