@@ -5,6 +5,7 @@ import {
   defenseBase,
   defensePower,
   equipSpecialId,
+  quadValues,
   resurrectionRows,
   type Action,
   type Destination,
@@ -58,6 +59,54 @@ export function reactivationValue(self: PublicPlayer, opponent: PublicPlayer, ro
 /** Avaliação de mesa: o quanto eu passo da defesa dele menos o quanto ele passa da minha. */
 export function boardScore(self: PublicPlayer, opponent: PublicPlayer): number {
   return net(self, opponent) - net(opponent, self);
+}
+
+/** O que a Morte ainda tira da mesa de `p` em `rounds` rodadas, por alto: cada carta perde 1 por rodada, com o multiplicador da fileira dela. */
+const deathLoss = (p: PublicPlayer, rounds: number): number =>
+  ((p.attackRow.length * (1 + p.attackBuffs.length) + p.defenseRow.length * (1 + p.defenseBuffs.length)) * rounds) / 2;
+
+/** O que o Veneno ainda tira de `p` em `rounds` rodadas: a vida para em 1. */
+const poisonLoss = (p: PublicPlayer, rounds: number, damage: number): number => Math.min(p.hp - 1, damage * rounds);
+
+/** O que o Veneno e a Morte ativos em `p` ainda lhe custam: o rollout do Difícil para antes de eles acabarem. */
+export function pendingLoss(p: PublicPlayer, config: Pick<RulesConfig, 'effects'>): number {
+  if (config.effects === undefined || p.effects === undefined) return 0;
+  return poisonLoss(p, p.effects.poison ?? 0, config.effects.poison.damage) + deathLoss(p, p.effects.death ?? 0);
+}
+
+/** O que vale lançar um efeito agora (spec 2026-12-31-efeitos-rpg), por alto e na escala de vida das outras contas. */
+export function effectValue(view: PlayerView, action: Extract<Action, { type: 'CAST_EFFECT' }>): number {
+  const { self, opponent, config } = view;
+  const rules = config.effects;
+  if (rules === undefined) return -Infinity;
+  const theirs = opponent.effects ?? {};
+  switch (action.effect) {
+    // Lançar de novo só renova: conta as rodadas a mais.
+    case 'POISON':
+      return poisonLoss(opponent, rules.poison.rounds - (theirs.poison ?? 0), rules.poison.damage);
+    case 'DEATH':
+      return deathLoss(opponent, rules.death.rounds - (theirs.death ?? 0));
+    case 'SILENCE': {
+      if ((theirs.silence ?? 0) > 1) return 0;
+      // O Ataque Absoluto que ele não dá (e que passaria pela minha Guarda), os combos da mão e o escudo a uma Q de ligar.
+      const armed = absoluteAttackArmed(opponent, config) ? 60 + 30 * self.guard.length : 0;
+      const shield = opponent.defenseBuffs.length === config.buffLimit - 1 ? 25 : 0;
+      return armed + 15 * opponent.handCount + shield;
+    }
+    case 'FREEZE': {
+      const attack = action.row === 'ATK';
+      const row = attack ? self.attackRow : self.defenseRow;
+      const left = (action.row && self.effects?.freeze?.[action.row]) ?? 0;
+      if (left > 1) return 0;
+      // As 3 cartas da frente ficam, com o multiplicador da fileira, e a quadra não se desfaz.
+      const front = row.slice(0, rules.freeze.rounds).reduce((sum, c) => sum + c.value, 0);
+      return (front * (1 + (attack ? self.attackBuffs : self.defenseBuffs).length)) / 2 + (quadValues(row).length > 0 ? 40 : 0);
+    }
+    case 'PURIFY': {
+      const gagged = (self.effects?.silence ?? 0) > 0 && self.attackBuffs.length >= config.buffLimit && self.absoluteSpent !== true;
+      return pendingLoss(self, config) + (gagged ? 70 : 0);
+    }
+  }
 }
 
 /** Campo depois do `EQUIP`: as numéricas nos destinos e as especiais do começo (regras 19, 25 e 26) nos Bônus e na Guarda. */

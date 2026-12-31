@@ -1,8 +1,8 @@
 import { actingPlayers, applyInPlace, legalActions, liveView, viewFor, type Action, type GameState, type Phase, type PlayerId, type PlayerView } from '@coringa/engine';
 import { determinize } from '../experiments/determinize.ts';
 import { createRng, type Rng } from '../rng.ts';
-import { boardScore, placeEquip, resurrectionGain, stealValue } from './eval.ts';
-import { greedyBot, mostSpecials } from './greedy.ts';
+import { boardScore, effectValue, pendingLoss, placeEquip, resurrectionGain, stealValue } from './eval.ts';
+import { GREEDY, greedyBot, mostSpecials } from './greedy.ts';
 import type { StateBot } from './types.ts';
 
 type EquipAction = Extract<Action, { type: 'EQUIP' }>;
@@ -47,7 +47,8 @@ function evaluate(final: GameState, seat: PlayerId): number {
     return phase.result.winner === seat ? GAME_VALUE : -GAME_VALUE;
   }
   const view = liveView(final, seat);
-  return view.self.hp - view.opponent.hp + boardScore(view.self, view.opponent);
+  const { self, opponent, config } = view;
+  return self.hp - pendingLoss(self, config) - (opponent.hp - pendingLoss(opponent, config)) + boardScore(self, opponent);
 }
 
 /**
@@ -91,6 +92,8 @@ function effectOf(view: PlayerView, action: Action): string {
     case 'CANCEL_REFLECT':
     case 'FUSE_ACES':
       return action.type;
+    case 'CAST_EFFECT':
+      return `${action.type} ${action.effect} ${action.row ?? ''}`;
     case 'DEVASTATE':
       return `${action.type} ${action.row}`;
     case 'TRAP':
@@ -129,12 +132,15 @@ function otherPlays(view: PlayerView, legal: Action[]): Action[] {
     const [board, sum] = resurrectionGain(view, a);
     return board * 1000 + sum;
   });
+  // Um efeito só, o que mais vale agora: são até seis por mão, e todos juntos tomariam o lugar das outras jogadas e os rollouts delas.
+  const casts = topRanked(legal.filter((a) => a.type === 'CAST_EFFECT'), (a) => effectValue(view, a) - GREEDY.effects[a.effect]);
   const isEnd = (a: Action) => a.type === 'DECLARE_ATTACK' || a.type === 'END_TURN';
-  const plays = legal.filter((a) => !isEnd(a) && !COMBOS.has(a.type) && a.type !== 'STEAL' && a.type !== 'RESURRECT' && a.type !== 'RESURRECT_PLUS');
+  const plays = legal.filter((a) => !isEnd(a) && !COMBOS.has(a.type) && a.type !== 'CAST_EFFECT' && a.type !== 'STEAL' && a.type !== 'RESURRECT' && a.type !== 'RESURRECT_PLUS');
   const moreKings = (a: Action) => a.type === 'PLAY_K' && a.cardIds.length > 1;
   return [
     ...legal.filter(isEnd),
     ...legal.filter((a) => COMBOS.has(a.type)),
+    ...casts.slice(0, 1),
     ...steals.slice(0, 1),
     ...resurrections.slice(0, 1),
     ...plays.filter((a) => !moreKings(a)),

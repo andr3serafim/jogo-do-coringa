@@ -7,6 +7,7 @@ import {
   canHoldReflect,
   emptied,
   defenseBase,
+  effectValue,
   hpDamage,
   net,
   reactivationValue,
@@ -44,6 +45,8 @@ export const GREEDY = {
   exodiaWatch: 2,
   /** O golpe que passa a entrar (ou que o escudo passa a segurar) a partir do qual vale gastar o J (ou a Q) a mais para reativar o Absoluto. */
   reactivate: 10,
+  /** Valor mínimo (`effectValue`) para gastar o par em cada efeito: as duas cartas também valem separadas. */
+  effects: { POISON: 100, DEATH: 110, SILENCE: 60, FREEZE: 40, PURIFY: 60 },
 } as const;
 
 type Of<T extends Action['type']> = Extract<Action, { type: T }>;
@@ -222,6 +225,25 @@ function bestMausoleum(view: PlayerView, legal: Action[], rng: Rng): Action | nu
   const chosen = best(options, score, (ties) => rng.pick(ties));
   return score(chosen) > 0 ? chosen : null;
 }
+
+/** O efeito que mais passa do mínimo dele, se algum passa. Sem sorteio no empate: com os efeitos desligados, a partida é a de sempre. */
+function bestEffect(view: PlayerView, legal: Action[]): Action | null {
+  const casts = ofType(legal, 'CAST_EFFECT');
+  if (casts.length === 0) return null;
+  // Quem já vence neste ataque guarda o par.
+  if (hpDamage(view.self, view.opponent, view.config.buffLimit) >= view.opponent.hp) return null;
+  // O Ás do par também armaria a Armadilha ou roubaria: o efeito precisa valer isso a mais. O da Purificação não, porque ela é defesa.
+  const ace = Math.max(
+    0,
+    ...ofType(legal, 'TRAP').map((a) => targetValue(view, a.targetId)),
+    ...ofType(legal, 'STEAL').map((a) => stealValue(view, a)),
+  );
+  const over = (a: Of<'CAST_EFFECT'>) =>
+    effectValue(view, a) - GREEDY.effects[a.effect] - (a.effect === 'POISON' || a.effect === 'FREEZE' ? ace : 0);
+  const pick = best(casts, (a) => over(a) - wildsUsed(a, view.self.hand) / 2, (ties) => ties[0]);
+  return over(pick) >= 0 ? pick : null;
+}
+
 function mainPhase(view: PlayerView, legal: Action[], rng: Rng): Action {
   const { self, opponent, config } = view;
   const kings = ofType(legal, 'PLAY_K');
@@ -236,6 +258,9 @@ function mainPhase(view: PlayerView, legal: Action[], rng: Rng): Action {
   // 2. Ressurreição, no lugar que mais melhora a mesa, se não a piora (no fim de uma fileira, sempre).
   const resurrection = bestResurrection(view, legal, rng);
   if (resurrection) return resurrection;
+  // Os efeitos vêm antes das jogadas que gastam as mesmas cartas uma a uma.
+  const effect = bestEffect(view, legal);
+  if (effect) return effect;
   // 3. Devastação na fileira cuja perda mais muda a mesa a meu favor (o Reflect do oponente fica por conta dele).
   const devastations = ofType(legal, 'DEVASTATE');
   if (devastations.length > 0) {
