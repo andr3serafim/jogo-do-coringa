@@ -70,6 +70,43 @@ export class Friends {
     return this.call(account, 'set_doors($1, $2)', [nickname, queue]);
   }
 
+  find(account: string, handle: string | null): Promise<Found> {
+    return this.call(account, 'find_friend($1)', [handle]);
+  }
+
+  ask(account: string, handle: string): Promise<Answer> {
+    return this.call(account, 'ask_friend($1)', [handle]);
+  }
+
+  answer(account: string, request: string | null, accept: boolean): Promise<Answer> {
+    return this.call(account, 'answer_friend($1, $2)', [request, accept]);
+  }
+
+  cancel(account: string, request: string): Promise<Answer> {
+    return this.call(account, 'cancel_request($1)', [request]);
+  }
+
+  remove(account: string, friendship: string): Promise<Answer> {
+    return this.call(account, 'remove_friend($1)', [friendship]);
+  }
+
+  bar(account: string, id: string): Promise<Answer> {
+    return this.call(account, 'bar_friend($1)', [id]);
+  }
+
+  unbar(account: string, id: string): Promise<Answer> {
+    return this.call(account, 'unbar($1)', [id]);
+  }
+
+  /** Enche a lista de uma conta, sem passar pelos pedidos. */
+  async crowd(account: string, size: number): Promise<void> {
+    await this.bank.query(
+      `with people as (insert into auth.users (id) select gen_random_uuid() from generate_series(1, $2::integer) returning id)
+       insert into private.friendships (id, low, high) select gen_random_uuid(), least(p.id, $1::uuid), greatest(p.id, $1::uuid) from people as p`,
+      [account, size],
+    );
+  }
+
   /** O tempo passa para tudo o que é dos amigos: as horas guardadas ficam mais velhas. */
   async pass(days: number): Promise<void> {
     await this.bank.query(
