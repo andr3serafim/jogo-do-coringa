@@ -31,6 +31,14 @@ referência antes de aplicar qualquer coisa.
 - `private.admins`: quem administra o jogo. Só essas contas usam o painel, e quem as recusa é o banco (`private.admin`), não a tela.
 - `private.blocks`: as contas bloqueadas, com o motivo. `private.me()`, por onde passa o que a pessoa pede às funções, recusa a bloqueada com o
   código `BLOCK`. Ficam de fora excluir a conta e as `partidas`, de propósito. O apelido quem barra é o servidor do jogo, por `is_blocked`.
+- Os amigos (progressão, E6) são três tabelas: `private.friendships` (uma linha para os dois, com o id do pedido que a fez), `private.friend_requests` e
+  `private.barred`. O código, as duas chaves e o que já se gastou no dia moram em `private.profiles`.
+- **`private.barred` não é `private.blocks`.** O primeiro é uma pessoa que bloqueou outra, e a bloqueada não pode perceber: toda resposta a ela é a
+  mesma de uma causa inocente, como um código trocado ou uma chave desligada. O segundo é o painel tirando uma conta do jogo.
+- Pedido surdo (`muted`): quem pediu vê "enviado", e quem recebeu não vê nada. Nasce de quem foi bloqueado ou recusado há menos de 30 dias.
+- O identificador da conta do outro nunca sai do banco: a web só conhece o id da amizade, do pedido ou do bloqueio.
+- Quem escreve entre duas contas trava as duas com `private.lock_pair`, antes de qualquer outra trava e de qualquer `update` em `profiles`. Os testes daqui
+  têm uma conexão só e não mostram o erro: quem mostra é a `disputa.sh` do repositório das cópias.
 - `private.letters`: o correio. O presente entra no extrato quando a pessoa pega (`correio:<id>`) e volta se a carta for desfeita (`correio:<id>:volta`).
   Carta desfeita não some da tabela: ganha a hora em `undone_at`. Quem muda uma carta trava o perfil antes, com `private.lock_profile`.
 - `private.visits`: quantas vezes o jogo foi aberto por dia, com e sem conta. Só totais, e por isso não sai com conta nenhuma.
@@ -91,6 +99,14 @@ O catálogo mora em `shop`, na ordem da tela: cada item tem o `id` e o preço. O
 - A conquista Colecionador conta os itens diferentes que começam por `moldura-`, `titulo-`, `deck-` ou `coringa-`.
 - Para devolver uma compra, os guizos voltam e o item sai no mesmo acerto, um item por acerto. Quem devolveu pode comprar de novo:
   `begin; select private.lock_profile('<conta>'); select private.deliver('<conta>', 'autor:<motivo>', 'GIFT', 200, '{"moldura-borboleta": -1}'); commit;`
+
+### Os amigos
+
+- Ligar e desligar: `friends_on`, '0' ou '1'. Desligado, toda função de amigos responde nulo e a tela some; o que as pessoas fizeram fica guardado.
+- `friend_limit` (amigos por pessoa), `friend_asks_day` (pedidos por dia) e `friend_finds_day` (buscas por dia; pedir também gasta uma). Baixar o limite
+  não tira amigo de ninguém: só não entra outro.
+- `friend_days`: quanto um pedido vive sem resposta e quanto dura uma recusa. O que venceu é apagado na próxima vez que alguém abre a lista. A
+  `/privacidade` diz 30 dias: mude nos dois lugares.
 
 ### Corrigir um saldo
 

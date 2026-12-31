@@ -45,7 +45,7 @@ Os textos que valem são os do protótipo, em `app.tsx`. **Copie, não reinvente
 
 ## O que falta o autor aprovar
 
-O protótipo não mostrou estes. **Os quatro primeiros viram regra no banco: a sessão da Entrega 1 abre por eles, antes da migração.** A da Entrega 2 abre pelos itens 5 a 9, e a da Entrega 3, pelos outros.
+O protótipo não mostrou estes. **Os itens 1 a 4 foram aprovados pelo autor em 31/12/2026.** **Os quatro primeiros viram regra no banco: a sessão da Entrega 1 abre por eles, antes da migração.** A da Entrega 2 abre pelos itens 5 a 9, e a da Entrega 3, pelos outros.
 
 | # | O quê | Recomendação |
 |---|---|---|
@@ -143,9 +143,9 @@ public.new_friend_code() returns jsonb
 - **O código nasce na primeira `my_friends` de quem já tem apelido.** Sem apelido, `code` é nulo. Quem está na conta e nunca jogou online pode não ter apelido, e um pedido sem nome não diz de quem é.
 - `set_doors` e `new_friend_code` devolvem `{"result": "OK", "friends": <my_friends()>}`, e a primeira marca `doors_at`.
 
-- [ ] **Testes que falham:** código com 8 letras de `CODE_ALPHABET`, importado de `@coringa/protocol`; o mesmo em duas chamadas; outro depois de `new_friend_code`, e o antigo não acha ninguém; conta sem apelido → `code` nulo; conta nova → `doors` com as duas em falso e `asked` falso;
+- [x] **Testes que falham:** código com 8 letras de `CODE_ALPHABET`, importado de `@coringa/protocol`; o mesmo em duas chamadas; outro depois de `new_friend_code`, e o antigo não acha ninguém; conta sem apelido → `code` nulo; conta nova → `doors` com as duas em falso e `asked` falso;
   `set_doors(false, false)` → `asked` verdadeiro; visitante → `42501`; bloqueada no painel → `BLOCK`; `friends_on` em 0 → nulo em todas.
-- [ ] Rodar `pnpm --filter @coringa/server exec vitest run test/bank/friends.test.ts`. Esperado: falha, "function public.my_friends() does not exist". Escrever, com a `my_friends` da Tarefa 3 já respondendo as listas vazias; ver passar. Commit.
+- [x] Rodar `pnpm --filter @coringa/server exec vitest run test/bank/friends.test.ts`. Esperado: falha, "function public.my_friends() does not exist". Escrever, com a `my_friends` da Tarefa 3 já respondendo as listas vazias; ver passar. Commit.
 
 ### Tarefa 2: procurar e pedir
 
@@ -182,13 +182,13 @@ private.ask(player uuid, other uuid, origin text) returns text   -- o miolo, que
 - O dia é o de `private.game_day`. `ask_friend` também gasta uma busca: sem isso, pedir serviria para testar apelidos sem limite.
 - `level` é o de `seat_card`: nulo com o XP desligado.
 
-- [ ] **Testes que falham, achar:** pelo código com espaço no meio e em minúsculas; pelo apelido com outra caixa, acento e espaço; só um pedaço do apelido → `NOBODY`; chave desligada → `NOBODY`; apelido solto, ainda reservado → `NOBODY`; `SELF` pelos dois caminhos; amigo com a chave desligada → `FRIEND` com o id; a 101ª busca do dia → `WAIT`, e no dia
+- [x] **Testes que falham, achar:** pelo código com espaço no meio e em minúsculas; pelo apelido com outra caixa, acento e espaço; só um pedaço do apelido → `NOBODY`; chave desligada → `NOBODY`; apelido solto, ainda reservado → `NOBODY`; `SELF` pelos dois caminhos; amigo com a chave desligada → `FRIEND` com o id; a 101ª busca do dia → `WAIT`, e no dia
   seguinte volta a achar.
-- [ ] **Testes que falham, o impostor:** Bia registra como apelido o código do Caio; quem procura por ele acha o Caio, e o pedido vai ao Caio.
-- [ ] **Testes que falham, bloqueio sem rastro:** a resposta ao bloqueado, pelo código, é igual (`toEqual`) à de um código trocado, sem pedido, com um pedido vivo de antes do bloqueio e com um pedido surdo; pelo apelido, à de uma chave desligada, nos mesmos três casos (com pedido vivo, `SENT` nas duas); nenhuma resposta traz um uuid de conta (procurar os dois no JSON).
-- [ ] **Testes que falham, pedir:** o pedido aparece dos dois lados, com a origem; o repetido não gasta outro; o 21º do dia → `DAY`, também para quem foi bloqueado ou recusado; cancelar não devolve o gasto; com 100 amigos → `FULL`; Bia pede a Caio e Caio pede a Bia → uma amizade e nenhum pedido; recusado → Caio não vê, Bia vê "enviado", e o pedido de Caio a Bia vira amizade na hora.
-- [ ] **Testes que falham, o tempo:** 29 dias, vivo; 30, sumiu dos dois lados; recusado no dia 29 e refeito no 31 → surdo; refeito 30 dias depois da recusa → chega.
-- [ ] Ver falhar, escrever, ver passar. Commit.
+- [x] **Testes que falham, o impostor:** Bia registra como apelido o código do Caio; quem procura por ele acha o Caio, e o pedido vai ao Caio.
+- [x] **Testes que falham, bloqueio sem rastro:** a resposta ao bloqueado, pelo código, é igual (`toEqual`) à de um código trocado, sem pedido, com um pedido vivo de antes do bloqueio e com um pedido surdo; pelo apelido, à de uma chave desligada, nos mesmos três casos (com pedido vivo, `SENT` nas duas); nenhuma resposta traz um uuid de conta (procurar os dois no JSON).
+- [x] **Testes que falham, pedir:** o pedido aparece dos dois lados, com a origem; o repetido não gasta outro; o 21º do dia → `DAY`, também para quem foi bloqueado ou recusado; cancelar não devolve o gasto; com 100 amigos → `FULL`; Bia pede a Caio e Caio pede a Bia → uma amizade e nenhum pedido; recusado → Caio não vê, Bia vê "enviado", e o pedido de Caio a Bia vira amizade na hora.
+- [x] **Testes que falham, o tempo:** 29 dias, vivo; 30, sumiu dos dois lados; recusado no dia 29 e refeito no 31 → surdo; refeito 30 dias depois da recusa → chega.
+- [x] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 3: a lista, a resposta e o bloqueio
 
@@ -217,11 +217,11 @@ public.unbar(id uuid) returns jsonb                                -- OK, també
 - Bloquear apaga a amizade, recusa os pedidos dele e cancela os meus a ele. **O `OK` da repetição sai só do bloqueio que a própria pessoa fez.** Quem tenta bloquear por uma amizade que o outro já desfez lê `GONE`, tenha sido removido ou bloqueado: um `OK` só para o bloqueado contaria do bloqueio.
 - `my_friends` apaga antes, de todas as contas, os pedidos em que o envio e a recusa já passaram de `friend_days`, com `for update skip locked`: é a promessa da `/privacidade`, e nada roda de madrugada.
 
-- [ ] **Testes que falham, responder:** aceitar → os dois se veem, com a moldura; repetir → `FRIENDS`; recusar e repetir → `REFUSED`; id de outra pessoa, inventado ou cancelado → `GONE`; quem pediu não aceita o próprio pedido → `GONE`; aceitar o recusado → `FRIENDS`.
-- [ ] **Testes que falham, o limite:** 99 amigos aceitam o 100º; o 101º → `FULL`, e o pedido segue na lista; quem pediu com 100 → `FULL_OTHER`; removido um, o mesmo pedido entra.
-- [ ] **Testes que falham, sair:** remover some dos dois lados, e um novo pedido chega; bloquear pela amizade e pelo pedido recusado; bloqueado, o pedido dele não aparece, nem depois de desbloquear; bloquear e, por outro aparelho, aceitar o pedido → `GONE`, nenhuma amizade; Caio removeu a Bia ou bloqueou a Bia → `bar_friend`, `remove_friend` e `friend_profile` dela pela amizade velha dão respostas iguais (`toEqual`) nos dois casos.
-- [ ] **Testes que falham, excluir a conta:** some da lista, dos pedidos e dos bloqueados do outro, e nada dela sobra nas três tabelas.
-- [ ] Ver falhar, escrever, ver passar. Commit.
+- [x] **Testes que falham, responder:** aceitar → os dois se veem, com a moldura; repetir → `FRIENDS`; recusar e repetir → `REFUSED`; id de outra pessoa, inventado ou cancelado → `GONE`; quem pediu não aceita o próprio pedido → `GONE`; aceitar o recusado → `FRIENDS`.
+- [x] **Testes que falham, o limite:** 99 amigos aceitam o 100º; o 101º → `FULL`, e o pedido segue na lista; quem pediu com 100 → `FULL_OTHER`; removido um, o mesmo pedido entra.
+- [x] **Testes que falham, sair:** remover some dos dois lados, e um novo pedido chega; bloquear pela amizade e pelo pedido recusado; bloqueado, o pedido dele não aparece, nem depois de desbloquear; bloquear e, por outro aparelho, aceitar o pedido → `GONE`, nenhuma amizade; Caio removeu a Bia ou bloqueou a Bia → `bar_friend`, `remove_friend` e `friend_profile` dela pela amizade velha dão respostas iguais (`toEqual`) nos dois casos.
+- [x] **Testes que falham, excluir a conta:** some da lista, dos pedidos e dos bloqueados do outro, e nada dela sobra nas três tabelas.
+- [x] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 4: o fim da partida
 
@@ -238,9 +238,9 @@ public.ask_rival(room text, game_no integer) returns text      -- o que `private
 
 **Quem me bloqueou, numa sala por link, continua `ASK`**, e o pedido nasce surdo: sumir com o botão contaria do bloqueio. Pela Busca, `NONE`: é o mesmo que a chave desligada.
 
-- [ ] **Testes que falham:** `save_receipt` dos dois lados e `ASK` → `SENT` → no outro, `RECEIVED` → `ask_rival` → `FRIENDS` → `NONE`; antes do recibo → `WAIT`; convidado → `NONE`; `QUEUE` com a chave desligada, ligada e desligada depois do pedido; o mesmo código em duas salas → vale a mais nova; recibo de 25 horas → `NONE`; a partida de outros → `WAIT`.
-- [ ] **Testes que falham, bloqueio:** por link, `ASK`, depois `SENT`, e nada chega; pela Busca com a chave ligada, `NONE`; bloqueado por mim, `NONE` nas duas.
-- [ ] Ver falhar, escrever, ver passar. Commit.
+- [x] **Testes que falham:** `save_receipt` dos dois lados e `ASK` → `SENT` → no outro, `RECEIVED` → `ask_rival` → `FRIENDS` → `NONE`; antes do recibo → `WAIT`; convidado → `NONE`; `QUEUE` com a chave desligada, ligada e desligada depois do pedido; o mesmo código em duas salas → vale a mais nova; recibo de 25 horas → `NONE`; a partida de outros → `WAIT`.
+- [x] **Testes que falham, bloqueio:** por link, `ASK`, depois `SENT`, e nada chega; pela Busca com a chave ligada, `NONE`; bloqueado por mim, `NONE` nas duas.
+- [x] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 5: o perfil e a contagem
 
@@ -261,14 +261,14 @@ public.friend_news() returns jsonb                     -- { "requests": 2 }. Nul
 - Ler o perfil de alguém não escreve nada na conta dele: nada de `apply_pending`. As medalhas são as já pagas (`medals_of`).
 - `my_progress` ganha `friends` (`friends_open()`).
 
-- [ ] **Testes que falham, o perfil:** amigo com tudo; conta nova, tudo vazio; quem pediu, quem foi removido e quem bloqueou → `GONE`; o próprio com id nulo; vitória por W.O. fora da conta; item devolvido fora da lista; `look` com número, com texto de 41 letras e ausente → nulo; o JSON não tem uuid de conta, e-mail, guizos nem derrota.
-- [ ] **Testes que falham, a secreta:** o amigo ganhou e eu não → `{"secret": true}`, igual à de um amigo que não ganhou; eu ganhei → vem o id, com ou sem `at`.
-- [ ] **Testes que falham, a contagem:** só os pedidos à vista; surdo, recusado e vencido não contam. `my_progress` igual ao da E5, mais `friends`.
-- [ ] Ver falhar, escrever, ver passar com `progress.test.ts`. Commit.
+- [x] **Testes que falham, o perfil:** amigo com tudo; conta nova, tudo vazio; quem pediu, quem foi removido e quem bloqueou → `GONE`; o próprio com id nulo; vitória por W.O. fora da conta; item devolvido fora da lista; `look` com número, com texto de 41 letras e ausente → nulo; o JSON não tem uuid de conta, e-mail, guizos nem derrota.
+- [x] **Testes que falham, a secreta:** o amigo ganhou e eu não → `{"secret": true}`, igual à de um amigo que não ganhou; eu ganhei → vem o id, com ou sem `at`.
+- [x] **Testes que falham, a contagem:** só os pedidos à vista; surdo, recusado e vencido não contam. `my_progress` igual ao da E5, mais `friends`.
+- [x] Ver falhar, escrever, ver passar com `progress.test.ts`. Commit.
 
 ### Tarefa 6: os documentos, a prova e o banco de verdade
 
-- [ ] `supabase/LEIAME.md`: as três tabelas e a diferença entre `barred` e `blocks`; `friends_on`; o limite e os prazos, que mudam por `game_values`. `numeros-do-jogo.sql`: amizades, pedidos vivos por origem e contas com cada chave ligada, só totais.
+- [x] `supabase/LEIAME.md`: as três tabelas e a diferença entre `barred` e `blocks`; `friends_on`; o limite e os prazos, que mudam por `game_values`. `numeros-do-jogo.sql`: amizades, pedidos vivos por origem e contas com cada chave ligada, só totais.
 - [ ] Repositório das cópias, numa branch: uma amizade, um pedido e um bloqueio em `test/origem.sql`, os valores novos em `test/copia.sh` e, em `test/disputa.sh`, estas quatro ao mesmo tempo: A pede a B e B pede a A; dois aceites para a vaga de número 100; aceitar e cancelar; bloquear e aceitar. Os
   pedidos da primeira vão por `ask_friend`, com o código. Esperado, caso a caso, e nenhum `deadlock detected`:
   - pedidos cruzados: **exatamente uma** amizade e nenhum pedido vivo. Zero também é defeito: os dois leram antes da trava;
