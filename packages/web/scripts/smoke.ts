@@ -125,6 +125,11 @@ const ACHIEVEMENTS_MARKS = [
   { screen: 'a tela das conquistas', mark: 'cq-placar' },
   { screen: 'os textos das conquistas', mark: 'domador-de-robos' },
 ];
+/** Marcas da coleção: uma classe da tela (`src/ui/screens/Collection.tsx`) e um texto dela (`src/model/collection-copy.ts`). */
+const COLLECTION_MARKS = [
+  { screen: 'a tela da coleção', mark: 'co-palco' },
+  { screen: 'os textos da coleção', mark: 'Abrindo a coleção…' },
+];
 /** As imagens das medalhas. O Vite embutiria as de menos de 4 KB no JavaScript, em base64: quem o impede é o `no-inline` do `ui/achievements/art.ts`. */
 const MEDALS_DIR = join(import.meta.dirname, '..', 'src', 'assets', 'conquistas');
 const MEDAL_IMAGES = readdirSync(MEDALS_DIR)
@@ -234,7 +239,7 @@ for (const url of initial) {
   if (source.includes(SCENES_MARK)) {
     problems.push(`${url} contém as cenas do sub-projeto 6 ("${SCENES_MARK}"): elas têm que entrar por import() dinâmico, fora do inicial`);
   }
-  for (const { screen, mark } of [...JOURNEY_MARKS, ...ACHIEVEMENTS_MARKS, ...MAIL_MARKS, ...ADMIN_MARKS]) {
+  for (const { screen, mark } of [...JOURNEY_MARKS, ...ACHIEVEMENTS_MARKS, ...COLLECTION_MARKS, ...MAIL_MARKS, ...ADMIN_MARKS]) {
     if (source.includes(mark)) problems.push(`${url} contém ${screen} ("${mark}"): ela tem que entrar por React.lazy, fora do inicial`);
   }
   if (source.includes(ACCOUNTS_MARK)) {
@@ -351,8 +356,8 @@ for (const { screen, mark } of TUTORIAL_SCREEN_MARKS) {
   }
 }
 
-// A Jornada, as conquistas e o correio têm que existir em algum chunk que não é o inicial, pelo mesmo motivo.
-for (const { screen, mark } of [...JOURNEY_MARKS, ...ACHIEVEMENTS_MARKS, ...MAIL_MARKS, ...ADMIN_MARKS]) {
+// A Jornada, as conquistas, a coleção e o correio têm que existir em algum chunk que não é o inicial, pelo mesmo motivo.
+for (const { screen, mark } of [...JOURNEY_MARKS, ...ACHIEVEMENTS_MARKS, ...COLLECTION_MARKS, ...MAIL_MARKS, ...ADMIN_MARKS]) {
   const chunks = all.filter((path) => !initialPaths.has(path) && readFileSync(path).includes(mark));
   if (chunks.length === 0) {
     problems.push(`${screen} ("${mark}") não está em nenhum chunk carregado sob demanda: o React.lazy sumiu, ou a marca mudou`);

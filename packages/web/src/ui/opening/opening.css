@@ -138,7 +138,11 @@
 
 @media (height < 700px) {
   .peleja:has(.lj-titulo) {
-    --nome-altura: calc(50dvh - 24px - 1.95 * var(--carta) - var(--fora) - 62px);
+    --nome-altura: calc(50dvh - 24px - 1.95 * var(--carta) - var(--fora) - 70px);
+  }
+
+  .peleja:has(.lj-titulo) .peleja-quem {
+    gap: 12px;
   }
 
   .peleja-nivel .lj-titulo {
@@ -167,6 +171,13 @@
   .peleja:has(.lj-titulo) {
     --fora: 13%;
     --nome-altura: max(37dvh - 112px, 50px);
+  }
+
+  /* Estreita, ou o título mais comprido entraria no leque. */
+  .peleja-nivel .lj-titulo {
+    --bico: 9px;
+    padding-inline: 14px;
+    font-size: clamp(11px, 1.7vw, 13px);
   }
 }
 

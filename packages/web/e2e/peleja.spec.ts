@@ -1,6 +1,6 @@
 // E2E da abertura com os decks (spec 2026-12-22-busca-casual §2.4), numa sala por link. Os outros testes não a veem (a marca do
 // `playwright.config.ts`); aqui ela toca, e o sorteio da iniciativa (spec 2026-12-29-sorteio-iniciativa) vem depois dela, por cima da mesa.
-// Duas salas só: o limite é de 10 por minuto.
+// Três salas só: o limite é de 10 por minuto.
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { axe, equipPanel, failOnConsoleErrors, table, type ConsoleGuard } from './helpers.ts';
 
@@ -81,7 +81,8 @@ function misfits(page: Page): Promise<string[]> {
     const others: [string, DOMRect][] = [['a faixa', box('.peleja-faixa')], ['o aviso', box('.peleja-pular')], ...cards.map((card, i): [string, DOMRect] => [`a carta ${i}`, card])];
     for (const side of ['opponent', 'me']) {
       const name = box(`.peleja-campo[data-lado='${side}'] .nome-carimbo`);
-      const deck = box(`.peleja-campo[data-lado='${side}'] .peleja-deck`);
+      // O deck, ou a linha do nível de quem está na conta, que já o traz.
+      const deck = box(`.peleja-campo[data-lado='${side}'] :is(.peleja-deck, .peleja-nivel)`);
       if (overlap(name, deck)) found.push(`${side}: o apelido e o deck`);
       for (const [what, mine] of [['o apelido', name], ['o deck', deck]] as const) {
         if (mine.left < 0 || mine.top < 0 || mine.right > innerWidth || mine.bottom > innerHeight) found.push(`${side}: ${what} sai da tela`);
@@ -160,6 +161,49 @@ test('a abertura cabe em toda tela; quem pula vai à mesa sem encurtar a do outr
   });
   ana.console.expectClean();
   duda.console.expectClean();
+});
+
+/** O servidor do E2E não tem banco: o que cada assento traria da conta entra no caminho, como ele o mandaria. */
+async function dressSeats(page: Page, cards: Record<string, { level: number; frame: string; title: string }>): Promise<void> {
+  await page.routeWebSocket(/\/api\/rooms\/[A-Z0-9]+\/ws$/, (route) => {
+    route.connectToServer().onMessage((message) => {
+      const data = JSON.parse(String(message)) as { seats?: { nickname: string }[] };
+      data.seats = data.seats?.map((seat) => ({ ...seat, ...cards[seat.nickname] }));
+      route.send(JSON.stringify(data));
+    });
+  });
+}
+
+test('com a conta dos dois, a abertura traz a moldura e o título de cada um, e cabe em toda tela', async ({ browser }) => {
+  const [long, wide] = ['Maria Aparecida Lima', 'W'.repeat(20)] as const;
+  const cards = {
+    [long]: { level: 24, frame: 'moldura-casa', title: 'titulo-lenda-de-cordel' },
+    [wide]: { level: 50, frame: 'moldura-eclipse', title: 'titulo-quem-ri-por-ultimo' },
+  };
+  const maria = await newPlayer(browser, { look: { deck: 'cordel', race: 'bufao' } });
+  const other = await newPlayer(browser, { look: { deck: 'celestial', race: 'egipcio' } });
+  await dressSeats(maria.page, cards);
+  await maria.page.clock.install();
+  await openRoom(maria, long, other, wide);
+  await ready(maria.page).click();
+  await expect(scene(maria.page)).toHaveAttribute('data-peleja', 'full');
+  await maria.page.waitForFunction(() => document.querySelector('.peleja-voo')?.getAnimations().length === 0);
+  await maria.page.clock.pauseAt(await maria.page.evaluate(() => Date.now() + 100));
+  await maria.page.evaluate(() => {
+    for (const one of document.getAnimations()) one.cancel();
+  });
+  await expect(maria.page.getByRole('button', { name: 'Toque para pular' })).toHaveAccessibleDescription(
+    `${long}, Lenda de Cordel, Dama, nível 24, deck Cordel, contra ${wide}, Quem Ri por Último, Coringa, nível 50, deck Celestial. Hora do Duelo!`,
+  );
+  for (const [side, card] of [['me', cards[long]!], ['opponent', cards[wide]!]] as const) {
+    await expect(maria.page.locator(`.peleja-campo[data-lado='${side}'] [data-moldura='${card.frame}']`)).toBeVisible();
+  }
+  for (const [width, height] of [[360, 640], [375, 667], [390, 844], [844, 390], [667, 375], [1366, 768]] as const) {
+    await maria.page.setViewportSize({ width, height });
+    await expect.poll(() => misfits(maria.page), { message: `${width}×${height}` }).toEqual([]);
+  }
+  maria.console.expectClean();
+  other.console.expectClean();
 });
 
 test('a abertura e o sorteio da iniciativa tocam inteiros dos dois lados, com o mesmo resultado, sem comer o relógio do Equipar', async ({ browser }) => {

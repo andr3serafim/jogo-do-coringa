@@ -53,8 +53,8 @@
 - No fim da partida a barra cresce de onde estava, com a contagem (`model/xp-growth.ts`, `useXpGrowth`); com movimento reduzido, já aparece no fim.
   Ao subir, a do nível de antes enche primeiro, com o que se sabia dele (`levelBeforeGame`); se a conta não fecha, só a do novo enche.
   Entre as duas vem a comemoração (`LevelUp`), que o clique, o Enter, o espaço e o Esc pulam.
-- Na mesa, o seu retrato é a foto da conta na insígnia do nível (`ownPhoto`, no `FightHud`); sem o nível, a foto na moldura de sempre. O convidado,
-  o oponente e o replay seguem com o rosto da raça.
+- Na mesa, o seu retrato é a foto da conta na insígnia do nível, ou na moldura em uso (`ownPhoto`, no `FightHud`); sem o nível, a foto na moldura de
+  sempre. O convidado, o oponente e o replay seguem com o rosto da raça.
 - O treino é o único XP que a web declara (`useTrainingXp`, `ProgressStore.recordTraining`): só a vitória até o fim, fora do tutorial (que também
   passa `training` à mesa). O `id` é o da partida guardada, o mesmo em toda tentativa: outro sorteio pagaria de novo. Se nenhuma entrar, o XP
   se perde, e a tela diz isso.
@@ -93,6 +93,18 @@
   Mudou o painel: o `nivel.spec.ts` mede o fim mais alto e o W.O. Medalha e W.O. nunca vêm juntos: a vitória por W.O. não vale XP.
 - A Jornada pergunta de novo pelas conquistas quando a carta deu alguma, também na repetida. A espera (`.cq-espera`) guarda a altura do painel com
   três medalhas: o `conquistas.spec.ts` mede.
+
+## Coleção (`/colecao`, `src/ui/collection/`)
+
+- Do banco vêm o que a pessoa tem (`my_wallet`), o que usa (`progress.worn`) e se a loja está aberta (`progress.shop`). Da web são o nome, o desenho e a
+  origem de cada item (`model/items.ts`). O item que ela não conhece não aparece, e em uso é como se não houvesse nenhum: nunca um retrato vazio.
+- Quem veste a moldura recebe `frame` no `LevelFrame`: o Início, a Jornada, o aviso de quem saiu, o fim da partida, o placar, o sorteio da iniciativa, a
+  abertura e a coleção. A lista das patentes, a comemoração do nível e o painel seguem com as insígnias: ali o assunto é a patente.
+- A troca vale na tela na hora (`useWear`), com um pedido no ar por lugar: soltos, chegariam ao banco fora de ordem. A resposta acerta o resto do jogo
+  por `ProgressStore.noteWorn`, e só no lugar pedido.
+- O oponente vê a moldura e o título pelo assento (`seat.frame`, `seat.title`), que o servidor pergunta ao banco quando a pessoa senta: a troca vale
+  a partir da próxima sala.
+- Com a loja fechada, nada leva a `/loja`. O `colecao.spec.ts` roda contra as migrações de verdade, como o do painel.
 
 ## Correio e conta bloqueada
 

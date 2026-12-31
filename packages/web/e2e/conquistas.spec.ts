@@ -90,7 +90,7 @@ for (const theme of THEMES) {
 
     answer = bankAnswer(allPaid());
     await page.goto('/conquistas');
-    await expect(score(page)).toContainText('51 de 54 medalhas');
+    await expect(score(page)).toContainText('54 de 54 medalhas');
     await expect(page.getByText('???', { exact: true })).toHaveCount(0);
     await expectFits(page);
     guard.expectClean();

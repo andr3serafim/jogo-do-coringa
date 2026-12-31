@@ -232,9 +232,9 @@ title?: string;
 - **Armadilha:** o `setCard` volta cedo quando o nível e o apelido são os mesmos. Os dois campos novos entram nessa comparação, ou a troca nunca chega à cadeira.
 - Campos opcionais: `PROTOCOL_VERSION` e o `schema` da sala não mudam.
 
-- [ ] **Testes que falham** (`test/core/room.test.ts`, `test/worker/card.test.ts`): cartão com moldura e título → fora do lobby, a mensagem `room` traz os dois; no lobby, nenhum; só a moldura mudou → grava e avisa; voltou nula → a chave some da cadeira; cartão de outra conta → nada muda, e o alarme volta; resposta sem os campos → a sala corre
+- [x] **Testes que falham** (`test/core/room.test.ts`, `test/worker/card.test.ts`): cartão com moldura e título → fora do lobby, a mensagem `room` traz os dois; no lobby, nenhum; só a moldura mudou → grava e avisa; voltou nula → a chave some da cadeira; cartão de outra conta → nada muda, e o alarme volta; resposta sem os campos → a sala corre
   como hoje; `frame: 5` → `BAD_REPLY`.
-- [ ] Ver falhar, escrever, ver passar. Commit.
+- [x] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 7: os desenhos, os itens e o Colecionador
 
@@ -252,13 +252,13 @@ export interface Worn { frame: string | null; title: string | null }
 // Progress ganha `worn: Worn` (faltando, os dois nulos) e `shop: boolean` (faltando, falso).
 ```
 
-- [ ] Levar `borboleta`, `eclipse`, `casa` e `colecionador` do `molduras.ts` do protótipo para o gerador, sem mudar o desenho. Serpente e Ametista ficam na pasta do protótipo. Rodar `guizos.ts` e `insignias.ts` de novo não muda nenhum arquivo deles: `git status` vazio.
-- [ ] Olhar as três a 72, 52 e 44 px nos fundos verde, rosa e papel, ao lado do protótipo. Nenhum WebP passa de 45 KB.
-- [ ] **Testes que falham:** `items.test.ts`: os seis do catálogo e os cinco ganhos têm nome, `label` e imagem que existe em `src/assets/guizos/`; `itemOf('titulo-cem-risos', 'frame')` é nulo; `prizeText` com moldura diz "a Moldura da Casa". `progress.test.ts`: resposta da E4 → `worn` vazio e `shop` falso; `worn` torto → vazio, sem derrubar o resto.
-- [ ] O contrato, com `*_loja.sql` lido do disco: todo `id` do catálogo da loja está em `items.ts`, com `from: 'shop'`.
-- [ ] O Colecionador, figura e texto no mesmo commit: `bankCatalog()` soma o que o `*_loja.sql` acrescenta. `achievements-catalog.test.ts` casa as 32, com ele no fim do grupo Casa, e o placar passa a 54 medalhas; `achievements-art.test.ts` acha as 32 figuras, e nada
+- [x] Levar `borboleta`, `eclipse`, `casa` e `colecionador` do `molduras.ts` do protótipo para o gerador, sem mudar o desenho. Serpente e Ametista ficam na pasta do protótipo. Rodar `guizos.ts` e `insignias.ts` de novo não muda nenhum arquivo deles: `git status` vazio.
+- [x] Olhar as três a 72, 52 e 44 px nos fundos verde, rosa e papel, ao lado do protótipo. Nenhum WebP passa de 45 KB.
+- [x] **Testes que falham:** `items.test.ts`: os seis do catálogo e os cinco ganhos têm nome, `label` e imagem que existe em `src/assets/guizos/`; `itemOf('titulo-cem-risos', 'frame')` é nulo; `prizeText` com moldura diz "a Moldura da Casa". `progress.test.ts`: resposta da E4 → `worn` vazio e `shop` falso; `worn` torto → vazio, sem derrubar o resto.
+- [x] O contrato, com `*_loja.sql` lido do disco: todo `id` do catálogo da loja está em `items.ts`, com `from: 'shop'`.
+- [x] O Colecionador, figura e texto no mesmo commit: `bankCatalog()` soma o que o `*_loja.sql` acrescenta. `achievements-catalog.test.ts` casa as 32, com ele no fim do grupo Casa, e o placar passa a 54 medalhas; `achievements-art.test.ts` acha as 32 figuras, e nada
   sobrando. Os textos: "A prateleira já está pequena." e "Ter 3 itens para sempre", com a meta de cada grau.
-- [ ] Ver falhar, escrever, `vitest --clearCache`, ver passar. Commit.
+- [x] Ver falhar, escrever, `vitest --clearCache`, ver passar. Commit.
 
 ### Tarefa 8: a moldura em todo retrato
 
@@ -268,9 +268,9 @@ export interface Worn { frame: string | null; title: string | null }
 |---|---|
 | `UserMenu` (Início), `LeaveNotice`, `Journey` ("Seu nível"), `XpResult` (fim), `FightHud` (seu lado), `InitiativeDraw` (seu lado) | `Journey` (lista das patentes), `LevelUp` (comemoração), `AdminPanel` |
 
-- [ ] **Testes que falham** (`level.test.tsx` e o de cada tela da tabela): com moldura, sem moldura e com um id desconhecido; as três da direita, com a insígnia mesmo com moldura em uso; o nome do botão do Início segue "Sua conta: nível 11, Cavaleiro"; subir de nível no fim da partida mostra a insígnia nova na comemoração e a moldura no painel.
-- [ ] O retrato da mesa rachado, com a insígnia da Defesa Absoluta e com a aura da iniciativa: conferir no navegador, com a Casa e a Borboleta, em 360 × 640 e 1366 × 768. Nada cobre a placa do nível.
-- [ ] Ver falhar, escrever, ver passar. Commit.
+- [x] **Testes que falham** (`level.test.tsx` e o de cada tela da tabela): com moldura, sem moldura e com um id desconhecido; as três da direita, com a insígnia mesmo com moldura em uso; o nome do botão do Início segue "Sua conta: nível 11, Cavaleiro"; subir de nível no fim da partida mostra a insígnia nova na comemoração e a moldura no painel.
+- [x] O retrato da mesa rachado, com a insígnia da Defesa Absoluta e com a aura da iniciativa: conferir no navegador, com a Casa e a Borboleta, em 360 × 640 e 1366 × 768. Nada cobre a placa do nível.
+- [x] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 9: a abertura e a Jornada
 
@@ -279,8 +279,8 @@ export interface Worn { frame: string | null; title: string | null }
 - Na abertura, a fita fica acima da patente, e o leitor de tela ouve o título depois do apelido: "Bia, Carta na Manga, Cavaleiro, nível 11, deck Humano, contra Caio…".
 - Sem nível na cadeira (convidado, XP desligado, banco sem resposta), a abertura fica como hoje: sem retrato e sem fita.
 
-- [ ] **Testes que falham** (`opening.test.ts`, `opening.test.tsx`, `room-opening.test.tsx`, `journey.test.tsx`): os dois com tudo; só um; contra convidado; id desconhecido; a frase inteira; na Jornada, a fita embaixo de "Nível 11".
-- [ ] Apelidos de 20 letras e "Lenda de Cordel" dos dois lados em 360 × 640, 390 × 844 e 1366 × 768: nada cortado, nada empurra o leque. Ver falhar, escrever, ver passar. Commit.
+- [x] **Testes que falham** (`opening.test.ts`, `opening.test.tsx`, `room-opening.test.tsx`, `journey.test.tsx`): os dois com tudo; só um; contra convidado; id desconhecido; a frase inteira; na Jornada, a fita embaixo de "Nível 11".
+- [x] Apelidos de 20 letras e "Lenda de Cordel" dos dois lados em 360 × 640, 390 × 844 e 1366 × 768: nada cortado, nada empurra o leque. Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 10: a tela `/colecao`
 
@@ -300,16 +300,16 @@ noteWorn(worn: Worn): void;
 - Bloqueada (`BlockedPanel`), guizos desligados (à Jornada, com `replace`) e troca de conta (`key`) seguem a tela das conquistas. **O convidado, não:** lá ele vai para a Jornada, e aqui lê o texto do item 2 de "O que falta o autor aprovar".
 - "Ir à loja" e a porta da Loja só com `progress.shop`. A mochila diz "Em uso." e "Na sua coleção." em molduras e títulos; o ovo segue "Por enquanto, fechado."
 
-- [ ] **Testes que falham, a tela** (`collection.test.tsx`): conta nova, só "Insígnia" e "Sem título"; com cinco itens, só eles, com "Da loja", "Da Carta do dia" ou "De conquista"; a em uso marcada; o palco com o apelido, a moldura, o título, a patente e o deck; o teclado anda nos rádios; axe limpo.
-- [ ] **Testes que falham, trocar:** toque → muda na hora e pede uma vez; Borboleta e logo Eclipse, com a primeira resposta presa → depois dela sai só o pedido da Eclipse, e a tela nunca volta à Borboleta; sem resposta → volta, com o aviso; o Início e a Jornada já mostram a nova sem recarregar.
-- [ ] **Testes que falham, os estados:** carregando, sem conexão com "Tentar de novo", convidado, bloqueada, guizos desligados e loja desligada, também na Jornada (uma porta e duas).
-- [ ] Ver falhar, escrever, ver passar. Commit.
+- [x] **Testes que falham, a tela** (`collection.test.tsx`): conta nova, só "Insígnia" e "Sem título"; com cinco itens, só eles, com "Da loja", "Da Carta do dia" ou "De conquista"; a em uso marcada; o palco com o apelido, a moldura, o título, a patente e o deck; o teclado anda nos rádios; axe limpo.
+- [x] **Testes que falham, trocar:** toque → muda na hora e pede uma vez; Borboleta e logo Eclipse, com a primeira resposta presa → depois dela sai só o pedido da Eclipse, e a tela nunca volta à Borboleta; sem resposta → volta, com o aviso; o Início e a Jornada já mostram a nova sem recarregar.
+- [x] **Testes que falham, os estados:** carregando, sem conexão com "Tentar de novo", convidado, bloqueada, guizos desligados e loja desligada, também na Jornada (uma porta e duas).
+- [x] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 11: fechar a Entrega 2
 
-- [ ] `/privacidade`; `packages/web/CLAUDE.md` (o que é do banco e o que é da web; a lista de quem recebe `frame`); smoke com a marca da tela (`co-palco`) fora do JavaScript inicial.
-- [ ] `mockAccount` ganha `worn` e `shop`. E2E `colecao.spec.ts`, contra as migrações de verdade (`e2e/bank-rpc.ts`): trocar moldura e título, recarregar e continuar; as medidas em 360 × 640, 390 × 844 e 1366 × 768, nos dois temas, sem rolagem de lado e limpas no axe. No `peleja.spec.ts`, a abertura com a moldura e o título dos dois.
-- [ ] Advisor, push e PR. Esperado: `check` e `e2e` verdes. Merge.
+- [x] `/privacidade`; `packages/web/CLAUDE.md` (o que é do banco e o que é da web; a lista de quem recebe `frame`); smoke com a marca da tela (`co-palco`) fora do JavaScript inicial.
+- [x] `mockAccount` ganha `worn` e `shop`. E2E `colecao.spec.ts`, contra as migrações de verdade (`e2e/bank-rpc.ts`): trocar moldura e título, recarregar e continuar; as medidas em 360 × 640, 390 × 844 e 1366 × 768, nos dois temas, sem rolagem de lado e limpas no axe. No `peleja.spec.ts`, a abertura com a moldura e o título dos dois.
+- [x] Advisor, push e PR. Esperado: `check` e `e2e` verdes. Merge.
 - [ ] **Com o sim do autor:** publicar com `pnpm deploy:server`. Conferir com a conta dele: `/colecao` abre, o deck se troca, e o Início, a mesa e a abertura seguem com a insígnia. Se a conta já tiver um item, usá-lo e vê-lo na abertura; se não, essa prova fica para a virada.
 
 ---
