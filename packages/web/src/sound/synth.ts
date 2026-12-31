@@ -513,6 +513,44 @@ const RECIPES: Record<Cue, (voices: Voices) => void> = {
     tone({ wave: 'sine', from: 1976, at: arrive, length: 0.35, peak: 0.06 });
     tone({ wave: 'sine', from: 2637, at: arrive + 0.06, length: 0.3, peak: 0.05 });
   },
+  // Os efeitos (spec 2026-12-31-efeitos-rpg), curtos e na família da cura: madeira e sopro, sem susto. O Veneno: três bolhas que sobem.
+  veneno: ({ tone, noise }) => {
+    [196, 247, 311].forEach((hz, i) => tone({ wave: 'sine', from: hz, to: hz * 1.7, at: i * 0.09, attack: 0.012, length: 0.13, peak: 0.2 - i * 0.03 }));
+    noise({ filter: 'lowpass', from: 700, to: 220, length: 0.35, peak: 0.07 });
+  },
+  // A gota do Veneno, na chegada à barra (o voo é mudo, como o da cura): a gota que pinga e o tom que cede.
+  'veneno-gota': ({ tone }) => {
+    const arrive = s(HEAL_MOTION.arriveAt);
+    tone({ wave: 'sine', from: 420, to: 900, at: arrive, attack: 0.008, length: 0.09, peak: 0.2 });
+    [330, 311].forEach((hz, i) => tone({ wave: 'triangle', from: hz, to: hz * 0.89, at: arrive + 0.05 + i * 0.09, length: 0.32, peak: 0.12 }));
+  },
+  // A Morte: dois ossos que batem e o sino surdo por baixo.
+  morte: ({ tone, noise }) => {
+    [0, 0.08].forEach((at) => noise({ filter: 'bandpass', from: 1500 - at * 3000, q: 6, at, length: 0.05, peak: 0.24 }));
+    tone({ wave: 'triangle', from: 147, at: 0.1, attack: 0.012, length: 0.45, peak: 0.16 });
+    tone({ wave: 'sine', from: 73, at: 0.1, attack: 0.02, length: 0.5, peak: 0.2 });
+  },
+  // O Silêncio: um murmúrio que é cortado no meio.
+  silencio: ({ tone, noise }) => {
+    noise({ filter: 'bandpass', from: 500, to: 900, q: 2, attack: 0.12, length: 0.24, peak: 0.16 });
+    tone({ wave: 'sine', from: 170, to: 70, at: 0.24, attack: 0.008, length: 0.16, peak: 0.3 });
+  },
+  // O gelo que fecha: três cristais, do mais agudo ao mais grave, e o sopro frio.
+  gelo: ({ tone, noise }) => {
+    [2349, 1976, 1568].forEach((hz, i) => tone({ wave: 'sine', from: hz, at: i * 0.07, length: 0.5 - i * 0.08, peak: 0.07 }));
+    noise({ filter: 'highpass', from: 5200, to: 2600, attack: 0.1, length: 0.42, peak: 0.07 });
+  },
+  // O gelo que quebra: o estalo e os cacos.
+  'gelo-quebra': ({ tone, noise }) => {
+    noise({ filter: 'highpass', from: 2800, length: 0.07, peak: 0.22 });
+    [2637, 3136, 2093, 2794].forEach((hz, i) => tone({ wave: 'sine', from: hz, at: 0.05 + i * 0.045, length: 0.16, peak: 0.06 }));
+  },
+  // A Purificação: a quinta que abre e o brilho que sobe.
+  pureza: ({ tone, noise }) => {
+    [523, 784].forEach((hz) => tone({ wave: 'triangle', from: hz, attack: 0.03, length: 0.6, peak: 0.12 }));
+    [1568, 2093, 2637].forEach((hz, i) => tone({ wave: 'sine', from: hz, at: 0.08 + i * 0.07, length: 0.36, peak: 0.06 }));
+    noise({ filter: 'highpass', from: 4000, to: 7000, attack: 0.15, length: 0.4, peak: 0.04 });
+  },
   // O golpe final (bloco B dos pontos do playtest, ponto 15): o golpe comum com congelamento. O estalo seco do contato, quando a mesa
   // congela, e o baque quando ela solta (o do golpe forte, um pouco mais fundo e mais longo).
   'golpe-final': ({ tone, noise }) => {
@@ -788,6 +826,13 @@ const SEND: Record<Cue, number> = {
   'reflect-cancelado': 0.2,
   ressurreicao: 0.4,
   cura: 0.15,
+  veneno: 0.12,
+  'veneno-gota': 0.15,
+  morte: 0.25,
+  silencio: 0.04,
+  gelo: 0.3,
+  'gelo-quebra': 0.2,
+  pureza: 0.35,
   'golpe-final': 0.2,
   'abertura-titulo': 0.4,
   'peleja-pano': 0.1,

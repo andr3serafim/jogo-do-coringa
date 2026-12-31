@@ -12,6 +12,8 @@ import {
   REVEAL_STAGGER_MS,
   paceBeatsMs,
   paceMs,
+  EFFECT_MOMENT_MS,
+  ICE_BREAK_MS,
   MOMENT_PLAYS,
   MOMENT_TAIL_PLAYS,
   ROW_EXIT_MS,
@@ -74,7 +76,7 @@ describe('folga da ativação do Mausoléu', () => {
 
 describe('o momento da especial do oponente (bloco A do playtest, ponto 1)', () => {
   it('as seis jogadas especiais, e os tempos do primeiro e dos seguintes', () => {
-    expect([...MOMENT_PLAYS].sort()).toEqual(['BuffPlayed', 'BuffStolen', 'CardStolen', 'GuardPlayed', 'Sacrificed', 'TrapUsed']);
+    expect([...MOMENT_PLAYS].sort()).toEqual(['BuffPlayed', 'BuffStolen', 'CardStolen', 'EffectCast', 'GuardPlayed', 'Sacrificed', 'TrapUsed']);
     expect(SPECIAL_MOMENT_MS).toEqual({ first: 1_600, next: 1_100 });
   });
 
@@ -234,6 +236,13 @@ describe('a folga da cura (decisoes.md 2026-11-23 (9) e (10))', () => {
     expect(stepAllowanceMs([buff('p2'), healed(5)], 'p1')).toBe(SPECIAL_MOMENT_MS.first + HEAL_MS);
     expect(stepAllowanceMs([{ type: 'Exodia' } as GameEvent, healed(5), healed(5)], null)).toBe(SCENE_ALLOWANCE_CAP_MS);
   });
+
+  it('o Veneno que age no passo de uma cena cabe inteiro: o teto dele é o maior', () => {
+    const poison: GameEvent = { type: 'PoisonTicked', player: 'p1', damage: 50, left: 1 };
+    const scene = { type: 'Resurrected' } as GameEvent;
+    expect(stepAllowanceMs([healed(5), healed(5), scene, poison], null)).toBe(stepAllowanceMs([healed(5), healed(5), scene], null) + stepAllowanceMs([poison], null));
+    expect(stepAllowanceMs([healed(5), healed(5), scene, poison], null)).toBeGreaterThan(SCENE_ALLOWANCE_CAP_MS);
+  });
 });
 
 const exit = (player: 'p1' | 'p2', row: 'ATK' | 'DEF'): GameEvent => ({
@@ -384,5 +393,32 @@ describe('o ritmo de leitura (2026-12-14)', () => {
     expect(stepAllowanceMs([{ type: 'Exodia', player: 'p2' }, damage('p2', 'p1')], 'p1')).toBe(SCENE_MS.Exodia! + 1_100);
     expect(stepAllowanceMs([{ type: 'DeckReshuffled', count: 9 }], null)).toBe(RESHUFFLE_MS);
     expect(stepAllowanceMs([initiative()], null)).toBe(INITIATIVE_BANNER_MS);
+  });
+});
+
+describe('os efeitos (spec 2026-12-31-efeitos-rpg)', () => {
+  const cast: GameEvent = { type: 'EffectCast', player: 'p2', target: 'p1', effect: 'POISON', cards: [face('a1'), face('j1')] };
+  const drip = (player: 'p1' | 'p2'): GameEvent => ({ type: 'PoisonTicked', player, damage: 50, left: 1 });
+  const rot = (player: 'p1' | 'p2'): GameEvent => ({ type: 'DeathTicked', player, cards: ['n1'], dead: [], left: 1 });
+
+  it('o lançamento do oponente dá sempre o momento dele, e o seu não espera', () => {
+    expect(momentsMs([cast, cast], 'p1')).toEqual({ ms: 2 * EFFECT_MOMENT_MS, count: 2 });
+    expect(momentsMs([cast], 'p2').ms).toBe(0);
+  });
+
+  it('a gota do Veneno dá a folga da cura, e só o gelo tem batida no fim', () => {
+    expect(healsMs([drip('p1'), drip('p2')])).toBe(2 * HEAL_MS);
+    expect(paceMs([{ type: 'EffectEnded', player: 'p1', effect: 'FREEZE', reason: 'TIME', row: 'ATK' }], 'p1')).toBe(ICE_BREAK_MS);
+    expect(paceMs([{ type: 'EffectEnded', player: 'p1', effect: 'POISON', reason: 'TIME' }], 'p1')).toBe(0);
+  });
+
+  it('o pior começo de rodada, com os dois envenenados e baixados e os gelos no fim, cabe inteiro na folga do servidor', () => {
+    const thaw = (['p1', 'p2'] as const).flatMap((player) => (['ATK', 'DEF'] as const).map((row): GameEvent => ({ type: 'EffectEnded', player, effect: 'FREEZE', reason: 'TIME', row })));
+    const events: GameEvent[] = [{ type: 'RoundStarted', round: 9, kind: 'ATTACK' }, drip('p1'), drip('p2'), rot('p1'), rot('p2'), { type: 'TurnStarted', player: 'p1' }];
+    const pace = (list: GameEvent[]) => PACE_MS.RoundStarted! + PACE_MS.TurnStarted! + 2 * PACE_MS.DeathTicked! + (list.length - 6) * ICE_BREAK_MS;
+    expect(stepAllowanceMs(events, null)).toBe(2 * HEAL_MS + pace(events));
+    // Com os quatro gelos no mesmo passo, o ritmo encosta no teto dele e encolhe na proporção: nada fica de fora.
+    expect(paceMs([...thaw, ...events], null)).toBeLessThanOrEqual(6_000);
+    expect(paceBeatsMs([...thaw, ...events], 'p1').every((ms, i) => ms > 0 || [...thaw, ...events][i]!.type === 'PoisonTicked')).toBe(true);
   });
 });

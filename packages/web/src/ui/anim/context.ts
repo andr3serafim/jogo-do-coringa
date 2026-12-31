@@ -1,12 +1,13 @@
 // O que o palco (`Stage`) diz ao resto da mesa enquanto toca as batidas (spec §4): se há batida em curso, quando cada
 // carta começa a se mexer, os efeitos da batida de agora e a fase da contagem dos números. Fora de um `Stage` (os
 // testes de vista, a carta solta) vale o `IDLE_ANIM`: sem batida, sem atraso, sem efeito.
-import type { Card, PlayerId, PlayerView } from '@coringa/engine';
+import type { Card, PlayerEffects, PlayerId, PlayerView } from '@coringa/engine';
 import { createContext, useContext } from 'react';
 import type { Ribbon } from '../../model/copy.ts';
 import type { Blow } from '../../model/blow.ts';
 import type { BlowLight, Shining } from '../../model/blow-motion.ts';
 import { NO_EFFECTS, type BeatEffects } from '../../model/effects.ts';
+import { stillEffects, type EffectsShown } from '../../model/effects-shown.ts';
 import type { MausoleumPile, MausoleumPose, MausoleumTally } from '../../model/mausoleum-motion.ts';
 import { IDLE_TOTALS, type TotalsClock } from '../../model/scoreboard.ts';
 
@@ -43,6 +44,9 @@ export interface BlowView extends Blow {
   /** O campo que treme: o de quem apanhou no seu acerto; o seu, no dano em você só sem a vinheta; nenhum na defesa. */
   shake: PlayerId | null;
 }
+
+/** Nenhuma queda da Morte por mostrar. */
+export const NO_DEATH = { ahead: 0, now: false } as const;
 
 export const IDLE_LIFE: LifeCount = { playing: false, done: 0, step: 0, ms: 0, total: 0 };
 
@@ -148,6 +152,10 @@ export interface Anim {
   insignia(player: PlayerId, active: boolean): boolean;
   /** O Roubo de vida de `player` (regras 27): como a insígnia, a marca liga na faixa dele, depois da cena do Ataque Absoluto (`lifeStealShown`). */
   lifeSteal(player: PlayerId, active: boolean): boolean;
+  /** Os efeitos ativos de `player` na batida de agora (`effectsShown`); `after` são os da `view`, que valem com a mesa parada. */
+  effects(player: PlayerId, after: PlayerEffects | undefined): EffectsShown;
+  /** A Morte na carta `id`: quanto o número ainda está acima do da `view`, e se ele cai agora (`deathShown`). */
+  death(id: string): { ahead: number; now: boolean };
   /**
    * O retrato de `player` racha (sub-projeto 6 §7.3; decisoes.md 2026-11-07 (3), B2). `lost` diz se a `view` acabou com a Exódia do outro
    * ou pela vida: parado, vale ele; com as batidas tocando, a partir do instante da batida fatal (`crackAt` na Exódia, o impacto no golpe
@@ -204,6 +212,8 @@ export const IDLE_ANIM: Anim = {
   life: () => IDLE_LIFE,
   insignia: (_player, active) => active,
   lifeSteal: (_player, active) => active,
+  effects: (_player, after) => stillEffects(after),
+  death: () => NO_DEATH,
   defeated: (_player, lost) => lost,
   drained: (_player, lost) => lost,
   desolated: (_key, stored) => stored,

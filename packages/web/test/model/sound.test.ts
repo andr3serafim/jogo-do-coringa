@@ -315,6 +315,11 @@ describe('cueOf: o mapa batida → pista dos sons', () => {
   describe('os outros eventos não têm pista', () => {
     // Os tipos que podem soar (alguns só em certa condição, testada acima). Todo o resto é mudo.
     const SOUNDING = new Set<GameEvent['type']>([
+      'EffectCast',
+      'PoisonTicked',
+      'DeathTicked',
+      // Só o gelo, que quebra: `effects-shown.test.ts`.
+      'EffectEnded',
       'CardsDealt',
       'CardsPlaced',
       'BuffPlayed',
