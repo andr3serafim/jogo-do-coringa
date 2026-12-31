@@ -25,7 +25,7 @@ describe('PlayArt', () => {
     const el = art(key);
     expect(el).toHaveAttribute('aria-hidden', 'true');
     expect(el.querySelector(`[data-arte="${figure}"]`)).not.toBeNull();
-    // A letra (J, Q, K, A) é desenho dentro do SVG; fora dele, nenhum texto. A exceção são os rótulos do Capturar (pedido do autor,
+    // A letra (J, Q, K, A) é desenho dentro do SVG; fora dele, nenhum texto. A exceção são os rótulos do Roubo (pedido do autor,
     // 2026-12-10 e 2026-12-11), que o teste do Roubo confere: tirados eles, o resto segue mudo.
     const drawn = el.cloneNode(true) as HTMLElement;
     for (const label of drawn.querySelectorAll('[data-rotulo-captura]')) label.remove();
@@ -41,31 +41,35 @@ describe('PlayArt', () => {
 
   it('a marca do canto (decisoes.md 2026-12-02 (2); o contorno, 2026-12-11): o mesmo "+" vermelho contornado de papel no J, na Q e no K, sem o "^^" verde', () => {
     for (const [key, count] of [['PLAY_J', null], ['PLAY_Q', null], ['PLAY_K:1', null], ['PLAY_K:2', 2]] as const) {
-      expect(art(key, count).querySelector('[data-mais][fill="var(--color-vermelho)"][stroke*="var(--color-papel)"]')).not.toBeNull();
+      expect(art(key, count).querySelectorAll('[data-mais]')).toHaveLength(1);
+      expect(art(key, count).querySelector('[data-mais] path[stroke="var(--color-papel)"]')).not.toBeNull();
       expect(art(key, count).querySelector('[stroke="var(--color-cura)"]')).toBeNull();
     }
   });
 
-  it('o Roubo: "CAPTURAR PARA", a espada em pé de prata (Ataque) ou o escudo azul (Defesa) e o nome da fileira embaixo', () => {
+  it('o Roubo: "ROUBAR P/" (pedido do autor, 2026-12-31), a espada em pé de prata (Ataque) ou o escudo azul (Defesa) e o nome da fileira embaixo', () => {
     // Os rótulos são texto HTML do botão, fora do desenho (pedido do autor, 2026-12-10 e 2026-12-11): no SVG de 24 eles não cabiam legíveis.
     const labels = (el: Element) => [...el.querySelectorAll('[data-rotulo-captura]')].map((label) => label.textContent);
     const atk = art('STEAL:ATK');
-    expect(labels(atk)).toEqual(['CAPTURAR PARA', 'ATAQUE']);
+    expect(labels(atk)).toEqual(['ROUBAR P/', 'ATAQUE']);
     expect(atk.querySelector('[data-captura="ATK"]')).not.toBeNull();
     expect(atk.querySelectorAll('text')).toHaveLength(0);
-    expect(atk.querySelectorAll('svg[data-arte="roubo-ataque"] path[fill="var(--color-prata)"]')).toHaveLength(1);
+    expect(atk.querySelector('svg[data-arte="roubo-ataque"] [data-traco="espada"]')).not.toBeNull();
+    expect(atk.querySelector('[data-traco="escudo"]')).toBeNull();
     const def = art('STEAL:DEF');
-    expect(labels(def)).toEqual(['CAPTURAR PARA', 'DEFESA']);
+    expect(labels(def)).toEqual(['ROUBAR P/', 'DEFESA']);
     expect(def.querySelector('[data-captura="DEF"]')).not.toBeNull();
     expect(def.querySelectorAll('text')).toHaveLength(0);
-    expect(def.querySelector('svg[data-arte="roubo-defesa"] path[fill="var(--color-azul)"]')).not.toBeNull();
+    expect(def.querySelector('svg[data-arte="roubo-defesa"] [data-traco="escudo"]')).not.toBeNull();
+    expect(def.querySelector('[data-traco="espada"]')).toBeNull();
   });
 
   it('o Roubo S+ (spec 2026-12-03-roubo-s-mais §8, a Lâmina): duas cartas A sobrepostas e o selo S+ de tinta e ouro no canto', () => {
     const el = art('SUPER_STEAL');
-    expect([...el.querySelectorAll('text')].map((t) => t.textContent)).toEqual(['A', 'A', 'S+']);
-    expect(el.querySelectorAll('rect[fill="var(--color-papel)"]')).toHaveLength(2);
-    expect(el.querySelector('[data-selo-s-mais] circle[fill="var(--color-tinta)"][stroke="var(--color-ouro)"]')).not.toBeNull();
+    // As letras são traço, não `<text>`: o contorno sai igual em todo navegador.
+    expect(el.querySelectorAll('text')).toHaveLength(0);
+    expect(el.querySelectorAll('[data-traco="carta"]')).toHaveLength(2);
+    expect(el.querySelectorAll('[data-selo-s-mais]')).toHaveLength(1);
   });
 
   it('o número de K: só com mais de uma opção de K', () => {

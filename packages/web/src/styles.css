@@ -2845,69 +2845,69 @@ span:has(> [data-total]) > svg {
   }
 
   /*
-   * O Capturar (o Roubo; pedido do autor 2026-12-11): uma carta dentro do carimbo de tinta, do mesmo tamanho dos outros quadrados. Cobre o
-   * respiro do carimbo até a borda (`inset` negativo). O brilho atrás da figura vem da cor da fileira de destino: o vermelho do Ataque, o
-   * azul da Defesa. Sem a faixa da cor no pé (retirada a pedido do autor, 2026-12-16). O relevo do carimbo aparece por baixo (o fundo aqui é
-   * só o brilho).
+   * O Roubo (pedido do autor 2026-12-11): uma carta dentro do carimbo de tinta, do mesmo tamanho dos outros quadrados. Cobre o respiro do
+   * carimbo até a borda (`inset` negativo). O filete duplo fecha a carta, e o relevo do carimbo aparece por baixo: sem brilho de cor atrás da
+   * figura (retirado a pedido do autor, 2026-12-31) nem faixa no pé (2026-12-16).
    */
   .captura {
-    --captura-cor: var(--color-vermelho);
     position: absolute;
     inset: -2px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: space-between;
-    padding: 4px 1px 5px;
+    padding: 5px 1px 6px;
     overflow: hidden;
-    /* O brilho é leve (12%, pedido do autor): tinge a tinta sem competir com a figura. */
-    background: radial-gradient(circle at 50% 52%, color-mix(in oklab, var(--captura-cor) 12%, transparent) 0, transparent 58%);
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-ouro) 45%, transparent);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklab, var(--color-ouro) 70%, transparent),
+      inset 0 0 0 2.5px var(--color-tinta),
+      inset 0 0 0 3.25px color-mix(in oklab, var(--color-ouro) 35%, transparent);
     color: var(--color-papel);
   }
 
-  .captura[data-captura='DEF'] {
-    --captura-cor: var(--color-azul);
-  }
-
-  /* "CAPTURAR PARA": a fonte de texto estreita (o eixo `wdth` do Archivo), para caber nos 58 px de dentro do quadrado do celular. */
+  /* "ROUBAR P/": a fonte de texto estreita (o eixo `wdth` do Archivo), para caber nos 58 px de dentro do quadrado do celular. */
   .captura-rotulo {
     font-family: var(--font-texto);
-    font-size: 7px;
+    font-size: 8.5px;
     font-weight: 800;
-    font-stretch: 75%;
-    letter-spacing: 0.04em;
+    font-stretch: 85%;
+    letter-spacing: 0.05em;
+    word-spacing: 0.15em;
     line-height: 1;
     white-space: nowrap;
   }
 
   .captura-figura {
-    width: 26px;
-    height: 26px;
+    width: 30px;
+    height: 30px;
     flex: none;
+    margin-block: -1px 0;
   }
 
   /* "ATAQUE", "DEFESA": o tipo de madeira dos títulos. */
   .captura-fileira {
+    color: var(--color-ouro);
     font-family: var(--font-madeira);
-    font-size: 9px;
+    font-size: 9.5px;
     letter-spacing: 0.03em;
     line-height: 1;
     white-space: nowrap;
+    text-shadow: 0 1.5px 0 rgb(0 0 0 / 0.7);
   }
 
   @media (width >= theme(--breakpoint-pc)) {
     .captura-rotulo {
-      font-size: 8px;
+      font-size: 9.5px;
     }
 
     .captura-figura {
-      width: 30px;
-      height: 30px;
+      width: 35px;
+      height: 35px;
+      margin-block: -2px 1px;
     }
 
     .captura-fileira {
-      font-size: 10.5px;
+      font-size: 11px;
     }
   }
 
@@ -3054,8 +3054,13 @@ span:has(> [data-total]) > svg {
 
   /* A luz das jogadas especiais (pedidos do autor, 2026-12-22 e 23): um ponto de luz com um rastro leve dá a volta na borda, no sentido horário.
      Quem gira é o cone de luz, por baixo de uma máscara que só deixa a borda à vista: só `rotate`, sem cor chapada nem moldura parada. O
-     `inset` negativo cobre a borda do carimbo; o cone é um quadrado que passa da diagonal também do botão largo. */
+     `inset` negativo cobre a borda do carimbo; o cone é um quadrado que passa da diagonal também do botão largo.
+     A cor é a do ouro; nos combos, a do efeito (`data-luz-combo`, pedido do autor, 2026-12-31): `--luz` é o rastro e `--luz-ponta`, a ponta quase
+     branca nela. */
   .carimbo-luz {
+    --luz: #f5c238;
+    --luz-ponta: rgb(255 240 190 / 0.95);
+    --luz-forca: 50%;
     position: absolute;
     inset: -3px;
     padding: 3px;
@@ -3076,12 +3081,36 @@ span:has(> [data-total]) > svg {
     translate: -50% -50%;
     background: conic-gradient(
       transparent 0 58%,
-      rgb(245 194 56 / 0.12) 68%,
-      rgb(245 194 56 / 0.5) 86%,
-      rgb(255 240 190 / 0.95) 97%,
+      color-mix(in srgb, var(--luz) 12%, transparent) 68%,
+      color-mix(in srgb, var(--luz) var(--luz-forca), transparent) 86%,
+      var(--luz-ponta) 97%,
       transparent 100%
     );
     animation: luz-especial 3.6s linear infinite;
+  }
+
+  .carimbo[data-luz-combo] > .carimbo-luz {
+    --luz-forca: 75%;
+  }
+
+  .carimbo[data-luz-combo='devastacao'] > .carimbo-luz {
+    --luz: #ff7d26;
+    --luz-ponta: #ffe2c2;
+  }
+
+  .carimbo[data-luz-combo='reflect'] > .carimbo-luz {
+    --luz: #c3cfd8;
+    --luz-ponta: #fff;
+  }
+
+  .carimbo[data-luz-combo='anular'] > .carimbo-luz {
+    --luz: #e2513f;
+    --luz-ponta: #ffd0c4;
+  }
+
+  .carimbo[data-luz-combo='mausoleu'] > .carimbo-luz {
+    --luz: #3f8cff;
+    --luz-ponta: #d5e7ff;
   }
 
   @keyframes luz-especial {

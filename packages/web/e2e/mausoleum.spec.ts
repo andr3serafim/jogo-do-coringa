@@ -125,7 +125,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
       await expect(grave).toHaveAttribute('data-mausoleu', '');
       await expect(page.getByRole('button', { name: /^Mausoléu permanente:/ })).toBeVisible();
       await expectWhollyInView(page, { marca: page.getByRole('button', { name: /^Mausoléu permanente:/ }) });
-      await expect(grave.locator('[data-arte-mausoleu] .mausoleu-medalhao svg')).toHaveCount(1);
+      await expect(grave.locator('[data-arte-mausoleu] > svg')).toHaveCount(1);
       await expect(page.locator('[data-palco]')).not.toHaveAttribute('data-ocupado');
       const layout = await grave.evaluate((el) => {
         const band = el.closest('section')!;

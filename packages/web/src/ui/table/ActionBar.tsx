@@ -49,8 +49,8 @@ import { blockedRole, fusionWildCountOf, kingCountOf, type CardPlay, type Target
 import type { Notice } from '../../model/session.ts';
 import { useAnim } from '../anim/context.ts';
 import { useLitButton, useTableUi } from './context.ts';
-import { MAIN_ICON, TileButton } from './controls.tsx';
-import { AttackIcon, CancelIcon, CancelReflectIcon, DefenseIcon, DevastateIcon, EmptyHandIcon, EndTurnIcon, ExtraDrawIcon, ReflectIcon } from './icons.tsx';
+import { COMBO_ICON, lightOf, MAIN_ICON, TileButton } from './controls.tsx';
+import { AttackIcon, CancelIcon, CancelReflectIcon, DevastateIcon, EmptyHandIcon, EndTurnIcon, ExtraDrawIcon, ReflectIcon } from './icons.tsx';
 import { resurrectDetailText, type TableNames } from './labels.ts';
 import { PlayArt } from './PlayArt.tsx';
 import { PassButton, ReactionNotice } from './ReactionPanel.tsx';
@@ -172,6 +172,7 @@ export function ActionBar(props: ActionBarProps) {
             <li key={option.key} className="flex-none">
               <TileButton
                 tone="especial"
+                light={lightOf(option.key)}
                 label={option.label}
                 detail={option.key === 'SUPER_STEAL' ? SUPER_STEAL_DETAIL : undefined}
                 icon={<PlayArt play={option} kingCount={kingCountOf(option, cardPlays)} fusionWildCount={fusionWildCountOf(option, cardPlays)} />}
@@ -463,6 +464,7 @@ function OwnPlays({ view, names, plays, disabled, onSend, onResurrect }: ActionB
       <TileButton
         key={key}
         tone="especial"
+        light={lightOf(key)}
         label={title}
         detail={detail}
         icon={icon}
@@ -478,25 +480,19 @@ function OwnPlays({ view, names, plays, disabled, onSend, onResurrect }: ActionB
   // Uma carta que não está na mão nem no campo não pode ser descrita: sem a lista de quem sai, o botão não aparece.
   if (reflect?.type === 'REFLECT') {
     const cards = pickCards(own, [reflect.kId, reflect.jId, reflect.qId]);
-    if (cards) add('reflect', REFLECT_LABEL, leavesText(cards, 'hand'), () => onSend(reflect), <ReflectIcon className={MAIN_ICON} />, undefined, lit('REFLECT'));
+    if (cards) add('reflect', REFLECT_LABEL, leavesText(cards, 'hand'), () => onSend(reflect), <ReflectIcon className={COMBO_ICON} />, undefined, lit('REFLECT'));
   }
   if (cancelReflect?.type === 'CANCEL_REFLECT') {
     const cards = pickCards(own, [cancelReflect.kId, cancelReflect.jId, cancelReflect.qId]);
-    if (cards) add('cancel', CANCEL_REFLECT_LABEL, leavesText(cards, 'hand'), () => onSend(cancelReflect), <CancelReflectIcon className={MAIN_ICON} />);
+    if (cards) add('cancel', CANCEL_REFLECT_LABEL, leavesText(cards, 'hand'), () => onSend(cancelReflect), <CancelReflectIcon className={COMBO_ICON} />);
   }
   const shield = blockedText('TARGET_PROTECTED', null, names.opponent, view.config.buffLimit);
   for (const devastate of [...plays.devastate, ...plays.devastateBlocked]) {
     if (devastate.type !== 'DEVASTATE') continue;
     const cards = pickCards(own, [devastate.kId, devastate.aId, devastate.xId]);
     if (cards) {
-      // As duas Devastações têm o mesmo desenho: sem o texto, a fileira vai no disco do canto (a espada ou o escudo).
-      const row = devastate.row === 'ATK' ? <AttackIcon className="size-5" /> : <DefenseIcon className="size-5" />;
-      const icon = (
-        <span className="relative">
-          <DevastateIcon className={MAIN_ICON} />
-          <span className="absolute -bottom-1.5 -right-2 grid place-items-center rounded-full bg-papel p-px ring-2 ring-tinta">{row}</span>
-        </span>
-      );
+      // Sem o texto, quem separa as duas Devastações é a fileira no canto da figura (a espada ou o escudo).
+      const icon = <DevastateIcon row={devastate.row} className={COMBO_ICON} />;
       const blocked = plays.devastateBlocked.includes(devastate) ? shield : undefined;
       add(`devastate-${devastate.row}`, devastateLabel(devastate.row), leavesText(cards, 'hand'), () => onSend(devastate), icon, blocked, lit(`DEVASTATE:${devastate.row}`));
     }

@@ -12,7 +12,6 @@ import { livesOf, viewWithout } from '../../src/model/preview.ts';
 import { resurrectTotalText } from '../../src/model/resurrection-copy.ts';
 import { Session } from '../../src/model/session.ts';
 import { PC_QUERY } from '../../src/ui/table/History.tsx';
-import { MIRROR_PATH } from '../../src/ui/table/MirrorMark.tsx';
 import { PlayTable } from '../../src/ui/table/PlayTable.tsx';
 import type { TableHint } from '../../src/ui/table/Table.tsx';
 import { deferredAck, FakeConnection, scenarioAt, stateMessage, type SideSpec, type ViewSpec } from '../fixtures.ts';
@@ -153,8 +152,8 @@ describe('barra de ação: tocar uma carta lista as jogadas (spec §3.4)', () =>
     // A Armadilha e os dois destinos do Roubo (E3).
     expect([...inBar().getByRole('list', { name: 'Jogadas' }).querySelectorAll('button')].map((x) => x.getAttribute('title'))).toEqual([
       'Armadilha',
-      'Capturar para o seu Ataque',
-      'Capturar para a sua Defesa',
+      'Roubar para o seu Ataque',
+      'Roubar para a sua Defesa',
     ]);
 
     await m.user.click(handCard('K'));
@@ -299,10 +298,10 @@ describe('barra de ação: Armadilha e alvos (spec §3.2, §3.4)', () => {
     return el;
   };
 
-  it('A → Capturar para o seu Ataque: a barra não lista alvos; as numéricas de Duda na mesa são os alvos, com a prévia, e o toque manda STEAL', async () => {
+  it('A → Roubar para o seu Ataque: a barra não lista alvos; as numéricas de Duda na mesa são os alvos, com a prévia, e o toque manda STEAL', async () => {
     const m = mount();
     await m.user.click(handCard('A'));
-    await m.user.click(inBar().getByRole('button', { name: 'Capturar para o seu Ataque' }));
+    await m.user.click(inBar().getByRole('button', { name: 'Roubar para o seu Ataque' }));
     const { opponent } = m.view;
     expect(inBar().queryByRole('list', { name: 'Alvos' })).not.toBeInTheDocument();
     const rows = [...opponent.attackRow, ...opponent.defenseRow];
@@ -322,7 +321,7 @@ describe('barra de ação: Armadilha e alvos (spec §3.2, §3.4)', () => {
   it('sem o K de Duda, a prévia do Roubo é a mesma conta: o 10 com 2 J vale 30', async () => {
     const m = mount({ ...DRAFT, opponent: { ...DRAFT.opponent, guard: [] } });
     await m.user.click(handCard('A'));
-    await m.user.click(inBar().getByRole('button', { name: 'Capturar para a sua Defesa' }));
+    await m.user.click(inBar().getByRole('button', { name: 'Roubar para a sua Defesa' }));
     const ten = m.view.opponent.attackRow[3]!;
     expect(tableTarget(ten.id)).toHaveAccessibleName(expect.stringContaining('alvo possível, −30 para Duda · +30 para você'));
   });
@@ -596,8 +595,10 @@ describe('barra de ação: botões próprios (spec §3.4)', () => {
     const q = handCards(m.view, 'Q')[0]!;
     const button = inBar().getByRole('button', { name: startsWith('Anular o Reflect') });
     expect(button).toHaveAccessibleName(`Anular o Reflect sai ${cardText(k)} + ${cardText(j)} + ${cardText(q)} da sua mão`);
-    // O espelho triangular da cena, com o risco vermelho (decisoes.md 2026-12-01 (8)).
-    expect(button.querySelector(`svg[data-arte="anular-reflect"] path[d="${MIRROR_PATH}"]`)).not.toBeNull();
+    // O espelho triangular do Reflect, com o risco vermelho por cima (decisoes.md 2026-12-01 (8)).
+    const art = button.querySelector('svg[data-arte="anular-reflect"]')!;
+    expect(art.querySelector('[data-traco="espelho"]')).not.toBeNull();
+    expect(art.querySelector('[data-traco="risco"]')).not.toBeNull();
     await m.user.click(button);
     expect(sentAction(m)).toEqual({ type: 'CANCEL_REFLECT', kId: k.id, jId: j.id, qId: q.id });
   });
@@ -632,7 +633,9 @@ describe('barra de ação: botões próprios (spec §3.4)', () => {
     expect(reflect).not.toHaveClass('carimbo-papel');
     expect(reflect.querySelector('svg[data-arte="reflect"]')).toHaveAttribute('aria-hidden', 'true');
     // O espelho triangular da cena, não o espelho de mão (decisoes.md 2026-12-01 (8)).
-    expect(reflect.querySelector(`svg[data-arte="reflect"] path[d="${MIRROR_PATH}"]`)).not.toBeNull();
+    const art = reflect.querySelector('svg[data-arte="reflect"]')!;
+    expect(art.querySelector('[data-traco="espelho"]')).not.toBeNull();
+    expect(art.querySelector('[data-traco="risco"]')).toBeNull();
     // Sem texto à vista: o título e o detalhe ficam em `sr-only` (e na dica do mouse).
     expect(reflect.querySelector('[data-tira]')).toBeNull();
     expect(within(reflect).getByText('Lançar Reflect')).toHaveClass('sr-only');

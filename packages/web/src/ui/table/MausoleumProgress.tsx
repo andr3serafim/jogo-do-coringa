@@ -53,7 +53,7 @@ export function MausoleumProgress({ view, player, self }: { view: PlayerView; pl
           style={vanishAtMs === null ? undefined : ({ '--rumo-atraso': `${(vanishAtMs + i * VANISH_STAGGER_MS) / 1000}s` } as CSSProperties)}
         >
           {vanishAtMs === null ? null : <span data-brilho="" className="absolute -inset-1.5 rounded-full bg-[#fff3c4]" />}
-          <MausoleumIcon className="relative z-[1] size-3 pc:size-5" />
+          <MausoleumIcon tiny className="relative z-[1] size-3 pc:size-5" />
         </span>
       ))}
       {open ? <TipCard anchor={button} kind={kind} name={MAUSOLEUM_PROGRESS_NAME} text={text} /> : null}
