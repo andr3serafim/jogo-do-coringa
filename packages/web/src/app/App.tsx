@@ -23,6 +23,7 @@ import { PlayOnline } from '../ui/screens/PlayOnline.tsx';
 import { Practice } from '../ui/screens/Practice.tsx';
 import type { AddFriendProps } from '../ui/screens/AddFriend.tsx';
 import type { CollectionProps } from '../ui/screens/Collection.tsx';
+import type { FriendProfileProps } from '../ui/screens/FriendProfile.tsx';
 import type { FriendsProps } from '../ui/screens/Friends.tsx';
 import type { JourneyProps } from '../ui/screens/Journey.tsx';
 import type { RoomGateProps } from '../ui/screens/RoomGate.tsx';
@@ -54,9 +55,10 @@ const Achievements = lazyScreen(() => import('../ui/screens/Achievements.tsx'));
 const Collection = lazyScreen<CollectionProps>(() => import('../ui/screens/Collection.tsx'));
 // A loja: as molduras e os títulos por guizos.
 const Shop = lazyScreen<ShopProps>(() => import('../ui/screens/Shop.tsx'));
-// Os amigos: a lista, os pedidos e quem pode achar a pessoa; a busca, que também abre pelo link de um código.
+// Os amigos: a lista, os pedidos e quem pode achar a pessoa; a busca, que também abre pelo link de um código; e o perfil.
 const Friends = lazyScreen<FriendsProps>(() => import('../ui/screens/Friends.tsx'));
 const AddFriend = lazyScreen<AddFriendProps>(() => import('../ui/screens/AddFriend.tsx'));
+const FriendProfile = lazyScreen<FriendProfileProps>(() => import('../ui/screens/FriendProfile.tsx'));
 // A volta do Google e a política de privacidade.
 const SignIn = lazyScreen(() => import('../ui/screens/SignIn.tsx'));
 const Mail = lazyScreen(() => import('../ui/screens/Mail.tsx'));
@@ -265,6 +267,12 @@ function Routes({ api, queue, store, covered }: RoutesProps) {
       return (
         <LazyRoute key="friends" title={FRIENDS_LABEL}>
           <Friends api={api} store={store} />
+        </LazyRoute>
+      );
+    case 'friend':
+      return (
+        <LazyRoute key="friend" title={FRIENDS_LABEL}>
+          <FriendProfile key={route.id} id={route.id} />
         </LazyRoute>
       );
     case 'addFriend':

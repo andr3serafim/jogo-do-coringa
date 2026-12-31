@@ -26,6 +26,8 @@ export type Route =
   /** `/amigos`: os pedidos, a lista e quem pode achar a pessoa (progressão, §7). */
   | { name: 'friends' }
   | { name: 'addFriend' }
+  /** `/amigos/<amizade>`: o perfil de um amigo; `/amigos/eu`, `id: null`: o próprio, como eles o veem. */
+  | { name: 'friend'; id: string | null }
   /** `/amigo/<CÓDIGO>`: o link que se manda. `code: null`: não dá para ler um código dele. */
   | { name: 'friendLink'; code: string | null }
   /** `/correio`: as cartas do jogo, com os presentes (painel, §4.1). */
@@ -70,6 +72,9 @@ export function parseRoute(pathname: string): Route {
   if (path === '/loja') return { name: 'shop' };
   if (path === '/amigos') return { name: 'friends' };
   if (path === '/amigos/adicionar') return { name: 'addFriend' };
+  if (path === '/amigos/eu') return { name: 'friend', id: null };
+  const friend = /^\/amigos\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/.exec(path);
+  if (friend) return { name: 'friend', id: friend[1]! };
   const friendLink = /^\/amigo\/([^/]+)$/.exec(path);
   if (friendLink) return { name: 'friendLink', code: normalizeFriendCode(decoded(friendLink[1]!)) };
   if (path === '/correio') return { name: 'mail' };

@@ -149,3 +149,32 @@ export function notAskedText(result: Answer['result'], nickname: string, limit: 
 /** O link de um código, aberto por quem está sem conta. */
 export const LINK_GUEST_TITLE = 'Alguém quer jogar com você';
 export const LINK_GUEST_TEXT = 'Entre com a sua conta para pedir amizade.';
+
+// ----- O perfil -----
+
+export const PROFILE_LABEL = 'Perfil';
+export const OWN_PROFILE_TITLE = 'O seu perfil';
+export const profileTitle = (nickname: string): string => `Perfil de ${nickname}`;
+export const OWN_PROFILE_TEXT = 'É assim que os seus amigos veem você. Quem não é seu amigo não abre esta tela.';
+export const PROFILE_LOADING_TEXT = 'Abrindo o perfil…';
+export const NO_PROFILE_TEXT = 'Não deu para abrir o perfil agora.';
+/** Também para quem foi removido ou bloqueado: a tela não diz qual dos dois. */
+export const NOT_FRIENDS_TEXT = 'Só amigos veem este perfil.';
+export const BACK_TO_FRIENDS_LABEL = 'Voltar aos amigos';
+export const PROFILE_STAGE_LABEL = 'Como aparece na abertura';
+export const WINS_LABEL = 'Vitórias';
+export const winsWord = (wins: number): string => (wins === 1 ? 'vitória online' : 'vitórias online');
+export const NO_MEDALS_YET_TEXT = 'Nenhuma medalha ainda.';
+export const LATEST_ONLY_LABEL = 'Só as últimas';
+export const SECRETS_NOTE = 'As secretas só aparecem quando você também ganhar.';
+export const LOOKS_TITLE = 'Decks e Coringas';
+export const DECKS_LABEL = 'Decks';
+export const JOKERS_LABEL = 'Coringas';
+/** A insígnia da patente, quando a pessoa usa uma moldura. */
+export const RANK_FRAME_NOTE = 'Insígnia';
+export const NO_ITEMS_TEXT = 'Nenhuma moldura nem título ainda.';
+
+export const REMOVE_LABEL = 'Remover';
+export const removeTitle = (nickname: string): string => `Remover ${nickname}?`;
+export const removeText = (nickname: string): string => `Vocês saem da lista um do outro. ${nickname} não recebe aviso. Para voltar, é só pedir de novo.`;
+export const removedText = (nickname: string): string => `Você e ${nickname} não são mais amigos.`;
