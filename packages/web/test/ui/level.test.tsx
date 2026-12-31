@@ -27,6 +27,26 @@ describe('LevelFrame', () => {
   });
 });
 
+describe('LevelFrame com moldura', () => {
+  const shown = (frame: string | null | undefined) => {
+    const root = render(<LevelFrame level={12} size="table" plate frame={frame} />).container.querySelector<HTMLElement>('.nivel-retrato')!;
+    return { root, moldura: root.dataset.moldura, patente: root.dataset.patente, src: root.querySelector('.nivel-moldura')?.getAttribute('src') };
+  };
+
+  it.each(['moldura-borboleta', 'moldura-eclipse', 'moldura-casa', 'moldura-almanaque'])('%s troca a insígnia, e a placa do nível fica', (id) => {
+    const { root, moldura, patente, src } = shown(id);
+    expect([moldura, patente]).toEqual([id, undefined]);
+    expect(src).toContain(id);
+    expect(root.querySelector('.nivel-placa')).toHaveTextContent('12');
+  });
+
+  it.each([null, undefined, '', 'moldura-nova', 'titulo-cem-risos', 'ovo'])('%j deixa a insígnia', (id) => {
+    const { moldura, patente, src } = shown(id);
+    expect([moldura, patente]).toEqual([undefined, 'cavaleiro']);
+    expect(src).toMatch(/cavaleiro/);
+  });
+});
+
 describe('LevelBar', () => {
   const widths = (props: { have: number; need: number; from?: number }) => {
     const { container } = render(<LevelBar {...props} />);

@@ -1,5 +1,5 @@
 // O XP na faixa do fim da partida, logo abaixo do carimbo (progressão, §3.6): quanto entrou ou saiu, o nível e a barra; ao subir, o retrato na
-// insígnia. Os guizos vêm junto: os da partida sob o XP (ou ao lado, ao subir) e os do nível à parte. A última linha é a das medalhas que ela deu. É
+// insígnia, ou na moldura em uso. Os guizos vêm junto: os da partida sob o XP (ou ao lado, ao subir) e os do nível à parte. A última linha é a das medalhas que ela deu. É
 // uma região viva: o número costuma chegar depois de o painel abrir.
 import type { Outcome } from '@coringa/protocol';
 import { Fragment, useEffect, useState } from 'react';
@@ -210,7 +210,7 @@ function Line({
   if (line.levelAfter > line.levelBefore) {
     const rank = rankOf(line.levelAfter);
     const frame = (level: number) => (
-      <LevelFrame level={level} size="medium" plate>
+      <LevelFrame level={level} size="medium" plate frame={progress?.worn.frame}>
         {account === null ? null : <AccountPhoto account={account} />}
       </LevelFrame>
     );

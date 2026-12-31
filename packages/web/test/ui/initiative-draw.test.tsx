@@ -13,12 +13,14 @@ import * as loader from '../../src/ui/draw/draw-loader.ts';
 import { SoundContext, type SoundApi } from '../../src/ui/sound-context.ts';
 import { PlayTable } from '../../src/ui/table/PlayTable.tsx';
 import { FakeConnection, stateMessage, viewAt } from '../fixtures.ts';
+import { progressOfLevel9 } from '../progress-fixtures.ts';
+import { fakeAccount, flush } from './account-harness.tsx';
 import { memoryStore, roomMessage, seriousViolations } from './support.tsx';
 
 const CSS = readFileSync(resolve(import.meta.dirname, '../../src/ui/draw/draw.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const viewOf = (winner: DrawSide) => ({ ...viewAt(), initiative: winner === 'voce' ? ('p1' as const) : ('p2' as const) });
 
-function mount({ winner = 'voce' as DrawSide, reduced = false, strict = false } = {}) {
+function mount({ winner = 'voce' as DrawSide, reduced = false, strict = false, wrapper = undefined as ReturnType<typeof fakeAccount>['wrapper'] | undefined } = {}) {
   const played: Cue[] = [];
   const sound: SoundApi = { play: (cue) => void played.push(cue), setEnabled: () => {}, cut: () => {}, music: () => {}, setMusicEnabled: () => {}, setMusicVolume: () => {} };
   const onDone = vi.fn();
@@ -27,7 +29,7 @@ function mount({ winner = 'voce' as DrawSide, reduced = false, strict = false } 
       <InitiativeDraw view={viewOf(winner)} names={{ self: 'André', opponent: 'Duda' }} seed="ABC234/1" reduced={reduced} onDone={onDone} />
     </SoundContext>
   );
-  const view = render(strict ? <StrictMode>{scene}</StrictMode> : scene);
+  const view = render(strict ? <StrictMode>{scene}</StrictMode> : scene, { wrapper });
   return { ...view, played, onDone, root: view.container.querySelector<HTMLElement>('[data-sorteio]')! };
 }
 
@@ -53,6 +55,15 @@ describe('a cena', () => {
     expect(root.querySelector(`.sorteio-metade[data-lado='${winner}']`)).toHaveAttribute('data-ganhou');
     expect(root.querySelectorAll('.sorteio-metade[data-ganhou]')).toHaveLength(1);
     expect(screen.getByRole('status')).toHaveTextContent(`Sorteio da iniciativa. ${title}`);
+  });
+
+  it('o seu retrato é o do placar, com a moldura em uso; o do outro não muda', async () => {
+    const { wrapper } = fakeAccount({ progress: progressOfLevel9({ worn: { frame: 'moldura-borboleta', title: null } }) });
+    const { root } = mount({ wrapper });
+    await act(flush);
+    const face = (side: DrawSide) => root.querySelector(`.sorteio-rosto[data-lado='${side}']`)!;
+    expect(face('voce').querySelector('.nivel-retrato')).toHaveAttribute('data-moldura', 'moldura-borboleta');
+    expect(face('oponente').querySelector('.nivel-retrato')).toBeNull();
   });
 
   it('o foco vai ao botão de pular, o resto é só para os olhos, e o axe não reclama', async () => {

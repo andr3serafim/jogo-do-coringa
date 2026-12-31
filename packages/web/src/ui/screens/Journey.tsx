@@ -105,12 +105,12 @@ function NextLevel({ next }: { next: Wallet['nextLevel'] | null }) {
   );
 }
 
-function MyLevel({ progress: { level, xp, have, need }, wallet }: { progress: Progress; wallet: WalletState | null }) {
+function MyLevel({ progress: { level, xp, have, need, worn }, wallet }: { progress: Progress; wallet: WalletState | null }) {
   const { account } = useAccount();
   return (
     <section aria-label={MY_LEVEL_TITLE} className="menu-painel">
       <div className="jornada-topo">
-        <LevelFrame level={level} size="large" plate>
+        <LevelFrame level={level} size="large" plate frame={worn.frame}>
           {account === null ? initialOf(null) : <AccountPhoto account={account} />}
         </LevelFrame>
         <div className="min-w-0">

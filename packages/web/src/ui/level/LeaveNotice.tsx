@@ -28,7 +28,7 @@ export function LeaveNotice() {
   const last = progress?.losses.at(-1);
   if (store === null || account === null || progress === null || last === undefined) return null;
 
-  const { losses, level, have, need } = progress;
+  const { losses, level, have, need, worn } = progress;
   const total = losses.reduce((sum, { xp }) => sum + xp, 0);
   // Saiu sem ter XP a perder (a perda para no zero): não há o que contar.
   if (total === 0) return null;
@@ -40,7 +40,7 @@ export function LeaveNotice() {
           {leaveTitle(losses.length)}
         </h2>
         <div className="saida-nivel">
-          <LevelFrame level={level} size="medium" plate>
+          <LevelFrame level={level} size="medium" plate frame={worn.frame}>
             <AccountPhoto account={account} />
           </LevelFrame>
           <div>
