@@ -1,5 +1,6 @@
 import { attackPower, defenseBase, defensePower, type AttackSide, type DefenseSide } from './combat.ts';
-import type { NumCard, PlayerView, RowName, RulesConfig } from './types.ts';
+import { isSilenced } from './effects.ts';
+import type { NumCard, PlayerEffects, PlayerView, RowName, RulesConfig } from './types.ts';
 
 export type AttackOutcome = 'NO_ATTACK' | 'DAMAGE' | 'GUARD_ABSORBS' | 'ABSOLUTE_DEFENSE' | 'REFLECTED';
 
@@ -9,6 +10,7 @@ export interface CombatSide extends AttackSide, DefenseSide {
   reflect: unknown | null;
   absoluteDefense: boolean;
   absoluteSpent?: boolean;
+  effects?: PlayerEffects;
 }
 
 export interface AttackPreview {
@@ -36,8 +38,8 @@ export interface AttackPreview {
  * o Ataque vazio (a marca de estado da mesa); a prévia e a resolução usam a mesma regra. O Absoluto já usado por estes J (regras 27) não está
  * armado: no lugar dele vale o Roubo de vida.
  */
-export function absoluteAttackArmed(side: Pick<CombatSide, 'attackBuffs' | 'absoluteSpent'>, config: Pick<RulesConfig, 'buffLimit'>): boolean {
-  return side.attackBuffs.length >= config.buffLimit && side.absoluteSpent !== true;
+export function absoluteAttackArmed(side: Pick<CombatSide, 'attackBuffs' | 'absoluteSpent' | 'effects'>, config: Pick<RulesConfig, 'buffLimit'>): boolean {
+  return !isSilenced(side) && side.attackBuffs.length >= config.buffLimit && side.absoluteSpent !== true;
 }
 
 /** O Roubo de vida está ligado (regras 27): os `buffLimit` J, com o Ataque Absoluto deles já usado. */

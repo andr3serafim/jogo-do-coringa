@@ -1,3 +1,4 @@
+import { HOSTILE_EFFECTS, isSilenced } from './effects.ts';
 import { guardLimit } from './opening.ts';
 import { buffBlock, type BuffBlock } from './buff-block.ts';
 import { legalActions, sources, superStealsOn } from './legal-actions.ts';
@@ -7,7 +8,7 @@ import type { Action, PlayerView } from './types.ts';
  * Por que a jogada está barrada. `WRONG_PHASE` e `NOT_YOUR_TURN` são do momento: a jogada é da sua fase principal, e agora é uma janela
  * de reação (`WRONG_PHASE`) ou o turno do oponente (`NOT_YOUR_TURN`).
  */
-export type BlockReason = BuffBlock | 'TARGET_PROTECTED' | 'WRONG_PHASE' | 'NOT_YOUR_TURN';
+export type BlockReason = BuffBlock | 'TARGET_PROTECTED' | 'SILENCED' | 'WRONG_PHASE' | 'NOT_YOUR_TURN';
 
 export interface BlockedAction {
   action: Action;
@@ -17,6 +18,11 @@ export interface BlockedAction {
 
 /** As jogadas que a Defesa Absoluta barra. */
 const SHIELDED: ReadonlySet<Action['type']> = new Set(['TRAP', 'SACRIFICE', 'STEAL', 'DEVASTATE', 'SUPER_STEAL']);
+const isShielded = (action: Action): boolean => SHIELDED.has(action.type) || (action.type === 'CAST_EFFECT' && HOSTILE_EFFECTS.has(action.effect));
+
+/** Os combos que o Silêncio cala: toda jogada de 2 cartas ou mais da mão, menos os K da Guarda e a Purificação. */
+const COMBOS: ReadonlySet<Action['type']> = new Set(['DEVASTATE', 'SUPER_STEAL', 'FUSE_ACES', 'REFLECT', 'CANCEL_REFLECT']);
+const isSilencedCombo = (action: Action): boolean => COMBOS.has(action.type) || (action.type === 'CAST_EFFECT' && action.effect !== 'PURIFY');
 
 /**
  * As jogadas de uma carta da fase principal (as que aparecem ao tocar a carta). Os combos (Reflect, Devastação) não entram nas barradas
@@ -72,8 +78,17 @@ function ruleBlocked(view: PlayerView, main: boolean): BlockedAction[] {
     // O que o motor listaria sem o escudo: os alvos e as combinações saem do mesmo código das jogadas legais.
     const unshielded: PlayerView = { ...view, opponent: { ...opponent, absoluteDefense: false } };
     for (const action of legalActions(unshielded)) {
-      if (SHIELDED.has(action.type)) blocked.push({ action, reason: 'TARGET_PROTECTED' });
+      if (isShielded(action)) blocked.push({ action, reason: 'TARGET_PROTECTED' });
     }
+  }
+  if (isSilenced(view.self)) {
+    // O mesmo, sem o Silêncio. O escudo dele não muda o motivo: o combo que os dois barram sai uma vez só, como calado.
+    const voiced: PlayerView = {
+      ...view,
+      self: { ...view.self, effects: { ...view.self.effects, silence: 0 } },
+      opponent: { ...opponent, absoluteDefense: false },
+    };
+    for (const action of legalActions(voiced)) if (isSilencedCombo(action)) blocked.push({ action, reason: 'SILENCED' });
   }
   return blocked;
 }

@@ -14,6 +14,7 @@ function publicPart(s: GameState, p: PlayerState): PublicPlayer {
     reflect: p.reflect,
     absoluteDefense: p.absoluteDefense,
     ...(p.absoluteSpent === true ? { absoluteSpent: true } : {}),
+    ...(p.effects ? { effects: p.effects } : {}),
     ...(p.defending === true ? { defending: true } : {}),
     quads: p.quads,
     ...(s.config.luckSlot === true ? { luckPrizes: p.luckPrizes ?? [] } : {}),

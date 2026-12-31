@@ -18,7 +18,7 @@ const NO_ATTACK: Lock = { cardId: 'c2', player: 'p2', row: 'DEF', reason: 'NO_AT
 
 describe('<KeptLock />', () => {
   it('o texto da dica é só o motivo, como o autor pediu', () => {
-    expect(KEPT_TEXT).toEqual({ EMPTY_DEFENSE: 'Defesa vazia: a carta fica.', NO_ATTACK: 'Sem ataque: a carta fica.' });
+    expect(KEPT_TEXT).toEqual({ EMPTY_DEFENSE: 'Defesa vazia: a carta fica.', NO_ATTACK: 'Sem ataque: a carta fica.', FROZEN: 'Fileira congelada: a carta fica.' });
   });
 
   it('é um botão com o motivo no nome acessível, o cadeado e o data-sem-pulo', () => {
