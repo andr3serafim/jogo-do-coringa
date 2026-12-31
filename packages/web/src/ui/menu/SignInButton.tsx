@@ -16,8 +16,14 @@ const GOOGLE_MARK = (
   </span>
 );
 
-/** `focusOnMount`: a pessoa acabou de sair da conta, e o avatar onde estava o foco sumiu. */
-export function SignInButton({ focusOnMount = false }: { focusOnMount?: boolean }) {
+export interface SignInButtonProps {
+  /** A pessoa acabou de sair da conta, e o avatar onde estava o foco sumiu. */
+  focusOnMount?: boolean;
+  /** Antes de sair para o Google: guardar para onde voltar. */
+  onEnter?: () => void;
+}
+
+export function SignInButton({ focusOnMount = false, onEnter }: SignInButtonProps) {
   const { controller } = useAccount();
   const [step, setStep] = useState<'idle' | 'busy' | 'failed'>('idle');
   const box = useRef<HTMLDivElement>(null);
@@ -37,6 +43,7 @@ export function SignInButton({ focusOnMount = false }: { focusOnMount?: boolean 
 
   async function enter() {
     setStep('busy');
+    onEnter?.();
     try {
       await controller?.signIn();
       // Segue travado: a página já está saindo para o Google.

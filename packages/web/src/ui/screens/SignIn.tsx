@@ -1,6 +1,7 @@
 // `/entrar`: a volta do Google (desenho das contas, 2026-12-23). Troca o código pela sessão e vai ao Início com `replace`, para o Voltar não
-// passar por aqui. Não é o Início que recebe a volta porque abrir a página nele toca a abertura do jogo (~5 s).
+// passar por aqui; quem veio do link de um amigo volta a ele. Não é o Início que recebe a volta porque abrir a página nele toca a abertura do jogo (~5 s).
 import { useEffect, useState } from 'react';
+import { takeFriendLink } from '../../app/friend-link.ts';
 import { navigate } from '../../app/router.ts';
 import { parseSignInReturn } from '../../model/account.ts';
 import { SIGN_IN_FAILED } from '../../model/copy.ts';
@@ -17,20 +18,21 @@ export default function SignIn() {
 
   useEffect(() => {
     let live = true;
-    const goHome = () => {
-      if (live) navigate('/', { replace: true });
+    const leave = () => {
+      if (live) navigate(takeFriendLink() ?? '/', { replace: true });
     };
     if (back.kind === 'code') {
       // O código serve uma vez e não fica no endereço nem no histórico.
       window.history.replaceState(null, '', '/entrar');
-      (controller?.finish(back.code) ?? Promise.reject(new Error('sem controlador da conta'))).then(goHome, () => {
-        if (controller?.getSnapshot()) goHome();
+      (controller?.finish(back.code) ?? Promise.reject(new Error('sem controlador da conta'))).then(leave, () => {
+        if (controller?.getSnapshot()) leave();
         else if (live) setFailed(true);
       });
     } else if (back.kind === 'failed') {
       window.history.replaceState(null, '', '/entrar');
     } else {
-      goHome();
+      // Não na hora: no modo estrito o efeito roda duas vezes, e a primeira gastaria o link do amigo.
+      void Promise.resolve().then(leave);
     }
     return () => {
       live = false;

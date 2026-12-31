@@ -49,10 +49,15 @@ const DAY_MS = 86_400_000;
 const two = (value: number): string => String(value).padStart(2, '0');
 const hourText = (date: Date): string => `${date.getHours()}h${two(date.getMinutes())}`;
 
+/** Quantas meias-noites já passaram, na hora deste aparelho: 0 é hoje, e 1, ontem. */
+export function daysSince(when: string | Date, now: number): number {
+  const midnight = (time: string | number | Date) => new Date(time).setHours(0, 0, 0, 0);
+  return Math.round((midnight(now) - midnight(when)) / DAY_MS);
+}
+
 /** O dia, na hora deste aparelho: hoje, ontem ou "24/12". */
 function dayText(date: Date, now: number): string {
-  const midnight = (time: number | Date) => new Date(time).setHours(0, 0, 0, 0);
-  const days = Math.round((midnight(now) - midnight(date)) / DAY_MS);
+  const days = daysSince(date, now);
   return days === 0 ? 'hoje' : days === 1 ? 'ontem' : `${two(date.getDate())}/${two(date.getMonth() + 1)}`;
 }
 

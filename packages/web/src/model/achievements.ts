@@ -27,7 +27,9 @@ export interface Achievements {
 }
 
 const ORDER = new Map<string, number>(GROUPS.flatMap(({ list }) => list).map(({ id }, place) => [id, place]));
-const isKnown = (id: unknown): id is AchievementId => typeof id === 'string' && ORDER.has(id);
+/** A web a conhece, com nome e figura. */
+export const isKnown = (id: unknown): id is AchievementId => typeof id === 'string' && ORDER.has(id);
+/** A ordem dos grupos. */
 const byOrder = (a: { id: AchievementId }, b: { id: AchievementId }): number => ORDER.get(a.id)! - ORDER.get(b.id)!;
 
 function parseStep(value: unknown): Step | null {
@@ -65,14 +67,21 @@ export function scoreOf({ list, hidden }: Achievements): { won: number; total: n
   return { won: paid.length, total: steps.length + hidden, colors };
 }
 
+/** Uma conquista como um amigo a vê: a cor de cada grau e quando foi ganho, sem as metas nem os prêmios. */
+export interface SeenAchievement {
+  id: AchievementId;
+  steps: { medal: Medal; at: string | null; coins?: number }[];
+}
+
 /** O grau mais alto já ganho. */
-const topOf = ({ steps }: Achievement): (Step & { at: string }) | undefined => steps.filter((step): step is Step & { at: string } => step.at !== null).at(-1);
+const topOf = <S extends { at: string | null }>({ steps }: { steps: readonly S[] }): (S & { at: string }) | undefined =>
+  steps.filter((step): step is S & { at: string } => step.at !== null).at(-1);
 
 /** O banco paga as de uma partida uma a uma, com milésimos entre elas: a menos disto da seguinte, contam como a mesma hora. */
 const SAME_TIME_MS = 1_000;
 
 /** Até três conquistas, da mais nova para a mais velha, cada uma com a medalha mais alta. Na mesma hora, a de maior prêmio primeiro. */
-export function latestOf({ list }: Achievements): { id: AchievementId; medal: Medal; at: string }[] {
+export function latestOf({ list }: { list: readonly SeenAchievement[] }): { id: AchievementId; medal: Medal; at: string }[] {
   const newest = list
     .flatMap((achievement) => {
       const top = topOf(achievement);
@@ -82,7 +91,7 @@ export function latestOf({ list }: Achievements): { id: AchievementId; medal: Me
   let turn = 0;
   return newest
     .map((each, i) => ({ ...each, turn: i > 0 && newest[i - 1]!.time - each.time >= SAME_TIME_MS ? ++turn : turn }))
-    .sort((a, b) => a.turn - b.turn || b.top.coins - a.top.coins || byOrder(a, b))
+    .sort((a, b) => a.turn - b.turn || (b.top.coins ?? 0) - (a.top.coins ?? 0) || byOrder(a, b))
     .slice(0, 3)
     .map(({ id, top }) => ({ id, medal: top.medal, at: top.at }));
 }

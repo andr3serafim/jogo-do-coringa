@@ -156,5 +156,10 @@ export async function loadAuth(store: KeyValueStore): Promise<AuthPort> {
       check(answer);
       return answer.data as unknown;
     },
+    friends: async (call, args) => {
+      const answer = await client.rpc(call, args);
+      check(answer);
+      return answer.data as unknown;
+    },
   };
 }

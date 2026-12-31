@@ -445,6 +445,8 @@ interface AccountOptions {
   achievements?: () => unknown;
   /** O que `my_mail` responde (padrão: 0). */
   mail?: () => number;
+  /** O que `game_friend` responde no fim da partida (padrão: nada, e não há botão). Só com `friends` ligado no `progress`. */
+  gameFriend?: () => string;
   /** O que `my_letters` responde (padrão: nenhuma carta). */
   letters?: () => object;
   /** O que `take_gift` responde, com o id da carta. */
@@ -464,7 +466,8 @@ function statusOf(code: string): number {
 }
 
 /** Tudo o que o banco responde passando por quem está na conta: bloqueada, ela não recebe nada daqui. */
-const ACCOUNT_RPC = /\/rpc\/(my_|wear|buy|take_gift|turn_card|record_training|dismiss_losses|admin_)/;
+const ACCOUNT_RPC =
+  /\/rpc\/(my_|wear|buy|take_gift|turn_card|record_training|dismiss_losses|admin_|friend_|(new|find|ask|answer|remove|bar)_friend|cancel_request|unbar|set_doors|game_friend|ask_rival)/;
 
 /**
  * O Google e o Supabase de mentira, com o banco em memória: nenhum teste fala com o projeto real. A pessoa se chama Maria Souza no Google e
@@ -539,6 +542,8 @@ export async function mockAccount(page: Page, options: AccountOptions = {}): Pro
       await route.fulfill({ json: options.achievements?.() ?? null, headers });
     } else if (url.pathname === '/rest/v1/rpc/my_mail') {
       await route.fulfill({ json: options.mail?.() ?? 0, headers });
+    } else if (url.pathname === '/rest/v1/rpc/game_friend') {
+      await route.fulfill({ json: options.gameFriend?.() ?? null, headers });
     } else if (url.pathname === '/rest/v1/rpc/my_letters') {
       await route.fulfill({ json: options.letters?.() ?? { letters: [], coins: null }, headers });
     } else if (url.pathname === '/rest/v1/rpc/take_gift') {

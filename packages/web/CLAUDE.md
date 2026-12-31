@@ -120,6 +120,25 @@
 - "Usar agora" passa a troca à coleção pela memória (`wear-intent.ts`), com a conta que pediu: quem a faz, e avisa se falhou, é a coleção.
 - O palco e a linha de quem é a pessoa são os da coleção (`collection/stage.css`, `Who`). O `loja.spec.ts` roda contra as migrações de verdade.
 
+## Amigos (`/amigos`, `/amigos/adicionar`, `/amigos/<amizade>`, `/amigo/<CÓDIGO>`; `src/ui/friends/`)
+
+- Tudo vem do banco: quem aparece na busca, quem pode pedir, o que o perfil mostra e o limite. A web só tem os textos (`model/friends-copy.ts`, que só
+  essas telas importam; smoke). O identificador da conta de outra pessoa nunca chega aqui: o que há é o da amizade, do pedido e do bloqueio.
+- **Quem foi recusado ou bloqueado não pode perceber.** "Ninguém apareceu" é o mesmo texto para quem não existe, não deixou ou bloqueou, e o pedido recusado
+  segue "Esperando resposta". Texto, atraso ou botão novo que só apareça num desses casos conta o segredo.
+- `progress.friends` falso é desligado: o medalhão e o pedido do fim da partida somem, e `/amigos` leva ao Início só quando o próprio `my_friends`
+  responde nulo (`'off'`), nunca por falta de resposta.
+- Toda função que escreve devolve a lista inteira (`useFriends.send`), e um pedido por vez. Sem resposta não é recusa: o texto é o do item 5
+  (`NOT_DONE_TEXT`), e repetir não faz duas vezes.
+- As buscas são contadas por dia. O link de um código procura uma vez só ao abrir (também no modo estrito), e a mesma busca não se repete sozinha.
+- O link aberto sem conta fica no `sessionStorage` só a partir do toque em "Entrar com Google" (`app/friend-link.ts`), e a volta do Google o gasta.
+- As janelas vêm antes do recado na árvore, como no painel. O recado que passa de uma tela a outra é da conta que o deixou (`friend-notice.ts`).
+- No fim da partida, o pedido (`useGameFriend`, `GameFriend`) chega depois do painel, porque o recibo ainda está a caminho do banco, e **não pega o foco**:
+  ele é da Revanche, também ao voltar de "Ver a mesa". O jsdom não prova isso; o `amigos.spec.ts`, sim.
+- O perfil mostra todos os decks e Coringas, porque hoje são de todos. Quando abrirem por nível (spec, §10), a lista do que a pessoa tem entra em
+  `Looks`, no `FriendProfile.tsx`, e quem a manda é o `friend_profile`.
+- O `amigos.spec.ts` roda duas contas em dois navegadores contra as migrações de verdade, com tudo o que toca o banco na fila (`inLine`).
+
 ## Correio e conta bloqueada
 
 - Quem recusa a conta bloqueada é o servidor. O `blocked` do `MailStore` (`app/mail.ts`) só escolhe o que aparece: nunca impede de tentar jogar, ou quem
