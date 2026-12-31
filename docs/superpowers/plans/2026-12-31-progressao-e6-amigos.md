@@ -15,7 +15,7 @@ descobre o oponente pelo recibo que o servidor do jogo já grava. O convite abre
 
 | Entrega | O que põe no ar | Tarefas |
 |---|---|---|
-| **1. Banco** | Código, busca, pedidos, amizades, bloqueios, limites, perfil e o fim da partida. Nasce desligado | 1 a 6 |
+| **1. Banco** | Código, busca, pedidos, amizades, bloqueios, limites, perfil e o fim da partida. **Feita em 31/12/2026:** no banco de verdade, pela migração `20261231195652`, e desligada | 1 a 6 |
 | **2. Telas** | Medalhão no Início, `/amigos`, adicionar, perfil e o botão no fim da partida. **Liga aqui** | 7 a 14 |
 | **3. Convite** | Desafiar um amigo, o aviso dentro do jogo e "Caio aceitou!" | 15 a 20 |
 
@@ -269,7 +269,7 @@ public.friend_news() returns jsonb                     -- { "requests": 2 }. Nul
 ### Tarefa 6: os documentos, a prova e o banco de verdade
 
 - [x] `supabase/LEIAME.md`: as três tabelas e a diferença entre `barred` e `blocks`; `friends_on`; o limite e os prazos, que mudam por `game_values`. `numeros-do-jogo.sql`: amizades, pedidos vivos por origem e contas com cada chave ligada, só totais.
-- [ ] Repositório das cópias, numa branch: uma amizade, um pedido e um bloqueio em `test/origem.sql`, os valores novos em `test/copia.sh` e, em `test/disputa.sh`, estas quatro ao mesmo tempo: A pede a B e B pede a A; dois aceites para a vaga de número 100; aceitar e cancelar; bloquear e aceitar. Os
+- [x] Repositório das cópias, numa branch: uma amizade, um pedido e um bloqueio em `test/origem.sql`, os valores novos em `test/copia.sh` e, em `test/disputa.sh`, estas quatro ao mesmo tempo: A pede a B e B pede a A; dois aceites para a vaga de número 100; aceitar e cancelar; bloquear e aceitar. Os
   pedidos da primeira vão por `ask_friend`, com o código. Esperado, caso a caso, e nenhum `deadlock detected`:
   - pedidos cruzados: **exatamente uma** amizade e nenhum pedido vivo. Zero também é defeito: os dois leram antes da trava;
   - dois aceites para a vaga 100: **exatamente um** entra, e o outro lê `FULL` ou `FULL_OTHER`;
@@ -277,10 +277,10 @@ public.friend_news() returns jsonb                     -- { "requests": 2 }. Nul
   - bloquear e aceitar: **nenhuma**.
 
   Rodar `testes.yml` com a branch da migração. Esperado: verde.
-- [ ] Advisor, push e PR para a `main`. Esperado: `check` e `e2e` verdes.
-- [ ] **Com o sim do autor:** a migração inteira num bloco que termina em erro e se desfaz, com duas contas de mentira que pedem, aceitam, se veem, se bloqueiam e somem. Conferir depois que `private.friendships` não existe.
-- [ ] `copia.yml`, verde. Aplicar, e renomear o arquivo com o número do banco. Conferir: `friends_on` em 0, as três tabelas vazias, nenhum `friend_code`, e o site no ar abrindo o Início e a Jornada como antes. Verificador de segurança: só "RLS ligada sem regra".
-- [ ] Outra `copia.yml` e, com ela verde, `ensaio.yml`. Merge dos dois PRs, com o sim do autor.
+- [x] Advisor, push e PR para a `main`. Esperado: `check` e `e2e` verdes.
+- [x] **Com o sim do autor:** a migração inteira num bloco que termina em erro e se desfaz, com duas contas de mentira que pedem, aceitam, se veem, se bloqueiam e somem. Conferir depois que `private.friendships` não existe.
+- [x] `copia.yml`, verde. Aplicar, e renomear o arquivo com o número do banco. Conferir: `friends_on` em 0, as três tabelas vazias, nenhum `friend_code`, e o site no ar abrindo o Início e a Jornada como antes. Verificador de segurança: só "RLS ligada sem regra".
+- [x] Outra `copia.yml` e, com ela verde, `ensaio.yml`. Merge dos dois PRs, com o sim do autor.
 
 ---
 
