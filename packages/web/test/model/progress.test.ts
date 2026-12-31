@@ -78,6 +78,14 @@ describe('parseProgress', () => {
     },
   );
 
+  it('os amigos ligados; num banco que ainda não os tem, é como se estivessem desligados', () => {
+    const { friends, ...rest } = answer;
+    expect(friends).toBe(false);
+    expect(parseProgress(rest)).toEqual(answer);
+    expect(parseProgress({ ...answer, friends: 'sim' })).toEqual(answer);
+    expect(parseProgress({ ...answer, friends: true })).toEqual({ ...answer, friends: true });
+  });
+
   it('as conquistas ligadas, e as medalhas que a partida deu', () => {
     const rich = progressOfLevel9({ achievements: true, games: [xpGame({ achievements: [won('riso-solto', 100, { step: 3, medal: 'ouro', items: { 'titulo-cem-risos': 1 } })] })] });
     expect(parseProgress(JSON.parse(JSON.stringify(rich)))).toEqual(rich);
