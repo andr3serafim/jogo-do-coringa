@@ -6,6 +6,7 @@ import { rankOf } from './ranks.ts';
 export const JOURNEY_LABEL = 'Jornada';
 export const ACHIEVEMENTS_LABEL = 'Conquistas';
 export const COLLECTION_LABEL = 'Coleção';
+export const SHOP_LABEL = 'Loja';
 /** A linha da Jornada, no Início e nela: o que há lá, com o que o banco tem ligado. */
 export function journeyLine(progress: Progress | null): string {
   if (progress === null || (progress.coins === null && !progress.achievements)) return 'Seu nível e suas patentes';

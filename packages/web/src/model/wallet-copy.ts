@@ -40,7 +40,7 @@ export const EMPTY_BAG_TEXT = 'Os prêmios que não são guizos também ficam aq
 /** Embaixo do nome de um item. */
 export const itemNote = ({ id, kind }: Item, worn: Worn): string =>
   kind === 'egg' ? 'Por enquanto, fechado.' : worn[kind] === id ? 'Em uso.' : 'Na sua coleção.';
-export const LOG_TITLE = 'De onde vieram os guizos';
+export const LOG_TITLE = 'Por onde andaram os guizos';
 export const nextLevelText = (level: number): string => `Ao chegar ao nível ${level}`;
 
 /** As linhas do extrato: o que mexeu no saldo, e o presente que só pôs ou tirou um item. O do nível que só deu um item aparece na mochila. */
@@ -58,6 +58,10 @@ export function moveTitle({ reason, level, won, coins, items, achievement }: Mov
     case 'ACHIEVEMENT': {
       const name = achievement === null ? null : nameOf(achievement.id);
       return name === null ? 'Conquista' : `Conquista: ${name}`;
+    }
+    case 'BUY': {
+      const [item] = movedItems(items);
+      return item === undefined ? 'Compra' : `Compra: ${item.name}`;
     }
     case 'GIFT': {
       const names = movedItems(items).map(({ name }) => name);

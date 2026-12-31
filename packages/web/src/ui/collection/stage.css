@@ -1,0 +1,96 @@
+/* O palco cor-de-rosa e quem é a pessoa, na coleção e na loja. Do protótipo aprovado em 30/12/2026
+   (`docs/superpowers/specs/2026-12-30-loja-direcoes/`). */
+.lj-tela {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* O palco cor-de-rosa da abertura. */
+.lj-palco {
+  display: grid;
+  /* Com teto: um apelido comprido, numa linha só, alargaria a coluna antes de o `NameStamp` o medir. */
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 13px;
+  padding: 24px 12px 14px;
+  border: 3px solid var(--color-tinta);
+  background: radial-gradient(120% 95% at 50% 0%, #bd6c8b 0%, #a45274 52%, #86405f 100%);
+  color: var(--color-papel);
+}
+
+/* Quem é a pessoa, como na abertura: a medalha, o título, a patente e o deck. */
+.lj-quem {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  line-height: 1.25;
+  text-align: left;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.45);
+}
+
+.lj-quem .nivel-retrato {
+  margin: 5px;
+  text-shadow: none;
+}
+
+.lj-quem b {
+  display: block;
+  font-size: 17px;
+}
+
+.lj-quem small {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.lj-quem .lj-titulo {
+  margin: 0 0 4px -4px;
+  padding: 5px 18px 4px;
+  font-size: 14px;
+  white-space: nowrap;
+  text-shadow: none;
+}
+
+.lj-aviso {
+  padding: 9px 12px;
+  border: 2px solid var(--color-tinta);
+  background: color-mix(in oklab, var(--color-ouro) 30%, var(--color-papel));
+  color: var(--color-tinta);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+@media (width < 480px) {
+  .lj-quem {
+    gap: 8px;
+  }
+
+  .lj-quem .nivel-retrato {
+    margin: 3px;
+  }
+
+  .lj-quem .lj-titulo {
+    padding-inline: 15px;
+    font-size: 12.5px;
+  }
+
+  .lj-quem small {
+    font-size: 13px;
+  }
+}
+
+@media (height < 700px) {
+  .lj-palco {
+    gap: 9px;
+    padding: 17px 12px 9px;
+  }
+}
+
+@media (width >= 1024px) {
+  .menu-coluna:has(> .lj-tela) {
+    max-width: 60rem;
+  }
+}

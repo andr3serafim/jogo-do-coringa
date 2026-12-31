@@ -60,6 +60,9 @@ describe('parseRoute', () => {
     ['/colecao', { name: 'collection' }],
     ['/colecao/', { name: 'collection' }],
     ['/colecao/x', { name: 'notFound' }],
+    ['/loja', { name: 'shop' }],
+    ['/loja/', { name: 'shop' }],
+    ['/loja/x', { name: 'notFound' }],
     ['/correio', { name: 'mail' }],
     ['/painel', { name: 'panel' }],
   ])('%s', (path, route) => {

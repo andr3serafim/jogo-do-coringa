@@ -20,6 +20,8 @@ export type Route =
   | { name: 'achievements' }
   /** `/colecao`: a moldura, o título, o deck e o Coringa de quem está na conta (progressão, §6.5). */
   | { name: 'collection' }
+  /** `/loja`: as molduras e os títulos à venda por guizos (progressão, §4). */
+  | { name: 'shop' }
   /** `/correio`: as cartas do jogo, com os presentes (painel, §4.1). */
   | { name: 'mail' }
   /** `/painel`: de quem administra (painel, §3). Para qualquer outra pessoa, a tela é a do endereço que não existe. */
@@ -50,6 +52,7 @@ export function parseRoute(pathname: string): Route {
   if (path === '/jornada') return { name: 'journey' };
   if (path === '/conquistas') return { name: 'achievements' };
   if (path === '/colecao') return { name: 'collection' };
+  if (path === '/loja') return { name: 'shop' };
   if (path === '/correio') return { name: 'mail' };
   if (path === '/painel') return { name: 'panel' };
   if (path === '/partidas') return { name: 'pastGames' };

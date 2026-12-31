@@ -1,4 +1,4 @@
-// A mochila: os guizos, os itens que a web conhece e de onde vieram os últimos guizos.
+// A mochila: os guizos, os itens que a web conhece e por onde andaram os últimos guizos.
 import { useState } from 'react';
 import { ownedItems } from '../../model/items.ts';
 import { numberText, whenText } from '../../model/progress-copy.ts';
@@ -40,7 +40,7 @@ export function Backpack({ wallet, coins, worn, order }: { wallet: Wallet; coins
           <summary>{LOG_TITLE}</summary>
           <ul className="jornada-linhas">
             {moves.map((move, i) => (
-              <li key={i}>
+              <li key={i} data-saiu={move.coins < 0 ? '' : undefined}>
                 <span>
                   <b>{moveTitle(move)}</b>
                   <small>{whenText(move.at, now)}</small>

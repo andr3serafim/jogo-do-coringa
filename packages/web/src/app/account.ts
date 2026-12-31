@@ -51,6 +51,8 @@ export interface AuthPort {
   achievements(): Promise<unknown>;
   /** Passa a usar `item` no lugar `slot`; `null` tira o que havia. A resposta é o que a pessoa usa agora, por validar: o banco não troca pelo que não é dela. */
   wear(slot: WearSlot, item: string | null): Promise<unknown>;
+  /** Compra `item`; `price` é o preço que a pessoa viu, e o banco recusa se já é outro. Repetir não cobra de novo. A resposta vem por validar (`app/shop.ts`). */
+  buy(item: string, price: number): Promise<unknown>;
   /** Quantas cartas do correio estão por abrir, ou com um presente por pegar, ainda por validar (`app/mail.ts`). */
   mail(): Promise<unknown>;
   /** As cartas do correio, que com isso ficam lidas, ainda por validar (`model/mail.ts`). */

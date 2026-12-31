@@ -1,7 +1,7 @@
 // A coleção (`/colecao`; progressão, §6.5): a moldura e o título que são da pessoa, para ela escolher o que usa, com o deck e o Coringa, e como ela
 // aparece na abertura. O que é dela e o que ela usa são do banco; os nomes e os desenhos, daqui. Entra sob demanda (`app/App.tsx`).
 import { DEFAULT_LOOK, type Look } from '@coringa/protocol';
-import { useEffect, useId, useReducer, useRef } from 'react';
+import { useEffect, useId, useLayoutEffect, useReducer } from 'react';
 import {
   COLLECTION_GUEST_TEXT,
   COLLECTION_LINE,
@@ -12,7 +12,6 @@ import {
   LOOK_TITLE,
   NEXT_ROOM_NOTE,
   NO_COLLECTION_TEXT,
-  NOT_KEPT_TEXT,
   NOTHING,
   STAGE_LABEL,
   TITLE_TITLE,
@@ -20,14 +19,16 @@ import {
 } from '../../model/collection-copy.ts';
 import { CHOICES_NOT_SAVED_TEXT } from '../../model/copy.ts';
 import { itemOf, ownedItems, type Item } from '../../model/items.ts';
-import { openingLookText } from '../../model/opening.ts';
-import { COLLECTION_LABEL, JOURNEY_LABEL, NO_ANSWER_TITLE, rankLevelText } from '../../model/progress-copy.ts';
+import { COLLECTION_LABEL, JOURNEY_LABEL, NO_ANSWER_TITLE } from '../../model/progress-copy.ts';
 import type { Progress, Worn } from '../../model/progress.ts';
 import { loadPrefs, type KeyValueStore } from '../../model/storage.ts';
 import type { Wallet } from '../../model/wallet.ts';
 import { useAccount, useKeep, useUnsaved } from '../account-context.ts';
 import { useWallet } from '../coins/useWallet.ts';
+import { NotKept } from '../collection/NotKept.tsx';
 import { useWear, type WearState } from '../collection/useWear.ts';
+import { takeWear } from '../collection/wear-intent.ts';
+import { Who } from '../collection/Who.tsx';
 import { LevelFrame } from '../level/LevelFrame.tsx';
 import { TitleRibbon } from '../level/TitleRibbon.tsx';
 import { LookChoice } from '../LookChoice.tsx';
@@ -41,6 +42,7 @@ import { ToJourney } from '../menu/ToJourney.tsx';
 import { useProgress } from '../progress-context.ts';
 import { NameStamp } from '../versus/NameStamp.tsx';
 import '../menu/account.css';
+import '../collection/stage.css';
 import '../collection/collection.css';
 
 /** Como a pessoa aparece na abertura: o apelido, a medalha, o título, a patente e o deck. */
@@ -52,16 +54,7 @@ function Stage({ nickname, level, worn, look }: { nickname: string | null; level
           <NameStamp nickname={nickname} side="me" maxPx={40} />
         </div>
       )}
-      <div className="lj-quem">
-        <LevelFrame level={level} size="medal" frame={worn.frame}>
-          {level}
-        </LevelFrame>
-        <p>
-          <TitleRibbon title={worn.title} />
-          <b>{rankLevelText(level)}</b>
-          <small>{openingLookText(look)}</small>
-        </p>
-      </div>
+      <Who level={level} worn={worn} look={look} />
     </section>
   );
 }
@@ -96,20 +89,15 @@ function Choices({ slot, items, level, worn, wear }: ChoicesProps) {
   );
 }
 
-/** Quem troca lá embaixo, na lista dos títulos, não veria o aviso no alto da tela. (O jsdom não tem `scrollIntoView`.) */
-function NotKept() {
-  const line = useRef<HTMLParagraphElement>(null);
-  useEffect(() => void line.current?.scrollIntoView?.({ block: 'center' }), []);
-  return (
-    <p ref={line} role="alert" className="lj-aviso">
-      {NOT_KEPT_TEXT}
-    </p>
-  );
-}
-
 function Mine({ progress, items, store }: { progress: Progress; items: Wallet['items']; store: KeyValueStore }) {
   const { account } = useAccount();
   const { shown, failed, wear } = useWear(progress.worn);
+  // Quem vem do "Usar agora" da loja: antes de a tela se desenhar, para ela não mostrar a de antes.
+  const owner = account?.id;
+  useLayoutEffect(() => {
+    const asked = owner === undefined ? null : takeWear(owner);
+    if (asked !== null) wear(asked.slot, asked.item);
+  }, [owner, wear]);
   const unsaved = useUnsaved();
   const keep = useKeep(store);
   const [, redraw] = useReducer((n: number) => n + 1, 0);

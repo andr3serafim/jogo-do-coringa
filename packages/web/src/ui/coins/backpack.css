@@ -37,6 +37,10 @@
   margin-top: 2px;
 }
 
+.mo-extrato [data-saiu] .gz-valor {
+  color: var(--color-vermelho);
+}
+
 .mo-extrato summary {
   display: flex;
   align-items: center;

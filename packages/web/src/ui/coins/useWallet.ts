@@ -1,6 +1,7 @@
-// A carteira de quem está na conta, para a Jornada: pede quando a tela abre e quando o dia vira, e vira a Carta. O saldo e o ponto do Início se
-// acertam assim que a resposta chega; a tela, só quando a carta acaba de girar (`keep`).
+// A carteira de quem está na conta, para a Jornada, a coleção e a loja: pede quando a tela abre e quando o dia vira, vira a Carta e compra. O saldo e o
+// ponto do Início se acertam assim que a resposta chega; a tela também, menos na Carta: aí, só quando ela acaba de girar (`keep`).
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { askBuy, type Bought } from '../../app/shop.ts';
 import { askTurn, askWallet } from '../../app/wallet.ts';
 import type { Turn, Wallet } from '../../model/wallet.ts';
 import { useAccount } from '../account-context.ts';
@@ -19,6 +20,8 @@ export interface WalletState {
   /** Vira a carta deste número; `null`: sem resposta. A tela segue como está até o `keep`. */
   turn: (card: number) => Promise<Turn | null>;
   keep: (wallet: Wallet) => void;
+  /** Compra o item pelo preço que a pessoa viu; `null`: sem resposta, e não se sabe se a compra entrou. */
+  buy: (item: string, price: number) => Promise<Bought | null>;
 }
 
 /** `on`: os guizos estão ligados; desligados, ninguém pergunta nada. */
@@ -55,6 +58,23 @@ export function useWallet(on: boolean): WalletState {
     setState({ status: 'ready', wallet });
   }, []);
 
+  const buy = useCallback(
+    async (item: string, price: number) => {
+      if (controller === null) return null;
+      latest.current++;
+      const bought = await askBuy(controller, item, price);
+      if (bought === null) {
+        // Também é assim que se descobre que os guizos foram desligados.
+        void store?.refresh();
+      } else {
+        store?.noteWallet(bought.wallet);
+        keep(bought.wallet);
+      }
+      return bought;
+    },
+    [controller, store, keep],
+  );
+
   useEffect(() => {
     if (on) void ask();
   }, [on, ask]);
@@ -69,5 +89,5 @@ export function useWallet(on: boolean): WalletState {
     return () => clearTimeout(timer);
   }, [next, ask]);
 
-  return { ...state, ask, turn, keep };
+  return { ...state, ask, turn, keep, buy };
 }

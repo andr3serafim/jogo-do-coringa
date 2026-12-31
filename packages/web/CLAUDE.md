@@ -106,6 +106,18 @@
   a partir da próxima sala.
 - Com a loja fechada, nada leva a `/loja`. O `colecao.spec.ts` roda contra as migrações de verdade, como o do painel.
 
+## Loja (`/loja`, `src/ui/shop/`)
+
+- O que se vende, a ordem e o preço vêm do banco (`wallet.shop`); a web só tem o nome, o desenho e a frase. Item novo na loja: a linha no catálogo
+  (`private.game_values`, `shop`), o nome em `model/items.ts`, a frase em `model/shop-copy.ts` e a imagem. Sem o nome e a imagem, ele não aparece.
+- O pedido leva o preço que a pessoa viu, e o banco recusa se já não é esse. Sem resposta não é recusa: a compra pode ter entrado, e "Tentar de novo"
+  repete o mesmo pedido, que nunca cobra duas vezes. Nenhum texto pode dizer "não foi cobrado" nesse caso.
+- Enquanto a resposta não vem, a janela não fecha: o Esc não faz nada, e o voltar do Android, que fecha o `<dialog>` sozinho, a reabre. O foco vai para o
+  título, porque o botão apagado o soltaria.
+- Toda resposta traz a carteira inteira: `useWallet.buy` a guarda e acerta o resto do jogo por `noteWallet`. A tela não faz conta de saldo.
+- "Usar agora" passa a troca à coleção pela memória (`wear-intent.ts`), com a conta que pediu: quem a faz, e avisa se falhou, é a coleção.
+- O palco e a linha de quem é a pessoa são os da coleção (`collection/stage.css`, `Who`). O `loja.spec.ts` roda contra as migrações de verdade.
+
 ## Correio e conta bloqueada
 
 - Quem recusa a conta bloqueada é o servidor. O `blocked` do `MailStore` (`app/mail.ts`) só escolhe o que aparece: nunca impede de tentar jogar, ou quem

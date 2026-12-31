@@ -1,11 +1,11 @@
-// Os guizos, a mochila e a Carta do dia de quem está na conta, como o banco os devolve (`my_wallet` e `turn_card`, `supabase/migrations/`). A web só
-// mostra: a fila, os prêmios e quanto vale cada fim são dele, e é ele quem diz se há carta para virar.
+// Os guizos, a mochila, a Carta do dia e o que a loja vende a quem está na conta, como o banco os devolve (`my_wallet` e `turn_card`,
+// `supabase/migrations/`). A web só mostra: a fila, os prêmios, os preços e quanto vale cada fim são dele, e é ele quem diz se há carta para virar.
 import { isCount, isLevel, isTime, parsePrize, parseWon, type Prize, type Won } from './progress.ts';
 import { isRecord } from './storage.ts';
 
-const REASONS = ['GAME', 'LEVEL', 'CARD', 'GIFT', 'ACHIEVEMENT'] as const;
+const REASONS = ['GAME', 'LEVEL', 'CARD', 'GIFT', 'ACHIEVEMENT', 'BUY'] as const;
 
-/** Uma linha do extrato. Só o acerto do autor (`GIFT`) tira guizos ou itens, por enquanto: aí o número é negativo. */
+/** Uma linha do extrato. A compra (`BUY`) tira guizos, e o acerto do autor (`GIFT`), guizos ou itens: aí o número é negativo. */
 export interface Move extends Prize {
   reason: (typeof REASONS)[number];
   level: number | null;
@@ -30,6 +30,11 @@ export interface DailyCard {
   bonus: { every: number; in: number; prize: Prize };
 }
 
+export interface Offer {
+  id: string;
+  price: number;
+}
+
 export interface Wallet {
   coins: number;
   items: Record<string, number>;
@@ -37,6 +42,8 @@ export interface Wallet {
   log: Move[];
   /** `null`: a Carta está desligada. */
   card: DailyCard | null;
+  /** O que está à venda, na ordem da tela, com o preço de agora. `null`: a loja está fechada. */
+  shop: readonly Offer[] | null;
   /** O que a partida paga: na vitória, na derrota, e a cada quanto de vida que sobra vem mais um (0: não vem). */
   worth: { win: number; hp: number; loss: number };
   /** O próximo prêmio de nível ainda não pago. */
@@ -82,6 +89,12 @@ function parseCard(value: unknown): DailyCard | null {
   return { open, turned, next, row, bonus: { every: bonus.every, in: bonus.in, prize: extra } };
 }
 
+const isOffer = (value: unknown): value is Offer => isRecord(value) && typeof value.id === 'string' && value.id !== '' && isLevel(value.price);
+
+/** Um catálogo com um pedaço estragado fecha a loja, como no banco: faltaria um item, ou ele sairia pelo preço errado. */
+const parseShop = (value: unknown): Offer[] | null =>
+  Array.isArray(value) && value.length > 0 && value.every(isOffer) ? value.map(({ id, price }) => ({ id, price })) : null;
+
 /** A resposta do banco, ou `null` se ela não dá para mostrar ou se os guizos estão desligados. Um movimento estragado sai, e os bons ficam. */
 export function parseWallet(value: unknown): Wallet | null {
   if (!isRecord(value) || !Number.isSafeInteger(value.coins) || !isRecord(value.worth) || !isRecord(value.nextLevel)) return null;
@@ -93,6 +106,7 @@ export function parseWallet(value: unknown): Wallet | null {
     items: parsePrize({ coins: 0, items: value.items })?.items ?? {},
     log: Array.isArray(value.log) ? value.log.map(parseMove).filter((move) => move !== null) : [],
     card: parseCard(value.card),
+    shop: parseShop(value.shop),
     worth: { win, hp, loss },
     nextLevel: { level: value.nextLevel.level, ...next },
   };

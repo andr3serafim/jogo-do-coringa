@@ -28,7 +28,7 @@ beforeEach(() => {
     <button class="carimbo menu-nivel" id="nivel">Fácil</button>
     <a class="carimbo menu-voltar" id="inicio" href="/">Início</a>
     <a id="privacidade" href="/privacidade">Privacidade</a>
-    <details><summary id="extrato">De onde vieram os guizos</summary></details>
+    <details><summary id="extrato">Por onde andaram os guizos</summary></details>
     <label id="rotulo"><input type="radio" name="vida" id="vida" />300</label>
     <label><input type="checkbox" role="switch" id="chave" />Som</label>
     <input type="range" id="volume" /><input type="text" id="apelido" />

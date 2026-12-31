@@ -1,7 +1,7 @@
 // As portas da loja e da coleção, na Jornada. Com a loja fechada, só a da coleção.
-import { COLLECTION_LINE, DOORS_LABEL, SHOP_DOOR_LINE, SHOP_LABEL } from '../../model/collection-copy.ts';
+import { COLLECTION_LINE, DOORS_LABEL, SHOP_DOOR_LINE } from '../../model/collection-copy.ts';
 import type { Piece } from '../../model/items.ts';
-import { COLLECTION_LABEL } from '../../model/progress-copy.ts';
+import { COLLECTION_LABEL, SHOP_LABEL } from '../../model/progress-copy.ts';
 import { pieceUrl } from '../coins/art.ts';
 import { followLink } from '../menu/parts.tsx';
 
