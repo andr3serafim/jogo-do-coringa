@@ -59,6 +59,25 @@ describe('parseProgress', () => {
     expect(parseProgress({ ...answer, achievements: 'sim' })?.achievements).toBe(false);
   });
 
+  it('o banco da E4, que não manda o que se usa nem a loja, é como se não houvesse nada em uso e ela estivesse fechada', () => {
+    const { worn, shop, ...rest } = answer;
+    expect([worn, shop]).toEqual([{ frame: null, title: null }, false]);
+    expect(parseProgress(rest)).toEqual(answer);
+  });
+
+  it('a moldura e o título em uso, e a loja aberta', () => {
+    const worn = { frame: 'moldura-casa', title: 'titulo-cem-risos' };
+    expect(parseProgress({ ...answer, worn, shop: true })).toEqual({ ...answer, worn, shop: true });
+    expect(parseProgress({ ...answer, worn: { ...worn, title: null } })?.worn).toEqual({ frame: 'moldura-casa', title: null });
+  });
+
+  it.each([['nada', null], ['texto', 'moldura-casa'], ['uma lista', ['moldura-casa']], ['números', { frame: 5, title: {} }]])(
+    'o que se usa em %s fica vazio, sem derrubar o resto',
+    (_, worn) => {
+      expect(parseProgress({ ...answer, worn, shop: 'sim' })).toEqual(answer);
+    },
+  );
+
   it('as conquistas ligadas, e as medalhas que a partida deu', () => {
     const rich = progressOfLevel9({ achievements: true, games: [xpGame({ achievements: [won('riso-solto', 100, { step: 3, medal: 'ouro', items: { 'titulo-cem-risos': 1 } })] })] });
     expect(parseProgress(JSON.parse(JSON.stringify(rich)))).toEqual(rich);

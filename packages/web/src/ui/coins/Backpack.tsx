@@ -2,7 +2,8 @@
 import { useState } from 'react';
 import { ownedItems } from '../../model/items.ts';
 import { numberText, whenText } from '../../model/progress-copy.ts';
-import { BAG_TITLE, EMPTY_BAG_TEXT, LOG_TITLE, moveTitle, shownMoves } from '../../model/wallet-copy.ts';
+import type { Worn } from '../../model/progress.ts';
+import { BAG_TITLE, EMPTY_BAG_TEXT, itemNote, LOG_TITLE, moveTitle, shownMoves } from '../../model/wallet-copy.ts';
 import type { Wallet } from '../../model/wallet.ts';
 import { MenuPanel } from '../menu/parts.tsx';
 import { pieceUrl } from './art.ts';
@@ -10,7 +11,7 @@ import { Coins } from './Coin.tsx';
 import './backpack.css';
 
 /** `coins`: o saldo à vista, que ainda pode estar subindo. */
-export function Backpack({ wallet, coins, order }: { wallet: Wallet; coins: number; order: number }) {
+export function Backpack({ wallet, coins, worn, order }: { wallet: Wallet; coins: number; worn: Worn; order: number }) {
   const [now] = useState(() => Date.now());
   const items = ownedItems(wallet.items);
   const moves = shownMoves(wallet.log);
@@ -29,7 +30,7 @@ export function Backpack({ wallet, coins, order }: { wallet: Wallet; coins: numb
               {item.name}
               {amount === 1 ? '' : ` × ${numberText(amount)}`}
             </b>
-            <span>{item.note}</span>
+            <span>{itemNote(item, worn)}</span>
           </li>
         ))}
       </ul>

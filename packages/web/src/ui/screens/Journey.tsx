@@ -272,7 +272,7 @@ function MyJourney({ loadTable }: JourneyProps) {
           )}
           <MyLevel progress={progress} wallet={on ? state : null} />
           {medalsOn ? <AchievementsPanel state={medals} order={1} /> : null}
-          {wallet === null ? null : <Backpack wallet={wallet} coins={balance.shown ?? wallet.coins} order={bag} />}
+          {wallet === null ? null : <Backpack wallet={wallet} coins={balance.shown ?? wallet.coins} worn={progress.worn} order={bag} />}
           <Ranks level={progress.level} order={after + 1} />
           <LastGames games={progress.games} table={table} coins={on} order={after + 2} />
           <Worth table={table} on={on} coins={wallet?.worth ?? null} order={after + 3} />

@@ -1,4 +1,4 @@
-// O progresso de mentira dos testes: alguém no nível 9, com 320 de 400 XP. Os guizos e as conquistas nascem desligados, como no banco.
+// O progresso de mentira dos testes: alguém no nível 9, com 320 de 400 XP. Os guizos, as conquistas e a loja nascem desligados, como no banco.
 import type { Progress, XpGame } from '../src/model/progress.ts';
 
 export const xpGame = (extra: Partial<XpGame> = {}): XpGame => ({
@@ -32,5 +32,7 @@ export const progressOfLevel9 = (extra: Partial<Progress> = {}): Progress => ({
   coins: null,
   card: null,
   achievements: false,
+  worn: { frame: null, title: null },
+  shop: false,
   ...extra,
 });

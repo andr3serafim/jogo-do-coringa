@@ -51,7 +51,7 @@ describe('a tela', () => {
     expect(screen.getByText('Medalhas, guizos e títulos')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Jornada' })).toHaveAttribute('href', '/jornada');
     expect(panels()).toEqual(['Placar', 'Primeiros passos', 'Treino', 'Carreira', 'Jogadas', 'Proezas', 'Secretas', 'Casa']);
-    expect(panel('Placar')).toHaveTextContent('0 de 51 medalhas');
+    expect(panel('Placar')).toHaveTextContent('0 de 54 medalhas');
     expect(panel('Placar')).toHaveTextContent('Contam as partidas online jogadas até o fim e que valeram XP. O treino tem as três dele.');
     expect(panel('Treino')).toHaveTextContent('Conta a vitória que vale XP. Com o limite do dia gasto, fica para o dia seguinte.');
     expect(auth.achievements).toHaveBeenCalledTimes(1);
@@ -61,7 +61,7 @@ describe('a tela', () => {
   it('o placar conta as medalhas de cada cor, sem dizer de quantas', async () => {
     const at = yesterday();
     await setup({ achievements: bankAnswer({ estreia: [at], 'quatro-na-mesa': [at, at], 'riso-solto': [at, at, at] }) });
-    expect(panel('Placar')).toHaveTextContent('6 de 51 medalhas');
+    expect(panel('Placar')).toHaveTextContent('6 de 54 medalhas');
     const colors = within(panel('Placar')).getAllByRole('listitem');
     expect(colors.map((item) => item.textContent)).toEqual(['3 bronze', '2 prata', '1 ouro']);
   });
@@ -72,17 +72,18 @@ describe('a tela', () => {
     expect(dim).toEqual([false, true, true]);
   });
 
-  it('tudo ganho: 51 de 51, e nada por fazer', async () => {
+  it('tudo ganho: 54 de 54, e nada por fazer', async () => {
     const { container } = await setup({ achievements: bankAnswer(allPaid()) });
-    expect(panel('Placar')).toHaveTextContent('51 de 51 medalhas');
-    expect(container.querySelectorAll('.cq')).toHaveLength(31);
-    expect(container.querySelectorAll('.cq[data-estado="feita"]')).toHaveLength(31);
+    expect(panel('Placar')).toHaveTextContent('54 de 54 medalhas');
+    expect(container.querySelectorAll('.cq')).toHaveLength(32);
+    expect(container.querySelectorAll('.cq[data-estado="feita"]')).toHaveLength(32);
     expect(container.querySelector('.cq-lista .nivel-barra')).toBeNull();
     expect(await seriousViolations(container)).toEqual([]);
   });
 
   it('conquista que o banco não manda não aparece, nem o grupo que ficou vazio', async () => {
-    await setup({ achievements: (bankAnswer() as { id?: string }[]).filter(({ id }) => id !== 'da-casa' && id !== 'estreia') });
+    const missing = ['da-casa', 'colecionador', 'estreia'];
+    await setup({ achievements: (bankAnswer() as { id?: string }[]).filter(({ id }) => id === undefined || !missing.includes(id)) });
     expect(panels()).not.toContain('Casa');
     expect(screen.queryByText('Estreia')).toBeNull();
     expect(panel('Placar')).toHaveTextContent('0 de 47 medalhas');
@@ -218,7 +219,7 @@ describe('sem as conquistas', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'Tentar de novo' }));
     await act(flush);
     expect(auth.achievements).toHaveBeenCalledTimes(2);
-    expect(panel('Placar')).toHaveTextContent('0 de 51 medalhas');
+    expect(panel('Placar')).toHaveTextContent('0 de 54 medalhas');
   });
 
   it('sem o nível também não há como saber: pergunta por ele e, depois, por elas', async () => {
@@ -264,7 +265,7 @@ describe('sem as conquistas', () => {
 it('trocar de conta não mostra as da outra', async () => {
   const at = yesterday();
   const m = await setup({ achievements: bankAnswer({ estreia: [at] }) });
-  expect(panel('Placar')).toHaveTextContent('1 de 51 medalhas');
+  expect(panel('Placar')).toHaveTextContent('1 de 54 medalhas');
   m.auth.achievements.mockReturnValue(new Promise(() => undefined));
   await act(async () => {
     const detach = m.controller.attach(window);

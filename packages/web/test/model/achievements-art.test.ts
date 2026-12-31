@@ -12,7 +12,7 @@ describe('os desenhos das conquistas', () => {
   const names = [...bankCatalog().map(({ id }) => id), 'secreta', ...COLORS, ...COLORS.map((color) => `${color}-lisa`)];
 
   it('há uma figura para cada conquista do banco, a interrogação, os três fundos e os três lisos, e nada sobrando', () => {
-    expect(names).toHaveLength(31 + 1 + 6);
+    expect(names).toHaveLength(32 + 1 + 6);
     expect(names.filter((name) => artUrl(name) === undefined)).toEqual([]);
     expect(readdirSync(join(ASSETS, 'conquistas')).sort()).toEqual(names.map((name) => `${name}.webp`).sort());
   });
