@@ -1,4 +1,4 @@
--- Três perguntas sobre o jogo, que só devolvem totais. No editor SQL do Supabase, selecione uma e rode: com as três juntas, só aparece a última.
+-- Quatro perguntas sobre o jogo, que só devolvem totais. No editor SQL do Supabase, selecione uma e rode: com todas juntas, só aparece a última.
 
 -- 1. Os números dos últimos 7 dias, para o Anexo B da progressão (docs/superpowers/specs/2026-12-23-progressao-design.md).
 --
@@ -59,3 +59,20 @@ select coalesce(v.item, p.item) as item, v.preco, count(*) filter (where p.tem >
 from vitrine as v full join posse as p on p.item = v.item
 group by coalesce(v.item, p.item), v.preco, v.lugar
 order by v.lugar nulls last, 1;
+
+-- 4. Os amigos (§7 da progressão): quantas amizades, quantos pedidos vivos vieram de cada lugar, e quantas contas abriram cada chave. O pedido recusado e o
+-- surdo contam à parte, porque quem pediu ainda os vê como enviados.
+with vivos as (
+  select r.origin, r.muted or r.refused_at is not null as calado from private.friend_requests as r where private.request_alive(r)
+)
+select (select count(*) from private.friendships) as amizades,
+  (select count(*) from vivos where not calado and origin = 'CODE') as pelo_codigo,
+  (select count(*) from vivos where not calado and origin = 'NICKNAME') as pelo_apelido,
+  (select count(*) from vivos where not calado and origin = 'INVITE') as da_sala_por_link,
+  (select count(*) from vivos where not calado and origin = 'QUEUE') as da_busca,
+  (select count(*) from vivos where calado) as recusados_ou_surdos,
+  (select count(*) from private.barred) as bloqueios,
+  count(*) filter (where p.doors_at is not null) as responderam_a_primeira_visita,
+  count(*) filter (where p.by_nickname) as achar_pelo_apelido,
+  count(*) filter (where p.from_queue) as pedidos_da_busca
+from private.profiles as p;

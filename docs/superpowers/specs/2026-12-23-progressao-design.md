@@ -2,7 +2,7 @@
 
 > **Estado:** decidido com o autor em 23 e 24/12/2026. **Feitas e no ar: E0, E1, E2 e E3**, em 28/12/2026, com o XP, a punição por sair, os guizos e a
 > Carta do dia ligados, **a E4**, em 30/12/2026, com as conquistas ligadas, **e a E5**, em 31/12/2026, com a loja ligada. **A próxima é a E6**, os amigos,
-> com o protótipo aprovado e o plano escrito em 31/12/2026.
+> com o protótipo aprovado, o plano escrito e o banco pronto, ainda desligado, em 31/12/2026.
 > Cada etapa do §15 vira um plano e um ou mais PRs. Em 25/12/2026, o autor decidiu os decks por nível (§10), para mais adiante: por enquanto,
 > todos seguem livres.
 >
@@ -1073,7 +1073,7 @@ Protótipo aprovado em 31/12/2026 (`2026-12-31-amigos-direcoes/`). Plano, nas tr
 
 - **Objetivo:** jogar com quem se conhece, sem combinar por fora do jogo.
 - **Entra, em três entregas:**
-  1. no banco: código, busca pelo apelido, pedidos, amizades, bloqueios e limites;
+  1. no banco: código, busca pelo apelido, pedidos, amizades, bloqueios e limites (feita em 31/12/2026, desligada);
   2. na web: a lista, os pedidos, o perfil do amigo e o botão no fim da partida;
   3. o convite para uma partida, com o aviso dentro do jogo.
 - **Não entra:** conversa entre amigos, ver quem está jogando, ranking de amigos, pedido de comida (E8).
