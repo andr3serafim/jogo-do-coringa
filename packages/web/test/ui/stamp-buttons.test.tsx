@@ -8,7 +8,7 @@ import { DEFAULT_PREFS, type Prefs } from '../../src/model/storage.ts';
 import { Session } from '../../src/model/session.ts';
 import { PlayTable } from '../../src/ui/table/PlayTable.tsx';
 import { FakeConnection, scenarioAt, stateMessage, type ViewSpec } from '../fixtures.ts';
-import { ATTACK_BUTTON, END_TURN_BUTTON, roomMessage } from './support.tsx';
+import { ATTACK_BUTTON, END_TURN_BUTTON, roomMessage, tileLabel } from './support.tsx';
 
 const seatOf = (playerId: 'p1' | 'p2', nickname: string) => ({ playerId, nickname, connected: true, ready: true, wantsRematch: false });
 
@@ -60,7 +60,8 @@ const classes = (el: Element) => el.className.split(/\s+/);
 
 /**
  * O botão de jogada (decisoes.md 2026-11-28 (5)): o quadrado `carimbo-botao` só com a figura, sem texto à vista (o nome e o detalhe ficam em
- * `span` `sr-only` e na dica do mouse), e sem as classes que esticavam o retângulo antigo. O apagado (`titled` falso) não leva `title`.
+ * `span` `sr-only` e na dica do mouse), e sem as classes que esticavam o retângulo antigo. O apagado e a jogada
+ * (`titled` falso) não levam `title`: o cartão ou o balão toma o lugar dele.
  */
 function expectTile(el: Element, tone: string, titled = true) {
   expect(classes(el)).toEqual(expect.arrayContaining(['carimbo', 'carimbo-grande', 'carimbo-botao', tone]));
@@ -168,7 +169,7 @@ describe('carimbos: os outros', () => {
     const plays = within(inBar().getByRole('list', { name: 'Jogadas' })).getAllByRole('button');
     expect(plays.length).toBeGreaterThan(0);
     for (const play of plays) {
-      expectTile(play, 'carimbo-tinta');
+      expectTile(play, 'carimbo-tinta', false);
       expect(play.querySelector('[data-arte-jogada]')).not.toBeNull();
     }
   });
@@ -286,12 +287,12 @@ describe('a luz das jogadas especiais (pedido do autor, 2026-12-23)', () => {
     ]);
     fireEvent.click(m.container.querySelector(`[data-card-id="${m.view.self.hand[1]!.id}"]`)!);
     const plays = within(inBar().getByRole('list', { name: 'Jogadas' })).getAllByRole('button');
-    expect(plays.map((el) => [el.getAttribute('title')!.split(' · ')[0], light(el)])).toEqual([
+    expect(plays.map((el) => [tileLabel(el), light(el)])).toEqual([
       ['Armadilha', null],
       ['Roubar para o seu Ataque', null],
       ['Roubar para a sua Defesa', null],
-      [expect.stringMatching(/^Roubo S\+/), null],
-      [expect.stringMatching(/^Fundir três Ases/), 'mausoleu'],
+      ['Roubo S+', null],
+      ['Fundir três Ases', 'mausoleu'],
     ]);
   });
 

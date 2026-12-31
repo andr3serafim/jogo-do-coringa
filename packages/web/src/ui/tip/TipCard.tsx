@@ -19,6 +19,8 @@ export interface TipCardProps {
   text: string;
   /** O título em caixa alta (o nome da marca). */
   name?: string;
+  /** O que vem embaixo do texto (as cartas da combinação, no balão da jogada). Com ele, o cartão é mais largo. */
+  foot?: ReactNode;
   /** O lado preferido; sem espaço nele, o cartão vai para o outro. */
   prefer?: TipSide;
 }
@@ -41,7 +43,7 @@ const LOOK: Record<TipKind, string> = {
   balao: 'px-3 py-2 text-sm font-bold',
 };
 
-export function TipCard({ anchor: anchorRef, kind, text, name, prefer = 'abaixo' }: TipCardProps): ReactNode {
+export function TipCard({ anchor: anchorRef, kind, text, name, foot, prefer = 'abaixo' }: TipCardProps): ReactNode {
   const anim = useAnim();
   const motion = useMenuMotion();
   const still = anim.reduced || motion.reduced;
@@ -84,11 +86,12 @@ export function TipCard({ anchor: anchorRef, kind, text, name, prefer = 'abaixo'
       data-lado={side}
       data-parado={still ? '' : undefined}
       aria-hidden="true"
-      className={`marca-dica pointer-events-none fixed z-50 w-max max-w-[230px] rounded-[4px] border-2 border-tinta bg-papel text-center font-texto leading-snug text-tinta shadow-[3px_3px_0_var(--color-tinta)] ${LOOK[kind]} ${kind === 'balao' && place ? 'tip-balao' : ''}`}
+      className={`marca-dica pointer-events-none fixed z-50 w-max ${foot ? 'tip-ajuda max-w-[264px]' : 'max-w-[230px]'} rounded-[4px] border-2 border-tinta bg-papel text-center font-texto leading-snug text-tinta shadow-[3px_3px_0_var(--color-tinta)] ${LOOK[kind]} ${kind === 'balao' && place ? 'tip-balao' : ''}`}
       style={style}
     >
       {name ? <span className="block font-bold uppercase tracking-[0.04em]">{name}</span> : null}
       <span className={`${name ? 'mt-0.5 ' : ''}block`}>{text}</span>
+      {foot}
       {kind === 'balao' ? (
         <span
           data-bico=""

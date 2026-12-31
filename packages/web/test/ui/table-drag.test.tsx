@@ -13,7 +13,7 @@ import { Session } from '../../src/model/session.ts';
 import { PlayTable } from '../../src/ui/table/PlayTable.tsx';
 import { deferredAck, FakeConnection, scenarioAt, stateMessage, type SideSpec, type ViewSpec } from '../fixtures.ts';
 import { ATTACK, busy, cleanup as cleanupAnim, emit, MINE, mount as mountAnim, TURN } from './anim-harness.tsx';
-import { ATTACK_BUTTON, roomMessage, seriousViolations } from './support.tsx';
+import { ATTACK_BUTTON, roomMessage, seriousViolations, tileLabel } from './support.tsx';
 
 const seatOf = (playerId: 'p1' | 'p2', nickname: string) => ({
   playerId,
@@ -221,7 +221,7 @@ describe('arrastar da mão: a fase principal', () => {
     expect(acts(m)).toEqual([]);
     expect(handCard('K', 1)).toHaveAttribute('aria-pressed', 'true');
     const plays = within(inBar().getByRole('list', { name: 'Jogadas' })).getAllByRole('button');
-    expect(plays.map((b) => b.getAttribute('title'))).toEqual(['Pôr 1 K', 'Pôr 2 K']);
+    expect(plays.map(tileLabel)).toEqual(['Pôr 1 K', 'Pôr 2 K']);
     await m.user.click(inBar().getByRole('button', { name: 'Pôr 2 K' }));
     expect(sentAction(m)).toEqual({ type: 'PLAY_K', cardIds: [second.id, first.id] });
   });
@@ -233,7 +233,7 @@ describe('arrastar da mão: a fase principal', () => {
     expect(acts(m)).toEqual([]);
     expect(handCard('WILD')).toHaveAttribute('aria-pressed', 'true');
     const plays = within(inBar().getByRole('list', { name: 'Jogadas' })).getAllByRole('button');
-    expect(plays.map((b) => b.getAttribute('title'))).toEqual(expect.arrayContaining(['como A: Armadilha', 'como J: Sacrifício']));
+    expect(plays.map(tileLabel)).toEqual(expect.arrayContaining(['como A: Armadilha', 'como J: Sacrifício']));
   });
 
   it('soltar a carta que já estava escolhida numa zona com duas jogadas mantém a escolha (não alterna)', async () => {

@@ -152,3 +152,6 @@ export function fakeQueue(): QueueApi & { sockets: FakeQueueSocket[]; last: () =
     },
   };
 }
+
+/** O nome do botão de carimbo, sem o detalhe nem o motivo (o primeiro texto do `aria-labelledby`): nas jogadas, a dica do navegador deu lugar ao balão. */
+export const tileLabel = (el: Element): string | null => document.getElementById(el.getAttribute('aria-labelledby')?.split(' ')[0] ?? '')?.textContent ?? null;
