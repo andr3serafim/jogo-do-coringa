@@ -13,7 +13,7 @@ import { useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNod
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { AccountController } from '@web/app/account.ts';
-import { DECK_LABEL, RACE_LABEL } from '@web/looks/catalog.ts';
+import { DECK_LABEL, DECK_RACE, RACE_LABEL } from '@web/looks/catalog.ts';
 import { ACCOUNT_KEY } from '@web/model/account.ts';
 import { GROUPS, medalText } from '@web/model/achievements-copy.ts';
 import { CLOSED_TITLE } from '@web/model/invite-copy.ts';
@@ -74,6 +74,8 @@ interface Mundo {
   mandados: Convite[];
   /** Quem já tem cem amigos do lado de lá. */
   cheios: string[];
+  /** Os decks abrem por nível (spec §10), numa etapa que ainda vem. Até lá, todos são de todo mundo. */
+  trava: boolean;
   /** A alternativa: uma chave que desliga tudo. `null`: não existe. */
   geral: boolean | null;
   /** As duas chaves: ser achado pelo apelido e receber pedido de quem veio da Busca. */
@@ -95,7 +97,7 @@ interface Mundo {
   rola: string | null;
 }
 const BASE: Mundo = {
-  tela: 'amigos', conta: 'ok', estado: 'pronto', amigos: SETE, recebidos: [], enviados: [], bloqueados: [], convites: [], mandados: [], cheios: [], geral: null, apelido: false, busca: false, perguntar: false, codigo: EU.codigo,
+  tela: 'amigos', conta: 'ok', estado: 'pronto', amigos: SETE, recebidos: [], enviados: [], bloqueados: [], convites: [], mandados: [], cheios: [], trava: false, geral: null, apelido: false, busca: false, perguntar: false, codigo: EU.codigo,
   campo: '', procurou: null, gasto: false, quem: 'caio', janela: null, recado: null, sala: { id: 'caio', vida: 300, dentro: false }, fim: { com: 'curto', amizade: 'pedir' }, entrada: 'medalhao', menu: false, rola: null,
 };
 const CHEIO = (nome: string): string => `${nome} já tem 100 amigos. O pedido fica aqui: tente de novo outro dia.`;
@@ -115,7 +117,7 @@ const CENAS: Record<string, Record<string, Partial<Mundo>>> = {
     'Lista cheia': { amigos: CEM, campo: 'zeca', procurou: 'zeca' }, 'Código de sala': { campo: 'H7K2QP', procurou: 'H7K2QP' }, 'Gerar outro código': { janela: { tipo: 'codigo' } },
   },
   Perfil: {
-    'Com tudo': {}, 'Conta nova': { quem: 'ivo' }, 'Apelido no limite': { quem: 'bartolomeu' }, 'Coleção e deck': { rola: 'colecao' }, 'Como te veem': { quem: 'bia' }, Remover: { janela: { tipo: 'remover', id: 'caio' } }, Bloquear: { janela: { tipo: 'bloquear', id: 'caio' } },
+    'Com tudo': {}, 'Conta nova': { quem: 'ivo' }, 'Apelido no limite': { quem: 'bartolomeu' }, 'Decks e coleção': { rola: 'colecao' }, 'Quando os decks abrirem por nível': { quem: 'duda', trava: true, rola: 'colecao' }, 'Como te veem': { quem: 'bia' }, Remover: { janela: { tipo: 'remover', id: 'caio' } }, Bloquear: { janela: { tipo: 'bloquear', id: 'caio' } },
   },
   Convite: {
     'Desafiar um amigo': { janela: { tipo: 'desafiar', id: 'caio' } }, 'Convite enviado': { tela: 'sala' }, 'Chegou no Início': { tela: 'inicio', convites: [CONVITE] }, 'Chegaram dois': { tela: 'inicio', convites: [CONVITE, { id: 'bartolomeu', vida: 500, nota: 'há 6 min' }] },
@@ -456,12 +458,45 @@ function Conquistas({ p }: { p: Pessoa }) {
   );
 }
 
+/** O nível em que cada deck abre, com o Coringa dele, quando a trava entrar (spec §10). */
+const ABRE = { cordel: 1, bestiario: 3, celestial: 6, humano: 10, egito: 12 };
+type Deck = keyof typeof ABRE;
+
+/** Os decks e os Coringas que a pessoa tem, com os em uso marcados. */
+function Aparencias({ p, trava }: { p: Pessoa; trava: boolean }) {
+  const decks = (Object.keys(ABRE) as Deck[]).filter((deck) => !trava || ABRE[deck] <= p.nivel);
+  return (
+    <>
+      <ul className="am-looks" aria-label="Decks">
+        {decks.map((deck) => (
+          <li key={deck} data-usa={deck === p.look.deck ? '' : undefined}>
+            <span className="am-deck" data-deck={deck}><LookEmblem deck={deck} /></span>
+            <b>{DECK_LABEL[deck]}</b>
+            {deck === p.look.deck ? <small>Em uso</small> : null}
+          </li>
+        ))}
+      </ul>
+      <ul className="am-looks" aria-label="Coringas">
+        {decks.map((deck) => {
+          const raca = DECK_RACE[deck], retrato = retratoDe(raca);
+          return (
+            <li key={raca} data-usa={raca === p.look.race ? '' : undefined}>
+              <span className="am-coringa">{retrato === undefined ? <LookEmblem deck="cordel" /> : <img src={retrato} alt="" draggable={false} />}</span>
+              <b>{RACE_LABEL[raca]}</b>
+              {raca === p.look.race ? <small>Em uso</small> : null}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
 function Perfil({ m, muda }: Props) {
   const p = de(m.quem);
   const eu = p.id === EU.id;
   const itens = ownedItems(p.itens).map(({ item }) => item);
   const molduras = itens.filter(({ kind }) => kind === 'frame'), titulos = itens.filter(({ kind }) => kind === 'title');
-  const retrato = retratoDe(p.look.race);
   return (
     <MenuScreen>
       <BackLink to="/amigos">Amigos</BackLink>
@@ -475,13 +510,8 @@ function Perfil({ m, muda }: Props) {
       <section aria-label="Vitórias" className="menu-painel am-vitorias"><p className="cq-total"><b>{p.vitorias.toLocaleString('pt-BR')}</b><span> {p.vitorias === 1 ? 'vitória online' : 'vitórias online'}</span></p></section>
       <Conquistas p={p} />
       <div data-rola={m.rola === 'colecao' ? '' : undefined}>
-        <MenuPanel title="Deck e Coringa" order={3}>
-          <div className="am-look">
-            <span className="am-deck" data-deck={p.look.deck}><LookEmblem deck={p.look.deck as never} /></span>
-            <p><small>Deck</small><b>{DECK_LABEL[p.look.deck as 'cordel']}</b></p>
-            <span className="am-coringa">{retrato === undefined ? <LookEmblem deck="cordel" /> : <img src={retrato} alt="" draggable={false} />}</span>
-            <p><small>Coringa</small><b>{RACE_LABEL[p.look.race as 'bufao']}</b></p>
-          </div>
+        <MenuPanel title="Decks e Coringas" order={3}>
+          <Aparencias p={p} trava={m.trava} />
         </MenuPanel>
       </div>
       <MenuPanel title="Coleção" order={4}>
@@ -735,7 +765,7 @@ const Privacidade = () => (
       <p>… O registro das partidas serve para o seu XP, o seu nível, os seus guizos e as suas conquistas. <Novo>Serve também para saber com quem você jogou, quando alguém pede amizade no fim da partida, e para contar as suas vitórias.</Novo></p>
     </MenuPanel>
     <MenuPanel title="Quem vê" order={2}>
-      <p><Novo>Quem você aceita como amigo vê, no seu perfil, o apelido, o nível, a patente, o deck, o Coringa, as molduras e os títulos que você tem, as conquistas e quantas vitórias online você soma. Não vê a sua foto, o seu e-mail, as suas derrotas nem os seus guizos.</Novo></p>
+      <p><Novo>Quem você aceita como amigo vê, no seu perfil, o apelido, o nível, a patente, os decks, os Coringas, as molduras e os títulos que você tem e os que usa, as conquistas e quantas vitórias online você soma. Não vê a sua foto, o seu e-mail, as suas derrotas nem os seus guizos.</Novo></p>
       <p><Novo>Quem tem o seu código, ou acha o seu apelido, se você deixar, vê só o apelido, o nível e a patente. Quem você bloqueia não te acha, e não fica sabendo.</Novo></p>
       <p>Os seus guizos, prêmios e compras, só você e quem administra o jogo veem. <Novo>As conquistas, também os seus amigos.</Novo></p>
       <p>O registro das partidas, por enquanto, só quem administra o jogo vê<Novo>; aos amigos vai só o total de vitórias</Novo>; você vê, na Jornada, quanto XP cada uma das 10 últimas valeu.</p>

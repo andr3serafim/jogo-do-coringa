@@ -32,15 +32,22 @@ a.am-quem .am-nome b { text-decoration: underline 2px var(--color-vermelho); tex
 .am-vitorias .cq-total { justify-content: center; }
 .am-vitorias .cq-total b { font-size: 36px; }
 .am-achado { scroll-margin-bottom: 34px; }
-.am-look { display: grid; grid-template-columns: 58px minmax(0, 1fr) 58px minmax(0, 1fr); align-items: center; gap: 10px; }
-.am-look p { display: grid; line-height: 1.25; }
-.am-look small { font-size: 13px; font-weight: 600; }
-.am-look b { font-size: 15px; overflow-wrap: anywhere; }
-.am-deck, .am-coringa { display: grid; place-items: center; width: 58px; height: 58px; border: 3px solid var(--color-tinta); background: var(--color-feltro-oponente); color: var(--color-papel); overflow: hidden; }
+.am-looks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.am-looks + .am-looks { padding-top: 14px; border-top: 2px solid color-mix(in oklab, var(--color-tinta) 22%, transparent); }
+.am-looks li { display: grid; justify-items: center; align-content: start; gap: 3px; font-size: 13px; line-height: 1.2; text-align: center; }
+.am-looks small { font-size: 13px; font-weight: 600; }
+.am-deck, .am-coringa { display: grid; place-items: center; width: 50px; height: 50px; margin-bottom: 2px; border: 3px solid var(--color-tinta); overflow: hidden; }
+.am-deck { color: var(--color-ouro); }
+.am-deck[data-deck='cordel'] { background: var(--color-papel); }
+.am-deck[data-deck='bestiario'] { background: var(--verso-bestiario-1); }
+.am-deck[data-deck='celestial'] { background: var(--verso-celestial-1); }
+.am-deck[data-deck='humano'] { background: var(--verso-humano-1); }
+.am-deck[data-deck='egito'] { background: var(--verso-egito-1); }
 .am-coringa { border-radius: 50%; background: var(--color-feltro-voce); }
-.am-deck svg, .am-coringa svg { width: 36px; height: 36px; }
+.am-looks [data-usa] > span { box-shadow: 0 0 0 3px var(--color-ouro); }
+.am-deck svg, .am-coringa svg { width: 32px; height: 32px; }
 .am-coringa img { width: 100%; height: 100%; object-fit: cover; }
-.am-molduras { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 14px 6px; }
+.am-molduras { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 14px 6px; }
 .am-molduras li { display: grid; justify-items: center; align-content: start; gap: 4px; font-size: 14px; line-height: 1.2; text-align: center; }
 .am-molduras span:last-child, .am-titulos li > span:last-child:not(.lj-titulo) { font-size: 13px; font-weight: 600; }
 .am-titulos { display: flex; flex-direction: column; gap: 8px; }
