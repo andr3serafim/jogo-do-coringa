@@ -35,6 +35,7 @@ a.am-quem .am-nome b { text-decoration: underline 2px var(--color-vermelho); tex
 .am-looks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .am-looks + .am-looks { padding-top: 14px; border-top: 2px solid color-mix(in oklab, var(--color-tinta) 22%, transparent); }
 .am-looks li { display: grid; justify-items: center; align-content: start; gap: 3px; font-size: 13px; line-height: 1.2; text-align: center; }
+@media (max-width: 379px) { .am-looks li { font-size: 12px; } }
 .am-looks small { font-size: 13px; font-weight: 600; }
 .am-deck, .am-coringa { display: grid; place-items: center; width: 50px; height: 50px; margin-bottom: 2px; border: 3px solid var(--color-tinta); overflow: hidden; }
 .am-deck { color: var(--color-ouro); }

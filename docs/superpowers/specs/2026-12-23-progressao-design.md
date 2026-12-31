@@ -1,7 +1,8 @@
 # Progressão: níveis, guizos, conquistas, amigos, ranking, pets e o deck Cosmic
 
 > **Estado:** decidido com o autor em 23 e 24/12/2026. **Feitas e no ar: E0, E1, E2 e E3**, em 28/12/2026, com o XP, a punição por sair, os guizos e a
-> Carta do dia ligados, **a E4**, em 30/12/2026, com as conquistas ligadas, **e a E5**, em 31/12/2026, com a loja ligada. **A próxima é a E6**, os amigos.
+> Carta do dia ligados, **a E4**, em 30/12/2026, com as conquistas ligadas, **e a E5**, em 31/12/2026, com a loja ligada. **A próxima é a E6**, os amigos,
+> com o protótipo aprovado e o plano escrito em 31/12/2026.
 > Cada etapa do §15 vira um plano e um ou mais PRs. Em 25/12/2026, o autor decidiu os decks por nível (§10), para mais adiante: por enquanto,
 > todos seguem livres.
 >
@@ -410,12 +411,17 @@ quando a loja receber o próximo.
 - **Três jeitos de adicionar:** pelo código da pessoa, buscando o apelido, ou por um botão no fim da partida, se os dois tiverem conta. O outro
   sempre precisa aceitar.
 - **Apelido único por conta.** Quem joga sem conta continua com apelido livre e não aparece na busca.
-- **Convidar para uma partida:** abre uma sala por link, como as de hoje, e o amigo recebe o aviso dentro do jogo.
-- **Ver o perfil:** conquistas, estatísticas e pet. Só amigos veem.
+- **A conta nasce fechada a estranhos.** Só pede amizade quem tem o código ou jogou com ela numa sala por link. Na primeira visita, a tela
+  pergunta se a pessoa quer abrir as duas chaves: "Achar pelo apelido" e "Pedidos de quem veio da Busca".
+- **Convidar para uma partida:** abre uma sala por link, como as de hoje, e o amigo recebe o aviso dentro do jogo. Se ele aceita com quem
+  convidou fora da sala, este recebe o aviso de volta: "Caio aceitou!".
+- **Ver o perfil:** nível, patente, molduras, títulos, conquistas, vitórias online, todos os decks e Coringas que a pessoa tem e, na E8, o pet.
+  Só amigos veem. Nunca derrotas, guizos nem a foto.
 - **Pedir comida para o pet** (§9.6).
-- **Limites:** até 100 amigos. Dá para remover, bloquear e desligar os pedidos.
+- **Limites:** até 100 amigos. Dá para remover e bloquear. Não há uma chave que desligue todos os pedidos: para cortar o código, gera-se outro;
+  para cortar alguém, bloqueia-se.
 
-**Para a regra fechar [P]**
+As regras abaixo foram aprovadas pelo autor em 31/12/2026, com o protótipo (`2026-12-31-amigos-direcoes/`). As quatro primeiras são da E2.
 
 | Ponto | Regra |
 |---|---|
@@ -424,10 +430,16 @@ quando a loja receber o próximo.
 | Limite e filtro | Até 20 letras e o filtro de palavras, como hoje |
 | Trocar de apelido | Uma vez a cada 30 dias. O antigo fica reservado por 30 dias |
 | Código | 8 letras e números. A pessoa pode gerar outro, e o velho para de valer |
-| O que a busca mostra | Apelido, nível e patente. Nunca foto, nome do Google ou e-mail |
-| Pedidos | Até 20 por dia. Sem resposta em 30 dias, somem. Quem foi recusado só pede de novo depois de 30 dias |
-| Bloquear | O outro não acha, não pede e não convida, e não fica sabendo. A busca de partida ainda pode juntar os dois |
-| Convite | Vale enquanto a sala estiver aberta |
+| O que a busca mostra | Apelido, nível e patente. Nunca foto, nome do Google ou e-mail. Só o apelido inteiro acha, e nunca vem uma lista |
+| Ninguém apareceu | A mesma resposta para o apelido que não existe, para quem não deixou e para quem bloqueou |
+| Pedidos | Até 20 por dia. Sem resposta em 30 dias, somem. A recusa é em silêncio: quem pediu segue vendo "enviado", e um novo pedido só chega depois de 30 dias |
+| Fim da partida | Na sala por link, sempre que os dois têm conta. Na Busca, só se o outro ligou a chave. Nunca contra convidado |
+| Remover | Sem aviso, dos dois lados. Para voltar, é só pedir de novo |
+| Bloquear | Desfaz a amizade. O outro não acha, não pede e não convida, e não fica sabendo. A busca de partida ainda pode juntar os dois |
+| Lista cheia | Se um dos dois já tem 100, aceitar não funciona, a tela diz de quem é o limite, e o pedido continua ali |
+| Conquista secreta | No perfil do amigo, é "???" enquanto quem olha não a ganhou |
+| Convite | Vale enquanto a sala estiver aberta, até 24 horas. O aviso aparece em qualquer tela de menu, nunca durante a partida. "Agora não" some só para quem recebeu. Aceitar já entra pronto |
+| Chat | Sem filtro na sala aberta por convite, como em toda sala por link |
 
 Não entra agora: conversa entre amigos, ver quem está jogando e ranking só de amigos.
 
@@ -783,7 +795,7 @@ tudo. **Recalibrar nunca tira** nível, item nem guizo já dado: se a curva fica
 | **Extrato, mochila e Carta do dia** | Uma tabela só: cada linha é um movimento, com guizos, itens ou os dois, o motivo e a origem (ganho ou comprado). O saldo é sempre a soma dela. A Carta é uma dessas linhas, uma por dia | E3 |
 | **Conquistas** | Só o catálogo, entre os números do jogo. O que cada conta fez é contado na hora, sobre os recibos e os extratos, e a medalha ganha é uma linha do extrato de guizos, com a partida ou a carta que a deu | E4 |
 | **Loja** | O catálogo e a tabela de valores | E5 |
-| **Amigos** | Pedidos, amizades, bloqueios e convites | E6 |
+| **Amigos** | Pedidos, amizades, bloqueios e convites. No perfil, o código e as duas chaves. O bloqueio entre pessoas não é o do painel | E6 |
 | **Semana** | Vitórias, derrotas e pódio | E7 |
 | **Pets** | Ovos, pets, refeições, sorteios do dia, estoque e pedidos de ajuda | E8 |
 
@@ -823,7 +835,7 @@ A `/privacidade` muda no mesmo PR, com a aprovação do autor. O identificador d
 | E1 | O servidor guarda resultado e feitos das partidas online de quem está na conta |
 | E2 | O adversário vê o nível e a patente; o apelido da conta é único |
 | E3 e E5 | A conta guarda guizos, itens e compras; o adversário vê a moldura e o título em uso |
-| E6 | O apelido pode ser achado na busca; amigos veem conquistas, estatísticas e pet |
+| E6 | O apelido pode ser achado na busca, se a pessoa deixar; amigos veem conquistas, vitórias, decks, Coringas, molduras e títulos |
 | E7 | Todos com conta aparecem em público, com apelido, nível, vitórias e derrotas |
 | E8 | O adversário vê o pet |
 
@@ -867,7 +879,7 @@ obrigações varia com o porte (art. 39). **Isto não é parecer jurídico:** s�
 | Não oferecer caixa de recompensa paga (arts. 2º, IV, e 20) | O ovo surpresa. A definição fala em pagamento; na leitura deste documento, guizo que só se ganha jogando não é. Um advogado confirma | Antes de vender guizos. O decreto (art. 23) dá duas saídas: barrar menores com verificação de idade, ou uma versão sem a caixa paga. Outra é o ovo pago mostrar o pet |
 | Evitar uso compulsivo por padrão (art. 8º; decreto, art. 9º) | O pet que foge ou morre se a pessoa não volta | E8. Os itens contra a fome ajudam; avaliar um modo mais brando para menores |
 | Privacidade no nível mais alto por padrão (art. 7º) | Ranking sem opção de sair; achar pessoas pelo apelido | E6 e E7 |
-| Cuidados na interação entre usuários (art. 21) | Pedido de amizade de estranho; o convite leva a uma sala que tem chat | E6. Já existe: desligar pedidos e bloquear |
+| Cuidados na interação entre usuários (art. 21) | Pedido de amizade de estranho; o convite leva a uma sala que tem chat | E6: a conta nasce fechada a estranhos, com duas chaves para abrir, e há o bloqueio. O convite só vai a amigos |
 | Conta de até 16 anos ligada à de um responsável (art. 24) | O login com Google | Antes do ranking, com um advogado |
 
 ## 14. Efeitos para acompanhar
@@ -1057,6 +1069,8 @@ hoje são livres para todos.
 
 #### E6 — Amigos (G)
 
+Protótipo aprovado em 31/12/2026 (`2026-12-31-amigos-direcoes/`). Plano, nas três entregas: `2026-12-31-progressao-e6-amigos.md`.
+
 - **Objetivo:** jogar com quem se conhece, sem combinar por fora do jogo.
 - **Entra, em três entregas:**
   1. no banco: código, busca pelo apelido, pedidos, amizades, bloqueios e limites;
@@ -1064,8 +1078,8 @@ hoje são livres para todos.
   3. o convite para uma partida, com o aviso dentro do jogo.
 - **Não entra:** conversa entre amigos, ver quem está jogando, ranking de amigos, pedido de comida (E8).
 - **Depende de:** E2 (apelido único e perfil) e E4 (conquistas no perfil).
-- **Pacotes:** `supabase`, `protocol`, `server` e `web`.
-- **Só o autor:** aprovar o protótipo e a `/privacidade`.
+- **Pacotes:** `supabase` e `web`. O servidor do jogo não muda: o fim da partida sai do recibo que ele já grava.
+- **Só o autor:** aprovar o protótipo e a `/privacidade` (aprovados em 31/12/2026), e a segunda conta para a prova em dois aparelhos.
 - **Riscos:** estranho insistindo com menor; o fim da partida revelar qual é a conta do outro; convite para sala que já fechou.
 - **Pronto quando:** pedir, aceitar, recusar, remover e bloquear funcionam com duas contas em dois aparelhos; quem foi bloqueado não acha nem
   convida; o 101º amigo é recusado com explicação; o convite vencido não abre sala; quem joga sem conta não vê nada disso.
