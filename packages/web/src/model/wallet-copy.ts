@@ -59,6 +59,10 @@ export function moveTitle({ reason, level, won, coins, items, achievement }: Mov
       const name = achievement === null ? null : nameOf(achievement.id);
       return name === null ? 'Conquista' : `Conquista: ${name}`;
     }
+    case 'BUY': {
+      const [item] = movedItems(items);
+      return item === undefined ? 'Compra' : `Compra: ${item.name}`;
+    }
     case 'GIFT': {
       const names = movedItems(items).map(({ name }) => name);
       const title = coins < 0 || Object.values(items).some((amount) => amount < 0) ? 'Acerto' : 'Presente';

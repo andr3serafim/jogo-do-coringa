@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { dealOf, parseTurn, parseWallet, type DailyCard } from '../../src/model/wallet.ts';
 import { won } from '../achievements-fixtures.ts';
-import { dailyCard, FRAME, move, prize, walletOf } from '../wallet-fixtures.ts';
+import { dailyCard, FRAME, move, prize, SHOP, walletOf } from '../wallet-fixtures.ts';
 
 const wallet = walletOf();
 const json = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
@@ -54,6 +54,29 @@ describe('parseWallet', () => {
   it('só conta item que se tem', () => {
     expect(parseWallet({ ...wallet, items: { ovo: 2, broa: 0, maca: -1, luva: 'x' } })?.items).toEqual({ ovo: 2 });
     expect(parseWallet({ ...wallet, items: null })?.items).toEqual({});
+  });
+
+  it('traz o que está à venda, na ordem do banco; sem isso, a loja está fechada', () => {
+    expect(parseWallet(json({ ...wallet, shop: SHOP }))).toEqual({ ...wallet, shop: SHOP });
+    expect(parseWallet({ ...wallet, shop: undefined })?.shop).toBeNull();
+  });
+
+  it.each<[string, unknown]>([
+    ['que não é lista', { 'moldura-casa': 400 }],
+    ['vazia', []],
+    ['com uma linha que não se lê', [...SHOP, null]],
+    ['com um item sem nome', [{ price: 400 }]],
+    ['com um nome vazio', [{ id: '', price: 400 }]],
+    ['com um item de graça', [{ id: 'moldura-casa', price: 0 }]],
+    ['com o preço quebrado', [{ id: 'moldura-casa', price: 1.5 }]],
+    ['com o preço em texto', [{ id: 'moldura-casa', price: '400' }]],
+  ])('a loja %s fecha, e o resto da carteira fica', (_, value) => {
+    expect(parseWallet({ ...wallet, shop: value })).toEqual(wallet);
+  });
+
+  it('a compra entra no extrato com os guizos que saíram e o item', () => {
+    const bought = move({ reason: 'BUY', won: null, coins: -400, items: { 'moldura-casa': 1 } });
+    expect(parseWallet(json({ ...wallet, log: [bought, move()] }))?.log).toEqual([bought, move()]);
   });
 
   const card = dailyCard(9, true);

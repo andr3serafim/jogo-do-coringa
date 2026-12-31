@@ -40,6 +40,9 @@ describe('os textos da carteira', () => {
     [move({ reason: 'GIFT', won: null, coins: 30, items: { ovo: 1 } }), 'Presente: Ovo surpresa'],
     [move({ reason: 'GIFT', won: null, coins: 0, items: { ovo: -1 } }), 'Acerto: Ovo surpresa'],
     [move({ reason: 'GIFT', won: null, coins: 30, items: { broa: 1 } }), 'Presente'],
+    [move({ reason: 'BUY', won: null, coins: -400, items: { 'moldura-casa': 1 } }), 'Compra: Moldura da Casa'],
+    [move({ reason: 'BUY', won: null, coins: -150, items: { 'titulo-carta-na-manga': 1 } }), 'Compra: Título “Carta na Manga”'],
+    [move({ reason: 'BUY', won: null, coins: -90, items: { broa: 1 } }), 'Compra'],
   ])('o movimento %#', (line, title) => {
     expect(moveTitle(line)).toBe(title);
   });

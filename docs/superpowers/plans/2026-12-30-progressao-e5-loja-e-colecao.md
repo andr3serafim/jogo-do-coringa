@@ -310,7 +310,7 @@ noteWorn(worn: Worn): void;
 - [x] `/privacidade`; `packages/web/CLAUDE.md` (o que é do banco e o que é da web; a lista de quem recebe `frame`); smoke com a marca da tela (`co-palco`) fora do JavaScript inicial.
 - [x] `mockAccount` ganha `worn` e `shop`. E2E `colecao.spec.ts`, contra as migrações de verdade (`e2e/bank-rpc.ts`): trocar moldura e título, recarregar e continuar; as medidas em 360 × 640, 390 × 844 e 1366 × 768, nos dois temas, sem rolagem de lado e limpas no axe. No `peleja.spec.ts`, a abertura com a moldura e o título dos dois.
 - [x] Advisor, push e PR. Esperado: `check` e `e2e` verdes. Merge.
-- [ ] **Com o sim do autor:** publicar com `pnpm deploy:server`. Conferir com a conta dele: `/colecao` abre, o deck se troca, e o Início, a mesa e a abertura seguem com a insígnia. Se a conta já tiver um item, usá-lo e vê-lo na abertura; se não, essa prova fica para a virada.
+- [x] **Com o sim do autor:** publicar com `pnpm deploy:server`. Conferir com a conta dele: `/colecao` abre, o deck se troca, e o Início, a mesa e a abertura seguem com a insígnia. Se a conta já tiver um item, usá-lo e vê-lo na abertura; se não, essa prova fica para a virada.
 
 ---
 
@@ -345,9 +345,9 @@ export function askBuy(controller: AccountController, item: string, price: numbe
 
 `useWallet` ganha `buy(item, price)`, que chama `noteWallet` assim que a resposta chega. Resposta `GONE` com a carteira nula (os guizos foram desligados) é sem resposta para a janela, e a tela vai à Jornada.
 
-- [ ] **Testes que falham** (`shop-ask.test.ts`, `wallet.test.ts`, `use-wallet.test.tsx`, `progress-store.test.ts`): os quatro resultados; resultado desconhecido → nulo; a conta que mudou no caminho → nulo; 10 s sem resposta → nulo; `shop` torto → nulo, e o resto da carteira fica; o movimento "Compra: Moldura da Casa", −400; a pergunta do Início que saiu antes da
+- [x] **Testes que falham** (`shop-ask.test.ts`, `wallet.test.ts`, `use-wallet.test.tsx`, `progress-store.test.ts`): os quatro resultados; resultado desconhecido → nulo; a conta que mudou no caminho → nulo; 10 s sem resposta → nulo; `shop` torto → nulo, e o resto da carteira fica; o movimento "Compra: Moldura da Casa", −400; a pergunta do Início que saiu antes da
   compra e chega depois não traz o saldo velho.
-- [ ] Ver falhar, escrever, ver passar. Commit.
+- [x] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 13: a tela `/loja` e a janela
 

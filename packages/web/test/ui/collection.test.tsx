@@ -9,7 +9,7 @@ import { loadPrefs } from '../../src/model/storage.ts';
 import { MenuThemeProvider } from '../../src/ui/menu/menu-theme.tsx';
 import Collection from '../../src/ui/screens/Collection.tsx';
 import { progressOfLevel9 } from '../progress-fixtures.ts';
-import { walletOf } from '../wallet-fixtures.ts';
+import { SHOP, walletOf } from '../wallet-fixtures.ts';
 import { fakeAccount, flush, sessionOf, type AccountOptions } from './account-harness.tsx';
 import { seriousViolations } from './support.tsx';
 
@@ -97,7 +97,7 @@ describe('a tela', () => {
     const { unmount } = await setup();
     expect(screen.queryByRole('link', { name: 'Ir à loja' })).toBeNull();
     unmount();
-    await setup({ progress: on({ shop: true }) });
+    await setup({ progress: on({ shop: true }), wallet: walletOf({ shop: SHOP }) });
     expect(screen.getByRole('link', { name: 'Ir à loja' })).toHaveAttribute('href', '/loja');
   });
 

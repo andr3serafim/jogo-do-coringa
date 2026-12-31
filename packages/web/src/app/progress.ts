@@ -54,8 +54,8 @@ export class ProgressStore {
   #owner: string | null = null;
   /** O apelido reservado nesta página, mais novo que o do `progress`. */
   #claimed: string | null = null;
-  /** O saldo e a Carta da carteira mais nova, e o último pedido que já tinha saído quando ela chegou. */
-  #wallet: { asked: number; now: Pick<Progress, 'coins' | 'card'> } | null = null;
+  /** O saldo, a Carta e a loja da carteira mais nova, e o último pedido que já tinha saído quando ela chegou. */
+  #wallet: { asked: number; now: Pick<Progress, 'coins' | 'card' | 'shop'> } | null = null;
   /** O mesmo, para o que a coleção acabou de trocar. */
   #worn: { asked: number; now: Worn } | null = null;
   /** O número do pedido mais novo que já respondeu, e o do último que saiu. */
@@ -169,10 +169,10 @@ export class ProgressStore {
     this.#controller.run((port) => port.dismissLosses(until)).catch(() => undefined);
   }
 
-  /** A carteira que a Jornada acabou de receber acerta o saldo e o ponto do Início, sem outra pergunta. */
-  noteWallet({ coins, card }: Wallet): void {
+  /** A carteira que uma tela acabou de receber acerta o saldo, o ponto do Início e a porta da loja, sem outra pergunta. */
+  noteWallet({ coins, card, shop }: Wallet): void {
     this.#sync();
-    const now = { coins, card: card === null ? null : { open: card.open, turned: card.turned } };
+    const now = { coins, card: card === null ? null : { open: card.open, turned: card.turned }, shop: shop !== null };
     this.#wallet = { asked: this.#asked, now };
     const { progress } = this.#snapshot;
     if (progress !== null) this.#publish({ ...this.#snapshot, progress: { ...progress, ...now } });

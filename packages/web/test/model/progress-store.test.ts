@@ -10,7 +10,7 @@ import type { KeyValueStore } from '../../src/model/storage.ts';
 import { mailOf } from '../../src/app/mail.ts';
 import { progressOfLevel9, xpGame } from '../progress-fixtures.ts';
 import { fakeAccount, flush, sessionOf, type FakeAuth } from '../ui/account-harness.tsx';
-import { dailyCard, walletOf } from '../wallet-fixtures.ts';
+import { dailyCard, SHOP, walletOf } from '../wallet-fixtures.ts';
 
 const tick = async (ms: number) => {
   await vi.advanceTimersByTimeAsync(ms);
@@ -124,6 +124,16 @@ describe('ProgressStore', () => {
       answer({ ...before, xp: 3_020 });
       await asked;
       expect(store.getSnapshot()).toEqual({ status: 'ready', progress: { ...before, xp: 3_020, coins: 470, card: { open: false, turned: 10 } } });
+    });
+
+    it('diz também se a loja está aberta', async () => {
+      const { controller } = fakeAccount({ progress: before });
+      const store = progressOf(controller);
+      await store.refresh();
+      store.noteWallet({ ...after, shop: SHOP });
+      expect(store.getSnapshot().progress?.shop).toBe(true);
+      store.noteWallet(after);
+      expect(store.getSnapshot().progress?.shop).toBe(false);
     });
 
     it('a que saiu depois vale inteira', async () => {

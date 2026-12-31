@@ -11,7 +11,7 @@ import { MenuThemeProvider } from '../../src/ui/menu/menu-theme.tsx';
 import Journey from '../../src/ui/screens/Journey.tsx';
 import { bankAnswer, won } from '../achievements-fixtures.ts';
 import { progressOfLevel9, xpGame } from '../progress-fixtures.ts';
-import { dailyCard, FRAME, move, prize, walletOf } from '../wallet-fixtures.ts';
+import { dailyCard, FRAME, move, prize, SHOP, walletOf } from '../wallet-fixtures.ts';
 import { fakeAccount, flush, sessionOf, type AccountOptions } from './account-harness.tsx';
 import { memoryStore, seriousViolations } from './support.tsx';
 
@@ -397,7 +397,7 @@ describe('as portas da coleção e da loja', () => {
   });
 
   it('com ela aberta, as duas', async () => {
-    const { container } = await setup({ progress: on({ shop: true }) });
+    const { container } = await setup({ progress: on({ shop: true }), wallet: walletOf({ shop: SHOP }) });
     expect(links(doors('Loja e coleção')!)).toEqual([['/loja', 'LojaMolduras e títulos'], ['/colecao', 'ColeçãoO que você usa']]);
     expect(await seriousViolations(container)).toEqual([]);
   });

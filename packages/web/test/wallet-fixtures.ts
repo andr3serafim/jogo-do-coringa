@@ -4,6 +4,15 @@ import type { Prize } from '../src/model/progress.ts';
 
 export const prize = (coins: number, items: Record<string, number> = {}): Prize => ({ coins, items });
 export const FRAME = { 'moldura-almanaque': 1 };
+/** O que a loja vende na abertura, na ordem do banco. */
+export const SHOP: NonNullable<Wallet['shop']> = [
+  { id: 'moldura-borboleta', price: 200 },
+  { id: 'moldura-eclipse', price: 300 },
+  { id: 'moldura-casa', price: 400 },
+  { id: 'titulo-cara-de-pau', price: 100 },
+  { id: 'titulo-carta-na-manga', price: 150 },
+  { id: 'titulo-lenda-de-cordel', price: 200 },
+];
 export const ROW: Prize[] = [5, 3, 5, 3, 10, 3, 30].map((coins) => prize(coins));
 
 export const move = (extra: Partial<Move> = {}): Move => ({
@@ -33,6 +42,7 @@ export const walletOf = (extra: Partial<Wallet> = {}): Wallet => ({
   items: { ovo: 1 },
   log: [move(), move({ won: false, coins: 2 }), move({ reason: 'CARD', card: 9, won: null, coins: 3 }), move({ reason: 'LEVEL', level: 9, won: null, coins: 20 })],
   card: dailyCard(9, true),
+  shop: null,
   worth: { win: 10, hp: 100, loss: 2 },
   nextLevel: { level: 10, ...prize(100) },
   ...extra,
