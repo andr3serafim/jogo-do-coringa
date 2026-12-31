@@ -7,6 +7,7 @@ import { ACCOUNT_KEY } from '../../src/model/account.ts';
 import type { Worn } from '../../src/model/progress.ts';
 import { loadPrefs } from '../../src/model/storage.ts';
 import { MenuThemeProvider } from '../../src/ui/menu/menu-theme.tsx';
+import { requestWear } from '../../src/ui/collection/wear-intent.ts';
 import Collection from '../../src/ui/screens/Collection.tsx';
 import { progressOfLevel9 } from '../progress-fixtures.ts';
 import { SHOP, walletOf } from '../wallet-fixtures.ts';
@@ -203,6 +204,35 @@ describe('trocar', () => {
     await act(async () => void (await m.controller.sync(), await flush()));
     await answer(0, { frame: 'moldura-borboleta', title: null });
     expect(m.auth.wear.mock.calls).toEqual([['frame', 'moldura-borboleta']]);
+  });
+
+  describe('quem vem da loja, do "Usar agora"', () => {
+    const now = { owner: 'u1', slot: 'frame', item: 'moldura-borboleta' } as const;
+
+    it('já a vê em uso, e o pedido sai uma vez só', async () => {
+      requestWear(now);
+      const { auth, unmount } = await setup();
+      expect(chosen()[0]).toBe('moldura-borboleta');
+      expect(stageFrame().moldura).toBe('moldura-borboleta');
+      unmount();
+      await setup();
+      expect(auth.wear.mock.calls).toEqual([['frame', 'moldura-borboleta']]);
+      expect(chosen()[0]).toBe('');
+    });
+
+    it('se ela não se guardou, volta à de antes e diz', async () => {
+      requestWear(now);
+      await setup({ progress: using('moldura-almanaque'), wear: { frame: 'moldura-almanaque', title: null } });
+      expect(chosen()[0]).toBe('moldura-almanaque');
+      expect(screen.getByRole('alert')).toHaveTextContent(NOT_KEPT);
+    });
+
+    it('o que outra conta pediu não vale', async () => {
+      requestWear({ ...now, owner: 'u2' });
+      const { auth } = await setup();
+      expect(chosen()[0]).toBe('');
+      expect(auth.wear).not.toHaveBeenCalled();
+    });
   });
 
   it('o teclado anda nas opções', async () => {

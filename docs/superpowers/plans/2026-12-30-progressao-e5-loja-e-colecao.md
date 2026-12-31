@@ -359,9 +359,9 @@ export function askBuy(controller: AccountController, item: string, price: numbe
 - "Usar", na lista, equipa na hora, pelo mesmo caminho da Tarefa 10. O som `guizos` toca só na resposta `yours`.
 - Fechada a janela, o foco volta ao botão que a abriu; se ele virou "Usar", vai para esse.
 
-- [ ] **Testes que falham, a tela** (`shop.test.tsx`): primeira visita, algumas compradas, pouco guizo, tudo comprado ("Tudo o que está à venda já é seu."), item que a web não conhece, carregando, sem conexão, sem conta, bloqueada, loja desligada; axe limpo.
-- [ ] **Testes que falham, a janela:** os oito momentos do protótipo em "Compra"; dois toques seguidos → um pedido; o Esc no meio da compra não fecha; sem resposta e "Tentar de novo" → o mesmo pedido, e "É sua!"; preço que mudou e deixou de caber no saldo → "Faltam"; "Usar agora" → `/colecao`, com ele marcado; o foco.
-- [ ] Ver falhar, escrever, ver passar. Commit.
+- [x] **Testes que falham, a tela** (`shop.test.tsx`): primeira visita, algumas compradas, pouco guizo, tudo comprado ("Tudo o que está à venda já é seu."), item que a web não conhece, carregando, sem conexão, sem conta, bloqueada, loja desligada; axe limpo.
+- [x] **Testes que falham, a janela:** os oito momentos do protótipo em "Compra"; dois toques seguidos → um pedido; o Esc no meio da compra não fecha; sem resposta e "Tentar de novo" → o mesmo pedido, e "É sua!"; preço que mudou e deixou de caber no saldo → "Faltam"; "Usar agora" → `/colecao`, com ele marcado; o foco.
+- [x] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 14: a medalha da compra e o extrato
 

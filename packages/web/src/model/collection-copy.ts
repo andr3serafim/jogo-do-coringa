@@ -23,7 +23,6 @@ export const IN_USE_NOTE = 'Em uso';
 const FROM_NOTE = { shop: 'Da loja', card: 'Da Carta do dia', achievement: 'De conquista' } as const;
 export const fromNote = ({ from }: Item): string => (from === null ? '' : FROM_NOTE[from]);
 
-export const SHOP_LABEL = 'Loja';
 export const SHOP_DOOR_LINE = 'Molduras e títulos';
 export const TO_SHOP_LABEL = 'Ir à loja';
 export const DOORS_LABEL = 'Loja e coleção';
