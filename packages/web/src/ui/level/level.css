@@ -83,40 +83,37 @@
   background: color-mix(in oklab, var(--color-tinta) 14%, var(--color-papel));
 }
 
+/* A placa, no metal da moldura (`art/gerador/placas.ts`, 260 × 150). Tudo sai do lado do retrato: ela acompanha todo tamanho, a comemoração inclusive. */
 .nivel-placa {
+  --larga: calc(var(--lado) * 0.66);
   position: absolute;
-  bottom: -7%;
+  bottom: -10%;
   left: 50%;
-  min-width: 26px;
-  padding: 1px 5px;
+  display: grid;
+  place-items: center;
+  width: var(--larga);
+  aspect-ratio: 26 / 15;
   translate: -50% 0;
-  border: 2px solid var(--color-tinta);
-  background: var(--color-papel);
-  color: var(--color-tinta);
-  font: 800 13px/1.25 var(--font-texto);
+  background: center / 100% 100% no-repeat;
+  color: #fff6dc;
+  font: 800 max(10px, calc(var(--larga) * 0.33)) / 1 var(--font-texto);
   font-variant-numeric: tabular-nums;
-  text-align: center;
 }
 
-/* No placar o pé do retrato é da espada, do selo "×N" e do escudo da Defesa Absoluta: a placa vai no canto de cima, livre. */
+/* Do nível 100 em diante, a placa estica para os lados e o número encolhe um pouco. */
+.nivel-placa[data-tres] {
+  --larga: calc(var(--lado) * 0.77);
+  aspect-ratio: 26 / 12.9;
+  font-size: max(9px, calc(var(--larga) * 0.28));
+}
+
+/* No placar o pé do retrato é da espada, do selo "×N" e do escudo da Defesa Absoluta: a placa vai no canto de cima, livre. Presa pela esquerda, ela
+   nunca sai da tela do celular. */
 [data-tamanho='table'] .nivel-placa {
-  top: -6%;
+  top: -10%;
   bottom: auto;
-  left: 14%;
-}
-
-@media (width < 1024px) {
-  [data-tamanho='table'] .nivel-placa {
-    min-width: 20px;
-    padding: 0 3px;
-    font-size: 10px;
-  }
-}
-
-[data-tamanho='large'] .nivel-placa {
-  bottom: -3%;
-  padding: 2px 9px;
-  font-size: 19px;
+  left: -5px;
+  translate: none;
 }
 
 .nivel-barra {

@@ -56,7 +56,7 @@ export function Home({ store, covered = false }: HomeProps) {
     <MenuScreen home>
       <h1 className="sr-only">Jogo do Coringa</h1>
       <ThemeToggle />
-      {journey ? <MailButton count={count} /> : null}
+      {journey ? <MailButton count={count} level={progress?.level} frame={progress?.worn.frame} /> : null}
       {account !== null && controller !== null ? <UserMenu account={account} controller={controller} level={progress?.level} frame={progress?.worn.frame} /> : null}
       <Emblem />
       {blocked ? <BlockedNotice /> : null}
