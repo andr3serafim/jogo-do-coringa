@@ -107,7 +107,7 @@ function Bonus({ prize, groups, count, every }: { prize: Prize; groups: boolean[
           ))}
         </span>
         <p className="menu-dica">
-          <b>{count}</b> de {every} cartas.{item?.cardOnly === true ? ` ${CARD_ONLY_TEXT}` : ''}
+          <b>{count}</b> de {every} cartas.{item?.from === 'card' ? ` ${CARD_ONLY_TEXT}` : ''}
         </p>
       </div>
     </div>

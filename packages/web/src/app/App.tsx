@@ -5,7 +5,7 @@
 import { Suspense, useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { LEARN_LABEL, MAIL_LABEL, PRIVACY_LABEL, SCREEN_LOADING_TEXT, SEARCH_TITLE, SIGN_IN_LABEL } from '../model/copy.ts';
 import { skipsIntro } from '../model/intro.ts';
-import { ACHIEVEMENTS_LABEL, JOURNEY_LABEL, NO_ANSWER_TITLE } from '../model/progress-copy.ts';
+import { ACHIEVEMENTS_LABEL, COLLECTION_LABEL, JOURNEY_LABEL, NO_ANSWER_TITLE } from '../model/progress-copy.ts';
 import { introSkipped, loadPrefs, type KeyValueStore } from '../model/storage.ts';
 import { SoundController, browserSoundDeps } from '../sound/controller.ts';
 import { AccountContext } from '../ui/account-context.ts';
@@ -21,6 +21,7 @@ import { NotFound } from '../ui/screens/NotFound.tsx';
 import { Options } from '../ui/screens/Options.tsx';
 import { PlayOnline } from '../ui/screens/PlayOnline.tsx';
 import { Practice } from '../ui/screens/Practice.tsx';
+import type { CollectionProps } from '../ui/screens/Collection.tsx';
 import type { JourneyProps } from '../ui/screens/Journey.tsx';
 import type { RoomGateProps } from '../ui/screens/RoomGate.tsx';
 import type { SearchProps } from '../ui/screens/Search.tsx';
@@ -46,6 +47,8 @@ const Tutorial = lazyScreen(() => import('../ui/screens/Tutorial.tsx'));
 const Journey = lazyScreen<JourneyProps>(() => import('../ui/screens/Journey.tsx'));
 // As conquistas: a tela e os textos delas.
 const Achievements = lazyScreen(() => import('../ui/screens/Achievements.tsx'));
+// O que a pessoa usa: a moldura, o título, o deck e o Coringa.
+const Collection = lazyScreen<CollectionProps>(() => import('../ui/screens/Collection.tsx'));
 // A volta do Google e a política de privacidade.
 const SignIn = lazyScreen(() => import('../ui/screens/SignIn.tsx'));
 const Mail = lazyScreen(() => import('../ui/screens/Mail.tsx'));
@@ -236,6 +239,12 @@ function Routes({ api, queue, store, covered }: RoutesProps) {
       return (
         <LazyRoute key="achievements" title={ACHIEVEMENTS_LABEL}>
           <Achievements />
+        </LazyRoute>
+      );
+    case 'collection':
+      return (
+        <LazyRoute key="collection" title={COLLECTION_LABEL}>
+          <Collection store={store} />
         </LazyRoute>
       );
     case 'mail':

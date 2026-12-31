@@ -24,12 +24,20 @@ export interface SeatRecord {
   account?: string;
   /** O nível da conta, do cartão que o banco mandou. Falta no convidado, com o XP desligado e enquanto o banco não responde. */
   level?: number;
+  /** A moldura e o título em uso, do mesmo cartão. Faltam em quem não usa. */
+  frame?: string;
+  title?: string;
 }
 
-/** O que o banco diz de uma conta para a cadeira. `level` nulo: o XP está desligado. `nickname` nulo: ela ainda não reservou um. */
+/**
+ * O que o banco diz de uma conta para a cadeira. `level` nulo: o XP está desligado. `nickname` nulo: ela ainda não reservou um. `frame` e `title`
+ * nulos: não usa nenhum.
+ */
 export interface Card {
   level: number | null;
   nickname: string | null;
+  frame: string | null;
+  title: string | null;
 }
 
 /** A aparência como o corpo a traz: a forma já conferida pelo esquema, o id ainda não (o núcleo normaliza). */

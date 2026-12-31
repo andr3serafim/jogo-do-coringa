@@ -12,16 +12,30 @@ export interface CatalogEntry {
 
 const MIGRATIONS = join(import.meta.dirname, '../../../supabase/migrations');
 
-/** Um valor que a migração das conquistas põe em `game_values`. */
+/** Todas as migrações, na ordem em que o banco as aplica. */
+const allSql = (): string =>
+  readdirSync(MIGRATIONS)
+    .sort()
+    .map((name) => readFileSync(join(MIGRATIONS, name), 'utf8'))
+    .join('\n');
+
+/** O valor com que uma chave de `game_values` nasceu. */
 function bankValue(key: string): unknown {
-  const file = readdirSync(MIGRATIONS).find((name) => name.endsWith('_conquistas.sql'))!;
-  const found = new RegExp(`\\('${key}', '-infinity', '([^']*)'\\)`).exec(readFileSync(join(MIGRATIONS, file), 'utf8'));
-  if (found === null) throw new Error(`a migração das conquistas não tem ${key}`);
+  const found = new RegExp(`\\('${key}', '-infinity', '([^']*)'\\)`).exec(allSql());
+  if (found === null) throw new Error(`nenhuma migração põe ${key}`);
   return JSON.parse(found[1]!);
 }
 
-/** As 31, na ordem do banco. */
-export const bankCatalog = (): CatalogEntry[] => bankValue('achievements') as CatalogEntry[];
+/** O que uma migração acrescentou ao fim das conquistas, como a da loja fez com o Colecionador. */
+const ADDED = /'achievements', private\.value_of\('achievements'\) \|\| '([^']*)'/g;
+
+/** As 32, na ordem do banco. */
+export const bankCatalog = (): CatalogEntry[] => [
+  ...(bankValue('achievements') as CatalogEntry[]),
+  ...[...allSql().matchAll(ADDED)].flatMap(([, list]) => JSON.parse(list!) as CatalogEntry[]),
+];
+/** A vitrine, na ordem do banco. */
+export const bankShop = (): { id: string; price: number }[] => bankValue('shop') as { id: string; price: number }[];
 /** As porcentagens da vida inicial que três delas pedem. */
 export const bankRules = (): Record<string, number> => bankValue('achievement_rules') as Record<string, number>;
 

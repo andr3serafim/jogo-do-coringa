@@ -54,6 +54,12 @@ describe('o aviso de quem saiu', () => {
     expect(auth.dismissLosses).toHaveBeenCalledExactlyOnceWith('2026-12-25T23:02:01.123456+00:00');
   });
 
+  it('o retrato veste a moldura em uso', async () => {
+    const loss = left();
+    await setup({ losses: [loss], games: [loss], worn: { frame: 'moldura-eclipse', title: null } });
+    expect(dialog()!.querySelector('.nivel-retrato')).toHaveAttribute('data-moldura', 'moldura-eclipse');
+  });
+
   it('duas saídas, com queda de nível: soma as duas, e o Esc também cala', async () => {
     const first = left({ levelBefore: 9, levelAfter: 9 });
     const second = left({ xp: -100, fullXp: -100, levelBefore: 9, levelAfter: 8, appliedAt: '2026-12-25T23:40:00.5+00:00' });

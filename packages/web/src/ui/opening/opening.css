@@ -122,6 +122,68 @@
   font-weight: 600;
 }
 
+/* A fita do título em uso, acima da patente. */
+.peleja-nivel .lj-titulo {
+  margin: 0 0 4px -4px;
+  padding: 5px 18px 4px;
+  font-size: 14px;
+  white-space: nowrap;
+  text-shadow: none;
+}
+
+/* A linha dela come do que sobra para o apelido. */
+.peleja:has(.lj-titulo) {
+  --nome-altura: calc(50dvh - 24px - 1.95 * var(--carta) - var(--fora) - 76px);
+}
+
+@media (height < 700px) {
+  .peleja:has(.lj-titulo) {
+    --nome-altura: calc(50dvh - 24px - 1.95 * var(--carta) - var(--fora) - 70px);
+  }
+
+  .peleja-nivel .lj-titulo {
+    margin-bottom: 2px;
+    padding-block: 3px 2px;
+    font-size: 13px;
+  }
+
+  .peleja-nivel b {
+    font-size: 15px;
+  }
+
+  .peleja-nivel small {
+    font-size: 13px;
+  }
+}
+
+/* Na tela baixa, a ponta do carimbo inclinado passaria por cima da medalha. O PC tem a sua folga, maior. */
+@media (orientation: portrait) and (height < 700px), (orientation: landscape) and (height < 560px) {
+  .peleja:has(.lj-titulo) .peleja-quem {
+    gap: 12px;
+  }
+}
+
+@media (orientation: landscape) {
+  .peleja:has(.lj-titulo) {
+    --nome-altura: calc(37dvh - 112px);
+  }
+}
+
+/* No celular deitado, a linha a mais sai da margem de fora: a letra do apelido já é a menor que se lê. */
+@media (orientation: landscape) and (height < 560px) {
+  .peleja:has(.lj-titulo) {
+    --fora: 13%;
+    --nome-altura: max(37dvh - 112px, 50px);
+  }
+
+  /* Estreita, ou o título mais comprido entraria no leque. */
+  .peleja-nivel .lj-titulo {
+    --bico: 9px;
+    padding-inline: 14px;
+    font-size: clamp(11px, 1.7vw, 13px);
+  }
+}
+
 @media (height < 700px) {
   .peleja-nivel {
     margin-block: -4px;

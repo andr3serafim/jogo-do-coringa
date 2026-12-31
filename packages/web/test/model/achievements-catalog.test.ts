@@ -1,4 +1,4 @@
-// O contrato entre o catálogo do banco (`supabase/migrations/*_conquistas.sql`) e o que a web escreve: a meta, a cor e o prêmio são dele; o nome, a
+// O contrato entre o catálogo do banco (`supabase/migrations/`: `*_conquistas.sql` e o que as seguintes acrescentam) e o que a web escreve: a meta, a cor e o prêmio são dele; o nome, a
 // frase e a condição, daqui. Conquista nova no banco sem os textos não apareceria, e uma porcentagem mudada só lá deixaria a condição mentindo.
 import { describe, expect, it } from 'vitest';
 import { GROUPS } from '../../src/model/achievements-copy.ts';
@@ -11,10 +11,16 @@ const texts = GROUPS.flatMap(({ list }) => list);
 const todoOf = (id: string, goal = 1): string => texts.find((text) => text.id === id)!.todo(goal);
 
 describe('o catálogo do banco e os textos da web', () => {
-  it('são as mesmas 31, na mesma ordem, com 51 medalhas', () => {
+  it('são as mesmas 32, na mesma ordem, com 54 medalhas', () => {
     expect(texts.map(({ id }) => id)).toEqual(catalog.map(({ id }) => id));
-    expect(texts).toHaveLength(31);
-    expect(catalog.flatMap(({ steps }) => steps)).toHaveLength(51);
+    expect(texts).toHaveLength(32);
+    expect(catalog.flatMap(({ steps }) => steps)).toHaveLength(54);
+  });
+
+  it('o Colecionador fecha o grupo Casa, com a condição de cada grau', () => {
+    const [last] = GROUPS.find(({ name }) => name === 'Casa')!.list.slice(-1);
+    expect(last).toMatchObject({ id: 'colecionador', name: 'Colecionador', line: 'A prateleira já está pequena.' });
+    expect([3, 8, 15].map((goal) => todoOf('colecionador', goal))).toEqual(['Ter 3 itens para sempre', 'Ter 8 itens para sempre', 'Ter 15 itens para sempre']);
   });
 
   it('as secretas são as do grupo Secretas, com um grau só', () => {

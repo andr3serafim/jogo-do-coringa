@@ -9,8 +9,8 @@
 - A fila da busca casual (`Queue`) é um objeto global: o teste que abre um socket nela precisa fechá-lo, senão ele pareia com o teste seguinte.
 - Apelido, IP, localidade e id do navegador nunca vão a log, storage da fila ou contador; a localidade também não entra na sala.
 - `STATS_TOKEN` (contadores em `/api/queue/stats`) só por `wrangler secret put`: nunca em arquivo nem como `var` no `wrangler.jsonc`.
-- A conta de quem joga (`SeatRecord.account`) vem do login conferido (`core/login.ts`; o que não vale é convidado, nunca erro) e só serve ao recibo e ao cartão (nível e apelido oficial, `seat_card`): nunca vai a mensagem, `info()`, log ou contador. `test/core/account.test.ts` confere.
-- O nível (`SeatInfo.level`) só sai fora do lobby: na busca, ninguém pode recusar um adversário por ser forte. O cartão chega solto, em `waitUntil`, e nenhuma resposta espera por ele.
+- A conta de quem joga (`SeatRecord.account`) vem do login conferido (`core/login.ts`; o que não vale é convidado, nunca erro) e só serve ao recibo e ao cartão (nível, apelido oficial, moldura e título, `seat_card`): nunca vai a mensagem, `info()`, log ou contador. `test/core/account.test.ts` confere.
+- O nível, a moldura e o título (`SeatInfo`) só saem fora do lobby: na busca, ninguém pode recusar um adversário por ser forte nem pelo que usa. Campo novo do cartão entra na comparação do `setCard`, ou a troca nunca chega à cadeira. O cartão chega solto, em `waitUntil`, e nenhuma resposta espera por ele.
 - `callBank` (`worker/bank.ts`) é a única porta para o banco: não lança, tem prazo e, da falha, devolve só o status e o código.
 - A conta bloqueada (`worker/blocked.ts`) é a única pergunta ao banco que segura quem joga: criar, entrar, buscar e trocar de apelido esperam por ela, no
   máximo 1 s (`DOOR_TIMEOUT_MS`). Sem resposta, joga: banco fora não tranca ninguém. Só quem está na conta é perguntado, e quem já está numa partida a termina.

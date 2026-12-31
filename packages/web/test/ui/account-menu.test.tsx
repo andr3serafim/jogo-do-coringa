@@ -53,6 +53,14 @@ describe('o nível no Início', () => {
     expect(screen.getByRole('link', { name: 'Partidas anteriores' })).toBeInTheDocument();
   });
 
+  it('com uma moldura em uso, o avatar a veste, e o nome do botão é o mesmo', async () => {
+    setup({ data: { apelido: 'Bia' }, progress: progressOfLevel9({ level: 11, worn: { frame: 'moldura-casa', title: 'titulo-cem-risos' } }) });
+    await act(flush);
+    const button = screen.getByRole('button', { name: 'Sua conta: nível 11, Cavaleiro' });
+    expect(button.querySelector('.nivel-retrato')).toHaveAttribute('data-moldura', 'moldura-casa');
+    expect(button.querySelector('.nivel-placa')).toHaveTextContent('11');
+  });
+
   it.each([
     ['sem resposta', null],
     ['com o XP desligado no banco', progressOfLevel9({ on: false })],

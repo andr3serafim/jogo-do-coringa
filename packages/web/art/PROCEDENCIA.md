@@ -37,6 +37,8 @@ imagem entregue pelo autor do jogo, que não informou a ferramenta nem o modelo 
 | Raça Bestial | K, J, Q, A, Coringa e o retrato | gerador em código (`gerador/bestial/`) | 2026-12-27 |
 | Raça Celestial | K, J, Q, A, Coringa e o retrato | gerador em código (`gerador/celeste/`) | 2026-12-27 |
 | Patentes | as oito insígnias dos níveis | gerador em código (`gerador/insignias/`) | 2026-12-26 |
+| Loja | as molduras da Borboleta, do Eclipse e da Casa | gerador em código (`gerador/molduras/`) | 2026-12-30 |
+| Conquistas | a figura do Colecionador | gerador em código (`gerador/conquistas/`) | 2026-12-30 |
 | Conquistas | os três fundos de medalha, os três lisos, as 31 figuras, a interrogação e a fita do título | gerador em código (`gerador/conquistas/`) | 2026-12-27 |
 
 ## Antes

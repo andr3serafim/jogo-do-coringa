@@ -74,13 +74,13 @@ for (const theme of THEMES) {
     await page.goto('/conquistas');
     await expect(title(page, 'Conquistas')).toBeFocused();
     await expect(page.locator('main.menu')).toHaveAttribute('data-tema', theme);
-    await expect(score(page)).toContainText('0 de 51 medalhas');
+    await expect(score(page)).toContainText('0 de 54 medalhas');
     await expect(page.getByText('???', { exact: true })).toHaveCount(2);
     await expectFits(page);
 
     answer = HALFWAY;
     await page.goto('/conquistas');
-    await expect(score(page)).toContainText('13 de 51 medalhas');
+    await expect(score(page)).toContainText('13 de 54 medalhas');
     await expect(page.getByText('???', { exact: true })).toHaveCount(1);
     await expect(row(page, 'Embalo')).toContainText('2 de 5 agora');
     // A prata pede 10 pessoas e já foi paga: a barra é a do ouro.
@@ -90,7 +90,7 @@ for (const theme of THEMES) {
 
     answer = bankAnswer(allPaid());
     await page.goto('/conquistas');
-    await expect(score(page)).toContainText('51 de 51 medalhas');
+    await expect(score(page)).toContainText('54 de 54 medalhas');
     await expect(page.getByText('???', { exact: true })).toHaveCount(0);
     await expectFits(page);
     guard.expectClean();
@@ -108,7 +108,7 @@ for (const theme of THEMES) {
     answer = HALFWAY;
     await page.goto('/jornada');
     await expect(panel(page).getByRole('listitem')).toHaveCount(3);
-    await expect(panel(page)).toContainText('13 de 51');
+    await expect(panel(page)).toContainText('13 de 54');
     await expectFits(page);
     guard.expectClean();
   });
@@ -122,12 +122,12 @@ test('da Jornada, "Ver todas" abre a tela, e a volta é a Jornada', async ({ pag
   await panel(page).getByRole('link', { name: 'Ver todas' }).click();
   await expect(page).toHaveURL('/conquistas');
   await expect(title(page, 'Conquistas')).toBeFocused();
-  await expect(score(page)).toContainText('13 de 51 medalhas');
+  await expect(score(page)).toContainText('13 de 54 medalhas');
 
   await page.getByRole('link', { name: 'Jornada' }).click();
   await expect(page).toHaveURL('/jornada');
   await expect(title(page, 'Jornada')).toBeFocused();
-  await expect(panel(page)).toContainText('13 de 51');
+  await expect(panel(page)).toContainText('13 de 54');
   guard.expectClean();
 });
 
@@ -193,7 +193,7 @@ test('a 7ª Carta do dia dá a medalha: o recado, o saldo, o extrato e o painel 
   await page.route('**/api/xp', (route) => route.fulfill({ json: { win: 100, special: 150, final: 300, loss: 20 } }));
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto('/jornada');
-  await expect(panel(page)).toContainText('1 de 51');
+  await expect(panel(page)).toContainText('1 de 54');
 
   const daily = page.getByRole('region', { name: 'Carta do dia' });
   await daily.getByRole('button', { name: 'Virar a carta' }).click();
@@ -201,7 +201,7 @@ test('a 7ª Carta do dia dá a medalha: o recado, o saldo, o extrato e o painel 
   await expect(daily.getByRole('status')).toContainText('Da casa');
   await expect(daily.getByRole('status')).toBeFocused();
   await expect(page.locator('.gz-saldo')).toHaveText(`${467 + 30 + coins} guizos`);
-  await expect(panel(page)).toContainText('2 de 51');
+  await expect(panel(page)).toContainText('2 de 54');
   await expect(panel(page).getByRole('listitem').first()).toContainText('Da casa');
   await page.getByText('De onde vieram os guizos').click();
   await expect(page.getByText('Conquista: Da casa')).toBeVisible();

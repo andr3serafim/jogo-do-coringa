@@ -12,7 +12,7 @@ const HOST = '127.0.0.1';
 
 /*
  * O limite de criação de salas do Worker (`CREATE_LIMITER`, no `wrangler.jsonc`) é de 10 por minuto por IP, e o E2E usa um IP só:
- * uma execução cria 11 salas (duas no `peleja.spec.ts`, três no `nivel.spec.ts`, quatro no `online.spec.ts`, a prévia do link, a partida inteira, o chat e o replay, e uma por tamanho de tela no
+ * uma execução cria 12 salas (três no `peleja.spec.ts`, três no `nivel.spec.ts`, quatro no `online.spec.ts`, a prévia do link, a partida inteira, o chat e o replay, e uma por tamanho de tela no
  * `mobile.spec.ts`; o treino e o tutorial jogam contra o bot no próprio navegador e não criam sala). Reaproveitar um servidor
  * já no ar (`reuseExistingServer`) ou repetir tudo (`--repeat-each`) soma salas no mesmo minuto e pode estourar o limite (429
  * ao criar): para repetir, rode a execução inteira de novo, que sobe um servidor com o limitador zerado.
@@ -68,7 +68,7 @@ export default defineConfig({
   projects: [
     {
       name: 'desktop',
-      testMatch: ['abertura.spec.ts', 'online.spec.ts', 'training.spec.ts', 'replay.spec.ts', 'sound.spec.ts', 'tutorial.spec.ts', 'drag.spec.ts', 'layout.spec.ts', 'scenes.spec.ts', 'fluidez.spec.ts', 'moment.spec.ts', 'resurrection.spec.ts', 'extra-draw.spec.ts', 'mausoleum.spec.ts', 'slot.spec.ts', 'power.spec.ts', 'looks.spec.ts', 'menu-verde.spec.ts', 'blocked.spec.ts', 'busca.spec.ts', 'peleja.spec.ts', 'conta.spec.ts', 'nivel.spec.ts', 'guizos.spec.ts', 'conquistas.spec.ts', 'correio.spec.ts', 'painel.spec.ts'],
+      testMatch: ['abertura.spec.ts', 'online.spec.ts', 'training.spec.ts', 'replay.spec.ts', 'sound.spec.ts', 'tutorial.spec.ts', 'drag.spec.ts', 'layout.spec.ts', 'scenes.spec.ts', 'fluidez.spec.ts', 'moment.spec.ts', 'resurrection.spec.ts', 'extra-draw.spec.ts', 'mausoleum.spec.ts', 'slot.spec.ts', 'power.spec.ts', 'looks.spec.ts', 'menu-verde.spec.ts', 'blocked.spec.ts', 'busca.spec.ts', 'peleja.spec.ts', 'conta.spec.ts', 'nivel.spec.ts', 'guizos.spec.ts', 'conquistas.spec.ts', 'colecao.spec.ts', 'correio.spec.ts', 'painel.spec.ts'],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
     },
     {

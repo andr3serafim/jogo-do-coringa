@@ -179,6 +179,19 @@ describe('o XP no fim da partida', () => {
     expect(fireEvent.keyUp(rematch, { key: ' ' })).toBe(true);
   });
 
+  it('com uma moldura em uso, a comemoração mostra a insígnia nova, e o painel, a moldura', async () => {
+    const m = mount();
+    m.answers({ ...line({ levelBefore: 9, levelAfter: 10 }), level: 10, have: 20, need: 600, worn: { frame: 'moldura-casa', title: null } });
+    await m.finish();
+    await m.ask(1);
+    await m.wait(XP_GROWTH.waitMs + LEVEL_UP.hitMs + 100);
+    expect(party()?.querySelector('.nivel-retrato')).toHaveAttribute('data-patente', 'cavaleiro');
+    await m.wait(GROWN_MS);
+    expect(party()).toBeNull();
+    const frames = box()!.querySelectorAll('.xp-troca .nivel-retrato');
+    expect([...frames].map((frame) => (frame as HTMLElement).dataset.moldura)).toEqual(['moldura-casa']);
+  });
+
   it('com movimento reduzido, não há comemoração, e a barra já aparece no fim', async () => {
     const up = mount({ reduceMotion: true });
     up.answers({ ...line({ levelBefore: 8, levelAfter: 9 }), have: 30 });

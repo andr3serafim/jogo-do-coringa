@@ -245,7 +245,7 @@ export function PortraitFace() {
   return <img src={url} alt="" draggable={false} decoding="async" className="size-[82%] object-cover" />;
 }
 
-/** A conta do seu retrato e o nível dela. A mesa não espera o nível: até ele chegar (ou sem ele), a foto fica na moldura de sempre. */
+/** A conta do seu retrato, o nível dela e a moldura em uso. A mesa não espera o nível: até ele chegar (ou sem ele), a foto fica na moldura de sempre. */
 export function useOwnPhoto(wanted: boolean) {
   const { account } = useAccount();
   const { store, progress } = useProgress();
@@ -253,7 +253,7 @@ export function useOwnPhoto(wanted: boolean) {
   useEffect(() => {
     if (wanted && store !== null && store.getSnapshot().progress === null) void store.refresh();
   }, [wanted, store]);
-  return wanted && account !== null ? { account, level: progress?.level } : null;
+  return wanted && account !== null ? { account, level: progress?.level, frame: progress?.worn.frame } : null;
 }
 
 function Side({ side, view, player, name, title, holder, aura, thinking = false, ownPhoto = false }: SideProps) {
@@ -308,7 +308,7 @@ function Side({ side, view, player, name, title, holder, aura, thinking = false,
             <AccountPhoto account={own.account} />
           </span>
         ) : (
-          <LevelFrame level={own.level} size="table" plate>
+          <LevelFrame level={own.level} size="table" plate frame={own.frame}>
             <AccountPhoto account={own.account} />
           </LevelFrame>
         )}

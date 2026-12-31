@@ -7,7 +7,7 @@ import { resolve } from 'node:path';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetPacks } from '../../src/looks/load.ts';
-import { OPENING, OPENING_REDUCED_MS, openingPlan } from '../../src/model/opening.ts';
+import { OPENING, OPENING_REDUCED_MS, openingPlan, type OpeningSide } from '../../src/model/opening.ts';
 import type { Cue } from '../../src/model/sound.ts';
 import { Opening } from '../../src/ui/opening/Opening.tsx';
 import { SoundContext, type SoundApi } from '../../src/ui/sound-context.ts';
@@ -23,9 +23,12 @@ interface MountOptions {
   fanReady?: (look: Look) => Promise<void>;
   /** O meu nível; sem ele, joguei como convidado. */
   level?: number;
+  /** O que mais cada lado traz. */
+  mine?: Partial<OpeningSide>;
+  theirs?: Partial<OpeningSide>;
 }
 
-function mount({ reduced = false, strict = false, fanReady = () => Promise.resolve(), level }: MountOptions = {}) {
+function mount({ reduced = false, strict = false, fanReady = () => Promise.resolve(), level, mine, theirs }: MountOptions = {}) {
   const played: Cue[] = [];
   const cut = vi.fn();
   const music = vi.fn();
@@ -40,7 +43,7 @@ function mount({ reduced = false, strict = false, fanReady = () => Promise.resol
   const onDone = vi.fn();
   const scene = (
     <SoundContext value={sound}>
-      <Opening me={{ nickname: 'André', look: CELESTIAL, level }} opponent={{ nickname: 'Duda', look: HUMANO }} reduced={reduced} onDone={onDone} fanReady={fanReady} />
+      <Opening me={{ nickname: 'André', look: CELESTIAL, level, ...mine }} opponent={{ nickname: 'Duda', look: HUMANO, ...theirs }} reduced={reduced} onDone={onDone} fanReady={fanReady} />
     </SoundContext>
   );
   const view = render(strict ? <StrictMode>{scene}</StrictMode> : scene);
@@ -79,6 +82,23 @@ describe('o que ela mostra', () => {
     expect(side(main, 'me')).toHaveTextContent('André9Escudeiro, nível 9Celestial · Coringa Egípcio');
     expect(side(main, 'opponent').querySelector('.nivel-retrato')).toBeNull();
     expect(screen.getByRole('button', { name: 'Toque para pular' })).toHaveAccessibleDescription(/^André, Escudeiro, nível 9, deck Celestial, contra Duda, deck Humano\./);
+  });
+
+  it('os dois com a moldura e o título em uso: a fita fica acima da patente', async () => {
+    const { main } = mount({ level: 9, mine: { frame: 'moldura-borboleta', title: 'titulo-carta-na-manga' }, theirs: { level: 24, frame: 'moldura-casa', title: 'titulo-lenda-de-cordel' } });
+    await wait(0);
+    expect(side(main, 'me').querySelector('.nivel-retrato')).toHaveAttribute('data-moldura', 'moldura-borboleta');
+    expect(side(main, 'me')).toHaveTextContent('André9Carta na MangaEscudeiro, nível 9Celestial · Coringa Egípcio');
+    expect(side(main, 'opponent').querySelector('.nivel-retrato')).toHaveAttribute('data-moldura', 'moldura-casa');
+    expect(side(main, 'opponent').querySelector('.lj-titulo')).toHaveTextContent('Lenda de Cordel');
+  });
+
+  it('contra um convidado, ou com o que a web não conhece, nada muda', async () => {
+    const { main } = mount({ level: 9, mine: { frame: 'moldura-nova', title: 'titulo-novo' }, theirs: { frame: 'moldura-casa', title: 'titulo-cem-risos' } });
+    await wait(0);
+    expect(side(main, 'me').querySelector('.nivel-retrato')).toHaveAttribute('data-patente', 'escudeiro');
+    expect(side(main, 'opponent').querySelector('.nivel-retrato')).toBeNull();
+    expect(main.querySelector('.lj-titulo')).toBeNull();
   });
 
   it('o leitor de tela ouve uma frase só, com o foco no botão de pular; a cena é só para os olhos', async () => {

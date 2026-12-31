@@ -82,13 +82,17 @@ async function ask<T>(
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 const isCount = (value: unknown, min: number): value is number => Number.isInteger(value) && (value as number) >= min;
 
-/** O nível e o apelido oficial de uma conta. */
+/** O nome de um item no banco, ou nulo. O maior de hoje tem 25 letras. */
+const isItem = (value: unknown): value is string | null => value === null || (typeof value === 'string' && value.length <= 60);
+
+/** O nível e o apelido oficial de uma conta, com a moldura e o título em uso. O banco de antes da loja não manda os dois. */
 export function seatCard(account: string, env: BankEnv): Promise<Reply<Card>> {
   return ask('seat_card', { account }, env, (value) => {
     if (!isRecord(value)) return undefined;
-    const { level, nickname } = value;
+    const { level, nickname, frame = null, title = null } = value;
     if ((level !== null && !isCount(level, 1)) || (nickname !== null && typeof nickname !== 'string')) return undefined;
-    return { level, nickname };
+    if (!isItem(frame) || !isItem(title)) return undefined;
+    return { level, nickname, frame, title };
   });
 }
 

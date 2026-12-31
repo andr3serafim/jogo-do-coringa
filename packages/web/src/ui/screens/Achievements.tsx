@@ -2,7 +2,6 @@
 // o que já foi ganho são do banco; o nome, a frase, a condição e a figura são daqui. Desligadas, ou sem conta, a tela é a Jornada. Entra sob demanda
 // (`app/App.tsx`).
 import { useEffect, useState } from 'react';
-import { navigate } from '../../app/router.ts';
 import {
   ACHIEVEMENTS_LINE,
   ACHIEVEMENTS_LOADING_TEXT,
@@ -33,6 +32,7 @@ import { BlockedPanel } from '../menu/BlockedNotice.tsx';
 import { MenuScreen } from '../menu/MenuScreen.tsx';
 import { BackLink, MenuPanel, MenuTitle } from '../menu/parts.tsx';
 import { RetryPanel } from '../menu/RetryPanel.tsx';
+import { ToJourney } from '../menu/ToJourney.tsx';
 import { useProgress } from '../progress-context.ts';
 import '../achievements/screen.css';
 
@@ -169,12 +169,6 @@ function Groups({ found }: { found: Found }) {
       </MenuPanel>
     );
   });
-}
-
-/** Sem conquistas para mostrar, a tela é a Jornada: lá está o nível ou, para o convidado, o convite para entrar. */
-function ToJourney() {
-  useEffect(() => navigate('/jornada', { replace: true }), []);
-  return null;
 }
 
 /** As de uma conta. Trocou a conta, são outras (`key`): nenhuma passa de uma para a outra. */

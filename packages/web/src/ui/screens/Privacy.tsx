@@ -14,7 +14,7 @@ export default function Privacy() {
         Privacidade
       </MenuTitle>
       <MenuPanel title="O que guardamos" order={1}>
-        <p>Seu nome, e-mail e foto da conta Google, e as suas escolhas no jogo: apelido, deck, Coringa, tema, som, música, movimento reduzido, passe automático, nível do treino e se já fez o tutorial. O jogo mostra só o apelido e, para você, a sua foto e o seu <span className="whitespace-nowrap">e-mail</span>.</p>
+        <p>Seu nome, e-mail e foto da conta Google, e as suas escolhas no jogo: apelido, deck, Coringa, moldura, título, tema, som, música, movimento reduzido, passe automático, nível do treino e se já fez o tutorial. O jogo mostra só o apelido e, para você, a sua foto e o seu <span className="whitespace-nowrap">e-mail</span>.</p>
         <p>Também as suas 10 últimas partidas, com as jogadas e os apelidos dos dois jogadores.</p>
         <p>De cada partida online que você joga com a conta, guardamos também um registro: contra quem foi, o resultado, como acabou, quando foi, quanto durou, a aparência que você usou e o que você fez nela, como quadras, roubos e Armadilhas. Dele saem o seu XP e o seu nível, que guardamos junto, com quanto cada partida valeu.</p>
         <p>De cada vitória no treino que vale XP, guardamos o dia, a hora e quanto ela valeu.</p>
@@ -28,7 +28,7 @@ export default function Privacy() {
         <p>Para reconhecer você ao entrar, lembrar as suas escolhas e deixar você rever as suas partidas, em qualquer aparelho. O registro das partidas serve para o seu XP, o seu nível, os seus guizos e as suas conquistas. Não vendemos seus dados nem os usamos em anúncios.</p>
       </MenuPanel>
       <MenuPanel title="Quem vê" order={3}>
-        <p>Você e quem administra o jogo. O oponente vê o seu apelido, o seu nível e, na busca, o seu país e estado. O registro das partidas, por enquanto, só quem administra o jogo vê; você vê, na Jornada, quanto XP cada uma das 10 últimas valeu.</p>
+        <p>Você e quem administra o jogo. O oponente vê o seu apelido, o seu nível, a moldura e o título que você usa e, na busca, o seu país e estado. O registro das partidas, por enquanto, só quem administra o jogo vê; você vê, na Jornada, quanto XP cada uma das 10 últimas valeu.</p>
         <p>Quem recebe o link da sua sala vê o seu apelido, também na prévia que o aplicativo de mensagens monta.</p>
         <p>Os seus guizos, prêmios e conquistas, só você e quem administra o jogo veem.</p>
         <p>As suas cartas, só você e quem administra o jogo veem.</p>

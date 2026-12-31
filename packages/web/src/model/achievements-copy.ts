@@ -1,6 +1,6 @@
-// Os grupos e os textos das 31 conquistas, os do protótipo aprovado em 27/12/2026 (`docs/superpowers/specs/2026-12-27-conquistas-direcoes/`). A
-// meta, a cor e o prêmio vêm do banco. Só a mesa, a Jornada e `/conquistas` importam isto: não entra no JavaScript inicial. Conquista nova: o texto
-// aqui, no lugar que ela tem no catálogo do banco, e a figura em `art/gerador/conquistas.ts`.
+// Os grupos e os textos das 32 conquistas, os do protótipo aprovado em 27/12/2026 (`docs/superpowers/specs/2026-12-27-conquistas-direcoes/`); o do
+// Colecionador é do da loja (`2026-12-30-loja-direcoes/`). A meta, a cor e o prêmio vêm do banco. Só a mesa, a Jornada e `/conquistas` importam isto:
+// não entra no JavaScript inicial. Conquista nova: o texto aqui, no lugar que ela tem no catálogo do banco, e a figura em `art/gerador/conquistas.ts`.
 import { numberText, whenText } from './progress-copy.ts';
 import type { Medal } from './progress.ts';
 
@@ -112,6 +112,7 @@ const LIST = [
         line: 'A porta já até conhece a sua mão.',
         todo: (goal) => `Virar a Carta do dia em ${numberText(goal)} dias, somados`,
       },
+      { id: 'colecionador', name: 'Colecionador', line: 'A prateleira já está pequena.', todo: (goal) => `Ter ${numberText(goal)} itens para sempre` },
     ],
   },
 ] as const satisfies readonly Group<string>[];

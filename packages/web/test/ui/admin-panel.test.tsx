@@ -6,6 +6,7 @@ import { ACCOUNT_KEY } from '../../src/model/account.ts';
 import type { PlayersPage } from '../../src/model/admin.ts';
 import type { KeyValueStore } from '../../src/model/storage.ts';
 import { bankOf, BOSS, crowd, pageOf, player, ZE } from '../admin-fixtures.ts';
+import { progressOfLevel9 } from '../progress-fixtures.ts';
 import { flush, sessionOf, type AccountOptions, type FakeAuth } from './account-harness.tsx';
 import { block, nowhere, openPanel, pending, refusal, row, turnTo } from './admin-harness.tsx';
 import { seriousViolations } from './support.tsx';
@@ -53,6 +54,12 @@ describe('quem vê o painel', () => {
     await answer.resolve(pageOf());
     expect(screen.getByRole('heading', { level: 1, name: 'Painel' })).toHaveFocus();
     expect(screen.getByText('Só a sua conta abre esta tela.')).toBeVisible();
+  });
+
+  it('os retratos da lista são os das patentes, mesmo com uma moldura em uso por quem administra', async () => {
+    await openPanel({ players: pageOf(), progress: progressOfLevel9({ worn: { frame: 'moldura-casa', title: null } }) });
+    expect(document.querySelectorAll('.nivel-retrato[data-patente]').length).toBeGreaterThan(0);
+    expect(document.querySelector('[data-moldura]')).toBeNull();
   });
 
   it('sem resposta, diz que não deu, e tentar de novo mostra a lista', async () => {

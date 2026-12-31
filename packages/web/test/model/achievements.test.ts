@@ -8,7 +8,7 @@ const read = (...args: Parameters<typeof bankAnswer>): Achievements => parseAchi
 const find = (all: Achievements, id: string): Achievement => all.list.find((each) => each.id === id)!;
 
 describe('parseAchievements', () => {
-  it('lê a resposta inteira: as 29 que se mostram, na ordem da web, e duas secretas por ganhar', () => {
+  it('lê a resposta inteira: as 30 que se mostram, na ordem da web, e duas secretas por ganhar', () => {
     const all = read({ estreia: [DAY(26)] }, { 'fregues-da-feira': 4 });
     expect(all.list.map(({ id }) => id)).toEqual(bankCatalog().filter((entry) => !entry.secret).map(({ id }) => id));
     expect(all.hidden).toBe(2);
@@ -19,8 +19,8 @@ describe('parseAchievements', () => {
 
   it('a secreta ganha vem inteira, no lugar dela', () => {
     const all = read({ 'dois-raios': [DAY(27)] });
-    expect([all.list.length, all.hidden]).toEqual([30, 1]);
-    expect(all.list.slice(-2).map(({ id }) => id)).toEqual(['dois-raios', 'da-casa']);
+    expect([all.list.length, all.hidden]).toEqual([31, 1]);
+    expect(all.list.slice(-3).map(({ id }) => id)).toEqual(['dois-raios', 'da-casa', 'colecionador']);
   });
 
   it('a ordem é a da web, venha como vier', () => {
@@ -31,7 +31,7 @@ describe('parseAchievements', () => {
     const news = { id: 'nasceu', secret: false, have: 1, steps: [{ goal: 1, medal: 'ouro', coins: 90, items: {}, at: DAY(28) }] };
     const all = parseAchievements([news, ...bankAnswer()])!;
     expect(all).toEqual(read());
-    expect(scoreOf(all).total).toBe(51);
+    expect(scoreOf(all).total).toBe(54);
   });
 
   const good = bankAnswer()[0] as { steps: object[] };
@@ -52,7 +52,7 @@ describe('parseAchievements', () => {
   ])('uma linha %s sai, e as outras ficam', (_, bad) => {
     const [, ...rest] = bankAnswer();
     const all = parseAchievements([bad, ...rest])!;
-    expect([all.list.length, all.hidden, all.list[0]!.id]).toEqual([28, 2, 'primeiro-riso']);
+    expect([all.list.length, all.hidden, all.list[0]!.id]).toEqual([29, 2, 'primeiro-riso']);
   });
 
   it('repetida, vale a primeira', () => {
@@ -66,18 +66,18 @@ describe('parseAchievements', () => {
 });
 
 describe('scoreOf: o placar', () => {
-  it('conta nova: 0 de 51, com as secretas no total', () => {
-    expect(scoreOf(read())).toEqual({ won: 0, total: 51, colors: { bronze: 0, prata: 0, ouro: 0 } });
+  it('conta nova: 0 de 54, com as secretas no total', () => {
+    expect(scoreOf(read())).toEqual({ won: 0, total: 54, colors: { bronze: 0, prata: 0, ouro: 0 } });
   });
 
-  it('tudo ganho: 51 de 51, e as cores somam', () => {
+  it('tudo ganho: 54 de 54, e as cores somam', () => {
     const { won, total, colors } = scoreOf(read(allPaid()));
-    expect([won, total, colors.bronze + colors.prata + colors.ouro]).toEqual([51, 51, 51]);
+    expect([won, total, colors.bronze + colors.prata + colors.ouro]).toEqual([54, 54, 54]);
   });
 
   it('cada grau é uma medalha, e a que tem `have` de sobra sem estar paga não conta', () => {
     const all = read({ 'riso-solto': [DAY(26), DAY(27)], estreia: [DAY(26)] }, { 'primeiro-riso': 1 });
-    expect(scoreOf(all)).toEqual({ won: 3, total: 51, colors: { bronze: 2, prata: 1, ouro: 0 } });
+    expect(scoreOf(all)).toEqual({ won: 3, total: 54, colors: { bronze: 2, prata: 1, ouro: 0 } });
   });
 });
 

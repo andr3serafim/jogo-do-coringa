@@ -50,6 +50,12 @@ export interface XpGame {
   achievements: Won[];
 }
 
+/** A moldura e o título em uso, pelo nome no banco; `null`: a insígnia da patente, ou nenhum título. A web pode não conhecê-los (`itemOf`). */
+export interface Worn {
+  frame: string | null;
+  title: string | null;
+}
+
 export interface Progress {
   /** O XP está ligado. */
   on: boolean;
@@ -74,6 +80,10 @@ export interface Progress {
   card: { open: boolean; turned: number } | null;
   /** As conquistas estão ligadas. `false` também com um banco que ainda não as manda. */
   achievements: boolean;
+  /** O que a pessoa usa. Nada também com um banco que ainda não o manda. */
+  worn: Worn;
+  /** A loja está aberta. `false` também com um banco que ainda não a tem. */
+  shop: boolean;
 }
 
 export const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
@@ -133,6 +143,9 @@ const parseGames = (value: unknown): XpGame[] => (Array.isArray(value) ? value.m
 /** O XP que o banco deu à vitória no treino (`record_training`); `null` se a resposta não dá para ler. */
 export const parseTrainingXp = (value: unknown): number | null => (isRecord(value) && isCount(value.xp) ? value.xp : null);
 
+/** O que se usa, na resposta de `my_progress` ou de `wear`. O que não for texto fica como se não houvesse nada. */
+export const parseWorn = (value: unknown): Worn => (isRecord(value) ? { frame: textOr(value.frame), title: textOr(value.title) } : { frame: null, title: null });
+
 /** A resposta do banco, ou `null` se ela não dá para mostrar. Uma linha estragada sai, e as boas ficam. */
 export function parseProgress(value: unknown): Progress | null {
   if (!isRecord(value)) return null;
@@ -152,5 +165,7 @@ export function parseProgress(value: unknown): Progress | null {
     coins: Number.isSafeInteger(coins) ? (coins as number) : null,
     card: isRecord(card) && typeof card.open === 'boolean' && isCount(card.turned) ? { open: card.open, turned: card.turned } : null,
     achievements: value.achievements === true,
+    worn: parseWorn(value.worn),
+    shop: value.shop === true,
   };
 }

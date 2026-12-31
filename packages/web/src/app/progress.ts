@@ -3,7 +3,7 @@
 import type { NicknameResponse } from '@coringa/protocol';
 import type { TrainingLevel } from '../model/local-room.ts';
 import { settleNickname, type Claim } from '../model/nickname-claim.ts';
-import { parseProgress, parseTrainingXp, type Progress, type XpGame } from '../model/progress.ts';
+import { parseProgress, parseTrainingXp, type Progress, type Worn, type XpGame } from '../model/progress.ts';
 import type { Wallet } from '../model/wallet.ts';
 import { BLOCKED_CODE, bankCode, type AccountController } from './account.ts';
 import { limited } from './limited.ts';
@@ -56,6 +56,8 @@ export class ProgressStore {
   #claimed: string | null = null;
   /** O saldo e a Carta da carteira mais nova, e o último pedido que já tinha saído quando ela chegou. */
   #wallet: { asked: number; now: Pick<Progress, 'coins' | 'card'> } | null = null;
+  /** O mesmo, para o que a coleção acabou de trocar. */
+  #worn: { asked: number; now: Worn } | null = null;
   /** O número do pedido mais novo que já respondeu, e o do último que saiu. */
   #answered = 0;
   #asked = 0;
@@ -93,6 +95,7 @@ export class ProgressStore {
     if (progress !== null) progress = { ...progress, losses: progress.losses.filter(({ appliedAt }) => !this.#seen.has(appliedAt)) };
     // A pergunta que saiu antes da carteira traz o nível, mas o saldo e a Carta dela já são velhos.
     if (progress !== null && this.#wallet !== null && turn <= this.#wallet.asked) progress = { ...progress, ...this.#wallet.now };
+    if (progress !== null && this.#worn !== null && turn <= this.#worn.asked) progress = { ...progress, worn: this.#worn.now };
     this.#publish(progress === null ? { status: 'failed', progress: this.#snapshot.progress } : { status: 'ready', progress });
     return progress;
   }
@@ -175,6 +178,14 @@ export class ProgressStore {
     if (progress !== null) this.#publish({ ...this.#snapshot, progress: { ...progress, ...now } });
   }
 
+  /** A moldura e o título que a coleção acabou de trocar: o Início, a Jornada e a mesa os mostram sem outra pergunta. */
+  noteWorn(worn: Worn): void {
+    this.#sync();
+    this.#worn = { asked: this.#asked, now: worn };
+    const { progress } = this.#snapshot;
+    if (progress !== null) this.#publish({ ...this.#snapshot, progress: { ...progress, worn } });
+  }
+
   /** O apelido que o banco já disse ser desta conta. `null`: não tem, ou ainda não se sabe. */
   confirmedNickname(): string | null {
     this.#sync();
@@ -222,6 +233,7 @@ export class ProgressStore {
       this.#seen.clear();
       this.#claimed = null;
       this.#wallet = null;
+      this.#worn = null;
       this.#snapshot = EMPTY;
     }
     return id;

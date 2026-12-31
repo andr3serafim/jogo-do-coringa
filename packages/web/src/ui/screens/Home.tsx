@@ -57,7 +57,7 @@ export function Home({ store, covered = false }: HomeProps) {
       <h1 className="sr-only">Jogo do Coringa</h1>
       <ThemeToggle />
       {journey ? <MailButton count={count} /> : null}
-      {account !== null && controller !== null ? <UserMenu account={account} controller={controller} level={progress?.level} /> : null}
+      {account !== null && controller !== null ? <UserMenu account={account} controller={controller} level={progress?.level} frame={progress?.worn.frame} /> : null}
       <Emblem />
       {blocked ? <BlockedNotice /> : null}
       <nav aria-label={MENU_NAV_LABEL} className="menu-lista" data-itens={journey ? 4 : 3}>

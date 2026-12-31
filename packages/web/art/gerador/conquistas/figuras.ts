@@ -4,7 +4,7 @@
  * original. As coordenadas partem do centro, com o `y` para baixo.
  */
 import {
-  AMETHYST, BRONZE, enamel, flat, flatten, GOLD, JET, noise, OLD_GOLD, polar, ramp, RUBY, SILVER, STEEL, step, stone, turn, type Bezel, type Forge, type Mask, type Material, type Pt, type Rgb,
+  AMETHYST, BRONZE, enamel, flat, flatten, GOLD, JET, leather, noise, OLD_GOLD, paper, polar, ramp, RUBY, SILVER, STEEL, step, stone, turn, type Bezel, type Forge, type Mask, type Material, type Pt, type Rgb,
 } from '../insignias/forja.ts';
 import { at } from '../insignias/patentes.ts';
 
@@ -474,6 +474,26 @@ function daCasa(g: Forge): void {
   put(g, box(-64, 58, 64, 72, 4), STONE, { w: 5, h: 4.4 });
 }
 
+/** A prateleira cheia, com uma estrela que já não cabe. */
+function colecionador(g: Forge): void {
+  const board = leather('#2a1206', '#8a4f22', '#e0a868');
+  const [red, blue, green] = [paper('#5c060e', '#d3242f', '#ff8c7c'), paper('#07285e', '#1f6fd0', '#8cc4ff'), paper('#04401f', '#1c9150', '#86e0a4')];
+  put(g, 'M-58 -62L58 -62L58 64L-58 64Z', leather('#120703', '#3a1c0a', '#6b3a1a'), { w: 3, h: 2 });
+  // Em cima: o ovo, os livros e o guizo; embaixo: a máscara e a taça.
+  put(g, 'M0 -20C10 -20 17 -6 17 4C17 14 10 20 0 20C-10 20 -17 14 -17 4C-17 -6 -10 -20 0 -20Z', paper('#7a6a4c', '#f6ead0', '#fffaf0'), { x: -34, y: -27, w: 12, h: 8 });
+  put(g, 'M-7 -21L7 -21L7 21L-7 21Z', blue, { x: -5, y: -28, w: 3, h: 2.6 });
+  put(g, 'M-7 -17L7 -17L7 17L-7 17Z', green, { x: 10, y: -24, w: 3, h: 2.6 });
+  piece(g, dot(g, 36, -23, 16), GOLD, { w: 12, h: 10 });
+  put(g, 'M-14 -3C-6 3 6 3 14 -3L14 1.6C6 7 -6 7 -14 1.6Z', OLD_GOLD, { x: 36, y: -24, w: 2, h: 1.4, ink: 0 });
+  put(g, 'M-20 -18C-8 -22 8 -22 20 -18C22 6 12 20 0 22C-12 20 -22 6 -20 -18Z', red, { x: -30, y: 33, w: 9, h: 6 });
+  for (const s of [-1, 1]) put(g, 'M-6 0C-3 -5 3 -5 6 0C3 3 -3 3 -6 0Z', JET, { x: -30 + s * 9, y: 28, w: 2, h: -1, ink: 0 });
+  put(g, 'M-9 0C-4 6 4 6 9 0C5 10 -5 10 -9 0Z', JET, { x: -30, y: 40, w: 2, h: -1, ink: 0 });
+  put(g, 'M-20 -24L20 -24C20 -6 14 4 4 7L4 14L13 20L13 24L-13 24L-13 20L-4 14L-4 7C-14 4 -20 -6 -20 -24Z', GOLD, { x: 26, y: 32, w: 7, h: 6 });
+  for (const y of [-64, 0, 62]) put(g, 'M-66 -6L66 -6L66 6L-66 6Z', board, { y });
+  // A que não coube, equilibrada na beira.
+  piece(g, g.fill(star(5, 25, 11, 42, -78, 14)), GOLD, { w: 9, h: 6 });
+}
+
 /** O título, na mochila: a fita com a estrela. */
 function titulo(g: Forge): void {
   for (const s of [-1, 1]) piece(g, g.fill(at('M-100 6L-52 -2L-52 52L-100 60L-84 33Z', C, C, s, 0, 1)), paint('#3a0406', '#96171a', '#d8604c'), { w: 7, h: 5, ink: 3.4 });
@@ -490,7 +510,7 @@ export const FIGURES = {
   'quatro-na-mesa': quatroNaMesa, 'mao-leve': maoLeve, armadilheiro, 'de-volta-a-mesa': deVoltaAMesa, 'troco-a-mais': trocoAMais,
   'terra-arrasada': terraArrasada, muralha, 'com-tudo': comTudo, 'espelho-espelho-meu': espelho, 'roubo-do-seculo': rouboDoSeculo, 'quinta-igual': quintaIgual,
   'guardiao-do-mausoleu': guardiao, 'por-um-fio': porUmFio, 'virada-de-mesa': viradaDeMesa, 'juizo-final': juizoFinal,
-  'ultima-gargalhada': ultimaGargalhada, 'dois-raios': doisRaios, 'da-casa': daCasa,
+  'ultima-gargalhada': ultimaGargalhada, 'dois-raios': doisRaios, 'da-casa': daCasa, colecionador,
   secreta, titulo,
 } as const;
 export type Figure = keyof typeof FIGURES;

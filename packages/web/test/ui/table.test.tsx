@@ -1019,6 +1019,13 @@ describe('mesa: o seu retrato com a conta aberta (autor, 2026-12-26)', () => {
     expect(await seriousViolations(container)).toEqual([]);
   });
 
+  it('com uma moldura em uso, o seu retrato a veste, e o do oponente não muda', async () => {
+    const { mine, theirs } = await mountAs({ progress: progressOfLevel9({ worn: { frame: 'moldura-casa', title: null } }) });
+    expect(mine.querySelector('.nivel-retrato')).toHaveAttribute('data-moldura', 'moldura-casa');
+    expect(mine.querySelector('.nivel-placa')).toHaveTextContent('9');
+    expect(theirs.querySelector('.nivel-retrato, .placar-foto')).toBeNull();
+  });
+
   it('sem o nível, é a foto na moldura de sempre', async () => {
     const { mine } = await mountAs({ progress: null });
     expect(mine.querySelector('.placar-foto img')).toHaveAttribute('src', PHOTO);

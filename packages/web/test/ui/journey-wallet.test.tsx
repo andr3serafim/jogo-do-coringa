@@ -94,7 +94,19 @@ describe('a Jornada com os guizos', () => {
   it('a mochila mostra os itens que a web conhece', async () => {
     await setup({ wallet: walletOf({ items: { ovo: 2, broa: 3, ...FRAME } }) });
     const items = [...document.querySelectorAll('.mo-itens li')].map((item) => item.textContent);
-    expect(items).toEqual(['467guizos', 'Ovo surpresa × 2Por enquanto, fechado.', 'Moldura do AlmanaquePor enquanto, guardada.']);
+    expect(items).toEqual(['467guizos', 'Ovo surpresa × 2Por enquanto, fechado.', 'Moldura do AlmanaqueNa sua coleção.']);
+  });
+
+  it('na mochila, a moldura e o título em uso dizem isso', async () => {
+    const items = { ovo: 1, ...FRAME, 'moldura-casa': 1, 'titulo-cem-risos': 1, 'titulo-cara-de-pau': 1 };
+    await setup({ progress: on({ worn: { frame: 'moldura-almanaque', title: 'titulo-cara-de-pau' } }), wallet: walletOf({ items }) });
+    expect([...document.querySelectorAll('.mo-itens li')].slice(1).map((item) => item.textContent)).toEqual([
+      'Ovo surpresaPor enquanto, fechado.',
+      'Moldura da CasaNa sua coleção.',
+      'Moldura do AlmanaqueEm uso.',
+      'Título “Cara de Pau”Em uso.',
+      'Título “Cem Risos”Na sua coleção.',
+    ]);
   });
 
   it('sem itens nem movimentos, diz o que vai aparecer ali', async () => {
@@ -230,7 +242,7 @@ describe('as conquistas', () => {
     const date = new Date(old);
     const day = `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}`;
     expect(latest()).toEqual(['Juízo FinalMedalha de ouroHoje', 'Quatro na mesaMedalha de ouroOntem', `ArmadilheiroMedalha de bronze${day}`]);
-    expect(panel('Conquistas').querySelector('.cq-conta')).toHaveTextContent(/^6 de 51$/);
+    expect(panel('Conquistas').querySelector('.cq-conta')).toHaveTextContent(/^6 de 54$/);
     expect(within(panel('Conquistas')).getByRole('link', { name: 'Ver todas' })).toHaveAttribute('href', '/conquistas');
     vi.useRealTimers();
     expect(await seriousViolations(container)).toEqual([]);
@@ -241,7 +253,7 @@ describe('as conquistas', () => {
     const first = await setup({ progress: withThem(), achievements: bankAnswer({ estreia: [daysAgo(0)] }) });
     expect(latest()).toEqual(['EstreiaMedalha de bronzeHoje']);
     expect(columns()).toHaveAttribute('data-quantas', '1');
-    expect(panel('Conquistas')).toHaveTextContent('1 de 51');
+    expect(panel('Conquistas')).toHaveTextContent('1 de 54');
     first.unmount();
     await setup({ progress: withThem(), achievements: bankAnswer({ estreia: [daysAgo(1)], muralha: [daysAgo(0)] }) });
     expect(latest()).toEqual(['MuralhaMedalha de bronzeHoje', 'EstreiaMedalha de bronzeOntem']);
@@ -252,7 +264,7 @@ describe('as conquistas', () => {
     await setup({ progress: withThem(), achievements: bankAnswer() });
     expect(latest()).toEqual([]);
     expect(panel('Conquistas')).toHaveTextContent('Nenhuma medalha ainda. A primeira sai quando você terminar uma partida online.');
-    expect(panel('Conquistas')).toHaveTextContent('0 de 51');
+    expect(panel('Conquistas')).toHaveTextContent('0 de 54');
     expect(within(panel('Conquistas')).getByRole('link', { name: 'Ver todas' })).toBeInTheDocument();
   });
 
@@ -323,7 +335,7 @@ describe('as conquistas', () => {
       answer(withHouse);
       await m.wait(1_100);
       expect(latest()).toEqual(['Da casaMedalha de bronzeHoje', 'EstreiaMedalha de bronzeOntem']);
-      expect(panel('Conquistas').querySelector('.cq-conta')).toHaveTextContent(/^2 de 51$/);
+      expect(panel('Conquistas').querySelector('.cq-conta')).toHaveTextContent(/^2 de 54$/);
       expect(balance()).toHaveTextContent('507 guizos');
       expect(bag()).toHaveTextContent('507guizos');
       const lines = [...document.querySelectorAll('.mo-extrato li')].map((item) => item.textContent?.replace(/\d+h\d\d/, 'HORA'));
@@ -368,8 +380,34 @@ describe('as conquistas', () => {
     const lines = [...document.querySelectorAll('.mo-extrato li')].map((item) => item.textContent?.replace(/\d+h\d\d/, 'HORA'));
     expect(lines).toEqual(['Conquista: Quatro na mesaHoje, HORA+60 guizos', 'ConquistaHoje, HORA+5 guizos']);
     const items = [...document.querySelectorAll('.mo-itens li')];
-    expect(items.map((item) => item.textContent)).toEqual(['467guizos', 'Título “Cem Risos”Por enquanto, guardado.']);
+    expect(items.map((item) => item.textContent)).toEqual(['467guizos', 'Título “Cem Risos”Na sua coleção.']);
     expect(items[1]!.querySelector('img')?.src).toMatch(/titulo/);
+  });
+});
+
+describe('as portas da coleção e da loja', () => {
+  const doors = (name: string) => screen.queryByRole('navigation', { name });
+  const links = (nav: HTMLElement) => within(nav).getAllByRole('link').map((link) => [link.getAttribute('href'), link.textContent]);
+
+  it('com a loja fechada, só a da coleção, depois do nível', async () => {
+    await setup();
+    expect(links(doors('Coleção')!)).toEqual([['/colecao', 'ColeçãoO que você usa']]);
+    expect(panel('Seu nível').nextElementSibling).toBe(doors('Coleção'));
+    expect(document.querySelector('a[href="/loja"]')).toBeNull();
+  });
+
+  it('com ela aberta, as duas', async () => {
+    const { container } = await setup({ progress: on({ shop: true }) });
+    expect(links(doors('Loja e coleção')!)).toEqual([['/loja', 'LojaMolduras e títulos'], ['/colecao', 'ColeçãoO que você usa']]);
+    expect(await seriousViolations(container)).toEqual([]);
+  });
+
+  it('sem os guizos, ou com a conta bloqueada, nenhuma', async () => {
+    const off = await setup({ progress: progressOfLevel9({ shop: true }) });
+    expect(document.querySelector('.lj-portas')).toBeNull();
+    off.unmount();
+    await setup({ blocked: true });
+    expect(document.querySelector('.lj-portas')).toBeNull();
   });
 });
 

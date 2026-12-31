@@ -5,6 +5,7 @@ import { AccountController, type AuthPort, type GameRow } from '../../src/app/ac
 import { historyOf } from '../../src/app/history.ts';
 import { ACCOUNT_KEY } from '../../src/model/account.ts';
 import type { PastGame } from '../../src/model/past-games.ts';
+import type { Progress } from '../../src/model/progress.ts';
 import { safeStore, type KeyValueStore } from '../../src/model/storage.ts';
 import { AccountContext } from '../../src/ui/account-context.ts';
 
@@ -36,6 +37,8 @@ export interface AccountOptions {
   turn?: unknown;
   /** O que `my_achievements` responde (padrão: desligadas). */
   achievements?: unknown;
+  /** O que `wear` responde (padrão: o pedido vale, sobre o `worn` de `progress`). */
+  wear?: unknown;
   /** O que `my_mail`, `my_letters` e `take_gift` respondem (padrão: nenhuma carta). */
   mail?: unknown;
   letters?: unknown;
@@ -48,13 +51,15 @@ export interface AccountOptions {
   blocked?: boolean;
 }
 
-export function fakeAccount({ signedIn = true, data = {}, email, store = safeStore(undefined).store, games = [], progress = null, training = { xp: 0 }, wallet = null, turn = null, achievements = null, mail = 0, letters = { letters: [], coins: null }, taken = letters, players, history, changed, blocked = false }: AccountOptions = {}) {
+export function fakeAccount({ signedIn = true, data = {}, email, store = safeStore(undefined).store, games = [], progress = null, training = { xp: 0 }, wallet = null, turn = null, achievements = null, wear, mail = 0, letters = { letters: [], coins: null }, taken = letters, players, history, changed, blocked = false }: AccountOptions = {}) {
   if (signedIn) store.set(ACCOUNT_KEY, sessionOf('u1', data, email));
   /** As linhas da conta, da mais nova para a mais velha. */
   const rows: GameRow[] = games.map((game) => ({ id: game.id, data: game }));
   const reply = (value: unknown) => () => (blocked ? Promise.reject(blockedError()) : Promise.resolve(value));
   const adminReply = (value: unknown) => (value === undefined && !blocked ? () => Promise.reject(refusedError()) : reply(value));
   const drop = (keep: (row: GameRow) => boolean) => void rows.splice(0, rows.length, ...rows.filter(keep));
+  /** O que a pessoa usa, como o banco o guarda. */
+  let worn = (progress as Partial<Progress> | null)?.worn ?? { frame: null, title: null };
   const auth: FakeAuth = {
     signIn: vi.fn(() => Promise.resolve()),
     exchange: vi.fn(() => Promise.resolve(store.set(ACCOUNT_KEY, sessionOf('u1', data, email)))),
@@ -80,6 +85,7 @@ export function fakeAccount({ signedIn = true, data = {}, email, store = safeSto
     wallet: vi.fn(reply(wallet)),
     turnCard: vi.fn(reply(turn)),
     achievements: vi.fn(reply(achievements)),
+    wear: vi.fn((slot, item) => reply(wear ?? (worn = { ...worn, [slot]: item }))()),
     mail: vi.fn(reply(mail)),
     letters: vi.fn(reply(letters)),
     takeGift: vi.fn(reply(taken)),

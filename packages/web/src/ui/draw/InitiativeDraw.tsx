@@ -71,7 +71,7 @@ function Face({ side, view, won }: { side: DrawSide; view: PlayerView; won: bool
             <AccountPhoto account={own.account} />
           </span>
         ) : (
-          <LevelFrame level={own.level} size="large">
+          <LevelFrame level={own.level} size="large" frame={own.frame}>
             <AccountPhoto account={own.account} />
           </LevelFrame>
         )}

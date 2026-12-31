@@ -559,6 +559,11 @@ export const velvet = (dark: string, mid: string, light: string): Material => {
   const r = ramp([[0, dark], [0.5, mid], [1, light]]);
   return (h) => r(clamp(0.2 + (1 - h.nz) * 0.85 - h.ny * 0.42 - h.nx * 0.26 + (noise(h.x * 4, h.y * 4) - 0.5) * 0.1));
 };
+/** Papel de seda pintado: quase chapado, com a luz só na dobra. */
+export const paper = (dark: string, mid: string, light: string): Material => {
+  const c = ramp([[0, dark], [0.45, mid], [0.8, light], [1.05, '#fffdf4']]);
+  return (h) => c(Math.min(1, Math.max(0, 0.5 - h.ny * 0.42 - h.nx * 0.3 + (noise(h.x * 0.7, h.y * 0.7) - 0.5) * 0.1)));
+};
 export const flat = (color: string): Material => { const c = hex(color); return () => c; };
 
 /** Um PNG de 8 bits com transparência. */

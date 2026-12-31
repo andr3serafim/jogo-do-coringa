@@ -26,8 +26,13 @@ export function NameStamp({ nickname, side, maxPx }: NameStampProps) {
       stamp.style.fontSize = `${maxPx}px`;
       const border = stamp.offsetWidth - stamp.clientWidth;
       const room = box.clientWidth - border;
-      const px = fitFontPx(stamp.clientWidth, room, maxPx, MIN_PX);
+      let px = fitFontPx(stamp.clientWidth, room, maxPx, MIN_PX);
       stamp.style.fontSize = `${px}px`;
+      // Onde a largura das letras se arredonda (Linux sem escala), a conta erra por alguns pixels: encolhe até caber, em vez de partir a palavra.
+      while (room > 0 && px > MIN_PX && stamp.clientWidth > room + 1) {
+        px = fitFontPx(stamp.clientWidth, room, px, MIN_PX);
+        stamp.style.fontSize = `${px}px`;
+      }
       // Duas linhas curtas têm a letra grande: quem limita é a altura.
       const tallest = parseFloat(getComputedStyle(box).maxHeight) - border;
       if (stamp.clientHeight > tallest) stamp.style.fontSize = `${fitFontPx(stamp.clientHeight, tallest, px, MIN_PX)}px`;
@@ -41,11 +46,16 @@ export function NameStamp({ nickname, side, maxPx }: NameStampProps) {
     });
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
     observer?.observe(box);
-    window.addEventListener('resize', fit);
+    // Noutra tela, a palavra partida pode caber inteira. Só aqui: o observador chama ao nascer, e desfazer nele não teria fim.
+    const onResize = () => {
+      setHalved(false);
+      fit();
+    };
+    window.addEventListener('resize', onResize);
     return () => {
       live = false;
       observer?.disconnect();
-      window.removeEventListener('resize', fit);
+      window.removeEventListener('resize', onResize);
     };
   }, [nickname, maxPx, halved]);
 

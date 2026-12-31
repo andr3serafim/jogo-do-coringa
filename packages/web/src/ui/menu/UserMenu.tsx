@@ -56,11 +56,12 @@ function WhichAccount({ account }: { account: Account }) {
 export interface UserMenuProps {
   account: Account;
   controller: AccountController;
-  /** O nível: com ele, a foto vai na insígnia da patente. */
+  /** O nível: com ele, a foto vai na insígnia da patente, ou na moldura em uso. */
   level?: number;
+  frame?: string | null;
 }
 
-export function UserMenu({ account, controller, level }: UserMenuProps) {
+export function UserMenu({ account, controller, level, frame }: UserMenuProps) {
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -130,7 +131,7 @@ export function UserMenu({ account, controller, level }: UserMenuProps) {
           {level === undefined ? (
             <AccountPhoto account={account} />
           ) : (
-            <LevelFrame level={level} size="corner" plate>
+            <LevelFrame level={level} size="corner" plate frame={frame}>
               <AccountPhoto account={account} />
             </LevelFrame>
           )}

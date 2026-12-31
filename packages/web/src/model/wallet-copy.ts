@@ -1,8 +1,8 @@
 // Os textos da Carta do dia e da mochila, os do protótipo aprovado em 27/12/2026 (`docs/superpowers/specs/2026-12-27-guizos-e-carta-direcoes/`). Só a
 // Jornada os importa: no `progress-copy.ts`, que é do JavaScript inicial, eles pesariam nele.
 import { nameOf } from './achievements-copy.ts';
-import { coinsText, movedItems, ownedItems, prizeText } from './items.ts';
-import type { Prize } from './progress.ts';
+import { coinsText, movedItems, ownedItems, prizeText, type Item } from './items.ts';
+import type { Prize, Worn } from './progress.ts';
 import { levelText } from './progress-copy.ts';
 import type { Move, SlotState, Wallet } from './wallet.ts';
 
@@ -37,6 +37,9 @@ export const bonusTitle = (prize: Prize): string => ownedItems(prize.items)[0]?.
 
 export const BAG_TITLE = 'Mochila';
 export const EMPTY_BAG_TEXT = 'Os prêmios que não são guizos também ficam aqui.';
+/** Embaixo do nome de um item. */
+export const itemNote = ({ id, kind }: Item, worn: Worn): string =>
+  kind === 'egg' ? 'Por enquanto, fechado.' : worn[kind] === id ? 'Em uso.' : 'Na sua coleção.';
 export const LOG_TITLE = 'De onde vieram os guizos';
 export const nextLevelText = (level: number): string => `Ao chegar ao nível ${level}`;
 

@@ -57,6 +57,9 @@ describe('parseRoute', () => {
     ['/conquistas', { name: 'achievements' }],
     ['/conquistas/', { name: 'achievements' }],
     ['/conquistas/x', { name: 'notFound' }],
+    ['/colecao', { name: 'collection' }],
+    ['/colecao/', { name: 'collection' }],
+    ['/colecao/x', { name: 'notFound' }],
     ['/correio', { name: 'mail' }],
     ['/painel', { name: 'panel' }],
   ])('%s', (path, route) => {
