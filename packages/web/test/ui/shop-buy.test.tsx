@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Wallet } from '../../src/model/wallet.ts';
 import Collection from '../../src/ui/screens/Collection.tsx';
+import { won } from '../achievements-fixtures.ts';
 import { SHOP } from '../wallet-fixtures.ts';
 import { flush, type AccountOptions } from './account-harness.tsx';
 import { balance, button, foot, on, openShop, shopWallet } from './shop-harness.tsx';
@@ -135,6 +136,22 @@ describe('comprada', () => {
     const { press } = await openDialog({ bought: answer('YOURS', wallet) }, 'Comprar o título “Carta na Manga” por 150 guizos');
     await press('Comprar por 150 guizos');
     expect(screen.getByRole('dialog', { name: 'É seu!' })).toHaveTextContent('O título “Carta na Manga” já está na sua coleção.');
+  });
+
+  it('a compra que dá a medalha do Colecionador a mostra, uma vez, com os guizos dela', async () => {
+    const wallet = shopWallet({ coins: 1_002, items: { 'moldura-eclipse': 1 } });
+    const { settle, press, user, container } = await asking();
+    await settle(answer('YOURS', wallet, null, [won('colecionador', 15)]));
+    const said = within(dialog()).getByRole('status');
+    expect(said).toHaveTextContent('A Moldura do Eclipse já está na sua coleção.');
+    expect(said.querySelectorAll('.cq-aviso')).toHaveLength(1);
+    expect(said).toHaveTextContent('Colecionador+15 guizosNova medalha de bronze');
+    expect(balance()).toHaveTextContent('1.002 guizos');
+    expect(await seriousViolations(container)).toEqual([]);
+    await press('Voltar à loja');
+    // A compra seguinte não a repete.
+    await user.click(button('Comprar o título “Cara de Pau” por 100 guizos'));
+    expect(document.querySelector('.cq-aviso')).toBeNull();
   });
 
   it('"Usar agora" leva à coleção, já com ele em uso', async () => {

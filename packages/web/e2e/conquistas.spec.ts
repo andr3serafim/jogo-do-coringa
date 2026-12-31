@@ -203,7 +203,7 @@ test('a 7ª Carta do dia dá a medalha: o recado, o saldo, o extrato e o painel 
   await expect(page.locator('.gz-saldo')).toHaveText(`${467 + 30 + coins} guizos`);
   await expect(panel(page)).toContainText('2 de 54');
   await expect(panel(page).getByRole('listitem').first()).toContainText('Da casa');
-  await page.getByText('De onde vieram os guizos').click();
+  await page.getByText('Por onde andaram os guizos').click();
   await expect(page.getByText('Conquista: Da casa')).toBeVisible();
   await settled(page);
   await expectNoHorizontalScroll(page);

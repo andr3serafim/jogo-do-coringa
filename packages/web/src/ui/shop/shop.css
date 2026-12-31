@@ -201,7 +201,18 @@
 
 .lj-botoes {
   display: grid;
-  gap: 10px;
+  gap: inherit;
+}
+
+.lj-dito {
+  display: grid;
+  gap: inherit;
+}
+
+.lj-dito .cq-aviso {
+  padding: 8px 12px;
+  border: 2px solid var(--color-tinta);
+  background: color-mix(in oklab, var(--color-ouro) 16%, var(--color-papel));
 }
 
 /* A compra chega na pessoa. */

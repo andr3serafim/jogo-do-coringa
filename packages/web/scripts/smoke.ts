@@ -114,7 +114,7 @@ const TUTORIAL_SCREEN_MARKS = [
 const JOURNEY_MARKS = [
   { screen: 'a tela da Jornada', mark: 'jornada-topo' },
   { screen: 'a Carta do dia', mark: 'cd-fila' },
-  { screen: 'os textos da mochila', mark: 'De onde vieram os guizos' },
+  { screen: 'os textos da mochila', mark: 'Por onde andaram os guizos' },
 ];
 
 /**
@@ -129,6 +129,11 @@ const ACHIEVEMENTS_MARKS = [
 const COLLECTION_MARKS = [
   { screen: 'a tela da coleção', mark: 'co-palco' },
   { screen: 'os textos da coleção', mark: 'Abrindo a coleção…' },
+];
+/** Marcas da loja: uma classe da tela (`src/ui/screens/Shop.tsx`) e um texto dela (`src/model/shop-copy.ts`). */
+const SHOP_MARKS = [
+  { screen: 'a tela da loja', mark: 'lj-lista' },
+  { screen: 'os textos da loja', mark: 'Abrindo a loja…' },
 ];
 /** As imagens das medalhas. O Vite embutiria as de menos de 4 KB no JavaScript, em base64: quem o impede é o `no-inline` do `ui/achievements/art.ts`. */
 const MEDALS_DIR = join(import.meta.dirname, '..', 'src', 'assets', 'conquistas');
@@ -239,7 +244,7 @@ for (const url of initial) {
   if (source.includes(SCENES_MARK)) {
     problems.push(`${url} contém as cenas do sub-projeto 6 ("${SCENES_MARK}"): elas têm que entrar por import() dinâmico, fora do inicial`);
   }
-  for (const { screen, mark } of [...JOURNEY_MARKS, ...ACHIEVEMENTS_MARKS, ...COLLECTION_MARKS, ...MAIL_MARKS, ...ADMIN_MARKS]) {
+  for (const { screen, mark } of [...JOURNEY_MARKS, ...ACHIEVEMENTS_MARKS, ...COLLECTION_MARKS, ...SHOP_MARKS, ...MAIL_MARKS, ...ADMIN_MARKS]) {
     if (source.includes(mark)) problems.push(`${url} contém ${screen} ("${mark}"): ela tem que entrar por React.lazy, fora do inicial`);
   }
   if (source.includes(ACCOUNTS_MARK)) {
@@ -356,8 +361,8 @@ for (const { screen, mark } of TUTORIAL_SCREEN_MARKS) {
   }
 }
 
-// A Jornada, as conquistas, a coleção e o correio têm que existir em algum chunk que não é o inicial, pelo mesmo motivo.
-for (const { screen, mark } of [...JOURNEY_MARKS, ...ACHIEVEMENTS_MARKS, ...COLLECTION_MARKS, ...MAIL_MARKS, ...ADMIN_MARKS]) {
+// A Jornada, as conquistas, a coleção, a loja e o correio têm que existir em algum chunk que não é o inicial, pelo mesmo motivo.
+for (const { screen, mark } of [...JOURNEY_MARKS, ...ACHIEVEMENTS_MARKS, ...COLLECTION_MARKS, ...SHOP_MARKS, ...MAIL_MARKS, ...ADMIN_MARKS]) {
   const chunks = all.filter((path) => !initialPaths.has(path) && readFileSync(path).includes(mark));
   if (chunks.length === 0) {
     problems.push(`${screen} ("${mark}") não está em nenhum chunk carregado sob demanda: o React.lazy sumiu, ou a marca mudou`);

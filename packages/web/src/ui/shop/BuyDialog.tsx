@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { Bought } from '../../app/shop.ts';
 import type { Item } from '../../model/items.ts';
 import { numberText, TRY_AGAIN_LABEL } from '../../model/progress-copy.ts';
-import type { Worn } from '../../model/progress.ts';
+import type { Won, Worn } from '../../model/progress.ts';
 import {
   BACK_LABEL,
   BACK_TO_SHOP_LABEL,
@@ -26,6 +26,7 @@ import {
   USE_NOW_LABEL,
 } from '../../model/shop-copy.ts';
 import type { Wallet } from '../../model/wallet.ts';
+import { MedalNotice } from '../achievements/MedalNotice.tsx';
 import { Coin } from '../coins/Coin.tsx';
 import { Who } from '../collection/Who.tsx';
 import { LevelFrame } from '../level/LevelFrame.tsx';
@@ -48,7 +49,8 @@ type Phase =
   /** Sem resposta: a compra pode ter entrado ou não. */
   | { kind: 'unsure' }
   | { kind: 'gone' }
-  | { kind: 'yours' };
+  /** `won`: as medalhas que a compra deu. */
+  | { kind: 'yours'; won: readonly Won[] };
 
 /** A moldura, no retrato grande; o título, na linha de quem é, como na abertura. */
 function Stage({ item, me, fresh }: { item: Item; me: Me; fresh: boolean }) {
@@ -128,7 +130,7 @@ export function BuyDialog({ item, price: seen, wallet, me, onBuy, onWear, onClos
     if (bought.kind === 'yours') sound.play('guizos');
     if (bought.kind === 'price') setPrice({ now: bought.price, was: price.now });
     // Se faltam guizos, a carteira nova já diz quantos.
-    setPhase({ kind: bought.kind === 'yours' || bought.kind === 'gone' ? bought.kind : 'ready' });
+    setPhase(bought.kind === 'yours' ? { kind: 'yours', won: bought.achievements } : { kind: bought.kind === 'gone' ? 'gone' : 'ready' });
   }
 
   // Ao abrir, no nome: num botão, o Enter ainda preso compraria sem a pessoa ler. Enquanto compra, também: o botão apagado soltaria o foco, e o Esc
@@ -161,6 +163,7 @@ export function BuyDialog({ item, price: seen, wallet, me, onBuy, onWear, onClos
             <Stage item={item} me={me} fresh />
             <div ref={message} role="status" tabIndex={-1} className="lj-dito">
               <p>{boughtText(item)}</p>
+              <MedalNotice won={phase.won} />
             </div>
             <div className="lj-botoes">
               <StampButton tone="gold" onClick={onWear}>

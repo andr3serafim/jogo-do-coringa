@@ -316,7 +316,7 @@ noteWorn(worn: Worn): void;
 
 # Entrega 3: a loja (branch `progressao/loja`)
 
-Começa pelos itens 6 a 8 de "O que falta o autor aprovar".
+Começa pelos itens 6 a 8 de "O que falta o autor aprovar". O 7 foi aprovado com a Entrega 2; o 6 e o 8, em 31/12/2026. No item 6, a janela perde também a conta de preço e saldo e a frase "É sua para sempre".
 
 ## Arquivos
 
@@ -365,14 +365,17 @@ export function askBuy(controller: AccountController, item: string, price: numbe
 
 ### Tarefa 14: a medalha da compra e o extrato
 
-- [ ] **Testes que falham:** a compra que dá o Colecionador mostra o aviso na janela, uma vez, e a Jornada pergunta de novo pelas conquistas; o extrato se chama "Por onde andaram os guizos", com a compra negativa em vermelho.
-- [ ] O aviso segue o protótipo ("Compra"). Ver falhar, escrever, ver passar. Commit.
+- [x] **Testes que falham:** a compra que dá o Colecionador mostra o aviso na janela, uma vez, e a Jornada pergunta de novo pelas conquistas; o extrato se chama "Por onde andaram os guizos", com a compra negativa em vermelho.
+- [x] O aviso segue o protótipo ("Compra"). Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 15: fechar a Entrega 3
 
-- [ ] `/privacidade`; `packages/web/CLAUDE.md` (item novo na loja: linha no catálogo, nome em `items.ts`, frase em `shop-copy.ts` e imagem); smoke com a marca da tela (`lj-lista`) e a dos textos fora do inicial.
-- [ ] E2E `loja.spec.ts`, contra as migrações de verdade: comprar, recarregar, usar e ver no Início; comprar em duas abas ao mesmo tempo → uma cobrança; a resposta cortada pela rede e "Tentar de novo" → uma cobrança; o preço mudado no banco com a janela aberta → recusa e novo preço. Medidas em 360 × 640, 390 × 844 e 1366 × 768, nos dois temas.
-- [ ] Ao lado do protótipo, os mesmos dados: anotar aqui o que saiu diferente, para o autor aprovar.
+- [x] `/privacidade`; `packages/web/CLAUDE.md` (item novo na loja: linha no catálogo, nome em `items.ts`, frase em `shop-copy.ts` e imagem); smoke com a marca da tela (`lj-lista`) e a dos textos fora do inicial.
+- [x] E2E `loja.spec.ts`, contra as migrações de verdade: comprar, recarregar, usar e ver no Início; comprar em duas abas ao mesmo tempo → uma cobrança; a resposta cortada pela rede e "Tentar de novo" → uma cobrança; o preço mudado no banco com a janela aberta → recusa e novo preço. Medidas em 360 × 640, 390 × 844 e 1366 × 768, nos dois temas.
+- [x] Ao lado do protótipo, os mesmos dados: anotar aqui o que saiu diferente, para o autor aprovar.
+  - Na compra que dá medalha, ela fica **ao lado** do nome, como no fim da partida e na Carta do dia. O protótipo a mostrava em cima, porque montava o aviso sem a folha de estilo dele.
+  - No extrato, fica em vermelho **tudo o que sai** (a compra e o "Acerto" negativo), e não só a compra.
+  - Quando falta um guizo só, a loja diz "Falta 1", e não "Faltam 1".
 - [ ] Advisor, push e PR. Esperado: `check` e `e2e` verdes. Merge.
 
 ### Tarefa 16: a virada (com o sim do autor)

@@ -1,8 +1,8 @@
 # Progressão: níveis, guizos, conquistas, amigos, ranking, pets e o deck Cosmic
 
 > **Estado:** decidido com o autor em 23 e 24/12/2026. **Feitas e no ar: E0, E1, E2 e E3**, em 28/12/2026, com o XP, a punição por sair, os guizos e a
-> Carta do dia ligados, **e a E4**, em 30/12/2026, com as conquistas ligadas. A próxima é a E5, loja e coleção,
-> com o protótipo aprovado e o plano escrito em 30/12/2026.
+> Carta do dia ligados, **e a E4**, em 30/12/2026, com as conquistas ligadas. **A E5 está em curso:** o banco e a
+> coleção no ar desde 30/12/2026, com a loja desligada, e a loja pronta na web em 31/12/2026, à espera da virada.
 > Cada etapa do §15 vira um plano e um ou mais PRs. Em 25/12/2026, o autor decidiu os decks por nível (§10), para mais adiante: por enquanto,
 > todos seguem livres.
 >

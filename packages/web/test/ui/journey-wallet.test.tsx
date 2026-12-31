@@ -112,10 +112,10 @@ describe('a Jornada com os guizos', () => {
   it('sem itens nem movimentos, diz o que vai aparecer ali', async () => {
     await setup({ wallet: walletOf({ coins: 0, items: { broa: 1 }, log: [] }) });
     expect(panel('Mochila')).toHaveTextContent('Os prêmios que não são guizos também ficam aqui.');
-    expect(panel('Mochila')).not.toHaveTextContent('De onde vieram os guizos');
+    expect(panel('Mochila')).not.toHaveTextContent('Por onde andaram os guizos');
   });
 
-  it('de onde vieram os guizos: nome, hora e valor; o que só deu item fica fora, menos o presente das cartas', async () => {
+  it('por onde andaram os guizos: nome, hora e valor; o que só deu item fica fora, menos o presente das cartas', async () => {
     const at = new Date().toISOString();
     const log = [
       move({ at, coins: 13 }),
@@ -128,8 +128,10 @@ describe('a Jornada com os guizos', () => {
       move({ at, reason: 'GIFT', won: null, coins: 30, items: { ovo: 1 } }),
       move({ at, reason: 'GIFT', won: null, coins: 0, items: { ovo: -1 } }),
       move({ at, reason: 'GIFT', won: null, coins: 0, items: { broa: 1 } }),
+      move({ at, reason: 'BUY', won: null, coins: -300, items: { 'moldura-eclipse': 1 } }),
     ];
     await setup({ wallet: walletOf({ log }) });
+    expect(document.querySelector('.mo-extrato summary')).toHaveTextContent('Por onde andaram os guizos');
     const lines = [...document.querySelectorAll('.mo-extrato li')].map((item) => item.textContent?.replace(/\d+h\d\d/, 'HORA'));
     expect(lines).toEqual([
       'VitóriaHoje, HORA+13 guizos',
@@ -140,7 +142,10 @@ describe('a Jornada com os guizos', () => {
       'Presente: Ovo surpresaHoje, HORA',
       'Presente: Ovo surpresaHoje, HORA+30 guizos',
       'Acerto: Ovo surpresaHoje, HORA',
+      'Compra: Moldura do EclipseHoje, HORA−300 guizos',
     ]);
+    // O que saiu, em vermelho.
+    expect([...document.querySelectorAll('.mo-extrato li[data-saiu]')].map((item) => item.querySelector('b')!.textContent)).toEqual(['Acerto', 'Compra: Moldura do Eclipse']);
   });
 
   it('o próximo nível diz o que dá', async () => {

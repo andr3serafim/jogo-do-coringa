@@ -54,7 +54,7 @@ test('o ponto no Início e a Jornada com guizos cabem no celular e no PC, nos do
 
     await entry(page).click();
     await expect(card(page).getByRole('button', { name: 'Virar a carta' })).toBeVisible();
-    await page.getByText('De onde vieram os guizos').click();
+    await page.getByText('Por onde andaram os guizos').click();
     for (const [width, height] of SIZES) {
       await page.setViewportSize({ width, height });
       await settled(page);
