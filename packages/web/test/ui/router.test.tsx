@@ -63,6 +63,8 @@ describe('parseRoute', () => {
     ['/loja', { name: 'shop' }],
     ['/loja/', { name: 'shop' }],
     ['/loja/x', { name: 'notFound' }],
+    ['/amigos', { name: 'friends' }],
+    ['/amigos/', { name: 'friends' }],
     ['/correio', { name: 'mail' }],
     ['/painel', { name: 'panel' }],
   ])('%s', (path, route) => {

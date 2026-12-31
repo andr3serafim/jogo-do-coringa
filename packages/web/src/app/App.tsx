@@ -3,7 +3,7 @@
 // (a logo e a intro, `ui/intro/Intro.tsx`) é uma camada por cima do Início, só quando a página abre nele, e chega num pedaço à parte
 // (`intro-loader.ts`): até ele chegar, uma capa escura cobre o menu.
 import { Suspense, useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react';
-import { LEARN_LABEL, MAIL_LABEL, PRIVACY_LABEL, SCREEN_LOADING_TEXT, SEARCH_TITLE, SIGN_IN_LABEL } from '../model/copy.ts';
+import { FRIENDS_LABEL, LEARN_LABEL, MAIL_LABEL, PRIVACY_LABEL, SCREEN_LOADING_TEXT, SEARCH_TITLE, SIGN_IN_LABEL } from '../model/copy.ts';
 import { skipsIntro } from '../model/intro.ts';
 import { ACHIEVEMENTS_LABEL, COLLECTION_LABEL, JOURNEY_LABEL, NO_ANSWER_TITLE, SHOP_LABEL } from '../model/progress-copy.ts';
 import { introSkipped, loadPrefs, type KeyValueStore } from '../model/storage.ts';
@@ -22,6 +22,7 @@ import { Options } from '../ui/screens/Options.tsx';
 import { PlayOnline } from '../ui/screens/PlayOnline.tsx';
 import { Practice } from '../ui/screens/Practice.tsx';
 import type { CollectionProps } from '../ui/screens/Collection.tsx';
+import type { FriendsProps } from '../ui/screens/Friends.tsx';
 import type { JourneyProps } from '../ui/screens/Journey.tsx';
 import type { RoomGateProps } from '../ui/screens/RoomGate.tsx';
 import type { SearchProps } from '../ui/screens/Search.tsx';
@@ -52,6 +53,8 @@ const Achievements = lazyScreen(() => import('../ui/screens/Achievements.tsx'));
 const Collection = lazyScreen<CollectionProps>(() => import('../ui/screens/Collection.tsx'));
 // A loja: as molduras e os títulos por guizos.
 const Shop = lazyScreen<ShopProps>(() => import('../ui/screens/Shop.tsx'));
+// Os amigos: a lista, os pedidos e quem pode achar a pessoa.
+const Friends = lazyScreen<FriendsProps>(() => import('../ui/screens/Friends.tsx'));
 // A volta do Google e a política de privacidade.
 const SignIn = lazyScreen(() => import('../ui/screens/SignIn.tsx'));
 const Mail = lazyScreen(() => import('../ui/screens/Mail.tsx'));
@@ -254,6 +257,12 @@ function Routes({ api, queue, store, covered }: RoutesProps) {
       return (
         <LazyRoute key="shop" title={SHOP_LABEL}>
           <Shop store={store} />
+        </LazyRoute>
+      );
+    case 'friends':
+      return (
+        <LazyRoute key="friends" title={FRIENDS_LABEL}>
+          <Friends api={api} store={store} />
         </LazyRoute>
       );
     case 'mail':

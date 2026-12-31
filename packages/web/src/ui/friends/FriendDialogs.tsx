@@ -1,0 +1,24 @@
+// As janelas das telas de amigos, uma por gesto que a pessoa pode querer pensar duas vezes.
+import { BAR_LABEL, barText, barTitle } from '../../model/friends-copy.ts';
+import { ConfirmDialog } from '../table/ConfirmDialog.tsx';
+
+export interface PersonDialogProps {
+  /** De quem se fala. Nulo: fechada. */
+  nickname: string | null;
+  onCancel: () => void;
+  onConfirm: () => void;
+}
+
+/** `friend`: a amizade também acaba. */
+export function BarDialog({ nickname, friend, onCancel, onConfirm }: PersonDialogProps & { friend: boolean }) {
+  return (
+    <ConfirmDialog
+      open={nickname !== null}
+      title={barTitle(nickname ?? '')}
+      text={barText(nickname ?? '', friend)}
+      confirmLabel={BAR_LABEL}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+    />
+  );
+}

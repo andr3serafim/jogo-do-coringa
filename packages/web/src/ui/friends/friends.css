@@ -1,0 +1,123 @@
+/* As telas de amigos (`screens/Friends.tsx`, `AddFriend.tsx` e `FriendProfile.tsx`), do protótipo aprovado em 31/12/2026
+   (`docs/superpowers/specs/2026-12-31-amigos-direcoes/`). O palco do perfil é o da coleção (`collection/stage.css`). */
+
+/* Uma pessoa numa lista. */
+.am-lista {
+  display: flex;
+  flex-direction: column;
+}
+
+.am-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 0;
+  border-top: 2px solid color-mix(in oklab, var(--color-tinta) 22%, transparent);
+}
+
+.am-linha:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.am-linha:last-child {
+  padding-bottom: 0;
+}
+
+.am-quem {
+  display: flex;
+  flex: 1 1 140px;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 52px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.am-quem .nivel-retrato {
+  flex: none;
+}
+
+.am-nome {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.am-nome b {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+a.am-quem .am-nome b {
+  text-decoration: underline 2px var(--color-vermelho);
+  text-underline-offset: 0.2em;
+}
+
+.am-nome small {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.am-nome .am-nota {
+  font-weight: 500;
+  color: color-mix(in oklab, var(--color-tinta) 76%, transparent);
+}
+
+.am-acoes {
+  display: flex;
+  flex: 0 1 auto;
+  gap: 8px;
+}
+
+.am-acoes > * {
+  flex: 1 1 auto;
+}
+
+.am-acoes .menu-carimbo {
+  padding-inline: 11px;
+  font-size: 14px;
+}
+
+/* Com dois botões, eles ficam na linha de baixo, inteira. */
+.am-linha:has(.am-acoes > :nth-child(2)) .am-acoes {
+  flex: 1 1 100%;
+}
+
+@media (width < 380px) {
+  .am-linha {
+    column-gap: 8px;
+  }
+
+  .am-quem {
+    gap: 8px;
+  }
+
+  .am-nome b {
+    font-size: 16px;
+  }
+
+  .am-nome small {
+    font-size: 13px;
+  }
+}
+
+.am-conta {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* O recado do que acabou de acontecer. */
+.am-regiao:empty {
+  display: none;
+}
+
+.am-recado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 14px;
+}

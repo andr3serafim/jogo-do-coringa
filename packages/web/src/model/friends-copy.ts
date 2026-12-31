@@ -1,0 +1,95 @@
+// Os textos das telas de amigos (progressão, §7), do protótipo aprovado em 31/12/2026. Só elas importam isto: não entra no JavaScript inicial.
+import type { Answer, Received } from './friends.ts';
+import { daysSince } from './progress-copy.ts';
+
+export const FRIENDS_LINE = 'Jogue com quem você conhece';
+export const FRIENDS_GUEST_TEXT = 'Entre com a sua conta para ter amigos e ver o perfil deles. Sem conta, você segue chamando quem quiser pelo link da sala.';
+export const FRIENDS_LOADING_TEXT = 'Buscando os seus amigos…';
+export const NO_FRIENDS_TEXT = 'Não deu para buscar os seus amigos agora. Ninguém saiu da lista.';
+/** Um botão que ficou sem resposta. */
+export const NOT_DONE_TEXT = 'Não deu para guardar agora. Tente de novo.';
+export const NICKNAME_TITLE = 'O seu apelido';
+export const NICKNAME_TEXT = 'Escolha o seu apelido para ter amigos.';
+
+// ----- A lista -----
+
+export const MINE_TITLE = 'Seus amigos';
+export const NOBODY_YET_TEXT = 'Ninguém por aqui ainda. Mande o seu código a quem você conhece: quem pedir aparece nesta tela, e você decide se aceita.';
+export const ADD_FRIEND_LABEL = 'Adicionar amigo';
+export const SHOW_ALL_LABEL = 'Ver todos';
+export const MY_PROFILE_LABEL = 'Ver o seu perfil';
+export const fullText = (limit: number): string => `Você já tem ${limit} amigos. Para adicionar outro, remova alguém.`;
+export const countText = (many: number, limit: number): string => `${many} de ${limit}`;
+export const profileLabel = (nickname: string): string => `Ver o perfil de ${nickname}`;
+
+export const requestsTitle = (many: number): string => (many === 1 ? 'Pedido de amizade' : 'Pedidos de amizade');
+export const SENT_TITLE = 'Esperando resposta';
+export const SENT_NOTE = 'Sem resposta, o pedido some em 30 dias.';
+export const ACCEPT_LABEL = 'Aceitar';
+export const REFUSE_LABEL = 'Recusar';
+export const CANCEL_REQUEST_LABEL = 'Cancelar';
+export const acceptLabel = (nickname: string): string => `Aceitar ${nickname}`;
+export const refuseLabel = (nickname: string): string => `Recusar ${nickname}`;
+export const cancelLabel = (nickname: string): string => `Cancelar o pedido a ${nickname}`;
+
+/** "hoje", "ontem" ou "há 5 dias", na hora deste aparelho. */
+function agoText(iso: string, now: number): string {
+  const days = daysSince(iso, now);
+  return days <= 0 ? 'hoje' : days === 1 ? 'ontem' : `há ${days} dias`;
+}
+
+const ORIGINS: Record<Received['origin'], string> = { CODE: 'Pelo seu código, ', NICKNAME: 'Pelo seu apelido, ', INVITE: 'Vocês jogaram ', QUEUE: 'Vocês jogaram ' };
+
+/** De onde veio o pedido, e quando. */
+export const receivedNote = ({ origin, at }: Pick<Received, 'origin' | 'at'>, now: number): string => `${ORIGINS[origin]}${agoText(at, now)}`;
+export const sentNote = (at: string, now: number): string => `Enviado ${agoText(at, now)}`;
+
+// ----- Quem pode te achar -----
+
+export const DOORS_TITLE = 'Quem pode te achar';
+export const DOORS_TEXT = 'Quem tem o seu código, ou jogou com você numa sala por link, sempre pode pedir. Você decide se aceita.';
+export const FIRST_DOORS_TITLE = 'Quem pode te achar?';
+export const FIRST_DOORS_TEXT = 'Por enquanto, só quem tem o seu código ou jogou com você numa sala por link. Quer abrir mais?';
+export const FIRST_DOORS_NOTE = 'Você sempre decide se aceita. Dá para mudar isto depois, aqui embaixo.';
+export const READY_LABEL = 'Pronto';
+export const NICKNAME_DOOR = { label: 'Achar pelo apelido', hint: 'Quem digitar o seu apelido inteiro vê o seu nível e a sua patente, e pode pedir amizade.' };
+export const QUEUE_DOOR = { label: 'Pedidos de quem veio da Busca', hint: 'Quem jogar com você em “Buscar oponente” pode pedir amizade no fim da partida.' };
+export const barredText = (many: number): string => (many === 1 ? '1 pessoa bloqueada' : `${many} pessoas bloqueadas`);
+export const UNBAR_LABEL = 'Desbloquear';
+export const unbarLabel = (nickname: string): string => `Desbloquear ${nickname}`;
+
+// ----- Os recados -----
+
+/** Quem foi recusado ainda pode ser bloqueado, no próprio recado. */
+export const barLabel = (nickname: string): string => `Bloquear ${nickname}`;
+export const GONE_REQUEST_TEXT = 'Este pedido não está mais aqui.';
+const friendsNow = (nickname: string): string => `Você e ${nickname} agora são amigos.`;
+
+/** O que o banco fez com a resposta a um pedido: ele pode já ter sido aceito em outro aparelho. */
+export function answeredText(result: Answer['result'], nickname: string, limit: number): string {
+  switch (result) {
+    case 'FRIENDS':
+      return friendsNow(nickname);
+    case 'REFUSED':
+      return `Pedido recusado. ${nickname} não recebe aviso.`;
+    case 'FULL':
+      return `Você já tem ${limit} amigos. Para aceitar ${nickname}, remova alguém antes.`;
+    case 'FULL_OTHER':
+      return `${nickname} já tem ${limit} amigos. O pedido fica aqui: tente de novo outro dia.`;
+    default:
+      return GONE_REQUEST_TEXT;
+  }
+}
+
+/** O pedido que a pessoa cancelou pode ter sido aceito um instante antes. */
+export const cancelledText = (result: Answer['result'], nickname: string): string =>
+  result === 'OK' ? 'Pedido cancelado.' : result === 'FRIENDS' ? friendsNow(nickname) : GONE_REQUEST_TEXT;
+export const barredNowText = (result: Answer['result'], nickname: string): string => (result === 'OK' ? `Você bloqueou ${nickname}.` : GONE_REQUEST_TEXT);
+export const unbarredText = (nickname: string): string => `${nickname} pode te pedir amizade de novo.`;
+
+// ----- As janelas -----
+
+export const BAR_LABEL = 'Bloquear';
+export const barTitle = (nickname: string): string => `Bloquear ${nickname}?`;
+export const barText = (nickname: string, friend: boolean): string =>
+  `${nickname} não vai mais te achar nem pedir amizade, e não fica sabendo. ${friend ? 'Vocês deixam de ser amigos. ' : ''}A Busca ainda pode juntar vocês numa partida.`;

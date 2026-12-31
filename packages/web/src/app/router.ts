@@ -22,6 +22,8 @@ export type Route =
   | { name: 'collection' }
   /** `/loja`: as molduras e os títulos à venda por guizos (progressão, §4). */
   | { name: 'shop' }
+  /** `/amigos`: os pedidos, a lista e quem pode achar a pessoa (progressão, §7). */
+  | { name: 'friends' }
   /** `/correio`: as cartas do jogo, com os presentes (painel, §4.1). */
   | { name: 'mail' }
   /** `/painel`: de quem administra (painel, §3). Para qualquer outra pessoa, a tela é a do endereço que não existe. */
@@ -53,6 +55,7 @@ export function parseRoute(pathname: string): Route {
   if (path === '/conquistas') return { name: 'achievements' };
   if (path === '/colecao') return { name: 'collection' };
   if (path === '/loja') return { name: 'shop' };
+  if (path === '/amigos') return { name: 'friends' };
   if (path === '/correio') return { name: 'mail' };
   if (path === '/painel') return { name: 'panel' };
   if (path === '/partidas') return { name: 'pastGames' };
