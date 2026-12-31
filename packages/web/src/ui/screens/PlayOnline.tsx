@@ -1,12 +1,15 @@
 // Jogar online (`/jogar`; spec 2026-11-18-menus-folheto-design.md §2): buscar um oponente (spec 2026-12-22-busca-casual §2.1), criar sala e
-// entrar numa sala, os formulários que eram do Início (spec da web §2.1). O apelido fica lembrado, e na conta de quem entrou; a aparência que vai junto na criação é a das Opções (fatia 3 dos decks, H1).
-import { DEFAULT_CONFIG } from '@coringa/engine';
-import { DEFAULT_LOOK, HttpError, parseTarget } from '@coringa/protocol';
-import { useState, type FormEvent } from 'react';
+// entrar numa sala, os formulários que eram do Início (spec da web §2.1). Quem vem de "Desafiar um amigo" (spec 2026-12-28-convite-amigo §3.6) cai
+// direto na sala nova; sem apelido, ou se ela não nasce, o painel de criar vem primeiro, e é dele o Enter do apelido. O apelido fica lembrado, e na conta de quem entrou; a aparência que vai junto na criação é a das Opções (fatia 3 dos decks, H1).
+import { DEFAULT_LOOK, HttpError, normalizeNickname, parseTarget } from '@coringa/protocol';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { RoomApi } from '../../app/room-api.ts';
 import { navigate } from '../../app/router.ts';
+import { forgetChallenge, keepComeback, pendingChallenge } from '../../model/challenge-intent.ts';
 import {
+  CREATING_ROOM_TEXT,
   FIRST_TIME_LABEL,
+  FRIEND_TITLE,
   PLAY_ONLINE_LABEL,
   PLAY_ONLINE_LINE,
   SEARCH_LABEL,
@@ -27,6 +30,8 @@ import { NicknameField } from '../NicknameField.tsx';
 import { NICKNAME_ERROR, OFFLINE, TOO_MANY } from '../text.ts';
 import { useNickname } from '../useNickname.ts';
 
+/** A vida que vem marcada para jogar com um amigo: a partida tem 17 rodadas, contra 29 com 500 (spec 2026-12-28-convite-amigo §2). */
+const FRIEND_HP = 300;
 const TARGET_ERROR = 'Digite o código de 6 caracteres ou o link da sala.';
 
 const SEARCH_ICON = (
@@ -54,7 +59,10 @@ export interface PlayOnlineProps {
 
 export function PlayOnline({ api, store }: PlayOnlineProps) {
   const nickname = useNickname(api, store);
-  const [hp, setHp] = useState(DEFAULT_CONFIG.hp);
+  const [challenge] = useState(pendingChallenge);
+  /** A sala do desafio está nascendo sozinha: sem apelido, a pessoa o diz antes. */
+  const [creating, setCreating] = useState(() => challenge !== null && normalizeNickname(nickname.value) !== null);
+  const [hp, setHp] = useState(FRIEND_HP);
   const [createError, setCreateError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [target, setTarget] = useState('');
@@ -74,13 +82,22 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
     navigate('/buscar');
   }
 
-  async function create(event: FormEvent) {
-    event.preventDefault();
+  /** A pessoa segue nesta tela: a sala que nasce depois de ela sair não a puxa de volta. */
+  const live = useRef(false);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
+
+  async function create() {
     setCreateError(null);
     setBusy(true);
     const valid = await nickname.settle();
     if (valid === null) {
       setBusy(false);
+      setCreating(false);
       return;
     }
     try {
@@ -91,9 +108,12 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
       const room = await (sent === undefined ? api.create(valid, hp) : api.create(valid, hp, sent));
       keep({ nickname: valid });
       saveSeat(store, room.code, { token: room.token, playerId: room.playerId, nickname: valid, owner });
-      navigate(`/s/${room.code}`);
+      if (challenge !== null) keepComeback(room.code, challenge);
+      // O Voltar da sala do desafio não passa por aqui: vai à partida de onde ele saiu.
+      if (live.current) navigate(`/s/${room.code}`, { replace: challenge !== null });
     } catch (error) {
       setBusy(false);
+      setCreating(false);
       if (saysBlocked(error)) nickname.block();
       else if (error instanceof HttpError && error.status === 400) nickname.refuse(NICKNAME_ERROR);
       else if (error instanceof HttpError && error.status === 429) setCreateError(TOO_MANY);
@@ -101,6 +121,23 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
       else setCreateError(`${OFFLINE}. Confira a internet e tente de novo.`);
     }
   }
+
+  // O desafio vale para esta visita: quem volta a Jogar online pelo menu encontra a tela de sempre.
+  const asked = useRef(false);
+  useEffect(() => {
+    forgetChallenge();
+    // Uma sala só, também no modo estrito, que monta duas vezes.
+    if (!creating || asked.current) return;
+    asked.current = true;
+    void create();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só ao abrir
+  }, []);
+
+  // O campo do apelido só existe com os formulários à vista: o foco espera por eles.
+  const nameless = challenge !== null && !creating && (nickname.error !== null || normalizeNickname(nickname.value) === null);
+  useEffect(() => {
+    if (nameless) nickname.field.current?.focus();
+  }, [nameless, nickname.field]);
 
   function join(event: FormEvent) {
     event.preventDefault();
@@ -134,40 +171,61 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
       </MenuScreen>
     );
   }
+  if (creating) {
+    return (
+      <MenuScreen>
+        {top}
+        <p role="status">{CREATING_ROOM_TEXT}</p>
+      </MenuScreen>
+    );
+  }
+
+  const challenging = challenge !== null;
+  const searchPanel = (
+    <MenuPanel title={SEARCH_TITLE} icon={SEARCH_ICON} order={challenging ? 2 : 1}>
+      <p>{SEARCH_LINE}</p>
+      <StampButton type="submit" tone={challenging ? undefined : 'gold'} disabled={busy}>
+        {SEARCH_LABEL}
+      </StampButton>
+      <p className="menu-dica">{SEARCH_PLACE_NOTE}</p>
+      {tutorialPending ? (
+        <a href="/tutorial" onClick={followLink('/tutorial')} className="menu-link">
+          {FIRST_TIME_LABEL}
+        </a>
+      ) : null}
+    </MenuPanel>
+  );
+  const friendPanel = (
+    <MenuPanel title={FRIEND_TITLE} icon={CREATE_ICON} order={challenging ? 1 : 2}>
+      <HpChoice value={hp} onChange={setHp} standard={FRIEND_HP} skin="menu" />
+      {createError ? (
+        <p role="alert" className="menu-erro">
+          {createError}
+        </p>
+      ) : null}
+      <StampButton type="submit" tone={challenging ? 'gold' : undefined} disabled={busy}>
+        Criar sala
+      </StampButton>
+    </MenuPanel>
+  );
+  const submitCreate = (event: FormEvent) => {
+    event.preventDefault();
+    void create();
+  };
+  const submitSearch = (event: FormEvent) => void search(event);
   return (
     <MenuScreen>
       {top}
-      {/* O apelido serve à busca e à criação; o Enter nele busca, a ação principal. */}
-      <form onSubmit={(event) => void search(event)} className="flex flex-col gap-5" noValidate>
+      {/* O apelido serve à busca e à criação; o Enter nele faz a ação do primeiro painel. */}
+      <form onSubmit={challenging ? submitCreate : submitSearch} className="flex flex-col gap-5" noValidate>
         <div className="menu-campo-solto">
           <NicknameField nickname={nickname} busy={busy} hint="De 1 a 20 caracteres." enterKeyHint="go" />
         </div>
-        <MenuPanel title={SEARCH_TITLE} icon={SEARCH_ICON} order={1}>
-          <p>{SEARCH_LINE}</p>
-          <StampButton type="submit" tone="gold" disabled={busy}>
-            {SEARCH_LABEL}
-          </StampButton>
-          <p className="menu-dica">{SEARCH_PLACE_NOTE}</p>
-          {tutorialPending ? (
-            <a href="/tutorial" onClick={followLink('/tutorial')} className="menu-link">
-              {FIRST_TIME_LABEL}
-            </a>
-          ) : null}
-        </MenuPanel>
+        {challenging ? friendPanel : searchPanel}
       </form>
-      <MenuPanel title="Criar sala" icon={CREATE_ICON} order={2}>
-        <form onSubmit={(event) => void create(event)} className="flex flex-col gap-4" noValidate>
-          <HpChoice value={hp} onChange={setHp} skin="menu" />
-          {createError ? (
-            <p role="alert" className="menu-erro">
-              {createError}
-            </p>
-          ) : null}
-          <StampButton type="submit" disabled={busy}>
-            Criar sala
-          </StampButton>
-        </form>
-      </MenuPanel>
+      <form onSubmit={challenging ? submitSearch : submitCreate} noValidate>
+        {challenging ? searchPanel : friendPanel}
+      </form>
       <MenuPanel title="Entrar numa sala" icon={JOIN_ICON} order={3}>
         <form onSubmit={join} className="flex flex-col gap-4" noValidate>
           <MenuField

@@ -3,9 +3,11 @@
 import { HttpError } from '@coringa/protocol';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mailOf } from '../../src/app/mail.ts';
 import { progressOf } from '../../src/app/progress.ts';
+import { comebackOf, forgetChallenge, requestChallenge } from '../../src/model/challenge-intent.ts';
 import { forgetIntent, takeFresh } from '../../src/model/queue-intent.ts';
 import { DEFAULT_PREFS, loadNickname, loadSeat, savePrefs, saveTutorialState } from '../../src/model/storage.ts';
 import { PlayOnline } from '../../src/ui/screens/PlayOnline.tsx';
@@ -16,6 +18,7 @@ import { CODE, created, fakeApi, memoryStore, seriousViolations, TOKEN } from '.
 beforeEach(() => {
   window.history.replaceState(null, '', '/jogar');
   forgetIntent();
+  forgetChallenge();
 });
 
 function setup() {
@@ -41,7 +44,7 @@ describe('jogar online: buscar oponente', () => {
   it('o apelido vem antes dos painéis, um só para a busca e a criação', () => {
     setup();
     const field = screen.getByLabelText('Seu apelido');
-    for (const name of ['Buscar oponente', 'Criar sala', 'Entrar numa sala']) {
+    for (const name of ['Buscar oponente', 'Jogar com um amigo', 'Entrar numa sala']) {
       const panel = screen.getByRole('region', { name });
       expect(panel).not.toContainElement(field);
       expect(field.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
@@ -96,17 +99,17 @@ describe('jogar online: criar sala', () => {
     await fill(user, 'Seu apelido', 'Duda');
     await user.click(screen.getByRole('button', { name: 'Criar sala' }));
 
-    // Sem mexer na vida inicial, vai a padrão (500).
-    expect(api.create).toHaveBeenCalledExactlyOnceWith('Duda', 500);
+    // Sem mexer na vida inicial, vai a do convite (300).
+    expect(api.create).toHaveBeenCalledExactlyOnceWith('Duda', 300);
     expect(window.location.pathname).toBe(`/s/${CODE}`);
     expect(loadSeat(store, CODE)).toEqual({ token: TOKEN, playerId: 'p1', nickname: 'Duda', owner: null });
     expect(loadNickname(store)).toBe('Duda');
   });
 
-  it('a vida inicial (sub-projeto 5): 500 vem marcada, e a escolhida vai junto na criação', async () => {
+  it('a vida inicial: 300 vem marcada para jogar com um amigo, e a escolhida vai junto na criação', async () => {
     const { api, user } = setup();
     const group = screen.getByRole('group', { name: 'Vida inicial' });
-    expect(within(group).getByRole('radio', { name: '500 · padrão' })).toBeChecked();
+    expect(within(group).getByRole('radio', { name: '300 · padrão' })).toBeChecked();
     expect(within(group).getAllByRole('radio').map((radio) => radio.getAttribute('value'))).toEqual(['300', '500', '800']);
     await user.click(within(group).getByRole('radio', { name: '800' }));
     await fill(user, 'Seu apelido', 'Duda');
@@ -122,7 +125,7 @@ describe('jogar online: criar sala', () => {
     render(<PlayOnline api={api} store={store} />);
     await fill(user, 'Seu apelido', 'Duda');
     await user.click(screen.getByRole('button', { name: 'Criar sala' }));
-    expect(api.create).toHaveBeenCalledExactlyOnceWith('Duda', 500, { deck: 'bestiario', race: 'egipcio' });
+    expect(api.create).toHaveBeenCalledExactlyOnceWith('Duda', 300, { deck: 'bestiario', race: 'egipcio' });
   });
 
   it('com a aparência no Cordel (o padrão) guardada, a criação é a de sempre (sem aparência)', async () => {
@@ -133,7 +136,7 @@ describe('jogar online: criar sala', () => {
     render(<PlayOnline api={api} store={store} />);
     await fill(user, 'Seu apelido', 'Duda');
     await user.click(screen.getByRole('button', { name: 'Criar sala' }));
-    expect(api.create).toHaveBeenCalledExactlyOnceWith('Duda', 500);
+    expect(api.create).toHaveBeenCalledExactlyOnceWith('Duda', 300);
   });
 
   it('lembra o apelido da última vez', () => {
@@ -206,6 +209,88 @@ describe('jogar online: criar sala', () => {
   });
 });
 
+// "Desafiar um amigo", no fim da partida (spec 2026-12-28-convite-amigo §3.6).
+describe('jogar online: o desafio pedido no fim de uma partida', () => {
+  function challenge({ nickname = 'Bia', comeback = null, api = fakeApi() }: { nickname?: string; comeback?: number | null; api?: ReturnType<typeof fakeApi> } = {}) {
+    const store = memoryStore();
+    if (nickname !== '') store.set('coringa:apelido', nickname);
+    requestChallenge({ comeback });
+    const user = userEvent.setup();
+    const show = () => render(<PlayOnline api={api} store={store} />, { wrapper: StrictMode });
+    return { api, store, user, show, ...show() };
+  }
+
+  it('com apelido, a sala nasce sozinha, uma só, com 300 de vida, e o Voltar não passa por Jogar online', async () => {
+    const entries = window.history.length;
+    const { api, store } = challenge({ comeback: 47 });
+    expect(screen.getByRole('status')).toHaveTextContent('Criando a sala…');
+    expect(screen.queryByLabelText('Seu apelido')).toBeNull();
+    await waitFor(() => expect(window.location.pathname).toBe(`/s/${CODE}`));
+    expect(api.create).toHaveBeenCalledExactlyOnceWith('Bia', 300);
+    expect(loadSeat(store, CODE)).toMatchObject({ token: TOKEN, nickname: 'Bia' });
+    expect(window.history.length).toBe(entries);
+    // O convite daquela sala conta a virada; o de outra, não.
+    expect(comebackOf(CODE)).toBe(47);
+    expect(comebackOf('ZZZ999')).toBeNull();
+  });
+
+  it('vale para uma visita: quem volta a Jogar online encontra a tela de sempre', async () => {
+    const { api, unmount, show } = challenge();
+    await waitFor(() => expect(window.location.pathname).toBe(`/s/${CODE}`));
+    unmount();
+    show();
+    expect(screen.getByLabelText('Seu apelido')).toHaveValue('Bia');
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(api.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('sem apelido, o campo recebe o foco, o painel do amigo vem primeiro, e o Enter cria a sala', async () => {
+    const { api, container, user } = challenge({ nickname: '', comeback: 12 });
+    const field = screen.getByLabelText('Seu apelido');
+    expect(field).toHaveFocus();
+    expect(api.create).not.toHaveBeenCalled();
+    const [friend, search] = ['Jogar com um amigo', 'Buscar oponente'].map((name) => screen.getByRole('region', { name }));
+    expect(friend!.compareDocumentPosition(search!) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(await seriousViolations(container)).toEqual([]);
+    await user.keyboard('Duda{Enter}');
+    await waitFor(() => expect(window.location.pathname).toBe(`/s/${CODE}`));
+    expect(api.create).toHaveBeenCalledExactlyOnceWith('Duda', 300);
+    expect(comebackOf(CODE)).toBe(12);
+  });
+
+  it('se a sala não nasce, os formulários aparecem com o motivo, e "Criar sala" tenta de novo', async () => {
+    const api = fakeApi();
+    api.create.mockRejectedValueOnce(new HttpError(429));
+    const { user } = challenge({ api });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Muitas tentativas; espere um minuto');
+    expect(screen.getByLabelText('Seu apelido')).toHaveValue('Bia');
+    expect(screen.getByLabelText('Seu apelido')).not.toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Criar sala' }));
+    await waitFor(() => expect(window.location.pathname).toBe(`/s/${CODE}`));
+    expect(api.create).toHaveBeenCalledTimes(2);
+  });
+
+  it('o apelido recusado mostra o campo com o motivo, e o foco vai para ele', async () => {
+    const api = fakeApi();
+    api.create.mockRejectedValueOnce(new HttpError(400));
+    challenge({ api });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Apelido inválido');
+    expect(screen.getByLabelText('Seu apelido')).toHaveFocus();
+  });
+
+  it('quem sai antes de a sala nascer não é puxado para ela', async () => {
+    const api = fakeApi();
+    let born: (room: ReturnType<typeof created>) => void = () => undefined;
+    api.create.mockReturnValueOnce(new Promise((resolve) => (born = resolve)));
+    const { user, unmount } = challenge({ api });
+    await waitFor(() => expect(api.create).toHaveBeenCalled());
+    await user.click(screen.getByRole('link', { name: /Início/ }));
+    unmount();
+    await act(async () => born(created()));
+    expect(window.location.pathname).toBe('/');
+  });
+});
+
 // O apelido de quem está na conta é só dele (progressão, §7): a reserva vem antes de buscar ou criar.
 describe('jogar online: o apelido da conta', () => {
   const refusal = (code: string, extra: object = {}) => new HttpError(code === 'BLOCKED' ? 400 : 409, undefined, { code, ...extra });
@@ -236,7 +321,7 @@ describe('jogar online: o apelido da conta', () => {
     await fill(user, 'Seu apelido', 'Bia Souza');
     await user.click(create());
     expect(claim).toHaveBeenCalledExactlyOnceWith('Bia Souza');
-    expect(api.create).toHaveBeenCalledExactlyOnceWith('Bia Souza', 500);
+    expect(api.create).toHaveBeenCalledExactlyOnceWith('Bia Souza', 300);
     expect(claim.mock.invocationCallOrder[0]).toBeLessThan(api.create.mock.invocationCallOrder[0]!);
     expect(auth.updateData).toHaveBeenCalledWith({ apelido: 'Bia Souza' });
     expect(loadSeat(store, CODE)).toMatchObject({ nickname: 'Bia Souza', owner: 'u1' });
@@ -329,7 +414,7 @@ describe('jogar online: o apelido da conta', () => {
     claim.mockRejectedValue(new TypeError('Failed to fetch'));
     await fill(user, 'Seu apelido', 'Bia Souza');
     await user.click(create());
-    expect(api.create).toHaveBeenCalledExactlyOnceWith('Bia Souza', 500);
+    expect(api.create).toHaveBeenCalledExactlyOnceWith('Bia Souza', 300);
     expect(screen.queryByText(/só seu/)).toBeNull();
   });
 
@@ -400,7 +485,7 @@ describe('jogar online: o apelido da conta', () => {
     await user.click(create());
     expect(api.create).not.toHaveBeenCalled();
     answer(progressOfLevel9());
-    await waitFor(() => expect(api.create).toHaveBeenCalledExactlyOnceWith('Bia', 500));
+    await waitFor(() => expect(api.create).toHaveBeenCalledExactlyOnceWith('Bia', 300));
     expect(claim).not.toHaveBeenCalled();
   });
 

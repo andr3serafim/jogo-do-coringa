@@ -11,8 +11,11 @@
 // sair de cena (`live`): nesse caso não nasce sala nenhuma, e o timer do bot não vaza.
 import { DEFAULT_CONFIG } from '@coringa/engine';
 import { useEffect, useState } from 'react';
+import { navigate } from '../../app/router.ts';
+import { requestChallenge } from '../../model/challenge-intent.ts';
 import {
   BACK_HOME_LABEL,
+  CHALLENGE_LABEL,
   LEVEL_LINE,
   LEVEL_NAME,
   TRAINING_CHOICE_HINT,
@@ -209,6 +212,12 @@ interface TrainingTableProps {
   store: KeyValueStore;
 }
 
+/** "Desafiar um amigo", no fim da partida. */
+const goChallenge = (comeback: number | null): void => {
+  requestChallenge({ comeback });
+  navigate('/jogar');
+};
+
 function TrainingTable({ session, level, seedOf, store }: TrainingTableProps) {
   useGameDiagnostic(session, 'TREINO', level, seedOf);
   return (
@@ -216,8 +225,9 @@ function TrainingTable({ session, level, seedOf, store }: TrainingTableProps) {
       session={session}
       store={store}
       training={level}
-      onNewRoom={goHome}
-      newRoomLabel={BACK_HOME_LABEL}
+      onNewRoom={goChallenge}
+      newRoomLabel={CHALLENGE_LABEL}
+      onHome={goHome}
       onExit={goHome}
       concedeWarning={TRAINING_CONCEDE_WARNING}
     />

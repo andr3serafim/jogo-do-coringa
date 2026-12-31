@@ -126,6 +126,17 @@ describe('as frases', () => {
     expect(turnText({ kind: 'juizo', behind: 40, round: 11 }, 'p2')[1]).toBe('Você ganhava por 40. O Juízo Final decidiu.');
   });
 
+  it('a virada de quem olha, com quanto perdia: só de quem venceu, e só se perdia', () => {
+    const comeback = (turn: MatchStory['turn'], me: PlayerId) => storyTexts(story({ turn }), me, names).comeback;
+    const passed: MatchStory['turn'] = { kind: 'passou', behind: 47, stroke: stroke('p1', 85, 25) };
+    expect(comeback(passed, 'p1')).toBe(47);
+    expect(comeback({ kind: 'juizo', behind: 40, round: 11 }, 'p1')).toBe(40);
+    expect(comeback(passed, 'p2')).toBeNull();
+    expect(comeback({ kind: 'passou', behind: 0, stroke: stroke('p1', 9, 5) }, 'p1')).toBeNull();
+    expect(comeback({ kind: 'liderou', round: 3 }, 'p1')).toBeNull();
+    expect(comeback(null, 'p1')).toBeNull();
+  });
+
   it('o maior golpe diz de quem é e a rodada; o dano total, o seu primeiro', () => {
     const told = story({ biggest: stroke('p1', 205, 27) });
     expect(storyTexts(told, 'p1', names)).toMatchObject({ biggest: { value: 205, text: 'seu, rodada 27' }, damage: [600, 355] });

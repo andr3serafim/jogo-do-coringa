@@ -161,6 +161,9 @@
   pronto" sozinho na sala, e o servidor tira o pronto de quem fica quando o outro sai.
 - O objetivo em três linhas (`Goal`) é só de quem nunca fez nem pulou o tutorial e nunca salvou um apelido.
 - `navigator.share` só na resposta direta a um toque, sem esperar rede antes. Falhou, o link aparece para copiar à mão (`useSend`).
+- "Desafiar outro amigo" e "Desafiar um amigo", no fim da partida, chamam `requestChallenge` e vão a `/jogar`, que cria a sala sozinha se há apelido
+  (`challenge-intent.ts`, na memória de propósito: recarregar não cria outra). A virada que o convite conta é a do `useMatchStory`.
+- A vida do convite vem em 300 (`FRIEND_HP`, no `PlayOnline`); a busca e o treino seguem em 500. O E2E de partida longa marca 500 (`chooseHp`).
 - Os textos moram em `model/invite-copy.ts`. Apelido em título ou botão pede `overflow-wrap: anywhere`: 20 letras W passam de 360 px.
 
 ## Busca de oponente (`/buscar`)

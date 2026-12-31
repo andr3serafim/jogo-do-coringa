@@ -132,6 +132,8 @@ export const roundHeading = (page: Page): Locator => placar(page).getByRole('hea
 export const equipPanel = (page: Page): Locator => page.getByRole('region', { name: 'Equipar' });
 export const actionBar = (page: Page): Locator => page.getByRole('region', { name: 'Ações' });
 export const orderPanel = (page: Page): Locator => page.getByRole('region', { name: 'Escolha da ordem' });
+/** Marca a vida inicial em Jogar online ou no treino. O convite vem com 300, e as partidas longas destes testes foram escolhidas com 500. */
+export const chooseHp = (page: Page, hp: number): Promise<void> => page.getByRole('group', { name: 'Vida inicial' }).getByText(String(hp)).click();
 /** O painel de fim da partida (o único `<dialog>` aberto nessa hora). */
 export const endPanel = (page: Page): Locator => page.getByRole('dialog').filter({ hasText: 'Fim da partida' });
 /** O botão do menu que está à vista (há um no cabeçalho do oponente, no celular, e outro no histórico, no PC). */

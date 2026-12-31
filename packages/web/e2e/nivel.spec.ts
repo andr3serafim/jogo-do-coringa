@@ -99,7 +99,7 @@ async function concede(page: Page): Promise<void> {
 
 /** A Revanche e as quatro saídas de uma partida online com replay. */
 const endButtons = (page: Page) =>
-  Object.fromEntries(['Revanche', 'Ver a mesa', 'Rever a partida', 'Nova sala', 'Voltar ao início'].map((name) => [name, endPanel(page).getByRole('button', { name })]));
+  Object.fromEntries(['Revanche', 'Ver a mesa', 'Rever a partida', 'Desafiar outro amigo', 'Voltar ao início'].map((name) => [name, endPanel(page).getByRole('button', { name })]));
 
 test('o XP e os guizos chegam depois do fim da partida, e a Revanche e as saídas seguem à vista no celular pequeno', async ({ browser }) => {
   const [duda, ana] = await Promise.all([browser.newContext(), browser.newContext()]);
@@ -149,6 +149,12 @@ test('o XP e os guizos chegam depois do fim da partida, e a Revanche e as saída
       início: end.getByRole('button', { name: 'Voltar ao início' }),
     });
     await axe(page);
+
+    // Um toque e a sala do próximo amigo já está aberta.
+    await end.getByRole('button', { name: 'Desafiar outro amigo' }).click();
+    await expect(page.getByRole('heading', { name: 'Sala de espera' })).toBeVisible();
+    expect(page.url().slice(-6)).not.toBe(code);
+    await expectNoHorizontalScroll(page);
     guard.expectClean();
   } finally {
     await Promise.all([duda.close(), ana.close()]);

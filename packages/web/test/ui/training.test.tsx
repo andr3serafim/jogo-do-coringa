@@ -570,7 +570,7 @@ describe('/treino: sair, fim e revanche', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('desistir mostra o fim com "Voltar ao início" (e não "Nova sala"); a revanche começa outra partida', async () => {
+  it('desistir mostra o fim com "Desafiar um amigo" e "Voltar ao início"; a revanche começa outra partida', async () => {
     const { advance, user } = fakeClock();
     const { rooms, load } = capture();
     render(<Training store={memoryStore()} load={load} />);
@@ -586,7 +586,7 @@ describe('/treino: sair, fim e revanche', () => {
 
     const end = screen.getByRole('dialog', { name: 'Bot venceu' });
     expect(within(end).getByText('Você desistiu')).toBeInTheDocument();
-    expect(within(end).queryByRole('button', { name: 'Nova sala' })).not.toBeInTheDocument();
+    expect(within(end).getByRole('button', { name: 'Desafiar um amigo' })).toBeInTheDocument();
     expect(within(end).getByRole('button', { name: 'Voltar ao início' })).toBeInTheDocument();
     const firstSeed = room.state!.view.self.pending.map((card) => card.id);
 
@@ -612,6 +612,25 @@ describe('/treino: sair, fim e revanche', () => {
     await user.click(within(screen.getByRole('dialog', { name: 'Bot venceu' })).getByRole('button', { name: 'Voltar ao início' }));
     expect(window.location.pathname).toBe('/');
     expect(screen.getByRole('heading', { name: 'Jogo do Coringa' })).toBeInTheDocument();
+  });
+});
+
+describe('/treino: o desafio no fim', () => {
+  it('"Desafiar um amigo" leva a criar a sala; sem apelido guardado, a tela o pede', async () => {
+    const { advance, user } = fakeClock();
+    window.history.replaceState(null, '', `/treino${SEED}`);
+    const api = fakeApi();
+    render(<App api={api} />);
+    await settle();
+    advance(5_000);
+    await user.click(menuButton());
+    await user.click(within(screen.getByRole('dialog', { name: 'Menu da partida' })).getByRole('button', { name: 'Desistir' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Desistir da partida?' })).getByRole('button', { name: 'Confirmar' }));
+    advance(5_000);
+    await user.click(within(screen.getByRole('dialog', { name: 'Bot venceu' })).getByRole('button', { name: 'Desafiar um amigo' }));
+    expect(window.location.pathname).toBe('/jogar');
+    expect(screen.getByLabelText('Seu apelido')).toHaveFocus();
+    expect(api.create).not.toHaveBeenCalled();
   });
 });
 

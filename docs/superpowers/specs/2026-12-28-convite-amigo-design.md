@@ -1,6 +1,6 @@
 # O convite para jogar com um amigo
 
-**Estado:** escrito e aprovado pelo autor em 28/12/2026, com as três recomendações do §2 (A, B e C). PRs 1 e 2 feitos.
+**Estado:** escrito e aprovado pelo autor em 28/12/2026, com as três recomendações do §2 (A, B e C). PRs 1, 2 e 3 feitos.
 
 **Objetivo:** quem recebe o link entende o que é, quem chamou e como se joga, chega ao fim da primeira partida e tem como chamar o próximo.
 
@@ -83,7 +83,8 @@ Aprovadas as três, como recomendadas.
 ### 3.6 O fim chama o próximo
 
 - **Sala por link:** "Nova sala" vira **"Desafiar outro amigo"**, no mesmo lugar. **Treino:** ganha "Desafiar um amigo".
-- Um toque cria a sala com o apelido guardado e abre a sala de espera. Sem apelido, cai em Jogar online com o foco no campo.
+- Um toque cria a sala com o apelido guardado e abre a sala de espera. Sem apelido, cai em Jogar online com o foco no campo. Ali
+  o painel do amigo passa à frente do da busca, e o Enter do apelido cria a sala: quem veio desafiar não pode cair na fila.
 - O envio leva a vantagem, quando houve: "Virei uma partida que perdia por 47. Duvido você me vencer:". Os números são os da história do fim (`useMatchStory`). Na derrota, o texto comum.
 - **Busca: fica como está.** O painel já tem quatro botões, e o próximo lugar é do "Adicionar amigo" da E6.
 - **A imagem da vitória, que a crítica sugeria, eu não faria agora.** É desenho e código a mais, e a prévia do link já leva uma imagem. Volta se as contagens mostrarem que as pessoas mandam o desafio.
