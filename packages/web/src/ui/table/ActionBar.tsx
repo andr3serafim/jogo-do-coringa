@@ -13,7 +13,7 @@
 //
 // A prévia do alvo apontado ("Quebrando o K antes") flutua acima da barra, fora do fluxo: apontar não muda a altura de nada. Uma
 // linha a mais nas prévias empurrava, no PC, o botão para fora do ponteiro; a linha sumia, o botão voltava, e a barra tremia sem fim.
-import { noPlayReason, type GameEvent, type PlayerView, type SpecialCard } from '@coringa/engine';
+import { isSilenced, noPlayReason, type GameEvent, type PlayerView, type SpecialCard } from '@coringa/engine';
 import type { PlayerAction } from '@coringa/protocol';
 import { useId, useMemo, type ReactElement, type ReactNode, type RefObject } from 'react';
 import {
@@ -487,6 +487,10 @@ function OwnPlays({ view, names, plays, disabled, onSend, onResurrect }: ActionB
     const cards = pickCards(own, [reflect.kId, reflect.jId, reflect.qId]);
     if (cards) add('reflect', REFLECT_LABEL, leavesText(cards, 'hand'), () => onSend(reflect), <ReflectIcon className={COMBO_ICON} />, undefined, lit('REFLECT'));
   }
+  // Em silêncio, os combos ficam à vista, barrados: quem os tem na mão sabe o que espera por ele.
+  const silence = blockedText('SILENCED', null, names.opponent, view.config.buffLimit);
+  if (plays.reflectBlocked?.type === 'REFLECT') add('reflect', REFLECT_LABEL, '', () => undefined, <ReflectIcon className={COMBO_ICON} />, silence);
+  if (plays.cancelBlocked?.type === 'CANCEL_REFLECT') add('cancel', CANCEL_REFLECT_LABEL, '', () => undefined, <CancelReflectIcon className={COMBO_ICON} />, silence);
   if (cancelReflect?.type === 'CANCEL_REFLECT') {
     const cards = pickCards(own, [cancelReflect.kId, cancelReflect.jId, cancelReflect.qId]);
     if (cards) add('cancel', CANCEL_REFLECT_LABEL, leavesText(cards, 'hand'), () => onSend(cancelReflect), <CancelReflectIcon className={COMBO_ICON} />);
@@ -498,7 +502,7 @@ function OwnPlays({ view, names, plays, disabled, onSend, onResurrect }: ActionB
     if (cards) {
       // Sem o texto, quem separa as duas Devastações é a fileira no canto da figura (a espada ou o escudo).
       const icon = <DevastateIcon row={devastate.row} className={COMBO_ICON} />;
-      const blocked = plays.devastateBlocked.includes(devastate) ? shield : undefined;
+      const blocked = plays.devastateBlocked.includes(devastate) ? (isSilenced(view.self) ? silence : shield) : undefined;
       add(`devastate-${devastate.row}`, devastateLabel(devastate.row), leavesText(cards, 'hand'), () => onSend(devastate), icon, blocked, lit(`DEVASTATE:${devastate.row}`));
     }
   }

@@ -51,6 +51,12 @@ export const DEFAULT_CONFIG: RulesConfig = {
   lifeSteal: { base: 20, perKing: 10 },
 };
 
+/**
+ * Os números dos efeitos na regra aprovada (spec 2026-12-31-efeitos-rpg). Fora do padrão por enquanto: só entram na partida de quem os passa em
+ * `effects`.
+ */
+export const EFFECT_RULES = { poison: { damage: 50, rounds: 3 }, death: { rounds: 5 }, silence: { turns: 2 }, freeze: { rounds: 3 } } as const satisfies RulesConfig['effects'];
+
 export type ConfigOverrides = Partial<Omit<RulesConfig, 'deck'>> & {
   deck?: Partial<RulesConfig['deck']>;
 };

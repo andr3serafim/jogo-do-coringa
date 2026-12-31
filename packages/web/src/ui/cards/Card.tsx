@@ -81,6 +81,8 @@ export interface CardProps {
    * e escondida do leitor de tela.
    */
   ghost?: boolean;
+  /** Um desenho por cima da face (as rachaduras da Morte); o nome da carta já diz o que ele mostra. */
+  over?: ReactNode;
   className?: string;
 }
 
@@ -93,7 +95,7 @@ const BACK_FLY = { fly: true, fade: false, onlyNew: true } as const;
 /** "7 de copas", "K de paus", "Coringa Selvagem" (com o papel em campo, "Coringa Selvagem como J"). */
 export function cardName(card: EngineCard, as?: WildRole): string {
   if (card.kind === 'WILD') return as ? `Coringa Selvagem como ${as}` : 'Coringa Selvagem';
-  return `${card.kind === 'NUM' ? card.value : card.kind} de ${card.suit}`;
+  return `${card.kind === 'NUM' ? (card.printed ?? card.value) : card.kind} de ${card.suit}`;
 }
 
 const HINT: Record<'K' | 'J' | 'Q' | 'A' | 'WILD' | 'NUM', string> = {
@@ -233,6 +235,7 @@ export function Card({
   dragRef,
   grabbable = false,
   ghost = false,
+  over = null,
   className = '',
 }: CardProps) {
   const anim = useAnim();
@@ -267,6 +270,7 @@ export function Card({
   const art = useCardArt(card);
   const name = cardLabel(card, as, roleText);
   const waiting = disabled && onSelect !== undefined;
+  if (card.kind === 'NUM' && card.printed !== undefined) name.push(`vale ${card.value}`);
   if (front) name.push('sai primeiro');
   if (quad) name.push('quadra');
   if (target) name.push('alvo possível');
@@ -351,6 +355,7 @@ export function Card({
       {marked ? (
         <span aria-hidden="true" data-marca-novo className="absolute bottom-[3px] left-[3px] h-[4px] w-[46%] bg-vermelho" />
       ) : null}
+      {over}
       {fx ? <FxOverlay fx={fx} ms={anim.beatMs} /> : null}
     </>
   );

@@ -16,6 +16,7 @@ import {
   type GameEvent,
   type GameState,
   type Phase,
+  type PlayerEffects,
   type PlayerId,
   type PlayerView,
   type Rank,
@@ -138,6 +139,10 @@ export interface SideSpec {
   absoluteDefense?: boolean;
   /** O Ataque Absoluto destes J já usado (regras 27): com os 4, vale o Roubo de vida. */
   absoluteSpent?: boolean;
+  /** Os efeitos ativos no lado (peça `EFFECT_RULES` em `config.effects`). */
+  effects?: PlayerEffects;
+  /** Quanto a Morte já tirou de cada numérica em campo: `attackRow` e `defenseRow` são o valor impresso, e o de agora não passa de 0. */
+  fallen?: number;
   /** Escolheu Defender nesta rodada (regras 16). */
   defending?: boolean;
   /** O Juízo Final travado pelos K do Equipar do começo (regras 19). */
@@ -232,6 +237,11 @@ export function scenarioAt(spec: ViewSpec = {}): { state: GameState; view: Playe
     p.reflect = side.reflect ? { k: special('K', owner), j: special('J', owner), q: special('Q', owner) } : null;
     p.absoluteDefense = side.absoluteDefense ?? false;
     if (side.absoluteSpent === true) p.absoluteSpent = true;
+    if (side.effects) p.effects = side.effects;
+    for (const card of side.fallen ? [...p.attackRow, ...p.defenseRow] : []) {
+      card.printed = card.value as Rank;
+      card.value = Math.max(0, card.value - side.fallen!) as Rank;
+    }
     if (side.defending === true) p.defending = true;
     if (side.exodiaLocked === true) p.exodiaLocked = true;
     p.quads = [];

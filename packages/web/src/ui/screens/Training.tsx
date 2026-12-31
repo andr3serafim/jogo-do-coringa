@@ -80,6 +80,13 @@ type Step =
       seedOf: (gameNo: number) => string;
     };
 
+/**
+ * Os efeitos ainda estão desligados na regra: para testar antes, o treino do `pnpm dev:web` os liga, e o E2E, com `?efeitos` num build de
+ * `VITE_EFEITOS`. O build publicado não tem nenhum dos dois.
+ */
+const effectsOn = (search: string): boolean =>
+  (import.meta.env.DEV && import.meta.env.MODE !== 'test') || (import.meta.env.VITE_EFEITOS === '1' && new URLSearchParams(search).has('efeitos'));
+
 export function Training({ store, load = loadLocalRoom, reload = defaultReload }: TrainingProps) {
   const [step, setStep] = useState<Step>({ kind: 'loading' });
   const keep = useKeep(store);
@@ -95,7 +102,7 @@ export function Training({ store, load = loadLocalRoom, reload = defaultReload }
     /** Cria a sala e a sessão no nível dado e abre a mesa. */
     const begin = (module: LocalRoomModule, level: TrainingLevel, hp: number): void => {
       const seed = module.trainingSeed(window.location.search, randomUnit);
-      const game = openLocalRoom(module, { seed, level, store, hp, drawing: !introSkipped(store) });
+      const game = openLocalRoom(module, { seed, level, store, hp, drawing: !introSkipped(store), effects: effectsOn(window.location.search) });
       dispose = game.dispose;
       setStep({ kind: 'playing', session: game.session, level, seedOf: game.seedOf });
     };

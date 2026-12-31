@@ -2,7 +2,7 @@
 // duas fileiras; no do oponente, a mão dele (o verso das cartas), a presença e o Equipar. O Coringa, o apelido e a vida moram no
 // placar do topo (sub-projeto 6 §3). Em cima o oponente (verde), embaixo você (rosa); os dois se distinguem por posição e por
 // rótulo, nunca só pela cor. O arranjo (celular em coluna, PC em colunas) é de CSS: a árvore é uma só.
-import { defenseHealActive, fullDefense, graveyardIsBlocked, lifeStealActive, lifeStealPercent, ownsPermanentMausoleum, type PlayerView, type PublicPlayer, type SpecialCard } from '@coringa/engine';
+import { defenseHealActive, fullDefense, graveyardIsBlocked, isSilenced, lifeStealActive, lifeStealPercent, ownsPermanentMausoleum, type PlayerView, type PublicPlayer, type SpecialCard } from '@coringa/engine';
 import { useId, type CSSProperties, type ReactNode } from 'react';
 import { cardDropKey, DROP, type DropKey } from '../../model/drag.ts';
 import { rowKey } from '../../model/effects.ts';
@@ -25,9 +25,11 @@ import {
   VACANCY_ART_CLASS,
   VacancyArt,
 } from './icons.tsx';
-import { lifeStealName, plateLine } from '../../model/copy.ts';
+import { lifeStealName, plateLine, type PlateKind } from '../../model/copy.ts';
+import { ABSOLUTE_WAITS, SHIELD_WAITS } from '../../model/effect-copy.ts';
 import { handCountText, resurrectionsText } from './labels.ts';
-import { MarkFigure, type MarkKind } from './MarkFigure.tsx';
+import { EffectMarks } from './EffectMarks.tsx';
+import { MarkFigure } from './MarkFigure.tsx';
 import { MausoleumIcon } from './MausoleumIcon.tsx';
 import { ResurrectIcon } from './ResurrectIcon.tsx';
 import { Row } from './Row.tsx';
@@ -201,11 +203,15 @@ function Zones({ player, name, view, self }: { player: PublicPlayer; name: strin
   const markIcon = 'size-4 pc:size-(--marca-figura,22px)';
   // O Mausoléu é uma casa inteira: do tamanho das outras figuras, some no medalhão; um pouco maior, preenche o disco sem a base passar dele.
   const mausoleumIcon = 'size-[17px] pc:size-[calc(var(--marca-figura,22px)*1.35)]';
-  const mark = (kind: Exclude<MarkKind, 'mausoleu'>, markName: string, art: ReactNode, count?: number, seal?: string) => (
+  const mark = (kind: PlateKind, markName: string, art: ReactNode, count?: number, seal?: string) => (
     <li key={kind} data-placa-estado={kind}>
       <MarkFigure kind={kind} id={`${player.id}-${kind}`} name={markName} does={plateLine(kind, self, view)} icon={art} count={count} seal={seal} large />
     </li>
   );
+  // Os efeitos ativos vêm primeiro: são eles que mudam a jogada de agora. `isSilenced` segura os Absolutos.
+  const silenced = isSilenced(player);
+  if (player.effects && view.config.effects) plates.push(<EffectMarks key="efeitos" player={player.id} effects={player.effects} self={self} rules={view.config.effects} />);
+  if (player.effects?.shieldOwed) plates.push(mark('defesa', SHIELD_WAITS, <AbsoluteDefenseIcon className={`${markIcon} opacity-40 grayscale`} />));
   if (player.absoluteDefense) plates.push(mark('defesa', 'Defesa Absoluta', <AbsoluteDefenseIcon className={markIcon} />));
   // A figura do Mausoléu fica no campo do dono, à vista dos dois (como a cura passiva): a pilha do centro só vira Mausoléu para ele.
   // Durante a carga da fusão, a figura segue a mesa de antes e chega com a revelação; a que vai chegar já ocupa o lugar, invisível,
@@ -249,7 +255,7 @@ function Zones({ player, name, view, self }: { player: PublicPlayer; name: strin
   if (steals) {
     plates.push(mark('roubo', lifeStealName(player, view.config), <LifeStealIcon className={markIcon} />, undefined, `${lifeStealPercent(player, view.config)}%`));
   } else if (player.attackBuffs.length >= view.config.buffLimit) {
-    plates.push(mark('ataque', 'Ataque Absoluto armado', <AbsoluteAttackIcon className={markIcon} />));
+    plates.push(mark('ataque', silenced ? ABSOLUTE_WAITS : 'Ataque Absoluto armado', <AbsoluteAttackIcon className={silenced ? `${markIcon} opacity-40 grayscale` : markIcon} />));
   }
   // Os K das duas primeiras rodadas (regras 19) que chegaram ao limite: o Juízo Final travado, explicado na dica. Com a Guarda já abaixo
   // do limite, o selo sai (a trava só se desfaz no motor quando entra o próximo K).
@@ -279,7 +285,7 @@ function Zones({ player, name, view, self }: { player: PublicPlayer; name: strin
   // (a gaveta da mão os cobre).
   // As marcas dos 4 J (o Absoluto armado e o Roubo de vida, regras 27) também: uma vira a outra no mesmo lugar, sem mexer na mesa.
   const fourJacks = view.config.lifeSteal !== undefined && player.attackBuffs.length >= view.config.buffLimit;
-  const nearRows = self && (permanent || temporary || hasBonus || fourJacks);
+  const nearRows = self && (player.effects !== undefined || permanent || temporary || hasBonus || fourJacks);
 
   // No seu campo, a zona inteira recebe a carta da mão (J, Q, K); no do oponente, cada carta é um alvo possível (A, Selvagem, Sacrifício).
   const guard = (

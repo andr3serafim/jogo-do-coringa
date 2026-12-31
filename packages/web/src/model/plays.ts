@@ -22,6 +22,7 @@ import {
   type SpecialResurrectionChoice,
 } from '@coringa/engine';
 import type { PlayerAction } from '@coringa/protocol';
+import { castLabel } from './effect-copy.ts';
 import { asRoleText, guardText, PLAY_TEXT, STEAL_TEXT, targetText, type BuffZone, type RowZone, type TargetZone } from './copy.ts';
 
 export interface Target {
@@ -85,8 +86,11 @@ export interface TablePlays {
   cancelReflect: PlayerAction | null;
   /** A Devastação (F3), uma por fileira do oponente: a de menos Selvagens. */
   devastate: PlayerAction[];
-  /** A Devastação barrada pelo escudo, uma por fileira. */
+  /** A Devastação barrada (pelo escudo dele ou pelo seu Silêncio), uma por fileira. */
   devastateBlocked: PlayerAction[];
+  /** O Reflect e o Reflect contra Reflect que o Silêncio cala. */
+  reflectBlocked: PlayerAction | null;
+  cancelBlocked: PlayerAction | null;
   /**
    * Um item por valor no cemitério; `rows` só com as fileiras que aceitam (ponto 16: com as duas cheias, a ressuscitada entra no lugar
    * da última, `leaving`), e o total da fileira na mesa antes e depois (`attackPower`/`defensePower` do motor).
@@ -354,6 +358,17 @@ function playsOf(card: SpecialCard, view: PlayerView, legal: PlayerAction[], tar
         add('SUPER_STEAL', 'A', PLAY_TEXT.SUPER_STEAL, build, target);
         break;
       }
+      case 'CAST_EFFECT': {
+        // Um botão por efeito (no Congelamento, um por fileira): a tocada é uma do par, e a outra sai da mão sozinha.
+        const { effect, row } = entry;
+        const pair = entry.cardIds.map((id) => kindInHand.get(id));
+        const mine = pair.indexOf(card.kind);
+        const partner = mine < 0 ? undefined : view.self.hand.find((c) => c.kind === pair[1 - mine] && c.id !== card.id);
+        if (!partner) break;
+        const cardIds: [string, string] = mine === 0 ? [card.id, partner.id] : [partner.id, card.id];
+        add(row === undefined ? effect : `${effect}:${row}`, null, castLabel(effect, row), () => ({ type: 'CAST_EFFECT', effect, cardIds, ...(row === undefined ? {} : { row }) }));
+        break;
+      }
       default:
         break;
     }
@@ -416,7 +431,7 @@ function devastations(list: PlayerAction[], view: PlayerView): PlayerAction[] {
  * O motivo de um botão que junta barradas de motivos diferentes (o Roubo S+ com uma zona cheia e o escudo dele): o escudo, se algum alvo
  * só ele barra; senão, a zona cheia (spec 2026-12-03-roubo-s-mais §5).
  */
-const REASON_ORDER: readonly BlockReason[] = ['WRONG_PHASE', 'NOT_YOUR_TURN', 'TARGET_PROTECTED', 'BUFF_LIMIT', 'INITIATIVE_LIMIT'];
+const REASON_ORDER: readonly BlockReason[] = ['WRONG_PHASE', 'NOT_YOUR_TURN', 'SILENCED', 'TARGET_PROTECTED', 'BUFF_LIMIT', 'INITIATIVE_LIMIT'];
 
 /**
  * As barradas por carta: o mesmo agrupamento das jogadas, sobre as ações que o motor diz barradas, com o motivo que o motor dá. Com a
@@ -429,6 +444,7 @@ function blockedPlays(
   byCard: Map<string, CardPlay[]>,
 ): Map<string, BlockedPlay[]> {
   const refused = blocked.map((b) => b.action as PlayerAction);
+  const hand = new Map(view.self.hand.map((card) => [card.id, card]));
   const out = new Map<string, BlockedPlay[]>();
   for (const card of view.self.hand) {
     const live = new Set((byCard.get(card.id) ?? []).map((play) => play.key));
@@ -438,9 +454,10 @@ function blockedPlays(
         return [reason, new Set(playsOf(card, view, actions, targets).map((play) => play.key))] as const;
       }),
     );
-    const plays = playsOf(card, view, refused, targets)
+    const fused = refused.filter((a) => a.type === 'FUSE_ACES');
+    const plays = [...playsOf(card, view, refused, targets), ...fusionPlays(card, hand, fused)]
       .filter((play) => !live.has(play.key))
-      .map((play): BlockedPlay => ({ ...play, reason: REASON_ORDER.find((reason) => keysBy.get(reason)!.has(play.key))! }));
+      .map((play): BlockedPlay => ({ ...play, reason: REASON_ORDER.find((reason) => keysBy.get(reason)!.has(play.key)) ?? 'SILENCED' }));
     if (plays.length > 0) out.set(card.id, plays);
   }
   return out;
@@ -525,6 +542,8 @@ export function tablePlays(view: PlayerView, legal: PlayerAction[]): TablePlays 
     cancelReflect: fewestWilds(legal.filter((a) => a.type === 'CANCEL_REFLECT'), view),
     devastate: devastations(legal, view),
     devastateBlocked: devastations(refused, view),
+    reflectBlocked: fewestWilds(refused.filter((a) => a.type === 'REFLECT'), view),
+    cancelBlocked: fewestWilds(refused.filter((a) => a.type === 'CANCEL_REFLECT'), view),
     resurrect: [...resurrect.values()],
     resurrectionPlus: new Map([...plus].map(([key, choices]) => [key, groupSpecialCollections(choices)])),
     luckSpecial: groupSpecialCollections(standard.flatMap((entry) => (entry.type === 'USE_LUCK_SPECIAL' ? [entry.special] : []))),

@@ -2,6 +2,7 @@
 // do autor, 2026-12-31). Frases curtas, de ler no meio da partida: a regra inteira fica no guia das especiais.
 import type { FaceKind } from '@coringa/engine';
 import { PLAY_TEXT } from './copy.ts';
+import { castLabel, EFFECT_NAME } from './effect-copy.ts';
 
 export interface SkillHelp {
   name: string;
@@ -29,6 +30,12 @@ const HELP = {
   'devastate-DEF': { name: 'Devastar a Defesa', cards: ['K', 'A', 'Q'], effect: 'Esvazia a fileira de Defesa do oponente. Só o Reflect responde.' },
   reflect: { name: 'Reflect', cards: ['K', 'J', 'Q'], effect: 'Devolve o ataque ou a Devastação a quem lançou.' },
   cancel: { name: 'Anular o Reflect', cards: ['K', 'J', 'Q'], effect: 'O seu Reflect contra o dele: os dois se anulam, e o golpe não acontece.' },
+  POISON: { name: EFFECT_NAME.POISON, cards: ['A', 'J'], effect: 'O oponente perde 50 de vida em cada uma das 3 próximas rodadas de Ataque. O K não segura, e o Veneno não mata.' },
+  DEATH: { name: EFFECT_NAME.DEATH, cards: ['K', 'J'], effect: 'Por 5 rodadas, cada numérica em campo do oponente perde 1. Com 0, vai ao cemitério.' },
+  SILENCE: { name: EFFECT_NAME.SILENCE, cards: ['K', 'Q'], effect: 'Por 2 turnos dele, o oponente fica sem combos e sem Absolutos.' },
+  'FREEZE:ATK': { name: castLabel('FREEZE', 'ATK'), cards: ['A', 'Q'], effect: 'Por 3 rodadas, nenhuma carta sai do seu Ataque, nem por Roubo ou Devastação.' },
+  'FREEZE:DEF': { name: castLabel('FREEZE', 'DEF'), cards: ['A', 'Q'], effect: 'Por 3 rodadas, nenhuma carta sai da sua Defesa, nem por Roubo ou Devastação.' },
+  PURIFY: { name: EFFECT_NAME.PURIFY, cards: ['A', 'K'], effect: 'Tira de você o Veneno, a Morte e o Silêncio. Funciona em silêncio.' },
   'extra-draw': { name: 'Compra extra', asks: 'Uma trinca sua', effect: 'Compra 1 carta do monte e usa na hora.' },
   resurrect: { name: 'Ressuscitar', asks: 'Uma quadra sua', effect: 'Traz uma numérica do cemitério para uma fileira sua.' },
 } as const satisfies Record<string, SkillHelp>;
