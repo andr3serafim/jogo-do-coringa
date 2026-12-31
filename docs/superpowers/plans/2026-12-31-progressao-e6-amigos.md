@@ -45,21 +45,22 @@ Os textos que valem são os do protótipo, em `app.tsx`. **Copie, não reinvente
 
 ## O que falta o autor aprovar
 
-O protótipo não mostrou estes. A sessão da Entrega 2 abre mostrando os oito primeiros; a da Entrega 3, os outros.
+O protótipo não mostrou estes. **Os quatro primeiros viram regra no banco: a sessão da Entrega 1 abre por eles, antes da migração.** A da Entrega 2 abre pelos itens 5 a 9, e a da Entrega 3, pelos outros.
 
 | # | O quê | Recomendação |
 |---|---|---|
 | 1 | Conta sem apelido em `/amigos` | "Escolha o seu apelido para ter amigos.", com o campo de Jogar online. Sem apelido não há código, pedido nem busca |
 | 2 | Teto de buscas, contra quem testa apelidos sem parar | 100 por dia: "Você já procurou 100 vezes hoje. Amanhã dá para procurar de novo." |
-| 3 | Um botão que ficou sem resposta | "Não deu para guardar agora. Tente de novo." |
-| 4 | O pedido que o outro cancelou, ou que venceu, com a tela aberta | "Este pedido não está mais aqui." |
-| 5 | Endereço do perfil de quem já não é amigo | "Só amigos veem este perfil.", com "Voltar aos amigos" |
-| 6 | Link do código aberto sem conta | "Alguém quer jogar com você" e "Entre com a sua conta para pedir amizade.", com "Entrar com Google". Depois do Google, volta ao link |
-| 7 | Amigos desligado | O medalhão e o botão do fim somem, e `/amigos` leva ao Início |
-| 8 | Pedir amizade no fim da partida só vale por 1 dia, e o botão some com a lista cheia ou os 20 pedidos gastos | Assim |
-| 9 | O convite não chegou ao amigo (sem rede, ou a amizade acabou) | A sala abre do mesmo jeito: "O convite não chegou a Caio. Mande o link da sala." |
-| 10 | "Caio aceitou!" em outro aparelho | Só aparece no aparelho que criou a sala: nos outros, ela diria "sala cheia" |
-| 11 | Aviso durante a Busca | Aparece: aceitar sai da fila |
+| 3 | Pedir amizade no fim da partida só vale por 1 dia, e o botão some com a lista cheia ou os 20 pedidos gastos | Assim |
+| 4 | A vitória porque o outro saiu entra nas "vitórias online" do perfil? | Não. O jogo já não paga por ela (§3.3) |
+| 5 | Um botão que ficou sem resposta | "Não deu para guardar agora. Tente de novo." |
+| 6 | O pedido que o outro cancelou, ou que venceu, com a tela aberta | "Este pedido não está mais aqui." |
+| 7 | Endereço do perfil de quem já não é amigo | "Só amigos veem este perfil.", com "Voltar aos amigos" |
+| 8 | Link do código aberto sem conta | "Alguém quer jogar com você" e "Entre com a sua conta para pedir amizade.", com "Entrar com Google". Depois do Google, volta ao link |
+| 9 | Amigos desligado | O medalhão e o botão do fim somem, e `/amigos` leva ao Início |
+| 10 | O convite não chegou ao amigo (sem rede, ou a amizade acabou) | A sala abre do mesmo jeito: "O convite não chegou a Caio. Mande o link da sala." |
+| 11 | "Caio aceitou!" em outro aparelho | Só aparece no aparelho que criou a sala: nos outros, ela diria "sala cheia" |
+| 12 | Aviso durante a Busca | Aparece: aceitar sai da fila |
 
 **Não entra:** conversa entre amigos, ver quem está jogando, ranking de amigos, pedido de comida (E8), aviso fora do jogo.
 
@@ -67,11 +68,12 @@ O protótipo não mostrou estes. A sessão da Entrega 2 abre mostrando os oito p
 
 - Só o projeto `ixzazahwpjkhyhbemieo`. Repositório público: nenhuma chave, e-mail, token ou identificador de conta em arquivo, log, erro ou commit.
 - **O identificador da conta do outro nunca sai do banco.** A web só conhece o id da amizade, do pedido, do bloqueio ou do convite.
-- **Quem foi bloqueado ou recusado não pode perceber.** Toda resposta a ele é igual, campo por campo, à que receberia sem isso.
+- **Quem foi bloqueado ou recusado não pode perceber.** Toda resposta a ele é igual, campo por campo, à que uma causa inocente daria: código trocado, chave desligada, amizade só removida, pedido ainda sem resposta.
 - `private.blocks` é o bloqueio do painel. O de uma pessoa a outra é `private.barred`. Não misture.
 - Função de `private` com `security definer` e `set search_path = ''`; a de `public` é uma casca `security invoker`. Toda função nova leva `revoke all`, e só depois os `grant`. Tabela nova liga a RLS e perde toda permissão.
 - `create or replace` só com a mesma assinatura.
-- Quem escreve entre duas contas trava os dois perfis com `private.lock_pair`, **antes de qualquer outra trava**. Nada de `apply_pending` antes dela: ele trava o perfil de quem pede, e dois pedidos cruzados travariam um ao outro.
+- Quem escreve entre duas contas trava os dois perfis com `private.lock_pair`, **antes de qualquer outra trava e de qualquer `update` em `profiles`**. Nem `apply_pending` nem contar a busca vêm antes dela: os dois seguram o perfil de quem pede, e dois pedidos cruzados travariam um ao outro. O PGlite tem uma conexão só e não
+  mostra isso; quem mostra é a `disputa.sh`.
 - Toda resposta de quem escreve traz a lista inteira como ficou. A tela não faz conta.
 - Com `friends_on` em 0, toda função pública de amigos devolve nulo, e a web trata nulo como desligado.
 - Convidado não vê nada disto, e nada na mesa, no menu ou no fim da partida espera pelos amigos.
@@ -83,14 +85,16 @@ O protótipo não mostrou estes. A sessão da Entrega 2 abre mostrando os oito p
 ## Foco da revisão
 
 1. **A resposta do aceite se perdeu.** A pessoa toca em "Aceitar" de novo e lê "agora são amigos", nunca um erro. Tarefa 3.
-2. **Quem foi bloqueado compara os caminhos.** Procura pelo código e pelo apelido, e termina uma partida por link: nada difere do que veria sem o bloqueio. Tarefas 2 e 4.
+2. **Quem foi bloqueado compara os caminhos.** Procura pelo código, pede no fim de uma partida por link e procura de novo; tenta bloquear de volta: tudo tem uma explicação inocente. Tarefas 2, 3 e 4.
 3. **Alguém registra como apelido o código de outra pessoa.** Quem digita o código acha o dono dele, nunca o impostor. Tarefa 2.
 4. **A pessoa sai da conta e outra entra na mesma aba.** Nem a contagem nem a lista da primeira aparecem para a segunda, mesmo com uma resposta atrasada. Tarefa 7.
-5. **A sala fechou com o aviso na tela.** "Aceitar" diz "Esse desafio já fechou", e nunca põe a pessoa numa sala de desconhecido que recebeu o mesmo código. Tarefa 18.
+5. **A sala fechou com o aviso na tela.** "Aceitar" diz "Esse desafio já fechou", e nunca põe a pessoa numa sala de desconhecido que recebeu o mesmo código. E "Caio aceitou!" nunca aparece depois de a partida ter sido jogada. Tarefas 16 e 18.
 
 ---
 
 # Entrega 1: o banco (branch `progressao/amigos-banco`)
+
+Começa pelos itens 1 a 4 de "O que falta o autor aprovar".
 
 ## Arquivos
 
@@ -148,7 +152,7 @@ public.new_friend_code() returns jsonb
 **Entrega:**
 
 ```sql
-private.reach(player uuid, handle text) returns table (account uuid, origin text)   -- conta uma busca; nenhuma linha: ninguém
+private.reach(handle text) returns table (account uuid, origin text)   -- só lê, e não trava nada; nenhuma linha: ninguém
 public.find_friend(handle text) returns jsonb
 -- { "result": "FOUND" | "FRIEND" | "SENT" | "RECEIVED" | "SELF" | "NOBODY" | "WAIT" | "NO_NICKNAME",
 --   "id": <amizade, em FRIEND; pedido, em SENT e RECEIVED>, "person": { "nickname", "level" } }
@@ -160,25 +164,29 @@ private.ask(player uuid, other uuid, origin text) returns text   -- o miolo, que
 **Quem se acha.** `handle` sem espaço nem hífen, em maiúsculas: se são 8 letras do alfabeto e é o código de alguém, é essa pessoa, e **o apelido nem é olhado**. Senão, a chave do apelido (`nickname_key`), só o que está em uso. Depois, nesta ordem:
 
 1. A própria pessoa: `SELF`.
-2. Já há amizade, pedido vivo meu ou pedido dele à vista: `FRIEND`, `SENT` ou `RECEIVED`, com as chaves desligadas ou não. Quem já me pediu, ou já está na minha lista, não é segredo.
-3. Um dos dois bloqueou o outro, a conta está bloqueada no painel, ou foi pelo apelido e a chave dela está desligada: `NOBODY`.
-4. `FOUND`.
+2. **Foi pelo código, e o dono dele bloqueou quem procura: `NOBODY`, haja pedido vivo ou não.** É a mesma resposta de um código trocado. Sem esta regra, o bloqueado pediria no fim de uma partida por link, digitaria de novo o código que dava "ninguém", leria "enviado" e saberia que o código sempre
+   valeu.
+3. Já há amizade, pedido vivo meu ou pedido dele à vista: `FRIEND`, `SENT` ou `RECEIVED`, com as chaves desligadas ou não. Quem já me pediu, ou já está na minha lista, não é segredo.
+4. Um dos dois bloqueou o outro, a conta está bloqueada no painel, ou foi pelo apelido e a chave dela está desligada: `NOBODY`.
+5. `FOUND`.
 
 **Pedido vivo** é o que não foi cancelado e tem menos de `friend_days`, mesmo recusado ou surdo. **À vista de quem recebeu** é o vivo que não é surdo nem recusado.
 
+**A ordem das travas em `ask_friend`:** achar a pessoa só lendo; `lock_pair`; achar de novo, com o par parado, e só então conferir os limites, contar a busca e pedir. Se não achou ninguém, trava só o próprio perfil e conta. `find_friend` trava só o próprio, para contar.
+
 **`private.ask`, nesta ordem:** já amigos, `FRIEND`; pedido meu vivo, `SENT`, sem linha nova; pedido **dele** vivo, mesmo surdo ou recusado por mim, vira amizade (`FRIENDS`, `FULL` ou `FULL_OTHER`), porque os dois quiseram; minha lista cheia, `FULL`; 20 pedidos hoje,
-`DAY`; senão, grava e conta um pedido, `SENT`. A lista cheia do outro não aparece aqui: quem diz é o aceite.
+`DAY`; senão, grava e conta um pedido, `SENT`. A lista cheia do outro não aparece aqui: quem diz é o aceite. **O surdo passa pelos mesmos limites:** um "enviado" onde todos leriam `DAY` ou `FULL` contaria do bloqueio.
 
 **O pedido nasce surdo** (`muted`: quem pediu vê "enviado", quem recebeu não vê nada) se o outro bloqueou quem pede, ou recusou um pedido dele há menos de `friend_days`, contados da recusa. Pedido surdo gasta um dos 20, como qualquer outro.
 
-- O dia é o de `private.game_day`. `reach` conta uma busca em toda chamada, também na de `ask_friend`: sem isso, pedir serviria para testar apelidos sem limite.
+- O dia é o de `private.game_day`. `ask_friend` também gasta uma busca: sem isso, pedir serviria para testar apelidos sem limite.
 - `level` é o de `seat_card`: nulo com o XP desligado.
 
 - [ ] **Testes que falham, achar:** pelo código com espaço no meio e em minúsculas; pelo apelido com outra caixa, acento e espaço; só um pedaço do apelido → `NOBODY`; chave desligada → `NOBODY`; apelido solto, ainda reservado → `NOBODY`; `SELF` pelos dois caminhos; amigo com a chave desligada → `FRIEND` com o id; a 101ª busca do dia → `WAIT`, e no dia
   seguinte volta a achar.
 - [ ] **Testes que falham, o impostor:** Bia registra como apelido o código do Caio; quem procura por ele acha o Caio, e o pedido vai ao Caio.
-- [ ] **Testes que falham, bloqueio sem rastro:** a resposta ao bloqueado, pelo código e pelo apelido, é igual (`toEqual`) à de um apelido que não existe; com um pedido vivo de antes do bloqueio, segue `SENT`; nenhuma resposta traz um uuid de conta (procurar os dois no JSON).
-- [ ] **Testes que falham, pedir:** o pedido aparece dos dois lados, com a origem; o repetido não gasta outro; o 21º do dia → `DAY`; cancelar não devolve o gasto; com 100 amigos → `FULL`; Bia pede a Caio e Caio pede a Bia → uma amizade e nenhum pedido; recusado → Caio não vê, Bia vê "enviado", e o pedido de Caio a Bia vira amizade na hora.
+- [ ] **Testes que falham, bloqueio sem rastro:** a resposta ao bloqueado, pelo código, é igual (`toEqual`) à de um código trocado, sem pedido, com um pedido vivo de antes do bloqueio e com um pedido surdo; pelo apelido, à de uma chave desligada, nos mesmos três casos (com pedido vivo, `SENT` nas duas); nenhuma resposta traz um uuid de conta (procurar os dois no JSON).
+- [ ] **Testes que falham, pedir:** o pedido aparece dos dois lados, com a origem; o repetido não gasta outro; o 21º do dia → `DAY`, também para quem foi bloqueado ou recusado; cancelar não devolve o gasto; com 100 amigos → `FULL`; Bia pede a Caio e Caio pede a Bia → uma amizade e nenhum pedido; recusado → Caio não vê, Bia vê "enviado", e o pedido de Caio a Bia vira amizade na hora.
 - [ ] **Testes que falham, o tempo:** 29 dias, vivo; 30, sumiu dos dois lados; recusado no dia 29 e refeito no 31 → surdo; refeito 30 dias depois da recusa → chega.
 - [ ] Ver falhar, escrever, ver passar. Commit.
 
@@ -202,15 +210,16 @@ public.unbar(id uuid) returns jsonb                                -- OK, també
 ```
 
 - **A amizade nasce com o id do pedido que a fez**, e o bloqueio, com o id que o pediu. É o que faz a repetição achar o que a primeira já fez: aceitar de novo dá `FRIENDS`, bloquear de novo dá `OK`.
+- **Com o par travado, `answer_friend` confere primeiro o bloqueio:** havendo um, em qualquer sentido, `GONE`. Bloquear recusa o pedido, e a regra de aceitar o recusado faria amizade com quem se acabou de bloquear, por uma tela velha noutro aparelho.
 - Aceitar conta as duas listas com o par travado, apaga os pedidos dos dois sentidos e grava a amizade. Com a de quem aceita cheia, `FULL`; com a do outro, `FULL_OTHER`; o pedido fica.
 - Aceitar um pedido que a própria pessoa recusou em outro aparelho funciona, enquanto ele estiver vivo.
 - `cancel_request` de um pedido já aceito dá `FRIENDS`. A linha cancelada fica até vencer, porque guarda a recusa.
-- Bloquear apaga a amizade, recusa os pedidos dele e cancela os meus a ele.
+- Bloquear apaga a amizade, recusa os pedidos dele e cancela os meus a ele. **O `OK` da repetição sai só do bloqueio que a própria pessoa fez.** Quem tenta bloquear por uma amizade que o outro já desfez lê `GONE`, tenha sido removido ou bloqueado: um `OK` só para o bloqueado contaria do bloqueio.
 - `my_friends` apaga antes, de todas as contas, os pedidos em que o envio e a recusa já passaram de `friend_days`, com `for update skip locked`: é a promessa da `/privacidade`, e nada roda de madrugada.
 
 - [ ] **Testes que falham, responder:** aceitar → os dois se veem, com a moldura; repetir → `FRIENDS`; recusar e repetir → `REFUSED`; id de outra pessoa, inventado ou cancelado → `GONE`; quem pediu não aceita o próprio pedido → `GONE`; aceitar o recusado → `FRIENDS`.
 - [ ] **Testes que falham, o limite:** 99 amigos aceitam o 100º; o 101º → `FULL`, e o pedido segue na lista; quem pediu com 100 → `FULL_OTHER`; removido um, o mesmo pedido entra.
-- [ ] **Testes que falham, sair:** remover some dos dois lados, e um novo pedido chega; bloquear pela amizade e pelo pedido recusado; bloqueado, o pedido dele não aparece, nem depois de desbloquear; A e B se bloqueiam pela mesma amizade, e cada um desbloqueia o seu.
+- [ ] **Testes que falham, sair:** remover some dos dois lados, e um novo pedido chega; bloquear pela amizade e pelo pedido recusado; bloqueado, o pedido dele não aparece, nem depois de desbloquear; bloquear e, por outro aparelho, aceitar o pedido → `GONE`, nenhuma amizade; Caio removeu a Bia ou bloqueou a Bia → `bar_friend`, `remove_friend` e `friend_profile` dela pela amizade velha dão respostas iguais (`toEqual`) nos dois casos.
 - [ ] **Testes que falham, excluir a conta:** some da lista, dos pedidos e dos bloqueados do outro, e nada dela sobra nas três tabelas.
 - [ ] Ver falhar, escrever, ver passar. Commit.
 
@@ -248,7 +257,7 @@ public.friend_news() returns jsonb                     -- { "requests": 2 }. Nul
 - `wins`: recibos com `result = 'WIN'` e `left_by` nulo. Vitória porque o outro saiu não é vitória no jogo (§3.3). Contra convidado conta.
 - `items`: o que `private.owned` diz que é dela, só `moldura-…` e `titulo-…`, em ordem de nome. Ovo e guizos, não.
 - `look` vem de `raw_user_meta_data -> 'coringa_look'`, que a própria pessoa pode forjar: só `deck` e `race`, só se forem texto de até 40 letras. A web normaliza o resto. **Os decks e Coringas que ela tem não vêm:** hoje todos têm todos. Quando abrirem por nível (§10), entra aqui a lista `decks`.
-- `achievements` na ordem do catálogo: as ganhas e as por ganhar (`at` nulo), sem `have`, guizos nem itens. A secreta que **quem olha** não ganhou é só `{"secret": true}`, tenha o amigo ganhado ou não. `medals` soma os graus ganhos, com os secretos.
+- `achievements` na ordem do catálogo: as ganhas e as por ganhar (`at` nulo), sem `have`, guizos nem itens. A secreta que **quem olha** não ganhou é só `{"secret": true}`, tenha o amigo ganhado ou não. `medals` soma os graus ganhos, com os secretos: quem compara o total com o que vê descobre quantas secretas o amigo tem, mas não quais. É aceito: o total está no protótipo aprovado.
 - Ler o perfil de alguém não escreve nada na conta dele: nada de `apply_pending`. As medalhas são as já pagas (`medals_of`).
 - `my_progress` ganha `friends` (`friends_open()`).
 
@@ -260,8 +269,8 @@ public.friend_news() returns jsonb                     -- { "requests": 2 }. Nul
 ### Tarefa 6: os documentos, a prova e o banco de verdade
 
 - [ ] `supabase/LEIAME.md`: as três tabelas e a diferença entre `barred` e `blocks`; `friends_on`; o limite e os prazos, que mudam por `game_values`. `numeros-do-jogo.sql`: amizades, pedidos vivos por origem e contas com cada chave ligada, só totais.
-- [ ] Repositório das cópias, numa branch: uma amizade, um pedido e um bloqueio em `test/origem.sql`, os valores novos em `test/copia.sh` e, em `test/disputa.sh`, estas quatro ao mesmo tempo: A pede a B e B pede a A; dois aceites para a vaga de número 100; aceitar e cancelar; bloquear e aceitar. Esperado: uma amizade no máximo,
-  nunca 101, nenhum `deadlock detected`. Rodar `testes.yml` com a branch da migração. Esperado: verde.
+- [ ] Repositório das cópias, numa branch: uma amizade, um pedido e um bloqueio em `test/origem.sql`, os valores novos em `test/copia.sh` e, em `test/disputa.sh`, estas quatro ao mesmo tempo: A pede a B e B pede a A; dois aceites para a vaga de número 100; aceitar e cancelar; bloquear e aceitar. Os
+  pedidos da primeira vão por `ask_friend`, com o código. Esperado: uma amizade nas três primeiras, no máximo; **nenhuma** na última; nunca 101; nenhum `deadlock detected`. Rodar `testes.yml` com a branch da migração. Esperado: verde.
 - [ ] Advisor, push e PR para a `main`. Esperado: `check` e `e2e` verdes.
 - [ ] **Com o sim do autor:** a migração inteira num bloco que termina em erro e se desfaz, com duas contas de mentira que pedem, aceitam, se veem, se bloqueiam e somem. Conferir depois que `private.friendships` não existe.
 - [ ] `copia.yml`, verde. Aplicar, e renomear o arquivo com o número do banco. Conferir: `friends_on` em 0, as três tabelas vazias, nenhum `friend_code`, e o site no ar abrindo o Início e a Jornada como antes. Verificador de segurança: só "RLS ligada sem regra".
@@ -271,7 +280,10 @@ public.friend_news() returns jsonb                     -- { "requests": 2 }. Nul
 
 # Entrega 2: as telas (branch `progressao/amigos-telas`)
 
-Começa pelos itens 1 a 8 de "O que falta o autor aprovar".
+Começa pelos itens 5 a 9 de "O que falta o autor aprovar".
+
+**Esta entrega vai ao ar sem o convite.** "Desafiar" não existe até a Tarefa 17: nada de botão apagado na lista nem no perfil, embora as cenas do protótipo o mostrem. E o texto de quem está sem conta não promete o que não há: "Entre com a sua conta para ter
+amigos e ver o perfil deles. Sem conta, você segue chamando quem quiser pelo link da sala." A Entrega 3 volta ao texto do protótipo.
 
 ## Arquivos
 
@@ -358,10 +370,10 @@ export const friendCodeText: (code: string) => string;               // 'K7RT 2M
 | Limite | "Você já tem 100 amigos. Para aceitar Nina, remova alguém antes." em `FULL`; "Nina já tem 100 amigos. O pedido fica aqui: tente de novo outro dia." em `FULL_OTHER` |
 
 - O foco: depois de aceitar ou recusar, vai para o recado (`tabindex="-1"`), porque o botão some. Nas janelas, a ordem do `PlayerSheet`: janela antes do recado.
-- Carregando, sem conexão, sem conta e bloqueada seguem o protótipo; sem apelido e desligada, os itens 1 e 7.
+- Carregando, sem conexão, sem conta e bloqueada seguem o protótipo; sem apelido e desligada, os itens 1 e 9.
 
 - [ ] **Testes que falham, a tela** (`friends.test.tsx`): cada cena de "Amigos" do protótipo, menos as de convite; 12 e 13 amigos; axe limpo; o foco.
-- [ ] **Testes que falham, os pedidos:** dois toques em "Aceitar" → um pedido; `GONE` → o texto do item 4 e a lista nova; sem resposta → o do item 3, a lista de antes, e o botão de volta; a conta que mudou no caminho não recebe a resposta da outra.
+- [ ] **Testes que falham, os pedidos:** dois toques em "Aceitar" → um pedido; `GONE` → o texto do item 6 e a lista nova; sem resposta → o do item 5, a lista de antes, e o botão de volta; a conta que mudou no caminho não recebe a resposta da outra.
 - [ ] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 10: adicionar e o link do código
@@ -373,7 +385,7 @@ export const friendCodeText: (code: string) => string;               // 'K7RT 2M
 - "Mandar o código" usa o `useSend` do convite: "Quer jogar o Jogo do Coringa comigo? Me adicione:" e o link. No PC, copiar.
 - Sem conta, o código do link fica na `sessionStorage` (`marks`), e o `SignIn` leva de volta a ele, uma vez. Código fora do formato → "Ninguém apareceu".
 
-- [ ] **Testes que falham** (`add-friend.test.tsx`, `router.test.tsx`, `sign-in.test.tsx`): cada cena de "Adicionar" do protótipo; mudar o campo depois de achar e pedir → vai o texto procurado; `Duda77` acha a pessoa sem perguntar da sala; sala cheia → "Ninguém apareceu"; os itens 2 e 6; volta do Google ao link, e na vez seguinte ao Início; axe limpo.
+- [ ] **Testes que falham** (`add-friend.test.tsx`, `router.test.tsx`, `sign-in.test.tsx`): cada cena de "Adicionar" do protótipo; mudar o campo depois de achar e pedir → vai o texto procurado; `Duda77` acha a pessoa sem perguntar da sala; sala cheia → "Ninguém apareceu"; os itens 2 e 8; volta do Google ao link, e na vez seguinte ao Início; axe limpo.
 - [ ] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 11: o perfil
@@ -385,7 +397,7 @@ export const friendCodeText: (code: string) => string;               // 'K7RT 2M
 - Remover e Bloquear abrem a janela do protótipo e, com a resposta, voltam a `/amigos` com o recado. O recado passa pela memória, como o `wear-intent.ts`.
 - No próprio perfil não há Remover, Bloquear nem Desafiar.
 
-- [ ] **Testes que falham** (`friend-profile.test.tsx`): cada cena de "Perfil", menos a trava por nível; `gone` → item 5; carregando e sem conexão; deck desconhecido → Cordel; vitória no singular, no plural e `1.204`; a secreta escondida → "???"; o retrato mostra a inicial, nunca uma `img` de foto; axe limpo.
+- [ ] **Testes que falham** (`friend-profile.test.tsx`): cada cena de "Perfil", menos a trava por nível; `gone` → item 7; carregando e sem conexão; deck desconhecido → Cordel; vitória no singular, no plural e `1.204`; a secreta escondida → "???"; o retrato mostra a inicial, nunca uma `img` de foto; axe limpo.
 - [ ] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 12: o fim da partida
@@ -428,7 +440,7 @@ export function useGameFriend(snapshot: SessionSnapshot, options: { me: PlayerId
 
 # Entrega 3: o convite (branch `progressao/amigos-convite`)
 
-Começa pelos itens 9 a 11 de "O que falta o autor aprovar". **Antes, `git fetch`:** o PR do guia da primeira partida (número 159, aberto e verde em 31/12/2026) mexe em `RoomGate`, `PlayOnline` e `invite-copy`. Se entrou, `saveSeat` leva também o `guided`.
+Começa pelos itens 10 a 12 de "O que falta o autor aprovar". **Antes, `git fetch`:** o PR do guia da primeira partida (número 159, aberto e verde em 31/12/2026) mexe em `RoomGate`, `PlayOnline` e `invite-copy`. Se entrou, `saveSeat` leva também o `guided`.
 
 ## Arquivos
 
@@ -486,15 +498,16 @@ watch(): () => void;
 export function roomOf(api: RoomApi, invite: Invite): Promise<'open' | 'closed' | 'unknown'>;
 ```
 
-- `watch` roda no `App`, para quem está na conta, com `progress.friends`, em toda tela **menos** a sala (`/s/…`), o treino, o tutorial, o replay e `/entrar`. Ao sair de uma delas, pergunta na hora: é o "espera acabar".
+- `watch` roda no `App`, para quem está na conta, com `progress.friends`, em toda tela **menos** a sala (`/s/…`), o treino, o tutorial, o replay e `/entrar`. Ao sair de uma delas, pergunta na hora: é o "espera acabar". A sala de espera pergunta uma vez, ao abrir (Tarefa 17).
 - Depois de 10 min sem toque nem tecla, a cada 60 s. Aba escondida, nunca. Sem resposta, a próxima vez é a de sempre.
-- **Antes de mostrar, confere a sala uma vez** por convite. Fechada: não aparece, não conta no medalhão e chama `dismiss_invite`. Sem resposta: mostra, e quem diz é o toque.
+- **Antes de mostrar, confere a sala**, uma vez por convite, e de novo ao sair de uma partida. Fechada: não aparece, não conta no medalhão e chama `dismiss_invite`. Sem resposta: mostra, e quem diz é o toque.
 - O medalhão conta pedidos e convites por responder.
 - `InviteNotice` chega por `import()`, só quando há um. Fica no pé de toda tela de menu, menos `/amigos`, que tem o painel, e a tela ganha 214 px de folga embaixo. O mais novo à vista e, com outros, "E mais 1 convite". Região viva `status`; **não pega o foco**.
-- "Caio aceitou o desafio!" sai de `mine` com `accepted`, sem `seen`, e só no aparelho que tem o assento da sala (`loadSeat`). "Entrar na sala" e "Agora não" chamam `dismiss_invite`. Vem antes dos convites recebidos.
+- "Caio aceitou o desafio!" sai de `mine` com `accepted`, sem `seen`, só no aparelho que tem o assento da sala (`loadSeat`) **e só se `api.info` diz que ela ainda está em `LOBBY`**. No caminho normal, a Bia espera na sala, os dois jogam e ela volta ao menu: sem essa conferência, o cartão
+  apareceria ali, depois da partida. "Entrar na sala" e "Agora não" chamam `dismiss_invite`. Vem antes dos convites recebidos.
 
 - [ ] **Testes que falham** (`friend-news.test.ts`, `invite-notice.test.tsx`, com relógio falso): 20 s, 60 s depois de parado, aba escondida e de volta; nenhuma pergunta na sala nem no treino, e uma ao sair; sala fechada → nada na tela e contagem sem ele; cada cena do aviso do protótipo; "Agora não" some na hora e não volta com a resposta atrasada; o aceite sem o
-  assento → nada; o foco fica onde estava; axe limpo.
+  assento → nada; o aceite de uma sala que já jogou → nada, e `dismiss_invite`; o foco fica onde estava; axe limpo.
 - [ ] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 17: desafiar e a sala
@@ -511,13 +524,15 @@ export function undoChallenge(deps: ChallengeDeps, invite: SentInvite): Promise<
 ```
 
 - A janela é a do protótipo, com `HpChoice` em 300. O `saveSeat` guarda a conta (`owner`), como no `PlayOnline`. "Desafiar" aparece na lista, no perfil e na janela de volta.
-- Na sala, "Convite enviado a Caio" lê de `mine` o convite daquele código, e continua ali depois de recarregar. `told` falso → item 9.
+- Na sala, "Convite enviado a Caio" lê de `mine` o convite daquele código. O lobby chama `refresh()` uma vez ao abrir: é o que o mantém ali depois de recarregar.
+- **O amigo chegou com a sala aberta na tela: `dismiss_invite`.** Quem convidou já viu. `told` falso → item 10.
 - **"Sair da sala" chama `undo_invite`**: sem isso, o amigo aceitaria e acharia a sala vazia. Fechar a aba, não: a sala espera, e é a regra das 24 h.
+- "Convite que você mandou", em `/amigos`, lista só os sem `accepted` e sem `seen`.
 - `undoChallenge` abre a conexão com o assento guardado, manda `leave` e fecha. "Convite desfeito, e a sala, fechada."; sem o assento aqui, só "Convite desfeito."
 - Em Jogar online, "Escolher na sua lista de amigos", só para quem tem amigos ligado.
 
-- [ ] **Testes que falham** (`challenge-friend.test.ts`, `friends.test.tsx`, `lobby.test.tsx`, `play-online.test.tsx`): a ordem sala, assento, aviso; dois toques → uma sala; sala que não nasceu → o erro de Jogar online, e nenhum convite; aviso que falhou → a sala abre com o recado; sair da sala → `undo_invite`; "Abrir a sala" e "Desfazer" em `/amigos`; conta bloqueada →
-  `BlockedPanel`.
+- [ ] **Testes que falham** (`challenge-friend.test.ts`, `friends.test.tsx`, `lobby.test.tsx`, `play-online.test.tsx`): a ordem sala, assento, aviso; dois toques → uma sala; sala que não nasceu → o erro de Jogar online, e nenhum convite; aviso que falhou → a sala abre com o recado; sair da sala → `undo_invite`; o amigo que chega → `dismiss_invite`, uma vez; recarregar a sala → o recado continua, com uma pergunta só; "Abrir a sala" e "Desfazer" em `/amigos`; conta bloqueada →
+  `BlockedPanel`; o texto de quem está sem conta volta ao do protótipo.
 - [ ] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 18: aceitar
@@ -526,19 +541,21 @@ export function undoChallenge(deps: ChallengeDeps, invite: SentInvite): Promise<
 
 1. `roomOf`. `closed` → a tela "Esse desafio já fechou" do protótipo, com "Desafiar Caio de volta" e "Voltar ao início", e `dismiss_invite`.
 2. `navigate('/s/<código>', { replace: true })` se a pessoa vem de `/buscar`; senão, empilha.
-3. O `RoomGate` entra com `accepted` verdadeiro. **Só com o assento garantido** chama `accept_invite`, até três vezes: o aviso "Caio aceitou!" nunca mente.
+3. O `RoomGate` entra com `accepted` verdadeiro.
 4. A sala encheu ou começou no meio do caminho: a mesma tela de `closed`, e não "Sala cheia".
+
+**`accept_invite` não depende da intenção.** Sai depois de qualquer entrada cujo código é o de um convite recebido, também a de quem abriu o link ou recarregou, com o `refresh()` do lobby para saber disso. Só com o assento garantido, e até três vezes: "Caio aceitou!" nunca mente.
 
 Recarregar perde a intenção, e a tela volta a ser a do link: "Caio te desafiou", com "Aceitar o desafio".
 
-- [ ] **Testes que falham** (`room-gate.test.tsx`): entra sem formulário e já pronto; `accept_invite` só depois do assento; o mesmo código, com outra pessoa na sala → "já fechou", e nenhum `join`; 404; cheia entre a pergunta e a entrada; apelido por escolher → o formulário aparece, e aceitar segue valendo; o convite aceito num aparelho some no outro; a tela do link de
+- [ ] **Testes que falham** (`room-gate.test.tsx`): entra sem formulário e já pronto; `accept_invite` só depois do assento, e também pelo link; sala de quem não é amigo → nenhum `accept_invite`; o mesmo código, com outra pessoa na sala → "já fechou", e nenhum `join`; 404; cheia entre a pergunta e a entrada; apelido por escolher → o formulário aparece, e aceitar segue valendo; o convite aceito num aparelho some no outro; a tela do link de
   hoje não muda.
 - [ ] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 19: fechar a Entrega 3
 
 - [ ] `/privacidade`, os trechos do convite. `packages/web/CLAUDE.md`: a ordem sala, assento, aviso; onde o aviso não aparece; tela nova de partida entra na lista do `watch`; aceitar só depois do assento. Smoke: o aviso e os textos dele fora do inicial.
-- [ ] E2E `amigos-convite.spec.ts`, duas contas, banco e servidor do jogo de verdade: Bia desafia, o aviso chega ao Caio no Início, ele aceita e os dois chegam à mesa com 300 de vida; Bia sai da sala para o menu e lê "Caio aceitou!"; "Agora não", e nada muda para a Bia; Bia desfaz, e o toque atrasado do Caio dá "já fechou"; convite durante um treino só aparece ao sair.
+- [ ] E2E `amigos-convite.spec.ts`, duas contas, banco e servidor do jogo de verdade: Bia desafia, o aviso chega ao Caio no Início, ele aceita e os dois chegam à mesa com 300 de vida; Bia vai ao menu sem sair da sala e lê "Caio aceitou!"; os dois jogam até o fim, e a volta ao menu não mostra aviso nenhum; "Agora não", e nada muda para a Bia; Bia desfaz, e o toque atrasado do Caio dá "já fechou"; convite durante um treino só aparece ao sair.
 - [ ] O `convite.spec.ts` e o `busca.spec.ts` seguem verdes. As medidas do aviso nos três tamanhos e nos dois temas: nada fica embaixo dele sem poder rolar.
 - [ ] Ao lado do protótipo, anotar o que saiu diferente e mostrar ao autor. Advisor, push e PR. Esperado: `check` e `e2e` verdes. Merge.
 
