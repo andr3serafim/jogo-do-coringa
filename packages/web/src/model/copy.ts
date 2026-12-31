@@ -64,15 +64,15 @@ export const PLAY_TEXT = {
 export const SUPER_STEAL_DETAIL = '2 Ases para roubar J ou Q';
 
 /**
- * O Roubo (E3): uma jogada do A por fileira de destino, a do próprio ladrão. O botão diz "Capturar" (pedido do autor, 2026-12-10); a carta
- * segue sendo o Roubo nas regras e no histórico.
+ * O Roubo (E3): uma jogada do A por fileira de destino, a do próprio ladrão. O botão diz "Roubar p/" (pedido do autor, 2026-12-31;
+ * antes, "Capturar para"), o mesmo nome das regras e do histórico.
  */
 export const STEAL_TEXT: Record<RowName, string> = {
-  ATK: 'Capturar para o seu Ataque',
-  DEF: 'Capturar para a sua Defesa',
+  ATK: 'Roubar para o seu Ataque',
+  DEF: 'Roubar para a sua Defesa',
 };
 /** O rótulo à vista no botão do Roubo, acima da figura da fileira de destino (pedido do autor 2026-12-11, com o nome da fileira embaixo). */
-export const STEAL_LABEL = 'CAPTURAR PARA';
+export const STEAL_LABEL = 'ROUBAR P/';
 /** O nome da fileira de destino, à vista embaixo da figura no botão do Roubo. */
 export const STEAL_ROW_LABEL: Record<RowName, string> = { ATK: 'ATAQUE', DEF: 'DEFESA' };
 

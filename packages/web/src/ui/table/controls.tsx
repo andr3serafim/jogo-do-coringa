@@ -19,14 +19,28 @@ const OFF = 'disabled:cursor-wait disabled:opacity-60';
  * (ou na descrição) e abre a dica ou o balão. A trava curta (`disabled`: batidas, envio, reconexão, prazo) vale por cima.
  *
  * Toda jogada especial que se pode usar tem a luz que gira na borda (pedido do autor, 2026-12-23): some com o botão barrado ou travado e com movimento
- * reduzido.
+ * reduzido. Nos combos, a luz leva a cor do efeito (`light`; pedido do autor, 2026-12-31).
  */
 const TILE = `carimbo carimbo-grande carimbo-botao ${OFF}`;
 const TILE_TONE = { ataque: 'carimbo-atacar', especial: 'carimbo-tinta', ouro: 'carimbo-ouro', papel: 'carimbo-papel' } as const;
 export type TileTone = keyof typeof TILE_TONE;
 
+/** Os combos (duas cartas ou mais) com a luz na cor do efeito; as cores moram no `styles.css` (`.carimbo[data-luz-combo]`). */
+const LIGHTS = { devastate: 'devastacao', reflect: 'reflect', cancel: 'anular', FUSE_ACES: 'mausoleu' } as const;
+export type ComboLight = (typeof LIGHTS)[keyof typeof LIGHTS];
+
+/** A luz pela chave da jogada (`devastate-ATK`, `FUSE_ACES:0`). Sem cor própria, a luz é a de ouro: o Roubo S+ e as jogadas de uma carta. */
+export function lightOf(key: string): ComboLight | undefined {
+  const kind = key.split(/[:-]/)[0]!;
+  return kind in LIGHTS ? LIGHTS[kind as keyof typeof LIGHTS] : undefined;
+}
+
 /** O desenho dentro do botão quadrado (cabe nos 58 px de dentro do carimbo do celular e nos 66 px do PC). */
 export const MAIN_ICON = 'size-10 pc:size-11 flex-none';
+
+/** A figura cheia das jogadas da carta e a dos combos (`play-figures.tsx`): a arte sozinha enche o botão. */
+export const PLAY_ICON = 'size-12 pc:size-[55px] flex-none';
+export const COMBO_ICON = 'size-[50px] pc:size-[57px] flex-none';
 
 export function TileButton({
   tone,
@@ -38,6 +52,7 @@ export function TileButton({
   blocked,
   blockedIn = 'nome',
   hint,
+  light,
   ...rest
 }: Omit<ComponentPropsWithoutRef<'button'>, 'children' | 'title'> & {
   tone: TileTone;
@@ -52,6 +67,8 @@ export function TileButton({
   blockedIn?: 'nome' | 'descricao';
   /** A dica do mouse no lugar de "nome detalhe", sem mudar o nome acessível (o `title` vira a descrição). */
   hint?: string;
+  /** A cor da luz que gira na borda: a do efeito do combo. Sem ela, o ouro. */
+  light?: ComboLight | undefined;
 }) {
   const labelId = useId();
   const detailId = useId();
@@ -78,6 +95,7 @@ export function TileButton({
       {...barred}
       ref={anchorRef}
       data-barrado={refusal ? '' : undefined}
+      data-luz-combo={lit ? light : undefined}
       aria-describedby={described.filter(Boolean).join(' ') || undefined}
     >
       {icon}

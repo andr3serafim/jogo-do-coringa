@@ -32,7 +32,8 @@ describe('a contagem rumo ao Mausoléu', () => {
     const count = screen.getByRole('button', { name: /^Rumo ao Mausoléu, 1 de 3: / });
     expect(COLLECTIONS_TO_ACTIVATE).toBe(3);
     expect(minis(count)).toHaveLength(1);
-    expect(minis(count)[0]!.querySelector('svg')).not.toBeNull();
+    // A cripta da miniatura é a própria dela, de poucos traços grossos: a do botão não se lê neste tamanho (2026-12-31).
+    expect(minis(count)[0]!.querySelector('svg[data-arte="mausoleu-mini"]')).not.toBeNull();
     expect(count).toHaveTextContent(/^$/);
     expect(count).not.toHaveAttribute('data-sumindo');
     expect(count).toHaveAccessibleName(`Rumo ao Mausoléu, 1 de 3: ${mausoleumProgressText(true, 1)}`);

@@ -199,8 +199,8 @@ function Zones({ player, name, view, self }: { player: PublicPlayer; name: strin
   const icon = 'size-4 pc:size-[22px]';
   // No PC largo, os efeitos ativos ficam no centro do campo, maiores: o tamanho vem do CSS (`--marca-figura`, no `.campo-estado`).
   const markIcon = 'size-4 pc:size-(--marca-figura,22px)';
-  // O Mausoléu é largo e baixo (a caixa dele é 40 × 36): do tamanho das outras figuras, some no medalhão; com 35% a mais, preenche o disco.
-  const mausoleumIcon = 'size-5 pc:size-[calc(var(--marca-figura,22px)*1.35)]';
+  // O Mausoléu é uma casa inteira: do tamanho das outras figuras, some no medalhão; um pouco maior, preenche o disco sem a base passar dele.
+  const mausoleumIcon = 'size-[17px] pc:size-[calc(var(--marca-figura,22px)*1.35)]';
   const mark = (kind: Exclude<MarkKind, 'mausoleu'>, markName: string, art: ReactNode, count?: number, seal?: string) => (
     <li key={kind} data-placa-estado={kind}>
       <MarkFigure kind={kind} id={`${player.id}-${kind}`} name={markName} does={plateLine(kind, self, view)} icon={art} count={count} seal={seal} large />

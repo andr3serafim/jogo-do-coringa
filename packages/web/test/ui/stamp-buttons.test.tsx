@@ -273,11 +273,43 @@ describe('a luz das jogadas especiais (pedido do autor, 2026-12-23)', () => {
     for (const play of plays) expect(lit(play)).toBe(!play.hasAttribute('data-barrado'));
   });
 
+  // Pedido do autor, 2026-12-31: a luz do combo é da cor do efeito; as cores moram no `styles.css` (`.carimbo[data-luz-combo]`).
+  const light = (el: Element) => el.getAttribute('data-luz-combo');
+
+  it('nos combos, leva a cor do efeito; a Compra extra, a Ressurreição e as jogadas de uma carta ficam no ouro', () => {
+    const m = mount({ ...SPECIALS, config: { resurrectSameTurn: true }, self: { ...SPECIALS.self, hand: ['K', 'A', 'A', 'WILD', 'Q'] } });
+    expect(own().map((el) => [el.getAttribute('data-especial'), light(el)])).toEqual([
+      ['devastate-ATK', 'devastacao'],
+      ['devastate-DEF', 'devastacao'],
+      ['extra-draw', null],
+      ['resurrect', null],
+    ]);
+    fireEvent.click(m.container.querySelector(`[data-card-id="${m.view.self.hand[1]!.id}"]`)!);
+    const plays = within(inBar().getByRole('list', { name: 'Jogadas' })).getAllByRole('button');
+    expect(plays.map((el) => [el.getAttribute('title')!.split(' · ')[0], light(el)])).toEqual([
+      ['Armadilha', null],
+      ['Roubar para o seu Ataque', null],
+      ['Roubar para a sua Defesa', null],
+      [expect.stringMatching(/^Roubo S\+/), null],
+      [expect.stringMatching(/^Fundir três Ases/), 'mausoleu'],
+    ]);
+  });
+
+  it('o Reflect e o Anular têm cada um a sua cor', () => {
+    const combo: ViewSpec['self'] = { ...DRAFT.self, hand: ['K', 'J', 'Q'] };
+    mount({ ...DRAFT, phase: 'ATTACK', self: combo });
+    expect(light(inBar().getByRole('button', { name: /^Lançar Reflect/ }))).toBe('reflect');
+    cleanup();
+    mount({ ...DRAFT, phase: 'REFLECT_PLAYED', self: combo, opponent: { ...DRAFT.opponent, reflect: true } });
+    expect(light(inBar().getByRole('button', { name: /^Anular o Reflect/ }))).toBe('anular');
+  });
+
   it('some na jogada barrada por regra', () => {
     mount({ ...SPECIALS, opponent: { ...SPECIALS.opponent, absoluteDefense: true } });
     const barred = own().filter((el) => el.hasAttribute('data-barrado'));
     expect(barred.length).toBeGreaterThan(0);
     expect(barred.some(lit)).toBe(false);
+    expect(barred.map(light)).toEqual(barred.map(() => null));
   });
 
   it('some com movimento reduzido', () => {

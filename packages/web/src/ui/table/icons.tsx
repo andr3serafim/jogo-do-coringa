@@ -5,15 +5,17 @@
 // lado (ou o nome do grupo) diz o que é.
 import type { ReactNode } from 'react';
 import { FlatMirror } from './MirrorMark.tsx';
+import { AcesWithSeal, BlueShield, BoltOverCards, EnamelBar, EnamelPlus, GoldMirror, ReliefLetter, SacrificeSeal, SilverSword, TrapJaw } from './play-figures.tsx';
 import { STEAL_LABEL, STEAL_ROW_LABEL } from '../../model/copy.ts';
 
 interface ArtProps {
   className?: string;
 }
 
-function Art({ name, className = 'size-4', children }: ArtProps & { name: string; children: ReactNode }) {
+/** `full`: a figura cheia dos botões de jogada (`play-figures.tsx`), cujo contorno passa um pouco da caixa. */
+function Art({ name, className = 'size-4', full = false, children }: ArtProps & { name: string; full?: boolean; children: ReactNode }) {
   return (
-    <svg aria-hidden="true" data-arte={name} viewBox="0 0 24 24" className={`shrink-0 ${className}`} fill="none">
+    <svg aria-hidden="true" data-arte={name} viewBox="0 0 24 24" className={`shrink-0 ${full ? 'overflow-visible ' : ''}${className}`} fill="none">
       {children}
     </svg>
   );
@@ -73,7 +75,7 @@ export function AttackIcon({ className, marked = false }: ArtProps & { marked?: 
 }
 
 /**
- * A espada única em pé, na caixa de 24 (os destinos de Ataque do Equipar e o Capturar para o Ataque, pedido do autor 2026-12-10). O `Sword`
+ * A espada única em pé, na caixa de 24 (os destinos de Ataque do Equipar e o antigo Capturar, pedido do autor 2026-12-10). O `Sword`
  * já mede a caixa inteira de pé (da ponta, em 1,2, ao pomo, em 23,8); alargada um pouco em volta do eixo, para pesar o mesmo que o escudo.
  */
 export function UprightSword({ blade }: { blade?: string | undefined }) {
@@ -234,57 +236,33 @@ export function DefenseBuffIcon({ className }: ArtProps) {
   );
 }
 
-/**
- * O espelho triangular da cena do Reflect (decisoes.md 2026-12-01 (8)): o mesmo desenho do espelho pequeno da zona (`FlatMirror`), do quadro
- * de -100 a 100 encolhido à caixa de 24.
- */
-function Mirror() {
-  return (
-    <g transform="translate(12 14.5) scale(.125)">
-      <FlatMirror />
-    </g>
-  );
-}
-
-/** O Reflect: o espelho triangular de moldura de ouro (a cena do Reflect, decisoes.md 2026-12-01 (8)). */
+/** O Reflect: o espelho triangular de moldura de ouro (2026-12-31; o espelho plano segue na zona e na cena). */
 export function ReflectIcon({ className }: ArtProps) {
   return (
-    <Art name="reflect" className={className}>
-      <Mirror />
+    <Art full name="reflect" className={className}>
+      <GoldMirror />
     </Art>
   );
 }
 
-/** O Anular o Reflect: o espelho triangular com o risco vermelho por cima (decisoes.md 2026-11-26 (8), item 4; 2026-12-01 (8)). */
+/** O Anular o Reflect: o mesmo espelho com o risco vermelho por cima (decisoes.md 2026-11-26 (8), item 4). */
 export function CancelReflectIcon({ className }: ArtProps) {
   return (
-    <Art name="anular-reflect" className={className}>
-      <Mirror />
-      <path d="M3.4 20.6 20.6 2.6" stroke="var(--color-papel)" strokeWidth="5" />
-      <path d="M3.4 20.6 20.6 2.6" stroke="var(--color-vermelho)" strokeWidth="2.8" />
+    <Art full name="anular-reflect" className={className}>
+      <GoldMirror />
+      <EnamelBar />
     </Art>
   );
 }
 
-/** A Devastação (decisoes.md 2026-11-26 (8), item 4): três cartas de papel em leque e o raio de ouro que as racha. */
-export function DevastateIcon({ className }: ArtProps) {
+/**
+ * A Devastação: o raio de ouro que parte as cartas. No botão, a fileira (`row`) vai no canto, com a espada ou o escudo; na consulta das
+ * especiais, que fala das duas, a figura sai sem ela.
+ */
+export function DevastateIcon({ className, row }: ArtProps & { row?: 'ATK' | 'DEF' }) {
   return (
-    <Art name="devastar" className={className}>
-      {[2.4, 8.8, 15.2].map((x, i) => (
-        <rect
-          key={x}
-          x={x}
-          y={5 + (i % 2) * 1.8}
-          width="6.2"
-          height="9.2"
-          rx="0.7"
-          fill="var(--color-papel)"
-          stroke="var(--color-tinta)"
-          strokeWidth="1.3"
-          transform={`rotate(${(i - 1) * 8} ${x + 3.1} 10)`}
-        />
-      ))}
-      <path d="M13.2 1.2 9 10.8h4.2l-3 12 8.4-14.4h-4.8l3-7.2Z" fill="var(--color-ouro)" stroke="var(--color-tinta)" strokeWidth="1.3" strokeLinejoin="round" />
+    <Art full name="devastar" className={className}>
+      <BoltOverCards row={row} />
     </Art>
   );
 }
@@ -474,30 +452,16 @@ const KING_COUNT_COLOR: Record<number, [string, string]> = {
   4: ['var(--color-ouro)', 'var(--color-tinta)'],
 };
 
-/**
- * O "+" dos botões J, Q e K (pedido do autor 2026-12-11): uma cruz cheia de vermelho com o contorno de papel em volta, para saltar da tinta
- * do botão. Maior que o "+" fino das zonas (`Plus`).
- */
-/** O papel do contorno do "+", um tom abaixo do papel (o papel puro brilhava demais na tinta), e o vinho do relevo das letras J, Q e K. */
-const PLUS_EDGE = 'color-mix(in oklab, var(--color-papel) 72%, var(--color-tinta))';
-const LETTER_SHADOW = 'color-mix(in oklab, var(--color-vermelho) 45%, black)';
-
-function OutlinedPlus() {
-  return (
-    <path
-      data-mais=""
-      d="M18 2.2h2.6v2.7h2.7v2.6h-2.7v2.7H18V7.5h-2.7V4.9H18Z"
-      fill="var(--color-vermelho)"
-      stroke={PLUS_EDGE}
-      strokeWidth="0.55"
-      strokeLinejoin="round"
-    />
-  );
-}
+/** Onde a letra e o "+" ficam: a letra anda para a esquerda, e o "+" cai fora do desenho dela. */
+const LETTER_PLACE = {
+  J: { x: 9.2, y: 12.9, h: 15.6, plus: { x: 18.7, y: 5.5 } },
+  Q: { x: 9, y: 12.9, h: 15.2, plus: { x: 19, y: 5 } },
+  K: { x: 9, y: 13.7, h: 13.6, plus: { x: 19.2, y: 4.7, scale: 0.95 } },
+} as const;
 
 /**
- * J, Q e K levam o mesmo "+" vermelho (decisoes.md 2026-12-02 (2)), contornado de papel (2026-12-11): a letra anda sempre para a esquerda e a
- * bolinha do número do K fica colada à perna dela. A letra tem o relevo de uma cópia escura atrás, deslocada para baixo e à direita.
+ * J, Q e K levam o mesmo "+" vermelho (decisoes.md 2026-12-02 (2)), contornado de papel (2026-12-11), e a letra em relevo (2026-12-31). A
+ * bolinha do número do K fica no canto de baixo.
  */
 export function CardLetterIcon({
   className,
@@ -505,17 +469,15 @@ export function CardLetterIcon({
   count = null,
 }: ArtProps & { letter: 'J' | 'Q' | 'K'; count?: number | null }) {
   const [disc, digit] = count === null ? ['', ''] : (KING_COUNT_COLOR[Math.min(count, 4)] ?? KING_COUNT_COLOR[1]!);
+  const { plus, ...place } = LETTER_PLACE[letter];
   return (
-    <Art name={`letra-${letter}`} className={className}>
-      {/* Com o "+" no canto, a letra anda para a esquerda. */}
-      <Letter ch={letter} x={10.6} y={18.2} size={14} fill={LETTER_SHADOW} weight={0} />
-      <Letter ch={letter} x={9.6} y={17.2} size={14} fill="var(--color-papel)" weight={0} />
-      <OutlinedPlus />
+    <Art full name={`letra-${letter}`} className={className}>
+      <ReliefLetter ch={letter} {...place} />
+      <EnamelPlus {...plus} />
       {count !== null ? (
-        // Colada à perna do K (decisoes.md 2026-11-30 (14)).
         <g data-conta-k="">
-          <circle cx="17.2" cy="16.2" r="2.9" fill={disc} />
-          <text x="17.2" y="17.8"textAnchor="middle" fontSize="4.6" fontWeight="700" fill={digit} style={{ fontFamily: 'var(--font-texto)' }}>
+          <circle cx="19.6" cy="18" r="3.9" fill={disc} stroke="var(--color-tinta)" strokeWidth="1.2" />
+          <text x="19.6" y="20.2" textAnchor="middle" fontSize="6.2" fontWeight="800" fill={digit} style={{ fontFamily: 'var(--font-texto)' }}>
             {count}
           </text>
         </g>
@@ -524,71 +486,44 @@ export function CardLetterIcon({
   );
 }
 
-/**
- * O Roubo S+ (spec 2026-12-03-roubo-s-mais §8, a Lâmina, `icones.png` (a)): duas cartas A de papel lado a lado, a da frente sobre a de trás,
- * e o selo S+ (disco de tinta, aro e letras de ouro) no canto de cima.
- */
+/** O Roubo S+ (spec 2026-12-03-roubo-s-mais §8, a Lâmina): dois Ases lado a lado, um preto e um vermelho, e o selo S+ de ouro no canto. */
 export function SuperStealIcon({ className }: ArtProps) {
   return (
-    <Art name="roubo-s-mais" className={className}>
-      <g transform="rotate(-10 7.8 13)">
-        <rect x="2.1" y="5" width="11.5" height="16" rx="1.2" fill="var(--color-papel)" stroke="var(--color-tinta)" strokeWidth="1.2" />
-        <Letter ch="A" x={7.85} y={15.9} size={10} fill="var(--color-tinta)" weight={0} />
-      </g>
-      <rect x="9.6" y="6.9" width="11.5" height="16" rx="1.2" fill="var(--color-papel)" stroke="var(--color-tinta)" strokeWidth="1.2" />
-      <Letter ch="A" x={15.35} y={17.8} size={10} fill="var(--color-tinta)" weight={0} />
-      <g data-selo-s-mais="">
-        <circle cx="19" cy="5.1" r="4.5" fill="var(--color-tinta)" stroke="var(--color-ouro)" strokeWidth="1.1" />
-        <Letter ch="S+" x={19} y={6.9} size={5} fill="var(--color-ouro)" weight={0} />
-      </g>
+    <Art full name="roubo-s-mais" className={className}>
+      <AcesWithSeal />
     </Art>
   );
 }
 
-/**
- * Os dentes da armadilha: estreitos e altos (afiados), em pé sobre a base curva. Em coordenadas relativas (o mesmo dente repetido, de 3 em 3,
- * acompanhando a curva da base), que comprime melhor: o JavaScript inicial está no limite do orçamento.
- */
-const TRAP_TEETH = 'M3.35 20.41l1.15-7.2 1.15 7.2zm3 .44l1.15-7.2 1.15 7.2zm3 .22l1.15-7.2 1.15 7.2zm3 0l1.15-7.2 1.15 7.2zm3-.22l1.15-7.2 1.15 7.2zm3-.44l1.15-7.2 1.15 7.2z';
-
-/**
- * A Armadilha (decisoes.md 2026-11-30 (13), a direção "Coroa de dentes"): o A grande em ouro (o Ás) e, embaixo, a fileira de dentes de prata
- * sobre a base curva e fina da mandíbula.
- */
+/** A Armadilha (decisoes.md 2026-11-30 (13), a direção "Coroa de dentes"): o A de ouro (o Ás) preso nos dentes de aço da mandíbula. */
 export function TrapIcon({ className }: ArtProps) {
   return (
-    <Art name="armadilha" className={className}>
-      <Letter ch="A" y={12.4} size={14} fill="var(--color-ouro)" weight={0} />
-      <path d={TRAP_TEETH} fill="var(--color-prata)" stroke="var(--color-tinta)" strokeWidth="0.4" strokeLinejoin="round" />
-      <path d="M3 20.2Q12 22.2 21 20.2" stroke="var(--color-prata)" strokeWidth="1.6" strokeLinecap="round" />
+    <Art full name="armadilha" className={className}>
+      <ReliefLetter ch="A" x={12} y={7.3} h={12} face="ouro" edge={1.4} depth={1.2} />
+      <TrapJaw />
     </Art>
   );
 }
 
-/** O pentagrama: a estrela de cinco pontas de um traço só, dentro do círculo. */
-const PENTAGRAM = 'M12 2.6L17.53 19.6L3.06 9.1L20.94 9.1L6.47 19.6Z';
-
 /**
- * O Sacrifício (decisoes.md 2026-11-30 (11)): o pentagrama vermelho, com a letra da carta que ele abate na frente, em ouro: o J (abater um J)
- * ou a Q (abater uma Q), em papel. Vale também para o Selvagem ("como J", "como Q"). Sem contorno de papel (decisoes.md 2026-11-30 (14)).
+ * O Sacrifício (decisoes.md 2026-11-30 (11)): o pentagrama vermelho, com a letra da carta que ele abate na frente: o J (abater um J) ou a Q
+ * (abater uma Q). Vale também para o Selvagem ("como J", "como Q"). Um aro só e nenhum enfeite, a pedido do autor (2026-12-31).
  */
 export function SacrificeIcon({ className, target }: ArtProps & { target: 'J' | 'Q' }) {
   return (
-    <Art name={target === 'J' ? 'sacrificio-j' : 'sacrificio-q'} className={className}>
-      <circle cx="12" cy="12" r="10.2" stroke="var(--color-vermelho)" strokeWidth="1.4" />
-      <path d={PENTAGRAM} stroke="var(--color-vermelho)" strokeWidth="1.4" strokeLinejoin="round" />
-      <Letter ch={target} y={16.4} size={12} fill="var(--color-papel)" stroke="var(--color-tinta)" weight={0.2} />
+    <Art full name={target === 'J' ? 'sacrificio-j' : 'sacrificio-q'} className={className}>
+      <SacrificeSeal />
+      <ReliefLetter ch={target} x={11.8} y={12.3} h={8.7} edge={1} depth={0.8} />
     </Art>
   );
 }
 
 /**
- * O Roubo (decisoes.md 2026-11-30 (12), 2026-12-01 (8); o rótulo, pedido do autor 2026-12-10; a carta de captura, 2026-12-11): uma carta
- * dentro do carimbo de tinta. Em cima, "CAPTURAR PARA"; no meio, a figura da fileira para onde a carta vai, a mesma dos destinos do Equipar
- * (a espada em pé de prata, o seu Ataque; o escudo azul de borda de ouro, a sua Defesa), sobre o brilho na cor da fileira; embaixo, o nome
- * da fileira em tipo de madeira, sem faixa no pé (2026-12-16). O filete de ouro por dentro fecha a carta. Os rótulos são texto à
- * vista por pedido dele, só neste botão; moram no HTML, fora do desenho (na caixa de 24 eles não cabiam legíveis). Quem desenha (`PlayArt`)
- * é `aria-hidden`: o nome acessível vem do botão. O relevo, a sombra de madeira e o afundar no toque seguem os do carimbo.
+ * O Roubo (decisoes.md 2026-11-30 (12), 2026-12-01 (8); a carta de captura, 2026-12-11; o texto "ROUBAR P/", 2026-12-31): uma carta dentro do
+ * carimbo de tinta. Em cima, "ROUBAR P/"; no meio, a figura da fileira para onde a carta vai (a espada de prata, o seu Ataque; o escudo azul,
+ * a sua Defesa); embaixo, o nome da fileira em ouro, no tipo de madeira. O filete duplo por dentro fecha a carta. Os rótulos são texto à
+ * vista por pedido do autor, só neste botão; moram no HTML, fora do desenho (na caixa de 24 eles não cabiam legíveis). Quem desenha
+ * (`PlayArt`) é `aria-hidden`: o nome acessível vem do botão.
  */
 export function StealIcon({ row }: { row: 'ATK' | 'DEF' }) {
   return (
@@ -596,8 +531,8 @@ export function StealIcon({ row }: { row: 'ATK' | 'DEF' }) {
       <span data-rotulo-captura="" className="captura-rotulo">
         {STEAL_LABEL}
       </span>
-      <Art name={row === 'ATK' ? 'roubo-ataque' : 'roubo-defesa'} className="captura-figura">
-        {row === 'ATK' ? <UprightSword blade="var(--color-prata)" /> : <ShieldFace fill="var(--color-azul)" stroke="var(--color-ouro)" />}
+      <Art full name={row === 'ATK' ? 'roubo-ataque' : 'roubo-defesa'} className="captura-figura">
+        {row === 'ATK' ? <SilverSword /> : <BlueShield />}
       </Art>
       <span data-rotulo-captura="" className="captura-fileira">
         {STEAL_ROW_LABEL[row]}

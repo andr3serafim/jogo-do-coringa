@@ -55,7 +55,7 @@ test('no PC, a trinca do Roubo vale uma numérica, que entra na fileira escolhid
   await expect(extraDraw(page)).toHaveCount(0);
   // As cartas da mão respiram: `force` pula só a espera pela caixa parada.
   await card(page, game.ace).click({ force: true });
-  await actionBar(page).getByRole('button', { name: 'Capturar para o seu Ataque' }).click();
+  await actionBar(page).getByRole('button', { name: 'Roubar para o seu Ataque' }).click();
   const seen = await watchTrio(page);
   await card(page, game.target).click();
   // A trinca se forma na sua vez, com o Atacar já na barra.
