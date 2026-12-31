@@ -46,7 +46,7 @@
     "greedyVsEasy": 0.65,
     "p95Ms": 300
   },
-  "machine": "Node v24.24.0, linux x64, Intel(R) Xeon(R) Processor (4 núcleos)",
+  "machine": "Node v24.24.0, linux x64, Intel(R) Xeon(R) Processor @ 2.30GHz (4 núcleos)",
   "rounds": [
     {
       "label": "inicial",
@@ -113,6 +113,72 @@
       },
       "approved": true,
       "seconds": 339.37671394
+    },
+    {
+      "label": "robôs lançam efeitos",
+      "notes": [],
+      "hard": {
+        "rollouts": 96,
+        "maxCandidates": 12,
+        "horizon": {
+          "EQUIP": 2,
+          "ORDER_CHOICE": 3,
+          "ATTACK_MAIN": 3,
+          "REACTION": 3
+        }
+      },
+      "easyBlunder": 0.7,
+      "hardVsGreedy": {
+        "games": 200,
+        "rate": 0.855,
+        "se": 0.02489728900904675,
+        "wins": 171,
+        "losses": 29,
+        "unfinished": 0,
+        "withInitiative": {
+          "games": 100,
+          "rate": 0.84
+        },
+        "withoutInitiative": {
+          "games": 100,
+          "rate": 0.87
+        }
+      },
+      "greedyVsEasy": {
+        "games": 200,
+        "rate": 0.895,
+        "se": 0.021676600286945368,
+        "wins": 179,
+        "losses": 21,
+        "unfinished": 0,
+        "withInitiative": {
+          "games": 100,
+          "rate": 0.89
+        },
+        "withoutInitiative": {
+          "games": 100,
+          "rate": 0.9
+        }
+      },
+      "timing": {
+        "decisions": 7611,
+        "p50Ms": 46.6709330000449,
+        "p95Ms": 91.23923200002173,
+        "maxMs": 364.6699779999981,
+        "searching": {
+          "decisions": 6990,
+          "p50Ms": 48.608230999991065,
+          "p95Ms": 92.91206000000238,
+          "maxMs": 364.6699779999981
+        }
+      },
+      "passes": {
+        "hardVsGreedy": true,
+        "greedyVsEasy": true,
+        "p95": true
+      },
+      "approved": true,
+      "seconds": 381.68469844899994
     }
   ]
 }
