@@ -1,4 +1,5 @@
 import { healFromDefense } from '../combat.ts';
+import { isFrozen } from '../effects.ts';
 import { fail } from '../errors.ts';
 import { openResurrectionWindow } from './resurrection.ts';
 import { orderLuckQueue, settleLuckSlots } from '../luck-slot.ts';
@@ -29,6 +30,8 @@ export function validateDestinations(config: RulesConfig, p: PlayerState, destin
       def += 1;
     } else if (!bothFull) {
       fail('INVALID_DESTINATIONS', 'só dá para substituir ou descartar com as duas fileiras cheias');
+    } else if ((d === 'REPLACE_LAST_ATK' && isFrozen(p, 'ATK')) || (d === 'REPLACE_LAST_DEF' && isFrozen(p, 'DEF'))) {
+      fail('ROW_FROZEN', 'nenhuma carta sai da fileira congelada');
     }
   }
 }

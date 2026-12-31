@@ -1,3 +1,4 @@
+import { isFrozen } from './effects.ts';
 import { luckBonus } from './luck-slot.ts';
 import { openingSpecialsOn } from './opening.ts';
 import { previewBetween } from './preview.ts';
@@ -172,7 +173,9 @@ export function resolveAttack(s: GameState, attackerId: PlayerId, ev: GameEvent[
   // Contra a Defesa vazia (também a de quem refletiu), a frente do Ataque fica (decisoes.md 2026-11-30 (1)); sem a chave (replays de
   // antes da regra 8), sai como antes.
   const keptAtk = s.config.keepAttackOnEmptyDefense === true && defender.defenseRow.length === 0 ? attacker.attackRow[0] : undefined;
-  if (keptAtk) {
+  if (isFrozen(attacker, 'ATK')) {
+    ev.push({ type: 'RowCardKept', player: attacker.id, row: 'ATK', card: attacker.attackRow[0], reason: 'FROZEN' });
+  } else if (keptAtk) {
     ev.push({ type: 'RowCardKept', player: attacker.id, row: 'ATK', card: keptAtk, reason: 'EMPTY_DEFENSE' });
   } else {
     const removedAtk = attacker.attackRow.splice(0, 1);
@@ -181,7 +184,9 @@ export function resolveAttack(s: GameState, attackerId: PlayerId, ev: GameEvent[
   }
   // Com os 4 Q (no escudo ou depois dele) e a fileira de Defesa não cheia, a frente da Defesa de quem foi atacado, ou de
   // quem refletiu, fica. Com a fileira cheia, a Fortaleza não segura mais a frente: ela sai depois do ataque.
-  if (!fortressKeepsFront(defender, s.config) && defender.defenseRow.length > 0) {
+  if (isFrozen(defender, 'DEF') && defender.defenseRow.length > 0) {
+    ev.push({ type: 'RowCardKept', player: defender.id, row: 'DEF', card: defender.defenseRow[0], reason: 'FROZEN' });
+  } else if (!fortressKeepsFront(defender, s.config) && defender.defenseRow.length > 0) {
     const removedDef = defender.defenseRow.splice(0, 1);
     toGraveyard(s, removedDef);
     ev.push({ type: 'CardsRemovedFromRow', player: defender.id, row: 'DEF', cards: removedDef });

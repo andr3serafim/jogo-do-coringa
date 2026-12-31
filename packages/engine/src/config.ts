@@ -91,6 +91,11 @@ export function initiativeBlocks(
   return source.config.initiativeBuffCap === true && source.initiative === player && source.turnBuffs[role];
 }
 
+function validEffects(effects: NonNullable<RulesConfig['effects']>): boolean {
+  const { poison, death, silence, freeze } = effects ?? {};
+  return [poison?.damage, poison?.rounds, death?.rounds, silence?.turns, freeze?.rounds].every((n) => isInt(n, 1));
+}
+
 export function validateConfig(c: RulesConfig): ConfigError | null {
   // A config pode vir de JSON ou de outro pacote: sem o objeto (ou sem o baralho), a resposta é o erro, não um TypeError.
   if (typeof c !== 'object' || c === null) return { code: 'INVALID_CONFIG', message: 'a config deve ser um objeto' };
@@ -156,6 +161,10 @@ export function validateConfig(c: RulesConfig): ConfigError | null {
       c.lifeSteal === undefined ||
         (typeof c.lifeSteal === 'object' && c.lifeSteal !== null && isInt(c.lifeSteal.base, 0, 100) && isInt(c.lifeSteal.perKing, 0, 100)),
       'lifeSteal deve ser { base, perKing }, inteiros de 0 a 100',
+    ],
+    [
+      c.effects === undefined || validEffects(c.effects),
+      'effects deve ser { poison: { damage, rounds }, death: { rounds }, silence: { turns }, freeze: { rounds } }, inteiros ≥ 1',
     ],
     [
       c.kingReactionAnyTarget === undefined || typeof c.kingReactionAnyTarget === 'boolean',

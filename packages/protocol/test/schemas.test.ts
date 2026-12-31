@@ -142,6 +142,20 @@ describe('o Roubo S+ no esquema', () => {
   });
 });
 
+describe('os efeitos no esquema', () => {
+  const parse = (action: unknown) => parseClientMessage(JSON.stringify({ t: 'act', id: 'x1', epoch: 3, action }));
+  const cast = { type: 'CAST_EFFECT', effect: 'POISON', cardIds: ['a', 'j'] };
+
+  it('aceita os cinco, com a fileira do Congelamento', () => {
+    for (const effect of ['POISON', 'DEATH', 'SILENCE', 'FREEZE', 'PURIFY']) expect(parse({ ...cast, effect })).not.toBeNull();
+    expect(parse({ ...cast, effect: 'FREEZE', row: 'DEF' })).not.toBeNull();
+  });
+
+  it('recusa efeito desconhecido, par incompleto, fileira errada e campo a mais', () => {
+    for (const bad of [{ effect: 'FIRE' }, { cardIds: ['a'] }, { cardIds: ['a', 'j', 'q'] }, { row: 'MID' }, { target: 'p2' }]) expect(parse({ ...cast, ...bad })).toBeNull();
+  });
+});
+
 describe('coleta dupla e fusão no esquema', () => {
   const parse = (action: unknown) => parseClientMessage(JSON.stringify({ t: 'act', id: 'm1', epoch: 3, action }));
 

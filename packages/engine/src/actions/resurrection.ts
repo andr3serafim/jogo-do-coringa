@@ -1,5 +1,6 @@
 import { guardLimit } from '../opening.ts';
 import { healFromDefense } from '../combat.ts';
+import { requireVoice } from '../effects.ts';
 import { fail } from '../errors.ts';
 import { openExtraWindow } from '../extra-draw.ts';
 import { startRound } from '../flow.ts';
@@ -109,6 +110,7 @@ function requireRow(s: GameState, p: PlayerState, row: RowName): Exclude<Resurre
   const entry = resurrectionRows(s.config, p)[row];
   if (entry.kind === 'BLOCKED') {
     if (entry.reason === 'QUAD') fail('QUAD_PROTECTED', 'a última carta da fileira é da quadra e não sai');
+    if (entry.reason === 'FROZEN') fail('ROW_FROZEN', 'a fileira congelada está cheia');
     fail('ROW_FULL', 'a fileira escolhida está cheia');
   }
   return entry;
@@ -249,6 +251,7 @@ export function fuseAces(
   ev: GameEvent[],
 ): void {
   if (s.config.resurrectSameTurn !== true) fail('INVALID_ACTION', 'a fusão não existe nesta versão das regras');
+  requireVoice(p);
   const { aceIds } = action;
   if ('special' in action) fail('INVALID_ACTION', 'a especial é escolhida depois da ativação do Mausoléu');
   if (!Array.isArray(aceIds) || aceIds.length !== 3) fail('INVALID_CARD', 'a fusão usa 3 Ases');

@@ -1,3 +1,4 @@
+import { isFrozen } from './effects.ts';
 import { reevaluateQuinas } from './luck-slot.ts';
 import { reevaluateTrios } from './extra-draw.ts';
 import { canCollectSpecial } from './mausoleum.ts';
@@ -89,17 +90,18 @@ export function pruneResurrections(s: GameState, p: PlayerState): void {
  */
 export function resurrectionRows(
   config: Pick<RulesConfig, 'rowLimit' | 'resurrectOnQuad'>,
-  rows: { attackRow: readonly NumCard[]; defenseRow: readonly NumCard[] },
+  rows: { attackRow: readonly NumCard[]; defenseRow: readonly NumCard[]; effects?: PlayerState['effects'] },
 ): Record<RowName, ResurrectionRow> {
   const bothFull = rows.attackRow.length >= config.rowLimit && rows.defenseRow.length >= config.rowLimit;
-  const of = (cards: readonly NumCard[]): ResurrectionRow => {
+  const of = (cards: readonly NumCard[], row: RowName): ResurrectionRow => {
     if (cards.length < config.rowLimit) return { kind: 'APPEND' };
     const last = cards[cards.length - 1];
+    if (isFrozen(rows, row)) return { kind: 'BLOCKED', reason: 'FROZEN', last };
     if (!bothFull || config.resurrectOnQuad !== true) return { kind: 'BLOCKED', reason: 'FULL', last };
     if (quadValues(cards).includes(last.value)) return { kind: 'BLOCKED', reason: 'QUAD', last };
     return { kind: 'REPLACE', leaving: last };
   };
-  return { ATK: of(rows.attackRow), DEF: of(rows.defenseRow) };
+  return { ATK: of(rows.attackRow, 'ATK'), DEF: of(rows.defenseRow, 'DEF') };
 }
 
 /** A trava é de quem coletou: o cemitério e o Mausoléu ficam bloqueados só para ele. */

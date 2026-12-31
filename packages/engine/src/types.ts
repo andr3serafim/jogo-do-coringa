@@ -11,6 +11,22 @@ export interface NumCard {
   kind: 'NUM';
   value: Rank;
   suit: Suit;
+  /** O valor da face, só depois que a Morte baixou `value` (que aí pode chegar a 1 ou a 0, abaixo de qualquer `Rank`). */
+  printed?: Rank;
+}
+
+/** Os efeitos de um par da mão (`effects`): Veneno, Morte, Silêncio, Congelamento e Purificação. */
+export type EffectName = 'POISON' | 'DEATH' | 'SILENCE' | 'FREEZE' | 'PURIFY';
+
+/** O que está ativo num jogador: quanto falta de cada efeito, em rodadas de Ataque (no Silêncio, em turnos dele). Só existe com algum ativo. */
+export interface PlayerEffects {
+  poison?: number;
+  death?: number;
+  silence?: number;
+  /** A 4ª Q entrou em silêncio: o escudo liga quando ele acabar. */
+  shieldOwed?: true;
+  /** As próprias fileiras congeladas. */
+  freeze?: Partial<Record<RowName, number>>;
 }
 
 export interface FaceCard {
@@ -174,6 +190,11 @@ export interface RulesConfig {
    * nada cura no ataque e os Bônus cheios não aceitam carta.
    */
   lifeSteal?: { base: number; perKing: number };
+  /**
+   * Os efeitos de um par da mão (spec 2026-12-31-efeitos-rpg): a vida que o Veneno tira por rodada e a duração de cada um, em rodadas de Ataque (o
+   * Silêncio, em turnos de quem o sofre). Sem o campo, não existem.
+   */
+  effects?: { poison: { damage: number; rounds: number }; death: { rounds: number }; silence: { turns: number }; freeze: { rounds: number } };
 }
 
 export type Destination = 'ATK' | 'DEF' | 'REPLACE_LAST_ATK' | 'REPLACE_LAST_DEF' | 'DISCARD';
@@ -239,7 +260,7 @@ export interface SpecialResurrectionChoice {
 export type ResurrectionRow =
   | { kind: 'APPEND' }
   | { kind: 'REPLACE'; leaving: NumCard }
-  | { kind: 'BLOCKED'; reason: 'FULL' | 'QUAD'; last: NumCard };
+  | { kind: 'BLOCKED'; reason: 'FULL' | 'QUAD' | 'FROZEN'; last: NumCard };
 
 export interface PlayerState {
   id: PlayerId;
@@ -275,8 +296,12 @@ export interface PlayerState {
    * J entra no lugar do último. Só existe quando verdadeiro.
    */
   absoluteSpent?: boolean;
+  /** Os efeitos ativos neste jogador. */
+  effects?: PlayerEffects;
   /** Escolheu Defender nesta rodada de Ataque (regras 16, `defendChoice`): DEF base dobrada, sem turno e sem reação. Só existe quando verdadeiro. */
   defending?: boolean;
+  /** Escolheu Defender já em silêncio: a rodada conta como um turno do Silêncio. */
+  defendedSilenced?: true;
   quads: Quad[];
   /** As quinas de agora (5+ iguais numa fileira); sem o campo (sala antiga), vazio. */
   quinas?: Quad[];
@@ -431,6 +456,8 @@ export type Action =
   | { type: 'STEAL'; cardId: string; targetId: string; row: RowName }
   /** Roubo S+: os 2 Ases (A ou Selvagem como A) levam o J ou a Q `targetId` dos Bônus do oponente para o fim dos mesmos Bônus do ladrão. */
   | { type: 'SUPER_STEAL'; aceIds: [string, string]; targetId: string }
+  /** Um efeito, pelo par da mão: `cardIds` na ordem de `EFFECT_PAIR`. `row`, só no Congelamento: a fileira sua que congela. */
+  | { type: 'CAST_EFFECT'; effect: EffectName; cardIds: [string, string]; row?: RowName }
   | { type: 'DECLARE_ATTACK' }
   | { type: 'END_TURN' }
   /** Na fase `LUCK_SLOT`: como usar a especial sorteada pelo Slot da Sorte. `special.cardId` é o da carta sorteada. */
@@ -487,7 +514,7 @@ export type GameEvent =
   /** `player` perdeu a fileira inteira; `reflected`: foi a própria Devastação, devolvida por um Reflect. */
   | { type: 'RowDevastated'; player: PlayerId; row: RowName; cards: NumCard[]; reflected: boolean }
   /** A Devastação de `player` não aconteceu: Reflect contra Reflect, ou o Reflect contra quem está sob Defesa Absoluta. */
-  | { type: 'DevastationCanceled'; player: PlayerId; reason: 'REFLECT_CLASH' | 'ABSOLUTE_DEFENSE' }
+  | { type: 'DevastationCanceled'; player: PlayerId; reason: 'REFLECT_CLASH' | 'ABSOLUTE_DEFENSE' | 'FROZEN' }
   /** Roubo (E3): `player` levou `card` da fileira `fromRow` de `from` para a própria `toRow`, gastando `ace` (`as` com o Selvagem). */
   | { type: 'CardStolen'; player: PlayerId; from: PlayerId; card: NumCard; fromRow: RowName; toRow: RowName; ace: SpecialCard; as?: 'A' }
   /**
@@ -527,7 +554,7 @@ export type GameEvent =
    * A carta da frente que fica (decisoes.md 2026-11-30 (1)): `EMPTY_DEFENSE`, a do Ataque de quem atacou a Defesa vazia; `NO_ATTACK`, a
    * da Defesa do oponente quando o turno acaba com o Ataque vazio. Só o aviso: o estado não muda.
    */
-  | { type: 'RowCardKept'; player: PlayerId; row: RowName; card: NumCard; reason: 'EMPTY_DEFENSE' | 'NO_ATTACK' }
+  | { type: 'RowCardKept'; player: PlayerId; row: RowName; card: NumCard; reason: 'EMPTY_DEFENSE' | 'NO_ATTACK' | 'FROZEN' }
   | { type: 'QuadFormed'; player: PlayerId; quad: Quad }
   | { type: 'QuadBroken'; player: PlayerId; quad: Quad }
   /** A quina se desfez: o prêmio numérico preso a ela volta ao cemitério, sem cura. */
@@ -557,6 +584,14 @@ export type GameEvent =
   | { type: 'AbsoluteDefenseStarted'; player: PlayerId }
   | { type: 'AbsoluteDefenseEnded'; player: PlayerId }
   | ({ type: 'InitiativeDecided' } & InitiativeDecision)
+  /** `target`: quem recebe o efeito (o próprio `player` no Congelamento e na Purificação). `row`: a fileira congelada. */
+  | { type: 'EffectCast'; player: PlayerId; target: PlayerId; effect: EffectName; cards: SpecialCard[]; row?: RowName }
+  /** O Veneno no começo da rodada de Ataque. `damage` é o que saiu de fato (a vida para em 1); `left`, as rodadas que faltam. */
+  | { type: 'PoisonTicked'; player: PlayerId; damage: number; left: number }
+  /** A Morte no começo da rodada de Ataque: as cartas que perderam 1 e, delas, as que foram ao cemitério (com o valor 0). */
+  | { type: 'DeathTicked'; player: PlayerId; cards: string[]; dead: NumCard[]; left: number }
+  /** Um efeito acabou, no prazo ou pela Purificação. No Congelamento, `dead` são as cartas em 0 que ele segurava. */
+  | { type: 'EffectEnded'; player: PlayerId; effect: EffectName; reason: 'TIME' | 'PURIFIED'; row?: RowName; dead?: NumCard[] }
   | { type: 'Exodia'; player: PlayerId }
   | { type: 'GameOver'; result: GameResult };
 
@@ -585,6 +620,8 @@ export type RuleErrorCode =
   | 'QUAD_PROTECTED'
   | 'ATTACK_ROW_EMPTY'
   | 'ATTACK_ROW_NOT_EMPTY'
+  | 'SILENCED'
+  | 'ROW_FROZEN'
   | 'HAND_LIMIT';
 
 export interface RuleError {
@@ -619,6 +656,8 @@ export interface PublicPlayer {
   absoluteDefense: boolean;
   /** O Ataque Absoluto dos J de agora já foi usado (regras 27). Só existe quando verdadeiro. */
   absoluteSpent?: boolean;
+  /** Os efeitos ativos neste jogador, à vista dos dois. */
+  effects?: PlayerEffects;
   /** Defende nesta rodada de Ataque (regras 16). Só existe quando verdadeiro. */
   defending?: boolean;
   quads: Quad[];

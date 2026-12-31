@@ -1,10 +1,11 @@
 import { buffBlock } from './buff-block.ts';
+import { EFFECT_PAIR, HOSTILE_EFFECTS, hasBadEffect, isFrozen, isSilenced } from './effects.ts';
 import { guardLimit, openingLimit, openingRoom, openingSpecialsOn } from './opening.ts';
 import { discardsOwed } from './config.ts';
 import { canExtraDraw } from './extra-draw.ts';
 import { canCollectSpecial, specialResurrectionChoices } from './mausoleum.ts';
 import { graveyardIsBlocked, resurrectionRows } from './quads.ts';
-import type { Action, Destination, EquipSpecial, PlayerView, ReactionTrigger, RowName, SpecialCard, SpecialKind } from './types.ts';
+import type { Action, Destination, EffectName, EquipSpecial, PlayerView, ReactionTrigger, RowName, SpecialCard, SpecialKind } from './types.ts';
 
 const firstOf = (cards: SpecialCard[], kind: SpecialKind): SpecialCard | undefined => cards.find((c) => c.kind === kind);
 const defined = (c: SpecialCard | undefined): c is SpecialCard => c !== undefined;
@@ -32,9 +33,9 @@ export function superStealsOn(view: PlayerView, role: 'J' | 'Q'): Action[] {
   return zone.map((t) => ({ type: 'SUPER_STEAL', aceIds, targetId: t.id }));
 }
 
-function reflectCombos(hand: SpecialCard[]): Array<{ k: string; j: string; q: string }> {
+function reflectCombos({ hand, effects }: PlayerView['self']): Array<{ k: string; j: string; q: string }> {
   const k = firstOf(hand, 'K');
-  if (!k) return [];
+  if (!k || isSilenced({ effects })) return [];
   const wilds = hand.filter((c) => c.kind === 'WILD').slice(0, 2);
   const js = [firstOf(hand, 'J'), ...wilds].filter(defined);
   const qs = [firstOf(hand, 'Q'), ...wilds].filter(defined);
@@ -65,9 +66,13 @@ function devastationCombos(hand: SpecialCard[], x: 'J' | 'Q'): Array<{ k: string
 
 const REPLACE_OR_DISCARD: readonly Destination[] = ['REPLACE_LAST_ATK', 'REPLACE_LAST_DEF', 'DISCARD'];
 
+/** A troca tiraria carta de uma fileira congelada. */
+const leavesFrozenRow = (self: PlayerView['self'], to: Destination): boolean =>
+  (to === 'REPLACE_LAST_ATK' && isFrozen(self, 'ATK')) || (to === 'REPLACE_LAST_DEF' && isFrozen(self, 'DEF'));
+
 /** O que a regra (spec §1.4) deixa para uma carta com `atk` e `def` cartas nas fileiras: fileira com vaga; as duas cheias, trocar ou descartar. */
-function allowedDestinations(limit: number, atk: number, def: number): readonly Destination[] {
-  if (atk >= limit && def >= limit) return REPLACE_OR_DISCARD;
+function allowedDestinations(limit: number, atk: number, def: number, self: PlayerView['self']): readonly Destination[] {
+  if (atk >= limit && def >= limit) return REPLACE_OR_DISCARD.filter((to) => !leavesFrozenRow(self, to));
   return [...(atk < limit ? ['ATK' as const] : []), ...(def < limit ? ['DEF' as const] : [])];
 }
 
@@ -82,11 +87,11 @@ export function nextEquipDestinations(view: PlayerView, chosen: readonly Destina
   let atk = view.self.attackRow.length;
   let def = view.self.defenseRow.length;
   for (const destination of chosen) {
-    if (!allowedDestinations(limit, atk, def).includes(destination)) return [];
+    if (!allowedDestinations(limit, atk, def, view.self).includes(destination)) return [];
     if (destination === 'ATK') atk += 1;
     if (destination === 'DEF') def += 1;
   }
-  return [...allowedDestinations(limit, atk, def)];
+  return [...allowedDestinations(limit, atk, def, view.self)];
 }
 
 /**
@@ -110,6 +115,7 @@ function equipOptions(view: PlayerView): Destination[][] {
       for (let toAtk = 0; toAtk <= rest; toAtk++) {
         for (let toDef = 0; toDef <= rest; toDef++) {
           if (toAtk === toDef && toAtk < rest) continue;
+          if ((toAtk < rest && isFrozen(view.self, 'ATK')) || (toDef < rest && isFrozen(view.self, 'DEF'))) continue;
           const tail = Array.from({ length: rest }, (): Destination => 'DISCARD');
           if (toAtk < rest) tail[toAtk] = 'REPLACE_LAST_ATK';
           if (toDef < rest) tail[toDef] = 'REPLACE_LAST_DEF';
@@ -196,6 +202,28 @@ function fusionOptions(view: PlayerView): Action[] {
   return actions;
 }
 
+/** Os efeitos que a mão lança: uma ação por composição do par (com e sem Selvagem) e, no Congelamento, por fileira. */
+function effectOptions({ self, opponent, config }: PlayerView): Action[] {
+  if (config.effects === undefined) return [];
+  const actions: Action[] = [];
+  const wilds = self.hand.filter((c) => c.kind === 'WILD').slice(0, 2);
+  const makers = (role: SpecialKind): SpecialCard[] => [firstOf(self.hand, role), ...(role === 'K' ? [] : wilds)].filter(defined);
+  for (const effect of Object.keys(EFFECT_PAIR) as EffectName[]) {
+    if (effect === 'PURIFY' ? !hasBadEffect(self) : isSilenced(self)) continue;
+    if (HOSTILE_EFFECTS.has(effect) && opponent.absoluteDefense) continue;
+    const [first, second] = EFFECT_PAIR[effect];
+    for (const a of makers(first)) {
+      for (const b of makers(second)) {
+        if (a.id === b.id) continue;
+        const cast = { type: 'CAST_EFFECT' as const, effect, cardIds: [a.id, b.id] as [string, string] };
+        if (effect === 'FREEZE') actions.push({ ...cast, row: 'ATK' }, { ...cast, row: 'DEF' });
+        else actions.push(cast);
+      }
+    }
+  }
+  return actions;
+}
+
 function mainOptions(view: PlayerView): Action[] {
   const { self, opponent } = view;
   const actions: Action[] = [];
@@ -223,11 +251,12 @@ function mainOptions(view: PlayerView): Action[] {
     }
   }
   actions.push(...resurrectOptions(view));
-  actions.push(...fusionOptions(view));
+  const silenced = isSilenced(self);
+  if (!silenced) actions.push(...fusionOptions(view));
   // Devastação (F3), depois da Ressurreição: contra Defesa Absoluta não vale, e só contra fileira com carta.
-  if (!opponent.absoluteDefense) {
+  if (!opponent.absoluteDefense && !silenced) {
     for (const [row, x] of [['ATK', 'J'], ['DEF', 'Q']] as const) {
-      if ((row === 'ATK' ? opponent.attackRow : opponent.defenseRow).length === 0) continue;
+      if ((row === 'ATK' ? opponent.attackRow : opponent.defenseRow).length === 0 || isFrozen(opponent, row)) continue;
       for (const c of devastationCombos(self.hand, x)) actions.push({ type: 'DEVASTATE', kId: c.k, aId: c.a, xId: c.x, row });
     }
   }
@@ -235,22 +264,28 @@ function mainOptions(view: PlayerView): Action[] {
   // fileira, cartas de mesmo valor dão o mesmo efeito (o naipe não conta): a lista traz a primeira, e o motor aceita qualquer uma.
   const thief = firstOf(self.hand, 'A') ?? firstOf(self.hand, 'WILD');
   if (thief && !opponent.absoluteDefense) {
-    for (const cards of [opponent.attackRow, opponent.defenseRow]) {
+    // A sua fileira congelada e cheia não recebe: a roubada iria para a outra, e o destino sai uma vez só. Com as duas assim, ficam os dois.
+    const stuck = (row: RowName): boolean => isFrozen(self, row) && (row === 'ATK' ? self.attackRow : self.defenseRow).length >= view.config.rowLimit;
+    const open = (['ATK', 'DEF'] as const).filter((row) => !stuck(row));
+    const into = open.length > 0 ? open : (['ATK', 'DEF'] as const);
+    for (const [from, cards] of [['ATK', opponent.attackRow], ['DEF', opponent.defenseRow]] as const) {
+      if (isFrozen(opponent, from)) continue;
       const seen = new Set<number>();
       for (const card of cards) {
         if (seen.has(card.value)) continue;
         seen.add(card.value);
-        for (const row of ['ATK', 'DEF'] as const) actions.push({ type: 'STEAL', cardId: thief.id, targetId: card.id, row });
+        for (const row of into) actions.push({ type: 'STEAL', cardId: thief.id, targetId: card.id, row });
       }
     }
   }
   // Roubo S+ (spec 2026-12-03-roubo-s-mais §4): uma ação por J ou Q dele cuja zona sua do mesmo papel tem vaga. O escudo dele barra.
-  if (!opponent.absoluteDefense) {
+  if (!opponent.absoluteDefense && !silenced) {
     for (const role of ['J', 'Q'] as const) {
       const mine = role === 'J' ? self.attackBuffs : self.defenseBuffs;
       if (mine.length < view.config.buffLimit) actions.push(...superStealsOn(view, role));
     }
   }
+  actions.push(...effectOptions(view));
   if (canExtraDraw(view)) actions.push({ type: 'EXTRA_DRAW' });
   actions.push(self.attackRow.length > 0 ? { type: 'DECLARE_ATTACK' } : { type: 'END_TURN' });
   return actions;
@@ -260,12 +295,12 @@ function reactionOptions(view: PlayerView, trigger: ReactionTrigger): Action[] {
   const { self, opponent } = view;
   const actions: Action[] = [{ type: 'PASS' }];
   if (trigger === 'REFLECT_PLAYED') {
-    for (const c of reflectCombos(self.hand)) actions.push({ type: 'CANCEL_REFLECT', kId: c.k, jId: c.j, qId: c.q });
+    for (const c of reflectCombos(self)) actions.push({ type: 'CANCEL_REFLECT', kId: c.k, jId: c.j, qId: c.q });
     return actions;
   }
   if (trigger === 'DEVASTATION') {
     // Contra a Devastação, só o Reflect responde (F3).
-    for (const c of reflectCombos(self.hand)) actions.push({ type: 'REFLECT', kId: c.k, jId: c.j, qId: c.q });
+    for (const c of reflectCombos(self)) actions.push({ type: 'REFLECT', kId: c.k, jId: c.j, qId: c.q });
     return actions;
   }
   if (!opponent.absoluteDefense) {
@@ -278,7 +313,7 @@ function reactionOptions(view: PlayerView, trigger: ReactionTrigger): Action[] {
   }
   // O Reflect responde ao ataque (F2), também contra um atacante sob Defesa Absoluta, que o anula mas não o impede.
   if (trigger === 'ATTACK') {
-    for (const c of reflectCombos(self.hand)) actions.push({ type: 'REFLECT', kId: c.k, jId: c.j, qId: c.q });
+    for (const c of reflectCombos(self)) actions.push({ type: 'REFLECT', kId: c.k, jId: c.j, qId: c.q });
   }
   return actions;
 }

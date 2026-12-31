@@ -785,7 +785,7 @@ export interface OutcomeNames {
 }
 
 /** A dica do cadeado da carta que fica (regra 8, decisoes.md 2026-11-30 (3)): só o motivo. */
-export const KEPT_TEXT = { EMPTY_DEFENSE: 'Defesa vazia: a carta fica.', NO_ATTACK: 'Sem ataque: a carta fica.' } as const;
+export const KEPT_TEXT = { EMPTY_DEFENSE: 'Defesa vazia: a carta fica.', NO_ATTACK: 'Sem ataque: a carta fica.', FROZEN: 'Fileira congelada: a carta fica.' } as const;
 export const END_EYEBROW = 'Fim da partida';
 /** O nome da faixa em que o painel de fim se recolhe. */
 export const END_RESULT_LABEL = 'Resultado da partida';

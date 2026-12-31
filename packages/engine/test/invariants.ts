@@ -1,4 +1,5 @@
 import { totalCards } from '../src/deck.ts';
+import { isFrozen } from '../src/effects.ts';
 import { currentTrios } from '../src/extra-draw.ts';
 import { OPENING_ROUNDS } from '../src/opening.ts';
 import { legalActions } from '../src/legal-actions.ts';
@@ -29,6 +30,14 @@ export function checkInvariants(before: GameState, after: GameState, events: Gam
     if (p.guard.length > guardLimit(after.config)) throw new Error('Guarda acima do limite');
     // Regras 27: o Absoluto só fica "usado" enquanto os 4 J estão na mesa; com menos, o próximo 4º J arma de novo.
     if (p.absoluteSpent && p.attackBuffs.length < after.config.buffLimit) throw new Error('Absoluto usado sem os 4 J');
+  }
+  // Os efeitos: o valor da face só acompanha a carta que a Morte baixou em campo, e a que chegou a 0 só fica no gelo.
+  for (const card of [...after.deck, ...after.graveyard]) if (card.kind === 'NUM' && card.printed !== undefined) throw new Error('carta gasta fora do campo');
+  for (const p of after.players) {
+    for (const row of ['ATK', 'DEF'] as const) {
+      const zero = (row === 'ATK' ? p.attackRow : p.defenseRow).some((c) => (c.value as number) <= 0);
+      if (zero && !isFrozen(p, row)) throw new Error('carta em 0 fora do gelo');
+    }
   }
   // A janela da fusão não depende de quadra nem da trava: a jogada dela é a coleta de uma especial (os Ases fundidos já estão na pilha).
   if (after.phase.kind === 'RESURRECTION') {

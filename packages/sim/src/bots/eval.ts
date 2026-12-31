@@ -60,6 +60,61 @@ export function boardScore(self: PublicPlayer, opponent: PublicPlayer): number {
   return net(self, opponent) - net(opponent, self);
 }
 
+/** O que a Morte ainda tira da mesa de `p` em `rounds` rodadas, por alto: cada carta perde 1 por rodada, com o multiplicador da fileira dela. */
+const deathLoss = (p: PublicPlayer, rounds: number): number =>
+  ((p.attackRow.length * (1 + p.attackBuffs.length) + p.defenseRow.length * (1 + p.defenseBuffs.length)) * rounds) / 2;
+
+/** O que o Veneno ainda tira de `p` em `rounds` rodadas: a vida para em 1. */
+const poisonLoss = (p: PublicPlayer, rounds: number, damage: number): number => Math.min(p.hp - 1, damage * rounds);
+
+/** O que o Veneno e a Morte ativos em `p` ainda lhe custam: o rollout do Difícil para antes de eles acabarem. */
+export function pendingLoss(p: PublicPlayer, config: Pick<RulesConfig, 'effects'>): number {
+  if (config.effects === undefined || p.effects === undefined) return 0;
+  return poisonLoss(p, p.effects.poison ?? 0, config.effects.poison.damage) + deathLoss(p, p.effects.death ?? 0);
+}
+
+/**
+ * O que rende lançar um efeito agora, em pontos de vitória contra a jogada de sempre com as mesmas cartas. Os valores são os medidos por
+ * `scripts/medir-efeitos.ts`, que joga cada lançamento até o fim da partida. Quase tudo depende de a mesa estar travada: enquanto um golpe
+ * passa, o J, a Q, o K e o Ás rendem mais sozinhos.
+ */
+export function effectValue(view: PlayerView, action: Extract<Action, { type: 'CAST_EFFECT' }>): number {
+  const { self, opponent, config } = view;
+  const rules = config.effects;
+  if (rules === undefined) return -Infinity;
+  const theirs = opponent.effects ?? {};
+  const mine = attackPower(self) - defensePower(opponent);
+  const locked = mine <= 0 && attackPower(opponent) <= defensePower(self);
+  const holds = (kind: SpecialCard['kind']) => self.hand.some((c) => c.kind === kind);
+  switch (action.effect) {
+    case 'POISON': {
+      // Lançar de novo só renova: conta as rodadas a mais.
+      const loss = poisonLoss(opponent, rules.poison.rounds - (theirs.poison ?? 0), rules.poison.damage);
+      return locked && loss >= 60 ? loss / 15 : -8;
+    }
+    case 'DEATH': {
+      // Só com o oponente já ferido, eu inteiro e nenhum golpe bom na mão.
+      if (self.hp <= 140 || opponent.hp > 265 || hpDamage(self, opponent, config.buffLimit) > 30) return -7;
+      return Math.min(4, deathLoss(opponent, rules.death.rounds - (theirs.death ?? 0)) / 20);
+    }
+    case 'SILENCE':
+      if ((theirs.silence ?? 0) > 1) return -7;
+      // O Ataque Absoluto que ele não dá, e que passaria pela minha Guarda.
+      if (absoluteAttackArmed(opponent, config)) return 5;
+      return mine <= -12 && holds('A') ? 3.5 : -7;
+    case 'FREEZE': {
+      const left = (action.row && self.effects?.freeze?.[action.row]) ?? 0;
+      if (left > 1 || !locked || holds('J')) return -8;
+      return (holds('K') ? 7 : 2) + (action.row === 'DEF' ? 0.5 : 0);
+    }
+    case 'PURIFY': {
+      // Preso no Silêncio com os 4 J prontos, ela solta o Ataque Absoluto.
+      if ((self.effects?.silence ?? 0) > 0 && self.attackBuffs.length >= config.buffLimit && self.absoluteSpent !== true) return 5;
+      return pendingLoss(self, config) >= (self.guard.length > 0 ? 140 : 100) ? 3 : -4;
+    }
+  }
+}
+
 /** Campo depois do `EQUIP`: as numéricas nos destinos e as especiais do começo (regras 19, 25 e 26) nos Bônus e na Guarda. */
 export function placeEquip(view: PlayerView, action: Extract<Action, { type: 'EQUIP' }>): PlayerView['self'] {
   const placed = placeAll(view.self, view.self.pending, action.destinations);

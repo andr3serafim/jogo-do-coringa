@@ -1,3 +1,4 @@
+import { isSilenced } from '../effects.ts';
 import { fail } from '../errors.ts';
 import { setTurnOrder, startTurn } from '../flow.ts';
 import { getPlayer } from '../state.ts';
@@ -30,7 +31,10 @@ export function handleChooseOrder(s: GameState, playerId: PlayerId, first: boole
 export function handleDefend(s: GameState, playerId: PlayerId, ev: GameEvent[]): void {
   if (s.config.defendChoice !== true) fail('INVALID_ACTION', 'Defender não existe nesta versão das regras');
   requireOrderChoice(s, playerId);
-  getPlayer(s, playerId).defending = true;
+  const p = getPlayer(s, playerId);
+  p.defending = true;
+  // Defender conta como um turno do Silêncio que já valia na escolha.
+  if (isSilenced(p)) p.defendedSilenced = true;
   setTurnOrder(s, false);
   ev.push({ type: 'OrderChosen', player: playerId, first: false, defend: true, turnOrder: [...s.turnOrder] });
   startTurn(s, 0, ev);
