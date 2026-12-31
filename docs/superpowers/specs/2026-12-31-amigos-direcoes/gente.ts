@@ -34,6 +34,7 @@ const LISTA: Pessoa[] = [
   p('nina', 'Nina', 12, { aberta: true, codigo: '7HTR4WPN' }),
   p('juca', 'Juca', 5, { codigo: 'M3XK9TQD' }),
   p('rafa', 'Rafa', 18),
+  p('duda77', 'Duda77', 14, { aberta: true }),
   p('zeca', 'Zeca', 28, { aberta: true }),
   p('aparecida', 'Maria Aparecida Lima', 9),
 ];

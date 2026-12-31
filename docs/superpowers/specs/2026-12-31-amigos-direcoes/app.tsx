@@ -19,6 +19,7 @@ import { GROUPS, medalText } from '@web/model/achievements-copy.ts';
 import { CLOSED_TITLE } from '@web/model/invite-copy.ts';
 import { ownedItems } from '@web/model/items.ts';
 import { rankLevelText } from '@web/model/progress-copy.ts';
+import { rankOf } from '@web/model/ranks.ts';
 import { safeStore } from '@web/model/storage.ts';
 import { AccountContext } from '@web/ui/account-context.ts';
 import { Medal } from '@web/ui/achievements/Medal.tsx';
@@ -58,7 +59,8 @@ const retratoDe = (raca: string): string | undefined => Object.entries(RETRATOS)
 type Tela = 'amigos' | 'adicionar' | 'perfil' | 'inicio' | 'sala' | 'fechado' | 'fim' | 'jogar' | 'privacidade' | 'desenhos';
 type Amizade = 'pedir' | 'enviado' | 'aceitar' | 'amigos' | 'nada' | 'falhou';
 interface Pedido { id: string; nota: string }
-interface Convite { id: string; vida: number; nota: string; fechado?: boolean }
+/** `aceitou`: é o que você mandou, e o amigo já está na sala. */
+interface Convite { id: string; vida: number; nota: string; aceitou?: boolean }
 interface Mundo {
   tela: Tela;
   conta: 'ok' | 'sem' | 'bloqueada';
@@ -68,6 +70,12 @@ interface Mundo {
   enviados: Pedido[];
   bloqueados: string[];
   convites: Convite[];
+  /** Os que você mandou, com a sala ainda aberta. */
+  mandados: Convite[];
+  /** Quem já tem cem amigos do lado de lá. */
+  cheios: string[];
+  /** A alternativa: uma chave que desliga tudo. `null`: não existe. */
+  geral: boolean | null;
   /** As duas chaves: ser achado pelo apelido e receber pedido de quem veio da Busca. */
   apelido: boolean;
   busca: boolean;
@@ -80,16 +88,17 @@ interface Mundo {
   quem: string;
   janela: { tipo: 'desafiar' | 'remover' | 'bloquear' | 'codigo'; id?: string } | null;
   recado: { texto: string; bloquear?: string } | null;
-  sala: { id: string; vida: number; dentro: boolean };
+  sala: { id: string; vida: number; dentro: boolean; minha?: boolean; fora?: boolean };
   fim: { com: 'curto' | 'longo'; amizade: Amizade; cheio?: boolean; perdeu?: boolean; wo?: boolean; lugar?: 'placar' | 'botoes' };
   entrada: 'medalhao' | 'foto';
   menu: boolean;
   rola: string | null;
 }
 const BASE: Mundo = {
-  tela: 'amigos', conta: 'ok', estado: 'pronto', amigos: SETE, recebidos: [], enviados: [], bloqueados: [], convites: [], apelido: false, busca: false, perguntar: false, codigo: EU.codigo,
+  tela: 'amigos', conta: 'ok', estado: 'pronto', amigos: SETE, recebidos: [], enviados: [], bloqueados: [], convites: [], mandados: [], cheios: [], geral: null, apelido: false, busca: false, perguntar: false, codigo: EU.codigo,
   campo: '', procurou: null, gasto: false, quem: 'caio', janela: null, recado: null, sala: { id: 'caio', vida: 300, dentro: false }, fim: { com: 'curto', amizade: 'pedir' }, entrada: 'medalhao', menu: false, rola: null,
 };
+const CHEIO = (nome: string): string => `${nome} já tem 100 amigos. O pedido fica aqui: tente de novo outro dia.`;
 const PEDIDOS: Pedido[] = [{ id: 'nina', nota: 'Pelo seu código, hoje' }, { id: 'aparecida', nota: 'Vocês jogaram ontem' }];
 const ENVIADO: Pedido[] = [{ id: 'zeca', nota: 'Enviado ontem' }];
 const CONVITE: Convite = { id: 'caio', vida: 300, nota: 'agora há pouco' };
@@ -97,8 +106,8 @@ const CHEIA: Partial<Mundo> = { recebidos: PEDIDOS, enviados: ENVIADO, bloqueado
 
 const CENAS: Record<string, Record<string, Partial<Mundo>>> = {
   Amigos: {
-    'Com pedidos': CHEIA, 'Sem pedidos': {}, 'Primeira visita': { amigos: [], perguntar: true }, 'Ninguém ainda': { amigos: [] }, 'Com um convite': { convites: [CONVITE], recebidos: PEDIDOS.slice(0, 1) },
-    'Quem pode te achar': { bloqueados: ['rafa'], rola: 'chaves' }, 'Cem amigos': { amigos: CEM, recebidos: PEDIDOS.slice(0, 1) }, Carregando: { estado: 'carregando' }, 'Sem conexão': { estado: 'falhou' }, 'Sem conta': { conta: 'sem' }, 'Conta bloqueada': { conta: 'bloqueada' },
+    'Com pedidos': CHEIA, 'Sem pedidos': {}, 'Primeira visita': { amigos: [], perguntar: true }, 'Ninguém ainda': { amigos: [] }, 'Com convites': { convites: [CONVITE], mandados: [{ id: 'teo', vida: 500, nota: 'enviado há 2 h' }], recebidos: PEDIDOS.slice(0, 1) },
+    'Quem pode te achar': { bloqueados: ['rafa'], rola: 'chaves' }, 'Alternativa: chave geral': { geral: true, rola: 'chaves' }, 'O outro está cheio': { recebidos: PEDIDOS, cheios: ['nina'], recado: { texto: CHEIO('Nina') } }, 'Cem amigos': { amigos: CEM, recebidos: PEDIDOS.slice(0, 1) }, Carregando: { estado: 'carregando' }, 'Sem conexão': { estado: 'falhou' }, 'Sem conta': { conta: 'sem' }, 'Conta bloqueada': { conta: 'bloqueada' },
   },
   Adicionar: {
     'O seu código': {}, 'Achou pelo apelido': { campo: 'zeca', procurou: 'zeca' }, 'Achou pelo código': { campo: '7HTR 4WPN', procurou: '7HTR 4WPN' }, 'Pedido enviado': { campo: 'zeca', procurou: 'zeca', enviados: ENVIADO },
@@ -110,7 +119,7 @@ const CENAS: Record<string, Record<string, Partial<Mundo>>> = {
   },
   Convite: {
     'Desafiar um amigo': { janela: { tipo: 'desafiar', id: 'caio' } }, 'Convite enviado': { tela: 'sala' }, 'Chegou no Início': { tela: 'inicio', convites: [CONVITE] }, 'Chegaram dois': { tela: 'inicio', convites: [CONVITE, { id: 'bartolomeu', vida: 500, nota: 'há 6 min' }] },
-    'Aceitou': { tela: 'sala', sala: { id: 'caio', vida: 300, dentro: true } }, 'A sala já fechou': { tela: 'fechado' }, 'Chegou noutra tela': { tela: 'adicionar', convites: [CONVITE] }, 'Em Jogar online': { tela: 'jogar', rola: 'amigo' },
+    'Você aceitou': { tela: 'sala', sala: { id: 'caio', vida: 300, dentro: true } }, 'Quem convidou saiu': { tela: 'sala', sala: { id: 'caio', vida: 300, dentro: true, fora: true } }, 'O amigo aceitou o seu': { tela: 'inicio', convites: [{ ...CONVITE, aceitou: true }] }, 'A sala já fechou': { tela: 'fechado' }, 'Chegou noutra tela': { tela: 'adicionar', convites: [CONVITE] }, 'Em Jogar online': { tela: 'jogar', rola: 'amigo' },
   },
   'Fim da partida': {
     'Pedir amizade': {}, 'Pedido enviado': { fim: { com: 'curto', amizade: 'enviado' } }, 'Já te pediu': { fim: { com: 'curto', amizade: 'aceitar' } }, 'Aceitou agora': { fim: { com: 'curto', amizade: 'amigos' } }, 'Sem o botão': { fim: { com: 'curto', amizade: 'nada' } },
@@ -129,7 +138,7 @@ const sem = <T extends { id: string } | string>(lista: T[], id: string): T[] => 
 
 /** O que cada gesto faz no mundo. */
 const FAZ = {
-  aceitar: (m: Mundo, id: string): Partial<Mundo> => (m.amigos.length >= 100
+  aceitar: (m: Mundo, id: string): Partial<Mundo> => (m.cheios.includes(id) ? { recado: { texto: CHEIO(de(id).nome) } } : m.amigos.length >= 100
     ? { recado: { texto: `Você já tem 100 amigos. Para aceitar ${de(id).nome}, remova alguém antes.` } }
     : { amigos: [...m.amigos, id].sort((a, b) => de(a).nome.localeCompare(de(b).nome)), recebidos: sem(m.recebidos, id), recado: { texto: `Você e ${de(id).nome} agora são amigos.` } }),
   recusar: (m: Mundo, id: string): Partial<Mundo> => ({ recebidos: sem(m.recebidos, id), recado: { texto: `Pedido recusado. ${de(id).nome} não recebe aviso.`, bloquear: id } }),
@@ -205,8 +214,11 @@ function Recado({ m, muda }: Props) {
 function Chaves({ m, muda }: Props) {
   return (
     <>
+      {m.geral === null ? null : <MenuSwitch label="Receber pedidos de amizade" checked={m.geral} onChange={(geral) => muda({ geral })} hint={m.geral ? 'Desligada, ninguém consegue te pedir amizade, nem com o seu código.' : 'Ninguém consegue te pedir amizade, nem com o seu código. Você ainda pode pedir.'} />}
+      {m.geral === false ? null : <>
       <MenuSwitch label="Achar pelo apelido" checked={m.apelido} onChange={(apelido) => muda({ apelido })} hint="Quem digitar o seu apelido inteiro vê o seu nível e a sua patente, e pode pedir amizade." />
       <MenuSwitch label="Pedidos de quem veio da Busca" checked={m.busca} onChange={(busca) => muda({ busca })} hint="Quem jogar com você em “Buscar oponente” pode pedir amizade no fim da partida." />
+      </>}
     </>
   );
 }
@@ -225,7 +237,22 @@ function PainelConvites({ m, muda }: Props) {
     </MenuPanel>
   );
 }
-const aceitaConvite = (m: Mundo, { id, vida, fechado }: Convite): Partial<Mundo> => ({ convites: sem(m.convites, id), ...(fechado ? { tela: 'fechado' as const } : { tela: 'sala' as const, sala: { id, vida, dentro: true } }) });
+const aceitaConvite = (m: Mundo, { id, vida, aceitou }: Convite): Partial<Mundo> => ({ convites: sem(m.convites, id), tela: 'sala', sala: { id, vida, dentro: true, minha: aceitou } });
+
+function PainelMandados({ m, muda }: Props) {
+  return (
+    <MenuPanel title="Convite que você mandou">
+      <ul className="am-lista">
+        {m.mandados.map(({ id, vida, nota }) => (
+          <Linha key={id} p={de(id)} nota={`${vida} de vida, ${nota}`}>
+            <StampButton size="small" tone="gold" onClick={() => muda({ tela: 'sala', sala: { id, vida, dentro: false } })}>Abrir a sala</StampButton>
+            <StampButton size="small" onClick={() => muda({ mandados: sem(m.mandados, id), recado: { texto: 'Convite desfeito, e a sala, fechada.' } })}>Desfazer</StampButton>
+          </Linha>
+        ))}
+      </ul>
+    </MenuPanel>
+  );
+}
 
 function Amigos({ m, muda }: Props) {
   const [todos, setTodos] = useState(false);
@@ -249,6 +276,7 @@ function Amigos({ m, muda }: Props) {
         </MenuPanel>
       ) : null}
       {m.convites.length === 0 ? null : <PainelConvites m={m} muda={muda} />}
+      {m.mandados.length === 0 ? null : <PainelMandados m={m} muda={muda} />}
       {m.recebidos.length === 0 ? null : (
         <MenuPanel title={m.recebidos.length === 1 ? 'Pedido de amizade' : 'Pedidos de amizade'}>
           <ul className="am-lista">
@@ -291,7 +319,7 @@ function Amigos({ m, muda }: Props) {
       {m.perguntar ? null : (
         <div data-rola={m.rola === 'chaves' ? '' : undefined}>
           <MenuPanel title="Quem pode te achar" order={3}>
-            <p>Quem tem o seu código, ou jogou com você numa sala por link, sempre pode pedir. Você decide se aceita.</p>
+            {m.geral === false ? null : <p>Quem tem o seu código, ou jogou com você numa sala por link, {m.geral === null ? 'sempre pode' : 'pode'} pedir. Você decide se aceita.</p>}
             <Chaves m={m} muda={muda} />
             {m.bloqueados.length === 0 ? null : (
               <details className="mo-extrato" open={m.rola === 'chaves'}>
@@ -319,7 +347,9 @@ function Achado({ m, muda }: Props) {
   const texto = m.procurou!;
   const limpo = chave(texto);
   if (limpo === chave(m.codigo) || limpo === chave(EU.nome)) return <p className="am-resposta">Este é você. Mande o código a um amigo e espere o pedido chegar.</p>;
-  if (/^[a-z0-9]{6}$/.test(limpo) && /\d/.test(limpo)) {
+  const p = [...GENTE.values()].find((cada) => chave(cada.codigo) === limpo || (chave(cada.nome) === limpo && (cada.aberta || m.amigos.includes(cada.id) || m.recebidos.some(({ id }) => id === cada.id))));
+  // Um apelido pode parecer um código de sala: primeiro as pessoas.
+  if (p === undefined && /^[a-z0-9]{6}$/.test(limpo) && /\d/.test(limpo)) {
     return (
       <div className="am-resposta">
         <p>Este código é de uma sala, não de um amigo.</p>
@@ -327,7 +357,6 @@ function Achado({ m, muda }: Props) {
       </div>
     );
   }
-  const p = [...GENTE.values()].find((cada) => chave(cada.codigo) === limpo || (chave(cada.nome) === limpo && (cada.aberta || m.amigos.includes(cada.id) || m.recebidos.some(({ id }) => id === cada.id))));
   if (p === undefined || m.bloqueados.includes(p.id)) {
     return (
       <div className="am-resposta">
@@ -456,12 +485,11 @@ function Perfil({ m, muda }: Props) {
         </MenuPanel>
       </div>
       <MenuPanel title="Coleção" order={4}>
+        <ul className="am-molduras">
+          <li><LevelFrame level={p.nivel} size="sample" frame={null}>{null}</LevelFrame><b>{rankOf(p.nivel).name}</b><span>{p.moldura === null ? 'Em uso' : 'Insígnia'}</span></li>
+          {molduras.map(({ id, label }) => <li key={id}><LevelFrame level={p.nivel} size="sample" frame={id}>{null}</LevelFrame><b>{label}</b>{id === p.moldura ? <span>Em uso</span> : null}</li>)}
+        </ul>
         {itens.length === 0 ? <p>Nenhuma moldura nem título ainda.</p> : null}
-        {molduras.length === 0 ? null : (
-          <ul className="am-molduras">
-            {molduras.map(({ id, label }) => <li key={id}><LevelFrame level={p.nivel} size="sample" frame={id}>{null}</LevelFrame><b>{label}</b>{id === p.moldura ? <span>Em uso</span> : null}</li>)}
-          </ul>
-        )}
         {titulos.length === 0 ? null : <ul className="am-titulos">{titulos.map(({ id }) => <li key={id}><TitleRibbon title={id} />{id === p.titulo ? <span>Em uso</span> : null}</li>)}</ul>}
       </MenuPanel>
       {eu ? null : (
@@ -531,10 +559,10 @@ function Aviso({ m, muda }: Props) {
     <section aria-label="Convite para jogar" className="am-aviso">
       <div className="am-aviso-quem" role="status">
         <Foto p={p} size="medal" plate={false} />
-        <p><b>{p.nome} te desafiou!</b><small>{convite.vida} de vida, {convite.nota}</small></p>
+        {convite.aceitou ? <p><b>{p.nome} aceitou o desafio!</b><small>{convite.vida} de vida. A sala está aberta.</small></p> : <p><b>{p.nome} te desafiou!</b><small>{convite.vida} de vida, {convite.nota}</small></p>}
       </div>
       <div className="am-aviso-pe">
-        <StampButton size="small" tone="gold" onClick={() => muda(aceitaConvite(m, convite))}>Aceitar</StampButton>
+        <StampButton size="small" tone="gold" onClick={() => muda(aceitaConvite(m, convite))}>{convite.aceitou ? 'Entrar na sala' : 'Aceitar'}</StampButton>
         <StampButton size="small" onClick={() => muda({ convites: sem(m.convites, convite.id) })}>Agora não</StampButton>
       </div>
       {mais === 0 ? null : <a href="/amigos" className="am-aviso-mais">{mais === 1 ? 'E mais 1 convite' : `E mais ${mais} convites`}</a>}
@@ -543,14 +571,14 @@ function Aviso({ m, muda }: Props) {
 }
 
 /** A sala de espera, do jeito que a sessão do jogo a mostra. */
-function novaSala({ sala: { dentro, id, vida } }: Mundo, sai: () => void) {
+function novaSala({ sala: { dentro, id, vida, minha = !dentro, fora = false } }: Mundo, sai: () => void) {
   const ouve = new Set<() => void>();
-  const seat = (playerId: 'p1' | 'p2', nickname: string, ready: boolean) => ({ playerId, nickname, connected: true, ready, wantsRematch: false });
+  const seat = (playerId: 'p1' | 'p2', nickname: string, ready: boolean, connected = true) => ({ playerId, nickname, connected, ready, wantsRematch: false });
   const foto = (pronto: boolean) => ({
-    status: 'open', me: dentro ? 'p2' : 'p1',
-    room: { t: 'room', code: 'H7K2QP', status: 'LOBBY', seats: dentro ? [seat('p1', de(id).nome, false), seat('p2', EU.nome, pronto)] : [seat('p1', EU.nome, false)], score: { p1: 0, p2: 0 }, gameNo: 1, expiresAt: 0, hp: vida },
+    status: 'open', me: minha ? 'p1' : 'p2',
+    room: { t: 'room', code: 'H7K2QP', status: 'LOBBY', seats: !dentro ? [seat('p1', EU.nome, false)] : minha ? [seat('p1', EU.nome, pronto), seat('p2', de(id).nome, true)] : [seat('p1', de(id).nome, false, !fora), seat('p2', EU.nome, pronto)], score: { p1: 0, p2: 0 }, gameNo: 1, expiresAt: 0, hp: vida },
   });
-  let agora = foto(dentro);
+  let agora = foto(dentro && !minha);
   return { subscribe: (f: () => void) => { ouve.add(f); return () => void ouve.delete(f); }, snapshot: () => agora, ready: (pronto: boolean) => { agora = foto(pronto); ouve.forEach((avisa) => avisa()); }, leave: sai };
 }
 
@@ -559,7 +587,7 @@ function Sala({ m, muda }: Props) {
   const [presa] = useState(() => novaSala(m, () => muda({ tela: 'inicio' })));
   return (
     <Screen>
-      <Lobby session={presa as never} accepted={m.sala.dentro} />
+      <Lobby session={presa as never} accepted={m.sala.dentro && !m.sala.minha} />
       {m.sala.dentro ? null : (
         <Enxerto alvo="section[aria-label=Sala] > div">
           <Panel>
