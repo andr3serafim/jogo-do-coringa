@@ -108,6 +108,8 @@ export interface SeatSession {
   muted?: true;
   /** A conta de quem sentou (`null`: convidado). É dela o XP da partida, quem quer que esteja na conta depois. Falta nos assentos de antes. */
   owner?: string | null;
+  /** Primeira partida de quem nunca jogou: a mesa mostra as dicas. Fica no assento para sobreviver à recarga (o apelido, nessa hora, já existe). */
+  guided?: true;
 }
 
 const seatKey = (code: string): string => `coringa:sala:${code}`;
@@ -115,13 +117,14 @@ const seatKey = (code: string): string => `coringa:sala:${code}`;
 export function loadSeat(store: KeyValueStore, code: string): SeatSession | null {
   const value = readJson(store, seatKey(code));
   if (!isRecord(value)) return null;
-  const { token, playerId, nickname, lastSeq, muted, owner } = value;
+  const { token, playerId, nickname, lastSeq, muted, owner, guided } = value;
   if (typeof token !== 'string' || token === '') return null;
   if (typeof playerId !== 'string' || typeof nickname !== 'string') return null;
   const seat: SeatSession = { token, playerId, nickname };
   if (typeof lastSeq === 'number' && Number.isInteger(lastSeq) && lastSeq >= 0) seat.lastSeq = lastSeq;
   if (muted === true) seat.muted = true;
   if (owner === null || typeof owner === 'string') seat.owner = owner;
+  if (guided === true) seat.guided = true;
   return seat;
 }
 
@@ -295,6 +298,9 @@ export function loadTutorialState(store: KeyValueStore): TutorialState | null {
     return null;
   }
 }
+
+/** Nunca fez nem pulou o tutorial e nunca salvou um apelido. */
+export const neverPlayed = (store: KeyValueStore): boolean => loadTutorialState(store) === null && loadNickname(store) === '';
 
 export function saveTutorialState(store: KeyValueStore, state: TutorialState): void {
   writeValue(store, TUTORIAL_KEY, state);

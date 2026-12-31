@@ -4,7 +4,7 @@
 // O sorteio online não é controlável pela interface (e, mesmo com a semente do servidor de teste, os prazos correm no
 // relógio real), então nada aqui conta cartas: o que o jogador faz vem do que a tela oferece.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Locator, type Page, type WebSocketRoute } from '@playwright/test';
+import { expect, test, type BrowserContextOptions, type Locator, type Page, type WebSocketRoute } from '@playwright/test';
 import type { Rpc } from './bank-rpc.ts';
 
 // ---------------------------------------------------------------------------------------------
@@ -119,6 +119,16 @@ export async function expectWhollyInView(page: Page, places: Record<string, Loca
     expect(seen.clippedBy, `${what} (${seen.box}) está inteiro à vista`).toBeNull();
     expect(seen.covered, `o meio de ${what} (${seen.box}) não está coberto`).toBe(false);
   }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Quem abre o jogo
+
+/** O navegador de quem nunca jogou: o de sempre dos testes, sem a marca do tutorial pulado (`playwright.config.ts`). */
+export function noviceState(): BrowserContextOptions['storageState'] {
+  const state = test.info().project.use.storageState;
+  if (typeof state !== 'object') throw new Error('o storageState do playwright.config.ts mudou de forma');
+  return { ...state, origins: state.origins.map((one) => ({ ...one, localStorage: one.localStorage.filter(({ name }) => name !== 'coringa:tutorial') })) };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -312,7 +322,7 @@ export interface PlayOptions {
  * inteiro e lançaria (a falha intermitente do E2E online na CI), então ele tem prazo curto e o erro vira "nenhuma". Erros de
  * clique também.
  */
-async function playOnce(page: Page, options: PlayOptions): Promise<string | null> {
+export async function playOnce(page: Page, options: PlayOptions = {}): Promise<string | null> {
   const attempt = async (name: string, button: Locator): Promise<string | null> => {
     if (!(await button.isVisible())) return null;
     if (!(await button.isEnabled({ timeout: 1_000 }).catch(() => false))) return null;

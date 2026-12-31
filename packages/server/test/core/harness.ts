@@ -217,6 +217,15 @@ export class Harness {
     return { h, tokens: r.value.tokens };
   }
 
+  /** A partida 1 da sala da busca, que tem os prazos de sempre: os da sala por link são maiores (`TIMERS.firstGame`). */
+  static async playingMatched(): Promise<Room> {
+    const { h, tokens } = await Harness.matched();
+    const [p1, p2] = [h.open(), h.open()];
+    await h.send(p1, h.hello(tokens.p1));
+    await h.send(p2, h.hello(tokens.p2));
+    return { h, p1, p2, tokens };
+  }
+
   /** O lobby com os dois prontos: a partida já começou. */
   static async playing(seed?: string, gameSeed?: string, hp?: number): Promise<Room> {
     const room = await Harness.lobby(seed, gameSeed, hp);
@@ -233,11 +242,12 @@ export class Harness {
     const room = await Harness.lobby(seed);
     const record = room.h.core.record!;
     record.status = 'PLAYING';
-    record.gameNo = 1;
+    // A segunda partida: a primeira da sala por link tem os prazos maiores (`TIMERS.firstGame`), com testes próprios.
+    record.gameNo = 2;
     record.seq = 1;
     record.epoch = 1;
     record.game = {
-      gameNo: 1,
+      gameNo: 2,
       seed: 'semente-fixa',
       state,
       startedAt: room.h.now,

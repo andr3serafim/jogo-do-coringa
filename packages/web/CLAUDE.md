@@ -173,7 +173,11 @@
 - "Aceitar o desafio" já marca o pronto de quem chega, uma vez só e no ouvinte da sessão (`accepted`, no `RoomGate`). Quem volta pelo assento
   guardado, ou depois de uma queda, marca à mão. Assim o toque que larga é o de quem convidou: a prova de que há alguém olhando. Por isso não há "Estou
   pronto" sozinho na sala, e o servidor tira o pronto de quem fica quando o outro sai.
-- O objetivo em três linhas (`Goal`) é só de quem nunca fez nem pulou o tutorial e nunca salvou um apelido.
+- Quem nunca jogou (`neverPlayed`: não fez nem pulou o tutorial e nunca salvou um apelido) vê o objetivo em três linhas (`Goal`) e joga a primeira
+  partida por link na `GuidedTable`: a mesa de sempre com as dicas do tutorial (`useHints`, a mesma do `Tutorial`). Vale também para quem criou a sala. A marca
+  `guided` mora no assento, para sobreviver à recarga. "Pular", ou o fim da partida, guarda `coringa:tutorial` e as dicas não voltam. O oponente não é avisado.
+- A `GuidedTable` chega por `import()` (`guide-loader.ts`), pedida já na tela de entrada. Se não chegar, vai a mesa comum. Nos E2E, todo contexto é de quem já jogou:
+  `noviceState()` faz um novato.
 - `navigator.share` só na resposta direta a um toque, sem esperar rede antes. Falhou, o link aparece para copiar à mão (`useSend`).
 - "Desafiar outro amigo" e "Desafiar um amigo", no fim da partida, chamam `requestChallenge` e vão a `/jogar`, que cria a sala sozinha se há apelido
   (`challenge-intent.ts`, na memória de propósito: recarregar não cria outra). A virada que o convite conta é a do `useMatchStory`.

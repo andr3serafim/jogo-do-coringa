@@ -423,6 +423,9 @@ tenha resposta.
 | Turno | 30 s | Declara o ataque, se houver carta no Ataque. Senão, termina o turno. |
 | Janela de reação | 8 s | Passa. |
 
+Na primeira partida de uma sala por link, há mais tempo: 90 s para equipar, 20 s para a escolha da ordem e 60 s por turno. Da revanche em diante, e na busca, valem
+os da tabela.
+
 13.2. O treino contra o bot e o tutorial não têm relógio.
 
 13.3. **Estouro:** deixar acabar o tempo do Equipar (tendo numéricas para pôr) ou do próprio turno conta 1 estouro. A escolha da

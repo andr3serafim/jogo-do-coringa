@@ -37,10 +37,10 @@ async function armed(state: GameState): Promise<Room> {
 }
 
 /** A mensagem que o servidor deve mandar: o `Replay` da linha de log `game.replay` daquela partida, sem remontar. */
-function logged(h: Harness, gameNo = 1): ReplayMessage {
-  const line = h.logs.filter((entry) => entry.evt === 'game.replay' && entry.gameNo === gameNo).at(-1);
-  if (line?.evt !== 'game.replay') throw new Error(`sem game.replay da partida ${gameNo}`);
-  return { t: 'replay', gameNo, replay: line.replay };
+function logged(h: Harness, gameNo?: number): ReplayMessage {
+  const line = h.logs.filter((entry) => entry.evt === 'game.replay' && (gameNo === undefined || entry.gameNo === gameNo)).at(-1);
+  if (line?.evt !== 'game.replay') throw new Error(`sem game.replay da partida ${gameNo ?? '(a última)'}`);
+  return { t: 'replay', gameNo: line.gameNo, replay: line.replay };
 }
 
 /** O socket recebeu o `room` em `FINISHED` da partida antes de cada `replay` dela. */
@@ -65,11 +65,11 @@ describe('o replay sai depois do room, em todo caminho que leva a FINISHED', () 
     expect(types(p2, 4)).toEqual(['state', 'ack', 'room', 'replay']);
     expect(types(p1, 3)).toEqual(['state', 'room', 'replay']);
     for (const sock of [p1, p2]) {
-      expect(sock.inbox.at(-2)).toMatchObject({ t: 'room', status: 'FINISHED', gameNo: 1, outcome: rec.outcome });
+      expect(sock.inbox.at(-2)).toMatchObject({ t: 'room', status: 'FINISHED', gameNo: 2, outcome: rec.outcome });
       expect(sock.inbox.at(-1)).toEqual(logged(h));
       expectRoomBeforeReplay(sock);
     }
-    expect(firstReplay(p1).replay).toMatchObject({ name: `sala-${CODE}-1`, seed: 'semente-fixa', players: ['p1', 'p2'] });
+    expect(firstReplay(p1).replay).toMatchObject({ name: `sala-${CODE}-2`, seed: 'semente-fixa', players: ['p1', 'p2'] });
     expect(firstReplay(p1).replay.steps).toEqual(rec.game!.steps);
     expect(firstReplay(p1).replay.config).toEqual(rec.game!.state.config);
   });
@@ -166,7 +166,7 @@ describe('o replay sai depois do room, em todo caminho que leva a FINISHED', () 
     rec.game!.strikes.p1 = 2;
     h.close(p2);
     h.advance(TIMERS.turnMs + TIMERS.graceMs);
-    expect(rec.outcome).toEqual({ gameNo: 1, result: null, cause: 'ABANDONED', durationMs: expect.any(Number) });
+    expect(rec.outcome).toEqual({ gameNo: 2, result: null, cause: 'ABANDONED', durationMs: expect.any(Number) });
     // O abandono não é passo do motor: só o TIMEOUT gerou `state`; depois dele vêm `room` e `replay`.
     expect(types(p1, 3)).toEqual(['state', 'room', 'replay']);
     expect(p1.inbox.at(-1)).toEqual(logged(h));
@@ -488,7 +488,7 @@ describe('sendReplay', () => {
     h.apply(h.core.onAlarm(h.sockets, h.now));
     expect(record.game!.state.phase.kind).not.toBe('GAME_OVER');
     const message = p1.inbox.at(-1) as ReplayMessage;
-    expect(message).toMatchObject({ t: 'replay', gameNo: 1 });
+    expect(message).toMatchObject({ t: 'replay', gameNo: 2 });
     const room = p1.inbox.at(-2) as RoomMessage;
     expect(room.outcome).toMatchObject({ cause: 'ABANDONED' });
   });

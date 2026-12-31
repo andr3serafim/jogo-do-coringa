@@ -2,7 +2,7 @@
 // partida (painel, revanche) e o menu da partida moram na própria mesa (`PlayTable`).
 import type { PlayerId, PlayerView } from '@coringa/engine';
 import { DEFAULT_LOOK, HttpError, normalizeCode, normalizeLook, parseTarget, roomLink, type RoomMessage } from '@coringa/protocol';
-import { createElement, useCallback, useEffect, useState, type FormEvent } from 'react';
+import { createElement, useCallback, useEffect, useState, type ComponentType, type FormEvent } from 'react';
 import { clearDiagnosticContext, setDiagnosticContext } from '../../app/diagnostic-context.ts';
 import { forgetReload, openReloadMarks, reloadOnce } from '../../app/reload-once.ts';
 import type { RoomApi } from '../../app/room-api.ts';
@@ -17,6 +17,7 @@ import {
   CLOSED_TEXT,
   CLOSED_TITLE,
   emptyRoomTitle,
+  GUIDED_NOTE,
 } from '../../model/invite-copy.ts';
 import { saysBlocked } from '../../model/nickname-claim.ts';
 import { OTHER_OPPONENT_LABEL, PREPARING_LINE } from '../../model/queue-copy.ts';
@@ -25,10 +26,10 @@ import type { Session } from '../../model/session.ts';
 import {
   forgetSeat,
   introSkipped,
-  loadNickname,
   loadPrefs,
   loadSeat,
   loadTutorialState,
+  neverPlayed,
   saveSeat,
   type KeyValueStore,
   type SeatSession,
@@ -41,6 +42,8 @@ import { useRoomChat } from '../chat/useRoomChat.ts';
 import { BlockedText } from '../menu/BlockedNotice.tsx';
 import { IntroBoundary } from '../intro/IntroBoundary.tsx';
 import { Goal } from '../invite/Goal.tsx';
+import { loadGuide } from '../invite/guide-loader.ts';
+import type { GuidedTableProps } from '../invite/GuidedTable.tsx';
 import type { OpeningProps } from '../opening/Opening.tsx';
 import { loadedOpening, loadOpening } from '../opening/opening-loader.ts';
 import { loadDraw } from '../draw/draw-loader.ts';
@@ -157,8 +160,8 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
   const keep = useKeep(store);
   const { controller } = useAccount();
   const [busy, setBusy] = useState(false);
-  // Quem nunca fez nem pulou o tutorial e nunca salvou um apelido lê o objetivo antes da mesa. Visto ao abrir: entrar já salva o apelido.
-  const [novice] = useState(() => loadTutorialState(store) === null && loadNickname(store) === '');
+  // Quem nunca jogou lê o objetivo antes da mesa, e nela vê o que tocar. Visto ao abrir: entrar já salva o apelido.
+  const [novice] = useState(() => neverPlayed(store));
   // Sem `sessionStorage` de verdade a marca não sobrevive à recarga: `null` quer dizer "não recarregue" (spec §6.3).
   const [reloadMarks] = useState(() => openReloadMarks(marks));
 
@@ -166,7 +169,8 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
   useEffect(() => {
     loadOpening().catch(() => undefined);
     loadDraw().catch(() => undefined);
-  }, []);
+    if (novice) loadGuide().catch(() => undefined);
+  }, [novice]);
 
   // Sem token salvo: a sala existe, está no lobby e tem vaga?
   useEffect(() => {
@@ -203,7 +207,7 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
       // De quem é o assento: a conta de quando o pedido saiu, que é a que o servidor vê.
       const owner = controller?.getSnapshot()?.id ?? null;
       const joined = await (sent === undefined ? api.join(code, valid) : api.join(code, valid, sent));
-      const seat: SeatSession = { token: joined.token, playerId: joined.playerId, nickname: valid, owner };
+      const seat: SeatSession = { token: joined.token, playerId: joined.playerId, nickname: valid, owner, ...(novice ? { guided: true } : {}) };
       keep({ nickname: valid });
       saveSeat(store, code, seat);
       setStep({ kind: 'online', seat, accepted });
@@ -260,6 +264,7 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
               <Button type="submit" disabled={busy}>
                 {step.host === null ? 'Entrar' : ACCEPT_LABEL}
               </Button>
+              {novice ? <p className="text-center text-sm">{GUIDED_NOTE}</p> : null}
             </form>
           </Panel>
         </Screen>
@@ -394,7 +399,7 @@ function Online({ code, seat, accepted, api, store, marks, reload, onAuth }: Onl
   }, [api, code, seat, accepted, store, marks, reload, onAuth]);
 
   if (session === null) return <Connecting />;
-  return <OnlineRoom session={session} accepted={accepted} code={code} api={api} store={store} reload={reload} />;
+  return <OnlineRoom session={session} accepted={accepted} guided={seat.guided === true} code={code} api={api} store={store} reload={reload} />;
 }
 
 function Connecting() {
@@ -428,20 +433,43 @@ function openingSides({ seats }: RoomMessage, { me, opponent }: PlayerView): Pic
   return { me: { ...who(me), look: mine }, opponent: { ...who(opponent.id), look: theirs } };
 }
 
+/** A mesa da sala: a de sempre ou, na primeira partida de quem nunca jogou, a que mostra o que tocar. `null` enquanto o pedaço dela não chega. */
+function useRoomTable(guided: boolean, store: KeyValueStore): ComponentType<GuidedTableProps> | null {
+  // Pular as dicas, ou acabar a partida, já as tira da mesa: trocá-la por outra remontaria tudo.
+  const [wanted] = useState(() => guided && loadTutorialState(store) === null);
+  const [table, setTable] = useState<{ Table: ComponentType<GuidedTableProps> } | null>(() => (wanted ? null : { Table: PlayTable }));
+  useEffect(() => {
+    if (!wanted) return;
+    let live = true;
+    loadGuide().then(
+      (Table) => live && setTable({ Table }),
+      // Sem as dicas, joga-se do mesmo jeito.
+      () => live && setTable({ Table: PlayTable }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [wanted]);
+  return table?.Table ?? null;
+}
+
 interface OnlineRoomProps {
   session: Session;
   accepted: boolean;
+  /** Primeira partida de quem nunca jogou. */
+  guided: boolean;
   code: string;
   api: RoomApi;
   store: KeyValueStore;
   reload: () => void;
 }
 
-function OnlineRoom({ session, accepted, code, api, store, reload }: OnlineRoomProps) {
+function OnlineRoom({ session, accepted, guided, code, api, store, reload }: OnlineRoomProps) {
   const snapshot = useSession(session);
   const reduced = useReducedMotion(snapshot.prefs.reduceMotion);
   const chat = useRoomChat(session, snapshot, code, store, reduced);
   const endOpening = useCallback(() => session.endOpening(), [session]);
+  const roomTable = useRoomTable(guided, store);
   const seq = snapshot.state?.seq ?? null;
   const epoch = snapshot.state?.epoch ?? null;
 
@@ -488,17 +516,17 @@ function OnlineRoom({ session, accepted, code, api, store, reload }: OnlineRoomP
     <IntroBoundary onError={endOpening}>
       {createElement(opening, { ...openingSides(room, snapshot.state.view), reduced, onDone: endOpening })}
     </IntroBoundary>
-  ) : (
-    <PlayTable
-      session={session}
-      store={store}
-      inviteLink={queued ? undefined : roomLink(window.location.origin, code)}
-      loadVersion={api.version}
-      loadXpTable={api.xpTable}
-      onNewRoom={queued ? goSearch : goChallenge}
-      newRoomLabel={queued ? OTHER_OPPONENT_LABEL : undefined}
-      onHome={goHome}
-    />
+  ) : roomTable === null ? <Connecting /> : (
+    createElement(roomTable, {
+      session,
+      store,
+      inviteLink: queued ? undefined : roomLink(window.location.origin, code),
+      loadVersion: api.version,
+      loadXpTable: api.xpTable,
+      onNewRoom: queued ? goSearch : goChallenge,
+      newRoomLabel: queued ? OTHER_OPPONENT_LABEL : undefined,
+      onHome: goHome,
+    })
   );
   // A mesa e o lobby põem o chat no lugar dele. Na abertura com os decks não há nenhum dos dois: o que chega espera a mesa.
   return <ChatContext value={chat}>{screen}</ChatContext>;

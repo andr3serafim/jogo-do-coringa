@@ -12,6 +12,7 @@ import {
   expectNoHorizontalScroll,
   expectWhollyInView,
   failOnConsoleErrors,
+  noviceState,
   openMenu,
   orderPanel,
   placar,
@@ -131,7 +132,7 @@ for (const size of [
       await axe(page);
 
       // Quem recebe o link, e nunca jogou, vê o objetivo e o botão de aceitar sem rolar.
-      const guestContext = await browser.newContext();
+      const guestContext = await browser.newContext({ storageState: noviceState() });
       try {
         const guest = await guestContext.newPage();
         const guestGuard = failOnConsoleErrors(guest);

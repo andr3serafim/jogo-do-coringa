@@ -196,7 +196,7 @@ describe('o que ele leva', () => {
     room.h.core.record!.game!.feats!.p1.quads = 7;
     for (const sock of [room.p1, room.p2]) await room.h.send(sock, { t: 'rematch', want: true });
     await room.h.send(room.p2, { t: 'concede', id: 'c2' });
-    expect(room.h.receipts.map(({ gameNo }) => gameNo)).toEqual([1, 1, 2, 2]);
+    expect(room.h.receipts.map(({ gameNo }) => gameNo)).toEqual([2, 2, 3, 3]);
     expect(of(room.h.receipts.slice(2), MARIA)).toMatchObject({ result: 'WIN', feats: { quads: 0 } });
   });
 

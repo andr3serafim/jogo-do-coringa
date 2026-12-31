@@ -21,6 +21,7 @@ export interface PhaseSnapshot {
  * - `EQUIP` 40 s; `RESURRECTION` 15 s (fila do Equipar ou especial após fusão); `EXTRA_DRAW` 15 s; `ORDER_CHOICE` 10 s; `REACTION` 8 s.
  * - `ATTACK_MAIN` com `TurnStarted` começa com 30 s cheios; sem ele, é a volta de uma janela de K ou de Reflect e
  *   o turno retoma o que sobrou (`pausedTurnMs`), sem piso. Sem nenhum dos dois (cenário montado de fora), 30 s.
+ * - Na partida 1 da sala por link, o Equipar, a ordem e o turno são os de `TIMERS.firstGame`.
  * - A janela aberta por K ou Reflect no turno do oponente guarda o que sobrou do turno; a de um ataque, não
  *   (o turno acaba junto com ela).
  * - A coleta posterior à fusão também guarda o saldo do Ataque, inclusive se o K coletado abrir reação.
@@ -54,10 +55,11 @@ export function schedulePhase(record: RoomRecord, prev: PhaseSnapshot, events: G
   game.passHeldUntil = null;
   record.agenda = withoutKinds(record.agenda, ['phase', 'reactionMin']);
 
+  const limits = record.origin !== 'QUEUE' && game.gameNo === 1 ? TIMERS.firstGame : TIMERS;
   let durationMs: number | null = null;
   switch (phase.kind) {
     case 'EQUIP':
-      durationMs = TIMERS.equipMs;
+      durationMs = limits.equipMs;
       break;
     case 'RESURRECTION':
       durationMs = TIMERS.resurrectionMs;
@@ -78,11 +80,11 @@ export function schedulePhase(record: RoomRecord, prev: PhaseSnapshot, events: G
       }
       break;
     case 'ORDER_CHOICE':
-      durationMs = TIMERS.orderMs;
+      durationMs = limits.orderMs;
       break;
     case 'ATTACK_MAIN': {
       const newTurn = events.some((event) => event.type === 'TurnStarted');
-      durationMs = !newTurn && game.pausedTurnMs !== null ? game.pausedTurnMs : TIMERS.turnMs;
+      durationMs = !newTurn && game.pausedTurnMs !== null ? game.pausedTurnMs : limits.turnMs;
       game.pausedTurnMs = null;
       break;
     }

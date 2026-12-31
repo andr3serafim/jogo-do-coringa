@@ -21,4 +21,5 @@
 - A prévia do link da sala (`worker/invite.ts`): em `/s/<código>` o Worker troca o `og:title` pelo apelido de quem convidou. Ela nunca segura nem quebra a página: na dúvida, `null`, e sai a comum. A
   página com nome vai sem `etag` e com `no-store`. O apelido passa pelo filtro só aí.
 - A sala por link que espera o amigo dura 24 h (`inviteExpiryMs`), e a largada da partida 1 renova o teto. Os contadores dela começam por `invite_`, em `/api/queue/stats`.
+- A partida 1 da sala por link dá mais tempo (`TIMERS.firstGame`: Equipar 90 s, turno 60 s, ordem 20 s). Reação, revanche e busca, não. Nos testes, `Harness.fromState` é a partida 2.
 - Prazo de `fetch` dentro de um Durable Object: `withDeadline` (`worker/deadline.ts`), nunca `AbortSignal.timeout`, que segue contando depois da resposta e segura o objeto acordado.

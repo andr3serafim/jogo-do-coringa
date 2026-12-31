@@ -4,6 +4,8 @@
 // Quem recebe o link.
 export const challengeTitle = (host: string): string => `${host} te desafiou`;
 export const ACCEPT_LABEL = 'Aceitar o desafio';
+/** Sob o botão, para quem nunca jogou. */
+export const GUIDED_NOTE = 'Primeira vez? A mesa mostra o que tocar.';
 /** Sala sem ninguém dentro: quem chamou saiu, e não há desafio a aceitar. */
 export const emptyRoomTitle = (code: string): string => `Entrar na sala ${code}`;
 export const CLOSED_TITLE = 'Esse desafio já fechou';
