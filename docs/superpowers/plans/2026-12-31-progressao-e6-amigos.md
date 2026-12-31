@@ -56,7 +56,7 @@ O protótipo não mostrou estes. **Os quatro primeiros viram regra no banco: a s
 | 5 | Um botão que ficou sem resposta | "Não deu para guardar agora. Tente de novo." |
 | 6 | O pedido que o outro cancelou, ou que venceu, com a tela aberta | "Este pedido não está mais aqui." |
 | 7 | Endereço do perfil de quem já não é amigo | "Só amigos veem este perfil.", com "Voltar aos amigos" |
-| 8 | Link do código aberto sem conta | "Alguém quer jogar com você" e "Entre com a sua conta para pedir amizade.", com "Entrar com Google". Depois do Google, volta ao link |
+| 8 | Link do código aberto sem conta | "Alguém quer jogar com você" e "Entre com a sua conta para pedir amizade.", com "Entrar com Google". Depois do Google, volta ao link. E, até a Entrega 3, `/amigos` sem conta diz: "Entre com a sua conta para ter amigos e ver o perfil deles. Sem conta, você segue chamando quem quiser pelo link da sala." |
 | 9 | Amigos desligado | O medalhão e o botão do fim somem, e `/amigos` leva ao Início |
 | 10 | O convite não chegou ao amigo (sem rede, ou a amizade acabou) | A sala abre do mesmo jeito: "O convite não chegou a Caio. Mande o link da sala." |
 | 11 | "Caio aceitou!" em outro aparelho | Só aparece no aparelho que criou a sala: nos outros, ela diria "sala cheia" |
@@ -270,7 +270,13 @@ public.friend_news() returns jsonb                     -- { "requests": 2 }. Nul
 
 - [ ] `supabase/LEIAME.md`: as três tabelas e a diferença entre `barred` e `blocks`; `friends_on`; o limite e os prazos, que mudam por `game_values`. `numeros-do-jogo.sql`: amizades, pedidos vivos por origem e contas com cada chave ligada, só totais.
 - [ ] Repositório das cópias, numa branch: uma amizade, um pedido e um bloqueio em `test/origem.sql`, os valores novos em `test/copia.sh` e, em `test/disputa.sh`, estas quatro ao mesmo tempo: A pede a B e B pede a A; dois aceites para a vaga de número 100; aceitar e cancelar; bloquear e aceitar. Os
-  pedidos da primeira vão por `ask_friend`, com o código. Esperado: uma amizade nas três primeiras, no máximo; **nenhuma** na última; nunca 101; nenhum `deadlock detected`. Rodar `testes.yml` com a branch da migração. Esperado: verde.
+  pedidos da primeira vão por `ask_friend`, com o código. Esperado, caso a caso, e nenhum `deadlock detected`:
+  - pedidos cruzados: **exatamente uma** amizade e nenhum pedido vivo. Zero também é defeito: os dois leram antes da trava;
+  - dois aceites para a vaga 100: **exatamente um** entra, e o outro lê `FULL` ou `FULL_OTHER`;
+  - aceitar e cancelar: uma ou nenhuma, de acordo com as duas respostas;
+  - bloquear e aceitar: **nenhuma**.
+
+  Rodar `testes.yml` com a branch da migração. Esperado: verde.
 - [ ] Advisor, push e PR para a `main`. Esperado: `check` e `e2e` verdes.
 - [ ] **Com o sim do autor:** a migração inteira num bloco que termina em erro e se desfaz, com duas contas de mentira que pedem, aceitam, se veem, se bloqueiam e somem. Conferir depois que `private.friendships` não existe.
 - [ ] `copia.yml`, verde. Aplicar, e renomear o arquivo com o número do banco. Conferir: `friends_on` em 0, as três tabelas vazias, nenhum `friend_code`, e o site no ar abrindo o Início e a Jornada como antes. Verificador de segurança: só "RLS ligada sem regra".
@@ -282,8 +288,8 @@ public.friend_news() returns jsonb                     -- { "requests": 2 }. Nul
 
 Começa pelos itens 5 a 9 de "O que falta o autor aprovar".
 
-**Esta entrega vai ao ar sem o convite.** "Desafiar" não existe até a Tarefa 17: nada de botão apagado na lista nem no perfil, embora as cenas do protótipo o mostrem. E o texto de quem está sem conta não promete o que não há: "Entre com a sua conta para ter
-amigos e ver o perfil deles. Sem conta, você segue chamando quem quiser pelo link da sala." A Entrega 3 volta ao texto do protótipo.
+**Esta entrega vai ao ar sem o convite.** "Desafiar" não existe até a Tarefa 17: nada de botão apagado na lista nem no perfil, embora as cenas do protótipo o mostrem. E o texto de quem está sem conta não promete o que não há: é o do
+item 8. A Entrega 3 volta ao do protótipo.
 
 ## Arquivos
 
@@ -506,7 +512,7 @@ export function roomOf(api: RoomApi, invite: Invite): Promise<'open' | 'closed' 
 - "Caio aceitou o desafio!" sai de `mine` com `accepted`, sem `seen`, só no aparelho que tem o assento da sala (`loadSeat`) **e só se `api.info` diz que ela ainda está em `LOBBY`**. No caminho normal, a Bia espera na sala, os dois jogam e ela volta ao menu: sem essa conferência, o cartão
   apareceria ali, depois da partida. "Entrar na sala" e "Agora não" chamam `dismiss_invite`. Vem antes dos convites recebidos.
 
-- [ ] **Testes que falham** (`friend-news.test.ts`, `invite-notice.test.tsx`, com relógio falso): 20 s, 60 s depois de parado, aba escondida e de volta; nenhuma pergunta na sala nem no treino, e uma ao sair; sala fechada → nada na tela e contagem sem ele; cada cena do aviso do protótipo; "Agora não" some na hora e não volta com a resposta atrasada; o aceite sem o
+- [ ] **Testes que falham** (`friend-news.test.ts`, `invite-notice.test.tsx`, com relógio falso): 20 s, 60 s depois de parado, aba escondida e de volta; nenhuma pergunta periódica na sala nem no treino, e uma ao sair; sala fechada → nada na tela e contagem sem ele; cada cena do aviso do protótipo; "Agora não" some na hora e não volta com a resposta atrasada; o aceite sem o
   assento → nada; o aceite de uma sala que já jogou → nada, e `dismiss_invite`; o foco fica onde estava; axe limpo.
 - [ ] Ver falhar, escrever, ver passar. Commit.
 
@@ -539,7 +545,8 @@ export function undoChallenge(deps: ChallengeDeps, invite: SentInvite): Promise<
 
 **Entrega:** `requestAccept(invite)` e `takeAccept(code)`, na memória, como o `challenge-intent.ts`. O `RoomGate` que acha a intenção entra direto, já pronto (`accepted`), sem mostrar o formulário.
 
-1. `roomOf`. `closed` → a tela "Esse desafio já fechou" do protótipo, com "Desafiar Caio de volta" e "Voltar ao início", e `dismiss_invite`.
+1. `roomOf`. `closed` → a tela "Esse desafio já fechou" do protótipo, com "Desafiar Caio de volta" e "Voltar ao início", e `dismiss_invite`. `unknown` → não entra: o recado do item 5, e o botão de volta para tentar de novo. Entrar sem conferir o `host` poderia
+   dar na sala de um desconhecido.
 2. `navigate('/s/<código>', { replace: true })` se a pessoa vem de `/buscar`; senão, empilha.
 3. O `RoomGate` entra com `accepted` verdadeiro.
 4. A sala encheu ou começou no meio do caminho: a mesma tela de `closed`, e não "Sala cheia".
@@ -548,7 +555,7 @@ export function undoChallenge(deps: ChallengeDeps, invite: SentInvite): Promise<
 
 Recarregar perde a intenção, e a tela volta a ser a do link: "Caio te desafiou", com "Aceitar o desafio".
 
-- [ ] **Testes que falham** (`room-gate.test.tsx`): entra sem formulário e já pronto; `accept_invite` só depois do assento, e também pelo link; sala de quem não é amigo → nenhum `accept_invite`; o mesmo código, com outra pessoa na sala → "já fechou", e nenhum `join`; 404; cheia entre a pergunta e a entrada; apelido por escolher → o formulário aparece, e aceitar segue valendo; o convite aceito num aparelho some no outro; a tela do link de
+- [ ] **Testes que falham** (`room-gate.test.tsx`): entra sem formulário e já pronto; `accept_invite` só depois do assento, e também pelo link; sala de quem não é amigo → nenhum `accept_invite`; o mesmo código, com outra pessoa na sala → "já fechou", e nenhum `join`; sem resposta do servidor → o recado, nenhum `join`, e o segundo toque pergunta de novo; 404; cheia entre a pergunta e a entrada; apelido por escolher → o formulário aparece, e aceitar segue valendo; o convite aceito num aparelho some no outro; a tela do link de
   hoje não muda.
 - [ ] Ver falhar, escrever, ver passar. Commit.
 
