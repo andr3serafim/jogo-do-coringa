@@ -15,8 +15,11 @@ export interface MarkTipHandlers {
   onClick: () => void;
 }
 
-/** Fecha o cartão aberto preso a `anchor`: toque fora, Esc (marcado), rolagem do que o contém e redimensionar. */
-export function useDismiss(open: boolean, anchor: RefObject<HTMLElement | null>, close: () => void): void {
+/**
+ * Fecha o cartão aberto preso a `anchor`: toque fora, Esc (marcado), rolagem do que o contém e redimensionar. Com `passEscape`, o Esc fecha o
+ * cartão e segue para a mesa.
+ */
+export function useDismiss(open: boolean, anchor: RefObject<HTMLElement | null>, close: () => void, passEscape = false): void {
   const latest = useRef(close);
   useEffect(() => {
     latest.current = close;
@@ -30,7 +33,7 @@ export function useDismiss(open: boolean, anchor: RefObject<HTMLElement | null>,
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
-      event.preventDefault();
+      if (!passEscape) event.preventDefault();
       dismiss();
     };
     // Só o rolar que mexe a figura (a página, ou o campo que a contém) solta o cartão dela; o histórico, que desce sozinho a cada batida,
@@ -50,11 +53,14 @@ export function useDismiss(open: boolean, anchor: RefObject<HTMLElement | null>,
       document.removeEventListener('scroll', scrolled, true);
       window.removeEventListener('resize', dismiss);
     };
-  }, [open, anchor]);
+  }, [open, anchor, passEscape]);
 }
 
-/** O cartão da figura `id`, preso ao botão `button`: se está aberto, se é dica ou balão, e os tratadores que o botão leva. */
-export function useMarkTip(id: string, button: RefObject<HTMLElement | null>): { open: boolean; kind: TipKind; handlers: MarkTipHandlers } {
+/**
+ * O cartão da figura `id`, preso ao botão `button`: se está aberto, se é dica ou balão, e os tratadores que o botão leva. Com `looseTip`, a dica
+ * (que abre sozinha, no mouse e no foco) não gasta o Esc: ele a fecha e faz o que faria sem ela. O balão, que a pessoa abriu, gasta.
+ */
+export function useMarkTip(id: string, button: RefObject<HTMLElement | null>, looseTip = false): { open: boolean; kind: TipKind; handlers: MarkTipHandlers } {
   const open = useOpenTip() === id;
   /** Como abriu: a dica do mouse fecha ao sair, a do foco ao perdê-lo; o toque abre o balão, que fica. */
   const [how, setHow] = useState<'hover' | 'focus' | 'tap'>('tap');
@@ -69,7 +75,7 @@ export function useMarkTip(id: string, button: RefObject<HTMLElement | null>): {
     [id],
   );
 
-  useDismiss(open, button, () => openTip(null));
+  useDismiss(open, button, () => openTip(null), looseTip && how !== 'tap');
 
   const handlers: MarkTipHandlers = {
     onPointerEnter: (event) => {

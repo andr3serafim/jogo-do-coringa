@@ -32,7 +32,8 @@ interface SkillTipOptions {
 
 export function useSkillTip({ help, reason, locked, anchorRef, onClick }: SkillTipOptions) {
   const id = `barrado-${useId()}`;
-  const { open, kind, handlers } = useMarkTip(id, anchorRef);
+  // Escolher a carta pelo teclado leva o foco à primeira jogada, e a dica abre sozinha: um Esc só ainda desfaz a escolha.
+  const { open, kind, handlers } = useMarkTip(id, anchorRef, true);
   const wait = useRef<{ timer: number; x: number; y: number } | null>(null);
   /** O toque virou segurar: o clique que vem ao soltar não lança a jogada. */
   const held = useRef(false);

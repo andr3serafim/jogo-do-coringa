@@ -1,7 +1,7 @@
 // O botão barrado por regra (spec `2026-12-02-botao-barrado-balao-design.md`): aparece apagado, depois das jogadas acesas, diz o motivo no
 // nome e no balão, e nunca manda jogada. O foco automático não para nele.
 import type { StateMessage } from '@coringa/protocol';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { RESURRECT_BOTH_PROTECTED_TEXT } from '../../src/model/blocked-copy.ts';
@@ -32,6 +32,7 @@ const inBar = () => within(screen.getByRole('region', { name: 'Ações' }));
 const handCard = (name: RegExp) => within(screen.getByRole('list', { name: 'Sua mão' })).getByRole('button', { name });
 const plays = () => within(inBar().getByRole('list', { name: 'Jogadas' })).getAllByRole('button');
 const balloon = () => document.querySelector('[data-dica-marca][data-tipo="balao"]');
+const anyTip = () => document.querySelector('[data-dica-marca]');
 
 /** Com a iniciativa e a Q do turno posta, Duda com uma Q nos Bônus: a Q da mão tem o Sacrifício aceso e o Bônus barrado. */
 const INITIATIVE: ViewSpec = { turnBuffs: { Q: true }, self: { hand: ['Q'], attackRow: [5] }, opponent: { defenseBuffs: ['Q'] } };
@@ -79,6 +80,21 @@ describe('os três estados da carta na sua vez', () => {
     expect(handList().getAllByRole('listitem').filter((li) => li.hasAttribute('data-barrada'))).toHaveLength(0);
     await m.user.click(handItem());
     expect(balloon()).toBeNull();
+  });
+
+  it('a dica que o teclado abre sozinha não gasta o Esc: ele a fecha e desfaz a escolha', async () => {
+    const m = mount({ self: { hand: ['Q'], defenseRow: [5] }, opponent: {} });
+    const card = handCard(/^Q, /);
+    act(() => card.focus());
+    await m.user.keyboard('{Enter}');
+    expect(card).toHaveAttribute('aria-pressed', 'true');
+    // O foco vai à primeira jogada; o jsdom não diz `:focus-visible`, então a dica abre pelo mouse.
+    act(() => openTip(null));
+    await m.user.hover(plays()[0]!);
+    await waitFor(() => expect(anyTip()).not.toBeNull());
+    await m.user.keyboard('{Escape}');
+    expect(anyTip()).toBeNull();
+    expect(card).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('o Esc tira primeiro o balão e só depois desfaz a escolha', async () => {
