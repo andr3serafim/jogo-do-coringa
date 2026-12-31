@@ -2,7 +2,7 @@ import { actingPlayers, applyInPlace, legalActions, liveView, viewFor, type Acti
 import { determinize } from '../experiments/determinize.ts';
 import { createRng, type Rng } from '../rng.ts';
 import { boardScore, effectValue, pendingLoss, placeEquip, resurrectionGain, stealValue } from './eval.ts';
-import { GREEDY, greedyBot, mostSpecials } from './greedy.ts';
+import { greedyBot, mostSpecials } from './greedy.ts';
 import type { StateBot } from './types.ts';
 
 type EquipAction = Extract<Action, { type: 'EQUIP' }>;
@@ -133,7 +133,7 @@ function otherPlays(view: PlayerView, legal: Action[]): Action[] {
     return board * 1000 + sum;
   });
   // Um efeito só, o que mais vale agora: são até seis por mão, e todos juntos tomariam o lugar das outras jogadas e os rollouts delas.
-  const casts = topRanked(legal.filter((a) => a.type === 'CAST_EFFECT'), (a) => effectValue(view, a) - GREEDY.effects[a.effect]);
+  const casts = topRanked(legal.filter((a) => a.type === 'CAST_EFFECT'), (a) => effectValue(view, a));
   const isEnd = (a: Action) => a.type === 'DECLARE_ATTACK' || a.type === 'END_TURN';
   const plays = legal.filter((a) => !isEnd(a) && !COMBOS.has(a.type) && a.type !== 'CAST_EFFECT' && a.type !== 'STEAL' && a.type !== 'RESURRECT' && a.type !== 'RESURRECT_PLUS');
   const moreKings = (a: Action) => a.type === 'PLAY_K' && a.cardIds.length > 1;

@@ -5,7 +5,6 @@ import {
   defenseBase,
   defensePower,
   equipSpecialId,
-  quadValues,
   resurrectionRows,
   type Action,
   type Destination,
@@ -74,37 +73,44 @@ export function pendingLoss(p: PublicPlayer, config: Pick<RulesConfig, 'effects'
   return poisonLoss(p, p.effects.poison ?? 0, config.effects.poison.damage) + deathLoss(p, p.effects.death ?? 0);
 }
 
-/** O que vale lançar um efeito agora (spec 2026-12-31-efeitos-rpg), por alto e na escala de vida das outras contas. */
+/**
+ * O que rende lançar um efeito agora, em pontos de vitória contra a jogada de sempre com as mesmas cartas. Os valores são os medidos por
+ * `scripts/medir-efeitos.ts`, que joga cada lançamento até o fim da partida. Quase tudo depende de a mesa estar travada: enquanto um golpe
+ * passa, o J, a Q, o K e o Ás rendem mais sozinhos.
+ */
 export function effectValue(view: PlayerView, action: Extract<Action, { type: 'CAST_EFFECT' }>): number {
   const { self, opponent, config } = view;
   const rules = config.effects;
   if (rules === undefined) return -Infinity;
   const theirs = opponent.effects ?? {};
+  const mine = attackPower(self) - defensePower(opponent);
+  const locked = mine <= 0 && attackPower(opponent) <= defensePower(self);
+  const holds = (kind: SpecialCard['kind']) => self.hand.some((c) => c.kind === kind);
   switch (action.effect) {
-    // Lançar de novo só renova: conta as rodadas a mais.
-    case 'POISON':
-      return poisonLoss(opponent, rules.poison.rounds - (theirs.poison ?? 0), rules.poison.damage);
-    case 'DEATH':
-      return deathLoss(opponent, rules.death.rounds - (theirs.death ?? 0));
-    case 'SILENCE': {
-      if ((theirs.silence ?? 0) > 1) return 0;
-      // O Ataque Absoluto que ele não dá (e que passaria pela minha Guarda), os combos da mão e o escudo a uma Q de ligar.
-      const armed = absoluteAttackArmed(opponent, config) ? 60 + 30 * self.guard.length : 0;
-      const shield = opponent.defenseBuffs.length === config.buffLimit - 1 ? 25 : 0;
-      return armed + 15 * opponent.handCount + shield;
+    case 'POISON': {
+      // Lançar de novo só renova: conta as rodadas a mais.
+      const loss = poisonLoss(opponent, rules.poison.rounds - (theirs.poison ?? 0), rules.poison.damage);
+      return locked && loss >= 60 ? loss / 15 : -8;
     }
+    case 'DEATH': {
+      // Só com o oponente já ferido, eu inteiro e nenhum golpe bom na mão.
+      if (self.hp <= 140 || opponent.hp > 265 || hpDamage(self, opponent, config.buffLimit) > 30) return -7;
+      return Math.min(4, deathLoss(opponent, rules.death.rounds - (theirs.death ?? 0)) / 20);
+    }
+    case 'SILENCE':
+      if ((theirs.silence ?? 0) > 1) return -7;
+      // O Ataque Absoluto que ele não dá, e que passaria pela minha Guarda.
+      if (absoluteAttackArmed(opponent, config)) return 5;
+      return mine <= -12 && holds('A') ? 3.5 : -7;
     case 'FREEZE': {
-      const attack = action.row === 'ATK';
-      const row = attack ? self.attackRow : self.defenseRow;
       const left = (action.row && self.effects?.freeze?.[action.row]) ?? 0;
-      if (left > 1) return 0;
-      // As 3 cartas da frente ficam, com o multiplicador da fileira, e a quadra não se desfaz.
-      const front = row.slice(0, rules.freeze.rounds).reduce((sum, c) => sum + c.value, 0);
-      return (front * (1 + (attack ? self.attackBuffs : self.defenseBuffs).length)) / 2 + (quadValues(row).length > 0 ? 40 : 0);
+      if (left > 1 || !locked || holds('J')) return -8;
+      return (holds('K') ? 7 : 2) + (action.row === 'DEF' ? 0.5 : 0);
     }
     case 'PURIFY': {
-      const gagged = (self.effects?.silence ?? 0) > 0 && self.attackBuffs.length >= config.buffLimit && self.absoluteSpent !== true;
-      return pendingLoss(self, config) + (gagged ? 70 : 0);
+      // Preso no Silêncio com os 4 J prontos, ela solta o Ataque Absoluto.
+      if ((self.effects?.silence ?? 0) > 0 && self.attackBuffs.length >= config.buffLimit && self.absoluteSpent !== true) return 5;
+      return pendingLoss(self, config) >= (self.guard.length > 0 ? 140 : 100) ? 3 : -4;
     }
   }
 }

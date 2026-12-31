@@ -25,24 +25,31 @@ const decide = (s: GameState): Action => {
 };
 const castOf = (a: Action): EffectName | null => (a.type === 'CAST_EFFECT' ? a.effect : null);
 
+/** A mesa travada: nenhum dos dois golpes passa. */
+const LOCKED: [PlayerSetup, PlayerSetup] = [{ attack: [3], defense: [9, 8] }, { attack: [4], defense: [9, 8] }];
+const locked = (hand: PlayerSetup['hand'], p2: PlayerSetup = {}, active = {}) => scene({ ...LOCKED[0], hand }, { ...LOCKED[1], ...p2 }, active);
+
 describe('o Médio e os efeitos', () => {
-  it('envenena quem tem vida para perder', () => {
-    expect(castOf(decide(scene({ hand: ['A', 'J'] }, {})))).toBe('POISON');
+  it('envenena com a mesa travada; com um golpe passando, o J e o Ás rendem mais sozinhos', () => {
+    expect(castOf(decide(locked(['A', 'J'])))).toBe('POISON');
+    expect(castOf(decide(scene({ hand: ['A', 'J'], attack: [9] }, { attack: [3] })))).toBeNull();
+    expect(castOf(decide(scene({ hand: ['A', 'J'], attack: [2] }, { attack: [9], defense: [8] })))).toBeNull();
   });
 
   it('não envenena quem tem pouca vida, nem quem perde neste ataque', () => {
-    expect(castOf(decide(scene({ hand: ['A', 'J'] }, { hp: 60 })))).toBeNull();
+    expect(castOf(decide(locked(['A', 'J'], { hp: 60 })))).toBeNull();
     expect(castOf(decide(scene({ hand: ['A', 'J'], attack: [10, 10, 9, 8], attackBuffs: ['J', 'J', 'J'] }, { hp: 145 })))).toBeNull();
   });
 
   it('não renova o Veneno que mal começou', () => {
-    expect(castOf(decide(scene({ hand: ['A', 'J'] }, {}, { p2: { poison: 2 } })))).toBeNull();
+    expect(castOf(decide(locked(['A', 'J'], {}, { p2: { poison: 2 } })))).toBeNull();
   });
 
-  it('lança a Morte na mesa cheia, e não na vazia', () => {
-    const full: PlayerSetup = { attack: [9, 8, 7, 6, 5, 4, 3], attackBuffs: ['J', 'J', 'J'], defense: [9, 8, 7, 6, 5, 4], defenseBuffs: ['Q', 'Q'] };
-    expect(castOf(decide(scene({ hand: ['K', 'J'] }, full)))).toBe('DEATH');
-    expect(castOf(decide(scene({ hand: ['K', 'J'] }, { attack: [9] })))).toBeNull();
+  it('lança a Morte em quem já está ferido e tem mesa, e não em quem está inteiro nem quando o próprio golpe passa bem', () => {
+    const table: PlayerSetup = { attack: [9, 8, 7, 6], defense: [9, 8, 7, 6] };
+    expect(castOf(decide(scene({ hand: ['K', 'J'], attack: [5] }, { ...table, hp: 200 })))).toBe('DEATH');
+    expect(castOf(decide(scene({ hand: ['K', 'J'], attack: [5] }, table)))).toBeNull();
+    expect(castOf(decide(scene({ hand: ['K', 'J'], attack: [10, 10, 10, 10], attackBuffs: ['J'] }, { ...table, hp: 200 })))).toBeNull();
   });
 
   it('silencia quem tem o Ataque Absoluto armado', () => {
@@ -50,9 +57,10 @@ describe('o Médio e os efeitos', () => {
     expect(castOf(decide(scene({ hand: ['K', 'Q'], guard: 1 }, { attack: [9, 8], attackBuffs: ['J'] })))).toBeNull();
   });
 
-  it('congela a fileira da quadra', () => {
-    const action = decide(scene({ hand: ['A', 'Q'], attack: [3, 2], defense: [9, 9, 9, 9], defenseBuffs: ['Q'] }, { attack: [4] }));
-    expect(action).toMatchObject({ type: 'CAST_EFFECT', effect: 'FREEZE', row: 'DEF' });
+  it('congela com a mesa travada, e guarda a Q com um J na mão', () => {
+    expect(decide(locked(['A', 'Q']))).toMatchObject({ type: 'CAST_EFFECT', effect: 'FREEZE', row: 'DEF' });
+    expect(castOf(decide(scene({ hand: ['A', 'Q'], attack: [9] }, { attack: [4] })))).toBeNull();
+    expect(castOf(decide(locked(['A', 'Q', 'J'])))).toBe('POISON');
   });
 
   it('purifica com Veneno 3 e Morte 5, e não por uma rodada de Veneno', () => {
@@ -73,14 +81,14 @@ describe('o Médio e os efeitos', () => {
       } });
       expect(s.result).not.toBeNull();
     }
-    // O Congelamento é o mais raro no robô: fica de fora da conta.
-    expect([...seen]).toEqual(expect.arrayContaining(['DEATH', 'POISON', 'PURIFY', 'SILENCE']));
+    // A Purificação é a mais rara no robô: fica de fora da conta.
+    expect([...seen]).toEqual(expect.arrayContaining(['DEATH', 'FREEZE', 'POISON', 'SILENCE']));
   });
 });
 
 describe('o Difícil e os efeitos', () => {
   it('simula só o efeito que mais vale na hora: os outros não tomam a vaga nem os rollouts das jogadas de sempre', () => {
-    const s = scene({ hand: ['A', 'J', 'Q', 'K', 'W'], attack: [9], defense: [8] }, { attack: [7] });
+    const s = locked(['A', 'J', 'Q', 'K', 'W']);
     const search = hardSearchTotals(s, P1, legalActions(viewFor(s, P1)), createRng('x'), { rollouts: 1, maxCandidates: 40, horizon: { ATTACK_MAIN: 1 } });
     let step = search.next();
     while (!step.done) step = search.next();
