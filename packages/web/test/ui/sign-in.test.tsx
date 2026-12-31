@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/app/App.tsx';
+import { keepFriendLink } from '../../src/app/friend-link.ts';
 import { ACCOUNT_KEY } from '../../src/model/account.ts';
 import { AccountContext } from '../../src/ui/account-context.ts';
 import Privacy from '../../src/ui/screens/Privacy.tsx';
@@ -71,6 +72,41 @@ describe('/entrar', () => {
   });
 });
 
+describe('quem veio do link de um amigo', () => {
+  beforeEach(() => window.sessionStorage.clear());
+
+  it('volta a ele depois do Google, uma vez, e na seguinte vai ao Início', async () => {
+    keepFriendLink('7HTR4WPN');
+    const first = setup('/entrar?code=abc');
+    await waitFor(() => expect(window.location.pathname).toBe('/amigo/7HTR4WPN'));
+    expect(window.history.length).toBe(first.depth);
+    first.unmount();
+    setup('/entrar?code=def');
+    await waitFor(() => expect(window.location.pathname).toBe('/'));
+  });
+
+  it('quem desiste no Google também volta ao link', async () => {
+    keepFriendLink('7HTR4WPN');
+    setup('/entrar?error=access_denied');
+    await waitFor(() => expect(window.location.pathname).toBe('/amigo/7HTR4WPN'));
+  });
+
+  it('a entrada que falha não gasta o link', async () => {
+    keepFriendLink('7HTR4WPN');
+    const failed = setup('/entrar?error=server_error');
+    expect(screen.getByRole('alert')).toHaveTextContent(FAILED);
+    failed.unmount();
+    setup('/entrar?code=abc');
+    await waitFor(() => expect(window.location.pathname).toBe('/amigo/7HTR4WPN'));
+  });
+
+  it('o que se guardou e não é um código não leva a lugar nenhum', async () => {
+    keepFriendLink('../privacidade');
+    setup('/entrar?code=abc');
+    await waitFor(() => expect(window.location.pathname).toBe('/'));
+  });
+});
+
 describe('as rotas no app', () => {
   beforeEach(() => window.localStorage.clear());
 
@@ -120,11 +156,24 @@ describe('/privacidade', () => {
     says('O que guardamos', 'Também os seus guizos, prêmios, conquistas e compras: quanto entrou ou saiu, por quê e quando, e cada Carta do dia que você virou.');
     says('Para quê', 'O registro das partidas serve para o seu XP, o seu nível, os seus guizos e as suas conquistas.');
     says('Quem vê', 'O oponente vê o seu apelido, o seu nível, a moldura e o título que você usa e, na busca, o seu país e estado.');
-    says('Quem vê', 'O registro das partidas, por enquanto, só quem administra o jogo vê; você vê, na Jornada, quanto XP cada uma das 10 últimas valeu.');
+    says('Quem vê', 'O registro das partidas, por enquanto, só quem administra o jogo vê; aos amigos vai só o total de vitórias; você vê, na Jornada, quanto XP cada uma das 10 últimas valeu.');
     says('Quem vê', 'Quem recebe o link da sua sala vê o seu apelido, também na prévia que o aplicativo de mensagens monta.');
-    says('Quem vê', 'Os seus guizos, prêmios, conquistas e compras, só você e quem administra o jogo veem.');
+    says('Quem vê', 'Os seus guizos, prêmios e compras, só você e quem administra o jogo veem. As conquistas, também os seus amigos.');
     says('Onde fica', 'Cloudflare', 'por até 7 dias');
     says('Como apagar', 'ele só sai com a conta', 'sem dizer que era você');
+  });
+
+  it('fala dos amigos: o que se guarda, para quê, o que cada um vê e como some', () => {
+    render(<Privacy />);
+    const says = (name: string, ...parts: string[]) => {
+      for (const part of parts) expect(screen.getByRole('region', { name })).toHaveTextContent(part);
+    };
+    says('O que guardamos', 'Os seus amigos, os pedidos de amizade que você fez e recebeu, quem você bloqueou e o seu código de amigo. O pedido sem resposta some em 30 dias.');
+    says('O que guardamos', 'Também quem pode te achar: pelo apelido, e depois de uma partida da Busca. As duas chaves começam desligadas.');
+    says('Para quê', 'Serve também para saber com quem você jogou, quando alguém pede amizade no fim da partida, e para contar as suas vitórias.');
+    says('Quem vê', 'Quem você aceita como amigo vê, no seu perfil, o apelido, o nível, a patente, os decks, os Coringas, as molduras e os títulos que você tem e os que usa, as conquistas e quantas vitórias online você soma. Não vê a sua foto, o seu e-mail, as suas derrotas nem os seus guizos.');
+    says('Quem vê', 'Quem tem o seu código, ou acha o seu apelido, se você deixar, vê só o apelido, o nível e a patente. Quem você bloqueia não te acha, e não fica sabendo.');
+    says('Como apagar', 'Você também sai da lista dos seus amigos, e os pedidos somem dos dois lados.');
   });
 
   it('fala das cartas, do bloqueio e da conta dos acessos, que também é de quem não tem conta', () => {

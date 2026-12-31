@@ -191,6 +191,23 @@
   }
 }
 
+/* O medalhão dos amigos, à esquerda do correio, que lhe dá o tamanho e o contador. A 360 px ele fica a 6 px do chapéu do emblema. */
+.am-medalhao {
+  right: 150px;
+}
+
+@media (height <= 700px) and (width < 600px) {
+  .am-medalhao {
+    right: 138px;
+  }
+}
+
+@media (width >= 1024px) {
+  .am-medalhao {
+    right: 194px;
+  }
+}
+
 /* O avatar e o menu da pessoa. */
 .conta-canto {
   position: fixed;

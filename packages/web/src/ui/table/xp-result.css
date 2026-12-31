@@ -328,6 +328,18 @@ dialog:has(> [data-faixa][data-xp]) {
   }
 }
 
+/* O que as medidas acima não preveem, porque depende da largura dos apelidos: os botões não couberam (`useEndFit.ts`). A ordem é a mesma. */
+[data-aperto] [data-virada],
+[data-aperto='historia'] [data-historia],
+[data-aperto='folga'] [data-historia] {
+  display: none;
+}
+
+[data-faixa][data-xp][data-aperto='folga'] {
+  row-gap: 4px;
+  padding-top: 6px;
+}
+
 @media (height < 600px) and (width < 600px) {
   [data-xp] [data-medalhao] {
     width: 60px;

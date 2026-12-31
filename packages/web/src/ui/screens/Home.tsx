@@ -2,8 +2,8 @@
 // lista de mini cartas — Jogar online, Treinar, a Jornada (só para quem está na conta) e Opções —, cada entrada com a sua rota. O controle
 // discreto do tema fica no canto esquerdo. Embaixo da lista, o convidado pode entrar com Google; quem entrou tem o avatar no canto direito, na
 // insígnia da patente e com o nível, e as partidas anteriores no menu dele (desenho das contas, 2026-12-23; progressão, §3.6). Enquanto o tutorial não foi feito nem pulado, a carta do Treinar leva o selo (dentro, "Aprender jogando" vem em ouro).
-// Com uma Carta do dia para virar, a da Jornada leva o guizo e a linha diz isso. Ao lado do avatar fica o envelope do correio. A conta bloqueada
-// vê o aviso no lugar da Jornada e do envelope: nem um nem outro valem para ela (painel, §4.2 e §7).
+// Com uma Carta do dia para virar, a da Jornada leva o guizo e a linha diz isso. Ao lado do avatar ficam o medalhão do correio e, com eles ligados no
+// banco, o dos amigos. A conta bloqueada vê o aviso no lugar da Jornada e dos medalhões: nada disso vale para ela (painel, §4.2 e §7).
 import { useEffect, useState } from 'react';
 import {
   MENU_NAV_LABEL,
@@ -19,9 +19,11 @@ import { CARD_READY_LINE, JOURNEY_LABEL, journeyLine } from '../../model/progres
 import { cardReady } from '../../model/progress.ts';
 import { loadTutorialState, type KeyValueStore } from '../../model/storage.ts';
 import { useAccount } from '../account-context.ts';
+import { useFriendNews } from '../friend-news-context.ts';
 import { useMail } from '../mail-context.ts';
 import { BlockedNotice } from '../menu/BlockedNotice.tsx';
 import { Emblem } from '../menu/Emblem.tsx';
+import { FriendsButton } from '../menu/FriendsButton.tsx';
 import { MailButton } from '../menu/MailButton.tsx';
 import { MenuScreen } from '../menu/MenuScreen.tsx';
 import { MenuItem } from '../menu/MiniCard.tsx';
@@ -49,6 +51,11 @@ export function Home({ store, covered = false }: HomeProps) {
   useEffect(() => void levels?.refresh(), [levels]);
   const { store: mail, count, blocked } = useMail();
   useEffect(() => void mail?.refresh(), [mail]);
+  const { store: news, requests } = useFriendNews();
+  const friendly = progress?.friends === true && !blocked;
+  useEffect(() => {
+    if (friendly) void news?.refresh();
+  }, [friendly, news]);
   const signedIn = account !== null;
   const journey = signedIn && !blocked;
   const ready = cardReady(progress);
@@ -56,6 +63,7 @@ export function Home({ store, covered = false }: HomeProps) {
     <MenuScreen home>
       <h1 className="sr-only">Jogo do Coringa</h1>
       <ThemeToggle />
+      {friendly ? <FriendsButton count={requests} level={progress.level} frame={progress.worn.frame} /> : null}
       {journey ? <MailButton count={count} level={progress?.level} frame={progress?.worn.frame} /> : null}
       {account !== null && controller !== null ? <UserMenu account={account} controller={controller} level={progress?.level} frame={progress?.worn.frame} /> : null}
       <Emblem />

@@ -1,7 +1,7 @@
 // A conta de mentira dos testes: um `AuthPort` com o banco em memória, o `AccountController` de verdade por cima dele e o provedor das telas.
 import type { ReactNode } from 'react';
 import { vi, type Mock } from 'vitest';
-import { AccountController, type AuthPort, type GameRow } from '../../src/app/account.ts';
+import { AccountController, type AuthPort, type FriendCalls, type GameRow } from '../../src/app/account.ts';
 import { historyOf } from '../../src/app/history.ts';
 import { ACCOUNT_KEY } from '../../src/model/account.ts';
 import type { PastGame } from '../../src/model/past-games.ts';
@@ -49,11 +49,13 @@ export interface AccountOptions {
   players?: unknown;
   history?: unknown;
   changed?: unknown;
+  /** O que as funções de amigos respondem, cada uma a sua (padrão: nulo, que é desligados). A que é função recebe os argumentos do pedido. */
+  friends?: { [K in keyof FriendCalls]?: unknown };
   /** A conta está bloqueada: o banco recusa tudo dela, menos as partidas, sair e excluir. */
   blocked?: boolean;
 }
 
-export function fakeAccount({ signedIn = true, data = {}, email, store = safeStore(undefined).store, games = [], progress = null, training = { xp: 0 }, wallet = null, turn = null, achievements = null, wear, bought = null, mail = 0, letters = { letters: [], coins: null }, taken = letters, players, history, changed, blocked = false }: AccountOptions = {}) {
+export function fakeAccount({ signedIn = true, data = {}, email, store = safeStore(undefined).store, games = [], progress = null, training = { xp: 0 }, wallet = null, turn = null, achievements = null, wear, bought = null, mail = 0, letters = { letters: [], coins: null }, taken = letters, players, history, changed, friends = {}, blocked = false }: AccountOptions = {}) {
   if (signedIn) store.set(ACCOUNT_KEY, sessionOf('u1', data, email));
   /** As linhas da conta, da mais nova para a mais velha. */
   const rows: GameRow[] = games.map((game) => ({ id: game.id, data: game }));
@@ -98,6 +100,10 @@ export function fakeAccount({ signedIn = true, data = {}, email, store = safeSto
     adminUndo: vi.fn(adminReply(changed)),
     adminBlock: vi.fn(adminReply(changed)),
     adminUnblock: vi.fn(adminReply(changed)),
+    friends: vi.fn((call, args) => {
+      const answer = friends[call];
+      return reply(typeof answer === 'function' ? (answer as (sent: unknown) => unknown)(args) : (answer ?? null))();
+    }),
   };
   const load = vi.fn(() => Promise.resolve(auth as AuthPort));
   const controller = new AccountController({ store, loadAuth: load, origin: 'https://jogo.test' });

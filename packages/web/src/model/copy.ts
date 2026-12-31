@@ -995,6 +995,9 @@ export const BLOCKED_TRAIN_LABEL = 'Treinar';
 export const MAIL_LABEL = 'Correio';
 /** O nome do envelope do Início, com quantas cartas esperam. */
 export const mailLabel = (count: number): string => (count === 0 ? MAIL_LABEL : `${MAIL_LABEL}, ${count} por abrir`);
+export const FRIENDS_LABEL = 'Amigos';
+/** O nome do medalhão dos amigos no Início, com quantos pedidos esperam. */
+export const friendsLabel = (count: number): string => (count === 0 ? FRIENDS_LABEL : `${FRIENDS_LABEL}, ${count} ${count === 1 ? 'novidade' : 'novidades'}`);
 export const USER_MENU_LABEL = 'Sua conta';
 /** No lugar do apelido, enquanto a conta não tem um: leva a Jogar online, onde ele é pedido. */
 export const CHOOSE_NICKNAME_LABEL = 'Escolher apelido';

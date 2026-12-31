@@ -44,6 +44,7 @@ import { useAnim } from '../anim/context.ts';
 import { Button } from '../parts.tsx';
 import { Modal } from './Modal.tsx';
 import { ResultFace, type ResultMood } from './ResultMedal.tsx';
+import { useEndFit } from './useEndFit.ts';
 
 export interface EndPanelProps {
   outcome: Outcome;
@@ -71,6 +72,8 @@ export interface EndPanelProps {
   saveNote?: string;
   /** O XP da partida (`XpResult`), logo abaixo do carimbo. Só online. */
   xp?: ReactNode;
+  /** O pedido de amizade (`GameFriend`), na linha do placar. Só online; chega depois do painel. */
+  friend?: ReactNode;
   /** A virada, o maior golpe e o dano total (`useMatchStory`); `null` sem replay, ou enquanto ele não chega. */
   story?: StoryTexts | null;
   /**
@@ -97,6 +100,7 @@ export function EndPanel({
   onReview,
   saveNote,
   xp,
+  friend,
   story = null,
   note,
 }: EndPanelProps) {
@@ -105,6 +109,7 @@ export function EndPanel({
   const noteId = useId();
   const [collapsed, setCollapsed] = useState(false);
   const showRef = useRef<HTMLButtonElement>(null);
+  const band = useRef<HTMLElement>(null);
 
   const title = resultTitle(outcome, me, names);
   const stamp = resultStamp(outcome, me);
@@ -113,11 +118,21 @@ export function EndPanel({
   const reason = reasonText(outcome, me, names);
   const status = rematchStatusText(names.opponent, mineWants, theirsWants, away);
 
+  useEndFit(band, Boolean(xp));
+
   // Recolhido, o foco vai para a faixa (o diálogo fechado devolveria o foco a quem estava na página antes, que pode já
   // nem existir). Na abertura da partida o painel nasce aberto, então este efeito não roda.
   useEffect(() => {
     // Quem recolheu tocando no balão do chat já está com o foco no campo de escrever.
     if (collapsed && !document.activeElement?.closest('[data-conversa]')) showRef.current?.focus();
+  }, [collapsed]);
+
+  // O `showModal` dá o foco ao primeiro lugar focável, e o pedido de amizade, ou a frase que fica no lugar dele, vem antes da Revanche: um Enter apressado
+  // pediria. Aberto, o foco segue ao botão seguinte.
+  useEffect(() => {
+    if (collapsed || !document.activeElement?.closest('[data-amizade]')) return;
+    const buttons = band.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [];
+    [...buttons].find((button) => button.closest('[data-amizade]') === null)?.focus();
   }, [collapsed]);
 
   return (
@@ -133,6 +148,7 @@ export function EndPanel({
         className="w-full max-w-none max-tablet:mb-0 max-tablet:max-h-[96dvh]"
       >
         <section
+          ref={band}
           data-faixa
           data-resultado={kind}
           data-xp={xp ? '' : undefined}
@@ -193,6 +209,7 @@ export function EndPanel({
                   {scoreText(score, me, names)}
                 </span>
               </p>
+              {friend}
             </div>
 
             {note ? (

@@ -56,6 +56,7 @@ import { ActionBar } from './ActionBar.tsx';
 import { EndPanel } from './EndPanel.tsx';
 import { EquipPanel } from './EquipPanel.tsx';
 import { ExtraDrawPanel } from './ExtraDrawPanel.tsx';
+import { GameFriend } from './GameFriend.tsx';
 import { GameMenu } from './GameMenu.tsx';
 import { GraveyardDialog, type GraveyardMode } from './GraveyardDialog.tsx';
 import { MatchMusic } from './MatchMusic.tsx';
@@ -68,6 +69,7 @@ import { ResurrectionPanel } from './ResurrectionPanel.tsx';
 import { Table, type TableHint } from './Table.tsx';
 import { useDeadlineExpired } from './useClock.ts';
 import { useConcedeWarning } from './useConcedeWarning.tsx';
+import { useGameFriend } from './useGameFriend.ts';
 import { useGameXp } from './useGameXp.ts';
 import { useMatchStory } from './useMatchStory.ts';
 import { useRecordPastGame } from './useRecordPastGame.ts';
@@ -261,6 +263,7 @@ function PlayTableView({
   // O tutorial também é um treino para a mesa, mas não vale XP.
   const trainingXp = useTrainingXp(snapshot, { me: view.me, level: tutorial ? undefined : training, gameId: pastGame?.id ?? null });
   const gameXp = onlineXp ?? trainingXp;
+  const gameFriend = useGameFriend(snapshot, { me: view.me, store, training: training !== undefined });
   // De que XP é a lista de medalhas aberta: ela não passa para a partida seguinte, nem para outra conta.
   const [medalsOf, setMedalsOf] = useState<GameXp | null>(null);
 
@@ -866,6 +869,7 @@ function PlayTableView({
               <XpResult xp={gameXp} outcome={outcome} opponent={names.opponent} onMedals={() => setMedalsOf(gameXp)} />
             )
           }
+          friend={gameFriend === null ? undefined : <GameFriend step={gameFriend.step} opponent={names.opponent} onPress={gameFriend.press} />}
           // Um convite só: o do XP já chama o convidado para entrar.
           saveNote={guest && gameXp === null ? REVIEW_INVITE_TEXT : notSaved ? GAME_NOT_SAVED_TEXT : undefined}
         />

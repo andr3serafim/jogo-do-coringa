@@ -20,6 +20,28 @@ export interface GameRow {
 /** O que se troca na coleção: a moldura ou o título. */
 export type WearSlot = keyof Worn;
 
+/** As funções de amigos do banco, com o que cada uma pede. As respostas vêm por validar (`model/friends.ts`), e a nula é que estão desligadas. */
+export interface FriendCalls {
+  my_friends: Record<never, never>;
+  friend_news: Record<never, never>;
+  new_friend_code: Record<never, never>;
+  set_doors: { nickname: boolean; queue: boolean };
+  /** `handle`: um código ou um apelido inteiro, como foi digitado. */
+  find_friend: { handle: string };
+  ask_friend: { handle: string };
+  answer_friend: { request: string; accept: boolean };
+  cancel_request: { request: string };
+  remove_friend: { friendship: string };
+  /** O id da amizade ou o do pedido que chegou. */
+  bar_friend: { id: string };
+  unbar: { id: string };
+  /** Nulo: o próprio perfil, como os amigos o veem. */
+  friend_profile: { friendship: string | null };
+  /** O que o fim daquela partida mostra, e o toque no botão dele. */
+  game_friend: { room: string; game_no: number };
+  ask_rival: { room: string; game_no: number };
+}
+
 /** O que o jogo usa do serviço de contas; cada chamada rejeita se der errado. */
 export interface AuthPort {
   /** Leva a página ao Google, que volta a `redirectTo`. */
@@ -68,6 +90,8 @@ export interface AuthPort {
   adminUndo(letter: string): Promise<unknown>;
   adminBlock(player: string, reason: string): Promise<unknown>;
   adminUnblock(player: string): Promise<unknown>;
+  /** Uma porta só para as funções de amigos. Quem as chama é `app/friends.ts` e, no Início, `app/friend-news.ts`. */
+  friends<K extends keyof FriendCalls>(call: K, args: FriendCalls[K]): Promise<unknown>;
 }
 
 /** O código com que o banco recusa tudo de uma conta bloqueada. */

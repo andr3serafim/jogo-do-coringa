@@ -84,6 +84,8 @@ export interface Progress {
   worn: Worn;
   /** A loja está aberta. `false` também com um banco que ainda não a tem. */
   shop: boolean;
+  /** Os amigos estão ligados. `false` também com um banco que ainda não os tem. */
+  friends: boolean;
 }
 
 export const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
@@ -167,5 +169,6 @@ export function parseProgress(value: unknown): Progress | null {
     achievements: value.achievements === true,
     worn: parseWorn(value.worn),
     shop: value.shop === true,
+    friends: value.friends === true,
   };
 }
