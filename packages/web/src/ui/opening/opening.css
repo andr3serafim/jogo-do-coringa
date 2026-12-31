@@ -141,10 +141,6 @@
     --nome-altura: calc(50dvh - 24px - 1.95 * var(--carta) - var(--fora) - 70px);
   }
 
-  .peleja:has(.lj-titulo) .peleja-quem {
-    gap: 12px;
-  }
-
   .peleja-nivel .lj-titulo {
     margin-bottom: 2px;
     padding-block: 3px 2px;
@@ -157,6 +153,13 @@
 
   .peleja-nivel small {
     font-size: 13px;
+  }
+}
+
+/* Na tela baixa, a ponta do carimbo inclinado passaria por cima da medalha. O PC tem a sua folga, maior. */
+@media (orientation: portrait) and (height < 700px), (orientation: landscape) and (height < 560px) {
+  .peleja:has(.lj-titulo) .peleja-quem {
+    gap: 12px;
   }
 }
 

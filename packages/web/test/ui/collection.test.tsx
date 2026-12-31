@@ -78,6 +78,14 @@ describe('a tela', () => {
     expect(stageFrame().moldura).toBe('moldura-borboleta');
   });
 
+  it('o apelido do palco é o que o banco confirmou, que é o que o oponente vê; sem ele, a cópia da conta', async () => {
+    const { unmount } = await setup({ progress: on({ nickname: 'Beatriz' }) });
+    expect(stage()).toHaveTextContent('Beatriz11');
+    unmount();
+    await setup({ progress: on({ nickname: null }) });
+    expect(stage()).toHaveTextContent('Bia11');
+  });
+
   it('o que a web não conhece fica fora, e em uso é como se não fosse nada', async () => {
     await setup({ progress: using('moldura-nova', 'titulo-novo'), wallet: walletOf({ items: { ...FIVE, 'moldura-nova': 1 } }) });
     expect(options('Moldura').map(([name]) => name)).toEqual(['Insígnia', 'Borboleta', 'Almanaque']);

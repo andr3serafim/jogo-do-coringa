@@ -119,7 +119,7 @@ function Mine({ progress, items, store }: { progress: Progress; items: Wallet['i
   return (
     <>
       {failed ? <NotKept /> : null}
-      <Stage nickname={account?.nickname ?? progress.nickname} level={progress.level} worn={shown} look={look} />
+      <Stage nickname={progress.nickname ?? account?.nickname ?? null} level={progress.level} worn={shown} look={look} />
       <MenuPanel title={FRAME_TITLE} order={1}>
         <Choices slot="frame" items={owned.filter(({ kind }) => kind === 'frame')} {...choices} />
       </MenuPanel>
