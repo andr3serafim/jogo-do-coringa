@@ -16,6 +16,7 @@ import {
   expectNoHorizontalScroll,
   expectWhollyInView,
   failOnConsoleErrors,
+  noviceState,
   openMenu,
   orderPanel,
   playUntil,
@@ -25,6 +26,9 @@ import {
 } from './helpers.ts';
 
 const TUTORIAL_KEY = 'coringa:tutorial';
+
+// eslint-disable-next-line no-empty-pattern -- o Playwright lê os nomes da desestruturação, e aqui não se usa nenhum
+test.use({ storageState: async ({}, use) => use(noviceState()) });
 
 const END_HINT = 'Você também vence com 4 K na Guarda. Gostou? Chame alguém para uma sala.';
 

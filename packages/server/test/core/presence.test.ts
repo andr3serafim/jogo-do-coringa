@@ -406,7 +406,8 @@ describe('reconciliação ao acordar', () => {
 describe('volta com eventos perdidos', () => {
   /** p1 cai logo na largada; o jogo anda sem ele (estouros) e ele volta pedindo desde `lastSeq`. */
   async function away(): Promise<{ h: Harness; tokens: Record<SeatId, string> }> {
-    const { h, p1, p2, tokens } = await Harness.playing();
+    // Na sala da busca: na partida 1 da sala por link, a volta perdida (60 s) vem antes do estouro do Equipar (90 s).
+    const { h, p1, p2, tokens } = await Harness.playingMatched();
     h.close(p1);
     // p2 equipa (passo 2) e o Equipar de p1 estoura (passo 3, com a rodada nova e as cartas dela).
     const equip = legalActions(viewFor(h.core.record!.game!.state, 'p2')).find((a) => a.type === 'EQUIP')!;
@@ -654,7 +655,7 @@ describe('W.O. por estouros e abandono (Ruling 13)', () => {
     h.advance(TIMERS.equipMs + TIMERS.graceMs);
     expect(rec.game!.strikes).toEqual({ p1: 3, p2: 3 });
     expect(rec.status).toBe('FINISHED');
-    expect(rec.outcome).toEqual({ gameNo: 1, result: null, cause: 'ABANDONED', durationMs: expect.any(Number) });
+    expect(rec.outcome).toEqual({ gameNo: 2, result: null, cause: 'ABANDONED', durationMs: expect.any(Number) });
     expect(rec.score).toEqual({ p1: 0, p2: 0 });
     expect(rec.game!.steps.some((step) => step.action.type === 'FORFEIT')).toBe(false);
     expect(h.logs.some((line) => line.evt === 'wo.applied')).toBe(false);
@@ -678,7 +679,7 @@ describe('W.O. por estouros e abandono (Ruling 13)', () => {
     h.close(p2);
     h.advance(TIMERS.turnMs + TIMERS.graceMs);
     expect(rec.game!.strikes.p1).toBe(3);
-    expect(rec.outcome).toEqual({ gameNo: 1, result: null, cause: 'ABANDONED', durationMs: expect.any(Number) });
+    expect(rec.outcome).toEqual({ gameNo: 2, result: null, cause: 'ABANDONED', durationMs: expect.any(Number) });
     expect(rec.score).toEqual({ p1: 0, p2: 0 });
     expect(h.logs.some((line) => line.evt === 'wo.applied')).toBe(false);
     expect(h.messages(p1, 'room').at(-1)).toMatchObject({ status: 'FINISHED', outcome: { cause: 'ABANDONED' } });

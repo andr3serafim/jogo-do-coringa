@@ -10,6 +10,10 @@ export const TIMERS = {
   reactionMs: 8_000,
   reactionMinMs: 2_000,
   reconnectMs: 60_000,
+  /**
+   * A partida 1 da sala por link: quem abriu o jogo pelo convite ainda lê a mesa (convite, §2). A reação, a revanche e a busca seguem como estão.
+   */
+  firstGame: { equipMs: 90_000, orderMs: 20_000, turnMs: 60_000 },
   afkStrikes: 3,
   graceMs: 500,
   presenceSweepMs: 20_000,

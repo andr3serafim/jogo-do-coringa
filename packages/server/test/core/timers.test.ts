@@ -143,15 +143,40 @@ describe('prazo de cada fase estoura com o efeito da spec (§6.2)', () => {
   });
 });
 
+describe('a partida 1 da sala por link dá mais tempo (convite, §2)', () => {
+  const inGame = async (state: GameState, gameNo: number, origin?: 'QUEUE'): Promise<{ h: Harness; at: number }> => {
+    const { h } = await Harness.fromState(state);
+    const record = h.core.record!;
+    record.gameNo = gameNo;
+    record.game!.gameNo = gameNo;
+    if (origin) record.origin = origin;
+    h.arm();
+    return { h, at: record.game!.phaseDeadlineAt! - h.now };
+  };
+  const ORDER = (): GameState => setup({ phase: { kind: 'ORDER_CHOICE', player: 'p1' } });
+  const REACTION = (): GameState => setup({ phase: { kind: 'REACTION', trigger: 'ATTACK', responder: 'p2' }, p1: { attack: [5] } });
+
+  it.each([
+    ['o Equipar', EQUIP_STATE, 90_000, 40_000],
+    ['a ordem', ORDER, 20_000, 10_000],
+    ['o turno', () => setup({}), 60_000, 30_000],
+    ['a reação', REACTION, 8_000, 8_000],
+  ])('%s', async (_name, state, first, usual) => {
+    expect((await inGame(state(), 1)).at).toBe(first);
+    expect((await inGame(state(), 2)).at).toBe(usual);
+    expect((await inGame(state(), 1, 'QUEUE')).at).toBe(usual);
+  });
+});
+
 describe('prazo mostrado e margem de rede (§6.6)', () => {
   it('o prazo enviado é o mostrado; o estouro só vem 500 ms depois', async () => {
     const { h, p1 } = await Harness.playing();
     const at = lastState(h, p1).deadline!.at;
-    expect(at).toBe(h.now + OPENING_MS + INITIATIVE_DRAW_MS + 40_000);
+    expect(at).toBe(h.now + OPENING_MS + INITIATIVE_DRAW_MS + 90_000);
     // O prazo da fase é o `at` mais a margem; a varredura (20 s) vem antes, então o alarme é o dela.
     expect(h.core.record!.agenda).toContainEqual({ kind: 'phase', at: at + TIMERS.graceMs, epoch: h.core.record!.epoch });
     expect(h.alarm).toBe(h.now + TIMERS.presenceSweepMs);
-    h.advance(OPENING_MS + INITIATIVE_DRAW_MS + 40_400);
+    h.advance(OPENING_MS + INITIATIVE_DRAW_MS + 90_400);
     expect(h.core.record!.game!.state.phase.kind).toBe('EQUIP');
     expect(h.core.record!.game!.state.round).toBe(1);
     h.advance(100);
@@ -181,7 +206,7 @@ describe('prazo mostrado e margem de rede (§6.6)', () => {
 
 describe('alarme: chave de época (§6.4)', () => {
   it('PENDÊNCIA: alarme atrasado depois da troca de fase não muda nada', async () => {
-    const { h, p1, p2 } = await Harness.playing();
+    const { h, p1, p2 } = await Harness.playingMatched();
     const rec = h.core.record!;
     h.advance(10_000);
     const oldEpoch = rec.epoch;
@@ -238,14 +263,14 @@ describe('alarme: chave de época (§6.4)', () => {
     const rec = h.core.record!;
     rec.agenda.push({ kind: 'reactionMin', at: h.now, epoch: rec.epoch }); // sem PASS guardado
     rec.agenda.push({ kind: 'reactionMin', at: h.now, epoch: rec.epoch - 1 });
-    rec.agenda.push({ kind: 'presenceSweep', at: h.now, gameNo: 1 });
+    rec.agenda.push({ kind: 'presenceSweep', at: h.now, gameNo: 2 });
     const snapshot = JSON.stringify(rec.game);
     const effects = h.core.onAlarm(h.sockets, h.now);
     expect(JSON.stringify(rec.game)).toBe(snapshot);
     expect(effects.send).toEqual([]);
     // A varredura vencida saiu da agenda e a próxima foi agendada daqui a 20 s (nenhum tipo fica vencido).
     expect(rec.agenda.filter((item) => item.kind === 'presenceSweep')).toEqual([
-      { kind: 'presenceSweep', at: h.now + TIMERS.presenceSweepMs, gameNo: 1 },
+      { kind: 'presenceSweep', at: h.now + TIMERS.presenceSweepMs, gameNo: 2 },
     ]);
     expect(rec.agenda.some((item) => item.kind === 'reactionMin')).toBe(false);
 
@@ -587,12 +612,12 @@ describe('estouros e W.O. (§7.3)', () => {
       ['EQUIP', 3],
     ]);
     expect(rec.status).toBe('FINISHED');
-    expect(rec.outcome).toEqual({ gameNo: 1, result: { kind: 'WIN', winner: 'p2', reason: 'FORFEIT' }, cause: 'AFK', durationMs: expect.any(Number) });
+    expect(rec.outcome).toEqual({ gameNo: 2, result: { kind: 'WIN', winner: 'p2', reason: 'FORFEIT' }, cause: 'AFK', durationMs: expect.any(Number) });
     expect(rec.score).toEqual({ p1: 0, p2: 1 });
     expect(rec.game!.steps.at(-1)).toEqual({ player: 'system', action: { type: 'FORFEIT', loser: 'p1' } });
     const evts = h.logs.map((line) => line.evt);
     expect(evts.slice(-3)).toEqual(['wo.applied', 'game.ended', 'game.replay']);
-    expect(h.logs).toContainEqual({ evt: 'wo.applied', code: CODE, gameNo: 1, loser: 'p1', cause: 'AFK' });
+    expect(h.logs).toContainEqual({ evt: 'wo.applied', code: CODE, gameNo: 2, loser: 'p1', cause: 'AFK' });
     for (const sock of [p1, p2]) {
       expect(h.messages(sock, 'room').at(-1)).toMatchObject({ status: 'FINISHED', outcome: { cause: 'AFK' } });
     }

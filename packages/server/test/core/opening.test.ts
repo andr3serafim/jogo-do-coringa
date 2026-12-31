@@ -33,20 +33,20 @@ async function equip(h: Harness, sock: FakeSocket, seat: SeatId): Promise<void> 
 }
 
 /** O primeiro `state` de cada um traz a marca e o relógio parado até o fim da cena. */
-function expectOpening(h: Harness, sock: FakeSocket): void {
+function expectOpening(h: Harness, sock: FakeSocket, { equipMs }: { equipMs: number }): void {
   expect(states(h, sock)[0]).toMatchObject({
     seq: 1,
     opening: true,
     drawing: true,
-    deadline: { kind: 'EQUIP', at: h.now + START_MS + TIMERS.equipMs, runsFrom: h.now + START_MS },
+    deadline: { kind: 'EQUIP', at: h.now + START_MS + equipMs, runsFrom: h.now + START_MS },
   });
 }
 
 describe('a abertura com os decks', () => {
   it('a partida 1 da sala por link espera a cena, para os dois', async () => {
     const { h, p1, p2 } = await Harness.playing();
-    expectOpening(h, p1);
-    expectOpening(h, p2);
+    expectOpening(h, p1, TIMERS.firstGame);
+    expectOpening(h, p2, TIMERS.firstGame);
   });
 
   it.each([
@@ -58,8 +58,8 @@ describe('a abertura com os decks', () => {
     await h.send(a, h.hello(tokens[first]));
     const b = h.open();
     await h.send(b, h.hello(tokens[second]));
-    expectOpening(h, a);
-    expectOpening(h, b);
+    expectOpening(h, a, TIMERS);
+    expectOpening(h, b, TIMERS);
   });
 
   it('a folga da abertura soma com a dos eventos da criação', async () => {
@@ -70,7 +70,7 @@ describe('a abertura com os decks', () => {
     const healed = [{ type: 'Healed', player: 'p1', amount: 1, source: 'DEFENSE' }] as unknown as GameEvent[];
     schedulePhase(h.core.record!, { key: '', phase: game.state.phase, deadlineAt: null }, healed, 10, OPENING_MS);
     expect(game.clockRunsFrom).toBe(10 + HEAL_MS + OPENING_MS);
-    expect(game.phaseDeadlineAt).toBe(10 + HEAL_MS + OPENING_MS + TIMERS.equipMs);
+    expect(game.phaseDeadlineAt).toBe(10 + HEAL_MS + OPENING_MS + TIMERS.firstGame.equipMs);
   });
 
   it.each([
@@ -85,7 +85,7 @@ describe('a abertura com os decks', () => {
     const state = await back(h, tokens.p1, lastSeq);
     expect(state).not.toHaveProperty('opening');
     expect(state).not.toHaveProperty('drawing');
-    expect(state.deadline).toMatchObject({ at: startedAt + START_MS + TIMERS.equipMs, runsFrom: startedAt + START_MS });
+    expect(state.deadline).toMatchObject({ at: startedAt + START_MS + TIMERS.firstGame.equipMs, runsFrom: startedAt + START_MS });
   });
 
   it('a revanche não tem abertura, só o sorteio da iniciativa', async () => {
@@ -133,7 +133,7 @@ describe('a abertura com os decks', () => {
   it('ninguém confirma: o estouro só vem depois da cena, do prazo e da margem', async () => {
     const { h } = await Harness.playing();
     const epoch = h.core.record!.epoch;
-    h.advance(START_MS + TIMERS.equipMs + TIMERS.graceMs - 1);
+    h.advance(START_MS + TIMERS.firstGame.equipMs + TIMERS.graceMs - 1);
     expect(h.core.record!.epoch).toBe(epoch);
     h.advance(1);
     expect(h.core.record!.epoch).toBe(epoch + 1);

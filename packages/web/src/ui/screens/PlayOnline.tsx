@@ -20,7 +20,7 @@ import {
 import { sentLook } from '../../model/looks.ts';
 import { saysBlocked } from '../../model/nickname-claim.ts';
 import { requestSearch } from '../../model/queue-intent.ts';
-import { loadPrefs, loadTutorialState, saveSeat, type KeyValueStore } from '../../model/storage.ts';
+import { loadPrefs, loadTutorialState, neverPlayed, saveSeat, type KeyValueStore } from '../../model/storage.ts';
 import { useAccount, useKeep } from '../account-context.ts';
 import { HpChoice } from '../HpChoice.tsx';
 import { BlockedPanel } from '../menu/BlockedNotice.tsx';
@@ -67,6 +67,8 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
   const [busy, setBusy] = useState(false);
   const [target, setTarget] = useState('');
   const [targetError, setTargetError] = useState<string | null>(null);
+  /** Quem vem do fim de uma partida já jogou uma. */
+  const [novice] = useState(() => challenge === null && neverPlayed(store));
   const [tutorialPending] = useState(() => loadTutorialState(store) === null);
   const keep = useKeep(store);
   const { controller } = useAccount();
@@ -107,7 +109,7 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
       const owner = controller?.getSnapshot()?.id ?? null;
       const room = await (sent === undefined ? api.create(valid, hp) : api.create(valid, hp, sent));
       keep({ nickname: valid });
-      saveSeat(store, room.code, { token: room.token, playerId: room.playerId, nickname: valid, owner });
+      saveSeat(store, room.code, { token: room.token, playerId: room.playerId, nickname: valid, owner, ...(novice ? { guided: true } : {}) });
       if (challenge !== null) keepComeback(room.code, challenge);
       // O Voltar da sala do desafio não passa por aqui: vai à partida de onde ele saiu.
       if (live.current) navigate(`/s/${room.code}`, { replace: challenge !== null });

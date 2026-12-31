@@ -102,7 +102,8 @@ describe('jogar online: criar sala', () => {
     // Sem mexer na vida inicial, vai a do convite (300).
     expect(api.create).toHaveBeenCalledExactlyOnceWith('Duda', 300);
     expect(window.location.pathname).toBe(`/s/${CODE}`);
-    expect(loadSeat(store, CODE)).toEqual({ token: TOKEN, playerId: 'p1', nickname: 'Duda', owner: null });
+    // Sem apelido guardado nem tutorial, é a primeira partida: a mesa vem com as dicas.
+    expect(loadSeat(store, CODE)).toEqual({ token: TOKEN, playerId: 'p1', nickname: 'Duda', owner: null, guided: true });
     expect(loadNickname(store)).toBe('Duda');
   });
 

@@ -1,6 +1,6 @@
 # O convite para jogar com um amigo
 
-**Estado:** escrito e aprovado pelo autor em 28/12/2026, com as três recomendações do §2 (A, B e C). PRs 1, 2 e 3 feitos.
+**Estado:** escrito e aprovado pelo autor em 28/12/2026, com as três recomendações do §2 (A, B e C). Os quatro PRs feitos.
 
 **Objetivo:** quem recebe o link entende o que é, quem chamou e como se joga, chega ao fim da primeira partida e tem como chamar o próximo.
 
@@ -77,6 +77,8 @@ Aprovadas as três, como recomendadas.
 - As dicas do tutorial ("Ponha o 10 no Ataque: toque na espada.") aparecem na primeira partida por link de quem nunca jogou. Não há texto novo: o modelo (`model/tutorial.ts`) só lê a vista e a
   lista legal, e **funcionou numa sala online de verdade no protótipo**, no Equipar.
 - "Pular" some com elas. Terminou a partida, o tutorial conta como feito.
+- Vale também para quem cria a primeira sala sem nunca ter jogado. A marca fica no assento: recarregar no meio não tira as dicas.
+- A frase espera o sorteio da iniciativa sair da mesa. No fim, o painel é o de sempre, sem a dica final do tutorial, que manda chamar alguém para uma sala.
 - O oponente não é avisado de que o outro joga com dicas.
 - O "pouco texto na mesa" fica de pé: quem já jogou não vê nada disso.
 
