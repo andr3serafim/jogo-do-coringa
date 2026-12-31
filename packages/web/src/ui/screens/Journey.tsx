@@ -46,6 +46,7 @@ import { useCountUp, type CountUp } from '../coins/useCountUp.ts';
 import { useWallet, type WalletState } from '../coins/useWallet.ts';
 import { LevelBar } from '../level/LevelBar.tsx';
 import { LevelFrame } from '../level/LevelFrame.tsx';
+import { TitleRibbon } from '../level/TitleRibbon.tsx';
 import { AccountPhoto } from '../menu/AccountPhoto.tsx';
 import { useMenuMotion } from '../menu/menu-theme.tsx';
 import { MenuScreen } from '../menu/MenuScreen.tsx';
@@ -116,6 +117,7 @@ function MyLevel({ progress: { level, xp, have, need, worn }, wallet }: { progre
         <div className="min-w-0">
           <p className="jornada-patente textura">{rankOf(level).name}</p>
           <p className="jornada-nivel">{levelText(level)}</p>
+          <TitleRibbon title={worn.title} />
         </div>
       </div>
       <div>

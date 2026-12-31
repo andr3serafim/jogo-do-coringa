@@ -24,6 +24,7 @@ import { rankLevelText } from '../../model/progress-copy.ts';
 import { Card } from '../cards/Card.tsx';
 import { LooksProvider } from '../cards/LooksProvider.tsx';
 import { LevelFrame } from '../level/LevelFrame.tsx';
+import { TitleRibbon } from '../level/TitleRibbon.tsx';
 import { useSound } from '../sound-context.ts';
 import { useMediaQuery } from '../useMediaQuery.ts';
 import { NameStamp } from '../versus/NameStamp.tsx';
@@ -101,10 +102,11 @@ function Field({ side, name, fan, maxPx }: { side: OpeningSide; name: SideName; 
           <p className="peleja-deck">{openingLookText(side.look)}</p>
         ) : (
           <div className="peleja-deck peleja-nivel">
-            <LevelFrame level={side.level} size="medal">
+            <LevelFrame level={side.level} size="medal" frame={side.frame}>
               {side.level}
             </LevelFrame>
             <p>
+              <TitleRibbon title={side.title} />
               <b>{rankLevelText(side.level)}</b>
               <small>{openingLookText(side.look)}</small>
             </p>

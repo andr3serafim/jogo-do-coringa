@@ -58,6 +58,13 @@ describe('a abertura no lugar da mesa', () => {
     expect(props!.opponent.level).toBeUndefined();
   });
 
+  it('leva a moldura e o título que o servidor pôs em cada assento', () => {
+    const title = 'titulo-carta-na-manga';
+    setup().start({ seats: [{ ...SEATS[0], level: 9, frame: 'moldura-casa', title }, SEATS[1]] });
+    expect([props!.me.frame, props!.me.title]).toEqual(['moldura-casa', title]);
+    expect([props!.opponent.frame, props!.opponent.title]).toEqual([undefined, undefined]);
+  });
+
   it('toca com o apelido e a aparência de cada um, sem a mesa montada; no fim, a mesa abre no estado mais novo', () => {
     const { connection, start } = setup();
     start();

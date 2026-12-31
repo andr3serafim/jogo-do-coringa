@@ -52,6 +52,17 @@ describe('a Jornada', () => {
     expect(panel('Patentes').querySelector('[data-moldura]')).toBeNull();
   });
 
+  it('o título em uso fica embaixo do nível; sem ele, ou com um que a web não conhece, não há fita', async () => {
+    const { unmount } = await setup({ progress: progressOfLevel9({ worn: { frame: null, title: 'titulo-lenda-de-cordel' } }) });
+    expect(panel('Seu nível').querySelector('.jornada-nivel')?.nextElementSibling).toHaveTextContent(/^Lenda de Cordel$/);
+    unmount();
+    for (const title of [null, 'titulo-novo']) {
+      const view = await setup({ progress: progressOfLevel9({ worn: { frame: null, title } }) });
+      expect(document.querySelector('.lj-titulo')).toBeNull();
+      view.unmount();
+    }
+  });
+
   it('mostra as oito patentes, com a sua marcada', async () => {
     await setup();
     expect(texts('Patentes')).toEqual([

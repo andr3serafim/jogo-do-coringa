@@ -61,4 +61,13 @@ describe('os textos', () => {
     expect(openingLine(me, opponent)).toBe('André, deck Celestial, contra Duda, deck Humano. Hora do Duelo!');
     expect(openingLine({ ...me, level: 9 }, opponent)).toBe('André, Escudeiro, nível 9, deck Celestial, contra Duda, deck Humano. Hora do Duelo!');
   });
+
+  it('o título vem depois do apelido; sem nível, ou um que a web não conhece, não se diz', () => {
+    const bia = { nickname: 'Bia', look: { deck: 'humano', race: 'real' }, level: 11, title: 'titulo-carta-na-manga' } as const;
+    const caio = { nickname: 'Caio', look: { deck: 'cordel', race: 'bufao' }, level: 24, title: 'titulo-lenda-de-cordel' } as const;
+    expect(openingLine(bia, caio)).toBe(
+      'Bia, Carta na Manga, Cavaleiro, nível 11, deck Humano, contra Caio, Lenda de Cordel, Dama, nível 24, deck Cordel. Hora do Duelo!',
+    );
+    expect(openingLine({ ...bia, level: undefined }, { ...caio, title: 'titulo-novo' })).toBe('Bia, deck Humano, contra Caio, Dama, nível 24, deck Cordel. Hora do Duelo!');
+  });
 });

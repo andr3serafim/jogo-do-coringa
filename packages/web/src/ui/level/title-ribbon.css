@@ -1,0 +1,24 @@
+/* A fita do título (`TitleRibbon.tsx`; protótipo em `docs/superpowers/specs/2026-12-30-loja-direcoes/`). */
+.lj-titulo {
+  /* O corte das pontas. A folga dos lados é sempre maior, ou ele comeria a primeira letra. */
+  --bico: 13px;
+  position: relative;
+  display: block;
+  justify-self: start;
+  width: fit-content;
+  max-width: 100%;
+  padding: 9px 26px 8px;
+  background: linear-gradient(180deg, #c62b24, #ab1d19 60%, #8d1514);
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--bico)) 50%, 100% 100%, 0 100%, var(--bico) 50%);
+  color: var(--color-papel);
+  font: 400 17px/1.1 var(--font-madeira);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+@media (width < 380px) {
+  .lj-titulo {
+    padding-inline: 20px;
+    font-size: 14px;
+  }
+}

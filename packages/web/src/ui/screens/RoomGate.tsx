@@ -414,12 +414,12 @@ const goSearch = (): void => {
   navigate('/buscar');
 };
 
-/** Os dois lados da abertura: o apelido e a aparência de cada assento. */
+/** Os dois lados da abertura: o apelido, a aparência e o que cada assento traz da conta. */
 function openingSides({ seats }: RoomMessage, { me, opponent }: PlayerView): Pick<OpeningProps, 'me' | 'opponent'> {
   const { mine, theirs } = roomLooks(seats, me, opponent.id);
   const who = (id: PlayerId) => {
     const seat = seats.find(({ playerId }) => playerId === id);
-    return { nickname: seat?.nickname ?? '', level: seat?.level };
+    return { nickname: seat?.nickname ?? '', level: seat?.level, frame: seat?.frame, title: seat?.title };
   };
   return { me: { ...who(me), look: mine }, opponent: { ...who(opponent.id), look: theirs } };
 }

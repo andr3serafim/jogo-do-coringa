@@ -19,6 +19,22 @@
   font-variant-numeric: tabular-nums;
 }
 
+.jornada-topo .lj-titulo {
+  margin-top: 8px;
+  padding: 7px 18px 6px;
+  font-size: 13.5px;
+}
+
+/* No celular, o título mais comprido ("Quem Ri por Último") cabe numa linha ao lado do retrato. */
+@media (width < 480px) {
+  .jornada-topo .lj-titulo {
+    --bico: 7px;
+    padding-inline: 11px;
+    font-size: clamp(11px, 3vw, 13.5px);
+    white-space: nowrap;
+  }
+}
+
 .jornada-conta {
   display: flex;
   justify-content: space-between;

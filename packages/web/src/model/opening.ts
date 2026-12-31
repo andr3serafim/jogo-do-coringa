@@ -6,6 +6,7 @@
 import type { Rank } from '@coringa/engine';
 import { OPENING_MS, type DeckId, type Look } from '@coringa/protocol';
 import { DECK_LABEL, RACE_LABEL } from '../looks/catalog.ts';
+import { itemOf } from './items.ts';
 import type { Cue } from './sound.ts';
 import { TABLE_MOTION } from './table-motion.ts';
 import { rankLevelText } from './progress-copy.ts';
@@ -106,11 +107,16 @@ export interface OpeningSide {
   look: Look;
   /** O nível da conta, que o servidor pôs no assento. Falta no convidado. */
   level?: number;
+  /** A moldura e o título em uso, também do assento. Sem o nível, não aparecem. */
+  frame?: string;
+  title?: string;
 }
 
 /** A frase única que o leitor de tela ouve: a cena é só para os olhos. */
 export function openingLine(me: OpeningSide, opponent: OpeningSide): string {
-  const side = ({ nickname, look, level }: OpeningSide) =>
-    `${nickname}, ${level === undefined ? '' : `${rankLevelText(level)}, `}deck ${DECK_LABEL[look.deck]}`;
+  const side = ({ nickname, look, level, title }: OpeningSide) => {
+    const known = level === undefined ? null : itemOf(title, 'title');
+    return [nickname, ...(known === null ? [] : [known.label]), ...(level === undefined ? [] : [rankLevelText(level)]), `deck ${DECK_LABEL[look.deck]}`].join(', ');
+  };
   return `${side(me)}, contra ${side(opponent)}. ${OPENING_BANNER}`;
 }
