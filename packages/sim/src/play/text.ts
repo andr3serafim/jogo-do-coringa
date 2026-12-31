@@ -1,4 +1,4 @@
-import type { Action, Card, Destination, GameEvent, GameResult, PlayerId, PlayerView, RowName, SpecialResurrectionChoice } from '@coringa/engine';
+import type { Action, Card, Destination, EffectName, GameEvent, GameResult, PlayerId, PlayerView, RowName, SpecialResurrectionChoice } from '@coringa/engine';
 import { attackPower, canReactivate, defensePower, resurrectionRows } from '@coringa/engine';
 
 const SUIT: Record<string, string> = { copas: '♥', ouros: '♦', espadas: '♠', paus: '♣' };
@@ -17,6 +17,8 @@ export const ROW_NAME: Record<RowName, string> = { ATK: 'Ataque', DEF: 'Defesa' 
 const FROM_ROW: Record<RowName, string> = { ATK: 'do Ataque', DEF: 'da Defesa' };
 /** "uma quadra no Ataque", "uma quadra na Defesa". */
 const IN_ROW: Record<RowName, string> = { ATK: 'no Ataque', DEF: 'na Defesa' };
+export const EFFECT_NAME: Record<EffectName, string> = { POISON: 'Veneno', DEATH: 'Morte', SILENCE: 'Silêncio', FREEZE: 'Congelamento', PURIFY: 'Purificação' };
+const KEPT_WHY = { EMPTY_DEFENSE: 'Defesa vazia', NO_ATTACK: 'Sem ataque', FROZEN: 'Fileira congelada' } as const;
 
 /** Nomes exibidos: "Você" / "Bot (greedy)", e a forma com "de" ("de você" / "do Bot (greedy)"). */
 export interface Names {
@@ -137,6 +139,8 @@ export function actionText(action: Action, view: PlayerView): string {
       } do oponente`;
     case 'DEVASTATE':
       return `Devastação (${t(action.kId)} + ${t(action.aId)} + ${t(action.xId)}): esvaziar a fileira de ${ROW_NAME[action.row]} do oponente`;
+    case 'CAST_EFFECT':
+      return `${EFFECT_NAME[action.effect]} (${action.cardIds.map(t).join(' + ')})${action.row ? ` na sua fileira de ${ROW_NAME[action.row]}` : ''}`;
     case 'DECLARE_ATTACK':
       return `Declarar o ataque (ATK ${attackPower(view.self)} contra DEF ${defensePower(view.opponent)})`;
     case 'END_TURN':
@@ -244,7 +248,9 @@ export function eventText(e: GameEvent, names: Names): string | null {
     case 'DevastationCanceled':
       return e.reason === 'REFLECT_CLASH'
         ? `Reflect contra Reflect: a Devastação ${de(e.player)} não acontece`
-        : `A Defesa Absoluta ${de(e.player)} anulou o Reflect: ninguém perde a fileira`;
+        : e.reason === 'FROZEN'
+          ? `O gelo na fileira ${de(e.player)} segurou a Devastação devolvida: nada cai`
+          : `A Defesa Absoluta ${de(e.player)} anulou o Reflect: ninguém perde a fileira`;
     case 'ReactionWindowOpened':
     case 'ReactionWindowClosed':
       return null;
@@ -260,11 +266,23 @@ export function eventText(e: GameEvent, names: Names): string | null {
       return `${e.cards.length} Q ${de(e.player)} ${plural(e.cards.length, 'quebrou', 'quebraram')} no Reflect`;
     case 'BuffRemoved':
       return `${who(e.player)} perdeu ${cardsText(e.cards)} dos bônus`;
+    case 'EffectCast':
+      return `${who(e.player)} lançou ${EFFECT_NAME[e.effect]} com ${cardsText(e.cards)}${e.row ? ` na própria fileira de ${ROW_NAME[e.row]}` : ''}`;
+    case 'PoisonTicked':
+      return `O Veneno tirou ${e.damage} de vida ${de(e.player)}`;
+    case 'DeathTicked': {
+      const fell = e.cards.length === 0 ? `A Morte não achou cartas ${de(e.player)}` : `A Morte tirou 1 de ${e.cards.length} ${plural(e.cards.length, 'carta', 'cartas')} ${de(e.player)}`;
+      return e.dead.length > 0 ? `${fell}; ${e.dead.length} ${plural(e.dead.length, 'foi', 'foram')} ao cemitério` : fell;
+    }
+    case 'EffectEnded': {
+      const ended = e.row ? `O Congelamento na fileira de ${ROW_NAME[e.row]} ${de(e.player)}` : `${EFFECT_NAME[e.effect]} ${de(e.player)}`;
+      return e.reason === 'PURIFIED' ? `${ended}: purificado` : `${ended}: acabou`;
+    }
     case 'CardsRemovedFromRow':
       return e.cards.length === 0 ? null : `Saiu ${cardsText(e.cards)} ${FROM_ROW[e.row]} ${de(e.player)}`;
     case 'RowCardKept':
       // Regra 8 (decisoes.md 2026-11-30 (1) e (2), P3): a carta da frente que fica, com o motivo.
-      return `${e.reason === 'EMPTY_DEFENSE' ? 'Defesa vazia' : 'Sem ataque'}: ${cardText(e.card)} ${de(e.player)} fica ${IN_ROW[e.row]}`;
+      return `${KEPT_WHY[e.reason]}: ${cardText(e.card)} ${de(e.player)} fica ${IN_ROW[e.row]}`;
     case 'QuadFormed':
       return `${who(e.player)} formou uma quadra de ${e.quad.value} ${IN_ROW[e.quad.row]}: +${e.quad.value} e 1 Ressurreição`;
     case 'QuadBroken':

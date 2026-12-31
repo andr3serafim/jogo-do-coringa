@@ -532,7 +532,7 @@ describe('a Exódia e a Devastação (sub-projeto 6 §7.3, §7.4)', () => {
   });
 
   it('a cancelada é uma cena curta de 1,4 s, sem inversão', () => {
-    for (const reason of ['REFLECT_CLASH', 'ABSOLUTE_DEFENSE'] as const) {
+    for (const reason of ['REFLECT_CLASH', 'ABSOLUTE_DEFENSE', 'FROZEN'] as const) {
       const [beat] = buildTimeline([{ type: 'DevastationCanceled', player: 'p1', reason }], LIVE);
       expect(beat!).toMatchObject({ kind: 'scene', scene: 'DEVASTATION_CANCELED', durationMs: 1_400, invert: null });
     }

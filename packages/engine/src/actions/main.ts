@@ -1,6 +1,7 @@
 import { buffsAreClosed } from '../buff-block.ts';
 import { guardLimit, openingSpecialsOn } from '../opening.ts';
 import { initiativeBlocks } from '../config.ts';
+import { isFrozen, isSilenced, requireVoice } from '../effects.ts';
 import { fail } from '../errors.ts';
 import { endTurn, openReaction } from '../flow.ts';
 import { assertDistinct, getPlayer, opponentOf, removeById, takeFromHand, toGraveyard } from '../state.ts';
@@ -49,10 +50,14 @@ export function equipBuff(s: GameState, p: PlayerState, card: SpecialCard, role:
 
 /** Todo quarto Q que entra nos Bônus de Defesa liga o escudo da Defesa Absoluta (11.1): pelo `playQ` e pelo Roubo S+. */
 export function startShieldIfFull(s: GameState, p: PlayerState, ev: GameEvent[]): void {
-  if (p.defenseBuffs.length >= s.config.buffLimit && !p.absoluteDefense) {
-    p.absoluteDefense = true;
-    ev.push({ type: 'AbsoluteDefenseStarted', player: p.id });
+  if (p.defenseBuffs.length < s.config.buffLimit || p.absoluteDefense) return;
+  // Em silêncio, o escudo espera: liga quando o Silêncio acabar (`endSilence`).
+  if (p.effects && isSilenced(p)) {
+    p.effects.shieldOwed = true;
+    return;
   }
+  p.absoluteDefense = true;
+  ev.push({ type: 'AbsoluteDefenseStarted', player: p.id });
 }
 
 /**
@@ -63,6 +68,7 @@ export function startShieldIfFull(s: GameState, p: PlayerState, ev: GameEvent[])
  */
 export function superSteal(s: GameState, p: PlayerState, aceIds: [string, string], targetId: string, ev: GameEvent[]): void {
   if (s.config.superSteal !== true) fail('INVALID_ACTION', 'o Roubo S+ não existe nesta versão das regras');
+  requireVoice(p);
   const victim = opponentOf(s, p.id);
   const role: 'J' | 'Q' | null = victim.attackBuffs.some((c) => c.id === targetId)
     ? 'J'
@@ -207,6 +213,8 @@ export function devastate(s: GameState, p: PlayerState, kId: string, aId: string
   const owner = opponentOf(s, p.id);
   if (owner.absoluteDefense) fail('TARGET_PROTECTED', 'o oponente está sob Defesa Absoluta');
   if (rowCards(owner, row).length === 0) fail('INVALID_TARGET', 'a fileira do oponente está vazia');
+  requireVoice(p);
+  if (isFrozen(owner, row)) fail('ROW_FROZEN', 'a fileira do oponente está congelada');
   assertDistinct([kId, aId, xId]);
   const k = takeFromHand(p, kId, ['K']);
   const a = takeFromHand(p, aId, ['A', 'WILD']);
@@ -257,20 +265,30 @@ export function stealWithAce(
       ? 'DEF'
       : null;
   if (fromRow === null) fail('INVALID_TARGET', 'o Roubo só leva numéricas das fileiras do oponente');
+  if (isFrozen(victim, fromRow)) fail('ROW_FROZEN', 'a fileira do oponente está congelada');
+  // A sua fileira congelada e cheia não solta carta: a roubada vai para a outra e, com as duas assim, para o cemitério.
+  const stuck = (r: RowName): boolean => isFrozen(p, r) && rowCards(p, r).length >= s.config.rowLimit;
+  const toRow = !stuck(row) ? row : row === 'ATK' ? 'DEF' : 'ATK';
   const ace = takeAce();
   const amount = stealAmount(rowCards(victim, fromRow).find((c) => c.id === targetId) as NumCard, fromRow, victim, s.config);
   const card = removeById(rowCards(victim, fromRow), targetId) as NumCard;
   toGraveyard(s, [ace]);
-  ev.push({ type: 'CardStolen', player: p.id, from: victim.id, card, fromRow, toRow: row, ace, ...(ace.kind === 'WILD' ? { as: 'A' as const } : {}) });
-  const target = rowCards(p, row);
-  if (target.length >= s.config.rowLimit) {
-    const displaced = target.splice(target.length - 1, 1);
-    toGraveyard(s, displaced);
-    ev.push({ type: 'CardsRemovedFromRow', player: p.id, row, cards: displaced });
-    // A carta que o ladrão perde na própria Defesa cura, se ele cumprir a cura passiva.
-    if (row === 'DEF') healFromDefense(s, p, displaced, ev);
+  ev.push({ type: 'CardStolen', player: p.id, from: victim.id, card, fromRow, toRow, ace, ...(ace.kind === 'WILD' ? { as: 'A' as const } : {}) });
+  const target = rowCards(p, toRow);
+  if (stuck(toRow)) {
+    // Ela nunca foi da fileira: sai sem cura.
+    toGraveyard(s, [card]);
+    ev.push({ type: 'CardsRemovedFromRow', player: p.id, row: toRow, cards: [card] });
+  } else {
+    if (target.length >= s.config.rowLimit) {
+      const displaced = target.splice(target.length - 1, 1);
+      toGraveyard(s, displaced);
+      ev.push({ type: 'CardsRemovedFromRow', player: p.id, row: toRow, cards: displaced });
+      // A carta que o ladrão perde na própria Defesa cura, se ele cumprir a cura passiva.
+      if (toRow === 'DEF') healFromDefense(s, p, displaced, ev);
+    }
+    target.push(card);
   }
-  target.push(card);
   reevaluateQuads(s, victim, ev);
   reevaluateQuads(s, p, ev);
   stealDamage(s, p, victim, amount, ev);

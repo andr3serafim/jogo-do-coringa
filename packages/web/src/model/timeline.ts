@@ -244,6 +244,7 @@ function classify(event: GameEvent): Classified {
     case 'MausoleumExpired':
     case 'GameOver':
     case 'LifeStealReady':
+    case 'EffectCast':
       return plain('banner');
     case 'SpecialResurrected':
       // A jogada imediata ou o equipamento já trazem a batida que move a carta.
@@ -324,7 +325,10 @@ function classify(event: GameEvent): Classified {
       // sem a cena do Slot, a que volta ao cemitério diz isso na faixa.
       return plain(isReturnedExtra(event) ? 'banner' : 'quiet');
     case 'StealDamage':
+    case 'PoisonTicked':
       return plain('damage');
+    case 'EffectEnded':
+      return plain('quiet');
     case 'LifeStolen':
     case 'Healed':
       // A da reconexão (`catchUp`): o "+N" de antes, e a que não curou nada passa quieta. Ao vivo, `buildTimeline` a faz batida de cura.
@@ -335,6 +339,7 @@ function classify(event: GameEvent): Classified {
     case 'AttackDeclared':
     case 'AbsoluteDefenseEnded':
     case 'RowCardKept':
+    case 'DeathTicked':
       return move();
     default: {
       const unreachable: never = event;

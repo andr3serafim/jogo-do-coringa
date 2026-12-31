@@ -39,7 +39,14 @@ export function assertDistinct(ids: string[]): void {
 }
 
 export function toGraveyard(s: GameState, cards: Card[]): void {
-  s.graveyard.push(...cards);
+  s.graveyard.push(...cards.map(restored));
+}
+
+/** A numérica que a Morte baixou volta ao valor da face quando sai de campo. */
+function restored(card: Card): Card {
+  if (card.kind !== 'NUM' || card.printed === undefined) return card;
+  const { printed, ...rest } = card;
+  return { ...rest, value: printed };
 }
 
 /** Compra do topo; com o monte vazio, o cemitério inteiro é embaralhado e vira o novo monte (spec §1.4). */

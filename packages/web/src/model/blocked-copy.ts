@@ -19,6 +19,8 @@ export function blockedText(reason: BlockReason, role: 'J' | 'Q' | 'K' | null, o
       return `Com a iniciativa: só 1 ${role} por turno.`;
     case 'TARGET_PROTECTED':
       return `${opponent} está com o escudo.`;
+    case 'SILENCED':
+      return 'Em silêncio: sem combos.';
     // Os do momento (a jogada é da sua fase principal): a janela de reação, sua ou dele, e o turno dele.
     case 'WRONG_PHASE':
       return 'Só no seu turno, fora da reação.';

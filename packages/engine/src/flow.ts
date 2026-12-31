@@ -1,5 +1,6 @@
 import { startShieldIfFull } from './actions/main.ts';
 import { continueAfterReaction } from './actions/reaction.ts';
+import { countSilentTurn, thaw, tickEffects } from './effects.ts';
 import { OPENING_ROUNDS } from './opening.ts';
 import { expireMausoleum } from './mausoleum.ts';
 import { pruneResurrections } from './quads.ts';
@@ -90,6 +91,7 @@ function startAttackRound(s: GameState, ev: GameEvent[]): void {
   for (const p of s.players) p.damageThisRound = 0;
   // Os 4 Q do Equipar do começo (regras 19): o escudo da Defesa Absoluta, preso até agora, liga no começo do primeiro Ataque.
   if (s.config.openingSpecials === true && s.round === OPENING_ROUNDS + 1) for (const p of s.players) startShieldIfFull(s, p, ev);
+  tickEffects(s, ev);
   if (s.config.initiativeChoice) {
     s.phase = { kind: 'ORDER_CHOICE', player: s.initiative };
   } else {
@@ -146,6 +148,7 @@ export function endTurn(s: GameState, ev: GameEvent[], attacked: boolean): void 
   // A Compra extra que não foi usada no turno se perde (regras 20).
   if (s.config.extraDraw === true) getPlayer(s, current).extraDraws = [];
   expireEffects(s, opponentOf(s, current), attacked, ev);
+  countSilentTurn(s, getPlayer(s, current), ev);
   // Com alguém defendendo (regras 16), a rodada tem um turno só: o do oponente de quem defende.
   const defended = s.players.some((p) => p.defending === true);
   if (s.turnIndex === 0 && !defended) startTurn(s, 1, ev);
@@ -180,8 +183,13 @@ function endAttackRound(s: GameState, ev: GameEvent[]): void {
     if (p.defending !== true) continue;
     // A marca de Defender (regras 16) acaba com a rodada; a Ressurreição pendente expira como no fim do turno que ele não teve.
     delete p.defending;
+    if (p.defendedSilenced === true) {
+      delete p.defendedSilenced;
+      countSilentTurn(s, p, ev);
+    }
     if (s.config.resurrectSameTurn === true) p.resurrections = [];
   }
+  thaw(s, ev);
   expireMausoleum(s, ev);
   startRound(s, ev);
 }

@@ -80,6 +80,10 @@ const SAMPLES: { [T in GameEvent['type']]: Extract<GameEvent, { type: T }> } = {
   AbsoluteDefenseStarted: { type: 'AbsoluteDefenseStarted', player: 'p2' },
   AbsoluteDefenseEnded: { type: 'AbsoluteDefenseEnded', player: 'p2' },
   InitiativeDecided: { type: 'InitiativeDecided', player: 'p2', changed: true, damage: { p1: 3, p2: 9 }, streak: 1 },
+  EffectCast: { type: 'EffectCast', player: 'p1', target: 'p2', effect: 'POISON', cards: [face('a7', 'A'), face('j7', 'J')] },
+  PoisonTicked: { type: 'PoisonTicked', player: 'p2', damage: 50, left: 2 },
+  DeathTicked: { type: 'DeathTicked', player: 'p2', cards: ['n1'], dead: [], left: 4 },
+  EffectEnded: { type: 'EffectEnded', player: 'p2', effect: 'POISON', reason: 'TIME' },
   Exodia: { type: 'Exodia', player: 'p1' },
   GameOver: { type: 'GameOver', result: { kind: 'WIN', winner: 'p1', reason: 'EXODIA' } },
 };
@@ -119,8 +123,8 @@ describe('o golpe que a cena do Ataque Absoluto absorve (sub-projeto 6 fatia 2)'
 });
 
 describe('cueOf: o mapa batida → pista dos sons', () => {
-  it('a amostra cobre todos os 53 tipos de evento do motor', () => {
-    expect(Object.keys(SAMPLES)).toHaveLength(53);
+  it('a amostra cobre todos os 57 tipos de evento do motor', () => {
+    expect(Object.keys(SAMPLES)).toHaveLength(57);
   });
 
   it('a Compra extra: o sopro da compra no centro e o assentar de quem entra ou volta ao cemitério', () => {
@@ -350,7 +354,7 @@ describe('cueOf: o mapa batida → pista dos sons', () => {
     const silent = (Object.keys(SAMPLES) as GameEvent['type'][]).filter((type) => !SOUNDING.has(type));
 
     it('a lista dos mudos tem os tipos restantes', () => {
-      expect(silent).toHaveLength(53 - SOUNDING.size);
+      expect(silent).toHaveLength(57 - SOUNDING.size);
     });
 
     it.each(silent)('%s', (type) => {

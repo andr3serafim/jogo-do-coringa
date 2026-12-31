@@ -1,3 +1,4 @@
+import { isFrozen } from './effects.ts';
 import { canReactivate } from './buff-block.ts';
 import type {
   Card,
@@ -72,7 +73,7 @@ export function expireMausoleum(s: GameState, ev: GameEvent[]): void {
   }
 }
 
-type AceVictim = Pick<PublicPlayer, 'absoluteDefense' | 'attackBuffs' | 'defenseBuffs' | 'guard' | 'attackRow' | 'defenseRow'>;
+type AceVictim = Pick<PublicPlayer, 'absoluteDefense' | 'attackBuffs' | 'defenseBuffs' | 'guard' | 'attackRow' | 'defenseRow' | 'effects'>;
 
 /** As opções do Ás coletado seguem os alvos do Roubo comum e da Armadilha. */
 export function resurrectionAceActions(victim: AceVictim): ResurrectionAceAction[] {
@@ -81,7 +82,7 @@ export function resurrectionAceActions(victim: AceVictim): ResurrectionAceAction
   for (const card of [...victim.attackBuffs, ...victim.defenseBuffs, ...victim.guard]) {
     actions.push({ type: 'TRAP', targetId: card.id });
   }
-  for (const card of [...victim.attackRow, ...victim.defenseRow]) {
+  for (const card of [...(isFrozen(victim, 'ATK') ? [] : victim.attackRow), ...(isFrozen(victim, 'DEF') ? [] : victim.defenseRow)]) {
     for (const row of ['ATK', 'DEF'] as const) actions.push({ type: 'STEAL', targetId: card.id, row });
   }
   return actions;

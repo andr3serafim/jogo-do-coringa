@@ -102,6 +102,10 @@ describe('onde a cena de campo acontece (sub-projeto 6 §7.4)', () => {
     expect(fieldTarget(event, cast, 'p1', 'p2')).toEqual({ player: 'p1', row: 'DEF' });
   });
 
+  it('segura pelo gelo: a de quem lançou, também', () => {
+    expect(fieldTarget({ type: 'DevastationCanceled', player: 'p2', reason: 'FROZEN' }, cast, 'p1', 'p2')).toEqual({ player: 'p2', row: 'DEF' });
+  });
+
   it('sem a Devastação em curso (a cancelada não diz a fileira), ou em outro evento, nada', () => {
     expect(fieldTarget({ type: 'DevastationCanceled', player: 'p1', reason: 'REFLECT_CLASH' }, null, 'p1', 'p2')).toBeNull();
     expect(fieldTarget({ type: 'Exodia', player: 'p1' }, cast, 'p1', 'p2')).toBeNull();
@@ -638,6 +642,7 @@ describe('bannerText: a faixa de cada evento', () => {
     expect(bannerText({ type: 'DevastationCanceled', player: 'p1', reason: 'ABSOLUTE_DEFENSE' }, names)).toBe(
       'A sua Defesa Absoluta segurou a Devastação devolvida',
     );
+    expect(bannerText({ type: 'DevastationCanceled', player: 'p2', reason: 'FROZEN' }, names)).toBe('O gelo na fileira de Duda segurou a Devastação devolvida');
   });
 
   it('um evento que não vira faixa devolve null', () => {
@@ -729,10 +734,11 @@ describe('bannerBeatAt: a faixa que está no ar (spec §4.1, §10.4)', () => {
     expect(bannerBeatAt([], 0, false)).toBeNull();
   });
 
-  it('ao vivo, a cena da Devastação cancelada tem a fita do motivo, nos dois motivos (sub-projeto 6 §7.4)', () => {
+  it('ao vivo, a cena da Devastação cancelada tem a fita do motivo, em cada motivo (sub-projeto 6 §7.4)', () => {
     for (const [reason, text] of [
       ['REFLECT_CLASH', 'Os Reflects se anularam: a Devastação não aconteceu'],
       ['ABSOLUTE_DEFENSE', 'A sua Defesa Absoluta segurou a Devastação devolvida'],
+      ['FROZEN', 'O gelo na sua fileira segurou a Devastação devolvida'],
     ] as const) {
       const beats = beatsOf(move('n1'), { type: 'DevastationCanceled', player: 'p1', reason }, move('n2'));
       expect(beats[1]!.scene).toBe('DEVASTATION_CANCELED');

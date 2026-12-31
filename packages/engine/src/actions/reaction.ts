@@ -1,4 +1,5 @@
 import { resolveAttack } from '../combat.ts';
+import { isFrozen, requireVoice } from '../effects.ts';
 import { fail } from '../errors.ts';
 import { endTurn, openReaction } from '../flow.ts';
 import { finishGame, getPlayer, isGameOver, opponentOf, toGraveyard } from '../state.ts';
@@ -56,6 +57,8 @@ export function continueAfterReaction(s: GameState, ev: GameEvent[]): void {
     if (!reflect) throw new Error('resposta ao Reflect sem Reflect na mesa');
     actor.reflect = null;
     if (caster.absoluteDefense) ev.push({ type: 'DevastationCanceled', player: caster.id, reason: 'ABSOLUTE_DEFENSE' });
+    // O gelo protege também do próprio golpe.
+    else if (isFrozen(caster, devastation.row)) ev.push({ type: 'DevastationCanceled', player: caster.id, reason: 'FROZEN' });
     else devastateRow(s, caster, devastation.row, true, ev);
     toGraveyard(s, [devastation.k, devastation.a, devastation.x, reflect.k, reflect.j, reflect.q]);
     s.phase = { kind: 'ATTACK_MAIN', player: caster.id };
@@ -95,6 +98,7 @@ export function reactTrap(s: GameState, playerId: PlayerId, cardId: string, targ
 export function reactReflect(s: GameState, playerId: PlayerId, kId: string, jId: string, qId: string, ev: GameEvent[]): void {
   const { responder, actor, trigger } = requireReaction(s, playerId);
   if (trigger !== 'ATTACK' && trigger !== 'DEVASTATION') fail('WRONG_PHASE', 'o Reflect só responde a um ataque ou a uma Devastação');
+  requireVoice(responder);
   const devastation = s.phase.kind === 'REACTION' ? s.phase.devastation : undefined;
   const reflect = takeReflectCards(responder, kId, jId, qId);
   responder.reflect = reflect;
@@ -110,6 +114,7 @@ export function reactReflect(s: GameState, playerId: PlayerId, kId: string, jId:
 export function cancelReflect(s: GameState, playerId: PlayerId, kId: string, jId: string, qId: string, ev: GameEvent[]): void {
   const { responder, actor, trigger } = requireReaction(s, playerId);
   if (trigger !== 'REFLECT_PLAYED') fail('WRONG_PHASE', 'só dá para responder com Reflect a um Reflect');
+  requireVoice(responder);
   const reflect = actor.reflect;
   if (!reflect) fail('NO_REFLECT', 'o oponente não tem Reflect na mesa');
   const devastation = s.phase.kind === 'REACTION' ? s.phase.devastation : undefined;

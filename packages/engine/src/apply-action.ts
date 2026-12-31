@@ -16,6 +16,7 @@ import {
 import { chooseOrder, handleChooseOrder, handleDefend } from './actions/order.ts';
 import { cancelReflect, closeReaction, pass, reactReflect, reactTrap } from './actions/reaction.ts';
 import { advanceResurrection, fuseAces, passResurrection, resurrect, resurrectPlus } from './actions/resurrection.ts';
+import { castEffect } from './effects.ts';
 import { fail, RuleViolation } from './errors.ts';
 import { extraDraw, passExtra, placeExtra } from './extra-draw.ts';
 import { settleLuckSlots, timeoutLuckSlot, useLuckSpecial } from './luck-slot.ts';
@@ -135,6 +136,8 @@ function applyPlayer(s: GameState, player: PlayerId, action: Action, ev: GameEve
       return fuseAces(s, requireMain(s, player), action, ev);
     case 'DEVASTATE':
       return devastate(s, requireMain(s, player), action.kId, action.aId, action.xId, action.row, ev);
+    case 'CAST_EFFECT':
+      return castEffect(s, requireMain(s, player), action, ev);
     case 'STEAL':
       return steal(s, requireMain(s, player), action.cardId, action.targetId, action.row, ev);
     case 'SUPER_STEAL':

@@ -79,6 +79,23 @@ describe('textos em pt-BR', () => {
     expect(texts).toHaveLength(2);
     expect(texts.every((text) => typeof text === 'string' && text.length > 0)).toBe(true);
   });
+
+  it('os efeitos: o lançamento, os tiques e o fim', () => {
+    const s = setup({ p1: { hand: ['A', 'J', 'K', 'Q'] } });
+    const names = namesFor(P1);
+    const [a, j, k, q] = ['A', 'J', 'K', 'Q'].map((kind) => s.players[0].hand.find((c) => c.kind === kind)!);
+    const line = (event: GameEvent) => eventText(event, names);
+    expect(actionText({ type: 'CAST_EFFECT', effect: 'POISON', cardIds: [a.id, j.id] }, viewFor(s, P1))).toBe(`Veneno (${cardText(a)} + ${cardText(j)})`);
+    expect(actionText({ type: 'CAST_EFFECT', effect: 'FREEZE', cardIds: [a.id, q.id], row: 'DEF' }, viewFor(s, P1))).toMatch(/^Congelamento .* na sua fileira de Defesa$/);
+    expect(line({ type: 'EffectCast', player: P2, target: P1, effect: 'DEATH', cards: [k, j] })).toBe(`Bot lançou Morte com ${cardText(k)} ${cardText(j)}`);
+    expect(line({ type: 'PoisonTicked', player: P2, damage: 50, left: 2 })).toMatch(/^O Veneno tirou 50 de vida d/);
+    const dead = { id: 'x', kind: 'NUM', value: 2, suit: 'copas' } as const;
+    expect(line({ type: 'DeathTicked', player: P2, cards: ['x', 'y'], dead: [dead], left: 1 })).toMatch(/^A Morte tirou 1 de 2 cartas .*; 1 foi ao cemitério$/);
+    expect(line({ type: 'EffectEnded', player: P2, effect: 'SILENCE', reason: 'PURIFIED' })).toMatch(/^Silêncio .*: purificado$/);
+    expect(line({ type: 'EffectEnded', player: P2, effect: 'FREEZE', reason: 'TIME', row: 'ATK' })).toMatch(/^O Congelamento na fileira de Ataque .*: acabou$/);
+    expect(line({ type: 'DevastationCanceled', player: P2, reason: 'FROZEN' })).toMatch(/^O gelo na fileira .* segurou a Devastação devolvida/);
+  });
+
   it('Defender e as Q do Reflect (regras 16)', () => {
     const s = setup({ config: { defendChoice: true }, phase: { kind: 'ORDER_CHOICE', player: P1 }, initiative: P1 });
     expect(actionText({ type: 'DEFEND' }, viewFor(s, P1))).toBe('Defender');

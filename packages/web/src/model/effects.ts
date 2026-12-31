@@ -316,7 +316,7 @@ export function fieldTarget(event: GameEvent, cast: Pick<DevastationState, 'row'
   if (event.type === 'RowDevastated') return { player: event.player, row: event.row };
   if (event.type !== 'DevastationCanceled' || cast === null) return null;
   const other = event.player === me ? opponent : me;
-  return { player: event.reason === 'ABSOLUTE_DEFENSE' ? event.player : other, row: cast.row };
+  return { player: event.reason === 'REFLECT_CLASH' ? other : event.player, row: cast.row };
 }
 
 /**
@@ -440,6 +440,7 @@ export function bannerText(event: GameEvent, names: Names): string | null {
     }
     // O Roubo S+: a mesma frase do histórico (spec 2026-12-03-roubo-s-mais §7.2).
     case 'BuffStolen':
+    case 'EffectCast':
       return eventText(event, names);
     case 'CardStolen':
       return `${names.of(event.player)} roubou o ${cardText(event.card)} ${rowText(event.fromRow, event.from, names, true)}`;
@@ -467,6 +468,7 @@ export function bannerText(event: GameEvent, names: Names): string | null {
       return 'Os Reflects se anularam';
     case 'DevastationCanceled': {
       if (event.reason === 'REFLECT_CLASH') return 'Os Reflects se anularam: a Devastação não aconteceu';
+      if (event.reason === 'FROZEN') return `O gelo na ${event.player === names.me ? 'sua fileira' : `fileira de ${names.of(event.player)}`} segurou a Devastação devolvida`;
       // A Devastação refletida voltou para quem a lançou, e a Defesa Absoluta dele a segurou.
       const defense = event.player === names.me ? 'A sua Defesa Absoluta' : `A Defesa Absoluta de ${names.of(event.player)}`;
       return `${defense} segurou a Devastação devolvida`;

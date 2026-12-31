@@ -129,6 +129,7 @@ function cardIdsOf(action: PlayerAction): string[] {
       return [action.cardId];
     case 'PLAY_K':
     case 'DISCARD':
+    case 'CAST_EFFECT':
       return action.cardIds;
     case 'SUPER_STEAL':
     case 'FUSE_ACES':
@@ -190,6 +191,8 @@ export function roleKey(action: PlayerAction, view: PlayerView): string {
       return `SUPER_STEAL|${action.aceIds.map(role).sort().join(',')}|${action.targetId}`;
     case 'DEVASTATE':
       return `DEVASTATE|${role(action.kId)}|${role(action.aId)}|${role(action.xId)}|${action.row}`;
+    case 'CAST_EFFECT':
+      return `CAST_EFFECT|${action.effect}|${action.cardIds.map(role).join(',')}|${action.row ?? ''}`;
     case 'EQUIP':
       return `EQUIP|${action.destinations.join(',')}`;
     case 'CHOOSE_ORDER':
