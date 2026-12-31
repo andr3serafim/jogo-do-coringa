@@ -7,6 +7,7 @@ import {
   canHoldReflect,
   emptied,
   defenseBase,
+  effectValue,
   hpDamage,
   net,
   reactivationValue,
@@ -222,6 +223,17 @@ function bestMausoleum(view: PlayerView, legal: Action[], rng: Rng): Action | nu
   const chosen = best(options, score, (ties) => rng.pick(ties));
   return score(chosen) > 0 ? chosen : null;
 }
+
+/** O efeito que mais rende agora, se algum rende mais que as cartas dele sozinhas. Sem sorteio no empate: com os efeitos desligados, a partida é a de sempre. */
+function bestEffect(view: PlayerView, legal: Action[]): Action | null {
+  const casts = ofType(legal, 'CAST_EFFECT');
+  if (casts.length === 0) return null;
+  // Quem já vence neste ataque guarda o par.
+  if (hpDamage(view.self, view.opponent, view.config.buffLimit) >= view.opponent.hp) return null;
+  const pick = best(casts, (a) => effectValue(view, a) - wildsUsed(a, view.self.hand) / 100, (ties) => ties[0]);
+  return effectValue(view, pick) > 0 ? pick : null;
+}
+
 function mainPhase(view: PlayerView, legal: Action[], rng: Rng): Action {
   const { self, opponent, config } = view;
   const kings = ofType(legal, 'PLAY_K');
@@ -236,6 +248,9 @@ function mainPhase(view: PlayerView, legal: Action[], rng: Rng): Action {
   // 2. Ressurreição, no lugar que mais melhora a mesa, se não a piora (no fim de uma fileira, sempre).
   const resurrection = bestResurrection(view, legal, rng);
   if (resurrection) return resurrection;
+  // Os efeitos vêm antes das jogadas que gastam as mesmas cartas uma a uma.
+  const effect = bestEffect(view, legal);
+  if (effect) return effect;
   // 3. Devastação na fileira cuja perda mais muda a mesa a meu favor (o Reflect do oponente fica por conta dele).
   const devastations = ofType(legal, 'DEVASTATE');
   if (devastations.length > 0) {
