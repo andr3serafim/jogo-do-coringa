@@ -1,8 +1,7 @@
 # Progressão: níveis, guizos, conquistas, amigos, ranking, pets e o deck Cosmic
 
 > **Estado:** decidido com o autor em 23 e 24/12/2026. **Feitas e no ar: E0, E1, E2 e E3**, em 28/12/2026, com o XP, a punição por sair, os guizos e a
-> Carta do dia ligados, **e a E4**, em 30/12/2026, com as conquistas ligadas. **A E5 está em curso:** o banco e a
-> coleção no ar desde 30/12/2026, com a loja desligada, e a loja pronta na web em 31/12/2026, à espera da virada.
+> Carta do dia ligados, **a E4**, em 30/12/2026, com as conquistas ligadas, **e a E5**, em 31/12/2026, com a loja ligada. **A próxima é a E6**, os amigos.
 > Cada etapa do §15 vira um plano e um ou mais PRs. Em 25/12/2026, o autor decidiu os decks por nível (§10), para mais adiante: por enquanto,
 > todos seguem livres.
 >
@@ -1038,7 +1037,9 @@ quem medir. A de antes da E5 está no Anexo B.
 
 #### E5 — Loja e coleção (G)
 
-**Protótipo aprovado em 30/12/2026** (`2026-12-30-loja-direcoes/`). Plano: `2026-12-30-progressao-e5-loja-e-colecao.md`.
+**Fechada em 31/12/2026, no ar e ligada.** Protótipo aprovado em 30/12/2026 (`2026-12-30-loja-direcoes/`). Plano, com o que saiu diferente e a
+prova da virada: `2026-12-30-progressao-e5-loja-e-colecao.md`. A posse de deck e Coringa ao montar a cadeira ficou para quando houver um à venda: os de
+hoje são livres para todos.
 
 - **Objetivo:** a estrutura da loja, pronta para qualquer item futuro.
 - **Entra, em três entregas:**

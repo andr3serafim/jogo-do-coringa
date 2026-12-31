@@ -372,18 +372,24 @@ export function askBuy(controller: AccountController, item: string, price: numbe
 
 - [x] `/privacidade`; `packages/web/CLAUDE.md` (item novo na loja: linha no catálogo, nome em `items.ts`, frase em `shop-copy.ts` e imagem); smoke com a marca da tela (`lj-lista`) e a dos textos fora do inicial.
 - [x] E2E `loja.spec.ts`, contra as migrações de verdade: comprar, recarregar, usar e ver no Início; comprar em duas abas ao mesmo tempo → uma cobrança; a resposta cortada pela rede e "Tentar de novo" → uma cobrança; o preço mudado no banco com a janela aberta → recusa e novo preço. Medidas em 360 × 640, 390 × 844 e 1366 × 768, nos dois temas.
-- [x] Ao lado do protótipo, os mesmos dados: anotar aqui o que saiu diferente, para o autor aprovar.
+- [x] Ao lado do protótipo, os mesmos dados: anotar aqui o que saiu diferente. **O autor aprovou os três em 31/12/2026.**
   - Na compra que dá medalha, ela fica **ao lado** do nome, como no fim da partida e na Carta do dia. O protótipo a mostrava em cima, porque montava o aviso sem a folha de estilo dele.
   - No extrato, fica em vermelho **tudo o que sai** (a compra e o "Acerto" negativo), e não só a compra.
   - Quando falta um guizo só, a loja diz "Falta 1", e não "Faltam 1".
-- [ ] Advisor, push e PR. Esperado: `check` e `e2e` verdes. Merge.
+- [x] Advisor, push e PR. Esperado: `check` e `e2e` verdes. Merge.
 
 ### Tarefa 16: a virada (com o sim do autor)
 
-- [ ] Publicar, ainda com a loja desligada: nada muda para ninguém, menos a `/privacidade` e, na Jornada, o extrato: o nome dele e o que saiu, em vermelho.
-- [ ] `copia.yml`, verde. Ligar: `insert into private.game_values (key, value) values ('shop_on', '1');`.
-- [ ] Com a conta do autor: comprar um título de 100, conferir o saldo na tela, no extrato e no banco; tocar de novo; usar; jogar uma partida e vê-lo na abertura. Mudar um preço no banco com a janela aberta e ver a recusa; voltar o preço.
-- [ ] Outra `copia.yml` e o `ensaio.yml`, verdes. Spec e este plano com o que foi feito.
+Feita em 31/12/2026, com um sim para publicar e outro para ligar.
+
+- [x] Publicar, ainda com a loja desligada: nada muda para ninguém, menos a `/privacidade` e, na Jornada, o extrato: o nome dele e o que saiu, em vermelho.
+- [x] `copia.yml`, verde. Ligar: `insert into private.game_values (key, value) values ('shop_on', '1');`.
+- [x] Com a conta do autor: comprar um título de 100, conferir o saldo na tela, no extrato e no banco; tocar de novo; usar; jogar uma partida e vê-lo na abertura. Mudar um preço no banco com a janela aberta e ver a recusa; voltar o preço.
+  - O Cara de Pau, comprado em duas abas com a janela aberta nas duas: "É seu!" nas duas, e uma cobrança só.
+  - A Borboleta foi de 200 a 210 com a janela aberta: recusa sem cobrar, o preço velho riscado e o novo no botão. Ficou assim por 14 segundos.
+  - Numa partida online até o fim, a fita apareceu na abertura, e o oponente recebeu o título no assento.
+  - A soma do extrato bate com o saldo na tela, e o Postgres não registrou "loja fechada".
+- [x] Outra `copia.yml` e o `ensaio.yml`, verdes. Spec e este plano com o que foi feito.
 - Algo errado: `shop_on` em 0. O que foi comprado fica com quem comprou.
 
 ## A `/privacidade`
