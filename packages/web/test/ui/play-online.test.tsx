@@ -276,7 +276,8 @@ describe('jogar online: o desafio pedido no fim de uma partida', () => {
     api.create.mockRejectedValueOnce(new HttpError(400));
     challenge({ api });
     expect(await screen.findByRole('alert')).toHaveTextContent('Apelido inválido');
-    expect(screen.getByLabelText('Seu apelido')).toHaveFocus();
+    // O foco vem num efeito, logo depois de o aviso entrar na tela: com a máquina ocupada, o teste chegava antes dele.
+    await waitFor(() => expect(screen.getByLabelText('Seu apelido')).toHaveFocus());
   });
 
   it('quem sai antes de a sala nascer não é puxado para ela', async () => {
