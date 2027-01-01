@@ -361,6 +361,25 @@ describe('o convite que chega', () => {
     stop();
   });
 
+  it('a lista que chega antes não joga fora os convites da resposta que já vinha', async () => {
+    const { news, open, auth, turn } = watched({ requests: 2, mine: [sentInvite()] });
+    const stop = open();
+    await settle();
+    expect(news.getSnapshot().mine).toHaveLength(1);
+    // Bloqueou pelo perfil: o vigia pergunta de novo, e `/amigos` abre e recebe a lista antes.
+    turn({});
+    const fresh = later();
+    auth.friends.mockReturnValueOnce(fresh.promise);
+    const asked = news.refresh();
+    await flush();
+    news.noteRequests(1);
+    fresh.answer(newsOf({ requests: 2, invites: [inviteOf()], mine: [] }));
+    await asked;
+    await settle();
+    expect(news.getSnapshot()).toMatchObject({ requests: 1, invites: [{ nickname: 'Caio' }], mine: [] });
+    stop();
+  });
+
   it('o que a lista contou não apaga os convites', async () => {
     const { news, open } = watched({ requests: 2, invites: [inviteOf()] });
     const stop = open();

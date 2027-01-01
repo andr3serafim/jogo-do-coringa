@@ -1,8 +1,8 @@
 # Progressão: níveis, guizos, conquistas, amigos, ranking, pets e o deck Cosmic
 
 > **Estado:** decidido com o autor em 23 e 24/12/2026. **Feitas e no ar: E0, E1, E2 e E3**, em 28/12/2026, com o XP, a punição por sair, os guizos e a
-> Carta do dia ligados, **a E4**, em 30/12/2026, com as conquistas ligadas, **e a E5**, em 31/12/2026, com a loja ligada. **Em andamento: a E6**, os amigos,
-> com as telas no ar e ligadas desde 31/12/2026; falta o convite para uma partida.
+> Carta do dia ligados, **a E4**, em 30/12/2026, com as conquistas ligadas, **a E5**, em 31/12/2026, com a loja ligada, **e a E6**, em 01/01/2027, com os
+> amigos e o convite para uma partida. **A próxima é a E7**, o ranking.
 > Cada etapa do §15 vira um plano e um ou mais PRs. Em 25/12/2026, o autor decidiu os decks por nível (§10), para mais adiante: por enquanto,
 > todos seguem livres.
 >
@@ -1071,13 +1071,14 @@ hoje são livres para todos.
 
 #### E6 — Amigos (G)
 
-Protótipo aprovado em 31/12/2026 (`2026-12-31-amigos-direcoes/`). Plano, nas três entregas: `2026-12-31-progressao-e6-amigos.md`.
+**Fechada em 01/01/2027, no ar e ligada.** Protótipo aprovado em 31/12/2026 (`2026-12-31-amigos-direcoes/`). Plano, com o que saiu diferente e as duas
+provas com duas contas: `2026-12-31-progressao-e6-amigos.md`.
 
 - **Objetivo:** jogar com quem se conhece, sem combinar por fora do jogo.
 - **Entra, em três entregas:**
   1. no banco: código, busca pelo apelido, pedidos, amizades, bloqueios e limites (feita em 31/12/2026);
   2. na web: a lista, os pedidos, o perfil do amigo e o botão no fim da partida (feita em 31/12/2026, no ar e ligada);
-  3. o convite para uma partida, com o aviso dentro do jogo (a próxima).
+  3. o convite para uma partida, com o aviso dentro do jogo (feita em 01/01/2027, no ar).
 - **Não entra:** conversa entre amigos, ver quem está jogando, ranking de amigos, pedido de comida (E8).
 - **Depende de:** E2 (apelido único e perfil) e E4 (conquistas no perfil).
 - **Pacotes:** `supabase` e `web`. O servidor do jogo não muda: o fim da partida sai do recibo que ele já grava.
