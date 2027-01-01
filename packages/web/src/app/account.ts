@@ -40,6 +40,12 @@ export interface FriendCalls {
   /** O que o fim daquela partida mostra, e o toque no botão dele. */
   game_friend: { room: string; game_no: number };
   ask_rival: { room: string; game_no: number };
+  /** O convite para uma partida (`app/challenge-friend.ts`): a sala já existe quando ele sai. */
+  invite_friend: { friendship: string; room: string; hp: number };
+  accept_invite: { invite: string };
+  /** De quem recebeu, "Agora não"; de quem mandou, já viu que o amigo chegou. */
+  dismiss_invite: { invite: string };
+  undo_invite: { invite: string };
 }
 
 /** O que o jogo usa do serviço de contas; cada chamada rejeita se der errado. */
@@ -90,7 +96,7 @@ export interface AuthPort {
   adminUndo(letter: string): Promise<unknown>;
   adminBlock(player: string, reason: string): Promise<unknown>;
   adminUnblock(player: string): Promise<unknown>;
-  /** Uma porta só para as funções de amigos. Quem as chama é `app/friends.ts` e, no Início, `app/friend-news.ts`. */
+  /** Uma porta só para as funções de amigos. Quem as chama é `app/friends.ts`. */
   friends<K extends keyof FriendCalls>(call: K, args: FriendCalls[K]): Promise<unknown>;
 }
 

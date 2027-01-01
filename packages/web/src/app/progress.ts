@@ -71,6 +71,11 @@ export class ProgressStore {
     return () => void this.#listeners.delete(listener);
   };
 
+  /** Alguma tela já perguntou pelo nível nesta página. */
+  get asked(): boolean {
+    return this.#asked > 0;
+  }
+
   readonly getSnapshot = (): ProgressSnapshot => {
     this.#sync();
     return this.#snapshot;

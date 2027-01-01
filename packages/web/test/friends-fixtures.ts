@@ -1,5 +1,6 @@
 // Os amigos de mentira dos testes, como o banco os manda (`my_friends` e as que escrevem, `supabase/migrations/`): a Bia, com dois pedidos por responder.
 import type { FriendList, FriendProfile } from '../src/model/friends.ts';
+import type { Invite, News, SentInvite } from '../src/model/invites.ts';
 
 /** Um id de amizade, de pedido ou de bloqueio, no formato do banco. */
 export const uuid = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -87,3 +88,38 @@ export const profileOf = (extra: Partial<FriendProfile> = {}): FriendProfile => 
   },
   ...extra,
 });
+
+const AGO = (minutes: number): string => new Date(Date.now() - minutes * 60_000).toISOString();
+
+/** O Caio chama, com a sala dele. */
+export const inviteOf = (extra: Partial<Invite> = {}): Invite => ({
+  id: uuid(50),
+  friend: CAIO.id,
+  nickname: 'Caio',
+  level: 24,
+  frame: 'moldura-casa',
+  room: 'K7M2QX',
+  host: 'Caio',
+  hp: 300,
+  at: AGO(0),
+  ...extra,
+});
+export const fromDuda = (extra: Partial<Invite> = {}): Invite =>
+  inviteOf({ id: uuid(51), friend: DUDA.id, nickname: 'Duda', level: 7, frame: null, room: 'H7K2QP', host: 'Duda', hp: 500, at: AGO(6), ...extra });
+
+/** O que a pessoa mandou ao Caio. */
+export const sentInvite = (extra: Partial<SentInvite> = {}): SentInvite => ({
+  id: uuid(60),
+  friend: CAIO.id,
+  nickname: 'Caio',
+  level: 24,
+  frame: 'moldura-casa',
+  room: 'B8N3RY',
+  hp: 300,
+  at: AGO(120),
+  accepted: false,
+  seen: false,
+  ...extra,
+});
+
+export const newsOf = (extra: Partial<News> = {}): News => ({ requests: 0, invites: [], mine: [], ...extra });

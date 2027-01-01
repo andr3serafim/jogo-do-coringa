@@ -59,6 +59,23 @@ export const barredText = (many: number): string => (many === 1 ? '1 pessoa bloq
 export const UNBAR_LABEL = 'Desbloquear';
 export const unbarLabel = (nickname: string): string => `Desbloquear ${nickname}`;
 
+// ----- O convite para uma partida -----
+
+export const INVITE_TITLE = 'Convite para jogar';
+export const NOT_NOW_LABEL = 'Agora não';
+export const challengedTitle = (nickname: string): string => `${nickname} te desafiou!`;
+export const acceptedTitle = (nickname: string): string => `${nickname} aceitou o desafio!`;
+export const roomOpenNote = (hp: number): string => `${hp} de vida. A sala está aberta.`;
+export const moreInvitesText = (many: number): string => (many === 1 ? 'E mais 1 convite' : `E mais ${many} convites`);
+
+/** "agora há pouco", "há 6 min" ou "há 2 h": um convite vale 24 horas. */
+function momentText(iso: string, now: number): string {
+  const minutes = Math.floor((now - Date.parse(iso)) / 60_000);
+  return minutes < 5 ? 'agora há pouco' : minutes < 60 ? `há ${minutes} min` : `há ${Math.floor(minutes / 60)} h`;
+}
+/** A vida da partida, e quando o convite chegou. */
+export const invitedNote = (hp: number, at: string, now: number): string => `${hp} de vida, ${momentText(at, now)}`;
+
 // ----- Os recados -----
 
 /** Quem foi recusado ainda pode ser bloqueado, no próprio recado. */
