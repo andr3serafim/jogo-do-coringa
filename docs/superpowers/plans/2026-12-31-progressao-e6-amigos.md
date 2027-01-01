@@ -17,7 +17,7 @@ descobre o oponente pelo recibo que o servidor do jogo já grava. O convite abre
 |---|---|---|
 | **1. Banco** | Código, busca, pedidos, amizades, bloqueios, limites, perfil e o fim da partida. **Feita em 31/12/2026:** no banco de verdade, pela migração `20261231195652`, ligada com a Entrega 2 | 1 a 6 |
 | **2. Telas** | Medalhão no Início, `/amigos`, adicionar, perfil e o botão no fim da partida. **Feita em 31/12/2026:** PR 166, no ar e ligada | 7 a 14 |
-| **3. Convite** | Desafiar um amigo, o aviso dentro do jogo e "Caio aceitou!" | 15 a 20 |
+| **3. Convite** | Desafiar um amigo, o aviso dentro do jogo e "Caio aceitou!". **Feita em 01/01/2027:** PR 171, migração `20270101201922`, no ar | 15 a 20 |
 
 **Uma sessão, uma branch e um PR por entrega**, mesclado com a CI verde antes de a sessão fechar. Aplicar no banco, publicar e ligar pedem um sim do autor, um a um.
 
@@ -514,10 +514,10 @@ public.undo_invite(invite uuid) returns jsonb                                -- 
 - `invite_friend` lê a amizade com `for key share`: removida no mesmo instante, `GONE`, e nunca um erro.
 - Quem mandou nunca recebe sinal do "Agora não": `mine` segue igual.
 
-- [ ] **Testes que falham:** o convite aparece só para o amigo; segundo convite → um só, com id novo, também depois de "Agora não"; os dois se convidam → um de cada lado; aceito → some dos recebidos, e `accepted` em `mine`; visto → `seen`; 23 h, vale; 24 h, some; remover, bloquear e excluir a conta → some dos dois lados; quem não é amigo, ou é outro, → `GONE`;
+- [x] **Testes que falham:** o convite aparece só para o amigo; segundo convite → um só, com id novo, também depois de "Agora não"; os dois se convidam → um de cada lado; aceito → some dos recebidos, e `accepted` em `mine`; visto → `seen`; 23 h, vale; 24 h, some; remover, bloquear e excluir a conta → some dos dois lados; quem não é amigo, ou é outro, → `GONE`;
   `mine` igual (`toEqual`) antes e depois do "Agora não"; aceitar o próprio convite → `GONE`; `friends_on` em 0 → nulo.
-- [ ] Ver falhar, escrever, ver passar com `friends.test.ts`. Commit.
-- [ ] A subida ao banco segue a Tarefa 6, passo a passo, com os mesmos sins. **O site no ar ignora os campos novos**, então o banco vai antes. Na `disputa.sh`: convidar e remover ao mesmo tempo.
+- [x] Ver falhar, escrever, ver passar com `friends.test.ts`. Commit.
+- [x] A subida ao banco segue a Tarefa 6, passo a passo, com os mesmos sins. **O site no ar ignora os campos novos**, então o banco vai antes. Na `disputa.sh`: convidar e remover ao mesmo tempo.
 
 ### Tarefa 16: a pergunta periódica e o aviso
 
@@ -540,9 +540,9 @@ export function roomOf(api: RoomApi, invite: Invite): Promise<'open' | 'closed' 
 - "Caio aceitou o desafio!" sai de `mine` com `accepted`, sem `seen`, só no aparelho que tem o assento da sala (`loadSeat`) **e só se `api.info` diz que ela ainda está em `LOBBY`**. No caminho normal, a Bia espera na sala, os dois jogam e ela volta ao menu: sem essa conferência, o cartão
   apareceria ali, depois da partida. "Entrar na sala" e "Agora não" chamam `dismiss_invite`. Vem antes dos convites recebidos.
 
-- [ ] **Testes que falham** (`friend-news.test.ts`, `invite-notice.test.tsx`, com relógio falso): 20 s, 60 s depois de parado, aba escondida e de volta; nenhuma pergunta periódica na sala nem no treino, e uma ao sair; sala fechada → nada na tela e contagem sem ele; cada cena do aviso do protótipo; "Agora não" some na hora e não volta com a resposta atrasada; o aceite sem o
+- [x] **Testes que falham** (`friend-news.test.ts`, `invite-notice.test.tsx`, com relógio falso): 20 s, 60 s depois de parado, aba escondida e de volta; nenhuma pergunta periódica na sala nem no treino, e uma ao sair; sala fechada → nada na tela e contagem sem ele; cada cena do aviso do protótipo; "Agora não" some na hora e não volta com a resposta atrasada; o aceite sem o
   assento → nada; o aceite de uma sala que já jogou → nada, e `dismiss_invite`; o foco fica onde estava; axe limpo.
-- [ ] Ver falhar, escrever, ver passar. Commit.
+- [x] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 17: desafiar e a sala
 
@@ -565,9 +565,9 @@ export function undoChallenge(deps: ChallengeDeps, invite: SentInvite): Promise<
 - `undoChallenge` abre a conexão com o assento guardado, manda `leave` e fecha. "Convite desfeito, e a sala, fechada."; sem o assento aqui, só "Convite desfeito."
 - Em Jogar online, "Escolher na sua lista de amigos", só para quem tem amigos ligado.
 
-- [ ] **Testes que falham** (`challenge-friend.test.ts`, `friends.test.tsx`, `lobby.test.tsx`, `play-online.test.tsx`): a ordem sala, assento, aviso; dois toques → uma sala; sala que não nasceu → o erro de Jogar online, e nenhum convite; aviso que falhou → a sala abre com o recado; sair da sala → `undo_invite`; o amigo que chega → `dismiss_invite`, uma vez; recarregar a sala → o recado continua, com uma pergunta só; "Abrir a sala" e "Desfazer" em `/amigos`; conta bloqueada →
+- [x] **Testes que falham** (`challenge-friend.test.ts`, `friends.test.tsx`, `lobby.test.tsx`, `play-online.test.tsx`): a ordem sala, assento, aviso; dois toques → uma sala; sala que não nasceu → o erro de Jogar online, e nenhum convite; aviso que falhou → a sala abre com o recado; sair da sala → `undo_invite`; o amigo que chega → `dismiss_invite`, uma vez; recarregar a sala → o recado continua, com uma pergunta só; "Abrir a sala" e "Desfazer" em `/amigos`; conta bloqueada →
   `BlockedPanel`; o texto de quem está sem conta volta ao do protótipo.
-- [ ] Ver falhar, escrever, ver passar. Commit.
+- [x] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 18: aceitar
 
@@ -583,23 +583,54 @@ export function undoChallenge(deps: ChallengeDeps, invite: SentInvite): Promise<
 
 Recarregar perde a intenção, e a tela volta a ser a do link: "Caio te desafiou", com "Aceitar o desafio".
 
-- [ ] **Testes que falham** (`room-gate.test.tsx`): entra sem formulário e já pronto; `accept_invite` só depois do assento, e também pelo link; sala de quem não é amigo → nenhum `accept_invite`; o mesmo código, com outra pessoa na sala → "já fechou", e nenhum `join`; sem resposta do servidor → o recado, nenhum `join`, e o segundo toque pergunta de novo; 404; cheia entre a pergunta e a entrada; apelido por escolher → o formulário aparece, e aceitar segue valendo; o convite aceito num aparelho some no outro; a tela do link de
+- [x] **Testes que falham** (`room-gate.test.tsx`): entra sem formulário e já pronto; `accept_invite` só depois do assento, e também pelo link; sala de quem não é amigo → nenhum `accept_invite`; o mesmo código, com outra pessoa na sala → "já fechou", e nenhum `join`; sem resposta do servidor → o recado, nenhum `join`, e o segundo toque pergunta de novo; 404; cheia entre a pergunta e a entrada; apelido por escolher → o formulário aparece, e aceitar segue valendo; o convite aceito num aparelho some no outro; a tela do link de
   hoje não muda.
-- [ ] Ver falhar, escrever, ver passar. Commit.
+- [x] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 19: fechar a Entrega 3
 
-- [ ] `/privacidade`, os trechos do convite. `packages/web/CLAUDE.md`: a ordem sala, assento, aviso; onde o aviso não aparece; tela nova de partida entra na lista do `watch`; aceitar só depois do assento. Smoke: o aviso e os textos dele fora do inicial.
-- [ ] E2E `amigos-convite.spec.ts`, duas contas, banco e servidor do jogo de verdade: Bia desafia, o aviso chega ao Caio no Início, ele aceita e os dois chegam à mesa com 300 de vida; Bia vai ao menu sem sair da sala e lê "Caio aceitou!"; os dois jogam até o fim, e a volta ao menu não mostra aviso nenhum; "Agora não", e nada muda para a Bia; Bia desfaz, e o toque atrasado do Caio dá "já fechou"; convite durante um treino só aparece ao sair.
-- [ ] O `convite.spec.ts` e o `busca.spec.ts` seguem verdes. As medidas do aviso nos três tamanhos e nos dois temas: nada fica embaixo dele sem poder rolar.
-- [ ] Ao lado do protótipo, anotar o que saiu diferente e mostrar ao autor. Advisor, push e PR. Esperado: `check` e `e2e` verdes. Merge.
+- [x] `/privacidade`, os trechos do convite. `packages/web/CLAUDE.md`: a ordem sala, assento, aviso; onde o aviso não aparece; tela nova de partida entra na lista do `watch`; aceitar só depois do assento. Smoke: o aviso e os textos dele fora do inicial.
+- [x] E2E `amigos-convite.spec.ts`, duas contas, banco e servidor do jogo de verdade: Bia desafia, o aviso chega ao Caio no Início, ele aceita e os dois chegam à mesa com 300 de vida; Bia vai ao menu sem sair da sala e lê "Caio aceitou!"; os dois jogam até o fim, e a volta ao menu não mostra aviso nenhum; "Agora não", e nada muda para a Bia; Bia desfaz, e o toque atrasado do Caio dá "já fechou"; convite durante um treino só aparece ao sair.
+- [x] O `convite.spec.ts` e o `busca.spec.ts` seguem verdes. As medidas do aviso nos três tamanhos e nos dois temas: nada fica embaixo dele sem poder rolar.
+- [x] Ao lado do protótipo, anotar o que saiu diferente e mostrar ao autor. Advisor, push e PR. Esperado: `check` e `e2e` verdes. Merge.
+
+**Como ficou, em 01/01/2027** (PR 171; no banco, a migração `20270101201922`):
+
+- O quadro das novidades e o vigia viraram duas peças: `app/friend-news.ts`, no JavaScript inicial, só guarda e avisa; `app/friend-watch.ts`, sob demanda, pergunta e confere a sala. `roomOf` mora em `app/invite-room.ts`, e criar a sala com o assento, em `app/open-room.ts`, que Jogar online também usa.
+- `accept_invite` sai da Sala de espera (`FriendWatch.arrive`): vale para quem veio pelo aviso, pelo link ou recarregando.
+- Quem já tem o assento daquela sala volta a ela, mesmo que a partida tenha começado.
+- O que a página sempre carrega virou um arquivo só: o inicial foi de 205,6 KB a 191,9 KB.
+
+**O que saiu diferente do protótipo** (tudo aprovado pelo autor em 01/01/2027, item por item):
+
+- "Convites que você mandou", no plural, quando há mais de um.
+- "Abrir a sala" só no aparelho que tem o assento; em outro, só "Desfazer". Sem o assento, o recado é "Convite desfeito.".
+- "Aceitar" sem rede: o recado vem no próprio aviso, e a pessoa fica onde está. O plano o punha na tela da sala.
+- A janela de desafiar não fecha enquanto a sala nasce.
+- O formulário do apelido só aparece para quem ainda não tem um.
+- "Desafiar Caio de volta" abre a janela em `/amigos`, para escolher a vida.
+- A hora do convite: "agora há pouco" até 4 minutos, depois "há N min" e "há N h".
 
 ### Tarefa 20: no ar (com o sim do autor)
 
-- [ ] Publicar com `pnpm deploy:server`. Não há interruptor novo: o convite vale assim que a web chega.
-- [ ] Com as duas contas em dois aparelhos: desafiar, aceitar e jogar até o fim; "Agora não"; fechar o jogo depois de convidar e receber "aceitou"; bloquear com um convite aberto; um convite de sala já fechada.
-- [ ] Olhar por um dia, no painel do Supabase, quantas chamadas de `friend_news` chegam. Se pesarem, os 20 s sobem num deploy.
-- [ ] Spec: a E6 fechada, e este plano com o que foi feito.
+- [x] Publicar com `pnpm deploy:server`. Não há interruptor novo: o convite vale assim que a web chega.
+- [x] Com as duas contas em dois aparelhos: desafiar, aceitar e jogar até o fim; "Agora não"; fechar o jogo depois de convidar e receber "aceitou"; bloquear com um convite aberto; um convite de sala já fechada.
+- [ ] Olhar por um dia, no painel do Supabase, quantas chamadas de `friend_news` chegam. Se pesarem, os 20 s sobem num deploy. **Espera haver gente jogando:** na prova foram 59 em 10 minutos, com duas pessoas e muitas recargas; fora dela, quase nenhuma.
+- [x] Spec: a E6 fechada, e este plano com o que foi feito.
+
+**Como foi a prova, em 01/01/2027, com duas contas do autor em dois navegadores, no site no ar:**
+
+- O desafio de 300 de vida chegou sozinho ao Início do outro, sem tirar o foco. Aceito, entrou já pronto, e a partida foi até o fim: 9 rodadas, XP, guizos e medalhas dos dois lados, nenhuma pergunta ao banco
+  durante a mesa e nenhum aviso na volta ao menu.
+- "Agora não": não volta ao recarregar, e quem convidou segue a ler "Convite enviado", na sala e na lista. Desfazer: "Convite desfeito, e a sala, fechada.".
+- Com o jogo de quem convidou fechado, o outro viu "Fora da sala"; ao reabrir, o primeiro leu "… aceitou o desafio!".
+- Sala fechada com o aviso ainda na tela do outro: "Esse desafio já fechou".
+- Bloquear com um convite aberto: o convite some do banco e da tela do outro, e a busca dele dá "Ninguém apareceu". Desbloquear: a recusa de 31/12 saiu, e o pedido que estava mudo chegou na hora.
+  Recusado e bloqueado de novo, quem pediu seguiu a ler "Esperando resposta"; ao desbloquear, o pedido voltou à lista.
+- **O que a prova achou:** depois de bloquear pelo perfil, "Convite que você mandou" ficava até 20 segundos em `/amigos`. A lista chegava antes das novidades, e o vigia jogava fora a resposta inteira, quando a
+  lista só sabe dos pedidos. Consertado com um teste; vai ao ar na próxima publicação.
+- Ficou só nos testes: o convite que vence em 24 horas, dois convites cruzados, "Aceitar" sem rede e o convite que chega durante um treino ou a Busca.
+- No fim, o banco ficou sem amizade, convite nem bloqueio, com as chaves desligadas.
 
 ## A `/privacidade`
 
