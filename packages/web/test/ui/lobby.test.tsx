@@ -1,14 +1,21 @@
 // Lobby (spec §2.3 e 2026-12-28-convite-amigo §3.4): o convite de quem espera sozinho, a chegada do amigo, os dois assentos com presença e
 // pronto, o botão "Estou pronto" que alterna, o aviso de W.O., a nota de quem caiu e "Sair da sala".
 import { roomLink, type SeatInfo } from '@coringa/protocol';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { keepComeback } from '../../src/model/challenge-intent.ts';
 import { Session } from '../../src/model/session.ts';
 import { Lobby } from '../../src/ui/screens/Lobby.tsx';
 import { SoundContext, type SoundApi } from '../../src/ui/sound-context.ts';
+import type { FriendCalls } from '../../src/app/account.ts';
+import { friendNewsOf } from '../../src/app/friend-news.ts';
+import { friendWatchOf } from '../../src/app/friend-watch.ts';
+import { forgetUntold, noteUntold } from '../../src/model/invite-intent.ts';
+import type { News } from '../../src/model/invites.ts';
 import { FakeConnection } from '../fixtures.ts';
+import { inviteOf, newsOf, sentInvite } from '../friends-fixtures.ts';
+import { fakeAccount, flush, type AccountOptions } from './account-harness.tsx';
 import { CODE, roomMessage, seriousViolations } from './support.tsx';
 
 const WO_NOTICE = 'Durante a partida, se você sair do navegador por mais de 1 minuto, perde por W.O.';
@@ -31,6 +38,8 @@ interface SetupOptions {
   playerId?: 'p1' | 'p2' | null;
   /** Entrou agora, pelo "Aceitar o desafio". */
   accepted?: boolean;
+  /** A conta de quem está na sala (padrão: convidado). */
+  account?: ReturnType<typeof fakeAccount>;
 }
 
 function setup(options: SetupOptions = {}) {
@@ -46,6 +55,7 @@ function setup(options: SetupOptions = {}) {
     <SoundContext value={{ play } as unknown as SoundApi}>
       <Lobby session={session} accepted={options.accepted ?? false} />
     </SoundContext>,
+    options.account === undefined ? undefined : { wrapper: options.account.wrapper },
   );
   const push = (seats: SeatInfo[]) => act(() => connection.emitRoom(roomMessage({ seats })));
   return { connection, session, user, push, play, ...view };
@@ -405,6 +415,110 @@ describe('lobby: Sair da sala', () => {
     expect(connection.calls).not.toContain('leave');
     act(() => connection.emit({ type: 'open' }));
     expect(screen.getByRole('button', { name: 'Sair da sala' })).toBeEnabled();
+  });
+});
+
+describe('lobby: o convite a um amigo da lista', () => {
+  const CAIO_SEAT = seatOf('p2', { nickname: 'Caio' });
+  const mine = (extra: Partial<Parameters<typeof sentInvite>[0]> = {}) => sentInvite({ room: CODE, ...extra });
+
+  async function invited(news: Partial<News>, options: SetupOptions = {}, friends: AccountOptions['friends'] = {}) {
+    const OK = { result: 'OK', news: newsOf() };
+    const account = fakeAccount({ friends: { friend_news: newsOf(news), dismiss_invite: OK, undo_invite: OK, accept_invite: OK, ...friends } });
+    const view = setup({ seats: ALONE, ...options, account });
+    await act(flush);
+    const sent = (call: keyof FriendCalls) => account.auth.friends.mock.calls.filter(([name]) => name === call).map(([, args]) => args);
+    return { ...view, account, sent };
+  }
+  beforeEach(forgetUntold);
+
+  it('sozinho: a quem o convite foi, a vida e o lembrete do link, entre o título e o link', async () => {
+    const { container, sent } = await invited({ mine: [mine({ hp: 500 })] });
+    const note = container.querySelector('.am-enviado')!;
+    expect(note).toHaveTextContent('Convite enviado a Caio');
+    expect(note).toHaveTextContent('500 de vida. O aviso aparece quando Caio abrir o jogo. Com pressa? Mande o link também.');
+    expect(note.querySelector('.nivel-retrato')).toHaveAttribute('data-moldura', 'moldura-casa');
+    expect(title().compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(note.compareDocumentPosition(screen.getByRole('heading', { name: 'Chame o seu amigo' })) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(sent('friend_news')).toHaveLength(1);
+    expect(await seriousViolations(container)).toEqual([]);
+  });
+
+  it('o convite de outra sala, e o que já foi aceito, não aparecem aqui', async () => {
+    const { container } = await invited({ mine: [mine({ room: 'H7K2QP' })] });
+    expect(container.querySelector('.am-enviado')).toBeNull();
+    cleanup();
+    expect((await invited({ mine: [mine({ accepted: true })] })).container.querySelector('.am-enviado')).toBeNull();
+  });
+
+  it('o aviso que não chegou diz para mandar o link', async () => {
+    noteUntold(CODE, 'Caio');
+    await invited({});
+    expect(screen.getByRole('alert')).toHaveTextContent('O convite não chegou a Caio. Mande o link da sala.');
+  });
+
+  it('e se o banco diz que chegou, é isso que vale', async () => {
+    noteUntold(CODE, 'Caio');
+    const { container } = await invited({ mine: [mine()] });
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(container.querySelector('.am-enviado')).toHaveTextContent('Convite enviado a Caio');
+  });
+
+  it('o amigo que chega some com o recado, e o banco fica sabendo que a pessoa viu, uma vez', async () => {
+    const { container, push, sent } = await invited({ mine: [mine()] }, {}, { dismiss_invite: () => Promise.reject(new Error('sem rede')) });
+    push([seatOf('p1'), CAIO_SEAT]);
+    await act(flush);
+    expect(container.querySelector('.am-enviado')).toBeNull();
+    expect(sent('dismiss_invite')).toEqual([{ invite: mine().id }]);
+    push([seatOf('p1'), { ...CAIO_SEAT, connected: false }]);
+    push(ALONE);
+    push([seatOf('p1'), CAIO_SEAT]);
+    await act(flush);
+    expect(sent('dismiss_invite')).toHaveLength(1);
+  });
+
+  it('quem chega pelo link e não é o convidado não gasta o convite', async () => {
+    const { push, sent } = await invited({ mine: [mine()] });
+    push([seatOf('p1'), seatOf('p2', { nickname: 'Zeca' })]);
+    await act(flush);
+    expect(sent('dismiss_invite')).toEqual([]);
+  });
+
+  it('"Sair da sala" desfaz o convite: o amigo não acha a sala vazia', async () => {
+    const { user, sent, connection } = await invited({ mine: [mine()] });
+    await user.click(screen.getByRole('button', { name: 'Sair da sala' }));
+    expect(sent('undo_invite')).toEqual([{ invite: mine().id }]);
+    expect(connection.calls).toEqual(['leave']);
+  });
+
+  it('sair de uma sala sem convite não desfaz o de outra', async () => {
+    const { user, sent } = await invited({ mine: [mine({ room: 'H7K2QP' })] });
+    await user.click(screen.getByRole('button', { name: 'Sair da sala' }));
+    expect(sent('undo_invite')).toEqual([]);
+  });
+
+  it('quem entrou na sala de um convite, por qualquer caminho, avisa quem chamou', async () => {
+    const invite = inviteOf({ room: CODE });
+    const { sent } = await invited({ invites: [invite] }, { seats: [seatOf('p1', { nickname: 'Caio' }), seatOf('p2')], playerId: 'p2' });
+    expect(sent('accept_invite')).toEqual([{ invite: invite.id }]);
+  });
+
+  it('a mesma sala com outra pessoa dentro não aceita convite nenhum', async () => {
+    const { sent } = await invited({ invites: [inviteOf({ room: CODE })] }, { seats: [seatOf('p1', { nickname: 'Zeca' }), seatOf('p2')], playerId: 'p2' });
+    expect(sent('accept_invite')).toEqual([]);
+  });
+
+  it('o aviso de um convite não muda o que o vigia mostra nos menus', async () => {
+    const { account } = await invited({ invites: [inviteOf()] });
+    expect(friendNewsOf(account.controller).getSnapshot().invites).toEqual([]);
+    expect(friendWatchOf(account.controller)).toBe(friendWatchOf(account.controller));
+  });
+
+  it('o convidado não pergunta nada ao banco', async () => {
+    const account = fakeAccount({ signedIn: false });
+    setup({ seats: ALONE, account });
+    await act(flush);
+    expect(account.auth.friends).not.toHaveBeenCalled();
   });
 });
 

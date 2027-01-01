@@ -3,7 +3,9 @@
 // entra pronto (`RoomGate`), então o toque que larga é o de quem convidou: a prova de que há alguém ali. Por isso, sozinho, não há botão.
 import { roomLink, type SeatInfo } from '@coringa/protocol';
 import { useEffect, useId, useRef, useState } from 'react';
+import { initialOf } from '../../model/account.ts';
 import { comebackOf } from '../../model/challenge-intent.ts';
+import { inviteSentText, inviteSentTitle, notToldText } from '../../model/friends-copy.ts';
 import {
   acceptedTitle,
   againstTitle,
@@ -24,13 +26,16 @@ import type { Session } from '../../model/session.ts';
 import { ChatBalloon } from '../chat/ChatBalloon.tsx';
 import { ChatButton } from '../chat/ChatButton.tsx';
 import { ChatTalk } from '../chat/ChatTalk.tsx';
+import { useRoomInvite, type RoomInvite } from '../friends/useRoomInvite.ts';
 import { vibrate } from '../haptics.ts';
 import { canShare, SendOutcome, useSend } from '../invite/useSend.tsx';
+import { LevelFrame } from '../level/LevelFrame.tsx';
 import { Button, Panel, Title } from '../parts.tsx';
 import { useSound } from '../sound-context.ts';
 import { LINK_COPIED } from '../text.ts';
 import { useDocumentTitle } from '../useDocumentTitle.ts';
 import { useSession } from '../useSession.ts';
+import '../friends/invite-notice.css';
 
 /** A do oponente encontrado na busca. */
 const VIBRATION = [60, 60, 120];
@@ -88,12 +93,19 @@ export function Lobby({ session, accepted }: LobbyProps) {
     vibrate(VIBRATION);
   }, [friend, sound]);
 
+  const invite = useRoomInvite(room, me);
+
   if (room === null) return null;
   const link = roomLink(window.location.origin, room.code);
 
   function toggleReady() {
     setAskedOff(ready);
     session.ready(!ready);
+  }
+
+  function leave() {
+    invite.undo();
+    session.leave();
   }
 
   return (
@@ -103,6 +115,7 @@ export function Lobby({ session, accepted }: LobbyProps) {
         <Title>{arrival ?? (opponent === undefined ? WAITING_TITLE : againstTitle(opponent.nickname))}</Title>
       </div>
 
+      {opponent === undefined ? <FriendInvite invite={invite} /> : null}
       {opponent === undefined ? <Invite link={link} code={room.code} /> : null}
 
       <Panel>
@@ -148,10 +161,31 @@ export function Lobby({ session, accepted }: LobbyProps) {
       </p>
 
       {/* O `leave` com o socket fechado se perde em silêncio; o banner "Reconectando…" do RoomGate explica o porquê. */}
-      <Button variant="secondary" disabled={status === 'reconnecting'} onClick={() => session.leave()}>
+      <Button variant="secondary" disabled={status === 'reconnecting'} onClick={leave}>
         Sair da sala
       </Button>
     </section>
+  );
+}
+
+/** A quem o convite foi, por quem o mandou da lista de amigos. */
+function FriendInvite({ invite: { sent, untold } }: { invite: RoomInvite }) {
+  if (sent === null && untold === null) return null;
+  return (
+    <Panel>
+      {sent === null ? (
+        <p role="alert">{notToldText(untold!)}</p>
+      ) : (
+        <div className="am-enviado">
+          <LevelFrame level={sent.level ?? 1} size="medal" frame={sent.frame}>
+            {initialOf(sent.nickname)}
+          </LevelFrame>
+          <p>
+            <b>{inviteSentTitle(sent.nickname)}</b> <small>{inviteSentText(sent.hp, sent.nickname)}</small>
+          </p>
+        </div>
+      )}
+    </Panel>
   );
 }
 

@@ -67,6 +67,8 @@ export function useFriends(on: boolean): FriendsState {
       latest.current += 1;
       friendWatchOf(controller).noteRequests(read.friends.received.length);
       setState({ status: 'ready', list: read.friends, now: Date.now() });
+      // O convite de quem saiu da lista sai com a amizade, e esta resposta não fala dele.
+      if (call === 'remove_friend' || call === 'bar_friend') void friendWatchOf(controller).refresh();
       return read.result;
     },
     [controller],

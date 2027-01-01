@@ -5,11 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FriendCalls } from '../../src/app/account.ts';
 import { navigate } from '../../src/app/router.ts';
 import { forgetNotice, pendingNotice } from '../../src/ui/friends/friend-notice.ts';
+import { saveNickname } from '../../src/model/storage.ts';
 import FriendProfile from '../../src/ui/screens/FriendProfile.tsx';
-import { answered, CAIO, profileAnswer } from '../friends-fixtures.ts';
+import { answered, CAIO, newsOf, profileAnswer } from '../friends-fixtures.ts';
 import { progressOfLevel9 } from '../progress-fixtures.ts';
 import { fakeAccount, flush, type AccountOptions } from './account-harness.tsx';
-import { seriousViolations } from './support.tsx';
+import { CODE, fakeApi, seriousViolations } from './support.tsx';
 
 const LOST = 'Não deu para guardar agora. Tente de novo.';
 const lost = () => Promise.reject(new Error('sem rede'));
@@ -23,15 +24,17 @@ afterEach(() => void vi.useRealTimers());
 
 async function open(friends: AccountOptions['friends'] = {}, { id = CAIO.id, ...options }: AccountOptions & { id?: string | null } = {}) {
   const fake = fakeAccount({ progress: progressOfLevel9({ friends: true }), ...options, friends: { friend_profile: profileAnswer(), ...friends } });
+  saveNickname(fake.store, 'Bia');
+  const api = fakeApi();
   const user = userEvent.setup();
-  const view = render(<FriendProfile id={id} />, { wrapper: fake.wrapper });
+  const view = render(<FriendProfile id={id} api={api} store={fake.store} />, { wrapper: fake.wrapper });
   await act(flush);
   const press = async (name: string, within_: HTMLElement = document.body) => {
     await user.click(within(within_).getByRole('button', { name }));
     await act(flush);
   };
   const sent = (call: keyof FriendCalls) => fake.auth.friends.mock.calls.filter(([name]) => name === call).map(([, args]) => args);
-  return { ...fake, ...view, user, press, sent };
+  return { ...fake, ...view, api, user, press, sent };
 }
 
 const panel = (name: string) => screen.getByRole('region', { name });
@@ -64,9 +67,21 @@ describe('o perfil de um amigo', () => {
     expect(container).not.toHaveTextContent(/derrota|guizo|@/i);
   });
 
-  it('ainda não fala do que não existe: o convite para jogar', async () => {
-    const { container } = await open();
-    expect(container).not.toHaveTextContent(/desafi|convi/i);
+  it('"Desafiar" vem logo abaixo do palco, e abre a janela dele', async () => {
+    const { api, press, sent } = await open({ invite_friend: { result: 'SENT', news: newsOf() } });
+    const button = screen.getByRole('button', { name: 'Desafiar' });
+    expect(button).toHaveAttribute('data-tom', 'gold');
+    expect(panel('Como aparece na abertura').nextElementSibling).toBe(button);
+    await press('Desafiar');
+    await press('Mandar o convite', dialog('Desafiar Caio'));
+    expect(api.create).toHaveBeenCalledExactlyOnceWith('Bia', 300);
+    expect(sent('invite_friend')).toEqual([{ friendship: CAIO.id, room: CODE, hp: 300 }]);
+    expect(window.location.pathname).toBe(`/s/${CODE}`);
+  });
+
+  it('no próprio perfil não há a quem desafiar', async () => {
+    await open({}, { id: null });
+    expect(screen.queryByRole('button', { name: 'Desafiar' })).toBeNull();
   });
 
   it.each([
@@ -148,7 +163,7 @@ describe('remover e bloquear', () => {
     const { press, sent } = await open({ bar_friend: answered('OK', { friends: [] }) });
     await press('Bloquear');
     expect(dialog('Bloquear Caio?')).toHaveAccessibleDescription(
-      'Caio não vai mais te achar nem pedir amizade, e não fica sabendo. Vocês deixam de ser amigos. A Busca ainda pode juntar vocês numa partida.',
+      'Caio não vai mais te achar, pedir amizade nem te convidar, e não fica sabendo. Vocês deixam de ser amigos. A Busca ainda pode juntar vocês numa partida.',
     );
     await press('Bloquear', dialog('Bloquear Caio?'));
     expect(sent('bar_friend')).toEqual([{ id: CAIO.id }]);

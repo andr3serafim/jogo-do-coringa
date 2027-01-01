@@ -22,7 +22,7 @@ export function Invites({ api, store, screen, covered }: InvitesProps) {
   useEffect(() => (controller === null || owner === undefined ? undefined : friendWatchOf(controller).watch({ api, store })), [controller, owner, api, store]);
   // Cada volta ao Início pergunta de novo.
   useEffect(() => {
-    if (controller !== null && screen === 'home') friendWatchOf(controller).ask();
+    if (controller !== null && screen === 'home') void friendWatchOf(controller).ask();
   }, [controller, screen]);
   // A lista dos amigos tem o painel dela.
   if (covered || screen === 'friends' || (arrived === null && invites.length === 0)) return null;

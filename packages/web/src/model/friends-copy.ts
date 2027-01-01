@@ -3,7 +3,7 @@ import type { Answer, Received } from './friends.ts';
 import { daysSince } from './progress-copy.ts';
 
 export const FRIENDS_LINE = 'Jogue com quem você conhece';
-export const FRIENDS_GUEST_TEXT = 'Entre com a sua conta para ter amigos e ver o perfil deles. Sem conta, você segue chamando quem quiser pelo link da sala.';
+export const FRIENDS_GUEST_TEXT = 'Entre com a sua conta para ter amigos, ver o perfil deles e chamar para uma partida num toque. Sem conta, você segue chamando quem quiser pelo link da sala.';
 export const FRIENDS_LOADING_TEXT = 'Buscando os seus amigos…';
 export const NO_FRIENDS_TEXT = 'Não deu para buscar os seus amigos agora. Ninguém saiu da lista.';
 /** Um botão que ficou sem resposta. */
@@ -75,6 +75,30 @@ function momentText(iso: string, now: number): string {
 }
 /** A vida da partida, e quando o convite chegou. */
 export const invitedNote = (hp: number, at: string, now: number): string => `${hp} de vida, ${momentText(at, now)}`;
+export const invitesTitle = (many: number): string => (many === 1 ? INVITE_TITLE : 'Convites para jogar');
+export const notNowLabel = (nickname: string): string => `${NOT_NOW_LABEL}, ${nickname}`;
+
+export const CHALLENGE_LABEL = 'Desafiar';
+/** O título da janela, e o botão de cada amigo para o leitor de tela. */
+export const challengeLabel = (nickname: string): string => `Desafiar ${nickname}`;
+export const SEND_INVITE_LABEL = 'Mandar o convite';
+export const CANCEL_LABEL = 'Cancelar';
+export const challengeNote = (nickname: string): string => `${nickname} vê o convite ao abrir o jogo. A sala espera por 24 horas.`;
+
+export const sentInvitesTitle = (many: number): string => (many === 1 ? 'Convite que você mandou' : 'Convites que você mandou');
+export const sentInviteNote = (hp: number, at: string, now: number): string => `${hp} de vida, enviado ${momentText(at, now)}`;
+export const OPEN_ROOM_LABEL = 'Abrir a sala';
+export const openRoomLabel = (nickname: string): string => `Abrir a sala com ${nickname}`;
+export const UNDO_LABEL = 'Desfazer';
+export const undoLabel = (nickname: string): string => `Desfazer o convite a ${nickname}`;
+export const UNDONE_TEXT = 'Convite desfeito.';
+export const UNDONE_CLOSED_TEXT = 'Convite desfeito, e a sala, fechada.';
+
+// Na Sala de espera.
+export const inviteSentTitle = (nickname: string): string => `Convite enviado a ${nickname}`;
+export const inviteSentText = (hp: number, nickname: string): string =>
+  `${hp} de vida. O aviso aparece quando ${nickname} abrir o jogo. Com pressa? Mande o link também.`;
+export const notToldText = (nickname: string): string => `O convite não chegou a ${nickname}. Mande o link da sala.`;
 
 // ----- Os recados -----
 
@@ -110,7 +134,7 @@ export const unbarredText = (nickname: string): string => `${nickname} pode te p
 export const BAR_LABEL = 'Bloquear';
 export const barTitle = (nickname: string): string => `Bloquear ${nickname}?`;
 export const barText = (nickname: string, friend: boolean): string =>
-  `${nickname} não vai mais te achar nem pedir amizade, e não fica sabendo. ${friend ? 'Vocês deixam de ser amigos. ' : ''}A Busca ainda pode juntar vocês numa partida.`;
+  `${nickname} não vai mais te achar, pedir amizade nem te convidar, e não fica sabendo. ${friend ? 'Vocês deixam de ser amigos. ' : ''}A Busca ainda pode juntar vocês numa partida.`;
 
 // ----- Adicionar -----
 

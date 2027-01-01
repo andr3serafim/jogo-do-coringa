@@ -15,6 +15,9 @@ export const REST_MS = 60_000;
 /** A pergunta que outra tela acabou de fazer serve também a esta. */
 const SAME_MS = 1_000;
 
+/** Quanto esperar antes de cada tentativa de dizer a quem chamou que a pessoa chegou. */
+const ARRIVE_WAITS_MS: readonly number[] = [0, 2_000, 5_000];
+
 /** O que o banco diz; sem saber, nada. */
 type Told = Omit<FriendNewsSnapshot, 'arrived'>;
 
@@ -39,6 +42,8 @@ export class FriendWatch {
   #asked = 0;
   #answered = 0;
   #askedAt = -Infinity;
+  /** A última pergunta, no ar ou já respondida. */
+  #asking: Promise<void> = Promise.resolve();
   #place: Place | null = null;
   /** O que se soube da sala de cada convite, desde que a pessoa voltou às telas de menu. `null`: perguntando. */
   #rooms = new Map<string, Standing | null>();
@@ -51,7 +56,11 @@ export class FriendWatch {
   }
 
   /** Pergunta de novo. Sem resposta que sirva, fica o que já se sabia. */
-  async refresh(): Promise<void> {
+  refresh(): Promise<void> {
+    return (this.#asking = this.#refresh());
+  }
+
+  async #refresh(): Promise<void> {
     const owner = this.#sync();
     if (owner === null) return;
     const turn = ++this.#asked;
@@ -63,9 +72,9 @@ export class FriendWatch {
     this.#take(told);
   }
 
-  /** O mesmo, se ninguém acabou de perguntar. */
-  ask(): void {
-    if (Date.now() - this.#askedAt >= SAME_MS) void this.refresh();
+  /** O mesmo; se alguém acabou de perguntar, é aquela resposta que serve. */
+  ask(): Promise<void> {
+    return Date.now() - this.#askedAt >= SAME_MS ? this.refresh() : this.#asking;
   }
 
   /** A tela dos amigos acabou de receber a lista: o medalhão já volta certo. Vale mais que toda pergunta que já saiu. */
@@ -94,6 +103,21 @@ export class FriendWatch {
   }
 
   /**
+   * A pessoa sentou numa sala, com estas outras dentro. Se há um convite de uma delas para ali, quem chamou fica sabendo, tenha a pessoa vindo pelo aviso ou
+   * pelo link. Só se chama com o assento garantido: "Caio aceitou!" nunca mente.
+   */
+  async arrive(room: string, others: readonly string[]): Promise<void> {
+    await this.ask();
+    const owner = this.#sync();
+    const invite = this.#told.invites.find((each) => each.room === room && others.includes(each.host));
+    if (invite === undefined) return;
+    for (const ms of ARRIVE_WAITS_MS) {
+      if (ms > 0) await new Promise((resolve) => setTimeout(resolve, ms));
+      if (this.#sync() !== owner || (await this.send('accept_invite', { invite: invite.id })) !== null) return;
+    }
+  }
+
+  /**
    * A pessoa está numa tela de menu: pergunta agora, de tempos em tempos com a aba à vista, e ao voltar para ela. O que já se sabia das salas se esquece,
    * porque ela pode estar voltando de uma partida. Devolve como parar.
    */
@@ -104,7 +128,7 @@ export class FriendWatch {
     const ask = () => {
       clearTimeout(timer);
       if (document.hidden) return;
-      this.ask();
+      void this.ask();
       timer = setTimeout(ask, rested() ? REST_MS : PACE_MS);
     };
     const touch = () => {

@@ -1,6 +1,5 @@
 // O aviso de um convite para uma partida, no pé das telas de menu: um amigo que chama, ou o que aceitou e já está na sala. Não pega o foco: a pessoa está
 // fazendo outra coisa. Quem decide se ele aparece é o `Invites`.
-import { useEffect, useState } from 'react';
 import { friendWatchOf } from '../../app/friend-watch.ts';
 import { navigate } from '../../app/router.ts';
 import { initialOf } from '../../model/account.ts';
@@ -20,6 +19,7 @@ import { useAccount } from '../account-context.ts';
 import { LevelFrame } from '../level/LevelFrame.tsx';
 import { useMenuMotion } from '../menu/menu-theme.tsx';
 import { followLink, StampButton } from '../menu/parts.tsx';
+import { useNow } from '../useNow.ts';
 import './invite-notice.css';
 
 export interface InviteNoticeProps {
@@ -33,12 +33,7 @@ export interface InviteNoticeProps {
 export function InviteNotice({ arrived, invites, searching }: InviteNoticeProps) {
   const { controller } = useAccount();
   const { reduced } = useMenuMotion();
-  // "há 6 min" anda com a tela parada.
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(timer);
-  }, []);
+  const now = useNow();
   const shown = arrived ?? invites[0];
   if (shown === undefined || controller === null) return null;
   const { id, nickname, level, frame, room, hp, at } = shown;

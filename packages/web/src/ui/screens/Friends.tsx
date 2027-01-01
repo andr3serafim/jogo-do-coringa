@@ -1,6 +1,6 @@
 // Os amigos (`/amigos`; progressão, §7): os pedidos que chegaram, a lista, os que esperam resposta e quem pode achar a pessoa. Quem decide é o banco, e
 // quem foi recusado ou bloqueado não fica sabendo: nada aqui pode dizer isso. Entra sob demanda (`app/App.tsx`).
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { RoomApi } from '../../app/room-api.ts';
 import { FRIENDS_LABEL } from '../../model/copy.ts';
 import {
@@ -13,6 +13,8 @@ import {
   CANCEL_REQUEST_LABEL,
   cancelLabel,
   cancelledText,
+  CHALLENGE_LABEL,
+  challengeLabel,
   countText,
   DOORS_TEXT,
   DOORS_TITLE,
@@ -39,13 +41,15 @@ import {
   unbarLabel,
   unbarredText,
 } from '../../model/friends-copy.ts';
-import type { FriendList, Received } from '../../model/friends.ts';
+import type { Friend, FriendList, Received } from '../../model/friends.ts';
 import type { KeyValueStore } from '../../model/storage.ts';
 import { useAccount } from '../account-context.ts';
+import { ChallengeDialog, type Rival } from '../friends/ChallengeDialog.tsx';
 import { Doors } from '../friends/Doors.tsx';
 import { forgetNotice, pendingNotice } from '../friends/friend-notice.ts';
 import { BarDialog } from '../friends/FriendDialogs.tsx';
 import { FriendsGate } from '../friends/FriendsGate.tsx';
+import { GameInvites } from '../friends/GameInvites.tsx';
 import { Notice, type FriendNotice } from '../friends/Notice.tsx';
 import { PersonRow } from '../friends/PersonRow.tsx';
 import { useFriends, type FriendsState, type Outcome } from '../friends/useFriends.ts';
@@ -85,7 +89,7 @@ function FirstVisit({ friends, list, title }: { friends: FriendsState; list: Fri
   );
 }
 
-function Mine({ friends, limit }: { friends: FriendList['friends']; limit: number }) {
+function Mine({ friends, limit, onChallenge }: { friends: FriendList['friends']; limit: number; onChallenge: (friend: Friend) => void }) {
   const [all, setAll] = useState(false);
   const rows = useRef<HTMLUListElement>(null);
   // O "Ver todos" some: o foco segue para a primeira pessoa que ele trouxe.
@@ -108,7 +112,11 @@ function Mine({ friends, limit }: { friends: FriendList['friends']; limit: numbe
       {none ? null : (
         <ul ref={rows} className="am-lista">
           {seen.map((friend) => (
-            <PersonRow key={friend.id} person={friend} frame={friend.frame} to={`/amigos/${friend.id}`} />
+            <PersonRow key={friend.id} person={friend} frame={friend.frame} to={`/amigos/${friend.id}`}>
+              <StampButton size="small" tone="gold" aria-label={challengeLabel(friend.nickname)} onClick={() => onChallenge(friend)}>
+                {CHALLENGE_LABEL}
+              </StampButton>
+            </PersonRow>
           ))}
         </ul>
       )}
@@ -132,6 +140,9 @@ function MyFriends({ api, store, title, owner }: FriendsProps & { title: RefObje
   useEffect(forgetNotice, []);
   /** Quem a janela pergunta se é para bloquear. */
   const [barring, setBarring] = useState<{ id: string; nickname: string } | null>(null);
+  /** Quem a janela pergunta se é para desafiar. */
+  const [rival, setRival] = useState<Rival | null>(null);
+  const closeChallenge = useCallback(() => setRival(null), []);
   const [doorsFailed, setDoorsFailed] = useState(false);
   const { send, sending, now } = friends;
   const busy = sending !== null;
@@ -166,11 +177,13 @@ function MyFriends({ api, store, title, owner }: FriendsProps & { title: RefObje
     <>
       {/* Antes do recado: a janela se fecha primeiro, e só então ele pode receber o foco. Atrás dela, a página é inerte. */}
       <BarDialog nickname={barring?.nickname ?? null} friend={false} onCancel={() => setBarring(null)} onConfirm={() => barring !== null && void bar(barring)} />
+      <ChallengeDialog rival={rival} api={api} store={store} onClose={closeChallenge} />
       <Notice notice={notice} onBar={setBarring} />
       <FriendsGate friends={friends} api={api} store={store}>
         {(list) => (
           <>
             {list.asked ? null : <FirstVisit friends={friends} list={list} title={title} />}
+            <GameInvites api={api} store={store} onTell={setNotice} onGone={() => title.current?.focus()} />
             {list.received.length === 0 ? null : (
               <MenuPanel title={requestsTitle(list.received.length)}>
                 <ul className="am-lista">
@@ -187,7 +200,7 @@ function MyFriends({ api, store, title, owner }: FriendsProps & { title: RefObje
                 </ul>
               </MenuPanel>
             )}
-            <Mine friends={list.friends} limit={list.limit} />
+            <Mine friends={list.friends} limit={list.limit} onChallenge={setRival} />
             {list.sent.length === 0 ? null : (
               <MenuPanel title={SENT_TITLE} order={2}>
                 <ul className="am-lista">

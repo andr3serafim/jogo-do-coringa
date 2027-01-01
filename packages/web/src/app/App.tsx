@@ -274,7 +274,7 @@ function Routes({ api, queue, store, covered }: RoutesProps) {
     case 'friend':
       return (
         <LazyRoute key="friend" title={FRIENDS_LABEL}>
-          <FriendProfile key={route.id} id={route.id} />
+          <FriendProfile key={route.id} id={route.id} api={api} store={store} />
         </LazyRoute>
       );
     case 'addFriend':

@@ -43,6 +43,68 @@ const withNews = (requests: unknown) => fakeAccount({ friends: { friend_news: { 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 
+describe('a pessoa sentou numa sala (`arrive`)', () => {
+  const invite = inviteOf();
+  function seated(accept: unknown, news: Partial<News> = { invites: [invite] }) {
+    const fake = fakeAccount({ friends: { friend_news: newsOf(news), accept_invite: accept } });
+    const calls = (name: string) => fake.auth.friends.mock.calls.filter(([call]) => call === name);
+    return { ...fake, watch: friendWatchOf(fake.controller), calls };
+  }
+  const OK = { result: 'OK', news: newsOf() };
+
+  it('pergunta pelas novidades e aceita o convite daquela sala', async () => {
+    const { watch, calls } = seated(OK);
+    await watch.arrive(invite.room, ['Caio']);
+    expect(calls('friend_news')).toHaveLength(1);
+    expect(calls('accept_invite')).toEqual([['accept_invite', { invite: invite.id }]]);
+  });
+
+  it('a pergunta que já está no ar serve', async () => {
+    const { watch, calls } = seated(OK);
+    void watch.refresh();
+    await watch.arrive(invite.room, ['Caio']);
+    expect(calls('friend_news')).toHaveLength(1);
+    expect(calls('accept_invite')).toHaveLength(1);
+  });
+
+  it.each<[string, string, string[]]>([
+    ['sala sem convite', 'H7K2QP', ['Caio']],
+    ['o mesmo código, com outra pessoa', invite.room, ['Zeca']],
+    ['ninguém na sala', invite.room, []],
+  ])('%s: não aceita nada', async (_why, room, others) => {
+    const { watch, calls } = seated(OK);
+    await watch.arrive(room, others);
+    expect(calls('accept_invite')).toEqual([]);
+  });
+
+  it('sem resposta, tenta até três vezes', async () => {
+    const { watch, calls } = seated(() => Promise.reject(new Error('sem rede')));
+    const done = watch.arrive(invite.room, ['Caio']);
+    await vi.advanceTimersByTimeAsync(60_000);
+    await done;
+    expect(calls('accept_invite')).toHaveLength(3);
+  });
+
+  it('respondeu na segunda: para ali', async () => {
+    let times = 0;
+    const { watch, calls } = seated(() => (++times === 1 ? Promise.reject(new Error('sem rede')) : Promise.resolve({ result: 'GONE', news: newsOf() })));
+    const done = watch.arrive(invite.room, ['Caio']);
+    await vi.advanceTimersByTimeAsync(60_000);
+    await done;
+    expect(calls('accept_invite')).toHaveLength(2);
+  });
+
+  it('trocou a conta no meio: a outra não aceita por ela', async () => {
+    const { watch, calls, store, controller } = seated(() => Promise.reject(new Error('sem rede')));
+    const done = watch.arrive(invite.room, ['Caio']);
+    await flush();
+    enter(store, controller, 'u2');
+    await vi.advanceTimersByTimeAsync(60_000);
+    await done;
+    expect(calls('accept_invite')).toHaveLength(1);
+  });
+});
+
 describe('FriendNews', () => {
   it('é um por controlador, e começa sem saber de nada', () => {
     const { controller } = withNews(2);

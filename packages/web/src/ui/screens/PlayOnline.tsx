@@ -1,8 +1,9 @@
 // Jogar online (`/jogar`; spec 2026-11-18-menus-folheto-design.md §2): buscar um oponente (spec 2026-12-22-busca-casual §2.1), criar sala e
 // entrar numa sala, os formulários que eram do Início (spec da web §2.1). Quem vem de "Desafiar um amigo" (spec 2026-12-28-convite-amigo §3.6) cai
 // direto na sala nova; sem apelido, ou se ela não nasce, o painel de criar vem primeiro, e é dele o Enter do apelido. O apelido fica lembrado, e na conta de quem entrou; a aparência que vai junto na criação é a das Opções (fatia 3 dos decks, H1).
-import { DEFAULT_LOOK, HttpError, normalizeNickname, parseTarget } from '@coringa/protocol';
+import { HttpError, normalizeNickname, parseTarget } from '@coringa/protocol';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { openRoom } from '../../app/open-room.ts';
 import type { RoomApi } from '../../app/room-api.ts';
 import { navigate } from '../../app/router.ts';
 import { forgetChallenge, keepComeback, pendingChallenge } from '../../model/challenge-intent.ts';
@@ -10,6 +11,7 @@ import {
   CREATING_ROOM_TEXT,
   FIRST_TIME_LABEL,
   FRIEND_TITLE,
+  FROM_FRIENDS_LABEL,
   PLAY_ONLINE_LABEL,
   PLAY_ONLINE_LINE,
   SEARCH_LABEL,
@@ -17,17 +19,17 @@ import {
   SEARCH_PLACE_NOTE,
   SEARCH_TITLE,
 } from '../../model/copy.ts';
-import { sentLook } from '../../model/looks.ts';
 import { saysBlocked } from '../../model/nickname-claim.ts';
 import { requestSearch } from '../../model/queue-intent.ts';
-import { loadPrefs, loadTutorialState, neverPlayed, saveSeat, type KeyValueStore } from '../../model/storage.ts';
+import { loadTutorialState, neverPlayed, type KeyValueStore } from '../../model/storage.ts';
 import { useAccount, useKeep } from '../account-context.ts';
 import { HpChoice } from '../HpChoice.tsx';
 import { BlockedPanel } from '../menu/BlockedNotice.tsx';
 import { MenuScreen } from '../menu/MenuScreen.tsx';
 import { BackHome, followLink, MenuField, MenuPanel, MenuTitle, StampButton } from '../menu/parts.tsx';
 import { NicknameField } from '../NicknameField.tsx';
-import { NICKNAME_ERROR, OFFLINE, TOO_MANY } from '../text.ts';
+import { useProgress } from '../progress-context.ts';
+import { NICKNAME_ERROR, notCreatedText } from '../text.ts';
 import { useNickname } from '../useNickname.ts';
 
 /** A vida que vem marcada para jogar com um amigo: a partida tem 17 rodadas, contra 29 com 500 (spec 2026-12-28-convite-amigo §2). */
@@ -72,6 +74,7 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
   const [tutorialPending] = useState(() => loadTutorialState(store) === null);
   const keep = useKeep(store);
   const { controller } = useAccount();
+  const { progress } = useProgress();
 
   async function search(event: FormEvent) {
     event.preventDefault();
@@ -103,24 +106,17 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
       return;
     }
     try {
-      // Fora do padrão, a aparência das Opções vai junto (fatia 3, H1); no padrão, a chamada é a de antes.
-      const sent = sentLook(loadPrefs(store).look ?? DEFAULT_LOOK);
-      // De quem é o assento: a conta de quando o pedido saiu, que é a que o servidor vê.
-      const owner = controller?.getSnapshot()?.id ?? null;
-      const room = await (novice ? api.create(valid, hp, sent, true) : sent === undefined ? api.create(valid, hp) : api.create(valid, hp, sent));
+      const code = await openRoom({ api, store, controller }, valid, hp, novice);
       keep({ nickname: valid });
-      saveSeat(store, room.code, { token: room.token, playerId: room.playerId, nickname: valid, owner, ...(novice ? { guided: true } : {}) });
-      if (challenge !== null) keepComeback(room.code, challenge);
+      if (challenge !== null) keepComeback(code, challenge);
       // O Voltar da sala do desafio não passa por aqui: vai à partida de onde ele saiu.
-      if (live.current) navigate(`/s/${room.code}`, { replace: challenge !== null });
+      if (live.current) navigate(`/s/${code}`, { replace: challenge !== null });
     } catch (error) {
       setBusy(false);
       setCreating(false);
       if (saysBlocked(error)) nickname.block();
       else if (error instanceof HttpError && error.status === 400) nickname.refuse(NICKNAME_ERROR);
-      else if (error instanceof HttpError && error.status === 429) setCreateError(TOO_MANY);
-      else if (error instanceof HttpError) setCreateError('Não deu para criar a sala. Tente de novo.');
-      else setCreateError(`${OFFLINE}. Confira a internet e tente de novo.`);
+      else setCreateError(notCreatedText(error));
     }
   }
 
@@ -208,6 +204,11 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
       <StampButton type="submit" tone={challenging ? 'gold' : undefined} disabled={busy}>
         Criar sala
       </StampButton>
+      {progress?.friends === true ? (
+        <a href="/amigos" onClick={followLink('/amigos')} className="menu-link">
+          {FROM_FRIENDS_LABEL}
+        </a>
+      ) : null}
     </MenuPanel>
   );
   const submitCreate = (event: FormEvent) => {
