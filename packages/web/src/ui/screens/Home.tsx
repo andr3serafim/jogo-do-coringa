@@ -51,11 +51,8 @@ export function Home({ store, covered = false }: HomeProps) {
   useEffect(() => void levels?.refresh(), [levels]);
   const { store: mail, count, blocked } = useMail();
   useEffect(() => void mail?.refresh(), [mail]);
-  const { store: news, requests } = useFriendNews();
+  const { requests, invites } = useFriendNews();
   const friendly = progress?.friends === true && !blocked;
-  useEffect(() => {
-    if (friendly) void news?.refresh();
-  }, [friendly, news]);
   const signedIn = account !== null;
   const journey = signedIn && !blocked;
   const ready = cardReady(progress);
@@ -63,7 +60,7 @@ export function Home({ store, covered = false }: HomeProps) {
     <MenuScreen home>
       <h1 className="sr-only">Jogo do Coringa</h1>
       <ThemeToggle />
-      {friendly ? <FriendsButton count={requests} level={progress.level} frame={progress.worn.frame} /> : null}
+      {friendly ? <FriendsButton count={requests === null ? null : requests + invites.length} level={progress.level} frame={progress.worn.frame} /> : null}
       {journey ? <MailButton count={count} level={progress?.level} frame={progress?.worn.frame} /> : null}
       {account !== null && controller !== null ? <UserMenu account={account} controller={controller} level={progress?.level} frame={progress?.worn.frame} /> : null}
       <Emblem />

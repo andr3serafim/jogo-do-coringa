@@ -1,0 +1,89 @@
+/* O aviso de um convite (`InviteNotice.tsx`), e o recado de quem espera na sala (`screens/Lobby.tsx`), do protótipo aprovado em 31/12/2026
+   (`docs/superpowers/specs/2026-12-31-amigos-direcoes/novo.css`). */
+.am-aviso {
+  position: fixed;
+  z-index: 6;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  display: grid;
+  gap: 10px;
+  max-width: 420px;
+  margin-inline: auto;
+  padding: 12px 14px;
+  border: 3px solid var(--color-tinta);
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  box-shadow: 5px 5px 0 color-mix(in oklab, var(--color-tinta) 88%, transparent);
+  animation: menu-sobe 0.4s cubic-bezier(0.2, 0.9, 0.25, 1.1) backwards;
+}
+
+.am-aviso[data-movimento-reduzido] {
+  animation: none;
+}
+
+.am-aviso-quem,
+.am-enviado {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.am-aviso-quem .nivel-retrato,
+.am-enviado .nivel-retrato {
+  flex: none;
+}
+
+.am-aviso-quem p,
+.am-enviado p {
+  display: grid;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.am-aviso-quem b,
+.am-enviado b {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+.am-aviso-quem small,
+.am-enviado small {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.am-aviso-pe {
+  display: flex;
+  gap: 8px;
+}
+
+.am-aviso-pe > * {
+  flex: 1;
+}
+
+.am-aviso-mais {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  margin-block: -6px;
+  font-weight: 700;
+}
+
+/* A tela ganha o lugar dele embaixo, para nada ficar tapado. */
+:has(> .am-aviso) .menu {
+  padding-bottom: 214px;
+}
+
+@media (width >= 1024px) {
+  :has(> .am-aviso) .menu {
+    padding-bottom: 0;
+  }
+
+  .am-aviso {
+    right: 28px;
+    bottom: 28px;
+    left: auto;
+    width: 400px;
+  }
+}

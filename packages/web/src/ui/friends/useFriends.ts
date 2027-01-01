@@ -1,7 +1,7 @@
 // A lista dos amigos e o pedido que escreve, para as telas: um por vez, e a resposta dele já traz a lista como ficou, sem a tela fazer conta.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FriendCalls } from '../../app/account.ts';
-import { friendNewsOf } from '../../app/friend-news.ts';
+import { friendWatchOf } from '../../app/friend-watch.ts';
 import { askFriends } from '../../app/friends.ts';
 import { readAnswer, readFriends, type Answer, type FriendList } from '../../model/friends.ts';
 import { useAccount } from '../account-context.ts';
@@ -41,7 +41,7 @@ export function useFriends(on: boolean): FriendsState {
     const answer = await askFriends(controller, 'my_friends', {});
     if (mine !== latest.current) return null;
     const next = readFriends(answer);
-    if (next !== null) friendNewsOf(controller).noteRequests(next.received.length);
+    if (next !== null) friendWatchOf(controller).noteRequests(next.received.length);
     setState((before) => {
       if (next !== null) return { status: 'ready', list: next, now: Date.now() };
       // A lista que já está na tela vale mais que uma pergunta sem resposta.
@@ -65,8 +65,10 @@ export function useFriends(on: boolean): FriendsState {
       const read = readAnswer(answer);
       if (read === null) return 'silent';
       latest.current += 1;
-      friendNewsOf(controller).noteRequests(read.friends.received.length);
+      friendWatchOf(controller).noteRequests(read.friends.received.length);
       setState({ status: 'ready', list: read.friends, now: Date.now() });
+      // O convite de quem saiu da lista sai com a amizade, e esta resposta não fala dele.
+      if (call === 'remove_friend' || call === 'bar_friend') void friendWatchOf(controller).refresh();
       return read.result;
     },
     [controller],

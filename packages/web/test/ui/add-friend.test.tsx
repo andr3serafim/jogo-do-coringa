@@ -329,7 +329,7 @@ describe('o link de um código', () => {
 
 it('sem conta, "Adicionar" diz o mesmo que "Amigos"', async () => {
   const { auth } = await open({}, { signedIn: false });
-  expect(screen.getByText('Entre com a sua conta para ter amigos e ver o perfil deles. Sem conta, você segue chamando quem quiser pelo link da sala.')).toBeInTheDocument();
+  expect(screen.getByText('Entre com a sua conta para ter amigos, ver o perfil deles e chamar para uma partida num toque. Sem conta, você segue chamando quem quiser pelo link da sala.')).toBeInTheDocument();
   expect(auth.friends).not.toHaveBeenCalled();
 });
 

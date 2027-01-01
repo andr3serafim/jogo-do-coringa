@@ -964,6 +964,8 @@ export const PLAY_ONLINE_LABEL = 'Jogar online';
 export const PLAY_ONLINE_LINE = 'Buscar oponente ou criar sala';
 /** O painel de criar sala, em Jogar online, e o que se lê enquanto a do desafio nasce (spec 2026-12-28-convite-amigo §3.6). */
 export const FRIEND_TITLE = 'Jogar com um amigo';
+/** O caminho de Jogar online para desafiar quem já é amigo. */
+export const FROM_FRIENDS_LABEL = 'Escolher na sua lista de amigos';
 export const CREATING_ROOM_TEXT = 'Criando a sala…';
 /** O painel Buscar, em Jogar online (spec 2026-12-22-busca-casual §2.1). O resto da busca mora no `queue-copy.ts`, que chega com a tela dela. */
 export const SEARCH_TITLE = 'Buscar oponente';

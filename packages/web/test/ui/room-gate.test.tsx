@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { forgetChallenge, pendingChallenge } from '../../src/model/challenge-intent.ts';
 import { createRoomApi } from '../../src/app/room-api.ts';
 import { getDiagnosticContext } from '../../src/app/diagnostic-context.ts';
-import { DEFAULT_PREFS, loadSeat, savePrefs, saveSeat } from '../../src/model/storage.ts';
+import { forgetAccept, forgetRival, pendingAccept, pendingRival, requestAccept } from '../../src/model/invite-intent.ts';
+import { DEFAULT_PREFS, loadSeat, saveNickname, savePrefs, saveSeat, type KeyValueStore } from '../../src/model/storage.ts';
 import { urls as bestiario } from '../../src/looks/bestiario/index.ts';
 import { urls as celestial } from '../../src/looks/celestial/index.ts';
 import { portrait, urls as egipcio } from '../../src/looks/egipcio/index.ts';
@@ -16,7 +17,8 @@ import { SoundContext, type SoundApi } from '../../src/ui/sound-context.ts';
 import { mailOf } from '../../src/app/mail.ts';
 import { progressOf } from '../../src/app/progress.ts';
 import { progressOfLevel9 } from '../progress-fixtures.ts';
-import { fakeAccount } from './account-harness.tsx';
+import { inviteOf, newsOf } from '../friends-fixtures.ts';
+import { fakeAccount, flush } from './account-harness.tsx';
 import { FakeConnection, scenarioAt, stateMessage, viewAt } from '../fixtures.ts';
 import { CODE, fakeApi, info, joined, memoryStore, roomMessage, seat, seriousViolations, TOKEN } from './support.tsx';
 
@@ -161,6 +163,156 @@ describe('entrada: o desafio (spec 2026-12-28-convite-amigo §3.3)', () => {
     const { api } = setup({ seated: true, room: false });
     act(() => api.connections[0]!.emitRoom(roomMessage({ seats: SEATS })));
     expect(api.connections[0]!.calls).not.toContain('ready:true');
+  });
+});
+
+// O convite da lista de amigos: a pessoa já disse que sim, e quem conferiu a sala foi o botão.
+describe('entrada: o convite de um amigo (progressão, §7)', () => {
+  const invite = inviteOf({ room: CODE });
+  const SEATS = [
+    { playerId: 'p1' as const, nickname: 'Caio', connected: true, ready: false, wantsRematch: false },
+    { playerId: 'p2' as const, nickname: 'Bia', connected: true, ready: false, wantsRematch: false },
+  ];
+  const settle = () => act(flush);
+  const title = () => screen.getByRole('heading', { level: 1 }).textContent;
+
+  interface Entry {
+    standing?: 'open' | 'closed';
+    nickname?: string;
+    strict?: boolean;
+    prepare?: (api: ReturnType<typeof fakeApi>, store: KeyValueStore) => void;
+    /** Recarregar a página, ou abrir o link: sem a intenção. */
+    plain?: boolean;
+  }
+  async function enter({ standing = 'open', nickname = 'Bia', strict = false, prepare = () => undefined, plain = false }: Entry = {}) {
+    const OK = { result: 'OK', news: newsOf() };
+    const fake = fakeAccount({ friends: { friend_news: newsOf({ invites: [invite] }), accept_invite: OK, dismiss_invite: OK } });
+    const api = fakeApi({ room: false });
+    api.info.mockResolvedValue(info({ nicknames: ['Caio'] }));
+    if (nickname !== '') saveNickname(fake.store, nickname);
+    prepare(api, fake.store);
+    forgetAccept();
+    if (!plain) requestAccept(invite, standing);
+    const user = userEvent.setup();
+    const view = render(<RoomGate code={CODE} api={api} store={fake.store} marks={memoryStore()} />, { wrapper: fake.wrapper, reactStrictMode: strict });
+    await settle();
+    const calls = (name: string) => fake.auth.friends.mock.calls.filter(([call]) => call === name).map(([, args]) => args);
+    const press = async (name: string) => {
+      await user.click(screen.getByRole('button', { name }));
+      await settle();
+    };
+    return { ...fake, ...view, api, calls, user, press };
+  }
+
+  it.each([false, true])('entra sem formulário e já pronto, e só com o assento garantido quem chamou fica sabendo (modo estrito: %s)', async (strict) => {
+    const { api, calls, store } = await enter({ strict });
+    expect(screen.queryByLabelText('Seu apelido')).toBeNull();
+    expect(api.info).not.toHaveBeenCalled();
+    expect(api.join).toHaveBeenCalledExactlyOnceWith(CODE, 'Bia');
+    expect(loadSeat(store, CODE)).toMatchObject({ playerId: 'p2', owner: 'u1' });
+    expect(calls('accept_invite')).toEqual([]);
+    const connection = api.connections.at(-1)!;
+    act(() => connection.emitRoom(roomMessage({ seats: SEATS })));
+    await settle();
+    expect(title()).toBe('Contra Caio');
+    expect(connection.calls.filter((call) => call.startsWith('ready'))).toEqual(['ready:true']);
+    expect(calls('accept_invite')[0]).toEqual({ invite: invite.id });
+  });
+
+  it('a intenção vale para uma entrada: depois dela, a tela é a do link', async () => {
+    const { unmount, store } = await enter();
+    unmount();
+    store.remove(`coringa:sala:${CODE}`);
+    expect(pendingAccept(CODE)).toBeNull();
+  });
+
+  it('pelo link, ou depois de recarregar, a tela é a de sempre, e aceitar também avisa quem chamou', async () => {
+    const { api, calls, press } = await enter({ plain: true });
+    expect(title()).toBe('Caio te desafiou');
+    expect(screen.getByLabelText('Seu apelido')).toHaveValue('Bia');
+    expect(api.join).not.toHaveBeenCalled();
+    await press('Aceitar o desafio');
+    act(() => api.connections[0]!.emitRoom(roomMessage({ seats: SEATS })));
+    await settle();
+    expect(calls('accept_invite')).toEqual([{ invite: invite.id }]);
+  });
+
+  it('a sala de quem não é o amigo do convite não aceita nada', async () => {
+    const { api, calls, press } = await enter({ plain: true, prepare: (api) => void api.info.mockResolvedValue(info({ nicknames: ['Zeca'] })) });
+    await press('Aceitar o desafio');
+    act(() => api.connections[0]!.emitRoom(roomMessage({ seats: [{ ...SEATS[0]!, nickname: 'Zeca' }, SEATS[1]!] })));
+    await settle();
+    expect(calls('accept_invite')).toEqual([]);
+  });
+
+  it('a que já fechou diz por quê, e oferece desafiar de volta', async () => {
+    const { api, calls, container, press } = await enter({ standing: 'closed' });
+    expect(title()).toBe('Esse desafio já fechou');
+    expect(screen.getByText('Caio saiu, ou a partida já começou. O convite vale por 24 horas, enquanto a sala estiver aberta.')).toBeInTheDocument();
+    expect(screen.getAllByRole('button').map((each) => each.textContent)).toEqual(['Desafiar Caio de volta', 'Voltar ao início']);
+    expect([api.info, api.join, api.connect].map((call) => call.mock.calls.length)).toEqual([0, 0, 0]);
+    expect(calls('dismiss_invite')).toEqual([{ invite: invite.id }]);
+    expect(await seriousViolations(container)).toEqual([]);
+    await press('Desafiar Caio de volta');
+    expect(window.location.pathname).toBe('/amigos');
+    expect(pendingRival()).toEqual({ id: invite.friend, nickname: 'Caio' });
+    forgetRival();
+  });
+
+  it('"Voltar ao início" volta', async () => {
+    const { press } = await enter({ standing: 'closed' });
+    await press('Voltar ao início');
+    expect(window.location.pathname).toBe('/');
+  });
+
+  it.each([404, 409])('encheu ou fechou entre a pergunta e a entrada (%i): a mesma tela, e não "Sala cheia"', async (status) => {
+    const { calls } = await enter({ prepare: (api) => void api.join.mockRejectedValue(new HttpError(status)) });
+    expect(title()).toBe('Esse desafio já fechou');
+    expect(screen.getByRole('button', { name: 'Desafiar Caio de volta' })).toBeInTheDocument();
+    expect(calls('dismiss_invite')).toEqual([{ invite: invite.id }]);
+  });
+
+  it('sem internet ao entrar: "Tentar de novo" confere a sala e entra sozinho', async () => {
+    const { api, press } = await enter({ prepare: (api) => void api.join.mockRejectedValueOnce(new TypeError('fetch')) });
+    expect(title()).toBe('Sem conexão');
+    await press('Tentar de novo');
+    expect(api.info).toHaveBeenCalledTimes(1);
+    expect(api.join).toHaveBeenCalledTimes(2);
+    expect(api.connect).toHaveBeenCalledTimes(1);
+  });
+
+  it('ao tentar de novo, a sala que já é de outra pessoa não recebe ninguém', async () => {
+    const { api, press } = await enter({
+      prepare: (api) => {
+        api.join.mockRejectedValueOnce(new TypeError('fetch'));
+        api.info.mockResolvedValue(info({ nicknames: ['Zeca'] }));
+      },
+    });
+    await press('Tentar de novo');
+    expect(title()).toBe('Esse desafio já fechou');
+    expect(api.join).toHaveBeenCalledTimes(1);
+  });
+
+  it('sem apelido, o formulário aparece com o foco, e aceitar segue valendo', async () => {
+    const { api, press, user } = await enter({ nickname: '' });
+    expect(title()).toBe('Caio te desafiou');
+    expect(screen.getByLabelText('Seu apelido')).toHaveFocus();
+    expect(api.join).not.toHaveBeenCalled();
+    await fillNickname(user, 'Bia');
+    await press('Aceitar o desafio');
+    act(() => api.connections[0]!.emitRoom(roomMessage({ seats: SEATS })));
+    expect(api.connections[0]!.calls).toContain('ready:true');
+  });
+
+  it('a conta bloqueada lê o aviso dela', async () => {
+    await enter({ prepare: (api) => void api.join.mockRejectedValue(new HttpError(403, undefined, { code: 'ACCOUNT_BLOCKED' })) });
+    expect(title()).toBe('Sua conta está bloqueada');
+  });
+
+  it('quem já tem o assento daquela sala volta a ele, sem entrar de novo', async () => {
+    const { api } = await enter({ prepare: (_api, store) => saveSeat(store, CODE, seat({ playerId: 'p2' })) });
+    expect(api.join).not.toHaveBeenCalled();
+    expect(api.connect).toHaveBeenCalledTimes(1);
   });
 });
 

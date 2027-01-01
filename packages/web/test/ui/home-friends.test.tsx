@@ -1,21 +1,38 @@
-// O medalhão dos amigos no Início (progressão, §7): ao lado do correio, com quantos pedidos esperam. Só com os amigos ligados no banco.
+// O medalhão dos amigos no Início (progressão, §7): ao lado do correio, com quantos pedidos e convites esperam. Só com os amigos ligados no banco.
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { navigate } from '../../src/app/router.ts';
 import type { Progress } from '../../src/model/progress.ts';
+import type { KeyValueStore } from '../../src/model/storage.ts';
+import { InviteWatch } from '../../src/ui/InviteWatch.tsx';
 import { Home } from '../../src/ui/screens/Home.tsx';
 import { progressOfLevel9 } from '../progress-fixtures.ts';
 import { fakeAccount, flush, type AccountOptions } from './account-harness.tsx';
-import { seriousViolations } from './support.tsx';
+import { fakeApi, seriousViolations } from './support.tsx';
 
 beforeEach(() => void window.history.replaceState(null, '', '/'));
 
 const on = (extra: Partial<Progress> = {}): Progress => progressOfLevel9({ friends: true, ...extra });
 
+/** O Início com o vigia ligado, como no `App`: é ele que pergunta. */
+const api = fakeApi();
+const Here = ({ store }: { store: KeyValueStore }) => (
+  <>
+    <Home store={store} />
+    <InviteWatch api={api} store={store} covered={false} />
+  </>
+);
+const settle = () =>
+  act(async () => {
+    await vi.dynamicImportSettled();
+    await flush();
+  });
+
 async function setup(options: AccountOptions = {}) {
   const fake = fakeAccount({ progress: on(), ...options });
-  const view = render(<Home store={fake.store} />, { wrapper: fake.wrapper });
-  await act(flush);
+  const view = render(<Here store={fake.store} />, { wrapper: fake.wrapper });
+  await settle();
   return { ...fake, ...view };
 }
 
@@ -75,12 +92,15 @@ describe('o medalhão dos amigos', () => {
   });
 
   it('cada volta ao Início pergunta de novo', async () => {
-    const { auth, unmount, wrapper, store } = await setup(news(1));
+    vi.useFakeTimers();
+    const { auth } = await setup(news(1));
     expect(auth.friends).toHaveBeenCalledTimes(1);
-    unmount();
+    act(() => navigate('/opcoes'));
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
     auth.friends.mockResolvedValue({ requests: 3 });
-    render(<Home store={store} />, { wrapper });
-    await act(flush);
+    act(() => navigate('/'));
+    await settle();
+    vi.useRealTimers();
     expect(auth.friends).toHaveBeenCalledTimes(2);
     expect(friends()).toHaveAccessibleName('Amigos, 3 novidades');
   });

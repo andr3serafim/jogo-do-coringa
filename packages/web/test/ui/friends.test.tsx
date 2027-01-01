@@ -65,9 +65,9 @@ describe('a lista', () => {
     expect(await seriousViolations(container)).toEqual([]);
   });
 
-  it('ainda não fala do que não existe: o convite para jogar', async () => {
-    const { container } = await open();
-    expect(container).not.toHaveTextContent(/desafi|convi/i);
+  it('cada amigo tem "Desafiar"; quem ainda não é, não', async () => {
+    await open();
+    expect(screen.getAllByRole('button', { name: /^Desafiar/ }).map((each) => each.getAttribute('aria-label'))).toEqual(['Desafiar Caio', 'Desafiar Duda']);
   });
 
   it('o retrato é a inicial na moldura do amigo, e na insígnia de quem ainda não é; nunca a foto', async () => {
@@ -155,7 +155,7 @@ describe('antes da lista', () => {
   it('o convidado entra com a conta, e nada se pergunta ao banco', async () => {
     const { auth, container } = await open({}, { signedIn: false });
     expect(
-      screen.getByText('Entre com a sua conta para ter amigos e ver o perfil deles. Sem conta, você segue chamando quem quiser pelo link da sala.'),
+      screen.getByText('Entre com a sua conta para ter amigos, ver o perfil deles e chamar para uma partida num toque. Sem conta, você segue chamando quem quiser pelo link da sala.'),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Entrar com Google' })).toBeInTheDocument();
     expect(auth.friends).not.toHaveBeenCalled();
@@ -231,7 +231,7 @@ describe('os pedidos', () => {
 
     await press('Bloquear Nina');
     const dialog = screen.getByRole('dialog', { name: 'Bloquear Nina?' });
-    expect(dialog).toHaveAccessibleDescription('Nina não vai mais te achar nem pedir amizade, e não fica sabendo. A Busca ainda pode juntar vocês numa partida.');
+    expect(dialog).toHaveAccessibleDescription('Nina não vai mais te achar, pedir amizade nem te convidar, e não fica sabendo. A Busca ainda pode juntar vocês numa partida.');
     await press('Cancelar');
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(sent('bar_friend')).toEqual([]);

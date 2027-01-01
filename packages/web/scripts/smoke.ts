@@ -135,10 +135,12 @@ const SHOP_MARKS = [
   { screen: 'a tela da loja', mark: 'lj-lista' },
   { screen: 'os textos da loja', mark: 'Abrindo a loja…' },
 ];
-/** Marcas dos amigos: uma classe das telas (`src/ui/friends/PersonRow.tsx`) e um texto delas (`src/model/friends-copy.ts`). */
+/** Marcas dos amigos: uma classe das telas (`src/ui/friends/PersonRow.tsx`), um texto delas (`src/model/friends-copy.ts`), o aviso e a janela do convite. */
 const FRIENDS_MARKS = [
   { screen: 'as telas de amigos', mark: 'am-lista' },
   { screen: 'os textos dos amigos', mark: 'Buscando os seus amigos…' },
+  { screen: 'o aviso de um convite', mark: 'am-aviso' },
+  { screen: 'a janela de desafiar', mark: 'A sala espera por 24 horas.' },
 ];
 /** As imagens das medalhas. O Vite embutiria as de menos de 4 KB no JavaScript, em base64: quem o impede é o `no-inline` do `ui/achievements/art.ts`. */
 const MEDALS_DIR = join(import.meta.dirname, '..', 'src', 'assets', 'conquistas');

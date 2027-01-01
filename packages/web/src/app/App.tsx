@@ -11,6 +11,7 @@ import { SoundController, browserSoundDeps } from '../sound/controller.ts';
 import { AccountContext } from '../ui/account-context.ts';
 import { attachUiSounds } from '../ui/ui-sounds.ts';
 import { useReducedMotion } from '../ui/anim/useReducedMotion.ts';
+import { InviteWatch } from '../ui/InviteWatch.tsx';
 import type { IntroProps } from '../ui/intro/Intro.tsx';
 import { IntroBoundary } from '../ui/intro/IntroBoundary.tsx';
 import { loadIntro, loadedIntro } from '../ui/intro/intro-loader.ts';
@@ -173,6 +174,7 @@ export function App({ api: injected, queue, intro = false }: AppProps = {}) {
           <AccountContext value={account}>
             <MenuThemeProvider store={store}>
               <Routes api={api} queue={queue} store={store} covered={introOpen} />
+              <InviteWatch api={api} store={store} covered={introOpen} />
             </MenuThemeProvider>
           </AccountContext>
         </div>
@@ -272,7 +274,7 @@ function Routes({ api, queue, store, covered }: RoutesProps) {
     case 'friend':
       return (
         <LazyRoute key="friend" title={FRIENDS_LABEL}>
-          <FriendProfile key={route.id} id={route.id} />
+          <FriendProfile key={route.id} id={route.id} api={api} store={store} />
         </LazyRoute>
       );
     case 'addFriend':

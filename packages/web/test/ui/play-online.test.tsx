@@ -1,7 +1,7 @@
 // Jogar online (`/jogar`, spec 2026-11-18-menus-folheto-design.md §2): os formulários de criar e entrar que eram do Início, com as mesmas
 // garantias (os casos vieram do `home.test.tsx`).
 import { HttpError } from '@coringa/protocol';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -531,6 +531,30 @@ describe('jogar online: entrar com código ou link', () => {
   });
 });
 
+
+describe('jogar online: a lista de amigos', () => {
+  const link = () => screen.queryByRole('link', { name: 'Escolher na sua lista de amigos' });
+
+  async function withFriends(friends: boolean) {
+    const fake = fakeAccount({ progress: progressOfLevel9({ friends }) });
+    render(<PlayOnline api={fakeApi()} store={fake.store} />, { wrapper: fake.wrapper });
+    await act(() => progressOf(fake.controller).refresh());
+  }
+
+  it('com os amigos ligados, o caminho para ela vem depois de "Criar sala"', async () => {
+    await withFriends(true);
+    expect(link()).toHaveAttribute('href', '/amigos');
+    expect(link()!.previousElementSibling).toBe(screen.getByRole('button', { name: 'Criar sala' }));
+  });
+
+  it('com eles desligados, e para o convidado, não há caminho', async () => {
+    await withFriends(false);
+    expect(link()).toBeNull();
+    cleanup();
+    setup();
+    expect(link()).toBeNull();
+  });
+});
 
 describe('jogar online: título e acessibilidade', () => {
   it('o título com o foco, o Início, os campos com rótulo e de 16 px', () => {

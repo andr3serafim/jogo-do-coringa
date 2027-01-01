@@ -6,7 +6,7 @@
 
 - Nunca importe `@coringa/protocol/schemas` (Zod é só do servidor) nem `node:*` em `src`. Não empurre para outros pacotes nada que só funcione com bundler.
 - Sem regra de jogo na interface: totais, prévia, quadras e jogadas vêm do motor e do simulador (`attackPower`, `previewAttack`, `quadValues`, `legalActions`, `autoDestinations`). A web só envia intenções.
-- JavaScript inicial ≤ 205 KB gzip (smoke). Bot, cenas, intro, partidas, replay, tutorial e pacotes de aparência entram por `import()`/`React.lazy`.
+- JavaScript inicial ≤ 205 KB gzip (smoke), num arquivo só (`codeSplitting`, no `vite.config.ts`): em pedaços, o gzip pesava 14 KB a mais. Bot, cenas, intro, partidas, replay, tutorial e pacotes de aparência entram por `import()`/`React.lazy`.
 
 ## Comandos
 
@@ -137,7 +137,14 @@
   ele é da Revanche, também ao voltar de "Ver a mesa". O jsdom não prova isso; o `amigos.spec.ts`, sim.
 - O perfil mostra todos os decks e Coringas, porque hoje são de todos. Quando abrirem por nível (spec, §10), a lista do que a pessoa tem entra em
   `Looks`, no `FriendProfile.tsx`, e quem a manda é o `friend_profile`.
-- O `amigos.spec.ts` roda duas contas em dois navegadores contra as migrações de verdade, com tudo o que toca o banco na fila (`inLine`).
+- **Convite para uma partida** (`app/challenge-friend.ts`): a ordem é sala, assento, aviso. O banco só guarda o aviso; quem diz se a sala espera é o
+  `/api/rooms/<código>` (`roomOf`, pelo código **e** pelo apelido de quem chamou: o código se repete). Sem resposta, ninguém entra nem é dado por fechado.
+- `accept_invite` só sai da Sala de espera (`useRoomInvite`), com o assento garantido, venha a pessoa pelo aviso, pelo link ou recarregando: "Caio aceitou!"
+  nunca mente. Quem aceitou passa à sala pela memória (`model/invite-intent.ts`); ler não gasta, por causa do modo estrito.
+- "Agora não", a sala que fechou e o bloqueio não contam nada a quem mandou: nenhum texto pode dar a entender.
+- O quadro (`app/friend-news.ts`) é do inicial, e o vigia que pergunta (`app/friend-watch.ts`), não: quem só lê usa `useFriendNews`. O aviso (`InviteWatch`, no
+  `App`) não aparece em `/amigos`, que tem o painel dele, nem durante uma partida: tela nova de partida entra no `AWAY`.
+- O `amigos.spec.ts` e o `amigos-convite.spec.ts` rodam duas contas em dois navegadores contra as migrações de verdade, com tudo o que toca o banco na fila (`inLine`).
 
 ## Correio e conta bloqueada
 

@@ -55,7 +55,7 @@ async function played(over: Partial<Receipt> = {}, sides: ('ana' | 'bia')[] = ['
 const state = (account: string, room = 'K7M2QX', game = 1): Promise<string> => friends.call(account, 'game_friend($1, $2)', [room, game]);
 const press = (account: string, room = 'K7M2QX', game = 1): Promise<string> => friends.call(account, 'ask_rival($1, $2)', [room, game]);
 const profile = (account: string, friendship: string | null): Promise<Profile> => friends.call(account, 'friend_profile($1)', [friendship]);
-const news = (account: string): Promise<{ requests: number }> => friends.call(account, 'friend_news()');
+const news = async (account: string): Promise<{ requests: number }> => ({ requests: (await friends.news(account)).requests });
 const bar = (account: string, other: string): Promise<unknown> =>
   bank.query('insert into private.barred (account, other, id) values ($1, $2, gen_random_uuid())', [account, other]);
 /** As duas já amigas; devolve o id da amizade. */
@@ -350,6 +350,28 @@ describe('a conquista secreta', () => {
     expect(await secrets(ana, withBia)).toEqual(await secrets(ana, withCaio));
     const seen = await profile(ana, withBia);
     expect(seen.medals).toBe(1 + seen.achievements!.flatMap(({ steps }) => steps ?? []).filter(({ at }) => at !== null).length);
+  });
+
+  it('o título que só ela dá some da coleção do amigo para quem não a ganhou; em uso, fica na fita', async () => {
+    const LAUGH = 'titulo-quem-ri-por-ultimo';
+    const friendship = await befriended();
+    await laugh(bia, 'AAA222-1');
+    // A mesma vitória dá também um título que não é segredo.
+    const HERALD = 'titulo-arauto-do-juizo';
+    expect((await bank.wallet(bia)).some(({ items }) => LAUGH in items)).toBe(true);
+    expect((await profile(ana, friendship)).items).toEqual([HERALD]);
+    // Quem o tem o vê no próprio perfil.
+    expect((await profile(bia, null)).items).toEqual([HERALD, LAUGH]);
+    await friends.call(bia, 'wear($1, $2)', ['title', LAUGH]);
+    expect(await profile(ana, friendship)).toMatchObject({ worn: { title: LAUGH }, items: [HERALD] });
+    await laugh(ana, 'AAA222-2');
+    expect((await profile(ana, friendship)).items).toEqual([HERALD, LAUGH]);
+  });
+
+  it('o título que ela dá, ganho de presente, aparece no próprio perfil mesmo sem a medalha', async () => {
+    await bank.query('select private.deliver($1, $2, $3, $4, $5::jsonb)', [bia, 'autor:1', 'GIFT', 0, '{"titulo-quem-ri-por-ultimo": 1}']);
+    expect((await profile(bia, null)).items).toEqual(['titulo-quem-ri-por-ultimo']);
+    expect((await profile(ana, await befriended())).items).toEqual([]);
   });
 
   it('que eu ganhei aparece, com a hora do amigo ou por ganhar', async () => {

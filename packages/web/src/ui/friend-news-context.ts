@@ -1,19 +1,13 @@
-// O número do medalhão dos amigos, para as telas.
-import { useMemo, useSyncExternalStore } from 'react';
-import { friendNewsOf, type FriendNews, type FriendNewsSnapshot } from '../app/friend-news.ts';
+// As novidades dos amigos, para as telas: o número do medalhão e os convites.
+import { useSyncExternalStore } from 'react';
+import { friendNewsOf, NO_FRIEND_NEWS, type FriendNewsSnapshot } from '../app/friend-news.ts';
 import { useAccount } from './account-context.ts';
 
-const NOBODY: FriendNewsSnapshot = { requests: null };
-const nobody = (): FriendNewsSnapshot => NOBODY;
+const nobody = (): FriendNewsSnapshot => NO_FRIEND_NEWS;
 const silent = () => () => undefined;
 
-export interface FriendNewsState extends FriendNewsSnapshot {
-  store: FriendNews | null;
-}
-
-export function useFriendNews(): FriendNewsState {
+export function useFriendNews(): FriendNewsSnapshot {
   const { account, controller } = useAccount();
   const store = controller === null || account === null ? null : friendNewsOf(controller);
-  const snapshot = useSyncExternalStore(store?.subscribe ?? silent, store?.getSnapshot ?? nobody);
-  return useMemo(() => ({ store, ...snapshot }), [store, snapshot]);
+  return useSyncExternalStore(store?.subscribe ?? silent, store?.getSnapshot ?? nobody);
 }

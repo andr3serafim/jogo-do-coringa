@@ -1,7 +1,8 @@
 // O perfil de um amigo (`/amigos/<amizade>`), e o próprio, como os amigos o veem (`/amigos/eu`); progressão, §7. O que se mostra é o que o banco manda:
 // nada de derrotas, guizos, foto ou e-mail. Entra sob demanda (`app/App.tsx`).
 import { DECK_IDS, type Look } from '@coringa/protocol';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import type { RoomApi } from '../../app/room-api.ts';
 import { navigate } from '../../app/router.ts';
 import { DECK_LABEL, DECK_RACE, RACE_LABEL } from '../../looks/catalog.ts';
 import { IN_USE_NOTE } from '../../model/collection-copy.ts';
@@ -10,6 +11,7 @@ import {
   BACK_TO_FRIENDS_LABEL,
   BAR_LABEL,
   barredNowText,
+  CHALLENGE_LABEL,
   DECKS_LABEL,
   FRIENDS_GUEST_TEXT,
   JOKERS_LABEL,
@@ -34,8 +36,10 @@ import type { FriendProfile as Profile } from '../../model/friends.ts';
 import { itemOf, ownedItems } from '../../model/items.ts';
 import { COLLECTION_LABEL, NO_ANSWER_TITLE, numberText } from '../../model/progress-copy.ts';
 import { rankOf } from '../../model/ranks.ts';
+import type { KeyValueStore } from '../../model/storage.ts';
 import { useAccount } from '../account-context.ts';
 import { Who } from '../collection/Who.tsx';
+import { ChallengeDialog, type Rival } from '../friends/ChallengeDialog.tsx';
 import { leaveNotice } from '../friends/friend-notice.ts';
 import { BarDialog, RemoveDialog } from '../friends/FriendDialogs.tsx';
 import { portraitOf } from '../friends/portraits.ts';
@@ -56,6 +60,12 @@ import '../menu/account.css';
 import '../collection/stage.css';
 import '../collection/collection.css';
 import '../friends/friends.css';
+
+/** Para criar a sala do desafio. */
+interface Places {
+  api: RoomApi;
+  store: KeyValueStore;
+}
 
 /** Todos os decks e os Coringas, com os em uso marcados. */
 function Looks({ look }: { look: Look }) {
@@ -128,7 +138,7 @@ function Items({ profile: { level, worn, items } }: { profile: Profile }) {
   );
 }
 
-function Page({ profile, own, children }: { profile: Profile; own: boolean; children?: ReactNode }) {
+function Page({ profile, own, challenge, children }: { profile: Profile; own: boolean; challenge?: ReactNode; children?: ReactNode }) {
   const { nickname, level, worn, look, wins, medals } = profile;
   return (
     <>
@@ -138,6 +148,7 @@ function Page({ profile, own, children }: { profile: Profile; own: boolean; chil
         </div>
         {level === null ? null : <Who level={level} worn={worn} look={look} />}
       </section>
+      {challenge}
       <section aria-label={WINS_LABEL} className="menu-painel am-vitorias">
         <p className="cq-total">
           <b>{numberText(wins)}</b>
@@ -148,6 +159,20 @@ function Page({ profile, own, children }: { profile: Profile; own: boolean; chil
       <Looks look={look} />
       <Items profile={profile} />
       {children}
+    </>
+  );
+}
+
+/** O botão, e a janela dele. */
+function ChallengeButton({ rival, api, store }: { rival: Rival } & Places) {
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  return (
+    <>
+      <StampButton tone="gold" onClick={() => setOpen(true)}>
+        {CHALLENGE_LABEL}
+      </StampButton>
+      <ChallengeDialog rival={open ? rival : null} api={api} store={store} onClose={close} />
     </>
   );
 }
@@ -218,7 +243,7 @@ function Heading({ children }: { children: string }) {
   );
 }
 
-function Seen({ id, owner }: { id: string | null; owner: string }) {
+function Seen({ id, owner, api, store }: { id: string | null; owner: string } & Places) {
   const { blocked } = useMail();
   const { view, ask } = useProfile(id, !blocked);
   /** A amizade acabou enquanto a tela estava aberta. */
@@ -244,7 +269,7 @@ function Seen({ id, owner }: { id: string | null; owner: string }) {
     if (view === 'failed') return <RetryPanel title={NO_ANSWER_TITLE} text={NO_PROFILE_TEXT} ask={ask} order={0} />;
     if (view === 'loading') return <p role="status">{PROFILE_LOADING_TEXT}</p>;
     return (
-      <Page profile={view} own={own}>
+      <Page profile={view} own={own} challenge={id === null ? null : <ChallengeButton rival={{ id, nickname: view.nickname }} api={api} store={store} />}>
         {id === null ? null : <Leave id={id} owner={owner} nickname={view.nickname} onGone={() => setOver(true)} />}
       </Page>
     );
@@ -268,17 +293,17 @@ function Guest() {
   );
 }
 
-export interface FriendProfileProps {
+export interface FriendProfileProps extends Places {
   /** O da amizade. Nulo: o próprio perfil. */
   id: string | null;
 }
 
-export default function FriendProfile({ id }: FriendProfileProps) {
+export default function FriendProfile({ id, api, store }: FriendProfileProps) {
   const { account } = useAccount();
   return (
     <MenuScreen>
       <BackLink to="/amigos">{FRIENDS_LABEL}</BackLink>
-      {account === null ? <Guest /> : <Seen key={account.id} id={id} owner={account.id} />}
+      {account === null ? <Guest /> : <Seen key={account.id} id={id} owner={account.id} api={api} store={store} />}
     </MenuScreen>
   );
 }

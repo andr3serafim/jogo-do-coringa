@@ -79,7 +79,7 @@ describe('quem pode chamar', () => {
     }
   });
 
-  it.each(['friendships', 'friend_requests', 'barred'])('ninguém lê a tabela %s direto', async (table) => {
+  it.each(['friendships', 'friend_requests', 'barred', 'friend_invites'])('ninguém lê a tabela %s direto', async (table) => {
     for (const role of ['anon', 'authenticated', 'service_role'] as Role[]) {
       expect((await bank.as(role, `select * from private.${table}`, [], ana)).code).toBe('42501');
     }
@@ -95,6 +95,7 @@ it('a migração deixa os amigos desligados, com os números aprovados', async (
     { key: 'friend_asks_day', value: 20 },
     { key: 'friend_days', value: 30 },
     { key: 'friend_finds_day', value: 100 },
+    { key: 'friend_invite_hours', value: 24 },
     { key: 'friend_limit', value: 100 },
     { key: 'friends_on', value: 0 },
   ]);
@@ -515,14 +516,57 @@ describe('bloquear', () => {
     expect((await friends.bar(ana, request)).result).toBe('OK');
   });
 
-  it('o pedido dela não aparece, nem depois de desbloquear, e o "enviado" dela segue igual', async () => {
+  it('o pedido dela some até desbloquear, e o "enviado" dela segue igual o tempo todo', async () => {
     const request = await asked();
     const before = await friends.list(bia);
-    await friends.bar(ana, request);
+    expect((await friends.bar(ana, request)).friends.received).toEqual([]);
     expect(await friends.list(bia)).toEqual(before);
-    expect(await friends.unbar(ana, request)).toMatchObject({ result: 'OK', friends: { barred: [], received: [] } });
+    expect(await friends.unbar(ana, request)).toMatchObject({ result: 'OK', friends: { barred: [], received: [{ id: request, nickname: 'Bia' }] } });
     expect((await friends.unbar(ana, request)).result).toBe('OK');
     expect(await friends.list(bia)).toEqual(before);
+  });
+
+  it('desbloquear esquece também a recusa de antes: o pedido parado volta, e dá para aceitar', async () => {
+    const request = await asked();
+    await friends.answer(ana, request, false);
+    await friends.bar(ana, request);
+    const before = await friends.list(bia);
+    expect((await friends.unbar(ana, request)).friends.received).toMatchObject([{ id: request }]);
+    expect(await friends.list(bia)).toEqual(before);
+    expect((await friends.answer(ana, request, true)).result).toBe('FRIENDS');
+  });
+
+  it('recusada, cancelou, e a Ana desbloqueou: o pedido novo dela chega', async () => {
+    const request = await asked();
+    await friends.answer(ana, request, false);
+    await friends.bar(ana, request);
+    await friends.cancel(bia, request);
+    expect((await friends.unbar(ana, request)).friends.received).toEqual([]);
+    await friends.ask(bia, await friends.code(ana));
+    expect((await friends.list(ana)).received).toMatchObject([{ nickname: 'Bia' }]);
+  });
+
+  it('o pedido feito durante o bloqueio aparece ao desbloquear, com a hora em que saiu', async () => {
+    const friendship = await befriended();
+    await friends.bar(ana, friendship);
+    await inside('ask($1, $2, $3)', [bia, ana, 'INVITE']);
+    const before = await friends.list(bia);
+    expect((await friends.list(ana)).received).toEqual([]);
+    expect((await friends.unbar(ana, friendship)).friends.received).toMatchObject([{ id: before.sent[0]!.id, origin: 'INVITE', at: before.sent[0]!.at }]);
+    expect(await friends.list(bia)).toEqual(before);
+  });
+
+  it('sem bloqueio a desfazer, a recusa fica: o id do pedido recusado não serve de atalho', async () => {
+    const request = await asked();
+    await friends.answer(ana, request, false);
+    expect((await friends.unbar(ana, request)).friends.received).toEqual([]);
+  });
+
+  it('desbloquear uma pessoa não mexe na recusa de outra', async () => {
+    await friends.answer(ana, await asked(caio, ana), false);
+    const request = await asked();
+    await friends.bar(ana, request);
+    expect((await friends.unbar(ana, request)).friends.received).toMatchObject([{ nickname: 'Bia' }]);
   });
 
   it('cancela o meu pedido a ela', async () => {

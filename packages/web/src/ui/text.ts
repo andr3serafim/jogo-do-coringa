@@ -1,4 +1,5 @@
 // Textos das telas de início e de entrada (pt-BR).
+import { HttpError } from '@coringa/protocol';
 import type { Refusal } from '../model/nickname-claim.ts';
 
 export const NICKNAME_ERROR = 'Apelido inválido: use de 1 a 20 caracteres, sem caracteres de controle.';
@@ -21,6 +22,9 @@ export const STORAGE_WARNING = 'Seu navegador não guarda dados desta página: s
 export const ROOM_FULL = 'Essa sala já está com dois jogadores';
 export const TOO_MANY = 'Muitas tentativas; espere um minuto';
 export const OFFLINE = 'Sem conexão';
+/** Por que a sala não nasceu. */
+export const notCreatedText = (error: unknown): string =>
+  !(error instanceof HttpError) ? `${OFFLINE}. Confira a internet e tente de novo.` : error.status === 429 ? TOO_MANY : 'Não deu para criar a sala. Tente de novo.';
 
 // O link da sala, na Sala de espera e no menu da partida
 export const LINK_COPIED = 'Link copiado';

@@ -1,4 +1,4 @@
-// O medalhão dos amigos no Início, à esquerda do correio: abre a lista e diz quantos pedidos esperam (progressão, §7). Irmão do `MailButton`, no mesmo
+// O medalhão dos amigos no Início, à esquerda do correio: abre a lista e diz quantos pedidos e convites esperam (progressão, §7). Irmão do `MailButton`, no mesmo
 // metal.
 import { friendsLabel } from '../../model/copy.ts';
 import { pieceUrl } from '../level/frames.ts';

@@ -1,76 +1,23 @@
 // Os amigos de ponta a ponta (progressão, E6), com duas contas em dois navegadores no mesmo banco de verdade (`bank-rpc.ts`): do código ao perfil, quem foi
 // recusado ou bloqueado sem perceber nada, a lista cheia, a resposta que se perde, o pedido no fim da partida e o tamanho das telas nos dois temas.
-import { expect, test, type Browser, type Page } from '@playwright/test';
-import { Bank } from '../../server/test/bank/bank.ts';
-import { bankRpc, inLine, type Rpc } from './bank-rpc.ts';
-import { axe, endPanel, expectNoHorizontalScroll, expectWhollyInView, failOnConsoleErrors, mockAccount, openMenu, settled, table, type ConsoleGuard } from './helpers.ts';
+import { expect, test, type Page } from '@playwright/test';
+import { bankRpc, inLine } from './bank-rpc.ts';
+import { axe, endPanel, expectNoHorizontalScroll, expectWhollyInView, openMenu, settled, table } from './helpers.ts';
+import { cut, leave, SIZES, twoAccounts } from './two-accounts.ts';
 
-const SIZES = [
-  [360, 640],
-  [390, 844],
-  [1366, 768],
-] as const;
+const kit = twoAccounts();
+const { person, call, codeOf, befriend, enter } = kit;
 
-let bank: Bank;
-test.beforeAll(async () => {
-  bank = await Bank.open();
-});
-// Na fila: a página do teste anterior fecha, mas o último pedido dela pode ainda estar no banco, com o papel trocado.
-test.afterAll(() => inLine(bank, () => bank.close()));
-test.beforeEach(() =>
-  inLine(bank, async () => {
-    await bank.reset();
-    for (const key of ['coins_on', 'achievements_on', 'friends_on']) await bank.set(key, 1, '-infinity');
-  }),
-);
-
-/** Uma conta com o apelido reservado, como o servidor do jogo o faz. */
-const person = (nickname: string, xp = 3000): Promise<string> =>
-  inLine(bank, async () => {
-    const id = await bank.account(nickname);
-    await bank.give(id, xp);
-    const { code } = await bank.as('service_role', 'select public.claim_nickname($1, $2)', [id, nickname]);
-    if (code !== undefined) throw new Error(`claim_nickname: ${code}`);
-    return id;
-  });
-
-/** O banco como a conta o chama, sem tela. */
-async function call<T = { result: string }>(account: string, name: string, args: Record<string, unknown> = {}): Promise<T> {
-  const answer = await bankRpc(bank, account)(name, args);
-  if ('code' in answer) throw new Error(`${name}: ${answer.code}`);
-  return answer.out as T;
-}
-const codeOf = async (account: string): Promise<string> => (await call<{ code: string }>(account, 'my_friends')).code;
-/** As duas já amigas. */
-async function befriend(one: string, two: string): Promise<void> {
-  await call(one, 'ask_friend', { handle: await codeOf(two) });
-  expect(await call(two, 'ask_friend', { handle: await codeOf(one) })).toMatchObject({ result: 'FRIENDS' });
-}
 /** Enche a lista de uma conta, sem passar pelos pedidos. Quem não tem apelido não aparece nela. */
 const crowd = (account: string, size: number): Promise<unknown> =>
-  inLine(bank, () =>
-    bank.query(
+  inLine(kit.bank, () =>
+    kit.bank.query(
       `with people as (insert into auth.users (id) select gen_random_uuid() from generate_series(1, $2::integer) returning id),
          named as (insert into private.nicknames (key, account, nickname) select 'amigo' || row_number() over (), p.id, 'Amigo ' || row_number() over () from people as p)
        insert into private.friendships (id, low, high) select gen_random_uuid(), least(p.id, $1::uuid), greatest(p.id, $1::uuid) from people as p`,
       [account, size],
     ),
   );
-
-interface Seat {
-  page: Page;
-  guard: ConsoleGuard;
-}
-
-/** Um navegador só dessa conta. `through` fica entre a tela e o banco. */
-async function enter(browser: Browser, account: string, nickname: string, through = (rpc: Rpc): Rpc => rpc): Promise<Seat> {
-  const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
-  const guard = failOnConsoleErrors(page);
-  await page.route('**/api/xp', (route) => route.fulfill({ json: { win: 100, special: 150, final: 300, loss: 20 } }));
-  await mockAccount(page, { signedIn: true, nickname, rpc: through(bankRpc(bank, account)) });
-  return { page, guard };
-}
-const leave = (...seats: Seat[]): Promise<unknown> => Promise.all(seats.map(({ page }) => page.context().close()));
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const panel = (page: Page, name: string | RegExp) => page.getByRole('region', { name });
@@ -102,7 +49,7 @@ test('a Bia manda o código, o Caio pede, a Bia aceita, e cada um vê o perfil d
     // O link abre com a busca feita, e uma vez só: elas são contadas.
     await his.page.goto(`/amigo/${code}`);
     await expect(panel(his.page, 'Achar um amigo')).toContainText('Bia');
-    const { finds } = (await inLine(bank, () => bank.query<{ finds: number }>('select friend_finds as finds from private.profiles where account = $1', [caio])))[0]!;
+    const { finds } = (await inLine(kit.bank, () => kit.bank.query<{ finds: number }>('select friend_finds as finds from private.profiles where account = $1', [caio])))[0]!;
     expect(finds).toBe(1);
     await button(his.page, 'Pedir amizade').click();
     await expect(panel(his.page, 'Achar um amigo')).toContainText('Pedido enviado. Quando Bia aceitar, vocês aparecem na lista um do outro.');
@@ -219,7 +166,7 @@ test('a resposta do aceite que se perde na rede: tocar de novo diz o que acontec
     await hers.page.route('**/rest/v1/rpc/answer_friend', async (route) => {
       if (route.request().method() !== 'POST' || cut > 0) return route.fallback();
       cut += 1;
-      expect(await bankRpc(bank, bia)('answer_friend', route.request().postDataJSON() as Record<string, unknown>)).toMatchObject({ out: { result: 'FRIENDS' } });
+      expect(await bankRpc(kit.bank, bia)('answer_friend', route.request().postDataJSON() as Record<string, unknown>)).toMatchObject({ out: { result: 'FRIENDS' } });
       await route.abort('connectionreset');
     });
     await hers.page.goto('/amigos');
@@ -259,8 +206,8 @@ test('no fim de uma partida por link, o pedido até "Agora vocês são amigos", 
     await expect(rematch).toBeFocused();
     await expect(endPanel(hers.page).getByRole('button', { name: /amizade/ })).toHaveCount(0);
     const game = { room: `${room}-${Date.now() - 60_000}`, endedAt: new Date().toISOString(), cause: 'CONCEDE', finalBlow: null } as const;
-    await inLine(bank, () => bank.receipt(maria, { ...game, opponent: bartolomeu, leftBy: 'OPPONENT' }));
-    await inLine(bank, () => bank.receipt(bartolomeu, { ...game, opponent: maria, result: 'LOSS', leftBy: 'SELF' }));
+    await inLine(kit.bank, () => kit.bank.receipt(maria, { ...game, opponent: bartolomeu, leftBy: 'OPPONENT' }));
+    await inLine(kit.bank, () => kit.bank.receipt(bartolomeu, { ...game, opponent: maria, result: 'LOSS', leftBy: 'SELF' }));
 
     const ask = endPanel(hers.page).getByRole('button', { name: `Pedir amizade a ${LONG_GUEST}` });
     await expect(ask).toBeVisible();
@@ -298,33 +245,6 @@ test('no fim de uma partida por link, o pedido até "Agora vocês são amigos", 
     await leave(hers, his);
   }
 });
-
-/** O que não cabe: o que passa da borda do painel, o texto cortado, o alvo miúdo e a figura que não chegou. */
-const cut = (page: Page): Promise<string[]> =>
-  page.evaluate(() => {
-    const found: string[] = [];
-    const seen = (part: Element) => {
-      const { width, height } = part.getBoundingClientRect();
-      return width >= 2 && height >= 2 && part.closest('.sr-only') === null && (part.closest('svg') === null || part.tagName === 'svg');
-    };
-    for (const box of document.querySelectorAll('.menu-painel, dialog[open]')) {
-      const inside = box.getBoundingClientRect();
-      for (const part of box.querySelectorAll('*')) {
-        // A janela mora na árvore dentro do painel, mas se mede por ela mesma.
-        if (part.closest('dialog') !== box.closest('dialog')) continue;
-        const { left, right } = part.getBoundingClientRect();
-        if (seen(part) && part.closest('[aria-hidden]') === null && (left < inside.left - 0.5 || right > inside.right + 0.5)) found.push(`passa da borda: ${part.textContent}`);
-      }
-    }
-    for (const part of document.querySelectorAll<HTMLElement>('.am-codigo, .am-nome, .am-acoes, .lj-titulo, .menu-carimbo')) {
-      if (seen(part) && part.scrollWidth > part.clientWidth + 1) found.push(`cortado: ${part.textContent}`);
-    }
-    for (const part of document.querySelectorAll('button, a[href], summary, label:has(input)')) {
-      if (seen(part) && part.getBoundingClientRect().height < 43.5) found.push(`miúdo: ${part.textContent}`);
-    }
-    for (const image of document.images) if (image.complete && image.naturalWidth === 0) found.push(image.src);
-    return found;
-  });
 
 for (const theme of ['green', 'pink'] as const) {
   test(`a lista, a busca e o perfil, com apelidos compridos, cabem no celular e no PC e passam no axe (${theme})`, async ({ browser }) => {

@@ -20,6 +20,30 @@ export interface Found {
   id: string | null;
   person: Person | null;
 }
+/** Um convite que chegou e espera resposta. `friend` é o id da amizade. */
+export interface Invite extends Person {
+  id: string;
+  friend: string;
+  frame: string | null;
+  room: string;
+  host: string;
+  hp: number;
+  at: string;
+}
+export interface SentInvite extends Omit<Invite, 'host'> {
+  accepted: boolean;
+  seen: boolean;
+}
+export interface News {
+  requests: number;
+  invites: Invite[];
+  mine: SentInvite[];
+}
+/** O que as funções do convite devolvem. */
+export interface InviteAnswer {
+  result: string;
+  news: News;
+}
 /** O que toda função que escreve devolve: o que aconteceu e a lista como ficou. */
 export interface Answer {
   result: string;
@@ -96,6 +120,26 @@ export class Friends {
 
   unbar(account: string, id: string): Promise<Answer> {
     return this.call(account, 'unbar($1)', [id]);
+  }
+
+  news(account: string): Promise<News> {
+    return this.call(account, 'friend_news()');
+  }
+
+  invite(account: string, friendship: string | null, room: string | null = 'K7M2QX', hp: number | null = 300): Promise<InviteAnswer> {
+    return this.call(account, 'invite_friend($1, $2, $3)', [friendship, room, hp]);
+  }
+
+  accept(account: string, invite: string | null): Promise<InviteAnswer> {
+    return this.call(account, 'accept_invite($1)', [invite]);
+  }
+
+  dismiss(account: string, invite: string | null): Promise<InviteAnswer> {
+    return this.call(account, 'dismiss_invite($1)', [invite]);
+  }
+
+  undo(account: string, invite: string | null): Promise<InviteAnswer> {
+    return this.call(account, 'undo_invite($1)', [invite]);
   }
 
   /** Enche a lista de uma conta, sem passar pelos pedidos. */

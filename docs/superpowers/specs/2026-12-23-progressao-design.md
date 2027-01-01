@@ -435,10 +435,12 @@ As regras abaixo foram aprovadas pelo autor em 31/12/2026, com o protótipo (`20
 | Pedidos | Até 20 por dia. Sem resposta em 30 dias, somem. A recusa é em silêncio: quem pediu segue vendo "enviado", e um novo pedido só chega depois de 30 dias |
 | Fim da partida | Na sala por link, sempre que os dois têm conta. Na Busca, só se o outro ligou a chave. Nunca contra convidado |
 | Remover | Sem aviso, dos dois lados. Para voltar, é só pedir de novo |
-| Bloquear | Desfaz a amizade. O outro não acha, não pede e não convida, e não fica sabendo. A busca de partida ainda pode juntar os dois |
+| Bloquear | Desfaz a amizade. O outro não acha, não pede e não convida, e não fica sabendo. A busca de partida ainda pode juntar os dois. Desbloquear apaga também a recusa antiga: o pedido do outro volta a chegar (01/01/2027) |
 | Lista cheia | Se um dos dois já tem 100, aceitar não funciona, a tela diz de quem é o limite, e o pedido continua ali |
-| Conquista secreta | No perfil do amigo, é "???" enquanto quem olha não a ganhou |
-| Convite | Vale enquanto a sala estiver aberta, até 24 horas. O aviso aparece em qualquer tela de menu, nunca durante a partida. "Agora não" some só para quem recebeu. Aceitar já entra pronto |
+| Conquista secreta | No perfil do amigo, é "???" enquanto quem olha não a ganhou, e o título que só ela dá não aparece na coleção dele. Em uso, o título continua à vista (01/01/2027) |
+| Convite | Vale enquanto a sala estiver aberta, até 24 horas. O aviso aparece em qualquer tela de menu, nunca durante a partida. "Agora não" some só para quem recebeu. Aceitar já entra pronto, e durante a Busca tira da fila (01/01/2027) |
+| Convite que não chega | Sem rede, ou com a amizade desfeita, a sala abre do mesmo jeito e diz: "O convite não chegou a Caio. Mande o link da sala." (01/01/2027) |
+| "Caio aceitou!" | Só no aparelho que criou a sala: nos outros, ela diria "sala cheia" (01/01/2027) |
 | Chat | Sem filtro na sala aberta por convite, como em toda sala por link |
 
 Não entra agora: conversa entre amigos, ver quem está jogando e ranking só de amigos.
