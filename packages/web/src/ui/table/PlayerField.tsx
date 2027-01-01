@@ -210,7 +210,8 @@ function Zones({ player, name, view, self }: { player: PublicPlayer; name: strin
   );
   // Os efeitos ativos vêm primeiro: são eles que mudam a jogada de agora. `isSilenced` segura os Absolutos.
   const silenced = isSilenced(player);
-  if (player.effects && view.config.effects) plates.push(<EffectMarks key="efeitos" player={player.id} effects={player.effects} self={self} rules={view.config.effects} />);
+  const shown = anim.effects(player.id, player.effects);
+  if (shown.effects && view.config.effects) plates.push(<EffectMarks key="efeitos" player={player.id} shown={shown} self={self} rules={view.config.effects} />);
   if (player.effects?.shieldOwed) plates.push(mark('defesa', SHIELD_WAITS, <AbsoluteDefenseIcon className={`${markIcon} opacity-40 grayscale`} />));
   if (player.absoluteDefense) plates.push(mark('defesa', 'Defesa Absoluta', <AbsoluteDefenseIcon className={markIcon} />));
   // A figura do Mausoléu fica no campo do dono, à vista dos dois (como a cura passiva): a pilha do centro só vira Mausoléu para ele.
@@ -285,7 +286,7 @@ function Zones({ player, name, view, self }: { player: PublicPlayer; name: strin
   // (a gaveta da mão os cobre).
   // As marcas dos 4 J (o Absoluto armado e o Roubo de vida, regras 27) também: uma vira a outra no mesmo lugar, sem mexer na mesa.
   const fourJacks = view.config.lifeSteal !== undefined && player.attackBuffs.length >= view.config.buffLimit;
-  const nearRows = self && (player.effects !== undefined || permanent || temporary || hasBonus || fourJacks);
+  const nearRows = self && (shown.effects !== undefined || permanent || temporary || hasBonus || fourJacks);
 
   // No seu campo, a zona inteira recebe a carta da mão (J, Q, K); no do oponente, cada carta é um alvo possível (A, Selvagem, Sacrifício).
   const guard = (

@@ -1,7 +1,7 @@
 // O mapa batida → pista dos sons (Fase C, fatia 1): qual som soa em cada batida da linha do tempo, ou nenhum. Puro: sem
 // React, DOM nem Audio. Quem toca é a interface (o `Stage`, que chama `cueOf` na hora de tocar a batida); o que cada pista
 // é (síntese, volume, quando fica mudo) é problema do player de áudio, não deste módulo.
-import type { PlayerId } from '@coringa/engine';
+import type { EffectName, PlayerId } from '@coringa/engine';
 import { isReturnedExtra } from '@coringa/protocol';
 import { impactForce } from './impact.ts';
 import type { Beat } from './timeline.ts';
@@ -40,6 +40,14 @@ export type Cue =
   | 'ressurreicao'
   /** A cura que vira vida (decisoes.md 2026-11-23 (10)): o brilho da carta, a subida da gota e o arpejo na chegada à barra. */
   | 'cura'
+  /** Os efeitos (spec 2026-12-31-efeitos-rpg): o lançamento de cada um; o Veneno e a Morte também soam quando agem. */
+  | 'veneno'
+  | 'veneno-gota'
+  | 'morte'
+  | 'silencio'
+  | 'gelo'
+  | 'gelo-quebra'
+  | 'pureza'
   | 'golpe-final'
   /** A da abertura do jogo (`model/intro.ts`): não vem de batida nenhuma, quem a toca é a tela da abertura. */
   | 'abertura-titulo'
@@ -94,6 +102,10 @@ export type Cue =
   | 'sorteio-dele';
 
 /** A pista do golpe de `damage` pontos, pelo peso dele (`impactForce`, o mesmo do tremor); dano zero (a defesa segurou tudo) é mudo. */
+/** O som de cada efeito, no lançamento. O do oponente soa no impacto do momento. */
+export const castCue = (effect: EffectName): Cue =>
+  (({ POISON: 'veneno', DEATH: 'morte', SILENCE: 'silencio', FREEZE: 'gelo', PURIFY: 'pureza' }) as const)[effect];
+
 function strikeCue(damage: number): Cue | null {
   const force = impactForce(damage);
   return force === null ? null : `golpe-${force}`;
@@ -122,7 +134,7 @@ export function cueOf(beat: Beat, me: PlayerId): Cue | null {
   if (beat.kind === 'moment' && event.type === 'ExtraDrawn') return 'compra';
   if (beat.kind === 'moment') return 'momento';
   // A cura ao vivo (a batida `heal`), dos dois lados e também com a vida cheia; a da reconexão (o "+N" de antes) é muda.
-  if (beat.kind === 'heal') return 'cura';
+  if (beat.kind === 'heal') return event.type === 'PoisonTicked' ? 'veneno-gota' : 'cura';
   switch (event.type) {
     // Sub-projeto 6 §8 (fatia 5): a sua carta voa da mão (o sopro e a batida no pouso); a do Bot e as do Equipar caem no destino e assentam.
     case 'BuffPlayed':
@@ -192,6 +204,12 @@ export function cueOf(beat: Beat, me: PlayerId): Cue | null {
       return 'descarte';
     case 'MausoleumActivated':
       return 'mausoleu';
+    case 'EffectCast':
+      return castCue(event.effect);
+    case 'DeathTicked':
+      return 'morte';
+    case 'EffectEnded':
+      return event.effect === 'FREEZE' ? 'gelo-quebra' : null;
     default:
       return null;
   }

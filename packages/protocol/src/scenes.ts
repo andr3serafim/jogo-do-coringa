@@ -27,9 +27,13 @@ export const SCENE_ALLOWANCE_CAP_MS = 8_000;
 export const MAUSOLEUM_FUSION_MS = 4_060;
 export const MAUSOLEUM_REVEAL_MS = 760;
 
-/** A fusão e os efeitos da especial recolhida precisam caber integralmente na mesma folga. */
+/**
+ * A fusão e os efeitos da especial recolhida precisam caber integralmente na mesma folga. O Veneno e a Morte também: agem no começo da rodada, no
+ * mesmo passo da cena que fechou a anterior.
+ */
+const WHOLE_STEP: ReadonlySet<string> = new Set(['MausoleumActivated', 'SpecialResurrected', 'LuckSpecialUsed', 'PoisonTicked', 'DeathTicked']);
 export function sceneAllowanceCapMs(events: readonly { type: string }[]): number {
-  return events.some((event) => event.type === 'MausoleumActivated' || event.type === 'SpecialResurrected' || event.type === 'LuckSpecialUsed') ? 16_000 : SCENE_ALLOWANCE_CAP_MS;
+  return events.some((event) => WHOLE_STEP.has(event.type)) ? 16_000 : SCENE_ALLOWANCE_CAP_MS;
 }
 
 export function mausoleumActivationMs(event: { source: string }): number {
@@ -82,6 +86,7 @@ export const MOMENT_TAIL_PLAYS: ReadonlySet<GameEvent['type']> = new Set<GameEve
   'Sacrificed',
   'CardStolen',
   'BuffStolen',
+  'EffectCast',
 ]);
 
 /** As jogadas especiais que viram momento para quem não jogou. O Reflect, a Devastação e a Ressurreição têm cena própria. */
@@ -92,7 +97,14 @@ export const MOMENT_PLAYS: ReadonlySet<GameEvent['type']> = new Set<GameEvent['t
   'Sacrificed',
   'CardStolen',
   'BuffStolen',
+  'EffectCast',
 ]);
+
+/**
+ * O efeito lançado pelo oponente (spec 2026-12-31-efeitos-rpg): o par vira junto no centro, e a placa diz o que ele faz. Mais longo que as outras
+ * especiais, sempre: é a hora em que o jogador aprende o efeito.
+ */
+export const EFFECT_MOMENT_MS = 2_200;
 
 /**
  * O Roubo S+ (spec 2026-12-03-roubo-s-mais §6): os 2 Ases sobem, viram um, cortam a carta dele e ela pousa nos Bônus de quem roubou. O
@@ -110,6 +122,7 @@ function momentPlayer(event: GameEvent): PlayerId | null {
     case 'Sacrificed':
     case 'CardStolen':
     case 'BuffStolen':
+    case 'EffectCast':
       return event.player;
     default:
       return null;
@@ -134,6 +147,7 @@ export function momentsMs(events: readonly GameEvent[], viewer: PlayerId | null,
       count = 0;
     } else if (isMomentFor(event, viewer)) {
       if (event.type === 'BuffStolen') ms += SUPER_STEAL_MS;
+      else if (event.type === 'EffectCast') ms += EFFECT_MOMENT_MS;
       else ms += count === 0 ? SPECIAL_MOMENT_MS.first : SPECIAL_MOMENT_MS.next;
       count += 1;
     }
@@ -148,9 +162,9 @@ export function momentsMs(events: readonly GameEvent[], viewer: PlayerId | null,
  */
 export const HEAL_MS = 1_400;
 
-/** A folga das curas de um passo: `HEAL_MS` por `Healed` e por golpe do Roubo de vida (`LifeStolen`). */
+/** A folga das curas de um passo: `HEAL_MS` por `Healed`, por golpe do Roubo de vida (`LifeStolen`) e por gota do Veneno, que usa a mesma batida. */
 export function healsMs(events: readonly { type: string }[]): number {
-  return events.filter((event) => event.type === 'Healed' || event.type === 'LifeStolen').length * HEAL_MS;
+  return events.filter((event) => event.type === 'Healed' || event.type === 'LifeStolen' || event.type === 'PoisonTicked').length * HEAL_MS;
 }
 
 /**
@@ -226,7 +240,12 @@ export const PACE_MS: Readonly<Partial<Record<GameEvent['type'], number>>> = {
   // A carta comprada, grande no centro da mesa e na faixa, antes de ela entrar no jogo; depois, o voo dela até a fileira (ou o cemitério).
   ExtraDrawn: 1_600,
   ExtraPlaced: 800,
+  // A Morte (spec 2026-12-31-efeitos-rpg): os números caem juntos, e as cartas em 0 vão ao cemitério.
+  DeathTicked: 1_100,
 };
+
+/** O gelo que quebra no fim do Congelamento. O fim dos outros efeitos não tem batida: a marca some sozinha. */
+export const ICE_BREAK_MS = 700;
 
 /** A faixa da decisão da iniciativa (autor, 2026-10-31); desde 2026-12-14 com folga, como o resto do ritmo. */
 export const INITIATIVE_BANNER_MS = 1_200;
@@ -259,6 +278,8 @@ function eventPaceMs(event: GameEvent, viewer: PlayerId, absorbed: ReadonlySet<P
     case 'LuckSpecialUsed':
       // A especial da Compra extra que não coube voa do centro ao cemitério, como a numérica.
       return isReturnedExtra(event) ? PACE_MS.ExtraPlaced! : 0;
+    case 'EffectEnded':
+      return event.effect === 'FREEZE' ? ICE_BREAK_MS : 0;
     case 'DeckReshuffled':
       return RESHUFFLE_MS;
     default:

@@ -152,6 +152,9 @@ function useDefendLanded(pinned: boolean, live: boolean): boolean {
 
 export function Row({ label, kind, side, limit, aim, droppable = false, targets = false, showLead = true, owner }: RowProps) {
   const anim = useAnim();
+  // O gelo entra na batida que o lança e quebra na que o tira.
+  const ice = anim.effects(side.id, side.effects);
+  const frost = kind === 'ATK' ? 'gelo-atk' : 'gelo-def';
   const fx = useFxLayer();
   const cards: NumCard[] = kind === 'ATK' ? side.attackRow : side.defenseRow;
   // A conta que espera os pousos e a entrega do Slot, a mesma dos selos de bônus (que moram no centro do campo, `RowBonus`).
@@ -224,8 +227,12 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
         style={{ gridTemplateColumns: `repeat(${limit}, minmax(0, var(--card-w)))` }}
       >
         {desolated || closing ? <RowDesolation closing={closing} /> : null}
-        {side.effects?.freeze?.[kind] ? (
-          <span aria-hidden="true" data-gelo-fileira="" data-cheia={vacancies === 0 ? '' : undefined} className="fileira-gelo">
+        {ice.effects?.freeze?.[kind] && !ice.arriving.has(frost) ? (
+          <span
+            aria-hidden="true"
+            data-gelo-fileira=""
+            data-gelo={anim.reduced ? undefined : ice.breaking.has(kind) ? 'quebra' : ice.fresh.has(frost) ? 'entra' : undefined}
+            data-cheia={vacancies === 0 ? '' : undefined} className="fileira-gelo">
             <i />
             <i />
           </span>

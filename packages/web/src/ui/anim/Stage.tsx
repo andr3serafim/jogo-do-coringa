@@ -18,12 +18,13 @@
 //   chegam sem a transição de layout (`instant`), e não deslizam do quadro de antes. O `catchUp` e o passo ao vivo animam.
 // - O Motion vem com `LazyMotion`: o recurso de layout (`layoutId` das cartas) só existe no `domMax`, carregado por
 //   `import()` à parte, fora do JavaScript inicial (spec §12).
-import type { DevastationState, PlayerId } from '@coringa/engine';
+import type { DevastationState, PlayerEffects, PlayerId } from '@coringa/engine';
 import { LazyMotion, MotionConfig } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import type { Ribbon } from '../../model/copy.ts';
 import { healRibbon } from '../../model/copy.ts';
 import { bannerRibbon, defeatShown, prizeHeld, slotDelivery, desolationShown, effectsOf, extraDrawsHeld, keptShown, fieldTarget, insigniaShown, lifeChange, lifeStealShown, NO_EFFECTS, resurrectionInfo, ribbonText } from '../../model/effects.ts';
+import { deathShown, effectsShown, stillEffects, type EffectsShown } from '../../model/effects-shown.ts';
 import { defendingShown } from '../../model/defend-mark.ts';
 import { HEAL_MOTION } from '../../model/heal-motion.ts';
 import { MAUSOLEUM_AT, mausoleumTally, type MausoleumPile, type MausoleumPose, type MausoleumTally } from '../../model/mausoleum-motion.ts';
@@ -42,7 +43,7 @@ import { cueOf } from '../../model/sound.ts';
 import type { Beat } from '../../model/timeline.ts';
 import { useSound } from '../sound-context.ts';
 import { LookZone } from '../cards/LooksProvider.tsx';
-import { AnimContext, IDLE_LIFE, type Anim, type BlowView, type LifeCount } from './context.ts';
+import { AnimContext, IDLE_LIFE, NO_DEATH, type Anim, type BlowView, type LifeCount } from './context.ts';
 import { useMomentDrawings, useScenes } from './scenes-loader.ts';
 import { FxLayer } from './FxLayer.tsx';
 import { BlowLights } from './BlowLights.tsx';
@@ -272,6 +273,18 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
     (who: PlayerId, active: boolean): boolean => (busy && index >= 0 ? lifeStealShown(run.beats, index, who, active) : active),
     [busy, index, run],
   );
+  // Os efeitos (spec 2026-12-31-efeitos-rpg), ao vivo ou no replay: também com movimento reduzido, que troca o estado na mesma batida, sem animar.
+  const rules = view?.config.effects;
+  const effectsPlaying = busy && index >= 0 && !cut && run.before !== null && rules !== undefined;
+  const activeEffects = useCallback(
+    (who: PlayerId, after: PlayerEffects | undefined): EffectsShown => {
+      if (!effectsPlaying) return stillEffects(after);
+      const before = run.before!.self.id === who ? run.before!.self : run.before!.opponent;
+      return effectsShown(run.beats, index, who, before.effects, rules!);
+    },
+    [effectsPlaying, rules, index, run],
+  );
+  const death = useCallback((id: string) => (effectsPlaying ? deathShown(run.beats, index, id) : NO_DEATH), [effectsPlaying, index, run]);
   // O fim da Exódia no retrato do perdedor (sub-projeto 6 §7.3): a vida escorre em `drainAt` e o retrato racha em `crackAt`. Até a
   // batida dela, nada; depois dela (ou parado, ou no pulo), tudo.
   const [exodia, setExodia] = useState<{ beat: Beat; stage: 1 | 2 } | null>(null);
@@ -525,6 +538,8 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       life,
       insignia,
       lifeSteal,
+      effects: activeEffects,
+      death,
       defeated,
       drained,
       desolated,
@@ -556,6 +571,8 @@ export function Stage({ snapshot, reducedMotion, onSettled, online = false, skip
       life,
       insignia,
       lifeSteal,
+      activeEffects,
+      death,
       defeated,
       drained,
       desolated,

@@ -2,6 +2,7 @@
 // cenas, e o atraso das transições de layout. Puro: sem React nem DOM. Quem desenha é a interface (`ui/anim`).
 import { defenseHealOf, lifeStealActive, quadValues, type DevastationState, type GameEvent, type NumCard, type PlayerId, type PlayerView, type Rank, type RowName } from '@coringa/engine';
 import { cardText, eventText, type Names } from '@coringa/sim/text';
+import { castRibbon, poisonCaption } from './effect-copy.ts';
 import { ABSOLUTE_REARMED_RIBBON, finalBlowTitle, healCaption, lifeStealCaption, LIFE_STEAL_HELD, lifeStealReadyRibbon, initiativeRibbon, LUCK_EMPTY_TEXT, luckDrawnRibbon, RESHUFFLE_REASON, SCENE_TITLE, type Ribbon } from './copy.ts';
 import { blowOf, type Blow } from './blow.ts';
 import { impactForce, type ImpactForce } from './impact.ts';
@@ -61,7 +62,9 @@ export interface HealFx {
   net: number;
   caption: string;
   /** `portrait`: o Roubo de vida (regras 27), em que a gota sai do retrato de quem apanhou. */
-  origin: { kind: 'graveyard'; id: string } | { kind: 'card'; id: string } | { kind: 'portrait'; player: PlayerId };
+  origin: { kind: 'graveyard'; id: string } | { kind: 'card'; id: string } | { kind: 'portrait'; player: PlayerId } | { kind: 'mark'; player: PlayerId };
+  /** O Veneno (spec 2026-12-31-efeitos-rpg): a gota sai da marca, e o carimbo diz o que ela tirou (`gross` e `net` são negativos). */
+  poison?: true;
   /** O K segurou o golpe de quem tem o Roubo de vida: só o carimbo escuro, sem gota nem cura. */
   held?: true;
 }
@@ -138,6 +141,7 @@ function effectsOfEvent(event: GameEvent, view: PlayerView): Partial<BeatEffects
 export function effectsOf(beat: Beat | null, view: PlayerView, landed = false, sceneNumber = false): BeatEffects {
   if (beat === null) return NO_EFFECTS;
   if (beat.heal !== null && beat.event.type === 'Healed') return healEffects(beat.event, beat.heal.stealValue, view);
+  if (beat.heal !== null && beat.event.type === 'PoisonTicked') return poisonEffects(beat.event);
   if (beat.heal !== null && beat.event.type === 'LifeStolen') return lifeStealEffects(beat.event);
   // A roleta do Slot: a quina é a do evento (o motor diz quem, a fileira e o valor).
   if (beat.scene === 'LUCK_SLOT' && beat.event.type === 'LuckSlotDrawn') {
@@ -183,6 +187,11 @@ function healEffects(event: Extract<GameEvent, { type: 'Healed' }>, stealValue: 
 const rival = (player: PlayerId): PlayerId => (player === 'p1' ? 'p2' : 'p1');
 
 /** O Roubo de vida (regras 27): a gota sai do retrato de quem apanhou, e o carimbo diz a conta ("40% de 50"), com os números do evento. */
+/** A gota do Veneno: sai da marca de quem está envenenado e bate na própria barra. */
+function poisonEffects({ player, damage, left }: Extract<GameEvent, { type: 'PoisonTicked' }>): BeatEffects {
+  return { ...NO_EFFECTS, heal: { target: player, gross: -damage, net: -damage, caption: poisonCaption(left), origin: { kind: 'mark', player }, poison: true } };
+}
+
 function lifeStealEffects(event: Extract<GameEvent, { type: 'LifeStolen' }>): BeatEffects {
   const { player, damage, percent, gross, amount } = event;
   return { ...NO_EFFECTS, heal: { target: player, gross, net: amount, caption: lifeStealCaption(percent, damage), origin: { kind: 'portrait', player: rival(player) } } };
@@ -391,6 +400,8 @@ export function lifeChange(event: GameEvent): { player: PlayerId; delta: number 
       return event.damage > 0 ? { player: event.attacker, delta: -event.damage } : null;
     case 'StealDamage':
       return event.damage > 0 ? { player: event.victim, delta: -event.damage } : null;
+    case 'PoisonTicked':
+      return event.damage > 0 ? { player: event.player, delta: -event.damage } : null;
     case 'Healed':
     case 'LifeStolen':
       return event.amount > 0 ? { player: event.player, delta: event.amount } : null;
@@ -440,8 +451,9 @@ export function bannerText(event: GameEvent, names: Names): string | null {
     }
     // O Roubo S+: a mesma frase do histórico (spec 2026-12-03-roubo-s-mais §7.2).
     case 'BuffStolen':
-    case 'EffectCast':
       return eventText(event, names);
+    case 'EffectCast':
+      return ribbonText(castRibbon(event, names));
     case 'CardStolen':
       return `${names.of(event.player)} roubou o ${cardText(event.card)} ${rowText(event.fromRow, event.from, names, true)}`;
     case 'HandLimitPenalty': {
@@ -509,6 +521,7 @@ export function bannerRibbon(event: GameEvent, names: Names): Ribbon | null {
   if (event.type === 'InitiativeDecided') return initiativeRibbon(event, names);
   if (event.type === 'LuckSlotDrawn') return luckDrawnRibbon(event, names);
   if (event.type === 'LifeStealReady') return lifeStealReadyRibbon(event.player, names);
+  if (event.type === 'EffectCast') return castRibbon(event, names);
   if (event.type === 'BuffPlayed' && event.as === 'J' && event.replaced) return ABSOLUTE_REARMED_RIBBON;
   if (event.type === 'DeckReshuffled') return { title: bannerText(event, names)!, reason: RESHUFFLE_REASON };
   const title = bannerText(event, names);

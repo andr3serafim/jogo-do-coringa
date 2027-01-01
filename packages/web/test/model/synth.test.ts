@@ -204,6 +204,13 @@ const ALL_CUES: Record<Cue, true> = {
   'reflect-cancelado': true,
   ressurreicao: true,
   cura: true,
+  veneno: true,
+  'veneno-gota': true,
+  morte: true,
+  silencio: true,
+  gelo: true,
+  'gelo-quebra': true,
+  pureza: true,
   'golpe-final': true,
   'abertura-titulo': true,
   'peleja-pano': true,
@@ -551,6 +558,7 @@ describe('createSynth', () => {
     'abertura-titulo': 1.5,
     // A da cura acompanha a batida dela (a gota que sobe e a chegada à barra): termina antes do fim dela.
     cura: HEAL_MOTION.beatMs / 1000,
+    'veneno-gota': HEAL_MOTION.beatMs / 1000,
     // A da sua especial em curva (2026-12-12) acompanha o voo: o assentar no toque da vaga, antes do fim da batida.
     'carta-curva': SPECIAL_EQUIP_MS / 1000,
     // O oponente encontrado: os tambores, as quatro notas e a última que fica no ar. Chama quem largou o celular na mesa.

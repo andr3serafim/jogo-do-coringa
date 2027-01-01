@@ -5,7 +5,7 @@
 // As batidas são contíguas: `startMs` da batida i+1 = `startMs + durationMs` da batida i. Não há
 // sobreposição; o número de dano, a faixa e a tremida acontecem dentro da duração da própria batida.
 import type { GameEvent, PlayerId, SpecialCard } from '@coringa/engine';
-import { HEAL_MS, INITIATIVE_BANNER_MS, MOMENT_TAIL_MS, MOMENT_TAIL_PLAYS, SCENE_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS, SUPER_STEAL_MS, isReturnedExtra, mausoleumActivationMs, momentsMs, paceBeatsMs, SLOT_INTRO_MS, SLOT_WAIT_MS, slotAllowanceMs, slotSpinMs } from '@coringa/protocol';
+import { EFFECT_MOMENT_MS, HEAL_MS, INITIATIVE_BANNER_MS, MOMENT_TAIL_MS, MOMENT_TAIL_PLAYS, SCENE_MS, SPECIAL_EQUIP_MS, SPECIAL_MOMENT_MS, SUPER_STEAL_MS, isReturnedExtra, mausoleumActivationMs, momentsMs, paceBeatsMs, SLOT_INTRO_MS, SLOT_WAIT_MS, slotAllowanceMs, slotSpinMs } from '@coringa/protocol';
 import { HEAL_MOTION } from './heal-motion.ts';
 import { ROW_EXIT } from './table-motion.ts';
 import { SUPER_STEAL_AT } from './super-steal-motion.ts';
@@ -46,6 +46,8 @@ export const RARE_SCENE_MS = {
 export const MOMENT_MS = {
   first: { flipMs: 300, plateMs: 1_000, flyMs: 300 },
   next: { flipMs: 250, plateMs: 600, flyMs: 250 },
+  // O efeito do oponente (spec 2026-12-31-efeitos-rpg): o mesmo passo, com a placa no ar por mais tempo.
+  effect: { flipMs: 300, plateMs: EFFECT_MOMENT_MS - 600, flyMs: 300 },
 } as const;
 /** Teto de uma linha do tempo que antecede uma decisão do jogador. */
 export const DECISION_CAP_MS = 1_000;
@@ -244,8 +246,9 @@ function classify(event: GameEvent): Classified {
     case 'MausoleumExpired':
     case 'GameOver':
     case 'LifeStealReady':
-    case 'EffectCast':
       return plain('banner');
+    case 'EffectCast':
+      return bannerMoving(event.cards.map((c) => c.id));
     case 'SpecialResurrected':
       // A jogada imediata ou o equipamento já trazem a batida que move a carta.
       return plain(event.outcome === 'RETURNED' ? 'banner' : 'quiet');
@@ -328,7 +331,8 @@ function classify(event: GameEvent): Classified {
     case 'PoisonTicked':
       return plain('damage');
     case 'EffectEnded':
-      return plain('quiet');
+      // Só o gelo tem batida: ele quebra. As outras marcas somem com a do lançamento que as tirou, ou no prazo, caladas.
+      return event.effect === 'FREEZE' ? move((event.dead ?? []).map((c) => c.id)) : plain('quiet');
     case 'LifeStolen':
     case 'Healed':
       // A da reconexão (`catchUp`): o "+N" de antes, e a que não curou nada passa quieta. Ao vivo, `buildTimeline` a faz batida de cura.
@@ -339,8 +343,10 @@ function classify(event: GameEvent): Classified {
     case 'AttackDeclared':
     case 'AbsoluteDefenseEnded':
     case 'RowCardKept':
-    case 'DeathTicked':
       return move();
+    case 'DeathTicked':
+      // Se uma se desfaz, as vizinhas esperam para fechar o lugar dela. Sem morta, nenhuma sai do lugar.
+      return move(event.dead.length > 0 ? event.cards : []);
     default: {
       const unreachable: never = event;
       throw new Error(`evento sem batida: ${JSON.stringify(unreachable)}`);
@@ -380,7 +386,7 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
   const items = visibleEvents.map((event, index) => {
     // A cura ao vivo (decisoes.md 2026-11-23 (9) e (10)): batida própria, sem teto, também com a vida cheia; a folga dela no relógio é
     // `healsMs` (protocolo), e no Roubo o bruto é o `value` do `StealDamage` de quem curou, mais perto antes dela no passo.
-    if (!catchUp && (event.type === 'Healed' || event.type === 'LifeStolen')) {
+    if (!catchUp && (event.type === 'Healed' || event.type === 'LifeStolen' || event.type === 'PoisonTicked')) {
       const steal = event.type === 'Healed' && event.source === 'STEAL' ? visibleEvents.slice(0, index).findLast((before) => before.type === 'StealDamage' && before.player === event.player) : undefined;
       return {
         event,
@@ -446,7 +452,7 @@ export function buildTimeline(events: GameEvent[], options: TimelineOptions): Be
         item.kind = 'moment';
         item.baseMs = seen.ms;
         item.uncapped = true;
-        item.phases = seen.ms === SPECIAL_MOMENT_MS.first ? MOMENT_MS.first : MOMENT_MS.next;
+        item.phases = item.event.type === 'EffectCast' ? MOMENT_MS.effect : seen.ms === SPECIAL_MOMENT_MS.first ? MOMENT_MS.first : MOMENT_MS.next;
       }
       // A carta da Compra extra sai do monte e fica grande no centro, dos dois lados, com a faixa e sem véu; a duração é a do ritmo.
       if (item.event.type === 'ExtraDrawn') {

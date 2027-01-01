@@ -35,6 +35,10 @@ const HEART =
 /** A gota do Roubo de vida: o mesmo coração, com o sangue no lugar da cruz (`LifeStealIcon`), sobre o disco vermelho. */
 const BLOOD = HEART.replace(/<path d="M12 8.*$/, '<path d="M12 6.9c2 2.7 3.5 4.5 3.5 6.5a3.5 3.5 0 0 1-7 0c0-2 1.5-3.8 3.5-6.5Z" fill="var(--color-vermelho)"/></svg>');
 
+/** A gota do Veneno: o mesmo coração, com o veneno subindo dentro dele (`PoisonIcon`). */
+const VENOM =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.2C6.4 17.2 2.6 13.6 2.6 9.1 2.6 6 5 3.6 7.9 3.6c1.8 0 3.3.9 4.1 2.3.8-1.4 2.3-2.3 4.1-2.3 2.9 0 5.3 2.4 5.3 5.5 0 4.5-3.8 8.1-9.4 12.1Z" fill="#f1f0ea"/><path d="M2.700 10.400c1.700-1.500 3.500-1.500 5.200-.3 1.500 1 2.900 1 4.300.1 1.700-1.100 3.300-1.400 5-.4 1.500.9 2.700.8 4.100.2-.5 4.100-4.200 7.500-9.300 11.200C6.700 17.400 3.100 14.300 2.700 10.400Z" fill="#7b3fa8"/><path d="M2.700 10.400c1.700-1.500 3.500-1.500 5.200-.3 1.500 1 2.900 1 4.300.1 1.700-1.100 3.300-1.400 5-.4 1.500.9 2.700.8 4.100.2l-.2 1.300c-1.500.6-2.900.6-4.300-.2-1.600-.9-3-.6-4.500.4-1.600 1-3.300 1-4.900-.1-1.500-1-3-.9-4.500.3Z" fill="#c08be8"/><path d="M12 21.200c5.100-3.700 8.700-7 9.300-10.900-1.600 4-5.200 6.900-10.600 9.900Z" fill="#4f2374"/><circle cx="8.300" cy="14.200" r="1.550" fill="#c08be8"/><circle cx="7.850" cy="13.750" r=".55" fill="#f1f0ea"/><circle cx="13.700" cy="16.100" r="1" fill="#c08be8"/><circle cx="15.900" cy="13.300" r=".75" fill="#c08be8"/><path d="M4.500 8.200c.1-1.600 1.200-2.800 2.800-3" fill="none" stroke="#fff" stroke-width="1.300" stroke-linecap="round"/><path d="M12 21.2C6.4 17.2 2.6 13.6 2.6 9.1 2.6 6 5 3.6 7.9 3.6c1.8 0 3.3.9 4.1 2.3.8-1.4 2.3-2.3 4.1-2.3 2.9 0 5.3 2.4 5.3 5.5 0 4.5-3.8 8.1-9.4 12.1Z" fill="none" stroke="#171210" stroke-width="1.500" stroke-linejoin="round"/></svg>';
+
 /** As cruzes do rastro, atrás da gota, e o intervalo entre elas. */
 const TRAIL = 4;
 const TRAIL_GAP_MS = 28;
@@ -151,8 +155,12 @@ export function HealLayer({ beat, fx, cut, reduced, me }: HealLayerProps): null 
 
     // No Roubo de vida (regras 27), a gota é de sangue e sai do retrato de quem apanhou.
     const blood = fx.origin.kind === 'portrait';
+    const venom = fx.poison === true;
+    const drip = venom ? 'veneno' : blood ? 'sangue' : '';
     const card = fx.origin.kind === 'portrait'
       ? stage.querySelector<HTMLElement>(`[data-retrato="${sideOf(fx.origin.player)}"]`)
+      : fx.origin.kind === 'mark'
+      ? stage.querySelector<HTMLElement>(`[data-campo="${CSS.escape(fx.origin.player)}"] [data-marca="veneno"]`)
       : stage.querySelector<HTMLElement>(`[data-card-id="${CSS.escape(fx.origin.id)}"]`);
     const source = card ?? stage.querySelector<HTMLElement>('[data-cemiterio]');
     const from = source?.getBoundingClientRect() ?? box;
@@ -163,7 +171,7 @@ export function HealLayer({ beat, fx, cut, reduced, me }: HealLayerProps): null 
 
     if (!reduced && !fx.held) {
       // 1. A origem acende: um contorno verde que cresce e some.
-      const glow = node(bag, root, 'cura-origem', 'data-cura-origem', blood ? 'retrato' : card ? 'carta' : 'monte');
+      const glow = node(bag, root, 'cura-origem', 'data-cura-origem', venom ? 'marca' : blood ? 'retrato' : card ? 'carta' : 'monte');
       Object.assign(glow.style, { left: `${from.left - box.left}px`, top: `${from.top - box.top}px`, width: `${from.width}px`, height: `${from.height}px` });
       bag.anims.push(glow.animate?.([{ opacity: 1, scale: '1' }, { opacity: 0, scale: '1.35' }], { duration: glowMs, easing: 'ease-out', fill: 'forwards' }));
       at(glowMs, () => glow.remove());
@@ -173,7 +181,7 @@ export function HealLayer({ beat, fx, cut, reduced, me }: HealLayerProps): null 
         const lift = Math.max(40, Math.abs(origin.y - tip.y) * 0.25);
         const path = arc(origin, tip, lift);
         for (let i = TRAIL; i >= 1; i--) {
-          const trail = node(bag, root, 'cura-rastro', 'data-cura-rastro', blood ? 'sangue' : '');
+          const trail = node(bag, root, 'cura-rastro', 'data-cura-rastro', drip);
           Object.assign(trail.style, { left: `${origin.x}px`, top: `${origin.y}px`, scale: String(1 - i * 0.15) });
           bag.anims.push(
             trail.animate?.(
@@ -182,8 +190,8 @@ export function HealLayer({ beat, fx, cut, reduced, me }: HealLayerProps): null 
             ),
           );
         }
-        const drop = node(bag, root, 'cura-gota', 'data-cura-gota', blood ? 'sangue' : '');
-        drop.innerHTML = blood ? BLOOD : HEART;
+        const drop = node(bag, root, 'cura-gota', 'data-cura-gota', drip);
+        drop.innerHTML = venom ? VENOM : blood ? BLOOD : HEART;
         Object.assign(drop.style, { left: `${origin.x}px`, top: `${origin.y}px` });
         bag.anims.push(
           drop.animate?.(
@@ -203,7 +211,7 @@ export function HealLayer({ beat, fx, cut, reduced, me }: HealLayerProps): null 
         const reach = box.width >= 1024 ? 34 : 20;
         for (let i = 0; i < SPARKS; i++) {
           const angle = (i / SPARKS) * Math.PI * 2 - Math.PI / 2 + 0.3;
-          const spark = node(bag, root, 'cura-faisca', 'data-cura-faisca');
+          const spark = node(bag, root, 'cura-faisca', 'data-cura-faisca', drip);
           Object.assign(spark.style, { left: `${tip.x}px`, top: `${tip.y}px` });
           const to = (k: number) => `${(Math.cos(angle) * reach * k).toFixed(1)}px ${(Math.sin(angle) * reach * k).toFixed(1)}px`;
           bag.anims.push(
@@ -225,8 +233,9 @@ export function HealLayer({ beat, fx, cut, reduced, me }: HealLayerProps): null 
       const stamp = node(stampBag, root, 'cura-carimbo', 'data-cura-carimbo');
       stamp.setAttribute('data-lado', side);
       if (fx.held) stamp.setAttribute('data-sem-cura', '');
+      if (venom) stamp.setAttribute('data-veneno', '');
       const value = document.createElement('span');
-      value.textContent = fx.held ? 'sem cura' : `+${fx.gross}`;
+      value.textContent = fx.held ? 'sem cura' : venom ? `−${-fx.gross}` : `+${fx.gross}`;
       const caption = document.createElement('small');
       caption.textContent = fx.caption;
       stamp.append(value, caption);

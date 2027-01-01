@@ -16,7 +16,8 @@ import { SPECIAL_MOMENT_MS } from '@coringa/protocol';
 import type { Names } from '@coringa/sim/text';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { momentPlate } from '../../model/copy.ts';
-import type { Cue } from '../../model/sound.ts';
+import { castMark } from '../../model/effect-copy.ts';
+import { castCue, type Cue } from '../../model/sound.ts';
 import { TABLE_MOTION } from '../../model/table-motion.ts';
 import { MOMENT_MS, type Beat } from '../../model/timeline.ts';
 import { Card } from '../cards/Card.tsx';
@@ -33,6 +34,8 @@ export const momentScale = (layer: Element): number => (layer.getBoundingClientR
 /** Os K jogados juntos abrem em leque, a esta distância um do outro (px) e com esta inclinação (graus). */
 const FAN_PX = 18;
 const FAN_DEG = 6;
+/** O par de um efeito abre mais: a letra e o naipe das duas cartas ficam à vista. */
+const PAIR_PX = 34;
 /** De onde a carta sai: o tamanho dela na mão do oponente, sobre o da carta grande. */
 const FROM_SCALE = 0.35;
 /** O espaço entre a carta grande e a placa (px). */
@@ -52,6 +55,8 @@ function cardsOf(event: GameEvent): EngineCard[] {
       return event.cards;
     case 'CardStolen':
       return [event.ace];
+    case 'EffectCast':
+      return event.cards;
     default:
       return [];
   }
@@ -69,13 +74,18 @@ function destinationOf(event: GameEvent): string | null {
       return `[data-saindo-id="${CSS.escape(event.target.id)}"]`;
     case 'CardStolen':
       return `[data-card-id="${CSS.escape(event.card.id)}"]`;
+    case 'EffectCast':
+      // A marca que chega já guarda o lugar dela no campo de quem a recebe. A Purificação não deixa marca: vai ao retrato.
+      return event.effect === 'PURIFY'
+        ? '[data-retrato="oponente"]'
+        : `[data-campo="${CSS.escape(event.target)}"] [data-marca="${castMark(event)}"]`;
     default:
       return null;
   }
 }
 
-/** Depois do impacto, a carta dele vai ao cemitério: a Armadilha, o Sacrifício e o A do Roubo. */
-const goesToGrave = (event: GameEvent): boolean => event.type === 'TrapUsed' || event.type === 'Sacrificed' || event.type === 'CardStolen';
+/** Depois do impacto, a carta dele vai ao cemitério: a Armadilha, o Sacrifício, o A do Roubo e o par do efeito. */
+const goesToGrave = (event: GameEvent): boolean => event.type === 'EffectCast' || event.type === 'TrapUsed' || event.type === 'Sacrificed' || event.type === 'CardStolen';
 
 /** A pista do impacto e quanto antes dele ela começa (o pouso bate `dropMs` depois do começo). O dano do Roubo já soa: nada. */
 function impactCue(event: GameEvent): { cue: Cue; leadMs: number } | null {
@@ -86,6 +96,8 @@ function impactCue(event: GameEvent): { cue: Cue; leadMs: number } | null {
     case 'TrapUsed':
     case 'Sacrificed':
       return { cue: 'quebra', leadMs: 0 };
+    case 'EffectCast':
+      return { cue: castCue(event.effect), leadMs: 0 };
     default:
       return null;
   }
@@ -172,7 +184,7 @@ function MomentShow({ beat, view, names, reduced, onDone }: MomentShowProps) {
   const [center, setCenter] = useState<Box | null>(null);
   const [scale, setScale] = useState<number>(SCALE.phone);
   const event = beat.event;
-  const phases = beat.durationMs === SPECIAL_MOMENT_MS.first ? MOMENT_MS.first : MOMENT_MS.next;
+  const phases = event.type === 'EffectCast' ? MOMENT_MS.effect : beat.durationMs === SPECIAL_MOMENT_MS.first ? MOMENT_MS.first : MOMENT_MS.next;
   const flyAt = beat.moment!.flyAtMs - beat.startMs;
   const impact = beat.durationMs;
   const exitMs = goesToGrave(event) && !reduced ? TABLE_MOTION.exitMs : 0;
@@ -314,11 +326,12 @@ function MomentShow({ beat, view, names, reduced, onDone }: MomentShowProps) {
       >
         {cards.map((special, index) => {
           const step = index - (cards.length - 1) / 2;
+          const gap = event.type === 'EffectCast' ? PAIR_PX : FAN_PX;
           return (
             <div
               key={special.id}
               className="momento-face absolute left-0 top-0"
-              style={{ translate: `calc(-50% + ${step * FAN_PX}px) -50%`, rotate: `${step * FAN_DEG}deg` }}
+              style={{ translate: `calc(-50% + ${step * gap}px) -50%`, rotate: `${step * FAN_DEG}deg` }}
             >
               <Card card={special} size="hand" animated={false} ghost />
               {reduced ? null : <MomentBack />}

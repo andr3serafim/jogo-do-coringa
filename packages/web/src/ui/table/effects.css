@@ -307,3 +307,168 @@ li:nth-child(even) .carta-morte[data-grau='3'] {
     scale: 0.86;
   }
 }
+
+/*
+ * Os momentos dos efeitos: a marca que chega e a que se purifica, o gelo que fecha e quebra, o número que a Morte derruba e a gota do Veneno, que
+ * usa a camada da cura (`Heal.tsx`). Só `opacity`, `scale` e `translate`; com movimento reduzido, o estado troca e nada disto anima.
+ */
+[data-vem='chegando'] {
+  opacity: 0;
+}
+
+[data-vem='agora'] .marca-medalhao {
+  animation: efeito-chega 420ms cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+}
+
+[data-sai] .marca-medalhao {
+  animation: efeito-purifica 380ms ease-in forwards;
+}
+
+[data-gelo='entra'] {
+  animation: gelo-fecha 460ms ease-out backwards;
+}
+
+[data-gelo='quebra'] {
+  animation: gelo-quebra 520ms ease-in forwards;
+}
+
+.carta-caindo {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 38%;
+  translate: -50% -50%;
+  color: var(--color-vermelho);
+  font-family: var(--font-texto);
+  font-size: 50cqw;
+  font-weight: 900;
+  line-height: 1;
+  -webkit-text-stroke: 6px var(--color-papel);
+  paint-order: stroke fill;
+  pointer-events: none;
+  animation: morte-tira 900ms ease-out forwards;
+}
+
+@keyframes efeito-chega {
+  from {
+    opacity: 0;
+    scale: 1.9;
+  }
+}
+
+@keyframes efeito-purifica {
+  35% {
+    opacity: 1;
+    scale: 1.25;
+  }
+  to {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+@keyframes gelo-fecha {
+  from {
+    opacity: 0;
+    scale: 1.06 1.22;
+  }
+  60% {
+    opacity: 1;
+    scale: 0.995 0.97;
+  }
+}
+
+@keyframes gelo-quebra {
+  18% {
+    opacity: 1;
+    scale: 1.015 1.05;
+  }
+  30% {
+    opacity: 0.55;
+    translate: -3px 0;
+  }
+  42% {
+    opacity: 0.9;
+    translate: 3px 0;
+  }
+  to {
+    opacity: 0;
+    scale: 1.05 1.3;
+    translate: 0 6px;
+  }
+}
+
+@keyframes morte-tira {
+  from {
+    opacity: 0;
+    scale: 1.7;
+  }
+  22% {
+    opacity: 1;
+    scale: 1;
+  }
+  60% {
+    opacity: 1;
+    translate: -50% -50%;
+  }
+  to {
+    opacity: 0;
+    translate: -50% 10%;
+  }
+}
+
+.cura-origem[data-cura-origem='marca'] {
+  border-color: #7b3fa8;
+  border-radius: 999px;
+}
+
+.cura-gota[data-cura-gota='veneno'] {
+  background: #7b3fa8;
+}
+
+.cura-rastro[data-cura-rastro='veneno']::before {
+  inset: 12%;
+  width: auto;
+  height: auto;
+  border: 1px solid var(--color-tinta);
+  border-radius: 50% 0 50% 50%;
+  rotate: -45deg;
+  background: #7b3fa8;
+}
+
+.cura-rastro[data-cura-rastro='veneno']::after {
+  content: none;
+}
+
+.cura-faisca[data-cura-faisca='veneno']::before,
+.cura-faisca[data-cura-faisca='veneno']::after {
+  background: #c79be6;
+}
+
+/* O carimbo escorre: a borda de baixo pinga. */
+.cura-carimbo[data-veneno] {
+  overflow: visible;
+  background: linear-gradient(180deg, #9a5cc8, #7b3fa8 55%);
+}
+
+.cura-carimbo[data-veneno] small {
+  color: #efe0fa;
+}
+
+.cura-carimbo[data-veneno]::after {
+  content: '';
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  top: calc(100% - 1px);
+  height: 19px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='22' viewBox='0 0 150 22'%3E%3Cpath d='M4 0H146V3C146 8 139 8 139 3.5 138 2 134 2 133 4V12C133 17 125 17 125 12V5C124 2 118 2 117 5 116 9 110 9 109 5 108 2 98 2 97 4V7C97 11 90 11 90 7V5C89 2 74 2 73 5V15C73 21 64 21 64 15V5C63 2 52 2 51 4 50 8 44 8 43 4 42 2 36 2 35 5V10C35 15 27 15 27 10V5C26 2 18 2 17 4 16 8 9 8 9 4 8 3 4 3 4 0Z' fill='%237b3fa8' stroke='%23171210' stroke-width='2'/%3E%3Cpath d='M3 0H147' stroke='%237b3fa8' stroke-width='4'/%3E%3Cpath d='M67 6V14M30 5V9M128 5V11' stroke='%23c08be8' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+
+@media (max-width: 899px) {
+  .cura-carimbo[data-veneno]::after {
+    left: -2px;
+    right: -2px;
+    height: 12px;
+  }
+}

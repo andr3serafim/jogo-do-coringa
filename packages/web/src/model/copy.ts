@@ -5,6 +5,7 @@ import {
   defenseHealActive,
   defenseHealOf,
   defensePower,
+  EFFECT_RULES,
   lifeStealPercent,
   openingSpecialsOn,
   type AttackPreview,
@@ -22,6 +23,7 @@ import {
 } from '@coringa/engine';
 import type { DeadlineKind, Outcome, Score } from '@coringa/protocol';
 import { cardText, ROW_NAME, type Names } from '@coringa/sim/text';
+import { castPlate } from './effect-copy.ts';
 import type { TrainingLevel } from './local-room.ts';
 import { previewChanged, type Lives, type Previews } from './preview.ts';
 import type { SceneKind } from './timeline.ts';
@@ -711,6 +713,8 @@ export function momentPlate(event: GameEvent, view: PlayerView, names: Names): M
         consequence: event.fromRow === 'ATK' ? `o seu Ataque cai para ${attackPower(self)}` : `a sua Defesa cai para ${defensePower(self)}`,
       };
     }
+    case 'EffectCast':
+      return castPlate(event, names, view.config.effects ?? EFFECT_RULES);
     default:
       return null;
   }

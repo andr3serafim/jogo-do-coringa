@@ -114,6 +114,8 @@ function handCards(event: GameEvent): { player: PlayerId; cards: SpecialCard[] }
       return { player: event.player, cards: event.aces };
     case 'DevastationCast':
       return { player: event.player, cards: [event.k, event.a, event.x] };
+    case 'EffectCast':
+      return { player: event.player, cards: event.cards };
     default:
       return null;
   }
@@ -238,6 +240,9 @@ export function landingsOf(beats: readonly Beat[], me: PlayerId, draftShown: boo
         // cemitério não tem pouso: a lápide segue com a de antes até o fim do voo (`discardHeld`), e só então a carta dela monta.
         if (event.row) here.push([event.card.id, { atMs: boughtAt(beat), drop: false, snap: true }]);
         break;
+      case 'EffectCast':
+        if (beat.moment) for (const card of event.cards) here.push([card.id, { atMs: beat.moment.impactAtMs + exitMs, drop: false, snap: true }]);
+        break;
       case 'CardStolen':
         here.push([event.card.id, { atMs: touchMs(beat) + landAfterMs, drop: false }]);
         // No momento, o Ás vem da mão do oponente e fica no topo do cemitério (sem numérica deslocada): aparece quando a cópia chega lá.
@@ -344,6 +349,16 @@ export function leavingOf(beats: readonly Beat[], strikes: ReadonlyMap<Beat, { h
       case 'DevastationCast':
         add([event.k, event.a, event.x], false);
         break;
+      case 'EffectCast':
+        if (!opponentHand) add(event.cards, false);
+        break;
+      case 'DeathTicked':
+        // A carta em 0 já vem rachada: ela se desfaz em cacos, no lugar dela.
+        add(event.dead, true);
+        break;
+      case 'EffectEnded':
+        add(event.dead ?? [], true);
+        break;
       case 'CardStolen':
         if (!opponentHand && !beat.fromGrave) add([event.ace], false);
         break;
@@ -391,6 +406,12 @@ function graveCardsOf(event: GameEvent): readonly Card[] {
       return event.placements.flatMap((placement) => (placement.replaced ? [placement.replaced] : []));
     case 'DevastationCast':
       return [event.k, event.a, event.x];
+    case 'EffectCast':
+      return event.cards;
+    case 'DeathTicked':
+      return event.dead;
+    case 'EffectEnded':
+      return event.dead ?? [];
     case 'CardStolen':
       return [event.ace];
     case 'TrapUsed':
