@@ -498,7 +498,7 @@ function fakeTimers() {
 describe('seguir o que acende, na partida do tutorial, contra o Fácil', () => {
   it('ensina uma coisa por vez, e o primeiro golpe tira vida exatamente como a frase diz', () => {
     const timers = fakeTimers();
-    const room = new LocalRoom({ seed: TUTORIAL_SEED, level: 'facil', now: timers.now, setTimer: timers.setTimer, clearTimer: timers.clearTimer });
+    const room = new LocalRoom({ seed: TUTORIAL_SEED, level: 'facil', effects: false, now: timers.now, setTimer: timers.setTimer, clearTimer: timers.clearTimer });
     const shown: string[] = [];
     const blows: Extract<GameEvent, { type: 'DamageDealt' }>[] = [];
     let flow = NO_HINT;

@@ -507,7 +507,7 @@ async function detailsOf(res: Response): Promise<{ code?: string; until?: string
 async function call<T>(
   fetchImpl: typeof fetch | undefined,
   url: string,
-  init?: { method: string; nickname: string; hp?: number; look?: Look; login?: string },
+  init?: { method: string; nickname: string; hp?: number; look?: Look; login?: string; novice?: boolean },
 ): Promise<T> {
   const doFetch = fetchImpl ?? globalThis.fetch;
   const res = await doFetch(
@@ -522,6 +522,7 @@ async function call<T>(
             nickname: init.nickname,
             ...(init.hp === undefined ? {} : { hp: init.hp }),
             ...(init.look === undefined ? {} : { look: init.look }),
+            ...(init.novice ? { novice: true } : {}),
           }),
         }
       : { method: 'GET' },
@@ -536,7 +537,8 @@ function baseOf(server: string): string {
 
 /**
  * Cria a sala; `hp` é a vida inicial escolhida (uma de `HP_CHOICES`), e sem ele vale a padrão. `look` é a aparência de quem cria
- * (decks e raças, fatia 3); quem está no padrão não a manda. `login` é o token de quem está na conta; o convidado não o manda.
+ * (decks e raças, fatia 3); quem está no padrão não a manda. `login` é o token de quem está na conta; o convidado não o manda. `novice` é de quem nunca
+ * jogou: a primeira partida da sala sai sem os efeitos.
  */
 export function createRoom(
   server: string,
@@ -545,6 +547,7 @@ export function createRoom(
   hp?: number,
   look?: Look,
   login?: string,
+  novice = false,
 ): Promise<CreateRoomResponse> {
   return call(fetchImpl, `${baseOf(server)}/api/rooms`, {
     method: 'POST',
@@ -552,10 +555,11 @@ export function createRoom(
     ...(hp === undefined ? {} : { hp }),
     ...(look === undefined ? {} : { look }),
     ...(login === undefined ? {} : { login }),
+    novice,
   });
 }
 
-/** Entra na sala; `look` é a aparência de quem entra (fatia 3), e quem está no padrão não a manda. `login` como no `createRoom`. */
+/** Entra na sala; `look` é a aparência de quem entra (fatia 3), e quem está no padrão não a manda. `login` e `novice` como no `createRoom`. */
 export function joinRoom(
   server: string,
   code: string,
@@ -563,12 +567,14 @@ export function joinRoom(
   fetchImpl?: typeof fetch,
   look?: Look,
   login?: string,
+  novice = false,
 ): Promise<JoinRoomResponse> {
   return call(fetchImpl, `${baseOf(server)}/api/rooms/${encodeURIComponent(code)}/join`, {
     method: 'POST',
     nickname,
     ...(look === undefined ? {} : { look }),
     ...(login === undefined ? {} : { login }),
+    novice,
   });
 }
 

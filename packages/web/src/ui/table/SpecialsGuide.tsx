@@ -12,14 +12,15 @@ import type { Card as EngineCard, FaceKind } from '@coringa/engine';
 import { useId, useState, type ReactNode } from 'react';
 import {
   SPECIALS_GUIDE_LABEL,
-  SPECIALS_GUIDE_SECTIONS,
   SPECIALS_GUIDE_TITLE,
   SPECIALS_GUIDE_WILD,
+  specialsGuideSections,
   type SpecialCombo,
   type SpecialComboId,
 } from '../../model/specials-guide-copy.ts';
 import { Card } from '../cards/Card.tsx';
 import { CORDEL_LOOKS, LooksContext } from '../cards/looks-context.ts';
+import { DeathIcon, FreezeIcon, PoisonIcon, PurifyIcon, SilenceIcon } from './effect-icons.tsx';
 import {
   AbsoluteAttackIcon,
   AbsoluteDefenseIcon,
@@ -41,6 +42,11 @@ const FIGURES: Record<SpecialComboId, ReactNode> = {
   DEVASTATION: <DevastateIcon className={FIGURE} />,
   SUPER_STEAL: <SuperStealIcon className={FIGURE} />,
   MAUSOLEUM: <MausoleumIcon className={FIGURE} />,
+  POISON: <PoisonIcon className={FIGURE} />,
+  DEATH: <DeathIcon className={FIGURE} />,
+  SILENCE: <SilenceIcon className={FIGURE} />,
+  FREEZE: <FreezeIcon row="ATK" className={FIGURE} />,
+  PURIFY: <PurifyIcon className={FIGURE} />,
   ABSOLUTE_ATTACK: <AbsoluteAttackIcon className={FIGURE} />,
   LIFE_STEAL: <LifeStealIcon className={FIGURE} />,
   ABSOLUTE_DEFENSE: (
@@ -93,13 +99,13 @@ function ComboRow({ combo }: { combo: SpecialCombo }) {
   );
 }
 
-function SpecialsGuideDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+function SpecialsGuideDialog({ open, onClose, effects }: { open: boolean; onClose: () => void; effects: boolean }) {
   const titleId = useId();
   const sectionId = useId();
   return (
     <FeltDialog open={open} onClose={onClose} title={SPECIALS_GUIDE_TITLE} titleId={titleId} width="w-[min(94vw,46rem)]">
       <LooksContext.Provider value={CORDEL_LOOKS}>
-        {SPECIALS_GUIDE_SECTIONS.map((section, index) => (
+        {specialsGuideSections(effects).map((section, index) => (
           <section key={section.title} aria-labelledby={`${sectionId}-${index}`} className="flex flex-col">
             <h3 id={`${sectionId}-${index}`} className={FELT_SECTION_TITLE}>
               {section.title}
@@ -122,8 +128,8 @@ function SpecialsGuideDialog({ open, onClose }: { open: boolean; onClose: () => 
   );
 }
 
-/** O carimbo que abre a consulta, e a consulta. */
-export function SpecialsGuideButton() {
+/** O carimbo que abre a consulta, e a consulta. `effects`: a partida tem os cinco efeitos. */
+export function SpecialsGuideButton({ effects }: { effects: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     // O invólucro (sem caixa: `contents`) leva o `data-sem-pulo` do carimbo e do diálogo, que mora no palco: o Fechar e a rolagem da lista durante
@@ -139,7 +145,7 @@ export function SpecialsGuideButton() {
       >
         <GuideIcon className="size-7" />
       </button>
-      <SpecialsGuideDialog open={open} onClose={() => setOpen(false)} />
+      <SpecialsGuideDialog open={open} onClose={() => setOpen(false)} effects={effects} />
     </span>
   );
 }

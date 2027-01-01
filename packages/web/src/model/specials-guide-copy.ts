@@ -1,12 +1,13 @@
 // A consulta de ataques especiais (spec 2026-12-15-consulta-especiais): a lista fixa das combinações, com o texto aprovado pelo autor no
 // quadro das direções. Não é regra de jogo: os números seguem a config padrão do motor, e um teste os amarra a ela.
-import type { FaceKind } from '@coringa/engine';
+import type { EffectName, FaceKind } from '@coringa/engine';
 
 export type SpecialComboId =
   | 'REFLECT'
   | 'DEVASTATION'
   | 'SUPER_STEAL'
   | 'MAUSOLEUM'
+  | EffectName
   | 'ABSOLUTE_ATTACK'
   | 'LIFE_STEAL'
   | 'ABSOLUTE_DEFENSE'
@@ -24,7 +25,7 @@ export interface SpecialCombo {
 }
 
 export interface SpecialsGuideSection {
-  title: 'Da mão' | 'No campo';
+  title: 'Da mão' | 'Efeitos' | 'No campo';
   items: readonly SpecialCombo[];
 }
 
@@ -67,6 +68,47 @@ export const SPECIALS_GUIDE_SECTIONS: readonly SpecialsGuideSection[] = [
       },
     ],
   },
+  // Regras 28: só na partida que tem os efeitos (`specialsGuideSections`).
+  {
+    title: 'Efeitos',
+    items: [
+      {
+        id: 'POISON',
+        name: 'Veneno',
+        cards: ['A', 'J'],
+        when: 'No seu turno',
+        effect: 'O oponente perde 50 de vida em cada uma das 3 próximas rodadas de Ataque. O K não segura, e ele não morre disso.',
+      },
+      {
+        id: 'DEATH',
+        name: 'Morte',
+        cards: ['K', 'J'],
+        when: 'No seu turno',
+        effect: 'Cada numérica do oponente em campo perde 1 em cada uma das 5 próximas rodadas de Ataque. Com 0, vai ao cemitério.',
+      },
+      {
+        id: 'SILENCE',
+        name: 'Silêncio',
+        cards: ['K', 'Q'],
+        when: 'No seu turno',
+        effect: 'Por 2 turnos dele, o oponente fica sem combos e sem Absolutos. Ás, J, Q e K sozinhos, Sacrifício e Purificação seguem livres.',
+      },
+      {
+        id: 'FREEZE',
+        name: 'Congelamento',
+        cards: ['A', 'Q'],
+        when: 'No seu turno',
+        effect: 'Por 3 rodadas de Ataque, com a atual, nenhuma carta sai da fileira que você escolher. Cheia, ela manda a carta nova para a outra.',
+      },
+      {
+        id: 'PURIFY',
+        name: 'Purificação',
+        cards: ['A', 'K'],
+        when: 'No seu turno',
+        effect: 'Tira de você o Veneno, a Morte e o Silêncio de uma vez. Funciona também em silêncio.',
+      },
+    ],
+  },
   {
     title: 'No campo',
     items: [
@@ -102,3 +144,7 @@ export const SPECIALS_GUIDE_SECTIONS: readonly SpecialsGuideSection[] = [
     ],
   },
 ];
+
+/** As partes da consulta numa partida: sem os cinco efeitos (tutorial, primeira partida de quem nunca jogou, sala de antes deles), a parte deles sai. */
+export const specialsGuideSections = (effects: boolean): readonly SpecialsGuideSection[] =>
+  effects ? SPECIALS_GUIDE_SECTIONS : SPECIALS_GUIDE_SECTIONS.filter((section) => section.title !== 'Efeitos');

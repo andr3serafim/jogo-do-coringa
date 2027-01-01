@@ -45,6 +45,8 @@ describe('config', () => {
       openingWild: true,
       // Regras 27: o Roubo de vida, e o J ou a Q a mais que reativa o Absoluto.
       lifeSteal: { base: 20, perKing: 10 },
+      // Regras 28: os cinco efeitos dos pares da mão.
+      effects: { poison: { damage: 50, rounds: 3 }, death: { rounds: 5 }, silence: { turns: 2 }, freeze: { rounds: 3 } },
     });
   });
 

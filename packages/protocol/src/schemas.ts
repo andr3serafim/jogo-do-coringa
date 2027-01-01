@@ -79,6 +79,9 @@ export const ClientMessageSchema = z.discriminatedUnion('t', [
  */
 export const LookBodySchema = z.strictObject({ deck: z.string().max(32), race: z.string().max(32) });
 
+/** Quem nunca jogou o diz ao criar ou entrar: a primeira partida da sala sai sem os cinco efeitos (regras 28), como o tutorial. */
+const NoviceSchema = z.literal(true).optional();
+
 /**
  * O corpo da criação da sala (`POST /api/rooms`): o apelido (normalizado depois), se quiser a vida inicial (uma de `HP_CHOICES`,
  * sub-projeto 5) e, fora do padrão, a aparência.
@@ -87,10 +90,11 @@ export const CreateRoomBodySchema = z.strictObject({
   nickname: z.string().max(64),
   hp: z.number().int().optional(),
   look: LookBodySchema.optional(),
+  novice: NoviceSchema,
 });
 
 /** O corpo da entrada (`POST /api/rooms/:code/join`): o apelido e, se quiser, a aparência. Sem `hp` (a vida é da sala). */
-export const JoinRoomBodySchema = z.strictObject({ nickname: z.string().max(64), look: LookBodySchema.optional() });
+export const JoinRoomBodySchema = z.strictObject({ nickname: z.string().max(64), look: LookBodySchema.optional(), novice: NoviceSchema });
 
 /** O corpo da reserva do apelido (`POST /api/nickname`). */
 export const NicknameBodySchema = z.strictObject({ nickname: z.string().max(64) });

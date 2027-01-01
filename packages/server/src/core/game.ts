@@ -55,11 +55,13 @@ export function startGame(record: RoomRecord, deps: CoreDeps, now: number): Stat
   // O número da partida que está começando: o `gameNo` só sobe mais abaixo.
   const seed = deps.newSeed ? deps.newSeed(record.gameNo + 1) : hex(deps.randomBytes(16));
   // A config da sala: a padrão do motor, com a vida inicial que ela escolheu (a revanche mantém a mesma).
-  const created = createGame(makeConfig({ hp: record.hp ?? DEFAULT_CONFIG.hp }), seed, ['p1', 'p2']);
+  // Quem nunca jogou estreia sem os efeitos, como no tutorial; a revanche já os tem.
+  const opens = record.gameNo === 0;
+  const plain = opens && record.seats.some((seat) => seat.novice);
+  const created = createGame(makeConfig({ hp: record.hp ?? DEFAULT_CONFIG.hp, ...(plain ? { effects: undefined } : {}) }), seed, ['p1', 'p2']);
   if (!created.ok) throw new Error(`configuração inválida: ${created.error.message}`);
 
   record.gameNo += 1;
-  const opens = record.gameNo === 1;
   record.status = 'PLAYING';
   record.outcome = null;
   for (const seat of record.seats) {

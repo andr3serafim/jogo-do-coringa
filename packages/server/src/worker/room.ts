@@ -287,9 +287,10 @@ export class Room extends DurableObject<Env> {
     hp?: number,
     look?: LookInput,
     account?: string,
+    novice?: boolean,
   ): Promise<RpcResult<CreateRoomResponse, 'EXISTS' | 'BAD_NICKNAME'>> {
     return this.#enter(async (core, now) => {
-      const result = await core.create(code, nickname, now, hp, look, account);
+      const result = await core.create(code, nickname, now, hp, look, account, novice);
       await this.#apply(core, result.effects);
       if (result.ok) this.#askCard(code, 'p1', account);
       return result.ok ? { ok: true, value: result.value } : { ok: false, error: result.error };
@@ -313,9 +314,10 @@ export class Room extends DurableObject<Env> {
     nickname: string,
     look?: LookInput,
     account?: string,
+    novice?: boolean,
   ): Promise<RpcResult<JoinRoomResponse, 'NOT_FOUND' | 'FULL' | 'BAD_NICKNAME'>> {
     return this.#enter(async (core, now) => {
-      const result = await core.join(nickname, this.sockets(), now, look, account);
+      const result = await core.join(nickname, this.sockets(), now, look, account, novice);
       await this.#apply(core, result.effects);
       if (result.ok) this.#askCard(core.record!.code, result.value.playerId as SeatId, account);
       return result.ok ? { ok: true, value: result.value } : { ok: false, error: result.error };

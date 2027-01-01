@@ -93,6 +93,9 @@ const RULES_DIGESTS: Record<number, string> = {
   // mais, de qualquer origem, entra no lugar da última e reativa o Absoluto. As onze partidas foram regravadas; mudou 1 snapshot (random-0, a única
   // com Ataque Absoluto e jogo depois dele), e nela o vencedor trocou.
   27: 'fb0a5e316b56e1751869e490c1407d102b67300f394307474da473ff3ff631bc',
+  // 28 (autor em 2026-12-31): os cinco efeitos dos pares da mão (`effects`), e os bots que os lançam. As onze partidas foram regravadas; mudaram 7
+  // snapshots (greedy-1, greedy-3, turtle-1, random-0, random-1, sem-selvagens e random-tudo-desligado), e o vencedor trocou só em turtle-1.
+  28: 'b565984a9f04bfaf6fabcfb316ec067163927bcbc2e0bfd74aaf876bd1390d82',
 };
 
 const GOLDEN_DIR = new URL('./__snapshots__/golden/', import.meta.url);

@@ -100,7 +100,7 @@ describe('jogar online: criar sala', () => {
     await user.click(screen.getByRole('button', { name: 'Criar sala' }));
 
     // Sem mexer na vida inicial, vai a do convite (300).
-    expect(api.create).toHaveBeenCalledExactlyOnceWith('Duda', 300);
+    expect(api.create).toHaveBeenCalledExactlyOnceWith('Duda', 300, undefined, true);
     expect(window.location.pathname).toBe(`/s/${CODE}`);
     // Sem apelido guardado nem tutorial, é a primeira partida: a mesa vem com as dicas.
     expect(loadSeat(store, CODE)).toEqual({ token: TOKEN, playerId: 'p1', nickname: 'Duda', owner: null, guided: true });
@@ -115,7 +115,7 @@ describe('jogar online: criar sala', () => {
     await user.click(within(group).getByRole('radio', { name: '800' }));
     await fill(user, 'Seu apelido', 'Duda');
     await user.click(screen.getByRole('button', { name: 'Criar sala' }));
-    expect(api.create).toHaveBeenCalledExactlyOnceWith('Duda', 800);
+    expect(api.create).toHaveBeenCalledExactlyOnceWith('Duda', 800, undefined, true);
   });
 
   it('a aparência (decks e raças, fatia 3): com a preferência fora do padrão, ela vai junto na criação', async () => {
@@ -126,7 +126,7 @@ describe('jogar online: criar sala', () => {
     render(<PlayOnline api={api} store={store} />);
     await fill(user, 'Seu apelido', 'Duda');
     await user.click(screen.getByRole('button', { name: 'Criar sala' }));
-    expect(api.create).toHaveBeenCalledExactlyOnceWith('Duda', 300, { deck: 'bestiario', race: 'egipcio' });
+    expect(api.create).toHaveBeenCalledExactlyOnceWith('Duda', 300, { deck: 'bestiario', race: 'egipcio' }, true);
   });
 
   it('com a aparência no Cordel (o padrão) guardada, a criação é a de sempre (sem aparência)', async () => {
@@ -137,7 +137,7 @@ describe('jogar online: criar sala', () => {
     render(<PlayOnline api={api} store={store} />);
     await fill(user, 'Seu apelido', 'Duda');
     await user.click(screen.getByRole('button', { name: 'Criar sala' }));
-    expect(api.create).toHaveBeenCalledExactlyOnceWith('Duda', 300);
+    expect(api.create).toHaveBeenCalledExactlyOnceWith('Duda', 300, undefined, true);
   });
 
   it('lembra o apelido da última vez', () => {

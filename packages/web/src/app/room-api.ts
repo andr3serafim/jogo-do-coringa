@@ -21,10 +21,10 @@ import { fetchVersion } from './health.ts';
 import { fetchXpTable } from './xp-table.ts';
 
 export interface RoomApi {
-  /** Cria a sala; `hp` é a vida inicial escolhida (sem ele, a padrão); `look`, a aparência de quem cria (fora do padrão, fatia 3). */
-  create(nickname: string, hp?: number, look?: Look): Promise<CreateRoomResponse>;
+  /** Cria a sala; `hp` é a vida inicial escolhida (sem ele, a padrão); `look`, a aparência de quem cria (fora do padrão, fatia 3); `novice`, quem nunca jogou. */
+  create(nickname: string, hp?: number, look?: Look, novice?: boolean): Promise<CreateRoomResponse>;
   /** Entra na sala; `look` é a aparência de quem entra (fora do padrão, fatia 3). */
-  join(code: string, nickname: string, look?: Look): Promise<JoinRoomResponse>;
+  join(code: string, nickname: string, look?: Look, novice?: boolean): Promise<JoinRoomResponse>;
   info(code: string): Promise<RoomInfoResponse>;
   /** A versão publicada, de `/api/health` (spec §2.4); `null` se não deu para saber. Opcional: os falsos de teste não têm. */
   version?: () => Promise<string | null>;
@@ -102,8 +102,8 @@ export function createRoomApi({ store, server, makeClient, fetchImpl, login }: R
   const origin = server ?? window.location.origin;
   const build = makeClient ?? ((options: RoomClientOptions): RoomConnection => new ReopenableClient(options));
   return {
-    create: async (nickname, hp, look) => createRoom(origin, nickname, fetchImpl, hp, look, (await login?.()) ?? undefined),
-    join: async (code, nickname, look) => joinRoom(origin, code, nickname, fetchImpl, look, (await login?.()) ?? undefined),
+    create: async (nickname, hp, look, novice) => createRoom(origin, nickname, fetchImpl, hp, look, (await login?.()) ?? undefined, novice),
+    join: async (code, nickname, look, novice) => joinRoom(origin, code, nickname, fetchImpl, look, (await login?.()) ?? undefined, novice),
     info: (code) => roomInfo(origin, code, fetchImpl),
     version: () => fetchVersion(origin, fetchImpl),
     xpTable: () => fetchXpTable(origin, fetchImpl),

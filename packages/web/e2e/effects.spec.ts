@@ -1,6 +1,6 @@
 // Os cinco efeitos na mesa de verdade (spec 2026-12-31-efeitos-rpg), no PC e no celular. As marcas, o gelo e as cartas que a Morte baixou vêm de
 // `fixtures/efeitos.json`: uma partida do simulador (semente `efeitos-633`, robôs que lançam tudo o que podem) em que, no passo 117, um lado tem os
-// cinco ativos, com as duas fileiras no gelo, e o outro, dois. O lançamento é no treino, que o build do E2E abre com os efeitos (`?efeitos`).
+// cinco ativos, com as duas fileiras no gelo, e o outro, dois. O lançamento é no treino.
 import { expect, test, type Page } from '@playwright/test';
 import { fixtureGames } from './fixtures.ts';
 import { actionBar, axe, expectNoHorizontalScroll, failOnConsoleErrors, openAt, playUntil, roundNumber } from './helpers.ts';
@@ -54,7 +54,7 @@ test.describe('no celular', () => {
 
   test('lançar o Veneno: o Ás oferece, a marca aparece no campo dele, e a dica diz o que faz', async ({ page }) => {
     const guard = failOnConsoleErrors(page);
-    await page.goto(`/treino?semente=${EFFECTS_E2E.seed}&nivel=medio&efeitos`);
+    await page.goto(`/treino?semente=${EFFECTS_E2E.seed}&nivel=medio`);
     const bar = actionBar(page);
     const ace = page.locator(`[data-mao] [data-card-id="${EFFECTS_E2E.ace}"]`);
     await playUntil(page, async (p) => (await roundNumber(p).catch(() => 0)) === EFFECTS_E2E.round && (await bar.getByRole('button', { name: /^Atacar/ }).isEnabled().catch(() => false)), {
@@ -70,11 +70,4 @@ test.describe('no celular', () => {
     await expectNoHorizontalScroll(page);
     guard.expectClean();
   });
-});
-
-test('sem `?efeitos`, o treino é o de hoje', async ({ page }) => {
-  await page.goto(`/treino?semente=${EFFECTS_E2E.seed}&nivel=medio`);
-  const attack = actionBar(page).getByRole('button', { name: /^Atacar/ });
-  await playUntil(page, async () => attack.isEnabled({ timeout: 500 }).catch(() => false), { timeoutMs: 100_000 });
-  await expect(page.locator('[data-efeito]')).toHaveCount(0);
 });

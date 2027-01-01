@@ -100,6 +100,8 @@ describe('esquemas do cliente', () => {
     expect(JoinRoomBodySchema.safeParse({ nickname: 'Ana' }).success).toBe(true);
     expect(JoinRoomBodySchema.safeParse({ nickname: 'a'.repeat(65) }).success).toBe(false);
     expect(JoinRoomBodySchema.safeParse({ nickname: 'Ana', extra: 1 }).success).toBe(false);
+    expect(JoinRoomBodySchema.safeParse({ nickname: 'Ana', novice: true }).success).toBe(true);
+    expect(CreateRoomBodySchema.safeParse({ nickname: 'Ana', novice: false }).success).toBe(false);
     expect(JoinRoomBodySchema.safeParse({ nickname: 'Ana', look: { deck: 'celestial', race: 'bufao' } }).success).toBe(true);
     // A vida é da sala: quem entra não a escolhe.
     expect(JoinRoomBodySchema.safeParse({ nickname: 'Ana', hp: 800 }).success).toBe(false);

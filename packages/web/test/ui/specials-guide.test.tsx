@@ -1,6 +1,7 @@
 // A consulta de ataques especiais na mesa (spec 2026-12-15-consulta-especiais): o carimbo ao lado da mão, sempre aceso na partida online e
-// no treino, abre a lista fixa das 7 combinações. Ele não manda jogada: o toque nele durante as batidas é dele (`data-sem-pulo`), e as cartas
+// no treino, abre a lista fixa das combinações. Ele não manda jogada: o toque nele durante as batidas é dele (`data-sem-pulo`), e as cartas
 // da mão seguem fora dessa exceção. O tutorial e o replay não o mostram (`tutorial.test.tsx`, `replay-screen.test.tsx`).
+import { EFFECT_RULES } from '@coringa/engine';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SPECIALS_GUIDE_SECTIONS, SPECIALS_GUIDE_WILD } from '../../src/model/specials-guide-copy.ts';
@@ -64,8 +65,8 @@ describe('a consulta de ataques especiais', () => {
     expect(button()).toBeInTheDocument();
   });
 
-  it('abre a lista das 7 combinações com o rodapé do Selvagem, e o Fechar fecha', async () => {
-    const m = mount(THEIRS, { training: 'medio' });
+  it('abre a lista das 13 combinações com o rodapé do Selvagem, e o Fechar fecha', async () => {
+    const m = mount({ ...THEIRS, config: { ...THEIRS.config, effects: EFFECT_RULES } }, { training: 'medio' });
     const dialog = await openGuide(m);
     for (const name of names) expect(within(dialog).getByRole('heading', { name })).toBeInTheDocument();
     expect(within(dialog).getByText(SPECIALS_GUIDE_WILD)).toBeInTheDocument();
@@ -73,6 +74,12 @@ describe('a consulta de ataques especiais', () => {
       await m.user.click(within(dialog).getByRole('button', { name: 'Fechar' }));
     });
     expect(screen.queryByRole('dialog', { name: 'Ataques especiais' })).not.toBeInTheDocument();
+  });
+
+  it('na partida sem os cinco efeitos, a parte deles não aparece', async () => {
+    const dialog = await openGuide(mount(THEIRS, { training: 'medio' }));
+    expect(within(dialog).queryByRole('heading', { name: 'Veneno' })).toBeNull();
+    expect(within(dialog).getByRole('heading', { name: 'Reflect' })).toBeInTheDocument();
   });
 
   it('durante as batidas, o toque no carimbo abre a consulta (não é engolido pelo pulo)', async () => {
@@ -97,7 +104,7 @@ describe('a moldura da consulta', () => {
     savePrefs(store, { ...DEFAULT_PREFS, ...prefs });
     render(
       <MenuThemeProvider store={store}>
-        <SpecialsGuideButton />
+        <SpecialsGuideButton effects />
       </MenuThemeProvider>,
     );
     fireEvent.click(button());

@@ -42,6 +42,11 @@ describe('os feitos', () => {
     ['Slot sem carta', event('LuckSlotEmpty', { player: 'p1' }), {}],
     ['Compra extra ganha', event('ExtraDrawEarned', { player: 'p1' }), { extraDrawsEarned: 1 }],
     ['Compra extra usada', event('ExtraDrawn', { player: 'p1' }), { extraDraws: 1 }],
+    ['Veneno', event('EffectCast', { player: 'p1', target: 'p2', effect: 'POISON' }), { poisons: 1 }],
+    ['Morte', event('EffectCast', { player: 'p1', target: 'p2', effect: 'DEATH' }), { deaths: 1 }],
+    ['Silêncio', event('EffectCast', { player: 'p1', target: 'p2', effect: 'SILENCE' }), { silences: 1 }],
+    ['Congelamento', event('EffectCast', { player: 'p1', target: 'p1', effect: 'FREEZE', row: 'ATK' }), { freezes: 1 }],
+    ['Purificação', event('EffectCast', { player: 'p1', target: 'p1', effect: 'PURIFY' }), { purifications: 1 }],
   ])('%s', (_name, one, change) => {
     expect(counted(one)).toEqual({ p1: { ...emptyFeats(500), ...change }, p2: emptyFeats(500) });
   });

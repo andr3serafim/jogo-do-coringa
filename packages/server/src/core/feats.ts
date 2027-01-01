@@ -2,7 +2,7 @@
  * Os feitos de cada um na partida (progressão §12.3), contados a cada passo a partir dos eventos do motor, e o golpe final. O que não for
  * contado aqui não terá volta: na dúvida entre dois sentidos, há dois contadores.
  */
-import type { GameEvent, GameResult, GameState } from '@coringa/engine';
+import type { EffectName, GameEvent, GameResult, GameState } from '@coringa/engine';
 import type { FinalBlow } from '@coringa/protocol';
 import type { SeatId } from './types.ts';
 
@@ -32,6 +32,12 @@ export interface Feats {
   luckSlots: number;
   extraDrawsEarned: number;
   extraDraws: number;
+  /** Os efeitos lançados (regras 28), um contador para cada: Veneno, Morte, Silêncio, Congelamento e Purificação. */
+  poisons: number;
+  deaths: number;
+  silences: number;
+  freezes: number;
+  purifications: number;
   /** A menor vida e a maior desvantagem, medidas depois de cada passo. Abaixo de zero vale zero. */
   lowestHp: number;
   largestDeficit: number;
@@ -60,6 +66,11 @@ export function emptyFeats(hp: number): Feats {
     luckSlots: 0,
     extraDrawsEarned: 0,
     extraDraws: 0,
+    poisons: 0,
+    deaths: 0,
+    silences: 0,
+    freezes: 0,
+    purifications: 0,
     lowestHp: hp,
     largestDeficit: 0,
   };
@@ -81,6 +92,15 @@ const COUNTERS = {
   ExtraDrawn: 'extraDraws',
 } as const satisfies Partial<Record<GameEvent['type'], keyof Feats>>;
 
+/** O contador de cada efeito lançado. */
+const CASTS = {
+  POISON: 'poisons',
+  DEATH: 'deaths',
+  SILENCE: 'silences',
+  FREEZE: 'freezes',
+  PURIFY: 'purifications',
+} as const satisfies Record<EffectName, keyof Feats>;
+
 const isCounter = (event: GameEvent): event is Extract<GameEvent, { type: keyof typeof COUNTERS }> => event.type in COUNTERS;
 
 function countEvent(feats: SeatFeats, event: GameEvent): void {
@@ -99,6 +119,9 @@ function countEvent(feats: SeatFeats, event: GameEvent): void {
     }
     case 'SpecialResurrected':
       if (event.outcome !== 'RETURNED') feats[event.player as SeatId].specialResurrections += 1;
+      return;
+    case 'EffectCast':
+      feats[event.player as SeatId][CASTS[event.effect]] += 1;
       return;
     default:
       if (isCounter(event)) feats[event.player as SeatId][COUNTERS[event.type]] += 1;

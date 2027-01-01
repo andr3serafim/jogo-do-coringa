@@ -436,9 +436,9 @@ describe('fim de partida: Ver a mesa e Desafiar outro amigo', () => {
   it('com o replay de uma partida virada, "Desafiar outro amigo" leva por quanto a pessoa perdia', async () => {
     const m = mount();
     act(() => m.connection.emit({ type: 'replay', replay: { t: 'replay', gameNo: 1, replay: realReplay('historia-13') } }));
-    expect(await screen.findByText(/^Você perdia por 80\./)).toBeInTheDocument();
+    expect(await screen.findByText(/^Você perdia por 49\./)).toBeInTheDocument();
     await m.user.click(within(endDialog('Você venceu')).getByRole('button', { name: 'Desafiar outro amigo' }));
-    expect(m.onNewRoom).toHaveBeenCalledExactlyOnceWith(80);
+    expect(m.onNewRoom).toHaveBeenCalledExactlyOnceWith(49);
   });
 
   it('sem onNewRoom, o botão "Desafiar outro amigo" não existe', () => {
@@ -1020,7 +1020,7 @@ describe('menu da partida', () => {
       const headings = within(rules)
         .getAllByRole('heading', { level: 3 })
         .map((h) => h.textContent);
-      expect(headings).toEqual(['Objetivo', 'Rodadas', 'O ataque', 'Cartas especiais', 'Janela de reação', 'Combos', 'Fim da partida']);
+      expect(headings).toEqual(['Objetivo', 'Rodadas', 'O ataque', 'Cartas especiais', 'Efeitos', 'Janela de reação', 'Combos', 'Fim da partida']);
       expect(within(rules).getByText(/Zere a vida do Coringa do oponente/)).toBeInTheDocument();
       expect(within(rules).getByText(/Juízo Final \(4 K na Guarda\)/)).toBeInTheDocument();
     });

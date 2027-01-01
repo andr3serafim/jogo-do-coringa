@@ -83,7 +83,7 @@ export default defineConfig({
     url: `http://${HOST}:${PORT}/api/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
-    env: { WRANGLER_SEND_METRICS: 'false', VITE_EFEITOS: '1' },
+    env: { WRANGLER_SEND_METRICS: 'false' },
     stdout: process.env.CI ? 'pipe' : 'ignore',
     stderr: 'pipe',
   },

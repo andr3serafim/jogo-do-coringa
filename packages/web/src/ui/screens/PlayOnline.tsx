@@ -107,7 +107,7 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
       const sent = sentLook(loadPrefs(store).look ?? DEFAULT_LOOK);
       // De quem é o assento: a conta de quando o pedido saiu, que é a que o servidor vê.
       const owner = controller?.getSnapshot()?.id ?? null;
-      const room = await (sent === undefined ? api.create(valid, hp) : api.create(valid, hp, sent));
+      const room = await (novice ? api.create(valid, hp, sent, true) : sent === undefined ? api.create(valid, hp) : api.create(valid, hp, sent));
       keep({ nickname: valid });
       saveSeat(store, room.code, { token: room.token, playerId: room.playerId, nickname: valid, owner, ...(novice ? { guided: true } : {}) });
       if (challenge !== null) keepComeback(room.code, challenge);

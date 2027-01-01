@@ -206,7 +206,7 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
       const sent = sentLook(loadPrefs(store).look ?? DEFAULT_LOOK);
       // De quem é o assento: a conta de quando o pedido saiu, que é a que o servidor vê.
       const owner = controller?.getSnapshot()?.id ?? null;
-      const joined = await (sent === undefined ? api.join(code, valid) : api.join(code, valid, sent));
+      const joined = await (novice ? api.join(code, valid, sent, true) : sent === undefined ? api.join(code, valid) : api.join(code, valid, sent));
       const seat: SeatSession = { token: joined.token, playerId: joined.playerId, nickname: valid, owner, ...(novice ? { guided: true } : {}) };
       keep({ nickname: valid });
       saveSeat(store, code, seat);

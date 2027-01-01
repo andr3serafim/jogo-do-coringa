@@ -5,7 +5,7 @@ import { applyAction, createGame, type GameEvent, type GameState, type PlayerId,
 import type { OutcomeNames } from './copy.ts';
 import { lifeChange } from './effects.ts';
 
-type StrokeKind = 'golpe' | 'absoluto' | 'roubo' | 'reflect' | 'cura';
+type StrokeKind = 'golpe' | 'absoluto' | 'roubo' | 'reflect' | 'veneno' | 'cura';
 
 /** Um lance que mexeu na vida: quem o deu e em que rodada. */
 export interface Stroke {
@@ -48,20 +48,23 @@ const other = (id: PlayerId): PlayerId => (id === 'p1' ? 'p2' : 'p1');
 function strokesOf(events: readonly GameEvent[], round: number): Stroke[] {
   const strokes: Stroke[] = [];
   const absolute = events.some((event) => event.type === 'AbsoluteAttack');
+  let at = round;
   for (const event of events) {
+    // O Veneno age no começo da rodada que este passo abriu.
+    if (event.type === 'RoundStarted') at = event.round;
     const change = lifeChange(event);
     if (change === null) continue;
     const swing = Math.abs(change.delta);
     if (change.delta < 0) {
-      const kind = event.type === 'StealDamage' ? 'roubo' : event.type === 'ReflectTriggered' ? 'reflect' : absolute ? 'absoluto' : 'golpe';
-      strokes.push({ by: other(change.player), kind, value: swing, damage: swing, swing, round });
+      const kind = event.type === 'PoisonTicked' ? 'veneno' : event.type === 'StealDamage' ? 'roubo' : event.type === 'ReflectTriggered' ? 'reflect' : absolute ? 'absoluto' : 'golpe';
+      strokes.push({ by: other(change.player), kind, value: swing, damage: swing, swing, round: at });
       continue;
     }
     const steal = event.type === 'Healed' && event.source === 'STEAL';
     const last = strokes.at(-1);
     // O Roubo de vida (regras 27) é do mesmo lance do golpe que o deu.
     if ((steal && last?.kind === 'roubo') || (event.type === 'LifeStolen' && last?.by === event.player)) last!.swing += swing;
-    else strokes.push({ by: change.player, kind: steal ? 'roubo' : 'cura', value: swing, damage: 0, swing, round });
+    else strokes.push({ by: change.player, kind: steal ? 'roubo' : 'cura', value: swing, damage: 0, swing, round: at });
   }
   return strokes;
 }
@@ -126,6 +129,7 @@ const STROKE: Record<StrokeKind, { noun: string; feminine?: true }> = {
   absoluto: { noun: 'Ataque Absoluto' },
   roubo: { noun: 'Roubo' },
   reflect: { noun: 'Reflect' },
+  veneno: { noun: 'Veneno' },
   cura: { noun: 'cura', feminine: true },
 };
 

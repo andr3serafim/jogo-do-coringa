@@ -1,5 +1,8 @@
 import type { ConfigError, PlayerId, RulesConfig, TurnBuffs } from './types.ts';
 
+/** Os números dos cinco efeitos (regras 28, spec 2026-12-31-efeitos-rpg). Também servem de texto à interface, onde a config da partida não chega. */
+export const EFFECT_RULES = { poison: { damage: 50, rounds: 3 }, death: { rounds: 5 }, silence: { turns: 2 }, freeze: { rounds: 3 } } as const satisfies RulesConfig['effects'];
+
 export const DEFAULT_CONFIG: RulesConfig = {
   hp: 500,
   rowLimit: 8,
@@ -49,13 +52,9 @@ export const DEFAULT_CONFIG: RulesConfig = {
   extraDrawWindow: true,
   // Regras 27 (autor em 2026-12-28): o Roubo de vida depois do Ataque Absoluto, e o J ou a Q a mais que reativa o Absoluto.
   lifeSteal: { base: 20, perKing: 10 },
+  // Regras 28 (autor em 2026-12-31): Veneno, Morte, Silêncio, Congelamento e Purificação, com pares da mão.
+  effects: EFFECT_RULES,
 };
-
-/**
- * Os números dos efeitos na regra aprovada (spec 2026-12-31-efeitos-rpg). Fora do padrão por enquanto: só entram na partida de quem os passa em
- * `effects`.
- */
-export const EFFECT_RULES = { poison: { damage: 50, rounds: 3 }, death: { rounds: 5 }, silence: { turns: 2 }, freeze: { rounds: 3 } } as const satisfies RulesConfig['effects'];
 
 export type ConfigOverrides = Partial<Omit<RulesConfig, 'deck'>> & {
   deck?: Partial<RulesConfig['deck']>;

@@ -165,9 +165,9 @@ describe('/tutorial: a rota e a partida', () => {
     const { rooms, options } = await openTutorial();
     expect(rooms).toHaveLength(1);
     expect(options).toHaveLength(1);
-    expect(options[0]).toMatchObject({ seed: TUTORIAL_SEED, level: 'facil' });
+    expect(options[0]).toMatchObject({ seed: TUTORIAL_SEED, level: 'facil', effects: false });
     // É a mesma mão de um treino aberto direto na semente do tutorial.
-    const direct = new localRoomModule.LocalRoom({ seed: TUTORIAL_SEED, level: 'facil', now: () => 0, setTimer: () => 0, clearTimer: () => undefined });
+    const direct = new localRoomModule.LocalRoom({ seed: TUTORIAL_SEED, level: 'facil', effects: false, now: () => 0, setTimer: () => 0, clearTimer: () => undefined });
     direct.connect();
     expect(rooms[0]!.state!.view.self.pending.map((card) => card.id)).toEqual(direct.state!.view.self.pending.map((card) => card.id));
     direct.close();

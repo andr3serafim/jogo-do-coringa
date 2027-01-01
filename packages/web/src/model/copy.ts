@@ -1080,6 +1080,17 @@ export const RULES_SECTIONS: readonly RulesSection[] = [
     ],
   },
   {
+    title: 'Efeitos',
+    items: [
+      'Cinco pares da mão, lançados no seu turno, antes de atacar. As duas cartas vão ao cemitério, ninguém pode reagir e o J e a Q do par não contam no limite da iniciativa. O Selvagem faz o A, o J ou a Q, nunca o K. Lançar de novo renova o prazo, sem somar, e efeitos diferentes convivem. O escudo da Defesa Absoluta barra o Veneno, a Morte e o Silêncio que chegam; o que já estava ativo continua.',
+      'Veneno (A + J): o oponente perde 50 de vida no começo de cada uma das 3 rodadas de Ataque seguintes. O K não segura, a vida dele para em 1 e o dano não conta para a iniciativa.',
+      'Morte (K + J): no começo de cada uma das 5 rodadas de Ataque seguintes, cada numérica das duas fileiras do oponente perde 1, também as que entraram depois. A que chega a 0 vai ao cemitério, sem curar, e volta ao valor da face. Quando o efeito acaba, as outras ficam com o valor que têm. Trinca, quadra ou quina nascida da queda não dá prêmio.',
+      'Silêncio (K + Q): por 2 turnos dele, o oponente fica sem os combos de 2 cartas ou mais, também na reação, e sem os dois Absolutos. Ás, J, Q e K sozinhos, Sacrifício, Juízo Final, Purificação, Ressurreição, Compra extra e Slot da Sorte seguem livres. O Ataque Absoluto armado e a 4ª Q esperam o fim. Defender conta como turno, menos se ele já tinha escolhido Defender quando o Silêncio chegou.',
+      'Congelamento (A + Q): por 3 rodadas de Ataque, com a atual, nenhuma carta sai da fileira sua que você escolher: nem a da frente depois do ataque, nem por Roubo ou Devastação. As especiais seguem expostas. Com a fileira cheia, a carta nova vai para a outra; com a outra também cheia, entra no lugar da última dela; com as duas congeladas e cheias, vai ao cemitério. O gelo não protege da Morte: a carta em 0 fica, sem valor, e sai quando ele acaba.',
+      'Purificação (A + K): tira de você o Veneno, a Morte e o Silêncio de uma vez, também em silêncio. Só vale com algum deles ativo. A vida perdida e os valores que caíram não voltam.',
+    ],
+  },
+  {
     title: 'Janela de reação',
     items: [
       'Abre para o oponente quando você declara ataque, joga K ou lança uma Devastação, mesmo que ele não tenha resposta.',

@@ -1,4 +1,4 @@
-// A semente do E2E dos efeitos (`EFFECTS_E2E`), pela sala do treino de verdade com eles ligados. Se uma regra ou o bot mudar e ela deixar de valer,
+// A semente do E2E dos efeitos (`EFFECTS_E2E`), pela sala do treino de verdade. Se uma regra ou o bot mudar e ela deixar de valer,
 // procure outra com `findEffectsSeed`.
 import { legalActions, type Action } from '@coringa/engine';
 import { describe, expect, it } from 'vitest';
@@ -20,7 +20,6 @@ function findPoison(seed: string) {
       const [ace, jack] = cast.cardIds;
       return { round: view.round, ace, jack };
     },
-    { effects: true },
   );
 }
 

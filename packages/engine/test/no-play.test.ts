@@ -37,6 +37,17 @@ function candidates(s: GameState, who: PlayerId, card: SpecialCard): Action[] {
     const [first, second] = player(s, who).hand.filter((other) => other.id !== card.id && (other.kind === 'A' || other.kind === 'WILD'));
     if (first && second) actions.push({ type: 'FUSE_ACES', aceIds: [card.id, first.id, second.id] });
   }
+  // Regras 28: os pares dos efeitos, escritos aqui e não lidos do motor. Só os que têm as letras certas: cada candidato custa uma cópia do estado.
+  const makes = (c: SpecialCard, role: string) => c.kind === role || (c.kind === 'WILD' && role !== 'K');
+  for (const other of player(s, who).hand.filter((c) => c.id !== card.id)) {
+    for (const [effect, one, two] of [['POISON', 'A', 'J'], ['DEATH', 'K', 'J'], ['SILENCE', 'K', 'Q'], ['FREEZE', 'A', 'Q'], ['PURIFY', 'A', 'K']] as const) {
+      const pair = makes(card, one) && makes(other, two) ? [card, other] : makes(other, one) && makes(card, two) ? [other, card] : null;
+      if (pair === null) continue;
+      const cardIds = pair.map((c) => c.id) as [string, string];
+      if (effect === 'FREEZE') for (const row of ['ATK', 'DEF'] as const) actions.push({ type: 'CAST_EFFECT', effect, cardIds, row });
+      else actions.push({ type: 'CAST_EFFECT', effect, cardIds });
+    }
+  }
   return actions;
 }
 
@@ -136,7 +147,7 @@ describe('noPlayReason: por que a carta da mão não tem jogada (B2)', () => {
   });
 
   it('na regra anterior, a mesma trinca deixa os Ases sem alvo e o Selvagem sem papel', () => {
-    const s = setup({ config: { resurrectSameTurn: false }, p1: {
+    const s = setup({ config: { resurrectSameTurn: false, effects: undefined }, p1: {
       hand: ['A', 'A', 'W'],
       attackBuffs: ['J', 'J', 'J', 'J'],
       defenseBuffs: ['Q', 'Q', 'Q', 'Q'],

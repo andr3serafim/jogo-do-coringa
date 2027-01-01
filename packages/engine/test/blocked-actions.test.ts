@@ -25,18 +25,19 @@ describe('blockedActions: jogadas que só uma regra barra', () => {
     expect(blocked(s).filter((b) => b.action.type === 'PLAY_J').map((b) => b.reason)).toEqual(['BUFF_LIMIT', 'BUFF_LIMIT']);
   });
 
-  it('sob a Defesa Absoluta na fase principal: Armadilha, Sacrifício, Roubo e Devastação', () => {
+  it('sob a Defesa Absoluta na fase principal: Armadilha, Sacrifício, Roubo, Devastação e os efeitos lançados no oponente', () => {
     const s = setup({
       p1: { hand: ['K', 'J', 'Q', 'A'] },
       p2: { absoluteDefense: true, attack: [5], defense: [6], attackBuffs: ['J'], defenseBuffs: ['Q'], guard: 1 },
     });
     const list = blocked(s);
-    expect(new Set(list.map((b) => b.action.type))).toEqual(new Set(['TRAP', 'SACRIFICE', 'STEAL', 'DEVASTATE']));
+    expect(new Set(list.map((b) => b.action.type))).toEqual(new Set(['TRAP', 'SACRIFICE', 'STEAL', 'DEVASTATE', 'CAST_EFFECT']));
     expect(new Set(list.map((b) => b.reason))).toEqual(new Set(['TARGET_PROTECTED']));
   });
 
-  it('sob a Defesa Absoluta sem nada para mirar, nada é barrado: falta de alvo não é regra que barra', () => {
-    expect(blocked(setup({ p1: { hand: ['K', 'J', 'Q', 'A'] }, p2: { absoluteDefense: true } }))).toEqual([]);
+  it('sob a Defesa Absoluta sem nada para mirar, só os efeitos são barrados: falta de alvo não é regra que barra, e eles não miram carta', () => {
+    const list = blocked(setup({ p1: { hand: ['K', 'J', 'Q', 'A'] }, p2: { absoluteDefense: true } }));
+    expect(list.map(({ action }) => (action.type === 'CAST_EFFECT' ? action.effect : action.type)).sort()).toEqual(['DEATH', 'POISON', 'SILENCE']);
   });
 
   it('na janela de reação sob a Defesa Absoluta do atacante, a Armadilha fica barrada', () => {

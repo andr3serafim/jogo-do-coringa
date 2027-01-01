@@ -1,7 +1,6 @@
 # Os cinco efeitos: Veneno, Morte, Silêncio, Congelamento e Purificação
 
-Pedido do autor, 2026-12-30; regra aprovada por ele em 2026-12-31, e as artes também. Chave `effects` da configuração, **desligada** por enquanto: o motor
-já sabe jogar os cinco, e nenhuma partida os oferece. Ligá-los é uma entrega à parte, com `RULES_VERSION` e `PROTOCOL_VERSION` novos.
+Pedido do autor, 2026-12-30; regra aprovada por ele em 2026-12-31, e as artes também. Chave `effects` da configuração, ligada no padrão pelas regras 28.
 
 ## A regra
 
@@ -64,13 +63,15 @@ gelo do oponente não é com ela.
   caiu guarda o valor da face em `printed`. Ação `CAST_EFFECT`, com `cardIds` na ordem de `EFFECT_PAIR`.
 - A ordem do tempo: no começo do Ataque, o Veneno dos dois, depois a Morte e só então a escolha da ordem; no fim do turno, o Silêncio; no fim da rodada, o
   gelo.
-- Sem a chave, o jogo é o de antes: as partidas de referência não mudam. Salas em andamento e replays guardam a configuração deles.
+- Sem a chave, o jogo é o de antes. Salas em andamento e replays guardam a configuração deles.
 - A interface não decide regra: pergunta a `legalActions` e a `blockedActions` (motivo novo, `SILENCED`).
 
 ## Decisões de quem joga com ela
 
 - **O tutorial fica sem efeitos:** o 2º Equipar dele dá A + J, e o botão do Veneno apareceria no meio da lição do Ás.
-- **A contagem de feitos começa no dia em que os efeitos ligarem.** Nenhuma conquista nova por ora.
+- **A primeira partida por link também, quando um dos dois nunca jogou:** o navegador dele o diz ao criar ou entrar (`novice`), e a revanche já tem os
+  efeitos.
+- **A contagem de feitos começou no dia em que os efeitos ligaram** (`feats.ts`). Nenhuma conquista nova por ora.
 
 ## Equilíbrio medido
 
