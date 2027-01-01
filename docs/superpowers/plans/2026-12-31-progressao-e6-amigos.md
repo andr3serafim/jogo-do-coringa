@@ -45,7 +45,7 @@ Os textos que valem são os do protótipo, em `app.tsx`. **Copie, não reinvente
 
 ## O que falta o autor aprovar
 
-O protótipo não mostrou estes. **Os itens 1 a 9 foram aprovados pelo autor em 31/12/2026; faltam os itens 10 a 12.** **Os quatro primeiros viram regra no banco: a sessão da Entrega 1 abre por eles, antes da migração.** A da Entrega 2 abre pelos itens 5 a 9, e a da Entrega 3, pelos outros.
+O protótipo não mostrou estes. **Os itens 1 a 9 foram aprovados pelo autor em 31/12/2026, e os itens 10 a 12, em 01/01/2027.** **Os quatro primeiros viram regra no banco: a sessão da Entrega 1 abre por eles, antes da migração.** A da Entrega 2 abre pelos itens 5 a 9, e a da Entrega 3, pelos outros.
 
 | # | O quê | Recomendação |
 |---|---|---|
@@ -63,6 +63,11 @@ O protótipo não mostrou estes. **Os itens 1 a 9 foram aprovados pelo autor em 
 | 12 | Aviso durante a Busca | Aparece: aceitar sai da fila |
 
 **Não entra:** conversa entre amigos, ver quem está jogando, ranking de amigos, pedido de comida (E8), aviso fora do jogo.
+
+**Decidido também em 01/01/2027, na abertura da Entrega 3:**
+
+- **O título "Quem Ri por Último" sai da coleção no perfil do amigo** enquanto quem olha não ganhou a conquista secreta que o dá. Em uso, continua na fita do palco: todo oponente já o vê.
+- **Desbloquear apaga também a recusa antiga.** O pedido parado do outro volta à lista, um novo chega, e ele não percebe nada.
 
 ## Regras que valem em toda tarefa
 
