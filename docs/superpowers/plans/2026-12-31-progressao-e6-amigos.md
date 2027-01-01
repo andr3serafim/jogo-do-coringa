@@ -15,7 +15,7 @@ descobre o oponente pelo recibo que o servidor do jogo já grava. O convite abre
 
 | Entrega | O que põe no ar | Tarefas |
 |---|---|---|
-| **1. Banco** | Código, busca, pedidos, amizades, bloqueios, limites, perfil e o fim da partida. **Feita em 31/12/2026:** no banco de verdade, pela migração `20261231195652`, e desligada | 1 a 6 |
+| **1. Banco** | Código, busca, pedidos, amizades, bloqueios, limites, perfil e o fim da partida. **Feita em 31/12/2026:** no banco de verdade, pela migração `20261231195652`, ligada com a Entrega 2 | 1 a 6 |
 | **2. Telas** | Medalhão no Início, `/amigos`, adicionar, perfil e o botão no fim da partida. **Feita em 31/12/2026:** PR 166, no ar e ligada | 7 a 14 |
 | **3. Convite** | Desafiar um amigo, o aviso dentro do jogo e "Caio aceitou!" | 15 a 20 |
 
@@ -461,8 +461,9 @@ export function useGameFriend(snapshot: SessionSnapshot, options: { me: PlayerId
 - Recusar: quem pediu continuou a ler "Enviado hoje". Bloquear: a busca do bloqueado devolveu, letra por letra, a mesma tela de um código que não existe, e o pedido antigo seguiu como "Enviado hoje".
 - Uma sala por link, encerrada por desistência: o botão no fim dos dois lados, com o foco na Revanche. Um pediu, o outro pediu também, e os dois viraram amigos na hora.
 - "Achar pelo apelido" ligada achou a conta; desligada, "Ninguém apareceu".
-- Ficou só nos testes: o 101º amigo, os 20 pedidos do dia, as 100 buscas, a Busca com a chave ligada e o botão numa partida jogada até o fim.
-- No fim, o banco ficou sem amizade, pedido vivo, bloqueio nem chave ligada.
+- Ficou só nos testes: bloquear quem já é amigo, gerar outro código, o link aberto sem conta, o 101º amigo, os 20 pedidos do dia, as 100 buscas, a Busca com a chave ligada e o botão numa partida jogada até o fim.
+- No fim, o banco ficou sem amizade, pedido vivo, bloqueio nem chave ligada. A recusa fica guardada por 30 dias, como é a regra, mesmo com o pedido cancelado e o
+  bloqueio desfeito: nesse prazo, um pedido da conta recusada não chega. Por isso, "Fulano pode te pedir amizade de novo.", ao desbloquear, só vale de todo para quem não tinha sido recusado. Decidir na Entrega 3, junto da migração.
 
 ---
 
