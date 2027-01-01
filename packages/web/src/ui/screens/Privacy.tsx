@@ -19,7 +19,7 @@ export default function Privacy() {
         <p>De cada partida online que você joga com a conta, guardamos também um registro: contra quem foi, o resultado, como acabou, quando foi, quanto durou, a aparência que você usou e o que você fez nela, como quadras, roubos e Armadilhas. Dele saem o seu XP e o seu nível, que guardamos junto, com quanto cada partida valeu.</p>
         <p>De cada vitória no treino que vale XP, guardamos o dia, a hora e quanto ela valeu.</p>
         <p>Também os seus guizos, prêmios, conquistas e compras: quanto entrou ou saiu, por quê e quando, e cada Carta do dia que você virou.</p>
-        <p>Os seus amigos, os pedidos de amizade que você fez e recebeu, quem você bloqueou e o seu código de amigo. O pedido sem resposta some em 30&nbsp;dias.</p>
+        <p>Os seus amigos, os pedidos de amizade que você fez e recebeu, quem você bloqueou, os convites para jogar e o seu código de amigo. O pedido sem resposta some em 30&nbsp;dias.</p>
         <p>Também quem pode te achar: pelo apelido, e depois de uma partida da Busca. As duas chaves começam desligadas.</p>
         <p>As cartas que o jogo manda ao seu correio, com os presentes, e quando você as leu. Se a sua conta for bloqueada, guardamos também quando e por quê.</p>
         <p>O apelido da conta é só seu. Se você trocar, guardamos também o antigo, e por 30&nbsp;dias ninguém mais pode usá-lo.</p>
@@ -43,7 +43,7 @@ export default function Privacy() {
         <p>Uma vez por semana, guardamos uma cópia de segurança, trancada com senha, no GitHub, que pode mantê-la fora do Brasil. Cada cópia é apagada depois de 8&nbsp;semanas.</p>
       </MenuPanel>
       <MenuPanel title="Como apagar" order={5}>
-        <p>As partidas, em “Partidas anteriores”, uma a uma ou todas. Tudo de uma vez: no Início, toque na sua foto e em “Excluir conta”. É apagado na hora, e não dá para desfazer. Das cópias de segurança, some em até 8&nbsp;semanas. Você também sai da lista dos seus amigos, e os pedidos somem dos dois lados.</p>
+        <p>As partidas, em “Partidas anteriores”, uma a uma ou todas. Tudo de uma vez: no Início, toque na sua foto e em “Excluir conta”. É apagado na hora, e não dá para desfazer. Das cópias de segurança, some em até 8&nbsp;semanas. Você também sai da lista dos seus amigos, e os pedidos e convites somem dos dois lados.</p>
         <p>Apagar as “Partidas anteriores” não apaga o registro delas: ele só sai com a conta. No registro de quem jogou com você, a partida continua, sem dizer que era você.</p>
       </MenuPanel>
       <MenuPanel title="Contato" order={6}>

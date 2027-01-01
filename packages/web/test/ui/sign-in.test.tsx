@@ -168,12 +168,12 @@ describe('/privacidade', () => {
     const says = (name: string, ...parts: string[]) => {
       for (const part of parts) expect(screen.getByRole('region', { name })).toHaveTextContent(part);
     };
-    says('O que guardamos', 'Os seus amigos, os pedidos de amizade que você fez e recebeu, quem você bloqueou e o seu código de amigo. O pedido sem resposta some em 30 dias.');
+    says('O que guardamos', 'Os seus amigos, os pedidos de amizade que você fez e recebeu, quem você bloqueou, os convites para jogar e o seu código de amigo. O pedido sem resposta some em 30 dias.');
     says('O que guardamos', 'Também quem pode te achar: pelo apelido, e depois de uma partida da Busca. As duas chaves começam desligadas.');
     says('Para quê', 'Serve também para saber com quem você jogou, quando alguém pede amizade no fim da partida, e para contar as suas vitórias.');
     says('Quem vê', 'Quem você aceita como amigo vê, no seu perfil, o apelido, o nível, a patente, os decks, os Coringas, as molduras e os títulos que você tem e os que usa, as conquistas e quantas vitórias online você soma. Não vê a sua foto, o seu e-mail, as suas derrotas nem os seus guizos.');
     says('Quem vê', 'Quem tem o seu código, ou acha o seu apelido, se você deixar, vê só o apelido, o nível e a patente. Quem você bloqueia não te acha, e não fica sabendo.');
-    says('Como apagar', 'Você também sai da lista dos seus amigos, e os pedidos somem dos dois lados.');
+    says('Como apagar', 'Você também sai da lista dos seus amigos, e os pedidos e convites somem dos dois lados.');
   });
 
   it('fala das cartas, do bloqueio e da conta dos acessos, que também é de quem não tem conta', () => {
