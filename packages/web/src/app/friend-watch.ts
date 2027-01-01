@@ -41,6 +41,8 @@ export class FriendWatch {
   /** O número da última pergunta que saiu, e o da mais nova que já se resolveu. */
   #asked = 0;
   #answered = 0;
+  /** O número da última vez que a lista dos amigos contou os pedidos. */
+  #counted = 0;
   #askedAt = -Infinity;
   /** A última pergunta, no ar ou já respondida. */
   #asking: Promise<void> = Promise.resolve();
@@ -69,7 +71,8 @@ export class FriendWatch {
     const told: Told | null = answer === 'off' ? NO_FRIEND_NEWS : readNews(answer);
     if (told === null || this.#sync() !== owner || turn < this.#answered) return;
     this.#answered = turn;
-    this.#take(told);
+    // A lista contou os pedidos depois de esta pergunta sair; dos convites ela não fala, e os daqui servem.
+    this.#take(turn < this.#counted ? { ...told, requests: this.#told.requests } : told);
   }
 
   /** O mesmo; se alguém acabou de perguntar, é aquela resposta que serve. */
@@ -77,9 +80,11 @@ export class FriendWatch {
     return Date.now() - this.#askedAt >= SAME_MS ? this.refresh() : this.#asking;
   }
 
-  /** A tela dos amigos acabou de receber a lista: o medalhão já volta certo. Vale mais que toda pergunta que já saiu. */
+  /** A tela dos amigos acabou de receber a lista: o medalhão já volta certo. Só na contagem vale mais que toda pergunta que já saiu. */
   noteRequests(requests: number): void {
-    if (this.#sync() !== null) this.#note({ ...this.#told, requests });
+    if (this.#sync() === null) return;
+    this.#counted = ++this.#asked;
+    this.#take({ ...this.#told, requests });
   }
 
   /** As funções do convite. A resposta já acerta o quadro, e vale mais que toda pergunta que já saiu: ela pode ter lido o banco antes. */
