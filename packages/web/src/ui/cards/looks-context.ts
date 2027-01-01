@@ -48,10 +48,12 @@ export function usePortrait(): string | null {
 /** A arte desta carta no lugar onde ela está; `null` = a face de cordel (sem provedor, sem pacote, ou carta de cordel). */
 export function useCardArt(card: Card): CardArt | null {
   const { look, packs } = useContext(LooksContext);
-  const ref = artOf(card, look);
+  // A que a Morte baixou guarda a figura do valor da face: não há arte para o 1 nem para o 0.
+  const face = card.kind === 'NUM' && card.printed !== undefined ? { ...card, value: card.printed } : card;
+  const ref = artOf(face, look);
   if (ref === null) return null;
   const url = packs[ref.pack]?.[ref.key];
   const meta = ART_META[ref.pack][ref.key];
   if (url === undefined || meta === undefined) return null;
-  return { url, metal: meta.metal, tier: card.kind === 'NUM' ? tierOf(card.value) : RACE_TIER };
+  return { url, metal: meta.metal, tier: face.kind === 'NUM' ? tierOf(face.value) : RACE_TIER };
 }

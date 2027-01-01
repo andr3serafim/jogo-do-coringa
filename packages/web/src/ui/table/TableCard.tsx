@@ -2,8 +2,10 @@
 import type { Card as EngineCard } from '@coringa/engine';
 import { Card, type CardProps } from '../cards/Card.tsx';
 import { useTableUi } from './context.ts';
+import { DeathIcon } from './effect-icons.tsx';
+import './effects.css';
 
-type TableCardProps = Omit<CardProps, 'marked' | 'target' | 'onSelect' | 'tabIndex' | 'onSeen' | 'disabled'> & {
+type TableCardProps = Omit<CardProps, 'over' | 'marked' | 'target' | 'onSelect' | 'tabIndex' | 'onSeen' | 'disabled'> & {
   card: EngineCard;
   /** Carta da mão: o toque escolhe a carta (e não o alvo). */
   inHand?: boolean;
@@ -12,6 +14,21 @@ type TableCardProps = Omit<CardProps, 'marked' | 'target' | 'onSelect' | 'tabInd
   /** Carta da mão sem jogada agora, barrada por uma regra: o nome acessível diz. */
   barred?: boolean;
 };
+
+/** O que a Morte já tirou da numérica: as rachaduras, em três graus, e o selo com a caveira. O número grande segue o valor de agora. */
+function Fallen({ card }: { card: EngineCard }) {
+  if (card.kind !== 'NUM' || card.printed === undefined) return null;
+  const lost = card.printed - card.value;
+  const zero = lost === card.printed;
+  return (
+    <>
+      <span aria-hidden="true" className="carta-morte" data-grau={zero || lost >= 5 ? 3 : lost >= 3 ? 2 : 1} />
+      <span aria-hidden="true" data-caiu="" className="carta-caiu" data-zero={zero ? '' : undefined}>
+        <DeathIcon />−{lost}
+      </span>
+    </>
+  );
+}
 
 export function TableCard({ card, inHand = false, idle = false, barred = false, ...rest }: TableCardProps) {
   const ui = useTableUi();
@@ -44,6 +61,7 @@ export function TableCard({ card, inHand = false, idle = false, barred = false, 
       // (`tableTargets`, decisoes.md 2026-12-01 (11)): entra no Tab, e o foco vem a ele.
       tabIndex={!inHand && onSelect && targetNote === undefined ? -1 : undefined}
       onSeen={onSeen ? () => onSeen(card.id) : undefined}
+      over={<Fallen card={card} />}
     />
   );
 }

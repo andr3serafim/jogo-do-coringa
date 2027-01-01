@@ -30,7 +30,17 @@ const TILE_TONE = { ataque: 'carimbo-atacar', especial: 'carimbo-tinta', ouro: '
 export type TileTone = keyof typeof TILE_TONE;
 
 /** Os combos (duas cartas ou mais) com a luz na cor do efeito; as cores moram no `styles.css` (`.carimbo[data-luz-combo]`). */
-const LIGHTS = { devastate: 'devastacao', reflect: 'reflect', cancel: 'anular', FUSE_ACES: 'mausoleu' } as const;
+const LIGHTS = {
+  devastate: 'devastacao',
+  reflect: 'reflect',
+  cancel: 'anular',
+  FUSE_ACES: 'mausoleu',
+  POISON: 'veneno',
+  DEATH: 'morte',
+  SILENCE: 'silencio',
+  FREEZE: 'gelo',
+  PURIFY: 'pura',
+} as const;
 export type ComboLight = (typeof LIGHTS)[keyof typeof LIGHTS];
 
 /** A luz pela chave da jogada (`devastate-ATK`, `FUSE_ACES:0`). Sem cor própria, a luz é a de ouro: o Roubo S+ e as jogadas de uma carta. */

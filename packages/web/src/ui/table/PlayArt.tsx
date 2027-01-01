@@ -7,11 +7,12 @@
 // desenho (`aria-hidden`).
 import type { ReactNode } from 'react';
 import type { CardPlay } from '../../model/plays.ts';
+import { DeathIcon, FreezeIcon, PoisonIcon, PurifyIcon, SilenceIcon } from './effect-icons.tsx';
 import { AbsoluteAttackIcon, AbsoluteDefenseIcon, CardLetterIcon, SacrificeIcon, StealIcon, SuperStealIcon, TrapIcon } from './icons.tsx';
 import { MAIN_ICON, PLAY_ICON } from './controls.tsx';
 import { MausoleumIcon } from './MausoleumIcon.tsx';
 
-/** A figura pela chave da jogada (`PLAY_J`, `PLAY_K:2`, `TRAP`, `SACRIFICE:Q`, `STEAL:ATK`, `SUPER_STEAL`). */
+/** A figura pela chave da jogada (`PLAY_J`, `PLAY_K:2`, `TRAP`, `SACRIFICE:Q`, `STEAL:ATK`, `SUPER_STEAL`, `FREEZE:DEF`). */
 function mainIcon(key: string, kingCount: number | null, fusionWildCount: number | null, reactivates: boolean): ReactNode {
   // Com os Bônus cheios (regras 27), a figura é a do que a carta faz: arma o Absoluto de novo.
   if (reactivates) return key === 'PLAY_J' ? <AbsoluteAttackIcon className={MAIN_ICON} /> : <AbsoluteDefenseIcon className={MAIN_ICON} />;
@@ -30,6 +31,16 @@ function mainIcon(key: string, kingCount: number | null, fusionWildCount: number
       return <StealIcon row={key === 'STEAL:DEF' ? 'DEF' : 'ATK'} />;
     case 'SUPER_STEAL':
       return <SuperStealIcon className={PLAY_ICON} />;
+    case 'POISON':
+      return <PoisonIcon className={PLAY_ICON} />;
+    case 'DEATH':
+      return <DeathIcon className={PLAY_ICON} />;
+    case 'SILENCE':
+      return <SilenceIcon className={PLAY_ICON} />;
+    case 'FREEZE':
+      return <FreezeIcon row={key === 'FREEZE:ATK' ? 'ATK' : 'DEF'} className={PLAY_ICON} />;
+    case 'PURIFY':
+      return <PurifyIcon className={PLAY_ICON} />;
     case 'FUSE_ACES':
       return <>
         <MausoleumIcon className={PLAY_ICON} />

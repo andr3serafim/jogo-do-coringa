@@ -1,7 +1,7 @@
 export * from './types.ts';
 export { EFFECT_PAIR, HOSTILE_EFFECTS, hasBadEffect, isFrozen, isSilenced } from './effects.ts';
 export { RULES_VERSION } from './version.ts';
-export { DEFAULT_CONFIG, discardsOwed, initiativeBlocks, makeConfig, validateConfig, type ConfigOverrides } from './config.ts';
+export { DEFAULT_CONFIG, EFFECT_RULES, discardsOwed, initiativeBlocks, makeConfig, validateConfig, type ConfigOverrides } from './config.ts';
 export { buildDeck, totalCards } from './deck.ts';
 export { createGame } from './create-game.ts';
 export { applyAction, applyInPlace } from './apply-action.ts';

@@ -2,7 +2,7 @@
 // conferir as sementes de `e2e/seeds.ts`.
 import { equipIsAutomatic, legalActions, nextEquipDestinations, type Action, type Destination, type PlayerView } from '@coringa/engine';
 import type { PlayerAction } from '@coringa/protocol';
-import { LocalRoom } from '../../src/model/local-room.ts';
+import { LocalRoom, type LocalRoomOptions } from '../../src/model/local-room.ts';
 
 /** Timers e relógio de mentira: `runNext` dispara o timer mais cedo. */
 class FakeTimers {
@@ -54,9 +54,9 @@ function e2eMove(view: PlayerView): Action | null {
 }
 
 /** Joga a semente no Médio até `look` devolver algo (a `view` de cada estado) ou a partida acabar. */
-export async function playTraining<T>(seed: string, look: (view: PlayerView, room: LocalRoom) => T | null | Promise<T | null>): Promise<T | null> {
+export async function playTraining<T>(seed: string, look: (view: PlayerView, room: LocalRoom) => T | null | Promise<T | null>, options: Pick<LocalRoomOptions, 'effects'> = {}): Promise<T | null> {
   const timers = new FakeTimers();
-  const room = new LocalRoom({ seed, setTimer: timers.setTimer, clearTimer: timers.clearTimer, now: () => timers.now });
+  const room = new LocalRoom({ ...options, seed, setTimer: timers.setTimer, clearTimer: timers.clearTimer, now: () => timers.now });
   room.connect();
   for (let i = 0; i < 6000 && room.room?.status !== 'FINISHED'; i += 1) {
     const view = room.state!.view;

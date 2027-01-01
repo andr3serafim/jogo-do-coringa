@@ -18,3 +18,9 @@ export const EXTRA_DRAW_E2E = {
   steal: { seed: 'e2e-trinca-28', round: 3, ace: 'b2-espadas-A', target: 'b1-paus-10', trio: ['b2-ouros-10', 'b2-espadas-10', 'b1-paus-10'], drawn: 'b2-espadas-3' },
   equip: { seed: 'e2e-trinca-221', round: 4, trio: ['b1-ouros-7', 'b2-ouros-7', 'b2-paus-7'], drawn: 'b1-ouros-Q' },
 } as const;
+
+/**
+ * O treino com os efeitos ligados (`?efeitos`, só no build do E2E) em que o jogador, jogando como o `playOnce`, chega à vez dele na rodada
+ * `round` com o par do Veneno na mão e o oponente ainda são. Conferido por `test/model/effects-seed.test.ts`, que diz como procurar outro.
+ */
+export const EFFECTS_E2E = { seed: 'e2e-efeito-3', round: 3, ace: 'b1-paus-A', jack: 'b1-espadas-J' } as const;

@@ -224,6 +224,12 @@ export function Row({ label, kind, side, limit, aim, droppable = false, targets 
         style={{ gridTemplateColumns: `repeat(${limit}, minmax(0, var(--card-w)))` }}
       >
         {desolated || closing ? <RowDesolation closing={closing} /> : null}
+        {side.effects?.freeze?.[kind] ? (
+          <span aria-hidden="true" data-gelo-fileira="" data-cheia={vacancies === 0 ? '' : undefined} className="fileira-gelo">
+            <i />
+            <i />
+          </span>
+        ) : null}
         {cards.map((card, index) => {
           const pulse = quinaOrder.get(card.id);
           // O cadeado da carta que ficou (regra 8): só na fileira e no dono dele, e a partir da batida dele (`anim.kept`).

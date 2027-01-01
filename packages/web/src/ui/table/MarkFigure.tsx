@@ -6,11 +6,12 @@
 // `ui/tip/TipCard.tsx`); uma por vez (`mark-tip.ts`). Fica escondida do leitor de tela: o nome do botão já diz tudo.
 import { useRef, type ReactNode } from 'react';
 import type { PlateKind } from '../../model/copy.ts';
+import type { EffectMark } from '../../model/effect-copy.ts';
 import { useAnim } from '../anim/context.ts';
 import { TipCard } from '../tip/TipCard.tsx';
 import { useMarkTip } from './useMarkTip.ts';
 
-export type MarkKind = PlateKind | 'mausoleu';
+export type MarkKind = PlateKind | 'mausoleu' | EffectMark;
 
 /**
  * O disco do medalhão, na cor da marca: as fortes (os Absolutos) no ouro. Do tamanho do disco de ouro do ataque de quem lidera
@@ -27,6 +28,12 @@ const DISK: Record<MarkKind, string> = {
   reflect: 'bg-tinta',
   mausoleu: 'bg-tinta',
   juizo: 'bg-tinta',
+  // Os efeitos: `effects.css`.
+  veneno: 'marca-veneno',
+  morte: 'marca-morte',
+  silencio: 'marca-silencio',
+  'gelo-atk': 'marca-gelo',
+  'gelo-def': 'marca-gelo',
 };
 
 /**
@@ -38,10 +45,11 @@ const DISK: Record<MarkKind, string> = {
  * - o Ataque Absoluto armado: a espada sobe num golpe curto e solta uma faísca na ponta (`estocada` e `faisca`);
  * - a Fortaleza: uma cartinha desce e assenta no alto da muralha, a carta da frente que fica (`pedra`).
  * - o Roubo de vida: o coração bate e uma gota de sangue entra nele por cima (`cura` e `seiva`);
+ * - o Veneno: o coração bate e uma gota roxa escorre dele; a Morte, o Silêncio e o gelo movem a própria figura (`effects.css`).
  * A cura tem a cruz que bate e o "+"; o Reflect, o brilho do espelho da zona. O atraso tira os efeitos de compasso, para não se moverem
  * todos juntos.
  */
-const DELAY: Partial<Record<MarkKind, string>> = { res: '0s', mausoleu: '-0.8s', defesa: '-1.6s', ataque: '-2.2s', fortaleza: '-0.4s', roubo: '-1.2s' };
+const DELAY: Partial<Record<MarkKind, string>> = { res: '0s', mausoleu: '-0.8s', defesa: '-1.6s', ataque: '-2.2s', fortaleza: '-0.4s', roubo: '-1.2s', veneno: '-0.6s' };
 const CARD = 'absolute -translate-x-1/2 rounded-[1px] border border-tinta';
 
 function Gesture({ kind }: { kind: MarkKind }) {
@@ -65,6 +73,8 @@ function Gesture({ kind }: { kind: MarkKind }) {
       );
     case 'roubo':
       return <span aria-hidden="true" data-gesto="seiva" className="absolute -top-1 left-1/2 size-2 -translate-x-1/2 rounded-[50%_0_50%_50%] border border-tinta bg-vermelho" style={at()} />;
+    case 'veneno':
+      return <span aria-hidden="true" data-gesto="seiva" className="absolute -bottom-0.5 left-1/2 size-2 -translate-x-1/2 rounded-[50%_0_50%_50%] border border-tinta bg-[#c08be8]" style={at()} />;
     case 'fortaleza':
       return <span aria-hidden="true" data-gesto="pedra" className={`${CARD} -top-1 left-1/2 h-2 w-2.5 bg-papel`} style={at()} />;
     default:
@@ -81,7 +91,7 @@ export interface MarkFigureProps {
   /** A linha do que a marca faz, do lado de quem a vê (`plateLine`). */
   does: string;
   icon: ReactNode;
-  /** O número do selo (só na Ressurreição). */
+  /** O número do selo: as Ressurreições, ou o que falta do efeito. */
   count?: number;
   /** O selo largo, no lugar do número (a porcentagem do Roubo de vida). */
   seal?: string;
@@ -99,6 +109,7 @@ export function MarkFigure({ kind, id, name, does, icon, count, seal, large = fa
       ref={button}
       type="button"
       data-marca={kind}
+      data-anima-efeito={reduced ? undefined : kind === 'morte' || kind === 'silencio' ? kind : kind.startsWith('gelo') ? 'gelo' : undefined}
       aria-label={`${name}: ${does}`}
       aria-expanded={open}
       className={`marca-medalhao relative grid size-6 shrink-0 cursor-help place-items-center rounded-full border-2 border-tinta ${large ? 'pc:size-(--marca,2rem)' : 'pc:size-8'} ${DISK[kind]}`}
@@ -106,7 +117,7 @@ export function MarkFigure({ kind, id, name, does, icon, count, seal, large = fa
     >
       <span
         aria-hidden="true"
-        data-gesto={reduced ? undefined : kind === 'cura' || kind === 'roubo' ? 'cura' : kind === 'ataque' ? 'estocada' : undefined}
+        data-gesto={reduced ? undefined : kind === 'cura' || kind === 'roubo' || kind === 'veneno' ? 'cura' : kind === 'ataque' ? 'estocada' : undefined}
         className="grid place-items-center"
         style={!reduced && kind === 'ataque' ? { animationDelay: DELAY.ataque } : undefined}
       >

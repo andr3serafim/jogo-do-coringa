@@ -3113,6 +3113,31 @@ span:has(> [data-total]) > svg {
     --luz-ponta: #d5e7ff;
   }
 
+  .carimbo[data-luz-combo='veneno'] > .carimbo-luz {
+    --luz: #b264f0;
+    --luz-ponta: #f0dcff;
+  }
+
+  .carimbo[data-luz-combo='morte'] > .carimbo-luz {
+    --luz: #a89f8d;
+    --luz-ponta: #f4eddc;
+  }
+
+  .carimbo[data-luz-combo='silencio'] > .carimbo-luz {
+    --luz: #f0402f;
+    --luz-ponta: #ffd6cf;
+  }
+
+  .carimbo[data-luz-combo='gelo'] > .carimbo-luz {
+    --luz: #57c2f2;
+    --luz-ponta: #ecfaff;
+  }
+
+  .carimbo[data-luz-combo='pura'] > .carimbo-luz {
+    --luz: #45d6ab;
+    --luz-ponta: #e4fff5;
+  }
+
   @keyframes luz-especial {
     to {
       rotate: 1turn;
