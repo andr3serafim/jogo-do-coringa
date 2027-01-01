@@ -88,17 +88,21 @@ describe('a abertura: os tempos', () => {
 });
 
 describe('a abertura: o plano de cada versão', () => {
-  it('a completa toca a chamada antes de tudo, e as outras pistas nos instantes delas', () => {
+  it('a completa toca as quatro cartas, a chamada e as outras pistas, na ordem', () => {
     expect(introPlan(false)).toEqual({ variant: 'completa', hintAt: INTRO.hintAt, fadeAt: INTRO.fadeAt, total: INTRO.total, cues: INTRO_CUES });
-    expect(INTRO_CUES[0]).toEqual({ at: INTRO.revealCueAt, cue: 'abertura-titulo' });
+    expect(INTRO_CUES[4]).toEqual({ at: INTRO.revealCueAt, cue: 'abertura-titulo' });
     const ats = INTRO_CUES.map(({ at }) => at);
     expect([...ats].sort((a, b) => a - b)).toEqual(ats);
+    expect(Math.min(...ats)).toBeGreaterThan(0);
     expect(Math.max(...ats)).toBeLessThan(INTRO.total);
   });
 
-  it('o baque de cada linha do letreiro cai no golpe dela', () => {
+  it('a batida de cada carta cai quando ela encosta, e a de cada linha do letreiro, no golpe dela', () => {
     const hits = INTRO_CUES.filter(({ cue }) => cue === 'pouso').map(({ at }) => at + TABLE_MOTION.dropMs);
-    expect(hits).toEqual(INTRO.letteringAts.map((at) => at + INTRO.letteringMs));
+    const cards = INTRO.cardDelays.map((delay) => INTRO.themeAt + delay + INTRO.cardLandMs);
+    expect(hits).toEqual([...cards, ...INTRO.letteringAts.map((at) => at + INTRO.letteringMs)]);
+    // As quatro se calam antes de o maço virar: a cauda da gravação dura 350 ms.
+    expect(cards[3]! + 350).toBeLessThan(INTRO.flipAt);
   });
 
   it('a curta, parada, é muda', () => {

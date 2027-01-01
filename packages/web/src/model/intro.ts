@@ -17,6 +17,8 @@ export const INTRO = {
   cardDelays: [0, 170, 310, 420],
   /** Quanto cada carta leva para subir até o leque. */
   cardRiseMs: 420,
+  /** Quando ela encosta no lugar, a partir do começo da subida: a curva do CSS chega lá na metade do tempo, e o resto é a mola. */
+  cardLandMs: 200,
   /** As cartas se juntam no centro. */
   gatherAt: 1000,
   /** O maço vira e some de perfil. */
@@ -53,17 +55,20 @@ export const INTRO_REDUCED = {
 /** Quanto leva o esmaecer de quem pulou. */
 export const SKIP_FADE_MS = 150;
 
+/** O `pouso` bate `TABLE_MOTION.dropMs` depois de começar: quem o chama começa antes, para ele cair no golpe. */
+const dropCue = (hitAt: number) => ({ at: hitAt - 220, cue: 'pouso' }) as const;
+
 /**
- * As pistas de som da completa, todas do jogo. A carta do leque soa uma vez por par. O `pouso` bate `TABLE_MOTION.dropMs` (220 ms) depois de
- * começar: cada linha do letreiro o chama antes, para ele cair no golpe.
+ * As pistas de som da completa, todas do jogo. As quatro cartas do começo soam como as que o Equipar distribui, uma batida em cada uma, quando
+ * encosta. A carta do leque soa uma vez por par.
  */
 export const INTRO_CUES: readonly { at: number; cue: Cue }[] = [
+  ...INTRO.cardDelays.map((delay) => dropCue(INTRO.themeAt + delay + INTRO.cardLandMs)),
   { at: INTRO.revealCueAt, cue: 'abertura-titulo' },
   { at: INTRO.fanAts[2], cue: 'carta' },
   { at: INTRO.revealAt + 180, cue: 'guizos' },
   { at: INTRO.fanAts[0], cue: 'carta' },
-  { at: INTRO.letteringAts[0] + INTRO.letteringMs - 220, cue: 'pouso' },
-  { at: INTRO.letteringAts[1] + INTRO.letteringMs - 220, cue: 'pouso' },
+  ...INTRO.letteringAts.map((at) => dropCue(at + INTRO.letteringMs)),
   { at: INTRO.menuAt, cue: 'peleja-pano' },
 ];
 

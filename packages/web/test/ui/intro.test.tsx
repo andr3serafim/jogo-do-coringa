@@ -103,12 +103,22 @@ describe('<Intro />: a versão completa', () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it('toca a pista da chamada no instante dela, e nada antes; as outras vêm depois, na ordem', async () => {
+  it('toca uma batida por carta do começo, a chamada no instante dela e as outras depois, na ordem', async () => {
     const { sound } = mount();
-    await wait(INTRO.revealCueAt - 1);
-    expect(sound.played).toEqual([]);
+    const cards: Cue[] = [];
+    let now = 0;
+    for (const { at } of INTRO_CUES.slice(0, 4)) {
+      await wait(at - now - 1);
+      expect(sound.played).toEqual(cards);
+      await wait(1);
+      now = at;
+      cards.push('pouso');
+      expect(sound.played).toEqual(cards);
+    }
+    await wait(INTRO.revealCueAt - now - 1);
+    expect(sound.played).toEqual(cards);
     await wait(1);
-    expect(sound.played).toEqual(['abertura-titulo']);
+    expect(sound.played).toEqual([...cards, 'abertura-titulo']);
     await wait(INTRO.total - INTRO.revealCueAt);
     expect(sound.played).toEqual(INTRO_CUES.map(({ cue }) => cue));
   });
@@ -217,10 +227,12 @@ describe('<Intro />: pular', () => {
 
   it('depois do pulo, nenhum som da abertura toca mais', async () => {
     const { overlay, sound, onDone } = mount();
-    await wait(INTRO.revealCueAt);
+    // No meio das quatro cartas: as duas que faltam não batem.
+    await wait(INTRO_CUES[1]!.at);
     fireEvent.click(overlay);
     await wait(INTRO.total);
-    expect(sound.played).toEqual(['abertura-titulo']);
+    expect(sound.played).toEqual(['pouso', 'pouso']);
+    expect(sound.cuts()).toBe(1);
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 

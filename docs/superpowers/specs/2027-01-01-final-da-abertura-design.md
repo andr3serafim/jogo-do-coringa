@@ -48,5 +48,7 @@ cima do botão Jogar online, com a logo aparecendo por baixo, sem ligação.
 - **O Início por baixo** (`data-chegada`): `espera` (nada entra), `sobe` (a lista entra), `pousou` (a logo dele aparece) e `pronto` (pulou, movimento
   reduzido ou a abertura não chegou: tudo já no lugar).
 - **Movimento reduzido:** a logo parada, no lugar dela, e um esmaecer. Os tempos são os de antes, sem som.
-- **Som:** `abertura-titulo` no pouso da moeda, e `carta`, `guizos`, `pouso` e `peleja-pano`, que o jogo já tinha.
+- **Som:** só pistas que o jogo já tinha. Um `pouso` em cada uma das quatro cartas do começo, quando ela encosta (pedido do autor), como as que o
+  Equipar distribui; `abertura-titulo` no pouso da moeda; `carta`, `guizos`, `pouso` e `peleja-pano` no resto. Onde o navegador segura o áudio até o
+  primeiro gesto, a abertura roda muda: o controlador descarta a pista, nunca a guarda.
 - **Sai do jogo** a imagem do Coringa do deck Humano (`coringa-humano.webp`, 40 KB). O original fica em `art/humano/`.
