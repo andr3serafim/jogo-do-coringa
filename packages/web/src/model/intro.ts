@@ -1,5 +1,5 @@
-// A abertura do jogo (decisoes.md 2026-11-16 (5); sem a logo LUSACAN desde 2026-11-19 (6); sem o título, a aura, o anel e as faíscas desde
-// 2026-11-25 (2)): a intro do jogo, até o menu. Puro: só os
+// A abertura do jogo (decisoes.md 2026-11-16 (5); sem a logo LUSACAN desde 2026-11-19 (6)): a intro do jogo, até o menu. Desde 2027-01-01 o maço
+// vira a moeda da logo, e a logo pousa no lugar dela no Início (spec 2027-01-01-final-da-abertura-design.md). Puro: só os
 // tempos, as pistas de som e a regra do que pula. O componente (`ui/intro/Intro.tsx`) entrega estes números ao CSS como variáveis, e o
 // sintetizador os usa para pôr o impacto no instante certo: quem muda o ritmo da abertura muda aqui, e só aqui.
 import type { Cue } from './sound.ts';
@@ -17,23 +17,33 @@ export const INTRO = {
   cardDelays: [0, 170, 310, 420],
   /** Quanto cada carta leva para subir até o leque. */
   cardRiseMs: 420,
-  /** As cartas se juntam no centro, e a aura cresce. */
+  /** As cartas se juntam no centro. */
   gatherAt: 1000,
-  /** O maço vira e mostra o Coringa (a chamada do som). */
+  /** O maço vira e some de perfil. */
   flipAt: 1300,
-  /** O Coringa entra, quando o maço termina de sair (o gesto de 150 ms do CSS). */
-  coringaInAt: 1450,
-  /** O Coringa pousa (a entrada de 240 ms do CSS) e dá o pulo; a chamada do som cai aqui (2026-11-26 (4)). */
-  revealAt: 1690,
+  /** A moeda nasce de perfil, da altura do maço, quando ele termina de sair (o gesto de 150 ms do CSS), e gira. */
+  coinAt: 1450,
+  /** A moeda pousa de frente e o Coringa salta dela; a chamada do som cai aqui (2026-11-26 (4)). */
+  revealAt: 1900,
   /** A pista da chamada: a subida começa aqui, 300 ms antes do pouso. */
-  revealCueAt: 1390,
-  /** A abertura começa a esmaecer para o menu. */
-  fadeAt: 2200,
+  revealCueAt: 1600,
+  /** As quatro cartas abrem de trás da moeda, na ordem do leque (A, K, Q, J): as de dentro antes das de fora. */
+  fanAts: [2095, 2130, 2010, 2045],
+  /** As duas linhas do letreiro batem. */
+  letteringAts: [2300, 2410],
+  /** Quanto o golpe de cada linha leva até encostar. */
+  letteringMs: 110,
+  /** O escuro começa a sumir, e a logo vai para o lugar dela no menu. */
+  fadeAt: 2740,
+  /** O menu começa a entrar. O primeiro item espera 300 ms (`menu.css`): ele sobe quando a logo pousa. */
+  menuAt: 2920,
+  /** A logo está no lugar: a do menu aparece por baixo (140 ms, `menu.css`), e a da abertura se desfaz em cima dela. */
+  landAt: 3220,
   /** O menu. */
-  total: 2650,
+  total: 3420,
 } as const;
 
-/** A versão curta, com movimento reduzido (o sistema ou o menu do jogo): o Coringa parado, um esmaecer na entrada e outro na saída, sem som. */
+/** A versão curta, com movimento reduzido (o sistema ou o menu do jogo): a logo parada, já no lugar dela, um esmaecer na entrada e outro na saída, sem som. */
 export const INTRO_REDUCED = {
   hintAt: 500,
   fadeAt: 1400,
@@ -42,6 +52,31 @@ export const INTRO_REDUCED = {
 
 /** Quanto leva o esmaecer de quem pulou. */
 export const SKIP_FADE_MS = 150;
+
+/**
+ * As pistas de som da completa, todas do jogo. A carta do leque soa uma vez por par. O `pouso` bate `TABLE_MOTION.dropMs` (220 ms) depois de
+ * começar: cada linha do letreiro o chama antes, para ele cair no golpe.
+ */
+export const INTRO_CUES: readonly { at: number; cue: Cue }[] = [
+  { at: INTRO.revealCueAt, cue: 'abertura-titulo' },
+  { at: INTRO.fanAts[2], cue: 'carta' },
+  { at: INTRO.revealAt + 180, cue: 'guizos' },
+  { at: INTRO.fanAts[0], cue: 'carta' },
+  { at: INTRO.letteringAts[0] + INTRO.letteringMs - 220, cue: 'pouso' },
+  { at: INTRO.letteringAts[1] + INTRO.letteringMs - 220, cue: 'pouso' },
+  { at: INTRO.menuAt, cue: 'peleja-pano' },
+];
+
+/** Como o Início chega de baixo da abertura: `menuArrival` no `App`, `data-chegada` no CSS do menu. */
+export type MenuArrival =
+  /** Coberto: nada dele entra ainda, e a logo está escondida. */
+  | 'espera'
+  /** As peças entram; a logo segue escondida, porque é a da abertura que está a caminho. */
+  | 'sobe'
+  /** A logo da abertura pousou: a do menu aparece no mesmo lugar. */
+  | 'pousou'
+  /** Sem a passagem (pulou, movimento reduzido, a abertura não chegou): tudo já no lugar. */
+  | 'pronto';
 
 export interface IntroPlan {
   variant: 'completa' | 'curta';
@@ -69,7 +104,7 @@ export function introPlan(reduced: boolean): IntroPlan {
     hintAt: INTRO.hintAt,
     fadeAt: INTRO.fadeAt,
     total: INTRO.total,
-    cues: [{ at: INTRO.revealCueAt, cue: 'abertura-titulo' }],
+    cues: INTRO_CUES,
   };
 }
 

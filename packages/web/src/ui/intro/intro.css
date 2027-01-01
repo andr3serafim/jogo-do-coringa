@@ -1,11 +1,10 @@
 /*
- * A abertura do jogo (decisoes.md 2026-11-16 (5); sem a logo LUSACAN desde 2026-11-19 (6); sem o título, a aura, o anel e as faíscas desde
- * 2026-11-25 (2)): a intro do jogo, até o menu. Uma camada de tinta
+ * A abertura do jogo (decisoes.md 2026-11-16 (5); o final de 2027-01-01, spec 2027-01-01-final-da-abertura-design.md): uma camada
  * por cima do Início. Todo instante vem do modelo (`model/intro.ts`), pelas variáveis `--t-*` e `--d-*` que o `Intro.tsx` põe na
- * camada: aqui só fica quanto cada gesto dura e como ele se move. Só `transform` e `opacity` se animam.
+ * camada: aqui só fica quanto cada gesto dura e como ele se move. Só `transform`, `opacity` e `visibility` se animam.
  *
  * Fotossensibilidade (spec §10.4): nada pisca na tela inteira, e a passagem do escuro para o menu é um esmaecer só. Com movimento reduzido
- * (`data-abertura='curta'`), só o Coringa, parado, com um esmaecer.
+ * (`data-abertura='curta'`), só a logo, parada no lugar dela, com um esmaecer.
  */
 .abertura {
   position: fixed;
@@ -14,19 +13,71 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: var(--color-tinta);
   color: var(--color-papel);
   touch-action: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+.abertura[data-abertura='curta'] {
   animation: abertura-some var(--d-some) ease-in var(--t-some) forwards;
 }
 
+/* A logo pousou: a do menu chega por baixo com a sombra dela (`menu.css`), e só então esta se desfaz. */
+.abertura[data-pousou] {
+  animation: abertura-desfaz var(--d-some) linear forwards;
+}
+
+/* O pulo tem o gesto dele: com o mesmo nome do esmaecer, o navegador só acertaria o relógio do que já corria, e a camada sumiria num corte. */
 .abertura[data-saindo] {
-  animation: abertura-some var(--d-pulo) ease-out forwards;
+  animation: abertura-pula var(--d-pulo) ease-out forwards;
+}
+
+@keyframes abertura-desfaz {
+  from,
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes abertura-pula {
+  to {
+    opacity: 0;
+  }
 }
 
 @keyframes abertura-some {
+  to {
+    opacity: 0;
+  }
+}
+
+/* O escuro. Quando a moeda pousa ele vira penumbra, e o pano do menu já se adivinha; some enquanto a logo vai para o lugar dela. */
+.abertura-escuro {
+  position: absolute;
+  inset: 0;
+  background: var(--color-tinta);
+}
+
+[data-abertura='completa'] .abertura-escuro {
+  animation:
+    abertura-penumbra 420ms ease-out var(--t-pousa) forwards,
+    abertura-clareia var(--d-vai) ease-in-out var(--t-vai) forwards;
+}
+
+@keyframes abertura-penumbra {
+  to {
+    opacity: 0.82;
+  }
+}
+
+@keyframes abertura-clareia {
+  from {
+    opacity: 0.82;
+  }
   to {
     opacity: 0;
   }
@@ -56,9 +107,16 @@ html:has(.abertura) {
   animation: abertura-aviso 400ms ease-out var(--t-aviso) forwards;
 }
 
+[data-abertura='completa'] .abertura-aviso {
+  animation:
+    abertura-aviso 400ms ease-out var(--t-aviso) forwards,
+    abertura-some 160ms ease-out var(--t-vai) forwards;
+}
+
 /* O aviso nasce com o foco, e a tela inteira é dele: no lugar do contorno, um sublinhado. */
 .abertura-aviso:focus-visible {
   outline: none;
+  box-shadow: none;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -69,7 +127,7 @@ html:has(.abertura) {
   }
 }
 
-/* --- A versão curta: o Coringa parado, com um esmaecer na entrada (e o da saída, de toda a camada). --- */
+/* --- A versão curta: a logo parada, no lugar dela, com um esmaecer na entrada (e o da saída, de toda a camada). --- */
 
 [data-abertura='curta'] .abertura-tema {
   animation: abertura-surge 300ms ease-out both;
@@ -81,19 +139,25 @@ html:has(.abertura) {
   }
 }
 
-[data-abertura='curta'] .abertura-coringa {
-  transform: scale(1.12);
-  animation: none;
+[data-abertura='curta'] .abertura-moeda {
+  display: none;
 }
 
-/* --- A intro do jogo: as quatro cartas sobem em leque, juntam-se e o maço vira no Coringa. --- */
+[data-abertura='curta'] .abertura-logo {
+  transform: var(--no-menu);
+}
+
+/* --- As quatro cartas sobem em leque, juntam-se e o maço vira. --- */
 
 .abertura-tema {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: clamp(18px, 4.5vh, 40px);
-  width: 100%;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.abertura-tema > * {
+  grid-area: 1 / 1;
 }
 
 /* Tudo no palco se mede pela altura da carta, que se mede pela janela (a altura dela e, no celular em pé, a largura). */
@@ -106,8 +170,7 @@ html:has(.abertura) {
   height: calc(var(--carta-h) * 1.6);
 }
 
-.abertura-carta,
-.abertura-coringa {
+.abertura-carta {
   position: absolute;
   top: 50%;
   left: 50%;
@@ -117,9 +180,6 @@ html:has(.abertura) {
   height: var(--carta-h);
   margin: calc(var(--carta-h) / -2) 0 0 calc(var(--carta-w) / -2);
   border-radius: calc(var(--carta-h) * 0.08);
-  background: var(--color-papel);
-  outline: 2px solid var(--color-tinta);
-  outline-offset: calc(var(--carta-h) * -0.07);
 }
 
 /* O leque: cada carta no seu passo, inclinada, as de fora um pouco mais baixas. */
@@ -192,57 +252,213 @@ html:has(.abertura) {
   }
 }
 
-/* O Coringa: a outra metade da virada do maço, um pouco maior, com o filete de ouro; quando termina de virar, dá um pulo. */
-.abertura-coringa {
-  outline-color: var(--color-ouro);
-  outline-width: 3px;
-  animation:
-    abertura-vira-entra 240ms cubic-bezier(0.2, 1.3, 0.4, 1) var(--t-entra) both,
-    abertura-pulo 420ms ease-out var(--t-pousa) forwards;
+/* --- O maço vira a logo. --- */
+
+/* A logo inteira, no meio da tela. O caminho até a do Início (`--ate-*`) quem mede é o `Intro.tsx`. */
+.abertura-logo {
+  --logo: min(90vw, 62dvh * 412 / 346, 627px);
+  --no-menu: translate(var(--ate-x, 0), var(--ate-y, 0)) scale(var(--ate-s, 1));
+  position: relative;
+  width: var(--logo);
+  aspect-ratio: 412 / 346;
 }
 
-.abertura-coringa-arte {
-  width: 76%;
-  height: auto;
+[data-abertura='completa'] .abertura-logo {
+  will-change: transform;
+  animation: abertura-vai var(--d-vai) cubic-bezier(0.62, 0.02, 0.2, 1) var(--t-vai) forwards;
 }
 
-/*
- * A face do Coringa revelado é a arte do deck Humano (pedido do autor, 2026-12-16): ela cobre a carta inteira, com a moldura de ouro dela,
- * e o filete de ouro da carta sai (o canto é o da moldura). O Coringa desenhado fica por baixo, para o caso de a imagem ainda não ter chegado.
- */
-.abertura-coringa:has(.abertura-coringa-humano) {
-  border-radius: calc(var(--carta-h) * 0.035);
-  overflow: hidden;
-  outline: none;
+@keyframes abertura-vai {
+  to {
+    transform: var(--no-menu);
+  }
 }
 
-.abertura-coringa-humano {
+.abertura-baque,
+.abertura-peca {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  pointer-events: none;
 }
 
-@keyframes abertura-vira-entra {
-  from {
-    transform: scale(0, 1.12);
+.abertura-peca {
+  overflow: visible;
+}
+
+/* A moeda que pousa afunda um pouco, e a última linha do letreiro empurra a logo para baixo. */
+[data-abertura='completa'] .abertura-baque {
+  transform-origin: 50% 60%;
+  animation:
+    abertura-pousa 300ms ease-out var(--t-pousa),
+    abertura-encosta 200ms ease-out var(--t-encosta);
+}
+
+@keyframes abertura-pousa {
+  30% {
+    transform: translateY(1.2%) scale(1.03, 0.965);
   }
-  to {
-    transform: scale(1.12, 1.12);
+  65% {
+    transform: translateY(-0.5%) scale(0.99, 1.012);
   }
 }
 
-@keyframes abertura-pulo {
-  from {
-    transform: scale(1.12);
-  }
+@keyframes abertura-encosta {
   35% {
-    transform: scale(1.27);
+    transform: translateY(1%);
   }
-  to {
-    transform: scale(1.16);
+  70% {
+    transform: translateY(-0.4%);
   }
 }
 
+/* A moeda que gira, no lugar exato da moeda da logo. Nasce de perfil, no meio da tela e da altura do maço, quando ele também está de perfil. */
+.abertura-moeda {
+  position: absolute;
+  left: calc(112 / 412 * 100%);
+  top: calc(26 / 346 * 100%);
+  width: calc(188 / 412 * 100%);
+  aspect-ratio: 1;
+  transform-style: preserve-3d;
+  animation:
+    abertura-gira var(--d-moeda) var(--t-moeda) both,
+    abertura-moeda-dura calc(var(--d-moeda) + 50ms) linear var(--t-moeda) both;
+}
+
+@keyframes abertura-gira {
+  from {
+    transform: perspective(900px) translateY(28.2%) scale(var(--moeda-de, 0.7)) rotateX(0deg) rotateY(-270deg);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.5, 0.9);
+  }
+  55% {
+    transform: perspective(900px) translateY(-8%) scale(1.04) rotateX(10deg) rotateY(-128deg);
+    animation-timing-function: cubic-bezier(0.4, 0.2, 0.7, 1);
+  }
+  to {
+    transform: perspective(900px) translateY(0) scale(1) rotateX(0deg) rotateY(0deg);
+  }
+}
+
+/* Antes de nascer e depois de pousar, ela não está na tela: no pouso quem fica é a moeda da logo. Os 50 ms a mais são para as duas não
+   deixarem um quadro vazio entre elas. */
+@keyframes abertura-moeda-dura {
+  from,
+  to {
+    visibility: hidden;
+  }
+  50% {
+    visibility: visible;
+  }
+}
+
+/* A espessura: chapas de ouro serrilhadas, uma atrás da outra. */
+.abertura-moeda > i {
+  position: absolute;
+  inset: 1.5%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#8a5c10 0 2deg, #d9a433 2deg 4deg);
+  transform: translateZ(calc(var(--z) * var(--logo) * 0.029));
+}
+
+.abertura-moeda-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  transform: translateZ(calc(var(--logo) * 0.015));
+}
+
+.abertura-moeda-face[data-verso] {
+  transform: rotateY(180deg) translateZ(calc(var(--logo) * 0.015));
+}
+
+.abertura-moeda-face > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+[data-abertura='completa'] .abertura-peca {
+  will-change: transform, opacity;
+}
+
+[data-abertura='completa'] .abertura-face {
+  animation: abertura-aparece 1ms step-start var(--t-pousa) both;
+}
+
+@keyframes abertura-aparece {
+  from {
+    opacity: 0;
+  }
+}
+
+/* O Coringa ganha corpo do tamanho do cunhado e salta da moeda. */
+[data-abertura='completa'] .abertura-coringa {
+  transform-origin: 50% 35%;
+  animation: abertura-salta 420ms var(--t-pousa) both;
+}
+
+@keyframes abertura-salta {
+  from {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  8% {
+    opacity: 1;
+    transform: scale(0.8);
+    animation-timing-function: cubic-bezier(0.15, 0.8, 0.4, 1);
+  }
+  50% {
+    transform: translateY(-2.6%) scale(1.1);
+    animation-timing-function: ease-in-out;
+  }
+  78% {
+    transform: translateY(0.6%) scale(0.985);
+    animation-timing-function: ease-in-out;
+  }
+}
+
+/* No salto, os guizos tocam uma vez, com o gesto que têm sob o mouse (`menu.css`); a batida de sempre e o brilho da tiara ficam para o menu. */
+.abertura .emblema-guizo,
+.abertura .emblema-brilho {
+  animation: none;
+}
+
+[data-abertura='completa'] .emblema-guizo {
+  animation: emblema-guizo-toque 0.75s ease-in-out calc(var(--t-pousa) + 190ms);
+}
+
+/* As cartas da logo saem de trás da moeda e passam um pouco do ponto. */
+[data-abertura='completa'] .abertura-leque {
+  animation: abertura-abre 390ms var(--t) both;
+}
+
+@keyframes abertura-abre {
+  from {
+    visibility: hidden;
+    transform: translate(var(--dx), var(--dy)) rotate(calc(var(--r) * -1)) scale(0.82);
+    animation-timing-function: cubic-bezier(0.16, 0.8, 0.35, 1);
+  }
+  0.1% {
+    visibility: visible;
+  }
+  59% {
+    transform: translate(0, -1.5%) rotate(calc(var(--r) * 0.14));
+    animation-timing-function: ease-in-out;
+  }
+}
+
+/* O letreiro: cada linha bate no lugar. */
+[data-abertura='completa'] .abertura-linha {
+  transform-origin: 50% 88%;
+  animation: abertura-bate var(--d-golpe) cubic-bezier(0.55, 0, 0.9, 0.5) var(--t) both;
+}
+
+@keyframes abertura-bate {
+  from {
+    opacity: 0;
+    transform: scale(1.32);
+  }
+  45% {
+    opacity: 1;
+  }
+}

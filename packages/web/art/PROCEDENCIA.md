@@ -7,8 +7,8 @@ de uso (bíblia de arte, §6).
 ## Estado atual (2026-12-27)
 
 As 56 cartas e os quatro retratos do placar são desenho original do projeto, feito por código numa conversa com o Claude (Anthropic), sem
-modelo de imagem, sem decalque e sem imagem de terceiros. A exceção é o Coringa do deck Humano que a abertura revela (2026-12-16): uma
-imagem entregue pelo autor do jogo, que não informou a ferramenta nem o modelo (a linha "Abertura" da tabela).
+modelo de imagem, sem decalque e sem imagem de terceiros. A exceção é o Coringa do deck Humano que a
+abertura revelava até 2027-01-01, de onde sai o fundo das cartas dos naipes: uma imagem entregue pelo autor do jogo, que não informou a ferramenta nem o modelo (a linha "Abertura" da tabela).
 
 - **Origem:** os SVG de `bestiario/`, `celestial/`, `egipcio/`, `egito/`, `humano/`, `real/`, `bestial/` e `celeste/`, gravados por
   `gerador/gerar.ts`.
@@ -21,7 +21,7 @@ imagem entregue pelo autor do jogo, que não informou a ferramenta nem o modelo 
 | Deck | Cartas | Como | Data |
 |---|---|---|---|
 | Abertura | o fundo das cartas dos naipes da abertura (`humano/fundo-carta-humano.webp`, 1248 × 1746; no jogo, `src/assets/abertura/fundo-carta.webp`, 520 × 728, qualidade 82) | derivado do Coringa Humano: a moldura original da arte (os fios, a coroinha e os ornamentos, entre 24 e 49 px da borda, remendada com trechos dela mesma onde a fita e a haste a cruzam) sobre o miolo refeito em SVG com a treliça (losangos de 150 × 200, vértice em 149, 100) e o brilho medidos na arte; montado com sharp | 2026-12-16 |
-| Abertura | o Coringa do deck Humano revelado na abertura (`humano/coringa-humano.webp`, 1248 × 1746; no jogo, `src/assets/abertura/coringa-humano.webp`, 520 × 728, qualidade 82) | imagem entregue pelo autor do jogo (ferramenta e modelo não informados), sem metadados além do perfil de cor | 2026-12-16 |
+| Abertura | o Coringa do deck Humano revelado na abertura (`humano/coringa-humano.webp`, 1248 × 1746; fora do jogo desde 2027-01-01, quando a logo tomou o lugar dele) | imagem entregue pelo autor do jogo (ferramenta e modelo não informados), sem metadados além do perfil de cor | 2026-12-16 |
 | Bestiário (Bestial, no jogo) | 2 a 10, refeitas na execução (a mesma criatura, a mesma cena, a mesma família de cor); no 10, só a matéria do corpo e a torre | gerador em código (`gerador/bestiario/`) | 2026-12-25 |
 | Bestiário | 2 a 10 | gerador em código (`gerador/bestiario/`) | 2026-12-09 |
 | Celestial | 2 a 10, refeitas na execução (a mesma criatura, a mesma cena, a mesma família de cor) | gerador em código (`gerador/celestial/`) | 2026-12-26 |

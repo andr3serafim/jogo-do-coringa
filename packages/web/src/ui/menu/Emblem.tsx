@@ -48,7 +48,7 @@ interface FanCardSpec {
  * guizo do lado e a borda da moeda; as de fora descem e abrem, com o naipe grande à vista. A inclinação das de fora fica perto de 30°: mais
  * que isso, o losango do ouros vira um quadrado.
  */
-const FAN: readonly FanCardSpec[] = [
+export const FAN: readonly FanCardSpec[] = [
   { rank: 'A', suit: 'espadas', cx: 36, cy: 168, angle: -30, pip: true },
   { rank: 'K', suit: 'ouros', cx: 264, cy: 168, angle: 30, pip: true },
   { rank: 'Q', suit: 'copas', cx: 86, cy: 128, angle: -18, pip: false },
@@ -59,7 +59,7 @@ const FAN: readonly FanCardSpec[] = [
 const FAN_OPEN = { outer: 9, inner: 4 };
 
 /** Uma carta do leque: papel com o filete de ouro por dentro, o índice (valor e naipe) no canto de fora e, nas de fora, o naipe grande. */
-function FanCard({ rank, suit, cx, cy, angle, pip }: FanCardSpec) {
+export function FanCard({ rank, suit, cx, cy, angle, pip }: FanCardSpec) {
   const ink = isRedSuit(suit) ? 'url(#emblema-vermelho)' : TINTA;
   const x = -CARD_W / 2;
   const y = -CARD_H / 2;
@@ -87,7 +87,7 @@ function FanCard({ rank, suit, cx, cy, angle, pip }: FanCardSpec) {
 }
 
 /** Uma linha do letreiro: a espessura (o mesmo texto, mais baixo, em ouro) e a face de papel, ambas com o contorno de tinta. */
-function TitleLine({ y, size, text }: { y: number; size: number; text: string }) {
+export function TitleLine({ y, size, text }: { y: number; size: number; text: string }) {
   return (
     <g fontSize={size}>
       <text x={AXIS_X} y={y + size * 0.11} fill="url(#emblema-espessura)" stroke={TINTA} strokeWidth={size * 0.16}>
@@ -154,150 +154,182 @@ function Cord({ d, clip, ink = false }: { d: string; clip: string; ink?: boolean
   );
 }
 
-/** O desenho. */
-function EmblemArt() {
+/** A caixa do desenho: a abertura do jogo põe cada peça nela (`intro/Intro.tsx`). */
+export const EMBLEM_BOX = '-56 30 412 346';
+
+/** Os degradês, a trama do cetim e os recortes. Um só por página: a abertura usa os do Início, que está montado por baixo dela. */
+function EmblemDefs() {
   return (
-    <svg className="menu-emblema" viewBox="-56 30 412 346" aria-hidden="true" focusable="false">
-      <defs>
-        {/* O papel das cartas: a luz no alto, o papel no meio e o pé que escurece. */}
-        <linearGradient id="emblema-carta" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="white" />
-          <stop offset="0.5" stopColor={PAPEL} />
-          <stop offset="1" stopColor="color-mix(in oklab, var(--color-papel) 82%, var(--color-tinta))" />
-        </linearGradient>
-        {/* A face das letras do letreiro, com a mesma luz de cima. */}
-        <linearGradient id="emblema-letreiro" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0.2" stopColor="white" />
-          <stop offset="1" stopColor={PAPEL} />
-        </linearGradient>
-        {/* A face da moeda: a luz no alto à esquerda, o papel no meio e a borda que escurece. */}
-        <radialGradient id="emblema-face" cx="0.4" cy="0.3" r="0.8">
-          <stop offset="0" stopColor="white" />
-          <stop offset="0.45" stopColor={PAPEL} />
-          <stop offset="1" stopColor="color-mix(in oklab, var(--color-papel) 78%, var(--color-tinta))" />
-        </radialGradient>
-        {/* O relevo por cima do vermelho da gola: claro no alto, transparente no meio, escuro no pé. */}
-        <linearGradient id="emblema-luz" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ff9a80" stopOpacity="0.34" />
-          <stop offset="0.45" stopColor="#ff9a80" stopOpacity="0" />
-          <stop offset="1" stopColor="#1a0208" stopOpacity="0.5" />
-        </linearGradient>
-        <linearGradient id="emblema-ouro" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ffe9a0" />
-          <stop offset="0.42" stopColor="#f5c238" />
-          <stop offset="1" stopColor="#b07a16" />
-        </linearGradient>
-        <linearGradient id="emblema-aro" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fff0b8" />
-          <stop offset="0.3" stopColor="#f5c238" />
-          <stop offset="0.62" stopColor="#c08a1c" />
-          <stop offset="0.82" stopColor="#f2c648" />
-          <stop offset="1" stopColor="#94640f" />
-        </linearGradient>
-        <linearGradient id="emblema-espessura" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0.5" stopColor="#f7cf57" />
-          <stop offset="1" stopColor="#b07a16" />
-        </linearGradient>
-        <linearGradient id="emblema-vermelho" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#d33226" />
-          <stop offset="1" stopColor="#a11d14" />
-        </linearGradient>
-        <radialGradient id="emblema-guizo" cx="0.36" cy="0.28" r="0.8">
-          <stop offset="0" stopColor="#fff3bf" />
-          <stop offset="0.42" stopColor="#f5c238" />
-          <stop offset="1" stopColor="#a86f10" />
-        </radialGradient>
-        <radialGradient id="emblema-rubi" cx="0.38" cy="0.3" r="0.8">
-          <stop offset="0" stopColor="#ff6a5a" />
-          <stop offset="0.45" stopColor="#d1261b" />
-          <stop offset="1" stopColor="#7c0f0a" />
-        </radialGradient>
-        <radialGradient id="emblema-rosto" cx="0.38" cy="0.28" r="0.85">
-          <stop offset="0" stopColor="white" />
-          <stop offset="0.55" stopColor="#f6f2ea" />
-          <stop offset="1" stopColor="#c9bfb4" />
-        </radialGradient>
-        <radialGradient id="emblema-rubor">
-          <stop offset="0" stopColor="#e5483c" stopOpacity="0.5" />
-          <stop offset="1" stopColor="#e5483c" stopOpacity="0" />
-        </radialGradient>
-        {/* O cetim do chapéu e os losangos tecidos nele. */}
-        <linearGradient id="emblema-cetim" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#4a4038" />
-          <stop offset="0.55" stopColor="#221b17" />
-          <stop offset="1" stopColor="#0d0907" />
-        </linearGradient>
-        <pattern id="emblema-losangos" width="5" height="7" patternUnits="userSpaceOnUse">
-          <path d="M2.5 0L5 3.5L2.5 7L0 3.5Z" fill="none" stroke="#f5c238" strokeOpacity="0.2" strokeWidth="0.3" />
-        </pattern>
-        <clipPath id="emblema-no-chapeu">
-          <path d={CORINGA_HAT} />
-        </clipPath>
-        <clipPath id="emblema-na-gola">
-          <path d={CORINGA_COLLAR} />
-        </clipPath>
-      </defs>
-      {/* O leque de cartas, atrás de tudo. */}
-      {FAN.map((card) => (
-        <FanCard key={card.rank} {...card} />
-      ))}
-      {/* A espessura da moeda, o aro de ouro com a serrilha e a face. */}
+    <defs>
+      {/* O papel das cartas: a luz no alto, o papel no meio e o pé que escurece. */}
+      <linearGradient id="emblema-carta" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="white" />
+        <stop offset="0.5" stopColor={PAPEL} />
+        <stop offset="1" stopColor="color-mix(in oklab, var(--color-papel) 82%, var(--color-tinta))" />
+      </linearGradient>
+      {/* A face das letras do letreiro, com a mesma luz de cima. */}
+      <linearGradient id="emblema-letreiro" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0.2" stopColor="white" />
+        <stop offset="1" stopColor={PAPEL} />
+      </linearGradient>
+      {/* A face da moeda: a luz no alto à esquerda, o papel no meio e a borda que escurece. */}
+      <radialGradient id="emblema-face" cx="0.4" cy="0.3" r="0.8">
+        <stop offset="0" stopColor="white" />
+        <stop offset="0.45" stopColor={PAPEL} />
+        <stop offset="1" stopColor="color-mix(in oklab, var(--color-papel) 78%, var(--color-tinta))" />
+      </radialGradient>
+      {/* O relevo por cima do vermelho da gola: claro no alto, transparente no meio, escuro no pé. */}
+      <linearGradient id="emblema-luz" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#ff9a80" stopOpacity="0.34" />
+        <stop offset="0.45" stopColor="#ff9a80" stopOpacity="0" />
+        <stop offset="1" stopColor="#1a0208" stopOpacity="0.5" />
+      </linearGradient>
+      <linearGradient id="emblema-ouro" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#ffe9a0" />
+        <stop offset="0.42" stopColor="#f5c238" />
+        <stop offset="1" stopColor="#b07a16" />
+      </linearGradient>
+      <linearGradient id="emblema-aro" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#fff0b8" />
+        <stop offset="0.3" stopColor="#f5c238" />
+        <stop offset="0.62" stopColor="#c08a1c" />
+        <stop offset="0.82" stopColor="#f2c648" />
+        <stop offset="1" stopColor="#94640f" />
+      </linearGradient>
+      <linearGradient id="emblema-espessura" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0.5" stopColor="#f7cf57" />
+        <stop offset="1" stopColor="#b07a16" />
+      </linearGradient>
+      <linearGradient id="emblema-vermelho" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#d33226" />
+        <stop offset="1" stopColor="#a11d14" />
+      </linearGradient>
+      <radialGradient id="emblema-guizo" cx="0.36" cy="0.28" r="0.8">
+        <stop offset="0" stopColor="#fff3bf" />
+        <stop offset="0.42" stopColor="#f5c238" />
+        <stop offset="1" stopColor="#a86f10" />
+      </radialGradient>
+      <radialGradient id="emblema-rubi" cx="0.38" cy="0.3" r="0.8">
+        <stop offset="0" stopColor="#ff6a5a" />
+        <stop offset="0.45" stopColor="#d1261b" />
+        <stop offset="1" stopColor="#7c0f0a" />
+      </radialGradient>
+      <radialGradient id="emblema-rosto" cx="0.38" cy="0.28" r="0.85">
+        <stop offset="0" stopColor="white" />
+        <stop offset="0.55" stopColor="#f6f2ea" />
+        <stop offset="1" stopColor="#c9bfb4" />
+      </radialGradient>
+      <radialGradient id="emblema-rubor">
+        <stop offset="0" stopColor="#e5483c" stopOpacity="0.5" />
+        <stop offset="1" stopColor="#e5483c" stopOpacity="0" />
+      </radialGradient>
+      {/* O cetim do chapéu e os losangos tecidos nele. */}
+      <linearGradient id="emblema-cetim" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#4a4038" />
+        <stop offset="0.55" stopColor="#221b17" />
+        <stop offset="1" stopColor="#0d0907" />
+      </linearGradient>
+      <pattern id="emblema-losangos" width="5" height="7" patternUnits="userSpaceOnUse">
+        <path d="M2.5 0L5 3.5L2.5 7L0 3.5Z" fill="none" stroke="#f5c238" strokeOpacity="0.2" strokeWidth="0.3" />
+      </pattern>
+      <clipPath id="emblema-no-chapeu">
+        <path d={CORINGA_HAT} />
+      </clipPath>
+      <clipPath id="emblema-na-gola">
+        <path d={CORINGA_COLLAR} />
+      </clipPath>
+    </defs>
+  );
+}
+
+/** A moeda: a espessura, o aro de ouro com a serrilha e a face. */
+export function EmblemCoin() {
+  return (
+    <>
       <circle cx="150" cy="158" r="92" fill="#8a5c10" stroke={TINTA} strokeWidth="3.5" />
       <circle cx="150" cy="150" r="92" fill="url(#emblema-aro)" stroke={TINTA} strokeWidth="3.5" />
       <circle cx="150" cy="150" r="87.5" fill="none" stroke="#7a4f0c" strokeOpacity="0.75" strokeWidth="6" strokeDasharray="1.6 5.272" />
       <circle cx="150" cy="150" r="83" fill="url(#emblema-face)" stroke={TINTA} strokeWidth="2" />
       <circle cx="150" cy="150" r="80.5" fill="none" stroke="#c9952b" strokeWidth="1.6" />
       <circle cx="150" cy="150" r="75" fill="none" stroke={TINTA} strokeOpacity="0.38" strokeWidth="1.5" strokeDasharray="3 5" />
-      <g transform="translate(150 158) scale(3.4) translate(-32 -34)" strokeLinejoin="round" strokeLinecap="round">
-        {/* O chapéu: o contorno de papel, o cetim, a luz de cada ponta e o cordão. */}
-        <path d={CORINGA_HAT} fill="none" stroke={TINTA} strokeWidth="3" />
-        <path d={CORINGA_HAT} fill="url(#emblema-cetim)" stroke={PAPEL} strokeWidth="1.8" paintOrder="stroke" />
-        <path d={CORINGA_HAT} fill="url(#emblema-losangos)" />
-        <path
-          clipPath="url(#emblema-no-chapeu)"
-          fill="white"
-          fillOpacity="0.13"
-          d="M6 11c6 1.5 11 5 14 10l-2 3C15 18 11 14 6 11zM31.3 5c-4 4-6.5 9-7.3 15l-1 7 3.5 1C27 19 28 12 31.3 5zM58 11.5c-5 2-9 5.5-11.5 11l1.8 2.5C50 19 53 15 58 11.5z"
-        />
-        <Cord d={CORINGA_HAT} clip="emblema-no-chapeu" />
-        <path d={CORINGA_STRIPES} fill="none" stroke={TINTA} strokeWidth="1.9" />
-        <path d={CORINGA_STRIPES} fill="none" stroke={OURO} strokeWidth="1.15" />
-        {CORINGA_BELLS.map(([x, y]) => (
-          <Bell key={x} x={x} y={y} side={x < FACE.x ? -1 : 1} />
-        ))}
-        {/* O rosto, com o rubor atrás das bochechas de rubi. */}
-        <circle cx={FACE.x} cy={FACE.y} r="12" fill="url(#emblema-rosto)" stroke={TINTA} strokeWidth="1.8" />
-        <circle cx="24.5" cy="41.5" r="4.2" fill="url(#emblema-rubor)" />
-        <circle cx="39.5" cy="41.5" r="4.2" fill="url(#emblema-rubor)" />
-        <path d={CORINGA_FACE_LINES} fill="none" stroke={TINTA} strokeWidth="1.7" />
-        <Ruby at="24.1 42.1" r={1.85} />
-        <Ruby at="39.9 42.1" r={1.85} />
-        {/* A tiara: o aro, o fio de luz, os três rubis e a pérola. */}
-        <path d={TIARA} fill={OURO} stroke={TINTA} strokeWidth="0.95" />
-        <path d={`M${around(-150, 12.6)}A12.6 12.6 0 0 1 ${around(-30, 12.6)}`} fill="none" stroke="#fff6cf" strokeOpacity="0.9" strokeWidth="0.55" />
-        <Ruby at="32 27.3" r={1.75} />
-        <Ruby at={around(-57, 12.6)} r={1.05} />
-        <Ruby at={around(-123, 12.6)} r={1.05} />
-        <circle cx="32" cy="21.2" r="1.25" fill="#fffdf4" stroke={TINTA} strokeWidth="0.55" />
-        <path
-          className="emblema-brilho"
-          fill="white"
-          d="M32 21.8C32.4 25.9 33.4 26.9 37.5 27.3C33.4 27.7 32.4 28.7 32 32.8C31.6 28.7 30.6 27.7 26.5 27.3C30.6 26.9 31.6 25.9 32 21.8Z"
-        />
-        {/* A gola, com o cordão e um rubi em cada ponta. */}
-        <path d={CORINGA_COLLAR} fill="none" stroke={TINTA} strokeWidth="3" />
-        <path d={CORINGA_COLLAR} fill={VERMELHO} stroke={PAPEL} strokeWidth="1.8" paintOrder="stroke" />
-        <path d={CORINGA_COLLAR} fill="url(#emblema-luz)" />
-        <Cord d={CORINGA_COLLAR} clip="emblema-na-gola" ink />
-        <path d={CORINGA_COLLAR} fill="none" stroke={TINTA} strokeWidth="0.9" />
-        <Ruby at="22 48" r={1.35} />
-        <Ruby at="32 48" r={1.35} />
-        <Ruby at="42 48" r={1.35} />
-      </g>
+    </>
+  );
+}
+
+/** O Coringa, por cima da moeda. */
+export function EmblemJoker() {
+  return (
+    <g transform="translate(150 158) scale(3.4) translate(-32 -34)" strokeLinejoin="round" strokeLinecap="round">
+      {/* O chapéu: o contorno de papel, o cetim, a luz de cada ponta e o cordão. */}
+      <path d={CORINGA_HAT} fill="none" stroke={TINTA} strokeWidth="3" />
+      <path d={CORINGA_HAT} fill="url(#emblema-cetim)" stroke={PAPEL} strokeWidth="1.8" paintOrder="stroke" />
+      <path d={CORINGA_HAT} fill="url(#emblema-losangos)" />
+      <path
+        clipPath="url(#emblema-no-chapeu)"
+        fill="white"
+        fillOpacity="0.13"
+        d="M6 11c6 1.5 11 5 14 10l-2 3C15 18 11 14 6 11zM31.3 5c-4 4-6.5 9-7.3 15l-1 7 3.5 1C27 19 28 12 31.3 5zM58 11.5c-5 2-9 5.5-11.5 11l1.8 2.5C50 19 53 15 58 11.5z"
+      />
+      <Cord d={CORINGA_HAT} clip="emblema-no-chapeu" />
+      <path d={CORINGA_STRIPES} fill="none" stroke={TINTA} strokeWidth="1.9" />
+      <path d={CORINGA_STRIPES} fill="none" stroke={OURO} strokeWidth="1.15" />
+      {CORINGA_BELLS.map(([x, y]) => (
+        <Bell key={x} x={x} y={y} side={x < FACE.x ? -1 : 1} />
+      ))}
+      {/* O rosto, com o rubor atrás das bochechas de rubi. */}
+      <circle cx={FACE.x} cy={FACE.y} r="12" fill="url(#emblema-rosto)" stroke={TINTA} strokeWidth="1.8" />
+      <circle cx="24.5" cy="41.5" r="4.2" fill="url(#emblema-rubor)" />
+      <circle cx="39.5" cy="41.5" r="4.2" fill="url(#emblema-rubor)" />
+      <path d={CORINGA_FACE_LINES} fill="none" stroke={TINTA} strokeWidth="1.7" />
+      <Ruby at="24.1 42.1" r={1.85} />
+      <Ruby at="39.9 42.1" r={1.85} />
+      {/* A tiara: o aro, o fio de luz, os três rubis e a pérola. */}
+      <path d={TIARA} fill={OURO} stroke={TINTA} strokeWidth="0.95" />
+      <path d={`M${around(-150, 12.6)}A12.6 12.6 0 0 1 ${around(-30, 12.6)}`} fill="none" stroke="#fff6cf" strokeOpacity="0.9" strokeWidth="0.55" />
+      <Ruby at="32 27.3" r={1.75} />
+      <Ruby at={around(-57, 12.6)} r={1.05} />
+      <Ruby at={around(-123, 12.6)} r={1.05} />
+      <circle cx="32" cy="21.2" r="1.25" fill="#fffdf4" stroke={TINTA} strokeWidth="0.55" />
+      <path
+        className="emblema-brilho"
+        fill="white"
+        d="M32 21.8C32.4 25.9 33.4 26.9 37.5 27.3C33.4 27.7 32.4 28.7 32 32.8C31.6 28.7 30.6 27.7 26.5 27.3C30.6 26.9 31.6 25.9 32 21.8Z"
+      />
+      {/* A gola, com o cordão e um rubi em cada ponta. */}
+      <path d={CORINGA_COLLAR} fill="none" stroke={TINTA} strokeWidth="3" />
+      <path d={CORINGA_COLLAR} fill={VERMELHO} stroke={PAPEL} strokeWidth="1.8" paintOrder="stroke" />
+      <path d={CORINGA_COLLAR} fill="url(#emblema-luz)" />
+      <Cord d={CORINGA_COLLAR} clip="emblema-na-gola" ink />
+      <path d={CORINGA_COLLAR} fill="none" stroke={TINTA} strokeWidth="0.9" />
+      <Ruby at="22 48" r={1.35} />
+      <Ruby at="32 48" r={1.35} />
+      <Ruby at="42 48" r={1.35} />
+    </g>
+  );
+}
+
+/** As duas linhas do letreiro, de cima para baixo. */
+export const TITLE_LINES = [
+  { y: 300, size: 36, text: 'JOGO DO' },
+  { y: 360, size: 66, text: 'CORINGA' },
+] as const;
+
+/** O desenho. */
+function EmblemArt() {
+  return (
+    <svg className="menu-emblema" viewBox={EMBLEM_BOX} aria-hidden="true" focusable="false">
+      <EmblemDefs />
+      {/* O leque de cartas, atrás de tudo. */}
+      {FAN.map((card) => (
+        <FanCard key={card.rank} {...card} />
+      ))}
+      <EmblemCoin />
+      <EmblemJoker />
       {/* O letreiro, embaixo da gola. */}
       <g data-letreiro="" className="menu-emblema-letreiro">
-        <TitleLine y={300} size={36} text="JOGO DO" />
-        <TitleLine y={360} size={66} text="CORINGA" />
+        {TITLE_LINES.map((line) => (
+          <TitleLine key={line.text} {...line} />
+        ))}
       </g>
     </svg>
   );

@@ -323,13 +323,29 @@ describe('<App intro />: a abertura (decisoes.md 2026-11-16 (5))', () => {
     expect(overlay(container)!.closest('[inert]')).toBeNull();
   });
 
-  it('no fim da abertura, o menu fica livre e ela sai da página', () => {
+  it('no fim da abertura, o menu fica livre e ela sai da página', async () => {
     vi.useFakeTimers();
     const { container } = render(<App api={fakeApi()} intro />);
-    act(() => void vi.advanceTimersByTime(INTRO.total));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(INTRO.total)));
     expect(overlay(container)).toBeNull();
     expect(container.querySelector('[inert]')).toBeNull();
     expect(screen.getByRole('link', { name: /^Treinar/ })).toBeInTheDocument();
+  });
+
+  it('o Início espera coberto, entra quando a logo está a caminho, e fica com a logo dele no pouso; ao voltar a ele, a entrada é a de sempre', async () => {
+    vi.useFakeTimers();
+    const { container } = render(<App api={fakeApi()} intro />);
+    const arrival = () => container.querySelector('.menu')!.getAttribute('data-chegada');
+    expect(arrival()).toBe('espera');
+    await act(async () => void (await vi.advanceTimersByTimeAsync(INTRO.menuAt)));
+    expect(arrival()).toBe('sobe');
+    await act(async () => void (await vi.advanceTimersByTimeAsync(INTRO.landAt - INTRO.menuAt)));
+    expect(arrival()).toBe('pousou');
+    await act(async () => void (await vi.advanceTimersByTimeAsync(INTRO.total - INTRO.landAt)));
+    expect(arrival()).toBe('pousou');
+    fireEvent.click(screen.getByRole('link', { name: /^Opções/ }));
+    fireEvent.click(screen.getByRole('link', { name: 'Início' }));
+    expect(arrival()).toBeNull();
   });
 
   it('pulando com uma tecla, o menu abre em seguida e funciona', async () => {
@@ -445,13 +461,13 @@ describe('<App intro />: a abertura (decisoes.md 2026-11-16 (5))', () => {
       return created;
     }
 
-    it('a abertura tenta ligar o áudio sem gesto; bloqueado, roda muda até o menu, sem erro', () => {
+    it('a abertura tenta ligar o áudio sem gesto; bloqueado, roda muda até o menu, sem erro', async () => {
       const created = stubAudioContext();
       const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
       vi.useFakeTimers();
       const { container } = render(<App api={fakeApi()} intro />);
       expect(created).toHaveLength(1);
-      act(() => void vi.advanceTimersByTime(INTRO.total));
+      await act(async () => void (await vi.advanceTimersByTimeAsync(INTRO.total)));
       expect(overlay(container)).toBeNull();
       expect(errors).not.toHaveBeenCalled();
     });
