@@ -15,8 +15,8 @@ descobre o oponente pelo recibo que o servidor do jogo já grava. O convite abre
 
 | Entrega | O que põe no ar | Tarefas |
 |---|---|---|
-| **1. Banco** | Código, busca, pedidos, amizades, bloqueios, limites, perfil e o fim da partida. **Feita em 31/12/2026:** no banco de verdade, pela migração `20261231195652`, e desligada | 1 a 6 |
-| **2. Telas** | Medalhão no Início, `/amigos`, adicionar, perfil e o botão no fim da partida. **Liga aqui** | 7 a 14 |
+| **1. Banco** | Código, busca, pedidos, amizades, bloqueios, limites, perfil e o fim da partida. **Feita em 31/12/2026:** no banco de verdade, pela migração `20261231195652`, ligada com a Entrega 2 | 1 a 6 |
+| **2. Telas** | Medalhão no Início, `/amigos`, adicionar, perfil e o botão no fim da partida. **Feita em 31/12/2026:** PR 166, no ar e ligada | 7 a 14 |
 | **3. Convite** | Desafiar um amigo, o aviso dentro do jogo e "Caio aceitou!" | 15 a 20 |
 
 **Uma sessão, uma branch e um PR por entrega**, mesclado com a CI verde antes de a sessão fechar. Aplicar no banco, publicar e ligar pedem um sim do autor, um a um.
@@ -45,7 +45,7 @@ Os textos que valem são os do protótipo, em `app.tsx`. **Copie, não reinvente
 
 ## O que falta o autor aprovar
 
-O protótipo não mostrou estes. **Os itens 1 a 4 foram aprovados pelo autor em 31/12/2026.** **Os quatro primeiros viram regra no banco: a sessão da Entrega 1 abre por eles, antes da migração.** A da Entrega 2 abre pelos itens 5 a 9, e a da Entrega 3, pelos outros.
+O protótipo não mostrou estes. **Os itens 1 a 9 foram aprovados pelo autor em 31/12/2026; faltam os itens 10 a 12.** **Os quatro primeiros viram regra no banco: a sessão da Entrega 1 abre por eles, antes da migração.** A da Entrega 2 abre pelos itens 5 a 9, e a da Entrega 3, pelos outros.
 
 | # | O quê | Recomendação |
 |---|---|---|
@@ -432,9 +432,9 @@ export function useGameFriend(snapshot: SessionSnapshot, options: { me: PlayerId
 - [x] `ACCOUNT_RPC`, em `e2e/helpers.ts`, passa a cobrir as funções novas. E2E `amigos.spec.ts`, com **duas contas em dois contextos** no mesmo banco: Bia manda o código, Caio pede, Bia aceita e os dois se veem; recusar em silêncio; bloquear, e Caio procura e lê "Ninguém apareceu"; o 101º; a resposta do aceite cortada pela rede e tentar de novo; uma partida
   por link até o fim, com os recibos postos no banco pelo teste, e o botão até "Agora vocês são amigos".
 - [x] As medidas em 360 × 640, 390 × 844 e 1366 × 768, nos dois temas, sem rolagem de lado e limpas no axe, ao lado do protótipo. Anotar aqui o que saiu diferente e mostrar ao autor.
-- [ ] Advisor, push e PR. Esperado: `check` e `e2e` verdes. Merge.
+- [x] Advisor, push e PR. Esperado: `check` e `e2e` verdes. Merge.
 
-**O que saiu diferente do protótipo:**
+**O que saiu diferente do protótipo** (tudo aprovado pelo autor em 31/12/2026, item por item):
 
 - Sem "Desafiar", convite nem aviso, em nenhuma tela: é a Entrega 3. A janela de bloquear perde "nem te convidar".
 - "Adicionar": "Mandar o código" só aparece onde há a folha de compartilhar do aparelho; no resto, "Copiar o link" fica dourado. O aviso dos 20 pedidos só vem
@@ -448,17 +448,28 @@ export function useGameFriend(snapshot: SessionSnapshot, options: { me: PlayerId
 
 ### Tarefa 14: a virada (com o sim do autor)
 
-- [ ] Publicar com `pnpm deploy:server`, ainda desligado: nada muda, menos a `/privacidade`.
-- [ ] `copia.yml`, verde. Ligar: `insert into private.game_values (key, value) values ('friends_on', '1');`.
-- [ ] Com a conta do autor: a primeira visita, o código, as chaves, o perfil próprio, e o Início com o medalhão. **A segunda conta é de outra pessoa, ou dele, num segundo aparelho:** pedir, aceitar, recusar, remover, bloquear, procurar bloqueado e o botão no fim de uma partida por link. Combinar com ele antes; sem ela, dizer o que ficou sem prova.
-- [ ] Outra `copia.yml` e o `ensaio.yml`, verdes. Spec e este plano com o que foi feito.
+- [x] Publicar com `pnpm deploy:server`, ainda desligado: nada muda, menos a `/privacidade`.
+- [x] `copia.yml`, verde. Ligar: `insert into private.game_values (key, value) values ('friends_on', '1');`.
+- [x] Com a conta do autor: a primeira visita, o código, as chaves, o perfil próprio, e o Início com o medalhão. **A segunda conta é de outra pessoa, ou dele, num segundo aparelho:** pedir, aceitar, recusar, remover, bloquear, procurar bloqueado e o botão no fim de uma partida por link. Combinar com ele antes; sem ela, dizer o que ficou sem prova.
+- [x] Outra `copia.yml` e o `ensaio.yml`, verdes. Spec e este plano com o que foi feito.
 - Algo errado: `friends_on` em 0. O que as pessoas fizeram fica guardado.
+
+**Como foi a virada, em 31/12/2026, com duas contas do autor em dois navegadores, no site no ar:**
+
+- O link do código achou a pessoa; pedir pôs "1 novidade" no medalhão do outro; aceitar pôs um na lista do outro; o perfil abriu dos dois lados.
+- Remover valeu para os dois, sem aviso. Foi feito por cada um dos lados.
+- Recusar: quem pediu continuou a ler "Enviado hoje". Bloquear: a busca do bloqueado devolveu, letra por letra, a mesma tela de um código que não existe, e o pedido antigo seguiu como "Enviado hoje".
+- Uma sala por link, encerrada por desistência: o botão no fim dos dois lados, com o foco na Revanche. Um pediu, o outro pediu também, e os dois viraram amigos na hora.
+- "Achar pelo apelido" ligada achou a conta; desligada, "Ninguém apareceu".
+- Ficou só nos testes: bloquear quem já é amigo, gerar outro código, o link aberto sem conta, o 101º amigo, os 20 pedidos do dia, as 100 buscas, a Busca com a chave ligada e o botão numa partida jogada até o fim.
+- No fim, o banco ficou sem amizade, pedido vivo, bloqueio nem chave ligada. A recusa fica guardada por 30 dias, como é a regra, mesmo com o pedido cancelado e o
+  bloqueio desfeito: nesse prazo, um pedido da conta recusada não chega. Por isso, "Fulano pode te pedir amizade de novo.", ao desbloquear, só vale de todo para quem não tinha sido recusado. Decidir na Entrega 3, junto da migração.
 
 ---
 
 # Entrega 3: o convite (branch `progressao/amigos-convite`)
 
-Começa pelos itens 10 a 12 de "O que falta o autor aprovar". **Antes, `git fetch`:** o PR do guia da primeira partida (número 159, aberto e verde em 31/12/2026) mexe em `RoomGate`, `PlayOnline` e `invite-copy`. Se entrou, `saveSeat` leva também o `guided`.
+Começa pelos itens 10 a 12 de "O que falta o autor aprovar". **O que mudou desde que este plano foi escrito:** o guia da primeira partida (PR 159) entrou, e `saveSeat` leva também o `guided`, como no `PlayOnline`. E o fim da partida já tem "Desafiar outro amigo" (PR 157, `requestChallenge`), que cria a sala por link e não escolhe o amigo: veja como os dois convivem.
 
 ## Arquivos
 
