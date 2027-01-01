@@ -94,6 +94,11 @@ export const undoLabel = (nickname: string): string => `Desfazer o convite a ${n
 export const UNDONE_TEXT = 'Convite desfeito.';
 export const UNDONE_CLOSED_TEXT = 'Convite desfeito, e a sala, fechada.';
 
+// A sala que já não espera.
+export const closedInviteText = (nickname: string): string =>
+  `${nickname} saiu, ou a partida já começou. O convite vale por 24 horas, enquanto a sala estiver aberta.`;
+export const challengeBackLabel = (nickname: string): string => `Desafiar ${nickname} de volta`;
+
 // Na Sala de espera.
 export const inviteSentTitle = (nickname: string): string => `Convite enviado a ${nickname}`;
 export const inviteSentText = (hp: number, nickname: string): string =>

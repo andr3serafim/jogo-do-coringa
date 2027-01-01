@@ -42,6 +42,7 @@ import {
   unbarredText,
 } from '../../model/friends-copy.ts';
 import type { Friend, FriendList, Received } from '../../model/friends.ts';
+import { forgetRival, pendingRival } from '../../model/invite-intent.ts';
 import type { KeyValueStore } from '../../model/storage.ts';
 import { useAccount } from '../account-context.ts';
 import { ChallengeDialog, type Rival } from '../friends/ChallengeDialog.tsx';
@@ -137,11 +138,14 @@ function MyFriends({ api, store, title, owner }: FriendsProps & { title: RefObje
   const friends = useFriends(!blocked);
   // O de quem aceitou, removeu ou bloqueou noutra tela, e volta à lista.
   const [notice, setNotice] = useState<FriendNotice | null>(() => pendingNotice(owner));
-  useEffect(forgetNotice, []);
+  useEffect(() => {
+    forgetNotice();
+    forgetRival();
+  }, []);
   /** Quem a janela pergunta se é para bloquear. */
   const [barring, setBarring] = useState<{ id: string; nickname: string } | null>(null);
   /** Quem a janela pergunta se é para desafiar. */
-  const [rival, setRival] = useState<Rival | null>(null);
+  const [rival, setRival] = useState<Rival | null>(pendingRival);
   const closeChallenge = useCallback(() => setRival(null), []);
   const [doorsFailed, setDoorsFailed] = useState(false);
   const { send, sending, now } = friends;

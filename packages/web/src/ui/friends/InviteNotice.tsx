@@ -1,6 +1,7 @@
 // O aviso de um convite para uma partida, no pé das telas de menu: um amigo que chama, ou o que aceitou e já está na sala. Não pega o foco: a pessoa está
 // fazendo outra coisa. Quem decide se ele aparece é o `Invites`.
 import { friendWatchOf } from '../../app/friend-watch.ts';
+import type { RoomApi } from '../../app/room-api.ts';
 import { navigate } from '../../app/router.ts';
 import { initialOf } from '../../model/account.ts';
 import {
@@ -11,18 +12,23 @@ import {
   INVITE_TITLE,
   invitedNote,
   moreInvitesText,
+  NOT_DONE_TEXT,
   NOT_NOW_LABEL,
   roomOpenNote,
 } from '../../model/friends-copy.ts';
 import type { Invite, SentInvite } from '../../model/invites.ts';
+import type { KeyValueStore } from '../../model/storage.ts';
 import { useAccount } from '../account-context.ts';
 import { LevelFrame } from '../level/LevelFrame.tsx';
 import { useMenuMotion } from '../menu/menu-theme.tsx';
 import { followLink, StampButton } from '../menu/parts.tsx';
 import { useNow } from '../useNow.ts';
+import { useAcceptInvite } from './useAcceptInvite.ts';
 import './invite-notice.css';
 
 export interface InviteNoticeProps {
+  api: RoomApi;
+  store: KeyValueStore;
   /** Vem antes dos que chegaram: o amigo está na sala, esperando. */
   arrived: SentInvite | null;
   invites: Invite[];
@@ -30,17 +36,20 @@ export interface InviteNoticeProps {
   searching: boolean;
 }
 
-export function InviteNotice({ arrived, invites, searching }: InviteNoticeProps) {
+export function InviteNotice({ api, store, arrived, invites, searching }: InviteNoticeProps) {
   const { controller } = useAccount();
   const { reduced } = useMenuMotion();
   const now = useNow();
-  const shown = arrived ?? invites[0];
+  const { accept, busy, failed } = useAcceptInvite(api, store, searching);
+  const invite = invites[0];
+  const shown = arrived ?? invite;
   if (shown === undefined || controller === null) return null;
   const { id, nickname, level, frame, room, hp, at } = shown;
   const more = arrived === null ? invites.length - 1 : invites.length;
 
   function enter() {
-    if (arrived !== null) void friendWatchOf(controller!).dismiss(id);
+    if (arrived === null) return void accept(invite!);
+    void friendWatchOf(controller!).dismiss(id);
     navigate(`/s/${room}`, { replace: searching });
   }
   function dismiss() {
@@ -63,8 +72,13 @@ export function InviteNotice({ arrived, invites, searching }: InviteNoticeProps)
           <small>{arrived === null ? invitedNote(hp, at, now) : roomOpenNote(hp)}</small>
         </p>
       </div>
+      {failed ? (
+        <p role="alert" className="menu-erro">
+          {NOT_DONE_TEXT}
+        </p>
+      ) : null}
       <div className="am-aviso-pe">
-        <StampButton size="small" tone="gold" onClick={enter}>
+        <StampButton size="small" tone="gold" disabled={busy} onClick={enter}>
           {arrived === null ? ACCEPT_LABEL : ENTER_ROOM_LABEL}
         </StampButton>
         <StampButton size="small" onClick={dismiss}>

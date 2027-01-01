@@ -26,5 +26,5 @@ export function Invites({ api, store, screen, covered }: InvitesProps) {
   }, [controller, screen]);
   // A lista dos amigos tem o painel dela.
   if (covered || screen === 'friends' || (arrived === null && invites.length === 0)) return null;
-  return <InviteNotice arrived={arrived} invites={invites} searching={screen === 'search'} />;
+  return <InviteNotice api={api} store={store} arrived={arrived} invites={invites} searching={screen === 'search'} />;
 }

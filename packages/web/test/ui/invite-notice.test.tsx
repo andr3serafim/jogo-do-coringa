@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpError } from '@coringa/protocol';
 import { navigate } from '../../src/app/router.ts';
+import { forgetAccept, pendingAccept } from '../../src/model/invite-intent.ts';
 import type { News } from '../../src/model/invites.ts';
 import { saveSeat } from '../../src/model/storage.ts';
 import { InviteWatch } from '../../src/ui/InviteWatch.tsx';
@@ -141,6 +142,69 @@ describe('o aviso de um convite', () => {
     turn({});
     await act(() => vi.advanceTimersByTimeAsync(20_000));
     expect(notice()).toBeNull();
+  });
+});
+
+describe('"Aceitar"', () => {
+  beforeEach(forgetAccept);
+  const forever = () => new Promise<never>(() => undefined);
+  const alert = () => within(notice()!).queryByRole('alert');
+
+  it('confere a sala de novo, e só então vai a ela, já aceito', async () => {
+    const { api } = await setup();
+    const before = window.history.length;
+    await press('Aceitar');
+    expect(api.info).toHaveBeenCalledTimes(2);
+    expect(api.info).toHaveBeenLastCalledWith('K7M2QX');
+    expect([window.location.pathname, window.history.length]).toEqual(['/s/K7M2QX', before + 1]);
+    expect(pendingAccept('K7M2QX')).toMatchObject({ standing: 'open', invite: { id: inviteOf().id, nickname: 'Caio' } });
+    expect(pendingAccept('H7K2QP')).toBeNull();
+  });
+
+  it.each<[string, () => Promise<ReturnType<typeof info>>]>([
+    ['não existe mais', () => Promise.reject(new HttpError(404))],
+    ['encheu', () => Promise.resolve(info({ nicknames: ['Caio', 'Zeca'], full: true }))],
+    ['já começou', () => Promise.resolve(info({ nicknames: ['Caio', 'Zeca'], status: 'PLAYING' }))],
+    ['tem outra pessoa', () => Promise.resolve(info({ nicknames: ['Zeca'] }))],
+  ])('a sala que %s nesse meio-tempo: a tela dela é a de "já fechou"', async (_why, answer) => {
+    const { api } = await setup();
+    api.info.mockImplementation(answer);
+    await press('Aceitar');
+    expect(window.location.pathname).toBe('/s/K7M2QX');
+    expect(pendingAccept('K7M2QX')).toMatchObject({ standing: 'closed' });
+  });
+
+  it('sem resposta do servidor do jogo, diz, fica onde está, e o segundo toque pergunta de novo', async () => {
+    const { api, container } = await setup();
+    api.info.mockRejectedValueOnce(new TypeError('fetch'));
+    await press('Aceitar');
+    expect(alert()).toHaveTextContent('Não deu para guardar agora. Tente de novo.');
+    expect(window.location.pathname).toBe('/');
+    expect(pendingAccept('K7M2QX')).toBeNull();
+    expect(await seriousViolations(container)).toEqual([]);
+    await press('Aceitar');
+    expect(window.location.pathname).toBe('/s/K7M2QX');
+  });
+
+  it('enquanto confere, o botão espera; quem foi a outra tela não é puxado', async () => {
+    const { api } = await setup();
+    let answer: (value: ReturnType<typeof info>) => void = () => undefined;
+    api.info.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    await press('Aceitar');
+    expect(within(notice()!).getByRole('button', { name: 'Aceitar' })).toBeDisabled();
+    act(() => navigate('/opcoes'));
+    answer(info({ nicknames: ['Caio'] }));
+    await settle();
+    expect(window.location.pathname).toBe('/opcoes');
+    api.info.mockImplementation(forever);
+  });
+
+  it('vindo da Busca, troca a entrada do histórico', async () => {
+    at('/buscar');
+    await setup();
+    const before = window.history.length;
+    await press('Aceitar');
+    expect([window.location.pathname, window.history.length]).toEqual(['/s/K7M2QX', before]);
   });
 });
 

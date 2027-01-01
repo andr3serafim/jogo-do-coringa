@@ -2,7 +2,7 @@
 // partida (painel, revanche) e o menu da partida moram na própria mesa (`PlayTable`).
 import type { PlayerId, PlayerView } from '@coringa/engine';
 import { DEFAULT_LOOK, HttpError, normalizeCode, normalizeLook, parseTarget, roomLink, type RoomMessage } from '@coringa/protocol';
-import { createElement, useCallback, useEffect, useState, type ComponentType, type FormEvent } from 'react';
+import { createElement, useCallback, useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react';
 import { clearDiagnosticContext, setDiagnosticContext } from '../../app/diagnostic-context.ts';
 import { forgetReload, openReloadMarks, reloadOnce } from '../../app/reload-once.ts';
 import type { RoomApi } from '../../app/room-api.ts';
@@ -19,6 +19,8 @@ import {
   emptyRoomTitle,
   GUIDED_NOTE,
 } from '../../model/invite-copy.ts';
+import { forgetAccept, pendingAccept } from '../../model/invite-intent.ts';
+import type { Invite } from '../../model/invites.ts';
 import { saysBlocked } from '../../model/nickname-claim.ts';
 import { OTHER_OPPONENT_LABEL, PREPARING_LINE } from '../../model/queue-copy.ts';
 import { requestSearch } from '../../model/queue-intent.ts';
@@ -39,6 +41,7 @@ import { useReducedMotion } from '../anim/useReducedMotion.ts';
 import { requestLook } from '../cards/LooksProvider.tsx';
 import { ChatContext } from '../chat/chat-context.ts';
 import { useRoomChat } from '../chat/useRoomChat.ts';
+import { ClosedInvite } from '../friends/ClosedInvite.tsx';
 import { BlockedText } from '../menu/BlockedNotice.tsx';
 import { IntroBoundary } from '../intro/IntroBoundary.tsx';
 import { Goal } from '../invite/Goal.tsx';
@@ -131,6 +134,9 @@ type Step =
   | { kind: 'form'; host: string | null }
   | { kind: 'missing' }
   | { kind: 'full' }
+  /** Já aceitou, pela lista de amigos: entra sem formulário. */
+  | { kind: 'entering' }
+  | { kind: 'closed'; invite: Invite }
   | { kind: 'retry'; text: string }
   /** `accepted`: entrou agora, por "Aceitar o desafio"; quem volta com o assento guardado, não. */
   | { kind: 'online'; seat: SeatSession; accepted: boolean };
@@ -143,6 +149,9 @@ function failure(error: unknown): Step {
   return { kind: 'retry', text: OFFLINE };
 }
 
+/** A sala que se foi, ou encheu: quem veio por um convite lê de quem ele era. */
+const orClosed = (step: Step, invite: Invite | null): Step => (invite !== null && (step.kind === 'missing' || step.kind === 'full') ? { kind: 'closed', invite } : step);
+
 interface EntryProps {
   code: string;
   api: RoomApi;
@@ -152,9 +161,15 @@ interface EntryProps {
 }
 
 function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
+  // O convite que a pessoa aceitou no aviso ou em `/amigos`, com a sala conferida ali. Recarregar o perde, e a tela volta a ser a do link.
+  const [acceptance] = useState(() => pendingAccept(code));
+  useEffect(forgetAccept, []);
+  const [invite, setInvite] = useState(acceptance?.invite ?? null);
   const [step, setStep] = useState<Step>(() => {
     const seat = loadSeat(store, code);
-    return seat === null ? { kind: 'checking' } : { kind: 'online', seat, accepted: false };
+    if (seat !== null) return { kind: 'online', seat, accepted: false };
+    if (acceptance?.standing === 'closed') return { kind: 'closed', invite: acceptance.invite };
+    return { kind: acceptance === null ? 'checking' : 'entering' };
   });
   const nickname = useNickname(api, store);
   const keep = useKeep(store);
@@ -179,26 +194,36 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
     api.info(code).then(
       (info) => {
         if (!live) return;
-        setStep(info.full || info.status !== 'LOBBY' ? { kind: 'full' } : { kind: 'form', host: info.nicknames[0] ?? null });
+        if (info.full || info.status !== 'LOBBY') setStep(orClosed({ kind: 'full' }, invite));
+        else if (invite === null) setStep({ kind: 'form', host: info.nicknames[0] ?? null });
+        // O mesmo código pode já ser de outra pessoa.
+        else setStep(info.nicknames.includes(invite.host) ? { kind: 'entering' } : { kind: 'closed', invite });
       },
       (error: unknown) => {
-        if (live) setStep(failure(error));
+        if (live) setStep(orClosed(failure(error), invite));
       },
     );
     return () => {
       live = false;
     };
-  }, [api, code, step.kind]);
+  }, [api, code, step.kind, invite]);
 
   // O token foi recusado (4003): volta ao começo do fluxo, que pode oferecer o assento livre.
-  const restart = useCallback(() => setStep({ kind: 'checking' }), []);
+  const restart = useCallback(() => {
+    setInvite(null);
+    setStep({ kind: 'checking' });
+  }, []);
 
-  async function join(event: FormEvent, accepted: boolean) {
-    event.preventDefault();
-    setBusy(true);
+  /** Uma entrada por vez: o modo estrito pede duas. */
+  const flying = useRef(false);
+  async function join(accepted: boolean) {
+    if (flying.current) return;
+    flying.current = true;
     const valid = await nickname.settle();
     if (valid === null) {
+      flying.current = false;
       setBusy(false);
+      askNickname();
       return;
     }
     try {
@@ -212,13 +237,29 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
       saveSeat(store, code, seat);
       setStep({ kind: 'online', seat, accepted });
     } catch (error) {
-      if (saysBlocked(error)) nickname.block();
-      else if (error instanceof HttpError && error.status === 400) nickname.refuse(NICKNAME_ERROR);
-      else setStep(failure(error));
+      if (saysBlocked(error)) {
+        nickname.block();
+        askNickname();
+      } else if (error instanceof HttpError && error.status === 400) {
+        nickname.refuse(NICKNAME_ERROR);
+        askNickname();
+      } else setStep(orClosed(failure(error), invite));
     } finally {
+      flying.current = false;
       setBusy(false);
     }
   }
+
+  /** Quem entrava sem formulário precisa dele: o apelido falta, ou foi recusado. Aceitar segue valendo. */
+  function askNickname() {
+    setStep((now) => (now.kind === 'entering' && invite !== null ? { kind: 'form', host: invite.host } : now));
+  }
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- é um pedido de rede: o estado muda quando ele responde
+    if (step.kind === 'entering') void join(true);
+    else if (step.kind === 'form' && invite !== null) nickname.field.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só quando a tela muda de passo
+  }, [step.kind]);
 
   switch (step.kind) {
     case 'online':
@@ -240,6 +281,10 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
           <p role="status">Procurando a sala…</p>
         </Screen>
       );
+    case 'entering':
+      return <Connecting />;
+    case 'closed':
+      return <ClosedInvite invite={step.invite} />;
     case 'form':
       if (nickname.blocked) {
         return (
@@ -259,7 +304,15 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
           </div>
           <Panel>
             {novice && step.host !== null ? <Goal host={step.host} /> : null}
-            <form onSubmit={(event) => void join(event, step.host !== null)} className="flex flex-col gap-4" noValidate>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                setBusy(true);
+                void join(step.host !== null);
+              }}
+              className="flex flex-col gap-4"
+              noValidate
+            >
               <NicknameField nickname={nickname} busy={busy} />
               <Button type="submit" disabled={busy}>
                 {step.host === null ? 'Entrar' : ACCEPT_LABEL}

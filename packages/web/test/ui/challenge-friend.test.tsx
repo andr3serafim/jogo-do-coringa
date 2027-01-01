@@ -4,7 +4,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FriendCalls } from '../../src/app/account.ts';
-import { forgetUntold, untoldOf } from '../../src/model/invite-intent.ts';
+import { forgetAccept, forgetUntold, pendingAccept, requestRival, untoldOf } from '../../src/model/invite-intent.ts';
 import type { News } from '../../src/model/invites.ts';
 import { loadSeat, saveNickname, saveSeat } from '../../src/model/storage.ts';
 import { InviteWatch } from '../../src/ui/InviteWatch.tsx';
@@ -17,6 +17,7 @@ import { CODE, fakeApi, info, seat, seriousViolations } from './support.tsx';
 beforeEach(() => {
   window.history.replaceState(null, '', '/amigos');
   forgetUntold();
+  forgetAccept();
 });
 
 const LOST = 'Não deu para guardar agora. Tente de novo.';
@@ -27,7 +28,7 @@ const settle = () =>
     await flush();
   });
 
-async function open(news: Partial<News> = {}, friends: AccountOptions['friends'] = {}, { seated = false }: { seated?: boolean } = {}) {
+async function open(news: Partial<News> = {}, friends: AccountOptions['friends'] = {}, { seated = false, strict = false }: { seated?: boolean; strict?: boolean } = {}) {
   const fake = fakeAccount({
     progress: progressOfLevel9({ friends: true }),
     friends: {
@@ -50,7 +51,7 @@ async function open(news: Partial<News> = {}, friends: AccountOptions['friends']
       <Friends api={api} store={fake.store} />
       <InviteWatch api={api} store={fake.store} covered={false} />
     </>,
-    { wrapper: fake.wrapper },
+    { wrapper: fake.wrapper, reactStrictMode: strict },
   );
   await settle();
   const press = async (name: string) => {
@@ -149,6 +150,18 @@ describe('a janela de desafiar', () => {
   });
 });
 
+describe('"Desafiar de volta", da sala que já fechou', () => {
+  it('abre a janela ao chegar, uma vez só, também no modo estrito', async () => {
+    requestRival({ id: CAIO.id, nickname: 'Caio' });
+    const { press, unmount } = await open({}, {}, { strict: true });
+    expect(screen.getByRole('dialog', { name: 'Desafiar Caio' })).toBeInTheDocument();
+    await press('Cancelar');
+    unmount();
+    await open();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
 describe('os convites que chegaram', () => {
   it('um painel com quem chama, a vida e a hora, antes dos pedidos', async () => {
     const { container } = await open({ requests: 1, invites: [inviteOf()] }, { my_friends: friendsOf({ received: [NINA], sent: [], barred: [] }) });
@@ -164,6 +177,21 @@ describe('os convites que chegaram', () => {
       ['Caio', '300 de vida, agora há pouco'],
       ['Duda', '500 de vida, há 6 min'],
     ]);
+  });
+
+  it('"Aceitar" confere a sala e vai a ela, já aceito', async () => {
+    const { press } = await open({ invites: [inviteOf(), fromDuda()] });
+    await press('Aceitar Duda');
+    expect(window.location.pathname).toBe('/s/H7K2QP');
+    expect(pendingAccept('H7K2QP')).toMatchObject({ standing: 'open', invite: { nickname: 'Duda' } });
+  });
+
+  it('"Aceitar" sem resposta diz no painel, e a pessoa fica onde está', async () => {
+    const { api, press } = await open({ invites: [inviteOf()] });
+    api.info.mockRejectedValue(new TypeError('fetch'));
+    await press('Aceitar Caio');
+    expect(within(panel('Convite para jogar')!).getByRole('alert')).toHaveTextContent(LOST);
+    expect(window.location.pathname).toBe('/amigos');
   });
 
   it('"Agora não" o tira da lista na hora, e o foco volta ao título', async () => {

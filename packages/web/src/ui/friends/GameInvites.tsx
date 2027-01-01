@@ -29,6 +29,7 @@ import { MenuPanel, StampButton } from '../menu/parts.tsx';
 import { useNow } from '../useNow.ts';
 import type { FriendNotice } from './Notice.tsx';
 import { PersonRow } from './PersonRow.tsx';
+import { useAcceptInvite } from './useAcceptInvite.ts';
 
 export interface GameInvitesProps {
   api: RoomApi;
@@ -44,6 +45,7 @@ export function GameInvites({ api, store, onTell, onGone }: GameInvitesProps) {
   const { invites, mine } = useFriendNews();
   const now = useNow();
   const waiting = mine.filter(({ accepted, seen }) => !accepted && !seen);
+  const { accept, busy, failed } = useAcceptInvite(api, store);
   const [undoing, setUndoing] = useState(false);
   const flying = useRef(false);
   if (controller === null) return null;
@@ -69,7 +71,7 @@ export function GameInvites({ api, store, onTell, onGone }: GameInvitesProps) {
           <ul className="am-lista">
             {invites.map((invite) => (
               <PersonRow key={invite.id} person={invite} frame={invite.frame} note={invitedNote(invite.hp, invite.at, now)}>
-                <StampButton size="small" tone="gold" aria-label={acceptLabel(invite.nickname)} onClick={() => navigate(`/s/${invite.room}`)}>
+                <StampButton size="small" tone="gold" aria-label={acceptLabel(invite.nickname)} disabled={busy} onClick={() => void accept(invite)}>
                   {ACCEPT_LABEL}
                 </StampButton>
                 <StampButton size="small" aria-label={notNowLabel(invite.nickname)} onClick={() => dismiss(invite)}>
@@ -78,6 +80,11 @@ export function GameInvites({ api, store, onTell, onGone }: GameInvitesProps) {
               </PersonRow>
             ))}
           </ul>
+          {failed ? (
+            <p role="alert" className="menu-erro">
+              {NOT_DONE_TEXT}
+            </p>
+          ) : null}
         </MenuPanel>
       )}
       {waiting.length === 0 ? null : (
