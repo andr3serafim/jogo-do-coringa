@@ -31,11 +31,14 @@ referência antes de aplicar qualquer coisa.
 - `private.admins`: quem administra o jogo. Só essas contas usam o painel, e quem as recusa é o banco (`private.admin`), não a tela.
 - `private.blocks`: as contas bloqueadas, com o motivo. `private.me()`, por onde passa o que a pessoa pede às funções, recusa a bloqueada com o
   código `BLOCK`. Ficam de fora excluir a conta e as `partidas`, de propósito. O apelido quem barra é o servidor do jogo, por `is_blocked`.
-- Os amigos (progressão, E6) são três tabelas: `private.friendships` (uma linha para os dois, com o id do pedido que a fez), `private.friend_requests` e
-  `private.barred`. O código, as duas chaves e o que já se gastou no dia moram em `private.profiles`.
+- Os amigos (progressão, E6) são quatro tabelas: `private.friendships` (uma linha para os dois, com o id do pedido que a fez), `private.friend_requests`,
+  `private.barred` e `private.friend_invites`. O código, as duas chaves e o que já se gastou no dia moram em `private.profiles`.
 - **`private.barred` não é `private.blocks`.** O primeiro é uma pessoa que bloqueou outra, e a bloqueada não pode perceber: toda resposta a ela é a
   mesma de uma causa inocente, como um código trocado ou uma chave desligada. O segundo é o painel tirando uma conta do jogo.
-- Pedido surdo (`muted`): quem pediu vê "enviado", e quem recebeu não vê nada. Nasce de quem foi bloqueado ou recusado há menos de 30 dias.
+- Pedido surdo (`muted`): quem pediu vê "enviado", e quem recebeu não vê nada. Nasce de quem foi bloqueado ou recusado há menos de 30 dias. Desbloquear
+  esquece também a recusa: o pedido parado volta à lista, e quem pediu não percebe nada.
+- `private.friend_invites`: o convite para uma partida, um por pessoa em cada amizade, apagado junto com ela. O banco não sabe se a sala existe: quem confere
+  é a web, pelo código e por `host`, o apelido de quem convidou na hora. Quem convidou nunca recebe sinal do "Agora não".
 - O identificador da conta do outro nunca sai do banco: a web só conhece o id da amizade, do pedido ou do bloqueio.
 - Quem escreve entre duas contas trava as duas com `private.lock_pair`, antes de qualquer outra trava e de qualquer `update` em `profiles`. Os testes daqui
   têm uma conexão só e não mostram o erro: quem mostra é a `disputa.sh` do repositório das cópias.
@@ -107,6 +110,9 @@ O catálogo mora em `shop`, na ordem da tela: cada item tem o `id` e o preço. O
   não tira amigo de ninguém: só não entra outro.
 - `friend_days`: quanto um pedido vive sem resposta e quanto dura uma recusa. O que venceu é apagado na próxima vez que alguém abre a lista. A
   `/privacidade` diz 30 dias: mude nos dois lugares.
+- `friend_invite_hours`: quantas horas vale um convite. São as mesmas 24 que a sala espera (`inviteExpiryMs`, no servidor do jogo), e as telas dizem o número:
+  mude em todos. O vencido é apagado na próxima pergunta de qualquer pessoa.
+- O perfil do amigo não mostra, na coleção, o título que só uma conquista secreta dá a quem olha sem a ter ganhado (`private.secret_items`). Em uso, ele aparece.
 
 ### Corrigir um saldo
 

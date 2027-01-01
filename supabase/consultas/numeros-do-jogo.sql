@@ -72,6 +72,8 @@ select (select count(*) from private.friendships) as amizades,
   (select count(*) from vivos where not calado and origin = 'QUEUE') as da_busca,
   (select count(*) from vivos where calado) as recusados_ou_surdos,
   (select count(*) from private.barred) as bloqueios,
+  (select count(*) from private.friend_invites as i where i.sent_at > private.invite_cutoff()) as convites_de_hoje,
+  (select count(*) from private.friend_invites as i where i.sent_at > private.invite_cutoff() and i.accepted_at is not null) as convites_aceitos,
   count(*) filter (where p.doors_at is not null) as responderam_a_primeira_visita,
   count(*) filter (where p.by_nickname) as achar_pelo_apelido,
   count(*) filter (where p.from_queue) as pedidos_da_busca
