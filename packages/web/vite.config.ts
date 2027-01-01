@@ -17,6 +17,9 @@ export default defineConfig({
         entryFileNames: 'assets/[name]-[hash].v2.js',
         chunkFileNames: 'assets/[name]-[hash].v2.js',
         assetFileNames: 'assets/[name]-[hash].v2[extname]',
+        // O que a página sempre carrega vai num arquivo só. Solto, ele se parte a cada tela sob demanda que usa uma peça dele, e cada parte comprime pior:
+        // eram mais de 30 arquivos.
+        codeSplitting: { groups: [{ name: 'inicial', tags: ['$initial'] }] },
       },
     },
   },
