@@ -27,7 +27,8 @@ referência antes de aplicar qualquer coisa.
   item é da pessoa enquanto a soma dele ali for maior que zero (`private.owned`).
 - `frame` e `title`, em `private.profiles`: a moldura e o título que a pessoa escolheu usar, por `public.wear`. Nunca leia as colunas direto: quem
   responde é `private.worn`, que só diz o que ainda é dela.
-- `private.nicknames`: o apelido único. O que a pessoa solta fica guardado por 30 dias.
+- `private.nicknames`: o apelido único. O que a pessoa solta fica guardado por 30 dias. O que o painel trocou vai para `private.banned_nicknames`, só a
+  chave, sem dizer de quem era: ninguém mais o usa, nem depois de a conta sair.
 - `private.admins`: quem administra o jogo. Só essas contas usam o painel, e quem as recusa é o banco (`private.admin`), não a tela.
 - `private.blocks`: as contas bloqueadas, com o motivo. `private.me()`, por onde passa o que a pessoa pede às funções, recusa a bloqueada com o
   código `BLOCK`. Ficam de fora excluir a conta e as `partidas`, de propósito. O apelido quem barra é o servidor do jogo, por `is_blocked`.
@@ -39,6 +40,13 @@ referência antes de aplicar qualquer coisa.
   esquece também a recusa: o pedido parado volta à lista, e quem pediu não percebe nada.
 - `private.friend_invites`: o convite para uma partida, um por pessoa em cada amizade, apagado junto com ela. O banco não sabe se a sala existe: quem confere
   é a web, pelo código e por `host`, o apelido de quem convidou na hora. Quem convidou nunca recebe sinal do "Agora não".
+- O ranking (progressão, E7) é conta feita em cima do extrato: `ranked`, em `private.xp_log`, diz se a partida valeu como vitória (1), como derrota (−1)
+  ou nada (0). `private.rank_weeks` são as semanas que já fecharam, e `private.podiums`, os três lugares de cada uma. A chave de aparecer e quem o painel
+  tirou moram em `private.profiles` (`rank_shown`, `rank_out_at`).
+- **Nada roda de madrugada.** Quem fecha a semana é o primeiro que abre o jogo depois de segunda, 0h10 (`private.close_weeks`), e quem muda quem aparece a
+  fecha antes: o pódio é de quem aparecia no fim dela. `close_weeks` vem sempre antes de qualquer trava de perfil; quem mostra o erro é a `disputa.sh`.
+- Nenhuma função do ranking lê `now()`: todas usam `private.rank_now()`, que os testes param.
+- As derrotas e o XP de outra pessoa nunca saem do banco, nem sinal de quem não aparece: o lugar dela no pódio é igual ao que ninguém ganhou.
 - O identificador da conta do outro nunca sai do banco: a web só conhece o id da amizade, do pedido ou do bloqueio.
 - Quem escreve entre duas contas trava as duas com `private.lock_pair`, antes de qualquer outra trava e de qualquer `update` em `profiles`. Os testes daqui
   têm uma conexão só e não mostram o erro: quem mostra é a `disputa.sh` do repositório das cópias.
@@ -113,6 +121,18 @@ O catálogo mora em `shop`, na ordem da tela: cada item tem o `id` e o preço. O
 - `friend_invite_hours`: quantas horas vale um convite. São as mesmas 24 que a sala espera (`inviteExpiryMs`, no servidor do jogo), e as telas dizem o número:
   mude em todos. O vencido é apagado na próxima pergunta de qualquer pessoa.
 - O perfil do amigo não mostra, na coleção, o título que só uma conquista secreta dá a quem olha sem a ter ganhado (`private.secret_items`). Em uso, ele aparece.
+
+### O ranking
+
+- Ligar e desligar: `rank_on`, '0' ou '1'. Ele começa na segunda-feira **depois** de ligado pela primeira vez, e por isso a linha precisa da data: ligado com
+  `-infinity`, não abre. Desligado, a tela e a peça somem, e o que as pessoas escolheram fica guardado. **A semana que acaba com ele desligado não dá
+  pódio, nem depois de religar.**
+- `rank_goal`: quantas contas precisam jogar online na semana para a lista dela abrir e dar pódio. Vale o número da hora em que a semana acaba.
+- `podium_prizes`: o que ganha cada lugar, do 1º ao 3º. Insira a lista inteira de novo. Quem ainda não abriu o jogo recebe pelos números de agora, e quem já
+  tem o item ganha só os guizos.
+- **Depois de mexer, veja em Logs → Postgres se apareceu "pódio pendente" ou "semana por fechar".** O conserto paga o que ficou devendo.
+- `rank_since`: o dia em que o Geral começa a contar, que a tela mostra.
+- **Ao limpar as contas do banco,** `delete from private.rank_weeks;`, que não aponta para conta nenhuma, e insira `rank_since` com a data nova.
 
 ### Corrigir um saldo
 

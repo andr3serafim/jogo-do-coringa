@@ -445,6 +445,7 @@ describe('a carteira', () => {
       card: null,
       won: null,
       achievement: null,
+      place: null,
       coins: -200,
       items: { [BORBOLETA]: 1 },
       at: expect.any(String) as string,

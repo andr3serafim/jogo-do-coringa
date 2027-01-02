@@ -1,4 +1,4 @@
--- Quatro perguntas sobre o jogo, que só devolvem totais. No editor SQL do Supabase, selecione uma e rode: com todas juntas, só aparece a última.
+-- Seis perguntas sobre o jogo, que só devolvem totais. No editor SQL do Supabase, selecione uma e rode: com todas juntas, só aparece a última.
 
 -- 1. Os números dos últimos 7 dias, para o Anexo B da progressão (docs/superpowers/specs/2026-12-23-progressao-design.md).
 --
@@ -78,3 +78,13 @@ select (select count(*) from private.friendships) as amizades,
   count(*) filter (where p.by_nickname) as achar_pelo_apelido,
   count(*) filter (where p.from_queue) as pedidos_da_busca
 from private.profiles as p;
+
+-- 5. O ranking (§8 da progressão): quantas contas responderam à primeira visita, quantas aparecem e quantas o painel tirou.
+select count(*) filter (where p.rank_asked_at is not null) as responderam, count(*) filter (where private.on_ranking(p.account)) as aparecem,
+  count(*) filter (where p.rank_out_at is not null) as tiradas, (select count(*) from private.banned_nicknames) as apelidos_proibidos
+from private.profiles as p;
+
+-- 6. Cada semana fechada: quantas contas jogaram, se abriu, quantos lugares do pódio saíram e quantos já foram vistos.
+select w.week as semana, w.played as jogaram, w.opened as abriu, count(p.place) as lugares, count(p.seen_at) as vistos
+from private.rank_weeks as w left join private.podiums as p on p.week = w.week
+group by w.week order by w.week desc;

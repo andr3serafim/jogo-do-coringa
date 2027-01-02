@@ -53,6 +53,7 @@ export interface MedalRow extends Row {
 export class Bank {
   readonly #db: PGlite;
   readonly #values: string;
+  #clock: string | null = null;
   /** Os avisos do banco desde o último `reset`. */
   readonly warnings: string[] = [];
 
@@ -61,10 +62,11 @@ export class Bank {
     this.#values = values;
   }
 
-  static async open(): Promise<Bank> {
+  /** `until` para antes dessa migração: o banco como ela o encontra. */
+  static async open({ until }: { until?: string } = {}): Promise<Bank> {
     const db = new PGlite();
     await db.exec(SUPABASE);
-    for (const file of readdirSync(MIGRATIONS).filter((name) => name.endsWith('.sql')).sort()) {
+    for (const file of readdirSync(MIGRATIONS).filter((name) => name.endsWith('.sql') && (until === undefined || name < until)).sort()) {
       await db.exec(readFileSync(new URL(file, MIGRATIONS), 'utf8'));
     }
     // Só o valor que vale agora, como se sempre tivesse valido: com duas versões da mesma chave, o teste mudaria a que já não vale.
@@ -81,15 +83,34 @@ export class Bank {
     return this.#db.close();
   }
 
+  /** Aplica uma migração a um banco aberto com `until`. */
+  async apply(file: string): Promise<void> {
+    await this.#db.exec(readFileSync(new URL(file, MIGRATIONS), 'utf8'));
+  }
+
   /** Sem contas e com os valores da migração, só que com o XP ligado. */
   async reset(): Promise<void> {
+    await this.clock(null);
     this.warnings.length = 0;
     await this.query('delete from auth.users');
-    // Os acessos não são de conta nenhuma, e por isso não saem com elas.
+    // Os acessos, as semanas do ranking e os apelidos proibidos não são de conta nenhuma, e por isso não saem com elas.
     await this.query('delete from private.visits');
+    await this.query('delete from private.rank_weeks');
+    await this.query('delete from private.banned_nicknames');
     await this.query('delete from private.game_values');
     await this.query('insert into private.game_values select * from jsonb_populate_recordset(null::private.game_values, $1::jsonb)', [this.#values]);
     await this.set('xp_on', 1, '-infinity');
+  }
+
+  /**
+   * Para o relógio do ranking numa hora; nulo o solta. A semana vira numa hora certa, e mover as linhas no tempo não prova isso. Só o ranking o lê: o
+   * resto do banco segue na hora de verdade.
+   */
+  async clock(at: string | null): Promise<void> {
+    if (at === this.#clock) return;
+    const now = at === null ? 'now()' : `'${new Date(at).toISOString()}'::timestamptz`;
+    await this.query(`create or replace function private.rank_now() returns timestamptz language sql stable security definer set search_path = '' as $$ select ${now} $$`);
+    this.#clock = at;
   }
 
   /** Como dono do banco. */

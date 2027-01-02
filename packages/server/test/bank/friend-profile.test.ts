@@ -14,6 +14,7 @@ interface Profile {
   nickname: string;
   level: number | null;
   worn: { frame: string | null; title: string | null };
+  podium: number | null;
   look: { deck: string; race: string } | null;
   wins: number;
   items: string[];
@@ -252,6 +253,7 @@ describe('o perfil do amigo', () => {
       nickname: 'Bia',
       level: (await bank.profile(bia))!.level,
       worn: { frame: 'moldura-casa', title: 'titulo-cem-risos' },
+      podium: null,
       look: { deck: 'celestial', race: 'corvo' },
       wins: 2,
       items: ['moldura-casa', 'titulo-cem-risos'],
@@ -274,7 +276,7 @@ describe('o perfil do amigo', () => {
   it('conta nova: tudo vazio, com as medalhas por ganhar na ordem do catálogo', async () => {
     const seen = await profile(ana, await befriended());
     expect(seen).toEqual({
-      result: 'OK', nickname: 'Bia', level: 1, worn: EMPTY, look: null, wins: 0, items: [], medals: 0, achievements: expect.any(Array),
+      result: 'OK', nickname: 'Bia', level: 1, worn: EMPTY, look: null, podium: null, wins: 0, items: [], medals: 0, achievements: expect.any(Array),
     });
     const [catalog] = await bank.query<{ ids: string[] }>(
       `select jsonb_agg(case when a.entry -> 'secret' = 'true' then null else a.entry ->> 'id' end order by a.place) as ids
