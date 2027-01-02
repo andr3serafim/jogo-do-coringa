@@ -76,6 +76,14 @@ describe('fechar a semana', () => {
     expect(await podium()).toEqual([]);
   });
 
+  it('vale a meta da hora em que a semana acabou: baixá-la na segunda não abre a que passou', async () => {
+    await play(W0, 9);
+    await bank.set('rank_goal', 3, at(W1, '09:00:00'));
+    await bank.clock(at(W1));
+    await progress(ana);
+    expect(await weeks()).toEqual([{ week: W0, played: 9, opened: false }]);
+  });
+
   it('com dez contas e só duas que aparecem com vitória, dois lugares', async () => {
     await play();
     await show(bank, ana, false);
@@ -266,6 +274,11 @@ describe('a peça do pódio', () => {
     expect((await seen(ana, null)).podium).toBe(1);
     expect((await seen(duda, null)).podium).toBeNull();
     await show(bank, ana, false);
+    expect((await seen(duda, friendship)).podium).toBeNull();
+    await show(bank, ana, true);
+    await bank.clock(at('2027-01-17', '23:59:59'));
+    expect((await seen(duda, friendship)).podium).toBe(1);
+    await bank.clock(at(W2, '00:00:00'));
     expect((await seen(duda, friendship)).podium).toBeNull();
   });
 
