@@ -52,3 +52,10 @@ export async function plays(bank: Bank, account: string, day: string, wins: numb
 export async function crowd(bank: Bank, size: number, day: string): Promise<void> {
   for (let n = 0; n < size; n += 1) await bank.receipt(await bank.account(), { endedAt: at(day) });
 }
+
+/** Chama uma função pública como a web o faz; a recusa vira o código do erro. */
+export async function call<T>(bank: Bank, account: string, sql: string, params: unknown[] = []): Promise<T> {
+  const { rows, code } = await bank.as<{ out: T }>('authenticated', `select public.${sql} as out`, params, account);
+  if (code !== undefined) throw new Error(code);
+  return rows[0]!.out;
+}

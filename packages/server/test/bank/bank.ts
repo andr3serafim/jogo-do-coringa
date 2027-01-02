@@ -93,8 +93,10 @@ export class Bank {
     await this.clock(null);
     this.warnings.length = 0;
     await this.query('delete from auth.users');
-    // Os acessos não são de conta nenhuma, e por isso não saem com elas.
+    // Os acessos, as semanas do ranking e os apelidos proibidos não são de conta nenhuma, e por isso não saem com elas.
     await this.query('delete from private.visits');
+    await this.query('delete from private.rank_weeks');
+    await this.query('delete from private.banned_nicknames');
     await this.query('delete from private.game_values');
     await this.query('insert into private.game_values select * from jsonb_populate_recordset(null::private.game_values, $1::jsonb)', [this.#values]);
     await this.set('xp_on', 1, '-infinity');

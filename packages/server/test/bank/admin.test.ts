@@ -62,10 +62,13 @@ describe('as tabelas', () => {
     const both = (names: string[]): string[] => names.flatMap((name) => [`private.${name}`, `public.${name}`]).sort();
     expect(open('service_role')).toEqual(both(['is_blocked', 'count_visit']));
     expect(open('authenticated')).toEqual(
-      both(['admin_players', 'admin_history', 'admin_send_letter', 'admin_undo_letter', 'admin_block', 'admin_unblock', 'my_mail', 'my_letters', 'take_gift']),
+      both([
+        'admin_players', 'admin_history', 'admin_send_letter', 'admin_undo_letter', 'admin_block', 'admin_unblock', 'admin_rename', 'admin_rank', 'my_mail',
+        'my_letters', 'take_gift',
+      ]),
     );
     expect(open('')).toEqual(['admin', 'gift_waits', 'history_of', 'letter_json', 'mail_of', 'player_json'].map((name) => `private.${name}`));
-    expect(rows).toHaveLength(28);
+    expect(rows).toHaveLength(32);
   });
 
   it('a migração não diz quem administra', async () => {
