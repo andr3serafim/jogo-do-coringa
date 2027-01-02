@@ -19,6 +19,8 @@ export interface FeltDialogProps {
   width?: string;
   /** O Fechar ao lado do título; sem ele, quem fecha são os botões do conteúdo. */
   closeButton?: boolean;
+  /** O toque no fundo escuro fecha; sem isso, só os botões, o Esc e o voltar do celular. */
+  closeOnBackdrop?: boolean;
   children: ReactNode;
 }
 
@@ -33,6 +35,7 @@ export function FeltDialog({
   describedBy,
   width = 'w-[min(94vw,34rem)]',
   closeButton = true,
+  closeOnBackdrop = true,
   children,
 }: FeltDialogProps) {
   const { theme } = useMenuTheme();
@@ -44,7 +47,7 @@ export function FeltDialog({
       labelledBy={titleId}
       describedBy={describedBy}
       framed={false}
-      closeOnBackdrop
+      closeOnBackdrop={closeOnBackdrop}
       className={`${reduced ? 'consulta-entra-parada' : 'consulta-entra'} consulta-rolagem ${width} overflow-x-hidden rounded-[28px]`}
     >
       <div

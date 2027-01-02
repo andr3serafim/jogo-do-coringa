@@ -33,6 +33,7 @@ import type { Prefs } from '../../model/storage.ts';
 import { useUnsaved } from '../account-context.ts';
 import { useSystemReducedMotion } from '../anim/useReducedMotion.ts';
 import { copyText } from '../clipboard.ts';
+import { FullscreenPrefs } from '../fullscreen/FullscreenPrefs.tsx';
 import { LookChoice } from '../LookChoice.tsx';
 import { Slider, Switch } from '../parts.tsx';
 import { COPY_FAILED, LINK_COPIED } from '../text.ts';
@@ -211,6 +212,7 @@ export function GameMenu({
           <h3 id={`${sectionId}-preferencias`} className={FELT_SECTION_TITLE}>
             {MENU_PREFS_SECTION}
           </h3>
+          <FullscreenPrefs />
           <Switch
             label={REDUCE_MOTION_LABEL}
             checked={prefs.reduceMotion || systemReduced}

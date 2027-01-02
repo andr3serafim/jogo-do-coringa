@@ -27,6 +27,7 @@ import { ChatBalloon } from '../chat/ChatBalloon.tsx';
 import { ChatButton } from '../chat/ChatButton.tsx';
 import { ChatTalk } from '../chat/ChatTalk.tsx';
 import { useRoomInvite, type RoomInvite } from '../friends/useRoomInvite.ts';
+import { useBeforeMatch } from '../fullscreen/fullscreen-context.ts';
 import { vibrate } from '../haptics.ts';
 import { canShare, SendOutcome, useSend } from '../invite/useSend.tsx';
 import { LevelFrame } from '../level/LevelFrame.tsx';
@@ -94,13 +95,21 @@ export function Lobby({ session, accepted }: LobbyProps) {
   }, [friend, sound]);
 
   const invite = useRoomInvite(room, me);
+  // Uma pergunta por partida: quem acabou de aceitar já respondeu antes de entrar.
+  const before = useBeforeMatch();
+  const asked = useRef(accepted);
 
   if (room === null) return null;
   const link = roomLink(window.location.origin, room.code);
 
   function toggleReady() {
     setAskedOff(ready);
-    session.ready(!ready);
+    if (ready || asked.current) return session.ready(!ready);
+    before(() => {
+      asked.current = true;
+      // O amigo pode ter saído com a pergunta aberta: pronto e sozinho, a partida largaria com o próximo que chegasse.
+      if ((session.snapshot().room?.seats.length ?? 0) > 1) session.ready(true);
+    });
   }
 
   function leave() {

@@ -16,6 +16,8 @@ import { pausedTurnShown } from '../../model/clock.ts';
 import { GRAVEYARD_EMPTY_TIP, pausedTurnText, REPLAY_BAND_TEXT, TIMES_UP_TEXT, trainingBandText, TUTORIAL_BAND_TEXT } from '../../model/copy.ts';
 import type { TrainingLevel } from '../../model/local-room.ts';
 import { DROP } from '../../model/drag.ts';
+import { FullscreenButton } from '../fullscreen/FullscreenButton.tsx';
+import { fullscreenSupported } from '../fullscreen/fullscreen-context.ts';
 import { Card, cardName } from '../cards/Card.tsx';
 import { useTableUi } from './context.ts';
 import { graveyardName, turnText, type TableNames } from './labels.ts';
@@ -60,6 +62,10 @@ export function CenterBand({ view, names, face, live, training, replay, tutorial
       {note}
     </p>
   ) : null;
+  // A ponta direita é do botão da tela cheia, menos no replay, que tem o texto dele ali. O aviso do relógio a divide com ele abaixo do PC (`guide`):
+  // no celular em pé o botão cede o lugar; no resto, o aviso chega para o lado.
+  const corner = !replay && fullscreenSupported();
+  const shared = note !== null && guide !== undefined;
   // As laterais são estreitas no celular: uma palavra comprida (um apelido) quebra em vez de invadir o centro.
   const side = 'text-[11px] font-bold uppercase leading-tight tracking-[0.08em] text-ouro [overflow-wrap:anywhere] pc:text-xs pc:tracking-[0.12em]';
   return (
@@ -90,7 +96,7 @@ export function CenterBand({ view, names, face, live, training, replay, tutorial
       {/* A coluna da direita existe sempre, para o centro ficar no centro. Na mesa do replay ela diz "Revendo a partida"; no treino e no
           tutorial o "Treino · Médio, sem relógio" ficou só para o leitor de tela (decisoes.md 2026-11-28 (7)). Não é região viva: o anúncio é
           o da vez, acima. */}
-      <div className="flex min-w-0 justify-end text-right">
+      <div className={`flex min-w-0 justify-end text-right ${corner && shared ? 'tablet:pr-14' : ''}`}>
         {note && guide ? noteText : null}
         {face ? null : replay ? (
           <p className={side}>{REPLAY_BAND_TEXT}</p>
@@ -98,6 +104,11 @@ export function CenterBand({ view, names, face, live, training, replay, tutorial
           <p className="sr-only">{tutorial ? TUTORIAL_BAND_TEXT : trainingBandText(training)}</p>
         ) : null}
       </div>
+      {corner ? (
+        <div className={`absolute right-3 top-1/2 z-10 -translate-y-1/2 pc:right-6 ${shared ? 'max-tablet:hidden' : ''}`}>
+          <FullscreenButton />
+        </div>
+      ) : null}
     </section>
   );
 }

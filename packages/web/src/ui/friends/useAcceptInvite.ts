@@ -7,22 +7,24 @@ import { navigate } from '../../app/router.ts';
 import { requestAccept } from '../../model/invite-intent.ts';
 import type { Invite } from '../../model/invites.ts';
 import { loadSeat, type KeyValueStore } from '../../model/storage.ts';
+import { useBeforeMatch } from '../fullscreen/fullscreen-context.ts';
 
 export interface AcceptState {
-  accept: (invite: Invite) => Promise<void>;
+  accept: (invite: Invite) => void;
   /** Conferindo a sala. */
   busy: boolean;
   /** O último toque ficou sem resposta. */
   failed: boolean;
 }
 
-/** `replace`: o Voltar da sala não cai na tela de onde a pessoa saiu. */
+/** `replace`: a pessoa está na Busca, e o Voltar da sala não cai nela de novo. */
 export function useAcceptInvite(api: RoomApi, store: KeyValueStore, replace = false): AcceptState {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const flying = useRef(false);
+  const before = useBeforeMatch();
 
-  async function accept(invite: Invite) {
+  async function enter(invite: Invite) {
     if (flying.current) return;
     flying.current = true;
     setFailed(false);
@@ -37,5 +39,10 @@ export function useAcceptInvite(api: RoomApi, store: KeyValueStore, replace = fa
     requestAccept(invite, standing);
     navigate(`/s/${invite.room}`, { replace });
   }
+  const accept = (invite: Invite) => {
+    // Quem está na Busca já respondeu ao entrar nela, e a fila segue correndo.
+    if (replace) void enter(invite);
+    else before(() => void enter(invite));
+  };
   return { accept, busy, failed };
 }
