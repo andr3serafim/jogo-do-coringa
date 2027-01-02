@@ -210,10 +210,10 @@ export function takeReflectCards(p: PlayerState, kId: string, jId: string, qId: 
  */
 export function devastate(s: GameState, p: PlayerState, kId: string, aId: string, xId: string, row: RowName, ev: GameEvent[]): void {
   if (row !== 'ATK' && row !== 'DEF') fail('INVALID_TARGET', 'fileira inválida');
+  requireVoice(p);
   const owner = opponentOf(s, p.id);
   if (owner.absoluteDefense) fail('TARGET_PROTECTED', 'o oponente está sob Defesa Absoluta');
   if (rowCards(owner, row).length === 0) fail('INVALID_TARGET', 'a fileira do oponente está vazia');
-  requireVoice(p);
   if (isFrozen(owner, row)) fail('ROW_FROZEN', 'a fileira do oponente está congelada');
   assertDistinct([kId, aId, xId]);
   const k = takeFromHand(p, kId, ['K']);

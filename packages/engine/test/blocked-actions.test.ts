@@ -5,7 +5,7 @@ import { blockedActions } from '../src/blocked-actions.ts';
 import { legalActions } from '../src/legal-actions.ts';
 import { viewFor } from '../src/view.ts';
 import type { GameState, PlayerId } from '../src/types.ts';
-import { act, actErr, handId, P1, P2, setup, type Setup } from './helpers.ts';
+import { act, actErr, handId, P1, P2, player, setup, type Setup } from './helpers.ts';
 import { playout } from './playout.ts';
 
 const blocked = (s: GameState, who: PlayerId = P1) => blockedActions(viewFor(s, who));
@@ -38,6 +38,22 @@ describe('blockedActions: jogadas que só uma regra barra', () => {
   it('sob a Defesa Absoluta sem nada para mirar, só os efeitos são barrados: falta de alvo não é regra que barra, e eles não miram carta', () => {
     const list = blocked(setup({ p1: { hand: ['K', 'J', 'Q', 'A'] }, p2: { absoluteDefense: true } }));
     expect(list.map(({ action }) => (action.type === 'CAST_EFFECT' ? action.effect : action.type)).sort()).toEqual(['DEATH', 'POISON', 'SILENCE']);
+  });
+
+  it.each([
+    ['com lugar nos Bônus', []],
+    ['com os Bônus cheios', ['J', 'J', 'J', 'J']],
+  ] as const)('em silêncio e sob a Defesa Absoluta, %s: cada combo sai uma vez, como calado, e o motor recusa igual', (_name, buffs) => {
+    const s = setup({
+      p1: { hand: ['K', 'J', 'Q', 'A', 'A'], attackBuffs: [...buffs] },
+      p2: { absoluteDefense: true, attack: [5], defense: [6], attackBuffs: ['J'], defenseBuffs: ['Q'], guard: 1 },
+    });
+    player(s, P1).effects = { silence: 1 };
+    const list = blocked(s);
+    const silenced = list.filter((b) => b.reason === 'SILENCED').map((b) => b.action);
+    expect(new Set(silenced.map((action) => action.type))).toEqual(new Set(['DEVASTATE', 'SUPER_STEAL', 'CAST_EFFECT']));
+    for (const { action, reason } of list) expect([action.type, actErr(s, P1, action)]).toEqual([action.type, reason]);
+    expect(new Set(list.map((b) => JSON.stringify(b.action))).size).toBe(list.length);
   });
 
   it('na janela de reação sob a Defesa Absoluta do atacante, a Armadilha fica barrada', () => {
