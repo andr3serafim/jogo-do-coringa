@@ -50,6 +50,8 @@ export const DEFAULT_CONFIG: RulesConfig = {
   extraDrawFromEquip: true,
   // Regras 24 (autor em 2026-12-24): a do Equipar é usada na hora, numa janela logo depois da revelação, como a Ressurreição.
   extraDrawWindow: true,
+  // Regras 29 (autor em 2027-01-02): com as duas fileiras cheias, a numérica comprada também pode ser descartada, como no Equipar.
+  extraDrawDiscard: true,
   // Regras 27 (autor em 2026-12-28): o Roubo de vida depois do Ataque Absoluto, e o J ou a Q a mais que reativa o Absoluto.
   lifeSteal: { base: 20, perKing: 10 },
   // Regras 28 (autor em 2026-12-31): Veneno, Morte, Silêncio, Congelamento e Purificação, com pares da mão.
@@ -162,6 +164,7 @@ export function validateConfig(c: RulesConfig): ConfigError | null {
       'extraDrawFromEquip deve ser verdadeiro ou falso',
     ],
     [c.extraDrawWindow === undefined || typeof c.extraDrawWindow === 'boolean', 'extraDrawWindow deve ser verdadeiro ou falso'],
+    [c.extraDrawDiscard === undefined || typeof c.extraDrawDiscard === 'boolean', 'extraDrawDiscard deve ser verdadeiro ou falso'],
     [
       c.lifeSteal === undefined ||
         (typeof c.lifeSteal === 'object' && c.lifeSteal !== null && isInt(c.lifeSteal.base, 0, 100) && isInt(c.lifeSteal.perKing, 0, 100)),

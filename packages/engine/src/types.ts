@@ -184,6 +184,11 @@ export interface RulesConfig {
    */
   extraDrawWindow?: boolean;
   /**
+   * Regras 29 (autor em 2027-01-02): com as duas fileiras cheias, a numérica da Compra extra também pode ser descartada (`DISCARD_EXTRA`), como no
+   * Equipar. Sem a chave (replays e salas de antes), só entra no lugar da última de uma fileira.
+   */
+  extraDrawDiscard?: boolean;
+  /**
    * Regras 27 (autor em 2026-12-28): o Roubo de vida, em porcentagem inteira do dano (`base`, mais `perKing` por K na própria Guarda). Com a chave:
    * o Ataque Absoluto não gasta mais o J; usado, os 4 J passam ao Roubo de vida (`absoluteSpent`); e o J ou a Q a mais, de qualquer origem, entra
    * no lugar do último dos Bônus cheios e reativa o Absoluto daquela zona. Sem a chave (replays de antes), o Absoluto gasta o J mais antigo,
@@ -367,7 +372,7 @@ export type Phase =
   }
   /**
    * O dono escolhe como usar o Ás ou o Selvagem sorteado pelo Slot da Sorte; `card` fica na fase e `resume` é a fase a retomar. Com origem
-   * `EXTRA_DRAW` (regras 20), a carta veio da Compra extra, e a numérica (só dela) espera a fileira (`PLACE_EXTRA`).
+   * `EXTRA_DRAW` (regras 20), a carta veio da Compra extra, e a numérica (só dela) espera a fileira (`PLACE_EXTRA`) ou o descarte (`DISCARD_EXTRA`).
    */
   | { kind: 'LUCK_SLOT'; player: PlayerId; card: Card; resume: Phase; source?: 'EXTRA_DRAW' }
   | { kind: 'GAME_OVER'; result: GameResult };
@@ -466,6 +471,8 @@ export type Action =
   | { type: 'EXTRA_DRAW' }
   /** Na fase `LUCK_SLOT` com a numérica da Compra extra: a fileira em que ela entra. */
   | { type: 'PLACE_EXTRA'; row: RowName }
+  /** No lugar de `PLACE_EXTRA`, com as duas fileiras cheias (regras 29): a numérica comprada vai ao cemitério. */
+  | { type: 'DISCARD_EXTRA' }
   | { type: 'PASS' }
   | { type: 'TIMEOUT' }
   | { type: 'FORFEIT'; loser: PlayerId };

@@ -39,7 +39,7 @@ export const turtleBot: Bot = (view, legal, rng) => {
     const allowed = legal.filter((a) => a.type !== 'PLAY_J' && !resurrectsAttack(a));
     return greedyBot(view, allowed, rng);
   }
-  // A numérica da Compra extra: na Defesa sempre que ela aceitar.
-  const defense = legal.filter((a) => a.type === 'PLACE_EXTRA' && a.row === 'DEF');
-  return greedyBot(view, defense.length > 0 ? defense : legal, rng);
+  // A numérica da Compra extra: na Defesa sempre que ela aceitar e, com as duas cheias, o descarte (regras 29). No Ataque, só à força.
+  const offAttack = legal.filter((a) => a.type !== 'PLACE_EXTRA' || a.row === 'DEF');
+  return greedyBot(view, offAttack.length > 0 ? offAttack : legal, rng);
 };

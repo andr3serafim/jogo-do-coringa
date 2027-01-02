@@ -182,6 +182,15 @@ describe('coleta dupla e fusão no esquema', () => {
   });
 });
 
+describe('a numérica da Compra extra no esquema', () => {
+  const parse = (action: unknown) => parseClientMessage(JSON.stringify({ t: 'act', id: 'c1', epoch: 3, action }));
+
+  it('aceita a fileira e o descarte (regras 29), e recusa o descarte com campo a mais', () => {
+    for (const action of [{ type: 'PLACE_EXTRA', row: 'DEF' }, { type: 'DISCARD_EXTRA' }]) expect(parse(action)).toMatchObject({ t: 'act', action });
+    expect(parse({ type: 'DISCARD_EXTRA', row: 'DEF' })).toBeNull();
+  });
+});
+
 describe('USE_LUCK_SPECIAL no esquema', () => {
   const parse = (action: unknown) => parseClientMessage(JSON.stringify({ t: 'act', id: 'l1', epoch: 3, action }));
 

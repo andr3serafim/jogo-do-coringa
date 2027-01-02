@@ -33,6 +33,8 @@ import {
   FUSION_COLLECTION_LABEL,
   EXTRA_DRAW_LABEL,
   EXTRA_WILD_PROMPT,
+  EXTRA_DISCARD_LABEL,
+  extraDiscardDetail,
   extraPanelText,
   LUCK_DIALOG_TITLE,
   LUCK_PICK_TEXT,
@@ -48,7 +50,7 @@ import { Card, cardName } from '../cards/Card.tsx';
 import { MausoleumIcon } from './MausoleumIcon.tsx';
 import { ResurrectIcon } from './ResurrectIcon.tsx';
 import { useMenuMotion, useMenuTheme } from '../menu/menu-theme.tsx';
-import { AbsoluteAttackIcon, AbsoluteDefenseIcon, GraveIcon, SacrificeIcon, StealIcon, TrapIcon } from './icons.tsx';
+import { AbsoluteAttackIcon, AbsoluteDefenseIcon, DestinationIcon, GraveIcon, SacrificeIcon, StealIcon, TrapIcon } from './icons.tsx';
 import { MAIN_ICON, TileButton } from './controls.tsx';
 
 export type GraveyardMode = 'view' | 'resurrect' | 'luck';
@@ -74,13 +76,14 @@ export interface GraveyardDialogProps {
   };
   /**
    * O Slot da Sorte sorteou uma especial que pede escolha (`mode` `luck`): as escolhas do dono, por carta. Na Compra extra (regras 20), a
-   * mesma escolha, ou a fileira da numérica (`rows`).
+   * mesma escolha, ou a fileira da numérica (`rows`) e, com as duas cheias, o descarte dela (`discardable`, regras 29).
    */
   luck?: {
     view: PlayerView;
     disabled: boolean;
     special: SpecialCollections;
     rows: readonly ResurrectRowOption[];
+    discardable: boolean;
     onConfirm: (action: PlayerAction) => void;
   };
   mausoleum?: boolean;
@@ -242,27 +245,70 @@ export function GraveyardDialog({ mode, graveyard, options, blocked, rowCounts, 
   );
 }
 
-/** A numérica da Compra extra (regras 20): a carta comprada e as fileiras que a aceitam; o toque na fileira manda a jogada. */
+/**
+ * A numérica da Compra extra (regras 20): a carta comprada e, lado a lado, os destinos dela: as fileiras e, com as duas cheias, o Descartar
+ * (regras 29). À vista ficam só a arte e o nome de cada um (pedido do autor, 2027-01-02); a carta que sai e o total vão no nome acessível.
+ * A fileira cuja última é da quadra aparece barrada, com o cadeado, e explica no toque.
+ */
 function ExtraRow({ luck, card, blocked, rowCounts, rowLimit }: Pick<GraveyardDialogProps, 'blocked' | 'rowCounts' | 'rowLimit'> & {
   luck: NonNullable<GraveyardDialogProps['luck']>;
   card: EngineCard;
 }) {
   return (
-    <fieldset data-step className="flex flex-col gap-3" disabled={luck.disabled}>
+    <fieldset data-step className="flex flex-col items-center gap-5" disabled={luck.disabled}>
       <legend className="sr-only">{EXTRA_DRAW_LABEL}</legend>
-      <div className="flex items-center gap-2.5 [--mini-h:67px] [--mini-w:48px]">
-        <span aria-hidden="true"><Card card={card} size="mini" animated={false} /></span>
-        <p>{extraPanelText(card)}</p>
-      </div>
-      <ul role="list" aria-label="Fileiras" className="flex list-none flex-wrap gap-2 p-1.5">
-        {luck.rows.map((option) => (
-          <li key={option.row}>
-            <RowButton option={option} count={rowCounts[option.row]} limit={rowLimit} onClick={() => luck.onConfirm({ type: 'PLACE_EXTRA', row: option.row })} />
+      <p className="sr-only">{extraPanelText(card, luck.discardable)}</p>
+      <span aria-hidden="true" className="[--mini-h:112px] [--mini-w:80px]"><Card card={card} size="mini" animated={false} /></span>
+      <ul role="list" aria-label="Destinos" className="destinos">
+        {(['ATK', 'DEF'] as const).map((row) => {
+          const option = luck.rows.find((next) => next.row === row);
+          const protectedRow = blocked.find((next) => next.row === row);
+          if (!option && !protectedRow) return null;
+          return (
+            <li key={row}>
+              <DestinationTile
+                destination={row}
+                label={ROW_NAME[row]}
+                detail={option ? rowDetail(option, rowCounts[row], rowLimit) : undefined}
+                blocked={protectedRow ? resurrectProtectedText(row, protectedRow.last) : undefined}
+                onClick={() => luck.onConfirm({ type: 'PLACE_EXTRA', row })}
+              />
+            </li>
+          );
+        })}
+        {luck.discardable ? (
+          <li>
+            <DestinationTile destination="DISCARD" label={EXTRA_DISCARD_LABEL} detail={extraDiscardDetail(card)} onClick={() => luck.onConfirm({ type: 'DISCARD_EXTRA' })} />
           </li>
-        ))}
+        ) : null}
       </ul>
-      <Protected blocked={blocked} />
     </fieldset>
+  );
+}
+
+/** Um destino da carta comprada: a figura em relevo e o nome na madeira, no carimbo de papel. */
+function DestinationTile({ destination, label, detail, blocked, onClick }: {
+  destination: RowName | 'DISCARD';
+  label: string;
+  detail?: string | undefined;
+  blocked?: string | undefined;
+  onClick: () => void;
+}) {
+  return (
+    <TileButton
+      tone="papel"
+      className="botao-destino"
+      label={label}
+      onClick={onClick}
+      {...(detail ? { detail } : {})}
+      {...(blocked ? { blocked } : {})}
+      icon={
+        <span aria-hidden="true" className="destino-arte">
+          <DestinationIcon destination={destination} />
+          <span className="destino-nome">{label}</span>
+        </span>
+      }
+    />
   );
 }
 
@@ -659,17 +705,23 @@ function Protected({ blocked }: { blocked: TablePlays['resurrectBlocked'] }) {
 }
 
 function RowButton({ option, count, limit, onClick }: { option: ResurrectRowOption; count: number; limit: number; onClick: () => void }) {
+  return <ChoiceButton title={ROW_NAME[option.row]} detail={rowDetail(option, count, limit)} onClick={onClick} />;
+}
+
+/** No fim da fileira ("3 de 8") ou no lugar da última (ponto 16), e o total da fileira na mesa antes e depois. */
+const rowDetail = ({ leaving, total }: ResurrectRowOption, count: number, limit: number): string =>
+  `${leaving ? resurrectReplaceDetail(leaving) : resurrectRowDetail(count, limit)} · ${resurrectTotalText(total.before, total.after)}`;
+
+/** O botão de duas linhas: a escolha e, embaixo, o que ela faz. */
+function ChoiceButton({ title, detail, onClick }: { title: string; detail: string; onClick: () => void }) {
   const titleId = useId();
   const detailId = useId();
-  const { row, leaving, total } = option;
-  // No fim da fileira ("3 de 8") ou no lugar da última (ponto 16), e o total da fileira na mesa antes e depois.
-  const where = leaving ? resurrectReplaceDetail(leaving) : resurrectRowDetail(count, limit);
   return (
     // Nome = as duas linhas (axe: o texto visível tem de ser trecho contínuo do nome), com um espaço entre os `span`.
     <button type="button" aria-labelledby={`${titleId} ${detailId}`} onClick={onClick} className={`${BUTTON} flex flex-col items-start`}>
-      <span id={titleId}>{ROW_NAME[row]}</span>{' '}
+      <span id={titleId}>{title}</span>{' '}
       <span id={detailId} className="text-xs font-normal tabular-nums">
-        {`${where} · ${resurrectTotalText(total.before, total.after)}`}
+        {detail}
       </span>
     </button>
   );

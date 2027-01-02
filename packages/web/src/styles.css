@@ -2844,6 +2844,47 @@ span:has(> [data-total]) > svg {
     width: var(--botao-largo);
   }
 
+  /* Os destinos da carta da Compra extra: lado a lado, do mesmo tamanho, também no celular em pé (pedido do autor, 2027-01-02). */
+  .destinos {
+    display: grid;
+    grid-auto-columns: minmax(0, 9rem);
+    grid-auto-flow: column;
+    gap: 10px;
+    justify-content: center;
+    width: 100%;
+    list-style: none;
+
+    > li {
+      container-type: inline-size;
+    }
+  }
+
+  .carimbo-botao.botao-destino {
+    width: 100%;
+    height: 120px;
+  }
+
+  .destino-arte {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .destino-figura {
+    width: 64px;
+    height: 64px;
+  }
+
+  .destino-nome {
+    /* Pela largura do botão: "Descartar" cabe inteiro até nos celulares de 320 px. */
+    font-family: var(--font-madeira);
+    font-size: min(16px, 12cqi);
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
   /*
    * O Roubo (pedido do autor 2026-12-11): uma carta dentro do carimbo de tinta, do mesmo tamanho dos outros quadrados. Cobre o respiro do
    * carimbo até a borda (`inset` negativo). O filete duplo fecha a carta, e o relevo do carimbo aparece por baixo: sem brilho de cor atrás da

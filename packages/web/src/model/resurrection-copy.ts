@@ -36,8 +36,11 @@ export const EXTRA_DRAW_DETAIL = 'Sua trinca vale 1 carta do monte, usada agora,
 export const EXTRA_WINDOW_TEXT = 'Sua trinca vale 1 carta do monte. Compre agora, ou a oportunidade se perde.';
 export const extraWindowWaitingText = (name: string): string => `${name} formou trinca e decide se usa a Compra extra`;
 export const EXTRA_CHOOSE_LABEL = 'Usar a carta';
-export const extraPanelText = (card: Card): string =>
-  card.kind === 'NUM' ? `Você comprou ${cardText(card)}. Escolha a fileira dela.` : `Você comprou ${cardText(card)}. Escolha como usá-la.`;
+export const extraPanelText = (card: Card, discardable = false): string =>
+  `Você comprou ${cardText(card)}. ${card.kind !== 'NUM' ? 'Escolha como usá-la' : discardable ? 'Escolha a fileira dela ou descarte' : 'Escolha a fileira dela'}.`;
+/** O descarte da numérica comprada (regras 29), com as duas fileiras cheias: o botão e a linha de baixo dele. */
+export const EXTRA_DISCARD_LABEL = 'Descartar';
+export const extraDiscardDetail = (card: Card): string => `${cardText(card)} vai ao cemitério, e nada muda na mesa`;
 export const extraWaitingText = (name: string, card: Card): string =>
   `${name} comprou ${cardText(card)} na Compra extra e decide ${card.kind === 'NUM' ? 'a fileira dela' : 'como usá-la'}.`;
 

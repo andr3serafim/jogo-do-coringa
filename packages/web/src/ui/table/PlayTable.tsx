@@ -736,6 +736,7 @@ function PlayTableView({
       <LuckPanel
         names={names}
         extra={view.phase.kind === 'LUCK_SLOT' && view.phase.source === 'EXTRA_DRAW' ? view.phase.card : null}
+        discardable={plays.extraDiscard}
         deciding={luckChoosing}
         disabled={locked}
         notice={snapshot.notice}
@@ -813,7 +814,7 @@ function PlayTableView({
           plus: plays.resurrectionPlus,
           onConfirm: confirmCollection,
         }}
-        luck={{ view, disabled: locked, special: plays.luckSpecial, rows: plays.extraRows, onConfirm: confirmCollection }}
+        luck={{ view, disabled: locked, special: plays.luckSpecial, rows: plays.extraRows, discardable: plays.extraDiscard, onConfirm: confirmCollection }}
         onPick={(cardId, row) => confirmCollection({ type: 'RESURRECT', cardId, row })}
         onClose={() => setGraveyardChoice(null)}
       />

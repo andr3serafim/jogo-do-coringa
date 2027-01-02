@@ -73,10 +73,10 @@ describe('a partida re-executada', () => {
   });
 
   it('o Veneno conta como lance de quem o lançou, na rodada em que agiu', async () => {
-    // A `historia-11`: os 50 do Veneno do p1 o põem na frente, no começo da rodada de Ataque 41.
-    const story = (await matchStory(realReplay('historia-11')))!;
-    expect(story.turn).toEqual({ kind: 'passou', behind: 48, stroke: { by: 'p1', kind: 'veneno', value: 50, damage: 50, swing: 50, round: 41 } });
-    expect(storyTexts(story, 'p1', { opponent: 'Bot' } as Parameters<typeof storyTexts>[2]).turn).toEqual({ title: 'A virada · rodada 41', text: 'Você perdia por 48. O seu Veneno de 50 passou à frente.' });
+    // A `historia-40`: os 50 do Veneno do p1 o põem na frente, no começo da rodada de Ataque 21.
+    const story = (await matchStory(realReplay('historia-40')))!;
+    expect(story.turn).toEqual({ kind: 'passou', behind: 36, stroke: { by: 'p1', kind: 'veneno', value: 50, damage: 50, swing: 50, round: 21 } });
+    expect(storyTexts(story, 'p1', { opponent: 'Bot' } as Parameters<typeof storyTexts>[2]).turn).toEqual({ title: 'A virada · rodada 21', text: 'Você perdia por 36. O seu Veneno de 50 passou à frente.' });
   });
 
   it('numa partida longa, a conta para para respirar', async () => {

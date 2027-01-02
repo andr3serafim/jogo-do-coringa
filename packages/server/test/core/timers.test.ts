@@ -1,5 +1,5 @@
 import { actingPlayers, applyAction, createGame, legalActions, viewFor } from '@coringa/engine';
-import type { GameState, SpecialCard } from '@coringa/engine';
+import type { GameState, Rank, SpecialCard } from '@coringa/engine';
 import { INITIATIVE_DRAW_MS, MAUSOLEUM_FUSION_MS, MOMENT_TAIL_MS, OPENING_MS, ROW_EXIT_MS, SCENE_MS, SPECIAL_MOMENT_MS, PACE_MS, paceMs, slotAllowanceMs, stepAllowanceMs } from '@coringa/protocol';
 import type { PlayerAction, StateMessage } from '@coringa/protocol';
 import { describe, expect, it } from 'vitest';
@@ -1086,8 +1086,8 @@ describe('o Slot da Sorte (prazo, turno guardado e folga)', () => {
 });
 
 describe('a Compra extra (o prazo e o turno guardado do Slot da Sorte)', () => {
-  async function bought(spent = 18_000) {
-    const state = setup({ initiative: 'p2', p1: { attack: [7, 7, 7], defense: [2] } });
+  async function bought(spent = 18_000, rows: { attack: Rank[]; defense: Rank[] } = { attack: [7, 7, 7], defense: [2] }) {
+    const state = setup({ initiative: 'p2', p1: rows });
     state.players.find((p) => p.id === 'p1')!.extraDraws = [{ row: 'ATK', value: 7 }];
     const top = state.deck.findIndex((c) => c.kind === 'NUM' && c.value === 9);
     state.deck.unshift(...state.deck.splice(top, 1));
@@ -1110,6 +1110,27 @@ describe('a Compra extra (o prazo e o turno guardado do Slot da Sorte)', () => {
     expect(phaseOf(h)).toEqual({ kind: 'ATTACK_MAIN', player: 'p1' });
     const st = lastState(h, p1);
     expect(st.deadline!.at - st.serverNow).toBe(12_000 + stepAllowanceMs(st.events, null));
+  });
+
+  it('com as duas fileiras cheias, o descarte (regras 29) chega aos dois, deixa a mesa como estava e devolve os 12 s', async () => {
+    const full: { attack: Rank[]; defense: Rank[] } = { attack: [7, 7, 7, 2, 3, 4, 6], defense: [2, 3, 4, 6, 8, 10, 5] };
+    const { h, p1, p2 } = await bought(18_000, full);
+    await act(h, p1, 'descarte', { type: 'DISCARD_EXTRA' });
+    expect(phaseOf(h)).toEqual({ kind: 'ATTACK_MAIN', player: 'p1' });
+    for (const sock of [p1, p2]) {
+      const st = lastState(h, sock);
+      expect(st.events).toEqual([{ type: 'ExtraPlaced', player: 'p1', card: expect.objectContaining({ value: 9 }) }]);
+      expect(st.view.graveyard.at(-1)).toMatchObject({ value: 9 });
+      expect(st.deadline!.at - st.serverNow).toBe(12_000 + stepAllowanceMs(st.events, null));
+    }
+    const mine = h.core.record!.game!.state.players.find((p) => p.id === 'p1')!;
+    expect([mine.attackRow, mine.defenseRow].map((row) => row.map((c) => c.value))).toEqual([full.attack, full.defense]);
+  });
+
+  it('com vaga numa fileira, o servidor recusa o descarte, e a escolha segue aberta', async () => {
+    const { h, p1 } = await bought();
+    await act(h, p1, 'descarte', { type: 'DISCARD_EXTRA' });
+    expect(phaseOf(h)).toMatchObject({ kind: 'LUCK_SLOT', player: 'p1' });
   });
 
   it('no tempo esgotado, a carta vai para a fileira com menos cartas e o turno volta, sem contar estouro', async () => {

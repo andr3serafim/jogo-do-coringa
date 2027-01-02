@@ -18,7 +18,7 @@ import { cancelReflect, closeReaction, pass, reactReflect, reactTrap } from './a
 import { advanceResurrection, fuseAces, passResurrection, resurrect, resurrectPlus } from './actions/resurrection.ts';
 import { castEffect } from './effects.ts';
 import { fail, RuleViolation } from './errors.ts';
-import { extraDraw, passExtra, placeExtra } from './extra-draw.ts';
+import { discardExtra, extraDraw, passExtra, placeExtra } from './extra-draw.ts';
 import { settleLuckSlots, timeoutLuckSlot, useLuckSpecial } from './luck-slot.ts';
 import { finishGame, getPlayer, opponentOf } from './state.ts';
 import type { Action, ActionResult, GameEvent, GameState, PlayerId } from './types.ts';
@@ -148,6 +148,8 @@ function applyPlayer(s: GameState, player: PlayerId, action: Action, ev: GameEve
       return extraDraw(s, player, ev);
     case 'PLACE_EXTRA':
       return placeExtra(s, player, action.row, ev);
+    case 'DISCARD_EXTRA':
+      return discardExtra(s, player, ev);
     case 'PASS':
       if (s.phase.kind === 'RESURRECTION') return passResurrection(s, player, ev);
       if (s.phase.kind === 'EXTRA_DRAW') return passExtra(s, player);

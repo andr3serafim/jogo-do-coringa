@@ -71,6 +71,18 @@ describe('greedy', () => {
     expect(decide(greedyBot, bought.state)).toEqual({ type: 'PLACE_EXTRA', row: 'ATK' });
   });
 
+  it('com as duas fileiras cheias, troca a última só se a mesa melhora; senão descarta a comprada (regras 29)', () => {
+    const choose = (value: number) => {
+      const s = setup({ initiative: P2, p1: { attack: [7, 7, 7, 2, 3, 4, 9], defense: [2, 3, 4, 6, 8, 9, 6] }, p2: { attack: [5], defense: [5] } });
+      const card = s.deck.splice(s.deck.findIndex((c) => c.kind === 'NUM' && c.value === value), 1)[0]!;
+      s.phase = { kind: 'LUCK_SLOT', player: P1, card, resume: s.phase, source: 'EXTRA_DRAW' };
+      return decide(greedyBot, s);
+    };
+    // O caso do autor: um 4 no lugar de um 9 ou de um 6.
+    expect(choose(4)).toEqual({ type: 'DISCARD_EXTRA' });
+    expect(choose(10)).toMatchObject({ type: 'PLACE_EXTRA' });
+  });
+
   it('na janela da Compra extra (regras 24), compra sempre', () => {
     const s = setup({ round: 4, roundKind: 'EQUIP', phase: { kind: 'EXTRA_DRAW', player: P1 }, initiative: P2, p1: { attack: [7, 7, 7] } });
     s.players[0]!.extraDraws = [{ row: 'ATK', value: 7 }];

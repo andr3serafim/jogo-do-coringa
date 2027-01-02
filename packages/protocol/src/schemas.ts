@@ -55,6 +55,7 @@ export const PlayerActionSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('USE_LUCK_SPECIAL'), special: resurrectSpecial }),
   z.strictObject({ type: z.literal('EXTRA_DRAW') }),
   z.strictObject({ type: z.literal('PLACE_EXTRA'), row }),
+  z.strictObject({ type: z.literal('DISCARD_EXTRA') }),
   z.strictObject({ type: z.literal('PASS') }),
 ]);
 

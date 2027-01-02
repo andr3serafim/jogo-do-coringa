@@ -5,7 +5,7 @@
 // lado (ou o nome do grupo) diz o que é.
 import type { ReactNode } from 'react';
 import { FlatMirror } from './MirrorMark.tsx';
-import { AcesWithSeal, BlueShield, BoltOverCards, EnamelBar, EnamelPlus, GoldMirror, ReliefLetter, SacrificeSeal, SilverSword, TrapJaw } from './play-figures.tsx';
+import { AcesWithSeal, BlueShield, BoltOverCards, EnamelBar, EnamelPlus, GoldMirror, ReliefLetter, SacrificeSeal, SilverSword, Tombstone, TrapJaw } from './play-figures.tsx';
 import { STEAL_LABEL, STEAL_ROW_LABEL } from '../../model/copy.ts';
 
 interface ArtProps {
@@ -393,6 +393,22 @@ export function DiscardIcon({ className }: ArtProps) {
     <Art name="descarte" className={className}>
       <path d="M4.4 22.6V9.8c0-4 3-6.6 6.6-6.6h2c3.6 0 6.6 2.6 6.6 6.6v12.8Z" fill="var(--color-tinta)" stroke="var(--color-papel)" strokeWidth="1.6" />
       <path d="M12 7.6v10M8.4 11.2h7.2" stroke="var(--color-ouro)" strokeWidth="2" />
+    </Art>
+  );
+}
+
+const DESTINATION_ART = {
+  ATK: { name: 'espada-de-prata', Figure: SilverSword },
+  DEF: { name: 'escudo-azul', Figure: BlueShield },
+  DISCARD: { name: 'lapide', Figure: Tombstone },
+} as const;
+
+/** Os destinos da carta da Compra extra, nas figuras em relevo: a espada (Ataque), o escudo (Defesa) e a lápide do cemitério (Descartar). */
+export function DestinationIcon({ destination, className = 'destino-figura' }: ArtProps & { destination: keyof typeof DESTINATION_ART }) {
+  const { name, Figure } = DESTINATION_ART[destination];
+  return (
+    <Art full name={name} className={className}>
+      <Figure />
     </Art>
   );
 }
