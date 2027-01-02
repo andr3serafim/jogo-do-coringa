@@ -1208,6 +1208,35 @@
   }
 }
 
+/* O Início que sai de baixo da abertura do jogo (`data-chegada`, do `App`; os estados estão em `model/intro.ts`). Ela cobre o menu desde que ele
+   nasce, então as entradas esperam por ela. A logo não entra: é a da abertura que pousa no lugar dela. */
+.menu[data-chegada] .menu-emblema {
+  animation: menu-flutua 7s ease-in-out infinite;
+}
+
+.menu[data-chegada] :is(.menu-tema, .conta-correio, .conta-canto, .conta-bloqueio) {
+  animation: menu-aparece 0.4s ease-out 0.35s backwards;
+}
+
+/* Por baixo da logo que pousou, só a sombra da do menu se vê chegar. */
+.menu[data-chegada='pousou'] .menu-emblema-inclina {
+  animation: menu-aparece 0.14s linear backwards;
+}
+
+.menu:is([data-chegada='espera'], [data-chegada='sobe']) .menu-emblema-inclina {
+  /* Nunca `visibility`: os recortes do desenho a herdam, e a logo da abertura, que os usa, perderia o cordão do chapéu e da gola. */
+  opacity: 0;
+}
+
+.menu[data-chegada='espera'] :is(.menu-item, .conta-bloco, .menu-tema, .conta-correio, .conta-canto, .conta-bloqueio),
+.menu:is([data-chegada='espera'], [data-chegada='sobe']) :is(.menu-emblema, .emblema-guizo, .emblema-brilho) {
+  animation-play-state: paused;
+}
+
+.menu[data-chegada='pronto'] :is(.menu-item, .conta-bloco, .menu-tema, .conta-correio, .conta-canto, .conta-bloqueio) {
+  animation: none;
+}
+
 /* Movimento reduzido: nada respira, flutua, entra, sobe nem inclina. */
 .menu[data-movimento-reduzido] *,
 .menu[data-movimento-reduzido] *::before,
@@ -1257,6 +1286,12 @@
   from {
     opacity: 0;
     transform: translateY(14px) scale(0.95);
+  }
+}
+
+@keyframes menu-aparece {
+  from {
+    opacity: 0;
   }
 }
 

@@ -1,10 +1,10 @@
 // Casca da interface: o `Storage`, a porta do servidor e o controlador de som nascem aqui, uma vez, e a rota escolhe a tela
 // (spec §2.1). O som chega às telas pelo `SoundContext`; os ouvintes de gesto do controlador moram no `document`. A abertura do jogo
-// (a logo e a intro, `ui/intro/Intro.tsx`) é uma camada por cima do Início, só quando a página abre nele, e chega num pedaço à parte
+// (`ui/intro/Intro.tsx`) é uma camada por cima do Início, só quando a página abre nele, e chega num pedaço à parte
 // (`intro-loader.ts`): até ele chegar, uma capa escura cobre o menu.
 import { Suspense, useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { FRIENDS_LABEL, LEARN_LABEL, MAIL_LABEL, PRIVACY_LABEL, SCREEN_LOADING_TEXT, SEARCH_TITLE, SIGN_IN_LABEL } from '../model/copy.ts';
-import { skipsIntro } from '../model/intro.ts';
+import { skipsIntro, type MenuArrival } from '../model/intro.ts';
 import { ACHIEVEMENTS_LABEL, COLLECTION_LABEL, JOURNEY_LABEL, NO_ANSWER_TITLE, SHOP_LABEL } from '../model/progress-copy.ts';
 import { introSkipped, loadPrefs, type KeyValueStore } from '../model/storage.ts';
 import { SoundController, browserSoundDeps } from '../sound/controller.ts';
@@ -116,7 +116,12 @@ export function App({ api: injected, queue, intro = false }: AppProps = {}) {
   const [introOpen, setIntroOpen] = useState(() => intro && parseRoute(window.location.pathname).name === 'home' && !introSkipped(store));
   const [menuReducesMotion] = useState(() => loadPrefs(store).reduceMotion);
   const reducedMotion = useReducedMotion(menuReducesMotion);
-  const closeIntro = useCallback(() => setIntroOpen(false), []);
+  // Como o Início aparece de baixo dela: quem diz é a abertura. Se ela acaba sem dizer (não chegou, quebrou, pularam a capa), ele já está pronto.
+  const [arrival, setArrival] = useState<MenuArrival | undefined>(introOpen ? 'espera' : undefined);
+  const closeIntro = useCallback(() => {
+    setIntroOpen(false);
+    setArrival((now) => (now === undefined || now === 'pousou' ? now : 'pronto'));
+  }, []);
   // O pedaço da abertura: já carregado (os testes o carregam antes), ou pedido agora. Se não chegar, a abertura não toca e o menu abre.
   const [introScreen, setIntroScreen] = useState<{ Intro: ComponentType<IntroProps> } | null>(() => {
     const loaded = introOpen ? loadedIntro() : null;
@@ -173,14 +178,14 @@ export function App({ api: injected, queue, intro = false }: AppProps = {}) {
           {/* O tema e o movimento das telas fora da mesa (rosa ou verde), uma vez para o site inteiro. */}
           <AccountContext value={account}>
             <MenuThemeProvider store={store}>
-              <Routes api={api} queue={queue} store={store} covered={introOpen} />
+              <Routes api={api} queue={queue} store={store} covered={introOpen} arrival={arrival} />
               <InviteWatch api={api} store={store} covered={introOpen} />
             </MenuThemeProvider>
           </AccountContext>
         </div>
         {introOpen && introScreen !== null ? (
           <IntroBoundary onError={closeIntro}>
-            <introScreen.Intro reduced={reducedMotion} onDone={closeIntro} />
+            <introScreen.Intro reduced={reducedMotion} onMenu={setArrival} onDone={closeIntro} />
           </IntroBoundary>
         ) : null}
         {/* A capa, enquanto o pedaço da abertura não chega: o escuro de onde a abertura começa. Um toque nela, ou uma tecla, abre o menu. */}
@@ -209,13 +214,15 @@ interface RoutesProps {
   store: KeyValueStore;
   /** A abertura do jogo está por cima. */
   covered: boolean;
+  /** Como o Início sai de baixo dela; sem abertura, `undefined`. */
+  arrival: MenuArrival | undefined;
 }
 
-function Routes({ api, queue, store, covered }: RoutesProps) {
+function Routes({ api, queue, store, covered, arrival }: RoutesProps) {
   const route = useRoute();
   switch (route.name) {
     case 'home':
-      return <Home store={store} covered={covered} />;
+      return <Home store={store} covered={covered} arrival={arrival} />;
     case 'play':
       return <PlayOnline api={api} store={store} />;
     case 'practice':

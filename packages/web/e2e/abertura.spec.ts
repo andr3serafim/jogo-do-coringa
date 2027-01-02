@@ -2,7 +2,7 @@
 // dura, o que pula (clique, toque, Enter, Espaço, Esc, qualquer tecla), o console limpo com o áudio bloqueado, a versão curta com
 // movimento reduzido e as rotas que abrem direto. Os outros testes não a veem (a marca do `playwright.config.ts`); aqui ela toca.
 import { expect, test, type Page } from '@playwright/test';
-import { failOnConsoleErrors } from './helpers.ts';
+import { failOnConsoleErrors, mockAccount } from './helpers.ts';
 
 // Sem a marca do armazenamento: como para quem joga.
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -45,7 +45,7 @@ async function expectMenuWorks(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/opcoes$/);
 }
 
-test('a abertura toca inteira ao abrir no início: as cartas e o Coringa, de 2 a 3,5 s, e termina no menu, sem erro no console', async ({ page }) => {
+test('a abertura toca inteira ao abrir no início: as cartas e a logo, de 2 a 4 s, e termina no menu, sem erro no console', async ({ page }) => {
   const guard = failOnConsoleErrors(page);
   await watchIntro(page);
   await page.goto('/');
@@ -57,14 +57,14 @@ test('a abertura toca inteira ao abrir no início: as cartas e o Coringa, de 2 a
   await expect(page.locator('[inert] h1')).toHaveCount(1);
   // O aviso é discreto e entra depois de meio segundo.
   await expect(page.getByRole('button', { name: 'Pressione qualquer tecla para pular' })).toHaveCSS('opacity', '0.72');
-  // O maço vira no Coringa; sem o título, a aura, o anel e as faíscas (decisoes.md 2026-11-25 (2)).
-  await expect(page.locator('.abertura-coringa')).toBeVisible();
-  await expect(page.locator('.abertura-titulo, .abertura-aura, .abertura-onda, .abertura-faisca')).toHaveCount(0);
+  // O maço vira a moeda da logo, e o Coringa salta dela (2027-01-01).
+  await expect(page.locator('.abertura-moeda')).toBeVisible();
+  await expect(page.locator('.abertura-coringa')).toHaveCSS('opacity', '1');
 
   await expect(overlay(page)).toHaveCount(0, { timeout: 10_000 });
   const lasted = await introLasted(page);
   expect(lasted).toBeGreaterThanOrEqual(2000);
-  expect(lasted).toBeLessThanOrEqual(3500);
+  expect(lasted).toBeLessThanOrEqual(4000);
 
   await expectMenuWorks(page);
   guard.expectClean();
@@ -97,6 +97,50 @@ test('com o áudio bloqueado pelo navegador, a abertura roda muda até o menu, s
   expect(await introLasted(page)).toBeGreaterThanOrEqual(2000);
   await expectMenuWorks(page);
   guard.expectClean();
+});
+
+test('a logo pousa no lugar exato da do Início, convidado e na conta, no PC e no celular, e o menu termina à vista', async ({ page }) => {
+  // No quadro em que ela pousa e no último, a logo da abertura e a do Início têm de ser a mesma caixa, e as duas nunca somem juntas: a da abertura
+  // só se desfaz com a do menu já inteira por baixo.
+  await page.addInitScript(() => {
+    const box = (selector: string) => {
+      const rect = document.querySelector(selector)?.getBoundingClientRect();
+      return rect === undefined ? null : [rect.left, rect.top, rect.width, rect.height];
+    };
+    const seen = { landed: [] as unknown[], last: [] as unknown[], blinks: 0 };
+    Object.assign(window, { __pouso: seen });
+    const opacity = (selector: string) => Number(getComputedStyle(document.querySelector(selector)!).opacity);
+    const look = () => {
+      const intro = document.querySelector('[data-abertura]');
+      if (intro !== null && document.querySelector('.menu-emblema') !== null) {
+        seen.last = [box('.abertura-logo'), box('.menu-emblema')];
+        if (intro.hasAttribute('data-pousou') && seen.landed.length === 0) seen.landed = seen.last;
+        if (opacity('[data-abertura]') < 1 && opacity('.menu-emblema-inclina') < 1) seen.blinks += 1;
+      }
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  const land = async (who: string, items: number) => {
+    for (const [width, height] of [[1440, 810], [390, 844], [360, 640]] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto('/');
+      await expect(overlay(page)).toHaveCount(1);
+      await expect(overlay(page)).toHaveCount(0, { timeout: 10_000 });
+      const { landed, last, blinks } = await page.evaluate(
+        () => (window as unknown as { __pouso: { landed: [number[], number[]]; last: [number[], number[]]; blinks: number } }).__pouso,
+      );
+      for (const [intro, menu] of [landed, last]) {
+        for (const [i, value] of intro.entries()) expect(Math.abs(value - menu[i]!), `${who} em ${width}×${height}: ${intro} contra ${menu}`).toBeLessThan(0.5);
+      }
+      expect(blinks, `${who} em ${width}×${height}: a logo piscou no pouso`).toBe(0);
+      await expect(page.locator('.menu-item')).toHaveCount(items);
+      for (const piece of await page.locator('.menu-item, .conta-bloco, .menu-tema, .menu-emblema-inclina').all()) await expect(piece).toHaveCSS('opacity', '1');
+    }
+  };
+  await land('convidado', 3);
+  await mockAccount(page, { signedIn: true });
+  await land('na conta', 4);
 });
 
 test.describe('pular', () => {
@@ -145,12 +189,11 @@ test.describe('pular', () => {
 test.describe('com movimento reduzido', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  test('é a versão curta: o Coringa parado e o esmaecer, em menos de 2,5 s, e o menu', async ({ page }) => {
+  test('é a versão curta: a logo parada e o esmaecer, em menos de 2,5 s, e o menu', async ({ page }) => {
     const guard = failOnConsoleErrors(page);
     await watchIntro(page);
     await page.goto('/');
     await expect(overlay(page)).toHaveAttribute('data-abertura', 'curta');
-    await expect(page.locator('.abertura-titulo')).toHaveCount(0);
     await expect(page.locator('.abertura-coringa')).toBeVisible();
     await expect(page.locator('.abertura-carta')).toHaveCount(0);
     await expect(overlay(page)).toHaveCount(0, { timeout: 5000 });

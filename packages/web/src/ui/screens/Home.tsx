@@ -15,6 +15,7 @@ import {
   PRACTICE_LINE,
   PRIVACY_LABEL,
 } from '../../model/copy.ts';
+import type { MenuArrival } from '../../model/intro.ts';
 import { CARD_READY_LINE, JOURNEY_LABEL, journeyLine } from '../../model/progress-copy.ts';
 import { cardReady } from '../../model/progress.ts';
 import { loadTutorialState, type KeyValueStore } from '../../model/storage.ts';
@@ -39,9 +40,13 @@ export interface HomeProps {
   store: KeyValueStore;
   /** A abertura do jogo está por cima: o aviso de quem saiu espera ela acabar. */
   covered?: boolean;
+  /** Como o Início sai de baixo da abertura (`model/intro.ts`); sem ela, a entrada de sempre. */
+  arrival?: MenuArrival | undefined;
 }
 
-export function Home({ store, covered = false }: HomeProps) {
+export function Home({ store, covered = false, arrival }: HomeProps) {
+  // Só vale para o Início que a abertura cobriu: ao voltar a ele por dentro do app, a entrada é a de sempre.
+  const [underIntro] = useState(covered);
   const [tutorialPending] = useState(() => loadTutorialState(store) === null);
   const { account, controller } = useAccount();
   // Abriu com a conta e virou convidado: a pessoa saiu aqui, e o foco estava no avatar, que some.
@@ -57,7 +62,7 @@ export function Home({ store, covered = false }: HomeProps) {
   const journey = signedIn && !blocked;
   const ready = cardReady(progress);
   return (
-    <MenuScreen home>
+    <MenuScreen home arrival={underIntro ? arrival : undefined}>
       <h1 className="sr-only">Jogo do Coringa</h1>
       <ThemeToggle />
       {friendly ? <FriendsButton count={requests === null ? null : requests + invites.length} level={progress.level} frame={progress.worn.frame} /> : null}
