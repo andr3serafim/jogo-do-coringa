@@ -53,6 +53,7 @@ export interface MedalRow extends Row {
 export class Bank {
   readonly #db: PGlite;
   readonly #values: string;
+  #clock: string | null = null;
   /** Os avisos do banco desde o último `reset`. */
   readonly warnings: string[] = [];
 
@@ -89,6 +90,7 @@ export class Bank {
 
   /** Sem contas e com os valores da migração, só que com o XP ligado. */
   async reset(): Promise<void> {
+    await this.clock(null);
     this.warnings.length = 0;
     await this.query('delete from auth.users');
     // Os acessos não são de conta nenhuma, e por isso não saem com elas.
@@ -96,6 +98,17 @@ export class Bank {
     await this.query('delete from private.game_values');
     await this.query('insert into private.game_values select * from jsonb_populate_recordset(null::private.game_values, $1::jsonb)', [this.#values]);
     await this.set('xp_on', 1, '-infinity');
+  }
+
+  /**
+   * Para o relógio do ranking numa hora; nulo o solta. A semana vira numa hora certa, e mover as linhas no tempo não prova isso. Só o ranking o lê: o
+   * resto do banco segue na hora de verdade.
+   */
+  async clock(at: string | null): Promise<void> {
+    if (at === this.#clock) return;
+    const now = at === null ? 'now()' : `'${new Date(at).toISOString()}'::timestamptz`;
+    await this.query(`create or replace function private.rank_now() returns timestamptz language sql stable security definer set search_path = '' as $$ select ${now} $$`);
+    this.#clock = at;
   }
 
   /** Como dono do banco. */

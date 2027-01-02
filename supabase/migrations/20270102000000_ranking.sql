@@ -93,4 +93,113 @@ where l.pool = 'PEOPLE'
     else false
   end;
 
-revoke all on function private.pair_spent(private.receipts) from public, anon, authenticated;
+-- Os números do ranking. `podium_prizes`: o que ganha cada lugar, do 1º ao 3º. `rank_since`: de quando o Geral conta, que a tela mostra.
+insert into private.game_values (key, since, value) values
+  ('rank_on', '-infinity', '0'),
+  ('rank_goal', '-infinity', '10'),
+  ('rank_since', '-infinity', '"2026-12-25"'),
+  ('podium_prizes', '-infinity',
+    '[{"coins": 100, "items": {"coleira-guizo": 1}}, {"coins": 60, "items": {"coleira-guizo": 1}}, {"coins": 30, "items": {"coleira-guizo": 1}}]');
+
+alter table private.profiles
+  -- Quer aparecer nas listas? Só a pessoa liga.
+  add column rank_shown boolean not null default false,
+  -- Nula: ainda não respondeu à pergunta da primeira visita.
+  add column rank_asked_at timestamptz,
+  -- Tirada pelo painel: não aparece, seja qual for a chave.
+  add column rank_out_at timestamptz;
+
+-- A hora do ranking: nenhuma função dele lê `now()`. Existe para os testes, que param o relógio na virada da semana.
+create function private.rank_now() returns timestamptz
+language sql stable security definer set search_path = '' as $$ select now() $$;
+
+-- A segunda-feira da semana de uma hora, em Brasília.
+create function private.week_of(at timestamptz) returns date
+language sql stable security definer set search_path = '' as $$
+  select d.day - (extract(isodow from d.day)::integer - 1) from (select private.game_day(week_of.at) as day) as d
+$$;
+
+-- A primeira segunda-feira depois de ligar: a semana em que se ligou já ia pelo meio. Nula se nunca ligou, ou se ligaram sem data, e aí o ranking não
+-- abre: senão, fecharia semanas desde o começo dos tempos.
+create function private.rank_start() returns date
+language sql stable security definer set search_path = '' as $$
+  select case when isfinite(min(v.since)) then private.week_of(min(v.since)) + 7 end
+  from private.game_values as v where v.key = 'rank_on' and v.value = '1'
+$$;
+
+create function private.rank_open() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce(
+    private.value_of('rank_on', private.rank_now()) = '1' and private.value_of('xp_on', private.rank_now()) = '1' and private.rank_start() is not null,
+    false
+  )
+$$;
+
+-- Aparece nas listas? Quem quis, com apelido, e que o painel não tirou nem bloqueou.
+create function private.on_ranking(account uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select from private.profiles as p
+    join private.nicknames as n on n.account = p.account and n.released_at is null
+    where p.account = on_ranking.account and p.rank_shown and p.rank_out_at is null and not private.is_blocked(p.account)
+  )
+$$;
+
+-- Os pontos de toda conta que tem algum, apareça ou não. `WEEK` e `ALL` são vitórias; `LEVEL`, o XP, que não sai do banco. `reached` é a hora em que
+-- se chegou a eles, e desempata.
+create function private.rank_scores(board text, week date) returns table (account uuid, score integer, losses integer, reached timestamptz)
+language plpgsql stable security definer set search_path = '' as $$
+#variable_conflict use_column
+declare
+  first_day date := case when board = 'WEEK' then rank_scores.week else (private.value_of('rank_since', private.rank_now()) #>> '{}')::date end;
+  last_day date := case when board = 'WEEK' then rank_scores.week + 6 else 'infinity' end;
+begin
+  if board = 'LEVEL' then
+    return query
+      select p.account, p.xp, 0, max(l.ended_at)
+      from private.profiles as p join private.xp_log as l on l.account = p.account and l.xp <> 0
+      where p.xp > 0
+      group by p.account;
+  else
+    return query
+      select l.account, (count(*) filter (where l.ranked = 1))::integer, (count(*) filter (where l.ranked = -1))::integer,
+        max(l.ended_at) filter (where l.ranked = 1)
+      from private.xp_log as l
+      where l.ranked <> 0 and l.day between first_day and last_day
+      group by l.account
+      having count(*) filter (where l.ranked = 1) > 0;
+  end if;
+end $$;
+
+-- A lista que se vê: só quem aparece, numerado sem falhas. A conta fecha o desempate, para duas leituras darem a mesma ordem.
+create function private.rank_list(board text, week date) returns table (place integer, account uuid, score integer)
+language sql stable security definer set search_path = '' as $$
+  select (row_number() over (order by s.score desc, s.losses, s.reached, s.account))::integer, s.account, s.score
+  from private.rank_scores(rank_list.board, rank_list.week) as s
+  where private.on_ranking(s.account)
+  order by 1
+$$;
+
+-- O lugar de uma conta ou, se ela não aparece, o que teria. Nulo sem ponto.
+create function private.rank_place(board text, week date, account uuid) returns integer
+language sql stable security definer set search_path = '' as $$
+  with scores as materialized (select * from private.rank_scores(rank_place.board, rank_place.week))
+  select (
+    select count(*)::integer + 1 from scores as s
+    where (-s.score, s.losses, s.reached, s.account) < (-me.score, me.losses, me.reached, me.account) and private.on_ranking(s.account)
+  )
+  from scores as me where me.account = rank_place.account
+$$;
+
+-- Quantas contas jogaram online na semana, contra qualquer um, também as que não aparecem. O treino e a partida que os dois abandonaram não contam.
+create function private.week_played(week date) returns integer
+language sql stable security definer set search_path = '' as $$
+  select count(distinct l.account)::integer from private.xp_log as l
+  where l.day between week_played.week and week_played.week + 6 and l.pool <> 'TRAINING' and l.reason <> 'NO_RESULT'
+$$;
+
+revoke all on function
+  private.pair_spent(private.receipts), private.rank_now(), private.week_of(timestamptz), private.rank_start(), private.rank_open(),
+  private.on_ranking(uuid), private.rank_scores(text, date), private.rank_list(text, date), private.rank_place(text, date, uuid),
+  private.week_played(date)
+from public, anon, authenticated;
