@@ -134,7 +134,7 @@ test('a logo pousa no lugar exato da do Início, convidado e na conta, no PC e n
         for (const [i, value] of intro.entries()) expect(Math.abs(value - menu[i]!), `${who} em ${width}×${height}: ${intro} contra ${menu}`).toBeLessThan(0.5);
       }
       expect(blinks, `${who} em ${width}×${height}: a logo piscou no pouso`).toBe(0);
-      await expect(page.locator('.menu-item')).toHaveCount(items);
+      await expect(page.locator('.menu-lista .menu-item')).toHaveCount(items);
       for (const piece of await page.locator('.menu-item, .conta-bloco, .menu-tema, .menu-emblema-inclina').all()) await expect(piece).toHaveCSS('opacity', '1');
     }
   };
