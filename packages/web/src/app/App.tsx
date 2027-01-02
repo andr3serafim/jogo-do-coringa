@@ -18,6 +18,7 @@ import { IntroBoundary } from '../ui/intro/IntroBoundary.tsx';
 import { loadIntro, loadedIntro } from '../ui/intro/intro-loader.ts';
 import { Button, Screen } from '../ui/parts.tsx';
 import { MenuThemeProvider } from '../ui/menu/menu-theme.tsx';
+import { Farewell } from '../ui/screens/Farewell.tsx';
 import { Home } from '../ui/screens/Home.tsx';
 import { NotFound } from '../ui/screens/NotFound.tsx';
 import { Options } from '../ui/screens/Options.tsx';
@@ -202,11 +203,11 @@ export function App({ api: injected, queue, intro = false }: AppProps = {}) {
 
 /**
  * O tema das telas fora da partida: segue de tela em tela, sem recomeçar, e espera a abertura do jogo. O replay não tem música (spec
- * 2026-12-10-musica-de-fundo §2). Nas rotas de partida ele toca até a mesa abrir, que daí em diante manda na música. Não desenha nada.
+ * 2026-12-10-musica-de-fundo §2), nem a despedida. Nas rotas de partida ele toca até a mesa abrir, que daí em diante manda na música. Não desenha nada.
  */
 function MenuMusic({ sound, covered }: { sound: SoundController; covered: boolean }) {
   const route = useRoute();
-  const on = !covered && route.name !== 'pastGame';
+  const on = !covered && route.name !== 'pastGame' && route.name !== 'farewell';
   useEffect(() => sound.menuMusic(on), [sound, on]);
   return null;
 }
@@ -226,6 +227,8 @@ function Routes({ api, queue, store, covered, arrival }: RoutesProps) {
   switch (route.name) {
     case 'home':
       return <Home store={store} covered={covered} arrival={arrival} />;
+    case 'farewell':
+      return <Farewell />;
     case 'play':
       return <PlayOnline api={api} store={store} />;
     case 'practice':

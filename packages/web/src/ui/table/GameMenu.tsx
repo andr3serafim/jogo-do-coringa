@@ -1,5 +1,5 @@
 // O menu da partida (spec §2.4, §7), na moldura de feltro da consulta de ataques especiais (`FeltDialog`, 2026-12-16): em "Partida", copiar o
-// link da sala, o resumo das regras, Desistir (com confirmação) e sair do treino; em "Preferências", as chaves (movimento reduzido, som,
+// link da sala, o resumo das regras, Desistir (com confirmação), sair do treino e sair do jogo; em "Preferências", as chaves (movimento reduzido, som,
 // música), o volume e a aparência; no pé, a versão publicada. O Fechar fica no topo, ao lado do título. É um `<dialog>` modal; o resumo
 // e a confirmação são diálogos irmãos, abertos por cima dele, e o menu continua aberto por baixo (o foco volta ao botão que os abriu).
 //
@@ -17,6 +17,9 @@ import {
   MENU_MATCH_SECTION,
   MENU_PREFS_SECTION,
   EXIT_TRAINING_LABEL,
+  LEAVE_GAME_LABEL,
+  LEAVE_GAME_TITLE,
+  LEAVE_GAME_WARNING,
   MENU_LABEL,
   MUSIC_LABEL,
   MUSIC_VOLUME_LABEL,
@@ -106,6 +109,8 @@ export interface GameMenuProps {
   /** Sem conexão não dá para desistir (o pedido se perderia). */
   concedeDisabled: boolean;
   onConcede: () => void;
+  /** "Sair do jogo". Com uma partida online em curso, só depois da confirmação: quem chama desiste dela antes de sair. */
+  onLeaveGame: () => void;
 }
 
 type Feedback = 'copied' | 'copyFailed' | null;
@@ -126,12 +131,14 @@ export function GameMenu({
   canConcede,
   concedeDisabled,
   onConcede,
+  onLeaveGame,
 }: GameMenuProps) {
   const titleId = useId();
   const systemReduced = useSystemReducedMotion();
   const unsaved = useUnsaved();
   const [rulesOpen, setRulesOpen] = useState(false);
-  const [confirmOpen, setConfirmOpen] = useState(false);
+  /** O que se confirma: desistir, ou sair do jogo no meio de uma partida online. */
+  const [confirm, setConfirm] = useState<'concede' | 'leave' | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [version, setVersion] = useState<string | null>(null);
 
@@ -141,14 +148,14 @@ export function GameMenu({
     setWasOpen(open);
     if (!open) {
       setRulesOpen(false);
-      setConfirmOpen(false);
+      setConfirm(null);
       setFeedback(null);
     }
   }
 
   // A partida que acaba com a confirmação aberta (o oponente desistiu, o tempo estourou) a fecha: não há mais o que
   // desistir, e ela não fica armada para quando uma partida nova (revanche) começar.
-  if (!canConcede && confirmOpen) setConfirmOpen(false);
+  if (!canConcede && confirm !== null) setConfirm(null);
 
   // A versão publicada: uma busca a cada abertura. Falhar não é erro; só não aparece nada.
   useEffect(() => {
@@ -197,7 +204,7 @@ export function GameMenu({
             {RULES_LABEL}
           </button>
           {canConcede ? (
-            <button type="button" disabled={concedeDisabled} className={DANGER} onClick={() => setConfirmOpen(true)}>
+            <button type="button" disabled={concedeDisabled} className={DANGER} onClick={() => setConfirm('concede')}>
               {CONCEDE_LABEL}
             </button>
           ) : null}
@@ -206,6 +213,10 @@ export function GameMenu({
               {EXIT_TRAINING_LABEL}
             </button>
           ) : null}
+          {/* Sem conexão ele segue aceso: ninguém fica preso na tela cheia. */}
+          <button type="button" className={ITEM} onClick={() => (canConcede && trainingLevel === undefined ? setConfirm('leave') : onLeaveGame())}>
+            {LEAVE_GAME_LABEL}
+          </button>
         </section>
 
         <section aria-labelledby={`${sectionId}-preferencias`} className="flex flex-col gap-2 border-t border-dashed border-papel/25 pt-3">
@@ -247,15 +258,24 @@ export function GameMenu({
 
       <RulesDialog open={open && rulesOpen} onClose={() => setRulesOpen(false)} />
       <ConfirmDialog
-        open={open && confirmOpen}
-        title={CONCEDE_TITLE}
-        text={concedeWarning}
-        confirmLabel={CONFIRM_LABEL}
+        open={open && confirm !== null}
+        title={confirm === 'leave' ? LEAVE_GAME_TITLE : CONCEDE_TITLE}
+        text={
+          confirm === 'leave' ? (
+            <>
+              {LEAVE_GAME_WARNING} {concedeWarning}
+            </>
+          ) : (
+            concedeWarning
+          )
+        }
+        confirmLabel={confirm === 'leave' ? LEAVE_GAME_LABEL : CONFIRM_LABEL}
         felt
-        onCancel={() => setConfirmOpen(false)}
+        onCancel={() => setConfirm(null)}
         onConfirm={() => {
-          setConfirmOpen(false);
-          onConcede();
+          setConfirm(null);
+          if (confirm === 'leave') onLeaveGame();
+          else onConcede();
           onClose();
         }}
       />

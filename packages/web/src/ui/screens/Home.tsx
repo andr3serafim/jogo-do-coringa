@@ -4,8 +4,11 @@
 // insígnia da patente e com o nível, e as partidas anteriores no menu dele (desenho das contas, 2026-12-23; progressão, §3.6). Enquanto o tutorial não foi feito nem pulado, a carta do Treinar leva o selo (dentro, "Aprender jogando" vem em ouro).
 // Com uma Carta do dia para virar, a da Jornada leva o guizo e a linha diz isso. Ao lado do avatar ficam o medalhão do correio e, com eles ligados no
 // banco, o dos amigos. A conta bloqueada vê o aviso no lugar da Jornada e dos medalhões: nada disso vale para ela (painel, §4.2 e §7).
+// No pé, ao lado da privacidade, "Sair do jogo" leva à despedida (spec 2027-01-02-sair-do-jogo).
 import { useEffect, useState } from 'react';
+import { leaveGame } from '../../app/leave-game.ts';
 import {
+  LEAVE_GAME_LABEL,
   MENU_NAV_LABEL,
   OPTIONS_LABEL,
   OPTIONS_LINE,
@@ -78,9 +81,17 @@ export function Home({ store, covered = false, arrival }: HomeProps) {
       </nav>
       <div className="conta-bloco">
         {account === null ? <SignInButton focusOnMount={cameIn} /> : null}
-        <a href="/privacidade" onClick={followLink('/privacidade')} className="conta-privacidade">
-          {PRIVACY_LABEL}
-        </a>
+        <div className="conta-pe">
+          <button type="button" className="menu-item menu-sair" onClick={() => leaveGame({ closeTab: true })}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+              <path d="M12 3v8M6.6 6.6a8 8 0 1 0 10.8 0" />
+            </svg>
+            <span className="menu-item-nome">{LEAVE_GAME_LABEL}</span>
+          </button>
+          <a href="/privacidade" onClick={followLink('/privacidade')} className="conta-privacidade">
+            {PRIVACY_LABEL}
+          </a>
+        </div>
       </div>
       {covered ? null : <LeaveNotice />}
     </MenuScreen>

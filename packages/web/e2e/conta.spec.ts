@@ -38,7 +38,7 @@ test('entra, segue na conta ao recarregar, leva o apelido e as escolhas e sai', 
   await expect.poll(theme).toBe(chosen);
 
   await page.getByRole('button', avatar).click();
-  await page.getByRole('button', { name: 'Sair' }).click();
+  await page.getByRole('button', { name: 'Sair da conta' }).click();
   await expect(page.getByRole('button', enter)).toBeFocused();
   expect(await theme()).toBe(guest);
   guard.expectClean();
@@ -148,7 +148,7 @@ test('o Início cabe sem rolar, e os botões dos cantos não cobrem o menu nem a
     for (const [width, height] of [...sizes, ...more]) {
       await page.setViewportSize({ width, height });
       await settled(page);
-      const { scroll, covered, onLogo } = await page.evaluate(() => {
+      const { scroll, covered, onLogo, foot } = await page.evaluate(() => {
         const box = (el: Element) => el.getBoundingClientRect();
         const corners = [...document.querySelectorAll('.menu-tema, button.conta-avatar, .conta-insignia .nivel-moldura, .conta-correio')].map(box);
         const items = [...document.querySelectorAll('.menu-item')].map(box);
@@ -160,12 +160,18 @@ test('o Início cabe sem rolar, e os botões dos cantos não cobrem o menu nem a
         }
         return {
           onLogo,
+          // O pé: a placa do "Sair do jogo" e a privacidade lado a lado, dentro da coluna.
+          foot: (() => {
+            const [column, leave, privacy] = ['.conta-pe', '.menu-sair', '.conta-privacidade'].map((name) => box(document.querySelector(name)!)) as [DOMRect, DOMRect, DOMRect];
+            return leave.left >= column.left - 1 && leave.right <= privacy.left && privacy.right <= column.right + 1 && leave.height >= 44;
+          })(),
           scroll: document.documentElement.scrollHeight - document.documentElement.clientHeight,
           covered: corners.some((c) => items.some((i) => c.left < i.right && c.right > i.left && c.top < i.bottom && c.bottom > i.top)),
         };
       });
       expect(scroll, `${who} em ${width}×${height}: rolagem`).toBe(0);
       expect(covered, `${who} em ${width}×${height}: item coberto`).toBe(false);
+      expect(foot, `${who} em ${width}×${height}: o pé`).toBe(true);
       // A 320 px não há folga entre a logo e o avatar.
       if (width > 320) expect(onLogo, `${who} em ${width}×${height}: envelope sobre a logo`).toBe(false);
     }

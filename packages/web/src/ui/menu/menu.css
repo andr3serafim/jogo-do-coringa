@@ -142,7 +142,7 @@
   --mini-coluna: 52px;
   --lista-alto: calc(3 * var(--item-alto) + 2 * var(--item-vao) + 6px);
   /* O bloco da conta embaixo da lista (`account.css`), com o vão dele. */
-  --conta-alto: 32px;
+  --conta-alto: 44px;
   /* O aviso da conta bloqueada, em cima da lista (`account.css`), com o vão dele. */
   --aviso-alto: 0px;
   --emblema-alto: calc(100dvh - 2 * var(--inicio-folga) - 2 * var(--inicio-vao) - var(--lista-alto) - var(--conta-alto) - var(--aviso-alto));

@@ -3,7 +3,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpError } from '@coringa/protocol';
-import { navigate } from '../../src/app/router.ts';
+import { navigate, showFarewell } from '../../src/app/router.ts';
 import { forgetAccept, pendingAccept } from '../../src/model/invite-intent.ts';
 import type { News } from '../../src/model/invites.ts';
 import { saveSeat } from '../../src/model/storage.ts';
@@ -241,6 +241,19 @@ describe('onde o aviso não aparece', () => {
     const before = calls('friend_news').length;
     expect(notice()).toBeNull();
     vi.useFakeTimers();
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(calls('friend_news')).toHaveLength(before);
+    vi.useRealTimers();
+    act(() => navigate('/'));
+    await settle();
+    expect(notice()).toHaveTextContent('Caio te desafiou!');
+  });
+
+  it('na despedida do "Sair do jogo", nada se pergunta; com a volta ao jogo, sim', async () => {
+    vi.useFakeTimers();
+    showFarewell();
+    const { calls } = await setup();
+    const before = calls('friend_news').length;
     await act(() => vi.advanceTimersByTimeAsync(60_000));
     expect(calls('friend_news')).toHaveLength(before);
     vi.useRealTimers();

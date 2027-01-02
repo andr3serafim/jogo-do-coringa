@@ -120,7 +120,7 @@ describe('quem entrou', () => {
     expect(avatar()).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('Duda')).toBeVisible();
     expect(document.body).not.toHaveTextContent('Maria');
-    expect(screen.getByRole('button', { name: 'Sair' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Sair da conta' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Excluir conta' })).toBeVisible();
   });
 
@@ -146,25 +146,25 @@ describe('quem entrou', () => {
     await user.click(avatar());
     await user.tab();
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('button', { name: 'Sair' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sair da conta' })).toBeNull();
     expect(avatar()).toHaveFocus();
 
     await user.click(avatar());
     await user.click(screen.getByRole('main'));
-    expect(screen.queryByRole('button', { name: 'Sair' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sair da conta' })).toBeNull();
 
     await user.click(avatar());
     await user.tab();
     await user.tab();
     await user.tab();
     await user.tab();
-    expect(screen.queryByRole('button', { name: 'Sair' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sair da conta' })).toBeNull();
   });
 
   it('sair volta a convidado, com o foco no botão de entrar', async () => {
     const { user } = setup({ data: { apelido: 'Duda' } });
     await user.click(avatar());
-    await user.click(screen.getByRole('button', { name: 'Sair' }));
+    await user.click(screen.getByRole('button', { name: 'Sair da conta' }));
     await waitFor(() => expect(enter()).toHaveFocus());
     expect(screen.queryByRole('button', { name: 'Sua conta' })).toBeNull();
   });
@@ -173,8 +173,8 @@ describe('quem entrou', () => {
     const { auth, user } = setup({ data: { apelido: 'Duda' } });
     auth.signOut.mockReturnValueOnce(new Promise(() => undefined));
     await user.click(avatar());
-    await user.click(screen.getByRole('button', { name: 'Sair' }));
-    expect(screen.getByRole('button', { name: 'Sair' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Sair da conta' }));
+    expect(screen.getByRole('button', { name: 'Sair da conta' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Excluir conta' })).toBeDisabled();
   });
 
