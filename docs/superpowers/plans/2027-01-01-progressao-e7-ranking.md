@@ -27,7 +27,7 @@ As regras estão no §8 da spec, já com as respostas dele. O protótipo tem 46 
 
 ## O que falta o autor aprovar
 
-O protótipo não mostrou estes. Os itens 1 a 3 viram regra no banco: a Entrega 1 abre por eles. A Entrega 2 abre pelos outros.
+O protótipo não mostrou estes. **Os sete passam pela migração, e por isso são pedidos de uma vez, antes da Entrega 1:** uma resposta diferente depois custaria outra migração.
 
 | # | O quê | Recomendação |
 |---|---|---|
@@ -68,14 +68,15 @@ O protótipo não mostrou estes. Os itens 1 a 3 viram regra no banco: a Entrega 
 
 # Entrega 1: o banco (branch `progressao/ranking-banco`)
 
-Começa pelos itens 1 a 3 de "O que falta o autor aprovar".
+Só começa com os sete itens de "O que falta o autor aprovar" respondidos.
 
 ## Arquivos
 
 | Arquivo | O que faz |
 |---|---|
 | `supabase/migrations/<n>_ranking.sql` | Tudo desta entrega. Número provisório até aplicar |
-| `packages/server/test/bank/ranking.ts` (novo) | Ajudantes dos testes: uma partida entre duas contas num dia, o relógio da semana, ligar o ranking numa data |
+| `packages/server/test/bank/bank.ts` | `Bank.clock(at: string \| null)`, o relógio do ranking parado numa hora. `reset` o solta e apaga `rank_weeks` e `banned_nicknames`, que não saem com as contas |
+| `packages/server/test/bank/ranking.ts` (novo) | Ajudantes dos testes: uma partida entre duas contas num dia, e dez contas que jogaram numa semana |
 | `packages/server/test/bank/{ranking,podium,moderation}.test.ts` (novos) | O que conta e as listas; a semana e o prêmio; o painel |
 | `packages/server/test/bank/{xp,progress,wallet,friend-profile,nicknames,admin}.test.ts` | Os campos novos das funções que já existem |
 | `supabase/LEIAME.md`, `supabase/consultas/numeros-do-jogo.sql` | As tabelas, ligar e desligar, os números; quantos aparecem, só totais |
@@ -98,7 +99,7 @@ private.pair_spent(receipt private.receipts) returns boolean
 | `LOSS`, `LEFT`, `LEFT_FREE` | −1 |
 | `OPPONENT_LEFT`, `NO_RESULT` | 0 |
 
-Com `GUEST`, `TRAINING` ou o par acima do limite, sempre 0. `pair_spent` é lida **antes** de `write_xp`, e a mesma resposta decide o XP e o `ranked`.
+Com `GUEST`, `TRAINING` ou o par acima do limite, sempre 0. `pair_spent` é lida **antes** de `write_xp`, e a mesma resposta decide o XP e o `ranked`. `write_xp` fica intacta, porque o treino também a usa: logo depois dela, `apply_receipt` faz o `update` de `ranked` naquela linha.
 
 - A migração preenche as linhas que já existem: em `WIN` e `LOSS` de `PEOPLE`, conta a que deu XP; em `LEFT` e `LEFT_FREE`, refaz a conta do par com os recibos `NORMAL` do mesmo dia que acabaram antes dela.
 
@@ -115,6 +116,7 @@ Com `GUEST`, `TRAINING` ou o par acima do limite, sempre 0. `pair_spent` é lida
 rank_shown boolean not null default false, rank_asked_at timestamptz,   -- nulo: ainda não respondeu à primeira visita
 rank_out_at timestamptz                                                 -- tirada pelo painel
 
+private.rank_now() returns timestamptz     -- `select now()`. Só os testes a trocam
 private.rank_start() returns date          -- a primeira segunda depois de ligar; nula se nunca ligou
 private.rank_open() returns boolean        -- rank_on e xp_on em 1, e rank_start conhecida
 private.week_of(at timestamptz) returns date
@@ -133,11 +135,13 @@ private.week_played(week date) returns integer   -- contas que jogaram online ne
 | `rank_since` | `"2026-12-25"` |
 | `podium_prizes` | `[{"coins": 100, "items": {"coleira-guizo": 1}}, {"coins": 60, "items": {"coleira-guizo": 1}}, {"coins": 30, "items": {"coleira-guizo": 1}}]` |
 
+- **Nenhuma função do ranking chama `now()`:** todas usam `private.rank_now()`, também em `value_of('rank_on', private.rank_now())`. Mover as linhas no tempo, como os testes de amigos fazem, não prova "0h09 e 0h10 de segunda". `Bank.clock` troca o corpo dela por uma hora fixa, e o E2E usa o mesmo.
 - **A ordem:** `score` maior, `losses` menor, `reached` mais antigo e, por fim, a conta. `reached` é a hora da última vitória (`ended_at`); em `LEVEL`, a da última partida que mexeu no XP. Em `LEVEL`, `score` é o XP e `losses` é 0.
 - `ALL` começa em `rank_since`, que a web também lê: se o autor limpar o banco, muda a data, e o texto da tela segue certo.
 - `rank_start` é a segunda depois do menor `since` com `rank_on` em 1. Ligado à mão numa linha sem data (`-infinity`), é nula e o ranking não abre, em vez de fechar semanas desde o começo dos tempos.
 - `week_played` conta quem tem linha em `PEOPLE` ou `GUEST` com `reason` diferente de `NO_RESULT`, também quem não aparece.
 
+- [ ] **Teste que falha, o relógio:** nenhuma função nova de `private` tem `now()` ou `clock_timestamp()` no corpo, fora `rank_now` e `admin_rename`, que lê o prazo dos apelidos (conferir em `pg_proc`).
 - [ ] **Testes que falham, a ordem:** cada desempate, nas três listas, com as contas criadas na ordem contrária; empate completo → a mesma ordem em duas leituras.
 - [ ] **Testes que falham, quem aparece:** escondida, tirada, bloqueada e sem apelido não saem em `rank_list`, e a numeração não pula; `rank_place` da escondida é o lugar que teria, e o dos outros não muda por causa dela; só derrotas → sem lugar.
 - [ ] **Testes que falham, a semana:** domingo 23h59 e segunda 0h de Brasília caem em semanas diferentes; ligado numa segunda às 10h → começa na outra; ligado, desligado e religado → a primeira data fica; `-infinity` → `rank_open` falso; nove contas e dez; treino, abandonada pelos dois e a mesma conta duas vezes não somam.
@@ -157,7 +161,7 @@ private.podiums (week date references private.rank_weeks (week) on delete cascad
 private.close_weeks() returns void              -- fecha toda semana que já acabou e falta
 private.podium_place(account uuid) returns integer   -- o lugar na semana passada de quem está no ranking agora; é quem decide se a peça aparece
 private.apply_podiums(player uuid) returns void -- em apply_pending, depois de apply_prizes
-public.dismiss_podium() returns void            -- a pessoa viu a janela
+public.dismiss_podium(week date) returns void   -- a pessoa viu a janela daquela semana, a do `from`
 
 -- my_progress ganha:
 "ranking": bool,
@@ -169,14 +173,15 @@ public.dismiss_podium() returns void            -- a pessoa viu a janela
 - Uma semana fecha 10 minutos depois de acabar (segunda, 0h10 de Brasília): é a folga para o recibo da última partida de domingo.
 - `close_weeks` vai da semana seguinte à última fechada, ou de `rank_start`, até a que já pode fechar. Para cada uma, `insert into rank_weeks … on conflict do nothing`: quem não inseriu não faz mais nada, e é isso que impede dois pódios. Com `opened`, grava os três primeiros de `rank_list('WEEK', week)`.
 - `opened` é `played >= rank_goal`. **Sem `rank_on` em 1 no instante em que ela acabou, não há pódio**, mesmo aberta (item 3).
-- `my_progress` a chama **antes** de `apply_pending`, num bloco próprio que vira aviso em caso de erro: um pódio quebrado não derruba o Início.
+- **Quem lê engole o erro, e quem escreve, não.** `my_progress` e `my_ranking` chamam `close_weeks` antes de `apply_pending`, num bloco próprio que vira aviso: um número estragado não derruba o Início. Em `set_ranking`, `admin_rank`, `admin_block` e `admin_unblock`, o erro sobe e nada muda: com a semana por fechar, mudar a chave mudaria o pódio.
+- `apply_podiums` tem o próprio `exception`, como `apply_prizes`: a carteira, a compra e a Carta chamam `apply_pending` sem proteção.
 - `apply_podiums` paga com `deliver`, fonte `podio:<semana>:<lugar>`, motivo `PODIUM`, numa linha só. Entra na linha só o item que a pessoa não tem na hora: a Coleira não acumula. Com `coins_on` em 0, espera.
 - `from`, `to` e `until` são dias: a semana vencida e o domingo em que a peça some.
 
 - [ ] **Testes que falham, fechar** (`podium.test.ts`): às 0h09 de segunda nada fecha, e às 0h10, sim; nove contas → fechada, sem pódio; dez → três lugares; dez contas e só dois que aparecem com vitória → dois lugares; duas semanas sem visita → as duas fecham, cada uma com os números dela, e a mais velha paga sem mostrar a peça; chamar duas vezes → nada muda; recibo de domingo
-  que chega na terça → o pódio fica, e o Geral soma; desligado no domingo à noite e religado na quarta → sem pódio; `podium_prizes` estragado → `my_progress` responde, com aviso.
-- [ ] **Testes que falham, pagar:** 100, 60 e 30 com a Coleira; duas perguntas → um pagamento; segundo pódio → só os guizos; guizos desligados → nada, e ao ligar, paga; quem se escondeu depois recebe do mesmo jeito; a Coleira não conta para o Colecionador; `place` no extrato.
-- [ ] **Testes que falham, a peça:** aparece em `my_progress` e no perfil aberto por um amigo; some ao desligar a chave, ao ser tirada e ao ser bloqueada, e volta ao religar; some na segunda seguinte; `seen` depois de `dismiss_podium`; conta excluída → o lugar fica vago, e ninguém sobe; `rank_on` em 0 → `ranking` falso e `podium` nulo.
+  que chega na terça → o pódio fica, e o Geral soma; desligado no domingo à noite e religado na quarta → sem pódio; `rank_goal` apagado → `my_progress` responde, com aviso.
+- [ ] **Testes que falham, pagar:** 100, 60 e 30 com a Coleira; duas perguntas → um pagamento; segundo pódio → só os guizos; guizos desligados → nada, e ao ligar, paga; `podium_prizes` estragado → `my_progress`, `my_wallet`, `turn_card` e `buy` respondem, com aviso, e consertado, paga; quem se escondeu depois recebe do mesmo jeito; a Coleira não conta para o Colecionador; `place` no extrato.
+- [ ] **Testes que falham, a peça:** aparece em `my_progress` e no perfil aberto por um amigo; some ao desligar a chave, ao ser tirada e ao ser bloqueada, e volta ao religar; some na segunda seguinte; `seen` depois de `dismiss_podium`; dispensar a semana velha, de uma aba esquecida aberta, não cala a nova; conta excluída → o lugar fica vago, e ninguém sobe; `rank_on` em 0 → `ranking` falso e `podium` nulo.
 - [ ] Ver falhar, escrever, ver passar com `progress`, `wallet` e `friend-profile`. Commit.
 
 ### Tarefa 4: o que a tela lê
@@ -199,12 +204,12 @@ public.set_ranking(shown boolean) returns jsonb   -- a mesma resposta
 - **Lista fechada não manda `rows`, `total` nem `me.place`:** só `wins` e `losses`. Em `level`, `score` é o nível, nunca o XP, e `me.wins` e `me.losses` são nulos.
 - `race` sai de `private.look_of(account)`, o pedaço de `friend_profile` que lê o visual, agora com nome e usado pelos dois. Nulo se não há.
 - No `podium`, o lugar de quem não está no ranking agora é `null`, igual ao que ninguém ganhou. Os três nulos, ou a semana passada sem pódio → `podium` nulo.
-- `closing`: a semana passada acabou e ainda não fechou (de 0h a 0h10).
+- `closing` só é verdadeiro se há um pódio a caminho: a semana passada é de `rank_start` em diante, ainda não está em `rank_weeks`, `rank_on` valia 1 quando ela acabou e `week_played` chegou a `rank_goal`. Sem isso, prometeria um pódio que não vem.
 - `my_ranking` faz `close_weeks`, depois `apply_pending`, e então lê. `set_ranking` faz `close_weeks` **antes** de travar o perfil e de mudar a chave, e marca `rank_asked_at` na primeira vez. Com `rank_out_at`, não muda nada e responde como está. `shown` nulo → `22023`.
 
-- [ ] **Testes que falham, as fases:** antes da primeira segunda; nove e dez contas; a semana nova começa fechada, e o Geral segue aberto; em lista fechada, nenhum apelido de outra pessoa no JSON.
+- [ ] **Testes que falham, as fases:** antes da primeira segunda; nove e dez contas; a semana nova começa fechada, e o Geral segue aberto; `closing` falso na primeira semana e às 0h05 com nove contas, verdadeiro às 0h05 com dez e falso às 0h10; em lista fechada, nenhum apelido de outra pessoa no JSON.
 - [ ] **Testes que falham, o segredo:** com dez contas, três escondidas, procurar no JSON inteiro: nenhum uuid, nenhum apelido de escondida, nenhuma chave `losses` fora de `me`, nenhum XP. As respostas a uma pessoa com o lugar do pódio escondido e com ele nunca ganho são iguais (`toEqual`).
-- [ ] **Testes que falham, a chave:** ligada na segunda às 9h, antes de qualquer visita → o pódio não a tem; "Agora não" → `asked` verdadeiro e `shown` falso; tirada → `set_ranking(true)` não a põe; 51 pessoas → 50 linhas, `total` 51 e o próprio lugar certo; sem apelido → `named` falso; visitante → `42501`; bloqueada → `BLOCK`; desligado → nulo nas duas.
+- [ ] **Testes que falham, a chave:** ligada na segunda às 9h, antes de qualquer visita → o pódio não a tem; "Agora não" → `asked` verdadeiro e `shown` falso; tirada → `set_ranking(true)` não a põe; 51 pessoas → 50 linhas, `total` 51 e o próprio lugar certo; sem apelido → `named` falso; visitante → `42501`; bloqueada → `BLOCK`; desligado → nulo nas duas; `rank_goal` apagado com a semana por fechar → `set_ranking` falha, e a chave fica como estava.
 - [ ] **Medir:** 200 contas e 50 mil linhas em `xp_log`. Esperado: `my_ranking` abaixo de 300 ms no PGlite. Acima disso, parar e rever a conta antes de seguir.
 - [ ] Ver falhar, escrever, ver passar. Commit.
 
@@ -217,7 +222,7 @@ private.banned_nicknames (key text primary key, at timestamptz not null default 
 private.profiles.rename_free boolean not null default false                              -- pode trocar sem esperar os 30 dias
 
 public.admin_rename(player uuid, old text, nickname text, letter uuid, body text) returns jsonb   -- a ficha como ficou
-public.admin_rank(player uuid, "out" boolean) returns jsonb                                        -- a ficha como ficou
+public.admin_rank(player uuid, removed boolean) returns jsonb                                      -- a ficha como ficou
 -- player_json ganha "ranking": null (desligado) | { "shown": bool, "out": bool, "week", "all" }   -- os dois lugares, nulos se não os tem
 ```
 
@@ -238,6 +243,7 @@ public.admin_rank(player uuid, "out" boolean) returns jsonb                     
 
 - [ ] **Testes que falham** (`moderation.test.ts`, `nicknames.test.ts`, `admin.test.ts`): cada recusa da tabela, e nada mudou depois dela; a troca aparece em `my_progress`, na lista do amigo e em `seat_card`; o antigo → `TAKEN` para a própria pessoa e para outra, também com outra caixa e acento, e também depois de a conta ser excluída; trocar na hora → aceito, e de novo → `TOO_SOON`; quem tinha trocado há 5 dias também pode na hora; a
   mesma carta duas vezes → uma carta, um apelido; tirar e pôr de volta com a chave ligada e desligada; tirada na segunda de manhã, antes de alguém fechar a semana → ela ainda estava no pódio, e o lugar aparece vago; XP, guizos e medalhas iguais depois de tudo.
+- [ ] **Medir** `admin_players` com as 200 contas e as 50 mil linhas da Tarefa 4. Esperado: abaixo de 1 s. Acima disso, os lugares são calculados uma vez por página, e não por conta.
 - [ ] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 6: os documentos, a prova e o banco de verdade
@@ -258,8 +264,6 @@ public.admin_rank(player uuid, "out" boolean) returns jsonb                     
 ---
 
 # Entrega 2: as telas (branch `progressao/ranking-telas`)
-
-Começa pelos itens 4 a 7 de "O que falta o autor aprovar".
 
 ## Arquivos
 
@@ -307,12 +311,12 @@ export function askRanking(controller: AccountController): Promise<Ranking | 'of
 export function sendShown(controller: AccountController, shown: boolean): Promise<Ranking | 'off' | null>;
 
 // AuthPort
-ranking(): Promise<unknown>; setRanking(shown: boolean): Promise<unknown>; dismissPodium(): Promise<void>;
+ranking(): Promise<unknown>; setRanking(shown: boolean): Promise<unknown>; dismissPodium(week: string): Promise<void>;
 adminRename(player: string, old: string, nickname: string, letter: { id: string; body: string }): Promise<unknown>;
-adminRank(player: string, out: boolean): Promise<unknown>;
+adminRank(player: string, removed: boolean): Promise<unknown>;
 ```
 
-- `Progress` ganha `ranking: boolean` (faltando, falso) e `podium: Podium | null`. `ProgressStore.dismissPodium()` marca `seen` na hora, e nenhuma resposta que já tinha saído a traz de volta, como em `dismissLosses`.
+- `Progress` ganha `ranking: boolean` (faltando, falso) e `podium: Podium | null`. `ProgressStore.dismissPodium(from)` marca `seen` na hora, só daquela semana, e nenhuma resposta que já tinha saído a traz de volta, como em `dismissLosses`.
 - `Move` ganha `place: Place | null` e o motivo `PODIUM`. `items.ts` ganha `coleira-guizo`, tipo `collar`, `from: 'podium'`: "Coleira de guizo", "a Coleira de guizo". Ela não entra na coleção nem nas cartas do painel. Na mochila: "Por enquanto, sem dono.". No extrato: "1º lugar na semana".
 - **O apelido trocado à força.** Hoje o reservado nesta página (`#claimed`) vence o do banco para sempre, e o menu do avatar lê a cópia guardada na conta. Passa a valer o da resposta **pedida depois** da reserva, e, quando o apelido do banco difere da cópia da conta, `refresh()` a corrige com `keep`. Resposta pedida antes da reserva não desfaz nada. A mesa
   não precisa de nada: `seat_card` já manda o do banco.
@@ -356,7 +360,7 @@ adminRank(player: string, out: boolean): Promise<unknown>;
 
 ### Tarefa 11: o painel
 
-**Entrega:** `Player` ganha `ranking: { shown: boolean; out: boolean; week: number | null; all: number | null } | null`; `Deed` ganha `{ kind: 'rename'; player; old; nickname; letter: { id; body } }` e `{ kind: 'rank'; player; out: boolean }`; as recusas ganham `NMOVE` e `NTAKE`.
+**Entrega:** `Player` ganha `ranking: { shown: boolean; out: boolean; week: number | null; all: number | null } | null`; `Deed` ganha `{ kind: 'rename'; player; old; nickname; letter: { id; body } }` e `{ kind: 'rank'; player; removed: boolean }`; as recusas ganham `NMOVE` e `NTAKE`.
 
 - "Apelido e ranking" fica acima do "Bloquear conta". O recado destes dois atos sai dentro dela, e o dos outros, onde já sai. Na própria conta e na bloqueada, só a linha que diz como ela está, sem botão. Com o ranking desligado, sai a linha e "Tirar do ranking", e fica "Trocar o apelido", que serve também a amigos e oponentes. Conta sem apelido não o tem.
 - O apelido sugerido é "Jogador" e quatro algarismos sorteados a cada abertura da janela. O corpo da carta é o do protótipo, em `admin-copy.ts`: com dois apelidos de 20, tem 266 letras, abaixo das 300.
