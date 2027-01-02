@@ -61,10 +61,11 @@ export class Bank {
     this.#values = values;
   }
 
-  static async open(): Promise<Bank> {
+  /** `until` para antes dessa migração: o banco como ela o encontra. */
+  static async open({ until }: { until?: string } = {}): Promise<Bank> {
     const db = new PGlite();
     await db.exec(SUPABASE);
-    for (const file of readdirSync(MIGRATIONS).filter((name) => name.endsWith('.sql')).sort()) {
+    for (const file of readdirSync(MIGRATIONS).filter((name) => name.endsWith('.sql') && (until === undefined || name < until)).sort()) {
       await db.exec(readFileSync(new URL(file, MIGRATIONS), 'utf8'));
     }
     // Só o valor que vale agora, como se sempre tivesse valido: com duas versões da mesma chave, o teste mudaria a que já não vale.
@@ -79,6 +80,11 @@ export class Bank {
 
   close(): Promise<void> {
     return this.#db.close();
+  }
+
+  /** Aplica uma migração a um banco aberto com `until`. */
+  async apply(file: string): Promise<void> {
+    await this.#db.exec(readFileSync(new URL(file, MIGRATIONS), 'utf8'));
   }
 
   /** Sem contas e com os valores da migração, só que com o XP ligado. */
