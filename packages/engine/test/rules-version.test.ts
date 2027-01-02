@@ -96,6 +96,10 @@ const RULES_DIGESTS: Record<number, string> = {
   // 28 (autor em 2026-12-31): os cinco efeitos dos pares da mão (`effects`), e os bots que os lançam. As onze partidas foram regravadas; mudaram 7
   // snapshots (greedy-1, greedy-3, turtle-1, random-0, random-1, sem-selvagens e random-tudo-desligado), e o vencedor trocou só em turtle-1.
   28: 'b565984a9f04bfaf6fabcfb316ec067163927bcbc2e0bfd74aaf876bd1390d82',
+  // 29 (autor em 2027-01-02): com as duas fileiras cheias, a numérica da Compra extra também pode ser descartada (`extraDrawDiscard`), e os bots
+  // descartam a que pioraria a mesa. As onze partidas foram regravadas; mudaram 4 snapshots (greedy-1, turtle-0, turtle-1 e random-1), e nenhum
+  // vencedor trocou.
+  29: '2b49c11d9e9a05dfab1c25b999a737dbe892c0df5f50bd6105a4242d49287ce4',
 };
 
 const GOLDEN_DIR = new URL('./__snapshots__/golden/', import.meta.url);

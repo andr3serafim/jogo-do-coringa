@@ -339,6 +339,72 @@ describe('Compra extra: a numérica', () => {
     expect(r.state.phase.kind).toBe('ATTACK_MAIN');
   });
 
+  describe('descartar a comprada (regras 29)', () => {
+    const FULL: { attack: Rank[]; defense: Rank[] } = { attack: [7, 7, 7, 2, 3, 4, 6], defense: [2, 3, 4, 6, 8, 9, 10] };
+    const discard: Action = { type: 'DISCARD_EXTRA' };
+
+    it('com as duas cheias, a carta vai ao cemitério, e as fileiras, a vida e o turno ficam como estavam', () => {
+      const { s, card } = ready(5, { p1: { hp: 50, guard: 2, ...FULL } });
+      const drawn = act(s, P1, draw);
+      expect(legalActions(viewFor(drawn.state, P1))).toEqual([{ type: 'PLACE_EXTRA', row: 'ATK' }, { type: 'PLACE_EXTRA', row: 'DEF' }, discard]);
+      const r = act(drawn.state, P1, discard);
+      expect(r.events).toEqual([{ type: 'ExtraPlaced', player: P1, card }]);
+      expect(values(player(r.state, P1).attackRow)).toEqual(FULL.attack);
+      expect(values(player(r.state, P1).defenseRow)).toEqual(FULL.defense);
+      expect(player(r.state, P1).hp).toBe(50);
+      expect(r.state.graveyard.at(-1)).toEqual(card);
+      expect(r.state.phase).toEqual({ kind: 'ATTACK_MAIN', player: P1 });
+      expect(types(r.state, P1)).not.toContain('EXTRA_DRAW');
+      expect(allCards(r.state)).toHaveLength(allCards(s).length);
+      checkInvariants(drawn.state, r.state, r.events);
+    });
+
+    it('com a última de uma fileira na quadra, restam a outra fileira e o descarte', () => {
+      const { s } = ready(5, { p1: { attack: [2, 3, 4, 7, 7, 7, 7], defense: FULL.defense } });
+      expect(legalActions(viewFor(act(s, P1, draw).state, P1))).toEqual([{ type: 'PLACE_EXTRA', row: 'DEF' }, discard]);
+    });
+
+    it('com vaga em alguma fileira, não há descarte, como no Equipar', () => {
+      for (const p1 of [{ attack: FULL.attack }, { attack: [7, 7, 7], defense: FULL.defense }, { attack: [7, 7, 7] }] satisfies Setup['p1'][]) {
+        const drawn = act(ready(5, { p1 }).s, P1, draw);
+        expect(types(drawn.state, P1)).not.toContain('DISCARD_EXTRA');
+        expect(actErr(drawn.state, P1, discard)).toBe('INVALID_ACTION');
+      }
+    });
+
+    it('sem a chave (salas e replays de antes), só as fileiras', () => {
+      const drawn = act(ready(5, { p1: FULL, config: { extraDrawDiscard: undefined } }).s, P1, draw);
+      expect(types(drawn.state, P1)).toEqual(['PLACE_EXTRA', 'PLACE_EXTRA']);
+      expect(actErr(drawn.state, P1, discard)).toBe('INVALID_ACTION');
+    });
+
+    it('só o dono descarta, só a numérica, e só depois de comprar', () => {
+      const { s } = ready(5, { p1: FULL });
+      expect(actErr(s, P1, discard)).toBe('WRONG_PHASE');
+      expect(actErr(act(s, P1, draw).state, P2, discard)).toBe('NOT_YOUR_TURN');
+      const ace = act(ready('A', { p1: FULL, p2: { attackBuffs: ['J'] } }).s, P1, draw);
+      expect(ace.state.phase.kind).toBe('LUCK_SLOT');
+      expect(types(ace.state, P1)).not.toContain('DISCARD_EXTRA');
+      expect(actErr(ace.state, P1, discard)).toBe('WRONG_PHASE');
+    });
+
+    it('na janela do Equipar, descartar segue a revelação: a trinca seguinte abre a janela dela, e depois vem a rodada', () => {
+      const s = on({
+        round: 4, roundKind: 'EQUIP', phase: { kind: 'EQUIP' },
+        p1: { pending: [7, 9], attack: [7, 7, 2, 3, 4, 6], defense: [9, 9, 2, 3, 4, 6] },
+      });
+      stack(s, 5);
+      let r = act(act(s, P1, { type: 'EQUIP', destinations: ['ATK', 'DEF'] }).state, P2, { type: 'EQUIP', destinations: [] });
+      r = act(r.state, P1, draw);
+      expect(r.state.phase).toMatchObject({ kind: 'LUCK_SLOT', source: 'EXTRA_DRAW' });
+      r = act(r.state, P1, discard);
+      expect(r.state.phase).toEqual({ kind: 'EXTRA_DRAW', player: P1 });
+      r = act(r.state, P1, { type: 'PASS' });
+      expect(r.state.phase.kind).toBe('ORDER_CHOICE');
+      expect(values(player(r.state, P1).attackRow)).toEqual([7, 7, 2, 3, 4, 6, 7]);
+    });
+  });
+
   it('a que completa a quadra dá a Ressurreição, e a que forma outra trinca libera outra compra', () => {
     const quad = ready(7, { p1: { attack: [7, 7, 7] }, graveyard: [9] });
     const four = act(act(quad.s, P1, draw).state, P1, { type: 'PLACE_EXTRA', row: 'ATK' });

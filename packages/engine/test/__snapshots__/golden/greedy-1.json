@@ -8,7 +8,7 @@
   "rounds": 47,
   "finalHp": {
     "p1": 41,
-    "p2": 246
+    "p2": 236
   },
   "events": {
     "AbsoluteDefenseEnded": 1,
@@ -18,7 +18,7 @@
     "BuffStolen": 1,
     "CardsDealt": 46,
     "CardsPlaced": 48,
-    "CardsRemovedFromRow": 75,
+    "CardsRemovedFromRow": 74,
     "CardStolen": 12,
     "DamageDealt": 33,
     "DeckReshuffled": 1,
@@ -33,7 +33,7 @@
     "GuardBroken": 7,
     "GuardPlayed": 11,
     "HandLimitPenalty": 10,
-    "Healed": 19,
+    "Healed": 18,
     "InitiativeDecided": 22,
     "LuckPrizeLost": 1,
     "LuckSlotDrawn": 1,

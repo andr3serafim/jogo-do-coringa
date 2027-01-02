@@ -420,6 +420,8 @@ não, formam uma **trinca**. A trinca **não soma valor** à fileira: só a quad
 - **Numérica comprada:** entra no fim da fileira que você escolher, com vaga. Com as **duas fileiras cheias**, sai a última carta da
   fileira escolhida, que vai ao cemitério, e a comprada entra no lugar; se a que sai é da Defesa, aplica a cura passiva usual. Uma última
   carta com o valor de uma quadra da própria fileira não sai (11.5); se for assim nas duas fileiras, a comprada vai ao cemitério.
+  **Descartar** (regras 29, `RULES_VERSION` 29): também com as duas fileiras cheias, e só assim, você pode mandar a comprada ao cemitério e deixar
+  a mesa como está, como no Equipar.
 - **Especial comprada:** é usada **na hora**, como a especial do Slot da Sorte (11.8). Sem espaço, sem alvo para o Ás ou com o tempo da
   escolha esgotado, vai ao cemitério.
 - **Em sequência:** se a carta comprada formar outra trinca, ela dá outra Compra extra. Se completar uma quadra ou uma quina, valem a

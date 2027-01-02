@@ -14,7 +14,9 @@ export interface LuckPanelProps {
   names: TableNames;
   /** A carta da Compra extra; `null` no Slot da Sorte. */
   extra: Card | null;
-  /** É a sua carta (a lista legal tem `USE_LUCK_SPECIAL` ou `PLACE_EXTRA`). */
+  /** A numérica da Compra extra também pode ser descartada (regras 29). */
+  discardable: boolean;
+  /** É a sua carta (a lista legal tem `USE_LUCK_SPECIAL`, `PLACE_EXTRA` ou `DISCARD_EXTRA`). */
   deciding: boolean;
   /** Controles desligados: jogada em voo, reconexão, cena em curso ou prazo esgotado. */
   disabled: boolean;
@@ -24,7 +26,7 @@ export interface LuckPanelProps {
   panelRef: RefObject<HTMLElement | null>;
 }
 
-export function LuckPanel({ names, extra, deciding, disabled, notice, onChoose, panelRef }: LuckPanelProps) {
+export function LuckPanel({ names, extra, discardable, deciding, disabled, notice, onChoose, panelRef }: LuckPanelProps) {
   const label = extra ? EXTRA_DRAW_LABEL : LUCK_PANEL_TITLE;
   if (!deciding) {
     return (
@@ -43,7 +45,7 @@ export function LuckPanel({ names, extra, deciding, disabled, notice, onChoose, 
     >
       <div className="pc:min-w-0 pc:px-3 pc:text-center">
         <p className="font-bold leading-snug">{label}</p>
-        <p className="text-sm leading-snug">{extra ? extraPanelText(extra) : LUCK_PANEL_TEXT}</p>
+        <p className="text-sm leading-snug">{extra ? extraPanelText(extra, discardable) : LUCK_PANEL_TEXT}</p>
       </div>
       <div data-botoes-principais className="botoes-linha pc:col-start-2 pc:row-start-1 pc:justify-self-center">
         <TileButton tone="especial" wide label={extra ? EXTRA_CHOOSE_LABEL : LUCK_CHOOSE_LABEL} icon={extra ? <ExtraDrawIcon className={MAIN_ICON} /> : <ResurrectIcon className={MAIN_ICON} />} disabled={disabled} onClick={onChoose} />

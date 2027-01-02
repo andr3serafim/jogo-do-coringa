@@ -1,8 +1,9 @@
-# A Compra extra da trinca (regras 20, 22, 23 e 24)
+# A Compra extra da trinca (regras 20, 22, 23, 24 e 29)
 
 Pedido do autor, 2026-12-22. `RULES_VERSION` 20, chave `extraDraw` (ligada no `DEFAULT_CONFIG`). `PROTOCOL_VERSION` 9: ações e eventos novos, e a
 aba aberta antes do deploy recarrega uma vez. O manual (11.9) traz a regra por inteiro. Regras 22: chave `extraDrawFromEquip`, mesmo protocolo.
-Regras 24: chave `extraDrawWindow`, fase `EXTRA_DRAW` e `PROTOCOL_VERSION` 10.
+Regras 24: chave `extraDrawWindow`, fase `EXTRA_DRAW` e `PROTOCOL_VERSION` 10. Regras 29: chave `extraDrawDiscard`, ação `DISCARD_EXTRA` e
+`PROTOCOL_VERSION` 13.
 
 ## A regra
 
@@ -19,6 +20,10 @@ Regras 24: chave `extraDrawWindow`, fase `EXTRA_DRAW` e `PROTOCOL_VERSION` 10.
   acabarem, a perde. O caso dele: a trinca nasceu no Equipar da rodada 38, e ele perdeu a partida antes da vez de atacar. A do próprio turno segue
   como a Ressurreição no turno: o botão fica na barra até o ataque. As duas rodadas do começo continuam de fora.
 - Numérica: o jogador escolhe a fileira; com as duas cheias, sai a última da escolhida, como na Ressurreição.
+- **Regras 29** (o autor, 2027-01-02, depois de jogar: "a compra extra não me da opção de 'descartar' carta. deveria ter"): com as duas fileiras
+  cheias, a numérica também pode ser **descartada**. O caso dele: um 4 que só entrava no lugar de um 9 ou de um 6, e as duas trocas pioravam a mesa.
+  O descarte vale só com as duas cheias, como no Equipar; com vaga em alguma, a carta entra. Não cura, e o evento é o `ExtraPlaced` sem fileira, o
+  mesmo do tempo esgotado. Salas e replays sem a chave seguem como antes.
 - Especial: usada na hora, como a do Slot da Sorte; sem espaço ou sem alvo, vai ao cemitério. Nunca há 5 J, Q ou K.
 - Toda trinca nova vale, inclusive a formada pela carta comprada.
 
@@ -49,7 +54,7 @@ Regras 24: chave `extraDrawWindow`, fase `EXTRA_DRAW` e `PROTOCOL_VERSION` 10.
   Ressurreição) ou a rodada. Uma fase própria, e não um caso da `RESURRECTION`: o TypeScript aponta cada lugar que precisa tratá-la.
 - Sala: 15 s, o tempo da Ressurreição. A chave da época leva quantas compras restam: um J ou uma Q comprados passam direto de uma janela à outra.
 - Mesa: o botão "Compra extra" na barra (no turno) ou no `ExtraDrawPanel` (na janela, com Dispensar), e o painel e o diálogo do Slot, com a escolha da fileira.
-- Bots: usam sempre, antes da Ressurreição, e põem a numérica onde a mesa ganha mais.
+- Bots: usam sempre, antes da Ressurreição, e põem a numérica onde a mesa ganha mais; com as duas cheias, descartam a que a pioraria (regras 29).
 
 ## Os três efeitos (pedido do autor, 2026-12-22, depois da regra)
 

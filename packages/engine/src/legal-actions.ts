@@ -2,7 +2,7 @@ import { buffBlock } from './buff-block.ts';
 import { EFFECT_PAIR, HOSTILE_EFFECTS, hasBadEffect, isFrozen, isSilenced } from './effects.ts';
 import { guardLimit, openingLimit, openingRoom, openingSpecialsOn } from './opening.ts';
 import { discardsOwed } from './config.ts';
-import { canExtraDraw } from './extra-draw.ts';
+import { canDiscardExtra, canExtraDraw } from './extra-draw.ts';
 import { canCollectSpecial, specialResurrectionChoices } from './mausoleum.ts';
 import { graveyardIsBlocked, resurrectionRows } from './quads.ts';
 import type { Action, Destination, EffectName, EquipSpecial, PlayerView, ReactionTrigger, RowName, SpecialCard, SpecialKind } from './types.ts';
@@ -379,10 +379,11 @@ export function legalActions(view: PlayerView): Action[] {
     case 'LUCK_SLOT':
       // A especial do Slot já saiu do cemitério: só a escolha do papel e da jogada do Ás, como na coleta especial.
       if (phase.player !== view.me) return [];
-      // A numérica da Compra extra: as fileiras que aceitam, como na Ressurreição.
+      // A numérica da Compra extra: as fileiras que aceitam, como na Ressurreição, e, com as duas cheias, o descarte (regras 29).
       if (phase.card.kind === 'NUM') {
         const rows = resurrectionRows(view.config, view.self);
-        return (['ATK', 'DEF'] as const).filter((row) => rows[row].kind !== 'BLOCKED').map((row): Action => ({ type: 'PLACE_EXTRA', row }));
+        const places = (['ATK', 'DEF'] as const).filter((row) => rows[row].kind !== 'BLOCKED').map((row): Action => ({ type: 'PLACE_EXTRA', row }));
+        return canDiscardExtra(view.config, view.self) ? [...places, { type: 'DISCARD_EXTRA' }] : places;
       }
       return specialResurrectionChoices([phase.card], view.opponent, { ...view, drawn: true }).map((special): Action => ({ type: 'USE_LUCK_SPECIAL', special }));
   }

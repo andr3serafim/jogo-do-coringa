@@ -131,6 +131,8 @@ export function actionText(action: Action, view: PlayerView): string {
         ? `Pôr ${card} no lugar de ${cardText(entry.leaving)}, a última da fileira de ${ROW_NAME[action.row]} (que vai ao cemitério)`
         : `Pôr ${card} no fim da fileira de ${ROW_NAME[action.row]}`;
     }
+    case 'DISCARD_EXTRA':
+      return `Descartar ${view.phase.kind === 'LUCK_SLOT' ? cardText(view.phase.card) : 'a carta'} da Compra extra (vai ao cemitério, e nada muda na mesa)`;
     case 'FUSE_ACES':
       return `Mausoléu: fundir ${action.aceIds.map(t).join(' + ')} e escolher depois uma especial`;
     case 'SUPER_STEAL':
@@ -298,7 +300,7 @@ export function eventText(e: GameEvent, names: Names): string | null {
     case 'ExtraDrawn':
       return `Compra extra: ${who(e.player)} comprou ${cardText(e.card)} pela trinca de ${e.value} ${IN_ROW[e.row]}`;
     case 'ExtraPlaced':
-      return e.row ? `${who(e.player)} pôs ${cardText(e.card)} na fileira de ${ROW_NAME[e.row]}` : `${cardText(e.card)} ${de(e.player)} foi ao cemitério: não coube nas fileiras`;
+      return e.row ? `${who(e.player)} pôs ${cardText(e.card)} na fileira de ${ROW_NAME[e.row]}` : `${cardText(e.card)} ${de(e.player)} foi ao cemitério: ficou fora das fileiras`;
     case 'Resurrected':
       return `${who(e.player)} ressuscitou ${cardText(e.card)} na fileira de ${ROW_NAME[e.row]}`;
     case 'AbsoluteDefenseStarted':

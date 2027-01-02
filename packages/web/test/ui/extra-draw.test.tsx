@@ -94,6 +94,53 @@ describe('Compra extra', () => {
     expect(dialog.getByText(/quadra/i)).toBeInTheDocument();
   });
 
+  describe('descartar a comprada (regras 29)', () => {
+    const FULL: ViewSpec['self'] = { attackRow: [7, 7, 7, 8, 2, 3, 9], defenseRow: [8, 2, 3, 5, 5, 4, 6] };
+
+    it('com as duas cheias, o Descartar diz o que acontece, e o toque manda DISCARD_EXTRA', async () => {
+      const m = mount(bought(nine, 'p1', FULL));
+      const dialog = within(screen.getByRole('dialog'));
+      expect(dialog.getByText('Você comprou 9♥. Escolha a fileira dela ou descarte.')).toBeInTheDocument();
+      expect(within(dialog.getByRole('list', { name: 'Fileiras' })).getAllByRole('button')).toHaveLength(2);
+      await m.user.click(dialog.getByRole('button', { name: 'Descartar 9♥ vai ao cemitério, e nada muda na mesa' }));
+      expect(acts(m)).toEqual([{ type: 'DISCARD_EXTRA' }]);
+      expect(applyAction(m.game, 'p1', acts(m)[0]!).ok).toBe(true);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('o painel de baixo também fala do descarte', async () => {
+      const m = mount(bought(nine, 'p1', FULL));
+      await m.user.keyboard('{Escape}');
+      expect(screen.getByRole('region', { name: 'Compra extra' })).toHaveTextContent('Você comprou 9♥. Escolha a fileira dela ou descarte.');
+    });
+
+    it('com a última de uma fileira na quadra, ficam a outra fileira e o Descartar', () => {
+      mount(bought(nine, 'p1', { ...FULL, defenseRow: [8, 2, 3, 5, 5, 5, 5] }));
+      const dialog = within(screen.getByRole('dialog'));
+      expect(within(dialog.getByRole('list', { name: 'Fileiras' })).getAllByRole('button')).toHaveLength(1);
+      expect(dialog.getByRole('button', { name: /^Descartar/ })).toBeInTheDocument();
+    });
+
+    it.each([
+      ['com vaga numa fileira', bought(nine, 'p1', { ...FULL, defenseRow: [8] })],
+      ['numa sala de antes das regras 29', { ...bought(nine, 'p1', FULL), config: { extraDrawDiscard: undefined } }],
+    ])('%s, não há Descartar', (_, spec) => {
+      mount(spec);
+      const dialog = within(screen.getByRole('dialog'));
+      expect(dialog.getByText('Você comprou 9♥. Escolha a fileira dela.')).toBeInTheDocument();
+      expect(dialog.queryByRole('button', { name: /^Descartar/ })).not.toBeInTheDocument();
+    });
+
+    it('a descartada voa do centro ao cemitério, e a faixa não diz que ela não coube', () => {
+      const m = mount(bought(nine, 'p1', FULL));
+      emit(m, { ...TRIO, self: { ...TRIO.self, extraDraws: [], ...FULL } }, [{ type: 'ExtraPlaced', player: 'p1', card: nine }]);
+      advance(10);
+      expect(m.container.querySelectorAll('[data-voo-especial-recolhida]')).toHaveLength(1);
+      expect(banner(m.container)!.getAttribute('data-faixa')).toMatch(/9♥.*foi ao cemitério/);
+      expect(banner(m.container)!.getAttribute('data-faixa')).not.toMatch(/não coube/);
+    });
+  });
+
   it('o painel reabre a escolha fechada', async () => {
     const m = mount(bought(nine));
     await m.user.keyboard('{Escape}');
@@ -308,6 +355,7 @@ describe('Compra extra', () => {
 
   it.each([
     ['na escolha da fileira', bought(nine)],
+    ['na escolha com o Descartar', bought(nine, 'p1', { attackRow: [7, 7, 7, 8, 2, 3, 9], defenseRow: [8, 2, 3, 5, 5, 4, 6] })],
     ['na janela do Equipar', { ...TRIO, round: 4, phase: { kind: 'EXTRA_DRAW', player: 'p1' } } satisfies ViewSpec],
   ])('sem violações sérias de acessibilidade %s', async (_, spec) => {
     const m = mount(spec);

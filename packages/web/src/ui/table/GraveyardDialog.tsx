@@ -33,6 +33,8 @@ import {
   FUSION_COLLECTION_LABEL,
   EXTRA_DRAW_LABEL,
   EXTRA_WILD_PROMPT,
+  EXTRA_DISCARD_LABEL,
+  extraDiscardDetail,
   extraPanelText,
   LUCK_DIALOG_TITLE,
   LUCK_PICK_TEXT,
@@ -74,13 +76,14 @@ export interface GraveyardDialogProps {
   };
   /**
    * O Slot da Sorte sorteou uma especial que pede escolha (`mode` `luck`): as escolhas do dono, por carta. Na Compra extra (regras 20), a
-   * mesma escolha, ou a fileira da numérica (`rows`).
+   * mesma escolha, ou a fileira da numérica (`rows`) e, com as duas cheias, o descarte dela (`discardable`, regras 29).
    */
   luck?: {
     view: PlayerView;
     disabled: boolean;
     special: SpecialCollections;
     rows: readonly ResurrectRowOption[];
+    discardable: boolean;
     onConfirm: (action: PlayerAction) => void;
   };
   mausoleum?: boolean;
@@ -242,7 +245,10 @@ export function GraveyardDialog({ mode, graveyard, options, blocked, rowCounts, 
   );
 }
 
-/** A numérica da Compra extra (regras 20): a carta comprada e as fileiras que a aceitam; o toque na fileira manda a jogada. */
+/**
+ * A numérica da Compra extra (regras 20): a carta comprada e as fileiras que a aceitam; o toque na fileira manda a jogada. Com as duas cheias, o
+ * Descartar vem depois delas (regras 29).
+ */
 function ExtraRow({ luck, card, blocked, rowCounts, rowLimit }: Pick<GraveyardDialogProps, 'blocked' | 'rowCounts' | 'rowLimit'> & {
   luck: NonNullable<GraveyardDialogProps['luck']>;
   card: EngineCard;
@@ -252,7 +258,7 @@ function ExtraRow({ luck, card, blocked, rowCounts, rowLimit }: Pick<GraveyardDi
       <legend className="sr-only">{EXTRA_DRAW_LABEL}</legend>
       <div className="flex items-center gap-2.5 [--mini-h:67px] [--mini-w:48px]">
         <span aria-hidden="true"><Card card={card} size="mini" animated={false} /></span>
-        <p>{extraPanelText(card)}</p>
+        <p>{extraPanelText(card, luck.discardable)}</p>
       </div>
       <ul role="list" aria-label="Fileiras" className="flex list-none flex-wrap gap-2 p-1.5">
         {luck.rows.map((option) => (
@@ -261,6 +267,11 @@ function ExtraRow({ luck, card, blocked, rowCounts, rowLimit }: Pick<GraveyardDi
           </li>
         ))}
       </ul>
+      {luck.discardable ? (
+        <div className="px-1.5 pb-1.5">
+          <ChoiceButton title={EXTRA_DISCARD_LABEL} detail={extraDiscardDetail(card)} onClick={() => luck.onConfirm({ type: 'DISCARD_EXTRA' })} />
+        </div>
+      ) : null}
       <Protected blocked={blocked} />
     </fieldset>
   );
@@ -659,17 +670,22 @@ function Protected({ blocked }: { blocked: TablePlays['resurrectBlocked'] }) {
 }
 
 function RowButton({ option, count, limit, onClick }: { option: ResurrectRowOption; count: number; limit: number; onClick: () => void }) {
-  const titleId = useId();
-  const detailId = useId();
   const { row, leaving, total } = option;
   // No fim da fileira ("3 de 8") ou no lugar da última (ponto 16), e o total da fileira na mesa antes e depois.
   const where = leaving ? resurrectReplaceDetail(leaving) : resurrectRowDetail(count, limit);
+  return <ChoiceButton title={ROW_NAME[row]} detail={`${where} · ${resurrectTotalText(total.before, total.after)}`} onClick={onClick} />;
+}
+
+/** O botão de duas linhas: a escolha e, embaixo, o que ela faz. */
+function ChoiceButton({ title, detail, onClick }: { title: string; detail: string; onClick: () => void }) {
+  const titleId = useId();
+  const detailId = useId();
   return (
     // Nome = as duas linhas (axe: o texto visível tem de ser trecho contínuo do nome), com um espaço entre os `span`.
     <button type="button" aria-labelledby={`${titleId} ${detailId}`} onClick={onClick} className={`${BUTTON} flex flex-col items-start`}>
-      <span id={titleId}>{ROW_NAME[row]}</span>{' '}
+      <span id={titleId}>{title}</span>{' '}
       <span id={detailId} className="text-xs font-normal tabular-nums">
-        {`${where} · ${resurrectTotalText(total.before, total.after)}`}
+        {detail}
       </span>
     </button>
   );

@@ -1,7 +1,7 @@
 // Compra extra (regras 20, autor em 2026-12-22): a trinca numérica que quem está sem a iniciativa forma no próprio turno vale uma carta do
 // monte, antes do ataque. A formada no Equipar da rodada 4 em diante também vale (regras 22), e é usada na hora: uma janela abre logo depois da
 // revelação, antes da Ressurreição (regras 24, autor em 2026-12-24: "usar assim que formar, senão perde"). A numérica entra na fileira que ele
-// escolher, como na Ressurreição; a especial é usada na hora, como a do Slot da Sorte.
+// escolher, como na Ressurreição, ou, com as duas cheias, pode ser descartada (regras 29); a especial é usada na hora, como a do Slot da Sorte.
 // A trinca em si não soma nada à fileira (só a quadra soma).
 import { autoDestinations } from './actions/equip.ts';
 import { enterRow } from './actions/resurrection.ts';
@@ -11,7 +11,7 @@ import { resolveLuckSpecial } from './luck-slot.ts';
 import { OPENING_ROUNDS } from './opening.ts';
 import { reevaluateQuads, repeatedValues, resurrectionRows, rowCards } from './quads.ts';
 import { draw, getPlayer, toGraveyard } from './state.ts';
-import type { GameEvent, GameState, NumCard, PlayerId, PlayerState, PlayerView, Quad, RowName } from './types.ts';
+import type { GameEvent, GameState, NumCard, Phase, PlayerId, PlayerState, PlayerView, Quad, RowName, RulesConfig } from './types.ts';
 
 const trioKey = (t: Quad): string => `${t.row}:${t.value}`;
 
@@ -88,25 +88,48 @@ export function extraDraw(s: GameState, playerId: PlayerId, ev: GameEvent[]): vo
   ev.push({ type: 'ExtraDrawn', player: p.id, row: trio.row, value: trio.value, card });
   if (card.kind !== 'NUM') return resolveLuckSpecial(s, p, card, ev, 'EXTRA_DRAW');
   const rows = resurrectionRows(s.config, p);
-  if (rows.ATK.kind === 'BLOCKED' && rows.DEF.kind === 'BLOCKED') return discardExtra(s, p, card, ev);
+  if (rows.ATK.kind === 'BLOCKED' && rows.DEF.kind === 'BLOCKED') return extraToGraveyard(s, p, card, ev);
   s.phase = { kind: 'LUCK_SLOT', player: p.id, card, resume: s.phase, source: 'EXTRA_DRAW' };
 }
 
-function discardExtra(s: GameState, p: PlayerState, card: NumCard, ev: GameEvent[]): void {
+/** A numérica comprada pode ser descartada (regras 29): só com as duas fileiras cheias, como no Equipar. Fonte única do motor e da lista legal. */
+export function canDiscardExtra(
+  config: Pick<RulesConfig, 'rowLimit' | 'extraDrawDiscard'>,
+  rows: { attackRow: readonly NumCard[]; defenseRow: readonly NumCard[] },
+): boolean {
+  return config.extraDrawDiscard === true && rows.attackRow.length >= config.rowLimit && rows.defenseRow.length >= config.rowLimit;
+}
+
+function extraToGraveyard(s: GameState, p: PlayerState, card: NumCard, ev: GameEvent[]): void {
   toGraveyard(s, [card]);
   ev.push({ type: 'ExtraPlaced', player: p.id, card });
 }
 
-/** A fileira da numérica comprada: no fim, ou no lugar da última com as duas cheias (`resurrectionRows`). */
-export function placeExtra(s: GameState, playerId: PlayerId, row: RowName, ev: GameEvent[]): void {
+/** A numérica comprada à espera do dono, e a fase que volta depois da escolha. */
+function waitingExtra(s: GameState, playerId: PlayerId): { card: NumCard; resume: Phase } {
   const phase = s.phase;
   if (phase.kind !== 'LUCK_SLOT' || phase.card.kind !== 'NUM') fail('WRONG_PHASE', 'não há numérica da Compra extra a pôr');
   if (phase.player !== playerId) fail('NOT_YOUR_TURN', 'a carta comprada é do oponente');
+  return { card: phase.card, resume: phase.resume };
+}
+
+/** A fileira da numérica comprada: no fim, ou no lugar da última com as duas cheias (`resurrectionRows`). */
+export function placeExtra(s: GameState, playerId: PlayerId, row: RowName, ev: GameEvent[]): void {
+  const { card, resume } = waitingExtra(s, playerId);
   const p = getPlayer(s, playerId);
-  s.phase = phase.resume;
-  enterRow(s, p, phase.card, row, ev);
-  ev.push({ type: 'ExtraPlaced', player: p.id, card: phase.card, row });
+  s.phase = resume;
+  enterRow(s, p, card, row, ev);
+  ev.push({ type: 'ExtraPlaced', player: p.id, card, row });
   reevaluateQuads(s, p, ev);
+}
+
+/** Com as duas fileiras cheias, o dono prefere a mesa como está (regras 29): a numérica comprada vai ao cemitério. */
+export function discardExtra(s: GameState, playerId: PlayerId, ev: GameEvent[]): void {
+  const { card, resume } = waitingExtra(s, playerId);
+  const p = getPlayer(s, playerId);
+  if (!canDiscardExtra(s.config, p)) fail('INVALID_ACTION', 'a carta da Compra extra só se descarta com as duas fileiras cheias');
+  s.phase = resume;
+  extraToGraveyard(s, p, card, ev);
 }
 
 /** No tempo esgotado, a numérica vai aonde o Equipar a poria (`autoDestinations`): a fileira com menos cartas ou, com as duas cheias, o cemitério. */
@@ -115,5 +138,5 @@ export function timeoutExtra(s: GameState, playerId: PlayerId, card: NumCard, ev
   const [to] = autoDestinations(s.config, { attack: p.attackRow.length, defense: p.defenseRow.length }, 1);
   if (to === 'ATK' || to === 'DEF') return placeExtra(s, playerId, to, ev);
   if (s.phase.kind === 'LUCK_SLOT') s.phase = s.phase.resume;
-  discardExtra(s, p, card, ev);
+  extraToGraveyard(s, p, card, ev);
 }

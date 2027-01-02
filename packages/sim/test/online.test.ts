@@ -161,8 +161,9 @@ describe('askChoice e o jogo offline com AbortSignal', () => {
     // Na 24 (a janela da Compra extra) mudaram as duas: o Bot compra logo depois do Equipar, e não mais na vez dele.
     // Na 27 (o Roubo de vida) mudaram as duas: o Ataque Absoluto deixa os 4 J, e o menu diz quando um J ou uma Q reativa o Absoluto.
     // Na 28 (os efeitos) só a saída: o menu lista os pares.
-    expect(sha(game.output.join('\n'))).toBe('d1e5d05cb991492e69370d5b826ab249140041e38c46eb76090342eb066581ed');
-    expect(sha(JSON.stringify(outcome.replay.steps))).toBe('bf5d3c14d305469faf8e03306b5f49e1fc435851cdc60188f345d2f8066191ad');
+    // Na 29 (o descarte na Compra extra) mudaram as duas: o Bot descarta um 9 que entraria no lugar de um 10.
+    expect(sha(game.output.join('\n'))).toBe('63a55abcb1d338c4f0c0d7d841db0b7fb5cd311f9bc6a392dcc8ddbc989e2f6d');
+    expect(sha(JSON.stringify(outcome.replay.steps))).toBe('3e1aca217915f5f8fc025b5bc399f265504b2cafaceb4857dee4ba23fe05821f');
     expect(outcome.replay.steps).toHaveLength(100);
   });
 

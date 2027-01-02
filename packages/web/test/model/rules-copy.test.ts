@@ -196,6 +196,11 @@ describe('resumo das regras: o Roubo de vida e a carta a mais', () => {
     expect(text).toContain(`você cura ${base}%, mais ${perKing}% por K na sua Guarda, arredondado para cima, até a vida inicial.`);
   });
 
+  it('a Compra extra diz que, com as duas fileiras cheias, a numérica troca a última ou é descartada (regras 29)', () => {
+    const extra = items.find((item) => item.startsWith('Compra extra:'))!;
+    expect(extra).toContain('com as duas cheias, no lugar da última, que vai ao cemitério (a da quadra fica), ou você a descarta');
+  });
+
   it('a carta a mais diz de onde vem e o que faz', () => {
     const extra = items.find((item) => item.startsWith('O J ou a Q a mais'))!;
     for (const part of ['no lugar do último', 'limite da iniciativa', 'cemitério', 'Slot da Sorte', 'Compra extra', 'Sacrifício', 'descartar']) expect(extra).toContain(part);

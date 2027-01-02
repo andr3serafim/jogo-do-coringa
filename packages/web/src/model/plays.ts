@@ -104,6 +104,8 @@ export interface TablePlays {
   extraDraw: boolean;
   /** A numérica da Compra extra: as fileiras que aceitam, com a que sai e o total, como na Ressurreição; vazio fora dela. */
   extraRows: ResurrectRowOption[];
+  /** A numérica da Compra extra também pode ser descartada (regras 29: com as duas fileiras cheias). */
+  extraDiscard: boolean;
   /** As fileiras que não aceitam porque a última é da quadra (`resurrectionRows`): a carta que não sai. */
   resurrectBlocked: { row: RowName; last: NumCard }[];
   finish: { type: 'DECLARE_ATTACK' } | { type: 'END_TURN' } | null;
@@ -187,6 +189,8 @@ export function roleKey(action: PlayerAction, view: PlayerView): string {
       return `USE_LUCK_SPECIAL|${specialCollectionKey(action.special)}`;
     case 'PLACE_EXTRA':
       return `PLACE_EXTRA|${action.row}`;
+    case 'DISCARD_EXTRA':
+      return 'DISCARD_EXTRA';
     case 'FUSE_ACES':
       return `FUSE_ACES|${action.aceIds.map(role).sort().join(',')}`;
     case 'STEAL':
@@ -549,6 +553,7 @@ export function tablePlays(view: PlayerView, legal: PlayerAction[]): TablePlays 
     luckSpecial: groupSpecialCollections(standard.flatMap((entry) => (entry.type === 'USE_LUCK_SPECIAL' ? [entry.special] : []))),
     extraDraw: has('EXTRA_DRAW'),
     extraRows: extra === null ? [] : standard.flatMap((entry) => (entry.type === 'PLACE_EXTRA' ? [rowOption(extra, entry.row)] : [])),
+    extraDiscard: has('DISCARD_EXTRA'),
     resurrectBlocked,
     finish: has('DECLARE_ATTACK') ? { type: 'DECLARE_ATTACK' } : has('END_TURN') ? { type: 'END_TURN' } : null,
     pass: has('PASS'),

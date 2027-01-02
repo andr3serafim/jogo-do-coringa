@@ -173,16 +173,20 @@ function bestLuckSpecial(view: PlayerView, legal: Action[], card: SpecialCard, r
   return best(options, (a) => specialChoiceGain(view, cards, a.special), (ties) => rng.pick(ties));
 }
 
-/** A numérica da Compra extra: a fileira de maior ganho, como na Ressurreição (mesa e, no empate, a soma). */
-function bestExtraRow(view: PlayerView, legal: Action[], card: NumCard, rng: Rng): Action {
-  return best(
-    ofType(legal, 'PLACE_EXTRA'),
-    (a) => {
-      const [board, sum] = placeGain(view, card, a.row);
-      return board * 1000 + sum;
-    },
-    (ties) => rng.pick(ties),
-  );
+/**
+ * A numérica da Compra extra: a fileira de maior ganho, como na Ressurreição (mesa e, no empate, a soma). Com as duas cheias (regras 29), a troca
+ * que piora a mesa perde para o descarte.
+ */
+function bestExtra(view: PlayerView, legal: Action[], card: NumCard, rng: Rng): Action {
+  const gain = (a: Of<'PLACE_EXTRA'>): number => {
+    const [board, sum] = placeGain(view, card, a.row);
+    return board * 1000 + sum;
+  };
+  const places = ofType(legal, 'PLACE_EXTRA');
+  const [discard] = ofType(legal, 'DISCARD_EXTRA');
+  if (places.length === 0 && discard) return discard;
+  const place = best(places, gain, (ties) => rng.pick(ties));
+  return discard && gain(place) < 0 ? discard : place;
 }
 
 /** Avalia cada carta e destino uma vez antes de comparar as combinações legais. */
@@ -352,7 +356,7 @@ export const greedyBot: Bot = (view, legal, rng) => {
     case 'REACTION':
       return reaction(view, legal, phase.trigger, rng);
     case 'LUCK_SLOT':
-      return phase.card.kind === 'NUM' ? bestExtraRow(view, legal, phase.card, rng) : bestLuckSpecial(view, legal, phase.card, rng);
+      return phase.card.kind === 'NUM' ? bestExtra(view, legal, phase.card, rng) : bestLuckSpecial(view, legal, phase.card, rng);
     case 'GAME_OVER':
       throw new Error('bot chamado depois do fim da partida');
   }

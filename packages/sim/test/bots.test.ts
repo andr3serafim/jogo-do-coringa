@@ -74,6 +74,19 @@ describe('turtle', () => {
     expect(decide('turtle', s)).toEqual({ type: 'PLACE_EXTRA', row: 'DEF' });
   });
 
+  it('na frente e com as duas cheias, a comprada que não melhora a Defesa é descartada, e nunca vai ao Ataque (regras 29)', () => {
+    const choose = (value: number, defense: PlayerSetup['defense']) => {
+      const s = setup({ initiative: 'p2', p1: { ...ahead.p1, attack: [2, 2, 3, 3, 4, 4, 2], defense }, p2: ahead.p2 });
+      const card = s.deck.splice(s.deck.findIndex((c) => c.kind === 'NUM' && c.value === value), 1)[0]!;
+      s.phase = { kind: 'LUCK_SLOT', player: 'p1', card, resume: s.phase, source: 'EXTRA_DRAW' };
+      return decide('turtle', s);
+    };
+    expect(choose(9, [6, 6, 7, 7, 8, 8, 5])).toEqual({ type: 'PLACE_EXTRA', row: 'DEF' });
+    expect(choose(3, [6, 6, 7, 7, 8, 8, 5])).toEqual({ type: 'DISCARD_EXTRA' });
+    // A última da Defesa é da quadra e não sai: sobrariam o Ataque e o descarte.
+    expect(choose(9, [6, 6, 7, 8, 8, 8, 8])).toEqual({ type: 'DISCARD_EXTRA' });
+  });
+
   it('atrás ou empatado em vida, joga exatamente como o greedy', () => {
     const s = setup({ p1: { hp: 50, hand: ['J', 'K'], attack: [5, 6] }, p2: { hp: 70, attack: [4] } });
     expect(decide('turtle', s)).toEqual(decide('greedy', s));
