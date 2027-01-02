@@ -928,6 +928,16 @@ export const RULES_LABEL = 'Resumo das regras';
 export const CONCEDE_LABEL = 'Desistir';
 export const CONCEDE_TITLE = 'Desistir da partida?';
 export const CONCEDE_WARNING = 'Você perde esta partida por W.O.';
+/** No Início e no menu da partida (spec 2027-01-02-sair-do-jogo). O "Sair" da conta é o `SIGN_OUT_LABEL`. */
+export const LEAVE_GAME_LABEL = 'Sair do jogo';
+export const LEAVE_GAME_TITLE = 'Sair do jogo?';
+/** Online, antes do preço de desistir. */
+export const LEAVE_GAME_WARNING = 'Sair agora encerra a partida.';
+export const FAREWELL_TITLE = 'Até a próxima!';
+export const FAREWELL_TEXT = 'Você saiu do jogo. Já pode fechar esta aba ou o navegador.';
+/** A tela cheia ligada pelo teclado: a página não consegue desligá-la. */
+export const FAREWELL_F11_TEXT = 'Para sair da tela cheia, aperte F11.';
+export const FAREWELL_BACK_LABEL = 'Voltar ao jogo';
 export const versionText = (version: string): string => `Versão publicada: ${version}`;
 
 // ---------------------------------------------------------------------------------------------
@@ -1023,7 +1033,7 @@ export const USER_MENU_LABEL = 'Sua conta';
 export const CHOOSE_NICKNAME_LABEL = 'Escolher apelido';
 /** Nas Opções e no menu da partida, quando a conta não respondeu. */
 export const CHOICES_NOT_SAVED_TEXT = 'Não deu para salvar na sua conta. Suas escolhas valem até você fechar a página.';
-export const SIGN_OUT_LABEL = 'Sair';
+export const SIGN_OUT_LABEL = 'Sair da conta';
 export const DELETE_ACCOUNT_LABEL = 'Excluir conta';
 export const DELETE_ACCOUNT_TITLE = 'Excluir conta?';
 export const DELETE_ACCOUNT_TEXT = 'Sua conta e tudo o que ela guarda somem. Não dá para desfazer.';

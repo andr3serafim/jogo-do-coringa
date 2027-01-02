@@ -2,7 +2,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/app/App.tsx';
-import { navigate } from '../../src/app/router.ts';
+import { navigate, showFarewell } from '../../src/app/router.ts';
 import { INTRO_REDUCED } from '../../src/model/intro.ts';
 import { SoundController } from '../../src/sound/controller.ts';
 import { forgetIntro, loadIntro } from '../../src/ui/intro/intro-loader.ts';
@@ -36,6 +36,14 @@ describe('o tema do menu', () => {
     expect(asked).toEqual([false]);
     act(() => navigate('/partidas'));
     expect(asked).toEqual([false, true]);
+  });
+
+  it('para na despedida do "Sair do jogo", e volta com o jogo', () => {
+    render(<App api={fakeApi()} />);
+    act(showFarewell);
+    expect(asked).toEqual([true, false]);
+    act(() => navigate('/'));
+    expect(asked).toEqual([true, false, true]);
   });
 
   it('espera a abertura do jogo acabar', async () => {

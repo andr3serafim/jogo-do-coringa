@@ -1,14 +1,14 @@
 /*
  * A conta no Início (desenho das contas, 2026-12-23; protótipo em `docs/superpowers/specs/2026-12-23-contas-direcoes/`): o botão de entrar e
- * o link da privacidade embaixo da lista, o avatar no canto direito e o menu da pessoa. `--conta-alto` é o que este bloco tira da altura do
- * emblema (a conta está no `menu.css`): só o link, para quem entrou; o botão também, para o convidado; e a mensagem de falha.
+ * o pé ("Sair do jogo" e o link da privacidade) embaixo da lista, o avatar no canto direito e o menu da pessoa. `--conta-alto` é o que este bloco
+ * tira da altura do emblema (a conta está no `menu.css`): só o pé, para quem entrou; o botão também, para o convidado; e a mensagem de falha.
  */
 .menu[data-inicio] .menu-coluna:has(.conta-entrar) {
-  --conta-alto: 92px;
+  --conta-alto: 104px;
 }
 
 .menu[data-inicio] .menu-coluna:has(.conta-erro) {
-  --conta-alto: 172px;
+  --conta-alto: 184px;
 }
 
 .conta-bloco,
@@ -42,13 +42,49 @@
   height: 18px;
 }
 
+/* O pé: numa linha só em toda largura, para a logo não pagar por mais um item. No celular estreito, quem quebra em duas é a privacidade. */
+.conta-pe {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+/* A placa da lista, menor e sem carta: é do menu, e não disputa com Jogar. */
+.menu-item.menu-sair {
+  display: inline-flex;
+  flex: none;
+  gap: 9px;
+  min-height: 44px;
+  padding: 2px 16px 2px 12px;
+  cursor: pointer;
+  /* Quem entra é o bloco. */
+  animation: none;
+}
+
+.menu-sair::before {
+  inset: 3px;
+}
+
+.menu-sair svg {
+  width: 19px;
+  height: 19px;
+  color: var(--menu-fio);
+}
+
+.menu-sair .menu-item-nome {
+  font-size: 15px;
+  white-space: nowrap;
+}
+
 .conta-privacidade {
   display: inline-flex;
   align-items: center;
-  align-self: center;
-  min-height: 32px;
-  padding: 0 12px;
+  min-height: 44px;
+  margin-left: auto;
   font-size: 14px;
+  line-height: 1.2;
+  text-align: right;
   font-weight: 600;
   color: var(--menu-texto-2);
 }
@@ -63,7 +99,10 @@
 }
 
 @media (height < 640px) {
-  .conta-bloco,
+  .conta-bloco {
+    gap: 8px;
+  }
+
   .conta-entrada {
     gap: 4px;
   }
@@ -74,17 +113,43 @@
 }
 
 @media (height < 600px) {
-  .conta-bloco {
-    gap: 2px;
+  /* Mais que o pé: sem essa folga o bloco sobe, e o medalhão do correio encosta na logo. */
+  .menu[data-inicio] .menu-coluna:not(:has(.conta-entrar)) {
+    --conta-alto: 56px;
+  }
+}
+
+/* No celular deitado a lista passa da tela, e o pé fica para baixo da dobra. A saída não pode: em tela cheia é a única à vista. Ela vai para o canto livre
+   ao lado da lista, em duas linhas; abaixo desta largura não há canto, e ela segue no pé. */
+@media (height < 480px) and (width >= 800px) {
+  .menu-item.menu-sair {
+    position: fixed;
+    bottom: 30px;
+    left: 32px;
+    padding-right: 12px;
   }
 
-  .conta-privacidade {
-    min-height: 24px;
-    margin-bottom: -4px;
+  .menu-sair .menu-item-nome {
+    max-width: 5.1em;
+    font-size: 14px;
+    white-space: normal;
+  }
+
+  /* Sem `transform`: durante ele a placa se prenderia ao bloco, e pularia para o canto no fim. */
+  .conta-bloco {
+    animation-name: menu-aparece;
   }
 }
 
 @media (width < 360px) {
+  .conta-pe {
+    gap: 8px;
+  }
+
+  .menu-sair .menu-item-nome {
+    font-size: 14px;
+  }
+
   .menu-carimbo.conta-entrar {
     padding-inline: 8px;
     font-size: 14px;

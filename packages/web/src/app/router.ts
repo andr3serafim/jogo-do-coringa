@@ -40,6 +40,8 @@ export type Route =
   /** `/entrar`: a volta do Google (desenho das contas, 2026-12-23). O código vem na busca, que a tela lê e apaga. */
   | { name: 'signIn' }
   | { name: 'privacy' }
+  /** A despedida do "Sair do jogo". Não tem endereço: mora na memória, sobre o do Início, e recarregar abre o jogo. */
+  | { name: 'farewell' }
   | { name: 'notFound' };
 
 /** O id de uma partida guardada (`recordPastGame`): o instante em base 36 e, no mesmo milissegundo, um sufixo `-n`. Sem `%`, sem maiúsculas. */
@@ -88,12 +90,25 @@ export function parseRoute(pathname: string): Route {
 }
 
 const NAVIGATE_EVENT = 'coringa:navigate';
+/** A despedida está na tela. Qualquer outra navegação a tira. */
+let farewell = false;
 
 /**
  * `pushState` não dispara `popstate`: o evento próprio avisa quem usa `useRoute`. Com `replace`, a página troca a entrada de
  * agora do histórico em vez de empilhar outra (o Voltar não passa por ela): para a tela que a pessoa não quer rever voltando.
  */
 export function navigate(path: string, options: { replace?: boolean } = {}): void {
+  farewell = false;
+  go(path, options);
+}
+
+/** Troca a tela de agora pela despedida. O Voltar do navegador não traz de volta a partida que se largou. */
+export function showFarewell(): void {
+  farewell = true;
+  go('/', { replace: true });
+}
+
+function go(path: string, options: { replace?: boolean }): void {
   if (options.replace) window.history.replaceState(null, '', path);
   else window.history.pushState(null, '', path);
   window.dispatchEvent(new Event(NAVIGATE_EVENT));
@@ -101,18 +116,23 @@ export function navigate(path: string, options: { replace?: boolean } = {}): voi
 }
 
 function subscribe(onChange: () => void): () => void {
-  window.addEventListener('popstate', onChange);
+  const onPop = () => {
+    farewell = false;
+    onChange();
+  };
+  window.addEventListener('popstate', onPop);
   window.addEventListener(NAVIGATE_EVENT, onChange);
   return () => {
-    window.removeEventListener('popstate', onChange);
+    window.removeEventListener('popstate', onPop);
     window.removeEventListener(NAVIGATE_EVENT, onChange);
   };
 }
 
-const currentPath = (): string => window.location.pathname;
+/** `null`: a despedida. */
+const currentPath = (): string | null => (farewell ? null : window.location.pathname);
 
 export function useRoute(): Route {
   // O snapshot é a string do caminho: um objeto novo a cada leitura faria o React girar sem parar.
   const pathname = useSyncExternalStore(subscribe, currentPath);
-  return useMemo(() => parseRoute(pathname), [pathname]);
+  return useMemo(() => (pathname === null ? { name: 'farewell' } : parseRoute(pathname)), [pathname]);
 }

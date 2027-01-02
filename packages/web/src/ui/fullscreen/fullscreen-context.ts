@@ -18,8 +18,13 @@ export function enterFullscreen(): void {
   document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => undefined);
 }
 
-export function toggleFullscreen(): void {
+/** Só a que a página ligou: a do F11 é do navegador. */
+export function exitFullscreen(): void {
   if (isOn()) document.exitFullscreen().catch(() => undefined);
+}
+
+export function toggleFullscreen(): void {
+  if (isOn()) exitFullscreen();
   else enterFullscreen();
 }
 

@@ -198,6 +198,16 @@
 - Sem `document.fullscreenEnabled` (iPhone, e o jsdom dos testes) nada disto existe. No E2E a marca `never` dispensa a pergunta; só o
   `tela-cheia.spec.ts` a vê.
 
+## Sair do jogo (`app/leave-game.ts`, `screens/Farewell.tsx`)
+
+- O navegador quase nunca deixa a página fechar a aba: nenhum texto pode prometer isso. O `leaveGame` desliga a tela cheia e troca a tela pela despedida, o que
+  desmonta a sala, a fila ou o treino.
+- A despedida é uma rota sem endereço (`farewell`, na memória do `router.ts`, sobre o `/`): recarregar abre o jogo. Nos testes, `navigate('/')` no
+  `afterEach`, ou ela passa ao teste seguinte.
+- No meio de uma partida online, sair é desistir, com o preço que o Desistir mostra: nunca uma segunda regra. A tela espera o fim da partida e o replay, no
+  máximo 3 s (`useLeaveMatch`), e não tenta fechar a aba: a partida ainda vai para a conta.
+- Sem conexão, o item segue aceso. "Sair do jogo" nunca é só "Sair": o da conta é "Sair da conta".
+
 ## Sons fora da partida
 
 - Um ouvinte só (`ui/ui-sounds.ts`) toca o clique, a entrada, a volta, a escolha e a chave, pelo tipo do elemento: tela nova já soa sem chamar nada.

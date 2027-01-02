@@ -8,8 +8,8 @@ import type { InvitesProps } from './friends/Invites.tsx';
 import { useMail } from './mail-context.ts';
 import { useProgress } from './progress-context.ts';
 
-/** Onde há uma partida, ou alguém chegando: nada se pergunta. Tela nova de partida entra aqui. */
-const AWAY: readonly Route['name'][] = ['room', 'training', 'tutorial', 'pastGame', 'signIn'];
+/** Onde há uma partida, ou alguém chegando ou que já saiu: nada se pergunta. Tela nova de partida entra aqui. */
+const AWAY: readonly Route['name'][] = ['room', 'training', 'tutorial', 'pastGame', 'signIn', 'farewell'];
 
 export interface InviteWatchProps {
   api: RoomApi;

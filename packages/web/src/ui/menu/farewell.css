@@ -1,0 +1,50 @@
+/* A despedida (`screens/Farewell.tsx`), na tela do Início: a logo fica com a altura que o texto e o botão deixam. */
+.menu[data-inicio] .menu-coluna:has(.despedida) {
+  --lista-alto: 200px;
+  --conta-alto: 0px;
+}
+
+.despedida {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 600;
+  text-wrap: balance;
+  animation: menu-sobe 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.1) 0.2s backwards;
+}
+
+.despedida .menu-titulo {
+  margin: 0;
+  animation: none;
+}
+
+.despedida .menu-titulo-nome {
+  /* De ouro (vinho, no rosa): em papel, emendava no letreiro da logo. */
+  color: var(--menu-fio);
+  font-size: clamp(25px, 8vw, 36px);
+}
+
+.despedida .menu-carimbo {
+  max-width: 20rem;
+  margin-top: 4px;
+}
+
+/* A tela cheia da página ainda pode estar saindo: a frase só aparece se ela não sair. */
+.despedida-f11 {
+  animation: menu-aparece 0.3s ease-out 0.8s backwards;
+}
+
+/* O celular deitado. */
+@media (height < 400px) {
+  .menu[data-inicio] .menu-coluna:has(.despedida) {
+    --inicio-folga: 14px;
+    --lista-alto: 160px;
+  }
+
+  .despedida {
+    gap: 8px;
+  }
+}

@@ -71,6 +71,7 @@ import { useDeadlineExpired } from './useClock.ts';
 import { useConcedeWarning } from './useConcedeWarning.tsx';
 import { useGameFriend } from './useGameFriend.ts';
 import { useGameXp } from './useGameXp.ts';
+import { useLeaveMatch } from './useLeaveMatch.ts';
 import { useMatchStory } from './useMatchStory.ts';
 import { useRecordPastGame } from './useRecordPastGame.ts';
 import { useTrainingXp } from './useTrainingXp.ts';
@@ -263,6 +264,8 @@ function PlayTableView({
   // O tutorial também é um treino para a mesa, mas não vale XP.
   const trainingXp = useTrainingXp(snapshot, { me: view.me, level: tutorial ? undefined : training, gameId: pastGame?.id ?? null });
   const gameXp = onlineXp ?? trainingXp;
+  // Depois do registro da partida: a saída espera por ele.
+  const leaveMatch = useLeaveMatch(session, snapshot, training !== undefined);
   const gameFriend = useGameFriend(snapshot, { me: view.me, store, training: training !== undefined });
   // De que XP é a lista de medalhas aberta: ela não passa para a partida seguinte, nem para outra conta.
   const [medalsOf, setMedalsOf] = useState<GameXp | null>(null);
@@ -838,6 +841,7 @@ function PlayTableView({
         canConcede={room?.status === 'PLAYING' && phase !== 'GAME_OVER'}
         concedeDisabled={snapshot.status === 'reconnecting'}
         onConcede={() => void session.concede().catch(noop)}
+        onLeaveGame={leaveMatch}
       />
       {showEnd ? (
         <EndPanel

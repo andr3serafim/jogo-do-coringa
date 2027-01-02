@@ -90,7 +90,7 @@ describe('a conta bloqueada', () => {
     await setup({ blocked: true });
     await userEvent.setup().click(screen.getByRole('button', { name: 'Sua conta' }));
     expect(screen.getByRole('link', { name: 'Partidas anteriores' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sair' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Sair da conta' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Excluir conta' })).toBeEnabled();
   });
 
