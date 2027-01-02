@@ -1,0 +1,102 @@
+/* As peças novas da E7. `rk-`: o ranking; `de-`: só do protótipo. O resto é do jogo. */
+
+/* ----- As abas ----- */
+.rk-abas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* ----- O pódio da semana passada ----- */
+.rk-palco { padding: 12px 10px 0; gap: 10px; }
+.rk-palco-tit { font: 400 19px/1.1 var(--font-madeira); text-align: center; text-transform: uppercase; text-shadow: 0 2px 0 rgb(0 0 0 / 0.35); }
+.rk-palco-tit small { display: block; margin-top: 3px; font: 600 14px/1.2 var(--font-texto); text-transform: none; }
+.rk-degraus { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 6px; width: 100%; max-width: 400px; }
+.rk-degraus li { display: grid; justify-items: center; min-width: 0; text-align: center; line-height: 1.2; }
+.rk-degraus [data-lugar='1'] { order: 2; }
+.rk-degraus [data-lugar='2'] { order: 1; }
+.rk-degraus [data-lugar='3'] { order: 3; }
+.rk-no-alto { z-index: 1; width: 52px; height: 52px; margin-bottom: -13px; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.45)); }
+.rk-degraus [data-lugar='1'] .rk-no-alto { width: 70px; height: 70px; margin-bottom: -17px; }
+.rk-retrato { display: grid; flex: none; place-items: center; width: var(--lado, 48px); height: var(--lado, 48px); overflow: hidden; border: 3px solid var(--color-tinta); border-radius: 50%; background: var(--color-feltro-voce); color: var(--color-ouro); }
+.rk-retrato img { width: 100%; height: 100%; object-fit: cover; }
+.rk-retrato svg { width: 66%; height: 66%; }
+.rk-degraus .rk-retrato { --lado: 58px; margin-bottom: 7px; border-color: var(--color-prata); box-shadow: 0 0 0 3px var(--color-tinta); }
+.rk-degraus [data-lugar='1'] .rk-retrato { --lado: 76px; border-color: var(--color-ouro); }
+.rk-degraus [data-lugar='3'] .rk-retrato { border-color: #c17d49; }
+.rk-degraus b { max-width: 100%; font-size: 15px; overflow-wrap: anywhere; text-shadow: 0 1px 0 rgb(0 0 0 / 0.45); }
+.rk-degraus small { font-size: 13px; font-weight: 600; }
+.rk-degraus i { display: grid; place-items: center; width: 100%; height: 40px; margin-top: 7px; border: 3px solid var(--color-tinta); border-bottom: 0; background: linear-gradient(180deg, #ffe08a, var(--color-ouro) 45%, #c68f14); color: var(--color-tinta); font: 400 22px/1 var(--font-madeira); }
+.rk-degraus [data-lugar='1'] i { height: 58px; font-size: 28px; }
+.rk-degraus [data-lugar='2'] i { background: linear-gradient(180deg, #eef2f6, var(--color-prata) 50%, #87919d); }
+.rk-degraus [data-lugar='3'] i { height: 30px; background: linear-gradient(180deg, #e7ad78, #b87340 50%, #80481f); font-size: 20px; }
+.rk-vaga { width: 46px; height: 46px; margin: 12px 0; border: 3px dashed color-mix(in oklab, var(--color-papel) 75%, transparent); border-radius: 50%; }
+
+@media (width < 380px) { .rk-palco-tit { font-size: 16.5px; } }
+
+/* ----- Os números de quem olha ----- */
+.rk-meu { display: flex; align-items: center; gap: 14px; }
+.rk-meu-lugar { flex: none; font: 400 44px/1 var(--font-madeira); }
+.rk-meu-conta { font-size: 17px; font-weight: 750; line-height: 1.3; }
+.rk-quase { display: flex; align-items: center; gap: 12px; }
+.rk-quase img { flex: none; width: 52px; height: 52px; }
+.rk-par { display: flex; flex-wrap: wrap; gap: 10px; }
+.rk-par > * { flex: 1 1 130px; }
+
+/* ----- A lista ----- */
+.rk-tabela { display: grid; gap: 2px; }
+.rk-cabeca { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: color-mix(in oklab, var(--color-tinta) 76%, transparent); }
+.rk-linha { display: grid; grid-template-columns: minmax(32px, auto) 48px minmax(0, 1fr) auto; align-items: center; gap: 11px; min-height: 62px; margin-inline: -10px; padding: 5px 10px; border-top: 2px solid color-mix(in oklab, var(--color-tinta) 22%, transparent); }
+.rk-linha[data-eu] { background: color-mix(in oklab, var(--color-ouro) 38%, var(--color-papel)); }
+.rk-linha[data-salto] { margin-top: 12px; border-top: 0; box-shadow: 0 -7px 0 var(--color-papel), 0 -9px 0 color-mix(in oklab, var(--color-tinta) 22%, transparent); }
+.rk-lugar { display: grid; place-items: center; height: 32px; font: 400 18px/1 var(--font-madeira); font-variant-numeric: tabular-nums; }
+.rk-lugar[data-metal] { width: 32px; border: 2px solid var(--color-tinta); border-radius: 50%; background: linear-gradient(160deg, #ffe08a, var(--color-ouro) 50%, #c68f14); font-size: 16px; }
+.rk-lugar[data-metal='2'] { background: linear-gradient(160deg, #f4f7fa, var(--color-prata) 50%, #87919d); }
+.rk-lugar[data-metal='3'] { background: linear-gradient(160deg, #efbd8d, #c17d49 50%, #8e532a); }
+.rk-junto { display: inline-block; width: 28px; height: 28px; margin: -6px 0 -4px; vertical-align: middle; }
+.rk-valor { font: 800 22px/1 var(--font-texto); font-variant-numeric: tabular-nums; }
+@media (width < 380px) { .rk-linha { --lado: 44px; grid-template-columns: minmax(32px, auto) 44px minmax(0, 1fr) auto; gap: 8px; } .rk-valor { font-size: 20px; } }
+
+/* ----- Antes de a lista abrir ----- */
+.rk-casas { display: grid; gap: 8px; }
+.rk-casas > :first-child { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; }
+.rk-casas i { height: 20px; border: 2px solid var(--color-tinta); background: color-mix(in oklab, var(--color-tinta) 8%, var(--color-papel)); }
+.rk-casas [data-cheia] { background: var(--color-ouro); }
+
+/* ----- Os prêmios e as regras ----- */
+.rk-premios li { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 7px 0; border-top: 2px solid color-mix(in oklab, var(--color-tinta) 22%, transparent); }
+.rk-premios li:first-child { padding-top: 0; border-top: 0; }
+.rk-premios li > img { width: 54px; height: 54px; }
+.rk-premios b { display: block; font-size: 17px; line-height: 1.25; }
+.rk-premios small { display: block; font-size: 14px; font-weight: 600; line-height: 1.3; }
+.rk-regras { display: grid; gap: 9px; padding-left: 18px; list-style: disc; }
+
+/* ----- A janela do pódio ----- */
+.rk-subiu { display: grid; gap: 14px; }
+.rk-subiu-palco { gap: 8px; padding: 14px 12px; text-align: center; }
+.rk-subiu-palco > img { width: min(42vw, 156px); height: auto; aspect-ratio: 1; filter: drop-shadow(0 5px 6px rgb(0 0 0 / 0.45)); animation: rk-chega 0.6s cubic-bezier(0.2, 0.9, 0.25, 1.25) backwards; }
+@media (height < 700px) { .rk-subiu { gap: 10px; } .rk-subiu-palco { grid-template-columns: 104px minmax(0, 1fr); align-items: center; padding: 8px 12px; text-align: left; } .rk-subiu-palco > img { width: 104px; } }
+.rk-subiu-palco b { display: block; font: 400 26px/1.1 var(--font-madeira); text-transform: uppercase; text-shadow: 0 2px 0 rgb(0 0 0 / 0.35); }
+.rk-subiu-palco small { font-size: 15px; font-weight: 600; }
+.rk-ganhou { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.rk-ganhou li { display: flex; align-items: center; gap: 8px; }
+.rk-ganhou img { width: 42px; height: 42px; }
+@keyframes rk-chega { from { opacity: 0; transform: translateY(-34px) rotate(-14deg) scale(1.25); } }
+
+/* ----- No Início, na Jornada, no perfil e no painel ----- */
+.conta-insignia { position: relative; }
+.rk-na-foto { position: absolute; z-index: 1; top: -16px; left: 50%; width: 42px; height: 42px; translate: -50% 0; filter: drop-shadow(0 0 1px #fff3c9) drop-shadow(0 0 3px #ffdc7a) drop-shadow(0 2px 2px rgb(0 0 0 / 0.55)); pointer-events: none; }
+@media (height <= 700px) and (width < 600px) { .rk-na-foto { top: -14px; width: 34px; height: 34px; } }
+.rk-porta { display: flex; align-items: center; gap: 14px; padding: 8px 14px; text-decoration: none; }
+.rk-porta img { flex: none; width: 74px; height: 74px; }
+.rk-porta b { display: block; font: 400 20px/1.1 var(--font-madeira); text-transform: uppercase; }
+.rk-porta small { display: block; font-size: 14px; font-weight: 600; line-height: 1.25; }
+.rk-no-perfil { display: grid; justify-items: center; gap: 2px; margin-bottom: -4px; text-shadow: 0 1px 0 rgb(0 0 0 / 0.45); }
+.rk-no-perfil img { width: 84px; height: 84px; margin-block: -6px -2px; filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.45)); }
+.rk-no-perfil b { font-size: 15px; }
+.rk-painel { display: grid; gap: 10px; }
+
+/* ----- Só do protótipo ----- */
+.rk-novo { background: color-mix(in oklab, var(--color-ouro) 55%, transparent); color: inherit; }
+.de-pecas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 10px; }
+.de-pecas li { display: grid; justify-items: center; line-height: 1.3; }
+.de-pecas img { width: 100%; max-width: 210px; height: auto; aspect-ratio: 1; }
+.de-pecas b { font-size: 17px; }
+.de-juntos { display: grid; gap: 10px; font-size: 17px; }
+[data-reduzido] :is(.menu *, dialog *) { animation-duration: 0.001s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }

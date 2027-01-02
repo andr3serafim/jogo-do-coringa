@@ -2,7 +2,7 @@
 
 > **Estado:** decidido com o autor em 23 e 24/12/2026. **Feitas e no ar: E0, E1, E2 e E3**, em 28/12/2026, com o XP, a punição por sair, os guizos e a
 > Carta do dia ligados, **a E4**, em 30/12/2026, com as conquistas ligadas, **a E5**, em 31/12/2026, com a loja ligada, **e a E6**, em 01/01/2027, com os
-> amigos e o convite para uma partida. **A próxima é a E7**, o ranking.
+> amigos e o convite para uma partida. **Em curso: a E7**, o ranking, com o protótipo aprovado em 01/01/2027.
 > Cada etapa do §15 vira um plano e um ou mais PRs. Em 25/12/2026, o autor decidiu os decks por nível (§10), para mais adiante: por enquanto,
 > todos seguem livres.
 >
@@ -72,7 +72,7 @@ nível.
 | Login diário | Carta do dia, sete em fila. Faltar não perde nada | §5 |
 | Conquistas | 36, de 5 a 100 guizos, com título nas mais raras | §6 |
 | Amigos | Por código, por apelido ou no fim da partida. Apelido único por conta | §7 |
-| Ranking | Dois: vitórias (semana e geral) e nível. Todos com conta. Abre com 10 pessoas na semana | §8 |
+| Ranking | Dois: vitórias (semana e geral) e nível. Só aparece quem quer, e só quem tem conta vê. Abre com 10 pessoas na semana | §8 |
 | Pets | 20, em ovo surpresa, com três formas, bônus e poder. Sem comida, fogem ou morrem | §9 |
 | Prêmios de nível | Ovo no 5, Cosmic no 15, ovo raro ou melhor no 30, deck exclusivo no 50. Todos com guizos | §10 |
 | Decks por nível | Quem começa tem o Cordel e o Bufão. Bestial no 3, Celestial no 6, Humano no 10 e Egípcio no 12, cada um com o Coringa dele. Só quando o nível estiver consolidado; até lá, são livres | §10 |
@@ -272,7 +272,7 @@ daquela conta, o assíduo levava a vitrine inteira na primeira semana.
 | Tipo de item | Onde se usa | Quem confere a posse |
 |---|---|---|
 | Comida, ovo e itens de pet | Tela do pet | Banco |
-| Moldura e título | Coleção; aparecem no retrato (§3.5), na abertura e no ranking | Banco |
+| Moldura e título | Coleção; aparecem no retrato (§3.5), na abertura e no perfil do amigo | Banco |
 | Deck e Coringa | Coleção; valem na próxima sala | Servidor do jogo, ao montar a cadeira |
 
 Com o banco fora do ar, a aparência escolhida vale assim mesmo: é só visual, e punir o dono seria pior.
@@ -447,29 +447,61 @@ Não entra agora: conversa entre amigos, ver quem está jogando e ranking só de
 
 ## 8. Ranking [A]
 
+Decidido com o autor em 24/12/2026 e revisto por ele em 01/01/2027, com o protótipo (`2027-01-01-ranking-direcoes/`). O que mudou: aparecer virou
+escolha, as derrotas saíram da vista dos outros, e a saída acima do limite do dia deixou de contar.
+
 | | Vitórias | Nível |
 |---|---|---|
 | Abas | Semana e geral | Uma só |
-| Conta | Vitória completa contra quem tem conta | XP total |
-| Empate | Quem perdeu menos; depois, quem chegou antes | Quem chegou antes **[P]** |
+| Conta | Vitória completa contra quem tem conta, dentro do limite do dia (§3.2) | XP total |
+| Empate | Quem perdeu menos; depois, quem chegou antes | Quem chegou antes |
+| Desde quando | A semana, da primeira segunda-feira depois de ligar. O geral, de 25/12/2026 | Sempre |
 
-- **Todos com conta aparecem,** com o apelido. Não há como se esconder. Convidado não entra.
-- **A semana** vai de segunda a domingo, no horário de Brasília.
-- **Mostra** os 50 primeiros e a posição de quem abriu. Cada linha tem retrato do Coringa, apelido, nível, vitórias e derrotas.
-- **A lista abre** quando 10 pessoas com conta tiverem jogado na semana. Antes disso, cada um vê só os próprios números, e não há pódio **[P]**.
-- **Sair** conta como derrota, e isso vale mesmo acima do limite do dia **[P]**. As partidas completas acima do limite não contam (§3.2).
-- **[P]** Só partidas entre duas contas entram aqui. Perder para convidado não pesa no desempate, e sair de uma partida com convidado custa XP,
-  mas não vira derrota.
+**Quem aparece**
+
+- **Uma chave, desligada de início.** A primeira visita pergunta "Quer aparecer?". Sem conta não se entra nem se vê.
+- Quem não aparece vê as listas e o lugar que teria, mas não sobe ao pódio, porque a coroa é pública.
+- **O número do lugar conta só quem aparece:** a lista não tem buracos que contem que há alguém escondido.
+- Desligar tira a pessoa das listas na hora, e a peça do pódio junto. Os guizos e a Coleira ficam. Religar até o fim de domingo devolve a peça.
+- A conta bloqueada no painel sai e não sobe ao pódio. Desbloqueada, volta.
+
+**O que conta**
+
+- **A semana** vai de segunda a domingo, no horário de Brasília, pelo dia em que a partida acabou.
+- Só partida entre duas contas. Contra convidado, nem vitória nem derrota: sair dela custa XP, e mais nada.
+- **Sair** conta como derrota. Quem ficou não ganha nada.
+- **Acima do limite do dia, nada conta:** nem vitória, nem derrota, nem saída.
+
+**O que se vê**
+
+- Os 50 primeiros, dez à vista, e o lugar de quem abriu. Cada linha tem o retrato do Coringa, o apelido, o nível e as vitórias.
+- **As derrotas, cada um vê só as suas.** Nenhuma resposta do banco leva as dos outros.
+- Só entra na lista quem tem ao menos uma vitória; na de nível, quem tem XP.
+
+**Quando abre**
+
+- **A lista da semana** abre com 10 contas que jogaram nela, também as que não aparecem. Antes disso, cada um vê só os próprios números, e a semana
+  não dá pódio. Toda segunda-feira ela recomeça fechada.
+- **Geral e Nível** abrem na primeira semana com 10, e não fecham mais.
 
 | Pódio da semana | Por 7 dias | Guizos | Item |
 |---|---|---|---|
-| 1º | Coroa ao lado do apelido | 100 | Coleira de guizo |
-| 2º | Insígnia de prata | 60 | Coleira de guizo |
-| 3º | Insígnia de bronze | 30 | Coleira de guizo |
+| 1º | Coroa | 100 | Coleira de guizo |
+| 2º | Chapéu de prata | 60 | Coleira de guizo |
+| 3º | Leque de bronze | 30 | Coleira de guizo |
 
-**[P]** A Coleira ganha antes de os pets existirem espera na mochila, e não acumula: quem subir ao pódio de novo continua com uma.
+- **A peça** fica ao lado do apelido no ranking, sobre a foto no Início e no perfil que os amigos abrem. Na mesa e na abertura, só mais adiante: pede o
+  servidor do jogo.
+- Sobe quem aparece na hora em que a semana fecha. Com menos de três pessoas com vitória, o lugar fica vago; o de quem saiu do ranking depois, também:
+  ninguém sobe no lugar dele.
+- A Coleira espera na mochila até os pets existirem, e não acumula: quem subir ao pódio de novo continua com uma.
 
-**[P]** O autor pode trocar um apelido ofensivo ou tirar uma conta do ranking sem apagar o progresso dela.
+**Moderação, no painel**
+
+- **Trocar um apelido ofensivo.** O antigo fica proibido para todo mundo, para sempre. A pessoa recebe uma carta e pode escolher outro na hora, sem os
+  30 dias.
+- **Tirar uma conta do ranking** e pôr de volta. Ela lê na tela que está fora, e não consegue religar a chave.
+- Nenhuma das duas apaga o progresso.
 
 ## 9. Pets
 
@@ -798,14 +830,15 @@ tudo. **Recalibrar nunca tira** nível, item nem guizo já dado: se a curva fica
 | **Conquistas** | Só o catálogo, entre os números do jogo. O que cada conta fez é contado na hora, sobre os recibos e os extratos, e a medalha ganha é uma linha do extrato de guizos, com a partida ou a carta que a deu | E4 |
 | **Loja** | O catálogo e a tabela de valores | E5 |
 | **Amigos** | Pedidos, amizades, bloqueios e convites. No perfil, o código e as duas chaves. O bloqueio entre pessoas não é o do painel | E6 |
-| **Semana** | Vitórias, derrotas e pódio | E7 |
+| **Semana** | Quantos jogaram, se ela abriu e quem subiu ao pódio. Vitórias e derrotas são contadas na hora, sobre o extrato de XP | E7 |
 | **Pets** | Ovos, pets, refeições, sorteios do dia, estoque e pedidos de ajuda | E8 |
 
 - **Feitos do recibo, desde o primeiro dia:** quadras, numéricas roubadas, Roubo S+, Armadilhas, Sacrifícios, dano devolvido por Reflect,
   fileiras devastadas, Ataques e Defesas Absolutas, ressurreições, Mausoléu, Slots, compras extras, menor vida e maior desvantagem. O que não
   for contado agora não terá volta.
 - Fome e humor são calculados pela hora da última refeição. Nada roda de madrugada.
-- Cada pessoa lê só o que é seu. Os amigos leem o perfil. O público lê o ranking e o Livro das Lendas.
+- Cada pessoa lê só o que é seu. Os amigos leem o perfil. Quem tem conta lê o ranking, só com quem quis aparecer (autor, 01/01/2027). O público lê o
+  Livro das Lendas.
 - Excluir a conta apaga tudo dela na hora, e das cópias de segurança em até 8 semanas. O recibo do adversário continua, sem apontar para
   ninguém.
 
@@ -838,7 +871,7 @@ A `/privacidade` muda no mesmo PR, com a aprovação do autor. O identificador d
 | E2 | O adversário vê o nível e a patente; o apelido da conta é único |
 | E3 e E5 | A conta guarda guizos, itens e compras; o adversário vê a moldura e o título em uso |
 | E6 | O apelido pode ser achado na busca, se a pessoa deixar; amigos veem conquistas, vitórias, decks, Coringas, molduras e títulos |
-| E7 | Todos com conta aparecem em público, com apelido, nível, vitórias e derrotas |
+| E7 | Quem quiser aparece no ranking, só para quem tem conta, com apelido, Coringa, nível, vitórias e a peça do pódio. As derrotas, só a própria pessoa vê |
 | E8 | O adversário vê o pet |
 
 ### 12.6 Capacidade e custo
@@ -880,9 +913,9 @@ obrigações varia com o porte (art. 39). **Isto não é parecer jurídico:** s�
 |---|---|---|
 | Não oferecer caixa de recompensa paga (arts. 2º, IV, e 20) | O ovo surpresa. A definição fala em pagamento; na leitura deste documento, guizo que só se ganha jogando não é. Um advogado confirma | Antes de vender guizos. O decreto (art. 23) dá duas saídas: barrar menores com verificação de idade, ou uma versão sem a caixa paga. Outra é o ovo pago mostrar o pet |
 | Evitar uso compulsivo por padrão (art. 8º; decreto, art. 9º) | O pet que foge ou morre se a pessoa não volta | E8. Os itens contra a fome ajudam; avaliar um modo mais brando para menores |
-| Privacidade no nível mais alto por padrão (art. 7º) | Ranking sem opção de sair; achar pessoas pelo apelido | E6 e E7 |
+| Privacidade no nível mais alto por padrão (art. 7º) | Aparecer no ranking; achar pessoas pelo apelido | E6 e E7: as chaves nascem desligadas, e só quem tem conta vê o ranking |
 | Cuidados na interação entre usuários (art. 21) | Pedido de amizade de estranho; o convite leva a uma sala que tem chat | E6: a conta nasce fechada a estranhos, com duas chaves para abrir, e há o bloqueio. O convite só vai a amigos |
-| Conta de até 16 anos ligada à de um responsável (art. 24) | O login com Google | Antes do ranking, com um advogado |
+| Conta de até 16 anos ligada à de um responsável (art. 24) | O login com Google | **Decidido pelo autor em 01/01/2027:** qualquer um pode ter conta, e o ranking não espera por isto. O pedido a um responsável entra na venda de guizos (§4.6) |
 
 ## 14. Efeitos para acompanhar
 
@@ -1090,16 +1123,20 @@ provas com duas contas: `2026-12-31-progressao-e6-amigos.md`.
 
 #### E7 — Ranking (M)
 
+**Em curso.** Protótipo aprovado em 01/01/2027 (`2027-01-01-ranking-direcoes/`). Plano: `2027-01-01-progressao-e7-ranking.md`.
+
 - **Objetivo:** mostrar quem mais vence e quem mais subiu.
-- **Entra:** vitórias (semana e geral) e nível; a posição de quem abriu; o pódio, com coroa, insígnias, guizos e Coleira; a moderação; a trava de
-  10 pessoas.
-- **Não entra:** ranking de amigos, patente por habilidade.
-- **Depende de:** E3 (o prêmio) e os pontos do §13.
-- **Pacotes:** `supabase` e `web`.
-- **Só o autor:** aprovar a `/privacidade`; moderar apelidos.
+- **Entra, em três entregas:**
+  1. no banco: o que conta, a semana que se fecha sozinha, o pódio pago uma vez e a moderação;
+  2. na web: a tela, a janela do pódio, a peça no Início e no perfil, e os dois botões do painel;
+  3. no ar: publicar, ligar e conferir a primeira virada de semana.
+- **Não entra:** ranking de amigos, patente por habilidade, a peça na mesa e na abertura.
+- **Depende de:** E3 (o prêmio) e E6 (o perfil do amigo).
+- **Pacotes:** `supabase` e `web`. O servidor do jogo não muda.
+- **Só o autor:** aprovar o protótipo e a `/privacidade` (aprovados em 01/01/2027); moderar apelidos.
 - **Riscos:** nome ofensivo em público; o topo tomado por partidas combinadas.
-- **Pronto quando:** com 9 pessoas na semana a lista não aparece, e com 10 aparece; cada desempate do §8 foi provado; a semana vira na segunda,
-  0h; o pódio paga uma vez; vitória contra convidado não conta, e sair conta como derrota.
+- **Pronto quando:** com 9 pessoas na semana a lista não aparece, e com 10 aparece; cada desempate do §8 foi provado; a semana vira na segunda, 0h; o
+  pódio paga uma vez; vitória contra convidado não conta, e sair conta como derrota; quem não quer aparecer não sai em resposta nenhuma.
 - **Ler antes:** §8.
 
 #### E8 — Pets, primeira leva (G)
@@ -1194,7 +1231,7 @@ provas com duas contas: `2026-12-31-progressao-e6-amigos.md`.
 | Guizo, comidas e verso da Carta do dia | 5 ícones | E3 |
 | Medalhas | 3 fundos e 31 figuras novas | E4 |
 | Molduras da loja e da Carta do dia | 4 | E3 e E5 |
-| Coroa e insígnias do pódio | 3 | E7 |
+| Peças do pódio: coroa, chapéu de prata, leque de bronze e Coleira de guizo | 4 | E7 |
 | Itens contra a fome | 5 ícones | E8 |
 | **Pets** | **24, 18 e 18 imagens**, e um ovo | E8 e levas 2 e 3 |
 | **Coringas do Bestial e do Celestial** | **5 cartas** e o retrato de cada um | Prontos em 27/12/2026 |
