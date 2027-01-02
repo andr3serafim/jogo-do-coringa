@@ -67,11 +67,13 @@ function ruleBlocked(view: PlayerView, main: boolean): BlockedAction[] {
     // A Guarda cheia (`exodiaGuard` K): o K da mão fica nela.
     const king = view.self.hand.find((c) => c.kind === 'K');
     if (king && view.self.guard.length >= guardLimit(view.config)) blocked.push({ action: { type: 'PLAY_K', cardIds: [king.id] }, reason: 'BUFF_LIMIT' });
-    // Roubo S+ com a sua zona do papel cheia: BUFF_LIMIT, com ou sem o escudo dele (o motor confere a zona antes do escudo).
+    // Roubo S+ com a sua zona do papel cheia: BUFF_LIMIT, com ou sem o escudo dele (o motor confere a zona antes do escudo). Em silêncio, é
+    // ele o motivo: o motor o confere antes de tudo.
+    const full = isSilenced(view.self) ? 'SILENCED' : 'BUFF_LIMIT';
     for (const role of ['J', 'Q'] as const) {
       const mine = role === 'J' ? view.self.attackBuffs : view.self.defenseBuffs;
       if (mine.length < view.config.buffLimit) continue;
-      for (const action of superStealsOn(view, role)) blocked.push({ action, reason: 'BUFF_LIMIT' });
+      for (const action of superStealsOn(view, role)) blocked.push({ action, reason: full });
     }
   }
   if (opponent.absoluteDefense) {
