@@ -83,15 +83,16 @@ interface Mundo {
   quem: string;
   /** A moldura em uso; `null`: a insígnia da patente. */
   moldura: string | null;
-  painel: { janela: 'apelido' | 'tirar' | null; nome: string; fora: boolean; recado: string | null };
+  painel: { janela: 'apelido' | 'tirar' | null; nome: string; aparece: boolean; fora: boolean; recado: string | null };
 }
 const PODIO = ['caio', 'lia', 'bartolomeu'];
 const OFENSIVO = 'Cabeça de Bagre';
 const GERADO = 'Jogador 4821';
 const BASE: Mundo = {
   tela: 'ranking', aba: 'semana', conta: 'ok', estado: 'pronto', fase: 'aberta', jogaram: 84, abriu: true, passada: 'de 11 a 17 de janeiro', ate: 'domingo, 24 de janeiro', outros: TODOS, eu: EU, apareco: true, perguntar: false, fora: false,
-  podio: PODIO, janela: null, coleira: false, recado: null, quem: 'caio', moldura: 'moldura-borboleta', painel: { janela: null, nome: OFENSIVO, fora: false, recado: null },
+  podio: PODIO, janela: null, coleira: false, recado: null, quem: 'caio', moldura: 'moldura-borboleta', painel: { janela: null, nome: OFENSIVO, aparece: true, fora: false, recado: null },
 };
+const PRONTO = 'Pronto: a partir de agora, você aparece nas listas em que tiver lugar.';
 const comigo = (vit: number, der: number): Pessoa => ({ ...EU, semana: { vit, der } });
 const SUBIU: Partial<Mundo> = { tela: 'inicio', janela: 'subiu' };
 
@@ -102,6 +103,7 @@ const CENAS: Record<string, Record<string, Partial<Mundo>>> = {
     Carregando: { estado: 'carregando' }, 'Sem conexão': { estado: 'falhou' }, 'Sem conta': { conta: 'sem' }, 'Sem apelido': { conta: 'nova', apareco: false, eu: comigo(0, 0) }, 'Conta bloqueada': { conta: 'bloqueada' }, 'Tirada pelo painel': { fora: true, apareco: false },
   },
   'Lista fechada': {
+    'O dia em que liga': { fase: 'antes', jogaram: 6, abriu: false, podio: [], apareco: false, perguntar: true }, 'Primeira visita, faltam pessoas': { fase: 'fechada', jogaram: 6, abriu: false, podio: [], apareco: false, perguntar: true },
     'Antes da primeira segunda': { fase: 'antes', jogaram: 6, abriu: false, podio: [] }, 'Faltam pessoas': { fase: 'fechada', jogaram: 6, abriu: false, podio: [] },
     'Segunda cedo': { fase: 'fechada', jogaram: 3, passada: 'de 18 a 24 de janeiro', ate: 'domingo, 31 de janeiro', eu: comigo(0, 0) }, 'Ninguém aparece': { outros: [], apareco: false, jogaram: 11, podio: [] }, 'Poucos aparecem': { outros: [de('caio'), de('nina')], jogaram: 12, podio: ['caio', 'nina', null] },
   },
@@ -113,8 +115,8 @@ const CENAS: Record<string, Record<string, Partial<Mundo>>> = {
   'Perfil do amigo': { 'Com a coroa': {}, 'Com o chapéu': { quem: 'lia' }, 'Com o leque': { quem: 'bartolomeu' } },
   Jornada: { 'A porta do ranking': {} },
   Painel: {
-    'A ficha da conta': {}, 'Trocar o apelido': { painel: { ...BASE.painel, janela: 'apelido' } }, 'Apelido trocado': { painel: { janela: null, nome: GERADO, fora: false, recado: `Apelido trocado para ${GERADO}. A carta foi para o correio da pessoa.` } },
-    'Tirar do ranking': { painel: { ...BASE.painel, janela: 'tirar' } }, 'Fora do ranking': { painel: { ...BASE.painel, fora: true, recado: `${OFENSIVO} saiu do ranking.` } }, 'A carta que a pessoa recebe': { tela: 'correio' },
+    'A ficha da conta': {}, 'Trocar o apelido': { painel: { ...BASE.painel, janela: 'apelido' } }, 'Apelido trocado': { painel: { janela: null, nome: GERADO, aparece: true, fora: false, recado: `Apelido trocado para ${GERADO}. A carta foi para o correio da pessoa.` } },
+    'Tirar do ranking': { painel: { ...BASE.painel, janela: 'tirar' } }, 'Fora do ranking': { painel: { ...BASE.painel, fora: true, recado: `${OFENSIVO} está fora do ranking.` } }, 'Conta que não aparece': { painel: { ...BASE.painel, aparece: false } }, 'A carta que a pessoa recebe': { tela: 'correio' },
   },
   Privacidade: { 'O texto novo': {} },
   Desenhos: { 'As quatro peças': {} },
@@ -234,7 +236,7 @@ function Meu({ m, muda, meu, aberta }: Props & { meu: number | null; aberta: boo
           <span>{m.apareco ? `Se a semana acabasse agora, ${noPodio.frase} seria ${noPodio.peca === 'coroa' ? 'sua' : 'seu'}.` : `${noPodio.frase[0]!.toUpperCase()}${noPodio.frase.slice(1)} seria ${noPodio.peca === 'coroa' ? 'sua' : 'seu'}. Mas só sobe ao pódio quem aparece na lista.`}</span>
         </p>
       )}
-      {m.apareco || m.perguntar ? null : <StampButton tone="gold" onClick={() => muda({ apareco: true, recado: 'Pronto: você está no ranking.' })}>Aparecer no ranking</StampButton>}
+      {m.apareco || m.perguntar ? null : <StampButton tone="gold" onClick={() => muda({ apareco: true, recado: PRONTO })}>Aparecer no ranking</StampButton>}
     </MenuPanel>
   );
 }
@@ -245,7 +247,7 @@ function Lista({ m, linhas }: { m: Mundo; linhas: Pessoa[] }) {
   const corte = tudo ? 50 : 10, onde = linhas.findIndex(({ id }) => id === EU.id);
   return (
     <MenuPanel title={TITULO_LISTA[m.aba]} order={1}>
-      <p className="menu-dica">{m.aba === 'semana' ? `Até ${m.ate}, à meia-noite.` : m.aba === 'geral' ? 'Desde 25 de dezembro de 2026.' : 'Pelo XP total de cada um.'}</p>
+      <p className="menu-dica">{m.aba === 'semana' ? `Até o fim de ${m.ate}.` : m.aba === 'geral' ? 'Desde 25 de dezembro de 2026.' : 'Pelo XP total de cada um.'}</p>
       {linhas.length === 0 ? <p>{m.jogaram} pessoas já jogaram nesta semana, e nenhuma escolheu aparecer. Que tal ser a primeira?</p> : (
         <>
           <div className="rk-tabela">
@@ -297,19 +299,20 @@ function Premios() {
   );
 }
 
+/** O que conta, igual na semana e no geral. Passado o limite do dia, nem a saída conta. */
+const CONTA = [
+  'Conta a partida contra quem tem conta. Contra convidado ou no treino, não.',
+  'Entre as mesmas duas pessoas, o dia vale até uma delas vencer 3 vezes. Daí em diante, nada mais conta: nem vitória, nem derrota, nem saída.',
+  'Dentro desse limite, sair da partida conta como derrota. Se o outro sair, ela não conta para você.',
+  'No empate, fica na frente quem perdeu menos; depois, quem chegou antes.',
+];
 const REGRAS: Record<Aba, string[]> = {
   semana: [
     'A semana vai de segunda a domingo, no horário de Brasília. Vale o dia em que a partida acabou.',
-    'Conta a vitória contra quem tem conta, até 3 por dia contra a mesma pessoa. Contra convidado ou no treino, não.',
-    'No empate, fica na frente quem perdeu menos; depois, quem chegou antes.',
-    'Sair da partida conta como derrota. Se o outro sair, ela não conta.',
+    ...CONTA,
     'Sobe ao pódio quem estiver aparecendo na lista quando a semana fechar.',
   ],
-  geral: [
-    'Conta a vitória contra quem tem conta, até 3 por dia contra a mesma pessoa. Contra convidado ou no treino, não.',
-    'No empate, fica na frente quem perdeu menos; depois, quem chegou antes.',
-    'Sair da partida conta como derrota. Se o outro sair, ela não conta.',
-  ],
+  geral: CONTA,
   nivel: ['Vale o XP total, com o do treino e o das partidas contra convidados.', 'No mesmo nível, fica na frente quem tem mais XP; no mesmo XP, quem chegou antes.'],
 };
 
@@ -331,7 +334,7 @@ function Ranking({ m, muda }: Props) {
           <p>Quem tem conta veria o seu apelido, o seu Coringa, o seu nível, as suas vitórias e o seu lugar. As derrotas, só você vê.</p>
           <p>Sem aparecer, você vê as listas e o lugar que teria, mas não sobe ao pódio.</p>
           <div className="rk-par">
-            <StampButton tone="gold" onClick={() => muda({ perguntar: false, apareco: true, recado: 'Pronto: você está no ranking.' })}>Aparecer</StampButton>
+            <StampButton tone="gold" onClick={() => muda({ perguntar: false, apareco: true, recado: PRONTO })}>Aparecer</StampButton>
             <StampButton onClick={() => muda({ perguntar: false })}>Agora não</StampButton>
           </div>
           <p className="menu-dica">Dá para mudar quando quiser, no fim desta tela.</p>
@@ -371,7 +374,7 @@ function Subiu({ m, muda }: Props) {
           <li><img src={pieceUrl('guizo')} alt="" draggable={false} /><b>{premio.guizos} guizos</b></li>
           {m.coleira ? null : <li><Desenho peca="coleira" /><b>Coleira de guizo</b></li>}
         </ul>
-        <p id="rk-texto">{premio.frase[0]!.toUpperCase() + premio.frase.slice(1)} fica com você até {m.ate}.{m.coleira ? ' A Coleira você já tem: é uma só por pessoa.' : ' O resto já está na sua mochila.'}</p>
+        <p id="rk-texto">{premio.frase[0]!.toUpperCase() + premio.frase.slice(1)} fica com você até o fim de {m.ate}.{m.coleira ? ' A Coleira você já tem: é uma só por pessoa.' : ' O resto já está na sua mochila.'}</p>
         <div className="rk-par">
           <StampButton size="small" tone="gold" onClick={fecha}>Entendi</StampButton>
           <StampButton size="small" onClick={() => muda({ janela: null, tela: 'ranking', aba: 'semana' })}>Ver o ranking</StampButton>
@@ -388,7 +391,7 @@ function Janela({ m, muda }: Props) {
   const sua = premio.peca === 'coroa';
   return (
     <ConfirmDialog open title="Sair do ranking?" confirmLabel="Sair do ranking" onCancel={() => muda({ janela: null })} onConfirm={() => muda({ janela: null, apareco: false, podio: m.podio, recado: 'Você saiu do ranking. Ninguém mais vê o seu lugar.' })}
-      text={`${sua ? 'A sua coroa' : `O seu ${premio.nome.toLowerCase()}`} some agora, para todo mundo. Os guizos e a Coleira continuam com você. Se voltar a aparecer até ${m.ate}, ${sua ? 'ela' : 'ele'} volta junto.`} />
+      text={`${sua ? 'A sua coroa' : `O seu ${premio.nome.toLowerCase()}`} some agora, para todo mundo. Os guizos e a Coleira continuam com você. Se voltar a aparecer até o fim de ${m.ate}, ${sua ? 'ela' : 'ele'} volta junto.`} />
   );
 }
 
@@ -414,7 +417,7 @@ function Inicio({ m, store }: { m: Mundo; store: never }) {
   return (
     <>
       <Home store={store} covered />
-      {premio === null ? null : <Enxerto alvo=".conta-insignia" onde="beforeend"><Desenho peca={premio.peca} className="rk-na-foto" /><span className="sr-only">, {premio.nome} da semana</span></Enxerto>}
+      {premio === null ? null : <Enxerto alvo=".conta-insignia" onde="beforeend"><Desenho peca={premio.peca} className="rk-na-foto" /><span className="sr-only">, {premio.nome} da semana passada</span></Enxerto>}
     </>
   );
 }
@@ -453,7 +456,7 @@ function Perfil({ m, store }: { m: Mundo; store: never }) {
   return (
     <>
       <FriendProfile key={m.quem} id={AMIZADE} api={{} as never} store={store} />
-      <Enxerto alvo=".am-palco .co-nome" onde="beforebegin"><p className="rk-no-perfil"><Desenho peca={PREMIOS[lugar]!.peca} /><b>{lugar + 1}º lugar da semana</b></p></Enxerto>
+      <Enxerto alvo=".am-palco .co-nome" onde="beforebegin"><p className="rk-no-perfil"><Desenho peca={PREMIOS[lugar]!.peca} /><b>{lugar + 1}º lugar da semana passada</b></p></Enxerto>
     </>
   );
 }
@@ -461,7 +464,7 @@ function Perfil({ m, store }: { m: Mundo; store: never }) {
 // ----- O painel -----
 
 function Painel({ m, muda }: Props) {
-  const { janela, nome, fora, recado } = m.painel;
+  const { janela, nome, aparece, fora, recado } = m.painel;
   const poe = (patch: Partial<Mundo['painel']>) => muda({ painel: { ...m.painel, ...patch } });
   const [novo, setNovo] = useState(GERADO);
   useEffect(() => {
@@ -481,10 +484,10 @@ function Painel({ m, muda }: Props) {
         <section aria-label="Apelido e ranking" className="rk-painel">
           <h3 className="pn-sub">Apelido e ranking</h3>
           <div role="status" className="am-regiao">{recado === null ? null : <p className="pn-recado" data-tom="certo">{recado}</p>}</div>
-          <p>{fora ? 'Fora do ranking: não aparece nas listas nem sobe ao pódio.' : 'Aparece no ranking: 7º na semana, 21º no geral.'}</p>
+          <p>{fora ? 'Fora do ranking: não aparece nas listas nem sobe ao pódio.' : aparece ? 'Aparece no ranking: 7º na semana, 21º no geral.' : 'Não aparece no ranking: a pessoa deixou a chave desligada.'}</p>
           <div className="rk-par">
             <StampButton size="small" onClick={() => poe({ janela: 'apelido' })}>Trocar o apelido</StampButton>
-            {fora ? <StampButton size="small" onClick={() => poe({ fora: false, recado: `${nome} voltou ao ranking.` })}>Pôr de volta</StampButton> : <StampButton size="small" onClick={() => poe({ janela: 'tirar' })}>Tirar do ranking</StampButton>}
+            {fora ? <StampButton size="small" onClick={() => poe({ fora: false, recado: aparece ? `${nome} voltou ao ranking.` : `${nome} já pode aparecer no ranking, se ligar a chave.` })}>Pôr de volta</StampButton> : <StampButton size="small" onClick={() => poe({ janela: 'tirar' })}>Tirar do ranking</StampButton>}
           </div>
         </section>
       </Enxerto>
@@ -492,8 +495,8 @@ function Painel({ m, muda }: Props) {
         onConfirm={() => poe({ janela: null, nome: novo.trim() || GERADO, recado: `Apelido trocado para ${novo.trim() || GERADO}. A carta foi para o correio da pessoa.` })}
         text="Vale na hora. Ninguém mais pode usar o de agora, nem esta conta. A pessoa recebe uma carta no correio e pode escolher outro sem esperar os 30 dias."
         field={<MenuField label="Apelido novo" hint="Até 20 caracteres. Pode deixar este." maxLength={20} autoComplete="off" value={novo} onChange={(event) => setNovo(event.target.value)} />} />
-      <ConfirmDialog open={janela === 'tirar'} title={`Tirar ${nome} do ranking?`} confirmLabel="Tirar" onCancel={() => poe({ janela: null })} onConfirm={() => poe({ janela: null, fora: true, recado: `${nome} saiu do ranking.` })}
-        text="A conta some das três listas e não sobe ao pódio. A coroa, se ela tiver, também some. O nível, os guizos e as conquistas ficam. A pessoa lê na tela do ranking que está fora. Dá para pôr de volta quando quiser." />
+      <ConfirmDialog open={janela === 'tirar'} title={`Tirar ${nome} do ranking?`} confirmLabel="Tirar" onCancel={() => poe({ janela: null })} onConfirm={() => poe({ janela: null, fora: true, recado: `${nome} está fora do ranking.` })}
+        text={`${aparece ? 'A conta some das três listas e não sobe ao pódio. A coroa, se ela tiver, também some.' : 'A conta já não aparece. Fora do ranking, ela também não consegue ligar a chave.'} O nível, os guizos e as conquistas ficam. A pessoa lê na tela do ranking que está fora. Dá para pôr de volta quando quiser.`} />
     </>
   );
 }
@@ -558,7 +561,8 @@ function novaConta(tema: string, reduzido: boolean, m: Mundo) {
   else store.set(ACCOUNT_KEY, JSON.stringify({ access_token: 't', user: { id: 'u1', user_metadata: data } }));
   const quieto = () => Promise.resolve();
   const amigo = de(m.quem), molduras: Record<string, string> = { caio: 'moldura-casa', bartolomeu: 'moldura-almanaque' };
-  const perfil = { result: 'OK', nickname: amigo.nome, level: amigo.nivel, worn: { frame: molduras[amigo.id] ?? null, title: amigo.id === 'caio' ? 'titulo-lenda-de-cordel' : null }, look: amigo.look, wins: amigo.geral.vit, items: Object.values(molduras), achievements: null, medals: null };
+  // O perfil soma toda vitória online, com convidado e além do limite do dia; a lista geral, não. Por isso o número é maior.
+  const perfil = { result: 'OK', nickname: amigo.nome, level: amigo.nivel, worn: { frame: molduras[amigo.id] ?? null, title: amigo.id === 'caio' ? 'titulo-lenda-de-cordel' : null }, look: amigo.look, wins: amigo.geral.vit + 13, items: Object.values(molduras), achievements: null, medals: null };
   const auth = {
     signIn: () => new Promise(() => undefined), signOut: quieto, refresh: quieto, updateData: quieto, dismissLosses: quieto, progress: async () => ({ ...PROGRESSO, worn: { ...PROGRESSO.worn, frame: m.moldura } }), mail: async () => 1, letters: async () => ({ letters: [CARTA], coins: 987 }), wallet: async () => CARTEIRA, achievements: async () => CONQUISTAS,
     friends: async () => perfil,
