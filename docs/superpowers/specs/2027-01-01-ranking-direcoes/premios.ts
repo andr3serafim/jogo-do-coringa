@@ -18,7 +18,6 @@ import { at, ball, jewel } from '../../../../packages/web/art/gerador/insignias/
 
 const INK = hex('#17120f');
 type Colors = readonly [string, string, string, string];
-const curve = (d: string): Pt[] => flatten(d)[0]!;
 const mirror = (d: string): Pt[][][] => [flatten(d), flip(flatten(d))];
 
 /** Uma pedra de qualquer forma no engaste. */

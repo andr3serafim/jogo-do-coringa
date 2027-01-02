@@ -10,7 +10,7 @@ import '@web/ui/friends/friends.css';
 import '@web/ui/admin/admin.css';
 import '@web/ui/level/journey.css';
 import '@web/ui/coins/top-bar.css';
-import { useEffect, useReducer, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useReducer, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { AccountController } from '@web/app/account.ts';
@@ -570,7 +570,7 @@ function novaConta(tema: string, reduzido: boolean, m: Mundo) {
   };
   /** O apelido da conta que o painel troca. */
   const vivo = { nome: m.painel.nome };
-  return { store, vivo, controller: new AccountController({ store, loadAuth: async () => auth, origin: 'https://exemplo' } as never) };
+  return { store, chama: (nome: string) => { vivo.nome = nome; }, controller: new AccountController({ store, loadAuth: async () => auth, origin: 'https://exemplo' } as never) };
 }
 
 interface Pedida { cena: [string, string]; tema: string; reduzido: boolean; vez: number }
@@ -588,9 +588,9 @@ function App() {
 const CAMINHOS: Record<string, Tela> = { '/': 'inicio', '/jornada': 'jornada', '/ranking': 'ranking', '/correio': 'correio', '/privacidade': 'privacidade' };
 function Cena({ cena: [grupo, momento], tema, reduzido }: Pedida) {
   const [m, muda] = useReducer((antes: Mundo, patch: Partial<Mundo>) => ({ ...antes, ...patch }), { ...BASE, tela: TELA_DE[grupo]!, ...CENAS[grupo]![momento] });
-  const [{ store, controller, vivo }] = useState(() => novaConta(tema, reduzido, m));
-  // Antes de o painel perguntar de novo.
-  vivo.nome = m.painel.nome;
+  const [{ store, controller, chama }] = useState(() => novaConta(tema, reduzido, m));
+  // Antes de o painel perguntar de novo, que é num `useEffect`.
+  useLayoutEffect(() => chama(m.painel.nome), [chama, m.painel.nome]);
   useEffect(() => {
     // Um link do site troca a tela do protótipo, sem sair dele.
     const clique = (event: MouseEvent) => {

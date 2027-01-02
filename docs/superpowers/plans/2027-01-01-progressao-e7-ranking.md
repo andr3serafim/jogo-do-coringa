@@ -25,11 +25,11 @@ depois dela, e cada um recebe o prêmio do pódio no mesmo passo em que recebe o
 
 As regras estão no §8 da spec, já com as respostas dele. O protótipo tem 46 cenas, e os 25 pontos que elas mostram foram todos aprovados. Os textos que valem são os de `app.tsx`. **Copie, não reinvente.**
 
-## O que falta o autor aprovar
+## O que o protótipo não mostrou
 
-O protótipo não mostrou estes. **Os sete passam pela migração, e por isso são pedidos de uma vez, antes da Entrega 1:** uma resposta diferente depois custaria outra migração.
+**Os sete foram aprovados pelo autor em 01/01/2027**, como estão aqui.
 
-| # | O quê | Recomendação |
+| # | O quê | Como fica |
 |---|---|---|
 | 1 | Quem conta para as 10 pessoas da semana | Quem jogou online com a conta, contra qualquer um, e mesmo que tenha saído. Só treino, não |
 | 2 | Partida de domingo cujo registro só chega depois de a semana fechar (o banco estava fora do ar) | Vale no Geral. O pódio já entregue não muda |
@@ -67,8 +67,6 @@ O protótipo não mostrou estes. **Os sete passam pela migração, e por isso s�
 ---
 
 # Entrega 1: o banco (branch `progressao/ranking-banco`)
-
-Só começa com os sete itens de "O que falta o autor aprovar" respondidos.
 
 ## Arquivos
 
