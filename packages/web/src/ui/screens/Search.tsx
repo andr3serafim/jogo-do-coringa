@@ -29,6 +29,7 @@ import { useAccount } from '../account-context.ts';
 import { loadScenes } from '../anim/scenes-loader.ts';
 import { useSound } from '../sound-context.ts';
 import { loadOpening } from '../opening/opening-loader.ts';
+import { useBeforeMatch } from '../fullscreen/fullscreen-context.ts';
 import { LooksProvider } from '../cards/LooksProvider.tsx';
 import { useMenuMotion } from '../menu/menu-theme.tsx';
 import { StampButton } from '../menu/parts.tsx';
@@ -146,6 +147,7 @@ function Searching({ queue, nickname, store, marks, reload }: SearchingProps) {
   const subscribe = useCallback((listener: () => void) => session?.subscribe(listener) ?? (() => undefined), [session]);
   const snapshot = useSyncExternalStore(subscribe, () => session?.snapshot() ?? CONNECTING);
   const { reduced } = useMenuMotion();
+  const before = useBeforeMatch();
   useWakeLock(snapshot.kind !== 'ended' && snapshot.kind !== 'stopped');
 
   const leave = (to: Exit) => {
@@ -155,12 +157,13 @@ function Searching({ queue, nickname, store, marks, reload }: SearchingProps) {
     navigate(to, { replace: true });
   };
   /** Um toque que pede outra busca. */
-  const again = () => {
-    called.current = false;
-    requestSearch({ fresh: true });
-    setNotice(null);
-    session?.restart();
-  };
+  const again = () =>
+    before(() => {
+      called.current = false;
+      requestSearch({ fresh: true });
+      setNotice(null);
+      session?.restart();
+    });
 
   const train = <StampButton onClick={() => leave('/treinar')}>{TRAIN_LABEL}</StampButton>;
   const invite = <StampButton onClick={() => leave('/jogar')}>{INVITE_LABEL}</StampButton>;

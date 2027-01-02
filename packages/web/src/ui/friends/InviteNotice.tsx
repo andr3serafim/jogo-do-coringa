@@ -48,7 +48,7 @@ export function InviteNotice({ api, store, arrived, invites, searching }: Invite
   const more = arrived === null ? invites.length - 1 : invites.length;
 
   function enter() {
-    if (arrived === null) return void accept(invite!);
+    if (arrived === null) return accept(invite!);
     void friendWatchOf(controller!).dismiss(id);
     navigate(`/s/${room}`, { replace: searching });
   }

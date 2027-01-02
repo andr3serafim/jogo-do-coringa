@@ -18,11 +18,11 @@ import { BlockedSeal, useBlockedTip } from '../tip/useBlockedTip.tsx';
 import { MiniCard, type MiniCardKind } from './MiniCard.tsx';
 
 /** O clique simples num link do site navega pelo roteador; com Ctrl, Cmd, Shift ou outro botão, fica com o navegador. */
-export function followLink(to: string) {
+export function followLink(to: string, through: (go: () => void) => void = (go) => go()) {
   return (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
-    navigate(to);
+    through(() => navigate(to));
   };
 }
 

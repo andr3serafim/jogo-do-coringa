@@ -901,6 +901,20 @@ export const MENU_PREFS_SECTION = 'Preferências';
 export const REDUCE_MOTION_LABEL = 'Reduzir animações';
 export const REDUCE_MOTION_SYSTEM_HINT = 'Ligada porque o seu sistema pede menos movimento.';
 export const SOUND_LABEL = 'Som';
+// A tela cheia (spec 2027-01-01-tela-cheia): a pergunta antes da partida, o ícone da mesa e a opção dos menus.
+export const FULLSCREEN_TITLE = 'Jogar em tela cheia?';
+export const FULLSCREEN_TEXT = 'Para uma melhor experiência, jogue em tela cheia: a mesa cresce e as barras do navegador somem.';
+export const FULLSCREEN_YES = 'Sim';
+export const FULLSCREEN_NO = 'Agora não';
+export const FULLSCREEN_ALWAYS = 'Sempre';
+export const FULLSCREEN_NEVER = 'Nunca';
+export const FULLSCREEN_ASK = 'Perguntar';
+export const FULLSCREEN_REMEMBER = 'Lembrar minha escolha';
+export const FULLSCREEN_REMEMBER_HINT = 'Não pergunta de novo. Você muda em Opções ou no menu da partida.';
+export const FULLSCREEN_LABEL = 'Tela cheia';
+export const FULLSCREEN_LEAVE_LABEL = 'Sair da tela cheia';
+export const FULLSCREEN_NOW_LABEL = 'Tela cheia agora';
+export const FULLSCREEN_START_LABEL = 'Tela cheia ao começar uma partida';
 /** A chave da música de fundo (spec 2026-12-10-musica-de-fundo), ao lado da "Som". */
 export const MUSIC_LABEL = 'Música';
 /** A barra do volume da música, logo abaixo da chave. */

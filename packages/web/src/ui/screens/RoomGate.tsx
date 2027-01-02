@@ -1,7 +1,7 @@
 // Entrar numa sala (spec §2.2) e viver nela (§6.2, §6.3). O lobby e a mesa são as telas de verdade; o fim de
 // partida (painel, revanche) e o menu da partida moram na própria mesa (`PlayTable`).
 import type { PlayerId, PlayerView } from '@coringa/engine';
-import { DEFAULT_LOOK, HttpError, normalizeCode, normalizeLook, parseTarget, roomLink, type RoomMessage } from '@coringa/protocol';
+import { DEFAULT_LOOK, HttpError, normalizeCode, normalizeLook, normalizeNickname, parseTarget, roomLink, type RoomMessage } from '@coringa/protocol';
 import { createElement, useCallback, useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react';
 import { clearDiagnosticContext, setDiagnosticContext } from '../../app/diagnostic-context.ts';
 import { forgetReload, openReloadMarks, reloadOnce } from '../../app/reload-once.ts';
@@ -41,6 +41,7 @@ import { useReducedMotion } from '../anim/useReducedMotion.ts';
 import { requestLook } from '../cards/LooksProvider.tsx';
 import { ChatContext } from '../chat/chat-context.ts';
 import { useRoomChat } from '../chat/useRoomChat.ts';
+import { useBeforeMatch } from '../fullscreen/fullscreen-context.ts';
 import { ClosedInvite } from '../friends/ClosedInvite.tsx';
 import { BlockedText } from '../menu/BlockedNotice.tsx';
 import { IntroBoundary } from '../intro/IntroBoundary.tsx';
@@ -174,6 +175,7 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
   const nickname = useNickname(api, store);
   const keep = useKeep(store);
   const { controller } = useAccount();
+  const before = useBeforeMatch();
   const [busy, setBusy] = useState(false);
   // Quem nunca jogou lê o objetivo antes da mesa, e nela vê o que tocar. Visto ao abrir: entrar já salva o apelido.
   const [novice] = useState(() => neverPlayed(store));
@@ -307,8 +309,14 @@ function RoomEntry({ code, api, store, reload, marks }: EntryProps) {
             <form
               onSubmit={(event) => {
                 event.preventDefault();
-                setBusy(true);
-                void join(step.host !== null);
+                const enter = () => {
+                  setBusy(true);
+                  void join(step.host !== null);
+                };
+                // Aceitar já marca o pronto: a pergunta vem antes de entrar. Numa sala vazia, quem pergunta é o "Estou pronto"; sem apelido, o campo diz o que
+                // falta; e quem veio de um convite aceito já respondeu.
+                if (step.host === null || invite !== null || normalizeNickname(nickname.value) === null) enter();
+                else before(enter);
               }}
               className="flex flex-col gap-4"
               noValidate
@@ -523,6 +531,14 @@ function OnlineRoom({ session, accepted, guided, code, api, store, reload }: Onl
   const chat = useRoomChat(session, snapshot, code, store, reduced);
   const endOpening = useCallback(() => session.endOpening(), [session]);
   const roomTable = useRoomTable(guided, store);
+  const before = useBeforeMatch();
+  /** "Buscar outro oponente": a revanche pedida sai antes, ou o aceite dela largaria a partida por baixo da pergunta. */
+  const searchAnother = () => {
+    session.rematch(false);
+    before(() => {
+      if (session.snapshot().room?.status !== 'PLAYING') goSearch();
+    });
+  };
   const seq = snapshot.state?.seq ?? null;
   const epoch = snapshot.state?.epoch ?? null;
 
@@ -576,7 +592,7 @@ function OnlineRoom({ session, accepted, guided, code, api, store, reload }: Onl
       inviteLink: queued ? undefined : roomLink(window.location.origin, code),
       loadVersion: api.version,
       loadXpTable: api.xpTable,
-      onNewRoom: queued ? goSearch : goChallenge,
+      onNewRoom: queued ? searchAnother : goChallenge,
       newRoomLabel: queued ? OTHER_OPPONENT_LABEL : undefined,
       onHome: goHome,
     })

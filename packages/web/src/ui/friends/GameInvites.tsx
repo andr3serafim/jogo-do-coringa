@@ -71,7 +71,7 @@ export function GameInvites({ api, store, onTell, onGone }: GameInvitesProps) {
           <ul className="am-lista">
             {invites.map((invite) => (
               <PersonRow key={invite.id} person={invite} frame={invite.frame} note={invitedNote(invite.hp, invite.at, now)}>
-                <StampButton size="small" tone="gold" aria-label={acceptLabel(invite.nickname)} disabled={busy} onClick={() => void accept(invite)}>
+                <StampButton size="small" tone="gold" aria-label={acceptLabel(invite.nickname)} disabled={busy} onClick={() => accept(invite)}>
                   {ACCEPT_LABEL}
                 </StampButton>
                 <StampButton size="small" aria-label={notNowLabel(invite.nickname)} onClick={() => dismiss(invite)}>
