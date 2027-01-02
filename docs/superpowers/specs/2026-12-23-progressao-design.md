@@ -871,7 +871,7 @@ A `/privacidade` muda no mesmo PR, com a aprovação do autor. O identificador d
 | E2 | O adversário vê o nível e a patente; o apelido da conta é único |
 | E3 e E5 | A conta guarda guizos, itens e compras; o adversário vê a moldura e o título em uso |
 | E6 | O apelido pode ser achado na busca, se a pessoa deixar; amigos veem conquistas, vitórias, decks, Coringas, molduras e títulos |
-| E7 | Todos com conta aparecem em público, com apelido, nível, vitórias e derrotas |
+| E7 | Quem quiser aparece no ranking, só para quem tem conta, com apelido, Coringa, nível, vitórias e a peça do pódio. As derrotas, só a própria pessoa vê |
 | E8 | O adversário vê o pet |
 
 ### 12.6 Capacidade e custo
