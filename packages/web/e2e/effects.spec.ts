@@ -3,7 +3,7 @@
 // cinco ativos, com as duas fileiras no gelo, e o outro, dois. O lançamento é no treino.
 import { expect, test, type Page } from '@playwright/test';
 import { fixtureGames } from './fixtures.ts';
-import { actionBar, axe, expectNoHorizontalScroll, failOnConsoleErrors, openAt, playUntil, roundNumber } from './helpers.ts';
+import { actionBar, axe, expectNoHorizontalScroll, failOnConsoleErrors, openAt, orderPanel, playUntil, roundNumber } from './helpers.ts';
 import { EFFECTS_E2E } from './seeds.ts';
 
 const SCREENS = [
@@ -57,9 +57,11 @@ test.describe('no celular', () => {
     await page.goto(`/treino?semente=${EFFECTS_E2E.seed}&nivel=medio`);
     const bar = actionBar(page);
     const ace = page.locator(`[data-mao] [data-card-id="${EFFECTS_E2E.ace}"]`);
-    await playUntil(page, async (p) => (await roundNumber(p).catch(() => 0)) === EFFECTS_E2E.round && (await bar.getByRole('button', { name: /^Atacar/ }).isEnabled().catch(() => false)), {
-      timeoutMs: 100_000,
-    });
+    // Para na ordem da rodada, que é do jogador, e não na vez dele: o botão Atacar podia acender entre a conferência e a jogada, e o `playUntil` atacava,
+    // passando da vez que o teste esperava.
+    await playUntil(page, async (p) => (await roundNumber(p).catch(() => 0)) === EFFECTS_E2E.round && (await orderPanel(p).isVisible()), { timeoutMs: 100_000, order: 'leave' });
+    await orderPanel(page).getByRole('button').first().click();
+    await expect(bar.getByRole('button', { name: /^Atacar/ })).toBeEnabled();
     await ace.tap({ force: true });
     await bar.getByRole('button', { name: 'Veneno' }).tap();
     const mark = page.getByRole('button', { name: /^Veneno 3: Ele perde 50 de vida/ });
